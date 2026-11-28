@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="Check Replay build and source contracts offline"
+set -euo pipefail
+exec env GOENV=off GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off GOWORK=off \
+  "${PYTHON:-python3}" -m unittest discover -s tests/replay/build -v

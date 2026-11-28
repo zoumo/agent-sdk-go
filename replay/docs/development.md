@@ -3,6 +3,10 @@ type: Development Standard
 title: 开发规范
 description: "规定 Replay 的模块依赖、代码布局、录制材料与测试边界，以及构建和发布要求。"
 tags: [development, testing, release]
+sources:
+  - id: istqb-test-levels
+    resource: "https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf#page=29"
+    title: "ISTQB CTFL v4.0.1 §2.2.1"
 ---
 
 # 开发规范
@@ -81,15 +85,15 @@ official 编排、driver 和公开 agent 命令的职责以
 consumer material 保持在消费者私有目录，不登记固定索引、不进入内置快照。
 材料发布须遵守[工具设计](design.md#信任与入仓)。
 
-合成输入只用于专项测试，不能登记为真实录制或用户故事成功证据。
+合成输入可用于离线代码测试和完整 CLI 流程。真实录制和用户故事成功证据须来自实际执行。
 
 完成 verify、资格审核和采用后，用材料所在的完整 40 位源码 revision 重新生成内置
-快照。快照只记录材料来源 revision、索引、场景和材料哈希，不记录工具版本；
-生成不要求 Git tag，普通工具发版不需要重新生成。工具版本由 Git tag 提供：
+快照。快照只记录材料来源 revision、索引、场景和材料哈希，不记录工具版本。
+生成不要求 Git tag，普通工具发版不需要重新生成。工具版本由 Git tag 提供。
 
 ```sh
-go run -tags builtin_generate ./cmd/agent-replay --revision FULL_40_CHARACTER_SOURCE_COMMIT
-go run -tags builtin_generate ./cmd/agent-replay --check
+mise exec -- go run -tags builtin_generate ./cmd/agent-replay --revision FULL_40_CHARACTER_SOURCE_COMMIT
+mise exec -- go run -tags builtin_generate ./cmd/agent-replay --check
 ```
 
 生成器从固定索引选择 `admitted` 且 `verification=passed` 的材料，校验完整闭包并
@@ -102,80 +106,43 @@ go run -tags builtin_generate ./cmd/agent-replay --check
 限制 lint 例外并说明原因；lint 不替代编译、测试和 race。
 协议 stdout 与诊断分离，不记录认证秘密；可复用模块不修改全局日志或遥测配置。
 
-## 测试
+## 测试层级
 
-测试分为三层，按测试范围和目录归类。单元测试和集成测试应快速完成，适合开发时频繁运行；
-完整流程只在端到端测试中验证。
-SDK 用户故事、case 和各 agent type 的能力要求由[场景目录](../data/scenarios)与 binding 定义。
-业务证据和通过标准见[共同验收](../../docs/sdk/validation-cases.md)。
+Replay 的被测范围包括公开 Go 库、`agent-replay` CLI、录制材料和录放工具链。
+按被测对象和主要断言划分层级。完整流程可以使用受控 Agent。E2E 描述流程范围。
+[ISTQB CTFL v4.0.1 §2.2.1](https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf#page=29)
 
-| 层级 | 位置 | 测什么 | 执行边界 |
-|---|---|---|---|
-| 单元测试 | 与被测代码放在一起的 `*_test.go` | 单个模块的规则，如协议匹配、哈希、字段校验、配置和历史派生 | 直接调用函数，不启动 CLI、SDK、Agent 或子进程，不访问网络 |
-| 集成测试 | `replay/internal/integration/` | 多个真实模块之间的协作，如材料加载与校验、采集与回放、状态与回执 | 可以使用临时文件、本地管道和回环连接，必要时 mock 外部依赖；不走完整 CLI 流程 |
-| 端到端测试 | `tests/replay/e2e/` | 消费者实际使用的完整流程，如 prepare → record → mock | 使用实际构建的 CLI，通过 argv、stdio、退出码、descriptor、文件和哈希检查结果，不直接调用 lifecycle 函数 |
+| 层级 | 被测范围与依赖 | 时机与通过证据 |
+|---|---|---|
+| 组件测试（Component Testing） | 隔离验证严格帧匹配、哈希、材料字段、配置和历史派生规则。使用本地数据或局部替身。 | 开发和常规 CI。预期字段、边界值和错误分类通过。 |
+| 组件集成测试（Component Integration Testing） | 验证材料加载、capture、回放、进程监督和结算之间的接口。可用临时文件、本地管道、回环连接和受控子进程。公开 Go 库中的局部交接用例也归此层。 | 开发和常规 CI。核对材料、状态、EOF、退出、取消、清理和执行回执。 |
+| 系统测试（System Testing） | 从公开 Go 库或源码构建的 CLI 运行完整用户流程，例如 prepare、record、mock、export，再导入。CLI conformance 可使用受控 Agent 和合成官方 driver。 | 开发和常规 CI。通过 argv、stdio、退出码、descriptor、文件、哈希和清理结果核对流程，并确认失败时的 current recording 状态。 |
+| 系统集成测试（System Integration Testing） | 使用实际安装的官方 SDK 和 driver 执行 `official verify`，让官方客户端对接 Replay mock。显式授权后可用 `official record` 验证实际录制接点。 | 按需验证外部接点。核对实际 driver、SDK、录制和执行身份、业务报告、协议结果和清理。报告实际 Agent、模型及是否产生新录制。 |
+| 验收测试（Acceptance Testing） | 在目标平台验证候选分发包，并用独立消费者验证候选 tag。包检查解包、校验文件、启动 CLI、执行生命周期和随包 driver。消费者验证公开库 import 和 `go install`。 | PR 包门禁和 tag 发布。结果绑定候选源码、包哈希、平台或 tag。包验收带来的实际官方 driver 证据可同时支撑系统集成。 |
 
-`replay/library*_test.go` 是公开库能力的最高验收接缝：测试包固定为
-`replay_test`，只导入模块公开路径，不调用 CLI；可以使用临时文件、受控子进程
-和本地回环连接。这些测试由 `make test` 纳入默认门禁。
-embedded prepare 读取 Go build info 中的精确 VCS 身份。Go 1.26.10 在 `.git` 为文件的
-linked worktree 中不写入 VCS 信息，因此使用标准 `make test` 或
-`scripts/check-offline.sh`：入口从干净源码的精确 HEAD 创建本地独立 checkout，核对
-HEAD/tree 后以 `-buildvcs=true` 执行测试。dirty 源码必须先提交，不能测试旧 HEAD
-代替未提交内容。已有 `.git` 目录的 checkout 原地运行，不重复复制。
-聚焦命令见[从源码构建与验证](#从源码构建与验证)。
-wrapper 不修改构建身份或产品校验，也不获取网络依赖；失败保留临时 checkout 与命令日志
-并输出位置，成功清理临时目录。标准入口的构建产物和门禁日志仍输出到调用方仓库的
-`.artifacts/` 或显式输出目录；自行传给 wrapper 的输出路径须使用绝对路径。
-`tests/replay/build/` 比较公开库 fixture 与 installed CLI fixture 的 layout、descriptor 形状、
-material 字节和哈希，不复制 CLI 用例集。
+前三层默认离线。受控对端可模拟协议和故障。实际官方验证、当前 Go SDK 仿真和真实
+Agent 联调各有自己的结论。合成材料保留 synthetic 身份。缺前置条件、跳过或未触发
+目标时报告未执行或未验证。业务条件和录制资格见[共同验收](../../docs/sdk/validation-cases.md)
+与[审核采用规则](design.md#信任与入仓)。
 
-集成测试只有在验证 EOF、退出、取消或清理等进程行为时才启动必要的受控子进程。
-受控进程调用真实 capture/replay 内核，不复制产品实现，不增加测试专用产品入口。
-mock 只替代测试范围以外的依赖，不替代本次要验证的模块协作或严格协议回放。
-SDK 公共接口、消费者业务断言及 simulate 由SDK 仿真负责。
+公开库测试使用 `replay_test` 包和公开 import。验证 EOF、退出、取消或清理时，
+启动必要的受控子进程。让受控进程使用实际 capture 或回放实现。只替换测试目标
+范围之外的依赖。`tests/replay/build/` 对比库与已构建 CLI 的 fixture
+布局、descriptor、材料字节和哈希。
 
 ### 速度与覆盖
 
-- 单元测试枚举字段、错误和边界组合；集成测试检查模块确实连接正确；端到端测试
-  保留关键流程和代表性失败，不在三层重复枚举同一组组合。
-- 例如，哈希错误的各种组合在单元测试中覆盖；集成测试检查材料加载会执行哈希校验；
-  端到端测试只检查代表性错误被 CLI 拒绝，且 current 不变。
-- 单元测试和集成测试不得为每个 case 构建 CLI、准备完整 fixture 或启动整套环境。
-  不使用固定 sleep 等待成功，改为等待可观察事件，并为等待和清理设置上限。
-  通过逐测试耗时定位慢项，优先消除重复构建、进程启动和无关准备。
-- 端到端测试是唯一完整 CLI 流程验收入口，不在各业务包中重复维护纵向验收。
-  同一种构建模式的 CLI 构建一次并复用路径；每个测试仍使用独立可写状态，
-  不共享可写 fixture 或 execution overlay。
-- 关键覆盖保留 record/mock、official record/verify、远程与多连接、export 后重新导入、
-  调用方删除 fixture、取消及失败证据。分片、大消息、关联 ID、超时、取消、背压、
-  历史派生、fixture 复用、overlay 隔离和资源清理按所属层覆盖，不全部提升为完整流程。
-- 分层调整保留全部合同断言、严格匹配、来源原字节、哈希与资格政策；不能通过删 case、
-  skip 或放宽 deadline 缩短耗时。构建、打包和安装检查单独报告，不计作单元或集成测试。
-
-### race 与真实执行
-
-race 是检查方式，不是第四层测试。单元和集成测试使用 `go test -race`；端到端测试
-实际启动的 CLI 必须由 `go build -race ./cmd/agent-replay` 构建，仅给测试进程加
-`-race` 不算覆盖 CLI。
-复用二进制时须核验构建模式，受控 launcher 必须传递 race 配置；子进程报告数据竞争时，
-即使该 case 预期业务失败，测试也必须失败。
-完整门禁中的同一套 CLI 流程只需用 race CLI 跑一次；普通发布二进制另做少量启动和打包检查。
-
-默认三层测试均离线，不启动真实 Agent、不需要认证、不安装官方 SDK、不新增录制。
-端到端不等于真实 Agent 测试；需要真实 Agent 的场景仍放在 `tests/replay/e2e/`，仅显式授权执行，
-保留 opt-in 门禁和默认 skip。合同和材料存在不证明当前 SDK 通过，合成材料必须保持
-synthetic 身份。官方验证、SDK 仿真和真实 E2E 分别报告，不互相背书。
-
-### 离线门禁
-
-SDK 离线门禁校验内置材料、公开库、CLI、严格仿真和生产依赖边界。官方 driver 打包与 SDK 门禁分别执行。
-case/索引身份、全部录制字节、来源哈希和政策检查不得弱化。
-
-材料缺失、失败和未验证须保持可见；内置成功子集不能抵扣完整 required 覆盖。
-新样本须经官方验证及既有审核；Go SDK 失败不使可信录制失去资格，也不能触发删帧或
-放宽匹配。正式消费者使用可获取的固定发布版本；本地显式二进制覆盖仅用于联调并
-记录实际身份。
+- 组件测试枚举边界组合。组件集成测试核对各模块是否实际执行校验。系统测试只保留
+  关键流程和代表性失败。例如，系统层检查 CLI 是否拒绝代表性损坏材料并保留 current。
+- 为每个用例提供独立的可写 fixture 和 execution overlay。相同构建模式下复用 CLI。
+  等待可观察事件，为等待和清理设置上限。
+- 保留 record、mock、合成 official 流程、远程与多连接、export 后重新导入、调用方
+  删除 fixture、取消和失败证据。将分片、大消息、关联 ID、超时、背压和历史派生放在
+  实际验证相应合同的层级。
+- race 模式检查同一批离线用例。CLI 兼容性对比使用普通 CLI。系统套件使用 race CLI，
+  launcher 传递 race 配置。即使用例预期业务失败，子进程报告数据竞争也必须使测试失败。
+- 保留全部录制字节、材料哈希、资格政策和必需覆盖。SDK 仿真失败不改变原录制的资格。
+  新样本须完成实际官方验证和既有审核。正式消费者使用可获取的固定发布版本。
 
 ### 测试编写
 
@@ -198,22 +165,10 @@ case/索引身份、全部录制字节、来源哈希和政策检查不得弱化
 
 ## 从源码构建与验证
 
-在 SDK 仓库根目录运行以下命令。linked worktree 的离线门禁使用本地临时 checkout 保留 Go VCS 构建身份。请在提交后运行该门禁。
+在[测试指南](../../docs/testing.md#run-the-offline-checks)中选择 Replay 层级或源码检查。
+需要嵌入材料和验证 VCS 身份的任务使用干净的源码提交。linked worktree 会为这些任务创建
+精确 checkout，并核对 HEAD 和 tree。[构建身份与产物位置](../../docs/testing.md#build-identity)
 
-```sh
-make replay-build
-make replay-check
-bash scripts/check-offline.sh checks
-bash scripts/check-offline.sh race
-```
-
-用以下命令单独检查公开库和已安装命令。CLI 测试共用同一次构建，包装脚本校验实际包路径和 race 模式。
-
-```sh
-bash scripts/replay/with-build-checkout.sh go test -buildvcs=true ./replay
-bash scripts/replay/with-build-checkout.sh bash scripts/replay/with-agent-replay.sh --race go test -buildvcs=true -race ./tests/replay/e2e/...
-```
-
-### 构建发布产物
-
-在 SDK 仓库根目录构建和验证发布归档。[发布准备](../../docs/testing.md#build-and-validate-the-replay-release)
+- [验证实际官方 driver 或录制接点](../../docs/testing.md#check-replays-official-driver)
+- [构建与验收候选分发包](../../docs/testing.md#build-and-validate-the-replay-release)
+- [读取各层墙钟耗时](../../docs/testing.md#read-test-timings)

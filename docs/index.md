@@ -9,10 +9,10 @@ license: Apache-2.0
 
 ## 使用与维护
 
-* [测试指南](testing.md) - Explains how to run offline checks, fixed-recording simulation, and opt-in live CLI checks, and how to read the results.
+* [测试指南](testing.md) - 使用 mise 运行 SDK 和 Replay 的测试层级、候选验收，并读取结果与耗时。
 * [文档维护规则](AGENTS.md) - 规定 SDK 文档的归属、修改权限、源码引用和 OKF 维护方式。
 * [开发规范](architecture.md) - Defines repository module and dependency boundaries, code layout, and coding conventions for the native and unified SDKs.
-* [测试规范](testing-standards.md) - Defines test layers, isolation requirements, and the evidence that Go tests must provide for SDK acceptance.
+* [测试规范](testing-standards.md) - 定义 SDK 的五个测试层级、隔离要求和通过证据。
 
 * [Replay 文档](../replay/docs/index.md) - 录制、回放、共同 case 与材料采用。
 

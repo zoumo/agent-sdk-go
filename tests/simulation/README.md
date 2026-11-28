@@ -11,25 +11,29 @@ typed results. [Go library contract](docs/library-mode.md)
 
 ## 仿真录制与测试输入
 
-Run commands from the repository root with Go 1.26 or newer. For the full
-strict gate, run `TestSimulationGate`. For a single built-in case, select the
-provider and case ID with `TestSimulationCase`. To replay an external capture,
-pass its path to `-simulation.recording`.
+Run the commands from the repository root after preparing the toolchain
+and dependencies. Use the standalone task for the strict system gate. To
+select one built-in case, pass its provider and case ID. For one external
+capture, pass its directory. [Test execution guide](../../docs/testing.md)
 
 Set `-simulation.output` to a new absolute archive directory whose parent exists.
 
 ```sh
-go test -count=1 -timeout=600s -v ./tests/simulation -run '^TestSimulationGate$' -simulation.jobs=2 -simulation.output=/absolute/new-gate
-go test -count=1 -v ./tests/simulation -run '^TestSimulationCase$' -simulation.provider=claude -simulation.case=SDK-CASE-001 -simulation.output=/absolute/new-run
-go test -count=1 -v ./tests/simulation -run '^TestSimulationCase$' -simulation.recording=/absolute/external-capture -simulation.output=/absolute/new-run
+mise run sdk:test:system:simulation -- \
+  -simulation.jobs=2 -simulation.output=/absolute/new-gate
+mise run sdk:test:system:case -- \
+  -simulation.provider=claude -simulation.case=SDK-CASE-007 -simulation.output=/absolute/new-case
+mise run sdk:test:system:case -- \
+  -simulation.recording=/absolute/external-capture -simulation.output=/absolute/new-capture
 ```
 
-The test requires a clean checkout to verify build identity. If Go omits the
-VCS metadata, the test rebuilds once with VCS stamping. `TestMain` builds the SDK driver. The test coordinates the simulation and
-starts each driver in its own environment, workspace, and process group.
+The tasks also accept `-simulation.timeout` for the simulation timeout.
+In a linked worktree, commit the source before running the tasks.
+`TestMain` builds the SDK driver. The test starts each driver in its own
+environment, workspace, and process group.
 
 The test uses a short private directory for the run and archives the evidence
-afterward. See [offline validation](../../docs/testing.md) for the default
+afterward. See [the fixed recording gate](../../docs/testing.md#run-the-fixed-recording-gate) for the default
 archive location, cleanup, and failure handling.
 
 ### 审核采用和日常门禁
@@ -69,9 +73,9 @@ to library prepare/export operations.
 Read `coverage.json` for source verification, route, requirement, and SDK
 simulation status for each provider and case. The gate fails for required gaps
 and corrupt sources. The report retains optional business failures.
-`TestSimulationGate` with `-simulation.recording` still evaluates the full
+`sdk:test:system:simulation` with `-simulation.recording` still evaluates the full
 matrix. The selected recording can pass its own row, and the remaining rows
-report unverified coverage. Run `TestSimulationCase` to check one capture.
+report unverified coverage. Run `sdk:test:system:case` to check one capture.
 Only qualifying native recordings contribute to required coverage.
 
 <a id="fixtures-私有仿真数据"></a>
@@ -103,7 +107,7 @@ On a Unix host with a writable `/tmp`, build the driver from the repository
 root with the same-module Replay library.
 
 ```sh
-GOWORK=off go build \
+GOWORK=off mise exec -- go build \
   -o /absolute/go-simulation-driver ./tests/simulation/driver
 ```
 

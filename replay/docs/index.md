@@ -17,4 +17,5 @@ license: Apache-2.0
 
 * [工具设计](design.md) - 定义 Replay 的 CLI 与 Go 库职责、fixture 生命周期、材料所有权和录制验收条件。
 * [SDK 共同验收](../../docs/sdk/validation-cases.md) - 定义 SDK 用户故事、可录制回放的 case、流程语义和验收边界。
-* [开发规范](development.md) - 规定 Replay 的模块依赖、代码布局、录制材料与测试边界，以及构建和发布要求。
+* [开发规范](development.md) - 规定 Replay 的模块依赖、代码布局、录制材料与五个测试层级。
+* [测试指南](../../docs/testing.md) - 使用 mise 运行离线测试、官方 driver 验证与候选验收。

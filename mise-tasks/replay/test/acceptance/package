@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+#MISE description="Verify a native Replay distribution, installed CLI, and official drivers (DIST_DIR)"
+set -euo pipefail
+
+if [[ ${1:-} != --run ]]; then
+  source scripts/test-timing.sh
+  timed_test replay acceptance scenario replay:test:acceptance:package installed-package "$0" --run "$@"
+  exit
+fi
+shift
+if [[ $# != 1 || ! -d ${1:-} ]]; then
+  echo 'usage: mise run replay:test:acceptance:package -- DISTRIBUTION_DIRECTORY' >&2
+  exit 2
+fi
+
+exec "${PYTHON:-python3}" tests/replay/release/check_installed.py "$1"

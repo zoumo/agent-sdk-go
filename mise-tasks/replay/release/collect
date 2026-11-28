@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+#MISE description="Collect and verify the four Replay distributions (PLATFORM_DIR DIST_DIR SDK_TAG)"
+set -euo pipefail
+if [[ $# != 3 ]]; then
+  echo 'usage: mise run replay:release:collect -- PLATFORM_DIR DIST_DIR SDK_TAG' >&2
+  exit 2
+fi
+exec "${PYTHON:-python3}" scripts/replay/release.py --collect "$1" --output "$2" --tag "$3"

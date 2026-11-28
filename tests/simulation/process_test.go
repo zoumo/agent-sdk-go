@@ -40,13 +40,7 @@ func TestMain(m *testing.M) {
 		}
 		os.Exit(runStampedTest())
 	}
-	buildRoot := os.Getenv("AGENT_SDK_TESTIFY_BUILD_DIR")
-	if buildRoot == "" {
-		buildRoot = "/tmp"
-	} else if err := os.MkdirAll(buildRoot, 0o700); err != nil {
-		panic(err)
-	}
-	dir, err := os.MkdirTemp(buildRoot, "sdk-simulation-tests-")
+	dir, err := os.MkdirTemp("/tmp", "sdk-simulation-tests-")
 	if err != nil {
 		panic(err)
 	}

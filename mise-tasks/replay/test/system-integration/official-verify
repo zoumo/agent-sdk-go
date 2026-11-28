@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+#MISE description="Verify a prepared Replay fixture offline with its official driver on PATH"
+set -euo pipefail
+source scripts/test-timing.sh
+# shellcheck disable=SC2016 # The wrapper supplies AGENT_REPLAY_BIN to the child.
+timed_test replay system-integration scenario replay:test:system-integration:official-verify official-driver \
+  bash scripts/replay/with-agent-replay.sh \
+  bash -c 'exec "$AGENT_REPLAY_BIN" official verify "$@"' replay-official-verify "$@"

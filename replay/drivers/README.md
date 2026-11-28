@@ -17,20 +17,22 @@ driver 通过官方 SDK 执行一个 case 并给出业务断言；Go 工具负�
 
 ## 构建与测试
 
-准备 Go、Rust 1.99.1、C/C++ 工具链、Node.js 22+ 和 npm。Python 3.11+ 运行仓库测试和打包脚本。首次联网准备时，在仓库根目录运行以下命令。将固定源码归档留给离线构建。[Rust 构建依赖](codex/rust/README.md)
+准备仓库的 mise 工具链、Rust 1.99.1、C/C++ 工具链、Node.js 22+ 和 npm。Python 3.11+ 运行仓库测试和打包脚本。首次联网准备时，在仓库根目录运行以下命令。将固定源码归档留给离线构建。[Rust 构建依赖](codex/rust/README.md)
 
 ```sh
-go mod download
+mise install
+mise exec -- go mod download
 rustup toolchain install 1.99.1 --profile minimal
 replay/drivers/codex/rust/install.sh /absolute/new-source-cache --fetch
 export CODEX_SOURCE_ARCHIVE=/absolute/new-source-cache/codex.tar.gz
 export CARGO_NET_OFFLINE=true
 npm ci --prefix replay/drivers/claude/typescript --ignore-scripts --omit=optional --no-audit --no-fund
-make replay-bundle
+mise run replay:bundle
 ```
 
-`make replay-bundle` 把 `agent-replay` 和三个 driver 放入 `.artifacts/replay/bundle`。
-再次构建时，用 `REPLAY_BUNDLE` 指定新的输出目录。设置平台专用的 `CARGO_TARGET_DIR` 可复用 Rust 编译缓存。
+默认输出目录为 `.artifacts/replay/bundle`，包含 `agent-replay` 和三个 driver。
+如果默认目录已存在，用 `mise run replay:bundle -- --output DIRECTORY` 指定新目录。
+设置平台专用的 `CARGO_TARGET_DIR` 可复用 Rust 编译缓存。
 Pi driver 的 `prepack` 从 SDK embed 所用的源码复制扩展。用以下命令单独打包 Pi driver。
 
 ```sh

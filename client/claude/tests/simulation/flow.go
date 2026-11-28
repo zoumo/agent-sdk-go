@@ -124,7 +124,11 @@ func acceptFlow(
 	var mu sync.Mutex
 	seen := map[string]int{}
 	consumed := map[string]int{}
-	requests := map[string]*claude.IncomingRequest{}
+	type observedRequest struct {
+		*claude.IncomingRequest
+		mcpReply <-chan error
+	}
+	requests := map[string]observedRequest{}
 	changed := make(chan struct{}, 1)
 	done := make(chan struct{})
 	var receiveErr error
@@ -139,7 +143,7 @@ func acceptFlow(
 		return string(b), err
 	}
 	encoder := json.NewEncoder(deliveries)
-	observe := func(got claude.Received) error {
+	observe := func(got claude.Received, mcpReply <-chan error) error {
 		mu.Lock()
 		defer mu.Unlock()
 		if err := encoder.Encode(struct {
@@ -159,7 +163,7 @@ func acceptFlow(
 			seen[k]++
 		}
 		if got.Request != nil {
-			requests[got.Request.ID()] = got.Request
+			requests[got.Request.ID()] = observedRequest{IncomingRequest: got.Request, mcpReply: mcpReply}
 		}
 		select {
 		case changed <- struct{}{}:
@@ -218,10 +222,13 @@ func acceptFlow(
 				if !sameJSON(r.Raw(), nativeRequests[r.ID()]) {
 					return errors.New("MCP request differs from recording")
 				}
-				if err := observe(claude.Received{Kind: claude.ReceivedRequest, Request: &r, Raw: r.Raw(), Origin: "live"}); err != nil {
+				reply := make(chan error, 1)
+				if err := observe(claude.Received{Kind: claude.ReceivedRequest, Request: &r, Raw: r.Raw(), Origin: "live"}, reply); err != nil {
 					return err
 				}
-				return fixture.reply(ctx, workspace, r)
+				err := fixture.reply(ctx, workspace, r)
+				reply <- err
+				return err
 			}
 		}
 	}
@@ -242,7 +249,7 @@ func acceptFlow(
 		for {
 			got, e := s.Receive(ctx)
 			if e == nil {
-				e = observe(got)
+				e = observe(got, nil)
 			}
 			if e != nil {
 				mu.Lock()
@@ -473,12 +480,25 @@ func acceptFlow(
 			}
 		case "control_response":
 			mu.Lock()
-			r := requests[w.Response.RequestID]
+			r, observed := requests[w.Response.RequestID]
 			mu.Unlock()
-			if r == nil {
+			if !observed {
 				return errors.New("original request handle missing")
 			}
 			if r.Method() == "mcp_message" {
+				// The callback writes independently. Finish the recorded reply
+				// before issuing the next client operation.
+				if r.mcpReply == nil {
+					return fmt.Errorf("ordinal %d MCP reply has no completion", v.Ordinal)
+				}
+				select {
+				case err := <-r.mcpReply:
+					if err != nil {
+						return fmt.Errorf("ordinal %d MCP reply: %w", v.Ordinal, err)
+					}
+				case <-ctx.Done():
+					return ctx.Err()
+				}
 				continue
 			}
 			if r.Method() == "elicitation" {

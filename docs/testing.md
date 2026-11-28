@@ -1,372 +1,344 @@
 ---
 type: Guide
-title: Offline validation
-description: "Explains how to run offline checks, fixed-recording simulation, and opt-in live CLI checks, and how to read the results."
+title: Test execution guide
+description: "Explains how to run SDK and Replay test layers, validate release candidates, and read evidence and timings."
 tags: [testing, offline, simulation, release]
 sources:
   - id: test-standards
     resource: "testing-standards.md"
     title: "SDK testing standards"
+  - id: replay-development
+    resource: "../replay/docs/development.md"
+    title: "Replay development standards"
 ---
 
-# Offline validation
+# Test execution guide
 
-Run commands in this guide from the repository root with Go 1.26 or newer.
-Choose the check that matches the evidence you need. The repository defines
-required coverage by test level in the [testing standards](testing-standards.md).
+Run the commands from the repository root. Use mise 2026.5.3 or later and
+Python 3.11 or later. Prepare the pinned Go toolchain, linter, and module cache
+while you have network access. [Tool versions](../mise.toml)
 
-| If you need to check | Run | Read the result |
-|---|---|---|
-| The shared session API or an MCP declaration | [Run an offline example](#code-integration-tests) | Go checks the examples' expected output. |
-| The native public interfaces against synthetic peers | `go test -count=1 ./client/... ./agent/... ./tests/replay` | Go reports test results by package. [Integration tests](#code-integration-tests) |
-| All required cases against fixed native recordings | [Run the simulation gate](#run-the-fixed-recording-gate) | Read `coverage.json` and the per-run results in the reported output directory. |
-| The repository's offline gates | [Run the offline checks](#run-the-offline-checks) | The command exits successfully when every selected check passes. |
-| A real installed CLI or model | [Select an opt-in real CLI check](#opt-in-real-cli-checks) | Read the result for that specific CLI, version, and scenario. |
+```sh
+mise install
+mise exec -- go mod download
+```
+
+The [SDK testing standards](testing-standards.md) and
+[Replay development standards](../replay/docs/development.md#测试层级) define
+each test level and its pass criteria.
 
 ## Run the offline checks
 
-Prepare the linter and module cache before running the offline gate.
-
-```sh
-go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.12.2
-go mod download
-```
-
-Run the format, lint, and offline checks.
-
-```sh
-make fmt-check
-make lint
-bash scripts/check-offline.sh all
-```
-
-The script takes one optional task argument.
-
-| Task | Checks |
+| To check | Run |
 |---|---|
-| `all` | Run `quality`, `test`, `race`, and `build` in order. |
-| `parallel` | Run `quality`, then `test` and `build` concurrently, then `race` alone. |
-| `checks` | Run `quality`, `test`, and `build` for the CI checks job. |
-| `quality` | Check module and import boundaries, Codex protocol inventory and generation, and `go vet`. |
-| `test` | Run the package suites, including the recording gate, and execute offline examples. |
-| `race` | Run the package suites, including the recording gate, under the race detector. |
-| `e2e` | Run only the offline recording gate with verbose output. |
-| `build` | Compile every package, including the SDK simulation driver. |
+| SDK and Replay component tests | `mise run test:component` |
+| SDK and Replay component integration tests | `mise run test:component-integration` |
+| SDK and Replay system tests | `mise run test:system` |
+| The first three levels for one product | `mise run sdk:test` or `mise run replay:test` |
+| The first three levels for both products | `mise run test` |
+| The same offline selection with the race detector | `mise run test:race` |
+| Source checks, normal tests, and builds | `mise run check` |
+| Replay source contracts and documentation links | `mise run replay:check:source` |
+
+Prefix a level task with `sdk:` or `replay:` to select one product. For
+example, run `mise run sdk:test:component-integration` for SDK transport,
+adapter, and resource handoffs. Run `mise run replay:test:system` for complete
+Replay library and CLI flows. Set `AGENT_SDK_TEST_MODE=race` to run a single
+offline task in race mode.
+
+```sh
+AGENT_SDK_TEST_MODE=race mise run replay:test:system
+```
+
+The offline tasks disable Go dependency downloads and the installed Agent
+checks. They use local test data, controlled peers, and existing recordings.
+You can run them without model credentials or official SDK installations.
+The race run needs the host C toolchain. In race mode, the Replay system
+suite uses a race-built CLI, and the library-to-CLI compatibility
+comparisons use a normal CLI. [Offline profile](../scripts/offline-test.sh) ·
+[SDK test selection](../scripts/test-sdk.sh) · [Replay test selection](../scripts/test-replay.sh)
+
+Use `mise run fmt:check`, `mise run lint`, `mise run quality`, or
+`mise run build` to isolate an engineering check. The quality task checks
+dependency boundaries, Codex generation and protocol inventory, builtin
+material consistency, and vet.
+
+### Find SDK assertions
+
+The component integration task runs the adapter MCP mappings and the
+SDK-to-Replay EOF handoff. Look for the native test name and its package in
+the task log. The SDK system task runs the public native and unified
+matrices and the offline examples, including `ExampleCore` and
+`ExampleOpenOptions_mcpServers`. The MCP example checks configuration
+mapping with synthetic peers. Real server connectivity needs its own
+system integration evidence.
+[Codex adapter](../agent/codex) · [Claude adapter](../agent/claude) ·
+[EOF handoff tests](../tests/replay) · [Public examples](../agent/README.md)
+
+### Build identity
+
+Commit the source you want to check before running tasks that require VCS
+identity. These include SDK simulation, Replay library and CLI tests that
+prepare builtin material, and the Replay CLI build. A standard checkout
+supplies the build identity directly. Where Go omits VCS metadata in a linked
+worktree, the task builds from a temporary independent checkout and verifies
+its HEAD and tree against the caller's clean commit. The build uses local Git
+objects and the prepared module cache. On success the checkout is removed.
+On failure read the reported location for the retained checkout and command
+log. Timing records and simulation archives remain in the calling worktree
+or the configured directory. [Build checkout](../scripts/replay/with-build-checkout.sh)
 
 ## Run the fixed recording gate
 
 ```sh
-bash scripts/check-offline.sh e2e
+mise run sdk:test:system:simulation
 ```
 
-The test runs the gate in process. `TestMain` builds the SDK driver, which runs
-in a separate process with its own environment and workspace. Both link the
-Replay package. The test reads the typed execution report before
-removing its fixture. [Replay integration contract](../tests/simulation/docs/library-mode.md)
+The SDK system task already runs this gate once per mode. Run the standalone
+task to inspect the gate alone. To select one case or an external capture,
+use [the simulation guide](../tests/simulation/README.md).
 
-Inspect `coverage.json` for each provider and case's requirement, material,
-source verification, and SDK result. Per-run `summary.json` records business,
-protocol, evidence, and cleanup outcomes. Use the
-[simulation guide](../tests/simulation/README.md) to select a single case
-or an external recording.
+Read `coverage.json` for each provider and case's requirement, material
+qualification, source verification, and SDK result. Read a run's
+`summary.json` for business, protocol, evidence, and cleanup results. The Go
+test builds a separate SDK driver, checks public SDK behavior and strict
+full consumption, and reads the typed Replay report before removing its
+fixture. Missing required material fails the gate. Report optional cases
+with missing evidence as unverified. [Acceptance matrix](../tests/simulation/coverage.go) ·
+[Replay integration contract](../tests/simulation/docs/library-mode.md)
 
-The test runs in a short private directory under `/tmp` and resolves its
-physical path before starting the simulation. This keeps the execution workspace
-within the SDK's 200-byte Claude project-key limit even when the checkout,
-`TMPDIR`, or archive path is deep.
+The test uses a short physical directory under `/tmp` to keep Claude's
+project key within its limit. By default it archives output under
+`.artifacts/simulation/gates/gate.*`. Set `SDK_SIMULATION_ARCHIVE_ROOT` to
+change the archive root. Relative values resolve from the calling worktree.
+For an explicit output directory, pass `-simulation.output` with a new
+absolute path whose parent exists.
 
-The test archives the output after success, failure, or handled INT/TERM
-cancellation. Set `-simulation.output` to a new absolute archive directory
-whose parent exists. The default archive is under
-`.artifacts/simulation/gates/gate.*`, which CI collects. The test logs the
-archive location and removes the temporary run after it copies the evidence.
-Recorded paths retain the original execution identity. If archiving fails,
-the test returns an error and reports the retained temporary output location.
+The test archives the output after success, failure, or handled INT or TERM.
+It logs the archive location before removing the temporary run. The archive
+keeps the original execution paths. If archiving fails, the test fails and
+reports the retained temporary path.
 
 ## Opt-in real CLI checks
 
-Real CLI checks live in each client or adapter’s `tests/e2e` directory.
-[Codex](../client/codex/tests/e2e) covers stdio lifecycle and history,
-interaction/interrupt scenarios and WebSocket authentication/lifecycle. Its
-WebSocket harness requires Unix process groups for bounded server cleanup.
-It checks authentication, reconnection and client/server lifecycle through the
-SDK, Go networking and the server process handle. It does not inspect process-tree
-listener ownership or assert the absence of additional listeners. Claude includes
-an initialization/shutdown probe and opt-in session-identity checks. The latter
-check unified claim-based Open before input, one model input, native running/idle
-and no active work after idle, plus a native first turn
-whose init, assistant and success result match the UUID passed in --session-id.
-An opt-in 2.1.293 relationship check starts one local task and requires forwarded
-child identity, confirmed membership, a main-session parent and successful completion.
-They do not establish complete agent E2E coverage.
-Offline version tests exercise the public native Open path and assert that old,
-prerelease, ambiguous and oversized version output does not launch the Session
-process. Resume also checks query execution failures before launch.
-
-Each SDK has independent, opt-in E2E switches.
-Real CLI/agent tests are disabled through `CODEX_E2E_STDIO=0`,
-`CODEX_E2E_INTERACTIONS=0`, `CODEX_E2E_WEBSOCKET=0`, `CLAUDE_E2E=0`,
-and `SDK_REAL_AGENT_E2E=0`. Codex requires `CODEX_E2E_CLI` and Claude requires
-`CLAUDE_E2E_CLI` to select the executable. Each selected test requires its switch
-to equal `1` and refuses a nonempty `CI`. Offline validation and recorded replay invoke no real agent/model.
-See each package's compatibility and recording documentation for precise evidence.
-
-Run the assigned-session model probes only with explicit opt-in:
+With explicit authorization for the selected scenario, run one installed
+Agent check. A nonempty `CI` prevents the task from running it. Set executable
+variables to absolute paths.
 
 ```sh
-SDK_REAL_AGENT_E2E=1 CLAUDE_E2E=1 \
-CLAUDE_E2E_CLI=/absolute/path/to/claude \
-CLAUDE_E2E_MODEL=your-model \
-go test ./client/claude/tests/e2e ./agent/claude/tests/e2e -run 'TestUnifiedOpenBeforeInput|TestNativeAssignedSessionIdentityAcrossFirstTurn|TestNativeSubagentRelationship293' -v -count=1
+CODEX_E2E_WEBSOCKET=1 CODEX_E2E_CLI=/absolute/path/to/codex \
+  mise run sdk:test:system-integration -- codex websocket
 ```
 
-These probes use temporary HOME/config directories. The relationship check
-enables the native Task/Agent tool; the identity-only probes use simple mode. They copy
-only the Anthropic endpoint and authentication variables from the caller's
-environment or `~/.claude/settings.json`, and never print their values.
+| Provider and scenario | Opt-in and required configuration | Scope |
+|---|---|---|
+| `codex stdio` | `CODEX_E2E_STDIO=1`, `CODEX_E2E_CLI` | Installed Codex stdio lifecycle, history, and model turns. |
+| `codex interactions` | `CODEX_E2E_INTERACTIONS=1`, `CODEX_E2E_CLI` | User interactions and interrupt during model work. |
+| `codex websocket` | `CODEX_E2E_WEBSOCKET=1`, `CODEX_E2E_CLI`, Unix process groups | Authentication, reconnect, lifecycle, and model turns. Process cleanup uses the handle and network checks. |
+| `claude initialization` | `CLAUDE_E2E=1`, `CLAUDE_E2E_CLI` | Startup and shutdown without a model turn. |
+| `claude assigned-session`, `claude unified-open`, `claude subagent-relationship` | `CLAUDE_E2E=1`, `SDK_REAL_AGENT_E2E=1`, `CLAUDE_E2E_CLI`, `CLAUDE_E2E_MODEL` | Assigned native session identity, unified Open before input, or child identity and membership on Claude 2.1.293. Each selected scenario sends model input. |
+| `claude resume` | `CLAUDE_E2E=1`, `SDK_REAL_AGENT_E2E=1`, `CLAUDE_RESUME_E2E_CLI`, `CLAUDE_RESUME_E2E_CONFIG_DIR`, `CLAUDE_RESUME_E2E_CWD`, `CLAUDE_RESUME_E2E_SESSION_ID` | Promptless resume of a caller-owned saved session. The check verifies native session and transcript identity. |
+| `pi queue-modes`, `pi silent-inject` | `PI_E2E_CLI` | Installed Pi 1.6.0 and a controlled loopback model. |
+| `pi interactions`, `pi mcp`, `pi environment` | `AGENT_SDK_TEST_PI_CLI` | Installed Pi 1.6.0 and controlled local endpoints. |
 
-`TestUnifiedResumeIdentityWithoutInput` is a separate opt-in lifecycle check for
-an explicitly supplied, offline, caller-owned saved Session. It calls only public
-Core Resume/Close/Stop and scoped metadata queries; it sends no user input and
-makes no model call. It reads no credential files. Supply an isolated CLI entrypoint
-that retains legitimate CLI authentication and disables personal hooks/tools:
+Provide the required authentication and environment for Codex and Claude model
+scenarios. Claude model probes use temporary HOME and config directories.
+They copy Anthropic endpoint and authentication settings from the environment
+or `~/.claude/settings.json` without logging credential values. For Claude
+resume, use an isolated CLI entrypoint with hooks and tools disabled and
+supply the owned workspace and saved native config. The resume probe reads no
+credential files and sends no model input.
+
+Record the selected scenario, CLI version, model endpoint type, assertions,
+and cleanup result. An exit status of 3 means `untriggered`. For example, the
+task reports it when an opt-in is missing, CI is active, or Go skips the
+selected test. Missing required configuration exits with status 2.
+[Scenario definitions and result handling](../scripts/test-sdk-system-integration.py)
+
+## Check Replay's official driver
+
+Install the matching official driver and SDK. Put the driver on `PATH` and
+prepare a private fixture with the recording you want to verify.
+[Driver installation](../replay/drivers/README.md#官方-sdk-环境) ·
+[Prepare or import the fixture](../replay/docs/using-mock.md#准备材料与-fixture)
 
 ```sh
-SDK_REAL_AGENT_E2E=1 CLAUDE_E2E=1 \
-CLAUDE_RESUME_E2E_CLI=/absolute/path/to/isolated-claude \
-CLAUDE_RESUME_E2E_CONFIG_DIR=/absolute/native/config \
-CLAUDE_RESUME_E2E_CWD=/absolute/owned/project \
-CLAUDE_RESUME_E2E_SESSION_ID=your-owned-session-uuid \
-go test ./agent/claude/tests/e2e -run '^TestUnifiedResumeIdentityWithoutInput$' -v -count=1
+mise run replay:test:system-integration:official-verify -- \
+  --fixture-dir /absolute/prepared-fixture
 ```
 
-The check verifies the same native ID and transcript file identity before and
-after promptless resume. It does not establish a resumed business workflow or
-MCP connectivity; those require separate acceptance evidence.
+`official-verify` uses the installed driver against Replay mock and produces
+an offline verification receipt. Read `verification.json` and its linked
+execution and business results. Check the actual driver and SDK versions,
+material and execution identities, strict protocol result, and cleanup.
+The Replay offline system suite runs conformance with synthetic official
+drivers. The SDK fixed gate separately runs the current Go client against
+the qualifying recording. [Official verification contract](../replay/docs/design.md#official-verify)
 
-SDK tests share embedded synthetic inputs from `internal/testsupport/`. The
-fixture packages resolve their inputs independently of the working directory.
-
-### Pi against a loopback model endpoint
-
-Supply the absolute path to Pi 1.6.0. The tests run an installed Pi CLI against
-local endpoints with authored model responses.
+For an authorized capture, prepare the selected case and supply its actual
+Agent CLI. Provide the provider's required flags and credentials for that case.
 
 ```sh
-PI_E2E_CLI=/absolute/path/to/pi AGENT_SDK_TEST_PI_CLI=/absolute/path/to/pi \
-  go test -count=1 -v ./client/pi/tests/e2e ./agent/pi/tests/e2e
+mise run replay:test:system-integration:official-record -- \
+  --fixture-dir /absolute/prepared-fixture --cmd /absolute/path/to/agent
 ```
+
+Put any required Agent arguments after the inner `--` separator. Check the
+business report, capture completeness, and cleanup. Record which Agent and
+model the capture used. Preserve the original material and provenance
+before qualification and adoption. [Provider recording instructions](../replay/drivers/README.md#按-case-录制)
 
 ## External consumers
 
-After pushing a commit, validate the new module from independent temporary
-consumer modules using its full SHA:
+For an already-pushed SDK candidate, pass its full 40-character commit SHA.
+You can run the SDK consumer task from a different checkout revision.
+For a published Replay version, check out a clean tree at the exact candidate
+tag and pass that tag.
 
 ```sh
-bash scripts/check-consumers.sh "$(git rev-parse HEAD)"
-bash client/claude/scripts/check-managed-consumer.sh "$(git rev-parse HEAD)"
+mise run sdk:test:acceptance:consumer -- "$SDK_SHA"
+mise run replay:test:acceptance:consumer -- "$SDK_TAG"
 ```
 
-Both scripts create their modules and module caches in private temporary directories, disable
-`go.work` and inherited Go overlays/modfiles, and fetch from the new repository
-without `replace`. The root script checks the downloaded module’s VCS origin hash. It
-compiles native imports, unified imports, and both layers in a single Go file.
-It also compiles public examples and documentation snippets and runs offline
-configuration checks. The retained Claude script separately compiles
-its native consumer and configuration snippet. Dependency download requires network
-access; compilation/runtime checks then use `GOPROXY=off` and `GOSUMDB=off`.
-Neither script invokes a real agent CLI or model. These checks validate a published
-revision, not uncommitted changes in the working checkout.
+Both tasks download the specified version into independent temporary Go modules.
+They require network access for module retrieval. The SDK task checks the
+downloaded VCS origin and exercises native and unified imports, public examples,
+documentation snippets, and offline configuration. It includes a separate
+Claude consumer. The Replay task checks the public library and installs
+`agent-replay` with `go install`. Read the resolved commit and the consumer
+results in the log. [SDK consumer task](../mise-tasks/sdk/test/acceptance/consumer) ·
+[Replay consumer task](../mise-tasks/replay/test/acceptance/consumer)
+
+## Read test timings
+
+Look for `Test timing |` in the terminal or job log. Each record includes
+product, layer or scope, task, mode, outcome, exit code, and wall time.
+The default directory is `.artifacts/test-timing`. Set `SDK_TEST_TIMING_DIR`
+to use a fresh directory for each run. Set it to the same directory when
+you generate the summary.
+
+```sh
+export SDK_TEST_TIMING_DIR="$PWD/.artifacts/test-timing/local-normal"
+mise run test
+mise run test:timing:summary
+```
+
+Run the summary even if the test command fails. It prints a Markdown table
+and writes `summary.json` with `schema_version: 2`. The `layers` list reports
+full layers by product. Each layer's `record_ids` references its `scope=layer`
+timing records. A layer with no such records shows `not executed`. The table
+and the JSON `records` list include every run, including individual scenarios.
+A failed task keeps its exit code and elapsed time. If a timing file cannot be
+written, the task reports the write error and keeps the command's exit code.
+A skipped SDK Agent scenario has a distinct `untriggered` result.
+
+Each record stores the checkout SHA in `revision`. For SDK consumer
+acceptance, `target_revision` holds the valid 40-character SHA requested for
+verification. The summary reads version information from each record and
+shows missing checkout revisions and scopes as `unknown` in the table.
+Individual JSON records also include `elapsed_ns`, Go version, OS,
+architecture, and available GitHub run fields.
+
+Compare normal and race records with the same product, layer, scope, revision,
+and runner conditions. Each timer includes the task's setup, execution, and
+cleanup. Tool installation and module downloads before the task have separate
+steps. Use `scope=layer` to compare standalone runs with other standalone
+runs, or layers within one aggregate configuration.
+
+A standalone Replay layer includes its own CLI preparation when applicable.
+In a Replay aggregate, shared CLI preparation and layer records use
+`parent_id` to point to the aggregate record. Use the aggregate for total
+wall time. SDK system-layer time already includes fixed-recording simulation.
+Standalone simulation and single-case runs have `scope=scenario` and measure
+a narrower scope. On-demand modes are `real-agent`, `official-driver`,
+`external-consumer`, and `installed-package`. The installed package's
+official driver record is a child of its package acceptance record.
+[Timing record format](../scripts/test_timing.py)
 
 ## Hosted gates
 
-The [workflow](../.github/workflows/ci.yml) defines three independent
-validation jobs on `ubuntu-24.04`. `checks` installs Go and downloads the pinned
-formatter/linter's official precompiled archive, verifying its SHA-256 before
-extraction. Source scans use the Python standard library. The job checks source
-ancestry, module cleanliness and whitespace, then runs `quality`, `test` and
-`build`. The dedicated `race` job runs the timing-sensitive race suite on a
-separate runner, without installing the linter or running generation checks.
-Both jobs include the strict fixed-recording gate through `go test ./...`;
-there is no separate simulation-gate job. Failures and logs remain isolated while
-the jobs run concurrently.
-The offline tasks build the tests and SDK-owned driver; the
-Replay library builds in the same Go module.
-External consumer CI runs for pushed `main` commits, manual workflow runs and
-same-repository PRs.
-Push/manual consumers target `github.sha`; PR consumers check out and fetch the
-published `github.event.pull_request.head.sha`, never the synthetic merge SHA.
-These events configure two validation jobs and one External consumer job.
-Fork PRs retain all validation jobs and skip
-consumers because fork-only SHAs are not assumed retrievable from this
-repository. Token permissions remain contents: read; no pull_request_target
-execution is added. Configured coverage does not prove that any runner executed. See
-[release readiness](#release-preparation) for the required exact-commit CI evidence.
+The SDK checks workflow runs on main pushes, pull requests, and manual runs.
+Its jobs use Ubuntu 24.04. SDK and Replay report results independently in
+each test mode, even if the other product fails.
 
-## Code integration tests
+| Job | Coverage and trigger | Timing artifact |
+|---|---|---|
+| Source quality and build | Checks ancestry, module files, and committed whitespace. Runs `fmt:check`, `lint`, `quality`, and `build`. | |
+| SDK normal | Runs `sdk:test` in normal mode, including the fixed-recording gate. | `sdk-checks-test-timings` |
+| Replay normal | Runs `replay:test` in normal mode. | `replay-checks-test-timings` |
+| SDK race | Runs `sdk:test` in race mode, including the fixed-recording gate. | `sdk-race-test-timings` |
+| Replay race | Runs `replay:test` in race mode. | `replay-race-test-timings` |
+| SDK external consumer | Validates the pushed head SHA for same-repository PRs and the current SHA for pushes and manual runs. Fork PRs skip this job. | `sdk-consumer-test-timings` |
+| Replay package | Validates source and the installed candidate on main pushes, PRs targeting main, and manual runs. Tag releases reuse it for each of four native targets. | `replay-<target>-test-timings` |
+| Replay release consumer | Verifies the tagged module and CLI install on a version tag push. | `replay-consumer-test-timings` |
 
-[Codex public API tests](../client/codex/public_api_test.go) check API signatures, import
-identity and configuration during ordinary package tests. Mock integration
-lives in [Codex](../client/codex/mock_cli_test.go) and [Claude](../client/claude/mock_cli_test.go)
-package tests: each SDK opens the in-process mock through closeable SDK streams and
-checks question/permission answers, interrupts, cancellation, disconnects and
-mismatches. Both tests also pause consumption during 2,048-event bursts, complete
-control and answer operations, then verify ordered drain after disconnection.
-Typed execution reports check strict replay, full consumption, client EOF and the
-absence of a native launch. Shared FIFO tests cover cancellation, atomic batches,
-concurrent producers, close/abort races and reference release. See the
-[event delivery contract](../client/docs/session.md#delivery-event-delivery).
+The required `ubuntu-24.04 / checks` check passes only when the source job
+and both normal test jobs succeed. The required `ubuntu-24.04 / race` check
+passes only when both race jobs succeed. Fork PRs run all five validation
+jobs and both required checks.
 
-[The native adapter matrix](../client/tests/native_adapters_test.go) checks
-shared native behavior using synthetic peers. Provider tests cover session
-operations, history, and child detail. [Unified configuration tests](../agent/tests/session_config_test.go)
-check the SessionConfig contract across adapters.
-Testify suites run sequentially; worker outcomes return to the owning test goroutine.
-
-The optional unified layer has separate public-contract, Core lease, event, interaction
-and dependency tests under `agent/`, `agent/internal/corelease/`,
-`agent/internal/eventstream/`, `agent/codex/` and `agent/claude/`. Boundary gates
-check direct imports and exact production dependency allowlists for corelease
-and eventstream. Adapter
-integration tests launch only synthetic protocol peers. `ExampleCore` runs the
-adapter-neutral open/resume/start-or-steer/stream/answer/close flow twice without
-a CLI:
-
-```sh
-go test -run '^ExampleCore$' ./agent
-```
-
-`ExampleOpenOptions_mcpServers` validates the final external MCP list for both unified
-transports without starting a CLI or connecting to a server:
-
-```sh
-go test -run '^ExampleOpenOptions_mcpServers$' ./agent
-go test -run '^TestProviderMapsFinalMCPServersToOpenAndResumeThreadConfig$' ./agent/codex
-go test -run '^TestProviderOpenPassesFinalMCPListToClaudeOptions$' ./agent/claude
-```
-
-The adapter checks use synthetic app-server and in-process native peers and assert
-only the generated native configuration. They do not establish real MCP
-connectivity, authentication, tool discovery, or execution.
-
-The additional-system-prompt contract uses the same offline synthetic boundary:
-
-```sh
-go test -run 'AdditionalSystemPrompt' ./agent ./agent/codex ./agent/claude
-go test ./agent ./agent/codex ./agent/claude ./client/claude/...
-```
-
-These checks cover empty omission, exact Codex request and Claude argv mapping,
-literal Unicode and line endings, Resume replacement of the newly supplied value,
-and invalid UTF-8/NUL rejection before native side effects. They launch no real
-Agent or model.
-
-Context injection has dedicated offline protocol checks:
-
-```sh
-go test ./agent ./agent/codex ./agent/claude ./client/codex ./client/codex/types -run Inject -count=1
-```
-
-They cover exact context-only envelopes, idle/active input routing, unchanged
-interrupt targets, version/native rejection, local admission, cancellation,
-close and unknown Codex outcomes. These synthetic checks do not establish
-real-provider consumption. Official recordings and their strict replay remain
-owned by Replay. Adopt and exercise recordings
-through the public Go SDK before it constitutes SDK simulation evidence.
-
-`TestIndependentHistoryBrowser` uses a strict synthetic Codex
-app-server trace and Claude temporary saved storage. Native focused tests retain
-transport, live coexistence, cancellation, unknown, resource and integrity checks.
-The offline examples show both native history workflows. None of these checks
-establishes real recording or model execution.
-
-## Simulation coverage
-
-The [SDK acceptance matrix](../tests/simulation/coverage.go) defines
-which provider and case combinations are required. Replay supplies
-the fixed recording corpus. The gate reports missing required material as a
-failure. For business evidence and pass criteria, see the
-[SDK acceptance guide](sdk/validation-cases.md). Check the matrix independently
-of any recording with the existing policy test.
-
-```sh
-go test -count=1 ./tests/simulation -run '^TestAcceptanceMatrixMatchesSharedPolicy$'
-```
-
-SDK simulation evidence combines reviewed native recordings, public SDK
-assertions, strict replay, full consumption, and cleanup. Official verification
-belongs to the [Replay library](../replay/README.md).
-The runner starts `tests/simulation/driver/` to dispatch provider scenarios.
-Synthetic fixtures support the [code integration tests](#code-integration-tests).
-
-## Focused checks
-
-Run these from the repository root; default live gates remain disabled:
-
-```sh
-python3 client/codex/docs/protocol/verify_inventory.py
-(cd client/codex && bash scripts/check_generated.sh)
-go test -count=1 ./client/... ./agent/... ./tests/replay
-```
-
-Codex generation uses the checked-in schema without downloading upstream sources;
-consistency does not prove live compatibility. CI whitespace checks compare Git
-objects: push before→HEAD, PR merge-base→head, manual first-parent→HEAD, with an
-empty-tree baseline for an initial/root commit. Missing commits fail closed.
-[check_whitespace.py](../client/codex/scripts/check_whitespace.py) uses
-`GITHUB_EVENT_NAME` and `GITHUB_EVENT_PATH`; negative fixtures verify actual failures.
-CI uses pinned action commits, read-only permissions and no persisted credentials
-or service secrets. Concurrency cancellation stays within workflow/event/ref lanes.
-No Windows runtime support is claimed.
+Read timing summaries on each run's GitHub Actions summary page. Download the
+job's timing artifact for the individual JSON records and `summary.json`.
+The jobs keep each timing directory under `.artifacts/test-timing/` and
+attempt the summary and upload after failures. The SDK normal and race jobs
+also attempt to upload `.artifacts/simulation/gates/` after failures. Download
+`simulation-checks-ubuntu-24.04` for normal mode and
+`simulation-race-ubuntu-24.04` for race mode. The default workflows use
+controlled peers and sealed recordings without real Agent sessions or model
+calls. The Replay package checks run the installed Codex, Claude, and Pi
+drivers against selected sealed recordings.
+[SDK workflow](../.github/workflows/ci.yml) ·
+[Replay package workflow](../.github/workflows/replay-package.yml) ·
+[Release workflow](../.github/workflows/release.yml)
 
 ## Release preparation
 
-One SDK tag versions the native clients, unified adapters, Replay library, and
-`agent-replay` CLI. Before an authorized publication, complete these checks.
+One SDK tag versions the native clients, unified adapters, Replay library,
+and `agent-replay` CLI. Before an authorized release, verify the intended main
+SHA and both imported histories. Inspect the required checks, the external
+consumer result, and the SDK simulation coverage for both modes. Review
+licenses and source attribution. Record the exact SHA, CI run URLs, and
+remaining gaps in the release review. Resolve any failed or skipped required
+checks before tagging.
 
-1. Confirm the intended main SHA and both imported source histories.
-2. Require the exact SHA's `checks` and `race` CI jobs and the External
-   consumer job, and inspect their logs; rerun on the resulting main commit after
-   merge. Fork PR consumer skips do not satisfy this gate.
-3. Review the licenses, source attribution and actual simulation coverage. Check each required case under [Simulation coverage](#simulation-coverage).
-4. Record the exact commit, CI URLs and remaining limits in the release review.
-   Resolve failed/skipped required gates before creating a tag/release.
-
-GitHub requires `Release / verified main SHA` when you create a `v*` tag. The
-check records success on the exact commit only when all three jobs succeed on
-a push to `main`. Open the check's details to see the run that verified the
-commit.
+Version tag protection requires `Release / verified main SHA`. On a main
+push, the check records success on the exact commit when both required checks
+and the SDK external consumer succeed. Use the check details to find the
+verifying run.
 
 ### Build and validate the Replay release
 
-Run `make replay-build` to build the CLI using only the Go toolchain and the
-prepared Go module cache. The output is `.artifacts/replay/bin/agent-replay`.
-Run `make replay-check` to validate the case catalog, documentation links,
-build checkout, and Replay dependency boundaries.
-
-Prepare the [official driver build dependencies](../replay/drivers/README.md#构建与测试)
-before building a native distribution. Set `SDK_TAG` to the local Git tag at
-`HEAD`. Use a new output directory.
+To build the CLI for local use, run `mise run replay:build`. The task writes
+`.artifacts/replay/bin/agent-replay` by default. To choose an output path and
+optionally set the version, use `mise run replay:build -- OUTPUT_BINARY [SDK_VERSION]`.
+To validate the source first, run the Replay source check.
 
 ```sh
-make replay-release SDK_TAG="$SDK_TAG" OUTPUT=/absolute/new-dist
-make replay-check-package OUTPUT=/absolute/new-dist
+mise run replay:check:source
+mise run replay:build
 ```
 
-A push of the SDK tag starts the release workflow.
-The workflow verifies the installed CLI and drivers on Linux and macOS for amd64
-and arm64. It also imports `replay` and installs the CLI from the same tag in an
-independent Go module. [Release workflow](../.github/workflows/release.yml)
+Prepare the official driver dependencies before building a native distribution.
+Use a new output directory and test the distribution on its target platform.
+For a tag build, use the local tag at clean `HEAD`. For an untagged candidate,
+replace `--tag "$SDK_TAG"` with `--allow-untagged`.
+[Driver build dependencies](../replay/drivers/README.md#构建与测试)
 
-Pull requests run the same package checks on Ubuntu in a separate workflow.
-SDK Go checks can run without the Rust and Node.js toolchains. [Package checks](../.github/workflows/replay-package.yml)
+```sh
+dist=/absolute/new-dist
+mise run replay:release -- --output "$dist" --tag "$SDK_TAG"
+mise run replay:test:acceptance:package -- "$dist"
+```
 
-The release includes `agent-replay_<tag>_<os>_<arch>.tar.gz` for each platform.
-Each archive contains `agent-replay`, `agent-sdk-testify-codex`, the builtin
-material manifest, and usage and license files. The Claude and Pi driver
-tarballs keep their npm package names and versions. Verify the downloaded files
-with `SHA256SUMS`. `manifest.json` records the SDK tag and commit, the builtin
-material identity, and the artifact hashes.
+Read the package check output for archive identity, file hashes, installed CLI
+lifecycle, and driver verification. A push of a `v*.*.*` tag starts the release
+workflow. The release waits for Linux and macOS checks on amd64 and arm64 and
+the independent Replay tag consumer. It then collects the four distributions
+and verifies `SHA256SUMS` before publication.
 
-Installed package checks use sealed recordings and controlled peers. Real Agent
-checks remain opt-in.
+Each `agent-replay_<tag>_<os>_<arch>.tar.gz` contains `agent-replay`, the Codex
+driver, the builtin material manifest, and the usage and license files. The
+Claude and Pi driver tarballs keep their npm names and versions. Use
+`manifest.json` to verify the SDK tag and commit, builtin material identity,
+and artifact hashes. Check the downloaded files against `SHA256SUMS`.
+[Distribution workflow](../.github/workflows/release.yml)

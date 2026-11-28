@@ -301,6 +301,7 @@ func TestOfficialVerifyPrerequisites(t *testing.T) {
 func TestOfficialVerifyNewCaptureAdmission(t *testing.T) {
 	for _, fault := range []string{"complete", "wrong-source-hash", "wrong-record-case", "wrong-record-sdk", "missing-isolation", "changed-isolation", "missing-business", "business-failed", "wrong-record-reference", "changed-native-plan", "missing-parent-scan", "credential-leak", "missing-preparation-binding"} {
 		t.Run(fault, func(t *testing.T) {
+			t.Parallel()
 			agent, drivers, env := isolatedCommands(t, t.TempDir(), "codex")
 			setControlledOfficialDriver(t, drivers, "local")
 			if fault == "business-failed" {

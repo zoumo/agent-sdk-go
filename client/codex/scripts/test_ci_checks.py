@@ -1,4 +1,6 @@
-"""Exercise the real gates against isolated committed Git fixtures."""
+"""Check hosted workflow contracts and exercise local gates in isolated Git fixtures."""
+
+from itertools import product
 import json
 import os
 import re
@@ -8,100 +10,152 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from textwrap import dedent
 
 ROOT = Path(__file__).resolve().parents[1]
+REPO = ROOT.parent.parent
 
 
 class WorkflowCoverage(unittest.TestCase):
-    def workflow_jobs(self, workflow=None):
-        if workflow is None:
-            workflow = (ROOT.parent.parent / ".github/workflows/ci.yml").read_text()
-        workflow = workflow.split("\njobs:\n", 1)[1]
+    @staticmethod
+    def workflow(name):
+        return (REPO / f".github/workflows/{name}.yml").read_text()
+
+    def workflow_jobs(self, name="ci"):
+        workflow = self.workflow(name).split("\njobs:\n", 1)[1]
         return dict(re.findall(
-            r"(?ms)^  ([a-z0-9_]+):\n(.*?)(?=^  [a-z0-9_]+:\n|\Z)", workflow))
+            r"(?ms)^  ([a-z0-9_-]+):\n(.*?)(?=^  [a-z0-9_-]+:\n|\Z)", workflow))
 
-    def test_jobs_use_linux_only(self):
+    def test_ci_keeps_triggers_and_exact_commit_release_gate(self):
+        workflow = self.workflow("ci")
+        self.assertIn("\non:\n  push:\n    branches: [main]\n  pull_request:\n  workflow_dispatch:\n",
+                      workflow)
+        self.assertIn("group: sdk-checks-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}",
+                      workflow)
+        self.assertIn("cancel-in-progress: true", workflow)
+        offline = self.workflow("offline-product-tests")
+        for name in ("CODEX_E2E_STDIO", "CODEX_E2E_INTERACTIONS", "CODEX_E2E_WEBSOCKET",
+                     "CLAUDE_E2E", "SDK_REAL_AGENT_E2E"):
+            self.assertIn(f"\n  {name}: '0'\n", offline)
+        for name in ("PI_E2E_CLI", "AGENT_SDK_TEST_PI_CLI"):
+            self.assertIn(f"\n  {name}: ''\n", offline)
         jobs = self.workflow_jobs()
-        self.assertCountEqual(jobs, ["checks", "race", "consumer"])
-        for name, job in jobs.items():
+        self.assertCountEqual(jobs, ["source", "sdk-normal", "replay-normal", "sdk-race", "replay-race",
+                                     "checks", "race", "consumer", "release-readiness"])
+        for name in ("source", "consumer"):
             with self.subTest(job=name):
-                self.assertIn("    runs-on: ubuntu-24.04", job)
-                self.assertNotIn("macos-", job)
-                self.assertNotIn("    matrix:", job)
+                self.assertIn("    runs-on: ubuntu-24.04\n", jobs[name])
+                self.assertNotIn("\n    needs:", jobs[name])
+                self.assertNotIn("continue-on-error:", jobs[name])
+        self.assertEqual([name for name, job in jobs.items() if "\n    permissions:" in job],
+                         ["release-readiness"])
+        ready = jobs["release-readiness"]
+        self.assertIn("needs: [checks, race, consumer]", ready)
+        self.assertIn("    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'\n",
+                      ready)
+        self.assertIn("checks: write", ready)
+        self.assertIn("name='Release / verified main SHA'", ready)
+        self.assertIn('head_sha="$GITHUB_SHA"', ready)
+        for job in ("checks", "race", "consumer"):
+            self.assertIn(f"${{{{ needs.{job}.result }}}}", ready)
 
-    def test_checks_job_installs_tools_and_runs_offline_checks(self):
-        checks = self.workflow_jobs()["checks"]
+    def test_source_job_verifies_ancestry_quality_and_build(self):
+        config = (REPO / "mise.toml").read_text()
+        self.assertIn('go = "1.26.10"', config)
+        self.assertIn('golangci-lint = "2.12.2"', config)
+        source = self.workflow_jobs()["source"]
         for dependency in ("ripgrep", "apt-get", "brew install", "go install"):
-            self.assertNotIn(dependency, checks)
-        self.assertIn(
-            "      - name: Install pinned golangci-lint\n",
-            checks,
-        )
-        self.assertIn("GOLANGCI_LINT_VERSION: '2.12.2'", checks)
-        self.assertIn('$(go env GOOS)-$(go env GOARCH).tar.gz', checks)
-        self.assertIn('golangci-lint-${GOLANGCI_LINT_VERSION}-checksums.txt', checks)
-        self.assertIn('test -s "$archive.sha256"', checks)
-        self.assertIn('sha256sum -c "$archive.sha256"', checks)
-        self.assertIn('./golangci-lint version', checks)
-        self.assertIn("python3 client/codex/scripts/check_whitespace.py", checks)
-        self.assertIn("make fmt-check", checks)
-        self.assertIn("make lint", checks)
-        self.assertIn("bash scripts/check-offline.sh checks", checks)
-        self.assertNotIn("check-offline.sh race", checks)
-        self.assertNotIn("check-offline.sh e2e", checks)
+            self.assertNotIn(dependency, source)
+        self.assertIn("python3 client/codex/scripts/check_whitespace.py", source)
+        self.assertEqual(source.count("git merge-base --is-ancestor"), 2)
+        self.assertIn("git diff --exit-code -- go.mod go.sum", source)
+        self.assertIn("fetch-depth: 0", source)
+        self.assertIn("version: '2026.5.3'", source)
+        self.assertLess(source.index("mise exec -- go mod download"),
+                        source.index("run: mise run --skip-tools"))
+        self.assertEqual(re.findall(r"run: mise run --skip-tools (.+)", source),
+                         ["fmt:check", "lint", "quality", "build"])
 
-    def test_strict_simulation_gate_runs_in_package_suite_jobs(self):
+    def test_product_checks_call_the_offline_workflow_independently(self):
         jobs = self.workflow_jobs()
-        self.assertNotIn("e2e", jobs)
-        for name, command in [("checks", "checks"), ("race", "race")]:
+        for product_name, mode in product(("sdk", "replay"), ("normal", "race")):
+            name = f"{product_name}-{mode}"
             with self.subTest(job=name):
-                self.assertIn(f"bash scripts/check-offline.sh {command}", jobs[name])
-                self.assertNotIn("check-offline.sh e2e", jobs[name])
-        self.assertNotIn("golangci-lint", jobs["race"])
-        self.assertNotIn("    needs:", jobs["race"])
-        self.assertIn("name: simulation-checks-ubuntu-24.04", jobs["checks"])
-        self.assertIn("name: simulation-race-ubuntu-24.04", jobs["race"])
-        self.assertNotIn("simulation-ubuntu-24.04", jobs["checks"])
-        self.assertNotIn("simulation-ubuntu-24.04", jobs["race"])
-        for name in ("checks", "race"):
-            with self.subTest(artifacts=name):
-                self.assertRegex(
-                    jobs[name],
-                    r"(?s)- name: Preserve simulation coverage and diagnostics\n"
-                    r"        if: always\(\)\n.*?"
-                    r"path: \.artifacts/simulation/gates/",
+                self.assertEqual(
+                    jobs[name].strip().splitlines(),
+                    [
+                        f"name: ubuntu-24.04 / {product_name} / {mode}",
+                        "    uses: ./.github/workflows/offline-product-tests.yml",
+                        "    with:",
+                        f"      product: {product_name}",
+                        f"      mode: {mode}",
+                    ],
                 )
 
-    def test_offline_script_exposes_each_ci_task(self):
-        script = (ROOT.parent.parent / "scripts/check-offline.sh").read_text()
-        self.assertIn("task=${1:-all}", script)
-        for task in ("parallel", "checks", "quality", "test", "race", "e2e", "build"):
-            with self.subTest(task=task):
-                self.assertIn(f"  {task})\n", script)
+    def test_offline_workflow_runs_mise_and_archives_by_product_and_mode(self):
+        workflow = self.workflow("offline-product-tests")
+        self.assertIn("\non:\n  workflow_call:\n", workflow)
+        jobs = self.workflow_jobs("offline-product-tests")
+        self.assertEqual(list(jobs), ["test"])
+        job = jobs["test"]
+        self.assertIn("runs-on: ubuntu-24.04\n", job)
+        self.assertNotRegex(job, r"(?m)^    (if|strategy|continue-on-error):")
+        self.assertIn("AGENT_SDK_TEST_MODE: ${{ inputs.mode }}\n", job)
+        self.assertIn("CI_TEST_PRODUCT: ${{ inputs.product }}\n", job)
+        self.assertIn("version: '2026.5.3'", job)
+        self.assertIn("install_args: go", job)
+        self.assertIn("MISE_DISABLE_TOOLS: golangci-lint", workflow)
+        command = 'mise run --skip-tools "$CI_TEST_PRODUCT:test"'
+        self.assertLess(job.index("mise exec -- go mod download"), job.index(command))
         self.assertIn(
-            "  parallel)\n    quality_checks\n    parallel_checks\n    ;;\n",
-            script,
+            "        env:\n          GOPROXY: 'off'\n          GOSUMDB: 'off'\n"
+            f"        run: {command}\n",
+            job,
         )
-        self.assertIn("local parallel_tasks=(test build)", script)
-        self.assertIn("local serial_tasks=(race)", script)
-        self.assertIn("local all_tasks=(test race build)", script)
+        scope = "${{ inputs.mode == 'normal' && 'checks' || 'race' }}"
+        self.assertIn(f"CI_TEST_ARTIFACT_SCOPE: {scope}\n", job)
+        self.assertIn(f"SDK_TEST_TIMING_DIR: .artifacts/test-timing/${{{{ inputs.product }}}}-{scope}\n", job)
         self.assertIn(
-            'AGENT_SDK_TESTIFY_BUILD_DIR="$work/$task/simulation"',
-            script,
+            "name: ${{ env.CI_TEST_PRODUCT }}-${{ env.CI_TEST_ARTIFACT_SCOPE }}-test-timings\n"
+            "          path: ${{ env.SDK_TEST_TIMING_DIR }}/\n",
+            job,
         )
-        self.assertIn('wait "$pid"', script)
-        self.assertIn('if ! wait "$pid"; then', script)
-        self.assertIn('for task in "${serial_tasks[@]}"; do', script)
-        self.assertIn('if ! run_task_lane "$work" "$task"; then', script)
-        self.assertIn(
-            "  all)\n    quality_checks\n    test_checks\n    race_checks\n    build_checks\n    ;;\n",
-            script,
+        self.assertRegex(
+            job, r"(?s)- name: Preserve simulation coverage and diagnostics\n"
+                 r"        if: always\(\) && inputs\.product == 'sdk'\n.*?"
+                 r"          name: simulation-\$\{\{ env\.CI_TEST_ARTIFACT_SCOPE \}\}-ubuntu-24\.04\n"
+                 r"          path: \.artifacts/simulation/gates/",
         )
-        self.assertIn(
-            "  checks)\n    quality_checks\n    test_checks\n    build_checks\n    ;;\n",
-            script,
-        )
-        self.assertIn("  e2e)\n    e2e_checks\n    ;;\n", script)
+
+    def test_required_checks_fail_closed_on_each_dependency(self):
+        jobs = self.workflow_jobs()
+        required = {
+            "checks": {
+                "SOURCE_RESULT": "source",
+                "SDK_RESULT": "sdk-normal",
+                "REPLAY_RESULT": "replay-normal",
+            },
+            "race": {"SDK_RESULT": "sdk-race", "REPLAY_RESULT": "replay-race"},
+        }
+        statuses = ("success", "failure", "cancelled", "skipped", "")
+        for name, dependencies in required.items():
+            job = jobs[name]
+            needs = ", ".join(dependencies.values())
+            self.assertIn(f"    name: ubuntu-24.04 / {name}\n    if: always()\n    needs: [{needs}]\n",
+                          job)
+            self.assertNotIn("continue-on-error:", job)
+            self.assertEqual(len(re.findall(r"^      - name:", job, re.MULTILINE)), 1)
+            for variable, dependency in dependencies.items():
+                self.assertIn(f"          {variable}: ${{{{ needs.{dependency}.result }}}}\n", job)
+            (script,) = re.findall(r"(?m)^        run: \|\n((?:          [^\n]*\n)+)", job)
+            for results in product(statuses, repeat=len(dependencies)):
+                with self.subTest(job=name, results=results):
+                    environment = dict(os.environ)
+                    environment.update(zip(dependencies, results))
+                    result = subprocess.run(["bash", "-e", "-o", "pipefail", "-c", dedent(script)],
+                                            env=environment, capture_output=True, text=True)
+                    self.assertEqual(result.returncode == 0, all(status == "success" for status in results),
+                                     result.stdout + result.stderr)
 
     def test_same_repository_pr_consumers_fetch_published_head(self):
         consumer = self.workflow_jobs()["consumer"]
@@ -111,11 +165,14 @@ class WorkflowCoverage(unittest.TestCase):
         revision = "${{ github.event.pull_request.head.sha || github.sha }}"
         self.assertIn("      SDK_CONSUMER_SHA: " + revision, consumer)
         self.assertIn("          ref: " + revision, consumer)
-        self.assertIn('bash scripts/check-consumers.sh "$SDK_CONSUMER_SHA"', consumer)
-        self.assertIn('bash client/claude/scripts/check-managed-consumer.sh "$SDK_CONSUMER_SHA"', consumer)
+        self.assertIn("MISE_DISABLE_TOOLS: golangci-lint", consumer)
+        self.assertIn('mise run --skip-tools sdk:test:acceptance:consumer -- "$SDK_CONSUMER_SHA"', consumer)
+        task = (REPO / "mise-tasks/sdk/test/acceptance/consumer").read_text()
+        self.assertIn('bash scripts/check-consumers.sh "$1"', task)
+        self.assertIn('bash client/claude/scripts/check-managed-consumer.sh "$1"', task)
 
     def test_external_consumer_retrieves_exact_commit_through_configured_proxy(self):
-        script = (ROOT.parent.parent / "scripts/check-consumers.sh").read_text()
+        script = (REPO / "scripts/check-consumers.sh").read_text()
         self.assertIn(
             'export GOPROXY="${SDK_CONSUMER_GOPROXY:-https://proxy.golang.org,direct}"',
             script,
@@ -127,115 +184,343 @@ class WorkflowCoverage(unittest.TestCase):
         self.assertNotIn("GOPROXY=direct", script)
         self.assertIn("module.get('Origin', {}).get('Hash') == sys.argv[2]", script)
 
+    def test_replay_ci_keeps_native_matrix_and_release_gates(self):
+        package = self.workflow_jobs("replay-package")["package"]
+        for name in ("replay-package", "release"):
+            self.assertIn("MISE_DISABLE_TOOLS: golangci-lint", self.workflow(name))
+        self.assertIn("mise run --skip-tools replay:check:source", package)
+        for command in ("--tag", "--allow-untagged"):
+            self.assertRegex(package, rf"mise run --skip-tools replay:release .*{command}")
+        self.assertIn("mise run --skip-tools replay:test:acceptance:package", package)
+        self.assertIn("if: github.ref_type == 'tag'", package)
+        release = self.workflow_jobs("release")
+        self.assertCountEqual(
+            re.findall(r"target: ([a-z0-9-]+), runner:", release["native"]),
+            ["linux-amd64", "linux-arm64", "darwin-amd64", "darwin-arm64"],
+        )
+        self.assertIn("uses: ./.github/workflows/replay-package.yml", release["native"])
+        self.assertIn("mise run --skip-tools replay:test:acceptance:consumer", release["consumer"])
+        publish = release["publish"]
+        self.assertIn("needs: [native, consumer]", publish)
+        self.assertIn("contents: write", publish)
+        self.assertIn("mise run --skip-tools replay:release:collect", publish)
+        self.assertIn("sha256sum --check SHA256SUMS", publish)
+        self.assertIn("--verify-tag", publish)
+
+    def test_timings_are_summarized_and_uploaded_on_failure(self):
+        sdk = self.workflow_jobs()
+        timed = [self.workflow_jobs("offline-product-tests")["test"], sdk["consumer"],
+                 self.workflow_jobs("replay-package")["package"], self.workflow_jobs("release")["consumer"]]
+        for job in timed:
+            with self.subTest(job=job.splitlines()[0]):
+                self.assertIn(
+                    "Summarize test layer timings\n"
+                    "        if: always()\n"
+                    '        run: mise run --skip-tools test:timing:summary >> "$GITHUB_STEP_SUMMARY"',
+                    job,
+                )
+                self.assertRegex(job, r"Preserve test layer timings\n        if: always\(\)")
+                self.assertIn("include-hidden-files: true", job)
+        for name in ("ci", "offline-product-tests", "release", "replay-package"):
+            workflow = self.workflow(name)
+            self.assertNotIn("official-record", workflow)
+            self.assertRegex(workflow, r"permissions:\n  contents: read")
+
 
 class OfflineScheduling(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.repo = Path(self.temp.name)
-        (self.repo / "scripts").mkdir()
-        (self.repo / "client/codex").mkdir(parents=True)
-        shutil.copyfile(ROOT.parent.parent / "scripts/check-offline.sh",
-                        self.repo / "scripts/check-offline.sh")
-        self.bin = self.repo / "bin"
-        self.bin.mkdir()
-        self.journal = self.repo / "commands.jsonl"
-        stub = (
-            f"#!{sys.executable}\n"
-            "import json, os, pathlib, sys\n"
-            "tool = pathlib.Path(sys.argv[0]).name\n"
-            "arguments = sys.argv[1:]\n"
-            "if tool == 'bash' and pathlib.Path(arguments[0]).name == 'check-offline.sh':\n"
-            "    os.execv('/bin/bash', ['/bin/bash', *arguments])\n"
-            "if tool == 'bash' and pathlib.Path(arguments[0]).name == 'with-agent-replay.sh':\n"
-            "    cmd = arguments[2:] if arguments[1] == '--race' else arguments[1:]\n"
-            "    os.execvp(cmd[0], cmd)\n"
-            "if tool == 'go' and arguments == ['list', './...']:\n"
-            "    print('example/sdk/tests/simulation', 'example/sdk/replay',\n"
-            "          'example/sdk/tests/replay/e2e/mock', 'example/sdk/replay/internal/corpus/conformance', sep='\\n')\n"
-            "row = {'tool': tool, 'arguments': arguments}\n"
-            "with open(os.environ['SDK_CI_TEST_JOURNAL'], 'a') as journal:\n"
-            "    journal.write(json.dumps(row) + '\\n')\n"
-            "failure = os.environ.get('SDK_CI_TEST_FAILURE', '')\n"
-            "if tool == 'go' and arguments:\n"
-            "    lane = ('race' if '-race' in arguments else\n"
-            "            'e2e' if '-run' in arguments else arguments[0])\n"
-            "    if 'replay/internal/corpus/conformance' in ' '.join(arguments):\n"
-            "        lane = 'cli-' + lane\n"
-            "    if failure == lane:\n"
-            "        print('injected failure: ' + lane, file=sys.stderr)\n"
-            "        sys.exit(23)\n"
-        )
-        for name in ("go", "bash", "quality-python"):
-            executable = self.bin / name
-            executable.write_text(stub)
-            executable.chmod(0o755)
+        self.journal = self.repo / ".artifacts/commands.jsonl"
+        self.timings = self.repo / ".artifacts/timing"
+        self.journal.parent.mkdir()
+        (self.repo / ".gitignore").write_text("/.artifacts/\n")
+        for rel in ("scripts/offline-test.sh", "scripts/test-sdk.sh", "scripts/test-replay.sh",
+                    "scripts/test_timing.py", "scripts/test-timing.sh",
+                    "scripts/replay/with-agent-replay.sh", "scripts/replay/with-build-checkout.sh"):
+            target = self.repo / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(REPO / rel, target)
+        commands = self.repo / ".artifacts/bin"
+        commands.mkdir()
+        self.go = commands / "go"
+        self.go.write_text(f"#!{sys.executable}\n" + dedent(r"""
+            import json
+            import os
+            from pathlib import Path
+            import subprocess
+            import sys
 
-    def run_lane(self, lane=None, failure=""):
+            keys = (
+                "GOPROXY", "GOSUMDB", "GOENV", "GOWORK", "CODEX_E2E_STDIO",
+                "CLAUDE_E2E", "SDK_REAL_AGENT_E2E", "PI_E2E_CLI", "AGENT_SDK_TEST_PI_CLI",
+            )
+            args = sys.argv[1:]
+            operation = args[0]
+            record = {"args": args, "env": {key: os.environ.get(key) for key in keys}}
+            if operation == "test":
+                record["replay_binaries"] = {
+                    key: os.environ.get(key)
+                    for key in ("AGENT_REPLAY_BIN", "AGENT_REPLAY_NORMAL_BIN", "AGENT_REPLAY_RACE_BIN")
+                }
+            with open(os.environ["SDK_CI_TEST_JOURNAL"], "a") as journal:
+                journal.write(json.dumps(record) + "\n")
+            if args == ["env", "GOVERSION"]:
+                print("go1.26.10")
+            elif operation == "build" and "-o" in args:
+                output = Path(args[args.index("-o") + 1])
+                mode = "race" if "-race" in args else "normal"
+                output.write_text("#!/bin/sh\n# " + mode + "\necho agent-replay devel\n")
+                output.chmod(0o755)
+            elif operation == "version":
+                revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+                print("path github.com/zoumo/agent-sdk-go/cmd/agent-replay")
+                print("build vcs.revision=" + revision)
+                print("build vcs.modified=false")
+                if "# race" in Path(args[2]).read_text():
+                    print("build -race=true")
+            elif operation == "test":
+                kind = "race" if "-race" in args else "test"
+                if "./replay/internal/corpus/conformance" in args:
+                    kind = "cli-" + kind
+                elif "^TestSimulationGate$" in args:
+                    kind = "gate-" + kind
+                elif "^TestSimulationCase$" in args:
+                    kind = "case"
+                if os.environ.get("SDK_CI_TEST_FAILURE") == kind:
+                    print("injected failure: " + kind, file=sys.stderr)
+                    sys.exit(23)
+        """))
+        self.go.chmod(0o755)
+        subprocess.run(["git", "init", "-q"], cwd=self.repo, check=True)
+        subprocess.run(["git", "add", "."], cwd=self.repo, check=True)
+        subprocess.run(["git", "-c", "user.email=test@example.invalid", "-c", "user.name=CI",
+                        "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null",
+                        "commit", "-qm", "test fixture"], cwd=self.repo, check=True)
+
+    def environment(self, mode, failure):
+        environment = dict(os.environ, GO=str(self.go), PYTHON=sys.executable,
+                           AGENT_SDK_TEST_MODE=mode, SDK_TEST_TIMING_DIR=str(self.timings),
+                           SDK_CI_TEST_JOURNAL=str(self.journal), SDK_CI_TEST_FAILURE=failure,
+                           GOPROXY="https://example.invalid", GOSUMDB="sum.golang.org",
+                           CODEX_E2E_STDIO="1", CLAUDE_E2E="1", SDK_REAL_AGENT_E2E="1",
+                           PI_E2E_CLI="/unused/pi", AGENT_SDK_TEST_PI_CLI="/unused/pi")
+        for name in ("AGENT_REPLAY_BIN", "AGENT_REPLAY_NORMAL_BIN", "AGENT_REPLAY_RACE_BIN",
+                     "SDK_TEST_TIMING_PARENT", "SDK_TEST_TIMING_TARGET_REVISION"):
+            environment.pop(name, None)
+        return environment
+
+    def run_entry(self, script, *args, mode="normal", failure=""):
         self.journal.unlink(missing_ok=True)
-        arguments = [] if lane is None else [lane]
-        result = subprocess.run(
-            ["/bin/bash", str(self.repo / "scripts/check-offline.sh"), *arguments],
-            env={**os.environ, "PATH": str(self.bin) + os.pathsep + os.environ["PATH"],
-                 "PYTHON": str(self.bin / "quality-python"),
-                 "SDK_CI_TEST_JOURNAL": str(self.journal),
-                 "SDK_CI_TEST_FAILURE": failure},
-            text=True, capture_output=True, timeout=30,
-        )
+        shutil.rmtree(self.timings, ignore_errors=True)
+        result = subprocess.run(["bash", f"scripts/{script}.sh", *args], cwd=self.repo,
+                                env=self.environment(mode, failure), text=True, capture_output=True, timeout=60)
         commands = [json.loads(line) for line in self.journal.read_text().splitlines()]
-        tests = [row["arguments"] for row in commands
-                 if row["tool"] == "go" and row["arguments"][0] == "test"]
-        return result, tests
+        records = [json.loads(path.read_text()) for path in self.timings.glob("*.json")]
+        return result, commands, records
 
-    sdk_packages = ["example/sdk/tests/simulation", "example/sdk/replay"]
-    cli_packages = ["./tests/replay/e2e/...", "./replay/internal/corpus/conformance"]
-    ordinary = [
-        ["test", "-p=1", "-count=1", "-timeout=180s", *sdk_packages],
-        ["test", "-count=1", "-timeout=15m", *cli_packages],
-    ]
-    race = [
-        ["test", "-p=1", "-count=1", "-timeout=600s", "-race", *sdk_packages],
-        ["test", "-race", "-count=1", "-timeout=15m", *cli_packages],
-    ]
+    def run_summary(self):
+        result = subprocess.run([sys.executable, "scripts/test_timing.py", "summary"],
+                                cwd=self.repo, env=self.environment("normal", ""),
+                                text=True, capture_output=True, check=True, timeout=10)
+        return result.stdout, json.loads((self.timings / "summary.json").read_text())
 
-    def test_aggregate_entries_run_each_package_suite_once(self):
-        expected = self.ordinary + self.race
-        for lane in (None, "all", "parallel"):
-            with self.subTest(lane=lane):
-                result, tests = self.run_lane(lane)
+    @staticmethod
+    def go_tests(commands):
+        return [row["args"] for row in commands if row["args"][0] == "test"]
+
+    def test_sdk_aggregate_runs_system_examples_and_gate_once(self):
+        selections = {}
+        for mode in ("normal", "race"):
+            with self.subTest(mode=mode):
+                result, commands, records = self.run_entry("test-sdk", "all", mode=mode)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                self.assertEqual(tests, expected)
+                self.assertCountEqual([row["layer"] for row in records],
+                                      ["component", "component-integration", "system"])
+                self.assertTrue(all(row["scope"] == "layer" and row["mode"] == mode for row in records))
+                tests = self.go_tests(commands)
+                gate = [args for args in tests if "^TestSimulationGate$" in args]
+                self.assertEqual(len(gate), 1)
+                self.assertEqual(gate[0][-1], "./tests/simulation")
+                self.assertEqual(sum("^Example" in args for args in tests), 1)
+                self.assertEqual(sum(row["args"][0] == "run" for row in commands), 5)
+                self.assertTrue(all(("-race" in args) == (mode == "race") for args in tests))
+                selections[mode] = [[arg for arg in args if not arg.startswith("-timeout=") and arg != "-race"]
+                                    for args in tests]
+                for row in commands:
+                    if row["args"][0] in ("test", "run"):
+                        self.assertEqual(row["env"], {
+                            "GOPROXY": "off", "GOSUMDB": "off", "GOENV": "off", "GOWORK": "off",
+                            "CODEX_E2E_STDIO": "0", "CLAUDE_E2E": "0", "SDK_REAL_AGENT_E2E": "0",
+                            "PI_E2E_CLI": "", "AGENT_SDK_TEST_PI_CLI": "",
+                        })
+        self.assertEqual(selections["normal"], selections["race"])
 
-    def test_ci_lanes_and_manual_gate_keep_complete_selection(self):
-        for lane, expected in (
-            ("checks", self.ordinary),
-            ("test", self.ordinary),
-            ("race", self.race),
-            ("e2e", [["test", "-count=1", "-timeout=600s", "-v",
-                      "./tests/simulation", "-run", "^TestSimulationGate$"]]),
+    def test_replay_aggregate_shares_cli_and_keeps_each_layer_under_total(self):
+        for mode in ("normal", "race"):
+            with self.subTest(mode=mode):
+                result, commands, records = self.run_entry("test-replay", "all", mode=mode)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                root, = [row for row in records if row["scope"] == "aggregate"]
+                children = [row for row in records if row["parent_id"] == root["id"]]
+                self.assertEqual(len(records), 1 + len(children))
+                self.assertCountEqual([row["layer"] for row in children if row["scope"] == "layer"],
+                                      ["component", "component-integration", "system"])
+                preparations = [row["task"] for row in children if row["scope"] == "preparation"]
+                self.assertCountEqual(preparations, ["replay:test:cli:normal"] +
+                                      (["replay:test:cli:race"] if mode == "race" else []))
+                builds = [row["args"] for row in commands if row["args"][0] == "build"]
+                self.assertEqual(["-race" in args for args in builds], [False] + ([True] if mode == "race" else []))
+                normal_binary = builds[0][builds[0].index("-o") + 1]
+                race_binary = builds[1][builds[1].index("-o") + 1] if mode == "race" else ""
+                smoke, = [row for row in commands if row["args"][-3:] ==
+                          ["-run", "^TestCLIArtifactModesAndReleaseSmoke$", "./tests/replay/build"]]
+                binaries = smoke["replay_binaries"]
+                self.assertEqual(binaries["AGENT_REPLAY_NORMAL_BIN"], normal_binary)
+                self.assertEqual(binaries["AGENT_REPLAY_RACE_BIN"] or "", race_binary)
+                self.assertEqual(binaries["AGENT_REPLAY_BIN"], race_binary or normal_binary)
+                cli, = [args for args in self.go_tests(commands) if "./replay/internal/corpus/conformance" in args]
+                self.assertEqual("-race" in cli, mode == "race")
+
+    def test_standalone_simulation_and_case_select_one_suite(self):
+        for lane, test, arg in (
+            ("simulation", "TestSimulationGate", "-simulation.jobs=2"),
+            ("case", "TestSimulationCase", "-simulation.recording=/tmp/external capture"),
         ):
             with self.subTest(lane=lane):
-                result, tests = self.run_lane(lane)
+                result, commands, records = self.run_entry("test-sdk", lane, arg)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                self.assertEqual(tests, expected)
+                args, = self.go_tests(commands)
+                self.assertEqual(args[-4:], ["-run", f"^{test}$", "./tests/simulation", arg])
+                record, = records
+                self.assertEqual((record["layer"], record["scope"], record["task"]),
+                                 ("system", "scenario", f"sdk:test:system:{lane}"))
+                self.assertIsNone(record["parent_id"])
 
-    def test_required_test_failures_reach_every_entry(self):
-        for lane, failures in (
-            ("all", ("test", "race")),
-            ("parallel", ("test", "race")),
-            ("checks", ("test", "cli-test")),
-            ("test", ("test",)),
-            ("race", ("race", "cli-race")),
-            ("e2e", ("e2e",)),
+    def test_summary_uses_full_layer_runs_and_recorded_revisions(self):
+        self.timings.mkdir()
+        first, second = "a" * 40, "b" * 40
+        runs = (
+            ("sdk", "system", "scenario", "sdk:test:system:simulation", "normal", "passed", first),
+            ("sdk", "system-integration", "scenario", "sdk:test:system-integration", "real-agent", "untriggered",
+             second),
+            ("replay", "acceptance", "scenario", "replay:test:acceptance:package", "installed-package", "passed",
+             first),
+            ("sdk", "component", "layer", "sdk:test:component", "normal", "passed", first),
+            ("sdk", "component", "layer", "sdk:test:component", "race", "failed", second),
+            ("sdk", "component-integration", None, "legacy-task", "normal", "passed", None),
+        )
+        records = []
+        for index, (product_name, layer, scope, task, mode, outcome, revision) in enumerate(runs):
+            identifier = f"{index:032x}"
+            record = dict(id=identifier, product=product_name, layer=layer, task=task, mode=mode,
+                          result=outcome, elapsed_ns=1_000_000_000)
+            if scope is not None:
+                record.update(scope=scope, revision=revision)
+            (self.timings / f"{identifier}.json").write_text(json.dumps(record))
+            records.append(record)
+
+        output, summary = self.run_summary()
+        layers = {(row["product"], row["layer"]): row for row in summary["layers"]}
+        for product_name, layer in (("sdk", "system"), ("sdk", "system-integration"),
+                                    ("replay", "acceptance"), ("sdk", "component-integration")):
+            self.assertEqual(layers[product_name, layer]["result"], "not-executed")
+            self.assertEqual(layers[product_name, layer]["record_ids"], [])
+            self.assertIn(f"| {product_name} | {layer} | layer |  |  | not executed |", output)
+        component = layers["sdk", "component"]
+        self.assertEqual((component["scope"], component["result"]), ("layer", "recorded"))
+        self.assertEqual(component["record_ids"], [row["id"] for row in records[3:5]])
+        self.assertNotIn("revision", summary)
+        self.assertEqual(summary["records"], records)
+        for record in records:
+            with self.subTest(task=record["task"], mode=record["mode"]):
+                self.assertIn(
+                    f'| {record["product"]} | {record["layer"]} | {record.get("scope", "unknown")} | '
+                    f'`{record["task"]}` | {record["mode"]} | {record["result"]} | 1.000s | '
+                    f'{record.get("revision", "unknown")} |', output)
+
+    def test_sdk_consumer_timing_distinguishes_checkout_and_target_revisions(self):
+        task = "mise-tasks/sdk/test/acceptance/consumer"
+        (self.repo / task).parent.mkdir(parents=True)
+        shutil.copyfile(REPO / task, self.repo / task)
+        (self.repo / task).chmod(0o755)
+        claude = self.repo / "client/claude/scripts/check-managed-consumer.sh"
+        claude.parent.mkdir(parents=True)
+        claude.write_text('printf "Claude checked %s\\n" "$1"\n')
+        (self.repo / "scripts/check-consumers.sh").write_text(
+            'printf "SDK checked %s\\n" "$1"\nexit "${SDK_CI_TEST_FAILURE:-0}"\n')
+        candidate = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=self.repo, text=True).strip()
+        subprocess.run(["git", "-c", "user.email=test@example.invalid", "-c", "user.name=CI",
+                        "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null",
+                        "commit", "--allow-empty", "-qm", "different local checkout"], cwd=self.repo, check=True)
+        checkout = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=self.repo, text=True).strip()
+        for args, failure, code, target in (
+            ([candidate], "", 0, candidate),
+            ([candidate], "23", 23, candidate),
+            ([], "", 2, None),
+            (["invalid"], "", 2, None),
+            ([candidate, "extra"], "", 2, None),
         ):
-            for failure in failures:
-                with self.subTest(lane=lane, failure=failure):
-                    result, _ = self.run_lane(lane, failure)
-                    self.assertNotEqual(result.returncode, 0)
-                    self.assertIn("injected failure: " + failure,
-                                  result.stdout + result.stderr)
-                    if lane == "parallel":
-                        self.assertIn(f"===== {failure} (failed) =====", result.stdout)
+            with self.subTest(args=args, exit_code=code):
+                shutil.rmtree(self.timings, ignore_errors=True)
+                result = subprocess.run([task, *args], cwd=self.repo, env=self.environment("normal", failure),
+                                        text=True, capture_output=True, timeout=10)
+                self.assertEqual(result.returncode, code, result.stdout + result.stderr)
+                record, = (json.loads(path.read_text()) for path in self.timings.glob("*.json"))
+                self.assertEqual((record["revision"], record["target_revision"], record["exit_code"]),
+                                 (checkout, target, code))
+                self.assertEqual((record["scope"], record["layer"]), ("scenario", "acceptance"))
+                if code == 0:
+                    self.assertIn(f"SDK checked {candidate}", result.stdout)
+                    self.assertIn(f"Claude checked {candidate}", result.stdout)
+                    output, summary = self.run_summary()
+                    self.assertIn(f"| {checkout} | {candidate} |", output)
+                    self.assertEqual(summary["records"], [record])
+
+    def test_timing_write_failure_preserves_command_exit_status(self):
+        self.timings.write_text("A file cannot be a timing directory.\n")
+        for code in (0, 23):
+            with self.subTest(exit_code=code):
+                result = subprocess.run(
+                    [sys.executable, "scripts/test_timing.py", "run", "sdk", "component", "layer",
+                     "sdk:test:component", "normal", "go1.26.10", "--",
+                     sys.executable, "-c", f"raise SystemExit({code})"],
+                    cwd=self.repo, env=self.environment("normal", ""), capture_output=True, text=True,
+                    timeout=10,
+                )
+                self.assertEqual(result.returncode, code, result.stdout + result.stderr)
+                self.assertIn("Could not save test timing", result.stderr)
+
+    def test_failures_keep_exit_status_and_later_layers_are_absent(self):
+        for script, args, mode, failure, task in (
+            ("test-sdk", ["all"], "normal", "test", "sdk:test:component"),
+            ("test-sdk", ["simulation"], "normal", "gate-test", "sdk:test:system:simulation"),
+            ("test-sdk", ["case"], "normal", "case", "sdk:test:system:case"),
+            ("test-replay", ["all"], "normal", "cli-test", "replay:test:system"),
+            ("test-replay", ["all"], "race", "cli-race", "replay:test:system"),
+        ):
+            with self.subTest(task=task, mode=mode):
+                result, _, records = self.run_entry(script, *args, mode=mode, failure=failure)
+                self.assertEqual(result.returncode, 23, result.stdout + result.stderr)
+                record, = [row for row in records if row["task"] == task]
+                self.assertEqual((record["result"], record["exit_code"]), ("failed", 23))
+                self.assertGreater(record["elapsed_ns"], 0)
+                self.assertIn("failed (23)", result.stdout)
+                if task == "sdk:test:component":
+                    self.assertEqual(len(records), 1)
+                    output, report = self.run_summary()
+                    self.assertIn("| sdk | system | layer |  |  | not executed |", output)
+                    self.assertEqual(sum(row["result"] == "not-executed" for row in report["layers"]), 9)
+
+    def test_replay_invalid_mode_is_timed_as_failure(self):
+        result, commands, records = self.run_entry("test-replay", "component", mode="invalid")
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn("AGENT_SDK_TEST_MODE must be normal or race", result.stderr)
+        self.assertEqual(self.go_tests(commands), [])
+        record, = records
+        self.assertEqual((record["task"], record["result"], record["exit_code"]),
+                         ("replay:test:component", "failed", 2))
 
 
 class CIGates(unittest.TestCase):

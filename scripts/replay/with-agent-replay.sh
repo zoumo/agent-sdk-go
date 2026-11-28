@@ -3,8 +3,17 @@
 set -euo pipefail
 race=false
 if [[ "${1:-}" == --race ]]; then race=true; shift; fi
+build_output=
+if [[ "${1:-}" == --build-output ]]; then
+  build_output=${2:?expected an absolute build output path}
+  [[ "$build_output" = /* && -z "${AGENT_REPLAY_BIN:-}" ]] || {
+    echo '--build-output requires an absolute output path and no AGENT_REPLAY_BIN override' >&2
+    exit 2
+  }
+  shift 2
+fi
 if [[ $# == 0 ]]; then
-  echo "usage: $0 [--race] COMMAND [ARG ...] (optionally set AGENT_REPLAY_BIN)" >&2
+  echo "usage: $0 [--race] [--build-output ABSOLUTE_PATH] COMMAND [ARG ...] (or set AGENT_REPLAY_BIN)" >&2
   exit 2
 fi
 testify_go=${GO:-go}
@@ -15,9 +24,12 @@ if [[ -n "${AGENT_REPLAY_BIN:-}" ]]; then
   }
 else
   testify_source=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
-  testify_build_dir=$(mktemp -d "${TMPDIR:-/tmp}/agent-replay.XXXXXXXX")
-  trap 'rm -rf "$testify_build_dir"' EXIT
-  export AGENT_REPLAY_BIN="$testify_build_dir/agent-replay"
+  if [[ -z "$build_output" ]]; then
+    testify_build_dir=$(mktemp -d "${TMPDIR:-/tmp}/agent-replay.XXXXXXXX")
+    trap 'rm -rf "$testify_build_dir"' EXIT
+    build_output="$testify_build_dir/agent-replay"
+  fi
+  export AGENT_REPLAY_BIN="$build_output"
   version=$(git -C "$testify_source" describe --tags --exact-match 2>/dev/null || printf devel)
   build_flags=(build)
   if "$race"; then build_flags+=(-race); fi

@@ -8,6 +8,9 @@ sources:
   - id: acceptance-guide
     resource: "sdk/validation-cases.md"
     title: "SDK acceptance guide"
+  - id: istqb-test-levels
+    resource: "https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf#page=29"
+    title: "ISTQB CTFL v4.0.1 §2.2.1"
 ---
 
 # Testing standards
@@ -17,45 +20,41 @@ validation results are maintained separately and must reference these rules.
 Map each acceptance target to native evidence and public SDK checks. Report
 the outcomes from the corresponding test runs. [SDK acceptance guide](sdk/validation-cases.md)
 
-## 测试层级与自动化边界
+## 测试层级
 
-术语定义见[共享术语](../GLOSSARY.md)。本仓库采用三个测试层级，
-集成层分为仿真与专项集成两类执行方式：
+本规范覆盖原生客户端、统一 `agent` 接口、各 provider adapter 和共用的 MCP 配置。
+按用例的被测对象和主要断言选定主测层。通过公开接口验证局部交接的用例归组件集成测试。
+回放、仿真、冒烟和 E2E 描述执行方式或流程范围。
+[ISTQB CTFL v4.0.1 §2.2.1](https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf#page=29)
 
-| 层级 | 验证范围 | 依赖与数据 | 自动化与 CI 要求 |
-|---|---|---|---|
-| 单元测试 | 函数或独立模块的行为合同 | 局部输入、受控替身 | 必需 |
-| 集成测试：专项集成 | SDK、协议、进程及工具之间的协作与异常处理 | 受控进程、临时存储、人工构造的协议与故障 | 必需 |
-| 集成测试：仿真 | 真实用户流程在当前 SDK 中的回归行为 | 来自真实 Agent 的录制、进程内 Agent mock | 必需 |
-| 真实 E2E | 被测 SDK 对接真实 Agent 后达成用户目标 | 真实 CLI、模型、认证和执行环境 | 按需显式执行，不是必需门禁 |
+| 层级 | 被测范围与依赖 | 时机与通过证据 |
+|---|---|---|
+| 组件测试（Component Testing） | 隔离验证协议类型、配置校验、事件投影和交互状态规则。使用局部数据或受控替身。 | 开发和常规 CI。预期值、错误分类和状态断言通过。 |
+| 组件集成测试（Component Integration Testing） | 验证 adapter、client、传输和本地资源的交接。用受控协议对端或本地进程检查配置传递、EOF、取消、背压和错误传播。 | 开发和常规 CI。核对映射后的请求、业务事件、交接结果和资源清理。 |
+| 系统测试（System Testing） | 从公开 SDK 接口运行完整用户流程和离线示例。固定录制仿真由 Replay 提供协议对端，当前 Go SDK 执行流程。 | 开发和常规 CI。核对业务目标、严格协议匹配、完整消费和清理。必需仿真用例缺材料或目标未验证时，门禁失败。 |
+| 系统集成测试（System Integration Testing） | 使用已安装的 Agent CLI 或外部服务验证实际接点。例如 Codex WebSocket 鉴权和重连、Claude 启动和会话身份、Pi CLI 对接回环模型。 | 按场景显式执行。记录 CLI 与版本、是否调用真实模型、触发的断言和清理结果。未执行或跳过时报告未验证。 |
+| 验收测试（Acceptance Testing） | 从独立消费者验证候选 SDK 提交或版本。获取指定版本，编译公开 import 和示例，用合成输入检查可观察行为。 | 同仓 PR 和发布候选使用适用的消费者门禁。结果绑定检出的 SHA 和实际获取的模块。若发布目标要求真实 Agent 短闭环，单独记录实际执行证据。 |
 
-常规自动化与 CI 的必需覆盖止于集成层，包含专项集成和仿真。
-真实 E2E 不作为 PR 合并、常规发布或离线验收的必需条件；
-测试脚本可以支持真实 E2E，但须由操作者显式启用，CI 不执行。
-CI 可下载工具链和依赖；测试执行不依赖真实 Agent、模型服务或其认证。
-静态检查、生成一致性、race、vet 和独立消费者检查是补充工程门禁，
-不构成第四层，也不因真实 E2E 可选而取消。
+默认测试覆盖前三层。CI 先准备工具链和依赖，离线执行测试并关闭真实 CLI
+开关。race 是执行模式。格式、lint、vet、生成一致性、构建和依赖检查各自保留结果。
+公开命令和 CI 条件见[测试指南](testing.md)。Replay 的测试边界见[开发规范](../replay/docs/development.md#测试层级)。
 
-用户故事及其验证 case 只表达真实可执行、可录制的使用流程。
-仿真与真实 E2E 使用同一用户目标、前置条件和验收语义；
-人工故障、极限边界和竞态由代码自己的单元或专项集成测试覆盖，
-不新增专项检查目录体系，也不把合成回执登记为真实 case 的录制证据。
+## 录制与仿真证据
 
-仿真须经被测 SDK 的公共接口执行流程，同时检查业务预期、协议匹配、
-录制完整消费和 fixture 清理。单独将录制中的客户端帧送入 mock，只证明协议自回放，
-不能替代 SDK 仿真验收。录制缺失或目标行为未触发须报告未验证；
-必需仿真覆盖缺失时不能用跳过或自动连接真实 Agent 使门禁通过。固定索引及采用规则见
-[审核采用与门禁合同](../tests/simulation/docs/design.md#审核采用与固定回归门禁)。
-固定门禁由 Go 测试进程直接执行，测试构建当前 driver 并保留其进程隔离；
-统一离线入口必须运行该严格测试。缺材料也保留独立 UT、专项集成、race、
-vet、生成、依赖与打包检查，CI 保存覆盖及失败诊断。成功、失败和可处理取消后原样
-归档短物理运行目录；归档失败必须报错并保留现场。显式输出路径由调用方拥有。
+用户故事的验证 case 描述真实可执行、可录制的使用流程。仿真和真实执行共享用户目标、
+前置条件和验收语义。人工故障、极限边界和竞态由组件或组件集成测试覆盖。合成输入与回执
+保留 synthetic 身份，独立于用户故事的录制证据。[共同验收](sdk/validation-cases.md)
 
-真实 E2E 须区分流程断言、采集完整性和清理结果。
-录制成功不等于目标达成，回放复现失败也不等于用户流程通过。
-官方 SDK 生成的录制可作为仿真输入，但不能单独证明本仓库 Go SDK 的真实 E2E。
-真实 E2E 未执行不影响离线门禁通过，结果须明确标注未执行，
-不能由仿真结果推断当前真实 Agent 兼容性。
+仿真由被测 SDK 的公共接口发起请求。把已录制的客户端帧直接送入 mock 只证明协议自回放。
+固定门禁由 Go 测试进程执行，并构建与当前 SDK 同版本的 driver。driver 在独立进程中
+保留自己的环境和工作区。门禁按[固定索引与采用规则](../tests/simulation/docs/design.md#审核采用与固定回归门禁)
+核对录制资格和覆盖。材料缺失、损坏或必需目标未达成时保留失败证据。归档失败时门禁报错，
+并保留短物理运行目录。显式输出目录由调用方管理。
+
+分别记录源录制、实际官方 driver 的回放结果、当前 Go SDK 的仿真结果和当前真实 Agent
+接点的结果。录制证据要分别核对业务目标、采集完整性和清理。官方 SDK 的合格录制可以
+成为 Go SDK 仿真的输入。当前 Go SDK 的兼容结论需要相应的业务断言和实际执行范围。
+真实检查缺前置条件、被跳过或未触发目标时，记录未执行或未验证及原因。
 
 ## 测试编写规则
 

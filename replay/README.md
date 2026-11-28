@@ -38,7 +38,11 @@ agent-replay version
 
 ## 从源码构建
 
-在 SDK 仓库根目录运行 `make replay-build`。产物为 `.artifacts/replay/bin/agent-replay`。[构建与验证](docs/development.md#从源码构建与验证)
+准备仓库工具链和依赖后，在 SDK 仓库根目录构建 CLI。[构建与验证](../docs/testing.md#build-and-validate-the-replay-release)
+
+```sh
+mise run replay:build -- "$PWD/.artifacts/replay/bin/agent-replay"
+```
 
 <a id="按-case-录制"></a>
 <a id="官方离线验证与采用"></a>

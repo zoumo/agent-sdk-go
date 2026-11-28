@@ -4,11 +4,8 @@ Unified `Core.Open` and `Core.Resume` default to `fullAccess`. For manual or
 automatic review with Codex or Claude, set `PermissionPreset` to `manualReview`
 or `autoReview` on each call. Pi accepts only the `fullAccess` preset.
 
-Run the example from the repository root. The example uses synthetic providers.
-
-```sh
-go test -count=1 -v ./agent -run '^ExampleCore$'
-```
+Run `mise run sdk:test:system` from the repository root. The system task includes
+the example with synthetic providers. [Test execution guide](../docs/testing.md)
 
 The two example providers report a reply, close the session, resume it by its
 saved ID, and stop. Follow the same lifecycle in your application.
@@ -80,12 +77,8 @@ other callers, pass a restricted filesystem such as `os.Root.FS()` through
 `OpenOptions.MCPFiles` and use relative paths. The SDK resolves files again on each open or
 resume and passes the resolved values through the native MCP configuration.
 
-Run the offline configuration example from the repository root. The test
-validates the declared fields for both transports.
-
-```sh
-go test -count=1 -v ./agent -run '^ExampleOpenOptions_mcpServers$'
-```
+The SDK system task also runs the offline MCP example. The example checks
+the declared fields for both transports.
 
 If your application requires a fixed set of servers, isolate the native
 configuration. Verify connectivity and tool availability through the native

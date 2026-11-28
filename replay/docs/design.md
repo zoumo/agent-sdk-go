@@ -1230,7 +1230,7 @@ mock 不支持的分支或协议明确失败，不搜索其他 material、不猜
 ## 测试边界
 
 完整流程验收通过公开 Go 库入口和 installed CLI 的消费者接口验证 fixture 合同，不直接
-调用 lifecycle 函数；测试分层和目录遵循[开发规范](development.md#测试)。至少覆盖：
+调用 lifecycle 函数；测试分层和目录遵循[开发规范](development.md#测试层级)。至少覆盖：
 
 - prepare 完整复制材料后，删除原始路径仍可 verify、mock 和 export。
 - 对同一受控场景比较完整归档与 fixture 的所选证据域原字节，以及已发布 material

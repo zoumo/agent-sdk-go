@@ -31,19 +31,25 @@ defaults:
 env:
   GOTOOLCHAIN: local
   GOENV: 'off'
+  MISE_DISABLE_TOOLS: golangci-lint
+  MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
 
 jobs:
   package:
     name: Replay distribution / ${{ inputs.target || 'linux-amd64' }}
     runs-on: ${{ inputs.runner || 'ubuntu-24.04' }}
+    env:
+      SDK_TEST_TIMING_DIR: .artifacts/test-timing/replay-package
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - name: Install pinned mise and tools
+        uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3.6.3
         with:
-          go-version: '1.26.10'
+          version: '2026.5.3'
+          install_args: go
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: '3.13'
@@ -53,16 +59,16 @@ jobs:
           cache: npm
           cache-dependency-path: replay/drivers/claude/typescript/package-lock.json
       - name: Prepare Go dependencies
-        run: go mod download
+        run: mise exec -- go mod download
       - name: Validate Replay source contracts
         env:
           GOPROXY: 'off'
           GOSUMDB: 'off'
-        run: make replay-check
+        run: mise run --skip-tools replay:check:source
       - name: Prepare pinned driver inputs
         run: |
           set -euo pipefail
-          test "$(go env GOHOSTOS)-$(go env GOHOSTARCH)" = '${{ inputs.target || 'linux-amd64' }}'
+          test "$(mise exec -- go env GOHOSTOS)-$(mise exec -- go env GOHOSTARCH)" = '${{ inputs.target || 'linux-amd64' }}'
           npm ci --prefix replay/drivers/claude/typescript --ignore-scripts --omit=optional --no-audit --no-fund
           if [[ "$RUNNER_OS" == Linux ]]; then
             sudo apt-get update -qq
@@ -76,11 +82,22 @@ jobs:
       - name: Build and check installed packages offline
         run: |
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
-            make replay-release OUTPUT="$RUNNER_TEMP/replay-release" SDK_TAG="$GITHUB_REF_NAME"
+            mise run --skip-tools replay:release -- --output "$RUNNER_TEMP/replay-release" --tag "$GITHUB_REF_NAME"
           else
-            python3 scripts/replay/release.py --allow-untagged --output "$RUNNER_TEMP/replay-release"
+            mise run --skip-tools replay:release -- --output "$RUNNER_TEMP/replay-release" --allow-untagged
           fi
-          make replay-check-package OUTPUT="$RUNNER_TEMP/replay-release"
+          mise run --skip-tools replay:test:acceptance:package -- "$RUNNER_TEMP/replay-release"
+      - name: Summarize test layer timings
+        if: always()
+        run: python3 scripts/test_timing.py summary >> "$GITHUB_STEP_SUMMARY"
+      - name: Preserve test layer timings
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: replay-${{ inputs.target || 'linux-amd64' }}-test-timings
+          path: .artifacts/test-timing/replay-package/
+          if-no-files-found: warn
+          include-hidden-files: true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.ref_type == 'tag'
         with:

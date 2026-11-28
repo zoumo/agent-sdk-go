@@ -19,17 +19,79 @@ run = "bash scripts/test-sdk.sh component-integration"
 description = "Run the strict SDK fixed-recording simulation gate offline"
 run = "bash scripts/test-sdk.sh simulation"
 
+[tasks."sdk:test:system:case"]
+description = "Run one SDK simulation with a builtin provider and case or an external capture"
+run = "bash scripts/test-sdk.sh case"
+
 [tasks."sdk:test:system"]
 description = "Run public SDK scenarios, examples, and the strict simulation gate offline"
-run = [
-  "bash scripts/test-sdk.sh system",
-  { task = "sdk:test:system:simulation" },
-]
+run = "bash scripts/test-sdk.sh system"
 
 [tasks."sdk:test"]
 description = "Run the three offline SDK test layers in order"
+run = "bash scripts/test-sdk.sh all"
+
+[tasks."test:component"]
+description = "Run SDK and Replay component tests offline"
+run = [{ task = "sdk:test:component" }, { task = "replay:test:component" }]
+
+[tasks."test:component-integration"]
+description = "Run SDK and Replay component integration tests offline"
+run = [{ task = "sdk:test:component-integration" }, { task = "replay:test:component-integration" }]
+
+[tasks."test:system"]
+description = "Run SDK and Replay system tests offline"
+run = [{ task = "sdk:test:system" }, { task = "replay:test:system" }]
+
+[tasks.test]
+description = "Run all three offline test layers for SDK and Replay"
+run = [{ task = "sdk:test" }, { task = "replay:test" }]
+
+[tasks."test:race"]
+description = "Run all offline test layers for SDK and Replay with the race detector"
+env = { AGENT_SDK_TEST_MODE = "race" }
+run = [{ task = "test" }]
+
+[tasks.fmt]
+description = "Format Go source"
+run = '"${GOLANGCI_LINT:-golangci-lint}" fmt'
+
+[tasks."fmt:check"]
+description = "Check Go formatting"
+env = { GOPROXY = "off", GOSUMDB = "off", GOENV = "off", GOWORK = "off" }
+run = '"${GOLANGCI_LINT:-golangci-lint}" fmt --diff'
+
+[tasks.lint]
+description = "Lint Go source offline"
+env = { GOPROXY = "off", GOSUMDB = "off", GOENV = "off", GOWORK = "off" }
+run = '"${GOLANGCI_LINT:-golangci-lint}" run ./...'
+
+[tasks.quality]
+description = "Check dependency boundaries, generated sources, protocol inventory, and vet offline"
+run = "bash scripts/check-source.sh quality"
+
+[tasks.build]
+description = "Build all Go packages offline"
+run = "bash scripts/check-source.sh build"
+
+[tasks.check]
+description = "Run formatting, lint, source checks, offline tests, and the Go build"
 run = [
-  { task = "sdk:test:component" },
-  { task = "sdk:test:component-integration" },
-  { task = "sdk:test:system" },
+  { task = "fmt:check" },
+  { task = "lint" },
+  { task = "quality" },
+  { task = "test" },
+  { task = "build" },
 ]
+
+[tasks."replay:build"]
+description = "Build the Replay CLI offline (OUTPUT_BINARY [SDK_VERSION])"
+run = "bash scripts/replay/build.sh"
+
+[tasks."replay:bundle"]
+description = "Build an unpacked native Replay bundle (--output DIRECTORY)"
+run = '"${PYTHON:-python3}" scripts/replay/release.py --bundle --allow-untagged'
+
+[tasks."replay:release"]
+description = "Build a native Replay distribution (--output DIRECTORY [--tag SDK_TAG | --allow-untagged])"
+run = '"${PYTHON:-python3}" scripts/replay/release.py'

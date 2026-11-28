@@ -1,3 +1,4 @@
+# Transitional entry points for callers moving to mise.
 SHELL := bash
 
 GO ?= go
@@ -27,7 +28,7 @@ replay-build:
 	GO="$(GO)" bash scripts/replay/build.sh "$(REPLAY_BIN)"
 
 replay-check:
-	GO="$(GO)" $(PYTHON) -m unittest discover -s tests/replay/build -v
+	GO="$(GO)" PYTHON="$(PYTHON)" bash scripts/check-source.sh replay
 
 replay-bundle:
 	GO="$(GO)" $(PYTHON) scripts/replay/release.py --bundle --allow-untagged --output "$(REPLAY_BUNDLE)"
@@ -38,7 +39,7 @@ replay-release:
 
 replay-check-package:
 	@test -n "$(OUTPUT)" || { echo 'usage: make replay-check-package OUTPUT=/absolute/dist' >&2; exit 2; }
-	GO="$(GO)" $(PYTHON) tests/replay/release/check_installed.py "$(OUTPUT)"
+	GO="$(GO)" PYTHON="$(PYTHON)" bash mise-tasks/replay/test/acceptance/package "$(OUTPUT)"
 
 replay-check-consumer:
 	@test -n "$(SDK_TAG)" || { echo 'usage: make replay-check-consumer SDK_TAG=vX.Y.Z' >&2; exit 2; }

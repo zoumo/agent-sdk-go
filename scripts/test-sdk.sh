@@ -2,6 +2,36 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+source scripts/test-timing.sh
+
+if [[ ${1:-} != --run ]]; then
+  layer=${1:-}
+  if (( $# > 0 )); then shift; fi
+  mode=${AGENT_SDK_TEST_MODE:-normal}
+  case "$layer" in
+    all)
+      if (( $# != 0 )); then
+        echo 'sdk:test does not accept test filters or arguments' >&2
+        exit 2
+      fi
+      for layer in component component-integration system; do
+        bash scripts/test-sdk.sh "$layer"
+      done
+      ;;
+    component|component-integration|system)
+      timed_test sdk "$layer" layer "sdk:test:$layer" "$mode" bash scripts/test-sdk.sh --run "$layer" "$@"
+      ;;
+    simulation|case)
+      timed_test sdk system scenario "sdk:test:system:$layer" "$mode" bash scripts/test-sdk.sh --run "$layer" "$@"
+      ;;
+    *)
+      echo 'usage: bash scripts/test-sdk.sh {all|component|component-integration|system|simulation|case}' >&2
+      exit 2
+      ;;
+  esac
+  exit
+fi
+shift
 layer=${1:-}
 if (( $# > 0 )); then shift; fi
 case "$layer" in
@@ -11,21 +41,18 @@ case "$layer" in
       exit 2
     fi
     ;;
-  simulation)
-    # Allow gate diagnostics and archive arguments while keeping the test filter fixed.
+  simulation|case)
+    # Allow simulation arguments without letting callers change the Go test selection.
     for option in "$@"; do
       case "$option" in
-        -simulation.output=*|-simulation.jobs=*|-simulation.timeout=*|-simulation.recording=*) ;;
-        *)
-          printf 'Expected -simulation.{output,jobs,timeout,recording}=VALUE: %s\n' "$option" >&2
-          exit 2
+        -simulation.output=*|-simulation.jobs=*|-simulation.timeout=*|-simulation.recording=*) continue ;;
+        -simulation.provider=*|-simulation.case=*)
+          if [[ "$layer" == case ]]; then continue; fi
           ;;
       esac
+      printf 'Unexpected SDK %s argument: %s (expected -simulation.NAME=VALUE)\n' "$layer" "$option" >&2
+      exit 2
     done
-    ;;
-  *)
-    echo "usage: bash scripts/test-sdk.sh {component|component-integration|system|simulation}" >&2
-    exit 2
     ;;
 esac
 
@@ -35,7 +62,7 @@ if [[ "$layer" != component ]]; then
   if [[ "$archive_root" != /* ]]; then archive_root="$PWD/$archive_root"; fi
   export SDK_SIMULATION_ARCHIVE_ROOT="$archive_root"
   if [[ -f .git ]]; then
-    exec bash scripts/replay/with-build-checkout.sh bash scripts/test-sdk.sh "$layer" "$@"
+    exec bash scripts/replay/with-build-checkout.sh bash scripts/test-sdk.sh --run "$layer" "$@"
   fi
 fi
 source scripts/offline-test.sh
@@ -147,6 +174,10 @@ go_system() {
 case "$layer" in
   component) go_components ;;
   component-integration) go_component_integration ;;
-  system) go_system ;;
+  system)
+    go_system
+    offline_go_test 600s -run '^TestSimulationGate$' ./tests/simulation
+    ;;
   simulation) offline_go_test 600s -run '^TestSimulationGate$' ./tests/simulation "$@" ;;
+  case) offline_go_test 600s -run '^TestSimulationCase$' ./tests/simulation "$@" ;;
 esac

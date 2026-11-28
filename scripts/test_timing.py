@@ -38,6 +38,7 @@ def measure(product, layer, scope, task, mode, go_version, action):
     parent = os.environ.get("SDK_TEST_TIMING_PARENT")
     env = dict(os.environ, SDK_TEST_TIMING_DIR=str(directory), SDK_TEST_TIMING_PARENT=identifier)
     revision = git_revision()
+    target_revision = env.pop("SDK_TEST_TIMING_TARGET_REVISION", None) or None
 
     start = time.monotonic_ns()
     code = 1
@@ -45,12 +46,12 @@ def measure(product, layer, scope, task, mode, go_version, action):
         code = action(env)
     finally:
         elapsed = time.monotonic_ns() - start
-        saved = write_record(directory, identifier, parent, revision, product, layer,
+        saved = write_record(directory, identifier, parent, revision, target_revision, product, layer,
                              scope, task, mode, go_version, code, elapsed)
     return code or (0 if saved else 1)
 
 
-def write_record(directory, identifier, parent, revision, product, layer,
+def write_record(directory, identifier, parent, revision, target_revision, product, layer,
                  scope, task, mode, go_version, code, elapsed):
     result = "passed" if code == 0 else "failed"
     if task == "sdk:test:system-integration" and code == 3:
@@ -68,6 +69,7 @@ def write_record(directory, identifier, parent, revision, product, layer,
         "exit_code": code,
         "elapsed_ns": elapsed,
         "revision": revision,
+        "target_revision": target_revision,
         "environment": {
             "os": platform.system(),
             "arch": platform.machine(),
@@ -93,32 +95,37 @@ def write_record(directory, identifier, parent, revision, product, layer,
     return True
 
 
+def print_summary_row(row):
+    print(f'| {row["product"]} | {row.get("layer") or ""} | {row.get("scope") or "unknown"} | '
+          f'`{row["task"]}` | {row["mode"]} | {row["result"]} | {row["elapsed_ns"] / 1e9:.3f}s | '
+          f'{row.get("revision") or "unknown"} | {row.get("target_revision") or ""} |')
+
+
 def summarize():
     directory = timing_directory()
     directory.mkdir(parents=True, exist_ok=True)
     records = [json.loads(path.read_text()) for path in sorted(directory.glob("[0-9a-f]" * 32 + ".json"))]
     layers = []
-    print("## Test layer timings")
+    print("## Test timings")
     print()
-    print("| Product | Layer | Task | Mode | Result | Wall time |")
-    print("| --- | --- | --- | --- | --- | --- |")
+    print("| Product | Layer | Scope | Task | Mode | Result | Wall time | Revision | Target revision |")
+    print("| --- | --- | --- | --- | --- | --- | --- | --- | --- |")
     for product in ("sdk", "replay"):
         for layer in LAYERS:
-            runs = [row for row in records if row["product"] == product and row["layer"] == layer]
-            layers.append({"product": product, "layer": layer,
+            runs = [row for row in records if row["product"] == product
+                    and row.get("layer") == layer and row.get("scope") == "layer"]
+            layers.append({"product": product, "layer": layer, "scope": "layer",
                            "result": "recorded" if runs else "not-executed",
                            "record_ids": [row["id"] for row in runs]})
             if not runs:
-                print(f"| {product} | {layer} |  |  | not executed |  |")
+                print(f"| {product} | {layer} | layer |  |  | not executed |  |  |  |")
             for row in runs:
-                print(f'| {product} | {layer} | `{row["task"]}` | {row["mode"]} | '
-                      f'{row["result"]} | {row["elapsed_ns"] / 1e9:.3f}s |')
+                print_summary_row(row)
     for row in sorted(records, key=lambda item: (item["product"], item["mode"], item["task"])):
-        if row["layer"] is None:
-            print(f'| {row["product"]} | {row["scope"]} | `{row["task"]}` | {row["mode"]} | '
-                  f'{row["result"]} | {row["elapsed_ns"] / 1e9:.3f}s |')
+        if row.get("scope") != "layer" or row.get("layer") not in LAYERS:
+            print_summary_row(row)
     (directory / "summary.json").write_text(
-        json.dumps({"schema_version": 1, "revision": git_revision(), "layers": layers}, indent=2) + "\n")
+        json.dumps({"schema_version": 2, "layers": layers, "records": records}, indent=2) + "\n")
     return 0
 
 

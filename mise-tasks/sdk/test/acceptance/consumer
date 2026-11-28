@@ -2,13 +2,20 @@
 #MISE description="Verify a pushed SDK commit from two independent consumers (FULL_SHA)"
 set -euo pipefail
 
+has_target_revision() {
+  [[ $# == 1 && $1 =~ ^[0-9a-f]{40}$ ]]
+}
+
 if [[ ${1:-} != --run ]]; then
   source scripts/test-timing.sh
-  timed_test sdk acceptance scenario sdk:test:acceptance:consumer external-consumer "$0" --run "$@"
+  target_revision=
+  if has_target_revision "$@"; then target_revision=$1; fi
+  SDK_TEST_TIMING_TARGET_REVISION=$target_revision \
+    timed_test sdk acceptance scenario sdk:test:acceptance:consumer external-consumer "$0" --run "$@"
   exit
 fi
 shift
-if [[ $# != 1 || ! ${1:-} =~ ^[0-9a-f]{40}$ ]]; then
+if ! has_target_revision "$@"; then
   echo 'usage: mise run sdk:test:acceptance:consumer -- FULL_PUSHED_COMMIT_SHA' >&2
   exit 2
 fi

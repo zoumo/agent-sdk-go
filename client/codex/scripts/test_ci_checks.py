@@ -307,7 +307,7 @@ class OfflineScheduling(unittest.TestCase):
                            CODEX_E2E_STDIO="1", CLAUDE_E2E="1", SDK_REAL_AGENT_E2E="1",
                            PI_E2E_CLI="/unused/pi", AGENT_SDK_TEST_PI_CLI="/unused/pi")
         for name in ("AGENT_REPLAY_BIN", "AGENT_REPLAY_NORMAL_BIN", "AGENT_REPLAY_RACE_BIN",
-                     "SDK_TEST_TIMING_PARENT"):
+                     "SDK_TEST_TIMING_PARENT", "SDK_TEST_TIMING_TARGET_REVISION"):
             environment.pop(name, None)
         return environment
 
@@ -319,6 +319,12 @@ class OfflineScheduling(unittest.TestCase):
         commands = [json.loads(line) for line in self.journal.read_text().splitlines()]
         records = [json.loads(path.read_text()) for path in self.timings.glob("*.json")]
         return result, commands, records
+
+    def run_summary(self):
+        result = subprocess.run([sys.executable, "scripts/test_timing.py", "summary"],
+                                cwd=self.repo, env=self.environment("normal", ""),
+                                text=True, capture_output=True, check=True, timeout=10)
+        return result.stdout, json.loads((self.timings / "summary.json").read_text())
 
     @staticmethod
     def go_tests(commands):
@@ -392,6 +398,86 @@ class OfflineScheduling(unittest.TestCase):
                                  ("system", "scenario", f"sdk:test:system:{lane}"))
                 self.assertIsNone(record["parent_id"])
 
+    def test_summary_uses_full_layer_runs_and_recorded_revisions(self):
+        self.timings.mkdir()
+        first, second = "a" * 40, "b" * 40
+        runs = (
+            ("sdk", "system", "scenario", "sdk:test:system:simulation", "normal", "passed", first),
+            ("sdk", "system-integration", "scenario", "sdk:test:system-integration", "real-agent", "untriggered",
+             second),
+            ("replay", "acceptance", "scenario", "replay:test:acceptance:package", "installed-package", "passed",
+             first),
+            ("sdk", "component", "layer", "sdk:test:component", "normal", "passed", first),
+            ("sdk", "component", "layer", "sdk:test:component", "race", "failed", second),
+            ("sdk", "component-integration", None, "legacy-task", "normal", "passed", None),
+        )
+        records = []
+        for index, (product_name, layer, scope, task, mode, outcome, revision) in enumerate(runs):
+            identifier = f"{index:032x}"
+            record = dict(id=identifier, product=product_name, layer=layer, task=task, mode=mode,
+                          result=outcome, elapsed_ns=1_000_000_000)
+            if scope is not None:
+                record.update(scope=scope, revision=revision)
+            (self.timings / f"{identifier}.json").write_text(json.dumps(record))
+            records.append(record)
+
+        output, summary = self.run_summary()
+        layers = {(row["product"], row["layer"]): row for row in summary["layers"]}
+        for product_name, layer in (("sdk", "system"), ("sdk", "system-integration"),
+                                    ("replay", "acceptance"), ("sdk", "component-integration")):
+            self.assertEqual(layers[product_name, layer]["result"], "not-executed")
+            self.assertEqual(layers[product_name, layer]["record_ids"], [])
+            self.assertIn(f"| {product_name} | {layer} | layer |  |  | not executed |", output)
+        component = layers["sdk", "component"]
+        self.assertEqual((component["scope"], component["result"]), ("layer", "recorded"))
+        self.assertEqual(component["record_ids"], [row["id"] for row in records[3:5]])
+        self.assertNotIn("revision", summary)
+        self.assertEqual(summary["records"], records)
+        for record in records:
+            with self.subTest(task=record["task"], mode=record["mode"]):
+                self.assertIn(
+                    f'| {record["product"]} | {record["layer"]} | {record.get("scope", "unknown")} | '
+                    f'`{record["task"]}` | {record["mode"]} | {record["result"]} | 1.000s | '
+                    f'{record.get("revision", "unknown")} |', output)
+
+    def test_sdk_consumer_timing_distinguishes_checkout_and_target_revisions(self):
+        task = "mise-tasks/sdk/test/acceptance/consumer"
+        (self.repo / task).parent.mkdir(parents=True)
+        shutil.copyfile(REPO / task, self.repo / task)
+        (self.repo / task).chmod(0o755)
+        claude = self.repo / "client/claude/scripts/check-managed-consumer.sh"
+        claude.parent.mkdir(parents=True)
+        claude.write_text('printf "Claude checked %s\\n" "$1"\n')
+        (self.repo / "scripts/check-consumers.sh").write_text(
+            'printf "SDK checked %s\\n" "$1"\nexit "${SDK_CI_TEST_FAILURE:-0}"\n')
+        candidate = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=self.repo, text=True).strip()
+        subprocess.run(["git", "-c", "user.email=test@example.invalid", "-c", "user.name=CI",
+                        "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null",
+                        "commit", "--allow-empty", "-qm", "different local checkout"], cwd=self.repo, check=True)
+        checkout = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=self.repo, text=True).strip()
+        for args, failure, code, target in (
+            ([candidate], "", 0, candidate),
+            ([candidate], "23", 23, candidate),
+            ([], "", 2, None),
+            (["invalid"], "", 2, None),
+            ([candidate, "extra"], "", 2, None),
+        ):
+            with self.subTest(args=args, exit_code=code):
+                shutil.rmtree(self.timings, ignore_errors=True)
+                result = subprocess.run([task, *args], cwd=self.repo, env=self.environment("normal", failure),
+                                        text=True, capture_output=True, timeout=10)
+                self.assertEqual(result.returncode, code, result.stdout + result.stderr)
+                record, = (json.loads(path.read_text()) for path in self.timings.glob("*.json"))
+                self.assertEqual((record["revision"], record["target_revision"], record["exit_code"]),
+                                 (checkout, target, code))
+                self.assertEqual((record["scope"], record["layer"]), ("scenario", "acceptance"))
+                if code == 0:
+                    self.assertIn(f"SDK checked {candidate}", result.stdout)
+                    self.assertIn(f"Claude checked {candidate}", result.stdout)
+                    output, summary = self.run_summary()
+                    self.assertIn(f"| {checkout} | {candidate} |", output)
+                    self.assertEqual(summary["records"], [record])
+
     def test_failures_keep_exit_status_and_later_layers_are_absent(self):
         for script, args, mode, failure, task in (
             ("test-sdk", ["all"], "normal", "test", "sdk:test:component"),
@@ -409,11 +495,8 @@ class OfflineScheduling(unittest.TestCase):
                 self.assertIn("failed (23)", result.stdout)
                 if task == "sdk:test:component":
                     self.assertEqual(len(records), 1)
-                    env = self.environment(mode, failure)
-                    summary = subprocess.run([sys.executable, "scripts/test_timing.py", "summary"],
-                                             cwd=self.repo, env=env, text=True, capture_output=True, check=True)
-                    self.assertIn("| sdk | system |  |  | not executed |", summary.stdout)
-                    report = json.loads((self.timings / "summary.json").read_text())
+                    output, report = self.run_summary()
+                    self.assertIn("| sdk | system | layer |  |  | not executed |", output)
                     self.assertEqual(sum(row["result"] == "not-executed" for row in report["layers"]), 9)
 
     def test_replay_invalid_mode_is_timed_as_failure(self):

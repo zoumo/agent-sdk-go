@@ -1,6 +1,35 @@
+min_version = "2026.5.3"
+
 [tools]
-go = "1.26"
-golangci-lint = "2.11.4"
+go = "1.26.10"
+golangci-lint = "2.12.2"
 
 [env]
 GOTOOLCHAIN = "local"
+
+[tasks."sdk:test:component"]
+description = "Run SDK component tests offline"
+run = "bash scripts/test-sdk.sh component"
+
+[tasks."sdk:test:component-integration"]
+description = "Run SDK component integration tests with controlled peers offline"
+run = "bash scripts/test-sdk.sh component-integration"
+
+[tasks."sdk:test:system:simulation"]
+description = "Run the strict SDK fixed-recording simulation gate offline"
+run = "bash scripts/test-sdk.sh simulation"
+
+[tasks."sdk:test:system"]
+description = "Run public SDK scenarios, examples, and the strict simulation gate offline"
+run = [
+  "bash scripts/test-sdk.sh system",
+  { task = "sdk:test:system:simulation" },
+]
+
+[tasks."sdk:test"]
+description = "Run the three offline SDK test layers in order"
+run = [
+  { task = "sdk:test:component" },
+  { task = "sdk:test:component-integration" },
+  { task = "sdk:test:system" },
+]

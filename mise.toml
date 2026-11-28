@@ -88,13 +88,10 @@ run = [
   { task = "build" },
 ]
 
-[tasks."replay:build"]
-description = "Build the Replay CLI offline (OUTPUT_BINARY [SDK_VERSION])"
-run = "bash scripts/replay/build.sh"
-
 [tasks."replay:bundle"]
-description = "Build an unpacked native Replay bundle (--output DIRECTORY)"
-run = '"${PYTHON:-python3}" scripts/replay/release.py --bundle --allow-untagged'
+description = "Build an unpacked native Replay bundle ([--output DIRECTORY])"
+# argparse uses the last --output, so the caller can override the task default.
+run = '"${PYTHON:-python3}" scripts/replay/release.py --bundle --allow-untagged --output .artifacts/replay/bundle'
 
 [tasks."replay:release"]
 description = "Build a native Replay distribution (--output DIRECTORY [--tag SDK_TAG | --allow-untagged])"

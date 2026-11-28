@@ -130,13 +130,14 @@ run_all() {
   trap 'rm -rf "$cli_directory"' EXIT
 
   local normal_override=$1 race_override=$2
-  local normal_cli=${normal_override:-"$cli_directory/normal"} race_cli=${race_override:-"$cli_directory/race"}
+  local normal_cli=${normal_override:-"$cli_directory/normal"} race_cli=$race_override
   prepare_cli normal "$normal_override" "$normal_cli"
   AGENT_REPLAY_BIN="$normal_cli" AGENT_REPLAY_NORMAL_BIN="$normal_cli" \
     timed_test replay component-integration layer replay:test:component-integration "$offline_test_mode" \
     bash scripts/test-replay.sh --run component-integration
 
   if [[ "$offline_test_mode" == race ]]; then
+    race_cli=${race_cli:-"$cli_directory/race"}
     prepare_cli race "$race_override" "$race_cli"
   fi
   AGENT_REPLAY_BIN="" AGENT_REPLAY_NORMAL_BIN="$normal_cli" AGENT_REPLAY_RACE_BIN="$race_cli" \

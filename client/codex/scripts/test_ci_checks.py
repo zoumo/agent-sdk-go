@@ -167,8 +167,14 @@ class OfflineScheduling(unittest.TestCase):
             )
             args = sys.argv[1:]
             operation = args[0]
+            record = {"args": args, "env": {key: os.environ.get(key) for key in keys}}
+            if operation == "test":
+                record["replay_binaries"] = {
+                    key: os.environ.get(key)
+                    for key in ("AGENT_REPLAY_BIN", "AGENT_REPLAY_NORMAL_BIN", "AGENT_REPLAY_RACE_BIN")
+                }
             with open(os.environ["SDK_CI_TEST_JOURNAL"], "a") as journal:
-                journal.write(json.dumps({"args": args, "env": {key: os.environ.get(key) for key in keys}}) + "\n")
+                journal.write(json.dumps(record) + "\n")
             if args == ["env", "GOVERSION"]:
                 print("go1.26.10")
             elif operation == "build" and "-o" in args:
@@ -269,6 +275,14 @@ class OfflineScheduling(unittest.TestCase):
                                       (["replay:test:cli:race"] if mode == "race" else []))
                 builds = [row["args"] for row in commands if row["args"][0] == "build"]
                 self.assertEqual(["-race" in args for args in builds], [False] + ([True] if mode == "race" else []))
+                normal_binary = builds[0][builds[0].index("-o") + 1]
+                race_binary = builds[1][builds[1].index("-o") + 1] if mode == "race" else ""
+                smoke, = [row for row in commands if row["args"][-3:] ==
+                          ["-run", "^TestCLIArtifactModesAndReleaseSmoke$", "./tests/replay/build"]]
+                binaries = smoke["replay_binaries"]
+                self.assertEqual(binaries["AGENT_REPLAY_NORMAL_BIN"], normal_binary)
+                self.assertEqual(binaries["AGENT_REPLAY_RACE_BIN"] or "", race_binary)
+                self.assertEqual(binaries["AGENT_REPLAY_BIN"], race_binary or normal_binary)
                 cli, = [args for args in self.go_tests(commands) if "./replay/internal/corpus/conformance" in args]
                 self.assertEqual("-race" in cli, mode == "race")
 

@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+#MISE description="Run Replay component integration tests offline"
+exec bash scripts/test-replay.sh component-integration "$@"

@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-source scripts/offline-test.sh
+source scripts/test-timing.sh
+if [[ "${BASH_SOURCE[0]}" != "$0" || "${1:-}" == --run ]]; then
+  source scripts/offline-test.sh
+fi
 
 # In mixed packages, select local contracts by name and leave their complement
 # to component integration. Keep all subtests of each selected test or suite.
@@ -106,35 +109,85 @@ run_with_normal_cli() {
   fi
 }
 
-main() {
-  if [[ $# != 1 ]]; then
-    echo 'usage: bash scripts/test-replay.sh {component|component-integration|system|all}' >&2
-    return 2
-  fi
-  case "$1" in
-    component) go_components; return ;;
-    component-integration|system|all) ;;
-    *)
-      printf 'Unknown Replay test layer: %s\n' "$1" >&2
-      return 2
-      ;;
-  esac
-  # Embedded library fixtures require Go to stamp the clean source revision.
-  if [[ -f .git ]]; then
-    exec bash scripts/replay/with-build-checkout.sh bash scripts/test-replay.sh "$1"
-  fi
+# The aggregate builds each CLI configuration once and owns its lifetime.
+# A layer invoked by itself keeps its complete preparation and cleanup inside
+# the layer timer.
+prepare_cli() {
+  local configuration=$1 override=$2 output=$3
+  local options=()
+  if [[ "$configuration" == race ]]; then options+=(--race); fi
+  if [[ -z "$override" ]]; then options+=(--build-output "$output"); fi
+  AGENT_REPLAY_BIN="$override" timed_test replay - preparation "replay:test:cli:$configuration" "$offline_test_mode" \
+    bash scripts/replay/with-agent-replay.sh "${options[@]}" bash -c '
+      source scripts/test-replay.sh
+      check_cli_revision
+    '
+}
 
-  if [[ "$1" == all ]]; then go_components; fi
+run_all() {
+  timed_test replay component layer replay:test:component "$offline_test_mode" bash scripts/test-replay.sh --run component
+  cli_directory=$(mktemp -d "${TMPDIR:-/tmp}/agent-replay.XXXXXXXX")
+  trap 'rm -rf "$cli_directory"' EXIT
+
+  local normal_override=$1 race_override=$2
+  local normal_cli=${normal_override:-"$cli_directory/normal"} race_cli=${race_override:-"$cli_directory/race"}
+  prepare_cli normal "$normal_override" "$normal_cli"
+  AGENT_REPLAY_BIN="$normal_cli" AGENT_REPLAY_NORMAL_BIN="$normal_cli" \
+    timed_test replay component-integration layer replay:test:component-integration "$offline_test_mode" \
+    bash scripts/test-replay.sh --run component-integration
+
+  if [[ "$offline_test_mode" == race ]]; then
+    prepare_cli race "$race_override" "$race_cli"
+  fi
+  AGENT_REPLAY_BIN="" AGENT_REPLAY_NORMAL_BIN="$normal_cli" AGENT_REPLAY_RACE_BIN="$race_cli" \
+    timed_test replay system layer replay:test:system "$offline_test_mode" bash scripts/test-replay.sh --run system
+}
+
+run_layer() {
+  # Embedded library fixtures require Go to stamp the clean source revision.
+  if [[ "$1" != component && -f .git ]]; then
+    exec bash scripts/replay/with-build-checkout.sh bash scripts/test-replay.sh --run "$1"
+  fi
+  if [[ "$1" == component ]]; then go_components; return; fi
+
   local normal_cli=${AGENT_REPLAY_BIN:-${AGENT_REPLAY_NORMAL_BIN:-}} race_cli=${AGENT_REPLAY_RACE_BIN:-}
   if [[ "$offline_test_mode" == race ]]; then
     # Parity checks deliberately use the ordinary executable in either mode.
     normal_cli=${AGENT_REPLAY_NORMAL_BIN:-}
     race_cli=${AGENT_REPLAY_BIN:-$race_cli}
   fi
+  if [[ "$1" == all ]]; then
+    run_all "$normal_cli" "$race_cli"
+    return
+  fi
   AGENT_REPLAY_BIN="$normal_cli" bash scripts/replay/with-agent-replay.sh bash -c '
     source scripts/test-replay.sh
     run_with_normal_cli "$@"
   ' bash "$1" "$race_cli"
+}
+
+main() {
+  if [[ ${1:-} == --run ]]; then
+    if (( $# != 2 )); then
+      echo 'Replay test tasks do not accept test filters or arguments' >&2
+      return 2
+    fi
+    run_layer "$2"
+    return
+  fi
+  local layer=${1:-} mode=${AGENT_SDK_TEST_MODE:-normal}
+  case "$layer" in
+    component|component-integration|system)
+      timed_test replay "$layer" layer "replay:test:$layer" "$mode" bash scripts/test-replay.sh --run "$@"
+      ;;
+    all)
+      timed_test replay - aggregate replay:test "$mode" bash scripts/test-replay.sh --run "$@"
+      ;;
+    *)
+      echo 'usage: bash scripts/test-replay.sh {component|component-integration|system|all}' >&2
+      return 2
+      ;;
+  esac
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then

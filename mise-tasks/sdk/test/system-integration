@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
 #MISE description="Run one opt-in installed Agent CLI check (PROVIDER SCENARIO)"
 set -euo pipefail
-exec "${PYTHON:-python3}" scripts/test-sdk-system-integration.py "$@"
+source scripts/test-timing.sh
+timed_test sdk system-integration scenario sdk:test:system-integration real-agent \
+  "${PYTHON:-python3}" scripts/test-sdk-system-integration.py "$@"

@@ -1,63 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if [[ -f .git ]]; then
-  export SDK_SIMULATION_ARCHIVE_ROOT="${SDK_SIMULATION_ARCHIVE_ROOT:-$PWD/.artifacts/simulation/gates}"
-  exec bash scripts/replay/with-build-checkout.sh bash scripts/check-offline.sh "$@"
-fi
-export GOFLAGS="${GOFLAGS:-} -buildvcs=true"
-python=${PYTHON:-python3}
+# Transitional entry point for callers moving to mise.
 task=${1:-all}
 if (( $# > 1 )); then
   echo "usage: $0 [all|parallel|checks|quality|test|race|e2e|build]" >&2
   exit 2
 fi
-export GOTOOLCHAIN=local GOENV=off GOPROXY=off GOSUMDB=off
-export CODEX_E2E_STDIO=0 CODEX_E2E_INTERACTIONS=0 CODEX_E2E_WEBSOCKET=0
-export CLAUDE_E2E=0 SDK_REAL_AGENT_E2E=0 PI_E2E_CLI= AGENT_SDK_TEST_PI_CLI=
-export GORACE=atexit_sleep_ms=0
-export GOMAXPROCS=2
-
-quality_checks() {
-  bash scripts/check-boundaries.sh
-  bash scripts/check-removed-cli-surfaces.sh
-  go run -tags builtin_generate ./cmd/agent-replay --check
-  go mod verify
-  "$python" -m unittest discover -s client/codex/scripts -p 'test_ci_checks.py' -v
-  "$python" client/codex/docs/protocol/verify_inventory.py
-  (cd client/codex && bash scripts/check_generated.sh)
-  go vet ./...
-}
-
-# Only process-boundary suites receive a CLI binary. SDK simulations link Replay.
-go_suites() {
-  local timeout=$1 packages
-  shift
-  packages=$("${GO:-go}" list ./... | grep -Ev '/(tests/replay/e2e|replay/internal/corpus/conformance)(/|$)')
-  printf '%s\n' "$packages" | xargs "${GO:-go}" test -p=1 -count=1 -timeout="$timeout" "$@"
-}
 
 test_checks() {
-  go_suites 180s
-  bash scripts/replay/with-agent-replay.sh "${GO:-go}" test -count=1 -timeout=15m ./tests/replay/e2e/... ./replay/internal/corpus/conformance
-  for example in client/codex/examples/history-query-offline client/codex/examples/observe-subagents-offline client/claude/examples/subagents-offline client/claude/examples/session-messages-offline client/claude/examples/session-metadata-offline; do
-    go run "./$example"
-  done
-}
-
-race_checks() {
-  go_suites 600s -race
-  bash scripts/replay/with-agent-replay.sh --race "${GO:-go}" test -race -count=1 -timeout=15m ./tests/replay/e2e/... ./replay/internal/corpus/conformance
-}
-
-e2e_checks() {
-  # Required real-recording regression is independent of the synthetic tests above.
-  # Missing trusted inputs fail closed; this command never records or uses accounts.
-  go test -count=1 -timeout=600s -v ./tests/simulation -run '^TestSimulationGate$'
-}
-
-build_checks() {
-  go build ./...
+  export AGENT_SDK_TEST_MODE="$1"
+  bash scripts/test-sdk.sh all
+  bash scripts/test-replay.sh all
 }
 
 run_task_lane() {
@@ -114,34 +68,34 @@ parallel_checks() {
 
 case "$task" in
   all)
-    quality_checks
-    test_checks
-    race_checks
-    build_checks
+    bash scripts/check-source.sh quality
+    test_checks normal
+    test_checks race
+    bash scripts/check-source.sh build
     ;;
   parallel)
-    quality_checks
+    bash scripts/check-source.sh quality
     parallel_checks
     ;;
   checks)
-    quality_checks
-    test_checks
-    build_checks
+    bash scripts/check-source.sh quality
+    test_checks normal
+    bash scripts/check-source.sh build
     ;;
   quality)
-    quality_checks
+    bash scripts/check-source.sh quality
     ;;
   test)
-    test_checks
+    test_checks normal
     ;;
   race)
-    race_checks
+    test_checks race
     ;;
   e2e)
-    e2e_checks
+    AGENT_SDK_TEST_MODE=normal bash scripts/test-sdk.sh simulation
     ;;
   build)
-    build_checks
+    bash scripts/check-source.sh build
     ;;
   *)
     echo "usage: $0 [all|parallel|checks|quality|test|race|e2e|build]" >&2

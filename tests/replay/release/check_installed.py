@@ -13,6 +13,9 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "scripts/replay"))
+sys.path.insert(0, str(ROOT / "scripts"))
+from test_timing import measure
+
 from release import ARCHIVE_DOCS, CODEX, GO, NPM_DRIVERS, TOOL, archive_name, digest, package_filename
 
 
@@ -134,6 +137,11 @@ def check_drivers(root, dist, binary, codex):
         verify(root, env, binary, pi, case)
 
 
+def check_installed_drivers(root, dist, binary, codex):
+    check_drivers(root, dist, binary, codex)
+    return 0
+
+
 def main():
     if len(sys.argv) != 2:
         raise SystemExit("usage: check_installed.py DISTRIBUTION_DIRECTORY")
@@ -151,11 +159,14 @@ def main():
         root = Path(temporary).resolve()
         binary, codex = install_native(root, dist, manifest)
         check_cli(root, {"PATH": str(root), "HOME": str(root)}, binary, manifest)
-        check_drivers(root, dist, binary, codex)
+        go_version = run(ROOT, os.environ, GO, "env", "GOVERSION").stdout.strip()
+        return measure("replay", "system-integration", "scenario",
+                       "replay:test:acceptance:package:official-drivers", "installed-package", go_version,
+                       lambda _: check_installed_drivers(root, dist, binary, codex))
 
 
 if __name__ == "__main__":
     try:
-        main()
+        sys.exit(main())
     except subprocess.CalledProcessError as error:
         raise SystemExit(f"{error}\n{error.stdout}{error.stderr}") from error

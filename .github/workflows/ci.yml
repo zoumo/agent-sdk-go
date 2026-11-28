@@ -28,44 +28,32 @@ env:
   CODEX_E2E_WEBSOCKET: '0'
   CLAUDE_E2E: '0'
   SDK_REAL_AGENT_E2E: '0'
+  PI_E2E_CLI: ''
+  AGENT_SDK_TEST_PI_CLI: ''
+  MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
 
 jobs:
   checks:
     name: ubuntu-24.04 / checks
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      SDK_TEST_TIMING_DIR: .artifacts/test-timing/sdk-checks
     steps:
       - name: Check out complete imported history
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Install Go
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - name: Install pinned mise and tools
+        uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3.6.3
         with:
-          go-version-file: go.mod
-          check-latest: false
-      - name: Install pinned golangci-lint
-        env:
-          GOLANGCI_LINT_VERSION: '2.12.2'
-        run: |
-          archive="golangci-lint-${GOLANGCI_LINT_VERSION}-$(go env GOOS)-$(go env GOARCH).tar.gz"
-          release="https://github.com/golangci/golangci-lint/releases/download/v${GOLANGCI_LINT_VERSION}"
-          cd "$(mktemp -d "$RUNNER_TEMP/golangci-lint.XXXXXXXX")"
-          curl --fail --silent --show-error --location --retry 3 "$release/$archive" --output "$archive"
-          curl --fail --silent --show-error --location --retry 3 \
-            "$release/golangci-lint-${GOLANGCI_LINT_VERSION}-checksums.txt" --output checksums.txt
-          awk -v archive="$archive" '$2 == archive' checksums.txt > "$archive.sha256"
-          test -s "$archive.sha256"
-          sha256sum -c "$archive.sha256"
-          tar -xzf "$archive" --strip-components=1 "${archive%.tar.gz}/golangci-lint"
-          ./golangci-lint version
-          echo "$PWD" >> "$GITHUB_PATH"
+          version: '2026.5.3'
       - name: Download Go dependencies
-        run: go mod download
+        run: mise exec -- go mod download
       - name: Verify source ancestry and module files
         run: |
-          go version
+          mise exec -- go version
           python3 --version
           git merge-base --is-ancestor 0719539580dce97726aba7ddb56c7c6ae0c24362 HEAD
           git merge-base --is-ancestor 72041470958a0d9f2f8e6ff5c0086a66ef193745 HEAD
@@ -76,20 +64,16 @@ jobs:
         env:
           GOPROXY: 'off'
           GOSUMDB: 'off'
-        run: |
-          make fmt-check
-          make lint
-          bash scripts/check-offline.sh checks
+        run: mise run --skip-tools check
       - name: Report validation boundary
         if: always()
         run: |
           cat >> "$GITHUB_STEP_SUMMARY" <<'SUMMARY'
           ## Offline checks
-          Linux native unit/subprocess contracts, schemas/inventories, data-package
-          independence, simulation tooling, synthetic integration checks, examples and vet.
-          All real agent/model tests are **SKIPPED**. Catalog availability and offline
-          synthetic checks do not establish successful recorded SDK flows; the
-          package suite also runs the strict fixed-recording simulation test.
+          The SDK and Replay offline tasks cover the component, component integration,
+          and system layers. The SDK system task includes strict fixed-recording
+          simulation. Source checks also cover schemas, inventories, data-package
+          independence, and vet.
           SUMMARY
       - name: Preserve simulation coverage and diagnostics
         if: always()
@@ -98,25 +82,40 @@ jobs:
           name: simulation-checks-ubuntu-24.04
           path: .artifacts/simulation/gates/
           if-no-files-found: warn
+          include-hidden-files: true
+      - name: Summarize test layer timings
+        if: always()
+        run: python3 scripts/test_timing.py summary >> "$GITHUB_STEP_SUMMARY"
+      - name: Preserve test layer timings
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sdk-checks-test-timings
+          path: .artifacts/test-timing/sdk-checks/
+          if-no-files-found: warn
+          include-hidden-files: true
 
   race:
     name: ubuntu-24.04 / race
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    env:
+      MISE_DISABLE_TOOLS: golangci-lint
+      SDK_TEST_TIMING_DIR: .artifacts/test-timing/sdk-race
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install Go
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - name: Install pinned mise and tools
+        uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3.6.3
         with:
-          go-version-file: go.mod
-          check-latest: false
+          version: '2026.5.3'
+          install_args: go
       - name: Download Go dependencies
-        run: go mod download
+        run: mise exec -- go mod download
       - name: Run race detector
-        run: bash scripts/check-offline.sh race
+        run: mise run --skip-tools test:race
       - name: Preserve simulation coverage and diagnostics
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -124,6 +123,18 @@ jobs:
           name: simulation-race-ubuntu-24.04
           path: .artifacts/simulation/gates/
           if-no-files-found: warn
+          include-hidden-files: true
+      - name: Summarize test layer timings
+        if: always()
+        run: python3 scripts/test_timing.py summary >> "$GITHUB_STEP_SUMMARY"
+      - name: Preserve test layer timings
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sdk-race-test-timings
+          path: .artifacts/test-timing/sdk-race/
+          if-no-files-found: warn
+          include-hidden-files: true
 
   consumer:
     name: External consumer (pushed commit)
@@ -133,6 +144,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
+      MISE_DISABLE_TOOLS: golangci-lint
+      SDK_TEST_TIMING_DIR: .artifacts/test-timing/sdk-consumer
       SDK_CONSUMER_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
       - name: Check out exact consumer source
@@ -140,15 +153,13 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - name: Install Go
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - name: Install pinned mise and tools
+        uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3.6.3
         with:
-          go-version-file: go.mod
-          check-latest: false
+          version: '2026.5.3'
+          install_args: go
       - name: Retrieve exact remote commit into independent consumers
-        run: |
-          bash scripts/check-consumers.sh "$SDK_CONSUMER_SHA"
-          bash client/claude/scripts/check-managed-consumer.sh "$SDK_CONSUMER_SHA"
+        run: mise run --skip-tools sdk:test:acceptance:consumer -- "$SDK_CONSUMER_SHA"
       - name: Report external validation boundary
         if: always()
         run: |
@@ -161,6 +172,17 @@ jobs:
           Same-repository PRs fetch their published head SHA; synthetic PR merge
           commits and fork-only heads are outside this remote retrieval gate.
           SUMMARY
+      - name: Summarize test layer timings
+        if: always()
+        run: python3 scripts/test_timing.py summary >> "$GITHUB_STEP_SUMMARY"
+      - name: Preserve test layer timings
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sdk-consumer-test-timings
+          path: .artifacts/test-timing/sdk-consumer/
+          if-no-files-found: warn
+          include-hidden-files: true
 
   release-readiness:
     name: Record version tag readiness

@@ -18,7 +18,7 @@ var (
 	simulationRecording = flag.String("simulation.recording", "", "Absolute external capture; cannot fill builtin gate coverage")
 	simulationProvider  = flag.String("simulation.provider", "codex", "Provider for TestSimulationCase")
 	simulationCase      = flag.String("simulation.case", "SDK-CASE-001", "Builtin case for TestSimulationCase")
-	simulationJobs      = flag.Int("simulation.jobs", 1, "Concurrent gate cases")
+	simulationJobs      = flag.Int("simulation.jobs", 2, "Concurrent gate cases")
 	simulationTimeout   = flag.Duration("simulation.timeout", 30*time.Second, "Per-case deadline")
 )
 

@@ -191,6 +191,7 @@ before qualification and adoption. [Provider recording instructions](../replay/d
 ## External consumers
 
 For an already-pushed SDK candidate, pass its full 40-character commit SHA.
+You can run the SDK consumer task from a different checkout revision.
 For a published Replay version, check out a clean tree at the exact candidate
 tag and pass that tag.
 
@@ -223,11 +224,20 @@ mise run test:timing:summary
 ```
 
 Run the summary even if the test command fails. It prints a Markdown table
-and writes `summary.json`. The individual JSON records include `elapsed_ns`,
-revision, Go version, OS, architecture, and available GitHub run fields.
-A failed task keeps its failure result and elapsed time. A missing record
-appears as `not executed` for a product-layer pair. A skipped SDK Agent
-scenario has a distinct `untriggered` record.
+and writes `summary.json` with `schema_version: 2`. The `layers` list reports
+full layers by product. Each layer's `record_ids` references its `scope=layer`
+timing records. A layer with no such records shows `not executed`. The table
+and the JSON `records` list include every run, including individual scenarios.
+A failed task keeps its exit code and elapsed time. If a timing file cannot be
+written, the task reports the write error and keeps the command's exit code.
+A skipped SDK Agent scenario has a distinct `untriggered` result.
+
+Each record stores the checkout SHA in `revision`. For SDK consumer
+acceptance, `target_revision` holds the valid 40-character SHA requested for
+verification. The summary reads version information from each record and
+shows missing checkout revisions and scopes as `unknown` in the table.
+Individual JSON records also include `elapsed_ns`, Go version, OS,
+architecture, and available GitHub run fields.
 
 Compare normal and race records with the same product, layer, scope, revision,
 and runner conditions. Each timer includes the task's setup, execution, and

@@ -1,0 +1,35 @@
+client/claude/scripts/check-managed-consumer.sh
+  s_8e89fd82c2481e::t_f9b2470a37c0e6 6,15-17,54-64,67,69-73
+mise-tasks/replay/check/source
+  s_8e89fd82c2481e::t_6a2b565acc0059 1-5
+mise-tasks/replay/test/acceptance/consumer
+  s_8e89fd82c2481e::t_2b1d5731cde02d 1-22
+mise-tasks/replay/test/acceptance/package
+  s_8e89fd82c2481e::t_c76183323e0d74 1-9
+mise-tasks/replay/test/system-integration/official-record
+  s_8e89fd82c2481e::t_a73e17cb55e061 1-5
+mise-tasks/replay/test/system-integration/official-verify
+  s_8e89fd82c2481e::t_f347cc12ff24fa 1-5
+mise-tasks/sdk/test/acceptance/consumer
+  s_8e89fd82c2481e::t_82f644d614732d 1-10
+mise-tasks/sdk/test/system-integration
+  s_8e89fd82c2481e::t_8252c0440a6c80 1-4
+scripts/test-sdk-system-integration.py
+  s_8e89fd82c2481e::t_05f1ec04b80eb4 1-122
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c3b737b9e357e35701019e884dca61d36f4ab926",
+  "prompts": {},
+  "sessions": {
+    "s_8e89fd82c2481e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22297-ecd0-7b81-8dac-8f120aaccca8",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

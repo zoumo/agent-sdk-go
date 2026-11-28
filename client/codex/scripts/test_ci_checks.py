@@ -122,12 +122,17 @@ class WorkflowCoverage(unittest.TestCase):
                  self.workflow_jobs("replay-package")["package"], self.workflow_jobs("release")["consumer"]]
         for job in timed:
             with self.subTest(job=job.splitlines()[0]):
-                self.assertRegex(job, r"Summarize test layer timings\n        if: always\(\)")
+                self.assertIn(
+                    "Summarize test layer timings\n"
+                    "        if: always()\n"
+                    '        run: mise run --skip-tools test:timing:summary >> "$GITHUB_STEP_SUMMARY"',
+                    job,
+                )
                 self.assertRegex(job, r"Preserve test layer timings\n        if: always\(\)")
                 self.assertIn("include-hidden-files: true", job)
         for name in ("ci", "release", "replay-package"):
             workflow = self.workflow(name)
-            self.assertNotRegex(workflow, r"check-offline\.sh|run: make |official-record")
+            self.assertNotIn("official-record", workflow)
             self.assertRegex(workflow, r"permissions:\n  contents: read")
 
 
@@ -140,23 +145,15 @@ class OfflineScheduling(unittest.TestCase):
         self.timings = self.repo / ".artifacts/timing"
         self.journal.parent.mkdir()
         (self.repo / ".gitignore").write_text("/.artifacts/\n")
-        for rel in ("scripts/check-offline.sh", "scripts/check-source.sh",
-                    "scripts/offline-test.sh", "scripts/test-sdk.sh", "scripts/test-replay.sh",
+        for rel in ("scripts/offline-test.sh", "scripts/test-sdk.sh", "scripts/test-replay.sh",
                     "scripts/test_timing.py", "scripts/test-timing.sh",
                     "scripts/replay/with-agent-replay.sh", "scripts/replay/with-build-checkout.sh"):
             target = self.repo / rel
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(REPO / rel, target)
-        for rel in ("scripts/check-boundaries.sh", "scripts/check-removed-cli-surfaces.sh",
-                    "client/codex/scripts/check_generated.sh"):
-            target = self.repo / rel
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text("exit 0\n")
         commands = self.repo / ".artifacts/bin"
         commands.mkdir()
         self.go = commands / "go"
-        self.python = commands / "python"
-        self.python.write_text(f'#!/bin/sh\ncase "$1" in */test_timing.py) exec "{sys.executable}" "$@";; esac\n')
         self.go.write_text(f"#!{sys.executable}\n" + dedent(r"""
             import json
             import os
@@ -198,8 +195,7 @@ class OfflineScheduling(unittest.TestCase):
                     print("injected failure: " + kind, file=sys.stderr)
                     sys.exit(23)
         """))
-        for executable in (self.go, self.python):
-            executable.chmod(0o755)
+        self.go.chmod(0o755)
         subprocess.run(["git", "init", "-q"], cwd=self.repo, check=True)
         subprocess.run(["git", "add", "."], cwd=self.repo, check=True)
         subprocess.run(["git", "-c", "user.email=test@example.invalid", "-c", "user.name=CI",
@@ -207,7 +203,7 @@ class OfflineScheduling(unittest.TestCase):
                         "commit", "-qm", "test fixture"], cwd=self.repo, check=True)
 
     def environment(self, mode, failure):
-        environment = dict(os.environ, GO=str(self.go), PYTHON=str(self.python),
+        environment = dict(os.environ, GO=str(self.go), PYTHON=sys.executable,
                            AGENT_SDK_TEST_MODE=mode, SDK_TEST_TIMING_DIR=str(self.timings),
                            SDK_CI_TEST_JOURNAL=str(self.journal), SDK_CI_TEST_FAILURE=failure,
                            GOPROXY="https://example.invalid", GOSUMDB="sum.golang.org",
@@ -323,30 +319,6 @@ class OfflineScheduling(unittest.TestCase):
         record, = records
         self.assertEqual((record["task"], record["result"], record["exit_code"]),
                          ("replay:test:component", "failed", 2))
-
-    def test_transitional_entries_keep_checks_race_and_simulation(self):
-        for arguments, mode_count in (([], 2), (["parallel"], 2), (["checks"], 1), (["test"], 1), (["race"], 1)):
-            with self.subTest(arguments=arguments):
-                result, commands, records = self.run_entry("check-offline", *arguments)
-                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                self.assertEqual(sum("^TestSimulationGate$" in args for args in self.go_tests(commands)), mode_count)
-                replay = [row for row in records if row["task"] == "replay:test"]
-                expected = ["normal", "race"] if mode_count == 2 else (["race"] if arguments == ["race"] else ["normal"])
-                self.assertCountEqual([row["mode"] for row in replay], expected)
-        result, commands, _ = self.run_entry("check-offline", "e2e")
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        test, = self.go_tests(commands)
-        self.assertIn("^TestSimulationGate$", test)
-
-    def test_transitional_failures_reach_the_caller(self):
-        for lane, failure in (("all", "test"), ("parallel", "test"), ("checks", "cli-test"),
-                              ("test", "test"), ("race", "cli-race"), ("e2e", "gate-test")):
-            with self.subTest(lane=lane):
-                result, _, _ = self.run_entry("check-offline", lane, failure=failure)
-                self.assertEqual(result.returncode, 1 if lane == "parallel" else 23, result.stdout + result.stderr)
-                self.assertIn("injected failure: " + failure, result.stdout + result.stderr)
-                if lane == "parallel":
-                    self.assertIn("===== test (failed) =====", result.stdout)
 
 
 class CIGates(unittest.TestCase):

@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+#MISE description="Run Replay public library and CLI system tests offline"
+exec bash scripts/test-replay.sh system "$@"

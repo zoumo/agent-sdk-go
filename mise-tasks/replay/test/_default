@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+#MISE description="Run the three Replay offline test layers with shared CLI builds"
+exec bash scripts/test-replay.sh all "$@"

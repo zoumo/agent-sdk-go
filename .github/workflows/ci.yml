@@ -33,12 +33,10 @@ env:
   MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
 
 jobs:
-  checks:
-    name: ubuntu-24.04 / checks
+  source:
+    name: ubuntu-24.04 / source quality and build
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    env:
-      SDK_TEST_TIMING_DIR: .artifacts/test-timing/sdk-checks
     steps:
       - name: Check out complete imported history
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -60,23 +58,46 @@ jobs:
           git diff --exit-code -- go.mod go.sum
       - name: Check committed whitespace
         run: python3 client/codex/scripts/check_whitespace.py
-      - name: Validate offline
+      - name: Check formatting
+        run: mise run --skip-tools fmt:check
+      - name: Lint Go source
+        run: mise run --skip-tools lint
+      - name: Verify source quality
+        run: mise run --skip-tools quality
+      - name: Build Go packages
+        run: mise run --skip-tools build
+
+  offline-tests:
+    name: ubuntu-24.04 / ${{ matrix.product }} / normal
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        product: [sdk, replay]
+    env:
+      AGENT_SDK_TEST_MODE: normal
+      MISE_DISABLE_TOOLS: golangci-lint
+      SDK_TEST_TIMING_DIR: .artifacts/test-timing/${{ matrix.product }}-checks
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pinned mise and tools
+        uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3.6.3
+        with:
+          version: '2026.5.3'
+          install_args: go
+      - name: Download Go dependencies
+        run: mise exec -- go mod download
+      - name: Run offline tests
         env:
           GOPROXY: 'off'
           GOSUMDB: 'off'
-        run: mise run --skip-tools check
-      - name: Report validation boundary
-        if: always()
-        run: |
-          cat >> "$GITHUB_STEP_SUMMARY" <<'SUMMARY'
-          ## Offline checks
-          The SDK and Replay offline tasks cover the component, component integration,
-          and system layers. The SDK system task includes strict fixed-recording
-          simulation. Source checks also cover schemas, inventories, data-package
-          independence, and vet.
-          SUMMARY
+        run: mise run --skip-tools ${{ matrix.product }}:test
       - name: Preserve simulation coverage and diagnostics
-        if: always()
+        if: always() && matrix.product == 'sdk'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: simulation-checks-ubuntu-24.04
@@ -90,18 +111,23 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: sdk-checks-test-timings
-          path: .artifacts/test-timing/sdk-checks/
+          name: ${{ matrix.product }}-checks-test-timings
+          path: ${{ env.SDK_TEST_TIMING_DIR }}/
           if-no-files-found: warn
           include-hidden-files: true
 
-  race:
-    name: ubuntu-24.04 / race
+  race-tests:
+    name: ubuntu-24.04 / ${{ matrix.product }} / race
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        product: [sdk, replay]
     env:
+      AGENT_SDK_TEST_MODE: race
       MISE_DISABLE_TOOLS: golangci-lint
-      SDK_TEST_TIMING_DIR: .artifacts/test-timing/sdk-race
+      SDK_TEST_TIMING_DIR: .artifacts/test-timing/${{ matrix.product }}-race
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -115,9 +141,12 @@ jobs:
       - name: Download Go dependencies
         run: mise exec -- go mod download
       - name: Run race detector
-        run: mise run --skip-tools test:race
+        env:
+          GOPROXY: 'off'
+          GOSUMDB: 'off'
+        run: mise run --skip-tools ${{ matrix.product }}:test
       - name: Preserve simulation coverage and diagnostics
-        if: always()
+        if: always() && matrix.product == 'sdk'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: simulation-race-ubuntu-24.04
@@ -131,10 +160,39 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: sdk-race-test-timings
-          path: .artifacts/test-timing/sdk-race/
+          name: ${{ matrix.product }}-race-test-timings
+          path: ${{ env.SDK_TEST_TIMING_DIR }}/
           if-no-files-found: warn
           include-hidden-files: true
+
+  checks:
+    name: ubuntu-24.04 / checks
+    if: always()
+    needs: [source, offline-tests]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Require successful source and normal test jobs
+        env:
+          SOURCE_RESULT: ${{ needs.source.result }}
+          OFFLINE_RESULT: ${{ needs.offline-tests.result }}
+        run: |
+          printf 'Source quality and build: %s\nOffline tests: %s\n' "$SOURCE_RESULT" "$OFFLINE_RESULT"
+          [[ "$SOURCE_RESULT" == success && "$OFFLINE_RESULT" == success ]]
+
+  race:
+    name: ubuntu-24.04 / race
+    if: always()
+    needs: [race-tests]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Require successful race test jobs
+        env:
+          RACE_RESULT: ${{ needs.race-tests.result }}
+        run: |
+          printf 'Race tests: %s\n' "$RACE_RESULT"
+          [[ "$RACE_RESULT" == success ]]
 
   consumer:
     name: External consumer (pushed commit)

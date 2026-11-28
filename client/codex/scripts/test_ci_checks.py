@@ -1,4 +1,6 @@
-"""Exercise the real gates against isolated committed Git fixtures."""
+"""Check hosted workflow contracts and exercise local gates in isolated Git fixtures."""
+
+from itertools import product
 import json
 import os
 import re
@@ -24,47 +26,111 @@ class WorkflowCoverage(unittest.TestCase):
         return dict(re.findall(
             r"(?ms)^  ([a-z0-9_-]+):\n(.*?)(?=^  [a-z0-9_-]+:\n|\Z)", workflow))
 
-    def test_ci_jobs_keep_required_names_and_depend_on_linux_only(self):
+    def test_ci_keeps_triggers_and_exact_commit_release_gate(self):
+        workflow = self.workflow("ci")
+        self.assertIn("\non:\n  push:\n    branches: [main]\n  pull_request:\n  workflow_dispatch:\n",
+                      workflow)
+        self.assertIn("group: sdk-checks-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}",
+                      workflow)
+        self.assertIn("cancel-in-progress: true", workflow)
+        for name in ("CODEX_E2E_STDIO", "CODEX_E2E_INTERACTIONS", "CODEX_E2E_WEBSOCKET",
+                     "CLAUDE_E2E", "SDK_REAL_AGENT_E2E"):
+            self.assertIn(f"\n  {name}: '0'\n", workflow)
+        for name in ("PI_E2E_CLI", "AGENT_SDK_TEST_PI_CLI"):
+            self.assertIn(f"\n  {name}: ''\n", workflow)
         jobs = self.workflow_jobs()
-        self.assertCountEqual(jobs, ["checks", "race", "consumer", "release-readiness"])
-        for name, job in jobs.items():
+        self.assertCountEqual(jobs, ["source", "offline-tests", "race-tests", "checks", "race",
+                                     "consumer", "release-readiness"])
+        for name in ("source", "offline-tests", "race-tests", "consumer"):
             with self.subTest(job=name):
-                self.assertIn("    runs-on: ubuntu-24.04", job)
-                self.assertNotIn("    matrix:", job)
-        self.assertIn("name: ubuntu-24.04 / checks", jobs["checks"])
-        self.assertIn("name: ubuntu-24.04 / race", jobs["race"])
-        self.assertNotIn("    needs:", jobs["race"])
+                self.assertIn("    runs-on: ubuntu-24.04\n", jobs[name])
+                self.assertNotIn("\n    needs:", jobs[name])
+                self.assertNotIn("continue-on-error:", jobs[name])
+        self.assertEqual([name for name, job in jobs.items() if "\n    permissions:" in job],
+                         ["release-readiness"])
         ready = jobs["release-readiness"]
         self.assertIn("needs: [checks, race, consumer]", ready)
-        self.assertIn("github.event_name == 'push' && github.ref == 'refs/heads/main'", ready)
+        self.assertIn("    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'\n",
+                      ready)
         self.assertIn("checks: write", ready)
         self.assertIn("name='Release / verified main SHA'", ready)
         self.assertIn('head_sha="$GITHUB_SHA"', ready)
+        for job in ("checks", "race", "consumer"):
+            self.assertIn(f"${{{{ needs.{job}.result }}}}", ready)
 
-    def test_offline_jobs_prepare_dependencies_and_keep_separate_artifacts(self):
-        jobs = self.workflow_jobs()
+    def test_source_job_verifies_ancestry_quality_and_build(self):
         config = (REPO / "mise.toml").read_text()
         self.assertIn('go = "1.26.10"', config)
         self.assertIn('golangci-lint = "2.12.2"', config)
-        checks = jobs["checks"]
+        source = self.workflow_jobs()["source"]
         for dependency in ("ripgrep", "apt-get", "brew install", "go install"):
-            self.assertNotIn(dependency, checks)
-        self.assertIn("python3 client/codex/scripts/check_whitespace.py", checks)
-        self.assertEqual(checks.count("git merge-base --is-ancestor"), 2)
-        self.assertIn("git diff --exit-code -- go.mod go.sum", checks)
-        for name, command in [("checks", "check"), ("race", "test:race")]:
+            self.assertNotIn(dependency, source)
+        self.assertIn("python3 client/codex/scripts/check_whitespace.py", source)
+        self.assertEqual(source.count("git merge-base --is-ancestor"), 2)
+        self.assertIn("git diff --exit-code -- go.mod go.sum", source)
+        self.assertIn("fetch-depth: 0", source)
+        self.assertIn("version: '2026.5.3'", source)
+        self.assertLess(source.index("mise exec -- go mod download"),
+                        source.index("run: mise run --skip-tools"))
+        self.assertEqual(re.findall(r"run: mise run --skip-tools (.+)", source),
+                         ["fmt:check", "lint", "quality", "build"])
+
+    def test_product_matrices_run_offline_and_archive_by_product(self):
+        jobs = self.workflow_jobs()
+        matrix_product = "${{ matrix.product }}"
+        command = f"{matrix_product}:test"
+        for name, mode, artifact_scope in [("offline-tests", "normal", "checks"), ("race-tests", "race", "race")]:
             with self.subTest(job=name):
                 job = jobs[name]
+                self.assertNotIn("\n    if:", job)
+                self.assertIn("    strategy:\n      fail-fast: false\n      matrix:\n        product: [sdk, replay]\n",
+                              job)
+                self.assertIn(f"name: ubuntu-24.04 / {matrix_product} / {mode}\n", job)
+                self.assertIn(f"AGENT_SDK_TEST_MODE: {mode}\n", job)
                 self.assertIn("version: '2026.5.3'", job)
+                self.assertIn("install_args: go", job)
+                self.assertIn("MISE_DISABLE_TOOLS: golangci-lint", job)
                 self.assertLess(job.index("mise exec -- go mod download"),
                                 job.index(f"run: mise run --skip-tools {command}"))
-                self.assertIn(f"name: simulation-{name}-ubuntu-24.04", job)
+                self.assertIn("        env:\n          GOPROXY: 'off'\n          GOSUMDB: 'off'\n"
+                              f"        run: mise run --skip-tools {command}\n", job)
+                self.assertEqual(re.findall(r"run: mise run --skip-tools (.+)", job),
+                                 [command, 'test:timing:summary >> "$GITHUB_STEP_SUMMARY"'])
+                self.assertIn(f"SDK_TEST_TIMING_DIR: .artifacts/test-timing/{matrix_product}-{artifact_scope}\n",
+                              job)
+                self.assertIn(f"name: {matrix_product}-{artifact_scope}-test-timings\n"
+                              "          path: ${{ env.SDK_TEST_TIMING_DIR }}/\n", job)
                 self.assertRegex(
                     job, r"(?s)- name: Preserve simulation coverage and diagnostics\n"
-                         r"        if: always\(\)\n.*?path: \.artifacts/simulation/gates/")
-                self.assertNotIn("sdk:test:system:simulation", job)
-        self.assertIn("install_args: go", jobs["race"])
-        self.assertIn("MISE_DISABLE_TOOLS: golangci-lint", jobs["race"])
+                         r"        if: always\(\) && matrix\.product == 'sdk'\n.*?"
+                         rf"name: simulation-{artifact_scope}-ubuntu-24\.04\n"
+                         r"          path: \.artifacts/simulation/gates/")
+
+    def test_required_checks_fail_closed_on_each_dependency(self):
+        jobs = self.workflow_jobs()
+        required = {
+            "checks": {"SOURCE_RESULT": "source", "OFFLINE_RESULT": "offline-tests"},
+            "race": {"RACE_RESULT": "race-tests"},
+        }
+        statuses = ("success", "failure", "cancelled", "skipped", "")
+        for name, dependencies in required.items():
+            job = jobs[name]
+            needs = ", ".join(dependencies.values())
+            self.assertIn(f"    name: ubuntu-24.04 / {name}\n    if: always()\n    needs: [{needs}]\n",
+                          job)
+            self.assertNotIn("continue-on-error:", job)
+            self.assertEqual(len(re.findall(r"^      - name:", job, re.MULTILINE)), 1)
+            for variable, dependency in dependencies.items():
+                self.assertIn(f"          {variable}: ${{{{ needs.{dependency}.result }}}}\n", job)
+            (script,) = re.findall(r"(?m)^        run: \|\n((?:          [^\n]*\n)+)", job)
+            for results in product(statuses, repeat=len(dependencies)):
+                with self.subTest(job=name, results=results):
+                    environment = dict(os.environ)
+                    environment.update(zip(dependencies, results))
+                    result = subprocess.run(["bash", "-e", "-o", "pipefail", "-c", dedent(script)],
+                                            env=environment, capture_output=True, text=True)
+                    self.assertEqual(result.returncode == 0, all(status == "success" for status in results),
+                                     result.stdout + result.stderr)
 
     def test_same_repository_pr_consumers_fetch_published_head(self):
         consumer = self.workflow_jobs()["consumer"]
@@ -118,7 +184,7 @@ class WorkflowCoverage(unittest.TestCase):
 
     def test_timings_are_summarized_and_uploaded_on_failure(self):
         sdk = self.workflow_jobs()
-        timed = [sdk["checks"], sdk["race"], sdk["consumer"],
+        timed = [sdk["offline-tests"], sdk["race-tests"], sdk["consumer"],
                  self.workflow_jobs("replay-package")["package"], self.workflow_jobs("release")["consumer"]]
         for job in timed:
             with self.subTest(job=job.splitlines()[0]):

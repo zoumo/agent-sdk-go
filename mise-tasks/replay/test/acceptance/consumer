@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+#MISE description="Verify the Replay Go library and go install for the SDK tag at HEAD (SDK_TAG)"
+set -euo pipefail
+if [[ $# != 1 || ${1:-} != v*.*.* ]]; then
+  echo 'usage: mise run replay:test:acceptance:consumer -- SDK_TAG' >&2
+  exit 2
+fi
+
+tag=$1
+revision=$(git rev-parse --verify 'HEAD^{commit}')
+if ! tag_revision=$(git rev-parse --verify --quiet "refs/tags/$tag^{commit}") ||
+   [[ "$tag_revision" != "$revision" ]]; then
+  printf 'SDK tag %s must resolve to checkout HEAD %s\n' "$tag" "$revision" >&2
+  exit 2
+fi
+checkout_status=$(git status --porcelain=v1 --untracked-files=all)
+if [[ -n "$checkout_status" ]]; then
+  echo 'Replay tag acceptance requires a clean checkout' >&2
+  exit 2
+fi
+
+exec bash scripts/replay/check-consumer.sh "$tag" "$revision"

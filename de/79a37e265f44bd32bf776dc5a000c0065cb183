@@ -1,0 +1,23 @@
+mise.toml
+  s_8e89fd82c2481e::t_bf8045f0aeb122 1-2,4-5,9-35
+scripts/offline-test.sh
+  s_8e89fd82c2481e::t_646d9c0ec479f4 1-36
+scripts/test-sdk.sh
+  s_8e89fd82c2481e::t_20116cf7cc6c93 1-152
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "de79a37e265f44bd32bf776dc5a000c0065cb183",
+  "prompts": {},
+  "sessions": {
+    "s_8e89fd82c2481e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22297-ecd0-7b81-8dac-8f120aaccca8",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

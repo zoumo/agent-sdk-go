@@ -247,19 +247,33 @@ official driver record is a child of its package acceptance record.
 
 ## Hosted gates
 
+The SDK checks workflow runs on main pushes, pull requests, and manual runs.
+Its jobs use Ubuntu 24.04. SDK and Replay report results independently in
+each test mode, even if the other product fails.
+
 | Job | Coverage and trigger | Timing artifact |
 |---|---|---|
-| SDK `checks` | Ancestry, module files, whitespace, and `mise run check` on main pushes, PRs, and manual runs. Includes the normal fixed gate. | `sdk-checks-test-timings` |
-| SDK `race` | `mise run test:race` on the same events. Includes the race fixed gate. | `sdk-race-test-timings` |
-| SDK external consumer | Validates the pushed head SHA for same-repository PRs and the current SHA for pushes and manual runs. Fork PRs skip this job and still run checks and race. | `sdk-consumer-test-timings` |
+| Source quality and build | Checks ancestry, module files, and committed whitespace. Runs `fmt:check`, `lint`, `quality`, and `build`. | |
+| SDK normal | Runs `sdk:test` in normal mode, including the fixed-recording gate. | `sdk-checks-test-timings` |
+| Replay normal | Runs `replay:test` in normal mode. | `replay-checks-test-timings` |
+| SDK race | Runs `sdk:test` in race mode, including the fixed-recording gate. | `sdk-race-test-timings` |
+| Replay race | Runs `replay:test` in race mode. | `replay-race-test-timings` |
+| SDK external consumer | Validates the pushed head SHA for same-repository PRs and the current SHA for pushes and manual runs. Fork PRs skip this job. | `sdk-consumer-test-timings` |
 | Replay package | Validates source and the installed candidate on main pushes, PRs targeting main, and manual runs. Tag releases reuse it for each of four native targets. | `replay-<target>-test-timings` |
 | Replay release consumer | Verifies the tagged module and CLI install on a version tag push. | `replay-consumer-test-timings` |
+
+The required `ubuntu-24.04 / checks` check passes only when the source job
+and both normal test jobs succeed. The required `ubuntu-24.04 / race` check
+passes only when both race jobs succeed. Fork PRs run all five validation
+jobs and both required checks.
 
 Read timing summaries on each run's GitHub Actions summary page. Download the
 job's timing artifact for the individual JSON records and `summary.json`.
 The jobs keep each timing directory under `.artifacts/test-timing/` and
-attempt the summary and upload after failures. SDK checks and race upload `.artifacts/simulation/gates/` as `simulation-checks-ubuntu-24.04` and
-`simulation-race-ubuntu-24.04`, respectively. The default workflows use
+attempt the summary and upload after failures. The SDK normal and race jobs
+also attempt to upload `.artifacts/simulation/gates/` after failures. Download
+`simulation-checks-ubuntu-24.04` for normal mode and
+`simulation-race-ubuntu-24.04` for race mode. The default workflows use
 controlled peers and sealed recordings without real Agent sessions or model
 calls. The Replay package checks run the installed Codex, Claude, and Pi
 drivers against selected sealed recordings.
@@ -271,14 +285,16 @@ drivers against selected sealed recordings.
 
 One SDK tag versions the native clients, unified adapters, Replay library,
 and `agent-replay` CLI. Before an authorized release, verify the intended main
-SHA and both imported histories. Inspect its SDK checks, race, and external
-consumer jobs, including simulation coverage. Review licenses and source
-attribution. Record the exact SHA, CI run URLs, and remaining gaps in the
-release review. Resolve any failed or skipped required checks before tagging.
+SHA and both imported histories. Inspect the required checks, the external
+consumer result, and the SDK simulation coverage for both modes. Review
+licenses and source attribution. Record the exact SHA, CI run URLs, and
+remaining gaps in the release review. Resolve any failed or skipped required
+checks before tagging.
 
-Version tag protection requires `Release / verified main SHA`. The check
-records success on the exact commit when the three required SDK jobs pass on
-a main push. Use the check details to find the verifying run.
+Version tag protection requires `Release / verified main SHA`. On a main
+push, the check records success on the exact commit when both required checks
+and the SDK external consumer succeed. Use the check details to find the
+verifying run.
 
 ### Build and validate the Replay release
 

@@ -23,22 +23,13 @@ env:
   GORACE: 'atexit_sleep_ms=0'
   GOMAXPROCS: '2'
   PYTHON: python3
-  CODEX_E2E_STDIO: '0'
-  CODEX_E2E_INTERACTIONS: '0'
-  CODEX_E2E_WEBSOCKET: '0'
-  CLAUDE_E2E: '0'
-  SDK_REAL_AGENT_E2E: '0'
-  PI_E2E_CLI: ''
-  AGENT_SDK_TEST_PI_CLI: ''
   MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
 
 jobs:
-  checks:
-    name: ubuntu-24.04 / checks
+  source:
+    name: ubuntu-24.04 / source quality and build
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    env:
-      SDK_TEST_TIMING_DIR: .artifacts/test-timing/sdk-checks
     steps:
       - name: Check out complete imported history
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -60,81 +51,74 @@ jobs:
           git diff --exit-code -- go.mod go.sum
       - name: Check committed whitespace
         run: python3 client/codex/scripts/check_whitespace.py
-      - name: Validate offline
+      - name: Check formatting
+        run: mise run --skip-tools fmt:check
+      - name: Lint Go source
+        run: mise run --skip-tools lint
+      - name: Verify source quality
+        run: mise run --skip-tools quality
+      - name: Build Go packages
+        run: mise run --skip-tools build
+
+  sdk-normal:
+    name: ubuntu-24.04 / sdk / normal
+    uses: ./.github/workflows/offline-product-tests.yml
+    with:
+      product: sdk
+      mode: normal
+
+  replay-normal:
+    name: ubuntu-24.04 / replay / normal
+    uses: ./.github/workflows/offline-product-tests.yml
+    with:
+      product: replay
+      mode: normal
+
+  sdk-race:
+    name: ubuntu-24.04 / sdk / race
+    uses: ./.github/workflows/offline-product-tests.yml
+    with:
+      product: sdk
+      mode: race
+
+  replay-race:
+    name: ubuntu-24.04 / replay / race
+    uses: ./.github/workflows/offline-product-tests.yml
+    with:
+      product: replay
+      mode: race
+
+  checks:
+    name: ubuntu-24.04 / checks
+    if: always()
+    needs: [source, sdk-normal, replay-normal]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Require successful source and normal test jobs
         env:
-          GOPROXY: 'off'
-          GOSUMDB: 'off'
-        run: mise run --skip-tools check
-      - name: Report validation boundary
-        if: always()
+          SOURCE_RESULT: ${{ needs.source.result }}
+          SDK_RESULT: ${{ needs.sdk-normal.result }}
+          REPLAY_RESULT: ${{ needs.replay-normal.result }}
         run: |
-          cat >> "$GITHUB_STEP_SUMMARY" <<'SUMMARY'
-          ## Offline checks
-          The SDK and Replay offline tasks cover the component, component integration,
-          and system layers. The SDK system task includes strict fixed-recording
-          simulation. Source checks also cover schemas, inventories, data-package
-          independence, and vet.
-          SUMMARY
-      - name: Preserve simulation coverage and diagnostics
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: simulation-checks-ubuntu-24.04
-          path: .artifacts/simulation/gates/
-          if-no-files-found: warn
-          include-hidden-files: true
-      - name: Summarize test layer timings
-        if: always()
-        run: mise run --skip-tools test:timing:summary >> "$GITHUB_STEP_SUMMARY"
-      - name: Preserve test layer timings
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: sdk-checks-test-timings
-          path: .artifacts/test-timing/sdk-checks/
-          if-no-files-found: warn
-          include-hidden-files: true
+          printf 'Source quality and build: %s\nSDK normal: %s\nReplay normal: %s\n' \
+            "$SOURCE_RESULT" "$SDK_RESULT" "$REPLAY_RESULT"
+          [[ "$SOURCE_RESULT" == success && "$SDK_RESULT" == success && "$REPLAY_RESULT" == success ]]
 
   race:
     name: ubuntu-24.04 / race
+    if: always()
+    needs: [sdk-race, replay-race]
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    env:
-      MISE_DISABLE_TOOLS: golangci-lint
-      SDK_TEST_TIMING_DIR: .artifacts/test-timing/sdk-race
+    timeout-minutes: 2
     steps:
-      - name: Check out source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install pinned mise and tools
-        uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3.6.3
-        with:
-          version: '2026.5.3'
-          install_args: go
-      - name: Download Go dependencies
-        run: mise exec -- go mod download
-      - name: Run race detector
-        run: mise run --skip-tools test:race
-      - name: Preserve simulation coverage and diagnostics
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: simulation-race-ubuntu-24.04
-          path: .artifacts/simulation/gates/
-          if-no-files-found: warn
-          include-hidden-files: true
-      - name: Summarize test layer timings
-        if: always()
-        run: mise run --skip-tools test:timing:summary >> "$GITHUB_STEP_SUMMARY"
-      - name: Preserve test layer timings
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: sdk-race-test-timings
-          path: .artifacts/test-timing/sdk-race/
-          if-no-files-found: warn
-          include-hidden-files: true
+      - name: Require successful race test jobs
+        env:
+          SDK_RESULT: ${{ needs.sdk-race.result }}
+          REPLAY_RESULT: ${{ needs.replay-race.result }}
+        run: |
+          printf 'SDK race: %s\nReplay race: %s\n' "$SDK_RESULT" "$REPLAY_RESULT"
+          [[ "$SDK_RESULT" == success && "$REPLAY_RESULT" == success ]]
 
   consumer:
     name: External consumer (pushed commit)

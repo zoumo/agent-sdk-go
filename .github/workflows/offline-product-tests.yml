@@ -1,0 +1,83 @@
+name: Offline product tests
+
+on:
+  workflow_call:
+    inputs:
+      product:
+        description: Product test task prefix (sdk or replay)
+        required: true
+        type: string
+      mode:
+        description: Test mode (normal or race)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GOTOOLCHAIN: local
+  GOENV: 'off'
+  GORACE: 'atexit_sleep_ms=0'
+  GOMAXPROCS: '2'
+  PYTHON: python3
+  CODEX_E2E_STDIO: '0'
+  CODEX_E2E_INTERACTIONS: '0'
+  CODEX_E2E_WEBSOCKET: '0'
+  CLAUDE_E2E: '0'
+  SDK_REAL_AGENT_E2E: '0'
+  PI_E2E_CLI: ''
+  AGENT_SDK_TEST_PI_CLI: ''
+  MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+  MISE_DISABLE_TOOLS: golangci-lint
+
+jobs:
+  test:
+    name: Offline tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ inputs.mode == 'race' && 20 || 30 }}
+    env:
+      AGENT_SDK_TEST_MODE: ${{ inputs.mode }}
+      CI_TEST_PRODUCT: ${{ inputs.product }}
+      CI_TEST_ARTIFACT_SCOPE: ${{ inputs.mode == 'normal' && 'checks' || 'race' }}
+      SDK_TEST_TIMING_DIR: .artifacts/test-timing/${{ inputs.product }}-${{ inputs.mode == 'normal' && 'checks' || 'race' }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pinned mise and tools
+        uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3.6.3
+        with:
+          version: '2026.5.3'
+          install_args: go
+      - name: Download Go dependencies
+        run: mise exec -- go mod download
+      - name: Run offline tests
+        env:
+          GOPROXY: 'off'
+          GOSUMDB: 'off'
+        run: mise run --skip-tools "$CI_TEST_PRODUCT:test"
+      - name: Preserve simulation coverage and diagnostics
+        if: always() && inputs.product == 'sdk'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: simulation-${{ env.CI_TEST_ARTIFACT_SCOPE }}-ubuntu-24.04
+          path: .artifacts/simulation/gates/
+          if-no-files-found: warn
+          include-hidden-files: true
+      - name: Summarize test layer timings
+        if: always()
+        run: mise run --skip-tools test:timing:summary >> "$GITHUB_STEP_SUMMARY"
+      - name: Preserve test layer timings
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ env.CI_TEST_PRODUCT }}-${{ env.CI_TEST_ARTIFACT_SCOPE }}-test-timings
+          path: ${{ env.SDK_TEST_TIMING_DIR }}/
+          if-no-files-found: warn
+          include-hidden-files: true

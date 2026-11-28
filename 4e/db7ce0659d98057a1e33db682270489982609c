@@ -1,0 +1,27 @@
+scripts/offline-test.sh
+  s_26b8f28c35c4cb::t_30b8e43fc3d223 1-2,4-6,8-36
+  s_26b8f28c35c4cb::t_4b5a9fd722ec80 3,7
+scripts/test-sdk.sh
+  s_26b8f28c35c4cb::t_d5cc8caf6681d2 41
+  s_26b8f28c35c4cb::t_30b8e43fc3d223 1-31,40,42-78,80-86,92,94-104,106-117,119-126,128-134,136-152
+  s_26b8f28c35c4cb::t_13d8d5d633332a 32-39,87-91,105,118
+  s_26b8f28c35c4cb::t_cae85d5b0bdfda 79,93,127,135
+mise.toml
+  s_26b8f28c35c4cb::t_30b8e43fc3d223 1-2,4-5,9-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4edb7ce0659d98057a1e33db682270489982609c",
+  "prompts": {},
+  "sessions": {
+    "s_26b8f28c35c4cb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a222b8-103b-74d3-9089-889f65e219ca",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    }
+  }
+}

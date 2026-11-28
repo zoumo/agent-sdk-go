@@ -52,6 +52,10 @@ description = "Run all offline test layers for SDK and Replay with the race dete
 env = { AGENT_SDK_TEST_MODE = "race" }
 run = [{ task = "test" }]
 
+[tasks."test:timing:summary"]
+description = "Print test layer timings and write summary.json"
+run = '"${PYTHON:-python3}" scripts/test_timing.py summary'
+
 [tasks.fmt]
 description = "Format Go source"
 run = '"${GOLANGCI_LINT:-golangci-lint}" fmt'

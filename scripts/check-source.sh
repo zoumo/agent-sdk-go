@@ -15,9 +15,6 @@ case "${1:-}" in
     (cd client/codex && bash scripts/check_generated.sh)
     "$offline_go" vet ./...
     ;;
-  replay)
-    exec "$python" -m unittest discover -s tests/replay/build -v
-    ;;
   build)
     if [[ -f .git ]]; then
       exec bash scripts/replay/with-build-checkout.sh bash scripts/check-source.sh build
@@ -25,7 +22,7 @@ case "${1:-}" in
     "$offline_go" build ./...
     ;;
   *)
-    echo 'usage: bash scripts/check-source.sh {quality|replay|build}' >&2
+    echo 'usage: bash scripts/check-source.sh {quality|build}' >&2
     exit 2
     ;;
 esac

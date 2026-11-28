@@ -16,6 +16,8 @@ class BuildCheckoutTests(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory(prefix='replay build checkout ')
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
+        # A user Trace2 listener can write into temporary repositories during cleanup.
+        self.env = dict(os.environ, GIT_TRACE2_EVENT='0')
         self.source = self.root / 'original'
         self.source.mkdir()
         (self.source / WRAPPER.parent).mkdir(parents=True)
@@ -47,20 +49,20 @@ func TestIdentity(t *testing.T) {
 
     def git(self, *args):
         return subprocess.run(['git', *args], cwd=self.source, text=True, check=True,
-                              stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=self.env)
 
     def use_git_file(self):
         original = self.source
         self.source = self.root / 'linked source'
         subprocess.run(['git', 'clone', '--quiet', '--no-hardlinks',
                         '--separate-git-dir', str(self.root / 'git metadata'),
-                        str(original), str(self.source)], check=True, capture_output=True)
+                        str(original), str(self.source)], check=True, capture_output=True, env=self.env)
         self.assertTrue((self.source / '.git').is_file())
 
     def invoke(self, *args):
         return subprocess.run(['bash', str(self.source / WRAPPER), *args],
                               cwd=self.root, text=True, capture_output=True,
-                              env=dict(os.environ, TMPDIR=str(self.root)), timeout=120)
+                              env=dict(self.env, TMPDIR=str(self.root)), timeout=120)
 
     def test_directory_checkout_runs_in_place(self):
         result = self.invoke('pwd', '-P')
@@ -119,7 +121,7 @@ func TestIdentity(t *testing.T) {
         marker = self.root / 'must not run'
         result = subprocess.run(['bash', str(self.source / WRAPPER),
                                  'touch', str(marker)], text=True, capture_output=True, timeout=120,
-                                env=dict(os.environ, TMPDIR=str(self.root),
+                                env=dict(self.env, TMPDIR=str(self.root),
                                          PATH=str(commands) + os.pathsep + os.environ['PATH']))
         self.assertEqual(19, result.returncode)
         self.assertFalse(marker.exists())
@@ -151,7 +153,7 @@ func TestIdentity(t *testing.T) {
                         'test "$*" = "test -p=1 -count=1 -v -timeout=600s -run ^TestSimulationCase$ ./tests/simulation" || exit 2\n'
                         'printf "SDK archive: %s\\n" "$SDK_SIMULATION_ARCHIVE_ROOT"\n')
         shim.chmod(0o700)
-        environment = dict(os.environ, TMPDIR=str(self.root), GO=str(shim),
+        environment = dict(self.env, TMPDIR=str(self.root), GO=str(shim),
                            PATH=str(commands) + os.pathsep + os.environ['PATH'])
         for key in ('SDK_SIMULATION_ARCHIVE_ROOT', 'SDK_TEST_TIMING_PARENT',
                     'SDK_TEST_TIMING_DIR', 'AGENT_SDK_TEST_MODE'):
@@ -160,7 +162,10 @@ func TestIdentity(t *testing.T) {
                                 cwd=self.root, text=True, capture_output=True, env=environment, timeout=120)
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
         self.assertEqual(1, result.stderr.count('Build checkout:'))
-        self.assertIn(f'SDK archive: {self.source.resolve() / ".artifacts/simulation/gates"}', result.stdout)
+        prefix = 'SDK archive: '
+        archives = [Path(line.removeprefix(prefix)).resolve() for line in result.stdout.splitlines()
+                    if line.startswith(prefix)]
+        self.assertEqual([(self.source / '.artifacts/simulation/gates').resolve()], archives)
         self.assertEqual(1, len(list((self.source / '.artifacts/test-timing').glob('*.json'))))
         self.assertEqual([], list(self.root.glob('agent-replay-build.*')))
 

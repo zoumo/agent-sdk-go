@@ -1,0 +1,37 @@
+internal/testsupport/replaytest/testutil.go
+  s_755cf1eab2c76b::t_183177bd3a0b49 40
+.github/workflows/replay-package.yml
+  s_755cf1eab2c76b::t_183177bd3a0b49 92
+scripts/check-source.sh
+  s_755cf1eab2c76b::t_183177bd3a0b49 25
+mise-tasks/replay/check/source
+  s_755cf1eab2c76b::t_183177bd3a0b49 4-5
+tests/simulation/process_test.go
+  s_755cf1eab2c76b::t_183177bd3a0b49 43
+tests/replay/build/test_build_checkout.py
+  s_755cf1eab2c76b::t_23b935422b157e 19-20,52,59,65,124,156,165-168
+mise.toml
+  s_755cf1eab2c76b::t_183177bd3a0b49 55-58
+client/codex/scripts/test_ci_checks.py
+  s_755cf1eab2c76b::t_afe9887ebdcf79 125-130,135,148,198,206
+.github/workflows/ci.yml
+  s_755cf1eab2c76b::t_183177bd3a0b49 88,129,177
+.github/workflows/release.yml
+  s_755cf1eab2c76b::t_183177bd3a0b49 61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "63cf0ffd0634258ead6d7eaf08fd45cd95a5c378",
+  "prompts": {},
+  "sessions": {
+    "s_755cf1eab2c76b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2230a-5efd-7df2-9efc-32eab8f9b146",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+client/claude/tests/simulation/flow.go
+  s_8e89fd82c2481e::t_a60dd51af49e15 127-131,146,166,225-226,229-231,252,483,485,489-501
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "53630c918378c2eb15a2d30b2318fc20a4d36ad2",
+  "prompts": {},
+  "sessions": {
+    "s_8e89fd82c2481e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22297-ecd0-7b81-8dac-8f120aaccca8",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

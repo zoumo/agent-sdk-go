@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+#MISE description="Build the Replay CLI offline ([OUTPUT_BINARY [SDK_VERSION]])"
+set -euo pipefail
+if (( $# == 0 )); then
+  set -- .artifacts/replay/bin/agent-replay
+fi
+exec bash scripts/replay/build.sh "$@"

@@ -27,10 +27,12 @@ replay/drivers/codex/rust/install.sh /absolute/new-source-cache --fetch
 export CODEX_SOURCE_ARCHIVE=/absolute/new-source-cache/codex.tar.gz
 export CARGO_NET_OFFLINE=true
 npm ci --prefix replay/drivers/claude/typescript --ignore-scripts --omit=optional --no-audit --no-fund
-mise run replay:bundle -- --output "$PWD/.artifacts/replay/bundle"
+mise run replay:bundle
 ```
 
-输出目录包含 `agent-replay` 和三个 driver。再次构建时，为 `--output` 传入新的目录。设置平台专用的 `CARGO_TARGET_DIR` 可复用 Rust 编译缓存。
+默认输出目录为 `.artifacts/replay/bundle`，包含 `agent-replay` 和三个 driver。
+如果默认目录已存在，用 `mise run replay:bundle -- --output DIRECTORY` 指定新目录。
+设置平台专用的 `CARGO_TARGET_DIR` 可复用 Rust 编译缓存。
 Pi driver 的 `prepack` 从 SDK embed 所用的源码复制扩展。用以下命令单独打包 Pi driver。
 
 ```sh

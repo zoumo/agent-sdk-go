@@ -308,12 +308,14 @@ verifying run.
 
 ### Build and validate the Replay release
 
-To build a CLI for local use, choose an absolute output path. To validate the
-source first, run the Replay source check.
+To build the CLI for local use, run `mise run replay:build`. The task writes
+`.artifacts/replay/bin/agent-replay` by default. To choose an output path and
+optionally set the version, use `mise run replay:build -- OUTPUT_BINARY [SDK_VERSION]`.
+To validate the source first, run the Replay source check.
 
 ```sh
 mise run replay:check:source
-mise run replay:build -- "$PWD/.artifacts/replay/bin/agent-replay"
+mise run replay:build
 ```
 
 Prepare the official driver dependencies before building a native distribution.

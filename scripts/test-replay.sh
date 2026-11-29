@@ -34,12 +34,6 @@ official_components=(
   TestDriverRuntimeSeparatesAttemptLocations TestDriverRuntimeRejectsUnknownOrIncompleteConfiguration
   TestRunDriverRejectsRuntimeBeforeCreatingAttemptRoot
 )
-library_system=(
-  TestLibraryPrepareOpenExportWithoutCLI TestLibraryExportReprepareAfterDeletingOriginalSources
-  TestLibraryRecordWithoutCLI TestLibraryRemoteRecordWithoutCLI TestLibraryPiRecordMockExport
-  TestLibraryMockWithoutCLI TestLibraryStartMockAgentFullConsumptionAndReport ExampleFixture_ExecutionReport
-)
-
 go_components() {
   printf 'Replay component (%s)\n' "$offline_test_mode"
   offline_go_test "$offline_test_timeout" ./internal/replay/... ./replay/internal/builtin \
@@ -57,20 +51,21 @@ go_components() {
 go_component_integration() {
   printf 'Replay component integration (%s)\n' "$offline_test_mode"
   offline_go_test "$offline_test_timeout" ./replay/internal/integration/... ./replay/internal/record
+  offline_go_test "$offline_test_timeout" ./tests/replay/componentintegration/library
   offline_go_test "$offline_test_timeout" -skip "$(offline_test_names "${application_components[@]}")" ./replay/internal/application
   offline_go_test "$offline_test_timeout" -skip "$(offline_test_names "${lifecycle_components[@]}")" ./replay/internal/lifecycle
   offline_go_test "$offline_test_timeout" -skip "$(offline_test_names "${mock_components[@]}")" ./replay/internal/mock
   offline_go_test "$offline_test_timeout" -skip "$(offline_test_names "${replay_components[@]}")" ./replay/internal/protocol/replay
   offline_go_test "$offline_test_timeout" -skip "$(offline_test_names "${capture_components[@]}")" ./replay/internal/protocol/capture
   offline_go_test "$offline_test_timeout" -skip "$(offline_test_names "${official_components[@]}")" ./replay/internal/official
-  offline_go_test "$offline_test_timeout" -skip "$(offline_test_names "${library_system[@]}")" ./replay
   # The CLI and library exchange fixtures, materials, and process receipts.
   offline_go_test "$offline_test_timeout" -skip '^TestCLIArtifactModesAndReleaseSmoke$' ./tests/replay/build
 }
 
 go_system() {
   printf 'Replay system (%s)\n' "$offline_test_mode"
-  offline_go_test "$offline_test_timeout" -run "$(offline_test_names "${library_system[@]}")" ./replay
+  offline_go_test "$offline_test_timeout" -run '^ExampleFixture_ExecutionReport$' ./replay
+  offline_go_test "$offline_test_timeout" ./tests/replay/system/library
   offline_go_test "$offline_test_timeout" -run '^TestCLIArtifactModesAndReleaseSmoke$' ./tests/replay/build
   offline_go_test 15m ./tests/replay/e2e/... ./replay/internal/corpus/conformance
 }

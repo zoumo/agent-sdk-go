@@ -1,9 +1,7 @@
-package replay_test
+package library_test
 
 import (
 	"bytes"
-	"context"
-	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -366,7 +364,7 @@ func TestLibraryProcessMockRejectsEmbeddedFixture(t *testing.T) {
 
 	result, err := prepared.MockAgent(t.Context(), agenttestify.MockAgentOptions{
 		NativeArgs: []string{"app-server", "--listen", "stdio://"},
-	}, streams.io)
+	}, streams.IO)
 	require.Nil(t, result)
 	require.ErrorContains(t, err, "process mock requires executable fixture")
 	require.Equal(t, indexBefore, readFile(t, indexPath))
@@ -414,32 +412,6 @@ func TestLibraryStartMockAgentDoesNotLeakRunGoroutines(t *testing.T) {
 	}, 5*time.Second, 10*time.Millisecond, "in-process mock goroutines remained after Wait and Done")
 }
 
-func cleanupMockRun(t *testing.T, run *agenttestify.MockRun) {
-	t.Helper()
-	t.Cleanup(func() {
-		if run == nil {
-			return
-		}
-		_ = run.Abort()
-		select {
-		case <-run.Done():
-		case <-time.After(5 * time.Second):
-			t.Errorf("mock run did not stop during cleanup")
-		}
-	})
-}
-
-func awaitFullConsumption(t *testing.T, run *agenttestify.MockRun) {
-	t.Helper()
-	select {
-	case <-run.FullConsumption():
-	case <-run.Done():
-		t.Fatal("run finished before full consumption")
-	case <-time.After(5 * time.Second):
-		t.Fatal("full consumption did not arrive")
-	}
-}
-
 func requireConnectionStatus(t *testing.T, report *agenttestify.ExecutionReport, id string, want agenttestify.ConnectionStatus) {
 	t.Helper()
 	require.NotNil(t, report)
@@ -465,17 +437,4 @@ func executionDirectoryCount(t *testing.T, fixtureDir string) int {
 		}
 	}
 	return count
-}
-
-func testContext(t *testing.T) context.Context {
-	t.Helper()
-	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
-	t.Cleanup(cancel)
-	return ctx
-}
-
-func ExampleFixture_ExecutionReport() {
-	fmt.Println("report := fixture.ExecutionReport(executionID)")
-	// Output:
-	// report := fixture.ExecutionReport(executionID)
 }

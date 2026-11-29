@@ -65,13 +65,14 @@ go_component_integration() {
   offline_go_test "$offline_test_timeout" -skip "$(offline_test_names "${official_components[@]}")" ./replay/internal/official
   offline_go_test "$offline_test_timeout" -skip "$(offline_test_names "${library_system[@]}")" ./replay
   # The CLI and library exchange fixtures, materials, and process receipts.
-  offline_go_test "$offline_test_timeout" -skip '^TestCLIArtifactModesAndReleaseSmoke$' ./tests/replay/build
+  offline_go_test "$offline_test_timeout" ./tests/replay/build
 }
 
 go_system() {
   printf 'Replay system (%s)\n' "$offline_test_mode"
   offline_go_test "$offline_test_timeout" -run "$(offline_test_names "${library_system[@]}")" ./replay
-  offline_go_test "$offline_test_timeout" -run '^TestCLIArtifactModesAndReleaseSmoke$' ./tests/replay/build
+  # The build package owns installed CLI modes and release smoke checks.
+  offline_go_test "$offline_test_timeout" ./tests/replay/system/build
   offline_go_test 15m ./tests/replay/e2e/... ./replay/internal/corpus/conformance
 }
 

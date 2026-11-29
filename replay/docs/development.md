@@ -128,7 +128,8 @@ Agent 联调各有自己的结论。合成材料保留 synthetic 身份。缺前
 公开库测试使用 `replay_test` 包和公开 import。验证 EOF、退出、取消或清理时，
 启动必要的受控子进程。让受控进程使用实际 capture 或回放实现。只替换测试目标
 范围之外的依赖。`tests/replay/build/` 对比库与已构建 CLI 的 fixture
-布局、descriptor、材料字节和哈希。
+布局、descriptor、材料字节和哈希。`tests/replay/system/build/` 检查安装后的
+CLI 模式、版本和外部目录 smoke。
 
 ### 速度与覆盖
 

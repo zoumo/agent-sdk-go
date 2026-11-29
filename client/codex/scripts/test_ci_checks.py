@@ -374,8 +374,14 @@ class OfflineScheduling(unittest.TestCase):
                 self.assertEqual(["-race" in args for args in builds], [False] + ([True] if mode == "race" else []))
                 normal_binary = builds[0][builds[0].index("-o") + 1]
                 race_binary = builds[1][builds[1].index("-o") + 1] if mode == "race" else ""
-                smoke, = [row for row in commands if row["args"][-3:] ==
-                          ["-run", "^TestCLIArtifactModesAndReleaseSmoke$", "./tests/replay/build"]]
+                smoke, = [row for row in commands if row["args"][0] == "test" and
+                          row["args"][-1] == "./tests/replay/system/build"]
+                self.assertNotIn("-run", smoke["args"])
+                parity, = [row for row in commands if row["args"][0] == "test" and
+                           row["args"][-1] == "./tests/replay/build"]
+                self.assertNotIn("-skip", parity["args"])
+                self.assertNotIn("./tests/replay/build", smoke["args"])
+                self.assertNotIn("./tests/replay/system/build", parity["args"])
                 binaries = smoke["replay_binaries"]
                 self.assertEqual(binaries["AGENT_REPLAY_NORMAL_BIN"], normal_binary)
                 self.assertEqual(binaries["AGENT_REPLAY_RACE_BIN"] or "", race_binary)

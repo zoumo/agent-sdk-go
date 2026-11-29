@@ -59,12 +59,6 @@ official_in_place=(
   TestReadPeerReferenceRequiresOneDeclaredConnection TestReadPeerReferenceRequiresSettledProcess
   TestRecordedWorkspaceUsesSealedIdentityWithoutOpeningOldOverlay
 )
-library_system=(
-  TestLibraryPrepareOpenExportWithoutCLI TestLibraryExportReprepareAfterDeletingOriginalSources
-  TestLibraryRecordWithoutCLI TestLibraryRemoteRecordWithoutCLI TestLibraryPiRecordMockExport
-  TestLibraryMockWithoutCLI TestLibraryStartMockAgentFullConsumptionAndReport ExampleFixture_ExecutionReport
-)
-
 go_components() {
   printf 'Replay component (%s)\n' "$offline_test_mode"
   offline_go_test "$offline_test_timeout" ./internal/replay/... ./replay/internal/builtin \
@@ -84,14 +78,15 @@ go_component_integration() {
   offline_go_test "$offline_test_timeout" -run "$(offline_test_names "${lifecycle_in_place[@]}")" ./replay/internal/lifecycle
   offline_go_test "$offline_test_timeout" -run "$(offline_test_names "${mock_in_place[@]}")" ./replay/internal/mock
   offline_go_test "$offline_test_timeout" -run "$(offline_test_names "${official_in_place[@]}")" ./replay/internal/official
-  offline_go_test "$offline_test_timeout" -skip "$(offline_test_names "${library_system[@]}")" ./replay
+  offline_go_test "$offline_test_timeout" ./tests/replay/componentintegration/library
   # The CLI and library exchange fixtures, materials, and process receipts.
   offline_go_test "$offline_test_timeout" ./tests/replay/build
 }
 
 go_system() {
   printf 'Replay system (%s)\n' "$offline_test_mode"
-  offline_go_test "$offline_test_timeout" -run "$(offline_test_names "${library_system[@]}")" ./replay
+  offline_go_test "$offline_test_timeout" -run '^ExampleFixture_ExecutionReport$' ./replay
+  offline_go_test "$offline_test_timeout" ./tests/replay/system/library
   # The build package owns installed CLI modes and release smoke checks.
   offline_go_test "$offline_test_timeout" ./tests/replay/system/build
   offline_go_test 15m ./tests/replay/e2e/... ./replay/internal/corpus/conformance

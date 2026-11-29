@@ -1,4 +1,4 @@
-package replay_test
+package library_test
 
 import (
 	"crypto/sha256"
@@ -537,11 +537,6 @@ func mutateLibraryJSON(t *testing.T, path string, mutate func(map[string]any)) {
 	data, err := json.MarshalIndent(value, "", "  ")
 	require.NoError(t, err)
 	writeFile(t, path, string(append(data, '\n')))
-}
-
-func writeFile(t *testing.T, path, value string) {
-	t.Helper()
-	require.NoError(t, os.WriteFile(path, []byte(value), 0o600))
 }
 
 func appendFile(t *testing.T, path, value string) {

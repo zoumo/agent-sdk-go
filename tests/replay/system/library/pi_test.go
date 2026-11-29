@@ -1,4 +1,4 @@
-package replay_test
+package library_test
 
 import (
 	"io"
@@ -12,8 +12,6 @@ import (
 
 	agenttestify "github.com/zoumo/agent-sdk-go/replay"
 )
-
-const piHistoryName = "2026-11-24T15-00-00-000Z_session-pi.jsonl"
 
 func TestLibraryPiRecordMockExport(t *testing.T) {
 	root := t.TempDir()

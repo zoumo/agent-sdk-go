@@ -587,6 +587,9 @@ func (s *corpusSuite) TestIndexSwitchFailurePreservesOldSampleAndRemovesStaging(
 	s.Require().ErrorContains(err, "index write failed")
 	s.True(called)
 	s.Equal(before, s.hash(filepath.Dir(s.c.Index), "index.json"))
+	active, err := s.c.VerifyAdopted(s.entry())
+	s.Require().NoError(err)
+	s.Equal(target, active)
 	children, err := os.ReadDir(filepath.Dir(target))
 	s.Require().NoError(err)
 	s.Len(children, 1)
@@ -594,6 +597,14 @@ func (s *corpusSuite) TestIndexSwitchFailurePreservesOldSampleAndRemovesStaging(
 	remaining, err := filepath.Glob(filepath.Join(filepath.Dir(s.c.Index), ".index-*"))
 	s.Require().NoError(err)
 	s.Empty(remaining)
+
+	retried, err := s.c.Adopt(s.source, s.replay, filepath.Join(s.root, "review.json"))
+	s.Require().NoError(err)
+	s.NotEqual(target, retried)
+	s.NoDirExists(target)
+	active, err = s.c.VerifyAdopted(s.entry())
+	s.Require().NoError(err)
+	s.Equal(retried, active)
 }
 
 func (s *corpusSuite) TestSourceFailuresCannotBeReviewedIntoSuccess() {

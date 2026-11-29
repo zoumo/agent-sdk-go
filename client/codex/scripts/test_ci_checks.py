@@ -426,15 +426,13 @@ class OfflineScheduling(unittest.TestCase):
 
                 simulation = [args for args in tests if args[-1] == "./tests/simulation"]
                 self.assertEqual(len(simulation), 3)
-                pattern = lambda args: args[args.index("-run") + 1]
-                gate, = [args for args in simulation if pattern(args) == "^TestSimulationGate$"]
-                system, = [args for args in simulation if "TestSimulationCase" in pattern(args)]
+                run = lambda args: args[args.index("-run") + 1] if "-run" in args else ""
+                gate, = [args for args in simulation if run(args) == "^TestSimulationGate$"]
+                system, = [args for args in simulation if "TestSimulationCase" in run(args)]
                 component, = [args for args in simulation if args not in (gate, system)]
-                self.assertNotIn("-skip", component)
-                names = set(pattern(component)[2:-2].split("|"))
-                self.assertEqual(len(names), 38)
-                self.assertFalse(names & system_names)
-                self.assertNotIn("TestSimulationGate", names)
+                self.assertNotIn("-run", component)
+                skipped = set(component[component.index("-skip") + 1][2:-2].split("|"))
+                self.assertEqual(skipped, system_names | {"TestSimulationGate"})
                 selections[mode] = [
                     [arg for arg in args if not arg.startswith("-timeout=") and arg != "-race"]
                     for args in tests

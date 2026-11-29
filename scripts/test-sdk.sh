@@ -121,30 +121,6 @@ simulation_system=(
   TestCodexRemoteCaseRunsDeclaredMainAndProbe TestSDKRequestUsesLibraryOwnedStdio
   TestSourceSuppressPolicyStillRunsAndComparesBothPolicies TestSelectedRunsRetainProcessAndFinishFailures
 )
-# Component-owned cases stay in the simulation root package because they share
-# its unexported harness. Select them by exact top-level identity instead of the
-# complement of the system names above.
-simulation_components=(
-  TestAcceptanceMatrixMatchesSharedPolicy TestCoverageFailureKeepsOptionalBusinessVisibleButRejectsIntegrity
-  TestCoverageEligibilityRequiresExportedBuiltinIdentity TestCoverageCountsOptionalBusinessFailuresWithoutCallingThemBlocking
-  TestExternalSelectionUsesMatrixAndPreservesProvenance TestGatePreparedSessionsAreConcurrentAndAlwaysCleaned
-  TestGateSyntheticRecordingLeavesCoverageUnverified TestClaudeRemoteWithoutCurrentMaterialIsUnavailable
-  TestGateCancellationCleansSelectedSession TestGateRejectsExternalSelectionOutsideMatrixWithoutPreparing
-  TestSimulationRunsWithoutStandaloneRunner TestGoTestOutputFlagsPreserveCallerOwnedEvidence
-  TestGoTestLongOutputArchivesClaudeHistory TestGoTestGateRejectsIncompleteCoverageAndRetainsEvidence
-  TestDefaultGateArchivesShortRuntimeFromDeepCheckout TestGateExplicitOutputRemainsCallerOwned
-  TestDefaultGateArchiveFailureRetainsRuntime TestGateExistingArchiveRetainsRuntimeAndCallerEvidence
-  TestDefaultGateCancellationWaitsAndArchivesEvidence TestValidateExecutionEvidenceRequiresEmbeddedCompletionFacts
-  TestReadExecutionEvidenceLeavesExecutionlessFixtureAbandoned TestUnavailableAndCorruptMaterialFailExplicitly
-  TestCancellationAlwaysFinalizesPreparedSession TestRemoteCancellationRetainsTypedEvidence
-  TestPassedBusinessWithoutMockExecutionFails TestBusinessFailureRetainsTypedExecutionAndCleansFixture
-  TestCleanupFailureIsRetainedAfterCancellation TestCanceledStdioExecutionRetainsTypedFailureBeforeRemoval
-  TestClaudeMovedHistoryRetainsMaterialBinding TestPortableExportBindsManifestAndHistory
-  TestAssertionReportPrefersOfficialVerification TestAssertionReportFallsBackToExportReport
-  TestRemoteRequiresDeclaredMainAndProbe TestRemoteAuthenticatesOnlyDeclaredConnectionPaths
-  TestRemoteStartRejectsPendingExecutionAndStartsFresh TestRemoteProbeRequiresExplicitExecutionID
-  TestRemoteBridgeDrainFailureRetainsTypedEvidence TestRemotePassedEvidenceRequiresProbeResult
-)
 
 # Mixed packages select local contracts by name. The remaining tests exercise
 # peers, transport, local resources, or the simulation harness. Examples and
@@ -175,7 +151,9 @@ go_component_integration() {
   # Retain the live gate contract tests and their default opt-in skips.
   offline_go_test "$offline_test_timeout" ./agent/claude/tests/e2e ./agent/pi/tests/e2e \
     ./client/claude/tests/e2e ./client/codex/tests/e2e ./client/pi/tests/e2e
-  offline_go_test "$offline_test_timeout" -run "$(offline_test_names "${simulation_components[@]}")" ./tests/simulation
+  # Mixed simulation package: skip the registered system cases so ordinary
+  # component tests stay included automatically.
+  offline_go_test "$offline_test_timeout" -skip "$(offline_test_names TestSimulationGate "${simulation_system[@]}")" ./tests/simulation
 }
 
 go_system() {

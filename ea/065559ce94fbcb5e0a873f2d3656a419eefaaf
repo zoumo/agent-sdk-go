@@ -1,0 +1,22 @@
+docs/architecture.md
+  h_23989114018fcb 102-105
+go.mod
+  h_23989114018fcb 8
+internal/uuidv4/uuid.go
+  h_23989114018fcb 4,8-9,12
+internal/uuidv4/uuid_test.go
+  h_23989114018fcb 21,27
+scripts/check-boundaries.sh
+  h_23989114018fcb 110,174,181-186,236
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ea065559ce94fbcb5e0a873f2d3656a419eefaaf",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

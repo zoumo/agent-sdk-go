@@ -18,7 +18,10 @@ import (
 // writers. Their output proves offline contract wiring, never live SDK success.
 func TestFinalContractsQualifiedChildHistorySeed(t *testing.T) {
 	for _, provider := range []string{"codex", "claude"} {
-		t.Run(provider, func(t *testing.T) { checkQualifiedChildHistorySeed(t, provider) })
+		t.Run(provider, func(t *testing.T) {
+			t.Parallel()
+			checkQualifiedChildHistorySeed(t, provider)
+		})
 	}
 }
 

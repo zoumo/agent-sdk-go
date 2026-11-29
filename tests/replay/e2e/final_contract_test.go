@@ -57,9 +57,12 @@ for line in sys.stdin:
     request = json.loads(line)
     print(json.dumps({'id':request['id'], 'result':{'synthetic':True}}), flush=True)
 `), 0o700))
-	driver := filepath.Join(drivers, "agent-sdk-testify-"+provider)
-	require.NoError(t, os.WriteFile(driver, []byte("#!"+python+"\n"+`
+	repository, err := testutil.RepositoryRoot()
+	require.NoError(t, err)
+	driverCode := fmt.Sprintf(`
 import json, pathlib, subprocess, sys
+sys.dont_write_bytecode = True
+sys.path.insert(0, %q)
 request = json.loads(pathlib.Path(sys.argv[2]).read_text())
 runtime = json.loads(pathlib.Path(request['runtime']).read_text())
 plan = json.loads((pathlib.Path(request['materials']) / 'case.json').read_text())
@@ -109,13 +112,8 @@ if plan['provider']=='claude':
 out = pathlib.Path(runtime['output'])
 (out / ('replay-report.json' if runtime.get('replay') else 'report.json')).write_text(json.dumps(report))
 (out / 'result.json').write_text(json.dumps({'status':'passed','sdk':report['officialSDK']}))
-`), 0o700))
-	repository, err := testutil.RepositoryRoot()
-	require.NoError(t, err)
-	contents, err := os.ReadFile(driver)
-	require.NoError(t, err)
-	contents = []byte(strings.Replace(string(contents), "import json, pathlib, subprocess, sys", fmt.Sprintf("import json, pathlib, subprocess, sys\nsys.dont_write_bytecode = True\nsys.path.insert(0, %q)", filepath.Join(repository, "tests", "replay", "driver_contracts")), 1))
-	require.NoError(t, os.WriteFile(driver, contents, 0o700))
+`, filepath.Join(repository, "tests", "replay", "driver_contracts"))
+	installPythonDriver(t, drivers, provider, python, driverCode)
 	nativeArgs := []string{"app-server", "--listen", "stdio://"}
 	if provider == "claude" {
 		nativeArgs = []string{"--input-format", "stream-json", "--output-format", "stream-json", "--permission-prompt-tool", "stdio"}

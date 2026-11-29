@@ -116,11 +116,23 @@ func installDriver(t *testing.T, dir, provider, mode string) {
 	writeExecutable(t, filepath.Join(dir, "agent-sdk-testify-"+provider), os.Executable, "conformance-driver", mode)
 }
 
+func installPythonDriver(t *testing.T, dir, provider, python, source string) {
+	t.Helper()
+	// The shell restores the race guard inside Replay's isolated driver environment.
+	// Embed the Python source so the driver hash also covers the program.
+	writeLauncher(t, filepath.Join(dir, "agent-sdk-testify-"+provider), python, "-P", "-c", source)
+}
+
 func writeExecutable(t *testing.T, path string, executable func() (string, error), args ...string) {
 	t.Helper()
 	self, err := executable()
 	require.NoError(t, err)
-	words := []string{shellQuote(self)}
+	writeLauncher(t, path, self, args...)
+}
+
+func writeLauncher(t *testing.T, path, executable string, args ...string) {
+	t.Helper()
+	words := []string{shellQuote(executable)}
 	for _, arg := range args {
 		words = append(words, shellQuote(arg))
 	}

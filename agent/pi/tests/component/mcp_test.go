@@ -1,4 +1,4 @@
-package agentpi
+package component
 
 import (
 	"testing"
@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	agentpi "github.com/zoumo/agent-sdk-go/agent/pi"
 	"github.com/zoumo/agent-sdk-go/mcp"
 )
 
@@ -37,7 +38,7 @@ func TestSessionMCPRejectsInvalidConfiguration(t *testing.T) {
 		{name: "legacy transport", servers: []mcp.Server{{Name: http.Name, Transport: mcp.TransportSSE, URL: http.URL}}, code: agent.ErrorInvalidArgument},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			core := New(Config{})
+			core := agentpi.New(agentpi.Config{})
 			_, err := core.Start(t.Context())
 			require.NoError(t, err)
 			t.Cleanup(func() { require.NoError(t, core.Stop(t.Context())) })

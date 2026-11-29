@@ -24,6 +24,7 @@ import (
 
 	codex "github.com/zoumo/agent-sdk-go/client/codex"
 	"github.com/zoumo/agent-sdk-go/client/codex/types"
+	codextest "github.com/zoumo/agent-sdk-go/internal/testsupport/codex"
 )
 
 func remoteVariant(t *testing.T) string {
@@ -220,7 +221,7 @@ func TestRemotePublicContractParity(t *testing.T) {
 			runMalformedOrUnrelatedResolutionKeepsHandle(t, startFake(t, "request-normal", codex.Limits{}))
 		}},
 		{"TestNoncooperativeAnswerMarshalerCannotBlockReaderOrClose", TestNoncooperativeAnswerMarshalerCannotBlockReaderOrClose},
-		{"TestZeroAnswerHandleFailsLocally", TestZeroAnswerHandleFailsLocally},
+		{"TestZeroAnswerHandleFailsLocally", codextest.AssertZeroAnswerHandleFailsLocally},
 		{"TestConcurrentAnswerAndCancelHaveOneWinner", func(t *testing.T) {
 			runConcurrentAnswerAndCancelHaveOneWinner(t, startFake(t, "request-normal", codex.Limits{}))
 		}},

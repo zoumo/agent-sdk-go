@@ -68,7 +68,9 @@ fi
 source scripts/offline-test.sh
 printf 'SDK %s (%s)\n' "$layer" "$offline_test_mode"
 
-agent_claude_components=(
+# The provider roots primarily run component integration. Keep these local
+# contracts in the same package for private projection, ledger and config state.
+agent_claude_components=(./agent/claude
   TestStableErrorReasons TestConfigIsCopiedAndNativeOptionsTargetResume
   TestNilEnvironmentStaysNil TestNativeOptionsDisableQuestionsOnlyWhenRequested
   TestFormAnswersValidatesNativeQuestionShapes TestAnswerTerminalOutcomePreservesTerminalMapping
@@ -86,7 +88,7 @@ agent_claude_components=(
   TestZeroLengthAssistantTextDoesNotCreateEvent TestSemanticSystemNotificationBecomesUnsupportedNativeEvent
   TestChildModelDoesNotChangeMainUsage TestPermissionStateEventDoesNotAliasSession
 )
-agent_codex_components=(
+agent_codex_components=(./agent/codex
   TestStableErrorReasons TestNativeOperationErrorPreservesOutcomeAndRejection
   TestNewCopiesNestedStdioConfiguration TestInitializeCapabilitiesDefaultExperimentalAPI
   TestSupportsAgentQuestionsHonorsExperimentalAPIFalse TestConfirmedInteractionThreadRequiresSessionTree
@@ -98,8 +100,9 @@ agent_codex_components=(
   TestUnknownWriteKeepsWorkUnsettled TestWriteFailureDoesNotRearmAfterTurnEvidence
   TestNativeEvidenceClearsUnknownWrite TestWriteOutcomeUnknownClassification
 )
-agent_pi_components=(TestSessionMCPRejectsInvalidConfiguration)
-client_claude_components=(
+# The native roots keep their in-process transport/peer tests. These codec,
+# argument and local handle checks belong to components.
+client_claude_components=(./client/claude
   TestChildDetailForwardedMetadataSchema TestChildDetailContextManagementPlaceholder
   TestTraceContextValidate TestCallbackFreeOptionsRoundTrip TestMessageCodecAliases TestPermissionDataAliases
   TestSubagentEnvelopeNullAbsentAndTypedEdits TestTaskLineageFieldsLosslessNullAbsentEdits
@@ -109,64 +112,66 @@ client_claude_components=(
   TestExternalMCPValidationDoesNotExposeSecretValues TestAppendSystemPromptArguments
   TestDisallowedToolsUseNativeOption TestDisallowedToolsOmittedWhenEmpty
 )
-client_codex_components=(
+client_codex_components=(./client/codex
   TestLineFrameReadContract TestLineFrameWriteContract TestPublicAPIConfiguration
   TestTraceContextHelpers
 )
-# The zero-answer contract shares the request peer fixtures in the provider's
-# component-integration package; run the registered identity there.
-client_codex_component_integration_components=(TestZeroAnswerHandleFailsLocally)
-simulation_system=(
-  TestSimulationCase TestAdoptedMaterialsRunCurrentSDKAndRetainFailures
+# Core's Go doc examples remain attached to their public declarations.
+agent_system=(./agent ExampleCore ExampleConfigController ExampleOpenOptions_mcpServers)
+# The simulation harness stays in component integration. The system scenarios
+# share its private peer and receipt fixtures and the gate has its own timeout.
+simulation_gate=TestSimulationGate
+simulation_case=TestSimulationCase
+simulation_system=(./tests/simulation
+  "$simulation_case" TestAdoptedMaterialsRunCurrentSDKAndRetainFailures
   TestCodexRemoteCaseRunsDeclaredMainAndProbe TestSDKRequestUsesLibraryOwnedStdio
   TestSourceSuppressPolicyStillRunsAndComparesBothPolicies TestSelectedRunsRetainProcessAndFinishFailures
 )
+simulation_exceptions=("${simulation_system[@]}" "$simulation_gate")
 
-# Mixed packages select local contracts by name. The remaining tests exercise
-# peers, transport, local resources, or the simulation harness. Examples and
-# the named public scenarios run with the system layer.
 go_components() {
-  offline_go_test "$offline_test_timeout" -run '^Test' ./agent
+  offline_check_test_selection "${agent_system[@]}" "${agent_claude_components[@]}" "${agent_codex_components[@]}" \
+    "${client_claude_components[@]}" "${client_codex_components[@]}"
+  offline_go_test_selected "$offline_test_timeout" -skip "${agent_system[@]}"
   offline_go_test "$offline_test_timeout" ./agent/internal/... ./client/internal/... \
     ./client/claude/types ./client/codex/types ./internal/queue ./internal/uuidv4 ./tests/simulation/driver
-  # Local MCP file resolution, transport validation and nested-value copying.
-  offline_go_test "$offline_test_timeout" -run '^Test' ./mcp
-  offline_go_test "$offline_test_timeout" -run "$(offline_test_names "${agent_claude_components[@]}")" ./agent/claude
-  offline_go_test "$offline_test_timeout" -run "$(offline_test_names "${agent_codex_components[@]}")" ./agent/codex
-  offline_go_test "$offline_test_timeout" -run "$(offline_test_names "${agent_pi_components[@]}")" ./agent/pi
-  offline_go_test "$offline_test_timeout" -run "$(offline_test_names "${client_claude_components[@]}")" ./client/claude
-  offline_go_test "$offline_test_timeout" -run "$(offline_test_names "${client_codex_components[@]}")" ./client/codex
-  offline_go_test "$offline_test_timeout" -run "$(offline_test_names "${client_codex_component_integration_components[@]}")" ./client/codex/tests/componentintegration
+  offline_go_test "$offline_test_timeout" ./mcp
+  offline_go_test_selected "$offline_test_timeout" -run "${agent_claude_components[@]}"
+  offline_go_test_selected "$offline_test_timeout" -run "${agent_codex_components[@]}"
+  offline_go_test "$offline_test_timeout" ./agent/pi/tests/component/... ./client/codex/tests/component/...
+  offline_go_test_selected "$offline_test_timeout" -run "${client_claude_components[@]}"
+  offline_go_test_selected "$offline_test_timeout" -run "${client_codex_components[@]}"
 }
 
 go_component_integration() {
-  offline_go_test "$offline_test_timeout" -skip "$(offline_test_names "${agent_claude_components[@]}")" ./agent/claude
-  offline_go_test "$offline_test_timeout" -skip "$(offline_test_names "${agent_codex_components[@]}")" ./agent/codex
-  offline_go_test "$offline_test_timeout" -skip "$(offline_test_names "${agent_pi_components[@]}")" ./agent/pi
-  offline_go_test "$offline_test_timeout" -run '^Test' -skip "$(offline_test_names "${client_claude_components[@]}")" ./client/claude
-  offline_go_test "$offline_test_timeout" -run '^Test' -skip "$(offline_test_names "${client_codex_components[@]}")" ./client/codex
-  offline_go_test "$offline_test_timeout" ./agent/claude/tests/componentintegration ./agent/codex/tests/componentintegration
-  offline_go_test "$offline_test_timeout" ./client/claude/tests/componentintegration
-  offline_go_test "$offline_test_timeout" -skip "$(offline_test_names "${client_codex_component_integration_components[@]}")" ./client/codex/tests/componentintegration
+  offline_check_test_selection "${agent_claude_components[@]}" "${agent_codex_components[@]}" \
+    "${client_claude_components[@]}" "${client_codex_components[@]}" "${simulation_exceptions[@]}"
+  offline_go_test_selected "$offline_test_timeout" -skip "${agent_claude_components[@]}"
+  offline_go_test_selected "$offline_test_timeout" -skip "${agent_codex_components[@]}"
+  offline_go_test "$offline_test_timeout" ./agent/pi
+  offline_go_test_selected "$offline_test_timeout" -skip "${client_claude_components[@]}"
+  offline_go_test_selected "$offline_test_timeout" -skip "${client_codex_components[@]}"
+  offline_go_test "$offline_test_timeout" ./agent/claude/tests/componentintegration/... ./agent/codex/tests/componentintegration/...
+  offline_go_test "$offline_test_timeout" ./client/claude/tests/componentintegration/...
+  offline_go_test "$offline_test_timeout" ./client/codex/tests/componentintegration/...
   offline_go_test "$offline_test_timeout" ./client/pi ./client/claude/tests ./client/codex/tests \
     ./agent/pi/tests/simulation ./client/claude/tests/simulation ./client/codex/tests/simulation \
     ./internal/testsupport/... ./tests/gates
   # Native SDK CloseInput/Done/Close and typed peer EOF/error propagation.
-  offline_go_test "$offline_test_timeout" ./client/tests/componentintegration/replay
+  offline_go_test "$offline_test_timeout" ./client/tests/componentintegration/...
   # Retain the live gate contract tests and their default opt-in skips.
   offline_go_test "$offline_test_timeout" ./agent/claude/tests/e2e ./agent/pi/tests/e2e \
     ./client/claude/tests/e2e ./client/codex/tests/e2e ./client/pi/tests/e2e
-  # Mixed simulation package: skip the registered system cases so ordinary
-  # component tests stay included automatically.
-  offline_go_test "$offline_test_timeout" -skip "$(offline_test_names TestSimulationGate "${simulation_system[@]}")" ./tests/simulation
+  offline_go_test_selected "$offline_test_timeout" -skip "${simulation_exceptions[@]}"
 }
 
 go_system() {
+  offline_check_test_selection "${agent_system[@]}" "${simulation_exceptions[@]}"
   offline_go_test "$offline_test_timeout" ./agent/tests ./client/tests
-  offline_go_test "$offline_test_timeout" ./agent/pi/tests/system
-  offline_go_test "$offline_test_timeout" -run '^Example' ./agent ./client/claude ./client/codex
+  offline_go_test "$offline_test_timeout" ./agent/pi/tests/system/...
+  offline_go_test_selected "$offline_test_timeout" -run "${agent_system[@]}"
   offline_go_test "$offline_test_timeout" ./client/claude/examples/... ./client/codex/examples/...
-  offline_go_test "$offline_test_timeout" -run "$(offline_test_names "${simulation_system[@]}")" ./tests/simulation
+  offline_go_test_selected "$offline_test_timeout" -run "${simulation_system[@]}"
 
   local example
   for example in \
@@ -176,15 +181,17 @@ go_system() {
     printf 'go run ./%s\n' "$example"
     "$offline_go" run "${offline_go_flags[@]}" "./$example"
   done
+  offline_go_test_selected 600s -run ./tests/simulation "$simulation_gate"
 }
 
 case "$layer" in
   component) go_components ;;
   component-integration) go_component_integration ;;
-  system)
-    go_system
-    offline_go_test 600s -run '^TestSimulationGate$' ./tests/simulation
+  system) go_system ;;
+  simulation|case)
+    scenario=$simulation_gate
+    if [[ "$layer" == case ]]; then scenario=$simulation_case; fi
+    offline_check_test_selection ./tests/simulation "$scenario"
+    offline_go_test 600s -run "^${scenario}$" ./tests/simulation "$@"
     ;;
-  simulation) offline_go_test 600s -run '^TestSimulationGate$' ./tests/simulation "$@" ;;
-  case) offline_go_test 600s -run '^TestSimulationCase$' ./tests/simulation "$@" ;;
 esac

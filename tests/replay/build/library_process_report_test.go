@@ -12,11 +12,12 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaytest"
 	agenttestify "github.com/zoumo/agent-sdk-go/replay"
 )
 
 func TestLibraryExecutionReportRejectsFailedResultWithoutDiagnostic(t *testing.T) {
-	binary := buildCLI(t, false)
+	binary := testutil.BuildCLI(t, false)
 	root := t.TempDir()
 	dir := filepath.Join(root, "fixture")
 	runCLI(t, binary, "prepare", "--agent", "codex", "--case", "SDK-CASE-001", "--fixture-dir", dir)
@@ -61,7 +62,7 @@ func TestLibraryExecutionReportRejectsFailedResultWithoutDiagnostic(t *testing.T
 }
 
 func TestLibraryProcessMockReportAndAdapterBoundaries(t *testing.T) {
-	binary := buildCLI(t, false)
+	binary := testutil.BuildCLI(t, false)
 	root := t.TempDir()
 	cliFixtureDir := filepath.Join(root, "cli-fixture")
 	runCLI(t, binary, "prepare", "--agent", "codex", "--case", "SDK-CASE-001", "--fixture-dir", cliFixtureDir)
@@ -151,7 +152,7 @@ func TestLibraryProcessMockReportAndAdapterBoundaries(t *testing.T) {
 }
 
 func TestLibraryEmbeddedProcessMockRejectsExecutableOnlyActions(t *testing.T) {
-	binary := buildCLI(t, false)
+	binary := testutil.BuildCLI(t, false)
 	root := t.TempDir()
 
 	libraryFixtureDir := filepath.Join(root, "library-fixture")

@@ -107,7 +107,7 @@ while IFS= read -r dependency; do
     github.com/zoumo/agent-sdk-go/agent|\
     github.com/zoumo/agent-sdk-go/mcp|\
     github.com/zoumo/agent-sdk-go/agent/internal/interactionledger|\
-    github.com/zoumo/agent-sdk-go/internal/uuidv4) ;;
+    github.com/zoumo/agent-sdk-go/internal/uuidv4|github.com/google/uuid) ;;
     *)
       echo "unexpected agent/internal/interactionledger dependency: $dependency" >&2
       exit 1
@@ -171,13 +171,19 @@ while IFS= read -r dependency; do
     github.com/zoumo/agent-sdk-go/agent|\
     github.com/zoumo/agent-sdk-go/mcp|\
     github.com/zoumo/agent-sdk-go/agent/internal/eventenvelope|\
-    github.com/zoumo/agent-sdk-go/internal/uuidv4) ;;
+    github.com/zoumo/agent-sdk-go/internal/uuidv4|github.com/google/uuid) ;;
     *)
       echo "unexpected eventenvelope dependency: $dependency" >&2
       exit 1
       ;;
   esac
 done <<< "$eventenvelope_dependencies"
+# Keep the UUID dependency behind its generator. Imports excludes test files.
+uuid_importers=$(go list -f '{{range .Imports}}{{if eq . "github.com/google/uuid"}}{{$.ImportPath}}{{end}}{{end}}' ./... | sed '/^$/d')
+if [[ "$uuid_importers" != "$module/internal/uuidv4" ]]; then
+  echo "internal/uuidv4 must be the sole production importer of google/uuid" >&2
+  exit 1
+fi
 # The generic FIFO must directly reuse the reviewed ChannX package.
 queue_imports=$(go list -f '{{range .Imports}}{{println .}}{{end}}' ./internal/queue)
 if ! [[ "$queue_imports" == *github.com/zoumo/golib/channx* ]]; then
@@ -227,7 +233,7 @@ for native in codex claude pi; do
         while IFS= read -r dependency; do
           case "$dependency" in
             "$module"/client/"$native"|"$module"/client/"$native"/*|"$module"/client/internal/*) ;;
-            "$module"/client/*|"$module"/agent|"$module"/agent/*|go.opentelemetry.io/*)
+            "$module"/client/*|"$module"/agent|"$module"/agent/*|github.com/google/uuid|go.opentelemetry.io/*)
               echo "$package must stay independent of $dependency" >&2
               exit 1 ;;
           esac

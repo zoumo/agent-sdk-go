@@ -73,7 +73,7 @@ matrices and the offline examples, including `ExampleCore` and
 mapping with synthetic peers. Real server connectivity needs its own
 system integration evidence.
 [Codex adapter](../agent/codex) · [Claude adapter](../agent/claude) ·
-[EOF handoff tests](../tests/replay) · [Public examples](../agent/README.md)
+[EOF handoff tests](../client/tests/componentintegration/replay) · [Public examples](../agent/README.md)
 
 ### Build identity
 

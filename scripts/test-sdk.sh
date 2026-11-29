@@ -147,10 +147,12 @@ go_component_integration() {
     ./agent/pi/tests/simulation ./client/claude/tests/simulation ./client/codex/tests/simulation \
     ./internal/testsupport/... ./tests/gates
   # Native SDK CloseInput/Done/Close and typed peer EOF/error propagation.
-  offline_go_test "$offline_test_timeout" -run '^TestReplayFinalResult$' ./tests/replay
+  offline_go_test "$offline_test_timeout" ./client/tests/componentintegration/replay
   # Retain the live gate contract tests and their default opt-in skips.
   offline_go_test "$offline_test_timeout" ./agent/claude/tests/e2e ./agent/pi/tests/e2e \
     ./client/claude/tests/e2e ./client/codex/tests/e2e ./client/pi/tests/e2e
+  # Mixed simulation package: skip the registered system cases so ordinary
+  # component tests stay included automatically.
   offline_go_test "$offline_test_timeout" -skip "$(offline_test_names TestSimulationGate "${simulation_system[@]}")" ./tests/simulation
 }
 

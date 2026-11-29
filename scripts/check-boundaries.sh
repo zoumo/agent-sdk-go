@@ -255,6 +255,19 @@ for host in ./internal/testsupport/mocktest ./tests/simulation; do
   fi
 done
 
+# The SDK cross-provider EOF handoff reuses the shared bridge and must reach
+# Replay only through its public entry point.
+eof_host=./client/tests/componentintegration/replay
+eof_test_imports=$(go list -test -f '{{range .TestImports}}{{println .}}{{end}}{{range .XTestImports}}{{println .}}{{end}}' "$eof_host")
+if grep -Eq '^github[.]com/zoumo/(agent-sdk-[t]estify|agent-sdk-go/(replay/|internal/replay/))' <<< "$eof_test_imports"; then
+  echo "$eof_host imports private Replay tooling or the retired external module" >&2
+  exit 1
+fi
+if ! go list -deps -test "$eof_host" | grep -Fxq "$module/replay"; then
+  echo "$eof_host must reach the public Replay library through its shared bridge" >&2
+  exit 1
+fi
+
 python3 - <<'PYTHON'
 import json
 import os

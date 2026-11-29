@@ -1,0 +1,25 @@
+client/codex/scripts/test_ci_checks.py
+  s_24301889159942::t_c19a7f12d62418 377-384
+replay/docs/development.md
+  s_24301889159942::t_81644392ae7f05 131-132
+scripts/test-replay.sh
+  s_24301889159942::t_7d2b2ab0a56c78 68,74-75
+tests/replay/system/build/cli_test.go
+  s_24301889159942::t_13ce24704341d1 1-59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5f16cd3504b5bb9ece072dd7a75a98803bbdc71e",
+  "prompts": {},
+  "sessions": {
+    "s_24301889159942": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22626-b95f-7613-956b-ecd15d3ab0a5",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

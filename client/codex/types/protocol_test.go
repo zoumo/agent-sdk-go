@@ -197,22 +197,23 @@ func ExampleOptional() {
 }
 
 func TestRejectLossyJSONDecoding(t *testing.T) {
-	for _, raw := range []string{
-		`{"threadId":"one","threadId":"two"}`,
-		`{"threadId":"one","thread\u0049d":"two"}`,
-		`{"threadId":"one","unknown":{"key":1,"key":2}}`,
-		`{"threadId":"\ud800"}`,
-		`{"threadId":"\udc00"}`,
-		`{"threadId":"\ud800\u0041"}`,
-		"{\"threadId\":\"" + string([]byte{0xff}) + "\"}",
+	for _, tc := range []struct {
+		raw  string
+		want string
+	}{
+		{`{"threadId":"one","threadId":"two"}`, "protocol: duplicate JSON object member"},
+		{`{"threadId":"one","thread\u0049d":"two"}`, "protocol: duplicate JSON object member"},
+		{`{"threadId":"one","unknown":{"key":1,"key":2}}`, "protocol: duplicate JSON object member"},
+		{`{"threadId":"\ud800"}`, "protocol: unpaired Unicode surrogate in JSON"},
+		{`{"threadId":"\udc00"}`, "protocol: unpaired Unicode surrogate in JSON"},
+		{`{"threadId":"\ud800\u0041"}`, "protocol: unpaired Unicode surrogate in JSON"},
+		{"{\"threadId\":\"\xff\"}", "protocol: invalid UTF-8 in JSON"},
 	} {
 		var params types.ThreadReadParams
-		{
-			err := json.Unmarshal([]byte(raw), &params)
-			assert.Error(t, err,
-				"lossy decoding accepted for %q", raw)
-		}
+		assert.EqualError(t, json.Unmarshal([]byte(tc.raw), &params), tc.want, "input %q", tc.raw)
 	}
+	var params types.ThreadReadParams
+	assert.EqualError(t, params.UnmarshalJSON([]byte(`{"threadId":"one"} {}`)), "protocol: invalid JSON")
 	for _, raw := range []string{
 		`{"threadId":"\ud83d\ude00"}`,
 		`{"threadId":"literal \\ud800 text"}`,

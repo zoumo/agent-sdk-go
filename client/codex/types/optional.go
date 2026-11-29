@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"encoding/json"
 	"reflect"
+
+	"github.com/zoumo/agent-sdk-go/client/internal/strictjson"
 )
 
 // Optional preserves the three distinct JSON field states: omitted, null, and
@@ -59,7 +61,7 @@ func (v Optional[T]) MarshalJSON() ([]byte, error) {
 // UnmarshalJSON records null separately from a value. It replaces the receiver
 // only after successful decoding.
 func (v *Optional[T]) UnmarshalJSON(data []byte) error {
-	if err := validateJSONDocument(data); err != nil {
+	if err := strictjson.Validate(data); err != nil {
 		return err
 	}
 	if bytes.Equal(bytes.TrimSpace(data), []byte("null")) {

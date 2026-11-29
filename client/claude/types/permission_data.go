@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"maps"
 	"unicode/utf8"
+
+	"github.com/zoumo/agent-sdk-go/client/internal/strictjson"
 )
 
 // PermissionMetadata is the detached nested can_use_tool request. It has no
@@ -69,7 +71,7 @@ func validObject(data []byte, validate func(map[string]json.RawMessage) error) e
 	if !utf8.Valid(data) {
 		return errors.New("invalid UTF-8")
 	}
-	if err := validateJSONDocument(data); err != nil {
+	if err := strictjson.Validate(data); err != nil {
 		return err
 	}
 	var fields map[string]json.RawMessage

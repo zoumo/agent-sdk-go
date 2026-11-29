@@ -54,10 +54,12 @@ The [architecture decision](adr/0007-sdk-replay-package-ownership.md) defines pa
   carrier types and remain independent of OpenTelemetry.
 - `codex` and `claude` must not import each other. Native SDK production code
   must not depend on recording/replay tools or fixture containers.
-- Both native `types` packages must have **production** dependencies limited to
-  the standard library and the shared `mcp` package. Their tests may use
-  testify. Dependency gates must distinguish production dependencies from test
-  dependencies, and remain enabled.
+- Native `types` packages may use the standard library and
+  `client/internal/strictjson`. The Claude `types` package may also use the
+  shared `mcp` package. The JSON validator depends only on the standard library
+  and checks syntax, Unicode and duplicate object members. Each native package
+  owns its field and codec rules. Tests may use testify. Keep dependency
+  checks enabled and distinguish production dependencies from test dependencies.
 - Shared runtime code must stay independent of native packages.
   `client/internal/lineage` accepts confirmed relationship facts; it does not parse
   native events, infer creation, send protocol messages or grant answer authority.
@@ -91,13 +93,16 @@ The [architecture decision](adr/0007-sdk-replay-package-ownership.md) defines pa
 - `internal/queue` shares only concurrent FIFO mechanics. It imports no native
   SDK, native types, tools or fixtures. Its only non-standard production dependency
   is the pinned `github.com/zoumo/golib/channx.ChannX` implementation; other golib
-  packages must not enter SDK production dependency trees. Native types may add
-  only the shared `mcp` contract to the standard library.
+  packages must not enter SDK production dependency trees.
   FIFO ownership and resource semantics live in [event delivery](../client/docs/session.md#delivery-event-delivery).
 - `agent/internal/eventenvelope` shares only unified event-envelope construction:
   identity, fallback time, validation and error classification. It may depend on
   the standard library, `agent` and `internal/uuidv4`; adapter-specific payload
   conversion and Meta/raw extraction stay in each adapter.
+- `internal/uuidv4` generates UUIDv4 strings for the unified adapters and their
+  event-envelope and interaction-ledger packages. It is the sole production
+  importer of [google/uuid](https://github.com/google/uuid). The public `agent`
+  contract and native clients remain independent of this dependency.
 - Native parsing, unknown data, aliases, execution identities, transport and
   process lifecycle stay with each native SDK. Session state ownership and
   internal coordination live in the [Session module design](../client/docs/session.md).

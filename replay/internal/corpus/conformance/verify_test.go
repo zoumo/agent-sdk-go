@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"os"
@@ -501,6 +502,49 @@ func TestVerifyQualifiesAndAdoptsWithoutCorpusCommand(t *testing.T) {
 	after, err := corpus.Inventory(source, false)
 	require.NoError(t, err)
 	require.Equal(t, before, after)
+
+	s.Run("retry after index replacement fails", func() {
+		t := s.T()
+		oldIndex, err := os.ReadFile(s.c.Index)
+		require.NoError(t, err)
+		review, err := s.c.Qualification(core, output, false)
+		require.NoError(t, err)
+		tool.Obj(review["qualification"])["qualifiedAt"] = "2026-01-01T00:00:00Z"
+		reviewPath := filepath.Join(t.TempDir(), "review.json")
+		require.NoError(t, corpus.Write(reviewPath, review))
+
+		replaceErr := errors.New("index replacement failed")
+		target, err := s.c.AdoptWithIndexReplacement(core, output, reviewPath, func(staged, index string) error {
+			require.Equal(t, s.c.Index, index)
+			require.Equal(t, filepath.Dir(index), filepath.Dir(staged))
+			_, err := corpus.Read(staged)
+			require.NoError(t, err)
+			return replaceErr
+		})
+		require.ErrorIs(t, err, replaceErr)
+		require.ErrorContains(t, err, "attempt published; index not committed")
+		require.NotEqual(t, published, target)
+		require.FileExists(t, filepath.Join(target, "material.json"))
+		require.FileExists(t, filepath.Join(s.c.Archive, filepath.Base(target), "adoption.json"))
+		actualIndex, err := os.ReadFile(s.c.Index)
+		require.NoError(t, err)
+		require.Equal(t, oldIndex, actualIndex)
+		active, err := s.c.VerifyAdopted(s.entry())
+		require.NoError(t, err)
+		require.Equal(t, published, active)
+		staged, err := filepath.Glob(filepath.Join(filepath.Dir(s.c.Index), ".index-*"))
+		require.NoError(t, err)
+		require.Empty(t, staged)
+
+		retried, err := s.c.Adopt(core, output, reviewPath)
+		require.NoError(t, err)
+		require.Equal(t, target, retried)
+		entry := s.entry()
+		active, err = s.c.VerifyAdopted(entry)
+		require.NoError(t, err)
+		require.Equal(t, target, active)
+		require.Equal(t, "passed", entry["verification"])
+	})
 }
 
 func TestVerifyRejectsAdoptedEvidenceDrift(t *testing.T) {

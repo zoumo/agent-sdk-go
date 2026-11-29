@@ -116,3 +116,28 @@ func TestContentCodecsAvailableWithoutRuntime(t *testing.T) {
 		require.Equalf(t, "Read", block.ToolUse.Name, "block = %#v, error = %v", block, err)
 	}
 }
+
+func TestContentRejectsLossyJSON(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		raw  string
+		want string
+	}{
+		{"nested duplicate keys", `[{"type":"future","extra":{"key":1,"k\u0065y":2}}]`, "protocol: duplicate JSON object member"},
+		{"invalid UTF-8", "\"\xff\"", "protocol: invalid UTF-8 in JSON"},
+		{"unpaired surrogate", `"\ud800"`, "protocol: unpaired Unicode surrogate in JSON"},
+		{"extra JSON value", `"text" []`, "protocol: invalid JSON"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var content types.Content
+			require.EqualError(t, content.UnmarshalJSON([]byte(tc.raw)), tc.want)
+		})
+	}
+	const raw = `[{"type":"future","text":"\ud83d\ude00","large":9007199254740993}]`
+	var content types.Content
+	require.NoError(t, content.UnmarshalJSON([]byte(raw)))
+	require.Truef(t, bytes.Equal(content.Raw, []byte(raw)), "raw content changed: %s", content.Raw)
+	encoded, err := json.Marshal(content)
+	require.NoError(t, err)
+	require.Truef(t, bytes.Equal(encoded, []byte(raw)), "encoded content changed: %s", encoded)
+}

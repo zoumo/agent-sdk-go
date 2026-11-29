@@ -10,6 +10,8 @@ import (
 	"maps"
 	"reflect"
 	"strings"
+
+	"github.com/zoumo/agent-sdk-go/client/internal/strictjson"
 )
 
 // FieldState overrides JSON presence without changing the compatible scalar API.
@@ -29,7 +31,7 @@ const (
 func objectJSON(v any, raw json.RawMessage, states map[string]FieldState) ([]byte, error) {
 	out := map[string]json.RawMessage{}
 	if len(raw) > 0 {
-		if err := validateJSONDocument(raw); err != nil {
+		if err := strictjson.Validate(raw); err != nil {
 			return nil, err
 		}
 		if err := json.Unmarshal(raw, &out); err != nil {
@@ -88,7 +90,7 @@ func objectOnly(data []byte) error {
 
 func (c *Content) UnmarshalJSON(data []byte) error {
 	*c = Content{}
-	if err := validateJSONDocument(data); err != nil {
+	if err := strictjson.Validate(data); err != nil {
 		return err
 	}
 	data = bytes.TrimSpace(data)
@@ -233,7 +235,7 @@ func (b ContentBlock) MarshalJSON() ([]byte, error) {
 	}
 	var m map[string]json.RawMessage
 	if len(b.Raw) > 0 {
-		if err := validateJSONDocument(b.Raw); err != nil {
+		if err := strictjson.Validate(b.Raw); err != nil {
 			return nil, err
 		}
 	}

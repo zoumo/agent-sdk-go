@@ -634,23 +634,11 @@ func (c *Corpus) AdoptWithIndexReplacement(source, replay, reviewPath string, re
 		entry["verification"] = "passed"
 		delete(entry, "verificationReason")
 	}
-	temp, err := os.CreateTemp(filepath.Dir(c.Index), ".index-*")
+	staged, err := stageIndex(c.Index, index)
 	if err != nil {
 		return target, err
 	}
-	tempName := temp.Name()
-	defer os.Remove(tempName)
-	b, err := json.MarshalIndent(index, "", "  ")
-	if err == nil {
-		_, err = temp.Write(append(b, '\n'))
-	}
-	if err == nil {
-		err = temp.Sync()
-	}
-	err = errors.Join(err, temp.Close())
-	if err != nil {
-		return target, err
-	}
+	defer os.Remove(staged)
 	if previous != "" {
 		current, err = Inventory(previous, false)
 		if err != nil {
@@ -660,7 +648,7 @@ func (c *Corpus) AdoptWithIndexReplacement(source, replay, reviewPath string, re
 			return target, errors.New("previous sample changed during replacement")
 		}
 	}
-	if err := replace(tempName, c.Index); err != nil {
+	if err := replace(staged, c.Index); err != nil {
 		return target, err
 	}
 	committed = true
@@ -670,6 +658,27 @@ func (c *Corpus) AdoptWithIndexReplacement(source, replay, reviewPath string, re
 		}
 	}
 	return target, nil
+}
+
+// stageIndex writes and closes a temporary index beside its destination. The
+// caller owns the staged file and chooses when to replace the index.
+func stageIndex(path string, index tool.Object) (string, error) {
+	temp, err := os.CreateTemp(filepath.Dir(path), ".index-*")
+	if err != nil {
+		return "", err
+	}
+	data, err := json.MarshalIndent(index, "", "  ")
+	if err == nil {
+		_, err = temp.Write(append(data, '\n'))
+	}
+	if err == nil {
+		err = temp.Sync()
+	}
+	if err := errors.Join(err, temp.Close()); err != nil {
+		_ = os.Remove(temp.Name())
+		return "", err
+	}
+	return temp.Name(), nil
 }
 
 func qualificationSDK(v *Validation, source, replay string) any {

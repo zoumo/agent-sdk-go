@@ -410,23 +410,12 @@ func (c *Corpus) adoptPackage(source, replay, reviewPath string, replace func(st
 		return target, err
 	}
 	delete(entry, "verificationReason")
-	temp, err := os.CreateTemp(filepath.Dir(c.Index), ".index-*")
+	staged, err := stageIndex(c.Index, index)
 	if err != nil {
 		return target, err
 	}
-	defer os.Remove(temp.Name())
-	encoded, err := json.MarshalIndent(index, "", "  ")
-	if err == nil {
-		_, err = temp.Write(append(encoded, '\n'))
-	}
-	if err == nil {
-		err = temp.Sync()
-	}
-	err = errors.Join(err, temp.Close())
-	if err != nil {
-		return target, err
-	}
-	if err := replace(temp.Name(), c.Index); err != nil {
+	defer os.Remove(staged)
+	if err := replace(staged, c.Index); err != nil {
 		return target, fmt.Errorf("attempt published; index not committed: %w", err)
 	}
 	return target, nil

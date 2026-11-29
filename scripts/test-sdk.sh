@@ -84,19 +84,21 @@ agent_claude_components=(
   TestMalformedAssistantBlockBecomesGap TestEmptyAssistantBlockCompletesWithoutEvent
   TestNewResponseReleasesPreviousBlockState TestDeclaredChildIdentityKeepsMainResponseLane
   TestZeroLengthAssistantTextDoesNotCreateEvent TestSemanticSystemNotificationBecomesUnsupportedNativeEvent
+  TestChildModelDoesNotChangeMainUsage TestPermissionStateEventDoesNotAliasSession
 )
 agent_codex_components=(
   TestStableErrorReasons TestNativeOperationErrorPreservesOutcomeAndRejection
   TestNewCopiesNestedStdioConfiguration TestInitializeCapabilitiesDefaultExperimentalAPI
   TestSupportsAgentQuestionsHonorsExperimentalAPIFalse TestConfirmedInteractionThreadRequiresSessionTree
   TestInjectDoesNotWriteDuringOverlappingOrUnknownInput TestInjectInFlightDoesNotAdmitQueryOrEstablishTurnOwnership
+  TestInteractionSettlementWaitsForAdmittedAnswer
   TestInteractionSettlementPreservesUnknownAnswerOutcome TestSettledStateEventDoesNotAliasSession
   TestStartOrSteerRefusesLocalConcurrentOrUnknownWrite TestStartOrSteerClosedSessionRemainsAnError
   TestCodexTurnInputNotAppliedRequiresDefinitiveResponse TestCodexTurnInputNotAppliedRecognizesStructuredTurnError
   TestUnknownWriteKeepsWorkUnsettled TestWriteFailureDoesNotRearmAfterTurnEvidence
   TestNativeEvidenceClearsUnknownWrite TestWriteOutcomeUnknownClassification
 )
-agent_pi_system=(TestExactResumeAndCloseDrain TestPiSessionLifecycle)
+agent_pi_components=(TestSessionMCPRejectsInvalidConfiguration)
 client_claude_components=(
   TestChildDetailForwardedMetadataSchema TestChildDetailContextManagementPlaceholder
   TestTraceContextValidate TestCallbackFreeOptionsRoundTrip TestMessageCodecAliases TestPermissionDataAliases
@@ -109,13 +111,11 @@ client_claude_components=(
 )
 client_codex_components=(
   TestLineFrameReadContract TestLineFrameWriteContract TestPublicAPIConfiguration
-  TestTraceContextHelpers TestZeroAnswerHandleFailsLocally
+  TestTraceContextHelpers
 )
-mcp_components=(
-  TestValidateServersAcceptsAllSharedTransportShapes TestValidateServersRequiresExplicitTransport
-  TestValidateServersRejectsCrossTransportFields TestValidateServersRejectsInvalidNamesWithoutLeakingValues
-  TestCloneServersCopiesNestedValues
-)
+# The zero-answer contract shares the request peer fixtures in the provider's
+# component-integration package; run the registered identity there.
+client_codex_component_integration_components=(TestZeroAnswerHandleFailsLocally)
 simulation_system=(
   TestSimulationCase TestAdoptedMaterialsRunCurrentSDKAndRetainFailures
   TestCodexRemoteCaseRunsDeclaredMainAndProbe TestSDKRequestUsesLibraryOwnedStdio
@@ -129,20 +129,25 @@ go_components() {
   offline_go_test "$offline_test_timeout" -run '^Test' ./agent
   offline_go_test "$offline_test_timeout" ./agent/internal/... ./client/internal/... \
     ./client/claude/types ./client/codex/types ./internal/queue ./internal/uuidv4 ./tests/simulation/driver
-  offline_go_test "$offline_test_timeout" -run "$(offline_test_names "${mcp_components[@]}")" ./mcp
+  # Local MCP file resolution, transport validation and nested-value copying.
+  offline_go_test "$offline_test_timeout" -run '^Test' ./mcp
   offline_go_test "$offline_test_timeout" -run "$(offline_test_names "${agent_claude_components[@]}")" ./agent/claude
   offline_go_test "$offline_test_timeout" -run "$(offline_test_names "${agent_codex_components[@]}")" ./agent/codex
+  offline_go_test "$offline_test_timeout" -run "$(offline_test_names "${agent_pi_components[@]}")" ./agent/pi
   offline_go_test "$offline_test_timeout" -run "$(offline_test_names "${client_claude_components[@]}")" ./client/claude
   offline_go_test "$offline_test_timeout" -run "$(offline_test_names "${client_codex_components[@]}")" ./client/codex
+  offline_go_test "$offline_test_timeout" -run "$(offline_test_names "${client_codex_component_integration_components[@]}")" ./client/codex/tests/componentintegration
 }
 
 go_component_integration() {
   offline_go_test "$offline_test_timeout" -skip "$(offline_test_names "${agent_claude_components[@]}")" ./agent/claude
   offline_go_test "$offline_test_timeout" -skip "$(offline_test_names "${agent_codex_components[@]}")" ./agent/codex
-  offline_go_test "$offline_test_timeout" -skip "$(offline_test_names "${agent_pi_system[@]}")" ./agent/pi
+  offline_go_test "$offline_test_timeout" -skip "$(offline_test_names "${agent_pi_components[@]}")" ./agent/pi
   offline_go_test "$offline_test_timeout" -run '^Test' -skip "$(offline_test_names "${client_claude_components[@]}")" ./client/claude
   offline_go_test "$offline_test_timeout" -run '^Test' -skip "$(offline_test_names "${client_codex_components[@]}")" ./client/codex
-  offline_go_test "$offline_test_timeout" -skip "$(offline_test_names "${mcp_components[@]}")" ./mcp
+  offline_go_test "$offline_test_timeout" ./agent/claude/tests/componentintegration ./agent/codex/tests/componentintegration
+  offline_go_test "$offline_test_timeout" ./client/claude/tests/componentintegration
+  offline_go_test "$offline_test_timeout" -skip "$(offline_test_names "${client_codex_component_integration_components[@]}")" ./client/codex/tests/componentintegration
   offline_go_test "$offline_test_timeout" ./client/pi ./client/claude/tests ./client/codex/tests \
     ./agent/pi/tests/simulation ./client/claude/tests/simulation ./client/codex/tests/simulation \
     ./internal/testsupport/... ./tests/gates
@@ -158,7 +163,7 @@ go_component_integration() {
 
 go_system() {
   offline_go_test "$offline_test_timeout" ./agent/tests ./client/tests
-  offline_go_test "$offline_test_timeout" -run "$(offline_test_names "${agent_pi_system[@]}")" ./agent/pi
+  offline_go_test "$offline_test_timeout" ./agent/pi/tests/system
   offline_go_test "$offline_test_timeout" -run '^Example' ./agent ./client/claude ./client/codex
   offline_go_test "$offline_test_timeout" ./client/claude/examples/... ./client/codex/examples/...
   offline_go_test "$offline_test_timeout" -run "$(offline_test_names "${simulation_system[@]}")" ./tests/simulation

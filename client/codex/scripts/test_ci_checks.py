@@ -357,6 +357,64 @@ class OfflineScheduling(unittest.TestCase):
                         })
         self.assertEqual(selections["normal"], selections["race"])
 
+    def test_sdk_provider_packages_select_their_registered_layers(self):
+        result, commands, _ = self.run_entry("test-sdk", "all")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        tests = self.go_tests(commands)
+
+        mcp, = [args for args in tests if args[-1] == "./mcp"]
+        self.assertEqual(mcp[mcp.index("-run") + 1], "^Test")
+
+        claude_component, claude_component_integration = [
+            args for args in tests if args[-1] == "./agent/claude"
+        ]
+        claude_selection = claude_component[claude_component.index("-run") + 1]
+        self.assertIn("TestChildModelDoesNotChangeMainUsage", claude_selection)
+        self.assertIn("TestPermissionStateEventDoesNotAliasSession", claude_selection)
+        self.assertEqual(claude_component_integration[claude_component_integration.index("-skip") + 1],
+                         claude_selection)
+
+        codex_component, codex_component_integration = [
+            args for args in tests if args[-1] == "./agent/codex"
+        ]
+        codex_selection = codex_component[codex_component.index("-run") + 1]
+        self.assertIn("TestInteractionSettlementWaitsForAdmittedAnswer", codex_selection)
+        self.assertEqual(codex_component_integration[codex_component_integration.index("-skip") + 1],
+                         codex_selection)
+
+        pi_component, pi_component_integration = [
+            args for args in tests if args[-1] == "./agent/pi"
+        ]
+        pi_selection = pi_component[pi_component.index("-run") + 1]
+        self.assertIn("TestSessionMCPRejectsInvalidConfiguration", pi_selection)
+        self.assertEqual(pi_component_integration[pi_component_integration.index("-skip") + 1],
+                         pi_selection)
+
+        for package in (
+            "./agent/claude/tests/componentintegration",
+            "./agent/codex/tests/componentintegration",
+        ):
+            with self.subTest(package=package):
+                self.assertEqual(sum(package in args for args in tests), 1)
+
+        claude_integration, = [
+            args for args in tests if args[-1] == "./client/claude/tests/componentintegration"
+        ]
+        self.assertNotIn("-run", claude_integration)
+        self.assertNotIn("-skip", claude_integration)
+
+        zero_answer = "^(TestZeroAnswerHandleFailsLocally)$"
+        component, integration = [
+            args for args in tests if args[-1] == "./client/codex/tests/componentintegration"
+        ]
+        self.assertEqual(component[component.index("-run") + 1], zero_answer)
+        self.assertNotIn("-skip", component)
+        self.assertEqual(integration[integration.index("-skip") + 1], zero_answer)
+        self.assertNotIn("-run", integration)
+
+        pi_system, = [args for args in tests if args[-1] == "./agent/pi/tests/system"]
+        self.assertNotIn("-run", pi_system)
+
     def test_replay_aggregate_shares_cli_and_keeps_each_layer_under_total(self):
         for mode in ("normal", "race"):
             with self.subTest(mode=mode):

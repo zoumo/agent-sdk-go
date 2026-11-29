@@ -1,4 +1,4 @@
-package lifecycle
+package lifecycle_test
 
 import (
 	"os"
@@ -9,6 +9,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 	"github.com/zoumo/agent-sdk-go/replay/internal/history"
+	. "github.com/zoumo/agent-sdk-go/replay/internal/lifecycle"
 )
 
 func TestLegacyMaterialWithoutDescriptorUsesFixtureIndexIdentity(t *testing.T) {

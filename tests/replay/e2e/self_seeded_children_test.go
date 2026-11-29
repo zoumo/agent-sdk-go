@@ -1,7 +1,6 @@
 package conformance
 
 import (
-	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -47,11 +46,7 @@ for line in sys.stdin:
     request = json.loads(line)
     print(json.dumps({'id': request['id'], 'result': {'synthetic': True}}), flush=True)
 `), 0o700))
-			driver := filepath.Join(drivers, "agent-sdk-testify-"+provider)
-			require.NoError(t, os.WriteFile(driver, fmt.Appendf(nil, "#!%s\n", python), 0o700))
-			file, err := os.OpenFile(driver, os.O_APPEND|os.O_WRONLY, 0o700)
-			require.NoError(t, err)
-			_, err = file.WriteString(`
+			installPythonDriver(t, drivers, provider, python, `
 import json, pathlib, subprocess, sys
 request = json.loads(pathlib.Path(sys.argv[2]).read_text())
 runtime = json.loads(pathlib.Path(request['runtime']).read_text())
@@ -72,8 +67,6 @@ out = pathlib.Path(runtime['output'])
 (out / ('replay-report.json' if runtime['replay'] else 'report.json')).write_text(json.dumps(report))
 (out / 'result.json').write_text(json.dumps({'status': 'passed', 'sdk': report['officialSDK']}))
 `)
-			require.NoError(t, err)
-			require.NoError(t, file.Close())
 			fixture := prepareFixture(t, env, "--agent", provider, "--case", "SDK-CASE-035", "--model", "synthetic-only")
 			source := readFile(t, filepath.Join(fixture, "source", "plan.json"))
 			baseline := officialInventory(t, filepath.Join(fixture, "runtime", "baseline"))

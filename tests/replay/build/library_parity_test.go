@@ -14,13 +14,14 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaytest"
 	agenttestify "github.com/zoumo/agent-sdk-go/replay"
 )
 
 const libraryModule = "github.com/zoumo/agent-sdk-go"
 
 func TestInstalledCLIAndLibraryShareFixtureAndMaterialContract(t *testing.T) {
-	binary := buildCLI(t, false)
+	binary := testutil.BuildCLI(t, false)
 	root := t.TempDir()
 	home, config := filepath.Join(root, "host-home"), filepath.Join(root, "host-config")
 	require.NoError(t, os.Mkdir(home, 0o700))

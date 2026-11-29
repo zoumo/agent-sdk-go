@@ -29,8 +29,21 @@ offline_go_test() {
   "$offline_go" test "${offline_go_flags[@]}" -count=1 -v -timeout="$timeout" "$@"
 }
 
-# Select complete top-level tests/suites and retain all their subtests.
-offline_test_names() {
+# Check explicit routes against the test files selected by Go in this mode.
+offline_check_test_selection() {
+  GO="$offline_go" "$offline_go" run -p=1 ./scripts/check-test-selection.go "$offline_test_mode" "$@"
+}
+
+# Select or exclude complete top-level tests and retain their subtests.
+offline_go_test_selected() {
+  local timeout=$1 selector=$2 package=$3 pattern
+  shift 3
+  if (( $# == 0 )); then
+    printf 'Empty test selection for %s\n' "$package" >&2
+    return 2
+  fi
   local IFS='|'
-  printf '^(%s)$' "$*"
+  pattern="^($*)\$"
+  if (( $# == 1 )); then pattern="^$1\$"; fi
+  offline_go_test "$timeout" "$selector" "$pattern" "$package"
 }

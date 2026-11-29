@@ -237,7 +237,7 @@ class OfflineScheduling(unittest.TestCase):
         self.journal.parent.mkdir()
         (self.repo / ".gitignore").write_text("/.artifacts/\n")
         for rel in ("scripts/offline-test.sh", "scripts/test-sdk.sh", "scripts/test-replay.sh",
-                    "scripts/test_timing.py", "scripts/test-timing.sh",
+                    "scripts/test_timing.py", "scripts/test-timing.sh", "scripts/check-test-selection.go",
                     "scripts/replay/with-agent-replay.sh", "scripts/replay/with-build-checkout.sh"):
             target = self.repo / rel
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -280,6 +280,10 @@ class OfflineScheduling(unittest.TestCase):
                 print("build vcs.modified=false")
                 if "# race" in Path(args[2]).read_text():
                     print("build -race=true")
+            elif operation == "run" and "./scripts/check-test-selection.go" in args:
+                if os.environ.get("SDK_CI_TEST_FAILURE") == "selection":
+                    print("injected stale test selection", file=sys.stderr)
+                    sys.exit(1)
             elif operation == "test":
                 kind = "race" if "-race" in args else "test"
                 if "./replay/internal/corpus/conformance" in args:
@@ -343,8 +347,17 @@ class OfflineScheduling(unittest.TestCase):
                 gate = [args for args in tests if "^TestSimulationGate$" in args]
                 self.assertEqual(len(gate), 1)
                 self.assertEqual(gate[0][-1], "./tests/simulation")
-                self.assertEqual(sum("^Example" in args for args in tests), 1)
-                self.assertEqual(sum(row["args"][0] == "run" for row in commands), 5)
+                examples = "^(ExampleCore|ExampleConfigController|ExampleOpenOptions_mcpServers)$"
+                core_component, core_system = [args for args in tests if args[-1] == "./agent"]
+                self.assertEqual(core_component[core_component.index("-skip") + 1], examples)
+                self.assertEqual(core_system[core_system.index("-run") + 1], examples)
+                self.assertTrue(all("^Example" not in args and "^Test" not in args for args in tests))
+                runs = [row["args"] for row in commands if row["args"][0] == "run"]
+                checks = [args for args in runs if "./scripts/check-test-selection.go" in args]
+                self.assertEqual(len(checks), 3)
+                self.assertTrue(all(args[args.index("./scripts/check-test-selection.go") + 1] == mode
+                                    for args in checks))
+                self.assertEqual(len(runs) - len(checks), 5)
                 self.assertTrue(all(("-race" in args) == (mode == "race") for args in tests))
                 selections[mode] = [[arg for arg in args if not arg.startswith("-timeout=") and arg != "-race"]
                                     for args in tests]
@@ -356,6 +369,72 @@ class OfflineScheduling(unittest.TestCase):
                             "PI_E2E_CLI": "", "AGENT_SDK_TEST_PI_CLI": "",
                         })
         self.assertEqual(selections["normal"], selections["race"])
+
+    def test_sdk_provider_packages_select_their_registered_layers(self):
+        result, commands, _ = self.run_entry("test-sdk", "all")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        tests = self.go_tests(commands)
+
+        for path, identity in (
+            ("./agent/claude", "TestChildModelDoesNotChangeMainUsage"),
+            ("./agent/codex", "TestInteractionSettlementWaitsForAdmittedAnswer"),
+            ("./client/claude", "TestTraceContextValidate"),
+            ("./client/codex", "TestLineFrameReadContract"),
+        ):
+            with self.subTest(package=path):
+                component, integration = [args for args in tests if args[-1] == path]
+                selection = component[component.index("-run") + 1]
+                self.assertIn(identity, selection[2:-2].split("|"))
+                self.assertEqual(integration[integration.index("-skip") + 1], selection)
+                self.assertNotIn("-run", integration)
+
+        for package in (
+            "./mcp", "./agent/pi", "./agent/pi/tests/component/...", "./client/codex/tests/component/...",
+            "./agent/pi/tests/system/...",
+            "./agent/claude/tests/componentintegration/...", "./agent/codex/tests/componentintegration/...",
+            "./client/claude/tests/componentintegration/...", "./client/codex/tests/componentintegration/...",
+            "./agent/claude/tests/e2e", "./agent/pi/tests/e2e", "./client/claude/tests/e2e",
+            "./client/codex/tests/e2e", "./client/pi/tests/e2e",
+        ):
+            with self.subTest(package=package):
+                call, = [args for args in tests if package in args]
+                self.assertNotIn("-run", call)
+                self.assertNotIn("-skip", call)
+
+    def test_stale_selection_fails_before_running_the_layer(self):
+        for script in ("test-sdk", "test-replay"):
+            with self.subTest(script=script):
+                result, commands, records = self.run_entry(script, "component", failure="selection")
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn("injected stale test selection", result.stderr)
+                self.assertEqual(self.go_tests(commands), [])
+                record, = records
+                self.assertEqual((record["layer"], record["result"], record["exit_code"]),
+                                 ("component", "failed", 1))
+
+    def test_replay_implementation_packages_default_to_components(self):
+        result, commands, _ = self.run_entry("test-replay", "all")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        tests = self.go_tests(commands)
+        for package, identity in (
+            ("application", "TestApplicationRecordPreflightOwnsTargetAndFixtureInputs"),
+            ("lifecycle", "TestRecordTransactionCommitsFinalCapture"),
+            ("mock", "TestReplayOutcomeReceiptWriteFailurePreservesCause"),
+            ("official", "TestReadPeerReferenceAcceptsCompleteEvidence"),
+        ):
+            with self.subTest(package=package):
+                component, integration = [
+                    args for args in tests if args[-1] == f"./replay/internal/{package}"
+                ]
+                selection = integration[integration.index("-run") + 1]
+                self.assertIn(identity, selection[2:-2].split("|"))
+                self.assertEqual(component[component.index("-skip") + 1], selection)
+                self.assertNotIn("-run", component)
+        example, = [args for args in tests if args[-1] == "./replay"]
+        self.assertEqual(example[example.index("-run") + 1], "^ExampleFixture_ExecutionReport$")
+        fuzz_seeds, = [args for args in tests if "./replay/internal/protocol/rawjson" in args]
+        self.assertNotIn("-run", fuzz_seeds)
+        self.assertNotIn("-skip", fuzz_seeds)
 
     def test_replay_aggregate_shares_cli_and_keeps_each_layer_under_total(self):
         for mode in ("normal", "race"):
@@ -374,8 +453,14 @@ class OfflineScheduling(unittest.TestCase):
                 self.assertEqual(["-race" in args for args in builds], [False] + ([True] if mode == "race" else []))
                 normal_binary = builds[0][builds[0].index("-o") + 1]
                 race_binary = builds[1][builds[1].index("-o") + 1] if mode == "race" else ""
-                smoke, = [row for row in commands if row["args"][-3:] ==
-                          ["-run", "^TestCLIArtifactModesAndReleaseSmoke$", "./tests/replay/build"]]
+                smoke, = [row for row in commands if row["args"][0] == "test" and
+                          row["args"][-1] == "./tests/replay/system/build"]
+                self.assertNotIn("-run", smoke["args"])
+                parity, = [row for row in commands if row["args"][0] == "test" and
+                           row["args"][-1] == "./tests/replay/build"]
+                self.assertNotIn("-skip", parity["args"])
+                self.assertNotIn("./tests/replay/build", smoke["args"])
+                self.assertNotIn("./tests/replay/system/build", parity["args"])
                 binaries = smoke["replay_binaries"]
                 self.assertEqual(binaries["AGENT_REPLAY_NORMAL_BIN"], normal_binary)
                 self.assertEqual(binaries["AGENT_REPLAY_RACE_BIN"] or "", race_binary)
@@ -397,6 +482,43 @@ class OfflineScheduling(unittest.TestCase):
                 self.assertEqual((record["layer"], record["scope"], record["task"]),
                                  ("system", "scenario", f"sdk:test:system:{lane}"))
                 self.assertIsNone(record["parent_id"])
+
+    def test_sdk_simulation_and_eof_select_exact_identities(self):
+        system_names = {
+            "TestSimulationCase", "TestAdoptedMaterialsRunCurrentSDKAndRetainFailures",
+            "TestCodexRemoteCaseRunsDeclaredMainAndProbe", "TestSDKRequestUsesLibraryOwnedStdio",
+            "TestSourceSuppressPolicyStillRunsAndComparesBothPolicies",
+            "TestSelectedRunsRetainProcessAndFinishFailures",
+        }
+        selections = {}
+        for mode in ("normal", "race"):
+            with self.subTest(mode=mode):
+                result, commands, _ = self.run_entry("test-sdk", "all", mode=mode)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                tests = self.go_tests(commands)
+                eof, = [args for args in tests
+                        if args[-1] == "./client/tests/componentintegration/..."]
+                self.assertNotIn("-run", eof)
+                roots, = [args for args in tests if args[-2:] == ["./agent/tests", "./client/tests"]]
+                self.assertLess(tests.index(eof), tests.index(roots))
+                self.assertFalse(any(arg.startswith("./tests/replay") for args in tests for arg in args))
+
+                simulation = [args for args in tests if args[-1] == "./tests/simulation"]
+                self.assertEqual(len(simulation), 3)
+                run = lambda args: args[args.index("-run") + 1] if "-run" in args else ""
+                gate, = [args for args in simulation if run(args) == "^TestSimulationGate$"]
+                system, = [args for args in simulation if "TestSimulationCase" in run(args)]
+                component, = [args for args in simulation if args not in (gate, system)]
+                self.assertNotIn("-run", component)
+                self.assertEqual(set(run(system)[2:-2].split("|")), system_names)
+                skipped = set(component[component.index("-skip") + 1][2:-2].split("|"))
+                self.assertEqual(skipped, system_names | {"TestSimulationGate"})
+                self.assertIn("-timeout=600s", gate)
+                selections[mode] = [
+                    [arg for arg in args if not arg.startswith("-timeout=") and arg != "-race"]
+                    for args in tests
+                ]
+        self.assertEqual(selections["normal"], selections["race"])
 
     def test_summary_uses_full_layer_runs_and_recorded_revisions(self):
         self.timings.mkdir()

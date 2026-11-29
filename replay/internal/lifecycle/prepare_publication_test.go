@@ -9,14 +9,10 @@ import (
 	"path/filepath"
 	"regexp"
 	"testing"
-	"time"
 
-	"github.com/pelletier/go-toml/v2"
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
-	"github.com/zoumo/agent-sdk-go/replay/internal/builtin"
-	"github.com/zoumo/agent-sdk-go/replay/internal/corpus"
 	"github.com/zoumo/agent-sdk-go/replay/internal/history"
 )
 
@@ -81,31 +77,6 @@ func TestPrepareClaudeStartupHistoryUsesPublishedRoute(t *testing.T) {
 	require.Equal(t, before, after)
 }
 
-func TestPrepareImportsBuiltinCoreWithoutChangingRecordingIdentity(t *testing.T) {
-	selected, _, err := builtin.Select("codex", "SDK-CASE-001")
-	require.NoError(t, err)
-	source, err := builtin.Extract(selected)
-	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, os.RemoveAll(source)) })
-	original, err := corpus.ReadMaterialDescriptor(source)
-	require.NoError(t, err)
-	require.NotNil(t, original)
-	require.Equal(t, 3, original.FormatVersion)
-
-	target := filepath.Join(t.TempDir(), "fixture")
-	fixture, err := Prepare(PrepareOptions{FixtureDir: target, Agent: "codex", Case: "SDK-CASE-001"})
-	require.NoError(t, err)
-	current, present, err := CurrentArtifact(target, fixture)
-	require.NoError(t, err)
-	require.True(t, present)
-	require.Equal(t, original.ID, current.ID)
-	require.Equal(t, original.FormatVersion, current.FormatVersion)
-	require.NoError(t, builtin.CheckMaterial(MaterialRoot(target, current.ID), selected))
-	for _, name := range []string{"executions", "record", "verify"} {
-		require.NoDirExists(t, filepath.Join(PackageRoot(target, current.ID), name))
-	}
-}
-
 func TestPreparePublishesOnlyCompleteFixture(t *testing.T) {
 	for _, fault := range []string{"before-publish", "concurrent-target", "success"} {
 		t.Run(fault, func(t *testing.T) {
@@ -163,58 +134,6 @@ func TestPreparePublishesOnlyCompleteFixture(t *testing.T) {
 			require.ErrorContains(t, err, "already exists")
 		})
 	}
-}
-
-func TestPrepareModelCatalogUsesPublishedBaseline(t *testing.T) {
-	config := t.TempDir()
-	t.Setenv("CODEX_HOME", config)
-	original := []byte("model_catalog_json = 'original-catalog.json'\n")
-	require.NoError(t, os.WriteFile(filepath.Join(config, "config.toml"), original, 0o600))
-	catalog := []byte("{\"models\":[]}\n")
-	require.NoError(t, os.WriteFile(filepath.Join(config, "original-catalog.json"), catalog, 0o600))
-	fixture, err := Prepare(PrepareOptions{FixtureDir: filepath.Join(t.TempDir(), "fixture"), Agent: "codex", Case: "SDK-CASE-001"})
-	require.NoError(t, err)
-	for _, root := range []string{BaselineRoot(fixture.dir), TemplateRoot(fixture.dir, "record")} {
-		data, err := os.ReadFile(filepath.Join(root, "config", "config.toml"))
-		require.NoError(t, err)
-		var settings tool.Object
-		require.NoError(t, toml.Unmarshal(data, &settings))
-		reference := tool.Str(settings["model_catalog_json"])
-		require.Equal(t, filepath.Join(fixture.Config, "model-catalog.json"), reference)
-		actual, err := os.ReadFile(reference)
-		require.NoError(t, err)
-		require.Equal(t, catalog, actual)
-	}
-	actual, err := os.ReadFile(filepath.Join(config, "config.toml"))
-	require.NoError(t, err)
-	require.Equal(t, original, actual)
-}
-
-func TestRecordWorkerReturnsCallbackFileFailure(t *testing.T) {
-	fixtureDir := prepareRecordTransactionFixture(t)
-	var packages int
-	policy := successfulRecordPolicy(t, &packages)
-	capture := policy.capture
-	policy.capture = func(ctx context.Context, run RecordContext) error {
-		if err := os.WriteFile(filepath.Join(run.ArtifactRoot(), "raw"), []byte("blocked"), 0o600); err != nil {
-			return err
-		}
-		return capture(ctx, run)
-	}
-	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
-	defer cancel()
-	done := make(chan error, 1)
-	go func() { _, err := RunRecord(ctx, recordTransactionRequest(fixtureDir, 0), policy); done <- err }()
-	select {
-	case err := <-done:
-		require.ErrorContains(t, err, "not a directory")
-	case <-ctx.Done():
-		t.Fatal("worker callback did not return its file failure")
-	}
-	require.Zero(t, packages)
-	index, err := readIndex(IndexPath(fixtureDir))
-	require.NoError(t, err)
-	require.Equal(t, "failed", index.Executions[0].Status)
 }
 
 func TestMockPreparationSealsWithExecution(t *testing.T) {

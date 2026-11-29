@@ -237,7 +237,7 @@ class OfflineScheduling(unittest.TestCase):
         self.journal.parent.mkdir()
         (self.repo / ".gitignore").write_text("/.artifacts/\n")
         for rel in ("scripts/offline-test.sh", "scripts/test-sdk.sh", "scripts/test-replay.sh",
-                    "scripts/test_timing.py", "scripts/test-timing.sh",
+                    "scripts/test_timing.py", "scripts/test-timing.sh", "scripts/check-test-selection.go",
                     "scripts/replay/with-agent-replay.sh", "scripts/replay/with-build-checkout.sh"):
             target = self.repo / rel
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -280,6 +280,10 @@ class OfflineScheduling(unittest.TestCase):
                 print("build vcs.modified=false")
                 if "# race" in Path(args[2]).read_text():
                     print("build -race=true")
+            elif operation == "run" and "./scripts/check-test-selection.go" in args:
+                if os.environ.get("SDK_CI_TEST_FAILURE") == "selection":
+                    print("injected stale test selection", file=sys.stderr)
+                    sys.exit(1)
             elif operation == "test":
                 kind = "race" if "-race" in args else "test"
                 if "./replay/internal/corpus/conformance" in args:
@@ -343,8 +347,17 @@ class OfflineScheduling(unittest.TestCase):
                 gate = [args for args in tests if "^TestSimulationGate$" in args]
                 self.assertEqual(len(gate), 1)
                 self.assertEqual(gate[0][-1], "./tests/simulation")
-                self.assertEqual(sum("^Example" in args for args in tests), 1)
-                self.assertEqual(sum(row["args"][0] == "run" for row in commands), 5)
+                examples = "^(ExampleCore|ExampleConfigController|ExampleOpenOptions_mcpServers)$"
+                core_component, core_system = [args for args in tests if args[-1] == "./agent"]
+                self.assertEqual(core_component[core_component.index("-skip") + 1], examples)
+                self.assertEqual(core_system[core_system.index("-run") + 1], examples)
+                self.assertTrue(all("^Example" not in args and "^Test" not in args for args in tests))
+                runs = [row["args"] for row in commands if row["args"][0] == "run"]
+                checks = [args for args in runs if "./scripts/check-test-selection.go" in args]
+                self.assertEqual(len(checks), 3)
+                self.assertTrue(all(args[args.index("./scripts/check-test-selection.go") + 1] == mode
+                                    for args in checks))
+                self.assertEqual(len(runs) - len(checks), 5)
                 self.assertTrue(all(("-race" in args) == (mode == "race") for args in tests))
                 selections[mode] = [[arg for arg in args if not arg.startswith("-timeout=") and arg != "-race"]
                                     for args in tests]
@@ -362,58 +375,66 @@ class OfflineScheduling(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         tests = self.go_tests(commands)
 
-        mcp, = [args for args in tests if args[-1] == "./mcp"]
-        self.assertEqual(mcp[mcp.index("-run") + 1], "^Test")
-
-        claude_component, claude_component_integration = [
-            args for args in tests if args[-1] == "./agent/claude"
-        ]
-        claude_selection = claude_component[claude_component.index("-run") + 1]
-        self.assertIn("TestChildModelDoesNotChangeMainUsage", claude_selection)
-        self.assertIn("TestPermissionStateEventDoesNotAliasSession", claude_selection)
-        self.assertEqual(claude_component_integration[claude_component_integration.index("-skip") + 1],
-                         claude_selection)
-
-        codex_component, codex_component_integration = [
-            args for args in tests if args[-1] == "./agent/codex"
-        ]
-        codex_selection = codex_component[codex_component.index("-run") + 1]
-        self.assertIn("TestInteractionSettlementWaitsForAdmittedAnswer", codex_selection)
-        self.assertEqual(codex_component_integration[codex_component_integration.index("-skip") + 1],
-                         codex_selection)
-
-        pi_component, pi_component_integration = [
-            args for args in tests if args[-1] == "./agent/pi"
-        ]
-        pi_selection = pi_component[pi_component.index("-run") + 1]
-        self.assertIn("TestSessionMCPRejectsInvalidConfiguration", pi_selection)
-        self.assertEqual(pi_component_integration[pi_component_integration.index("-skip") + 1],
-                         pi_selection)
+        for path, identity in (
+            ("./agent/claude", "TestChildModelDoesNotChangeMainUsage"),
+            ("./agent/codex", "TestInteractionSettlementWaitsForAdmittedAnswer"),
+            ("./client/claude", "TestTraceContextValidate"),
+            ("./client/codex", "TestLineFrameReadContract"),
+        ):
+            with self.subTest(package=path):
+                component, integration = [args for args in tests if args[-1] == path]
+                selection = component[component.index("-run") + 1]
+                self.assertIn(identity, selection[2:-2].split("|"))
+                self.assertEqual(integration[integration.index("-skip") + 1], selection)
+                self.assertNotIn("-run", integration)
 
         for package in (
-            "./agent/claude/tests/componentintegration",
-            "./agent/codex/tests/componentintegration",
+            "./mcp", "./agent/pi", "./agent/pi/tests/component/...", "./client/codex/tests/component/...",
+            "./agent/pi/tests/system/...",
+            "./agent/claude/tests/componentintegration/...", "./agent/codex/tests/componentintegration/...",
+            "./client/claude/tests/componentintegration/...", "./client/codex/tests/componentintegration/...",
+            "./agent/claude/tests/e2e", "./agent/pi/tests/e2e", "./client/claude/tests/e2e",
+            "./client/codex/tests/e2e", "./client/pi/tests/e2e",
         ):
             with self.subTest(package=package):
-                self.assertEqual(sum(package in args for args in tests), 1)
+                call, = [args for args in tests if package in args]
+                self.assertNotIn("-run", call)
+                self.assertNotIn("-skip", call)
 
-        claude_integration, = [
-            args for args in tests if args[-1] == "./client/claude/tests/componentintegration"
-        ]
-        self.assertNotIn("-run", claude_integration)
-        self.assertNotIn("-skip", claude_integration)
+    def test_stale_selection_fails_before_running_the_layer(self):
+        for script in ("test-sdk", "test-replay"):
+            with self.subTest(script=script):
+                result, commands, records = self.run_entry(script, "component", failure="selection")
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn("injected stale test selection", result.stderr)
+                self.assertEqual(self.go_tests(commands), [])
+                record, = records
+                self.assertEqual((record["layer"], record["result"], record["exit_code"]),
+                                 ("component", "failed", 1))
 
-        zero_answer = "^(TestZeroAnswerHandleFailsLocally)$"
-        component, integration = [
-            args for args in tests if args[-1] == "./client/codex/tests/componentintegration"
-        ]
-        self.assertEqual(component[component.index("-run") + 1], zero_answer)
-        self.assertNotIn("-skip", component)
-        self.assertEqual(integration[integration.index("-skip") + 1], zero_answer)
-        self.assertNotIn("-run", integration)
-
-        pi_system, = [args for args in tests if args[-1] == "./agent/pi/tests/system"]
-        self.assertNotIn("-run", pi_system)
+    def test_replay_implementation_packages_default_to_components(self):
+        result, commands, _ = self.run_entry("test-replay", "all")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        tests = self.go_tests(commands)
+        for package, identity in (
+            ("application", "TestApplicationRecordPreflightOwnsTargetAndFixtureInputs"),
+            ("lifecycle", "TestRecordTransactionCommitsFinalCapture"),
+            ("mock", "TestReplayOutcomeReceiptWriteFailurePreservesCause"),
+            ("official", "TestReadPeerReferenceAcceptsCompleteEvidence"),
+        ):
+            with self.subTest(package=package):
+                component, integration = [
+                    args for args in tests if args[-1] == f"./replay/internal/{package}"
+                ]
+                selection = integration[integration.index("-run") + 1]
+                self.assertIn(identity, selection[2:-2].split("|"))
+                self.assertEqual(component[component.index("-skip") + 1], selection)
+                self.assertNotIn("-run", component)
+        example, = [args for args in tests if args[-1] == "./replay"]
+        self.assertEqual(example[example.index("-run") + 1], "^ExampleFixture_ExecutionReport$")
+        fuzz_seeds, = [args for args in tests if "./replay/internal/protocol/rawjson" in args]
+        self.assertNotIn("-run", fuzz_seeds)
+        self.assertNotIn("-skip", fuzz_seeds)
 
     def test_replay_aggregate_shares_cli_and_keeps_each_layer_under_total(self):
         for mode in ("normal", "race"):
@@ -476,11 +497,11 @@ class OfflineScheduling(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 tests = self.go_tests(commands)
                 eof, = [args for args in tests
-                        if args[-1] == "./client/tests/componentintegration/replay"]
+                        if args[-1] == "./client/tests/componentintegration/..."]
                 self.assertNotIn("-run", eof)
                 roots, = [args for args in tests if args[-2:] == ["./agent/tests", "./client/tests"]]
                 self.assertLess(tests.index(eof), tests.index(roots))
-                self.assertFalse(any("./tests/replay" in args for args in tests))
+                self.assertFalse(any(arg.startswith("./tests/replay") for args in tests for arg in args))
 
                 simulation = [args for args in tests if args[-1] == "./tests/simulation"]
                 self.assertEqual(len(simulation), 3)
@@ -489,8 +510,10 @@ class OfflineScheduling(unittest.TestCase):
                 system, = [args for args in simulation if "TestSimulationCase" in run(args)]
                 component, = [args for args in simulation if args not in (gate, system)]
                 self.assertNotIn("-run", component)
+                self.assertEqual(set(run(system)[2:-2].split("|")), system_names)
                 skipped = set(component[component.index("-skip") + 1][2:-2].split("|"))
                 self.assertEqual(skipped, system_names | {"TestSimulationGate"})
+                self.assertIn("-timeout=600s", gate)
                 selections[mode] = [
                     [arg for arg in args if not arg.startswith("-timeout=") and arg != "-race"]
                     for args in tests

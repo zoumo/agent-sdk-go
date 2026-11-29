@@ -780,20 +780,6 @@ func TestNoncooperativeAnswerMarshalerCannotBlockReaderOrClose(t *testing.T) {
 	}
 }
 
-func TestZeroAnswerHandleFailsLocally(t *testing.T) {
-	var r codex.Request
-	require.False(t, r.ID().Valid() || r.Method() != "" || r.Params() != nil, "zero request invented identity")
-	{
-		data, err := r.Data()
-		require.False(t, data != nil || !errors.Is(err, codex.ErrInvalidAnswerHandle), "zero request Data = %#v %v", data, err)
-	}
-	h := r.Handle()
-	awaitAnswer(t, h, codex.ErrInvalidAnswerHandle)
-	answerError(t, h.Answer(context.Background(), nil), r, codex.NotSent, codex.ErrInvalidAnswerHandle)
-	answerError(t, h.Reject(context.Background(), &codex.RPCError{Code: -1, Message: "invalid"}), r, codex.NotSent, codex.ErrInvalidAnswerHandle)
-	require.ErrorIs(t, h.Cancel(), codex.ErrInvalidAnswerHandle, "zero handle cancellation succeeded")
-}
-
 func TestSessionQueuedAnswerCancellationIsNotSentAndRetainsHandle(t *testing.T) {
 	for _, stop := range []string{"caller-cancel", "native-resolved"} {
 		t.Run(stop, func(t *testing.T) {

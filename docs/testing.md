@@ -63,6 +63,25 @@ Use `mise run fmt:check`, `mise run lint`, `mise run quality`, or
 dependency boundaries, Codex generation and protocol inventory, builtin
 material consistency, and vet.
 
+### Place a new offline Go test
+
+Use the test's main assertion to choose a package already covered by the layer.
+For an SDK handoff, use the provider's `tests/componentintegration/` tree or
+`client/tests/componentintegration/` for a cross-provider check. For a Replay
+library handoff, use `tests/replay/componentintegration/`. Put complete Replay
+library flows under `tests/replay/system/library/`. The runners include new Go
+packages under these trees automatically.
+
+Some packages serve two layers. The Claude and Codex adapter and native roots
+default to component integration. The Replay `application`, `lifecycle`,
+`mock`, and `official` packages default to components. Use the exact lists in
+the runners for tests that need private state or runnable Go doc examples that
+must stay with their public declarations. Remove an entry when the test moves
+to its layer's directory. The runner rejects duplicate registrations, empty
+selections, and names missing from the active Go test files. The public
+`replay` root runs its Go doc example. Put new Replay tests in the package for
+their layer.
+
 ### Find SDK assertions
 
 The component integration task runs the adapter MCP mappings and the

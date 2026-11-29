@@ -11,32 +11,8 @@ import (
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaytest"
 )
 
-func buildCLI(t *testing.T, race bool) string {
-	t.Helper()
-	name := "AGENT_REPLAY_NORMAL_BIN"
-	if race {
-		name = "AGENT_REPLAY_RACE_BIN"
-	}
-	if binary := os.Getenv(name); binary != "" {
-		require.NoError(t, testutil.ValidateBinary(binary, race))
-		return binary
-	}
-	root, err := testutil.RepositoryRoot()
-	require.NoError(t, err)
-	binary := filepath.Join(t.TempDir(), "agent-replay")
-	args := []string{"build", "-o", binary}
-	if race {
-		args = append(args, "-race")
-	}
-	cmd := exec.CommandContext(t.Context(), "go", append(args, "./cmd/agent-replay")...)
-	cmd.Dir = root
-	out, err := cmd.CombinedOutput()
-	require.NoError(t, err, "%s", out)
-	return binary
-}
-
 func TestCLIArtifactModesAndReleaseSmoke(t *testing.T) {
-	normal, race := buildCLI(t, false), buildCLI(t, true)
+	normal, race := testutil.BuildCLI(t, false), testutil.BuildCLI(t, true)
 	require.NoError(t, testutil.ValidateBinary(normal, false))
 	require.NoError(t, testutil.ValidateBinary(race, true))
 	require.ErrorContains(t, testutil.ValidateBinary(normal, true), "race mode mismatch")

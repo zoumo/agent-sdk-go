@@ -66,9 +66,9 @@ execution 已结算，通过还要求 `Status` 为 `ExecutionStatusPassed`。终
 `Prepare` 优先从 Go build info 解析 Replay 的精确模块身份。调用方的非 main 测试二进制
 省略该模块时，可用 `PrepareOptions.EmbeddedIdentity` 提供固定依赖的身份，值取自固定版本的
 `go.mod`、`go.sum` 和对应提交。显式身份必须与已有 build info 一致。字段校验和用法见
-[身份解析源码](../internal/version/identity.go)与[公开库测试](../library_test.go)。
+[身份解析源码](../internal/version/identity.go)与[公开库测试](../../tests/replay/componentintegration/library/library_test.go)。
 内嵌身份用于进程内回放。可执行身份与 schema 兼容规则见[框架路径与录制身份](design.md#框架路径与录制身份)
 和[schema 版本与兼容](design.md#schema-版本与兼容)。
 
 公开验收覆盖完整消费与半关闭的顺序、取消与失败、显式加入和多连接报告，运行时无需工具二进制。
-[进程内回放测试](../library_mock_inprocess_test.go) · [多连接测试](../library_startmock_join_test.go) · [报告校验测试](../library_execution_report_test.go)
+[进程内回放测试](../../tests/replay/componentintegration/library/mock_inprocess_test.go) · [多连接测试](../../tests/replay/componentintegration/library/startmock_join_test.go) · [报告校验测试](../../tests/replay/componentintegration/library/execution_report_test.go)

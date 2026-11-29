@@ -22,7 +22,7 @@ class BuildCheckoutTests(unittest.TestCase):
         self.source.mkdir()
         (self.source / WRAPPER.parent).mkdir(parents=True)
         shutil.copyfile(ROOT / WRAPPER, self.source / WRAPPER)
-        for name in ('offline-test.sh', 'test-sdk.sh', 'test-timing.sh', 'test_timing.py'):
+        for name in ('offline-test.sh', 'test-sdk.sh', 'test-timing.sh', 'test_timing.py', 'check-test-selection.go'):
             script = Path('scripts') / name
             shutil.copyfile(ROOT / script, self.source / script)
         (self.source / '.gitignore').write_text('/.artifacts/\n/bin/\n')
@@ -150,6 +150,7 @@ func TestIdentity(t *testing.T) {
         shim = commands / 'go'
         shim.write_text('#!/bin/sh\n'
                         'if [ "$*" = "env GOVERSION" ]; then echo go1.26.10; exit; fi\n'
+                        'if [ "$*" = "run -p=1 ./scripts/check-test-selection.go normal ./tests/simulation TestSimulationCase" ]; then exit 0; fi\n'
                         'test "$*" = "test -p=1 -count=1 -v -timeout=600s -run ^TestSimulationCase$ ./tests/simulation" || exit 2\n'
                         'printf "SDK archive: %s\\n" "$SDK_SIMULATION_ARCHIVE_ROOT"\n')
         shim.chmod(0o700)

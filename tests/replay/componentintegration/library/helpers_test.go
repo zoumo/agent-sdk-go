@@ -1,7 +1,7 @@
 package library_test
 
 import (
-	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaylibrary"
+	"github.com/zoumo/agent-sdk-go/tests/replay/internal/replaylibrary"
 )
 
 const (

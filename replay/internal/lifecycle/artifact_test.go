@@ -12,27 +12,6 @@ import (
 	"github.com/zoumo/agent-sdk-go/replay/internal/corpus"
 )
 
-func TestLoadPlanRejectsChangedRecordingSource(t *testing.T) {
-	root := t.TempDir()
-	plan := []byte("{\"provider\":\"codex\",\"caseId\":\"synthetic\"}\n")
-	manifest := []byte("{\"captureStatus\":\"complete\"}\n")
-	require.NoError(t, os.WriteFile(filepath.Join(root, "plan.json"), plan, 0o600))
-	require.NoError(t, os.WriteFile(filepath.Join(root, "manifest.json"), manifest, 0o600))
-	fixture := &Fixture{
-		Source: Source{
-			Kind:   "recording",
-			Path:   filepath.Join(root, "plan.json"),
-			SHA256: tool.DigestBytes(plan),
-		},
-	}
-	_, err := LoadPlan(fixture)
-	require.NoError(t, err)
-
-	require.NoError(t, os.WriteFile(filepath.Join(root, "plan.json"), []byte("{}\n"), 0o600))
-	_, err = LoadPlan(fixture)
-	require.ErrorContains(t, err, "fixture source changed after prepare")
-}
-
 func TestBuiltinMaterialPreservesOfficialCaptureOrigin(t *testing.T) {
 	for _, provider := range []string{"codex", "claude"} {
 		for _, caseID := range []string{"SDK-CASE-001", "SDK-CASE-037", "SDK-CASE-038"} {

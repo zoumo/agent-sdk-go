@@ -1,4 +1,4 @@
-package lifecycle
+package lifecycle_test
 
 import (
 	"context"
@@ -14,6 +14,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 	"github.com/zoumo/agent-sdk-go/replay/internal/corpus"
+	. "github.com/zoumo/agent-sdk-go/replay/internal/lifecycle"
 )
 
 type recordPolicyFunc struct {
@@ -464,7 +465,7 @@ func TestRecordTransactionCommitsFinalCapture(t *testing.T) {
 	var current Current
 	require.NoError(t, tool.ReadJSON(filepath.Join(fixtureDir, "current.json"), &current))
 	require.Equal(t, material.ID, current.MaterialID)
-	_, err = inspectMaterial(fixture, material)
+	_, err = corpus.InspectMaterial(material)
 	require.NoError(t, err)
 
 	target, err := os.Readlink(filepath.Join(fixture.ResourceRoot, "routes", "record", "workspace"))

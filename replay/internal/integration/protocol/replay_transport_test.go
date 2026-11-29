@@ -1,8 +1,9 @@
-package replay
+package protocol
 
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"strings"
@@ -14,7 +15,27 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/replay/internal/protocol/recording"
+	"github.com/zoumo/agent-sdk-go/replay/internal/protocol/replay"
 )
+
+func syntheticReplayDocument(t *testing.T, provider string, actions ...string) *recording.Document {
+	t.Helper()
+	var rows []string
+	for i, action := range actions {
+		direction := "c2s"
+		if action[0] != '>' {
+			direction = "s2c"
+		}
+		payload := `"wire":` + action[1:]
+		if action[0] == '!' {
+			payload = `"disconnect":true`
+		}
+		rows = append(rows, fmt.Sprintf(`{"ordinal":%d,"direction":%q,"channel":"protocol","epoch":1,%s}`, i+1, direction, payload))
+	}
+	document, err := recording.Read(strings.NewReader(`{"version":1,"provenance":"synthetic","frames":[`+strings.Join(rows, ",")+`]}`), provider, recording.Limits{})
+	require.NoError(t, err)
+	return document
+}
 
 func runtimePipe(t *testing.T) (*os.File, *os.File) {
 	t.Helper()
@@ -37,14 +58,14 @@ func TestRunUnblocksEveryTransportWait(t *testing.T) {
 		t.Run(mode, func(t *testing.T) {
 			in, _ := runtimePipe(t)
 			_, out := runtimePipe(t)
-			d := synthetic(t, "codex", "<{}")
+			document := syntheticReplayDocument(t, "codex", "<{}")
 			switch mode {
 			case "read":
-				d = synthetic(t, "codex", ">{}")
+				document = syntheticReplayDocument(t, "codex", ">{}")
 			case "write":
-				d = synthetic(t, "codex", `<{"text":"`+strings.Repeat("x", 1<<20)+`"}`)
+				document = syntheticReplayDocument(t, "codex", `<{"text":"`+strings.Repeat("x", 1<<20)+`"}`)
 			case "delay":
-				d.Frames[0].Delay = time.Hour
+				document.Frames[0].Delay = time.Hour
 			}
 			progressFD := -1
 			if mode == "progress" {
@@ -62,7 +83,7 @@ func TestRunUnblocksEveryTransportWait(t *testing.T) {
 			}
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Millisecond)
 			defer cancel()
-			err := Run(ctx, d, recording.Limits{}, "", in, out, progressFD)
+			err := replay.Run(ctx, document, recording.Limits{}, "", in, out, progressFD)
 			require.ErrorIs(t, err, context.DeadlineExceeded)
 		})
 	}
@@ -74,11 +95,11 @@ func TestRunProgressClosesBeforeInputEOF(t *testing.T) {
 	progress, w := runtimePipe(t)
 	fd := runtimeProgressFD(t, w)
 	require.NoError(t, w.Close())
-	d := synthetic(t, "claude", "<{}")
+	document := syntheticReplayDocument(t, "claude", "<{}")
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
 	result := make(chan error, 1)
-	go func() { result <- Run(ctx, d, recording.Limits{}, "", in, out, fd) }()
+	go func() { result <- replay.Run(ctx, document, recording.Limits{}, "", in, out, fd) }()
 	require.NoError(t, progress.SetReadDeadline(time.Now().Add(time.Second)))
 	marker, err := io.ReadAll(progress)
 	require.NoError(t, err)
@@ -101,12 +122,12 @@ func TestRunTransportFailureAndCancellation(t *testing.T) {
 	server, out := runtimePipe(t)
 	require.NoError(t, client.Close())
 	require.NoError(t, server.Close())
-	d := synthetic(t, "codex", "<{}")
-	err := Run(context.Background(), d, recording.Limits{}, "", in, out, -1)
+	document := syntheticReplayDocument(t, "codex", "<{}")
+	err := replay.Run(context.Background(), document, recording.Limits{}, "", in, out, -1)
 	require.Error(t, err)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	err = Run(ctx, d, recording.Limits{}, "", in, out, -1)
+	err = replay.Run(ctx, document, recording.Limits{}, "", in, out, -1)
 	require.ErrorIs(t, err, context.Canceled)
 }
 
@@ -122,7 +143,7 @@ func TestRunRejectsMissingProgressBeforeAllocatingProtocolFDs(t *testing.T) {
 	require.NoError(t, syscall.Close(missing))
 	// These free descriptor numbers would be reused by Run's input/output
 	// duplicates. A missing inherited fd must fail before those allocations.
-	err = Run(context.Background(), synthetic(t, "codex", "<{}"), recording.Limits{}, "", in, out, missing)
+	err = replay.Run(context.Background(), syntheticReplayDocument(t, "codex", "<{}"), recording.Limits{}, "", in, out, missing)
 	require.Error(t, err)
 	require.NoError(t, out.Close())
 	data, err := io.ReadAll(server)

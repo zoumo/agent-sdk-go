@@ -1,6 +1,6 @@
 //go:build darwin || linux
 
-package capture
+package protocol
 
 import (
 	"context"
@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/zoumo/agent-sdk-go/replay/internal/protocol/capture"
 )
 
 func TestFailureRetainsStderrWhenForwardingFails(t *testing.T) {
@@ -35,7 +37,7 @@ exit 7
 
 	done := make(chan error, 1)
 	go func() {
-		done <- Run(context.Background(), Options{
+		done <- capture.Run(context.Background(), capture.Options{
 			Output:         output,
 			CWD:            root,
 			Env:            []string{"PATH=" + os.Getenv("PATH")},
@@ -46,7 +48,7 @@ exit 7
 			StdinEOFAction: "close",
 			Timeout:        5 * time.Second,
 			CleanupTimeout: 2 * time.Second,
-		}, IO{In: input, Out: clientOut, Err: clientErr})
+		}, capture.IO{In: input, Out: clientOut, Err: clientErr})
 	}()
 
 	require.Eventually(t, func() bool {

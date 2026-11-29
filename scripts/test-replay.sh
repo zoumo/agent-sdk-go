@@ -6,11 +6,16 @@ if [[ "${BASH_SOURCE[0]}" != "$0" || "${1:-}" == --run ]]; then
   source scripts/offline-test.sh
 fi
 
-# In mixed packages, select local contracts by name and leave their complement
-# to component integration. Keep all subtests of each selected test or suite.
+# Component contracts stay beside their implementation. In mixed packages the
+# exact component list and the exact in-place integration exceptions are
+# registered separately; no layer infers ownership from a name complement.
 application_components=(
   TestPrepareRejectsInvalidInput TestExportRequiresAbsolutePaths TestRecordRejectsInvalidInput
   TestRecordRequiresStreamsBeforeExecution TestMockRejectsInvalidInput TestMockRequiresStreamsBeforeExecution
+)
+application_in_place=(
+  TestApplicationRecordPreflightOwnsTargetAndFixtureInputs
+  TestApplicationMockPreflightSelectsCurrentAndValidatesConnection
 )
 lifecycle_components=(
   TestFixtureValidateRejectsPriorSchemas TestToolIdentityValidatesExecutableAndEmbeddedUnions
@@ -18,21 +23,41 @@ lifecycle_components=(
   TestDescriptorReadersRejectPriorSchemas TestFixtureRootRelativeReferenceValidation
   TestFixtureReferenceRejectsSymlinkEscape TestFixedLayoutDerivation TestPackageReferencesRejectWrongBaseAndSymlinks
 )
-mock_components=(TestReplayFailureClass TestReplayOutcomeDeadlineAuthorityPreservesCauses TestReplayTimeoutPolicy)
-replay_components=(
-  TestCodexDuplexAndRawResponses TestCodexStrictFailures TestClaudeDuplexCancellationAndPayloadPreservation
-  TestClaudeStrictFailures TestFullObjectMatchingAndNumberLexemes TestCodexTestControls
-  TestTransportLimitsAndCompletionErrors TestPiRPCRebindsOnlyCommandIDs TestPiRPCRejectsInvalidContinuation
-  TestPiRPCRemapsBashEventsAndReplaysTimedDialog TestPiRPCAllowsIDReuseAfterResponse
+lifecycle_in_place=(
+  TestBuiltinMaterialPreservesOfficialCaptureOrigin
+  TestMockEvidenceExecutionFailureRequiresDiagnostic TestMockEvidenceReadersPreserveProcessCompatibility
+  TestMockEvidenceReadersRejectTampering TestMockEvidenceReadersRejectUnreadableFiles
+  TestMockPreparationSealsWithExecution
+  TestOfficialClaimBeforeNotificationCannotBecomeNoMaterial
+  TestOfficialSettlementRecoveryIsExactAndOpenIsReadOnly
+  TestPackageAggregateRejectsIdentityAndInventoryTampering
+  TestPackageCallerCoordinationCoversHostAfterAgentReturn TestPackageControlRejectsPriorAndUnknownSchemas
+  TestPackagePublicationBeforeMoveFailureKeepsOldCurrent
+  TestPackagePublicationCleanupFailuresKeepCommittedCurrent
+  TestPackagePublicationIndexFailureRecoversFromSealedExecution
+  TestPackagePublicationPartialAndLostNotification TestPackageRecordConnectionsCanCaptureConcurrently
+  TestPlanAndRecordingRejectIgnoredModelSelection TestPrepareClaudeStartupHistoryUsesPublishedRoute
+  TestPreparePublishesOnlyCompleteFixture TestStoppedLaunchAcceptsConfirmedExitWithoutRecheckingPID
 )
-capture_components=(
-  TestRunRejectsInvalidConfigurationWithoutCreatingOutput TestRawArtifactWriteFailureRetainsFailedEvidence
-  TestNativeWaitCanJoinAtCleanupDeadline
+mock_components=(TestReplayFailureClass TestReplayOutcomeDeadlineAuthorityPreservesCauses TestReplayTimeoutPolicy)
+mock_in_place=(
+  TestMockPhaseRejectsInvalidSources TestMockRejectsUnsupportedSourceFormat
+  TestReplayOutcomePreservesFactsAndReceipt TestReplayOutcomeReceiptCloseFailure
+  TestReplayOutcomeReceiptWriteFailurePreservesCause
 )
 official_components=(
   TestVerifyRejectsMissingFixture TestOfficialBusinessEvidenceRequiresExactCompleteSDKSuccess
   TestDriverRuntimeSeparatesAttemptLocations TestDriverRuntimeRejectsUnknownOrIncompleteConfiguration
   TestRunDriverRejectsRuntimeBeforeCreatingAttemptRoot
+)
+official_in_place=(
+  TestCollectPeerReferencesPreservesFailuresAndOneExecution
+  TestReadPeerReferenceAcceptsCompleteEvidence TestReadPeerReferenceBindsEveryNotificationField
+  TestReadPeerReferenceRejectsInvalidNotificationFraming
+  TestReadPeerReferenceRequiresExactDescriptorAndDurableResult
+  TestReadPeerReferenceRequiresMatchingDescriptorIdentityAndValidator
+  TestReadPeerReferenceRequiresOneDeclaredConnection TestReadPeerReferenceRequiresSettledProcess
+  TestRecordedWorkspaceUsesSealedIdentityWithoutOpeningOldOverlay
 )
 library_system=(
   TestLibraryPrepareOpenExportWithoutCLI TestLibraryExportReprepareAfterDeletingOriginalSources
@@ -44,25 +69,21 @@ go_components() {
   printf 'Replay component (%s)\n' "$offline_test_mode"
   offline_go_test "$offline_test_timeout" ./internal/replay/... ./replay/internal/builtin \
     ./replay/internal/catalog ./replay/internal/corpus ./replay/internal/history ./replay/internal/native \
-    ./replay/internal/protocol ./replay/internal/protocol/rawjson ./replay/internal/protocol/recording \
-    ./replay/internal/version
+    ./replay/internal/protocol ./replay/internal/protocol/capture ./replay/internal/protocol/rawjson \
+    ./replay/internal/protocol/recording ./replay/internal/protocol/replay ./replay/internal/version
   offline_go_test "$offline_test_timeout" -run "$(offline_test_names "${application_components[@]}")" ./replay/internal/application
   offline_go_test "$offline_test_timeout" -run "$(offline_test_names "${lifecycle_components[@]}")" ./replay/internal/lifecycle
   offline_go_test "$offline_test_timeout" -run "$(offline_test_names "${mock_components[@]}")" ./replay/internal/mock
-  offline_go_test "$offline_test_timeout" -run "$(offline_test_names "${replay_components[@]}")" ./replay/internal/protocol/replay
-  offline_go_test "$offline_test_timeout" -run "$(offline_test_names "${capture_components[@]}")" ./replay/internal/protocol/capture
   offline_go_test "$offline_test_timeout" -run "$(offline_test_names "${official_components[@]}")" ./replay/internal/official
 }
 
 go_component_integration() {
   printf 'Replay component integration (%s)\n' "$offline_test_mode"
   offline_go_test "$offline_test_timeout" ./replay/internal/integration/... ./replay/internal/record
-  offline_go_test "$offline_test_timeout" -skip "$(offline_test_names "${application_components[@]}")" ./replay/internal/application
-  offline_go_test "$offline_test_timeout" -skip "$(offline_test_names "${lifecycle_components[@]}")" ./replay/internal/lifecycle
-  offline_go_test "$offline_test_timeout" -skip "$(offline_test_names "${mock_components[@]}")" ./replay/internal/mock
-  offline_go_test "$offline_test_timeout" -skip "$(offline_test_names "${replay_components[@]}")" ./replay/internal/protocol/replay
-  offline_go_test "$offline_test_timeout" -skip "$(offline_test_names "${capture_components[@]}")" ./replay/internal/protocol/capture
-  offline_go_test "$offline_test_timeout" -skip "$(offline_test_names "${official_components[@]}")" ./replay/internal/official
+  offline_go_test "$offline_test_timeout" -run "$(offline_test_names "${application_in_place[@]}")" ./replay/internal/application
+  offline_go_test "$offline_test_timeout" -run "$(offline_test_names "${lifecycle_in_place[@]}")" ./replay/internal/lifecycle
+  offline_go_test "$offline_test_timeout" -run "$(offline_test_names "${mock_in_place[@]}")" ./replay/internal/mock
+  offline_go_test "$offline_test_timeout" -run "$(offline_test_names "${official_in_place[@]}")" ./replay/internal/official
   offline_go_test "$offline_test_timeout" -skip "$(offline_test_names "${library_system[@]}")" ./replay
   # The CLI and library exchange fixtures, materials, and process receipts.
   offline_go_test "$offline_test_timeout" -skip '^TestCLIArtifactModesAndReleaseSmoke$' ./tests/replay/build

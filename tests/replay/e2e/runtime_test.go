@@ -16,6 +16,7 @@ import (
 func TestClaudeHistoryMockCompletesWithoutNativeSessionFinalization(t *testing.T) {
 	for _, caseID := range []string{"SDK-CASE-016", "SDK-CASE-018", "SDK-CASE-019", "SDK-CASE-020", "SDK-CASE-029", "SDK-CASE-033", "SDK-CASE-034", "SDK-CASE-036"} {
 		t.Run(caseID, func(t *testing.T) {
+			t.Parallel()
 			_, _, env := isolatedCommands(t, t.TempDir(), "claude")
 			fixtureDir := prepareFixture(t, env, "--agent", "claude", "--case", caseID)
 			material := fixtureMaterialRoot(t, fixtureDir, obj(array(materialIndex(t, fixtureDir)["materials"])[0]))

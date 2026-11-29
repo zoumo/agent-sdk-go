@@ -196,6 +196,7 @@ func TestExportBuiltinRoundTrip(t *testing.T) {
 	for _, provider := range []string{"codex", "claude"} {
 		for _, caseID := range []string{"SDK-CASE-001", "SDK-CASE-037", "SDK-CASE-038"} {
 			t.Run(provider+"/"+caseID, func(t *testing.T) {
+				t.Parallel()
 				root := t.TempDir()
 				_, _, env := isolatedCommands(t, root, provider)
 				fixtureDir := prepareFixture(t, env, "--agent", provider, "--case", caseID)

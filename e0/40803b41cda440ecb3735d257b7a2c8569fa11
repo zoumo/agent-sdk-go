@@ -1,0 +1,101 @@
+agent/claude/tests/componentintegration/environment_process_test.go
+  s_24301889159942::t_cfe6a85bb38d4c 3
+agent/codex/tests/componentintegration/environment_process_test.go
+  s_24301889159942::t_e7db9b94d7cdd3 3
+agent/codex/tests/componentintegration/provider_test.go
+  s_24301889159942::t_cb33aba15754f1 1
+agent/pi/core_test.go
+  s_24301889159942::t_f58754c039b01f 16,157
+agent/pi/tests/pipeer/peer.go
+  s_24301889159942::t_517dd66b93ece1 1-181
+agent/pi/tests/system/system_test.go
+  s_24301889159942::t_e4d86693ecb1bd 1-218
+client/claude/tests/componentintegration/mock_cli_test.go
+  s_24301889159942::t_76bc5b7ea07187 2
+client/claude/tests/componentintegration/stream_test.go
+  s_24301889159942::t_279250636f0f97 1
+client/codex/scripts/test_ci_checks.py
+  s_24301889159942::t_d2fd698d37320f 360-417
+client/codex/tests/componentintegration/client_contract_test.go
+  s_24301889159942::t_38daeda9b862d5 1
+client/codex/tests/componentintegration/history_query_test.go
+  s_24301889159942::t_c066d272931635 1
+client/codex/tests/componentintegration/history_test.go
+  s_24301889159942::t_2bdb9cb86b94cf 1
+client/codex/tests/componentintegration/mock_cli_test.go
+  s_24301889159942::t_ef689a1491779a 2
+client/codex/tests/componentintegration/planned_case_contract_test.go
+  s_24301889159942::t_c878db27b0b5ff 1
+client/codex/tests/componentintegration/remote_backpressure_test.go
+  s_24301889159942::t_c6db53a330efac 1
+client/codex/tests/componentintegration/remote_coalescing_test.go
+  s_24301889159942::t_943b9ad91a3bb1 1
+client/codex/tests/componentintegration/remote_contract_test.go
+  s_24301889159942::t_2697bf7303243d 1
+client/codex/tests/componentintegration/remote_security_test.go
+  s_24301889159942::t_13f3a913379692 1
+client/codex/tests/componentintegration/request_contract_test.go
+  s_24301889159942::t_7ff8cb6136d49b 1,557
+client/codex/tests/componentintegration/resume_contract_test.go
+  s_24301889159942::t_374eb1cb8dc22d 1
+client/codex/tests/componentintegration/session_archive_test.go
+  s_24301889159942::t_c9b7a01a0485bc 1
+client/codex/tests/componentintegration/session_child_detail_test.go
+  s_24301889159942::t_17771392c1dc28 1
+client/codex/tests/componentintegration/session_config_test.go
+  s_24301889159942::t_b0c0259d8484d4 1
+client/codex/tests/componentintegration/session_discovery_test.go
+  s_24301889159942::t_1043d66ded5537 1
+client/codex/tests/componentintegration/session_feature_tool_test.go
+  s_24301889159942::t_6f4b06aa55e645 1
+client/codex/tests/componentintegration/session_held_approval_test.go
+  s_24301889159942::t_156f0c6e5def5d 1
+client/codex/tests/componentintegration/session_inject_test.go
+  s_24301889159942::t_a7030bfe60d2a1 1
+client/codex/tests/componentintegration/session_mcp_test.go
+  s_24301889159942::t_edc1cfe852e591 1
+client/codex/tests/componentintegration/session_native_regression_test.go
+  s_24301889159942::t_4b4dba7e75b667 1
+client/codex/tests/componentintegration/session_ownership_test.go
+  s_24301889159942::t_8f0febf412cb20 1
+client/codex/tests/componentintegration/session_protocol_peer_test.go
+  s_24301889159942::t_cf9a583bd2c3ec 1
+client/codex/tests/componentintegration/session_requests_test.go
+  s_24301889159942::t_8f11dacc4a7bbb 1
+client/codex/tests/componentintegration/session_resume_test.go
+  s_24301889159942::t_5abd74a869ccbf 1
+client/codex/tests/componentintegration/session_shell_env_test.go
+  s_24301889159942::t_6dd122ee8ccdff 1
+client/codex/tests/componentintegration/session_test.go
+  s_24301889159942::t_4a3120a54e922f 1
+client/codex/tests/componentintegration/stream_test.go
+  s_24301889159942::t_a93e5cfc18d298 1
+client/codex/tests/componentintegration/testify_observation_test.go
+  s_24301889159942::t_33c44cb3264566 1
+client/codex/tests/componentintegration/testify_transport_test.go
+  s_24301889159942::t_6b671e525b2c68 1
+client/codex/tests/componentintegration/trace_test.go
+  s_24301889159942::t_eead327e0f9af5 1
+client/codex/tests/componentintegration/turn_contract_test.go
+  s_24301889159942::t_dc7eb24a6f1939 1
+client/codex/trace_component_test.go
+  s_24301889159942::t_9c8b7c497bb2d4 1-35
+scripts/test-sdk.sh
+  s_24301889159942::t_2a99894380c740 87,94,101,114,116-118,132-133,136,139,145,148-150,166
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e040803b41cda440ecb3735d257b7a2c8569fa11",
+  "prompts": {},
+  "sessions": {
+    "s_24301889159942": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22626-b95f-7613-956b-ecd15d3ab0a5",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

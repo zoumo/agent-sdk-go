@@ -398,6 +398,43 @@ class OfflineScheduling(unittest.TestCase):
                                  ("system", "scenario", f"sdk:test:system:{lane}"))
                 self.assertIsNone(record["parent_id"])
 
+    def test_sdk_simulation_and_eof_select_exact_identities(self):
+        system_names = {
+            "TestSimulationCase", "TestAdoptedMaterialsRunCurrentSDKAndRetainFailures",
+            "TestCodexRemoteCaseRunsDeclaredMainAndProbe", "TestSDKRequestUsesLibraryOwnedStdio",
+            "TestSourceSuppressPolicyStillRunsAndComparesBothPolicies",
+            "TestSelectedRunsRetainProcessAndFinishFailures",
+        }
+        selections = {}
+        for mode in ("normal", "race"):
+            with self.subTest(mode=mode):
+                result, commands, _ = self.run_entry("test-sdk", "all", mode=mode)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                tests = self.go_tests(commands)
+                eof, = [args for args in tests
+                        if args[-1] == "./client/tests/componentintegration/replay"]
+                self.assertNotIn("-run", eof)
+                roots, = [args for args in tests if args[-2:] == ["./agent/tests", "./client/tests"]]
+                self.assertLess(tests.index(eof), tests.index(roots))
+                self.assertFalse(any("./tests/replay" in args for args in tests))
+
+                simulation = [args for args in tests if args[-1] == "./tests/simulation"]
+                self.assertEqual(len(simulation), 3)
+                pattern = lambda args: args[args.index("-run") + 1]
+                gate, = [args for args in simulation if pattern(args) == "^TestSimulationGate$"]
+                system, = [args for args in simulation if "TestSimulationCase" in pattern(args)]
+                component, = [args for args in simulation if args not in (gate, system)]
+                self.assertNotIn("-skip", component)
+                names = set(pattern(component)[2:-2].split("|"))
+                self.assertEqual(len(names), 38)
+                self.assertFalse(names & system_names)
+                self.assertNotIn("TestSimulationGate", names)
+                selections[mode] = [
+                    [arg for arg in args if not arg.startswith("-timeout=") and arg != "-race"]
+                    for args in tests
+                ]
+        self.assertEqual(selections["normal"], selections["race"])
+
     def test_summary_uses_full_layer_runs_and_recorded_revisions(self):
         self.timings.mkdir()
         first, second = "a" * 40, "b" * 40

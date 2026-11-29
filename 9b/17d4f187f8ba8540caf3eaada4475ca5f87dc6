@@ -1,0 +1,26 @@
+scripts/test-sdk.sh
+  s_cdebfecf830a33::t_2339bbdf69dcd0 124-147,174,178
+docs/testing.md
+  s_cdebfecf830a33::t_0ff5cf85faa4a3 76
+scripts/check-boundaries.sh
+  s_cdebfecf830a33::t_bee43b52ee9814 258-270
+client/codex/scripts/test_ci_checks.py
+  s_cdebfecf830a33::t_cdcc1a3856cdcb 428
+  s_cdebfecf830a33::t_0ad3428965ad9f 401-427,429-437
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9b17d4f187f8ba8540caf3eaada4475ca5f87dc6",
+  "prompts": {},
+  "sessions": {
+    "s_cdebfecf830a33": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22660-fb4e-7813-9f4a-9544017c2200",
+        "model": "auto/deepseek-v4.1-flash-1017"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

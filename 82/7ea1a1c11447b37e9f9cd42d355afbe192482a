@@ -1,0 +1,53 @@
+replay/internal/application/public_contracts_test.go
+  s_24301889159942::t_aa40a376fa44c9 1-195
+replay/internal/integration/lifecycle/builtin_material_test.go
+  s_24301889159942::t_8a75d2f609847e 1,13,29-33,35
+replay/internal/integration/lifecycle/fixture_helpers_test.go
+  s_24301889159942::t_4e454b1382a428 1-129
+replay/internal/integration/lifecycle/layout_contract_test.go
+  s_24301889159942::t_1a6921db98fe54 1-32
+replay/internal/integration/lifecycle/legacy_import_test.go
+  s_24301889159942::t_d6c565bf064b3f 1,12
+replay/internal/integration/lifecycle/mock_transaction_test.go
+  s_24301889159942::t_6565393218aa65 1,14
+replay/internal/integration/lifecycle/native_preparation_test.go
+  s_24301889159942::t_de545f2226c981 1,12
+replay/internal/integration/lifecycle/package_handoff_test.go
+  s_24301889159942::t_4ab5564c12ab34 1-215
+replay/internal/integration/lifecycle/plan_source_test.go
+  s_24301889159942::t_617e125de67747 1-33
+replay/internal/integration/lifecycle/prepare_contracts_test.go
+  s_24301889159942::t_e7db0d1e95c7ca 1-95
+replay/internal/integration/lifecycle/record_transaction_test.go
+  s_24301889159942::t_81b98891b209e9 1,17
+replay/internal/integration/lifecycle/source_contract_test.go
+  s_24301889159942::t_5954da84d0a2a7 1,9-10,18-22,25-29
+replay/internal/integration/official/driver_test.go
+  s_24301889159942::t_5e4055c55a9b2f 1-27
+replay/internal/integration/protocol/capture_failure_test.go
+  s_24301889159942::t_2417373a2b00cf 3,13-14,40,51
+replay/internal/integration/protocol/replay_transport_test.go
+  s_24301889159942::t_b455612e915a94 1,6,18,21-39,61,64,66,68,86,98,102,125-126,130,146
+replay/internal/lifecycle/record_transaction_commit_test.go
+  s_24301889159942::t_c723da4121a205 1-120
+replay/internal/lifecycle/transaction_helpers_test.go
+  s_24301889159942::t_0df0494a7e7792 1-320
+scripts/test-replay.sh
+  s_24301889159942::t_19c9ecbcaab518 9-11,16-19,26-40,42-46,53-61,72-73,83-86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "827ea1a1c11447b37e9f9cd42d355afbe192482a",
+  "prompts": {},
+  "sessions": {
+    "s_24301889159942": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22626-b95f-7613-956b-ecd15d3ab0a5",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

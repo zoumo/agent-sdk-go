@@ -201,6 +201,11 @@ func recordTransactionRequest(fixtureDir string, resultFD int) RecordRequest {
 	}
 }
 
+func runRecordTransaction(ctx context.Context, request RecordRequest, policy RecordPolicy) error {
+	_, err := RunRecord(ctx, request, policy)
+	return err
+}
+
 func assertRecordLockAvailable(t *testing.T, fixtureDir string) {
 	t.Helper()
 	lock, err := actionLock(fixtureDir, true)

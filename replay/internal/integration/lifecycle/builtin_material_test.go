@@ -1,4 +1,4 @@
-package lifecycle
+package lifecycle_test
 
 import (
 	"os"
@@ -10,6 +10,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 	"github.com/zoumo/agent-sdk-go/replay/internal/builtin"
 	"github.com/zoumo/agent-sdk-go/replay/internal/corpus"
+	. "github.com/zoumo/agent-sdk-go/replay/internal/lifecycle"
 )
 
 func TestBuiltinMaterialPreservesOfficialCaptureOrigin(t *testing.T) {
@@ -25,10 +26,13 @@ func TestBuiltinMaterialPreservesOfficialCaptureOrigin(t *testing.T) {
 				require.NoError(t, err)
 				var sealed corpus.OfficialOrigin
 				require.NoError(t, tool.ReadJSON(filepath.Join(core, "official-origin.json"), &sealed))
-				material, err := initialBuiltin(&Fixture{
-					AgentType: provider, Source: Source{Kind: "case", ID: caseID},
-				}, t.TempDir(), "fallback", []string{"main"})
+
+				fixtureDir := filepath.Join(t.TempDir(), "fixture")
+				fixture, err := Prepare(PrepareOptions{FixtureDir: fixtureDir, Agent: provider, Case: caseID})
 				require.NoError(t, err)
+				material, present, err := CurrentArtifact(fixtureDir, fixture)
+				require.NoError(t, err)
+				require.True(t, present)
 				require.Equal(t, &sealed, material.OfficialOrigin)
 				require.NoError(t, corpus.ValidateOfficialCapture(*material))
 				inventory, err := corpus.Inventory(material.Path, false)

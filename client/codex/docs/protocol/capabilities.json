@@ -37,8 +37,8 @@
         "$ref": "#/definitions/InitializeParams"
       },
       "checks": [
-        "client/codex/client_contract_test.go",
-        "client/codex/remote_contract_test.go"
+        "client/codex/tests/componentintegration/client_contract_test.go",
+        "client/codex/tests/componentintegration/remote_contract_test.go"
       ]
     },
     {
@@ -171,8 +171,8 @@
       },
       "checks": [
         "client/codex/types/protocol_test.go",
-        "client/codex/session_resume_test.go",
-        "client/codex/remote_contract_test.go"
+        "client/codex/tests/componentintegration/session_resume_test.go",
+        "client/codex/tests/componentintegration/remote_contract_test.go"
       ]
     },
     {
@@ -197,8 +197,8 @@
       },
       "checks": [
         "client/codex/types/resume_test.go",
-        "client/codex/resume_contract_test.go",
-        "client/codex/session_resume_test.go"
+        "client/codex/tests/componentintegration/resume_contract_test.go",
+        "client/codex/tests/componentintegration/session_resume_test.go"
       ]
     },
     {
@@ -243,7 +243,7 @@
         "$ref": "#/definitions/v2/ThreadArchiveParams"
       },
       "checks": [
-        "client/codex/session_archive_test.go"
+        "client/codex/tests/componentintegration/session_archive_test.go"
       ]
     },
     {
@@ -289,8 +289,8 @@
       },
       "checks": [
         "client/codex/types/resume_test.go",
-        "client/codex/session_ownership_test.go",
-        "client/codex/resume_contract_test.go"
+        "client/codex/tests/componentintegration/session_ownership_test.go",
+        "client/codex/tests/componentintegration/resume_contract_test.go"
       ]
     },
     {
@@ -683,7 +683,7 @@
         "$ref": "#/definitions/v2/ThreadSettingsUpdateParams"
       },
       "checks": [
-        "client/codex/session_config_test.go"
+        "client/codex/tests/componentintegration/session_config_test.go"
       ]
     },
     {
@@ -779,7 +779,7 @@
         "$ref": "#/definitions/v2/ThreadUnarchiveParams"
       },
       "checks": [
-        "client/codex/session_archive_test.go"
+        "client/codex/tests/componentintegration/session_archive_test.go"
       ]
     },
     {
@@ -941,8 +941,8 @@
         "$ref": "#/definitions/v2/ThreadListParams"
       },
       "checks": [
-        "client/codex/history_query_test.go",
-        "client/codex/session_discovery_test.go"
+        "client/codex/tests/componentintegration/history_query_test.go",
+        "client/codex/tests/componentintegration/session_discovery_test.go"
       ]
     },
     {
@@ -1233,7 +1233,7 @@
         "$ref": "#/definitions/v2/ThreadReadParams"
       },
       "checks": [
-        "client/codex/history_query_test.go"
+        "client/codex/tests/componentintegration/history_query_test.go"
       ]
     },
     {
@@ -1257,7 +1257,7 @@
         "$ref": "#/definitions/v2/ThreadTurnsListParams"
       },
       "checks": [
-        "client/codex/history_query_test.go"
+        "client/codex/tests/componentintegration/history_query_test.go"
       ]
     },
     {
@@ -1281,7 +1281,7 @@
         "$ref": "#/definitions/v2/ThreadItemsListParams"
       },
       "checks": [
-        "client/codex/history_query_test.go"
+        "client/codex/tests/componentintegration/history_query_test.go"
       ]
     },
     {
@@ -1305,7 +1305,7 @@
         "$ref": "#/definitions/v2/ThreadInjectItemsParams"
       },
       "checks": [
-        "client/codex/session_inject_test.go",
+        "client/codex/tests/componentintegration/session_inject_test.go",
         "agent/codex/inject_test.go",
         "agent/codex/inject_internal_test.go"
       ]
@@ -2000,7 +2000,7 @@
         "$ref": "#/definitions/v2/TurnStartParams"
       },
       "checks": [
-        "client/codex/turn_contract_test.go",
+        "client/codex/tests/componentintegration/turn_contract_test.go",
         "client/codex/types/turn_test.go"
       ]
     },
@@ -2064,8 +2064,8 @@
         "$ref": "#/definitions/v2/TurnInterruptParams"
       },
       "checks": [
-        "client/codex/turn_contract_test.go",
-        "client/codex/remote_contract_test.go"
+        "client/codex/tests/componentintegration/turn_contract_test.go",
+        "client/codex/tests/componentintegration/remote_contract_test.go"
       ]
     },
     {
@@ -3554,7 +3554,7 @@
       },
       "checks": [
         "client/codex/types/requests_test.go",
-        "client/codex/request_contract_test.go"
+        "client/codex/tests/componentintegration/request_contract_test.go"
       ]
     },
     {
@@ -3579,7 +3579,7 @@
       },
       "checks": [
         "client/codex/types/requests_test.go",
-        "client/codex/request_contract_test.go"
+        "client/codex/tests/componentintegration/request_contract_test.go"
       ]
     },
     {
@@ -3604,7 +3604,7 @@
       },
       "checks": [
         "client/codex/types/requests_test.go",
-        "client/codex/request_contract_test.go"
+        "client/codex/tests/componentintegration/request_contract_test.go"
       ]
     },
     {
@@ -3653,7 +3653,7 @@
       },
       "checks": [
         "client/codex/types/requests_test.go",
-        "client/codex/request_contract_test.go"
+        "client/codex/tests/componentintegration/request_contract_test.go"
       ]
     },
     {
@@ -3759,7 +3759,7 @@
       },
       "checks": [
         "client/codex/types/requests_test.go",
-        "client/codex/request_contract_test.go"
+        "client/codex/tests/componentintegration/request_contract_test.go"
       ]
     },
     {
@@ -3784,7 +3784,7 @@
       },
       "checks": [
         "client/codex/types/requests_test.go",
-        "client/codex/request_contract_test.go"
+        "client/codex/tests/componentintegration/request_contract_test.go"
       ]
     },
     {
@@ -3808,7 +3808,7 @@
       },
       "checks": [
         "client/codex/types/current_test.go",
-        "client/codex/turn_contract_test.go"
+        "client/codex/tests/componentintegration/turn_contract_test.go"
       ]
     },
     {
@@ -3831,7 +3831,7 @@
         "$ref": "#/definitions/v2/ThreadStartedNotification"
       },
       "checks": [
-        "client/codex/session_native_regression_test.go"
+        "client/codex/tests/componentintegration/session_native_regression_test.go"
       ]
     },
     {
@@ -3854,7 +3854,7 @@
         "$ref": "#/definitions/v2/ThreadStatusChangedNotification"
       },
       "checks": [
-        "client/codex/session_native_regression_test.go"
+        "client/codex/tests/componentintegration/session_native_regression_test.go"
       ]
     },
     {
@@ -4197,7 +4197,7 @@
         "$ref": "#/definitions/v2/ThreadSettingsUpdatedNotification"
       },
       "checks": [
-        "client/codex/session_config_test.go"
+        "client/codex/tests/componentintegration/session_config_test.go"
       ]
     },
     {
@@ -4220,7 +4220,7 @@
         "$ref": "#/definitions/v2/ThreadTokenUsageUpdatedNotification"
       },
       "checks": [
-        "client/codex/session_native_regression_test.go"
+        "client/codex/tests/componentintegration/session_native_regression_test.go"
       ]
     },
     {
@@ -4244,7 +4244,7 @@
       },
       "checks": [
         "client/codex/types/turn_test.go",
-        "client/codex/turn_contract_test.go"
+        "client/codex/tests/componentintegration/turn_contract_test.go"
       ]
     },
     {
@@ -4288,7 +4288,7 @@
       },
       "checks": [
         "client/codex/types/turn_test.go",
-        "client/codex/turn_contract_test.go"
+        "client/codex/tests/componentintegration/turn_contract_test.go"
       ]
     },
     {
@@ -4372,7 +4372,7 @@
       },
       "checks": [
         "client/codex/types/turn_test.go",
-        "client/codex/turn_contract_test.go"
+        "client/codex/tests/componentintegration/turn_contract_test.go"
       ]
     },
     {
@@ -4456,7 +4456,7 @@
       },
       "checks": [
         "client/codex/types/turn_test.go",
-        "client/codex/turn_contract_test.go"
+        "client/codex/tests/componentintegration/turn_contract_test.go"
       ]
     },
     {
@@ -4508,7 +4508,7 @@
       },
       "checks": [
         "client/codex/types/turn_test.go",
-        "client/codex/turn_contract_test.go"
+        "client/codex/tests/componentintegration/turn_contract_test.go"
       ]
     },
     {
@@ -4692,7 +4692,7 @@
       },
       "checks": [
         "client/codex/types/requests_test.go",
-        "client/codex/request_contract_test.go"
+        "client/codex/tests/componentintegration/request_contract_test.go"
       ]
     },
     {
@@ -4995,7 +4995,7 @@
         "$ref": "#/definitions/v2/ReasoningTextDeltaNotification"
       },
       "checks": [
-        "client/codex/session_native_regression_test.go"
+        "client/codex/tests/componentintegration/session_native_regression_test.go"
       ]
     },
     {
@@ -5551,8 +5551,8 @@
       "in_stable_schema": true,
       "in_experimental_schema": true,
       "checks": [
-        "client/codex/client_contract_test.go",
-        "client/codex/remote_contract_test.go"
+        "client/codex/tests/componentintegration/client_contract_test.go",
+        "client/codex/tests/componentintegration/remote_contract_test.go"
       ]
     }
   ],
@@ -5564,8 +5564,8 @@
       "source_line": 1,
       "description": "One request, response, error, or notification object. No jsonrpc member is emitted. Batch messages are not supported.",
       "checks": [
-        "client/codex/client_contract_test.go",
-        "client/codex/remote_contract_test.go"
+        "client/codex/tests/componentintegration/client_contract_test.go",
+        "client/codex/tests/componentintegration/remote_contract_test.go"
       ]
     },
     {
@@ -5575,8 +5575,8 @@
       "source_line": 14,
       "description": "Exact tagged string and signed 64-bit integer identifiers. Null, fractional, out-of-range, or malformed IDs are rejected.",
       "checks": [
-        "client/codex/client_contract_test.go",
-        "client/codex/remote_contract_test.go"
+        "client/codex/tests/componentintegration/client_contract_test.go",
+        "client/codex/tests/componentintegration/remote_contract_test.go"
       ]
     },
     {
@@ -5586,8 +5586,8 @@
       "source_line": 83,
       "description": "Preserve error code, message, and optional data without retry. Remote security exception: reflected explicitly supplied bearer credentials are redacted from diagnostic message/data/raw errors; affected raw JSON may be re-encoded. Unaffected raw errors, native error code and correlation remain unchanged.",
       "checks": [
-        "client/codex/client_contract_test.go",
-        "client/codex/remote_contract_test.go"
+        "client/codex/tests/componentintegration/client_contract_test.go",
+        "client/codex/tests/componentintegration/remote_contract_test.go"
       ]
     },
     {
@@ -5598,7 +5598,7 @@
       "description": "Session.Submit alone reads codex.WithTraceContext and writes a valid W3C carrier to the turn/start request envelope. Invalid or incomplete carriers are omitted without rejecting input. Raw Client.Call, StartThread and ResumeThread remain trace-free; provider span attribution and explicit turn/steer propagation are not certified.",
       "checks": [
         "client/codex/types/trace_context_test.go",
-        "client/codex/trace_test.go",
+        "client/codex/tests/componentintegration/trace_test.go",
         "agent/codex/trace_test.go"
       ]
     },
@@ -5617,7 +5617,7 @@
       "description": "One JSON envelope per newline-delimited stdin/stdout frame; blank-line handling is transport-specific. SDK applies finite frame limits.",
       "checks": [
         "client/codex/frame_transport_test.go",
-        "client/codex/client_contract_test.go"
+        "client/codex/tests/componentintegration/client_contract_test.go"
       ]
     },
     {
@@ -5627,7 +5627,7 @@
       "source_line": 1,
       "description": "SDK closes owned stdin, waits a bounded grace period, then kills and reaps only its child. No guarantee that an arbitrary descendant process exits.",
       "checks": [
-        "client/codex/client_contract_test.go"
+        "client/codex/tests/componentintegration/client_contract_test.go"
       ]
     },
     {
@@ -5637,7 +5637,7 @@
       "source_line": 232,
       "description": "NewRemote opens WS/WSS with explicit bearer-header authentication, verified TLS and fresh initialize/initialized. Exactly one JSON envelope per complete text message; no JSONL delimiter or batch. URL credentials/query/fragment, redirects, disabled TLS verification and ambient proxies are rejected/unused; non-loopback plaintext requires opt-in. Finite payload bounds and no reconnect/replay.",
       "checks": [
-        "client/codex/remote_security_test.go"
+        "client/codex/tests/componentintegration/remote_security_test.go"
       ]
     },
     {
@@ -5647,7 +5647,7 @@
       "source_line": 363,
       "description": "WebSocket library automatically replies to received Ping with its matching Pong payload while the SDK reader is active; no application heartbeat or ping API.",
       "checks": [
-        "client/codex/remote_security_test.go"
+        "client/codex/tests/componentintegration/remote_security_test.go"
       ]
     },
     {
@@ -5657,7 +5657,7 @@
       "source_line": 373,
       "description": "WebSocket control Pong is handled by the transport and never delivered as a JSON protocol event.",
       "checks": [
-        "client/codex/remote_security_test.go"
+        "client/codex/tests/componentintegration/remote_security_test.go"
       ]
     },
     {
@@ -5667,8 +5667,8 @@
       "source_line": 374,
       "description": "Received Close terminates this connection. Client Close releases only its socket and pending work, without service shutdown, process termination, reconnect or replay.",
       "checks": [
-        "client/codex/remote_contract_test.go",
-        "client/codex/remote_security_test.go"
+        "client/codex/tests/componentintegration/remote_contract_test.go",
+        "client/codex/tests/componentintegration/remote_security_test.go"
       ]
     },
     {
@@ -5678,7 +5678,7 @@
       "source_line": 375,
       "description": "No binary protocol or binary-message API. Official server drops unsupported inbound binary messages; this SDK rejects received binary data with an explicit terminal ErrProtocol instead of silently discarding it.",
       "checks": [
-        "client/codex/remote_security_test.go"
+        "client/codex/tests/componentintegration/remote_security_test.go"
       ]
     },
     {
@@ -5717,7 +5717,7 @@
       "description": "serverRequest/resolved matches native threadId and exact tagged requestId to an unanswered handle. Local Cancel and expiry send nothing; an admitted response cannot be retracted. No invented cancellation method or success inference.",
       "checks": [
         "client/codex/types/requests_test.go",
-        "client/codex/request_contract_test.go"
+        "client/codex/tests/componentintegration/request_contract_test.go"
       ]
     },
     {
@@ -5769,8 +5769,8 @@
       "source_line": 1131,
       "description": "Session.Receive preserves native order and duplicates for confirmed members independently of optional parent knowledge. Native fixed-version Thread parent/source and completed collab/Started activity evidence establish membership; communication alone does not infer parentage. Unknown ownership is bounded quarantine with coverage gaps and no later backfill. Raw/typed native values and actual IncomingRequest handles share the Session FIFO. No automatic child resume/start/recovery or aggregate completion/usage state. Shared native attachment references outlive individual overlapping observers. Source pin remains 0.162.1 / 092d3acd6bec3e3a14bdc7e7a2810ab628ab759d. All current Session evidence is offline/synthetic; original live/capture scopes remain unchanged. See ../../session.md.",
       "checks": [
-        "client/codex/session_native_regression_test.go",
-        "client/codex/session_discovery_test.go",
+        "client/codex/tests/componentintegration/session_native_regression_test.go",
+        "client/codex/tests/componentintegration/session_discovery_test.go",
         "client/codex/examples/observe-subagents-offline/main_test.go"
       ]
     }

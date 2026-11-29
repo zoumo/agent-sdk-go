@@ -222,7 +222,7 @@ SDK surfaces and inspected tests are not additional Go runtime coverage.
 
 ## Descendant evidence
 
-Auto-attach is best-effort. The [Session regression tests](../../session_native_regression_test.go)
+Auto-attach is best-effort. The [Session regression tests](../../tests/componentintegration/session_native_regression_test.go)
 exercise descendant identity and delivery with a local peer. The [Replay index](../../../../replay/data/index.json)
 identifies the recorded cases available for SDK simulation.
 Thread/item identity is native; SDK membership/coverage uses a separate Received

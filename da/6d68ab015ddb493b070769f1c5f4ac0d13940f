@@ -1,0 +1,56 @@
+tests/replay/system/library/portability_test.go
+  s_24301889159942::t_96a0bacc1f4ac3 1-119
+tests/replay/componentintegration/library/execution_report_test.go
+  s_24301889159942::t_96a0bacc1f4ac3 1-635
+internal/testsupport/replaylibrary/library.go
+  s_24301889159942::t_96a0bacc1f4ac3 1-433
+tests/replay/system/library/pi_test.go
+  s_24301889159942::t_96a0bacc1f4ac3 1-146
+tests/replay/componentintegration/library/mock_inprocess_test.go
+  s_24301889159942::t_96a0bacc1f4ac3 1-924
+tests/replay/componentintegration/library/record_test.go
+  s_24301889159942::t_96a0bacc1f4ac3 1-73
+tests/replay/system/library/prepare_export_test.go
+  s_24301889159942::t_96a0bacc1f4ac3 1-136
+tests/replay/system/library/testmain_test.go
+  s_24301889159942::t_96a0bacc1f4ac3 1-15
+tests/replay/componentintegration/library/portability_test.go
+  s_24301889159942::t_96a0bacc1f4ac3 1-102
+tests/replay/componentintegration/library/library_test.go
+  s_24301889159942::t_96a0bacc1f4ac3 1-339
+tests/replay/componentintegration/library/startmock_join_test.go
+  s_24301889159942::t_96a0bacc1f4ac3 1-440
+tests/replay/system/library/mock_test.go
+  s_24301889159942::t_96a0bacc1f4ac3 1-121
+tests/replay/system/library/record_test.go
+  s_24301889159942::t_96a0bacc1f4ac3 1-174
+replay/library_example_test.go
+  s_24301889159942::t_96a0bacc1f4ac3 1-15
+scripts/test-replay.sh
+  s_24301889159942::t_96a0bacc1f4ac3 81
+  s_24301889159942::t_be8fb512031636 88-89
+tests/replay/componentintegration/library/helpers_test.go
+  s_24301889159942::t_96a0bacc1f4ac3 1-34
+tests/replay/system/library/helpers_test.go
+  s_24301889159942::t_96a0bacc1f4ac3 1-80
+tests/replay/system/library/simple_mock_test.go
+  s_24301889159942::t_96a0bacc1f4ac3 1-59
+tests/replay/componentintegration/library/testmain_test.go
+  s_24301889159942::t_96a0bacc1f4ac3 1-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "da6d68ab015ddb493b070769f1c5f4ac0d13940f",
+  "prompts": {},
+  "sessions": {
+    "s_24301889159942": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22626-b95f-7613-956b-ecd15d3ab0a5",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

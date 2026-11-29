@@ -18,17 +18,19 @@ for shared in client/internal/lineage internal/queue internal/testsupport/mockte
   done <<< "$imports"
 done
 for native in codex claude; do
-  # Deliberately omit -test: native data packages have standard-library-only
-  # production implementation plus the shared mcp contract; assertion/suite
-  # libraries belong to tests.
+  # Deliberately omit -test: native data packages may use the standard library,
+  # shared JSON validation, and the Claude MCP contract. Test libraries belong
+  # to tests.
   deps=$(GOPROXY=off GOSUMDB=off go list -deps -f '{{if not .Standard}}{{.ImportPath}}{{end}}' "./client/$native/types" | sed '/^$/d')
   case "$native" in
     codex)
-      test "$deps" = "github.com/zoumo/agent-sdk-go/client/codex/types" ;;
+      test "$deps" = $'github.com/zoumo/agent-sdk-go/client/internal/strictjson\ngithub.com/zoumo/agent-sdk-go/client/codex/types' ;;
     claude)
-      test "$deps" = $'github.com/zoumo/agent-sdk-go/mcp\ngithub.com/zoumo/agent-sdk-go/client/claude/types' ;;
+      test "$deps" = $'github.com/zoumo/agent-sdk-go/client/internal/strictjson\ngithub.com/zoumo/agent-sdk-go/mcp\ngithub.com/zoumo/agent-sdk-go/client/claude/types' ;;
   esac
 done
+strictjson_deps=$(GOPROXY=off GOSUMDB=off go list -deps -f '{{if not .Standard}}{{.ImportPath}}{{end}}' ./client/internal/strictjson | sed '/^$/d')
+test "$strictjson_deps" = "$module/client/internal/strictjson"
 # The shared MCP value and validation package uses only the standard library.
 mcp_deps=$(GOPROXY=off GOSUMDB=off go list -deps -f '{{if not .Standard}}{{.ImportPath}}{{end}}' ./mcp | sed '/^$/d')
 test "$mcp_deps" = "github.com/zoumo/agent-sdk-go/mcp"

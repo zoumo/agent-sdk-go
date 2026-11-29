@@ -8,6 +8,8 @@ import (
 	"errors"
 	"fmt"
 	"unicode/utf8"
+
+	"github.com/zoumo/agent-sdk-go/client/internal/strictjson"
 )
 
 // AskUserQuestionInput is tool input, not a stream envelope or answer authority.
@@ -47,7 +49,7 @@ type QuestionAnswer struct {
 
 func (v *QuestionAnswer) UnmarshalJSON(data []byte) error {
 	*v = QuestionAnswer{}
-	if err := validateJSONDocument(data); err != nil {
+	if err := strictjson.Validate(data); err != nil {
 		return err
 	}
 	data = bytes.TrimSpace(data)

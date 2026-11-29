@@ -16,7 +16,7 @@ func TestFinalContractsLegacyCaptureAdmission(t *testing.T) {
 	python, err := exec.LookPath("python3")
 	require.NoError(t, err)
 	_, drivers, env := isolatedCommands(t, t.TempDir(), "claude")
-	driver := "#!" + python + "\n" + `
+	driver := `
 import json, pathlib, subprocess, sys
 request = json.loads(pathlib.Path(sys.argv[2]).read_text())
 runtime = json.loads(pathlib.Path(request['runtime']).read_text())
@@ -33,7 +33,7 @@ out = pathlib.Path(runtime['output'])
 (out / 'replay-report.json').write_text(json.dumps(report))
 (out / 'result.json').write_text(json.dumps({'status':'passed','sdk':report['officialSDK']}))
 `
-	require.NoError(t, os.WriteFile(filepath.Join(drivers, "agent-sdk-testify-claude"), []byte(driver), 0o700))
+	installPythonDriver(t, drivers, "claude", python, driver)
 	fixture := prepareFixture(t, env, "--agent", "claude", "--case", "SDK-CASE-001")
 	registry := materialIndex(t, fixture)
 	material := obj(array(registry["materials"])[0])
@@ -113,7 +113,7 @@ out = pathlib.Path(runtime['output'])
 		if status == "no-trigger" {
 			failedDriver = strings.Replace(driver, "peer = runtime['peer']", "sys.exit(0)", 1)
 		}
-		require.NoError(t, os.WriteFile(filepath.Join(drivers, "agent-sdk-testify-claude"), []byte(failedDriver), 0o700))
+		installPythonDriver(t, drivers, "claude", python, failedDriver)
 		failed := runTool(t, env, t.TempDir(), "", "official", "verify", "--fixture-dir", fixture, "--index", corpus.index, "--scenarios", corpus.scenarios, "--archive", corpus.archive)
 		require.Equal(t, 1, failed.code, failed.stderr)
 		require.Equal(t, indexBefore, readFile(t, corpus.index))

@@ -1,0 +1,21 @@
+replay/internal/integration/lifecycle/package_handoff_test.go
+  s_4eef9914b72fa1::t_aeb309e64e4a0b 1-215
+scripts/test-replay.sh
+  s_4eef9914b72fa1::t_56c4f3027efec2 33,37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7ced1073dd5084a7b2da1340e58f1ab16226c12b",
+  "prompts": {},
+  "sessions": {
+    "s_4eef9914b72fa1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22661-0743-7303-9963-f4e0e9e3914d",
+        "model": "auto/deepseek-v4.1-flash-1017"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

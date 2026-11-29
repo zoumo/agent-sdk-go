@@ -1,0 +1,24 @@
+replay/internal/lifecycle/transaction_helpers_test.go
+  s_4eef9914b72fa1::t_ea88371fc27eb1 204-208
+replay/internal/lifecycle/record_transaction_commit_test.go
+  s_4eef9914b72fa1::t_8567fe5957c5b1 7,111
+  s_4eef9914b72fa1::t_ea88371fc27eb1 1-6,8-110,112-120
+scripts/test-replay.sh
+  s_4eef9914b72fa1::t_ea88371fc27eb1 39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "607f605085da34fc5d65ce40586c089ef63cc2c1",
+  "prompts": {},
+  "sessions": {
+    "s_4eef9914b72fa1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22661-0743-7303-9963-f4e0e9e3914d",
+        "model": "auto/deepseek-v4.1-flash-1017"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

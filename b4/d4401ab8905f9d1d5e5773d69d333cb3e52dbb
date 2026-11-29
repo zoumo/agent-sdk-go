@@ -1,0 +1,25 @@
+client/codex/scripts/test_ci_checks.py
+  s_282192092a210a::t_c4d9373dd2e426 377-384
+tests/replay/system/build/cli_test.go
+  s_282192092a210a::t_ea2b64865a7f11 1-59
+replay/docs/development.md
+  s_282192092a210a::t_c4d9373dd2e426 131-132
+scripts/test-replay.sh
+  s_282192092a210a::t_ea2b64865a7f11 68,74-75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b4d4401ab8905f9d1d5e5773d69d333cb3e52dbb",
+  "prompts": {},
+  "sessions": {
+    "s_282192092a210a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22660-feb6-71c0-98dc-8d18d30b5654",
+        "model": "auto/deepseek-v4.1-flash-1017"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

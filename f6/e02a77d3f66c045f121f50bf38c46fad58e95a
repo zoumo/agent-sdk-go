@@ -1,0 +1,21 @@
+client/codex/docs/protocol/README.md
+  s_24301889159942::t_6d617f5de359d2 225
+client/codex/docs/protocol/capabilities.json
+  s_24301889159942::t_3a5a4d6d40b95d 40-41,174-175,200-201,246,292-293,686,782,944-945,1236,1260,1284,1308,2003,2067-2068,3557,3582,3607,3656,3762,3787,3811,3834,3857,4200,4223,4247,4291,4375,4459,4511,4695,4998,5554-5555,5567-5568,5578-5579,5589-5590,5601,5620,5630,5640,5650,5660,5670-5671,5681,5720,5772-5773
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f6e02a77d3f66c045f121f50bf38c46fad58e95a",
+  "prompts": {},
+  "sessions": {
+    "s_24301889159942": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22626-b95f-7613-956b-ecd15d3ab0a5",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

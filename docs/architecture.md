@@ -99,6 +99,10 @@ The [architecture decision](adr/0007-sdk-replay-package-ownership.md) defines pa
   identity, fallback time, validation and error classification. It may depend on
   the standard library, `agent` and `internal/uuidv4`; adapter-specific payload
   conversion and Meta/raw extraction stay in each adapter.
+- `internal/uuidv4` generates UUIDv4 strings for the unified adapters and their
+  event-envelope and interaction-ledger packages. It is the sole production
+  importer of [google/uuid](https://github.com/google/uuid). The public `agent`
+  contract and native clients remain independent of this dependency.
 - Native parsing, unknown data, aliases, execution identities, transport and
   process lifecycle stay with each native SDK. Session state ownership and
   internal coordination live in the [Session module design](../client/docs/session.md).

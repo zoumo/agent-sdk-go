@@ -62,20 +62,6 @@ func prepareRecordTransactionFixture(t *testing.T) string {
 	return fixtureDir
 }
 
-func prepareMultiRecordTransactionFixture(t *testing.T) string {
-	t.Helper()
-	root := t.TempDir()
-	home := filepath.Join(root, "home")
-	config := filepath.Join(root, "config")
-	require.NoError(t, os.MkdirAll(home, 0o700))
-	require.NoError(t, os.MkdirAll(config, 0o700))
-	require.NoError(t, os.WriteFile(filepath.Join(config, "auth.json"), []byte("{\"syntheticToken\":\"private\"}\n"), 0o600))
-	fixtureDir := filepath.Join(root, "fixture")
-	_, err := Prepare(PrepareOptions{FixtureDir: fixtureDir, Agent: "codex", Case: "SDK-CASE-032"})
-	require.NoError(t, err)
-	return fixtureDir
-}
-
 func successfulRecordPolicy(t *testing.T, packages *int) recordPolicyFunc {
 	t.Helper()
 	return recordPolicyFunc{

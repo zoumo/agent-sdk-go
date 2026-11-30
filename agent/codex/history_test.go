@@ -136,8 +136,45 @@ func TestResumeWithReplayCursorBoundaryAndLiveContinuation(t *testing.T) {
 	require.ErrorIs(t, err, io.EOF)
 }
 
+func TestResumeWithReplayChangedAnchorKeepsUpperBound(t *testing.T) {
+	const prefix = `{"turnId":"earlier","item":{"id":"reply","type":"agentMessage","text":"prefix"}}`
+	const later = `{"turnId":"t","item":{"id":"later","type":"agentMessage","text":"later"}}`
+	const withEvidence = `{"turnId":"t","future":9007199254740992,"item":{"id":"reply","type":"agentMessage","text":"saved"}}`
+	for _, tc := range []struct {
+		name, anchor, changed string
+		withPrefix            bool
+	}{
+		{"message", savedMessage, strings.Replace(savedMessage, "saved", "changed", 1), false},
+		{"native evidence after prefix", withEvidence, strings.Replace(withEvidence, "9007199254740992", "9007199254740993", 1), true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := attachedHistoryPeer("paginated", `"itemsBackwardsCursor":"bound",`)
+			p.rpc("thread/items/list", boundaryParams, historyPage("null", tc.anchor))
+			entries := []string{tc.changed, later}
+			if tc.withPrefix {
+				entries = append([]string{prefix}, entries...)
+			}
+			p.rpc("thread/items/list", itemParams, historyPage(`"more"`, entries...))
+			ctx, s, h := p.open(t)
+			var records []agent.HistoryRecord
+			_, err := h.Read(ctx, func(_ context.Context, r agent.HistoryRecord) error {
+				records = append(records, r)
+				return nil
+			})
+			require.ErrorContains(t, err, "resume boundary item changed")
+			if tc.withPrefix {
+				require.Len(t, records, 1)
+				assert.JSONEq(t, prefix, string(records[0].Native))
+			} else {
+				assert.Empty(t, records)
+			}
+			require.NoError(t, s.Close(ctx))
+		})
+	}
+}
+
 func TestResumeWithReplayReadFailures(t *testing.T) {
-	for _, mode := range []string{"unresolved boundary", "boundary not reached", "missing cursor", "repeated cursor", "wrong parent", "read drift", "consumer", "cancel", "closed", "empty", "unknown content"} {
+	for _, mode := range []string{"unresolved boundary", "missing boundary identity", "boundary not reached", "missing cursor", "repeated cursor", "wrong parent", "read drift", "consumer", "cancel", "closed", "empty", "unknown content"} {
 		t.Run(mode, func(t *testing.T) {
 			p := attachedHistoryPeer("paginated", `"itemsBackwardsCursor":"bound",`)
 			switch mode {
@@ -146,6 +183,8 @@ func TestResumeWithReplayReadFailures(t *testing.T) {
 				if mode == "empty" {
 					p.metadata()
 				}
+			case "missing boundary identity":
+				p.rpc("thread/items/list", boundaryParams, historyPage("null", strings.Replace(savedMessage, `"id":"reply"`, `"id":""`, 1)))
 			case "unresolved boundary":
 				p.rpc("thread/items/list", boundaryParams, historyPage("null"))
 			case "boundary not reached", "missing cursor", "repeated cursor", "unknown content":
@@ -205,6 +244,9 @@ func TestResumeWithReplayReadFailures(t *testing.T) {
 			case "cancel":
 				assert.ErrorIs(t, err, context.Canceled)
 				assert.Equal(t, 1, count)
+			case "missing boundary identity":
+				assert.ErrorContains(t, err, "resume cursor item has no identity")
+				assert.Zero(t, count)
 			case "read drift":
 				assert.ErrorContains(t, err, "changed")
 				assert.Equal(t, 1, count)

@@ -154,15 +154,19 @@ for name, relative in (
         shutil.copytree(testdata, target / 'testdata')
 for native in ('codex', 'claude'):
     code = (source / 'client' / native / 'README.md').read_text().split('```go\n', 1)[1].split('```', 1)[0]
+    if native == 'claude':
+        for symbol in (
+            'Handle().Answer',
+            'Handle().Input()',
+            'AskUserQuestionInput',
+            'QuestionAnswers',
+            'Observation.Reason',
+            'Stream.Delta',
+        ):
+            assert symbol in code, f'Claude README snippet missing {symbol}'
     target = pathlib.Path('docs') / native
     target.mkdir(parents=True)
     (target / 'main.go').write_text(code)
-comparison = (source / 'client/claude/README.md').read_text()
-section = comparison.split('## Go: configuration,', 1)[1]
-code = section.split('```go\n', 1)[1].split('```', 1)[0]
-target = pathlib.Path('docs/claude-configuration')
-target.mkdir(parents=True)
-(target / 'configuration.go').write_text('package configuration\nimport ("context"; "fmt"; "encoding/json"; claude "github.com/zoumo/agent-sdk-go/client/claude")\n' + code)
 PY
 go mod tidy
 go mod verify

@@ -81,11 +81,11 @@ status: stable
 | Codex 原生观察 | `toolName` | `provider` | `kind` |
 | --- | --- | --- | --- |
 | `commandExecution` 的来源为 `unifiedExecStartup` 或 `unifiedExecInteraction` | 分别为 `exec_command`、`write_stdin` | `agent` | `execute` |
-| 其他来源或缺少来源的 `commandExecution` | `commandExecution` | `agent` | `execute` |
+| `commandExecution` 的 `source` 为 `agent`、`userShell`、缺失或未知 | `commandExecution` | `agent` | `execute` |
 | `imageView`、`fileChange`、`webSearch` | 分别为 `view_image`、`fileChange`、`webSearch` | `agent` | 分别为 `read`、`edit`、`search` |
-| `sleep`、`imageGeneration`、`collabAgentToolCall` | 前两者保留原生类型；协作调用使用原生工具枚举值 | `agent` | `other` |
+| `sleep`、`imageGeneration`、`collabAgentToolCall` | 前两者保留原生类型；协作调用使用 `item.tool` 的原生枚举值 | `agent` | `other` |
 | `mcpToolCall` | 原生工具名 | 有 server 时为 `mcp:<server>`，否则为 `mcp` | `other` |
-| `dynamicToolCall`、`functionCallOutput` | 原生 namespace 与 tool 或 name 直接拼接，不加分隔符 | `dynamic` | `other` |
+| `dynamicToolCall`、`functionCallOutput` | 分别为 `namespace + tool` 和 `namespace + name`，直接拼接。namespace 为空时分别取 `tool` 和 `name` | `dynamic` | `other` |
 
 Claude 保留完整原生 `tool_use.name`。本地工具的 provider 为 `agent`。MCP 工具使用 `other`，有可靠 server 身份时使用 `mcp:<server>`。仅凭名称识别 server 时，去掉 `mcp__` 后必须恰有一个 `__` 分隔符且两侧非空。无法唯一拆分时使用 `mcp` 并保留完整工具名。
 

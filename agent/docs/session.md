@@ -222,7 +222,7 @@ capability 说明 adapter 接受该 Session 的进程环境 overlay，不说明 
   并覆盖或清理保留变量。SDK 不读取或改写这些 policy 字段，因此 `ShellEnv`
   不是“最终环境必含”保证。Codex 身份/控制变量不得由该字段设置；SDK 拒绝的
   保留名称是固定版本与已知后续版本的并集，精确列表和 native merge 规则见
-  [Codex 会话配置](../../client/docs/session.md#interface-codex-会话配置)。
+  [Codex 会话配置](../../harness/modules/client/session.md#interface-codex-会话配置)。
 - Codex 的该策略只影响它启动的 shell / unified-exec 类子进程，不修改
   app-server 自身环境，也不保证 MCP server、hook 或其他任意子进程继承。
 - `ShellEnv` 只在 `Open`/`Resume` 时生效。Codex 已加载或运行中的 thread 可能
@@ -424,7 +424,7 @@ Claude 的运行时 effort 必须通过原生 `claude` 包提供的
 
 `SessionConfig` 和 `ConfigID` 仅承载模型与 effort。创建和恢复的权限由
 `OpenOptions.PermissionPreset` 设置，原生权限字段由具体 adapter 接收。见
-[权限预设 ADR](../../docs/adr/0005-session-permission-presets.md)。
+[权限预设 ADR](../../harness/adr/0005-session-permission-presets.md)。
 
 ### 能力与功能
 
@@ -467,12 +467,12 @@ Go 的 `ContentBlock.EmbeddedResource` 分支对应 JSON 的 `type: "resource"`�
 `Input.Content` 不能为空。`StartOrSteer` 在写入前校验所有块，并按原顺序编码。
 任一块缺少原生映射时，整个输入返回 `unsupported`。两端均拒绝带 annotations 的块。
 
-各类型的原生输入映射和链接默认行为见 [ADR 0006](../../docs/adr/0006-structured-prompt-content.md)。
+各类型的原生输入映射和链接默认行为见 [ADR 0006](../../harness/adr/0006-structured-prompt-content.md)。
 能力位表示适配器可以编码该类内容。原生端及其模型决定是否接受和读取内容。
 
 Claude 观察到同时含文本和 `tool_result` 的原生 user frame 时，整帧报告
 `user_message_mixed_content_unsupported`。纯文本数组作为一个 `UserMessage.Content`
-交付，纯工具结果数组按工具结果交付。[Claude 混合内容 ADR](../../docs/adr/0001-claude-mixed-user-content.md)
+交付，纯工具结果数组按工具结果交付。[Claude 混合内容 ADR](../../harness/adr/0001-claude-mixed-user-content.md)
 
 ## Prompt trace
 

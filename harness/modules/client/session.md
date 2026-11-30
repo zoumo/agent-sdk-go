@@ -12,32 +12,32 @@ tags: [codex, claude, session, events]
 
 应用需要打开一个长期主会话，持续消费原生事实，随时提交输入、回答请求及控制执行，最后释放自己拥有的资源。Session Module 隐藏连接初始化、身份固定、事件分流、请求关联与清理的协调。调用方无需拼装订阅、独立审批回调。
 
-行为目标来自[通用架构](architecture.md)和[共同故事](../../docs/sdk/validation-cases.md#stories-sdk-用户故事)。本页规定项目内的逻辑 Module 与 Interface，不要求每一项成为一个包或公开接口。两个原生 SDK 独立实现；一致的操作概念不建立根通用客户端或跨原生协议的回答状态机。
+行为目标来自[通用架构](design.md)和共同故事。本页规定项目内的逻辑 Module 与 Interface，不要求每一项成为一个包或公开接口。两个原生 SDK 独立实现；一致的操作概念不建立根通用客户端或跨原生协议的回答状态机。
 
 ## 内部 Module 与状态所有权
 
 | Module | 隐藏的复杂度与唯一拥有状态 | Seam 与依赖 |
 |---|---|---|
-| 原生协议 | 编解码、未知字段与变体、原始数据和固定版本语义 | 纯计算；types 生产依赖仅标准库。 |
+| 原生协议 | 编解码、未知字段与变体、原始数据和固定版本语义 | 值的编解码不执行 I/O，也不授予回答请求的权限。 |
 | 原生交互 | 读写、请求关联、已发送或结果未知、连接故障、自有进程或 socket 回收 | 原生 I/O 的私有 seam；生产传输和离线对端是实际 Adapter。控制处理不依赖 Receive。 |
 | Session | 主身份、唯一 FIFO、会话范围注册、事件与请求交付、交互终止 | 外部 seam 是公开 Interface；内部组合原生交互和记录读取。 |
 | 请求权限 | 原 request ID、交互身份、有效性、取消与单次回答 | 由原生交互持有权威 registry；Session 交付同一句柄，关闭按所属 Session 失效；观察范围重叠不产生第二份回答权。 |
-| 观察证据 | 成员集合、可选父级、已验证别名、覆盖缺口 | 原生 Adapter 解释证据；纯父级校验可用 client/internal/lineage，不能决定全部成员资格。 |
+| 观察证据 | 成员集合、可选父级、已验证别名、覆盖缺口 | 原生 Adapter 解释证据；父级校验只验证已知关系，成员资格需要独立的原生证据。 |
 | 原生记录读取 | 主链选择、分页、快照校验、子记录发现、访问和资源限制 | 本地文件和原生查询分别使用必要的私有 seam；不拥有恢复或回答权限。 |
 
 这些职责可在同一个原生 SDK 内组合，不为单个函数建立通用插件框架。共享机械 Module 不认识原生协议、Session 身份或权限。连接拥有 Session 注册及未归属隔离材料；Session 拥有自己的交付状态。外部显式共享连接时，关闭一个 Session 不关闭其他 Session 或整个连接。自有进程的 Session 则承担进程回收。
 
 ## 验收与测试 seam
 
-真实使用流程见[共同验收](../../docs/sdk/validation-cases.md#流程语义)。
+对每个原生客户端分别验证打开、提交、观察交付、处理原始请求和关闭。
 
-采用公开 Interface 验证上述行为；必要的私有 seam 只控制原生对端、存储、时钟和故障。原生进程与外部运行时属于真实外部依赖，离线 Adapter 必须依据固定原生协议；不能用测试自创语义证明兼容。原生编解码、写入歧义、并发权限及快照完整性回归仍单独保留。替换只断言旧组织方式的测试，不叠加另一套长期故事框架，遵循[测试规则](../../docs/testing-standards.md)。
+采用公开 Interface 验证上述行为；必要的私有 seam 只控制原生对端、存储、时钟和故障。原生进程与外部运行时属于真实外部依赖，离线 Adapter 必须依据固定原生协议；不能用测试自创语义证明兼容。原生编解码、写入歧义、并发权限及快照完整性回归仍单独保留。替换只断言旧组织方式的测试，不叠加另一套长期故事框架，遵循[测试规则](../../principles/testing.md)。
 
 <a id="interface-原生-session-公开-interface"></a>
 
 ## 原生 Session 公开 Interface
 
-以下为公开接口目标，不声明现有导出 API 已全部实现。两个运行时包各自声明具体 Go struct 和方法，不新增根接口、通用客户端或另一套运行模型。`types` 仅放无权限的原生值。下列签名中的配套值由本节定义其必要字段；原生类型名称沿各包 schema 命名，不要求两端类型可互换。
+以下为公开接口目标，不声明现有导出 API 已全部实现。Codex 与 Claude 原生客户端各自声明具体 Go struct 和方法，不新增根接口、通用客户端或另一套运行模型。`types` 仅放无权限的原生值。下列签名中的配套值由本节定义其必要字段；原生类型名称沿各包 schema 命名，不要求两端类型可互换。
 
 <a id="interface-session-与交付值"></a>
 
@@ -63,7 +63,7 @@ Codex `SessionOptions.Resume *types.ThreadResumeParams` 显式选择已有 threa
 
 `Session.ResumeResponse()` 独立返回原生恢复应答及其中的保存内容；新建时无恢复应答，恢复时无 StartResponse。保存的 turns 不转换为实时 Receive 事件，不建立子成员或旧审批权限。恢复后的 Submit、Receive、ListSubagents 使用同一个主身份；ListSubagents 仅发现保存关联。恢复是显式原生操作，保留其附着与执行副作用，不承诺纯订阅、自动重连或补齐断线期间事件。
 
-两个 `*Session` 提供以下公开方法；同名配套类型位于各自运行时包。Codex Session
+两个 `*Session` 提供以下公开方法；同名配套类型位于各自的原生客户端包。Codex Session
 另有 `Archive`/`Unarchive`，Claude Session 不提供这两个方法。
 
 ```go
@@ -160,7 +160,7 @@ func TraceContextFromContext(ctx context.Context) (TraceContext, bool)
 ```
 
 `Session.Submit` 在原生写入前读取并复制 carrier，按
-[prompt trace 合同](../../agent/docs/session.md#prompt-trace)尽力校验 W3C 值。
+[prompt trace 合同](../../adr/0004-environment-and-trace-scopes.md#决策)尽力校验 W3C 值。
 无效 carrier 视为没有 prompt trace，不返回错误，也不阻止 user frame。存在
 有效 prompt trace，或此前 prompt 留下未恢复的 trace override 时，它先取得与
 `SetEffort` 共用的 settings/input 串行 gate；目标值已确定且与当前状态相同时
@@ -290,7 +290,7 @@ CLI 传递 `--strict-mcp-config`，但其企业策略兼容性、同名优先级
 
 这些是原生 Claude 能力。统一 Agent 层只采用 stdio 与 Streamable HTTP，不暴露
 旧式 SSE 或 `StrictMCPConfig`；其 Runtime/Session 合成规则见
-[统一 Agent MCP 配置](../../agent/docs/session.md#mcp-configuration)。
+[统一 Agent MCP 配置](../agent/design.md#打开与恢复配置)。
 
 <a id="interface-进程环境与-prompt-trace"></a>
 
@@ -325,9 +325,9 @@ Codex app-server 是一个共享进程，其 `Env` 对所有 Session 相同；Se
 合成完整 `[]string` 后写入现有 `SessionOptions.Env`。统一层仍把 Claude
 `ShellEnv` 视为 unsupported，不能因为 Session 恰好自有进程就把更宽作用域改名
 为 shell-only。详细 overlay 规则见
-[统一 Agent 环境配置](../../agent/docs/session.md#environment-configuration)。
+[统一 Agent 环境配置](../agent/design.md#打开与恢复配置)。
 
-Codex 原生包新增手写的 `types.W3cTraceContext`，保留 pinned `rpc.rs` 的 W3C
+Codex 原生包新增手写的 `types.W3cTraceContext`，保留 固定版本 Codex app-server 协议 的 W3C
 原文和 native optional 语义。该 envelope 类型不属于当前生成 schema 闭包：
 
 ```go
@@ -372,7 +372,7 @@ turn-level retarget；需要相同 trace 的多次输入必须由调用方复用
 合同。
 
 `types.W3cTraceContext` 的 W3C 语法规则以
-[prompt trace 合同](../../agent/docs/session.md#prompt-trace)为准。native 层在
+[prompt trace 合同](../../adr/0004-environment-and-trace-scopes.md#决策)为准。native 层在
 提交前提取并复制有效 carrier；低层 `StartThread`、`ResumeThread` 和
 `Client.Call` 等通用 request 不新增公开 trace 参数，也不能隐式传播 prompt
 trace。只有 `Session.Submit` 通过私有的 trace-aware call path 写 request
@@ -395,7 +395,7 @@ prompt 都可能读取当前值；已经启动的进程不保证更新。SDK 不
 
 ### 真实 IncomingRequest
 
-两个运行时分别定义 `IncomingRequest`，包含原生 request ID、method/subtype、完整 Raw/Params 及原来的权威回答句柄。提供 `Approve(ctx, nativeOptions)`、`Deny(ctx, nativeOptions)`、`Answer(ctx, nativeAnswer)` 和 `Context()`。nativeOptions/nativeAnswer 是各包按请求种类判别的具体值，不使用通用 map 建立共享回答状态机。不适用于该请求种类的操作在写前返回不支持/无效答案错误。
+两个原生客户端分别定义 `IncomingRequest`，包含原生 request ID、method/subtype、完整 Raw/Params 及原来的权威回答句柄。提供 `Approve(ctx, nativeOptions)`、`Deny(ctx, nativeOptions)`、`Answer(ctx, nativeAnswer)` 和 `Context()`。nativeOptions/nativeAnswer 是各包按请求种类判别的具体值，不使用通用 map 建立共享回答状态机。不适用于该请求种类的操作在写前返回不支持/无效答案错误。
 
 Codex 的适配覆盖 command execution、file change、permissions、原生 legacy approvals；Answer 对 tool/requestUserInput 保留 question ID 与答案数组。原生 scope、execpolicy/network amendment 等扩展按请求支持情况保留。RPC Reject（协议错误）不能映射成用户 Deny。Claude 的 Approve 保留 updatedInput/updatedPermissions，Deny 保留 message/interrupt，Answer 仅对真实 can_use_tool 请求中的问答工具保留题文键、问题列表和原生 updatedInput。
 
@@ -422,7 +422,7 @@ FIFO；已接纳的通知不会被跳过。返回错误表示结果无法交付�
 Receive 投影，不为非身份行增加缓存或日志。探针先核对原生已知/请求的主身份及
 启动 cwd；冲突时失败，未知主身份时据此固定观察根。成功后主身份不可漂移，
 已有关系和交付状态不重置。该投影不伪造 init、callback 或原生成员事件；调用方
-还须依据目标及[统一恢复合同](../../agent/claude/docs/session.md#claude-resume-identity)
+还须依据目标及[统一恢复合同](../claude/design.md#身份确认)
 核对身份和目录，并复核保存文件。
 
 <a id="claude-sessionstart-probe"></a>
@@ -472,7 +472,7 @@ callback ID 仍按现有 unsupported 控制规则处理。探针输入必须同�
 的事件、source、目标 Session ID、cwd 和 transcript 文件身份；仅通用
 lifecycle frame、错误 session/cwd/transcript、重复 callback 或未知 callback
 ID 都不构成成功身份证据。恢复身份的顺序、超时和创建后漂移由统一 Agent 的
-[Claude 恢复身份合同](../../agent/claude/docs/session.md#claude-resume-identity)维护；
+[Claude 恢复身份合同](../claude/design.md#身份确认)维护；
 本包只提供原生注册、应答和输入值。
 
 统一 `Core.Resume` 不注册此可选 hook 探针，而是使用只读 `get_status`。原生调用方
@@ -491,7 +491,7 @@ Claude SubagentQuery 使用本 Session 固定的 ConfigDir/cwd/main ID 与记录
 
 ### 错误语义
 
-以下分类在两个运行时分别以可判别错误实现，保留 native cause；名称可沿用已有原生错误类型，不要求共享枚举。
+以下分类在两个原生客户端分别以可判别错误实现，保留 native cause；名称可沿用已有原生错误类型，不要求共享枚举。
 
 | 分类 | 语义与可重试边界 |
 |---|---|
@@ -509,7 +509,7 @@ Claude SubagentQuery 使用本 Session 固定的 ConfigDir/cwd/main ID 与记录
 
 ## Event delivery
 
-所有权取舍见[通用架构](architecture.md#设计取舍)。
+所有权取舍见[通用架构](design.md#设计取舍)。
 
 <a id="delivery-接收范围与顺序"></a>
 
@@ -545,7 +545,7 @@ Close 幂等，清理不等待消费，清理错误不能覆盖首个交互终�
 
 ### FIFO 机械合同与资源
 
-internal/queue 只共享 FIFO 机械逻辑，直接使用根模块固定的 ChannX，不认识原生类型、关系或权限。每个 Session 一份实例，不按 Agent 分区，无第二份增长的派生事件 FIFO。命令握手及有界单记录 staging 不是独立 backlog。wrapper 的单一输入拥有者负责入队与关闭，保持取消和批量接受语义。
+每个 Session 独占一个 FIFO，队列只负责保持记录次序，不按 Agent 分区，无第二份增长的派生事件 FIFO。命令握手及有界单记录 staging 不是独立 backlog。唯一的入队方负责入队与关闭，保持取消和批量接受语义。
 
 内部 queue 的零值可用，nil 接收者和 nil 等待 context 返回明确错误。Close 拒绝新入队并允许排空；Abort 清除保留引用、唤醒等待者并收拢输入拥有者，可随 backlog 大小产生线性清理成本。首个终止原因保持稳定，清理诊断另行保留。
 
@@ -553,176 +553,6 @@ internal/queue 只共享 FIFO 机械逻辑，直接使用根模块固定的 Chan
 
 帧、请求、观察索引、隔离材料及历史读取各自有显式资源限制；错误不能静默截断已接受事实。父级图深度限制只约束父级知识，不是 Session 的预设观察层数。Call/Write 的单次操作超时与审批等待有效期分开，无默认 SDK 审批倒计时。
 
-内部 snapshot 的 pending 数量和调用者估算字节不是 heap 测量，且不包含已取出的 staging；ChannX 不提供的最旧记录时间保持不可用。不能以诊断估计声称总内存受限，也不因此新增公共 metrics Interface。
+内部 snapshot 的 pending 数量和调用者估算字节不是 heap 测量，且不包含已取出的 staging；无法观测最旧记录时间时，该值保持不可用。不能以诊断估计声称总内存受限，也不因此新增公共 metrics Interface。
 
-<a id="lineage-shared-relationship-rules"></a>
-
-## Shared relationship rules
-
-`client/internal/lineage` validates confirmed optional parent relationships. Each Session owns its parent graph separately from its membership evidence. The package imports only the standard library and has no event, protocol, creation, permission, transport or SDK type dependencies. Graph reachability proves only a known parent path, not the full extent of Session observation membership.
-
-Native adapters establish membership, identities, aliases and parent edges using version-supported evidence. An identity can be a confirmed member while its parent is unknown. Communication targets alone do not establish parentage; only evidence for the particular native operation may do so. No missing root edge or creation fact is invented. A conflict preserves the accepted parent; self-links and cycles are rejected even in components that have not reached a root. Ancestor queries include confirmed parents, nearest first.
-
-`Confirm` validates candidate vertices, edges, cycles and the maximum depth of
-every affected descendant chain before committing. Rejected candidates retain
-no vertex or relationship.
-`ConfirmRoot` also rolls back a newly observed root or root designation when its
-child edge is rejected. A newly
-arriving ancestor can exceed an existing descendant's depth, so admission checks
-the child's complete observed descendant subtree; maintained subtree heights
-cover unchanged chains. `Merge` atomically contracts two caller-confirmed equivalent
-identities, rewrites every descendant edge and removes the discarded vertex. It
-rejects conflicting parents, ancestor contraction and excessive resulting depth.
-Identity equivalence is established by the native adapter, never by the graph.
-
-The graph's integer limits are literal: zero relations permits no edge; zero depth permits only depth-zero vertices. Public native options document their own default mapping. Admission validates all affected chains atomically; a rejected orphan edge cannot reserve vertices.
-
-Graph, member, alias and request limits are distinct resources. Node accounting includes parent-only identities. Native adapters document count/byte limits and report rejected relationship evidence as a coverage/resource gap. A bounded parent index is not a preset maximum Session observation depth and cannot suppress already confirmed member events. It must not fabricate a root edge to fit a bound. If safe continued observation is impossible, termination is explicit and accepted events remain drainable.
-
-The native adapter owns identity equivalence, source provenance, creation interpretation, aliases and observation gaps. Unknown run identifiers remain opaque without fixed native comparison semantics. SDK relationship announcements may avoid duplicates; this does not authorize filtering native events by UUID or entity identity, or keeping an unbounded occurrence ledger on every root message.
-
-Answers require the original live native request handle. Relationship records carry context only; they do not grant answer, input or configuration authority. No TreeRecord or TreeEvent Interface is introduced. See [event delivery](#delivery-event-delivery) for acceptance, isolation and drain semantics.
-
-<a id="child-detail-可选子详细事件交付"></a>
-
-## 可选子详细事件交付
-
-本页规定 [子输出边界](architecture.md#子-agent-输出边界) 的确定性扩展合同，
-是实现目标，不声明 API 已提供。两原生包各自实现，不能新增根 Client/config wrapper。
-详细验收见下文，历史另见[子历史](history-query.md#children-claude-独立本地子历史)。
-
-<a id="child-detail-原生公开选项"></a>
-
-### 原生公开选项
-
-两包各自在运行时包声明以下值（不是共享类型，不进入 native wire types）：
-
-```go
-type ChildDetailPolicy string
-const (
-    ChildDetailPreserve ChildDetailPolicy = "preserve"
-    ChildDetailSuppress ChildDetailPolicy = "suppress"
-)
-// 新字段：SessionOptions.ChildDetailPolicy ChildDetailPolicy
-```
-
-空字符串和 preserve 完全等价；suppress 仅抑制下面白名单中的已确认 child detail。
-其他字符串（包括大小写变体）在进程启动、连接注册或 RPC 写入前返回包装本包
-ErrInvalidInput 的错误，不忽略、不 clamp、不回退。选项在 Open 前复制并固定，
-对该 Session 全部后续 Submit 和子成员生效，无 setter、自动切换或全连接策略。
-默认与现有帧交付及原生字段逐字兼容；调用者修改原 options 不改变 Session。
-
-| 原生入口 | 精确范围 |
-|---|---|
-| codex.Open(ctx, codex.SessionOptions{ChildDetailPolicy: …}) | 新建或显式 Resume 的 Session；Client 和 Stdio 两种连接所有权一致。共享 Client 上各 Session 独立。 |
-| codex.Client.ResumeThread(ctx, types.ThreadResumeParams) | 原生低层显式 resume 保持原签名，无 ChildDetailPolicy wire 字段，不新建 Session、不重设现有策略；其附着/执行副作用保留。Session 级恢复由 Open 的 Resume 参数选择，不通过此低层方法先恢复再附着。 |
-| claude.Open(ctx, claude.SessionOptions{ChildDetailPolicy: …}) | claude.Options 同名字段，经现有 SessionOptions 定义传递。零值创建和显式 ResumeID 均在 Open 固定策略；ResumeID 仍是原生恢复请求，不等于历史/纯订阅。 |
-| 两端 Client 原生读取、独立历史及诊断 | 不受该策略影响；无额外 child 输出参数。 |
-
-Claude 默认 initialize 显式发送 forwardSubagentText:true；调用方可用 Initialize 原生选项
-显式选择该字段的值或省略。ChildDetailPolicy 不改写这些初始化选项，不能因 suppress 改成
-false/省略。过滤不是源输出控制，不修改提示词、工具、原生内部结果回父或模型配置。
-省略详细交付不能承诺降低上游 token/运行费用、源帧大小或全部内存使用。
-
-<a id="child-detail-归属处理顺序及保护规则"></a>
-
-### 归属、处理顺序及保护规则
-
-先按[事件交付](#delivery-event-delivery)完成原生校验、所有权判断、控制 registry 更新和
-成员/关系/工具 alias/生命周期处理，再决定本帧是否进入唯一 FIFO。已确认 child
-指当时已确认 Session 成员且不是根；不要求完整父图。Codex 使用确认的 threadId；
-Claude 使用满足 SDK 最低版本要求的 live init、已确认 task 成员及 task/tool alias
-对应的 AssociationID；消息 agent_id 只能引用已确认 task，不能单独建立成员。
-任意 parent_tool_use_id、文本或路径猜测都不充分。版本范围由 SDK 统一门禁维护，
-关系与过滤不另设精确版本白名单。
-
-未知源/未知版本/解码错误/未知方法或变体均不因过滤丢弃；原已归属的保留，未归属的
-仍按原容量/到期规则隔离，不广播、不补投。foreign 诊断也不能当 child 删除。
-后续确认不重评旧帧、不把隔离材料回填 live。共享连接的回答权仍只有原 controller。
-
-以下事实始终保护，优先于所有白名单：
-
-- 所有真实审批、问题、工具调用请求的原始句柄、Raw/Params、取消/撤销/解决和控制响应；
-  单次回答、原 context 及 OutcomeUnknown 规则不变，不产生自动回答或 observer 权限。
-- 根/父原生工具结果，尤其 spawn/wait/Agent 子任务结果及失败；不能从结果文本猜成 child。
-- 原生身份/关系/创建或关联、任务开始、后台状态、完成、失败、取消、错误和 SDK 覆盖证据。
-  根结果、子工具完成、子任务 terminal 和后台停止仍是不同事实。
-- 一个帧同时携带上述事实与 detail，或携带未知语义时，保留整个帧。
-
-保留帧的 Raw、Params、原生 payload/unknown/omitted/null 和相对次序不变；不拆分、
-删字段、重新 marshal 或制造一个看似原始的帧。不制造 filtered 占位事件或第二队列。
-未知扩展字段默认视为 mixed，保留整帧；白名单只允许固定 schema 的已知字段集合。
-普通关联用 threadId/turnId/itemId/UUID，以及审阅版本中引用已确认 task 的消息
-agent_id 等字段不单独构成新关系事实；agent_id 与已知 tool alias 冲突时保留整帧。但原生
-身份扩展/任务 parent/终态字段构成保护事实。过滤发生在入队前，不能妨碍控制进展；
-Close 排空、Abort 放弃 backlog、取消等待、资源限制和原生处理顺序保持原合同。
-
-<a id="child-detail-codex-逐方法分类"></a>
-
-### Codex 逐方法分类
-
-下面是封闭白名单，要求已确认 child、成功通过该方法的固定 schema 形状校验（不要求已有 typed binding）、仅固定 schema 字段、无保护事实。
-未列方法一律保留，包括未来 delta。
-
-| 方法或 envelope | suppress 行为 |
-|---|---|
-| item/agentMessage/delta | 可抑制纯 delta。 |
-| item/reasoning/textDelta、item/reasoning/summaryTextDelta、item/reasoning/summaryPartAdded | 可抑制纯思考进度。 |
-| item/commandExecution/outputDelta、item/fileChange/outputDelta、item/mcpToolCall/progress | 可抑制纯工具进度；请求审批与结果不是进度。 |
-| item/started、item/completed（所有 item 变体） | 整帧保留：item 生命周期/工具结果；其中的全文可能仍可见。这是明确的过滤局限。 |
-| thread/*、turn/*、error、serverRequest/resolved、SDK Observation、IncomingRequest | 全保留；thread/started 与 collabAgentToolCall/subAgentActivity 关系处理照常。 |
-| 其他方法、未知 item/字段、DecodeError | 按现有归属保留/隔离，不推断为白名单。 |
-
-<a id="child-detail-claude-逐-envelope-分类"></a>
-
-### Claude 逐 envelope 分类
-
-同样只对已确认 child 且成功解析的封闭已知形状抑制。已知字段集以审阅的
-stream-json 版本为界，unknown content block/扩展一律 mixed。
-
-| envelope/内容 | suppress 行为 |
-|---|---|
-| assistant.message.content 全为 text/thinking/redacted_thinking；无 error、tool_use_result 或工具块 | 可抑制纯详细消息；已知 usage、stop_reason 是消息元数据，不等于任务 terminal。 |
-| stream_event.event.type=content_block_delta；delta.type 为 text_delta/thinking_delta/signature_delta/input_json_delta | 可抑制纯增量；input_json_delta 仅工具参数进度，不含控制请求。 |
-| stream_event 的 message_start/message_delta/message_stop/content_block_start/content_block_stop/ping 及未知 API 类型 | 保留整帧；边界/usage 等不会被误作任务完成，也不维护额外配对状态。 |
-| assistant 含 tool_use/server_tool_use 或未知块；user 含 tool_result；任何其他 user | 全保留，保留工具归属/结果和 mixed 内容。 |
-| system（包括 task_started/task_progress/task_notification/background_tasks_changed）、result、control_request/control_response/control_cancel_request、rate_limit_event、conversation_reset | 全保留。task_progress 可混有任务身份/状态，不做纯文本猜测。 |
-| 其他 envelope/字段、错误、unknown source | 按现有归属保留/隔离。 |
-
-本策略是尽力减少已审阅的纯 detail，并非 child 内容安全擦除接口；完整 item、mixed
-assistant、系统通知和未知帧仍可能含文字/思考/工具内容。调用者不得将其当脱敏保证。
-
-<a id="child-detail-专项验收"></a>
-
-### 专项验收
-
-合成检查通过两端公开 Receive 与原始 peer trace 验证过滤，不计为仿真 case 通过。
-
-| 场景 | 公开操作与独立预期 |
-|---|---|
-| 默认与固定策略 | 两原生 Open 未填/空/preserve 的输出逐帧相同；交付策略无新 wire 设置；Claude 默认 initialize 的 forwardSubagentText 为 true，显式 Initialize 配置独立于交付策略。非法值在 fake peer 收到启动/RPC 前拒绝。Claude ResumeID + 两策略仍固定本次策略；Codex 低层 ResumeThread 不接受 SDK 策略；Open 的 Resume 固定本次 Session 策略。 |
-| 纯详细帧 | 经原生关系确认后发送矩阵每个白名单方法/shape；preserve 交付，suppress 不交付。根同类帧照常。比较保留帧原始 bytes、来源、重复和 FIFO 相对次序，不能只统计条数。 |
-| 未知与混合帧 | child-before-confirmation 隔离且不回填；已入 Session 但来源不充分的帧保留。加入 unknown 字段/块、decode error、未列方法、known member unknown parent、sibling 和 foreign。mixed 详细+tool_result/关系/terminal/error 整帧与 Raw 不变；身份不从字符串猜。 |
-| 原请求权限 | 过滤开启时真实 child 原审批仍单次 Approve/Deny/Answer，保留取消 context、已答/撤销/终止和 OutcomeUnknown；观察及历史无回答权。普通 tool_use 不变成权限请求；未知来源请求保持原 registry 规则。 |
-| 生命周期 | 父 spawn/wait/Agent 结果、关系/身份及子成功/失败/取消保留。root terminal 后仍可 Receive 子 terminal；背景未触发不能断言后台完成。慢消费者不阻碍控制回复/取消；Close 排空，Abort 丢 backlog，无额外队列。 |
-
-三个证据 seam 分开：公开 Receive 判定过滤效果；原始 peer trace/录制原 bytes
-判定源输出及未改写；独立本地文件 API 判定 child saved content。合成 mock 检查不证明
-真实 child emitted/received/parent consumed。相同原始 capture
-分别跑默认/过滤可比较保留 ordinal 子序列，不重写原录制以伪装过滤输入。
-
-<a id="child-detail-真实拓扑与取证"></a>
-
-### 真实拓扑与取证
-
-以下拓扑规定需要观察的证据；执行与发布规则统一遵循[录制模块设计](../../tests/simulation/docs/design.md#story-官方-sdk-仿真测试)。
-
-- direct：root 请求 A 返回固定标记 ALPHA；记录创建证据、子文本、父工具结果和 terminal。
-- nested/parallel：root 请求 A、B，A 请求 C，分别只返回 ALPHA/BRAVO/CHARLIE；
-  记录每条实际父边、累计 attempts 和深度，不能从输出词推断成功创建。
-- parent-first/background：root 返回 ROOT，背景 A 后续返回 ALPHA；分别观察根结果、
-  父工具结果、子 terminal/失败和实际背景状态。按已冻结场景等待后续证据；等待结束或显式限制触发时报告缺口，不追加输入或重试强造。
-- Claude storage：对每次运行实际新建 child 文件、sidecar 与 wire trace 分别取证，
-  文件 agentID/父 UUID 用类型化映射关联；文件不存在/身份未知是缺口。
-
-能力已实现、原生版本不支持、条件未触发、认证或原生策略拒绝、显式限制触发、仅有合成证据与保留的真实片段分别报告。未观察到完成不是成功背景验证，未实际运行不是 live pass。
+子 Agent 的成员资格、父级关系与详细事件过滤见[子 Agent 观察与交付](child-observation.md#lineage-shared-relationship-rules)。

@@ -10,7 +10,7 @@ tags: [input, content-blocks, unified-agent]
 
 # 结构化 Prompt 的内容块与原生映射
 
-SDK 的 `ContentBlock` 取自 MCP 的五分支内容模型。`EmbeddedResource` 携带内嵌正文，`ResourceLink` 携带 URI 和资源描述。SDK 用这些类型表达有序 Prompt，由各适配器决定 `StartOrSteer` 的原生映射。[MCP `ContentBlock` schema](https://modelcontextprotocol.io/specification/2025-11-25/schema#contentblock)
+SDK 的 `ContentBlock` 取自 MCP 2025-11-25 版的五分支内容模型。`EmbeddedResource` 携带内嵌正文，`ResourceLink` 携带 URI 和资源描述。SDK 用这些类型表达有序 Prompt，由各适配器决定 `StartOrSteer` 的原生映射。[SDK 内容类型](../modules/agent/values.tsp)
 
 ## 资源链接默认作为文本
 
@@ -32,4 +32,4 @@ SDK 的 `ContentBlock` 取自 MCP 的五分支内容模型。`EmbeddedResource` 
 
 `resource_link.icons` 保留在内容块中供客户端展示。每个图标包含 `src` URI，可选 `mimeType`、`sizes` 和 `theme`，其中 `theme` 取值为 `light` 或 `dark`。其余链接元数据由调用方保留。
 
-[Go 类型](../../agent/input.go) · [Codex 编码](../../agent/codex/input.go) · [Claude 编码](../../agent/claude/input.go) · [输入合同](../../agent/docs/session.md#输入与内容块)
+[统一输入映射](../modules/agent/design.md#输入操作的-provider-实现)

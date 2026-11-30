@@ -53,15 +53,10 @@ hook、shell 或 trace。
 - Codex 的 JSON-RPC request envelope 有独立于 params 的 `trace` 字段，
   `turn/start` 可把该 carrier 关联到 request/内部提交 span。没有证据表明
   prompt trace 会自动变成 Bash 子进程的 `TRACEPARENT`。
-- 在 pinned Codex commit
-  `092d3acd6bec3e3a14bdc7e7a2810ab628ab759d` 中，`turn_start_inner` 通过
-  `start_or_steer_turn(...with_trace(...))` 传递 carrier，并可在 busy turn 上
-  被 Core 判为 `Steered`。该提交的 dispatch span 使用本次 carrier，
-  `codex.turn_input` span 记录既有 `turn.id`，但 `steer_input` 只把不带 trace
-  的 `TurnInput` 放入 active turn 队列；active turn task 及其后续模型/工具
-  工作继续使用原 trace。显式
-  `turn/steer` handler 在该版本没有把 envelope carrier 放入
-  `TurnInputRequest`，因此不属于 prompt trace 合同。
+- 在 Codex 版本 `092d3acd6bec3e3a14bdc7e7a2810ab628ab759d` 中，繁忙 turn 可把
+  `turn/start` 接纳为 steer。提交 span 使用本次 carrier，`codex.turn_input` 记录
+  既有 `turn.id`。输入进入活跃 turn 后，后续模型与工具工作继续使用该 turn 原有的
+  trace。该版本的显式 `turn/steer` 不传播 envelope carrier。
 - Claude CLI 在 stream-json 模式顺序处理输入，并可在自身内部队列中暂存尚未
   取走的 prompt；env 是 CLI 进程级可变状态，直到 prompt 被取走时才读取。这
   是 CLI 的输入队列，不是 SDK 新增的队列。多条输入快速写入时，后写入的 trace
@@ -148,7 +143,7 @@ transport 上的输入结果；实际 transport 写入失败或挂起遵循正�
 
 ## 外部依赖评估
 
-不直接依赖 OpenTelemetry 或其他 tracing SDK：
+作出本决策时，对直接依赖 OpenTelemetry 或其他 tracing SDK 的评估如下：
 
 - W3C `traceparent`/`tracestate` 的校验、context carrier 和 span seam 都可用
   标准库实现，不需要引入完整的 propagation、resource、exporter 和 SDK。
@@ -216,7 +211,5 @@ transport 上的输入结果；实际 transport 写入失败或挂起遵循正�
 
 ## 相关合同
 
-- [统一 Agent 设计](../../agent/docs/session.md#environment-configuration)
-- [Prompt trace](../../agent/docs/session.md#prompt-trace)
-- [原生 Session 设计](../../client/docs/session.md#interface-进程环境与-prompt-trace)
-- [共享术语](../../GLOSSARY.md)
+- [统一 Agent 设计](../modules/agent/design.md#打开与恢复配置)
+- [原生 Session 设计](../modules/client/session.md#interface-进程环境与-prompt-trace)

@@ -4,7 +4,7 @@ title: Claude mixed user content 明确不支持
 status: stable
 x-agent-sdk-go-decision-status: accepted
 x-agent-sdk-go-decision-date: "2026-11-08"
-description: "记录统一 Agent 接口对 Claude 文本与图片混合输入的支持边界。"
+description: "说明 Claude 的原生 user frame 同时含 text 和 tool_result 时，统一层如何报告条目身份缺口。"
 tags: [claude, input, unified-agent]
 ---
 
@@ -26,11 +26,10 @@ type MessagePayload struct {
 `Content` 可以包含多个块。问题不在统一 payload，而在 Claude adapter 如何把
 一个原生 user frame 映射为具有稳定 item 身份的 live 事件。
 
-Claude 官方 TypeScript 0.3.302 声明中的 `sdk.d.ts:6342` 显示
+Claude 官方 TypeScript 0.3.302 的消息合同中，
 `SDKUserMessage.message` 是 `MessageParam`；其 `content` 允许字符串或包含
 `text`、`tool_result` 等块的数组。协议类型因此允许 `text` 与 `tool_result`
-出现在同一个 user content 数组中。类型来源与版本固定记录见
-`client/claude/docs/type-sources.md`。
+出现在同一个 user content 数组中。
 
 此前 adapter 为该形状构造了逐 text segment 的拆分：每个 text segment 生成一个
 `user.message`，所有 segment 复用同一 message identity，并附加
@@ -39,7 +38,7 @@ Claude 官方 TypeScript 0.3.302 声明中的 `sdk.d.ts:6342` 显示
 
 ## 证据
 
-2026-11-08 对 `~/.claude/projects` 下 68 个 JSONL 文件做了只读扫描，共发现
+2026-11-08 对 本地 Claude 会话中的 68 个 JSONL 文件做了只读扫描，共发现
 307 条 `type=user` 记录。其中 196 条 content 是数组：
 
 - 112 条仅含 `text`；
@@ -48,7 +47,7 @@ Claude 官方 TypeScript 0.3.302 声明中的 `sdk.d.ts:6342` 显示
 - 0 条包含多个 `text` 块；
 - 0 条在 user content 顶层包含 `tool_use`。
 
-这是对当前真实 Claude 输出的观察，不是协议保证。以后若真实 CLI 产生 mixed
+这是对该次扫描的 Claude 输出的观察，不是协议保证。以后若真实 CLI 产生 mixed
 frame，仍应把它视为新的兼容性证据，而不是把本结论解释为“协议禁止”。
 
 ## 决策
@@ -85,6 +84,6 @@ segment 的原生身份，而不是把同一个 message ID 重复用于多个 it
 
 ## 相关合同
 
-- [统一 Agent 设计](../../harness/modules/agent/design.md)
-- Claude adapter 包文档：`agent/claude/doc.go`
-- Claude 类型来源：`client/claude/docs/type-sources.md`
+- [统一 Agent 设计](../modules/agent/design.md)
+- [Claude 条目身份](../modules/claude/item-identity.md)
+- [Claude 原生协议](../modules/claude/native-protocol.md)

@@ -251,7 +251,7 @@ package is the single configuration type used here, by Claude, and by the
 unified `agent` layer. It does not write the user `config.toml`, and low-level
 `Client.StartThread` / `Client.ResumeThread` remain native-only. The fixed merge
 and limitation contract is in the
-[native Session design](../docs/session.md#interface-codex-会话配置).
+[native Session design](../../harness/modules/client/session.md#interface-codex-会话配置).
 
 | SDK field | Native field |
 |---|---|
@@ -340,7 +340,7 @@ approvals and lifecycle facts intact. Complete items and mixed/unknown frames
 remain visible, with their original bytes. It is not content redaction or a
 token-cost control. The policy also applies to `Open` with explicit `Resume`
 parameters. Low-level `Client.ResumeThread` is unchanged. See the exact
-[method and shape contract](../docs/session.md#child-detail-可选子详细事件交付).
+[method and shape contract](../../harness/modules/client/child-observation.md#child-detail-可选子详细事件交付).
 `NativeIntegrationSuite/TestOptionalChildDetail/codex/F1`–`F5` validates synthetic
 public API delivery and original peer bytes; real child interoperability remains
 unverified.
@@ -586,14 +586,14 @@ item-view selection and omitted/null/value fields. Query availability depends on
 the server version/backend and stored history format. Metadata and saved items
 are not original notification/delta/approval logs or atomic snapshots. Remote
 queries use server storage and paths; local list may repair metadata unless
-`UseStateDbOnly` selects the native DB-only path. See [query boundaries](../docs/history-query.md#codex-原生接口)
+`UseStateDbOnly` selects the native DB-only path. See [query boundaries](../../harness/modules/client/history-query.md#codex-原生接口)
 and the [offline example](examples/history-query-offline).
 
 ## Offline examples and validation
 
 Run the root offline gate with Go 1.26 or newer. The offline
 examples use explicit synthetic peers and code-owned protocol inputs, never an
-installed agent. See the [Session contract](../docs/session.md) for lifecycle and resource limits.
+installed agent. See the [Session contract](../../harness/modules/client/session.md) for lifecycle and resource limits.
 
 Run from the repository root:
 

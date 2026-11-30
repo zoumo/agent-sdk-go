@@ -22,7 +22,7 @@ Claude Code `2.1.293` reports the startup permission mode in
 `initialize.response.current_permission_mode`. The read-only `get_settings`
 control reports merged Bash sandbox configuration at `response.effective.sandbox`.
 The Go adapter checks the effective values when opening or resuming a Session.
-[Permission presets](../../../docs/adr/0005-session-permission-presets.md) ·
+[Permission presets](../../../harness/adr/0005-session-permission-presets.md) ·
 [Claude sandboxing](https://code.claude.com/docs/en/sandboxing)
 
 Reproducible SHA256 of downloaded reference bytes:
@@ -143,5 +143,5 @@ and metadata preview selection from the MIT-licensed Python SDK 0.2.174,
 revision `0e89b298e771259378a6cd3734e00d323dff5703`. Child queries use the
 independent last-leaf child chain. The Go reader checks query scope, file limits,
 integrity and changes during reads. [Upstream algorithm](https://github.com/anthropics/claude-agent-sdk-python/blob/0e89b298e771259378a6cd3734e00d323dff5703/src/claude_agent_sdk/_internal/sessions.py#L1367) ·
-[Child-history contract](../../docs/history-query.md#children-claude-独立本地子历史) ·
+[Child-history contract](../../../harness/modules/client/history-query.md#children-claude-独立本地子历史) ·
 [MIT notice](../NOTICE)

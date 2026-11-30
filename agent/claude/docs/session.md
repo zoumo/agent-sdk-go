@@ -24,7 +24,7 @@ Claude 的进程启动要求稳定 CLI >= 2.1.293。Core 使用与 Session
 
 Claude Core 的 `Resume` 要求构造配置显式提供绝对 `ConfigDir`；恢复预检和
 复核使用该值，不从 `HOME`、环境变量或当前目录推断。原生只读探针及接收投影由
-[Claude 只读身份探针](../../../client/docs/session.md#claude-status-identity-probe)维护。
+[Claude 只读身份探针](../../../harness/modules/client/session.md#claude-status-identity-probe)维护。
 
 `Resume` 在启动原生进程前完成 metadata 预检：
 

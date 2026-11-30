@@ -91,7 +91,6 @@ StartOrSteer(ctx context.Context, input Input) (InputReceipt, error)
 
 ## 相关合同
 
-- [统一 Agent 设计](../../harness/modules/agent/design.md)
-- [原生 Session 设计](../../client/docs/session.md)
-- Codex adapter 包文档：`agent/codex/doc.go`
-- Claude adapter 包文档：`agent/claude/doc.go`
+- [统一 Agent 设计](../modules/agent/design.md)
+- [原生 Session 设计](../modules/client/session.md)
+- [统一实时事件](../modules/agent/events.md)

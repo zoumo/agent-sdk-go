@@ -36,7 +36,7 @@ saved ID, and stop. Follow the same lifecycle in your application.
 Read your adapter’s setup and capabilities in its package documentation.
 [Codex](codex/doc.go) · [Claude](claude/doc.go) · [Pi](pi/core.go)
 
-For provider-specific behavior, see the [Codex tool event mapping](codex/docs/tool-events.md) and [Claude session contract](claude/docs/session.md).
+For provider-specific behavior, see the [Codex tool event mapping](../harness/modules/agent/events.md#provider-映射) and [Claude session contract](claude/docs/session.md).
 
 Unified Claude `Open` returns the native session ID from `claim_session` before
 the first input. Local startup checks for a stable Claude CLI at version 2.1.293

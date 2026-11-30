@@ -5,9 +5,9 @@ status: stable
 description: "说明 SDK 共同验收的用户目标、回放流程、原生适配边界及其与可执行验收矩阵的关系。"
 tags: [acceptance, cases, simulation]
 sources:
-  - id: simulation-design
-    resource: "../../tests/simulation/docs/design.md"
-    title: "仿真设计与证据合同"
+  - id: testing
+    resource: "../principles/testing.md"
+    title: "SDK 与 Replay 的测试分层"
 ---
 
 # SDK 共同验收
@@ -16,7 +16,7 @@ sources:
 
 ## SDK 用户故事
 
-本文档定义 8 个真实用户目标及对应的验收条件。录制、回放和仿真用语见[共享词汇表](../../GLOSSARY.md)。
+本文档定义 8 个真实用户目标及对应的验收条件。录制保存一次真实交互，严格回放按录制匹配请求并返回原生响应，SDK 仿真通过公开接口执行 case 并检查业务结果。
 
 User story 表达完整使用目标，使用 `SDK-US-NNN`；验证 case 表达其中一条完整、可独立录制和回放的使用流程，使用独立的 `SDK-CASE-NNN`。不同输入类型、操作序列或原生行为可以形成不同 case；同一流程中的多条断言共同归属该 case。不能从 ID 的数字推断归属或驱动行为。
 
@@ -33,7 +33,7 @@ User story 表达完整使用目标，使用 `SDK-US-NNN`；验证 case 表达�
 | SDK-US-007 | 中断执行并关闭会话或连接 | SDK-CASE-030～SDK-CASE-032 |
 | SDK-US-008 | 独立发现并读取已有会话及子 Agent 保存内容 | SDK-CASE-033～SDK-CASE-036 |
 
-逐案输入与 Codex、Claude、Pi 的录制路径见[场景与绑定](../../replay/data/scenarios)。材料的采用及验证状态见[固定索引](../../replay/data/index.json)。
+每个 case 关联一个 story。Codex、Claude 和 Pi 分别声明该 case 的输入、录制路径和可用状态。材料的验证和采用遵循 [Replay 验证与采用](../modules/replay/verification.md)。
 
 <a id="stories-共同边界"></a>
 
@@ -48,9 +48,9 @@ User story 表达完整使用目标，使用 `SDK-US-NNN`；验证 case 表达�
 
 ## 验证 case
 
-以下 42 条完整流程分为 38 条必需能力与 4 条可选能力（003、025、026、038）。表中的能力要求来自共享 case 的 `required` 字段及各 provider 在 binding 中的覆盖值。
+以下 42 条完整流程分为 38 条必需能力与 4 条可选能力（003、025、026、038）。表中的 required 或 optional 是共同要求。括号标明特定 provider 的要求，例如 `required (claude optional)` 表示 Claude 的绑定将这项共同必需能力列为可选。
 
-Go SDK 的[仿真矩阵](../../tests/simulation/coverage.go)定义 SDK 门禁中每个 provider 的必需 case。必需 case 须使用合格录制，并通过 Go 公共接口业务断言、严格回放、完整消费和清理检查。可选 case 的业务缺口仍须报告，材料损坏或清理失败会阻断门禁。[固定录制门禁](../testing.md#run-the-fixed-recording-gate)
+Go SDK 的固定录制门禁单独按 provider 选择必需 case。Pi 的门禁覆盖首批已采用的官方录制，例如 038 在共同目录中可选，在 Pi 门禁中必需。必需 case 须使用合格录制，并通过 Go 公共接口业务断言、严格回放、完整消费和清理检查。可选 case 的业务缺口仍须报告，材料损坏或清理失败会阻断门禁。
 
 必需能力须有通过的业务证据；`planned`、`unsupported`、未触发或缺材料均不豁免。
 Codex 使用独立安装的 Rust driver 录制和验证，对等待审批的原 Thread 接收原生通知并核对控制回执。
@@ -202,10 +202,10 @@ model_reasoning_effort 证据，不能作为独立模式通过；保留材料并
 
 ## 用户故事的原生适配说明
 
-下表补充 Codex 与 Claude 的原生差异，SDK-US 列省略共同前缀。Pi 的 RPC 能力、扩展使用和限制见 [Pi 客户端](../../client/pi/README.md) 和 [Pi 场景绑定](../../replay/data/scenarios/bindings/pi.json)。
+下表补充 Codex 与 Claude 的原生差异，SDK-US 列省略共同前缀。Pi 的 RPC 能力、扩展使用和限制见 [Pi 原生协议](../modules/pi/native-protocol.md)。
 
 原生不支持、条件未触发、尚未实现和缺证据分别报告。共同目录中存在目标不代表每个
-原生版本支持它；原生参数或接入范围的拒绝须明确记录。调用和适配边界见[原生 Session](../../harness/modules/client/session.md)、[统一 Agent](../../harness/modules/agent/design.md) 和[历史查询](../../harness/modules/client/history-query.md)。
+原生版本支持它；原生参数或接入范围的拒绝须明确记录。调用和适配边界见[原生 Session](../modules/client/session.md)、[统一 Agent](../modules/agent/design.md) 和[历史查询](../modules/client/history-query.md)。
 
 | 原生适配主题 | 对应 SDK-US | 原生协议与参数说明 |
 |---|---|---|

@@ -143,7 +143,7 @@ be labeled real.
 The provider directories under `internal/testsupport/` contain synthetic protocol inputs for
 code integration tests, with semantic names rather than simulation case identities.
 Test-only peers and fault controls stay in test code, without a separate
-technical-check registry. Story/case scope follows the [case catalog](sdk/validation-cases.md).
+technical-check registry. Story/case scope follows the [case catalog](../harness/acceptance/validation-cases.md).
 
 Replay 的库入口读取显式提供的录制或合成输入；内置场景入口从随版本
 发布的合格材料中选择并准备资源。发布资格、环境和下游边界见

@@ -17,6 +17,7 @@ license: Apache-2.0
 | 原生 Session 如何交付事件、处理子 Agent、独立查询历史？ | [客户端设计](modules/client/design.md) · [Session](modules/client/session.md) · [子 Agent 观察](modules/client/child-observation.md) · [历史查询](modules/client/history-query.md) |
 | 各提供方的原生类型如何生成或维护？支持哪些版本与能力？ | [Claude](modules/claude/native-protocol.md) · [Codex](modules/codex/native-protocol.md) · [Pi](modules/pi/native-protocol.md) |
 | Replay 怎样采集、发布和回放原生交互？协议与业务各如何验收？ | [Replay 架构](modules/replay/design.md) · [录制](modules/replay/record.md) · [严格 mock](modules/replay/mock.md) · [验证与采用](modules/replay/verification.md) |
+| 如何划分用户故事和 case，各 provider 达成目标需要哪些证据？ | [SDK 共同验收](acceptance/validation-cases.md) |
 | 哪一层测试可以证明什么？ | [测试分层](principles/testing.md) |
 
 ## 架构决策

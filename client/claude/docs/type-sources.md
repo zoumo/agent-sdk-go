@@ -133,7 +133,7 @@ field. The control handler wraps the callback result in the success response
 for the outer request ID. The cancellation handler uses that same ID to abort
 the callback. The optional URL elicitation ID identifies the external flow.
 
-See the [SDK acceptance cases](../../../docs/sdk/validation-cases.md) and
+See the [SDK acceptance cases](../../../harness/acceptance/validation-cases.md) and
 [recording index](../../../replay/data/index.json) for coverage.
 
 ## Local history adaptation

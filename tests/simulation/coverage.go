@@ -28,7 +28,7 @@ type acceptanceCase struct {
 
 // This is the SDK-owned acceptance policy. Replay owns the scenarios,
 // bindings and recordings. Pi requires the first admitted official cohort.
-// For pass criteria, see docs/sdk/validation-cases.md.
+// For pass criteria, see harness/acceptance/validation-cases.md.
 var acceptanceCases = []acceptanceCase{
 	{ID: "SDK-CASE-001", PiRequired: true},
 	{ID: "SDK-CASE-002", PiRequired: true},

@@ -6,7 +6,7 @@ description: "Defines test layers, isolation requirements, and the evidence that
 tags: [testing, acceptance, development]
 sources:
   - id: acceptance-guide
-    resource: "sdk/validation-cases.md"
+    resource: "../harness/acceptance/validation-cases.md"
     title: "SDK acceptance guide"
   - id: istqb-test-levels
     resource: "https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf#page=29"
@@ -18,7 +18,7 @@ sources:
 Apply these rules to Go tests and generated Go tests. Execution commands and
 validation results are maintained separately and must reference these rules.
 Map each acceptance target to native evidence and public SDK checks. Report
-the outcomes from the corresponding test runs. [SDK acceptance guide](sdk/validation-cases.md)
+the outcomes from the corresponding test runs. [SDK acceptance guide](../harness/acceptance/validation-cases.md)
 
 ## 测试层级
 
@@ -26,7 +26,7 @@ the outcomes from the corresponding test runs. [SDK acceptance guide](sdk/valida
 
 ## 录制与仿真证据
 
-按[证据归属](../harness/principles/testing.md#证据如何归属)分别报告源录制、官方 driver 回放、当前 SDK 仿真和当前真实 Agent 接点。SDK 的用户目标与断言见[共同验收](sdk/validation-cases.md)。
+按[证据归属](../harness/principles/testing.md#证据如何归属)分别报告源录制、官方 driver 回放、当前 SDK 仿真和当前真实 Agent 接点。SDK 的用户目标与断言见[共同验收](../harness/acceptance/validation-cases.md)。
 
 ## 测试编写规则
 

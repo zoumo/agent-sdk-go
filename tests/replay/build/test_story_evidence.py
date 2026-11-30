@@ -39,8 +39,9 @@ class StoryEvidenceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             shutil.copytree(REPLAY / 'data/scenarios', root / 'replay/data/scenarios')
-            (root / 'docs/sdk').mkdir(parents=True)
-            shutil.copyfile(ROOT / 'docs/sdk/validation-cases.md', root / 'docs/sdk/validation-cases.md')
+            catalog = root / gate.CATALOG
+            catalog.parent.mkdir(parents=True)
+            shutil.copyfile(ROOT / gate.CATALOG, catalog)
             self.assertEqual([], gate.check_catalog(root))
             binding = root / 'replay/data/scenarios/bindings/codex.json'
             original = json.loads(binding.read_text())

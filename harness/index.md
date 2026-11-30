@@ -18,6 +18,7 @@ license: Apache-2.0
 * [Claude 实时条目身份](modules/claude/item-identity.md) - 说明原生 response、content block 和工具标识如何关联统一流里的增量和完整事件。
 * [Core 与 Session 接口](modules/agent/core.tsp) - 声明 Core 和 Session 的操作与回执。
 * [事件联合](modules/agent/events.tsp) - 声明实时事件信封与各类 payload。
+* [实时事件与内容块示例](modules/agent/event-examples.tsp) - 展示各分支的完整值。
 
 ## 原生客户端与协议
 

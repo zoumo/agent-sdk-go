@@ -3,11 +3,12 @@ type: Contract
 title: 统一实时事件
 description: 定义单 Session 实时流的交付、终止、事件身份、内容与工具语义。
 status: stable
+generated: { by: "codex/gpt-6", at: "2026-11-30T14:11:56+00:00" }
 ---
 
 # 统一实时事件
 
-每个 Session 交付一次原生附着的实时观察。调用方从同一条流接收事件，按事件类型解释其 payload，按条目身份关联消息增量、完整内容和工具结果。[事件信封与各 payload 的 TypeSpec](events.tsp) · [内容与交互类型](values.tsp)
+每个 Session 交付一次原生附着的实时观察。调用方从同一条流接收事件，按事件类型解释其 payload，按条目身份关联消息增量、完整内容和工具结果。[事件信封与各 payload 的 TypeSpec](events.tsp) · [内容与交互类型](values.tsp) · [各事件与内容块的完整示例](event-examples.tsp)
 
 ## 事件流与统一事件
 
@@ -41,7 +42,7 @@ status: stable
 | `type`、`payload` | 每个事件类型唯一对应一个 payload 分支。 |
 | `_meta` | 可选 JSON 对象，承载已确认的原生来源、父子关系或诊断数据，须排除凭据及恢复材料。 |
 
-同一 Session 按已接纳事件的原生接收顺序交付。不同 Session 没有共同的交付顺序。宿主转发时保留事件身份、时间和内容；应用资源名称、历史游标和持久化分类由宿主管理。
+同一 Session 按已接纳事件的原生接收顺序交付。不同 Session 没有共同的交付顺序。宿主转发时保留事件身份、时间和内容。宿主可将自己的信封字段作为 `Event<Envelope>` 的类型参数，一次扩展全部实时事件。应用资源名称、历史游标和持久化分类由宿主管理。
 
 ### 事件与 payload
 

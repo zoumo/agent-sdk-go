@@ -2,64 +2,115 @@ import "./values.tsp";
 
 namespace AgentSDK;
 
-/** A Session publishes one ordered stream of live events. Each branch fixes its type and payload. */
-union Event {
-  userMessage: ItemEvent<"user.message", MessagePayload>,
-  agentMessage: ItemEvent<"agent.message", MessagePayload>,
-  agentThinking: ItemEvent<"agent.thinking", MessagePayload>,
-  messageChunk: ItemEvent<"agent.message_chunk", MessagePayload>,
-  thinkingChunk: ItemEvent<"agent.thinking_chunk", MessagePayload>,
-  toolCall: ItemEvent<"agent.tool_call", ToolCallPayload>,
-  toolResult: ItemEvent<"agent.tool_result", ToolResultPayload>,
-  toolCallChunk: ItemEvent<"agent.tool_call_chunk", ToolChunkPayload>,
-  stateUpdate: SessionEvent<"session.state_update", StateUpdate>,
+/** Wire literals shared by the live union and event type filters. */
+namespace EventName {
+  alias UserMessage = "user.message";
+  alias AgentMessage = "agent.message";
+  alias AgentThinking = "agent.thinking";
+  alias MessageChunk = "agent.message_chunk";
+  alias ThinkingChunk = "agent.thinking_chunk";
+  alias ToolCall = "agent.tool_call";
+  alias ToolResult = "agent.tool_result";
+  alias ToolCallChunk = "agent.tool_call_chunk";
+  alias StateUpdate = "session.state_update";
+  alias Error = "session.error";
+  alias UnsupportedNativeEvent = "session.unsupported_native_event";
+  alias InfoUpdate = "session.info_update";
+  alias ConfigOptionUpdate = "session.config_option_update";
+  alias AvailableCommandsUpdate = "session.available_commands_update";
+  alias UsageUpdate = "session.usage_update";
+  alias InteractionRequested = "session.interaction_requested";
+  alias InteractionClosed = "session.interaction_closed";
+}
+
+/** A host may use this closed set in an event type filter. */
+union EventType {
+  EventName.UserMessage,
+  EventName.AgentMessage,
+  EventName.AgentThinking,
+  EventName.MessageChunk,
+  EventName.ThinkingChunk,
+  EventName.ToolCall,
+  EventName.ToolResult,
+  EventName.ToolCallChunk,
+  EventName.StateUpdate,
+  EventName.Error,
+  EventName.UnsupportedNativeEvent,
+  EventName.InfoUpdate,
+  EventName.ConfigOptionUpdate,
+  EventName.AvailableCommandsUpdate,
+  EventName.UsageUpdate,
+  EventName.InteractionRequested,
+  EventName.InteractionClosed,
+}
+
+/** Each event in a Session's live stream fixes its type and payload. A host
+ * can add its own fields to every branch by supplying an envelope model. */
+union Event<Envelope extends {} = {}> {
+  userMessage: ItemEvent<EventName.UserMessage, MessagePayload, Envelope>,
+  agentMessage: ItemEvent<EventName.AgentMessage, MessagePayload, Envelope>,
+  agentThinking: ItemEvent<EventName.AgentThinking, MessagePayload, Envelope>,
+  messageChunk: ItemEvent<EventName.MessageChunk, MessagePayload, Envelope>,
+  thinkingChunk: ItemEvent<EventName.ThinkingChunk, MessagePayload, Envelope>,
+  toolCall: ItemEvent<EventName.ToolCall, ToolCallPayload, Envelope>,
+  toolResult: ItemEvent<EventName.ToolResult, ToolResultPayload, Envelope>,
+  toolCallChunk: ItemEvent<EventName.ToolCallChunk, ToolChunkPayload, Envelope>,
+  stateUpdate: SessionEvent<EventName.StateUpdate, StateUpdate, Envelope>,
   error: SessionEvent<
-    "session.error",
+    EventName.Error,
     {
       message: NonEmptyString,
       reason?: string,
-    }
+    },
+    Envelope
   >,
   unsupportedNativeEvent: SessionEvent<
-    "session.unsupported_native_event",
+    EventName.UnsupportedNativeEvent,
     {
       agentType: NonEmptyString,
       raw: JsonObject,
-    }
+    },
+    Envelope
   >,
-  infoUpdate: SessionEvent<"session.info_update", InfoUpdate>,
+  infoUpdate: SessionEvent<EventName.InfoUpdate, InfoUpdate, Envelope>,
   configOptionUpdate: SessionEvent<
-    "session.config_option_update",
+    EventName.ConfigOptionUpdate,
     {
       configOptions: ConfigOption[],
-    }
+    },
+    Envelope
   >,
   availableCommandsUpdate: SessionEvent<
-    "session.available_commands_update",
+    EventName.AvailableCommandsUpdate,
     {
       availableCommands: AvailableCommand[],
-    }
+    },
+    Envelope
   >,
-  usageUpdate: SessionEvent<"session.usage_update", UsageUpdate>,
+  usageUpdate: SessionEvent<EventName.UsageUpdate, UsageUpdate, Envelope>,
   interactionRequested: SessionEvent<
-    "session.interaction_requested",
+    EventName.InteractionRequested,
     {
       interaction: InteractionRef,
       request: InteractionRequest,
       blocking: boolean,
-    }
+    },
+    Envelope
   >,
   interactionClosed: SessionEvent<
-    "session.interaction_closed",
+    EventName.InteractionClosed,
     {
       interaction: InteractionRef,
       outcome: "answered" | "completed" | "cancelled" | "expired" | "failed",
       reason?: string,
-    }
+    },
+    Envelope
   >,
 }
 
-model SessionEvent<Type extends string, Payload> {
+model SessionEvent<Type extends string, Payload, Envelope extends {} = {}> {
+  ...Envelope;
+
   /** The event's UUID remains fixed through delivery and identifies only this observation. */
   @format("uuid")
   eventId: string;
@@ -80,10 +131,11 @@ model SessionEvent<Type extends string, Payload> {
   _meta?: JsonObject;
 }
 
-model ItemEvent<Type extends string, Payload> extends SessionEvent<
-  Type,
-  Payload
-> {
+model ItemEvent<
+  Type extends string,
+  Payload,
+  Envelope extends {} = {}
+> extends SessionEvent<Type, Payload, Envelope> {
   itemId: NonEmptyString;
 }
 

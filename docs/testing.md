@@ -277,7 +277,7 @@ each test mode, even if the other product fails.
 
 | Job | Coverage and trigger | Timing artifact |
 |---|---|---|
-| Source quality and build | Checks ancestry, module files, and committed whitespace. Runs `fmt:check`, `lint`, `validate-harness`, `quality`, and `build`. | |
+| Source quality and build | Checks ancestry, module files, and committed whitespace. Runs `fmt:check`, `lint`, `validate-harness`, `quality`, and `build`. Compiles the SDK TypeSpec contract and checks that every event and content block branch has an example. | |
 | SDK normal | Runs `sdk:test` in normal mode, including the fixed-recording gate. | `sdk-checks-test-timings` |
 | Replay normal | Runs `replay:test` in normal mode. | `replay-checks-test-timings` |
 | SDK race | Runs `sdk:test` in race mode, including the fixed-recording gate. | `sdk-race-test-timings` |

@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {"type":"model_change","id":"settings","parentId":null,"provider":"fixture","modelId":"test"},
+    {"type":"message","id":"system","parentId":"settings","message":{"role":"system","content":"","toolsAdded":[]}},
+    {"type":"message","id":"u","parentId":"system","timestamp":"2026-01-01T00:00:00Z","message":{"role":"user","content":[{"type":"text","text":"Read it"},{"type":"image","data":"aGk=","mimeType":"image/png"}]}},
+    {"type":"message","id":"a","parentId":"u","future":{"count":7},"message":{"role":"assistant","timestamp":12345,"content":[{"type":"thinking","thinking":"Inspect first."},{"type":"text","text":"Reading."},{"type":"toolCall","id":"c","name":"read","arguments":{"path":"x"}}]}},
+    {"type":"message","id":"r","parentId":"a","message":{"role":"toolResult","toolCallId":"c","toolName":"read","content":[],"details":{"reason":"missing file"},"isError":true,"durationMs":2}},
+    {"type":"compaction","id":"compact","parentId":"r","summary":"Could not read x.","firstKeptEntryId":"a","tokensBefore":80},
+    {"type":"message","id":"selected","parentId":"compact","message":{"role":"assistant","content":[{"type":"toolCall","id":"pending","name":"mcp__fixture__list","arguments":{}}]}},
+    {"type":"message","id":"other","parentId":"u","message":{"role":"future","content":"abandoned"}}
+  ],
+  "leafId":"selected"
+}

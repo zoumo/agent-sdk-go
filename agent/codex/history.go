@@ -1,0 +1,151 @@
+package agentcodex
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"path/filepath"
+	"reflect"
+	"strings"
+
+	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/agent/internal/historyreader"
+	"github.com/zoumo/agent-sdk-go/client/codex"
+	ct "github.com/zoumo/agent-sdk-go/client/codex/types"
+)
+
+var _ agent.ReplayCore = (*Core)(nil)
+
+// ResumeWithReplay attaches to the requested saved main thread. The returned
+// reader and live Session share the Core's existing App Server connection.
+func (p *Core) ResumeWithReplay(ctx context.Context, options agent.ResumeOptions) (agent.Session, agent.HistoryReader, error) {
+	if options.PermissionPreset == "" {
+		options.PermissionPreset = agent.DefaultPermissionPreset
+	}
+	var h replayAttachment
+	s, err := p.resume(ctx, options, Permissions{}, &h)
+	if err != nil {
+		return nil, nil, err
+	}
+	return s, h.reader, nil
+}
+
+// HistorySource is the JSON evidence in HistoryReader.Source().Native.
+// Thread is the metadata-only read after resume. Callers can save it along
+// with their own recovery options without issuing another native request.
+type HistorySource struct {
+	NativeHome string    `json:"nativeHome"`
+	Thread     ct.Thread `json:"thread"`
+}
+
+type replayAttachment struct {
+	client *codex.Client
+	source HistorySource
+	cursor ct.Optional[string]
+	reader agent.HistoryReader
+}
+
+func (h *replayAttachment) beforeResume(ctx context.Context, c *codex.Client, options agent.ResumeOptions) error {
+	h.client = c
+	home := c.ServerInfo().CodexHome
+	if !filepath.IsAbs(home) {
+		return errors.New("codex: history requires absolute native home")
+	}
+	h.source.NativeHome = filepath.Clean(home)
+	t, err := h.metadata(ctx, options.SessionID)
+	if err != nil {
+		return err
+	}
+	if err := h.verifyThread(t, options.SessionID, options.Cwd, true); err != nil {
+		return err
+	}
+	h.source.Thread = t
+	return nil
+}
+
+func (h *replayAttachment) metadata(ctx context.Context, id string) (ct.Thread, error) {
+	resp, err := h.client.ReadThread(ctx, ct.ThreadReadParams{ThreadID: id, IncludeTurns: ct.Some(false)})
+	// A missing read response has no effect on the attachment. Preserve
+	// the cause without misclassifying it as an uncertain resume dispatch.
+	var call *codex.CallError
+	if errors.As(err, &call) {
+		err = adapterError(agent.ErrorUnavailable, agent.ErrorReasonForOperation("read_history", "failed"),
+			"failed to read Codex thread metadata", call.Cause)
+	}
+	return resp.Thread, err
+}
+
+func (h *replayAttachment) verifyThread(t ct.Thread, id, cwd string, before bool) error {
+	if t.ID != id || t.SessionID == "" || t.Cwd != cwd || t.Ephemeral || t.ModelProvider == "" || t.CreatedAt <= 0 {
+		return errors.New("codex: history source identity mismatch")
+	}
+	if t.Status.Idle == nil && (!before || t.Status.NotLoaded == nil) {
+		return errors.New("codex: history requires a settled thread")
+	}
+	if t.Source.Value == nil || *t.Source.Value == ct.SessionSourceValueUnknown || t.ParentThreadID.ValueOr("") != "" {
+		return errors.New("unsupported Codex history source")
+	}
+	if path, ok := t.Path.Get(); ok {
+		rel, err := filepath.Rel(h.source.NativeHome, path)
+		if err != nil || !filepath.IsAbs(path) || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+			return errors.New("codex: history path outside initialized home")
+		}
+	}
+	return nil
+}
+
+func (h *replayAttachment) afterResume(ctx context.Context, s *session) error {
+	before := h.source.Thread
+	resp, ok := s.native.ResumeResponse()
+	if !ok || resp.Cwd != before.Cwd {
+		return errors.New("missing or conflicting Codex resume evidence")
+	}
+	if err := h.verifyThread(resp.Thread, before.ID, before.Cwd, false); err != nil {
+		return err
+	}
+	after, err := h.metadata(ctx, before.ID)
+	if err != nil {
+		return err
+	}
+	if !sameResumeThread(before, after) || !sameHistoryThread(resp.Thread, after) {
+		return errors.New("resume changed Codex history source")
+	}
+	h.source.Thread = after
+	h.cursor = resp.ItemsBackwardsCursor
+	evidence, err := json.Marshal(h.source)
+	if err != nil {
+		return err
+	}
+	h.reader = historyreader.New(agent.HistorySource{SessionID: before.ID, Scope: agent.HistoryMainSession, Native: evidence}, s.requireOpen, h.read)
+	return nil
+}
+
+func sameHistoryThread(a, b ct.Thread) bool {
+	a.Turns = nil
+	b.Turns = nil
+	return reflect.DeepEqual(a, b)
+}
+
+func sameResumeThread(a, b ct.Thread) bool {
+	// Only cold resume may materialize loaded metadata. All other fields,
+	// including unknown status metadata, and subsequent reads remain strict.
+	if cold := a.Status.NotLoaded; cold != nil && b.Status.Idle != nil {
+		if a.UpdatedAt < a.CreatedAt || b.UpdatedAt < a.UpdatedAt {
+			return false
+		}
+		a.UpdatedAt = b.UpdatedAt
+		if direct, ok := b.CanAcceptDirectInput.Get(); a.CanAcceptDirectInput.IsNull() && ok && direct {
+			a.CanAcceptDirectInput = b.CanAcceptDirectInput
+		}
+		if loaded, ok := b.Environments.Get(); a.Environments.IsNull() && ok {
+			for _, environment := range loaded {
+				if len(environment.UnknownFields) != 0 {
+					return false
+				}
+			}
+			a.Environments = b.Environments
+		}
+		a.Status = ct.ThreadStatus{Idle: &ct.IdleThreadStatus{Type: ct.IdleThreadStatusTypeIdle, UnknownFields: cold.UnknownFields}}
+	}
+	return sameHistoryThread(a, b)
+}

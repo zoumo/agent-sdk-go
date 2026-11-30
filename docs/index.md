@@ -9,13 +9,12 @@ license: Apache-2.0
 
 ## 使用与维护
 
+* [仓库总览](../README.md) - 原生客户端（`client/codex`、`client/claude`、`client/pi`）、统一 `agent` 层与 `replay` 的用户入门入口。
 * [测试指南](testing.md) - 使用 mise 运行 SDK 和 Replay 的测试层级、候选验收，并读取结果与耗时。
 * [文档维护规则](AGENTS.md) - 规定 SDK 文档的归属、修改权限、源码引用和 OKF 维护方式。
-* [开发规范](architecture.md) - Defines repository module and dependency boundaries, code layout, and coding conventions for the native and unified SDKs.
+* [开发规范](architecture.md) - 规定原生与统一 SDK 的模块和依赖边界、代码布局与编码约定。
 * [测试规范](testing-standards.md) - 说明 SDK 测试的编写、隔离和执行证据要求，层级归属见[测试分层](../harness/principles/testing.md)。
-
 * [Replay 文档](../replay/README.md) - 录制、回放、共同 case 与材料采用。
-
 * [SDK 仿真指南](../tests/simulation/docs/design.md) - 准备夹具、建立宿主连接、运行 SDK 业务断言并收集证据。
 * [SDK 仿真运行手册](../tests/simulation/README.md) - 运行固定录制门禁、单用例与外部录制仿真及 Pi 扩展回放。
 * [TypeSpec 验证](testing.md#check-the-typespec-contract-and-examples) - 编译合同并检查示例覆盖。

@@ -74,6 +74,9 @@ The [architecture decision](../harness/adr/0007-sdk-replay-package-ownership.md)
   its transitive non-standard dependencies additionally allow the carrier
   validator through `agent` and the reviewed `github.com/zoumo/golib/channx`
   through `internal/queue`.
+  The event stream orders explicit replay before live delivery. Provider
+  history enumeration converts records through `agent/internal/historyreader`,
+  which uses the shared envelope builder and owns no transport.
   Neither shared module may import a native SDK or native `types`, an adapter,
   interaction state machines (including `interactionledger`), MASS,
   recording/replay code, tools or tests. Native receive, conversion, answer

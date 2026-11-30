@@ -315,3 +315,37 @@ model EventExamples {
   contentBlocks: ContentBlock[];
   interactionRequests: InteractionRequest[];
 }
+
+/** An ordered replay stream with retained content, completion, and live content. */
+@example(#{
+  events: #[
+    #{
+      eventId: "c89c43a2-5f95-48da-b992-40515585c201",
+      sessionId: "s1",
+      itemId: "record_1",
+      time: utcDateTime.fromISO("2026-10-16T10:00:00Z"),
+      type: "agent.message",
+      payload: #{ messageId: "record_1", content: #[#{ type: "text", text: "已保留的回复。" }] },
+      replay: #{ nativeRecordId: "record_1", nativeParentId: "turn_1", native: #{ id: "record_1" } },
+      _meta: #{ timeSource: "native_record" },
+    },
+    #{
+      eventId: "c89c43a2-5f95-48da-b992-40515585c202",
+      sessionId: "s1",
+      time: utcDateTime.fromISO("2026-10-16T10:01:00Z"),
+      type: "session.replay_completed",
+      payload: #{ verification: "resume_item_cursor", meta: #{ atomic: false, itemsBackwardsCursor: "boundary" } },
+    },
+    #{
+      eventId: "c89c43a2-5f95-48da-b992-40515585c203",
+      sessionId: "s1",
+      itemId: "live_1",
+      time: utcDateTime.fromISO("2026-10-16T10:00:59Z"),
+      type: "agent.message_chunk",
+      payload: #{ messageId: "live_1", content: #[#{ type: "text", text: "实时内容" }] },
+    },
+  ],
+})
+model ReplayEventExamples {
+  events: ReplayEvent[];
+}

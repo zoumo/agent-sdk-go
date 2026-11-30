@@ -14,7 +14,7 @@ Set `ResumeID` to the complete native ID. The launcher checks the ID and workspa
 
 Set absolute paths for the workspace and the session directory in `HistoryScope`. Use `ListSessions` to discover IDs, `GetSessionInfo` to inspect a header, and `ReadSessionHistory` to read entries in file order. These calls read one directory without starting Pi or migrating older records. If a history page has more entries, pass its `NextOffset` to the next disk read. The live `get_entries` command uses native entry IDs as cursors. [Saved history API](history.go)
 
-For unified history, call `agentpi.Core.ResumeWithReplay` with the complete saved session ID and workspace. Claim the live event stream on the returned Session, then call `reader.Read` once to consume the active branch. Wait for the read to succeed before sending new input on that Session. The caller owns the Session even if the read fails. The offline component integration case runs in `mise run sdk:test:component-integration`. [Pi replay contract](../../harness/modules/pi/native-protocol.md#附着历史读取) · [Controlled RPC fixture](../../agent/pi/tests/componentintegration/history_test.go)
+For unified history, call `agentpi.Core.ResumeWithReplay` with the complete saved session ID and workspace. Claim its event stream with `Events` and read the active branch with `Next`. Wait for `agent.EventReplayCompleted` before sending new input on that Session. Close the Session even if replay fails. The offline component integration case runs in `mise run sdk:test:component-integration`. [Pi replay contract](../../harness/modules/pi/native-protocol.md#附着历史读取) · [Controlled RPC fixture](../../agent/pi/tests/componentintegration/history_test.go)
 
 ## Explicit extensions
 

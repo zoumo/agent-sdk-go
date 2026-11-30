@@ -49,10 +49,10 @@
 // exact validation rules are defined by ToolProvider, ToolKind and the
 // event contract in harness/modules/agent/events.md#工具身份provider-与-kind.
 //
-// ReplayCore optionally resumes a Session with a separate HistoryReader.
-// Its ordered callbacks carry saved content. Session.Events delivers live
-// observations and answer authority. Independent history queries use the
-// native clients. Hosts own resource identity, persistence and input gating.
+// ReplayCore optionally resumes a ReplaySession. Its Events stream delivers
+// retained content, one replay completion event, and live observations in
+// that order. Independent history queries use the native clients. Hosts own
+// resource identity, persistence and input gating.
 //
 // OpenOptions.MCPServers []mcp.Server carries the final adapter-neutral external
 // MCP list for one Open or Resume call. The shared mcp.Server type is also the

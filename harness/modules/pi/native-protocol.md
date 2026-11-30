@@ -25,7 +25,7 @@ status: stable
 
 ## 附着历史读取
 
-统一接口 `ResumeWithReplay` 用普通恢复的文件头、工作目录和握手 ID 核实附着。来源证据包含 `sessionId` 和 `cwd`。读取句柄在同一连接发送一次无 `since` 的 `get_entries`，从响应的 `leafId` 沿 `parentId` 找到显式 null 根，再从根到叶交付记录。结果以 `get_entries_parent_chain` 标明验证方式，保留这次响应的 `leafId`。`leafId: null` 表示空分支。选中路径上的 ID 不唯一、引用缺失、根缺少 `parentId` 或父链成环均使读取失败。[统一恢复合同](../agent/design.md#恢复并读取历史)
+统一接口 `ResumeWithReplay` 用普通恢复的文件头、工作目录和握手 ID 核实附着。来源证据包含 `sessionId` 和 `cwd`。读取历史时，适配器在同一连接发送一次无 `since` 的 `get_entries`，从响应的 `leafId` 沿 `parentId` 找到显式 null 根，再从根到叶交付记录。结果以 `get_entries_parent_chain` 标明验证方式，保留这次响应的 `leafId`。`leafId: null` 表示空分支。选中路径上的 ID 不唯一、引用缺失、根缺少 `parentId` 或父链成环均使读取失败。[统一恢复合同](../agent/design.md#恢复并读取历史)
 
 用户消息保留文本和图片块。助手文本和思考以条目 ID 和块下标关联；工具调用和结果通过同一分支上的原生调用 ID 和工具名关联。工具调用记录证明助手提出了请求，执行状态记为 `unknown`；只有实际结果记录才能报告成功或失败。结果保留原始输出的缺失、null 和显式空数组。每个内容事实保留原生条目和父 ID、完整条目 JSON；时间优先取原生消息时间，其次取条目时间。缺少这两项时省略时间。
 

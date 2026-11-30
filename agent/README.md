@@ -37,19 +37,28 @@ Run each offline example from the repository root.
    operation is in progress.
 
 To import retained content, check `core.(agent.ReplayCore)` and call
-`ResumeWithReplay(ctx, options)`. On success, own and eventually close the
-returned Session. Claim and drain its live stream while reading history.
-Use `reader.Source()` to save attachment evidence. For Codex, decode
-`Source().Native` into `agentcodex.HistorySource` to obtain the initialized
-home and confirmed native thread metadata. Its Core also exposes read-only
-native queries through `NativeClient()`.
+`ResumeWithReplay(ctx, options)`. Close the returned `ReplaySession` even if its
+replay fails. Use `ReplaySource()` before taking the stream to check the native
+identity and save recovery evidence. For Codex, decode `ReplaySource().Native`
+into `agentcodex.HistorySource` to obtain the initialized home and thread metadata.
 
-Call `reader.Read(ctx, func(ctx context.Context, r agent.HistoryRecord) error { ... })`
-once. Store records in callback order, including their native and item IDs,
-raw evidence and optional time. One native record can yield both a tool call
-and a tool result. Return any storage or publication error from the callback.
-Only after Read and required delivery succeed, send new input on the returned
-Session. Check `HistoryResult.Verification` and `Meta` for the read evidence.
+Call `session.Events()` once and read with `Next(ctx)`. Retained events carry
+`event.Replay` with native record evidence. Persist them in delivery order if
+your application stores history. One native record can yield both a tool call
+and a tool result. Wait for `agent.EventReplayCompleted` and any required
+storage or publication before sending new input on the same Session. The
+completion payload reports how the adapter verified the end of the selected
+history. The next events are live, including any received during replay. If
+`Next` fails before the marker, handle the history already read and close the
+Session. Cancel `Next` to stop an in-progress replay.
+
+Run the example from the SDK root.
+
+```sh
+go run ./agent/examples/session-replay-offline
+```
+
+[Offline example](examples/session-replay-offline) ·
 [History and adapter contracts](../harness/modules/agent/design.md#恢复并读取历史)
 
 Read your adapter’s setup and capabilities in its package documentation.

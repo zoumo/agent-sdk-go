@@ -60,7 +60,7 @@ func (tools retainedTools) deliver(ctx context.Context, m claude.SessionMessage,
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		record := agent.HistoryRecord{NativeRecordID: m.UUID, ItemID: blockItemID(m.UUID, ordinal)}
+		record := historyreader.Record{NativeRecordID: m.UUID, ItemID: blockItemID(m.UUID, ordinal)}
 		record.Meta = map[string]any{"atomic": false, "nativeProjectEvidence": projectEvidence, "timeSource": "import_observation"}
 		if m.ParentUUID != nil {
 			record.NativeParentID = *m.ParentUUID
@@ -123,7 +123,7 @@ func (tools retainedTools) deliver(ctx context.Context, m claude.SessionMessage,
 	return nil
 }
 
-func retainedText(role, id string, block map[string]json.RawMessage) (agent.HistoryPayload, error) {
+func retainedText(role, id string, block map[string]json.RawMessage) (agent.Payload, error) {
 	kind, text, ok := visibleBlockText(block)
 	if !ok {
 		_, signed := visibleString(block["signature"])

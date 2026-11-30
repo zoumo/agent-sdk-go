@@ -2,6 +2,10 @@
 
 ## 2026-12-01
 
+* [统一历史回放](modules/agent/events.md#历史回放流)通过同一事件流交付历史、完成标记和实时事件。
+
+## 2026-12-01
+
 * [统一历史回放](modules/agent/design.md#恢复并读取历史)定义可选的两阶段恢复、内容记录和完成证据。[Codex](modules/codex/native-protocol.md#附着历史读取)定义读取边界及兼容路径。
 
 ## 2026-11-30

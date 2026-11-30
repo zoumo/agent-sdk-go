@@ -22,18 +22,13 @@ interface Core {
   stop(): void | OperationError;
 }
 
-/** 可选的两阶段恢复能力。返回的两个句柄绑定同一次附着。 */
+/** 可选的恢复能力。成功后调用方拥有本次附着。 */
 interface ReplayCore {
-  resumeWithReplay(options: ResumeOptions): { session: Session, reader: HistoryReader } | OperationError;
+  resumeWithReplay(options: ResumeOptions): ReplaySession | OperationError;
 }
 
-interface HistoryReader {
-  source(): HistorySource;
-  read(consume: HistoryConsumer): HistoryResult | OperationError;
-}
-
-interface HistoryConsumer {
-  consume(record: HistoryRecord): void | OperationError;
+interface ReplaySession extends Session<ReplayEventStream> {
+  replaySource(): HistorySource;
 }
 
 model HistorySource {
@@ -42,38 +37,14 @@ model HistorySource {
   native: JsonObject;
 }
 
-model HistoryResult {
-  verification: NonEmptyString;
-  meta?: JsonObject;
-}
-
-model HistoryFact<Type extends string, Payload> {
-  nativeRecordId: NonEmptyString;
-  nativeParentId?: NonEmptyString;
-  itemId: NonEmptyString;
-  time?: utcDateTime;
-  native: JsonObject;
-  meta?: JsonObject;
-  type: Type;
-  payload: Payload;
-}
-
-union HistoryRecord {
-  userMessage: HistoryFact<EventName.UserMessage, MessagePayload>,
-  agentMessage: HistoryFact<EventName.AgentMessage, MessagePayload>,
-  agentThinking: HistoryFact<EventName.AgentThinking, MessagePayload>,
-  toolCall: HistoryFact<EventName.ToolCall, ToolCallPayload>,
-  toolResult: HistoryFact<EventName.ToolResult, ToolResultPayload>,
-}
-
 /** 句柄绑定一次附着、它的原生资源和交互权限。 */
-interface Session {
+interface Session<Stream = EventStream> {
   id(): NonEmptyString;
   capabilities(): Capabilities;
   effectiveFeatures(): EffectiveFeatures;
 
   /** 唯一消费者只能成功取流一次。显式关闭开始后拒绝新取流。 */
-  events(): EventStream | OperationError;
+  events(): Stream | OperationError;
 
   /** 先校验并复制整条输入，再尝试提交。可接受当前工作时尝试加入，
    * 否则交给原生端启动或调度。每个 Session 同时只接纳一次输入写入。 */
@@ -88,7 +59,7 @@ interface Session {
   interrupt(): InterruptReceipt | ReceiptFailure<FailedInterruptReceipt>;
 
   /** 释放本附着的资源并拒绝新操作。重复调用返回同一清理结果。
-   * 已取得的 reader 可以继续排空已接纳的事件。 */
+   * 普通实时流可以排空已接纳的事件。完成标记前关闭会终止回放。 */
   close(): void | OperationError;
 
   /** 异步终止信号。原生观察结束、资源清理完成并释放 Session 后就绪。 */
@@ -103,6 +74,11 @@ interface EventStream {
   /** 由一名消费者顺序等待。返回 void 表示正常排空。异常排空后重复读取返回
    * 稳定终止原因。单次等待取消只结束该次读取，不关闭流或中断工作。 */
   next(): Event | void | OperationError;
+}
+
+interface ReplayEventStream {
+  /** 顺序交付历史、一个完成标记和实时事件。完成标记前的读取取消会终止回放。 */
+  next(): ReplayEvent | void | OperationError;
 }
 
 /** true 表示已声明支持。省略和 false 均表示不可用。有效快照只含以下键。 */

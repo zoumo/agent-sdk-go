@@ -22,6 +22,8 @@ const (
 	ErrorReasonNativeRequestEnded         = "native_request_ended"
 	ErrorReasonPermissionOptionNotOffered = "permission_option_not_offered"
 	ErrorReasonPermissionPresetConflict   = "permission_preset_conflict"
+	ErrorReasonReplayBufferOverflow       = "replay_buffer_overflow"
+	ErrorReasonReplayInterrupted          = "replay_interrupted"
 	ErrorReasonProcessEnvUnsupported      = "process_env_unsupported"
 	ErrorReasonShellEnvUnsupported        = "shell_env_unsupported"
 	ErrorReasonSessionClosed              = "session_closed"

@@ -14,6 +14,7 @@ type eventJSON struct {
 	Type      EventType      `json:"type"`
 	Payload   Payload        `json:"payload"`
 	Meta      map[string]any `json:"_meta,omitempty"`
+	Replay    *ReplaySource  `json:"replay,omitempty"`
 }
 
 type eventJSONWire struct {
@@ -24,6 +25,7 @@ type eventJSONWire struct {
 	Type      EventType       `json:"type"`
 	Payload   json.RawMessage `json:"payload"`
 	Meta      map[string]any  `json:"_meta"`
+	Replay    *ReplaySource   `json:"replay"`
 }
 
 func (e Event) MarshalJSON() ([]byte, error) {
@@ -42,6 +44,7 @@ func (e Event) MarshalJSON() ([]byte, error) {
 		Type:      e.Type(),
 		Payload:   payload,
 		Meta:      e.Meta,
+		Replay:    e.Replay,
 	})
 }
 
@@ -64,6 +67,7 @@ func (e *Event) UnmarshalJSON(data []byte) error {
 		ItemID:    wire.ItemID,
 		Payload:   payload,
 		Meta:      wire.Meta,
+		Replay:    wire.Replay,
 	}
 	if err := decoded.Validate(); err != nil {
 		return err
@@ -163,6 +167,12 @@ func unmarshalPayload(eventType EventType, data []byte) (Payload, error) {
 		return payload, nil
 	case EventInteractionClosed:
 		var payload InteractionClosedPayload
+		if err := decodeStrictJSON(data, &payload); err != nil {
+			return nil, err
+		}
+		return payload, nil
+	case EventReplayCompleted:
+		var payload ReplayCompletedPayload
 		if err := decodeStrictJSON(data, &payload); err != nil {
 			return nil, err
 		}

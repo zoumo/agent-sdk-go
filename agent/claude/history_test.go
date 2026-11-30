@@ -15,6 +15,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentclaude "github.com/zoumo/agent-sdk-go/agent/claude"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/historytest"
 )
 
 const retainedRoot = `{"type":"user","uuid":"root","parentUuid":null,"sessionId":"SID","cwd":"CWD","message":{"role":"user","content":"saved"}}`
@@ -37,13 +38,13 @@ func newHistoryFixture(t *testing.T, lines ...string) historyFixture {
 	return historyFixture{provider: provider, options: options, config: config, path: path, peer: peer}
 }
 
-func (f historyFixture) resume(t *testing.T) (agent.Session, agent.HistoryReader) {
+func (f historyFixture) resume(t *testing.T) agent.ReplaySession {
 	t.Helper()
 	var core agent.ReplayCore = f.provider
-	s, h, err := core.ResumeWithReplay(t.Context(), f.options)
+	s, err := core.ResumeWithReplay(t.Context(), f.options)
 	require.NoError(t, err)
 	closeSessionOnCleanup(t, s)
-	return s, h
+	return s
 }
 
 func TestClaudeRetainedMainChain(t *testing.T) {
@@ -56,9 +57,11 @@ func TestClaudeRetainedMainChain(t *testing.T) {
 		`{"type":"user","uuid":"result","parentUuid":"answer","sessionId":"SID","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"call","is_error":true,"content":"","truncated":true},{"type":"text","text":"next"}]}}`,
 		`{"type":"assistant","uuid":"legacy","parentUuid":"result","sessionId":"SID","message":{"id":"old","role":"assistant","content":[{"type":"text","text":"legacy block"}]}}`,
 		`{"type":"user","uuid":"side","parentUuid":"root","isSidechain":true,"sessionId":"SID","message":{"role":"user","content":"hidden"}}`)
-	s, h := f.resume(t)
+	s := f.resume(t)
 	require.Equal(t, f.options.SessionID, s.ID())
-	src := h.Source()
+	require.Implements(t, (*agent.ConfigController)(nil), s)
+	require.Implements(t, (*agent.Injector)(nil), s)
+	src := s.ReplaySource()
 	assert.Equal(t, agent.HistoryMainSession, src.Scope)
 	assert.Equal(t, s.ID(), src.SessionID)
 	var native agentclaude.HistorySource
@@ -66,8 +69,8 @@ func TestClaudeRetainedMainChain(t *testing.T) {
 	assert.Equal(t, agentclaude.HistorySource{ID: s.ID(), Cwd: f.options.Cwd, ConfigDir: f.config, Path: f.path}, native)
 	stream, err := s.Events()
 	require.NoError(t, err)
-	var records []agent.HistoryRecord
-	result, err := h.Read(t.Context(), func(_ context.Context, r agent.HistoryRecord) error {
+	var records []agent.Event
+	result, err := historytest.Drain(t.Context(), stream, func(_ context.Context, r agent.Event) error {
 		records = append(records, r)
 		return nil
 	})
@@ -81,14 +84,15 @@ func TestClaudeRetainedMainChain(t *testing.T) {
 		assert.Equal(t, wantItems[i], r.ItemID)
 		assert.Equal(t, wantTypes[i], r.Type())
 	}
-	assert.Equal(t, "boundary", records[0].NativeParentID)
-	assert.Contains(t, string(records[0].Native), `"isCompactSummary":true`)
+	assert.Equal(t, "boundary", records[0].Replay.NativeParentID)
+	assert.Contains(t, string(records[0].Replay.Native), `"isCompactSummary":true`)
 	assert.Equal(t, "retained summary", records[0].Payload.(agent.UserMessage).Content[0].Text.Text)
-	assert.Nil(t, records[0].Time)
-	assert.Equal(t, "answer", records[1].NativeRecordID)
-	assert.Equal(t, "summary", records[1].NativeParentID)
+	assert.Equal(t, "import_observation", records[0].Meta["timeSource"])
+	assert.False(t, records[0].Time.IsZero())
+	assert.Equal(t, "answer", records[1].Replay.NativeRecordID)
+	assert.Equal(t, "summary", records[1].Replay.NativeParentID)
 	assert.Equal(t, "2026-05-01T12:34:56.123Z", records[1].Time.Format(time.RFC3339Nano))
-	assert.Contains(t, string(records[1].Native), `"extra":9007199254740993`)
+	assert.Contains(t, string(records[1].Replay.Native), `"extra":9007199254740993`)
 	assert.Equal(t, map[string]any{"responseId": "response", "blockIndex": 5}, records[2].Meta["claude"])
 	call := records[3].Payload.(agent.ToolCallPayload)
 	assert.Equal(t, "unknown", call.Status)
@@ -120,8 +124,8 @@ func TestClaudeRetainedMainChain(t *testing.T) {
 
 func TestClaudeRetainedEmptyChain(t *testing.T) {
 	f := newHistoryFixture(t, `{"type":"system","subtype":"compact_boundary","uuid":"boundary","parentUuid":null,"sessionId":"SID","cwd":"CWD"}`)
-	_, h := f.resume(t)
-	result, err := h.Read(t.Context(), func(context.Context, agent.HistoryRecord) error {
+	s := f.resume(t)
+	result, err := historytest.Read(t.Context(), s, func(context.Context, agent.Event) error {
 		return errors.New("unexpected record")
 	})
 	require.NoError(t, err)
@@ -130,37 +134,27 @@ func TestClaudeRetainedEmptyChain(t *testing.T) {
 
 func TestClaudeRetainedReadOwnership(t *testing.T) {
 	f := newHistoryFixture(t, retainedRoot, `{"type":"assistant","uuid":"answer","parentUuid":"root","sessionId":"SID","message":{"role":"assistant","content":"two"}}`)
-	for _, mode := range []string{"consumer", "cancel", "closed"} {
+	for _, mode := range []string{"cancel", "closed"} {
 		t.Run(mode, func(t *testing.T) {
-			s, h := f.resume(t)
+			s := f.resume(t)
 			ctx, cancel := context.WithCancel(t.Context())
 			defer cancel()
-			want := errors.New("consumer stopped")
+			stream, err := s.Events()
+			require.NoError(t, err)
+			first, err := stream.Next(ctx)
+			require.NoError(t, err)
+			require.Equal(t, "root:0", first.ItemID)
 			if mode == "closed" {
 				require.NoError(t, s.Close(ctx))
-			}
-			count := 0
-			_, err := h.Read(ctx, func(context.Context, agent.HistoryRecord) error {
-				count++
-				if mode == "cancel" {
-					cancel()
-					return nil
-				}
-				return want
-			})
-			switch mode {
-			case "consumer":
-				assert.Same(t, want, err)
-			case "cancel":
-				assert.ErrorIs(t, err, context.Canceled)
-			case "closed":
+				_, err := stream.Next(ctx)
 				assert.Equal(t, agent.ErrorClosed, agent.CodeOf(err))
-				assert.Zero(t, count)
 				return
 			}
-			assert.Equal(t, 1, count)
-			_, err = h.Read(t.Context(), func(context.Context, agent.HistoryRecord) error { return nil })
-			assert.Error(t, err)
+			cancel()
+			_, err = stream.Next(ctx)
+			require.ErrorIs(t, err, context.Canceled)
+			_, err = stream.Next(t.Context())
+			require.ErrorIs(t, err, context.Canceled)
 			assert.Error(t, f.provider.Stop(t.Context()))
 		})
 	}
@@ -179,7 +173,7 @@ func TestClaudeRetainedDrift(t *testing.T) {
 				}
 			}
 			f := newHistoryFixture(t, lines...)
-			_, h := f.resume(t)
+			s := f.resume(t)
 			data, err := os.ReadFile(f.path)
 			require.NoError(t, err)
 			changed := strings.ReplaceAll(string(data), "saved", "drift") // same IDs, file size and line count
@@ -193,7 +187,7 @@ func TestClaudeRetainedDrift(t *testing.T) {
 				changed = string(data) + `{"type":"custom-title","customTitle":"new"}` + "\n"
 			}
 			count := 0
-			_, err = h.Read(t.Context(), func(context.Context, agent.HistoryRecord) error {
+			_, err = historytest.Read(t.Context(), s, func(context.Context, agent.Event) error {
 				count++
 				if count == 1 {
 					return os.WriteFile(f.path, []byte(changed), 0o600)
@@ -227,10 +221,9 @@ func TestClaudeRetainedSourceConflict(t *testing.T) {
 			if mode == "config" {
 				f.options.ProcessEnv["CLAUDE_CONFIG_DIR"] = t.TempDir()
 			}
-			s, h, err := f.provider.ResumeWithReplay(t.Context(), f.options)
+			s, err := f.provider.ResumeWithReplay(t.Context(), f.options)
 			require.Error(t, err)
 			assert.Nil(t, s)
-			assert.Nil(t, h)
 			assert.NoFileExists(t, f.peer.SessionMark)
 		})
 	}
@@ -240,9 +233,9 @@ func TestClaudeRetainedToolOutputPresence(t *testing.T) {
 	f := newHistoryFixture(t, retainedRoot,
 		`{"type":"assistant","uuid":"calls","parentUuid":"root","sessionId":"SID","message":{"role":"assistant","content":[{"type":"tool_use","id":"absent","name":"Read","input":null},{"type":"tool_use","id":"null","name":"Read","input":{}},{"type":"tool_use","id":"empty","name":"Read","input":{}},{"type":"tool_use","id":"pending","name":"Read","input":{}}]}}`,
 		`{"type":"user","uuid":"results","parentUuid":"calls","sessionId":"SID","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"absent"},{"type":"tool_result","tool_use_id":"null","content":null},{"type":"tool_result","tool_use_id":"empty","content":[]}]}}`)
-	_, h := f.resume(t)
+	s := f.resume(t)
 	results := map[string]agent.ToolResultPayload{}
-	_, err := h.Read(t.Context(), func(_ context.Context, r agent.HistoryRecord) error {
+	_, err := historytest.Read(t.Context(), s, func(_ context.Context, r agent.Event) error {
 		if p, ok := r.Payload.(agent.ToolResultPayload); ok {
 			results[p.ID] = p
 		}
@@ -276,9 +269,9 @@ func TestClaudeRetainedInvalidConversation(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			next := fmt.Sprintf(`{"type":%q,"uuid":"next","parentUuid":"root","sessionId":"SID",%s"message":{"role":%q,"id":"response","content":%s}}`, tc.role, tc.extra, tc.role, tc.blocks)
 			f := newHistoryFixture(t, retainedRoot, next)
-			_, h := f.resume(t)
+			s := f.resume(t)
 			var ids []string
-			result, err := h.Read(t.Context(), func(_ context.Context, r agent.HistoryRecord) error {
+			result, err := historytest.Read(t.Context(), s, func(_ context.Context, r agent.Event) error {
 				ids = append(ids, r.ItemID)
 				return nil
 			})
@@ -292,13 +285,13 @@ func TestClaudeRetainedInvalidConversation(t *testing.T) {
 
 func TestClaudeRetainedConsumerBackpressure(t *testing.T) {
 	f := newHistoryFixture(t, retainedRoot, `{"type":"assistant","uuid":"next","parentUuid":"root","sessionId":"SID","message":{"role":"assistant","content":"answer"}}`)
-	_, h := f.resume(t)
+	s := f.resume(t)
 	entered, release := make(chan struct{}), make(chan struct{})
 	done := make(chan error, 1)
 	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
 	defer cancel()
 	go func() {
-		_, err := h.Read(ctx, func(ctx context.Context, r agent.HistoryRecord) error {
+		_, err := historytest.Read(ctx, s, func(ctx context.Context, r agent.Event) error {
 			switch r.ItemID {
 			case "root:0":
 				close(entered)
@@ -327,10 +320,10 @@ func TestClaudeRetainedConsumerBackpressure(t *testing.T) {
 	}
 	// While the first callback is blocked, the attachment already owns the
 	// only read. A concurrent claim must fail without invoking its consumer.
-	_, err := h.Read(ctx, func(context.Context, agent.HistoryRecord) error {
+	_, err := historytest.Read(ctx, s, func(context.Context, agent.Event) error {
 		return errors.New("second consumer invoked")
 	})
-	require.ErrorContains(t, err, "already claimed")
+	require.ErrorContains(t, err, "already been claimed")
 	select {
 	case err := <-done:
 		t.Fatalf("read returned while consumer blocked: %v", err)
@@ -354,9 +347,8 @@ func TestClaudeRetainedMessageBound(t *testing.T) {
 		parent = id
 	}
 	f := newHistoryFixture(t, lines...)
-	s, h, err := f.provider.ResumeWithReplay(t.Context(), f.options)
+	s, err := f.provider.ResumeWithReplay(t.Context(), f.options)
 	require.ErrorContains(t, err, "exceeded its bound")
 	assert.Nil(t, s)
-	assert.Nil(t, h)
 	assert.NoFileExists(t, f.peer.SessionMark)
 }

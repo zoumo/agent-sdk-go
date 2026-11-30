@@ -3,7 +3,6 @@ package agentcodex_test
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -15,6 +14,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentcodex "github.com/zoumo/agent-sdk-go/agent/codex"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/historytest"
 )
 
 const (
@@ -61,7 +61,7 @@ func (p *historyPeer) metadata() {
 	p.rpc("thread/read", readParams, `{"thread":`+p.thread+`}`)
 }
 
-func (p *historyPeer) open(t *testing.T) (context.Context, agent.Session, agent.HistoryReader) {
+func (p *historyPeer) open(t *testing.T) (context.Context, agent.ReplaySession) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	t.Cleanup(cancel)
@@ -73,12 +73,12 @@ func (p *historyPeer) open(t *testing.T) (context.Context, agent.Session, agent.
 	var core agent.Core = provider
 	replay, ok := core.(agent.ReplayCore)
 	require.True(t, ok)
-	s, h, err := replay.ResumeWithReplay(ctx, agent.ResumeOptions{SessionID: "saved", OpenOptions: agent.OpenOptions{Cwd: "/synthetic"}})
+	s, err := replay.ResumeWithReplay(ctx, agent.ResumeOptions{SessionID: "saved", OpenOptions: agent.OpenOptions{Cwd: "/synthetic"}})
 	require.NoError(t, err)
 	closeSessionOnCleanup(t, s)
 	require.Equal(t, "saved", s.ID())
-	require.Equal(t, s.ID(), h.Source().SessionID)
-	return ctx, s, h
+	require.Equal(t, s.ID(), s.ReplaySource().SessionID)
+	return ctx, s
 }
 
 func TestResumeWithReplayCursorBoundaryAndLiveContinuation(t *testing.T) {
@@ -90,8 +90,11 @@ func TestResumeWithReplayCursorBoundaryAndLiveContinuation(t *testing.T) {
 	p.metadata()
 	p.frames = append(p.frames, `<{"method":"item/agentMessage/delta","params":{"threadId":"saved","turnId":"live","itemId":"new","delta":"live only"}}`)
 	p.rpc("turn/start", `{"input":[{"text":"continue","type":"text"}],"threadId":"saved"}`, `{"turn":{"id":"live","items":[],"status":"inProgress"}}`)
-	ctx, s, h := p.open(t)
-	source := h.Source()
+	ctx, s := p.open(t)
+	require.Implements(t, (*agent.ConfigController)(nil), s)
+	require.Implements(t, (*agent.Injector)(nil), s)
+	require.Implements(t, (*agent.Archiver)(nil), s)
+	source := s.ReplaySource()
 	require.Equal(t, agent.HistoryMainSession, source.Scope)
 	var native agentcodex.HistorySource
 	require.NoError(t, json.Unmarshal(source.Native, &native))
@@ -99,20 +102,21 @@ func TestResumeWithReplayCursorBoundaryAndLiveContinuation(t *testing.T) {
 	require.Equal(t, "saved", native.Thread.ID)
 	stream, err := s.Events()
 	require.NoError(t, err)
-	var records []agent.HistoryRecord
-	result, err := h.Read(ctx, func(_ context.Context, r agent.HistoryRecord) error { records = append(records, r); return nil })
+	var records []agent.Event
+	result, err := historytest.Drain(ctx, stream, func(_ context.Context, r agent.Event) error { records = append(records, r); return nil })
 	require.NoError(t, err)
 	require.Equal(t, "resume_item_cursor", result.Verification)
 	require.Equal(t, "bound", result.Meta["itemsBackwardsCursor"])
 	require.Len(t, records, 3)
 	assert.Equal(t, agent.EventAgentMessage, records[0].Type())
-	assert.Nil(t, records[0].Time)
+	assert.Equal(t, "import_observation", records[0].Meta["timeSource"])
+	assert.False(t, records[0].Time.IsZero())
 	for _, r := range records[1:] {
-		assert.Equal(t, "cmd", r.NativeRecordID)
+		assert.Equal(t, "cmd", r.Replay.NativeRecordID)
 		assert.Equal(t, "cmd", r.ItemID)
-		assert.Equal(t, "t", r.NativeParentID)
-		assert.JSONEq(t, call, string(r.Native))
-		assert.Equal(t, time.UnixMilli(1234).UTC(), *r.Time)
+		assert.Equal(t, "t", r.Replay.NativeParentID)
+		assert.JSONEq(t, call, string(r.Replay.Native))
+		assert.Equal(t, time.UnixMilli(1234).UTC(), r.Time)
 		assert.Equal(t, "page-2", r.Meta["pagination"].(map[string]any)["itemCursor"])
 	}
 	tool := records[1].Payload.(agent.ToolCallPayload)
@@ -155,16 +159,16 @@ func TestResumeWithReplayChangedAnchorKeepsUpperBound(t *testing.T) {
 				entries = append([]string{prefix}, entries...)
 			}
 			p.rpc("thread/items/list", itemParams, historyPage(`"more"`, entries...))
-			ctx, s, h := p.open(t)
-			var records []agent.HistoryRecord
-			_, err := h.Read(ctx, func(_ context.Context, r agent.HistoryRecord) error {
+			ctx, s := p.open(t)
+			var records []agent.Event
+			_, err := historytest.Read(ctx, s, func(_ context.Context, r agent.Event) error {
 				records = append(records, r)
 				return nil
 			})
 			require.ErrorContains(t, err, "resume boundary item changed")
 			if tc.withPrefix {
 				require.Len(t, records, 1)
-				assert.JSONEq(t, prefix, string(records[0].Native))
+				assert.JSONEq(t, prefix, string(records[0].Replay.Native))
 			} else {
 				assert.Empty(t, records)
 			}
@@ -174,7 +178,7 @@ func TestResumeWithReplayChangedAnchorKeepsUpperBound(t *testing.T) {
 }
 
 func TestResumeWithReplayReadFailures(t *testing.T) {
-	for _, mode := range []string{"unresolved boundary", "missing boundary identity", "boundary not reached", "missing cursor", "repeated cursor", "wrong parent", "read drift", "consumer", "cancel", "closed", "empty", "unknown content"} {
+	for _, mode := range []string{"unresolved boundary", "missing boundary identity", "boundary not reached", "missing cursor", "repeated cursor", "wrong parent", "read drift", "cancel", "closed", "empty", "unknown content"} {
 		t.Run(mode, func(t *testing.T) {
 			p := attachedHistoryPeer("paginated", `"itemsBackwardsCursor":"bound",`)
 			switch mode {
@@ -200,7 +204,7 @@ func TestResumeWithReplayReadFailures(t *testing.T) {
 					p.rpc("thread/items/list", itemParams, historyPage(`"repeat"`))
 					p.rpc("thread/items/list", strings.Replace(itemParams, "}", `,"cursor":"repeat"}`, 1), historyPage(`"repeat"`))
 				}
-			case "consumer", "cancel":
+			case "cancel":
 				p.rpc("thread/items/list", boundaryParams, historyPage("null", savedMessage))
 				p.rpc("thread/items/list", itemParams, historyPage("null", savedMessage))
 			case "wrong parent", "read drift":
@@ -214,20 +218,21 @@ func TestResumeWithReplayReadFailures(t *testing.T) {
 					p.rpc("thread/items/list", turnItemsParams, historyPage("null", strings.Replace(savedMessage, "reply", "changed", 1)))
 				}
 			}
-			ctx, s, h := p.open(t)
+			ctx, s := p.open(t)
 			if mode == "closed" {
 				require.NoError(t, s.Close(ctx))
+				_, err := s.Events()
+				require.Equal(t, agent.ErrorClosed, agent.CodeOf(err))
+				return
 			}
+			stream, err := s.Events()
+			require.NoError(t, err)
 			read, cancel := context.WithCancel(ctx)
 			defer cancel()
-			stop := errors.New("storage failed")
 			count := 0
-			result, err := h.Read(read, func(_ context.Context, _ agent.HistoryRecord) error {
+			result, err := historytest.Drain(read, stream, func(context.Context, agent.Event) error {
 				count++
-				switch mode {
-				case "consumer":
-					return stop
-				case "cancel":
+				if mode == "cancel" {
 					cancel()
 				}
 				return nil
@@ -238,9 +243,6 @@ func TestResumeWithReplayReadFailures(t *testing.T) {
 				assert.Contains(t, result.Meta, "itemsBackwardsCursor")
 				assert.Nil(t, result.Meta["itemsBackwardsCursor"])
 				assert.Zero(t, count)
-			case "consumer":
-				assert.Same(t, stop, err)
-				assert.Equal(t, 1, count)
 			case "cancel":
 				assert.ErrorIs(t, err, context.Canceled)
 				assert.Equal(t, 1, count)
@@ -254,8 +256,12 @@ func TestResumeWithReplayReadFailures(t *testing.T) {
 				require.Error(t, err)
 				assert.Zero(t, count)
 			}
-			_, again := h.Read(ctx, nil)
-			require.ErrorContains(t, again, "already claimed")
+			if err != nil {
+				_, again := stream.Next(ctx)
+				require.Equal(t, err, again)
+			}
+			_, again := s.Events()
+			require.ErrorContains(t, again, "already been claimed")
 			require.NoError(t, s.Close(ctx))
 		})
 	}
@@ -277,9 +283,9 @@ func TestResumeWithReplayMissingCursorAndLegacy(t *testing.T) {
 				}
 			}
 			p.metadata()
-			ctx, _, h := p.open(t)
+			ctx, s := p.open(t)
 			var ids []string
-			result, err := h.Read(ctx, func(_ context.Context, r agent.HistoryRecord) error { ids = append(ids, r.NativeRecordID); return nil })
+			result, err := historytest.Read(ctx, s, func(_ context.Context, r agent.Event) error { ids = append(ids, r.Replay.NativeRecordID); return nil })
 			require.NoError(t, err)
 			assert.Equal(t, []string{"reply"}, ids)
 			assert.Equal(t, want, result.Verification)
@@ -305,17 +311,17 @@ func TestResumeWithReplayToolEvidenceAndBackpressure(t *testing.T) {
 		p.rpc("thread/items/list", turnItemsParams, page)
 	}
 	p.metadata()
-	ctx, _, h := p.open(t)
+	ctx, s := p.open(t)
 	entered, release := make(chan struct{}), make(chan struct{})
 	type outcome struct {
-		result  agent.HistoryResult
-		records []agent.HistoryRecord
+		result  agent.ReplayCompletedPayload
+		records []agent.Event
 		err     error
 	}
 	done := make(chan outcome, 1)
 	go func() {
-		var records []agent.HistoryRecord
-		result, err := h.Read(ctx, func(ctx context.Context, r agent.HistoryRecord) error {
+		var records []agent.Event
+		result, err := historytest.Read(ctx, s, func(ctx context.Context, r agent.Event) error {
 			if len(records) == 0 {
 				close(entered)
 				select {
@@ -336,8 +342,8 @@ func TestResumeWithReplayToolEvidenceAndBackpressure(t *testing.T) {
 	case <-ctx.Done():
 		t.Fatal(ctx.Err())
 	}
-	_, err := h.Read(ctx, nil)
-	require.ErrorContains(t, err, "already claimed")
+	_, err := historytest.Read(ctx, s, nil)
+	require.ErrorContains(t, err, "already been claimed")
 	select {
 	case <-done:
 		t.Fatal("read returned while consumer blocked")
@@ -352,7 +358,7 @@ func TestResumeWithReplayToolEvidenceAndBackpressure(t *testing.T) {
 	thought := out.records[1]
 	assert.Equal(t, "full", thought.Payload.(agent.AgentThinking).Content[0].Text.Text)
 	assert.Equal(t, "content", thought.Meta["reasoningRepresentation"])
-	assert.Contains(t, string(thought.Native), `"summary":["summary"]`)
+	assert.Contains(t, string(thought.Replay.Native), `"summary":["summary"]`)
 	absent := out.records[2].Payload.(agent.ToolCallPayload)
 	assert.Nil(t, absent.RawOutput)
 	assert.Equal(t, "declined", absent.Status)
@@ -378,9 +384,8 @@ func TestResumeWithReplayRejectsChangedSourceAndReleasesAttachment(t *testing.T)
 	defer cancel()
 	_, err := core.Start(ctx)
 	require.NoError(t, err)
-	s, h, err := core.ResumeWithReplay(ctx, agent.ResumeOptions{SessionID: "saved", OpenOptions: agent.OpenOptions{Cwd: "/synthetic"}})
+	s, err := core.ResumeWithReplay(ctx, agent.ResumeOptions{SessionID: "saved", OpenOptions: agent.OpenOptions{Cwd: "/synthetic"}})
 	require.ErrorContains(t, err, "changed")
 	assert.Nil(t, s)
-	assert.Nil(t, h)
 	require.NoError(t, core.Stop(ctx))
 }

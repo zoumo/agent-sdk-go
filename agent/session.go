@@ -14,7 +14,8 @@ type Session interface {
 
 	// Events returns the session's only event stream. Only the first successful
 	// call may return a stream; later calls must fail. A stream has one
-	// consumer and retains accepted events for draining after Close.
+	// consumer. Accepted live events can be drained after Close once live
+	// delivery has started. Closing before replay completion terminates replay.
 	Events() (EventStream, error)
 
 	// StartOrSteer validates and copies input before writing to the native

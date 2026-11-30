@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"encoding/json"
 	"reflect"
 	"time"
 )
@@ -27,6 +28,7 @@ const (
 	EventSessionUsageUpdate            EventType = "session.usage_update"
 	EventInteractionRequested          EventType = "session.interaction_requested"
 	EventInteractionClosed             EventType = "session.interaction_closed"
+	EventReplayCompleted               EventType = "session.replay_completed"
 )
 
 // Payload is a closed event-payload union. Its unexported method prevents
@@ -35,7 +37,7 @@ type Payload interface {
 	eventType() EventType
 }
 
-// Event is one adapter-neutral live event. EventID identifies this event once;
+// Event is one adapter-neutral event. EventID identifies this event once;
 // it is not an order or a persistent history cursor.
 //
 //nolint:recvcheck // JSON decoding mutates an event; reads and encoding accept values.
@@ -46,6 +48,7 @@ type Event struct {
 	ItemID    string
 	Payload   Payload
 	Meta      map[string]any
+	Replay    *ReplaySource
 }
 
 // Type returns the payload's fixed event type. It is empty when no payload is
@@ -82,6 +85,19 @@ func (e Event) Validate() error {
 	if payloadRequiresItem(payload) && e.ItemID == "" {
 		return invalidArgument("missing_item_id", "event payload requires an item ID")
 	}
+	if e.Replay != nil {
+		switch payload.(type) {
+		case UserMessage, AgentMessage, AgentThinking, ToolCallPayload, ToolResultPayload:
+		default:
+			return invalidArgument("invalid_replay_content", "replay evidence requires a complete content payload")
+		}
+		if e.Replay.NativeRecordID == "" || !json.Valid(e.Replay.Native) {
+			return invalidArgument("invalid_replay_source", "replay evidence requires native JSON and a record ID")
+		}
+	}
+	if e.Type() == EventReplayCompleted && e.ItemID != "" {
+		return invalidArgument("invalid_replay_completion", "replay completion cannot identify a content item")
+	}
 	if err := validateJSONValue(e.Meta); err != nil {
 		return invalidArgument("invalid_meta", "event metadata is not JSON encodable")
 	}
@@ -92,7 +108,8 @@ func (e Event) Validate() error {
 type EventStream interface {
 	// Next returns the next accepted event. io.EOF means normal completion;
 	// other errors are stable abnormal termination causes. One stream must not
-	// be read concurrently.
+	// be read concurrently. During replay, a canceled wait terminates replay.
+	// After replay succeeds, cancellation only ends the current wait.
 	Next(ctx context.Context) (Event, error)
 }
 

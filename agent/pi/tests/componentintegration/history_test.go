@@ -17,6 +17,7 @@ import (
 	agentpi "github.com/zoumo/agent-sdk-go/agent/pi"
 	"github.com/zoumo/agent-sdk-go/agent/pi/tests/pipeer"
 	"github.com/zoumo/agent-sdk-go/client/pi"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/historytest"
 )
 
 func TestMain(m *testing.M) {
@@ -35,6 +36,11 @@ type fixture struct {
 
 func newFixture(t *testing.T, response string) fixture {
 	t.Helper()
+	return newHistoryFixture(t, response, false)
+}
+
+func newHistoryFixture(t *testing.T, response string, enableInject bool) fixture {
+	t.Helper()
 	exe, err := os.Executable()
 	require.NoError(t, err)
 	dir, cwd := t.TempDir(), t.TempDir()
@@ -47,7 +53,7 @@ func newFixture(t *testing.T, response string) fixture {
 		data = append(data, '\n')
 	}
 	require.NoError(t, os.WriteFile(file, data, 0o600))
-	core := agentpi.New(agentpi.Config{CLIPath: exe, Args: []string{"--"}, SessionDir: dir, Env: []string{
+	core := agentpi.New(agentpi.Config{CLIPath: exe, Args: []string{"--"}, SessionDir: dir, EnableInject: enableInject, Env: []string{
 		"SDK_PI_PEER=1", "SDK_PI_EXPECT_SESSION=" + file, "SDK_PI_HISTORY_RESPONSE=" + response,
 	}})
 	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
@@ -58,13 +64,13 @@ func newFixture(t *testing.T, response string) fixture {
 	return fixture{ctx, core, agent.ResumeOptions{SessionID: "01-test", OpenOptions: agent.OpenOptions{Cwd: cwd}}, dir}
 }
 
-func (f fixture) resume(t *testing.T) (agent.Session, agent.HistoryReader) {
+func (f fixture) resume(t *testing.T) agent.ReplaySession {
 	t.Helper()
 	var core agent.ReplayCore = f.core
-	s, reader, err := core.ResumeWithReplay(f.ctx, f.opts)
+	s, err := core.ResumeWithReplay(f.ctx, f.opts)
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, s.Close(context.Background())) })
-	return s, reader
+	return s
 }
 
 func TestResumeWithReplayActiveBranch(t *testing.T) {
@@ -74,31 +80,32 @@ func TestResumeWithReplayActiveBranch(t *testing.T) {
 	// Lookup and the fresh peer handshake must both prove the requested ID.
 	opts := f.opts
 	opts.SessionID = "01"
-	s, h, err := f.core.ResumeWithReplay(f.ctx, opts)
+	s, err := f.core.ResumeWithReplay(f.ctx, opts)
 	require.ErrorIs(t, err, os.ErrNotExist)
 	assert.Nil(t, s)
-	assert.Nil(t, h)
 
 	other := filepath.Join(f.dir, "other.jsonl")
 	require.NoError(t, os.WriteFile(other, fmt.Appendf(nil, `{"type":"session","id":"other-saved","cwd":%q}`, f.opts.Cwd), 0o600))
 	opts.SessionID = "other-saved"
 	opts.ProcessEnv = map[string]string{"SDK_PI_EXPECT_SESSION": other}
-	s, h, err = f.core.ResumeWithReplay(f.ctx, opts)
+	s, err = f.core.ResumeWithReplay(f.ctx, opts)
 	var failure *agent.Error
 	require.ErrorAs(t, err, &failure)
 	assert.ErrorContains(t, failure.Cause, "expected session")
 	assert.Nil(t, s)
-	assert.Nil(t, h)
-	s, reader := f.resume(t)
+	s = f.resume(t)
 	events, err := s.Events()
 	require.NoError(t, err)
-	source := reader.Source()
+	require.Implements(t, (*agent.ConfigController)(nil), s)
+	_, canInject := s.(agent.Injector)
+	assert.False(t, canInject)
+	source := s.ReplaySource()
 	assert.Equal(t, s.ID(), source.SessionID)
 	assert.Equal(t, agent.HistoryActiveBranch, source.Scope)
 	assert.JSONEq(t, fmt.Sprintf(`{"sessionId":"01-test","cwd":%q}`, f.opts.Cwd), string(source.Native))
 
-	var records []agent.HistoryRecord
-	result, err := reader.Read(f.ctx, func(_ context.Context, r agent.HistoryRecord) error {
+	var records []agent.Event
+	result, err := historytest.Drain(f.ctx, events, func(_ context.Context, r agent.Event) error {
 		records = append(records, r)
 		return nil
 	})
@@ -114,8 +121,8 @@ func TestResumeWithReplayActiveBranch(t *testing.T) {
 	wantTypes := []agent.EventType{agent.EventUserMessage, agent.EventAgentThinking, agent.EventAgentMessage, agent.EventAgentToolCall, agent.EventAgentToolResult, agent.EventAgentToolCall}
 	require.Len(t, records, len(wantIDs))
 	for i, r := range records {
-		assert.Equal(t, wantIDs[i], r.NativeRecordID)
-		assert.Equal(t, wantParents[i], r.NativeParentID)
+		assert.Equal(t, wantIDs[i], r.Replay.NativeRecordID)
+		assert.Equal(t, wantParents[i], r.Replay.NativeParentID)
 		assert.Equal(t, wantItems[i], r.ItemID)
 		assert.Equal(t, wantTypes[i], r.Type())
 	}
@@ -125,10 +132,11 @@ func TestResumeWithReplayActiveBranch(t *testing.T) {
 	assert.Equal(t, "image/png", user.Content[1].Image.MIMEType)
 	assert.Equal(t, "2026-01-01T00:00:00Z", records[0].Time.Format(time.RFC3339))
 	assert.Equal(t, int64(12345), records[1].Time.UnixMilli())
-	assert.Contains(t, string(records[1].Native), `"future":{"count":7}`)
-	records[1].Native[0] = '!'
-	assert.True(t, json.Valid(records[2].Native))
-	assert.Nil(t, records[4].Time)
+	assert.Contains(t, string(records[1].Replay.Native), `"future":{"count":7}`)
+	records[1].Replay.Native[0] = '!'
+	assert.True(t, json.Valid(records[2].Replay.Native))
+	assert.Equal(t, "import_observation", records[4].Meta["timeSource"])
+	assert.False(t, records[4].Time.IsZero())
 	call := records[3].Payload.(agent.ToolCallPayload)
 	assert.JSONEq(t, `{"path":"x"}`, string(call.RawInput.(json.RawMessage)))
 	out := records[4].Payload.(agent.ToolResultPayload)
@@ -137,7 +145,7 @@ func TestResumeWithReplayActiveBranch(t *testing.T) {
 	assert.Equal(t, "failed", out.Status)
 	require.NotNil(t, out.RawOutput)
 	assert.JSONEq(t, `[]`, string((*out.RawOutput).(json.RawMessage)))
-	assert.Contains(t, string(records[4].Native), "missing file")
+	assert.Contains(t, string(records[4].Replay.Native), "missing file")
 	pending := records[5].Payload.(agent.ToolCallPayload)
 	assert.Equal(t, "unknown", pending.Status)
 	assert.Equal(t, agent.ToolProviderMCP, pending.Provider)
@@ -163,6 +171,22 @@ func TestResumeWithReplayActiveBranch(t *testing.T) {
 	}
 }
 
+func TestReplayPreservesEnabledInjection(t *testing.T) {
+	f := newHistoryFixture(t, `{"entries":[],"leafId":null}`, true)
+	s := f.resume(t)
+	require.Implements(t, (*agent.ConfigController)(nil), s)
+	injector, ok := s.(agent.Injector)
+	require.True(t, ok)
+	stream, err := s.Events()
+	require.NoError(t, err)
+	marker, err := stream.Next(f.ctx)
+	require.NoError(t, err)
+	require.Equal(t, agent.EventReplayCompleted, marker.Type())
+	receipt, err := injector.Inject(f.ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "retained context"}}}})
+	require.NoError(t, err)
+	require.Equal(t, new(true), receipt.Acceptance.NativeAccepted)
+}
+
 func TestHistoryReadFailures(t *testing.T) {
 	const user = `{"id":"u","parentId":null,"type":"message","message":{"role":"user","content":"one"}}`
 	for _, tc := range []struct {
@@ -182,9 +206,9 @@ func TestHistoryReadFailures(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newFixture(t, `{"entries":[`+tc.entries+`],"leafId":`+tc.leaf+`}`)
-			_, h := f.resume(t)
+			s := f.resume(t)
 			count := 0
-			result, err := h.Read(f.ctx, func(context.Context, agent.HistoryRecord) error { count++; return nil })
+			result, err := historytest.Read(f.ctx, s, func(context.Context, agent.Event) error { count++; return nil })
 			require.Error(t, err)
 			assert.Zero(t, result)
 			assert.Equal(t, tc.prefix, count)
@@ -196,49 +220,36 @@ func TestHistoryReadEmptyAndOwnership(t *testing.T) {
 	const prefix = `{"entries":[{"id":"u","parentId":null,"type":"message","message":{"role":"user","content":"hello"}}],"leafId":`
 	t.Run("empty selection", func(t *testing.T) {
 		f := newFixture(t, prefix+`null}`)
-		_, h := f.resume(t)
-		result, err := h.Read(f.ctx, func(context.Context, agent.HistoryRecord) error { return errors.New("unexpected record") })
+		s := f.resume(t)
+		result, err := historytest.Read(f.ctx, s, func(context.Context, agent.Event) error { return errors.New("unexpected record") })
 		require.NoError(t, err)
 		assert.Contains(t, result.Meta, "leafId")
 		assert.Nil(t, result.Meta["leafId"])
 	})
-	for _, mode := range []string{"consumer error", "cancel during consume", "closed"} {
+	for _, mode := range []string{"cancel", "closed"} {
 		t.Run(mode, func(t *testing.T) {
 			f := newFixture(t, prefix+`"u"}`)
-			s, h := f.resume(t)
+			s := f.resume(t)
 			ctx, cancel := context.WithCancel(f.ctx)
 			defer cancel()
+			stream, err := s.Events()
+			require.NoError(t, err)
 			if mode == "closed" {
 				require.NoError(t, s.Close(ctx))
-			}
-			want := errors.New("consumer failed")
-			count := 0
-			result, err := h.Read(ctx, func(context.Context, agent.HistoryRecord) error {
-				count++
-				if mode == "consumer error" {
-					return want
-				}
-				cancel()
-				return nil
-			})
-			switch mode {
-			case "consumer error":
-				assert.Same(t, want, err)
-				assert.Equal(t, 1, count)
-			case "cancel during consume":
-				assert.ErrorIs(t, err, context.Canceled)
-				assert.Equal(t, 1, count)
-			case "closed":
+				_, err := stream.Next(f.ctx)
 				assert.Equal(t, agent.ErrorClosed, agent.CodeOf(err))
-				assert.Zero(t, count)
+				return
 			}
-			assert.Zero(t, result)
-			_, err = h.Read(f.ctx, func(context.Context, agent.HistoryRecord) error { return nil })
-			require.Error(t, err)
-			if mode != "closed" {
-				_, _, err = f.core.ResumeWithReplay(f.ctx, f.opts)
-				assert.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
-			}
+			first, err := stream.Next(ctx)
+			require.NoError(t, err)
+			require.Equal(t, "u", first.ItemID)
+			cancel()
+			_, err = stream.Next(ctx)
+			require.ErrorIs(t, err, context.Canceled)
+			_, err = stream.Next(f.ctx)
+			require.ErrorIs(t, err, context.Canceled)
+			_, err = f.core.ResumeWithReplay(f.ctx, f.opts)
+			assert.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
 		})
 	}
 }
@@ -251,9 +262,9 @@ func TestHistoryToolResultOutput(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			response := `{"entries":[` + call + `,{"id":"r","parentId":"a","type":"message","message":{"role":"toolResult","toolCallId":"c","toolName":"read","isError":false` + tc.content + `}}],"leafId":"r"}`
 			f := newFixture(t, response)
-			_, h := f.resume(t)
+			s := f.resume(t)
 			var outputs []agent.ToolResultPayload
-			_, err := h.Read(f.ctx, func(_ context.Context, record agent.HistoryRecord) error {
+			_, err := historytest.Read(f.ctx, s, func(_ context.Context, record agent.Event) error {
 				if result, ok := record.Payload.(agent.ToolResultPayload); ok {
 					outputs = append(outputs, result)
 				}
@@ -282,12 +293,12 @@ func TestHistoryToolResultOutput(t *testing.T) {
 
 func TestHistoryReadBackpressure(t *testing.T) {
 	f := newFixture(t, `{"entries":[{"id":"a","parentId":null,"type":"message","message":{"role":"assistant","content":[{"type":"text","text":"first"},{"type":"text","text":"second"}]}}],"leafId":"a"}`)
-	_, h := f.resume(t)
+	s := f.resume(t)
 	entered := make(chan string, 2)
 	release := make(chan struct{})
 	done := make(chan error, 1)
 	go func() {
-		_, err := h.Read(f.ctx, func(ctx context.Context, r agent.HistoryRecord) error {
+		_, err := historytest.Read(f.ctx, s, func(ctx context.Context, r agent.Event) error {
 			entered <- r.ItemID
 			if r.ItemID == "a:0" {
 				select {
@@ -307,7 +318,7 @@ func TestHistoryReadBackpressure(t *testing.T) {
 		t.Fatal(f.ctx.Err())
 	}
 	// A concurrent claimant cannot start a second native read during delivery.
-	_, err := h.Read(f.ctx, func(context.Context, agent.HistoryRecord) error { return nil })
+	_, err := historytest.Read(f.ctx, s, func(context.Context, agent.Event) error { return nil })
 	require.Error(t, err)
 	select {
 	case id := <-entered:

@@ -9,16 +9,37 @@ license: Apache-2.0
 
 本目录是 SDK 的权威设计。模块正文规定行为和责任，配套 TypeSpec 定义可以调用的操作及其数据。修改前请读 [harness 维护规则](AGENTS.md)。
 
-| 设计问题 | 合同 |
-| --- | --- |
-| Core 如何创建、恢复和释放 Session？调用者如何提交输入、回答交互、确认权限？ | [统一 Agent](modules/agent/design.md) · [Core 与 Session 合同](modules/agent/core.tsp) |
-| 单个 Session 的消费者如何关联事件、处理增量和确认终止？ | [统一实时事件](modules/agent/events.md) · [事件联合](modules/agent/events.tsp) |
-| Claude 的实时条目与原生 Session 如何对应？ | [Claude adapter](modules/claude/design.md) · [条目身份](modules/claude/item-identity.md) |
-| 原生 Session 如何交付事件、处理子 Agent、独立查询历史？ | [客户端设计](modules/client/design.md) · [Session](modules/client/session.md) · [子 Agent 观察](modules/client/child-observation.md) · [历史查询](modules/client/history-query.md) |
-| 各提供方的原生类型如何生成或维护？支持哪些版本与能力？ | [Claude](modules/claude/native-protocol.md) · [Codex](modules/codex/native-protocol.md) · [Pi](modules/pi/native-protocol.md) |
-| Replay 怎样采集、发布和回放原生交互？协议与业务各如何验收？ | [Replay 架构](modules/replay/design.md) · [录制](modules/replay/record.md) · [严格 mock](modules/replay/mock.md) · [验证与采用](modules/replay/verification.md) |
-| 如何划分用户故事和 case，各 provider 达成目标需要哪些证据？ | [SDK 共同验收](acceptance/validation-cases.md) |
-| 哪一层测试可以证明什么？ | [测试分层](principles/testing.md) |
+## 统一 Agent
+
+* [统一 Agent 的 Core 与 Session](modules/agent/design.md) - 定义 Core 与 Session 的生命周期、权限预设、输入回执、回答权及与宿主的边界。
+* [统一 Session 配置与提交追踪](modules/agent/session-options.md) - 定义打开、恢复和更新 Session 时的配置合成、原生映射、回执与提交追踪。
+* [统一实时事件](modules/agent/events.md) - 定义单 Session 实时流的交付、终止、事件身份、内容与工具语义。
+* [Claude 统一适配器](modules/claude/design.md) - 定义 Claude adapter 与原生 Session 之间的身份、实时观察和回答权限边界。
+* [Claude 实时条目身份](modules/claude/item-identity.md) - 说明原生 response、content block 和工具标识如何关联统一流里的增量和完整事件。
+* [Core 与 Session 接口](modules/agent/core.tsp) - 声明 Core 和 Session 的操作与回执。
+* [事件联合](modules/agent/events.tsp) - 声明实时事件信封与各类 payload。
+* [实时事件与内容块示例](modules/agent/event-examples.tsp) - 展示各分支的完整值。
+
+## 原生客户端与协议
+
+* [原生 SDK 通用架构](modules/client/design.md) - 定义原生 SDK 的共同行为、调用方职责、子 Agent 观察及取消、关闭和恢复边界。
+* [原生 Session 深模块设计](modules/client/session.md) - 定义原生 Session 的调用方职责、资源与状态归属、权限、事件交付和子 Agent 关系。
+* [原生 Session 的子 Agent 观察与交付](modules/client/child-observation.md) - 定义 Codex 与 Claude 的成员与父级证据、子事件交付策略和覆盖边界。
+* [独立历史查询](modules/client/history-query.md) - 定义 Codex 与 Claude 独立查询历史时的发现范围、metadata 及主会话与子会话内容。
+* [Claude 原生协议](modules/claude/native-protocol.md) - 定义 stream-json 消息和控制信封的来源、手工维护方式及本地 CLI 兼容范围。
+* [Codex 原生协议](modules/codex/native-protocol.md) - 定义 app-server schema 的来源、可重复生成的范围及逐方法的兼容边界。
+* [Pi 原生协议](modules/pi/native-protocol.md) - 定义 Pi RPC、JSONL 和保存的 Session 格式的基线、手工维护方式及兼容边界。
+
+## Replay 与验收
+
+* [Replay 录制与回放架构](modules/replay/design.md) - 定义 Replay、SDK 和官方 driver 的职责，以及各动作的输入、产物和验收入口。
+* [Replay Fixture 与 execution](modules/replay/fixture.md) - 定义准备与导入、连接领取、宿主串行范围、隔离环境及释放条件。
+* [Replay 材料格式与所有权](modules/replay/material.md) - 定义 material、证据域的布局与校验闭包、原生历史绑定、导出和格式兼容。
+* [Replay 录制与发布](modules/replay/record.md) - 定义原生双向采集、目标与连接、材料封存、current 提交点和失败恢复。
+* [Replay 严格 mock](modules/replay/mock.md) - 定义协议匹配、提供方关联规则、进程内流的归属、完整消费信号和多连接通过条件。
+* [Replay 官方验证与采用](modules/replay/verification.md) - 定义官方 driver 的业务事实、精确材料与 execution 的关联、审核与发布条件。
+* [SDK 共同验收](acceptance/validation-cases.md) - 说明 SDK 共同验收的用户目标、回放流程、原生适配边界及其与可执行验收矩阵的关系。
+* [SDK 与 Replay 的测试分层](principles/testing.md) - 按被测对象和主要断言划分五个测试层级，规定依赖、通过条件与证据范围。
 
 ## 架构决策
 
@@ -29,3 +50,7 @@ license: Apache-2.0
 * [ADR 0005](adr/0005-session-permission-presets.md) - 记录 Session 权限预设、默认权限与沙箱映射，以及恢复时的生效检查。
 * [ADR 0006](adr/0006-structured-prompt-content.md) - 记录结构化 Prompt 的内容块、原生输入映射和资源链接的默认行为。
 * [ADR 0007](adr/0007-sdk-replay-package-ownership.md) - 规定 SDK、Replay 和测试的归属，以及新 provider 的接入顺序。
+
+## 维护记录
+
+* [更新记录](log.md) - 按日期查阅文档变更。

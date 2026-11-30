@@ -71,7 +71,7 @@ env = { GOPROXY = "off", GOSUMDB = "off", GOENV = "off", GOWORK = "off" }
 run = '"${GOLANGCI_LINT:-golangci-lint}" run ./...'
 
 [tasks.validate-harness]
-description = "Check that harness references resolve inside the harness directory"
+description = "Check the directory boundary of local links in harness Markdown"
 env = { GOPROXY = "off", GOSUMDB = "off", GOENV = "off", GOWORK = "off" }
 run = "go test -count=1 ./tests/gates -run '^TestHarnessReferences'"
 

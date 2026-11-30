@@ -1,0 +1,21 @@
+{
+  "name": "@zoumo/agent-sdk-typespec",
+  "version": "0.0.0",
+  "private": true,
+  "description": "TypeSpec contracts and examples for the Agent SDK",
+  "license": "Apache-2.0",
+  "files": [
+    "harness/modules/agent/*.tsp",
+    "scripts/typespec/example-serialization.mjs",
+    "NOTICE"
+  ],
+  "exports": {
+    ".": {
+      "typespec": "./harness/modules/agent/core.tsp"
+    },
+    "./examples": {
+      "typespec": "./harness/modules/agent/event-examples.tsp",
+      "import": "./scripts/typespec/example-serialization.mjs"
+    }
+  }
+}

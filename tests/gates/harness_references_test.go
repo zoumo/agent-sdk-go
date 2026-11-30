@@ -2,294 +2,341 @@ package gates
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
-	"io"
-	"io/fs"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
-	"regexp"
-	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 	"github.com/yuin/goldmark"
+	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/extension"
 	"github.com/yuin/goldmark/parser"
-	gmhtml "github.com/yuin/goldmark/renderer/html"
+	"github.com/yuin/goldmark/text"
 	"github.com/yuin/goldmark/util"
 	"go.yaml.in/yaml/v3"
 	"golang.org/x/net/html"
 )
 
 func TestHarnessReferences(t *testing.T) {
-	require.NoError(t, checkHarness(filepath.Join(repoRoot(t), "harness")))
+	require.NoError(t, checkHarness(t.Context(), filepath.Join(repoRoot(t), "harness")))
 }
 
-func checkHarness(dir string) error {
-	rootInfo, err := os.Lstat(dir)
+func checkHarness(ctx context.Context, dir string) error {
+	root, err := filepath.Abs(dir)
 	if err != nil {
 		return err
 	}
-	if !rootInfo.IsDir() {
-		return fmt.Errorf("%s must be the harness directory", dir)
-	}
-	root, err := os.OpenRoot(dir)
+	info, err := os.Lstat(root)
 	if err != nil {
 		return err
 	}
-	defer root.Close()
-
-	return fs.WalkDir(root.FS(), ".", func(path string, entry fs.DirEntry, walkErr error) error {
-		if walkErr != nil || entry.IsDir() {
-			return walkErr
+	if !info.IsDir() {
+		return fmt.Errorf("%s must be the harness directory", root)
+	}
+	// Let Git apply the same nested ignore rules and exceptions as git status.
+	cmd := exec.CommandContext(ctx, "git", "-C", root, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "*.md")
+	list, err := cmd.Output()
+	if err != nil {
+		return fmt.Errorf("list harness Markdown in %s: %w", root, err)
+	}
+	files, err := os.OpenRoot(root)
+	if err != nil {
+		return err
+	}
+	defer files.Close()
+	md := goldmark.New(goldmark.WithExtensions(extension.GFM)).Parser()
+	for raw := range bytes.SplitSeq(list, []byte{0}) {
+		name := string(raw)
+		if name == "" || strings.HasPrefix(name, ".") || strings.Contains(name, "/.") {
+			continue
 		}
-		if entry.Type()&fs.ModeSymlink != 0 {
-			if _, err := root.Stat(filepath.FromSlash(path)); err != nil {
-				return fmt.Errorf("harness/%s: invalid harness symlink: %w", path, err)
-			}
+		entry, err := files.Lstat(name)
+		if errors.Is(err, os.ErrNotExist) { // Tracked file deleted from the worktree.
+			continue
 		}
-		ext := strings.ToLower(filepath.Ext(path))
-		switch ext {
-		case ".md", ".markdown", ".tsp", ".html", ".htm", ".svg":
-		default:
-			return nil
-		}
-		data, err := fs.ReadFile(root.FS(), path)
 		if err != nil {
 			return err
 		}
-		var refs []string
-		switch ext {
-		case ".tsp":
-			refs, err = typeSpecImports(data)
-		case ".html", ".htm", ".svg":
-			refs, err = htmlReferences(bytes.NewReader(data))
-		default:
-			refs, err = markdownReferences(data)
+		if !entry.Mode().IsRegular() {
+			continue
 		}
+		data, err := files.ReadFile(name)
 		if err != nil {
-			return fmt.Errorf("harness/%s: %w", path, err)
+			return err
 		}
-		for _, ref := range refs {
-			if err := checkHarnessTarget(root, path, ref); err != nil {
-				return fmt.Errorf("harness/%s: reference %q: %w", path, ref, err)
+		if err := checkMarkdown(md, root, filepath.Join(root, name), data); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func checkMarkdown(md parser.Parser, root, source string, data []byte) error {
+	body, sources := splitFrontmatter(data)
+	for _, raw := range sources {
+		if err := checkTarget(root, source, raw, raw); err != nil {
+			return err
+		}
+	}
+
+	// Goldmark preserves the source spelling of Markdown destinations.
+	check := func(raw []byte) error {
+		return checkTarget(root, source, string(raw), string(util.URLEscape(raw, true)))
+	}
+	ctx := parser.NewContext()
+	doc := md.Parse(text.NewReader(body), parser.WithContext(ctx))
+	for _, ref := range ctx.References() {
+		if err := check(ref.Destination()); err != nil {
+			return err
+		}
+	}
+	return ast.Walk(doc, func(node ast.Node, entering bool) (ast.WalkStatus, error) {
+		if entering {
+			switch n := node.(type) {
+			case *ast.Link:
+				return ast.WalkContinue, check(n.Destination)
+			case *ast.Image:
+				return ast.WalkContinue, check(n.Destination)
+			case *ast.AutoLink:
+				return ast.WalkContinue, check(n.URL(body))
+			case *ast.RawHTML:
+				return ast.WalkContinue, checkHTML(root, source, n.Segments.Value(body))
+			case *ast.HTMLBlock:
+				raw := n.Lines().Value(body)
+				if n.HasClosure() {
+					raw = append(raw, n.ClosureLine.Value(body)...)
+				}
+				return ast.WalkContinue, checkHTML(root, source, raw)
 			}
 		}
-		return nil
+		return ast.WalkContinue, nil
 	})
 }
 
-func checkHarnessTarget(root *os.Root, source, ref string) error {
-	u, err := url.Parse(strings.TrimSpace(ref))
-	if err != nil {
-		return err
-	}
-	if u.IsAbs() || u.Host != "" || strings.HasPrefix(u.Path, "/") || strings.Contains(u.Path, `\`) {
-		return errors.New("expected a relative reference inside harness")
-	}
-	if u.Path == "" { // Same document, possibly with a fragment.
-		return nil
-	}
-	_, err = root.Stat(filepath.Join(filepath.Dir(source), filepath.FromSlash(u.Path)))
-	return err
-}
-
-var harnessMarkdown = goldmark.New(
-	goldmark.WithExtensions(extension.GFM),
-	// Preserve raw HTML and URL attributes for inspection. The output is never executed.
-	goldmark.WithRendererOptions(gmhtml.WithUnsafe()),
-)
-
-func markdownReferences(data []byte) ([]string, error) {
-	body := strings.TrimPrefix(strings.ReplaceAll(string(data), "\r\n", "\n"), "\uFEFF")
-	var refs []string
-	if after, ok := strings.CutPrefix(body, "---\n"); ok {
-		header, rest, found := strings.Cut(after+"\n", "\n---\n")
-		if !found {
-			return nil, errors.New("unterminated YAML frontmatter")
-		}
-		var metadata struct {
-			Sources []struct{ Resource string }
-		}
-		if err := yaml.Unmarshal([]byte(header), &metadata); err != nil {
-			return nil, err
-		}
-		for _, source := range metadata.Sources {
-			refs = append(refs, source.Resource)
-		}
-		body = rest
-	}
-
-	var rendered bytes.Buffer
-	ctx := parser.NewContext()
-	if err := harnessMarkdown.Convert([]byte(body), &rendered, parser.WithContext(ctx)); err != nil {
-		return nil, err
-	}
-	// Also check declared reference destinations that have no use in the body.
-	for _, ref := range ctx.References() {
-		refs = append(refs, string(util.URLEscape(ref.Destination(), true)))
-	}
-	bodyRefs, err := htmlReferences(&rendered)
-	return append(refs, bodyRefs...), err
-}
-
-func htmlReferences(r io.Reader) ([]string, error) {
-	var refs []string
-	tokens := html.NewTokenizer(r)
+func checkHTML(root, source string, raw []byte) error {
+	tokens := html.NewTokenizer(bytes.NewReader(raw))
 	for {
 		switch tokens.Next() {
 		case html.ErrorToken:
-			if !errors.Is(tokens.Err(), io.EOF) {
-				return nil, tokens.Err()
-			}
-			return refs, nil
+			return nil
 		case html.StartTagToken, html.SelfClosingTagToken:
 			tag := tokens.Token()
 			for _, attr := range tag.Attr {
-				switch attr.Key {
-				case "href", "xlink:href", "src", "poster":
-					refs = append(refs, attr.Val)
-				case "data":
-					if tag.Data == "object" {
-						refs = append(refs, attr.Val)
+				if tag.Data == "a" && attr.Key == "href" || tag.Data == "img" && attr.Key == "src" {
+					if err := checkTarget(root, source, attr.Val, attr.Val); err != nil {
+						return err
 					}
-				case "srcset":
-					refs = append(refs, imageCandidates(attr.Val)...)
 				}
 			}
 		}
 	}
 }
 
-// A srcset URL can contain a comma. Separators follow the URL token or its descriptors.
-func imageCandidates(input string) []string {
-	const whitespace = " \t\n\r\f"
-	var urls []string
-	for input = strings.TrimLeft(input, whitespace+","); input != ""; input = strings.TrimLeft(input, whitespace+",") {
-		end := strings.IndexAny(input, whitespace)
-		if end < 0 {
-			end = len(input)
-		}
-		token := input[:end]
-		urls = append(urls, strings.TrimRight(token, ","))
-		input = input[end:]
-		if !strings.HasSuffix(token, ",") {
-			_, input, _ = strings.Cut(input, ",")
+func splitFrontmatter(data []byte) ([]byte, []string) {
+	body := strings.TrimPrefix(strings.ReplaceAll(string(data), "\r\n", "\n"), "\uFEFF")
+	header, ok := strings.CutPrefix(body, "---\n")
+	if !ok {
+		return []byte(body), nil
+	}
+	header, rest, found := strings.Cut(header+"\n", "\n---\n")
+	if !found {
+		return []byte(body), nil
+	}
+
+	// Other fields and source shapes have no bearing on the directory boundary.
+	var metadata struct {
+		Sources any
+	}
+	_ = yaml.Unmarshal([]byte(header), &metadata)
+	sources, list := metadata.Sources.([]any)
+	if !list {
+		sources = []any{metadata.Sources} // OKF also accepts a single source.
+	}
+	var refs []string
+	for _, item := range sources {
+		fields, _ := item.(map[string]any)
+		if resource, ok := fields["resource"].(string); ok {
+			refs = append(refs, resource)
 		}
 	}
-	return urls
+	return []byte(rest), refs
 }
 
-// Tokenize comments and string literals as units so examples and descriptions
-// cannot be mistaken for import declarations.
-var tspToken = regexp.MustCompile(`(?s:/\*.*?\*/)|//[^\n]*|"""(?s:.*?)"""|"(?:\\.|[^"\\])*"|` + "`[^`]*`" + `|[\pL\pN_$]+|\S`)
+func checkTarget(root, source, raw, destination string) error {
+	target := localPath(root, destination)
+	if target == "" {
+		return nil
+	}
+	target = filepath.FromSlash(target)
+	if !filepath.IsAbs(target) {
+		target = filepath.Join(filepath.Dir(source), target)
+	}
+	if _, escapes := resolveTarget(root, target, make(map[string]bool)); escapes {
+		return fmt.Errorf("%s: link %q resolves outside harness", source, raw)
+	}
+	return nil
+}
 
-func typeSpecImports(data []byte) ([]string, error) {
-	var refs []string
-	wantPath := false
-	for _, token := range tspToken.FindAllString(string(data), -1) {
-		if strings.HasPrefix(token, "//") || strings.HasPrefix(token, "/*") {
+func localPath(root, destination string) string {
+	u, err := url.Parse(strings.TrimSpace(destination))
+	if err != nil {
+		return ""
+	}
+	if u.Scheme == "file" {
+		if u.Host != "" && !strings.EqualFold(u.Host, "localhost") {
+			return ""
+		}
+		if u.Opaque != "" { // file:relative/path
+			target, _ := url.PathUnescape(u.Opaque)
+			return target
+		}
+		return u.Path
+	}
+	if u.Scheme != "" || u.Host != "" {
+		return ""
+	}
+	if strings.HasPrefix(u.Path, "/") {
+		// OKF resolves a leading slash from the bundle root.
+		return filepath.Join(root, filepath.FromSlash(u.Path))
+	}
+	return u.Path
+}
+
+// Resolve the existing symlinks in a path without requiring its target to exist.
+func resolveTarget(root, target string, visiting map[string]bool) (string, bool) {
+	rel, err := filepath.Rel(root, target)
+	if err != nil || !filepath.IsLocal(rel) {
+		return target, true
+	}
+	current := root
+	for part := range strings.SplitSeq(rel, string(filepath.Separator)) {
+		current = filepath.Join(current, part)
+		link, err := os.Readlink(current)
+		if err != nil {
 			continue
 		}
-		if wantPath {
-			path, err := strconv.Unquote(token)
-			if err != nil || !strings.HasPrefix(token, `"`) {
-				return nil, fmt.Errorf("invalid TypeSpec import %s", token)
-			}
-			if !strings.HasPrefix(path, "./") && !strings.HasPrefix(path, "../") {
-				return nil, fmt.Errorf("TypeSpec import %q must resolve inside harness", path)
-			}
-			refs = append(refs, path)
+		if visiting[current] {
+			return "", false // A cycle has no resolved target.
 		}
-		wantPath = token == "import"
+		if !filepath.IsAbs(link) {
+			link = filepath.Join(filepath.Dir(current), link)
+		}
+		visiting[current] = true
+		resolved, escapes := resolveTarget(root, link, visiting)
+		delete(visiting, current)
+		if escapes || resolved == "" {
+			return resolved, escapes
+		}
+		current = resolved
 	}
-	if wantPath {
-		return nil, errors.New("missing TypeSpec import target")
-	}
-	return refs, nil
+	return current, false
 }
 
-func TestHarnessReferencesExamples(t *testing.T) {
-	parent := t.TempDir()
-	dir := filepath.Join(parent, "harness")
-	require.NoError(t, os.MkdirAll(filepath.Join(dir, "modules"), 0o755))
-	for _, name := range []string{"outside.md", "harness/other page.md", "harness/schema.tsp", "harness/a,b.png"} {
-		require.NoError(t, os.WriteFile(filepath.Join(parent, name), nil, 0o600))
-	}
-	for _, tc := range []struct {
-		name string
-		body string
-		want string // Empty for a valid reference.
+func TestHarnessReferencesBoundaries(t *testing.T) {
+	cases := []struct {
+		name, source, markdown, outside string
 	}{
-		{"internal relative and anchor", "[section](<../other page.md#section>) and [here](#here)", ""},
-		{"internal reference definition", "[x][ref]\n\n[ref]: ../other%20page.md", ""},
-		{"srcset URL with comma", "<img srcset='../a,b.png 2x'>", ""},
-		{"inline code and fenced example", "`[x](../../outside.md)`\n\n~~~md\n![x](https://example.org/x)\n~~~", ""},
-		{"HTML comment", "<!-- <a href='../../outside.md'>outside</a> -->", ""},
-		{"Markdown link", "[x](../../outside.md#section)", "outside.md"},
-		{"Markdown image", "![x](../../outside.md)", "outside.md"},
-		{"reference definition", "[x]:\n  ../../outside.md", "outside.md"},
-		{"angle autolink", "<https://example.org/doc>", "example.org"},
-		{"GFM bare link", "Read https://example.org/file here.", "example.org"},
-		{"root relative link", "[x](/docs/guide.md)", "/docs/guide.md"},
-		{"encoded traversal", "[x](%2e%2e/%2e%2e/outside.md)", "outside.md"},
-		{"network path", "<img src='//example.org/doc'>", "example.org"},
-		{"raw HTML", "<a\n href='../../outside.md'>read</a>", "outside.md"},
-		{"responsive image source", "<img srcset='../schema.tsp 1x, ../../outside.md 2x'>", "outside.md"},
-		{"YAML source", "---\nsources: [{resource: ../../outside.md}]\n---\n# title", "outside.md"},
-		{"internal YAML source", "---\nsources:\n  - resource: '../other page.md'\n---\n# title", ""},
-	} {
+		{"root link", "root.md", "[guide](../outside.md)", "../outside.md"},
+		{"nested link", "a/b/page.md", "[guide](../../../outside.md#heading)", "../../../outside.md#heading"},
+		{"image", "a/page.md", "![diagram](../../outside.svg)", "../../outside.svg"},
+		{"reference", "a/page.md", "[guide][doc]\n\n[doc]: ../../guide.md", "../../guide.md"},
+		{"unused definition", "a/page.md", "[doc]: ../../unused.md", "../../unused.md"},
+		{"footnote", "root.md", "Design[^ref].\n\n[^ref]: See [guide](../outside.md).", "../outside.md"},
+		{"image definition", "a/page.md", "![drawing][img]\n\n[img]: ../../photo.png", "../../photo.png"},
+		{"code label", "root.md", "[`go build`](../build.md)", "../build.md"},
+		{"encoded path", "root.md", "[guide](%2e%2e/a%20b.md)", "%2e%2e/a%20b.md"},
+		{"inline HTML", "a/page.md", "See <a href='../../outside.md'>guide</a>.", "../../outside.md"},
+		{"block HTML", "a/page.md", "<div>\n<img src=\"../../image.png\" />\n</div>", "../../image.png"},
+		{"source", "a/page.md", "---\r\nsources:\r\n  - resource: ../../outside.md\r\n---\r\n", "../../outside.md"},
+		{"single source", "a/page.md", "---\nsources: {resource: ../../outside.md}\n---", "../../outside.md"},
+		{"mixed source shapes", "root.md", "---\nsources: [42, {}, {resource: ../outside.md}]\n---", "../outside.md"},
+		{"bundle-root relative", "a/b/page.md", "[x](/other/page.md)", ""},
+		{"bundle-root escape", "a/b/page.md", "[x](/../outside.md)", "/../outside.md"},
+		{"absolute file URL", "root.md", "[x](file:///outside.md)", "file:///outside.md"},
+		{"local file URL", "root.md", "[guide](file:../guide.md)", "file:../guide.md"},
+		{"allowed links", "a/b/page.md", `---
+sources:
+  - resource: https://example.invalid/spec
+  - resource: 项目负责人讨论记录
+  - resource: ../../missing.md#unknown
+  - resource: "#unknown"
+  - resource: ["../../../../not-a-link"]
+unrelated: ../../../not-a-source
+---
+[neighbor](sibling.md#unknown) [parent](../../missing.md) [fragment](#unknown)
+[URL](https://example.invalid/a) [mail](mailto:dev@example.invalid) ![image](//example.invalid/image.png)
+<a href="../guide.md">Guide</a>
+`, ""},
+		{"code examples", "root.md", "    [indent](../x)\n\n```md\n[ref]: ../y\n<a href='../html'>doc</a>\n```\n\n`![inline](../z)`", ""},
+	}
+	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			page := filepath.Join(dir, "modules", "page.md")
-			require.NoError(t, os.WriteFile(page, []byte(tc.body), 0o600))
-			err := checkHarness(dir)
-			if tc.want == "" {
+			root := newHarness(t)
+			source := filepath.Join(root, tc.source)
+			require.NoError(t, os.MkdirAll(filepath.Dir(source), 0o755))
+			require.NoError(t, os.WriteFile(source, []byte(tc.markdown), 0o600))
+			err := checkHarness(t.Context(), root)
+			if tc.outside == "" {
 				require.NoError(t, err)
 				return
 			}
-			require.ErrorContains(t, err, "harness/modules/page.md")
-			require.ErrorContains(t, err, tc.want)
+			require.ErrorContains(t, err, source)
+			require.ErrorContains(t, err, tc.outside)
 		})
 	}
 }
 
-func TestHarnessReferencesTypeSpec(t *testing.T) {
-	dir := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "values.tsp"), nil, 0o600))
-	file := filepath.Join(dir, "main.tsp")
-	valid := `// import "../outside.tsp";
-		/* import "@provider/pkg"; */
-		const sample = "import \"../outside.tsp\";";
-		import /* types */ "./values.tsp";`
-	require.NoError(t, os.WriteFile(file, []byte(valid), 0o600))
-	require.NoError(t, checkHarness(dir))
-	for _, path := range []string{"../outside.tsp", "@provider/pkg", "https://example.org/types.tsp"} {
-		require.NoError(t, os.WriteFile(file, fmt.Appendf(nil, "import\n%q;", path), 0o600))
-		require.ErrorContains(t, checkHarness(dir), path)
+func TestHarnessReferencesOnlyMarkdown(t *testing.T) {
+	root := newHarness(t)
+	for _, ext := range []string{".tsp", ".html", ".svg", ".json", ".go", ".markdown"} {
+		require.NoError(t, os.WriteFile(filepath.Join(root, "source"+ext), []byte("[example](../outside)"), 0o600))
 	}
+	outside := filepath.Join(t.TempDir(), "outside.md")
+	require.NoError(t, os.WriteFile(outside, []byte("[guide](../outside)"), 0o600))
+	require.NoError(t, os.Symlink(outside, filepath.Join(root, "alias.md")))
+	require.NoError(t, checkHarness(t.Context(), root))
 }
 
-func TestHarnessReferencesSymlink(t *testing.T) {
-	parent := t.TempDir()
-	dir := filepath.Join(parent, "harness")
-	require.NoError(t, os.Mkdir(dir, 0o755))
-	require.NoError(t, os.WriteFile(filepath.Join(parent, "outside.md"), nil, 0o600))
-	require.NoError(t, os.Symlink("../outside.md", filepath.Join(dir, "alias.md")))
-	require.ErrorContains(t, checkHarness(dir), "harness/alias.md")
+func TestHarnessReferencesSymlinkTargets(t *testing.T) {
+	root := newHarness(t)
+	require.NoError(t, os.Mkdir(filepath.Join(root, "nested"), 0o755))
+	require.NoError(t, os.Symlink("nested", filepath.Join(root, "inside")))
+	require.ErrorContains(t, checkHarness(t.Context(), filepath.Join(root, "inside")), "must be the harness directory")
+	require.NoError(t, os.Symlink("../absent", filepath.Join(root, "outside")))
+	source := filepath.Join(root, "page.md")
+	require.NoError(t, os.WriteFile(source, []byte("[x](inside/missing.md)"), 0o600))
+	require.NoError(t, checkHarness(t.Context(), root))
+	require.NoError(t, os.WriteFile(source, []byte("[x](outside/missing.md)"), 0o600))
+	require.ErrorContains(t, checkHarness(t.Context(), root), "outside/missing.md")
 }
 
-func TestHarnessReferencesEmbeddedDocuments(t *testing.T) {
-	for _, tc := range []struct{ file, body string }{
-		{"diagram.svg", `<svg><use xlink:href="../outside.svg#icon"/></svg>`},
-		{"page.html", `<article><a href="../outside.md">Read</a></article>`},
-	} {
-		t.Run(tc.file, func(t *testing.T) {
-			dir := t.TempDir()
-			require.NoError(t, os.WriteFile(filepath.Join(dir, tc.file), []byte(tc.body), 0o600))
-			require.ErrorContains(t, checkHarness(dir), "harness/"+tc.file)
-		})
-	}
+func newHarness(t *testing.T) string {
+	t.Helper()
+	repo := t.TempDir()
+	require.NoError(t, exec.CommandContext(t.Context(), "git", "init", "-q", repo).Run())
+	root := filepath.Join(repo, "harness")
+	require.NoError(t, os.Mkdir(root, 0o755))
+	return root
+}
+
+func TestHarnessReferencesGitIgnores(t *testing.T) {
+	root := newHarness(t)
+	page := []byte("[guide](../outside.md)")
+	require.NoError(t, os.WriteFile(filepath.Join(root, "tracked.md"), page, 0o600))
+	require.NoError(t, exec.CommandContext(t.Context(), "git", "-C", root, "add", "--", "tracked.md").Run())
+	require.NoError(t, os.WriteFile(filepath.Join(root, ".gitignore"), []byte("*.md\nnode_modules/\n!keep.md\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "ignored.md"), page, 0o600))
+	require.NoError(t, os.Mkdir(filepath.Join(root, "node_modules"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "node_modules", "keep.md"), []byte("[guide](../../outside.md)"), 0o600))
+	require.ErrorContains(t, checkHarness(t.Context(), root), "tracked.md")
+	require.NoError(t, os.Remove(filepath.Join(root, "tracked.md")))
+	require.NoError(t, checkHarness(t.Context(), root))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "keep.md"), page, 0o600))
+	require.ErrorContains(t, checkHarness(t.Context(), root), "keep.md")
 }

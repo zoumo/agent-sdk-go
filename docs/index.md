@@ -16,6 +16,10 @@ license: Apache-2.0
 
 * [Replay 文档](../replay/docs/index.md) - 录制、回放、共同 case 与材料采用。
 
+* [SDK 仿真指南](../tests/simulation/docs/design.md) - 准备夹具，运行 SDK 业务断言并收集证据。
+* [SDK 测试连接 Replay](../tests/simulation/docs/library-mode.md) - 建立宿主连接，按调用顺序读取本次执行报告。
+* [TypeSpec 验证](testing.md#check-the-typespec-contract-and-examples) - 编译合同并检查示例覆盖。
+
 ## 架构与合同
 
 * [SDK 架构](../harness/modules/client/design.md) - 定义原生 SDK 的共同行为、调用方职责、子 Agent 观察及取消、关闭和恢复边界。
@@ -23,7 +27,6 @@ license: Apache-2.0
 * [Session 合同](../harness/modules/client/session.md) - 定义原生 Session 的调用方职责、资源与状态归属、权限、事件交付和子 Agent 关系。
 * [SDK harness](../harness/index.md) - 定位 Core、Session、权限与事件合同，以及原生类型维护、Replay 架构和测试分层。统一 Session 的选项见[配置与提交追踪](../harness/modules/agent/session-options.md)。
 * [历史查询合同](../harness/modules/client/history-query.md) - 定义 Codex 与 Claude 独立查询历史时的发现范围、metadata 及主会话与子会话内容。
-* [SDK 仿真设计](../tests/simulation/docs/design.md) - Defines how the SDK and Replay share responsibility for fixed-recording simulation, strict replay, evidence, and regression gates.
-* [SDK 测试连接 Replay](../tests/simulation/docs/library-mode.md) - Defines connection ownership, call order, and acceptance for Go SDK tests that use Replay for in-process replay.
+* [Replay 严格回放](../harness/modules/replay/mock.md) - 定义协议匹配、失败与多连接执行通过条件。
 
 历次设计取舍见 [SDK 架构决策](../harness/index.md#架构决策)。术语见[仓库词汇表](../GLOSSARY.md)。

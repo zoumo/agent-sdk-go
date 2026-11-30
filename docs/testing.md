@@ -102,6 +102,15 @@ On failure read the reported location for the retained checkout and command
 log. Timing records and simulation archives remain in the calling worktree
 or the configured directory. [Build checkout](../scripts/replay/with-build-checkout.sh)
 
+## Check the TypeSpec contract and examples
+
+From the repository root, run the same compiler and example check as CI.
+It compiles the [SDK contract](../harness/typespec/main.tsp) with warnings treated as errors and checks the examples for each event and content block branch.
+
+```sh
+npm exec --yes --package=@typespec/compiler@1.17.0 -- sh -c 'node scripts/check-event-examples.mjs "$(command -v tsp)"'
+```
+
 ## Run the fixed recording gate
 
 ```sh

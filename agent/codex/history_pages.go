@@ -132,7 +132,7 @@ func (s *historyScan) items(ctx context.Context, turn, cursor ct.Optional[string
 }
 
 // Resolve the opaque inclusive resume cursor in its native direction. Match
-// the full entry (including its turn) while walking forward. The last page can
+// its turn and item IDs before verifying the full entry. The last page can
 // contain items beyond the attachment boundary.
 func (s *historyScan) toBoundary(ctx context.Context, cursor string) error {
 	if cursor == "" {
@@ -149,6 +149,13 @@ func (s *historyScan) toBoundary(ctx context.Context, cursor string) error {
 }
 
 func (s *historyScan) itemPages(ctx context.Context, turn ct.Optional[string], pagination map[string]any, boundary *ct.ThreadItemEntry) error {
+	var boundaryID string
+	if boundary != nil {
+		_, boundaryID = threadItemIdentity(boundary.Item)
+		if boundaryID == "" {
+			return errors.New("codex: resume cursor item has no identity")
+		}
+	}
 	var cursor ct.Optional[string]
 	seen := historyCursorSet{}
 	for {
@@ -166,7 +173,14 @@ func (s *historyScan) itemPages(ctx context.Context, turn ct.Optional[string], p
 			if entry.TurnID == "" || entry.TurnID != turn.ValueOr(entry.TurnID) {
 				return errors.New("codex: history item parent mismatch")
 			}
-			reached := boundary != nil && reflect.DeepEqual(entry, *boundary)
+			reached := false
+			if boundary != nil && entry.TurnID == boundary.TurnID {
+				_, id := threadItemIdentity(entry.Item)
+				reached = id == boundaryID
+				if reached && !reflect.DeepEqual(entry, *boundary) {
+					return errors.New("codex: resume boundary item changed during history read")
+				}
+			}
 			meta["turnId"] = entry.TurnID
 			if err := s.deliver(ctx, entry, meta); err != nil {
 				return err

@@ -1,70 +1,63 @@
-// Package historyreader binds a provider's enumerator to a one-shot read.
+// Package historyreader converts retained native content into unified events.
 package historyreader
 
 import (
-	"bytes"
 	"context"
-	"errors"
-	"sync/atomic"
+	"encoding/json"
+	"maps"
+	"time"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/agent/internal/eventenvelope"
 )
+
+// Record describes a content fact delivered by a provider's enumerator.
+type Record struct {
+	NativeRecordID string
+	NativeParentID string
+	ItemID         string
+	Time           *time.Time
+	Native         json.RawMessage
+	Meta           map[string]any
+	Payload        agent.Payload
+}
 
 type (
-	Consume   = func(context.Context, agent.HistoryRecord) error
-	Enumerate = func(context.Context, Consume) (agent.HistoryResult, error)
+	Consume   = func(context.Context, Record) error
+	Enumerate = func(context.Context, Consume) (agent.ReplayCompletedPayload, error)
 )
 
-type reader struct {
-	source      agent.HistorySource
-	requireOpen func() error
-	enumerate   Enumerate
-	claimed     atomic.Bool
-}
-
-func New(source agent.HistorySource, requireOpen func() error, enumerate Enumerate) agent.HistoryReader {
-	return &reader{source: source, requireOpen: requireOpen, enumerate: enumerate}
-}
-
-func (r *reader) Source() agent.HistorySource {
-	s := r.source
-	s.Native = bytes.Clone(s.Native)
-	return s
-}
-
-func (r *reader) Read(ctx context.Context, consume Consume) (agent.HistoryResult, error) {
-	if !r.claimed.CompareAndSwap(false, true) {
-		return agent.HistoryResult{}, errors.New("history reader already claimed")
-	}
-	check := func() error {
-		if err := ctx.Err(); err != nil {
-			return err
+func Events(sessionID string, enumerate Enumerate) func(context.Context, func(agent.Event) error) (agent.Event, error) {
+	envelope := eventenvelope.Envelope{SessionID: sessionID}
+	return func(ctx context.Context, emit func(agent.Event) error) (agent.Event, error) {
+		result, err := enumerate(ctx, func(ctx context.Context, record Record) error {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			meta := maps.Clone(record.Meta)
+			if meta == nil {
+				meta = make(map[string]any)
+			}
+			var occurred time.Time
+			if record.Time != nil {
+				occurred = *record.Time
+			}
+			if occurred.IsZero() {
+				meta["timeSource"] = "import_observation"
+			} else if _, ok := meta["timeSource"]; !ok {
+				meta["timeSource"] = "native_record"
+			}
+			event, err := envelope.ReplayEvent(record.ItemID, record.Payload, occurred, meta, agent.ReplaySource{
+				NativeRecordID: record.NativeRecordID, NativeParentID: record.NativeParentID, Native: record.Native,
+			})
+			if err != nil {
+				return err
+			}
+			return emit(event)
+		})
+		if err != nil {
+			return agent.Event{}, err
 		}
-		return r.requireOpen()
+		return envelope.Event("", result, time.Time{}, nil)
 	}
-	if err := check(); err != nil {
-		return agent.HistoryResult{}, err
-	}
-	if consume == nil {
-		return agent.HistoryResult{}, errors.New("history consumer is required")
-	}
-	result, err := r.enumerate(ctx, func(ctx context.Context, record agent.HistoryRecord) error {
-		if err := check(); err != nil {
-			return err
-		}
-		if err := record.Validate(); err != nil {
-			return err
-		}
-		if err := consume(ctx, record); err != nil {
-			return err
-		}
-		return check()
-	})
-	if err == nil {
-		err = check()
-	}
-	if err != nil {
-		return agent.HistoryResult{}, err
-	}
-	return result, nil
 }

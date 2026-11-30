@@ -16,7 +16,7 @@ tags: [claude, session, unified-agent]
 
 ## 在同一次附着上读取历史
 
-调用 `Core.ResumeWithReplay(ctx, options)`，从返回的 Session 建立实时消费者。读取句柄的 `Source().Native` 可解码为 `agentclaude.HistorySource`，其中的 `ID` 和 `Cwd` 可用于保存恢复材料。调用 `reader.Read(ctx, consume)` 按顺序接收保留内容。成功后可在同一 Session 提交新输入。消费函数返回的第一个错误原样传回。失败后由调用方关闭 Session。[回放范围与结束条件](../../../harness/modules/claude/design.md#恢复并读取保留的主链)
+调用 `Core.ResumeWithReplay(ctx, options)` 获得已附着的 Session。`ReplaySource().Native` 可解码为 `agentclaude.HistorySource`，其中的 `ID` 和 `Cwd` 可用于保存恢复材料。调用 `Events` 取得唯一事件流，按顺序消费历史。收到 `agent.EventReplayCompleted` 后，可在同一 Session 提交新输入。调用方负责关闭 Session，包括回放失败时。[回放范围与结束条件](../../../harness/modules/claude/design.md#恢复并读取保留的主链)
 
 运行 `mise run sdk:test:component-integration` 可验证受控 Claude 对端与保存的 JSONL 主链，包括压缩、文件身份、分页漂移和消费失败。
 

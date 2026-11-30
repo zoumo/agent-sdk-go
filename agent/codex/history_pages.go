@@ -15,36 +15,36 @@ import (
 	ct "github.com/zoumo/agent-sdk-go/client/codex/types"
 )
 
-func (h *replayAttachment) read(ctx context.Context, consume historyreader.Consume) (agent.HistoryResult, error) {
+func (h *replayAttachment) read(ctx context.Context, consume historyreader.Consume) (agent.ReplayCompletedPayload, error) {
 	scan := newHistoryScan(h, consume)
-	result := agent.HistoryResult{Meta: map[string]any{"atomic": false}}
+	result := agent.ReplayCompletedPayload{Meta: map[string]any{"atomic": false}}
 	mode := h.source.Thread.HistoryMode.ValueOr("")
 	putCursor(result.Meta, "itemsBackwardsCursor", h.cursor)
 	switch {
 	case mode == ct.ThreadHistoryModeLegacy:
 		result.Verification = "ordered_legacy_second_read"
 		if err := scan.verifyTwice(ctx, (*historyScan).legacy); err != nil {
-			return agent.HistoryResult{}, err
+			return agent.ReplayCompletedPayload{}, err
 		}
 	case h.cursor.IsSet() && (!h.cursor.IsNull() || mode == ct.ThreadHistoryModePaginated):
 		result.Verification = "resume_item_cursor"
 		if boundary, present := h.cursor.Get(); present {
 			if err := scan.toBoundary(ctx, boundary); err != nil {
-				return agent.HistoryResult{}, err
+				return agent.ReplayCompletedPayload{}, err
 			}
 		}
 	default:
 		result.Verification = "ordered_second_read"
 		if err := scan.verifyTwice(ctx, (*historyScan).turnPages); err != nil {
-			return agent.HistoryResult{}, err
+			return agent.ReplayCompletedPayload{}, err
 		}
 	}
 	final, err := h.metadata(ctx, h.source.Thread.ID)
 	if err != nil {
-		return agent.HistoryResult{}, err
+		return agent.ReplayCompletedPayload{}, err
 	}
 	if !sameHistoryThread(h.source.Thread, final) {
-		return agent.HistoryResult{}, errors.New("codex: metadata changed during history read")
+		return agent.ReplayCompletedPayload{}, errors.New("codex: metadata changed during history read")
 	}
 	if len(scan.control) != 0 {
 		result.Meta["controlRecords"] = scan.control

@@ -160,6 +160,13 @@ func validatePayload(payload Payload) error {
 		if !validInteractionOutcome(value.Outcome) {
 			return invalidArgument("invalid_interaction_outcome", "interaction outcome is not supported")
 		}
+	case ReplayCompletedPayload:
+		if value.Verification == "" {
+			return invalidArgument("missing_replay_verification", "replay completion requires a verification method")
+		}
+		if err := validateJSONValue(value.Meta); err != nil {
+			return invalidArgument("invalid_replay_completion_meta", "replay completion metadata is not JSON encodable")
+		}
 	default:
 		return invalidArgument("unsupported_payload", "event payload is not supported")
 	}

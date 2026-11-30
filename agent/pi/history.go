@@ -13,54 +13,48 @@ import (
 
 var _ agent.ReplayCore = (*Core)(nil)
 
-// ResumeWithReplay resumes the exact saved session and binds a single read
-// of the active branch to its existing RPC connection.
-func (p *Core) ResumeWithReplay(ctx context.Context, options agent.ResumeOptions) (agent.Session, agent.HistoryReader, error) {
+// ResumeWithReplay attaches to the exact saved session and delivers its active
+// branch before events from the same RPC connection.
+func (p *Core) ResumeWithReplay(ctx context.Context, options agent.ResumeOptions) (agent.ReplaySession, error) {
 	native, err := json.Marshal(struct {
 		SessionID string `json:"sessionId"`
 		Cwd       string `json:"cwd"`
 	}{options.SessionID, options.Cwd})
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	s, err := p.resume(ctx, options, SessionOptions{})
+	source := agent.HistorySource{SessionID: options.SessionID, Scope: agent.HistoryActiveBranch, Native: native}
+	s, err := p.resume(ctx, options, SessionOptions{}, &source)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	source := agent.HistorySource{SessionID: s.ID(), Scope: agent.HistoryActiveBranch, Native: native}
-	return s, historyreader.New(source, s.requireOpen, s.readHistory), nil
-}
-
-// Both the base session and its optional injection wrapper read from the same
-// native connection. The caller retains the session's normal capabilities.
-type attachedSession interface {
-	agent.Session
-	requireOpen() error
-	readHistory(context.Context, historyreader.Consume) (agent.HistoryResult, error)
-}
-
-func (s *session) requireOpen() error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.closed {
-		return closedError()
+	if p.config.EnableInject {
+		return &replayInjectSession{&injectSession{s}}, nil
 	}
-	return nil
+	return &replaySession{s}, nil
 }
 
-func (s *session) readHistory(ctx context.Context, consume historyreader.Consume) (agent.HistoryResult, error) {
+type replaySession struct{ *session }
+
+func (s *replaySession) ReplaySource() agent.HistorySource { return s.stream.ReplaySource() }
+
+type replayInjectSession struct{ *injectSession }
+
+func (s *replayInjectSession) ReplaySource() agent.HistorySource { return s.stream.ReplaySource() }
+
+func (s *session) readHistory(ctx context.Context, consume historyreader.Consume) (agent.ReplayCompletedPayload, error) {
 	page, err := s.native.Entries(ctx, "")
 	if err != nil {
 		if ctx.Err() != nil {
-			return agent.HistoryResult{}, ctx.Err()
+			return agent.ReplayCompletedPayload{}, ctx.Err()
 		}
-		return agent.HistoryResult{}, err
+		return agent.ReplayCompletedPayload{}, err
 	}
 	branch, err := activeBranch(ctx, page)
 	if err != nil {
-		return agent.HistoryResult{}, err
+		return agent.ReplayCompletedPayload{}, err
 	}
-	result := agent.HistoryResult{Verification: "get_entries_parent_chain", Meta: map[string]any{"atomic": false, "leafId": nil}}
+	result := agent.ReplayCompletedPayload{Verification: "get_entries_parent_chain", Meta: map[string]any{"atomic": false, "leafId": nil}}
 	if page.LeafID != nil {
 		result.Meta["leafId"] = *page.LeafID
 	}
@@ -68,7 +62,7 @@ func (s *session) readHistory(ctx context.Context, consume historyreader.Consume
 	var controls []json.RawMessage
 	for _, e := range branch {
 		if err := ctx.Err(); err != nil {
-			return agent.HistoryResult{}, err
+			return agent.ReplayCompletedPayload{}, err
 		}
 		switch e.Type {
 		case "compaction", "branch_summary", "context_edit", "custom", "usage", "label", "session_info", "thinking_level_change", "model_change":
@@ -76,17 +70,17 @@ func (s *session) readHistory(ctx context.Context, consume historyreader.Consume
 		case "message":
 			var entry struct{ Message historyMessage }
 			if err := json.Unmarshal(e.Raw, &entry); err != nil {
-				return agent.HistoryResult{}, err
+				return agent.ReplayCompletedPayload{}, err
 			}
 			if entry.Message.Role == "system" {
 				controls = append(controls, e.Raw)
 				continue
 			}
 			if err := entry.Message.deliver(ctx, e, calls, consume); err != nil {
-				return agent.HistoryResult{}, err
+				return agent.ReplayCompletedPayload{}, err
 			}
 		default:
-			return agent.HistoryResult{}, fmt.Errorf("pi: unsupported history entry %q at %q", e.Type, e.ID)
+			return agent.ReplayCompletedPayload{}, fmt.Errorf("pi: unsupported history entry %q at %q", e.Type, e.ID)
 		}
 	}
 	if len(controls) != 0 {

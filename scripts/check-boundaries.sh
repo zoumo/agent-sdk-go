@@ -77,6 +77,8 @@ for shared in corelease eventstream historyreader; do
       github.com/zoumo/agent-sdk-go/agent) ;;
       github.com/zoumo/agent-sdk-go/internal/queue)
         test "$shared" = eventstream ;;
+      github.com/zoumo/agent-sdk-go/agent/internal/eventenvelope)
+        test "$shared" = historyreader ;;
       *.*)
         echo "unexpected direct agent/internal/$shared dependency: $dependency" >&2
         exit 1

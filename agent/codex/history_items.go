@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/agent/internal/historyreader"
 	ct "github.com/zoumo/agent-sdk-go/client/codex/types"
 )
 
@@ -40,14 +41,14 @@ func (s *historyScan) deliver(ctx context.Context, entry ct.ThreadItemEntry, pag
 		timestamp, timeSource = new(time.UnixMilli(ms).UTC()), "startedAtMs"
 	}
 	meta := map[string]any{"atomic": false, "scope": agent.HistoryMainSession, "nativeHome": s.source.NativeHome, "timeSource": timeSource}
-	emit := func(p agent.HistoryPayload) error {
+	emit := func(p agent.Payload) error {
 		m := maps.Clone(meta)
 		m["pagination"] = maps.Clone(pagination)
 		var t *time.Time
 		if timestamp != nil {
 			t = new(*timestamp)
 		}
-		return s.consume(ctx, agent.HistoryRecord{
+		return s.consume(ctx, historyreader.Record{
 			NativeRecordID: id, NativeParentID: entry.TurnID, ItemID: id,
 			Native: bytes.Clone(raw), Time: t, Meta: m, Payload: p,
 		})
@@ -101,7 +102,7 @@ func historyText(text string) agent.ContentBlock {
 // History preserves the stored output's three field states and only emits a
 // result when the record contains an actual output. Calls use the stored
 // status, including in-progress and declined.
-func emitHistoryTool(item ct.ThreadItem, fields map[string]any, emit func(agent.HistoryPayload) error) error {
+func emitHistoryTool(item ct.ThreadItem, fields map[string]any, emit func(agent.Payload) error) error {
 	tool, _ := unifiedCodexTool(item)
 	name, _ := fields["tool"].(string)
 	input := fields["arguments"]

@@ -49,8 +49,8 @@ func (m *historyMessage) deliver(ctx context.Context, e *pi.Entry, calls history
 		}
 		occurred = &t
 	}
-	emit := func(item string, payload agent.HistoryPayload) error {
-		r := agent.HistoryRecord{NativeRecordID: e.ID, ItemID: item, Payload: payload, Native: bytes.Clone(e.Raw)}
+	emit := func(item string, payload agent.Payload) error {
+		r := historyreader.Record{NativeRecordID: e.ID, ItemID: item, Payload: payload, Native: bytes.Clone(e.Raw)}
 		if e.ParentID != nil {
 			r.NativeParentID = *e.ParentID
 		}
@@ -80,7 +80,7 @@ func (m *historyMessage) deliver(ctx context.Context, e *pi.Entry, calls history
 		}
 		for i, b := range blocks {
 			id := blockID(e.ID, i)
-			var payload agent.HistoryPayload
+			var payload agent.Payload
 			switch {
 			case b.Type == "text" && b.Text != nil:
 				payload = agent.AgentMessage{MessageID: id, Content: textContent(*b.Text)}

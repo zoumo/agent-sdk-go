@@ -59,6 +59,7 @@ func newSession(
 	features agent.Features,
 	buffered []claude.Received,
 	resume *resumeIdentityGuard,
+	history *replayAttachment,
 ) (*session, error) {
 	if sessionID == "" {
 		return nil, adapterError(
@@ -95,6 +96,9 @@ func newSession(
 		Release:            func() { provider.sessionClosed(created) },
 		PreparePublication: provider.telemetry.PreparePublication,
 	})
+	if history != nil {
+		history.bind(created)
+	}
 	// Finish conversion before starting a queue the caller must drain.
 	var staged []agent.Event
 	for _, received := range buffered {

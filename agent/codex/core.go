@@ -206,7 +206,11 @@ func (p *Core) ResumeWithPermissions(
 	options agent.ResumeOptions,
 	permissions Permissions,
 ) (agent.Session, error) {
-	return p.resume(ctx, options, permissions, nil)
+	resumed, err := p.resume(ctx, options, permissions, nil)
+	if err != nil {
+		return nil, err
+	}
+	return resumed, nil
 }
 
 func (p *Core) resume(
@@ -214,7 +218,7 @@ func (p *Core) resume(
 	options agent.ResumeOptions,
 	permissions Permissions,
 	history *replayAttachment,
-) (_ agent.Session, err error) {
+) (_ *session, err error) {
 	ctx, observation := p.telemetry.Begin(ctx, telemetry.Resume)
 	defer func() { observation.End("", err) }()
 	if err := options.Validate(); err != nil {

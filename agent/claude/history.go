@@ -19,21 +19,25 @@ import (
 
 var _ agent.ReplayCore = (*Core)(nil)
 
-// ResumeWithReplay confirms the saved main session and returns its live attachment
-// and a one-shot reader of the retained native conversation chain.
-func (p *Core) ResumeWithReplay(ctx context.Context, options agent.ResumeOptions) (agent.Session, agent.HistoryReader, error) {
+// ResumeWithReplay attaches to the saved main session and delivers its retained
+// content before live events in the same stream.
+func (p *Core) ResumeWithReplay(ctx context.Context, options agent.ResumeOptions) (agent.ReplaySession, error) {
 	if options.PermissionPreset == "" {
 		options.PermissionPreset = agent.DefaultPermissionPreset
 	}
 	var h replayAttachment
 	s, err := p.resume(ctx, options, Permissions{}, &h)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	return s, h.reader, nil
+	return &replaySession{s}, nil
 }
 
-// HistorySource is the JSON object returned in HistoryReader.Source().Native.
+type replaySession struct{ *session }
+
+func (s *replaySession) ReplaySource() agent.HistorySource { return s.stream.ReplaySource() }
+
+// HistorySource is the native evidence in ReplaySession.ReplaySource().Native.
 type HistorySource struct {
 	ID        string `json:"id"`
 	Cwd       string `json:"cwd"`
@@ -48,7 +52,6 @@ type replayAttachment struct {
 	source  agent.HistorySource
 	before  [sha256.Size]byte
 	queries int
-	reader  agent.HistoryReader
 }
 
 // Use the selected storage tree for both the native process and the query.
@@ -101,8 +104,8 @@ func orderedDigest(messages []claude.SessionMessage) [sha256.Size]byte {
 	return [sha256.Size]byte(sum.Sum(nil))
 }
 
-func (h *replayAttachment) bind(s *session) agent.HistoryReader {
-	return historyreader.New(h.source, s.requireOpen, h.read)
+func (h *replayAttachment) bind(s *session) {
+	s.stream.EnableReplay(h.source, historyreader.Events(s.ID(), h.read))
 }
 
 func (h *replayAttachment) page(ctx context.Context, offset, limit int) (claude.SessionMessagesPage, error) {
@@ -141,8 +144,8 @@ func (h *replayAttachment) page(ctx context.Context, offset, limit int) (claude.
 	return page, nil
 }
 
-func (h *replayAttachment) read(ctx context.Context, consume historyreader.Consume) (agent.HistoryResult, error) {
-	var result agent.HistoryResult
+func (h *replayAttachment) read(ctx context.Context, consume historyreader.Consume) (agent.ReplayCompletedPayload, error) {
+	var result agent.ReplayCompletedPayload
 	baseline, err := h.page(ctx, 0, historyLimit)
 	if err != nil {
 		return result, err
@@ -162,7 +165,7 @@ func (h *replayAttachment) read(ctx context.Context, consume historyreader.Consu
 		if offset > end || !sameHistoryPage(baseline.Coverage, baseline.Messages[offset:end], page) {
 			return result, errors.New("claude: retained history exceeded its bound or changed across pages")
 		}
-		emit := func(ctx context.Context, r agent.HistoryRecord) error {
+		emit := func(ctx context.Context, r historyreader.Record) error {
 			r.Meta["pagination"] = map[string]any{"offset": offset, "limit": pageSize, "scan": "full_file_per_call"}
 			r.Meta["query"] = h.evidence(page.Coverage)
 			return consume(ctx, r)
@@ -184,7 +187,7 @@ func (h *replayAttachment) read(ctx context.Context, consume historyreader.Consu
 	if !sameHistoryPage(baseline.Coverage, baseline.Messages, final) {
 		return result, errors.New("claude: retained history changed during delivery")
 	}
-	return agent.HistoryResult{Verification: "ordered_raw_uuid_revalidation", Meta: h.evidence(final.Coverage)}, nil
+	return agent.ReplayCompletedPayload{Verification: "ordered_raw_uuid_revalidation", Meta: h.evidence(final.Coverage)}, nil
 }
 
 func (h *replayAttachment) evidence(c claude.SessionMessagesCoverage) map[string]any {

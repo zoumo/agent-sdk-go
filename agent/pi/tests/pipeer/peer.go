@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"os"
 	"slices"
+	"strings"
 )
 
 // Serve answers Pi RPC requests on stdin with the reviewed synthetic frames.
@@ -77,6 +78,16 @@ func Serve() {
 		switch req.Type {
 		case "get_state":
 			resp["data"] = map[string]any{"sessionId": "01-test", "isStreaming": active, "thinkingLevel": thinking}
+		case "get_commands":
+			index := slices.Index(os.Args, "-e")
+			if index < 0 || index+1 >= len(os.Args) {
+				os.Exit(36)
+			}
+			extension := os.Args[index+1]
+			resp["data"] = map[string]any{"commands": []map[string]any{
+				{"name": "agent-sdk-session-ready", "source": "extension", "sourceInfo": map[string]string{"path": extension}},
+				{"name": "agent-sdk-inject", "source": "extension", "sourceInfo": map[string]string{"path": extension}},
+			}}
 		case "get_entries":
 			var fields map[string]json.RawMessage
 			if history == "" || historyRead || json.Unmarshal(scan.Bytes(), &fields) != nil || fields["since"] != nil {
@@ -100,6 +111,10 @@ func Serve() {
 				os.Exit(30)
 			}
 		case "prompt":
+			if historyRead && req.StreamingBehavior == "" && strings.HasPrefix(req.Message, "/agent-sdk-inject ") {
+				resp["data"] = map[string]string{"disposition": "handled"}
+				break
+			}
 			if req.StreamingBehavior != "steer" || delayedPrompt != nil || (history != "" && !historyRead) {
 				os.Exit(22)
 			}

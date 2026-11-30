@@ -3,31 +3,31 @@ package agent
 import (
 	"context"
 	"encoding/json"
-	"time"
 )
 
-// ReplayCore is an optional capability of a started Core. On success the
-// caller owns the resumed Session, including when its history read fails.
-// Drain Events concurrently and wait for Read to succeed before sending input.
+// ReplayCore is an optional capability of a started Core. A successful call
+// attaches to the requested native session and transfers ownership to the
+// caller. The attach context does not control the returned session or replay.
 type ReplayCore interface {
-	ResumeWithReplay(context.Context, ResumeOptions) (Session, HistoryReader, error)
+	ResumeWithReplay(context.Context, ResumeOptions) (ReplaySession, error)
 }
 
-// HistoryReader binds one ordered read to one attachment. Source is available
-// before Read for saving recovery material. Read calls consume synchronously
-// and propagates its first error unchanged. Success proves exhaustion of the
-// selected history, including an empty history. Failures may follow a prefix.
-type HistoryReader interface {
-	Source() HistorySource
-	Read(context.Context, func(context.Context, HistoryRecord) error) (HistoryResult, error)
+// ReplaySession delivers retained content, one completion event, then live
+// events through Events. The caller must wait for completion before sending
+// new input and must close the session even when replay fails.
+type ReplaySession interface {
+	Session
+	// ReplaySource returns the confirmed attachment evidence before or after
+	// claiming Events. Each call returns a detached copy of Native.
+	ReplaySource() HistorySource
 }
 
 // HistorySource describes the selected native scope and its attachment evidence.
 // Native is a detached, provider-specific JSON object.
 type HistorySource struct {
-	SessionID string
-	Scope     string
-	Native    json.RawMessage
+	SessionID string          `json:"sessionId"`
+	Scope     string          `json:"scope"`
+	Native    json.RawMessage `json:"native"`
 }
 
 const (
@@ -35,55 +35,19 @@ const (
 	HistoryActiveBranch = "active_branch"
 )
 
-// HistoryResult describes the evidence for a completed read, not a snapshot.
-// Meta holds provider-specific JSON values such as a boundary cursor or leaf ID.
-type HistoryResult struct {
-	Verification string
-	Meta         map[string]any
+// ReplaySource identifies the native evidence for one retained content event.
+// One native record may produce several events, each with its own EventID.
+type ReplaySource struct {
+	NativeRecordID string          `json:"nativeRecordId"`
+	NativeParentID string          `json:"nativeParentId,omitempty"`
+	Native         json.RawMessage `json:"native"`
 }
 
-// HistoryRecord describes one retained content fact. A native record may
-// produce several facts, possibly for the same item (e.g. call and result).
-// Time is nil when the source did not report an occurrence time. Native holds
-// the native record, including unknown fields. Meta is additional read evidence.
-type HistoryRecord struct {
-	NativeRecordID string
-	NativeParentID string
-	ItemID         string
-	Time           *time.Time
-	Native         json.RawMessage
-	Meta           map[string]any
-	Payload        HistoryPayload
+// ReplayCompletedPayload carries the evidence for exhaustion of the selected
+// history. Meta holds provider-specific facts such as a cursor or leaf ID.
+type ReplayCompletedPayload struct {
+	Verification string         `json:"verification"`
+	Meta         map[string]any `json:"meta,omitempty"`
 }
 
-// Type returns the content fact's unified type.
-func (r HistoryRecord) Type() EventType {
-	return (Event{Payload: r.Payload}).Type()
-}
-
-// Validate checks native identity and evidence and the complete content payload.
-func (r HistoryRecord) Validate() error {
-	if r.NativeRecordID == "" || r.ItemID == "" || !json.Valid(r.Native) {
-		return invalidArgument("invalid_history_record", "history record requires native evidence and record and item IDs")
-	}
-	p, err := concretePayload(r.Payload)
-	if err != nil {
-		return err
-	}
-	if err := validatePayload(p); err != nil {
-		return err
-	}
-	return validateJSONValue(r.Meta)
-}
-
-// HistoryPayload is the closed set of complete retained content payloads.
-type HistoryPayload interface {
-	Payload
-	historyPayload()
-}
-
-func (UserMessage) historyPayload()       {}
-func (AgentMessage) historyPayload()      {}
-func (AgentThinking) historyPayload()     {}
-func (ToolCallPayload) historyPayload()   {}
-func (ToolResultPayload) historyPayload() {}
+func (ReplayCompletedPayload) eventType() EventType { return EventReplayCompleted }

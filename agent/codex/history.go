@@ -16,21 +16,25 @@ import (
 
 var _ agent.ReplayCore = (*Core)(nil)
 
-// ResumeWithReplay attaches to the requested saved main thread. The returned
-// reader and live Session share the Core's existing App Server connection.
-func (p *Core) ResumeWithReplay(ctx context.Context, options agent.ResumeOptions) (agent.Session, agent.HistoryReader, error) {
+// ResumeWithReplay attaches to the saved main session and delivers its retained
+// content before live events in the same stream.
+func (p *Core) ResumeWithReplay(ctx context.Context, options agent.ResumeOptions) (agent.ReplaySession, error) {
 	if options.PermissionPreset == "" {
 		options.PermissionPreset = agent.DefaultPermissionPreset
 	}
 	var h replayAttachment
 	s, err := p.resume(ctx, options, Permissions{}, &h)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	return s, h.reader, nil
+	return &replaySession{s}, nil
 }
 
-// HistorySource is the JSON evidence in HistoryReader.Source().Native.
+type replaySession struct{ *session }
+
+func (s *replaySession) ReplaySource() agent.HistorySource { return s.stream.ReplaySource() }
+
+// HistorySource is the native evidence in ReplaySession.ReplaySource().Native.
 // Thread is the metadata-only read after resume. Callers can save it along
 // with their own recovery options without issuing another native request.
 type HistorySource struct {
@@ -42,7 +46,6 @@ type replayAttachment struct {
 	client *codex.Client
 	source HistorySource
 	cursor ct.Optional[string]
-	reader agent.HistoryReader
 }
 
 func (h *replayAttachment) beforeResume(ctx context.Context, c *codex.Client, options agent.ResumeOptions) error {
@@ -116,7 +119,7 @@ func (h *replayAttachment) afterResume(ctx context.Context, s *session) error {
 	if err != nil {
 		return err
 	}
-	h.reader = historyreader.New(agent.HistorySource{SessionID: before.ID, Scope: agent.HistoryMainSession, Native: evidence}, s.requireOpen, h.read)
+	s.stream.EnableReplay(agent.HistorySource{SessionID: before.ID, Scope: agent.HistoryMainSession, Native: evidence}, historyreader.Events(before.ID, h.read))
 	return nil
 }
 

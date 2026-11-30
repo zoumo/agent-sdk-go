@@ -1,1 +1,1 @@
-import "../modules/agent/runtime.tsp";
+import "../modules/agent/core.tsp";

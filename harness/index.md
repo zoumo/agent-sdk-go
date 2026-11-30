@@ -11,7 +11,7 @@ license: Apache-2.0
 
 | 设计问题 | 合同 |
 | --- | --- |
-| Core 如何创建、恢复和释放 Session？调用者如何提交输入、回答交互、确认权限？ | [统一 Agent](modules/agent/design.md) · [TypeSpec 入口](typespec/README.md) |
+| Core 如何创建、恢复和释放 Session？调用者如何提交输入、回答交互、确认权限？ | [统一 Agent](modules/agent/design.md) · [Core 与 Session 合同](modules/agent/core.tsp) |
 | 单个 Session 的消费者如何关联事件、处理增量和确认终止？ | [统一实时事件](modules/agent/events.md) · [事件联合](modules/agent/events.tsp) |
 | Claude 的实时条目与原生 Session 如何对应？ | [Claude adapter](modules/claude/design.md) · [条目身份](modules/claude/item-identity.md) |
 | Codex、Claude 和 Pi 的原生类型从哪里来，哪些生成，哪些手工维护？ | [原生协议类型](modules/native-protocol/design.md) |

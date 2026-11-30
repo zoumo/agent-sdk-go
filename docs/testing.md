@@ -35,6 +35,7 @@ The [test layer design](../harness/principles/testing.md) defines each level and
 | The first three levels for one product | `mise run sdk:test` or `mise run replay:test` |
 | The first three levels for both products | `mise run test` |
 | The same offline selection with the race detector | `mise run test:race` |
+| Harness document references and TypeSpec import boundaries | `mise run validate-harness` |
 | Source checks, normal tests, and builds | `mise run check` |
 | Replay source contracts and documentation links | `mise run replay:check:source` |
 
@@ -280,7 +281,7 @@ each test mode, even if the other product fails.
 
 | Job | Coverage and trigger | Timing artifact |
 |---|---|---|
-| Source quality and build | Checks ancestry, module files, and committed whitespace. Runs `fmt:check`, `lint`, `quality`, and `build`. | |
+| Source quality and build | Checks ancestry, module files, and committed whitespace. Runs `fmt:check`, `lint`, `validate-harness`, `quality`, and `build`. | |
 | SDK normal | Runs `sdk:test` in normal mode, including the fixed-recording gate. | `sdk-checks-test-timings` |
 | Replay normal | Runs `replay:test` in normal mode. | `replay-checks-test-timings` |
 | SDK race | Runs `sdk:test` in race mode, including the fixed-recording gate. | `sdk-race-test-timings` |

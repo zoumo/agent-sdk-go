@@ -55,6 +55,8 @@ jobs:
         run: mise run --skip-tools fmt:check
       - name: Lint Go source
         run: mise run --skip-tools lint
+      - name: Validate harness references
+        run: mise run --skip-tools validate-harness
       - name: Verify source quality
         run: mise run --skip-tools quality
       - name: Build Go packages

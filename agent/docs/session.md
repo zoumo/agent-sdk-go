@@ -2,7 +2,7 @@
 type: Specification
 title: 统一 Agent 配置、输入与验收
 description: >-
-  提供统一运行时设计导航，并规定配置、输入、追踪与验收要求。
+  提供统一 Core 与 Session 的设计导航，并规定配置、输入、追踪与验收要求。
 status: stable
 tags: [unified-agent, session, events]
 ---
@@ -286,10 +286,11 @@ ambient MCP 的开关。
 
 <a id="mcp-runtime-overlay"></a>
 
-#### Runtime 与 Session 合成
+<a id="runtime-与-session-合成"></a>
 
-Runtime 默认 MCP 属于构造 Core 之前的 Runtime 配置解释，不进入 Core
-或 Session 状态。负责解析 RuntimeConfig 的上层必须在每次 `Open`、`Resume`
+#### 宿主合成 Session 的 MCP 配置
+
+以下 Runtime 指 MASS 宿主维护的资源。SDK 的入口是 Core，调用方负责在每次 `Open`、`Resume`
 以及通过 `Core.Resume` 完成的显式 load 之前合成最终列表：
 
 - 不使用 Runtime 默认项的调用方直接把完整列表放入

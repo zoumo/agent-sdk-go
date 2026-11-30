@@ -70,6 +70,11 @@ description = "Lint Go source offline"
 env = { GOPROXY = "off", GOSUMDB = "off", GOENV = "off", GOWORK = "off" }
 run = '"${GOLANGCI_LINT:-golangci-lint}" run ./...'
 
+[tasks.validate-harness]
+description = "Check that harness references resolve inside the harness directory"
+env = { GOPROXY = "off", GOSUMDB = "off", GOENV = "off", GOWORK = "off" }
+run = "go test -count=1 ./tests/gates -run '^TestHarnessReferences'"
+
 [tasks.quality]
 description = "Check dependency boundaries, generated sources, protocol inventory, and vet offline"
 run = "bash scripts/check-source.sh quality"
@@ -83,6 +88,7 @@ description = "Run formatting, lint, source checks, offline tests, and the Go bu
 run = [
   { task = "fmt:check" },
   { task = "lint" },
+  { task = "validate-harness" },
   { task = "quality" },
   { task = "test" },
   { task = "build" },

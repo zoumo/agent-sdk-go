@@ -40,12 +40,12 @@ For provider-specific behavior, see the [Codex tool event mapping](codex/docs/to
 
 Unified Claude `Open` returns the native session ID from `claim_session` before
 the first input. Local startup checks for a stable Claude CLI at version 2.1.293
-or newer. [Session identity and startup contract](docs/session.md)
+or newer. [Session identity and startup contract](../harness/modules/agent/design.md#core-接口)
 
 To append context without requesting a model response, check whether the
 session implements `agent.Injector`, then call `Inject`. The receipt records
 acceptance. An unsupported native version returns `agent.ErrorUnsupported`.
-[Context injection contract](docs/session.md#context-inject)
+[Context injection contract](../harness/modules/agent/design.md#context-inject)
 
 ## Restrict local tools
 

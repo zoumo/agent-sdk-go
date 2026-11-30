@@ -8,6 +8,8 @@ tags: [claude, session, unified-agent]
 
 # Claude adapter 会话合同
 
+模块的运行边界与实时条目映射见 [Claude 统一适配器](../../../harness/modules/claude/design.md)。
+
 <a id="claude-resume-identity"></a>
 
 ## 恢复身份
@@ -18,7 +20,7 @@ Claude 的进程启动要求稳定 CLI >= 2.1.293。Core 使用与 Session
 失败关闭。原生 Session 启动同样执行版本门禁，因此新建 `Open` 也在启动前拒绝
 旧版本、预发布版本和无法确认的版本。不能从 `SessionStart` lifecycle frame
 或 init 是否出现推断 CLI 版本。新建 `Open` 不使用恢复探针，按
-[创建规则](../../docs/session.md#core-接口)通过 claim 协议确认新身份。
+[创建规则](../../../harness/modules/agent/design.md#core-接口)通过 claim 协议确认新身份。
 
 Claude Core 的 `Resume` 要求构造配置显式提供绝对 `ConfigDir`；恢复预检和
 复核使用该值，不从 `HOME`、环境变量或当前目录推断。原生只读探针及接收投影由

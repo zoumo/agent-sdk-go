@@ -11,4 +11,4 @@ Use Go 1.26 or newer. Use mise for repository checks, builds, and release valida
 provenance. Default validation is offline. Real Agent checks and new recordings require
 explicit authorization.
 
-Documentation changes follow the [documentation rules](docs/AGENTS.md). Find design contracts in the [documentation index](docs/index.md).
+Documentation changes follow the [documentation rules](docs/AGENTS.md). For unified Core, Session, live events and adapter design, start with the [SDK harness](harness/index.md). Other contracts are in the [documentation index](docs/index.md).

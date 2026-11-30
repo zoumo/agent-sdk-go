@@ -1,0 +1,44 @@
+agent/pi/core.go
+  s_65d449f79a3085::t_2b0b9eaa521b5d 23-25,144-147,154
+agent/pi/history.go
+  s_65d449f79a3085::t_f85f62a4943886 1-18,26-29,32-33,40-137
+  s_65d449f79a3085::t_23c01efe14a065 19-25,30-31,34-39
+agent/pi/history_message.go
+  s_65d449f79a3085::t_b5bdce8a9a875a 30,124-125,140,156,158
+  s_65d449f79a3085::t_0511dfaf75a2fa 1-16,20,23-26,34-123,126-139,141-155,157,159-167
+  s_65d449f79a3085::t_a0601ce11143bf 17-19,21-22,27-29,31-33
+harness/modules/pi/native-protocol.md
+  s_65d449f79a3085::t_b5bdce8a9a875a 30
+  s_65d449f79a3085::t_a0601ce11143bf 26-29,31-33
+client/pi/README.md
+  s_65d449f79a3085::t_7f4f311bc1acaa 17-18
+agent/pi/tests/componentintegration/testdata/branched-entries.json
+  s_65d449f79a3085::t_1367b11d8be9b6 1-13
+scripts/test-sdk.sh
+  s_65d449f79a3085::t_a0601ce11143bf 149
+agent/pi/tests/componentintegration/history_test.go
+  s_65d449f79a3085::t_b5bdce8a9a875a 75-84,86-91,142
+  s_65d449f79a3085::t_a0601ce11143bf 1-74,92-141,143-243,328
+  s_65d449f79a3085::t_f8f1a238297e27 85,244-325,327
+  s_65d449f79a3085::t_7f4f311bc1acaa 326
+agent/pi/tests/pipeer/peer.go
+  s_65d449f79a3085::t_0511dfaf75a2fa 54-55,80-86,103
+agent/pi/events.go
+  s_65d449f79a3085::t_07c9c7b521ac22 130,262-269
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0030e87fca740b152f34d889a564f1caa53316ca",
+  "prompts": {},
+  "sessions": {
+    "s_65d449f79a3085": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22d45-0aaa-7831-8cdc-d42824ca8efb",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -2,6 +2,8 @@
 
 [Open](process.go) creates a fresh session in a new Pi process with a dedicated stdio connection. Opening with `ResumeID` starts another process and restores the specified identity. [Attach](session.go) takes ownership of two closable streams. Both wait for `get_state` to return a session ID. Use a deadline for that handshake.
 
+`pi.Options` is native-only and does not accept `MCPServers` or `MCPFiles`. For the shared live session API, external MCP servers, and unified `ResumeWithReplay`, use the [unified Pi adapter](../../agent/pi/core.go) documented in the [Unified Agent guide](../../agent/README.md).
+
 A Session stays bound to its handshake ID until close. The commands `new_session`, `switch_session`, `fork`, and `clone` are prohibited on a bound connection because they can change its identity. If Pi reports a conflicting ID, the handle closes, `ID()` keeps the handshake value, and further writes fail. `ForkMessages` sends only the read-only `get_fork_messages` query. [Current session operations](session_operations.go)
 
 Read events with `Receive`. It delivers non-response records in wire order and preserves unknown fields. Each inbound JSONL record must fit within the 64 MiB reader limit. `Close` releases the streams and process while keeping received events available to drain. Use `CloseAndDiscard` to release unread events when you stop consuming them. An owned process gets stdin EOF and has two seconds to exit before the client kills it.
@@ -12,9 +14,7 @@ Set `ResumeID` to the complete native ID. The launcher checks the ID and workspa
 
 ## Read saved sessions
 
-Set absolute paths for the workspace and the session directory in `HistoryScope`. Use `ListSessions` to discover IDs, `GetSessionInfo` to inspect a header, and `ReadSessionHistory` to read entries in file order. These calls read one directory without starting Pi or migrating older records. If a history page has more entries, pass its `NextOffset` to the next disk read. The live `get_entries` command uses native entry IDs as cursors. [Saved history API](history.go)
-
-For unified history, call `agentpi.Core.ResumeWithReplay` with the complete saved session ID and workspace. Claim its event stream with `Events` and read the active branch with `Next`. Wait for `agent.EventReplayCompleted` before sending new input on that Session. Close the Session even if replay fails. The offline component integration case runs in `mise run sdk:test:component-integration`. [Pi replay contract](../../harness/modules/pi/native-protocol.md#附着历史读取) · [Controlled RPC fixture](../../agent/pi/tests/componentintegration/history_test.go)
+Set absolute paths for the workspace and the session directory in `HistoryScope`. Use `ListSessions` to discover IDs, `GetSessionInfo` to inspect a header, and `ReadSessionHistory` to read entries in file order. These calls read one directory without starting Pi or migrating older records. If a history page has more entries, pass its `NextOffset` to the next disk read. The live `get_entries` command uses native entry IDs as cursors. [Saved history API](history.go) · [Unified replay](../../agent/README.md#resume-with-replay)
 
 ## Explicit extensions
 
@@ -26,23 +26,6 @@ currently exposes.
 Decode an extension UI event with `Event.UIRequest`. Use its original dialog
 ID with `Session.RespondUI`. Pi uses a one-way response, so a successful call
 confirms the complete frame write. The next native events carry the outcome.
-
-## MCP servers in the unified adapter
-
-Pass the complete list of application-managed MCP servers in
-`agent.OpenOptions.MCPServers`. Repeat the list on Resume. Pi 1.6.0 connects
-to stdio and Streamable HTTP servers and exposes their tools directly to the
-model. HTTP authentication can use literal headers, file-backed values, or
-environment variables available to the Pi process.
-
-Pi also reads its user MCP file and trusted project MCP file. A server from
-either file takes precedence over a registration with the same name. Pi
-treats hyphens and underscores as equivalent in server names. The adapter
-rejects duplicate registrations under this rule.
-
-Open and Resume confirm extension initialization. Pi connects MCP servers in
-the background. Use Pi's MCP connection status or a successful tool result
-to verify that a server is ready. [Pi MCP configuration](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/mcp.md)
 
 ## Protocol source
 

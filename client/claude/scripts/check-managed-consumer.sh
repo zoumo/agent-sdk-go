@@ -62,9 +62,19 @@ if re.fullmatch("[0-9a-f]{40}", version):
 directory = pathlib.Path(download["Dir"]).resolve()
 assert directory.is_relative_to(pathlib.Path(cache).resolve()), directory
 text = (directory / "client/claude/README.md").read_text()
-section = text.split("## Go: configuration,", 1)[1]
-code = section.split("```go\n", 1)[1].split("```", 1)[0]
-pathlib.Path("comparison.go").write_text('package consumer\nimport ("context"; "fmt"; "encoding/json"; claude "github.com/zoumo/agent-sdk-go/client/claude")\n'+code)
+code = text.split("```go\n", 1)[1].split("```", 1)[0]
+for symbol in (
+    "Handle().Answer",
+    "Handle().Input()",
+    "AskUserQuestionInput",
+    "QuestionAnswers",
+    "Observation.Reason",
+    "Stream.Delta",
+):
+    assert symbol in code, f"Claude README snippet missing {symbol}"
+target = pathlib.Path("docs/claude")
+target.mkdir(parents=True)
+(target / "main.go").write_text(code)
 PYDOC
 go get "$module@$version"
 go mod tidy

@@ -1,0 +1,26 @@
+docs/index.md
+  h_23989114018fcb 17,19-20
+docs/testing.md
+  h_23989114018fcb 131
+replay/README.md
+  h_23989114018fcb 3
+replay/docs/development.md
+  h_23989114018fcb 17,87,115
+replay/drivers/README.md
+  h_23989114018fcb 20,36-42,87-90,92-102,211,216-227,233-236,238
+tests/simulation/README.md
+  h_23989114018fcb 3-7,11-14,16-21,23-24,27,30-31,34-35,40-70,77-82,97-100,103-105
+tests/simulation/docs/design.md
+  h_23989114018fcb 5,18-25,41,50-103,120-124,167-170,180,183-186
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "31541f73aa742af2a168b87707be9d72cb8b4123",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

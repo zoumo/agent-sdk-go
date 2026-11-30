@@ -2,12 +2,8 @@
 type: Guide
 title: SDK-owned simulation with Replay
 status: stable
-description: "How SDK simulation prepares fixtures, runs the host, checks business assertions, and reports evidence."
+description: "How SDK simulation prepares fixtures, connects in-process streams, checks business assertions, and reports evidence."
 tags: [simulation, replay, acceptance]
-sources:
-  - id: library-mode
-    resource: "library-mode.md"
-    title: "Replay library integration guide"
 ---
 
 # SDK simulation
@@ -19,12 +15,14 @@ binding contracts, official drivers, recording/verification, material
 qualification, strict replay, history materialization, preparation, export and
 typed execution evidence.
 
-SDK test and simulation processes link the library in-process. The SDK-side
-stream ownership and call order are in [Replay library integration](library-mode.md).
-
-<a id="story-官方-sdk-仿真测试"></a>
-<a id="story-录制生命周期"></a>
-<a id="story-场景配置"></a>
+SDK test and simulation processes link the Replay library in-process through
+the test-only `internal/testsupport/mocktest` bridge. Replay reads the SDK
+version and revision or dependency checksum from Go build information, and the
+bridge checks the fixture against the linked build while preserving original
+material provenance.
+[Identity resolver](../../../replay/internal/version/identity.go) ·
+[Replay library](../../../replay/README.md) ·
+[Connection ownership and order](#connection-ownership-and-order)
 
 ## Lifecycle and configuration
 
@@ -40,7 +38,7 @@ protocol cwd and declared connection set. Validate all of those values and the
 linked SDK build identity before protocol I/O. A missing or mismatched value fails
 closed.
 
-For each declared connection, follow the [library call order](library-mode.md#connection-ownership-and-order).
+For each declared connection, follow [connection ownership and order](#connection-ownership-and-order).
 
 The driver performs typed public Session/Client/history operations and retains
 native answer handles. It emits business results and deliveries. A policy
@@ -49,7 +47,60 @@ comparison happens only after both independent hosts complete.
 Remote-close uses the SDK-owned authenticated loopback main/probe forwarding.
 The bridge adapts WebSocket frames to the same directional stream endpoints.
 The mock remains in the simulation process. Extra connections are rejected;
-both owned connections are closed, drained and checked against their reports.
+both owned connections are closed, drained and checked against their reports so
+main and probe provide independent evidence of disconnect and service
+availability.
+
+## Connection ownership and order
+
+1. Prepare or open a fixture and register cleanup. The caller owns the prepared
+   and exported directories. The bridge creates two directional streams and
+   keeps diagnostics separate from the protocol.
+2. Start `StartMockAgent` and read `run.Start` before creating the SDK client.
+   Once Replay claims the connection, it owns the fixture-side endpoints. The
+   SDK takes the opposite endpoints after opening. If startup fails before an
+   SDK client takes ownership, the bridge reclaims its endpoints and settles any
+   started run.
+3. Construct the provider stream session with the execution overlay, complete
+   replacement environment and validated native arguments from `run.Start`:
+   - Codex: `codex.NewStreams`, taking its protocol directory from `ProtocolCwd`.
+   - Claude: `claude.OpenStreams`, using `Workspace` and the execution's
+     configuration scope.
+   - Pi: `pi.Attach`, attaching the directional RPC protocol streams directly
+     (with saved history scoped to the execution's session directory and project).
+
+   Keep the environment in the transport and omit its values from reports and
+   logs. Explicitly join any additional declared connection to the same
+   execution ID.
+   [Bridge](../../../internal/testsupport/mocktest/library.go) ·
+   [Codex streams](../../../client/codex/stream.go) ·
+   [Claude streams](../../../client/claude/stream.go) ·
+   [Pi streams](../../../client/pi/session.go)
+4. Consume output while watching `FullConsumption()` and `Done()`. When Replay
+   signals full consumption, call `CloseInput()` to close only the SDK write
+   end. Keep reading through output EOF. If the mock stops before full
+   consumption, use `Wait` to read its terminal result.
+5. Close the SDK client or Session and settle every mock run with `Wait`. On
+   cancellation or failure, use a separate bounded cleanup context. Abort
+   unfinished runs to release blocked I/O. `Wait` settles the current
+   connection. Read the typed execution report for the exact ID after all
+   declared connections settle. Export any required material before removing the
+   fixture.
+
+### Library integration acceptance
+
+- Run through the public SDK stream APIs for Codex, Claude, and Pi using the
+  linked Replay library in-process. The dependency gate excludes Replay from
+  production packages.
+- Read the [execution report](../../../harness/modules/replay/mock.md#executionreport)
+  for the joined execution and assert the public SDK result separately. For SDK
+  half-close coverage, verify the client can still read the final server frames.
+- Bind each report to the fixture, exact execution and exported material. Treat
+  identity or material mismatches and incomplete terminal evidence as failures.
+  Read execution evidence before removing the caller-owned fixture.
+  [Evidence rules](#evidence-and-errors) ·
+  [Offline gate](../../../docs/testing.md#run-the-fixed-recording-gate) ·
+  [Bridge tests](../../../internal/testsupport/mocktest/peer_test.go)
 
 <a id="内置材料与下游直接使用"></a>
 
@@ -66,22 +117,17 @@ The projection may decode a synthetic envelope or copy an
 Runtime paths remain distinct from exported paths. Opaque history IDs never
 become filesystem paths.
 
-This repository does not copy library sources, recordings, scenarios or official
-drivers. It calls only public prepare/open/export, stream-session and typed
-report operations. It never traverses the library's private material or
-execution storage. An external recording is passed only to those public
-operations.
-
-<a id="story-录制限制"></a>
-<a id="story-严格离线回放"></a>
+Although `replay/` lives in the same module, SDK simulation does not duplicate
+recordings, scenarios or official drivers into SDK packages, and never traverses
+Replay's private material or execution storage. It calls only Replay's public
+prepare, open, export, stream-session and typed report operations. An external
+recording is passed only to those public operations.
 
 ## Strict replay
 
 After the host settles its connections, read the [Replay execution report](../../../harness/modules/replay/mock.md#executionreport) for the execution used by this case. Record its verdict alongside the SDK business assertions. For an intentional disconnect, assert the expected failure and cleanup evidence. The [strict replay contract](../../../harness/modules/replay/mock.md#严格回放) defines protocol matching and failure.
 
 <a id="story-数据格式与存储"></a>
-<a id="story-结果与错误"></a>
-<a id="story-版本责任与证据"></a>
 
 ## Evidence and errors
 
@@ -116,31 +162,28 @@ material after SDK failure. A single external recording can pass only its own
 slot; the other slots remain unverified and a full gate remains blocked when
 required material is missing.
 
-<a id="审核采用与固定回归门禁"></a>
-
 ## Adoption and regression gates
 
-For SDK host setup and evidence collection, follow [Replay library integration](library-mode.md). The offline simulation gate enforces the
-provenance and coverage rules above. It also rejects retired process-oriented
-implementation and documentation interfaces.
+For SDK host setup and evidence collection, follow [connection ownership and order](#connection-ownership-and-order).
+The offline simulation gate enforces the provenance and coverage rules above.
+It also rejects retired process-oriented implementation and documentation
+interfaces.
 
 A synthetic fixture, a protocol peer or a code integration test cannot fill a
 real-material slot. The gate preserves failure evidence and leaves the source
 index unchanged.
 
-<a id="测试与依赖"></a>
-
 ## Tests and dependencies
 
 `internal/testsupport/mocktest` is the shared test-only bridge. It imports the public Replay
 library, prepares and opens fixtures, creates directional streams and exposes
-typed evidence. It contains no protocol matcher, imports neither native SDK and
+typed evidence. It contains no protocol matcher, imports no native SDK and
 does not depend on `os/exec`.
 
-Native tests use `codex.NewStreams` and `claude.OpenStreams`. Synthetic capture
-input remains SDK-owned and is passed to library prepare. Existing synthetic
-protocol peers remain valid for non-replay contract tests but are not
-simulation evidence.
+Native tests use `codex.NewStreams`, `claude.OpenStreams`, and `pi.Attach`.
+Synthetic capture input remains SDK-owned and is passed to library prepare.
+Existing synthetic protocol peers remain valid for non-replay contract tests
+but are not simulation evidence.
 
 The module-graph gate proves that production packages stay independent of Replay.
 The bridge checks embedded fixture identity against the current SDK build. The removed-surface gate scans code and SDK documentation

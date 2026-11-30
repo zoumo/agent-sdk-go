@@ -347,10 +347,12 @@ class OfflineScheduling(unittest.TestCase):
                 gate = [args for args in tests if "^TestSimulationGate$" in args]
                 self.assertEqual(len(gate), 1)
                 self.assertEqual(gate[0][-1], "./tests/simulation")
-                examples = "^(ExampleCore|ExampleConfigController|ExampleOpenOptions_mcpServers)$"
-                core_component, core_system = [args for args in tests if args[-1] == "./agent"]
-                self.assertEqual(core_component[core_component.index("-skip") + 1], examples)
-                self.assertEqual(core_system[core_system.index("-run") + 1], examples)
+                for package in ("./agent", "./agent/examples"):
+                    command, = [args for args in tests if package in args]
+                    self.assertNotIn("-run", command)
+                    self.assertNotIn("-skip", command)
+                example_run, = [args for args in tests if "./client/codex/examples/..." in args]
+                self.assertIn("./agent/examples", example_run)
                 self.assertTrue(all("^Example" not in args and "^Test" not in args for args in tests))
                 runs = [row["args"] for row in commands if row["args"][0] == "run"]
                 checks = [args for args in runs if "./scripts/check-test-selection.go" in args]

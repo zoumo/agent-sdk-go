@@ -116,8 +116,6 @@ client_codex_components=(./client/codex
   TestLineFrameReadContract TestLineFrameWriteContract TestPublicAPIConfiguration
   TestTraceContextHelpers
 )
-# Core's Go doc examples remain attached to their public declarations.
-agent_system=(./agent ExampleCore ExampleConfigController ExampleOpenOptions_mcpServers ExampleWithTraceContext)
 # The simulation harness stays in component integration. The system scenarios
 # share its private peer and receipt fixtures and the gate has its own timeout.
 simulation_gate=TestSimulationGate
@@ -130,9 +128,9 @@ simulation_system=(./tests/simulation
 simulation_exceptions=("${simulation_system[@]}" "$simulation_gate")
 
 go_components() {
-  offline_check_test_selection "${agent_system[@]}" "${agent_claude_components[@]}" "${agent_codex_components[@]}" \
+  offline_check_test_selection "${agent_claude_components[@]}" "${agent_codex_components[@]}" \
     "${client_claude_components[@]}" "${client_codex_components[@]}"
-  offline_go_test_selected "$offline_test_timeout" -skip "${agent_system[@]}"
+  offline_go_test "$offline_test_timeout" ./agent
   offline_go_test "$offline_test_timeout" ./agent/internal/... ./client/internal/... \
     ./client/claude/types ./client/codex/types ./internal/queue ./internal/uuidv4 ./tests/simulation/driver
   offline_go_test "$offline_test_timeout" ./mcp
@@ -166,11 +164,10 @@ go_component_integration() {
 }
 
 go_system() {
-  offline_check_test_selection "${agent_system[@]}" "${simulation_exceptions[@]}"
+  offline_check_test_selection "${simulation_exceptions[@]}"
   offline_go_test "$offline_test_timeout" ./agent/tests ./client/tests
   offline_go_test "$offline_test_timeout" ./agent/pi/tests/system/...
-  offline_go_test_selected "$offline_test_timeout" -run "${agent_system[@]}"
-  offline_go_test "$offline_test_timeout" ./client/claude/examples/... ./client/codex/examples/...
+  offline_go_test "$offline_test_timeout" ./agent/examples ./client/claude/examples/... ./client/codex/examples/...
   offline_go_test_selected "$offline_test_timeout" -run "${simulation_system[@]}"
 
   local example

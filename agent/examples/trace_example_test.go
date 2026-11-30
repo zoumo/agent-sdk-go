@@ -1,4 +1,4 @@
-package agent_test
+package examples_test
 
 import (
 	"context"
@@ -7,8 +7,8 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent"
 )
 
-// ExampleWithTraceContext attaches a W3C parent to a single prompt.
-func ExampleWithTraceContext() {
+// Example_withTraceContext attaches a W3C parent to a single prompt.
+func Example_withTraceContext() {
 	ctx := context.Background()
 	session := newExampleSession("codex", "offline-session")
 	defer func() { mustExample(session.Close(ctx)) }()

@@ -1,4 +1,4 @@
-package agent_test
+package examples_test
 
 import (
 	"fmt"
@@ -7,14 +7,14 @@ import (
 	"github.com/zoumo/agent-sdk-go/mcp"
 )
 
-// ExampleOpenOptions_mcpServers shows the shared external MCP list accepted by
+// Example_mcpServers shows the shared external MCP list accepted by
 // Open and Resume. EnvHeaders and BearerTokenEnvVar use environment-variable names
 // for Codex; the Claude adapter accepts the common stdio and HTTP URL/Headers
 // subset and rejects those two Codex-specific HTTP references.
 //
 // This example only validates parameters. It does not resolve a secret, launch a
 // native CLI, or connect to an MCP server.
-func ExampleOpenOptions_mcpServers() {
+func Example_mcpServers() {
 	options := agent.OpenOptions{
 		Cwd: "/synthetic/workspace",
 		MCPServers: []mcp.Server{

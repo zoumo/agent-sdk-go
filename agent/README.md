@@ -4,12 +4,12 @@ Unified `Core.Open` and `Core.Resume` default to `fullAccess`. For manual or
 automatic review with Codex or Claude, set `PermissionPreset` to `manualReview`
 or `autoReview` on each call. Pi accepts only the `fullAccess` preset.
 
-Run `mise run sdk:test:system` from the repository root. The system task includes
-the example with synthetic providers. [Test execution guide](../docs/testing.md)
+Run the offline examples from the repository root with `go test -v ./agent/examples`.
+The SDK system task also runs this package. [Test execution guide](../docs/testing.md)
 
 The two example providers report a reply, close the session, resume it by its
 saved ID, and stop. Follow the same lifecycle in your application.
-[ExampleCore source and expected output](core_example_test.go)
+[Core example and expected output](examples/core_example_test.go)
 
 1. Create a Core with `agentcodex.New`, `agentclaude.New`, or `agentpi.New`.
    Call `Core.Start` to initialize it and get its capabilities.
@@ -21,7 +21,7 @@ saved ID, and stop. Follow the same lifecycle in your application.
 4. Call `Session.StartOrSteer` to submit input. Check the receipt before
    correlating events with the submission. If the result is `InputNotApplied`,
    your application still owns the input and controls any retry. To trace a single
-   submission, pass its carrier through the call context. [Runnable trace example](trace_example_test.go)
+   submission, pass its carrier through the call context. [Runnable trace example](examples/trace_example_test.go)
 5. When an `InteractionRequestedPayload` arrives, show the request to your user
    or apply your application's policy. Send the resulting answer to
    `Session.Answer` with the original `Interaction` reference. For a permission
@@ -88,4 +88,4 @@ precedence before adding credentials or resuming a session.
 [Codex MCP options](../client/codex/README.md#thread-mcp-servers) ·
 [Claude MCP options](../client/claude/README.md#external-mcp-servers) ·
 [Unified MCP contract](../harness/modules/agent/session-options.md#外部-mcp-服务) ·
-[Example source](mcp_example_test.go)
+[Example source](examples/mcp_example_test.go)

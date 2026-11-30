@@ -85,9 +85,6 @@
 // separately. Open or Resume success does not prove MCP connectivity,
 // authentication, or tool discovery.
 //
-// ExampleCore runs the complete open, start-or-steer, stream, answer, close,
-// resume, and stop flow over two synthetic Cores without launching a native
-// CLI.
-// ExampleOpenOptions_mcpServers validates an offline final MCP list without
-// connecting to a server.
+// The agent/examples directory contains runnable offline examples for session
+// lifecycle, model and effort updates, MCP servers, and per-call tracing.
 package agent

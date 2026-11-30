@@ -86,12 +86,11 @@ their layer.
 The component integration task runs the adapter MCP mappings and the
 SDK-to-Replay EOF handoff. Look for the native test name and its package in
 the task log. The SDK system task runs the public native and unified
-matrices and the offline examples, including `ExampleCore` and
-`ExampleOpenOptions_mcpServers`. The MCP example checks configuration
-mapping with synthetic peers. Real server connectivity needs its own
+matrices and the offline Go examples in `agent/examples`. The MCP example
+validates the declared server options. Real server connectivity needs its own
 system integration evidence.
 [Codex adapter](../agent/codex) · [Claude adapter](../agent/claude) ·
-[EOF handoff tests](../client/tests/componentintegration/replay) · [Public examples](../agent/README.md)
+[EOF handoff tests](../client/tests/componentintegration/replay) · [Public examples](../agent/examples)
 
 ### Build identity
 

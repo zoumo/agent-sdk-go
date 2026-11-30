@@ -1,0 +1,44 @@
+docs/AGENTS.md
+  s_1e124edcc86949::t_08a040ba0fe5e2 20,23
+harness/modules/agent/events.md
+  s_1e124edcc86949::t_c5d15eb1f84c84 1-258
+  s_1e124edcc86949::t_c503bb814ab17f 259-261
+agent/README.md
+  s_1e124edcc86949::t_08a040ba0fe5e2 43,48
+harness/index.md
+  s_1e124edcc86949::t_08a040ba0fe5e2 1-16
+harness/modules/claude/design.md
+  s_1e124edcc86949::t_08a040ba0fe5e2 1-18
+README.md
+  s_1e124edcc86949::t_08a040ba0fe5e2 22
+harness/modules/agent/design.md
+  s_1e124edcc86949::t_c5d15eb1f84c84 1-312
+agent/claude/docs/session.md
+  s_1e124edcc86949::t_6f4dd225107fbc 23
+  s_1e124edcc86949::t_08a040ba0fe5e2 11-12
+agent/docs/session.md
+  s_1e124edcc86949::t_c503bb814ab17f 16-20,51-52
+  s_1e124edcc86949::t_c5d15eb1f84c84 2-3,5,10-15,21-50,53-54
+docs/index.md
+  s_1e124edcc86949::t_08a040ba0fe5e2 24
+harness/modules/claude/item-identity.md
+  s_1e124edcc86949::t_08a040ba0fe5e2 1-38
+AGENTS.md
+  s_1e124edcc86949::t_08a040ba0fe5e2 14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d853f8fe44c637433f7e2a78bdd986203427ab10",
+  "prompts": {},
+  "sessions": {
+    "s_1e124edcc86949": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22b2d-0f4d-7952-a2ab-2d72bc22098b",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

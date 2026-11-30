@@ -1,0 +1,28 @@
+agent/README.md
+  h_23989114018fcb 15,21,40-55,63,67-69,73-98,105-106,117-128,132-160
+client/claude/README.md
+  h_23989114018fcb 3,5,9,15,17,24,34,39,64-74,80-83,98-107,110,114,118,120,122,124-129,131,133,135,137,139,143,145-148,150,152,154,157-159
+client/claude/docs/type-sources.md
+  h_23989114018fcb 5-16,52-60,68
+client/claude/scripts/check-managed-consumer.sh
+  h_23989114018fcb 65-77
+client/codex/README.md
+  h_23989114018fcb 5,7,11,17,99,103-111,114,121,125,128,130,137,139,141-144,146,148,150,152,154,156,160,162,166,168,174
+client/codex/docs/protocol/README.md
+  h_23989114018fcb 3-4,7,14-20,22-33,37-57,61-72,76-118,124-125,128-132,142-143,149-153
+client/pi/README.md
+  h_23989114018fcb 5-6,17
+scripts/check-consumers.sh
+  h_23989114018fcb 157-166
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bb156a8c5bbcbdb6fc7ff8d3a8c84c9ff5856f22",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

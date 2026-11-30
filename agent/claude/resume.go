@@ -98,7 +98,8 @@ func (p *Core) preflightResume(
 			nil,
 		)
 	}
-	if result.Coverage.Status != "complete" {
+	if result.Coverage.Status != "complete" || result.Coverage.ConfigDir != p.config.ConfigDir ||
+		result.Coverage.ProjectDir != options.Cwd {
 		return nil, resumePreflightError(
 			ErrorReasonResumePreflightIncomplete,
 			"Claude saved-session metadata coverage is incomplete",
@@ -113,7 +114,7 @@ func (p *Core) preflightResume(
 			nil,
 		)
 	}
-	if info.Cwd == nil || !sameDirectory(*info.Cwd, options.Cwd) {
+	if info.Cwd == nil || !filepath.IsAbs(*info.Cwd) || !sameDirectory(*info.Cwd, options.Cwd) {
 		return nil, resumePreflightError(
 			ErrorReasonResumePreflightCwdMismatch,
 			"Claude saved-session working directory does not match the request",
@@ -176,9 +177,11 @@ func (t *resumeTarget) verifyPostcheck(ctx context.Context) error {
 	}
 	if result.Info == nil ||
 		result.Coverage.Status != "complete" ||
+		result.Coverage.ConfigDir != t.configDir ||
+		result.Coverage.ProjectDir != t.cwd ||
 		result.Info.SessionID != t.sessionID ||
 		filepath.Clean(result.Info.Path) != t.path ||
-		result.Info.Cwd == nil ||
+		result.Info.Cwd == nil || !filepath.IsAbs(*result.Info.Cwd) ||
 		!sameDirectory(*result.Info.Cwd, t.cwd) {
 		return resumePostcheckError(
 			ErrorReasonResumePostcheckMismatch,

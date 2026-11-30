@@ -1,0 +1,59 @@
+README.md
+  s_1e124edcc86949::t_c2221578a519ba 22
+harness/principles/testing.md
+  s_1e124edcc86949::t_c2221578a519ba 1-27
+harness/typespec/main.tsp
+  s_1e124edcc86949::t_c2221578a519ba 1
+harness/modules/claude/item-identity.md
+  s_1e124edcc86949::t_c2221578a519ba 20,28,32,34
+harness/typespec/README.md
+  s_1e124edcc86949::t_c2221578a519ba 1-24
+harness/modules/claude/design.md
+  s_1e124edcc86949::t_c2221578a519ba 10,14-15,18-24
+docs/AGENTS.md
+  s_1e124edcc86949::t_c2221578a519ba 22,25
+  s_1e124edcc86949::t_7676f31a1f96d3 20
+docs/testing-standards.md
+  s_1e124edcc86949::t_c2221578a519ba 25,29
+AGENTS.md
+  s_1e124edcc86949::t_c2221578a519ba 14
+  s_1e124edcc86949::t_8ed30ea2f21e3f 5-6
+harness/AGENTS.md
+  s_1e124edcc86949::t_137fa4607aa12a 1-31
+harness/modules/replay/design.md
+  s_1e124edcc86949::t_137fa4607aa12a 1-34
+docs/testing.md
+  s_1e124edcc86949::t_c2221578a519ba 26
+replay/docs/design.md
+  s_1e124edcc86949::t_c2221578a519ba 10-11
+replay/docs/development.md
+  s_1e124edcc86949::t_c2221578a519ba 111
+harness/modules/native-protocol/design.md
+  s_1e124edcc86949::t_137fa4607aa12a 1-34
+harness/index.md
+  s_1e124edcc86949::t_137fa4607aa12a 4,10,12-19
+client/pi/README.md
+  s_1e124edcc86949::t_c2221578a519ba 47-48
+docs/index.md
+  s_1e124edcc86949::t_c2221578a519ba 24
+client/claude/docs/type-sources.md
+  s_1e124edcc86949::t_c2221578a519ba 3-4
+client/codex/docs/protocol/README.md
+  s_1e124edcc86949::t_c2221578a519ba 3-4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "81ee8511d88cecd8d554fdf2d59b3cb1866cf710",
+  "prompts": {},
+  "sessions": {
+    "s_1e124edcc86949": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22b2d-0f4d-7952-a2ab-2d72bc22098b",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

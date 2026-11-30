@@ -18,13 +18,6 @@ sources:
 Replay 独立于 SDK 客户端、统一适配器和仿真 driver。
 官方 SDK 仅作为 official record/verify 的显式环境依赖，不在运行时自动安装。
 
-CLI 消费者通过 `prepare --plan` 和 record 采集、mock 进程、fixture/运行描述与独立
-回执接入。Replay 根包是可导入库包，入口职责以[工具设计](design.md#入口与职责)为准，
-公开 API 见[根包源码](../library.go)。进程内回放的调用顺序见[Go 库回放合同](library-entry-spec.md)。
-公开 CLI 结构和职责以[工具设计](design.md)为准。agent record/mock 不依赖官方
-SDK；official record/verify 通过官方 driver 调用同一套公开 agent 命令。
-材料资格、归档、采用和远程传输为内部能力，不提供独立 internal-protocol 入口。
-
 ## 代码布局
 
 公开库位于 `replay`。根命令通过 `replay/cli` 调用私有命令树。回放实现位于
@@ -44,8 +37,6 @@ SDK；official record/verify 通过官方 driver 调用同一套公开 agent 命
 职责边界，作为仓库内部实现供 `application`、`record`、`mock`、`official` 和
 `lifecycle` 使用，不公开协议帧、严格匹配器或材料 wire 类型。`replay/internal/command` 只解析
 CLI 参数并调用 `application` 或 CLI 专属的 `official`，不增加重复的选项转发层。
-official 编排、driver 和公开 agent 命令的职责以
-[工具设计](design.md#记录验证与回放)为准。
 
 ### 内部职责与依赖
 
@@ -77,15 +68,7 @@ official 编排、driver 和公开 agent 命令的职责以
 
 ## 材料与测试输入
 
-原件及失败尝试保存在 Git 外私有归档。已跟踪材料按 agentType/story/case/attempt 归属；
-固定索引保留所有要求、失败和缺口。移动不改变原始 plan/raw、attempt 身份或来源哈希。
-新采用的 attempt 根只包含原字节 material；完整 execution、record、verify 和采用
-证明留在私有归档。内置快照从固定索引的材料哈希和资格摘要生成，不读取外部归档。
-派生运行副本须保留原/派生路径及双向哈希关联，不改写原件或放宽协议字段。
-consumer material 保持在消费者私有目录，不登记固定索引、不进入内置快照。
-材料发布须遵守[工具设计](design.md#信任与入仓)。
-
-合成输入可用于离线代码测试和完整 CLI 流程。真实录制和用户故事成功证据须来自实际执行。
+私有归档保存原始尝试和审核证据，固定索引登记已采用的材料。[材料采用条件](../../harness/modules/replay/verification.md#信任与入仓)
 
 完成 verify、资格审核和采用后，用材料所在的完整 40 位源码 revision 重新生成内置
 快照。快照只记录材料来源 revision、索引、场景和材料哈希，不记录工具版本。
@@ -108,22 +91,7 @@ mise exec -- go run -tags builtin_generate ./cmd/agent-replay --check
 
 ## 测试层级
 
-Replay 的被测范围包括公开 Go 库、`agent-replay` CLI、录制材料和录放工具链。
-按被测对象和主要断言划分层级。完整流程可以使用受控 Agent。E2E 描述流程范围。
-[ISTQB CTFL v4.0.1 §2.2.1](https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf#page=29)
-
-| 层级 | 被测范围与依赖 | 时机与通过证据 |
-|---|---|---|
-| 组件测试（Component Testing） | 隔离验证严格帧匹配、哈希、材料字段、配置和历史派生规则。使用本地数据或局部替身。 | 开发和常规 CI。预期字段、边界值和错误分类通过。 |
-| 组件集成测试（Component Integration Testing） | 验证材料加载、capture、回放、进程监督和结算之间的接口。可用临时文件、本地管道、回环连接和受控子进程。公开 Go 库中的局部交接用例也归此层。 | 开发和常规 CI。核对材料、状态、EOF、退出、取消、清理和执行回执。 |
-| 系统测试（System Testing） | 从公开 Go 库或源码构建的 CLI 运行完整用户流程，例如 prepare、record、mock、export，再导入。CLI conformance 可使用受控 Agent 和合成官方 driver。 | 开发和常规 CI。通过 argv、stdio、退出码、descriptor、文件、哈希和清理结果核对流程，并确认失败时的 current recording 状态。 |
-| 系统集成测试（System Integration Testing） | 使用实际安装的官方 SDK 和 driver 执行 `official verify`，让官方客户端对接 Replay mock。显式授权后可用 `official record` 验证实际录制接点。 | 按需验证外部接点。核对实际 driver、SDK、录制和执行身份、业务报告、协议结果和清理。报告实际 Agent、模型及是否产生新录制。 |
-| 验收测试（Acceptance Testing） | 在目标平台验证候选分发包，并用独立消费者验证候选 tag。包检查解包、校验文件、启动 CLI、执行生命周期和随包 driver。消费者验证公开库 import 和 `go install`。 | PR 包门禁和 tag 发布。结果绑定候选源码、包哈希、平台或 tag。包验收带来的实际官方 driver 证据可同时支撑系统集成。 |
-
-前三层默认离线。受控对端可模拟协议和故障。实际官方验证、当前 Go SDK 仿真和真实
-Agent 联调各有自己的结论。合成材料保留 synthetic 身份。缺前置条件、跳过或未触发
-目标时报告未执行或未验证。业务条件和录制资格见[共同验收](../../docs/sdk/validation-cases.md)
-与[审核采用规则](design.md#信任与入仓)。
+Replay 各层的依赖与通过条件见[测试分层](../../harness/principles/testing.md)。
 
 公开库测试使用 `replay_test` 包和公开 import。验证 EOF、退出、取消或清理时，
 启动必要的受控子进程。让受控进程使用实际 capture 或回放实现。只替换测试目标

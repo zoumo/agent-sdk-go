@@ -1,5 +1,7 @@
 # Type sources and license review
 
+The [native protocol design](../../../harness/modules/claude/native-protocol.md) defines the sources, maintenance process and compatibility scope.
+
 The Go client uses the following sources for protocol types, wire semantics and
 history queries. The SDK owns its codecs and synthetic fixtures. Adapted
 history algorithms retain the upstream MIT notice. [Attribution](../NOTICE)
@@ -20,7 +22,7 @@ Claude Code `2.1.293` reports the startup permission mode in
 `initialize.response.current_permission_mode`. The read-only `get_settings`
 control reports merged Bash sandbox configuration at `response.effective.sandbox`.
 The Go adapter checks the effective values when opening or resuming a Session.
-[Permission presets](../../../docs/adr/0005-session-permission-presets.md) ·
+[Permission presets](../../../harness/adr/0005-session-permission-presets.md) ·
 [Claude sandboxing](https://code.claude.com/docs/en/sandboxing)
 
 Reproducible SHA256 of downloaded reference bytes:
@@ -54,7 +56,7 @@ input starts an assistant turn. The unified Claude adapter uses `false` for
 context-only input. The reference declaration in `@anthropic-ai/claude-agent-sdk`
 0.3.258, `sdk.d.ts`, has SHA256
 `b209ed293b63bb92bde59a49fe8a6e3b06f92afe0d1d4987c937a3cfea90b6dc`.
-[Context injection contract](../../../agent/docs/session.md#context-inject)
+[Context injection contract](../../../harness/modules/agent/design.md#仅注入上下文)
 
 ## CLI 2.1.293 and TypeScript 0.3.293 relationship profile
 
@@ -131,7 +133,7 @@ field. The control handler wraps the callback result in the success response
 for the outer request ID. The cancellation handler uses that same ID to abort
 the callback. The optional URL elicitation ID identifies the external flow.
 
-See the [SDK acceptance cases](../../../docs/sdk/validation-cases.md) and
+See the [SDK acceptance cases](../../../harness/acceptance/validation-cases.md) and
 [recording index](../../../replay/data/index.json) for coverage.
 
 ## Local history adaptation
@@ -141,5 +143,5 @@ and metadata preview selection from the MIT-licensed Python SDK 0.2.174,
 revision `0e89b298e771259378a6cd3734e00d323dff5703`. Child queries use the
 independent last-leaf child chain. The Go reader checks query scope, file limits,
 integrity and changes during reads. [Upstream algorithm](https://github.com/anthropics/claude-agent-sdk-python/blob/0e89b298e771259378a6cd3734e00d323dff5703/src/claude_agent_sdk/_internal/sessions.py#L1367) ·
-[Child-history contract](../../docs/history-query.md#children-claude-独立本地子历史) ·
+[Child-history contract](../../../harness/modules/client/history-query.md#children-claude-独立本地子历史) ·
 [MIT notice](../NOTICE)

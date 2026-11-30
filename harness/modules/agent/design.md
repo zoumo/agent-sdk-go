@@ -1,0 +1,142 @@
+---
+type: Module Design
+title: 统一 Agent 的 Core 与 Session
+description: 定义 Core 与 Session 的生命周期、权限预设、输入回执、回答权及与宿主的边界。
+status: stable
+---
+
+# 统一 Agent 的 Core 与 Session
+
+调用方选择 Codex、Claude 或 Pi 适配器，构造并启动一个 Core，再用它新建或恢复主 Session。Session 交付实时事件，接收输入并回答原生请求。每次操作只报告当时能够确认的结果。[Core 与 Session 接口和回执](core.tsp) · [实时事件](events.md)
+
+## 分层与依赖
+
+Core 持有 Agent 级配置、基础能力和共享资源。Session 持有一次原生主会话附着、该次运行的交互回答权以及归它独占的资源。适配器负责将统一操作映射到相应的原生协议，将原生观察转换为统一事件。宿主负责自己的资源命名、跨 Session 的分发和持久化。
+
+## SDK 构造与 Core
+
+Core 在构造时固定调用方提供的配置和基础能力。后续修改传入的配置或返回的能力集合不影响已经建立的 Core。调用方决定外部 MCP 服务列表、文件读取范围和进程环境。宿主负责追踪的采样与导出。adapter 提供标准提交追踪，也接受可选的兼容 tracer。[单次输入的 trace](session-options.md#单次输入的-trace)
+
+### Core 接口
+
+| 操作 | 接纳条件与完成依据 |
+| --- | --- |
+| `Start` | 第一次成功启动时取得 Core 级资源，返回基础能力快照。重复启动复用同一资源。首次获取失败后可以重试。 |
+| `Open` | Core 已启动。先校验参数和适配器支持范围，再创建原生主会话。确认非空原生主身份和请求的权限配置后才返回。 |
+| `Resume` | 在已启动的 Core 上按指定原生身份恢复，重新应用本次选项。恢复身份、工作目录或权限证据不符时，释放本次取得的资源并报告失败。 |
+| `Stop` | 有正在打开、恢复、使用或清理的 Session 时立即拒绝。获准停止后只释放一次 Core 资源，后续停止返回相同结果。即使释放失败，该 Core 的生命周期也已结束。 |
+
+`Start` 与 `Stop` 对共享资源的获取和释放串行生效。打开或恢复失败时，须先清理已取得的原生资源，再解除该操作对 Core 停止的约束。关闭一个 Session 不停止其他 Session。Codex 可以让多个 Session 共享一个连接；Claude 和 Pi 由每个 Session 独占进程。
+
+| 适配器 | 新建、恢复与工作归属 |
+| --- | --- |
+| Codex | 从 thread 启动或恢复响应确认身份。同一 Core 上已经附着的 thread 在再次恢复前被拒绝。恢复时排除保存的 turns。 |
+| Claude | 通过原生 claim 绑定工作目录并取得原生 ID，无须先发用户输入。恢复前检查保存材料，随后以关联的只读状态响应核对原 ID 与 cwd，返回前复核 transcript 文件身份。匹配的实时 init 可刷新能力；身份、目录或回放标志发生冲突时终止附着。[Claude 适配器](../claude/design.md) |
+| Pi | 在指定目录新建，或按保存的准确 ID 启动新的原生进程。同一 Core 只能为一个原生 ID 保留一个当前附着。 |
+
+已保存的原生记录只能用于查询或核实恢复身份。普通恢复后的实时流从本次附着的新观察开始；原运行的工作、未答请求和回答权不随历史记录恢复。
+
+### 打开与恢复配置
+
+`Open` 和 `Resume` 均要求显式的绝对工作目录。每次调用独立应用本次配置。适配器在产生原生副作用前拒绝已知无法支持的选项；Session 返回实际能力与生效的功能。配置类型见[Core 合同](core.tsp)，各项的校验、合成及生效边界见[Session 配置与提交追踪](session-options.md)。
+
+- **环境。** Core 环境作用于共享进程或 Session 子进程的基底。`ProcessEnv` 只对该 Session 独占的进程及其子进程生效，Claude 和 Pi 支持，使用共享 app-server 的 Codex 拒绝非空值。`ShellEnv` 只对模型启动的 shell 生效；Codex 支持，Pi 在 macOS/Linux 的本地 bash 工具启用时支持，Claude 拒绝非空值。单次 prompt 可以携带追踪上下文，不能借此扩大进程环境作用域。
+- **追加指令。** `AdditionalSystemPrompt` 提供原样追加到原生指令后的内联文本。文本须为合法 UTF-8 且不含 NUL。空串省略，恢复时需要调用方再次提供。Codex 使用 developer instructions，Claude 使用 append-system-prompt，Pi 在启动其 Session 进程时传入追加文本。调用方不应依赖它传递秘密。
+- **外部 MCP。** 每次打开或恢复时由调用方交付最终列表。服务名在列表内唯一，统一入口通过 stdio 或 Streamable HTTP 声明服务；适配器在本次会话的文件读取范围内解析文件来源。无法表达的字段需在连接或启动前拒绝。成功打开 Session 不证明服务已连接、认证或具备某个工具。
+- **功能。** `AgentQuestions` 关闭时必须保持关闭；请求开启时以 `EffectiveFeatures` 为准。`RestrictLocalTools` 默认关闭；开启时，Claude 禁用选定的文件与 shell 工具，Codex 关闭 shell、图像查看和生成工具，Pi 禁用本地工具。Codex 仍可能保留 `apply_patch`。生效值描述已应用的原生工具配置，不能代替权限预设、操作系统隔离或工具发现。
+- **模型与推理强度。** `model`、`effort` 的非空值按原生字面值请求，空值沿用原生默认或恢复语义。每次打开或恢复均须明确请求需要的覆盖。原生拒绝时保留拒绝原因，不自动降级。
+
+### 权限预设
+
+`PermissionPreset` 决定一次打开或恢复的默认审批路径和沙箱配置。省略时解析为 `fullAccess`。恢复时要继续使用审批预设，调用方须重新传入。适配器在返回 Session 前确认本次配置；上次的审批结果或历史中的 tool call 均不能授权本次运行。
+
+| 预设 | Codex | Claude | Pi |
+| --- | --- | --- | --- |
+| `manualReview` | `on-request`，reviewer 为 `user`，沙箱为 `workspace-write` | `default` 权限模式，启用 Bash 沙箱 | 返回 `unsupported` |
+| `autoReview` | `on-request`，reviewer 为 `auto_review`，沙箱为 `workspace-write` | `auto` 权限模式，启用同一 Bash 沙箱 | 返回 `unsupported` |
+| `fullAccess` | `never` 审批，沙箱为 `danger-full-access` | `bypassPermissions`，关闭 Bash 沙箱 | 使用原生进程权限，隔离范围由宿主确定 |
+
+Codex 核对原生响应的审批策略、reviewer 和沙箱。Claude 核对原生报告的当前权限模式与有效沙箱配置；两个审批预设均要求沙箱可用、禁止无沙箱命令。选择自动审批后若原生端仍要求人工回答，仍须按该条实时请求处理。Pi 的本地写入及 shell 工具可以通过适配器专属选项逐次审批，这项能力不代表支持两个统一审批预设。工具的展示分类不能授予权限。[交互与回答权限](#交互与回答权限)
+
+## Session
+
+Session 身份在 `Open` 或 `Resume` 返回前确认，此后在本次附着期间固定。原生主身份用于核对所有实时事件。子 Agent 的关系信息可以随观察交付；其存在不转移控制或回答权限。
+
+### 生命周期与状态
+
+同一 Session 只接纳一次进行中的输入写入。`StartOrSteer` 让原生端决定输入可并入活动工作、启动新工作，还是由原生端调度。遇到并发写入时返回 `not_applied` 与空提交引用，输入仍属调用方。派发结果未知时返回 `outcome_unknown`，在重新取得原生状态证据前拒绝后续输入。统一层不排队等候空闲或自动重试。
+
+`Interrupt` 对本 Session 有依据的工作目标发送控制请求。无目标时返回 `no_active_work`；原生接受控制后返回 `control_acknowledged`。工作是否最终结束由后续原生观察确认。`Close` 停止新操作并释放当前附着的资源；流仍可排空已经接纳的事件。调用方在 `Done` 后读取稳定的 `Err`。业务工作是否成功与附着如何结束分别判断。[关闭与流终止](events.md#session-附着关闭与原因稳定性)
+
+### 回执
+
+`Sent`、`NativeAccepted`、`NativeRecorded` 分别报告写出、原生接纳和原生记录三种观察。缺省表示未知，显式 false 表示有否定证据。提交引用仅标识这次输入。
+
+| 输入结果 | 足以给出该结果的观察 |
+| --- | --- |
+| `applied_current_work` | 原生接受，返回的工作身份与操作前确认的活动工作一致。 |
+| `applied_new_work` | 原生确认启动，或返回新的工作身份。 |
+| `applied_best_effort` | 输入已写出或交给原生调度，具体由哪次工作消费仍未确定。 |
+| `not_applied` | 确认未应用，提交引用为空。本地拒绝仅报告 `Sent=false`；已经发出而被原生明确拒绝时，报告 `Sent=true` 和 `NativeAccepted=false`。 |
+
+### 输入操作的 provider 实现
+
+- **Codex** 使用原生 `turn/start`。比较响应的 turn 身份与先前已确认的活动 turn，分别报告并入或新建。明确拒绝并入时保留拒绝证据；响应缺少工作身份或派发结果未知时，报告 `outcome_unknown`。
+- **Claude** 使用 `priority="next"` 和 `shouldQuery=true` 提交用户输入。成功写出报告 `applied_best_effort` 与 `Sent=true`。适配器可保留这次提交作为交互归属与中断的候选，直到原生 idle 清除它。
+- **Pi** 按原生命令响应判定。`started` 表示已启动新工作；`queued` 或 `handled` 证明原生已接纳命令，但具体消费工作仍未知，报告 `applied_best_effort`。未知 disposition 返回 `outcome_unknown`。
+
+输入必须是有序且非空的内容块数组。每个块恰好选择 `text`、`image`、`audio`、内嵌 `resource` 或 `resource_link` 中的一种。内嵌资源恰有文本或 Base64 正文之一。适配器在写入前检查整个输入；有任何块不能表达时报告失败。Codex 可表达文本、图片、音频和受支持的链接，Claude 可表达文本、图片、纯文本或 PDF 文档以及受支持的链接。两者拒绝带 annotations 的块。两者对省略 MIME 类型的资源链接均保留其 URI 字面文本。Pi 接纳一个可选的起始文本块及其后的内嵌图片。[内容块合同](values.tsp)
+
+<a id="context-inject"></a>
+
+### 仅注入上下文
+
+可选操作 `Inject` 将 user 内容加入本 Session 上下文。它与 `StartOrSteer` 共用内容校验和写入准入，且不会触发新的模型响应、启动工作或改变中断目标。新输入在途或先前输入派发结果未知时，注入返回 `failed_precondition` 与 `Sent=false`。关闭中的 Session 不接纳注入。不支持时返回 `unsupported`。
+
+| 适配器 | 接纳证据与消费时机 |
+| --- | --- |
+| Codex | 通过 `thread/inject_items` 追加。接受响应证明原生接纳，使用该内容的模型请求由原生执行顺序决定。原生方法不可用时返回 `unsupported`。 |
+| Claude | 原生实时初始化已确认支持版本时，提交 `shouldQuery=false` 的用户消息。成功写出仅证明 `Sent=true`。 |
+| Pi | 在会话扩展启用并验证后提供注入。收到 `handled` 证明原生接纳命令；空闲时追加，活动工作期间在当前 turn 后追加。 |
+
+## 交互与回答权限
+
+`session.interaction_requested` 交付不透明的 `InteractionRef`、请求及是否阻塞的标志。引用绑定原 Session、本次附着、工作与原生请求。回答者仅使用这个引用和请求内实际提供的选项。Session ID、条目 ID、原生请求 ID、历史通知、子 Agent 的父子关系和工具类别都不能单独授予回答权。[请求与回答](values.tsp) · [交互事件](events.tsp)
+
+| 请求 | 合法回答及校验 |
+| --- | --- |
+| `permission` | 请求至少给出一个选项，其 `optionId` 在该请求中唯一。选 `selected` 时提交该请求提供的 ID；`cancelled` 省略 ID。选项 `allow` 和 `reject` 明确给出 `once`、`turn`、`session` 或 `always` 作用域，`cancel` 不带作用域。独立的 MCP 审批可以没有 `toolCallId`。 |
+| `form` | `accept` 携带符合原请求 schema 的 JSON 对象，`decline` 和 `cancel` 省略内容。适配器只接受其能准确表达的 schema。Claude 的多选回答接受字符串或字符串数组，数组按原有选项校验后用逗号加空格连接并写回。 |
+| `url` | 请求提供外部流程的入口，回答仅含 `accept`、`decline` 或 `cancel`。用户同意进入流程只证明这次回答，流程是否完成须有原生证据。 |
+
+每次 `Answer` 先核对本次附着仍持有原请求、请求可回答且回答类型匹配，再接纳至多一个原生提交。跨 Session 的引用、已过期的请求、重复回答和旧运行引用均被拒绝。本地校验失败保留原回答权；原生尚未收到任何提交的确定证据允许恢复本次回答资格。若派发结果未知则不能重发。不同交互独立，某一项结算不会关闭其他待决请求。
+
+原生结算事件可以先于调用回执到达。Claude 接受 URL 请求后，按同一 Session、MCP 服务和原生 elicitation ID 等待完成通知，再报告 `completed`；等待期间关闭 Session 时报告 `expired`。Codex 按原生 `serverRequest/resolved` 确认并报告 `answered`。Pi 的审批和单题表单按各自期限接纳一次回答，写成功只证明本地已发送，工具结果另行报告结算。通用关闭结果还包括 `cancelled` 和 `failed`。
+
+## 错误模型
+
+调用方使用稳定分类与原因识别错误。无效参数、能力不支持和会话状态不允许的操作，在可预先确认时均须在原生副作用前失败。明确的原生拒绝、原生不可用、资源耗尽、已经关闭和派发结果未知分别表达。错误信息须去除凭据与恢复材料。涉及提交的操作即使失败也保留本次已观察到的接受证据。[错误与回执声明](core.tsp)
+
+## 能力接口
+
+`Start` 报告 Core 的基础能力；Session 给出本次打开后实际可用的能力和生效功能。调用方通过可选的归档、配置或上下文注入操作访问相应能力。缺失的能力或本次原生环境不支持的操作须明确报告。
+
+支持 `SetConfig` 的 Session 每次只接收一个 `model` 或 `effort` 更新和一个非空值。重复请求仍须独立派发。回执只表明原生是否接受；调用方需要多项顺序更新时须自行串行提交。Codex 使用 thread settings，须具备相应实验能力。Claude 使用 `set_model` 或在读取当前设置后仅更新 effort 对应项。Pi 的模型更新须有明确 provider；effort 更新后还核对 Pi 报告的实际 thinking level。
+
+### 历史查询不进入统一能力面
+
+原生历史保留各自的身份和顺序。Codex 按 thread、turn、item 分页，Claude 按保存作用域读取 transcript 与父链，Pi 按记录顺序及分支读取保存文件。查询这些材料不创建实时 Session，不获得事件订阅或回答权限。借用 Codex Core 连接的查询只在 Core 已启动且未停止时可用，借用者限于查看服务信息和读取 thread、turn、item，由 Core 负责关闭连接。
+
+## MASS 与 SDK 的职责边界
+
+SDK 保证单 Session 交付和原生回答权。MASS 把观察绑定到本次运行，负责跨 Session 汇聚、应用寻址、历史导入、持久化与发布。加入应用信封时保留 SDK 的事件身份、时间、条目身份、payload 和元数据。加载保存的原生记录不会让旧请求重新可回答。
+
+## 验收入口
+
+| 场景 | 调用方可确认的结果 |
+| --- | --- |
+| 恢复时从完全访问切换为人工审批 | 返回的 Session 已核实本次审批及沙箱。如果原生证据不符，释放本次资源并返回错误。 |
+| 打开或清理尚未结束时调用 Stop | 当前 Core 拒绝停止。清理完成后可再次停止；重复停止返回同一释放结果。 |
+| 两次输入同时提交 | 已在途写入继续，另一次不写原生帧并报告 `not_applied`。 |
+| 重复或跨附着回答同一请求 | 至多一个回答获准进入原生提交；旧引用和新引用不能互换。 |
+| 关闭前已有事件等待消费 | 已取得的流保留原顺序并可排空，关闭结果与原生工作是否完成分别报告。[事件流与终止](events.md#session-附着关闭与原因稳定性) |

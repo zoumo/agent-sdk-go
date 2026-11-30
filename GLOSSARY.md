@@ -423,7 +423,7 @@ export 保存，但不经过官方验证或入仓资格，也不进入默认 cas
 
 **Admission（采用）**:
 将具备入仓资格的材料显式归档并写入固定索引和默认材料库的动作。attempt 与索引的
-提交边界见[封存、发布与恢复](replay/docs/design.md#封存发布与恢复)；采用成功不代表内容已获公开发布授权。
+提交边界见[封存、发布与恢复](harness/modules/replay/record.md#封存发布与恢复)；采用成功不代表内容已获公开发布授权。
 
 **Fixed index（固定索引）**:
 [`replay/data/index.json`](replay/data/index.json)，列出每个 agentType/case 的材料、采用状态、验证结果和缺口。

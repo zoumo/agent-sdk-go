@@ -23,9 +23,7 @@ mise install
 mise exec -- go mod download
 ```
 
-The [SDK testing standards](testing-standards.md) and
-[Replay development standards](../replay/docs/development.md#测试层级) define
-each test level and its pass criteria.
+The [test layer design](../harness/principles/testing.md) defines each level and its pass criteria for both SDK and Replay.
 
 ## Run the offline checks
 
@@ -37,6 +35,7 @@ each test level and its pass criteria.
 | The first three levels for one product | `mise run sdk:test` or `mise run replay:test` |
 | The first three levels for both products | `mise run test` |
 | The same offline selection with the race detector | `mise run test:race` |
+| Harness document references and TypeSpec import boundaries | `mise run validate-harness` |
 | Source checks, normal tests, and builds | `mise run check` |
 | Replay source contracts and documentation links | `mise run replay:check:source` |
 
@@ -75,24 +74,20 @@ packages under these trees automatically.
 Some packages serve two layers. The Claude and Codex adapter and native roots
 default to component integration. The Replay `application`, `lifecycle`,
 `mock`, and `official` packages default to components. Use the exact lists in
-the runners for tests that need private state or runnable Go doc examples that
-must stay with their public declarations. Remove an entry when the test moves
+the runners for tests that need private state. Remove an entry when the test moves
 to its layer's directory. The runner rejects duplicate registrations, empty
-selections, and names missing from the active Go test files. The public
-`replay` root runs its Go doc example. Put new Replay tests in the package for
-their layer.
+selections, and names missing from the active Go test files. The Replay system task checks the commands in `replay/examples`.
 
 ### Find SDK assertions
 
 The component integration task runs the adapter MCP mappings and the
 SDK-to-Replay EOF handoff. Look for the native test name and its package in
 the task log. The SDK system task runs the public native and unified
-matrices and the offline examples, including `ExampleCore` and
-`ExampleOpenOptions_mcpServers`. The MCP example checks configuration
-mapping with synthetic peers. Real server connectivity needs its own
+matrices and the offline Go examples in `agent/examples`. The MCP example
+validates the declared server options. Real server connectivity needs its own
 system integration evidence.
 [Codex adapter](../agent/codex) · [Claude adapter](../agent/claude) ·
-[EOF handoff tests](../client/tests/componentintegration/replay) · [Public examples](../agent/README.md)
+[EOF handoff tests](../client/tests/componentintegration/replay) · [Public examples](../agent/examples)
 
 ### Build identity
 
@@ -192,7 +187,7 @@ execution and business results. Check the actual driver and SDK versions,
 material and execution identities, strict protocol result, and cleanup.
 The Replay offline system suite runs conformance with synthetic official
 drivers. The SDK fixed gate separately runs the current Go client against
-the qualifying recording. [Official verification contract](../replay/docs/design.md#official-verify)
+the qualifying recording. [Official verification contract](../harness/modules/replay/verification.md#official-verify)
 
 For an authorized capture, prepare the selected case and supply its actual
 Agent CLI. Provide the provider's required flags and credentials for that case.
@@ -282,7 +277,7 @@ each test mode, even if the other product fails.
 
 | Job | Coverage and trigger | Timing artifact |
 |---|---|---|
-| Source quality and build | Checks ancestry, module files, and committed whitespace. Runs `fmt:check`, `lint`, `quality`, and `build`. | |
+| Source quality and build | Checks ancestry, module files, and committed whitespace. Runs `fmt:check`, `lint`, `validate-harness`, `quality`, and `build`. | |
 | SDK normal | Runs `sdk:test` in normal mode, including the fixed-recording gate. | `sdk-checks-test-timings` |
 | Replay normal | Runs `replay:test` in normal mode. | `replay-checks-test-timings` |
 | SDK race | Runs `sdk:test` in race mode, including the fixed-recording gate. | `sdk-race-test-timings` |

@@ -35,10 +35,10 @@
 // Tool calls and results preserve the exact native tool_use.name, including the
 // complete mcp__... name. Their Claude-specific Provider and Kind mappings,
 // result-copy rule and status projection are defined in
-// agent/docs/session.md. Tool chunks remain {id, content}.
+// harness/modules/agent/events.md#工具身份provider-与-kind. Tool chunks remain {id, content}.
 //
 // StartOrSteer accepts ordered text, image, and supported document blocks.
-// See agent/docs/session.md for the resource and link mappings.
+// See harness/adr/0006-structured-prompt-content.md for the resource and link mappings.
 // StartOrSteer writes with
 // priority="next" and shouldQuery=true and reports only best-effort local write
 // success. Internally it retains the submission as a possible interaction and
@@ -48,7 +48,7 @@
 // AdditionalSystemPrompt maps to native AppendSystemPrompt and exactly one
 // --append-system-prompt=<text> argv element; empty omits it, and Resume requires
 // the value supplied for that call. The complete field contract is defined in
-// agent/docs/session.md#additional-system-prompt. Additional
+// harness/modules/agent/session-options.md#本地工具与追加指令. Additional
 // directories, URL interactions, multi-block input, and native frames or answer
 // extensions without an exact mapping are not advertised. TodoWrite, TaskCreate,
 // and TaskUpdate remain ordinary tool calls with their native input; they do not

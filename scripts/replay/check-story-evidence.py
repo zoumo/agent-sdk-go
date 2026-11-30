@@ -7,7 +7,7 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
-CATALOG = Path('docs/sdk/validation-cases.md')
+CATALOG = Path('harness/acceptance/validation-cases.md')
 
 
 def inventory_errors(text, prefix, expected):

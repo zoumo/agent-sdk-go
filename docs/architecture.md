@@ -10,7 +10,7 @@ tags: [architecture, dependencies, development]
 
 These rules describe the agreed repository boundaries. For document ownership and
 navigation, see the [documentation index](index.md).
-The [architecture decision](adr/0007-sdk-replay-package-ownership.md) defines package ownership and provider onboarding. See the [native behavior contract](../client/docs/architecture.md) for SDK behavior.
+The [architecture decision](../harness/adr/0007-sdk-replay-package-ownership.md) defines package ownership and provider onboarding. See the [native behavior contract](../harness/modules/client/design.md) for SDK behavior.
 
 - Use one module, `github.com/zoumo/agent-sdk-go`, and one version. Keep a single
   root `go.mod`/`go.sum`; do not introduce nested modules or `go.work`.
@@ -18,7 +18,7 @@ The [architecture decision](adr/0007-sdk-replay-package-ownership.md) defines pa
   `client/pi` independent. The optional `agent` package is an adapter-neutral
   upper-layer contract, not a root client or a replacement for the native APIs.
   Do not add old-path forwarding packages or a shared native answer state machine.
-  Common approval operations follow the [SDK behavior contract](../client/docs/architecture.md),
+  Common approval operations follow the [SDK behavior contract](../harness/modules/client/design.md),
   preserving original native answer handles and native-specific options.
 - The `agent` core production code must use only the standard library and the
   SDK-internal carrier validator and shared `mcp` contract described below. It must not
@@ -63,7 +63,7 @@ The [architecture decision](adr/0007-sdk-replay-package-ownership.md) defines pa
 - Shared runtime code must stay independent of native packages.
   `client/internal/lineage` accepts confirmed relationship facts; it does not parse
   native events, infer creation, send protocol messages or grant answer authority.
-  Its precise contract and resource bounds live in [lineage](../client/docs/session.md#lineage-shared-relationship-rules).
+  Its precise contract and resource bounds live in [lineage](../harness/modules/client/child-observation.md#lineage-shared-relationship-rules).
 - `agent/internal/corelease` owns Core admission, opaque shared resources,
   capability snapshots, in-flight opens and Session leases. It may import only
   the standard library and the public `agent` contract.
@@ -94,7 +94,7 @@ The [architecture decision](adr/0007-sdk-replay-package-ownership.md) defines pa
   SDK, native types, tools or fixtures. Its only non-standard production dependency
   is the pinned `github.com/zoumo/golib/channx.ChannX` implementation; other golib
   packages must not enter SDK production dependency trees.
-  FIFO ownership and resource semantics live in [event delivery](../client/docs/session.md#delivery-event-delivery).
+  FIFO ownership and resource semantics live in [event delivery](../harness/modules/client/session.md#delivery-event-delivery).
 - `agent/internal/eventenvelope` shares only unified event-envelope construction:
   identity, fallback time, validation and error classification. It may depend on
   the standard library, `agent` and `internal/uuidv4`; adapter-specific payload
@@ -105,7 +105,7 @@ The [architecture decision](adr/0007-sdk-replay-package-ownership.md) defines pa
   contract and native clients remain independent of this dependency.
 - Native parsing, unknown data, aliases, execution identities, transport and
   process lifecycle stay with each native SDK. Session state ownership and
-  internal coordination live in the [Session module design](../client/docs/session.md).
+  internal coordination live in the [Session module design](../harness/modules/client/session.md).
 - Answers require their original native request/permission handle. Relationship
   records carry context only. Do not restore `TreeRecord`/`TreeEvent` APIs.
 
@@ -116,7 +116,7 @@ Testing and source placement follow the [testing standards](testing-standards.md
 
 ## Code layout standards
 
-See the [package ownership decision](adr/0007-sdk-replay-package-ownership.md)
+See the [package ownership decision](../harness/adr/0007-sdk-replay-package-ownership.md)
 for dependency direction, private visibility, and test placement. Move assets
 with their owning packages. Update imports, embeds, scripts, examples, CI, and
 documentation links when paths change.
@@ -143,7 +143,7 @@ be labeled real.
 The provider directories under `internal/testsupport/` contain synthetic protocol inputs for
 code integration tests, with semantic names rather than simulation case identities.
 Test-only peers and fault controls stay in test code, without a separate
-technical-check registry. Story/case scope follows the [case catalog](sdk/validation-cases.md).
+technical-check registry. Story/case scope follows the [case catalog](../harness/acceptance/validation-cases.md).
 
 Replay 的库入口读取显式提供的录制或合成输入；内置场景入口从随版本
 发布的合格材料中选择并准备资源。发布资格、环境和下游边界见

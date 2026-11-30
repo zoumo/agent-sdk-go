@@ -101,7 +101,7 @@ notification signals when tests can half-close SDK input.
 
 ### Replay Pi extensions through the unified Go SDK
 
-The fixed recording gate replays official Pi cases through the native Go SDK. [Shared cases](../../docs/sdk/validation-cases.md)
+The fixed recording gate replays official Pi cases through the native Go SDK. [Shared cases](../../harness/acceptance/validation-cases.md)
 Use this entry point for controlled captures made through the unified Client.
 On a Unix host with a writable `/tmp`, build the driver from the repository
 root with the same-module Replay library.
@@ -150,7 +150,7 @@ runs on demand with explicit captures.
 The SDK uses the library's public prepare and export operations for every
 provider and case combination in its acceptance matrix. Replay supplies the
 scenarios and bindings.
-[SDK acceptance matrix](coverage.go) · [共同验收](../../docs/sdk/validation-cases.md#stories-sdk-用户故事)
+[SDK acceptance matrix](coverage.go) · [共同验收](../../harness/acceptance/validation-cases.md#stories-sdk-用户故事)
 
 The Go driver implements the public SDK route for available cases. `passed`,
 `failed` and `unverified` status is recorded per execution; catalog availability

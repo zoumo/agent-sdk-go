@@ -74,7 +74,7 @@ class WorkflowCoverage(unittest.TestCase):
         self.assertLess(source.index("mise exec -- go mod download"),
                         source.index("run: mise run --skip-tools"))
         self.assertEqual(re.findall(r"run: mise run --skip-tools (.+)", source),
-                         ["fmt:check", "lint", "quality", "build"])
+                         ["fmt:check", "lint", "validate-harness", "quality", "build"])
 
     def test_product_checks_call_the_offline_workflow_independently(self):
         jobs = self.workflow_jobs()
@@ -242,6 +242,12 @@ class OfflineScheduling(unittest.TestCase):
             target = self.repo / rel
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(REPO / rel, target)
+        self.offline_examples = sorted(
+            path.parent.relative_to(REPO) for owner in ("agent", "client/claude", "client/codex")
+            for path in (REPO / owner).glob("examples/*-offline/main.go")
+        )
+        for example in self.offline_examples:
+            (self.repo / example).mkdir(parents=True)
         commands = self.repo / ".artifacts/bin"
         commands.mkdir()
         self.go = commands / "go"
@@ -347,17 +353,20 @@ class OfflineScheduling(unittest.TestCase):
                 gate = [args for args in tests if "^TestSimulationGate$" in args]
                 self.assertEqual(len(gate), 1)
                 self.assertEqual(gate[0][-1], "./tests/simulation")
-                examples = "^(ExampleCore|ExampleConfigController|ExampleOpenOptions_mcpServers)$"
-                core_component, core_system = [args for args in tests if args[-1] == "./agent"]
-                self.assertEqual(core_component[core_component.index("-skip") + 1], examples)
-                self.assertEqual(core_system[core_system.index("-run") + 1], examples)
+                for package in ("./agent", "./agent/examples/..."):
+                    command, = [args for args in tests if package in args]
+                    self.assertNotIn("-run", command)
+                    self.assertNotIn("-skip", command)
+                example_run, = [args for args in tests if "./client/codex/examples/..." in args]
+                self.assertIn("./agent/examples/...", example_run)
                 self.assertTrue(all("^Example" not in args and "^Test" not in args for args in tests))
                 runs = [row["args"] for row in commands if row["args"][0] == "run"]
                 checks = [args for args in runs if "./scripts/check-test-selection.go" in args]
                 self.assertEqual(len(checks), 3)
                 self.assertTrue(all(args[args.index("./scripts/check-test-selection.go") + 1] == mode
                                     for args in checks))
-                self.assertEqual(len(runs) - len(checks), 5)
+                self.assertCountEqual([args[-1] for args in runs if args not in checks],
+                                      [f"./{example}" for example in self.offline_examples])
                 self.assertTrue(all(("-race" in args) == (mode == "race") for args in tests))
                 selections[mode] = [[arg for arg in args if not arg.startswith("-timeout=") and arg != "-race"]
                                     for args in tests]
@@ -430,8 +439,8 @@ class OfflineScheduling(unittest.TestCase):
                 self.assertIn(identity, selection[2:-2].split("|"))
                 self.assertEqual(component[component.index("-skip") + 1], selection)
                 self.assertNotIn("-run", component)
-        example, = [args for args in tests if args[-1] == "./replay"]
-        self.assertEqual(example[example.index("-run") + 1], "^ExampleFixture_ExecutionReport$")
+        example, = [args for args in tests if args[-1] == "./replay/examples/..."]
+        self.assertNotIn("-run", example)
         fuzz_seeds, = [args for args in tests if "./replay/internal/protocol/rawjson" in args]
         self.assertNotIn("-run", fuzz_seeds)
         self.assertNotIn("-skip", fuzz_seeds)

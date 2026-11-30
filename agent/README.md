@@ -4,12 +4,14 @@ Unified `Core.Open` and `Core.Resume` default to `fullAccess`. For manual or
 automatic review with Codex or Claude, set `PermissionPreset` to `manualReview`
 or `autoReview` on each call. Pi accepts only the `fullAccess` preset.
 
-Run `mise run sdk:test:system` from the repository root. The system task includes
-the example with synthetic providers. [Test execution guide](../docs/testing.md)
+Run each offline example from the repository root.
 
-The two example providers report a reply, close the session, resume it by its
-saved ID, and stop. Follow the same lifecycle in your application.
-[ExampleCore source and expected output](core_example_test.go)
+| Scenario | Command |
+| --- | --- |
+| [Open, answer a permission request, close and resume](examples/session-lifecycle-offline/main.go) | `go run ./agent/examples/session-lifecycle-offline` |
+| [Change the model and effort](examples/session-config-offline/main.go) | `go run ./agent/examples/session-config-offline` |
+| [Validate MCP servers for open and resume](examples/mcp-servers-offline/main.go) | `go run ./agent/examples/mcp-servers-offline` |
+| [Trace a single prompt](examples/prompt-trace-offline/main.go) | `go run ./agent/examples/prompt-trace-offline` |
 
 1. Create a Core with `agentcodex.New`, `agentclaude.New`, or `agentpi.New`.
    Call `Core.Start` to initialize it and get its capabilities.
@@ -20,7 +22,8 @@ saved ID, and stop. Follow the same lifecycle in your application.
    with `Next` and distribute events to the rest of your application.
 4. Call `Session.StartOrSteer` to submit input. Check the receipt before
    correlating events with the submission. If the result is `InputNotApplied`,
-   your application still owns the input and controls any retry.
+   your application still owns the input and controls any retry. To trace a single
+   submission, pass its carrier through the call context.
 5. When an `InteractionRequestedPayload` arrives, show the request to your user
    or apply your application's policy. Send the resulting answer to
    `Session.Answer` with the original `Interaction` reference. For a permission
@@ -36,16 +39,16 @@ saved ID, and stop. Follow the same lifecycle in your application.
 Read your adapter’s setup and capabilities in its package documentation.
 [Codex](codex/doc.go) · [Claude](claude/doc.go) · [Pi](pi/core.go)
 
-For provider-specific behavior, see the [Codex tool event mapping](codex/docs/tool-events.md) and [Claude session contract](claude/docs/session.md).
+For provider-specific behavior, see the [Codex tool event mapping](../harness/modules/agent/events.md#provider-映射) and [Claude session contract](claude/docs/session.md).
 
 Unified Claude `Open` returns the native session ID from `claim_session` before
 the first input. Local startup checks for a stable Claude CLI at version 2.1.293
-or newer. [Session identity and startup contract](docs/session.md)
+or newer. [Session identity and startup contract](../harness/modules/agent/design.md#core-接口)
 
 To append context without requesting a model response, check whether the
 session implements `agent.Injector`, then call `Inject`. The receipt records
 acceptance. An unsupported native version returns `agent.ErrorUnsupported`.
-[Context injection contract](docs/session.md#context-inject)
+[Context injection contract](../harness/modules/agent/design.md#context-inject)
 
 ## Restrict local tools
 
@@ -54,13 +57,13 @@ Set `OpenOptions.Features.RestrictLocalTools` when you open or resume a session.
 restrictions. Claude sends a tool deny list. Codex disables the shell, image
 viewing, and image generation features. The Codex mapping still permits
 `apply_patch` where the model exposes it. Pi passes `--no-tools`.
-[Mappings and limits](docs/session.md#restrict-local-tools)
+[Mappings and limits](../harness/modules/agent/session-options.md#本地工具与追加指令)
 
 ## Additional system prompt
 
 Set `OpenOptions.AdditionalSystemPrompt` to add text to the native system
 prompt. Supply the value on each `Open` or `Resume` call that needs it.
-[Additional system prompt contract](docs/session.md#additional-system-prompt)
+[Additional system prompt contract](../harness/modules/agent/session-options.md#本地工具与追加指令)
 
 ## External MCP servers
 
@@ -86,5 +89,4 @@ provider after opening the session. Check provider support and configuration
 precedence before adding credentials or resuming a session.
 [Codex MCP options](../client/codex/README.md#thread-mcp-servers) ·
 [Claude MCP options](../client/claude/README.md#external-mcp-servers) ·
-[Unified MCP contract](docs/session.md#mcp-configuration) ·
-[Example source](mcp_example_test.go)
+[Unified MCP contract](../harness/modules/agent/session-options.md#外部-mcp-服务)

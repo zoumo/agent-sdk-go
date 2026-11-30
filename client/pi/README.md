@@ -44,6 +44,8 @@ to verify that a server is ready. [Pi MCP configuration](https://github.com/eare
 
 ## Protocol source
 
+The [native protocol design](../../harness/modules/pi/native-protocol.md) defines the sources, maintenance process and compatibility scope.
+
 The bindings use the MIT-licensed Pi v1.6.0 protocol at Git commit `faac585884ae2c013a6b1400f3e9e77f10b34bac`. [Pi release](https://github.com/earendil-works/pi/releases/tag/v1.6.0), [MIT license](https://github.com/earendil-works/pi/blob/faac585884ae2c013a6b1400f3e9e77f10b34bac/LICENSE)
 
 | Upstream file | SHA-256 |

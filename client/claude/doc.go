@@ -37,5 +37,5 @@
 // without replacing them. A nonempty value becomes one literal
 // --append-system-prompt=<text> argument; empty omits the option. The complete
 // contract is defined in
-// agent/docs/session.md#additional-system-prompt.
+// harness/modules/agent/session-options.md#本地工具与追加指令.
 package claude

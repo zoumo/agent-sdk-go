@@ -1,0 +1,66 @@
+---
+type: Module Design
+title: 统一 Session 配置与提交追踪
+status: stable
+description: 定义打开、恢复和更新 Session 时的配置合成、原生映射、回执与提交追踪。
+---
+
+# 统一 Session 配置与提交追踪
+
+调用方在每次打开或恢复主会话时提供完整选项。Core 校验并复制本次配置；恢复使用原生 Session 的身份，选项本身不授予历史读取、事件消费或交互回答权限。[选项与回执类型](core.tsp) · [创建、恢复与权限预设](design.md#打开与恢复配置)
+
+## 本地工具与追加指令
+
+| 选项 | Codex | Claude | Pi |
+| --- | --- | --- | --- |
+| 请求限制本地工具 | 关闭 thread 的 `features.shell_tool`、`features.view_image`、`features.image_generation`。原生仍可能提供 `apply_patch`。 | 在 `--disallowedTools` 中追加 Bash、PowerShell、Read、Glob、Grep、Write、Edit、NotebookEdit、EnterWorktree、ExitWorktree。 | 通过 `--no-tools` 禁用内置本地工具。 |
+| 追加系统指令 | 在 `thread/start` 或 `thread/resume` 传入 `developerInstructions`，保留内置指令。 | 原生 `AppendSystemPrompt` 在两种选项表示间原样往返，以单个 `--append-system-prompt=<text>` 参数传递，可保留开头的连字符。 | 启动 Session 时将这段文本提供给原生追加指令选项。 |
+
+`RestrictLocalTools` 默认关闭，保留原生设置。与 `AgentQuestions` 独立。请求开启且 adapter 应用了原生限制时，`EffectiveFeatures.RestrictLocalTools` 才为 true。权限预设、沙箱、MCP、hook、子 Agent 的工具继承和 CLI 自身文件访问各有独立作用域。
+
+`AdditionalSystemPrompt` 接受内联 UTF-8 文本，原样保留换行，含 NUL 或编码无效时在派发前返回 `invalid_argument`。空串省略该选项；恢复时省略并不能清除原生已保存的指令。SDK 不解析路径、模板和凭据引用，不合并项目指令文件。改变追加文本需要重新打开或恢复并提供完整文本。原生端决定动态指令的位置及子 Agent 的继承。调用方应保护 Claude 启动参数和 Codex 请求；统一错误、日志和事件须隐藏文本。
+
+## 进程环境与 shell 环境
+
+Core 的完整环境为 nil 时在启动时继承宿主环境，显式空列表提供空基底。Codex 的 app-server 由同一 Core 的 Session 共享；要隔离 app-server 环境或配置目录，需要独立的 Core。无进程的流连接只持有协议快照。
+
+`ProcessEnv` 和 `ShellEnv` 都按键增加或覆盖。空 map 省略覆盖，空字符串把值设为空；两个作用域均无删除操作。复制调用方输入，按键排序校验：键非空、不含等号，按 ASCII 大小写折叠后唯一；键和值均须为合法 UTF-8 且不含 NUL。非法输入在版本查询、进程启动或 RPC 前失败，诊断只标识字段或键。两种能力的归属见[打开与恢复配置](design.md#打开与恢复配置)。
+
+Claude 在每次打开或恢复时复制 Core 环境；基底为 nil 时只取一次宿主环境快照。按排序后的键追加本次 `ProcessEnv`，其余基底项保序。合成结果中若无 `CLAUDE_CODE_SDK_READS_SESSION_STATE`（忽略大小写），补入值 `1`；已有值包括空字符串都保留。版本查询、配置范围发现和进程启动共享此次快照。恢复身份仍以显式 `ConfigDir` 为准。
+
+Codex 的 `ShellEnv` 进入 `shell_environment_policy.set`。与调用方原生配置发生精确、祖先或后代路径冲突时，在 RPC 前拒绝。原生保留变量、过滤以及已加载 thread 对恢复配置的处理会影响最终可见值。[Codex 会话配置](../client/session.md#interface-codex-会话配置)
+
+## 外部 MCP 服务
+
+Core 接收调用方已经合成的最终列表。宿主同时使用默认项与 Session 项时，以区分大小写的服务名合成：两层各自名称唯一，同名时 Session 项整体替换默认项，未覆盖的默认项保留，Session 独有项追加。空 Session 列表保留默认项。清除或减少默认项由宿主调整其默认列表；SDK 无删除标记，也不会再次合并。每次恢复须重传最终列表。
+
+- 服务名非空、无句点，在最终列表内唯一。文本须为有效 UTF-8。必须明确选择 stdio 或 Streamable HTTP，并提供非空 command 或 URL。省略、未知或旧式 SSE transport 在统一入口返回 `invalid_argument`。Claude 原生 Session 可单独使用 SSE，也可处理 application-hosted MCP 的原始控制请求。
+- stdio 接收参数、环境和环境文件来源；HTTP 接收 headers 和 header 文件来源。Codex 分别序列化为 `mcp_servers.<name>` 的 `command/args/env/cwd` 或 `url/http_headers/env_http_headers/bearer_token_env_var`。Claude 使用 `mcpServers.<name>` 的 `command/args/env` 或 `url/headers`，收到 `Cwd`、`EnvHeaders` 或 `BearerTokenEnvVar` 时在启动前返回 `unsupported`。
+- 每个显式条目恰选字面值或 `fileKeyRef`。文件以 `KEY='value'` 记录值，允许空行、整行注释和多行值，按字面量解析。批量 `fileRef` 按顺序覆盖，最后应用显式条目。同一显式列表禁止重名；环境名区分大小写，HTTP header 名忽略大小写。默认只读本地绝对路径，提供受限文件系统时只读其中的相对路径。每次打开或恢复重新读取，复制的选项不受调用方后续修改影响。
+- 解析值可能进入进程环境、Claude 的 MCP 配置参数或 Codex 的 thread config。SDK 错误、日志、事件和诊断不得暴露其值。原生环境及其诊断由宿主保护。
+- 原生配置仍可参与合成。Codex 可对同名项逐字段合并，已加载的 thread 也可能忽略恢复配置。Claude 的同名优先级由 CLI 与企业策略决定。Pi 对服务名中的连字符与下划线作等价处理，用户或受信项目配置中的同名项优先。需要固定服务集合时，调用方须隔离原生配置来源。打开成功只证明配置已提交，连接、认证和实际工具可用性须分别确认。
+
+## 模型与 effort
+
+模型与 effort 使用 provider 原生字面值。打开或恢复时，空串省略该字段；保留非空值的大小写和空白，拒绝无效 UTF-8 或 NUL。主 Session 配置不隐含对子 Agent 的更新。权限与沙箱单独由权限预设选择。
+
+| 路径 | model | effort |
+| --- | --- | --- |
+| Codex 创建或恢复 | 顶层 `model` | 配置键 `model_reasoning_effort` |
+| Codex 更新 | `thread/settings/update.model` | `thread/settings/update.effort` |
+| Claude 创建或恢复 | `--model=<value>` | `--effort=<value>` |
+| Claude 更新 | `set_model` | 先通过 `get_settings` 检查当前设置，再通过 `apply_flag_settings` 更新 `effortLevel`，按当前值保留或关闭 `ultracode`。 |
+
+可选接口 `ConfigController.SetConfig` 每次接收一个 ID 和非空值。未知 ID 或非法值在派发前返回 `invalid_argument`；Codex 未启用所需实验能力或 Claude 无法确认需保留的设置时，返回 `unsupported`。Claude 保留其他有效 flag settings，不把 effort 转为思考预算。Pi 的模型与 thinking level 要求见[能力接口](design.md#能力接口)。
+
+重复值也要派发。需要顺序时由调用方串行调用；SDK 不等待空闲、不打断工作、不重建进程或自动重试。更新面向后续工作，当前 turn 是否受到影响由原生端决定。`ConfigReceipt` 保留本次请求及其接受证据：写入前失败为 `Sent=false`；原生明确拒绝为 `Sent=true, NativeAccepted=false` 和 `native_rejected`；派发结果未知为 `Sent=true, NativeAccepted=nil` 和 `outcome_unknown`。成功回执不产生当前配置快照。无法提供完整 option catalog 时，Codex 的原生 settings 通知保留 `config_options_unsupported` 缺口。
+
+## 单次输入的 trace
+
+调用方通过 context 把 W3C carrier 交给本次 `StartOrSteer`。`WithTraceContext` 保存值，派生 context 继承，后设值覆盖先设值；读取不隐含校验。提交读取并复制当次值。carrier 不进入输入 JSON、统一事件、元数据或持久化状态。
+
+`traceparent` 的版本 00 使用固定的小写十六进制格式，trace ID 与 parent ID 分别为 32 和 16 位，均不能全零，flags 为两位。未来非 ff 版本允许规范扩展后缀。`tracestate` 可省略；存在时必须与有效 parent 配对，原样保留合法值。非法长度、字符、分隔符或控制字符使 carrier 无效。缺少有效 carrier 只影响传播。
+
+标准提交追踪从调用入口持续到返回。显式有效 parent 优先，否则继承活动 context；宿主控制采样与导出。若配置兼容的 `agent.Tracer`，改在输入通过本地校验和并发准入后调用一次 `StartSpan`，并照常记录操作指标。回调收到调用 context 和显式有效 parent。有效的子 span carrier 优先，否则使用有效的调用方 carrier；都无效时不向原生请求传播旧值。每个非 nil 的回调 span 在返回前恰好 `End(err)` 一次。回调失败或 panic 不改变输入结果，回调不得阻塞提交等待网络或导出。
+
+`promptTrace` 表示 Session 尝试向原生提交传播 carrier。Codex 将其写在本次请求 envelope，steer 后已有 turn 可继续使用原 trace。Claude 在同一 CLI 写 user frame 前调整 trace 环境，无 carrier 时根据前次覆盖恢复启动基线。完整 control 写出后的拒绝或等待超时只使 trace 状态未知；连接和调用 context 有效时继续提交，下次重写目标值。短写或传输失败终止交互，不再追加 user frame。SDK 提交 span 的结束不证明原生 turn、工具或模型执行完成。[原生提交顺序](../client/session.md#interface-进程环境与-prompt-trace) · [环境与 trace 的作用域决策](../../adr/0004-environment-and-trace-scopes.md)

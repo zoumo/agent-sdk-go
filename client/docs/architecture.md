@@ -20,7 +20,7 @@ SDK 为应用提供长期 Session 控制和原生事件透传。所有接入方�
 
 原生 SDK 仍是默认接口。可选的 `agent` 及 Codex、Claude 和 Pi adapter 只提供
 单个 live Session 的统一上层，合同和已知差异见
-[统一 Agent 设计](../../agent/docs/session.md)；它不替换原生协议，也不提供
+[统一 Agent 设计](../../harness/modules/agent/design.md)；它不替换原生协议，也不提供
 统一历史查询。
 
 ## 职责与合同

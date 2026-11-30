@@ -56,7 +56,7 @@ input starts an assistant turn. The unified Claude adapter uses `false` for
 context-only input. The reference declaration in `@anthropic-ai/claude-agent-sdk`
 0.3.258, `sdk.d.ts`, has SHA256
 `b209ed293b63bb92bde59a49fe8a6e3b06f92afe0d1d4987c937a3cfea90b6dc`.
-[Context injection contract](../../../agent/docs/session.md#context-inject)
+[Context injection contract](../../../harness/modules/agent/design.md#仅注入上下文)
 
 ## CLI 2.1.293 and TypeScript 0.3.293 relationship profile
 

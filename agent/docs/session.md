@@ -2,7 +2,7 @@
 type: Specification
 title: 统一 Agent 配置、输入与验收
 description: >-
-  提供统一 Core 与 Session 的设计导航，并规定配置、输入、追踪与验收要求。
+  说明统一 Session 的配置、输入、追踪与验收要求。
 status: stable
 tags: [unified-agent, session, events]
 ---
@@ -11,45 +11,18 @@ tags: [unified-agent, session, events]
 
 # 统一 Agent 配置、输入与验收
 
-[SDK 模块设计](../../harness/index.md)提供统一 Agent 与 provider adapter 的入口。
+<a id="分层与依赖"></a><a id="sdk-构造与-core"></a><a id="core-接口"></a><a id="session"></a>
+<a id="生命周期与状态"></a><a id="回执"></a><a id="输入操作的-provider-实现"></a><a id="context-inject"></a>
+<a id="仅注入上下文"></a><a id="交互与回答权限"></a><a id="错误模型"></a><a id="能力接口"></a>
+<a id="历史查询不进入统一能力面"></a><a id="mass-与-sdk-的职责边界"></a><a id="实时观察与关闭"></a><a id="原生历史导入"></a>
 
-[Core 与 Session](../../harness/modules/agent/design.md) 说明启停、输入回执和回答权限。[实时事件](../../harness/modules/agent/events.md) 说明流的生命周期、信封与工具身份。
+会话启停、输入回执与回答权限见 [Core 与 Session](../../harness/modules/agent/design.md)。
 
-<details>
-<summary>按原章节查找模块设计</summary>
+<a id="事件流与统一事件"></a><a id="session-附着关闭与原因稳定性"></a><a id="事件信封"></a><a id="事件与-payload"></a>
+<a id="工具身份provider-与-kind"></a><a id="工具分块例外"></a><a id="工具状态边界"></a><a id="json-schema-与兼容性"></a>
+<a id="provider-映射"></a><a id="与-acp-adapter-的差异"></a>
 
-## Core 与 Session 设计
-
-- <a id="分层与依赖"></a>[分层与依赖](../../harness/modules/agent/design.md#分层与依赖)
-- <a id="sdk-构造与-core"></a>[SDK 构造与 Core](../../harness/modules/agent/design.md#sdk-构造与-core)
-- <a id="core-接口"></a>[Core 接口](../../harness/modules/agent/design.md#core-接口)
-- <a id="session"></a>[Session](../../harness/modules/agent/design.md#session)
-- <a id="生命周期与状态"></a>[生命周期与状态](../../harness/modules/agent/design.md#生命周期与状态)
-- <a id="回执"></a>[回执](../../harness/modules/agent/design.md#回执)
-- <a id="输入操作的-provider-实现"></a>[输入操作的 provider 实现](../../harness/modules/agent/design.md#输入操作的-provider-实现)
-- <a id="context-inject"></a><a id="仅注入上下文"></a>[仅注入上下文](../../harness/modules/agent/design.md#仅注入上下文)
-- <a id="交互与回答权限"></a>[交互与回答权限](../../harness/modules/agent/design.md#交互与回答权限)
-- <a id="错误模型"></a>[错误模型](../../harness/modules/agent/design.md#错误模型)
-- <a id="能力接口"></a>[能力接口](../../harness/modules/agent/design.md#能力接口)
-- <a id="历史查询不进入统一能力面"></a>[历史查询不进入统一能力面](../../harness/modules/agent/design.md#历史查询不进入统一能力面)
-- <a id="mass-与-sdk-的职责边界"></a>[MASS 与 SDK 的职责边界](../../harness/modules/agent/design.md#mass-与-sdk-的职责边界)
-- <a id="实时观察与关闭"></a>[实时观察与关闭](../../harness/modules/agent/design.md#mass-与-sdk-的职责边界)
-- <a id="原生历史导入"></a>[原生历史导入](../../harness/modules/agent/design.md#mass-与-sdk-的职责边界)
-
-## 实时事件设计
-
-- <a id="事件流与统一事件"></a>[事件流与统一事件](../../harness/modules/agent/events.md#事件流与统一事件)
-- <a id="session-附着关闭与原因稳定性"></a>[Session 附着、关闭与原因稳定性](../../harness/modules/agent/events.md#session-附着关闭与原因稳定性)
-- <a id="事件信封"></a>[事件信封](../../harness/modules/agent/events.md#事件信封)
-- <a id="事件与-payload"></a>[事件与 payload](../../harness/modules/agent/events.md#事件与-payload)
-- <a id="工具身份provider-与-kind"></a>[工具身份、Provider 与 Kind](../../harness/modules/agent/events.md#工具身份provider-与-kind)
-- <a id="工具分块例外"></a>[工具分块例外](../../harness/modules/agent/events.md#工具分块例外)
-- <a id="工具状态边界"></a>[工具状态边界](../../harness/modules/agent/events.md#工具状态边界)
-- <a id="json-schema-与兼容性"></a>[JSON schema 与兼容性](../../harness/modules/agent/events.md#json-schema-与兼容性)
-- <a id="provider-映射"></a>[Provider 映射](../../harness/modules/agent/events.md#provider-映射)
-- <a id="与-acp-adapter-的差异"></a>[与 ACP adapter 的差异](../../harness/modules/agent/events.md#与-acp-adapter-的差异)
-
-</details>
+取流顺序、关闭与重新附着见[实时事件与时序图](../../harness/modules/agent/events.md#事件流与统一事件)。
 
 ## 打开与恢复配置
 
@@ -274,7 +247,6 @@ MCP 的 JSON-RPC 回答。后者的原始 `mcp_message` 控制仍由原生 Claud
 和应用处理，不进入统一 MCP 配置。
 
 Codex、Claude 和统一层都使用 `[]mcp.Server`。调用方必须显式设置 `Transport`。
-[共享 MCP 配置](../../mcp/server.go)
 
 `mcp` 包定义 `TransportStdio`、`TransportHTTP` 和 `TransportSSE`。
 `TransportHTTP` 是 MCP Streamable HTTP；`TransportSSE` 是 Claude 原生包仍可
@@ -387,7 +359,7 @@ provider 原生字面值，不在统一层定义模型别名、模型目录或 e
 #### 运行时更新
 
 支持运行时更新的 Session 实现 `ConfigController`。调用 `SetConfig` 时每次使用一个
-配置 ID 和一个值。支持的 ID 为 `model` 和 `effort`。[配置接口和回执](../session_config.go)
+配置 ID 和一个值。支持的 ID 为 `model` 和 `effort`。
 
 该接口沿用以一个配置 ID 和一个值更新 Session 的请求形状，但不复制任意配置
 目录、布尔选项或 provider 自定义配置项。常量值是统一层 ID，不是任一
@@ -456,8 +428,6 @@ Claude 的运行时 effort 必须通过原生 `claude` 包提供的
 
 ### 能力与功能
 
-能力常量及 `Capabilities.Supports` 的识别范围见[能力声明源码](../capabilities.go)。
-
 - `Start` 返回 Core 的基础支持面；`Session.Capabilities()` 返回该 Session
   实际可用的支持面，可以等于或窄于 Core。
 - 缺失或 false 都表示调用方不能假定支持。能力存在也不绕过当前 Session 状态。
@@ -481,13 +451,10 @@ Claude 的运行时 effort 必须通过原生 `claude` 包提供的
   和后续工具；这些 provider 差异以 [Prompt trace](#prompt-trace) 为准。
 - Codex 与 Claude 都支持权限、表单、URL 和 `promptTrace`。`AgentQuestions`
   只控制原生模型提问工具。独立 MCP 表单与 URL 请求有各自的交互入口。
-  [Codex 包合同](../codex/doc.go) · [Claude 包合同](../claude/doc.go)
 - Codex 支持 `shellEnv`，Claude 支持 `processEnv`。调用方依据当前 Session 的能力判断
   输入类型及其余可选操作的可用性。
 
 ## 输入与内容块
-
-[输入与内容块源码](../input.go) · [内容块 JSON 编码](../content.go)
 
 内容块采用源自 MCP `ContentBlock` 的五种类型，与 MASS 共享类型集合。
 `ContentBlock` 的五个指针分支必须且只能有一个非 nil；JSON 继续使用原有 `type`
@@ -520,8 +487,6 @@ span、把它映射到原生提交入口，并保持 best-effort。provider 是�
 steer 是否复用原 turn trace、settings env 是否被后续工具或排队 prompt 读取，
 都由 Codex/Core 或 Claude CLI 决定；这些差异被接受，但不是 SDK 新增或保证的
 语义。
-
-[TraceContext、Tracer 和 Span 源码](../trace.go)
 
 `OpenOptions` 不增加 tracer。具体 adapter 的 `Config` 增加可选
 `Tracer agent.Tracer`；Core 构造时固定，调用方可实现按租户路由的 tracer，
@@ -656,7 +621,7 @@ SDK 不模拟这套状态机，也不承诺“新 carrier 会替换或延续 act
 
 统一 Claude adapter 把 `agent.TraceContext` 转换为原生 `claude.TraceContext`，
 再通过 `claude.WithTraceContext` 放入传给 `claude.Session.Submit` 的 context。
-原生 helper 使用私有 context key。[Claude trace 源码](../../client/claude/trace.go)
+原生 helper 使用私有 context key。
 
 `Session.Submit` 在原生写入前提取并复制 carrier，按
 [prompt trace](#prompt-trace) 的 W3C 规则尝试校验。它复用 Claude CLI 已经
@@ -833,7 +798,6 @@ settings 更新，不证明目标 CLI 版本导出正确关联的 provider span�
 - 真实原生交互句柄的测试覆盖跨 Session、旧运行、已回答、过期及伪造引用拒绝，
   并验证事件与历史无法重建句柄。Codex MCP 工具审批测试覆盖缺省 `ToolCallID` 时
   仍通过原引用和选项回答。Codex 与 Claude 测试分别覆盖独立表单与 URL 的回答结算。
-  [Codex 测试](../codex/mcp_elicitation_test.go) · [Claude 测试](../claude/elicitation_test.go)
 - MASS 的 wire JSON、历史、SSE、恢复、acceptance 和回答行为保持兼容。
 - MASS 普通历史查询只调用 EventStore；原生 load 通过 Codex `NativeClient()`
   的只读查询或 Claude package-level 查询读取保存内容，由 MASS 转换并标记

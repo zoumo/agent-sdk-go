@@ -205,7 +205,7 @@ model_reasoning_effort 证据，不能作为独立模式通过；保留材料并
 下表补充 Codex 与 Claude 的原生差异，SDK-US 列省略共同前缀。Pi 的 RPC 能力、扩展使用和限制见 [Pi 客户端](../../client/pi/README.md) 和 [Pi 场景绑定](../../replay/data/scenarios/bindings/pi.json)。
 
 原生不支持、条件未触发、尚未实现和缺证据分别报告。共同目录中存在目标不代表每个
-原生版本支持它；原生参数或接入范围的拒绝须明确记录。调用和适配边界见[原生 Session](../../client/docs/session.md)、[统一 Agent](../../agent/docs/session.md) 和[历史查询](../../client/docs/history-query.md)。
+原生版本支持它；原生参数或接入范围的拒绝须明确记录。调用和适配边界见[原生 Session](../../client/docs/session.md)、[统一 Agent](../../harness/modules/agent/design.md) 和[历史查询](../../client/docs/history-query.md)。
 
 | 原生适配主题 | 对应 SDK-US | 原生协议与参数说明 |
 |---|---|---|

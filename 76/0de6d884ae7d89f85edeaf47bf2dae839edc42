@@ -1,0 +1,52 @@
+tests/simulation/README.md
+  s_1e124edcc86949::t_dca32198689b9b 104,153
+scripts/replay/check-story-evidence.py
+  s_1e124edcc86949::t_dca32198689b9b 10
+harness/modules/client/session.md
+  s_1e124edcc86949::t_dca32198689b9b 15
+replay/drivers/README.md
+  s_1e124edcc86949::t_dca32198689b9b 142,243
+docs/architecture.md
+  s_1e124edcc86949::t_dca32198689b9b 146
+docs/index.md
+  s_1e124edcc86949::t_dca32198689b9b 22
+harness/acceptance/validation-cases.md
+  s_1e124edcc86949::t_dca32198689b9b 1-50,52,54-223
+  s_1e124edcc86949::t_8df9fae528ed4c 51,53
+harness/modules/replay/design.md
+  s_1e124edcc86949::t_dca32198689b9b 18
+harness/principles/testing.md
+  s_1e124edcc86949::t_dca32198689b9b 10
+replay/README.md
+  s_1e124edcc86949::t_dca32198689b9b 62
+harness/index.md
+  s_1e124edcc86949::t_dca32198689b9b 20
+tests/replay/build/test_story_evidence.py
+  s_1e124edcc86949::t_dca32198689b9b 42-44
+tests/simulation/coverage.go
+  s_1e124edcc86949::t_dca32198689b9b 31
+client/claude/docs/type-sources.md
+  s_1e124edcc86949::t_dca32198689b9b 136
+docs/testing-standards.md
+  s_1e124edcc86949::t_dca32198689b9b 9,21,29
+docs/AGENTS.md
+  s_1e124edcc86949::t_dca32198689b9b 20
+harness/modules/client/design.md
+  s_1e124edcc86949::t_dca32198689b9b 17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "760de6d884ae7d89f85edeaf47bf2dae839edc42",
+  "prompts": {},
+  "sessions": {
+    "s_1e124edcc86949": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22b2d-0f4d-7952-a2ab-2d72bc22098b",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

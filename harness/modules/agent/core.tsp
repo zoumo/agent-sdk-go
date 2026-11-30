@@ -22,6 +22,50 @@ interface Core {
   stop(): void | OperationError;
 }
 
+/** 可选的两阶段恢复能力。返回的两个句柄绑定同一次附着。 */
+interface ReplayCore {
+  resumeWithReplay(options: ResumeOptions): { session: Session, reader: HistoryReader } | OperationError;
+}
+
+interface HistoryReader {
+  source(): HistorySource;
+  read(consume: HistoryConsumer): HistoryResult | OperationError;
+}
+
+interface HistoryConsumer {
+  consume(record: HistoryRecord): void | OperationError;
+}
+
+model HistorySource {
+  sessionId: NonEmptyString;
+  scope: "all_retained_main_history" | "active_branch";
+  native: JsonObject;
+}
+
+model HistoryResult {
+  verification: NonEmptyString;
+  meta?: JsonObject;
+}
+
+model HistoryFact<Type extends string, Payload> {
+  nativeRecordId: NonEmptyString;
+  nativeParentId?: NonEmptyString;
+  itemId: NonEmptyString;
+  time?: utcDateTime;
+  native: JsonObject;
+  meta?: JsonObject;
+  type: Type;
+  payload: Payload;
+}
+
+union HistoryRecord {
+  userMessage: HistoryFact<EventName.UserMessage, MessagePayload>,
+  agentMessage: HistoryFact<EventName.AgentMessage, MessagePayload>,
+  agentThinking: HistoryFact<EventName.AgentThinking, MessagePayload>,
+  toolCall: HistoryFact<EventName.ToolCall, ToolCallPayload>,
+  toolResult: HistoryFact<EventName.ToolResult, ToolResultPayload>,
+}
+
 /** 句柄绑定一次附着、它的原生资源和交互权限。 */
 interface Session {
   id(): NonEmptyString;

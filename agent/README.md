@@ -36,6 +36,22 @@ Run each offline example from the repository root.
    `Core.Stop` rejects the call while a session is open or an open or resume
    operation is in progress.
 
+To import retained content, check `core.(agent.ReplayCore)` and call
+`ResumeWithReplay(ctx, options)`. On success, own and eventually close the
+returned Session. Claim and drain its live stream while reading history.
+Use `reader.Source()` to save attachment evidence. For Codex, decode
+`Source().Native` into `agentcodex.HistorySource` to obtain the initialized
+home and confirmed native thread metadata. Its Core also exposes read-only
+native queries through `NativeClient()`.
+
+Call `reader.Read(ctx, func(ctx context.Context, r agent.HistoryRecord) error { ... })`
+once. Store records in callback order, including their native and item IDs,
+raw evidence and optional time. One native record can yield both a tool call
+and a tool result. Return any storage or publication error from the callback.
+Only after Read and required delivery succeed, send new input on the returned
+Session. Check `HistoryResult.Verification` and `Meta` for the read evidence.
+[History and adapter contracts](../harness/modules/agent/design.md#恢复并读取历史)
+
 Read your adapter’s setup and capabilities in its package documentation.
 [Codex](codex/doc.go) · [Claude](claude/doc.go) · [Pi](pi/core.go)
 

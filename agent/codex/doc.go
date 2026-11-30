@@ -4,7 +4,8 @@
 // A Core owns one shared Codex connection. Sessions attach to native
 // threads on that connection and expose one live unified event stream. Native
 // history queries remain available through the adapter-specific NativeClient
-// escape hatch; this package defines no unified history or replay API.
+// escape hatch. Core.ResumeWithReplay returns the same attached Session and
+// a separate single-use reader for retained main-thread content.
 //
 // The adapter maps root-turn session state, user and agent messages, reasoning,
 // title and usage updates, native errors, and command, file-change,

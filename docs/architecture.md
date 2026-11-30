@@ -26,6 +26,7 @@ The [architecture decision](../harness/adr/0007-sdk-replay-package-ownership.md)
   import the corresponding native SDK, `agent`, and reviewed SDK-internal
   mechanics (`agent/internal/corelease`, `agent/internal/eventstream`,
   `agent/internal/eventenvelope`, `agent/internal/interactionledger`,
+  `agent/internal/historyreader`,
   `agent/internal/submissiontrace`, `agent/internal/telemetry`,
   `internal/queue` and `internal/uuidv4`), but adapters must not import each
   other or the other native SDK, and native packages must not import `agent`.

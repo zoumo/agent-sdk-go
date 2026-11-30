@@ -1,0 +1,23 @@
+agent/codex/history_pages.go
+  s_0f0c45d096e58d::t_7979b62bc467cd 135,152-158,176-183
+agent/codex/history_test.go
+  s_0f0c45d096e58d::t_93fb39f8f0f602 139-175,177,186-187,247-249
+harness/modules/codex/native-protocol.md
+  s_0f0c45d096e58d::t_c2c92ead2ba3c0 30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "dd8ed9a4c8a12eed2e1c34866ee417bd62ad3fcd",
+  "prompts": {},
+  "sessions": {
+    "s_0f0c45d096e58d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22d09-a1a3-7210-95aa-dc73948b52b0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

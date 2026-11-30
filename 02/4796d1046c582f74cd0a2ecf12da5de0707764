@@ -1,0 +1,24 @@
+agent/codex/history_pages.go
+  s_b52ec2eb8eb7ce::t_86a96d56c05437 135,152-158,176-182
+  s_b52ec2eb8eb7ce::t_b554cf34132a78 183
+agent/codex/history_test.go
+  s_b52ec2eb8eb7ce::t_86a96d56c05437 139-175,177,186-187,247-249
+harness/modules/codex/native-protocol.md
+  s_b52ec2eb8eb7ce::t_86a96d56c05437 30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "024796d1046c582f74cd0a2ecf12da5de0707764",
+  "prompts": {},
+  "sessions": {
+    "s_b52ec2eb8eb7ce": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22d44-1b70-7581-850b-9a8f48f89da1",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -7,255 +7,103 @@ status: stable
 
 # 统一实时事件
 
-调用方在 [Core.Open 或 Core.Resume](design.md#core-接口) 成功后取得该 Session 的实时流。事件说明观察到了什么，输入和回答的回执分别说明原生操作接纳到了哪一步。
+每个 Session 交付一次原生附着的实时观察。调用方从同一条流接收事件，按事件类型解释其 payload，按条目身份关联消息增量、完整内容和工具结果。[事件信封与各 payload 的 TypeSpec](events.tsp) · [内容与交互类型](values.tsp)
 
 ## 事件流与统一事件
 
-`EventStream.Next` 由唯一消费者串行调用。[事件流接口](../../../agent/event.go)
-
-- 每个 Session 只有一条事件流和一个消费者。重复调用 `Events()` 返回错误，
-  不创建第二条队列、第二个原生订阅或第二个回答权。
-- `Events()` 不能启动 Agent，也不能改变原生执行。Session 打开后、调用
-  `Events()` 前到达的早期事实必须按原顺序保留在有界原生/身份暂存中，之后从
-  同一流交付，不能丢弃或补造。
-- 读取等待取消只结束本次等待，不取消 Agent 工作，也不关闭 Session。
-- 正常关闭在已接纳事件排空后返回 `io.EOF`；异常终止返回稳定错误，并可继续
-  通过 `Done`/`Err` 读取。终止后不自动重连或补历史。
-- 统一层只有单 Session 流。多个 Session 的公平汇聚由 MASS Runtime 完成，
-  SDK 不提供广播。
-
-![Agent SDK 会话时序图，涵盖首次取流、早到事件、复用现有句柄和终止后重新附着](../../../agent/docs/assets/session-events-sequence.svg)
-
-如果同一 Core 连接上的 thread 已有所有者，Codex 会在发出原生请求前拒绝重复恢复。
-Claude 为 `Resume` 启动新进程，恢复结果由原生 Claude CLI 决定。
+`Events` 成功取流后，唯一消费者串行调用 `Next`。重复取流返回错误。取流本身不启动工作。Session 打开到首次取流之间接纳的早期事件保留原有次序，身份未确认时只能有界暂存。取消一次读取仅结束当次等待。宿主可自行分发或汇聚所读的事件。[Session 与流接口](runtime.tsp)
 
 ### Session 附着、关闭与原因稳定性
 
-每个 adapter Session 构造一个 `eventstream.Stream`。原生观察循环由 adapter
-启动并负责接收、转换、事件信封和错误映射；转换结果通过 `Publish` 入队，
-循环退出时调用 `ObservationEnded(cause)`。共享模块不解析原生数据，也不查询
-或结算交互引用。
+适配器从附着之初接收原生观察，直至观察结束。显式关闭开始后，新的取流请求失败，已取得的流继续排空已接纳事件。若原生观察先自然结束，且此前没有显式关闭或取流，第一次取流仍可排空已接纳事件。
 
-`Claim` 只允许一次，且不启动原生观察。自然终止发生在首次取流之前时，已经
-接纳的事实仍可通过该次 claim 排空；显式 `Close` 一旦开始，后续 claim 返回
-`session_closed`。已取得的 reader 保持排空能力。
+| 关闭阶段 | 调用者可观察的保证 |
+| --- | --- |
+| 封闭附着 | 停止接纳新操作，固定尚待结算的交互，只释放本 Session 拥有的原生资源。显式关闭与自然终止重合时只清理一次。 |
+| 固定终止原因 | 等待原生观察结束，以首次观察终止给出的错误为准。若没有该错误，从最终原生状态确定原因。后续重复关闭不能覆盖已确定的原因。 |
+| 结算与排空 | 按原生规则将待结算请求的关闭事件追加在先前已接纳的观察之后。此后流不再接纳新事件。读完正常结束的流得到结束标志；异常结束的流反复读取都得到同一错误。 |
+| 解除资源归属 | 在报告 Session `Done` 前释放该附着对 Core 的占用。外部消费者尚未读完事件也能完成释放。此后 `Err` 给出稳定终止原因。 |
 
-显式 `Close` 与自然 `ObservationEnded` 竞争同一条清理路径：
-
-1. 首次关闭入口标记 closing，并同步调用一次 `BeginClose`。adapter 在该 hook
-   中禁止新的操作并快照未结算交互；此时不发布这些交互的关闭事件。
-2. 清理路径调用一次 `CloseNative`，缓存其返回值。adapter 负责停止原生附着或
-   Session 自有进程，使观察循环可以退出；不关闭 Core 的共享连接或其他 Session。
-3. 等待 `ObservationEnded`，保证观察循环不再调用 `Publish`。自然终止先到时，
-   该信号可以早于 `BeginClose` 和 `CloseNative`；显式关闭先到时，清理路径等待
-   adapter 报告观察结束，不能由调用方 context 取消跳过此等待。
-4. 保留第一次 `ObservationEnded` 提供的非 nil cause。该 cause 为 nil 时，
-   才调用 `FinalCause` 从已完成清理的原生状态取得 fallback，并在生成关闭事件
-   前固定最终 cause。后续 Close 或 ObservationEnded 不能覆盖它。
-5. 调用一次 `CloseEvents`。adapter 按自身原生权威规则结算步骤 1 的快照并生成
-   有序关闭事件；共享模块通过 `Publish` 将该批事件追加到已接纳事实之后。
-6. 用最终 cause 关闭 event queue。reader 排空后，nil cause 对应 `io.EOF`，
-   非 nil cause 对应同一稳定错误；queue close 后不再接受事件。
-7. 调用一次 `Release`，从 `corelease` 移除该 Session lease。
-8. 关闭 `Done`。观察到 Done 后，`Err` 与 queue 的最终 cause 一致，且该 Session
-   不再阻止 `Core.Stop`。事件消费者是否已经排空不影响 lease 释放。
-
-`Session.Close` 等待上述路径完成，重复调用返回同一个 `CloseNative` 清理结果；
-该结果与观察终止 cause 分开保存。清理错误不覆盖已确定的观察原因。
-`Err` 在 Done 之前可能尚未完成 fallback，调用方须在 Done 后读取稳定最终值。
-即使显式关闭与自然终止同时到达，native cleanup、关闭事件、queue close、
-lease release 和 Done 都只执行一次。
+`Close` 重复调用返回同一原生清理结果。清理操作的结果、流的终止原因和 Agent 的工作结果分别报告。终止流不自动重连或补读历史。
 
 ### 事件信封
 
-[事件信封与校验](../../../agent/event.go)
+| 字段 | 含义 |
+| --- | --- |
+| `eventId` | 创建事件时分配一次的 UUID。消费者不能用它排序或分页。 |
+| `sessionId` | 本次附着已确认的原生主 Session 身份。 |
+| `time` | 优先使用原生观察时间。原生未提供时，由适配器在创建事件时赋予 UTC 时间。 |
+| `itemId` | 消息、思考、工具调用及其分块使用的不透明条目标识。会话级事件不虚构条目。 |
+| `type`、`payload` | 每个事件类型唯一对应一个 payload 分支。 |
+| `_meta` | 可选 JSON 对象，承载已确认的原生来源、父子关系或诊断数据，须排除凭据及恢复材料。 |
 
-规则：
-
-- `EventID` 在 adapter 创建统一事件时生成一次，格式为 UUID 字符串。它只标识
-  唯一性，不表示顺序，也不能替代 MASS 的历史游标。
-- `Time` 优先使用原生事件时间；缺失时由 adapter 生成 UTC 时间。MASS 接收后
-  不得替换。
-- `SessionID` 是已确认的原生主身份。适配器不能返回无法与事件核对身份的 Session。
-- `ItemID` 用于消息、思考和工具等条目事件；会话级通知不虚构 itemId。
-- `Payload` 的类型唯一决定 `Event.Type()`，不能任意组合 type 与 payload。
-- `Meta` 是可 JSON 编码的 `map[string]any`，保留 adapter 来源、原生 raw、父子
-  身份和诊断扩展；不得放凭据、恢复材料或不可编码值。
-- 同一 Session 内的已接纳事件保持原生接收顺序。不同 Session 不定义全局顺序。
-- 统一层不提供 `Persistent()`、replay、seq 或 Store 规则。
-
-评测和迁移比较时可以忽略随机 `EventID`，但必须比较类型、payload、身份、来源、
-未知数据和顺序；不能忽略影响历史或回答权限的字段。
+同一 Session 按已接纳事件的原生接收顺序交付。不同 Session 没有共同的交付顺序。宿主转发时保留事件身份、时间和内容；应用资源名称、历史游标和持久化分类由宿主管理。
 
 ### 事件与 payload
 
-[事件类型](../../../agent/event.go) · [Payload 源码](../../../agent/payloads.go) · [工具分类源码](../../../agent/tool.go)
+消息或思考的 `*_chunk` 携带需要追加的内容。完整事件可以直接到达，也可以替换同一条目已有预览。分块与完整内容使用同一条目和消息身份。流结束不能将残留预览升级为完整内容。Claude 还按原生 block 粒度区分同一 response 中的多条消息或思考。[Claude 实时条目](../claude/item-identity.md)
 
-`agent.Event` 使用 SDK 自己的信封。MASS 消费统一 payload 时为其补充应用侧字段。
-
-每个具体 payload 在所属包内实现固定的 `eventType()`；外部包不能扩展 payload
-联合。`user.message`、`agent.message`、`agent.thinking`、`agent.tool_call` 和
-`agent.tool_result` 是 MASS 可能持久化的完整事实；SDK 只提供事实，不决定
-MASS 是否持久化。
-
-`session.unsupported_native_event` 记录无法映射的实时原生事件。Payload 包含
-`agentType` 和完整原生 JSON 对象 `raw`。对象保留未知字段、显式 `null` 和数字精度。
-诊断事件发布后，adapter 继续消费原生事件流。
-
-`*_chunk` 只追加，不是累计快照。adapter 不跨事件拼接完整历史，也不用结束后
-补造完整消息。工具调用和结果共享 `itemId`，但事件身份不同。完整消息与 chunk
-使用相同的 item/message 身份。工具分块不携带完整工具身份，具体例外见
-[工具身份、Provider 与 Kind](#工具身份provider-与-kind)。
+`session.state_update` 表达可证明的 `idle`、`running`、`requires_action` 或未知状态。输入接纳、消息增量、工具结果和已答复交互本身都不能证明工作已经开始或结束。信息、用量、可用命令或配置选项只有在原生观察能提供对应字段时才发布。请求与关闭事件关联到同一 `InteractionRef`，实际回答仍须由原 Session 校验。[交互与回答权限](design.md#交互与回答权限)
 
 ### 工具身份、Provider 与 Kind
 
-公开 JSON 的工具身份由 `(provider, toolName)` 组成；`kind` 是 SDK 附加的
-跨 Agent 动作分类，只用于展示、统计和粗粒度路由提示，不参与权限判断，也不
-证明不同 provider 的工具执行行为等价。对应的 Go 字段是 `Provider`、
-`ToolName` 和 `Kind`。
+一次调用或结果的 `id` 关联相应工具条目。`provider` 与 `toolName` 共同标识工具；`kind` 只描述动作类别，供显示、统计和粗粒度路由使用。消费者不能据 `kind` 决定授权。
 
-`toolName` 必须非空，表示 provider 最具体的原生工具标识，不是跨 provider
-规范化的 leaf name。选择顺序固定为：
+`toolName` 必须非空。按以下顺序取值：优先使用原生显式工具名，其次采用有一一对应关系的原生枚举映射，最后保留原生 item 类型的原始拼写。工具结果保留已确认的调用身份与分类。消费者不应根据命令字符串、patch、参数或输出重新分类。
 
-1. provider 原生显式 `tool` 或 `name` 字段；
-2. 可确定的一一对应原生枚举映射；
-3. 原生 item type fallback。
+| `provider` | 工具来源 |
+| --- | --- |
+| `agent` | Agent 自带或适配器已确认归属 Agent 的工具 |
+| `dynamic` | 应用或运行时动态注册的工具 |
+| `mcp` | 已确认属于 MCP，缺少可靠的 server 身份 |
+| `mcp:<server>` | 已确认属于特定 MCP server。后缀非空，保留其中全部字符，包括冒号。 |
 
-只有第 3 种情况使用 fallback。fallback 必须保留原生大小写和拼写，不能把它
-描述成模型工具名。Claude 的 `mcp__...` 名称原样保留，不从字符串中剥离 server。
-
-`provider` 表示工具提供方，接受且只接受以下四种形式：
-
-| 值 | 语义 |
-|---|---|
-| `agent` | Agent runtime 自带的工具 |
-| `dynamic` | 应用侧或 runtime 动态注册的工具 |
-| `mcp` | 确定是 MCP，但 server 无法可靠确定 |
-| `mcp:<server>` | MCP 且 server 已知 |
-
-`mcp:` 非法；`<server>` 必须非空，并保留 `mcp:` 后的全部内容，允许继续
-包含 `:`，不得截断或重建。`agent`、`dynamic` 和 `mcp` 是完整值，不能带后缀。
-其他 provider 值均非法。新事件必须有非空 `provider`；不增加独立的
-`server`、`tool`、`action` 或 `type` payload 字段。MCP 的结构化 server
-定位放在 `provider`，而 `toolName` 仍保留 provider 原文。
-
-`kind` 使用 ACP 的取值：
-
-| `kind` | 语义 |
-|---|---|
-| `read` | 读取文件或数据 |
-| `edit` | 修改文件或内容 |
-| `delete` | 删除文件或数据 |
-| `move` | 移动或重命名 |
-| `search` | 搜索信息 |
-| `execute` | 运行命令或代码 |
-| `think` | 内部推理或规划 |
-| `fetch` | 获取外部数据 |
-| `switch_mode` | 切换 Session 的 mode 配置 |
-| `other` | 其他或无法分类的工具，作为默认值 |
-
-`kind` 只描述动作，不描述资源范围。当前不把 `read`/`edit` 改成
-`fs.read`/`fs.write`，也不把 `search` 拆成本地检索和网络检索：
-
-| 工具 | `kind` | 资源范围（仅用于说明，不进入 payload） |
-|---|---|---|
-| `Grep`、`Glob` | `search` | 本地 |
-| `WebSearch` | `search` | 网络 |
-| `WebFetch` | `fetch` | 网络 |
-
-`read` 和 `edit` 沿用 ACP 的广义定义：前者表示读取文件或数据，后者表示修改
-文件或内容；`fs.*` 会把这些动作错误地限制为文件系统操作。
-
-`search` 表示搜索信息；本地和网络的区别由 `toolName` 或未来单独的 scope
-维度表达，不改变 `kind`。`fetch` 表示获取已知外部数据，不能和 `search`
-混用。当前没有 scope 字段；如果以后需要做本地/网络权限或路由，再设计独立
-的正交字段。
-
-`delete` 和 `move` 当前没有稳定的 Codex/Claude 工具映射；不得从 patch 内容、
-命令文本或工具参数推断。`switch_mode` 只用于明确切换 session mode 的工具。
-
-`kind` 按工具本身分类，不解析命令的 `commandActions`、MCP 参数或工具输出。
-call 和 result 各自独立要求完整的 `(provider, toolName)` 身份和 `kind`；核心
-不从前一事件补造缺失字段。adapter 在观察到 call 时保存身份和分类，result
-复制 `provider`、`toolName`、`kind` 而不重新解析原生输出。adapter 测试必须
-证明 call/result 的这三个字段相等；其中只有前两个组成工具身份。
+`kind` 的动作类别为读取 `read`、编辑 `edit`、删除 `delete`、移动 `move`、搜索 `search`、执行 `execute`、规划或推理 `think`、获取外部数据 `fetch`、切换会话模式 `switch_mode` 和其他 `other`。同类动作可作用于不同资源，例如本地文件搜索和网络搜索都属于 `search`。
 
 #### 工具分块例外
 
-`agent.tool_call_chunk` 是工具事件的身份例外。它的 payload 恰好是
-`ToolChunkPayload{ID, Content}`，JSON 只有 `id` 和 `content`，不携带
-`kind`、`toolName` 或 `provider`。分块可能早于完整 call 身份出现；调用方按
-`id` 关联，不得从部分输入猜测身份。
+`agent.tool_call_chunk` 的 payload 只有 `id` 和有序的 `content`。它可以早于完整工具身份到达。调用方用 `id` 关联后续事件，保留增量但不猜测工具名、provider 或 kind。
 
 #### 工具状态边界
 
-工具 `status` 是 provider 原生生命周期的投影，不是工具身份，也不参与
-call/result 身份相等判断。支持的值为 `pending`、`in_progress`、`completed`、
-`failed`、`declined` 和 `unknown`；call 可以省略 status，result 必须有非空
-status。
-
-该枚举不建立跨 provider 的成功语义。Codex 继续使用现有
-`in_progress`/`completed`/`failed`/`declined`/`unknown` 投影；Claude 的 call
-省略 status，result 只使用 `completed`/`failed`。identity 或 kind 的变化不能
-改写 status，status 的变化也不能触发重新分类。
+调用可以省略 `status`，结果必须有状态。允许值为 `pending`、`in_progress`、`completed`、`failed`、`declined`、`unknown`。状态表示适配器从原生生命周期中观察到的阶段。Claude 的调用省略状态，结果报告完成或失败。Pi 对已识别的工具在开始时报告 `in_progress`，在结束时按原生错误标志报告完成或失败。
 
 #### JSON schema 与兼容性
 
-`agent.tool_call` 和 `agent.tool_result` 的 JSON payload 都要求 `kind`、
-`toolName` 和 `provider`。严格解码拒绝缺失或 null 的身份字段、空
-`toolName`、未知 kind、非法 provider、`mcp:` 空后缀，以及旧的 `name` 成员。
+完整调用和结果都要求非空 `toolName`、合法 `provider` 和 `kind`。缺失或为 null 的身份字段、未知的 kind、空 server 后缀和旧的 `name` 成员均被拒绝。调用与结果使用相同的 `itemId`，各自有独立的 `eventId`。准确字段和可选性见[事件合同](events.tsp)。
 
 #### Provider 映射
 
-Claude 消息与思考的 block 身份见 [Claude 实时条目](../claude/item-identity.md)。工具映射见 [Codex 工具事件映射](../../../agent/codex/docs/tool-events.md)及
-[Claude 工具事件映射](../../../agent/claude/docs/session.md#工具事件映射)。
+| Codex 原生观察 | `toolName` | `provider` | `kind` |
+| --- | --- | --- | --- |
+| `commandExecution` 的来源为 `unifiedExecStartup` 或 `unifiedExecInteraction` | 分别为 `exec_command`、`write_stdin` | `agent` | `execute` |
+| 其他来源或缺少来源的 `commandExecution` | `commandExecution` | `agent` | `execute` |
+| `imageView`、`fileChange`、`webSearch` | 分别为 `view_image`、`fileChange`、`webSearch` | `agent` | 分别为 `read`、`edit`、`search` |
+| `sleep`、`imageGeneration`、`collabAgentToolCall` | 前两者保留原生类型；协作调用使用原生工具枚举值 | `agent` | `other` |
+| `mcpToolCall` | 原生工具名 | 有 server 时为 `mcp:<server>`，否则为 `mcp` | `other` |
+| `dynamicToolCall`、`functionCallOutput` | 原生 namespace 与 tool 或 name 直接拼接，不加分隔符 | `dynamic` | `other` |
+
+Claude 保留完整原生 `tool_use.name`。本地工具的 provider 为 `agent`。MCP 工具使用 `other`，有可靠 server 身份时使用 `mcp:<server>`。仅凭名称识别 server 时，去掉 `mcp__` 后必须恰有一个 `__` 分隔符且两侧非空。无法唯一拆分时使用 `mcp` 并保留完整工具名。
+
+| Claude 原生工具 | `kind` |
+| --- | --- |
+| `Read` | `read` |
+| `Edit`、`Write`、`MultiEdit`、`NotebookEdit` | `edit` |
+| `Bash` | `execute` |
+| `Glob`、`Grep`、`WebSearch` | `search` |
+| `WebFetch` | `fetch` |
+| `TodoWrite`、`TaskCreate`、`TaskUpdate` | `think` |
+| `ExitPlanMode` | `switch_mode` |
+| `Agent`、`Task`、其余未分类的工具 | `other` |
+
+Pi 对有调用标识的已识别工具保留原生名称。`read` 与 `ls` 属于 `read`，`bash` 与 `powershell` 属于 `execute`，`write` 与 `edit` 属于 `edit`，`find` 与 `grep` 属于 `search`，单题工具 `agent_sdk_ask` 属于 `other`。这些工具的 provider 为 `agent`。Pi 识别的 MCP 工具使用 `mcp` 和 `other`；没有正面来源证据的扩展工具保留原生诊断。
 
 #### 与 ACP adapter 的差异
 
-这里只对齐 ACP 的 `Kind` 枚举，不照搬 ACP adapter 的分类结果。以下是 SDK
-有意的差异：
+SDK 使用动作类别时按工具身份分类。例如 Codex 的 `commandExecution` 固定属于 `execute`，即使具体命令执行读取或搜索；MCP 及动态工具保留 `other`。Claude 的 `WebSearch` 属于 `search`，`Agent` 和 `Task` 属于 `other`。调用方应使用本合同明确的映射。
 
-- Codex `commandExecution` 固定为 `execute`；ACP 可能根据 `commandActions`
-  分为 `read`、`search` 或 `execute`。
-- Codex `mcpToolCall`、`dynamicToolCall`、`functionCallOutput` 固定为
-  `other`；ACP 的 Codex adapter 使用 `execute`。
-- Claude `WebSearch` 固定为 `search`；ACP 的 Claude adapter 使用 `fetch`。
-- Claude `Agent`、`Task` 固定为 `other`；ACP 的 Claude adapter 使用 `think`。
-
-这样可以保持 SDK 分类由工具身份决定，而不随单次参数或命令内容变化。
-
-Codex shell 示例（`source=unifiedExecStartup`）：
-
-```json
-{
-  "id": "cmd-01",
-  "kind": "execute",
-  "toolName": "exec_command",
-  "provider": "agent",
-  "title": "go test ./agent/...",
-  "rawInput": {
-    "command": "go test ./agent/...",
-    "cwd": "/Users/jim/code/zoumo/agent-sdk-go"
-  },
-  "status": "in_progress"
-}
-```
-
-若同一 `commandExecution` 的 `source` 为 `agent`、`userShell` 或缺失，则只能
-使用 `toolName: "commandExecution"` 这个 fallback，不能伪造
-`exec_command`。
-
-统一层暂不定义 adapter 无关的计划语义。Claude 的 `TodoWrite`、
-`TaskCreate` 和 `TaskUpdate` 原本就是工具调用，只保留带原生输入的
-tool call，不额外生成计划事件或计划缺口。Codex 的独立 plan item、
-`item/plan/delta` 和 `turn/plan/updated` 暂不转换为统一事件，也不作为
-映射缺口输出。两类原生 Plan 类型和通知继续由各自原生 SDK 保留。依据与后果见
-[ADR 0002](../../../docs/adr/0002-no-provider-neutral-plan.md)。
-
-会话状态只报告 `idle`、`running`、`requires_action` 或未知（nil pointer），
-不报告 MASS Service 的 opening、closing、archived。只有原生工作开始/结束证据
-才能改变工作状态；接受回执和 delta 本身不能作为开始/结束证据。
+统一层没有独立的计划事件。Claude 计划相关工具保留为工具调用。Codex 的 plan item、`item/plan/delta`、`turn/plan/updated` 留在原生协议中，也不作为无法映射的诊断发布。
 
 ### 原生诊断
 
-调用方可以通过事件类型区分未知协议分支和已知协议的转换错误。对于无法识别的原生事件，`session.unsupported_native_event` 携带原始对象。例如，Claude 收到一个已知文本 block 却无法确定其身份时，adapter 交付带具体原因的 `session.error`。流是否终止由后续的 `Next`、`Done` 和 `Err` 表达。[Claude 实时条目合同](../claude/item-identity.md)
+无法映射的原生实时事件使用 `session.unsupported_native_event` 交付，携带 `agentType` 和完整 JSON 对象 `raw`。未知字段、显式 null 和数值精度均须保留。已知协议分支的内容或身份错误则可用 `session.error` 报告具体原因，例如 Claude 无法确定文本 block 坐标。发布诊断本身不终止流；消费者依据 `Next` 与 `Done`、`Err` 判断实际终止。

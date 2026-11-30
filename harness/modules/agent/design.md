@@ -15,7 +15,7 @@ Core 持有 Agent 级配置、基础能力和共享资源。Session 持有一次
 
 ## SDK 构造与 Core
 
-Core 在构造时固定调用方提供的配置和基础能力。后续修改传入的配置或返回的能力集合不影响已经建立的 Core。调用方决定外部 MCP 服务列表、文件读取范围和进程环境。需要提交追踪时，调用方在构造时提供 tracer，负责采样与导出；追踪回调失败不得改变输入是否已提交。
+Core 在构造时固定调用方提供的配置和基础能力。后续修改传入的配置或返回的能力集合不影响已经建立的 Core。调用方决定外部 MCP 服务列表、文件读取范围和进程环境。宿主负责追踪的采样与导出。adapter 提供标准提交追踪，也接受可选的兼容 tracer。[单次输入的 trace](session-options.md#单次输入的-trace)
 
 ### Core 接口
 
@@ -38,7 +38,7 @@ Core 在构造时固定调用方提供的配置和基础能力。后续修改传
 
 ### 打开与恢复配置
 
-`Open` 和 `Resume` 均要求显式的绝对工作目录。每次调用独立应用本次配置。适配器在产生原生副作用前拒绝已知无法支持的选项；Session 返回实际能力与生效的功能。配置类型见[Core 合同](core.tsp)。
+`Open` 和 `Resume` 均要求显式的绝对工作目录。每次调用独立应用本次配置。适配器在产生原生副作用前拒绝已知无法支持的选项；Session 返回实际能力与生效的功能。配置类型见[Core 合同](core.tsp)，各项的校验、合成及生效边界见[Session 配置与提交追踪](session-options.md)。
 
 - **环境。** Core 环境作用于共享进程或 Session 子进程的基底。`ProcessEnv` 只对该 Session 独占的进程及其子进程生效，Claude 和 Pi 支持，使用共享 app-server 的 Codex 拒绝非空值。`ShellEnv` 只对模型启动的 shell 生效；Codex 支持，Pi 在 macOS/Linux 的本地 bash 工具启用时支持，Claude 拒绝非空值。单次 prompt 可以携带追踪上下文，不能借此扩大进程环境作用域。
 - **追加指令。** `AdditionalSystemPrompt` 提供原样追加到原生指令后的内联文本。文本须为合法 UTF-8 且不含 NUL。空串省略，恢复时需要调用方再次提供。Codex 使用 developer instructions，Claude 使用 append-system-prompt，Pi 在启动其 Session 进程时传入追加文本。调用方不应依赖它传递秘密。
@@ -85,7 +85,7 @@ Session 身份在 `Open` 或 `Resume` 返回前确认，此后在本次附着期
 - **Claude** 使用 `priority="next"` 和 `shouldQuery=true` 提交用户输入。成功写出报告 `applied_best_effort` 与 `Sent=true`。适配器可保留这次提交作为交互归属与中断的候选，直到原生 idle 清除它。
 - **Pi** 按原生命令响应判定。`started` 表示已启动新工作；`queued` 或 `handled` 证明原生已接纳命令，但具体消费工作仍未知，报告 `applied_best_effort`。未知 disposition 返回 `outcome_unknown`。
 
-输入必须是有序且非空的内容块数组。每个块恰好选择 `text`、`image`、`audio`、内嵌 `resource` 或 `resource_link` 中的一种。内嵌资源恰有文本或 Base64 正文之一。适配器在写入前检查整个输入；有任何块不能表达时报告失败。Codex 可表达文本、图片、音频和受支持的链接，Claude 可表达文本、图片、纯文本或 PDF 文档以及受支持的链接。两者对省略 MIME 类型的资源链接均保留其 URI 字面文本。Pi 接纳一个可选的起始文本块及其后的内嵌图片。[内容块合同](values.tsp)
+输入必须是有序且非空的内容块数组。每个块恰好选择 `text`、`image`、`audio`、内嵌 `resource` 或 `resource_link` 中的一种。内嵌资源恰有文本或 Base64 正文之一。适配器在写入前检查整个输入；有任何块不能表达时报告失败。Codex 可表达文本、图片、音频和受支持的链接，Claude 可表达文本、图片、纯文本或 PDF 文档以及受支持的链接。两者拒绝带 annotations 的块。两者对省略 MIME 类型的资源链接均保留其 URI 字面文本。Pi 接纳一个可选的起始文本块及其后的内嵌图片。[内容块合同](values.tsp)
 
 <a id="context-inject"></a>
 

@@ -87,7 +87,7 @@ status: stable
 | `mcpToolCall` | 原生工具名 | 有 server 时为 `mcp:<server>`，否则为 `mcp` | `other` |
 | `dynamicToolCall`、`functionCallOutput` | 分别为 `namespace + tool` 和 `namespace + name`，直接拼接。namespace 为空时分别取 `tool` 和 `name` | `dynamic` | `other` |
 
-Claude 保留完整原生 `tool_use.name`。本地工具的 provider 为 `agent`。MCP 工具使用 `other`，有可靠 server 身份时使用 `mcp:<server>`。仅凭名称识别 server 时，去掉 `mcp__` 后必须恰有一个 `__` 分隔符且两侧非空。无法唯一拆分时使用 `mcp` 并保留完整工具名。
+Claude 保留完整原生 `tool_use.name`。本地工具的 provider 为 `agent`。MCP 工具使用 `other`，有可靠 server 身份时使用 `mcp:<server>`。仅凭名称识别 server 时，去掉 `mcp__` 后必须恰有一个 `__` 分隔符且两侧非空。无法唯一拆分且无其他权威来源时使用 `mcp`。若原生 server 列表能确认边界，使用该 server；plugin 或 connector 的 server alias 保留原生 token，完整工具名始终原样交付。
 
 | Claude 原生工具 | `kind` |
 | --- | --- |

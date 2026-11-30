@@ -160,7 +160,7 @@ func TraceContextFromContext(ctx context.Context) (TraceContext, bool)
 ```
 
 `Session.Submit` 在原生写入前读取并复制 carrier，按
-[prompt trace 合同](../../adr/0004-environment-and-trace-scopes.md#决策)尽力校验 W3C 值。
+[prompt trace 合同](../agent/session-options.md#单次输入的-trace)尽力校验 W3C 值。
 无效 carrier 视为没有 prompt trace，不返回错误，也不阻止 user frame。存在
 有效 prompt trace，或此前 prompt 留下未恢复的 trace override 时，它先取得与
 `SetEffort` 共用的 settings/input 串行 gate；目标值已确定且与当前状态相同时
@@ -372,7 +372,7 @@ turn-level retarget；需要相同 trace 的多次输入必须由调用方复用
 合同。
 
 `types.W3cTraceContext` 的 W3C 语法规则以
-[prompt trace 合同](../../adr/0004-environment-and-trace-scopes.md#决策)为准。native 层在
+[prompt trace 合同](../agent/session-options.md#单次输入的-trace)为准。native 层在
 提交前提取并复制有效 carrier；低层 `StartThread`、`ResumeThread` 和
 `Client.Call` 等通用 request 不新增公开 trace 参数，也不能隐式传播 prompt
 trace。只有 `Session.Submit` 通过私有的 trace-aware call path 写 request

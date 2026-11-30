@@ -19,6 +19,24 @@ Claude adapter 将一个原生 Claude Session 暴露为一个 `agent.Session`。
 
 ## 身份确认
 
-新建时，adapter 在发送第一条业务输入前，通过原生 claim 确认工作目录并取得 Session ID。恢复时，调用方须提供原有 Session ID、绝对配置目录和工作目录。启动前的元数据必须完整，保存的 ID、目录和普通 transcript 文件须与请求匹配。
+新建 Session 在首次业务输入前通过原生 claim 确认工作目录并取得 ID。新建和恢复均用本次 CLI 路径与有效进程环境检查版本，要求稳定版 2.1.293 或更高。统一恢复须显式提供绝对配置目录、目标 Session ID 和绝对工作目录。
 
-进程启动后，adapter 在同一连接上发送带请求 ID 的只读状态查询，只接受对应响应中唯一的 Session ID 和工作目录。通知、初始化成功或历史记录均不足以确认恢复。状态响应中的其他账户和配置字段不进入统一事件。返回 Session 前再次核对保存材料的文件身份与目录，允许正常追加记录。恢复期间出现身份冲突、材料替换或探针失败时，关闭本次进程并报告失败。旧 Session 的回答句柄随旧附着失效。
+1. **启动前预检。** 在指定配置目录和工作目录查询保存的 metadata。须有完整 coverage、目标 ID、同一工作目录和配置树内的普通 transcript 文件。保存其绝对路径和平台文件身份。此时只确认保存材料。保留调用方的 hooks，不注册或应答私有恢复 hook。
+2. **核对实时身份。** initialize 后在同一连接使用只读 `get_status`。只有原请求的有效响应才能确认 ID 和 cwd，结果按原生 Receive FIFO 顺序交付。已有 non-replay live init 须与目标一致；若 status 先到，首个匹配的迟到 init 可以刷新元数据，保留原有交付、关系和回答权限。重复、回放或矛盾的 init 在返回前导致拒绝，在返回后通过 `Done` 和 `Err` 终止附着。[只读探针与投影规则](../client/session.md#claude-status-identity-probe)
+3. **返回前复核。** 在同一配置范围重新查询 metadata，核对完整 coverage、目标 ID、目录、transcript 绝对路径和平台文件身份。允许正常追加和时间戳变化。复核失败关闭本次进程；清理失败保留为附加原因，主错误类别保持稳定。恢复失败不创建替代 Session、不重试或重发输入。旧附着的回答权不随恢复转移。
+
+## 恢复身份验收
+
+各场景分别核对公开结果和原生交互。合成 metadata 和受控对端能验证 SDK 的拒绝时机、帧关联与资源释放；真实 CLI 兼容性需有独立执行证据。请求失败、超时或断线归为 `unavailable`，已取得的 status、init 或复核材料含无效或矛盾身份时归为 `native_rejected`。
+
+| 场景 | 公开操作与独立预期 |
+|---|---|
+| 预检拒绝 | missing、partial、ambiguous、cwd 不符和非普通 transcript 分别在启动前返回 `failed_precondition`；fake peer 未收到原生 Session 启动或 RPC。 |
+| 匹配 status | 关联的 `get_status` 响应含唯一精确 ID 和同目录 cwd；无需 init/callback/user frame，metadata 复核后返回同一 Session。 |
+| 仅 init 或 lifecycle | status 没有有效响应时，单独 init、callback 或 hook lifecycle 都不能完成身份；超时以 `unavailable` 关闭。 |
+| 错误 status | ID/cwd 错误、缺失或重复身份行、重复 JSON 成员、相对 cwd 均以 `native_rejected` 拒绝；无关 request_id 不能完成探针。 |
+| init 交错 | 早到和迟到 init 均核对 ID/cwd；回放、重复或矛盾均失败。status 先确认后，第一个匹配 init 可以刷新能力元数据。 |
+| 私有数据 | 账户/配置等非身份 status 行不得出现在统一事件、Meta、错误或日志。 |
+| 恢复后漂移 | 身份确认后 transcript 被替换、Path 或文件身份变化、coverage 不完整或 cwd 变化时，以 `native_rejected` 关闭进程且不返回 Session。 |
+| 版本门禁 | 版本查询无法执行时返回 `unavailable`，结果不是稳定 CLI >= 2.1.293 时返回 `unsupported`；新建和恢复均在启动 Session 进程前失败。 |
+| 调用方 Hooks | 原样保留调用方 hooks JSON，不追加 SDK 私有 matcher；原生可选 SessionStartProbe 的独立合同不变。 |

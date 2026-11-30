@@ -51,6 +51,8 @@ func Serve() {
 	emit := json.NewEncoder(os.Stdout)
 	scan := bufio.NewScanner(os.Stdin)
 	active := false
+	history := os.Getenv("SDK_PI_HISTORY_RESPONSE")
+	historyRead := false
 	var delayedPrompt map[string]any
 	for scan.Scan() {
 		var req struct {
@@ -75,6 +77,13 @@ func Serve() {
 		switch req.Type {
 		case "get_state":
 			resp["data"] = map[string]any{"sessionId": "01-test", "isStreaming": active, "thinkingLevel": thinking}
+		case "get_entries":
+			var fields map[string]json.RawMessage
+			if history == "" || historyRead || json.Unmarshal(scan.Bytes(), &fields) != nil || fields["since"] != nil {
+				os.Exit(35)
+			}
+			historyRead = true
+			resp["data"] = json.RawMessage(history)
 		case "set_thinking_level":
 			if delayedPrompt != nil {
 				if err := emit.Encode(delayedPrompt); err != nil {
@@ -91,7 +100,7 @@ func Serve() {
 				os.Exit(30)
 			}
 		case "prompt":
-			if req.StreamingBehavior != "steer" || delayedPrompt != nil {
+			if req.StreamingBehavior != "steer" || delayedPrompt != nil || (history != "" && !historyRead) {
 				os.Exit(22)
 			}
 			// Check that local tracing adds no fields to the Pi prompt.

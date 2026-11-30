@@ -20,6 +20,9 @@
 // An Inject receipt reports command admission. Read native history or events to
 // observe when Pi appends the context.
 //
+// ResumeWithReplay also returns a one-shot reader for the attached session's
+// active branch. Drain Events separately and wait for Read before new input.
+//
 // To select a model, set Config.Provider and pass the model ID in
 // agent.OpenOptions.Config. If the initial model is omitted, Pi selects its
 // default. Config.Provider also supplies the provider for runtime model changes.
@@ -138,13 +141,17 @@ func (p *Core) Resume(ctx context.Context, options agent.ResumeOptions) (agent.S
 
 // ResumeWithOptions starts Pi for an exact persisted session with new settings.
 func (p *Core) ResumeWithOptions(ctx context.Context, options agent.ResumeOptions, piOptions SessionOptions) (agent.Session, error) {
+	return p.resume(ctx, options, piOptions)
+}
+
+func (p *Core) resume(ctx context.Context, options agent.ResumeOptions, piOptions SessionOptions) (attachedSession, error) {
 	if err := options.Validate(); err != nil {
 		return nil, err
 	}
 	return p.attach(ctx, options.OpenOptions, piOptions, options.SessionID, telemetry.Resume)
 }
 
-func (p *Core) attach(ctx context.Context, options agent.OpenOptions, piOptions SessionOptions, resumeID string, op telemetry.Operation) (_ agent.Session, err error) {
+func (p *Core) attach(ctx context.Context, options agent.OpenOptions, piOptions SessionOptions, resumeID string, op telemetry.Operation) (_ attachedSession, err error) {
 	ctx, observation := p.telemetry.Begin(ctx, op)
 	defer func() { observation.End("", err) }()
 	if err := options.Validate(); err != nil {

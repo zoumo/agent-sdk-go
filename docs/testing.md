@@ -128,7 +128,7 @@ test builds a separate SDK driver, checks public SDK behavior and strict
 full consumption, and reads the typed Replay report before removing its
 fixture. Missing required material fails the gate. Report optional cases
 with missing evidence as unverified. [Acceptance matrix](../tests/simulation/coverage.go) ·
-[Replay integration contract](../tests/simulation/docs/library-mode.md)
+[Replay integration contract](../tests/simulation/docs/design.md#connection-ownership-and-order)
 
 The test uses a short physical directory under `/tmp` to keep Claude's
 project key within its limit. By default it archives output under

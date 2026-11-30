@@ -14,7 +14,7 @@ sources:
 ## Module 与依赖
 
 回放库与 CLI 共用 SDK 根 module `github.com/zoumo/agent-sdk-go` 和单一工具二进制，
-使用 Go 1.26.10 和 golangci-lint 2.12.2；不添加嵌套 module、replace 或 go.work。
+Go 与 linter 工具链版本见 [mise.toml](../../mise.toml)；不添加嵌套 module、replace 或 go.work。
 Replay 独立于 SDK 客户端、统一适配器和仿真 driver。
 官方 SDK 仅作为 official record/verify 的显式环境依赖，不在运行时自动安装。
 
@@ -84,10 +84,7 @@ mise exec -- go run -tags builtin_generate ./cmd/agent-replay --check
 
 ## 编码约定
 
-使用清楚的名称和语言惯用写法；注释解释原因，避免重复代码。
-复用解决实际重复，性能优化需要实际需求。第三方依赖须有明确用途、版本与来源。
-限制 lint 例外并说明原因；lint 不替代编译、测试和 race。
-协议 stdout 与诊断分离，不记录认证秘密；可复用模块不修改全局日志或遥测配置。
+通用编码规范、包可见性、lint 约束与日志/stdout 分离规则遵循仓库[开发规范](../../docs/architecture.md)。
 
 ## 测试层级
 
@@ -115,15 +112,7 @@ CLI 模式、版本和外部目录 smoke。
 
 ### 测试编写
 
-- 使用 `testify/assert` 与 `require`；后续步骤依赖检查时用 `require`。共享生命周期
-  用 `testify/suite`，单函数检查用命名表驱动 case，不叠加第二套生命周期或断言框架。
-- suite 内不调用 `t.Parallel`；并发、synctest 和时序敏感覆盖保留原生 `testing`。
-  worker goroutine 不得调用 `require`/`FailNow`，结果交回拥有检查的测试 goroutine。
-- 保留全部 case、预期值、错误分类、未知字段、背压、取消和竞态断言；不得降低覆盖、
-  放宽 deadline，或用 mock 替换录制协议回放来让变更通过。
-- Go `Example`、`TestMain`/子进程、测试入口、helper、清理和显式 live skip 在需要
-  原生 API 时保持原生。修改生成器后重新生成并验证，不只手改输出。
-- capability、源码检查、离线/合成测试和真实录制证据分别保留，skip 不是 live pass。
+Go 测试断言、`testify/suite` 使用、并发清理、生成器回测与证据分离规则遵循仓库[测试规范](../../docs/testing-standards.md)。
 
 ### 环境与结果
 

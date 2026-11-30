@@ -17,7 +17,7 @@ driver 通过官方 SDK 执行一个 case 并给出业务断言；Go 工具负�
 
 ## 构建与测试
 
-准备仓库的 mise 工具链、Rust 1.99.1、C/C++ 工具链、Node.js 22+ 和 npm。Python 3.11+ 运行仓库测试和打包脚本。首次联网准备时，在仓库根目录运行以下命令。将固定源码归档留给离线构建。[Rust 构建依赖](codex/rust/README.md)
+准备仓库的 mise 工具链、Rust 1.99.1、C/C++ 工具链（Linux 上含 `pkg-config`、OpenSSL 和 D-Bus 开发包）、`curl`、`tar`、`shasum`、`patch`、Node.js 22+ 和 npm。Python 3.11+ 运行仓库测试和打包脚本。首次联网准备时，在仓库根目录运行以下命令，并将固定源码归档留给离线构建。
 
 ```sh
 mise install
@@ -33,6 +33,13 @@ mise run replay:bundle
 默认输出目录为 `.artifacts/replay/bundle`，包含 `agent-replay` 和三个 driver。
 如果默认目录已存在，用 `mise run replay:bundle -- --output DIRECTORY` 指定新目录。
 设置平台专用的 `CARGO_TARGET_DIR` 可复用 Rust 编译缓存。
+
+如需在独立前缀单独编译并安装 Codex Rust driver（构建目录必须是新目录；首次联网下载源码和 Cargo 依赖，离线构建时同样设置 `CODEX_SOURCE_ARCHIVE` 与 `CARGO_NET_OFFLINE=true`）：
+
+```sh
+replay/drivers/codex/rust/install.sh /tmp/replay-rust-build /tmp/replay-rust-install
+```
+
 Pi driver 的 `prepack` 从 SDK embed 所用的源码复制扩展。用以下命令单独打包 Pi driver。
 
 ```sh
@@ -77,12 +84,22 @@ command -v agent-sdk-testify-codex
 ```
 
 确认 `agent-replay version` 输出该 tag，并确认 driver 路径为 `/absolute/agent-replay/bin/agent-sdk-testify-codex`。
-本地 bundle 可直接复制这两个可执行文件。回滚时将上一版工具和配套 driver
-所在的前缀恢复到 PATH 首位。
+本地 bundle 可直接复制这两个可执行文件，也可按[构建与测试](#构建与测试)用 `codex/rust/install.sh` 独立安装。
+回滚时将上一版工具和配套 driver 所在的前缀恢复到 PATH 首位。
 
-Rust driver 已链接锁定的官方 client。`official record` 通过 `--cmd` 启动原生 Codex；
-`official verify` 启动公开 mock。019、039、040 的真实录制用 `python3` 运行原生
-MCP 夹具，042 的真实录制用 `node`。[SDK 版本与构建方法](codex/rust/README.md)
+Codex Rust driver 支持 39 个 Codex case（输入、工具、审批、MCP elicitation、配置、上下文注入、子会话、历史和连接关闭），使用 Rust 1.99.1 与锁定的 `codex-app-server-remote-client` 0.0.0（由 `stdio.patch` 增加子进程管道接入）。严格回放使用与录制匹配的 client，内置 Codex 材料使用 Rust client。
+
+`official record` 通过 `--cmd` 启动原生 Codex；`official verify` 启动公开 mock。
+真实录制时，019 需要 `PATH` 上的 `python3` 运行 Replay 在单次录制 overlay 中安装的合成 MCP gate（Rust driver 在根 Turn 成功终态释放它，离线回放不启动），039、040 同样需要 `python3` 运行原生 MCP 夹具，042 需要 `PATH` 上的 `node` 运行合成 MCP 工具以核对 form 和 URL 的接受、拒绝与取消。
+
+从临时工作目录可用内置 `SDK-CASE-012`（延迟审批）快速冒烟验证已安装的 Rust driver（Replay 从 `PATH` 选择该入口并保留实际二进制和 SDK 身份）：
+
+```sh
+export PATH="/tmp/replay-rust-install/bin:$PATH"
+agent-replay prepare --agent codex --case SDK-CASE-012 \
+  --fixture-dir /tmp/replay-rust-012
+agent-replay official verify --fixture-dir /tmp/replay-rust-012 --timeout 45s
+```
 
 ### 安装 Pi driver
 
@@ -191,96 +208,34 @@ agent-replay official verify --fixture-dir /private/imported-fixture \
 
 ## 单请求协议
 
-工具向 driver 提供一个请求文件，driver 完成后在输出目录写入 `result.json`。
+工具向 driver 提供一个请求文件（`request.json`），driver 完成后在输出目录写入 `result.json`。
 
 | 请求字段 | 含义 |
 | --- | --- |
 | `case` | 本次执行的 case 身份 |
-| `materials` | 本次 runtime 下的输入目录，driver 从其中 case.json 读取 canonical plan 的运行投影；不是 package/material 根 |
-| `runtime` | 版本化运行配置的绝对路径，包含本次 workspace、HOME、config、raw、tmp、output、可选 seed root、peer/agentResults 和 replay 状态 |
+| `materials` | 本次 runtime 下的输入目录，driver 从其中 `case.json` 读取 canonical plan 的运行投影；不是 package/material 根 |
+| `runtime` | 版本化运行配置（schema 1）的绝对路径，包含本次 workspace、HOME、config、raw、tmp、output、可选 seed root、peer/agentResults 和 replay 状态 |
 
-`result.json` 至少包含 `status` 和可选 `message`。状态为 `passed`、`failed`、
-`untriggered` 或 `unsupported`。driver 自己保存详细业务回执；stdout 不承载
-业务协议，原生 SDK 进程使用独立管道。
+`result.json` 至少包含 `status`（`passed`、`failed`、`untriggered` 或 `unsupported`）和可选 `message`。
+driver 自行保存详细业务回执；stdout 不承载业务协议，原生 SDK 进程使用独立管道。
+driver 须分别校验 material plan 与 runtime 配置（未知、缺失或混合版本在启动 SDK 前失败），只执行单个请求，不实现 registry、双向命令、步骤 DSL 或 SDK 覆盖门禁。
 
-material plan 只提供回放与资格所需的协议身份和历史绑定；`root/home/config/raw/tmp`、
-driver workspace、seed root、结果位置和公开 peer 命令只由 runtime 配置提供。
-driver 必须分别校验这两个输入。runtime 配置当前为 schema 1；未知、缺失或混合版本
-在启动 SDK 前失败，不能从 material plan 猜测运行字段。request、runtime 和 case
-派生的运行时输入默认只存在于 runtime，不进入持久 package。
-
-官方 driver 与外层调用方的宿主串行责任遵循
-[SDK 宿主的运行时入口](../../harness/modules/replay/fixture.md#sdk-宿主的运行时入口)，不能把 agent claim
-锁当作 driver 启动前的互斥。官方录制和验证的 driver 都须报告实际启动的 agent
-execution/连接身份，以及 SDK 关闭和 agent 进程退出事实。official 命令据此核验结果；协议回执由 agent 命令自行
-保存，不由 driver 或 official 命令代写。录制业务报告在采集结束后单独保存并关联
-material，不回写不可变录制。职责和证据归属见[工具设计](../../harness/modules/replay/verification.md#official-verify)。
-
-`official record` 提供的 `peer` 是现有进程监督器生成的 launcher。监督器为公开
-`agent record` 接出普通 `--result-fd`，保存开始与最终通知；SDK 不需要继承该 FD。
-`runtime.agentResults` 按连接给出通知文件；driver 的兼容运行视图映射为 `_agentResults`，仅存于内存，driver 读取本次实际 execution
-的采集证据，不查找最新目录。schema 3 的通知引用以 package 为根；runtime 的
-`fixtureDir` 显式提供当前 fixture，driver 核对 fixture/material/execution 身份、
-execution 哈希及持久 result 后解析引用，不从通知路径推测 fixture。`main`、`probe` 共享一次 record execution，全部连接
-完成后才发布材料。
-
-agent record 领取 execution 时创建 `packages/<materialId>/`；成功的 material core
-位于该 package 的 `material/`，并保存 `source-plan.json` 原字节、唯一派生 `plan.json`、
-`official-origin.json` 及逐连接 `origin/<connectionId>.json` 启动证明。派生 plan
-保留 SDK 实际发送的协议 cwd；这些文件证明采集来源，随 material export 携带，
-不证明父 driver 的业务通过。
-
-official record 通过普通 result fd 取得精确 material、execution 和 connection ID，
-只把 runtime staging 中本次 `record/<runId>/` 结算到该 package。official verify
-通过公开 mock 在同一 package 产生 execution，再新增独立
-`verify/<verificationId>/`。两者都不扫描最新目录，不创建 official 专用协议执行，
-也不在 material 或 record 域复制第二份 receipt。材料提交后父 driver 失败只使
-record run 失败，不回写 material 或回滚 current。未领取 execution 的失败、输出结算和
-崩溃恢复统一遵循[封存、发布与恢复](../../harness/modules/replay/record.md#封存发布与恢复)。
-
-driver 只执行一个请求，不实现 registry、双向命令、步骤 DSL 或 SDK 覆盖门禁。
+宿主串行责任、launcher 结果通知、package 证据域结算与崩溃恢复合同见
+[SDK 宿主的运行时入口](../../harness/modules/replay/fixture.md#sdk-宿主的运行时入口)、
+[数据布局与所有权](../../harness/modules/replay/material.md#数据布局与所有权)、
+[封存、发布与恢复](../../harness/modules/replay/record.md#封存发布与恢复) 与
+[官方验证合同](../../harness/modules/replay/verification.md#official-verify)。
 case 输入、agent 参数和断言边界来自 [场景目录](../data/scenarios) 与
 [共同验收](../../harness/acceptance/validation-cases.md)。
 
-<a id="fixtures-仿真录制与测试输入"></a>
-
 ## 录制与测试输入
 
-`agent record` 的原始尝试保存在 package 的 execution 证据域；经 `official record`、
-`official verify`、资格审核和显式采用后，case 进入：
+原始尝试、完整证据闭包、私有归档、显式采用及最终入仓布局（`data/<agentType>/<story>/<case>/<attempt>/`）遵循
+[数据布局与所有权](../../harness/modules/replay/material.md#数据布局与所有权) 与
+[信任与入仓](../../harness/modules/replay/verification.md#信任与入仓)。
+用于新真实录制的 `--history-seed` 须提供外部完整合格证据包，不能用精简后的 standalone core 代替原录制业务证明。
 
-```text
-data/<agentType>/<story>/<case>/<attempt>/
-  material.json
-  manifest.json
-  plan.json
-  raw/...
-  history/...
-  ...
-```
-
-attempt 根就是 material 根，保留原始 plan/raw、来源和历史绑定字节。完整证据包在
-采用前完成资格校验，所选 execution、record、verify 和 review/adoption 只留在
-私有归档，不进入仓库或内置快照。固定索引保存材料哈希与资格摘要；消费者 mock 不
-依赖外部归档。失败与未触发 attempt 留在私有诊断中，不作为成功材料发布。
-完整证据闭包和采用规则见[信任与入仓](../../harness/modules/replay/verification.md#信任与入仓)。
-
-公开 `agent record` 的材料报告保持 `captured`，最终官方业务报告保存在同一
-package 的 `record/<runId>/`。显式采用时，工具选择已核验的原编排、
-正常 record execution、原生隔离准备回执及业务报告所在的独立证据域；资格检查
-读取这些实际事实，不补写 material 中的旧 `summary.json` 或业务通过状态。采用前提见
-[信任与入仓](../../harness/modules/replay/verification.md#信任与入仓)。归档保留隔离准备和最终业务事实的
-实际文件与哈希，export 仍只复制封闭 material，不携带 package 编排事实或原 fixture
-路径。
-旧材料继续读取原有来源和业务证据布局。
-`--history-seed` 用于新的真实录制时仍须提供外部完整合格证据包，不能用精简后的
-standalone core 代替原录制业务证明。
-
-035 自行创建前置父子历史，不需要 `--history-seed`，也不读取 034 材料或资格归档。
-prepare 保持离线；official record 内的 main 连接执行一次 setup 输入，确认真实
-子完成和 native history 保存后关闭。probe 在同一 execution 的同一父身份上
-建立新的正式观察入口，保持零输入。材料中保存 setup 的原始协议、历史、
-身份和阶段哈希；official verify 离线重放 setup 与正式观察，并复核阶段顺序。
+**`SDK-CASE-035` 录制说明**：035 自行创建前置父子历史，不需要 `--history-seed`，也不读取 034 材料或资格归档。`prepare` 保持离线；`official record` 内的 `main` 连接执行一次 setup 输入，确认真实子完成和原生历史保存后关闭；`probe` 在同一 execution 的同一父身份上建立新的零输入观察入口。材料保存 setup 与观察的原始协议、历史、身份和阶段哈希，`official verify` 离线重放两阶段并复核顺序。[035 详细合同](../../harness/modules/replay/material.md#材料计划与运行配置)
 
 以下输入不得混用：
 

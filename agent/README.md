@@ -20,7 +20,8 @@ saved ID, and stop. Follow the same lifecycle in your application.
    with `Next` and distribute events to the rest of your application.
 4. Call `Session.StartOrSteer` to submit input. Check the receipt before
    correlating events with the submission. If the result is `InputNotApplied`,
-   your application still owns the input and controls any retry.
+   your application still owns the input and controls any retry. To trace a single
+   submission, pass its carrier through the call context. [Runnable trace example](trace_example_test.go)
 5. When an `InteractionRequestedPayload` arrives, show the request to your user
    or apply your application's policy. Send the resulting answer to
    `Session.Answer` with the original `Interaction` reference. For a permission
@@ -54,13 +55,13 @@ Set `OpenOptions.Features.RestrictLocalTools` when you open or resume a session.
 restrictions. Claude sends a tool deny list. Codex disables the shell, image
 viewing, and image generation features. The Codex mapping still permits
 `apply_patch` where the model exposes it. Pi passes `--no-tools`.
-[Mappings and limits](docs/session.md#restrict-local-tools)
+[Mappings and limits](../harness/modules/agent/session-options.md#本地工具与追加指令)
 
 ## Additional system prompt
 
 Set `OpenOptions.AdditionalSystemPrompt` to add text to the native system
 prompt. Supply the value on each `Open` or `Resume` call that needs it.
-[Additional system prompt contract](docs/session.md#additional-system-prompt)
+[Additional system prompt contract](../harness/modules/agent/session-options.md#本地工具与追加指令)
 
 ## External MCP servers
 
@@ -86,5 +87,5 @@ provider after opening the session. Check provider support and configuration
 precedence before adding credentials or resuming a session.
 [Codex MCP options](../client/codex/README.md#thread-mcp-servers) ·
 [Claude MCP options](../client/claude/README.md#external-mcp-servers) ·
-[Unified MCP contract](docs/session.md#mcp-configuration) ·
+[Unified MCP contract](../harness/modules/agent/session-options.md#外部-mcp-服务) ·
 [Example source](mcp_example_test.go)

@@ -117,7 +117,7 @@ client_codex_components=(./client/codex
   TestTraceContextHelpers
 )
 # Core's Go doc examples remain attached to their public declarations.
-agent_system=(./agent ExampleCore ExampleConfigController ExampleOpenOptions_mcpServers)
+agent_system=(./agent ExampleCore ExampleConfigController ExampleOpenOptions_mcpServers ExampleWithTraceContext)
 # The simulation harness stays in component integration. The system scenarios
 # share its private peer and receipt fixtures and the gate has its own timeout.
 simulation_gate=TestSimulationGate

@@ -177,7 +177,7 @@ its raw response body. Its limits are defined in the
 without replacing them. A nonempty value becomes one literal
 `--append-system-prompt=<text>` argv element; empty omits the option. The
 complete validation, transport-disclosure and resume contract is in the
-[authoritative unified-agent design](../../agent/docs/session.md#additional-system-prompt).
+[authoritative unified-agent design](../../harness/modules/agent/session-options.md#本地工具与追加指令).
 
 `PermissionMode` and the corresponding `PermissionMode*` constants enumerate
 `default`, `acceptEdits`, `bypassPermissions`, `plan`, `dontAsk` and `auto`.

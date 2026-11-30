@@ -1,4 +1,5 @@
-package examples_test
+// Package offline provides synthetic sessions for the unified Agent examples.
+package offline
 
 import (
 	"context"
@@ -19,7 +20,8 @@ type exampleProvider struct {
 	sessions map[string]*exampleSession
 }
 
-func newExampleProvider(name string) *exampleProvider {
+// NewCore creates an in-memory provider that emits a scripted turn.
+func NewCore(name string) agent.Core {
 	return &exampleProvider{name: name, sessions: make(map[string]*exampleSession)}
 }
 
@@ -309,21 +311,5 @@ func exampleEvent(
 		Time:      time.Date(2026, 11, 8, 0, 0, sequence, 0, time.UTC),
 		ItemID:    itemID,
 		Payload:   payload,
-	}
-}
-
-func exampleMessageText(content []agent.ContentBlock) string {
-	if len(content) != 1 {
-		return ""
-	}
-	if content[0].Text == nil {
-		return ""
-	}
-	return content[0].Text.Text
-}
-
-func mustExample(err error) {
-	if err != nil {
-		panic(err)
 	}
 }

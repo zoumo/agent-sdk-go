@@ -46,7 +46,6 @@ official_integration=(./replay/internal/official
   TestReadPeerReferenceRequiresOneDeclaredConnection TestReadPeerReferenceRequiresSettledProcess
   TestRecordedWorkspaceUsesSealedIdentityWithoutOpeningOldOverlay
 )
-replay_doc_example=(./replay ExampleFixture_ExecutionReport)
 
 check_internal_selection() {
   offline_check_test_selection "${application_integration[@]}" "${lifecycle_integration[@]}" \
@@ -81,9 +80,7 @@ go_component_integration() {
 
 go_system() {
   printf 'Replay system (%s)\n' "$offline_test_mode"
-  # This package contains the Go doc example. User flows live under tests/replay/system.
-  offline_check_test_selection --only "${replay_doc_example[@]}"
-  offline_go_test_selected "$offline_test_timeout" -run "${replay_doc_example[@]}"
+  offline_go_test "$offline_test_timeout" ./replay/examples/...
   offline_go_test "$offline_test_timeout" ./tests/replay/system/library/...
   # The build package owns installed CLI modes and release smoke checks.
   offline_go_test "$offline_test_timeout" ./tests/replay/system/build

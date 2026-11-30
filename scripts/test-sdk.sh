@@ -167,14 +167,11 @@ go_system() {
   offline_check_test_selection "${simulation_exceptions[@]}"
   offline_go_test "$offline_test_timeout" ./agent/tests ./client/tests
   offline_go_test "$offline_test_timeout" ./agent/pi/tests/system/...
-  offline_go_test "$offline_test_timeout" ./agent/examples ./client/claude/examples/... ./client/codex/examples/...
+  offline_go_test "$offline_test_timeout" ./agent/examples/... ./client/claude/examples/... ./client/codex/examples/...
   offline_go_test_selected "$offline_test_timeout" -run "${simulation_system[@]}"
 
   local example
-  for example in \
-    client/codex/examples/history-query-offline client/codex/examples/observe-subagents-offline \
-    client/claude/examples/subagents-offline client/claude/examples/session-messages-offline \
-    client/claude/examples/session-metadata-offline; do
+  for example in agent/examples/*-offline client/{claude,codex}/examples/*-offline; do
     printf 'go run ./%s\n' "$example"
     "$offline_go" run "${offline_go_flags[@]}" "./$example"
   done

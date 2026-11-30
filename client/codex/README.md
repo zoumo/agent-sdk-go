@@ -459,8 +459,9 @@ only this connection; it never shuts down or kills the remote service.
 The WSS example describes a caller-provided TLS endpoint; source inspection and
 synthetic TLS tests do not certify a production TLS proxy, bearer issuer, server
 configuration, or live account. See the [canonical evidence](#compatibility)
-and [transport provenance](docs/protocol/README.md). The
-[remote example](remote_example_test.go) compiles in tests and is never executed.
+and [transport provenance](docs/protocol/README.md). To start an ephemeral thread, run
+`go run ./client/codex/examples/connect-remote wss://host/path` from the repository root.
+Set `CODEX_BEARER_TOKEN` if the endpoint requires a bearer token.
 
 ## Native values and raw extensions
 
@@ -589,6 +590,9 @@ queries use server storage and paths; local list may repair metadata unless
 `UseStateDbOnly` selects the native DB-only path. See [query boundaries](../../harness/modules/client/history-query.md#codex-原生接口)
 and the [offline example](examples/history-query-offline).
 
+For an interactive local session, run `go run ./client/codex/examples/apiusage /path/to/codex 'your prompt'`.
+The command reads command approvals and user-input answers as native JSON from standard input.
+
 ## Offline examples and validation
 
 Run the root offline gate with Go 1.26 or newer. The offline
@@ -598,6 +602,7 @@ installed agent. See the [Session contract](../../harness/modules/client/session
 Run from the repository root:
 
 ```sh
+go run ./client/codex/examples/optional-fields-offline
 go run ./client/codex/examples/history-query-offline
 go run ./client/codex/examples/observe-subagents-offline
 ```

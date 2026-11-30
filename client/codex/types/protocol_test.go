@@ -183,19 +183,6 @@ func TestAtomicDecodeAndEncodingValidation(t *testing.T) {
 	}
 }
 
-func ExampleOptional() {
-	params := types.ThreadStartParams{
-		Model:       types.Some("configured-model"),
-		ServiceTier: types.Null[string](),
-		Ephemeral:   types.Some(false),
-	}
-	if _, err := json.Marshal(params); err != nil {
-		panic(err)
-	}
-	// The model and false value are present, serviceTier is null, and every
-	// other optional field is omitted.
-}
-
 func TestRejectLossyJSONDecoding(t *testing.T) {
 	for _, tc := range []struct {
 		raw  string

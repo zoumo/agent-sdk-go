@@ -74,12 +74,9 @@ packages under these trees automatically.
 Some packages serve two layers. The Claude and Codex adapter and native roots
 default to component integration. The Replay `application`, `lifecycle`,
 `mock`, and `official` packages default to components. Use the exact lists in
-the runners for tests that need private state or runnable Go doc examples that
-must stay with their public declarations. Remove an entry when the test moves
+the runners for tests that need private state. Remove an entry when the test moves
 to its layer's directory. The runner rejects duplicate registrations, empty
-selections, and names missing from the active Go test files. The public
-`replay` root runs its Go doc example. Put new Replay tests in the package for
-their layer.
+selections, and names missing from the active Go test files. The Replay system task checks the commands in `replay/examples`.
 
 ### Find SDK assertions
 

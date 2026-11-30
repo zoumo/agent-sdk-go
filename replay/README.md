@@ -20,7 +20,7 @@ Replay 录制原生 Agent 协议，并用录制回放协议，供 SDK 测试使�
 
 导入 `github.com/zoumo/agent-sdk-go/replay`，用 `Fixture.StartMockAgent` 在 Go 测试中回放。
 准备 fixture、启动、半关闭与收尾顺序见[Go 库回放合同](../harness/modules/replay/mock.md#启动-handle)。
-公开类型和函数见[根包源码](library.go)。
+从仓库根目录运行 `go run ./replay/examples/execution-report FIXTURE_DIR EXECUTION_ID`，可查看已有执行及各连接的状态。[示例源码](examples/execution-report/main.go)
 
 <a id="独立构建与离线测试"></a>
 <a id="构建交付与消费者"></a>

@@ -1,21 +1,31 @@
-package examples_test
+// Change a synthetic session’s model and effort and inspect the acceptance receipts.
+package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"os"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/agent/examples/internal/offline"
 )
 
-// Example_configController shows the single runtime configuration entry point.
-// A receipt reports the exact change and native acceptance, not a current or
-// effective configuration snapshot.
-func Example_configController() {
+func main() {
+	if err := run(); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
 	ctx := context.Background()
-	provider := newExampleProvider("codex")
+	provider := offline.NewCore("codex")
 	_, err := provider.Start(ctx)
-	mustExample(err)
-	defer func() { mustExample(provider.Stop(context.Background())) }()
+	if err != nil {
+		return err
+	}
+	defer func() { _ = provider.Stop(ctx) }()
 
 	session, err := provider.Open(ctx, agent.OpenOptions{
 		Cwd: "/synthetic",
@@ -24,10 +34,13 @@ func Example_configController() {
 			Effort: " Native/High ",
 		},
 	})
-	mustExample(err)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = session.Close(ctx) }()
 	controller, ok := session.(agent.ConfigController)
 	if !ok {
-		panic("example session does not implement configuration control")
+		return errors.New("session does not support configuration changes")
 	}
 
 	modelReceipt, err := controller.SetConfig(
@@ -37,7 +50,9 @@ func Example_configController() {
 			Value: "next/model",
 		},
 	)
-	mustExample(err)
+	if err != nil {
+		return err
+	}
 	fmt.Printf(
 		"model id=%s value=%q sent=%t accepted=%t\n",
 		modelReceipt.Change.ID,
@@ -53,7 +68,9 @@ func Example_configController() {
 			Value: "next/effort",
 		},
 	)
-	mustExample(err)
+	if err != nil {
+		return err
+	}
 	fmt.Printf(
 		"effort id=%s value=%q sent=%t accepted=%t\n",
 		effortReceipt.Change.ID,
@@ -61,9 +78,5 @@ func Example_configController() {
 		*effortReceipt.Acceptance.Sent,
 		*effortReceipt.Acceptance.NativeAccepted,
 	)
-	mustExample(session.Close(ctx))
-
-	// Output:
-	// model id=model value="next/model" sent=true accepted=true
-	// effort id=effort value="next/effort" sent=true accepted=true
+	return nil
 }

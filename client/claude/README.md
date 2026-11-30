@@ -24,6 +24,9 @@ its account. Then follow these steps.
 3. Call `Open` to start the process, then call `Submit` to write the input.
 4. Call `Receive` to read events. Examine the native result for the main session.
 
+To stream a live reply, run `go run ./client/claude/examples/observe-turn /path/to/claude 'Say hello'`.
+To see how to deny incoming tool requests, run `go run ./client/claude/examples/deny-request /path/to/claude 'List the files using Bash'`.
+
 Running the following program uses the configured account and may execute model
 work. It prints the local write receipt, the native event types, and the main result. If
 Claude requests a decision, the example exits and releases the Session. In an

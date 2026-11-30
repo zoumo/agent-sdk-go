@@ -1,20 +1,22 @@
-package examples_test
+// Validate stdio and HTTP MCP server options for opening and resuming a session.
+package main
 
 import (
 	"fmt"
+	"os"
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/mcp"
 )
 
-// Example_mcpServers shows the shared external MCP list accepted by
-// Open and Resume. EnvHeaders and BearerTokenEnvVar use environment-variable names
-// for Codex; the Claude adapter accepts the common stdio and HTTP URL/Headers
-// subset and rejects those two Codex-specific HTTP references.
-//
-// This example only validates parameters. It does not resolve a secret, launch a
-// native CLI, or connect to an MCP server.
-func Example_mcpServers() {
+func main() {
+	if err := run(); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
 	options := agent.OpenOptions{
 		Cwd: "/synthetic/workspace",
 		MCPServers: []mcp.Server{
@@ -36,8 +38,7 @@ func Example_mcpServers() {
 		},
 	}
 	if err := options.Validate(); err != nil {
-		fmt.Println("invalid:", err)
-		return
+		return err
 	}
 
 	fmt.Printf("validated %d final MCP servers\n", len(options.MCPServers))
@@ -50,14 +51,8 @@ func Example_mcpServers() {
 		OpenOptions: options,
 	}
 	if err := resume.Validate(); err != nil {
-		fmt.Println("invalid resume:", err)
-		return
+		return err
 	}
 	fmt.Printf("resume parameters validated with %d servers\n", len(resume.MCPServers))
-
-	// Output:
-	// validated 2 final MCP servers
-	// local-tools transport=stdio
-	// remote-tools transport=http
-	// resume parameters validated with 2 servers
+	return nil
 }

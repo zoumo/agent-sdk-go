@@ -138,7 +138,7 @@ source = pathlib.Path(sys.argv[1])
 # Compile consumer copies of the fetched module's public examples, excluding
 # example tests and all examples that import implementation-only packages.
 for name, relative in (
-    ('codex-api', 'client/codex/examples/apiusage/usage.go'),
+    ('codex-api', 'client/codex/examples/apiusage/main.go'),
     ('codex-observe', 'client/codex/examples/observe-turn/main.go'),
     ('codex-resume', 'client/codex/examples/resume-thread/main.go'),
     ('codex-history', 'client/codex/examples/history-query-offline/main.go'),

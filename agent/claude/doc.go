@@ -12,7 +12,9 @@
 // CLI version and the requested saved transcript under Config.ConfigDir, then
 // confirms the live identity with a read-only get_status probe and rechecks the
 // same transcript file. Caller hooks remain unchanged; later init must match.
-// Saved replay material is not converted into live events.
+// ResumeWithReplay additionally returns a one-shot reader of the retained
+// main transcript. Drain the live stream concurrently and wait for the
+// history read to succeed before submitting input on the returned Session.
 // Session launches enable the CLI's SDK session-state notifications unless the
 // effective process environment already selects that variable.
 //

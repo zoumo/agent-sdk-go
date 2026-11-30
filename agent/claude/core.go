@@ -114,7 +114,7 @@ func (p *Core) OpenWithPermissions(
 	env := effectiveProcessEnvironment(p.config.Env, options.ProcessEnv)
 	return p.openLifecycle(ctx, func(ctx context.Context) (*session, error) {
 		if p.newSessionID == nil {
-			return p.openNativeSession(ctx, options, permissions, "", "", mcpServers, env, true)
+			return p.openNativeSession(ctx, options, permissions, "", "", mcpServers, env, true, nil)
 		}
 		sessionID, err := p.newSessionID()
 		if err != nil || sessionID == "" {
@@ -125,7 +125,7 @@ func (p *Core) OpenWithPermissions(
 				err,
 			)
 		}
-		return p.openNativeSession(ctx, options, permissions, "", sessionID, mcpServers, env, false)
+		return p.openNativeSession(ctx, options, permissions, "", sessionID, mcpServers, env, false, nil)
 	})
 }
 
@@ -148,6 +148,15 @@ func (p *Core) ResumeWithPermissions(
 	ctx context.Context,
 	options agent.ResumeOptions,
 	permissions Permissions,
+) (agent.Session, error) {
+	return p.resume(ctx, options, permissions, nil)
+}
+
+func (p *Core) resume(
+	ctx context.Context,
+	options agent.ResumeOptions,
+	permissions Permissions,
+	history *replayAttachment,
 ) (_ agent.Session, err error) {
 	ctx, observation := p.telemetry.Begin(ctx, telemetry.Resume)
 	defer func() { observation.End("", err) }()
@@ -177,6 +186,12 @@ func (p *Core) ResumeWithPermissions(
 		return nil, err
 	}
 	env := effectiveProcessEnvironment(p.config.Env, options.ProcessEnv)
+	if history != nil {
+		env, err = replayEnvironment(env, p.config.ConfigDir)
+		if err != nil {
+			return nil, err
+		}
+	}
 	return p.openLifecycle(ctx, func(ctx context.Context) (*session, error) {
 		return p.openNativeSession(
 			ctx,
@@ -187,6 +202,7 @@ func (p *Core) ResumeWithPermissions(
 			mcpServers,
 			env,
 			false,
+			history,
 		)
 	})
 }
@@ -217,6 +233,7 @@ func (p *Core) openNativeSession(
 	mcpServers []mcp.Server,
 	env []string,
 	claim bool,
+	history *replayAttachment,
 ) (*session, error) {
 	nativeOptions := p.nativeOptions(
 		options.Cwd,
@@ -243,6 +260,11 @@ func (p *Core) openNativeSession(
 			SessionID: resumeID, OpenOptions: options,
 		}, env)
 		if err != nil {
+			return nil, err
+		}
+	}
+	if history != nil {
+		if err := history.prepare(ctx, resume.target); err != nil {
 			return nil, err
 		}
 	}
@@ -328,6 +350,9 @@ func (p *Core) openNativeSession(
 	)
 	if err != nil {
 		return nil, abortAfterOpenFailure(native, err)
+	}
+	if history != nil {
+		history.reader = history.bind(created)
 	}
 	return created, nil
 }

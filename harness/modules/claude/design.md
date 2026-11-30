@@ -15,7 +15,7 @@ Claude adapter 将一个原生 Claude Session 暴露为一个 `agent.Session`。
 | 观察 | 消息与思考按可识别的原生 content block 交付；一次 response 可以产生多条完整事件。每个工具结果与原调用关联。[实时条目身份](item-identity.md) · [工具身份映射](../agent/events.md#provider-映射) |
 | 回答或关闭 | adapter 将原请求绑定到不透明的交互引用。URL 交互在同一 Session 和 MCP 服务的原生完成通知到达后结算；等待期间关闭 Session 会使请求过期。[交互与回答权限](../agent/design.md#交互与回答权限) |
 
-恢复后的实时流只交付当前附着的新观察。调用方需要保存记录时，可在原生层独立查询 transcript。
+恢复后的实时流只交付当前附着的新观察。调用方可通过 `ResumeWithReplay` 消费同一附着的历史，也可在原生层独立查询 transcript。[统一历史读取合同](../agent/design.md) · [原生主链选择](../client/history-query.md)
 
 ## 身份确认
 
@@ -40,3 +40,12 @@ Claude adapter 将一个原生 Claude Session 暴露为一个 `agent.Session`。
 | 恢复后漂移 | 身份确认后 transcript 被替换、Path 或文件身份变化、coverage 不完整或 cwd 变化时，以 `native_rejected` 关闭进程且不返回 Session。 |
 | 版本门禁 | 版本查询无法执行时返回 `unavailable`，结果不是稳定 CLI >= 2.1.293 时返回 `unsupported`；新建和恢复均在启动 Session 进程前失败。 |
 | 调用方 Hooks | 原样保留调用方 hooks JSON，不追加 SDK 私有 matcher；原生可选 SessionStartProbe 的独立合同不变。 |
+
+## 恢复并读取保留的主链
+
+`ResumeWithReplay` 使用普通恢复的身份确认和进程清理流程，并在启动前对指定项目执行一次有界的 `GetSessionMessages` 查询。CLI 与查询使用同一个绝对配置目录。显式指定的进程配置目录与查询目录冲突时，操作失败。返回的 `HistoryReader.Source().Native` 提供 `id`、`cwd`、`configDir` 和 transcript 的绝对 `path`。
+
+- **范围与结束条件。** 范围为 `all_retained_main_history`。沿原生选出的主链与工具关联正序交付。压缩边界的 `parentUuid` 为空时，首条可见记录可以是带 `isCompactSummary` 的 user 消息。保留摘要文本和原始标记。读取上限为 10,000 条可见消息，并沿用原生文件大小、行数和记录数限制。空链成功返回。
+- **身份与内容。** 每个可见 block 保留记录 UUID、父 UUID、完整 JSONL 记录和可用的原生时间。文本与思考优先采用可证明的 response ID 与 block index。envelope 的 `apiBlockIndex` 是本条记录的起始坐标，block 自带坐标时须一致。缺少坐标或 response ID 的历史使用记录 UUID 与 block 序号。空文本、签名和隐藏思考不产生可见文本。已中止的 assistant 记录、无效坐标和无法转换的内容导致读取失败。
+- **工具关联。** 工具使用 `tool_use.id`，结果须引用保留主链上唯一且尚未结算的调用。调用状态记为 `unknown`，仅在存在结果时交付完成或失败。结果按 `is_error`、`truncated` 及 block 的 `content` 报告状态和保留范围。区分输出缺失、显式 null、空字符串及空数组。其他原生字段保存在记录原文中。
+- **验证与交付。** 读取开始时复核恢复前的有序记录。各页核对源文件身份、完整扫描范围和原始记录，交付结束后再次核对全部保留记录。成功结果的 `verification` 为 `ordered_raw_uuid_revalidation`，元数据给出扫描次数、字节数、行数和记录数。独立读取只能发现观察到的变化，`atomic` 为 false。出现漂移、取消或消费者错误时，调用方保有 Session 以及已消费的前缀。

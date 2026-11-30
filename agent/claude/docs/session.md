@@ -12,7 +12,13 @@ tags: [claude, session, unified-agent]
 
 ## 恢复身份
 
-构造 Claude Core 时提供绝对的 `ConfigDir`，并让原生 CLI 使用同一配置树。先启动 Core，再将保存的 Session ID 和绝对工作目录传给 `Core.Resume`。SDK 需要稳定版 Claude CLI 2.1.293 或更高版本。恢复成功后从新 Session 取流；读取旧消息请使用原生历史查询。[身份确认](../../../harness/modules/claude/design.md#身份确认) · [历史查询](../../../harness/modules/client/history-query.md)
+构造 Claude Core 时提供绝对的 `ConfigDir`，并让原生 CLI 使用同一配置树。先启动 Core，再将保存的 Session ID 和绝对工作目录传给 `Core.Resume`。SDK 需要稳定版 Claude CLI 2.1.293 或更高版本。恢复成功后从新 Session 取流。独立浏览旧消息时可使用原生历史查询。[身份确认](../../../harness/modules/claude/design.md#身份确认) · [历史查询](../../../harness/modules/client/history-query.md)
+
+## 在同一次附着上读取历史
+
+调用 `Core.ResumeWithReplay(ctx, options)`，从返回的 Session 建立实时消费者。读取句柄的 `Source().Native` 可解码为 `agentclaude.HistorySource`，其中的 `ID` 和 `Cwd` 可用于保存恢复材料。调用 `reader.Read(ctx, consume)` 按顺序接收保留内容。成功后可在同一 Session 提交新输入。消费函数返回的第一个错误原样传回。失败后由调用方关闭 Session。[回放范围与结束条件](../../../harness/modules/claude/design.md#恢复并读取保留的主链)
+
+运行 `mise run sdk:test:component-integration` 可验证受控 Claude 对端与保存的 JSONL 主链，包括压缩、文件身份、分页漂移和消费失败。
 
 ## 恢复身份验收
 

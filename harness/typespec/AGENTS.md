@@ -17,7 +17,7 @@ status: stable
 
 Markdown 模块设计补充身份归属、排序、结算和跨字段校验。TypeSpec 表达逻辑接口和已经定义的 JSON 值；它不指定网络传输。变更原生协议时，查阅相应提供方的来源与兼容合同。[Claude](../modules/claude/native-protocol.md) · [Codex](../modules/codex/native-protocol.md) · [Pi](../modules/pi/native-protocol.md)
 
-修改引用后，在仓库根执行 `mise run validate-harness` 检查引用边界。修改类型声明后，使用 TypeSpec 1.17.0 验证所有导入，把警告视为错误，并禁用生成输出。
+修改 Markdown 引用时执行 [harness 引用检查](../AGENTS.md#okf-文档与引用)。修改类型声明后，使用 TypeSpec 1.17.0 验证所有导入，把警告视为错误，并禁用生成输出。
 
 ```sh
 npm exec --yes --package=@typespec/compiler@1.17.0 -- tsp compile harness/typespec/main.tsp --no-emit --warn-as-error

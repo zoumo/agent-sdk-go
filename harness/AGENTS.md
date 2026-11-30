@@ -3,6 +3,11 @@ type: Agent Instructions
 title: SDK harness 维护规则
 description: 规定设计的权威来源、agent 的写入授权、合同表达和验收边界。
 status: stable
+sources:
+  - id: okf
+    resource: https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md
+    title: Open Knowledge Format v0.3
+generated: { by: "codex/gpt-6", at: "2026-11-30T13:37:52Z" }
 ---
 
 # SDK harness 维护规则
@@ -11,7 +16,7 @@ status: stable
 
 [harness 索引](index.md)是本仓设计的权威入口。先读所属模块的设计，再读它引用的 TypeSpec。模块正文定义责任、行为、失败语义和验收条件；TypeSpec 精确定义操作、输入输出和事件分支。两者必须一致。
 
-harness 应可独立阅读。所有文档链接、图片、来源元数据和合同导入都必须留在本目录内。正文可以给出原生协议名称、版本、消息和材料身份，读者无需打开上游资料即可理解 SDK 的设计。禁止引用实现代码、测试、仓内其他文档或外部页面来定义行为。使用指南、实现证据和验证报告可从外部指向本目录。
+SDK 定义的公共行为、类型和验收条件写在所属模块内。涉及上游协议时，可用外部链接标明依据，并写清 SDK 接受的版本、消息与兼容范围。下游项目直接引用相应的 SDK 合同。使用指南、实现证据和验证报告留在 harness 外。
 
 代码和测试用于检查实现是否符合设计。发现差异时，向负责人说明规则、观察和影响。待决事项保持待决；不得按当前实现反写合同。
 
@@ -28,4 +33,14 @@ harness 应可独立阅读。所有文档链接、图片、来源元数据和合
 
 ## 合同维护
 
-同一项规则在 harness 内只维护一份正文。修改公共行为时，同时核对操作签名、值类型、顺序、失败与验收场景。TypeSpec 变更遵循[合同维护规则](typespec/AGENTS.md)。修改文档或合同引用后，从仓库根运行 `mise run validate-harness`。编译检查结构，语义核对还需覆盖类型可以表达而行为合同禁止的组合。具体执行结果留在本目录之外。
+同一项规则在 harness 内只维护一份正文。修改公共行为时，同时核对操作签名、值类型、顺序、失败与验收场景。TypeSpec 变更遵循[合同维护规则](typespec/AGENTS.md)。编译检查类型结构，语义核对还需覆盖类型可以表达而行为合同禁止的组合。具体执行结果留在本目录之外。
+
+## OKF 文档与引用
+
+本目录采用 Open Knowledge Format 0.3。[^okf] 根 `index.md` 保留 bundle 元数据，子目录索引和 `log.md` 使用无 frontmatter 的 Markdown。更新记录按 `YYYY-MM-DD` 分组，最新日期在前。概念页以 YAML 映射开头，必须有非空的 `type`。本仓还为概念页填写 `title`、`description` 和 `status`。修改已有元数据时保留未知字段。TypeSpec 和图片作为附件维护。
+
+本地引用须落在 harness 内。相对路径以当前文档所在目录为起点，以 `/` 开头的路径以 harness 根目录为起点。正文优先用相对链接，便于在仓库页面直接打开。来源可以填写外部 URI。
+
+在仓库根运行 `mise run validate-harness`，检查 harness 下 Git 已跟踪和未忽略的新增 Markdown 文件。检查范围是正文和来源元数据中的本地引用是否越界。外部链接和目录内尚未创建的目标都可通过。TypeSpec 导入随合同编译验证。
+
+[^okf]: Open Knowledge Format v0.3，第 3、4、6、8、9 节。

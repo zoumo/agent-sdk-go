@@ -35,7 +35,7 @@ The [test layer design](../harness/principles/testing.md) defines each level and
 | The first three levels for one product | `mise run sdk:test` or `mise run replay:test` |
 | The first three levels for both products | `mise run test` |
 | The same offline selection with the race detector | `mise run test:race` |
-| Harness document references and TypeSpec import boundaries | `mise run validate-harness` |
+| Local reference boundaries in Git-tracked and non-ignored untracked harness Markdown files | `mise run validate-harness` |
 | Source checks, normal tests, and builds | `mise run check` |
 | Replay source contracts and documentation links | `mise run replay:check:source` |
 

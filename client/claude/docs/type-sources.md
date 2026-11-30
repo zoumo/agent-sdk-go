@@ -1,5 +1,7 @@
 # Type sources and license review
 
+The [native protocol design](../../../harness/modules/native-protocol/design.md) defines how provider inputs are selected and maintained.
+
 The Go client uses the following sources for protocol types, wire semantics and
 history queries. The SDK owns its codecs and synthetic fixtures. Adapted
 history algorithms retain the upstream MIT notice. [Attribution](../NOTICE)

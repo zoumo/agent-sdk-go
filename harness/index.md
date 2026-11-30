@@ -1,16 +1,19 @@
 ---
 okf_version: "0.3"
 title: Agent SDK Go Harness
-description: 统一 Agent 运行时、实时事件与 provider adapter 的模块设计入口。
+description: SDK 模块职责、接口、原生协议维护方式、Replay 架构与测试分层的权威设计。
 license: Apache-2.0
 ---
 
 # Agent SDK Go Harness
 
-| 模块 | 调用者需要了解的行为 |
-| --- | --- |
-| [统一 Agent](modules/agent/design.md) | 从 Core 创建或恢复 Session，判断输入回执，回答交互，释放原生资源。 |
-| [统一实时事件](modules/agent/events.md) | 从单个 Session 取流，识别事件与条目，消费增量和完整内容，判断流如何结束。 |
-| [Claude adapter](modules/claude/design.md) | 确认原生 Session 身份，区分原生观察与工具交互，将一个 response 的多个 block 映射为[独立条目](modules/claude/item-identity.md)。 |
+本目录是 SDK 的权威设计。模块正文规定行为和责任，配套 TypeSpec 定义可以调用的操作及其数据。修改前请读 [harness 维护规则](AGENTS.md)。
 
-[SDK 接入示例](../agent/README.md)展示完整调用顺序。查询配置和追踪时见[统一 Agent 配置、输入与验收](../agent/docs/session.md)。原生 SDK、Replay、架构决策与开发规范从[仓库文档索引](../docs/index.md)进入。
+| 设计问题 | 合同 |
+| --- | --- |
+| Core 如何创建、恢复和释放 Session？调用者如何提交输入、回答交互、确认权限？ | [统一 Agent](modules/agent/design.md) · [TypeSpec 入口](typespec/README.md) |
+| 单个 Session 的消费者如何关联事件、处理增量和确认终止？ | [统一实时事件](modules/agent/events.md) · [事件联合](modules/agent/events.tsp) |
+| Claude 的实时条目与原生 Session 如何对应？ | [Claude adapter](modules/claude/design.md) · [条目身份](modules/claude/item-identity.md) |
+| Codex、Claude 和 Pi 的原生类型从哪里来，哪些生成，哪些手工维护？ | [原生协议类型](modules/native-protocol/design.md) |
+| 谁拥有录制材料、协议回放和业务断言？一次回放怎样结束？ | [Replay 架构](modules/replay/design.md) |
+| 哪一层测试可以证明什么？ | [测试分层](principles/testing.md) |

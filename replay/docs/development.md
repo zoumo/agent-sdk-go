@@ -108,22 +108,7 @@ mise exec -- go run -tags builtin_generate ./cmd/agent-replay --check
 
 ## 测试层级
 
-Replay 的被测范围包括公开 Go 库、`agent-replay` CLI、录制材料和录放工具链。
-按被测对象和主要断言划分层级。完整流程可以使用受控 Agent。E2E 描述流程范围。
-[ISTQB CTFL v4.0.1 §2.2.1](https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf#page=29)
-
-| 层级 | 被测范围与依赖 | 时机与通过证据 |
-|---|---|---|
-| 组件测试（Component Testing） | 隔离验证严格帧匹配、哈希、材料字段、配置和历史派生规则。使用本地数据或局部替身。 | 开发和常规 CI。预期字段、边界值和错误分类通过。 |
-| 组件集成测试（Component Integration Testing） | 验证材料加载、capture、回放、进程监督和结算之间的接口。可用临时文件、本地管道、回环连接和受控子进程。公开 Go 库中的局部交接用例也归此层。 | 开发和常规 CI。核对材料、状态、EOF、退出、取消、清理和执行回执。 |
-| 系统测试（System Testing） | 从公开 Go 库或源码构建的 CLI 运行完整用户流程，例如 prepare、record、mock、export，再导入。CLI conformance 可使用受控 Agent 和合成官方 driver。 | 开发和常规 CI。通过 argv、stdio、退出码、descriptor、文件、哈希和清理结果核对流程，并确认失败时的 current recording 状态。 |
-| 系统集成测试（System Integration Testing） | 使用实际安装的官方 SDK 和 driver 执行 `official verify`，让官方客户端对接 Replay mock。显式授权后可用 `official record` 验证实际录制接点。 | 按需验证外部接点。核对实际 driver、SDK、录制和执行身份、业务报告、协议结果和清理。报告实际 Agent、模型及是否产生新录制。 |
-| 验收测试（Acceptance Testing） | 在目标平台验证候选分发包，并用独立消费者验证候选 tag。包检查解包、校验文件、启动 CLI、执行生命周期和随包 driver。消费者验证公开库 import 和 `go install`。 | PR 包门禁和 tag 发布。结果绑定候选源码、包哈希、平台或 tag。包验收带来的实际官方 driver 证据可同时支撑系统集成。 |
-
-前三层默认离线。受控对端可模拟协议和故障。实际官方验证、当前 Go SDK 仿真和真实
-Agent 联调各有自己的结论。合成材料保留 synthetic 身份。缺前置条件、跳过或未触发
-目标时报告未执行或未验证。业务条件和录制资格见[共同验收](../../docs/sdk/validation-cases.md)
-与[审核采用规则](design.md#信任与入仓)。
+Replay 各层的依赖与通过条件见[测试分层](../../harness/principles/testing.md)，材料与协议执行的归属见[Replay 架构](../../harness/modules/replay/design.md)。
 
 公开库测试使用 `replay_test` 包和公开 import。验证 EOF、退出、取消或清理时，
 启动必要的受控子进程。让受控进程使用实际 capture 或回放实现。只替换测试目标

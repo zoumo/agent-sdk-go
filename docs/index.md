@@ -21,7 +21,7 @@ license: Apache-2.0
 * [SDK 架构](../client/docs/architecture.md) - 定义原生 SDK 的共同行为、调用方职责、子 Agent 观察及取消、关闭和恢复边界。
 * [共同验收](sdk/validation-cases.md) - 说明 SDK 共同验收的用户目标、回放流程、原生适配边界及其与可执行验收矩阵的关系。
 * [Session 合同](../client/docs/session.md) - 定义原生 Session 的调用方职责、资源与状态归属、权限、事件交付和子 Agent 关系。
-* [统一 Agent 模块设计](../harness/index.md) - 定位 Core、Session、实时事件与 Claude 条目身份的合同；[配置与验收](../agent/docs/session.md)随统一包维护。
+* [统一 Agent 模块设计](../harness/index.md) - 定位 Core、Session、权限与事件合同，以及原生类型维护、Replay 架构和测试分层；[配置与验收](../agent/docs/session.md)随统一包维护。
 * [历史查询合同](../client/docs/history-query.md) - 定义 Codex 与 Claude 独立查询历史时的发现范围、metadata 及主会话与子会话内容。
 * [SDK 仿真设计](../tests/simulation/docs/design.md) - Defines how the SDK and Replay share responsibility for fixed-recording simulation, strict replay, evidence, and regression gates.
 * [SDK 测试连接 Replay](../tests/simulation/docs/library-mode.md) - Defines connection ownership, call order, and acceptance for Go SDK tests that use Replay for in-process replay.

@@ -1,5 +1,7 @@
 # Pinned protocol provenance
 
+The [native protocol design](../../../../harness/modules/native-protocol/design.md) defines how provider inputs are selected and maintained.
+
 The [canonical compatibility record](../../README.md#compatibility) distinguishes
 implementation from test evidence. Its complete machine-readable matrix is
 [capabilities.json](capabilities.json). All source records in

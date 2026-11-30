@@ -7,6 +7,8 @@ tags: [architecture, fixture, recording, replay]
 
 # agent-replay 工具设计
 
+[Replay 权威架构](../../harness/modules/replay/design.md)定义材料、执行与验证的归属。本页补充工具入口、材料布局和操作细节。
+
 `agent-replay` 是面向多语言 SDK 的独立录制与回放工具。它维护 case、
 官方 driver、录制材料、固定索引和内置快照；SDK 业务测试由消费者自己编排。
 

@@ -23,9 +23,7 @@ mise install
 mise exec -- go mod download
 ```
 
-The [SDK testing standards](testing-standards.md) and
-[Replay development standards](../replay/docs/development.md#测试层级) define
-each test level and its pass criteria.
+The [test layer design](../harness/principles/testing.md) defines each level and its pass criteria for both SDK and Replay.
 
 ## Run the offline checks
 

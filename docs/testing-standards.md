@@ -1,8 +1,8 @@
 ---
 type: Development Standard
-title: SDK 测试规则
+title: SDK testing standards
 status: stable
-description: "Defines test layers, isolation requirements, and the evidence that Go tests must provide for SDK acceptance."
+description: "Defines test authoring rules, isolation requirements, and the evidence that Go tests must provide for SDK acceptance."
 tags: [testing, acceptance, development]
 sources:
   - id: acceptance-guide
@@ -15,20 +15,15 @@ sources:
 
 # Testing standards
 
-Apply these rules to Go tests and generated Go tests. Execution commands and
-validation results are maintained separately and must reference these rules.
-Map each acceptance target to native evidence and public SDK checks. Report
-the outcomes from the corresponding test runs. [SDK acceptance guide](../harness/acceptance/validation-cases.md)
+Apply these rules to Go tests and generated Go tests. Execution commands live in
+the [test execution guide](testing.md); the five SDK and Replay test layers,
+their pass criteria, and [evidence attribution](../harness/principles/testing.md#证据如何归属)
+(separating source recordings, official driver replay, current SDK simulation,
+and real Agent probes) are defined in the [test layer design](../harness/principles/testing.md).
+Map each acceptance target to native evidence and public SDK checks following the
+[SDK acceptance guide](../harness/acceptance/validation-cases.md).
 
-## 测试层级
-
-[SDK 与 Replay 的测试分层](../harness/principles/testing.md)定义五个层级的被测对象、依赖和通过条件。执行命令见[测试指南](testing.md)。
-
-## 录制与仿真证据
-
-按[证据归属](../harness/principles/testing.md#证据如何归属)分别报告源录制、官方 driver 回放、当前 SDK 仿真和当前真实 Agent 接点。SDK 的用户目标与断言见[共同验收](../harness/acceptance/validation-cases.md)。
-
-## 测试编写规则
+## Test authoring rules
 
 - Use `github.com/stretchr/testify/assert` and `require` for assertions. Use
   `require` when later steps depend on the check; use `assert` for independent
@@ -54,9 +49,9 @@ the outcomes from the corresponding test runs. [SDK acceptance guide](../harness
 - Change the generator for generated tests, then regenerate and verify. Preserve
   every schema case and its native type/data; do not hand-edit only the output.
 - Keep explicitly enabled real CLI/agent checks under the tested client or adapter
-  in its `tests/e2e` directory.
-  Retain opt-in gates and default skips. Document initialization/transport-only
-  probes accurately; the directory name does not prove full model/task coverage.
+  in its `tests/e2e` directory. Retain opt-in gates and default skips. Document
+  initialization/transport-only probes accurately; the directory name does not
+  prove full model/task coverage.
 - Keep capability, source inspection, offline/synthetic tests and real recording
   evidence separate. A skipped live check is not a live pass. Default tests and
   CI do not run real agents or collect recordings.

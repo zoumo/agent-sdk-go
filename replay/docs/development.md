@@ -84,7 +84,7 @@ mise exec -- go run -tags builtin_generate ./cmd/agent-replay --check
 
 ## 编码约定
 
-通用编码规范、包可见性、lint 约束与日志/stdout 分离规则遵循仓库[开发规范](../../docs/architecture.md)。
+通用编码规范、包可见性、lint 约束与日志/stdout 分离规则遵循仓库[开发规范](../../docs/architecture.md#coding-conventions)。
 
 ## 测试层级
 
@@ -112,7 +112,7 @@ CLI 模式、版本和外部目录 smoke。
 
 ### 测试编写
 
-Go 测试断言、`testify/suite` 使用、并发清理、生成器回测与证据分离规则遵循仓库[测试规范](../../docs/testing-standards.md)。
+Go 测试断言、`testify/suite` 使用、并发清理、生成器回测与证据分离规则遵循仓库[测试规范](../../docs/testing-standards.md#test-authoring-rules)。
 
 ### 环境与结果
 

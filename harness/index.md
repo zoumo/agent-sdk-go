@@ -11,13 +11,13 @@ license: Apache-2.0
 
 ## 统一 Agent
 
-* [统一 Agent 的 Core 与 Session](modules/agent/design.md) - 定义 Core 与 Session 的生命周期、权限预设、输入回执、回答权及与宿主的边界。
+* [统一 Agent 的 Core 与 Session](modules/agent/design.md) - 定义 Core 与 Session 的生命周期、显式历史回放、权限预设、输入回执、回答权及与宿主的边界。
 * [统一 Session 配置与提交追踪](modules/agent/session-options.md) - 定义打开、恢复和更新 Session 时的配置合成、原生映射、回执与提交追踪。
-* [统一实时事件](modules/agent/events.md) - 定义单 Session 实时流的交付、终止、事件身份、内容与工具语义。
+* [统一事件](modules/agent/events.md) - 定义单 Session 实时流、历史回放流的交付、终止、事件身份、内容与工具语义。
 * [Claude 统一适配器](modules/claude/design.md) - 定义 Claude adapter 与原生 Session 之间的身份、实时观察和回答权限边界。
 * [Claude 实时条目身份](modules/claude/item-identity.md) - 说明原生 response、content block 和工具标识如何关联统一流里的增量和完整事件。
 * [Core 与 Session 接口](modules/agent/core.tsp) - 声明 Core 和 Session 的操作与回执。
-* [事件联合](modules/agent/events.tsp) - 声明实时事件信封与各类 payload。
+* [事件联合](modules/agent/events.tsp) - 声明实时和显式回放的事件信封与各类 payload。
 * [实时事件与内容块示例](modules/agent/event-examples.tsp) - 展示各分支的完整值。
 
 ## 原生客户端与协议

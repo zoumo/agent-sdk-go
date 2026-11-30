@@ -127,12 +127,7 @@ func (s *session) project(native pi.Event) ([]agent.Event, error) {
 			if native.Type == "tool_execution_end" {
 				payloads = append(payloads, s.toolInteractionClosure(f.ToolCallID, f.ToolName, f.Result, f.IsError, f.DurationMs)...)
 			}
-			kind, known := toolKind(f.ToolName)
-			provider := agent.ToolProviderAgent
-			if isMCPTool(f.ToolName) {
-				kind, known = agent.ToolKindOther, true
-				provider = agent.ToolProviderMCP
-			}
+			kind, provider, known := piToolIdentity(f.ToolName)
 			if !known || f.ToolCallID == "" {
 				break
 			}
@@ -262,6 +257,14 @@ func messagePayloads(role, id string, raw json.RawMessage) ([]agent.Payload, boo
 		result = append(result, agent.UserMessage{MessageID: id, Content: userContent})
 	}
 	return result, complete
+}
+
+func piToolIdentity(name string) (agent.ToolKind, agent.ToolProvider, bool) {
+	if isMCPTool(name) {
+		return agent.ToolKindOther, agent.ToolProviderMCP, true
+	}
+	kind, known := toolKind(name)
+	return kind, agent.ToolProviderAgent, known
 }
 
 // Pi's built-in tool names have known actions. Extension and MCP tools

@@ -3,6 +3,7 @@ package agentcodex
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"maps"
 	"slices"
 
@@ -204,7 +205,20 @@ func (p *Core) ResumeWithPermissions(
 	ctx context.Context,
 	options agent.ResumeOptions,
 	permissions Permissions,
-) (_ agent.Session, err error) {
+) (agent.Session, error) {
+	resumed, err := p.resume(ctx, options, permissions, nil)
+	if err != nil {
+		return nil, err
+	}
+	return resumed, nil
+}
+
+func (p *Core) resume(
+	ctx context.Context,
+	options agent.ResumeOptions,
+	permissions Permissions,
+	history *replayAttachment,
+) (_ *session, err error) {
 	ctx, observation := p.telemetry.Begin(ctx, telemetry.Resume)
 	defer func() { observation.End("", err) }()
 	if err := options.Validate(); err != nil {
@@ -226,6 +240,11 @@ func (p *Core) ResumeWithPermissions(
 		ctx context.Context,
 		client *codex.Client,
 	) (*session, error) {
+		if history != nil {
+			if err := history.beforeResume(ctx, client, options); err != nil {
+				return nil, err
+			}
+		}
 		native, err := codex.Open(ctx, codex.SessionOptions{
 			Client:     client,
 			MCPServers: mcpServers,
@@ -255,7 +274,17 @@ func (p *Core) ResumeWithPermissions(
 				return nil, abortPermissionMismatch(native)
 			}
 		}
-		return newSession(p, native, features), nil
+		created := newSession(p, native, features)
+		if history != nil {
+			if err := history.afterResume(ctx, created); err != nil {
+				if closeErr := native.Abort(); closeErr != nil {
+					return nil, adapterError(agent.ErrorOutcomeUnknown, agent.ErrorReasonForCode("close", agent.ErrorOutcomeUnknown),
+						"failed to release resumed Codex session", errors.Join(err, closeErr))
+				}
+				return nil, err
+			}
+		}
+		return created, nil
 	})
 	if err != nil {
 		return nil, err

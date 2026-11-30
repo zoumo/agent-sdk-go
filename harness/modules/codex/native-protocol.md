@@ -22,3 +22,12 @@ status: stable
 ## 升级验收
 
 登记新提交、材料摘要及许可。比较稳定与实验导出中的增删和变更，核对方法覆盖与生成差异，对缺省、空值和未知分支执行往返检查。用固定录制核对请求、反向回答及通知的顺序。声明服务器行为时，须给出相应 CLI 或远端目标与传输场景。[测试分层](../../principles/testing.md)
+
+## 附着历史读取
+
+`ResumeWithReplay` 使用已启动 Core 的同一连接。恢复前读 metadata，验证指定 ID、cwd、持久主 thread、来源和初始化 home 范围。冷恢复允许 notLoaded 转为 idle 及其已知的加载字段变化。恢复后确认原生响应和 metadata 对应同一来源。返回的来源对象保留 nativeHome 和恢复后的 thread，供宿主保存恢复材料。
+
+- 分页源提供 `itemsBackwardsCursor` 时，从该游标降序读一条以定位包含的上界，再按原生升序读取。正向读取遇到相同 turn ID 和 item ID 时，先核对完整原生条目，含扩展字段。一致时交付该条目并结束。内容变化时立即失败，消费者只保留此前已交付的前缀。游标无法解析、分页失败或在到达上界前耗尽均失败。显式 null 表示分页源无保留条目。
+- 缺少游标，或源未声明分页模式且游标为 null 时，以 full 视图升序分页枚举已结算的 turns 及其 items。每级分页以显式 null 证明结束，重复、空或缺失游标失败。第二次读取核对有序页面及扩展字段。明确的 legacy 源通过两次包含 turns 的完整 thread/read 核实有序内容。
+- 读取完成前再核对 thread metadata。接纳记录的范围限于保留的 userMessage、agentMessage、reasoning、commandExecution、mcpToolCall 和 dynamicToolCall。contextCompaction 作为原生控制证据，其余缺少转换的内容导致读取失败。
+- 单条记录的原生 JSON 为 ThreadItemEntry，legacy 读取用原生 turn ID 和原生 item 组成同一结构。记录附带分页、原生 home 及时间来源。存在时优先使用 completedAtMs，其次使用 startedAtMs。保留内容与摘要两种 reasoning 表达的原文。工具调用与结果共享 item ID，按保存的状态和输出生成。

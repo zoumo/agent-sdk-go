@@ -20,6 +20,9 @@
 // An Inject receipt reports command admission. Read native history or events to
 // observe when Pi appends the context.
 //
+// ResumeWithReplay delivers the attached session's active branch and a replay
+// completion event before live events on the same stream.
+//
 // To select a model, set Config.Provider and pass the model ID in
 // agent.OpenOptions.Config. If the initial model is omitted, Pi selects its
 // default. Config.Provider also supplies the provider for runtime model changes.
@@ -41,6 +44,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/agent/internal/corelease"
+	"github.com/zoumo/agent-sdk-go/agent/internal/historyreader"
 	"github.com/zoumo/agent-sdk-go/agent/internal/telemetry"
 	"github.com/zoumo/agent-sdk-go/client/pi"
 )
@@ -129,7 +133,11 @@ func (p *Core) Open(ctx context.Context, options agent.OpenOptions) (agent.Sessi
 
 // OpenWithOptions starts a Pi session with additional per-session settings.
 func (p *Core) OpenWithOptions(ctx context.Context, options agent.OpenOptions, piOptions SessionOptions) (agent.Session, error) {
-	return p.attach(ctx, options, piOptions, "", telemetry.Open)
+	s, err := p.attach(ctx, options, piOptions, "", telemetry.Open, nil)
+	if err != nil {
+		return nil, err
+	}
+	return p.exposeSession(s), nil
 }
 
 func (p *Core) Resume(ctx context.Context, options agent.ResumeOptions) (agent.Session, error) {
@@ -138,13 +146,21 @@ func (p *Core) Resume(ctx context.Context, options agent.ResumeOptions) (agent.S
 
 // ResumeWithOptions starts Pi for an exact persisted session with new settings.
 func (p *Core) ResumeWithOptions(ctx context.Context, options agent.ResumeOptions, piOptions SessionOptions) (agent.Session, error) {
+	s, err := p.resume(ctx, options, piOptions, nil)
+	if err != nil {
+		return nil, err
+	}
+	return p.exposeSession(s), nil
+}
+
+func (p *Core) resume(ctx context.Context, options agent.ResumeOptions, piOptions SessionOptions, history *agent.HistorySource) (*session, error) {
 	if err := options.Validate(); err != nil {
 		return nil, err
 	}
-	return p.attach(ctx, options.OpenOptions, piOptions, options.SessionID, telemetry.Resume)
+	return p.attach(ctx, options.OpenOptions, piOptions, options.SessionID, telemetry.Resume, history)
 }
 
-func (p *Core) attach(ctx context.Context, options agent.OpenOptions, piOptions SessionOptions, resumeID string, op telemetry.Operation) (_ agent.Session, err error) {
+func (p *Core) attach(ctx context.Context, options agent.OpenOptions, piOptions SessionOptions, resumeID string, op telemetry.Operation, history *agent.HistorySource) (_ *session, err error) {
 	ctx, observation := p.telemetry.Begin(ctx, op)
 	defer func() { observation.End("", err) }()
 	if err := options.Validate(); err != nil {
@@ -212,7 +228,11 @@ func (p *Core) attach(ctx context.Context, options agent.OpenOptions, piOptions 
 			return nil, errors.Join(alreadyAttached(), native.CloseAndDiscard(), extension.remove())
 		}
 		attached = true
-		return newSession(p, native, options.Features.RestrictLocalTools, extension), nil
+		s := newSession(p, native, options.Features.RestrictLocalTools, extension)
+		if history != nil {
+			s.stream.EnableReplay(*history, historyreader.Events(s.ID(), s.readHistory))
+		}
+		return s, nil
 	})
 	if err != nil {
 		return nil, err
@@ -220,10 +240,14 @@ func (p *Core) attach(ctx context.Context, options agent.OpenOptions, piOptions 
 	// A process that exited during the handshake can finish observation immediately.
 	// Register its lease before starting observation and its release hook.
 	go attached.observe()
-	if p.config.EnableInject {
-		return &injectSession{session: attached}, nil
-	}
 	return attached, nil
+}
+
+func (p *Core) exposeSession(s *session) agent.Session {
+	if p.config.EnableInject {
+		return &injectSession{session: s}
+	}
+	return s
 }
 
 func (p *Core) processEnvironment(overlay map[string]string) []string {

@@ -146,7 +146,7 @@ go_component_integration() {
     "${client_claude_components[@]}" "${client_codex_components[@]}" "${simulation_exceptions[@]}"
   offline_go_test_selected "$offline_test_timeout" -skip "${agent_claude_components[@]}"
   offline_go_test_selected "$offline_test_timeout" -skip "${agent_codex_components[@]}"
-  offline_go_test "$offline_test_timeout" ./agent/pi
+  offline_go_test "$offline_test_timeout" ./agent/pi ./agent/pi/tests/componentintegration/...
   offline_go_test_selected "$offline_test_timeout" -skip "${client_claude_components[@]}"
   offline_go_test_selected "$offline_test_timeout" -skip "${client_codex_components[@]}"
   offline_go_test "$offline_test_timeout" ./agent/claude/tests/componentintegration/... ./agent/codex/tests/componentintegration/...

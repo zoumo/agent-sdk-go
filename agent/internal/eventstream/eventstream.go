@@ -27,6 +27,7 @@ type Hooks struct {
 type Stream struct {
 	hooks  Hooks
 	events queue.Queue[agent.Event]
+	replay *replay
 
 	mu              sync.Mutex
 	claimed         bool
@@ -72,21 +73,28 @@ func (s *Stream) Publish(events []agent.Event) error {
 	if len(events) == 0 {
 		return nil
 	}
-	items := make([]queue.Item[agent.Event], 0, len(events))
-	for _, event := range events {
-		items = append(items, queue.Item[agent.Event]{Value: event, Bytes: 1})
-	}
 	var recordPublication func()
 	if s.hooks.PreparePublication != nil {
 		recordPublication = s.hooks.PreparePublication(events)
 	}
-	if err := s.events.PushBatch(items); err != nil {
-		return err
+	staged, accepted := s.stageReplayLive(events)
+	if !staged {
+		if err := s.push(events); err != nil {
+			return err
+		}
 	}
-	if recordPublication != nil {
+	if (!staged || accepted) && recordPublication != nil {
 		recordPublication()
 	}
 	return nil
+}
+
+func (s *Stream) push(events []agent.Event) error {
+	items := make([]queue.Item[agent.Event], len(events))
+	for i, event := range events {
+		items[i] = queue.Item[agent.Event]{Value: event, Bytes: 1}
+	}
+	return s.events.PushBatch(items)
 }
 
 // Close waits for cleanup and reports whether cleanup had already begun.
@@ -125,6 +133,16 @@ func (s *Stream) begin(end End, observed bool) bool {
 		s.observed = true
 		s.end.Cause = end.Cause
 		close(s.observationDone)
+	}
+	if s.replay != nil && !s.replay.completed {
+		cause := end.Cause
+		switch {
+		case end.Explicit:
+			cause = &agent.Error{Code: agent.ErrorClosed, Reason: agent.ErrorReasonSessionClosed, Message: "session closed during replay"}
+		case cause == nil:
+			cause = replayInterrupted("live observation ended before replay completed")
+		}
+		s.replay.fail(cause)
 	}
 	if s.closing {
 		s.mu.Unlock()
@@ -171,5 +189,8 @@ type reader struct {
 }
 
 func (r *reader) Next(ctx context.Context) (agent.Event, error) {
+	if r.stream.replay != nil {
+		return r.stream.nextReplay(ctx)
+	}
 	return r.stream.events.Pop(ctx)
 }

@@ -108,6 +108,36 @@ union Event<Envelope extends {} = {}> {
   >,
 }
 
+/** Available only on the stream of an explicit ReplaySession. */
+union ReplayEvent {
+  live: Event,
+  history: ReplayContentEvent,
+  completed: SessionEvent<"session.replay_completed", ReplayCompletedPayload>,
+}
+
+model ReplaySource {
+  nativeRecordId: NonEmptyString;
+  nativeParentId?: NonEmptyString;
+  native: JsonValue;
+}
+
+model ReplayEnvelope {
+  replay: ReplaySource;
+}
+
+union ReplayContentEvent {
+  userMessage: ItemEvent<EventName.UserMessage, MessagePayload, ReplayEnvelope>,
+  agentMessage: ItemEvent<EventName.AgentMessage, MessagePayload, ReplayEnvelope>,
+  agentThinking: ItemEvent<EventName.AgentThinking, MessagePayload, ReplayEnvelope>,
+  toolCall: ItemEvent<EventName.ToolCall, ToolCallPayload, ReplayEnvelope>,
+  toolResult: ItemEvent<EventName.ToolResult, ToolResultPayload, ReplayEnvelope>,
+}
+
+model ReplayCompletedPayload {
+  verification: NonEmptyString;
+  meta?: JsonObject;
+}
+
 model SessionEvent<Type extends string, Payload, Envelope extends {} = {}> {
   ...Envelope;
 

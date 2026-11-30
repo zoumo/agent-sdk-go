@@ -112,9 +112,9 @@ func (p *Core) OpenWithPermissions(
 		return nil, err
 	}
 	env := effectiveProcessEnvironment(p.config.Env, options.ProcessEnv)
-	return p.openLifecycle(ctx, func(ctx context.Context) (*session, error) {
+	created, err := p.openLifecycle(ctx, func(ctx context.Context) (*session, error) {
 		if p.newSessionID == nil {
-			return p.openNativeSession(ctx, options, permissions, "", "", mcpServers, env, true)
+			return p.openNativeSession(ctx, options, permissions, "", "", mcpServers, env, true, nil)
 		}
 		sessionID, err := p.newSessionID()
 		if err != nil || sessionID == "" {
@@ -125,8 +125,12 @@ func (p *Core) OpenWithPermissions(
 				err,
 			)
 		}
-		return p.openNativeSession(ctx, options, permissions, "", sessionID, mcpServers, env, false)
+		return p.openNativeSession(ctx, options, permissions, "", sessionID, mcpServers, env, false, nil)
 	})
+	if err != nil {
+		return nil, err
+	}
+	return created, nil
 }
 
 // Resume confirms the supported CLI version and saved transcript before launch,
@@ -148,7 +152,20 @@ func (p *Core) ResumeWithPermissions(
 	ctx context.Context,
 	options agent.ResumeOptions,
 	permissions Permissions,
-) (_ agent.Session, err error) {
+) (agent.Session, error) {
+	resumed, err := p.resume(ctx, options, permissions, nil)
+	if err != nil {
+		return nil, err
+	}
+	return resumed, nil
+}
+
+func (p *Core) resume(
+	ctx context.Context,
+	options agent.ResumeOptions,
+	permissions Permissions,
+	history *replayAttachment,
+) (_ *session, err error) {
 	ctx, observation := p.telemetry.Begin(ctx, telemetry.Resume)
 	defer func() { observation.End("", err) }()
 	if err := options.Validate(); err != nil {
@@ -177,6 +194,12 @@ func (p *Core) ResumeWithPermissions(
 		return nil, err
 	}
 	env := effectiveProcessEnvironment(p.config.Env, options.ProcessEnv)
+	if history != nil {
+		env, err = replayEnvironment(env, p.config.ConfigDir)
+		if err != nil {
+			return nil, err
+		}
+	}
 	return p.openLifecycle(ctx, func(ctx context.Context) (*session, error) {
 		return p.openNativeSession(
 			ctx,
@@ -187,6 +210,7 @@ func (p *Core) ResumeWithPermissions(
 			mcpServers,
 			env,
 			false,
+			history,
 		)
 	})
 }
@@ -194,7 +218,7 @@ func (p *Core) ResumeWithPermissions(
 func (p *Core) openLifecycle(
 	ctx context.Context,
 	open func(context.Context) (*session, error),
-) (agent.Session, error) {
+) (*session, error) {
 	created, err := p.leases.Open(ctx, func(
 		ctx context.Context,
 		_ struct{},
@@ -217,6 +241,7 @@ func (p *Core) openNativeSession(
 	mcpServers []mcp.Server,
 	env []string,
 	claim bool,
+	history *replayAttachment,
 ) (*session, error) {
 	nativeOptions := p.nativeOptions(
 		options.Cwd,
@@ -243,6 +268,11 @@ func (p *Core) openNativeSession(
 			SessionID: resumeID, OpenOptions: options,
 		}, env)
 		if err != nil {
+			return nil, err
+		}
+	}
+	if history != nil {
+		if err := history.prepare(ctx, resume.target); err != nil {
 			return nil, err
 		}
 	}
@@ -325,6 +355,7 @@ func (p *Core) openNativeSession(
 		options.Features,
 		buffered,
 		guard,
+		history,
 	)
 	if err != nil {
 		return nil, abortAfterOpenFailure(native, err)

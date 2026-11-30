@@ -191,7 +191,7 @@ execution and business results. Check the actual driver and SDK versions,
 material and execution identities, strict protocol result, and cleanup.
 The Replay offline system suite runs conformance with synthetic official
 drivers. The SDK fixed gate separately runs the current Go client against
-the qualifying recording. [Official verification contract](../replay/docs/design.md#official-verify)
+the qualifying recording. [Official verification contract](../harness/modules/replay/verification.md#official-verify)
 
 For an authorized capture, prepare the selected case and supply its actual
 Agent CLI. Provide the provider's required flags and credentials for that case.

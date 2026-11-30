@@ -1,6 +1,6 @@
 # Pinned protocol provenance
 
-The [native protocol design](../../../../harness/modules/native-protocol/design.md) defines how provider inputs are selected and maintained.
+The [native protocol design](../../../../harness/modules/codex/native-protocol.md) defines the sources, maintenance process and compatibility scope.
 
 The [canonical compatibility record](../../README.md#compatibility) distinguishes
 implementation from test evidence. Its complete machine-readable matrix is

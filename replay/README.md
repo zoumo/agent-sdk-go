@@ -19,7 +19,7 @@ Replay 录制原生 Agent 协议，并用录制回放协议，供 SDK 测试使�
 ## Go 库入口
 
 导入 `github.com/zoumo/agent-sdk-go/replay`，用 `Fixture.StartMockAgent` 在 Go 测试中回放。
-准备 fixture、启动、半关闭与收尾顺序见[Go 库回放合同](docs/library-entry-spec.md#启动-handle)。
+准备 fixture、启动、半关闭与收尾顺序见[Go 库回放合同](../harness/modules/replay/mock.md#启动-handle)。
 公开类型和函数见[根包源码](library.go)。
 
 <a id="独立构建与离线测试"></a>
@@ -53,12 +53,12 @@ mise run replay:build
 
 ## 参考文档
 
-[文档索引](docs/index.md)列出 `docs/` 下的指南与合同。
+[文档索引](docs/index.md)列出录制、回放与维护指南。
 
 | 查阅内容 | 文档 |
 | --- | --- |
-| CLI 职责、fixture、execution 和材料 | [工具设计](docs/design.md#命令与数据边界) |
-| Go 进程内回放与执行报告 | [Go 库回放合同](docs/library-entry-spec.md) |
+| CLI 职责、fixture、execution 和材料 | [工具设计](../harness/modules/replay/design.md#命令与数据边界) |
+| Go 进程内回放与执行报告 | [Go 库回放合同](../harness/modules/replay/mock.md#进程内流) |
 | SDK case 与验收标准 | [场景目录](data/scenarios)、[共同验收](../docs/sdk/validation-cases.md) |
 | 录制材料的身份、来源和可用状态 | [固定索引](data/index.json)、[内置快照](data/builtin/manifest.json) |
 | 模块、测试层级和编码规则 | [开发规范](docs/development.md) |

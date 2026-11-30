@@ -116,7 +116,7 @@ command -v agent-sdk-testify-pi
 
 1. 选择 agent type 和 case，创建 fixture。`--model`、`--initial-model` 和 `--history-seed`
    属于准备步骤。Replay 从该 agent type 的原生配置位置发现允许的配置和认证。
-   [场景目录](../data/scenarios)、[环境与隔离](../docs/design.md#环境与隔离)
+   [场景目录](../data/scenarios)、[环境与隔离](../../harness/modules/replay/fixture.md#环境与隔离)
 
 	```sh
 	agent-replay prepare --agent codex --case SDK-CASE-001 \
@@ -133,7 +133,7 @@ command -v agent-sdk-testify-pi
 
 3. 检查 driver 业务报告和录制回执。录制成功后，Replay 更新 current recording。
    官方录制结果引用实际的协议 execution。失败和未触发的尝试保留诊断。
-   [官方录制合同](../docs/design.md#official-record)
+   [官方录制合同](../../harness/modules/replay/verification.md#official-record)
 4. 验证同一 fixture 中的 current recording。需要在另一个 fixture 使用时，先导出材料。
    [离线验证与采用](#官方离线验证与采用)、[导出与复用](../docs/using-mock.md#导出与复用)
 
@@ -155,7 +155,7 @@ agent-replay official verify --fixture-dir /absolute/new-context-fixture
 
 使用匹配材料身份的官方 driver 和 SDK。`official verify` 按材料选择 driver，
 由 driver 启动 `agent mock`。验证过程使用录制回放。
-[官方验证合同](../docs/design.md#official-verify)
+[官方验证合同](../../harness/modules/replay/verification.md#official-verify)
 
 1. 如果材料已在本次录制的 fixture 中，沿用该 fixture。如果材料来自另一目录，
    先导入到新的 fixture。
@@ -178,7 +178,7 @@ agent-replay official verify --fixture-dir /absolute/new-context-fixture
 
 具备采用资格的材料可在验证时显式启用采用。`--index` 启用采用。省略 `--scenarios` 时，
 工具在 index 目录旁的 `../scenarios` 查找场景。
-[采用与发布合同](../docs/design.md#信任与入仓)
+[采用与发布合同](../../harness/modules/replay/verification.md#信任与入仓)
 
 ```sh
 agent-replay official verify --fixture-dir /private/imported-fixture \
@@ -210,11 +210,11 @@ driver 必须分别校验这两个输入。runtime 配置当前为 schema 1；�
 派生的运行时输入默认只存在于 runtime，不进入持久 package。
 
 官方 driver 与外层调用方的宿主串行责任遵循
-[SDK 宿主的运行时入口](../docs/design.md#sdk-宿主的运行时入口)，不能把 agent claim
+[SDK 宿主的运行时入口](../../harness/modules/replay/fixture.md#sdk-宿主的运行时入口)，不能把 agent claim
 锁当作 driver 启动前的互斥。官方录制和验证的 driver 都须报告实际启动的 agent
 execution/连接身份，以及 SDK 关闭和 agent 进程退出事实。official 命令据此核验结果；协议回执由 agent 命令自行
 保存，不由 driver 或 official 命令代写。录制业务报告在采集结束后单独保存并关联
-material，不回写不可变录制。职责和证据归属见[工具设计](../docs/design.md#official-verify)。
+material，不回写不可变录制。职责和证据归属见[工具设计](../../harness/modules/replay/verification.md#official-verify)。
 
 `official record` 提供的 `peer` 是现有进程监督器生成的 launcher。监督器为公开
 `agent record` 接出普通 `--result-fd`，保存开始与最终通知；SDK 不需要继承该 FD。
@@ -236,7 +236,7 @@ official record 通过普通 result fd 取得精确 material、execution 和 con
 `verify/<verificationId>/`。两者都不扫描最新目录，不创建 official 专用协议执行，
 也不在 material 或 record 域复制第二份 receipt。材料提交后父 driver 失败只使
 record run 失败，不回写 material 或回滚 current。未领取 execution 的失败、输出结算和
-崩溃恢复统一遵循[封存、发布与恢复](../docs/design.md#封存发布与恢复)。
+崩溃恢复统一遵循[封存、发布与恢复](../../harness/modules/replay/record.md#封存发布与恢复)。
 
 driver 只执行一个请求，不实现 registry、双向命令、步骤 DSL 或 SDK 覆盖门禁。
 case 输入、agent 参数和断言边界来自 [场景目录](../data/scenarios) 与
@@ -263,13 +263,13 @@ attempt 根就是 material 根，保留原始 plan/raw、来源和历史绑定�
 采用前完成资格校验，所选 execution、record、verify 和 review/adoption 只留在
 私有归档，不进入仓库或内置快照。固定索引保存材料哈希与资格摘要；消费者 mock 不
 依赖外部归档。失败与未触发 attempt 留在私有诊断中，不作为成功材料发布。
-完整证据闭包和采用规则见[信任与入仓](../docs/design.md#信任与入仓)。
+完整证据闭包和采用规则见[信任与入仓](../../harness/modules/replay/verification.md#信任与入仓)。
 
 公开 `agent record` 的材料报告保持 `captured`，最终官方业务报告保存在同一
 package 的 `record/<runId>/`。显式采用时，工具选择已核验的原编排、
 正常 record execution、原生隔离准备回执及业务报告所在的独立证据域；资格检查
 读取这些实际事实，不补写 material 中的旧 `summary.json` 或业务通过状态。采用前提见
-[信任与入仓](../docs/design.md#信任与入仓)。归档保留隔离准备和最终业务事实的
+[信任与入仓](../../harness/modules/replay/verification.md#信任与入仓)。归档保留隔离准备和最终业务事实的
 实际文件与哈希，export 仍只复制封闭 material，不携带 package 编排事实或原 fixture
 路径。
 旧材料继续读取原有来源和业务证据布局。

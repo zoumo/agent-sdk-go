@@ -18,13 +18,6 @@ sources:
 Replay 独立于 SDK 客户端、统一适配器和仿真 driver。
 官方 SDK 仅作为 official record/verify 的显式环境依赖，不在运行时自动安装。
 
-CLI 消费者通过 `prepare --plan` 和 record 采集、mock 进程、fixture/运行描述与独立
-回执接入。Replay 根包是可导入库包，入口职责以[工具设计](design.md#入口与职责)为准，
-公开 API 见[根包源码](../library.go)。进程内回放的调用顺序见[Go 库回放合同](library-entry-spec.md)。
-公开 CLI 结构和职责以[工具设计](design.md)为准。agent record/mock 不依赖官方
-SDK；official record/verify 通过官方 driver 调用同一套公开 agent 命令。
-材料资格、归档、采用和远程传输为内部能力，不提供独立 internal-protocol 入口。
-
 ## 代码布局
 
 公开库位于 `replay`。根命令通过 `replay/cli` 调用私有命令树。回放实现位于
@@ -44,8 +37,6 @@ SDK；official record/verify 通过官方 driver 调用同一套公开 agent 命
 职责边界，作为仓库内部实现供 `application`、`record`、`mock`、`official` 和
 `lifecycle` 使用，不公开协议帧、严格匹配器或材料 wire 类型。`replay/internal/command` 只解析
 CLI 参数并调用 `application` 或 CLI 专属的 `official`，不增加重复的选项转发层。
-official 编排、driver 和公开 agent 命令的职责以
-[工具设计](design.md#记录验证与回放)为准。
 
 ### 内部职责与依赖
 
@@ -77,15 +68,7 @@ official 编排、driver 和公开 agent 命令的职责以
 
 ## 材料与测试输入
 
-原件及失败尝试保存在 Git 外私有归档。已跟踪材料按 agentType/story/case/attempt 归属；
-固定索引保留所有要求、失败和缺口。移动不改变原始 plan/raw、attempt 身份或来源哈希。
-新采用的 attempt 根只包含原字节 material；完整 execution、record、verify 和采用
-证明留在私有归档。内置快照从固定索引的材料哈希和资格摘要生成，不读取外部归档。
-派生运行副本须保留原/派生路径及双向哈希关联，不改写原件或放宽协议字段。
-consumer material 保持在消费者私有目录，不登记固定索引、不进入内置快照。
-材料发布须遵守[工具设计](design.md#信任与入仓)。
-
-合成输入可用于离线代码测试和完整 CLI 流程。真实录制和用户故事成功证据须来自实际执行。
+私有归档保存原始尝试和审核证据，固定索引登记已采用的材料。[材料采用条件](../../harness/modules/replay/verification.md#信任与入仓)
 
 完成 verify、资格审核和采用后，用材料所在的完整 40 位源码 revision 重新生成内置
 快照。快照只记录材料来源 revision、索引、场景和材料哈希，不记录工具版本。
@@ -108,7 +91,7 @@ mise exec -- go run -tags builtin_generate ./cmd/agent-replay --check
 
 ## 测试层级
 
-Replay 各层的依赖与通过条件见[测试分层](../../harness/principles/testing.md)，材料与协议执行的归属见[Replay 架构](../../harness/modules/replay/design.md)。
+Replay 各层的依赖与通过条件见[测试分层](../../harness/principles/testing.md)。
 
 公开库测试使用 `replay_test` 包和公开 import。验证 EOF、退出、取消或清理时，
 启动必要的受控子进程。让受控进程使用实际 capture 或回放实现。只替换测试目标

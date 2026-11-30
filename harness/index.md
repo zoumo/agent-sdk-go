@@ -14,6 +14,6 @@ license: Apache-2.0
 | Core 如何创建、恢复和释放 Session？调用者如何提交输入、回答交互、确认权限？ | [统一 Agent](modules/agent/design.md) · [Core 与 Session 合同](modules/agent/core.tsp) |
 | 单个 Session 的消费者如何关联事件、处理增量和确认终止？ | [统一实时事件](modules/agent/events.md) · [事件联合](modules/agent/events.tsp) |
 | Claude 的实时条目与原生 Session 如何对应？ | [Claude adapter](modules/claude/design.md) · [条目身份](modules/claude/item-identity.md) |
-| Codex、Claude 和 Pi 的原生类型从哪里来，哪些生成，哪些手工维护？ | [原生协议类型](modules/native-protocol/design.md) |
-| 谁拥有录制材料、协议回放和业务断言？一次回放怎样结束？ | [Replay 架构](modules/replay/design.md) |
+| 各提供方的原生类型如何生成或维护？支持哪些版本与能力？ | [Claude](modules/claude/native-protocol.md) · [Codex](modules/codex/native-protocol.md) · [Pi](modules/pi/native-protocol.md) |
+| Replay 怎样采集、发布和回放原生交互？协议与业务各如何验收？ | [Replay 架构](modules/replay/design.md) · [录制](modules/replay/record.md) · [严格 mock](modules/replay/mock.md) · [验证与采用](modules/replay/verification.md) |
 | 哪一层测试可以证明什么？ | [测试分层](principles/testing.md) |

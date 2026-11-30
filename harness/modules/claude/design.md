@@ -7,7 +7,7 @@ status: stable
 
 # Claude 统一适配器
 
-Claude adapter 将一个原生 Claude Session 暴露为一个 `agent.Session`。Core 管理 Session 的创建准入，每个 Session 独占 CLI 进程、实时观察流和仍可回答的原生请求。[Core 与 Session 设计](../agent/design.md)
+Claude adapter 将一个原生 Claude Session 暴露为一个 `agent.Session`。Core 管理 Session 的创建准入，每个 Session 独占 CLI 进程、实时观察流和仍可回答的原生请求。[Core 与 Session 设计](../agent/design.md) · [Claude 原生协议与兼容性](native-protocol.md)
 
 | 操作 | adapter 对调用方的保证 |
 | --- | --- |

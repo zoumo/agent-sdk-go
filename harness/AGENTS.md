@@ -7,7 +7,7 @@ sources:
   - id: okf
     resource: https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md
     title: Open Knowledge Format v0.3
-generated: { by: "codex/gpt-6", at: "2026-11-30T13:37:52Z" }
+generated: { by: "codex/gpt-6", at: "2026-11-30T15:19:28Z" }
 ---
 
 # SDK harness 维护规则
@@ -16,7 +16,7 @@ generated: { by: "codex/gpt-6", at: "2026-11-30T13:37:52Z" }
 
 [harness 索引](index.md)是本仓设计的权威入口。先读所属模块的设计，再读它引用的 TypeSpec。模块正文定义责任、行为、失败语义和验收条件；TypeSpec 精确定义操作、输入输出和事件分支。两者必须一致。
 
-SDK 定义的公共行为、类型和验收条件写在所属模块内。涉及上游协议时，可用外部链接标明依据，并写清 SDK 接受的版本、消息与兼容范围。下游项目直接引用相应的 SDK 合同。使用指南、实现证据和验证报告留在 harness 外。
+SDK 定义的公共行为、类型和验收条件写在所属模块内。涉及上游协议时，可用外部链接标明依据，并写清 SDK 接受的版本、消息与兼容范围。下游项目直接引用相应的 SDK 合同。调用示例归使用指南。构建与验证命令、工具版本、发布步骤归开发指南。实现差距、实际运行版本和检查结果归验证记录。
 
 代码和测试用于检查实现是否符合设计。发现差异时，向负责人说明规则、观察和影响。待决事项保持待决；不得按当前实现反写合同。
 
@@ -39,8 +39,10 @@ SDK 定义的公共行为、类型和验收条件写在所属模块内。涉及�
 
 本目录采用 Open Knowledge Format 0.3。[^okf] 根 `index.md` 保留 bundle 元数据，子目录索引和 `log.md` 使用无 frontmatter 的 Markdown。更新记录按 `YYYY-MM-DD` 分组，最新日期在前。概念页以 YAML 映射开头，必须有非空的 `type`。本仓还为概念页填写 `title`、`description` 和 `status`。修改已有元数据时保留未知字段。TypeSpec 和图片作为附件维护。
 
+设计待确认时标为 `draft`，负责人确认的设计可标为 `stable`。被替代的设计标为 `deprecated` 并指向后继合同。待决事项单独标明。ADR 的决策状态和日期分别记录在 `x-agent-sdk-go-decision-status` 和 `x-agent-sdk-go-decision-date`。实现验收以对应运行的证据为准。
+
 本地引用须落在 harness 内。相对路径以当前文档所在目录为起点，以 `/` 开头的路径以 harness 根目录为起点。正文优先用相对链接，便于在仓库页面直接打开。来源可以填写外部 URI。
 
-在仓库根运行 `mise run validate-harness`，检查 harness 下 Git 已跟踪和未忽略的新增 Markdown 文件。检查范围是正文和来源元数据中的本地引用是否越界。外部链接和目录内尚未创建的目标都可通过。TypeSpec 导入随合同编译验证。
+引用边界检查覆盖 harness 下 Git 已跟踪和未忽略的新增 Markdown 文件。检查范围是正文和来源元数据中的本地引用是否越界。外部链接和目录内尚未创建的目标都可通过。TypeSpec 导入随合同编译验证。
 
 [^okf]: Open Knowledge Format v0.3，第 3、4、6、8、9 节。

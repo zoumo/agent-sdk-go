@@ -1,13 +1,13 @@
 ---
-type: Design
+type: Guide
 title: SDK-owned simulation with Replay
 status: stable
-description: "Defines how the SDK and Replay share responsibility for fixed-recording simulation, strict replay, evidence, and regression gates."
+description: "How SDK simulation prepares fixtures, runs the host, checks business assertions, and reports evidence."
 tags: [simulation, replay, acceptance]
 sources:
   - id: library-mode
     resource: "library-mode.md"
-    title: "Replay library integration contract"
+    title: "Replay library integration guide"
 ---
 
 # SDK simulation
@@ -77,23 +77,7 @@ operations.
 
 ## Strict replay
 
-The library validates the recorded client/server exchange, preserves unknown
-native fields, number lexemes, IDs and original bytes, and reports full
-consumption before accepting input EOF. The SDK must not infer completion from
-a business event, a successful write or reader EOF.
-
-Strict replay requires all of the following:
-
-- every declared connection reaches a terminal state;
-- full consumption is observed;
-- SDK input is half-closed after full consumption;
-- client EOF is observed;
-- no native executable was launched for the embedded connection;
-- the replay's failure class is empty; and
-- owned resources and evidence finalization complete.
-
-An intentional scripted disconnect remains a failed replay. Expected-failure
-tests assert its typed failure and cleanup facts without relaxing matching.
+After the host settles its connections, read the [Replay execution report](../../../harness/modules/replay/mock.md#executionreport) for the execution used by this case. Record its verdict alongside the SDK business assertions. For an intentional disconnect, assert the expected failure and cleanup evidence. The [strict replay contract](../../../harness/modules/replay/mock.md#严格回放) defines protocol matching and failure.
 
 <a id="story-数据格式与存储"></a>
 <a id="story-结果与错误"></a>
@@ -136,8 +120,7 @@ required material is missing.
 
 ## Adoption and regression gates
 
-The exact dependency and in-process transport acceptance are defined in
-[Replay library integration](library-mode.md). The offline simulation gate enforces the
+For SDK host setup and evidence collection, follow [Replay library integration](library-mode.md). The offline simulation gate enforces the
 provenance and coverage rules above. It also rejects retired process-oriented
 implementation and documentation interfaces.
 

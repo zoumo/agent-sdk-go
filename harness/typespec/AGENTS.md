@@ -3,7 +3,7 @@ type: Agent Instructions
 title: TypeSpec 合同维护规则
 description: 规定 Core、Session、值类型与实时事件合同的归属和校验方式。
 status: stable
-generated: { by: "codex/gpt-6", at: "2026-11-30T14:11:56+00:00" }
+generated: { by: "codex/gpt-6", at: "2026-11-30T15:19:28Z" }
 ---
 
 # TypeSpec 合同维护规则
@@ -21,8 +21,4 @@ generated: { by: "codex/gpt-6", at: "2026-11-30T14:11:56+00:00" }
 
 Markdown 模块设计补充身份归属、排序、结算和跨字段校验。TypeSpec 表达逻辑接口和已经定义的 JSON 值；它不指定网络传输。变更原生协议时，查阅相应提供方的来源与兼容合同。[Claude](../modules/claude/native-protocol.md) · [Codex](../modules/codex/native-protocol.md) · [Pi](../modules/pi/native-protocol.md)
 
-修改 Markdown 引用时执行 [harness 引用检查](../AGENTS.md#okf-文档与引用)。修改类型声明或示例后，在仓库根运行下列检查。它用 TypeSpec 1.17.0 编译全部导入，遇到警告会失败，并逐个核对实时事件与内容块分支的示例。
-
-```sh
-npm exec --yes --package=@typespec/compiler@1.17.0 -- sh -c 'node scripts/check-event-examples.mjs "$(command -v tsp)"'
-```
+修改 Markdown 引用时检查[引用边界](../AGENTS.md#okf-文档与引用)。修改声明或示例后，完整合同须编译通过且无警告。每个实时事件与内容块分支至少有一个可序列化的示例。

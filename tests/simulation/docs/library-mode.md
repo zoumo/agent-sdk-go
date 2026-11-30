@@ -1,8 +1,8 @@
 ---
-type: Design
+type: Guide
 title: SDK tests with the Replay Go library
 status: stable
-description: "Defines connection ownership, call order, and acceptance for Go SDK tests that use Replay for in-process replay."
+description: "How SDK tests connect streams to Replay and check SDK behavior against execution evidence."
 tags: [replay, testing]
 ---
 
@@ -23,6 +23,5 @@ For remote-close simulation, the SDK-owned authenticated loopback bridge forward
 ## Acceptance
 
 - Run through the public SDK stream APIs for both providers, using the linked Replay library in process. The dependency gate excludes Replay from production packages.
-- Full consumption precedes input half-close. Final server frames stay readable. Normal completion, abort and transport failure yield distinguishable terminal evidence. Cleanup after a completed half-close preserves the final result.
-- A passing execution report covers every declared connection and confirms strict matching, full consumption, client EOF and cleanup. A failed or invalid report retains the failure. In-process mock connections report no native launch. A public SDK business assertion is a separate check.
+- Read the [execution report](../../../harness/modules/replay/mock.md#executionreport) for the joined execution and assert the public SDK result separately. For SDK half-close coverage, verify the client can still read the final server frames.
 - Bind each report to the fixture, exact execution and exported material. Treat identity or material mismatches and incomplete terminal evidence as failures. Read execution evidence before removing the caller-owned fixture. [Evidence rules](design.md#evidence-and-errors) · [Offline gate](../../../docs/testing.md#run-the-fixed-recording-gate) · [Bridge tests](../../../internal/testsupport/mocktest/peer_test.go)

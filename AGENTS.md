@@ -7,7 +7,7 @@ Read the standards relevant to the task:
 - Test and build commands: [test execution guide](docs/testing.md).
 - Recording evidence: [recording and fixture provenance](tests/simulation/README.md#fixtures-仿真录制与测试输入).
 
-Use Go 1.26 or newer. Use mise for repository checks, builds, and release validation. Preserve native protocol contracts and recording
+Use Go 1.27 or newer. Use mise for repository checks, builds, and release validation. Preserve native protocol contracts and recording
 provenance. Default validation is offline. Real Agent checks and new recordings require
 explicit authorization.
 

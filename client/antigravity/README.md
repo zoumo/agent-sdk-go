@@ -1,0 +1,42 @@
+# Native Antigravity ACP protocol
+
+The baseline is Antigravity CLI `agy acp` 1.5.20 on macOS. The CLI identifies itself as Antigravity ACP Server and negotiates ACP protocol version 1 over stdio JSON-RPC. The baseline covers one session per subprocess. Compatibility with other CLI versions or ACP v2 is unverified. [Antigravity ACP documentation](https://antigravity.google/docs/ide/extensions/acp) · [ADR 0007](../../harness/adr/0007-sdk-replay-package-ownership.md)
+
+The Go binding is `github.com/ironpark/acp-go v0.8.0` under the MIT license. Its annotated tag object is `c7eddc9a3dc4a994d6e6c26d1b0dde806777ecac` and points to commit `535ca04c6854a1640e47f5713b997d77a25471dd`. The ACP v1 schema version is `1.35.0` at revision `6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a`. Keep binding types private to the native client implementation. [Binding release and schema versions](https://github.com/ironpark/acp-go/tree/v0.8.0) · [Schema revision](https://github.com/ironpark/acp-go/blob/v0.8.0/schema/typescript/REVISION) · [MIT license](https://github.com/ironpark/acp-go/blob/v0.8.0/LICENSE)
+
+## Elicitation
+
+`ToolOptions.Elicitation=false` is unsupported. With `clientCapabilities.elicitation.form` omitted, `ask_question` stays in the model's tool list. A valid call emits no `elicitation/create`. The CLI emits the question and numbered choices as an `agent_message_chunk` with text content, then replies with `stopReason: end_turn`.
+
+The next `session/prompt` supplies the pending answer. The probe sent `1`, which the model received as `A1: 1` in the tool result. The CLI then completed the question turn. A third prompt reached the model as a new turn and returned `end_turn`. With form support declared, the same tool arguments produced one `elicitation/create`, and accepting choice `1` returned `A1: Green` to the model.
+
+The initial `session/update` carries the following `params.update` value. The example replaces the generated call ID. The `args` and `name` fields are native extensions. In the text case, a `tool_call_update` sets `pending` on the same call ID, followed by `in_progress` and `completed` during the answer prompt.
+
+```json
+{
+  "sessionUpdate": "tool_call",
+  "toolCallId": "<call ID>",
+  "name": "ask_question",
+  "args": {"questions": [{"options": ["Green", "Red"], "question": "Choose one color"}]},
+  "status": "in_progress",
+  "kind": "other",
+  "title": "Run ask_question",
+  "rawInput": {"questions": [{"options": ["Green", "Red"], "question": "Choose one color"}]}
+}
+```
+
+## Resource links
+
+`session/prompt` accepted a `resource_link` block with MIME type `text/plain` and returned `end_turn`. The model received text in the form `Resource link: <title> (<uri>)`. The distinct `name` and `description` markers were absent from the model request. The CLI made no GET request to the test URI, and the resource body was absent from the model request. Link references are supported as text. Structured metadata preservation and automatic retrieval are unsupported for the tested block. Other MIME types are unverified. [ADR 0006](../../harness/adr/0006-structured-prompt-content.md)
+
+## Additional workspace directories
+
+An absolute directory supplied through `additionalDirectories` on either `session/new` or `session/resume` appeared in the model's system context. The `--add-dir` launch flag had the same effect for both operations, including resume on a fresh process with a session created without the flag.
+
+In each of those four cases, `read_file` read the added directory without an ACP approval request. Without the directory option, the same read required `allow_once`. With `--sandbox` and an approved `run_command`, the shell read the workspace and the added directory. It could not read the unlisted sibling directory. Shell writes failed with `operation not permitted` in all tested locations, including the primary workspace. The directory option extends workspace visibility and shell read access. Shell write access is unsupported under the tested sandbox. Native file writes and other operating systems are unverified.
+
+## Local verification
+
+Run `mise install`, `mise run check`, and `mise run test:race` from the repository root. The offline SDK component gate checks the pinned Go binding's protocol version.
+
+The live CLI probes use a controlled loopback model and temporary configuration. Run `python3 -B "$PROBE_DIR/ticket01-probe.py"` with `PROBE_DIR` pointing to the Home Repo's `.scratch/antigravity-acp-probe` directory. The script uses the adjacent `probe.py` and writes `ticket01-result.json` and `ticket01-wire.jsonl`. The probe results describe the installed CLI independently of the Go client API.

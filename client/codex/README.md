@@ -2,7 +2,7 @@
 
 <a id="codex-sdk-go"></a>
 
-Use `github.com/zoumo/agent-sdk-go/client/codex` to start or connect to a Codex app-server, and `github.com/zoumo/agent-sdk-go/client/codex/types` for native protocol values (Go 1.26+).
+Use `github.com/zoumo/agent-sdk-go/client/codex` to start or connect to a Codex app-server, and `github.com/zoumo/agent-sdk-go/client/codex/types` for native protocol values (Go 1.27+).
 
 Use the [unified Codex adapter](../../agent/codex/doc.go) for the shared live session API, or `agentcodex.Core.NativeClient()` for same-connection read-only native queries from a unified Core.
 
@@ -165,7 +165,7 @@ For an interactive local session, run `go run ./client/codex/examples/apiusage /
 
 ## Offline examples
 
-Run from the repository root (synthetic peers only; Go 1.26+):
+Run from the repository root (synthetic peers only; Go 1.27+):
 
 ```sh
 go run ./client/codex/examples/optional-fields-offline

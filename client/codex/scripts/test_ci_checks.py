@@ -61,8 +61,8 @@ class WorkflowCoverage(unittest.TestCase):
 
     def test_source_job_verifies_ancestry_quality_and_build(self):
         config = (REPO / "mise.toml").read_text()
-        self.assertIn('go = "1.26.10"', config)
-        self.assertIn('golangci-lint = "2.12.2"', config)
+        self.assertIn('go = "1.27.4"', config)
+        self.assertIn('golangci-lint = "2.15.0"', config)
         source = self.workflow_jobs()["source"]
         for dependency in ("ripgrep", "apt-get", "brew install", "go install"):
             self.assertNotIn(dependency, source)

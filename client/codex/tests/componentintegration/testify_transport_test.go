@@ -38,7 +38,9 @@ type serverRequestLifecycleSuite struct {
 func (s *serverRequestLifecycleSuite) SetupTest() {
 	s.peer = startFake(s.T(), "request-normal", codex.Limits{})
 }
+
 func TestServerRequestLifecycleSuite(t *testing.T) { suite.Run(t, new(serverRequestLifecycleSuite)) }
+
 func (s *serverRequestLifecycleSuite) TestServerRequestIDsAndNativeReplyEnvelopes() {
 	runServerRequestIDsAndNativeReplyEnvelopes(s.T(), s.peer)
 }

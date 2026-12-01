@@ -2,6 +2,8 @@
 
 ## 2026-12-01
 
+* [Provider 能力矩阵](modules/agent/provider-matrix.md)按 A/B/C/D 四组汇总 Codex、Claude、Pi 的能力差异，并收录 Antigravity ACP 的 `draft` 候选评估。[统一 Agent](modules/agent/design.md#能力接口)采用 7 域 `Capabilities`、`ToolOptions` 和 `EffectiveTools`。
+
 * [统一历史回放](modules/agent/events.md#历史回放流)通过同一事件流交付历史、完成标记和实时事件。
 
 ## 2026-12-01

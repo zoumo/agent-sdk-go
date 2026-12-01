@@ -39,7 +39,7 @@ func TestStartAcquiresOnceAndReturnsCapabilityCopies(t *testing.T) {
 		},
 	)
 
-	base.Prompt.Image = boolPtr(false)
+	base.Prompt.Image = new(false)
 	base.Permissions = nil
 	first, _, err := provider.Start(context.Background())
 	require.NoError(t, err)
@@ -580,15 +580,13 @@ func stopError(_ bool, err error) error { return err }
 
 func testCapabilities() agent.Capabilities {
 	return agent.Capabilities{
-		Prompt: &agent.PromptCapabilities{Image: boolPtr(true)},
+		Prompt: &agent.PromptCapabilities{Image: new(true)},
 		Permissions: &agent.PermissionCapabilities{
-			ApprovalRequest: boolPtr(true),
+			ApprovalRequest: new(true),
 		},
-		Tools: &agent.ToolCapabilities{Elicitation: boolPtr(true)},
+		Tools: &agent.ToolCapabilities{Elicitation: new(true)},
 	}
 }
-
-func boolPtr(value bool) *bool { return &value }
 
 func requireLifecycleError(
 	t *testing.T,

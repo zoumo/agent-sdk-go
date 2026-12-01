@@ -64,27 +64,27 @@ func (s *session) ID() string { return s.native.ID() }
 func (s *session) Capabilities() agent.Capabilities {
 	capabilities := agent.Capabilities{
 		Prompt: &agent.PromptCapabilities{
-			Image: boolPointer(true),
+			Image: new(true),
 		},
 		Permissions: &agent.PermissionCapabilities{
 			Presets: &agent.PermissionPresetCapabilities{
-				FullAccess: boolPointer(true),
+				FullAccess: new(true),
 			},
 		},
-		Tools: &agent.ToolCapabilities{RestrictLocal: boolPointer(true)},
+		Tools: &agent.ToolCapabilities{RestrictLocal: new(true)},
 		InjectEnv: &agent.InjectEnvCapabilities{
-			Process: boolPointer(true),
+			Process: new(true),
 		},
 	}
 	if s.toolApproval {
-		capabilities.Permissions.ApprovalRequest = boolPointer(true)
+		capabilities.Permissions.ApprovalRequest = new(true)
 	}
 	if s.tools.Elicitation {
-		capabilities.Elicitation = &agent.ElicitationCapabilities{Form: boolPointer(true)}
-		capabilities.Tools.Elicitation = boolPointer(true)
+		capabilities.Elicitation = &agent.ElicitationCapabilities{Form: new(true)}
+		capabilities.Tools.Elicitation = new(true)
 	}
 	if s.shellEnv && !s.tools.RestrictLocal {
-		capabilities.InjectEnv.Shell = boolPointer(true)
+		capabilities.InjectEnv.Shell = new(true)
 	}
 	return capabilities
 }

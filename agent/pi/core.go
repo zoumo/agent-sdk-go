@@ -97,29 +97,25 @@ func New(config Config) *Core {
 func coreCapabilities() agent.Capabilities {
 	capabilities := agent.Capabilities{
 		Prompt: &agent.PromptCapabilities{
-			Image: boolPointer(true),
+			Image: new(true),
 		},
 		Permissions: &agent.PermissionCapabilities{
-			ApprovalRequest: boolPointer(true),
+			ApprovalRequest: new(true),
 			Presets: &agent.PermissionPresetCapabilities{
-				FullAccess: boolPointer(true),
+				FullAccess: new(true),
 			},
 		},
-		Elicitation: &agent.ElicitationCapabilities{Form: boolPointer(true)},
+		Elicitation: &agent.ElicitationCapabilities{Form: new(true)},
 		Tools: &agent.ToolCapabilities{
-			Elicitation:   boolPointer(true),
-			RestrictLocal: boolPointer(true),
+			Elicitation:   new(true),
+			RestrictLocal: new(true),
 		},
-		InjectEnv: &agent.InjectEnvCapabilities{Process: boolPointer(true)},
+		InjectEnv: &agent.InjectEnvCapabilities{Process: new(true)},
 	}
 	if shellEnvSupported() {
-		capabilities.InjectEnv.Shell = boolPointer(true)
+		capabilities.InjectEnv.Shell = new(true)
 	}
 	return capabilities
-}
-
-func boolPointer(value bool) *bool {
-	return &value
 }
 
 func shellEnvSupported() bool {

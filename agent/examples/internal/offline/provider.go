@@ -143,16 +143,12 @@ func (s *exampleSession) Capabilities() agent.Capabilities {
 func exampleCapabilities() agent.Capabilities {
 	return agent.Capabilities{
 		Prompt: &agent.PromptCapabilities{
-			Image: capabilityPointer(true),
+			Image: new(true),
 		},
 		Permissions: &agent.PermissionCapabilities{
-			ApprovalRequest: capabilityPointer(true),
+			ApprovalRequest: new(true),
 		},
 	}
-}
-
-func capabilityPointer(value bool) *bool {
-	return &value
 }
 
 func (s *exampleSession) EffectiveTools() agent.EffectiveTools {

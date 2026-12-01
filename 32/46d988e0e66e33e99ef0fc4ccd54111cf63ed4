@@ -1,0 +1,19 @@
+agent/internal/dynamictools/handler.go
+  s_e2507e1c2148cb::t_f0bc9e79ec4fe9 11,16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3246d988e0e66e33e99ef0fc4ccd54111cf63ed4",
+  "prompts": {},
+  "sessions": {
+    "s_e2507e1c2148cb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a232cb-8a79-7530-a027-2630e8660d95",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -155,6 +156,8 @@ func TestOpenAndExactResume(t *testing.T) {
 	require.NoError(t, os.WriteFile(path, []byte(fmt.Sprintf(`{"type":"session","version":3,"id":"known-id","cwd":%q}`, work)+"\n"), 0o600))
 	foreign := filepath.Join(work, "foreign.jsonl")
 	writeSavedFile(t, foreign, savedHeader(t, "known-id", t.TempDir(), 3, nil)+"\n")
+	oversized := filepath.Join(work, "oversized.jsonl")
+	writeSavedFile(t, oversized, savedHeader(t, "oversized-id", work, 3, map[string]any{"extra": strings.Repeat("x", 1<<20)})+"\n")
 	o := base
 	o.ResumeID = "known-id"
 	scope := pi.HistoryScope{Cwd: work, SessionDir: work}
@@ -173,6 +176,11 @@ func TestOpenAndExactResume(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, s.Close())
 	o.Command = "/not/executed"
+	o.SessionFile = oversized
+	o.ResumeID = "oversized-id"
+	_, err = pi.Open(ctx, o)
+	require.ErrorIs(t, err, bufio.ErrTooLong)
+	o.SessionFile = path
 	o.ResumeID = "known"
 	_, err = pi.Open(ctx, o)
 	require.ErrorContains(t, err, "differs")

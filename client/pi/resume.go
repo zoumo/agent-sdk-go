@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -60,7 +61,7 @@ func (o Options) resumeFile() (string, error) {
 		}
 		path := filepath.Join(dir, entry.Name())
 		header, err := readSessionHeader(path)
-		if errors.Is(err, errInvalidHeader) {
+		if isInvalidSessionHeader(err) {
 			continue
 		}
 		if err != nil {
@@ -138,15 +139,27 @@ func readSessionHeader(path string) (sessionHeader, error) {
 	if !opened.Mode().IsRegular() || !os.SameFile(info, opened) {
 		return header, errInvalidHeader
 	}
-	sc := bufio.NewScanner(file)
-	sc.Buffer(make([]byte, 4096), maxSavedHeaderBytes)
-	if !sc.Scan() {
-		if err := sc.Err(); err != nil {
-			return header, err
-		}
-		return header, errInvalidHeader
+	line, err := readSessionHeaderLine(file)
+	if err != nil {
+		return header, err
 	}
-	return parseSessionHeader(sc.Bytes())
+	return parseSessionHeader(line)
+}
+
+func readSessionHeaderLine(r io.Reader) ([]byte, error) {
+	scanner := bufio.NewScanner(r)
+	scanner.Buffer(make([]byte, 4096), maxSavedHeaderBytes)
+	if scanner.Scan() {
+		return scanner.Bytes(), nil
+	}
+	if err := scanner.Err(); err != nil {
+		return nil, err
+	}
+	return nil, errInvalidHeader
+}
+
+func isInvalidSessionHeader(err error) bool {
+	return errors.Is(err, errInvalidHeader) || errors.Is(err, bufio.ErrTooLong)
 }
 
 func parseSessionHeader(line []byte) (sessionHeader, error) {

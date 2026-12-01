@@ -1,0 +1,51 @@
+client/antigravity/README.md
+  s_1c0ff3c1aa50f8::t_7b3af17917e977 7-30,64-69
+client/antigravity/acp_v1.go
+  s_1c0ff3c1aa50f8::t_38f7335c569dee 1-320
+client/antigravity/client.go
+  s_1c0ff3c1aa50f8::t_ff795b46e833fa 1-158
+client/antigravity/client_test.go
+  s_1c0ff3c1aa50f8::t_7169f604801b99 1-364
+client/antigravity/interactions.go
+  s_1c0ff3c1aa50f8::t_599200710dd119 1-150
+client/antigravity/interactions_test.go
+  s_1c0ff3c1aa50f8::t_3ba249a4000052 1-187
+client/antigravity/operations.go
+  s_1c0ff3c1aa50f8::t_f34d4b7ada3ddd 1-216
+client/antigravity/process.go
+  s_1c0ff3c1aa50f8::t_2a4067bfc183c3 1-199
+client/antigravity/process_other.go
+  s_1c0ff3c1aa50f8::t_8d53d8de3c855f 1-11
+client/antigravity/process_test.go
+  s_1c0ff3c1aa50f8::t_2bb516d64f0357 1-91
+client/antigravity/process_unix.go
+  s_1c0ff3c1aa50f8::t_2e60ccd6e8bfae 1-16
+client/antigravity/testdata/ticket01-wire-samples.json
+  s_1c0ff3c1aa50f8::t_acb582b6bc061b 1-65
+client/antigravity/testdata/wire-samples.json
+  s_1c0ff3c1aa50f8::t_3b8cfc954f5e5e 1-108
+client/antigravity/testdata/wire2-samples.json
+  s_1c0ff3c1aa50f8::t_d7af6a82425f43 1-86
+client/antigravity/transport.go
+  s_1c0ff3c1aa50f8::t_6cc20f5a7458ae 1-491
+client/antigravity/transport_test.go
+  s_1c0ff3c1aa50f8::t_1a511c456d75c2 1-241
+client/antigravity/types.go
+  s_1c0ff3c1aa50f8::t_95c0318db2350e 1-257
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7ee35e0c144946ce15b4570ff196859f60f23b01",
+  "prompts": {},
+  "sessions": {
+    "s_1c0ff3c1aa50f8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a231f6-987e-7511-9416-33dbe9abbe6a",
+        "model": "agy-cli/gemini-4-neon"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -21,12 +21,13 @@ const (
 var sessionExtensionSource []byte
 
 type sessionExtensionConfig struct {
-	ShellEnv             map[string]string  `json:"shellEnv,omitempty"`
-	MCPServers           []sessionMCPServer `json:"mcpServers,omitempty"`
-	Inject               bool               `json:"inject,omitempty"`
-	ToolApproval         bool               `json:"toolApproval,omitempty"`
-	Elicitation          bool               `json:"elicitation,omitempty"`
-	InteractionTimeoutMS int64              `json:"interactionTimeoutMs,omitempty"`
+	ShellEnv     map[string]string  `json:"shellEnv,omitempty"`
+	MCPServers   []sessionMCPServer `json:"mcpServers,omitempty"`
+	Inject       bool               `json:"inject,omitempty"`
+	ToolApproval bool               `json:"toolApproval,omitempty"`
+	// Keep the pinned session.ts wire key so recorded Pi extension digests stay unchanged.
+	Elicitation          bool  `json:"agentQuestions,omitempty"`
+	InteractionTimeoutMS int64 `json:"interactionTimeoutMs,omitempty"`
 }
 
 type sessionExtension struct {

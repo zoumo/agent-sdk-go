@@ -154,7 +154,7 @@ func (p *Core) OpenWithPermissions(
 		ctx context.Context,
 		client *codex.Client,
 	) (*session, error) {
-		native, err := codex.Open(ctx, codex.SessionOptions{
+		native, err := openWithThreadFeatureDefaults(ctx, options.Cwd, codex.SessionOptions{
 			Client:     client,
 			MCPServers: mcpServers,
 			MCPFiles:   options.MCPFiles,
@@ -246,7 +246,7 @@ func (p *Core) resume(
 				return nil, err
 			}
 		}
-		native, err := codex.Open(ctx, codex.SessionOptions{
+		native, err := openWithThreadFeatureDefaults(ctx, options.Cwd, codex.SessionOptions{
 			Client:     client,
 			MCPServers: mcpServers,
 			MCPFiles:   options.MCPFiles,

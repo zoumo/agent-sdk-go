@@ -1,0 +1,21 @@
+agent/codex/dynamic_tools_integration_test.go
+  s_e2507e1c2148cb::t_4a11a30a29d472 32-33,62-63,98
+agent/claude/dynamic_tools_integration_test.go
+  s_e2507e1c2148cb::t_4a11a30a29d472 53-56,58-59,120-121,126
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7628222b0b8b3ce2c7799dc4527b1bc09cc3ae90",
+  "prompts": {},
+  "sessions": {
+    "s_e2507e1c2148cb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a232cb-8a79-7530-a027-2630e8660d95",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

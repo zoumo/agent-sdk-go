@@ -15,7 +15,7 @@ func TestStableErrorReasons(t *testing.T) {
 		want string
 	}{
 		{"additional dirs unsupported", agent.ErrorReasonAdditionalDirsUnsupported, "additional_dirs_unsupported"},
-		{"agent questions disabled", agent.ErrorReasonAgentQuestionsDisabled, "agent_questions_disabled"},
+		{"elicitation tool disabled", agent.ErrorReasonElicitationToolDisabled, "elicitation_tool_disabled"},
 		{"answer kind unsupported", agent.ErrorReasonAnswerKindUnsupported, "answer_kind_unsupported"},
 		{"answer outcome unknown", agent.ErrorReasonAnswerOutcomeUnknown, "answer_outcome_unknown"},
 		{"content block unsupported", agent.ErrorReasonContentBlockUnsupported, "content_block_unsupported"},

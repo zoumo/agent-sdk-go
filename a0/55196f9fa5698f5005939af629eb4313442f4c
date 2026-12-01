@@ -1,0 +1,43 @@
+agent/README.md
+  s_6b5f51328beac1::t_cfc7f10026c642 100,102-103,107-112
+agent/capabilities.go
+  s_6b5f51328beac1::t_d83c93f0d27aee 3-8,10,12-33,36-153,158-168,171-286,289
+agent/capabilities_test.go
+  s_6b5f51328beac1::t_62faa2c640d77b 4,13-153,156-160,167-170,173-175,179-180,182-244,246-304,306-325,328-341,344,348-384
+agent/doc.go
+  s_6b5f51328beac1::t_0562136369cc58 32-38,77-86
+agent/environment_test.go
+  s_6b5f51328beac1::t_a13e26ad516f98 62-69
+agent/error_reasons.go
+  s_6b5f51328beac1::t_4c5010049473e5 14
+agent/error_reasons_test.go
+  s_6b5f51328beac1::t_979e4ed45aeb17 18
+agent/internal/corelease/corelease.go
+  s_6b5f51328beac1::t_03dbc649509237 45,60,62,72,77
+agent/internal/corelease/corelease_test.go
+  s_6b5f51328beac1::t_03c199eb98cfe3 29,42-43,46,48-49,51-52,55-57,70,109,144,178,213,261,286,365,440,481,513,523,550,557,581-592
+agent/options.go
+  s_6b5f51328beac1::t_5fd61d4b5dbd78 14,35,104-112,115,118,120-121,124,127-129,131-132
+agent/public_contract_test.go
+  s_6b5f51328beac1::t_6d8ddca6457ef4 43-44
+agent/session.go
+  s_6b5f51328beac1::t_b9ef7992240ea2 13
+agent/session_config_surface_test.go
+  s_6b5f51328beac1::t_ef3e786408495c 108
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a055196f9fa5698f5005939af629eb4313442f4c",
+  "prompts": {},
+  "sessions": {
+    "s_6b5f51328beac1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23088-0853-7d41-bb80-614bcbb4bb67",
+        "model": "agy-cli/gemini-4-neon"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

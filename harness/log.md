@@ -1,5 +1,9 @@
 # SDK harness 更新记录
 
+## 2026-12-02
+
+* [Antigravity ACP 原生协议](modules/antigravity/native-protocol.md)成为稳定合同。[Provider 能力矩阵](modules/agent/provider-matrix.md)和 [Session 配置](modules/agent/session-options.md)记录适配器能力与配置映射。[统一事件](modules/agent/events.md#事件信封)和 [TypeSpec](modules/agent/events.tsp)加入可选的 `native` 实时帧。
+
 ## 2026-12-01
 
 * [Provider 能力矩阵](modules/agent/provider-matrix.md)按 A/B/C/D 四组汇总 Codex、Claude、Pi 的能力差异，并收录 Antigravity ACP 的 `draft` 候选评估。[统一 Agent](modules/agent/design.md#能力接口)采用 7 域 `Capabilities`、`ToolOptions` 和 `EffectiveTools`。

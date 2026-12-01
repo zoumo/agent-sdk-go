@@ -36,8 +36,10 @@ rules = [
      r"""(^\s*|[;&|()]\s*|(exec|command|env|nohup|sudo)\s+)([.]?/)?([\w.-]+/)*agent-sdk-testify([\s;&|)]|$)|["']agent-sdk-testify["']""",
      'external testify executable must not be launched'),
     ('go',
-     r'func \([\w]+ \*?Session\) (Run|Command|Launcher)\(|Options\.Complete|\.options\.Complete|options\.Complete|\bComplete\s+func|ErrDisconnected',
+     r'func \([\w]+ \*?Session\) (Run|Command|Launcher)\(|Options\.Complete|\.options\.Complete|options\.Complete|\bComplete\s+func',
      'bridge byte-copy, completion, command, and launcher entry points must remain removed'),
+    ('legacy-disconnect', r'\bErrDisconnected\b',
+     'the retired bridge disconnect error must remain removed'),
     ('connection', r'json:"(command|launcher|pid|resultDescriptor|progressDescriptor)"',
      'process-oriented simulation connection contract must remain removed'),
     ('production', r'resultDescriptor|progressDescriptor|executions/index\.json|receipt\.json|receipts/',
@@ -78,10 +80,13 @@ try:
                 scopes.add('documentation')
             if name.endswith('.go'):
                 scopes.add('go')
+                # The native ACP client defines its own transport disconnect error.
+                if not relative.startswith('client/antigravity/'):
+                    scopes.add('legacy-disconnect')
                 if not name.endswith('_test.go'):
                     scopes.add('production')
-                    # Pi's native response envelope uses the protocol's "command" tag.
-                    if (relative != 'client/pi/session.go'
+                    # The Pi response and ACP MCP server use native "command" tags.
+                    if (relative not in {'client/pi/session.go', 'client/antigravity/operations.go'}
                             and not relative.startswith(('client/codex/types/', 'client/claude/types/', 'agent/'))):
                         scopes.add('connection')
             for scope, expression, description in rules:

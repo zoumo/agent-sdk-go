@@ -3,7 +3,7 @@ type: Contract
 title: 统一实时事件
 description: 定义单 Session 实时流的交付、终止、事件身份、内容与工具语义。
 status: stable
-generated: { by: "codex/gpt-6", at: "2026-11-30T14:11:56+00:00" }
+generated: { by: "codex/gpt-6", at: "2026-12-01T16:57:50Z" }
 ---
 
 # 统一实时事件
@@ -53,6 +53,9 @@ generated: { by: "codex/gpt-6", at: "2026-11-30T14:11:56+00:00" }
 | `itemId` | 消息、思考、工具调用及其分块使用的不透明条目标识。会话级事件不虚构条目。 |
 | `type`、`payload` | 每个事件类型唯一对应一个 payload 分支。 |
 | `_meta` | 可选 JSON 对象，承载已确认的原生来源、父子关系或诊断数据，须排除凭据及恢复材料。 |
+| `native` | 可选原生实时帧，以 JSON 值交付，省略表示没有关联帧。适配器发布前须移除敏感数据。 |
+
+Antigravity 将脱敏后的 ACP 帧附在对应实时事件上。一个帧可以产生多个事件。SDK 自行生成且没有关联帧的事件省略此字段。`replay.native` 独立承载历史记录的来源。
 
 同一 Session 按已接纳事件的原生接收顺序交付。不同 Session 没有共同的交付顺序。宿主转发时保留事件身份、时间和内容。宿主可将自己的信封字段作为 `Event<Envelope>` 的类型参数，一次扩展全部实时事件。应用资源名称、历史游标和持久化分类由宿主管理。
 
@@ -115,7 +118,9 @@ Claude 保留完整原生 `tool_use.name`。本地工具的 provider 为 `agent`
 
 Pi 对有调用标识的已识别工具保留原生名称。`read` 与 `ls` 属于 `read`，`bash` 与 `powershell` 属于 `execute`，`write` 与 `edit` 属于 `edit`，`find` 与 `grep` 属于 `search`，单题工具 `agent_sdk_ask` 属于 `other`。这些工具的 provider 为 `agent`。Pi 识别的 MCP 工具使用 `mcp` 和 `other`；没有正面来源证据的扩展工具保留原生诊断。
 
-#### 与 ACP adapter 的差异
+Antigravity 按 `toolCallId` 关联 `tool_call` 与 `tool_call_update`。它优先使用原生 `name`，缺少名称的初始调用使用 `tool_call`。无法关联且缺少名称的更新作为原生诊断交付。适配器使用原生 `kind`，未识别的值映射到 `other`。名称前缀为 `mcp__` 时标为 MCP，只有唯一且非空的 server 与 tool 分隔才使用 `mcp:<server>`。
+
+#### 工具分类
 
 SDK 使用动作类别时按工具身份分类。例如 Codex 的 `commandExecution` 固定属于 `execute`，即使具体命令执行读取或搜索；MCP 及动态工具保留 `other`。Claude 的 `WebSearch` 属于 `search`，`Agent` 和 `Task` 属于 `other`。调用方应使用本合同明确的映射。
 

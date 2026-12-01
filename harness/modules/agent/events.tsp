@@ -159,6 +159,9 @@ model SessionEvent<Type extends string, Payload, Envelope extends {} = {}> {
 
   /** Optional adapter diagnostics. Credentials and recovery material must be excluded. */
   _meta?: JsonObject;
+
+  /** Optional live provider frame with sensitive data removed. */
+  native?: JsonValue;
 }
 
 model ItemEvent<

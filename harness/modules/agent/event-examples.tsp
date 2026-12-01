@@ -118,11 +118,12 @@ scalar ExampleBytes extends Base64Data {
       type: "session.state_update",
       time: utcDateTime.fromISO("2026-10-16T10:00:11Z"),
       payload: #{
-        previousState: SessionState.running,
+        previousState: null,
         state: SessionState.idle,
         stopReason: "end_turn",
       },
       eventId: "c89c43a2-5f95-48da-b992-40515585c10a",
+      native: #{ jsonrpc: "2.0", id: 3, result: #{ stopReason: "end_turn" } },
     },
     #{
       sessionId: "s1",

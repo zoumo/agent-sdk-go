@@ -11,7 +11,7 @@ import (
 
 // OpenOptions contains adapter-neutral creation options. An adapter that
 // cannot enforce a nonzero option rejects it before native side effects, except
-// for the best-effort RestrictLocalTools feature.
+// for the best-effort ToolOptions.RestrictLocal tool switch.
 // Adapter-specific creation options belong on the concrete adapter.
 type OpenOptions struct {
 	Cwd string
@@ -32,7 +32,7 @@ type OpenOptions struct {
 	// for the complete contract.
 	AdditionalSystemPrompt string
 	AdditionalDirs         []string
-	Features               Features
+	Tools                  ToolOptions
 	// MCPServers is the complete final external MCP list for this operation. The
 	// caller composes Runtime defaults with Session declarations before calling a
 	// provider, which does not merge them again. Resume callers must repeat the
@@ -101,28 +101,33 @@ func (o ResumeOptions) Validate() error {
 	return o.OpenOptions.Validate()
 }
 
-// Features contains adapter-neutral runtime feature requests.
-type Features struct {
-	AgentQuestions *bool
-	// RestrictLocalTools applies available native restrictions to built-in local
+// ToolOptions contains adapter-neutral built-in tool requests for one Open or
+// Resume call.
+type ToolOptions struct {
+	// Elicitation requests the built-in elicitation (question) tool. Nil and
+	// true request it enabled; an adapter may degrade a request to disabled and
+	// report the result through EffectiveTools. Explicit false must stay
+	// disabled, otherwise Open or Resume fails before native side effects.
+	Elicitation *bool
+	// RestrictLocal applies available native restrictions to built-in local
 	// file read, write and command tools. False leaves native defaults unchanged.
 	// Restrictions are best-effort and do not guarantee all such tools are disabled.
-	RestrictLocalTools bool
+	RestrictLocal bool
 }
 
-// AgentQuestionsEnabled reports the requested value, applying the current
+// ElicitationEnabled reports the requested value, applying the current
 // default of true when the request omits the field.
-func (f Features) AgentQuestionsEnabled() bool {
-	return f.AgentQuestions == nil || *f.AgentQuestions
+func (o ToolOptions) ElicitationEnabled() bool {
+	return o.Elicitation == nil || *o.Elicitation
 }
 
-// EffectiveFeatures reports the requested features that the adapter can
+// EffectiveTools reports the requested tool switches that the adapter could
 // configure for a session. These values describe adapter mappings, not a
 // runtime tool inventory or an operating-system security boundary.
-type EffectiveFeatures struct {
-	AgentQuestions bool
-	// RestrictLocalTools reports whether the adapter configured local tool
+type EffectiveTools struct {
+	Elicitation bool
+	// RestrictLocal reports whether the adapter configured local tool
 	// restrictions. True does not mean every local tool is disabled. MCP, hooks
-	// and the CLI process's own file access are outside this feature's scope.
-	RestrictLocalTools bool
+	// and the CLI process's own file access are outside this switch's scope.
+	RestrictLocal bool
 }

@@ -29,6 +29,13 @@
 // Sandbox, approval, permission-profile, ACP mode, collaboration, fast-mode and
 // custom-agent settings remain native-specific capabilities.
 //
+// Capabilities groups optional support into prompt, permissions, elicitation,
+// tools, injectEnv, workspace and trace domains. A nil domain or field and a
+// false value mean unsupported. Core.Start reports the Core-level upper bound;
+// Session.Capabilities reports the narrower snapshot available to that
+// attachment. Text input, the base AdditionalSystemPrompt and base MCP servers
+// are universal baseline and are not declared as optional capabilities.
+//
 // Event payloads form a closed live union with stable session and item identity.
 // Adapters preserve native order, time, raw evidence, and explicit capability
 // gaps. They do not invent cross-provider equivalence.
@@ -67,11 +74,16 @@
 // configuration, not Session state. The complete field contract is defined in
 // harness/modules/agent/session-options.md#本地工具与追加指令.
 //
-// Features.RestrictLocalTools applies available native restrictions to built-in
-// local file and command tools on Open or Resume. EffectiveFeatures reports
-// whether restrictions were configured, without guaranteeing all local tools
-// are disabled. See harness/modules/agent/session-options.md#本地工具与追加指令
-// for scope and provider gaps.
+// OpenOptions.Tools holds manual built-in tool switches for one Open or Resume
+// call. Tools.Elicitation requests the built-in elicitation tool; nil requests
+// it enabled. Tools.RestrictLocal applies available native restrictions to
+// built-in local file and command tools. EffectiveTools reports the values the
+// adapter could configure for the session without guaranteeing all local tools
+// are disabled. Explicitly disabling elicitation must be upheld or the call
+// fails as unsupported before native side effects; a question requested while
+// the tool is disabled fails with ErrorReasonElicitationToolDisabled.
+// See harness/modules/agent/session-options.md#本地工具与追加指令 for scope and
+// provider gaps.
 //
 // The unified contract accepts only explicit mcp.TransportStdio and
 // mcp.TransportHTTP and rejects mcp.TransportSSE. It has no MCPConfigMode,

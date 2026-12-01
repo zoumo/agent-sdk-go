@@ -26,11 +26,11 @@ const (
 
 // Core owns one Codex app-server connection shared by all of its sessions.
 type Core struct {
-	config             codex.StdioOptions
-	telemetry          telemetry.Telemetry
-	streams            streamFactory
-	questionsSupported bool
-	leases             *corelease.Core[*codex.Client, *session]
+	config          codex.StdioOptions
+	telemetry       telemetry.Telemetry
+	streams         streamFactory
+	experimentalAPI bool
+	leases          *corelease.Core[*codex.Client, *session]
 }
 
 type streamStart struct {
@@ -44,15 +44,16 @@ type streamFactory func(context.Context) (streamStart, error)
 // Start succeeds.
 func New(config Config) *Core {
 	stdio := cloneStdioOptions(config.Stdio)
-	stdio.Initialize = withDefaultCapabilities(stdio.Initialize)
-	questionsSupported := supportsAgentQuestions(stdio.Initialize)
+	stdio.Initialize = codex.WithDefaultInitializeCapabilities(stdio.Initialize)
+	capabilities, _ := stdio.Initialize.Capabilities.Get()
+	experimentalAPI := capabilities.ExperimentalAPI.ValueOr(false)
 	core := &Core{
-		config:             stdio,
-		telemetry:          telemetry.New("codex", config.TracerProvider, config.MeterProvider, config.Tracer),
-		questionsSupported: questionsSupported,
+		config:          stdio,
+		telemetry:       telemetry.New("codex", config.TracerProvider, config.MeterProvider, config.Tracer),
+		experimentalAPI: experimentalAPI,
 	}
 	core.leases = corelease.New[*codex.Client, *session](
-		providerCapabilities(questionsSupported),
+		providerCapabilities(experimentalAPI),
 		core.acquireClient,
 		core.releaseClient,
 	)
@@ -138,13 +139,15 @@ func (p *Core) OpenWithPermissions(
 	if err := options.Validate(); err != nil {
 		return nil, err
 	}
-	if err := validateOpenOptions(options); err != nil {
+	if err := p.validateOpenOptions(options); err != nil {
 		return nil, err
 	}
 	permissions, err = permissions.resolve(options.PermissionPreset)
 	if err != nil {
 		return nil, err
 	}
+	dynamicTools := bindDynamicTools(options.DynamicTools)
+	dynamicToolDefinitions := encodeDynamicTools(options.DynamicTools)
 	mcpServers := mcp.CloneServers(options.MCPServers)
 	tools, config, err := p.openingConfiguration(options)
 	if err != nil {
@@ -165,6 +168,7 @@ func (p *Core) OpenWithPermissions(
 				Config:                config,
 				Cwd:                   codextypes.Some(options.Cwd),
 				DeveloperInstructions: developerInstructions(options.AdditionalSystemPrompt),
+				DynamicTools:          dynamicToolDefinitions,
 				Model:                 optionalString(options.Config.Model),
 				Permissions:           permissions.ProfileID,
 				Sandbox:               permissions.Sandbox,
@@ -179,7 +183,7 @@ func (p *Core) OpenWithPermissions(
 				return nil, abortPermissionMismatch(native)
 			}
 		}
-		return newSession(p, native, tools), nil
+		return newSession(p, native, tools, dynamicTools), nil
 	})
 	if err != nil {
 		return nil, err
@@ -225,13 +229,14 @@ func (p *Core) resume(
 	if err := options.Validate(); err != nil {
 		return nil, err
 	}
-	if err := validateOpenOptions(options.OpenOptions); err != nil {
+	if err := p.validateOpenOptions(options.OpenOptions); err != nil {
 		return nil, err
 	}
 	permissions, err = permissions.resolve(options.PermissionPreset)
 	if err != nil {
 		return nil, err
 	}
+	dynamicTools := bindDynamicTools(options.DynamicTools)
 	mcpServers := mcp.CloneServers(options.MCPServers)
 	tools, config, err := p.openingConfiguration(options.OpenOptions)
 	if err != nil {
@@ -275,7 +280,7 @@ func (p *Core) resume(
 				return nil, abortPermissionMismatch(native)
 			}
 		}
-		created := newSession(p, native, tools)
+		created := newSession(p, native, tools, dynamicTools)
 		if history != nil {
 			if err := history.afterResume(ctx, created); err != nil {
 				if closeErr := native.Abort(); closeErr != nil {
@@ -303,7 +308,7 @@ func (p *Core) NativeClient() (*codex.Client, error) {
 	return p.leases.Resource()
 }
 
-func providerCapabilities(questionsSupported bool) agent.Capabilities {
+func providerCapabilities(experimentalAPI bool) agent.Capabilities {
 	return agent.Capabilities{
 		Prompt: &agent.PromptCapabilities{
 			Image:        true,
@@ -323,7 +328,8 @@ func providerCapabilities(questionsSupported bool) agent.Capabilities {
 			URL:  true,
 		},
 		Tools: &agent.ToolCapabilities{
-			Elicitation:   questionsSupported,
+			Elicitation:   experimentalAPI,
+			DynamicTools:  experimentalAPI,
 			RestrictLocal: true,
 		},
 		InjectEnv: &agent.InjectEnvCapabilities{Shell: true},
@@ -333,10 +339,10 @@ func providerCapabilities(questionsSupported bool) agent.Capabilities {
 
 func effectiveTools(
 	tools agent.ToolOptions,
-	questionsSupported bool,
+	experimentalAPI bool,
 ) agent.EffectiveTools {
 	return agent.EffectiveTools{
-		Elicitation:   tools.ElicitationEnabled() && questionsSupported,
+		Elicitation:   tools.ElicitationEnabled() && experimentalAPI,
 		RestrictLocal: tools.RestrictLocal,
 	}
 }
@@ -348,7 +354,7 @@ func (p *Core) openingConfiguration(
 	codextypes.Optional[map[string]json.RawMessage],
 	error,
 ) {
-	tools := effectiveTools(options.Tools, p.questionsSupported)
+	tools := effectiveTools(options.Tools, p.experimentalAPI)
 	config, err := threadConfig(tools, options.Config.Effort)
 	if err != nil {
 		return tools, codextypes.Optional[map[string]json.RawMessage]{}, adapterError(
@@ -394,7 +400,15 @@ func developerInstructions(value string) codextypes.Optional[string] {
 	return codextypes.Some(value)
 }
 
-func validateOpenOptions(options agent.OpenOptions) error {
+func (p *Core) validateOpenOptions(options agent.OpenOptions) error {
+	if len(options.DynamicTools) != 0 && !p.experimentalAPI {
+		return adapterError(
+			agent.ErrorUnsupported,
+			agent.ErrorReasonDynamicToolsUnsupported,
+			"Codex dynamic tools require experimentalApi initialization",
+			nil,
+		)
+	}
 	if len(options.ProcessEnv) != 0 {
 		return adapterError(
 			agent.ErrorUnsupported,

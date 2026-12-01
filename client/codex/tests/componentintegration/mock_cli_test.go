@@ -49,7 +49,7 @@ func mockCLIScenario(t *testing.T, wires ...string) []byte {
 }
 
 var mockCodexInit = []string{
-	`>{"id":91,"method":"initialize","params":{"clientInfo":{"name":"consumer","version":"1"}}}`,
+	`>{"id":91,"method":"initialize","params":{"clientInfo":{"name":"consumer","version":"1"},"capabilities":{"experimentalApi":true}}}`,
 	`<{"id":91,"result":{"userAgent":"synthetic","codexHome":"/synthetic","platformFamily":"unix","platformOs":"linux"}}`,
 	`>{"method":"initialized"}`,
 }

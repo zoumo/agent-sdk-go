@@ -118,9 +118,7 @@ func rootPrefix(t *testing.T) []recording.Frame {
 	require.NoError(t, err)
 	fs, err := recording.Decode(bytes.NewReader(b))
 	require.NoError(t, err)
-	fs = fs[:5]
-	fs[0].Wire = json.RawMessage(`{"id":101,"method":"initialize","params":{"clientInfo":{"name":"synthetic-preflight","version":"1"},"capabilities":{"experimentalApi":true}}}`)
-	return fs
+	return fs[:5]
 }
 func addRoot(fs *[]recording.Frame, d, w string) { *fs = append(*fs, frame(len(*fs)+1, d, w)) }
 

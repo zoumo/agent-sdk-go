@@ -43,12 +43,15 @@ type session struct {
 	parents  map[string]string
 
 	toolIdentities map[toolIdentityKey]toolIdentity
+	dynamicTools   map[string]dynamicToolHandler
+	dynamicCalls   map[codex.AnswerHandle]struct{} // Owned by the observer.
 }
 
 func newSession(
 	provider *Core,
 	native *codex.Session,
 	tools agent.EffectiveTools,
+	dynamicTools map[string]dynamicToolHandler,
 ) *session {
 	created := &session{
 		provider:          provider,
@@ -59,6 +62,7 @@ func newSession(
 		interactionLedger: interactionledger.New("codex-"),
 		parents:           make(map[string]string),
 		toolIdentities:    make(map[toolIdentityKey]toolIdentity),
+		dynamicTools:      dynamicTools,
 	}
 	var invalidated []*pendingInteraction
 	created.stream = eventstream.New(eventstream.Hooks{
@@ -99,7 +103,7 @@ func (s *session) start() {
 func (s *session) ID() string { return s.native.ThreadID() }
 
 func (s *session) Capabilities() agent.Capabilities {
-	capabilities := providerCapabilities(s.provider.questionsSupported)
+	capabilities := providerCapabilities(s.provider.experimentalAPI)
 	capabilities.Tools.Elicitation = s.tools.Elicitation
 	return capabilities
 }
@@ -350,17 +354,27 @@ func (s *session) requireOpen() error {
 }
 
 func (s *session) observe() {
-	s.stream.ObservationEnded(sessionTerminationError(s.receiveUntilTerminal()))
+	err := s.receiveUntilTerminal()
+	s.dynamicCalls = nil
+	s.stream.ObservationEnded(sessionTerminationError(err))
 }
 
 func (s *session) receiveUntilTerminal() error {
+	ctx, stop := context.WithCancelCause(context.Background())
+	defer stop(nil)
 	for {
-		received, err := s.native.Receive(context.Background())
+		received, err := s.native.Receive(ctx)
+		if cause := context.Cause(ctx); cause != nil {
+			return cause
+		}
 		if err != nil {
 			if errors.Is(err, io.EOF) {
 				return s.native.Err()
 			}
 			return err
+		}
+		if s.dispatchDynamicTool(received, stop) {
+			continue
 		}
 		events, convertErr := s.convertReceived(received)
 		if convertErr != nil {

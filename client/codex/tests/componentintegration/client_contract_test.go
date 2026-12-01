@@ -227,8 +227,18 @@ func startFake(t *testing.T, mode string, limits codex.Limits) fixture {
 
 func openFake(t *testing.T, mode string, limits codex.Limits) (fixture, error) {
 	t.Helper()
+	init := types.InitializeParams{ClientInfo: types.ClientInfo{Name: "contract-test", Version: "1"}}
+	switch mode {
+	case "session-config-unsupported", "session-discovery-unsupported":
+		init.Capabilities = types.Some(types.InitializeCapabilities{ExperimentalAPI: types.Some(false)})
+	}
+	return openFakeWithInitialize(t, mode, limits, init)
+}
+
+func openFakeWithInitialize(t *testing.T, mode string, limits codex.Limits, init types.InitializeParams) (fixture, error) {
+	t.Helper()
 	if remoteVariant(t) != "" {
-		return openRemoteFake(t, mode, limits)
+		return openRemoteFake(t, mode, limits, init)
 	}
 	exe, err := os.Executable()
 	require.NoError(t, err)
@@ -238,10 +248,6 @@ func openFake(t *testing.T, mode string, limits codex.Limits) (fixture, error) {
 	env = append(env, "CODEX_SDK_HELPER="+mode, "CODEX_SDK_TRACE="+f.trace, "CODEX_SDK_PID="+f.pid)
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	init := types.InitializeParams{ClientInfo: types.ClientInfo{Name: "contract-test", Version: "1"}}
-	if strings.Contains(mode, "config") && !strings.Contains(mode, "unsupported") {
-		init.Capabilities = types.Some(types.InitializeCapabilities{ExperimentalAPI: types.Some(true)})
-	}
 	f.c, err = codex.NewStdio(ctx, codex.StdioOptions{Executable: exe, Args: []string{"-test.run=^TestFakeChild$"}, Env: env, Initialize: init, Limits: limits})
 	return f, err
 }

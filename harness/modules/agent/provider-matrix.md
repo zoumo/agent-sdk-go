@@ -63,7 +63,7 @@ D 组由矩阵记录，不进入 `Capabilities`：进程模型、steer 回执精
 | `elicitation.url` | ✓ / ✓ | ✓ / ✓ | ✗ |
 | `tools.elicitation` | 条件（`experimentalApi`）/ 跟随 `EffectiveTools.Elicitation` | ✓ / 跟随 `EffectiveTools.Elicitation` | ✓ / 跟随 `EffectiveTools.Elicitation` |
 | `tools.restrictLocal` | ✓ / ✓ | ✓ / ✓ | ✓ / ✓ |
-| `tools.dynamicTools` | ✗ | ✓ / ✓ | ✗ |
+| `tools.dynamicTools` | 连接启用 `experimentalApi` 时 ✓ / ✓ | ✓ / ✓ | ✗ |
 | `injectEnv.process` | ✗ | ✓ / ✓ | ✓ / ✓ |
 | `injectEnv.shell` | ✓ / ✓ | ✗ | 条件（macOS/Linux 本地 bash）/ 传入非空 `ShellEnv`、扩展通过检查且 `!EffectiveTools.RestrictLocal` |
 | `workspace.additionalDirs` | ✗ | ✗ | ✗ |
@@ -90,7 +90,7 @@ Pi 的 `ToolOptions.Elicitation` 有录制兼容特例：省略时不挂载合�
 | `AdditionalDirs` | 非空返回 `unsupported` | 非空返回 `unsupported` | 非空返回 `unsupported` |
 | `ToolOptions.Elicitation = false` | 下发关闭配置并拦截原生提问请求（返回 `elicitation_tool_disabled`）；原生实验能力决定可请求范围，热恢复已加载 thread 时上游可能忽略 `config` 覆盖，请求开启时不覆盖宿主机 `config.toml` 的关闭项 | 保证关闭 | 保证不挂载扩展 |
 | `ToolOptions.RestrictLocal = true` | 应用原生工具限制，保留 `apply_patch` 可能性；热恢复已加载 thread 时上游可能忽略 `config` 覆盖 | 应用原生工具限制 | 应用 `--no-tools`；与 `ToolApproval` 同时请求时返回 `unsupported` |
-| `DynamicTools` | 未声明统一注册机制 | 每次附着使用独立的 SDK MCP server，支持新建、恢复和恢复并回放 | 合法的非空注册在原生创建或恢复前返回 `unsupported`。外部工具使用 `MCPServers` |
+| `DynamicTools` | 启用 `experimentalApi` 时，新建通过原生命名空间注册，恢复重新绑定保存的定义。连接显式关闭实验 API 时，非空注册返回 `unsupported` | 每次附着使用独立的 SDK MCP server，支持新建、恢复和恢复并回放 | 合法的非空注册在原生创建或恢复前返回 `unsupported`。外部工具使用 `MCPServers` |
 | `TraceContext` | 写入本次请求 envelope，best-effort 传播 | 写入 CLI user frame 前的 trace 环境，best-effort 传播 | 不传播 |
 
 MCP 名称与字段级差异：
@@ -142,6 +142,7 @@ MCP 名称与字段级差异：
 | `elicitation.url` | 不支持。 |
 | `tools.elicitation` | Core 通过 ACP client capability 表达；Session 侧关闭与降级行为待补测。 |
 | `tools.restrictLocal` | 不支持。没有可用的原生内置工具关闭字段。 |
+| `tools.dynamicTools` | 省略。外部工具可通过 ACP 会话的 `mcpServers` 注册。 |
 | `injectEnv.process` | 支持。通过启动 ACP 子进程的环境施加。 |
 | `injectEnv.shell` | 不支持。ACP 没有对应的 shell 环境配置字段。 |
 | `workspace.additionalDirs` | 仅握手声明 `sessionCapabilities.additionalDirectories`，实际会话传递待验证。 |

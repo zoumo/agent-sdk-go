@@ -110,7 +110,7 @@ func TestInitializeCapabilitiesDefaultExperimentalAPI(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			params := withDefaultCapabilities(codextypes.InitializeParams{
+			params := codex.WithDefaultInitializeCapabilities(codextypes.InitializeParams{
 				Capabilities: test.capabilities,
 			})
 			capabilities, ok := params.Capabilities.Get()
@@ -123,14 +123,17 @@ func TestInitializeCapabilitiesDefaultExperimentalAPI(t *testing.T) {
 }
 
 func TestSupportsAgentQuestionsHonorsExperimentalAPIFalse(t *testing.T) {
-	disabled := false
-	assert.True(t, supportsAgentQuestions(codextypes.InitializeParams{}))
-	assert.True(t, supportsAgentQuestions(codextypes.InitializeParams{
-		Capabilities: codextypes.Some(codextypes.InitializeCapabilities{}),
-	}))
-	assert.False(t, supportsAgentQuestions(codextypes.InitializeParams{
-		Capabilities: codextypes.Some(codextypes.InitializeCapabilities{
-			ExperimentalAPI: codextypes.Some(disabled),
-		}),
-	}))
+	for _, experimentalAPI := range []codextypes.Optional[bool]{{}, codextypes.Some(false)} {
+		provider := New(Config{Stdio: codex.StdioOptions{
+			Initialize: codextypes.InitializeParams{
+				Capabilities: codextypes.Some(codextypes.InitializeCapabilities{
+					ExperimentalAPI: experimentalAPI,
+				}),
+			},
+		}})
+		capabilities := providerCapabilities(provider.experimentalAPI)
+		want := experimentalAPI.ValueOr(true)
+		assert.Equal(t, want, capabilities.Tools.Elicitation)
+		assert.Equal(t, want, capabilities.Tools.DynamicTools)
+	}
 }

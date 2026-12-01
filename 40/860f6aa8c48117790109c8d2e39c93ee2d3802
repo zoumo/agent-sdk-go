@@ -1,0 +1,25 @@
+GLOSSARY.md
+  s_60e387bec70ad3::t_48fce8429751c5 18,21
+client/claude/README.md
+  s_60e387bec70ad3::t_9e258d1576928b 17,34,39-42,67-75,111-114,121-124
+client/claude/scripts/check-managed-consumer.sh
+  s_60e387bec70ad3::t_f2a80349348027 66-77,86
+scripts/check-consumers.sh
+  s_60e387bec70ad3::t_6fc78beb8463ed 155-162,164-165,169-182
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "40860f6aa8c48117790109c8d2e39c93ee2d3802",
+  "prompts": {},
+  "sessions": {
+    "s_60e387bec70ad3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22d86-7a33-7d62-bad6-fe7fe3253bc3",
+        "model": "auto/gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

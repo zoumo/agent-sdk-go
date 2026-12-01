@@ -1,0 +1,61 @@
+client/antigravity/README.md
+  s_68692efd64065e::t_43938030300a47 1-42
+client/claude/README.md
+  s_68692efd64065e::t_510995bec95a63 3,173
+scripts/replay/with-build-checkout.sh
+  s_68692efd64065e::t_f3a5b1859f8ede 2
+mise.toml
+  s_68692efd64065e::t_b77f3a906837f5 4-5
+client/codex/scripts/test_ci_checks.py
+  s_68692efd64065e::t_f364912e847147 64-65
+client/codex/README.md
+  s_68692efd64065e::t_29f54e2eec41f1 5,168
+README.md
+  s_68692efd64065e::t_a7fdea696a049a 4
+scripts/test-sdk.sh
+  s_68692efd64065e::t_55a0d12080a6e0 135
+client/codex/id.go
+  s_68692efd64065e::t_6661ebc75c1879 26
+agent/codex/interactions.go
+  s_68692efd64065e::t_8203f5bffceed9 1100
+client/antigravity/protocol_test.go
+  s_68692efd64065e::t_e532cc3d708274 1-12
+replay/internal/native/remote.go
+  s_68692efd64065e::t_1855a90d1915b9 186
+internal/replay/tool/process.go
+  s_68692efd64065e::t_a41d02252c7600 79,82
+go.mod
+  s_68692efd64065e::t_21743fb826f69b 3,9-12,21,23,30
+client/claude/scripts/check-managed-consumer.sh
+  s_68692efd64065e::t_eec31275c654da 21
+replay/data/builtin/manifest.json
+  s_68692efd64065e::t_43938030300a47 23
+scripts/check-consumers.sh
+  s_68692efd64065e::t_e50335e52b438f 24
+client/codex/tests/componentintegration/testify_transport_test.go
+  s_68692efd64065e::t_50f5f151fbbef9 41,43
+client/codex/client.go
+  s_68692efd64065e::t_d654ef6748e62d 625-627,629
+go.sum
+  s_68692efd64065e::t_0a5b7fdcbc860d 19-20
+AGENTS.md
+  s_68692efd64065e::t_e9cf48cdcc5f12 10
+.golangci.yaml
+  s_68692efd64065e::t_6df343853d615e 37-44,77-81,103-105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "197e1cd8df0101578115051a2d88c9ad01319bfe",
+  "prompts": {},
+  "sessions": {
+    "s_68692efd64065e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2323a-6378-73e1-8d69-be02a55fc5dc",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

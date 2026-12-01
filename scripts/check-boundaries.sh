@@ -130,6 +130,7 @@ for adapter in codex claude pi antigravity; do
           github.com/zoumo/agent-sdk-go/mcp|\
           github.com/zoumo/agent-sdk-go/agent/"$adapter"|\
           github.com/zoumo/agent-sdk-go/agent/internal/corelease|\
+          github.com/zoumo/agent-sdk-go/agent/internal/dynamictools|\
           github.com/zoumo/agent-sdk-go/agent/internal/historyreader|\
           github.com/zoumo/agent-sdk-go/agent/internal/eventstream|\
           github.com/zoumo/agent-sdk-go/agent/internal/submissiontrace|\

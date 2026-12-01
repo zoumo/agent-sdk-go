@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -32,7 +33,9 @@ type Options struct {
 	NoExtensions           bool
 	ExtensionPaths         []string // explicit -e paths or builtin:<name>
 	ExtraArgs              []string
-	Stderr                 io.Writer // diagnostics; nil discards output
+	// Stderr receives diagnostics. A nil writer discards them. A blocked
+	// call to a custom writer can outlive the session.
+	Stderr io.Writer
 }
 
 const shutdownGrace = 2 * time.Second
@@ -40,15 +43,56 @@ const shutdownGrace = 2 * time.Second
 type process struct {
 	cmd        *exec.Cmd
 	promptFile string
+	stderr     *stderrForwarder
 }
 
-func (p *process) kill() { _ = p.cmd.Process.Kill() }
+func (p *process) forceShutdown() {
+	_ = p.cmd.Process.Kill()
+	p.stopStderr()
+}
+
 func (p *process) wait() error {
 	err := p.cmd.Wait()
 	if p.promptFile != "" {
 		err = errors.Join(err, os.Remove(p.promptFile))
 	}
 	return err
+}
+
+func (p *process) stopStderr() {
+	if p.stderr != nil {
+		p.stderr.finish(nil)
+	}
+}
+
+func (p *process) waitStderr() error {
+	if p.stderr == nil {
+		return nil
+	}
+	<-p.stderr.done
+	return p.stderr.err
+}
+
+type stderrForwarder struct {
+	source *os.File
+	done   chan struct{}
+	once   sync.Once
+	err    error
+}
+
+func (f *stderrForwarder) forward(dst io.Writer) {
+	_, err := io.Copy(dst, f.source)
+	f.finish(err)
+}
+
+// Shutdown can close the pipe and release the session while a caller's Write
+// is still running. Only the caller can unblock that Write.
+func (f *stderrForwarder) finish(err error) {
+	f.once.Do(func() {
+		_ = f.source.Close()
+		f.err = err
+		close(f.done)
+	})
 }
 
 // Open starts one local Pi RPC process. Its lifetime belongs to Session;
@@ -96,29 +140,50 @@ func Open(ctx context.Context, options Options) (*Session, error) {
 	cmd.Dir = cwd
 	cmd.Env = append(cmd.Environ(), options.Env...)
 	cmd.Stderr = options.Stderr
-	cmd.WaitDelay = shutdownGrace
-	input, err := cmd.StdinPipe()
-	if err != nil {
-		return nil, err
-	}
 	// The session owns the read end so Wait can reap Pi without cutting off
 	// buffered records. Descendants may still hold the write end after Pi exits.
 	output, childOutput, err := os.Pipe()
 	if err != nil {
-		_ = input.Close()
 		return nil, err
 	}
 	cmd.Stdout = childOutput
+	proc := &process{cmd: cmd, promptFile: promptFile}
+	var childStderr *os.File
+	if _, direct := options.Stderr.(*os.File); options.Stderr != nil && !direct {
+		// A file lets Wait reap Pi without waiting on code in the caller's writer.
+		var stderr *os.File
+		stderr, childStderr, err = os.Pipe()
+		if err != nil {
+			_ = output.Close()
+			_ = childOutput.Close()
+			return nil, err
+		}
+		cmd.Stderr = childStderr
+		proc.stderr = &stderrForwarder{source: stderr, done: make(chan struct{})}
+	}
+
+	var input io.WriteCloser
 	if err = ctx.Err(); err == nil {
+		input, err = cmd.StdinPipe()
+	}
+	if err == nil {
 		err = cmd.Start()
 	}
 	_ = childOutput.Close()
+	if childStderr != nil {
+		_ = childStderr.Close()
+	}
 	if err != nil {
-		_ = input.Close()
+		if input != nil {
+			_ = input.Close()
+		}
 		_ = output.Close()
+		proc.stopStderr()
 		return nil, err
 	}
-	proc := &process{cmd: cmd, promptFile: promptFile}
+	if proc.stderr != nil {
+		go proc.stderr.forward(options.Stderr)
+	}
 	promptFile = "" // the process owns the prompt source through resource reloads
 	return attach(ctx, input, output, options.ResumeID, proc)
 }

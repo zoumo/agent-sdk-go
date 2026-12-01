@@ -2,6 +2,7 @@ package pi_test
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -9,6 +10,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -46,6 +49,11 @@ func TestPiProcessPeer(t *testing.T) {
 	if i := slices.Index(args, "--mode"); i < 0 || i+1 >= len(args) || args[i+1] != "rpc" {
 		os.Exit(4)
 	}
+	if diagnostic := os.Getenv("PI_TEST_STDERR"); diagnostic != "" {
+		if _, err := fmt.Fprintln(os.Stderr, diagnostic); err != nil {
+			os.Exit(11)
+		}
+	}
 	sc := bufio.NewScanner(os.Stdin)
 	for sc.Scan() {
 		var c command
@@ -71,10 +79,18 @@ func TestPiProcessPeer(t *testing.T) {
 	if err := sc.Err(); err != nil {
 		os.Exit(7)
 	}
+	if diagnostic := os.Getenv("PI_TEST_FINAL_STDERR"); diagnostic != "" {
+		if _, err := fmt.Fprintln(os.Stderr, diagnostic); err != nil {
+			os.Exit(12)
+		}
+	}
 	if marker := os.Getenv("PI_TEST_EOF_MARKER"); marker != "" {
 		if err := os.WriteFile(marker, []byte("stdin closed"), 0o600); err != nil {
 			os.Exit(8)
 		}
+	}
+	if hold := os.Getenv("PI_TEST_EXIT_HOLD"); hold != "" {
+		waitForPeerRelease(hold)
 	}
 	os.Exit(0)
 }
@@ -84,14 +100,117 @@ func TestPiStdoutHolder(t *testing.T) {
 	if os.Getenv("PI_TEST_PROCESS_PEER") != "1" {
 		return
 	}
-	hold := os.Args[len(os.Args)-1]
+	waitForPeerRelease(os.Args[len(os.Args)-1])
+	os.Exit(0)
+}
+
+func waitForPeerRelease(hold string) {
 	for deadline := time.Now().Add(15 * time.Second); time.Now().Before(deadline); {
 		if _, err := os.Stat(hold); os.IsNotExist(err) {
 			break
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
-	os.Exit(0)
+}
+
+type blockedStderr struct {
+	entered  chan struct{}
+	release  chan struct{}
+	returned chan struct{}
+	once     sync.Once
+}
+
+func (w *blockedStderr) Write(p []byte) (int, error) {
+	w.once.Do(func() {
+		close(w.entered)
+		<-w.release
+		close(w.returned)
+	})
+	return len(p), nil
+}
+
+func TestCloseWithBlockedStderr(t *testing.T) {
+	exe, err := os.Executable()
+	require.NoError(t, err)
+	for _, tc := range []struct {
+		name  string
+		force bool
+	}{
+		{name: "peer exits on EOF"},
+		{name: "peer outlasts shutdown grace", force: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+			defer cancel()
+			work := t.TempDir()
+			marker := filepath.Join(work, "stdin-eof")
+			env := []string{
+				"PI_TEST_PROCESS_PEER=1", "PI_TEST_STDERR=synthetic diagnostic",
+				"PI_TEST_EOF_MARKER=" + marker, "GORACE=atexit_sleep_ms=0",
+			}
+			if tc.force {
+				hold := filepath.Join(work, "hold-exit")
+				require.NoError(t, os.WriteFile(hold, nil, 0o600))
+				t.Cleanup(func() { assert.NoError(t, os.Remove(hold)) })
+				env = append(env, "PI_TEST_EXIT_HOLD="+hold)
+			}
+			writer := &blockedStderr{entered: make(chan struct{}), release: make(chan struct{}), returned: make(chan struct{})}
+			defer close(writer.release)
+
+			session, err := pi.Open(ctx, pi.Options{
+				Command: exe, Args: []string{"-test.run=^TestPiProcessPeer$", "--"},
+				Env: env, Stderr: writer,
+			})
+			require.NoError(t, err)
+			t.Cleanup(func() { _ = session.CloseAndDiscard() })
+			select {
+			case <-writer.entered:
+			case <-ctx.Done():
+				t.Fatal("peer diagnostic did not reach Stderr")
+			}
+			t.Cleanup(func() {
+				select {
+				case <-writer.returned:
+				case <-time.After(time.Second):
+					t.Error("released Stderr writer did not return")
+				}
+			})
+
+			closed := make(chan error, 1)
+			go func() { closed <- session.Close() }()
+			select {
+			case err := <-closed:
+				if tc.force {
+					var exitErr *exec.ExitError
+					require.ErrorAs(t, err, &exitErr)
+					assert.False(t, exitErr.Success())
+				} else {
+					require.NoError(t, err)
+				}
+			case <-time.After(4 * time.Second):
+				t.Error("Close still blocked after four seconds")
+			}
+			assert.FileExists(t, marker)
+		})
+	}
+}
+
+func TestCloseDrainsStderr(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	exe, err := os.Executable()
+	require.NoError(t, err)
+	var stderr bytes.Buffer
+	session, err := pi.Open(ctx, pi.Options{
+		Command: exe,
+		Args:    []string{"-test.run=^TestPiProcessPeer$", "--"},
+		Env:     []string{"PI_TEST_PROCESS_PEER=1", "PI_TEST_STDERR=startup diagnostic", "PI_TEST_FINAL_STDERR=final diagnostic", "GORACE=atexit_sleep_ms=0"},
+		Stderr:  &stderr,
+	})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = session.CloseAndDiscard() })
+	require.NoError(t, session.Close())
+	assert.Equal(t, "startup diagnostic\nfinal diagnostic\n", stderr.String())
 }
 
 func TestOpenFinishesWhenDescendantHoldsStdout(t *testing.T) {
@@ -155,6 +274,8 @@ func TestOpenAndExactResume(t *testing.T) {
 	require.NoError(t, os.WriteFile(path, []byte(fmt.Sprintf(`{"type":"session","version":3,"id":"known-id","cwd":%q}`, work)+"\n"), 0o600))
 	foreign := filepath.Join(work, "foreign.jsonl")
 	writeSavedFile(t, foreign, savedHeader(t, "known-id", t.TempDir(), 3, nil)+"\n")
+	oversized := filepath.Join(work, "oversized.jsonl")
+	writeSavedFile(t, oversized, savedHeader(t, "oversized-id", work, 3, map[string]any{"extra": strings.Repeat("x", 1<<20)})+"\n")
 	o := base
 	o.ResumeID = "known-id"
 	scope := pi.HistoryScope{Cwd: work, SessionDir: work}
@@ -173,6 +294,11 @@ func TestOpenAndExactResume(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, s.Close())
 	o.Command = "/not/executed"
+	o.SessionFile = oversized
+	o.ResumeID = "oversized-id"
+	_, err = pi.Open(ctx, o)
+	require.ErrorIs(t, err, bufio.ErrTooLong)
+	o.SessionFile = path
 	o.ResumeID = "known"
 	_, err = pi.Open(ctx, o)
 	require.ErrorContains(t, err, "differs")

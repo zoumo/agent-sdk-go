@@ -45,7 +45,10 @@ type HistorySource struct {
 	Path      string `json:"path"`
 }
 
-const historyLimit = 10000
+const (
+	historyLimit              = 10000
+	historyDriftCheckInterval = 100
+)
 
 type replayAttachment struct {
 	target  *resumeTarget
@@ -71,18 +74,9 @@ func replayEnvironment(env []string, configDir string) ([]string, error) {
 
 func (h *replayAttachment) prepare(ctx context.Context, target *resumeTarget) error {
 	h.target = target
-	before, err := h.page(ctx, 0, historyLimit)
+	before, _, err := h.scan(ctx, nil)
 	if err != nil {
 		return err
-	}
-	if len(before.Messages) == historyLimit {
-		tail, err := h.page(ctx, historyLimit, 1)
-		if err != nil {
-			return err
-		}
-		if !sameHistoryPage(before.Coverage, nil, tail) {
-			return errors.New("claude: retained history exceeded its bound or changed before resume")
-		}
 	}
 	h.before = orderedDigest(before.Messages)
 	evidence, err := json.Marshal(HistorySource{ID: target.sessionID, Cwd: target.cwd, ConfigDir: target.configDir, Path: target.path})
@@ -108,45 +102,66 @@ func (h *replayAttachment) bind(s *session) {
 	s.stream.EnableReplay(h.source, historyreader.Events(s.ID(), h.read))
 }
 
-func (h *replayAttachment) page(ctx context.Context, offset, limit int) (claude.SessionMessagesPage, error) {
+func (h *replayAttachment) scan(ctx context.Context, expected os.FileInfo) (claude.SessionMessagesPage, os.FileInfo, error) {
+	if err := ctx.Err(); err != nil {
+		return claude.SessionMessagesPage{}, nil, err
+	}
+	before, err := h.checkTranscript(expected)
+	if err != nil {
+		return claude.SessionMessagesPage{}, nil, err
+	}
 	t := h.target
+	// Request one extra message so the bounded query detects overflow in this scan.
 	page, err := claude.GetSessionMessages(ctx, t.sessionID, claude.SessionMessagesOptions{
-		Scope:  claude.SessionQueryScope{ConfigDir: t.configDir, ProjectDir: t.cwd},
-		Offset: offset, Limit: limit, MaxMessages: historyLimit,
+		Scope:       claude.SessionQueryScope{ConfigDir: t.configDir, ProjectDir: t.cwd},
+		Limit:       historyLimit + 1,
+		MaxMessages: historyLimit + 1,
 	})
 	h.queries++
 	if err != nil {
-		return page, err
+		return page, nil, err
 	}
 	c := page.Coverage
 	if c.Status != "complete" || c.Atomic || c.ConfigDir != t.configDir || c.ProjectDir != t.cwd || c.SessionID != t.sessionID || c.Path != t.path {
-		return page, errors.New("claude: retained history source mismatch")
+		return page, nil, errors.New("claude: retained history source mismatch")
 	}
-	info, path, err := regularTranscriptInfo(t.configDir, c.Path)
-	if err != nil || path != t.canonicalPath || !os.SameFile(t.info, info) {
-		return page, errors.New("claude: retained transcript file changed")
+	if len(page.Messages) > historyLimit {
+		return page, nil, errors.New("claude: retained history exceeded its bound")
 	}
 	for _, m := range page.Messages {
 		if err := ctx.Err(); err != nil {
-			return page, err
+			return page, nil, err
 		}
 		var record map[string]json.RawMessage
 		if m.SessionID != t.sessionID || m.UUID == "" || json.Unmarshal(m.Raw, &record) != nil {
-			return page, errors.New("claude: invalid retained record identity")
+			return page, nil, errors.New("claude: invalid retained record identity")
 		}
 		if raw, present := record["cwd"]; present {
 			cwd, ok := visibleString(raw)
 			if !ok || !filepath.IsAbs(cwd) || !sameDirectory(cwd, t.cwd) {
-				return page, errors.New("claude: retained record project mismatch")
+				return page, nil, errors.New("claude: retained record project mismatch")
 			}
 		}
 	}
-	return page, nil
+	after, err := h.checkTranscript(before)
+	return page, after, err
+}
+
+func (h *replayAttachment) checkTranscript(expected os.FileInfo) (os.FileInfo, error) {
+	t := h.target
+	info, path, err := regularTranscriptInfo(t.configDir, t.path)
+	if err != nil || path != t.canonicalPath || !os.SameFile(t.info, info) {
+		return nil, errors.New("claude: retained transcript file changed")
+	}
+	if expected != nil && (info.Size() != expected.Size() || !info.ModTime().Equal(expected.ModTime())) {
+		return nil, errors.New("claude: retained transcript size or modification time changed")
+	}
+	return info, nil
 }
 
 func (h *replayAttachment) read(ctx context.Context, consume historyreader.Consume) (agent.ReplayCompletedPayload, error) {
 	var result agent.ReplayCompletedPayload
-	baseline, err := h.page(ctx, 0, historyLimit)
+	baseline, baselineInfo, err := h.scan(ctx, nil)
 	if err != nil {
 		return result, err
 	}
@@ -154,37 +169,33 @@ func (h *replayAttachment) read(ctx context.Context, consume historyreader.Consu
 		return result, errors.New("claude: retained history changed during resume")
 	}
 
+	emit := func(ctx context.Context, r historyreader.Record) error {
+		r.Meta["query"] = h.evidence(baseline.Coverage)
+		return consume(ctx, r)
+	}
 	tools := make(retainedTools)
-	const pageSize = 100
-	for offset := 0; ; offset += pageSize {
-		page, err := h.page(ctx, offset, pageSize)
-		if err != nil {
+	for i, message := range baseline.Messages {
+		if err := ctx.Err(); err != nil {
 			return result, err
 		}
-		end := min(offset+pageSize, len(baseline.Messages))
-		if offset > end || !sameHistoryPage(baseline.Coverage, baseline.Messages[offset:end], page) {
-			return result, errors.New("claude: retained history exceeded its bound or changed across pages")
-		}
-		emit := func(ctx context.Context, r historyreader.Record) error {
-			r.Meta["pagination"] = map[string]any{"offset": offset, "limit": pageSize, "scan": "full_file_per_call"}
-			r.Meta["query"] = h.evidence(page.Coverage)
-			return consume(ctx, r)
-		}
-		for _, message := range page.Messages {
-			if err := tools.deliver(ctx, message, emit); err != nil {
+		if i > 0 && i%historyDriftCheckInterval == 0 {
+			if _, err := h.checkTranscript(baselineInfo); err != nil {
 				return result, err
 			}
 		}
-		if len(page.Messages) < pageSize {
-			break
+		if err := tools.deliver(ctx, message, emit); err != nil {
+			return result, err
 		}
 	}
 
-	final, err := h.page(ctx, 0, historyLimit)
+	final, _, err := h.scan(ctx, baselineInfo)
 	if err != nil {
 		return result, err
 	}
-	if !sameHistoryPage(baseline.Coverage, baseline.Messages, final) {
+	if baseline.Coverage != final.Coverage ||
+		!slices.EqualFunc(baseline.Messages, final.Messages, func(a, b claude.SessionMessage) bool {
+			return bytes.Equal(a.Raw, b.Raw)
+		}) {
 		return result, errors.New("claude: retained history changed during delivery")
 	}
 	return agent.ReplayCompletedPayload{Verification: "ordered_raw_uuid_revalidation", Meta: h.evidence(final.Coverage)}, nil
@@ -197,18 +208,4 @@ func (h *replayAttachment) evidence(c claude.SessionMessagesCoverage) map[string
 			"status": c.Status, "bytes": c.Bytes, "lines": c.Lines, "records": c.Records, "entries": c.Entries,
 		},
 	}
-}
-
-func sameHistoryPage(coverage claude.SessionMessagesCoverage, expected []claude.SessionMessage, actual claude.SessionMessagesPage) bool {
-	coverage.Limits.Offset = actual.Coverage.Limits.Offset
-	coverage.Limits.Limit = actual.Coverage.Limits.Limit
-	if coverage != actual.Coverage || len(expected) != len(actual.Messages) {
-		return false
-	}
-	for i, message := range expected {
-		if !bytes.Equal(message.Raw, actual.Messages[i].Raw) {
-			return false
-		}
-	}
-	return true
 }

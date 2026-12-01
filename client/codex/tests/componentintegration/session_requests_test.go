@@ -381,19 +381,38 @@ func TestSessionRequestIdentityLimitFailsWithoutRegranting(t *testing.T) {
 	s, err := codex.Open(context.Background(), codex.SessionOptions{Client: f.c})
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = s.Close() })
-	for _, id := range []string{`"one"`, `"two"`} {
-		emitRequests(t, f.c, requestFrame(id, "item/fileChange/requestApproval", `{"threadId":"native-thread-42"}`))
+	other, err := codex.Open(context.Background(), codex.SessionOptions{
+		Client: f.c, Resume: &types.ThreadResumeParams{ThreadID: "other-thread"},
+	})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = other.Close() })
+	initial := f.c.Diagnostics()
+	require.Equal(t, 2, initial.RequestIdentitiesLimit)
+	require.Zero(t, initial.RequestIdentitiesUsed)
+	const params = `{"threadId":"native-thread-42"}`
+	for i, id := range []string{`"one"`, `"two"`} {
+		emitRequests(t, f.c, requestFrame(id, "item/fileChange/requestApproval", params))
 		r := sessionRequest(t, s)
+		require.Equal(t, i+1, f.c.Diagnostics().RequestIdentitiesUsed)
 		require.NoError(t, r.Deny(context.Background(), codex.ApprovalOptions{}))
+		require.Equal(t, i+1, f.c.Diagnostics().RequestIdentitiesUsed)
 	}
+	responseBarrier(t, f)
+	require.Len(t, answerFrames(t, f.trace), 2)
 	// Capacity is for distinct identities; a duplicate remains observable, invalid
 	// and harmless even when the identity registry is full.
-	emitRequests(t, f.c, requestFrame(`"one"`, "item/fileChange/requestApproval", `{"threadId":"native-thread-42"}`))
+	emitRequests(t, f.c, requestFrame(`"one"`, "item/fileChange/requestApproval", params))
 	late := sessionRequest(t, s)
 	require.ErrorIs(t, late.Approve(context.Background(), codex.ApprovalOptions{}), codex.ErrRequestAnswered)
-	err = f.c.Call(context.Background(), "request-frames", []string{requestFrame(`"third"`, "item/fileChange/requestApproval", `{"threadId":"native-thread-42"}`)}, nil)
+	require.Equal(t, 2, f.c.Diagnostics().RequestIdentitiesUsed)
+	err = f.c.Call(context.Background(), "request-frames", []string{requestFrame(`"third"`, "item/fileChange/requestApproval", params)}, nil)
 	require.ErrorIs(t, err, codex.ErrRequestOverflow)
+	require.ErrorIs(t, f.c.Err(), codex.ErrRequestOverflow)
 	require.ErrorIs(t, s.Err(), codex.ErrRequestOverflow)
+	require.ErrorIs(t, other.Err(), codex.ErrRequestOverflow)
+	terminal := f.c.Diagnostics()
+	require.Equal(t, 2, terminal.RequestIdentitiesUsed)
+	require.Equal(t, 2, terminal.RequestIdentitiesLimit)
 	require.Len(t, answerFrames(t, f.trace), 2)
 }
 

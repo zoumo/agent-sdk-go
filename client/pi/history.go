@@ -145,7 +145,7 @@ func listSavedSessions(ctx context.Context, root *os.Root, cwd, sessionID string
 			continue
 		}
 		info, err := readSavedSessionInfo(root, file.Name())
-		if errors.Is(err, errInvalidHeader) || errors.Is(err, fs.ErrNotExist) {
+		if isInvalidSessionHeader(err) || errors.Is(err, fs.ErrNotExist) {
 			continue
 		}
 		if err != nil {
@@ -183,26 +183,22 @@ func readSavedSessionInfo(root *os.Root, name string) (SessionInfo, error) {
 		return SessionInfo{}, err
 	}
 	defer file.Close()
-	scanner := bufio.NewScanner(file)
-	scanner.Buffer(make([]byte, 4096), maxSavedHeaderBytes)
-	if !scanner.Scan() {
-		if err := scanner.Err(); err != nil && !errors.Is(err, bufio.ErrTooLong) {
-			return SessionInfo{}, err
-		}
-		return SessionInfo{}, errInvalidHeader
+	line, err := readSessionHeaderLine(file)
+	if err != nil {
+		return SessionInfo{}, err
 	}
-	if _, err := parseSessionHeader(scanner.Bytes()); err != nil {
+	if _, err := parseSessionHeader(line); err != nil {
 		return SessionInfo{}, err
 	}
 	var info SessionInfo
-	if err := json.Unmarshal(scanner.Bytes(), &info); err != nil {
+	if err := json.Unmarshal(line, &info); err != nil {
 		return SessionInfo{}, errInvalidHeader
 	}
 	if info.Version == 0 {
 		info.Version = 1
 	}
 	info.SessionFile = filepath.Join(root.Name(), name)
-	info.Raw = slices.Clone(scanner.Bytes())
+	info.Raw = slices.Clone(line)
 	return info, nil
 }
 

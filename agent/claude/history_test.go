@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -369,7 +370,7 @@ func TestClaudeRetainedMessageBound(t *testing.T) {
 
 func TestClaudeRetainedScanCount(t *testing.T) {
 	for _, size := range []int{101, 10000} {
-		t.Run(fmt.Sprint(size), func(t *testing.T) {
+		t.Run(strconv.Itoa(size), func(t *testing.T) {
 			f := newHistoryFixture(t, retainedMessageChain(size)...)
 			start := time.Now()
 			s := f.resume(t)

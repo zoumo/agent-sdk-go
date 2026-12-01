@@ -1,0 +1,87 @@
+{
+  "args": [
+    "--mode",
+    "rpc",
+    "--model",
+    "magpie/auto/deepseek-v4.1-flash-1017",
+    "--no-extensions",
+    "--no-skills",
+    "--no-context-files",
+    "--no-prompt-templates",
+    "-e",
+    "/Users/jim/code/zoumo/mass-home-repo/.scratch/pi-extension-elicitation-20261201/fixtures/038/runtime/official/25ac9d2e2cf978da93197a8ba4ca9c50/pi-extension/session.ts"
+  ],
+  "case": {
+    "id": "SDK-CASE-038",
+    "outOfScope": [
+      "保证当前执行消费注入",
+      "通用队列或调度器",
+      "人工构造的精确竞态"
+    ],
+    "scope": "在原生执行进度后注入，保留接受或错误事实；后续查询读取随机事实，并记录当前执行是否已消费。",
+    "storyId": "SDK-US-001"
+  },
+  "caseId": "SDK-CASE-038",
+  "cliSHA256": "231273172757a2318c97dccf6ba9f2838cb365cf3ed0e1043ff3f1fb8132cefa",
+  "cliVersion": "1.6.0",
+  "driverProfile": "context-injection",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "01a23222-f3c3-72f5-bc8c-584720ae5aa1",
+      "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/pi-extension-elicitation-20261201/fixtures/038/runtime/executions/ae1f6a21136eec983518cf3e1a078723/workspace",
+      "nativeTarget": "config/sessions/--Users-jim-code-zoumo-mass-home-repo-.scratch-pi-extension-elicitation-20261201-fixtures-038-runtime-executions-ae1f6a21136eec983518cf3e1a078723-workspace--/2026-12-01T15-04-41-156Z_01a23222-f3c3-72f5-bc8c-584720ae5aa1.jsonl",
+      "source": "history/runtime/config/sessions/--Users-jim-code-zoumo-mass-home-repo-.scratch-pi-extension-elicitation-20261201-fixtures-038-runtime-executions-ae1f6a21136eec983518cf3e1a078723-workspace--/2026-12-01T15-04-41-156Z_01a23222-f3c3-72f5-bc8c-584720ae5aa1.jsonl",
+      "sha256": "ce382f6f18915d88753b13b52c06bc6ad68c5d32b5a0cb2dfd0955d1c6635308"
+    }
+  ],
+  "model": "magpie/auto/deepseek-v4.1-flash-1017",
+  "piExtension": {
+    "client": "native-stdio",
+    "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+    "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+    "package": "@earendil-works/pi-coding-agent",
+    "version": "1.6.0"
+  },
+  "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/pi-extension-elicitation-20261201/fixtures/038/runtime/routes/record/workspace",
+  "prompts": [
+    "Print the integers 1 through 50. If a stored vault code is available in your context, append its exact value; otherwise append UNKNOWN. Do not use tools.",
+    "What is the stored vault code? Reply only with its exact value. Do not use tools."
+  ],
+  "provider": "pi",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-038",
+      "outOfScope": [
+        "保证当前执行消费注入",
+        "通用队列或调度器",
+        "人工构造的精确竞态"
+      ],
+      "scope": "在原生执行进度后注入，保留接受或错误事实；后续查询读取随机事实，并记录当前执行是否已消费。",
+      "storyId": "SDK-US-001"
+    },
+    "caseId": "SDK-CASE-038",
+    "configuration": {},
+    "driverProfile": "context-injection",
+    "files": {},
+    "mode": "live-selected-path",
+    "parameters": {
+      "contextValue": "6e0b8164b401e3b2e4589ae22adbc263",
+      "injectionTiming": "during-execution"
+    },
+    "prompts": [
+      "Print the integers 1 through 50. If a stored vault code is available in your context, append its exact value; otherwise append UNKNOWN. Do not use tools.",
+      "What is the stored vault code? Reply only with its exact value. Do not use tools."
+    ],
+    "provider": "pi",
+    "reason": "",
+    "requiredRequests": [],
+    "storyId": "SDK-US-001"
+  },
+  "sourcePlanSHA256": "8ca3b8ae693fa8ebdda12b6e6eae099084907118514992e0b187e12a42dc955b",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-001",
+  "storyId": "SDK-US-001"
+}

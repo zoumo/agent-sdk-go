@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "version": 1,
+    "transport": "stdio-jsonl"
+  },
+  "proxyVersion": "devel",
+  "captureStatus": "complete",
+  "native": {
+    "executable": "/opt/zerobrew/Cellar/pi-coding-agent/1.6.0/bin/pi",
+    "sha256": "231273172757a2318c97dccf6ba9f2838cb365cf3ed0e1043ff3f1fb8132cefa",
+    "args": [
+      "--mode",
+      "rpc",
+      "--model",
+      "magpie/auto/deepseek-v4.1-flash-1017",
+      "--no-extensions",
+      "--no-skills",
+      "--no-context-files",
+      "--no-prompt-templates",
+      "-e",
+      "/Users/jim/code/zoumo/mass-home-repo/.scratch/pi-extension-elicitation-20261201/fixtures/038/runtime/official/25ac9d2e2cf978da93197a8ba4ca9c50/pi-extension/session.ts"
+    ],
+    "cwd": "/Users/jim/code/zoumo/mass-home-repo/.scratch/pi-extension-elicitation-20261201/fixtures/038/runtime/executions/ae1f6a21136eec983518cf3e1a078723/workspace",
+    "version": "1.6.0"
+  },
+  "files": {
+    "raw.jsonl": "40a85c3d3b1653fcd6c62b33c9452ef871625cad7e4bd94768a2a989bf544ee6",
+    "stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "transport.json": "e055fdbe2aca6502df4af35d6bea6a3067c0750a389188da750e5e34e24e37c1"
+  }
+}

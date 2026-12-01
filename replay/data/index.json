@@ -1612,21 +1612,21 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "a169e23a2afc872b8e6a4daecd3a8c86e4c5ca7f1562ec74a0fc8ef137e46d59",
+      "adoptionSHA256": "f6678ac8eaf8f05a18a0ca864abd17c004ab980d2eededff353d12bd3bd07e16",
       "caseId": "SDK-CASE-037",
-      "materialSHA256": "98dc711b8176db36548f5a0e538bb8839d88ab733ada789c5462a7f7a0ff751b",
-      "materials": "pi/SDK-US-001/SDK-CASE-037/7d838ec4f320d43554e53f34",
+      "materialSHA256": "04c597049ed81c5f979d53b8fec503b9426eec6611df0b94a1abe2e74a031c64",
+      "materials": "pi/SDK-US-001/SDK-CASE-037/2a7b3a4a09c28c30e0d6a3c2",
       "officialSDK": {
         "client": "native-stdio",
-        "extensionRevision": "2dfc08f88c74d5ed3e8390ffabf710e0a55ff28d",
-        "extensionSHA256": "298c12cce0fe179295cfb1c01d4ae9fa9283c1525c593c6b4dd8be82ea57683b",
+        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
         "package": "@earendil-works/pi-coding-agent",
         "version": "1.6.0"
       },
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T14:44:11.116632Z"
+        "qualifiedAt": "2026-12-01T15:04:39.272894Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-001",
@@ -1634,21 +1634,21 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "1764fb94eba3c66a3afb6d4dd440987950b9caf50309d16650098c9ee50bf5f9",
+      "adoptionSHA256": "f461972814a0e85789414e529ab6451a8b3fd02ca6a50690062762e67e281e8a",
       "caseId": "SDK-CASE-038",
-      "materialSHA256": "c41900411ccc5115bc69172715df5b4641e26d4693ed3d30042f492d3214ccad",
-      "materials": "pi/SDK-US-001/SDK-CASE-038/71b0798e3b966412f72ce218",
+      "materialSHA256": "bc4fcaa743e61167a9ea2146b4eba10a2a83892c32de73e29eaae815cf3c8a21",
+      "materials": "pi/SDK-US-001/SDK-CASE-038/20a2d751d8cf62ae8e0999cd",
       "officialSDK": {
         "client": "native-stdio",
-        "extensionRevision": "2dfc08f88c74d5ed3e8390ffabf710e0a55ff28d",
-        "extensionSHA256": "298c12cce0fe179295cfb1c01d4ae9fa9283c1525c593c6b4dd8be82ea57683b",
+        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
         "package": "@earendil-works/pi-coding-agent",
         "version": "1.6.0"
       },
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T14:44:12.303208Z"
+        "qualifiedAt": "2026-12-01T15:04:45.707369Z"
       },
       "requirement": "optional",
       "storyId": "SDK-US-001",
@@ -1746,21 +1746,21 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "89a8f4435c44aae937ccb7e925017f2a3cd5b911aee58d451f96106657fab895",
+      "adoptionSHA256": "3c5f81c87a423b9592f5790ac6d69d78f381e49b4206dea767213ef45740d2b2",
       "caseId": "SDK-CASE-013",
-      "materialSHA256": "8b2fffa8ed4fd362f1b76ab76b1e72159c876f43c8eb3ee0934f078cf9c63da6",
-      "materials": "pi/SDK-US-004/SDK-CASE-013/e3734558dba464ef6c886d12",
+      "materialSHA256": "dfcd9baa5fdf31d34fd44bdec01a4a55667117dc2853afab27fcc6f56c81c87c",
+      "materials": "pi/SDK-US-004/SDK-CASE-013/8c640edddaadf59440eded56",
       "officialSDK": {
         "client": "native-stdio",
-        "extensionRevision": "2dfc08f88c74d5ed3e8390ffabf710e0a55ff28d",
-        "extensionSHA256": "298c12cce0fe179295cfb1c01d4ae9fa9283c1525c593c6b4dd8be82ea57683b",
+        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
         "package": "@earendil-works/pi-coding-agent",
         "version": "1.6.0"
       },
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T14:44:08.31498Z"
+        "qualifiedAt": "2026-12-01T15:04:13.234209Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-004",
@@ -1768,21 +1768,21 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "8ece7ea5781cb3ec72d28aa388f31c05f38069ed2be4eef9d92c6d28eb4560b5",
+      "adoptionSHA256": "bea89fe05e657bd1e087c6f91e2ba5216aa9506f18ba29cf79ef6461d4d09cd5",
       "caseId": "SDK-CASE-014",
-      "materialSHA256": "40e913eb6e946d3cc158cbed2660e6745aa8e2d92d46c7b8bb6a2e5bec2ff3d6",
-      "materials": "pi/SDK-US-004/SDK-CASE-014/8ee11f36c044929df9543b1f",
+      "materialSHA256": "8aff2cf49bf13f1ad47a051d15717b40a60b2ba0df4c261ae8b9acd14b273db5",
+      "materials": "pi/SDK-US-004/SDK-CASE-014/cd4c591801a3a4f29728f866",
       "officialSDK": {
         "client": "native-stdio",
-        "extensionRevision": "2dfc08f88c74d5ed3e8390ffabf710e0a55ff28d",
-        "extensionSHA256": "298c12cce0fe179295cfb1c01d4ae9fa9283c1525c593c6b4dd8be82ea57683b",
+        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
         "package": "@earendil-works/pi-coding-agent",
         "version": "1.6.0"
       },
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T14:44:09.891928Z"
+        "qualifiedAt": "2026-12-01T15:04:31.660768Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-004",

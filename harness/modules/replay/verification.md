@@ -32,6 +32,16 @@ current 与 material 不回滚，`record/<runId>/result.json` 记录失败结论
 与 material 来源身份必须可核验；仅给外部采集填写官方 case 名称不能取得官方资格。
 编排事实缺失或失败时不能据此采用材料，仍须遵循既有官方验证与资格合同。
 
+### 录制模型选择
+
+官方 case 真实录制遵循以下模型选择顺序（按目标 Agent 的原生或路由模型名传入 `--model` 与 `--initial-model`）：
+
+1. 默认使用 DeepSeek 模型（例如 Codex 的 `auto/deepseek-v4.1-flash-1017`、Claude 的 `auto/deepseek-v4.1-flash-1017[1m]`、Pi 的 `magpie/auto/deepseek-v4.1-flash-1017`）。
+2. 需要切换模型的 case（同时配置 `--initial-model` 与 `--model` 的双模型场景）使用 `glm-5.3` 作为切换模型（例如 `auto/glm-5.3`、`magpie/auto/glm-5.3`）。
+3. 当 DeepSeek 与 `glm-5.3` 均不可用时，回退使用 `gpt-6.1-terra` 或 `gemini-4-neon`。
+
+实际使用的模型字面值由录制计划与原生协议帧如实记录，不用于改写既有已采用材料的历史模型记录。
+
 ## official verify
 
 verify 只评价 current recording，并绑定其精确 material 哈希。它不修改、

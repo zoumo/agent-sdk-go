@@ -12,8 +12,8 @@ const extensionIdentity = {
     package: '@earendil-works/pi-coding-agent',
     version: '1.6.0',
     client: 'native-stdio',
-    extensionRevision: '2dfc08f88c74d5ed3e8390ffabf710e0a55ff28d',
-    extensionSHA256: '298c12cce0fe179295cfb1c01d4ae9fa9283c1525c593c6b4dd8be82ea57683b',
+    extensionRevision: '06cee197dfd031760d9a643eee9bcdecb4ceaeb0',
+    extensionSHA256: 'b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d',
 };
 const injectCommand = '/agent-sdk-inject';
 const approvalTitle = 'Agent SDK tool approval';

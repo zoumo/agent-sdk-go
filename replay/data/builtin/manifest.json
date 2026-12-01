@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "3315db0bd69763fbeab59ddd0df97d9166be9190",
+  "sourceRevision": "eee7cade7ad5320d87d7ce16b240f6c219b7b98d",
   "scope": "local technical candidates; public release not authorized",
-  "indexSHA256": "d8abe2f5e7a9b7dd5bfdfbd1b3307bacdd7e963150ec27ce44c7cf20380c5012",
+  "indexSHA256": "143ea4826c5cc3a9b3933478ec45426a3bb653f370acd671ebaa6454d824476b",
   "catalog": {
     "SDK-US-001.json": "8bda674305d50945f85bccd4721038a53497a0a1c3cab84ac24f111ddc1247f9",
     "SDK-US-002.json": "29a04ff4ef2a6d38c33a0d2e8dc72183e72da177afda0d77c1e6aa17e85d6b30",
@@ -20,7 +20,7 @@
     "index.schema.json": "50dbe38d89a79bbd6e72cee235a3afec4c7720b4783cb374fa96f8b2463916af",
     "scenario.schema.json": "95f3973752b157819e6fecd286a5faccfe4d476381c1dc9dc1611f9b211c4c0c"
   },
-  "archiveSHA256": "965b9242aefc7f796160026e2e427b32e4036d10ed053a1511036234ada8d090",
+  "archiveSHA256": "5e75780c08e577315f48ef7eb551f6d8149fdd31ce65fa626453b4cf34ab1453",
   "coverage": [
     {
       "adoption": "admitted",
@@ -1812,22 +1812,22 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "89a8f4435c44aae937ccb7e925017f2a3cd5b911aee58d451f96106657fab895",
+      "adoptionSHA256": "3c5f81c87a423b9592f5790ac6d69d78f381e49b4206dea767213ef45740d2b2",
       "available": true,
       "caseId": "SDK-CASE-013",
-      "materialSHA256": "8b2fffa8ed4fd362f1b76ab76b1e72159c876f43c8eb3ee0934f078cf9c63da6",
-      "materials": "pi/SDK-US-004/SDK-CASE-013/e3734558dba464ef6c886d12",
+      "materialSHA256": "dfcd9baa5fdf31d34fd44bdec01a4a55667117dc2853afab27fcc6f56c81c87c",
+      "materials": "pi/SDK-US-004/SDK-CASE-013/8c640edddaadf59440eded56",
       "officialSDK": {
         "client": "native-stdio",
-        "extensionRevision": "2dfc08f88c74d5ed3e8390ffabf710e0a55ff28d",
-        "extensionSHA256": "298c12cce0fe179295cfb1c01d4ae9fa9283c1525c593c6b4dd8be82ea57683b",
+        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
         "package": "@earendil-works/pi-coding-agent",
         "version": "1.6.0"
       },
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T14:44:08.31498Z"
+        "qualifiedAt": "2026-12-01T15:04:13.234209Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-004",
@@ -1835,22 +1835,22 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "8ece7ea5781cb3ec72d28aa388f31c05f38069ed2be4eef9d92c6d28eb4560b5",
+      "adoptionSHA256": "bea89fe05e657bd1e087c6f91e2ba5216aa9506f18ba29cf79ef6461d4d09cd5",
       "available": true,
       "caseId": "SDK-CASE-014",
-      "materialSHA256": "40e913eb6e946d3cc158cbed2660e6745aa8e2d92d46c7b8bb6a2e5bec2ff3d6",
-      "materials": "pi/SDK-US-004/SDK-CASE-014/8ee11f36c044929df9543b1f",
+      "materialSHA256": "8aff2cf49bf13f1ad47a051d15717b40a60b2ba0df4c261ae8b9acd14b273db5",
+      "materials": "pi/SDK-US-004/SDK-CASE-014/cd4c591801a3a4f29728f866",
       "officialSDK": {
         "client": "native-stdio",
-        "extensionRevision": "2dfc08f88c74d5ed3e8390ffabf710e0a55ff28d",
-        "extensionSHA256": "298c12cce0fe179295cfb1c01d4ae9fa9283c1525c593c6b4dd8be82ea57683b",
+        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
         "package": "@earendil-works/pi-coding-agent",
         "version": "1.6.0"
       },
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T14:44:09.891928Z"
+        "qualifiedAt": "2026-12-01T15:04:31.660768Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-004",
@@ -2181,22 +2181,22 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "a169e23a2afc872b8e6a4daecd3a8c86e4c5ca7f1562ec74a0fc8ef137e46d59",
+      "adoptionSHA256": "f6678ac8eaf8f05a18a0ca864abd17c004ab980d2eededff353d12bd3bd07e16",
       "available": true,
       "caseId": "SDK-CASE-037",
-      "materialSHA256": "98dc711b8176db36548f5a0e538bb8839d88ab733ada789c5462a7f7a0ff751b",
-      "materials": "pi/SDK-US-001/SDK-CASE-037/7d838ec4f320d43554e53f34",
+      "materialSHA256": "04c597049ed81c5f979d53b8fec503b9426eec6611df0b94a1abe2e74a031c64",
+      "materials": "pi/SDK-US-001/SDK-CASE-037/2a7b3a4a09c28c30e0d6a3c2",
       "officialSDK": {
         "client": "native-stdio",
-        "extensionRevision": "2dfc08f88c74d5ed3e8390ffabf710e0a55ff28d",
-        "extensionSHA256": "298c12cce0fe179295cfb1c01d4ae9fa9283c1525c593c6b4dd8be82ea57683b",
+        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
         "package": "@earendil-works/pi-coding-agent",
         "version": "1.6.0"
       },
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T14:44:11.116632Z"
+        "qualifiedAt": "2026-12-01T15:04:39.272894Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-001",
@@ -2204,22 +2204,22 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "1764fb94eba3c66a3afb6d4dd440987950b9caf50309d16650098c9ee50bf5f9",
+      "adoptionSHA256": "f461972814a0e85789414e529ab6451a8b3fd02ca6a50690062762e67e281e8a",
       "available": true,
       "caseId": "SDK-CASE-038",
-      "materialSHA256": "c41900411ccc5115bc69172715df5b4641e26d4693ed3d30042f492d3214ccad",
-      "materials": "pi/SDK-US-001/SDK-CASE-038/71b0798e3b966412f72ce218",
+      "materialSHA256": "bc4fcaa743e61167a9ea2146b4eba10a2a83892c32de73e29eaae815cf3c8a21",
+      "materials": "pi/SDK-US-001/SDK-CASE-038/20a2d751d8cf62ae8e0999cd",
       "officialSDK": {
         "client": "native-stdio",
-        "extensionRevision": "2dfc08f88c74d5ed3e8390ffabf710e0a55ff28d",
-        "extensionSHA256": "298c12cce0fe179295cfb1c01d4ae9fa9283c1525c593c6b4dd8be82ea57683b",
+        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
         "package": "@earendil-works/pi-coding-agent",
         "version": "1.6.0"
       },
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T14:44:12.303208Z"
+        "qualifiedAt": "2026-12-01T15:04:45.707369Z"
       },
       "requirement": "optional",
       "storyId": "SDK-US-001",
@@ -11017,19 +11017,19 @@
       "provider": "pi",
       "caseId": "SDK-CASE-013",
       "storyId": "SDK-US-004",
-      "attempt": "e3734558dba464ef6c886d12",
-      "path": "pi/SDK-US-004/SDK-CASE-013/e3734558dba464ef6c886d12",
+      "attempt": "8c640edddaadf59440eded56",
+      "path": "pi/SDK-US-004/SDK-CASE-013/8c640edddaadf59440eded56",
       "files": {
-        "history/runtime/config/sessions/--Users-jim-code-zoumo-mass-home-repo-.scratch-pi-official-materials-evidence-03-013-recording-runtime-executions-a1e7a7d9f9a7c0bb25f1e421a61cb8e8-workspace--/2026-11-25T14-38-35-097Z_01a21324-e657-77cd-bb4d-854c4151d929.jsonl": "dffb50653527c65a48c960e89705d1155bc265011c2969b7b08c5e4aad9e4afb",
-        "manifest.json": "964eaa169374df87243f16227c5e184ae1d237eda829f25c238ac159fc7f9cdd",
-        "material.json": "8b2fffa8ed4fd362f1b76ab76b1e72159c876f43c8eb3ee0934f078cf9c63da6",
-        "official-origin.json": "01045a9df1ef92bbcc3b8c85b53e70d083286db5226c0518dd73a87c85d23dc8",
-        "origin/main.json": "0dd251b16c8f1f33559ebae1df87e1c555bf270350672006d5971058b2f98b8c",
-        "plan.json": "9602df022332d3edbc6ef36fe824254a1dbded4f7c4364909424e04a31546396",
-        "raw/manifest.json": "5707172beb9eac9db5d5f5ffd4cc8d8b54df0e38aa45cb8f1259f29235d3c9f1",
-        "raw/raw.jsonl": "314048d71c2c51f85e6c81a4fd6895ef585460ac1fe8c0588a4911b57a84f992",
+        "history/runtime/config/sessions/--Users-jim-code-zoumo-mass-home-repo-.scratch-pi-extension-elicitation-20261201-fixtures-013-runtime-executions-fa324e9dd8441988e30b300d153c237e-workspace--/2026-12-01T15-01-45-162Z_01a23220-4449-7191-9c47-7d6186d966b7.jsonl": "482061b03c152ac400584630cd604b894758471681aa27fec20ee060fbf51959",
+        "manifest.json": "876751ca30f1ad7e02c2d7b6cbaf2ef7bd7fa3640910654cd2c4f73cc3f42216",
+        "material.json": "dfcd9baa5fdf31d34fd44bdec01a4a55667117dc2853afab27fcc6f56c81c87c",
+        "official-origin.json": "7246fbbb091943b621bb9291944c3044cc7408555f01d946d2d2f8937dc237ff",
+        "origin/main.json": "c2c178a47e0b7ada64d54c7adb863abf80c7d07f287fc6647ce7a1551b3e25fd",
+        "plan.json": "9654eb988904ad617ff924d5d8a02ef67b45729f00fc996011d4aa24eff8c5d8",
+        "raw/manifest.json": "936346198bebb004faf0633ded40672bb5f84555d90dad913ff4a28a29f6ae98",
+        "raw/raw.jsonl": "ee54662f971bdc391f580a64eb1b1392458860232a5795a7a3fe9db0d4b4be2b",
         "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "raw/transport.json": "23722e5d35960f69ba8a80a9524d30f174b40203654189f5cd4d86295542125b",
+        "raw/transport.json": "728b94c95e2eed4018c091191a4cd5fc6a5d2993472cbe6d78dbf003bee2cd6c",
         "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
         "source-plan.json": "55e2d7dab046bb2139f6a466d376494d5efc27076dd1926fa73fdc874a49627e"
       },
@@ -11039,14 +11039,14 @@
       },
       "officialSDK": {
         "client": "native-stdio",
-        "extensionRevision": "2dfc08f88c74d5ed3e8390ffabf710e0a55ff28d",
-        "extensionSHA256": "298c12cce0fe179295cfb1c01d4ae9fa9283c1525c593c6b4dd8be82ea57683b",
+        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
         "package": "@earendil-works/pi-coding-agent",
         "version": "1.6.0"
       },
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T14:44:08.31498Z"
+        "qualifiedAt": "2026-12-01T15:04:13.234209Z"
       },
       "plan": {
         "args": [
@@ -11059,7 +11059,7 @@
           "--no-context-files",
           "--no-prompt-templates",
           "-e",
-          "/Users/jim/code/zoumo/mass-home-repo/.scratch/pi-official-materials/evidence/03/013/recording/runtime/official/6ddaef43a7f01196a1f7ccaf3d6cd6ea/pi-extension/session.ts"
+          "/Users/jim/code/zoumo/mass-home-repo/.scratch/pi-extension-elicitation-20261201/fixtures/013/runtime/official/cd658d76d100d41e600d91bccef159ce/pi-extension/session.ts"
         ],
         "case": {
           "id": "SDK-CASE-013",
@@ -11077,22 +11077,22 @@
         "historyBindings": [
           {
             "role": "runtime",
-            "sessionId": "01a21324-e657-77cd-bb4d-854c4151d929",
-            "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/pi-official-materials/evidence/03/013/recording/runtime/executions/a1e7a7d9f9a7c0bb25f1e421a61cb8e8/workspace",
-            "nativeTarget": "config/sessions/--Users-jim-code-zoumo-mass-home-repo-.scratch-pi-official-materials-evidence-03-013-recording-runtime-executions-a1e7a7d9f9a7c0bb25f1e421a61cb8e8-workspace--/2026-11-25T14-38-35-097Z_01a21324-e657-77cd-bb4d-854c4151d929.jsonl",
-            "source": "history/runtime/config/sessions/--Users-jim-code-zoumo-mass-home-repo-.scratch-pi-official-materials-evidence-03-013-recording-runtime-executions-a1e7a7d9f9a7c0bb25f1e421a61cb8e8-workspace--/2026-11-25T14-38-35-097Z_01a21324-e657-77cd-bb4d-854c4151d929.jsonl",
-            "sha256": "dffb50653527c65a48c960e89705d1155bc265011c2969b7b08c5e4aad9e4afb"
+            "sessionId": "01a23220-4449-7191-9c47-7d6186d966b7",
+            "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/pi-extension-elicitation-20261201/fixtures/013/runtime/executions/fa324e9dd8441988e30b300d153c237e/workspace",
+            "nativeTarget": "config/sessions/--Users-jim-code-zoumo-mass-home-repo-.scratch-pi-extension-elicitation-20261201-fixtures-013-runtime-executions-fa324e9dd8441988e30b300d153c237e-workspace--/2026-12-01T15-01-45-162Z_01a23220-4449-7191-9c47-7d6186d966b7.jsonl",
+            "source": "history/runtime/config/sessions/--Users-jim-code-zoumo-mass-home-repo-.scratch-pi-extension-elicitation-20261201-fixtures-013-runtime-executions-fa324e9dd8441988e30b300d153c237e-workspace--/2026-12-01T15-01-45-162Z_01a23220-4449-7191-9c47-7d6186d966b7.jsonl",
+            "sha256": "482061b03c152ac400584630cd604b894758471681aa27fec20ee060fbf51959"
           }
         ],
         "model": "magpie/auto/deepseek-v4.1-flash-1017",
         "piExtension": {
           "client": "native-stdio",
-          "extensionRevision": "2dfc08f88c74d5ed3e8390ffabf710e0a55ff28d",
-          "extensionSHA256": "298c12cce0fe179295cfb1c01d4ae9fa9283c1525c593c6b4dd8be82ea57683b",
+          "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+          "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
           "package": "@earendil-works/pi-coding-agent",
           "version": "1.6.0"
         },
-        "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/pi-official-materials/evidence/03/013/recording/runtime/routes/record/workspace",
+        "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/pi-extension-elicitation-20261201/fixtures/013/runtime/routes/record/workspace",
         "prompts": [
           "Use agent_sdk_ask exactly once. Ask Choose a color with choices Red and Green in that order. Wait for the answer, then finish briefly."
         ],
@@ -11147,19 +11147,19 @@
       "provider": "pi",
       "caseId": "SDK-CASE-014",
       "storyId": "SDK-US-004",
-      "attempt": "8ee11f36c044929df9543b1f",
-      "path": "pi/SDK-US-004/SDK-CASE-014/8ee11f36c044929df9543b1f",
+      "attempt": "cd4c591801a3a4f29728f866",
+      "path": "pi/SDK-US-004/SDK-CASE-014/cd4c591801a3a4f29728f866",
       "files": {
-        "history/runtime/config/sessions/--Users-jim-code-zoumo-mass-home-repo-.scratch-pi-official-materials-evidence-03-014-recording-runtime-executions-4b98c1d731a9dd01971d8acceba44251-workspace--/2026-11-25T14-38-35-374Z_01a21324-e76d-7394-95ae-06d92d1b3f53.jsonl": "0d5c87a1028c15727998c467e8c5120dec4b1743918388462daf1b934934b5b9",
-        "manifest.json": "ed3fb64443f13aaaf26730621f9575e63bd4a749befb07563639dfa3121558b3",
-        "material.json": "40e913eb6e946d3cc158cbed2660e6745aa8e2d92d46c7b8bb6a2e5bec2ff3d6",
-        "official-origin.json": "ea601cd925eff3afd9a8f101867e8bacc02f1ffc3071a0a81ab58d76a619650f",
-        "origin/main.json": "41b5d01e1af9ea2f43d914b8edf442ff837c7920b516a630d1fd20fdc5394c3e",
-        "plan.json": "eade82394b16d4262c32fce3d5eff613a6b96bf5ceff02d5b2b7161a412207d1",
-        "raw/manifest.json": "60841031291428b743cf7f77d8fe6bbe111c9eb40a26d6025a198d54e76fd8fb",
-        "raw/raw.jsonl": "b123588c6eacccf44aff606ba8f30af070691f34acf19d13dac2c602705be481",
+        "history/runtime/config/sessions/--Users-jim-code-zoumo-mass-home-repo-.scratch-pi-extension-elicitation-20261201-fixtures-014-runtime-executions-9edd3506a2bb775290a36496b4423853-workspace--/2026-12-01T15-04-28-024Z_01a23222-c077-750b-8f13-2e016a8bf8e4.jsonl": "caa7697ed04103c94bccc62cea4c51a31fca01099e909c9b68c237d7eac691e6",
+        "manifest.json": "e6f5c368b6bfe7c94d053be63d0e833a0c301f1a18ff934573680470879a5750",
+        "material.json": "8aff2cf49bf13f1ad47a051d15717b40a60b2ba0df4c261ae8b9acd14b273db5",
+        "official-origin.json": "e95a108915d6b346c1f2dfa1634a3f8b53066dff66e1677d4b6a8af5c08f910d",
+        "origin/main.json": "a741d2db4dd84f79142fa5c7d4a8c60a6b8f99155c8c926d17df29ea36700a41",
+        "plan.json": "0cb0d42e5e22a184e6a1a0d37028a689c10fffed72402bebc3e1bccc121d9a9b",
+        "raw/manifest.json": "59b6796fe8dba38f284f8daa6033baf60a9fd346b2fcdf854f645df7d4fea425",
+        "raw/raw.jsonl": "4ee3b47632d1bf2f2131654fdfd3f5a7c9a83a1acab063a250853b0a13db5bd8",
         "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "raw/transport.json": "1a11049308f12e713ed4c1485c8fd1dce86fa5268e55ac5472a1acf13731512a",
+        "raw/transport.json": "b1a59aee5bcfae0bd4c050aa61bd54ca4add74dbd4634b37a73576ce058a3750",
         "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
         "source-plan.json": "9bfb1537de9f1b130709e5ff617559d33c6583e86da60aa382d33ede9e3ff7fa"
       },
@@ -11169,14 +11169,14 @@
       },
       "officialSDK": {
         "client": "native-stdio",
-        "extensionRevision": "2dfc08f88c74d5ed3e8390ffabf710e0a55ff28d",
-        "extensionSHA256": "298c12cce0fe179295cfb1c01d4ae9fa9283c1525c593c6b4dd8be82ea57683b",
+        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
         "package": "@earendil-works/pi-coding-agent",
         "version": "1.6.0"
       },
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T14:44:09.891928Z"
+        "qualifiedAt": "2026-12-01T15:04:31.660768Z"
       },
       "plan": {
         "args": [
@@ -11189,7 +11189,7 @@
           "--no-context-files",
           "--no-prompt-templates",
           "-e",
-          "/Users/jim/code/zoumo/mass-home-repo/.scratch/pi-official-materials/evidence/03/014/recording/runtime/official/d1a02ff4bd55e1bf7bc0a06d936a260a/pi-extension/session.ts"
+          "/Users/jim/code/zoumo/mass-home-repo/.scratch/pi-extension-elicitation-20261201/fixtures/014/runtime/official/3391ab0df5b76244f825e2964aef7b32/pi-extension/session.ts"
         ],
         "case": {
           "id": "SDK-CASE-014",
@@ -11207,22 +11207,22 @@
         "historyBindings": [
           {
             "role": "runtime",
-            "sessionId": "01a21324-e76d-7394-95ae-06d92d1b3f53",
-            "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/pi-official-materials/evidence/03/014/recording/runtime/executions/4b98c1d731a9dd01971d8acceba44251/workspace",
-            "nativeTarget": "config/sessions/--Users-jim-code-zoumo-mass-home-repo-.scratch-pi-official-materials-evidence-03-014-recording-runtime-executions-4b98c1d731a9dd01971d8acceba44251-workspace--/2026-11-25T14-38-35-374Z_01a21324-e76d-7394-95ae-06d92d1b3f53.jsonl",
-            "source": "history/runtime/config/sessions/--Users-jim-code-zoumo-mass-home-repo-.scratch-pi-official-materials-evidence-03-014-recording-runtime-executions-4b98c1d731a9dd01971d8acceba44251-workspace--/2026-11-25T14-38-35-374Z_01a21324-e76d-7394-95ae-06d92d1b3f53.jsonl",
-            "sha256": "0d5c87a1028c15727998c467e8c5120dec4b1743918388462daf1b934934b5b9"
+            "sessionId": "01a23222-c077-750b-8f13-2e016a8bf8e4",
+            "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/pi-extension-elicitation-20261201/fixtures/014/runtime/executions/9edd3506a2bb775290a36496b4423853/workspace",
+            "nativeTarget": "config/sessions/--Users-jim-code-zoumo-mass-home-repo-.scratch-pi-extension-elicitation-20261201-fixtures-014-runtime-executions-9edd3506a2bb775290a36496b4423853-workspace--/2026-12-01T15-04-28-024Z_01a23222-c077-750b-8f13-2e016a8bf8e4.jsonl",
+            "source": "history/runtime/config/sessions/--Users-jim-code-zoumo-mass-home-repo-.scratch-pi-extension-elicitation-20261201-fixtures-014-runtime-executions-9edd3506a2bb775290a36496b4423853-workspace--/2026-12-01T15-04-28-024Z_01a23222-c077-750b-8f13-2e016a8bf8e4.jsonl",
+            "sha256": "caa7697ed04103c94bccc62cea4c51a31fca01099e909c9b68c237d7eac691e6"
           }
         ],
         "model": "magpie/auto/deepseek-v4.1-flash-1017",
         "piExtension": {
           "client": "native-stdio",
-          "extensionRevision": "2dfc08f88c74d5ed3e8390ffabf710e0a55ff28d",
-          "extensionSHA256": "298c12cce0fe179295cfb1c01d4ae9fa9283c1525c593c6b4dd8be82ea57683b",
+          "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+          "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
           "package": "@earendil-works/pi-coding-agent",
           "version": "1.6.0"
         },
-        "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/pi-official-materials/evidence/03/014/recording/runtime/routes/record/workspace",
+        "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/pi-extension-elicitation-20261201/fixtures/014/runtime/routes/record/workspace",
         "prompts": [
           "Use agent_sdk_ask exactly once. Ask Enter a short phrase without choices. Wait for the answer, then finish briefly."
         ],
@@ -12230,19 +12230,19 @@
       "provider": "pi",
       "caseId": "SDK-CASE-037",
       "storyId": "SDK-US-001",
-      "attempt": "7d838ec4f320d43554e53f34",
-      "path": "pi/SDK-US-001/SDK-CASE-037/7d838ec4f320d43554e53f34",
+      "attempt": "2a7b3a4a09c28c30e0d6a3c2",
+      "path": "pi/SDK-US-001/SDK-CASE-037/2a7b3a4a09c28c30e0d6a3c2",
       "files": {
-        "history/runtime/config/sessions/--Users-jim-code-zoumo-mass-home-repo-.scratch-pi-official-materials-evidence-03-037-labeled-recording-runtime-executions-2875cf6e76e769c64422329613fbb2c5-workspace--/2026-11-25T14-41-05-516Z_01a21327-31eb-76e8-a4c9-b50eac397fae.jsonl": "3f0214464038517f1fd20c7302647c21ec9ad92d5a9848c58096652be549287e",
-        "manifest.json": "38baff85725b7dea731f9cced722fe96b01e8fefd1fb9e9c4653eacbf938e0a0",
-        "material.json": "98dc711b8176db36548f5a0e538bb8839d88ab733ada789c5462a7f7a0ff751b",
-        "official-origin.json": "15273a3d5ca44868ece91031289a5b721d4af070d311b2eb9934c9d595fa5250",
-        "origin/main.json": "38ca3ad8b65a1b74b3c600bc6086911286bd58094ea45849a42ea658e9a581fb",
-        "plan.json": "b65f43601b11fb30805e284b3400c43895a436990cc0065ee392c31df7a9af26",
-        "raw/manifest.json": "c66ebeac7fc34e25590724aed6b03fb8394b69c75f31024c380eb05f0b4f1be0",
-        "raw/raw.jsonl": "d333269a6597ffd75e3230071c8c08413bf5a7685b6fb7ed4492e666dc8c3d8f",
+        "history/runtime/config/sessions/--Users-jim-code-zoumo-mass-home-repo-.scratch-pi-extension-elicitation-20261201-fixtures-037-runtime-executions-1edc27ff76ee9e53e330afb280527c19-workspace--/2026-12-01T15-04-33-415Z_01a23222-d586-7314-b994-146cb4bf4f31.jsonl": "96a7ed692d5bd639fe09da51548d504101e0a32838108fa76787daf1d4266271",
+        "manifest.json": "ade5ff708073c4ec5a34eec5dc27fc83e716a9fbc5ced5d01ea0cf3034890b8d",
+        "material.json": "04c597049ed81c5f979d53b8fec503b9426eec6611df0b94a1abe2e74a031c64",
+        "official-origin.json": "8daad90679e4bd5cb43fb7b254e9f66c3cb9cb5a00958b236c8ad465a0979d6b",
+        "origin/main.json": "f0bcd56f17bf33a1edaad5fccc032ed4e2de5ec37e10d43c188deb70d64f44de",
+        "plan.json": "1a018c3b1f8005b718d9c856683af9080b7a45bfa8c6108b3ed49031a140b55c",
+        "raw/manifest.json": "ca4281f46a621a97d48cb49f0aa8815a5fa4d5afb90e64e41bf295139edab478",
+        "raw/raw.jsonl": "5fdad009d2b5ec9bc77f6a2b9f85bf05b96178007439781b1d0760410a2360f9",
         "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "raw/transport.json": "bb5e29600090b98b9ab788535641ab4535478b03a13735b61ca4bda9cea99882",
+        "raw/transport.json": "30967d0b75163ae18f6dfc3c66467c623de2625ca5e45b1659e243104e2b1135",
         "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
         "source-plan.json": "b647b0fb54e12196e64e31c5486f51094c2dae44eaae252843a9a1deab88f0f8"
       },
@@ -12252,14 +12252,14 @@
       },
       "officialSDK": {
         "client": "native-stdio",
-        "extensionRevision": "2dfc08f88c74d5ed3e8390ffabf710e0a55ff28d",
-        "extensionSHA256": "298c12cce0fe179295cfb1c01d4ae9fa9283c1525c593c6b4dd8be82ea57683b",
+        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
         "package": "@earendil-works/pi-coding-agent",
         "version": "1.6.0"
       },
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T14:44:11.116632Z"
+        "qualifiedAt": "2026-12-01T15:04:39.272894Z"
       },
       "plan": {
         "args": [
@@ -12272,7 +12272,7 @@
           "--no-context-files",
           "--no-prompt-templates",
           "-e",
-          "/Users/jim/code/zoumo/mass-home-repo/.scratch/pi-official-materials/evidence/03/037-labeled/recording/runtime/official/f3efee75db15be322ad97e034346ca06/pi-extension/session.ts"
+          "/Users/jim/code/zoumo/mass-home-repo/.scratch/pi-extension-elicitation-20261201/fixtures/037/runtime/official/0529ea18d4bc5720f81a581a73e1c8e0/pi-extension/session.ts"
         ],
         "case": {
           "id": "SDK-CASE-037",
@@ -12291,22 +12291,22 @@
         "historyBindings": [
           {
             "role": "runtime",
-            "sessionId": "01a21327-31eb-76e8-a4c9-b50eac397fae",
-            "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/pi-official-materials/evidence/03/037-labeled/recording/runtime/executions/2875cf6e76e769c64422329613fbb2c5/workspace",
-            "nativeTarget": "config/sessions/--Users-jim-code-zoumo-mass-home-repo-.scratch-pi-official-materials-evidence-03-037-labeled-recording-runtime-executions-2875cf6e76e769c64422329613fbb2c5-workspace--/2026-11-25T14-41-05-516Z_01a21327-31eb-76e8-a4c9-b50eac397fae.jsonl",
-            "source": "history/runtime/config/sessions/--Users-jim-code-zoumo-mass-home-repo-.scratch-pi-official-materials-evidence-03-037-labeled-recording-runtime-executions-2875cf6e76e769c64422329613fbb2c5-workspace--/2026-11-25T14-41-05-516Z_01a21327-31eb-76e8-a4c9-b50eac397fae.jsonl",
-            "sha256": "3f0214464038517f1fd20c7302647c21ec9ad92d5a9848c58096652be549287e"
+            "sessionId": "01a23222-d586-7314-b994-146cb4bf4f31",
+            "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/pi-extension-elicitation-20261201/fixtures/037/runtime/executions/1edc27ff76ee9e53e330afb280527c19/workspace",
+            "nativeTarget": "config/sessions/--Users-jim-code-zoumo-mass-home-repo-.scratch-pi-extension-elicitation-20261201-fixtures-037-runtime-executions-1edc27ff76ee9e53e330afb280527c19-workspace--/2026-12-01T15-04-33-415Z_01a23222-d586-7314-b994-146cb4bf4f31.jsonl",
+            "source": "history/runtime/config/sessions/--Users-jim-code-zoumo-mass-home-repo-.scratch-pi-extension-elicitation-20261201-fixtures-037-runtime-executions-1edc27ff76ee9e53e330afb280527c19-workspace--/2026-12-01T15-04-33-415Z_01a23222-d586-7314-b994-146cb4bf4f31.jsonl",
+            "sha256": "96a7ed692d5bd639fe09da51548d504101e0a32838108fa76787daf1d4266271"
           }
         ],
         "model": "magpie/auto/deepseek-v4.1-flash-1017",
         "piExtension": {
           "client": "native-stdio",
-          "extensionRevision": "2dfc08f88c74d5ed3e8390ffabf710e0a55ff28d",
-          "extensionSHA256": "298c12cce0fe179295cfb1c01d4ae9fa9283c1525c593c6b4dd8be82ea57683b",
+          "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+          "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
           "package": "@earendil-works/pi-coding-agent",
           "version": "1.6.0"
         },
-        "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/pi-official-materials/evidence/03/037-labeled/recording/runtime/routes/record/workspace",
+        "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/pi-extension-elicitation-20261201/fixtures/037/runtime/routes/record/workspace",
         "prompts": [
           "Reply only Ready. Do not use tools.",
           "What is the stored vault code? Reply only with its exact value. Do not use tools."
@@ -12353,19 +12353,19 @@
       "provider": "pi",
       "caseId": "SDK-CASE-038",
       "storyId": "SDK-US-001",
-      "attempt": "71b0798e3b966412f72ce218",
-      "path": "pi/SDK-US-001/SDK-CASE-038/71b0798e3b966412f72ce218",
+      "attempt": "20a2d751d8cf62ae8e0999cd",
+      "path": "pi/SDK-US-001/SDK-CASE-038/20a2d751d8cf62ae8e0999cd",
       "files": {
-        "history/runtime/config/sessions/--Users-jim-code-zoumo-mass-home-repo-.scratch-pi-official-materials-evidence-03-038-recording-runtime-executions-667867900b6c91c8f70670f41df98427-workspace--/2026-11-25T14-38-41-120Z_01a21324-fdde-72bf-ade0-0eb468091597.jsonl": "14067668688eb804b6e4049fd0aa72c6a785271a031554177b7ac158bcc37009",
-        "manifest.json": "667cac09873deaa8ee7688e4bf962fc9d00d5f60f943d685506ee56b27261ac3",
-        "material.json": "c41900411ccc5115bc69172715df5b4641e26d4693ed3d30042f492d3214ccad",
-        "official-origin.json": "f003bb7470671ce5ae384fe9d798d955d5fa6b7219da39a73eddcbc5ab72e5a5",
-        "origin/main.json": "2a685bbc40d13f403a8841a2eb993b916097824d43793a9a2670e8ac4e9c3302",
-        "plan.json": "2e33304e58aed4e05164bfd4e3791998508584eb6b345dd0bc93afc23ce5180a",
-        "raw/manifest.json": "6d9ad7aab535aa1cf7ccc1f8260b6ea9be3d31befea9e261f150fa656c71de4e",
-        "raw/raw.jsonl": "a08a74a815b3ea30866baf64c88960b8a5e0fceb296037972d6ea5c8dbc42bc6",
+        "history/runtime/config/sessions/--Users-jim-code-zoumo-mass-home-repo-.scratch-pi-extension-elicitation-20261201-fixtures-038-runtime-executions-ae1f6a21136eec983518cf3e1a078723-workspace--/2026-12-01T15-04-41-156Z_01a23222-f3c3-72f5-bc8c-584720ae5aa1.jsonl": "ce382f6f18915d88753b13b52c06bc6ad68c5d32b5a0cb2dfd0955d1c6635308",
+        "manifest.json": "76c747ab1369da7ac67f7c55de2574aa4636ed4997f5f9e65a50622c58a3bd6a",
+        "material.json": "bc4fcaa743e61167a9ea2146b4eba10a2a83892c32de73e29eaae815cf3c8a21",
+        "official-origin.json": "2f075add97f6c112df31dfb5b00762f2b9d638030c36b84429a801f431eac4e5",
+        "origin/main.json": "3e55bf8a4faf09c3b0a8f5c81f09e17192a694aebe3235246d06f8daded42a9e",
+        "plan.json": "f98b947c9377062e7c88391c93baa18ee9b00717113015aba310629b70962019",
+        "raw/manifest.json": "2a3e86f436c5d399ece4f3fc1b619838e62e1909802ae50478224c5ebde0811d",
+        "raw/raw.jsonl": "40a85c3d3b1653fcd6c62b33c9452ef871625cad7e4bd94768a2a989bf544ee6",
         "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "raw/transport.json": "a8b0eab108609154eb67975a8ab9ed8a725362853526346159ba07e2a3f6d8e4",
+        "raw/transport.json": "e055fdbe2aca6502df4af35d6bea6a3067c0750a389188da750e5e34e24e37c1",
         "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
         "source-plan.json": "8ca3b8ae693fa8ebdda12b6e6eae099084907118514992e0b187e12a42dc955b"
       },
@@ -12375,14 +12375,14 @@
       },
       "officialSDK": {
         "client": "native-stdio",
-        "extensionRevision": "2dfc08f88c74d5ed3e8390ffabf710e0a55ff28d",
-        "extensionSHA256": "298c12cce0fe179295cfb1c01d4ae9fa9283c1525c593c6b4dd8be82ea57683b",
+        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
         "package": "@earendil-works/pi-coding-agent",
         "version": "1.6.0"
       },
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T14:44:12.303208Z"
+        "qualifiedAt": "2026-12-01T15:04:45.707369Z"
       },
       "plan": {
         "args": [
@@ -12395,7 +12395,7 @@
           "--no-context-files",
           "--no-prompt-templates",
           "-e",
-          "/Users/jim/code/zoumo/mass-home-repo/.scratch/pi-official-materials/evidence/03/038/recording/runtime/official/a05991745c428c5a604c8462db32428d/pi-extension/session.ts"
+          "/Users/jim/code/zoumo/mass-home-repo/.scratch/pi-extension-elicitation-20261201/fixtures/038/runtime/official/25ac9d2e2cf978da93197a8ba4ca9c50/pi-extension/session.ts"
         ],
         "case": {
           "id": "SDK-CASE-038",
@@ -12414,22 +12414,22 @@
         "historyBindings": [
           {
             "role": "runtime",
-            "sessionId": "01a21324-fdde-72bf-ade0-0eb468091597",
-            "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/pi-official-materials/evidence/03/038/recording/runtime/executions/667867900b6c91c8f70670f41df98427/workspace",
-            "nativeTarget": "config/sessions/--Users-jim-code-zoumo-mass-home-repo-.scratch-pi-official-materials-evidence-03-038-recording-runtime-executions-667867900b6c91c8f70670f41df98427-workspace--/2026-11-25T14-38-41-120Z_01a21324-fdde-72bf-ade0-0eb468091597.jsonl",
-            "source": "history/runtime/config/sessions/--Users-jim-code-zoumo-mass-home-repo-.scratch-pi-official-materials-evidence-03-038-recording-runtime-executions-667867900b6c91c8f70670f41df98427-workspace--/2026-11-25T14-38-41-120Z_01a21324-fdde-72bf-ade0-0eb468091597.jsonl",
-            "sha256": "14067668688eb804b6e4049fd0aa72c6a785271a031554177b7ac158bcc37009"
+            "sessionId": "01a23222-f3c3-72f5-bc8c-584720ae5aa1",
+            "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/pi-extension-elicitation-20261201/fixtures/038/runtime/executions/ae1f6a21136eec983518cf3e1a078723/workspace",
+            "nativeTarget": "config/sessions/--Users-jim-code-zoumo-mass-home-repo-.scratch-pi-extension-elicitation-20261201-fixtures-038-runtime-executions-ae1f6a21136eec983518cf3e1a078723-workspace--/2026-12-01T15-04-41-156Z_01a23222-f3c3-72f5-bc8c-584720ae5aa1.jsonl",
+            "source": "history/runtime/config/sessions/--Users-jim-code-zoumo-mass-home-repo-.scratch-pi-extension-elicitation-20261201-fixtures-038-runtime-executions-ae1f6a21136eec983518cf3e1a078723-workspace--/2026-12-01T15-04-41-156Z_01a23222-f3c3-72f5-bc8c-584720ae5aa1.jsonl",
+            "sha256": "ce382f6f18915d88753b13b52c06bc6ad68c5d32b5a0cb2dfd0955d1c6635308"
           }
         ],
         "model": "magpie/auto/deepseek-v4.1-flash-1017",
         "piExtension": {
           "client": "native-stdio",
-          "extensionRevision": "2dfc08f88c74d5ed3e8390ffabf710e0a55ff28d",
-          "extensionSHA256": "298c12cce0fe179295cfb1c01d4ae9fa9283c1525c593c6b4dd8be82ea57683b",
+          "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+          "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
           "package": "@earendil-works/pi-coding-agent",
           "version": "1.6.0"
         },
-        "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/pi-official-materials/evidence/03/038/recording/runtime/routes/record/workspace",
+        "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/pi-extension-elicitation-20261201/fixtures/038/runtime/routes/record/workspace",
         "prompts": [
           "Print the integers 1 through 50. If a stored vault code is available in your context, append its exact value; otherwise append UNKNOWN. Do not use tools.",
           "What is the stored vault code? Reply only with its exact value. Do not use tools."

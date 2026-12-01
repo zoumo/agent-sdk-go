@@ -1,0 +1,31 @@
+scripts/check-boundaries.sh
+  s_e2507e1c2148cb::t_7b6c9573b32249 132
+agent/claude/dynamic_tools.go
+  s_e2507e1c2148cb::t_7b6c9573b32249 12,190,196
+agent/codex/dynamic_tools_integration_test.go
+  s_e2507e1c2148cb::t_4a11a30a29d472 32-33,62-63,98
+agent/dynamic_tools.go
+  s_e2507e1c2148cb::t_7b6c9573b32249 20
+agent/codex/dynamic_tools.go
+  s_e2507e1c2148cb::t_7b6c9573b32249 9,118-120
+agent/internal/dynamictools/handler.go
+  s_e2507e1c2148cb::t_7b6c9573b32249 1-20
+agent/claude/dynamic_tools_integration_test.go
+  s_e2507e1c2148cb::t_4a11a30a29d472 53-56,58-59,120-121,126
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cf22afd059facf744d33de08475eaf6366bd13ac",
+  "prompts": {},
+  "sessions": {
+    "s_e2507e1c2148cb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a232cb-8a79-7530-a027-2630e8660d95",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    }
+  }
+}

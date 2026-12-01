@@ -1,0 +1,19 @@
+agent/claude/history_test.go
+  s_be90f8d680785e::t_7b1303e36162d9 9,373
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "baac379d6807578e577df00171724aeade1588f8",
+  "prompts": {},
+  "sessions": {
+    "s_be90f8d680785e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a232cb-a281-7373-8bf5-940ef4405805",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

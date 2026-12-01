@@ -2,9 +2,18 @@
 
 The [native protocol design](../../../harness/modules/claude/native-protocol.md) defines the sources, maintenance process and compatibility scope.
 
-The Go client uses the following sources for protocol types, wire semantics and
-history queries. The SDK owns its codecs and synthetic fixtures. Adapted
-history algorithms retain the upstream MIT notice. [Attribution](../NOTICE)
+The Go client uses the following upstream references across its protocol types,
+wire semantics, and local history reader. Different sections pin different
+upstream versions because each feature cites the release where its contract was
+verified:
+
+- **Core wire & type cross-check**: Python SDK `f93e29cc` (CLI target `2.1.302`) and TypeScript SDK `0.3.302`.
+- **Minimum CLI (`>= 2.1.293`), child relationships, startup permissions & MCP elicitation**: TypeScript SDK `0.3.293` / CLI `2.1.293`.
+- **Context-only input (`shouldQuery`)**: TypeScript SDK `0.3.258`.
+- **Local saved-history adaptation**: MIT-licensed Python SDK `0.2.174` (`0e89b298`).
+
+The SDK owns its codecs and synthetic fixtures; adapted history algorithms
+retain the upstream MIT notice. [Attribution](../NOTICE)
 
 | Reference | Pinned version | License / use |
 | --- | --- | --- |
@@ -15,15 +24,6 @@ history algorithms retain the upstream MIT notice. [Attribution](../NOTICE)
 
 Do not label the TypeScript package MIT or apply this repository's license to the
 CLI/service. Source adaptations must retain their copyright and permission notice.
-
-### Session startup permissions
-
-Claude Code `2.1.293` reports the startup permission mode in
-`initialize.response.current_permission_mode`. The read-only `get_settings`
-control reports merged Bash sandbox configuration at `response.effective.sandbox`.
-The Go adapter checks the effective values when opening or resuming a Session.
-[Permission presets](../../../harness/adr/0005-session-permission-presets.md) ·
-[Claude sandboxing](https://code.claude.com/docs/en/sandboxing)
 
 Reproducible SHA256 of downloaded reference bytes:
 
@@ -49,6 +49,15 @@ Additional inspected type-organization file bytes (same pinned commits):
 | severity1 `internal/shared/message.go` | `a4220bc169d58c9e500f308fda19598b9703a1671a37c5bd17634c4cfe46f216` |
 | Roasbeef `messages.go` | `762f11f74d05dcb231084dced650876b2d04be999476ac34a61c9156d05d555c` |
 
+## Session startup permissions
+
+Claude Code `2.1.293` reports the startup permission mode in
+`initialize.response.current_permission_mode`. The read-only `get_settings`
+control reports merged Bash sandbox configuration at `response.effective.sandbox`.
+The Go adapter checks the effective values when opening or resuming a Session.
+[Permission presets](../../../harness/adr/0005-session-permission-presets.md) ·
+[Claude sandboxing](https://code.claude.com/docs/en/sandboxing)
+
 ## Context-only input
 
 The TypeScript SDK's `SDKUserMessage.shouldQuery` field controls whether the
@@ -56,7 +65,7 @@ input starts an assistant turn. The unified Claude adapter uses `false` for
 context-only input. The reference declaration in `@anthropic-ai/claude-agent-sdk`
 0.3.258, `sdk.d.ts`, has SHA256
 `b209ed293b63bb92bde59a49fe8a6e3b06f92afe0d1d4987c937a3cfea90b6dc`.
-[Context injection contract](../../../harness/modules/agent/design.md#仅注入上下文)
+[Context injection contract](../../../harness/modules/agent/design.md#context-inject)
 
 ## CLI 2.1.293 and TypeScript 0.3.293 relationship profile
 

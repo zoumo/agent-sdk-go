@@ -1,123 +1,85 @@
 # SDK simulation
 
-<a id="repository-recording"></a>
-
-Use this guide to run the Go SDK against fixed native recordings. The SDK's Go
-drivers call public SDK operations and check application behavior. The linked
-Replay library prepares fixtures, matches protocol traffic, and produces
-typed results. [Go library contract](docs/library-mode.md)
+Use this runbook to run the Go SDK against fixed native recordings. The SDK's Go
+drivers call public SDK operations and check application behavior, while the
+linked Replay library prepares fixtures, matches protocol traffic, and produces
+typed results. For architecture, material ownership, connection call order, and
+evidence rules, see [Simulation design](docs/design.md).
 
 <a id="fixtures-仿真录制与测试输入"></a>
 
-## 仿真录制与测试输入
+## Running simulations
 
-Run the commands from the repository root after preparing the toolchain
-and dependencies. Use the standalone task for the strict system gate. To
-select one built-in case, pass its provider and case ID. For one external
-capture, pass its directory. [Test execution guide](../../docs/testing.md)
+Run commands from the repository root after preparing the toolchain and
+dependencies. [Test execution guide](../../docs/testing.md)
 
-Set `-simulation.output` to a new absolute archive directory whose parent exists.
+Default simulation runs offline with no model calls or new recordings. Real
+recordings, official verification evidence, and synthetic code-integration
+inputs under `internal/testsupport/` are kept strictly separate—never rewrite
+frames, IDs, unknown fields, numeric lexemes, or provenance to obtain a pass.
+See [Material ownership](docs/design.md#material-ownership) and
+[Evidence and errors](docs/design.md#evidence-and-errors) for provenance rules.
+
+Set `-simulation.output` to a new absolute archive directory whose parent
+exists.
 
 ```sh
+# Strict full-matrix system gate
 mise run sdk:test:system:simulation -- \
   -simulation.jobs=2 -simulation.output=/absolute/new-gate
+
+# Single built-in provider and case
 mise run sdk:test:system:case -- \
   -simulation.provider=claude -simulation.case=SDK-CASE-007 -simulation.output=/absolute/new-case
+
+# Single external capture directory
 mise run sdk:test:system:case -- \
   -simulation.recording=/absolute/external-capture -simulation.output=/absolute/new-capture
 ```
 
-The tasks also accept `-simulation.timeout` for the simulation timeout.
-In a linked worktree, commit the source before running the tasks.
-`TestMain` builds the SDK driver. The test starts each driver in its own
-environment, workspace, and process group.
+The tasks also accept `-simulation.timeout` to adjust the simulation timeout.
+In a linked worktree, commit the source before running the tasks. `TestMain`
+builds the SDK driver and starts each driver in its own environment, workspace,
+and process group.
 
-The test uses a short private directory for the run and archives the evidence
-afterward. See [the fixed recording gate](../../docs/testing.md#run-the-fixed-recording-gate) for the default
-archive location, cleanup, and failure handling.
+The test uses a short private directory for the run and archives evidence
+afterward. See [the fixed recording gate](../../docs/testing.md#run-the-fixed-recording-gate)
+for the default archive location, cleanup, and failure handling.
 
-### 审核采用和日常门禁
+## Reading reports
 
-Prepare is the only material source entry. SDK validates the schemaVersion 7
-fixture identity, embedded identity, source and in-process mock route. Export
-into a new directory outside the fixture is the only assertion-input source: SDK
-validates the manifest-bound export inventory, plan/source-plan, native frames,
-material report and plan-bound saved history before projection.
+- **`coverage.json`**: Reports source verification, route, requirement, and SDK
+  simulation status (`passed`, `failed`, or `unverified`) for each provider and
+  case in the [SDK acceptance matrix](coverage.go)
+  ([Shared validation cases](../../harness/acceptance/validation-cases.md#stories-sdk-用户故事)).
+  Missing required coverage or corrupt sources fail the gate; optional business
+  failures are retained. Passing `-simulation.recording` to
+  `sdk:test:system:simulation` still evaluates the full matrix (leaving other
+  rows `unverified`); use `sdk:test:system:case` to check one capture. Only
+  qualifying native recordings fill required coverage.
+- **`summary.json`**: Keeps SDK business results separate from protocol,
+  evidence, bridge, and cleanup failures. A business pass stays visible even
+  when a later protocol or cleanup check fails the run.
 
-The material plan and source streams are projected into INTERNAL SDK fixture
-files under each run's sdk directory so the existing typed Go flows retain their
-assertions. Source bytes and projected `agent-mock-jsonl` bytes are both retained
-with hashes. Portable materials supply assertion expectations in their material
-report; official verification and execution evidence remain outside the export.
-Legacy external captures retain their original report selection. The original
-source plan remains separately hash-bound provenance; the material plan supplies
-creation arguments, frozen seed identity and explicit history bindings.
-SDK history expectations come from the bound transcript bytes, and child
-relationships come from recorded native protocol facts.
-Those files are SDK implementation details, not paths the SDK may discover inside
-the tool. runtime.json contains workspace/config paths from the prepared host.
-Opaque saved-history IDs never become paths. Claude history queries use the
-config and workspace of the actual execution, resolved from the typed execution
-start rather than the pre-launch template.
+## Replaying Pi extensions through the unified Go SDK
 
-Prepare twice for policy comparison. Export every successful prepare, read its
-execution evidence, and remove the caller-owned fixture after failures or
-cancellation. summary.json keeps business results separate from
-protocol/evidence/bridge failures. Typed execution reports bind the prepared
-fixture, execution, connection and material hashes; SDK validation must bind
-exactly the one execution that used that export even if SDK projection files
-disappear.
-Source capture paths are opaque to assertions; external captures are passed only
-to library prepare/export operations.
-
-Read `coverage.json` for source verification, route, requirement, and SDK
-simulation status for each provider and case. The gate fails for required gaps
-and corrupt sources. The report retains optional business failures.
-`sdk:test:system:simulation` with `-simulation.recording` still evaluates the full
-matrix. The selected recording can pass its own row, and the remaining rows
-report unverified coverage. Run `sdk:test:system:case` to check one capture.
-Only qualifying native recordings contribute to required coverage.
-
-<a id="fixtures-私有仿真数据"></a>
-
-### 私有仿真数据
-
-Store source captures and execution evidence separately. Never rewrite frames,
-IDs, unknown fields, numeric lexemes or provenance to obtain a pass. Official
-verification, controlled synthetic SDK checks and real-material SDK simulation
-are independent evidence. No model or new recording runs by default.
-
-<a id="fixtures-代码集成测试输入"></a>
-
-### 代码集成测试输入
-
-Provider fixture packages under `internal/testsupport/` embed synthetic inputs.
-`internal/testsupport/mocktest`
-converts them into manifest-bound synthetic captures and drives the in-process
-library lifecycle with typed execution evidence.
-Simulation hosts separately consume typed reports bound to the
-exported material; the adapter contains no matching engine. Full-consumption
-notification signals when tests can half-close SDK input.
-
-### Replay Pi extensions through the unified Go SDK
-
-The fixed recording gate replays official Pi cases through the native Go SDK. [Shared cases](../../harness/acceptance/validation-cases.md)
-Use this entry point for controlled captures made through the unified Client.
-On a Unix host with a writable `/tmp`, build the driver from the repository
-root with the same-module Replay library.
+The fixed recording gate replays official Pi cases through the native Go SDK.
+[Shared cases](../../harness/acceptance/validation-cases.md)
+Use this on-demand entry point for controlled captures made through the unified
+Client. On a Unix host with a writable `/tmp`, build the driver from the
+repository root with the same-module Replay library:
 
 ```sh
 GOWORK=off mise exec -- go build \
   -o /absolute/go-simulation-driver ./tests/simulation/driver
 ```
 
-Supply the unchanged Replay consumer export directory for the selected case.
-It contains `material.json`, `plan.json`, and `raw/raw.jsonl`. Use a capture
-of the unified flow from official Pi 1.6.0 with a controlled loopback model.
-The recorded requests include `get_commands` during session open and
-`streamingBehavior: steer` on explicit prompts. Write `/absolute/request.json`
-with an absolute path to the export and a new output directory whose parent
-already exists.
+Supply the unchanged Replay consumer export directory for the selected case
+(`material.json`, `plan.json`, and `raw/raw.jsonl`), captured from the unified
+flow on official Pi 1.6.0 with a controlled loopback model (recording
+`get_commands` during session open and `streamingBehavior: steer` on explicit
+prompts). Write `/absolute/request.json` with an absolute path to the export and
+a new output directory whose parent already exists:
 
 ```json
 {
@@ -132,27 +94,12 @@ already exists.
 ```
 
 Run each case from `008` through `014` and from `037` through `038` with its own
-export and output directory. The driver starts a local mock backed by the
-Replay Go library. It maps the recorded temporary extension path to the SDK
-session's generated extension and configuration on disk. Run replays of the
-same export serially because they reserve the same temporary path.
+export and output directory. The driver starts a local mock backed by the Replay
+Go library and maps the recorded temporary extension path to the SDK session's
+generated extension and configuration on disk. Run replays of the same export
+serially because they reserve the same temporary path.
 
 Read `observations.jsonl` for SDK events, acknowledgments, and session close.
-The execution report binds the source hash and matched frame count to the
-strict replay result, full consumption, and client EOF. Use the source capture
-report to verify native Pi cleanup and the loopback model requests. This entry
-runs on demand with explicit captures.
-
-<a id="catalog-仿真测试流程目录"></a>
-
-## 仿真测试流程目录
-
-The SDK uses the library's public prepare and export operations for every
-provider and case combination in its acceptance matrix. Replay supplies the
-scenarios and bindings.
-[SDK acceptance matrix](coverage.go) · [共同验收](../../harness/acceptance/validation-cases.md#stories-sdk-用户故事)
-
-The Go driver implements the public SDK route for available cases. `passed`,
-`failed` and `unverified` status is recorded per execution; catalog availability
-alone does not prove that a flow succeeded. Focused synthetic tests remain code
-integration tests and do not add real-recording evidence.
+The execution report binds the source hash and matched frame count to the strict
+replay result, full consumption, and client EOF. Use the source capture report
+to verify native Pi cleanup and the loopback model requests.

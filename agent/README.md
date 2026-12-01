@@ -12,12 +12,13 @@ Run each offline example from the repository root.
 | [Change the model and effort](examples/session-config-offline/main.go) | `go run ./agent/examples/session-config-offline` |
 | [Validate MCP servers for open and resume](examples/mcp-servers-offline/main.go) | `go run ./agent/examples/mcp-servers-offline` |
 | [Trace a single prompt](examples/prompt-trace-offline/main.go) | `go run ./agent/examples/prompt-trace-offline` |
+| [Resume and replay retained history](examples/session-replay-offline/main.go) | `go run ./agent/examples/session-replay-offline` |
 
 1. Create a Core with `agentcodex.New`, `agentclaude.New`, or `agentpi.New`.
    Call `Core.Start` to initialize it and get its capabilities.
 2. Call `Core.Open` with an absolute `OpenOptions.Cwd`. To restore an existing
    native session, call `Core.Resume` with its saved `SessionID` and the open
-   options. Use the native SDK to read saved content.
+   options. Use the native SDK to read saved content independently.
 3. Call `Session.Events` once. Assign one consumer to read the event stream
    with `Next` and distribute events to the rest of your application.
 4. Call `Session.StartOrSteer` to submit input. Check the receipt before
@@ -36,11 +37,22 @@ Run each offline example from the repository root.
    `Core.Stop` rejects the call while a session is open or an open or resume
    operation is in progress.
 
-To import retained content, check `core.(agent.ReplayCore)` and call
-`ResumeWithReplay(ctx, options)`. Close the returned `ReplaySession` even if its
-replay fails. Use `ReplaySource()` before taking the stream to check the native
-identity and save recovery evidence. For Codex, decode `ReplaySource().Native`
-into `agentcodex.HistorySource` to obtain the initialized home and thread metadata.
+## Resume with replay
+
+To import retained content on an attached session, check `core.(agent.ReplayCore)`
+and call `ResumeWithReplay(ctx, options)`. Close the returned `ReplaySession`
+even if replay fails. Inspect `ReplaySource()` before taking the stream to check
+the native identity and save recovery evidence:
+
+- **Codex**: decode `ReplaySource().Native` into `agentcodex.HistorySource` for
+  the initialized home and thread metadata.
+- **Claude**: decode `ReplaySource().Native` into `agentclaude.HistorySource`
+  (`ID` and `Cwd` for saving recovery evidence).
+  [Main-chain replay contract](../harness/modules/claude/design.md#恢复并读取保留的主链)
+- **Pi**: pass the complete saved session ID and absolute workspace; replays the
+  active branch reported by `get_entries`.
+  [Pi replay contract](../harness/modules/pi/native-protocol.md#附着历史读取) ·
+  [Controlled RPC fixture](pi/tests/componentintegration/history_test.go)
 
 Call `session.Events()` once and read with `Next(ctx)`. Retained events carry
 `event.Replay` with native record evidence. Persist them in delivery order if
@@ -48,40 +60,50 @@ your application stores history. One native record can yield both a tool call
 and a tool result. Wait for `agent.EventReplayCompleted` and any required
 storage or publication before sending new input on the same Session. The
 completion payload reports how the adapter verified the end of the selected
-history. The next events are live, including any received during replay. If
+history. Subsequent events are live, including any received during replay. If
 `Next` fails before the marker, handle the history already read and close the
 Session. Cancel `Next` to stop an in-progress replay.
 
-Run the example from the SDK root.
-
-```sh
-go run ./agent/examples/session-replay-offline
-```
-
+Run `mise run sdk:test:component-integration` to verify controlled Claude and Pi
+peers against saved JSONL histories (including compaction, file identity,
+pagination drift, and consumption failure).
 [Offline example](examples/session-replay-offline) ·
 [History and adapter contracts](../harness/modules/agent/design.md#恢复并读取历史)
 
-Read your adapter’s setup and capabilities in its package documentation.
-[Codex](codex/doc.go) · [Claude](claude/doc.go) · [Pi](pi/core.go)
+## Adapter notes
 
-For provider-specific behavior, see the [Codex tool event mapping](../harness/modules/agent/events.md#provider-映射) and [Claude session contract](claude/docs/session.md).
+Read each adapter's setup and capabilities in its package documentation:
+[Codex](codex/doc.go) · [Claude](claude/doc.go) · [Pi](pi/core.go).
 
-Unified Claude `Open` returns the native session ID from `claim_session` before
-the first input. Local startup checks for a stable Claude CLI at version 2.1.293
-or newer. [Session identity and startup contract](../harness/modules/agent/design.md#core-接口)
-
-To append context without requesting a model response, check whether the
-session implements `agent.Injector`, then call `Inject`. The receipt records
-acceptance. An unsupported native version returns `agent.ErrorUnsupported`.
-[Context injection contract](../harness/modules/agent/design.md#context-inject)
+- **Claude identity and resume**: unified `Open` returns the native session ID
+  from `claim_session` before the first input and requires a stable Claude CLI
+  at version `2.1.293` or newer. When constructing `agentclaude.Core`, provide
+  an absolute `ConfigDir` and ensure the native CLI uses the same config tree;
+  pass the saved Session ID and an absolute `Cwd` to `Core.Resume`. On resume
+  failure, triage across the four stages—version check, preflight, read-only
+  `get_status` probe, and pre-return transcript file identity recheck—inspecting
+  error categories while avoiding logging account or config details from native
+  status responses.
+  [Session identity and startup](../harness/modules/agent/design.md#core-接口) ·
+  [Claude identity verification](../harness/modules/claude/design.md#身份确认) ·
+  [Resume failure triage](../harness/modules/claude/design.md#恢复身份验收) ·
+  [Native history queries](../harness/modules/client/history-query.md)
+- **Tool event mapping**: tool calls preserve each provider's native tool name;
+  group by action category or MCP server using event `kind` and `provider`.
+  [Provider tool event mapping](../harness/modules/agent/events.md#provider-映射)
+- **Context injection**: to append context without requesting a model response,
+  check whether the session implements `agent.Injector`, then call `Inject`. The
+  receipt records acceptance, and an unsupported native version returns
+  `agent.ErrorUnsupported`.
+  [Context injection contract](../harness/modules/agent/design.md#context-inject)
 
 ## Restrict local tools
 
 Set `OpenOptions.Features.RestrictLocalTools` when you open or resume a session.
 `Session.EffectiveFeatures` reports whether the adapter configured its native
 restrictions. Claude sends a tool deny list. Codex disables the shell, image
-viewing, and image generation features. The Codex mapping still permits
-`apply_patch` where the model exposes it. Pi passes `--no-tools`.
+viewing, and image generation features (still permitting `apply_patch` where the
+model exposes it). Pi passes `--no-tools`.
 [Mappings and limits](../harness/modules/agent/session-options.md#本地工具与追加指令)
 
 ## Additional system prompt
@@ -92,26 +114,48 @@ prompt. Supply the value on each `Open` or `Resume` call that needs it.
 
 ## External MCP servers
 
-Set `OpenOptions.MCPServers` to the full list of external servers for an `Open`
-or `Resume` call. Declare each server as `mcp.TransportStdio` or
-`mcp.TransportHTTP`. If your application combines runtime defaults with session
-settings, compose the list before calling the Core. Match names case-sensitively
-and replace a same-name server as a whole. Send the full list again on resume.
+The shared `mcp` package (`mcp.Server`) is the single external MCP configuration
+model used across the unified `agent` layer, `client/codex`, and `client/claude`.
+(`client/pi.Options` is native-only and does not accept `MCPServers` or
+`MCPFiles`; for Pi, external MCP handling lives in the unified `agent/pi`
+adapter.)
+
+Set `OpenOptions.MCPServers` to the full list of external servers for each
+`Open` or `Resume` call. Declare each server as `mcp.TransportStdio` or
+`mcp.TransportHTTP` (`client/claude` also accepts native `mcp.TransportSSE`). If
+your application combines runtime defaults with session settings, compose the
+list before calling the Core, match names case-sensitively, replace a same-name
+server as a whole, and send the full list again on resume.
 
 Use `mcp.Literal(name, value)` for explicit entries in `Env` or `Headers`. To
 read a value from a file, set `ValueFrom.FileKeyRef` to an absolute path and
-key. `EnvFrom` and `HeadersFrom` import all entries from a file. For paths from
-other callers, pass a restricted filesystem such as `os.Root.FS()` through
-`OpenOptions.MCPFiles` and use relative paths. The SDK resolves files again on each open or
-resume and passes the resolved values through the native MCP configuration.
+key, or use `EnvFrom` / `HeadersFrom` to import all entries from a file. For
+paths from untrusted callers, pass a restricted filesystem such as
+`os.Root.FS()` through `OpenOptions.MCPFiles` and use relative paths. The SDK
+re-reads files on every open or resume and passes the resolved values through
+the native MCP configuration.
 
-The SDK system task also runs the offline MCP example. The example checks
-the declared fields for both transports.
+Opening a session does not prove MCP connectivity, authentication, or tool
+discovery. If your application requires a fixed set of servers, isolate the
+native configuration and verify connectivity and tool availability through the
+native provider after opening. Run `go run ./agent/examples/mcp-servers-offline`
+(also run by the SDK system task) to validate declared fields for both
+transports.
 
-If your application requires a fixed set of servers, isolate the native
-configuration. Verify connectivity and tool availability through the native
-provider after opening the session. Check provider support and configuration
-precedence before adding credentials or resuming a session.
-[Codex MCP options](../client/codex/README.md#thread-mcp-servers) ·
-[Claude MCP options](../client/claude/README.md#external-mcp-servers) ·
+Provider-specific mapping and precedence rules:
+
+- **Codex**: see [Codex MCP options](../client/codex/README.md#thread-mcp-servers).
+- **Claude**: see [Claude MCP options](../client/claude/README.md#external-mcp-servers).
+- **Pi (`agent/pi`)**: Pi 1.6.0 connects to stdio and Streamable HTTP servers
+  and exposes their tools directly to the model. HTTP authentication accepts
+  literal headers, file-backed values, or environment variables available to the
+  Pi process. Pi also reads its user MCP file and trusted project MCP file; a
+  server from either file takes precedence over a same-name registration. Pi
+  treats hyphens (`-`) and underscores (`_`) as equivalent in server names, and
+  the adapter rejects duplicate registrations under this rule. `Open` and
+  `Resume` confirm extension initialization only—Pi connects MCP servers in the
+  background, so verify readiness with Pi's MCP connection status or a
+  successful tool result.
+  [Pi MCP configuration](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/mcp.md)
+
 [Unified MCP contract](../harness/modules/agent/session-options.md#外部-mcp-服务)

@@ -1,8 +1,6 @@
 # agent-replay
 
-Replay 录制原生 Agent 协议，并用录制回放协议，供 SDK 测试使用。仓库支持 Codex、Claude 和 Pi 的录制与回放。Pi 的首个官方用例 SDK-CASE-001 在同一会话中验证两轮输入。各用例的内置材料状态见[固定索引](data/index.json)。消费者用自己的 SDK 执行业务操作和断言。
-
-<a id="文档"></a>
+Replay 录制原生 Agent 协议，并用录制回放协议，供 SDK 测试使用。仓库支持 Codex、Claude 和 Pi 的录制与回放。各用例的内置材料状态见[固定索引](data/index.json)。消费者用自己的 SDK 执行业务操作和断言。
 
 ## 按任务查文档
 
@@ -21,9 +19,6 @@ Replay 录制原生 Agent 协议，并用录制回放协议，供 SDK 测试使�
 导入 `github.com/zoumo/agent-sdk-go/replay`，用 `Fixture.StartMockAgent` 在 Go 测试中回放。
 准备 fixture、启动、半关闭与收尾顺序见[Go 库回放合同](../harness/modules/replay/mock.md#启动-handle)。
 从仓库根目录运行 `go run ./replay/examples/execution-report FIXTURE_DIR EXECUTION_ID`，可查看已有执行及各连接的状态。[示例源码](examples/execution-report/main.go)
-
-<a id="独立构建与离线测试"></a>
-<a id="构建交付与消费者"></a>
 
 ## 安装 CLI
 
@@ -44,16 +39,11 @@ agent-replay version
 mise run replay:build
 ```
 
-<a id="按-case-录制"></a>
-<a id="官方离线验证与采用"></a>
-
 ## 用官方 SDK 录制与验证
 
 使用 `official record` 采集官方 case，用 `official verify` 回放并检查官方 SDK 的业务断言。官方 driver 环境、命令及采用条件见操作指南。[官方 driver 操作指南](drivers/README.md#按-case-录制)
 
 ## 参考文档
-
-[文档索引](docs/index.md)列出录制、回放与维护指南。
 
 | 查阅内容 | 文档 |
 | --- | --- |

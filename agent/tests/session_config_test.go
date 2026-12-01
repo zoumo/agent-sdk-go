@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	agentantigravity "github.com/zoumo/agent-sdk-go/agent/antigravity"
 	agentclaude "github.com/zoumo/agent-sdk-go/agent/claude"
 	agentcodex "github.com/zoumo/agent-sdk-go/agent/codex"
 	"github.com/zoumo/agent-sdk-go/client/codex"
@@ -21,12 +22,13 @@ import (
 )
 
 const (
-	agentExecutionSessionID = "44444444-4444-4444-8444-444444444444"
-	agentExecutionSuccess   = "agent-session-config-success"
-	agentExecutionActive    = "agent-session-config-active"
-	agentExecutionResume    = "agent-session-config-resume"
-	agentExecutionReject    = "agent-session-config-reject"
-	agentExecutionUnknown   = "agent-session-config-unknown"
+	agentExecutionSessionID   = "44444444-4444-4444-8444-444444444444"
+	agentExecutionSuccess     = "agent-session-config-success"
+	agentExecutionActive      = "agent-session-config-active"
+	agentExecutionResume      = "agent-session-config-resume"
+	agentExecutionReject      = "agent-session-config-reject"
+	agentExecutionUnknown     = "agent-session-config-unknown"
+	agentExecutionPermissions = "agent-session-permissions"
 )
 
 func TestAgentSessionConfigRuntimeAcrossProviders(t *testing.T) {
@@ -113,7 +115,15 @@ func TestAgentSessionConfigUpdatesActiveWorkAcrossProviders(t *testing.T) {
 		})
 		require.NoError(t, err)
 		assert.NotEmpty(t, submitted.Submission)
-		awaitAgentExecutionState(t, ctx, stream, agent.StateRunning)
+		if providerName == "antigravity" {
+			// ACP has no explicit running notification. This synthetic chunk
+			// is emitted while the peer still holds the prompt open.
+			event, err := stream.Next(ctx)
+			require.NoError(t, err)
+			require.Equal(t, agent.EventAgentMessageChunk, event.Type())
+		} else {
+			awaitAgentExecutionState(t, ctx, stream, agent.StateRunning)
+		}
 
 		change := agent.ConfigChange{
 			ID:    agent.ConfigModel,
@@ -267,7 +277,7 @@ func forEachAgentExecutionProvider(
 	run func(*testing.T, string, context.Context),
 ) {
 	t.Helper()
-	for _, providerName := range []string{"codex", "claude"} {
+	for _, providerName := range []string{"codex", "claude", "antigravity"} {
 		t.Run(providerName, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 			defer cancel()
@@ -378,6 +388,11 @@ func newAgentExecutionProvider(
 		"GORACE=atexit_sleep_ms=0",
 	)
 	switch providerName {
+	case "antigravity":
+		t.Setenv("SDK_INTEGRATION_PEER", providerName)
+		t.Setenv("SDK_INTEGRATION", scenario)
+		t.Setenv("GORACE", "atexit_sleep_ms=0")
+		return agentantigravity.New(agentantigravity.Config{Command: executable})
 	case "codex":
 		return agentcodex.New(agentcodex.Config{Stdio: codex.StdioOptions{
 			Executable: executable,
@@ -680,6 +695,12 @@ func assertAgentExecutionActiveConfigTrace(
 			return frame.Type == "control_request" &&
 				frame.Request.Subtype == "interrupt"
 		}))
+	case "antigravity":
+		assertAgentExecutionACPTrace(t, frames, "session/new", []agent.ConfigChange{
+			{ID: agent.ConfigModel, Value: "initial/model"},
+			{ID: agent.ConfigEffort, Value: "initial-effort"},
+			{ID: agent.ConfigModel, Value: "active/model"},
+		}, []string{"active/before", "active/after"}, []string{"config", "config", "prompt", "config", "prompt"})
 	default:
 		require.FailNow(t, "unknown provider", providerName)
 	}
@@ -695,6 +716,14 @@ func assertAgentExecutionRuntimeTrace(t *testing.T, providerName, path string) {
 		assertAgentExecutionCodexRuntimeTrace(t, frames)
 	case "claude":
 		assertAgentExecutionClaudeRuntimeTrace(t, entries, frames)
+	case "antigravity":
+		assertAgentExecutionACPTrace(t, frames, "session/new", []agent.ConfigChange{
+			{ID: agent.ConfigModel, Value: " Caller/Model v2 "},
+			{ID: agent.ConfigEffort, Value: " Native/High "},
+			{ID: agent.ConfigEffort, Value: " next/effort "},
+			{ID: agent.ConfigModel, Value: " next/model "},
+		}, []string{"before/update", "after/effort", "after/model"},
+			[]string{"config", "config", "prompt", "config", "prompt", "config", "prompt"})
 	default:
 		require.FailNow(t, "unknown provider", providerName)
 	}
@@ -855,6 +884,11 @@ func assertAgentExecutionResumeTrace(t *testing.T, providerName, path string) {
 			&effort,
 		))
 		assert.Equal(t, " Native/Resume ", effort)
+	case "antigravity":
+		assertAgentExecutionACPTrace(t, frames, "session/resume", []agent.ConfigChange{
+			{ID: agent.ConfigModel, Value: " Resume/Model "},
+			{ID: agent.ConfigEffort, Value: " Native/Resume "},
+		}, nil, []string{"config", "config"})
 	case "claude":
 		argv := agentExecutionTraceArgv(t, entries)
 		assert.Len(t, agentExecutionFramesMatching(
@@ -922,4 +956,54 @@ func requireAgentExecutionString(
 	var got string
 	require.NoError(t, json.Unmarshal(raw, &got))
 	assert.Equal(t, want, got)
+}
+
+func assertAgentExecutionACPTrace(
+	t *testing.T, frames []agentExecutionFrameAt, attachMethod string,
+	changes []agent.ConfigChange, texts, operationOrder []string,
+) {
+	t.Helper()
+	require.GreaterOrEqual(t, len(frames), 2)
+	assert.Equal(t, "initialize", frames[0].frame.Method)
+	assert.Equal(t, attachMethod, frames[1].frame.Method)
+	var sequence, observedText []string
+	var observedChanges []agent.ConfigChange
+	for _, frame := range frames[2:] {
+		switch frame.frame.Method {
+		case "session/set_config_option":
+			var params struct {
+				SessionID string `json:"sessionId"`
+				ConfigID  string `json:"configId"`
+				Value     string `json:"value"`
+			}
+			require.NoError(t, json.Unmarshal(frame.frame.Params, &params))
+			assert.Equal(t, agentExecutionSessionID, params.SessionID)
+			var id agent.ConfigID
+			switch params.ConfigID {
+			case "model":
+				id = agent.ConfigModel
+			case "thought_level":
+				id = agent.ConfigEffort
+			default:
+				t.Fatalf("unexpected ACP config ID %q", params.ConfigID)
+			}
+			sequence = append(sequence, "config")
+			observedChanges = append(observedChanges, agent.ConfigChange{ID: id, Value: params.Value})
+		case "session/prompt":
+			var params struct {
+				Prompt []struct {
+					Text string `json:"text"`
+				} `json:"prompt"`
+			}
+			require.NoError(t, json.Unmarshal(frame.frame.Params, &params))
+			require.Len(t, params.Prompt, 1)
+			sequence = append(sequence, "prompt")
+			observedText = append(observedText, params.Prompt[0].Text)
+		default:
+			t.Errorf("unexpected ACP request %s", frame.frame.Method)
+		}
+	}
+	assert.Equal(t, operationOrder, sequence)
+	assert.Equal(t, changes, observedChanges)
+	assert.Equal(t, texts, observedText)
 }

@@ -152,10 +152,11 @@ type envelope struct {
 }
 
 type inboundFrame struct {
-	raw    json.RawMessage
-	params jsontext.Value
-	method string
-	reply  *replyWrite
+	raw      json.RawMessage
+	params   jsontext.Value
+	method   string
+	reply    *replyWrite
+	promptID string
 }
 
 type replyWrite struct {
@@ -169,17 +170,19 @@ func (r *replyWrite) complete(err error) {
 }
 
 type wireCall struct {
-	method   string
-	id       string
-	ready    chan struct{}
-	claimed  bool
-	sent     bool
-	response json.RawMessage
+	method        string
+	id            string
+	ready         chan struct{}
+	claimed       bool
+	sent          bool
+	response      json.RawMessage
+	observationID string
 }
 
 const (
 	localMethod         = "antigravity.local/"
 	localPromptToken    = "antigravity.local.call"
+	localPromptResponse = "antigravity.local/prompt-response"
 	cancelRequestMethod = "$/cancel_request"
 )
 
@@ -189,6 +192,9 @@ type wireTransport struct {
 	ctx           context.Context
 	stop          context.CancelCauseFunc
 	closeEndpoint func() error
+
+	// Only the binding read loop accesses deferredResponse.
+	deferredResponse jsontext.Value
 
 	shutdownOnce sync.Once
 	closeErr     error
@@ -239,6 +245,11 @@ func rpcID(id jsontext.Value) (string, error) {
 }
 
 func (t *wireTransport) ReadMessage(ctx context.Context) (jsontext.Value, error) {
+	if t.deferredResponse != nil {
+		frame := t.deferredResponse
+		t.deferredResponse = nil
+		return frame, nil
+	}
 	frame, err := t.wire.ReadMessage(ctx)
 	if err != nil {
 		switch {
@@ -269,7 +280,7 @@ func (t *wireTransport) ReadMessage(ctx context.Context) (jsontext.Value, error)
 		return frame, nil
 	}
 	if msg.Method != "" {
-		tagged, err := t.admit(frame, msg)
+		tagged, err := t.admit(frame, msg, "")
 		if err != nil {
 			return nil, t.fail(err)
 		}
@@ -279,6 +290,7 @@ func (t *wireTransport) ReadMessage(ctx context.Context) (jsontext.Value, error)
 	if err != nil || (len(msg.Result) == 0) == (len(msg.Error) == 0) {
 		return nil, t.fail(ErrProtocol)
 	}
+	var observationID string
 	t.mu.Lock()
 	if call := t.outByID[id]; call != nil && call.response == nil {
 		if !t.responses.add(t.limits, len(frame)) {
@@ -286,12 +298,23 @@ func (t *wireTransport) ReadMessage(ctx context.Context) (jsontext.Value, error)
 			return nil, t.fail(ErrInboundOverflow)
 		}
 		call.response = frame.Clone()
+		observationID = call.observationID
 	}
 	t.mu.Unlock()
-	return frame, nil
+	if observationID == "" {
+		return frame, nil
+	}
+	// The binding dispatches notifications in order but delivers RPC results
+	// on the caller goroutine. Put this response in both paths.
+	tagged, err := t.admit(frame, envelope{Version: "2.0", Method: localPromptResponse}, observationID)
+	if err != nil {
+		return nil, t.fail(err)
+	}
+	t.deferredResponse = frame
+	return tagged, nil
 }
 
-func (t *wireTransport) admit(frame jsontext.Value, msg envelope) (jsontext.Value, error) {
+func (t *wireTransport) admit(frame jsontext.Value, msg envelope, promptID string) (jsontext.Value, error) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	request := len(msg.ID) != 0
@@ -309,7 +332,7 @@ func (t *wireTransport) admit(frame jsontext.Value, msg envelope) (jsontext.Valu
 	t.nextIn++
 	token := localMethod + strconv.FormatUint(t.nextIn, 10)
 	incoming := &inboundFrame{
-		raw: frame.Clone(), params: msg.Params, method: msg.Method,
+		raw: frame.Clone(), params: msg.Params, method: msg.Method, promptID: promptID,
 	}
 	if request {
 		incoming.reply = &replyWrite{done: make(chan struct{})}

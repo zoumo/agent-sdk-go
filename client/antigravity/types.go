@@ -209,6 +209,9 @@ type PromptOptions struct {
 	// OnSent runs once in the Prompt caller's goroutine after a successful
 	// frame write. It should return promptly so Prompt can return its result.
 	OnSent func()
+	// ObservationID delivers the prompt response through Receive, in wire order
+	// with session updates. The ID is local and never sent to the peer.
+	ObservationID string
 }
 
 // PromptResponse reports native completion and whether the request was
@@ -235,6 +238,7 @@ type Event struct {
 	Update      *SessionUpdate
 	Permission  *PermissionRequest
 	Elicitation *ElicitationRequest
+	Prompt      *PromptCompletion
 }
 
 // SessionUpdate includes fields common to the update kinds. Raw holds the
@@ -254,4 +258,11 @@ type SessionUpdate struct {
 	Meta       json.RawMessage `json:"_meta"`
 	Payload    json.RawMessage `json:"-"`
 	Raw        json.RawMessage `json:"-"`
+}
+
+// PromptCompletion is an observed response to a prompt with an ObservationID.
+type PromptCompletion struct {
+	ID       string
+	Response PromptResponse
+	Err      error
 }

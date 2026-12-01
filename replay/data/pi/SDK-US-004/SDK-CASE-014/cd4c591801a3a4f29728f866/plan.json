@@ -1,0 +1,91 @@
+{
+  "args": [
+    "--mode",
+    "rpc",
+    "--model",
+    "magpie/auto/deepseek-v4.1-flash-1017",
+    "--no-extensions",
+    "--no-skills",
+    "--no-context-files",
+    "--no-prompt-templates",
+    "-e",
+    "/Users/jim/code/zoumo/mass-home-repo/.scratch/pi-extension-elicitation-20261201/fixtures/014/runtime/official/3391ab0df5b76244f825e2964aef7b32/pi-extension/session.ts"
+  ],
+  "case": {
+    "id": "SDK-CASE-014",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "提供自由文本答案并继续任务。",
+    "storyId": "SDK-US-004"
+  },
+  "caseId": "SDK-CASE-014",
+  "cliSHA256": "231273172757a2318c97dccf6ba9f2838cb365cf3ed0e1043ff3f1fb8132cefa",
+  "cliVersion": "1.6.0",
+  "driverProfile": "questions",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "01a23222-c077-750b-8f13-2e016a8bf8e4",
+      "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/pi-extension-elicitation-20261201/fixtures/014/runtime/executions/9edd3506a2bb775290a36496b4423853/workspace",
+      "nativeTarget": "config/sessions/--Users-jim-code-zoumo-mass-home-repo-.scratch-pi-extension-elicitation-20261201-fixtures-014-runtime-executions-9edd3506a2bb775290a36496b4423853-workspace--/2026-12-01T15-04-28-024Z_01a23222-c077-750b-8f13-2e016a8bf8e4.jsonl",
+      "source": "history/runtime/config/sessions/--Users-jim-code-zoumo-mass-home-repo-.scratch-pi-extension-elicitation-20261201-fixtures-014-runtime-executions-9edd3506a2bb775290a36496b4423853-workspace--/2026-12-01T15-04-28-024Z_01a23222-c077-750b-8f13-2e016a8bf8e4.jsonl",
+      "sha256": "caa7697ed04103c94bccc62cea4c51a31fca01099e909c9b68c237d7eac691e6"
+    }
+  ],
+  "model": "magpie/auto/deepseek-v4.1-flash-1017",
+  "piExtension": {
+    "client": "native-stdio",
+    "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+    "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+    "package": "@earendil-works/pi-coding-agent",
+    "version": "1.6.0"
+  },
+  "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/pi-extension-elicitation-20261201/fixtures/014/runtime/routes/record/workspace",
+  "prompts": [
+    "Use agent_sdk_ask exactly once. Ask Enter a short phrase without choices. Wait for the answer, then finish briefly."
+  ],
+  "provider": "pi",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {
+      "choice": "controlled response",
+      "options": [],
+      "question": "Enter a short phrase"
+    },
+    "case": {
+      "id": "SDK-CASE-014",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "提供自由文本答案并继续任务。",
+      "storyId": "SDK-US-004"
+    },
+    "caseId": "SDK-CASE-014",
+    "configuration": {},
+    "driverProfile": "questions",
+    "files": {
+      "numbers.txt": "7\n11\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "freeText": true,
+      "questionCount": 1
+    },
+    "prompts": [
+      "Use agent_sdk_ask exactly once. Ask Enter a short phrase without choices. Wait for the answer, then finish briefly."
+    ],
+    "provider": "pi",
+    "reason": "",
+    "requiredRequests": [
+      "extension_ui_request input"
+    ],
+    "storyId": "SDK-US-004"
+  },
+  "sourcePlanSHA256": "9bfb1537de9f1b130709e5ff617559d33c6583e86da60aa382d33ede9e3ff7fa",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-004",
+  "storyId": "SDK-US-004"
+}

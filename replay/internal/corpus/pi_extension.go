@@ -13,8 +13,8 @@ const (
 	PiVersion            = "1.6.0"
 	PiExtensionDirectory = "pi-extension"
 	PiExtensionFilename  = "session.ts"
-	PiExtensionRevision  = "2dfc08f88c74d5ed3e8390ffabf710e0a55ff28d"
-	PiExtensionSHA256    = "298c12cce0fe179295cfb1c01d4ae9fa9283c1525c593c6b4dd8be82ea57683b"
+	PiExtensionRevision  = "06cee197dfd031760d9a643eee9bcdecb4ceaeb0"
+	PiExtensionSHA256    = "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d"
 	piPackage            = "@earendil-works/pi-coding-agent"
 )
 
@@ -36,7 +36,7 @@ func PiExtensionConfig(caseID string) tool.Object {
 	case "SDK-CASE-008", "SDK-CASE-009", "SDK-CASE-010", "SDK-CASE-011", "SDK-CASE-012":
 		return tool.Object{"toolApproval": true, "interactionTimeoutMs": float64(30000)}
 	case "SDK-CASE-013", "SDK-CASE-014":
-		return tool.Object{"agentQuestions": true, "interactionTimeoutMs": float64(30000)}
+		return tool.Object{"elicitation": true, "interactionTimeoutMs": float64(30000)}
 	case "SDK-CASE-037", "SDK-CASE-038":
 		return tool.Object{"inject": true}
 	default:

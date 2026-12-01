@@ -133,7 +133,7 @@ command -v agent-sdk-testify-pi
 
 1. 选择 agent type 和 case，创建 fixture。`--model`、`--initial-model` 和 `--history-seed`
    属于准备步骤。Replay 从该 agent type 的原生配置位置发现允许的配置和认证。
-   [场景目录](../data/scenarios)、[环境与隔离](../../harness/modules/replay/fixture.md#环境与隔离)
+   [场景目录](../data/scenarios)、[环境与隔离](../../harness/modules/replay/fixture.md#环境与隔离)、[录制模型选择](../../harness/modules/replay/verification.md#录制模型选择)
 
 	```sh
 	agent-replay prepare --agent codex --case SDK-CASE-001 \

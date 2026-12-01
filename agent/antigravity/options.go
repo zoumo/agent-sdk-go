@@ -55,6 +55,9 @@ func validateOptions(opts agent.OpenOptions, resumeID *string) error {
 	} else if err := opts.Validate(); err != nil {
 		return err
 	}
+	if len(opts.DynamicTools) != 0 {
+		return unsupported(agent.ErrorReasonDynamicToolsUnsupported, "Antigravity does not support Go dynamic tools")
+	}
 	if !validNativeString(opts.Cwd) {
 		return invalidArgument("invalid_cwd", "working directory must be valid UTF-8 without NUL")
 	}

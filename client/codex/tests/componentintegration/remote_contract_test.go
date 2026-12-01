@@ -40,7 +40,7 @@ func remoteVariant(t *testing.T) string {
 // bridges its JSONL messages to actual WebSocket text messages, independently of
 // SDK internals. Only the fixture owns the helper process; NewRemote never does.
 // Process ownership and pipe-specific backpressure have separate transport tests.
-func openRemoteFake(t *testing.T, mode string, limits codex.Limits) (fixture, error) {
+func openRemoteFake(t *testing.T, mode string, limits codex.Limits, init types.InitializeParams) (fixture, error) {
 	reportPeerError := collectTransportPeerErrors(t)
 
 	t.Helper()
@@ -152,7 +152,7 @@ func openRemoteFake(t *testing.T, mode string, limits codex.Limits) (fixture, er
 	})
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	f.c, err = codex.NewRemote(ctx, codex.RemoteOptions{URL: "ws" + strings.TrimPrefix(server.URL, "http"), BearerToken: "synthetic-contract-token", TLSConfig: tlsConfig, Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "contract-test", Version: "1"}}, Limits: limits})
+	f.c, err = codex.NewRemote(ctx, codex.RemoteOptions{URL: "ws" + strings.TrimPrefix(server.URL, "http"), BearerToken: "synthetic-contract-token", TLSConfig: tlsConfig, Initialize: init, Limits: limits})
 	return f, err
 }
 

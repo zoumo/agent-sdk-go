@@ -6,6 +6,11 @@ Use `github.com/zoumo/agent-sdk-go/client/codex` to start or connect to a Codex 
 
 Use the [unified Codex adapter](../../agent/codex/doc.go) for the shared live session API, or `agentcodex.Core.NativeClient()` for same-connection read-only native queries from a unified Core.
 
+`NewStdio`, `NewStreams`, and `NewRemote` enable `experimentalApi` in the
+connection handshake by default. To disable it, set
+`Initialize.Capabilities` with `ExperimentalAPI: types.Some(false)`.
+[Native initialization contract](../../harness/modules/codex/native-protocol.md#初始化实验-api)
+
 ## Open, submit and receive
 
 Run the offline child observation example from the repository root:

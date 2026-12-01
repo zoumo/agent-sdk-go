@@ -40,6 +40,21 @@ func TestPrevalidationDoesNotLaunchClient(t *testing.T) {
 		{"SSE", agent.ErrorUnsupported, func(o *agent.ResumeOptions) {
 			o.MCPServers = []mcp.Server{{Name: "remote", Transport: mcp.TransportSSE, URL: "https://example.invalid"}}
 		}},
+		{"dynamic tools", agent.ErrorUnsupported, func(o *agent.ResumeOptions) {
+			o.DynamicTools = []agent.DynamicTool{{
+				Name:        "read",
+				Description: "Read a value",
+				InputSchema: json.RawMessage(`{"type":"object"}`),
+				Handler:     func(context.Context, json.RawMessage) (string, error) { return "value", nil },
+			}}
+		}},
+		{"invalid dynamic tool", agent.ErrorInvalidArgument, func(o *agent.ResumeOptions) {
+			o.DynamicTools = []agent.DynamicTool{{
+				Name:        "read",
+				Description: "Read a value",
+				InputSchema: json.RawMessage(`{"type":"object"}`),
+			}}
+		}},
 		{"relative cwd", agent.ErrorInvalidArgument, func(o *agent.ResumeOptions) { o.Cwd = "." }},
 		{"invalid cwd", agent.ErrorInvalidArgument, func(o *agent.ResumeOptions) { o.Cwd += "\x00" }},
 		{"relative additional dir", agent.ErrorInvalidArgument, func(o *agent.ResumeOptions) { o.AdditionalDirs = []string{"."} }},
@@ -185,7 +200,7 @@ func assertCapabilities(t *testing.T, c agent.Capabilities, auto bool) {
 		agent.CapabilityPermissionPresetFullAccess: true, agent.CapabilityPermissionPresetManualReview: true,
 		agent.CapabilityPermissionPresetAutoReview: auto,
 		agent.CapabilityElicitationForm:            true, agent.CapabilityElicitationURL: false,
-		agent.CapabilityToolElicitation: true, agent.CapabilityToolRestrictLocal: false,
+		agent.CapabilityToolElicitation: true, agent.CapabilityToolRestrictLocal: false, agent.CapabilityToolDynamicTools: false,
 		agent.CapabilityInjectEnvProcess: true, agent.CapabilityInjectEnvShell: false,
 		agent.CapabilityWorkspaceAdditionalDirs: true, agent.CapabilityTracePrompt: false,
 	} {

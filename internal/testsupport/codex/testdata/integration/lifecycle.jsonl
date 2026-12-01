@@ -1,4 +1,4 @@
-{"ordinal":1,"direction":"c2s","epoch":1,"channel":"protocol","elapsedMs":0,"wire":{"id":101,"method":"initialize","params":{"clientInfo":{"name":"synthetic-preflight","version":"1"}}}}
+{"ordinal":1,"direction":"c2s","epoch":1,"channel":"protocol","elapsedMs":0,"wire":{"id":101,"method":"initialize","params":{"clientInfo":{"name":"synthetic-preflight","version":"1"},"capabilities":{"experimentalApi":true}}}}
 {"ordinal":2,"direction":"s2c","epoch":1,"channel":"protocol","elapsedMs":0,"wire":{"id":101,"result":{"userAgent":"synthetic","codexHome":"/fixture/home","platformFamily":"unix","platformOs":"linux"}}}
 {"ordinal":3,"direction":"c2s","epoch":1,"channel":"protocol","elapsedMs":0,"wire":{"method":"initialized"}}
 {"ordinal":4,"direction":"c2s","epoch":1,"channel":"protocol","elapsedMs":0,"wire":{"id":102,"method":"thread/start","params":{}}}

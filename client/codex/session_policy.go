@@ -28,6 +28,22 @@ const (
 	ToolRequestUserInput Tool = "experimental_request_user_input"
 )
 
+// ResolveConfig folds Features, Tools, MCPServers, and ShellEnv into the
+// selected thread request in a copy of the options. It resolves MCP value
+// sources and validates those settings without contacting the server. Pass
+// the returned options to Open to reuse the resolved configuration.
+func (options SessionOptions) ResolveConfig() (SessionOptions, error) {
+	if err := applySessionPolicyConfig(&options); err != nil {
+		return SessionOptions{}, err
+	}
+	options.Features = nil
+	options.Tools = nil
+	options.MCPServers = nil
+	options.MCPFiles = nil
+	options.ShellEnv = nil
+	return options, nil
+}
+
 func applySessionPolicyConfig(options *SessionOptions) error {
 	if len(options.Features) == 0 && len(options.Tools) == 0 && len(options.MCPServers) == 0 && len(options.ShellEnv) == 0 {
 		return nil

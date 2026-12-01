@@ -105,9 +105,10 @@ func TestSessionConfigProductionSurfaceRecursivelyExcludesUnsupportedSettings(t 
 	for name, want := range map[string][]string{
 		"OpenOptions": {
 			"Cwd", "PermissionPreset", "ProcessEnv", "ShellEnv", "AdditionalSystemPrompt",
-			"AdditionalDirs", "Tools", "MCPServers", "MCPFiles", "Config",
+			"AdditionalDirs", "Tools", "DynamicTools", "MCPServers", "MCPFiles", "Config",
 		},
 		"ResumeOptions": {"SessionID", "OpenOptions"},
+		"DynamicTool":   {"Name", "Description", "InputSchema", "Handler"},
 		"SessionConfig": {"Model", "Effort"},
 		"ConfigChange":  {"ID", "Value"},
 	} {

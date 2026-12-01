@@ -258,6 +258,9 @@ func (p *Core) openNativeSession(
 	nativeOptions.PermissionMode = permissions.PermissionMode
 	nativeOptions.AllowDangerouslySkipPermissions = permissions.AllowDangerouslySkipPermissions
 	nativeOptions.Sandbox = permissions.Sandbox
+	if err := configureDynamicTools(&nativeOptions, options.DynamicTools); err != nil {
+		return nil, err
+	}
 	prepared, err := claude.PrepareMCP(claude.SessionOptions(nativeOptions))
 	if err != nil {
 		return nil, nativeOperationError("open", err)
@@ -410,6 +413,7 @@ func providerCapabilities() agent.Capabilities {
 		Tools: &agent.ToolCapabilities{
 			Elicitation:   true,
 			RestrictLocal: true,
+			DynamicTools:  true,
 		},
 		InjectEnv: &agent.InjectEnvCapabilities{Process: true},
 		Trace:     &agent.TraceCapabilities{Prompt: true},
@@ -453,6 +457,13 @@ func (p *Core) nativeOptions(
 }
 
 func validateOpenOptions(options agent.OpenOptions) error {
+	if len(options.DynamicTools) > 0 {
+		for _, server := range options.MCPServers {
+			if server.Name == dynamicToolsServerName {
+				return dynamicToolsServerConflict()
+			}
+		}
+	}
 	if len(options.ShellEnv) != 0 {
 		return adapterError(
 			agent.ErrorUnsupported,

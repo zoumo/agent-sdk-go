@@ -137,6 +137,10 @@ Codex 使用独立安装的 Rust driver 录制和验证，对等待审批的原 
 | 041 | 分别作出本轮授予、本会话授予和拒绝三种额外沙箱权限决定，核对原请求和权限范围。 | 单次批准不能代替其余决定。 |
 | 042 | 独立 form 和 URL elicitation 各自验证接受、拒绝和取消。 | 工具调用内部的问答不能代替独立请求。 |
 
+统一接口的 Claude `DynamicTools` 验收使用受控对端验证 `Open`、claim、`Resume`、`ResumeWithReplay` 的发现和实时调用。对端核对启动清单、原生请求 ID、JSON-RPC ID、工具结果和后续 turn 事件。历史、通知和未知工具的执行次数为零。另核对原生取消、重复请求、并行会话的同名工具、关闭后丢弃迟到结果，以及外部 MCP 同名冲突。Pi 在原生创建或恢复前拒绝非空注册。Claude 的固定录制检验 `SDK-CASE-007` 的原生交互，统一接口的合成场景单独报告。
+
+统一接口的 Codex `DynamicTools` 验收使用受控原生对端核对 `thread/start.dynamicTools` 的命名空间、反向请求 ID、结果与同一 turn 的后续事件。验证冷恢复、已加载 thread 再附着和 `ResumeWithReplay`。历史、普通通知、无归属请求和未绑定工具的 handler 执行次数为零。验证重复请求、原生取消、关闭后的迟到结果，以及同一连接上两个 thread 的同名工具。分别检查 stdio、已有流和 WebSocket 的 `initialize` 默认值与显式关闭。关闭实验 API 后，非空注册在 `thread/start` 或 `thread/resume` 前返回 `unsupported`。固定的 Codex `SDK-CASE-007` 继续检验原生反向交互，统一接口的合成场景单独报告。
+
 ### 子 Agent 与详细交付
 
 | Case | 验证目标与通过边界 | 不包含的承诺 |

@@ -32,6 +32,11 @@ func TestPiExtensionIdentity(t *testing.T) {
 }
 
 func TestPiExtensionPlan(t *testing.T) {
+	for _, caseID := range []string{"SDK-CASE-013", "SDK-CASE-014"} {
+		cfg := PiExtensionConfig(caseID)
+		require.Equal(t, true, cfg["elicitation"], caseID)
+		require.NotContains(t, cfg, "agentQuestions", caseID)
+	}
 	privatePath := filepath.Join(t.TempDir(), PiExtensionDirectory, PiExtensionFilename)
 	newPlan := func() tool.Object {
 		return tool.Object{

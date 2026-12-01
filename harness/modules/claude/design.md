@@ -17,6 +17,14 @@ Claude adapter 将一个原生 Claude Session 暴露为一个 `agent.Session`。
 
 恢复后的实时流只交付当前附着的新观察。调用方可通过 `ResumeWithReplay` 消费同一附着的历史，也可在原生层独立查询 transcript。[统一历史读取合同](../agent/design.md) · [原生主链选择](../client/history-query.md)
 
+## 会话级 DynamicTools
+
+每次打开或恢复使用本次的 Go 工具集合。集合非空时，适配器启动一个名为 `sdk_dynamic` 的 `type:sdk` server，并在启动前安装原生回调。显式外部 MCP 列表使用同名项时，适配器在启动前返回 `invalid_argument`。权限模式和审批仍由原生端处理。[统一注册规则](../agent/session-options.md#会话级-dynamictools) · [Claude 自定义工具](https://code.claude.com/docs/en/agent-sdk/custom-tools)
+
+适配器随原生 `initialize` 提交工具清单，也应答实时 `initialize`、`notifications/initialized` 和 `tools/list`。claim 路径同时提交 `sdk_mcp_servers`。原生端可以在原生 `initialize` 已返回后才发出实时 `tools/list`。工具清单已提交表示原生端可发现工具，实际发现须核对原生交互。[原生 SDK MCP](native-protocol.md#sdk-mcp-控制请求)
+
+适配器持有本进程上 `sdk_dynamic` 的原始回答句柄，通过 `ReplyMCP` 返回内层 JSON-RPC 响应。未知工具返回 JSON-RPC `-32602`。handler 的成功和业务失败都返回一个 `text` content block，业务失败设置 `isError: true`。重复的原生控制请求 ID 按原生协议错误处理，handler 最多执行一次。
+
 ## 身份确认
 
 新建 Session 在首次业务输入前通过原生 claim 确认工作目录并取得 ID。新建和恢复均用本次 CLI 路径与有效进程环境检查版本，要求稳定版 2.1.293 或更高。统一恢复须显式提供绝对配置目录、目标 Session ID 和绝对工作目录。

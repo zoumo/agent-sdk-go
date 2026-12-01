@@ -4,7 +4,13 @@
 
 * [Antigravity ACP 原生协议](modules/antigravity/native-protocol.md)成为稳定合同。[Provider 能力矩阵](modules/agent/provider-matrix.md)和 [Session 配置](modules/agent/session-options.md)记录适配器能力与配置映射。[统一事件](modules/agent/events.md#事件信封)和 [TypeSpec](modules/agent/events.tsp)加入可选的 `native` 实时帧。
 
+* Codex 通过原生命名空间注册并执行[会话级 DynamicTools](modules/agent/session-options.md#会话级-dynamictools)。原生连接默认启用 [`experimentalApi`](modules/codex/native-protocol.md#初始化实验-api)。
+
+* [会话级 DynamicTools](modules/agent/session-options.md#会话级-dynamictools)定义统一注册、取消和结果语义。[Claude](modules/claude/design.md#会话级-dynamictools)通过 SDK MCP 绑定 Go handler。
+
 ## 2026-12-01
+
+* [官方录制合同](modules/replay/verification.md#录制模型选择)约定官方 case 真实录制的模型选择顺序：默认 DeepSeek，模型切换用例使用 `glm-5.3`，两者均不可用时回退 `gpt-6.1-terra` 或 `gemini-4-neon`。
 
 * [Provider 能力矩阵](modules/agent/provider-matrix.md)按 A/B/C/D 四组汇总 Codex、Claude、Pi 的能力差异，并收录 Antigravity ACP 的 `draft` 候选评估。[统一 Agent](modules/agent/design.md#能力接口)采用 7 域 `Capabilities`、`ToolOptions` 和 `EffectiveTools`。
 

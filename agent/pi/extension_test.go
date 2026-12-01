@@ -152,7 +152,7 @@ func runExtensionPeer(outcome string) error {
 		MCPServers           []struct{ Name string } `json:"mcpServers"`
 		Inject               bool                    `json:"inject"`
 		ToolApproval         bool                    `json:"toolApproval"`
-		Elicitation          bool                    `json:"agentQuestions"`
+		Elicitation          bool                    `json:"elicitation"`
 		InteractionTimeoutMS int64                   `json:"interactionTimeoutMs"`
 	}
 	if err := json.Unmarshal(data, &config); err != nil || config.ShellEnv["SDK_PI_PROBE_SHELL"] != "only-shell" {

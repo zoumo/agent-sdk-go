@@ -112,7 +112,19 @@ func newClient(limits Limits) *Client {
 	return c
 }
 
+// WithDefaultInitializeCapabilities enables experimentalApi when it is omitted.
+// It preserves explicit capability options and other handshake fields.
+func WithDefaultInitializeCapabilities(params types.InitializeParams) types.InitializeParams {
+	capabilities, _ := params.Capabilities.Get()
+	if !capabilities.ExperimentalAPI.IsSet() {
+		capabilities.ExperimentalAPI = types.Some(true)
+		params.Capabilities = types.Some(capabilities)
+	}
+	return params
+}
+
 func (c *Client) initialize(ctx context.Context, params types.InitializeParams) (*Client, error) {
+	params = WithDefaultInitializeCapabilities(params)
 	capabilities, _ := params.Capabilities.Get()
 	c.experimentalAPI = capabilities.ExperimentalAPI.ValueOr(false)
 	var info types.InitializeResponse

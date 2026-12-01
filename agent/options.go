@@ -34,6 +34,9 @@ type OpenOptions struct {
 	AdditionalSystemPrompt string
 	AdditionalDirs         []string
 	Tools                  ToolOptions
+	// DynamicTools is the complete set of Go tools for this attachment.
+	// Resume callers must provide the tools and bind their handlers again.
+	DynamicTools []DynamicTool
 	// MCPServers is the complete final external MCP list for this operation. The
 	// caller composes Runtime defaults with Session declarations before calling a
 	// provider, which does not merge them again. Resume callers must repeat the
@@ -82,6 +85,9 @@ func (o OpenOptions) Validate() error {
 		}
 	}
 	if err := validateMCPServers(o.MCPServers); err != nil {
+		return err
+	}
+	if err := validateDynamicTools(o.DynamicTools); err != nil {
 		return err
 	}
 	return o.Config.Validate()

@@ -634,9 +634,18 @@ func (c *Client) Close() error {
 	defer c.mu.Unlock()
 	return c.closeErr
 }
-func (c *Client) Done() <-chan struct{}           { return c.done }
-func (c *Client) Err() error                      { c.mu.Lock(); defer c.mu.Unlock(); return c.cause }
-func (c *Client) Diagnostics() DiagnosticSnapshot { c.mu.Lock(); defer c.mu.Unlock(); return c.diag }
+func (c *Client) Done() <-chan struct{} { return c.done }
+func (c *Client) Err() error            { c.mu.Lock(); defer c.mu.Unlock(); return c.cause }
+
+// Diagnostics returns a point-in-time snapshot for this connection.
+func (c *Client) Diagnostics() DiagnosticSnapshot {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	snapshot := c.diag
+	snapshot.RequestIdentitiesLimit = c.limits.RequestIdentities
+	return snapshot
+}
+
 func saturatingAdd(a, b uint64) uint64 {
 	if math.MaxUint64-a < b {
 		return math.MaxUint64

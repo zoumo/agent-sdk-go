@@ -1,0 +1,23 @@
+client/pi/resume.go
+  s_813b52a11090e5::t_0b028f644a18f5 8,64,142-156,158-162
+client/pi/process_test.go
+  s_813b52a11090e5::t_6234463550c26d 12,159-160,179-183
+client/pi/history.go
+  s_813b52a11090e5::t_0b028f644a18f5 148,186-188,190,194,201
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "de7c6e440c0b0d8d436524ebcca125057188ab21",
+  "prompts": {},
+  "sessions": {
+    "s_813b52a11090e5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a232cb-9c8e-77d2-a030-525f725b5534",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,55 @@
+agent/antigravity/core.go
+  s_1c0ff3c1aa50f8::t_a21207f74766cd 1-197
+agent/antigravity/core_test.go
+  s_1c0ff3c1aa50f8::t_6a5654f13ace37 1-274
+agent/antigravity/events.go
+  s_1c0ff3c1aa50f8::t_8d96d277ed8cd8 1-279
+agent/antigravity/interactions.go
+  s_1c0ff3c1aa50f8::t_d6baa354d6c144 1-323
+agent/antigravity/options.go
+  s_1c0ff3c1aa50f8::t_39c0ea7d7cc2a0 1-210
+agent/antigravity/peer_test.go
+  s_1c0ff3c1aa50f8::t_e3b4285cf56d76 1-183
+agent/antigravity/session.go
+  s_1c0ff3c1aa50f8::t_6bb73eecda2a75 1-248
+agent/antigravity/session_test.go
+  s_1c0ff3c1aa50f8::t_38cdebbe8a46a2 1-397
+agent/event.go
+  s_1c0ff3c1aa50f8::t_8d4a55ec2bd172 52-53,103-105
+agent/event_json.go
+  s_1c0ff3c1aa50f8::t_b1d109a95ec38c 10-18,30,50,74
+agent/examples/antigravity-offline/example_test.go
+  s_1c0ff3c1aa50f8::t_cd84fc50e1f575 1-9
+agent/examples/antigravity-offline/main.go
+  s_1c0ff3c1aa50f8::t_7d86902eb5cd8d 1-106
+agent/options.go
+  s_1c0ff3c1aa50f8::t_fbda182370e355 22-24
+agent/tests/capabilities_test.go
+  s_1c0ff3c1aa50f8::t_0223c4f696ccd9 1-68
+agent/tests/session_config_peer_test.go
+  s_1c0ff3c1aa50f8::t_535513ebf17f3e 5,25,67,232-290,440-443
+agent/tests/session_config_test.go
+  s_1c0ff3c1aa50f8::t_56c9ff94ff18ca 17,25-31,118-126,280,391-395,698-703,719-726,887-891,960-1009
+client/antigravity/acp_v1.go
+  s_1c0ff3c1aa50f8::t_ec93cac3afd030 156,184-189,191,193,223-225,228-231,259-267
+client/antigravity/transport.go
+  s_1c0ff3c1aa50f8::t_86899f7540e70f 155-159,173-179,185,196-198,248-252,283,293,301,304-314,317,335
+client/antigravity/types.go
+  s_1c0ff3c1aa50f8::t_671abe68ebfeb0 212-214,241,262-268
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c7816918f66e9daf499bf8b8917ec296ce3f23fe",
+  "prompts": {},
+  "sessions": {
+    "s_1c0ff3c1aa50f8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a231f6-987e-7511-9416-33dbe9abbe6a",
+        "model": "agy-cli/gemini-4-neon"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

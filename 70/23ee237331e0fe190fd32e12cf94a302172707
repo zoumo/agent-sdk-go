@@ -1,0 +1,45 @@
+agent/codex/thread_features_test.go
+  s_7d41a223bbb6cc::t_9d93be7863a041 1-161,163-165
+  s_7d41a223bbb6cc::t_d78c9624e9afdf 162
+agent/tests/session_config_peer_test.go
+  s_7d41a223bbb6cc::t_580710b035d81f 99-105
+agent/codex/session_config_concurrency_test.go
+  s_7d41a223bbb6cc::t_580710b035d81f 167-168
+agent/codex/provider_lifecycle_test.go
+  s_7d41a223bbb6cc::t_7a494c1496cea6 6,349,389-424
+  s_ca1ec8ef3c82fa::t_ae5a8226f48ff3 425
+agent/codex/permissions_test.go
+  s_7d41a223bbb6cc::t_580710b035d81f 35,150,201
+agent/codex/thread_features.go
+  s_7d41a223bbb6cc::t_b544cd75b97b85 1-84
+agent/codex/protocol_interactions_test.go
+  s_7d41a223bbb6cc::t_580710b035d81f 159-160
+agent/examples/session-replay-offline/peer.go
+  s_7d41a223bbb6cc::t_580710b035d81f 110-111
+agent/codex/core.go
+  s_7d41a223bbb6cc::t_b544cd75b97b85 165,257
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7023ee237331e0fe190fd32e12cf94a302172707",
+  "prompts": {},
+  "sessions": {
+    "s_7d41a223bbb6cc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2324c-19a1-75f1-9519-62f238ad6fd6",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_ca1ec8ef3c82fa": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23216-bfe0-7473-8d0a-ea45b1218888",
+        "model": "agy-cli/gemini-4-neon"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

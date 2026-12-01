@@ -1,0 +1,491 @@
+package antigravity
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
+	"errors"
+	"fmt"
+	"io"
+	"strconv"
+	"strings"
+	"sync"
+
+	acp "github.com/ironpark/acp-go"
+)
+
+// Transport exchanges complete JSON-RPC frames without delimiters. Connect
+// owns it, reads and writes concurrently, and calls Close to unblock both.
+// A successful WriteFrame confirms the entire frame was written.
+type Transport interface {
+	ReadFrame(context.Context) (json.RawMessage, error)
+	WriteFrame(context.Context, json.RawMessage) error
+	Close() error
+}
+
+// Limits bounds a single frame and each inbound backlog for dispatch,
+// RPC responses, and event delivery. Zero selects defaults of 8 MiB, 128
+// frames, and 32 MiB. MaxPendingFrames also caps outstanding calls.
+type Limits struct {
+	MaxFrameBytes    int
+	MaxPendingFrames int
+	MaxPendingBytes  int
+}
+
+func (l Limits) defaults() (Limits, error) {
+	if l.MaxFrameBytes == 0 {
+		l.MaxFrameBytes = 8 << 20
+	}
+	if l.MaxPendingFrames == 0 {
+		l.MaxPendingFrames = 128
+	}
+	if l.MaxPendingBytes == 0 {
+		l.MaxPendingBytes = 32 << 20
+	}
+	// The upstream stdio scanner also has a fixed 50 MiB ceiling.
+	if l.MaxFrameBytes < 1 || l.MaxFrameBytes > 32<<20 || l.MaxPendingFrames < 1 || l.MaxPendingFrames > 65536 || l.MaxPendingBytes < 1 {
+		return Limits{}, errors.New("antigravity: invalid transport limits")
+	}
+	return l, nil
+}
+
+type budget struct {
+	frames int
+	bytes  int
+}
+
+func (b *budget) add(l Limits, size int) bool {
+	if b.frames >= l.MaxPendingFrames || size > l.MaxPendingBytes-b.bytes {
+		return false
+	}
+	b.frames++
+	b.bytes += size
+	return true
+}
+
+func (b *budget) remove(size int) {
+	b.frames--
+	b.bytes -= size
+}
+
+// stdio keeps framing with acp-go. The reader rejects oversized or incomplete
+// lines before the binding's scanner can buffer or dispatch them.
+func stdio(input io.Writer, output io.Reader, maxFrameBytes int) acp.Transport {
+	return acp.NewStdioTransport(&boundedLineReader{
+		reader: bufio.NewReaderSize(output, min(maxFrameBytes+2, 64<<10)),
+		max:    maxFrameBytes,
+	}, fullWriter{input})
+}
+
+type fullWriter struct{ io.Writer }
+
+func (w fullWriter) Write(p []byte) (int, error) {
+	n, err := w.Writer.Write(p)
+	if err == nil && n != len(p) {
+		err = io.ErrShortWrite
+	}
+	return n, err
+}
+
+type boundedLineReader struct {
+	reader *bufio.Reader
+	max    int
+	line   []byte
+}
+
+func (r *boundedLineReader) Read(p []byte) (int, error) {
+	if len(r.line) == 0 {
+		for {
+			if _, err := r.reader.Peek(1); err != nil {
+				if len(r.line) != 0 && errors.Is(err, io.EOF) {
+					return 0, io.ErrUnexpectedEOF
+				}
+				return 0, err
+			}
+			// Inspect all buffered input without waiting for the rest of a line.
+			part, _ := r.reader.Peek(r.reader.Buffered())
+			newline := bytes.IndexByte(part, '\n')
+			payload := part
+			if newline >= 0 {
+				part = part[:newline+1]
+				payload = part[:newline]
+			}
+			size := len(r.line) + len(payload)
+			endsInCR := bytes.HasSuffix(payload, []byte{'\r'}) ||
+				(len(payload) == 0 && bytes.HasSuffix(r.line, []byte{'\r'}))
+			if size > r.max+1 || (size == r.max+1 && !endsInCR) {
+				return 0, ErrFrameTooLarge
+			}
+			r.line = append(r.line, part...)
+			_, _ = r.reader.Discard(len(part))
+			if newline >= 0 {
+				break
+			}
+		}
+	}
+	n := copy(p, r.line)
+	r.line = r.line[n:]
+	return n, nil
+}
+
+type framedTransport struct{ Transport }
+
+func (t framedTransport) ReadMessage(ctx context.Context) (jsontext.Value, error) {
+	raw, err := t.ReadFrame(ctx)
+	return raw, err
+}
+
+func (t framedTransport) WriteMessage(ctx context.Context, data jsontext.Value) error {
+	return t.WriteFrame(ctx, data)
+}
+
+type envelope struct {
+	Version string         `json:"jsonrpc"`
+	ID      jsontext.Value `json:"id,omitzero"`
+	Method  string         `json:"method,omitzero"`
+	Params  jsontext.Value `json:"params,omitzero"`
+	Result  jsontext.Value `json:"result,omitzero"`
+	Error   jsontext.Value `json:"error,omitzero"`
+}
+
+type inboundFrame struct {
+	raw    json.RawMessage
+	params jsontext.Value
+	method string
+	reply  *replyWrite
+}
+
+type replyWrite struct {
+	done chan struct{}
+	err  error
+}
+
+func (r *replyWrite) complete(err error) {
+	r.err = err
+	close(r.done)
+}
+
+type wireCall struct {
+	method   string
+	id       string
+	ready    chan struct{}
+	claimed  bool
+	sent     bool
+	response json.RawMessage
+}
+
+const (
+	localMethod         = "antigravity.local/"
+	localPromptToken    = "antigravity.local.call"
+	cancelRequestMethod = "$/cancel_request"
+)
+
+type wireTransport struct {
+	wire          acp.Transport
+	limits        Limits
+	ctx           context.Context
+	stop          context.CancelCauseFunc
+	closeEndpoint func() error
+
+	shutdownOnce sync.Once
+	closeErr     error
+
+	mu         sync.Mutex
+	nextIn     uint64
+	nextOut    uint64
+	inbound    budget
+	responses  budget
+	inByToken  map[string]*inboundFrame
+	inByID     map[string]string
+	outByToken map[string]*wireCall
+	outByID    map[string]*wireCall
+}
+
+func newWireTransport(wire acp.Transport, limits Limits, closeEndpoint func() error) *wireTransport {
+	ctx, stop := context.WithCancelCause(context.Background())
+	return &wireTransport{
+		wire: wire, limits: limits, ctx: ctx, stop: stop, closeEndpoint: closeEndpoint,
+		inByToken: make(map[string]*inboundFrame), inByID: make(map[string]string),
+		outByToken: make(map[string]*wireCall), outByID: make(map[string]*wireCall),
+	}
+}
+
+func (t *wireTransport) Close() error {
+	t.shutdownOnce.Do(func() { t.closeErr = t.closeEndpoint() })
+	return t.closeErr
+}
+
+func (t *wireTransport) fail(err error) error {
+	t.stop(err)
+	// Explicit Close gives the subprocess time to exit after stdin EOF.
+	if !errors.Is(context.Cause(t.ctx), ErrClosed) {
+		_ = t.Close()
+	}
+	return err
+}
+
+func rpcID(id jsontext.Value) (string, error) {
+	switch id.Kind() {
+	case '"', '0':
+		id = id.Clone()
+		if err := id.Canonicalize(); err == nil {
+			return string(id), nil
+		}
+	}
+	return "", ErrProtocol
+}
+
+func (t *wireTransport) ReadMessage(ctx context.Context) (jsontext.Value, error) {
+	frame, err := t.wire.ReadMessage(ctx)
+	if err != nil {
+		switch {
+		case errors.Is(err, ErrFrameTooLarge):
+			return nil, t.fail(ErrFrameTooLarge)
+		case errors.Is(err, io.ErrUnexpectedEOF):
+			return nil, t.fail(fmt.Errorf("%w: incomplete frame: %w", ErrProtocol, io.ErrUnexpectedEOF))
+		case errors.Is(err, io.EOF):
+			return nil, t.fail(fmt.Errorf("%w: %w", ErrDisconnected, io.EOF))
+		default:
+			return nil, t.fail(fmt.Errorf("%w: reading frame", ErrDisconnected))
+		}
+	}
+	if len(frame) == 0 {
+		return nil, nil
+	}
+	if len(frame) > t.limits.MaxFrameBytes {
+		return nil, t.fail(ErrFrameTooLarge)
+	}
+	if cause := context.Cause(t.ctx); cause != nil {
+		return nil, cause
+	}
+	var msg envelope
+	if err := jsonv2.Unmarshal(frame, &msg); err != nil || msg.Version != "2.0" {
+		return nil, t.fail(ErrProtocol)
+	}
+	if msg.Method == cancelRequestMethod && len(msg.ID) == 0 {
+		return frame, nil
+	}
+	if msg.Method != "" {
+		tagged, err := t.admit(frame, msg)
+		if err != nil {
+			return nil, t.fail(err)
+		}
+		return tagged, nil
+	}
+	id, err := rpcID(msg.ID)
+	if err != nil || (len(msg.Result) == 0) == (len(msg.Error) == 0) {
+		return nil, t.fail(ErrProtocol)
+	}
+	t.mu.Lock()
+	if call := t.outByID[id]; call != nil && call.response == nil {
+		if !t.responses.add(t.limits, len(frame)) {
+			t.mu.Unlock()
+			return nil, t.fail(ErrInboundOverflow)
+		}
+		call.response = frame.Clone()
+	}
+	t.mu.Unlock()
+	return frame, nil
+}
+
+func (t *wireTransport) admit(frame jsontext.Value, msg envelope) (jsontext.Value, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	request := len(msg.ID) != 0
+	var id string
+	if request {
+		var err error
+		id, err = rpcID(msg.ID)
+		if err != nil || t.inByID[id] != "" {
+			return nil, ErrProtocol
+		}
+	}
+	if !t.inbound.add(t.limits, len(frame)) {
+		return nil, ErrInboundOverflow
+	}
+	t.nextIn++
+	token := localMethod + strconv.FormatUint(t.nextIn, 10)
+	incoming := &inboundFrame{
+		raw: frame.Clone(), params: msg.Params, method: msg.Method,
+	}
+	if request {
+		incoming.reply = &replyWrite{done: make(chan struct{})}
+		t.inByID[id] = token
+	}
+	t.inByToken[token] = incoming
+	// ACP middleware receives method and params, without the envelope or ID.
+	// Use a local method token to link it to the exact frame even when two
+	// concurrent requests have identical params. Middleware restores the method.
+	msg.Method = token
+	tagged, err := jsonv2.Marshal(&msg)
+	if err != nil {
+		return nil, ErrProtocol
+	}
+	return jsontext.Value(tagged), nil
+}
+
+func (t *wireTransport) inboundFrame(token string) *inboundFrame {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.inByToken[token]
+}
+
+func (t *wireTransport) releaseInbound(token string) {
+	if frame := t.inByToken[token]; frame != nil {
+		t.inbound.remove(len(frame.raw))
+		delete(t.inByToken, token)
+	}
+}
+
+func (t *wireTransport) discardInbound() {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	for _, frame := range t.inByToken {
+		if frame.reply != nil {
+			frame.reply.complete(context.Cause(t.ctx))
+		}
+	}
+	clear(t.inByID)
+	clear(t.inByToken)
+}
+
+func (t *wireTransport) begin(method string) (string, *wireCall, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if cause := context.Cause(t.ctx); cause != nil {
+		return "", nil, cause
+	}
+	if len(t.outByToken) >= t.limits.MaxPendingFrames {
+		return "", nil, ErrTooManyCalls
+	}
+	t.nextOut++
+	token := localMethod + strconv.FormatUint(t.nextOut, 10)
+	call := &wireCall{method: method, ready: make(chan struct{})}
+	t.outByToken[token] = call
+	return token, call, nil
+}
+
+func (t *wireTransport) finish(token string, call *wireCall) (bool, json.RawMessage) {
+	t.mu.Lock()
+	if !call.claimed {
+		delete(t.outByToken, token)
+		t.mu.Unlock()
+		return false, nil
+	}
+	t.mu.Unlock()
+
+	<-call.ready
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	delete(t.outByID, call.id)
+	delete(t.outByToken, token)
+	if call.response != nil {
+		t.responses.remove(len(call.response))
+	}
+	return call.sent, call.response
+}
+
+func (t *wireTransport) WriteMessage(ctx context.Context, frame jsontext.Value) error {
+	var msg envelope
+	if err := jsonv2.Unmarshal(frame, &msg); err != nil {
+		return t.fail(ErrProtocol)
+	}
+	token, err := outboundToken(&msg)
+	if err != nil {
+		return t.fail(ErrProtocol)
+	}
+	if token == "" {
+		if msg.Method != "" {
+			return t.write(ctx, frame)
+		}
+		id, err := rpcID(msg.ID)
+		if err != nil {
+			return t.fail(err)
+		}
+		t.mu.Lock()
+		reqToken := t.inByID[id]
+		delete(t.inByID, id)
+		t.mu.Unlock()
+
+		err = t.write(ctx, frame)
+		t.mu.Lock()
+		if request := t.inByToken[reqToken]; request != nil {
+			replyErr := err
+			if replyErr == nil && len(msg.Error) > 0 {
+				replyErr = ErrInteractionResolved
+			}
+			request.reply.complete(replyErr)
+			t.releaseInbound(reqToken)
+		}
+		t.mu.Unlock()
+		return err
+	}
+
+	t.mu.Lock()
+	call := t.outByToken[token]
+	if call == nil {
+		t.mu.Unlock()
+		return nil // the originator canceled before the write began
+	}
+	call.claimed = true
+	if len(msg.ID) != 0 {
+		// The binding generates integer request IDs.
+		call.id = string(msg.ID)
+		t.outByID[call.id] = call
+	}
+	t.mu.Unlock()
+
+	msg.Method = call.method
+	encoded, err := jsonv2.Marshal(&msg)
+	if err != nil {
+		err = t.fail(ErrProtocol)
+	} else {
+		err = t.write(ctx, encoded)
+	}
+	call.sent = err == nil
+	close(call.ready)
+	return err
+}
+
+func outboundToken(msg *envelope) (string, error) {
+	if strings.HasPrefix(msg.Method, localMethod) {
+		return msg.Method, nil
+	}
+	if msg.Method != "session/prompt" {
+		return "", nil
+	}
+	var params map[string]jsontext.Value
+	if err := jsonv2.Unmarshal(msg.Params, &params); err != nil {
+		return "", err
+	}
+	var meta map[string]jsontext.Value
+	if err := jsonv2.Unmarshal(params["_meta"], &meta); err != nil {
+		return "", err
+	}
+	var token string
+	if err := jsonv2.Unmarshal(meta[localPromptToken], &token); err != nil {
+		return "", err
+	}
+	// Prompt has no wire-level metadata of its own. Per-block metadata
+	// lives in the prompt array and is left intact.
+	delete(params, "_meta")
+	encoded, err := jsonv2.Marshal(params)
+	msg.Params = encoded
+	return token, err
+}
+
+func (t *wireTransport) write(ctx context.Context, frame jsontext.Value) error {
+	if len(frame) > t.limits.MaxFrameBytes {
+		return t.fail(ErrFrameTooLarge)
+	}
+	if cause := context.Cause(t.ctx); cause != nil {
+		return cause
+	}
+	if err := t.wire.WriteMessage(ctx, frame); err != nil {
+		return t.fail(fmt.Errorf("%w: writing frame", ErrDisconnected))
+	}
+	return nil
+}

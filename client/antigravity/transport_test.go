@@ -1,0 +1,241 @@
+package antigravity
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestInboundLimits(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		limits Limits
+		write  func(*testPeer)
+		err    error
+	}{
+		{
+			name:   "frame without a delimiter",
+			limits: Limits{MaxFrameBytes: 128},
+			write:  func(p *testPeer) { _, _ = io.WriteString(p.conn, strings.Repeat("x", 200)) },
+			err:    ErrFrameTooLarge,
+		},
+		{
+			name:   "one frame exceeds pending bytes",
+			limits: Limits{MaxFrameBytes: 512, MaxPendingBytes: 75},
+			write:  func(p *testPeer) { p.notify(`{"sessionId":"test-session","update":{"sessionUpdate":"future_event"}}`) },
+			err:    ErrInboundOverflow,
+		},
+		{
+			name:   "slow receiver",
+			limits: Limits{MaxPendingFrames: 2},
+			write: func(p *testPeer) {
+				for i := range 3 {
+					p.notify(fmt.Sprintf(`{"sessionId":"test-session","update":{"sessionUpdate":"future_event","sequence":%d}}`, i))
+				}
+			},
+			err: ErrInboundOverflow,
+		},
+		{
+			name:   "unanswered request counts as pending",
+			limits: Limits{MaxPendingFrames: 1},
+			write: func(p *testPeer) {
+				params := string(samples(p.t, "wire2")["session/request_permission"])
+				p.request("41", "session/request_permission", params)
+				p.request("42", "session/request_permission", params)
+			},
+			err: ErrInboundOverflow,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, peer, ctx := attachPeer(t, ConnectionOptions{Limits: tc.limits})
+			tc.write(peer)
+			await(t, ctx, c.Done())
+			require.ErrorIs(t, c.Err(), tc.err)
+			for {
+				_, err := c.Receive(ctx)
+				if err != nil {
+					require.ErrorIs(t, err, tc.err)
+					break
+				}
+			}
+		})
+	}
+}
+
+func TestDropUnterminatedFrame(t *testing.T) {
+	c, peer, ctx := attachPeer(t, ConnectionOptions{})
+	_, err := io.WriteString(peer.conn, `{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"test-session","update":{"sessionUpdate":"future_event"}}}`)
+	require.NoError(t, err)
+	require.NoError(t, peer.conn.Close())
+	await(t, ctx, c.Done())
+	_, err = c.Receive(ctx)
+	require.ErrorIs(t, err, ErrProtocol)
+	require.ErrorIs(t, err, io.ErrUnexpectedEOF)
+}
+
+type gatedFrames struct {
+	in, out chan json.RawMessage
+	ack     chan struct{}
+	closed  chan struct{}
+	once    sync.Once
+}
+
+func newGatedFrames() *gatedFrames {
+	return &gatedFrames{
+		in: make(chan json.RawMessage), out: make(chan json.RawMessage), ack: make(chan struct{}), closed: make(chan struct{}),
+	}
+}
+
+func (f *gatedFrames) ReadFrame(context.Context) (json.RawMessage, error) {
+	select {
+	case frame := <-f.in:
+		return frame, nil
+	case <-f.closed:
+		return nil, io.EOF
+	}
+}
+
+func (f *gatedFrames) WriteFrame(_ context.Context, frame json.RawMessage) error {
+	select {
+	case f.out <- frame:
+	case <-f.closed:
+		return io.ErrClosedPipe
+	}
+	select {
+	case <-f.ack:
+		return nil
+	case <-f.closed:
+		return io.ErrClosedPipe
+	}
+}
+
+func (f *gatedFrames) Close() error {
+	f.once.Do(func() { close(f.closed) })
+	return nil
+}
+
+func (f *gatedFrames) reply(t *testing.T, ctx context.Context, frame string) {
+	t.Helper()
+	select {
+	case f.in <- json.RawMessage(frame):
+	case <-ctx.Done():
+		t.Fatal(ctx.Err())
+	}
+}
+
+func TestPromptWriteConfirmationWithFramedTransport(t *testing.T) {
+	for _, disconnect := range []bool{false, true} {
+		t.Run(fmt.Sprintf("disconnect=%t", disconnect), func(t *testing.T) {
+			frames := newGatedFrames()
+			client, err := Connect(frames, ConnectionOptions{})
+			require.NoError(t, err)
+			t.Cleanup(func() { assert.NoError(t, client.Close()) })
+			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+			defer cancel()
+			sent := make(chan struct{})
+			prompt := async(func() (PromptResponse, error) {
+				return client.Prompt(ctx, testSession, []ContentBlock{{Type: "text", Text: "example"}}, PromptOptions{OnSent: func() { close(sent) }})
+			})
+			var request testRPC
+			require.NoError(t, json.Unmarshal(await(t, ctx, frames.out), &request))
+			assert.Equal(t, "session/prompt", request.Method)
+			raw := fmt.Sprintf(`{ "jsonrpc":"2.0","id":%s,"result":{"stopReason":"end_turn"} }`, request.ID)
+			if disconnect {
+				require.NoError(t, frames.Close())
+				got := await(t, ctx, prompt)
+				require.ErrorIs(t, got.err, ErrDisconnected)
+				assert.False(t, got.result.Sent)
+				assert.NotContains(t, got.result.Raw, "end_turn")
+				return
+			}
+
+			frames.reply(t, ctx, raw)
+			notice := `{ "jsonrpc":"2.0","method":"session/update","params":{"sessionId":"test-session","update":{"sessionUpdate":"future_event"}} }`
+			frames.reply(t, ctx, notice)
+			event, err := client.Receive(ctx)
+			require.NoError(t, err)
+			assert.Equal(t, notice, string(event.Raw))
+			select {
+			case <-sent:
+				t.Fatal("send receipt arrived before WriteFrame returned")
+			default:
+			}
+			close(frames.ack)
+			await(t, ctx, sent)
+			got := await(t, ctx, prompt)
+			require.NoError(t, got.err)
+			assert.True(t, got.result.Sent)
+			assert.Equal(t, raw, string(got.result.Raw))
+		})
+	}
+}
+
+func TestQueuedCancelSettlesOnClose(t *testing.T) {
+	frames := newGatedFrames()
+	client, err := Connect(frames, ConnectionOptions{})
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, client.Close()) })
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	prompt := async(func() (PromptResponse, error) {
+		return client.Prompt(ctx, testSession, []ContentBlock{{Type: "text", Text: "example"}}, PromptOptions{})
+	})
+	await(t, ctx, frames.out)
+	interrupted := async(func() (struct{}, error) { return struct{}{}, client.CancelSession(ctx, testSession) })
+	require.NoError(t, client.Close())
+	require.ErrorIs(t, await(t, ctx, interrupted).err, ErrClosed)
+	require.ErrorIs(t, await(t, ctx, prompt).err, ErrClosed)
+}
+
+func TestFinalResponseSurvivesPeerEOF(t *testing.T) {
+	c, peer, ctx := attachPeer(t, ConnectionOptions{})
+	prompt := async(func() (PromptResponse, error) {
+		return c.Prompt(ctx, testSession, []ContentBlock{{Type: "text", Text: "example"}}, PromptOptions{})
+	})
+	req := peer.read("session/prompt")
+	rawUpdate := peer.notify(`{"sessionId":"test-session","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"last"}}}`)
+	rawResponse := peer.reply(req, `{"stopReason":"end_turn"}`)
+	require.NoError(t, peer.conn.Close())
+	await(t, ctx, c.Done())
+	got := await(t, ctx, prompt)
+	require.NoError(t, got.err)
+	assert.True(t, got.result.Sent)
+	assert.Equal(t, rawResponse, string(got.result.Raw))
+	event, err := c.Receive(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, rawUpdate, string(event.Raw))
+	_, err = c.Receive(ctx)
+	require.ErrorIs(t, err, ErrDisconnected)
+}
+
+func TestOversizedOutboundPromptIsUnsent(t *testing.T) {
+	client, _, ctx := attachPeer(t, ConnectionOptions{Limits: Limits{MaxFrameBytes: 128}})
+	var sent bool
+	response, err := client.Prompt(ctx, testSession, []ContentBlock{{Type: "text", Text: strings.Repeat("x", 128)}}, PromptOptions{
+		OnSent: func() { sent = true },
+	})
+	require.ErrorIs(t, err, ErrFrameTooLarge)
+	assert.False(t, response.Sent)
+	assert.False(t, sent)
+	await(t, ctx, client.Done())
+}
+
+func TestCanceledPromptBeforeAdmissionWritesNothing(t *testing.T) {
+	client, peer, ctx := attachPeer(t, ConnectionOptions{})
+	canceled, cancel := context.WithCancel(ctx)
+	cancel()
+	response, err := client.Prompt(canceled, testSession, []ContentBlock{{Type: "text", Text: "never sent"}}, PromptOptions{})
+	require.ErrorIs(t, err, context.Canceled)
+	assert.False(t, response.Sent)
+	pending := async(func() (InitializeResponse, error) { return client.Initialize(ctx, nil) })
+	peer.reply(peer.read("initialize"), `{"protocolVersion":1}`)
+	require.NoError(t, await(t, ctx, pending).err)
+}

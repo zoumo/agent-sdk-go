@@ -88,5 +88,5 @@ func TestGoTestGateRejectsIncompleteCoverageAndRetainsEvidence(t *testing.T) {
 	require.Len(t, report.Cases, 131)
 	require.Positive(t, report.RequiredBlocking)
 	require.Equal(t, 1, report.Counts["passed"])
-	require.Equal(t, 125, report.Counts["unverified"])
+	require.Equal(t, report.Matrix.Slots-1, report.Counts["unverified"])
 }

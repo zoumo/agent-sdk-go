@@ -7,10 +7,12 @@
 // extension that applies its overlay to the model-facing bash tool.
 //
 // Use OpenWithOptions or ResumeWithOptions to require approval before local
-// write, edit, bash, and PowerShell tools. Set agent.Features.AgentQuestions
-// explicitly to true to expose the single-question tool. Each dialog uses a live
-// InteractionRef, expires independently and accepts one answer. Pi's response
-// channel confirms a local frame write. The tool result reports its outcome.
+// write, edit, bash, and PowerShell tools. Set OpenOptions.Tools.Elicitation
+// explicitly to true to expose the single-question tool; leaving it nil does not
+// mount the extension because Pi's fixed recordings exclude the synthetic tool.
+// Each dialog uses a live InteractionRef, expires independently and accepts one
+// answer. Pi's response channel confirms a local frame write. The tool result
+// reports its outcome.
 //
 // StartOrSteer accepts one optional text block followed by inline images.
 // A queued receipt confirms native admission. Watch for an idle state update
@@ -87,17 +89,37 @@ func New(config Config) *Core {
 	return &Core{
 		config:    config,
 		telemetry: telemetry.New("pi", config.TracerProvider, config.MeterProvider, config.Tracer),
-		leases:    corelease.New[struct{}, *session](capabilities(shellEnvSupported(), true, true), nil, nil),
+		leases:    corelease.New[struct{}, *session](coreCapabilities(), nil, nil),
 		owners:    make(map[string]bool),
 	}
 }
 
-func capabilities(shellEnv, approval, questions bool) agent.Capabilities {
-	return agent.Capabilities{
-		agent.CapabilityTextInput: true, agent.CapabilityImageInput: true,
-		agent.CapabilityProcessEnv: true, agent.CapabilityShellEnv: shellEnv,
-		agent.CapabilityPermission: approval, agent.CapabilityForm: questions,
+func coreCapabilities() agent.Capabilities {
+	capabilities := agent.Capabilities{
+		Prompt: &agent.PromptCapabilities{
+			Image: boolPointer(true),
+		},
+		Permissions: &agent.PermissionCapabilities{
+			ApprovalRequest: boolPointer(true),
+			Presets: &agent.PermissionPresetCapabilities{
+				FullAccess: boolPointer(true),
+			},
+		},
+		Elicitation: &agent.ElicitationCapabilities{Form: boolPointer(true)},
+		Tools: &agent.ToolCapabilities{
+			Elicitation:   boolPointer(true),
+			RestrictLocal: boolPointer(true),
+		},
+		InjectEnv: &agent.InjectEnvCapabilities{Process: boolPointer(true)},
 	}
+	if shellEnvSupported() {
+		capabilities.InjectEnv.Shell = boolPointer(true)
+	}
+	return capabilities
+}
+
+func boolPointer(value bool) *bool {
+	return &value
 }
 
 func shellEnvSupported() bool {
@@ -200,7 +222,7 @@ func (p *Core) attach(ctx context.Context, options agent.OpenOptions, piOptions 
 			Command: p.config.CLIPath, Args: p.config.Args, Env: p.processEnvironment(options.ProcessEnv), Cwd: options.Cwd,
 			Provider: provider, SessionDir: p.config.SessionDir, ResumeID: resumeID,
 			Model: options.Config.Model, ThinkingLevel: options.Config.Effort,
-			NoExtensions: true, NoTools: options.Features.RestrictLocalTools, AdditionalSystemPrompt: options.AdditionalSystemPrompt,
+			NoExtensions: true, NoTools: options.Tools.RestrictLocal, AdditionalSystemPrompt: options.AdditionalSystemPrompt,
 		}
 		extension, err := materializeSessionExtension(extensionConfig)
 		if err != nil {
@@ -228,7 +250,10 @@ func (p *Core) attach(ctx context.Context, options agent.OpenOptions, piOptions 
 			return nil, errors.Join(alreadyAttached(), native.CloseAndDiscard(), extension.remove())
 		}
 		attached = true
-		s := newSession(p, native, options.Features.RestrictLocalTools, extension)
+		s := newSession(p, native, agent.EffectiveTools{
+			Elicitation:   options.Tools.Elicitation != nil && *options.Tools.Elicitation,
+			RestrictLocal: options.Tools.RestrictLocal,
+		}, extension)
 		if history != nil {
 			s.stream.EnableReplay(*history, historyreader.Events(s.ID(), s.readHistory))
 		}
@@ -288,7 +313,7 @@ func validateOptions(o agent.OpenOptions) error {
 		return unsupported("permission_preset_unsupported", "Pi supports only fullAccess")
 	case len(o.AdditionalDirs) > 0:
 		return unsupported(agent.ErrorReasonAdditionalDirsUnsupported, "Pi additional directories are unsupported")
-	case len(o.ShellEnv) > 0 && (!shellEnvSupported() || o.Features.RestrictLocalTools):
+	case len(o.ShellEnv) > 0 && (!shellEnvSupported() || o.Tools.RestrictLocal):
 		return unsupported(agent.ErrorReasonShellEnvUnsupported, "Pi ShellEnv requires the local bash tool on macOS or Linux")
 	}
 	return validateThinkingLevel(o.Config.Effort)
@@ -302,12 +327,12 @@ func makeSessionExtensionConfig(options agent.OpenOptions, piOptions SessionOpti
 			Message: "Pi interaction timeout must be a nonnegative whole millisecond within the native timer range",
 		}
 	}
-	if piOptions.ToolApproval && options.Features.RestrictLocalTools {
+	if piOptions.ToolApproval && options.Tools.RestrictLocal {
 		return sessionExtensionConfig{}, unsupported("pi_tool_approval_unavailable", "Pi tool approval requires local tools")
 	}
-	questions := options.Features.AgentQuestions != nil && *options.Features.AgentQuestions
-	config := sessionExtensionConfig{ShellEnv: options.ShellEnv, ToolApproval: piOptions.ToolApproval, AgentQuestions: questions}
-	if config.ToolApproval || config.AgentQuestions {
+	elicitation := options.Tools.Elicitation != nil && *options.Tools.Elicitation
+	config := sessionExtensionConfig{ShellEnv: options.ShellEnv, ToolApproval: piOptions.ToolApproval, Elicitation: elicitation}
+	if config.ToolApproval || config.Elicitation {
 		if timeout == 0 {
 			timeout = time.Minute
 		}

@@ -92,20 +92,23 @@ func TestPiSessionLifecycle(t *testing.T) {
 			session, err := core.Open(ctx, agent.OpenOptions{
 				Cwd: t.TempDir(), PermissionPreset: preset,
 				Config:                 agent.SessionConfig{Model: "auto/deepseek-v4.1-flash-1017", Effort: "medium"},
-				Features:               agent.Features{RestrictLocalTools: true},
+				Tools:                  agent.ToolOptions{RestrictLocal: true},
 				AdditionalSystemPrompt: "Use the supplied context.",
 			})
 			require.NoError(t, err)
 			t.Cleanup(func() { _ = session.Close(context.Background()); _ = core.Stop(context.Background()) })
 			assert.Equal(t, "01-test", session.ID())
-			assert.True(t, session.Capabilities().Supports(agent.CapabilityTextInput))
-			assert.True(t, caps.Supports(agent.CapabilityImageInput))
-			assert.True(t, caps.Supports(agent.CapabilityProcessEnv))
-			assert.True(t, session.Capabilities().Supports(agent.CapabilityProcessEnv))
-			assert.False(t, session.Capabilities().Supports(agent.CapabilityShellEnv))
-			assert.False(t, session.Capabilities().Supports(agent.CapabilityPermission))
-			assert.False(t, session.EffectiveFeatures().AgentQuestions)
-			assert.True(t, session.EffectiveFeatures().RestrictLocalTools)
+			assert.True(t, session.Capabilities().Supports(agent.CapabilityPromptImage))
+			assert.True(t, caps.Supports(agent.CapabilityPromptImage))
+			assert.True(t, caps.Supports(agent.CapabilityInjectEnvProcess))
+			assert.True(t, session.Capabilities().Supports(agent.CapabilityInjectEnvProcess))
+			assert.False(t, session.Capabilities().Supports(agent.CapabilityInjectEnvShell))
+			assert.False(t, session.Capabilities().Supports(agent.CapabilityPermissionApprovalRequest))
+			assert.False(t, session.Capabilities().Supports(agent.CapabilityElicitationForm))
+			assert.False(t, session.Capabilities().Supports(agent.CapabilityToolElicitation))
+			assert.True(t, session.Capabilities().Supports(agent.CapabilityToolRestrictLocal))
+			assert.False(t, session.EffectiveTools().Elicitation)
+			assert.True(t, session.EffectiveTools().RestrictLocal)
 			_, ok := session.(agent.Injector)
 			assert.False(t, ok)
 			require.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(core.Stop(ctx)))

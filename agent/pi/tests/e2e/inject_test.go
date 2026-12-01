@@ -67,7 +67,7 @@ func testSilentInject(t *testing.T, executable, mode string) {
 	t.Cleanup(func() { require.NoError(t, core.Stop(context.Background())) })
 	session, err := core.Open(ctx, agent.OpenOptions{
 		Cwd: cwd, Config: agent.SessionConfig{Model: "fixture"},
-		Features: agent.Features{RestrictLocalTools: true},
+		Tools: agent.ToolOptions{RestrictLocal: true},
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, session.Close(context.Background())) })

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -15,6 +16,132 @@ import (
 	agentpi "github.com/zoumo/agent-sdk-go/agent/pi"
 	"github.com/zoumo/agent-sdk-go/agent/pi/tests/pipeer"
 )
+
+func TestPiCoreCapabilities(t *testing.T) {
+	core := agentpi.New(agentpi.Config{CLIPath: filepath.Join(t.TempDir(), "unreachable")})
+	capabilities, err := core.Start(t.Context())
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = core.Stop(context.Background()) })
+	assert.True(t, capabilities.Supports(agent.CapabilityPromptImage))
+	assert.False(t, capabilities.Supports(agent.CapabilityPromptAudio))
+	assert.False(t, capabilities.Supports(agent.CapabilityPromptResource))
+	assert.False(t, capabilities.Supports(agent.CapabilityPromptResourceLink))
+	assert.True(t, capabilities.Supports(agent.CapabilityPermissionApprovalRequest))
+	assert.Equal(t, []agent.PermissionPreset{agent.PermissionPresetFullAccess}, capabilities.SupportedPermissionPresets())
+	assert.True(t, capabilities.Supports(agent.CapabilityElicitationForm))
+	assert.False(t, capabilities.Supports(agent.CapabilityElicitationURL))
+	assert.True(t, capabilities.Supports(agent.CapabilityToolElicitation))
+	assert.True(t, capabilities.Supports(agent.CapabilityToolRestrictLocal))
+	assert.True(t, capabilities.Supports(agent.CapabilityInjectEnvProcess))
+	assert.Equal(t, runtime.GOOS == "darwin" || runtime.GOOS == "linux",
+		capabilities.Supports(agent.CapabilityInjectEnvShell))
+	assert.False(t, capabilities.Supports(agent.CapabilityWorkspaceAdditionalDirs))
+	assert.False(t, capabilities.Supports(agent.CapabilityTracePrompt))
+	assert.True(t, capabilities.SupportsInteraction(agent.InteractionPermission))
+	assert.True(t, capabilities.SupportsInteraction(agent.InteractionForm))
+	assert.False(t, capabilities.SupportsInteraction(agent.InteractionURL))
+
+	capabilities.Prompt.Image = new(false)
+	capabilities.Elicitation.Form = new(false)
+	repeated, err := core.Start(t.Context())
+	require.NoError(t, err)
+	assert.False(t, capabilities.Supports(agent.CapabilityPromptImage))
+	assert.False(t, capabilities.Supports(agent.CapabilityElicitationForm))
+	assert.True(t, repeated.Supports(agent.CapabilityPromptImage))
+	assert.True(t, repeated.Supports(agent.CapabilityElicitationForm))
+}
+
+func TestPiSessionCapabilitiesNarrow(t *testing.T) {
+	exe, err := os.Executable()
+	require.NoError(t, err)
+	core := agentpi.New(agentpi.Config{
+		CLIPath: exe, Args: []string{"-test.run=^TestPiRPCPeer$", "--"},
+		Env: []string{"SDK_PI_PEER=1"}, SessionDir: t.TempDir(),
+	})
+	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+	defer cancel()
+	_, err = core.Start(ctx)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = core.Stop(context.Background()) })
+
+	for _, tc := range []struct {
+		name           string
+		tools          agent.ToolOptions
+		specific       agentpi.SessionOptions
+		shellEnv       bool
+		approval       bool
+		elicitation    bool
+		effectiveTools agent.EffectiveTools
+		shell          bool
+	}{
+		{
+			name:           "defaults",
+			effectiveTools: agent.EffectiveTools{},
+		},
+		{
+			name:           "approval without elicitation",
+			tools:          agent.ToolOptions{Elicitation: new(false)},
+			specific:       agentpi.SessionOptions{ToolApproval: true},
+			approval:       true,
+			effectiveTools: agent.EffectiveTools{},
+		},
+		{
+			name:           "explicit elicitation",
+			tools:          agent.ToolOptions{Elicitation: new(true)},
+			elicitation:    true,
+			effectiveTools: agent.EffectiveTools{Elicitation: true},
+		},
+		{
+			name:           "approval and explicit elicitation",
+			tools:          agent.ToolOptions{Elicitation: new(true)},
+			specific:       agentpi.SessionOptions{ToolApproval: true},
+			approval:       true,
+			elicitation:    true,
+			effectiveTools: agent.EffectiveTools{Elicitation: true},
+		},
+		{
+			name:           "restricted local tools",
+			tools:          agent.ToolOptions{RestrictLocal: true},
+			effectiveTools: agent.EffectiveTools{RestrictLocal: true},
+		},
+		{
+			name:           "shell environment",
+			shellEnv:       true,
+			effectiveTools: agent.EffectiveTools{},
+			shell:          true,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if tc.shellEnv && runtime.GOOS != "darwin" && runtime.GOOS != "linux" {
+				t.Skip("Pi ShellEnv requires macOS or Linux")
+			}
+			options := agent.OpenOptions{Cwd: t.TempDir(), Tools: tc.tools}
+			if tc.shellEnv {
+				options.ShellEnv = map[string]string{"SDK_PI_PROBE_SHELL": "capability"}
+			}
+			s, err := core.OpenWithOptions(ctx, options, tc.specific)
+			require.NoError(t, err)
+			t.Cleanup(func() { _ = s.Close(context.Background()) })
+			capabilities := s.Capabilities()
+			assert.True(t, capabilities.Supports(agent.CapabilityPromptImage))
+			assert.True(t, capabilities.Supports(agent.CapabilityInjectEnvProcess))
+			assert.Equal(t, tc.shell, capabilities.Supports(agent.CapabilityInjectEnvShell))
+			assert.Equal(t, tc.approval, capabilities.Supports(agent.CapabilityPermissionApprovalRequest))
+			assert.Equal(t, []agent.PermissionPreset{agent.PermissionPresetFullAccess}, capabilities.SupportedPermissionPresets())
+			assert.Equal(t, tc.elicitation, capabilities.Supports(agent.CapabilityElicitationForm))
+			assert.Equal(t, tc.elicitation, capabilities.Supports(agent.CapabilityToolElicitation))
+			assert.True(t, capabilities.Supports(agent.CapabilityToolRestrictLocal))
+			assert.Equal(t, tc.effectiveTools, s.EffectiveTools())
+
+			capabilities.Permissions.Presets.FullAccess = new(false)
+			capabilities.Tools.RestrictLocal = new(false)
+			fresh := s.Capabilities()
+			assert.True(t, fresh.Supports(agent.CapabilityPermissionPresetFullAccess))
+			assert.True(t, fresh.Supports(agent.CapabilityToolRestrictLocal))
+			require.NoError(t, s.Close(ctx))
+		})
+	}
+}
 
 func TestPermissionPresetsBeforeLaunch(t *testing.T) {
 	exe, err := os.Executable()

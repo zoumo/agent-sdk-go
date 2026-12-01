@@ -1,0 +1,70 @@
+harness/modules/agent/core.tsp
+  s_01f59a224d47de::t_a856f10a96c028 124-125,187-189,201-224
+  s_01f59a224d47de::t_48250a72fcac8d 225
+agent/pi/core_test.go
+  s_01f59a224d47de::t_a856f10a96c028 5,38,55-77
+  s_01f59a224d47de::t_4bf3179fc05b0c 78-79
+agent/options.go
+  s_01f59a224d47de::t_a856f10a96c028 37-39,90
+  s_01f59a224d47de::t_42acd1d6f6dd39 91-92
+agent/claude/dynamic_tools.go
+  s_01f59a224d47de::t_a856f10a96c028 1-200
+client/claude/permissions.go
+  s_01f59a224d47de::t_a856f10a96c028 474,484-499
+harness/modules/claude/native-protocol.md
+  s_01f59a224d47de::t_a856f10a96c028 26-31
+agent/session_config_surface_test.go
+  s_01f59a224d47de::t_a856f10a96c028 108,111
+agent/dynamic_tools.go
+  s_01f59a224d47de::t_a856f10a96c028 1-60
+agent/claude/core.go
+  s_01f59a224d47de::t_a856f10a96c028 261-263,416,460-466
+agent/claude/dynamic_tools_integration_test.go
+  s_01f59a224d47de::t_a856f10a96c028 1-515
+harness/modules/claude/design.md
+  s_01f59a224d47de::t_a856f10a96c028 20-27
+harness/modules/agent/session-options.md
+  s_01f59a224d47de::t_a856f10a96c028 45-55
+agent/claude/provider_mcp_integration_test.go
+  s_01f59a224d47de::t_a856f10a96c028 73-74
+client/claude/client.go
+  s_01f59a224d47de::t_a856f10a96c028 756-759,764-765
+  s_01f59a224d47de::t_07f239a574e1ac 766
+agent/dynamic_tools_test.go
+  s_01f59a224d47de::t_a856f10a96c028 1-61
+agent/pi/core.go
+  s_01f59a224d47de::t_a856f10a96c028 308-309
+agent/claude/error_reasons.go
+  s_01f59a224d47de::t_a856f10a96c028 11
+harness/acceptance/validation-cases.md
+  s_01f59a224d47de::t_a856f10a96c028 140-141
+harness/log.md
+  s_01f59a224d47de::t_a856f10a96c028 3-6
+agent/error_reasons.go
+  s_01f59a224d47de::t_a856f10a96c028 10,46
+agent/capabilities.go
+  s_01f59a224d47de::t_a856f10a96c028 31,86,90,140-141
+harness/modules/agent/provider-matrix.md
+  s_01f59a224d47de::t_a856f10a96c028 36,66,93
+harness/modules/pi/native-protocol.md
+  s_01f59a224d47de::t_a856f10a96c028 26-27
+agent/capabilities_test.go
+  s_01f59a224d47de::t_a856f10a96c028 123-129,203,269,282,392
+  s_01f59a224d47de::t_ca9389b4d71af4 122
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c99e469d1680d3761af2cc8501e5c0ac0b0882c6",
+  "prompts": {},
+  "sessions": {
+    "s_01f59a224d47de": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2321c-8e53-7eb0-bae1-3fa060d7a847",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

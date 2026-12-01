@@ -1,0 +1,10 @@
+{
+  "name": "agent-sdk-testify-antigravity",
+  "version": "0.1.0",
+  "private": false,
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {"node": ">=22"},
+  "bin": {"agent-sdk-testify-antigravity": "cli.mjs"},
+  "files": ["cli.mjs", "peer.mjs", "NOTICE", "LICENSE"]
+}

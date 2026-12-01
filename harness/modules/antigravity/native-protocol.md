@@ -38,7 +38,7 @@ SDK 不修改 `~/.gemini/antigravity-cli/settings.json`、`~/.gemini/config/*` �
 
 | 操作 | 兼容语义 |
 | --- | --- |
-| `initialize`、`authenticate` | 原生客户端提供版本协商和按方法 ID 认证。统一适配器调用 `initialize`。 |
+| `initialize`、`authenticate` | 原生客户端提供版本协商和按方法 ID 认证。统一适配器调用 `initialize`，配置 `AuthMethod` 时也调用 `authenticate`。认证凭据由原生进程从其环境或配置中读取。 |
 | `session/new`、`session/resume` | 确认主 Session ID。恢复响应没有非空 ID 时沿用请求 ID，返回其他 ID 时报告协议错误。 |
 | `session/load`、`session/list`、`session/close` | 原生客户端提供加载、分页列举和远端关闭请求。`session/load` 将对端发出的历史更新交给 `Receive`。这些更新缺少统一回放所需的记录 ID、父链与游标。客户端生命周期仍由 `Close` 结束。 |
 | `session/prompt`、`session/cancel` | 前一个 prompt 尚未返回时可继续提交。已接纳的 prompt 由连接管理，提交 context 取消不会隐式发送 `session/cancel`。统一输入回执只报告写出，最终 `stopReason` 从原生响应观察。 |

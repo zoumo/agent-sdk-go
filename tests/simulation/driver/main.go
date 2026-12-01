@@ -96,6 +96,8 @@ func accept(ctx context.Context, provider, root, raw string, peer driverPeer, mo
 		default:
 			err = claudesim.AcceptFlow(ctx, mock, root, claudesim.Host{}, claude.ChildDetailPolicy(policy), out)
 		}
+	case "antigravity":
+		err = acceptAntigravity(ctx, root, mock, out)
 	case "pi":
 		if plan.DriverProfile == "continuation" {
 			err = pisim.AcceptContinuation(ctx, mock, root, out)

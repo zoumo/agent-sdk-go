@@ -308,7 +308,7 @@ func validateIsolationEnvironment(overlay, provider string, env tool.Object) err
 			return errors.New("native preparation environment escapes overlay")
 		}
 	}
-	configKey := map[string]string{"codex": "CODEX_HOME", "claude": "CLAUDE_CONFIG_DIR", "pi": "PI_CODING_AGENT_DIR"}[provider]
+	configKey := map[string]string{"codex": "CODEX_HOME", "claude": "CLAUDE_CONFIG_DIR", "pi": "PI_CODING_AGENT_DIR", "antigravity": "AGENT_REPLAY_ANTIGRAVITY_CONFIG"}[provider]
 	if configKey == "" || env[configKey] != filepath.Join(overlay, "config") {
 		return errors.New("native preparation config escapes overlay")
 	}
@@ -363,6 +363,9 @@ func validatePackagePreparation(root, executionID string, material Material) err
 	}
 	if tool.Obj(isolation["native"])["sha256"] != plan["cliSHA256"] || !reflect.DeepEqual(tool.Obj(isolation["native"])["args"], plan["args"]) || prepared["cliSHA256"] != plan["cliSHA256"] || !reflect.DeepEqual(prepared["args"], plan["args"]) {
 		return errors.New("native preparation invocation differs")
+	}
+	if plan["provider"] == "antigravity" && (prepared["modelBackend"] != plan["modelBackend"] || tool.Str(plan["modelBackend"]) == "") {
+		return errors.New("antigravity: model backend differs from sealed plan")
 	}
 	if !reflect.DeepEqual(prepared["piExtension"], plan["piExtension"]) {
 		return errors.New("record prepared Pi extension differs from sealed plan")

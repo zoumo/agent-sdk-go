@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
+	"github.com/zoumo/agent-sdk-go/replay/internal/protocol/recording"
 )
 
 func packageSelection(root, verificationID string, material Material) (PackageSelection, error) {
@@ -224,7 +225,12 @@ func (c *Corpus) validatePackageAdmission(source, replay string, review tool.Obj
 			}
 			v.Check(reflect.DeepEqual(tool.Strings(native["args"]), expectedArgs) && transport["nativeLaunched"] == true && transport["reaped"] == true && transport["nativeExitCode"] == float64(0), "native invocation or exit differs")
 		}
-		v.Check(native["sha256"] == plan["cliSHA256"] && native["cwd"] == preparation["cwd"] && tool.Str(native["executable"]) != "", "observed native identity differs")
+		cwd, executable := preparation["cwd"], tool.Str(native["executable"])
+		if plan["provider"] == "antigravity" {
+			cwd = recording.AntigravityWorkspace
+			v.Check(plan["project"] == cwd && executable == "agy", "portable Antigravity identity differs")
+		}
+		v.Check(native["sha256"] == plan["cliSHA256"] && native["cwd"] == cwd && executable != "", "observed native identity differs")
 		v.Check(transport["captureStatus"] == "complete" && transport["cleanupComplete"] == true && transport["clientEOF"] == true && transport["error"] == nil, "capture or cleanup incomplete")
 		data, err := os.ReadFile(filepath.Join(raw, "raw.jsonl"))
 		if err != nil {

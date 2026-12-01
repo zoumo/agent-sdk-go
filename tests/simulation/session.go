@@ -232,7 +232,7 @@ func validatePreparedSession(session *preparedSession, tool toolIdentity, source
 		return fmt.Errorf("prepared agent %s differs from requested %s", session.AgentType, source.Provider)
 	}
 	switch session.AgentType {
-	case "codex", "claude", "pi":
+	case "codex", "claude", "pi", "antigravity":
 	default:
 		return fmt.Errorf("unsupported prepared agent %q", session.AgentType)
 	}

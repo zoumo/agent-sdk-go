@@ -18,12 +18,7 @@ func saveMockPreparation(fixtureDir string, fixture *Fixture, execution Executio
 		return err
 	}
 
-	env := tool.Object{}
-	for _, name := range []string{"HOME", "CODEX_HOME", "CLAUDE_CONFIG_DIR", "PI_CODING_AGENT_DIR", "TMPDIR", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME"} {
-		if value, ok := execution.RuntimeEnv[name]; ok {
-			env[name] = value
-		}
-	}
+	env := isolationEnvironmentEvidence(fixture.AgentType, execution.RuntimeEnv)
 	configuration := tool.Object{}
 	for _, name := range []string{"config.toml", "settings.json"} {
 		hash, err := tool.FileDigest(filepath.Join(execution.Config, name))

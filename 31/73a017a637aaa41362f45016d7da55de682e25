@@ -1,0 +1,19 @@
+harness/modules/agent/session-options.md
+  s_01f59a224d47de::t_90124a0adb1953 80-87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3173a017a637aaa41362f45016d7da55de682e25",
+  "prompts": {},
+  "sessions": {
+    "s_01f59a224d47de": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2321c-8e53-7eb0-bae1-3fa060d7a847",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

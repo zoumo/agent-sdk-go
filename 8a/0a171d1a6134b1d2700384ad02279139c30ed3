@@ -1,0 +1,24 @@
+agent/pi/extensions/session.ts
+  s_ddfbd414aec6d9::t_beb0bc9b1ed492 19,134,143
+agent/pi/extension_test.go
+  s_ddfbd414aec6d9::t_beb0bc9b1ed492 155
+agent/pi/extension.go
+  s_ddfbd414aec6d9::t_7129d77bc3b097 24-27,29-30
+  s_ddfbd414aec6d9::t_beb0bc9b1ed492 28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8a0a171d1a6134b1d2700384ad02279139c30ed3",
+  "prompts": {},
+  "sessions": {
+    "s_ddfbd414aec6d9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2318b-7207-7f92-ab4c-adb34a76c8a6",
+        "model": "agy-cli/gemini-4-neon"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -29,6 +29,8 @@ func TestCodexDynamicToolsOpenAndLiveTurn(t *testing.T) {
 	p := dynamicToolPeer()
 	p.rpc("thread/start", dynamicRegistration, codexThreadStartResult(thread))
 	p.dynamicTurn(thread, turn)
+	p.sendToolCall(`"panicking-request"`, thread, turn, "lookup", `{"n":-1}`)
+	p.expectToolResult(`"panicking-request"`, "Tool execution failed.", false)
 	p.frames = append(p.frames, `<{"method":"item/started","params":{"threadId":"dynamic-thread","turnId":"live-turn","startedAtMs":1700000200500,"item":{"type":"dynamicToolCall","id":"call-tool","arguments":{"n":9007199254740993},"namespace":"sdk_dynamic","status":"inProgress","tool":"lookup"}}}`)
 	p.sendToolCall(`"live-request"`, thread, turn, "lookup", `{"n":9007199254740993}`)
 	p.expectToolResult(`"live-request"`, "found", true)
@@ -57,6 +59,8 @@ func TestCodexDynamicToolsOpenAndLiveTurn(t *testing.T) {
 	options := codexDynamicToolOptions(func(_ context.Context, args json.RawMessage) (string, error) {
 		calls.Add(1)
 		switch string(args) {
+		case `{"n":-1}`:
+			panic("private handler panic")
 		case `{"n":9007199254740993}`:
 			close(executed)
 			return "found", nil
@@ -91,7 +95,7 @@ func TestCodexDynamicToolsOpenAndLiveTurn(t *testing.T) {
 	assert.Equal(t, []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "after tool result"}}}, message.Payload.(agent.MessageChunk).Content)
 	waitForCodexCompletedTurn(t, ctx, stream)
 	require.NoError(t, session.Close(ctx))
-	assert.EqualValues(t, 3, calls.Load())
+	assert.EqualValues(t, 4, calls.Load())
 }
 
 func TestCodexDynamicToolsResumeRebindsNativeDefinitions(t *testing.T) {

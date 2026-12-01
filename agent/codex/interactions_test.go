@@ -29,7 +29,7 @@ func TestPermissionAnswerPreservesAuthorityUntilNativeClose(t *testing.T) {
 		`>{"id":"approval-1","result":{"decision":"accept"}}`,
 	)
 	frames = append(frames, codexCloseFrames(94, "root-a")...)
-	session, stream := openInteractionSession(t, ctx, frames, agent.Features{})
+	session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
 
 	submitInteractionTurn(t, ctx, session)
 	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
@@ -95,7 +95,7 @@ func TestFileChangeApprovalUsesNativeOfferedDecision(t *testing.T) {
 		`>{"id":"file-approval","result":{"decision":"acceptForSession"}}`,
 	)
 	frames = append(frames, codexCloseFrames(94, "root-a")...)
-	session, stream := openInteractionSession(t, ctx, frames, agent.Features{})
+	session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
 
 	submitInteractionTurn(t, ctx, session)
 	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
@@ -134,17 +134,18 @@ func TestDisabledAgentQuestionsRejectsNativeForm(t *testing.T) {
 	)
 	frames = append(frames, codexCloseFrames(94, "root-a")...)
 	disabled := false
-	session, stream := openInteractionSession(t, ctx, frames, agent.Features{
-		AgentQuestions: &disabled,
+	session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{
+		Elicitation: &disabled,
 	})
 
-	assert.False(t, session.EffectiveFeatures().AgentQuestions)
-	assert.True(t, session.Capabilities().Supports(agent.CapabilityForm))
+	assert.False(t, session.EffectiveTools().Elicitation)
+	assert.True(t, session.Capabilities().Supports(agent.CapabilityElicitationForm))
+	assert.False(t, session.Capabilities().Supports(agent.CapabilityToolElicitation))
 	submitInteractionTurn(t, ctx, session)
 	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
 	gap := nextEvent(t, ctx, stream)
 	require.Equal(t, agent.EventSessionError, gap.Type())
-	assert.Equal(t, agent.ErrorReasonAgentQuestionsDisabled, sessionErrorReason(t, gap))
+	assert.Equal(t, agent.ErrorReasonElicitationToolDisabled, sessionErrorReason(t, gap))
 	assert.Equal(t, true, eventCodexMeta(t, gap)["requestRejected"])
 
 	_, err := session.Answer(ctx, agent.InteractionRef("forged"), agent.FormAnswer{
@@ -245,7 +246,7 @@ func TestPermissionProfileApprovalRejectsNullProfile(t *testing.T) {
 		`>{"id":"permissions-1","error":{"code":-32602,"message":"Unsupported by the unified agent adapter"}}`,
 	)
 	frames = append(frames, codexCloseFrames(94, "root-a")...)
-	session, stream := openInteractionSession(t, ctx, frames, agent.Features{})
+	session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
 
 	submitInteractionTurn(t, ctx, session)
 	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
@@ -325,7 +326,7 @@ func TestChildInteractionsRetainOriginalAuthority(t *testing.T) {
 				`<{"method":"turn/completed","params":{"threadId":"root-a","turn":{"id":"turn-a","items":[],"status":"completed","startedAt":1700000200,"completedAt":1700000201}}}`,
 			)
 			frames = append(frames, codexCloseFrames(94, "root-a")...)
-			session, stream := openInteractionSession(t, ctx, frames, agent.Features{})
+			session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
 
 			submitInteractionTurn(t, ctx, session)
 			require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
@@ -398,7 +399,7 @@ func TestChildBlockingInteractionSurvivesRootSettlement(t *testing.T) {
 				`<{"method":"serverRequest/resolved","params":{"threadId":"child-a","requestId":"child-request"}}`,
 			)
 			frames = append(frames, codexCloseFrames(94, "root-a")...)
-			session, stream := openInteractionSession(t, ctx, frames, agent.Features{})
+			session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
 
 			submitInteractionTurn(t, ctx, session)
 			require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
@@ -451,7 +452,7 @@ func TestNonblockingFormDoesNotRequireAction(t *testing.T) {
 		`<{"method":"turn/completed","params":{"threadId":"root-a","turn":{"id":"turn-a","items":[],"status":"completed","startedAt":1700000200,"completedAt":1700000201}}}`,
 	)
 	frames = append(frames, codexCloseFrames(94, "root-a")...)
-	session, stream := openInteractionSession(t, ctx, frames, agent.Features{})
+	session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
 
 	submitInteractionTurn(t, ctx, session)
 	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
@@ -501,7 +502,7 @@ func TestFormAnswerValidationAndUnsupportedOutcomes(t *testing.T) {
 		`<{"method":"turn/completed","params":{"threadId":"root-a","turn":{"id":"turn-a","items":[],"status":"completed","startedAt":1700000200,"completedAt":1700000201}}}`,
 	)
 	frames = append(frames, codexCloseFrames(94, "root-a")...)
-	session, stream := openInteractionSession(t, ctx, frames, agent.Features{})
+	session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
 
 	submitInteractionTurn(t, ctx, session)
 	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
@@ -692,7 +693,7 @@ func TestInteractionClosesFromNativeLifecycle(t *testing.T) {
 				t,
 				ctx,
 				frames,
-				agent.Features{},
+				agent.ToolOptions{},
 				test.report,
 			)
 
@@ -747,7 +748,7 @@ func TestNativeResolutionCancelsPendingInteraction(t *testing.T) {
 		`<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":"approval-1"}}`,
 	)
 	frames = append(frames, codexCloseFrames(95, "root-a")...)
-	session, stream := openInteractionSession(t, ctx, frames, agent.Features{})
+	session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
 
 	submitInteractionTurn(t, ctx, session)
 	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
@@ -785,7 +786,7 @@ func TestApprovalBeforeStartResponseClaimsTurn(t *testing.T) {
 		`<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":"approval-1"}}`,
 	)
 	frames = append(frames, codexCloseFrames(95, "root-a")...)
-	session, stream := openInteractionSession(t, ctx, frames, agent.Features{})
+	session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
 
 	type submission struct {
 		receipt agent.InputReceipt
@@ -913,7 +914,7 @@ func TestStaleInteractionRequestIsRejected(t *testing.T) {
 		`>{"id":"approval-1","error":{"code":-32602,"message":"Unsupported by the unified agent adapter"}}`,
 	)
 	frames = append(frames, codexCloseFrames(94, "root-a")...)
-	session, stream := openInteractionSession(t, ctx, frames, agent.Features{})
+	session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
 
 	submitInteractionTurn(t, ctx, session)
 	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
@@ -932,7 +933,7 @@ func TestConcurrentAnswersAdmitOneReceiver(t *testing.T) {
 		`>{"id":"approval-1","result":{"decision":"accept"}}`,
 	)
 	frames = append(frames, codexCloseFrames(94, "root-a")...)
-	session, stream := openInteractionSession(t, ctx, frames, agent.Features{})
+	session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
 
 	submitInteractionTurn(t, ctx, session)
 	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
@@ -979,7 +980,7 @@ func TestInteractionRefsAreSessionScopedAndOpaque(t *testing.T) {
 		t,
 		ctx,
 		framesA,
-		agent.Features{},
+		agent.ToolOptions{},
 		"failed",
 	)
 
@@ -994,7 +995,7 @@ func TestInteractionRefsAreSessionScopedAndOpaque(t *testing.T) {
 		`<{"id":92,"result":`+codexThreadStartResult("root-b")+`}`,
 	)
 	framesB = append(framesB, codexCloseFrames(93, "root-b")...)
-	sessionB, _ := openInteractionSession(t, ctx, framesB, agent.Features{})
+	sessionB, _ := openInteractionSession(t, ctx, framesB, agent.ToolOptions{})
 
 	_, err := sessionB.Answer(ctx, requested.Interaction, agent.PermissionAnswer{
 		Outcome:  agent.PermissionSelected,
@@ -1030,7 +1031,7 @@ func TestControlOperationsReturnNativeAcceptance(t *testing.T) {
 		`<{"id":97,"result":{}}`,
 	)
 	frames = append(frames, codexCloseFrames(98, "root-a")...)
-	session, stream := openInteractionSession(t, ctx, frames, agent.Features{})
+	session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
 
 	noWork, err := session.Interrupt(ctx, agent.InterruptOptions{})
 	require.NoError(t, err)
@@ -1127,17 +1128,17 @@ func openInteractionSession(
 	t *testing.T,
 	ctx context.Context,
 	frames []string,
-	features agent.Features,
+	tools agent.ToolOptions,
 ) (testSession, agent.EventStream) {
 	t.Helper()
-	return openInteractionSessionWithStatus(t, ctx, frames, features, "passed")
+	return openInteractionSessionWithStatus(t, ctx, frames, tools, "passed")
 }
 
 func openInteractionSessionWithStatus(
 	t *testing.T,
 	ctx context.Context,
 	frames []string,
-	features agent.Features,
+	tools agent.ToolOptions,
 	wantReportStatus string,
 ) (testSession, agent.EventStream) {
 	t.Helper()
@@ -1154,8 +1155,8 @@ func openInteractionSessionWithStatus(
 	_, err := provider.Start(ctx)
 	require.NoError(t, err)
 	session, err := provider.Open(ctx, agent.OpenOptions{
-		Cwd:      "/synthetic",
-		Features: features,
+		Cwd:   "/synthetic",
+		Tools: tools,
 	})
 	require.NoError(t, err)
 	closeSessionOnCleanup(t, session)
@@ -1289,7 +1290,7 @@ func TestOfferedApprovalOptionsRoundTripNativeDecision(t *testing.T) {
 						`<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":"approval"}}`,
 					)
 					frames = append(frames, codexCloseFrames(94, "root-a")...)
-					live, stream := openInteractionSession(t, ctx, frames, agent.Features{})
+					live, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
 					submitInteractionTurn(t, ctx, live)
 					require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
 					require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))

@@ -29,13 +29,10 @@ func (p *exampleProvider) Start(context.Context) (agent.Capabilities, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.stopped {
-		return nil, errors.New("provider stopped")
+		return agent.Capabilities{}, errors.New("provider stopped")
 	}
 	p.started = true
-	return agent.Capabilities{
-		agent.CapabilityTextInput:  true,
-		agent.CapabilityPermission: true,
-	}, nil
+	return exampleCapabilities(), nil
 }
 
 func (p *exampleProvider) Open(
@@ -140,14 +137,26 @@ func newExampleSession(
 func (s *exampleSession) ID() string { return s.id }
 
 func (s *exampleSession) Capabilities() agent.Capabilities {
+	return exampleCapabilities()
+}
+
+func exampleCapabilities() agent.Capabilities {
 	return agent.Capabilities{
-		agent.CapabilityTextInput:  true,
-		agent.CapabilityPermission: true,
+		Prompt: &agent.PromptCapabilities{
+			Image: capabilityPointer(true),
+		},
+		Permissions: &agent.PermissionCapabilities{
+			ApprovalRequest: capabilityPointer(true),
+		},
 	}
 }
 
-func (s *exampleSession) EffectiveFeatures() agent.EffectiveFeatures {
-	return agent.EffectiveFeatures{AgentQuestions: false}
+func capabilityPointer(value bool) *bool {
+	return &value
+}
+
+func (s *exampleSession) EffectiveTools() agent.EffectiveTools {
+	return agent.EffectiveTools{}
 }
 
 func (s *exampleSession) SetConfig(

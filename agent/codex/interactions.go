@@ -239,10 +239,10 @@ func (s *session) formInteraction(
 	request codex.IncomingRequest,
 	threadID string,
 ) ([]agent.Event, error) {
-	if !s.features.AgentQuestions {
+	if !s.tools.Elicitation {
 		return s.unsupportedRequest(
 			received,
-			agent.ErrorReasonAgentQuestionsDisabled,
+			agent.ErrorReasonElicitationToolDisabled,
 			"Codex user-input requests are disabled for this session",
 		)
 	}
@@ -548,11 +548,11 @@ func (s *session) answerInteraction(
 			nil,
 		)
 	}
-	if interaction.method == "item/tool/requestUserInput" && !s.features.AgentQuestions {
+	if interaction.method == "item/tool/requestUserInput" && !s.tools.Elicitation {
 		s.mu.Unlock()
 		return agent.InteractionReceipt{}, adapterError(
 			agent.ErrorUnsupported,
-			agent.ErrorReasonAgentQuestionsDisabled,
+			agent.ErrorReasonElicitationToolDisabled,
 			"Codex user-input requests are disabled for this session",
 			nil,
 		)

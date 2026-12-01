@@ -126,8 +126,7 @@ func TestTraceStartOrSteerSynthetic(t *testing.T) {
 			session, err := provider.Open(ctx, agent.OpenOptions{Cwd: "/synthetic"})
 			require.NoError(t, err)
 			closeSessionOnCleanup(t, session)
-			assert.True(t, session.Capabilities().Supports(agent.CapabilityPromptTrace))
-			require.NoError(t, session.Capabilities().Validate())
+			assert.True(t, session.Capabilities().Supports(agent.CapabilityTracePrompt))
 			// Invalid input is rejected before telemetry and native dispatch.
 			_, err = session.StartOrSteer(ctx, agent.Input{})
 			require.Error(t, err)

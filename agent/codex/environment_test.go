@@ -32,8 +32,8 @@ func TestEnvironmentShellEnvMapsOpenAndResume(t *testing.T) {
 			t.Cleanup(func() { assert.NoError(t, provider.Stop(context.Background())) })
 			caps, err := provider.Start(ctx)
 			require.NoError(t, err)
-			assert.True(t, caps.Supports(agent.CapabilityShellEnv))
-			assert.False(t, caps.Supports(agent.CapabilityProcessEnv))
+			assert.True(t, caps.Supports(agent.CapabilityInjectEnvShell))
+			assert.False(t, caps.Supports(agent.CapabilityInjectEnvProcess))
 			env := map[string]string{"TOKEN": "literal=$HOME=附加", "EMPTY": ""}
 			before := maps.Clone(env)
 			options := agent.OpenOptions{Cwd: "/synthetic", ShellEnv: env}
@@ -46,8 +46,8 @@ func TestEnvironmentShellEnvMapsOpenAndResume(t *testing.T) {
 			require.NoError(t, err)
 			closeSessionOnCleanup(t, session)
 			assert.Equal(t, before, env)
-			assert.True(t, session.Capabilities().Supports(agent.CapabilityShellEnv))
-			assert.False(t, session.Capabilities().Supports(agent.CapabilityProcessEnv))
+			assert.True(t, session.Capabilities().Supports(agent.CapabilityInjectEnvShell))
+			assert.False(t, session.Capabilities().Supports(agent.CapabilityInjectEnvProcess))
 			require.NoError(t, session.Close(ctx))
 		})
 	}

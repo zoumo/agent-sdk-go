@@ -120,6 +120,14 @@ func TestCapabilitiesSupportEveryDeclaredCapability(t *testing.T) {
 			},
 		},
 		{
+			name:       "dynamic tools",
+			capability: agent.CapabilityToolDynamicTools,
+			path:       "tools.dynamicTools",
+			capabilities: agent.Capabilities{
+				Tools: &agent.ToolCapabilities{DynamicTools: true},
+			},
+		},
+		{
 			name:       "inject env process",
 			capability: agent.CapabilityInjectEnvProcess,
 			path:       "injectEnv.process",
@@ -192,6 +200,7 @@ func TestCapabilitiesZeroValueIsSafe(t *testing.T) {
 		agent.CapabilityElicitationURL,
 		agent.CapabilityToolElicitation,
 		agent.CapabilityToolRestrictLocal,
+		agent.CapabilityToolDynamicTools,
 		agent.CapabilityInjectEnvProcess,
 		agent.CapabilityInjectEnvShell,
 		agent.CapabilityWorkspaceAdditionalDirs,
@@ -257,7 +266,7 @@ func TestCapabilitiesJSONOmitsEmptyDomains(t *testing.T) {
 			}
 		},
 		"elicitation": {"form": true, "url": true},
-		"tools": {"elicitation": true, "restrictLocal": true},
+		"tools": {"elicitation": true, "restrictLocal": true, "dynamicTools": true},
 		"injectEnv": {"process": true, "shell": true},
 		"workspace": {"additionalDirs": true},
 		"trace": {"prompt": true}
@@ -270,7 +279,7 @@ func TestCapabilitiesJSONUnmarshalNormalizesEmptyDomains(t *testing.T) {
 		"prompt": {"image": false},
 		"permissions": {"approvalRequest": false, "presets": {"fullAccess": false}},
 		"elicitation": {},
-		"tools": {"elicitation": false, "restrictLocal": false},
+		"tools": {"elicitation": false, "restrictLocal": false, "dynamicTools": false},
 		"injectEnv": {},
 		"workspace": {"additionalDirs": false},
 		"trace": {"prompt": false}
@@ -380,6 +389,7 @@ func fullCapabilities() agent.Capabilities {
 		Tools: &agent.ToolCapabilities{
 			Elicitation:   true,
 			RestrictLocal: true,
+			DynamicTools:  true,
 		},
 		InjectEnv: &agent.InjectEnvCapabilities{
 			Process: true,

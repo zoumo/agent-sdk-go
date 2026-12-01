@@ -1,5 +1,9 @@
 # SDK harness 更新记录
 
+## 2026-12-02
+
+* [会话级 DynamicTools](modules/agent/session-options.md#会话级-dynamictools)定义统一注册、取消和结果语义。[Claude](modules/claude/design.md#会话级-dynamictools)通过 SDK MCP 绑定 Go handler。
+
 ## 2026-12-01
 
 * [Provider 能力矩阵](modules/agent/provider-matrix.md)按 A/B/C/D 四组汇总 Codex、Claude、Pi 的能力差异，并收录 Antigravity ACP 的 `draft` 候选评估。[统一 Agent](modules/agent/design.md#能力接口)采用 7 域 `Capabilities`、`ToolOptions` 和 `EffectiveTools`。

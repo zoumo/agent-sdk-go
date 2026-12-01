@@ -121,6 +121,8 @@ model ElicitationCapabilities {
 model ToolCapabilities {
   elicitation?: boolean;
   restrictLocal?: boolean;
+  /** 是否支持在本次附着注册进程内工具。空注册集合不影响此能力值。 */
+  dynamicTools?: boolean;
 }
 
 model InjectEnvCapabilities {
@@ -182,6 +184,9 @@ model OpenOptions {
   additionalDirs?: string[];
   tools?: ToolOptions;
 
+  /** 本次附着的完整注册集合。空列表表示本次未绑定工具。恢复时重传并重新绑定。 */
+  dynamicTools?: DynamicTool[];
+
   /** 调用方已经合并的最终列表。恢复时调用方须重传。 */
   mcpServers?: MCPServer[];
 
@@ -191,6 +196,31 @@ model OpenOptions {
 
 model ResumeOptions extends OpenOptions {
   sessionId: NonEmptyString;
+}
+
+/** 描述字段沿用 MCP。名称在本次注册中区分大小写且唯一。 */
+model DynamicTool {
+  @pattern("^[A-Za-z0-9_-]{1,64}$")
+  name: string;
+  /** 至少包含一个非空白字符。 */
+  description: NonEmptyString;
+  inputSchema: DynamicToolInputSchema;
+  handler: DynamicToolHandler;
+}
+
+model DynamicToolInputSchema is JsonObject {
+  type: "object";
+}
+
+/** 本次附着的进程内调用权限。语言绑定提供原生请求的取消信号。 */
+interface DynamicToolHandler {
+  invoke(arguments: JsonObject): DynamicToolResult;
+}
+
+/** 语言绑定报告调用结果。失败且文本为空时使用通用说明。 */
+model DynamicToolResult {
+  text: string;
+  isError: boolean;
 }
 
 /** 调用方提供的只读文件系统权限。提供时只接纳其中的相对路径；

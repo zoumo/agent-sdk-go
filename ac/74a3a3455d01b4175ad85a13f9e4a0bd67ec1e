@@ -1,0 +1,23 @@
+agent/codex/doc.go
+  s_ddfbd414aec6d9::t_7d018ae35c0b8e 39-45
+harness/modules/agent/session-options.md
+  s_ddfbd414aec6d9::t_7d018ae35c0b8e 21-22
+harness/modules/agent/provider-matrix.md
+  s_ddfbd414aec6d9::t_7d018ae35c0b8e 90-91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ac74a3a3455d01b4175ad85a13f9e4a0bd67ec1e",
+  "prompts": {},
+  "sessions": {
+    "s_ddfbd414aec6d9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2318b-7207-7f92-ab4c-adb34a76c8a6",
+        "model": "agy-cli/gemini-4-neon"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

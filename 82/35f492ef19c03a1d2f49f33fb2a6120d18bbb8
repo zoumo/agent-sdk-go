@@ -1,0 +1,50 @@
+agent/codex/mcp_test.go
+  s_7d41a223bbb6cc::t_2374ebcf593cfc 188-204
+agent/codex/permissions_test.go
+  s_7d41a223bbb6cc::t_580710b035d81f 35,150,201
+client/codex/session_policy.go
+  s_7d41a223bbb6cc::t_baf29e6a129b25 31-46
+agent/examples/session-replay-offline/peer.go
+  s_7d41a223bbb6cc::t_580710b035d81f 110-111
+agent/codex/thread_features.go
+  s_7d41a223bbb6cc::t_b544cd75b97b85 1-15,36-104
+  s_7d41a223bbb6cc::t_baf29e6a129b25 16-35
+agent/codex/protocol_interactions_test.go
+  s_7d41a223bbb6cc::t_580710b035d81f 159-160
+agent/codex/provider_lifecycle_test.go
+  s_ca1ec8ef3c82fa::t_ae5a8226f48ff3 425
+  s_7d41a223bbb6cc::t_7a494c1496cea6 6,349,389-424
+agent/codex/session_config_concurrency_test.go
+  s_7d41a223bbb6cc::t_580710b035d81f 167-168
+agent/codex/thread_features_test.go
+  s_7d41a223bbb6cc::t_d78c9624e9afdf 162
+  s_7d41a223bbb6cc::t_9d93be7863a041 1-161,163-165
+agent/tests/session_config_peer_test.go
+  s_7d41a223bbb6cc::t_580710b035d81f 99-105
+agent/codex/core.go
+  s_7d41a223bbb6cc::t_baf29e6a129b25 157,249
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8235f492ef19c03a1d2f49f33fb2a6120d18bbb8",
+  "prompts": {},
+  "sessions": {
+    "s_7d41a223bbb6cc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2324c-19a1-75f1-9519-62f238ad6fd6",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    },
+    "s_ca1ec8ef3c82fa": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23216-bfe0-7473-8d0a-ea45b1218888",
+        "model": "agy-cli/gemini-4-neon"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

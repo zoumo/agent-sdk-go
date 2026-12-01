@@ -27,7 +27,7 @@ var (
 type session struct {
 	provider *Core
 	native   *codex.Session
-	features agent.EffectiveFeatures
+	tools    agent.EffectiveTools
 	stream   *eventstream.Stream
 
 	mu       sync.Mutex
@@ -48,12 +48,12 @@ type session struct {
 func newSession(
 	provider *Core,
 	native *codex.Session,
-	features agent.EffectiveFeatures,
+	tools agent.EffectiveTools,
 ) *session {
 	created := &session{
 		provider:          provider,
 		native:            native,
-		features:          features,
+		tools:             tools,
 		interactions:      make(map[agent.InteractionRef]*pendingInteraction),
 		requestRefs:       make(map[string]agent.InteractionRef),
 		interactionLedger: interactionledger.New("codex-"),
@@ -99,11 +99,13 @@ func (s *session) start() {
 func (s *session) ID() string { return s.native.ThreadID() }
 
 func (s *session) Capabilities() agent.Capabilities {
-	return providerCapabilities()
+	capabilities := providerCapabilities(s.provider.questionsSupported)
+	capabilities.Tools.Elicitation = boolPointer(s.tools.Elicitation)
+	return capabilities
 }
 
-func (s *session) EffectiveFeatures() agent.EffectiveFeatures {
-	return s.features
+func (s *session) EffectiveTools() agent.EffectiveTools {
+	return s.tools
 }
 
 func (s *session) Events() (agent.EventStream, error) {

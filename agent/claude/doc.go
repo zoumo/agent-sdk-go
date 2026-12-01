@@ -31,7 +31,7 @@
 // state is released when the next response starts. An aborted assistant frame is
 // reported rather than presented as complete content.
 // Message, response, block, and tool identities remain in event item IDs and
-// Meta. MCP elicitations accept form and URL answers. AgentQuestions controls
+// Meta. MCP elicitations accept form and URL answers. Tools.Elicitation controls
 // the AskUserQuestion tool independently.
 //
 // Tool calls and results preserve the exact native tool_use.name, including the

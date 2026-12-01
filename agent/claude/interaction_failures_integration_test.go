@@ -42,7 +42,7 @@ func TestClaudeNotSentAnswerRollsBackAndRetriesSameReference(t *testing.T) {
 		ctx,
 		cwd,
 		"passed",
-		agent.Features{},
+		agent.ToolOptions{},
 		frames...,
 	)
 
@@ -125,7 +125,7 @@ func TestClaudeNotSentWithCanceledNativeRequestConsumesAuthority(t *testing.T) {
 		`<{"type":"control_cancel_request","request_id":"permission-native-cancel"}`,
 		claudeSubmissionFrame(t, 2, "keep-open"),
 	}
-	session, stream := openClaudeInteractionSessionWithHook(t, ctx, cwd, "passed", agent.Features{},
+	session, stream := openClaudeInteractionSessionWithHook(t, ctx, cwd, "passed", agent.ToolOptions{},
 		func(transport claude.StreamTransport) claude.StreamTransport {
 			readGate.attach(transport.Reader)
 			transport.Reader = readGate
@@ -238,7 +238,7 @@ func TestClaudeOutcomeUnknownSettlesFailedAndRemovesAuthority(t *testing.T) {
 		ctx,
 		cwd,
 		"passed",
-		agent.Features{},
+		agent.ToolOptions{},
 		func(transport claude.StreamTransport) claude.StreamTransport {
 			readGate.attach(transport.Reader)
 			writeGate.attach(transport.Writer)
@@ -311,7 +311,7 @@ func TestClaudeCloseWaitsForInFlightAnswerSettlement(t *testing.T) {
 		ctx,
 		cwd,
 		"failed",
-		agent.Features{},
+		agent.ToolOptions{},
 		func(transport claude.StreamTransport) claude.StreamTransport {
 			writeGate.attach(transport.Writer)
 			transport.Writer = writeGate
@@ -414,7 +414,7 @@ func TestClaudeNativeStateChangeWaitsForInFlightAnswerSettlement(t *testing.T) {
 		ctx,
 		cwd,
 		"passed",
-		agent.Features{},
+		agent.ToolOptions{},
 		func(transport claude.StreamTransport) claude.StreamTransport {
 			readGate.attach(transport.Reader)
 			writeGate.attach(transport.Writer)
@@ -505,7 +505,7 @@ func TestClaudeMultipleInteractionsCloseInRegistrationOrder(t *testing.T) {
 		ctx,
 		cwd,
 		"failed",
-		agent.Features{},
+		agent.ToolOptions{},
 		frames...,
 	)
 

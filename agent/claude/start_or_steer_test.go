@@ -30,7 +30,7 @@ func TestStartOrSteerWritesBestEffortWhenIdle(t *testing.T) {
 		ctx,
 		cwd,
 		"passed",
-		agent.Features{},
+		agent.ToolOptions{},
 		frames...,
 	)
 
@@ -72,15 +72,15 @@ func TestInjectAndStartOrSteerSendStructuredInputInOrder(t *testing.T) {
 		claudeStateFrame("native-structured", "running", "2026-11-09T10:00:00Z"),
 		claudeStateFrame("native-structured", "idle", "2026-11-09T10:00:01Z"),
 	}
-	session, stream := openClaudeInteractionSession(t, ctx, cwd, "passed", agent.Features{}, frames...)
+	session, stream := openClaudeInteractionSession(t, ctx, cwd, "passed", agent.ToolOptions{}, frames...)
 	require.Eventually(t, func() bool {
 		return agentclaude.InjectSupportedForTest(session)
 	}, 3*time.Second, time.Millisecond)
 	injector := session.(agent.Injector)
-	assert.True(t, session.Capabilities().Supports(agent.CapabilityImageInput))
-	assert.True(t, session.Capabilities().Supports(agent.CapabilityResourceInput))
-	assert.True(t, session.Capabilities().Supports(agent.CapabilityResourceLinkInput))
-	assert.False(t, session.Capabilities().Supports(agent.CapabilityAudioInput))
+	assert.True(t, session.Capabilities().Supports(agent.CapabilityPromptImage))
+	assert.True(t, session.Capabilities().Supports(agent.CapabilityPromptResource))
+	assert.True(t, session.Capabilities().Supports(agent.CapabilityPromptResourceLink))
+	assert.False(t, session.Capabilities().Supports(agent.CapabilityPromptAudio))
 
 	imageMIME, pdfMIME := "image/png", "application/pdf"
 	htmlMIME, zipMIME := "text/html; charset=utf-8", "application/zip"
@@ -152,7 +152,7 @@ func TestStartOrSteerWritesBestEffortWhileBusy(t *testing.T) {
 		ctx,
 		cwd,
 		"passed",
-		agent.Features{},
+		agent.ToolOptions{},
 		frames...,
 	)
 
@@ -191,7 +191,7 @@ func TestStartOrSteerInterruptTargetsSubmissionAfterRunningState(t *testing.T) {
 		ctx,
 		cwd,
 		"passed",
-		agent.Features{},
+		agent.ToolOptions{},
 		frames...,
 	)
 
@@ -236,7 +236,7 @@ func TestStartOrSteerPreservesExistingInterruptTarget(t *testing.T) {
 		ctx,
 		cwd,
 		"passed",
-		agent.Features{},
+		agent.ToolOptions{},
 		frames...,
 	)
 
@@ -283,7 +283,7 @@ func TestStartOrSteerAttributesPermissionBeforeRunningState(t *testing.T) {
 		ctx,
 		cwd,
 		"passed",
-		agent.Features{},
+		agent.ToolOptions{},
 		frames...,
 	)
 
@@ -318,7 +318,7 @@ func TestStartOrSteerRejectsInvalidInputAndClosedSession(t *testing.T) {
 		ctx,
 		cwd,
 		"passed",
-		agent.Features{},
+		agent.ToolOptions{},
 		frames...,
 	)
 

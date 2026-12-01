@@ -426,7 +426,7 @@ func TestSessionIgnoresCodexPlanNotifications(t *testing.T) {
 		`<{"method":"turn/completed","params":{"threadId":"root-a","turn":{"id":"turn-a","items":[],"status":"completed","startedAt":1700000300,"completedAt":1700000302}}}`,
 	)
 	frames = append(frames, codexCloseFrames(94, "root-a")...)
-	session, stream := openInteractionSession(t, ctx, frames, agent.Features{})
+	session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
 
 	submitInteractionTurn(t, ctx, session)
 	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))

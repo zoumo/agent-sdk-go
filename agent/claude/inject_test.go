@@ -29,7 +29,7 @@ func TestInjectWritesContextWithoutCreatingInterruptTarget(t *testing.T) {
 		`>{"type":"control_request","request_id":"go_1","request":{"subtype":"interrupt"}}`,
 		`<{"type":"control_response","response":{"subtype":"success","request_id":"go_1","response":{}}}`,
 	}
-	session, stream := openClaudeInteractionSession(t, ctx, cwd, "passed", agent.Features{}, frames...)
+	session, stream := openClaudeInteractionSession(t, ctx, cwd, "passed", agent.ToolOptions{}, frames...)
 	require.Eventually(t, func() bool {
 		return agentclaude.InjectSupportedForTest(session)
 	}, 3*time.Second, time.Millisecond)
@@ -60,7 +60,7 @@ func TestInjectRejectsUnconfirmedOrOldClaudeVersion(t *testing.T) {
 			cwd := t.TempDir()
 			init := strings.Replace(claudeSessionInitFrame(t, "native-version", cwd),
 				`"claude_code_version":"2.1.293"`, `"claude_code_version":"`+version+`"`, 1)
-			session, _ := openClaudeInteractionSession(t, ctx, cwd, "passed", agent.Features{}, init)
+			session, _ := openClaudeInteractionSession(t, ctx, cwd, "passed", agent.ToolOptions{}, init)
 			receipt, err := session.(agent.Injector).Inject(ctx, claudeTextInput("context"))
 			require.Error(t, err)
 			assert.Equal(t, agent.ErrorUnsupported, agent.CodeOf(err))
@@ -73,7 +73,7 @@ func TestInjectRejectsLocalInvalidCanceledAndClosedClaudeInput(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
 	cwd := t.TempDir()
-	session, _ := openClaudeInteractionSession(t, ctx, cwd, "passed", agent.Features{},
+	session, _ := openClaudeInteractionSession(t, ctx, cwd, "passed", agent.ToolOptions{},
 		claudeSessionInitFrame(t, "native-inject-invalid", cwd))
 	require.Eventually(t, func() bool {
 		return agentclaude.InjectSupportedForTest(session)

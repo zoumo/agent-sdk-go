@@ -30,7 +30,7 @@ func openClaudeElicitation(t *testing.T, ctx context.Context, fields string, aft
 		claudeStateFrame("elicit", "running", "2026-11-07T14:00:00Z"),
 		claudeElicitationFrame(fields),
 	}
-	session, stream := openClaudeInteractionSession(t, ctx, cwd, "passed", agent.Features{AgentQuestions: new(false)}, append(frames, after...)...)
+	session, stream := openClaudeInteractionSession(t, ctx, cwd, "passed", agent.ToolOptions{Elicitation: new(false)}, append(frames, after...)...)
 	_, err := session.StartOrSteer(ctx, claudeTextInput("run"))
 	require.NoError(t, err)
 	require.Equal(t, agent.StateRunning, nextStateValue(t, ctx, stream))

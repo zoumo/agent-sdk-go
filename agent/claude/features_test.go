@@ -16,27 +16,27 @@ func TestRestrictLocalToolsOnClaudeOpenAndResume(t *testing.T) {
 	disabled := false
 	for _, test := range []struct {
 		name      string
-		features  agent.Features
-		effective agent.EffectiveFeatures
+		tools     agent.ToolOptions
+		effective agent.EffectiveTools
 		deny      string
 	}{
 		{
 			name:      "defaults",
-			effective: agent.EffectiveFeatures{AgentQuestions: true},
+			effective: agent.EffectiveTools{Elicitation: true},
 		},
 		{
 			name:      "local tools restricted",
-			features:  agent.Features{RestrictLocalTools: true},
-			effective: agent.EffectiveFeatures{AgentQuestions: true, RestrictLocalTools: true},
+			tools:     agent.ToolOptions{RestrictLocal: true},
+			effective: agent.EffectiveTools{Elicitation: true, RestrictLocal: true},
 			deny:      "--disallowedTools=Bash,PowerShell,Read,Glob,Grep,Write,Edit,NotebookEdit,EnterWorktree,ExitWorktree",
 		},
 		{
 			name: "local tools restricted and questions disabled",
-			features: agent.Features{
-				AgentQuestions:     &disabled,
-				RestrictLocalTools: true,
+			tools: agent.ToolOptions{
+				Elicitation:   &disabled,
+				RestrictLocal: true,
 			},
-			effective: agent.EffectiveFeatures{RestrictLocalTools: true},
+			effective: agent.EffectiveTools{RestrictLocal: true},
 			deny:      "--disallowedTools=AskUserQuestion,Bash,PowerShell,Read,Glob,Grep,Write,Edit,NotebookEdit,EnterWorktree,ExitWorktree",
 		},
 	} {
@@ -45,7 +45,7 @@ func TestRestrictLocalToolsOnClaudeOpenAndResume(t *testing.T) {
 				ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 				defer cancel()
 				cwd := t.TempDir()
-				options := agent.OpenOptions{Cwd: cwd, Features: test.features}
+				options := agent.OpenOptions{Cwd: cwd, Tools: test.tools}
 				var session agent.Session
 				var argv []string
 				var err error
@@ -67,10 +67,12 @@ func TestRestrictLocalToolsOnClaudeOpenAndResume(t *testing.T) {
 					argv = capture.argv(t)
 				}
 				closeSessionOnCleanup(t, session)
-				options.Features.RestrictLocalTools = false
-				assert.Equal(t, test.effective, session.EffectiveFeatures())
-				assert.True(t, session.Capabilities().Supports(agent.CapabilityForm))
-				assert.True(t, session.Capabilities().Supports(agent.CapabilityURL))
+				options.Tools.RestrictLocal = false
+				assert.Equal(t, test.effective, session.EffectiveTools())
+				assert.True(t, session.Capabilities().Supports(agent.CapabilityElicitationForm))
+				assert.True(t, session.Capabilities().Supports(agent.CapabilityElicitationURL))
+				assert.Equal(t, test.effective.Elicitation,
+					session.Capabilities().Supports(agent.CapabilityToolElicitation))
 				var denyArgs []string
 				for _, arg := range argv {
 					if strings.HasPrefix(arg, "--disallowedTools=") {

@@ -50,11 +50,10 @@ func TestOpenConfirmsInitAndCloseKeepsProviderHealthy(t *testing.T) {
 	require.NoError(t, err)
 	closeSessionOnCleanup(t, session)
 	assert.Equal(t, "native-open", session.ID())
-	require.NoError(t, session.Capabilities().Validate())
-	assert.True(t, session.Capabilities().Supports(agent.CapabilityTextInput))
-	assert.True(t, session.Capabilities().Supports(agent.CapabilityPermission))
-	assert.True(t, session.Capabilities().Supports(agent.CapabilityForm))
-	assert.Equal(t, agent.EffectiveFeatures{AgentQuestions: true}, session.EffectiveFeatures())
+	assert.True(t, session.Capabilities().Supports(agent.CapabilityPromptImage))
+	assert.True(t, session.Capabilities().Supports(agent.CapabilityPermissionApprovalRequest))
+	assert.True(t, session.Capabilities().Supports(agent.CapabilityElicitationForm))
+	assert.Equal(t, agent.EffectiveTools{Elicitation: true}, session.EffectiveTools())
 
 	stream, err := session.Events()
 	require.NoError(t, err)
@@ -79,7 +78,7 @@ func TestOpenConfirmsInitAndCloseKeepsProviderHealthy(t *testing.T) {
 
 	repeated, err := provider.Start(ctx)
 	require.NoError(t, err)
-	assert.True(t, repeated.Supports(agent.CapabilityTextInput))
+	assert.True(t, repeated.Supports(agent.CapabilityPromptImage))
 	require.NoError(t, provider.Stop(ctx))
 }
 

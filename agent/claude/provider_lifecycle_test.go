@@ -31,18 +31,36 @@ func TestProviderLifecycleIsIdempotentAndTerminal(t *testing.T) {
 
 	capabilities, err := provider.Start(ctx)
 	require.NoError(t, err)
-	require.NoError(t, capabilities.Validate())
-	assert.True(t, capabilities.Supports(agent.CapabilityTextInput))
-	assert.True(t, capabilities.Supports(agent.CapabilityPermission))
-	assert.True(t, capabilities.Supports(agent.CapabilityForm))
+	assert.True(t, capabilities.Supports(agent.CapabilityPromptImage))
+	assert.True(t, capabilities.Supports(agent.CapabilityPromptResource))
+	assert.True(t, capabilities.Supports(agent.CapabilityPromptResourceLink))
+	assert.False(t, capabilities.Supports(agent.CapabilityPromptAudio))
+	assert.True(t, capabilities.Supports(agent.CapabilityPermissionApprovalRequest))
+	assert.True(t, capabilities.Supports(agent.CapabilityElicitationForm))
+	assert.True(t, capabilities.Supports(agent.CapabilityElicitationURL))
+	assert.True(t, capabilities.Supports(agent.CapabilityToolElicitation))
+	assert.True(t, capabilities.Supports(agent.CapabilityToolRestrictLocal))
+	assert.True(t, capabilities.Supports(agent.CapabilityInjectEnvProcess))
+	assert.False(t, capabilities.Supports(agent.CapabilityInjectEnvShell))
+	assert.True(t, capabilities.Supports(agent.CapabilityTracePrompt))
+	assert.False(t, capabilities.Supports(agent.CapabilityWorkspaceAdditionalDirs))
+	assert.Equal(t, []agent.PermissionPreset{
+		agent.PermissionPresetFullAccess,
+		agent.PermissionPresetManualReview,
+		agent.PermissionPresetAutoReview,
+	}, capabilities.SupportedPermissionPresets())
+	assert.True(t, capabilities.SupportsInteraction(agent.InteractionPermission))
+	assert.True(t, capabilities.SupportsInteraction(agent.InteractionForm))
+	assert.True(t, capabilities.SupportsInteraction(agent.InteractionURL))
 	assert.Zero(t, streamCalls)
 
-	capabilities[agent.CapabilityForm] = false
+	disabled := false
+	capabilities.Elicitation.Form = &disabled
 	repeated, err := provider.Start(ctx)
 	require.NoError(t, err)
-	assert.True(t, repeated.Supports(agent.CapabilityTextInput))
-	assert.True(t, repeated.Supports(agent.CapabilityPermission))
-	assert.True(t, repeated.Supports(agent.CapabilityForm))
+	assert.True(t, repeated.Supports(agent.CapabilityPromptImage))
+	assert.True(t, repeated.Supports(agent.CapabilityPermissionApprovalRequest))
+	assert.True(t, repeated.Supports(agent.CapabilityElicitationForm))
 	assert.Zero(t, streamCalls)
 
 	require.NoError(t, provider.Stop(ctx))

@@ -33,23 +33,26 @@ func TestAgentQuestionsFeatureControlsNativeThreadConfig(t *testing.T) {
 	_, err := provider.Start(ctx)
 	require.NoError(t, err)
 	disabled := false
-	features := agent.Features{AgentQuestions: &disabled}
+	tools := agent.ToolOptions{Elicitation: &disabled}
 
 	opened, err := provider.Open(ctx, agent.OpenOptions{
-		Cwd:      "/synthetic",
-		Features: features,
+		Cwd:   "/synthetic",
+		Tools: tools,
 	})
 	require.NoError(t, err)
-	assert.Equal(t, agent.EffectiveFeatures{AgentQuestions: false}, opened.EffectiveFeatures())
-	assert.True(t, opened.Capabilities().Supports(agent.CapabilityForm))
+	assert.Equal(t, agent.EffectiveTools{Elicitation: false}, opened.EffectiveTools())
+	assert.True(t, opened.Capabilities().Supports(agent.CapabilityElicitationForm))
+	assert.True(t, opened.Capabilities().Supports(agent.CapabilityElicitationURL))
+	assert.False(t, opened.Capabilities().Supports(agent.CapabilityToolElicitation))
 	require.NoError(t, opened.Close(ctx))
 
 	resumed, err := provider.Resume(ctx, agent.ResumeOptions{
 		SessionID:   "root-resume",
-		OpenOptions: agent.OpenOptions{Cwd: "/synthetic", Features: features},
+		OpenOptions: agent.OpenOptions{Cwd: "/synthetic", Tools: tools},
 	})
 	require.NoError(t, err)
-	assert.Equal(t, agent.EffectiveFeatures{AgentQuestions: false}, resumed.EffectiveFeatures())
+	assert.Equal(t, agent.EffectiveTools{Elicitation: false}, resumed.EffectiveTools())
+	assert.False(t, resumed.Capabilities().Supports(agent.CapabilityToolElicitation))
 	require.NoError(t, resumed.Close(ctx))
 }
 
@@ -76,14 +79,16 @@ func TestProviderPreservesExplicitExperimentalAPIFalse(t *testing.T) {
 
 	capabilities, err := provider.Start(ctx)
 	require.NoError(t, err)
-	assert.True(t, capabilities.Supports(agent.CapabilityTextInput))
-	assert.True(t, capabilities.Supports(agent.CapabilityPermission))
-	assert.True(t, capabilities.Supports(agent.CapabilityForm))
+	assert.True(t, capabilities.Supports(agent.CapabilityPromptImage))
+	assert.True(t, capabilities.Supports(agent.CapabilityPermissionApprovalRequest))
+	assert.True(t, capabilities.Supports(agent.CapabilityElicitationForm))
+	assert.False(t, capabilities.Supports(agent.CapabilityToolElicitation))
 
 	session, err := provider.Open(ctx, agent.OpenOptions{Cwd: "/synthetic"})
 	require.NoError(t, err)
-	assert.Equal(t, agent.EffectiveFeatures{AgentQuestions: false}, session.EffectiveFeatures())
-	assert.True(t, session.Capabilities().Supports(agent.CapabilityForm))
+	assert.Equal(t, agent.EffectiveTools{Elicitation: false}, session.EffectiveTools())
+	assert.True(t, session.Capabilities().Supports(agent.CapabilityElicitationForm))
+	assert.False(t, session.Capabilities().Supports(agent.CapabilityToolElicitation))
 	require.NoError(t, session.Close(ctx))
 	require.NoError(t, provider.Stop(ctx))
 }
@@ -122,20 +127,22 @@ func TestRestrictLocalToolsOnCodexOpenAndResume(t *testing.T) {
 			require.NoError(t, err)
 			options := agent.OpenOptions{
 				Cwd: "/synthetic",
-				Features: agent.Features{
-					AgentQuestions:     &questionsEnabled,
-					RestrictLocalTools: true,
+				Tools: agent.ToolOptions{
+					Elicitation:   &questionsEnabled,
+					RestrictLocal: true,
 				},
 				Config: agent.SessionConfig{Effort: "high"},
 			}
-			expected := agent.EffectiveFeatures{
-				AgentQuestions:     questionsEnabled,
-				RestrictLocalTools: true,
+			expected := agent.EffectiveTools{
+				Elicitation:   questionsEnabled,
+				RestrictLocal: true,
 			}
 			opened, err := provider.Open(ctx, options)
 			require.NoError(t, err)
-			assert.Equal(t, expected, opened.EffectiveFeatures())
-			assert.True(t, opened.Capabilities().Supports(agent.CapabilityForm))
+			assert.Equal(t, expected, opened.EffectiveTools())
+			assert.True(t, opened.Capabilities().Supports(agent.CapabilityElicitationForm))
+			assert.Equal(t, questionsEnabled,
+				opened.Capabilities().Supports(agent.CapabilityToolElicitation))
 			require.NoError(t, opened.Close(ctx))
 
 			resumed, err := provider.Resume(ctx, agent.ResumeOptions{
@@ -143,12 +150,15 @@ func TestRestrictLocalToolsOnCodexOpenAndResume(t *testing.T) {
 				OpenOptions: options,
 			})
 			require.NoError(t, err)
-			assert.Equal(t, expected, resumed.EffectiveFeatures())
+			assert.Equal(t, expected, resumed.EffectiveTools())
+			assert.Equal(t, questionsEnabled,
+				resumed.Capabilities().Supports(agent.CapabilityToolElicitation))
 			require.NoError(t, resumed.Close(ctx))
 
 			defaultSession, err := provider.Open(ctx, agent.OpenOptions{Cwd: "/synthetic"})
 			require.NoError(t, err)
-			assert.Equal(t, agent.EffectiveFeatures{AgentQuestions: true}, defaultSession.EffectiveFeatures())
+			assert.Equal(t, agent.EffectiveTools{Elicitation: true}, defaultSession.EffectiveTools())
+			assert.True(t, defaultSession.Capabilities().Supports(agent.CapabilityToolElicitation))
 			require.NoError(t, defaultSession.Close(ctx))
 		})
 	}

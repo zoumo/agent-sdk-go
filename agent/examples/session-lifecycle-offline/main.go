@@ -29,7 +29,11 @@ func run() error {
 		if err != nil {
 			return err
 		}
-		fmt.Printf("%s text_input=%t\n", providerName, capabilities.Supports(agent.CapabilityTextInput))
+		fmt.Printf("%s image_input=%t approval_request=%t\n",
+			providerName,
+			capabilities.Supports(agent.CapabilityPromptImage),
+			capabilities.Supports(agent.CapabilityPermissionApprovalRequest),
+		)
 
 		options := agent.OpenOptions{Cwd: "/synthetic"}
 		session, err := provider.Open(ctx, options)

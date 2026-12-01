@@ -1,0 +1,52 @@
+scripts/check-consumers.sh
+  s_c46f5b5f32c506::t_b8d532670dded0 52,60,102,109,120,124,130-131,136,140,149,199
+harness/log.md
+  s_c46f5b5f32c506::t_6860cefc0614a1 3-6
+harness/modules/antigravity/native-protocol.md
+  s_c46f5b5f32c506::t_b98ab92e681b8b 42
+  s_c46f5b5f32c506::t_5d56d98ee58c27 1-41,43-67
+harness/modules/agent/event-examples.tsp
+  s_c46f5b5f32c506::t_b98ab92e681b8b 17
+  s_c46f5b5f32c506::t_6860cefc0614a1 15-16,18-20
+  s_c46f5b5f32c506::t_7fe60bbb13fab9 13-14
+scripts/check-boundaries.sh
+  s_c46f5b5f32c506::t_b8d532670dded0 14-15,123,232,317-318,330,333-335,338
+harness/modules/agent/events.md
+  s_c46f5b5f32c506::t_6860cefc0614a1 6,56-58,121-123
+scripts/check-removed-cli-surfaces.sh
+  s_c46f5b5f32c506::t_b98ab92e681b8b 39,41-42,83-85,88-89
+harness/modules/agent/session-options.md
+  s_c46f5b5f32c506::t_282a1ca069af0a 5,15-18,22-23,28-31,42-43,50,52,65-67
+  s_c46f5b5f32c506::t_b98ab92e681b8b 48
+harness/modules/agent/design.md
+  s_c46f5b5f32c506::t_6860cefc0614a1 6,11,30,45-46,55-59,61,89,91,127
+  s_c46f5b5f32c506::t_b98ab92e681b8b 37
+harness/modules/agent/provider-matrix.md
+  s_c46f5b5f32c506::t_282a1ca069af0a 4,6,13,53-70,76-81,85-93,97-107,111-118
+harness/modules/client/design.md
+  s_c46f5b5f32c506::t_6860cefc0614a1 11,22,27
+harness/modules/agent/events.tsp
+  s_c46f5b5f32c506::t_6860cefc0614a1 162-164
+harness/typespec/AGENTS.md
+  s_c46f5b5f32c506::t_6860cefc0614a1 22
+scripts/test-sdk.sh
+  s_c46f5b5f32c506::t_b8d532670dded0 149
+harness/index.md
+  s_c46f5b5f32c506::t_6860cefc0614a1 16,30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "400299b07886579c7e6982e57d72db6929a12e5e",
+  "prompts": {},
+  "sessions": {
+    "s_c46f5b5f32c506": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23289-328d-7612-8182-8d9a1d7b3715",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

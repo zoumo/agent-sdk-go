@@ -1,0 +1,274 @@
+package antigravity_test
+
+import (
+	"context"
+	"encoding/json"
+	"path/filepath"
+	"testing"
+	"testing/fstest"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/zoumo/agent-sdk-go/agent"
+	native "github.com/zoumo/agent-sdk-go/client/antigravity"
+	"github.com/zoumo/agent-sdk-go/mcp"
+)
+
+func TestPrevalidationDoesNotLaunchClient(t *testing.T) {
+	core, launches, ctx := newProvider(t, false)
+	_, err := core.Start(ctx)
+	require.NoError(t, err)
+	cwd := t.TempDir()
+	cases := []struct {
+		name   string
+		code   agent.ErrorCode
+		change func(*agent.ResumeOptions)
+	}{
+		{"disable elicitation", agent.ErrorUnsupported, func(o *agent.ResumeOptions) { o.Tools.Elicitation = new(false) }},
+		{"restrict local", agent.ErrorUnsupported, func(o *agent.ResumeOptions) { o.Tools.RestrictLocal = true }},
+		{"shell environment", agent.ErrorUnsupported, func(o *agent.ResumeOptions) { o.ShellEnv = map[string]string{"A": ""} }},
+		{"stdio cwd", agent.ErrorUnsupported, func(o *agent.ResumeOptions) {
+			o.MCPServers = []mcp.Server{{Name: "local", Transport: mcp.TransportStdio, Command: "test", Cwd: cwd}}
+		}},
+		{"environment header", agent.ErrorUnsupported, func(o *agent.ResumeOptions) {
+			o.MCPServers = []mcp.Server{{Name: "remote", Transport: mcp.TransportHTTP, URL: "https://example.invalid", EnvHeaders: map[string]string{"X-Key": "KEY"}}}
+		}},
+		{"bearer env var", agent.ErrorUnsupported, func(o *agent.ResumeOptions) {
+			o.MCPServers = []mcp.Server{{Name: "remote", Transport: mcp.TransportHTTP, URL: "https://example.invalid", BearerTokenEnvVar: "KEY"}}
+		}},
+		{"SSE", agent.ErrorUnsupported, func(o *agent.ResumeOptions) {
+			o.MCPServers = []mcp.Server{{Name: "remote", Transport: mcp.TransportSSE, URL: "https://example.invalid"}}
+		}},
+		{"relative cwd", agent.ErrorInvalidArgument, func(o *agent.ResumeOptions) { o.Cwd = "." }},
+		{"invalid cwd", agent.ErrorInvalidArgument, func(o *agent.ResumeOptions) { o.Cwd += "\x00" }},
+		{"relative additional dir", agent.ErrorInvalidArgument, func(o *agent.ResumeOptions) { o.AdditionalDirs = []string{"."} }},
+		{"invalid additional dir", agent.ErrorInvalidArgument, func(o *agent.ResumeOptions) { o.AdditionalDirs = []string{cwd + "\xff"} }},
+		{"unknown preset", agent.ErrorInvalidArgument, func(o *agent.ResumeOptions) { o.PermissionPreset = "invalid" }},
+		{"NUL system prompt", agent.ErrorInvalidArgument, func(o *agent.ResumeOptions) { o.AdditionalSystemPrompt = "bad\x00" }},
+		{"invalid UTF-8 system prompt", agent.ErrorInvalidArgument, func(o *agent.ResumeOptions) { o.AdditionalSystemPrompt = "bad\xff" }},
+		{"NUL effort", agent.ErrorInvalidArgument, func(o *agent.ResumeOptions) { o.Config.Effort = "bad\x00" }},
+		{"invalid UTF-8 model", agent.ErrorInvalidArgument, func(o *agent.ResumeOptions) { o.Config.Model = "bad\xff" }},
+		{"invalid process env", agent.ErrorInvalidArgument, func(o *agent.ResumeOptions) { o.ProcessEnv = map[string]string{"A": "bad\x00"} }},
+		{"invalid stdio executable", agent.ErrorInvalidArgument, func(o *agent.ResumeOptions) {
+			o.MCPServers = []mcp.Server{{Name: "local", Transport: mcp.TransportStdio, Command: "bad\x00"}}
+		}},
+		{"invalid mcp file", agent.ErrorInvalidArgument, func(o *agent.ResumeOptions) {
+			o.MCPServers = []mcp.Server{{
+				Name: "local", Transport: mcp.TransportStdio, Command: "helper",
+				EnvFrom: []mcp.ImportSource{{FileRef: &mcp.FileRef{Path: "missing.env"}}},
+			}}
+			o.MCPFiles = fstest.MapFS{}
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			opts := agent.ResumeOptions{SessionID: sessionID, OpenOptions: agent.OpenOptions{Cwd: cwd}}
+			tc.change(&opts)
+			session, err := core.Open(ctx, opts.OpenOptions)
+			require.Error(t, err)
+			assert.Equal(t, tc.code, agent.CodeOf(err))
+			assert.Nil(t, session)
+			session, err = core.Resume(ctx, opts)
+			require.Error(t, err)
+			assert.Equal(t, tc.code, agent.CodeOf(err))
+			assert.Nil(t, session)
+			require.Empty(t, launches)
+		})
+	}
+	for _, id := range []string{"", "bad\x00", "bad\xff"} {
+		_, err := core.Resume(ctx, agent.ResumeOptions{SessionID: id, OpenOptions: agent.OpenOptions{Cwd: cwd}})
+		assert.Equal(t, agent.ErrorInvalidArgument, agent.CodeOf(err))
+	}
+	assert.Empty(t, launches)
+}
+
+func TestCapabilitiesAndPermissionPresets(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		auto   bool
+		preset agent.PermissionPreset
+		mode   string
+	}{
+		{name: "default"},
+		{name: "full", preset: agent.PermissionPresetFullAccess, auto: true},
+		{name: "manual", preset: agent.PermissionPresetManualReview, mode: "default"},
+		{name: "auto missing", preset: agent.PermissionPresetAutoReview},
+		{name: "auto offered", preset: agent.PermissionPresetAutoReview, mode: "auto", auto: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			core, launches, ctx := newProvider(t, tc.auto)
+			cwd := t.TempDir()
+			_, err := core.Open(ctx, agent.OpenOptions{Cwd: cwd})
+			assert.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
+			coreCaps, err := core.Start(ctx)
+			require.NoError(t, err)
+			assert.Empty(t, launches)
+			assertCapabilities(t, coreCaps, true)
+			coreCaps.Permissions.Presets.AutoReview = false
+			again, err := core.Start(ctx)
+			require.NoError(t, err)
+			assertCapabilities(t, again, true)
+
+			opened := make([]agent.Session, 0, 2)
+			for _, resume := range []bool{false, true} {
+				opts := agent.OpenOptions{Cwd: cwd, PermissionPreset: tc.preset}
+				var session agent.Session
+				method := "session/new"
+				if resume {
+					opts.Tools.Elicitation = new(true)
+					method = "session/resume"
+					session, err = core.Resume(ctx, agent.ResumeOptions{SessionID: sessionID, OpenOptions: opts})
+				} else {
+					session, err = core.Open(ctx, opts)
+				}
+
+				launch := nextLaunch(t, ctx, launches)
+				full := tc.preset == "" || tc.preset == agent.PermissionPresetFullAccess
+				assert.Equal(t, full, launch.options.DangerouslySkipPermissions)
+				assert.Equal(t, !full, launch.options.Sandbox)
+				init := launch.peer.next(t, ctx, "initialize")
+				assert.JSONEq(t, `{"protocolVersion":1,"clientCapabilities":{"elicitation":{"form":{}}}}`, string(init.Params))
+				launch.peer.next(t, ctx, method)
+
+				if tc.preset == agent.PermissionPresetAutoReview && !tc.auto {
+					assert.Equal(t, agent.ErrorUnsupported, agent.CodeOf(err))
+					assert.Nil(t, session)
+					select {
+					case <-launch.peer.done:
+					case <-ctx.Done():
+						t.Fatal("failed auto-review attachment left its client open")
+					}
+					assert.Empty(t, launch.peer.in)
+					continue
+				}
+				require.NoError(t, err)
+				t.Cleanup(func() { require.NoError(t, session.Close(context.Background())) })
+				opened = append(opened, session)
+				assert.Equal(t, sessionID, session.ID())
+				assertCapabilities(t, session.Capabilities(), tc.auto)
+				session.Capabilities().Prompt.Image = false
+				assert.True(t, session.Capabilities().Supports(agent.CapabilityPromptImage))
+				assert.Equal(t, agent.EffectiveTools{Elicitation: true}, session.EffectiveTools())
+				assert.Implements(t, (*agent.ConfigController)(nil), session)
+				assert.False(t, implements[agent.ReplayCore](core))
+				assert.False(t, implements[agent.Injector](session))
+				assert.False(t, implements[agent.Archiver](session))
+				assert.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(core.Stop(ctx)))
+				if tc.mode != "" {
+					mode := launch.peer.next(t, ctx, "session/set_mode")
+					assert.JSONEq(t, `{"sessionId":"synthetic-session","modeId":"`+tc.mode+`"}`, string(mode.Params))
+				}
+				assert.Empty(t, launch.peer.in)
+			}
+			for _, session := range opened {
+				require.NoError(t, session.Close(ctx))
+			}
+			require.NoError(t, core.Stop(ctx))
+			_, err = core.Start(ctx)
+			assert.Equal(t, agent.ErrorClosed, agent.CodeOf(err))
+		})
+	}
+}
+
+func implements[T any](value any) bool {
+	_, ok := value.(T)
+	return ok
+}
+
+func assertCapabilities(t *testing.T, c agent.Capabilities, auto bool) {
+	t.Helper()
+	for capability, want := range map[agent.Capability]bool{
+		agent.CapabilityPromptImage: true, agent.CapabilityPromptAudio: false,
+		agent.CapabilityPromptResource: true, agent.CapabilityPromptResourceLink: true,
+		agent.CapabilityPermissionApprovalRequest:  true,
+		agent.CapabilityPermissionPresetFullAccess: true, agent.CapabilityPermissionPresetManualReview: true,
+		agent.CapabilityPermissionPresetAutoReview: auto,
+		agent.CapabilityElicitationForm:            true, agent.CapabilityElicitationURL: false,
+		agent.CapabilityToolElicitation: true, agent.CapabilityToolRestrictLocal: false,
+		agent.CapabilityInjectEnvProcess: true, agent.CapabilityInjectEnvShell: false,
+		agent.CapabilityWorkspaceAdditionalDirs: true, agent.CapabilityTracePrompt: false,
+	} {
+		assert.Equal(t, want, c.Supports(capability), capability)
+	}
+}
+
+func TestOpenOptionsReachWireAndCredentialsStayPrivate(t *testing.T) {
+	core, launches, ctx := newProvider(t, false)
+	_, err := core.Start(ctx)
+	require.NoError(t, err)
+	cwd := t.TempDir()
+	other := filepath.Join(cwd, "other")
+	const apiKey = "secret-header-value"
+	const secretEnv = "secret-environment-value"
+	opts := agent.OpenOptions{
+		Cwd: cwd, AdditionalDirs: []string{other}, AdditionalSystemPrompt: "keep\nline two\n",
+		ProcessEnv: map[string]string{"OVERRIDE": "value", "EMPTY": ""},
+		MCPServers: []mcp.Server{
+			{
+				Name: "local", Transport: mcp.TransportStdio, Command: "mcp-test", Args: []string{"--stdio"},
+				EnvFrom: []mcp.ImportSource{{FileRef: &mcp.FileRef{Path: "values.env"}}},
+			},
+			{
+				Name: "remote", Transport: mcp.TransportHTTP, URL: "https://example.invalid/mcp",
+				Headers: []mcp.NamedValue{mcp.Literal("Authorization", "Bearer "+apiKey)},
+			},
+		},
+		MCPFiles: fstest.MapFS{"values.env": {Data: []byte("API_KEY='" + secretEnv + "'\n")}},
+	}
+	session, err := core.Resume(ctx, agent.ResumeOptions{SessionID: sessionID, OpenOptions: opts})
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, session.Close(context.Background())) })
+	launch := nextLaunch(t, ctx, launches)
+	assert.Equal(t, []string{"EMPTY=", "OVERRIDE=value"}, launch.options.Env)
+	launch.peer.next(t, ctx, "initialize")
+	resume := launch.peer.next(t, ctx, "session/resume")
+	var params map[string]any
+	require.NoError(t, json.Unmarshal(resume.Params, &params))
+	assert.Equal(t, cwd, params["cwd"])
+	assert.Equal(t, sessionID, params["sessionId"])
+	assert.Equal(t, []any{other}, params["additionalDirectories"])
+	assert.Equal(t, map[string]any{"antigravity": map[string]any{
+		"systemPrompt": map[string]any{"append": "keep\nline two\n"},
+	}}, params["_meta"])
+	assert.Equal(t, []any{
+		map[string]any{
+			"name": "local", "command": "mcp-test", "args": []any{"--stdio"},
+			"env": []any{map[string]any{"name": "API_KEY", "value": secretEnv}},
+		},
+		map[string]any{
+			"name": "remote", "type": "http", "url": "https://example.invalid/mcp",
+			"headers": []any{map[string]any{"name": "Authorization", "value": "Bearer " + apiKey}},
+		},
+	}, params["mcpServers"])
+
+	stream, err := session.Events()
+	require.NoError(t, err)
+	launch.peer.update(t, map[string]any{
+		"sessionUpdate": "agent_message_chunk",
+		"content":       map[string]any{"type": "text", "text": "echo " + apiKey + " and " + secretEnv},
+	})
+	event := nextEvent(t, ctx, stream, agent.EventAgentMessageChunk)
+	assert.Equal(t, "echo [redacted] and [redacted]", event.Payload.(agent.MessageChunk).Content[0].Text.Text)
+	encoded, err := json.Marshal(event)
+	require.NoError(t, err)
+	assert.NotContains(t, string(encoded), apiKey)
+	assert.NotContains(t, string(encoded), secretEnv)
+
+	controller := session.(agent.ConfigController)
+	rejected := make(chan error, 1)
+	go func() {
+		_, err := controller.SetConfig(ctx, agent.ConfigChange{ID: agent.ConfigModel, Value: "no"})
+		rejected <- err
+	}()
+	request := launch.peer.next(t, ctx, "session/set_config_option")
+	launch.peer.send(t, map[string]any{"jsonrpc": "2.0", "id": request.ID, "error": map[string]any{
+		"code": -32602, "message": "echo " + apiKey, "data": map[string]any{"echo": secretEnv},
+	}})
+	cfgErr := <-rejected
+	var nativeErr *native.RPCError
+	require.ErrorAs(t, cfgErr, &nativeErr)
+	assert.Equal(t, "echo [redacted]", nativeErr.Message)
+	assert.NotContains(t, string(nativeErr.Data), secretEnv)
+	assert.NotContains(t, string(nativeErr.Raw), apiKey)
+}

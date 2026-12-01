@@ -7,14 +7,15 @@ import (
 )
 
 type eventJSON struct {
-	EventID   string         `json:"eventId"`
-	SessionID string         `json:"sessionId"`
-	Time      time.Time      `json:"time"`
-	ItemID    string         `json:"itemId,omitempty"`
-	Type      EventType      `json:"type"`
-	Payload   Payload        `json:"payload"`
-	Meta      map[string]any `json:"_meta,omitempty"`
-	Replay    *ReplaySource  `json:"replay,omitempty"`
+	EventID   string          `json:"eventId"`
+	SessionID string          `json:"sessionId"`
+	Time      time.Time       `json:"time"`
+	ItemID    string          `json:"itemId,omitempty"`
+	Type      EventType       `json:"type"`
+	Payload   Payload         `json:"payload"`
+	Meta      map[string]any  `json:"_meta,omitempty"`
+	Replay    *ReplaySource   `json:"replay,omitempty"`
+	Native    json.RawMessage `json:"native,omitempty"`
 }
 
 type eventJSONWire struct {
@@ -26,6 +27,7 @@ type eventJSONWire struct {
 	Payload   json.RawMessage `json:"payload"`
 	Meta      map[string]any  `json:"_meta"`
 	Replay    *ReplaySource   `json:"replay"`
+	Native    json.RawMessage `json:"native"`
 }
 
 func (e Event) MarshalJSON() ([]byte, error) {
@@ -45,6 +47,7 @@ func (e Event) MarshalJSON() ([]byte, error) {
 		Payload:   payload,
 		Meta:      e.Meta,
 		Replay:    e.Replay,
+		Native:    e.Native,
 	})
 }
 
@@ -68,6 +71,7 @@ func (e *Event) UnmarshalJSON(data []byte) error {
 		Payload:   payload,
 		Meta:      wire.Meta,
 		Replay:    wire.Replay,
+		Native:    wire.Native,
 	}
 	if err := decoded.Validate(); err != nil {
 		return err

@@ -153,6 +153,7 @@ func (p *acpV1) prompt(ctx context.Context, id string, blocks []ContentBlock, op
 	if err != nil {
 		return response, err
 	}
+	call.observationID = options.ObservationID
 	params := &schema.PromptRequest{
 		SessionID: schema.SessionID(id),
 		Prompt:    prompt,
@@ -180,11 +181,16 @@ func (p *acpV1) prompt(ctx context.Context, id string, blocks []ContentBlock, op
 	if !response.Sent {
 		return response, p.result(ctx, err, nil, nil)
 	}
-	err = p.result(context.WithoutCancel(ctx), err, response.Raw, &response)
-	if err == nil && response.StopReason == "" {
-		err = ErrProtocol
-	}
+	err = p.promptResult(context.WithoutCancel(ctx), err, &response)
 	return response, err
+}
+
+func (p *acpV1) promptResult(ctx context.Context, callErr error, response *PromptResponse) error {
+	err := p.result(ctx, callErr, response.Raw, response)
+	if err == nil && response.StopReason == "" {
+		return ErrProtocol
+	}
+	return err
 }
 
 type rawFrameKey struct{}
@@ -214,9 +220,15 @@ func (h *v1Client) middleware() acp.Middleware {
 					wire.releaseInbound(token)
 					wire.mu.Unlock()
 				}()
+				if frame.promptID != "" {
+					return h.publishPromptCompletion(ctx, frame)
+				}
 				ctx = withRawFrame(ctx, frame)
 				err := next(ctx, frame.method, frame.params)
-				if err != nil && frame.method == schema.ClientMethodsSessionUpdate && !errors.Is(err, ErrInboundOverflow) && !errors.Is(err, ErrProtocol) {
+				if frame.method != schema.ClientMethodsSessionUpdate {
+					return h.client.publish(Event{Raw: frame.raw}, len(frame.raw))
+				}
+				if err != nil && !errors.Is(err, ErrInboundOverflow) && !errors.Is(err, ErrProtocol) {
 					// Future update variants can precede binding support.
 					return h.publishUpdate(ctx)
 				}
@@ -242,6 +254,15 @@ func withRawFrame(ctx context.Context, frame *inboundFrame) context.Context {
 
 func (h *v1Client) SessionUpdate(ctx context.Context, _ *acp1.SessionNotification) error {
 	return h.publishUpdate(ctx)
+}
+
+func (h *v1Client) publishPromptCompletion(ctx context.Context, frame *inboundFrame) error {
+	response := PromptResponse{Response: Response{Sent: true, Raw: frame.raw}}
+	err := h.client.protocol.promptResult(context.WithoutCancel(ctx), nil, &response)
+	return h.client.publish(Event{
+		Raw:    frame.raw,
+		Prompt: &PromptCompletion{ID: frame.promptID, Response: response, Err: err},
+	}, len(frame.raw))
 }
 
 func (h *v1Client) publishUpdate(ctx context.Context) error {

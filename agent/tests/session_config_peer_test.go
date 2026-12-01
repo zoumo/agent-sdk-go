@@ -2,6 +2,7 @@ package agent_test
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -21,6 +22,7 @@ func agentExecutionPeer(provider, scenario string) (err error) {
 		return err
 	}
 	if scenario != agentExecutionSuccess &&
+		scenario != agentExecutionPermissions &&
 		scenario != agentExecutionActive &&
 		scenario != agentExecutionResume &&
 		scenario != agentExecutionReject &&
@@ -62,6 +64,7 @@ func agentExecutionPeer(provider, scenario string) (err error) {
 	codexActiveTurn := ""
 	claudeTurnCount := 0
 	claudeActiveTurn := false
+	var antigravityActivePrompt json.RawMessage
 	for scanner.Scan() {
 		raw := append(json.RawMessage(nil), scanner.Bytes()...)
 		var frame struct {
@@ -226,6 +229,65 @@ func agentExecutionPeer(provider, scenario string) (err error) {
 			default:
 				return fmt.Errorf("unexpected agent execution Codex request: %s", raw)
 			}
+		case "antigravity":
+			var result any = struct{}{}
+			switch frame.Method {
+			case "initialize":
+				result = map[string]any{"protocolVersion": 1}
+			case "session/new", "session/resume":
+				if (frame.Method == "session/resume") != (scenario == agentExecutionResume) {
+					return fmt.Errorf("unexpected Antigravity attachment method %s", frame.Method)
+				}
+				result = map[string]any{"sessionId": sessionID, "modes": map[string]any{
+					"availableModes": []map[string]string{{"id": "default", "name": "Default"}, {"id": "auto", "name": "Auto"}},
+				}}
+			case "session/set_mode":
+			case "session/set_config_option":
+				var change struct {
+					Value string `json:"value"`
+				}
+				if err := json.Unmarshal(frame.Params, &change); err != nil {
+					return err
+				}
+				value := strings.TrimSpace(change.Value)
+				if scenario == agentExecutionUnknown && strings.HasPrefix(value, "uncertain/") {
+					return nil
+				}
+				if scenario == agentExecutionReject && strings.HasPrefix(value, "rejected/") {
+					if err := encoder.Encode(agentExecutionACPReply(frame.ID, "error", map[string]any{
+						"code": -32602, "message": "unsupported configuration",
+					})); err != nil {
+						return err
+					}
+					continue
+				}
+				if len(antigravityActivePrompt) != 0 {
+					if err := encoder.Encode(agentExecutionACPReply(antigravityActivePrompt, "result", map[string]any{"stopReason": "end_turn"})); err != nil {
+						return err
+					}
+					antigravityActivePrompt = nil
+				}
+			case "session/prompt":
+				if scenario == agentExecutionActive && bytes.Contains(frame.Params, []byte("active/before")) {
+					antigravityActivePrompt = frame.ID
+					if err := encoder.Encode(map[string]any{
+						"jsonrpc": "2.0", "method": "session/update", "params": map[string]any{
+							"sessionId": sessionID, "update": map[string]any{
+								"sessionUpdate": "agent_message_chunk", "content": map[string]string{"type": "text", "text": "work in progress"},
+							},
+						},
+					}); err != nil {
+						return err
+					}
+					continue
+				}
+				result = map[string]any{"stopReason": "end_turn"}
+			default:
+				return fmt.Errorf("unexpected Antigravity method %q", frame.Method)
+			}
+			if err := encoder.Encode(agentExecutionACPReply(frame.ID, "result", result)); err != nil {
+				return err
+			}
 		case "claude":
 			if frame.Type == "user" {
 				claudeTurnCount++
@@ -374,4 +436,8 @@ func agentExecutionPeer(provider, scenario string) (err error) {
 		}
 	}
 	return scanner.Err()
+}
+
+func agentExecutionACPReply(id json.RawMessage, branch string, value any) map[string]any {
+	return map[string]any{"jsonrpc": "2.0", "id": id, branch: value}
 }

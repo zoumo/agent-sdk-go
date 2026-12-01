@@ -1,0 +1,197 @@
+// Package antigravity adapts the Antigravity ACP client to the unified Agent API.
+package antigravity
+
+import (
+	"context"
+	"slices"
+
+	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/agent/internal/corelease"
+	native "github.com/zoumo/agent-sdk-go/client/antigravity"
+)
+
+// ClientFactory starts or attaches one fresh native client per session. An
+// injected factory must apply the supplied ConnectionOptions and transfer
+// ownership of the client to the adapter on success.
+type ClientFactory func(context.Context, native.ProcessOptions) (*native.Client, error)
+
+// Config holds provider-specific startup settings. Cwd, environment, and
+// permission flags are set by each Open or Resume instead.
+type Config struct {
+	Command          string
+	GeminiDir        string
+	DisableTelemetry bool
+	Limits           native.Limits
+	ClientFactory    ClientFactory
+}
+
+// Core owns the lifecycle of independent ACP attachments.
+type Core struct {
+	config Config
+	leases *corelease.Core[struct{}, *session]
+}
+
+var _ agent.Core = (*Core)(nil)
+
+// New creates a Core. Start freezes capabilities without launching the CLI.
+func New(config Config) *Core {
+	if config.ClientFactory == nil {
+		config.ClientFactory = native.Start
+	}
+	return &Core{config: config, leases: corelease.New[struct{}, *session](capabilities(true), nil, nil)}
+}
+
+func capabilities(autoReview bool) agent.Capabilities {
+	return agent.Capabilities{
+		Prompt: &agent.PromptCapabilities{Image: true, Resource: true, ResourceLink: true},
+		Permissions: &agent.PermissionCapabilities{
+			ApprovalRequest: true,
+			Presets: &agent.PermissionPresetCapabilities{
+				FullAccess: true, ManualReview: true, AutoReview: autoReview,
+			},
+		},
+		Elicitation: &agent.ElicitationCapabilities{Form: true},
+		Tools:       &agent.ToolCapabilities{Elicitation: true},
+		InjectEnv:   &agent.InjectEnvCapabilities{Process: true},
+		Workspace:   &agent.WorkspaceCapabilities{AdditionalDirs: true},
+	}
+}
+
+func (c *Core) Start(ctx context.Context) (agent.Capabilities, error) {
+	caps, _, err := c.leases.Start(ctx)
+	return caps, err
+}
+
+func (c *Core) Stop(ctx context.Context) error {
+	_, err := c.leases.Stop(ctx)
+	return err
+}
+
+func (c *Core) Open(ctx context.Context, opts agent.OpenOptions) (agent.Session, error) {
+	return c.attach(ctx, opts, nil)
+}
+
+func (c *Core) Resume(ctx context.Context, opts agent.ResumeOptions) (agent.Session, error) {
+	return c.attach(ctx, opts.OpenOptions, &opts.SessionID)
+}
+
+func (c *Core) attach(ctx context.Context, opts agent.OpenOptions, resumeID *string) (agent.Session, error) {
+	session, err := c.leases.Open(ctx, func(ctx context.Context, _ struct{}) (*session, error) {
+		return c.open(ctx, opts, resumeID)
+	})
+	if err != nil {
+		return nil, err
+	}
+	// Observe only after registration so a fast exit releases the lease.
+	go session.observe()
+	return session, nil
+}
+
+func (c *Core) open(ctx context.Context, opts agent.OpenOptions, resumeID *string) (*session, error) {
+	if err := validateOptions(opts, resumeID); err != nil {
+		return nil, err
+	}
+	servers, redact, err := resolveMCP(opts)
+	if err != nil {
+		return nil, err
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+
+	preset := opts.PermissionPreset
+	if preset == "" {
+		preset = agent.DefaultPermissionPreset
+	}
+	skip := preset == agent.PermissionPresetFullAccess
+	client, err := c.config.ClientFactory(ctx, native.ProcessOptions{
+		ConnectionOptions:          native.ConnectionOptions{ElicitationForm: true, Limits: c.config.Limits},
+		Command:                    c.config.Command,
+		Cwd:                        opts.Cwd,
+		Env:                        processEnv(opts.ProcessEnv),
+		Sandbox:                    !skip,
+		DangerouslySkipPermissions: skip,
+		GeminiDir:                  c.config.GeminiDir,
+		DisableTelemetry:           c.config.DisableTelemetry,
+	})
+	if err != nil {
+		return nil, operationError("start", false, err, redact)
+	}
+	if client == nil {
+		return nil, &agent.Error{
+			Code: agent.ErrorUnavailable, Reason: "missing_native_client",
+			Message: "Antigravity client factory returned no client",
+		}
+	}
+
+	options := native.SessionOptions{
+		Cwd:                    opts.Cwd,
+		AdditionalDirectories:  slices.Clone(opts.AdditionalDirs),
+		AdditionalSystemPrompt: opts.AdditionalSystemPrompt,
+		MCPServers:             servers,
+	}
+	session, err := c.openNative(ctx, client, options, resumeID, preset, redact)
+	if err == nil {
+		err = session.configure(ctx, opts.Config)
+	}
+	if err != nil {
+		_ = client.Close()
+		return nil, err
+	}
+	return session, nil
+}
+
+func (c *Core) openNative(
+	ctx context.Context, client *native.Client, options native.SessionOptions, resumeID *string,
+	preset agent.PermissionPreset, redact redactor,
+) (*session, error) {
+	_, err := client.Initialize(ctx, nil)
+	if err != nil {
+		return nil, operationError("initialize", false, err, redact)
+	}
+	var attached native.SessionResponse
+	if resumeID == nil {
+		attached, err = client.NewSession(ctx, options)
+	} else {
+		attached, err = client.ResumeSession(ctx, *resumeID, options)
+	}
+	if err != nil {
+		return nil, operationError("attach", attached.Sent, err, redact)
+	}
+
+	autoReview := attached.Modes != nil && slices.ContainsFunc(attached.Modes.AvailableModes, func(mode native.Mode) bool {
+		return mode.ID == "auto"
+	})
+	mode := ""
+	switch preset {
+	case agent.PermissionPresetManualReview:
+		mode = "default"
+	case agent.PermissionPresetAutoReview:
+		if !autoReview {
+			return nil, unsupported("permission_preset_unsupported", "Antigravity did not offer auto mode")
+		}
+		mode = "auto"
+	}
+	if mode != "" {
+		response, err := client.SetSessionMode(ctx, attached.SessionID, mode)
+		if err != nil {
+			return nil, operationError("set_mode", response.Sent, err, redact)
+		}
+	}
+
+	return newSession(c, client, attached.SessionID, capabilities(autoReview), redact), nil
+}
+
+func (s *session) configure(ctx context.Context, config agent.SessionConfig) error {
+	for _, change := range []agent.ConfigChange{
+		{ID: agent.ConfigModel, Value: config.Model},
+		{ID: agent.ConfigEffort, Value: config.Effort},
+	} {
+		if change.Value != "" {
+			if _, err := s.SetConfig(ctx, change); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}

@@ -1,0 +1,47 @@
+harness/index.md
+  s_1c0ff3c1aa50f8::t_cc1196fd8ec774 16,30
+harness/log.md
+  s_1c0ff3c1aa50f8::t_c34e08864dfced 3-6
+harness/modules/agent/design.md
+  s_1c0ff3c1aa50f8::t_a53648dbc5b2ac 6,11,30,37,45-46,55-59,61,89,91,127
+harness/modules/agent/event-examples.tsp
+  s_1c0ff3c1aa50f8::t_4a9b07832267da 121,126
+harness/modules/agent/events.md
+  s_1c0ff3c1aa50f8::t_26fb58df3620df 6,56-58,121-123
+harness/modules/agent/events.tsp
+  s_1c0ff3c1aa50f8::t_f1baadb5972d41 162-164
+harness/modules/agent/provider-matrix.md
+  s_1c0ff3c1aa50f8::t_d076b465831b84 4,6,13,53-70,76-81,85-93,97-107,111-118
+harness/modules/agent/session-options.md
+  s_1c0ff3c1aa50f8::t_adff03cede276a 5,15-18,22-23,28-31,42-43,48,50,52,65-67
+harness/modules/antigravity/native-protocol.md
+  s_1c0ff3c1aa50f8::t_bc6c09a8f30f60 1-67
+harness/modules/client/design.md
+  s_1c0ff3c1aa50f8::t_4d51f86f739aff 11,22,27
+harness/typespec/AGENTS.md
+  s_1c0ff3c1aa50f8::t_b6d30a48f98a7c 22
+scripts/check-boundaries.sh
+  s_1c0ff3c1aa50f8::t_584d8beb24cdd5 14-15,123,232,317-318,330,333-335,338
+scripts/check-consumers.sh
+  s_1c0ff3c1aa50f8::t_71475b59c1c6d9 52,60,102,109,120,124,130-131,136,140,149,199
+scripts/check-removed-cli-surfaces.sh
+  s_1c0ff3c1aa50f8::t_7a5a3be2a30aec 39,41-42,83-85,88-89
+scripts/test-sdk.sh
+  s_1c0ff3c1aa50f8::t_a9fb6a6a23907d 149
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "73f06758e69282f037d129311580054a19dc60a0",
+  "prompts": {},
+  "sessions": {
+    "s_1c0ff3c1aa50f8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a231f6-987e-7511-9416-33dbe9abbe6a",
+        "model": "agy-cli/gemini-4-neon"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

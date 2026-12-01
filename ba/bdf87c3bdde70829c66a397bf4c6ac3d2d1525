@@ -1,0 +1,61 @@
+.golangci.yaml
+  s_1c0ff3c1aa50f8::t_b3e50904e52184 37-44,77-81,103-105
+AGENTS.md
+  s_1c0ff3c1aa50f8::t_e4d56c9f27345f 10
+README.md
+  s_1c0ff3c1aa50f8::t_f07fd9d4da5868 4
+agent/codex/interactions.go
+  s_1c0ff3c1aa50f8::t_d586d5a290fe0a 1100
+client/antigravity/README.md
+  s_1c0ff3c1aa50f8::t_9880903fe5bddc 1-42
+client/antigravity/protocol_test.go
+  s_1c0ff3c1aa50f8::t_29017b4d0b12c2 1-12
+client/claude/README.md
+  s_1c0ff3c1aa50f8::t_8a88dce74c45b4 3,173
+client/claude/scripts/check-managed-consumer.sh
+  s_1c0ff3c1aa50f8::t_cf71a7b407df26 21
+client/codex/README.md
+  s_1c0ff3c1aa50f8::t_133d00bdec901a 5,168
+client/codex/client.go
+  s_1c0ff3c1aa50f8::t_7b1f10cc5b4c9e 625-627,629
+client/codex/id.go
+  s_1c0ff3c1aa50f8::t_7c5b07ac75d9a3 26
+client/codex/scripts/test_ci_checks.py
+  s_1c0ff3c1aa50f8::t_9833d1cd87a387 64-65
+client/codex/tests/componentintegration/testify_transport_test.go
+  s_1c0ff3c1aa50f8::t_18542900fa2480 41,43
+go.mod
+  s_1c0ff3c1aa50f8::t_1784ff6e75f160 3,9-12,21,23,30
+go.sum
+  s_1c0ff3c1aa50f8::t_c440a193244efb 19-20
+internal/replay/tool/process.go
+  s_1c0ff3c1aa50f8::t_d41fb9335c28be 79,82
+mise.toml
+  s_1c0ff3c1aa50f8::t_c9e8376972951c 4-5
+replay/data/builtin/manifest.json
+  s_1c0ff3c1aa50f8::t_fca3aae8cc35f8 23
+replay/internal/native/remote.go
+  s_1c0ff3c1aa50f8::t_3579e93a8fd584 186
+scripts/check-consumers.sh
+  s_1c0ff3c1aa50f8::t_d3054458de50d6 24
+scripts/replay/with-build-checkout.sh
+  s_1c0ff3c1aa50f8::t_9df4698933f1aa 2
+scripts/test-sdk.sh
+  s_1c0ff3c1aa50f8::t_b48497ba45d78e 135
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "babdf87c3bdde70829c66a397bf4c6ac3d2d1525",
+  "prompts": {},
+  "sessions": {
+    "s_1c0ff3c1aa50f8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a231f6-987e-7511-9416-33dbe9abbe6a",
+        "model": "agy-cli/gemini-4-neon"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

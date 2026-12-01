@@ -1,0 +1,30 @@
+harness/index.md
+  s_369966d9a586f4::t_283ac147f82d41 16
+harness/log.md
+  s_369966d9a586f4::t_283ac147f82d41 5-6
+harness/modules/agent/core.tsp
+  s_369966d9a586f4::t_61d794e968830b 44,84-87,89-116,121-146,149-152,183
+harness/modules/agent/design.md
+  s_369966d9a586f4::t_cc544524e68000 10,41,46,122
+harness/modules/agent/session-options.md
+  s_369966d9a586f4::t_554818403f274d 10,16,66
+  s_369966d9a586f4::t_f02abf0b2a233a 19
+harness/modules/agent/provider-matrix.md
+  s_369966d9a586f4::t_f4831930fcf9d8 1-192
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8b34fd7a96250b62b895f72dd518027c33e4365c",
+  "prompts": {},
+  "sessions": {
+    "s_369966d9a586f4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23139-edef-7fe1-802d-4fccf0c48e99",
+        "model": "auto/deepseek-v4.1-flash-1017"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

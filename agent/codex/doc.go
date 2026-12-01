@@ -36,7 +36,13 @@
 //
 // The Core supports permission, form and URL interactions. The experimental API
 // and Tools.Elicitation control the native request_user_input tool independently
-// of MCP elicitation. A nonempty unified
+// of MCP elicitation. EffectiveTools reports the adapter-configured tool switches
+// without reading back effective native tool state: a warm loaded thread may
+// ignore thread/resume config overrides (incoming request_user_input requests
+// are still rejected with elicitation_tool_disabled when Elicitation is false,
+// while RestrictLocal has no runtime interception), and enabling or omitting
+// Tools.Elicitation does not override an ambient config.toml that disables
+// tools.experimental_request_user_input.enabled. A nonempty unified
 // AdditionalSystemPrompt maps to developerInstructions on thread/start and
 // thread/resume; an empty value omits that field, and baseInstructions is never
 // set. The complete field contract is defined in

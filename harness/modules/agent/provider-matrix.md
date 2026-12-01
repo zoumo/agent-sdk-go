@@ -87,8 +87,8 @@ Pi 的 `ToolOptions.Elicitation` 有录制兼容特例：省略时不挂载合�
 | `ShellEnv` | 支持 | 非空返回 `unsupported` | 仅 macOS/Linux 本地 bash，且要求 `!RestrictLocal` |
 | `PermissionPreset` | 支持三档 | 支持三档 | 仅 `fullAccess`；另外两档返回 `unsupported` |
 | `AdditionalDirs` | 非空返回 `unsupported` | 非空返回 `unsupported` | 非空返回 `unsupported` |
-| `ToolOptions.Elicitation = false` | 保证关闭内置提问；原生实验能力决定可请求范围 | 保证关闭 | 保证不挂载扩展 |
-| `ToolOptions.RestrictLocal = true` | 应用原生工具限制，保留 `apply_patch` 可能性 | 应用原生工具限制 | 应用 `--no-tools`；与 `ToolApproval` 同时请求时返回 `unsupported` |
+| `ToolOptions.Elicitation = false` | 下发关闭配置并拦截原生提问请求（返回 `elicitation_tool_disabled`）；原生实验能力决定可请求范围，热恢复已加载 thread 时上游可能忽略 `config` 覆盖，请求开启时不覆盖宿主机 `config.toml` 的关闭项 | 保证关闭 | 保证不挂载扩展 |
+| `ToolOptions.RestrictLocal = true` | 应用原生工具限制，保留 `apply_patch` 可能性；热恢复已加载 thread 时上游可能忽略 `config` 覆盖 | 应用原生工具限制 | 应用 `--no-tools`；与 `ToolApproval` 同时请求时返回 `unsupported` |
 | `TraceContext` | 写入本次请求 envelope，best-effort 传播 | 写入 CLI user frame 前的 trace 环境，best-effort 传播 | 不传播 |
 
 MCP 名称与字段级差异：

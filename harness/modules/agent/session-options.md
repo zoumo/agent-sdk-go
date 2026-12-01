@@ -18,6 +18,8 @@ description: 定义打开、恢复和更新 Session 时的配置合成、原生�
 
 `ToolOptions.RestrictLocal` 默认关闭，保留原生设置。与 `ToolOptions.Elicitation` 独立。请求开启且 adapter 应用了原生限制时，`EffectiveTools.RestrictLocal` 才为 true。`ToolOptions.Elicitation` 关闭时必须保持关闭；请求开启时可以降级，并以 `EffectiveTools.Elicitation` 回报。Pi 在省略 `ToolOptions.Elicitation` 时不挂载合成提问扩展，只有显式 `true` 才启用。生效值为 false 时，若原生仍发出内置提问请求，adapter 返回 `unsupported`，原因为 `elicitation_tool_disabled`（Pi 在未启用时不注册合成提问工具）。权限预设、沙箱、MCP、hook、子 Agent 的工具继承和 CLI 自身文件访问各有独立作用域。
 
+Codex 存在两处允许的原生配置边界：其一，热恢复已在 app-server 内存中加载的 thread 时，上游可能忽略 `thread/resume` 的整份 `config` 覆盖并沿用旧工具配置，此时 `EffectiveTools` 仍按本次请求配置回报（若内置提问仍被触发，适配器会在收到请求时以 `elicitation_tool_disabled` 拒绝；`RestrictLocal` 无运行时拦截）；其二，请求开启或省略 `ToolOptions.Elicitation` 时适配器只下发关闭项、不下发显式开启项，若宿主机 `config.toml` 已关闭 `tools.experimental_request_user_input.enabled`，原生侧可能仍保持关闭而 `EffectiveTools.Elicitation` 报告 `true`。
+
 `AdditionalSystemPrompt` 接受内联 UTF-8 文本，原样保留换行，含 NUL 或编码无效时在派发前返回 `invalid_argument`。空串省略该选项；恢复时省略并不能清除原生已保存的指令。SDK 不解析路径、模板和凭据引用，不合并项目指令文件。改变追加文本需要重新打开或恢复并提供完整文本。原生端决定动态指令的位置及子 Agent 的继承。调用方应保护 Claude 启动参数和 Codex 请求；统一错误、日志和事件须隐藏文本。
 
 ## 进程环境与 shell 环境

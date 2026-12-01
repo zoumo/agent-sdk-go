@@ -2,6 +2,7 @@ package agentcodex_test
 
 import (
 	"context"
+	"encoding/json"
 	"testing"
 	"time"
 
@@ -83,12 +84,29 @@ func TestProviderPreservesExplicitExperimentalAPIFalse(t *testing.T) {
 	assert.True(t, capabilities.Supports(agent.CapabilityPermissionApprovalRequest))
 	assert.True(t, capabilities.Supports(agent.CapabilityElicitationForm))
 	assert.False(t, capabilities.Supports(agent.CapabilityToolElicitation))
+	assert.False(t, capabilities.Supports(agent.CapabilityToolDynamicTools))
+
+	registered := codexDynamicToolOptions(func(context.Context, json.RawMessage) (string, error) {
+		t.Error("disabled connection ran a dynamic tool")
+		return "", nil
+	})
+	resume := agent.ResumeOptions{SessionID: "saved", OpenOptions: registered}
+	_, openErr := provider.Open(ctx, registered)
+	_, resumeErr := provider.Resume(ctx, resume)
+	_, replayErr := provider.ResumeWithReplay(ctx, resume)
+	for _, err := range []error{openErr, resumeErr, replayErr} {
+		var classified *agent.Error
+		require.ErrorAs(t, err, &classified)
+		assert.Equal(t, agent.ErrorUnsupported, classified.Code)
+		assert.Equal(t, agent.ErrorReasonDynamicToolsUnsupported, classified.Reason)
+	}
 
 	session, err := provider.Open(ctx, agent.OpenOptions{Cwd: "/synthetic"})
 	require.NoError(t, err)
 	assert.Equal(t, agent.EffectiveTools{Elicitation: false}, session.EffectiveTools())
 	assert.True(t, session.Capabilities().Supports(agent.CapabilityElicitationForm))
 	assert.False(t, session.Capabilities().Supports(agent.CapabilityToolElicitation))
+	assert.False(t, session.Capabilities().Supports(agent.CapabilityToolDynamicTools))
 	require.NoError(t, session.Close(ctx))
 	require.NoError(t, provider.Stop(ctx))
 }

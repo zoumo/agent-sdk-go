@@ -23,6 +23,8 @@ status: stable
 
 其他版本按所用命令、事件和历史格式核对。SDK 提供的可选扩展单独声明其能力与启用条件。将原生事件纳入[统一事件](../agent/events.md)时，需另行定义映射。
 
+Pi 的外部 MCP 和 Go 工具注册能力见 [Provider 能力矩阵](../agent/provider-matrix.md#c-组会话选项)。
+
 ## 附着历史读取
 
 统一接口 `ResumeWithReplay` 用普通恢复的文件头、工作目录和握手 ID 核实附着。来源证据包含 `sessionId` 和 `cwd`。读取历史时，适配器在同一连接发送一次无 `since` 的 `get_entries`，从响应的 `leafId` 沿 `parentId` 找到显式 null 根，再从根到叶交付记录。结果以 `get_entries_parent_chain` 标明验证方式，保留这次响应的 `leafId`。`leafId: null` 表示空分支。选中路径上的 ID 不唯一、引用缺失、根缺少 `parentId` 或父链成环均使读取失败。[统一恢复合同](../agent/design.md#恢复并读取历史)

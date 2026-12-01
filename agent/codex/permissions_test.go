@@ -32,7 +32,7 @@ func TestNativePermissionsAreScopedToEachOpenAndResume(t *testing.T) {
 		`>{"id":97,"method":"thread/unsubscribe","params":{"threadId":"root-default"}}`,
 		`<{"id":97,"result":{"status":"unsubscribed"}}`,
 	)
-	core := newTestProvider(t, prepareCodexPeerWithExactFrames(t, "passed", nil, frames...))
+	core := newTestProvider(t, prepareCodexPeerWithConfiguredFeature(t, "passed", nil, frames...))
 	t.Cleanup(func() { assert.NoError(t, core.Stop(context.Background())) })
 	_, err := core.Start(ctx)
 	require.NoError(t, err)
@@ -147,7 +147,7 @@ func TestUnifiedPermissionPresetsMapOnOpenAndResume(t *testing.T) {
 			)
 			frames = append(frames, codexCloseFrames(94, "opened")...)
 			frames = append(frames, codexCloseFrames(95, "resumed")...)
-			core := newTestProvider(t, prepareCodexPeerWithExactFrames(t, "passed", nil, frames...))
+			core := newTestProvider(t, prepareCodexPeerWithConfiguredFeature(t, "passed", nil, frames...))
 			_, err := core.Start(ctx)
 			require.NoError(t, err)
 
@@ -198,7 +198,7 @@ func TestResumeRejectsStaleFullAccessSandboxAndCanRetry(t *testing.T) {
 		`<{"id":96,"result":`+codexPermissionResult("thread-a", "on-request", "user", "workspaceWrite")+`}`,
 	)
 	frames = append(frames, codexCloseFrames(97, "thread-a")...)
-	core := newTestProvider(t, prepareCodexPeerWithExactFrames(t, "passed", nil, frames...))
+	core := newTestProvider(t, prepareCodexPeerWithConfiguredFeature(t, "passed", nil, frames...))
 	_, err := core.Start(ctx)
 	require.NoError(t, err)
 

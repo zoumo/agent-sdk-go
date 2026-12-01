@@ -45,7 +45,7 @@ func (s *GoMockSuite) TestRealSDKStdio() {
 	} {
 		s.Run(tc.name, func() {
 			fs := mockFrames(
-				`c2s {"id":101,"method":"initialize","params":{"clientInfo":{"name":"mock-consumer","version":"1"}}}`,
+				`c2s {"id":101,"method":"initialize","params":{"clientInfo":{"name":"mock-consumer","version":"1"},"capabilities":{"experimentalApi":true}}}`,
 				`s2c {"id":101,"result":{"userAgent":"synthetic","codexHome":"/synthetic","platformFamily":"unix","platformOs":"linux"}}`,
 				`c2s {"method":"initialized"}`,
 				`c2s {"id":100,"method":"thread/start","params":{}}`,
@@ -80,7 +80,7 @@ func (s *GoMockSuite) TestSDKCancellationAndFault() {
 	for _, fault := range []string{"late response", "RPC failure", "disconnect"} {
 		s.Run(fault, func() {
 			fs := mockFrames(
-				`c2s {"id":101,"method":"initialize","params":{"clientInfo":{"name":"mock-consumer","version":"1"}}}`,
+				`c2s {"id":101,"method":"initialize","params":{"clientInfo":{"name":"mock-consumer","version":"1"},"capabilities":{"experimentalApi":true}}}`,
 				`s2c {"id":101,"result":{"userAgent":"synthetic","codexHome":"/synthetic","platformFamily":"unix","platformOs":"linux"}}`,
 				`c2s {"method":"initialized"}`,
 				`c2s {"id":102,"method":"synthetic/fault"}`)

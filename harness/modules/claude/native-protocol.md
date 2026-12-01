@@ -23,6 +23,12 @@ Claude Code 通过 stdio 交换 stream-json 消息。SDK 手工维护消息、�
 
 原生客户端提供本地 stdio 输入、权限与问题回答、MCP elicitation、模型与思考设置及本地历史读取。未知信封和未知字段保留原始 JSON。新增控制操作须单独定义请求、响应和回答权限。成员归属、统一事件和回答引用由 [Claude adapter](design.md) 解释。
 
+## SDK MCP 控制请求
+
+Claude 在 `control_request` 的 `mcp_message` 中携带 `server_name` 和内层 JSON-RPC `message`。宿主通过原始 `ReplyMCP` 应答。外层 `control_response` 使用原控制请求 ID，`response.mcp_response` 携带内层成功或错误和原 JSON-RPC ID。Claude 也把 `notifications/initialized` 包装为原生请求，宿主用同一外层句柄确认。
+
+SDK MCP 运行时回调可在 claim 完成前服务已注册的 server。原生端取消仍在运行的请求时，立即取消回调的 context。标记为回放的 SDK MCP 控制不授予运行时回调权限。[SDK MCP 固定材料验收](../../acceptance/validation-cases.md#输入工具审批与问答)
+
 ## 升级验收
 
 登记来源版本或提交、原始字节摘要和许可。逐项比较消息方向、必需字段、判别值、嵌套及大小写变化，用独立合成样例覆盖已知和未知消息。分别核对最低支持版本的启动条件、录制中的控制交互和真实 CLI 接点。沿用来源的材料须符合其许可。[测试分层](../../principles/testing.md)

@@ -156,6 +156,8 @@ func TestAgentCodexProtocolPeer(t *testing.T) {
 			replyProtocolPeer(message.ID, `{"userAgent":"synthetic","codexHome":"/synthetic","platformFamily":"unix","platformOs":"linux"}`)
 			fmt.Fprintln(os.Stdout, `{"method":"initialized"}`)
 		case "initialized":
+		case "config/read":
+			replyProtocolPeer(message.ID, configuredCodexFeature)
 		case "thread/start":
 			if mode == "mcp-snapshot" {
 				holdCodexMCPPeerRequest(os.Getenv(codexMCPPeerGateDir), "start", message.Params)

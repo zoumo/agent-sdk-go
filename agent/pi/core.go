@@ -305,6 +305,8 @@ func validateOptions(o agent.OpenOptions) error {
 		preset = agent.DefaultPermissionPreset
 	}
 	switch {
+	case len(o.DynamicTools) > 0:
+		return unsupported(agent.ErrorReasonDynamicToolsUnsupported, "Pi does not support Go dynamic tools")
 	case preset != agent.PermissionPresetFullAccess:
 		return unsupported("permission_preset_unsupported", "Pi supports only fullAccess")
 	case len(o.AdditionalDirs) > 0:

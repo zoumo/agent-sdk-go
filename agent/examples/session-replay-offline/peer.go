@@ -107,6 +107,8 @@ func servePeer(mode string) error {
 			result = `{"userAgent":"synthetic/only","codexHome":"/synthetic","platformFamily":"unix","platformOs":"linux"}`
 		case "initialized":
 			continue
+		case "config/read":
+			result = `{"config":{"features":null},"origins":{}}`
 		case "thread/resume":
 			result = `{"itemsBackwardsCursor":` + cursor + `,"thread":` + thread + `,"approvalPolicy":"never","approvalsReviewer":"user","cwd":"/synthetic","model":"synthetic","modelProvider":"synthetic","sandbox":{"type":"dangerFullAccess"}}`
 		case "thread/read":

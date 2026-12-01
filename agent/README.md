@@ -112,6 +112,25 @@ must keep the tool disabled. Pi mounts its synthetic question extension only
 when the field is explicitly true.
 [Mappings and limits](../harness/modules/agent/session-options.md#本地工具与追加指令)
 
+## Application-hosted tools
+
+Set `OpenOptions.DynamicTools` to register Go handlers for one session. Each
+entry supplies a name, description, JSON object schema, and handler. Check
+`Capabilities.Supports(agent.CapabilityToolDynamicTools)` for support.
+
+Claude uses a session-local SDK MCP server. Codex uses an app-server namespace
+and enables `experimentalApi` by default. If you disable `experimentalApi`,
+Codex rejects a non-empty tool list before it creates or resumes the thread.
+Resend the original Codex definitions and bind handlers again when you resume.
+Open a new Codex thread to change the definitions.
+
+Keep handlers responsive to the native request context and enforce business
+authorization in the handler. Return text for the model. On failure, return a
+model-safe explanation along with the Go error.
+
+For Pi, register options under `OpenOptions.MCPServers`. Antigravity CLI uses
+ACP session `mcpServers`. [DynamicTools contract and provider mappings](../harness/modules/agent/session-options.md#会话级-dynamictools)
+
 ## Additional system prompt
 
 Set `OpenOptions.AdditionalSystemPrompt` to add text to the native system

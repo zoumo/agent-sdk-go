@@ -3,6 +3,7 @@ package agentcodex_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"testing"
 	"time"
@@ -345,7 +346,7 @@ func prepareCodexPeerWithFrameDelays(
 	for index, frame := range frames {
 		withDefaults[index] = expectDefaultCodexPermissions(t, frame)
 	}
-	return prepareCodexPeerWithExactFrames(t, wantStatus, delays, withDefaults...)
+	return prepareCodexPeerWithConfiguredFeature(t, wantStatus, delays, withDefaults...)
 }
 
 // expectDefaultCodexPermissions adds the fixed unified defaults to fixtures
@@ -384,6 +385,43 @@ func withDefaultCodexPermissionParams(t *testing.T, data json.RawMessage) json.R
 	require.NoError(t, err)
 	return expected
 }
+
+// Most synthetic scenarios focus on settings other than the feature default.
+// Give those peers an explicit native value and keep strict matching of the
+// thread requests they already describe.
+func prepareCodexPeerWithConfiguredFeature(
+	t *testing.T,
+	wantStatus string,
+	delays map[int]time.Duration,
+	frames ...string,
+) *mocktest.Session {
+	t.Helper()
+	expanded := make([]string, 0, len(frames))
+	expandedDelays := make(map[int]time.Duration, len(delays))
+	for index, frame := range frames {
+		if frame[0] == '>' {
+			var request struct {
+				Method string
+				Params struct{ Cwd string }
+			}
+			require.NoError(t, json.Unmarshal([]byte(frame[1:]), &request))
+			if request.Method == "thread/start" || request.Method == "thread/resume" {
+				id := 10000 + index
+				expanded = append(expanded,
+					fmt.Sprintf(`>{"id":%d,"method":"config/read","params":{"cwd":%q}}`, id, request.Params.Cwd),
+					fmt.Sprintf(`<{"id":%d,"result":%s}`, id, configuredCodexFeature),
+				)
+			}
+		}
+		if delay := delays[index]; delay != 0 {
+			expandedDelays[len(expanded)] = delay
+		}
+		expanded = append(expanded, frame)
+	}
+	return prepareCodexPeerWithExactFrames(t, wantStatus, expandedDelays, expanded...)
+}
+
+const configuredCodexFeature = `{"config":{"features":{"multi_agent_v2":false}},"origins":{}}`
 
 func prepareCodexPeerWithExactFrames(
 	t *testing.T,

@@ -1,0 +1,69 @@
+agent/README.md
+  s_c186c9b3ea4d7e::t_cdd9382e91423e 115-133
+agent/codex/core.go
+  s_c186c9b3ea4d7e::t_a187b410f10daa 32-33,47-49,51-53,56,142,149-150,171,186,232,239,283,311,331-332,342,345,357,403-411
+  s_c186c9b3ea4d7e::t_69ed69460801b9 29-31
+harness/modules/agent/core.tsp
+  s_c186c9b3ea4d7e::t_cdd9382e91423e 187-188
+agent/codex/config_internal_test.go
+  s_c186c9b3ea4d7e::t_4f460706e00f7a 113,126-138
+agent/codex/dynamic_tools_integration_test.go
+  s_c186c9b3ea4d7e::t_6163fea63e0985 291-292,353-359,361-366,368-372,374-376,379-381
+  s_c186c9b3ea4d7e::t_87bf0b39399a47 32,85-86,92,106,116,122,144,146,183-184,189,261,263-264,267-269,273-275,277-290,296-297,313,315,317-318,320-324,326-328,330-331,333,335-341,343-345,349-351
+  s_c186c9b3ea4d7e::t_227a3296b72d13 1-31,33-84,87-91,93-105,107-115,117-121,123-143,145,147-182,185-188,190-260,262,265-266,270-272,276,293-295,314,316,319,325,329,332,334,342,346,352,360,367,373,377-378,382
+  s_c186c9b3ea4d7e::t_cdd9382e91423e 298-312,347-348
+client/codex/client.go
+  s_c186c9b3ea4d7e::t_a187b410f10daa 115-125,127
+harness/acceptance/validation-cases.md
+  s_c186c9b3ea4d7e::t_cdd9382e91423e 142-143
+agent/codex/session.go
+  s_c186c9b3ea4d7e::t_a187b410f10daa 46-47,54,65,106,357-359,363-364,366-369,376-378
+client/codex/tests/componentintegration/initialize_capabilities_test.go
+  s_c186c9b3ea4d7e::t_5a58d87da4c47f 1-99
+client/codex/README.md
+  s_c186c9b3ea4d7e::t_cdd9382e91423e 9-13
+harness/modules/agent/provider-matrix.md
+  s_c186c9b3ea4d7e::t_cdd9382e91423e 66,93,145
+harness/modules/codex/native-protocol.md
+  s_c186c9b3ea4d7e::t_cdd9382e91423e 22-25
+harness/log.md
+  s_c186c9b3ea4d7e::t_cdd9382e91423e 5-6
+client/codex/tests/componentintegration/remote_contract_test.go
+  s_c186c9b3ea4d7e::t_d7d2ece24aa5eb 43,155
+agent/codex/features_test.go
+  s_c186c9b3ea4d7e::t_227a3296b72d13 5,87-102,109
+client/codex/tests/componentintegration/client_contract_test.go
+  s_c186c9b3ea4d7e::t_360d4dcb8bf2ad 229-238,241
+harness/modules/agent/session-options.md
+  s_c186c9b3ea4d7e::t_cdd9382e91423e 54-57
+agent/codex/dynamic_tools.go
+  s_c186c9b3ea4d7e::t_133d143f729539 1-142
+client/codex/tests/componentintegration/mock_cli_test.go
+  s_c186c9b3ea4d7e::t_477595d0e22090 52
+client/codex/tests/simulation/flow_test.go
+  s_c186c9b3ea4d7e::t_0a7ac9609e8814 121
+client/tests/componentintegration/replay/sdk_eof_test.go
+  s_c186c9b3ea4d7e::t_a81ad56c41b465 39
+internal/testsupport/codex/replay/mock_test.go
+  s_c186c9b3ea4d7e::t_063582e284c467 48,83
+internal/testsupport/codex/replay/root_test.go
+  s_c186c9b3ea4d7e::t_73d02f435b1e2f 44
+internal/testsupport/codex/testdata/integration/lifecycle.jsonl
+  s_c186c9b3ea4d7e::t_eca3e36d22be67 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f9816d0b18eaab0e1d41c727650d5dcc73409861",
+  "prompts": {},
+  "sessions": {
+    "s_c186c9b3ea4d7e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23259-fcc8-7072-b32b-7974f4c23069",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

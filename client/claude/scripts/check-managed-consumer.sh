@@ -63,6 +63,18 @@ directory = pathlib.Path(download["Dir"]).resolve()
 assert directory.is_relative_to(pathlib.Path(cache).resolve()), directory
 text = (directory / "client/claude/README.md").read_text()
 code = text.split("```go\n", 1)[1].split("```", 1)[0]
+target = pathlib.Path("docs/claude")
+target.mkdir(parents=True)
+(target / "main.go").write_text(code)
+checked = code
+if "## Go: configuration," in text:
+    section = text.split("## Go: configuration,", 1)[1]
+    comparison_code = section.split("```go\n", 1)[1].split("```", 1)[0]
+    pathlib.Path("comparison.go").write_text(
+        'package consumer\nimport ("context"; "fmt"; "encoding/json"; claude "github.com/zoumo/agent-sdk-go/client/claude")\n'
+        + comparison_code
+    )
+    checked = code + "\n" + comparison_code
 for symbol in (
     "Handle().Answer",
     "Handle().Input()",
@@ -71,10 +83,7 @@ for symbol in (
     "Observation.Reason",
     "Stream.Delta",
 ):
-    assert symbol in code, f"Claude README snippet missing {symbol}"
-target = pathlib.Path("docs/claude")
-target.mkdir(parents=True)
-(target / "main.go").write_text(code)
+    assert symbol in checked, f"Claude README snippet missing {symbol}"
 PYDOC
 go get "$module@$version"
 go mod tidy

@@ -15,10 +15,10 @@ _Avoid_: 任务、单次执行、Turn（指整个 Session 时）
 **Session configuration（会话配置）**: 统一层可在打开、恢复（`SessionConfig`）或运行时（`ConfigChange`，配置 ID 仅限 `model` 和 `effort`）传递的主 Session 模型与推理强度。
 _Avoid_: 全部原生 Session 配置、权限设置、跨 provider 思考预算
 
-**Process environment（Core 进程环境）**: 构造 Core 时选择的 Codex app-server、Claude CLI 或 Pi 进程基础子进程环境。`nil` 继承当前进程，非 `nil` 整体替换；Claude 与 Pi 的 Session 级覆盖另由 `ProcessEnv` 表达。见[进程环境与 shell 环境](harness/modules/agent/session-options.md#进程环境与-shell-环境)。
+**Process environment（Core 进程环境）**: 构造 Core 时配置的子进程环境。Codex app-server 与 Claude CLI 以 `Env` 作为完整基底：`nil` 继承当前宿主进程环境，非 `nil`（含显式空切片）整体替换基底；Pi 始终先继承当前宿主进程环境，再依次叠加 `Core.Env` 与 Session `ProcessEnv`，因此 Pi 的 `Core.Env` 是叠加层而非白名单，即使非 `nil` 也不会移除未列出的宿主环境变量（包括宿主凭据）。Claude 与 Pi 的 Session 级覆盖另由 `ProcessEnv` 表达。见[进程环境与 shell 环境](harness/modules/agent/session-options.md#进程环境与-shell-环境)。
 _Avoid_: ShellEnv、全部 Session 配置
 
-**Session process environment（Session 进程环境，`ProcessEnv`）**: Claude 与 Pi Session 各自独占进程的 additive、set-only 环境 overlay，以 Core 进程环境为基底在 `Open`/`Resume` 时合成并影响该进程及其子进程。Codex 共享 app-server，不支持 Session 级 `ProcessEnv`。见[打开与恢复配置](harness/modules/agent/design.md#打开与恢复配置)。
+**Session process environment（Session 进程环境，`ProcessEnv`）**: Claude 与 Pi Session 各自独占进程的 additive、set-only 环境 overlay，在 `Open`/`Resume` 时合成并影响该进程及其子进程（Claude 叠加在 Core 完整基底之上；Pi 叠加在宿主进程环境与 `Core.Env` 之上）。Codex 共享 app-server，不支持 Session 级 `ProcessEnv`。见[打开与恢复配置](harness/modules/agent/design.md#打开与恢复配置)。
 _Avoid_: ShellEnv、per-prompt env、Codex app-server 环境
 
 **Session shell environment（Session shell 环境，`ShellEnv`）**: Session 创建或恢复时声明的 additive、set-only 环境覆盖，只影响 provider 启动的 shell / unified-exec 类子进程。Codex 支持；Pi 在 macOS/Linux 且未禁用本地工具时通过会话扩展作用于 bash 工具；Claude 因无 shell-only 入口而明确不支持。见[打开与恢复配置](harness/modules/agent/design.md#打开与恢复配置)。

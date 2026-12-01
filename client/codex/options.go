@@ -30,6 +30,7 @@ type Limits struct {
 	ActiveRequests int
 	// RequestIdentities bounds distinct request identities retained for this connection.
 	// Exhaustion fails explicitly; terminal/replayed requests never regain authority.
+	// Use Client.Diagnostics to monitor the remaining capacity.
 	RequestIdentities int
 	// RequestQueue bounds queued server requests, including terminal unread ones.
 	RequestQueue int
@@ -118,12 +119,19 @@ type StreamTransport struct {
 }
 
 // DiagnosticSnapshot never contains the child's raw stderr or wire payloads.
-// Tail is a bounded sequence of redaction markers. Counters saturate at uint64 max.
+// Tail is a bounded sequence of redaction markers. The uint64 counters saturate.
 type DiagnosticSnapshot struct {
 	StderrBytes        uint64
 	UnmatchedResponses uint64
 	Notifications      uint64
 	Tail               string
+
+	// RequestIdentitiesUsed counts distinct server request identities admitted
+	// over this connection's lifetime, including terminal requests. Exact
+	// replays do not increase it. The final count is available after close.
+	RequestIdentitiesUsed int
+	// RequestIdentitiesLimit is the effective Limits.RequestIdentities.
+	RequestIdentitiesLimit int
 }
 
 // RemoteOptions selects one explicitly authenticated WebSocket endpoint. URL

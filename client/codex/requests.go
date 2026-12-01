@@ -364,6 +364,7 @@ func (c *Client) receiveRequest(id ID, method string, params json.RawMessage, ra
 	r.ctx, r.cancel = context.WithCancel(context.Background())
 	c.reverse[id] = r
 	c.requestHistory[key] = r
+	c.diag.RequestIdentitiesUsed = len(c.requestHistory)
 	r.owner = c.requestOwnerLocked(r.threadID)
 	c.deliverRequestLocked(r, params, raw)
 	return nil

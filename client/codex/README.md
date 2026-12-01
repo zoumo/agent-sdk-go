@@ -160,6 +160,12 @@ Each WebSocket text message carries one JSON envelope. There is no automatic rec
 
 Context cancellation cancels only local waiting and never retries automatically. `CallError` reports `NotSent`, `OutcomeUnknown`, or `Responded` with `*RPCError` (reflected bearer tokens are redacted in remote diagnostics). `DefaultLimits()` bounds per-connection resources (8 MiB frames, 32 outbound frames, 128 pending calls/active requests, 32 owners, 4096 request identities, 64 KiB redacted stderr tail, 30s call / 10s write / 2s shutdown). [Error semantics](../../harness/modules/client/session.md#interface-错误语义) · [Event delivery and limits](../../harness/modules/client/session.md#delivery-event-delivery)
 
+### Rotate a shared connection before it runs out of request identities
+
+Read `Client.Diagnostics()` and subtract `RequestIdentitiesUsed` from `RequestIdentitiesLimit`. The used count includes requests that have already been answered or resolved. Exact replays use no additional capacity. If you try to answer a replay of an answered request, the handle returns `ErrRequestAnswered`. Once the count reaches the limit, the next distinct request closes the connection and its sessions with `ErrRequestOverflow`.
+
+When the remaining capacity reaches a threshold you choose, create a fresh `Client` and pass it to `codex.Open` for new sessions. Leave room for bursts and for requests from sessions still on the old connection. Those sessions and their answer handles stay on that connection. Close the old client after its sessions finish and are closed. With the unified adapter, read diagnostics through `Core.NativeClient()`, start a separate Core for new sessions, and stop the old Core after its sessions finish and are closed.
+
 ## Native resume and history queries
 
 Resume a Session with `codex.Open(ctx, codex.SessionOptions{Client: client, Resume: &types.ThreadResumeParams{ThreadID: savedID}})`. `ResumeResponse()` retains the native response; saved turns do not enter `Receive` or grant answer authority. Low-level `Client.ResumeThread` and `Client.UnsubscribeThread` remain available.

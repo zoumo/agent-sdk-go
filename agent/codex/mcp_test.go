@@ -185,6 +185,23 @@ func TestProviderRejectsInvalidMCPServersBeforeThreadRPC(t *testing.T) {
 		})
 	}
 
+	missingFile := agent.OpenOptions{
+		Cwd: "/synthetic",
+		MCPServers: []mcp.Server{{
+			Name:      "local",
+			Transport: mcp.TransportStdio,
+			Command:   "fixture-mcp",
+			EnvFrom:   []mcp.ImportSource{{FileRef: &mcp.FileRef{Path: "missing.env"}}},
+		}},
+		MCPFiles: os.DirFS(t.TempDir()),
+	}
+	_, err = provider.Open(ctx, missingFile)
+	require.Error(t, err)
+	assert.Equal(t, agent.ErrorInvalidArgument, agent.CodeOf(err))
+	_, err = provider.Resume(ctx, agent.ResumeOptions{SessionID: "root-resume", OpenOptions: missingFile})
+	require.Error(t, err)
+	assert.Equal(t, agent.ErrorInvalidArgument, agent.CodeOf(err))
+
 	session, err := provider.Open(ctx, agent.OpenOptions{Cwd: "/synthetic"})
 	require.NoError(t, err)
 	closeSessionOnCleanup(t, session)

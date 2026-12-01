@@ -164,6 +164,8 @@ func openCodexConfigConcurrencyPeer(t *testing.T, ctx context.Context, hold bool
 				err = send(frame.ID, `{"userAgent":"synthetic","codexHome":"/synthetic","platformFamily":"unix","platformOs":"linux"}`, false)
 			case "initialized":
 				continue
+			case "config/read":
+				err = send(frame.ID, configuredCodexFeature, false)
 			case "thread/start":
 				err = send(frame.ID, codexThreadStartResult("config-concurrency"), false)
 			case "thread/settings/update":

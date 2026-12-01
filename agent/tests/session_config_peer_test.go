@@ -96,6 +96,13 @@ func agentExecutionPeer(provider, scenario string) (err error) {
 					return err
 				}
 			case "initialized":
+			case "config/read":
+				if err := encoder.Encode(map[string]any{
+					"id":     frame.ID,
+					"result": json.RawMessage(`{"config":{"features":{"multi_agent_v2":false}},"origins":{}}`),
+				}); err != nil {
+					return err
+				}
 			case "thread/start":
 				if scenario == agentExecutionResume {
 					return errors.New("resume scenario used thread/start")

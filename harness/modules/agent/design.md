@@ -7,7 +7,7 @@ status: stable
 
 # 统一 Agent 的 Core 与 Session
 
-调用方选择 Codex、Claude 或 Pi 适配器，构造并启动一个 Core，再用它新建或恢复主 Session。Session 交付实时事件，接收输入并回答原生请求。每次操作只报告当时能够确认的结果。[Core 与 Session 接口和回执](core.tsp) · [实时事件](events.md)
+调用方选择 Codex、Claude 或 Pi 适配器，构造并启动一个 Core，再用它新建或恢复主 Session。Session 交付实时事件，接收输入并回答原生请求。每次操作只报告当时能够确认的结果。[Core 与 Session 接口和回执](core.tsp) · [Provider 能力矩阵](provider-matrix.md) · [实时事件](events.md)
 
 ## 分层与依赖
 
@@ -38,12 +38,12 @@ Core 在构造时固定调用方提供的配置和基础能力。后续修改传
 
 ### 打开与恢复配置
 
-`Open` 和 `Resume` 均要求显式的绝对工作目录。每次调用独立应用本次配置。适配器在产生原生副作用前拒绝已知无法支持的选项；Session 返回实际能力与生效的功能。配置类型见[Core 合同](core.tsp)，各项的校验、合成及生效边界见[Session 配置与提交追踪](session-options.md)。
+`Open` 和 `Resume` 均要求显式的绝对工作目录。每次调用独立应用本次配置。适配器在产生原生副作用前拒绝已知无法支持的选项；Session 返回本次附着的实际能力快照与生效工具。配置类型见[Core 合同](core.tsp)，各项的校验、合成及生效边界见[Session 配置与提交追踪](session-options.md)，各 Provider 的取值见[Provider 能力矩阵](provider-matrix.md)。
 
 - **环境。** Core 环境作用于共享进程或 Session 子进程的基底。`ProcessEnv` 只对该 Session 独占的进程及其子进程生效，Claude 和 Pi 支持，使用共享 app-server 的 Codex 拒绝非空值。`ShellEnv` 只对模型启动的 shell 生效；Codex 支持，Pi 在 macOS/Linux 的本地 bash 工具启用时支持，Claude 拒绝非空值。单次 prompt 可以携带追踪上下文，不能借此扩大进程环境作用域。
 - **追加指令。** `AdditionalSystemPrompt` 提供原样追加到原生指令后的内联文本。文本须为合法 UTF-8 且不含 NUL。空串省略，恢复时需要调用方再次提供。Codex 使用 developer instructions，Claude 使用 append-system-prompt，Pi 在启动其 Session 进程时传入追加文本。调用方不应依赖它传递秘密。
 - **外部 MCP。** 每次打开或恢复时由调用方交付最终列表。服务名在列表内唯一，统一入口通过 stdio 或 Streamable HTTP 声明服务；适配器在本次会话的文件读取范围内解析文件来源。无法表达的字段需在连接或启动前拒绝。成功打开 Session 不证明服务已连接、认证或具备某个工具。
-- **功能。** `AgentQuestions` 关闭时必须保持关闭；请求开启时以 `EffectiveFeatures` 为准。`RestrictLocalTools` 默认关闭；开启时，Claude 禁用选定的文件与 shell 工具，Codex 关闭 shell、图像查看和生成工具，Pi 禁用本地工具。Codex 仍可能保留 `apply_patch`。生效值描述已应用的原生工具配置，不能代替权限预设、操作系统隔离或工具发现。
+- **工具软开关。** `ToolOptions.Elicitation` 关闭时必须保持关闭；请求开启时以 `EffectiveTools.Elicitation` 为准。Pi 在省略该字段时不挂载合成提问扩展，只有显式启用才挂载。`ToolOptions.RestrictLocal` 默认关闭；请求开启时可以降级为 false，并以 `EffectiveTools.RestrictLocal` 回报。Claude 启用限制时禁用选定的文件与 shell 工具，Codex 关闭 shell、图像查看和生成工具，Pi 禁用本地工具。Codex 仍可能保留 `apply_patch`。生效值描述已应用的原生工具配置，不能代替权限预设、操作系统隔离或工具发现。
 - **模型与推理强度。** `model`、`effort` 的非空值按原生字面值请求，空值沿用原生默认或恢复语义。每次打开或恢复均须明确请求需要的覆盖。原生拒绝时保留拒绝原因，不自动降级。
 
 ### 权限预设
@@ -119,7 +119,7 @@ Session 身份在 `Open` 或 `Resume` 返回前确认，此后在本次附着期
 
 ## 能力接口
 
-`Start` 报告 Core 的基础能力；Session 给出本次打开后实际可用的能力和生效功能。调用方通过可选的归档、配置或上下文注入操作访问相应能力。缺失的能力或本次原生环境不支持的操作须明确报告。
+`Start` 报告 Core 的基础能力；Session 给出本次打开后实际可用的能力快照和 `EffectiveTools`。能力按 `prompt`、`permissions`、`elicitation`、`tools`、`injectEnv`、`workspace`、`trace` 七域表达，Session 快照只能收窄 Core 快照。调用方通过可选的归档、配置或上下文注入操作访问相应能力。缺失的能力或本次原生环境不支持的操作须明确报告。完整的能力分工和 Provider 取值见[Provider 能力矩阵](provider-matrix.md)。
 
 支持 `SetConfig` 的 Session 每次只接收一个 `model` 或 `effort` 更新和一个非空值。重复请求仍须独立派发。回执只表明原生是否接受；调用方需要多项顺序更新时须自行串行提交。Codex 使用 thread settings，须具备相应实验能力。Claude 使用 `set_model` 或在读取当前设置后仅更新 effort 对应项。Pi 的模型更新须有明确 provider；effort 更新后还核对 Pi 报告的实际 thinking level。
 

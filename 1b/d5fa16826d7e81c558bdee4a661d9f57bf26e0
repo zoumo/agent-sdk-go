@@ -1,0 +1,25 @@
+agent/pi/core.go
+  s_ddfbd414aec6d9::t_d28c6f32c99a16 249
+harness/modules/agent/provider-matrix.md
+  s_ddfbd414aec6d9::t_ff29a12d93a3e4 62,67,78-79,134,139,141,145,166,168,176,181,185,187-189
+agent/options.go
+  s_ddfbd414aec6d9::t_ff29a12d93a3e4 14-16
+harness/modules/agent/session-options.md
+  s_ddfbd414aec6d9::t_ff29a12d93a3e4 19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1bd5fa16826d7e81c558bdee4a661d9f57bf26e0",
+  "prompts": {},
+  "sessions": {
+    "s_ddfbd414aec6d9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2318b-7207-7f92-ab4c-adb34a76c8a6",
+        "model": "agy-cli/gemini-4-neon"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

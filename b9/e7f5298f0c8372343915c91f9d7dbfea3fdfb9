@@ -1,0 +1,27 @@
+harness/modules/claude/design.md
+  s_be90f8d680785e::t_1665ff426fceca 59
+agent/claude/history_test.go
+  s_be90f8d680785e::t_7a9d8308762714 381
+  s_be90f8d680785e::t_08ee676d79c3a3 185,363-380,382-393,395-400,403,408
+  s_be90f8d680785e::t_1665ff426fceca 80,91-95,170,173-174,184,198,200-210,215,219,221-223,394
+  s_be90f8d680785e::t_15d9f95c93067d 177-180,186-187
+agent/claude/history.go
+  s_be90f8d680785e::t_c2e2726b62866e 48-51,106-108,110-112,114,116-118,122,126,128-129,133,137,142,146-149,151-155,157-159,172-175,177-178,181-182,186-187,196-198
+  s_be90f8d680785e::t_1665ff426fceca 77,105,109,150,156,164,191,195
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b9e7f5298f0c8372343915c91f9d7dbfea3fdfb9",
+  "prompts": {},
+  "sessions": {
+    "s_be90f8d680785e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a232cb-a281-7373-8bf5-940ef4405805",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

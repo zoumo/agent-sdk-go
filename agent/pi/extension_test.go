@@ -49,15 +49,15 @@ func TestSessionExtensionCleanup(t *testing.T) {
 			capabilities, err := core.Start(ctx)
 			require.NoError(t, err)
 			t.Cleanup(func() { _ = core.Stop(context.Background()) })
-			require.True(t, capabilities.Supports(agent.CapabilityProcessEnv))
-			require.True(t, capabilities.Supports(agent.CapabilityShellEnv))
+			require.True(t, capabilities.Supports(agent.CapabilityInjectEnvProcess))
+			require.True(t, capabilities.Supports(agent.CapabilityInjectEnvShell))
 			options := agent.OpenOptions{
 				Cwd: root, ProcessEnv: map[string]string{"SDK_PI_PROBE_PROCESS": "session"},
 				ShellEnv: map[string]string{"SDK_PI_PROBE_SHELL": "only-shell"},
 			}
 			var specific agentpi.SessionOptions
 			if outcome == "combined" {
-				options.Features.AgentQuestions = new(true)
+				options.Tools.Elicitation = new(true)
 				options.MCPServers = []mcp.Server{{Name: "local", Transport: mcp.TransportStdio, Command: "fixture-mcp"}}
 				specific = agentpi.SessionOptions{ToolApproval: true, InteractionTimeout: 2 * time.Second}
 			}
@@ -70,10 +70,13 @@ func TestSessionExtensionCleanup(t *testing.T) {
 			default:
 				require.NoError(t, err)
 				t.Cleanup(func() { _ = s.Close(context.Background()) })
-				require.True(t, s.Capabilities().Supports(agent.CapabilityShellEnv))
+				require.True(t, s.Capabilities().Supports(agent.CapabilityInjectEnvShell))
 				if outcome == "combined" {
 					require.Implements(t, (*agent.Injector)(nil), s)
-					require.True(t, s.EffectiveFeatures().AgentQuestions)
+					require.True(t, s.EffectiveTools().Elicitation)
+					require.True(t, s.Capabilities().Supports(agent.CapabilityPermissionApprovalRequest))
+					require.True(t, s.Capabilities().Supports(agent.CapabilityElicitationForm))
+					require.True(t, s.Capabilities().Supports(agent.CapabilityToolElicitation))
 				}
 				if outcome == "close" || outcome == "combined" || outcome == "alias" {
 					files, err := filepath.Glob(filepath.Join(root, "agent-sdk-pi-*", "session.ts"))
@@ -105,7 +108,7 @@ func TestRestrictedSessionRejectsShellEnv(t *testing.T) {
 	require.NoError(t, err)
 	_, err = core.Open(ctx, agent.OpenOptions{
 		Cwd: t.TempDir(), ShellEnv: map[string]string{"SDK_PI_PROBE_SHELL": "only-shell"},
-		Features: agent.Features{RestrictLocalTools: true},
+		Tools: agent.ToolOptions{RestrictLocal: true},
 	})
 	require.Equal(t, agent.ErrorUnsupported, agent.CodeOf(err))
 	require.NoError(t, core.Stop(ctx))
@@ -149,7 +152,7 @@ func runExtensionPeer(outcome string) error {
 		MCPServers           []struct{ Name string } `json:"mcpServers"`
 		Inject               bool                    `json:"inject"`
 		ToolApproval         bool                    `json:"toolApproval"`
-		AgentQuestions       bool                    `json:"agentQuestions"`
+		Elicitation          bool                    `json:"agentQuestions"`
 		InteractionTimeoutMS int64                   `json:"interactionTimeoutMs"`
 	}
 	if err := json.Unmarshal(data, &config); err != nil || config.ShellEnv["SDK_PI_PROBE_SHELL"] != "only-shell" {
@@ -157,7 +160,7 @@ func runExtensionPeer(outcome string) error {
 	}
 	if outcome == "combined" &&
 		(len(config.MCPServers) != 1 || config.MCPServers[0].Name != "local" ||
-			!config.Inject || !config.ToolApproval || !config.AgentQuestions || config.InteractionTimeoutMS != 2000 ||
+			!config.Inject || !config.ToolApproval || !config.Elicitation || config.InteractionTimeoutMS != 2000 ||
 			!slices.Contains(os.Args, "builtin:mcp")) {
 		return errors.New("the private config did not carry all requested extension settings")
 	}

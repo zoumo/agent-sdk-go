@@ -108,7 +108,7 @@ func TestTraceStartOrSteerSynthetic(t *testing.T) {
 			require.NoError(t, err)
 			session, err := provider.Open(ctx, agent.OpenOptions{Cwd: cwd})
 			require.NoError(t, err)
-			assert.True(t, session.Capabilities().Supports(agent.CapabilityPromptTrace))
+			assert.True(t, session.Capabilities().Supports(agent.CapabilityTracePrompt))
 			t.Cleanup(func() { assert.NoError(t, session.Close(context.Background())) })
 			_, err = session.StartOrSteer(ctx, agent.Input{})
 			require.Error(t, err)

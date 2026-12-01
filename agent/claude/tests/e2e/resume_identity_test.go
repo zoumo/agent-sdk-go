@@ -39,7 +39,7 @@ func TestUnifiedResumeIdentityWithoutInput(t *testing.T) {
 	_, err = provider.Start(ctx)
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, provider.Stop(context.Background())) })
-	session, err := provider.Resume(ctx, agent.ResumeOptions{SessionID: id, OpenOptions: agent.OpenOptions{Cwd: cwd, Config: agent.SessionConfig{Model: "auto/deepseek-v4.1-flash-1017"}, Features: agent.Features{RestrictLocalTools: true}}})
+	session, err := provider.Resume(ctx, agent.ResumeOptions{SessionID: id, OpenOptions: agent.OpenOptions{Cwd: cwd, Config: agent.SessionConfig{Model: "auto/deepseek-v4.1-flash-1017"}, Tools: agent.ToolOptions{RestrictLocal: true}}})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, session.Close(context.Background())) })
 	require.Equal(t, id, session.ID())

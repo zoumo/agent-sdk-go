@@ -40,8 +40,8 @@ func (contractSession) Capabilities() agent.Capabilities {
 	return agent.Capabilities{}
 }
 
-func (contractSession) EffectiveFeatures() agent.EffectiveFeatures {
-	return agent.EffectiveFeatures{}
+func (contractSession) EffectiveTools() agent.EffectiveTools {
+	return agent.EffectiveTools{}
 }
 
 func (contractSession) Events() (agent.EventStream, error) {

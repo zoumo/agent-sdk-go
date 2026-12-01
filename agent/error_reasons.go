@@ -4,7 +4,6 @@ package agent
 // adapters. Callers may match these values without parsing Error.Message.
 const (
 	ErrorReasonAdditionalDirsUnsupported  = "additional_dirs_unsupported"
-	ErrorReasonAgentQuestionsDisabled     = "agent_questions_disabled"
 	ErrorReasonAnswerKindUnsupported      = "answer_kind_unsupported"
 	ErrorReasonAnswerOutcomeUnknown       = "answer_outcome_unknown"
 	ErrorReasonContentBlockUnsupported    = "content_block_unsupported"
@@ -12,6 +11,7 @@ const (
 	ErrorReasonEventIDFailed              = "event_id_failed"
 	ErrorReasonEventInvalid               = "event_invalid"
 	ErrorReasonEventsAlreadyClaimed       = "events_already_claimed"
+	ErrorReasonElicitationToolDisabled    = "elicitation_tool_disabled"
 	ErrorReasonInvalidFormAnswer          = "invalid_form_answer"
 	ErrorReasonInvalidFormOutcome         = "invalid_form_outcome"
 	ErrorReasonInvalidInteractionRef      = "invalid_interaction_ref"

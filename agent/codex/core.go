@@ -45,13 +45,14 @@ type streamFactory func(context.Context) (streamStart, error)
 func New(config Config) *Core {
 	stdio := cloneStdioOptions(config.Stdio)
 	stdio.Initialize = withDefaultCapabilities(stdio.Initialize)
+	questionsSupported := supportsAgentQuestions(stdio.Initialize)
 	core := &Core{
 		config:             stdio,
 		telemetry:          telemetry.New("codex", config.TracerProvider, config.MeterProvider, config.Tracer),
-		questionsSupported: supportsAgentQuestions(stdio.Initialize),
+		questionsSupported: questionsSupported,
 	}
 	core.leases = corelease.New[*codex.Client, *session](
-		providerCapabilities(),
+		providerCapabilities(questionsSupported),
 		core.acquireClient,
 		core.releaseClient,
 	)
@@ -145,7 +146,7 @@ func (p *Core) OpenWithPermissions(
 		return nil, err
 	}
 	mcpServers := mcp.CloneServers(options.MCPServers)
-	features, config, err := p.openingConfiguration(options)
+	tools, config, err := p.openingConfiguration(options)
 	if err != nil {
 		return nil, err
 	}
@@ -178,7 +179,7 @@ func (p *Core) OpenWithPermissions(
 				return nil, abortPermissionMismatch(native)
 			}
 		}
-		return newSession(p, native, features), nil
+		return newSession(p, native, tools), nil
 	})
 	if err != nil {
 		return nil, err
@@ -232,7 +233,7 @@ func (p *Core) resume(
 		return nil, err
 	}
 	mcpServers := mcp.CloneServers(options.MCPServers)
-	features, config, err := p.openingConfiguration(options.OpenOptions)
+	tools, config, err := p.openingConfiguration(options.OpenOptions)
 	if err != nil {
 		return nil, err
 	}
@@ -274,7 +275,7 @@ func (p *Core) resume(
 				return nil, abortPermissionMismatch(native)
 			}
 		}
-		created := newSession(p, native, features)
+		created := newSession(p, native, tools)
 		if history != nil {
 			if err := history.afterResume(ctx, created); err != nil {
 				if closeErr := native.Abort(); closeErr != nil {
@@ -302,59 +303,73 @@ func (p *Core) NativeClient() (*codex.Client, error) {
 	return p.leases.Resource()
 }
 
-func providerCapabilities() agent.Capabilities {
+func providerCapabilities(questionsSupported bool) agent.Capabilities {
 	return agent.Capabilities{
-		agent.CapabilityShellEnv:          true,
-		agent.CapabilityTextInput:         true,
-		agent.CapabilityImageInput:        true,
-		agent.CapabilityAudioInput:        true,
-		agent.CapabilityResourceLinkInput: true,
-		agent.CapabilityPermission:        true,
-		agent.CapabilityPromptTrace:       true,
-		agent.CapabilityForm:              true,
-		agent.CapabilityURL:               true,
+		Prompt: &agent.PromptCapabilities{
+			Image:        true,
+			Audio:        true,
+			ResourceLink: true,
+		},
+		Permissions: &agent.PermissionCapabilities{
+			ApprovalRequest: true,
+			Presets: &agent.PermissionPresetCapabilities{
+				FullAccess:   true,
+				ManualReview: true,
+				AutoReview:   true,
+			},
+		},
+		Elicitation: &agent.ElicitationCapabilities{
+			Form: true,
+			URL:  true,
+		},
+		Tools: &agent.ToolCapabilities{
+			Elicitation:   questionsSupported,
+			RestrictLocal: true,
+		},
+		InjectEnv: &agent.InjectEnvCapabilities{Shell: true},
+		Trace:     &agent.TraceCapabilities{Prompt: true},
 	}
 }
 
-func effectiveFeatures(
-	features agent.Features,
+func effectiveTools(
+	tools agent.ToolOptions,
 	questionsSupported bool,
-) agent.EffectiveFeatures {
-	return agent.EffectiveFeatures{
-		AgentQuestions:     features.AgentQuestionsEnabled() && questionsSupported,
-		RestrictLocalTools: features.RestrictLocalTools,
+) agent.EffectiveTools {
+	return agent.EffectiveTools{
+		Elicitation:   tools.ElicitationEnabled() && questionsSupported,
+		RestrictLocal: tools.RestrictLocal,
 	}
 }
 
 func (p *Core) openingConfiguration(
 	options agent.OpenOptions,
 ) (
-	agent.EffectiveFeatures,
+	agent.EffectiveTools,
 	codextypes.Optional[map[string]json.RawMessage],
 	error,
 ) {
-	features := effectiveFeatures(options.Features, p.questionsSupported)
-	config, err := threadConfig(features, options.Config.Effort)
+	tools := effectiveTools(options.Tools, p.questionsSupported)
+	config, err := threadConfig(tools, options.Config.Effort)
 	if err != nil {
-		return features, codextypes.Optional[map[string]json.RawMessage]{}, adapterError(
+		return tools, codextypes.Optional[map[string]json.RawMessage]{}, adapterError(
 			agent.ErrorInvalidArgument,
 			ErrorReasonSessionConfigNotEncodable,
 			"encode Codex session configuration",
 			err,
 		)
 	}
-	return features, config, nil
+	return tools, config, nil
 }
 
 func threadConfig(
-	features agent.EffectiveFeatures,
+	tools agent.EffectiveTools,
 	effort string,
 ) (codextypes.Optional[map[string]json.RawMessage], error) {
 	config := make(map[string]json.RawMessage, 5)
-	if !features.AgentQuestions {
+	if !tools.Elicitation {
 		config["tools.experimental_request_user_input.enabled"] = json.RawMessage("false")
 	}
-	if features.RestrictLocalTools {
+	if tools.RestrictLocal {
 		config["features.shell_tool"] = json.RawMessage("false")
 		config["features.view_image"] = json.RawMessage("false")
 		config["features.image_generation"] = json.RawMessage("false")

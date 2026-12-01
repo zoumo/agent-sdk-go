@@ -7,7 +7,7 @@ func Example() {
 		fmt.Println(err)
 	}
 	// Output:
-	// codex text_input=true
+	// codex image_input=true approval_request=true
 	// codex open=codex-session
 	// codex start_or_steer=codex-submission
 	// codex event=user.message text="Explain the change"
@@ -18,7 +18,7 @@ func Example() {
 	// codex close=ok
 	// codex resume=codex-session
 	// codex stop=ok
-	// claude text_input=true
+	// claude image_input=true approval_request=true
 	// claude open=claude-session
 	// claude start_or_steer=claude-submission
 	// claude event=user.message text="Explain the change"

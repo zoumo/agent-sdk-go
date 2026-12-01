@@ -35,14 +35,20 @@
 // an unknown outcome remains unsettled until native turn evidence arrives.
 //
 // The Core supports permission, form and URL interactions. The experimental API
-// and AgentQuestions control the native request_user_input tool independently
-// of MCP elicitation. A nonempty unified
+// and Tools.Elicitation control the native request_user_input tool independently
+// of MCP elicitation. EffectiveTools reports the adapter-configured tool switches
+// without reading back effective native tool state: a warm loaded thread may
+// ignore thread/resume config overrides (incoming request_user_input requests
+// are still rejected with elicitation_tool_disabled when Elicitation is false,
+// while RestrictLocal has no runtime interception), and enabling or omitting
+// Tools.Elicitation does not override an ambient config.toml that disables
+// tools.experimental_request_user_input.enabled. A nonempty unified
 // AdditionalSystemPrompt maps to developerInstructions on thread/start and
 // thread/resume; an empty value omits that field, and baseInstructions is never
 // set. The complete field contract is defined in
 // harness/modules/agent/session-options.md#本地工具与追加指令. Additional
-// directories are rejected before opening a session. Image, audio, resource,
-// and resource-link inputs are not advertised.
+// directories are rejected before opening a session. Inline resource inputs are
+// not advertised.
 // Open and Resume use SessionConfig. Empty model and reasoning-effort values are
 // omitted; nonempty values are passed literally to native thread start or
 // resume. Runtime configuration uses the optional ConfigController.SetConfig

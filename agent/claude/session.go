@@ -27,7 +27,7 @@ type session struct {
 	provider *Core
 	native   *claude.Session
 	id       string
-	features agent.EffectiveFeatures
+	tools    agent.EffectiveTools
 	stream   *eventstream.Stream
 
 	mu                sync.Mutex
@@ -56,7 +56,7 @@ func newSession(
 	provider *Core,
 	native *claude.Session,
 	sessionID string,
-	features agent.Features,
+	tools agent.ToolOptions,
 	buffered []claude.Received,
 	resume *resumeIdentityGuard,
 	history *replayAttachment,
@@ -73,7 +73,7 @@ func newSession(
 		provider:          provider,
 		native:            native,
 		id:                sessionID,
-		features:          effectiveFeatures(features),
+		tools:             effectiveTools(tools),
 		interactions:      make(map[agent.InteractionRef]*pendingInteraction),
 		interactionRefs:   make(map[string]agent.InteractionRef),
 		interactionLedger: interactionledger.New("claude-"),
@@ -126,11 +126,13 @@ func (s *session) start() {
 func (s *session) ID() string { return s.id }
 
 func (s *session) Capabilities() agent.Capabilities {
-	return providerCapabilities()
+	capabilities := providerCapabilities()
+	capabilities.Tools.Elicitation = s.tools.Elicitation
+	return capabilities
 }
 
-func (s *session) EffectiveFeatures() agent.EffectiveFeatures {
-	return s.features
+func (s *session) EffectiveTools() agent.EffectiveTools {
+	return s.tools
 }
 
 func (s *session) Events() (agent.EventStream, error) {
@@ -403,9 +405,9 @@ func (s *session) markUnknownState() *agent.SessionState {
 	return previous
 }
 
-func effectiveFeatures(features agent.Features) agent.EffectiveFeatures {
-	return agent.EffectiveFeatures{
-		AgentQuestions:     features.AgentQuestionsEnabled(),
-		RestrictLocalTools: features.RestrictLocalTools,
+func effectiveTools(tools agent.ToolOptions) agent.EffectiveTools {
+	return agent.EffectiveTools{
+		Elicitation:   tools.ElicitationEnabled(),
+		RestrictLocal: tools.RestrictLocal,
 	}
 }

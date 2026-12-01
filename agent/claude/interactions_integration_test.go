@@ -92,7 +92,7 @@ func TestClaudePermissionAnswerOutcomes(t *testing.T) {
 				ctx,
 				cwd,
 				"passed",
-				agent.Features{},
+				agent.ToolOptions{},
 				frames...,
 			)
 
@@ -203,7 +203,7 @@ func TestClaudePermissionRejectsRepeatedAndPostCloseAnswers(t *testing.T) {
 		ctx,
 		cwd,
 		"passed",
-		agent.Features{},
+		agent.ToolOptions{},
 		frames...,
 	)
 
@@ -268,7 +268,7 @@ func TestClaudeConcurrentAnswersHaveSingleAdmission(t *testing.T) {
 		ctx,
 		cwd,
 		"passed",
-		agent.Features{},
+		agent.ToolOptions{},
 		frames...,
 	)
 
@@ -491,7 +491,7 @@ func TestClaudeFormAnswerOutcomes(t *testing.T) {
 				ctx,
 				cwd,
 				"passed",
-				agent.Features{},
+				agent.ToolOptions{},
 				frames...,
 			)
 
@@ -575,7 +575,7 @@ func TestClaudeFormRejectsMalformedAnswersBeforeWrite(t *testing.T) {
 		ctx,
 		cwd,
 		"passed",
-		agent.Features{},
+		agent.ToolOptions{},
 		frames...,
 	)
 
@@ -698,12 +698,13 @@ func TestClaudeDisabledQuestionsRejectNativeForm(t *testing.T) {
 		ctx,
 		cwd,
 		"passed",
-		agent.Features{AgentQuestions: &disabled},
+		agent.ToolOptions{Elicitation: &disabled},
 		frames...,
 	)
 
-	assert.False(t, session.EffectiveFeatures().AgentQuestions)
-	assert.True(t, session.Capabilities().Supports(agent.CapabilityForm))
+	assert.False(t, session.EffectiveTools().Elicitation)
+	assert.True(t, session.Capabilities().Supports(agent.CapabilityElicitationForm))
+	assert.False(t, session.Capabilities().Supports(agent.CapabilityToolElicitation))
 	_, err := session.StartOrSteer(ctx, agent.Input{
 		Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "ask"}}},
 	})
@@ -714,7 +715,7 @@ func TestClaudeDisabledQuestionsRejectNativeForm(t *testing.T) {
 	assert.Equal(t, agent.EventSessionError, gap.Type())
 	assert.Equal(t, agent.SessionErrorPayload{
 		Message: "Claude questions are disabled for this session",
-		Reason:  agent.ErrorReasonAgentQuestionsDisabled,
+		Reason:  agent.ErrorReasonElicitationToolDisabled,
 	}, gap.Payload)
 	assert.Equal(t, true, requireClaudeMeta(t, gap)["requestRejected"])
 
@@ -777,7 +778,7 @@ func TestClaudeNativeCancelAndSessionCloseInvalidateInteraction(t *testing.T) {
 				ctx,
 				cwd,
 				test.report,
-				agent.Features{},
+				agent.ToolOptions{},
 				frames...,
 			)
 
@@ -846,7 +847,7 @@ func TestClaudeInterruptTargetsActiveSubmissionAndClearsOnIdle(t *testing.T) {
 		ctx,
 		cwd,
 		"passed",
-		agent.Features{},
+		agent.ToolOptions{},
 		frames...,
 	)
 
@@ -888,7 +889,7 @@ func TestClaudeInterruptAfterWriteReportsUnknownOutcome(t *testing.T) {
 		ctx,
 		cwd,
 		"failed",
-		agent.Features{},
+		agent.ToolOptions{},
 		frames...,
 	)
 
@@ -914,7 +915,7 @@ func openClaudeInteractionSession(
 	ctx context.Context,
 	cwd string,
 	wantStatus string,
-	features agent.Features,
+	tools agent.ToolOptions,
 	frames ...string,
 ) (agent.Session, agent.EventStream) {
 	t.Helper()
@@ -923,7 +924,7 @@ func openClaudeInteractionSession(
 		ctx,
 		cwd,
 		wantStatus,
-		features,
+		tools,
 		nil,
 		frames...,
 	)
@@ -934,7 +935,7 @@ func openClaudeInteractionSessionWithHook(
 	ctx context.Context,
 	cwd string,
 	wantStatus string,
-	features agent.Features,
+	tools agent.ToolOptions,
 	hook claudeTestStreamHook,
 	frames ...string,
 ) (agent.Session, agent.EventStream) {
@@ -956,8 +957,8 @@ func openClaudeInteractionSessionWithHook(
 	_, err := provider.Start(ctx)
 	require.NoError(t, err)
 	session, err := provider.Open(ctx, agent.OpenOptions{
-		Cwd:      cwd,
-		Features: features,
+		Cwd:   cwd,
+		Tools: tools,
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() {

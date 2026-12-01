@@ -41,7 +41,7 @@ model HistorySource {
 interface Session<Stream = EventStream> {
   id(): NonEmptyString;
   capabilities(): Capabilities;
-  effectiveFeatures(): EffectiveFeatures;
+  effectiveTools(): EffectiveTools;
 
   /** 唯一消费者只能成功取流一次。显式关闭开始后拒绝新取流。 */
   events(): Stream | OperationError;
@@ -81,30 +81,75 @@ interface ReplayEventStream {
   next(): ReplayEvent | void | OperationError;
 }
 
-/** true 表示已声明支持。省略和 false 均表示不可用。有效快照只含以下键。 */
+/** 能力快照按 7 个域组织。true 表示已声明支持；省略和 false 均表示不可用。
+ * 子域全为 false 时省略该子对象。text 输入、基础 AdditionalSystemPrompt 和
+ * 基础 MCPServers 是通用基线，不在此声明。Core.Start() 报告 Core 级已知上限；
+ * Session.capabilities() 报告本次附着的实际可用快照，只能收窄该上限。 */
 model Capabilities {
-  textInput?: boolean;
-  imageInput?: boolean;
-  audioInput?: boolean;
-  resourceInput?: boolean;
-  resourceLinkInput?: boolean;
-  permission?: boolean;
+  prompt?: PromptCapabilities;
+  permissions?: PermissionCapabilities;
+  elicitation?: ElicitationCapabilities;
+  tools?: ToolCapabilities;
+  injectEnv?: InjectEnvCapabilities;
+  workspace?: WorkspaceCapabilities;
+  trace?: TraceCapabilities;
+}
+
+model PromptCapabilities {
+  image?: boolean;
+  audio?: boolean;
+  resource?: boolean;
+  resourceLink?: boolean;
+}
+
+model PermissionCapabilities {
+  approvalRequest?: boolean;
+  presets?: PermissionPresetCapabilities;
+}
+
+model PermissionPresetCapabilities {
+  fullAccess?: boolean;
+  manualReview?: boolean;
+  autoReview?: boolean;
+}
+
+model ElicitationCapabilities {
   form?: boolean;
   url?: boolean;
-  processEnv?: boolean;
-  shellEnv?: boolean;
-  promptTrace?: boolean;
 }
 
-model Features {
-  agentQuestions?: boolean = true;
-  restrictLocalTools?: boolean = false;
+model ToolCapabilities {
+  elicitation?: boolean;
+  restrictLocal?: boolean;
 }
 
-/** 本次 Session 实际配置的映射。请求开启可以降级；显式关闭必须得到 false。 */
-model EffectiveFeatures {
-  agentQuestions: boolean;
-  restrictLocalTools: boolean;
+model InjectEnvCapabilities {
+  process?: boolean;
+  shell?: boolean;
+}
+
+model WorkspaceCapabilities {
+  additionalDirs?: boolean;
+}
+
+model TraceCapabilities {
+  prompt?: boolean;
+}
+
+/** 内置工具的软开关。请求开启可以降级为 false，并在 EffectiveTools 回报；
+ * 显式关闭必须得到 false，无法保证时在原生副作用前返回 unsupported。 */
+model ToolOptions {
+  /** 省略按启用请求；Pi 仅在显式 true 时挂载合成提问扩展。 */
+  elicitation?: boolean;
+
+  /** 省略按 false 请求。 */
+  restrictLocal?: boolean;
+}
+
+/** 本次 Session 实际生效的内置工具配置。 */
+model EffectiveTools {
+  elicitation: boolean;
+  restrictLocal: boolean;
 }
 
 /** 环境 overlay 逐键设置；空值表示设置为空字符串。键非空、无等号和 NUL，
@@ -135,7 +180,7 @@ model OpenOptions {
   additionalSystemPrompt?: string;
 
   additionalDirs?: string[];
-  features?: Features;
+  tools?: ToolOptions;
 
   /** 调用方已经合并的最终列表。恢复时调用方须重传。 */
   mcpServers?: MCPServer[];

@@ -246,7 +246,7 @@ func (p *Core) openNativeSession(
 	nativeOptions := p.nativeOptions(
 		options.Cwd,
 		resumeID,
-		options.Features,
+		options.Tools,
 		mcpServers,
 		options.Config,
 	)
@@ -352,7 +352,7 @@ func (p *Core) openNativeSession(
 		p,
 		native,
 		identity,
-		options.Features,
+		options.Tools,
 		buffered,
 		guard,
 		history,
@@ -390,22 +390,36 @@ func (p *Core) sessionClosed(closed *session) {
 
 func providerCapabilities() agent.Capabilities {
 	return agent.Capabilities{
-		agent.CapabilityProcessEnv:        true,
-		agent.CapabilityTextInput:         true,
-		agent.CapabilityImageInput:        true,
-		agent.CapabilityResourceInput:     true,
-		agent.CapabilityResourceLinkInput: true,
-		agent.CapabilityPromptTrace:       true,
-		agent.CapabilityPermission:        true,
-		agent.CapabilityForm:              true,
-		agent.CapabilityURL:               true,
+		Prompt: &agent.PromptCapabilities{
+			Image:        true,
+			Resource:     true,
+			ResourceLink: true,
+		},
+		Permissions: &agent.PermissionCapabilities{
+			ApprovalRequest: true,
+			Presets: &agent.PermissionPresetCapabilities{
+				FullAccess:   true,
+				ManualReview: true,
+				AutoReview:   true,
+			},
+		},
+		Elicitation: &agent.ElicitationCapabilities{
+			Form: true,
+			URL:  true,
+		},
+		Tools: &agent.ToolCapabilities{
+			Elicitation:   true,
+			RestrictLocal: true,
+		},
+		InjectEnv: &agent.InjectEnvCapabilities{Process: true},
+		Trace:     &agent.TraceCapabilities{Prompt: true},
 	}
 }
 
 func (p *Core) nativeOptions(
 	workDir string,
 	resumeID string,
-	features agent.Features,
+	tools agent.ToolOptions,
 	mcpServers []mcp.Server,
 	sessionConfig agent.SessionConfig,
 ) claude.Options {
@@ -426,10 +440,10 @@ func (p *Core) nativeOptions(
 		ShutdownTimeout:    config.ShutdownTimeout,
 		Limits:             config.Limits,
 	}
-	if !features.AgentQuestionsEnabled() {
+	if !tools.ElicitationEnabled() {
 		options.DisallowedTools = []string{"AskUserQuestion"}
 	}
-	if features.RestrictLocalTools {
+	if tools.RestrictLocal {
 		options.DisallowedTools = append(options.DisallowedTools,
 			"Bash", "PowerShell", "Read", "Glob", "Grep", "Write", "Edit",
 			"NotebookEdit", "EnterWorktree", "ExitWorktree",

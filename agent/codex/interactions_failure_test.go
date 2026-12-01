@@ -25,7 +25,7 @@ func TestDefiniteNotSentLeavesInteractionRetryable(t *testing.T) {
 		`>{"id":"approval-1","result":{"decision":"accept"}}`,
 	)
 	frames = append(frames, codexCloseFrames(94, "root-a")...)
-	session, stream := openInteractionSession(t, ctx, frames, agent.Features{})
+	session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
 
 	submitInteractionTurn(t, ctx, session)
 	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
@@ -370,7 +370,7 @@ func TestPreAnswerLifecyclePreservesTerminalMapping(t *testing.T) {
 				t,
 				ctx,
 				frames,
-				agent.Features{},
+				agent.ToolOptions{},
 				test.wantReport,
 			)
 
@@ -416,7 +416,7 @@ func TestMultipleInteractionsCloseInRegistrationOrder(t *testing.T) {
 		t,
 		ctx,
 		frames,
-		agent.Features{},
+		agent.ToolOptions{},
 		"failed",
 	)
 
@@ -464,7 +464,7 @@ func TestPendingInteractionClosesForTerminalNativeThreadStatus(t *testing.T) {
 		t,
 		ctx,
 		frames,
-		agent.Features{},
+		agent.ToolOptions{},
 		"failed",
 	)
 

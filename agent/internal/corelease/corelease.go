@@ -5,7 +5,6 @@ package corelease
 
 import (
 	"context"
-	"maps"
 	"sync"
 
 	"github.com/zoumo/agent-sdk-go/agent"
@@ -43,7 +42,7 @@ func New[R any, I comparable](
 	release func(context.Context, R) error,
 ) *Core[R, I] {
 	return &Core[R, I]{
-		capabilities: maps.Clone(capabilities),
+		capabilities: capabilities.Clone(),
 		acquire:      acquire,
 		release:      release,
 	}
@@ -58,9 +57,9 @@ func (l *Core[R, I]) Start(ctx context.Context) (agent.Capabilities, bool, error
 
 	switch l.state {
 	case stateStarted:
-		return maps.Clone(l.capabilities), true, nil
+		return l.capabilities.Clone(), true, nil
 	case stateStopped:
-		return nil, false, coreStoppedError()
+		return agent.Capabilities{}, false, coreStoppedError()
 	}
 
 	var (
@@ -70,12 +69,12 @@ func (l *Core[R, I]) Start(ctx context.Context) (agent.Capabilities, bool, error
 	if l.acquire != nil {
 		resource, err = l.acquire(ctx)
 		if err != nil {
-			return nil, false, err
+			return agent.Capabilities{}, false, err
 		}
 	}
 	l.resource = resource
 	l.state = stateStarted
-	return maps.Clone(l.capabilities), false, nil
+	return l.capabilities.Clone(), false, nil
 }
 
 // Open reserves one in-flight operation, runs open outside the lifecycle lock,

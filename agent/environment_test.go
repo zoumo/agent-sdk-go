@@ -59,8 +59,12 @@ func TestEnvironmentOptionsValidation(t *testing.T) {
 }
 
 func TestEnvironmentCapabilitiesAreKnown(t *testing.T) {
-	caps := agent.Capabilities{agent.CapabilityProcessEnv: true, agent.CapabilityShellEnv: true}
-	require.NoError(t, caps.Validate())
-	assert.True(t, caps.Supports(agent.CapabilityProcessEnv))
-	assert.True(t, caps.Supports(agent.CapabilityShellEnv))
+	caps := agent.Capabilities{
+		InjectEnv: &agent.InjectEnvCapabilities{
+			Process: true,
+			Shell:   true,
+		},
+	}
+	assert.True(t, caps.Supports(agent.CapabilityInjectEnvProcess))
+	assert.True(t, caps.Supports(agent.CapabilityInjectEnvShell))
 }

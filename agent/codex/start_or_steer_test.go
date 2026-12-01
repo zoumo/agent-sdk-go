@@ -70,10 +70,10 @@ func TestInjectAndStartOrSteerSendStructuredInputInOrder(t *testing.T) {
 	)
 	session := openStartOrSteerSession(t, ctx, frames...)
 	injector := session.(agent.Injector)
-	assert.True(t, session.Capabilities().Supports(agent.CapabilityImageInput))
-	assert.True(t, session.Capabilities().Supports(agent.CapabilityAudioInput))
-	assert.True(t, session.Capabilities().Supports(agent.CapabilityResourceLinkInput))
-	assert.False(t, session.Capabilities().Supports(agent.CapabilityResourceInput))
+	assert.True(t, session.Capabilities().Supports(agent.CapabilityPromptImage))
+	assert.True(t, session.Capabilities().Supports(agent.CapabilityPromptAudio))
+	assert.True(t, session.Capabilities().Supports(agent.CapabilityPromptResourceLink))
+	assert.False(t, session.Capabilities().Supports(agent.CapabilityPromptResource))
 
 	imageMIME, pdfMIME, htmlMIME := "image/png", "application/pdf", "text/html; charset=utf-8"
 	sourceURI := "file:///attachment.png"

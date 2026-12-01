@@ -55,7 +55,7 @@ func TestConfigIsCopiedAndNativeOptionsTargetResume(t *testing.T) {
 	options := provider.nativeOptions(
 		"/workspace",
 		"resume-id",
-		agent.Features{},
+		agent.ToolOptions{},
 		nil,
 		agent.SessionConfig{},
 	)
@@ -97,7 +97,7 @@ func TestNativeOptionsDisableQuestionsOnlyWhenRequested(t *testing.T) {
 		provider.nativeOptions(
 			"/workspace",
 			"",
-			agent.Features{AgentQuestions: &enabled},
+			agent.ToolOptions{Elicitation: &enabled},
 			nil,
 			agent.SessionConfig{},
 		).DisallowedTools,
@@ -107,7 +107,7 @@ func TestNativeOptionsDisableQuestionsOnlyWhenRequested(t *testing.T) {
 		provider.nativeOptions(
 			"/workspace",
 			"",
-			agent.Features{AgentQuestions: &disabled},
+			agent.ToolOptions{Elicitation: &disabled},
 			nil,
 			agent.SessionConfig{},
 		).DisallowedTools,

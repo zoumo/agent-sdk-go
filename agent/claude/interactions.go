@@ -155,10 +155,10 @@ func (s *session) questionInteraction(
 			"Permission request has no tool-use identity",
 		)
 	}
-	if !s.features.AgentQuestions {
+	if !s.tools.Elicitation {
 		return s.rejectUnsupportedRequest(
 			received,
-			agent.ErrorReasonAgentQuestionsDisabled,
+			agent.ErrorReasonElicitationToolDisabled,
 			"Claude questions are disabled for this session",
 			"AskUserQuestion is disabled for this session",
 		)
@@ -397,11 +397,11 @@ func (s *session) Answer(
 			nil,
 		)
 	}
-	if interaction.request.Method() == "can_use_tool" && interaction.kind == agent.InteractionForm && !s.features.AgentQuestions {
+	if interaction.request.Method() == "can_use_tool" && interaction.kind == agent.InteractionForm && !s.tools.Elicitation {
 		s.mu.Unlock()
 		return agent.InteractionReceipt{}, adapterError(
 			agent.ErrorUnsupported,
-			agent.ErrorReasonAgentQuestionsDisabled,
+			agent.ErrorReasonElicitationToolDisabled,
 			"Claude questions are disabled for this session",
 			nil,
 		)

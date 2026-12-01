@@ -53,7 +53,7 @@ func TestMCPToolApprovalRoundTrip(t *testing.T) {
 				`<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":0}}`,
 			)
 			frames = append(frames, codexCloseFrames(94, "root-a")...)
-			session, stream := openInteractionSession(t, ctx, frames, agent.Features{})
+			session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
 			submitInteractionTurn(t, ctx, session)
 			require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
 			require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
@@ -123,7 +123,7 @@ func TestOrdinaryMCPElicitationRoundTrip(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 			defer cancel()
-			// A standalone MCP request is independent of AgentQuestions and
+			// A standalone MCP request is independent of Tools.Elicitation and
 			// of whether app-server observed a current turn.
 			frames := append([]string(nil), mockCodexInit...)
 			frames = append(frames,
@@ -135,9 +135,9 @@ func TestOrdinaryMCPElicitationRoundTrip(t *testing.T) {
 				`<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":"ordinary"}}`,
 			)
 			frames = append(frames, codexCloseFrames(93, "root-a")...)
-			session, stream := openInteractionSession(t, ctx, frames, agent.Features{AgentQuestions: new(false)})
-			assert.True(t, session.Capabilities().Supports(agent.CapabilityForm))
-			assert.True(t, session.Capabilities().Supports(agent.CapabilityURL))
+			session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{Elicitation: new(false)})
+			assert.True(t, session.Capabilities().Supports(agent.CapabilityElicitationForm))
+			assert.True(t, session.Capabilities().Supports(agent.CapabilityElicitationURL))
 			require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
 			req := nextInteractionRequested(t, ctx, stream)
 			require.Equal(t, tt.kind, req.Request.Kind)
@@ -183,7 +183,7 @@ func TestMCPElicitationRejectsMalformedRequests(t *testing.T) {
 				`>{"id":"bad","error":{"code":-32602,"message":"Unsupported by the unified agent adapter"}}`,
 			)
 			frames = append(frames, codexCloseFrames(94, "root-a")...)
-			session, stream := openInteractionSession(t, ctx, frames, agent.Features{})
+			session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
 			submitInteractionTurn(t, ctx, session)
 			require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
 			event := nextEvent(t, ctx, stream)

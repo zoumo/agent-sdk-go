@@ -48,8 +48,8 @@ func TestEnvironmentProcessEnvComposesWithoutMutatingCaller(t *testing.T) {
 			t.Cleanup(func() { assert.NoError(t, provider.Stop(context.Background())) })
 			caps, err := provider.Start(ctx)
 			require.NoError(t, err)
-			assert.True(t, caps.Supports(agent.CapabilityProcessEnv))
-			assert.False(t, caps.Supports(agent.CapabilityShellEnv))
+			assert.True(t, caps.Supports(agent.CapabilityInjectEnvProcess))
+			assert.False(t, caps.Supports(agent.CapabilityInjectEnvShell))
 			session, err := provider.Open(ctx, agent.OpenOptions{Cwd: cwd, ProcessEnv: tc.overlay, ShellEnv: map[string]string{}})
 			require.NoError(t, err)
 			closeSessionOnCleanup(t, session)
@@ -71,8 +71,8 @@ func TestEnvironmentProcessEnvComposesWithoutMutatingCaller(t *testing.T) {
 				tc.overlay["TOKEN"] = "mutated"
 			}
 			assert.Equal(t, saved, observed)
-			assert.True(t, session.Capabilities().Supports(agent.CapabilityProcessEnv))
-			assert.False(t, session.Capabilities().Supports(agent.CapabilityShellEnv))
+			assert.True(t, session.Capabilities().Supports(agent.CapabilityInjectEnvProcess))
+			assert.False(t, session.Capabilities().Supports(agent.CapabilityInjectEnvShell))
 			require.NoError(t, session.Close(ctx))
 		})
 	}

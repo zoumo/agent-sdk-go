@@ -97,13 +97,19 @@ Read each adapter's setup and capabilities in its package documentation:
   `agent.ErrorUnsupported`.
   [Context injection contract](../harness/modules/agent/design.md#context-inject)
 
-## Restrict local tools
+## Built-in tools
 
-Set `OpenOptions.Features.RestrictLocalTools` when you open or resume a session.
-`Session.EffectiveFeatures` reports whether the adapter configured its native
+Set `OpenOptions.Tools.RestrictLocal` when you open or resume a session.
+`Session.EffectiveTools` reports whether the adapter configured its native
 restrictions. Claude sends a tool deny list. Codex disables the shell, image
 viewing, and image generation features (still permitting `apply_patch` where the
 model exposes it). Pi passes `--no-tools`.
+
+`OpenOptions.Tools.Elicitation` requests the built-in elicitation (question)
+tool. Leaving it nil requests the tool enabled; an adapter may degrade that
+request and report the result in `EffectiveTools.Elicitation`. Explicit false
+must keep the tool disabled. Pi mounts its synthetic question extension only
+when the field is explicitly true.
 [Mappings and limits](../harness/modules/agent/session-options.md#本地工具与追加指令)
 
 ## Additional system prompt

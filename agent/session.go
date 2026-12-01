@@ -10,7 +10,7 @@ type Session interface {
 	ID() string
 
 	Capabilities() Capabilities
-	EffectiveFeatures() EffectiveFeatures
+	EffectiveTools() EffectiveTools
 
 	// Events returns the session's only event stream. Only the first successful
 	// call may return a stream; later calls must fail. A stream has one

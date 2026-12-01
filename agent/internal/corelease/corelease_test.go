@@ -26,10 +26,7 @@ type fakeSession struct {
 func TestStartAcquiresOnceAndReturnsCapabilityCopies(t *testing.T) {
 	var acquireCalls, releaseCalls atomic.Int32
 	resource := &fakeResource{id: 1}
-	base := agent.Capabilities{
-		agent.CapabilityTextInput:  true,
-		agent.CapabilityPermission: true,
-	}
+	base := testCapabilities()
 	provider := corelease.New[*fakeResource, *fakeSession](
 		base,
 		func(context.Context) (*fakeResource, error) {
@@ -42,24 +39,22 @@ func TestStartAcquiresOnceAndReturnsCapabilityCopies(t *testing.T) {
 		},
 	)
 
-	base[agent.CapabilityForm] = true
-	base[agent.CapabilityTextInput] = false
+	base.Prompt.Image = false
+	base.Permissions = nil
 	first, _, err := provider.Start(context.Background())
 	require.NoError(t, err)
-	assert.Equal(t, agent.Capabilities{
-		agent.CapabilityTextInput:  true,
-		agent.CapabilityPermission: true,
-	}, first)
+	assert.Equal(t, testCapabilities(), first)
 	assert.Equal(t, int32(1), acquireCalls.Load())
+	assert.True(t, first.Supports(agent.CapabilityPromptImage))
+	assert.True(t, first.Supports(agent.CapabilityPermissionApprovalRequest))
 
-	first[agent.CapabilityTextInput] = false
-	first[agent.CapabilityForm] = true
+	first.Prompt.Image = false
+	first.Tools = nil
 	second, _, err := provider.Start(context.Background())
 	require.NoError(t, err)
-	assert.Equal(t, agent.Capabilities{
-		agent.CapabilityTextInput:  true,
-		agent.CapabilityPermission: true,
-	}, second)
+	assert.Equal(t, testCapabilities(), second)
+	assert.True(t, second.Supports(agent.CapabilityPromptImage))
+	assert.True(t, second.Supports(agent.CapabilityToolElicitation))
 	assert.Equal(t, int32(1), acquireCalls.Load())
 
 	active, err := provider.Resource()
@@ -72,7 +67,7 @@ func TestStartAcquiresOnceAndReturnsCapabilityCopies(t *testing.T) {
 
 func TestOperationsBeforeStartAreRejected(t *testing.T) {
 	provider := corelease.New[*fakeResource, *fakeSession](
-		agent.Capabilities{agent.CapabilityTextInput: true},
+		testCapabilities(),
 		func(context.Context) (*fakeResource, error) {
 			return &fakeResource{}, nil
 		},
@@ -111,7 +106,7 @@ func TestFailedStartLeavesLifecycleRetryable(t *testing.T) {
 	var acquireCalls atomic.Int32
 	resource := &fakeResource{id: 2}
 	provider := corelease.New[*fakeResource, *fakeSession](
-		agent.Capabilities{agent.CapabilityTextInput: true},
+		testCapabilities(),
 		func(context.Context) (*fakeResource, error) {
 			if acquireCalls.Add(1) == 1 {
 				return nil, startFailure
@@ -146,7 +141,7 @@ func TestStopBeforeStartIsTerminalWithoutRelease(t *testing.T) {
 	var releaseCalls atomic.Int32
 	var openCalls atomic.Int32
 	provider := corelease.New[*fakeResource, *fakeSession](
-		agent.Capabilities{agent.CapabilityTextInput: true},
+		testCapabilities(),
 		func(context.Context) (*fakeResource, error) {
 			t.Fatal("acquire must not run after Stop")
 			return nil, nil
@@ -180,7 +175,7 @@ func TestStopBeforeStartIsTerminalWithoutRelease(t *testing.T) {
 func TestSuccessfulStopIsTerminalAndReleasesOnce(t *testing.T) {
 	var releaseCalls atomic.Int32
 	provider := corelease.New[*fakeResource, *fakeSession](
-		agent.Capabilities{agent.CapabilityTextInput: true},
+		testCapabilities(),
 		func(context.Context) (*fakeResource, error) {
 			return &fakeResource{}, nil
 		},
@@ -215,7 +210,7 @@ func TestOpenRegistersSessionsUntilEachIdentityCloses(t *testing.T) {
 	resource := &fakeResource{}
 	var openCalls atomic.Int32
 	provider := corelease.New[*fakeResource, *fakeSession](
-		agent.Capabilities{agent.CapabilityTextInput: true},
+		testCapabilities(),
 		func(context.Context) (*fakeResource, error) {
 			return resource, nil
 		},
@@ -263,7 +258,7 @@ func TestOpenRegistersSessionsUntilEachIdentityCloses(t *testing.T) {
 func TestOpenFailureSettlesInFlightReservation(t *testing.T) {
 	openFailure := errors.New("synthetic identity validation failure")
 	provider := corelease.New[*fakeResource, *fakeSession](
-		agent.Capabilities{agent.CapabilityTextInput: true},
+		testCapabilities(),
 		func(context.Context) (*fakeResource, error) {
 			return &fakeResource{}, nil
 		},
@@ -288,7 +283,7 @@ func TestOpenFailureSettlesInFlightReservation(t *testing.T) {
 func TestStopRejectsInFlightOpenWithoutRelease(t *testing.T) {
 	var releaseCalls atomic.Int32
 	provider := corelease.New[*fakeResource, *fakeSession](
-		agent.Capabilities{agent.CapabilityTextInput: true},
+		testCapabilities(),
 		func(context.Context) (*fakeResource, error) {
 			return &fakeResource{}, nil
 		},
@@ -367,7 +362,7 @@ func TestStopAdmissionBlocksLaterOperationsUntilReleaseReturns(t *testing.T) {
 
 	var releaseCalls atomic.Int32
 	provider := corelease.New[*fakeResource, *fakeSession](
-		agent.Capabilities{agent.CapabilityTextInput: true},
+		testCapabilities(),
 		func(context.Context) (*fakeResource, error) {
 			return &fakeResource{}, nil
 		},
@@ -442,7 +437,7 @@ func TestStopAdmissionBlocksLaterOperationsUntilReleaseReturns(t *testing.T) {
 	firstStopErr := receiveWithin(t, stopResult, "admitted Stop completion")
 	require.ErrorIs(t, firstStopErr, releaseFailure)
 	start := receiveWithin(t, starts, "later Start result")
-	assert.Nil(t, start.capabilities)
+	assert.Equal(t, agent.Capabilities{}, start.capabilities)
 	requireLifecycleError(
 		t,
 		start.err,
@@ -483,7 +478,7 @@ func TestConcurrentStartAcquiresOnce(t *testing.T) {
 	releaseAcquire := make(chan struct{})
 	var enteredOnce sync.Once
 	provider := corelease.New[*fakeResource, *fakeSession](
-		agent.Capabilities{agent.CapabilityTextInput: true},
+		testCapabilities(),
 		func(context.Context) (*fakeResource, error) {
 			acquireCalls.Add(1)
 			enteredOnce.Do(func() {
@@ -515,9 +510,7 @@ func TestConcurrentStartAcquiresOnce(t *testing.T) {
 	for range callers {
 		result := receiveWithin(t, results, "concurrent Start result")
 		require.NoError(t, result.err)
-		assert.Equal(t, agent.Capabilities{
-			agent.CapabilityTextInput: true,
-		}, result.capabilities)
+		assert.Equal(t, testCapabilities(), result.capabilities)
 	}
 	assert.Equal(t, int32(1), acquireCalls.Load())
 	require.NoError(t, stopError(provider.Stop(context.Background())))
@@ -527,7 +520,7 @@ func TestReleaseFailureIsTerminalAndCached(t *testing.T) {
 	releaseFailure := errors.New("synthetic release failure")
 	var releaseCalls atomic.Int32
 	provider := corelease.New[*fakeResource, *fakeSession](
-		agent.Capabilities{agent.CapabilityTextInput: true},
+		testCapabilities(),
 		func(context.Context) (*fakeResource, error) {
 			return &fakeResource{}, nil
 		},
@@ -554,16 +547,14 @@ func TestReleaseFailureIsTerminalAndCached(t *testing.T) {
 
 func TestCoreSupportsNoCoreResource(t *testing.T) {
 	provider := corelease.New[struct{}, *fakeSession](
-		agent.Capabilities{agent.CapabilityTextInput: true},
+		testCapabilities(),
 		nil,
 		nil,
 	)
 
 	capabilities, _, err := provider.Start(context.Background())
 	require.NoError(t, err)
-	assert.Equal(t, agent.Capabilities{
-		agent.CapabilityTextInput: true,
-	}, capabilities)
+	assert.Equal(t, testCapabilities(), capabilities)
 	_, err = provider.Resource()
 	require.NoError(t, err)
 	opened := &fakeSession{id: 4}
@@ -586,6 +577,16 @@ func TestCoreSupportsNoCoreResource(t *testing.T) {
 }
 
 func stopError(_ bool, err error) error { return err }
+
+func testCapabilities() agent.Capabilities {
+	return agent.Capabilities{
+		Prompt: &agent.PromptCapabilities{Image: true},
+		Permissions: &agent.PermissionCapabilities{
+			ApprovalRequest: true,
+		},
+		Tools: &agent.ToolCapabilities{Elicitation: true},
+	}
+}
 
 func requireLifecycleError(
 	t *testing.T,

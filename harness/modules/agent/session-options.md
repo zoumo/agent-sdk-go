@@ -7,16 +7,18 @@ description: 定义打开、恢复和更新 Session 时的配置合成、原生�
 
 # 统一 Session 配置与提交追踪
 
-调用方在每次打开或恢复主会话时提供完整选项。Core 校验并复制本次配置；恢复使用原生 Session 的身份，选项本身不授予历史读取、事件消费或交互回答权限。[选项与回执类型](core.tsp) · [创建、恢复与权限预设](design.md#打开与恢复配置)
+调用方在每次打开或恢复主会话时提供完整选项。Core 校验并复制本次配置；恢复使用原生 Session 的身份，选项本身不授予历史读取、事件消费或交互回答权限。[选项与回执类型](core.tsp) · [Provider 能力矩阵](provider-matrix.md) · [创建、恢复与权限预设](design.md#打开与恢复配置)
 
 ## 本地工具与追加指令
 
 | 选项 | Codex | Claude | Pi |
 | --- | --- | --- | --- |
-| 请求限制本地工具 | 关闭 thread 的 `features.shell_tool`、`features.view_image`、`features.image_generation`。原生仍可能提供 `apply_patch`。 | 在 `--disallowedTools` 中追加 Bash、PowerShell、Read、Glob、Grep、Write、Edit、NotebookEdit、EnterWorktree、ExitWorktree。 | 通过 `--no-tools` 禁用内置本地工具。 |
+| `ToolOptions.RestrictLocal` | 关闭 thread 的 `features.shell_tool`、`features.view_image`、`features.image_generation`。原生仍可能提供 `apply_patch`。 | 在 `--disallowedTools` 中追加 Bash、PowerShell、Read、Glob、Grep、Write、Edit、NotebookEdit、EnterWorktree、ExitWorktree。 | 通过 `--no-tools` 禁用内置本地工具；与 `ToolApproval` 同时请求时返回 `unsupported`。 |
 | 追加系统指令 | 在 `thread/start` 或 `thread/resume` 传入 `developerInstructions`，保留内置指令。 | 原生 `AppendSystemPrompt` 在两种选项表示间原样往返，以单个 `--append-system-prompt=<text>` 参数传递，可保留开头的连字符。 | 启动 Session 时将这段文本提供给原生追加指令选项。 |
 
-`RestrictLocalTools` 默认关闭，保留原生设置。与 `AgentQuestions` 独立。请求开启且 adapter 应用了原生限制时，`EffectiveFeatures.RestrictLocalTools` 才为 true。权限预设、沙箱、MCP、hook、子 Agent 的工具继承和 CLI 自身文件访问各有独立作用域。
+`ToolOptions.RestrictLocal` 默认关闭，保留原生设置。与 `ToolOptions.Elicitation` 独立。请求开启且 adapter 应用了原生限制时，`EffectiveTools.RestrictLocal` 才为 true。`ToolOptions.Elicitation` 关闭时必须保持关闭；请求开启时可以降级，并以 `EffectiveTools.Elicitation` 回报。Pi 在省略 `ToolOptions.Elicitation` 时不挂载合成提问扩展，只有显式 `true` 才启用。生效值为 false 时，若原生仍发出内置提问请求，adapter 返回 `unsupported`，原因为 `elicitation_tool_disabled`（Pi 在未启用时不注册合成提问工具）。权限预设、沙箱、MCP、hook、子 Agent 的工具继承和 CLI 自身文件访问各有独立作用域。
+
+Codex 存在两处允许的原生配置边界：其一，热恢复已在 app-server 内存中加载的 thread 时，上游可能忽略 `thread/resume` 的整份 `config` 覆盖并沿用旧工具配置，此时 `EffectiveTools` 仍按本次请求配置回报（若内置提问仍被触发，适配器会在收到请求时以 `elicitation_tool_disabled` 拒绝；`RestrictLocal` 无运行时拦截）；其二，请求开启或省略 `ToolOptions.Elicitation` 时适配器只下发关闭项、不下发显式开启项，若宿主机 `config.toml` 已关闭 `tools.experimental_request_user_input.enabled`，原生侧可能仍保持关闭而 `EffectiveTools.Elicitation` 报告 `true`。
 
 `AdditionalSystemPrompt` 接受内联 UTF-8 文本，原样保留换行，含 NUL 或编码无效时在派发前返回 `invalid_argument`。空串省略该选项；恢复时省略并不能清除原生已保存的指令。SDK 不解析路径、模板和凭据引用，不合并项目指令文件。改变追加文本需要重新打开或恢复并提供完整文本。原生端决定动态指令的位置及子 Agent 的继承。调用方应保护 Claude 启动参数和 Codex 请求；统一错误、日志和事件须隐藏文本。
 
@@ -63,4 +65,4 @@ Core 接收调用方已经合成的最终列表。宿主同时使用默认项与
 
 标准提交追踪从调用入口持续到返回。显式有效 parent 优先，否则继承活动 context；宿主控制采样与导出。若配置兼容的 `agent.Tracer`，改在输入通过本地校验和并发准入后调用一次 `StartSpan`，并照常记录操作指标。回调收到调用 context 和显式有效 parent。有效的子 span carrier 优先，否则使用有效的调用方 carrier；都无效时不向原生请求传播旧值。每个非 nil 的回调 span 在返回前恰好 `End(err)` 一次。回调失败或 panic 不改变输入结果，回调不得阻塞提交等待网络或导出。
 
-`promptTrace` 表示 Session 尝试向原生提交传播 carrier。Codex 将其写在本次请求 envelope，steer 后已有 turn 可继续使用原 trace。Claude 在同一 CLI 写 user frame 前调整 trace 环境，无 carrier 时根据前次覆盖恢复启动基线。完整 control 写出后的拒绝或等待超时只使 trace 状态未知；连接和调用 context 有效时继续提交，下次重写目标值。短写或传输失败终止交互，不再追加 user frame。SDK 提交 span 的结束不证明原生 turn、工具或模型执行完成。[原生提交顺序](../client/session.md#interface-进程环境与-prompt-trace) · [环境与 trace 的作用域决策](../../adr/0004-environment-and-trace-scopes.md)
+`trace.prompt` 表示 Session 尝试向原生提交传播 carrier。Codex 将其写在本次请求 envelope，steer 后已有 turn 可继续使用原 trace。Claude 在同一 CLI 写 user frame 前调整 trace 环境，无 carrier 时根据前次覆盖恢复启动基线。完整 control 写出后的拒绝或等待超时只使 trace 状态未知；连接和调用 context 有效时继续提交，下次重写目标值。短写或传输失败终止交互，不再追加 user frame。SDK 提交 span 的结束不证明原生 turn、工具或模型执行完成。[原生提交顺序](../client/session.md#interface-进程环境与-prompt-trace) · [环境与 trace 的作用域决策](../../adr/0004-environment-and-trace-scopes.md)

@@ -16,7 +16,7 @@ description: 定义打开、恢复和更新 Session 时的配置合成、原生�
 | `ToolOptions.RestrictLocal` | 关闭 thread 的 `features.shell_tool`、`features.view_image`、`features.image_generation`。原生仍可能提供 `apply_patch`。 | 在 `--disallowedTools` 中追加 Bash、PowerShell、Read、Glob、Grep、Write、Edit、NotebookEdit、EnterWorktree、ExitWorktree。 | 通过 `--no-tools` 禁用内置本地工具；与 `ToolApproval` 同时请求时返回 `unsupported`。 |
 | 追加系统指令 | 在 `thread/start` 或 `thread/resume` 传入 `developerInstructions`，保留内置指令。 | 原生 `AppendSystemPrompt` 在两种选项表示间原样往返，以单个 `--append-system-prompt=<text>` 参数传递，可保留开头的连字符。 | 启动 Session 时将这段文本提供给原生追加指令选项。 |
 
-`ToolOptions.RestrictLocal` 默认关闭，保留原生设置。与 `ToolOptions.Elicitation` 独立。请求开启且 adapter 应用了原生限制时，`EffectiveTools.RestrictLocal` 才为 true。`ToolOptions.Elicitation` 关闭时必须保持关闭；请求开启时可以降级，并以 `EffectiveTools.Elicitation` 回报。Pi 在省略 `ToolOptions.Elicitation` 时不挂载合成提问扩展，只有显式 `true` 才启用。生效值为 false 时，内置提问请求返回 `unsupported`，原因为 `elicitation_tool_disabled`。权限预设、沙箱、MCP、hook、子 Agent 的工具继承和 CLI 自身文件访问各有独立作用域。
+`ToolOptions.RestrictLocal` 默认关闭，保留原生设置。与 `ToolOptions.Elicitation` 独立。请求开启且 adapter 应用了原生限制时，`EffectiveTools.RestrictLocal` 才为 true。`ToolOptions.Elicitation` 关闭时必须保持关闭；请求开启时可以降级，并以 `EffectiveTools.Elicitation` 回报。Pi 在省略 `ToolOptions.Elicitation` 时不挂载合成提问扩展，只有显式 `true` 才启用。生效值为 false 时，若原生仍发出内置提问请求，adapter 返回 `unsupported`，原因为 `elicitation_tool_disabled`（Pi 在未启用时不注册合成提问工具）。权限预设、沙箱、MCP、hook、子 Agent 的工具继承和 CLI 自身文件访问各有独立作用域。
 
 `AdditionalSystemPrompt` 接受内联 UTF-8 文本，原样保留换行，含 NUL 或编码无效时在派发前返回 `invalid_argument`。空串省略该选项；恢复时省略并不能清除原生已保存的指令。SDK 不解析路径、模板和凭据引用，不合并项目指令文件。改变追加文本需要重新打开或恢复并提供完整文本。原生端决定动态指令的位置及子 Agent 的继承。调用方应保护 Claude 启动参数和 Codex 请求；统一错误、日志和事件须隐藏文本。
 

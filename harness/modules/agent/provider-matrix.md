@@ -59,12 +59,12 @@ D 组由矩阵记录，不进入 `Capabilities`：进程模型、steer 回执精
 | `permissions.presets.fullAccess` | ✓ / ✓ | ✓ / ✓ | ✓ / ✓ |
 | `permissions.presets.manualReview` | ✓ / ✓ | ✓ / ✓ | ✗ |
 | `permissions.presets.autoReview` | ✓ / ✓ | ✓ / ✓ | ✗ |
-| `elicitation.form` | ✓ / 跟随 `EffectiveTools.Elicitation` | ✓ / 跟随 `EffectiveTools.Elicitation` | ✓ / 跟随 `EffectiveTools.Elicitation` |
+| `elicitation.form` | ✓ / ✓ | ✓ / ✓ | ✓ / 跟随 `EffectiveTools.Elicitation` |
 | `elicitation.url` | ✓ / ✓ | ✓ / ✓ | ✗ |
 | `tools.elicitation` | 条件（`experimentalApi`）/ 跟随 `EffectiveTools.Elicitation` | ✓ / 跟随 `EffectiveTools.Elicitation` | ✓ / 跟随 `EffectiveTools.Elicitation` |
 | `tools.restrictLocal` | ✓ / ✓ | ✓ / ✓ | ✓ / ✓ |
 | `injectEnv.process` | ✗ | ✓ / ✓ | ✓ / ✓ |
-| `injectEnv.shell` | ✓ / ✓ | ✗ | 条件（macOS/Linux 本地 bash）/ 且 `!EffectiveTools.RestrictLocal` |
+| `injectEnv.shell` | ✓ / ✓ | ✗ | 条件（macOS/Linux 本地 bash）/ 传入非空 `ShellEnv`、扩展通过检查且 `!EffectiveTools.RestrictLocal` |
 | `workspace.additionalDirs` | ✗ | ✗ | ✗ |
 | `trace.prompt` | ✓ / ✓ | ✓ / ✓ | ✗ |
 
@@ -75,8 +75,8 @@ Pi 的 `ToolOptions.Elicitation` 有录制兼容特例：省略时不挂载合�
 | 接口 | Codex | Claude | Pi |
 | --- | --- | --- | --- |
 | `ReplayCore` | ✓ | ✓ | ✓ |
-| `ConfigController` | ✓（需实验能力） | ✓ | ✓（模型更新需明确 provider） |
-| `Injector` | ✓ | ✓ | ✓（Session 扩展） |
+| `ConfigController` | ✓（接口断言恒成立，调用需实验能力） | ✓ | ✓（模型更新需明确 provider） |
+| `Injector` | ✓ | ✓ | 条件（`Config.EnableInject` 且 Session 扩展通过检查） |
 | `Archiver` | ✓ | ✗ | ✗ |
 
 ### C 组会话选项
@@ -131,18 +131,18 @@ MCP 名称与字段级差异：
 | `prompt.image` | Core 与 Session 支持。握手 `promptCapabilities.image = true`。 |
 | `prompt.audio` | 不支持。握手 `promptCapabilities.audio = false`。 |
 | `prompt.resource` | 支持内嵌上下文。 |
-| `prompt.resourceLink` | 支持受支持的资源链接。 |
+| `prompt.resourceLink` | 待验证。握手仅声明 `embeddedContext`，本次探针未实测资源链接。 |
 | `permissions.approvalRequest` | 支持 `session/request_permission`，实测 `allow_once` 与 `reject_once` 生效。 |
 | `permissions.presets.fullAccess` | 可映射到跳过审批的原生启动方式。 |
 | `permissions.presets.manualReview` | 可映射到默认模式并逐次请求审批。 |
 | `permissions.presets.autoReview` | 条件支持。需要 `availableModes` 提供 auto 模式；该模式还依赖个人 Google 账号与 OS sandbox。 |
-| `elicitation.form` | Core 支持 client capability；Session 跟随 `EffectiveTools.Elicitation`。省略 `clientCapabilities.elicitation.form` 可使 `ask_question` 退化为纯文本回合。 |
+| `elicitation.form` | Core 支持 client capability；省略 `clientCapabilities.elicitation.form` 时 `ask_question` 仍在工具列表中，本次探针因参数校验失败未实测纯文本降级，Session 侧关闭语义待补测。 |
 | `elicitation.url` | 不支持。 |
-| `tools.elicitation` | Core 通过 ACP client capability 表达；Session 跟随 `EffectiveTools.Elicitation`。 |
+| `tools.elicitation` | Core 通过 ACP client capability 表达；Session 侧关闭与降级行为待补测。 |
 | `tools.restrictLocal` | 不支持。没有可用的原生内置工具关闭字段。 |
 | `injectEnv.process` | 支持。通过启动 ACP 子进程的环境施加。 |
 | `injectEnv.shell` | 不支持。ACP 没有对应的 shell 环境配置字段。 |
-| `workspace.additionalDirs` | 握手 `sessionCapabilities.additionalDirectories` 声明支持。 |
+| `workspace.additionalDirs` | 仅握手声明 `sessionCapabilities.additionalDirectories`，实际会话传递待验证。 |
 | `trace.prompt` | 不支持。没有可确认的 prompt trace 传播入口。 |
 
 ### B 组候选接口
@@ -163,9 +163,9 @@ MCP 名称与字段级差异：
 | `ProcessEnv` | 可支持，但仅用于 ACP 子进程。不得借配置目录或工作区文件改变用户设置。 |
 | `ShellEnv` | 不支持。 |
 | `PermissionPreset` | `fullAccess` 与 `manualReview` 可表达；`autoReview` 只在 `availableModes` 含 auto 时可用。`accept-edits` 与 `plan` 不是统一预设。 |
-| `AdditionalDirs` | 可按握手声明的 `additionalDirectories` 表达。 |
+| `AdditionalDirs` | 仅握手声明 `additionalDirectories`，实际生效行为待验证。 |
 | `MCPServers` | stdio 与 Streamable HTTP 实测可连接；字段组合仍受 ACP schema 和探测范围限制，未验证的组合不得静默接受。 |
-| `ToolOptions.Elicitation` | 只能通过省略 client capability 关闭结构化提问。没有 `disableBuiltInTools` 原生开关。 |
+| `ToolOptions.Elicitation` | 没有 `disableBuiltInTools` 原生开关；省略 `clientCapabilities.elicitation.form` 后 `ask_question` 仍在工具列表中，是否能满足关闭合同待补测。 |
 | `ToolOptions.RestrictLocal` | 不支持。无法关闭全部内置工具。 |
 | `TraceContext` | 不支持向原生请求传播。 |
 
@@ -173,20 +173,20 @@ MCP 名称与字段级差异：
 
 | 维度 | 评估结果 |
 | --- | --- |
-| 进程模型 | 1 Session 1 process。Session 关闭时释放对应 ACP 进程。 |
+| 进程模型 | 拟议按 1 Session 1 process 接入（与 Claude、Pi 对齐，Session 关闭时释放对应 ACP 进程）；探针已验证单个 ACP 进程本身可承载两个并发 Session。 |
 | steer 回执 | 没有统一 `StartOrSteer` 等价原语。`session/prompt` 只返回最终 `stopReason`，不提供工作身份或并入证据。 |
 | 审批粒度 | 原生提供 `session/request_permission` 的 `allow_once` 与 `reject_once`；实测 `availableModes` 为 `default`、`accept-edits`、`plan`。 |
 | 回放穷尽证据 | 不提供 `ReplayCore`。`session/load` 的重放观察不能替代统一回放合同。 |
 | 独立历史查询 | 不提供独立 `history-query`。 |
-| 子 Agent 观察 | 不正式支持。不得把子工具或子审批透传解释为统一父子关系。 |
+| 子 Agent 观察 | 不正式支持。本次探针的 `invoke_subagent` 调用在参数校验阶段失败，子工具和子审批是否透传仍待验证。 |
 
 接入前必须满足以下硬约束：
 
-- **1 Session 1 process。** 与 Claude、Pi 对齐，不复用跨 Session 的 ACP 进程。
+- **拟议采用 1 Session 1 process。** 为与 Claude、Pi 对齐隔离语义，拟议由 SDK 约束每会话独立进程，不复用跨 Session 的 ACP 进程（探针已确认上游单进程可承载并发 Session）。
 - **严禁侵入用户配置。** 不得修改 `~/.gemini/antigravity-cli/settings.json`、`~/.gemini/config/*` 或工作区 `.agents/*` 来承载 SDK 会话配置。
-- **放弃用 `--agent` 承载会话配置。** 实测会覆盖约 15.8 KiB 的内置 system prompt，并丢失动态 MCP 工具。
-- **通过省略 `clientCapabilities.elicitation.form` 关闭内置提问工具。** `disableBuiltInTools` 的顶层、snake_case 和 `_meta` 变体均未生效；省略 elicitation capability 后 `ask_question` 退化为纯文本回合。
-- **接受子 Agent 透传副作用。** 模型自行调用 `invoke_subagent` 时，子工具和子审批可能透传到父 sessionId，子文本不单独流出。不得据此宣称支持统一子 Agent 观察或回答权。
+- **不通过 `--agent` 承载会话配置。** 该方式依赖自定义 agent 配置且实测未能隐藏 `ask_question`（动态 MCP 工具仍可见，无内置 prompt 截断实测数据）。
+- **关闭内置提问工具待补测验证。** `disableBuiltInTools` 的顶层、snake_case 和 `_meta` 变体均未生效；省略 `clientCapabilities.elicitation.form` 时 `ask_question` 仍在工具列表中，本次探针因参数校验失败未能验证纯文本降级路径。
+- **不宣称支持统一子 Agent 观察。** 本次探针的 `invoke_subagent` 调用在参数校验阶段失败，子工具与子审批的透传行为仍待验证，不得据此宣称统一父子关系或回答权。
 - **`autoReview` 只按握手结果启用。** 依赖个人 Google 账号和 OS sandbox；必须检查 `availableModes`，不可用时返回 `unsupported` 而非静默降级为其他权限模式。
 - **`RestrictLocal` 不可用。** 原生没有关闭全部内置工具的合同；不得映射成仅关闭部分工具。
 - **不提供 `Injector`、`Archiver`、`ReplayCore` 或独立 `history-query`。** 调用方只能使用已经验证的 A/B/C/D 子集。

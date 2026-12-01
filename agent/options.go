@@ -11,8 +11,9 @@ import (
 
 // OpenOptions contains adapter-neutral creation options. An adapter that
 // cannot enforce a nonzero option rejects it before native side effects, except
-// for the best-effort ToolOptions.RestrictLocal tool switch.
-// Adapter-specific creation options belong on the concrete adapter.
+// for best-effort enabled requests on ToolOptions soft switches (RestrictLocal
+// and Elicitation enabled requests, whereas explicit Elicitation=false must
+// stay disabled). Adapter-specific creation options belong on the concrete adapter.
 type OpenOptions struct {
 	Cwd string
 	// PermissionPreset selects the approval and sandbox settings for this

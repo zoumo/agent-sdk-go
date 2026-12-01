@@ -246,8 +246,8 @@ func (p *Core) attach(ctx context.Context, options agent.OpenOptions, piOptions 
 			return nil, errors.Join(alreadyAttached(), native.CloseAndDiscard(), extension.remove())
 		}
 		attached = true
+		// newSession derives EffectiveTools.Elicitation from the verified extension.
 		s := newSession(p, native, agent.EffectiveTools{
-			Elicitation:   options.Tools.Elicitation != nil && *options.Tools.Elicitation,
 			RestrictLocal: options.Tools.RestrictLocal,
 		}, extension)
 		if history != nil {

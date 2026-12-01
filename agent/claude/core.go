@@ -391,33 +391,29 @@ func (p *Core) sessionClosed(closed *session) {
 func providerCapabilities() agent.Capabilities {
 	return agent.Capabilities{
 		Prompt: &agent.PromptCapabilities{
-			Image:        boolPointer(true),
-			Resource:     boolPointer(true),
-			ResourceLink: boolPointer(true),
+			Image:        new(true),
+			Resource:     new(true),
+			ResourceLink: new(true),
 		},
 		Permissions: &agent.PermissionCapabilities{
-			ApprovalRequest: boolPointer(true),
+			ApprovalRequest: new(true),
 			Presets: &agent.PermissionPresetCapabilities{
-				FullAccess:   boolPointer(true),
-				ManualReview: boolPointer(true),
-				AutoReview:   boolPointer(true),
+				FullAccess:   new(true),
+				ManualReview: new(true),
+				AutoReview:   new(true),
 			},
 		},
 		Elicitation: &agent.ElicitationCapabilities{
-			Form: boolPointer(true),
-			URL:  boolPointer(true),
+			Form: new(true),
+			URL:  new(true),
 		},
 		Tools: &agent.ToolCapabilities{
-			Elicitation:   boolPointer(true),
-			RestrictLocal: boolPointer(true),
+			Elicitation:   new(true),
+			RestrictLocal: new(true),
 		},
-		InjectEnv: &agent.InjectEnvCapabilities{Process: boolPointer(true)},
-		Trace:     &agent.TraceCapabilities{Prompt: boolPointer(true)},
+		InjectEnv: &agent.InjectEnvCapabilities{Process: new(true)},
+		Trace:     &agent.TraceCapabilities{Prompt: new(true)},
 	}
-}
-
-func boolPointer(value bool) *bool {
-	return &value
 }
 
 func (p *Core) nativeOptions(

@@ -45,7 +45,7 @@ func RunExtensionFlow(ctx context.Context, options ExtensionFlow, output io.Writ
 	}()
 	open := agent.OpenOptions{Cwd: options.Workspace, Config: agent.SessionConfig{Model: "fixture"}}
 	if interaction.question != "" {
-		open.Features.AgentQuestions = new(true)
+		open.Tools.Elicitation = new(true)
 	}
 	session, err := piCore.OpenWithOptions(ctx, open, agentpi.SessionOptions{
 		ToolApproval: ok && interaction.question == "", InteractionTimeout: 15 * time.Second,

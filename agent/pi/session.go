@@ -23,7 +23,7 @@ type session struct {
 	core           *Core
 	native         *pi.Session
 	stream         *eventstream.Stream
-	features       agent.EffectiveFeatures
+	tools          agent.EffectiveTools
 	shellEnv       bool
 	toolApproval   bool
 	interactionIDs *interactionledger.Ledger
@@ -39,14 +39,14 @@ type session struct {
 	runError     *agent.ObservedError
 }
 
-func newSession(core *Core, native *pi.Session, restricted bool, extension *sessionExtension) *session {
+func newSession(core *Core, native *pi.Session, tools agent.EffectiveTools, extension *sessionExtension) *session {
 	s := &session{
-		core: core, native: native, features: agent.EffectiveFeatures{RestrictLocalTools: restricted},
+		core: core, native: native, tools: tools,
 		shellEnv:     extension != nil && extension.shellEnv,
 		toolApproval: extension != nil && extension.toolApproval,
 	}
-	s.features.AgentQuestions = extension != nil && extension.agentQuestions
-	if s.toolApproval || s.features.AgentQuestions {
+	s.tools.Elicitation = extension != nil && extension.elicitation
+	if s.toolApproval || s.tools.Elicitation {
 		s.interactionIDs = interactionledger.New("pi-")
 		s.interactions = make(map[agent.InteractionRef]*piInteraction)
 	}
@@ -62,12 +62,36 @@ func newSession(core *Core, native *pi.Session, restricted bool, extension *sess
 
 func (s *session) ID() string { return s.native.ID() }
 func (s *session) Capabilities() agent.Capabilities {
-	return capabilities(s.shellEnv, s.toolApproval, s.features.AgentQuestions)
+	capabilities := agent.Capabilities{
+		Prompt: &agent.PromptCapabilities{
+			Image: new(true),
+		},
+		Permissions: &agent.PermissionCapabilities{
+			Presets: &agent.PermissionPresetCapabilities{
+				FullAccess: new(true),
+			},
+		},
+		Tools: &agent.ToolCapabilities{RestrictLocal: new(true)},
+		InjectEnv: &agent.InjectEnvCapabilities{
+			Process: new(true),
+		},
+	}
+	if s.toolApproval {
+		capabilities.Permissions.ApprovalRequest = new(true)
+	}
+	if s.tools.Elicitation {
+		capabilities.Elicitation = &agent.ElicitationCapabilities{Form: new(true)}
+		capabilities.Tools.Elicitation = new(true)
+	}
+	if s.shellEnv && !s.tools.RestrictLocal {
+		capabilities.InjectEnv.Shell = new(true)
+	}
+	return capabilities
 }
-func (s *session) EffectiveFeatures() agent.EffectiveFeatures { return s.features }
-func (s *session) Events() (agent.EventStream, error)         { return s.stream.Claim() }
-func (s *session) Done() <-chan struct{}                      { return s.stream.Done() }
-func (s *session) Err() error                                 { return s.stream.Err() }
+func (s *session) EffectiveTools() agent.EffectiveTools { return s.tools }
+func (s *session) Events() (agent.EventStream, error)   { return s.stream.Claim() }
+func (s *session) Done() <-chan struct{}                { return s.stream.Done() }
+func (s *session) Err() error                           { return s.stream.Err() }
 
 func (s *session) Close(ctx context.Context) error {
 	ctx, observation := s.core.telemetry.Begin(ctx, telemetry.Close)

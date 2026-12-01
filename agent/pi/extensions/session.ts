@@ -16,7 +16,7 @@ interface SessionConfig {
 	mcpServers?: { name: string; config: McpServerConfig }[];
 	inject?: boolean;
 	toolApproval?: boolean;
-	agentQuestions?: boolean;
+	elicitation?: boolean;
 	interactionTimeoutMs?: number;
 }
 
@@ -131,7 +131,7 @@ export default function sessionExtension(pi: ExtensionAPI) {
 	}
 	const timeout = config.interactionTimeoutMs ?? 60_000;
 	if (config.toolApproval) registerToolApproval(pi, timeout);
-	if (config.agentQuestions) registerQuestionTool(pi, timeout);
+	if (config.elicitation) registerQuestionTool(pi, timeout);
 	pi.on("session_start", () => {
 		const active = pi.getActiveTools();
 		if (config.shellEnv && !active.includes("bash")) {
@@ -140,7 +140,7 @@ export default function sessionExtension(pi: ExtensionAPI) {
 		if (config.toolApproval && !active.some((tool) => approvalTools.has(tool))) {
 			throw new Error("The SDK session extension requires active local tools for approvals");
 		}
-		if (config.agentQuestions && !active.includes("agent_sdk_ask")) {
+		if (config.elicitation && !active.includes("agent_sdk_ask")) {
 			throw new Error("The SDK session extension could not activate its question tool");
 		}
 		if (config.inject) {

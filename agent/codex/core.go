@@ -306,33 +306,29 @@ func (p *Core) NativeClient() (*codex.Client, error) {
 func providerCapabilities(questionsSupported bool) agent.Capabilities {
 	return agent.Capabilities{
 		Prompt: &agent.PromptCapabilities{
-			Image:        boolPointer(true),
-			Audio:        boolPointer(true),
-			ResourceLink: boolPointer(true),
+			Image:        new(true),
+			Audio:        new(true),
+			ResourceLink: new(true),
 		},
 		Permissions: &agent.PermissionCapabilities{
-			ApprovalRequest: boolPointer(true),
+			ApprovalRequest: new(true),
 			Presets: &agent.PermissionPresetCapabilities{
-				FullAccess:   boolPointer(true),
-				ManualReview: boolPointer(true),
-				AutoReview:   boolPointer(true),
+				FullAccess:   new(true),
+				ManualReview: new(true),
+				AutoReview:   new(true),
 			},
 		},
 		Elicitation: &agent.ElicitationCapabilities{
-			Form: boolPointer(true),
-			URL:  boolPointer(true),
+			Form: new(true),
+			URL:  new(true),
 		},
 		Tools: &agent.ToolCapabilities{
-			Elicitation:   boolPointer(questionsSupported),
-			RestrictLocal: boolPointer(true),
+			Elicitation:   new(questionsSupported),
+			RestrictLocal: new(true),
 		},
-		InjectEnv: &agent.InjectEnvCapabilities{Shell: boolPointer(true)},
-		Trace:     &agent.TraceCapabilities{Prompt: boolPointer(true)},
+		InjectEnv: &agent.InjectEnvCapabilities{Shell: new(true)},
+		Trace:     &agent.TraceCapabilities{Prompt: new(true)},
 	}
-}
-
-func boolPointer(value bool) *bool {
-	return &value
 }
 
 func effectiveTools(

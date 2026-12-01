@@ -90,7 +90,7 @@ func (s *session) uiInteraction(dialog pi.UIRequest) (agent.InteractionRequest, 
 		}
 		return request, body.ToolCallID
 	}
-	if !s.features.AgentQuestions || (dialog.Method != "select" && dialog.Method != "input") {
+	if !s.tools.Elicitation || (dialog.Method != "select" && dialog.Method != "input") {
 		return agent.InteractionRequest{}, ""
 	}
 	raw, ok := strings.CutPrefix(dialog.Title, sdkQuestionTitlePrefix)
@@ -156,7 +156,7 @@ func (s *session) admitAnswer(ref agent.InteractionRef, answer agent.Answer) (*p
 	if s.closed {
 		return reject(closedError())
 	}
-	if !s.toolApproval && !s.features.AgentQuestions {
+	if !s.toolApproval && !s.tools.Elicitation {
 		return reject(unsupported(agent.ErrorReasonUnsupportedAnswer, "Pi session has no configured SDK interactions"))
 	}
 	interaction := s.interactions[ref]
@@ -210,7 +210,7 @@ func (i *piInteraction) reply(answer agent.Answer) (pi.UIResponse, agent.Interac
 }
 
 func (s *session) toolInteractionClosure(id, name string, raw json.RawMessage, isError bool, duration *float64) []agent.Payload {
-	if id == "" || (!s.toolApproval && !s.features.AgentQuestions) {
+	if id == "" || (!s.toolApproval && !s.tools.Elicitation) {
 		return nil
 	}
 	var result struct {

@@ -54,16 +54,17 @@ exec "$cli" --offline --no-skills --no-context-files --no-prompt-templates "$@"
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = core.Stop(context.Background()) })
 	options := agent.OpenOptions{
-		Cwd: cwd, Features: agent.Features{AgentQuestions: new(true)}, Config: agent.SessionConfig{Model: "probe", Effort: "off"},
+		Cwd: cwd, Tools: agent.ToolOptions{Elicitation: new(true)}, Config: agent.SessionConfig{Model: "probe", Effort: "off"},
 	}
 
 	rawOptions := agentpi.SessionOptions{ToolApproval: true, InteractionTimeout: 15 * time.Second}
 	session, err := core.OpenWithOptions(ctx, options, rawOptions)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = session.Close(context.Background()) })
-	require.True(t, session.Capabilities().Supports(agent.CapabilityPermission))
-	require.True(t, session.Capabilities().Supports(agent.CapabilityForm))
-	require.True(t, session.EffectiveFeatures().AgentQuestions)
+	require.True(t, session.Capabilities().Supports(agent.CapabilityPermissionApprovalRequest))
+	require.True(t, session.Capabilities().Supports(agent.CapabilityElicitationForm))
+	require.True(t, session.Capabilities().Supports(agent.CapabilityToolElicitation))
+	require.True(t, session.EffectiveTools().Elicitation)
 	events, err := session.Events()
 	require.NoError(t, err)
 	for _, tc := range []struct {

@@ -75,11 +75,11 @@ func TestPiSubmissionTraceIsLocal(t *testing.T) {
 			capabilities, err := core.Start(ctx)
 			require.NoError(t, err)
 			t.Cleanup(func() { assert.NoError(t, core.Stop(context.Background())) })
-			assert.False(t, capabilities.Supports(agent.CapabilityPromptTrace))
+			assert.False(t, capabilities.Supports(agent.CapabilityTracePrompt))
 			session, err := core.Open(ctx, agent.OpenOptions{Cwd: t.TempDir()})
 			require.NoError(t, err)
 			t.Cleanup(func() { assert.NoError(t, session.Close(context.Background())) })
-			assert.False(t, session.Capabilities().Supports(agent.CapabilityPromptTrace))
+			assert.False(t, session.Capabilities().Supports(agent.CapabilityTracePrompt))
 
 			submitCtx := agent.WithTraceContext(ctx, parent)
 			_, err = session.StartOrSteer(submitCtx, agent.Input{})

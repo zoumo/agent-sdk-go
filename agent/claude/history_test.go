@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -77,6 +78,7 @@ func TestClaudeRetainedMainChain(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "ordered_raw_uuid_revalidation", result.Verification)
 	assert.Equal(t, false, result.Meta["atomic"])
+	assert.Equal(t, 3, result.Meta["queries"])
 	require.Len(t, records, 7)
 	wantItems := []string{"summary:0", "response:2", "response:5", "call", "call", "result:1", "legacy:0"}
 	wantTypes := []agent.EventType{agent.EventUserMessage, agent.EventAgentThinking, agent.EventAgentMessage, agent.EventAgentToolCall, agent.EventAgentToolResult, agent.EventUserMessage, agent.EventAgentMessage}
@@ -87,6 +89,11 @@ func TestClaudeRetainedMainChain(t *testing.T) {
 	assert.Equal(t, "boundary", records[0].Replay.NativeParentID)
 	assert.Contains(t, string(records[0].Replay.Native), `"isCompactSummary":true`)
 	assert.Equal(t, "retained summary", records[0].Payload.(agent.UserMessage).Content[0].Text.Text)
+	assert.NotContains(t, records[0].Meta, "pagination")
+	query, ok := records[0].Meta["query"].(map[string]any)
+	require.True(t, ok)
+	assert.Equal(t, 2, query["queries"])
+	assert.Equal(t, "full_file_per_call", query["scan"])
 	assert.Equal(t, "import_observation", records[0].Meta["timeSource"])
 	assert.False(t, records[0].Time.IsZero())
 	assert.Equal(t, "answer", records[1].Replay.NativeRecordID)
@@ -161,22 +168,24 @@ func TestClaudeRetainedReadOwnership(t *testing.T) {
 }
 
 func TestClaudeRetainedDrift(t *testing.T) {
-	for _, mode := range []string{"before read", "between pages", "during last page", "file replaced", "control appended"} {
+	for _, mode := range []string{"before read", "between batches", "mtime restored", "file replaced", "control appended"} {
 		t.Run(mode, func(t *testing.T) {
 			lines := []string{retainedRoot}
-			if mode == "between pages" {
-				parent := "root"
-				for i := range 100 {
-					id := fmt.Sprintf("row%d", i)
-					lines = append(lines, fmt.Sprintf(`{"type":"user","uuid":%q,"parentUuid":%q,"sessionId":"SID","message":{"role":"user","content":"saved"}}`, id, parent))
-					parent = id
-				}
+			if mode == "between batches" || mode == "mtime restored" {
+				lines = retainedMessageChain(101)
 			}
 			f := newHistoryFixture(t, lines...)
+			if mode == "mtime restored" {
+				stableTime := time.Unix(1700000000, 0)
+				require.NoError(t, os.Chtimes(f.path, stableTime, stableTime))
+			}
 			s := f.resume(t)
 			data, err := os.ReadFile(f.path)
 			require.NoError(t, err)
-			changed := strings.ReplaceAll(string(data), "saved", "drift") // same IDs, file size and line count
+			info, err := os.Stat(f.path)
+			require.NoError(t, err)
+			// Change content in both batches without changing IDs, size, or line count.
+			changed := strings.NewReplacer(`"saved"`, `"drift"`, `"more"`, `"edit"`).Replace(string(data))
 			switch mode {
 			case "before read":
 				require.NoError(t, os.WriteFile(f.path, []byte(changed), 0o600))
@@ -187,19 +196,32 @@ func TestClaudeRetainedDrift(t *testing.T) {
 				changed = string(data) + `{"type":"custom-title","customTitle":"new"}` + "\n"
 			}
 			count := 0
-			_, err = historytest.Read(t.Context(), s, func(context.Context, agent.Event) error {
+			result, err := historytest.Read(t.Context(), s, func(context.Context, agent.Event) error {
 				count++
-				if count == 1 {
-					return os.WriteFile(f.path, []byte(changed), 0o600)
+				if count != 1 {
+					return nil
+				}
+				if err := os.WriteFile(f.path, []byte(changed), 0o600); err != nil {
+					return err
+				}
+				switch mode {
+				case "between batches":
+					return os.Chtimes(f.path, info.ModTime(), info.ModTime().Add(time.Second))
+				case "mtime restored":
+					return os.Chtimes(f.path, info.ModTime(), info.ModTime())
 				}
 				return nil
 			})
 			require.Error(t, err)
+			assert.Empty(t, result.Verification)
 			switch mode {
 			case "before read", "file replaced":
 				assert.Zero(t, count)
-			case "between pages":
+			case "between batches":
 				assert.Equal(t, 100, count)
+			case "mtime restored":
+				assert.Equal(t, 101, count)
+				assert.ErrorContains(t, err, "changed during delivery")
 			default:
 				assert.Equal(t, 1, count)
 			}
@@ -339,16 +361,50 @@ func TestClaudeRetainedConsumerBackpressure(t *testing.T) {
 }
 
 func TestClaudeRetainedMessageBound(t *testing.T) {
-	lines := []string{retainedRoot}
-	parent := "root"
-	for i := range 10000 {
-		id := fmt.Sprintf("row%d", i)
-		lines = append(lines, fmt.Sprintf(`{"type":"user","uuid":%q,"parentUuid":%q,"sessionId":"SID","message":{"role":"user","content":"more"}}`, id, parent))
-		parent = id
-	}
-	f := newHistoryFixture(t, lines...)
+	f := newHistoryFixture(t, retainedMessageChain(10001)...)
 	s, err := f.provider.ResumeWithReplay(t.Context(), f.options)
 	require.ErrorContains(t, err, "exceeded its bound")
 	assert.Nil(t, s)
 	assert.NoFileExists(t, f.peer.SessionMark)
+}
+
+func TestClaudeRetainedScanCount(t *testing.T) {
+	for _, size := range []int{101, 10000} {
+		t.Run(strconv.Itoa(size), func(t *testing.T) {
+			f := newHistoryFixture(t, retainedMessageChain(size)...)
+			start := time.Now()
+			s := f.resume(t)
+			var ids []string
+			result, err := historytest.Read(t.Context(), s, func(_ context.Context, r agent.Event) error {
+				ids = append(ids, r.Replay.NativeRecordID)
+				return nil
+			})
+			elapsed := time.Since(start)
+			require.NoError(t, err)
+			require.Len(t, ids, size)
+			assert.Equal(t, "root", ids[0])
+			for i, id := range ids[1:] {
+				require.Equal(t, fmt.Sprintf("row%d", i), id)
+			}
+			queries, ok := result.Meta["queries"].(int)
+			require.True(t, ok)
+			coverage, ok := result.Meta["coverage"].(map[string]any)
+			require.True(t, ok)
+			bytesPerQuery, ok := coverage["bytes"].(int64)
+			require.True(t, ok)
+			t.Logf("queries=%d bytes/query=%d transcript bytes read including native verification=%d elapsed=%s", queries, bytesPerQuery, 2*int64(queries)*bytesPerQuery, elapsed)
+			assert.Equal(t, 3, queries)
+		})
+	}
+}
+
+func retainedMessageChain(size int) []string {
+	lines := []string{retainedRoot}
+	parent := "root"
+	for i := range size - 1 {
+		id := fmt.Sprintf("row%d", i)
+		lines = append(lines, fmt.Sprintf(`{"type":"user","uuid":%q,"parentUuid":%q,"sessionId":"SID","message":{"role":"user","content":"more"}}`, id, parent))
+		parent = id
+	}
+	return lines
 }

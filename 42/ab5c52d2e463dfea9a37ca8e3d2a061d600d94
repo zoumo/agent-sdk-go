@@ -1,0 +1,224 @@
+agent/antigravity/core_test.go
+  s_1c0ff3c1aa50f8::t_e0a1213533a928 43-57,203
+harness/modules/agent/provider-matrix.md
+  s_1c0ff3c1aa50f8::t_e0a1213533a928 37,67,94
+agent/antigravity/options.go
+  s_1c0ff3c1aa50f8::t_e0a1213533a928 58-60
+harness/log.md
+  s_1c0ff3c1aa50f8::t_e0a1213533a928 7-10,13
+  s_1c0ff3c1aa50f8::t_adc078661dbae4 14
+agent/README.md
+  s_1c0ff3c1aa50f8::t_629e92807a69c5 115-133
+agent/capabilities.go
+  s_1c0ff3c1aa50f8::t_ade91f2d0dd097 31,86,90,140-141
+agent/capabilities_test.go
+  s_1c0ff3c1aa50f8::t_2f7abf2c6b9229 122-129,203,269,282,392
+agent/claude/core.go
+  s_1c0ff3c1aa50f8::t_fdaf4778dbd96b 261-263,416,460-466
+agent/claude/dynamic_tools.go
+  s_1c0ff3c1aa50f8::t_401271b22bfb5f 1-200
+agent/claude/dynamic_tools_integration_test.go
+  s_1c0ff3c1aa50f8::t_2cf118eed2a513 1-515
+agent/claude/error_reasons.go
+  s_1c0ff3c1aa50f8::t_81aba687899074 11
+agent/claude/provider_mcp_integration_test.go
+  s_1c0ff3c1aa50f8::t_593de8fe1a0dc9 73-74
+agent/codex/config_internal_test.go
+  s_1c0ff3c1aa50f8::t_83ef90af04ab0a 113,126-138
+agent/codex/core.go
+  s_1c0ff3c1aa50f8::t_7529f2ee3b2c4e 29-33,47-49,51-53,56,142,149-150,160,171,186,232,239,254,283,311,331-332,342,345,357,403-411
+agent/codex/dynamic_tools.go
+  s_1c0ff3c1aa50f8::t_d0e3cf081eaedd 1-142
+agent/codex/dynamic_tools_integration_test.go
+  s_1c0ff3c1aa50f8::t_e76fa0bc7df5d2 1-382
+agent/codex/features_test.go
+  s_1c0ff3c1aa50f8::t_2889ec77c5b2e9 5,87-102,109
+agent/codex/mcp_test.go
+  s_1c0ff3c1aa50f8::t_3306468fa9fb4f 188-204
+agent/codex/permissions_test.go
+  s_1c0ff3c1aa50f8::t_5430cac086d0da 35,150,201
+agent/codex/protocol_interactions_test.go
+  s_1c0ff3c1aa50f8::t_18a22197fd634d 159-160
+agent/codex/provider_lifecycle_test.go
+  s_1c0ff3c1aa50f8::t_718e5e0eca9e7b 6,349,389-425
+agent/codex/session.go
+  s_1c0ff3c1aa50f8::t_7d8a9312e94295 46-47,54,65,106,357-359,363-364,366-369,376-378
+agent/codex/session_config_concurrency_test.go
+  s_1c0ff3c1aa50f8::t_61f27e1b178642 167-168
+agent/codex/thread_features.go
+  s_1c0ff3c1aa50f8::t_8ff76dedaeafb8 1-104
+agent/codex/thread_features_test.go
+  s_1c0ff3c1aa50f8::t_cf10a7f6342580 1-165
+agent/dynamic_tools.go
+  s_1c0ff3c1aa50f8::t_1e9af37ce2b4be 1-60
+agent/dynamic_tools_test.go
+  s_1c0ff3c1aa50f8::t_8b789d4c908492 1-61
+agent/error_reasons.go
+  s_1c0ff3c1aa50f8::t_d053ef0efa49f0 10,46
+agent/examples/session-replay-offline/peer.go
+  s_1c0ff3c1aa50f8::t_8e90b2650f19be 110-111
+agent/options.go
+  s_1c0ff3c1aa50f8::t_7aa95566bf57a2 37-39,90-92
+agent/pi/core.go
+  s_1c0ff3c1aa50f8::t_0199dd33f7d82b 308-309
+agent/pi/core_test.go
+  s_1c0ff3c1aa50f8::t_acf5d43b42e90c 5,38,55-79
+agent/pi/extension.go
+  s_1c0ff3c1aa50f8::t_66f7e7dcf5048d 24-29
+agent/pi/extension_test.go
+  s_1c0ff3c1aa50f8::t_14754ea8d37548 155
+agent/pi/extensions/session.ts
+  s_1c0ff3c1aa50f8::t_d9f98c80b22e68 19,134,143
+agent/session_config_surface_test.go
+  s_1c0ff3c1aa50f8::t_fbf725d2200e3a 108,111
+agent/tests/session_config_peer_test.go
+  s_1c0ff3c1aa50f8::t_6e2fa058eca525 102-108
+client/claude/client.go
+  s_1c0ff3c1aa50f8::t_d2bfb333d055c0 756-759,764-766
+client/claude/permissions.go
+  s_1c0ff3c1aa50f8::t_9ea52c8f0bffdb 474,484-499
+client/codex/README.md
+  s_1c0ff3c1aa50f8::t_8a75570fe212c4 9-13
+client/codex/client.go
+  s_1c0ff3c1aa50f8::t_8ccb04c6d5dbfa 115-125,127
+client/codex/session_policy.go
+  s_1c0ff3c1aa50f8::t_a97462fbefb972 31-46
+client/codex/tests/componentintegration/client_contract_test.go
+  s_1c0ff3c1aa50f8::t_03199a5bff455c 229-238,241
+client/codex/tests/componentintegration/initialize_capabilities_test.go
+  s_1c0ff3c1aa50f8::t_375733881a548b 1-99
+client/codex/tests/componentintegration/mock_cli_test.go
+  s_1c0ff3c1aa50f8::t_14c9cc6c19a1b6 52
+client/codex/tests/componentintegration/remote_contract_test.go
+  s_1c0ff3c1aa50f8::t_9920145931b653 43,155
+client/codex/tests/simulation/flow_test.go
+  s_1c0ff3c1aa50f8::t_60e97d0386f180 121
+client/tests/componentintegration/replay/sdk_eof_test.go
+  s_1c0ff3c1aa50f8::t_5f3af9a3931f72 39
+harness/acceptance/validation-cases.md
+  s_1c0ff3c1aa50f8::t_4c5571ad866010 140-143
+harness/modules/agent/core.tsp
+  s_1c0ff3c1aa50f8::t_8c536359070176 124-125,187-190,202-226
+harness/modules/agent/session-options.md
+  s_1c0ff3c1aa50f8::t_621f297981614b 55-68,96-103
+harness/modules/claude/design.md
+  s_1c0ff3c1aa50f8::t_ec5f43f3f23289 20-27
+harness/modules/claude/native-protocol.md
+  s_1c0ff3c1aa50f8::t_10baeded5db3d2 26-31
+harness/modules/codex/native-protocol.md
+  s_1c0ff3c1aa50f8::t_86e0864a17a823 22-25
+harness/modules/pi/native-protocol.md
+  s_1c0ff3c1aa50f8::t_e224eb9a969d26 26-27
+harness/modules/replay/verification.md
+  s_1c0ff3c1aa50f8::t_055f34949fa3fd 35-44
+internal/testsupport/codex/replay/mock_test.go
+  s_1c0ff3c1aa50f8::t_a1956df57f5612 48,83
+internal/testsupport/codex/replay/root_test.go
+  s_1c0ff3c1aa50f8::t_f695ae6d9f0151 44
+internal/testsupport/codex/testdata/integration/lifecycle.jsonl
+  s_1c0ff3c1aa50f8::t_ecf38668ebcf99 1
+replay/data/builtin/manifest.json
+  s_1c0ff3c1aa50f8::t_0104e1242d2157 3,5,23,1815,1818-1819,1822-1823,1830,1838,1841-1842,1845-1846,1853,2184,2187-2188,2191-2192,2199,2207,2210-2211,2214-2215,2222,11020-11021,11023-11030,11032,11042-11043,11049,11062,11080-11084,11090-11091,11095,11150-11151,11153-11160,11162,11172-11173,11179,11192,11210-11214,11220-11221,11225,12233-12234,12236-12243,12245,12255-12256,12262,12275,12294-12298,12304-12305,12309,12356-12357,12359-12366,12368,12378-12379,12385,12398,12417-12421,12427-12428,12432
+replay/data/index.json
+  s_1c0ff3c1aa50f8::t_93767555fd4bb8 1615,1617-1618,1621-1622,1629,1637,1639-1640,1643-1644,1651,1749,1751-1752,1755-1756,1763,1771,1773-1774,1777-1778,1785
+replay/data/pi/SDK-US-001/SDK-CASE-037/2a7b3a4a09c28c30e0d6a3c2/history/runtime/config/sessions/--Users-jim-code-zoumo-mass-home-repo-.scratch-pi-extension-elicitation-20261201-fixtures-037-runtime-executions-1edc27ff76ee9e53e330afb280527c19-workspace--/2026-12-01T15-04-33-415Z_01a23222-d586-7314-b994-146cb4bf4f31.jsonl
+  s_1c0ff3c1aa50f8::t_a62875b3e42b81 1-9
+replay/data/pi/SDK-US-001/SDK-CASE-037/2a7b3a4a09c28c30e0d6a3c2/manifest.json
+  s_1c0ff3c1aa50f8::t_45d3aeceab22b9 5-10,12,28,30,35,43
+replay/data/pi/SDK-US-001/SDK-CASE-037/2a7b3a4a09c28c30e0d6a3c2/material.json
+  s_1c0ff3c1aa50f8::t_29849fa9697893 4-5,9-11,15
+replay/data/pi/SDK-US-001/SDK-CASE-037/2a7b3a4a09c28c30e0d6a3c2/official-origin.json
+  s_1c0ff3c1aa50f8::t_2eb927b8a9ebe9 2-3
+replay/data/pi/SDK-US-001/SDK-CASE-037/2a7b3a4a09c28c30e0d6a3c2/origin/main.json
+  s_1c0ff3c1aa50f8::t_8786ee7ef8c9b3 3-6,8-9
+replay/data/pi/SDK-US-001/SDK-CASE-037/2a7b3a4a09c28c30e0d6a3c2/plan.json
+  s_1c0ff3c1aa50f8::t_53711be9248967 12,31-35,41-42,46
+replay/data/pi/SDK-US-001/SDK-CASE-037/2a7b3a4a09c28c30e0d6a3c2/raw/manifest.json
+  s_1c0ff3c1aa50f8::t_060ece2dbfec88 23,25,29,31
+replay/data/pi/SDK-US-001/SDK-CASE-037/2a7b3a4a09c28c30e0d6a3c2/raw/raw.jsonl
+  s_1c0ff3c1aa50f8::t_e386abd029ade0 1-130
+replay/data/pi/SDK-US-001/SDK-CASE-037/2a7b3a4a09c28c30e0d6a3c2/raw/transport.json
+  s_1c0ff3c1aa50f8::t_6e08bbf7fa73c4 5-6,8
+replay/data/pi/SDK-US-001/SDK-CASE-038/20a2d751d8cf62ae8e0999cd/history/runtime/config/sessions/--Users-jim-code-zoumo-mass-home-repo-.scratch-pi-extension-elicitation-20261201-fixtures-038-runtime-executions-ae1f6a21136eec983518cf3e1a078723-workspace--/2026-12-01T15-04-41-156Z_01a23222-f3c3-72f5-bc8c-584720ae5aa1.jsonl
+  s_1c0ff3c1aa50f8::t_0dbe4d16a59780 1-9
+replay/data/pi/SDK-US-001/SDK-CASE-038/20a2d751d8cf62ae8e0999cd/manifest.json
+  s_1c0ff3c1aa50f8::t_c6332e094cc847 5-10,12,28,30,35,43
+replay/data/pi/SDK-US-001/SDK-CASE-038/20a2d751d8cf62ae8e0999cd/material.json
+  s_1c0ff3c1aa50f8::t_94e5b8fb1ee55f 4-5,9-11,15
+replay/data/pi/SDK-US-001/SDK-CASE-038/20a2d751d8cf62ae8e0999cd/official-origin.json
+  s_1c0ff3c1aa50f8::t_71fd19217e3ea3 2-3
+replay/data/pi/SDK-US-001/SDK-CASE-038/20a2d751d8cf62ae8e0999cd/origin/main.json
+  s_1c0ff3c1aa50f8::t_73f1ad5295a70f 3-6,8-9
+replay/data/pi/SDK-US-001/SDK-CASE-038/20a2d751d8cf62ae8e0999cd/plan.json
+  s_1c0ff3c1aa50f8::t_75c8f8e68e9b00 12,31-35,41-42,46
+replay/data/pi/SDK-US-001/SDK-CASE-038/20a2d751d8cf62ae8e0999cd/raw/manifest.json
+  s_1c0ff3c1aa50f8::t_b895f2cd037c44 23,25,29,31
+replay/data/pi/SDK-US-001/SDK-CASE-038/20a2d751d8cf62ae8e0999cd/raw/raw.jsonl
+  s_1c0ff3c1aa50f8::t_2dc45e351f40d3 1-116
+replay/data/pi/SDK-US-001/SDK-CASE-038/20a2d751d8cf62ae8e0999cd/raw/transport.json
+  s_1c0ff3c1aa50f8::t_8500f2a0bcc792 5-6,8
+replay/data/pi/SDK-US-004/SDK-CASE-013/8c640edddaadf59440eded56/history/runtime/config/sessions/--Users-jim-code-zoumo-mass-home-repo-.scratch-pi-extension-elicitation-20261201-fixtures-013-runtime-executions-fa324e9dd8441988e30b300d153c237e-workspace--/2026-12-01T15-01-45-162Z_01a23220-4449-7191-9c47-7d6186d966b7.jsonl
+  s_1c0ff3c1aa50f8::t_2df9a8a8482305 1-8
+replay/data/pi/SDK-US-004/SDK-CASE-013/8c640edddaadf59440eded56/manifest.json
+  s_1c0ff3c1aa50f8::t_bbf65f0f2b319a 5-10,12,28,30,35,43
+replay/data/pi/SDK-US-004/SDK-CASE-013/8c640edddaadf59440eded56/material.json
+  s_1c0ff3c1aa50f8::t_4e37948282707d 4-5,9-11,15
+replay/data/pi/SDK-US-004/SDK-CASE-013/8c640edddaadf59440eded56/official-origin.json
+  s_1c0ff3c1aa50f8::t_d7b25a07662775 2-3
+replay/data/pi/SDK-US-004/SDK-CASE-013/8c640edddaadf59440eded56/origin/main.json
+  s_1c0ff3c1aa50f8::t_f745259f05827b 3-6,8-9
+replay/data/pi/SDK-US-004/SDK-CASE-013/8c640edddaadf59440eded56/plan.json
+  s_1c0ff3c1aa50f8::t_697e170402309b 12,30-34,40-41,45
+replay/data/pi/SDK-US-004/SDK-CASE-013/8c640edddaadf59440eded56/raw/manifest.json
+  s_1c0ff3c1aa50f8::t_b9bc2fdf485f9e 23,25,29,31
+replay/data/pi/SDK-US-004/SDK-CASE-013/8c640edddaadf59440eded56/raw/raw.jsonl
+  s_1c0ff3c1aa50f8::t_6443d5458107b6 1-56
+replay/data/pi/SDK-US-004/SDK-CASE-013/8c640edddaadf59440eded56/raw/transport.json
+  s_1c0ff3c1aa50f8::t_b557d730a66fd8 5-6,8
+replay/data/pi/SDK-US-004/SDK-CASE-014/cd4c591801a3a4f29728f866/history/runtime/config/sessions/--Users-jim-code-zoumo-mass-home-repo-.scratch-pi-extension-elicitation-20261201-fixtures-014-runtime-executions-9edd3506a2bb775290a36496b4423853-workspace--/2026-12-01T15-04-28-024Z_01a23222-c077-750b-8f13-2e016a8bf8e4.jsonl
+  s_1c0ff3c1aa50f8::t_1c8ce869956724 1-8
+replay/data/pi/SDK-US-004/SDK-CASE-014/cd4c591801a3a4f29728f866/manifest.json
+  s_1c0ff3c1aa50f8::t_1be70110cf5723 5-10,12,28,30,35,43
+replay/data/pi/SDK-US-004/SDK-CASE-014/cd4c591801a3a4f29728f866/material.json
+  s_1c0ff3c1aa50f8::t_b72e81920c58fb 4-5,9-11,15
+replay/data/pi/SDK-US-004/SDK-CASE-014/cd4c591801a3a4f29728f866/official-origin.json
+  s_1c0ff3c1aa50f8::t_55eaba72465493 2-3
+replay/data/pi/SDK-US-004/SDK-CASE-014/cd4c591801a3a4f29728f866/origin/main.json
+  s_1c0ff3c1aa50f8::t_eecb66ce61b5ae 3-6,8-9
+replay/data/pi/SDK-US-004/SDK-CASE-014/cd4c591801a3a4f29728f866/plan.json
+  s_1c0ff3c1aa50f8::t_99eafd04a6aa05 12,30-34,40-41,45
+replay/data/pi/SDK-US-004/SDK-CASE-014/cd4c591801a3a4f29728f866/raw/manifest.json
+  s_1c0ff3c1aa50f8::t_748eb7e85a8070 23,25,29,31
+replay/data/pi/SDK-US-004/SDK-CASE-014/cd4c591801a3a4f29728f866/raw/raw.jsonl
+  s_1c0ff3c1aa50f8::t_3bc95ef14555f3 1-36
+replay/data/pi/SDK-US-004/SDK-CASE-014/cd4c591801a3a4f29728f866/raw/transport.json
+  s_1c0ff3c1aa50f8::t_cbb048f240b005 5-6,8
+replay/drivers/README.md
+  s_1c0ff3c1aa50f8::t_b9cdca3ace6dda 136
+replay/drivers/pi/javascript/NOTICE
+  s_1c0ff3c1aa50f8::t_c6a0588b3cbda6 4-5
+replay/drivers/pi/javascript/extension.mjs
+  s_1c0ff3c1aa50f8::t_6c1b7d73e76dc3 15-16
+replay/internal/corpus/pi_extension.go
+  s_1c0ff3c1aa50f8::t_9016fbdde185d5 16-17,39
+replay/internal/corpus/pi_extension_test.go
+  s_1c0ff3c1aa50f8::t_06fc3a5bee3392 35-39
+tests/gates/pi_extension_test.go
+  s_1c0ff3c1aa50f8::t_112870d4352853 1-84
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "42ab5c52d2e463dfea9a37ca8e3d2a061d600d94",
+  "prompts": {},
+  "sessions": {
+    "s_1c0ff3c1aa50f8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a231f6-987e-7511-9416-33dbe9abbe6a",
+        "model": "agy-cli/gemini-4-neon"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+client/codex/requests.go
+  s_f9859e49a557b6::t_35e0bd90439b3a 367
+client/codex/README.md
+  s_f9859e49a557b6::t_19d266b25194dd 165
+  s_f9859e49a557b6::t_35e0bd90439b3a 163-164,166-168
+client/codex/options.go
+  s_f9859e49a557b6::t_35e0bd90439b3a 33,122
+  s_f9859e49a557b6::t_f7abc76bc26641 128-134
+client/codex/tests/componentintegration/session_requests_test.go
+  s_f9859e49a557b6::t_f7abc76bc26641 389-391,393,396,398,407,413-415
+  s_f9859e49a557b6::t_780b281e9adf8a 384-386,392
+  s_f9859e49a557b6::t_06d097fea66ccf 387-388,394,400-401,404,408,410,412
+client/codex/client.go
+  s_f9859e49a557b6::t_35e0bd90439b3a 637-648
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ee83ed6d5ccd8e17e1bb4c5dbac410e8accb7afb",
+  "prompts": {},
+  "sessions": {
+    "s_f9859e49a557b6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a232cb-9151-77a0-a6ee-b35145b3e063",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

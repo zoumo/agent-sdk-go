@@ -30,8 +30,9 @@
 // custom-agent settings remain native-specific capabilities.
 //
 // Capabilities groups optional support into prompt, permissions, elicitation,
-// tools, injectEnv, workspace and trace domains. A nil domain or field and a
-// false value mean unsupported. Core.Start reports the Core-level upper bound;
+// tools, injectEnv, workspace and trace domains. A nil domain and a false
+// field mean unsupported; JSON encoding omits false fields and empty domains.
+// Core.Start reports the Core-level upper bound;
 // Session.Capabilities reports the narrower snapshot available to that
 // attachment. Text input, the base AdditionalSystemPrompt and base MCP servers
 // are universal baseline and are not declared as optional capabilities.

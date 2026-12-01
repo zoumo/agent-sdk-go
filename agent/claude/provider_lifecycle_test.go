@@ -44,18 +44,12 @@ func TestProviderLifecycleIsIdempotentAndTerminal(t *testing.T) {
 	assert.False(t, capabilities.Supports(agent.CapabilityInjectEnvShell))
 	assert.True(t, capabilities.Supports(agent.CapabilityTracePrompt))
 	assert.False(t, capabilities.Supports(agent.CapabilityWorkspaceAdditionalDirs))
-	assert.Equal(t, []agent.PermissionPreset{
-		agent.PermissionPresetFullAccess,
-		agent.PermissionPresetManualReview,
-		agent.PermissionPresetAutoReview,
-	}, capabilities.SupportedPermissionPresets())
-	assert.True(t, capabilities.SupportsInteraction(agent.InteractionPermission))
-	assert.True(t, capabilities.SupportsInteraction(agent.InteractionForm))
-	assert.True(t, capabilities.SupportsInteraction(agent.InteractionURL))
+	assert.True(t, capabilities.Supports(agent.CapabilityPermissionPresetFullAccess))
+	assert.True(t, capabilities.Supports(agent.CapabilityPermissionPresetManualReview))
+	assert.True(t, capabilities.Supports(agent.CapabilityPermissionPresetAutoReview))
 	assert.Zero(t, streamCalls)
 
-	disabled := false
-	capabilities.Elicitation.Form = &disabled
+	capabilities.Elicitation.Form = false
 	repeated, err := provider.Start(ctx)
 	require.NoError(t, err)
 	assert.True(t, repeated.Supports(agent.CapabilityPromptImage))

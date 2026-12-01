@@ -100,7 +100,7 @@ func (s *session) ID() string { return s.native.ThreadID() }
 
 func (s *session) Capabilities() agent.Capabilities {
 	capabilities := providerCapabilities(s.provider.questionsSupported)
-	capabilities.Tools.Elicitation = new(s.tools.Elicitation)
+	capabilities.Tools.Elicitation = s.tools.Elicitation
 	return capabilities
 }
 

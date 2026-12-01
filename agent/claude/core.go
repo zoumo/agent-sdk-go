@@ -391,28 +391,28 @@ func (p *Core) sessionClosed(closed *session) {
 func providerCapabilities() agent.Capabilities {
 	return agent.Capabilities{
 		Prompt: &agent.PromptCapabilities{
-			Image:        new(true),
-			Resource:     new(true),
-			ResourceLink: new(true),
+			Image:        true,
+			Resource:     true,
+			ResourceLink: true,
 		},
 		Permissions: &agent.PermissionCapabilities{
-			ApprovalRequest: new(true),
+			ApprovalRequest: true,
 			Presets: &agent.PermissionPresetCapabilities{
-				FullAccess:   new(true),
-				ManualReview: new(true),
-				AutoReview:   new(true),
+				FullAccess:   true,
+				ManualReview: true,
+				AutoReview:   true,
 			},
 		},
 		Elicitation: &agent.ElicitationCapabilities{
-			Form: new(true),
-			URL:  new(true),
+			Form: true,
+			URL:  true,
 		},
 		Tools: &agent.ToolCapabilities{
-			Elicitation:   new(true),
-			RestrictLocal: new(true),
+			Elicitation:   true,
+			RestrictLocal: true,
 		},
-		InjectEnv: &agent.InjectEnvCapabilities{Process: new(true)},
-		Trace:     &agent.TraceCapabilities{Prompt: new(true)},
+		InjectEnv: &agent.InjectEnvCapabilities{Process: true},
+		Trace:     &agent.TraceCapabilities{Prompt: true},
 	}
 }
 

@@ -143,10 +143,10 @@ func (s *exampleSession) Capabilities() agent.Capabilities {
 func exampleCapabilities() agent.Capabilities {
 	return agent.Capabilities{
 		Prompt: &agent.PromptCapabilities{
-			Image: new(true),
+			Image: true,
 		},
 		Permissions: &agent.PermissionCapabilities{
-			ApprovalRequest: new(true),
+			ApprovalRequest: true,
 		},
 	}
 }

@@ -97,23 +97,23 @@ func New(config Config) *Core {
 func coreCapabilities() agent.Capabilities {
 	capabilities := agent.Capabilities{
 		Prompt: &agent.PromptCapabilities{
-			Image: new(true),
+			Image: true,
 		},
 		Permissions: &agent.PermissionCapabilities{
-			ApprovalRequest: new(true),
+			ApprovalRequest: true,
 			Presets: &agent.PermissionPresetCapabilities{
-				FullAccess: new(true),
+				FullAccess: true,
 			},
 		},
-		Elicitation: &agent.ElicitationCapabilities{Form: new(true)},
+		Elicitation: &agent.ElicitationCapabilities{Form: true},
 		Tools: &agent.ToolCapabilities{
-			Elicitation:   new(true),
-			RestrictLocal: new(true),
+			Elicitation:   true,
+			RestrictLocal: true,
 		},
-		InjectEnv: &agent.InjectEnvCapabilities{Process: new(true)},
+		InjectEnv: &agent.InjectEnvCapabilities{Process: true},
 	}
 	if shellEnvSupported() {
-		capabilities.InjectEnv.Shell = new(true)
+		capabilities.InjectEnv.Shell = true
 	}
 	return capabilities
 }

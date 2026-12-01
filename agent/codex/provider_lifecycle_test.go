@@ -45,14 +45,9 @@ func TestProviderStartOwnsOneConnectionAndStopIsTerminal(t *testing.T) {
 	assert.False(t, capabilities.Supports(agent.CapabilityInjectEnvProcess))
 	assert.True(t, capabilities.Supports(agent.CapabilityTracePrompt))
 	assert.False(t, capabilities.Supports(agent.CapabilityWorkspaceAdditionalDirs))
-	assert.Equal(t, []agent.PermissionPreset{
-		agent.PermissionPresetFullAccess,
-		agent.PermissionPresetManualReview,
-		agent.PermissionPresetAutoReview,
-	}, capabilities.SupportedPermissionPresets())
-	assert.True(t, capabilities.SupportsInteraction(agent.InteractionPermission))
-	assert.True(t, capabilities.SupportsInteraction(agent.InteractionForm))
-	assert.True(t, capabilities.SupportsInteraction(agent.InteractionURL))
+	assert.True(t, capabilities.Supports(agent.CapabilityPermissionPresetFullAccess))
+	assert.True(t, capabilities.Supports(agent.CapabilityPermissionPresetManualReview))
+	assert.True(t, capabilities.Supports(agent.CapabilityPermissionPresetAutoReview))
 
 	repeated, err := provider.Start(ctx)
 	require.NoError(t, err)

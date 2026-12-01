@@ -127,7 +127,7 @@ func (s *session) ID() string { return s.id }
 
 func (s *session) Capabilities() agent.Capabilities {
 	capabilities := providerCapabilities()
-	capabilities.Tools.Elicitation = new(s.tools.Elicitation)
+	capabilities.Tools.Elicitation = s.tools.Elicitation
 	return capabilities
 }
 

@@ -306,28 +306,28 @@ func (p *Core) NativeClient() (*codex.Client, error) {
 func providerCapabilities(questionsSupported bool) agent.Capabilities {
 	return agent.Capabilities{
 		Prompt: &agent.PromptCapabilities{
-			Image:        new(true),
-			Audio:        new(true),
-			ResourceLink: new(true),
+			Image:        true,
+			Audio:        true,
+			ResourceLink: true,
 		},
 		Permissions: &agent.PermissionCapabilities{
-			ApprovalRequest: new(true),
+			ApprovalRequest: true,
 			Presets: &agent.PermissionPresetCapabilities{
-				FullAccess:   new(true),
-				ManualReview: new(true),
-				AutoReview:   new(true),
+				FullAccess:   true,
+				ManualReview: true,
+				AutoReview:   true,
 			},
 		},
 		Elicitation: &agent.ElicitationCapabilities{
-			Form: new(true),
-			URL:  new(true),
+			Form: true,
+			URL:  true,
 		},
 		Tools: &agent.ToolCapabilities{
-			Elicitation:   new(questionsSupported),
-			RestrictLocal: new(true),
+			Elicitation:   questionsSupported,
+			RestrictLocal: true,
 		},
-		InjectEnv: &agent.InjectEnvCapabilities{Shell: new(true)},
-		Trace:     &agent.TraceCapabilities{Prompt: new(true)},
+		InjectEnv: &agent.InjectEnvCapabilities{Shell: true},
+		Trace:     &agent.TraceCapabilities{Prompt: true},
 	}
 }
 

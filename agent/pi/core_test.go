@@ -27,7 +27,9 @@ func TestPiCoreCapabilities(t *testing.T) {
 	assert.False(t, capabilities.Supports(agent.CapabilityPromptResource))
 	assert.False(t, capabilities.Supports(agent.CapabilityPromptResourceLink))
 	assert.True(t, capabilities.Supports(agent.CapabilityPermissionApprovalRequest))
-	assert.Equal(t, []agent.PermissionPreset{agent.PermissionPresetFullAccess}, capabilities.SupportedPermissionPresets())
+	assert.True(t, capabilities.Supports(agent.CapabilityPermissionPresetFullAccess))
+	assert.False(t, capabilities.Supports(agent.CapabilityPermissionPresetManualReview))
+	assert.False(t, capabilities.Supports(agent.CapabilityPermissionPresetAutoReview))
 	assert.True(t, capabilities.Supports(agent.CapabilityElicitationForm))
 	assert.False(t, capabilities.Supports(agent.CapabilityElicitationURL))
 	assert.True(t, capabilities.Supports(agent.CapabilityToolElicitation))
@@ -37,12 +39,9 @@ func TestPiCoreCapabilities(t *testing.T) {
 		capabilities.Supports(agent.CapabilityInjectEnvShell))
 	assert.False(t, capabilities.Supports(agent.CapabilityWorkspaceAdditionalDirs))
 	assert.False(t, capabilities.Supports(agent.CapabilityTracePrompt))
-	assert.True(t, capabilities.SupportsInteraction(agent.InteractionPermission))
-	assert.True(t, capabilities.SupportsInteraction(agent.InteractionForm))
-	assert.False(t, capabilities.SupportsInteraction(agent.InteractionURL))
 
-	capabilities.Prompt.Image = new(false)
-	capabilities.Elicitation.Form = new(false)
+	capabilities.Prompt.Image = false
+	capabilities.Elicitation.Form = false
 	repeated, err := core.Start(t.Context())
 	require.NoError(t, err)
 	assert.False(t, capabilities.Supports(agent.CapabilityPromptImage))
@@ -127,14 +126,16 @@ func TestPiSessionCapabilitiesNarrow(t *testing.T) {
 			assert.True(t, capabilities.Supports(agent.CapabilityInjectEnvProcess))
 			assert.Equal(t, tc.shell, capabilities.Supports(agent.CapabilityInjectEnvShell))
 			assert.Equal(t, tc.approval, capabilities.Supports(agent.CapabilityPermissionApprovalRequest))
-			assert.Equal(t, []agent.PermissionPreset{agent.PermissionPresetFullAccess}, capabilities.SupportedPermissionPresets())
+			assert.True(t, capabilities.Supports(agent.CapabilityPermissionPresetFullAccess))
+			assert.False(t, capabilities.Supports(agent.CapabilityPermissionPresetManualReview))
+			assert.False(t, capabilities.Supports(agent.CapabilityPermissionPresetAutoReview))
 			assert.Equal(t, tc.elicitation, capabilities.Supports(agent.CapabilityElicitationForm))
 			assert.Equal(t, tc.elicitation, capabilities.Supports(agent.CapabilityToolElicitation))
 			assert.True(t, capabilities.Supports(agent.CapabilityToolRestrictLocal))
 			assert.Equal(t, tc.effectiveTools, s.EffectiveTools())
 
-			capabilities.Permissions.Presets.FullAccess = new(false)
-			capabilities.Tools.RestrictLocal = new(false)
+			capabilities.Permissions.Presets.FullAccess = false
+			capabilities.Tools.RestrictLocal = false
 			fresh := s.Capabilities()
 			assert.True(t, fresh.Supports(agent.CapabilityPermissionPresetFullAccess))
 			assert.True(t, fresh.Supports(agent.CapabilityToolRestrictLocal))

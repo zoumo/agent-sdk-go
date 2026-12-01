@@ -61,8 +61,8 @@ func TestEnvironmentOptionsValidation(t *testing.T) {
 func TestEnvironmentCapabilitiesAreKnown(t *testing.T) {
 	caps := agent.Capabilities{
 		InjectEnv: &agent.InjectEnvCapabilities{
-			Process: ptr(true),
-			Shell:   ptr(true),
+			Process: true,
+			Shell:   true,
 		},
 	}
 	assert.True(t, caps.Supports(agent.CapabilityInjectEnvProcess))

@@ -39,7 +39,7 @@ func TestStartAcquiresOnceAndReturnsCapabilityCopies(t *testing.T) {
 		},
 	)
 
-	base.Prompt.Image = new(false)
+	base.Prompt.Image = false
 	base.Permissions = nil
 	first, _, err := provider.Start(context.Background())
 	require.NoError(t, err)
@@ -48,7 +48,7 @@ func TestStartAcquiresOnceAndReturnsCapabilityCopies(t *testing.T) {
 	assert.True(t, first.Supports(agent.CapabilityPromptImage))
 	assert.True(t, first.Supports(agent.CapabilityPermissionApprovalRequest))
 
-	*first.Prompt.Image = false
+	first.Prompt.Image = false
 	first.Tools = nil
 	second, _, err := provider.Start(context.Background())
 	require.NoError(t, err)
@@ -580,11 +580,11 @@ func stopError(_ bool, err error) error { return err }
 
 func testCapabilities() agent.Capabilities {
 	return agent.Capabilities{
-		Prompt: &agent.PromptCapabilities{Image: new(true)},
+		Prompt: &agent.PromptCapabilities{Image: true},
 		Permissions: &agent.PermissionCapabilities{
-			ApprovalRequest: new(true),
+			ApprovalRequest: true,
 		},
-		Tools: &agent.ToolCapabilities{Elicitation: new(true)},
+		Tools: &agent.ToolCapabilities{Elicitation: true},
 	}
 }
 

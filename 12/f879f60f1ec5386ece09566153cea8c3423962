@@ -1,0 +1,40 @@
+agent/codex/thread_features_test.go
+  s_01f59a224d47de::t_4e521251c356fd 1-165
+agent/tests/session_config_peer_test.go
+  s_01f59a224d47de::t_4e521251c356fd 99-105
+client/codex/session_policy.go
+  s_01f59a224d47de::t_4e521251c356fd 31-46
+agent/codex/thread_features.go
+  s_01f59a224d47de::t_4e521251c356fd 1-104
+agent/codex/mcp_test.go
+  s_01f59a224d47de::t_4e521251c356fd 188-204
+agent/codex/permissions_test.go
+  s_01f59a224d47de::t_4e521251c356fd 35,150,201
+agent/codex/core.go
+  s_01f59a224d47de::t_4e521251c356fd 157,249
+agent/codex/protocol_interactions_test.go
+  s_01f59a224d47de::t_4e521251c356fd 159-160
+agent/codex/provider_lifecycle_test.go
+  s_01f59a224d47de::t_4e521251c356fd 6,349,389-424
+  s_01f59a224d47de::t_0274f9e59fe305 425
+agent/examples/session-replay-offline/peer.go
+  s_01f59a224d47de::t_4e521251c356fd 110-111
+agent/codex/session_config_concurrency_test.go
+  s_01f59a224d47de::t_4e521251c356fd 167-168
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "12f879f60f1ec5386ece09566153cea8c3423962",
+  "prompts": {},
+  "sessions": {
+    "s_01f59a224d47de": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2321c-8e53-7eb0-bae1-3fa060d7a847",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

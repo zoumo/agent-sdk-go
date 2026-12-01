@@ -1,0 +1,79 @@
+agent/antigravity/peer_test.go
+  s_ac3bff53d61824::t_cef940db9ca1a1 1-183
+agent/antigravity/session_test.go
+  s_ac3bff53d61824::t_a0f04854e09c78 99,253
+  s_ac3bff53d61824::t_3c2b1c31355f39 36-38,165-179,272-274
+  s_ac3bff53d61824::t_35493a843377d4 1-35,39-98,100-164,180-252,254-271,275-397
+agent/antigravity/session.go
+  s_ac3bff53d61824::t_c2488165312ad0 30,47,119,143-147
+  s_ac3bff53d61824::t_cef940db9ca1a1 202
+  s_ac3bff53d61824::t_dbfdf44860ab9f 1-29,31-46,48-57,60-118,120-142,148-170,173,176-201,203-248
+  s_ac3bff53d61824::t_3c2b1c31355f39 171-172,174-175
+  s_ac3bff53d61824::t_49ed021e618520 58-59
+agent/antigravity/options.go
+  s_ac3bff53d61824::t_cef940db9ca1a1 105-113,190-191
+  s_ac3bff53d61824::t_c2488165312ad0 118-120,164-165
+  s_ac3bff53d61824::t_21d5bdf5dec531 1-104,114-117,121-163,166-189,192-210
+agent/antigravity/interactions.go
+  s_ac3bff53d61824::t_c2488165312ad0 1-91,93-302,304-317,319-323
+  s_ac3bff53d61824::t_3c2b1c31355f39 92
+  s_ac3bff53d61824::t_628d6d4cc77d53 303,318
+agent/options.go
+  s_ac3bff53d61824::t_a0f04854e09c78 22-24
+agent/antigravity/events.go
+  s_ac3bff53d61824::t_dbfdf44860ab9f 1-17,20-32,34-131,134-149,151-155,157-167,169-279
+  s_ac3bff53d61824::t_3c2b1c31355f39 18-19,33,150,156,168
+  s_ac3bff53d61824::t_c2488165312ad0 132-133
+agent/antigravity/core.go
+  s_ac3bff53d61824::t_21d5bdf5dec531 1-132,137-145,147-180,184,186-191,193-195,197
+  s_ac3bff53d61824::t_cef940db9ca1a1 133-136,146,181-183,185,192,196
+agent/event_json.go
+  s_ac3bff53d61824::t_bdaa533c33582c 18,30,50,74
+  s_ac3bff53d61824::t_c2488165312ad0 10-17
+agent/tests/session_config_peer_test.go
+  s_ac3bff53d61824::t_e5d228ab318c6c 5,25,67,232-290,440-442
+  s_ac3bff53d61824::t_34184da86967c3 443
+agent/event.go
+  s_ac3bff53d61824::t_bdaa533c33582c 52-53,103-104
+  s_ac3bff53d61824::t_82fd6c3a1203a8 105
+agent/antigravity/core_test.go
+  s_ac3bff53d61824::t_62854b87380fe6 1-274
+client/antigravity/transport.go
+  s_ac3bff53d61824::t_bdaa533c33582c 159,179,185,196-198,248-252,283,293,301,304-314,317,335
+  s_ac3bff53d61824::t_c2488165312ad0 155-158,173-178
+agent/examples/antigravity-offline/main.go
+  s_ac3bff53d61824::t_3c2b1c31355f39 95-102
+  s_ac3bff53d61824::t_38b1f457645a85 1-94,103-106
+client/antigravity/types.go
+  s_ac3bff53d61824::t_bdaa533c33582c 212-214,241,262-264,266
+  s_ac3bff53d61824::t_c2488165312ad0 265,267
+  s_ac3bff53d61824::t_413d25b661202d 268
+client/antigravity/acp_v1.go
+  s_ac3bff53d61824::t_cef940db9ca1a1 228-231
+  s_ac3bff53d61824::t_c2488165312ad0 263
+  s_ac3bff53d61824::t_bdaa533c33582c 156,184-189,191,193,223-225,259-262,264-266
+  s_ac3bff53d61824::t_aa5bc0781fd1bb 267
+agent/tests/session_config_test.go
+  s_ac3bff53d61824::t_e5d228ab318c6c 17,25-31,118-126,280,391-395,698-703,719-726,887-891,960-980,986-1008
+  s_ac3bff53d61824::t_024742a4d0f4ed 981-985,1009
+agent/examples/antigravity-offline/example_test.go
+  s_ac3bff53d61824::t_8770fec9c565f8 1-9
+agent/tests/capabilities_test.go
+  s_ac3bff53d61824::t_eb526d5c848a27 1-68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "983540aef7422cf5793e15880d046deee7c6721d",
+  "prompts": {},
+  "sessions": {
+    "s_ac3bff53d61824": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23274-1d42-7641-b792-610b94c93af2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

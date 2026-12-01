@@ -77,3 +77,11 @@ Claude 使用会话内置 SDK MCP，原生审批维持各自的处理路径。 [
 标准提交追踪从调用入口持续到返回。显式有效 parent 优先，否则继承活动 context；宿主控制采样与导出。若配置兼容的 `agent.Tracer`，改在输入通过本地校验和并发准入后调用一次 `StartSpan`，并照常记录操作指标。回调收到调用 context 和显式有效 parent。有效的子 span carrier 优先，否则使用有效的调用方 carrier；都无效时不向原生请求传播旧值。每个非 nil 的回调 span 在返回前恰好 `End(err)` 一次。回调失败或 panic 不改变输入结果，回调不得阻塞提交等待网络或导出。
 
 `trace.prompt` 表示 Session 尝试向原生提交传播 carrier。Codex 将其写在本次请求 envelope，steer 后已有 turn 可继续使用原 trace。Claude 在同一 CLI 写 user frame 前调整 trace 环境，无 carrier 时根据前次覆盖恢复启动基线。完整 control 写出后的拒绝或等待超时只使 trace 状态未知；连接和调用 context 有效时继续提交，下次重写目标值。短写或传输失败终止交互，不再追加 user frame。SDK 提交 span 的结束不证明原生 turn、工具或模型执行完成。[原生提交顺序](../client/session.md#interface-进程环境与-prompt-trace) · [环境与 trace 的作用域决策](../../adr/0004-environment-and-trace-scopes.md)
+
+## Codex thread 默认 feature
+
+统一 Codex adapter 在 `Open`、`Resume` 和 `ResumeWithReplay` 中为 `features.multi_agent_v2` 提供默认值 `true`。规则适用于所有会话。SDK 先完成本地选项校验，再用目标 `Cwd` 调用 App Server 的 `config/read`。Codex 按其配置层级合成用户配置、已信任项目配置和启动参数。[App Server 配置读取](https://learn.chatgpt.com/docs/app-server#config-rpc-examples-for-app-settings)
+
+原生有效配置中的显式布尔值优先。feature 采用表形式时，已设置的 `enabled` 优先。表只缺 `enabled` 时，SDK 补入 `features.multi_agent_v2.enabled = true`，保留其他字段。整个 feature 缺省时，SDK 补入 `features.multi_agent_v2 = true`。默认值进入本次 thread 创建或恢复请求。读取失败或返回的配置无效时，SDK 记录原因并沿用原始请求配置。
+
+热恢复已加载的 thread 时，Codex 可能沿用旧配置。请求和响应只证明 SDK 提交了覆盖值并完成附着。确认 feature 生效需要 thread 级证据。

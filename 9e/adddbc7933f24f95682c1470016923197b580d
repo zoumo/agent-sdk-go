@@ -1,0 +1,81 @@
+agent/claude/core.go
+  s_6b5f51328beac1::t_c34415794ee7bd 249,355,393-415,419-422,426,447,450
+agent/claude/doc.go
+  s_6b5f51328beac1::t_a528fc11e822b8 34
+agent/claude/elicitation_test.go
+  s_6b5f51328beac1::t_58f38d37800f5e 33
+agent/claude/environment_test.go
+  s_6b5f51328beac1::t_c8740b4da106fd 51-52,74-75
+agent/claude/features_test.go
+  s_6b5f51328beac1::t_da615c34359cf5 19-20,25,29-30,35-37,39,48,70-75
+agent/claude/inject_test.go
+  s_6b5f51328beac1::t_a0820e749979e1 32,63,76
+agent/claude/interaction_failures_integration_test.go
+  s_6b5f51328beac1::t_1260b4e08b29c1 45,128,241,314,417,508
+agent/claude/interactions.go
+  s_6b5f51328beac1::t_075c8897246861 158,161,400,404
+agent/claude/interactions_integration_test.go
+  s_6b5f51328beac1::t_426dc82484394a 95,206,271,494,578,701,705-707,718,781,850,892,918,927,938,960-961
+agent/claude/provider_integration_test.go
+  s_6b5f51328beac1::t_0610c02e4ee129 53-56,81
+agent/claude/provider_internal_test.go
+  s_6b5f51328beac1::t_8827e07566ea15 58,100,110
+agent/claude/provider_lifecycle_test.go
+  s_6b5f51328beac1::t_41aa8b7d7e067f 34-54,57-58,61-63
+agent/claude/session.go
+  s_6b5f51328beac1::t_50f723f6e8a283 30,59,76,129-131,134-135,408-411
+agent/claude/start_or_steer_test.go
+  s_6b5f51328beac1::t_70ff1dc9c1acb9 33,75,80-83,155,194,239,286,321
+agent/claude/tests/e2e/resume_identity_test.go
+  s_6b5f51328beac1::t_7bf3eb5705c1a7 42
+agent/claude/trace_test.go
+  s_6b5f51328beac1::t_e3548abb124d54 111
+agent/codex/core.go
+  s_6b5f51328beac1::t_a0dd9595f2c566 48,52,55,149,182,236,278,306,308-330,334-339,341-344,351,355-356,358,365,369,373,376
+agent/codex/doc.go
+  s_6b5f51328beac1::t_ecd7cde2982632 38,44-45
+agent/codex/environment_test.go
+  s_6b5f51328beac1::t_6b67bb2b8efc9b 35-36,49-50
+agent/codex/event_parity_test.go
+  s_6b5f51328beac1::t_af2faa40413cf4 429
+agent/codex/features_test.go
+  s_6b5f51328beac1::t_58776bf0a2c15e 36,39-40,43-46,51,54-55,82-85,89-91,130-132,136-138,142-145,153-155,160-161
+agent/codex/interactions.go
+  s_6b5f51328beac1::t_a6cf2167e713d1 242,245,551,555
+agent/codex/interactions_failure_test.go
+  s_6b5f51328beac1::t_ea7a0f29a1cd10 28,373,419,467
+agent/codex/interactions_test.go
+  s_6b5f51328beac1::t_d6cd466ef68cab 32,98,137-138,141-143,148,249,329,402,455,505,696,751,789,917,936,983,998,1034,1131,1134,1141,1158-1159,1293
+agent/codex/mcp_elicitation_test.go
+  s_6b5f51328beac1::t_3dee3360b7bb0d 56,126,138-140,186
+agent/codex/provider_lifecycle_test.go
+  s_6b5f51328beac1::t_8e1c3655557bc4 35-55,98-102
+agent/codex/session.go
+  s_6b5f51328beac1::t_0ba078105acb2d 30,51,56,102-104,107-108
+agent/codex/start_or_steer_test.go
+  s_6b5f51328beac1::t_6563d9823d0afe 73-76
+agent/codex/trace_test.go
+  s_6b5f51328beac1::t_4c022017c4090f 129
+agent/examples/internal/offline/provider.go
+  s_6b5f51328beac1::t_dfdd41e54f54c0 32,35,140-143,145-150,154-159
+agent/examples/session-lifecycle-offline/example_test.go
+  s_6b5f51328beac1::t_6d529b4d740fdf 10,21
+agent/examples/session-lifecycle-offline/main.go
+  s_6b5f51328beac1::t_5c89f321d94337 32-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9eadddbc7933f24f95682c1470016923197b580d",
+  "prompts": {},
+  "sessions": {
+    "s_6b5f51328beac1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23088-0853-7d41-bb80-614bcbb4bb67",
+        "model": "agy-cli/gemini-4-neon"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

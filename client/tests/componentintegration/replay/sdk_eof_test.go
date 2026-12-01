@@ -36,7 +36,7 @@ func checkReplayFinalResult(t *testing.T, provider string) {
 			var err error
 			if provider == "codex" {
 				data := []byte(`{"version":1,"provenance":"synthetic","frames":[
-     {"ordinal":1,"direction":"c2s","epoch":1,"channel":"protocol","wire":{"id":1,"method":"initialize","params":{"clientInfo":{"name":"integration","version":"1"}}}},
+     {"ordinal":1,"direction":"c2s","epoch":1,"channel":"protocol","wire":{"id":1,"method":"initialize","params":{"clientInfo":{"name":"integration","version":"1"},"capabilities":{"experimentalApi":true}}}},
      {"ordinal":2,"direction":"s2c","epoch":1,"channel":"protocol","wire":{"id":1,"result":{"userAgent":"synthetic","codexHome":"/fixture/home","platformFamily":"unix","platformOs":"linux"}}},
      {"ordinal":3,"direction":"c2s","epoch":1,"channel":"protocol","wire":{"method":"initialized"}}
     ]}`)

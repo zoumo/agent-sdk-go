@@ -2,6 +2,8 @@
 
 ## 2026-12-02
 
+* Codex 通过原生命名空间注册并执行[会话级 DynamicTools](modules/agent/session-options.md#会话级-dynamictools)。原生连接默认启用 [`experimentalApi`](modules/codex/native-protocol.md#初始化实验-api)。
+
 * [会话级 DynamicTools](modules/agent/session-options.md#会话级-dynamictools)定义统一注册、取消和结果语义。[Claude](modules/claude/design.md#会话级-dynamictools)通过 SDK MCP 绑定 Go handler。
 
 ## 2026-12-01

@@ -41,9 +41,7 @@ func rootPrefix(t *testing.T) []Frame {
 	require.NoError(t, e)
 	fs, e := Decode(bytes.NewReader(b))
 	require.NoError(t, e)
-	fs = fs[:5]
-	fs[0].Wire = json.RawMessage(`{"id":101,"method":"initialize","params":{"clientInfo":{"name":"synthetic-preflight","version":"1"},"capabilities":{"experimentalApi":true}}}`)
-	return fs
+	return fs[:5]
 }
 func addRoot(fs *[]Frame, d, w string) { *fs = append(*fs, frame(len(*fs)+1, d, w)) }
 func completeRoot(fs *[]Frame, id, turn string) {

@@ -19,6 +19,10 @@ status: stable
 
 0.162.1 标识生成输入。SDK 按方法与场景说明支持范围，未声明连续的 CLI 或 app-server 版本区间。注册表也包含导出包省略的方法。判断某项操作能否使用，需要分别确认 SDK 是否提供类型或工作流、连接是否启用所需实验能力，以及目标服务器是否接受请求。
 
+## 初始化实验 API
+
+`NewStdio`、`NewStreams`、`NewRemote` 和统一 Codex Core 对连接使用同一初始化规则。SDK 在 `initialize` 中补齐省略的 `capabilities.experimentalApi` 为 `true`，并保留显式 `false` 与其他握手字段。该值适用于连接上的全部 thread 和实验 API。会话级工具注册仍由调用方在打开或恢复时指定。 [会话级 DynamicTools](../agent/session-options.md#会话级-dynamictools)
+
 ## 升级验收
 
 登记新提交、材料摘要及许可。比较稳定与实验导出中的增删和变更，核对方法覆盖与生成差异，对缺省、空值和未知分支执行往返检查。用固定录制核对请求、反向回答及通知的顺序。声明服务器行为时，须给出相应 CLI 或远端目标与传输场景。[测试分层](../../principles/testing.md)

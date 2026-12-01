@@ -184,7 +184,8 @@ model OpenOptions {
   additionalDirs?: string[];
   tools?: ToolOptions;
 
-  /** 本次附着的完整注册集合。空列表表示本次未绑定工具。恢复时重传并重新绑定。 */
+  /** 本次附着的完整注册集合。空列表表示本次未绑定工具。
+   * 恢复时重传并重新绑定。Codex 使用原生保存的定义，调用方须重传一致的定义。 */
   dynamicTools?: DynamicTool[];
 
   /** 调用方已经合并的最终列表。恢复时调用方须重传。 */

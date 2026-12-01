@@ -1,0 +1,29 @@
+harness/index.md
+  s_6b5f51328beac1::t_99fc35ef36d4ca 16
+harness/log.md
+  s_6b5f51328beac1::t_9de0f06c0359e8 5-6
+harness/modules/agent/core.tsp
+  s_6b5f51328beac1::t_bd5a489a86f4cd 44,84-87,89-116,121-146,149-152,183
+harness/modules/agent/design.md
+  s_6b5f51328beac1::t_d93f8df94e1b9a 10,41,46,122
+harness/modules/agent/provider-matrix.md
+  s_6b5f51328beac1::t_cfdead0bf0522c 1-192
+harness/modules/agent/session-options.md
+  s_6b5f51328beac1::t_845b9df154a199 10,16,19,66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ae100afc20b0161bdf9927c5d6f0e00ae08bcc91",
+  "prompts": {},
+  "sessions": {
+    "s_6b5f51328beac1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23088-0853-7d41-bb80-614bcbb4bb67",
+        "model": "agy-cli/gemini-4-neon"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

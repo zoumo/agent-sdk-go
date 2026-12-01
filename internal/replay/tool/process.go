@@ -76,10 +76,10 @@ func WaitDriver(ctx context.Context, cmd *exec.Cmd, started ...func(int) error) 
 	case <-ctx.Done():
 		_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM)
 		select {
-		case <-done:
+		case <-done: //nolint:errcheck // Cancellation determines the return error.
 		case <-time.After(3 * time.Second):
 			_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
-			<-done
+			<-done //nolint:errcheck // Reap the killed process before returning the cancellation error.
 		}
 		return ctx.Err()
 	}

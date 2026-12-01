@@ -23,6 +23,7 @@ func StringID(v string) ID                { return ID{kind: 2, text: v} }
 func (id ID) Integer() (int64, bool)      { return id.number, id.kind == 1 }
 func (id ID) StringValue() (string, bool) { return id.text, id.kind == 2 }
 func (id ID) Valid() bool                 { return id.kind == 1 || (id.kind == 2 && utf8.ValidString(id.text)) }
+
 func (id ID) String() string {
 	b, err := id.MarshalJSON()
 	if err != nil {

@@ -1,6 +1,6 @@
 # Claude Agent SDK for Go
 
-Use `github.com/zoumo/agent-sdk-go/client/claude` to start a local Claude Code CLI or query saved sessions, and `github.com/zoumo/agent-sdk-go/client/claude/types` for native protocol values (Go 1.26+).
+Use `github.com/zoumo/agent-sdk-go/client/claude` to start a local Claude Code CLI or query saved sessions, and `github.com/zoumo/agent-sdk-go/client/claude/types` for native protocol values (Go 1.27+).
 
 Use the [unified Claude adapter](../../agent/claude/doc.go) for the shared live session API. Saved history remains available through native package-level queries.
 
@@ -170,7 +170,7 @@ Use `claude.SessionQueryScope{ConfigDir, ProjectDir}` to query `ConfigDir/projec
 
 `client/claude/types` depends on the standard library and shared `mcp` package; use its native codecs (`Raw`, `Fields`) rather than rebuilding wire JSON via `map[string]any`/`float64` so unknown blocks and large numeric literals stay intact. [Codec implementation](types/messages.go) · [Recording provenance](../../tests/simulation/README.md#fixtures-仿真录制与测试输入)
 
-Run from the repository root (synthetic peers/storage only; Go 1.26+):
+Run from the repository root (synthetic peers/storage only; Go 1.27+):
 
 ```sh
 go run ./client/claude/examples/subagents-offline

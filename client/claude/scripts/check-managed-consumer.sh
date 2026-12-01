@@ -18,7 +18,7 @@ cd "$consumer_dir"
 cat > "$consumer_dir/go.mod" <<MOD
 module managed-consumer
 
-go 1.26
+go 1.27.0
 
 MOD
 cat > "$consumer_dir/consumer_test.go" <<'GO'

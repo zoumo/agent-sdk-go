@@ -20,7 +20,7 @@
     "index.schema.json": "50dbe38d89a79bbd6e72cee235a3afec4c7720b4783cb374fa96f8b2463916af",
     "scenario.schema.json": "95f3973752b157819e6fecd286a5faccfe4d476381c1dc9dc1611f9b211c4c0c"
   },
-  "archiveSHA256": "965b9242aefc7f796160026e2e427b32e4036d10ed053a1511036234ada8d090",
+  "archiveSHA256": "24c62c795d949e2ab2485c163dc0f773df21c12f8095a59892dac5ce9a79dfa3",
   "coverage": [
     {
       "adoption": "admitted",

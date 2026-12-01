@@ -183,7 +183,7 @@ func (r *remoteService) close() (closeErr error) {
 		return err
 	case <-time.After(3 * time.Second):
 		_ = r.cmd.Process.Signal(syscall.SIGKILL)
-		<-r.done
+		<-r.done //nolint:errcheck // The forced-cleanup error describes the failure.
 		return errors.New("native remote service required forced cleanup")
 	}
 }

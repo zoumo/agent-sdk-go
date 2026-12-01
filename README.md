@@ -1,7 +1,7 @@
 # agent-sdk-go
 
 Go clients for the Codex app-server, Claude Code CLI, and Pi RPC. The SDKs use the
-`github.com/zoumo/agent-sdk-go` module and require Go 1.26 or newer.
+`github.com/zoumo/agent-sdk-go` module and require Go 1.27 or newer.
 
 | If you need | Use | Get started |
 |---|---|---|

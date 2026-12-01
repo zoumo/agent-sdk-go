@@ -1,0 +1,45 @@
+agent/pi/extension.go
+  s_f0ba112e1ed28d::t_ccd4d7e98469cb 28,33-37,41,54
+agent/pi/tests/simulation/extension_flow.go
+  s_f0ba112e1ed28d::t_2570ac5f36bccb 48
+agent/pi/extension_test.go
+  s_f0ba112e1ed28d::t_2570ac5f36bccb 60,76-79,111,155,163
+  s_f0ba112e1ed28d::t_52cde2a5a56c3f 52-53,73
+agent/pi/interactions.go
+  s_f0ba112e1ed28d::t_ccd4d7e98469cb 93,159,213
+agent/pi/core.go
+  s_f0ba112e1ed28d::t_ccd4d7e98469cb 10-15,92,97-113,115-122,225,253-256,316,330,333-335
+agent/pi/tests/system/system_test.go
+  s_f0ba112e1ed28d::t_2570ac5f36bccb 95,101-111
+agent/pi/extensions/session.ts
+  s_f0ba112e1ed28d::t_ccd4d7e98469cb 19,134,143
+agent/pi/tests/e2e/session_interactions_test.go
+  s_f0ba112e1ed28d::t_2570ac5f36bccb 57,64-67
+agent/pi/trace_test.go
+  s_f0ba112e1ed28d::t_2570ac5f36bccb 78,82
+agent/pi/tests/e2e/inject_test.go
+  s_f0ba112e1ed28d::t_2570ac5f36bccb 70
+agent/pi/session.go
+  s_f0ba112e1ed28d::t_ccd4d7e98469cb 26,42,44,48-49,65-89,91-94
+agent/pi/core_test.go
+  s_f0ba112e1ed28d::t_2171296c70473b 8,20-47,52-77,79-144
+  s_f0ba112e1ed28d::t_a17262a92a73e9 48-51
+  s_f0ba112e1ed28d::t_4359ec03c3358e 78
+  s_f0ba112e1ed28d::t_bf8eb8dd2dd2c9 145
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "acfdc45a9f077552f190db2de7b423e445960f37",
+  "prompts": {},
+  "sessions": {
+    "s_f0ba112e1ed28d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23155-29f6-7262-9385-64da963a4533",
+        "model": "auto/deepseek-v4.1-flash-1017"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

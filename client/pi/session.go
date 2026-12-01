@@ -113,7 +113,7 @@ func (s *Session) Close() error {
 			select {
 			case <-s.done:
 			case <-time.After(shutdownGrace):
-				s.process.kill()
+				s.process.forceShutdown()
 				s.closeReader()
 			}
 		}
@@ -167,9 +167,14 @@ func (s *Session) read() {
 	s.closeReader()
 	s.writes.Wait()
 	if processExit != nil {
-		timer := time.AfterFunc(shutdownGrace, s.process.kill)
-		err = errors.Join(err, <-processExit)
+		timer := time.AfterFunc(shutdownGrace, s.process.forceShutdown)
+		processErr := <-processExit
+		stderrErr := s.process.waitStderr()
 		timer.Stop()
+		if processErr == nil {
+			processErr = stderrErr
+		}
+		err = errors.Join(err, processErr)
 	}
 	s.mu.Lock()
 	s.terminal = err
@@ -181,11 +186,12 @@ func (s *Session) read() {
 
 func (s *Session) waitProcess(result chan<- error) {
 	result <- s.process.wait()
-	// A descendant can keep stdout open even after Pi has been reaped.
+	// A descendant can keep pipes open after Pi has been reaped.
 	select {
 	case <-s.done:
 	case <-time.After(shutdownGrace):
 		s.closeReader()
+		s.process.stopStderr()
 	}
 }
 

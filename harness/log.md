@@ -2,6 +2,8 @@
 
 ## 2026-12-01
 
+* [官方录制合同](modules/replay/verification.md#录制模型选择)约定官方 case 真实录制的模型选择顺序：默认 DeepSeek，模型切换用例使用 `glm-5.3`，两者均不可用时回退 `gpt-6.1-terra` 或 `gemini-4-neon`。
+
 * [Provider 能力矩阵](modules/agent/provider-matrix.md)按 A/B/C/D 四组汇总 Codex、Claude、Pi 的能力差异，并收录 Antigravity ACP 的 `draft` 候选评估。[统一 Agent](modules/agent/design.md#能力接口)采用 7 域 `Capabilities`、`ToolOptions` 和 `EffectiveTools`。
 
 * [统一历史回放](modules/agent/events.md#历史回放流)通过同一事件流交付历史、完成标记和实时事件。

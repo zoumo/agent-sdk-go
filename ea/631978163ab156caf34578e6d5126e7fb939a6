@@ -1,0 +1,57 @@
+agent/claude/dynamic_tools.go
+  s_1c0ff3c1aa50f8::t_4a1e2a8a135fa7 12,190,196
+agent/claude/dynamic_tools_integration_test.go
+  s_1c0ff3c1aa50f8::t_cdb6f52edcb15f 53-56,58-59,120-121,126
+agent/claude/history.go
+  s_1c0ff3c1aa50f8::t_6c18a46bccd4fa 48-51,77,105-112,114,116-118,122,126,128-129,133,137,142,146-159,164,172-175,177-178,181-182,186-187,191,195-198
+agent/claude/history_test.go
+  s_1c0ff3c1aa50f8::t_8f0ade88e38248 9,81,92-96,171,174-175,178-181,185-188,199,201-211,216,220,222-224,364-401,404,409
+agent/codex/dynamic_tools.go
+  s_1c0ff3c1aa50f8::t_2e7eb532af8688 9,118-120
+agent/codex/dynamic_tools_integration_test.go
+  s_1c0ff3c1aa50f8::t_a969792966fd19 32-33,62-63,98
+agent/dynamic_tools.go
+  s_1c0ff3c1aa50f8::t_78a8d52d3eae89 20
+agent/internal/dynamictools/handler.go
+  s_1c0ff3c1aa50f8::t_03c71209e62d21 1-19
+client/codex/README.md
+  s_1c0ff3c1aa50f8::t_68d34357878b7c 163-168
+client/codex/client.go
+  s_1c0ff3c1aa50f8::t_e7661af12f2f04 640-647
+client/codex/options.go
+  s_1c0ff3c1aa50f8::t_41796deba860c0 33,122,128-134
+client/codex/requests.go
+  s_1c0ff3c1aa50f8::t_205d370e8c5fb6 367
+client/codex/tests/componentintegration/session_requests_test.go
+  s_1c0ff3c1aa50f8::t_ff1ff3f5565b81 384-394,396,398,400-401,404,407-408,410,412-415
+client/pi/history.go
+  s_1c0ff3c1aa50f8::t_fca60000bb1b66 148,186-188,190,194,201
+client/pi/process.go
+  s_1c0ff3c1aa50f8::t_cb6dbab42ce687 13,36-38,46-51,62-97,150-165,167-169,173-175,177-179,181,184-186
+client/pi/process_test.go
+  s_1c0ff3c1aa50f8::t_a002224292c83b 5,13-14,52-56,82-86,92-94,103-107,114-213,277-278,297-301
+client/pi/resume.go
+  s_1c0ff3c1aa50f8::t_b960f53c4247a3 8,64,142-156,158-162
+client/pi/session.go
+  s_1c0ff3c1aa50f8::t_718dee0782b524 116,170-172,174-177,189,194
+harness/modules/claude/design.md
+  s_1c0ff3c1aa50f8::t_06e41d3714786f 59
+scripts/check-boundaries.sh
+  s_1c0ff3c1aa50f8::t_e31acff9b5dcd5 133
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ea631978163ab156caf34578e6d5126e7fb939a6",
+  "prompts": {},
+  "sessions": {
+    "s_1c0ff3c1aa50f8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a231f6-987e-7511-9416-33dbe9abbe6a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

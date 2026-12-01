@@ -4,6 +4,30 @@ The baseline is Antigravity CLI `agy acp` 1.5.20 on macOS. The CLI identifies it
 
 The Go binding is `github.com/ironpark/acp-go v0.8.0` under the MIT license. Its annotated tag object is `c7eddc9a3dc4a994d6e6c26d1b0dde806777ecac` and points to commit `535ca04c6854a1640e47f5713b997d77a25471dd`. The ACP v1 schema version is `1.35.0` at revision `6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a`. Keep binding types private to the native client implementation. [Binding release and schema versions](https://github.com/ironpark/acp-go/tree/v0.8.0) · [Schema revision](https://github.com/ironpark/acp-go/blob/v0.8.0/schema/typescript/REVISION) · [MIT license](https://github.com/ironpark/acp-go/blob/v0.8.0/LICENSE)
 
+## Native Go client
+
+Call `Start` with `ProcessOptions` to launch one `agy acp` process, then
+call `Initialize` before sending other requests. Use a fresh client for each
+`NewSession`, `ResumeSession`, or `LoadSession`. For an existing byte stream,
+use `Attach`. For a transport that already delimits JSON-RPC frames, use
+`Connect` with a `Transport`.
+
+Use one `Receive` consumer to read session updates in order and handle
+permission and form requests. Use `WaitSent` on an answered request to
+confirm the reply write. Start consuming before `LoadSession` if the replay
+can exceed the delivery limits. Set `ConnectionOptions.ElicitationForm`
+to advertise structured form support.
+
+Run `Prompt` concurrently to steer an active turn. `PromptOptions.OnSent`
+fires after the frame write succeeds. Once admitted, the turn belongs to the
+client lifetime. Call `CancelSession` to interrupt work. Call `Close` to
+shut down the connection and reap the process.
+
+RPC responses and events carry the original JSON-RPC frame in `Raw`. The
+default limits are 8 MiB per frame and 128 frames or 32 MiB per inbound
+backlog. An oversized inbound frame or full backlog ends the connection.
+`Receive` drains admitted events before returning the terminal error.
+
 ## Elicitation
 
 `ToolOptions.Elicitation=false` is unsupported. With `clientCapabilities.elicitation.form` omitted, `ask_question` stays in the model's tool list. A valid call emits no `elicitation/create`. The CLI emits the question and numbered choices as an `agent_message_chunk` with text content, then replies with `stopReason: end_turn`.
@@ -37,6 +61,11 @@ In each of those four cases, `read_file` read the added directory without an ACP
 
 ## Local verification
 
-Run `mise install`, `mise run check`, and `mise run test:race` from the repository root. The offline SDK component gate checks the pinned Go binding's protocol version.
+Run `mise install`, `mise run check`, and `mise run test:race` from the repository root. The offline SDK tests check the pinned Go binding's protocol version and
+exercise the client against synthetic peers. Test samples under `testdata/`
+were adapted from `wire.jsonl`, `wire2.jsonl`, and `ticket01-wire.jsonl`
+in the Home Repo's `.scratch/antigravity-acp-probe` directory. Session and
+tool call IDs, auth and model details, and command inputs were replaced
+with test values.
 
 The live CLI probes use a controlled loopback model and temporary configuration. Run `python3 -B "$PROBE_DIR/ticket01-probe.py"` with `PROBE_DIR` pointing to the Home Repo's `.scratch/antigravity-acp-probe` directory. The script uses the adjacent `probe.py` and writes `ticket01-result.json` and `ticket01-wire.jsonl`. The probe results describe the installed CLI independently of the Go client API.

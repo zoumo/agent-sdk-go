@@ -50,10 +50,14 @@ func TestClaudeDynamicToolsOpenResumeAndReplay(t *testing.T) {
 			core := dynamicToolsCore(t, ctx, config, mode, peer)
 			options := dynamicReadOptions(cwd, func(_ context.Context, raw json.RawMessage) (string, error) {
 				peer.args <- string(raw)
-				if string(raw) == "{}" {
+				switch string(raw) {
+				case `{"count":-1}`:
+					panic("private handler panic")
+				case "{}":
 					return "retry with a count", errors.New("private implementation error")
+				default:
+					return "forty-two", nil
 				}
-				return "forty-two", nil
 			})
 			open := attachDynamicTools(ctx, core, mode, options)
 			peer.start(mode, cwd)
@@ -113,10 +117,13 @@ func runDynamicToolsTurn(t *testing.T, ctx context.Context, session agent.Sessio
 	peer.expectRPCError("invalid", "10", `{"code":-32602,"message":"Tool arguments must be a JSON object"}`)
 	assert.Empty(t, peer.args)
 
+	peer.mcp("read-panic", "tools/call", `"call<panic>"`, `{"name":"read","arguments":{"count":-1}}`)
+	peer.expectMCP("read-panic", `"call<panic>"`, `{"content":[{"type":"text","text":"Tool execution failed."}],"isError":true}`)
 	peer.mcp("read-failed", "tools/call", `"call<failure>"`, `{"name":"read"}`)
 	peer.expectMCP("read-failed", `"call<failure>"`, `{"content":[{"type":"text","text":"retry with a count"}],"isError":true}`)
 	peer.mcp("read-ok", "tools/call", "9007199254740993", `{"name":"read","arguments":{"count":9007199254740993}}`)
 	peer.expectMCP("read-ok", "9007199254740993", `{"content":[{"type":"text","text":"forty-two"}],"isError":false}`)
+	assert.Equal(t, `{"count":-1}`, <-peer.args)
 	assert.Equal(t, "{}", <-peer.args)
 	assert.Equal(t, `{"count":9007199254740993}`, <-peer.args)
 	assert.Empty(t, peer.args)

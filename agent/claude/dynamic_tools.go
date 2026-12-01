@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/agent/internal/dynamictools"
 	"github.com/zoumo/agent-sdk-go/client/claude"
 	claudetypes "github.com/zoumo/agent-sdk-go/client/claude/types"
 )
@@ -186,15 +187,12 @@ func (s dynamicToolsServer) call(ctx context.Context, raw json.RawMessage) (any,
 	if ctx.Err() != nil {
 		return nil, nil
 	}
-	text, err := handler(ctx, args)
-	if err != nil && text == "" {
-		text = "Tool execution failed."
-	}
+	text, failed := dynamictools.Call(ctx, args, handler)
 	return struct {
 		Content []dynamicToolContent `json:"content"`
 		IsError bool                 `json:"isError"`
 	}{
 		Content: []dynamicToolContent{{Type: "text", Text: text}},
-		IsError: err != nil,
+		IsError: failed,
 	}, nil
 }

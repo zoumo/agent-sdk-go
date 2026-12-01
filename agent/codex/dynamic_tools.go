@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/agent/internal/dynamictools"
 	"github.com/zoumo/agent-sdk-go/client/codex"
 	codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
 )
@@ -114,12 +115,9 @@ func (s *session) runDynamicTool(
 	case len(arguments) == 0 || arguments[0] != '{':
 		output = "Tool arguments must be a JSON object."
 	default:
-		var err error
-		output, err = handler(ctx, arguments)
-		success = err == nil
-		if !success && output == "" {
-			output = "Tool execution failed."
-		}
+		var failed bool
+		output, failed = dynamictools.Call(ctx, arguments, handler)
+		success = !failed
 	}
 	if ctx.Err() != nil {
 		return

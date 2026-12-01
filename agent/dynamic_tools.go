@@ -17,7 +17,7 @@ type DynamicTool struct {
 	// Handler runs in the caller's process under the native request context.
 	// It validates arguments and enforces business authorization. On error,
 	// only the returned text is exposed to the model. Empty text selects a
-	// generic failure message.
+	// generic failure message. A panic selects the same generic message.
 	Handler func(context.Context, json.RawMessage) (string, error)
 }
 

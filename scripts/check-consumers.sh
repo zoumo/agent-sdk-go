@@ -49,6 +49,7 @@ import (
     "github.com/stretchr/testify/assert"
     "github.com/stretchr/testify/require"
 
+    "github.com/zoumo/agent-sdk-go/client/antigravity"
     codex "github.com/zoumo/agent-sdk-go/client/codex"
     codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
     claude "github.com/zoumo/agent-sdk-go/client/claude"
@@ -56,6 +57,7 @@ import (
     "github.com/zoumo/agent-sdk-go/client/pi"
 )
 
+var _ func(context.Context, antigravity.ProcessOptions) (*antigravity.Client, error) = antigravity.Start
 var _ func(context.Context, codex.SessionOptions) (*codex.Session, error) = codex.Open
 var _ func(*claude.Session, context.Context) (claude.Received, error) = (*claude.Session).Receive
 var _ func(context.Context, pi.Options) (*pi.Session, error) = pi.Open
@@ -97,12 +99,14 @@ package consumer
 
 import (
     "github.com/zoumo/agent-sdk-go/agent"
+    agentantigravity "github.com/zoumo/agent-sdk-go/agent/antigravity"
     agentclaude "github.com/zoumo/agent-sdk-go/agent/claude"
     agentcodex "github.com/zoumo/agent-sdk-go/agent/codex"
     agentpi "github.com/zoumo/agent-sdk-go/agent/pi"
 )
 
 var (
+    _ agent.Core = (*agentantigravity.Core)(nil)
     _ agent.Core = (*agentclaude.Core)(nil)
     _ agent.Core = (*agentcodex.Core)(nil)
     _ agent.Core = (*agentpi.Core)(nil)
@@ -113,23 +117,27 @@ package consumer
 
 import (
     "github.com/zoumo/agent-sdk-go/agent"
+    agentantigravity "github.com/zoumo/agent-sdk-go/agent/antigravity"
     agentclaude "github.com/zoumo/agent-sdk-go/agent/claude"
     agentcodex "github.com/zoumo/agent-sdk-go/agent/codex"
     agentpi "github.com/zoumo/agent-sdk-go/agent/pi"
+    "github.com/zoumo/agent-sdk-go/client/antigravity"
     "github.com/zoumo/agent-sdk-go/client/claude"
     "github.com/zoumo/agent-sdk-go/client/codex"
     "github.com/zoumo/agent-sdk-go/client/pi"
 )
 
-func adaptersAndNativeOptions() ([]agent.Core, claude.SessionOptions, codex.SessionOptions, pi.Options) {
+func adaptersAndNativeOptions() ([]agent.Core, antigravity.ProcessOptions, claude.SessionOptions, codex.SessionOptions, pi.Options) {
+    antigravityOptions := antigravity.ProcessOptions{Command: "/unused/agy"}
     codexStdio := codex.StdioOptions{Executable: "/unused/codex"}
     claudeOptions := claude.SessionOptions{CLIPath: "/unused/claude"}
     piOptions := pi.Options{Command: "/unused/pi"}
     return []agent.Core{
+        agentantigravity.New(agentantigravity.Config{Command: antigravityOptions.Command}),
         agentcodex.New(agentcodex.Config{Stdio: codexStdio}),
         agentclaude.New(agentclaude.Config{CLIPath: claudeOptions.CLIPath}),
         agentpi.New(agentpi.Config{CLIPath: piOptions.Command}),
-    }, claudeOptions, codex.SessionOptions{Stdio: &codexStdio}, piOptions
+    }, antigravityOptions, claudeOptions, codex.SessionOptions{Stdio: &codexStdio}, piOptions
 }
 GO
 python3 - "$module_dir" <<'PY'
@@ -138,6 +146,7 @@ source = pathlib.Path(sys.argv[1])
 # Compile consumer copies of the fetched module's public examples, excluding
 # example tests and all examples that import implementation-only packages.
 for name, relative in (
+    ('antigravity-offline', 'agent/examples/antigravity-offline/main.go'),
     ('codex-api', 'client/codex/examples/apiusage/main.go'),
     ('codex-observe', 'client/codex/examples/observe-turn/main.go'),
     ('codex-resume', 'client/codex/examples/resume-thread/main.go'),
@@ -187,6 +196,7 @@ go mod edit -json | python3 -c 'import json, sys; assert not json.load(sys.stdin
 test ! -e go.work
 # Downloads are complete: packaging smoke tests and public examples now run offline.
 GOPROXY=off GOSUMDB=off go test -count=1 ./...
+GOPROXY=off GOSUMDB=off go run ./examples/antigravity-offline
 GOPROXY=off GOSUMDB=off go run ./examples/codex-history
 GOPROXY=off GOSUMDB=off go run ./examples/claude-metadata
 GOPROXY=off GOSUMDB=off go run ./examples/claude-messages

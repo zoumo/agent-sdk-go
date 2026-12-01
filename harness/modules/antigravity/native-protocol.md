@@ -1,0 +1,67 @@
+---
+type: Module Design
+title: Antigravity ACP 原生协议
+description: 定义 Antigravity ACP v1 的协议基线、进程隔离、兼容边界与升级验收。
+status: stable
+sources:
+  - id: cli-acp
+    resource: https://antigravity.google/docs/ide/extensions/acp
+    title: Antigravity ACP
+  - id: binding
+    resource: https://github.com/ironpark/acp-go/tree/535ca04c6854a1640e47f5713b997d77a25471dd
+    title: acp-go v0.8.0
+  - id: schema
+    resource: https://github.com/ironpark/acp-go/blob/535ca04c6854a1640e47f5713b997d77a25471dd/schema/typescript/REVISION
+    title: ACP schema revision
+generated: { by: "codex/gpt-6", at: "2026-12-01T16:57:50Z" }
+---
+
+# Antigravity ACP 原生协议
+
+`client/antigravity` 管理 ACP v1 连接、原生会话和交互句柄。`agent/antigravity` 将其中可表达的行为映射到统一接口。[Provider 能力矩阵](../agent/provider-matrix.md) · [Session 配置](../agent/session-options.md)
+
+## 协议来源与版本
+
+- CLI 基线为 macOS 上的 `agy acp 1.5.20`。本地进程通过 stdio 交换逐行 JSON-RPC 2.0 消息。`initialize` 请求 ACP 协议版本 1，响应版本不同则关闭连接。其他 CLI 版本、操作系统与 ACP v2 未纳入此基线。[^cli-acp]
+- Go 绑定固定为 `github.com/ironpark/acp-go@v0.8.0`，采用 MIT 许可。带注解的 tag 对象 `c7eddc9a3dc4a994d6e6c26d1b0dde806777ecac` 指向提交 `535ca04c6854a1640e47f5713b997d77a25471dd`。绑定类型只在原生客户端内部使用。[^binding]
+- ACP v1 schema 使用 `1.35.0`，修订为 `6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a`。[^schema]
+
+## 进程与连接
+
+统一适配器每次 `Open` 或 `Resume` 启动独立的 `agy acp` 进程。原生 `Start` 拥有子进程，`Attach` 拥有字节流，`Connect` 拥有调用方提供的分帧传输。每个客户端最多附着一个 Session。发送附着请求后若结果无法确认，也不得复用客户端绑定另一 Session。关闭时释放连接并回收其拥有的子进程。
+
+SDK 不修改 `~/.gemini/antigravity-cli/settings.json`、`~/.gemini/config/*` 或工作区 `.agents/*`，也不传入 `--agent`。会话配置通过启动参数、子进程环境和 ACP 请求表达。额外目录可通过原生 `additionalDirectories` 或启动参数 `--add-dir` 提供。统一适配器使用请求字段。macOS 基线中，加入目录增加工作区可见性和读取范围。启用 `--sandbox` 时，shell 写入仍受沙箱限制。
+
+传输限制单帧大小、待处理帧数和字节数。默认单帧上限为 8 MiB，每个入站积压上限为 128 帧和 32 MiB，待处理帧数也限制在途 RPC 数量。入站帧超限或积压溢出时关闭连接，`Receive` 先交付已接纳的事件，再返回终止原因。写入通知只在整帧写出后触发。
+
+## 原生操作与统一能力边界
+
+| 操作 | 兼容语义 |
+| --- | --- |
+| `initialize`、`authenticate` | 原生客户端提供版本协商和按方法 ID 认证。统一适配器调用 `initialize`。 |
+| `session/new`、`session/resume` | 确认主 Session ID。恢复响应没有非空 ID 时沿用请求 ID，返回其他 ID 时报告协议错误。 |
+| `session/load`、`session/list`、`session/close` | 原生客户端提供加载、分页列举和远端关闭请求。`session/load` 将对端发出的历史更新交给 `Receive`。这些更新缺少统一回放所需的记录 ID、父链与游标。客户端生命周期仍由 `Close` 结束。 |
+| `session/prompt`、`session/cancel` | 前一个 prompt 尚未返回时可继续提交。已接纳的 prompt 由连接管理，提交 context 取消不会隐式发送 `session/cancel`。统一输入回执只报告写出，最终 `stopReason` 从原生响应观察。 |
+| `session/set_mode`、`session/set_config_option` | 模式来自附着响应。配置选项保留原生 ID 与字面值，按原生响应报告接受或拒绝。 |
+| `session/request_permission` | 连接使用原请求 ID 回答。统一层只公开 `allow_once`、`reject_once` 对应的选项，并允许取消请求。 |
+| `elicitation/create` | 客户端声明表单能力后可以接收表单，并以原请求 ID 回答。统一表单接受字符串、布尔值、数字和字符串数组。URL elicitation 未接入。 |
+
+资源链接作为文本引用进入模型上下文。CLI 不自动获取链接正文，统一适配器拒绝含 icons 的链接。省略 `clientCapabilities.elicitation.form` 时，CLI 仍可调用 `ask_question`，并将提问降级成文本。因此统一适配器拒绝显式关闭内置提问。原生缺少可用的本地工具限制映射，统一适配器拒绝开启该限制。
+
+统一适配器提供 `ConfigController`。独立历史查询、统一子 Agent 观察、`ReplayCore`、`Injector` 和 `Archiver` 未接入。
+
+## 扩展字段与原始帧
+
+- `initialize` 优先读取 ACP 的 `loadSession` 和 `sessionCapabilities`。相应字段缺失时接受 `load_session` 和 `session_capabilities`。保留 `agentCapabilities._meta.antigravity` 下的扩展能力。
+- 保留 Session 响应的 `models` 及工具更新的 `name`、`args`。统一工具投影优先使用 `rawInput`，缺失时回退到 `args`。
+- 在类型分派前保留原始 JSON-RPC 帧。原生客户端的 `Raw` 提供完整帧，包含未知字段。可读取身份与类型的未知更新继续交付。统一适配器发布前对配置的 MCP 环境和 header 值脱敏，包括 Basic 或 Bearer 授权凭据，并将对应帧附在事件的 `native` 字段上。[统一事件信封](../agent/events.md#事件信封)
+
+## 升级验收
+
+对照 CLI、绑定和 ACP schema 的新旧版本，核对握手、方法、扩展字段和交互形状。用受控对端验证附着身份、未知字段、收发上限、并发 prompt、审批与表单、配置失败回执、凭据脱敏和进程回收。运行离线示例、消费者门禁和竞态测试。
+
+取得单独授权后，用隔离配置和受控模型验证目标 CLI 的资源链接、表单降级、附加目录与沙箱、权限模式和 Session 恢复。分别记录离线兼容性和实际 CLI 行为，再更新版本基线。[测试分层](../../principles/testing.md)
+
+[^cli-acp]: Antigravity CLI 的 ACP 模式。
+[^binding]: 固定 Go 绑定的源码与许可证。
+[^schema]: 绑定所用 ACP schema 的上游修订。

@@ -1,0 +1,81 @@
+client/antigravity/interactions.go
+  s_ea12a42d8a60e9::t_3f18a0bb301402 42
+  s_ea12a42d8a60e9::t_e314545f793d31 1-41,43-50,53-109,112-150
+  s_ea12a42d8a60e9::t_de141e14c6b33a 51-52,110-111
+client/antigravity/process_test.go
+  s_ea12a42d8a60e9::t_2d44478b5e5cab 1-91
+client/antigravity/client.go
+  s_ea12a42d8a60e9::t_5b8139ae0a9196 1-6,9-20,22,24,29-30,32,34-37,39-66,70-73,82-103,105-158
+  s_ea12a42d8a60e9::t_e314545f793d31 21,23,25-28,31,33,38
+  s_ea12a42d8a60e9::t_00261ba37b5825 7-8,67-69,74-81
+  s_ea12a42d8a60e9::t_54c7fb6bb8d14c 104
+client/antigravity/interactions_test.go
+  s_ea12a42d8a60e9::t_28fde57e4be50f 50-52,57,94,146,184
+  s_ea12a42d8a60e9::t_83ced2ac88285c 1-31,36-49,53-56,58-93,95-125,127,130-145,147-154,156-183,185-187
+  s_ea12a42d8a60e9::t_3f18a0bb301402 35,126,128-129,155
+  s_ea12a42d8a60e9::t_94e0cb5291d1aa 32-34
+client/antigravity/testdata/wire-samples.json
+  s_ea12a42d8a60e9::t_19bcd485aaf43e 1-108
+client/antigravity/acp_v1.go
+  s_ea12a42d8a60e9::t_e314545f793d31 19-20,158,231
+  s_ea12a42d8a60e9::t_00261ba37b5825 11,89-92,159,219,269
+  s_ea12a42d8a60e9::t_3992c9299cae97 1-10,12-18,21-55,57-72,76-88,93-135,137-157,160-178,186,188-218,220-230,233-237,240-268,271-302,304-320
+  s_ea12a42d8a60e9::t_3f18a0bb301402 73-75,179-185,187,238
+  s_ea12a42d8a60e9::t_e3195f8d8baf2c 56,136,232,239,270,303
+client/antigravity/process_unix.go
+  s_ea12a42d8a60e9::t_5b8139ae0a9196 1-16
+client/antigravity/testdata/wire2-samples.json
+  s_ea12a42d8a60e9::t_19bcd485aaf43e 1-86
+client/antigravity/transport.go
+  s_ea12a42d8a60e9::t_00261ba37b5825 249,251-252,284-287,385-387,401-402,404-406,408-414,423-424
+  s_ea12a42d8a60e9::t_2c9d1fce3646b7 1-28,32,34,36-56,58-75,77,80-94,97-101,104-107,120,126-137,139-141,143-154,159-171,177-180,183-186,191-193,203,205-248,250,253-283,289-310,313-384,388-400,403,407,422,425-430,432-491
+  s_ea12a42d8a60e9::t_94e0cb5291d1aa 102-103,108-119,121-125
+  s_ea12a42d8a60e9::t_3f18a0bb301402 76,78-79,138,142,288,431
+  s_ea12a42d8a60e9::t_e314545f793d31 33,35,57,95-96,155-157,172-176,181-182,187-190,194-199,201-202,204
+  s_ea12a42d8a60e9::t_293e7d59059c32 29-31
+  s_ea12a42d8a60e9::t_19bcd485aaf43e 200
+  s_ea12a42d8a60e9::t_69da95cb3828d1 158,311-312,415-421
+client/antigravity/operations.go
+  s_ea12a42d8a60e9::t_e314545f793d31 1-216
+client/antigravity/types.go
+  s_ea12a42d8a60e9::t_1a445b591b5417 1-9,16,19-20,23,25-64,72-183,189-225,228-233,237-242,248,252-257
+  s_ea12a42d8a60e9::t_e314545f793d31 10-15,17-18,65-71,184-188,226-227,234-236,243-247,249-251
+  s_ea12a42d8a60e9::t_3992c9299cae97 21-22,24
+client/antigravity/testdata/ticket01-wire-samples.json
+  s_ea12a42d8a60e9::t_19bcd485aaf43e 1-65
+client/antigravity/client_test.go
+  s_ea12a42d8a60e9::t_94e0cb5291d1aa 314-315
+  s_ea12a42d8a60e9::t_28fde57e4be50f 28,34,50,61,68,74,79,84,101,106,115,127,243,246-247,255,295,299,353-364
+  s_ea12a42d8a60e9::t_3f18a0bb301402 342-346
+  s_ea12a42d8a60e9::t_5a4f609905599c 1-27,29-33,35-49,51-60,62-67,69-73,75-78,80-83,85-100,102-105,107-114,116-126,128-242,244-245,248-254,256-294,296-298,300-313,316-341,347-352
+client/antigravity/process.go
+  s_ea12a42d8a60e9::t_e314545f793d31 35-37,42-43,45
+  s_ea12a42d8a60e9::t_c598ce3e5cd92c 38-39,93,95-96,170-172,182
+  s_ea12a42d8a60e9::t_5b8139ae0a9196 1-34,40-41,44,46-57,59-92,94,97-105,107-121,123-127,131-133,137-144,146-151,156-169,173-181,183-199
+  s_ea12a42d8a60e9::t_3f18a0bb301402 58,106,122,128-130,134-136,145,152-155
+client/antigravity/process_other.go
+  s_ea12a42d8a60e9::t_5b8139ae0a9196 1-11
+client/antigravity/transport_test.go
+  s_ea12a42d8a60e9::t_293e7d59059c32 218-241
+  s_ea12a42d8a60e9::t_2d44478b5e5cab 1-191,193,195-217
+  s_ea12a42d8a60e9::t_3f18a0bb301402 192,194
+client/antigravity/README.md
+  s_ea12a42d8a60e9::t_28fde57e4be50f 16-18
+  s_ea12a42d8a60e9::t_293e7d59059c32 7-15,19-30,64-69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "08227d470e8d9a59397ab52d1a91c211971a6713",
+  "prompts": {},
+  "sessions": {
+    "s_ea12a42d8a60e9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2325e-da80-7730-aa3b-9c8d9e290b51",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

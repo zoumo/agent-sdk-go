@@ -1,0 +1,65 @@
+agent/README.md
+  s_01f59a224d47de::t_09235111b70740 115-133
+agent/codex/config_internal_test.go
+  s_01f59a224d47de::t_7c1b481908071c 113,126-138
+agent/codex/core.go
+  s_01f59a224d47de::t_e1cfd593f27ccd 29-33,47-49,51-53,56,142,149-150,171,186,232,239,283,311,331-332,342,345,357,403-411
+agent/codex/dynamic_tools.go
+  s_01f59a224d47de::t_3eeb31a27c5509 1-142
+agent/codex/dynamic_tools_integration_test.go
+  s_01f59a224d47de::t_8bf6c68b652a41 1-382
+agent/codex/features_test.go
+  s_01f59a224d47de::t_b18daa2403ba3a 5,87-102,109
+agent/codex/session.go
+  s_01f59a224d47de::t_8f3fd7f656ceb4 46-47,54,65,106,357-359,363-364,366-369,376-378
+client/codex/README.md
+  s_01f59a224d47de::t_8a2582865c0991 9-13
+client/codex/client.go
+  s_01f59a224d47de::t_f58af480e42a61 115-125,127
+client/codex/tests/componentintegration/client_contract_test.go
+  s_01f59a224d47de::t_39f44f5514090c 229-238,241
+client/codex/tests/componentintegration/initialize_capabilities_test.go
+  s_01f59a224d47de::t_ed5bacfe363dd4 1-99
+client/codex/tests/componentintegration/mock_cli_test.go
+  s_01f59a224d47de::t_faf9b57d61a8cf 52
+client/codex/tests/componentintegration/remote_contract_test.go
+  s_01f59a224d47de::t_d945a054973f51 43,155
+client/codex/tests/simulation/flow_test.go
+  s_01f59a224d47de::t_9694994a5ea241 121
+client/tests/componentintegration/replay/sdk_eof_test.go
+  s_01f59a224d47de::t_af729dcdbd055d 39
+harness/acceptance/validation-cases.md
+  s_01f59a224d47de::t_e438b433fdd6b3 142-143
+harness/log.md
+  s_01f59a224d47de::t_27ecad95ba1777 5-6
+harness/modules/agent/core.tsp
+  s_01f59a224d47de::t_c54e061401550e 187-188
+harness/modules/agent/provider-matrix.md
+  s_01f59a224d47de::t_9926a5ba58f24d 66,93,145
+harness/modules/agent/session-options.md
+  s_01f59a224d47de::t_723d8a27d6bab5 54-57
+harness/modules/codex/native-protocol.md
+  s_01f59a224d47de::t_4aa798931781f9 22-25
+internal/testsupport/codex/replay/mock_test.go
+  s_01f59a224d47de::t_beb522e2d6d4d2 48,83
+internal/testsupport/codex/replay/root_test.go
+  s_01f59a224d47de::t_f0146e177b1a76 44
+internal/testsupport/codex/testdata/integration/lifecycle.jsonl
+  s_01f59a224d47de::t_b79eea1bcaace0 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ab62d16196ffe5976757182779a1683f36dc9c2b",
+  "prompts": {},
+  "sessions": {
+    "s_01f59a224d47de": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2321c-8e53-7eb0-bae1-3fa060d7a847",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

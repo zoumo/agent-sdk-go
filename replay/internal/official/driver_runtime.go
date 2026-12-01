@@ -11,9 +11,10 @@ import (
 const driverRuntimeSchemaVersion = 1
 
 var driverConfigKey = map[string]string{
-	"codex":  "CODEX_HOME",
-	"claude": "CLAUDE_CONFIG_DIR",
-	"pi":     "PI_CODING_AGENT_DIR",
+	"codex":       "CODEX_HOME",
+	"claude":      "CLAUDE_CONFIG_DIR",
+	"pi":          "PI_CODING_AGENT_DIR",
+	"antigravity": "AGENT_REPLAY_ANTIGRAVITY_CONFIG",
 }
 
 func newDriverRuntime(root, workspace, home, config, raw, tmp, seedRoot string, replay bool) tool.Object {
@@ -39,7 +40,7 @@ func newDriverRuntime(root, workspace, home, config, raw, tmp, seedRoot string, 
 // carries the stable record route. That route no longer names the same overlay
 // after recording finishes.
 func bindRecordedWorkspace(runtime tool.Object, material corpus.Material, agent string) error {
-	if material.FormatVersion != 3 || agent != "claude" {
+	if material.FormatVersion != 3 || (agent != "claude" && agent != "antigravity") {
 		return nil
 	}
 	var manifest tool.Object

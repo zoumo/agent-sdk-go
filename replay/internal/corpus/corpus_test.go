@@ -179,7 +179,7 @@ func (s *corpusSuite) TestFixedCoverageCannotShrink() {
 			counts[tool.Str(tool.Obj(value)["requirement"])]++
 		}
 	}
-	s.Equal(map[string]int{"required": 70, "optional": 14}, counts)
+	s.Equal(map[string]int{"required": 75, "optional": 14}, counts)
 	for _, change := range []string{"empty", "omit", "downgrade", "duplicate", "verification", "reason", "unbacked-pass"} {
 		s.Run(change, func() {
 			bad := s.read(filepath.Dir(s.c.Index), "index.json")
@@ -209,7 +209,7 @@ func (s *corpusSuite) TestFixedCoverageCannotShrink() {
 			s.Require().Error(err)
 		})
 	}
-	s.Len(tool.Array(index["cases"]), 126)
+	s.Len(tool.Array(index["cases"]), 131)
 }
 
 func (s *corpusSuite) TestInventoryRetainsPrivateOriginalsAndRejectsSymlinks() {

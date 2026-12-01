@@ -105,24 +105,36 @@ func captureNative(ctx context.Context, run lifecycle.RecordContext, command str
 	if eofAction == "" {
 		eofAction = "close"
 	}
+	portable := run.IsOfficialCapture() && run.Fixture().AgentType == "antigravity"
+	aliases := map[string]string{}
+	if portable {
+		aliases = map[string]string{
+			execution.Workspace:       recording.AntigravityWorkspace,
+			tool.Str(plan["project"]): recording.AntigravityWorkspace,
+			execution.Home:            "/replay/home", execution.Config: "/replay/config", execution.Tmp: "/replay/tmp",
+			run.FixtureDir(): "/replay/fixture",
+		}
+	}
 	captureErr := capture.Run(ctx, capture.Options{
-		Remote:         remote,
-		ProcessFile:    run.ProcessReceipt(),
-		Output:         filepath.Dir(recordReceipt(run)),
-		CWD:            execution.Workspace,
-		Env:            environment(execution.RuntimeEnv),
-		ClearEnv:       true,
-		Command:        commandArgs,
-		OmitNativeArgs: !run.IsOfficialCapture(),
-		NativeVersion:  tool.Str(plan["cliVersion"]),
-		ProxyVersion:   version.String(),
-		StdinEOFAction: eofAction,
-		Timeout:        timeout,
-		ProtocolBytes:  execution.Limits.ProtocolBytes,
-		StderrBytes:    execution.Limits.StderrBytes,
-		MaxFrames:      execution.Limits.MaxFrames,
-		MaxFrameBytes:  execution.Limits.MaxFrameBytes,
-		CleanupTimeout: 2 * time.Second,
+		PortableAntigravity: portable,
+		PathAliases:         aliases,
+		Remote:              remote,
+		ProcessFile:         run.ProcessReceipt(),
+		Output:              filepath.Dir(recordReceipt(run)),
+		CWD:                 execution.Workspace,
+		Env:                 environment(execution.RuntimeEnv),
+		ClearEnv:            true,
+		Command:             commandArgs,
+		OmitNativeArgs:      !run.IsOfficialCapture(),
+		NativeVersion:       tool.Str(plan["cliVersion"]),
+		ProxyVersion:        version.String(),
+		StdinEOFAction:      eofAction,
+		Timeout:             timeout,
+		ProtocolBytes:       execution.Limits.ProtocolBytes,
+		StderrBytes:         execution.Limits.StderrBytes,
+		MaxFrames:           execution.Limits.MaxFrames,
+		MaxFrameBytes:       execution.Limits.MaxFrameBytes,
+		CleanupTimeout:      2 * time.Second,
 	}, streams)
 	return captureErr
 }
@@ -157,6 +169,10 @@ func packageNative(run lifecycle.RecordContext) (*corpus.Material, error) {
 				return nil, err
 			}
 		}
+	}
+	if fixture.AgentType == "antigravity" && run.IsOfficialCapture() {
+		derived["project"] = recording.AntigravityWorkspace
+		delete(derived, "_fixtureProject")
 	}
 	derived["sourcePlanSHA256"] = tool.DigestBytes(planBytes)
 	if fixture.HistorySeed != "" {

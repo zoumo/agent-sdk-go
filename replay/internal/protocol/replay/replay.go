@@ -29,7 +29,7 @@ func play(ctx context.Context, document *recording.Document, limits recording.Li
 	if err != nil {
 		return err
 	}
-	p := peerIO{input: bufio.NewReader(input), output: output, limits: limits}
+	p := peerIO{input: bufio.NewReader(input), output: output, limits: limits, strictFraming: document.Provider == "antigravity"}
 	var ordinal int64
 	defer func() {
 		if ctx.Err() != nil {
@@ -111,6 +111,7 @@ type peerIO struct {
 	input                 *bufio.Reader
 	output                io.Writer
 	limits                recording.Limits
+	strictFraming         bool
 	readBytes, writeBytes int64
 }
 
@@ -136,6 +137,9 @@ func (p *peerIO) read() (rawjson.Value, error) {
 		}
 		if len(line) == 0 {
 			return rawjson.Value{}, errors.New("early client EOF")
+		}
+		if p.strictFraming && errors.Is(err, io.EOF) {
+			return rawjson.Value{}, errors.New("unterminated ACP frame before client EOF")
 		}
 		break
 	}

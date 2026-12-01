@@ -1,0 +1,276 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/agent/antigravity"
+	native "github.com/zoumo/agent-sdk-go/client/antigravity"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/mocktest"
+)
+
+func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session, out io.Writer) (err error) {
+	var plan struct {
+		CaseID  string
+		Model   string
+		Project string
+		Prompts []string
+	}
+	data, err := os.ReadFile(filepath.Join(root, "plan.json"))
+	if err != nil {
+		return err
+	}
+	if err := json.Unmarshal(data, &plan); err != nil {
+		return err
+	}
+	want := map[string][]string{
+		"SDK-CASE-001": {"Ready", "Done", "ACP-REPLAY-ORCHID"},
+		"SDK-CASE-011": {""},
+		"SDK-CASE-010": {"APPROVED"},
+		"SDK-CASE-013": {"Green"},
+		"SDK-CASE-030": {"", "AFTER_CANCEL_OK"},
+	}[plan.CaseID]
+	if len(want) == 0 || len(plan.Prompts) != len(want) || plan.Model == "" || !filepath.IsAbs(plan.Project) {
+		return errors.New("invalid Antigravity replay plan")
+	}
+
+	connection := "main"
+	var executionID string
+	var factoryErr error
+	var run *mocktest.Run
+	core := antigravity.New(antigravity.Config{
+		AuthMethod: "gemini-api-key",
+		ClientFactory: func(ctx context.Context, options native.ProcessOptions) (*native.Client, error) {
+			var err error
+			run, err = mock.NewRun(ctx, mocktest.RunOptions{Connection: connection, ExecutionID: executionID})
+			if err != nil {
+				factoryErr = err
+				return nil, err
+			}
+			executionID = run.Start.ExecutionID
+			return native.Attach(run.Writer, run.Reader, options.ConnectionOptions)
+		},
+	})
+	if _, err := core.Start(ctx); err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, core.Stop(context.WithoutCancel(ctx))) }()
+
+	opts := agent.OpenOptions{
+		Cwd: plan.Project, Config: agent.SessionConfig{Model: plan.Model},
+		PermissionPreset: agent.PermissionPresetManualReview,
+	}
+	session, err := core.Open(ctx, opts)
+	if err != nil {
+		return finishAntigravityRun(ctx, run, nil, errors.Join(err, factoryErr))
+	}
+	var resumeID string
+	defer func() {
+		if session != nil {
+			err = finishAntigravityRun(ctx, run, session, err)
+		}
+	}()
+	stream, err := session.Events()
+	if err != nil {
+		return err
+	}
+	for index, expected := range want {
+		resume := plan.CaseID == "SDK-CASE-001" && index == 2
+		if resume {
+			resumeID = session.ID()
+			err := finishAntigravityRun(ctx, run, session, nil)
+			session = nil
+			if err != nil {
+				return err
+			}
+			connection, run = "probe", nil
+			session, err = core.Resume(ctx, agent.ResumeOptions{SessionID: resumeID, OpenOptions: opts})
+			if err != nil {
+				return finishAntigravityRun(ctx, run, nil, errors.Join(err, factoryErr))
+			}
+			if session.ID() != resumeID {
+				return errors.New("antigravity: resume changed the ACP session identity")
+			}
+			stream, err = session.Events()
+			if err != nil {
+				return err
+			}
+		}
+		caseID := plan.CaseID
+		if index != 0 && !resume {
+			caseID = ""
+		}
+		if err := antigravityTurn(ctx, session, stream, out, caseID, plan.Prompts[index], expected); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func finishAntigravityRun(ctx context.Context, run *mocktest.Run, session agent.Session, cause error) error {
+	if run == nil {
+		return cause
+	}
+	var closed error
+	if session != nil {
+		if cause == nil {
+			select {
+			case <-run.FullConsumption():
+			case <-run.Done():
+			case <-ctx.Done():
+				cause = ctx.Err()
+			}
+		}
+		closed = session.Close(context.WithoutCancel(ctx))
+	} else {
+		closed = run.CloseSDK()
+	}
+	if cause != nil {
+		closed = errors.Join(closed, run.Abort())
+	}
+	_, err := run.Wait(ctx)
+	return errors.Join(cause, closed, err)
+}
+
+const cancelledStopReason = "cancelled" //nolint:misspell // ACP stop-reason spelling.
+
+func antigravityTurn(ctx context.Context, session agent.Session, stream agent.EventStream, out io.Writer, caseID, prompt, expected string) error {
+	input := agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: prompt}}}}
+	receipt, err := session.StartOrSteer(ctx, input)
+	if err != nil {
+		return err
+	}
+	if receipt.Result != agent.InputAppliedBestEffort || receipt.Acceptance.Sent == nil || !*receipt.Acceptance.Sent {
+		return errors.New("antigravity: did not send the prompt")
+	}
+	var text strings.Builder
+	answered, interrupted := false, false
+	toolStatus := ""
+	for {
+		event, err := stream.Next(ctx)
+		if err != nil {
+			return err
+		}
+		if event.SessionID != session.ID() {
+			return errors.New("antigravity: event has the wrong session identity")
+		}
+		switch payload := event.Payload.(type) {
+		case agent.MessageChunk:
+			for _, block := range payload.Content {
+				if block.Text != nil {
+					text.WriteString(block.Text.Text)
+				}
+			}
+			if caseID == "SDK-CASE-030" && !interrupted && text.Len() != 0 {
+				result, err := session.Interrupt(ctx, agent.InterruptOptions{})
+				if err != nil {
+					return err
+				}
+				if result.Result != agent.InterruptAcknowledged {
+					return errors.New("antigravity: did not acknowledge active work cancellation")
+				}
+				interrupted = true
+			}
+		case agent.InteractionRequestedPayload:
+			if answered {
+				return errors.New("antigravity: requested another interaction")
+			}
+			if err := answerAntigravity(ctx, session, caseID, payload); err != nil {
+				return err
+			}
+			answered = true
+		case agent.ToolResultPayload:
+			toolStatus = payload.Status
+		case agent.StateUpdatePayload:
+			if payload.State == nil || *payload.State != agent.StateIdle {
+				continue
+			}
+			if payload.Error != nil {
+				return errors.New("antigravity: prompt failed")
+			}
+			switch caseID {
+			case "SDK-CASE-030":
+				if payload.StopReason != cancelledStopReason || !interrupted || strings.Contains(text.String(), "20.") {
+					return errors.New("antigravity: prompt did not stop during streaming")
+				}
+			default:
+				actual := strings.TrimSpace(text.String())
+				if caseID == "SDK-CASE-001" && expected == "ACP-REPLAY-ORCHID" {
+					parts := strings.Fields(actual)
+					if len(parts) != 0 {
+						actual = parts[len(parts)-1]
+					}
+				}
+				if payload.StopReason != "end_turn" || (expected != "" && actual != expected) {
+					return fmt.Errorf("unexpected Antigravity result %q (%s)", text.String(), payload.StopReason)
+				}
+			}
+			switch caseID {
+			case "SDK-CASE-011":
+				if !answered || (toolStatus != "declined" && toolStatus != "failed") {
+					return errors.New("antigravity: rejected write did not terminate")
+				}
+			case "SDK-CASE-010":
+				if !answered || toolStatus != "completed" {
+					return errors.New("antigravity: approved write did not complete")
+				}
+			case "SDK-CASE-013":
+				if !answered {
+					return errors.New("antigravity: form was not answered")
+				}
+			}
+			return json.NewEncoder(out).Encode(map[string]any{
+				"sessionId": session.ID(), "text": text.String(),
+				"stopReason": payload.StopReason, "answered": answered, "interrupted": interrupted, "toolStatus": toolStatus,
+			})
+		}
+	}
+}
+
+func answerAntigravity(ctx context.Context, session agent.Session, caseID string, payload agent.InteractionRequestedPayload) error {
+	var answer agent.Answer
+	switch {
+	case !payload.Blocking:
+		return errors.New("antigravity: interaction must be blocking")
+	case (caseID == "SDK-CASE-011" || caseID == "SDK-CASE-010") && payload.Request.Kind == agent.InteractionPermission:
+		kind := agent.PermissionReject
+		if caseID == "SDK-CASE-010" {
+			kind = agent.PermissionAllow
+		}
+		for _, option := range payload.Request.Options {
+			if option.Kind == kind && option.Scope == agent.PermissionScopeOnce {
+				answer = agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: option.OptionID}
+				break
+			}
+		}
+	case caseID == "SDK-CASE-013" && payload.Request.Kind == agent.InteractionForm:
+		properties, _ := payload.Request.RequestedSchema["properties"].(map[string]any)
+		question, _ := properties["q1"].(map[string]any)
+		options, _ := question["oneOf"].([]any)
+		for _, raw := range options {
+			option, _ := raw.(map[string]any)
+			if option["title"] == "Green" {
+				answer = agent.FormAnswer{Outcome: agent.FormAccept, Content: map[string]any{"q1": option["const"]}}
+				break
+			}
+		}
+	}
+	if answer == nil {
+		return errors.New("antigravity: did not offer the expected interaction")
+	}
+	receipt, err := session.Answer(ctx, payload.Interaction, answer)
+	if err != nil {
+		return err
+	}
+	if receipt.Acceptance.Sent == nil || !*receipt.Acceptance.Sent {
+		return errors.New("antigravity: did not send the interaction answer")
+	}
+	return nil
+}

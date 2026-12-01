@@ -14,6 +14,7 @@ driver 通过官方 SDK 执行一个 case 并给出业务断言；Go 工具负�
 | `codex/rust/` | Codex 官方 Rust SDK driver、上游源码 pin 和安装器 |
 | `claude/typescript/` | Claude 官方 TypeScript SDK driver |
 | `pi/javascript/` | Pi 官方 TypeScript RpcClient 与原生 stdio 扩展 driver |
+| `antigravity/javascript/` | Antigravity ACP v1 原生 stdio driver |
 
 ## 构建与测试
 
@@ -30,7 +31,7 @@ npm ci --prefix replay/drivers/claude/typescript --ignore-scripts --omit=optiona
 mise run replay:bundle
 ```
 
-默认输出目录为 `.artifacts/replay/bundle`，包含 `agent-replay` 和三个 driver。
+默认输出目录为 `.artifacts/replay/bundle`，包含 `agent-replay` 和四个 driver。
 如果默认目录已存在，用 `mise run replay:bundle -- --output DIRECTORY` 指定新目录。
 设置平台专用的 `CARGO_TARGET_DIR` 可复用 Rust 编译缓存。
 
@@ -124,6 +125,27 @@ command -v agent-sdk-testify-pi
 业务报告保留 Pi 版本、扩展修订和哈希。运行 `012` 时，在 `prepare` 中设置两个
 支持思考等级的不同模型，分别传给 `--initial-model` 和 `--model`。
 [扩展来源](pi/javascript/NOTICE)
+
+### 安装 Antigravity driver
+
+使用 Node.js 22 或更新版本。从同一 SDK Release 获取 Antigravity tarball，
+或对 `replay/drivers/antigravity/javascript` 运行 `npm pack --offline`。
+安装包仅依赖 Node.js 标准库。[协议来源与许可](antigravity/javascript/NOTICE)
+
+```sh
+npm install --offline --ignore-scripts --prefix /absolute/antigravity-driver \
+  /absolute/agent-sdk-testify-antigravity-0.1.0.tgz
+export PATH="/absolute/antigravity-driver/node_modules/.bin:$PATH"
+agent-replay prepare --agent antigravity --case SDK-CASE-001 --fixture-dir /absolute/new-acp-fixture
+agent-replay official verify --fixture-dir /absolute/new-acp-fixture
+```
+
+真实录制使用 `agy` 1.5.20，传入 `-- acp --stdio --disable-telemetry`。
+在 `prepare` 时通过环境变量提供 `GEMINI_API_KEY`，并用 `--model` 选择原生模型。
+CLI 通过隔离的 HOME 访问 ACP 状态。driver 通过 `authenticate` 选择
+`gemini-api-key`，然后创建或恢复会话。内置材料来自真实 CLI 和受控回环模型。
+材料的 `plan.json` 记录请求的模型及 `modelBackend: "loopback"`。
+[Antigravity case 绑定](../data/scenarios/bindings/antigravity.json)
 
 ## 按 case 录制
 

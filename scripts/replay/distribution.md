@@ -10,6 +10,6 @@ agent-replay prepare --agent codex --case SDK-CASE-001 --fixture-dir "$work/fixt
 agent-replay official verify --fixture-dir "$work/fixture"
 ```
 
-`official verify` 成功后，可以删除临时目录。归档内的 `builtin-manifest.json` 列出内置材料。使用 Claude 或 Pi 时，从同一 SDK Release 下载相应的 driver 安装包。[安装官方 driver](https://github.com/zoumo/agent-sdk-go/blob/main/replay/drivers/README.md#官方-sdk-环境)
+`official verify` 成功后，可以删除临时目录。归档内的 `builtin-manifest.json` 列出内置材料。使用 Antigravity、Claude 或 Pi 时，从同一 SDK Release 下载相应的 driver 安装包。[安装官方 driver](https://github.com/zoumo/agent-sdk-go/blob/main/replay/drivers/README.md#官方-sdk-环境)
 
 在自己的 SDK 测试中接入 mock，或导入、导出录制时，查阅[回放指南](https://github.com/zoumo/agent-sdk-go/blob/main/replay/docs/using-mock.md)和[Replay 文档](https://github.com/zoumo/agent-sdk-go/blob/main/replay/README.md)。

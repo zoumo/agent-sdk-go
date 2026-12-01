@@ -20,9 +20,10 @@ type agentProfile struct {
 }
 
 var agentProfiles = map[string]agentProfile{
-	"codex":  codexAgentProfile,
-	"claude": claudeAgentProfile,
-	"pi":     piAgentProfile,
+	"codex":       codexAgentProfile,
+	"claude":      claudeAgentProfile,
+	"pi":          piAgentProfile,
+	"antigravity": antigravityAgentProfile,
 }
 
 func agentProfileFor(agentType string) (agentProfile, error) {
@@ -51,4 +52,18 @@ func resetMockConfig(root string) (string, error) {
 		return "", err
 	}
 	return config, nil
+}
+
+func isolationEnvironmentEvidence(provider string, values map[string]string) tool.Object {
+	result := tool.Object{}
+	names := []string{"HOME", "TMPDIR", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME"}
+	if profile, ok := agentProfiles[provider]; ok {
+		names = append(names, profile.configKey)
+	}
+	for _, name := range names {
+		if value, ok := values[name]; ok {
+			result[name] = value
+		}
+	}
+	return result
 }

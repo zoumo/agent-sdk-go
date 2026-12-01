@@ -18,7 +18,10 @@ type ClientFactory func(context.Context, native.ProcessOptions) (*native.Client,
 // Config holds provider-specific startup settings. Cwd, environment, and
 // permission flags are set by each Open or Resume instead.
 type Config struct {
-	Command          string
+	Command string
+	// AuthMethod optionally selects an advertised ACP authentication method.
+	// Credentials are supplied by the native process environment or configuration.
+	AuthMethod       string
 	GeminiDir        string
 	DisableTelemetry bool
 	Limits           native.Limits
@@ -148,6 +151,12 @@ func (c *Core) openNative(
 	_, err := client.Initialize(ctx, nil)
 	if err != nil {
 		return nil, operationError("initialize", false, err, redact)
+	}
+	if c.config.AuthMethod != "" {
+		response, err := client.Authenticate(ctx, c.config.AuthMethod)
+		if err != nil {
+			return nil, operationError("authenticate", response.Sent, err, redact)
+		}
 	}
 	var attached native.SessionResponse
 	if resumeID == nil {

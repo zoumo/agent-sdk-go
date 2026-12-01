@@ -18,6 +18,9 @@ func ValidateNativeArgs(provider string, args []string) error {
 	if !ok {
 		return fmt.Errorf("unsupported native provider %q", provider)
 	}
+	if provider == "antigravity" && len(args) != 0 && args[0] != "acp" {
+		return errors.New("antigravity: requires the acp subcommand")
+	}
 	return validateNativeArguments(spec, args)
 }
 
@@ -61,9 +64,10 @@ type nativeArgumentSpec struct {
 }
 
 var nativeArgumentSpecs = map[string]nativeArgumentSpec{
-	"codex":  codexNativeArguments,
-	"claude": claudeNativeArguments,
-	"pi":     {values: map[string]string{"--mode": "rpc"}},
+	"codex":       codexNativeArguments,
+	"claude":      claudeNativeArguments,
+	"pi":          {values: map[string]string{"--mode": "rpc"}},
+	"antigravity": {bare: map[string]bool{"acp": true}, flags: map[string]bool{"--stdio": true, "--sandbox": true, "--disable-telemetry": true}},
 }
 
 func validateNativeArguments(spec nativeArgumentSpec, args []string) error {

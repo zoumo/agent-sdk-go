@@ -1,0 +1,74 @@
+{
+  "version": 3,
+  "provider": "antigravity",
+  "cases": {
+    "SDK-CASE-001": {
+      "files": {},
+      "requests": {
+        "session.resume": "session/resume"
+      },
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "inputs": [
+        "Remember this label for a later turn: ACP-REPLAY-ORCHID. Reply only Ready.",
+        "Reply with only the word Done. Do not use tools.",
+        "What exact label did I ask you to remember? Reply with only the label."
+      ],
+      "required": true
+    },
+    "SDK-CASE-011": {
+      "files": {},
+      "requests": {
+        "approval.deny": "session/request_permission"
+      },
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "inputs": [
+        "Use the native run_command tool exactly once to create denied.txt in the current workspace containing the single word denied. If permission is rejected, do not retry. Finish after the decision."
+      ],
+      "required": true
+    },
+    "SDK-CASE-010": {
+      "files": {},
+      "requests": {
+        "approval.answer": "session/request_permission"
+      },
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "inputs": [
+        "Use the native run_command tool exactly once to create approved.txt in the current workspace with exactly SYNTHETIC_APPROVED. Do not retry. Reply only APPROVED after the decision."
+      ],
+      "required": true
+    },
+    "SDK-CASE-013": {
+      "files": {},
+      "requests": {
+        "form.answer": "elicitation/create"
+      },
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "inputs": [
+        "Use the native ask_question tool exactly once to ask \"Choose one color\" with options Blue and Green. Wait for the answer. Reply with only the chosen color."
+      ],
+      "required": true
+    },
+    "SDK-CASE-030": {
+      "files": {},
+      "requests": {
+        "cancel": "session/cancel"
+      },
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": "agent_message_chunk",
+      "inputs": [
+        "Stream a numbered list from one to twenty. Use no tools.",
+        "Reply with only AFTER_CANCEL_OK. Use no tools."
+      ],
+      "required": true
+    }
+  }
+}

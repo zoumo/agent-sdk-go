@@ -249,14 +249,15 @@ func (c *Corpus) Catalog() (tool.Object, error) {
 	v := &Validation{}
 	index := v.Read(c.Scenarios, "index.json")
 	out := tool.Object{}
-	// An external catalog may predate the Pi binding. Each declared provider
-	// contributes its own complete set of identities to the accompanying index.
+	// An external catalog may predate the Pi and Antigravity bindings.
+	// Antigravity declares only the cases selected for its initial corpus.
 	providers := []string{"codex", "claude"}
-	_, err := os.Stat(filepath.Join(c.Scenarios, "bindings", "pi.json"))
-	if err == nil {
-		providers = append(providers, "pi")
-	} else if !os.IsNotExist(err) {
-		return nil, err
+	for _, provider := range []string{"pi", "antigravity"} {
+		if _, err := os.Stat(filepath.Join(c.Scenarios, "bindings", provider+".json")); err == nil {
+			providers = append(providers, provider)
+		} else if !os.IsNotExist(err) {
+			return nil, err
+		}
 	}
 	bindings := map[string]tool.Object{}
 	for _, name := range providers {
@@ -268,14 +269,18 @@ func (c *Corpus) Catalog() (tool.Object, error) {
 			definition := tool.Obj(item)
 			id := tool.Str(definition["id"])
 			for _, provider := range providers {
-				binding := bindings[provider]
+				value, declared := tool.Obj(bindings[provider]["cases"])[id]
+				if provider == "antigravity" && !declared {
+					continue
+				}
+				binding := tool.Obj(value)
 				mode := tool.Str(tool.Obj(definition["execution"])["mode"])
-				if x := tool.Str(tool.Obj(tool.Obj(tool.Obj(binding["cases"])[id])["execution"])["mode"]); x != "" {
+				if x := tool.Str(tool.Obj(binding["execution"])["mode"]); x != "" {
 					mode = x
 				}
 				required, ok := definition["required"].(bool)
 				v.Check(ok, "case requirement must be explicit")
-				if override, exists := tool.Obj(tool.Obj(binding["cases"])[id])["required"]; exists {
+				if override, exists := binding["required"]; exists {
 					required, ok = override.(bool)
 					v.Check(ok, "provider requirement must be boolean")
 				}
@@ -339,7 +344,7 @@ func corpusPublishable(name string) bool {
 
 func Phases(plan tool.Object) [][2]string {
 	out := [][2]string{{"", ""}}
-	if plan["driverProfile"] == "remote-close" || SelfSeededChildren(plan) {
+	if plan["driverProfile"] == "remote-close" || SelfSeededChildren(plan) || AntigravityContinuation(plan) {
 		out = append(out, [2]string{"remote-probe/", "remote-probe/"})
 	}
 	return out

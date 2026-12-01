@@ -119,11 +119,16 @@ def check_catalog(root):
     index = json.loads((directory / 'index.json').read_text())
     if set(index['stories']) != common or len(index['stories']) != len(common):
         errors.append('Simulation catalog must contain exactly the eight user stories')
-    for provider in ('codex', 'claude', 'pi'):
+    for provider in ('codex', 'claude', 'pi', 'antigravity'):
         bindings = json.loads((directory / 'bindings' / (provider + '.json')).read_text())['cases']
-        if set(bindings) != case_ids:
+        expected = case_ids
+        if provider == 'antigravity':
+            expected = {'SDK-CASE-001', 'SDK-CASE-010', 'SDK-CASE-011', 'SDK-CASE-013', 'SDK-CASE-030'}
+        if set(bindings) != expected:
             errors.append(provider + ': bindings must cover exactly the current cases')
         for case in cases:
+            if case['id'] not in expected:
+                continue
             binding = bindings.get(case['id'], {})
             route = dict(case.get('execution', {}), **binding.get('execution', {}))
             mode = route.get('mode')

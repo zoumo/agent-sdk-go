@@ -36,6 +36,10 @@ func Run(ctx context.Context, o Options, streams IO) error {
 	if err := os.Mkdir(o.Output, 0o700); err != nil {
 		return &Error{Kind: Configuration, Err: fmt.Errorf("reserve output: %w", err)}
 	}
+	if o.PortableAntigravity {
+		identity.CWD = recording.AntigravityWorkspace
+		identity.Executable = "agy"
+	}
 	journal, err := openJournal(o, start)
 	report := recording.TransportReport{Version: 1, Reason: "EOF", CleanupComplete: true}
 	if err != nil {

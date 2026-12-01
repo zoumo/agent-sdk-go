@@ -19,18 +19,19 @@ const (
 )
 
 type acceptanceCase struct {
-	ID             string
-	Optional       bool
-	CodexOptional  bool
-	ClaudeOptional bool
-	PiRequired     bool
+	ID                  string
+	Optional            bool
+	CodexOptional       bool
+	ClaudeOptional      bool
+	PiRequired          bool
+	AntigravityRequired bool
 }
 
 // This is the SDK-owned acceptance policy. Replay owns the scenarios,
 // bindings and recordings. Pi requires the first admitted official cohort.
 // For pass criteria, see harness/acceptance/validation-cases.md.
 var acceptanceCases = []acceptanceCase{
-	{ID: "SDK-CASE-001", PiRequired: true},
+	{ID: "SDK-CASE-001", PiRequired: true, AntigravityRequired: true},
 	{ID: "SDK-CASE-002", PiRequired: true},
 	{ID: "SDK-CASE-003", Optional: true},
 	{ID: "SDK-CASE-004"},
@@ -39,10 +40,10 @@ var acceptanceCases = []acceptanceCase{
 	{ID: "SDK-CASE-007"},
 	{ID: "SDK-CASE-008"},
 	{ID: "SDK-CASE-009"},
-	{ID: "SDK-CASE-010"},
-	{ID: "SDK-CASE-011"},
+	{ID: "SDK-CASE-010", AntigravityRequired: true},
+	{ID: "SDK-CASE-011", AntigravityRequired: true},
 	{ID: "SDK-CASE-012"},
-	{ID: "SDK-CASE-013", PiRequired: true},
+	{ID: "SDK-CASE-013", PiRequired: true, AntigravityRequired: true},
 	{ID: "SDK-CASE-014", PiRequired: true},
 	{ID: "SDK-CASE-015"},
 	{ID: "SDK-CASE-016"},
@@ -59,7 +60,7 @@ var acceptanceCases = []acceptanceCase{
 	{ID: "SDK-CASE-027", PiRequired: true},
 	{ID: "SDK-CASE-028"},
 	{ID: "SDK-CASE-029"},
-	{ID: "SDK-CASE-030", PiRequired: true},
+	{ID: "SDK-CASE-030", PiRequired: true, AntigravityRequired: true},
 	{ID: "SDK-CASE-031", PiRequired: true},
 	{ID: "SDK-CASE-032", ClaudeOptional: true},
 	{ID: "SDK-CASE-033", PiRequired: true},
@@ -80,9 +81,15 @@ type coverageSlot struct {
 	Requirement string
 }
 
-var acceptanceProviders = [...]string{"codex", "claude", "pi"}
+var acceptanceProviders = [...]string{"codex", "claude", "pi", "antigravity"}
 
 func (c acceptanceCase) requirement(provider string) string {
+	if provider == "antigravity" {
+		if c.AntigravityRequired {
+			return "required"
+		}
+		return ""
+	}
 	if provider == "pi" {
 		if c.PiRequired {
 			return "required"
@@ -109,13 +116,17 @@ func acceptanceSlots() ([]coverageSlot, error) {
 		}
 		seen[c.ID] = true
 	}
-	slots := make([]coverageSlot, 0, 126)
+	slots := make([]coverageSlot, 0, 131)
 	for _, provider := range acceptanceProviders {
 		for _, c := range acceptanceCases {
+			requirement := c.requirement(provider)
+			if requirement == "" {
+				continue
+			}
 			slots = append(slots, coverageSlot{
 				Provider:    provider,
 				CaseID:      c.ID,
-				Requirement: c.requirement(provider),
+				Requirement: requirement,
 			})
 		}
 	}
@@ -136,8 +147,8 @@ func acceptanceSlots() ([]coverageSlot, error) {
 			return nil, fmt.Errorf("acceptance matrix has invalid requirement %q", slot.Requirement)
 		}
 	}
-	if len(slots) != 126 || required != 86 || optional != 40 {
-		return nil, fmt.Errorf("acceptance matrix has %d slots (%d required, %d optional); want 126 (86, 40)",
+	if len(slots) != 131 || required != 91 || optional != 40 {
+		return nil, fmt.Errorf("acceptance matrix has %d slots (%d required, %d optional); want 131 (91, 40)",
 			len(slots), required, optional)
 	}
 	return slots, nil

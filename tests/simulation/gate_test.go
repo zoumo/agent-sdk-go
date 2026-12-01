@@ -47,13 +47,13 @@ func TestSimulationGate(t *testing.T) {
 	output := runSimulationTest(t, true)
 	var report coverage
 	require.NoError(t, readJSON(filepath.Join(output, "coverage.json"), &report))
-	require.Equal(t, coverageMatrix{Cases: 42, Slots: 126, Required: 86, Optional: 40}, report.Matrix)
-	require.Len(t, report.Cases, 126)
+	require.Equal(t, coverageMatrix{Cases: 42, Slots: 131, Required: 91, Optional: 40}, report.Matrix)
+	require.Len(t, report.Cases, 131)
 	require.Zero(t, report.RequiredBlocking)
 	require.Zero(t, report.OptionalBlocking)
 	require.Zero(t, report.MaterialFailed)
 	for _, row := range report.Cases {
-		if row.Provider == "pi" && row.Requirement == "required" {
+		if (row.Provider == "pi" || row.Provider == "antigravity") && row.Requirement == "required" {
 			require.Equal(t, "passed", row.SimulationStatus, row.CaseID)
 			require.True(t, row.CoverageEligible, row.CaseID)
 		}

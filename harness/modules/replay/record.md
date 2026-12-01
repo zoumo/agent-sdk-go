@@ -50,7 +50,7 @@ stderr 与协议流分别保存，包括零字节输出。执行限制约束帧�
 | 字段 | 要求 | 用途 |
 | --- | --- | --- |
 | `version` | `1` | plan 格式版本 |
-| `agentType` | `codex`、`claude` 或 `pi` | 与显式 `--agent` 或推断值一致 |
+| `agentType` | `antigravity`、`codex`、`claude` 或 `pi` | 与显式 `--agent` 或推断值一致 |
 | `caseId` | 非空字符串 | 消费者定义的身份 |
 | `driverProfile` | `consumer` | 消费者录制 |
 | `project` | 绝对路径 | SDK 发给 Agent 的原始协议项目路径 |

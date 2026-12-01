@@ -2,6 +2,8 @@
 
 ## 2026-12-02
 
+* [Replay 严格 mock](modules/replay/mock.md#antigravity-acp)加入 Antigravity ACP 的请求匹配、路径别名和恢复会话身份合同。
+
 * [Antigravity ACP 原生协议](modules/antigravity/native-protocol.md)成为稳定合同。[Provider 能力矩阵](modules/agent/provider-matrix.md)和 [Session 配置](modules/agent/session-options.md)记录适配器能力与配置映射。[统一事件](modules/agent/events.md#事件信封)和 [TypeSpec](modules/agent/events.tsp)加入可选的 `native` 实时帧。
 
 * Codex 通过原生命名空间注册并执行[会话级 DynamicTools](modules/agent/session-options.md#会话级-dynamictools)。原生连接默认启用 [`experimentalApi`](modules/codex/native-protocol.md#初始化实验-api)。

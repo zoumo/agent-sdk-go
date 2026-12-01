@@ -1,0 +1,49 @@
+agent/claude/core.go
+  s_ddfbd414aec6d9::t_ea0d951c0b4b5d 394-396,399,401-403,407-408,411-412,414-415
+agent/doc.go
+  s_ddfbd414aec6d9::t_cc4f3a3bed2406 33-35
+agent/codex/provider_lifecycle_test.go
+  s_ddfbd414aec6d9::t_ea0d951c0b4b5d 48-50
+agent/pi/core.go
+  s_ddfbd414aec6d9::t_ea0d951c0b4b5d 100,103,105,108,110-111,113,116
+agent/examples/internal/offline/provider.go
+  s_ddfbd414aec6d9::t_ea0d951c0b4b5d 146,149
+agent/capabilities_test.go
+  s_ddfbd414aec6d9::t_e9b33a2f430bba 167,169,210-234,238,240,267-322,337-338,344-345,363-366,369,371-373,377-378,381-382,385-386,388-389
+  s_ddfbd414aec6d9::t_cf106a34bfdcac 25,33,41,49,57,66,76,86,95,103,111,119,127,135,143,151
+agent/codex/core.go
+  s_ddfbd414aec6d9::t_ea0d951c0b4b5d 309-311,314,316-318,322-323,326-327,329-330
+agent/pi/session.go
+  s_ddfbd414aec6d9::t_ea0d951c0b4b5d 67,71,74,76,80,83-84,87
+agent/capabilities.go
+  s_ddfbd414aec6d9::t_fdc0b48d87fdf2 46-47
+  s_ddfbd414aec6d9::t_cc4f3a3bed2406 3-7,41-43,60-63,68,74-76,81-82,87-88,93-94,99,104,112,114,116,118,120,123,126,129,131,133,135,137,139,141,143,145,152,155,157-161,165-169,172-174,177-180,182-183,186-188,190-199,201-202,204-205,207-208,210-211,213-214,216,219,223-224,227,231-233
+agent/pi/core_test.go
+  s_ddfbd414aec6d9::t_ea0d951c0b4b5d 30-32,43-44,129-131,137-138
+agent/codex/session.go
+  s_ddfbd414aec6d9::t_ea0d951c0b4b5d 103
+agent/claude/provider_lifecycle_test.go
+  s_ddfbd414aec6d9::t_ea0d951c0b4b5d 47-49,52
+agent/internal/corelease/corelease_test.go
+  s_ddfbd414aec6d9::t_ea0d951c0b4b5d 42,51,583,585,587
+agent/claude/session.go
+  s_ddfbd414aec6d9::t_ea0d951c0b4b5d 130
+agent/environment_test.go
+  s_ddfbd414aec6d9::t_ea0d951c0b4b5d 64-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b59a48e138d9260b553d4ebfd21856e386a7bcee",
+  "prompts": {},
+  "sessions": {
+    "s_ddfbd414aec6d9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2318b-7207-7f92-ab4c-adb34a76c8a6",
+        "model": "agy-cli/gemini-4-neon"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

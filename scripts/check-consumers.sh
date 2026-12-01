@@ -152,21 +152,34 @@ for name, relative in (
     testdata = (source / relative).parent / 'testdata'
     if testdata.is_dir():
         shutil.copytree(testdata, target / 'testdata')
+claude_symbols = (
+    'Handle().Answer',
+    'Handle().Input()',
+    'AskUserQuestionInput',
+    'QuestionAnswers',
+    'Observation.Reason',
+    'Stream.Delta',
+)
 for native in ('codex', 'claude'):
-    code = (source / 'client' / native / 'README.md').read_text().split('```go\n', 1)[1].split('```', 1)[0]
-    if native == 'claude':
-        for symbol in (
-            'Handle().Answer',
-            'Handle().Input()',
-            'AskUserQuestionInput',
-            'QuestionAnswers',
-            'Observation.Reason',
-            'Stream.Delta',
-        ):
-            assert symbol in code, f'Claude README snippet missing {symbol}'
+    text = (source / 'client' / native / 'README.md').read_text()
+    code = text.split('```go\n', 1)[1].split('```', 1)[0]
     target = pathlib.Path('docs') / native
     target.mkdir(parents=True)
     (target / 'main.go').write_text(code)
+    if native == 'claude':
+        checked = code
+        if '## Go: configuration,' in text:
+            section = text.split('## Go: configuration,', 1)[1]
+            config_code = section.split('```go\n', 1)[1].split('```', 1)[0]
+            config_target = pathlib.Path('docs/claude-configuration')
+            config_target.mkdir(parents=True)
+            (config_target / 'configuration.go').write_text(
+                'package configuration\nimport ("context"; "fmt"; "encoding/json"; claude "github.com/zoumo/agent-sdk-go/client/claude")\n'
+                + config_code
+            )
+            checked = code + '\n' + config_code
+        for symbol in claude_symbols:
+            assert symbol in checked, f'Claude README snippet missing {symbol}'
 PY
 go mod tidy
 go mod verify

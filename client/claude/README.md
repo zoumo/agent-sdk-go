@@ -14,7 +14,7 @@ go run ./client/claude/examples/subagents-offline
 
 For live CLI examples, run `go run ./client/claude/examples/observe-turn /path/to/claude 'Say hello'` or `go run ./client/claude/examples/deny-request /path/to/claude 'List the files using Bash'`.
 
-To use a real Claude CLI, install a stable version **2.1.293** or newer, configure its account, and set `CLIPath` and `WorkDir` to absolute paths. Running the program below may execute model work; when `decide` is nil, incoming requests exit and release the Session (pass a decision handler and route `AskUserQuestion` requests to `answerQuestions` in interactive apps).
+To use a real Claude CLI, install a stable version **2.1.293** or newer, configure its account, and set `CLIPath` and `WorkDir` to absolute paths. Running the program below may execute model work; when `decide` or `promptUser` is nil, incoming permission or `AskUserQuestion` requests exit and release the Session (pass handlers in interactive apps so each request is answered once).
 
 ```go
 package main
@@ -31,12 +31,15 @@ import (
 )
 
 func main() {
-	if err := run(nil); err != nil {
+	if err := run(nil, nil); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func run(decide func(*claude.IncomingRequest) claude.PermissionAnswer) (err error) {
+func run(
+	decide func(*claude.IncomingRequest) claude.PermissionAnswer,
+	promptUser func(claude.AskUserQuestionInput) (map[string]string, error),
+) (err error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 
@@ -61,6 +64,15 @@ func run(decide func(*claude.IncomingRequest) claude.PermissionAnswer) (err erro
 			return err
 		}
 		if received.Request != nil {
+			if received.Request.Method() == "can_use_tool" && received.Request.Handle().ToolName() == "AskUserQuestion" {
+				if promptUser == nil {
+					return fmt.Errorf("question request %s requires user answers", received.Request.ID())
+				}
+				if err := answerQuestions(received.Request, promptUser); err != nil {
+					return err
+				}
+				continue
+			}
 			if decide == nil {
 				return fmt.Errorf("request %s requires an application decision", received.Request.ID())
 			}
@@ -96,13 +108,20 @@ func run(decide func(*claude.IncomingRequest) claude.PermissionAnswer) (err erro
 	}
 }
 
-func answerQuestions(request *claude.IncomingRequest, answers map[string]string) error {
+func answerQuestions(
+	request *claude.IncomingRequest,
+	promptUser func(claude.AskUserQuestionInput) (map[string]string, error),
+) error {
 	// Pure decoding does not create authority; this must be the original live request.
 	var input claude.AskUserQuestionInput
 	if err := json.Unmarshal(request.Handle().Input(), &input); err != nil {
 		return err
 	}
 	fmt.Println("questions", len(input.Questions))
+	answers, err := promptUser(input)
+	if err != nil {
+		return err
+	}
 	return request.Answer(request.Context(), claude.QuestionAnswers{Answers: answers})
 }
 ```

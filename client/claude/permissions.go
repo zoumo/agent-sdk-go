@@ -471,9 +471,7 @@ func (c *interaction) cancelPermission(id string) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if s := c.permissions[id]; s != nil {
-		s.status = permissionCancelled
-		delete(c.permissions, id)
-		s.cancel(ErrPermissionCancelled)
+		c.cancelPermissionLocked(s)
 	}
 	if _, seen := c.permissionIDs[id]; !seen {
 		if len(c.permissionIDs) >= c.opts.Limits.PermissionHistory {
@@ -482,4 +480,20 @@ func (c *interaction) cancelPermission(id string) error {
 		c.permissionIDs[id] = struct{}{}
 	}
 	return nil
+}
+
+func (c *interaction) cancelSDKMCPDuringClaim(id string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	// Host callbacks can already be running during claim. Revoke their
+	// authority without waiting for the claim buffer to drain.
+	if s := c.permissions[id]; s != nil && s.subtype == "mcp_message" {
+		c.cancelPermissionLocked(s)
+	}
+}
+
+func (c *interaction) cancelPermissionLocked(s *permissionState) {
+	s.status = permissionCancelled
+	delete(c.permissions, s.id)
+	s.cancel(ErrPermissionCancelled)
 }

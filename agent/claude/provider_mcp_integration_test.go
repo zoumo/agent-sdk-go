@@ -70,6 +70,8 @@ func TestProviderOpenPassesFinalMCPListToClaudeOptions(t *testing.T) {
 	closeSessionOnCleanup(t, session)
 
 	require.Len(t, observed, 1)
+	assert.True(t, session.Capabilities().Supports(agent.CapabilityToolDynamicTools))
+	assert.Empty(t, observed[0].SDKMCPServers)
 	argv, err := claude.NativeArgs(observed[0])
 	require.NoError(t, err)
 	require.JSONEq(t, `{

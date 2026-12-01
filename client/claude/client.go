@@ -753,9 +753,16 @@ func (c *interaction) route(event Event) error {
 		}
 		return nil
 	}
+	if event.IsReplay != nil && *event.IsReplay && event.Control != nil &&
+		c.opts.HandleSDKMCP != nil && c.ownsSDKMCPRequest(event.Control) {
+		return nil
+	}
 	if c.claiming.Load() {
 		if event.Control != nil && c.ownsSDKMCPRequest(event.Control) && c.opts.HandleSDKMCP != nil {
 			return c.routeNative(event)
+		}
+		if event.Cancel != nil {
+			c.cancelSDKMCPDuringClaim(event.Cancel.RequestID)
 		}
 		c.claimMu.Lock()
 		if c.claiming.Load() {

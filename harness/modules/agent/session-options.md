@@ -42,6 +42,17 @@ Core 接收调用方已经合成的最终列表。宿主同时使用默认项与
 - 解析值可能进入进程环境、Claude 的 MCP 配置参数或 Codex 的 thread config。SDK 错误、日志、事件和诊断不得暴露其值。原生环境及其诊断由宿主保护。
 - 原生配置仍可参与合成。Codex 可对同名项逐字段合并，已加载的 thread 也可能忽略恢复配置。Claude 的同名优先级由 CLI 与企业策略决定。Pi 对服务名中的连字符与下划线作等价处理，用户或受信项目配置中的同名项优先。需要固定服务集合时，调用方须隔离原生配置来源。打开成功只证明配置已提交，连接、认证和实际工具可用性须分别确认。
 
+## 会话级 DynamicTools
+
+`OpenOptions.DynamicTools` 是本次附着的完整注册集合。省略或传入空列表表示本次没有 Go 工具绑定。调用方在恢复时重新提供工具和 handler，运行中的注册集合固定。SDK 复制工具定义与 schema 字节。已有外部 MCP 服务仍通过 `MCPServers` 配置。[Core 合同](core.tsp)
+
+- `Name`、`Description` 和 `InputSchema` 沿用 MCP 的含义。名称区分大小写，长度为 1 到 64，只接受 ASCII 字母、数字、下划线和连字符。名称须在列表内唯一。说明须含非空白字符，说明和 schema 须为有效 UTF-8。schema 的根必须是 JSON 对象且含 `"type":"object"`。SDK 保留 schema 的 JSON 内容。缺失 handler 或校验失败时，在原生操作前返回 `invalid_argument`。[MCP 工具定义](https://modelcontextprotocol.io/specification/2025-11-25/server/tools)
+- `tools.dynamicTools` 表示本次附着具备 Go 工具注册机制。省略或传入空列表不改变能力值。模型是否发现工具须由原生交互确认。合法的非空注册是强约束，适配器不支持时在启动原生操作前返回 `unsupported`。[Provider 能力矩阵](provider-matrix.md)
+- SDK 只用当前附着的实时原生请求执行 handler，每个原生请求最多执行一次。历史记录和普通通知只供观察。handler 的 context 随原生请求失效或附着关闭取消。SDK 丢弃迟到结果。原生写入结果未知时沿用原生错误语义。
+- handler 在调用方进程中运行，独立于 `Session.Events()` 消费。handler 负责参数值校验、业务授权和副作用管理。无参工具接收空 JSON 对象。首版结果是一段 UTF-8 文本。Go handler 返回 error 时，SDK 把返回的文本作为工具失败说明。文本为空时使用通用说明，模型无法读取 Go error 的内容。
+
+Claude 使用会话内置 SDK MCP，原生审批维持各自的处理路径。 [Claude 映射](../claude/design.md#会话级-dynamictools)
+
 ## 模型与 effort
 
 模型与 effort 使用 provider 原生字面值。打开或恢复时，空串省略该字段；保留非空值的大小写和空白，拒绝无效 UTF-8 或 NUL。主 Session 配置不隐含对子 Agent 的更新。权限与沙箱单独由权限预设选择。

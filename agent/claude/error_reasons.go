@@ -8,6 +8,7 @@ const (
 	ErrorReasonAssistantBlockCoordinateInvalid  = "assistant_block_coordinate_invalid"
 	ErrorReasonAssistantBlockCoordinateMissing  = "assistant_block_coordinate_missing"
 	ErrorReasonConflictingToolBlockIdentity     = "conflicting_tool_block_identity"
+	ErrorReasonDynamicToolsServerConflict       = "dynamic_tools_server_conflict"
 	ErrorReasonInitializeBufferExhausted        = "initialize_buffer_exhausted"
 	ErrorReasonInitializeDuplicate              = "initialize_duplicate"
 	ErrorReasonInitializeIdentityMissing        = "initialize_identity_missing"

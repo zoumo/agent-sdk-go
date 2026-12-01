@@ -2,6 +2,7 @@ package agentpi_test
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -34,6 +35,7 @@ func TestPiCoreCapabilities(t *testing.T) {
 	assert.False(t, capabilities.Supports(agent.CapabilityElicitationURL))
 	assert.True(t, capabilities.Supports(agent.CapabilityToolElicitation))
 	assert.True(t, capabilities.Supports(agent.CapabilityToolRestrictLocal))
+	assert.False(t, capabilities.Supports(agent.CapabilityToolDynamicTools))
 	assert.True(t, capabilities.Supports(agent.CapabilityInjectEnvProcess))
 	assert.Equal(t, runtime.GOOS == "darwin" || runtime.GOOS == "linux",
 		capabilities.Supports(agent.CapabilityInjectEnvShell))
@@ -48,6 +50,31 @@ func TestPiCoreCapabilities(t *testing.T) {
 	assert.False(t, capabilities.Supports(agent.CapabilityElicitationForm))
 	assert.True(t, repeated.Supports(agent.CapabilityPromptImage))
 	assert.True(t, repeated.Supports(agent.CapabilityElicitationForm))
+}
+
+func TestPiRejectsDynamicToolsBeforeLaunch(t *testing.T) {
+	core := agentpi.New(agentpi.Config{CLIPath: filepath.Join(t.TempDir(), "unreachable")})
+	_, err := core.Start(t.Context())
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, core.Stop(context.Background())) })
+	options := agent.OpenOptions{Cwd: t.TempDir(), DynamicTools: []agent.DynamicTool{{
+		Name: "read", Description: "Read a value", InputSchema: json.RawMessage(`{"type":"object"}`),
+		Handler: func(context.Context, json.RawMessage) (string, error) { return "value", nil },
+	}}}
+	resume := agent.ResumeOptions{OpenOptions: options, SessionID: "saved"}
+	for _, attach := range []func() error{
+		func() error { _, err := core.Open(t.Context(), options); return err },
+		func() error { _, err := core.Resume(t.Context(), resume); return err },
+		func() error { _, err := core.ResumeWithReplay(t.Context(), resume); return err },
+	} {
+		var e *agent.Error
+		require.ErrorAs(t, attach(), &e)
+		assert.Equal(t, agent.ErrorUnsupported, e.Code)
+		assert.Equal(t, agent.ErrorReasonDynamicToolsUnsupported, e.Reason)
+	}
+	options.DynamicTools[0].Handler = nil
+	_, err = core.Open(t.Context(), options)
+	assert.Equal(t, agent.ErrorInvalidArgument, agent.CodeOf(err))
 }
 
 func TestPiSessionCapabilitiesNarrow(t *testing.T) {

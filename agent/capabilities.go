@@ -28,6 +28,7 @@ const (
 
 	CapabilityToolElicitation   Capability = "tools.elicitation"
 	CapabilityToolRestrictLocal Capability = "tools.restrictLocal"
+	CapabilityToolDynamicTools  Capability = "tools.dynamicTools"
 
 	CapabilityInjectEnvProcess Capability = "injectEnv.process"
 	CapabilityInjectEnvShell   Capability = "injectEnv.shell"
@@ -82,10 +83,11 @@ type ElicitationCapabilities struct {
 	URL  bool `json:"url,omitempty"`
 }
 
-// ToolCapabilities describes optional built-in tool support.
+// ToolCapabilities describes optional built-in and caller-registered tool support.
 type ToolCapabilities struct {
 	Elicitation   bool `json:"elicitation,omitempty"`
 	RestrictLocal bool `json:"restrictLocal,omitempty"`
+	DynamicTools  bool `json:"dynamicTools,omitempty"`
 }
 
 // InjectEnvCapabilities describes optional environment injection scopes.
@@ -135,6 +137,8 @@ func (c Capabilities) Supports(capability Capability) bool {
 		return c.Tools != nil && c.Tools.Elicitation
 	case CapabilityToolRestrictLocal:
 		return c.Tools != nil && c.Tools.RestrictLocal
+	case CapabilityToolDynamicTools:
+		return c.Tools != nil && c.Tools.DynamicTools
 	case CapabilityInjectEnvProcess:
 		return c.InjectEnv != nil && c.InjectEnv.Process
 	case CapabilityInjectEnvShell:

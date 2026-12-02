@@ -1,0 +1,21 @@
+replay/drivers/antigravity/javascript/model-config.mjs
+  s_990508a5f120b5::t_ee61ad1f903b15 133-135
+tests/simulation/driver/antigravity.go
+  s_990508a5f120b5::t_c5018d7f3d7662 225-227
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "67877d1a3b6cdd74388b5b9abdc466977b226680",
+  "prompts": {},
+  "sessions": {
+    "s_990508a5f120b5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2385c-6f8d-73d3-b050-d2b78006ba4f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

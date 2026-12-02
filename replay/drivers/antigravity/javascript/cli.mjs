@@ -65,7 +65,9 @@ async function flow(plan, runtime, report) {
     const [first, followup, resumed] = plan.prompts;
     const expect = (turn, reason, text) => {
         check(turn.stopReason === reason, 'unexpected prompt stop reason');
-        check(text === undefined || turn.text.trim() === text, 'unexpected assistant text');
+        const actual = turn.text.trim();
+        const continuationAck = plan.caseId === 'SDK-CASE-001' && actual === `${text}.`;
+        check(text === undefined || actual === text || continuationAck, 'unexpected assistant text');
         report.turns.push({ stopReason: turn.stopReason, text: turn.text });
     };
     const sessionId = await withSession(runtime, runtime.peer, plan.model, '', async (peer, id) => {

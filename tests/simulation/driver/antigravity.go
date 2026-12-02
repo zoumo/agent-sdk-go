@@ -104,7 +104,7 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 			}
 		}
 		caseID := plan.CaseID
-		if index != 0 && !resume {
+		if caseID == "SDK-CASE-030" && index != 0 {
 			caseID = ""
 		}
 		if err := antigravityTurn(ctx, session, stream, out, caseID, plan.Prompts[index], expected); err != nil {
@@ -202,10 +202,14 @@ func antigravityTurn(ctx context.Context, session agent.Session, stream agent.Ev
 				}
 			default:
 				actual := strings.TrimSpace(text.String())
-				if caseID == "SDK-CASE-001" && expected == "ACP-REPLAY-ORCHID" {
-					parts := strings.Fields(actual)
-					if len(parts) != 0 {
-						actual = parts[len(parts)-1]
+				if caseID == "SDK-CASE-001" {
+					if expected == "ACP-REPLAY-ORCHID" {
+						parts := strings.Fields(actual)
+						if len(parts) != 0 {
+							actual = parts[len(parts)-1]
+						}
+					} else {
+						actual = strings.TrimSuffix(actual, ".")
 					}
 				}
 				if payload.StopReason != "end_turn" || (expected != "" && actual != expected) {

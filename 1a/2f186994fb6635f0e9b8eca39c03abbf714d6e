@@ -1,0 +1,29 @@
+.github/workflows/replay-package.yml
+  s_1c0ff3c1aa50f8::t_79be968179056f 49,53,56
+go.mod
+  s_1c0ff3c1aa50f8::t_1574837da461bb 12,23
+.github/workflows/offline-product-tests.yml
+  s_1c0ff3c1aa50f8::t_79be968179056f 54
+.github/workflows/ci.yml
+  s_1c0ff3c1aa50f8::t_79be968179056f 40,61,149
+.github/workflows/release.yml
+  s_1c0ff3c1aa50f8::t_79be968179056f 51,82,86
+go.sum
+  s_1c0ff3c1aa50f8::t_9f43673a977e26 27-28,58-59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1a2f186994fb6635f0e9b8eca39c03abbf714d6e",
+  "prompts": {},
+  "sessions": {
+    "s_1c0ff3c1aa50f8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a231f6-987e-7511-9416-33dbe9abbe6a",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,86 @@
+replay/internal/protocol/capture/files_test.go
+  s_a19f5b418b8306::t_c02c4458fcf66c 63-64,66-69
+  s_a19f5b418b8306::t_5e5b9c598937e3 47-62,70-87,89,91-98
+  s_a19f5b418b8306::t_e37f408d11a30a 65
+  s_a19f5b418b8306::t_a0020de000a560 88,90
+client/claude/stream.go
+  s_a19f5b418b8306::t_811c01b432e7f4 104
+client/antigravity/transport_test.go
+  s_a19f5b418b8306::t_5e5b9c598937e3 304-341
+agent/examples/session-replay-offline/main.go
+  s_a19f5b418b8306::t_811c01b432e7f4 158
+  s_a19f5b418b8306::t_0b43b5b2758661 63
+client/claude/permissions.go
+  s_a19f5b418b8306::t_811c01b432e7f4 204
+client/codex/frame_transport.go
+  s_a19f5b418b8306::t_811c01b432e7f4 296
+replay/internal/protocol/capture/portable_paths.go
+  s_a19f5b418b8306::t_811c01b432e7f4 25-30
+agent/antigravity/session_test.go
+  s_a19f5b418b8306::t_c02c4458fcf66c 888,910
+  s_a19f5b418b8306::t_5e5b9c598937e3 786-887,889-909,911-914
+agent/claude/interactions.go
+  s_a19f5b418b8306::t_0b43b5b2758661 418-419,491,502
+client/antigravity/acp_v1.go
+  s_a19f5b418b8306::t_811c01b432e7f4 21,33,142,145,176-180,189-191,203-218,231-248,251
+  s_a19f5b418b8306::t_e37f408d11a30a 154,188
+agent/antigravity/interactions.go
+  s_a19f5b418b8306::t_0b43b5b2758661 116
+client/antigravity/operations.go
+  s_a19f5b418b8306::t_811c01b432e7f4 217-218,223
+agent/codex/core.go
+  s_a19f5b418b8306::t_0b43b5b2758661 183,186,191,280,283,286,298
+replay/internal/protocol/capture/files.go
+  s_a19f5b418b8306::t_811c01b432e7f4 167-171
+agent/pi/core.go
+  s_a19f5b418b8306::t_0b43b5b2758661 263
+agent/antigravity/core.go
+  s_a19f5b418b8306::t_0b43b5b2758661 89
+agent/internal/telemetry/telemetry.go
+  s_a19f5b418b8306::t_0b43b5b2758661 130
+replay/internal/command/command.go
+  s_a19f5b418b8306::t_5ebd2776a39d84 23
+agent/antigravity/events.go
+  s_a19f5b418b8306::t_811c01b432e7f4 131-133
+agent/claude/core.go
+  s_a19f5b418b8306::t_0b43b5b2758661 231,354
+client/antigravity/process.go
+  s_a19f5b418b8306::t_811c01b432e7f4 98
+client/codex/session_ownership.go
+  s_a19f5b418b8306::t_811c01b432e7f4 135
+.golangci.yaml
+  s_a19f5b418b8306::t_0b43b5b2758661 6,77
+  s_a19f5b418b8306::t_811c01b432e7f4 79-81
+agent/antigravity/session.go
+  s_a19f5b418b8306::t_811c01b432e7f4 130-151
+client/antigravity/transport.go
+  s_a19f5b418b8306::t_811c01b432e7f4 300,502-507,612
+internal/replay/tool/process.go
+  s_a19f5b418b8306::t_5ebd2776a39d84 141-142
+client/claude/client.go
+  s_a19f5b418b8306::t_811c01b432e7f4 348
+harness/modules/antigravity/native-protocol.md
+  s_a19f5b418b8306::t_811c01b432e7f4 44
+agent/examples/antigravity-offline/main.go
+  s_a19f5b418b8306::t_0b43b5b2758661 32
+harness/modules/agent/design.md
+  s_a19f5b418b8306::t_811c01b432e7f4 89
+client/codex/session.go
+  s_a19f5b418b8306::t_811c01b432e7f4 149
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bfa5c2e78aaedfcbf3bd64155bfdfbc058ec82ce",
+  "prompts": {},
+  "sessions": {
+    "s_a19f5b418b8306": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2375f-e427-77a0-a113-19183e92b517",
+        "model": "agy-cli/gemini-4-neon"
+      },
+      "human_author": null
+    }
+  }
+}

@@ -11,6 +11,31 @@ import (
 	"github.com/zoumo/agent-sdk-go/replay"
 )
 
+func TestAntigravityImportedMaterialPreservesProtocolCwd(t *testing.T) {
+	tool, err := discoverTool()
+	require.NoError(t, err)
+	root := t.TempDir()
+	fixture, err := replay.Prepare(replay.PrepareOptions{
+		FixtureDir: filepath.Join(root, "builtin"),
+		Agent:      "antigravity",
+		Case:       "SDK-CASE-001",
+	})
+	require.NoError(t, err)
+	export := filepath.Join(root, "export")
+	require.NoError(t, replay.Export(replay.ExportOptions{FixtureDir: fixture.FixtureDir, Output: export}))
+
+	session, err := prepareSession(t.Context(), tool, sourceSelection{Recording: export},
+		filepath.Join(root, "imported"), "preserve")
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, cleanupPreparedSession(session.Dir)) })
+	require.Equal(t, "/replay/workspace", session.ProtocolCwd)
+	require.Equal(t, session.ProtocolCwd, session.Mock.ProtocolCwd)
+	require.NotEqual(t, session.Mock.Workspace, session.Mock.ProtocolCwd)
+	workspace, err := filepath.EvalSymlinks(session.Mock.Workspace)
+	require.NoError(t, err)
+	require.DirExists(t, workspace)
+}
+
 func TestPortableExportBindsManifestAndHistory(t *testing.T) {
 	tool, err := discoverTool()
 	require.NoError(t, err)

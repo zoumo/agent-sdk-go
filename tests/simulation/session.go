@@ -245,7 +245,6 @@ func validatePreparedSession(session *preparedSession, tool toolIdentity, source
 		"home":         session.Home,
 		"config":       session.Config,
 		"tmp":          session.Tmp,
-		"protocolCwd":  session.ProtocolCwd,
 	} {
 		if !filepath.IsAbs(path) {
 			return fmt.Errorf("prepared session %s must be absolute", name)
@@ -253,6 +252,9 @@ func validatePreparedSession(session *preparedSession, tool toolIdentity, source
 		if info, err := os.Stat(path); err != nil || !info.IsDir() {
 			return fmt.Errorf("prepared session %s is unavailable", name)
 		}
+	}
+	if err := validateProtocolCwd(session.AgentType, session.ProtocolCwd); err != nil {
+		return fmt.Errorf("prepared session: %w", err)
 	}
 	sessionPath, err := canonicalPath(session.Dir)
 	if err != nil {
@@ -266,6 +268,20 @@ func validatePreparedSession(session *preparedSession, tool toolIdentity, source
 	}
 	if err := validateRoute(session); err != nil {
 		return err
+	}
+	return nil
+}
+
+func validateProtocolCwd(provider, path string) error {
+	if !filepath.IsAbs(path) {
+		return errors.New("protocol cwd must be absolute")
+	}
+	// Antigravity sends the recorded path over ACP. Only the replay workspace
+	// must exist on the host.
+	if provider != "antigravity" {
+		if info, err := os.Stat(path); err != nil || !info.IsDir() {
+			return errors.New("protocol cwd is unavailable")
+		}
 	}
 	return nil
 }
@@ -329,14 +345,14 @@ func validateRoute(session *preparedSession) error {
 	default:
 		return fmt.Errorf("unsupported prepared source kind %q", session.Source.Kind)
 	}
-	if !filepath.IsAbs(route.Workspace) || !filepath.IsAbs(route.ProtocolCwd) {
-		return errors.New("mock route workspace and protocol cwd must be absolute")
+	if !filepath.IsAbs(route.Workspace) {
+		return errors.New("mock route workspace must be absolute")
 	}
 	if info, err := os.Stat(route.Workspace); err != nil || !info.IsDir() {
 		return errors.New("mock route workspace is unavailable")
 	}
-	if info, err := os.Stat(route.ProtocolCwd); err != nil || !info.IsDir() {
-		return errors.New("mock route protocol cwd is unavailable")
+	if err := validateProtocolCwd(session.AgentType, route.ProtocolCwd); err != nil {
+		return fmt.Errorf("mock route: %w", err)
 	}
 	if len(route.Env) == 0 {
 		return errors.New("mock route environment is empty")

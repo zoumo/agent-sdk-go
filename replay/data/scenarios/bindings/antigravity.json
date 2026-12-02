@@ -69,6 +69,21 @@
       ],
       "required": true
     },
+    "SDK-CASE-012": {
+      "files": {},
+      "requests": {
+        "permission.read": "session/request_permission",
+        "permission.held-control": "session/set_config_option",
+        "permission.held-event": "session/update"
+      },
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "inputs": [
+        "Use the native read_file tool exactly once to read numbers.txt. Wait for the permission decision. Report the two integers briefly. Do not use any other tool."
+      ],
+      "required": true
+    },
     "SDK-CASE-013": {
       "files": {},
       "requests": {

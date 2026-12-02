@@ -36,6 +36,7 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 		"SDK-CASE-001": {"Ready", "Done", "ACP-REPLAY-ORCHID"},
 		"SDK-CASE-011": {""},
 		"SDK-CASE-010": {"APPROVED"},
+		"SDK-CASE-012": {""},
 		"SDK-CASE-013": {"Green"},
 		"SDK-CASE-030": {"", "AFTER_CANCEL_OK"},
 	}[plan.CaseID]
@@ -82,6 +83,9 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 	stream, err := session.Events()
 	if err != nil {
 		return err
+	}
+	if plan.CaseID == "SDK-CASE-012" {
+		return antigravityHeldFileApprovalTurn(ctx, session, stream, out, plan.Project, plan.Prompts[0])
 	}
 	for index, expected := range want {
 		resume := plan.CaseID == "SDK-CASE-001" && index == 2
@@ -143,7 +147,7 @@ func finishAntigravityRun(ctx context.Context, run *mocktest.Run, session agent.
 
 const cancelledStopReason = "cancelled" //nolint:misspell // ACP stop-reason spelling.
 
-func antigravityTurn(ctx context.Context, session agent.Session, stream agent.EventStream, out io.Writer, caseID, project, prompt, expected string) error {
+func startAntigravityTurn(ctx context.Context, session agent.Session, prompt string) error {
 	input := agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: prompt}}}}
 	receipt, err := session.StartOrSteer(ctx, input)
 	if err != nil {
@@ -151,6 +155,13 @@ func antigravityTurn(ctx context.Context, session agent.Session, stream agent.Ev
 	}
 	if receipt.Result != agent.InputAppliedBestEffort || receipt.Acceptance.Sent == nil || !*receipt.Acceptance.Sent {
 		return errors.New("antigravity: did not send the prompt")
+	}
+	return nil
+}
+
+func antigravityTurn(ctx context.Context, session agent.Session, stream agent.EventStream, out io.Writer, caseID, project, prompt, expected string) error {
+	if err := startAntigravityTurn(ctx, session, prompt); err != nil {
+		return err
 	}
 	var text strings.Builder
 	answered, interrupted := false, false
@@ -250,7 +261,7 @@ func answerAntigravity(ctx context.Context, session agent.Session, caseID string
 		return errors.New("antigravity: interaction must be blocking")
 	case antigravityPermissionCase(caseID) && payload.Request.Kind == agent.InteractionPermission:
 		kind := agent.PermissionReject
-		if caseID == "SDK-CASE-009" || caseID == "SDK-CASE-010" {
+		if caseID == "SDK-CASE-009" || caseID == "SDK-CASE-010" || caseID == "SDK-CASE-012" {
 			kind = agent.PermissionAllow
 		}
 		for _, option := range payload.Request.Options {

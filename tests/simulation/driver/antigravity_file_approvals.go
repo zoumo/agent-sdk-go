@@ -10,7 +10,7 @@ import (
 
 func antigravityPermissionCase(caseID string) bool {
 	switch caseID {
-	case "SDK-CASE-008", "SDK-CASE-009", "SDK-CASE-010", "SDK-CASE-011":
+	case "SDK-CASE-008", "SDK-CASE-009", "SDK-CASE-010", "SDK-CASE-011", "SDK-CASE-012":
 		return true
 	default:
 		return false
@@ -53,10 +53,7 @@ func (a *antigravityFileApproval) observe(payload agent.Payload) error {
 		if path == "" {
 			return errors.New("antigravity: native file tool omitted the target")
 		}
-		if !filepath.IsAbs(path) {
-			path = filepath.Join(filepath.Dir(a.target), path)
-		}
-		if filepath.Clean(path) != a.target || input["Content"] != a.content || input["Overwrite"] != false {
+		if !antigravityPathMatches(path, a.target) || input["Content"] != a.content || input["Overwrite"] != false {
 			return errors.New("antigravity: file tool did not request the expected target and bytes")
 		}
 		a.callID = event.ID
@@ -96,4 +93,11 @@ func (a *antigravityFileApproval) complete() error {
 		return errors.New("antigravity: file approval or its terminal tool result was missing")
 	}
 	return nil
+}
+
+func antigravityPathMatches(path, target string) bool {
+	if !filepath.IsAbs(path) {
+		path = filepath.Join(filepath.Dir(target), path)
+	}
+	return filepath.Clean(path) == target
 }

@@ -8,7 +8,12 @@ import (
 )
 
 func prepareAntigravityFileApproval(root, caseID string) error {
-	if caseID != "SDK-CASE-008" && caseID != "SDK-CASE-009" {
+	ask := []string{"write_file(*)", "command(*)"}
+	switch caseID {
+	case "SDK-CASE-008", "SDK-CASE-009":
+	case "SDK-CASE-012":
+		ask = append(ask, "read_file(*)")
+	default:
 		return nil
 	}
 	gemini := filepath.Join(root, "home", ".gemini")
@@ -18,7 +23,7 @@ func prepareAntigravityFileApproval(root, caseID string) error {
 	}
 	settings := tool.Object{
 		"toolPermission": "strict",
-		"permissions":    tool.Object{"ask": []string{"write_file(*)", "command(*)"}},
+		"permissions":    tool.Object{"ask": ask},
 	}
 	// ACP reads Gemini and CLI settings from the isolated HOME.
 	for _, dir := range []string{gemini, cli} {

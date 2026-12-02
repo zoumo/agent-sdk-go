@@ -81,18 +81,30 @@ export class Peer {
                 const previous = this.#turn.tools.get(update.toolCallId);
                 this.#turn.tools.set(update.toolCallId, { ...previous, ...update });
             }
+            this.#turn.onUpdate?.(update);
             return;
         }
         if (id === undefined) return;
         const turn = this.#turn;
-        if (!turn || turn.answered || (params.sessionId !== undefined && params.sessionId !== turn.sessionId)) {
+        if (!turn || turn.answered || turn.answerPending || (params.sessionId !== undefined && params.sessionId !== turn.sessionId)) {
             throw new Error('unexpected ACP reverse request ' + method);
         }
         if (method === 'session/request_permission' && turn.decision) {
             const choice = params.options.find(option => option.kind === turn.decision);
             if (!choice) throw new Error('recorded permission menu omits ' + turn.decision);
-            turn.onPermission?.({ id, toolCall: params.toolCall, option: choice });
-            this.#send({ id, result: { outcome: { outcome: 'selected', optionId: choice.optionId } } });
+            const answer = () => {
+                if (this.#turn !== turn) throw new Error('prompt ended before the permission answer');
+                this.#send({ id, result: { outcome: { outcome: 'selected', optionId: choice.optionId } } });
+                turn.answered = true;
+            };
+            const pending = turn.onPermission?.({ id, toolCall: params.toolCall, option: choice });
+            if (pending) {
+                turn.answerPending = true;
+                pending.then(answer).catch(error => this.#fail(error));
+            } else {
+                answer();
+            }
+            return;
         } else if (method === 'elicitation/create' && turn.answer) {
             const choices = params.requestedSchema?.properties?.q1?.oneOf;
             const choice = choices?.find(option => option.title === turn.answer);

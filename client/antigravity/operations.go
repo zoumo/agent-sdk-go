@@ -214,11 +214,11 @@ func (c *Client) CancelSessionWithCompletion(ctx context.Context, id string) (<-
 }
 
 // Prompt runs a turn or steers an active turn. The caller context controls
-// admission. Once admitted, Prompt waits on the client's lifetime. CancelSession
-// explicitly interrupts native work.
+// admission until writing begins. Once writing begins, Prompt waits on the
+// client's lifetime. CancelSession explicitly interrupts native work.
 func (c *Client) Prompt(ctx context.Context, id string, blocks []ContentBlock, options PromptOptions) (PromptResponse, error) {
 	if err := ctx.Err(); err != nil {
 		return PromptResponse{}, err
 	}
-	return c.protocol.prompt(c.lifetime, id, blocks, options)
+	return c.protocol.prompt(ctx, id, blocks, options)
 }

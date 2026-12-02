@@ -29,7 +29,7 @@ func run() (err error) {
 	core := antigravity.New(antigravity.Config{ClientFactory: func(_ context.Context, opts native.ProcessOptions) (*native.Client, error) {
 		local, remote := net.Pipe()
 		go serveACP(remote)
-		return native.Attach(local, local, opts.ConnectionOptions)
+		return native.Attach(local, local, opts.ConnectionOptions) //nolint:contextcheck // Transport loop runs for the connection lifetime, not the open call.
 	}})
 	_, err = core.Start(ctx)
 	if err != nil {

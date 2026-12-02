@@ -18,6 +18,7 @@ import (
 type acpV1 struct {
 	conn            *acp1.ClientSideConnection
 	wire            *wireTransport
+	lifetime        context.Context
 	elicitationForm bool
 }
 
@@ -29,7 +30,7 @@ func newACPV1(c *Client, options ConnectionOptions) *acpV1 {
 		}
 		return handlers
 	}, c.transport, acp.WithMiddleware(handlers.middleware()))
-	return &acpV1{conn: conn, wire: c.transport, elicitationForm: options.ElicitationForm}
+	return &acpV1{conn: conn, wire: c.transport, lifetime: c.lifetime, elicitationForm: options.ElicitationForm}
 }
 
 func (p *acpV1) run() error {
@@ -138,10 +139,10 @@ func (p *acpV1) result(ctx context.Context, callErr error, raw json.RawMessage, 
 		}
 		return nil
 	}
-	if err := ctx.Err(); err != nil && context.Cause(p.wire.ctx) == nil {
+	if err := ctx.Err(); err != nil && context.Cause(p.wire.ctx) == nil { //nolint:contextcheck // Inspects transport lifetime cause, not a new context.
 		return err
 	}
-	if cause := context.Cause(p.wire.ctx); cause != nil {
+	if cause := context.Cause(p.wire.ctx); cause != nil { //nolint:contextcheck // Inspects transport lifetime cause, not a new context.
 		return cause
 	}
 	if errors.Is(callErr, context.Canceled) || errors.Is(callErr, context.DeadlineExceeded) {
@@ -150,7 +151,7 @@ func (p *acpV1) result(ctx context.Context, callErr error, raw json.RawMessage, 
 	return ErrProtocol
 }
 
-func (p *acpV1) prompt(ctx context.Context, id string, blocks []ContentBlock, options PromptOptions) (PromptResponse, error) {
+func (p *acpV1) prompt(ctx context.Context, id string, blocks []ContentBlock, options PromptOptions) (PromptResponse, error) { //nolint:contextcheck // Admitted prompts run on connection lifetime, not the admission ctx.
 	var response PromptResponse
 	prompt := make([]schema.ContentBlock, 0, len(blocks))
 	for _, block := range blocks {
@@ -172,7 +173,11 @@ func (p *acpV1) prompt(ctx context.Context, id string, blocks []ContentBlock, op
 		prompt = append(prompt, native)
 	}
 
-	if options.Write != nil && options.Write.state.Load() == promptWithdrawn {
+	write := options.Write
+	if write == nil {
+		write = &PromptWrite{}
+	}
+	if write.state.Load() == promptWithdrawn {
 		return response, ErrPromptWithdrawn
 	}
 	token, call, err := p.wire.begin(schema.AgentMethodsSessionPrompt)
@@ -180,14 +185,10 @@ func (p *acpV1) prompt(ctx context.Context, id string, blocks []ContentBlock, op
 		return response, err
 	}
 	call.observationID = options.ObservationID
-	requestCtx := ctx
-	if options.Write != nil {
-		var cancel context.CancelFunc
-		requestCtx, cancel = context.WithCancel(ctx)
-		defer cancel()
-		call.promptWrite = options.Write
-		call.cancelPrompt = cancel
-	}
+	requestCtx, cancel := context.WithCancel(p.lifetime)
+	defer cancel()
+	call.promptWrite = write
+	call.cancelPrompt = cancel
 	params := &schema.PromptRequest{
 		SessionID: schema.SessionID(id),
 		Prompt:    prompt,
@@ -198,6 +199,22 @@ func (p *acpV1) prompt(ctx context.Context, id string, blocks []ContentBlock, op
 		_, err := p.conn.Prompt(requestCtx, params)
 		wait <- err
 	}()
+
+	awaitAdmitted := func() {
+		select {
+		case <-call.ready:
+			if call.sent && options.OnSent != nil {
+				options.OnSent()
+			}
+			err = <-wait
+			response.Sent, response.Raw = p.wire.finish(token, call, err)
+		case err = <-wait:
+			response.Sent, response.Raw = p.wire.finish(token, call, err)
+			if response.Sent && options.OnSent != nil {
+				options.OnSent()
+			}
+		}
+	}
 
 	select {
 	case <-call.ready:
@@ -211,9 +228,27 @@ func (p *acpV1) prompt(ctx context.Context, id string, blocks []ContentBlock, op
 		if response.Sent && options.OnSent != nil {
 			options.OnSent()
 		}
+	case <-ctx.Done():
+		if write.Withdraw() {
+			cancel()
+			err = <-wait
+			response.Sent, response.Raw = p.wire.finish(token, call, err)
+			if !response.Sent {
+				return response, p.result(ctx, ctx.Err(), nil, nil)
+			}
+		} else if write.state.Load() == promptWithdrawn {
+			cancel()
+			err = <-wait
+			response.Sent, response.Raw = p.wire.finish(token, call, err)
+			if !response.Sent {
+				return response, ErrPromptWithdrawn
+			}
+		} else {
+			awaitAdmitted()
+		}
 	}
 	if !response.Sent {
-		if options.Write != nil && options.Write.state.Load() == promptWithdrawn {
+		if write.state.Load() == promptWithdrawn {
 			return response, ErrPromptWithdrawn
 		}
 		return response, p.result(ctx, err, nil, nil)

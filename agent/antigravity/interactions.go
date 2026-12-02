@@ -113,7 +113,7 @@ func (s *session) Answer(ctx context.Context, ref agent.InteractionRef, answer a
 	}
 
 	written := make(chan error, 1)
-	go func() {
+	go func() { //nolint:contextcheck // Answer settlement outlives caller ctx so slot/event state finishes cleanly.
 		written <- s.settleAnswer(entry)
 	}()
 	select {

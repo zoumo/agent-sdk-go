@@ -22,11 +22,12 @@ func (j *journal) portablePaths(data []byte) []byte {
 		return len(b) - len(a)
 	})
 	for _, path := range paths {
-		replacement := []byte(j.options.PathAliases[path])
-		data = bytes.ReplaceAll(data, []byte(path), replacement)
-		encoded, err := json.Marshal(path)
-		if err == nil {
-			data = bytes.ReplaceAll(data, encoded[1:len(encoded)-1], replacement)
+		replacement := j.options.PathAliases[path]
+		data = bytes.ReplaceAll(data, []byte(path), []byte(replacement))
+		encodedPath, pathErr := json.Marshal(path)
+		encodedReplacement, replErr := json.Marshal(replacement)
+		if pathErr == nil && replErr == nil {
+			data = bytes.ReplaceAll(data, encodedPath[1:len(encodedPath)-1], encodedReplacement[1:len(encodedReplacement)-1])
 		}
 	}
 	return data

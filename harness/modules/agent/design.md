@@ -86,7 +86,7 @@ Session 身份在 `Open` 或 `Resume` 返回前确认，此后在本次附着期
 - **Codex** 使用原生 `turn/start`。比较响应的 turn 身份与先前已确认的活动 turn，分别报告并入或新建。明确拒绝并入时保留拒绝证据；响应缺少工作身份或派发结果未知时，报告 `outcome_unknown`。
 - **Claude** 使用 `priority="next"` 和 `shouldQuery=true` 提交用户输入。成功写出报告 `applied_best_effort` 与 `Sent=true`。适配器可保留这次提交作为交互归属与中断的候选，直到原生 idle 清除它。
 - **Pi** 按原生命令响应判定。`started` 表示已启动新工作；`queued` 或 `handled` 证明原生已接纳命令，但具体消费工作仍未知，报告 `applied_best_effort`。未知 disposition 返回 `outcome_unknown`。
-- **Antigravity** 使用 `session/prompt`。帧完整写出后报告 `applied_best_effort` 与 `Sent=true`，原生回复通过事件交付。写出后可在同一 Session 提交后续 prompt，即使前一个 prompt 仍在执行。`Interrupt` 的 `control_acknowledged` 以 `session/cancel` 通知完整写出为依据。
+- **Antigravity** 使用 `session/prompt`。帧完整写出后报告 `applied_best_effort` 与 `Sent=true`，原生回复通过事件交付。写出后可在同一 Session 提交后续 prompt，即使前一个 prompt 仍在执行。`Interrupt` 即使在本地撤回了尚未写出的排队 prompt，仍会尽可能发送 `session/cancel` 通知，具体取消动作由底层 Agent 处理；`control_acknowledged` 以 `session/cancel` 通知完整写出为依据。
 
 输入必须是有序且非空的内容块数组。每个块恰好选择 `text`、`image`、`audio`、内嵌 `resource` 或 `resource_link` 中的一种。内嵌资源恰有文本或 Base64 正文之一。适配器在写入前检查整个输入；有任何块不能表达时报告失败。Codex 可表达文本、图片、音频和受支持的链接，Claude 可表达文本、图片、纯文本或 PDF 文档以及受支持的链接。两者拒绝带 annotations 的块。两者对省略 MIME 类型的资源链接均保留其 URI 字面文本。Pi 接纳一个可选的起始文本块及其后的内嵌图片。Antigravity 接纳文本、图片、内嵌资源和无 icons 的资源链接，以文本引用表达链接。[内容块合同](values.tsp)
 

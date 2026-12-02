@@ -146,7 +146,7 @@ func Open(ctx context.Context, options SessionOptions) (*Session, error) {
 	if err := c.ownership.open(ctx, s, options); err != nil {
 		return nil, err
 	}
-	go func() { <-s.done; _ = s.Close() }()
+	go func() { <-s.done; _ = s.Close() }() //nolint:contextcheck // Session teardown runs on session lifetime, not Open ctx.
 	return s, nil
 }
 

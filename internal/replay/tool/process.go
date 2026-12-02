@@ -138,6 +138,8 @@ func RunPeer(o PeerOptions) (runErr error) {
 	if err := ReadJSON(o.Request, &c); err != nil {
 		return err
 	}
+	// RunPeer owns a grace-period signal shutdown below; canceling exec.CommandContext
+	// immediately on parent signal would SIGKILL the child before it writes evidence.
 	cmd := exec.CommandContext(context.Background(), c.Command, c.Args...)
 	if len(c.Env) > 0 {
 		cmd.Env = os.Environ()

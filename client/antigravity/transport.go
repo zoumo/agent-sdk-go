@@ -297,7 +297,7 @@ func (t *wireTransport) ReadMessage(ctx context.Context) (jsontext.Value, error)
 	if len(frame) > t.limits.MaxFrameBytes {
 		return nil, t.fail(ErrFrameTooLarge)
 	}
-	if cause := context.Cause(t.ctx); cause != nil {
+	if cause := context.Cause(t.ctx); cause != nil { //nolint:contextcheck // Inspects transport lifetime cause, not a new context.
 		return nil, cause
 	}
 	var msg envelope
@@ -499,6 +499,12 @@ func (t *wireTransport) WriteMessage(ctx context.Context, frame jsontext.Value) 
 	t.mu.Lock()
 	call := t.outByToken[token]
 	if call == nil || call.abandoned {
+		if len(msg.ID) != 0 {
+			if t.skippedPrompts == nil {
+				t.skippedPrompts = make(map[string]struct{})
+			}
+			t.skippedPrompts[string(msg.ID)] = struct{}{}
+		}
 		t.mu.Unlock()
 		return nil // the originator canceled before the write began
 	}
@@ -603,7 +609,7 @@ func (t *wireTransport) write(ctx context.Context, frame jsontext.Value) error {
 	if len(frame) > t.limits.MaxFrameBytes {
 		return t.fail(ErrFrameTooLarge)
 	}
-	if cause := context.Cause(t.ctx); cause != nil {
+	if cause := context.Cause(t.ctx); cause != nil { //nolint:contextcheck // Inspects transport lifetime cause, not a new context.
 		return cause
 	}
 	if err := t.wire.WriteMessage(ctx, frame); err != nil {

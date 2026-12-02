@@ -201,7 +201,7 @@ func (p *PermissionRequest) writeResponse(ctx context.Context, response map[stri
 	s := p.state
 	c := s.owner
 	writeCtx, cancelWrite := context.WithCancel(ctx)
-	stopRequest := context.AfterFunc(s.ctx, cancelWrite)
+	stopRequest := context.AfterFunc(s.ctx, cancelWrite) //nolint:contextcheck // Watches inbound request lifetime alongside caller ctx.
 	defer cancelWrite()
 	authorized := false
 	err := c.writeJSONChecked(writeCtx, map[string]any{

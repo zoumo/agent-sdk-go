@@ -86,7 +86,7 @@ func (c *Core) attach(ctx context.Context, opts agent.OpenOptions, resumeID *str
 		return nil, err
 	}
 	// Observe only after registration so a fast exit releases the lease.
-	go session.observe()
+	go session.observe() //nolint:contextcheck // Observation loop runs for the session lifetime, not the open call.
 	return session, nil
 }
 

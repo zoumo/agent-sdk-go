@@ -301,3 +301,41 @@ func TestCanceledPromptBeforeAdmissionWritesNothing(t *testing.T) {
 	peer.reply(peer.read("initialize"), `{"protocolVersion":1}`)
 	require.NoError(t, await(t, ctx, pending).err)
 }
+
+func TestPromptCancelsWhileQueuedBehindBlockedWrite(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		frames := newGatedFrames()
+		client, err := Connect(frames, ConnectionOptions{})
+		require.NoError(t, err)
+		defer client.Close()
+		ctx := t.Context()
+
+		first := async(func() (InitializeResponse, error) { return client.Initialize(ctx, nil) })
+		var initReq testRPC
+		require.NoError(t, json.Unmarshal(await(t, ctx, frames.out), &initReq))
+		require.Equal(t, "initialize", initReq.Method)
+
+		promptCtx, cancel := context.WithCancel(ctx)
+		defer cancel()
+		prompt := async(func() (PromptResponse, error) {
+			return client.Prompt(promptCtx, testSession, []ContentBlock{{Type: "text", Text: "queued"}}, PromptOptions{})
+		})
+		synctest.Wait()
+		cancel()
+		synctest.Wait()
+		require.Len(t, prompt, 1, "queued prompt should return before the writer is released")
+		got := await(t, ctx, prompt)
+		require.ErrorIs(t, got.err, context.Canceled)
+		assert.False(t, got.result.Sent)
+
+		close(frames.ack)
+		synctest.Wait()
+		select {
+		case frame := <-frames.out:
+			require.Failf(t, "unexpected outbound frame after queued prompt cancellation", "%s", frame)
+		default:
+		}
+		frames.in <- fmt.Appendf(nil, `{"jsonrpc":"2.0","id":%s,"result":{"protocolVersion":1}}`, initReq.ID)
+		require.NoError(t, await(t, ctx, first).err)
+	})
+}

@@ -95,7 +95,7 @@ func Start(ctx context.Context, options ProcessOptions) (*Client, error) {
 		p.waitErr = cmd.Wait()
 		close(p.wait)
 	}()
-	c := attach(input, output, limits, options.ConnectionOptions, p)
+	c := attach(input, output, limits, options.ConnectionOptions, p) //nolint:contextcheck // Transport loop runs for the client lifetime, not Start ctx.
 	if err := ctx.Err(); err != nil {
 		_ = c.Close()
 		return nil, err

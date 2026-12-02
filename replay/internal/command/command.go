@@ -20,7 +20,7 @@ import (
 type IO struct{ In, Out, Err *os.File }
 
 func Execute(ctx context.Context, args []string, streams IO) int {
-	root := New(streams)
+	root := New(streams) //nolint:contextcheck // Cobra propagates ctx via ExecuteContext; RunPeer manages child signal grace periods itself.
 	root.SetArgs(internalArgs(args))
 	err := root.ExecuteContext(ctx)
 	if err == nil {

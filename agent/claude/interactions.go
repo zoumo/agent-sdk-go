@@ -415,8 +415,8 @@ func (s *session) Answer(
 			nil,
 		)
 	}
-	if cause := context.Cause(interaction.request.Context()); cause != nil {
-		outcome, reason := answerTerminalOutcome(interaction.request.Context(), cause)
+	if cause := context.Cause(interaction.request.Context()); cause != nil { //nolint:contextcheck // Inspects native inbound request context, not a new context.
+		outcome, reason := answerTerminalOutcome(interaction.request.Context(), cause) //nolint:contextcheck // Inspects native inbound request context, not a new context.
 		interaction.slot.CompleteTerminal(outcome, reason)
 		s.deleteInteractionLocked(interaction)
 		s.mu.Unlock()
@@ -488,7 +488,7 @@ func (s *session) Answer(
 		}, nil
 	}
 	if answerNotSent(answerErr) {
-		if context.Cause(interaction.request.Context()) == nil {
+		if context.Cause(interaction.request.Context()) == nil { //nolint:contextcheck // Inspects native inbound request context, not a new context.
 			interaction.slot.ReleaseNotSent()
 			s.mu.Unlock()
 			sent := false
@@ -499,7 +499,7 @@ func (s *session) Answer(
 				nativeOperationError("answer", answerErr)
 		}
 	}
-	outcome, reason := answerTerminalOutcome(
+	outcome, reason := answerTerminalOutcome( //nolint:contextcheck // Inspects native inbound request context, not a new context.
 		interaction.request.Context(),
 		answerErr,
 	)

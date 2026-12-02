@@ -228,7 +228,7 @@ func (p *Core) openLifecycle(
 	if err != nil {
 		return nil, err
 	}
-	created.start()
+	created.start() //nolint:contextcheck // Observation loop runs for the session lifetime, not the open call.
 	return created, nil
 }
 
@@ -351,7 +351,7 @@ func (p *Core) openNativeSession(
 	if identity == "" && native != nil {
 		identity, _ = native.SessionID()
 	}
-	created, err := newSession(
+	created, err := newSession( //nolint:contextcheck // Session background rejection uses session lifetime, not open ctx.
 		p,
 		native,
 		identity,

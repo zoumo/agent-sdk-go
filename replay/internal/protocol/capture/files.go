@@ -164,7 +164,11 @@ func (j *journal) finish(report *recording.TransportReport, identity recording.N
 		name := filepath.Join(j.options.Output, "stderr.raw")
 		data, err := os.ReadFile(name)
 		if err == nil {
-			err = os.WriteFile(name, j.portablePaths(data), 0o600)
+			rewritten := j.portablePaths(data)
+			err = os.WriteFile(name, rewritten, 0o600)
+			if err == nil {
+				j.stderrBytes = int64(len(rewritten))
+			}
 		}
 		runErr = errors.Join(runErr, err)
 	}

@@ -783,3 +783,132 @@ func TestBlockedSteerRacesWithInterruptAndClose(t *testing.T) {
 	require.NoError(t, core.Stop(ctx))
 	assert.Empty(t, peer.in)
 }
+
+func TestStartOrSteerCancelsQueuedAndBlockedWrites(t *testing.T) {
+	t.Run("queued behind blocked write", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			_, s, peer, writer, ctx := blockedWriterSession(t, `"method":"session/set_config_option"`, 1)
+			controller := s.(agent.ConfigController)
+			configDone := make(chan error, 1)
+			go func() {
+				_, err := controller.SetConfig(ctx, agent.ConfigChange{ID: agent.ConfigModel, Value: "next"})
+				configDone <- err
+			}()
+			select {
+			case <-writer.entered:
+			case <-ctx.Done():
+				require.NoError(t, ctx.Err(), "config write did not reach the writer")
+			}
+
+			type promptResult struct {
+				receipt agent.InputReceipt
+				err     error
+			}
+			promptCtx, cancel := context.WithCancel(ctx)
+			defer cancel()
+			promptDone := make(chan promptResult, 1)
+			go func() {
+				receipt, err := s.StartOrSteer(promptCtx, textInput("queued"))
+				promptDone <- promptResult{receipt, err}
+			}()
+			synctest.Wait()
+			cancel()
+			synctest.Wait()
+			select {
+			case got := <-promptDone:
+				require.ErrorIs(t, got.err, context.Canceled)
+				assert.Equal(t, agent.InputNotApplied, got.receipt.Result)
+				assert.Equal(t, new(false), got.receipt.Acceptance.Sent)
+				assert.Empty(t, got.receipt.Submission)
+			default:
+				require.Fail(t, "queued StartOrSteer did not return on context cancellation")
+			}
+
+			close(writer.release)
+			configReq := peer.next(t, ctx, "session/set_config_option")
+			peer.reply(t, configReq, map[string]any{"configOptions": []any{}})
+			require.NoError(t, <-configDone)
+			synctest.Wait()
+			assert.Empty(t, peer.in)
+		})
+	})
+
+	t.Run("blocked in writer", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			_, s, peer, writer, ctx := blockedWriterSession(t, `"method":"session/prompt"`, 1)
+			type promptResult struct {
+				receipt agent.InputReceipt
+				err     error
+			}
+			promptCtx, cancel := context.WithCancel(ctx)
+			defer cancel()
+			promptDone := make(chan promptResult, 1)
+			go func() {
+				receipt, err := s.StartOrSteer(promptCtx, textInput("blocked"))
+				promptDone <- promptResult{receipt, err}
+			}()
+			select {
+			case <-writer.entered:
+			case <-ctx.Done():
+				require.NoError(t, ctx.Err(), "prompt did not reach the writer")
+			}
+			cancel()
+			synctest.Wait()
+			select {
+			case got := <-promptDone:
+				assert.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(got.err))
+				assert.ErrorIs(t, got.err, context.Canceled)
+				assert.Empty(t, got.receipt.Result)
+				assert.Nil(t, got.receipt.Acceptance.Sent)
+				assert.Empty(t, got.receipt.Submission)
+			default:
+				require.Fail(t, "blocked StartOrSteer did not return on context cancellation")
+			}
+
+			concurrent, err := s.StartOrSteer(ctx, textInput("too early"))
+			require.NoError(t, err)
+			assert.Equal(t, agent.InputNotApplied, concurrent.Result)
+			assert.Equal(t, new(false), concurrent.Acceptance.Sent)
+
+			close(writer.release)
+			first := peer.next(t, ctx, "session/prompt")
+			synctest.Wait()
+			followUp, err := s.StartOrSteer(ctx, textInput("after unblock"))
+			require.NoError(t, err)
+			assert.Equal(t, agent.InputAppliedBestEffort, followUp.Result)
+			assert.Equal(t, new(true), followUp.Acceptance.Sent)
+			second := peer.next(t, ctx, "session/prompt")
+			peer.reply(t, first, map[string]any{"stopReason": "end_turn"})
+			peer.reply(t, second, map[string]any{"stopReason": "end_turn"})
+		})
+	})
+}
+
+func TestSteeredPromptEmptyRPCErrorMessageUsesFallback(t *testing.T) {
+	s, peer, ctx := runningSession(t)
+	stream, err := s.Events()
+	require.NoError(t, err)
+
+	_, err = s.StartOrSteer(ctx, textInput("first"))
+	require.NoError(t, err)
+	first := peer.next(t, ctx, "session/prompt")
+
+	_, err = s.StartOrSteer(ctx, textInput("steered"))
+	require.NoError(t, err)
+	second := peer.next(t, ctx, "session/prompt")
+
+	peer.send(t, map[string]any{
+		"jsonrpc": "2.0",
+		"id":      first.ID,
+		"error":   map[string]any{"code": -32000, "message": ""},
+	})
+	errEvent := nextEvent(t, ctx, stream, agent.EventSessionError).Payload.(agent.SessionErrorPayload)
+	assert.Equal(t, "Antigravity prompt failed", errEvent.Message)
+	assert.Equal(t, "prompt_failed", errEvent.Reason)
+
+	peer.reply(t, second, map[string]any{"stopReason": "end_turn"})
+	idle := nextEvent(t, ctx, stream, agent.EventSessionStateUpdate).Payload.(agent.StateUpdatePayload)
+	require.NotNil(t, idle.State)
+	assert.Equal(t, agent.StateIdle, *idle.State)
+	assert.Equal(t, "end_turn", idle.StopReason)
+}

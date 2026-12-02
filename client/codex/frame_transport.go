@@ -293,7 +293,7 @@ func (t *websocketFrameTransport) WriteFrame(ctx context.Context, payload []byte
 	// The shared writer owns cancellation and dispatch classification. A call
 	// may receive its response before Write returns; its deferred context
 	// cancellation must not tear down an otherwise successful connection.
-	if err := t.conn.Write(context.Background(), websocket.MessageText, payload); err != nil {
+	if err := t.conn.Write(context.Background(), websocket.MessageText, payload); err != nil { //nolint:contextcheck // Shared writer owns cancellation so deferred call ctx cancellation does not break the socket.
 		// Close reasons and library errors may contain peer-controlled text,
 		// including reflected headers. Expose only safe classification.
 		if ctx.Err() != nil {

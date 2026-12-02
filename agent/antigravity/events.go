@@ -128,7 +128,9 @@ func (s *session) projectPrompt(completion *native.PromptCompletion, raw json.Ra
 		observed = &agent.ObservedError{Message: "Antigravity prompt failed"}
 		if errors.As(completion.Err, &rejection) {
 			observed.Code = json.Number(strconv.Itoa(rejection.Code))
-			observed.Message = rejection.Message
+			if rejection.Message != "" {
+				observed.Message = rejection.Message
+			}
 		}
 	}
 

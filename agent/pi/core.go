@@ -260,7 +260,7 @@ func (p *Core) attach(ctx context.Context, options agent.OpenOptions, piOptions 
 	}
 	// A process that exited during the handshake can finish observation immediately.
 	// Register its lease before starting observation and its release hook.
-	go attached.observe()
+	go attached.observe() //nolint:contextcheck // Observation loop runs for the session lifetime, not the open call.
 	return attached, nil
 }
 

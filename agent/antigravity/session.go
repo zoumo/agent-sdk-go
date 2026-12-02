@@ -127,7 +127,28 @@ func (s *session) StartOrSteer(ctx context.Context, input agent.Input) (agent.In
 	// The native client transfers admitted prompts to its lifetime. The call
 	// returns on confirmed write, even if native work is still in progress.
 	go s.prompt(ctx, pending, blocks)
-	if err := <-pending.written; errors.Is(err, native.ErrPromptWithdrawn) {
+	select {
+	case err = <-pending.written:
+	case <-ctx.Done():
+		select {
+		case err = <-pending.written:
+		default:
+			s.mu.Lock()
+			if s.writing == pending {
+				if pending.write.Withdraw() {
+					s.writing = nil
+					delete(s.prompts, pending.id)
+					s.mu.Unlock()
+					return notApplied, ctx.Err()
+				}
+				s.mu.Unlock()
+				return agent.InputReceipt{}, operationError("prompt", true, ctx.Err())
+			}
+			s.mu.Unlock()
+			err = <-pending.written
+		}
+	}
+	if errors.Is(err, native.ErrPromptWithdrawn) {
 		return notApplied, nil
 	} else if err != nil {
 		return notApplied, err

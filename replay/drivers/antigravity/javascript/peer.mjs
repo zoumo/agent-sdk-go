@@ -2,6 +2,13 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createInterface } from 'node:readline';
 
+export class RPCError extends Error {
+    constructor(code) {
+        super('ACP request failed with code ' + code);
+        this.code = code;
+    }
+}
+
 export class Peer {
     #child;
     #closed;
@@ -49,7 +56,7 @@ export class Peer {
         if (this.#closing) return Promise.reject(new Error('ACP peer is closed'));
         const id = ++this.#nextID;
         return new Promise((resolve, reject) => {
-            this.#pending.set(id, { resolve, reject, onResponse });
+            this.#pending.set(id, { resolve, reject, method, onResponse });
             try {
                 onSend?.(id);
                 this.#send({ id, method, params });
@@ -67,17 +74,25 @@ export class Peer {
             if (!pending) throw new Error('unexpected ACP response ID');
             pending.onResponse?.(frame);
             this.#pending.delete(id);
-            if (error) pending.reject(Object.assign(new Error('ACP request failed with code ' + error.code), { code: error.code }));
+            if (pending.method === 'session/prompt' && this.#turn) this.#turn.finished = true;
+            if (error && Number.isInteger(error.code)) pending.reject(new RPCError(error.code));
+            else if (error) pending.reject(new Error('invalid ACP error response'));
             else pending.resolve(result);
             return;
         }
         if (method === 'session/update') {
             this.#observing?.(params);
+            this.onSessionUpdate?.(params);
             if (!this.#turn) return;
             if (params.sessionId !== this.#turn.sessionId) throw new Error('unexpected update session identity');
             const update = params.update;
             if (update.sessionUpdate === 'agent_message_chunk' && update.content?.type === 'text') {
                 this.#turn.text += update.content.text;
+                if (update.content.text.trim() && this.#turn.onProgress && !this.#turn.finished) {
+                    const { onProgress } = this.#turn;
+                    this.#turn.onProgress = undefined;
+                    onProgress();
+                }
                 if (this.#turn.cancel && !this.#turn.cancelled) {
                     this.#send({ method: 'session/cancel', params: { sessionId: this.#turn.sessionId } });
                     this.#turn.cancelled = true;

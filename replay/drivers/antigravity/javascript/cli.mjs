@@ -5,6 +5,7 @@ import { isAbsolute, join } from 'node:path';
 import { contentAndFormProfiles, runContentAndForms } from './content-and-forms.mjs';
 import { Peer } from './peer.mjs';
 import { workflowCases } from './workflow-cases.mjs';
+import { modelConfigCase, modelConfigOptions, runModelConfig } from './model-config.mjs';
 
 const sdk = { package: 'agent-client-protocol', version: '1.35.0', revision: '6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a' };
 const profiles = {
@@ -31,14 +32,16 @@ function validate(request, plan, runtime) {
     }
     check(!runtime.replay || runtime.recordedWorkspace === '/replay/workspace', 'invalid recorded workspace');
     const workflow = workflowCases[request.case];
-    const profile = workflow?.profile ?? profiles[request.case];
+    const configCase = modelConfigCase(request.case);
+    const profile = workflow?.profile ?? configCase?.profile ?? profiles[request.case];
     check(profile && profile === plan.driverProfile && plan.provider === 'antigravity'
         && plan.caseId === request.case && plan.scenario?.caseId === request.case
         && plan.scenario.mode === 'live-selected-path', 'unsupported or mismatched Antigravity case');
-    const promptCount = workflow?.promptCount ?? (profile === 'continuation' ? 3 : profile === 'interrupt' ? 2 : 1);
+    const promptCount = workflow?.promptCount ?? configCase?.expected.length ?? (profile === 'continuation' ? 3 : profile === 'interrupt' ? 2 : 1);
     check(Array.isArray(plan.prompts) && plan.prompts.length === promptCount
         && plan.prompts.every(prompt => typeof prompt === 'string' && prompt !== ''), 'invalid Antigravity prompts');
     check(typeof plan.model === 'string' && plan.model !== '', 'prepare with a native Antigravity --model');
+    if (configCase) modelConfigOptions(plan, configCase);
     for (const peer of [runtime.peer, ...(profile === 'continuation' ? [runtime.peer?.probe] : [])]) {
         check(typeof peer?.command === 'string' && isAbsolute(peer.command) && Array.isArray(peer.args ?? [])
             && (peer.args ?? []).every(arg => typeof arg === 'string'), 'invalid Antigravity peer');
@@ -58,15 +61,22 @@ async function withSession(runtime, command, model, resume, run) {
         const id = attached.sessionId || resume;
         check(typeof id === 'string' && id !== '' && (!resume || id === resume), 'wrong ACP session identity');
         await peer.request('session/set_mode', { sessionId: id, modeId: 'default' });
-        const configured = await peer.request('session/set_config_option', { sessionId: id, configId: 'model', value: model });
-        check(configured.configOptions?.some(option => option.id === 'model' && option.currentValue === model), 'peer did not select the requested model');
-        return await run(peer, id);
+        if (model) {
+            const configured = await peer.request('session/set_config_option', { sessionId: id, configId: 'model', value: model });
+            check(configured.configOptions?.some(option => option.id === 'model' && option.currentValue === model), 'peer did not select the requested model');
+        }
+        return await run(peer, id, attached);
     } finally {
         await peer.close();
     }
 }
 
 async function flow(plan, runtime, report) {
+    const configCase = modelConfigCase(plan.caseId);
+    if (configCase) {
+        return withSession(runtime, runtime.peer, '', '', (peer, id, attached) =>
+            runModelConfig(plan, configCase, report, peer, id, attached));
+    }
     const [first, followup, resumed] = plan.prompts;
     const expect = (turn, reason, text) => {
         check(turn.stopReason === reason, 'unexpected prompt stop reason');

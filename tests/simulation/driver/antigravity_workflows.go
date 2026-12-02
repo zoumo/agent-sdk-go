@@ -269,7 +269,7 @@ func fileToolDiffMatches(frame json.RawMessage, path, contents string) bool {
 }
 
 func antigravityCloseSession(ctx context.Context, w antigravityWorkflow) error {
-	if err := antigravityTurn(ctx, w.session, w.stream, w.out, "", w.prompts[0], "Ready", antigravityContentAndForms{}); err != nil {
+	if err := antigravityTurn(ctx, w.session, w.stream, w.out, "", w.prompts[0], "Ready", antigravityContentAndForms{}, nil); err != nil {
 		return err
 	}
 	if _, err := w.client.CloseSession(ctx, w.session.ID()); err != nil {

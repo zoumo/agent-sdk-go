@@ -13,12 +13,15 @@ import (
 )
 
 var antigravityWorkflows = map[string]struct {
-	promptCount int
-	run         func(context.Context, antigravityWorkflow) error
+	promptCount      int
+	run              func(context.Context, antigravityWorkflow) error
+	maxPendingFrames int
 }{
-	"SDK-CASE-005": {2, antigravitySteer},
-	"SDK-CASE-006": {1, antigravityFiles},
-	"SDK-CASE-031": {1, antigravityCloseSession},
+	// Strict replay can deliver the entire remaining streamed turn in one burst
+	// once it matches the second prompt.
+	"SDK-CASE-005": {promptCount: 2, run: antigravitySteer, maxPendingFrames: 2048},
+	"SDK-CASE-006": {promptCount: 1, run: antigravityFiles},
+	"SDK-CASE-031": {promptCount: 1, run: antigravityCloseSession},
 }
 
 type antigravityWorkflow struct {
@@ -72,7 +75,7 @@ func antigravitySteer(ctx context.Context, w antigravityWorkflow) error {
 	}
 	var second agent.InputReceipt
 	terminals := map[string]bool{}
-	success, idle := false, false
+	success := false
 	for {
 		event, err := w.next(ctx)
 		if err != nil {
@@ -97,9 +100,6 @@ func antigravitySteer(ctx context.Context, w antigravityWorkflow) error {
 				}
 			}
 		}
-		if state, ok := event.Payload.(agent.StateUpdatePayload); ok && state.State != nil && *state.State == agent.StateIdle {
-			idle = true
-		}
 		// ACP attaches request IDs to responses. Session updates and the unified
 		// submission receipts carry their own identities.
 		var terminal antigravityTerminal
@@ -115,7 +115,8 @@ func antigravitySteer(ctx context.Context, w antigravityWorkflow) error {
 				return err
 			}
 		}
-		if idle && len(terminals) == 2 {
+		if state, ok := event.Payload.(agent.StateUpdatePayload); ok && state.State != nil &&
+			*state.State == agent.StateIdle && len(terminals) == 2 {
 			if !success {
 				return errors.New("antigravity: both prompts were rejected")
 			}

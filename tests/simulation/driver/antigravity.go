@@ -54,6 +54,7 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 	var client *native.Client
 	core := antigravity.New(antigravity.Config{
 		AuthMethod: "gemini-api-key",
+		Limits:     native.Limits{MaxPendingFrames: workflow.maxPendingFrames},
 		ClientFactory: func(ctx context.Context, options native.ProcessOptions) (*native.Client, error) {
 			var err error
 			run, err = mock.NewRun(ctx, mocktest.RunOptions{Connection: connection, ExecutionID: executionID})

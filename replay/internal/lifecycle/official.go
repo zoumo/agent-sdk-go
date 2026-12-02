@@ -153,8 +153,13 @@ func (r *OfficialRun) Complete(result tool.Object) error {
 	if err != nil {
 		return err
 	}
-	if pendingExecution(index) != nil {
-		return errors.New("official execution is not settled; journal retained")
+	if pending := pendingExecution(index); pending != nil {
+		if result["mode"] != "record" || result["status"] != "failed" {
+			return errors.New("official execution is not settled; journal retained")
+		}
+		if err := r.settleIncompleteRecord(pending, journal); err != nil {
+			return fmt.Errorf("official execution is not settled; journal retained: %w", err)
+		}
 	}
 	materialID := tool.Str(journal["materialId"])
 	executionID := tool.Str(journal["executionId"])

@@ -187,6 +187,12 @@ func (r *recordTransaction) settleConnection(status string) (ready, passed bool,
 }
 
 func (r *recordTransaction) fail() error {
+	return errors.Join(r.restoreFailedRecordSeed(),
+		failTransaction(r.fixture, r.fixtureDir, "record", r.execution.ExecutionID, r.overlayRoot, r.restoreRoutes),
+		removeFileIfExists(filepath.Join(r.overlayRoot, recordTargetFile)))
+}
+
+func (r *recordTransaction) restoreFailedRecordSeed() error {
 	var sourceErr error
 	seed := filepath.Join(r.artifactRoot, "history", "seed")
 	staging := filepath.Join(r.artifactRoot, "history-source")
@@ -205,9 +211,7 @@ func (r *recordTransaction) fail() error {
 	} else if !os.IsNotExist(err) {
 		sourceErr = err
 	}
-	return errors.Join(sourceErr,
-		failTransaction(r.fixture, r.fixtureDir, "record", r.execution.ExecutionID, r.overlayRoot, r.restoreRoutes),
-		removeFileIfExists(filepath.Join(r.overlayRoot, recordTargetFile)))
+	return sourceErr
 }
 
 func (r *recordTransaction) restoreRoutes() error {

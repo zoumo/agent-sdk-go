@@ -24,8 +24,8 @@ type Publication struct {
 	Target             string `json:"target"`
 }
 
-// sealExecution writes the terminal domain inventory only after every declared
-// connection has its final result. Earlier connection results remain immutable.
+// sealExecution writes the terminal domain inventory after the declared
+// connections settle. Earlier connection results remain immutable.
 func sealExecution(run *transactionContext) error {
 	index, err := readIndex(IndexPath(run.fixtureDir))
 	if err != nil {
@@ -38,6 +38,10 @@ func sealExecution(run *transactionContext) error {
 	if indexed == nil {
 		return errors.New("execution absent from index")
 	}
+	return sealExecutionOutcome(run, indexed)
+}
+
+func sealExecutionOutcome(run *transactionContext, indexed *IndexExecution) error {
 	status := indexed.Status
 	if run.publicationCommitted {
 		status = "passed"
@@ -46,6 +50,10 @@ func sealExecution(run *transactionContext) error {
 		return nil
 	}
 	for _, connection := range indexed.Connections {
+		if connection.Status == "not-started" && status == "failed" &&
+			run.execution.Command == "record" && run.execution.Artifact.OfficialOrigin != nil {
+			continue
+		}
 		var result tool.Object
 		err := tool.ReadJSON(filepath.Join(run.dir, "receipts", connection.ID+".result.json"), &result)
 		if errors.Is(err, os.ErrNotExist) {

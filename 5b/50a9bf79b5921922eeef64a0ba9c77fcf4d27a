@@ -1,0 +1,29 @@
+.github/workflows/release.yml
+  s_85a7901fa01432::t_bb53193007cb3d 51,82,86
+.github/workflows/offline-product-tests.yml
+  s_85a7901fa01432::t_bb53193007cb3d 54
+.github/workflows/ci.yml
+  s_85a7901fa01432::t_bb53193007cb3d 40,61,149
+.github/workflows/replay-package.yml
+  s_85a7901fa01432::t_bb53193007cb3d 49,53,56
+go.mod
+  s_85a7901fa01432::t_bb53193007cb3d 28,32
+go.sum
+  s_85a7901fa01432::t_54f5f04361fd0f 25-26,56-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5b50a9bf79b5921922eeef64a0ba9c77fcf4d27a",
+  "prompts": {},
+  "sessions": {
+    "s_85a7901fa01432": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2349b-b323-78b2-bec3-fb113b2eb00b",
+        "model": "auto/gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

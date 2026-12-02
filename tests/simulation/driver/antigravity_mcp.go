@@ -69,7 +69,7 @@ func (s *mcpScenario) turn(ctx context.Context, session agent.Session, stream ag
 		return errors.New("antigravity MCP: did not send the prompt")
 	}
 
-	var text strings.Builder
+	var text, resultText strings.Builder
 	var toolID string
 	var provider agent.ToolProvider
 	var mcpRequest, approvalID json.RawMessage
@@ -86,6 +86,9 @@ func (s *mcpScenario) turn(ctx context.Context, session agent.Session, stream ag
 			for _, block := range payload.Content {
 				if block.Text != nil {
 					text.WriteString(block.Text.Text)
+					if !first || mcpRequest != nil {
+						resultText.WriteString(block.Text.Text)
+					}
 				}
 			}
 		case agent.ToolCallPayload:
@@ -117,7 +120,7 @@ func (s *mcpScenario) turn(ctx context.Context, session agent.Session, stream ag
 			if payload.State == nil || *payload.State != agent.StateIdle {
 				continue
 			}
-			if payload.Error != nil || payload.StopReason != "end_turn" || strings.TrimSpace(text.String()) != antigravityMCPMarker {
+			if payload.Error != nil || payload.StopReason != "end_turn" || strings.TrimSpace(resultText.String()) != antigravityMCPMarker {
 				return fmt.Errorf("antigravity MCP: unexpected prompt result %q (%s)", text.String(), payload.StopReason)
 			}
 			if first && (mcpRequest == nil || (s.approvalRequired && approvalID == nil)) {

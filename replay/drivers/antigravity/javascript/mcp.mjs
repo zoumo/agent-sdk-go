@@ -33,6 +33,7 @@ export function applicationMCP(runtime, cwd) {
 export async function runApplicationMCP(peer, id, plan, runtime, fixture, report, expect) {
     const approvalRequired = plan.caseId === 'SDK-CASE-039';
     report.applicationToolPath = 'MCPServers';
+    let textAfterResult = '';
     const turn = await peer.prompt(id, plan.prompts[0], {
         decision: 'allow_once',
         onPermission: ({ id: requestId, params, choice }) => {
@@ -41,6 +42,11 @@ export async function runApplicationMCP(peer, id, plan, runtime, fixture, report
                 && call.rawInput?.nonce === nonce, 'permission does not identify the root MCP fixture call');
             check(runtime.replay || !existsSync(fixture.auditPath), 'MCP call reached the application before approval');
             report.approval = { requestId, sessionId: params.sessionId, toolCallId: call.toolCallId, optionId: choice.optionId };
+        },
+        onText: (text, tools) => {
+            if ([...tools.values()].some(tool => tool.name === toolName && tool.status === 'completed')) {
+                textAfterResult += text;
+            }
         },
     });
     check(turn.tools.size === 1, 'expected exactly one ACP tool call');
@@ -76,7 +82,8 @@ export async function runApplicationMCP(peer, id, plan, runtime, fixture, report
     }
     report.mcpRequest = request;
     report.toolCallId = toolId;
-    expect(turn, 'end_turn', marker);
+    expect(turn, 'end_turn');
+    check(textAfterResult.trim() === marker, 'assistant did not return the marker after the tool result');
     if (approvalRequired) {
         const followup = await peer.prompt(id, plan.prompts[1]);
         check(followup.tools.size === 0, 'follow-up unexpectedly used tools');

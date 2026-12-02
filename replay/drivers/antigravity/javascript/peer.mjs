@@ -72,6 +72,7 @@ export class Peer {
             const update = params.update;
             if (update.sessionUpdate === 'agent_message_chunk' && update.content?.type === 'text') {
                 this.#turn.text += update.content.text;
+                this.#turn.onText?.(update.content.text, this.#turn.tools);
                 if (this.#turn.cancel && !this.#turn.cancelled) {
                     this.#send({ method: 'session/cancel', params: { sessionId: this.#turn.sessionId } });
                     this.#turn.cancelled = true;

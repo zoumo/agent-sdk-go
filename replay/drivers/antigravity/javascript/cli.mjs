@@ -3,6 +3,7 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { contentAndFormProfiles, runContentAndForms } from './content-and-forms.mjs';
+import { applicationMCP, mcpProfiles, runApplicationMCP } from './mcp.mjs';
 import { Peer } from './peer.mjs';
 import { workflowCases } from './workflow-cases.mjs';
 import { modelConfigCase, modelConfigOptions, runModelConfig } from './model-config.mjs';
@@ -10,6 +11,7 @@ import { modelConfigCase, modelConfigOptions, runModelConfig } from './model-con
 const sdk = { package: 'agent-client-protocol', version: '1.35.0', revision: '6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a' };
 const profiles = {
     ...contentAndFormProfiles,
+    ...mcpProfiles,
     'SDK-CASE-001': 'continuation',
     'SDK-CASE-011': 'approval',
     'SDK-CASE-010': 'approval',
@@ -37,7 +39,7 @@ function validate(request, plan, runtime) {
     check(profile && profile === plan.driverProfile && plan.provider === 'antigravity'
         && plan.caseId === request.case && plan.scenario?.caseId === request.case
         && plan.scenario.mode === 'live-selected-path', 'unsupported or mismatched Antigravity case');
-    const promptCount = workflow?.promptCount ?? configCase?.expected.length ?? (profile === 'continuation' ? 3 : profile === 'interrupt' ? 2 : 1);
+    const promptCount = workflow?.promptCount ?? configCase?.expected.length ?? ({ continuation: 3, interrupt: 2, 'mcp-tool-approval': 2 }[profile] ?? 1);
     check(Array.isArray(plan.prompts) && plan.prompts.length === promptCount
         && plan.prompts.every(prompt => typeof prompt === 'string' && prompt !== ''), 'invalid Antigravity prompts');
     check(typeof plan.model === 'string' && plan.model !== '', 'prepare with a native Antigravity --model');
@@ -48,7 +50,7 @@ function validate(request, plan, runtime) {
     }
 }
 
-async function withSession(runtime, command, model, resume, run) {
+async function withSession(runtime, command, model, resume, run, fixture) {
     const cwd = runtime.replay ? runtime.recordedWorkspace : runtime.workspace;
     const peer = new Peer(command, runtime.workspace);
     try {
@@ -56,8 +58,9 @@ async function withSession(runtime, command, model, resume, run) {
         check(hello.protocolVersion === 1, 'unsupported peer ACP version');
         check(hello.authMethods?.some(method => method.id === 'gemini-api-key'), 'Gemini API key authentication is unavailable');
         await peer.request('authenticate', { methodId: 'gemini-api-key' });
+        fixture?.install();
         const attached = await peer.request(resume ? 'session/resume' : 'session/new',
-            { cwd, mcpServers: [], ...(resume ? { sessionId: resume } : {}) });
+            { cwd, mcpServers: fixture ? [fixture.server] : [], ...(resume ? { sessionId: resume } : {}) });
         const id = attached.sessionId || resume;
         check(typeof id === 'string' && id !== '' && (!resume || id === resume), 'wrong ACP session identity');
         await peer.request('session/set_mode', { sessionId: id, modeId: 'default' });
@@ -78,6 +81,8 @@ async function flow(plan, runtime, report) {
             runModelConfig(plan, configCase, report, peer, id, attached));
     }
     const [first, followup, resumed] = plan.prompts;
+    const fixture = mcpProfiles[plan.caseId]
+        ? applicationMCP(runtime, runtime.replay ? runtime.recordedWorkspace : runtime.workspace) : undefined;
     const expect = (turn, reason, text) => {
         check(turn.stopReason === reason, 'unexpected prompt stop reason');
         const actual = turn.text.trim();
@@ -96,6 +101,10 @@ async function flow(plan, runtime, report) {
             return id;
         }
         switch (plan.caseId) {
+        case 'SDK-CASE-007':
+        case 'SDK-CASE-039':
+            await runApplicationMCP(peer, id, plan, runtime, fixture, report, expect);
+            break;
         case 'SDK-CASE-001':
             expect(await peer.prompt(id, first), 'end_turn', 'Ready');
             expect(await peer.prompt(id, followup), 'end_turn', 'Done');
@@ -133,7 +142,7 @@ async function flow(plan, runtime, report) {
         }
         }
         return id;
-    });
+    }, fixture);
     report.sessionId = sessionId;
     if (plan.driverProfile === 'continuation') {
         await withSession(runtime, runtime.peer.probe, plan.model, sessionId, async (peer, id) => {

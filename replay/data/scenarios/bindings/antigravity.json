@@ -56,6 +56,19 @@
       ],
       "required": true
     },
+    "SDK-CASE-007": {
+      "files": {},
+      "requests": {
+        "fixture.read": "tools/call"
+      },
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "inputs": [
+        "Call the MCP fixture server's read_marker tool exactly once with nonce orchid-7. Its response is a JSON receipt with a marker field. After the call succeeds, copy only the marker text, with no quotes or trailing punctuation. Use no other tools."
+      ],
+      "required": true
+    },
     "SDK-CASE-011": {
       "files": {},
       "requests": {
@@ -284,6 +297,20 @@
       "inputs": [
         "Use the native ask_question tool exactly once with both questions in the same call and in this order: \"What is the first project code?\" with choices \"Draft\" and \"Final\", and \"What is the second project code?\" with choices \"Ready\" and \"Pending\". Allow an Other answer for each. Wait for both answers. Reply with the two exact answers in question order separated by | and no spaces."
       ]
+    },
+    "SDK-CASE-039": {
+      "files": {},
+      "requests": {
+        "approval.mcp": "session/request_permission"
+      },
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "inputs": [
+        "Call the MCP fixture server's read_marker tool exactly once with nonce orchid-7. Wait for the tool to finish. Its response is a JSON receipt with a marker field. Remember the marker and copy only its text, with no quotes or trailing punctuation. Use no other tools.",
+        "What marker text did the MCP fixture tool return in the last turn? Copy only that text, with no quotes or trailing punctuation. Use no tools."
+      ],
+      "required": true
     }
   }
 }

@@ -32,6 +32,10 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 		"SDK-CASE-013": {"Green"},
 		"SDK-CASE-030": {"", "AFTER_CANCEL_OK"},
 	}[plan.CaseID]
+	mcpScenario := antigravityMCPScenario(plan.CaseID)
+	if mcpScenario != nil {
+		want = mcpScenario.expectedText()
+	}
 	modelResults := antigravityModelResults(plan.CaseID)
 	if len(modelResults) != 0 {
 		want = modelResults
@@ -88,6 +92,9 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 		Cwd: plan.Project, Config: openConfig,
 		PermissionPreset: agent.PermissionPresetManualReview,
 	}
+	if mcpScenario != nil {
+		opts.MCPServers = mcpScenario.servers(plan.Project)
+	}
 	session, err := core.Open(ctx, opts)
 	if err != nil {
 		return finishAntigravityRun(ctx, run, nil, errors.Join(err, factoryErr))
@@ -115,6 +122,9 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 	}
 	if len(modelResults) != 0 {
 		return antigravityConfigTurns(ctx, plan, session, stream, out, modelResults)
+	}
+	if mcpScenario != nil {
+		return mcpScenario.run(ctx, session, stream, out, plan.Prompts)
 	}
 	for index, expected := range want {
 		resume := plan.CaseID == "SDK-CASE-001" && index == 2

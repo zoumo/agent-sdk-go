@@ -93,6 +93,7 @@ export class Peer {
                     this.#turn.onProgress = undefined;
                     onProgress();
                 }
+                this.#turn.onText?.(update.content.text, this.#turn.tools);
                 if (this.#turn.cancel && !this.#turn.cancelled) {
                     this.#send({ method: 'session/cancel', params: { sessionId: this.#turn.sessionId } });
                     this.#turn.cancelled = true;
@@ -114,6 +115,7 @@ export class Peer {
             if (turn.checkPermission) turn.checkPermission(params.toolCall);
             const choice = params.options.find(option => option.kind === turn.decision);
             if (!choice) throw new Error('recorded permission menu omits ' + turn.decision);
+            turn.onPermission?.({ id, params, choice });
             this.#send({ id, result: { outcome: { outcome: 'selected', optionId: choice.optionId } } });
         } else if (method === 'elicitation/create' && turn.answerForm) {
             const content = turn.answerForm(params);

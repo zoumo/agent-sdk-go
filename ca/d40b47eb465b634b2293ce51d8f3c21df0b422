@@ -1,0 +1,19 @@
+replay/data/scenarios/bindings/antigravity.json
+  s_b1b5814445edae::t_9f5cf17b8094f5 34,44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cad40b47eb465b634b2293ce51d8f3c21df0b422",
+  "prompts": {},
+  "sessions": {
+    "s_b1b5814445edae": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2385c-7191-7d11-b204-9e0396107129",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

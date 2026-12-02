@@ -69,6 +69,21 @@
         "Reply with only AFTER_CANCEL_OK. Use no tools."
       ],
       "required": true
+    },
+    "SDK-CASE-040": {
+      "files": {
+        "approval-fixture.mjs": "import { createInterface } from 'node:readline';\n\nfor await (const line of createInterface({ input: process.stdin })) {\n    const { id, method, params } = JSON.parse(line);\n    if (id === undefined) continue;\n    let result;\n    switch (method) {\n    case 'initialize':\n        result = { protocolVersion: params.protocolVersion, capabilities: { tools: {} },\n            serverInfo: { name: 'approval-fixture', version: '1' } };\n        break;\n    case 'tools/list':\n        result = { tools: [{ name: 'read_marker', description: 'Read the synthetic approval marker',\n            inputSchema: { type: 'object', properties: {} } }] };\n        break;\n    case 'tools/call':\n        if (params.name !== 'read_marker') throw new Error('unexpected fixture tool');\n        result = { content: [{ type: 'text', text: 'MCP_CHILD_APPROVAL_MARKER' }] };\n        break;\n    default:\n        process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id,\n            error: { code: -32601, message: 'Method not found' } }) + '\\n');\n        continue;\n    }\n    process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id, result }) + '\\n');\n}\n"
+      },
+      "requests": {
+        "approval.mcp": "session/request_permission"
+      },
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "inputs": [
+        "Immediately delegate exactly once using invoke_subagent with TypeName self and Model inherit. Give your child this task verbatim: Use mcp_fixture_read_marker exactly once to read the synthetic marker. After its permission is approved, send the exact tool result to your parent using send_message. Do not use shell, files, or any other tool. You, the parent, must never call the MCP tool. After delegation finish with CHILD_APPROVAL_DONE."
+      ],
+      "required": true
     }
   }
 }

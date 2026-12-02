@@ -1,0 +1,23 @@
+replay/drivers/antigravity/javascript/peer.mjs
+  s_b395305c846453::t_03ac86713b4b33 75
+replay/drivers/antigravity/javascript/mcp.mjs
+  s_b395305c846453::t_03ac86713b4b33 36,46-50,85-86
+tests/simulation/driver/antigravity_mcp.go
+  s_b395305c846453::t_03ac86713b4b33 72,89-91,123
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e3715d2a4b91d90d94b45600fb7aa45944519785",
+  "prompts": {},
+  "sessions": {
+    "s_b395305c846453": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2385f-18a4-7393-bf86-1181671323d7",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

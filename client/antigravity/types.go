@@ -13,6 +13,7 @@ var (
 	ErrFrameTooLarge        = errors.New("antigravity: ACP frame exceeds byte limit")
 	ErrInboundOverflow      = errors.New("antigravity: inbound ACP backlog exceeds limit")
 	ErrTooManyCalls         = errors.New("antigravity: too many outstanding calls")
+	ErrCancelOutcomeUnknown = errors.New("antigravity: cancellation write outcome unknown")
 	ErrSessionAlreadyOpened = errors.New("antigravity: connection already used to open a session")
 	ErrInteractionResolved  = errors.New("antigravity: interaction already resolved")
 	ErrProcess              = errors.New("antigravity: ACP subprocess failed")

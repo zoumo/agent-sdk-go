@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
@@ -193,6 +194,60 @@ func TestQueuedCancelSettlesOnClose(t *testing.T) {
 	require.NoError(t, client.Close())
 	require.ErrorIs(t, await(t, ctx, interrupted).err, ErrClosed)
 	require.ErrorIs(t, await(t, ctx, prompt).err, ErrClosed)
+}
+
+func TestCancelDuringBlockedWrite(t *testing.T) {
+	for _, writing := range []bool{false, true} {
+		t.Run(fmt.Sprintf("writing=%t", writing), func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				frames := newGatedFrames()
+				client, err := Connect(frames, ConnectionOptions{Limits: Limits{MaxPendingFrames: 1}})
+				require.NoError(t, err)
+				defer client.Close()
+				ctx := t.Context()
+				if !writing {
+					async(func() (PromptResponse, error) {
+						return client.Prompt(ctx, testSession, []ContentBlock{{Type: "text", Text: "first"}}, PromptOptions{})
+					})
+					var prompt testRPC
+					require.NoError(t, json.Unmarshal(await(t, ctx, frames.out), &prompt))
+					require.Equal(t, "session/prompt", prompt.Method)
+				}
+				cancelCtx, cancel := context.WithCancel(ctx)
+				defer cancel()
+				result := async(func() (<-chan error, error) {
+					return client.CancelSessionWithCompletion(cancelCtx, testSession)
+				})
+				if writing {
+					var notification testRPC
+					require.NoError(t, json.Unmarshal(await(t, ctx, frames.out), &notification))
+					require.Equal(t, sessionCancelMethod, notification.Method)
+				}
+				synctest.Wait()
+				cancel()
+				synctest.Wait()
+				require.Len(t, result, 1, "caller should return before the writer is released")
+				got := await(t, ctx, result)
+				require.ErrorIs(t, got.err, context.Canceled)
+				close(frames.ack)
+				if writing {
+					require.ErrorIs(t, got.err, ErrCancelOutcomeUnknown)
+					require.NoError(t, await(t, ctx, got.result))
+					return
+				}
+				require.NotErrorIs(t, got.err, ErrCancelOutcomeUnknown)
+				require.Nil(t, got.result)
+				retry := async(func() (struct{}, error) {
+					return struct{}{}, client.CancelSession(ctx, "next-session")
+				})
+				var notification testRPC
+				require.NoError(t, json.Unmarshal(await(t, ctx, frames.out), &notification))
+				require.Equal(t, sessionCancelMethod, notification.Method)
+				assert.JSONEq(t, `{"sessionId":"next-session"}`, string(notification.Params))
+				require.NoError(t, await(t, ctx, retry).err)
+			})
+		})
+	}
 }
 
 func TestFinalResponseSurvivesPeerEOF(t *testing.T) {

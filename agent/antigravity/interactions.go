@@ -1,7 +1,6 @@
 package antigravity
 
 import (
-	"bytes"
 	"cmp"
 	"context"
 	"encoding/json"
@@ -45,7 +44,7 @@ func (s *session) projectPermission(request *native.PermissionRequest, raw json.
 		})
 		entry.options[option.ID] = true
 	}
-	if request.SessionID != s.ID() || !bytes.Equal(raw, request.Raw) || payload.Validate() != nil {
+	if request.SessionID != s.ID() || payload.Validate() != nil {
 		entry.cancel()
 		return s.unmapped(raw)
 	}
@@ -55,7 +54,7 @@ func (s *session) projectPermission(request *native.PermissionRequest, raw json.
 func (s *session) projectForm(request *native.ElicitationRequest, raw json.RawMessage) error {
 	entry := &interaction{kind: agent.InteractionForm, form: request}
 	payload := agent.InteractionRequest{Kind: entry.kind, Message: request.Message}
-	if request.SessionID != s.ID() || !bytes.Equal(raw, request.Raw) ||
+	if request.SessionID != s.ID() ||
 		decodeJSON(request.RequestedSchema, &payload.RequestedSchema) != nil || payload.Validate() != nil {
 		entry.cancel()
 		return s.unmapped(raw)
@@ -65,8 +64,8 @@ func (s *session) projectForm(request *native.ElicitationRequest, raw json.RawMe
 
 func (s *session) registerInteraction(entry *interaction, request agent.InteractionRequest, raw json.RawMessage) error {
 	s.mu.Lock()
+	defer s.mu.Unlock()
 	if s.closed {
-		s.mu.Unlock()
 		entry.cancel()
 		return nil
 	}
@@ -76,19 +75,20 @@ func (s *session) registerInteraction(entry *interaction, request agent.Interact
 		s.prompts[s.writing] = true
 	}
 	if s.workID == "" {
-		s.mu.Unlock()
 		entry.cancel()
 		return s.unmapped(raw)
 	}
+	if s.workID == s.cancelledWork {
+		entry.cancel()
+		return nil
+	}
 	ref, sequence, err := s.ledger.Allocate()
 	if err != nil {
-		s.mu.Unlock()
 		entry.cancel()
 		return err
 	}
 	entry.ref, entry.sequence, entry.workID = ref, sequence, s.workID
 	s.interactions[ref] = entry
-	s.mu.Unlock()
 	return s.publish(agent.InteractionRequestedPayload{Interaction: ref, Request: request, Blocking: true}, raw)
 }
 
@@ -147,6 +147,12 @@ func (s *session) admitAnswer(ctx context.Context, ref agent.InteractionRef, ans
 	entry := s.interactions[ref]
 	if entry == nil || entry.workID != s.workID || entry.slot.State() != interactionledger.Pending {
 		return nil, interactionNotPending(nil)
+	}
+	if s.interrupting {
+		return nil, &agent.Error{
+			Code: agent.ErrorFailedPrecondition, Reason: "session_write_in_progress",
+			Message: "an Antigravity interrupt write is in progress",
+		}
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -277,9 +283,13 @@ func interactionsBySequence(a, b *interaction) int {
 func (s *session) expireInteractions(reason string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	return s.expireInteractionsLocked(reason)
+}
+
+func (s *session) expireInteractionsLocked(reason string) error {
 	var expired []*interaction
 	for ref, entry := range s.interactions {
-		if entry.workID != s.workID && entry.slot.State() != interactionledger.Answering {
+		if (entry.workID != s.workID || entry.workID == s.cancelledWork) && entry.slot.State() != interactionledger.Answering {
 			delete(s.interactions, ref)
 			expired = append(expired, entry)
 		}

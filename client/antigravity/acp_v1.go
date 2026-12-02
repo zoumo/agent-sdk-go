@@ -76,25 +76,47 @@ func (p *acpV1) call(ctx context.Context, method string, params any, receipt *Re
 	return p.result(ctx, err, receipt.Raw, result)
 }
 
-func (p *acpV1) cancel(ctx context.Context, id string) error {
-	token, call, err := p.wire.begin(schema.AgentMethodsSessionCancel)
-	if err != nil {
-		return err
+const sessionCancelMethod = schema.AgentMethodsSessionCancel
+
+func (p *acpV1) cancel(ctx context.Context, id string) (<-chan error, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
-	err = p.conn.ExtNotification(ctx, token, &schema.CancelNotification{SessionID: schema.SessionID(id)})
+	token, call, err := p.wire.begin(sessionCancelMethod)
 	if err != nil {
-		_, _ = p.wire.finish(token, call)
-		return p.result(ctx, err, nil, nil)
+		return nil, err
 	}
+	completed := make(chan error, 1)
+	go func() {
+		err := p.conn.ExtNotification(ctx, token, &schema.CancelNotification{SessionID: schema.SessionID(id)})
+		if err == nil {
+			select {
+			case <-call.ready:
+			case <-p.wire.ctx.Done():
+			case <-ctx.Done():
+			}
+		}
+		sent, _ := p.wire.finish(token, call)
+		if sent {
+			completed <- nil
+		} else {
+			completed <- p.result(ctx, err, nil, nil)
+		}
+	}()
 	select {
-	case <-call.ready:
-	case <-p.wire.ctx.Done():
+	case err := <-completed:
+		return nil, err
+	case <-ctx.Done():
+		select {
+		case err := <-completed:
+			return nil, err
+		default:
+		}
+		if p.wire.abandonUnclaimed(call) {
+			return nil, ctx.Err()
+		}
+		return completed, errors.Join(ErrCancelOutcomeUnknown, ctx.Err())
 	}
-	sent, _ := p.wire.finish(token, call)
-	if !sent {
-		return context.Cause(p.wire.ctx)
-	}
-	return nil
 }
 
 func (p *acpV1) result(ctx context.Context, callErr error, raw json.RawMessage, result any) error {

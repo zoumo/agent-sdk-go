@@ -29,6 +29,7 @@ type Transport interface {
 // Limits bounds a single frame and each inbound backlog for dispatch,
 // RPC responses, and event delivery. Zero selects defaults of 8 MiB, 128
 // frames, and 32 MiB. MaxPendingFrames also caps outstanding calls.
+// Session cancellation notifications have a separate allowance.
 type Limits struct {
 	MaxFrameBytes    int
 	MaxPendingFrames int
@@ -174,6 +175,7 @@ type wireCall struct {
 	id            string
 	ready         chan struct{}
 	claimed       bool
+	abandoned     bool
 	sent          bool
 	response      json.RawMessage
 	observationID string
@@ -184,6 +186,7 @@ const (
 	localPromptToken    = "antigravity.local.call"
 	localPromptResponse = "antigravity.local/prompt-response"
 	cancelRequestMethod = "$/cancel_request"
+	maxPendingCancels   = 2
 )
 
 type wireTransport struct {
@@ -208,6 +211,7 @@ type wireTransport struct {
 	inByID     map[string]string
 	outByToken map[string]*wireCall
 	outByID    map[string]*wireCall
+	numCancels int
 }
 
 func newWireTransport(wire acp.Transport, limits Limits, closeEndpoint func() error) *wireTransport {
@@ -381,7 +385,12 @@ func (t *wireTransport) begin(method string) (string, *wireCall, error) {
 	if cause := context.Cause(t.ctx); cause != nil {
 		return "", nil, cause
 	}
-	if len(t.outByToken) >= t.limits.MaxPendingFrames {
+	if method == sessionCancelMethod {
+		if t.numCancels >= maxPendingCancels {
+			return "", nil, ErrTooManyCalls
+		}
+		t.numCancels++
+	} else if len(t.outByToken)-t.numCancels >= t.limits.MaxPendingFrames {
 		return "", nil, ErrTooManyCalls
 	}
 	t.nextOut++
@@ -391,10 +400,27 @@ func (t *wireTransport) begin(method string) (string, *wireCall, error) {
 	return token, call, nil
 }
 
+func (t *wireTransport) abandonUnclaimed(call *wireCall) bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if call.claimed {
+		return false
+	}
+	call.abandoned = true
+	return true
+}
+
+func (t *wireTransport) releaseCall(token string, call *wireCall) {
+	delete(t.outByToken, token)
+	if call.method == sessionCancelMethod {
+		t.numCancels--
+	}
+}
+
 func (t *wireTransport) finish(token string, call *wireCall) (bool, json.RawMessage) {
 	t.mu.Lock()
 	if !call.claimed {
-		delete(t.outByToken, token)
+		t.releaseCall(token, call)
 		t.mu.Unlock()
 		return false, nil
 	}
@@ -404,7 +430,7 @@ func (t *wireTransport) finish(token string, call *wireCall) (bool, json.RawMess
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	delete(t.outByID, call.id)
-	delete(t.outByToken, token)
+	t.releaseCall(token, call)
 	if call.response != nil {
 		t.responses.remove(len(call.response))
 	}
@@ -449,7 +475,7 @@ func (t *wireTransport) WriteMessage(ctx context.Context, frame jsontext.Value) 
 
 	t.mu.Lock()
 	call := t.outByToken[token]
-	if call == nil {
+	if call == nil || call.abandoned {
 		t.mu.Unlock()
 		return nil // the originator canceled before the write began
 	}

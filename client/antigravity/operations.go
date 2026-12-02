@@ -202,6 +202,14 @@ func (c *Client) SetSessionConfigOption(ctx context.Context, id, configID, value
 
 // CancelSession writes session/cancel for the active work.
 func (c *Client) CancelSession(ctx context.Context, id string) error {
+	_, err := c.CancelSessionWithCompletion(ctx, id)
+	return err
+}
+
+// CancelSessionWithCompletion writes session/cancel for the active work.
+// When the caller context ends during a write, it returns ErrCancelOutcomeUnknown
+// and a channel that yields the eventual write result once.
+func (c *Client) CancelSessionWithCompletion(ctx context.Context, id string) (<-chan error, error) {
 	return c.protocol.cancel(ctx, id)
 }
 

@@ -286,4 +286,35 @@ func TestOpenOptionsReachWireAndCredentialsStayPrivate(t *testing.T) {
 	assert.Equal(t, "echo [redacted]", nativeErr.Message)
 	assert.NotContains(t, string(nativeErr.Data), secretEnv)
 	assert.NotContains(t, string(nativeErr.Raw), apiKey)
+
+	_, err = session.StartOrSteer(ctx, textInput("ask for approval"))
+	require.NoError(t, err)
+	launch.peer.next(t, ctx, "session/prompt")
+	title := "Run tool with " + secretEnv
+	launch.peer.request(t, "permission", "session/request_permission", map[string]any{
+		"sessionId": sessionID,
+		"toolCall":  map[string]string{"toolCallId": "tool", "title": title},
+		"options":   []map[string]string{{"optionId": "allow", "name": "Allow", "kind": "allow_once"}},
+	})
+	event = nextEvent(t, ctx, stream, agent.EventInteractionRequested)
+	permission := event.Payload.(agent.InteractionRequestedPayload)
+	assert.Equal(t, title, permission.Request.Title)
+	assert.NotContains(t, string(event.Native), secretEnv)
+	_, err = session.Answer(ctx, permission.Interaction, agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "allow"})
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"outcome":{"outcome":"selected","optionId":"allow"}}`, string(launch.peer.next(t, ctx, "").Result))
+	nextEvent(t, ctx, stream, agent.EventInteractionClosed)
+
+	message := "Confirm " + apiKey
+	launch.peer.request(t, "form", "elicitation/create", map[string]any{
+		"sessionId": sessionID, "mode": "form", "message": message,
+		"requestedSchema": map[string]any{"type": "object", "properties": map[string]any{}},
+	})
+	event = nextEvent(t, ctx, stream, agent.EventInteractionRequested)
+	form := event.Payload.(agent.InteractionRequestedPayload)
+	assert.Equal(t, message, form.Request.Message)
+	assert.NotContains(t, string(event.Native), apiKey)
+	_, err = session.Answer(ctx, form.Interaction, agent.FormAnswer{Outcome: agent.FormDecline})
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"action":"decline"}`, string(launch.peer.next(t, ctx, "").Result))
 }

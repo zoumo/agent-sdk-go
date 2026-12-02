@@ -307,35 +307,102 @@ func TestSteerInterruptAndClose(t *testing.T) {
 	assert.Equal(t, agent.ErrorClosed, agent.CodeOf(err))
 }
 
-type blockedSteerWriter struct {
+func TestInterruptCancelsPendingAndLateInteractions(t *testing.T) {
+	s, p, ctx := runningSession(t)
+	stream, err := s.Events()
+	require.NoError(t, err)
+	input, err := s.StartOrSteer(ctx, textInput("ask questions"))
+	require.NoError(t, err)
+	prompt := p.next(t, ctx, "session/prompt")
+
+	p.request(t, "permission", "session/request_permission", map[string]any{
+		"sessionId": sessionID,
+		"toolCall":  map[string]string{"toolCallId": "tool", "title": "Run command"},
+		"options":   []map[string]string{{"optionId": "allow", "name": "Allow", "kind": "allow_once"}},
+	})
+	permission := nextEvent(t, ctx, stream, agent.EventInteractionRequested).Payload.(agent.InteractionRequestedPayload)
+	formParams := map[string]any{
+		"sessionId": sessionID, "mode": "form", "message": "Question",
+		"requestedSchema": map[string]any{"type": "object", "properties": map[string]any{}},
+	}
+	p.request(t, "form", "elicitation/create", formParams)
+	form := nextEvent(t, ctx, stream, agent.EventInteractionRequested).Payload.(agent.InteractionRequestedPayload)
+
+	receipt, err := s.Interrupt(ctx, agent.InterruptOptions{})
+	require.NoError(t, err)
+	assert.Equal(t, agent.InterruptAcknowledged, receipt.Result)
+	assert.Equal(t, input.Submission, receipt.Target)
+	p.next(t, ctx, "session/cancel")
+	replies := make(map[string]string)
+	for range 2 {
+		reply := p.next(t, ctx, "")
+		replies[string(reply.ID)] = string(reply.Result)
+	}
+	assert.JSONEq(t, `{"outcome":{"outcome":"`+string(agent.PermissionCancelled)+`"}}`, replies[`"permission"`])
+	assert.JSONEq(t, `{"action":"cancel"}`, replies[`"form"`])
+	for _, ref := range []agent.InteractionRef{permission.Interaction, form.Interaction} {
+		closed := nextEvent(t, ctx, stream, agent.EventInteractionClosed).Payload.(agent.InteractionClosedPayload)
+		assert.Equal(t, ref, closed.Interaction)
+		assert.Equal(t, agent.InteractionExpired, closed.Outcome)
+	}
+	_, err = s.Answer(ctx, permission.Interaction, agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "allow"})
+	assert.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
+	_, err = s.Answer(ctx, form.Interaction, agent.FormAnswer{Outcome: agent.FormCancel})
+	assert.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
+
+	repeated, err := s.Interrupt(ctx, agent.InterruptOptions{})
+	require.NoError(t, err)
+	assert.Equal(t, receipt, repeated)
+	p.request(t, "late-form", "elicitation/create", formParams)
+	late := p.next(t, ctx, "")
+	assert.Equal(t, `"late-form"`, string(late.ID))
+	assert.JSONEq(t, `{"action":"cancel"}`, string(late.Result))
+	p.reply(t, prompt, map[string]any{"stopReason": string(agent.PermissionCancelled)})
+	nextEvent(t, ctx, stream, agent.EventSessionStateUpdate)
+	_, err = s.StartOrSteer(ctx, textInput("new work"))
+	require.NoError(t, err)
+	p.next(t, ctx, "session/prompt")
+	p.request(t, "new-form", "elicitation/create", formParams)
+	nextEvent(t, ctx, stream, agent.EventInteractionRequested)
+}
+
+type blockedSessionWriter struct {
 	net.Conn
-	prompts atomic.Int32
+	match   string
+	blockAt int32
+	writes  atomic.Int32
 	entered chan struct{}
+	release chan struct{}
 	closed  chan struct{}
 	once    sync.Once
 }
 
-func (w *blockedSteerWriter) Write(data []byte) (int, error) {
-	if bytes.Contains(data, []byte(`"method":"session/prompt"`)) && w.prompts.Add(1) == 2 {
+func (w *blockedSessionWriter) Write(data []byte) (int, error) {
+	if bytes.Contains(data, []byte(w.match)) && w.writes.Add(1) == w.blockAt {
 		close(w.entered)
-		<-w.closed
-		return 0, net.ErrClosed
+		select {
+		case <-w.release:
+		case <-w.closed:
+			return 0, net.ErrClosed
+		}
 	}
 	return w.Conn.Write(data)
 }
 
-func (w *blockedSteerWriter) Close() error {
+func (w *blockedSessionWriter) Close() error {
 	w.once.Do(func() { close(w.closed) })
 	return w.Conn.Close()
 }
 
-func TestBlockedSteerRacesWithInterruptAndClose(t *testing.T) {
+func blockedWriterSession(t *testing.T, method string, blockAt int32) (*adapter.Core, agent.Session, *peer, *blockedSessionWriter, context.Context) {
+	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
-	defer cancel()
+	t.Cleanup(cancel)
 	local, remote := net.Pipe()
 	t.Cleanup(func() { _ = remote.Close() })
-	w := &blockedSteerWriter{
-		Conn: local, entered: make(chan struct{}), closed: make(chan struct{}),
+	w := &blockedSessionWriter{
+		Conn: local, match: `"method":"` + method + `"`, blockAt: blockAt,
+		entered: make(chan struct{}), release: make(chan struct{}), closed: make(chan struct{}),
 	}
 	core := adapter.New(adapter.Config{ClientFactory: func(_ context.Context, opts native.ProcessOptions) (*native.Client, error) {
 		return native.Attach(w, local, opts.ConnectionOptions)
@@ -343,12 +410,67 @@ func TestBlockedSteerRacesWithInterruptAndClose(t *testing.T) {
 	peer := startPeer(remote, false)
 	_, err := core.Start(ctx)
 	require.NoError(t, err)
+	t.Cleanup(func() { _ = core.Stop(context.Background()) })
 	s, err := core.Open(ctx, agent.OpenOptions{Cwd: t.TempDir()})
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = s.Close(context.Background()) })
 	peer.next(t, ctx, "initialize")
 	peer.next(t, ctx, "session/new")
+	return core, s, peer, w, ctx
+}
+
+func TestInterruptedWriteHoldsNewWorkUntilSettled(t *testing.T) {
+	_, s, peer, writer, ctx := blockedWriterSession(t, "session/cancel", 1)
+	stream, err := s.Events()
+	require.NoError(t, err)
 	_, err = s.StartOrSteer(ctx, textInput("first"))
+	require.NoError(t, err)
+	peer.next(t, ctx, "session/prompt")
+	peer.request(t, "form", "elicitation/create", map[string]any{
+		"sessionId": sessionID, "mode": "form", "message": "Question",
+		"requestedSchema": map[string]any{"type": "object", "properties": map[string]any{}},
+	})
+	form := nextEvent(t, ctx, stream, agent.EventInteractionRequested).Payload.(agent.InteractionRequestedPayload)
+
+	interruptCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	result := make(chan error, 1)
+	go func() {
+		_, err := s.Interrupt(interruptCtx, agent.InterruptOptions{})
+		result <- err
+	}()
+	select {
+	case <-writer.entered:
+	case <-ctx.Done():
+		require.NoError(t, ctx.Err(), "interrupt did not reach the writer")
+	}
+	cancel()
+	select {
+	case err := <-result:
+		assert.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(err))
+		assert.ErrorIs(t, err, context.Canceled)
+	case <-ctx.Done():
+		require.NoError(t, ctx.Err(), "interrupt did not return")
+	}
+	blocked, err := s.StartOrSteer(ctx, textInput("too early"))
+	require.NoError(t, err)
+	assert.Equal(t, agent.InputNotApplied, blocked.Result)
+
+	close(writer.release)
+	peer.next(t, ctx, "session/cancel")
+	reply := peer.next(t, ctx, "")
+	assert.JSONEq(t, `{"action":"cancel"}`, string(reply.Result))
+	closed := nextEvent(t, ctx, stream, agent.EventInteractionClosed).Payload.(agent.InteractionClosedPayload)
+	assert.Equal(t, form.Interaction, closed.Interaction)
+	next, err := s.StartOrSteer(ctx, textInput("after the cancel write"))
+	require.NoError(t, err)
+	assert.Equal(t, agent.InputAppliedBestEffort, next.Result)
+	peer.next(t, ctx, "session/prompt")
+}
+
+func TestBlockedSteerRacesWithInterruptAndClose(t *testing.T) {
+	core, s, peer, writer, ctx := blockedWriterSession(t, "session/prompt", 2)
+	_, err := s.StartOrSteer(ctx, textInput("first"))
 	require.NoError(t, err)
 	peer.next(t, ctx, "session/prompt")
 
@@ -362,7 +484,7 @@ func TestBlockedSteerRacesWithInterruptAndClose(t *testing.T) {
 		steer <- result{receipt, err}
 	}()
 	select {
-	case <-w.entered:
+	case <-writer.entered:
 	case <-ctx.Done():
 		require.NoError(t, ctx.Err(), "steer did not reach the writer")
 	}

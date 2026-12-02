@@ -22,13 +22,14 @@ type session struct {
 	redact   redactor
 	ledger   *interactionledger.Ledger
 
-	mu           sync.Mutex
-	closed       bool
-	writing      string
-	interrupting bool
-	workID       string
-	prompts      map[string]bool
-	interactions map[agent.InteractionRef]*interaction
+	mu            sync.Mutex
+	closed        bool
+	writing       string
+	interrupting  bool
+	workID        string
+	cancelledWork string
+	prompts       map[string]bool
+	interactions  map[agent.InteractionRef]*interaction
 
 	// Only the observation goroutine projects message and tool identity.
 	messageKind string
@@ -115,14 +116,16 @@ func (s *session) StartOrSteer(ctx context.Context, input agent.Input) (agent.In
 		s.mu.Unlock()
 		return notApplied, nil
 	}
+	previouslyCancelled := s.cancelledWork
 	s.writing = id
+	s.cancelledWork = ""
 	s.prompts[id] = false
 	s.mu.Unlock()
 
 	// The native client transfers admitted prompts to its lifetime. The call
 	// returns on confirmed write, even if native work is still in progress.
 	written := make(chan error, 1)
-	go s.prompt(ctx, id, blocks, written)
+	go s.prompt(ctx, id, previouslyCancelled, blocks, written)
 	if err := <-written; err != nil {
 		return notApplied, err
 	}
@@ -132,7 +135,7 @@ func (s *session) StartOrSteer(ctx context.Context, input agent.Input) (agent.In
 	}, nil
 }
 
-func (s *session) prompt(ctx context.Context, id string, blocks []native.ContentBlock, written chan<- error) {
+func (s *session) prompt(ctx context.Context, id, previouslyCancelled string, blocks []native.ContentBlock, written chan<- error) {
 	response, err := s.client.Prompt(ctx, s.ID(), blocks, native.PromptOptions{
 		ObservationID: id,
 		OnSent: func() {
@@ -156,6 +159,9 @@ func (s *session) prompt(ctx context.Context, id string, blocks []native.Content
 	s.mu.Lock()
 	if s.writing == id {
 		s.writing = ""
+	}
+	if s.cancelledWork == "" && s.workID == previouslyCancelled {
+		s.cancelledWork = previouslyCancelled
 	}
 	delete(s.prompts, id)
 	s.mu.Unlock()
@@ -199,6 +205,9 @@ func (s *session) Interrupt(ctx context.Context, _ agent.InterruptOptions) (agen
 	case target == "":
 		s.mu.Unlock()
 		return agent.InterruptReceipt{Result: agent.InterruptNoActiveWork}, nil
+	case s.cancelledWork == target:
+		s.mu.Unlock()
+		return agent.InterruptReceipt{Target: target, Result: agent.InterruptAcknowledged}, nil
 	case s.interrupting:
 		s.mu.Unlock()
 		return agent.InterruptReceipt{Target: target}, &agent.Error{
@@ -209,14 +218,26 @@ func (s *session) Interrupt(ctx context.Context, _ agent.InterruptOptions) (agen
 	s.interrupting = true
 	s.mu.Unlock()
 
-	err := s.client.CancelSession(ctx, s.ID())
-	s.mu.Lock()
-	s.interrupting = false
-	s.mu.Unlock()
-	if err != nil {
+	completed, err := s.client.CancelSessionWithCompletion(ctx, s.ID())
+	if completed != nil {
+		go func() { _ = s.finishInterrupt(<-completed) }()
+		return agent.InterruptReceipt{Target: target}, operationError("interrupt", true, err, s.redact)
+	}
+	if err := s.finishInterrupt(err); err != nil {
 		return agent.InterruptReceipt{Target: target}, operationError("interrupt", false, err, s.redact)
 	}
 	return agent.InterruptReceipt{Target: target, Result: agent.InterruptAcknowledged}, nil
+}
+
+func (s *session) finishInterrupt(err error) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.interrupting = false
+	if err != nil || s.closed {
+		return err
+	}
+	s.cancelledWork = s.workID
+	return s.expireInteractionsLocked("work_interrupted")
 }
 
 func (s *session) SetConfig(ctx context.Context, change agent.ConfigChange) (agent.ConfigReceipt, error) {

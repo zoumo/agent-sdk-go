@@ -1,0 +1,30 @@
+tests/simulation/session.go
+  s_f40fafd2815e96::t_11c05d8ccef494 256-261,343,373-379
+  s_5716c04e46011d::t_3170412bb06fa6 380-381
+tests/simulation/material_test.go
+  s_f40fafd2815e96::t_b656f791f8cf04 60-80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3f730f0eb2ab377ce4d3cf91c25cfccd24537821",
+  "prompts": {},
+  "sessions": {
+    "s_5716c04e46011d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23861-9670-7240-ba9d-3ae52ad3283b",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_f40fafd2815e96": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23865-000e-7081-8071-9965fb1537ce",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

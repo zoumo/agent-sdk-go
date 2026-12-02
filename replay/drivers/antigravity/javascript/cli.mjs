@@ -4,6 +4,8 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { contentAndFormProfiles, runContentAndForms } from './content-and-forms.mjs';
 import { applicationMCP, mcpProfiles, runApplicationMCP } from './mcp.mjs';
+import { fileApprovalCases, runFileApproval } from './file-approvals.mjs';
+import { runHeldFileApproval } from './held-file-approval.mjs';
 import { Peer } from './peer.mjs';
 import { workflowCases } from './workflow-cases.mjs';
 import { modelConfigCase, modelConfigOptions, runModelConfig } from './model-config.mjs';
@@ -12,9 +14,11 @@ const sdk = { package: 'agent-client-protocol', version: '1.35.0', revision: '6b
 const profiles = {
     ...contentAndFormProfiles,
     ...mcpProfiles,
+    ...fileApprovalCases,
     'SDK-CASE-001': 'continuation',
     'SDK-CASE-011': 'approval',
     'SDK-CASE-010': 'approval',
+    'SDK-CASE-012': 'deferred-approval',
     'SDK-CASE-013': 'questions',
     'SDK-CASE-030': 'interrupt',
     'SDK-CASE-040': 'mcp-tool-approval',
@@ -136,6 +140,10 @@ async function flow(plan, runtime, report) {
             await workflow.run({ peer, id, plan, runtime, report, expect, check });
             return id;
         }
+        if (Object.hasOwn(fileApprovalCases, plan.caseId)) {
+            await runFileApproval(plan.caseId, peer, id, first, runtime, report);
+            return id;
+        }
         switch (plan.caseId) {
         case 'SDK-CASE-007':
         case 'SDK-CASE-039':
@@ -162,6 +170,9 @@ async function flow(plan, runtime, report) {
             report.toolStatuses = [...turn.tools.values()].map(tool => tool.status);
             break;
         }
+        case 'SDK-CASE-012':
+            await runHeldFileApproval(peer, id, first, runtime, report);
+            break;
         case 'SDK-CASE-013': {
             const turn = await peer.prompt(id, first, { answer: 'Green' });
             expect(turn, 'end_turn', 'Green');

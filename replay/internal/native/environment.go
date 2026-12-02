@@ -244,6 +244,9 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 				return err
 			}
 		}
+		if err := prepareAntigravityFileApproval(root, tool.Str(plan["caseId"])); err != nil {
+			return err
+		}
 		plan["modelBackend"] = "google"
 		if endpoint := env["GOOGLE_GEMINI_BASE_URL"]; endpoint != "" {
 			parsed, err := url.Parse(endpoint)

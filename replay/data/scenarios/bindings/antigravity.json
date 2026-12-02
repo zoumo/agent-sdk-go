@@ -31,7 +31,7 @@
     },
     "SDK-CASE-006": {
       "files": {
-        "read-marker.txt": "FIXTURE-3f4e7bc9c8068eb1ae864d7a\n"
+        "read-marker.txt": "FIXTURE-3f4e7bc9c8068eb1ae864d7a"
       },
       "requests": {
         "fixture.read": "read_file",
@@ -41,7 +41,7 @@
       "configuration": {},
       "progressBarrier": null,
       "inputs": [
-        "Use the native read_file tool on read-marker.txt in the current workspace. Use the native write_file tool to create written-marker.txt in the same workspace with exactly the line you read followed by a newline. Use no other tools. After both tools complete, reply only with the line you read."
+        "Use the native read_file tool on read-marker.txt in the current workspace. Then use the native write_file tool to create written-marker.txt in the same workspace containing only the exact marker you read, with no added whitespace or newline. Use no other tools. After both tools complete, reply with only the marker."
       ],
       "required": true
     },

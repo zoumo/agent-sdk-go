@@ -18,6 +18,7 @@ export class Peer {
     #turn;
     #observing;
     #closing = false;
+    #load;
 
     constructor(command, cwd) {
         this.#child = spawn(command.command, command.args, {
@@ -81,6 +82,11 @@ export class Peer {
             return;
         }
         if (method === 'session/update') {
+            if (this.#load) {
+                if (params.sessionId !== this.#load.sessionId) throw new Error('unexpected history session identity');
+                this.#load.updates.push(params.update);
+                return;
+            }
             this.#observing?.(params);
             this.onSessionUpdate?.(params);
             if (!this.#turn) return;
@@ -116,6 +122,8 @@ export class Peer {
             const choice = params.options.find(option => option.kind === turn.decision);
             if (!choice) throw new Error('recorded permission menu omits ' + turn.decision);
             turn.onPermission?.({ id, params, choice });
+            if (turn.validatePermission) turn.validatePermission(params.toolCall);
+            turn.permission = { requestId: id, toolCall: params.toolCall, optionId: choice.optionId };
             this.#send({ id, result: { outcome: { outcome: 'selected', optionId: choice.optionId } } });
         } else if (method === 'elicitation/create' && turn.answerForm) {
             const content = turn.answerForm(params);
@@ -147,6 +155,18 @@ export class Peer {
             return { ...turn, stopReason: result.stopReason };
         } finally {
             this.#turn = undefined;
+        }
+    }
+
+    async load(sessionId, cwd) {
+        const load = { sessionId, updates: [] };
+        this.#load = load;
+        try {
+            const result = await this.request('session/load', { cwd, sessionId, mcpServers: [] });
+            if (result.sessionId && result.sessionId !== sessionId) throw new Error('wrong loaded session identity');
+            return load.updates;
+        } finally {
+            this.#load = undefined;
         }
     }
 

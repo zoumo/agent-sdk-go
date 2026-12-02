@@ -1,0 +1,19 @@
+replay/internal/corpus/sdk_identity.go
+  s_b1b5814445edae::t_b5cc0af5f9154f 21-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8ef95dfe4257c226369960f2c14f84c13d93eeaf",
+  "prompts": {},
+  "sessions": {
+    "s_b1b5814445edae": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2385c-7191-7d11-b204-9e0396107129",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

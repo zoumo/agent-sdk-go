@@ -8,6 +8,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 CATALOG = Path('harness/acceptance/validation-cases.md')
+ANTIGRAVITY_FIXED_CASES = {'SDK-CASE-001', 'SDK-CASE-010', 'SDK-CASE-011', 'SDK-CASE-013', 'SDK-CASE-030'}
 
 
 def inventory_errors(text, prefix, expected):
@@ -123,8 +124,14 @@ def check_catalog(root):
         bindings = json.loads((directory / 'bindings' / (provider + '.json')).read_text())['cases']
         expected = case_ids
         if provider == 'antigravity':
-            expected = {'SDK-CASE-001', 'SDK-CASE-010', 'SDK-CASE-011', 'SDK-CASE-013', 'SDK-CASE-030'}
-        if set(bindings) != expected:
+            implemented = {case['id'] for case in cases if case['implementation'] == 'implemented'}
+            missing = ANTIGRAVITY_FIXED_CASES - bindings.keys()
+            unexpected = bindings.keys() - implemented
+            errors += [f'{provider}/{case_id}: fixed case binding missing' for case_id in sorted(missing)]
+            errors += [f'{provider}/{case_id}: binding must identify an implemented case'
+                       for case_id in sorted(unexpected)]
+            expected = bindings.keys()
+        elif set(bindings) != expected:
             errors.append(provider + ': bindings must cover exactly the current cases')
         for case in cases:
             if case['id'] not in expected:

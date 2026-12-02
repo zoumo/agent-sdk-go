@@ -1,0 +1,44 @@
+{
+  "captureStatus": "complete",
+  "credentialScan": "pass",
+  "files": {
+    "official-origin.json": "a6654bccb83d13b85c2efa5749373dd118d3dabc84530eb541b5095e65150401",
+    "origin/main.json": "fe4b1d5027e874a72d0bbed8c424c210c66f6a5f1811fc29c578b8c79c652605",
+    "origin/probe.json": "4feafa52eccd6c4daacfca99538cefd02ac69079934b078b233db26fea12b232",
+    "plan.json": "ffe7cadbe710038561ad6c419c144a7696eb35cc28061f71950e11b0c29af42d",
+    "raw/manifest.json": "0dd08922740c6e14ca06b5ae3561b7268f92b7a82493af10225148332af84b07",
+    "raw/raw.jsonl": "945a103f1006a287a7b9aa7fe3ba7c6440174880d4635be9ff675907dbf67673",
+    "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/transport.json": "38c4c655c79355558aa0b3c464858779eb24ca9d5e3ad074a50de539db3abfb4",
+    "remote-probe/raw/manifest.json": "12250727c6da06b668fd52c8f57fb456b7f393395e1749853a9737c084430970",
+    "remote-probe/raw/raw.jsonl": "847e2d81cb91df1172ebadfe4a77d20731371a750aa472baada7cc47304a3c96",
+    "remote-probe/raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "remote-probe/raw/transport.json": "1b2f0bb734d439e40bb885550f2e2d3a0bd8cd4b41c816e69984081dbb8e477d",
+    "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+    "source-plan.json": "1c4a0818957d0ef105166a0937c072ad4f861f12d7d677463a4ed3ca9dce9153"
+  },
+  "materialFormatVersion": 3,
+  "native": {
+    "args": [
+      "acp",
+      "--stdio",
+      "--disable-telemetry"
+    ],
+    "cwd": "/replay/workspace",
+    "executable": "agy",
+    "sha256": "271239623cc67265155af033907bf6ba7da6743b390e44bd4ad29aa6ec105cc9",
+    "version": "1.5.20"
+  },
+  "planSHA256": "ffe7cadbe710038561ad6c419c144a7696eb35cc28061f71950e11b0c29af42d",
+  "provenance": "capture",
+  "proxyVersion": "devel",
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "transport": "stdio-jsonl",
+    "version": 1
+  },
+  "runSHA256": "38c4c655c79355558aa0b3c464858779eb24ca9d5e3ad074a50de539db3abfb4",
+  "schemaVersion": 1,
+  "sourcePlanSHA256": "1c4a0818957d0ef105166a0937c072ad4f861f12d7d677463a4ed3ca9dce9153",
+  "status": "captured"
+}

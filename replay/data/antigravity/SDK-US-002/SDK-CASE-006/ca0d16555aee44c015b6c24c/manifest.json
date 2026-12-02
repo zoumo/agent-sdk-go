@@ -1,0 +1,39 @@
+{
+  "captureStatus": "complete",
+  "credentialScan": "pass",
+  "files": {
+    "official-origin.json": "905eec3ce4030217eef0aab6754d161987a2c5e14cc221f1c499b53170a68bb7",
+    "origin/main.json": "7cf272d9304887404ef0f7328df5ecbb5c348e1dd5dcfe4fdc64275b8ed5bc2e",
+    "plan.json": "1c932a4ab8854ef12188a55006c0112750beb61a2500ec590a29667fe6dcc443",
+    "raw/manifest.json": "42a451a6fd7807fce38fe1fd98f2330c04cce0909ba17ea680bc3c248596a9cd",
+    "raw/raw.jsonl": "67dc66b0568e649539d3cb68fda3d793822430d76305b54a42ace1bb53ea684b",
+    "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/transport.json": "5033cf5c01d65de2170d65e28caf5a1d7b54d1e0a0ab7a58a436ed663601060b",
+    "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+    "source-plan.json": "98b90e5576a984cc4ce90e0d344b59ebb1581dc0e83075c0c2a8d82cf9dac5a1"
+  },
+  "materialFormatVersion": 3,
+  "native": {
+    "args": [
+      "acp",
+      "--stdio",
+      "--disable-telemetry"
+    ],
+    "cwd": "/replay/workspace",
+    "executable": "agy",
+    "sha256": "271239623cc67265155af033907bf6ba7da6743b390e44bd4ad29aa6ec105cc9",
+    "version": "1.5.20"
+  },
+  "planSHA256": "1c932a4ab8854ef12188a55006c0112750beb61a2500ec590a29667fe6dcc443",
+  "provenance": "capture",
+  "proxyVersion": "v0.2.1-0.20261202202718-059f00b2f6b9",
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "transport": "stdio-jsonl",
+    "version": 1
+  },
+  "runSHA256": "5033cf5c01d65de2170d65e28caf5a1d7b54d1e0a0ab7a58a436ed663601060b",
+  "schemaVersion": 1,
+  "sourcePlanSHA256": "98b90e5576a984cc4ce90e0d344b59ebb1581dc0e83075c0c2a8d82cf9dac5a1",
+  "status": "captured"
+}

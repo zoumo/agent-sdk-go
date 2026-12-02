@@ -64,7 +64,6 @@ async function withSession(runtime, command, model, resume, run, mcpServers = []
         check(hello.protocolVersion === 1, 'unsupported peer ACP version');
         check(hello.authMethods?.some(method => method.id === 'gemini-api-key'), 'Gemini API key authentication is unavailable');
         await peer.request('authenticate', { methodId: 'gemini-api-key' });
-        fixture?.install();
         const attached = await peer.request(resume ? 'session/resume' : 'session/new',
             { cwd, mcpServers, ...(resume ? { sessionId: resume } : {}) });
         const id = attached.sessionId || resume;
@@ -130,6 +129,7 @@ async function flow(plan, runtime, report) {
     const servers = plan.caseId === 'SDK-CASE-040'
         ? [{ name: 'fixture', command: 'node', args: [join(cwd, 'approval-fixture.mjs')], env: [] }]
         : [];
+    fixture?.install();
     const sessionId = await withSession(runtime, runtime.peer, plan.model, '', async (peer, id) => {
         if (Object.hasOwn(contentAndFormProfiles, plan.caseId)) {
             await runContentAndForms(peer, id, plan, report);

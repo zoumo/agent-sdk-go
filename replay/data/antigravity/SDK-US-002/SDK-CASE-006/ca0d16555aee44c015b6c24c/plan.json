@@ -1,0 +1,64 @@
+{
+  "args": [
+    "acp",
+    "--stdio",
+    "--disable-telemetry"
+  ],
+  "case": {
+    "id": "SDK-CASE-006",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "观察文件工具的执行与任务完成。",
+    "storyId": "SDK-US-002"
+  },
+  "caseId": "SDK-CASE-006",
+  "cliSHA256": "271239623cc67265155af033907bf6ba7da6743b390e44bd4ad29aa6ec105cc9",
+  "cliVersion": "1.5.20",
+  "driverProfile": "fixture-tools",
+  "historyBindings": [],
+  "model": "gemini-4-neon",
+  "modelBackend": "loopback",
+  "project": "/replay/workspace",
+  "prompts": [
+    "Use the native read_file tool on read-marker.txt in the current workspace. Then use the native write_file tool to create written-marker.txt in the same workspace containing only the exact marker you read, with no added whitespace or newline. Use no other tools. After both tools complete, reply with only the marker."
+  ],
+  "provider": "antigravity",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-006",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "观察文件工具的执行与任务完成。",
+      "storyId": "SDK-US-002"
+    },
+    "caseId": "SDK-CASE-006",
+    "configuration": {},
+    "driverProfile": "fixture-tools",
+    "files": {
+      "numbers.txt": "7\n11\n",
+      "read-marker.txt": "FIXTURE-3f4e7bc9c8068eb1ae864d7a"
+    },
+    "mode": "live-selected-path",
+    "parameters": {},
+    "prompts": [
+      "Use the native read_file tool on read-marker.txt in the current workspace. Then use the native write_file tool to create written-marker.txt in the same workspace containing only the exact marker you read, with no added whitespace or newline. Use no other tools. After both tools complete, reply with only the marker."
+    ],
+    "provider": "antigravity",
+    "reason": "",
+    "requiredRequests": [
+      "read_file",
+      "write_file"
+    ],
+    "storyId": "SDK-US-002"
+  },
+  "sourcePlanSHA256": "98b90e5576a984cc4ce90e0d344b59ebb1581dc0e83075c0c2a8d82cf9dac5a1",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-002",
+  "storyId": "SDK-US-002"
+}

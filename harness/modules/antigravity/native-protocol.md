@@ -54,11 +54,11 @@ SDK 不修改 `~/.gemini/antigravity-cli/settings.json`、`~/.gemini/config/*` �
 
 - `initialize` 优先读取 ACP 的 `loadSession` 和 `sessionCapabilities`。相应字段缺失时接受 `load_session` 和 `session_capabilities`。保留 `agentCapabilities._meta.antigravity` 下的扩展能力。
 - 保留 Session 响应的 `models` 及工具更新的 `name`、`args`。统一工具投影优先使用 `rawInput`，缺失时回退到 `args`。
-- 在类型分派前保留原始 JSON-RPC 帧。原生客户端的 `Raw` 提供完整帧，包含未知字段。可读取身份与类型的未知更新继续交付。统一适配器发布前对配置的 MCP 环境和 header 值脱敏，包括 Basic 或 Bearer 授权凭据，并将对应帧附在事件的 `native` 字段上。[统一事件信封](../agent/events.md#事件信封)
+- 在类型分派前保留原始 JSON-RPC 帧。原生客户端的 `Raw` 提供完整帧，包含未知字段。可读取身份与类型的未知更新继续交付。统一适配器将原始帧附在事件的 `native` 字段上。[统一事件信封](../agent/events.md#事件信封)
 
 ## 升级验收
 
-对照 CLI、绑定和 ACP schema 的新旧版本，核对握手、方法、扩展字段和交互形状。用受控对端验证附着身份、未知字段、收发上限、并发 prompt、审批与表单、配置失败回执、凭据脱敏和进程回收。运行离线示例、消费者门禁和竞态测试。
+对照 CLI、绑定和 ACP schema 的新旧版本，核对握手、方法、扩展字段和交互形状。用受控对端验证附着身份、未知字段、收发上限、并发 prompt、审批与表单、配置失败回执、原始帧透传和进程回收。运行离线示例、消费者门禁和竞态测试。
 
 取得单独授权后，用隔离配置和受控模型验证目标 CLI 的资源链接、表单降级、附加目录与沙箱、权限模式和 Session 恢复。分别记录离线兼容性和实际 CLI 行为，再更新版本基线。[测试分层](../../principles/testing.md)
 

@@ -49,7 +49,7 @@ type Event struct {
 	Payload   Payload
 	Meta      map[string]any
 	Replay    *ReplaySource
-	// Native carries an optional live provider frame with sensitive data removed.
+	// Native carries an optional raw live provider frame.
 	Native json.RawMessage
 }
 

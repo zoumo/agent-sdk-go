@@ -96,6 +96,13 @@ func (entry *interaction) cancel() {
 	}
 }
 
+func (entry *interaction) withdrawAnswer() bool {
+	if entry.permission != nil {
+		return entry.permission.WithdrawAnswer()
+	}
+	return entry.form.WithdrawAnswer()
+}
+
 func (s *session) Answer(ctx context.Context, ref agent.InteractionRef, answer agent.Answer) (agent.InteractionReceipt, error) {
 	receipt := agent.InteractionReceipt{Interaction: ref, Acceptance: agent.Acceptance{Sent: new(false)}}
 	s.mu.Lock()
@@ -109,7 +116,6 @@ func (s *session) Answer(ctx context.Context, ref agent.InteractionRef, answer a
 	go func() {
 		written <- s.settleAnswer(entry)
 	}()
-	// Once handed to the native handle, the answer cannot be sent again.
 	select {
 	case err = <-written:
 	case <-ctx.Done():
@@ -124,6 +130,9 @@ func (s *session) Answer(ctx context.Context, ref agent.InteractionRef, answer a
 		}
 	}
 	if err != nil {
+		if errors.Is(err, native.ErrAnswerWithdrawn) {
+			return receipt, err
+		}
 		receipt.Acceptance.Sent = nil
 		return receipt, err
 	}
@@ -229,6 +238,9 @@ func (s *session) settleAnswer(entry *interaction) error {
 	} else {
 		err = entry.form.WaitSent(context.Background())
 	}
+	if errors.Is(err, native.ErrAnswerWithdrawn) {
+		return interactionNotPending(err)
+	}
 	if err == nil {
 		entry.slot.CompleteSent(agent.InteractionAnswered)
 	} else {
@@ -279,14 +291,23 @@ func (s *session) expireInteractions(reason string) error {
 func (s *session) expireInteractionsLocked(reason string) error {
 	var expired []*interaction
 	for ref, entry := range s.interactions {
-		if (entry.workID != s.workID || s.interrupting) && entry.slot.State() != interactionledger.Answering {
-			delete(s.interactions, ref)
-			expired = append(expired, entry)
+		if entry.workID == s.workID && !s.interrupting {
+			continue
 		}
+		if entry.slot.State() == interactionledger.Answering {
+			if !s.interrupting || !entry.withdrawAnswer() {
+				continue
+			}
+			entry.slot.CompleteTerminal(agent.InteractionExpired, reason)
+		}
+		delete(s.interactions, ref)
+		expired = append(expired, entry)
 	}
 	slices.SortFunc(expired, interactionsBySequence)
 	for _, entry := range expired {
-		entry.cancel()
+		if entry.slot.State() == interactionledger.Pending {
+			entry.cancel()
+		}
 	}
 	for _, entry := range expired {
 		event, err := s.interactionClosed(entry, reason)

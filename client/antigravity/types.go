@@ -18,6 +18,7 @@ var (
 	ErrCancelOutcomeUnknown = errors.New("antigravity: cancellation write outcome unknown")
 	ErrSessionAlreadyOpened = errors.New("antigravity: connection already used to open a session")
 	ErrInteractionResolved  = errors.New("antigravity: interaction already resolved")
+	ErrAnswerWithdrawn      = errors.New("antigravity: answer withdrawn before write")
 	ErrProcess              = errors.New("antigravity: ACP subprocess failed")
 )
 

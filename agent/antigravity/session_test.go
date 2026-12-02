@@ -398,14 +398,14 @@ func (w *blockedSessionWriter) Close() error {
 	return w.Conn.Close()
 }
 
-func blockedWriterSession(t *testing.T, method string, blockAt int32) (*adapter.Core, agent.Session, *peer, *blockedSessionWriter, context.Context) {
+func blockedWriterSession(t *testing.T, match string, blockAt int32) (*adapter.Core, agent.Session, *peer, *blockedSessionWriter, context.Context) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	t.Cleanup(cancel)
 	local, remote := net.Pipe()
 	t.Cleanup(func() { _ = remote.Close() })
 	w := &blockedSessionWriter{
-		Conn: local, match: `"method":"` + method + `"`, blockAt: blockAt,
+		Conn: local, match: match, blockAt: blockAt,
 		entered: make(chan struct{}), release: make(chan struct{}), closed: make(chan struct{}),
 	}
 	core := adapter.New(adapter.Config{ClientFactory: func(_ context.Context, opts native.ProcessOptions) (*native.Client, error) {
@@ -428,7 +428,7 @@ func TestInterruptedWriteHoldsNewWorkUntilSettled(t *testing.T) {
 }
 
 func testInterruptedWriteHoldsNewWorkUntilSettled(t *testing.T) {
-	_, s, peer, writer, ctx := blockedWriterSession(t, "session/cancel", 1)
+	_, s, peer, writer, ctx := blockedWriterSession(t, `"method":"session/cancel"`, 1)
 	stream, err := s.Events()
 	require.NoError(t, err)
 	t.Cleanup(func() {
@@ -510,7 +510,7 @@ func testInterruptedWriteHoldsNewWorkUntilSettled(t *testing.T) {
 
 func TestInterruptFirstPromptDuringWrite(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		_, s, peer, writer, ctx := blockedWriterSession(t, "session/prompt", 1)
+		_, s, peer, writer, ctx := blockedWriterSession(t, `"method":"session/prompt"`, 1)
 		promptResult := make(chan agent.InputReceipt, 1)
 		promptErr := make(chan error, 1)
 		go func() {
@@ -545,7 +545,7 @@ func TestInterruptFirstPromptDuringWrite(t *testing.T) {
 
 func TestInterruptWithdrawsQueuedSteer(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		_, s, peer, writer, ctx := blockedWriterSession(t, "session/set_config_option", 1)
+		_, s, peer, writer, ctx := blockedWriterSession(t, `"method":"session/set_config_option"`, 1)
 		first, err := s.StartOrSteer(ctx, textInput("first"))
 		require.NoError(t, err)
 		peer.next(t, ctx, "session/prompt")
@@ -597,8 +597,145 @@ func TestInterruptWithdrawsQueuedSteer(t *testing.T) {
 	})
 }
 
+func TestInterruptSettlesSubmittedAnswersAtTheWriteBoundary(t *testing.T) {
+	for _, scenario := range []struct {
+		name, match                string
+		permissionReply, formReply string
+		wantPermissionSent         bool
+	}{
+		{
+			name: "both_queued", match: `"method":"session/set_config_option"`,
+			permissionReply: `{"outcome":{"outcome":"` + string(agent.PermissionCancelled) + `"}}`,
+			formReply:       `{"action":"cancel"}`,
+		},
+		{
+			name: "permission_writing", match: `"id":"permission"`,
+			permissionReply:    `{"outcome":{"outcome":"selected","optionId":"allow"}}`,
+			formReply:          `{"action":"cancel"}`,
+			wantPermissionSent: true,
+		},
+	} {
+		t.Run(scenario.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				_, session, peer, writer, ctx := blockedWriterSession(t, scenario.match, 1)
+				stream, err := session.Events()
+				require.NoError(t, err)
+				t.Cleanup(func() {
+					assert.NoError(t, session.Close(context.Background()))
+					for {
+						if _, err := stream.Next(context.Background()); err != nil {
+							break
+						}
+					}
+				})
+				_, err = session.StartOrSteer(ctx, textInput("ask questions"))
+				require.NoError(t, err)
+				peer.next(t, ctx, "session/prompt")
+				peer.request(t, "permission", "session/request_permission", map[string]any{
+					"sessionId": sessionID,
+					"toolCall":  map[string]string{"toolCallId": "tool", "title": "Run command"},
+					"options":   []map[string]string{{"optionId": "allow", "name": "Allow", "kind": "allow_once"}},
+				})
+				permission := nextEvent(t, ctx, stream, agent.EventInteractionRequested).Payload.(agent.InteractionRequestedPayload)
+				peer.request(t, "form", "elicitation/create", map[string]any{
+					"sessionId": sessionID, "mode": "form", "message": "Question",
+					"requestedSchema": map[string]any{"type": "object", "properties": map[string]any{}},
+				})
+				form := nextEvent(t, ctx, stream, agent.EventInteractionRequested).Payload.(agent.InteractionRequestedPayload)
+
+				configErr := make(chan error, 1)
+				if !scenario.wantPermissionSent {
+					go func() {
+						_, err := session.(agent.ConfigController).SetConfig(ctx, agent.ConfigChange{ID: agent.ConfigModel, Value: "example"})
+						configErr <- err
+					}()
+					<-writer.entered
+				}
+				type answerResult struct {
+					receipt agent.InteractionReceipt
+					err     error
+				}
+				permissionDone := make(chan answerResult, 1)
+				go func() {
+					receipt, err := session.Answer(ctx, permission.Interaction, agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "allow"})
+					permissionDone <- answerResult{receipt, err}
+				}()
+				if scenario.wantPermissionSent {
+					<-writer.entered
+				}
+				formDone := make(chan answerResult, 1)
+				go func() {
+					receipt, err := session.Answer(ctx, form.Interaction, agent.FormAnswer{
+						Outcome: agent.FormAccept, Content: map[string]any{},
+					})
+					formDone <- answerResult{receipt, err}
+				}()
+				synctest.Wait()
+				require.Empty(t, permissionDone)
+				require.Empty(t, formDone)
+
+				interruptDone := make(chan error, 1)
+				go func() {
+					_, err := session.Interrupt(ctx, agent.InterruptOptions{})
+					interruptDone <- err
+				}()
+				synctest.Wait()
+				checkWithdrawn := func(done <-chan answerResult) {
+					t.Helper()
+					require.Len(t, done, 1)
+					result := <-done
+					var answerErr *agent.Error
+					require.ErrorAs(t, result.err, &answerErr)
+					assert.Equal(t, agent.ErrorReasonInteractionNotPending, answerErr.Reason)
+					assert.Equal(t, new(false), result.receipt.Acceptance.Sent)
+				}
+				checkWithdrawn(formDone)
+				if !scenario.wantPermissionSent {
+					checkWithdrawn(permissionDone)
+					closed := nextEvent(t, ctx, stream, agent.EventInteractionClosed).Payload.(agent.InteractionClosedPayload)
+					assert.Equal(t, permission.Interaction, closed.Interaction)
+					assert.Equal(t, agent.InteractionExpired, closed.Outcome)
+				}
+				closed := nextEvent(t, ctx, stream, agent.EventInteractionClosed).Payload.(agent.InteractionClosedPayload)
+				assert.Equal(t, form.Interaction, closed.Interaction)
+				assert.Equal(t, agent.InteractionExpired, closed.Outcome)
+
+				close(writer.release)
+				if !scenario.wantPermissionSent {
+					config := peer.next(t, ctx, "session/set_config_option")
+					peer.reply(t, config, map[string]any{"configOptions": []any{}})
+					require.NoError(t, <-configErr)
+				}
+				replies := make(map[string]string)
+				var cancels int
+				for range 3 {
+					reply := peer.nextFrame(t, ctx)
+					if reply.Method == "session/cancel" {
+						cancels++
+					} else {
+						assert.Empty(t, reply.Method)
+						replies[string(reply.ID)] = string(reply.Result)
+					}
+				}
+				require.NoError(t, <-interruptDone)
+				assert.Equal(t, 1, cancels)
+				assert.JSONEq(t, scenario.permissionReply, replies[`"permission"`])
+				assert.JSONEq(t, scenario.formReply, replies[`"form"`])
+				if scenario.wantPermissionSent {
+					result := <-permissionDone
+					require.NoError(t, result.err)
+					assert.Equal(t, new(true), result.receipt.Acceptance.Sent)
+					closed := nextEvent(t, ctx, stream, agent.EventInteractionClosed).Payload.(agent.InteractionClosedPayload)
+					assert.Equal(t, permission.Interaction, closed.Interaction)
+					assert.Equal(t, agent.InteractionAnswered, closed.Outcome)
+				}
+			})
+		})
+	}
+}
+
 func TestBlockedSteerRacesWithInterruptAndClose(t *testing.T) {
-	core, s, peer, writer, ctx := blockedWriterSession(t, "session/prompt", 2)
+	core, s, peer, writer, ctx := blockedWriterSession(t, `"method":"session/prompt"`, 2)
 	_, err := s.StartOrSteer(ctx, textInput("first"))
 	require.NoError(t, err)
 	peer.next(t, ctx, "session/prompt")

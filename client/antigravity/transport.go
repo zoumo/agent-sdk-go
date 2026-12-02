@@ -161,8 +161,29 @@ type inboundFrame struct {
 }
 
 type replyWrite struct {
-	done chan struct{}
-	err  error
+	mu          sync.Mutex
+	claimed     bool
+	replacement jsontext.Value
+	done        chan struct{}
+	err         error
+}
+
+func (r *replyWrite) withdraw(replacement jsontext.Value) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.claimed || r.replacement != nil {
+		return false
+	}
+	r.replacement = replacement
+	r.complete(ErrAnswerWithdrawn)
+	return true
+}
+
+func (r *replyWrite) claim() jsontext.Value {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.claimed = true
+	return r.replacement
 }
 
 func (r *replyWrite) complete(err error) {
@@ -374,7 +395,7 @@ func (t *wireTransport) discardInbound() {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	for _, frame := range t.inByToken {
-		if frame.reply != nil {
+		if frame.reply != nil && frame.reply.claim() == nil {
 			frame.reply.complete(context.Cause(t.ctx))
 		}
 	}
@@ -472,27 +493,7 @@ func (t *wireTransport) WriteMessage(ctx context.Context, frame jsontext.Value) 
 		if msg.Method != "" {
 			return t.write(ctx, frame)
 		}
-		id, err := rpcID(msg.ID)
-		if err != nil {
-			return t.fail(err)
-		}
-		t.mu.Lock()
-		reqToken := t.inByID[id]
-		delete(t.inByID, id)
-		t.mu.Unlock()
-
-		err = t.write(ctx, frame)
-		t.mu.Lock()
-		if request := t.inByToken[reqToken]; request != nil {
-			replyErr := err
-			if replyErr == nil && len(msg.Error) > 0 {
-				replyErr = ErrInteractionResolved
-			}
-			request.reply.complete(replyErr)
-			t.releaseInbound(reqToken)
-		}
-		t.mu.Unlock()
-		return err
+		return t.writeReply(ctx, frame, msg)
 	}
 
 	t.mu.Lock()
@@ -529,6 +530,45 @@ func (t *wireTransport) WriteMessage(ctx context.Context, frame jsontext.Value) 
 	}
 	call.sent = err == nil
 	close(call.ready)
+	return err
+}
+
+func (t *wireTransport) writeReply(ctx context.Context, frame jsontext.Value, msg envelope) error {
+	id, err := rpcID(msg.ID)
+	if err != nil {
+		return t.fail(err)
+	}
+	t.mu.Lock()
+	token := t.inByID[id]
+	request := t.inByToken[token]
+	delete(t.inByID, id)
+	t.mu.Unlock()
+
+	if request == nil {
+		return t.write(ctx, frame)
+	}
+	replacement := request.reply.claim()
+	if replacement != nil && len(msg.Error) == 0 {
+		msg.Result = replacement
+		frame, err = jsonv2.Marshal(&msg)
+		if err != nil {
+			err = t.fail(ErrProtocol)
+		}
+	}
+	if err == nil {
+		err = t.write(ctx, frame)
+	}
+
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if replacement == nil {
+		replyErr := err
+		if replyErr == nil && len(msg.Error) > 0 {
+			replyErr = ErrInteractionResolved
+		}
+		request.reply.complete(replyErr)
+	}
+	t.releaseInbound(token)
 	return err
 }
 

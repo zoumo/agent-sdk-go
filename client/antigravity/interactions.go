@@ -3,6 +3,7 @@ package antigravity
 import (
 	"context"
 	"encoding/json"
+	"encoding/json/jsontext"
 	"errors"
 	"sync/atomic"
 )
@@ -41,6 +42,11 @@ func (r *PermissionRequest) RejectOnce() error { return r.Select(r.byKind["rejec
 
 // Cancel responds with ACP's cancellation outcome.
 func (r *PermissionRequest) Cancel() error { return r.answer.submit("") }
+
+// WithdrawAnswer replaces an unwritten reply with cancellation. On success, WaitSent returns ErrAnswerWithdrawn.
+func (r *PermissionRequest) WithdrawAnswer() bool {
+	return r.answer.withdraw(jsontext.Value(`{"outcome":{"outcome":"cancelled"}}`)) //nolint:misspell // ACP spelling
+}
 
 // WaitSent waits for confirmation that a selected or canceled answer was written.
 func (r *PermissionRequest) WaitSent(ctx context.Context) error {
@@ -94,17 +100,28 @@ func (r *ElicitationRequest) Cancel() error {
 	return r.answer.submit(json.RawMessage(`{"action":"cancel"}`))
 }
 
+// WithdrawAnswer replaces an unwritten reply with cancellation. On success, WaitSent returns ErrAnswerWithdrawn.
+func (r *ElicitationRequest) WithdrawAnswer() bool {
+	return r.answer.withdraw(jsontext.Value(`{"action":"cancel"}`))
+}
+
 // WaitSent waits for confirmation that the form answer was written.
 func (r *ElicitationRequest) WaitSent(ctx context.Context) error {
 	return r.answer.waitSent(ctx)
 }
+
+const (
+	answerPending uint32 = iota
+	answerSubmitted
+	answerEnded
+)
 
 type answer[T any] struct {
 	request    context.Context
 	connection context.Context
 	value      chan T
 	reply      *replyWrite
-	resolved   atomic.Bool
+	state      atomic.Uint32
 }
 
 func newAnswer[T any](request, connection context.Context, reply *replyWrite) *answer[T] {
@@ -112,15 +129,19 @@ func newAnswer[T any](request, connection context.Context, reply *replyWrite) *a
 }
 
 func (a *answer[T]) submit(value T) error {
-	if a == nil || a.request.Err() != nil || a.connection.Err() != nil || !a.resolved.CompareAndSwap(false, true) {
+	if a == nil || a.request.Err() != nil || a.connection.Err() != nil || !a.state.CompareAndSwap(answerPending, answerSubmitted) {
 		return ErrInteractionResolved
 	}
 	a.value <- value
 	return nil
 }
 
+func (a *answer[T]) withdraw(replacement jsontext.Value) bool {
+	return a != nil && a.state.Load() == answerSubmitted && a.reply.withdraw(replacement)
+}
+
 func (a *answer[T]) wait() (T, error) {
-	defer a.resolved.Store(true)
+	defer a.state.CompareAndSwap(answerPending, answerEnded)
 	var zero T
 	select {
 	case <-a.request.Done():

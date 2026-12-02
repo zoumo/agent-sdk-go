@@ -57,6 +57,15 @@ func (plan antigravityPlan) openConfig() (agent.SessionConfig, error) {
 	return cfg, nil
 }
 
+func (plan antigravityPlan) transportLimits() native.Limits {
+	if plan.CaseID == "SDK-CASE-024" {
+		// Strict Replay delivers updates without the recorded delays. Leave room
+		// for both bursts of the active turn while keeping the byte limit.
+		return native.Limits{MaxPendingFrames: 512}
+	}
+	return native.Limits{}
+}
+
 func antigravityConfigTurns(
 	ctx context.Context, plan antigravityPlan, session agent.Session, stream agent.EventStream, out io.Writer, want []string,
 ) error {

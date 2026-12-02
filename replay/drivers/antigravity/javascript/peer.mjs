@@ -92,6 +92,10 @@ export class Peer {
             const choice = params.options.find(option => option.kind === turn.decision);
             if (!choice) throw new Error('recorded permission menu omits ' + turn.decision);
             this.#send({ id, result: { outcome: { outcome: 'selected', optionId: choice.optionId } } });
+        } else if (method === 'elicitation/create' && turn.answerForm) {
+            const content = turn.answerForm(params);
+            this.#send({ id, result: { action: 'accept', content } });
+            turn.answerTextOffset = turn.text.length;
         } else if (method === 'elicitation/create' && turn.answer) {
             const choices = params.requestedSchema?.properties?.q1?.oneOf;
             const choice = choices?.find(option => option.title === turn.answer);
@@ -103,11 +107,12 @@ export class Peer {
         turn.answered = true;
     }
 
-    async prompt(sessionId, text, options = {}) {
+    async prompt(sessionId, input, options = {}) {
+        const prompt = typeof input === 'string' ? [{ type: 'text', text: input }] : input;
         const turn = { sessionId, text: '', tools: new Map(), ...options };
         this.#turn = turn;
         try {
-            const result = await this.request('session/prompt', { sessionId, prompt: [{ type: 'text', text }] });
+            const result = await this.request('session/prompt', { sessionId, prompt });
             return { ...turn, stopReason: result.stopReason };
         } finally {
             this.#turn = undefined;

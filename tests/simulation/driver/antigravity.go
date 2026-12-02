@@ -18,10 +18,11 @@ import (
 
 func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session, out io.Writer) (err error) {
 	var plan struct {
-		CaseID  string
-		Model   string
-		Project string
-		Prompts []string
+		CaseID   string
+		Model    string
+		Project  string
+		Prompts  []string
+		Scenario antigravityContentAndForms
 	}
 	data, err := os.ReadFile(filepath.Join(root, "plan.json"))
 	if err != nil {
@@ -37,6 +38,12 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 		"SDK-CASE-013": {"Green"},
 		"SDK-CASE-030": {"", "AFTER_CANCEL_OK"},
 	}[plan.CaseID]
+	if len(want) == 0 {
+		want, err = plan.Scenario.expectedTurns(plan.CaseID)
+		if err != nil {
+			return err
+		}
+	}
 	if len(want) == 0 || len(plan.Prompts) != len(want) || plan.Model == "" || !filepath.IsAbs(plan.Project) {
 		return errors.New("invalid Antigravity replay plan")
 	}
@@ -107,7 +114,7 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 		if index != 0 && !resume {
 			caseID = ""
 		}
-		if err := antigravityTurn(ctx, session, stream, out, caseID, plan.Prompts[index], expected); err != nil {
+		if err := antigravityTurn(ctx, session, stream, out, caseID, plan.Prompts[index], expected, plan.Scenario); err != nil {
 			return err
 		}
 	}
@@ -141,8 +148,9 @@ func finishAntigravityRun(ctx context.Context, run *mocktest.Run, session agent.
 
 const cancelledStopReason = "cancelled" //nolint:misspell // ACP stop-reason spelling.
 
-func antigravityTurn(ctx context.Context, session agent.Session, stream agent.EventStream, out io.Writer, caseID, prompt, expected string) error {
+func antigravityTurn(ctx context.Context, session agent.Session, stream agent.EventStream, out io.Writer, caseID, prompt, expected string, scenario antigravityContentAndForms) error {
 	input := agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: prompt}}}}
+	input.Content = append(input.Content, scenario.Parameters.Attachments...)
 	receipt, err := session.StartOrSteer(ctx, input)
 	if err != nil {
 		return err
@@ -182,10 +190,17 @@ func antigravityTurn(ctx context.Context, session agent.Session, stream agent.Ev
 			if answered {
 				return errors.New("antigravity: requested another interaction")
 			}
-			if err := answerAntigravity(ctx, session, caseID, payload); err != nil {
+			if err := answerAntigravity(ctx, session, caseID, payload, scenario.Answers.Form); err != nil {
 				return err
 			}
 			answered = true
+			if len(scenario.Answers.Form) != 0 {
+				text.Reset()
+			}
+		case agent.ToolCallPayload:
+			if len(scenario.Parameters.Attachments) != 0 {
+				return errors.New("antigravity: structured input used a tool")
+			}
 		case agent.ToolResultPayload:
 			toolStatus = payload.Status
 		case agent.StateUpdatePayload:
@@ -221,7 +236,7 @@ func antigravityTurn(ctx context.Context, session agent.Session, stream agent.Ev
 				if !answered || toolStatus != "completed" {
 					return errors.New("antigravity: approved write did not complete")
 				}
-			case "SDK-CASE-013":
+			case "SDK-CASE-013", "SDK-CASE-014", "SDK-CASE-015":
 				if !answered {
 					return errors.New("antigravity: form was not answered")
 				}
@@ -234,7 +249,7 @@ func antigravityTurn(ctx context.Context, session agent.Session, stream agent.Ev
 	}
 }
 
-func answerAntigravity(ctx context.Context, session agent.Session, caseID string, payload agent.InteractionRequestedPayload) error {
+func answerAntigravity(ctx context.Context, session agent.Session, caseID string, payload agent.InteractionRequestedPayload, formAnswers []string) error {
 	var answer agent.Answer
 	switch {
 	case !payload.Blocking:
@@ -260,6 +275,12 @@ func answerAntigravity(ctx context.Context, session agent.Session, caseID string
 				answer = agent.FormAnswer{Outcome: agent.FormAccept, Content: map[string]any{"q1": option["const"]}}
 				break
 			}
+		}
+	case len(formAnswers) != 0 && payload.Request.Kind == agent.InteractionForm:
+		var err error
+		answer, err = antigravityFreeTextAnswer(payload.Request.RequestedSchema, formAnswers)
+		if err != nil {
+			return err
 		}
 	}
 	if answer == nil {

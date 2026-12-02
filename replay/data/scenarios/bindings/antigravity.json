@@ -69,6 +69,117 @@
         "Reply with only AFTER_CANCEL_OK. Use no tools."
       ],
       "required": true
+    },
+    "SDK-CASE-002": {
+      "files": {},
+      "requests": {},
+      "answers": {
+        "antigravityExpectedText": "5791"
+      },
+      "configuration": {},
+      "progressBarrier": null,
+      "inputs": [
+        "Read the four digits printed in the attached image. Reply with only the four digits. Do not use tools."
+      ],
+      "parameters": {
+        "antigravityPromptAttachments": [
+          {
+            "type": "image",
+            "mimeType": "image/png",
+            "data": "iVBORw0KGgoAAAANSUhEUgAAAJgAAAA4CAAAAAAktW4TAAAAcUlEQVR4nO3OORKAIBBFwbn/pTXXmsKPUhL0y1gGuo5Nq78BXWBpYGlgaTdYNX11fr0HBgYGtgrWDYzuP12DgYGBrYaNHhjtz86DgYGBvYWlgFXzYGBgYLOwako/7OYfvw8GBgY2CdslsDSwNLC0bWEnMZ2pmugTPf0AAAAASUVORK5CYII="
+          }
+        ]
+      }
+    },
+    "SDK-CASE-003": {
+      "files": {},
+      "requests": {},
+      "answers": {
+        "antigravityExpectedText": "DOCUMENT-MALLOW-384"
+      },
+      "configuration": {},
+      "progressBarrier": null,
+      "inputs": [
+        "Read the identifier in the attached text document. Reply with only the identifier. Do not use tools."
+      ],
+      "parameters": {
+        "antigravityPromptAttachments": [
+          {
+            "type": "resource",
+            "resource": {
+              "uri": "fixture://attachment/note.txt",
+              "mimeType": "text/plain",
+              "text": "DOCUMENT-MALLOW-384"
+            }
+          }
+        ]
+      }
+    },
+    "SDK-CASE-004": {
+      "files": {},
+      "requests": {},
+      "answers": {
+        "antigravityExpectedText": "8265|DOCUMENT-LIME-492|TEXT-EMBER-617"
+      },
+      "configuration": {},
+      "progressBarrier": null,
+      "inputs": [
+        "Read the four digits printed in the attached image, the identifier in the attached text document, and the identifier in the separate text block. Reply in that order with three values separated by | and no spaces. Do not use tools."
+      ],
+      "parameters": {
+        "antigravityPromptAttachments": [
+          {
+            "type": "image",
+            "mimeType": "image/png",
+            "data": "iVBORw0KGgoAAAANSUhEUgAAAJgAAAA4CAAAAAAktW4TAAAAaUlEQVR4nO3OQQqAMAxFwd7/0rqvBP001C7m7UISmHEd2vgbUAWWBpYGlvaAjaJdezAwMLAuWDV335d3YGBgYIuwuV17MDAwsC7Y1zn9f7sHAwMD64LN7dqDgYGBrcJOCSwNLA0s7VjYDU0Ga7yOUtRXAAAAAElFTkSuQmCC"
+          },
+          {
+            "type": "resource",
+            "resource": {
+              "uri": "fixture://attachment/note.txt",
+              "mimeType": "text/plain",
+              "text": "DOCUMENT-LIME-492"
+            }
+          },
+          {
+            "type": "text",
+            "text": "TEXT-EMBER-617"
+          }
+        ]
+      }
+    },
+    "SDK-CASE-014": {
+      "files": {},
+      "requests": {
+        "question.answer": "elicitation/create"
+      },
+      "answers": {
+        "antigravityFormAnswers": [
+          "SYNTHETIC-OTTER-308"
+        ]
+      },
+      "configuration": {},
+      "progressBarrier": null,
+      "inputs": [
+        "Use the native ask_question tool exactly once. Ask one question, \"What is the project note?\", with fallback choices \"Draft\" and \"Final\". Allow the user to enter an Other answer. Wait for the user. Reply with only the answer exactly as entered."
+      ]
+    },
+    "SDK-CASE-015": {
+      "files": {},
+      "requests": {
+        "question.answer": "elicitation/create"
+      },
+      "answers": {
+        "antigravityFormAnswers": [
+          "SYNTHETIC-RIVER-816",
+          "SYNTHETIC-PINE-494"
+        ]
+      },
+      "configuration": {},
+      "progressBarrier": null,
+      "inputs": [
+        "Use the native ask_question tool exactly once with both questions in the same call and in this order: \"What is the first project code?\" with choices \"Draft\" and \"Final\", and \"What is the second project code?\" with choices \"Ready\" and \"Pending\". Allow an Other answer for each. Wait for both answers. Reply with the two exact answers in question order separated by | and no spaces."
+      ]
     }
   }
 }

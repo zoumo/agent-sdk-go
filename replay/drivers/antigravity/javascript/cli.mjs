@@ -2,10 +2,12 @@
 
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
+import { contentAndFormProfiles, runContentAndForms } from './content-and-forms.mjs';
 import { Peer } from './peer.mjs';
 
 const sdk = { package: 'agent-client-protocol', version: '1.35.0', revision: '6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a' };
 const profiles = {
+    ...contentAndFormProfiles,
     'SDK-CASE-001': 'continuation',
     'SDK-CASE-011': 'approval',
     'SDK-CASE-010': 'approval',
@@ -69,6 +71,10 @@ async function flow(plan, runtime, report) {
         report.turns.push({ stopReason: turn.stopReason, text: turn.text });
     };
     const sessionId = await withSession(runtime, runtime.peer, plan.model, '', async (peer, id) => {
+        if (Object.hasOwn(contentAndFormProfiles, plan.caseId)) {
+            await runContentAndForms(peer, id, plan, report);
+            return id;
+        }
         switch (plan.caseId) {
         case 'SDK-CASE-001':
             expect(await peer.prompt(id, first), 'end_turn', 'Ready');

@@ -1,0 +1,21 @@
+tests/simulation/session.go
+  s_61c2957e620e6a::t_e472257d3ea7a3 256-258,275-288,348-349,354-355
+tests/simulation/material_test.go
+  s_61c2957e620e6a::t_e472257d3ea7a3 14-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "523d385f6399cac63d41d0ed53da3fa6091efeee",
+  "prompts": {},
+  "sessions": {
+    "s_61c2957e620e6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23864-fdce-7222-a46d-b7e2287fb760",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

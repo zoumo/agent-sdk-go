@@ -9,6 +9,8 @@ export class Peer {
     #pending = new Map();
     #failure;
     #turn;
+    #observing;
+    #closing = false;
 
     constructor(command, cwd) {
         this.#child = spawn(command.command, command.args, {
@@ -43,11 +45,13 @@ export class Peer {
         this.#child.stdin.write(JSON.stringify({ jsonrpc: '2.0', ...fields }) + '\n');
     }
 
-    request(method, params) {
+    request(method, params, { onSend, onResponse } = {}) {
+        if (this.#closing) return Promise.reject(new Error('ACP peer is closed'));
         const id = ++this.#nextID;
         return new Promise((resolve, reject) => {
-            this.#pending.set(id, { resolve, reject });
+            this.#pending.set(id, { resolve, reject, onResponse });
             try {
+                onSend?.(id);
                 this.#send({ id, method, params });
             } catch (error) {
                 this.#fail(error);
@@ -61,12 +65,14 @@ export class Peer {
         if (!method) {
             const pending = this.#pending.get(id);
             if (!pending) throw new Error('unexpected ACP response ID');
+            pending.onResponse?.(frame);
             this.#pending.delete(id);
-            if (error) pending.reject(new Error('ACP request failed with code ' + error.code));
+            if (error) pending.reject(Object.assign(new Error('ACP request failed with code ' + error.code), { code: error.code }));
             else pending.resolve(result);
             return;
         }
         if (method === 'session/update') {
+            this.#observing?.(params);
             if (!this.#turn) return;
             if (params.sessionId !== this.#turn.sessionId) throw new Error('unexpected update session identity');
             const update = params.update;
@@ -80,6 +86,7 @@ export class Peer {
             if (update.sessionUpdate === 'tool_call' || update.sessionUpdate === 'tool_call_update') {
                 const previous = this.#turn.tools.get(update.toolCallId);
                 this.#turn.tools.set(update.toolCallId, { ...previous, ...update });
+                this.#turn.onToolUpdate?.(update);
             }
             return;
         }
@@ -89,6 +96,7 @@ export class Peer {
             throw new Error('unexpected ACP reverse request ' + method);
         }
         if (method === 'session/request_permission' && turn.decision) {
+            if (turn.checkPermission) turn.checkPermission(params.toolCall);
             const choice = params.options.find(option => option.kind === turn.decision);
             if (!choice) throw new Error('recorded permission menu omits ' + turn.decision);
             this.#send({ id, result: { outcome: { outcome: 'selected', optionId: choice.optionId } } });
@@ -103,6 +111,12 @@ export class Peer {
         turn.answered = true;
     }
 
+    observeUpdates(handler) {
+        if (this.#observing) throw new Error('ACP updates already have an observer');
+        this.#observing = handler;
+        return () => { this.#observing = undefined; };
+    }
+
     async prompt(sessionId, text, options = {}) {
         const turn = { sessionId, text: '', tools: new Map(), ...options };
         this.#turn = turn;
@@ -115,9 +129,13 @@ export class Peer {
     }
 
     async close() {
-        this.#child.stdin.end();
+        if (!this.#closing) {
+            this.#closing = true;
+            this.#child.stdin.end();
+        }
         const [code, signal] = await this.#closed;
         if (this.#failure) throw this.#failure;
         if (code !== 0 || signal !== null) throw new Error('Replay peer did not exit cleanly');
+        return { code, signal };
     }
 }

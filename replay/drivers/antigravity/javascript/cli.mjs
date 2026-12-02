@@ -3,6 +3,7 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { Peer } from './peer.mjs';
+import { workflowCases } from './workflow-cases.mjs';
 
 const sdk = { package: 'agent-client-protocol', version: '1.35.0', revision: '6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a' };
 const profiles = {
@@ -27,11 +28,13 @@ function validate(request, plan, runtime) {
         check(typeof runtime[field] === 'string' && isAbsolute(runtime[field]), 'invalid runtime ' + field);
     }
     check(!runtime.replay || runtime.recordedWorkspace === '/replay/workspace', 'invalid recorded workspace');
-    const profile = profiles[request.case];
+    const workflow = workflowCases[request.case];
+    const profile = workflow?.profile ?? profiles[request.case];
     check(profile && profile === plan.driverProfile && plan.provider === 'antigravity'
         && plan.caseId === request.case && plan.scenario?.caseId === request.case
         && plan.scenario.mode === 'live-selected-path', 'unsupported or mismatched Antigravity case');
-    check(Array.isArray(plan.prompts) && plan.prompts.length === (profile === 'continuation' ? 3 : profile === 'interrupt' ? 2 : 1)
+    const promptCount = workflow?.promptCount ?? (profile === 'continuation' ? 3 : profile === 'interrupt' ? 2 : 1);
+    check(Array.isArray(plan.prompts) && plan.prompts.length === promptCount
         && plan.prompts.every(prompt => typeof prompt === 'string' && prompt !== ''), 'invalid Antigravity prompts');
     check(typeof plan.model === 'string' && plan.model !== '', 'prepare with a native Antigravity --model');
     for (const peer of [runtime.peer, ...(profile === 'continuation' ? [runtime.peer?.probe] : [])]) {
@@ -69,6 +72,11 @@ async function flow(plan, runtime, report) {
         report.turns.push({ stopReason: turn.stopReason, text: turn.text });
     };
     const sessionId = await withSession(runtime, runtime.peer, plan.model, '', async (peer, id) => {
+        const workflow = workflowCases[plan.caseId];
+        if (workflow) {
+            await workflow.run({ peer, id, plan, runtime, report, expect, check });
+            return id;
+        }
         switch (plan.caseId) {
         case 'SDK-CASE-001':
             expect(await peer.prompt(id, first), 'end_turn', 'Ready');

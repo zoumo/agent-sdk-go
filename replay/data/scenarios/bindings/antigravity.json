@@ -17,6 +17,45 @@
       ],
       "required": true
     },
+    "SDK-CASE-005": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": "agent_message_chunk",
+      "inputs": [
+        "Write a numbered list from 1 to 40. Write one sentence about an imaginary flower for each number. Use no tools.",
+        "Include the word sample in your answer. Use no tools."
+      ],
+      "required": true
+    },
+    "SDK-CASE-006": {
+      "files": {
+        "read-marker.txt": "FIXTURE-3f4e7bc9c8068eb1ae864d7a\n"
+      },
+      "requests": {
+        "fixture.read": "read_file",
+        "fixture.write": "write_file"
+      },
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "inputs": [
+        "Use the native read_file tool on read-marker.txt in the current workspace. Use the native write_file tool to create written-marker.txt in the same workspace with exactly the line you read followed by a newline. Use no other tools. After both tools complete, reply only with the line you read."
+      ],
+      "required": true
+    },
+    "SDK-CASE-031": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "inputs": [
+        "Reply only with Ready. Use no tools."
+      ],
+      "required": true
+    },
     "SDK-CASE-011": {
       "files": {},
       "requests": {

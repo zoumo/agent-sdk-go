@@ -18,10 +18,11 @@ import (
 
 func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session, out io.Writer) (err error) {
 	var plan struct {
-		CaseID  string
-		Model   string
-		Project string
-		Prompts []string
+		CaseID   string
+		Model    string
+		Project  string
+		Prompts  []string
+		Scenario struct{ Files map[string]string }
 	}
 	data, err := os.ReadFile(filepath.Join(root, "plan.json"))
 	if err != nil {
@@ -37,7 +38,12 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 		"SDK-CASE-013": {"Green"},
 		"SDK-CASE-030": {"", "AFTER_CANCEL_OK"},
 	}[plan.CaseID]
-	if len(want) == 0 || len(plan.Prompts) != len(want) || plan.Model == "" || !filepath.IsAbs(plan.Project) {
+	workflow, hasWorkflow := antigravityWorkflows[plan.CaseID]
+	promptCount := len(want)
+	if hasWorkflow {
+		promptCount = workflow.promptCount
+	}
+	if promptCount == 0 || len(plan.Prompts) != promptCount || plan.Model == "" || !filepath.IsAbs(plan.Project) {
 		return errors.New("invalid Antigravity replay plan")
 	}
 
@@ -45,6 +51,7 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 	var executionID string
 	var factoryErr error
 	var run *mocktest.Run
+	var client *native.Client
 	core := antigravity.New(antigravity.Config{
 		AuthMethod: "gemini-api-key",
 		ClientFactory: func(ctx context.Context, options native.ProcessOptions) (*native.Client, error) {
@@ -55,7 +62,8 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 				return nil, err
 			}
 			executionID = run.Start.ExecutionID
-			return native.Attach(run.Writer, run.Reader, options.ConnectionOptions)
+			client, err = native.Attach(run.Writer, run.Reader, options.ConnectionOptions)
+			return client, err
 		},
 	})
 	if _, err := core.Start(ctx); err != nil {
@@ -80,6 +88,17 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 	stream, err := session.Events()
 	if err != nil {
 		return err
+	}
+	if hasWorkflow {
+		return workflow.run(ctx, antigravityWorkflow{
+			session: session, stream: stream, client: client, prompts: plan.Prompts,
+			project: plan.Project, files: plan.Scenario.Files, out: out,
+			close: func() error {
+				err := finishAntigravityRun(ctx, run, session, nil)
+				session = nil
+				return err
+			},
+		})
 	}
 	for index, expected := range want {
 		resume := plan.CaseID == "SDK-CASE-001" && index == 2
@@ -142,7 +161,7 @@ func finishAntigravityRun(ctx context.Context, run *mocktest.Run, session agent.
 const cancelledStopReason = "cancelled" //nolint:misspell // ACP stop-reason spelling.
 
 func antigravityTurn(ctx context.Context, session agent.Session, stream agent.EventStream, out io.Writer, caseID, prompt, expected string) error {
-	input := agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: prompt}}}}
+	input := antigravityInput(prompt)
 	receipt, err := session.StartOrSteer(ctx, input)
 	if err != nil {
 		return err

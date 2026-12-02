@@ -157,15 +157,16 @@ func antigravityFiles(ctx context.Context, w antigravityWorkflow) error {
 		case agent.MessageChunk:
 			appendAntigravityText(&text, payload.Content)
 		case agent.ToolCallPayload:
-			if payload.ID == "" || event.ItemID != payload.ID || payload.Status != "in_progress" {
+			if payload.ID == "" || event.ItemID != payload.ID {
 				return errors.New("antigravity: invalid file tool call identity or status")
 			}
 			input, _ := payload.RawInput.(map[string]any)
 			switch {
-			case readID == "" && payload.ToolName == "read_file" && payload.Kind == agent.ToolKindRead && input["Path"] == readPath:
+			case payload.ToolName == "read_file" && payload.Kind == agent.ToolKindRead && input["Path"] == readPath &&
+				fileToolInProgress(readID, readDone, payload):
 				readID = payload.ID
-			case readDone && writeID == "" && payload.ID != readID && payload.ToolName == "write_file" &&
-				payload.Kind == agent.ToolKindEdit && input["Path"] == writePath && input["Content"] == contents:
+			case readDone && payload.ID != readID && payload.ToolName == "write_file" && payload.Kind == agent.ToolKindEdit &&
+				input["Path"] == writePath && input["Content"] == contents && fileToolInProgress(writeID, writeDone, payload):
 				writeID = payload.ID
 			default:
 				return errors.New("antigravity: unexpected file tool call")
@@ -174,14 +175,14 @@ func antigravityFiles(ctx context.Context, w antigravityWorkflow) error {
 				return err
 			}
 		case agent.ToolResultPayload:
-			if payload.ID == "" || event.ItemID != payload.ID || payload.Status != "completed" || payload.RawOutput == nil {
+			if payload.ID == "" || event.ItemID != payload.ID || payload.Status != "completed" {
 				return errors.New("antigravity: file tool result missing or incomplete")
 			}
-			output, _ := (*payload.RawOutput).(string)
 			switch {
-			case payload.ID == readID && payload.ToolName == "read_file" && !readDone && strings.Contains(output, marker):
+			case payload.ID == readID && payload.ToolName == "read_file" && !readDone && strings.Contains(fileToolText(payload.RawOutput), marker):
 				readDone = true
-			case payload.ID == writeID && payload.ToolName == "write_file" && !writeDone && strings.TrimSpace(output) != "":
+			case payload.ID == writeID && payload.ToolName == "write_file" && !writeDone &&
+				(strings.TrimSpace(fileToolText(payload.RawOutput)) != "" || fileToolDiffMatches(event.Native, writePath, contents)):
 				writeDone = true
 			default:
 				return errors.New("antigravity: unexpected file tool result")
@@ -195,6 +196,7 @@ func antigravityFiles(ctx context.Context, w antigravityWorkflow) error {
 			var original struct {
 				Params struct {
 					ToolCall struct {
+						ID       string         `json:"toolCallId"`
 						Name     string         `json:"name"`
 						RawInput map[string]any `json:"rawInput"`
 						Args     map[string]any `json:"args"`
@@ -209,10 +211,10 @@ func antigravityFiles(ctx context.Context, w antigravityWorkflow) error {
 			if input == nil {
 				input = tool.Args
 			}
-			if tool.Name != "write_file" || input["Path"] != writePath || input["Content"] != contents {
+			if writeID == "" || tool.ID != writeID || tool.Name != "write_file" || input["Path"] != writePath || input["Content"] != contents {
 				return errors.New("antigravity: unexpected file permission target")
 			}
-			if err := answerAntigravity(ctx, w.session, "SDK-CASE-010", payload); err != nil {
+			if err := answerAntigravity(ctx, w.session, "SDK-CASE-006", payload); err != nil {
 				return err
 			}
 			answered = true
@@ -226,6 +228,44 @@ func antigravityFiles(ctx context.Context, w antigravityWorkflow) error {
 			return log.Encode(map[string]any{"sessionId": w.session.ID(), "text": text.String(), "stopReason": payload.StopReason})
 		}
 	}
+}
+
+func fileToolInProgress(id string, done bool, call agent.ToolCallPayload) bool {
+	if id == "" {
+		return call.Status == "in_progress"
+	}
+	return id == call.ID && !done && (call.Status == "pending" || call.Status == "in_progress")
+}
+
+func fileToolText(output *any) string {
+	if output == nil {
+		return ""
+	}
+	text, _ := (*output).(string)
+	return text
+}
+
+func fileToolDiffMatches(frame json.RawMessage, path, contents string) bool {
+	var result struct {
+		Params struct {
+			Update struct {
+				Content []struct {
+					Type    string `json:"type"`
+					Path    string `json:"path"`
+					NewText string `json:"newText"`
+				} `json:"content"`
+			} `json:"update"`
+		} `json:"params"`
+	}
+	if json.Unmarshal(frame, &result) != nil {
+		return false
+	}
+	for _, content := range result.Params.Update.Content {
+		if content.Type == "diff" && content.Path == path && content.NewText == contents {
+			return true
+		}
+	}
+	return false
 }
 
 func antigravityCloseSession(ctx context.Context, w antigravityWorkflow) error {

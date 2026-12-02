@@ -67,12 +67,13 @@ async function files({ peer, id, plan, runtime, report, expect, check }) {
     const turn = await peer.prompt(id, plan.prompts[0], {
         decision: 'allow_once',
         checkPermission(tool) {
-            check(completed.has('read_file') && isWrite(tool), 'unexpected file permission request');
+            check(completed.has('read_file') && started.get(tool.toolCallId) === 'write_file'
+                && isWrite(tool), 'unexpected file permission request');
         },
         onToolUpdate(update) {
-            const { sessionUpdate, toolCallId, name, kind, status, rawOutput } = update;
+            const { sessionUpdate, toolCallId, name, kind, status, rawOutput, content } = update;
             const input = update.rawInput ?? update.args;
-            events.push({ phase: sessionUpdate, toolCallId, name, kind, status, input, output: rawOutput });
+            events.push({ phase: sessionUpdate, toolCallId, name, kind, status, input, output: rawOutput, content });
             if (sessionUpdate === 'tool_call') {
                 check(toolCallId && !started.has(toolCallId) && status === 'in_progress', 'invalid file tool start');
                 check(started.size === 0
@@ -83,8 +84,10 @@ async function files({ peer, id, plan, runtime, report, expect, check }) {
                 const startedName = started.get(toolCallId);
                 check(startedName && (!name || startedName === name) && !completed.has(startedName), 'unmatched file tool update');
                 if (status === 'pending' || status === 'in_progress') return;
-                check(status === 'completed' && typeof rawOutput === 'string' && rawOutput.trim()
-                    && (startedName !== 'read_file' || rawOutput.includes(marker)), 'file tool result missing or incomplete');
+                const output = typeof rawOutput === 'string' ? rawOutput : '';
+                const resultMatches = startedName === 'read_file' ? output.includes(marker) : output.trim() !== ''
+                    || content?.some(block => block.type === 'diff' && block.path === writePath && block.newText === contents);
+                check(status === 'completed' && resultMatches, 'file tool result missing or incomplete');
                 completed.add(startedName);
             }
         },

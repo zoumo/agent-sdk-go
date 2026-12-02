@@ -259,9 +259,9 @@ func answerAntigravity(ctx context.Context, session agent.Session, caseID string
 	switch {
 	case !payload.Blocking:
 		return errors.New("antigravity: interaction must be blocking")
-	case (caseID == "SDK-CASE-011" || caseID == "SDK-CASE-010") && payload.Request.Kind == agent.InteractionPermission:
+	case (caseID == "SDK-CASE-011" || caseID == "SDK-CASE-010" || caseID == "SDK-CASE-006") && payload.Request.Kind == agent.InteractionPermission:
 		kind := agent.PermissionReject
-		if caseID == "SDK-CASE-010" {
+		if caseID != "SDK-CASE-011" {
 			kind = agent.PermissionAllow
 		}
 		for _, option := range payload.Request.Options {

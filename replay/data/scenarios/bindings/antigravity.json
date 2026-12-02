@@ -56,6 +56,71 @@
       ],
       "required": true
     },
+    "SDK-CASE-021": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "inputs": [
+        "Reply with only ACP_MODEL_SELECTED. Use no tools."
+      ],
+      "required": true
+    },
+    "SDK-CASE-022": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {
+        "timing": "before-first-input",
+        "modelSource": "session"
+      },
+      "progressBarrier": null,
+      "inputs": [
+        "Reply with only Ready. Use no tools.",
+        "Reply with only Done. Use no tools."
+      ],
+      "required": true
+    },
+    "SDK-CASE-023": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "inputs": [
+        "Reply with only Ready. Use no tools.",
+        "Reply with only Done. Use no tools."
+      ],
+      "required": true
+    },
+    "SDK-CASE-024": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": "agent_message_chunk",
+      "inputs": [
+        "Write exactly 60 numbered lines, each with one short sentence about addition. Use no tools. On a separate final line write only ACP_ACTIVE_TURN_DONE."
+      ],
+      "required": true
+    },
+    "SDK-CASE-027": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "inputs": [
+        "Reply with only Ready. Use no tools.",
+        "Reply with only Done. Use no tools."
+      ],
+      "parameters": {
+        "effort": "low",
+        "targetEffort": "high"
+      },
+      "required": true
+    },
     "SDK-CASE-030": {
       "files": {},
       "requests": {

@@ -17,12 +17,7 @@ import (
 )
 
 func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session, out io.Writer) (err error) {
-	var plan struct {
-		CaseID  string
-		Model   string
-		Project string
-		Prompts []string
-	}
+	var plan antigravityPlan
 	data, err := os.ReadFile(filepath.Join(root, "plan.json"))
 	if err != nil {
 		return err
@@ -37,10 +32,18 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 		"SDK-CASE-013": {"Green"},
 		"SDK-CASE-030": {"", "AFTER_CANCEL_OK"},
 	}[plan.CaseID]
+	modelResults := antigravityModelResults(plan.CaseID)
+	if len(modelResults) != 0 {
+		want = modelResults
+	}
 	if len(want) == 0 || len(plan.Prompts) != len(want) || plan.Model == "" || !filepath.IsAbs(plan.Project) {
 		return errors.New("invalid Antigravity replay plan")
 	}
 
+	openConfig, err := plan.openConfig()
+	if err != nil {
+		return err
+	}
 	connection := "main"
 	var executionID string
 	var factoryErr error
@@ -64,7 +67,7 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 	defer func() { err = errors.Join(err, core.Stop(context.WithoutCancel(ctx))) }()
 
 	opts := agent.OpenOptions{
-		Cwd: plan.Project, Config: agent.SessionConfig{Model: plan.Model},
+		Cwd: plan.Project, Config: openConfig,
 		PermissionPreset: agent.PermissionPresetManualReview,
 	}
 	session, err := core.Open(ctx, opts)
@@ -80,6 +83,9 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 	stream, err := session.Events()
 	if err != nil {
 		return err
+	}
+	if len(modelResults) != 0 {
+		return antigravityConfigTurns(ctx, plan, session, stream, out, modelResults)
 	}
 	for index, expected := range want {
 		resume := plan.CaseID == "SDK-CASE-001" && index == 2
@@ -107,7 +113,7 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 		if index != 0 && !resume {
 			caseID = ""
 		}
-		if err := antigravityTurn(ctx, session, stream, out, caseID, plan.Prompts[index], expected); err != nil {
+		if err := antigravityTurn(ctx, session, stream, out, caseID, plan.Prompts[index], expected, nil); err != nil {
 			return err
 		}
 	}
@@ -141,7 +147,10 @@ func finishAntigravityRun(ctx context.Context, run *mocktest.Run, session agent.
 
 const cancelledStopReason = "cancelled" //nolint:misspell // ACP stop-reason spelling.
 
-func antigravityTurn(ctx context.Context, session agent.Session, stream agent.EventStream, out io.Writer, caseID, prompt, expected string) error {
+func antigravityTurn(
+	ctx context.Context, session agent.Session, stream agent.EventStream, out io.Writer, caseID, prompt, expected string,
+	onProgress func() error,
+) error {
 	input := agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: prompt}}}}
 	receipt, err := session.StartOrSteer(ctx, input)
 	if err != nil {
@@ -151,6 +160,7 @@ func antigravityTurn(ctx context.Context, session agent.Session, stream agent.Ev
 		return errors.New("antigravity: did not send the prompt")
 	}
 	var text strings.Builder
+	progressObserved := false
 	answered, interrupted := false, false
 	toolStatus := ""
 	for {
@@ -166,6 +176,12 @@ func antigravityTurn(ctx context.Context, session agent.Session, stream agent.Ev
 			for _, block := range payload.Content {
 				if block.Text != nil {
 					text.WriteString(block.Text.Text)
+				}
+			}
+			if onProgress != nil && !progressObserved && strings.TrimSpace(text.String()) != "" {
+				progressObserved = true
+				if err := onProgress(); err != nil {
+					return err
 				}
 			}
 			if caseID == "SDK-CASE-030" && !interrupted && text.Len() != 0 {
@@ -199,6 +215,10 @@ func antigravityTurn(ctx context.Context, session agent.Session, stream agent.Ev
 			case "SDK-CASE-030":
 				if payload.StopReason != cancelledStopReason || !interrupted || strings.Contains(text.String(), "20.") {
 					return errors.New("antigravity: prompt did not stop during streaming")
+				}
+			case "SDK-CASE-024":
+				if err := checkAntigravityActiveModelTurn(payload.StopReason, text.String(), expected, progressObserved); err != nil {
+					return err
 				}
 			default:
 				actual := strings.TrimSpace(text.String())

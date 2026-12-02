@@ -23,6 +23,16 @@ func TestMain(m *testing.M) {
 			os.Exit(controlledOfficialDriver(os.Args[2:]))
 		case "conformance-agent":
 			os.Exit(conformanceAgent())
+		case "conformance-acp-agent":
+			if len(os.Args) > 3 && os.Args[3] == "--version" {
+				fmt.Println("synthetic-conformance-acp")
+				return
+			}
+			if err := controlledACPAgent(os.Args[2], os.Stdin, os.Stdout); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(2)
+			}
+			os.Exit(0)
 		case "conformance-driver":
 			os.Exit(conformanceDriver(os.Args[2:]))
 		}

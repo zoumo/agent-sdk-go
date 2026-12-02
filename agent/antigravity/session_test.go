@@ -9,6 +9,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
@@ -307,7 +308,7 @@ func TestSteerInterruptAndClose(t *testing.T) {
 	assert.Equal(t, agent.ErrorClosed, agent.CodeOf(err))
 }
 
-func TestInterruptCancelsPendingAndLateInteractions(t *testing.T) {
+func TestInterruptCancelsPendingInteractions(t *testing.T) {
 	s, p, ctx := runningSession(t)
 	stream, err := s.Events()
 	require.NoError(t, err)
@@ -332,12 +333,18 @@ func TestInterruptCancelsPendingAndLateInteractions(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, agent.InterruptAcknowledged, receipt.Result)
 	assert.Equal(t, input.Submission, receipt.Target)
-	p.next(t, ctx, "session/cancel")
+	var cancels int
 	replies := make(map[string]string)
-	for range 2 {
-		reply := p.next(t, ctx, "")
-		replies[string(reply.ID)] = string(reply.Result)
+	for range 3 {
+		reply := p.nextFrame(t, ctx)
+		if reply.Method == "session/cancel" {
+			cancels++
+		} else {
+			require.Empty(t, reply.Method)
+			replies[string(reply.ID)] = string(reply.Result)
+		}
 	}
+	assert.Equal(t, 1, cancels)
 	assert.JSONEq(t, `{"outcome":{"outcome":"`+string(agent.PermissionCancelled)+`"}}`, replies[`"permission"`])
 	assert.JSONEq(t, `{"action":"cancel"}`, replies[`"form"`])
 	for _, ref := range []agent.InteractionRef{permission.Interaction, form.Interaction} {
@@ -353,10 +360,7 @@ func TestInterruptCancelsPendingAndLateInteractions(t *testing.T) {
 	repeated, err := s.Interrupt(ctx, agent.InterruptOptions{})
 	require.NoError(t, err)
 	assert.Equal(t, receipt, repeated)
-	p.request(t, "late-form", "elicitation/create", formParams)
-	late := p.next(t, ctx, "")
-	assert.Equal(t, `"late-form"`, string(late.ID))
-	assert.JSONEq(t, `{"action":"cancel"}`, string(late.Result))
+	p.next(t, ctx, "session/cancel")
 	p.reply(t, prompt, map[string]any{"stopReason": string(agent.PermissionCancelled)})
 	nextEvent(t, ctx, stream, agent.EventSessionStateUpdate)
 	_, err = s.StartOrSteer(ctx, textInput("new work"))
@@ -420,9 +424,21 @@ func blockedWriterSession(t *testing.T, method string, blockAt int32) (*adapter.
 }
 
 func TestInterruptedWriteHoldsNewWorkUntilSettled(t *testing.T) {
+	synctest.Test(t, testInterruptedWriteHoldsNewWorkUntilSettled)
+}
+
+func testInterruptedWriteHoldsNewWorkUntilSettled(t *testing.T) {
 	_, s, peer, writer, ctx := blockedWriterSession(t, "session/cancel", 1)
 	stream, err := s.Events()
 	require.NoError(t, err)
+	t.Cleanup(func() {
+		assert.NoError(t, s.Close(context.Background()))
+		for {
+			if _, err := stream.Next(context.Background()); err != nil {
+				break
+			}
+		}
+	})
 	_, err = s.StartOrSteer(ctx, textInput("first"))
 	require.NoError(t, err)
 	peer.next(t, ctx, "session/prompt")
@@ -431,6 +447,10 @@ func TestInterruptedWriteHoldsNewWorkUntilSettled(t *testing.T) {
 		"requestedSchema": map[string]any{"type": "object", "properties": map[string]any{}},
 	})
 	form := nextEvent(t, ctx, stream, agent.EventInteractionRequested).Payload.(agent.InteractionRequestedPayload)
+	formParams := map[string]any{
+		"sessionId": sessionID, "mode": "form", "message": "Question during cancellation",
+		"requestedSchema": map[string]any{"type": "object", "properties": map[string]any{}},
+	}
 
 	interruptCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -444,6 +464,14 @@ func TestInterruptedWriteHoldsNewWorkUntilSettled(t *testing.T) {
 	case <-ctx.Done():
 		require.NoError(t, ctx.Err(), "interrupt did not reach the writer")
 	}
+	closed := nextEvent(t, ctx, stream, agent.EventInteractionClosed).Payload.(agent.InteractionClosedPayload)
+	assert.Equal(t, form.Interaction, closed.Interaction)
+	_, err = s.Answer(ctx, form.Interaction, agent.FormAnswer{Outcome: agent.FormDecline})
+	var answerErr *agent.Error
+	require.ErrorAs(t, err, &answerErr)
+	assert.Equal(t, agent.ErrorReasonInteractionNotPending, answerErr.Reason)
+	peer.request(t, "late-form", "elicitation/create", formParams)
+	synctest.Wait()
 	cancel()
 	select {
 	case err := <-result:
@@ -457,15 +485,116 @@ func TestInterruptedWriteHoldsNewWorkUntilSettled(t *testing.T) {
 	assert.Equal(t, agent.InputNotApplied, blocked.Result)
 
 	close(writer.release)
-	peer.next(t, ctx, "session/cancel")
-	reply := peer.next(t, ctx, "")
-	assert.JSONEq(t, `{"action":"cancel"}`, string(reply.Result))
-	closed := nextEvent(t, ctx, stream, agent.EventInteractionClosed).Payload.(agent.InteractionClosedPayload)
-	assert.Equal(t, form.Interaction, closed.Interaction)
+	replies := make(map[string]string)
+	var cancels int
+	for range 3 {
+		reply := peer.nextFrame(t, ctx)
+		if reply.Method == "session/cancel" {
+			cancels++
+		} else {
+			require.Empty(t, reply.Method)
+			replies[string(reply.ID)] = string(reply.Result)
+		}
+	}
+	assert.Equal(t, 1, cancels)
+	assert.JSONEq(t, `{"action":"cancel"}`, replies[`"form"`])
+	assert.JSONEq(t, `{"action":"cancel"}`, replies[`"late-form"`])
+	synctest.Wait()
 	next, err := s.StartOrSteer(ctx, textInput("after the cancel write"))
 	require.NoError(t, err)
 	assert.Equal(t, agent.InputAppliedBestEffort, next.Result)
 	peer.next(t, ctx, "session/prompt")
+	peer.request(t, "next-form", "elicitation/create", formParams)
+	nextEvent(t, ctx, stream, agent.EventInteractionRequested)
+}
+
+func TestInterruptFirstPromptDuringWrite(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		_, s, peer, writer, ctx := blockedWriterSession(t, "session/prompt", 1)
+		promptResult := make(chan agent.InputReceipt, 1)
+		promptErr := make(chan error, 1)
+		go func() {
+			receipt, err := s.StartOrSteer(ctx, textInput("first"))
+			promptResult <- receipt
+			promptErr <- err
+		}()
+		<-writer.entered
+
+		interruptResult := make(chan agent.InterruptReceipt, 1)
+		interruptErr := make(chan error, 1)
+		go func() {
+			receipt, err := s.Interrupt(ctx, agent.InterruptOptions{})
+			interruptResult <- receipt
+			interruptErr <- err
+		}()
+		synctest.Wait()
+		require.Empty(t, interruptResult)
+		close(writer.release)
+		peer.next(t, ctx, "session/prompt")
+		peer.next(t, ctx, "session/cancel")
+
+		require.NoError(t, <-promptErr)
+		require.NoError(t, <-interruptErr)
+		prompt := <-promptResult
+		interrupted := <-interruptResult
+		assert.Equal(t, agent.InputAppliedBestEffort, prompt.Result)
+		assert.Equal(t, agent.InterruptAcknowledged, interrupted.Result)
+		assert.Equal(t, prompt.Submission, interrupted.Target)
+	})
+}
+
+func TestInterruptWithdrawsQueuedSteer(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		_, s, peer, writer, ctx := blockedWriterSession(t, "session/set_config_option", 1)
+		first, err := s.StartOrSteer(ctx, textInput("first"))
+		require.NoError(t, err)
+		peer.next(t, ctx, "session/prompt")
+		configErr := make(chan error, 1)
+		go func() {
+			_, err := s.(agent.ConfigController).SetConfig(ctx, agent.ConfigChange{ID: agent.ConfigModel, Value: "example"})
+			configErr <- err
+		}()
+		<-writer.entered
+		steer := make(chan agent.InputReceipt, 1)
+		steerErr := make(chan error, 1)
+		go func() {
+			receipt, err := s.StartOrSteer(ctx, textInput("withdraw this steer"))
+			steer <- receipt
+			steerErr <- err
+		}()
+		synctest.Wait()
+		require.Empty(t, steer)
+
+		interruptResult := make(chan agent.InterruptReceipt, 1)
+		interruptErr := make(chan error, 1)
+		go func() {
+			receipt, err := s.Interrupt(ctx, agent.InterruptOptions{})
+			interruptResult <- receipt
+			interruptErr <- err
+		}()
+		synctest.Wait()
+		require.Len(t, steer, 1)
+		require.NoError(t, <-steerErr)
+		withdrawn := <-steer
+		assert.Equal(t, agent.InputNotApplied, withdrawn.Result)
+		assert.Equal(t, new(false), withdrawn.Acceptance.Sent)
+		require.Empty(t, interruptResult)
+
+		close(writer.release)
+		config := peer.next(t, ctx, "session/set_config_option")
+		peer.next(t, ctx, "session/cancel")
+		peer.reply(t, config, map[string]any{"configOptions": []any{}})
+		require.NoError(t, <-configErr)
+		require.NoError(t, <-interruptErr)
+		assert.Equal(t, agent.InterruptReceipt{Target: first.Submission, Result: agent.InterruptAcknowledged}, <-interruptResult)
+
+		next, err := s.StartOrSteer(ctx, textInput("after cancel"))
+		require.NoError(t, err)
+		assert.Equal(t, agent.InputAppliedBestEffort, next.Result)
+		assert.Contains(t, string(peer.next(t, ctx, "session/prompt").Params), "after cancel")
+		synctest.Wait()
+		assert.Empty(t, peer.in)
+	})
 }
 
 func TestBlockedSteerRacesWithInterruptAndClose(t *testing.T) {

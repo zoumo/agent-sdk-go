@@ -69,7 +69,7 @@ func (p *acpV1) call(ctx context.Context, method string, params any, receipt *Re
 		return err
 	}
 	_, err = p.conn.ExtMethod(ctx, token, params)
-	receipt.Sent, receipt.Raw = p.wire.finish(token, call)
+	receipt.Sent, receipt.Raw = p.wire.finish(token, call, err)
 	if !receipt.Sent {
 		return p.result(ctx, err, nil, nil)
 	}
@@ -88,6 +88,7 @@ func (p *acpV1) cancel(ctx context.Context, id string) (<-chan error, error) {
 	}
 	completed := make(chan error, 1)
 	go func() {
+		defer close(completed)
 		err := p.conn.ExtNotification(ctx, token, &schema.CancelNotification{SessionID: schema.SessionID(id)})
 		if err == nil {
 			select {
@@ -96,7 +97,7 @@ func (p *acpV1) cancel(ctx context.Context, id string) (<-chan error, error) {
 			case <-ctx.Done():
 			}
 		}
-		sent, _ := p.wire.finish(token, call)
+		sent, _ := p.wire.finish(token, call, err)
 		if sent {
 			completed <- nil
 		} else {
@@ -171,11 +172,22 @@ func (p *acpV1) prompt(ctx context.Context, id string, blocks []ContentBlock, op
 		prompt = append(prompt, native)
 	}
 
+	if options.Write != nil && options.Write.state.Load() == promptWithdrawn {
+		return response, ErrPromptWithdrawn
+	}
 	token, call, err := p.wire.begin(schema.AgentMethodsSessionPrompt)
 	if err != nil {
 		return response, err
 	}
 	call.observationID = options.ObservationID
+	requestCtx := ctx
+	if options.Write != nil {
+		var cancel context.CancelFunc
+		requestCtx, cancel = context.WithCancel(ctx)
+		defer cancel()
+		call.promptWrite = options.Write
+		call.cancelPrompt = cancel
+	}
 	params := &schema.PromptRequest{
 		SessionID: schema.SessionID(id),
 		Prompt:    prompt,
@@ -183,7 +195,7 @@ func (p *acpV1) prompt(ctx context.Context, id string, blocks []ContentBlock, op
 	}
 	wait := make(chan error, 1)
 	go func() {
-		_, err := p.conn.Prompt(ctx, params)
+		_, err := p.conn.Prompt(requestCtx, params)
 		wait <- err
 	}()
 
@@ -193,14 +205,17 @@ func (p *acpV1) prompt(ctx context.Context, id string, blocks []ContentBlock, op
 			options.OnSent()
 		}
 		err = <-wait
-		response.Sent, response.Raw = p.wire.finish(token, call)
+		response.Sent, response.Raw = p.wire.finish(token, call, err)
 	case err = <-wait:
-		response.Sent, response.Raw = p.wire.finish(token, call)
+		response.Sent, response.Raw = p.wire.finish(token, call, err)
 		if response.Sent && options.OnSent != nil {
 			options.OnSent()
 		}
 	}
 	if !response.Sent {
+		if options.Write != nil && options.Write.state.Load() == promptWithdrawn {
+			return response, ErrPromptWithdrawn
+		}
 		return response, p.result(ctx, err, nil, nil)
 	}
 	err = p.promptResult(context.WithoutCancel(ctx), err, &response)

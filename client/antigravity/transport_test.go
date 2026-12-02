@@ -290,6 +290,13 @@ func TestCanceledPromptBeforeAdmissionWritesNothing(t *testing.T) {
 	response, err := client.Prompt(canceled, testSession, []ContentBlock{{Type: "text", Text: "never sent"}}, PromptOptions{})
 	require.ErrorIs(t, err, context.Canceled)
 	assert.False(t, response.Sent)
+
+	write := &PromptWrite{}
+	require.True(t, write.Withdraw())
+	response, err = client.Prompt(ctx, testSession, []ContentBlock{{Type: "text", Text: "withdrawn"}}, PromptOptions{Write: write})
+	require.ErrorIs(t, err, ErrPromptWithdrawn)
+	assert.False(t, response.Sent)
+
 	pending := async(func() (InitializeResponse, error) { return client.Initialize(ctx, nil) })
 	peer.reply(peer.read("initialize"), `{"protocolVersion":1}`)
 	require.NoError(t, await(t, ctx, pending).err)

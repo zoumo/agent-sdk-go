@@ -84,7 +84,7 @@ func (r Request) Data() (any, error) {
 		return nil, nil
 	}
 	if err := json.Unmarshal(r.params, data); err != nil {
-		return nil, r.state.client.safeError(&DecodeError{Method: r.state.method, Cause: err})
+		return nil, &DecodeError{Method: r.state.method, Cause: err}
 	}
 	return data, nil
 }
@@ -188,7 +188,7 @@ func (h AnswerHandle) answerError(cause error) error {
 		e.Method = h.state.method
 	}
 	if h.state != nil {
-		return h.state.client.safeError(e)
+		return e
 	}
 	return e
 }
@@ -313,7 +313,7 @@ func (a *answerAttempt) finishLocked(cause error) {
 		if a.started {
 			dispatch = OutcomeUnknown
 		}
-		a.err = a.request.client.safeError(&AnswerError{Method: a.request.method, ID: a.request.id, Dispatch: dispatch, Cause: cause})
+		a.err = &AnswerError{Method: a.request.method, ID: a.request.id, Dispatch: dispatch, Cause: cause}
 		r := a.request
 		if !a.started && r.terminal == nil && r.client.cause == nil {
 			// A confirmed unsent operation releases admission without destroying the

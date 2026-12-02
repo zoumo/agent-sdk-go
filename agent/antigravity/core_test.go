@@ -208,7 +208,7 @@ func assertCapabilities(t *testing.T, c agent.Capabilities, auto bool) {
 	}
 }
 
-func TestOpenOptionsReachWireAndCredentialsStayPrivate(t *testing.T) {
+func TestOpenOptionsReachWireAndAgentOutputIsPreserved(t *testing.T) {
 	core, launches, ctx := newProvider(t, false)
 	_, err := core.Start(ctx)
 	require.NoError(t, err)
@@ -229,7 +229,7 @@ func TestOpenOptionsReachWireAndCredentialsStayPrivate(t *testing.T) {
 				Headers: []mcp.NamedValue{mcp.Literal("Authorization", "Bearer "+apiKey)},
 			},
 		},
-		MCPFiles: fstest.MapFS{"values.env": {Data: []byte("API_KEY='" + secretEnv + "'\n")}},
+		MCPFiles: fstest.MapFS{"values.env": {Data: []byte("API_KEY='" + secretEnv + "'\nOUTPUT_FORMAT='text'\n")}},
 	}
 	session, err := core.Resume(ctx, agent.ResumeOptions{SessionID: sessionID, OpenOptions: opts})
 	require.NoError(t, err)
@@ -249,7 +249,10 @@ func TestOpenOptionsReachWireAndCredentialsStayPrivate(t *testing.T) {
 	assert.Equal(t, []any{
 		map[string]any{
 			"name": "local", "command": "mcp-test", "args": []any{"--stdio"},
-			"env": []any{map[string]any{"name": "API_KEY", "value": secretEnv}},
+			"env": []any{
+				map[string]any{"name": "API_KEY", "value": secretEnv},
+				map[string]any{"name": "OUTPUT_FORMAT", "value": "text"},
+			},
 		},
 		map[string]any{
 			"name": "remote", "type": "http", "url": "https://example.invalid/mcp",
@@ -259,16 +262,13 @@ func TestOpenOptionsReachWireAndCredentialsStayPrivate(t *testing.T) {
 
 	stream, err := session.Events()
 	require.NoError(t, err)
-	launch.peer.update(t, map[string]any{
-		"sessionUpdate": "agent_message_chunk",
-		"content":       map[string]any{"type": "text", "text": "echo " + apiKey + " and " + secretEnv},
-	})
+	text := "echo " + apiKey + " and " + secretEnv
+	raw := `{ "jsonrpc":"2.0","method":"session/update","params":{"sessionId":"` + sessionID +
+		`","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"` + text + `"}}} }`
+	launch.peer.raw(t, raw)
 	event := nextEvent(t, ctx, stream, agent.EventAgentMessageChunk)
-	assert.Equal(t, "echo [redacted] and [redacted]", event.Payload.(agent.MessageChunk).Content[0].Text.Text)
-	encoded, err := json.Marshal(event)
-	require.NoError(t, err)
-	assert.NotContains(t, string(encoded), apiKey)
-	assert.NotContains(t, string(encoded), secretEnv)
+	assert.Equal(t, text, event.Payload.(agent.MessageChunk).Content[0].Text.Text)
+	assert.Equal(t, raw, string(event.Native))
 
 	controller := session.(agent.ConfigController)
 	rejected := make(chan error, 1)
@@ -283,9 +283,9 @@ func TestOpenOptionsReachWireAndCredentialsStayPrivate(t *testing.T) {
 	cfgErr := <-rejected
 	var nativeErr *native.RPCError
 	require.ErrorAs(t, cfgErr, &nativeErr)
-	assert.Equal(t, "echo [redacted]", nativeErr.Message)
-	assert.NotContains(t, string(nativeErr.Data), secretEnv)
-	assert.NotContains(t, string(nativeErr.Raw), apiKey)
+	assert.Equal(t, "echo "+apiKey, nativeErr.Message)
+	assert.JSONEq(t, `{"echo":"`+secretEnv+`"}`, string(nativeErr.Data))
+	assert.Contains(t, string(nativeErr.Raw), apiKey)
 
 	_, err = session.StartOrSteer(ctx, textInput("ask for approval"))
 	require.NoError(t, err)
@@ -299,7 +299,7 @@ func TestOpenOptionsReachWireAndCredentialsStayPrivate(t *testing.T) {
 	event = nextEvent(t, ctx, stream, agent.EventInteractionRequested)
 	permission := event.Payload.(agent.InteractionRequestedPayload)
 	assert.Equal(t, title, permission.Request.Title)
-	assert.NotContains(t, string(event.Native), secretEnv)
+	assert.Contains(t, string(event.Native), secretEnv)
 	_, err = session.Answer(ctx, permission.Interaction, agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "allow"})
 	require.NoError(t, err)
 	assert.JSONEq(t, `{"outcome":{"outcome":"selected","optionId":"allow"}}`, string(launch.peer.next(t, ctx, "").Result))
@@ -313,7 +313,7 @@ func TestOpenOptionsReachWireAndCredentialsStayPrivate(t *testing.T) {
 	event = nextEvent(t, ctx, stream, agent.EventInteractionRequested)
 	form := event.Payload.(agent.InteractionRequestedPayload)
 	assert.Equal(t, message, form.Request.Message)
-	assert.NotContains(t, string(event.Native), apiKey)
+	assert.Contains(t, string(event.Native), apiKey)
 	_, err = session.Answer(ctx, form.Interaction, agent.FormAnswer{Outcome: agent.FormDecline})
 	require.NoError(t, err)
 	assert.JSONEq(t, `{"action":"decline"}`, string(launch.peer.next(t, ctx, "").Result))

@@ -402,7 +402,7 @@ func TestRemoteSecurityReflectedCloseReasonIsSafe(t *testing.T) {
 	require.NotContains(t, fmt.Sprintf("%+v", c.Diagnostics()), securityToken, "diagnostics disclosed close reason credential")
 }
 
-func TestRemoteSecurityReflectedNativeRPCErrorsAreSafe(t *testing.T) {
+func TestRemoteNativeRPCErrorsPreservePeerData(t *testing.T) {
 	reportPeerError := collectTransportPeerErrors(t)
 
 	for _, secure := range []bool{false, true} {
@@ -429,8 +429,6 @@ func TestRemoteSecurityReflectedNativeRPCErrorsAreSafe(t *testing.T) {
 						if encoding == "duplicate-keys-unicode" {
 							duplicates = fmt.Sprintf(`{ %s: "first", %s: "last" }`, quoted, quoted)
 						}
-						// The only secrets are in duplicate-bearing opaque objects. A
-						// map decoder must not discard a shadowed value before checking it.
 						rpcJSON = fmt.Sprintf(`{"code":-32001,"message":"safe message","data":{"duplicates":%s,"safeLarge":9007199254740993,"safeText":"retain me"},"future":%s,"safeMax":9223372036854775807}`, duplicates, duplicates)
 					}
 					respond := func(ctx context.Context, ws *websocket.Conn, id json.RawMessage) error {
@@ -496,54 +494,22 @@ func TestRemoteSecurityReflectedNativeRPCErrorsAreSafe(t *testing.T) {
 							require.FailNow(t, "failed initialize unexpectedly produced a client")
 						}
 					}
-					securityNoSecret(t, err)
 					var rpc *codex.RPCError
 					var call *codex.CallError
-					require.False(t, !errors.As(err, &rpc) || !errors.As(err, &call) || call.Dispatch != codex.Responded || rpc.Code != -32001, "redaction lost native RPC error or dispatch evidence: %v", err)
+					require.ErrorAs(t, err, &rpc)
+					require.ErrorAs(t, err, &call)
+					assert.Equal(t, codex.Responded, call.Dispatch)
+					assert.EqualValues(t, -32001, rpc.Code)
 					wantID := codex.IntegerID(1)
 					if phase == "call" {
 						wantID = codex.IntegerID(2)
 					}
 					require.Equal(t, wantID, call.ID, "native RPC error lost exact correlation: %v", call.ID)
-					for _, raw := range []json.RawMessage{rpc.Data, rpc.Raw} {
-						require.True(t, json.Valid(raw), "redaction corrupted JSON: %s", raw)
-						// Scan every lexical token, including shadowed duplicate members.
-						// A map decode would miss secrets hidden in overwritten values.
-						decoder := json.NewDecoder(bytes.NewReader(raw))
-						decoder.UseNumber()
-						for {
-							value, err := decoder.Token()
-							if err == io.EOF {
-								break
-							}
-							require.NoError(t, err)
-							visible := fmt.Sprintf("%v", value)
-							assert.False(t, strings.Contains(visible, securityToken) || strings.Contains(visible, url.QueryEscape(securityToken)), "RPCError public JSON still contains reflected bearer token")
-						}
-					}
-					assert.False(t, strings.Contains(rpc.Message, securityToken) || strings.Contains(rpc.Message, url.QueryEscape(securityToken)), "RPCError.Message still contains reflected bearer token")
-					var data, raw map[string]json.RawMessage
-					err = json.Unmarshal(rpc.Data, &data)
-					require.NoError(t, err)
-					err = json.Unmarshal(rpc.Raw, &raw)
-					require.NoError(t, err)
-					require.False(t, string(data["safeLarge"]) != "9007199254740993" || string(data["safeText"]) != `"retain me"` || string(raw["safeMax"]) != "9223372036854775807" || len(raw["future"]) == 0, "redaction damaged unrelated native fields or exact numeric values")
-					if strings.HasPrefix(encoding, "duplicate-") {
-						for _, duplicateObject := range []json.RawMessage{data["duplicates"], raw["future"]} {
-							decoder := json.NewDecoder(bytes.NewReader(duplicateObject))
-							count := 0
-							for {
-								_, err := decoder.Token()
-								if err == io.EOF {
-									break
-								}
-								require.NoError(t, err)
-								count++
-							}
-							assert.Equal(t, 6, count, "redaction collapsed duplicate native members")
-						}
-					}
-					assert.False(t, encoding == "no-secret" && string(rpc.Raw) != rpcJSON, "unaffected native error Raw bytes were modified")
+					var want codex.RPCError
+					require.NoError(t, json.Unmarshal([]byte(rpcJSON), &want))
+					assert.Equal(t, want.Message, rpc.Message)
+					assert.Equal(t, want.Data, rpc.Data)
+					assert.True(t, bytes.Equal([]byte(rpcJSON), rpc.Raw), "native error bytes changed")
 					if c != nil {
 						err = c.Call(context.Background(), "synthetic/after-rpc-error", nil, nil)
 						require.NoError(t, err, "native error unnecessarily terminated connection: %v", err)
@@ -554,7 +520,7 @@ func TestRemoteSecurityReflectedNativeRPCErrorsAreSafe(t *testing.T) {
 	}
 }
 
-func TestRemoteSecurityReflectedNumericDecodeErrorIsSafe(t *testing.T) {
+func TestRemoteNumericDecodeErrorPreservesCause(t *testing.T) {
 	for _, secure := range []bool{false, true} {
 		t.Run(fmt.Sprintf("tls=%v", secure), func(t *testing.T) {
 			// A legal all-numeric bearer token is also a syntactically legal JSON
@@ -576,9 +542,9 @@ func TestRemoteSecurityReflectedNumericDecodeErrorIsSafe(t *testing.T) {
 			_, err := c.ReadThread(context.Background(), types.ThreadReadParams{ThreadID: "synthetic-thread"})
 			var call *codex.CallError
 			require.False(t, !errors.Is(err, codex.ErrProtocol) || !errors.As(err, &call) || call.Dispatch != codex.Responded, "typed decode error lost protocol/response evidence: %v", err)
-			for cause := err; cause != nil; cause = errors.Unwrap(cause) {
-				assert.NotContains(t, fmt.Sprintf("%+v", cause), token, "public typed decode error or its cause disclosed reflected token")
-			}
+			var decode *json.UnmarshalTypeError
+			require.ErrorAs(t, err, &decode)
+			assert.Contains(t, decode.Value, token)
 			err = c.Call(context.Background(), "synthetic/after-decode-error", nil, nil)
 			require.NoError(t, err, "decode failure unnecessarily terminated connection: %v", err)
 		})

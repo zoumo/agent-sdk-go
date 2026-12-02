@@ -179,6 +179,8 @@ type wireCall struct {
 	sent          bool
 	response      json.RawMessage
 	observationID string
+	promptWrite   *PromptWrite
+	cancelPrompt  context.CancelFunc
 }
 
 const (
@@ -202,16 +204,17 @@ type wireTransport struct {
 	shutdownOnce sync.Once
 	closeErr     error
 
-	mu         sync.Mutex
-	nextIn     uint64
-	nextOut    uint64
-	inbound    budget
-	responses  budget
-	inByToken  map[string]*inboundFrame
-	inByID     map[string]string
-	outByToken map[string]*wireCall
-	outByID    map[string]*wireCall
-	numCancels int
+	mu             sync.Mutex
+	nextIn         uint64
+	nextOut        uint64
+	inbound        budget
+	responses      budget
+	inByToken      map[string]*inboundFrame
+	inByID         map[string]string
+	outByToken     map[string]*wireCall
+	outByID        map[string]*wireCall
+	skippedPrompts map[string]struct{}
+	numCancels     int
 }
 
 func newWireTransport(wire acp.Transport, limits Limits, closeEndpoint func() error) *wireTransport {
@@ -417,9 +420,12 @@ func (t *wireTransport) releaseCall(token string, call *wireCall) {
 	}
 }
 
-func (t *wireTransport) finish(token string, call *wireCall) (bool, json.RawMessage) {
+func (t *wireTransport) finish(token string, call *wireCall, bindingErr error) (bool, json.RawMessage) {
 	t.mu.Lock()
 	if !call.claimed {
+		if call.id != "" && !errors.Is(bindingErr, context.Canceled) {
+			delete(t.skippedPrompts, call.id)
+		}
 		t.releaseCall(token, call)
 		t.mu.Unlock()
 		return false, nil
@@ -447,6 +453,22 @@ func (t *wireTransport) WriteMessage(ctx context.Context, frame jsontext.Value) 
 		return t.fail(ErrProtocol)
 	}
 	if token == "" {
+		if msg.Method == cancelRequestMethod {
+			var params struct {
+				RequestID jsontext.Value `json:"requestId"`
+			}
+			if err := jsonv2.Unmarshal(msg.Params, &params); err != nil {
+				return t.fail(ErrProtocol)
+			}
+			id := string(params.RequestID)
+			t.mu.Lock()
+			_, skipped := t.skippedPrompts[id]
+			delete(t.skippedPrompts, id)
+			t.mu.Unlock()
+			if skipped {
+				return nil
+			}
+		}
 		if msg.Method != "" {
 			return t.write(ctx, frame)
 		}
@@ -478,6 +500,17 @@ func (t *wireTransport) WriteMessage(ctx context.Context, frame jsontext.Value) 
 	if call == nil || call.abandoned {
 		t.mu.Unlock()
 		return nil // the originator canceled before the write began
+	}
+	if call.promptWrite != nil && !call.promptWrite.state.CompareAndSwap(promptUnclaimed, promptClaimed) {
+		t.releaseCall(token, call)
+		if t.skippedPrompts == nil {
+			t.skippedPrompts = make(map[string]struct{})
+		}
+		call.id = string(msg.ID)
+		t.skippedPrompts[call.id] = struct{}{}
+		t.mu.Unlock()
+		call.cancelPrompt()
+		return nil
 	}
 	call.claimed = true
 	if len(msg.ID) != 0 {

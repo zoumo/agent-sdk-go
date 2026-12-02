@@ -36,7 +36,7 @@ func (s *session) unmapped(raw json.RawMessage) error {
 }
 
 func (s *session) project(event native.Event) error {
-	raw := s.redact.frame(event.Raw)
+	raw := event.Raw
 	switch {
 	case event.Prompt != nil:
 		return s.projectPrompt(event.Prompt, raw)
@@ -48,21 +48,7 @@ func (s *session) project(event native.Event) error {
 		if event.Update.SessionID != s.ID() {
 			return s.unmapped(raw)
 		}
-		update := event.Update
-		if !bytes.Equal(raw, event.Raw) {
-			var frame struct {
-				Params struct {
-					Update json.RawMessage `json:"update"`
-				} `json:"params"`
-			}
-			var clean native.SessionUpdate
-			if json.Unmarshal(raw, &frame) != nil || json.Unmarshal(frame.Params.Update, &clean) != nil {
-				return s.unmapped(raw)
-			}
-			clean.Payload = frame.Params.Update
-			update = &clean
-		}
-		return s.projectUpdate(update, raw)
+		return s.projectUpdate(event.Update, raw)
 	default:
 		return s.unmapped(raw)
 	}
@@ -130,7 +116,7 @@ func (s *session) projectPrompt(completion *native.PromptCompletion, raw json.Ra
 	s.mu.Lock()
 	delete(s.prompts, completion.ID)
 	idle := len(s.prompts) == 0 ||
-		(len(s.prompts) == 1 && s.writing != "" && !s.prompts[s.writing])
+		(len(s.prompts) == 1 && s.writing != nil && !s.prompts[s.writing.id])
 	if idle {
 		s.workID = ""
 	}
@@ -142,7 +128,7 @@ func (s *session) projectPrompt(completion *native.PromptCompletion, raw json.Ra
 		observed = &agent.ObservedError{Message: "Antigravity prompt failed"}
 		if errors.As(completion.Err, &rejection) {
 			observed.Code = json.Number(strconv.Itoa(rejection.Code))
-			observed.Message = s.redact.text(rejection.Message)
+			observed.Message = rejection.Message
 		}
 	}
 
@@ -166,7 +152,7 @@ func (s *session) projectPrompt(completion *native.PromptCompletion, raw json.Ra
 		return err
 	}
 	return s.publish(agent.StateUpdatePayload{
-		State: new(agent.StateIdle), StopReason: s.redact.text(completion.Response.StopReason), Error: observed,
+		State: new(agent.StateIdle), StopReason: completion.Response.StopReason, Error: observed,
 	}, raw)
 }
 

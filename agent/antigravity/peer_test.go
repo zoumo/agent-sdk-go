@@ -110,13 +110,19 @@ func (p *peer) request(t *testing.T, id, method string, params map[string]any) {
 
 func (p *peer) next(t *testing.T, ctx context.Context, method string) frame {
 	t.Helper()
+	f := p.nextFrame(t, ctx)
+	require.Equal(t, method, f.Method)
+	return f
+}
+
+func (p *peer) nextFrame(t *testing.T, ctx context.Context) frame {
+	t.Helper()
 	select {
 	case f, ok := <-p.in:
-		require.True(t, ok, "peer ended waiting for %s", method)
-		require.Equal(t, method, f.Method)
+		require.True(t, ok, "peer ended before the next frame")
 		return f
 	case <-ctx.Done():
-		require.NoError(t, ctx.Err(), "waiting for %s", method)
+		require.NoError(t, ctx.Err(), "waiting for the next frame")
 		return frame{}
 	}
 }

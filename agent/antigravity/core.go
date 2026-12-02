@@ -94,7 +94,7 @@ func (c *Core) open(ctx context.Context, opts agent.OpenOptions, resumeID *strin
 	if err := validateOptions(opts, resumeID); err != nil {
 		return nil, err
 	}
-	servers, redact, err := resolveMCP(opts)
+	servers, err := resolveMCP(opts)
 	if err != nil {
 		return nil, err
 	}
@@ -118,7 +118,7 @@ func (c *Core) open(ctx context.Context, opts agent.OpenOptions, resumeID *strin
 		DisableTelemetry:           c.config.DisableTelemetry,
 	})
 	if err != nil {
-		return nil, operationError("start", false, err, redact)
+		return nil, operationError("start", false, err)
 	}
 	if client == nil {
 		return nil, &agent.Error{
@@ -133,7 +133,7 @@ func (c *Core) open(ctx context.Context, opts agent.OpenOptions, resumeID *strin
 		AdditionalSystemPrompt: opts.AdditionalSystemPrompt,
 		MCPServers:             servers,
 	}
-	session, err := c.openNative(ctx, client, options, resumeID, preset, redact)
+	session, err := c.openNative(ctx, client, options, resumeID, preset)
 	if err == nil {
 		err = session.configure(ctx, opts.Config)
 	}
@@ -146,16 +146,16 @@ func (c *Core) open(ctx context.Context, opts agent.OpenOptions, resumeID *strin
 
 func (c *Core) openNative(
 	ctx context.Context, client *native.Client, options native.SessionOptions, resumeID *string,
-	preset agent.PermissionPreset, redact redactor,
+	preset agent.PermissionPreset,
 ) (*session, error) {
 	_, err := client.Initialize(ctx, nil)
 	if err != nil {
-		return nil, operationError("initialize", false, err, redact)
+		return nil, operationError("initialize", false, err)
 	}
 	if c.config.AuthMethod != "" {
 		response, err := client.Authenticate(ctx, c.config.AuthMethod)
 		if err != nil {
-			return nil, operationError("authenticate", response.Sent, err, redact)
+			return nil, operationError("authenticate", response.Sent, err)
 		}
 	}
 	var attached native.SessionResponse
@@ -165,7 +165,7 @@ func (c *Core) openNative(
 		attached, err = client.ResumeSession(ctx, *resumeID, options)
 	}
 	if err != nil {
-		return nil, operationError("attach", attached.Sent, err, redact)
+		return nil, operationError("attach", attached.Sent, err)
 	}
 
 	autoReview := attached.Modes != nil && slices.ContainsFunc(attached.Modes.AvailableModes, func(mode native.Mode) bool {
@@ -184,11 +184,11 @@ func (c *Core) openNative(
 	if mode != "" {
 		response, err := client.SetSessionMode(ctx, attached.SessionID, mode)
 		if err != nil {
-			return nil, operationError("set_mode", response.Sent, err, redact)
+			return nil, operationError("set_mode", response.Sent, err)
 		}
 	}
 
-	return newSession(c, client, attached.SessionID, capabilities(autoReview), redact), nil
+	return newSession(c, client, attached.SessionID, capabilities(autoReview)), nil
 }
 
 func (s *session) configure(ctx context.Context, config agent.SessionConfig) error {

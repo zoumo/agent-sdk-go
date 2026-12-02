@@ -65,22 +65,18 @@ func (s *session) projectForm(request *native.ElicitationRequest, raw json.RawMe
 func (s *session) registerInteraction(entry *interaction, request agent.InteractionRequest, raw json.RawMessage) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.closed {
+	if s.closed || s.interrupting {
 		entry.cancel()
 		return nil
 	}
-	if s.workID == "" && s.writing != "" {
+	if s.workID == "" && s.writing != nil && s.writing.write.Started() {
 		// A request can arrive before the transport wakes the prompt writer.
-		s.workID = s.writing
-		s.prompts[s.writing] = true
+		s.workID = s.writing.id
+		s.prompts[s.writing.id] = true
 	}
 	if s.workID == "" {
 		entry.cancel()
 		return s.unmapped(raw)
-	}
-	if s.workID == s.cancelledWork {
-		entry.cancel()
-		return nil
 	}
 	ref, sequence, err := s.ledger.Allocate()
 	if err != nil {
@@ -147,12 +143,6 @@ func (s *session) admitAnswer(ctx context.Context, ref agent.InteractionRef, ans
 	entry := s.interactions[ref]
 	if entry == nil || entry.workID != s.workID || entry.slot.State() != interactionledger.Pending {
 		return nil, interactionNotPending(nil)
-	}
-	if s.interrupting {
-		return nil, &agent.Error{
-			Code: agent.ErrorFailedPrecondition, Reason: "session_write_in_progress",
-			Message: "an Antigravity interrupt write is in progress",
-		}
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -289,20 +279,20 @@ func (s *session) expireInteractions(reason string) error {
 func (s *session) expireInteractionsLocked(reason string) error {
 	var expired []*interaction
 	for ref, entry := range s.interactions {
-		if (entry.workID != s.workID || entry.workID == s.cancelledWork) && entry.slot.State() != interactionledger.Answering {
+		if (entry.workID != s.workID || s.interrupting) && entry.slot.State() != interactionledger.Answering {
 			delete(s.interactions, ref)
 			expired = append(expired, entry)
 		}
 	}
 	slices.SortFunc(expired, interactionsBySequence)
 	for _, entry := range expired {
+		entry.cancel()
+	}
+	for _, entry := range expired {
 		event, err := s.interactionClosed(entry, reason)
 		if err != nil {
 			return err
 		}
-		// The native handle is one-shot, including when the peer has already
-		// ended the request on its side.
-		entry.cancel()
 		if err := s.stream.Publish([]agent.Event{event}); err != nil {
 			return err
 		}

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"strconv"
+	"sync/atomic"
 )
 
 var (
@@ -13,6 +14,7 @@ var (
 	ErrFrameTooLarge        = errors.New("antigravity: ACP frame exceeds byte limit")
 	ErrInboundOverflow      = errors.New("antigravity: inbound ACP backlog exceeds limit")
 	ErrTooManyCalls         = errors.New("antigravity: too many outstanding calls")
+	ErrPromptWithdrawn      = errors.New("antigravity: prompt withdrawn before write")
 	ErrCancelOutcomeUnknown = errors.New("antigravity: cancellation write outcome unknown")
 	ErrSessionAlreadyOpened = errors.New("antigravity: connection already used to open a session")
 	ErrInteractionResolved  = errors.New("antigravity: interaction already resolved")
@@ -207,12 +209,37 @@ type ContentBlock struct {
 }
 
 type PromptOptions struct {
+	// Write optionally allows withdrawal before the writer claims the prompt.
+	// Use a fresh PromptWrite for each prompt.
+	Write *PromptWrite
 	// OnSent runs once in the Prompt caller's goroutine after a successful
 	// frame write. It should return promptly so Prompt can return its result.
 	OnSent func()
 	// ObservationID delivers the prompt response through Receive, in wire order
 	// with session updates. The ID is local and never sent to the peer.
 	ObservationID string
+}
+
+const (
+	promptUnclaimed uint32 = iota
+	promptClaimed
+	promptWithdrawn
+)
+
+// PromptWrite arbitrates between withdrawing a prompt and starting its write.
+// Its zero value is ready to use.
+type PromptWrite struct {
+	state atomic.Uint32
+}
+
+// Withdraw reports whether the prompt was withdrawn before writing began.
+func (w *PromptWrite) Withdraw() bool {
+	return w.state.CompareAndSwap(promptUnclaimed, promptWithdrawn)
+}
+
+// Started reports whether the writer has claimed the prompt.
+func (w *PromptWrite) Started() bool {
+	return w.state.Load() == promptClaimed
 }
 
 // PromptResponse reports native completion and whether the request was

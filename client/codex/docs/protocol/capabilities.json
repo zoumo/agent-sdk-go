@@ -5584,7 +5584,7 @@
       "support": "supported",
       "source_path": "codex-rs/app-server-protocol/src/rpc.rs",
       "source_line": 83,
-      "description": "Preserve error code, message, and optional data without retry. Remote security exception: reflected explicitly supplied bearer credentials are redacted from diagnostic message/data/raw errors; affected raw JSON may be re-encoded. Unaffected raw errors, native error code and correlation remain unchanged.",
+      "description": "Preserve the original server error code, message, optional data, raw JSON, and correlation without retry.",
       "checks": [
         "client/codex/tests/componentintegration/client_contract_test.go",
         "client/codex/tests/componentintegration/remote_contract_test.go"

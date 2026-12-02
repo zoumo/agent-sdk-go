@@ -1,14 +1,11 @@
 package antigravity
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -81,101 +78,46 @@ func processEnv(env map[string]string) []string {
 	return entries
 }
 
-func resolveMCP(opts agent.OpenOptions) ([]native.MCPServer, redactor, error) {
+func resolveMCP(opts agent.OpenOptions) ([]native.MCPServer, error) {
 	resolved, err := mcp.ResolveServers(opts.MCPServers, opts.MCPFiles)
 	if err != nil {
 		var validation *mcp.ValidationError
 		if errors.As(err, &validation) {
-			return nil, redactor{}, invalidArgument(validation.Reason, validation.Message)
+			return nil, invalidArgument(validation.Reason, validation.Message)
 		}
-		return nil, redactor{}, invalidArgument("mcp_servers_invalid", "Antigravity could not resolve MCP settings")
+		return nil, invalidArgument("mcp_servers_invalid", "Antigravity could not resolve MCP settings")
 	}
 
 	servers := make([]native.MCPServer, 0, len(resolved))
-	secrets := make(map[string]struct{})
 	for index, server := range resolved {
 		for _, value := range append([]string{server.Name, server.Command, server.URL}, server.Args...) {
 			if !validNativeString(value) {
-				return nil, redactor{}, invalidArgument("mcp_server_"+strconv.Itoa(index)+"_invalid", "MCP server fields must not contain NUL")
+				return nil, invalidArgument("mcp_server_"+strconv.Itoa(index)+"_invalid", "MCP server fields must not contain NUL")
 			}
 		}
 		n := native.MCPServer{Name: server.Name, Type: string(server.Transport), Command: server.Command, URL: server.URL}
 		if server.Transport == mcp.TransportStdio {
 			n.Args = append([]string{}, server.Args...)
-			n.Env = mcpValues(server.Env, secrets)
+			n.Env = mcpValues(server.Env)
 		} else {
-			n.Headers = mcpValues(server.Headers, secrets)
-			for _, header := range n.Headers {
-				if !strings.EqualFold(header.Name, "Authorization") && !strings.EqualFold(header.Name, "Proxy-Authorization") {
-					continue
-				}
-				if scheme, token, ok := strings.Cut(header.Value, " "); ok && token != "" &&
-					(strings.EqualFold(scheme, "Bearer") || strings.EqualFold(scheme, "Basic")) {
-					secrets[token] = struct{}{}
-				}
-			}
+			n.Headers = mcpValues(server.Headers)
 		}
 		servers = append(servers, n)
 	}
 
-	if len(secrets) == 0 {
-		return servers, redactor{}, nil
-	}
-	var replace []string
-	keys := slices.Sorted(maps.Keys(secrets))
-	// Redact a full literal before testing shorter literals with the same prefix.
-	slices.SortStableFunc(keys, func(a, b string) int { return len(b) - len(a) })
-	for _, key := range keys {
-		replace = append(replace, key, "[redacted]")
-	}
-	return servers, redactor{strings.NewReplacer(replace...)}, nil
+	return servers, nil
 }
 
-func mcpValues(values []mcp.NamedValue, secrets map[string]struct{}) []native.NameValue {
+func mcpValues(values []mcp.NamedValue) []native.NameValue {
 	result := make([]native.NameValue, 0, len(values))
 	for _, value := range values {
 		// ResolveServers replaces every source with a literal.
 		result = append(result, native.NameValue{Name: value.Name, Value: *value.Value})
-		if *value.Value != "" {
-			secrets[*value.Value] = struct{}{}
-		}
 	}
 	return result
 }
 
-type redactor struct{ replacer *strings.Replacer }
-
-var jsonString = regexp.MustCompile(`"(?:[^"\\]|\\.)*"`)
-
-func (r redactor) text(s string) string {
-	if r.replacer != nil {
-		return r.replacer.Replace(s)
-	}
-	return s
-}
-
-func (r redactor) frame(raw json.RawMessage) json.RawMessage {
-	if r.replacer == nil {
-		return raw
-	}
-	redacted := jsonString.ReplaceAllFunc(raw, func(token []byte) []byte {
-		var original string
-		if json.Unmarshal(token, &original) != nil {
-			return token
-		}
-		if safe := r.text(original); safe != original {
-			encoded, _ := json.Marshal(safe) // strings are always JSON-encodable
-			return encoded
-		}
-		return token
-	})
-	if bytes.Equal(raw, redacted) {
-		return raw
-	}
-	return redacted
-}
-
-func operationError(op string, sent bool, err error, redact redactor) error {
+func operationError(op string, sent bool, err error) error {
 	if err == nil || agent.CodeOf(err) != "" {
 		return err
 	}
@@ -184,10 +126,6 @@ func operationError(op string, sent bool, err error, redact redactor) error {
 	switch {
 	case errors.As(err, &rejection):
 		code = agent.ErrorNativeRejected
-		err = &native.RPCError{
-			Code: rejection.Code, Message: redact.text(rejection.Message),
-			Data: redact.frame(rejection.Data), Raw: redact.frame(rejection.Raw),
-		}
 	case sent:
 		code = agent.ErrorOutcomeUnknown
 	case errors.Is(err, native.ErrFrameTooLarge), errors.Is(err, native.ErrInboundOverflow), errors.Is(err, native.ErrTooManyCalls):

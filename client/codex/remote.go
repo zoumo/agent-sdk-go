@@ -125,7 +125,6 @@ func NewRemote(ctx context.Context, options RemoteOptions) (*Client, error) {
 	}
 	conn.SetReadLimit(int64(limits.MaxFrameBytes))
 	c := newClient(limits)
-	c.remoteToken = options.BearerToken
 	frames := newWebsocketFrameTransport(conn, limits.MaxFrameBytes)
 	c.transport = frames
 	c.workers.Add(2)

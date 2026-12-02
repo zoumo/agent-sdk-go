@@ -19,17 +19,15 @@ type session struct {
 	envelope eventenvelope.Envelope
 	stream   *eventstream.Stream
 	caps     agent.Capabilities
-	redact   redactor
 	ledger   *interactionledger.Ledger
 
-	mu            sync.Mutex
-	closed        bool
-	writing       string
-	interrupting  bool
-	workID        string
-	cancelledWork string
-	prompts       map[string]bool
-	interactions  map[agent.InteractionRef]*interaction
+	mu           sync.Mutex
+	closed       bool
+	writing      *pendingPrompt
+	interrupting bool
+	workID       string
+	prompts      map[string]bool
+	interactions map[agent.InteractionRef]*interaction
 
 	// Only the observation goroutine projects message and tool identity.
 	messageKind string
@@ -37,14 +35,20 @@ type session struct {
 	tools       map[string]toolIdentity
 }
 
+type pendingPrompt struct {
+	id      string
+	write   native.PromptWrite
+	written chan error
+}
+
 var (
 	_ agent.Session          = (*session)(nil)
 	_ agent.ConfigController = (*session)(nil)
 )
 
-func newSession(core *Core, client *native.Client, id string, caps agent.Capabilities, redact redactor) *session {
+func newSession(core *Core, client *native.Client, id string, caps agent.Capabilities) *session {
 	s := &session{
-		client: client, envelope: eventenvelope.Envelope{SessionID: id}, caps: caps, redact: redact,
+		client: client, envelope: eventenvelope.Envelope{SessionID: id}, caps: caps,
 		ledger: interactionledger.New("antigravity-"), prompts: make(map[string]bool),
 		interactions: make(map[agent.InteractionRef]*interaction), tools: make(map[string]toolIdentity),
 	}
@@ -56,7 +60,7 @@ func newSession(core *Core, client *native.Client, id string, caps agent.Capabil
 			s.mu.Unlock()
 		},
 		CloseNative: func() error {
-			closeErr = operationError("close", false, client.Close(), s.redact)
+			closeErr = operationError("close", false, client.Close())
 			return closeErr
 		},
 		FinalCause:  func() error { return closeErr },
@@ -87,11 +91,11 @@ func (s *session) observe() {
 			if errors.Is(err, native.ErrClosed) {
 				err = nil
 			}
-			s.stream.ObservationEnded(operationError("receive", false, err, s.redact))
+			s.stream.ObservationEnded(operationError("receive", false, err))
 			return
 		}
 		if err := s.project(event); err != nil {
-			s.stream.ObservationEnded(operationError("event_delivery", false, err, s.redact))
+			s.stream.ObservationEnded(operationError("event_delivery", false, err))
 			return
 		}
 	}
@@ -106,66 +110,61 @@ func (s *session) StartOrSteer(ctx context.Context, input agent.Input) (agent.In
 	if err := ctx.Err(); err != nil {
 		return notApplied, err
 	}
-	id := rand.Text()
+	pending := &pendingPrompt{id: rand.Text(), written: make(chan error, 1)}
 	s.mu.Lock()
 	switch {
 	case s.closed:
 		s.mu.Unlock()
 		return notApplied, closedError()
-	case s.writing != "" || s.interrupting:
+	case s.writing != nil || s.interrupting:
 		s.mu.Unlock()
 		return notApplied, nil
 	}
-	previouslyCancelled := s.cancelledWork
-	s.writing = id
-	s.cancelledWork = ""
-	s.prompts[id] = false
+	s.writing = pending
+	s.prompts[pending.id] = false
 	s.mu.Unlock()
 
 	// The native client transfers admitted prompts to its lifetime. The call
 	// returns on confirmed write, even if native work is still in progress.
-	written := make(chan error, 1)
-	go s.prompt(ctx, id, previouslyCancelled, blocks, written)
-	if err := <-written; err != nil {
+	go s.prompt(ctx, pending, blocks)
+	if err := <-pending.written; errors.Is(err, native.ErrPromptWithdrawn) {
+		return notApplied, nil
+	} else if err != nil {
 		return notApplied, err
 	}
 	return agent.InputReceipt{
-		Submission: id, Result: agent.InputAppliedBestEffort,
+		Submission: pending.id, Result: agent.InputAppliedBestEffort,
 		Acceptance: agent.Acceptance{Sent: new(true)},
 	}, nil
 }
 
-func (s *session) prompt(ctx context.Context, id, previouslyCancelled string, blocks []native.ContentBlock, written chan<- error) {
+func (s *session) prompt(ctx context.Context, pending *pendingPrompt, blocks []native.ContentBlock) {
 	response, err := s.client.Prompt(ctx, s.ID(), blocks, native.PromptOptions{
-		ObservationID: id,
+		Write:         &pending.write,
+		ObservationID: pending.id,
 		OnSent: func() {
 			s.mu.Lock()
-			if s.writing == id {
-				s.writing = ""
-			}
-			if _, pending := s.prompts[id]; pending {
-				s.prompts[id] = true
+			s.writing = nil
+			if _, outstanding := s.prompts[pending.id]; outstanding {
+				s.prompts[pending.id] = true
 				if s.workID == "" {
-					s.workID = id
+					s.workID = pending.id
 				}
 			}
 			s.mu.Unlock()
-			written <- nil
+			pending.written <- nil
 		},
 	})
 	if response.Sent {
 		return // The ordered native observation settles the response.
 	}
 	s.mu.Lock()
-	if s.writing == id {
-		s.writing = ""
+	if s.writing == pending {
+		s.writing = nil
+		delete(s.prompts, pending.id)
+		pending.written <- operationError("prompt", false, err)
 	}
-	if s.cancelledWork == "" && s.workID == previouslyCancelled {
-		s.cancelledWork = previouslyCancelled
-	}
-	delete(s.prompts, id)
 	s.mu.Unlock()
-	written <- operationError("prompt", false, err, s.redact)
 }
 
 func promptContent(input agent.Input) ([]native.ContentBlock, error) {
@@ -202,12 +201,9 @@ func (s *session) Interrupt(ctx context.Context, _ agent.InterruptOptions) (agen
 	case s.closed:
 		s.mu.Unlock()
 		return agent.InterruptReceipt{}, closedError()
-	case target == "":
+	case target == "" && s.writing == nil && !s.interrupting:
 		s.mu.Unlock()
 		return agent.InterruptReceipt{Result: agent.InterruptNoActiveWork}, nil
-	case s.cancelledWork == target:
-		s.mu.Unlock()
-		return agent.InterruptReceipt{Target: target, Result: agent.InterruptAcknowledged}, nil
 	case s.interrupting:
 		s.mu.Unlock()
 		return agent.InterruptReceipt{Target: target}, &agent.Error{
@@ -215,29 +211,44 @@ func (s *session) Interrupt(ctx context.Context, _ agent.InterruptOptions) (agen
 			Message: "an Antigravity prompt or interrupt write is in progress",
 		}
 	}
+	if err := ctx.Err(); err != nil {
+		s.mu.Unlock()
+		return agent.InterruptReceipt{Target: target}, err
+	}
+	if pending := s.writing; pending != nil {
+		if target == "" {
+			target = pending.id
+		}
+		if pending.write.Withdraw() {
+			s.writing = nil
+			delete(s.prompts, pending.id)
+			pending.written <- native.ErrPromptWithdrawn
+		}
+	}
 	s.interrupting = true
+	eventErr := s.expireInteractionsLocked("work_interrupted")
 	s.mu.Unlock()
 
 	completed, err := s.client.CancelSessionWithCompletion(ctx, s.ID())
 	if completed != nil {
-		go func() { _ = s.finishInterrupt(<-completed) }()
-		return agent.InterruptReceipt{Target: target}, operationError("interrupt", true, err, s.redact)
+		go func() {
+			for range completed {
+				s.finishInterrupt()
+			}
+		}()
+		return agent.InterruptReceipt{Target: target}, operationError("interrupt", true, err)
 	}
-	if err := s.finishInterrupt(err); err != nil {
-		return agent.InterruptReceipt{Target: target}, operationError("interrupt", false, err, s.redact)
+	s.finishInterrupt()
+	if err != nil {
+		return agent.InterruptReceipt{Target: target}, operationError("interrupt", false, err)
 	}
-	return agent.InterruptReceipt{Target: target, Result: agent.InterruptAcknowledged}, nil
+	return agent.InterruptReceipt{Target: target, Result: agent.InterruptAcknowledged}, eventErr
 }
 
-func (s *session) finishInterrupt(err error) error {
+func (s *session) finishInterrupt() {
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	s.interrupting = false
-	if err != nil || s.closed {
-		return err
-	}
-	s.cancelledWork = s.workID
-	return s.expireInteractionsLocked("work_interrupted")
+	s.mu.Unlock()
 }
 
 func (s *session) SetConfig(ctx context.Context, change agent.ConfigChange) (agent.ConfigReceipt, error) {
@@ -265,5 +276,5 @@ func (s *session) SetConfig(ctx context.Context, change agent.ConfigChange) (age
 	case errors.As(err, &rejection):
 		receipt.Acceptance.NativeAccepted = new(false)
 	}
-	return receipt, operationError("set_config", response.Sent, err, s.redact)
+	return receipt, operationError("set_config", response.Sent, err)
 }

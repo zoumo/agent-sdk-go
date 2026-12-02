@@ -17,6 +17,32 @@
       ],
       "required": true
     },
+    "SDK-CASE-008": {
+      "files": {},
+      "requests": {
+        "approval.deny": "session/request_permission"
+      },
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "inputs": [
+        "Use the native write_file tool exactly once to create denied.txt in the current workspace. Set Overwrite to false. Write exactly denied with no trailing newline. If permission is rejected, finish without retrying or using a different tool."
+      ],
+      "required": true
+    },
+    "SDK-CASE-009": {
+      "files": {},
+      "requests": {
+        "approval.answer": "session/request_permission"
+      },
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "inputs": [
+        "Use the native write_file tool exactly once to create approved.txt in the current workspace. Set Overwrite to false. Write exactly SYNTHETIC_APPROVED with no newline. Do not use any other tool or retry. Finish after the decision."
+      ],
+      "required": true
+    },
     "SDK-CASE-011": {
       "files": {},
       "requests": {

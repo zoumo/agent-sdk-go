@@ -91,6 +91,7 @@ export class Peer {
         if (method === 'session/request_permission' && turn.decision) {
             const choice = params.options.find(option => option.kind === turn.decision);
             if (!choice) throw new Error('recorded permission menu omits ' + turn.decision);
+            turn.onPermission?.({ id, toolCall: params.toolCall, option: choice });
             this.#send({ id, result: { outcome: { outcome: 'selected', optionId: choice.optionId } } });
         } else if (method === 'elicitation/create' && turn.answer) {
             const choices = params.requestedSchema?.properties?.q1?.oneOf;

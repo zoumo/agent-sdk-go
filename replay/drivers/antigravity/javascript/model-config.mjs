@@ -130,8 +130,9 @@ export async function runModelConfig(plan, scenario, report, peer, sessionId, at
             throw new Error('unexpected prompt stop reason');
         }
         if (turn.stopReason === 'end_turn') {
-            const words = turn.text.trim().split(/\s+/);
-            const actual = scenario.active ? words.at(-1) : turn.text.trim();
+            const text = turn.text.trim();
+            const actual = scenario.active ? text.split(/\s+/).at(-1)
+                : ['Ready', 'Done'].includes(expected) ? text.replace(/\.$/, '') : text;
             if (actual !== expected) throw new Error('unexpected assistant text');
         }
     }

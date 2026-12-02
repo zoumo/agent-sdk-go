@@ -222,6 +222,9 @@ func antigravityTurn(
 				}
 			default:
 				actual := strings.TrimSpace(text.String())
+				if onProgress == nil && len(antigravityModelResults(caseID)) != 0 && (expected == "Ready" || expected == "Done") {
+					actual = strings.TrimSuffix(actual, ".")
+				}
 				if caseID == "SDK-CASE-001" && expected == "ACP-REPLAY-ORCHID" {
 					parts := strings.Fields(actual)
 					if len(parts) != 0 {

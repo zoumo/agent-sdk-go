@@ -1,0 +1,63 @@
+{
+  "args": [
+    "acp",
+    "--stdio",
+    "--disable-telemetry"
+  ],
+  "case": {
+    "id": "SDK-CASE-021",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "创建会话时选择模型并执行任务。",
+    "storyId": "SDK-US-006"
+  },
+  "caseId": "SDK-CASE-021",
+  "cliSHA256": "271239623cc67265155af033907bf6ba7da6743b390e44bd4ad29aa6ec105cc9",
+  "cliVersion": "1.5.20",
+  "driverProfile": "structured-input",
+  "historyBindings": [],
+  "model": "gemini-4-neon",
+  "modelBackend": "loopback",
+  "project": "/replay/workspace",
+  "prompts": [
+    "Reply with only ACP_MODEL_SELECTED. Use no tools."
+  ],
+  "provider": "antigravity",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-021",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "创建会话时选择模型并执行任务。",
+      "storyId": "SDK-US-006"
+    },
+    "caseId": "SDK-CASE-021",
+    "configuration": {},
+    "driverProfile": "structured-input",
+    "files": {
+      "numbers.txt": "7\n11\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "configurationTiming": "creation",
+      "setting": "model"
+    },
+    "prompts": [
+      "Reply with only ACP_MODEL_SELECTED. Use no tools."
+    ],
+    "provider": "antigravity",
+    "reason": "",
+    "requiredRequests": [],
+    "storyId": "SDK-US-006"
+  },
+  "sourcePlanSHA256": "005436086f954035b370c481bb26069103c1259e5a3865f050e6dfcb5a534765",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-006",
+  "storyId": "SDK-US-006"
+}

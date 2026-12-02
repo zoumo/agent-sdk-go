@@ -143,8 +143,11 @@ agent-replay official verify --fixture-dir /absolute/new-acp-fixture
 真实录制使用 `agy` 1.5.20，传入 `-- acp --stdio --disable-telemetry`。
 在 `prepare` 时通过环境变量提供 `GEMINI_API_KEY`，并用 `--model` 选择原生模型。
 CLI 通过隔离的 HOME 访问 ACP 状态。driver 通过 `authenticate` 选择
-`gemini-api-key`，然后创建或恢复会话。内置材料来自真实 CLI 和受控回环模型。
-材料的 `plan.json` 记录请求的模型及 `modelBackend: "loopback"`。
+`gemini-api-key`，然后创建或恢复会话。内置材料来自真实 agy CLI。录制时，
+回环转发器把 ACP 的 `gemini-4-neon` 路由到 Magpie DeepSeek V4.1 Flash 1017，
+把 `gemini-4-carbon` 路由到 Magpie GLM-5.3。`plan.json` 保存 ACP 模型名
+和 `modelBackend: "loopback"`。024 在首轮输出后切换到 GLM-5.3，已在运行的
+请求由 DeepSeek 完成。
 [Antigravity case 绑定](../data/scenarios/bindings/antigravity.json)
 
 ## 按 case 录制

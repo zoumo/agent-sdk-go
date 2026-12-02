@@ -1,0 +1,66 @@
+{
+  "args": [
+    "acp",
+    "--stdio",
+    "--disable-telemetry",
+    "--sandbox"
+  ],
+  "case": {
+    "id": "SDK-CASE-009",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "批准文件写入审批并观察后续结果。",
+    "storyId": "SDK-US-003"
+  },
+  "caseId": "SDK-CASE-009",
+  "cliSHA256": "271239623cc67265155af033907bf6ba7da6743b390e44bd4ad29aa6ec105cc9",
+  "cliVersion": "1.5.20",
+  "driverProfile": "approval",
+  "historyBindings": [],
+  "model": "gemini-4-neon",
+  "modelBackend": "loopback",
+  "project": "/replay/workspace",
+  "prompts": [
+    "Use the native write_file tool exactly once to create approved.txt in the current workspace. Set Overwrite to false. Write exactly SYNTHETIC_APPROVED with no newline. Do not use any other tool or retry. Finish after the decision."
+  ],
+  "provider": "antigravity",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-009",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "批准文件写入审批并观察后续结果。",
+      "storyId": "SDK-US-003"
+    },
+    "caseId": "SDK-CASE-009",
+    "configuration": {},
+    "driverProfile": "approval",
+    "files": {
+      "numbers.txt": "7\n11\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "approvalDecision": "allow",
+      "approvalKind": "file"
+    },
+    "prompts": [
+      "Use the native write_file tool exactly once to create approved.txt in the current workspace. Set Overwrite to false. Write exactly SYNTHETIC_APPROVED with no newline. Do not use any other tool or retry. Finish after the decision."
+    ],
+    "provider": "antigravity",
+    "reason": "",
+    "requiredRequests": [
+      "session/request_permission"
+    ],
+    "storyId": "SDK-US-003"
+  },
+  "sourcePlanSHA256": "69080fdd9dc2800971187dc76ccfcedef4fc8d8bae62bfa8cd2c93a5001827c4",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-003",
+  "storyId": "SDK-US-003"
+}

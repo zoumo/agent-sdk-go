@@ -2087,10 +2087,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "9bd84891020288a5b5d4259b78e39ea43a3baf2d5f13daf108deef72093aa2ad",
+      "adoptionSHA256": "bebf94ead6665be58cfbe8aef38551336b1d2b717098bd00a60836f597385c99",
       "caseId": "SDK-CASE-001",
-      "materialSHA256": "40964c5a67453e3b5ce7f871dc8491dfa6cfc2828e36465ddd19d8cee73336df",
-      "materials": "antigravity/SDK-US-001/SDK-CASE-001/706e09f6f881d650a3711f2b",
+      "materialSHA256": "cbd9826eb5d4d4e5e311ab2db2634366b2f3a7a7f0da9bd30f8f9baab81266b9",
+      "materials": "antigravity/SDK-US-001/SDK-CASE-001/4339efda43ddfc25b6f48baa",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -2099,7 +2099,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-01T17:54:41.551368Z"
+        "qualifiedAt": "2026-12-02T20:33:24.113887Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-001",
@@ -2107,10 +2107,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "76a3c5a08ca97b1155ea19457a77583c1649783f5dbf8937d6d5a63f8c921826",
+      "adoptionSHA256": "38ff505536241ad96c1249dfaedc4dfada36d9d7761ba17d3dd33af4d80945a3",
       "caseId": "SDK-CASE-010",
-      "materialSHA256": "79c91df6fba186e1bdec8de4a71992088707d819ea2452c6243cf3481caf92c6",
-      "materials": "antigravity/SDK-US-003/SDK-CASE-010/4fa93ab43d664973808f55e8",
+      "materialSHA256": "c9a7f90ebd07a2c960d780703c5602bb00dfa6cfa238e3386fd9df03d0cf369d",
+      "materials": "antigravity/SDK-US-003/SDK-CASE-010/83ff7c8ea8ee04ac8cee6996",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -2119,7 +2119,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-01T17:54:45.188556Z"
+        "qualifiedAt": "2026-12-02T20:34:28.415072Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-003",
@@ -2127,10 +2127,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "8adb325fdfb2b2776d0c6fcf963edd63ecd96e48d8197e3be6d0c140343651ea",
+      "adoptionSHA256": "b62b62ead0cebbfe770a8d9d9138d005399cbd1abe3f14f79b15cf5610ea90b7",
       "caseId": "SDK-CASE-011",
-      "materialSHA256": "10e8ea527b5c83822097f4559a85225c14a7ebb1b06f81634f305f8c676094a9",
-      "materials": "antigravity/SDK-US-003/SDK-CASE-011/b588041048613434a55d9e6e",
+      "materialSHA256": "71e1e0100588698536ec5fa139ab07743cc271fa829a3313ba691b734a439677",
+      "materials": "antigravity/SDK-US-003/SDK-CASE-011/d245b84b1417227fbfbb2f6b",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -2139,7 +2139,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-01T17:54:53.702624Z"
+        "qualifiedAt": "2026-12-02T20:34:28.587698Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-003",
@@ -2147,10 +2147,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "a1b83d233ef53e61064ab6bfd068fae62963ec01af82d0d2f0d677b8f5291307",
+      "adoptionSHA256": "718ab65bcb21925a186222fd6d509db47221fd55c7960f07265097e664cc1a8a",
       "caseId": "SDK-CASE-013",
-      "materialSHA256": "fd0ba3b3f46ccfc2db46893b2da21090d737b813d6c3406f0f43ffd0deca3e97",
-      "materials": "antigravity/SDK-US-004/SDK-CASE-013/5b4b8614fcc6681c13fa7d8a",
+      "materialSHA256": "4ef4480e77955b98748208130b20f328174bd87ade59975bcab160028ec29b8c",
+      "materials": "antigravity/SDK-US-004/SDK-CASE-013/3f177fc45dd2c36f7a4a12e9",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -2159,7 +2159,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-01T17:54:58.099111Z"
+        "qualifiedAt": "2026-12-02T20:34:28.788457Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-004",
@@ -2167,10 +2167,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "2f3ba46b1c8d76d170bfdf857eba1845ff46428b8fde60341c6bf2f3378715a6",
+      "adoptionSHA256": "db37807f11ee955537e150c2de308f580638021be10bb29a3f2b0e4d1691a621",
       "caseId": "SDK-CASE-030",
-      "materialSHA256": "88e2838fe291e1cd226701c84e062c89e8231f31e715d6345a4fb5284b7542db",
-      "materials": "antigravity/SDK-US-007/SDK-CASE-030/3a7a3439acf3ed86e075f15b",
+      "materialSHA256": "40d42053cd2d2267180a6a0ad5ccf079059252ec5634ce69801ecf7b7bba400e",
+      "materials": "antigravity/SDK-US-007/SDK-CASE-030/99ecc71eb15d35d1ea05ea90",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -2179,7 +2179,387 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-01T17:55:01.702852Z"
+        "qualifiedAt": "2026-12-02T20:34:29.500212Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-007",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "a72093ee3df81ccf181f0d51393278a9a37a27929dec1d24a4c1e067b86af7cc",
+      "caseId": "SDK-CASE-002",
+      "materialSHA256": "bd879997eacbe59c1c3a296118e3424d1fe39f33236593cde7e820d51bc3502c",
+      "materials": "antigravity/SDK-US-001/SDK-CASE-002/b93908d4547e1a996b28b77c",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:27.404431Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-001",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "f079bb508da3c9421669f0abb1b4d33e8dab792b5729d7419cbcba7295c5dc77",
+      "caseId": "SDK-CASE-003",
+      "materialSHA256": "7248bee4ac50f36124f21bb4d314dfa3d855a8c8b23242b48f219b42ad349971",
+      "materials": "antigravity/SDK-US-001/SDK-CASE-003/04f9759feae3647e1c31d545",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:27.526287Z"
+      },
+      "requirement": "optional",
+      "storyId": "SDK-US-001",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "2775b1f2b52f199862c795f3095b809d2e803e560908d5e462e5af6d910fc004",
+      "caseId": "SDK-CASE-004",
+      "materialSHA256": "c987675bc4897ae0c81932c57a5cff2377c4298cde2209df19a0b476c2a5a2f3",
+      "materials": "antigravity/SDK-US-001/SDK-CASE-004/69c030231dbaa3785d8ca141",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:27.637795Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-001",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "bf2bc602acd3a1439e1a619e5fb986617a0ac019242da3892215fafb4b845ef0",
+      "caseId": "SDK-CASE-005",
+      "materialSHA256": "0bb5411b8996e4a9affc97f1a5f351dd7d49a79405222abde35c5591ffdc2632",
+      "materials": "antigravity/SDK-US-001/SDK-CASE-005/1550da59266ecb5eae6e6ffd",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:27.726109Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-001",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "01e6e2f0ea5bb2efa198e5b1311c3860769856361a3cf99cff0a6a1b5b4388f7",
+      "caseId": "SDK-CASE-006",
+      "materialSHA256": "179448d14e1f000102eeaebffa73ba950a922b0edb763c4baaa2c47469de14e0",
+      "materials": "antigravity/SDK-US-002/SDK-CASE-006/ca0d16555aee44c015b6c24c",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:27.829246Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-002",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "aa67ff76d85b30f555966569da5d2157f5dfeca5fde40cd907cd579e85530951",
+      "caseId": "SDK-CASE-007",
+      "materialSHA256": "005c84f49fa5abb015fec94bcf255ab2e2b4f539ab9930a597ee9bf88f5fb523",
+      "materials": "antigravity/SDK-US-002/SDK-CASE-007/cc667ab7fed7e22d64eccd77",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:27.915109Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-002",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "4fb87b3e9f8dfe9da80d81c3852e11ebf21f5db2859dbe5b7e929a7e90026f15",
+      "caseId": "SDK-CASE-008",
+      "materialSHA256": "85a3e66bc6a4c555a5d7fec4131dbc338101379ed3062f7988635be3ea9521d4",
+      "materials": "antigravity/SDK-US-003/SDK-CASE-008/a3ce11ee6a424bf64f536f52",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:28.016365Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-003",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "2411eeb3d1cdea3bfc801e265c389866aeba7996b85733fa49e2621efe0db79b",
+      "caseId": "SDK-CASE-009",
+      "materialSHA256": "7ecde5d20a40e5ef3c9ce7d427a7de6c2be18ee43a0424e3b6e776bdd45c5b5b",
+      "materials": "antigravity/SDK-US-003/SDK-CASE-009/9be47b1a22bcb5c1df7ed390",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:28.212629Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-003",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "f59d865fd2d5763bfdff5460b272a246130dade7b08b83a97bf33bdb677b4243",
+      "caseId": "SDK-CASE-012",
+      "materialSHA256": "3405446f081063be5efa667ddf1969e20bbf788d886173eebf9c4e4561ed8889",
+      "materials": "antigravity/SDK-US-003/SDK-CASE-012/15018d491a39a4f466d4871b",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:28.683847Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-003",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "d0eac624b98fc9640ae9b5d1f0a500741abb7d3a34dda1d7c6d79406c1ca5a8e",
+      "caseId": "SDK-CASE-039",
+      "materialSHA256": "868b60b42bb8b962b7a64996530ec0bcf7745d10ba7f721a1d6ed0e51541614d",
+      "materials": "antigravity/SDK-US-003/SDK-CASE-039/27aea3ca48ea4db0ce77f2ce",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:29.693969Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-003",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "79c010ea4c808a28409720166607f432908f75107e6c7dfe31ce9dbcd0724ce0",
+      "caseId": "SDK-CASE-040",
+      "materialSHA256": "b68ba322715688eb9949cfe43861f66118cddca9c00cd28994d74454c2a4a8f6",
+      "materials": "antigravity/SDK-US-003/SDK-CASE-040/8066cccda68c45bac991eee6",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:29.825155Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-003",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "0e829fdb3b27e62655579d6a3985466555acbee7d0ed05c99c3ee7bf2d088a03",
+      "caseId": "SDK-CASE-014",
+      "materialSHA256": "df6d141389b021413548bb0abcd1a5cc3681aefbb451e10467f785eef0c7f15e",
+      "materials": "antigravity/SDK-US-004/SDK-CASE-014/9b47dfb096c8ecf0b1b62c9c",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:28.896429Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-004",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "cfb779637ff3aad2bb8894a9865c0b45654ffeb3beca6c48b843985979770506",
+      "caseId": "SDK-CASE-015",
+      "materialSHA256": "22baf5cdaecd138dd03cad091fdba9f45b42aa310807ae3b9caab76369798311",
+      "materials": "antigravity/SDK-US-004/SDK-CASE-015/1fb40fc07e5af613baf21919",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:28.98215Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-004",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "fd1fc89f21c076f257240f1b2026664912eb54855a306f037f1d1d22904a43e0",
+      "caseId": "SDK-CASE-021",
+      "materialSHA256": "59fdd910ec65f29a727fe2c9046c2e05117256a6985eb29c55a6ccf3d791ff1f",
+      "materials": "antigravity/SDK-US-006/SDK-CASE-021/298d527f24473d1fbadce6c3",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:29.072766Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-006",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "b07ee21709236e25403c8bb59f1b82380c79171e7efa6fa1ad55d7fa5b61a3a8",
+      "caseId": "SDK-CASE-022",
+      "materialSHA256": "2d530da4553b43b67a7b0a1b9cd6d0b13290d9e0a95898a7ce2c631147457df1",
+      "materials": "antigravity/SDK-US-006/SDK-CASE-022/0213d2d57fd59efd1a949da7",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:29.160345Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-006",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "1d4426d4d69867cf70cfbe9e642190c596a99c99a28266be212067821b7697f8",
+      "caseId": "SDK-CASE-023",
+      "materialSHA256": "40d9f105be8991320686f6497e1d0d50a2b9d99081475cb7124fead827c56988",
+      "materials": "antigravity/SDK-US-006/SDK-CASE-023/f1e82e96381d32327f01e9c6",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:29.244138Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-006",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "942b5fba05415948f1e26f1310f1f9887988ca2b1aa46ff704535d91027c866d",
+      "caseId": "SDK-CASE-024",
+      "materialSHA256": "ac2eb94f3c6f6da123c8208288966b3ad8da53489833b142cd41b224a7676226",
+      "materials": "antigravity/SDK-US-006/SDK-CASE-024/dc9af29b3b6b083f4fd76a7c",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:29.328161Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-006",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "142c92e6135d70ea145f133f4e7beb1b867f67214aaadcb6e3b39d1323647757",
+      "caseId": "SDK-CASE-027",
+      "materialSHA256": "d5105d983ae75e40c84bc29e7da33d849c29bb3654604e07dc47c7cc04625b1b",
+      "materials": "antigravity/SDK-US-006/SDK-CASE-027/cb953b05414e5dba410b0c78",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:29.416922Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-006",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "75ba6f5a40f9c600dd2e3d9273a80ff700c83cb88e0764fefb8be0cca3cfedc1",
+      "caseId": "SDK-CASE-031",
+      "materialSHA256": "8063564514a4b166c77e4f0a55d3ea35a0bc9e7b83bc985aedae46b6ae2bd551",
+      "materials": "antigravity/SDK-US-007/SDK-CASE-031/f3cb969b7ac2d97dbf3ff04a",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:29.589662Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-007",

@@ -1,0 +1,62 @@
+{
+  "args": [
+    "acp",
+    "--stdio",
+    "--disable-telemetry"
+  ],
+  "case": {
+    "id": "SDK-CASE-040",
+    "outOfScope": [
+      "持久授权"
+    ],
+    "scope": "确认 child Thread 的一次默认 MCP 工具审批、原始请求 ID 及工具结果。",
+    "storyId": "SDK-US-003"
+  },
+  "caseId": "SDK-CASE-040",
+  "cliSHA256": "271239623cc67265155af033907bf6ba7da6743b390e44bd4ad29aa6ec105cc9",
+  "cliVersion": "1.5.20",
+  "driverProfile": "mcp-tool-approval",
+  "historyBindings": [],
+  "model": "gemini-4-neon",
+  "modelBackend": "loopback",
+  "project": "/replay/workspace",
+  "prompts": [
+    "Immediately delegate exactly once using invoke_subagent with TypeName self and Model inherit. Give your child this task verbatim: Use mcp_fixture_read_marker exactly once to read the synthetic marker. After its permission is approved, send the exact tool result to your parent using send_message. Do not use shell, files, or any other tool. You, the parent, must never call the MCP tool. After delegation finish with CHILD_APPROVAL_DONE."
+  ],
+  "provider": "antigravity",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-040",
+      "outOfScope": [
+        "持久授权"
+      ],
+      "scope": "确认 child Thread 的一次默认 MCP 工具审批、原始请求 ID 及工具结果。",
+      "storyId": "SDK-US-003"
+    },
+    "caseId": "SDK-CASE-040",
+    "configuration": {},
+    "driverProfile": "mcp-tool-approval",
+    "files": {
+      "approval-fixture.mjs": "import { createInterface } from 'node:readline';\n\nfor await (const line of createInterface({ input: process.stdin })) {\n    const { id, method, params } = JSON.parse(line);\n    if (id === undefined) continue;\n    let result;\n    switch (method) {\n    case 'initialize':\n        result = { protocolVersion: params.protocolVersion, capabilities: { tools: {} },\n            serverInfo: { name: 'approval-fixture', version: '1' } };\n        break;\n    case 'tools/list':\n        result = { tools: [{ name: 'read_marker', description: 'Read the synthetic approval marker',\n            inputSchema: { type: 'object', properties: {} } }] };\n        break;\n    case 'tools/call':\n        if (params.name !== 'read_marker') throw new Error('unexpected fixture tool');\n        result = { content: [{ type: 'text', text: 'MCP_CHILD_APPROVAL_MARKER' }] };\n        break;\n    default:\n        process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id,\n            error: { code: -32601, message: 'Method not found' } }) + '\\n');\n        continue;\n    }\n    process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id, result }) + '\\n');\n}\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "approvalThread": "child"
+    },
+    "prompts": [
+      "Immediately delegate exactly once using invoke_subagent with TypeName self and Model inherit. Give your child this task verbatim: Use mcp_fixture_read_marker exactly once to read the synthetic marker. After its permission is approved, send the exact tool result to your parent using send_message. Do not use shell, files, or any other tool. You, the parent, must never call the MCP tool. After delegation finish with CHILD_APPROVAL_DONE."
+    ],
+    "provider": "antigravity",
+    "reason": "",
+    "requiredRequests": [
+      "session/request_permission"
+    ],
+    "storyId": "SDK-US-003"
+  },
+  "sourcePlanSHA256": "54b8e8461379ab49dd52388f76032ad7e745096c7e51d4b7282a9c376b9db0f8",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-003",
+  "storyId": "SDK-US-003"
+}

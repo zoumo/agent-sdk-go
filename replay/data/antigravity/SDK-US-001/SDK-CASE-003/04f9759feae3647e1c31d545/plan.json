@@ -1,0 +1,74 @@
+{
+  "args": [
+    "acp",
+    "--stdio",
+    "--disable-telemetry"
+  ],
+  "case": {
+    "id": "SDK-CASE-003",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "提交文档并读取结果。",
+    "storyId": "SDK-US-001"
+  },
+  "caseId": "SDK-CASE-003",
+  "cliSHA256": "271239623cc67265155af033907bf6ba7da6743b390e44bd4ad29aa6ec105cc9",
+  "cliVersion": "1.5.20",
+  "driverProfile": "structured-input",
+  "historyBindings": [],
+  "model": "gemini-4-neon",
+  "modelBackend": "loopback",
+  "project": "/replay/workspace",
+  "prompts": [
+    "Read the identifier in the attached text document. Reply with only the identifier. Do not use tools."
+  ],
+  "provider": "antigravity",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {
+      "antigravityExpectedText": "DOCUMENT-MALLOW-384"
+    },
+    "case": {
+      "id": "SDK-CASE-003",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "提交文档并读取结果。",
+      "storyId": "SDK-US-001"
+    },
+    "caseId": "SDK-CASE-003",
+    "configuration": {},
+    "driverProfile": "structured-input",
+    "files": {
+      "numbers.txt": "7\n11\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "antigravityPromptAttachments": [
+        {
+          "resource": {
+            "mimeType": "text/plain",
+            "text": "DOCUMENT-MALLOW-384",
+            "uri": "fixture://attachment/note.txt"
+          },
+          "type": "resource"
+        }
+      ],
+      "inputKind": "document"
+    },
+    "prompts": [
+      "Read the identifier in the attached text document. Reply with only the identifier. Do not use tools."
+    ],
+    "provider": "antigravity",
+    "reason": "",
+    "requiredRequests": [],
+    "storyId": "SDK-US-001"
+  },
+  "sourcePlanSHA256": "475c2fa58e04f37fbb4f4a2682037cb2218a9a3e29a6376110223babaa11978a",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-001",
+  "storyId": "SDK-US-001"
+}

@@ -54,6 +54,14 @@ class StoryEvidenceTests(unittest.TestCase):
                     changed['cases']['SDK-CASE-001']['execution'] = {'mode': mode, 'reason': reason}
                     binding.write_text(json.dumps(changed))
                     self.assertTrue(any(diagnostic in error for error in gate.check_catalog(root)))
+            binding.write_text(json.dumps(original))
+            binding = binding.with_name('antigravity.json')
+            changed = json.loads(binding.read_text())
+            changed['cases']['SDK-CASE-099'] = changed['cases'].pop('SDK-CASE-001')
+            binding.write_text(json.dumps(changed))
+            errors = gate.check_catalog(root)
+            self.assertIn('antigravity/SDK-CASE-001: fixed case binding missing', errors)
+            self.assertIn('antigravity/SDK-CASE-099: binding must identify an implemented case', errors)
 
     def test_case_mapping_rejects_unknown_owner_or_duplicate_identity(self):
         case = {'id': 'SDK-CASE-001', 'storyId': 'SDK-US-001'}

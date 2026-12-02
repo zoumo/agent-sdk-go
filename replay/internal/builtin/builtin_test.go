@@ -11,7 +11,7 @@ import (
 func TestBuiltinCatalogCoverage(t *testing.T) {
 	manifest, _, err := Read()
 	require.NoError(t, err)
-	require.Len(t, manifest.Coverage, 131)
+	require.Len(t, manifest.Coverage, 150)
 	codexRequirements := map[string]string{"SDK-CASE-012": "required", "SDK-CASE-042": "optional"}
 	availableCore := 0
 	var availablePi, availableAntigravity []string
@@ -34,7 +34,7 @@ func TestBuiltinCatalogCoverage(t *testing.T) {
 		} else {
 			assert.NotEmpty(t, row["missingReason"])
 		}
-		if row["caseId"] == "SDK-CASE-003" || row["caseId"] == "SDK-CASE-026" {
+		if (caseID == "SDK-CASE-003" && row["provider"] != "antigravity") || caseID == "SDK-CASE-026" {
 			assert.Equal(t, "optional", row["requirement"])
 			assert.Equal(t, "unsupported", row["verification"])
 			assert.Equal(t, false, row["available"])
@@ -47,7 +47,13 @@ func TestBuiltinCatalogCoverage(t *testing.T) {
 		}
 	}
 	assert.Equal(t, 74, availableCore)
-	assert.ElementsMatch(t, []string{"SDK-CASE-001", "SDK-CASE-010", "SDK-CASE-011", "SDK-CASE-013", "SDK-CASE-030"}, availableAntigravity)
+	assert.ElementsMatch(t, []string{
+		"SDK-CASE-001", "SDK-CASE-002", "SDK-CASE-003", "SDK-CASE-004", "SDK-CASE-005",
+		"SDK-CASE-006", "SDK-CASE-007", "SDK-CASE-008", "SDK-CASE-009", "SDK-CASE-010",
+		"SDK-CASE-011", "SDK-CASE-012", "SDK-CASE-013", "SDK-CASE-014", "SDK-CASE-015",
+		"SDK-CASE-021", "SDK-CASE-022", "SDK-CASE-023", "SDK-CASE-024", "SDK-CASE-027",
+		"SDK-CASE-030", "SDK-CASE-031", "SDK-CASE-039", "SDK-CASE-040",
+	}, availableAntigravity)
 	assert.ElementsMatch(t, []string{
 		"SDK-CASE-001", "SDK-CASE-002", "SDK-CASE-005", "SDK-CASE-013", "SDK-CASE-014",
 		"SDK-CASE-021", "SDK-CASE-022", "SDK-CASE-023", "SDK-CASE-024", "SDK-CASE-027",

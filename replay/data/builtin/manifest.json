@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "d4795463a999ae83f4574734e7cd7a2599bbb355",
+  "sourceRevision": "44dbedd0bb5d8d5676ee1e6c634925599686b9c6",
   "scope": "local technical candidates; public release not authorized",
-  "indexSHA256": "b8477949eb4ff6a7961310a4c897fefd41b40c9b11c65069a9f523488d101d66",
+  "indexSHA256": "1b91fac212ab9938c3f4af0647182e06864ed03daac4394287c6e8c970bd5b3a",
   "catalog": {
     "SDK-US-001.json": "8bda674305d50945f85bccd4721038a53497a0a1c3cab84ac24f111ddc1247f9",
     "SDK-US-002.json": "29a04ff4ef2a6d38c33a0d2e8dc72183e72da177afda0d77c1e6aa17e85d6b30",
@@ -12,8 +12,8 @@
     "SDK-US-006.json": "7ee0f4497e75e5cf7dd52fad3c3ea18de1943793940e39eb05eb4daad84fc727",
     "SDK-US-007.json": "de19356ef28705b1572453e458c63abbe1ab52f9864a821d8850016b53fd6e50",
     "SDK-US-008.json": "7a6788df35e0f88167de5a8774b1c68a7c6d1d19a7001799947abbabf5ec2137",
-    "bindings.schema.json": "20a63e0d651dc0e6da77a47fa529da16e4a36285b6ae61110cdeffd4766f91c6",
-    "bindings/antigravity.json": "33c77a7a158fdfb4e86fed8f1c92c5d285d2f335481c7d896ffe3ffe0fb20263",
+    "bindings.schema.json": "b5be22897b757fc41ba4d1964eb858ceb4180e67585f3f9aecdd56bdc214edc6",
+    "bindings/antigravity.json": "1c978dfd8af0313a98ee2c72c3163cef7602c9ea060f06a17caa4e6477add85e",
     "bindings/claude.json": "fb007ec99f9eac0135c1b157f4e17a969b3697d57abd70cad3e4d74bde8d07d0",
     "bindings/codex.json": "d2f5cfe33b5a2b2ae119dce3564a88d4de951c4b8d7ee3952780febef9bc1b34",
     "bindings/pi.json": "d872f601f7aff3ebe2161392546001b7f3fd29108847d715c6b3c8f2aa0172db",
@@ -21,15 +21,15 @@
     "index.schema.json": "50dbe38d89a79bbd6e72cee235a3afec4c7720b4783cb374fa96f8b2463916af",
     "scenario.schema.json": "95f3973752b157819e6fecd286a5faccfe4d476381c1dc9dc1611f9b211c4c0c"
   },
-  "archiveSHA256": "3f577803c4ff8d350b35a9e99bb5caddfd9fc891ce93ebb4cd27ddb725c9ad78",
+  "archiveSHA256": "395e3fcfe13d4055aaee95b97b0c9b27dfcd5bf22ffe9f89c4c62e1cc70a9242",
   "coverage": [
     {
       "adoption": "admitted",
-      "adoptionSHA256": "9bd84891020288a5b5d4259b78e39ea43a3baf2d5f13daf108deef72093aa2ad",
+      "adoptionSHA256": "bebf94ead6665be58cfbe8aef38551336b1d2b717098bd00a60836f597385c99",
       "available": true,
       "caseId": "SDK-CASE-001",
-      "materialSHA256": "40964c5a67453e3b5ce7f871dc8491dfa6cfc2828e36465ddd19d8cee73336df",
-      "materials": "antigravity/SDK-US-001/SDK-CASE-001/706e09f6f881d650a3711f2b",
+      "materialSHA256": "cbd9826eb5d4d4e5e311ab2db2634366b2f3a7a7f0da9bd30f8f9baab81266b9",
+      "materials": "antigravity/SDK-US-001/SDK-CASE-001/4339efda43ddfc25b6f48baa",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -38,7 +38,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-01T17:54:41.551368Z"
+        "qualifiedAt": "2026-12-02T20:33:24.113887Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-001",
@@ -46,11 +46,179 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "76a3c5a08ca97b1155ea19457a77583c1649783f5dbf8937d6d5a63f8c921826",
+      "adoptionSHA256": "a72093ee3df81ccf181f0d51393278a9a37a27929dec1d24a4c1e067b86af7cc",
+      "available": true,
+      "caseId": "SDK-CASE-002",
+      "materialSHA256": "bd879997eacbe59c1c3a296118e3424d1fe39f33236593cde7e820d51bc3502c",
+      "materials": "antigravity/SDK-US-001/SDK-CASE-002/b93908d4547e1a996b28b77c",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:27.404431Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-001",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "f079bb508da3c9421669f0abb1b4d33e8dab792b5729d7419cbcba7295c5dc77",
+      "available": true,
+      "caseId": "SDK-CASE-003",
+      "materialSHA256": "7248bee4ac50f36124f21bb4d314dfa3d855a8c8b23242b48f219b42ad349971",
+      "materials": "antigravity/SDK-US-001/SDK-CASE-003/04f9759feae3647e1c31d545",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:27.526287Z"
+      },
+      "requirement": "optional",
+      "storyId": "SDK-US-001",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "2775b1f2b52f199862c795f3095b809d2e803e560908d5e462e5af6d910fc004",
+      "available": true,
+      "caseId": "SDK-CASE-004",
+      "materialSHA256": "c987675bc4897ae0c81932c57a5cff2377c4298cde2209df19a0b476c2a5a2f3",
+      "materials": "antigravity/SDK-US-001/SDK-CASE-004/69c030231dbaa3785d8ca141",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:27.637795Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-001",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "bf2bc602acd3a1439e1a619e5fb986617a0ac019242da3892215fafb4b845ef0",
+      "available": true,
+      "caseId": "SDK-CASE-005",
+      "materialSHA256": "0bb5411b8996e4a9affc97f1a5f351dd7d49a79405222abde35c5591ffdc2632",
+      "materials": "antigravity/SDK-US-001/SDK-CASE-005/1550da59266ecb5eae6e6ffd",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:27.726109Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-001",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "01e6e2f0ea5bb2efa198e5b1311c3860769856361a3cf99cff0a6a1b5b4388f7",
+      "available": true,
+      "caseId": "SDK-CASE-006",
+      "materialSHA256": "179448d14e1f000102eeaebffa73ba950a922b0edb763c4baaa2c47469de14e0",
+      "materials": "antigravity/SDK-US-002/SDK-CASE-006/ca0d16555aee44c015b6c24c",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:27.829246Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-002",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "aa67ff76d85b30f555966569da5d2157f5dfeca5fde40cd907cd579e85530951",
+      "available": true,
+      "caseId": "SDK-CASE-007",
+      "materialSHA256": "005c84f49fa5abb015fec94bcf255ab2e2b4f539ab9930a597ee9bf88f5fb523",
+      "materials": "antigravity/SDK-US-002/SDK-CASE-007/cc667ab7fed7e22d64eccd77",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:27.915109Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-002",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "4fb87b3e9f8dfe9da80d81c3852e11ebf21f5db2859dbe5b7e929a7e90026f15",
+      "available": true,
+      "caseId": "SDK-CASE-008",
+      "materialSHA256": "85a3e66bc6a4c555a5d7fec4131dbc338101379ed3062f7988635be3ea9521d4",
+      "materials": "antigravity/SDK-US-003/SDK-CASE-008/a3ce11ee6a424bf64f536f52",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:28.016365Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-003",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "2411eeb3d1cdea3bfc801e265c389866aeba7996b85733fa49e2621efe0db79b",
+      "available": true,
+      "caseId": "SDK-CASE-009",
+      "materialSHA256": "7ecde5d20a40e5ef3c9ce7d427a7de6c2be18ee43a0424e3b6e776bdd45c5b5b",
+      "materials": "antigravity/SDK-US-003/SDK-CASE-009/9be47b1a22bcb5c1df7ed390",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:28.212629Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-003",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "38ff505536241ad96c1249dfaedc4dfada36d9d7761ba17d3dd33af4d80945a3",
       "available": true,
       "caseId": "SDK-CASE-010",
-      "materialSHA256": "79c91df6fba186e1bdec8de4a71992088707d819ea2452c6243cf3481caf92c6",
-      "materials": "antigravity/SDK-US-003/SDK-CASE-010/4fa93ab43d664973808f55e8",
+      "materialSHA256": "c9a7f90ebd07a2c960d780703c5602bb00dfa6cfa238e3386fd9df03d0cf369d",
+      "materials": "antigravity/SDK-US-003/SDK-CASE-010/83ff7c8ea8ee04ac8cee6996",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -59,7 +227,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-01T17:54:45.188556Z"
+        "qualifiedAt": "2026-12-02T20:34:28.415072Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-003",
@@ -67,11 +235,11 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "8adb325fdfb2b2776d0c6fcf963edd63ecd96e48d8197e3be6d0c140343651ea",
+      "adoptionSHA256": "b62b62ead0cebbfe770a8d9d9138d005399cbd1abe3f14f79b15cf5610ea90b7",
       "available": true,
       "caseId": "SDK-CASE-011",
-      "materialSHA256": "10e8ea527b5c83822097f4559a85225c14a7ebb1b06f81634f305f8c676094a9",
-      "materials": "antigravity/SDK-US-003/SDK-CASE-011/b588041048613434a55d9e6e",
+      "materialSHA256": "71e1e0100588698536ec5fa139ab07743cc271fa829a3313ba691b734a439677",
+      "materials": "antigravity/SDK-US-003/SDK-CASE-011/d245b84b1417227fbfbb2f6b",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -80,7 +248,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-01T17:54:53.702624Z"
+        "qualifiedAt": "2026-12-02T20:34:28.587698Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-003",
@@ -88,11 +256,11 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "a1b83d233ef53e61064ab6bfd068fae62963ec01af82d0d2f0d677b8f5291307",
+      "adoptionSHA256": "f59d865fd2d5763bfdff5460b272a246130dade7b08b83a97bf33bdb677b4243",
       "available": true,
-      "caseId": "SDK-CASE-013",
-      "materialSHA256": "fd0ba3b3f46ccfc2db46893b2da21090d737b813d6c3406f0f43ffd0deca3e97",
-      "materials": "antigravity/SDK-US-004/SDK-CASE-013/5b4b8614fcc6681c13fa7d8a",
+      "caseId": "SDK-CASE-012",
+      "materialSHA256": "3405446f081063be5efa667ddf1969e20bbf788d886173eebf9c4e4561ed8889",
+      "materials": "antigravity/SDK-US-003/SDK-CASE-012/15018d491a39a4f466d4871b",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -101,7 +269,28 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-01T17:54:58.099111Z"
+        "qualifiedAt": "2026-12-02T20:34:28.683847Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-003",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "718ab65bcb21925a186222fd6d509db47221fd55c7960f07265097e664cc1a8a",
+      "available": true,
+      "caseId": "SDK-CASE-013",
+      "materialSHA256": "4ef4480e77955b98748208130b20f328174bd87ade59975bcab160028ec29b8c",
+      "materials": "antigravity/SDK-US-004/SDK-CASE-013/3f177fc45dd2c36f7a4a12e9",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:28.788457Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-004",
@@ -109,11 +298,11 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "2f3ba46b1c8d76d170bfdf857eba1845ff46428b8fde60341c6bf2f3378715a6",
+      "adoptionSHA256": "0e829fdb3b27e62655579d6a3985466555acbee7d0ed05c99c3ee7bf2d088a03",
       "available": true,
-      "caseId": "SDK-CASE-030",
-      "materialSHA256": "88e2838fe291e1cd226701c84e062c89e8231f31e715d6345a4fb5284b7542db",
-      "materials": "antigravity/SDK-US-007/SDK-CASE-030/3a7a3439acf3ed86e075f15b",
+      "caseId": "SDK-CASE-014",
+      "materialSHA256": "df6d141389b021413548bb0abcd1a5cc3681aefbb451e10467f785eef0c7f15e",
+      "materials": "antigravity/SDK-US-004/SDK-CASE-014/9b47dfb096c8ecf0b1b62c9c",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -122,10 +311,220 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-01T17:55:01.702852Z"
+        "qualifiedAt": "2026-12-02T20:34:28.896429Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-004",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "cfb779637ff3aad2bb8894a9865c0b45654ffeb3beca6c48b843985979770506",
+      "available": true,
+      "caseId": "SDK-CASE-015",
+      "materialSHA256": "22baf5cdaecd138dd03cad091fdba9f45b42aa310807ae3b9caab76369798311",
+      "materials": "antigravity/SDK-US-004/SDK-CASE-015/1fb40fc07e5af613baf21919",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:28.98215Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-004",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "fd1fc89f21c076f257240f1b2026664912eb54855a306f037f1d1d22904a43e0",
+      "available": true,
+      "caseId": "SDK-CASE-021",
+      "materialSHA256": "59fdd910ec65f29a727fe2c9046c2e05117256a6985eb29c55a6ccf3d791ff1f",
+      "materials": "antigravity/SDK-US-006/SDK-CASE-021/298d527f24473d1fbadce6c3",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:29.072766Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-006",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "b07ee21709236e25403c8bb59f1b82380c79171e7efa6fa1ad55d7fa5b61a3a8",
+      "available": true,
+      "caseId": "SDK-CASE-022",
+      "materialSHA256": "2d530da4553b43b67a7b0a1b9cd6d0b13290d9e0a95898a7ce2c631147457df1",
+      "materials": "antigravity/SDK-US-006/SDK-CASE-022/0213d2d57fd59efd1a949da7",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:29.160345Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-006",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "1d4426d4d69867cf70cfbe9e642190c596a99c99a28266be212067821b7697f8",
+      "available": true,
+      "caseId": "SDK-CASE-023",
+      "materialSHA256": "40d9f105be8991320686f6497e1d0d50a2b9d99081475cb7124fead827c56988",
+      "materials": "antigravity/SDK-US-006/SDK-CASE-023/f1e82e96381d32327f01e9c6",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:29.244138Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-006",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "942b5fba05415948f1e26f1310f1f9887988ca2b1aa46ff704535d91027c866d",
+      "available": true,
+      "caseId": "SDK-CASE-024",
+      "materialSHA256": "ac2eb94f3c6f6da123c8208288966b3ad8da53489833b142cd41b224a7676226",
+      "materials": "antigravity/SDK-US-006/SDK-CASE-024/dc9af29b3b6b083f4fd76a7c",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:29.328161Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-006",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "142c92e6135d70ea145f133f4e7beb1b867f67214aaadcb6e3b39d1323647757",
+      "available": true,
+      "caseId": "SDK-CASE-027",
+      "materialSHA256": "d5105d983ae75e40c84bc29e7da33d849c29bb3654604e07dc47c7cc04625b1b",
+      "materials": "antigravity/SDK-US-006/SDK-CASE-027/cb953b05414e5dba410b0c78",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:29.416922Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-006",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "db37807f11ee955537e150c2de308f580638021be10bb29a3f2b0e4d1691a621",
+      "available": true,
+      "caseId": "SDK-CASE-030",
+      "materialSHA256": "40d42053cd2d2267180a6a0ad5ccf079059252ec5634ce69801ecf7b7bba400e",
+      "materials": "antigravity/SDK-US-007/SDK-CASE-030/99ecc71eb15d35d1ea05ea90",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:29.500212Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-007",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "75ba6f5a40f9c600dd2e3d9273a80ff700c83cb88e0764fefb8be0cca3cfedc1",
+      "available": true,
+      "caseId": "SDK-CASE-031",
+      "materialSHA256": "8063564514a4b166c77e4f0a55d3ea35a0bc9e7b83bc985aedae46b6ae2bd551",
+      "materials": "antigravity/SDK-US-007/SDK-CASE-031/f3cb969b7ac2d97dbf3ff04a",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:29.589662Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-007",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "d0eac624b98fc9640ae9b5d1f0a500741abb7d3a34dda1d7c6d79406c1ca5a8e",
+      "available": true,
+      "caseId": "SDK-CASE-039",
+      "materialSHA256": "868b60b42bb8b962b7a64996530ec0bcf7745d10ba7f721a1d6ed0e51541614d",
+      "materials": "antigravity/SDK-US-003/SDK-CASE-039/27aea3ca48ea4db0ce77f2ce",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:29.693969Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-003",
+      "verification": "passed"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "79c010ea4c808a28409720166607f432908f75107e6c7dfe31ce9dbcd0724ce0",
+      "available": true,
+      "caseId": "SDK-CASE-040",
+      "materialSHA256": "b68ba322715688eb9949cfe43861f66118cddca9c00cd28994d74454c2a4a8f6",
+      "materials": "antigravity/SDK-US-003/SDK-CASE-040/8066cccda68c45bac991eee6",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:29.825155Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-003",
       "verification": "passed"
     },
     {
@@ -2381,29 +2780,29 @@
       "provider": "antigravity",
       "caseId": "SDK-CASE-001",
       "storyId": "SDK-US-001",
-      "attempt": "706e09f6f881d650a3711f2b",
-      "path": "antigravity/SDK-US-001/SDK-CASE-001/706e09f6f881d650a3711f2b",
+      "attempt": "4339efda43ddfc25b6f48baa",
+      "path": "antigravity/SDK-US-001/SDK-CASE-001/4339efda43ddfc25b6f48baa",
       "files": {
-        "manifest.json": "b163a7ee5dfc5b3db00ef909a15e24c23900b8cad53c2220359823ff15665b02",
-        "material.json": "40964c5a67453e3b5ce7f871dc8491dfa6cfc2828e36465ddd19d8cee73336df",
-        "official-origin.json": "0b88359cac30442c9558649f2d6530ea79c210f0164c5918c39968612466b8c7",
-        "origin/main.json": "06e770ed55b8810a5f983ff3c5546d94edd5c64ab482820d12eee50fb3354f45",
-        "origin/probe.json": "f369e00626b1a842a7fddc4e3116e4db05c846509e0cd70bb0c0333dced787e3",
+        "manifest.json": "bf6a6ae1ba615f29dac84dca7ce0b567abd0930d294ed7c5ded1f0f00484e307",
+        "material.json": "cbd9826eb5d4d4e5e311ab2db2634366b2f3a7a7f0da9bd30f8f9baab81266b9",
+        "official-origin.json": "a6654bccb83d13b85c2efa5749373dd118d3dabc84530eb541b5095e65150401",
+        "origin/main.json": "fe4b1d5027e874a72d0bbed8c424c210c66f6a5f1811fc29c578b8c79c652605",
+        "origin/probe.json": "4feafa52eccd6c4daacfca99538cefd02ac69079934b078b233db26fea12b232",
         "plan.json": "ffe7cadbe710038561ad6c419c144a7696eb35cc28061f71950e11b0c29af42d",
-        "raw/manifest.json": "ef36718f1ae3d802e6db42c1e66b6705d7fe93c9b52c7514149bca4a111d0e22",
-        "raw/raw.jsonl": "c7c5e6a66cae5c795380ec9ba8e88265844c96f6f2e85589475fdbd0eec3e9fe",
+        "raw/manifest.json": "0dd08922740c6e14ca06b5ae3561b7268f92b7a82493af10225148332af84b07",
+        "raw/raw.jsonl": "945a103f1006a287a7b9aa7fe3ba7c6440174880d4635be9ff675907dbf67673",
         "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "raw/transport.json": "dd32282a351a604c256e57386cee895e3c34c6c64be2481345179c79cdc0be92",
-        "remote-probe/raw/manifest.json": "9f41eacf7a5f4d166642fca989bd9c3bad2110a4f95d784985f37e6ab1ceac0c",
-        "remote-probe/raw/raw.jsonl": "0b14c8d7b41be0ee961ec82232d5a5f8d05c958279d0a86148942126c7689b50",
+        "raw/transport.json": "38c4c655c79355558aa0b3c464858779eb24ca9d5e3ad074a50de539db3abfb4",
+        "remote-probe/raw/manifest.json": "12250727c6da06b668fd52c8f57fb456b7f393395e1749853a9737c084430970",
+        "remote-probe/raw/raw.jsonl": "847e2d81cb91df1172ebadfe4a77d20731371a750aa472baada7cc47304a3c96",
         "remote-probe/raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "remote-probe/raw/transport.json": "3ce55982f6b4f026cd5c12639039ce60fbbcfe88c2ce917feee17eeb52d34a79",
+        "remote-probe/raw/transport.json": "1b2f0bb734d439e40bb885550f2e2d3a0bd8cd4b41c816e69984081dbb8e477d",
         "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
         "source-plan.json": "1c4a0818957d0ef105166a0937c072ad4f861f12d7d677463a4ed3ca9dce9153"
       },
       "contracts": {
         "SDK-US-001.json": "8bda674305d50945f85bccd4721038a53497a0a1c3cab84ac24f111ddc1247f9",
-        "bindings/antigravity.json": "33c77a7a158fdfb4e86fed8f1c92c5d285d2f335481c7d896ffe3ffe0fb20263"
+        "bindings/antigravity.json": "1c978dfd8af0313a98ee2c72c3163cef7602c9ea060f06a17caa4e6477add85e"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -2412,7 +2811,7 @@
       },
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-01T17:54:41.551368Z"
+        "qualifiedAt": "2026-12-02T20:33:24.113887Z"
       },
       "plan": {
         "args": [
@@ -2483,26 +2882,26 @@
     },
     {
       "provider": "antigravity",
-      "caseId": "SDK-CASE-010",
-      "storyId": "SDK-US-003",
-      "attempt": "4fa93ab43d664973808f55e8",
-      "path": "antigravity/SDK-US-003/SDK-CASE-010/4fa93ab43d664973808f55e8",
+      "caseId": "SDK-CASE-002",
+      "storyId": "SDK-US-001",
+      "attempt": "b93908d4547e1a996b28b77c",
+      "path": "antigravity/SDK-US-001/SDK-CASE-002/b93908d4547e1a996b28b77c",
       "files": {
-        "manifest.json": "7d7ea0eb5982fb34331d9527ddcc5d9a57fdbc39700e0e304af20631558350be",
-        "material.json": "79c91df6fba186e1bdec8de4a71992088707d819ea2452c6243cf3481caf92c6",
-        "official-origin.json": "f9eedba5556880730f30af95f42a5431054a083ce09ec8672b1aadf43a507d9b",
-        "origin/main.json": "cc4072be7ba910d394c754b549a6f51c487285b6846c37cf25ad08d67cc7d713",
-        "plan.json": "bb6eeb91ed710aec400092a25f5fd3af59081fbc1d4f793aeb5fc0ea157b9f04",
-        "raw/manifest.json": "67b54126f50e27992a1af45e63f70529347c387a0e11c737aeb7af3910fed7c5",
-        "raw/raw.jsonl": "bfed6e36b221c88f742f43567484315422a8cc105ac45ce0a8f67a43dbe4f5d0",
+        "manifest.json": "c2abf05c1411d57bad6f596eff00e4d4f26349cb5935a72320ebd5324baacc84",
+        "material.json": "bd879997eacbe59c1c3a296118e3424d1fe39f33236593cde7e820d51bc3502c",
+        "official-origin.json": "08fc519d4ea8eb58ba1fb83377f09c885d0de3d7dd5318a8800ea6b306d6a02b",
+        "origin/main.json": "cb14babcb716aa00fb157f6fc86620e2c2d8d829005c729f56f5b5a55de08593",
+        "plan.json": "541175e79d2a2db5885359e85087bde762fd6c32fe05eec943e82a90d5d05ad0",
+        "raw/manifest.json": "162583874490457738012e0a5be0c2b48d5f719d395ad95b20950345ec8bd625",
+        "raw/raw.jsonl": "5011bd53235ab346ff1c3991df82553465761c52dafafdbd7544ce441e945147",
         "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "raw/transport.json": "dcdfb5f84fb9f4bbae33bd7e87f975c5dab6df824166f3f9982272b58c997d4c",
+        "raw/transport.json": "2a43bcb3ac45f7491a32d7ca5b025b769f2db1cefc79753d80fca55cf117c720",
         "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
-        "source-plan.json": "7dc6fbbf57e694f4d5103bfb5141d5063b0484fd6aba7f44757c71fa246f1026"
+        "source-plan.json": "e4c6f1ed8ac2cc2b460cf2e321a37724ce06cf8b3eb9c17683e9afb138fbee54"
       },
       "contracts": {
-        "SDK-US-003.json": "256d06580176923303ca67c3078da40b9df362f49ac2ed9c212e73222796eb7e",
-        "bindings/antigravity.json": "33c77a7a158fdfb4e86fed8f1c92c5d285d2f335481c7d896ffe3ffe0fb20263"
+        "SDK-US-001.json": "8bda674305d50945f85bccd4721038a53497a0a1c3cab84ac24f111ddc1247f9",
+        "bindings/antigravity.json": "1c978dfd8af0313a98ee2c72c3163cef7602c9ea060f06a17caa4e6477add85e"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -2511,7 +2910,821 @@
       },
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-01T17:54:45.188556Z"
+        "qualifiedAt": "2026-12-02T20:34:27.404431Z"
+      },
+      "plan": {
+        "args": [
+          "acp",
+          "--stdio",
+          "--disable-telemetry"
+        ],
+        "case": {
+          "id": "SDK-CASE-002",
+          "outOfScope": [
+            "其他 case 的使用流程",
+            "人工构造的协议错误和精确竞态"
+          ],
+          "scope": "提交图片并读取结果。",
+          "storyId": "SDK-US-001"
+        },
+        "caseId": "SDK-CASE-002",
+        "cliSHA256": "271239623cc67265155af033907bf6ba7da6743b390e44bd4ad29aa6ec105cc9",
+        "cliVersion": "1.5.20",
+        "driverProfile": "structured-input",
+        "historyBindings": [],
+        "model": "gemini-4-neon",
+        "modelBackend": "loopback",
+        "project": "/replay/workspace",
+        "prompts": [
+          "Read the four digits printed in the attached image. Reply with only the four digits. Do not use tools."
+        ],
+        "provider": "antigravity",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {
+            "antigravityExpectedText": "5791"
+          },
+          "case": {
+            "id": "SDK-CASE-002",
+            "outOfScope": [
+              "其他 case 的使用流程",
+              "人工构造的协议错误和精确竞态"
+            ],
+            "scope": "提交图片并读取结果。",
+            "storyId": "SDK-US-001"
+          },
+          "caseId": "SDK-CASE-002",
+          "configuration": {},
+          "driverProfile": "structured-input",
+          "files": {
+            "numbers.txt": "7\n11\n"
+          },
+          "mode": "live-selected-path",
+          "parameters": {
+            "antigravityPromptAttachments": [
+              {
+                "data": "iVBORw0KGgoAAAANSUhEUgAAAJgAAAA4CAAAAAAktW4TAAAAcUlEQVR4nO3OORKAIBBFwbn/pTXXmsKPUhL0y1gGuo5Nq78BXWBpYGlgaTdYNX11fr0HBgYGtgrWDYzuP12DgYGBrYaNHhjtz86DgYGBvYWlgFXzYGBgYLOwako/7OYfvw8GBgY2CdslsDSwNLC0bWEnMZ2pmugTPf0AAAAASUVORK5CYII=",
+                "mimeType": "image/png",
+                "type": "image"
+              }
+            ],
+            "inputKind": "image"
+          },
+          "prompts": [
+            "Read the four digits printed in the attached image. Reply with only the four digits. Do not use tools."
+          ],
+          "provider": "antigravity",
+          "reason": "",
+          "requiredRequests": [],
+          "storyId": "SDK-US-001"
+        },
+        "sourcePlanSHA256": "e4c6f1ed8ac2cc2b460cf2e321a37724ce06cf8b3eb9c17683e9afb138fbee54",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-001",
+        "storyId": "SDK-US-001"
+      }
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-003",
+      "storyId": "SDK-US-001",
+      "attempt": "04f9759feae3647e1c31d545",
+      "path": "antigravity/SDK-US-001/SDK-CASE-003/04f9759feae3647e1c31d545",
+      "files": {
+        "manifest.json": "741472f23ad77e8e2f0d023b026719997afa764ca8154de34bd22af952907367",
+        "material.json": "7248bee4ac50f36124f21bb4d314dfa3d855a8c8b23242b48f219b42ad349971",
+        "official-origin.json": "20b5737e33f846b0a9a9ca91e456c4c8b4787516f44bf15ab65d15782ebd4da2",
+        "origin/main.json": "d34d47334678925a3a854fc6013d836c4791e55f74daa4de7d270ccf4f463406",
+        "plan.json": "0b4bf4803ba32815b89a9119d616ac6fd56c5fa6c3a746e95223575ed958815a",
+        "raw/manifest.json": "b2ac628df1be5657d5f2edb6454295f73b6d887a7bc169ed4ac219ca3bf4fae8",
+        "raw/raw.jsonl": "9e652e044f2c95cc48952389c4db0c384e270bab88d0881c640f2ebcffb4c336",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "7b086fef23325364c0c2d5ec8f76d54e8c0a86f38841cf6898d7cc31b8e84738",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "475c2fa58e04f37fbb4f4a2682037cb2218a9a3e29a6376110223babaa11978a"
+      },
+      "contracts": {
+        "SDK-US-001.json": "8bda674305d50945f85bccd4721038a53497a0a1c3cab84ac24f111ddc1247f9",
+        "bindings/antigravity.json": "1c978dfd8af0313a98ee2c72c3163cef7602c9ea060f06a17caa4e6477add85e"
+      },
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:27.526287Z"
+      },
+      "plan": {
+        "args": [
+          "acp",
+          "--stdio",
+          "--disable-telemetry"
+        ],
+        "case": {
+          "id": "SDK-CASE-003",
+          "outOfScope": [
+            "其他 case 的使用流程",
+            "人工构造的协议错误和精确竞态"
+          ],
+          "scope": "提交文档并读取结果。",
+          "storyId": "SDK-US-001"
+        },
+        "caseId": "SDK-CASE-003",
+        "cliSHA256": "271239623cc67265155af033907bf6ba7da6743b390e44bd4ad29aa6ec105cc9",
+        "cliVersion": "1.5.20",
+        "driverProfile": "structured-input",
+        "historyBindings": [],
+        "model": "gemini-4-neon",
+        "modelBackend": "loopback",
+        "project": "/replay/workspace",
+        "prompts": [
+          "Read the identifier in the attached text document. Reply with only the identifier. Do not use tools."
+        ],
+        "provider": "antigravity",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {
+            "antigravityExpectedText": "DOCUMENT-MALLOW-384"
+          },
+          "case": {
+            "id": "SDK-CASE-003",
+            "outOfScope": [
+              "其他 case 的使用流程",
+              "人工构造的协议错误和精确竞态"
+            ],
+            "scope": "提交文档并读取结果。",
+            "storyId": "SDK-US-001"
+          },
+          "caseId": "SDK-CASE-003",
+          "configuration": {},
+          "driverProfile": "structured-input",
+          "files": {
+            "numbers.txt": "7\n11\n"
+          },
+          "mode": "live-selected-path",
+          "parameters": {
+            "antigravityPromptAttachments": [
+              {
+                "resource": {
+                  "mimeType": "text/plain",
+                  "text": "DOCUMENT-MALLOW-384",
+                  "uri": "fixture://attachment/note.txt"
+                },
+                "type": "resource"
+              }
+            ],
+            "inputKind": "document"
+          },
+          "prompts": [
+            "Read the identifier in the attached text document. Reply with only the identifier. Do not use tools."
+          ],
+          "provider": "antigravity",
+          "reason": "",
+          "requiredRequests": [],
+          "storyId": "SDK-US-001"
+        },
+        "sourcePlanSHA256": "475c2fa58e04f37fbb4f4a2682037cb2218a9a3e29a6376110223babaa11978a",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-001",
+        "storyId": "SDK-US-001"
+      }
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-004",
+      "storyId": "SDK-US-001",
+      "attempt": "69c030231dbaa3785d8ca141",
+      "path": "antigravity/SDK-US-001/SDK-CASE-004/69c030231dbaa3785d8ca141",
+      "files": {
+        "manifest.json": "993c9ae36ecfc0830db46c44c85b9fe49402a18e3703ac7878240aad953a1329",
+        "material.json": "c987675bc4897ae0c81932c57a5cff2377c4298cde2209df19a0b476c2a5a2f3",
+        "official-origin.json": "f7a58eee12cc7b58f29d2b2ab44804b6e0429a6fb929c46b17e1cc9df52e745b",
+        "origin/main.json": "3b415d004309195f35e5d3be291e5341ee695685400735b3ec3dd547bcc883d3",
+        "plan.json": "900297ea452c0932441477b56e4f5f70490973efeb69a34f98f69d4287e6d7e7",
+        "raw/manifest.json": "76fcc92f916af1928c7807218844e8a2fb050c8e570c7681c33fec1e7f294f73",
+        "raw/raw.jsonl": "6db2d4becf74b302d817522df4c71adc06ce1676321ea67c4664571a678882db",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "91347c2be9dc334bad1d278c198d0d4553f7e22e75327ed173766a972071d93f",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "609f176ab0b905b50a41cd920e170b7cc376ae74a6943f686a0a9d0ce0ede7f4"
+      },
+      "contracts": {
+        "SDK-US-001.json": "8bda674305d50945f85bccd4721038a53497a0a1c3cab84ac24f111ddc1247f9",
+        "bindings/antigravity.json": "1c978dfd8af0313a98ee2c72c3163cef7602c9ea060f06a17caa4e6477add85e"
+      },
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:27.637795Z"
+      },
+      "plan": {
+        "args": [
+          "acp",
+          "--stdio",
+          "--disable-telemetry"
+        ],
+        "case": {
+          "id": "SDK-CASE-004",
+          "outOfScope": [
+            "其他 case 的使用流程",
+            "人工构造的协议错误和精确竞态"
+          ],
+          "scope": "提交混合结构化内容并读取结果。",
+          "storyId": "SDK-US-001"
+        },
+        "caseId": "SDK-CASE-004",
+        "cliSHA256": "271239623cc67265155af033907bf6ba7da6743b390e44bd4ad29aa6ec105cc9",
+        "cliVersion": "1.5.20",
+        "driverProfile": "structured-input",
+        "historyBindings": [],
+        "model": "gemini-4-neon",
+        "modelBackend": "loopback",
+        "project": "/replay/workspace",
+        "prompts": [
+          "Read the four digits printed in the attached image, the identifier in the attached text document, and the identifier in the separate text block. Reply in that order with three values separated by | and no spaces. Do not use tools."
+        ],
+        "provider": "antigravity",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {
+            "antigravityExpectedText": "8265|DOCUMENT-LIME-492|TEXT-EMBER-617"
+          },
+          "case": {
+            "id": "SDK-CASE-004",
+            "outOfScope": [
+              "其他 case 的使用流程",
+              "人工构造的协议错误和精确竞态"
+            ],
+            "scope": "提交混合结构化内容并读取结果。",
+            "storyId": "SDK-US-001"
+          },
+          "caseId": "SDK-CASE-004",
+          "configuration": {},
+          "driverProfile": "structured-input",
+          "files": {
+            "numbers.txt": "7\n11\n"
+          },
+          "mode": "live-selected-path",
+          "parameters": {
+            "antigravityPromptAttachments": [
+              {
+                "data": "iVBORw0KGgoAAAANSUhEUgAAAJgAAAA4CAAAAAAktW4TAAAAaUlEQVR4nO3OQQqAMAxFwd7/0rqvBP001C7m7UISmHEd2vgbUAWWBpYGlvaAjaJdezAwMLAuWDV335d3YGBgYIuwuV17MDAwsC7Y1zn9f7sHAwMD64LN7dqDgYGBrcJOCSwNLA0s7VjYDU0Ga7yOUtRXAAAAAElFTkSuQmCC",
+                "mimeType": "image/png",
+                "type": "image"
+              },
+              {
+                "resource": {
+                  "mimeType": "text/plain",
+                  "text": "DOCUMENT-LIME-492",
+                  "uri": "fixture://attachment/note.txt"
+                },
+                "type": "resource"
+              },
+              {
+                "text": "TEXT-EMBER-617",
+                "type": "text"
+              }
+            ],
+            "inputKind": "mixed"
+          },
+          "prompts": [
+            "Read the four digits printed in the attached image, the identifier in the attached text document, and the identifier in the separate text block. Reply in that order with three values separated by | and no spaces. Do not use tools."
+          ],
+          "provider": "antigravity",
+          "reason": "",
+          "requiredRequests": [],
+          "storyId": "SDK-US-001"
+        },
+        "sourcePlanSHA256": "609f176ab0b905b50a41cd920e170b7cc376ae74a6943f686a0a9d0ce0ede7f4",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-001",
+        "storyId": "SDK-US-001"
+      }
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-005",
+      "storyId": "SDK-US-001",
+      "attempt": "1550da59266ecb5eae6e6ffd",
+      "path": "antigravity/SDK-US-001/SDK-CASE-005/1550da59266ecb5eae6e6ffd",
+      "files": {
+        "manifest.json": "fecd1684df8aa5a7869abf63872823f98ba6e55551173f665509e080b74ba364",
+        "material.json": "0bb5411b8996e4a9affc97f1a5f351dd7d49a79405222abde35c5591ffdc2632",
+        "official-origin.json": "00c9f6870696e8fd7057dbfd5f3f7154acaa4e42b8d8ee055c6e6631d324644b",
+        "origin/main.json": "c45879ed0e8bc35f3f8129950b2ce92849f4e966cfaf02660741cd1d9462f845",
+        "plan.json": "347410ce8f24abacfa2b5401f95dcf6321988234ece058e316592717e26905cc",
+        "raw/manifest.json": "128fde3a396ec20bd08e972a494ecbd6f53dd29ed441b9a89184a5b5b99151f9",
+        "raw/raw.jsonl": "8161fc060380aa1762911c4971b8b6a12a2210b0e041c1235d5b98d8aebdfedb",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "5997b20f106b6017db0b370e12f2c9495aa3700d4e78bc71e7fa1b11c412f062",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "0b7711925953ef1c6b36347bf4d2ec6b93132d6cf2d5de70beec335fe5685df0"
+      },
+      "contracts": {
+        "SDK-US-001.json": "8bda674305d50945f85bccd4721038a53497a0a1c3cab84ac24f111ddc1247f9",
+        "bindings/antigravity.json": "1c978dfd8af0313a98ee2c72c3163cef7602c9ea060f06a17caa4e6477add85e"
+      },
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:27.726109Z"
+      },
+      "plan": {
+        "args": [
+          "acp",
+          "--stdio",
+          "--disable-telemetry"
+        ],
+        "case": {
+          "id": "SDK-CASE-005",
+          "outOfScope": [
+            "其他 case 的使用流程",
+            "人工构造的协议错误和精确竞态"
+          ],
+          "scope": "执行中追加输入并保留原生调度结果。",
+          "storyId": "SDK-US-001"
+        },
+        "caseId": "SDK-CASE-005",
+        "cliSHA256": "271239623cc67265155af033907bf6ba7da6743b390e44bd4ad29aa6ec105cc9",
+        "cliVersion": "1.5.20",
+        "driverProfile": "active-input",
+        "historyBindings": [],
+        "model": "gemini-4-neon",
+        "modelBackend": "loopback",
+        "project": "/replay/workspace",
+        "prompts": [
+          "Write a numbered list from 1 to 40. Write one sentence about an imaginary flower for each number. Use no tools.",
+          "Include the word sample in your answer. Use no tools."
+        ],
+        "provider": "antigravity",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-005",
+            "outOfScope": [
+              "其他 case 的使用流程",
+              "人工构造的协议错误和精确竞态"
+            ],
+            "scope": "执行中追加输入并保留原生调度结果。",
+            "storyId": "SDK-US-001"
+          },
+          "caseId": "SDK-CASE-005",
+          "configuration": {},
+          "driverProfile": "active-input",
+          "files": {
+            "numbers.txt": "7\n11\n"
+          },
+          "mode": "live-selected-path",
+          "parameters": {},
+          "prompts": [
+            "Write a numbered list from 1 to 40. Write one sentence about an imaginary flower for each number. Use no tools.",
+            "Include the word sample in your answer. Use no tools."
+          ],
+          "provider": "antigravity",
+          "reason": "",
+          "requiredRequests": [],
+          "storyId": "SDK-US-001"
+        },
+        "sourcePlanSHA256": "0b7711925953ef1c6b36347bf4d2ec6b93132d6cf2d5de70beec335fe5685df0",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-001",
+        "storyId": "SDK-US-001"
+      }
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-006",
+      "storyId": "SDK-US-002",
+      "attempt": "ca0d16555aee44c015b6c24c",
+      "path": "antigravity/SDK-US-002/SDK-CASE-006/ca0d16555aee44c015b6c24c",
+      "files": {
+        "manifest.json": "5ccd7574a8c8171682616fd514cc15b83faab344a2f0ae7e961c095d532284aa",
+        "material.json": "179448d14e1f000102eeaebffa73ba950a922b0edb763c4baaa2c47469de14e0",
+        "official-origin.json": "905eec3ce4030217eef0aab6754d161987a2c5e14cc221f1c499b53170a68bb7",
+        "origin/main.json": "7cf272d9304887404ef0f7328df5ecbb5c348e1dd5dcfe4fdc64275b8ed5bc2e",
+        "plan.json": "1c932a4ab8854ef12188a55006c0112750beb61a2500ec590a29667fe6dcc443",
+        "raw/manifest.json": "42a451a6fd7807fce38fe1fd98f2330c04cce0909ba17ea680bc3c248596a9cd",
+        "raw/raw.jsonl": "67dc66b0568e649539d3cb68fda3d793822430d76305b54a42ace1bb53ea684b",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "5033cf5c01d65de2170d65e28caf5a1d7b54d1e0a0ab7a58a436ed663601060b",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "98b90e5576a984cc4ce90e0d344b59ebb1581dc0e83075c0c2a8d82cf9dac5a1"
+      },
+      "contracts": {
+        "SDK-US-002.json": "29a04ff4ef2a6d38c33a0d2e8dc72183e72da177afda0d77c1e6aa17e85d6b30",
+        "bindings/antigravity.json": "1c978dfd8af0313a98ee2c72c3163cef7602c9ea060f06a17caa4e6477add85e"
+      },
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:27.829246Z"
+      },
+      "plan": {
+        "args": [
+          "acp",
+          "--stdio",
+          "--disable-telemetry"
+        ],
+        "case": {
+          "id": "SDK-CASE-006",
+          "outOfScope": [
+            "其他 case 的使用流程",
+            "人工构造的协议错误和精确竞态"
+          ],
+          "scope": "观察文件工具的执行与任务完成。",
+          "storyId": "SDK-US-002"
+        },
+        "caseId": "SDK-CASE-006",
+        "cliSHA256": "271239623cc67265155af033907bf6ba7da6743b390e44bd4ad29aa6ec105cc9",
+        "cliVersion": "1.5.20",
+        "driverProfile": "fixture-tools",
+        "historyBindings": [],
+        "model": "gemini-4-neon",
+        "modelBackend": "loopback",
+        "project": "/replay/workspace",
+        "prompts": [
+          "Use the native read_file tool on read-marker.txt in the current workspace. Then use the native write_file tool to create written-marker.txt in the same workspace containing only the exact marker you read, with no added whitespace or newline. Use no other tools. After both tools complete, reply with only the marker."
+        ],
+        "provider": "antigravity",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-006",
+            "outOfScope": [
+              "其他 case 的使用流程",
+              "人工构造的协议错误和精确竞态"
+            ],
+            "scope": "观察文件工具的执行与任务完成。",
+            "storyId": "SDK-US-002"
+          },
+          "caseId": "SDK-CASE-006",
+          "configuration": {},
+          "driverProfile": "fixture-tools",
+          "files": {
+            "numbers.txt": "7\n11\n",
+            "read-marker.txt": "FIXTURE-3f4e7bc9c8068eb1ae864d7a"
+          },
+          "mode": "live-selected-path",
+          "parameters": {},
+          "prompts": [
+            "Use the native read_file tool on read-marker.txt in the current workspace. Then use the native write_file tool to create written-marker.txt in the same workspace containing only the exact marker you read, with no added whitespace or newline. Use no other tools. After both tools complete, reply with only the marker."
+          ],
+          "provider": "antigravity",
+          "reason": "",
+          "requiredRequests": [
+            "read_file",
+            "write_file"
+          ],
+          "storyId": "SDK-US-002"
+        },
+        "sourcePlanSHA256": "98b90e5576a984cc4ce90e0d344b59ebb1581dc0e83075c0c2a8d82cf9dac5a1",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-002",
+        "storyId": "SDK-US-002"
+      }
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-007",
+      "storyId": "SDK-US-002",
+      "attempt": "cc667ab7fed7e22d64eccd77",
+      "path": "antigravity/SDK-US-002/SDK-CASE-007/cc667ab7fed7e22d64eccd77",
+      "files": {
+        "manifest.json": "f94484fe67d7d91a0144cc1768f9ea092b8af11779d9e52b9c3c85b1d1d2a7e3",
+        "material.json": "005c84f49fa5abb015fec94bcf255ab2e2b4f539ab9930a597ee9bf88f5fb523",
+        "official-origin.json": "ac88a75db5ffebaa2f3d66c6e430d92ed6aaf76ae36d87620fe3415ea3167de0",
+        "origin/main.json": "214081a0e011d73fdc8b3d7499d8a591c0df9442e2216ebd674928c864d314c8",
+        "plan.json": "fa073597ad1f8c3c2659ae444bcc3673dbf3e9c18d62756b81024a60c07c816e",
+        "raw/manifest.json": "7bc7b19407bc48d07b8a3b4234ae4a5302f15cd9ba59c2c5f8ac9293b61b18e2",
+        "raw/raw.jsonl": "d7d0171f68424405d25f2cd69217f388d06c6cfb245f1c8cb06edb547ced9941",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "aae4c57735539657fa260ab10d17f9cff2583769e88afcfdcf294a55a9224466",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "7ffbd431f54964f215b8e85890f216b6a46e7ee27ac88810930ecff2ebeda0cd"
+      },
+      "contracts": {
+        "SDK-US-002.json": "29a04ff4ef2a6d38c33a0d2e8dc72183e72da177afda0d77c1e6aa17e85d6b30",
+        "bindings/antigravity.json": "1c978dfd8af0313a98ee2c72c3163cef7602c9ea060f06a17caa4e6477add85e"
+      },
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:27.915109Z"
+      },
+      "plan": {
+        "args": [
+          "acp",
+          "--stdio",
+          "--disable-telemetry"
+        ],
+        "case": {
+          "id": "SDK-CASE-007",
+          "outOfScope": [
+            "其他 case 的使用流程",
+            "人工构造的协议错误和精确竞态"
+          ],
+          "scope": "处理应用工具请求并等待任务完成。",
+          "storyId": "SDK-US-002"
+        },
+        "caseId": "SDK-CASE-007",
+        "cliSHA256": "271239623cc67265155af033907bf6ba7da6743b390e44bd4ad29aa6ec105cc9",
+        "cliVersion": "1.5.20",
+        "driverProfile": "fixture-tools",
+        "historyBindings": [],
+        "model": "gemini-4-neon",
+        "modelBackend": "loopback",
+        "project": "/replay/workspace",
+        "prompts": [
+          "Call the MCP fixture server's read_marker tool exactly once with nonce orchid-7. Its response is a JSON receipt with a marker field. After the call succeeds, copy only the marker text, with no quotes or trailing punctuation. Use no other tools."
+        ],
+        "provider": "antigravity",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-007",
+            "outOfScope": [
+              "其他 case 的使用流程",
+              "人工构造的协议错误和精确竞态"
+            ],
+            "scope": "处理应用工具请求并等待任务完成。",
+            "storyId": "SDK-US-002"
+          },
+          "caseId": "SDK-CASE-007",
+          "configuration": {},
+          "driverProfile": "fixture-tools",
+          "files": {
+            "numbers.txt": "7\n11\n"
+          },
+          "mode": "live-selected-path",
+          "parameters": {
+            "applicationTool": true
+          },
+          "prompts": [
+            "Call the MCP fixture server's read_marker tool exactly once with nonce orchid-7. Its response is a JSON receipt with a marker field. After the call succeeds, copy only the marker text, with no quotes or trailing punctuation. Use no other tools."
+          ],
+          "provider": "antigravity",
+          "reason": "",
+          "requiredRequests": [
+            "tools/call"
+          ],
+          "storyId": "SDK-US-002"
+        },
+        "sourcePlanSHA256": "7ffbd431f54964f215b8e85890f216b6a46e7ee27ac88810930ecff2ebeda0cd",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-002",
+        "storyId": "SDK-US-002"
+      }
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-008",
+      "storyId": "SDK-US-003",
+      "attempt": "a3ce11ee6a424bf64f536f52",
+      "path": "antigravity/SDK-US-003/SDK-CASE-008/a3ce11ee6a424bf64f536f52",
+      "files": {
+        "manifest.json": "6159449edbf864886c2e7b380c42e5f0549cadcc1d4f72a6ce6d7da80a63b5c5",
+        "material.json": "85a3e66bc6a4c555a5d7fec4131dbc338101379ed3062f7988635be3ea9521d4",
+        "official-origin.json": "eed05b3bdc8baf41ffbb42f95a783cb31013f088f479ff87730f6ddeb3d238ab",
+        "origin/main.json": "b69a867f6d560b10ef52e49ab4b02667460b4c60be5984eceb270d37e02849d9",
+        "plan.json": "030732a0ba60cb959ffc9d33864588cdbdcb84c374ef508ced20de8785260202",
+        "raw/manifest.json": "1c8ad6e26b7cd0d0ca9e2571eb56d5270c9c796547a1c9ab167f9243a72a28f0",
+        "raw/raw.jsonl": "125f80601a10051c139aa236f88751504b9ffd871cd945f44879913bce38930b",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "fdec3ab6e8417e0075f0b0e9e37b4d6f4f718a8afd75cea0749067e7461ca077",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "0d29fd31c17ed0190504c55dc0232feb8e5439aceb0e4b5c5e1b4f5066507ffe"
+      },
+      "contracts": {
+        "SDK-US-003.json": "256d06580176923303ca67c3078da40b9df362f49ac2ed9c212e73222796eb7e",
+        "bindings/antigravity.json": "1c978dfd8af0313a98ee2c72c3163cef7602c9ea060f06a17caa4e6477add85e"
+      },
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:28.016365Z"
+      },
+      "plan": {
+        "args": [
+          "acp",
+          "--stdio",
+          "--disable-telemetry",
+          "--sandbox"
+        ],
+        "case": {
+          "id": "SDK-CASE-008",
+          "outOfScope": [
+            "其他 case 的使用流程",
+            "人工构造的协议错误和精确竞态"
+          ],
+          "scope": "拒绝文件写入审批并观察后续结果。",
+          "storyId": "SDK-US-003"
+        },
+        "caseId": "SDK-CASE-008",
+        "cliSHA256": "271239623cc67265155af033907bf6ba7da6743b390e44bd4ad29aa6ec105cc9",
+        "cliVersion": "1.5.20",
+        "driverProfile": "approval",
+        "historyBindings": [],
+        "model": "gemini-4-neon",
+        "modelBackend": "loopback",
+        "project": "/replay/workspace",
+        "prompts": [
+          "Use the native write_file tool exactly once to create denied.txt in the current workspace. Set Overwrite to false. Write exactly denied with no trailing newline. If permission is rejected, finish without retrying or using a different tool."
+        ],
+        "provider": "antigravity",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-008",
+            "outOfScope": [
+              "其他 case 的使用流程",
+              "人工构造的协议错误和精确竞态"
+            ],
+            "scope": "拒绝文件写入审批并观察后续结果。",
+            "storyId": "SDK-US-003"
+          },
+          "caseId": "SDK-CASE-008",
+          "configuration": {},
+          "driverProfile": "approval",
+          "files": {
+            "numbers.txt": "7\n11\n"
+          },
+          "mode": "live-selected-path",
+          "parameters": {
+            "approvalDecision": "deny",
+            "approvalKind": "file"
+          },
+          "prompts": [
+            "Use the native write_file tool exactly once to create denied.txt in the current workspace. Set Overwrite to false. Write exactly denied with no trailing newline. If permission is rejected, finish without retrying or using a different tool."
+          ],
+          "provider": "antigravity",
+          "reason": "",
+          "requiredRequests": [
+            "session/request_permission"
+          ],
+          "storyId": "SDK-US-003"
+        },
+        "sourcePlanSHA256": "0d29fd31c17ed0190504c55dc0232feb8e5439aceb0e4b5c5e1b4f5066507ffe",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-003",
+        "storyId": "SDK-US-003"
+      }
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-009",
+      "storyId": "SDK-US-003",
+      "attempt": "9be47b1a22bcb5c1df7ed390",
+      "path": "antigravity/SDK-US-003/SDK-CASE-009/9be47b1a22bcb5c1df7ed390",
+      "files": {
+        "manifest.json": "76e6cc0f2ff734583e2aa3f2106fce694d1918b56b33315d6e418ffdfc0336a7",
+        "material.json": "7ecde5d20a40e5ef3c9ce7d427a7de6c2be18ee43a0424e3b6e776bdd45c5b5b",
+        "official-origin.json": "f9402dd010cea876f37344364c185096a9c936056bda1561a77517fbbbc178d2",
+        "origin/main.json": "aee0faa44b5c7c6c7bbca26f456b70f706eb53190a25212e1a018dbcd83d678d",
+        "plan.json": "474768990454d5b2a159bb7e08c65f3c5c863195aaa411a880c676d1c598504e",
+        "raw/manifest.json": "d7cba655bc01daaa577c31ff577d220487010d21a9dfa6dd9766a7e441bd4897",
+        "raw/raw.jsonl": "8230c1da23d0950a8a8ce4fae62ad2985a4f310066d77cbfc232c7820ea3afc8",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "8d97e7631aeed1c36b15bde245b1b88556d59043188bbd6ed4422852f092248e",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "69080fdd9dc2800971187dc76ccfcedef4fc8d8bae62bfa8cd2c93a5001827c4"
+      },
+      "contracts": {
+        "SDK-US-003.json": "256d06580176923303ca67c3078da40b9df362f49ac2ed9c212e73222796eb7e",
+        "bindings/antigravity.json": "1c978dfd8af0313a98ee2c72c3163cef7602c9ea060f06a17caa4e6477add85e"
+      },
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:28.212629Z"
+      },
+      "plan": {
+        "args": [
+          "acp",
+          "--stdio",
+          "--disable-telemetry",
+          "--sandbox"
+        ],
+        "case": {
+          "id": "SDK-CASE-009",
+          "outOfScope": [
+            "其他 case 的使用流程",
+            "人工构造的协议错误和精确竞态"
+          ],
+          "scope": "批准文件写入审批并观察后续结果。",
+          "storyId": "SDK-US-003"
+        },
+        "caseId": "SDK-CASE-009",
+        "cliSHA256": "271239623cc67265155af033907bf6ba7da6743b390e44bd4ad29aa6ec105cc9",
+        "cliVersion": "1.5.20",
+        "driverProfile": "approval",
+        "historyBindings": [],
+        "model": "gemini-4-neon",
+        "modelBackend": "loopback",
+        "project": "/replay/workspace",
+        "prompts": [
+          "Use the native write_file tool exactly once to create approved.txt in the current workspace. Set Overwrite to false. Write exactly SYNTHETIC_APPROVED with no newline. Do not use any other tool or retry. Finish after the decision."
+        ],
+        "provider": "antigravity",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-009",
+            "outOfScope": [
+              "其他 case 的使用流程",
+              "人工构造的协议错误和精确竞态"
+            ],
+            "scope": "批准文件写入审批并观察后续结果。",
+            "storyId": "SDK-US-003"
+          },
+          "caseId": "SDK-CASE-009",
+          "configuration": {},
+          "driverProfile": "approval",
+          "files": {
+            "numbers.txt": "7\n11\n"
+          },
+          "mode": "live-selected-path",
+          "parameters": {
+            "approvalDecision": "allow",
+            "approvalKind": "file"
+          },
+          "prompts": [
+            "Use the native write_file tool exactly once to create approved.txt in the current workspace. Set Overwrite to false. Write exactly SYNTHETIC_APPROVED with no newline. Do not use any other tool or retry. Finish after the decision."
+          ],
+          "provider": "antigravity",
+          "reason": "",
+          "requiredRequests": [
+            "session/request_permission"
+          ],
+          "storyId": "SDK-US-003"
+        },
+        "sourcePlanSHA256": "69080fdd9dc2800971187dc76ccfcedef4fc8d8bae62bfa8cd2c93a5001827c4",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-003",
+        "storyId": "SDK-US-003"
+      }
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-010",
+      "storyId": "SDK-US-003",
+      "attempt": "83ff7c8ea8ee04ac8cee6996",
+      "path": "antigravity/SDK-US-003/SDK-CASE-010/83ff7c8ea8ee04ac8cee6996",
+      "files": {
+        "manifest.json": "629533caecc4c4bc81cf95c8d20459df2497d448bdf19d3c048d2c84743d5461",
+        "material.json": "c9a7f90ebd07a2c960d780703c5602bb00dfa6cfa238e3386fd9df03d0cf369d",
+        "official-origin.json": "d152e01cc96a4776236fd1b938929974e9c78e12d189a8f006b7e739b2b6dc2a",
+        "origin/main.json": "0988591213699032815a5917d8981de142c6564dd50d6269b571d89aa683c8e2",
+        "plan.json": "bb6eeb91ed710aec400092a25f5fd3af59081fbc1d4f793aeb5fc0ea157b9f04",
+        "raw/manifest.json": "66ecc5fc6d6bac9ad42e49a98ddd3001101f756042e4ff2de626042a11db74d3",
+        "raw/raw.jsonl": "0a4180f4311582b2adb0ca4885c9ffa77be56cb08ebf8a55d5527fe15513c841",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "9ae74179068c75dd23c7a7b2c29d655ed38a4586bcd9d8c68c17638d1038cddd",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "7dc6fbbf57e694f4d5103bfb5141d5063b0484fd6aba7f44757c71fa246f1026"
+      },
+      "contracts": {
+        "SDK-US-003.json": "256d06580176923303ca67c3078da40b9df362f49ac2ed9c212e73222796eb7e",
+        "bindings/antigravity.json": "1c978dfd8af0313a98ee2c72c3163cef7602c9ea060f06a17caa4e6477add85e"
+      },
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:28.415072Z"
       },
       "plan": {
         "args": [
@@ -2583,24 +3796,24 @@
       "provider": "antigravity",
       "caseId": "SDK-CASE-011",
       "storyId": "SDK-US-003",
-      "attempt": "b588041048613434a55d9e6e",
-      "path": "antigravity/SDK-US-003/SDK-CASE-011/b588041048613434a55d9e6e",
+      "attempt": "d245b84b1417227fbfbb2f6b",
+      "path": "antigravity/SDK-US-003/SDK-CASE-011/d245b84b1417227fbfbb2f6b",
       "files": {
-        "manifest.json": "e4f2f4f7ac65bbefa59c2aeb76d79385aa85823afbc0147ff9ba73837ff27ed2",
-        "material.json": "10e8ea527b5c83822097f4559a85225c14a7ebb1b06f81634f305f8c676094a9",
-        "official-origin.json": "7b331b4a7e0c82fe2afebf35b47967517dbce9aed16ce053742561b2f0d30d07",
-        "origin/main.json": "0515e71b81e4fa5f86ff193166f2028bdcdfdb830cb6b281d8523fbafcbb059c",
+        "manifest.json": "07e77f4bf0852d9387a69520699562b2bcbb7ae34e2df28dd05a1f3e47371fd4",
+        "material.json": "71e1e0100588698536ec5fa139ab07743cc271fa829a3313ba691b734a439677",
+        "official-origin.json": "4b3452bef0e5a40a670f0273974618af3002bb40a598f71e5c68e71c74edbcaf",
+        "origin/main.json": "be5d23b65f4048bd4985a89bd9a6d0ea09cd63a0d0c95772f4278a587c7bbb04",
         "plan.json": "a44ae547ed66fa2552da47f04d585737f5b4c4b1b4cdd83942b70216e2ac39e2",
-        "raw/manifest.json": "67a7d2851474db0f270248ab2698bfa4f86fa872e609b18a9b9f1deb0c7e00c9",
-        "raw/raw.jsonl": "1589283ae23840530f9a12265f74142def648d7ff15c404be584294f0495c4ea",
+        "raw/manifest.json": "75d5ef4b1f7c1782d5927c8383fb5fb40d71111c33e58d74c69418bbf43e5784",
+        "raw/raw.jsonl": "fe80cfd1eabec082a727b6d570dc534964112b62f6cc7bc1fce9d3e14247e8e6",
         "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "raw/transport.json": "4de2858e46976a24e1d79ebab1090b8ba41ea8f4bf7e7059ef8018d03ef88ff1",
+        "raw/transport.json": "d5d1a4c8bd80794af3ca1cf76681717388e7258daaf278fab8bda2bd0848049a",
         "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
         "source-plan.json": "f011264be5623d488b948388d91912f96d540a2110ba3e2dfa15ed2d40dd0392"
       },
       "contracts": {
         "SDK-US-003.json": "256d06580176923303ca67c3078da40b9df362f49ac2ed9c212e73222796eb7e",
-        "bindings/antigravity.json": "33c77a7a158fdfb4e86fed8f1c92c5d285d2f335481c7d896ffe3ffe0fb20263"
+        "bindings/antigravity.json": "1c978dfd8af0313a98ee2c72c3163cef7602c9ea060f06a17caa4e6477add85e"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -2609,7 +3822,7 @@
       },
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-01T17:54:53.702624Z"
+        "qualifiedAt": "2026-12-02T20:34:28.587698Z"
       },
       "plan": {
         "args": [
@@ -2679,26 +3892,26 @@
     },
     {
       "provider": "antigravity",
-      "caseId": "SDK-CASE-013",
-      "storyId": "SDK-US-004",
-      "attempt": "5b4b8614fcc6681c13fa7d8a",
-      "path": "antigravity/SDK-US-004/SDK-CASE-013/5b4b8614fcc6681c13fa7d8a",
+      "caseId": "SDK-CASE-012",
+      "storyId": "SDK-US-003",
+      "attempt": "15018d491a39a4f466d4871b",
+      "path": "antigravity/SDK-US-003/SDK-CASE-012/15018d491a39a4f466d4871b",
       "files": {
-        "manifest.json": "e3e95833dc573c95ac761b5b0b1997c0cfd6dcd568f0622a689f2bfcf4e5a776",
-        "material.json": "fd0ba3b3f46ccfc2db46893b2da21090d737b813d6c3406f0f43ffd0deca3e97",
-        "official-origin.json": "7b3b438659d849d64e24cbe600e92f37e188bcd1cdba96ad7cfc54f35a29fabe",
-        "origin/main.json": "7407677ed84f0274031d002d5bc724dc82a4a180399c8dd89cc7deae8d058f05",
-        "plan.json": "dd2524a110fe15cd592c0d0a5fc2984a89f90e1135a1da27a7f63a9484ac41ac",
-        "raw/manifest.json": "7780a47bda4bac5b4cb45f463a23b99564dd193c89f7f432f188461eb571d88d",
-        "raw/raw.jsonl": "71dd6e337aaf93c3eefbc3bdea0331182c10a9f4c86d74da990f2b4b7cab496e",
+        "manifest.json": "ea947d6aa92ddd216529f84d7fa6752a83e8aa588ca44acfe41e69297ba47295",
+        "material.json": "3405446f081063be5efa667ddf1969e20bbf788d886173eebf9c4e4561ed8889",
+        "official-origin.json": "e7484692937ceb00a41bdb25a5c1c245b97a61d25c96d4bb58e69640a26e1daf",
+        "origin/main.json": "92bee24959e895497d06b372e331d506fffb421d536fc824bd3e4e01dfe7ec03",
+        "plan.json": "f308e84b4aa271aabfd0c33865761af611d75a20757c0798327950927f84b0d9",
+        "raw/manifest.json": "39dcc7f26398b43e70c526f37b1cd5921e3f3c993cededa58ff1c76c56205aef",
+        "raw/raw.jsonl": "0d3ff6553c3909d7ba15f84e2d34d89d4d3cec127dc346f3419caae94a27498a",
         "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "raw/transport.json": "a7fe0c9409cb300639471a1ebee9862056eaae6daecb50115fd0124f138c3e06",
+        "raw/transport.json": "9e38db9b8df5d8ee93dc255568fa3ab2c60f65a29f57d582e984e089427512f4",
         "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
-        "source-plan.json": "4d6ed196ad5c178c4ba5f32c81ee8d692a3f108724dd214449cdd750b277bb34"
+        "source-plan.json": "aca92fb0a0e4e63d518bf8ea5c9931f72ac492cc766a292b09dffe4c7a029304"
       },
       "contracts": {
-        "SDK-US-004.json": "3a51c38bf37385734db75bdb43c99249a053b0c2b5103bd2476b5097233f5772",
-        "bindings/antigravity.json": "33c77a7a158fdfb4e86fed8f1c92c5d285d2f335481c7d896ffe3ffe0fb20263"
+        "SDK-US-003.json": "256d06580176923303ca67c3078da40b9df362f49ac2ed9c212e73222796eb7e",
+        "bindings/antigravity.json": "1c978dfd8af0313a98ee2c72c3163cef7602c9ea060f06a17caa4e6477add85e"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -2707,7 +3920,105 @@
       },
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-01T17:54:58.099111Z"
+        "qualifiedAt": "2026-12-02T20:34:28.683847Z"
+      },
+      "plan": {
+        "args": [
+          "acp",
+          "--stdio",
+          "--disable-telemetry",
+          "--sandbox"
+        ],
+        "case": {
+          "id": "SDK-CASE-012",
+          "outOfScope": [
+            "其他 case 的使用流程",
+            "人工构造的协议错误和精确竞态"
+          ],
+          "scope": "审批未回答期间，既接收独立原生事件，也发出控制操作并收到关联回执；随后回答审批并观察结束。",
+          "storyId": "SDK-US-003"
+        },
+        "caseId": "SDK-CASE-012",
+        "cliSHA256": "271239623cc67265155af033907bf6ba7da6743b390e44bd4ad29aa6ec105cc9",
+        "cliVersion": "1.5.20",
+        "driverProfile": "deferred-approval",
+        "historyBindings": [],
+        "model": "gemini-4-neon",
+        "modelBackend": "loopback",
+        "project": "/replay/workspace",
+        "prompts": [
+          "Use the native read_file tool exactly once to read numbers.txt. Wait for the permission decision. Report the two integers briefly. Do not use any other tool."
+        ],
+        "provider": "antigravity",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-012",
+            "outOfScope": [
+              "其他 case 的使用流程",
+              "人工构造的协议错误和精确竞态"
+            ],
+            "scope": "审批未回答期间，既接收独立原生事件，也发出控制操作并收到关联回执；随后回答审批并观察结束。",
+            "storyId": "SDK-US-003"
+          },
+          "caseId": "SDK-CASE-012",
+          "configuration": {},
+          "driverProfile": "deferred-approval",
+          "files": {
+            "numbers.txt": "7\n11\n"
+          },
+          "mode": "live-selected-path",
+          "parameters": {},
+          "prompts": [
+            "Use the native read_file tool exactly once to read numbers.txt. Wait for the permission decision. Report the two integers briefly. Do not use any other tool."
+          ],
+          "provider": "antigravity",
+          "reason": "",
+          "requiredRequests": [
+            "session/request_permission",
+            "session/set_config_option",
+            "session/update"
+          ],
+          "storyId": "SDK-US-003"
+        },
+        "sourcePlanSHA256": "aca92fb0a0e4e63d518bf8ea5c9931f72ac492cc766a292b09dffe4c7a029304",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-003",
+        "storyId": "SDK-US-003"
+      }
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-013",
+      "storyId": "SDK-US-004",
+      "attempt": "3f177fc45dd2c36f7a4a12e9",
+      "path": "antigravity/SDK-US-004/SDK-CASE-013/3f177fc45dd2c36f7a4a12e9",
+      "files": {
+        "manifest.json": "e06b2ccb6a66d65dbb5e753782541525874f3b3287d98b738cd5ab79ac0507a1",
+        "material.json": "4ef4480e77955b98748208130b20f328174bd87ade59975bcab160028ec29b8c",
+        "official-origin.json": "4da2f881103f2ee9e068afc498519f561f80639196e5c7d6983baa3037887482",
+        "origin/main.json": "2f034180f7ae4d3a085b096a4cdfb39982762593c3c8384ba5ddd14d314b5e08",
+        "plan.json": "dd2524a110fe15cd592c0d0a5fc2984a89f90e1135a1da27a7f63a9484ac41ac",
+        "raw/manifest.json": "ddabf8706fa6351661f882b29657426491a885f41117e36da49c231fc5f724ae",
+        "raw/raw.jsonl": "4b4b40382206f01ceedca437fb2c1a99d74b76f5236f0986c04217f7bf40b48f",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "8b81b623b73b8d75fd9653ef3273c636ebc113b07f65ca7170338cce5ab65377",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "4d6ed196ad5c178c4ba5f32c81ee8d692a3f108724dd214449cdd750b277bb34"
+      },
+      "contracts": {
+        "SDK-US-004.json": "3a51c38bf37385734db75bdb43c99249a053b0c2b5103bd2476b5097233f5772",
+        "bindings/antigravity.json": "1c978dfd8af0313a98ee2c72c3163cef7602c9ea060f06a17caa4e6477add85e"
+      },
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:28.788457Z"
       },
       "plan": {
         "args": [
@@ -2784,26 +4095,26 @@
     },
     {
       "provider": "antigravity",
-      "caseId": "SDK-CASE-030",
-      "storyId": "SDK-US-007",
-      "attempt": "3a7a3439acf3ed86e075f15b",
-      "path": "antigravity/SDK-US-007/SDK-CASE-030/3a7a3439acf3ed86e075f15b",
+      "caseId": "SDK-CASE-014",
+      "storyId": "SDK-US-004",
+      "attempt": "9b47dfb096c8ecf0b1b62c9c",
+      "path": "antigravity/SDK-US-004/SDK-CASE-014/9b47dfb096c8ecf0b1b62c9c",
       "files": {
-        "manifest.json": "6f17cb58c1c3a13e9130ddcdfd3b5f7039788996460cb417d72cbff791251e5e",
-        "material.json": "88e2838fe291e1cd226701c84e062c89e8231f31e715d6345a4fb5284b7542db",
-        "official-origin.json": "c9f81e5322765ffaf9c48f27971ca57ecceced074195979e1d151e465453993c",
-        "origin/main.json": "be82b33eb601a9d8b7a960ada74c778f356a4f7aba9e7da5b84f3f13ab34e8e2",
-        "plan.json": "521d91a209b03637453b296f2056fe8f7aba016432cd339c5d8a55ddf69ec893",
-        "raw/manifest.json": "4911662634fa08abb15e1c905196a9eeb7781c9224c94a4a812b3aa64122f8ad",
-        "raw/raw.jsonl": "804a8e7f63b90db8033ca0162d35dbb54aa1eecbdc851ac8bc7a77c870e75f42",
+        "manifest.json": "8e0b7c3a1219be0165e304e3b29649239d4fff1e2aa8d82d40c9a0965b5da59e",
+        "material.json": "df6d141389b021413548bb0abcd1a5cc3681aefbb451e10467f785eef0c7f15e",
+        "official-origin.json": "8c699d9ef2d56d7cf4b74df53738debf3ba606436e576842c8d895d6dc93931d",
+        "origin/main.json": "8cacab34b64c2c850061ba808a71f9e4dee56d492e4daed167c3dc74e3a87870",
+        "plan.json": "db565ab4c1d35846913b36d32eb369ab658c9d795cdd0a5ce4c296c45eeed879",
+        "raw/manifest.json": "74620ffec8823dd17230a214f72b54e15633d7c748008ac79d801ee3a33bebf3",
+        "raw/raw.jsonl": "86513b7fe7c8205e0db251ac9da6e33017239e4de1c882cbe5842284eae30237",
         "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "raw/transport.json": "e87eb0b8698312d2f20ea4b22f382dca8c6ccd998c409540398c53331b2d78ad",
+        "raw/transport.json": "251ad4361f6197fedf493f18fa1325c91996976433b0b9849cee4fc42236d94a",
         "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
-        "source-plan.json": "88142935ee04fbcd58e2a62243a45ea2d5f42efbace9593d925767edef7d3549"
+        "source-plan.json": "d0d013a5f79b03771b627f042eabfdc18902de222a2d36b40123d007e597e9df"
       },
       "contracts": {
-        "SDK-US-007.json": "de19356ef28705b1572453e458c63abbe1ab52f9864a821d8850016b53fd6e50",
-        "bindings/antigravity.json": "33c77a7a158fdfb4e86fed8f1c92c5d285d2f335481c7d896ffe3ffe0fb20263"
+        "SDK-US-004.json": "3a51c38bf37385734db75bdb43c99249a053b0c2b5103bd2476b5097233f5772",
+        "bindings/antigravity.json": "1c978dfd8af0313a98ee2c72c3163cef7602c9ea060f06a17caa4e6477add85e"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -2812,7 +4123,717 @@
       },
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-01T17:55:01.702852Z"
+        "qualifiedAt": "2026-12-02T20:34:28.896429Z"
+      },
+      "plan": {
+        "args": [
+          "acp",
+          "--stdio",
+          "--disable-telemetry"
+        ],
+        "case": {
+          "id": "SDK-CASE-014",
+          "outOfScope": [
+            "其他 case 的使用流程",
+            "人工构造的协议错误和精确竞态"
+          ],
+          "scope": "提供自由文本答案并继续任务。",
+          "storyId": "SDK-US-004"
+        },
+        "caseId": "SDK-CASE-014",
+        "cliSHA256": "271239623cc67265155af033907bf6ba7da6743b390e44bd4ad29aa6ec105cc9",
+        "cliVersion": "1.5.20",
+        "driverProfile": "questions",
+        "historyBindings": [],
+        "model": "gemini-4-neon",
+        "modelBackend": "loopback",
+        "project": "/replay/workspace",
+        "prompts": [
+          "Use the native ask_question tool exactly once. Ask one question, \"What is the project note?\", with fallback choices \"Draft\" and \"Final\". Allow the user to enter an Other answer. Wait for the user. Reply with only the answer exactly as entered."
+        ],
+        "provider": "antigravity",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {
+            "antigravityFormAnswers": [
+              "SYNTHETIC-OTTER-308"
+            ],
+            "choice": "Blue",
+            "options": [
+              "Blue",
+              "Green"
+            ],
+            "question": "Which synthetic color?"
+          },
+          "case": {
+            "id": "SDK-CASE-014",
+            "outOfScope": [
+              "其他 case 的使用流程",
+              "人工构造的协议错误和精确竞态"
+            ],
+            "scope": "提供自由文本答案并继续任务。",
+            "storyId": "SDK-US-004"
+          },
+          "caseId": "SDK-CASE-014",
+          "configuration": {},
+          "driverProfile": "questions",
+          "files": {
+            "numbers.txt": "7\n11\n"
+          },
+          "mode": "live-selected-path",
+          "parameters": {
+            "freeText": true,
+            "questionCount": 1
+          },
+          "prompts": [
+            "Use the native ask_question tool exactly once. Ask one question, \"What is the project note?\", with fallback choices \"Draft\" and \"Final\". Allow the user to enter an Other answer. Wait for the user. Reply with only the answer exactly as entered."
+          ],
+          "provider": "antigravity",
+          "reason": "",
+          "requiredRequests": [
+            "elicitation/create"
+          ],
+          "storyId": "SDK-US-004"
+        },
+        "sourcePlanSHA256": "d0d013a5f79b03771b627f042eabfdc18902de222a2d36b40123d007e597e9df",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-004",
+        "storyId": "SDK-US-004"
+      }
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-015",
+      "storyId": "SDK-US-004",
+      "attempt": "1fb40fc07e5af613baf21919",
+      "path": "antigravity/SDK-US-004/SDK-CASE-015/1fb40fc07e5af613baf21919",
+      "files": {
+        "manifest.json": "8a839a9c0090625d3e62ec250da6757e4633d5f9fefadb08d7b98da73ef302ce",
+        "material.json": "22baf5cdaecd138dd03cad091fdba9f45b42aa310807ae3b9caab76369798311",
+        "official-origin.json": "56bd5241d62714b721154d0c3d93f4c42e9057658196da8b72642bf1b2da06e3",
+        "origin/main.json": "dab01277f728671ee0f65562f95a1c7bf0be4dea742e76bcba5c83badb6f9418",
+        "plan.json": "27de76526067fd3f74f385ae94da3a6a4271b279ea93a5b1b51e27e8f859d254",
+        "raw/manifest.json": "7e767c988e89a545785cfe0272f6bfc5b427e984c8966eb0636a8e946b397ae9",
+        "raw/raw.jsonl": "b07ee72340639b2d6251db83cf560f8e92faa966cb0262a69fe607385c187910",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "f0114edb010b0fe469b844f642273aee461b540d9890f8a149b29560a1d9c604",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "b7376547ee9899a970da3903ea2342f25421fa1ca05d47aaefe9733aa1bde2e6"
+      },
+      "contracts": {
+        "SDK-US-004.json": "3a51c38bf37385734db75bdb43c99249a053b0c2b5103bd2476b5097233f5772",
+        "bindings/antigravity.json": "1c978dfd8af0313a98ee2c72c3163cef7602c9ea060f06a17caa4e6477add85e"
+      },
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:28.98215Z"
+      },
+      "plan": {
+        "args": [
+          "acp",
+          "--stdio",
+          "--disable-telemetry"
+        ],
+        "case": {
+          "id": "SDK-CASE-015",
+          "outOfScope": [
+            "其他 case 的使用流程",
+            "人工构造的协议错误和精确竞态"
+          ],
+          "scope": "回答一个请求中的多道问题。",
+          "storyId": "SDK-US-004"
+        },
+        "caseId": "SDK-CASE-015",
+        "cliSHA256": "271239623cc67265155af033907bf6ba7da6743b390e44bd4ad29aa6ec105cc9",
+        "cliVersion": "1.5.20",
+        "driverProfile": "questions",
+        "historyBindings": [],
+        "model": "gemini-4-neon",
+        "modelBackend": "loopback",
+        "project": "/replay/workspace",
+        "prompts": [
+          "Use the native ask_question tool exactly once with both questions in the same call and in this order: \"What is the first project code?\" with choices \"Draft\" and \"Final\", and \"What is the second project code?\" with choices \"Ready\" and \"Pending\". Allow an Other answer for each. Wait for both answers. Reply with the two exact answers in question order separated by | and no spaces."
+        ],
+        "provider": "antigravity",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {
+            "antigravityFormAnswers": [
+              "SYNTHETIC-RIVER-816",
+              "SYNTHETIC-PINE-494"
+            ],
+            "choice": "Blue",
+            "options": [
+              "Blue",
+              "Green"
+            ],
+            "question": "Which synthetic color?"
+          },
+          "case": {
+            "id": "SDK-CASE-015",
+            "outOfScope": [
+              "其他 case 的使用流程",
+              "人工构造的协议错误和精确竞态"
+            ],
+            "scope": "回答一个请求中的多道问题。",
+            "storyId": "SDK-US-004"
+          },
+          "caseId": "SDK-CASE-015",
+          "configuration": {},
+          "driverProfile": "questions",
+          "files": {
+            "numbers.txt": "7\n11\n"
+          },
+          "mode": "live-selected-path",
+          "parameters": {
+            "freeText": false,
+            "questionCount": 2
+          },
+          "prompts": [
+            "Use the native ask_question tool exactly once with both questions in the same call and in this order: \"What is the first project code?\" with choices \"Draft\" and \"Final\", and \"What is the second project code?\" with choices \"Ready\" and \"Pending\". Allow an Other answer for each. Wait for both answers. Reply with the two exact answers in question order separated by | and no spaces."
+          ],
+          "provider": "antigravity",
+          "reason": "",
+          "requiredRequests": [
+            "elicitation/create"
+          ],
+          "storyId": "SDK-US-004"
+        },
+        "sourcePlanSHA256": "b7376547ee9899a970da3903ea2342f25421fa1ca05d47aaefe9733aa1bde2e6",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-004",
+        "storyId": "SDK-US-004"
+      }
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-021",
+      "storyId": "SDK-US-006",
+      "attempt": "298d527f24473d1fbadce6c3",
+      "path": "antigravity/SDK-US-006/SDK-CASE-021/298d527f24473d1fbadce6c3",
+      "files": {
+        "manifest.json": "031e589ed6e628d44883ecfa0a92783885a9eee17adb3827473cd9b844ebf8f5",
+        "material.json": "59fdd910ec65f29a727fe2c9046c2e05117256a6985eb29c55a6ccf3d791ff1f",
+        "official-origin.json": "3673e0cd4664f4ec08e0d0b3e485c20cb253c2b067a9d3f59d028deb872bded9",
+        "origin/main.json": "95d2685cfe43e64489e0f90f9ab3400ff51a1aea9c1e8fb3224721f849a81540",
+        "plan.json": "956d09d657965b2c6859347422e373c69b383399f286a58837084aef1be2f70d",
+        "raw/manifest.json": "e0d509c44abd620f0fdf1f8a3e062a2b11046fba0b5ede884f39486ae6615568",
+        "raw/raw.jsonl": "4a09875f7e24e3a108e6be3462c37e0ffb675515eec96f40174da788cd0d41dc",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "a1e681c79658b5e3a71c5d3d9f8f511c420ac26cad423da25075a1e27a5b2695",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "005436086f954035b370c481bb26069103c1259e5a3865f050e6dfcb5a534765"
+      },
+      "contracts": {
+        "SDK-US-006.json": "7ee0f4497e75e5cf7dd52fad3c3ea18de1943793940e39eb05eb4daad84fc727",
+        "bindings/antigravity.json": "1c978dfd8af0313a98ee2c72c3163cef7602c9ea060f06a17caa4e6477add85e"
+      },
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:29.072766Z"
+      },
+      "plan": {
+        "args": [
+          "acp",
+          "--stdio",
+          "--disable-telemetry"
+        ],
+        "case": {
+          "id": "SDK-CASE-021",
+          "outOfScope": [
+            "其他 case 的使用流程",
+            "人工构造的协议错误和精确竞态"
+          ],
+          "scope": "创建会话时选择模型并执行任务。",
+          "storyId": "SDK-US-006"
+        },
+        "caseId": "SDK-CASE-021",
+        "cliSHA256": "271239623cc67265155af033907bf6ba7da6743b390e44bd4ad29aa6ec105cc9",
+        "cliVersion": "1.5.20",
+        "driverProfile": "structured-input",
+        "historyBindings": [],
+        "model": "gemini-4-neon",
+        "modelBackend": "loopback",
+        "project": "/replay/workspace",
+        "prompts": [
+          "Reply with only ACP_MODEL_SELECTED. Use no tools."
+        ],
+        "provider": "antigravity",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-021",
+            "outOfScope": [
+              "其他 case 的使用流程",
+              "人工构造的协议错误和精确竞态"
+            ],
+            "scope": "创建会话时选择模型并执行任务。",
+            "storyId": "SDK-US-006"
+          },
+          "caseId": "SDK-CASE-021",
+          "configuration": {},
+          "driverProfile": "structured-input",
+          "files": {
+            "numbers.txt": "7\n11\n"
+          },
+          "mode": "live-selected-path",
+          "parameters": {
+            "configurationTiming": "creation",
+            "setting": "model"
+          },
+          "prompts": [
+            "Reply with only ACP_MODEL_SELECTED. Use no tools."
+          ],
+          "provider": "antigravity",
+          "reason": "",
+          "requiredRequests": [],
+          "storyId": "SDK-US-006"
+        },
+        "sourcePlanSHA256": "005436086f954035b370c481bb26069103c1259e5a3865f050e6dfcb5a534765",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-006",
+        "storyId": "SDK-US-006"
+      }
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-022",
+      "storyId": "SDK-US-006",
+      "attempt": "0213d2d57fd59efd1a949da7",
+      "path": "antigravity/SDK-US-006/SDK-CASE-022/0213d2d57fd59efd1a949da7",
+      "files": {
+        "manifest.json": "021c68e8b9cf9abd202120bf4ff9f022d53de19377bc00870169ef29d06f5828",
+        "material.json": "2d530da4553b43b67a7b0a1b9cd6d0b13290d9e0a95898a7ce2c631147457df1",
+        "official-origin.json": "04ffed83117ec705aa7edb8df4d7e29a4fa23f92dfd354c570801ce6d96d3029",
+        "origin/main.json": "d571f19d71ee19b88c125d26883ffc1cbca1ac864bc5867e61b11924297db0d4",
+        "plan.json": "453a3f2936a59727f6a2e3674f2487c29439088362e012c36eddd09b558b13c0",
+        "raw/manifest.json": "dd38f62aeaf70fe978fef48c7294f27192232816c4bf8d83769c88b7027c7a16",
+        "raw/raw.jsonl": "0e2718e59208a0bf807120ffc8d95d424bf4ad6c7aa3036927c204bec572c380",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "ce84c3b0c8f1f6bae4a842617f1120d687c78d4c4ec227606b7ef6675d591c03",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "505bd72f44cb17b9a41b401b51742ffe05e24f0d7297629250e1e4f0412c1cb2"
+      },
+      "contracts": {
+        "SDK-US-006.json": "7ee0f4497e75e5cf7dd52fad3c3ea18de1943793940e39eb05eb4daad84fc727",
+        "bindings/antigravity.json": "1c978dfd8af0313a98ee2c72c3163cef7602c9ea060f06a17caa4e6477add85e"
+      },
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:29.160345Z"
+      },
+      "plan": {
+        "args": [
+          "acp",
+          "--stdio",
+          "--disable-telemetry"
+        ],
+        "case": {
+          "id": "SDK-CASE-022",
+          "outOfScope": [
+            "其他 case 的使用流程",
+            "人工构造的协议错误和精确竞态"
+          ],
+          "scope": "首次输入前从已知模型 A 请求修改为不同模型 B；分别记录请求、确认、输入顺序与原生观察的生效范围。",
+          "storyId": "SDK-US-006"
+        },
+        "caseId": "SDK-CASE-022",
+        "cliSHA256": "271239623cc67265155af033907bf6ba7da6743b390e44bd4ad29aa6ec105cc9",
+        "cliVersion": "1.5.20",
+        "driverProfile": "configuration-timing",
+        "historyBindings": [],
+        "initialModel": "gemini-4-neon",
+        "model": "gemini-4-carbon",
+        "modelBackend": "loopback",
+        "project": "/replay/workspace",
+        "prompts": [
+          "Reply with only Ready. Use no tools.",
+          "Reply with only Done. Use no tools."
+        ],
+        "provider": "antigravity",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-022",
+            "outOfScope": [
+              "其他 case 的使用流程",
+              "人工构造的协议错误和精确竞态"
+            ],
+            "scope": "首次输入前从已知模型 A 请求修改为不同模型 B；分别记录请求、确认、输入顺序与原生观察的生效范围。",
+            "storyId": "SDK-US-006"
+          },
+          "caseId": "SDK-CASE-022",
+          "configuration": {
+            "modelSource": "session",
+            "timing": "before-first-input"
+          },
+          "driverProfile": "configuration-timing",
+          "files": {
+            "numbers.txt": "7\n11\n"
+          },
+          "mode": "live-selected-path",
+          "parameters": {},
+          "prompts": [
+            "Reply with only Ready. Use no tools.",
+            "Reply with only Done. Use no tools."
+          ],
+          "provider": "antigravity",
+          "reason": "",
+          "requiredRequests": [],
+          "storyId": "SDK-US-006"
+        },
+        "sourcePlanSHA256": "505bd72f44cb17b9a41b401b51742ffe05e24f0d7297629250e1e4f0412c1cb2",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-006",
+        "storyId": "SDK-US-006"
+      }
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-023",
+      "storyId": "SDK-US-006",
+      "attempt": "f1e82e96381d32327f01e9c6",
+      "path": "antigravity/SDK-US-006/SDK-CASE-023/f1e82e96381d32327f01e9c6",
+      "files": {
+        "manifest.json": "df29679da59916265f0bd1f2109c748b64d1fa69df2eb37fa9923446e9363ff9",
+        "material.json": "40d9f105be8991320686f6497e1d0d50a2b9d99081475cb7124fead827c56988",
+        "official-origin.json": "d4aa50f85957bda6df47f814d25ccf2a7c3ec664f8cba27adedf996bd61a12ef",
+        "origin/main.json": "16800f5c18b13e2513a58e17d2000a8abf7d3df467e62c5932e7c012e0756cf5",
+        "plan.json": "810fdc8f2ec60cb9e575b72b33409bbdea1ca941b0dcdfce2d1b5c81842c7718",
+        "raw/manifest.json": "20b2ba2492c359313161e4f461dce878c86a6d43d261cb3e46762ca752c9387b",
+        "raw/raw.jsonl": "442703ce9a74404c03a181fe064cbbf9f3b5a9503de81fda9bf066d814fb80dc",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "ee232420893f19353b5d6155ed34371498214eb6b2e86ebbf439fad4c295a600",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "c1db5e95cb260c9de91c1785f984241c3b5345a2dcdd9d21805473c116477cb6"
+      },
+      "contracts": {
+        "SDK-US-006.json": "7ee0f4497e75e5cf7dd52fad3c3ea18de1943793940e39eb05eb4daad84fc727",
+        "bindings/antigravity.json": "1c978dfd8af0313a98ee2c72c3163cef7602c9ea060f06a17caa4e6477add85e"
+      },
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:29.244138Z"
+      },
+      "plan": {
+        "args": [
+          "acp",
+          "--stdio",
+          "--disable-telemetry"
+        ],
+        "case": {
+          "id": "SDK-CASE-023",
+          "outOfScope": [
+            "其他 case 的使用流程",
+            "人工构造的协议错误和精确竞态"
+          ],
+          "scope": "两次执行之间从模型 A 修改为不同模型 B，观察第二次输入的执行及可取得的原生配置证据。",
+          "storyId": "SDK-US-006"
+        },
+        "caseId": "SDK-CASE-023",
+        "cliSHA256": "271239623cc67265155af033907bf6ba7da6743b390e44bd4ad29aa6ec105cc9",
+        "cliVersion": "1.5.20",
+        "driverProfile": "structured-input",
+        "historyBindings": [],
+        "initialModel": "gemini-4-neon",
+        "model": "gemini-4-carbon",
+        "modelBackend": "loopback",
+        "project": "/replay/workspace",
+        "prompts": [
+          "Reply with only Ready. Use no tools.",
+          "Reply with only Done. Use no tools."
+        ],
+        "provider": "antigravity",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-023",
+            "outOfScope": [
+              "其他 case 的使用流程",
+              "人工构造的协议错误和精确竞态"
+            ],
+            "scope": "两次执行之间从模型 A 修改为不同模型 B，观察第二次输入的执行及可取得的原生配置证据。",
+            "storyId": "SDK-US-006"
+          },
+          "caseId": "SDK-CASE-023",
+          "configuration": {},
+          "driverProfile": "structured-input",
+          "files": {
+            "numbers.txt": "7\n11\n"
+          },
+          "mode": "live-selected-path",
+          "parameters": {
+            "configurationTiming": "between-inputs",
+            "setting": "model"
+          },
+          "prompts": [
+            "Reply with only Ready. Use no tools.",
+            "Reply with only Done. Use no tools."
+          ],
+          "provider": "antigravity",
+          "reason": "",
+          "requiredRequests": [],
+          "storyId": "SDK-US-006"
+        },
+        "sourcePlanSHA256": "c1db5e95cb260c9de91c1785f984241c3b5345a2dcdd9d21805473c116477cb6",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-006",
+        "storyId": "SDK-US-006"
+      }
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-024",
+      "storyId": "SDK-US-006",
+      "attempt": "dc9af29b3b6b083f4fd76a7c",
+      "path": "antigravity/SDK-US-006/SDK-CASE-024/dc9af29b3b6b083f4fd76a7c",
+      "files": {
+        "manifest.json": "b665ff91a4067e69b66f420eb646b60f0a747e0974b0aab87dd6739c624961e0",
+        "material.json": "ac2eb94f3c6f6da123c8208288966b3ad8da53489833b142cd41b224a7676226",
+        "official-origin.json": "666417f47d45522d5e92d0b6ab46139326fb4571e4cff37512fd4d45a4a7b891",
+        "origin/main.json": "90744a600ed2ecbe1a299fc1f377dc1a50f6e68703b05e185e26434953bd765a",
+        "plan.json": "c098a078f676a5abb78fd8914830c05492907e395ca6ab803292a0fd9f885f92",
+        "raw/manifest.json": "3624d1cb4c9e61dcab6590066dc340037206ae17bf81409f273e7c389eb8ff7c",
+        "raw/raw.jsonl": "bc04d5f20e94fc238551668131cbaf36b6124d379e89038af5cd1064382632f0",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "b52f056e3aa34d5a5c6b95906609a2831f422c1b736e69c4764cb5c678846c56",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "51ec285be892d5a3f0c60c51773e3275cc1cc2672c5d539d9b265c498f77fb5f"
+      },
+      "contracts": {
+        "SDK-US-006.json": "7ee0f4497e75e5cf7dd52fad3c3ea18de1943793940e39eb05eb4daad84fc727",
+        "bindings/antigravity.json": "1c978dfd8af0313a98ee2c72c3163cef7602c9ea060f06a17caa4e6477add85e"
+      },
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:29.328161Z"
+      },
+      "plan": {
+        "args": [
+          "acp",
+          "--stdio",
+          "--disable-telemetry"
+        ],
+        "case": {
+          "id": "SDK-CASE-024",
+          "outOfScope": [
+            "其他 case 的使用流程",
+            "人工构造的协议错误和精确竞态"
+          ],
+          "scope": "执行期间请求不同模型，保留接受或拒绝及当前执行终态，记录可观察的生效范围；不承诺当前执行立即换模型。",
+          "storyId": "SDK-US-006"
+        },
+        "caseId": "SDK-CASE-024",
+        "cliSHA256": "271239623cc67265155af033907bf6ba7da6743b390e44bd4ad29aa6ec105cc9",
+        "cliVersion": "1.5.20",
+        "driverProfile": "structured-input",
+        "historyBindings": [],
+        "initialModel": "gemini-4-neon",
+        "model": "gemini-4-carbon",
+        "modelBackend": "loopback",
+        "project": "/replay/workspace",
+        "prompts": [
+          "Write exactly 60 numbered lines, each with one short sentence about addition. Use no tools. On a separate final line write only ACP_ACTIVE_TURN_DONE."
+        ],
+        "provider": "antigravity",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-024",
+            "outOfScope": [
+              "其他 case 的使用流程",
+              "人工构造的协议错误和精确竞态"
+            ],
+            "scope": "执行期间请求不同模型，保留接受或拒绝及当前执行终态，记录可观察的生效范围；不承诺当前执行立即换模型。",
+            "storyId": "SDK-US-006"
+          },
+          "caseId": "SDK-CASE-024",
+          "configuration": {},
+          "driverProfile": "structured-input",
+          "files": {
+            "numbers.txt": "7\n11\n"
+          },
+          "mode": "live-selected-path",
+          "parameters": {
+            "configurationTiming": "during-execution",
+            "setting": "model"
+          },
+          "prompts": [
+            "Write exactly 60 numbered lines, each with one short sentence about addition. Use no tools. On a separate final line write only ACP_ACTIVE_TURN_DONE."
+          ],
+          "provider": "antigravity",
+          "reason": "",
+          "requiredRequests": [],
+          "storyId": "SDK-US-006"
+        },
+        "sourcePlanSHA256": "51ec285be892d5a3f0c60c51773e3275cc1cc2672c5d539d9b265c498f77fb5f",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-006",
+        "storyId": "SDK-US-006"
+      }
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-027",
+      "storyId": "SDK-US-006",
+      "attempt": "cb953b05414e5dba410b0c78",
+      "path": "antigravity/SDK-US-006/SDK-CASE-027/cb953b05414e5dba410b0c78",
+      "files": {
+        "manifest.json": "f743119542c6158d7e8ad79cc39619a68600f0da1a10ccd2022220f42162cd53",
+        "material.json": "d5105d983ae75e40c84bc29e7da33d849c29bb3654604e07dc47c7cc04625b1b",
+        "official-origin.json": "292a6038e01152945d58264dd8c8fff0d84aaa6d3cc889901e0081da82b33b7d",
+        "origin/main.json": "7d66820e74336b19cb1e2acf9ae9e613412308d968b76b6d8e53a05ba15636b9",
+        "plan.json": "e3b0beb1f98c2bc490ea0fd51a3caac68b61bb2787171cd93d9bf3de5ba2e368",
+        "raw/manifest.json": "1d57d0bff27646b905714f6114c59f5703eaa827acb4b6536390c7d69e814892",
+        "raw/raw.jsonl": "eef659243bd787c2318f596511b79ea6e7e51e61160c31b15f1e2226ba2ed543",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "511df7810efbb4c54f19d68e27d92a8f507e8cf3cfc9a6da17642dd99f5c8ab5",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "356158223d692fb91a9cecf465a54adcaaafdfd6eb60a88e5903c08fc2c9daf1"
+      },
+      "contracts": {
+        "SDK-US-006.json": "7ee0f4497e75e5cf7dd52fad3c3ea18de1943793940e39eb05eb4daad84fc727",
+        "bindings/antigravity.json": "1c978dfd8af0313a98ee2c72c3163cef7602c9ea060f06a17caa4e6477add85e"
+      },
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:29.416922Z"
+      },
+      "plan": {
+        "args": [
+          "acp",
+          "--stdio",
+          "--disable-telemetry"
+        ],
+        "case": {
+          "id": "SDK-CASE-027",
+          "outOfScope": [
+            "其他 case 的使用流程",
+            "人工构造的协议错误和精确竞态",
+            "不保证当前执行立即切换，也不从任务文本、耗时或思考 token 数推断 effort"
+          ],
+          "scope": "创建时显式选择原生 effort A，首次结果后先读取原生 applied 状态，再请求修改为不同 effort B 并提交第二次输入；分阶段核对确切原生请求、接受与观察证据，并如实记录生效范围。",
+          "storyId": "SDK-US-006"
+        },
+        "caseId": "SDK-CASE-027",
+        "cliSHA256": "271239623cc67265155af033907bf6ba7da6743b390e44bd4ad29aa6ec105cc9",
+        "cliVersion": "1.5.20",
+        "driverProfile": "structured-input",
+        "historyBindings": [],
+        "model": "gemini-4-neon",
+        "modelBackend": "loopback",
+        "project": "/replay/workspace",
+        "prompts": [
+          "Reply with only Ready. Use no tools.",
+          "Reply with only Done. Use no tools."
+        ],
+        "provider": "antigravity",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-027",
+            "outOfScope": [
+              "其他 case 的使用流程",
+              "人工构造的协议错误和精确竞态",
+              "不保证当前执行立即切换，也不从任务文本、耗时或思考 token 数推断 effort"
+            ],
+            "scope": "创建时显式选择原生 effort A，首次结果后先读取原生 applied 状态，再请求修改为不同 effort B 并提交第二次输入；分阶段核对确切原生请求、接受与观察证据，并如实记录生效范围。",
+            "storyId": "SDK-US-006"
+          },
+          "caseId": "SDK-CASE-027",
+          "configuration": {},
+          "driverProfile": "structured-input",
+          "files": {
+            "numbers.txt": "7\n11\n"
+          },
+          "mode": "live-selected-path",
+          "parameters": {
+            "configurationTiming": "between-inputs",
+            "effort": "low",
+            "setting": "effort",
+            "targetEffort": "high"
+          },
+          "prompts": [
+            "Reply with only Ready. Use no tools.",
+            "Reply with only Done. Use no tools."
+          ],
+          "provider": "antigravity",
+          "reason": "",
+          "requiredRequests": [],
+          "storyId": "SDK-US-006"
+        },
+        "sourcePlanSHA256": "356158223d692fb91a9cecf465a54adcaaafdfd6eb60a88e5903c08fc2c9daf1",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-006",
+        "storyId": "SDK-US-006"
+      }
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-030",
+      "storyId": "SDK-US-007",
+      "attempt": "99ecc71eb15d35d1ea05ea90",
+      "path": "antigravity/SDK-US-007/SDK-CASE-030/99ecc71eb15d35d1ea05ea90",
+      "files": {
+        "manifest.json": "90e569d0f4188f59b3135ab2952b3f36a7f6ff1e185464ded2beea957d808647",
+        "material.json": "40d42053cd2d2267180a6a0ad5ccf079059252ec5634ce69801ecf7b7bba400e",
+        "official-origin.json": "abd2fb8b3ad6a459b929363868c995de613d1d66a931cab44031d2e7494687aa",
+        "origin/main.json": "bb11a637c6f9ba8ff5287f504ef75ddac7938cae030d8ba08d0da5428d4785ed",
+        "plan.json": "521d91a209b03637453b296f2056fe8f7aba016432cd339c5d8a55ddf69ec893",
+        "raw/manifest.json": "f68b3df4bb75f87a52ff60a50e509e469afa8446fb1244f34126f5417a83daff",
+        "raw/raw.jsonl": "d5939f66d9c6434d7d8df5f470b59bec447aaf6f25b6cdcd3de8b79a54c645ef",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "33351f864385685d37253be3ee8f141e30df6108320da6119c9151f58b463fb0",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "88142935ee04fbcd58e2a62243a45ea2d5f42efbace9593d925767edef7d3549"
+      },
+      "contracts": {
+        "SDK-US-007.json": "de19356ef28705b1572453e458c63abbe1ab52f9864a821d8850016b53fd6e50",
+        "bindings/antigravity.json": "1c978dfd8af0313a98ee2c72c3163cef7602c9ea060f06a17caa4e6477add85e"
+      },
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:29.500212Z"
       },
       "plan": {
         "args": [
@@ -2875,6 +4896,289 @@
         "stdinEOFAction": "close",
         "story": "SDK-US-007",
         "storyId": "SDK-US-007"
+      }
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-031",
+      "storyId": "SDK-US-007",
+      "attempt": "f3cb969b7ac2d97dbf3ff04a",
+      "path": "antigravity/SDK-US-007/SDK-CASE-031/f3cb969b7ac2d97dbf3ff04a",
+      "files": {
+        "manifest.json": "abc66168d8c6b6543ea0fe57179fe43ce1b5a36d4685a8219a50e46a8dbc5d84",
+        "material.json": "8063564514a4b166c77e4f0a55d3ea35a0bc9e7b83bc985aedae46b6ae2bd551",
+        "official-origin.json": "3d2930273027504c203638599b1ffb2b3c6f5109657fa73db7e6e6bc4ef3f3df",
+        "origin/main.json": "0a998edc1e37fc49b6a53ebccbda0d3bf39c344d32feab82958a0091445aaad4",
+        "plan.json": "5ebc3f2118bf8c0ebe56f53540ecba1910c1d936e8ba29c844f3e434225be0de",
+        "raw/manifest.json": "2a2db773a8a7caa3b06ad09018a53e4018458d9616053bf8e0d2dfc9596bdca0",
+        "raw/raw.jsonl": "d629d6cd238134d63500aaa8d58879f528e6b660f815f28838d6dd1a2bf9e0bc",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "44348d3adfd642b1184c6a5d7af87200ae0a0a2533f04e2b90bd90fdc2d53567",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "b7ce47a310c6d919a3de5229b409de0ffd9e19dbe5db79921fdf1b2eeef0a5a3"
+      },
+      "contracts": {
+        "SDK-US-007.json": "de19356ef28705b1572453e458c63abbe1ab52f9864a821d8850016b53fd6e50",
+        "bindings/antigravity.json": "1c978dfd8af0313a98ee2c72c3163cef7602c9ea060f06a17caa4e6477add85e"
+      },
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:29.589662Z"
+      },
+      "plan": {
+        "args": [
+          "acp",
+          "--stdio",
+          "--disable-telemetry"
+        ],
+        "case": {
+          "id": "SDK-CASE-031",
+          "outOfScope": [
+            "其他 case 的使用流程",
+            "人工构造的协议错误和精确竞态"
+          ],
+          "scope": "关闭拥有的会话并确认交互与进程结束。",
+          "storyId": "SDK-US-007"
+        },
+        "caseId": "SDK-CASE-031",
+        "cliSHA256": "271239623cc67265155af033907bf6ba7da6743b390e44bd4ad29aa6ec105cc9",
+        "cliVersion": "1.5.20",
+        "driverProfile": "session-close",
+        "historyBindings": [],
+        "model": "gemini-4-neon",
+        "modelBackend": "loopback",
+        "project": "/replay/workspace",
+        "prompts": [
+          "Reply only with Ready. Use no tools."
+        ],
+        "provider": "antigravity",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-031",
+            "outOfScope": [
+              "其他 case 的使用流程",
+              "人工构造的协议错误和精确竞态"
+            ],
+            "scope": "关闭拥有的会话并确认交互与进程结束。",
+            "storyId": "SDK-US-007"
+          },
+          "caseId": "SDK-CASE-031",
+          "configuration": {},
+          "driverProfile": "session-close",
+          "files": {
+            "numbers.txt": "7\n11\n"
+          },
+          "mode": "live-selected-path",
+          "parameters": {},
+          "prompts": [
+            "Reply only with Ready. Use no tools."
+          ],
+          "provider": "antigravity",
+          "reason": "",
+          "requiredRequests": [],
+          "storyId": "SDK-US-007"
+        },
+        "sourcePlanSHA256": "b7ce47a310c6d919a3de5229b409de0ffd9e19dbe5db79921fdf1b2eeef0a5a3",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-007",
+        "storyId": "SDK-US-007"
+      }
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-039",
+      "storyId": "SDK-US-003",
+      "attempt": "27aea3ca48ea4db0ce77f2ce",
+      "path": "antigravity/SDK-US-003/SDK-CASE-039/27aea3ca48ea4db0ce77f2ce",
+      "files": {
+        "manifest.json": "da844800a2b61af57f5c145fe84ab07fc33c9e6200f569cbe53d8c711d2ab178",
+        "material.json": "868b60b42bb8b962b7a64996530ec0bcf7745d10ba7f721a1d6ed0e51541614d",
+        "official-origin.json": "5c2b73bbe6f731f41c624adc594789f04126885ae6234f9b9f1d660cbf3bfaa7",
+        "origin/main.json": "9698eae2bd331f70d2505d9afed85a2d716aa637992d51059fedf2408d1442c1",
+        "plan.json": "17a60a69d72c836a8249fdf4cb00d80b284b8faff1aea3aff3d8b56ba8dcfc24",
+        "raw/manifest.json": "f64f17d9db1b70449c0bb5002dfdc0eba071a99e96ca67ffadaf5014a7b8d7f6",
+        "raw/raw.jsonl": "9547e54ec2023e56a6c4b9c7db23131e5d99e67e6112797c7b9f4f3303acaf5d",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "83c80d597cfb66f8ae2e8db92e5a1ab009426d51ce1374741f25545f79ea4be3",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "945f716ea66917969194ab72b086cddd00280c8a8ab046a8bf064d5e9369ec83"
+      },
+      "contracts": {
+        "SDK-US-003.json": "256d06580176923303ca67c3078da40b9df362f49ac2ed9c212e73222796eb7e",
+        "bindings/antigravity.json": "1c978dfd8af0313a98ee2c72c3163cef7602c9ea060f06a17caa4e6477add85e"
+      },
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:29.693969Z"
+      },
+      "plan": {
+        "args": [
+          "acp",
+          "--stdio",
+          "--disable-telemetry"
+        ],
+        "case": {
+          "id": "SDK-CASE-039",
+          "outOfScope": [
+            "持久授权"
+          ],
+          "scope": "确认 root Thread 的一次默认 MCP 工具审批、原始请求 ID 及工具结果。",
+          "storyId": "SDK-US-003"
+        },
+        "caseId": "SDK-CASE-039",
+        "cliSHA256": "271239623cc67265155af033907bf6ba7da6743b390e44bd4ad29aa6ec105cc9",
+        "cliVersion": "1.5.20",
+        "driverProfile": "mcp-tool-approval",
+        "historyBindings": [],
+        "model": "gemini-4-neon",
+        "modelBackend": "loopback",
+        "project": "/replay/workspace",
+        "prompts": [
+          "Call the MCP fixture server's read_marker tool exactly once with nonce orchid-7. Wait for the tool to finish. Its response is a JSON receipt with a marker field. Remember the marker and copy only its text, with no quotes or trailing punctuation. Use no other tools.",
+          "What marker text did the MCP fixture tool return in the last turn? Copy only that text, with no quotes or trailing punctuation. Use no tools."
+        ],
+        "provider": "antigravity",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-039",
+            "outOfScope": [
+              "持久授权"
+            ],
+            "scope": "确认 root Thread 的一次默认 MCP 工具审批、原始请求 ID 及工具结果。",
+            "storyId": "SDK-US-003"
+          },
+          "caseId": "SDK-CASE-039",
+          "configuration": {},
+          "driverProfile": "mcp-tool-approval",
+          "files": {},
+          "mode": "live-selected-path",
+          "parameters": {
+            "approvalThread": "root"
+          },
+          "prompts": [
+            "Call the MCP fixture server's read_marker tool exactly once with nonce orchid-7. Wait for the tool to finish. Its response is a JSON receipt with a marker field. Remember the marker and copy only its text, with no quotes or trailing punctuation. Use no other tools.",
+            "What marker text did the MCP fixture tool return in the last turn? Copy only that text, with no quotes or trailing punctuation. Use no tools."
+          ],
+          "provider": "antigravity",
+          "reason": "",
+          "requiredRequests": [
+            "session/request_permission"
+          ],
+          "storyId": "SDK-US-003"
+        },
+        "sourcePlanSHA256": "945f716ea66917969194ab72b086cddd00280c8a8ab046a8bf064d5e9369ec83",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-003",
+        "storyId": "SDK-US-003"
+      }
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-040",
+      "storyId": "SDK-US-003",
+      "attempt": "8066cccda68c45bac991eee6",
+      "path": "antigravity/SDK-US-003/SDK-CASE-040/8066cccda68c45bac991eee6",
+      "files": {
+        "manifest.json": "3dec63ebc6ac3b3f828bce034d5e5dbb9d5ba2de2dda502a50edd8a7e093bd79",
+        "material.json": "b68ba322715688eb9949cfe43861f66118cddca9c00cd28994d74454c2a4a8f6",
+        "official-origin.json": "4a66e62e945baf685e0d670956992fb41eb4414150c4f0e6e7a1002aac568248",
+        "origin/main.json": "22e674449683b4642fbb3a507a6dd106012b348061b463ed53c04d786a01aa13",
+        "plan.json": "a207b527c02ed1776040341555c2f4723163bfc36a67784e17546146ca2192d4",
+        "raw/manifest.json": "1740cc5d54ed338863be11c92c80c25d453c224f8c892a3301737dbe3a3fdb14",
+        "raw/raw.jsonl": "a6ecafac64edcbf52b746c7327f9040d700ca09ea67d55c8b38ab26dd65004b8",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "269a6e7a939e8bd274b2425d1e57c4dcf125c106a54ff66eee3d58ef3f59e067",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "54b8e8461379ab49dd52388f76032ad7e745096c7e51d4b7282a9c376b9db0f8"
+      },
+      "contracts": {
+        "SDK-US-003.json": "256d06580176923303ca67c3078da40b9df362f49ac2ed9c212e73222796eb7e",
+        "bindings/antigravity.json": "1c978dfd8af0313a98ee2c72c3163cef7602c9ea060f06a17caa4e6477add85e"
+      },
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-02T20:34:29.825155Z"
+      },
+      "plan": {
+        "args": [
+          "acp",
+          "--stdio",
+          "--disable-telemetry"
+        ],
+        "case": {
+          "id": "SDK-CASE-040",
+          "outOfScope": [
+            "持久授权"
+          ],
+          "scope": "确认 child Thread 的一次默认 MCP 工具审批、原始请求 ID 及工具结果。",
+          "storyId": "SDK-US-003"
+        },
+        "caseId": "SDK-CASE-040",
+        "cliSHA256": "271239623cc67265155af033907bf6ba7da6743b390e44bd4ad29aa6ec105cc9",
+        "cliVersion": "1.5.20",
+        "driverProfile": "mcp-tool-approval",
+        "historyBindings": [],
+        "model": "gemini-4-neon",
+        "modelBackend": "loopback",
+        "project": "/replay/workspace",
+        "prompts": [
+          "Immediately delegate exactly once using invoke_subagent with TypeName self and Model inherit. Give your child this task verbatim: Use mcp_fixture_read_marker exactly once to read the synthetic marker. After its permission is approved, send the exact tool result to your parent using send_message. Do not use shell, files, or any other tool. You, the parent, must never call the MCP tool. After delegation finish with CHILD_APPROVAL_DONE."
+        ],
+        "provider": "antigravity",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-040",
+            "outOfScope": [
+              "持久授权"
+            ],
+            "scope": "确认 child Thread 的一次默认 MCP 工具审批、原始请求 ID 及工具结果。",
+            "storyId": "SDK-US-003"
+          },
+          "caseId": "SDK-CASE-040",
+          "configuration": {},
+          "driverProfile": "mcp-tool-approval",
+          "files": {
+            "approval-fixture.mjs": "import { createInterface } from 'node:readline';\n\nfor await (const line of createInterface({ input: process.stdin })) {\n    const { id, method, params } = JSON.parse(line);\n    if (id === undefined) continue;\n    let result;\n    switch (method) {\n    case 'initialize':\n        result = { protocolVersion: params.protocolVersion, capabilities: { tools: {} },\n            serverInfo: { name: 'approval-fixture', version: '1' } };\n        break;\n    case 'tools/list':\n        result = { tools: [{ name: 'read_marker', description: 'Read the synthetic approval marker',\n            inputSchema: { type: 'object', properties: {} } }] };\n        break;\n    case 'tools/call':\n        if (params.name !== 'read_marker') throw new Error('unexpected fixture tool');\n        result = { content: [{ type: 'text', text: 'MCP_CHILD_APPROVAL_MARKER' }] };\n        break;\n    default:\n        process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id,\n            error: { code: -32601, message: 'Method not found' } }) + '\\n');\n        continue;\n    }\n    process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id, result }) + '\\n');\n}\n"
+          },
+          "mode": "live-selected-path",
+          "parameters": {
+            "approvalThread": "child"
+          },
+          "prompts": [
+            "Immediately delegate exactly once using invoke_subagent with TypeName self and Model inherit. Give your child this task verbatim: Use mcp_fixture_read_marker exactly once to read the synthetic marker. After its permission is approved, send the exact tool result to your parent using send_message. Do not use shell, files, or any other tool. You, the parent, must never call the MCP tool. After delegation finish with CHILD_APPROVAL_DONE."
+          ],
+          "provider": "antigravity",
+          "reason": "",
+          "requiredRequests": [
+            "session/request_permission"
+          ],
+          "storyId": "SDK-US-003"
+        },
+        "sourcePlanSHA256": "54b8e8461379ab49dd52388f76032ad7e745096c7e51d4b7282a9c376b9db0f8",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-003",
+        "storyId": "SDK-US-003"
       }
     },
     {

@@ -73,8 +73,6 @@ type RPCError struct {
 	Message string          `json:"message"`
 	Data    json.RawMessage `json:"data,omitempty"`
 	// Raw retains the entire error object, including future unknown members.
-	// Remote errors redact reflected bearer credentials from Message, Data, and
-	// Raw. Otherwise the original native data and bytes are preserved.
 	Raw json.RawMessage `json:"-"`
 }
 

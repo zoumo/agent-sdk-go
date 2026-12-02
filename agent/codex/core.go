@@ -180,15 +180,15 @@ func (p *Core) OpenWithPermissions(
 		if options.PermissionPreset != "" {
 			response, ok := native.StartResponse()
 			if !ok || !permissions.matches(response.ApprovalPolicy, response.ApprovalsReviewer, response.Sandbox) {
-				return nil, abortPermissionMismatch(native)
+				return nil, abortPermissionMismatch(native) //nolint:contextcheck // Teardown cleanup must outlive the open call ctx.
 			}
 		}
-		return newSession(p, native, tools, dynamicTools), nil
+		return newSession(p, native, tools, dynamicTools), nil //nolint:contextcheck // Session teardown runs on session lifetime, not open ctx.
 	})
 	if err != nil {
 		return nil, err
 	}
-	created.start()
+	created.start() //nolint:contextcheck // Observation loop runs for the session lifetime, not the open call.
 	return created, nil
 }
 
@@ -277,13 +277,13 @@ func (p *Core) resume(
 		if options.PermissionPreset != "" {
 			response, ok := native.ResumeResponse()
 			if !ok || !permissions.matches(response.ApprovalPolicy, response.ApprovalsReviewer, response.Sandbox) {
-				return nil, abortPermissionMismatch(native)
+				return nil, abortPermissionMismatch(native) //nolint:contextcheck // Teardown cleanup must outlive the resume call ctx.
 			}
 		}
-		created := newSession(p, native, tools, dynamicTools)
+		created := newSession(p, native, tools, dynamicTools) //nolint:contextcheck // Session teardown runs on session lifetime, not resume ctx.
 		if history != nil {
 			if err := history.afterResume(ctx, created); err != nil {
-				if closeErr := native.Abort(); closeErr != nil {
+				if closeErr := native.Abort(); closeErr != nil { //nolint:contextcheck // Abort cleanup must outlive a canceled resume ctx.
 					return nil, adapterError(agent.ErrorOutcomeUnknown, agent.ErrorReasonForCode("close", agent.ErrorOutcomeUnknown),
 						"failed to release resumed Codex session", errors.Join(err, closeErr))
 				}
@@ -295,7 +295,7 @@ func (p *Core) resume(
 	if err != nil {
 		return nil, err
 	}
-	created.start()
+	created.start() //nolint:contextcheck // Observation loop runs for the session lifetime, not the resume call.
 	return created, nil
 }
 

@@ -132,7 +132,7 @@ func (o *sessionOwnership) resume(ctx context.Context, s *Session, params types.
 		}
 		c.mu.Unlock()
 		// Open will not return this Session, so no caller can drain its events.
-		return errors.Join(err, s.Abort())
+		return errors.Join(err, s.Abort()) //nolint:contextcheck // Abort cleanup must outlive a canceled open/resume ctx.
 	}
 	return nil
 }

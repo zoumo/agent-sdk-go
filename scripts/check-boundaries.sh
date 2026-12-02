@@ -11,7 +11,8 @@ for shared in client/internal/lineage internal/queue internal/testsupport/mockte
     case "$dependency" in
       "$module"/client/codex|"$module"/client/codex/*|\
       "$module"/client/claude|"$module"/client/claude/*|\
-      "$module"/client/pi|"$module"/client/pi/*)
+      "$module"/client/pi|"$module"/client/pi/*|\
+      "$module"/client/antigravity|"$module"/client/antigravity/*)
         echo "$shared must not import native SDK packages: $dependency" >&2
         exit 1 ;;
     esac
@@ -119,7 +120,7 @@ done <<< "$interactionledger_deps"
 # Each adapter may use standard library packages, its own native SDK, the
 # adapter-neutral core, and reviewed SDK-internal mechanics. It must not reach
 # the other adapter or the other native SDK.
-for adapter in codex claude pi; do
+for adapter in codex claude pi antigravity; do
   adapter_imports=$(go list -f '{{range .Imports}}{{println .}}{{end}}' "./agent/$adapter")
   while IFS= read -r dependency; do
     case "$dependency" in
@@ -229,7 +230,7 @@ while IFS= read -r dependency; do
   esac
 done <<< "$sdk_dependencies"
 
-for native in codex claude pi; do
+for native in codex claude pi antigravity; do
   for package in "${sdk_packages[@]}"; do
     case "$package" in
       "$module"/client/"$native"|"$module"/client/"$native"/*)
@@ -314,6 +315,8 @@ for roots, production_only, pattern, description in rules:
                         sys.exit(description)
 
 module = 'github.com/zoumo/agent-sdk-go/'
+providers = {'codex', 'claude', 'pi', 'antigravity'}
+acp_binding = 'github.com/ironpark/acp-go'
 rows = subprocess.check_output(
     ['go', 'list', '-json', './agent/...', './client/...', './tests/simulation/...', './internal/testsupport/mocktest'],
     text=True,
@@ -325,12 +328,15 @@ while rows.strip():
     path = item['ImportPath']
     relative_path = path.removeprefix(module)
     parts = relative_path.split('/')
-    provider = parts[1] if len(parts) > 1 and parts[1] in {'codex', 'claude', 'pi'} else None
+    provider = parts[1] if len(parts) > 1 and parts[1] in providers else None
     dependencies = item.get('Imports', []) + item.get('TestImports', []) + item.get('XTestImports', [])
     for dependency in dependencies:
+        if dependency == acp_binding or dependency.startswith(acp_binding + '/'):
+            if parts[:2] != ['client', 'antigravity']:
+                sys.exit(f'{path} must use the native Antigravity client for ACP: {dependency}')
         assert not dependency.startswith(('github.com/zoumo/codex-sdk-go', 'github.com/zoumo/claude-agent-sdk-go')), (path, dependency)
         if provider:
-            for other in {'codex', 'claude', 'pi'} - {provider}:
+            for other in providers - {provider}:
                 for domain in ('agent', 'client'):
                     prefix = module + domain + '/' + other
                     assert dependency != prefix and not dependency.startswith(prefix + '/'), (path, dependency)

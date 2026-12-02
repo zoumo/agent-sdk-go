@@ -33,7 +33,7 @@ User story 表达完整使用目标，使用 `SDK-US-NNN`；验证 case 表达�
 | SDK-US-007 | 中断执行并关闭会话或连接 | SDK-CASE-030～SDK-CASE-032 |
 | SDK-US-008 | 独立发现并读取已有会话及子 Agent 保存内容 | SDK-CASE-033～SDK-CASE-036 |
 
-每个 case 关联一个 story。Codex、Claude 和 Pi 分别声明该 case 的输入、录制路径和可用状态。材料的验证和采用遵循 [Replay 验证与采用](../modules/replay/verification.md)。
+每个 case 关联一个 story。各 provider 的绑定声明已纳入该 provider 的 case 输入、录制路径和可用状态。材料的验证和采用遵循 [Replay 验证与采用](../modules/replay/verification.md)。
 
 <a id="stories-共同边界"></a>
 
@@ -50,7 +50,7 @@ User story 表达完整使用目标，使用 `SDK-US-NNN`；验证 case 表达�
 
 以下 42 条完整流程分为 38 条必需能力与 4 条可选能力（003、025、026、038）。表中的 required 或 optional 是共同要求。括号标明特定 provider 的要求，例如 `required (claude optional)` 表示 Claude 的绑定将这项共同必需能力列为可选。
 
-Go SDK 的固定录制门禁单独按 provider 选择必需 case。Pi 的门禁覆盖首批已采用的官方录制，例如 038 在共同目录中可选，在 Pi 门禁中必需。必需 case 须使用合格录制，并通过 Go 公共接口业务断言、严格回放、完整消费和清理检查。可选 case 的业务缺口仍须报告，材料损坏或清理失败会阻断门禁。
+Go SDK 的固定录制门禁单独按 provider 选择必需 case。Pi 的门禁覆盖首批已采用的官方录制，例如 038 在共同目录中可选，在 Pi 门禁中必需。Antigravity 门禁覆盖 001、010、011、013 和 030。必需 case 须使用合格录制，并通过 Go 公共接口业务断言、严格回放、完整消费和清理检查。可选 case 的业务缺口仍须报告，材料损坏或清理失败会阻断门禁。
 
 必需能力须有通过的业务证据；`planned`、`unsupported`、未触发或缺材料均不豁免。
 Codex 使用独立安装的 Rust driver 录制和验证，对等待审批的原 Thread 接收原生通知并核对控制回执。

@@ -130,3 +130,11 @@ execution 已结算，通过还要求 `Status` 为 `ExecutionStatusPassed`。终
 ## 内嵌工具身份与持久化合同
 
 进程内 fixture 保存 embedded 工具身份，包括模块路径、版本或修订及 Go 版本。若宿主的构建信息缺少 Replay 依赖，调用方可提供固定依赖身份。已存在的构建信息与显式身份须一致。进程入口使用 executable 身份，跨入口复用材料时通过 export 和 prepare 传递。[格式兼容](material.md#schema-版本与兼容)
+
+## Antigravity ACP
+
+Antigravity 按记录顺序匹配 JSON-RPC 2.0 请求、通知和反向响应。客户端请求 ID
+按连接重绑定。服务端反向请求使用录制 ID，客户端用同一 ID 回答。
+`session/cancel` 是有序通知。会话恢复用新连接录制及回放，并核对原生 Session ID。
+材料用 `/replay/workspace` 表示协议工作目录，并通过录制帧保留会话身份。
+该路径仅用于协议匹配。真实工作区由隔离环境单独管理。

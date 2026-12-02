@@ -1,0 +1,914 @@
+package antigravity_test
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"io"
+	"net"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/zoumo/agent-sdk-go/agent"
+	adapter "github.com/zoumo/agent-sdk-go/agent/antigravity"
+	native "github.com/zoumo/agent-sdk-go/client/antigravity"
+)
+
+func TestPromptEventsKeepWireOrderAndNativeJSON(t *testing.T) {
+	s, p, ctx := runningSession(t)
+	stream, err := s.Events()
+	require.NoError(t, err)
+	_, err = s.Events()
+	assert.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
+
+	invalidInputs := []struct {
+		input agent.Input
+		code  agent.ErrorCode
+	}{
+		{agent.Input{}, agent.ErrorInvalidArgument},
+		{agent.Input{Content: []agent.ContentBlock{{}}}, agent.ErrorInvalidArgument},
+		{agent.Input{Content: []agent.ContentBlock{{Audio: &agent.ContentBlockAudio{Data: "YQ==", MIMEType: "audio/wav"}}}}, agent.ErrorUnsupported},
+		{agent.Input{Content: []agent.ContentBlock{{ResourceLink: &agent.ContentBlockResourceLink{
+			URI: "https://example.invalid/resource", Name: "reference", Icons: []agent.ResourceIcon{{Src: "https://example.invalid/icon.png"}},
+		}}}}, agent.ErrorUnsupported},
+	}
+	for _, tc := range invalidInputs {
+		receipt, err := s.StartOrSteer(ctx, tc.input)
+		assert.Equal(t, tc.code, agent.CodeOf(err))
+		assert.Equal(t, agent.InputNotApplied, receipt.Result)
+		assert.Equal(t, new(false), receipt.Acceptance.Sent)
+		assert.Empty(t, receipt.Submission)
+	}
+	require.Empty(t, p.in)
+
+	input := textInput("hello")
+	input.Content = append(input.Content,
+		agent.ContentBlock{Image: &agent.ContentBlockImage{Data: "YQ==", MIMEType: "image/png"}},
+		agent.ContentBlock{EmbeddedResource: &agent.ContentBlockEmbeddedResource{Resource: agent.EmbeddedResource{URI: "file:///synthetic", Text: new("body")}}},
+		agent.ContentBlock{ResourceLink: &agent.ContentBlockResourceLink{
+			URI: "https://example.invalid/resource", Name: "reference", MIMEType: new("text/plain"),
+		}},
+	)
+	withTrace := agent.WithTraceContext(ctx, agent.TraceContext{Traceparent: "00-1234567890abcdef1234567890abcdef-1234567890abcdef-01"})
+	receipt, err := s.StartOrSteer(withTrace, input)
+	require.NoError(t, err)
+	assert.Equal(t, agent.InputAppliedBestEffort, receipt.Result)
+	assert.Equal(t, new(true), receipt.Acceptance.Sent)
+	assert.Nil(t, receipt.Acceptance.NativeAccepted)
+	assert.NotEmpty(t, receipt.Submission)
+	request := p.next(t, ctx, "session/prompt")
+	var wire struct {
+		Prompt []map[string]any `json:"prompt"`
+	}
+	require.NoError(t, json.Unmarshal(request.Params, &wire))
+	require.Len(t, wire.Prompt, 4)
+	assert.Equal(t, "text", wire.Prompt[0]["type"])
+	assert.Equal(t, "image", wire.Prompt[1]["type"])
+	assert.Equal(t, "resource", wire.Prompt[2]["type"])
+	assert.Equal(t, "resource_link", wire.Prompt[3]["type"])
+	assert.NotContains(t, string(request.Params), "trace")
+	assert.NotContains(t, string(request.Params), receipt.Submission)
+
+	const raw = `{ "jsonrpc": "2.0", "method": "session/update", "params": {"sessionId":"synthetic-session","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"one"},"extension":{"preserve": true}}} }`
+	p.raw(t, raw)
+	p.update(t, map[string]any{"sessionUpdate": "agent_message_chunk", "content": map[string]any{"type": "text", "text": "two"}})
+	p.update(t, map[string]any{"sessionUpdate": "agent_thought_chunk", "content": map[string]any{"type": "text", "text": "thinking"}})
+	p.update(t, map[string]any{
+		"sessionUpdate": "tool_call", "toolCallId": "tool-1", "name": "read_file",
+		"kind": "read", "title": "Read", "status": "in_progress", "args": map[string]any{"path": "test"},
+	})
+	p.update(t, map[string]any{
+		"sessionUpdate": "tool_call_update", "toolCallId": "tool-1", "status": "failed",
+		"rawOutput": map[string]any{"error": "gone"},
+	})
+	p.update(t, map[string]any{"sessionUpdate": "usage_update", "used": 5, "size": 500})
+	p.update(t, map[string]any{"sessionUpdate": "future_extension", "value": 42})
+	p.send(t, map[string]any{"jsonrpc": "2.0", "method": "future/notice", "params": map[string]any{"future": true}})
+	p.reply(t, request, map[string]any{
+		"stopReason": "end_turn",
+		"usage":      map[string]any{"totalTokens": 8, "inputTokens": 5, "outputTokens": 3},
+	})
+	p.update(t, map[string]any{"sessionUpdate": "future_after_completion"})
+
+	first := nextEvent(t, ctx, stream, agent.EventAgentMessageChunk)
+	assert.True(t, bytes.Equal([]byte(raw), first.Native), "native frame must match byte for byte")
+	firstPayload := first.Payload.(agent.MessageChunk)
+	assert.Equal(t, "one", firstPayload.Content[0].Text.Text)
+	assert.Equal(t, first.ItemID, firstPayload.MessageID)
+	encoded, err := json.Marshal(first)
+	require.NoError(t, err)
+	var decoded agent.Event
+	require.NoError(t, json.Unmarshal(encoded, &decoded))
+	assert.JSONEq(t, raw, string(decoded.Native))
+	second := nextEvent(t, ctx, stream, agent.EventAgentMessageChunk)
+	assert.Equal(t, first.ItemID, second.ItemID)
+	thought := nextEvent(t, ctx, stream, agent.EventAgentThinkingChunk)
+	assert.NotEqual(t, first.ItemID, thought.ItemID)
+	assert.Equal(t, "thinking", thought.Payload.(agent.ThinkingChunk).Content[0].Text.Text)
+	call := nextEvent(t, ctx, stream, agent.EventAgentToolCall)
+	callPayload := call.Payload.(agent.ToolCallPayload)
+	assert.Equal(t, "read_file", callPayload.ToolName)
+	assert.Equal(t, agent.ToolKindRead, callPayload.Kind)
+	assert.Equal(t, "in_progress", callPayload.Status)
+	assert.Equal(t, map[string]any{"path": "test"}, callPayload.RawInput)
+	result := nextEvent(t, ctx, stream, agent.EventAgentToolResult)
+	resultPayload := result.Payload.(agent.ToolResultPayload)
+	assert.Equal(t, call.ItemID, result.ItemID)
+	assert.Equal(t, "read_file", resultPayload.ToolName)
+	assert.Equal(t, "failed", resultPayload.Status)
+	require.NotNil(t, resultPayload.RawOutput)
+	assert.Equal(t, map[string]any{"error": "gone"}, *resultPayload.RawOutput)
+	usage := nextEvent(t, ctx, stream, agent.EventSessionUsageUpdate)
+	assert.Equal(t, agent.UsageUpdatePayload{Used: 5, Size: 500}, usage.Payload)
+	unmapped := nextEvent(t, ctx, stream, agent.EventSessionUnsupportedNativeEvent)
+	assert.Equal(t, unmapped.Native, unmapped.Payload.(agent.UnsupportedNativeEventPayload).Raw)
+	assert.Contains(t, string(unmapped.Native), "future_extension")
+	notice := nextEvent(t, ctx, stream, agent.EventSessionUnsupportedNativeEvent)
+	assert.Contains(t, string(notice.Native), "future/notice")
+	usage = nextEvent(t, ctx, stream, agent.EventSessionUsageUpdate)
+	assert.Equal(t, agent.UsageUpdatePayload{Used: 8}, usage.Payload)
+	idle := nextEvent(t, ctx, stream, agent.EventSessionStateUpdate)
+	assert.Equal(t, "end_turn", idle.Payload.(agent.StateUpdatePayload).StopReason)
+	post := nextEvent(t, ctx, stream, agent.EventSessionUnsupportedNativeEvent)
+	assert.Contains(t, string(post.Native), "future_after_completion")
+	interrupt, err := s.Interrupt(ctx, agent.InterruptOptions{})
+	require.NoError(t, err)
+	assert.Equal(t, agent.InterruptNoActiveWork, interrupt.Result)
+	assert.Empty(t, p.in)
+}
+
+func TestPermissionAndFormAreAnswerableOnlyOnceByTheirAttachment(t *testing.T) {
+	s, p, ctx := runningSession(t)
+	other, _, _ := runningSession(t)
+	stream, err := s.Events()
+	require.NoError(t, err)
+	_, err = s.StartOrSteer(ctx, textInput("questions"))
+	require.NoError(t, err)
+	prompt := p.next(t, ctx, "session/prompt")
+
+	permissionParams := map[string]any{
+		"sessionId": "wrong-session", "toolCall": map[string]any{"toolCallId": "tool", "title": "Read"},
+		"options": []map[string]string{
+			{"optionId": "a", "name": "Allow", "kind": "allow_once"},
+			{"optionId": "r", "name": "Reject", "kind": "reject_once"},
+			{"optionId": "always", "name": "Always", "kind": "allow_always"},
+		},
+	}
+	p.request(t, "wrong", "session/request_permission", permissionParams)
+	nextEvent(t, ctx, stream, agent.EventSessionUnsupportedNativeEvent)
+	frame := p.next(t, ctx, "")
+	assert.JSONEq(t, `{"outcome":{"outcome":"`+string(agent.PermissionCancelled)+`"}}`, string(frame.Result))
+	permissionParams["sessionId"] = sessionID
+	p.request(t, "perm", "session/request_permission", permissionParams)
+	permission := nextEvent(t, ctx, stream, agent.EventInteractionRequested).Payload.(agent.InteractionRequestedPayload)
+	assert.True(t, permission.Blocking)
+	require.Len(t, permission.Request.Options, 2)
+	assert.Equal(t, agent.PermissionAllow, permission.Request.Options[0].Kind)
+	assert.Equal(t, agent.PermissionScopeOnce, permission.Request.Options[0].Scope)
+	assert.Equal(t, agent.PermissionReject, permission.Request.Options[1].Kind)
+
+	p.request(t, "form", "elicitation/create", map[string]any{
+		"sessionId": sessionID, "mode": "form", "message": "Two questions",
+		"requestedSchema": map[string]any{"type": "object", "properties": map[string]any{
+			"q1":       map[string]string{"type": "string"},
+			"q2":       map[string]any{"type": "array", "items": map[string]any{"type": "string", "enum": []string{"1", "2", "3"}}},
+			"q1_other": map[string]string{"type": "string"},
+		}},
+	})
+	form := nextEvent(t, ctx, stream, agent.EventInteractionRequested).Payload.(agent.InteractionRequestedPayload)
+	assert.Equal(t, agent.InteractionForm, form.Request.Kind)
+	assert.Contains(t, form.Request.RequestedSchema["properties"], "q1_other")
+	allow := agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "a"}
+	_, err = other.Answer(ctx, permission.Interaction, allow)
+	assert.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
+	_, err = s.Answer(ctx, permission.Interaction, agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "always"})
+	assert.Equal(t, agent.ErrorInvalidArgument, agent.CodeOf(err))
+	_, err = s.Answer(ctx, form.Interaction, allow)
+	assert.Equal(t, agent.ErrorInvalidArgument, agent.CodeOf(err))
+	_, err = s.Answer(ctx, form.Interaction, agent.FormAnswer{Outcome: agent.FormAccept, Content: map[string]any{"q2": []any{1}}})
+	assert.Equal(t, agent.ErrorInvalidArgument, agent.CodeOf(err))
+	assert.Empty(t, p.in)
+
+	outcomes := make(chan error, 2)
+	var wg sync.WaitGroup
+	for range 2 {
+		wg.Go(func() {
+			_, err := s.Answer(ctx, permission.Interaction, allow)
+			outcomes <- err
+		})
+	}
+	wg.Wait()
+	close(outcomes)
+	var success int
+	for err := range outcomes {
+		if err == nil {
+			success++
+		} else {
+			assert.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
+		}
+	}
+	assert.Equal(t, 1, success)
+	frame = p.next(t, ctx, "")
+	assert.JSONEq(t, `"perm"`, string(frame.ID))
+	assert.JSONEq(t, `{"outcome":{"outcome":"selected","optionId":"a"}}`, string(frame.Result))
+	closed := nextEvent(t, ctx, stream, agent.EventInteractionClosed).Payload.(agent.InteractionClosedPayload)
+	assert.Equal(t, permission.Interaction, closed.Interaction)
+	assert.Equal(t, agent.InteractionAnswered, closed.Outcome)
+
+	receipt, err := s.Answer(ctx, form.Interaction, agent.FormAnswer{Outcome: agent.FormAccept, Content: map[string]any{
+		"q1": "2", "q2": []any{"1", "3"}, "q1_other": "custom text",
+	}})
+	require.NoError(t, err)
+	assert.Equal(t, form.Interaction, receipt.Interaction)
+	assert.Equal(t, new(true), receipt.Acceptance.Sent)
+	assert.Nil(t, receipt.Acceptance.NativeAccepted)
+	frame = p.next(t, ctx, "")
+	assert.JSONEq(t, `"form"`, string(frame.ID))
+	assert.JSONEq(t, `{"action":"accept","content":{"q1":"2","q2":["1","3"],"q1_other":"custom text"}}`, string(frame.Result))
+	closed = nextEvent(t, ctx, stream, agent.EventInteractionClosed).Payload.(agent.InteractionClosedPayload)
+	assert.Equal(t, form.Interaction, closed.Interaction)
+
+	p.request(t, "reject", "session/request_permission", permissionParams)
+	rejected := nextEvent(t, ctx, stream, agent.EventInteractionRequested).Payload.(agent.InteractionRequestedPayload)
+	_, err = s.Answer(ctx, rejected.Interaction, agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "r"})
+	require.NoError(t, err)
+	frame = p.next(t, ctx, "")
+	assert.JSONEq(t, `{"outcome":{"outcome":"selected","optionId":"r"}}`, string(frame.Result))
+	nextEvent(t, ctx, stream, agent.EventInteractionClosed)
+	p.reply(t, prompt, map[string]any{"stopReason": "end_turn"})
+	nextEvent(t, ctx, stream, agent.EventSessionStateUpdate)
+}
+
+func TestSteerInterruptAndClose(t *testing.T) {
+	s, p, ctx := runningSession(t)
+	stream, err := s.Events()
+	require.NoError(t, err)
+
+	promptCtx, cancel := context.WithCancel(ctx)
+	first, err := s.StartOrSteer(agent.WithTraceContext(promptCtx, agent.TraceContext{Traceparent: "malformed"}), textInput("initial"))
+	require.NoError(t, err)
+	initial := p.next(t, ctx, "session/prompt")
+	cancel()
+	steered, err := s.StartOrSteer(ctx, textInput("steer"))
+	require.NoError(t, err)
+	next := p.next(t, ctx, "session/prompt")
+	assert.NotEqual(t, first.Submission, steered.Submission)
+	assert.Equal(t, agent.InputAppliedBestEffort, steered.Result)
+	assert.NotEqual(t, initial.ID, next.ID)
+
+	p.reply(t, initial, map[string]any{"stopReason": "end_turn"})
+	nextEvent(t, ctx, stream, agent.EventSessionUnsupportedNativeEvent)
+	interrupt, err := s.Interrupt(ctx, agent.InterruptOptions{})
+	require.NoError(t, err)
+	assert.Equal(t, agent.InterruptAcknowledged, interrupt.Result)
+	assert.Equal(t, first.Submission, interrupt.Target)
+	req := p.next(t, ctx, "session/cancel")
+	assert.JSONEq(t, `{"sessionId":"synthetic-session"}`, string(req.Params))
+	p.reply(t, next, map[string]any{"stopReason": string(agent.PermissionCancelled)})
+	idle := nextEvent(t, ctx, stream, agent.EventSessionStateUpdate)
+	assert.Equal(t, string(agent.PermissionCancelled), idle.Payload.(agent.StateUpdatePayload).StopReason)
+
+	_, err = s.StartOrSteer(ctx, textInput("leave an interaction pending"))
+	require.NoError(t, err)
+	p.next(t, ctx, "session/prompt")
+	p.request(t, "pending", "elicitation/create", map[string]any{
+		"sessionId": sessionID, "mode": "form", "message": "Question",
+		"requestedSchema": map[string]any{"type": "object", "properties": map[string]any{}},
+	})
+	pending := nextEvent(t, ctx, stream, agent.EventInteractionRequested).Payload.(agent.InteractionRequestedPayload)
+	var wg sync.WaitGroup
+	results := make(chan error, 3)
+	wg.Go(func() { results <- s.Close(ctx) })
+	wg.Go(func() { results <- s.Close(ctx) })
+	wg.Go(func() {
+		_, err := s.Interrupt(ctx, agent.InterruptOptions{})
+		if agent.CodeOf(err) == agent.ErrorClosed {
+			err = nil
+		}
+		results <- err
+	})
+	wg.Wait()
+	close(results)
+	for err := range results {
+		require.NoError(t, err)
+	}
+	closed := nextEvent(t, ctx, stream, agent.EventInteractionClosed).Payload.(agent.InteractionClosedPayload)
+	assert.Equal(t, pending.Interaction, closed.Interaction)
+	assert.Equal(t, agent.InteractionExpired, closed.Outcome)
+	_, err = stream.Next(ctx)
+	require.ErrorIs(t, err, io.EOF)
+	assert.NoError(t, s.Err())
+	_, err = s.Answer(ctx, pending.Interaction, agent.FormAnswer{Outcome: agent.FormCancel})
+	assert.Equal(t, agent.ErrorClosed, agent.CodeOf(err))
+}
+
+func TestInterruptCancelsPendingInteractions(t *testing.T) {
+	s, p, ctx := runningSession(t)
+	stream, err := s.Events()
+	require.NoError(t, err)
+	input, err := s.StartOrSteer(ctx, textInput("ask questions"))
+	require.NoError(t, err)
+	prompt := p.next(t, ctx, "session/prompt")
+
+	p.request(t, "permission", "session/request_permission", map[string]any{
+		"sessionId": sessionID,
+		"toolCall":  map[string]string{"toolCallId": "tool", "title": "Run command"},
+		"options":   []map[string]string{{"optionId": "allow", "name": "Allow", "kind": "allow_once"}},
+	})
+	permission := nextEvent(t, ctx, stream, agent.EventInteractionRequested).Payload.(agent.InteractionRequestedPayload)
+	formParams := map[string]any{
+		"sessionId": sessionID, "mode": "form", "message": "Question",
+		"requestedSchema": map[string]any{"type": "object", "properties": map[string]any{}},
+	}
+	p.request(t, "form", "elicitation/create", formParams)
+	form := nextEvent(t, ctx, stream, agent.EventInteractionRequested).Payload.(agent.InteractionRequestedPayload)
+
+	receipt, err := s.Interrupt(ctx, agent.InterruptOptions{})
+	require.NoError(t, err)
+	assert.Equal(t, agent.InterruptAcknowledged, receipt.Result)
+	assert.Equal(t, input.Submission, receipt.Target)
+	var cancels int
+	replies := make(map[string]string)
+	for range 3 {
+		reply := p.nextFrame(t, ctx)
+		if reply.Method == "session/cancel" {
+			cancels++
+		} else {
+			require.Empty(t, reply.Method)
+			replies[string(reply.ID)] = string(reply.Result)
+		}
+	}
+	assert.Equal(t, 1, cancels)
+	assert.JSONEq(t, `{"outcome":{"outcome":"`+string(agent.PermissionCancelled)+`"}}`, replies[`"permission"`])
+	assert.JSONEq(t, `{"action":"cancel"}`, replies[`"form"`])
+	for _, ref := range []agent.InteractionRef{permission.Interaction, form.Interaction} {
+		closed := nextEvent(t, ctx, stream, agent.EventInteractionClosed).Payload.(agent.InteractionClosedPayload)
+		assert.Equal(t, ref, closed.Interaction)
+		assert.Equal(t, agent.InteractionExpired, closed.Outcome)
+	}
+	_, err = s.Answer(ctx, permission.Interaction, agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "allow"})
+	assert.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
+	_, err = s.Answer(ctx, form.Interaction, agent.FormAnswer{Outcome: agent.FormCancel})
+	assert.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
+
+	repeated, err := s.Interrupt(ctx, agent.InterruptOptions{})
+	require.NoError(t, err)
+	assert.Equal(t, receipt, repeated)
+	p.next(t, ctx, "session/cancel")
+	p.reply(t, prompt, map[string]any{"stopReason": string(agent.PermissionCancelled)})
+	nextEvent(t, ctx, stream, agent.EventSessionStateUpdate)
+	_, err = s.StartOrSteer(ctx, textInput("new work"))
+	require.NoError(t, err)
+	p.next(t, ctx, "session/prompt")
+	p.request(t, "new-form", "elicitation/create", formParams)
+	nextEvent(t, ctx, stream, agent.EventInteractionRequested)
+}
+
+type blockedSessionWriter struct {
+	net.Conn
+	match   string
+	blockAt int32
+	writes  atomic.Int32
+	entered chan struct{}
+	release chan struct{}
+	closed  chan struct{}
+	once    sync.Once
+}
+
+func (w *blockedSessionWriter) Write(data []byte) (int, error) {
+	if bytes.Contains(data, []byte(w.match)) && w.writes.Add(1) == w.blockAt {
+		close(w.entered)
+		select {
+		case <-w.release:
+		case <-w.closed:
+			return 0, net.ErrClosed
+		}
+	}
+	return w.Conn.Write(data)
+}
+
+func (w *blockedSessionWriter) Close() error {
+	w.once.Do(func() { close(w.closed) })
+	return w.Conn.Close()
+}
+
+func blockedWriterSession(t *testing.T, match string, blockAt int32) (*adapter.Core, agent.Session, *peer, *blockedSessionWriter, context.Context) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	t.Cleanup(cancel)
+	local, remote := net.Pipe()
+	t.Cleanup(func() { _ = remote.Close() })
+	w := &blockedSessionWriter{
+		Conn: local, match: match, blockAt: blockAt,
+		entered: make(chan struct{}), release: make(chan struct{}), closed: make(chan struct{}),
+	}
+	core := adapter.New(adapter.Config{ClientFactory: func(_ context.Context, opts native.ProcessOptions) (*native.Client, error) {
+		return native.Attach(w, local, opts.ConnectionOptions)
+	}})
+	peer := startPeer(remote, false)
+	_, err := core.Start(ctx)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = core.Stop(context.Background()) })
+	s, err := core.Open(ctx, agent.OpenOptions{Cwd: t.TempDir()})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = s.Close(context.Background()) })
+	peer.next(t, ctx, "initialize")
+	peer.next(t, ctx, "session/new")
+	return core, s, peer, w, ctx
+}
+
+func TestInterruptedWriteHoldsNewWorkUntilSettled(t *testing.T) {
+	synctest.Test(t, testInterruptedWriteHoldsNewWorkUntilSettled)
+}
+
+func testInterruptedWriteHoldsNewWorkUntilSettled(t *testing.T) {
+	_, s, peer, writer, ctx := blockedWriterSession(t, `"method":"session/cancel"`, 1)
+	stream, err := s.Events()
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		assert.NoError(t, s.Close(context.Background()))
+		for {
+			if _, err := stream.Next(context.Background()); err != nil {
+				break
+			}
+		}
+	})
+	_, err = s.StartOrSteer(ctx, textInput("first"))
+	require.NoError(t, err)
+	peer.next(t, ctx, "session/prompt")
+	peer.request(t, "form", "elicitation/create", map[string]any{
+		"sessionId": sessionID, "mode": "form", "message": "Question",
+		"requestedSchema": map[string]any{"type": "object", "properties": map[string]any{}},
+	})
+	form := nextEvent(t, ctx, stream, agent.EventInteractionRequested).Payload.(agent.InteractionRequestedPayload)
+	formParams := map[string]any{
+		"sessionId": sessionID, "mode": "form", "message": "Question during cancellation",
+		"requestedSchema": map[string]any{"type": "object", "properties": map[string]any{}},
+	}
+
+	interruptCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	result := make(chan error, 1)
+	go func() {
+		_, err := s.Interrupt(interruptCtx, agent.InterruptOptions{})
+		result <- err
+	}()
+	select {
+	case <-writer.entered:
+	case <-ctx.Done():
+		require.NoError(t, ctx.Err(), "interrupt did not reach the writer")
+	}
+	closed := nextEvent(t, ctx, stream, agent.EventInteractionClosed).Payload.(agent.InteractionClosedPayload)
+	assert.Equal(t, form.Interaction, closed.Interaction)
+	_, err = s.Answer(ctx, form.Interaction, agent.FormAnswer{Outcome: agent.FormDecline})
+	var answerErr *agent.Error
+	require.ErrorAs(t, err, &answerErr)
+	assert.Equal(t, agent.ErrorReasonInteractionNotPending, answerErr.Reason)
+	peer.request(t, "late-form", "elicitation/create", formParams)
+	synctest.Wait()
+	cancel()
+	select {
+	case err := <-result:
+		assert.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(err))
+		assert.ErrorIs(t, err, context.Canceled)
+	case <-ctx.Done():
+		require.NoError(t, ctx.Err(), "interrupt did not return")
+	}
+	blocked, err := s.StartOrSteer(ctx, textInput("too early"))
+	require.NoError(t, err)
+	assert.Equal(t, agent.InputNotApplied, blocked.Result)
+
+	close(writer.release)
+	replies := make(map[string]string)
+	var cancels int
+	for range 3 {
+		reply := peer.nextFrame(t, ctx)
+		if reply.Method == "session/cancel" {
+			cancels++
+		} else {
+			require.Empty(t, reply.Method)
+			replies[string(reply.ID)] = string(reply.Result)
+		}
+	}
+	assert.Equal(t, 1, cancels)
+	assert.JSONEq(t, `{"action":"cancel"}`, replies[`"form"`])
+	assert.JSONEq(t, `{"action":"cancel"}`, replies[`"late-form"`])
+	synctest.Wait()
+	next, err := s.StartOrSteer(ctx, textInput("after the cancel write"))
+	require.NoError(t, err)
+	assert.Equal(t, agent.InputAppliedBestEffort, next.Result)
+	peer.next(t, ctx, "session/prompt")
+	peer.request(t, "next-form", "elicitation/create", formParams)
+	nextEvent(t, ctx, stream, agent.EventInteractionRequested)
+}
+
+func TestInterruptFirstPromptDuringWrite(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		_, s, peer, writer, ctx := blockedWriterSession(t, `"method":"session/prompt"`, 1)
+		promptResult := make(chan agent.InputReceipt, 1)
+		promptErr := make(chan error, 1)
+		go func() {
+			receipt, err := s.StartOrSteer(ctx, textInput("first"))
+			promptResult <- receipt
+			promptErr <- err
+		}()
+		<-writer.entered
+
+		interruptResult := make(chan agent.InterruptReceipt, 1)
+		interruptErr := make(chan error, 1)
+		go func() {
+			receipt, err := s.Interrupt(ctx, agent.InterruptOptions{})
+			interruptResult <- receipt
+			interruptErr <- err
+		}()
+		synctest.Wait()
+		require.Empty(t, interruptResult)
+		close(writer.release)
+		peer.next(t, ctx, "session/prompt")
+		peer.next(t, ctx, "session/cancel")
+
+		require.NoError(t, <-promptErr)
+		require.NoError(t, <-interruptErr)
+		prompt := <-promptResult
+		interrupted := <-interruptResult
+		assert.Equal(t, agent.InputAppliedBestEffort, prompt.Result)
+		assert.Equal(t, agent.InterruptAcknowledged, interrupted.Result)
+		assert.Equal(t, prompt.Submission, interrupted.Target)
+	})
+}
+
+func TestInterruptWithdrawsQueuedSteer(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		_, s, peer, writer, ctx := blockedWriterSession(t, `"method":"session/set_config_option"`, 1)
+		first, err := s.StartOrSteer(ctx, textInput("first"))
+		require.NoError(t, err)
+		peer.next(t, ctx, "session/prompt")
+		configErr := make(chan error, 1)
+		go func() {
+			_, err := s.(agent.ConfigController).SetConfig(ctx, agent.ConfigChange{ID: agent.ConfigModel, Value: "example"})
+			configErr <- err
+		}()
+		<-writer.entered
+		steer := make(chan agent.InputReceipt, 1)
+		steerErr := make(chan error, 1)
+		go func() {
+			receipt, err := s.StartOrSteer(ctx, textInput("withdraw this steer"))
+			steer <- receipt
+			steerErr <- err
+		}()
+		synctest.Wait()
+		require.Empty(t, steer)
+
+		interruptResult := make(chan agent.InterruptReceipt, 1)
+		interruptErr := make(chan error, 1)
+		go func() {
+			receipt, err := s.Interrupt(ctx, agent.InterruptOptions{})
+			interruptResult <- receipt
+			interruptErr <- err
+		}()
+		synctest.Wait()
+		require.Len(t, steer, 1)
+		require.NoError(t, <-steerErr)
+		withdrawn := <-steer
+		assert.Equal(t, agent.InputNotApplied, withdrawn.Result)
+		assert.Equal(t, new(false), withdrawn.Acceptance.Sent)
+		require.Empty(t, interruptResult)
+
+		close(writer.release)
+		config := peer.next(t, ctx, "session/set_config_option")
+		peer.next(t, ctx, "session/cancel")
+		peer.reply(t, config, map[string]any{"configOptions": []any{}})
+		require.NoError(t, <-configErr)
+		require.NoError(t, <-interruptErr)
+		assert.Equal(t, agent.InterruptReceipt{Target: first.Submission, Result: agent.InterruptAcknowledged}, <-interruptResult)
+
+		next, err := s.StartOrSteer(ctx, textInput("after cancel"))
+		require.NoError(t, err)
+		assert.Equal(t, agent.InputAppliedBestEffort, next.Result)
+		assert.Contains(t, string(peer.next(t, ctx, "session/prompt").Params), "after cancel")
+		synctest.Wait()
+		assert.Empty(t, peer.in)
+	})
+}
+
+func TestInterruptSettlesSubmittedAnswersAtTheWriteBoundary(t *testing.T) {
+	for _, scenario := range []struct {
+		name, match                string
+		permissionReply, formReply string
+		wantPermissionSent         bool
+	}{
+		{
+			name: "both_queued", match: `"method":"session/set_config_option"`,
+			permissionReply: `{"outcome":{"outcome":"` + string(agent.PermissionCancelled) + `"}}`,
+			formReply:       `{"action":"cancel"}`,
+		},
+		{
+			name: "permission_writing", match: `"id":"permission"`,
+			permissionReply:    `{"outcome":{"outcome":"selected","optionId":"allow"}}`,
+			formReply:          `{"action":"cancel"}`,
+			wantPermissionSent: true,
+		},
+	} {
+		t.Run(scenario.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				_, session, peer, writer, ctx := blockedWriterSession(t, scenario.match, 1)
+				stream, err := session.Events()
+				require.NoError(t, err)
+				t.Cleanup(func() {
+					assert.NoError(t, session.Close(context.Background()))
+					for {
+						if _, err := stream.Next(context.Background()); err != nil {
+							break
+						}
+					}
+				})
+				_, err = session.StartOrSteer(ctx, textInput("ask questions"))
+				require.NoError(t, err)
+				peer.next(t, ctx, "session/prompt")
+				peer.request(t, "permission", "session/request_permission", map[string]any{
+					"sessionId": sessionID,
+					"toolCall":  map[string]string{"toolCallId": "tool", "title": "Run command"},
+					"options":   []map[string]string{{"optionId": "allow", "name": "Allow", "kind": "allow_once"}},
+				})
+				permission := nextEvent(t, ctx, stream, agent.EventInteractionRequested).Payload.(agent.InteractionRequestedPayload)
+				peer.request(t, "form", "elicitation/create", map[string]any{
+					"sessionId": sessionID, "mode": "form", "message": "Question",
+					"requestedSchema": map[string]any{"type": "object", "properties": map[string]any{}},
+				})
+				form := nextEvent(t, ctx, stream, agent.EventInteractionRequested).Payload.(agent.InteractionRequestedPayload)
+
+				configErr := make(chan error, 1)
+				if !scenario.wantPermissionSent {
+					go func() {
+						_, err := session.(agent.ConfigController).SetConfig(ctx, agent.ConfigChange{ID: agent.ConfigModel, Value: "example"})
+						configErr <- err
+					}()
+					<-writer.entered
+				}
+				type answerResult struct {
+					receipt agent.InteractionReceipt
+					err     error
+				}
+				permissionDone := make(chan answerResult, 1)
+				go func() {
+					receipt, err := session.Answer(ctx, permission.Interaction, agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "allow"})
+					permissionDone <- answerResult{receipt, err}
+				}()
+				if scenario.wantPermissionSent {
+					<-writer.entered
+				}
+				formDone := make(chan answerResult, 1)
+				go func() {
+					receipt, err := session.Answer(ctx, form.Interaction, agent.FormAnswer{
+						Outcome: agent.FormAccept, Content: map[string]any{},
+					})
+					formDone <- answerResult{receipt, err}
+				}()
+				synctest.Wait()
+				require.Empty(t, permissionDone)
+				require.Empty(t, formDone)
+
+				interruptDone := make(chan error, 1)
+				go func() {
+					_, err := session.Interrupt(ctx, agent.InterruptOptions{})
+					interruptDone <- err
+				}()
+				synctest.Wait()
+				checkWithdrawn := func(done <-chan answerResult) {
+					t.Helper()
+					require.Len(t, done, 1)
+					result := <-done
+					var answerErr *agent.Error
+					require.ErrorAs(t, result.err, &answerErr)
+					assert.Equal(t, agent.ErrorReasonInteractionNotPending, answerErr.Reason)
+					assert.Equal(t, new(false), result.receipt.Acceptance.Sent)
+				}
+				checkWithdrawn(formDone)
+				if !scenario.wantPermissionSent {
+					checkWithdrawn(permissionDone)
+					closed := nextEvent(t, ctx, stream, agent.EventInteractionClosed).Payload.(agent.InteractionClosedPayload)
+					assert.Equal(t, permission.Interaction, closed.Interaction)
+					assert.Equal(t, agent.InteractionExpired, closed.Outcome)
+				}
+				closed := nextEvent(t, ctx, stream, agent.EventInteractionClosed).Payload.(agent.InteractionClosedPayload)
+				assert.Equal(t, form.Interaction, closed.Interaction)
+				assert.Equal(t, agent.InteractionExpired, closed.Outcome)
+
+				close(writer.release)
+				if !scenario.wantPermissionSent {
+					config := peer.next(t, ctx, "session/set_config_option")
+					peer.reply(t, config, map[string]any{"configOptions": []any{}})
+					require.NoError(t, <-configErr)
+				}
+				replies := make(map[string]string)
+				var cancels int
+				for range 3 {
+					reply := peer.nextFrame(t, ctx)
+					if reply.Method == "session/cancel" {
+						cancels++
+					} else {
+						assert.Empty(t, reply.Method)
+						replies[string(reply.ID)] = string(reply.Result)
+					}
+				}
+				require.NoError(t, <-interruptDone)
+				assert.Equal(t, 1, cancels)
+				assert.JSONEq(t, scenario.permissionReply, replies[`"permission"`])
+				assert.JSONEq(t, scenario.formReply, replies[`"form"`])
+				if scenario.wantPermissionSent {
+					result := <-permissionDone
+					require.NoError(t, result.err)
+					assert.Equal(t, new(true), result.receipt.Acceptance.Sent)
+					closed := nextEvent(t, ctx, stream, agent.EventInteractionClosed).Payload.(agent.InteractionClosedPayload)
+					assert.Equal(t, permission.Interaction, closed.Interaction)
+					assert.Equal(t, agent.InteractionAnswered, closed.Outcome)
+				}
+			})
+		})
+	}
+}
+
+func TestBlockedSteerRacesWithInterruptAndClose(t *testing.T) {
+	core, s, peer, writer, ctx := blockedWriterSession(t, `"method":"session/prompt"`, 2)
+	_, err := s.StartOrSteer(ctx, textInput("first"))
+	require.NoError(t, err)
+	peer.next(t, ctx, "session/prompt")
+
+	type result struct {
+		receipt agent.InputReceipt
+		err     error
+	}
+	steer := make(chan result, 1)
+	go func() {
+		receipt, err := s.StartOrSteer(ctx, textInput("blocked steer"))
+		steer <- result{receipt, err}
+	}()
+	select {
+	case <-writer.entered:
+	case <-ctx.Done():
+		require.NoError(t, ctx.Err(), "steer did not reach the writer")
+	}
+	receipt, err := s.StartOrSteer(ctx, textInput("concurrent write"))
+	require.NoError(t, err)
+	assert.Equal(t, agent.InputNotApplied, receipt.Result)
+	assert.Equal(t, new(false), receipt.Acceptance.Sent)
+	assert.Empty(t, receipt.Submission)
+
+	interrupt := make(chan error, 1)
+	go func() {
+		_, err := s.Interrupt(ctx, agent.InterruptOptions{})
+		interrupt <- err
+	}()
+	require.NoError(t, s.Close(ctx))
+	select {
+	case result := <-steer:
+		require.Error(t, result.err)
+		assert.Equal(t, agent.InputNotApplied, result.receipt.Result)
+		assert.Equal(t, new(false), result.receipt.Acceptance.Sent)
+	case <-ctx.Done():
+		require.NoError(t, ctx.Err(), "steer was not released by close")
+	}
+	select {
+	case err := <-interrupt:
+		assert.Equal(t, agent.ErrorClosed, agent.CodeOf(err))
+	case <-ctx.Done():
+		require.NoError(t, ctx.Err(), "interrupt was not released by close")
+	}
+	require.NoError(t, core.Stop(ctx))
+	assert.Empty(t, peer.in)
+}
+
+func TestStartOrSteerCancelsQueuedAndBlockedWrites(t *testing.T) {
+	t.Run("queued behind blocked write", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			_, s, peer, writer, ctx := blockedWriterSession(t, `"method":"session/set_config_option"`, 1)
+			controller := s.(agent.ConfigController)
+			configDone := make(chan error, 1)
+			go func() {
+				_, err := controller.SetConfig(ctx, agent.ConfigChange{ID: agent.ConfigModel, Value: "next"})
+				configDone <- err
+			}()
+			select {
+			case <-writer.entered:
+			case <-ctx.Done():
+				require.NoError(t, ctx.Err(), "config write did not reach the writer")
+			}
+
+			type promptResult struct {
+				receipt agent.InputReceipt
+				err     error
+			}
+			promptCtx, cancel := context.WithCancel(ctx)
+			defer cancel()
+			promptDone := make(chan promptResult, 1)
+			go func() {
+				receipt, err := s.StartOrSteer(promptCtx, textInput("queued"))
+				promptDone <- promptResult{receipt, err}
+			}()
+			synctest.Wait()
+			cancel()
+			synctest.Wait()
+			select {
+			case got := <-promptDone:
+				require.ErrorIs(t, got.err, context.Canceled)
+				assert.Equal(t, agent.InputNotApplied, got.receipt.Result)
+				assert.Equal(t, new(false), got.receipt.Acceptance.Sent)
+				assert.Empty(t, got.receipt.Submission)
+			default:
+				require.Fail(t, "queued StartOrSteer did not return on context cancellation")
+			}
+
+			close(writer.release)
+			configReq := peer.next(t, ctx, "session/set_config_option")
+			peer.reply(t, configReq, map[string]any{"configOptions": []any{}})
+			require.NoError(t, <-configDone)
+			synctest.Wait()
+			assert.Empty(t, peer.in)
+		})
+	})
+
+	t.Run("blocked in writer", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			_, s, peer, writer, ctx := blockedWriterSession(t, `"method":"session/prompt"`, 1)
+			type promptResult struct {
+				receipt agent.InputReceipt
+				err     error
+			}
+			promptCtx, cancel := context.WithCancel(ctx)
+			defer cancel()
+			promptDone := make(chan promptResult, 1)
+			go func() {
+				receipt, err := s.StartOrSteer(promptCtx, textInput("blocked"))
+				promptDone <- promptResult{receipt, err}
+			}()
+			select {
+			case <-writer.entered:
+			case <-ctx.Done():
+				require.NoError(t, ctx.Err(), "prompt did not reach the writer")
+			}
+			cancel()
+			synctest.Wait()
+			select {
+			case got := <-promptDone:
+				assert.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(got.err))
+				assert.ErrorIs(t, got.err, context.Canceled)
+				assert.Empty(t, got.receipt.Result)
+				assert.Nil(t, got.receipt.Acceptance.Sent)
+				assert.Empty(t, got.receipt.Submission)
+			default:
+				require.Fail(t, "blocked StartOrSteer did not return on context cancellation")
+			}
+
+			concurrent, err := s.StartOrSteer(ctx, textInput("too early"))
+			require.NoError(t, err)
+			assert.Equal(t, agent.InputNotApplied, concurrent.Result)
+			assert.Equal(t, new(false), concurrent.Acceptance.Sent)
+
+			close(writer.release)
+			first := peer.next(t, ctx, "session/prompt")
+			synctest.Wait()
+			followUp, err := s.StartOrSteer(ctx, textInput("after unblock"))
+			require.NoError(t, err)
+			assert.Equal(t, agent.InputAppliedBestEffort, followUp.Result)
+			assert.Equal(t, new(true), followUp.Acceptance.Sent)
+			second := peer.next(t, ctx, "session/prompt")
+			peer.reply(t, first, map[string]any{"stopReason": "end_turn"})
+			peer.reply(t, second, map[string]any{"stopReason": "end_turn"})
+		})
+	})
+}
+
+func TestSteeredPromptEmptyRPCErrorMessageUsesFallback(t *testing.T) {
+	s, peer, ctx := runningSession(t)
+	stream, err := s.Events()
+	require.NoError(t, err)
+
+	_, err = s.StartOrSteer(ctx, textInput("first"))
+	require.NoError(t, err)
+	first := peer.next(t, ctx, "session/prompt")
+
+	_, err = s.StartOrSteer(ctx, textInput("steered"))
+	require.NoError(t, err)
+	second := peer.next(t, ctx, "session/prompt")
+
+	peer.send(t, map[string]any{
+		"jsonrpc": "2.0",
+		"id":      first.ID,
+		"error":   map[string]any{"code": -32000, "message": ""},
+	})
+	errEvent := nextEvent(t, ctx, stream, agent.EventSessionError).Payload.(agent.SessionErrorPayload)
+	assert.Equal(t, "Antigravity prompt failed", errEvent.Message)
+	assert.Equal(t, "prompt_failed", errEvent.Reason)
+
+	peer.reply(t, second, map[string]any{"stopReason": "end_turn"})
+	idle := nextEvent(t, ctx, stream, agent.EventSessionStateUpdate).Payload.(agent.StateUpdatePayload)
+	require.NotNil(t, idle.State)
+	assert.Equal(t, agent.StateIdle, *idle.State)
+	assert.Equal(t, "end_turn", idle.StopReason)
+}

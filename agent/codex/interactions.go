@@ -1097,7 +1097,7 @@ func commandApprovalChoices(
 		}
 		seen[string(canonical)] = struct{}{}
 
-		option := agent.PermissionOption{}
+		var option agent.PermissionOption
 		approve := false
 		switch {
 		case decision.Value != nil:

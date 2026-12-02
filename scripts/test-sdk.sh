@@ -132,7 +132,7 @@ go_components() {
     "${client_claude_components[@]}" "${client_codex_components[@]}"
   offline_go_test "$offline_test_timeout" ./agent
   offline_go_test "$offline_test_timeout" ./agent/internal/... ./client/internal/... \
-    ./client/claude/types ./client/codex/types ./internal/queue ./internal/uuidv4 ./tests/simulation/driver
+    ./client/antigravity ./client/claude/types ./client/codex/types ./internal/queue ./internal/uuidv4 ./tests/simulation/driver
   offline_go_test "$offline_test_timeout" ./mcp
   offline_go_test_selected "$offline_test_timeout" -run "${agent_claude_components[@]}"
   offline_go_test_selected "$offline_test_timeout" -run "${agent_codex_components[@]}"
@@ -146,7 +146,7 @@ go_component_integration() {
     "${client_claude_components[@]}" "${client_codex_components[@]}" "${simulation_exceptions[@]}"
   offline_go_test_selected "$offline_test_timeout" -skip "${agent_claude_components[@]}"
   offline_go_test_selected "$offline_test_timeout" -skip "${agent_codex_components[@]}"
-  offline_go_test "$offline_test_timeout" ./agent/pi ./agent/pi/tests/componentintegration/...
+  offline_go_test "$offline_test_timeout" ./agent/antigravity ./agent/pi ./agent/pi/tests/componentintegration/...
   offline_go_test_selected "$offline_test_timeout" -skip "${client_claude_components[@]}"
   offline_go_test_selected "$offline_test_timeout" -skip "${client_codex_components[@]}"
   offline_go_test "$offline_test_timeout" ./agent/claude/tests/componentintegration/... ./agent/codex/tests/componentintegration/...

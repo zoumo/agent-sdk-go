@@ -42,6 +42,8 @@ current 与 material 不回滚，`record/<runId>/result.json` 记录失败结论
 
 实际使用的模型字面值由录制计划与原生协议帧如实记录，不用于改写既有已采用材料的历史模型记录。
 
+Antigravity 在材料计划中记录原生请求的模型字面值，并用 `modelBackend` 标识 Google、回环或其他配置的模型后端。受控回环录制验证真实 CLI 的 ACP 行为。模型服务的兼容性需要单独验证。
+
 ## official verify
 
 verify 只评价 current recording，并绑定其精确 material 哈希。它不修改、

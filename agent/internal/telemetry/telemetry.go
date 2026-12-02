@@ -127,7 +127,7 @@ func (t Telemetry) Begin(ctx context.Context, operation Operation) (context.Cont
 	return t.observe(ctx, operation).startSpan(ctx)
 }
 
-func (t Telemetry) observe(ctx context.Context, operation Operation) Observation {
+func (t Telemetry) observe(ctx context.Context, operation Operation) Observation { //nolint:contextcheck // Normalizes nil caller ctx for contract-validation entry points.
 	if ctx == nil {
 		ctx = context.Background()
 	}

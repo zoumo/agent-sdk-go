@@ -8,6 +8,8 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"net"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -105,6 +107,8 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 		switch provider {
 		case "codex":
 			args = codexNativeArgs(profile, params)
+		case "antigravity":
+			args = []string{"acp", "--stdio", "--disable-telemetry"}
 		case "pi":
 			args = []string{"--mode", "rpc"}
 		default:
@@ -227,6 +231,19 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 			}
 		}
 	}
+	if provider == "antigravity" {
+		plan["modelBackend"] = "google"
+		if endpoint := env["GOOGLE_GEMINI_BASE_URL"]; endpoint != "" {
+			parsed, err := url.Parse(endpoint)
+			if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Hostname() == "" {
+				return errors.New("invalid Antigravity model endpoint")
+			}
+			plan["modelBackend"] = "custom"
+			if host := parsed.Hostname(); host == "localhost" || net.ParseIP(host).IsLoopback() {
+				plan["modelBackend"] = "loopback"
+			}
+		}
+	}
 	plan["recordingIsolation"] = isolatedRecording
 	// No arbitrary source HOME, dependency installation or SDK version probes.
 	return tool.WriteJSON(filepath.Join(root, "native.env.private.json"), env)
@@ -241,6 +258,14 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 func CopyNativeConfig(provider, destination, publishedDestination, privateDestination string, env map[string]string) error {
 	if provider == "pi" {
 		return copyPiConfig(destination, privateDestination, env)
+	}
+	if provider == "antigravity" {
+		for _, key := range nativeEnvironmentNames(provider) {
+			if value, ok := os.LookupEnv(key); ok {
+				env[key] = value
+			}
+		}
+		return os.MkdirAll(destination, 0o700)
 	}
 	if provider != "codex" && provider != "claude" {
 		return errors.New("unsupported provider")
@@ -335,6 +360,8 @@ func nativeEnvironmentNames(provider string) []string {
 		names = append(names,
 			"OPENAI_API_KEY", "OPENAI_BASE_URL", "CODEX_API_KEY",
 		)
+	case "antigravity":
+		names = append(names, "GEMINI_API_KEY", "GOOGLE_GEMINI_BASE_URL")
 	case "pi":
 		names = append(names, "OPENAI_API_KEY", "OPENAI_BASE_URL", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "DEEPSEEK_API_KEY")
 	case "claude":

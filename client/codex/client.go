@@ -49,7 +49,6 @@ type Client struct {
 	limits             Limits
 	terminalClosed     bool
 	closing            bool
-	remoteToken        string
 	transport          connectionTransport
 	queue              chan outbound
 	pending            map[ID]*pendingCall
@@ -223,7 +222,7 @@ func (c *Client) callOwned(ctx context.Context, method string, params, result an
 
 func (c *Client) callOwnedWithTrace(ctx context.Context, method string, params, result any, initializing bool, accept func(json.RawMessage) error, owner *Session, trace *types.W3cTraceContext) error {
 	fail := func(id ID, dispatch DispatchState, err error) error {
-		return c.safeError(&CallError{Method: method, ID: id, Dispatch: dispatch, Cause: err})
+		return &CallError{Method: method, ID: id, Dispatch: dispatch, Cause: err}
 	}
 	if ctx == nil {
 		return fail(ID{}, NotSent, errors.New("codex: nil context"))
@@ -454,7 +453,7 @@ func (c *Client) finishLocked(p *pendingCall, result json.RawMessage, err error)
 	}
 	delete(c.pending, p.id)
 	p.result = result
-	p.err = c.safeError(err)
+	p.err = err
 	p.finished = true
 	close(p.done)
 }
@@ -464,7 +463,6 @@ func (c *Client) fail(cause error) {
 }
 
 func (c *Client) terminate(cause error, abort bool) {
-	cause = c.safeError(cause)
 	if cause == nil {
 		cause = ErrClosed
 	}
@@ -567,7 +565,7 @@ func (c *Client) authoritativeStreamFailure(cause error) {
 	terminal := c.terminalClosed
 	generic := c.cause == nil || errors.Is(c.cause, ErrClosed) || errors.Is(c.cause, ErrUnexpectedEOF)
 	if terminal && generic {
-		c.cause = c.safeError(cause)
+		c.cause = cause
 	}
 	c.mu.Unlock()
 	if !terminal {

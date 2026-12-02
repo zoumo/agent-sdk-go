@@ -44,3 +44,55 @@ func TestRawArtifactWriteFailureRetainsFailedEvidence(t *testing.T) {
 		assert.Equal(t, hash, recording.Hash(data))
 	}
 }
+
+func TestPortableAntigravityRewritesStderrAndUpdatesByteCount(t *testing.T) {
+	dir := t.TempDir()
+	localPath := `/Users/example/work "quoted"/project`
+	replacement := `/replay/work "quoted"`
+	journal, err := openJournal(Options{
+		Output:              dir,
+		PortableAntigravity: true,
+		PathAliases:         map[string]string{localPath: replacement},
+	}, time.Now())
+	require.NoError(t, err)
+
+	encodedLocal, err := json.Marshal(localPath)
+	require.NoError(t, err)
+	_, err = journal.frame(recording.ClientToServer, []byte(`{"cwd":`+string(encodedLocal)+`}`))
+	require.NoError(t, err)
+	r, w, err := os.Pipe()
+	require.NoError(t, err)
+	_, err = w.WriteString("path=" + localPath + "\njson=" + string(encodedLocal) + "\n")
+	require.NoError(t, err)
+	require.NoError(t, w.Close())
+	require.NoError(t, journal.copyStderr(r))
+	require.NoError(t, r.Close())
+
+	report := recording.TransportReport{Version: 1, Reason: "clean-exit", CleanupComplete: true}
+	require.NoError(t, journal.finish(&report, recording.NativeIdentity{}, nil))
+
+	rewrittenStderr, err := os.ReadFile(filepath.Join(dir, "stderr.raw"))
+	require.NoError(t, err)
+	encodedReplacement, err := json.Marshal(replacement)
+	require.NoError(t, err)
+	wantStderr := "path=" + replacement + "\njson=" + string(encodedReplacement) + "\n"
+	assert.Equal(t, wantStderr, string(rewrittenStderr))
+	assert.EqualValues(t, len(rewrittenStderr), report.StderrBytes)
+
+	var persisted recording.TransportReport
+	data, err := os.ReadFile(filepath.Join(dir, "transport.json"))
+	require.NoError(t, err)
+	require.NoError(t, json.Unmarshal(data, &persisted))
+	assert.EqualValues(t, len(rewrittenStderr), persisted.StderrBytes)
+
+	rawLog, err := os.ReadFile(filepath.Join(dir, "raw.jsonl"))
+	require.NoError(t, err)
+	assert.True(t, json.Valid(rawLog), "rewritten raw.jsonl must remain valid JSON: %s", rawLog)
+	assert.Contains(t, string(rawLog), `{"cwd":`+string(encodedReplacement)+`}`)
+
+	var manifest recording.Manifest
+	data, err = os.ReadFile(filepath.Join(dir, "manifest.json"))
+	require.NoError(t, err)
+	require.NoError(t, json.Unmarshal(data, &manifest))
+	assert.Equal(t, recording.Hash(rewrittenStderr), manifest.Files["stderr.raw"])
+}

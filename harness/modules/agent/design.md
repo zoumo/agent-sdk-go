@@ -3,11 +3,12 @@ type: Module Design
 title: 统一 Agent 的 Core 与 Session
 description: 定义 Core 与 Session 的生命周期、权限预设、输入回执、回答权及与宿主的边界。
 status: stable
+generated: { by: "codex/gpt-6", at: "2026-12-01T16:57:50Z" }
 ---
 
 # 统一 Agent 的 Core 与 Session
 
-调用方选择 Codex、Claude 或 Pi 适配器，构造并启动一个 Core，再用它新建或恢复主 Session。Session 交付实时事件，接收输入并回答原生请求。每次操作只报告当时能够确认的结果。[Core 与 Session 接口和回执](core.tsp) · [Provider 能力矩阵](provider-matrix.md) · [实时事件](events.md)
+调用方选择 Codex、Claude、Pi 或 Antigravity 适配器，构造并启动一个 Core，再用它新建或恢复主 Session。Session 交付实时事件，接收输入并回答原生请求。每次操作只报告当时能够确认的结果。[Core 与 Session 接口和回执](core.tsp) · [Provider 能力矩阵](provider-matrix.md) · [实时事件](events.md)
 
 ## 分层与依赖
 
@@ -26,13 +27,14 @@ Core 在构造时固定调用方提供的配置和基础能力。后续修改传
 | `Resume` | 在已启动的 Core 上按指定原生身份恢复，重新应用本次选项。恢复身份、工作目录或权限证据不符时，释放本次取得的资源并报告失败。 |
 | `Stop` | 有正在打开、恢复、使用或清理的 Session 时立即拒绝。获准停止后只释放一次 Core 资源，后续停止返回相同结果。即使释放失败，该 Core 的生命周期也已结束。 |
 
-`Start` 与 `Stop` 对共享资源的获取和释放串行生效。打开或恢复失败时，须先清理已取得的原生资源，再解除该操作对 Core 停止的约束。关闭一个 Session 不停止其他 Session。Codex 可以让多个 Session 共享一个连接；Claude 和 Pi 由每个 Session 独占进程。
+`Start` 与 `Stop` 对共享资源的获取和释放串行生效。打开或恢复失败时，须先清理已取得的原生资源，再解除该操作对 Core 停止的约束。关闭一个 Session 不停止其他 Session。Codex 可以让多个 Session 共享一个连接；Claude、Pi 和 Antigravity 由每个 Session 独占进程。
 
 | 适配器 | 新建、恢复与工作归属 |
 | --- | --- |
 | Codex | 从 thread 启动或恢复响应确认身份。同一 Core 上已经附着的 thread 在再次恢复前被拒绝。恢复时排除保存的 turns。 |
 | Claude | 通过原生 claim 绑定工作目录并取得原生 ID，无须先发用户输入。恢复前检查保存材料，随后以关联的只读状态响应核对原 ID 与 cwd，返回前复核 transcript 文件身份。匹配的实时 init 可刷新能力；身份、目录或回放标志发生冲突时终止附着。[Claude 适配器](../claude/design.md) |
 | Pi | 在指定目录新建，或按保存的准确 ID 启动新的原生进程。同一 Core 只能为一个原生 ID 保留一个当前附着。 |
+| Antigravity | 每次使用新的 ACP 连接，通过 `session/new` 或 `session/resume` 附着。恢复按[原生协议](../antigravity/native-protocol.md#原生操作与统一能力边界)核对返回的身份。 |
 
 普通恢复后的实时流从本次附着的新观察开始；原运行的工作、未答请求和回答权不随历史记录恢复。
 
@@ -40,8 +42,8 @@ Core 在构造时固定调用方提供的配置和基础能力。后续修改传
 
 `Open` 和 `Resume` 均要求显式的绝对工作目录。每次调用独立应用本次配置。适配器在产生原生副作用前拒绝已知无法支持的选项；Session 返回本次附着的实际能力快照与生效工具。配置类型见[Core 合同](core.tsp)，各项的校验、合成及生效边界见[Session 配置与提交追踪](session-options.md)，各 Provider 的取值见[Provider 能力矩阵](provider-matrix.md)。
 
-- **环境。** Core 环境作用于共享进程或 Session 子进程的基底。`ProcessEnv` 只对该 Session 独占的进程及其子进程生效，Claude 和 Pi 支持，使用共享 app-server 的 Codex 拒绝非空值。`ShellEnv` 只对模型启动的 shell 生效；Codex 支持，Pi 在 macOS/Linux 的本地 bash 工具启用时支持，Claude 拒绝非空值。单次 prompt 可以携带追踪上下文，不能借此扩大进程环境作用域。
-- **追加指令。** `AdditionalSystemPrompt` 提供原样追加到原生指令后的内联文本。文本须为合法 UTF-8 且不含 NUL。空串省略，恢复时需要调用方再次提供。Codex 使用 developer instructions，Claude 使用 append-system-prompt，Pi 在启动其 Session 进程时传入追加文本。调用方不应依赖它传递秘密。
+- **环境。** Core 环境作用于共享进程或 Session 子进程的基底。`ProcessEnv` 只对该 Session 独占的进程及其子进程生效，Claude、Pi 和 Antigravity 支持，使用共享 app-server 的 Codex 拒绝非空值。`ShellEnv` 只对模型启动的 shell 生效；Codex 支持，Pi 在 macOS/Linux 的本地 bash 工具启用时支持，Claude 和 Antigravity 拒绝非空值。单次 prompt 可以携带追踪上下文，不能借此扩大进程环境作用域。
+- **追加指令。** `AdditionalSystemPrompt` 提供原样追加到原生指令后的内联文本。文本须为合法 UTF-8 且不含 NUL。空串省略，恢复时需要调用方再次提供。Codex 使用 developer instructions，Claude 使用 append-system-prompt，Pi 在启动其 Session 进程时传入追加文本。Antigravity 随原生会话请求提交。调用方不应依赖它传递秘密。
 - **外部 MCP。** 每次打开或恢复时由调用方交付最终列表。服务名在列表内唯一，统一入口通过 stdio 或 Streamable HTTP 声明服务；适配器在本次会话的文件读取范围内解析文件来源。无法表达的字段需在连接或启动前拒绝。成功打开 Session 不证明服务已连接、认证或具备某个工具。
 - **工具软开关。** `ToolOptions.Elicitation` 关闭时必须保持关闭；请求开启时以 `EffectiveTools.Elicitation` 为准。Pi 在省略该字段时不挂载合成提问扩展，只有显式启用才挂载。`ToolOptions.RestrictLocal` 默认关闭；请求开启时可以降级为 false，并以 `EffectiveTools.RestrictLocal` 回报。Claude 启用限制时禁用选定的文件与 shell 工具，Codex 关闭 shell、图像查看和生成工具，Pi 禁用本地工具。Codex 仍可能保留 `apply_patch`。生效值描述已应用的原生工具配置，不能代替权限预设、操作系统隔离或工具发现。
 - **模型与推理强度。** `model`、`effort` 的非空值按原生字面值请求，空值沿用原生默认或恢复语义。每次打开或恢复均须明确请求需要的覆盖。原生拒绝时保留拒绝原因，不自动降级。
@@ -50,13 +52,13 @@ Core 在构造时固定调用方提供的配置和基础能力。后续修改传
 
 `PermissionPreset` 决定一次打开或恢复的默认审批路径和沙箱配置。省略时解析为 `fullAccess`。恢复时要继续使用审批预设，调用方须重新传入。适配器在返回 Session 前确认本次配置；上次的审批结果或历史中的 tool call 均不能授权本次运行。
 
-| 预设 | Codex | Claude | Pi |
-| --- | --- | --- | --- |
-| `manualReview` | `on-request`，reviewer 为 `user`，沙箱为 `workspace-write` | `default` 权限模式，启用 Bash 沙箱 | 返回 `unsupported` |
-| `autoReview` | `on-request`，reviewer 为 `auto_review`，沙箱为 `workspace-write` | `auto` 权限模式，启用同一 Bash 沙箱 | 返回 `unsupported` |
-| `fullAccess` | `never` 审批，沙箱为 `danger-full-access` | `bypassPermissions`，关闭 Bash 沙箱 | 使用原生进程权限，隔离范围由宿主确定 |
+| 预设 | Codex | Claude | Pi | Antigravity |
+| --- | --- | --- | --- | --- |
+| `manualReview` | `on-request`，reviewer 为 `user`，沙箱为 `workspace-write` | `default` 权限模式，启用 Bash 沙箱 | 返回 `unsupported` | 启动时传入 `--sandbox`，附着后通过 `session/set_mode` 选 `default` |
+| `autoReview` | `on-request`，reviewer 为 `auto_review`，沙箱为 `workspace-write` | `auto` 权限模式，启用同一 Bash 沙箱 | 返回 `unsupported` | 启动时传入 `--sandbox`，附着后通过 `session/set_mode` 选 `auto` |
+| `fullAccess` | `never` 审批，沙箱为 `danger-full-access` | `bypassPermissions`，关闭 Bash 沙箱 | 使用原生进程权限，隔离范围由宿主确定 | 启动时传入 `--dangerously-skip-permissions` |
 
-Codex 核对原生响应的审批策略、reviewer 和沙箱。Claude 核对原生报告的当前权限模式与有效沙箱配置；两个审批预设均要求沙箱可用、禁止无沙箱命令。选择自动审批后若原生端仍要求人工回答，仍须按该条实时请求处理。Pi 的本地写入及 shell 工具可以通过适配器专属选项逐次审批，这项能力不代表支持两个统一审批预设。工具的展示分类不能授予权限。[交互与回答权限](#交互与回答权限)
+Codex 核对原生响应的审批策略、reviewer 和沙箱。Claude 核对原生报告的当前权限模式与有效沙箱配置；两个审批预设均要求沙箱可用、禁止无沙箱命令。Antigravity 从 `session/new` 或 `session/resume` 的 `modes.availableModes` 核对是否提供 `auto`。缺少该模式时，`autoReview` 请求返回 `unsupported` 并回收本次进程。选择自动审批后若原生端仍要求人工回答，仍须按该条实时请求处理。Pi 的本地写入及 shell 工具可以通过适配器专属选项逐次审批，这项能力不代表支持两个统一审批预设。工具的展示分类不能授予权限。[交互与回答权限](#交互与回答权限)
 
 ## Session
 
@@ -84,8 +86,9 @@ Session 身份在 `Open` 或 `Resume` 返回前确认，此后在本次附着期
 - **Codex** 使用原生 `turn/start`。比较响应的 turn 身份与先前已确认的活动 turn，分别报告并入或新建。明确拒绝并入时保留拒绝证据；响应缺少工作身份或派发结果未知时，报告 `outcome_unknown`。
 - **Claude** 使用 `priority="next"` 和 `shouldQuery=true` 提交用户输入。成功写出报告 `applied_best_effort` 与 `Sent=true`。适配器可保留这次提交作为交互归属与中断的候选，直到原生 idle 清除它。
 - **Pi** 按原生命令响应判定。`started` 表示已启动新工作；`queued` 或 `handled` 证明原生已接纳命令，但具体消费工作仍未知，报告 `applied_best_effort`。未知 disposition 返回 `outcome_unknown`。
+- **Antigravity** 使用 `session/prompt`。帧完整写出后报告 `applied_best_effort` 与 `Sent=true`，原生回复通过事件交付。写出后可在同一 Session 提交后续 prompt，即使前一个 prompt 仍在执行。`Interrupt` 即使在本地撤回了尚未写出的排队 prompt，仍会尽可能发送 `session/cancel` 通知，具体取消动作由底层 Agent 处理；`control_acknowledged` 以 `session/cancel` 通知完整写出为依据。
 
-输入必须是有序且非空的内容块数组。每个块恰好选择 `text`、`image`、`audio`、内嵌 `resource` 或 `resource_link` 中的一种。内嵌资源恰有文本或 Base64 正文之一。适配器在写入前检查整个输入；有任何块不能表达时报告失败。Codex 可表达文本、图片、音频和受支持的链接，Claude 可表达文本、图片、纯文本或 PDF 文档以及受支持的链接。两者拒绝带 annotations 的块。两者对省略 MIME 类型的资源链接均保留其 URI 字面文本。Pi 接纳一个可选的起始文本块及其后的内嵌图片。[内容块合同](values.tsp)
+输入必须是有序且非空的内容块数组。每个块恰好选择 `text`、`image`、`audio`、内嵌 `resource` 或 `resource_link` 中的一种。内嵌资源恰有文本或 Base64 正文之一。适配器在写入前检查整个输入；有任何块不能表达时报告失败。Codex 可表达文本、图片、音频和受支持的链接，Claude 可表达文本、图片、纯文本或 PDF 文档以及受支持的链接。两者拒绝带 annotations 的块。两者对省略 MIME 类型的资源链接均保留其 URI 字面文本。Pi 接纳一个可选的起始文本块及其后的内嵌图片。Antigravity 接纳文本、图片、内嵌资源和无 icons 的资源链接，以文本引用表达链接。[内容块合同](values.tsp)
 
 <a id="context-inject"></a>
 
@@ -121,7 +124,7 @@ Session 身份在 `Open` 或 `Resume` 返回前确认，此后在本次附着期
 
 `Start` 报告 Core 的基础能力；Session 给出本次打开后实际可用的能力快照和 `EffectiveTools`。能力按 `prompt`、`permissions`、`elicitation`、`tools`、`injectEnv`、`workspace`、`trace` 七域表达，Session 快照只能收窄 Core 快照。调用方通过可选的归档、配置或上下文注入操作访问相应能力。缺失的能力或本次原生环境不支持的操作须明确报告。完整的能力分工和 Provider 取值见[Provider 能力矩阵](provider-matrix.md)。
 
-支持 `SetConfig` 的 Session 每次只接收一个 `model` 或 `effort` 更新和一个非空值。重复请求仍须独立派发。回执只表明原生是否接受；调用方需要多项顺序更新时须自行串行提交。Codex 使用 thread settings，须具备相应实验能力。Claude 使用 `set_model` 或在读取当前设置后仅更新 effort 对应项。Pi 的模型更新须有明确 provider；effort 更新后还核对 Pi 报告的实际 thinking level。
+支持 `SetConfig` 的 Session 每次只接收一个 `model` 或 `effort` 更新和一个非空值。重复请求仍须独立派发。回执只表明原生是否接受；调用方需要多项顺序更新时须自行串行提交。Codex 使用 thread settings，须具备相应实验能力。Claude 使用 `set_model` 或在读取当前设置后仅更新 effort 对应项。Pi 的模型更新须有明确 provider；effort 更新后还核对 Pi 报告的实际 thinking level。Antigravity 使用 [ACP 配置选项](session-options.md#模型与-effort)。
 
 ### 恢复并读取历史
 

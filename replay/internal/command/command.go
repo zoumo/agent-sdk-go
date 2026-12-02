@@ -20,7 +20,7 @@ import (
 type IO struct{ In, Out, Err *os.File }
 
 func Execute(ctx context.Context, args []string, streams IO) int {
-	root := New(streams)
+	root := New(streams) //nolint:contextcheck // Cobra propagates ctx via ExecuteContext; RunPeer manages child signal grace periods itself.
 	root.SetArgs(internalArgs(args))
 	err := root.ExecuteContext(ctx)
 	if err == nil {
@@ -100,7 +100,7 @@ func prepareCommand() *cobra.Command {
 		Args:  cobra.NoArgs,
 	}
 	c.Flags().StringVar(&o.FixtureDir, "fixture-dir", "", "new persistent fixture directory")
-	c.Flags().StringVar(&o.Agent, "agent", "", "agent type: codex, claude, or pi")
+	c.Flags().StringVar(&o.Agent, "agent", "", "agent type: antigravity, codex, claude, or pi")
 	c.Flags().StringVar(&o.Case, "case", "", "official case ID")
 	c.Flags().StringVar(&o.Plan, "plan", "", "consumer plan file")
 	c.Flags().StringVar(&o.Recording, "recording", "", "existing recording directory")

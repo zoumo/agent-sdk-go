@@ -19,9 +19,9 @@ type OpenOptions struct {
 	// PermissionPreset selects the approval and sandbox settings for this
 	// operation. Core.Open and Core.Resume use DefaultPermissionPreset when omitted.
 	PermissionPreset PermissionPreset
-	// ProcessEnv is an additive, set-only overlay for the Claude or Pi CLI.
-	// Nil or empty leaves the provider environment unchanged. Empty values
-	// set variables to empty strings. Codex rejects nonempty declarations.
+	// ProcessEnv is an additive, set-only overlay for a supporting provider's
+	// CLI. Nil or empty leaves the provider environment unchanged. Empty
+	// values set variables to empty strings.
 	ProcessEnv map[string]string
 	// ShellEnv adds variables to the Codex shell/unified-exec environment or to
 	// Pi's model-facing bash tool on macOS and Linux. The CLI process keeps

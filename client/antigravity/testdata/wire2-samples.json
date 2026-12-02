@@ -1,0 +1,86 @@
+{
+  "tool_call_update": {
+    "sessionId": "test-session",
+    "update": {
+      "sessionUpdate": "tool_call_update",
+      "toolCallId": "test-tool",
+      "name": "run_command",
+      "args": {
+        "CommandLine": "echo example",
+        "WaitMsBeforeAsync": 1000,
+        "toolSummary": "Sample tool"
+      },
+      "status": "completed",
+      "kind": "execute",
+      "title": "Sample tool",
+      "rawInput": {
+        "CommandLine": "echo example",
+        "WaitMsBeforeAsync": 1000,
+        "toolSummary": "Sample tool"
+      },
+      "rawOutput": {
+        "output": "example",
+        "exit_code": 0
+      },
+      "content": [
+        {
+          "type": "content",
+          "content": {
+            "type": "text",
+            "text": "example"
+          }
+        }
+      ]
+    }
+  },
+  "session/request_permission": {
+    "sessionId": "test-session",
+    "toolCall": {
+      "sessionUpdate": "tool_call",
+      "toolCallId": "test-tool",
+      "name": "run_command",
+      "args": {
+        "CommandLine": "echo example",
+        "WaitMsBeforeAsync": 1000,
+        "toolSummary": "Sample tool"
+      },
+      "status": "pending",
+      "kind": "execute",
+      "title": "Sample tool",
+      "rawInput": {
+        "CommandLine": "echo example",
+        "WaitMsBeforeAsync": 1000,
+        "toolSummary": "Sample tool"
+      }
+    },
+    "options": [
+      {
+        "optionId": "allow",
+        "name": "Allow",
+        "kind": "allow_once"
+      },
+      {
+        "optionId": "deny",
+        "name": "Deny",
+        "kind": "reject_once"
+      }
+    ]
+  },
+  "session/set_config_option": {
+    "configOptions": [
+      {
+        "id": "model",
+        "name": "Model",
+        "category": "model",
+        "type": "select",
+        "currentValue": "model-test",
+        "options": [
+          {
+            "value": "model-test",
+            "name": "Sample model"
+          }
+        ]
+      }
+    ]
+  }
+}

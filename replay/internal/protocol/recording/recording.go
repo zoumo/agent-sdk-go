@@ -72,7 +72,7 @@ func DefaultLimits(provider string) (Limits, error) {
 	switch provider {
 	case "codex":
 		return Limits{8 << 20, 2 << 20, 10000}, nil
-	case "claude", "pi":
+	case "claude", "pi", "antigravity":
 		return Limits{16 << 20, 2 << 20, 10000}, nil
 	default:
 		return Limits{}, fmt.Errorf("unsupported native protocol adapter %q", provider)

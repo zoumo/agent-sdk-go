@@ -155,7 +155,6 @@ func (c *Client) publishSessionsLocked(method string, params json.RawMessage, ra
 		accepted = true
 		event := decodeEvent(method, params)
 		event.Raw = append(json.RawMessage(nil), raw...)
-		event.DecodeError = c.safeError(event.DecodeError)
 		routing := snapshotCompletionRouting(event, identity)
 		s.acceptLocked(Received{Kind: ReceivedEvent, Event: &event, Raw: event.Raw, Params: event.Params, Source: identity, Origin: "live"})
 		for _, parent := range parents {

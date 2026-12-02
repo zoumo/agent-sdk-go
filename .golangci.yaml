@@ -3,6 +3,7 @@ linters:
   default: standard
   enable:
     - bodyclose       # unclosed HTTP response body
+    - contextcheck    # non-inherited contexts and unpropagated context parameters
     - copyloopvar     # loop variable copied unnecessarily
     - dupword         # repeated words in comments/strings
     - errchkjson      # unchecked errors from JSON encode/decode
@@ -34,7 +35,14 @@ linters:
       enable:
         - shadow
       disable:
-        - inline # Go 1.26 compiler inlining diagnostics are not correctness issues.
+        - inline # Compiler inlining diagnostics are not correctness issues.
+    modernize:
+      # Keep these style rewrites separate from the Go toolchain upgrade.
+      disable:
+        - embedlit
+        - errorsastype
+        - reflecttypeassert
+        - stringscut
     misspell:
       locale: US
     staticcheck:
@@ -66,7 +74,16 @@ linters:
       - linters:
         - errcheck
         - unparam
+        - contextcheck
         path: _test.go
+      - linters:
+        - contextcheck
+        path: (^tests/|/tests/|internal/testsupport/)
+      # These tests intentionally exercise deprecated compatibility fields.
+      - linters:
+          - staticcheck
+        path: ^client/(claude/types_compatibility_test\.go|codex/tests/componentintegration/.*_test\.go)$
+        text: 'SA1019: .*\.(EventBuffer|EventQueue|RequestTimeout) is deprecated'
       - linters:
           - govet
         text: declaration of "err" shadows declaration at line
@@ -88,7 +105,9 @@ formatters:
         - default
         - localmodule
     gofumpt:
-      extra-rules: true
+      extra:
+        group-params: true
+        clothe-returns: true
   exclusions:
     generated: lax
     paths:

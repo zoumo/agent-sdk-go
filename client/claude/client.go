@@ -345,7 +345,7 @@ func openInteraction(ctx context.Context, options Options, session *Session) (*i
 			c.mu.Unlock()
 		}
 	}
-	c.start()
+	c.start() //nolint:contextcheck // Control responder loop runs for the client lifetime, not Start ctx.
 	if err := c.startup(ctx); err != nil {
 		return nil, err
 	}

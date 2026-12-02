@@ -76,10 +76,10 @@ func WaitDriver(ctx context.Context, cmd *exec.Cmd, started ...func(int) error) 
 	case <-ctx.Done():
 		_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM)
 		select {
-		case <-done:
+		case <-done: //nolint:errcheck // Cancellation determines the return error.
 		case <-time.After(3 * time.Second):
 			_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
-			<-done
+			<-done //nolint:errcheck // Reap the killed process before returning the cancellation error.
 		}
 		return ctx.Err()
 	}
@@ -138,6 +138,8 @@ func RunPeer(o PeerOptions) (runErr error) {
 	if err := ReadJSON(o.Request, &c); err != nil {
 		return err
 	}
+	// RunPeer owns a grace-period signal shutdown below; canceling exec.CommandContext
+	// immediately on parent signal would SIGKILL the child before it writes evidence.
 	cmd := exec.CommandContext(context.Background(), c.Command, c.Args...)
 	if len(c.Env) > 0 {
 		cmd.Env = os.Environ()

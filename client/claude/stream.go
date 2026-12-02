@@ -101,7 +101,7 @@ func openStreamInteraction(ctx context.Context, options Options, session *Sessio
 			c.mu.Unlock()
 		}
 	}
-	c.start()
+	c.start() //nolint:contextcheck // Control responder loop runs for the client lifetime, not Attach ctx.
 	if err := c.startup(ctx); err != nil {
 		return nil, err
 	}

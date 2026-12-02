@@ -61,6 +61,22 @@ for the default archive location, cleanup, and failure handling.
   evidence, bridge, and cleanup failures. A business pass stays visible even
   when a later protocol or cleanup check fails the run.
 
+## Antigravity ACP
+
+The fixed recording gate uses `agent/antigravity` and `client/antigravity.Attach`
+for cases 001, 010, 011, 013, and 030. Run `mise run sdk:test:system:case --`
+with `-simulation.provider=antigravity` and the full case ID to rerun one case.
+Case 001 uses two connections in one execution and checks that the resumed
+session retains its ACP session ID and conversation context.
+
+The Replay system tests run the independent Node.js driver on the same builtin
+materials. Both paths check business outcomes, full frame consumption, client
+EOF, and cleanup. The captures come from `agy acp` 1.5.20 with a controlled
+loopback backend and the requested model `gemini-4-neon`. The model backend is
+recorded in the material plan. The captures contain ACP session IDs and use
+portable path aliases. Native conversation files are excluded.
+[Install the official driver](../../replay/drivers/README.md#安装-antigravity-driver)
+
 ## Replaying Pi extensions through the unified Go SDK
 
 The fixed recording gate replays official Pi cases through the native Go SDK.

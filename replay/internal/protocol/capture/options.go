@@ -11,23 +11,25 @@ import (
 // Output must not exist. ProxyVersion identifies the caller's capture binary in
 // the provenance manifest; it does not constrain native executable versions.
 type Options struct {
-	Output         string
-	ProcessFile    string
-	CWD            string
-	Env            []string
-	ClearEnv       bool
-	Remote         *ConnectOptions
-	Command        []string
-	OmitNativeArgs bool // Keep Command's arguments out of framework metadata.
-	NativeVersion  string
-	ProxyVersion   string
-	StdinEOFAction string
-	Timeout        time.Duration
-	ProtocolBytes  int64
-	StderrBytes    int64
-	MaxFrames      int64
-	MaxFrameBytes  int64
-	CleanupTimeout time.Duration
+	Output              string
+	ProcessFile         string
+	CWD                 string
+	Env                 []string
+	ClearEnv            bool
+	Remote              *ConnectOptions
+	Command             []string
+	PortableAntigravity bool // Replace local paths in an official Antigravity journal.
+	PathAliases         map[string]string
+	OmitNativeArgs      bool // Keep Command's arguments out of framework metadata.
+	NativeVersion       string
+	ProxyVersion        string
+	StdinEOFAction      string
+	Timeout             time.Duration
+	ProtocolBytes       int64
+	StderrBytes         int64
+	MaxFrames           int64
+	MaxFrameBytes       int64
+	CleanupTimeout      time.Duration
 }
 
 // IO supplies process descriptors so capture can interrupt blocked reads and

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Go 1.26 does not stamp VCS identity when .git is a worktree file.
+# Go can omit VCS identity when .git is a worktree file.
 set -euo pipefail
 source_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)
 if (( $# == 0 )); then

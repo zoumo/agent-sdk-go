@@ -1,0 +1,108 @@
+{
+  "initialize": {
+    "protocolVersion": 1,
+    "agentCapabilities": {
+      "loadSession": true,
+      "load_session": true,
+      "promptCapabilities": {
+        "image": true,
+        "audio": false,
+        "embeddedContext": true
+      },
+      "sessionCapabilities": {
+        "resume": {},
+        "close": {},
+        "load": {},
+        "list": {},
+        "additionalDirectories": {}
+      },
+      "session_capabilities": {
+        "resume": {},
+        "close": {},
+        "load": {},
+        "list": {},
+        "additionalDirectories": {}
+      },
+      "auth": {
+        "logout": {}
+      },
+      "_meta": {
+        "antigravity": {
+          "tier": true,
+          "systemPrompt": {
+            "append": true
+          }
+        }
+      }
+    },
+    "agentInfo": {
+      "name": "Antigravity ACP Server",
+      "version": "1.5.20"
+    },
+    "authMethods": [
+      {
+        "id": "test-auth",
+        "name": "Sample login",
+        "description": "Sample login method"
+      }
+    ]
+  },
+  "session/new": {
+    "sessionId": "test-session",
+    "models": {
+      "currentModelId": "model-test",
+      "availableModels": [
+        {
+          "modelId": "model-test",
+          "name": "Sample model"
+        }
+      ]
+    },
+    "modes": {
+      "currentModeId": "default",
+      "availableModes": [
+        {
+          "id": "default",
+          "name": "Default",
+          "description": "Sample mode"
+        },
+        {
+          "id": "accept-edits",
+          "name": "Accept edits",
+          "description": "Sample mode"
+        },
+        {
+          "id": "plan",
+          "name": "Plan",
+          "description": "Sample mode"
+        }
+      ]
+    },
+    "configOptions": [
+      {
+        "id": "model",
+        "name": "Model",
+        "category": "model",
+        "type": "select",
+        "currentValue": "model-test",
+        "options": [
+          {
+            "value": "model-test",
+            "name": "Sample model"
+          }
+        ]
+      }
+    ]
+  },
+  "session/prompt": {
+    "stopReason": "end_turn",
+    "usage": {
+      "inputTokens": 17,
+      "outputTokens": 4,
+      "cachedReadTokens": 0,
+      "cachedWriteTokens": 0,
+      "thoughtTokens": 0,
+      "totalTokens": 21
+    }
+  }
+}

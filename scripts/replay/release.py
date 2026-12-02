@@ -26,6 +26,7 @@ CODEX = "agent-sdk-testify-codex"
 NPM_DRIVERS = {
     "claude": DRIVERS / "claude/typescript",
     "pi": DRIVERS / "pi/javascript",
+    "antigravity": DRIVERS / "antigravity/javascript",
 }
 TARGETS = {
     "linux-amd64": "x86_64-unknown-linux-gnu",
@@ -135,16 +136,16 @@ def collect(output, inputs, metadata):
         manifest = json.loads((root / "manifest.json").read_text())
         if any(manifest.get(key) != value for key, value in metadata.items()):
             raise SystemExit(f"{target} release metadata differs from checkout")
-        archive, claude, pi = manifest["files"]
+        entries = manifest["files"]
         expected = [archive_name(metadata["toolVersion"], target), *map(package_filename, NPM_DRIVERS.values())]
-        if [entry["path"] for entry in (archive, claude, pi)] != expected or archive["target"] != target.replace("-", "/"):
+        if [entry["path"] for entry in entries] != expected or entries[0]["target"] != target.replace("-", "/"):
             raise SystemExit(f"{target} artifacts do not match the expected filenames and target")
-        for entry in (archive, claude, pi):
+        for entry in entries:
             path = root / entry["path"]
             if digest(path) != entry["sha256"]:
                 raise SystemExit(f"{target} invalid artifact checksum: {path}")
-            # The npm packages are portable. Publish the pair tested by the Linux amd64 job.
-            if entry is archive or target == "linux-amd64":
+            # The npm packages are portable. Publish the packages tested by the Linux amd64 job.
+            if entry is entries[0] or target == "linux-amd64":
                 shutil.copyfile(path, output / path.name)
                 files.append(entry)
     return files

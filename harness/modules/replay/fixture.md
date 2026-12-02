@@ -254,7 +254,7 @@ execution overlay 中产生的宿主状态不会自动提升为新的 material�
 case 身份、输入顺序、required/optional、`live-selected-path`、`planned` 和
 `unsupported` 都是权威数据；人工构造的验证输入不能替代真实使用流程。
 
-`--agent codex|claude|pi` 在 source 能唯一确定时可省略：plan 从自身声明推断，
+`--agent antigravity|codex|claude|pi` 在 source 能唯一确定时可省略：plan 从自身声明推断，
 recording 从 manifest 推断，case 只有在只有一个可用 binding 时才自动选择；存在
 多个 binding 时必须显式给出 `--agent`。显式值与推断值不一致时 prepare 失败。
 

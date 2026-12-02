@@ -1,0 +1,12 @@
+Antigravity ACP Replay driver
+Copyright 2026 the agent-sdk-go contributors
+
+This repository's driver is an independent client for Google Antigravity CLI
+1.5.20, using the Agent Client Protocol v1 JSON-RPC stdio interface documented at
+https://antigravity.google/docs/ide/extensions/acp.
+
+Protocol source: https://github.com/agentclientprotocol/agent-client-protocol
+Schema version 1.35.0, revision 6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a.
+The upstream protocol repository is licensed under Apache-2.0. This driver
+implements the wire messages directly with Node.js standard libraries. The
+distribution includes neither the upstream SDK nor the Google CLI.

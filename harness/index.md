@@ -13,7 +13,7 @@ license: Apache-2.0
 
 * [统一 Agent 的 Core 与 Session](modules/agent/design.md) - 定义 Core 与 Session 的生命周期、显式历史回放、权限预设、输入回执、回答权及与宿主的边界。
 * [统一 Session 配置与提交追踪](modules/agent/session-options.md) - 定义打开、恢复和更新 Session 时的配置合成、原生映射、回执与提交追踪。
-* [Provider 能力矩阵](modules/agent/provider-matrix.md) - 汇总四组能力边界、Codex / Claude / Pi 的稳定能力取值及 Antigravity ACP 的候选评估。
+* [Provider 能力矩阵](modules/agent/provider-matrix.md) - 汇总统一 Agent 四组能力边界及 Codex、Claude、Pi、Antigravity 的能力取值。
 * [统一事件](modules/agent/events.md) - 定义单 Session 实时流、历史回放流的交付、终止、事件身份、内容与工具语义。
 * [Claude 统一适配器](modules/claude/design.md) - 定义 Claude adapter 与原生 Session 之间的身份、实时观察和回答权限边界。
 * [Claude 实时条目身份](modules/claude/item-identity.md) - 说明原生 response、content block 和工具标识如何关联统一流里的增量和完整事件。
@@ -27,6 +27,7 @@ license: Apache-2.0
 * [原生 Session 深模块设计](modules/client/session.md) - 定义原生 Session 的调用方职责、资源与状态归属、权限、事件交付和子 Agent 关系。
 * [原生 Session 的子 Agent 观察与交付](modules/client/child-observation.md) - 定义 Codex 与 Claude 的成员与父级证据、子事件交付策略和覆盖边界。
 * [独立历史查询](modules/client/history-query.md) - 定义 Codex 与 Claude 独立查询历史时的发现范围、metadata 及主会话与子会话内容。
+* [Antigravity ACP 原生协议](modules/antigravity/native-protocol.md) - 定义 Antigravity ACP v1 的协议基线、进程隔离、兼容边界与升级验收。
 * [Claude 原生协议](modules/claude/native-protocol.md) - 定义 stream-json 消息和控制信封的来源、手工维护方式及本地 CLI 兼容范围。
 * [Codex 原生协议](modules/codex/native-protocol.md) - 定义 app-server schema 的来源、可重复生成的范围及逐方法的兼容边界。
 * [Pi 原生协议](modules/pi/native-protocol.md) - 定义 Pi RPC、JSONL 和保存的 Session 格式的基线、手工维护方式及兼容边界。

@@ -2,7 +2,7 @@
 
 <a id="codex-sdk-go"></a>
 
-Use `github.com/zoumo/agent-sdk-go/client/codex` to start or connect to a Codex app-server, and `github.com/zoumo/agent-sdk-go/client/codex/types` for native protocol values (Go 1.26+).
+Use `github.com/zoumo/agent-sdk-go/client/codex` to start or connect to a Codex app-server, and `github.com/zoumo/agent-sdk-go/client/codex/types` for native protocol values (Go 1.27+).
 
 Use the [unified Codex adapter](../../agent/codex/doc.go) for the shared live session API, or `agentcodex.Core.NativeClient()` for same-connection read-only native queries from a unified Core.
 
@@ -158,7 +158,7 @@ Each WebSocket text message carries one JSON envelope. There is no automatic rec
 
 `client/codex/types` depends only on the Go standard library; generated `Optional[T]` preserves omission, null, zero, empty values, and unknown fields. `ApprovalPolicy` (`untrusted`, `on-request`, `never`) replaces deprecated `AskForApprovalValue` aliases. A shared `Client` (`SessionOptions.Client`) backs multiple independent `Session` owners; `Env=nil` inherits the parent environment (set explicitly to isolate `CODEX_HOME`).
 
-Context cancellation cancels only local waiting and never retries automatically. `CallError` reports `NotSent`, `OutcomeUnknown`, or `Responded` with `*RPCError` (reflected bearer tokens are redacted in remote diagnostics). `DefaultLimits()` bounds per-connection resources (8 MiB frames, 32 outbound frames, 128 pending calls/active requests, 32 owners, 4096 request identities, 64 KiB redacted stderr tail, 30s call / 10s write / 2s shutdown). [Error semantics](../../harness/modules/client/session.md#interface-错误语义) · [Event delivery and limits](../../harness/modules/client/session.md#delivery-event-delivery)
+Context cancellation cancels only local waiting and never retries automatically. `CallError` reports `NotSent`, `OutcomeUnknown`, or `Responded` with `*RPCError`, which preserves the server's original error. `DefaultLimits()` bounds per-connection resources (8 MiB frames, 32 outbound frames, 128 pending calls/active requests, 32 owners, 4096 request identities, 64 KiB redacted stderr tail, 30s call / 10s write / 2s shutdown). [Error semantics](../../harness/modules/client/session.md#interface-错误语义) · [Event delivery and limits](../../harness/modules/client/session.md#delivery-event-delivery)
 
 ### Rotate a shared connection before it runs out of request identities
 
@@ -176,7 +176,7 @@ For an interactive local session, run `go run ./client/codex/examples/apiusage /
 
 ## Offline examples
 
-Run from the repository root (synthetic peers only; Go 1.26+):
+Run from the repository root (synthetic peers only; Go 1.27+):
 
 ```sh
 go run ./client/codex/examples/optional-fields-offline

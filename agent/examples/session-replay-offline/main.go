@@ -60,7 +60,7 @@ func run(mode string) (err error) {
 	if err != nil {
 		return err
 	}
-	defer func() { err = errors.Join(err, session.Close(context.Background())) }()
+	defer func() { err = errors.Join(err, session.Close(context.WithoutCancel(ctx))) }()
 	if source := session.ReplaySource(); source.SessionID != session.ID() || source.Scope != agent.HistoryMainSession {
 		return errors.New("unexpected attached history source")
 	}
@@ -155,7 +155,7 @@ func ordinaryResume(ctx context.Context, core agent.Core, options agent.ResumeOp
 	if err != nil {
 		return err
 	}
-	defer func() { err = errors.Join(err, session.Close(context.Background())) }()
+	defer func() { err = errors.Join(err, session.Close(context.WithoutCancel(ctx))) }()
 	stream, err := session.Events()
 	if err != nil {
 		return err

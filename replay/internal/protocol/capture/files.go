@@ -99,6 +99,9 @@ func (j *journal) frame(direction recording.Direction, payload []byte) (int64, e
 	if j.options.MaxFrames > 0 && ordinal > j.options.MaxFrames {
 		return describe(fail("limit", fmt.Errorf("frame limit %d exceeded", j.options.MaxFrames)))
 	}
+	if j.options.PortableAntigravity {
+		payload = j.portablePaths(payload)
+	}
 	value, err := rawjson.Parse(payload)
 	if err != nil {
 		return describe(err)
@@ -156,6 +159,18 @@ func (j *journal) finish(report *recording.TransportReport, identity recording.N
 		if f != nil {
 			runErr = errors.Join(runErr, f.Close())
 		}
+	}
+	if j.options.PortableAntigravity && j.stderr != nil {
+		name := filepath.Join(j.options.Output, "stderr.raw")
+		data, err := os.ReadFile(name)
+		if err == nil {
+			rewritten := j.portablePaths(data)
+			err = os.WriteFile(name, rewritten, 0o600)
+			if err == nil {
+				j.stderrBytes = int64(len(rewritten))
+			}
+		}
+		runErr = errors.Join(runErr, err)
 	}
 	report.Frames, report.ProtocolBytes, report.StderrBytes = j.frames, j.protocolBytes, j.stderrBytes
 	report.Milliseconds = time.Since(j.start).Milliseconds()

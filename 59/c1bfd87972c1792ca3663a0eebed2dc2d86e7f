@@ -1,0 +1,33 @@
+replay/internal/lifecycle/official.go
+  s_826b2f2193234f::t_7cf23941d3d930 156-162
+replay/internal/lifecycle/official_record.go
+  s_826b2f2193234f::t_0e20b7ab8bbea3 1-167
+replay/internal/lifecycle/official_settlement_test.go
+  s_826b2f2193234f::t_510642acbe405d 7,117-168
+replay/internal/lifecycle/publication.go
+  s_826b2f2193234f::t_a1039196323361 27-28,41-44,53-56
+replay/internal/lifecycle/record_transaction.go
+  s_826b2f2193234f::t_4b27d344f41614 190-195,214
+scripts/test-replay.sh
+  s_826b2f2193234f::t_47b1e28facba64 22
+tests/replay/e2e/antigravity_test.go
+  s_826b2f2193234f::t_4b0892343c14e6 4-7,16-141
+tests/replay/e2e/testmain_test.go
+  s_826b2f2193234f::t_fcf28b49027b2f 26-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "59c1bfd87972c1792ca3663a0eebed2dc2d86e7f",
+  "prompts": {},
+  "sessions": {
+    "s_826b2f2193234f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23852-1c89-71d1-8bcc-7dc77526d087",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

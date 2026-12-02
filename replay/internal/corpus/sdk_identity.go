@@ -18,7 +18,9 @@ const (
 func RecordedSDKIdentity(provider, caseID string, sdk tool.Object) bool {
 	if provider == "antigravity" {
 		switch caseID {
-		case "SDK-CASE-001", "SDK-CASE-011", "SDK-CASE-010", "SDK-CASE-013", "SDK-CASE-030":
+		case "SDK-CASE-001", "SDK-CASE-002", "SDK-CASE-003", "SDK-CASE-004",
+			"SDK-CASE-010", "SDK-CASE-011", "SDK-CASE-013", "SDK-CASE-014",
+			"SDK-CASE-015", "SDK-CASE-030":
 			return len(sdk) == 3 && sdk["package"] == "agent-client-protocol" && sdk["version"] == "1.35.0" && sdk["revision"] == "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a"
 		default:
 			return false

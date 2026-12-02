@@ -96,6 +96,19 @@
           "parameters": {
             "type": "object",
             "properties": {
+              "antigravityPromptAttachments": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": ["type"],
+                  "properties": {
+                    "type": {
+                      "enum": ["image", "resource", "text"]
+                    }
+                  }
+                }
+              },
               "setupPrompt": {
                 "type": "string",
                 "minLength": 1

@@ -135,7 +135,7 @@ func (s *session) StartOrSteer(ctx context.Context, input agent.Input) (agent.In
 		default:
 			s.mu.Lock()
 			if s.writing == pending {
-				if pending.write.Withdraw() {
+				if pending.write.Withdraw() || !pending.write.Started() {
 					s.writing = nil
 					delete(s.prompts, pending.id)
 					s.mu.Unlock()

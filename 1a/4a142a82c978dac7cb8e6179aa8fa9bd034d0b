@@ -1,0 +1,35 @@
+tests/simulation/driver/antigravity_workflows.go
+  s_826b2f2193234f::t_e38a77c8eab627 1-216,218-271,273-303
+  s_826b2f2193234f::t_be5e5b1d6dec31 217,272
+replay/drivers/antigravity/javascript/package.json
+  s_826b2f2193234f::t_ff8ee5409f4d42 10
+tests/simulation/driver/antigravity.go
+  s_826b2f2193234f::t_ff8ee5409f4d42 25-28,44-45,139
+  s_826b2f2193234f::t_e38a77c8eab627 51-55,63,66,75-76,102-112,174,283,285
+replay/drivers/antigravity/javascript/workflow-cases.mjs
+  s_826b2f2193234f::t_e38a77c8eab627 1-117
+replay/data/scenarios/bindings/antigravity.json
+  s_826b2f2193234f::t_e38a77c8eab627 20-58
+replay/drivers/antigravity/javascript/peer.mjs
+  s_826b2f2193234f::t_e38a77c8eab627 12-13,48-49,52,54,68,70,75,89,99,118-123,137-140,144
+replay/internal/corpus/sdk_identity.go
+  s_826b2f2193234f::t_ff8ee5409f4d42 22-23
+replay/drivers/antigravity/javascript/cli.mjs
+  s_826b2f2193234f::t_e38a77c8eab627 7,33-34,38-39,83-87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1a4a142a82c978dac7cb8e6179aa8fa9bd034d0b",
+  "prompts": {},
+  "sessions": {
+    "s_826b2f2193234f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23852-1c89-71d1-8bcc-7dc77526d087",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

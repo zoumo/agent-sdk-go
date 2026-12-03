@@ -1,0 +1,51 @@
+replay/internal/builtin/builtin_test.go
+  s_c9a12e3fa1c7b4::t_70309419a7cb5a 17,45,61
+replay/data/scenarios/bindings/pi.json
+  s_c9a12e3fa1c7b4::t_81ecfa87328c0e 424-425,438-439,453-454,468-469,482-483
+tests/simulation/README.md
+  s_c9a12e3fa1c7b4::t_b20ab5db850bda 56-60
+tests/replay/build/test_story_evidence.py
+  s_c9a12e3fa1c7b4::t_70309419a7cb5a 59-60
+replay/data/scenarios/bindings/codex.json
+  s_c9a12e3fa1c7b4::t_81ecfa87328c0e 468-469,482-483,496-497,510-511,524-525
+replay/data/builtin/manifest.json
+  s_c9a12e3fa1c7b4::t_b20ab5db850bda 5,16-19,545,550,556,561,567,572,578,583,1366,1371,1377,1382,1388,1393,1399,1404,1410,1415,2273,2278,2284,2289,2295,2300,2306,2311,2317,2322,2946,2951,2957,2962,2968,2973,2979,2984,2990,2995,3025,3124,3228,3335,3451,3546,3643,3740,3839,3938,4036,4134,4232,4337,4445,4554,4650,4749,4848,4945,5047,5142,5235,5330,5425,5536,5644,5752,5860,5971,6085,6198,6311,6424,6537,6649,6767,6882,7001,7124,7255,7381,7516,7625,7739,7851,7961,8072,8189,8303,8438,8544,8651,8770,8915,9089,9207,9318,9429,9533,9635,9735,9835,9935,10036,10138,10246,10354,10459,10565,10676,10786,10893,11005,11142,11278,11413,11549,11671,11772,11880,11984,12086,12193,12298,12420,12518,12622,12730,12841,12972,13122,13233,13336,13439,13537,13639,13755,13854,13960,14064,14168,14298,14425,14530,14640,14748,14854,14967,15069,15171,15275,15381,15504
+harness/acceptance/validation-cases.md
+  s_c9a12e3fa1c7b4::t_b20ab5db850bda 128,228,232
+replay/data/scenarios/bindings/claude.json
+  s_c9a12e3fa1c7b4::t_81ecfa87328c0e 403-404,417-418,432-433,447-448,461-462
+replay/data/index.json
+  s_c9a12e3fa1c7b4::t_70309419a7cb5a 2728
+  s_c9a12e3fa1c7b4::t_81ecfa87328c0e 2575,2584,2593,2602,2611,2620,2629,2638,2647,2656,2665,2674,2683,2692,2701,2719,2737,2746
+replay/internal/catalog/catalog_test.go
+  s_c9a12e3fa1c7b4::t_70309419a7cb5a 26,33-34,36-46,48-77
+scripts/replay/check-story-evidence.py
+  s_c9a12e3fa1c7b4::t_b20ab5db850bda 241
+replay/README.md
+  s_c9a12e3fa1c7b4::t_b20ab5db850bda 53-56
+replay/internal/official/verify.go
+  s_c9a12e3fa1c7b4::t_c949e8a1650db2 109-113
+replay/internal/catalog/catalog.go
+  s_c9a12e3fa1c7b4::t_c949e8a1650db2 64-88,151-158,176-177
+tests/replay/e2e/prepare_test.go
+  s_c9a12e3fa1c7b4::t_70309419a7cb5a 75-100
+replay/data/scenarios/bindings/antigravity.json
+  s_c9a12e3fa1c7b4::t_81ecfa87328c0e 388-389,403,418-419,432-433
+  s_c9a12e3fa1c7b4::t_70309419a7cb5a 404
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4ae895e085d9694707ce78763a5e6a556e7765c6",
+  "prompts": {},
+  "sessions": {
+    "s_c9a12e3fa1c7b4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23a17-d8e5-73d0-aa29-b7059a07c198",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -133,14 +133,17 @@ func (a *admissionACP) frame(direction string, wire acpObject) {
 	wire["jsonrpc"] = "2.0"
 	a.frames = append(a.frames, acpObject{"direction": direction, "channel": "protocol", "epoch": 1, "elapsedMs": 0, "wire": wire})
 }
+
 func (a *admissionACP) request(method string, params acpObject) int {
 	a.nextID++
 	a.frame("c2s", acpObject{"id": a.nextID, "method": method, "params": params})
 	return a.nextID
 }
+
 func (a *admissionACP) reply(id int, result acpObject) {
 	a.frame("s2c", acpObject{"id": id, "result": result})
 }
+
 func (a *admissionACP) initialize(interactive bool) {
 	params := acpObject{"protocolVersion": 1}
 	if interactive {
@@ -151,6 +154,7 @@ func (a *admissionACP) initialize(interactive bool) {
 	})
 	a.reply(a.request("authenticate", acpObject{"methodId": "gemini-api-key"}), acpObject{})
 }
+
 func (a *admissionACP) open(resume bool, instruction string, server acpObject) {
 	a.initialize(true)
 	method := "session/new"
@@ -170,10 +174,12 @@ func (a *admissionACP) open(resume bool, instruction string, server acpObject) {
 		"sessionId": admissionSession, "configId": "model", "value": admissionModel,
 	}), acpObject{"configOptions": []acpObject{{"id": "model", "name": "Model", "type": "select", "currentValue": admissionModel}}})
 }
+
 func (a *admissionACP) update(kind string, update acpObject) {
 	update["sessionUpdate"] = kind
 	a.frame("s2c", acpObject{"method": "session/update", "params": acpObject{"sessionId": admissionSession, "update": update}})
 }
+
 func (a *admissionACP) prompt(input any, answer string, tool func()) {
 	id := a.request("session/prompt", acpObject{
 		"sessionId": admissionSession, "prompt": []acpObject{{"type": "text", "text": input}},

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 	"github.com/zoumo/agent-sdk-go/replay/internal/corpus"
 )

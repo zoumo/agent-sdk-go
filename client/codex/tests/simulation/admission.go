@@ -214,11 +214,11 @@ func AcceptAdmission(ctx context.Context, mock *mocktest.Session, root, raw stri
 		if resumed.ID() != originalID {
 			return errors.New("ordinary resume returned a different session")
 		}
-		stream, err := resumed.Events()
+		resumedStream, err := resumed.Events()
 		if err != nil {
 			return err
 		}
-		second, err := runAdmissionTurn(ctx, resumed, stream, plan.Prompts[1], false, "", out)
+		second, err := runAdmissionTurn(ctx, resumed, resumedStream, plan.Prompts[1], false, "", out)
 		if err != nil {
 			return err
 		}
@@ -263,7 +263,7 @@ func runAdmissionTurn(ctx context.Context, session agent.Session, stream agent.E
 		return admissionTurn{}, err
 	}
 	if receipt.Submission == "" {
-		return admissionTurn{}, errors.New("Core returned no turn identity")
+		return admissionTurn{}, errors.New("the Core returned no turn identity")
 	}
 	result := admissionTurn{id: receipt.Submission}
 	var observed admissionMCPObservation
@@ -365,8 +365,12 @@ func checkAdmissionHistory(ctx context.Context, core *agentcodex.Core, thread st
 			got = append(got, message{row.TurnID, "assistant", row.Item.AgentMessage.Text})
 		}
 	}
-	want := []message{{first.id, "user", prompts[0]}, {first.id, "assistant", first.text},
-		{second.id, "user", prompts[1]}, {second.id, "assistant", second.text}}
+	want := []message{
+		{first.id, "user", prompts[0]},
+		{first.id, "assistant", first.text},
+		{second.id, "user", prompts[1]},
+		{second.id, "assistant", second.text},
+	}
 	if !slices.Equal(got, want) {
 		return errors.New("saved user and assistant messages differed from live order or contents")
 	}
@@ -400,7 +404,7 @@ func checkAdmissionStop(ctx context.Context, core *agentcodex.Core, session agen
 	}
 	read, err := native.ReadThread(ctx, types.ThreadReadParams{ThreadID: session.ID(), IncludeTurns: types.Some(false)})
 	if err != nil || read.Thread.ID != session.ID() {
-		return errors.Join(err, errors.New("Core connection unavailable after Session Close"))
+		return errors.Join(err, errors.New("the Core connection unavailable after Session Close"))
 	}
 	if err := core.Stop(ctx); err != nil {
 		return err
@@ -418,7 +422,7 @@ func checkAdmissionStop(ctx context.Context, core *agentcodex.Core, session agen
 		}
 	}
 	if writer.closes.Load() != 1 || waits.Load() != 1 {
-		return fmt.Errorf("Core connection released %d times and waited %d times", writer.closes.Load(), waits.Load())
+		return fmt.Errorf("the Core connection released %d times and waited %d times", writer.closes.Load(), waits.Load())
 	}
 	return out.Encode(map[string]any{"sessionClosed": true, "coreResourcesReleasedOnce": true, "postStopRejected": true})
 }

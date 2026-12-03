@@ -62,7 +62,7 @@ func ValidatePiExtensionPlan(plan tool.Object) error {
 	if PiMCPTransport(tool.Str(plan["caseId"])) != "" {
 		builtin := PiMCPBuiltinArgs()
 		if len(args) < len(builtin) || !slices.Equal(args[len(args)-len(builtin):], builtin) {
-			return errors.New("Pi MCP recording does not load the required builtin extensions")
+			return errors.New("pi: MCP recording does not load the required builtin extensions")
 		}
 		args = args[:len(args)-len(builtin)]
 	}

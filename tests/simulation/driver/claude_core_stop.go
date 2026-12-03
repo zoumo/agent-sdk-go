@@ -15,8 +15,10 @@ import (
 	"github.com/zoumo/agent-sdk-go/client/claude"
 )
 
-const claudeCorePeerLog = "SDK_SIMULATION_CLAUDE_CORE_PEER_LOG"
-const claudeCorePeerID = "079b724a-0de5-4afd-9f43-842a0675b041"
+const (
+	claudeCorePeerLog = "SDK_SIMULATION_CLAUDE_CORE_PEER_LOG"
+	claudeCorePeerID  = "079b724a-0de5-4afd-9f43-842a0675b041"
+)
 
 // The frozen 031 wire exercise owns the provider-native closure. This check
 // independently exercises the Go Core against a controlled process: Claude
@@ -46,7 +48,7 @@ func verifyClaudeCoreStop(ctx context.Context, root string) (err error) {
 	}
 	defer func() { err = errors.Join(err, session.Close(ctx)) }()
 	if err := core.Stop(ctx); agent.CodeOf(err) != agent.ErrorFailedPrecondition {
-		return fmt.Errorf("Claude Core Stop with an active session: %w", err)
+		return fmt.Errorf("claude: Core Stop with an active session: %w", err)
 	}
 	if err := session.Close(ctx); err != nil {
 		return err
@@ -71,7 +73,7 @@ func verifyClaudeCoreStop(ctx context.Context, root string) (err error) {
 	}{{"Start", startErr}, {"Open", openErr}, {"Resume", resumeErr}} {
 		var closed *agent.Error
 		if !errors.As(operation.err, &closed) || closed.Code != agent.ErrorClosed || closed.Reason != agent.ErrorReasonCoreStopped {
-			return fmt.Errorf("Claude %s after Core Stop: %v", operation.name, operation.err)
+			return errors.Join(fmt.Errorf("claude: %s did not reject a stopped Core", operation.name), operation.err)
 		}
 	}
 	data, err := os.ReadFile(log)
@@ -79,7 +81,7 @@ func verifyClaudeCoreStop(ctx context.Context, root string) (err error) {
 		return err
 	}
 	if string(data) != "version\nlaunch\neof\n" {
-		return errors.New("Claude Core lifecycle did not close its only native session exactly once")
+		return errors.New("claude: Core lifecycle did not close its only native session exactly once")
 	}
 	return nil
 }
@@ -128,7 +130,7 @@ func claudeCorePeer(in io.Reader, out io.Writer, log string, version bool) (err 
 		}
 	}
 	if err := decoder.Decode(new(json.RawMessage)); err != io.EOF {
-		return fmt.Errorf("controlled Claude session expected client EOF, got %v", err)
+		return errors.Join(errors.New("controlled Claude session expected client EOF"), err)
 	}
 	_, err = fmt.Fprintln(audit, "eof")
 	return err

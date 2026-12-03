@@ -28,7 +28,7 @@ func assertAntigravityCoreStop(ctx context.Context, core agent.Core, opts agent.
 	}{{"start", startErr}, {"open", openErr}, {"resume", resumeErr}} {
 		var stopped *agent.Error
 		if !errors.As(op.err, &stopped) || stopped.Code != agent.ErrorClosed || stopped.Reason != agent.ErrorReasonCoreStopped {
-			return fmt.Errorf("antigravity: %s did not reject a stopped Core: %v", op.name, op.err)
+			return errors.Join(fmt.Errorf("antigravity: %s did not reject a stopped Core", op.name), op.err)
 		}
 	}
 	return nil

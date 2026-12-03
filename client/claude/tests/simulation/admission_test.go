@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"testing"
 	"time"
 
@@ -41,15 +42,13 @@ func TestAdmissionMainHistoryUsesOrderedNativeRows(t *testing.T) {
 	writeAdmissionCapture(t, raw, capture, []string{"--verbose"})
 	// Claude's public local-history query rejects truncated project keys.
 	// Mirror the fixed-material gate's short workspace for this fixture.
-	fixtureRoot, err := os.MkdirTemp("/tmp", "claude-043-")
-	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, os.RemoveAll(fixtureRoot)) })
-	session, err := mocktest.Prepare(fixtureRoot, "claude", []byte(capture), mocktest.Options{})
+	t.Setenv("TMPDIR", "/tmp")
+	session, err := mocktest.Prepare(t.TempDir(), "claude", []byte(capture), mocktest.Options{})
 	require.NoError(t, err)
 	t.Cleanup(func() { verifyMockSession(t, session, "passed") })
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	result, err := runAdmissionPhase(ctx, session, "", admissionPhase{
+	result, err := runAdmissionPhase(ctx, session, admissionPhase{
 		connection: "main", captureDir: raw, prompts: prompts, wantResults: replies,
 	}, json.NewEncoder(io.Discard))
 	require.NoError(t, err)
@@ -64,7 +63,7 @@ func TestAdmissionMainHistoryUsesOrderedNativeRows(t *testing.T) {
 	var transcript []byte
 	var parent any
 	for i, role := range roles {
-		uuid := fmt.Sprint(i)
+		uuid := strconv.Itoa(i)
 		row, err := json.Marshal(map[string]any{
 			"type": role, "uuid": uuid, "parentUuid": parent, "sessionId": id, "cwd": workspace,
 			"message": map[string]string{"role": role, "content": texts[i]},
@@ -118,7 +117,7 @@ func TestAdmissionResumeAndAppendUseNativeClient(t *testing.T) {
 	t.Cleanup(func() { verifyMockSession(t, session, "passed") })
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	got, err := runAdmissionPhase(ctx, session, "", phase, json.NewEncoder(io.Discard))
+	got, err := runAdmissionPhase(ctx, session, phase, json.NewEncoder(io.Discard))
 	require.NoError(t, err)
 	require.Equal(t, id, got.sessionID)
 	require.Equal(t, []string{"WILLOW_RESUME_045"}, got.replies)
@@ -174,7 +173,7 @@ func TestAdmissionExternalMCPObservesToolResult(t *testing.T) {
 			t.Cleanup(func() { verifyMockSession(t, session, "passed") })
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			defer cancel()
-			_, err = runAdmissionPhase(ctx, session, "", phase, json.NewEncoder(io.Discard))
+			_, err = runAdmissionPhase(ctx, session, phase, json.NewEncoder(io.Discard))
 			require.NoError(t, err)
 
 			fake := &admissionTool{name: "mcp__fixture__replay_token", marker: marker}

@@ -3,7 +3,6 @@ package record
 import (
 	"bufio"
 	"context"
-	_ "embed"
 	"errors"
 	"fmt"
 	"os"
@@ -12,6 +11,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	_ "embed"
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 	"github.com/zoumo/agent-sdk-go/replay/internal/corpus"
@@ -43,7 +44,8 @@ func startClaudeMCPFixture(ctx context.Context, root, transport string) (*claude
 		fixture.server = tool.Object{"type": "stdio", "command": node, "args": args}
 		return fixture, nil
 	}
-	cmd := exec.Command(node, args...)
+	// close sends SIGTERM and waits for the fixture, including when ctx is canceled.
+	cmd := exec.CommandContext(context.WithoutCancel(ctx), node, args...)
 	cmd.Dir, cmd.Env = root, []string{}
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
@@ -71,7 +73,7 @@ func startClaudeMCPFixture(ctx context.Context, root, transport string) (*claude
 	case <-ctx.Done():
 	case <-timer.C:
 	}
-	return nil, errors.Join(errors.New("Claude Streamable HTTP fixture did not start"), fixture.close())
+	return nil, errors.Join(errors.New("claude: Streamable HTTP fixture did not start"), fixture.close())
 }
 
 func (f *claudeMCPFixture) close() error {
@@ -89,14 +91,14 @@ func (f *claudeMCPFixture) close() error {
 		return errors.Join(err, result)
 	case <-timer.C:
 		_ = f.process.Process.Kill()
-		return errors.Join(errors.New("Claude Streamable HTTP fixture did not stop cleanly"), <-f.done)
+		return errors.Join(errors.New("claude: Streamable HTTP fixture did not stop cleanly"), <-f.done)
 	}
 }
 
 func (f *claudeMCPFixture) seal(root string) error {
 	var call corpus.ClaudeMCPCall
 	if err := tool.ReadJSON(f.receipt, &call); err != nil {
-		return fmt.Errorf("Claude external MCP fixture did not record exactly one tool call: %w", err)
+		return fmt.Errorf("claude: external MCP fixture did not record exactly one tool call: %w", err)
 	}
 	call.Server = f.server
 	if err := corpus.ValidateClaudeMCPCall(call, f.transport); err != nil {

@@ -20,7 +20,7 @@ func preparePiAdmission(run lifecycle.RecordContext, plan tool.Object) error {
 		return nil
 	}
 	if plan["cliVersion"] != corpus.PiVersion {
-		return errors.New("Pi admission requires the pinned native CLI")
+		return errors.New("pi: admission requires the pinned native CLI")
 	}
 	plan["piAdmission"] = true
 	args := tool.Strings(plan["args"])
@@ -58,7 +58,7 @@ func piAdmissionArgs(run lifecycle.RecordContext, plan tool.Object, args []strin
 	if plan["caseId"] == "SDK-CASE-045" {
 		index := slices.Index(args, "--append-system-prompt")
 		if index < 0 || index+1 >= len(args) {
-			return nil, errors.New("Pi admission Open omitted its appended instruction")
+			return nil, errors.New("pi: admission Open omitted its appended instruction")
 		}
 		args, err = piSystemPromptArgs(run, plan, slices.Delete(args, index, index+2), "resume")
 		if err != nil {
@@ -74,7 +74,7 @@ func piResumeFile(dir, workspace, handoff string) (string, error) {
 		return "", err
 	}
 	if !filepath.IsLocal(continuation.File) || filepath.Base(continuation.File) != continuation.File {
-		return "", errors.New("Pi continuation supplied a nonlocal history filename")
+		return "", errors.New("pi: continuation supplied a nonlocal history filename")
 	}
 	root, err := os.OpenRoot(dir)
 	if err != nil {
@@ -86,14 +86,14 @@ func piResumeFile(dir, workspace, handoff string) (string, error) {
 		return "", err
 	}
 	if !info.Mode().IsRegular() {
-		return "", errors.New("Pi continuation requires a regular saved session")
+		return "", errors.New("pi: continuation requires a regular saved session")
 	}
 	data, err := root.ReadFile(continuation.File)
 	if err != nil {
 		return "", err
 	}
 	if tool.DigestBytes(data) != continuation.SHA256 {
-		return "", errors.New("Pi saved session changed before Resume")
+		return "", errors.New("pi: saved session changed before Resume")
 	}
 	target := "config/sessions/admission/" + continuation.File
 	binding, err := history.Identify("pi", target, data, workspace)
@@ -101,7 +101,7 @@ func piResumeFile(dir, workspace, handoff string) (string, error) {
 		return "", err
 	}
 	if binding.SessionID != continuation.SessionID || binding.Project != workspace {
-		return "", errors.New("Pi saved session identity or workspace differs from main")
+		return "", errors.New("pi: saved session identity or workspace differs from main")
 	}
 	return filepath.Join(dir, continuation.File), nil
 }
@@ -114,7 +114,7 @@ func piSystemPromptArgs(run lifecycle.RecordContext, plan tool.Object, args []st
 	params := tool.Obj(tool.Obj(plan["scenario"])["parameters"])
 	prompt := tool.Str(tool.Obj(params["additionalSystemPrompt"])[phase])
 	if prompt == "" {
-		return nil, errors.New("Pi admission phase lacks its appended instruction")
+		return nil, errors.New("pi: admission phase lacks its appended instruction")
 	}
 	dir := piAdmissionPrivate(run)
 	path := filepath.Join(dir, "pi-system-prompt-"+phase+".txt")

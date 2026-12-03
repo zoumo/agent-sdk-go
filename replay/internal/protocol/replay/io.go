@@ -79,7 +79,7 @@ func RunStreams(ctx context.Context, document *recording.Document, limits record
 	}
 	if resume != nil {
 		if document.Provider != "claude" {
-			return errors.New("Claude resume projection requires Claude protocol")
+			return errors.New("claude: resume projection requires Claude protocol")
 		}
 		a, err := newClaudeResumeAdapter(*resume)
 		if err != nil {

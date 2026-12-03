@@ -32,7 +32,7 @@ var claudeReplayUUID = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-
 func newClaudeResumeAdapter(p ClaudeResumeProjection) (adapter, error) {
 	if !filepath.IsAbs(p.RecordedCWD) || filepath.Clean(p.RecordedCWD) != p.RecordedCWD ||
 		!filepath.IsAbs(p.Workspace) || filepath.Clean(p.Workspace) != p.Workspace || !claudeReplayUUID.MatchString(p.SessionID) {
-		return nil, errors.New("Claude resume projection has invalid sealed identity or workspace")
+		return nil, errors.New("claude: resume projection has invalid sealed identity or workspace")
 	}
 	encoded, err := json.Marshal(p.Workspace)
 	if err != nil {
@@ -53,20 +53,20 @@ func (a *claudeResumeAdapter) client(expected, actual rawjson.Value) (bool, erro
 	case "control_request":
 		if stringMember(member(expected, "request"), "subtype") == "get_status" {
 			if a.statusID != "" || a.recordedID != "" {
-				return false, errors.New("Claude resume must query native status once before its new input")
+				return false, errors.New("claude: resume must query native status once before its new input")
 			}
 			a.statusID = stringMember(expected, "request_id")
 			if a.statusID == "" {
-				return false, errors.New("Claude resume status has no request identity")
+				return false, errors.New("claude: resume status has no request identity")
 			}
 		}
 	case "user":
 		if !a.statusSeen || a.recordedID != "" {
-			return false, errors.New("Claude resume requires one new input after the native status response")
+			return false, errors.New("claude: resume requires one new input after the native status response")
 		}
 		recorded, live := stringMember(expected, "uuid"), stringMember(actual, "uuid")
 		if !claudeReplayUUID.MatchString(recorded) || !claudeReplayUUID.MatchString(live) {
-			return false, errors.New("Claude resume input UUID is missing or invalid")
+			return false, errors.New("claude: resume input UUID is missing or invalid")
 		}
 		// Match every native input field except the per-call UUID allocated by
 		// the new Go caller. Preserve the association in native deliveries.
@@ -170,7 +170,7 @@ func (a *claudeResumeAdapter) projectPromptReferences(frame rawjson.Value) (rawj
 
 func (a *claudeResumeAdapter) complete() error {
 	if !a.statusSeen || a.recordedID == "" {
-		return errors.New("Claude resume replay omitted its native identity or new input")
+		return errors.New("claude: resume replay omitted its native identity or new input")
 	}
 	return a.claudeAdapter.complete()
 }

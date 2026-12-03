@@ -41,7 +41,7 @@ func acceptPiAdmission(ctx context.Context, root, fixtureDir, workspace string, 
 		return "", err
 	}
 	if fixture.AgentType != "pi" || fixture.Tool.Source != replay.ToolSourceEmbedded || fixture.Current == nil {
-		return "", errors.New("Pi admission requires a prepared embedded replay")
+		return "", errors.New("pi: admission requires a prepared embedded replay")
 	}
 	code := strings.TrimPrefix(plan.CaseID, "SDK-CASE-")
 	want := []string{"main"}
@@ -49,7 +49,7 @@ func acceptPiAdmission(ctx context.Context, root, fixtureDir, workspace string, 
 		want = append(want, "probe")
 	}
 	if !slices.Equal(fixture.Current.Connections, want) {
-		return "", errors.New("Pi material declares different connections")
+		return "", errors.New("pi: material declares different connections")
 	}
 	// Starting an embedded mock rebinds the fixture's workspace and TMPDIR
 	// route. The SDK launcher and its handoff files need a stable directory.
@@ -68,7 +68,7 @@ func acceptPiAdmission(ctx context.Context, root, fixtureDir, workspace string, 
 			report, reportErr := fixture.ExecutionReport(id)
 			err = errors.Join(err, reportErr)
 			if reportErr == nil && report.Status != replay.ExecutionStatusPassed {
-				err = errors.Join(err, errors.New("Pi replay did not pass all declared connections"))
+				err = errors.Join(err, errors.New("pi: replay did not pass all declared connections"))
 			}
 		} else {
 			err = errors.Join(err, readErr)
@@ -110,11 +110,11 @@ func (f piAdmissionFlow) run(workspace string) (err error) {
 		wantPrompts = 2
 	}
 	if len(f.plan.Prompts) != wantPrompts {
-		return errors.New("Pi admission input count differs from the case")
+		return errors.New("pi: admission input count differs from the case")
 	}
 	for _, prompt := range f.plan.Prompts {
 		if strings.TrimSpace(prompt) == "" {
-			return errors.New("Pi admission prompt is empty")
+			return errors.New("pi: admission prompt is empty")
 		}
 	}
 	if _, err := f.core.Start(f.ctx); err != nil {
@@ -140,7 +140,7 @@ func (f piAdmissionFlow) run(workspace string) (err error) {
 	}
 	if code == "031" {
 		if err := f.core.Stop(f.ctx); agent.CodeOf(err) != agent.ErrorFailedPrecondition {
-			return errors.New("Pi Core.Stop did not reject a live session")
+			return errors.New("pi: Core.Stop did not reject a live session")
 		}
 	}
 	if code == "005" {
@@ -159,7 +159,7 @@ func (f piAdmissionFlow) run(workspace string) (err error) {
 	switch code {
 	case "031":
 		if _, err := session.StartOrSteer(f.ctx, piInput("unexpected post-close input")); agent.CodeOf(err) != agent.ErrorClosed {
-			return errors.New("Pi closed session did not reject another input")
+			return errors.New("pi: closed session did not reject another input")
 		}
 		return f.stop(session.ID(), open)
 	case "043":
@@ -197,14 +197,14 @@ func (f piAdmissionFlow) sendActive(session agent.Session, stream agent.EventStr
 		case agent.EventAgentMessageChunk:
 			receipt, err := session.StartOrSteer(f.ctx, piInput(f.plan.Prompts[1]))
 			if receipt.Acceptance.Sent == nil || !*receipt.Acceptance.Sent {
-				return errors.Join(errors.New("Pi did not completely send the second input"), err)
+				return errors.Join(errors.New("pi: did not completely send the second input"), err)
 			}
 			return f.output.Encode(map[string]any{"type": "input.sent", "sessionID": session.ID()})
 		case agent.EventSessionError:
-			return errors.New("Pi failed before active input was sent")
+			return errors.New("pi: failed before active input was sent")
 		}
 		if state, ok := event.Payload.(agent.StateUpdatePayload); ok && state.State != nil && *state.State == agent.StateIdle {
-			return errors.New("Pi settled before active input progress")
+			return errors.New("pi: settled before active input progress")
 		}
 	}
 }
@@ -215,7 +215,7 @@ func piBegin(ctx context.Context, session agent.Session, prompt string) error {
 		return err
 	}
 	if receipt.Result != agent.InputAppliedNewWork {
-		return errors.New("Pi input did not start new work")
+		return errors.New("pi: input did not start new work")
 	}
 	return nil
 }
@@ -227,7 +227,7 @@ func (f piAdmissionFlow) close(session agent.Session, stream agent.EventStream) 
 	select {
 	case <-session.Done():
 	default:
-		return errors.New("Pi session is still active after Close")
+		return errors.New("pi: session is still active after Close")
 	}
 	for {
 		_, err := stream.Next(f.ctx)
@@ -253,7 +253,7 @@ func (f piAdmissionFlow) stop(sessionID string, open agent.OpenOptions) error {
 	for _, err := range []error{startErr, openErr, resumeErr} {
 		var failure *agent.Error
 		if !errors.As(err, &failure) || failure.Code != agent.ErrorClosed || failure.Reason != agent.ErrorReasonCoreStopped {
-			return fmt.Errorf("Pi Core accepted work after Stop or returned the wrong failure: %w", err)
+			return fmt.Errorf("pi: Core accepted work after Stop or returned the wrong failure: %w", err)
 		}
 	}
 	return f.output.Encode(map[string]any{"type": "core.stopped", "repeatStop": true, "startOpenResumeRejected": true})
@@ -274,12 +274,12 @@ func (f piAdmissionFlow) savedFile(id string) (data []byte, project string, err 
 			return nil, "", err
 		}
 		if fmt.Sprintf("%x", sha256.Sum256(data)) != binding.SHA256 {
-			return nil, "", errors.New("Pi saved history hash differs")
+			return nil, "", errors.New("pi: saved history hash differs")
 		}
 		project = binding.Project
 	}
 	if data == nil {
-		return nil, "", errors.New("Pi material omits the saved session")
+		return nil, "", errors.New("pi: material omits the saved session")
 	}
 	return data, project, nil
 }
@@ -297,11 +297,14 @@ func (f piAdmissionFlow) stageHistory(id, workspace string) (string, error) {
 	var savedID, savedCwd string
 	if json.Unmarshal(header["id"], &savedID) != nil || json.Unmarshal(header["cwd"], &savedCwd) != nil ||
 		savedID != id || savedCwd != project {
-		return "", errors.New("Pi saved history differs from its bound session")
+		return "", errors.New("pi: saved history differs from its bound session")
 	}
 	if workspace != "" {
 		// Resume runs in the fixture workspace. Rebase only the private copy.
-		header["cwd"], _ = json.Marshal(workspace)
+		header["cwd"], err = json.Marshal(workspace)
+		if err != nil {
+			return "", err
+		}
 		first, err = json.Marshal(header)
 		if err != nil {
 			return "", err
@@ -326,11 +329,11 @@ func (f piAdmissionFlow) checkHistory(id string) error {
 	want := []string{f.plan.Prompts[0], "quartz", f.plan.Prompts[1], "indigo"}
 	roles := []agent.HistoryRole{agent.HistoryRoleUser, agent.HistoryRoleAssistant, agent.HistoryRoleUser, agent.HistoryRoleAssistant}
 	if history.SessionID != id || len(history.Messages) != len(want) {
-		return errors.New("Pi main history is missing messages or changed identity")
+		return errors.New("pi: main history is missing messages or changed identity")
 	}
 	for index, message := range history.Messages {
 		if message.Role != roles[index] || message.Content.Text == nil || message.Content.Text.Text != want[index] {
-			return errors.New("Pi main history differs in order, role or content")
+			return errors.New("pi: main history differs in order, role or content")
 		}
 	}
 	return f.output.Encode(history)
@@ -347,7 +350,7 @@ func (f piAdmissionFlow) resume(code, id string, open agent.OpenOptions) (err er
 	}
 	defer func() { err = errors.Join(err, session.Close(context.WithoutCancel(f.ctx))) }()
 	if session.ID() != id {
-		return errors.New("Pi Resume returned a different native session")
+		return errors.New("pi: Resume returned a different native session")
 	}
 	stream, err := session.Events()
 	if err != nil {
@@ -362,14 +365,14 @@ func (f piAdmissionFlow) resume(code, id string, open agent.OpenOptions) (err er
 		want = "WILLOW_RESUME_045"
 	}
 	if strings.TrimSpace(reply) != want {
-		return errors.New("Pi resumed turn did not use the saved context or appended instruction")
+		return errors.New("pi: resumed turn did not use the saved context or appended instruction")
 	}
 	return f.close(session, stream)
 }
 
 func runPiAdmissionPeer(args []string) (err error) {
 	if len(args) < 3 {
-		return errors.New("Pi replay peer requires fixture, evidence and execution directories")
+		return errors.New("pi: replay peer requires fixture, evidence and execution directories")
 	}
 	fixture, err := replay.Open(args[0])
 	if err != nil {
@@ -384,7 +387,7 @@ func runPiAdmissionPeer(args []string) (err error) {
 	opts := replay.MockAgentOptions{Connection: "main", NativeArgs: []string{"--mode", "rpc"}}
 	if index := slices.Index(native, "--session"); index >= 0 {
 		if index+1 >= len(native) || native[index+1] != filepath.Join(dir, "sessions", "saved.jsonl") {
-			return errors.New("Pi Resume did not select the private saved session")
+			return errors.New("pi: Resume did not select the private saved session")
 		}
 		opts.Connection = "probe"
 		id, err := os.ReadFile(execution)
@@ -393,7 +396,7 @@ func runPiAdmissionPeer(args []string) (err error) {
 		}
 		opts.ExecutionID = string(id)
 	} else if _, err := os.Stat(execution); !errors.Is(err, os.ErrNotExist) {
-		return errors.New("Pi attempted an additional native launch")
+		return errors.New("pi: attempted an additional native launch")
 	}
 	out, err := piPeerOutput(plan, native, opts.Connection, os.Stdout)
 	if err != nil {
@@ -459,13 +462,20 @@ func rebasePiExtensionPath(frame []byte, recorded, actual string) ([]byte, error
 		return frame, nil
 	}
 	for _, command := range response.Data.Commands {
-		if command.Name == "agent-sdk-session-ready" && command.Source == "extension" && command.SourceInfo.Path == recorded {
-			recordedJSON, _ := json.Marshal(recorded)
-			actualJSON, _ := json.Marshal(actual)
-			return bytes.ReplaceAll(frame, recordedJSON, actualJSON), nil
+		if command.Name != "agent-sdk-session-ready" || command.Source != "extension" || command.SourceInfo.Path != recorded {
+			continue
 		}
+		recordedJSON, err := json.Marshal(recorded)
+		if err != nil {
+			return nil, err
+		}
+		actualJSON, err := json.Marshal(actual)
+		if err != nil {
+			return nil, err
+		}
+		return bytes.ReplaceAll(frame, recordedJSON, actualJSON), nil
 	}
-	return nil, errors.New("Pi replay did not report the sealed extension path")
+	return nil, errors.New("pi: replay did not report the sealed extension path")
 }
 
 func piPeerOutput(plan piAdmissionPlan, native []string, connection string, out io.WriteCloser) (io.WriteCloser, error) {
@@ -476,11 +486,11 @@ func piPeerOutput(plan piAdmissionPlan, native []string, connection string, out 
 		}
 		index := slices.Index(native, "--append-system-prompt")
 		if index < 0 || index+1 >= len(native) || prompt == "" {
-			return nil, errors.New("Pi SDK omitted the appended instruction")
+			return nil, errors.New("pi: SDK omitted the appended instruction")
 		}
 		value, err := os.ReadFile(native[index+1])
 		if err != nil || string(value) != prompt {
-			return nil, errors.New("Pi SDK did not send the phase-specific appended instruction")
+			return nil, errors.New("pi: SDK did not send the phase-specific appended instruction")
 		}
 	}
 	code := strings.TrimPrefix(plan.CaseID, "SDK-CASE-")
@@ -490,20 +500,20 @@ func piPeerOutput(plan piAdmissionPlan, native []string, connection string, out 
 	}
 	index := slices.Index(native, "-e")
 	if index < 0 || index+1 >= len(native) || len(plan.Args) == 0 {
-		return nil, errors.New("Pi SDK did not load its configured session extension")
+		return nil, errors.New("pi: SDK did not load its configured session extension")
 	}
 	actual := native[index+1]
 	var recorded string
 	for index, arg := range plan.Args[:len(plan.Args)-1] {
 		if arg == "-e" && filepath.Base(plan.Args[index+1]) == "session.ts" {
 			if recorded != "" {
-				return nil, errors.New("Pi replay has more than one recorded session extension")
+				return nil, errors.New("pi: replay has more than one recorded session extension")
 			}
 			recorded = plan.Args[index+1]
 		}
 	}
 	if !filepath.IsAbs(recorded) || filepath.Base(recorded) != "session.ts" || !filepath.IsAbs(actual) {
-		return nil, errors.New("Pi replay extension path binding is invalid")
+		return nil, errors.New("pi: replay extension path binding is invalid")
 	}
 	var config struct {
 		ToolApproval bool
@@ -519,17 +529,17 @@ func piPeerOutput(plan piAdmissionPlan, native []string, connection string, out 
 		return nil, err
 	}
 	if approves && !config.ToolApproval {
-		return nil, errors.New("Pi SDK did not enable ToolApproval")
+		return nil, errors.New("pi: SDK did not enable ToolApproval")
 	}
 	if !approves {
 		if len(config.MCPServers) != 1 || config.MCPServers[0].Name != "fixture" ||
 			!slices.Contains(native, "builtin:mcp") {
-			return nil, errors.New("Pi SDK did not configure the external MCP tool")
+			return nil, errors.New("pi: SDK did not configure the external MCP tool")
 		}
 		transport := config.MCPServers[0].Config
 		if (code == "046" && (transport.Type != "stdio" || transport.Command != "/bin/false" || !slices.Equal(transport.Args, []string{"replay_token"}))) ||
 			(code == "047" && (transport.Type != "http" || transport.URL != "http://127.0.0.1:1/mcp")) {
-			return nil, errors.New("Pi SDK MCP transport differs from the selected case")
+			return nil, errors.New("pi: SDK MCP transport differs from the selected case")
 		}
 	}
 	return piPeerWriter{WriteCloser: out, recorded: recorded, actual: actual}, nil

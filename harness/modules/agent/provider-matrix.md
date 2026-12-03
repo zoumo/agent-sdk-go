@@ -12,6 +12,21 @@ generated: { by: "codex/gpt-6", at: "2026-12-01T16:57:50Z" }
 
 Antigravity 的取值基于 [Antigravity ACP 原生协议](../antigravity/native-protocol.md)规定的 ACP v1 兼容范围。
 
+## Replay 验收证据
+
+Replay [共同验收目录](../../acceptance/validation-cases.md#验证-case)含 61 个 case，分为 18 个准入 case、43 个能力 case，覆盖八类行为。
+Codex、Claude、Pi 和 Antigravity 按同一套准入 case 验收。各 provider 的能力证据按 case 记录在当期固定录制门禁的 `coverage.json`。
+
+| 报告状态 | 证据条件 |
+| --- | --- |
+| `supported` | 已声明执行路径，精确材料通过官方验证并采用，当期 Go SDK 仿真、严格回放和清理均通过。 |
+| `unverified` | 已声明执行路径，现有证据不足以得出通过结论。 |
+| `unsupported` | provider 绑定记录原生不支持的原因。 |
+| `planned` | provider 绑定记录尚待实现的执行路径。 |
+| `failed` | 材料、验证、仿真或清理检查失败。 |
+
+下文 A/B/C/D 组记录统一 SDK 接口和原生行为。对应 case 的通过范围以当期 Replay 报告为准。
+
 ## 能力分组与失败语义
 
 ### A 组：基础与运行时能力

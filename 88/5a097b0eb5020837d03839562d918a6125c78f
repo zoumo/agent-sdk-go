@@ -1,0 +1,20 @@
+harness/acceptance/validation-cases.md
+  s_61e259b21ae9aa::t_6b62d3ea74023f 25,36-37,52-54,56,58-59,67
+  s_61e259b21ae9aa::t_1e94cdc3d4d83e 60,63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "885a097b0eb5020837d03839562d918a6125c78f",
+  "prompts": {},
+  "sessions": {
+    "s_61e259b21ae9aa": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23a0c-1e2b-7580-8e8c-36c5ee3aef5b",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

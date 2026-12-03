@@ -140,6 +140,16 @@ Session 身份在 `Open` 或 `Resume` 返回前确认，此后在本次附着期
 
 完成事件的 `ReplayCompletedPayload` 记录验证方法和原生证据。游标、稳定 ID 和重复读取提供的是各适配器的穷尽证据。宿主负责保管恢复材料并处理失败前已读取的内容。录制或模拟原生协议交互使用独立的 [Replay 测试工具](../replay/design.md)。
 
+### 读取主会话消息
+
+`HistoryReader.ReadMainHistory` 接受已知主会话的原生 ID 和绝对工作目录。调用方可以提供原生进程的环境覆盖，以访问原来的会话存储。Core 必须已启动。SDK 负责释放读取所用的资源，清理完成前 Core 拒绝 `Stop`。返回值只包含读取结果，没有实时附着或旧交互的回答权限。
+
+Antigravity 在独立 ACP 连接发送 `session/load`。读取请求不提交新输入、不启动模型执行，也不配置外部 MCP。SDK 按原生顺序返回请求与对应响应之间的用户和助手内容块。每个更新的 Session ID 必须与请求一致。响应可以省略 Session ID，返回时也必须一致。成功响应没有消息更新时，返回空列表。
+
+Antigravity 按 ACP 原有的分块交付。结果报告缺少完整消息边界、原生记录 ID、父链、游标及分页。响应只界定这次观察的结束。读取不产生 `ReplaySource` 或 `ReplayCompletedPayload`。
+
+身份冲突、意外的原生反向请求、无效内容、读取超限、请求失败、取消及清理失败都返回错误。SDK 关闭本次 ACP 客户端，错误时不交付部分结果。取消返回调用上下文的错误，清理失败也保留其诊断。
+
 ### 独立的原生历史查询
 
 原生历史保留各自的身份和顺序。Codex 按 thread、turn、item 分页，Claude 按保存作用域读取 transcript 与父链，Pi 按记录顺序及分支读取保存文件。查询这些材料不创建实时 Session，不获得事件订阅或回答权限。借用 Codex Core 连接的查询只在 Core 已启动且未停止时可用，借用者限于查看服务信息和读取 thread、turn、item，由 Core 负责关闭连接。

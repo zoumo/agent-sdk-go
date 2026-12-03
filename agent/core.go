@@ -23,7 +23,7 @@ type Core interface {
 	Resume(ctx context.Context, options ResumeOptions) (Session, error)
 
 	// Stop releases only resources owned by this Core. It rejects the call
-	// while any Open or Resume is in flight or any session remains open. Once
+	// while a session is open or a Core operation uses its resources. Once
 	// admitted, Stop is terminal even if release fails: it releases at most
 	// once, caches the release result, and prevents later Start, Open, or Resume.
 	// Repeating Stop returns the same cached result.

@@ -2707,7 +2707,7 @@
       "requirement": "required",
       "storyId": "SDK-US-008",
       "verification": "unverified",
-      "verificationReason": "ACP session/load 尚未接入统一主历史读取入口。本 case 缺少官方验证材料。"
+      "verificationReason": "统一 SDK 已通过 ACP session/load 读取主会话消息。本 case 缺少适用的官方主会话历史录制及公开接口严格回放证据。"
     },
     {
       "adoption": "missing",

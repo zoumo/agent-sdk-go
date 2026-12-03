@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sourceRevision": "44dbedd0bb5d8d5676ee1e6c634925599686b9c6",
   "scope": "local technical candidates; public release not authorized",
-  "indexSHA256": "ba4233769aededc95a2b1a172c21521fa0cb7c84e96958e6fb7bc7685cd53df7",
+  "indexSHA256": "77db52bad3ca48f480ca4ed66486fbe2fa9aad011364834e013dd5d6419d9ce3",
   "catalog": {
     "SDK-US-001.json": "d97681114f88308b0b811704fa61fa971fe5cf7562fd4ef8810b7a42754590a9",
     "SDK-US-002.json": "5aca4f4b2489c9a47bbd04c0bc4b8bcd49d8437ccd7017d81097705743a96745",
@@ -13,7 +13,7 @@
     "SDK-US-007.json": "20979b41b1ce366e80d6a25186a85a5610598f4fa0460f884d9795ba6420dceb",
     "SDK-US-008.json": "aeabc35e26a60a23cfddcf550d8c65b0fba65bb7c2c7070d6749c84be08cff8c",
     "bindings.schema.json": "ea3ff93bf8ca43e36335ff8280bc86ff14d8beab18701455d66475fabc0cc1af",
-    "bindings/antigravity.json": "cf4153f095f8fc497a8854244cba032aa33015acfe3dc464ca56729279030713",
+    "bindings/antigravity.json": "3a77101ac06206bdee5151257d76c927ab31a2e6fc384fce46b1976b0f18af30",
     "bindings/claude.json": "5e9dce604e43903826d889c46a574760070b6cf1bfd8a434a3bc58c2ca85da6e",
     "bindings/codex.json": "aea4ac141046c5f726147d09b72829eed0be113570d1bfb8ea635d3c320f454e",
     "bindings/pi.json": "607e795f915d23554e19b37a33e227561cb24f39e7ad945908102b62c80dab47",
@@ -531,12 +531,12 @@
       "adoption": "missing",
       "available": false,
       "caseId": "SDK-CASE-043",
-      "missingReason": "ACP session/load 尚未接入统一主历史读取入口。本 case 缺少官方验证材料。",
+      "missingReason": "统一 SDK 已通过 ACP session/load 读取主会话消息。本 case 缺少适用的官方主会话历史录制及公开接口严格回放证据。",
       "provider": "antigravity",
       "requirement": "required",
       "storyId": "SDK-US-008",
       "verification": "unverified",
-      "verificationReason": "ACP session/load 尚未接入统一主历史读取入口。本 case 缺少官方验证材料。"
+      "verificationReason": "统一 SDK 已通过 ACP session/load 读取主会话消息。本 case 缺少适用的官方主会话历史录制及公开接口严格回放证据。"
     },
     {
       "adoption": "missing",
@@ -3022,7 +3022,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "d97681114f88308b0b811704fa61fa971fe5cf7562fd4ef8810b7a42754590a9",
-        "bindings/antigravity.json": "cf4153f095f8fc497a8854244cba032aa33015acfe3dc464ca56729279030713"
+        "bindings/antigravity.json": "3a77101ac06206bdee5151257d76c927ab31a2e6fc384fce46b1976b0f18af30"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -3121,7 +3121,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "d97681114f88308b0b811704fa61fa971fe5cf7562fd4ef8810b7a42754590a9",
-        "bindings/antigravity.json": "cf4153f095f8fc497a8854244cba032aa33015acfe3dc464ca56729279030713"
+        "bindings/antigravity.json": "3a77101ac06206bdee5151257d76c927ab31a2e6fc384fce46b1976b0f18af30"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -3225,7 +3225,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "d97681114f88308b0b811704fa61fa971fe5cf7562fd4ef8810b7a42754590a9",
-        "bindings/antigravity.json": "cf4153f095f8fc497a8854244cba032aa33015acfe3dc464ca56729279030713"
+        "bindings/antigravity.json": "3a77101ac06206bdee5151257d76c927ab31a2e6fc384fce46b1976b0f18af30"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -3332,7 +3332,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "d97681114f88308b0b811704fa61fa971fe5cf7562fd4ef8810b7a42754590a9",
-        "bindings/antigravity.json": "cf4153f095f8fc497a8854244cba032aa33015acfe3dc464ca56729279030713"
+        "bindings/antigravity.json": "3a77101ac06206bdee5151257d76c927ab31a2e6fc384fce46b1976b0f18af30"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -3448,7 +3448,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "d97681114f88308b0b811704fa61fa971fe5cf7562fd4ef8810b7a42754590a9",
-        "bindings/antigravity.json": "cf4153f095f8fc497a8854244cba032aa33015acfe3dc464ca56729279030713"
+        "bindings/antigravity.json": "3a77101ac06206bdee5151257d76c927ab31a2e6fc384fce46b1976b0f18af30"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -3543,7 +3543,7 @@
       },
       "contracts": {
         "SDK-US-002.json": "5aca4f4b2489c9a47bbd04c0bc4b8bcd49d8437ccd7017d81097705743a96745",
-        "bindings/antigravity.json": "cf4153f095f8fc497a8854244cba032aa33015acfe3dc464ca56729279030713"
+        "bindings/antigravity.json": "3a77101ac06206bdee5151257d76c927ab31a2e6fc384fce46b1976b0f18af30"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -3640,7 +3640,7 @@
       },
       "contracts": {
         "SDK-US-002.json": "5aca4f4b2489c9a47bbd04c0bc4b8bcd49d8437ccd7017d81097705743a96745",
-        "bindings/antigravity.json": "cf4153f095f8fc497a8854244cba032aa33015acfe3dc464ca56729279030713"
+        "bindings/antigravity.json": "3a77101ac06206bdee5151257d76c927ab31a2e6fc384fce46b1976b0f18af30"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -3737,7 +3737,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "78103f68a75181e45741cd6c6fa54686604359ce678281c3dae493a39a48271f",
-        "bindings/antigravity.json": "cf4153f095f8fc497a8854244cba032aa33015acfe3dc464ca56729279030713"
+        "bindings/antigravity.json": "3a77101ac06206bdee5151257d76c927ab31a2e6fc384fce46b1976b0f18af30"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -3836,7 +3836,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "78103f68a75181e45741cd6c6fa54686604359ce678281c3dae493a39a48271f",
-        "bindings/antigravity.json": "cf4153f095f8fc497a8854244cba032aa33015acfe3dc464ca56729279030713"
+        "bindings/antigravity.json": "3a77101ac06206bdee5151257d76c927ab31a2e6fc384fce46b1976b0f18af30"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -3935,7 +3935,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "78103f68a75181e45741cd6c6fa54686604359ce678281c3dae493a39a48271f",
-        "bindings/antigravity.json": "cf4153f095f8fc497a8854244cba032aa33015acfe3dc464ca56729279030713"
+        "bindings/antigravity.json": "3a77101ac06206bdee5151257d76c927ab31a2e6fc384fce46b1976b0f18af30"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4033,7 +4033,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "78103f68a75181e45741cd6c6fa54686604359ce678281c3dae493a39a48271f",
-        "bindings/antigravity.json": "cf4153f095f8fc497a8854244cba032aa33015acfe3dc464ca56729279030713"
+        "bindings/antigravity.json": "3a77101ac06206bdee5151257d76c927ab31a2e6fc384fce46b1976b0f18af30"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4131,7 +4131,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "78103f68a75181e45741cd6c6fa54686604359ce678281c3dae493a39a48271f",
-        "bindings/antigravity.json": "cf4153f095f8fc497a8854244cba032aa33015acfe3dc464ca56729279030713"
+        "bindings/antigravity.json": "3a77101ac06206bdee5151257d76c927ab31a2e6fc384fce46b1976b0f18af30"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4229,7 +4229,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "f96636443e46dec05d5c9df722694fa72c5190fb00905031145947a96e8cac93",
-        "bindings/antigravity.json": "cf4153f095f8fc497a8854244cba032aa33015acfe3dc464ca56729279030713"
+        "bindings/antigravity.json": "3a77101ac06206bdee5151257d76c927ab31a2e6fc384fce46b1976b0f18af30"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4334,7 +4334,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "f96636443e46dec05d5c9df722694fa72c5190fb00905031145947a96e8cac93",
-        "bindings/antigravity.json": "cf4153f095f8fc497a8854244cba032aa33015acfe3dc464ca56729279030713"
+        "bindings/antigravity.json": "3a77101ac06206bdee5151257d76c927ab31a2e6fc384fce46b1976b0f18af30"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4442,7 +4442,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "f96636443e46dec05d5c9df722694fa72c5190fb00905031145947a96e8cac93",
-        "bindings/antigravity.json": "cf4153f095f8fc497a8854244cba032aa33015acfe3dc464ca56729279030713"
+        "bindings/antigravity.json": "3a77101ac06206bdee5151257d76c927ab31a2e6fc384fce46b1976b0f18af30"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4551,7 +4551,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "934a57bc6a840678755438e1cc03027f875c179a066bea7fc9cd4d34abc1d399",
-        "bindings/antigravity.json": "cf4153f095f8fc497a8854244cba032aa33015acfe3dc464ca56729279030713"
+        "bindings/antigravity.json": "3a77101ac06206bdee5151257d76c927ab31a2e6fc384fce46b1976b0f18af30"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4647,7 +4647,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "934a57bc6a840678755438e1cc03027f875c179a066bea7fc9cd4d34abc1d399",
-        "bindings/antigravity.json": "cf4153f095f8fc497a8854244cba032aa33015acfe3dc464ca56729279030713"
+        "bindings/antigravity.json": "3a77101ac06206bdee5151257d76c927ab31a2e6fc384fce46b1976b0f18af30"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4746,7 +4746,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "934a57bc6a840678755438e1cc03027f875c179a066bea7fc9cd4d34abc1d399",
-        "bindings/antigravity.json": "cf4153f095f8fc497a8854244cba032aa33015acfe3dc464ca56729279030713"
+        "bindings/antigravity.json": "3a77101ac06206bdee5151257d76c927ab31a2e6fc384fce46b1976b0f18af30"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4845,7 +4845,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "934a57bc6a840678755438e1cc03027f875c179a066bea7fc9cd4d34abc1d399",
-        "bindings/antigravity.json": "cf4153f095f8fc497a8854244cba032aa33015acfe3dc464ca56729279030713"
+        "bindings/antigravity.json": "3a77101ac06206bdee5151257d76c927ab31a2e6fc384fce46b1976b0f18af30"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4942,7 +4942,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "934a57bc6a840678755438e1cc03027f875c179a066bea7fc9cd4d34abc1d399",
-        "bindings/antigravity.json": "cf4153f095f8fc497a8854244cba032aa33015acfe3dc464ca56729279030713"
+        "bindings/antigravity.json": "3a77101ac06206bdee5151257d76c927ab31a2e6fc384fce46b1976b0f18af30"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5044,7 +5044,7 @@
       },
       "contracts": {
         "SDK-US-007.json": "20979b41b1ce366e80d6a25186a85a5610598f4fa0460f884d9795ba6420dceb",
-        "bindings/antigravity.json": "cf4153f095f8fc497a8854244cba032aa33015acfe3dc464ca56729279030713"
+        "bindings/antigravity.json": "3a77101ac06206bdee5151257d76c927ab31a2e6fc384fce46b1976b0f18af30"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5139,7 +5139,7 @@
       },
       "contracts": {
         "SDK-US-007.json": "20979b41b1ce366e80d6a25186a85a5610598f4fa0460f884d9795ba6420dceb",
-        "bindings/antigravity.json": "cf4153f095f8fc497a8854244cba032aa33015acfe3dc464ca56729279030713"
+        "bindings/antigravity.json": "3a77101ac06206bdee5151257d76c927ab31a2e6fc384fce46b1976b0f18af30"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5232,7 +5232,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "78103f68a75181e45741cd6c6fa54686604359ce678281c3dae493a39a48271f",
-        "bindings/antigravity.json": "cf4153f095f8fc497a8854244cba032aa33015acfe3dc464ca56729279030713"
+        "bindings/antigravity.json": "3a77101ac06206bdee5151257d76c927ab31a2e6fc384fce46b1976b0f18af30"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5327,7 +5327,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "78103f68a75181e45741cd6c6fa54686604359ce678281c3dae493a39a48271f",
-        "bindings/antigravity.json": "cf4153f095f8fc497a8854244cba032aa33015acfe3dc464ca56729279030713"
+        "bindings/antigravity.json": "3a77101ac06206bdee5151257d76c927ab31a2e6fc384fce46b1976b0f18af30"
       },
       "officialSDK": {
         "package": "agent-client-protocol",

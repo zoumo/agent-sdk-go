@@ -1,0 +1,19 @@
+replay/internal/catalog/behavior_claude.go
+  s_aefd4fba4e58a3::t_22176b7875c478 23,49-50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b3c9546ba354c986f0f97c3f5520ca81c037972e",
+  "prompts": {},
+  "sessions": {
+    "s_aefd4fba4e58a3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23b6f-5243-7df2-ac35-530eaac6e0fd",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

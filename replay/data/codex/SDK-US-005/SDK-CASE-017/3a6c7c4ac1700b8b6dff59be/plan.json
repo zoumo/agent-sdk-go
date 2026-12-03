@@ -1,0 +1,107 @@
+{
+  "args": [
+    "app-server",
+    "--listen",
+    "stdio://",
+    "-c",
+    "features.default_mode_request_user_input=true",
+    "-c",
+    "agents.enabled=true",
+    "-c",
+    "features.multi_agent=true",
+    "-c",
+    "agents.max_depth=2",
+    "-c",
+    "project_root_markers=[]",
+    "-c",
+    "project_doc_max_bytes=0"
+  ],
+  "behavior": {
+    "case": "delegation.trace-nested-children",
+    "provider": "codex",
+    "legacyCase": "SDK-CASE-017",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "65c66cd1fa5eb85a075d78354f00e7b870c3cb35b1f759d8f52122d3f1d1057e"
+  },
+  "case": {
+    "id": "SDK-CASE-017",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "观察嵌套子 Agent 的实际父子关系。",
+    "storyId": "SDK-US-005"
+  },
+  "caseId": "SDK-CASE-017",
+  "cliSHA256": "0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+  "cliVersion": "codex-cli 0.172.0",
+  "driverProfile": "topology",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "01a23c90-4533-7f51-81cf-9e9db67db6d3",
+      "project": "/Users/jim/.worktrees/agent-sdk-go/sdk-behavior-catalog/integration-tickets/18-codex-0172-compatibility/.artifacts/codex-0172/batch/SDK-CASE-017/runtime/routes/record/workspace",
+      "nativeTarget": "config/sessions/2026/12/03/rollout-2026-12-03T23-40-17-01a23c90-4533-7f51-81cf-9e9db67db6d3.jsonl",
+      "source": "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-40-17-01a23c90-4533-7f51-81cf-9e9db67db6d3.jsonl",
+      "sha256": "3b5d692dbb54f3046a206f8f2ad85ffc04f32e2c24268848d36d16d0da85e78d"
+    },
+    {
+      "role": "runtime",
+      "sessionId": "01a23c90-718b-7db3-9347-492f03eb7411",
+      "parentSessionId": "01a23c90-4533-7f51-81cf-9e9db67db6d3",
+      "childSessionId": "01a23c90-718b-7db3-9347-492f03eb7411",
+      "project": "/Users/jim/.worktrees/agent-sdk-go/sdk-behavior-catalog/integration-tickets/18-codex-0172-compatibility/.artifacts/codex-0172/batch/SDK-CASE-017/runtime/routes/record/workspace",
+      "nativeTarget": "config/sessions/2026/12/03/rollout-2026-12-03T23-40-28-01a23c90-718b-7db3-9347-492f03eb7411.jsonl",
+      "source": "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-40-28-01a23c90-718b-7db3-9347-492f03eb7411.jsonl",
+      "sha256": "ac5b62f7b349ade80226c19caa0c53d260322d9341a8fa98170979a8627ca0d5"
+    },
+    {
+      "role": "runtime",
+      "sessionId": "01a23c90-84aa-7273-84ba-804eb5e6fe9a",
+      "parentSessionId": "01a23c90-718b-7db3-9347-492f03eb7411",
+      "childSessionId": "01a23c90-84aa-7273-84ba-804eb5e6fe9a",
+      "project": "/Users/jim/.worktrees/agent-sdk-go/sdk-behavior-catalog/integration-tickets/18-codex-0172-compatibility/.artifacts/codex-0172/batch/SDK-CASE-017/runtime/routes/record/workspace",
+      "nativeTarget": "config/sessions/2026/12/03/rollout-2026-12-03T23-40-33-01a23c90-84aa-7273-84ba-804eb5e6fe9a.jsonl",
+      "source": "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-40-33-01a23c90-84aa-7273-84ba-804eb5e6fe9a.jsonl",
+      "sha256": "9558b47b65d0967d0410ee5a4aeb7b2fbb21d6771e8e1ccb330c77ac026c525b"
+    }
+  ],
+  "model": "auto/deepseek-v4.1-flash-1017",
+  "project": "/Users/jim/.worktrees/agent-sdk-go/sdk-behavior-catalog/integration-tickets/18-codex-0172-compatibility/.artifacts/codex-0172/batch/SDK-CASE-017/runtime/routes/record/workspace",
+  "prompts": [
+    "Use spawn_agent to create one child. Tell that child to use spawn_agent to create exactly one grandchild which replies SYNTHETIC_GRANDCHILD. Have the child wait for its grandchild then report its output. Wait for your child. Use no tools except spawn_agent and wait, and do not read or write files or use network."
+  ],
+  "provider": "codex",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-017",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "观察嵌套子 Agent 的实际父子关系。",
+      "storyId": "SDK-US-005"
+    },
+    "caseId": "SDK-CASE-017",
+    "configuration": {},
+    "driverProfile": "topology",
+    "files": {},
+    "mode": "live-selected-path",
+    "parameters": {
+      "topology": "nested"
+    },
+    "prompts": [
+      "Use spawn_agent to create one child. Tell that child to use spawn_agent to create exactly one grandchild which replies SYNTHETIC_GRANDCHILD. Have the child wait for its grandchild then report its output. Wait for your child. Use no tools except spawn_agent and wait, and do not read or write files or use network."
+    ],
+    "provider": "codex",
+    "reason": "",
+    "requiredRequests": [],
+    "storyId": "SDK-US-005"
+  },
+  "sourcePlanSHA256": "e0adad04ce9f6f5a3e55cf283351648ab2f47e72d17ad2bd646e7524fbf497df",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-005",
+  "storyId": "SDK-US-005"
+}

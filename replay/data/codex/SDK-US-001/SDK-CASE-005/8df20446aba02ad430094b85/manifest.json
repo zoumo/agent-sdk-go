@@ -1,0 +1,45 @@
+{
+  "captureStatus": "complete",
+  "credentialScan": "pass",
+  "files": {
+    "official-origin.json": "684ec6c6d4b33d16127d55e56b93c5a7a3fc894c863213093f8b930959fe9f0c",
+    "origin/main.json": "113ac28b8b8f09849401047f73eac6363ec3f9f5b26c726a36db563cc45211eb",
+    "plan.json": "23e8d7b55cd352beb2df77c6aded9b1fad13b6a16d8e36d142cbc0e3fb9a0292",
+    "raw/manifest.json": "a323ac551e9d8b8af8f28a90deec4b5b0a8fa132ba0be79c4a6ec7b5ab799d8b",
+    "raw/raw.jsonl": "d5abb4c91f61d6d675020ff9bef4caf5965f9f0b1e5a8fb52c9bbd1df06da2df",
+    "raw/stderr.raw": "5141c4fab14ccab64e52881f65c8620668928545e688ff17ed0f397a3b5da848",
+    "raw/transport.json": "1290d839169839028057a9a75fd8e59c129a86d60836e49ea7565da73e893c2f",
+    "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+    "source-plan.json": "fe74301c36111a9c090bf186cc6d2f346fde197570677668689e67dcf952bf2f"
+  },
+  "materialFormatVersion": 3,
+  "native": {
+    "args": [
+      "app-server",
+      "--listen",
+      "stdio://",
+      "-c",
+      "features.default_mode_request_user_input=true",
+      "-c",
+      "project_root_markers=[]",
+      "-c",
+      "project_doc_max_bytes=0"
+    ],
+    "cwd": "/Users/jim/.worktrees/agent-sdk-go/sdk-behavior-catalog/integration-tickets/18-codex-0172-compatibility/.artifacts/codex-0172/batch/SDK-CASE-005/runtime/executions/6b35809c8cbbf8eeec4d7cedaaee5771/workspace",
+    "executable": "/Users/jim/.bun/install/global/node_modules/@openai/codex/bin/codex.js",
+    "sha256": "0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+    "version": "codex-cli 0.172.0"
+  },
+  "planSHA256": "23e8d7b55cd352beb2df77c6aded9b1fad13b6a16d8e36d142cbc0e3fb9a0292",
+  "provenance": "capture",
+  "proxyVersion": "devel",
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "transport": "stdio-jsonl",
+    "version": 1
+  },
+  "runSHA256": "1290d839169839028057a9a75fd8e59c129a86d60836e49ea7565da73e893c2f",
+  "schemaVersion": 1,
+  "sourcePlanSHA256": "fe74301c36111a9c090bf186cc6d2f346fde197570677668689e67dcf952bf2f",
+  "status": "captured"
+}

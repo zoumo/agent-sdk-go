@@ -1,0 +1,85 @@
+{
+  "args": [
+    "app-server",
+    "--listen",
+    "stdio://",
+    "-c",
+    "features.default_mode_request_user_input=true",
+    "-c",
+    "project_root_markers=[]",
+    "-c",
+    "project_doc_max_bytes=0"
+  ],
+  "behavior": {
+    "case": "history.browse-saved-records",
+    "provider": "codex",
+    "legacyCase": "SDK-CASE-036",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "65c66cd1fa5eb85a075d78354f00e7b870c3cb35b1f759d8f52122d3f1d1057e"
+  },
+  "case": {
+    "id": "SDK-CASE-036",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "使用原生分页或切片连续读取至少两个窗口，核对顺序和边界；不伪造 cursor、total 或原子快照。",
+    "storyId": "SDK-US-008"
+  },
+  "caseId": "SDK-CASE-036",
+  "cliSHA256": "0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+  "cliVersion": "codex-cli 0.172.0",
+  "driverProfile": "history",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "01a23c91-3170-79b2-b5c4-ddbbcc59c0fc",
+      "project": "/Users/jim/.worktrees/agent-sdk-go/sdk-behavior-catalog/integration-tickets/18-codex-0172-compatibility/.artifacts/codex-0172/batch/SDK-CASE-036/runtime/routes/record/workspace",
+      "nativeTarget": "config/sessions/2026/12/03/rollout-2026-12-03T23-41-18-01a23c91-3170-79b2-b5c4-ddbbcc59c0fc.jsonl",
+      "source": "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-41-18-01a23c91-3170-79b2-b5c4-ddbbcc59c0fc.jsonl",
+      "sha256": "0c664964a88953003a8ed93ef5605d706fae303f9c73cc095b2b97288b977b68"
+    }
+  ],
+  "model": "auto/deepseek-v4.1-flash-1017",
+  "project": "/Users/jim/.worktrees/agent-sdk-go/sdk-behavior-catalog/integration-tickets/18-codex-0172-compatibility/.artifacts/codex-0172/batch/SDK-CASE-036/runtime/routes/record/workspace",
+  "prompts": [
+    "Reply with the word SYNTHETIC_SAVED.",
+    "Reply with the word SYNTHETIC_SECOND_SAVED."
+  ],
+  "provider": "codex",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-036",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "使用原生分页或切片连续读取至少两个窗口，核对顺序和边界；不伪造 cursor、total 或原子快照。",
+      "storyId": "SDK-US-008"
+    },
+    "caseId": "SDK-CASE-036",
+    "configuration": {},
+    "driverProfile": "history",
+    "files": {
+      "numbers.txt": "7\n11\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "historyTarget": "pagination"
+    },
+    "prompts": [
+      "Reply with the word SYNTHETIC_SAVED.",
+      "Reply with the word SYNTHETIC_SECOND_SAVED."
+    ],
+    "provider": "codex",
+    "reason": "",
+    "requiredRequests": [],
+    "storyId": "SDK-US-008"
+  },
+  "sourcePlanSHA256": "e9d78239e425aa826f0acc0ce59bf133f79783a93f53431bdb96914d5c2ad62f",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-008",
+  "storyId": "SDK-US-008"
+}

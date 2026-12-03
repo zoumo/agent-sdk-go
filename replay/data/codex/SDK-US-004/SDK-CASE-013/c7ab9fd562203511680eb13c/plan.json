@@ -1,0 +1,85 @@
+{
+  "args": [
+    "app-server",
+    "--listen",
+    "stdio://",
+    "-c",
+    "features.default_mode_request_user_input=true",
+    "-c",
+    "project_root_markers=[]",
+    "-c",
+    "project_doc_max_bytes=0"
+  ],
+  "behavior": {
+    "case": "decision.answer-question",
+    "variant": "single-choice",
+    "provider": "codex",
+    "legacyCase": "SDK-CASE-013",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "65c66cd1fa5eb85a075d78354f00e7b870c3cb35b1f759d8f52122d3f1d1057e"
+  },
+  "case": {
+    "id": "SDK-CASE-013",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "回答选择题并继续任务。",
+    "storyId": "SDK-US-004"
+  },
+  "caseId": "SDK-CASE-013",
+  "cliSHA256": "0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+  "cliVersion": "codex-cli 0.172.0",
+  "driverProfile": "questions",
+  "historyBindings": [],
+  "model": "auto/deepseek-v4.1-flash-1017",
+  "project": "/Users/jim/.worktrees/agent-sdk-go/sdk-behavior-catalog/integration-tickets/18-codex-0172-compatibility/.artifacts/codex-0172/batch/SDK-CASE-013/runtime/routes/record/workspace",
+  "prompts": [
+    "Synthetic interaction fixture. Use request_user_input exactly once to ask which color to use: Amber or Indigo. Give exactly those two choices. After receiving the answer, report the chosen color briefly and finish. Do not use other tools or spawn agents."
+  ],
+  "provider": "codex",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {
+      "choice": "Amber",
+      "options": [
+        "Amber",
+        "Indigo"
+      ],
+      "question": "Which synthetic color?"
+    },
+    "case": {
+      "id": "SDK-CASE-013",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "回答选择题并继续任务。",
+      "storyId": "SDK-US-004"
+    },
+    "caseId": "SDK-CASE-013",
+    "configuration": {},
+    "driverProfile": "questions",
+    "files": {
+      "numbers.txt": "17\n25\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "freeText": false,
+      "questionCount": 1
+    },
+    "prompts": [
+      "Synthetic interaction fixture. Use request_user_input exactly once to ask which color to use: Amber or Indigo. Give exactly those two choices. After receiving the answer, report the chosen color briefly and finish. Do not use other tools or spawn agents."
+    ],
+    "provider": "codex",
+    "reason": "",
+    "requiredRequests": [
+      "question"
+    ],
+    "storyId": "SDK-US-004"
+  },
+  "sourcePlanSHA256": "62343a204c719abf899eb18fccf299ca7faa238b598cbe93bb68351597cb6c94",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-004",
+  "storyId": "SDK-US-004"
+}

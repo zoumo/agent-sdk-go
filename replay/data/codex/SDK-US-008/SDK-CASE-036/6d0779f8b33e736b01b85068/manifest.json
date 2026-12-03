@@ -1,0 +1,46 @@
+{
+  "captureStatus": "complete",
+  "credentialScan": "pass",
+  "files": {
+    "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-41-18-01a23c91-3170-79b2-b5c4-ddbbcc59c0fc.jsonl": "0c664964a88953003a8ed93ef5605d706fae303f9c73cc095b2b97288b977b68",
+    "official-origin.json": "fdcc53a5948849fa00a9da65da46456792524b79003ef073a130031d638e2d82",
+    "origin/main.json": "0a5ac2ecc84d6a9b78619cf50b596c5fb38a05de609e312742655aa0e5d4737a",
+    "plan.json": "8e87fd8c9a73b7da403a54557f95938132fe0d8ec07383a5ba6d4ce196ddd57b",
+    "raw/manifest.json": "7ca0c005f2223937cb299f0d85ea3f53f60d4ef9ca8180d75d860397b4ed44f6",
+    "raw/raw.jsonl": "5bb005f2cb3a49d490d387473a6d26528256cbd58ef73793b6b4b573493db524",
+    "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/transport.json": "cfb381daea69f063090bbfe90595ee288649a1a5222d4b02c40e7e5f5f9b5691",
+    "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+    "source-plan.json": "e9d78239e425aa826f0acc0ce59bf133f79783a93f53431bdb96914d5c2ad62f"
+  },
+  "materialFormatVersion": 3,
+  "native": {
+    "args": [
+      "app-server",
+      "--listen",
+      "stdio://",
+      "-c",
+      "features.default_mode_request_user_input=true",
+      "-c",
+      "project_root_markers=[]",
+      "-c",
+      "project_doc_max_bytes=0"
+    ],
+    "cwd": "/Users/jim/.worktrees/agent-sdk-go/sdk-behavior-catalog/integration-tickets/18-codex-0172-compatibility/.artifacts/codex-0172/batch/SDK-CASE-036/runtime/executions/6ac692133ea7b2808d87e6f3a76d9214/workspace",
+    "executable": "/Users/jim/.bun/install/global/node_modules/@openai/codex/bin/codex.js",
+    "sha256": "0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+    "version": "codex-cli 0.172.0"
+  },
+  "planSHA256": "8e87fd8c9a73b7da403a54557f95938132fe0d8ec07383a5ba6d4ce196ddd57b",
+  "provenance": "capture",
+  "proxyVersion": "devel",
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "transport": "stdio-jsonl",
+    "version": 1
+  },
+  "runSHA256": "cfb381daea69f063090bbfe90595ee288649a1a5222d4b02c40e7e5f5f9b5691",
+  "schemaVersion": 1,
+  "sourcePlanSHA256": "e9d78239e425aa826f0acc0ce59bf133f79783a93f53431bdb96914d5c2ad62f",
+  "status": "captured"
+}

@@ -1,0 +1,123 @@
+{
+  "args": [
+    "app-server",
+    "--listen",
+    "stdio://",
+    "-c",
+    "features.default_mode_request_user_input=true",
+    "-c",
+    "agents.enabled=true",
+    "-c",
+    "features.multi_agent=true",
+    "-c",
+    "project_root_markers=[]",
+    "-c",
+    "project_doc_max_bytes=0"
+  ],
+  "behavior": {
+    "case": "history.discover-existing-child",
+    "provider": "codex",
+    "legacyCase": "SDK-CASE-035",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "65c66cd1fa5eb85a075d78354f00e7b870c3cb35b1f759d8f52122d3f1d1057e"
+  },
+  "case": {
+    "id": "SDK-CASE-035",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "发现当前观察入口建立前已经存在的子 Agent 及已证实关系；不回补历史实时事件。",
+    "storyId": "SDK-US-008"
+  },
+  "caseId": "SDK-CASE-035",
+  "cliSHA256": "0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+  "cliVersion": "codex-cli 0.172.0",
+  "driverProfile": "existing-children",
+  "existingChildrenSetup": {
+    "agentIds": [
+      "01a23c91-3670-7880-a62d-4b0aab8d8b45"
+    ],
+    "completedAt": "2026-12-03T15:41:24.872964Z",
+    "historyBindings": [
+      {
+        "nativeTarget": "config/sessions/2026/12/03/rollout-2026-12-03T23-41-07-01a23c91-0751-7642-82a1-8add6d799d8d.jsonl",
+        "project": "/Users/jim/.worktrees/agent-sdk-go/sdk-behavior-catalog/integration-tickets/18-codex-0172-compatibility/.artifacts/codex-0172/batch/SDK-CASE-035/runtime/routes/record/workspace",
+        "role": "seed",
+        "sessionId": "01a23c91-0751-7642-82a1-8add6d799d8d",
+        "sha256": "ec490a65d20fca315e204858ccb8847d5b4686ca254cdfa5016de06fa3a86e8d",
+        "source": "history/seed/config/sessions/2026/12/03/rollout-2026-12-03T23-41-07-01a23c91-0751-7642-82a1-8add6d799d8d.jsonl"
+      },
+      {
+        "childSessionId": "01a23c91-3670-7880-a62d-4b0aab8d8b45",
+        "nativeTarget": "config/sessions/2026/12/03/rollout-2026-12-03T23-41-19-01a23c91-3670-7880-a62d-4b0aab8d8b45.jsonl",
+        "parentSessionId": "01a23c91-0751-7642-82a1-8add6d799d8d",
+        "project": "/Users/jim/.worktrees/agent-sdk-go/sdk-behavior-catalog/integration-tickets/18-codex-0172-compatibility/.artifacts/codex-0172/batch/SDK-CASE-035/runtime/routes/record/workspace",
+        "role": "seed",
+        "sessionId": "01a23c91-3670-7880-a62d-4b0aab8d8b45",
+        "sha256": "92f493defbeee7a659429803ae32586617ce8a132495ad4611686149146203b2",
+        "source": "history/seed/config/sessions/2026/12/03/rollout-2026-12-03T23-41-19-01a23c91-3670-7880-a62d-4b0aab8d8b45.jsonl"
+      }
+    ],
+    "provider": "codex",
+    "rawSHA256": "a4dcb4f37bb0ff03000e0e66c86de78310c1ab5f0888433bc3059fcb027572a4",
+    "schemaVersion": 1,
+    "sessionId": "01a23c91-0751-7642-82a1-8add6d799d8d",
+    "transportSHA256": "f2a23fc7f1404b1fe93c5ad07042b1fa208e5036c4b545896973174eee74048f"
+  },
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "01a23c91-0751-7642-82a1-8add6d799d8d",
+      "project": "/Users/jim/.worktrees/agent-sdk-go/sdk-behavior-catalog/integration-tickets/18-codex-0172-compatibility/.artifacts/codex-0172/batch/SDK-CASE-035/runtime/routes/record/workspace",
+      "nativeTarget": "config/sessions/2026/12/03/rollout-2026-12-03T23-41-07-01a23c91-0751-7642-82a1-8add6d799d8d.jsonl",
+      "source": "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-41-07-01a23c91-0751-7642-82a1-8add6d799d8d.jsonl",
+      "sha256": "7287b3ec989364befb02edf764d2b45125e9f6bc898f8f35e97b98b621fb9cfe"
+    },
+    {
+      "role": "seed",
+      "sessionId": "01a23c91-3670-7880-a62d-4b0aab8d8b45",
+      "parentSessionId": "01a23c91-0751-7642-82a1-8add6d799d8d",
+      "childSessionId": "01a23c91-3670-7880-a62d-4b0aab8d8b45",
+      "project": "/Users/jim/.worktrees/agent-sdk-go/sdk-behavior-catalog/integration-tickets/18-codex-0172-compatibility/.artifacts/codex-0172/batch/SDK-CASE-035/runtime/routes/record/workspace",
+      "nativeTarget": "config/sessions/2026/12/03/rollout-2026-12-03T23-41-19-01a23c91-3670-7880-a62d-4b0aab8d8b45.jsonl",
+      "source": "history/seed/config/sessions/2026/12/03/rollout-2026-12-03T23-41-19-01a23c91-3670-7880-a62d-4b0aab8d8b45.jsonl",
+      "sha256": "92f493defbeee7a659429803ae32586617ce8a132495ad4611686149146203b2"
+    }
+  ],
+  "model": "auto/deepseek-v4.1-flash-1017",
+  "project": "/Users/jim/.worktrees/agent-sdk-go/sdk-behavior-catalog/integration-tickets/18-codex-0172-compatibility/.artifacts/codex-0172/batch/SDK-CASE-035/runtime/routes/record/workspace",
+  "prompts": [],
+  "provider": "codex",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-035",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "发现当前观察入口建立前已经存在的子 Agent 及已证实关系；不回补历史实时事件。",
+      "storyId": "SDK-US-008"
+    },
+    "caseId": "SDK-CASE-035",
+    "configuration": {},
+    "driverProfile": "existing-children",
+    "files": {},
+    "mode": "live-selected-path",
+    "parameters": {
+      "selfSeed": true,
+      "setupPrompt": "Use spawn_agent exactly once. Ask the child to reply SYNTHETIC_EXISTING_CHILD without tools. Wait for it to finish, report its output and finish. Use no other tools, files or network."
+    },
+    "prompts": [],
+    "provider": "codex",
+    "reason": "",
+    "requiredRequests": [],
+    "storyId": "SDK-US-008"
+  },
+  "sourcePlanSHA256": "9db036be7c3aee0b455e2665e995471b18ebf6d9c6589aac3f5f2101ed2b4254",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-008",
+  "storyId": "SDK-US-008"
+}

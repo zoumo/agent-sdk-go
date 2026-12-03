@@ -1,0 +1,31 @@
+{
+  "agentIds": [
+    "01a23c91-3670-7880-a62d-4b0aab8d8b45"
+  ],
+  "completedAt": "2026-12-03T15:41:24.872964Z",
+  "historyBindings": [
+    {
+      "role": "seed",
+      "sessionId": "01a23c91-0751-7642-82a1-8add6d799d8d",
+      "project": "/Users/jim/.worktrees/agent-sdk-go/sdk-behavior-catalog/integration-tickets/18-codex-0172-compatibility/.artifacts/codex-0172/batch/SDK-CASE-035/runtime/routes/record/workspace",
+      "nativeTarget": "config/sessions/2026/12/03/rollout-2026-12-03T23-41-07-01a23c91-0751-7642-82a1-8add6d799d8d.jsonl",
+      "source": "history/seed/config/sessions/2026/12/03/rollout-2026-12-03T23-41-07-01a23c91-0751-7642-82a1-8add6d799d8d.jsonl",
+      "sha256": "ec490a65d20fca315e204858ccb8847d5b4686ca254cdfa5016de06fa3a86e8d"
+    },
+    {
+      "role": "seed",
+      "sessionId": "01a23c91-3670-7880-a62d-4b0aab8d8b45",
+      "parentSessionId": "01a23c91-0751-7642-82a1-8add6d799d8d",
+      "childSessionId": "01a23c91-3670-7880-a62d-4b0aab8d8b45",
+      "project": "/Users/jim/.worktrees/agent-sdk-go/sdk-behavior-catalog/integration-tickets/18-codex-0172-compatibility/.artifacts/codex-0172/batch/SDK-CASE-035/runtime/routes/record/workspace",
+      "nativeTarget": "config/sessions/2026/12/03/rollout-2026-12-03T23-41-19-01a23c91-3670-7880-a62d-4b0aab8d8b45.jsonl",
+      "source": "history/seed/config/sessions/2026/12/03/rollout-2026-12-03T23-41-19-01a23c91-3670-7880-a62d-4b0aab8d8b45.jsonl",
+      "sha256": "92f493defbeee7a659429803ae32586617ce8a132495ad4611686149146203b2"
+    }
+  ],
+  "provider": "codex",
+  "rawSHA256": "a4dcb4f37bb0ff03000e0e66c86de78310c1ab5f0888433bc3059fcb027572a4",
+  "schemaVersion": 1,
+  "sessionId": "01a23c91-0751-7642-82a1-8add6d799d8d",
+  "transportSHA256": "f2a23fc7f1404b1fe93c5ad07042b1fa208e5036c4b545896973174eee74048f"
+}

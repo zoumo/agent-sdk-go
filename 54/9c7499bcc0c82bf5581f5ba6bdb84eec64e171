@@ -1,0 +1,128 @@
+client/claude/tests/simulation/admission_resume.go
+  s_aa0b6d3d95912e::t_500973f8e17831 105,119,125-126,212,225,227
+  s_aa0b6d3d95912e::t_55be5225d7d298 1-104,106-118,120-124,127-211,213-224,226,228-242
+replay/internal/protocol/rawjson/value.go
+  s_aa0b6d3d95912e::t_58380d1a7358c7 173-182
+replay/internal/protocol/replay/io.go
+  s_aa0b6d3d95912e::t_5e0e1b59e86ce2 76,80-88
+  s_df89268238b7c9::t_f10b194c43b15e 89
+replay/internal/mock/inprocess.go
+  s_aa0b6d3d95912e::t_f6c70baf5fa9c5 164-173
+  s_aa0b6d3d95912e::t_6ea53b9b18426d 7-8,11,110-114,141,148-163,174-184
+  s_aa0b6d3d95912e::t_c6fddfd632edc6 185-186
+replay/drivers/claude/typescript/test/interaction-peer.mjs
+  s_aa0b6d3d95912e::t_c0ea501e7213b7 204
+replay/internal/protocol/replay/claude_resume.go
+  s_aa0b6d3d95912e::t_f6c70baf5fa9c5 7,29-30,34,68
+  s_aa0b6d3d95912e::t_75749542bc1904 1-6,8-28,31-33,35-67,69-176
+replay/internal/protocol/replay/replay.go
+  s_aa0b6d3d95912e::t_5e0e1b59e86ce2 25-28
+tests/simulation/driver/main.go
+  s_aa0b6d3d95912e::t_500973f8e17831 21-27
+replay/drivers/claude/typescript/src/admission.ts
+  s_aa0b6d3d95912e::t_c0ea501e7213b7 240-241
+client/claude/tests/simulation/admission.go
+  s_aa0b6d3d95912e::t_500973f8e17831 37,93,209
+  s_aa0b6d3d95912e::t_7327055b737c55 48-50,131
+  s_aa0b6d3d95912e::t_19f2d04bb73ace 251-254,263-264,274-278,283-292,295-299,317,330
+replay/data/builtin/manifest.json
+  s_aa0b6d3d95912e::t_f666a0fb51b4a6 3,5,24,1715-1717,1719-1724,1726-1729,1732,1757-1759,1761-1766,1768-1771,1774,1777-1779,1781-1786,1788-1791,1794,10353-10698
+replay/data/claude/SDK-US-002/SDK-CASE-046/d529331f82ab3e5491368bfe/claude-mcp.json
+  s_aa0b6d3d95912e::t_1b0e50cbf6dd0a 1-14
+replay/data/claude/SDK-US-002/SDK-CASE-046/d529331f82ab3e5491368bfe/manifest.json
+  s_aa0b6d3d95912e::t_ec0dc6607dd3a1 1-57
+replay/data/claude/SDK-US-002/SDK-CASE-046/d529331f82ab3e5491368bfe/material.json
+  s_aa0b6d3d95912e::t_054e08d77f3c16 1-16
+replay/data/claude/SDK-US-002/SDK-CASE-046/d529331f82ab3e5491368bfe/official-origin.json
+  s_aa0b6d3d95912e::t_96505fc40c6cf9 1-12
+replay/data/claude/SDK-US-002/SDK-CASE-046/d529331f82ab3e5491368bfe/origin/main.json
+  s_aa0b6d3d95912e::t_0600916cc8ecd6 1-10
+replay/data/claude/SDK-US-002/SDK-CASE-046/d529331f82ab3e5491368bfe/plan.json
+  s_aa0b6d3d95912e::t_3f41a64abd4443 1-80
+replay/data/claude/SDK-US-002/SDK-CASE-046/d529331f82ab3e5491368bfe/raw/manifest.json
+  s_aa0b6d3d95912e::t_832c7d87df2b84 1-43
+replay/data/claude/SDK-US-002/SDK-CASE-046/d529331f82ab3e5491368bfe/raw/raw.jsonl
+  s_aa0b6d3d95912e::t_887e5d115b5606 1-133
+replay/data/claude/SDK-US-002/SDK-CASE-046/d529331f82ab3e5491368bfe/raw/stderr.raw
+  s_aa0b6d3d95912e::t_df9e782836297c 1
+replay/data/claude/SDK-US-002/SDK-CASE-046/d529331f82ab3e5491368bfe/raw/transport.json
+  s_aa0b6d3d95912e::t_1fb1ce4b5f691d 1-15
+replay/data/claude/SDK-US-002/SDK-CASE-046/d529331f82ab3e5491368bfe/report.json
+  s_aa0b6d3d95912e::t_13f11d89011ff4 1-11
+replay/data/claude/SDK-US-002/SDK-CASE-046/d529331f82ab3e5491368bfe/source-plan.json
+  s_aa0b6d3d95912e::t_f692bf1ada6a27 1-53
+replay/data/claude/SDK-US-002/SDK-CASE-047/7e0e44babbcac470495316a7/claude-mcp.json
+  s_aa0b6d3d95912e::t_22f46a3fe81536 1-9
+replay/data/claude/SDK-US-002/SDK-CASE-047/7e0e44babbcac470495316a7/manifest.json
+  s_aa0b6d3d95912e::t_b732210a101d30 1-57
+replay/data/claude/SDK-US-002/SDK-CASE-047/7e0e44babbcac470495316a7/material.json
+  s_aa0b6d3d95912e::t_c60fccbf17ab3a 1-16
+replay/data/claude/SDK-US-002/SDK-CASE-047/7e0e44babbcac470495316a7/official-origin.json
+  s_aa0b6d3d95912e::t_8fa68a56e3240f 1-12
+replay/data/claude/SDK-US-002/SDK-CASE-047/7e0e44babbcac470495316a7/origin/main.json
+  s_aa0b6d3d95912e::t_7dace0bf1865ac 1-10
+replay/data/claude/SDK-US-002/SDK-CASE-047/7e0e44babbcac470495316a7/plan.json
+  s_aa0b6d3d95912e::t_c81b8faa5dbf49 1-80
+replay/data/claude/SDK-US-002/SDK-CASE-047/7e0e44babbcac470495316a7/raw/manifest.json
+  s_aa0b6d3d95912e::t_a41ed7bc96a40b 1-43
+replay/data/claude/SDK-US-002/SDK-CASE-047/7e0e44babbcac470495316a7/raw/raw.jsonl
+  s_aa0b6d3d95912e::t_fd8ab8bc615885 1-47
+replay/data/claude/SDK-US-002/SDK-CASE-047/7e0e44babbcac470495316a7/raw/stderr.raw
+  s_aa0b6d3d95912e::t_3fd31cc3e82a61 1
+replay/data/claude/SDK-US-002/SDK-CASE-047/7e0e44babbcac470495316a7/raw/transport.json
+  s_aa0b6d3d95912e::t_b420f651902b47 1-15
+replay/data/claude/SDK-US-002/SDK-CASE-047/7e0e44babbcac470495316a7/report.json
+  s_aa0b6d3d95912e::t_df34973b537c0f 1-11
+replay/data/claude/SDK-US-002/SDK-CASE-047/7e0e44babbcac470495316a7/source-plan.json
+  s_aa0b6d3d95912e::t_df4a112afe3020 1-53
+replay/data/claude/SDK-US-008/SDK-CASE-043/cf9ad10383c2656eb2a05a5a/history/runtime/config/projects/-private-tmp-claude07-live-DVkVJwxr-043-runtime-executions-173e74334b5d9bc042470486790f9fb6-workspace/5c8c5a53-273c-4965-9e7f-064cfaea2f8e.jsonl
+  s_aa0b6d3d95912e::t_6e07856be4208e 1-26
+replay/data/claude/SDK-US-008/SDK-CASE-043/cf9ad10383c2656eb2a05a5a/manifest.json
+  s_aa0b6d3d95912e::t_f637f9fc6de651 1-54
+replay/data/claude/SDK-US-008/SDK-CASE-043/cf9ad10383c2656eb2a05a5a/material.json
+  s_aa0b6d3d95912e::t_af6f4ceed2200a 1-16
+replay/data/claude/SDK-US-008/SDK-CASE-043/cf9ad10383c2656eb2a05a5a/official-origin.json
+  s_aa0b6d3d95912e::t_236eb13d351b26 1-12
+replay/data/claude/SDK-US-008/SDK-CASE-043/cf9ad10383c2656eb2a05a5a/origin/main.json
+  s_aa0b6d3d95912e::t_70955402d7d2e6 1-10
+replay/data/claude/SDK-US-008/SDK-CASE-043/cf9ad10383c2656eb2a05a5a/plan.json
+  s_aa0b6d3d95912e::t_272a7c9de06ea9 1-87
+replay/data/claude/SDK-US-008/SDK-CASE-043/cf9ad10383c2656eb2a05a5a/raw/manifest.json
+  s_aa0b6d3d95912e::t_7816ead6651d0f 1-40
+replay/data/claude/SDK-US-008/SDK-CASE-043/cf9ad10383c2656eb2a05a5a/raw/raw.jsonl
+  s_aa0b6d3d95912e::t_e860fcfd015ffc 1-30
+replay/data/claude/SDK-US-008/SDK-CASE-043/cf9ad10383c2656eb2a05a5a/raw/stderr.raw
+  s_aa0b6d3d95912e::t_7157cee3f4eaa9 1
+replay/data/claude/SDK-US-008/SDK-CASE-043/cf9ad10383c2656eb2a05a5a/raw/transport.json
+  s_aa0b6d3d95912e::t_d960aad57449fc 1-15
+replay/data/claude/SDK-US-008/SDK-CASE-043/cf9ad10383c2656eb2a05a5a/report.json
+  s_aa0b6d3d95912e::t_7b6dd3a9e9f597 1-11
+replay/data/claude/SDK-US-008/SDK-CASE-043/cf9ad10383c2656eb2a05a5a/source-plan.json
+  s_aa0b6d3d95912e::t_d55c287057d143 1-52
+replay/data/index.json
+  s_aa0b6d3d95912e::t_51a9f0fbf5d389 2614-2615,2617-2622,2624-2627,2630,2651-2652,2654-2659,2661-2664,2667,2670-2671,2673-2678,2680-2683,2686,2779,2781,2783,2788,2790,2792,2797,2799,2801,2806,2808,2810,2815,2817,2819,2824,2826,2828,2833,2835,2837,2842,2844,2846,2851,2853,2855,2860,2862,2864,2869,2871,2873,2878,2880,2882,2887,2889,2891,2896,2898,2900,2905,2907,2909,2914,2916,2918,2923,2925,2927,2932,2934,2936,2941,2943,2945,2950,2952,2954,2959,2961,2963,2968,2970,2972,2977,2979,2981,2986,2988,2990,2995,2997,2999,3004,3006,3008,3013,3015,3017,3022,3024,3026,3031,3033,3035,3040,3042,3044,3049,3051,3053,3058,3060,3062,3067,3069,3071,3076,3078,3080,3085,3087,3089,3094,3096,3098,3103,3105,3107,3112,3114,3116,3121,3123,3125,3130,3132,3134,3139,3141,3143,3148,3150,3152,3157,3159,3161,3166,3168,3170,3175,3177,3179,3184,3186,3188,3193,3195,3197,3202,3204,3206,3211,3213,3215,3220,3222,3224,3229,3231,3233,3238,3240,3242,3247,3249,3251,3256,3258,3260,3265,3267,3269,3274,3276,3278,3283,3285,3287,3292,3296,3298,3301,3305,3307,3310,3314,3316,3319,3323,3325,3328,3332,3334,3337,3341,3343,3346,3350,3352,3355,3359,3361,3364,3368,3370,3373,3377,3379,3382,3386,3388,3391,3395,3397,3400,3404,3406,3409,3413,3415,3418,3422,3424,3427,3431,3433,3436,3440,3442
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "549c7499bcc0c82bf5581f5ba6bdb84eec64e171",
+  "prompts": {},
+  "sessions": {
+    "s_aa0b6d3d95912e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23a3e-b99e-7182-abf8-a537e34942ac",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_df89268238b7c9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23a3e-b502-7901-b0ee-247cd6549a25",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

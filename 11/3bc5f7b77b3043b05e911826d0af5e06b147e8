@@ -1,0 +1,55 @@
+tests/simulation/pi_admission_test.go
+  s_44b1b73ce43ae8::t_981ec5372a1c9e 66
+replay/internal/official/behavior_pi.go
+  s_44b1b73ce43ae8::t_35b93b212ffca5 1-88
+client/pi/tests/simulation/base_history.go
+  s_44b1b73ce43ae8::t_4ba3ce62d3dd71 8,14,18-25,28,36,39,41,64-70,92-113
+client/pi/tests/simulation/base.go
+  s_44b1b73ce43ae8::t_4ba3ce62d3dd71 124-126,148,252-253,272,323,349
+replay/internal/catalog/behavior_pi.go
+  s_44b1b73ce43ae8::t_ca1a70776adfa1 3-7,28-75
+  s_44b1b73ce43ae8::t_6be9aaacd23eef 76
+replay/drivers/pi/javascript/admission.mjs
+  s_44b1b73ce43ae8::t_981ec5372a1c9e 127-129
+  s_44b1b73ce43ae8::t_fac7cd890e3dd9 132,225,266-267,276,290-291,294-297
+replay/internal/catalog/behavior.go
+  s_44b1b73ce43ae8::t_ca1a70776adfa1 304-306
+client/pi/tests/simulation/official_extension.go
+  s_44b1b73ce43ae8::t_4ba3ce62d3dd71 11,106,109-118,147,198,200,241,246-258
+replay/internal/official/behavior_pi_test.go
+  s_44b1b73ce43ae8::t_dc40defa14bd12 1-47
+replay/drivers/pi/javascript/continuation.mjs
+  s_44b1b73ce43ae8::t_fac7cd890e3dd9 17-18,31-32
+replay/internal/official/behavior.go
+  s_44b1b73ce43ae8::t_35b93b212ffca5 44-47
+tests/simulation/driver/pi_admission_tools.go
+  s_44b1b73ce43ae8::t_981ec5372a1c9e 152-154
+replay/drivers/pi/javascript/base.mjs
+  s_44b1b73ce43ae8::t_fac7cd890e3dd9 146
+replay/drivers/pi/javascript/cli.mjs
+  s_44b1b73ce43ae8::t_fac7cd890e3dd9 120-130
+replay/drivers/pi/javascript/extension.mjs
+  s_44b1b73ce43ae8::t_fac7cd890e3dd9 161-165,173
+client/pi/tests/simulation/behavior.go
+  s_44b1b73ce43ae8::t_4ba3ce62d3dd71 11-15,29-30
+replay/internal/official/verify.go
+  s_44b1b73ce43ae8::t_35b93b212ffca5 238,242-244,264
+client/pi/tests/simulation/base_turn.go
+  s_44b1b73ce43ae8::t_4ba3ce62d3dd71 11,127-129
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "113bc5f7b77b3043b05e911826d0af5e06b147e8",
+  "prompts": {},
+  "sessions": {
+    "s_44b1b73ce43ae8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23b6f-5ec9-7bb3-838b-b26d6d938cfc",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

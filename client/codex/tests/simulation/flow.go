@@ -366,7 +366,7 @@ func acceptFlow(ctx context.Context, mock *mocktest.Session, path string, policy
 				}
 				continue
 			}
-			result, callErr = submitRecordedTurn(ctx, c, s, m.Params)
+			result, callErr = submitRecordedTurn(ctx, s, m.Params)
 		case "thread/settings/update":
 			var p types.ThreadSettingsUpdateParams
 			if e := json.Unmarshal(m.Params, &p); e != nil {

@@ -26,7 +26,7 @@ func (p *Core) ResumeWithReplay(ctx context.Context, options agent.ResumeOptions
 		options.PermissionPreset = agent.DefaultPermissionPreset
 	}
 	var h replayAttachment
-	s, err := p.resume(ctx, options, Permissions{}, &h)
+	s, err := p.resume(ctx, options, Permissions{}, nil, &h)
 	if err != nil {
 		return nil, err
 	}

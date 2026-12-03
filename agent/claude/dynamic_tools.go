@@ -33,13 +33,7 @@ func configureDynamicTools(options *claude.Options, tools []agent.DynamicTool) e
 	if len(tools) == 0 {
 		return nil
 	}
-	initialize := claudetypes.InitializeOptions{}
-	if options.Initialize == nil {
-		forward := true
-		initialize.ForwardSubagentText = &forward
-	} else {
-		initialize = *options.Initialize
-	}
+	initialize := initializeOptionsForAttachment(options.Initialize)
 	if _, exists := initialize.SDKMCPServerManifests[dynamicToolsServerName]; exists {
 		return dynamicToolsServerConflict()
 	}

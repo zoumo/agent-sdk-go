@@ -873,10 +873,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "3ecba86752230aa43fe2cd802b8a8c9dcee199a29b4f39f44518bb3406456461",
+      "adoptionSHA256": "f78655336e93c411d49fa524d13bc0114aa0874a6c0caea3b16d35d3e2c9fb05",
       "caseId": "SDK-CASE-009",
-      "materialSHA256": "8858811255eb74a319f346f55dfa74840b3d8d61bcbf57b56d8aa1d9e9ffdb37",
-      "materials": "codex/SDK-US-003/SDK-CASE-009/c0546e78c96d9bc838266ec9",
+      "materialSHA256": "eb26881db02295f02db149977f3eb9b40da93dd3cd8c10091e7349b0bf091014",
+      "materials": "codex/SDK-US-003/SDK-CASE-009/23654a7f22911e1e2effd22a",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -885,7 +885,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T07:11:35.283486Z"
+        "qualifiedAt": "2026-12-03T11:28:51.759376Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-003",

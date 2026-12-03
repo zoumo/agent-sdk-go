@@ -1,0 +1,23 @@
+client/codex/tests/simulation/flow.go
+  s_4476eb827e8628::t_04ffe6ad66e56e 364
+client/codex/tests/simulation/supplemental_write.go
+  s_4476eb827e8628::t_b3aafb13d63b20 50
+replay/internal/official/record.go
+  s_4476eb827e8628::t_cfb8052c128578 288
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d54ebc39913ee773bfef36201ef19cce61be6a8a",
+  "prompts": {},
+  "sessions": {
+    "s_4476eb827e8628": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23b38-c71d-7142-9c0e-929d16cdf7b3",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

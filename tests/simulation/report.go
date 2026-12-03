@@ -5,24 +5,19 @@ import (
 	"os"
 	"slices"
 
+	"github.com/zoumo/agent-sdk-go/internal/simulationreport"
 	"github.com/zoumo/agent-sdk-go/replay"
 )
 
 const (
-	scopeFullMatrix        = "full-matrix"
+	coverageSchemaVersion  = simulationreport.CoverageSchemaVersion
+	scopeFullMatrix        = simulationreport.FullMatrix
 	scopeSingleCase        = "single-case"
 	scopeExternalRecording = "external-recording"
 	scopeHistorical        = "historical-report"
 )
 
-type reportContract struct {
-	Scope                  string `json:"scope"`
-	ContractVersion        string `json:"contractVersion"`
-	AdmissionVersion       string `json:"admissionVersion"`
-	AdmissionSHA256        string `json:"admissionSHA256"`
-	MaterialManifestSHA256 string `json:"materialManifestSHA256"`
-	SDKRevision            string `json:"sdkRevision"`
-}
+type reportContract = simulationreport.Contract
 
 func newReportContract(snapshot *replay.BehaviorCatalogSnapshot, revision, scope string) reportContract {
 	return reportContract{
@@ -32,12 +27,7 @@ func newReportContract(snapshot *replay.BehaviorCatalogSnapshot, revision, scope
 	}
 }
 
-type sdkBuildIdentity struct {
-	Driver       string               `json:"driver"`
-	DriverSHA256 string               `json:"driverSHA256"`
-	RunnerSHA256 string               `json:"runnerSHA256"`
-	Build        *buildinfo.BuildInfo `json:"build,omitempty"`
-}
+type sdkBuildIdentity = simulationreport.BuildIdentity
 
 func sdkIdentity(driver string) sdkBuildIdentity {
 	identity := sdkBuildIdentity{Driver: driver}
@@ -55,22 +45,6 @@ func sdkIdentity(driver string) sdkBuildIdentity {
 	return identity
 }
 
-func (s sdkBuildIdentity) matches(revision string) bool {
-	if revision == "" || s.DriverSHA256 == "" || s.RunnerSHA256 == "" || s.Build == nil {
-		return false
-	}
-	var vcsRevision, modified string
-	for _, setting := range s.Build.Settings {
-		switch setting.Key {
-		case "vcs.revision":
-			vcsRevision = setting.Value
-		case "vcs.modified":
-			modified = setting.Value
-		}
-	}
-	return vcsRevision == revision && modified == "false"
-}
-
 // readCoverageReport preserves past schema fields. Release decisions require
 // the current scope and identity even if an archived report says it passed.
 func readCoverageReport(path string, expected reportContract, slots []coverageSlot) (coverage, error) {
@@ -83,7 +57,7 @@ func readCoverageReport(path string, expected reportContract, slots []coverageSl
 	}
 	if report.SchemaVersion != coverageSchemaVersion || report.Scope != scopeFullMatrix ||
 		report.reportContract != expected || report.Tool.ModuleRevision != expected.SDKRevision ||
-		!report.SDK.matches(expected.SDKRevision) || !hasExpectedCoverageRows(report, slots) {
+		!report.SDK.Matches(expected.SDKRevision) || !hasExpectedCoverageRows(report, slots) {
 		report.Admission.Status = "unverified"
 		return report, nil
 	}

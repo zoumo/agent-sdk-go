@@ -14,6 +14,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 	"github.com/zoumo/agent-sdk-go/replay/internal/application"
+	"github.com/zoumo/agent-sdk-go/replay/internal/catalogview"
 	"github.com/zoumo/agent-sdk-go/replay/internal/lifecycle"
 	"github.com/zoumo/agent-sdk-go/replay/internal/official"
 	"github.com/zoumo/agent-sdk-go/replay/internal/version"
@@ -55,6 +56,7 @@ func New(streams IO) *cobra.Command {
 	root.AddCommand(
 		prepareCommand(),
 		resolveCommand(),
+		catalogCommand(),
 		exportCommand(),
 		versionCommand(),
 		peerCommand(streams),
@@ -92,6 +94,32 @@ func exportCommand() *cobra.Command {
 	}
 	c.Flags().StringVar(&fixtureDir, "fixture-dir", "", "prepared fixture directory")
 	c.Flags().StringVar(&output, "output", "", "new recording directory outside fixture")
+	return c
+}
+
+func catalogCommand() *cobra.Command {
+	var options catalogview.Options
+	c := &cobra.Command{
+		Use:   "catalog [flags]",
+		Short: "Browse behaviors, admission requirements, and SDK coverage as Markdown",
+		Args:  cobra.NoArgs,
+	}
+	c.Flags().StringVar(&options.Query, "query", "", "behavior title, key, variant selector, or legacy case ID")
+	c.Flags().StringVar(&options.Provider, "agent", "", "limit the coverage view to one provider")
+	c.Flags().StringVar(&options.CoveragePath, "coverage", "", "full-matrix simulation coverage.json")
+	c.Flags().StringVar(&options.SDKRevision, "sdk-revision", "", "full SDK Git SHA required when reading a coverage report")
+	c.RunE = func(c *cobra.Command, _ []string) error {
+		snapshot, err := lifecycle.EmbeddedBehaviors()
+		if err != nil {
+			return err
+		}
+		view, err := catalogview.Render(snapshot, options)
+		if err != nil {
+			return err
+		}
+		_, err = fmt.Fprint(c.OutOrStdout(), view)
+		return err
+	}
 	return c
 }
 

@@ -36,9 +36,10 @@ type Goal struct {
 }
 
 type Journey struct {
-	ID    string        `json:"id"`
-	Title string        `json:"title"`
-	Cases []BehaviorRef `json:"cases"`
+	ID          string        `json:"id"`
+	Title       string        `json:"title"`
+	Description string        `json:"description,omitempty"`
+	Cases       []BehaviorRef `json:"cases"`
 }
 
 type Behavior struct {
@@ -104,6 +105,7 @@ type Admission struct {
 }
 
 type BehaviorSnapshot struct {
+	CatalogSHA256                  string     `json:"-"`
 	BaselineMaterialManifestSHA256 string     `json:"-"`
 	SchemaVersion                  int        `json:"schemaVersion"`
 	ContractVersion                string     `json:"contractVersion"`
@@ -147,7 +149,8 @@ func ReadBehaviors(source, frozen fs.FS, providers []string, materials []Behavio
 		return nil, err
 	}
 	var snapshot BehaviorSnapshot
-	if _, err := readBehaviorJSON(source, "catalog.json", &snapshot); err != nil {
+	snapshot.CatalogSHA256, err = readBehaviorJSON(source, "catalog.json", &snapshot)
+	if err != nil {
 		return nil, err
 	}
 	executions, err := snapshot.validate(baseline, bindings, baselineMaterials)
@@ -301,8 +304,11 @@ func bindExecution(
 		if material, exists := materials[provider][old.ID]; exists {
 			effective.BaselineMaterial = &material
 		}
-		if provider == "claude" {
+		switch provider {
+		case "claude":
 			effective.PublicPath = claudeBehaviorPath(old.ID, slices.Clone(run.PublicPath))
+		case "pi":
+			bindPiBehavior(old.ID, run, &effective)
 		}
 		run.Bindings[provider] = effective
 	}

@@ -82,6 +82,17 @@ mise exec -- go run -tags builtin_generate ./cmd/agent-replay --check
 生成器从固定索引选择 `admitted` 且 `verification=passed` 的材料，校验完整闭包并
 复制原始字节。缺文件、哈希漂移、空选择或生成物过期必须失败；SDK 离线 quality 门禁执行该校验。
 
+## 生成行为目录
+
+修改[行为合同](../data/behavior/catalog.json)或[准入清单](../data/behavior/admission-v1.json)后，从仓库根目录重新生成[行为目录](behavior-catalog.md)。
+
+```sh
+mise exec -- go run ./cmd/agent-replay catalog > replay/docs/behavior-catalog.md
+mise run replay:check:source
+```
+
+Replay package CI 重新生成 Markdown 并检查差异。指定 SDK 提交的实际运行结果见[覆盖报告](../../tests/simulation/README.md#reading-reports)。
+
 ## 编码约定
 
 通用编码规范、包可见性、lint 约束与日志/stdout 分离规则遵循仓库[开发规范](../../docs/architecture.md#coding-conventions)。

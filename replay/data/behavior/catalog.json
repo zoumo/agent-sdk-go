@@ -63,6 +63,7 @@
     {
       "id": "continue-yesterdays-work",
       "title": "继续昨天的工作",
+      "description": "在历史入口选择昨天的会话，记下原生 ID。将原生 ID 传给 Core.Resume。在返回的 Session 中用 StartOrSteer 提交下一条输入，再通过 Events 观察结果。",
       "cases": [
         {
           "case": "history.discover-session-metadata"

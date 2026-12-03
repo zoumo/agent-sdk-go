@@ -6,6 +6,7 @@ Replay 录制原生 Agent 协议，并用录制回放协议，供 SDK 测试使�
 
 | 任务 | 文档 |
 | --- | --- |
+| 按目标、行为、旧 ID 或 provider 查用例 | [SDK 行为目录](docs/behavior-catalog.md) |
 | 安装 `agent-replay` | [安装 CLI](#安装-cli) |
 | 从内置 case 回放 | [准备内置材料](docs/using-mock.md#准备材料与-fixture) |
 | 回放已有 recording | [导入 recording](docs/using-mock.md#准备材料与-fixture) |
@@ -45,7 +46,24 @@ mise run replay:build
 
 ## 查找行为与材料
 
-用 `replay.BehaviorCatalog()` 查阅七个用户目标、行为与变体、provider 绑定和首版准入项。机器可读来源见[行为目录](data/behavior/catalog.json)和[首版准入清单](data/behavior/admission-v1.json)。
+从[生成的 SDK 行为目录](docs/behavior-catalog.md)选择用户目标、执行项或旅程。每项链接到共同断言及对应变体的断言。发布要求见目录中的[准入清单](docs/behavior-catalog.md#准入清单)。
+
+用 `agent-replay catalog` 生成同一份 Markdown。按行为名、语义键、具名变体或旧 ID 查找时传入 `--query`。要查某个 provider 的路径和官方材料，传入 `--agent`。
+
+```sh
+agent-replay catalog --query '追加系统指令'
+agent-replay catalog --query SDK-CASE-045 --agent codex
+agent-replay catalog --query 'tools.call-external-mcp[streamable-http]' --agent pi
+```
+
+`SDK-CASE-045` 的查询同时列出打开和恢复两项行为。覆盖视图会在缺少匹配的运行证据时显示 SDK 结果为未验证。如需查看指定提交的结果，传入该提交的完整 SHA 和同一构建的 `coverage.json`。官方材料路径相对于 `replay/data`。运行产物路径相对于报告所在目录。
+
+```sh
+agent-replay catalog --query 046 --agent codex --sdk-revision "$SDK_SHA" \
+  --coverage /absolute/gate/coverage.json
+```
+
+用 `replay.BehaviorCatalog()` 在 Go 中读取同一目录。机器可读来源见[行为合同](data/behavior/catalog.json)和[首版准入清单](data/behavior/admission-v1.json)。
 
 用 `replay.ResolveBehavior(provider, caseKey, variant)` 获取一个执行项的有效绑定、准入要求及材料摘要。`agent-replay resolve --agent codex --case 'tools.call-external-mcp[stdio]'` 返回同一执行项的 JSON。选择具名变体时，在 `--case` 中使用 `case[variant]`，或单独传入 `--variant`。
 
@@ -64,7 +82,7 @@ agent-replay prepare --agent codex --case 'tools.call-external-mcp[stdio]' \
 | --- | --- |
 | CLI 职责、fixture、execution 和材料 | [工具设计](../harness/modules/replay/design.md#命令与数据边界) |
 | Go 进程内回放与执行报告 | [Go 库回放合同](../harness/modules/replay/mock.md#进程内流) |
-| SDK case 与验收标准 | [场景目录](data/scenarios)、[共同验收](../harness/acceptance/validation-cases.md) |
+| SDK case 与验收标准 | [SDK 行为目录](docs/behavior-catalog.md)、[共同验收](../harness/acceptance/validation-cases.md) |
 | 录制材料的身份、来源和可用状态 | [固定索引](data/index.json)、[内置快照](data/builtin/manifest.json) |
 | 模块、测试层级和编码规则 | [开发规范](docs/development.md) |
 | 文档术语 | [术语表](../GLOSSARY.md) |

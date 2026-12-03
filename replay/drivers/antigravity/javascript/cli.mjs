@@ -234,17 +234,39 @@ async function flow(plan, runtime, report) {
         case 'SDK-CASE-010': {
             const allow = plan.caseId === 'SDK-CASE-010';
             const decision = allow ? 'allow_once' : 'reject_once';
-            const turn = await peer.prompt(id, first, { decision });
-            expect(turn, 'end_turn', allow ? 'APPROVED' : undefined);
-            check(turn.answered && turn.tools.size === 1, 'permission request or tool result missing');
-            const [tool] = turn.tools.values();
-            check(allow ? tool.status === 'completed' : ['declined', 'failed'].includes(tool.status), 'wrong terminal permission tool status');
-            if (!runtime.replay) {
-                const marker = join(runtime.workspace, allow ? 'approved.txt' : 'denied.txt');
-                check(allow ? readFileSync(marker, 'utf8') === 'SYNTHETIC_APPROVED' : !existsSync(marker), 'permission decision did not take effect');
+            const marker = plan.scenario.parameters?.markerContent;
+            const target = allow ? 'approved.txt' : 'denied.txt';
+            const expectedCommand = "printf 'ACP_CMD_%s' 'APPROVED_06'";
+            const turn = await peer.prompt(id, first, {
+                decision,
+                checkPermission(tool) {
+                    const command = (tool.rawInput ?? tool.args)?.CommandLine;
+                    check(tool.kind === 'execute' && tool.name === 'run_command' && tool.toolCallId
+                        && (marker ? command === expectedCommand : command?.includes(target)),
+                    'permission request does not identify the expected command');
+                },
+            });
+            expect(turn, 'end_turn', allow ? (marker ?? 'APPROVED') : undefined);
+            check(turn.answered && turn.permission && turn.tools.size === 1, 'permission request or tool result missing');
+            const { requestId, optionId, toolCall } = turn.permission;
+            const tool = turn.tools.get(toolCall.toolCallId);
+            check(tool?.name === 'run_command' && tool.kind === 'execute', 'unmatched command result');
+            if (allow) {
+                check(tool.status === 'completed' && tool.rawOutput?.exit_code === 0,
+                    'approved command did not exit successfully');
+                check(!marker || (!first.includes(marker) && tool.rawOutput.output?.includes(marker)),
+                    'approved command result did not contain the undisclosed marker');
+            } else {
+                check(['declined', 'failed'].includes(tool.status) && typeof tool.rawOutput === 'string'
+                    && tool.rawOutput.includes('user denied permission to run command'),
+                'command result did not confirm user denial');
             }
-            report.decision = decision;
-            report.toolStatuses = [...turn.tools.values()].map(tool => tool.status);
+            if (!runtime.replay && !marker) {
+                const file = join(runtime.workspace, target);
+                check(allow ? readFileSync(file, 'utf8') === 'SYNTHETIC_APPROVED' : !existsSync(file), 'permission decision did not take effect');
+            }
+            report.commandApproval = { requestId, optionId, decision, sessionId: id, toolCallId: toolCall.toolCallId,
+                command: (toolCall.rawInput ?? toolCall.args).CommandLine, cwd, status: tool.status, result: tool.rawOutput };
             break;
         }
         case 'SDK-CASE-012':

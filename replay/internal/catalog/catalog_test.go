@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"encoding/json"
+	"os"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -28,11 +29,23 @@ func TestRevisedAcceptancePlansUseCurrentScopeAndStillVerifyFrozenMaterials(t *t
 		t.Run(id, func(t *testing.T) {
 			material, _, err := builtin.Select("codex", id)
 			require.NoError(t, err)
+			frozenPlan := material.Plan
+			if id == "SDK-CASE-031" {
+				// The adopted builtin now covers Core Stop. Verify compatibility
+				// against the preserved material for the old close-only scope.
+				frozenPlan, err = os.ReadFile("../../data/codex/SDK-US-007/SDK-CASE-031/9d9a35995fa09d234d37061b/plan.json")
+				require.NoError(t, err)
+			}
 			var recorded tool.Object
-			require.NoError(t, json.Unmarshal(material.Plan, &recorded))
+			require.NoError(t, json.Unmarshal(frozenPlan, &recorded))
 			selection := Selection{Provider: material.Provider, Case: material.CaseID, Model: tool.Str(recorded["model"])}
 			current, err := Load(data.Scenarios(), selection)
 			require.NoError(t, err)
+			if id == "SDK-CASE-031" {
+				var adopted tool.Object
+				require.NoError(t, json.Unmarshal(material.Plan, &adopted))
+				require.NoError(t, CheckVerifierPlan(adopted, current))
+			}
 			require.NotEqual(t, tool.Obj(recorded["case"])["scope"], tool.Obj(current["case"])["scope"])
 			require.Equal(t, current["case"], tool.Obj(current["scenario"])["case"])
 			require.ErrorContains(t, CheckVerifierPlan(recorded, current), "recording case differs")

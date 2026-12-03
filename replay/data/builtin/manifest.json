@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "f41c2a6814b388f3da724da817dd8d2f9bd2d173",
+  "sourceRevision": "a4953eb8c9c6c893f933a14707db4c40a94c9387",
   "scope": "local technical candidates; public release not authorized",
-  "indexSHA256": "b892c66226c4beb0f33a8dd5fbf853b057cf517a56646cdfe44d128cabb76ef9",
+  "indexSHA256": "8b617db9777763db27b44008139a6e583f9f030f4ecdb8e82a36bd55f3f077a4",
   "catalog": {
     "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
     "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
@@ -15,13 +15,13 @@
     "bindings.schema.json": "c199e60a3bb38dbab4998c8f11dd6cf7978387b46894da64345002de392a746e",
     "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552",
     "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80",
-    "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01",
+    "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36",
     "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa",
     "index.json": "b37c77de991ac96c93fa8bcda5a823eae8d735f14a7b30716aed2c674c7ff698",
     "index.schema.json": "50dbe38d89a79bbd6e72cee235a3afec4c7720b4783cb374fa96f8b2463916af",
     "scenario.schema.json": "1bde73fab30c657911d08804454cc12fa3fac5206879bfe4ba67b6e6f8db3a2a"
   },
-  "archiveSHA256": "5da63b366f2a84e90b2b2c3bce1790ebf9a0af02c3b244b5bfcde5791bb143d2",
+  "archiveSHA256": "961263dc4ad257133ada0104a1bbbbad10bc9e7b3fd3d7ca2801afc690109c60",
   "coverage": [
     {
       "adoption": "admitted",
@@ -2617,11 +2617,11 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "9290ac86209b885ac79ebb2c4f8070b32b2b7fdc290374a6f39e3c77918b77c4",
+      "adoptionSHA256": "1e5a7756bc58e1502374a22c70c7739a8834ff946c6f98b0bac1b9b9cd78a558",
       "available": true,
       "caseId": "SDK-CASE-031",
-      "materialSHA256": "9d53dfe6678efcf3bc6af0f2b746499cd31021d3113357fd6f6e6a50d4ed6c93",
-      "materials": "codex/SDK-US-007/SDK-CASE-031/9d9a35995fa09d234d37061b",
+      "materialSHA256": "cb2b620c1924118f713aef4f0c5a16e1a68512a76d2b57ff1d0f6d4e4eda78e8",
+      "materials": "codex/SDK-US-007/SDK-CASE-031/2773d8048d63d643f8a3f2aa",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -2630,7 +2630,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T07:12:03.131935Z"
+        "qualifiedAt": "2026-12-03T06:29:53.894905Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-007",
@@ -2868,59 +2868,109 @@
       "verification": "passed"
     },
     {
-      "adoption": "missing",
-      "available": false,
+      "adoption": "admitted",
+      "adoptionSHA256": "fc5a5c9fff8be94c1ead4f8ffafb9be9c75737f4537f94b808fd5be5665f1067",
+      "available": true,
       "caseId": "SDK-CASE-043",
-      "missingReason": "公开 Codex 线程读取接口 ReadThread、ListThreadTurns 和 ListThreadItems 可按已知线程 ID 读取主历史。 本 case 缺少已验证并采用的官方录制。",
+      "materialSHA256": "21a92eec39bf34a59ad985126ffe9025ba9d40f513ffae13f118a186cd0212d9",
+      "materials": "codex/SDK-US-008/SDK-CASE-043/62cf9b13659bc0d7a9f23f3b",
+      "officialSDK": {
+        "package": "codex-app-server-remote-client",
+        "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
+        "version": "0.0.0"
+      },
       "provider": "codex",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:29:54.859981Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-008",
-      "verification": "unverified",
-      "verificationReason": "公开 Codex 线程读取接口 ReadThread、ListThreadTurns 和 ListThreadItems 可按已知线程 ID 读取主历史。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
-      "available": false,
+      "adoption": "admitted",
+      "adoptionSHA256": "ba17ef3e524a8d44bbb863cf05d8d95085f0fc7c71e06cb11e2f65c4cbba5311",
+      "available": true,
       "caseId": "SDK-CASE-044",
-      "missingReason": "Codex 的普通 Core.Resume 通过 thread/resume 恢复原生 Session。 本 case 缺少已验证并采用的官方录制。",
+      "materialSHA256": "7fec4553c57e7f6be9f8f9343d5dc7b6c43b69cc0d7721909fb5204320ee84e7",
+      "materials": "codex/SDK-US-001/SDK-CASE-044/47aef3f8ee05a0129ff9216b",
+      "officialSDK": {
+        "package": "codex-app-server-remote-client",
+        "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
+        "version": "0.0.0"
+      },
       "provider": "codex",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:29:55.730681Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-001",
-      "verification": "unverified",
-      "verificationReason": "Codex 的普通 Core.Resume 通过 thread/resume 恢复原生 Session。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
-      "available": false,
+      "adoption": "admitted",
+      "adoptionSHA256": "26418c349c19aa8fc90bd90be2b4a9a467328b72726b3c08467c12ae55e711e1",
+      "available": true,
       "caseId": "SDK-CASE-045",
-      "missingReason": "Codex 在 Open 和 Resume 将 AdditionalSystemPrompt 映射为 developerInstructions。 本 case 缺少已验证并采用的官方录制。",
+      "materialSHA256": "efde8915b739c4371af32f7972774cf64fcd920d4451f29938fd4a7a638c6e49",
+      "materials": "codex/SDK-US-006/SDK-CASE-045/916d153145795dd593564289",
+      "officialSDK": {
+        "package": "codex-app-server-remote-client",
+        "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
+        "version": "0.0.0"
+      },
       "provider": "codex",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:29:56.391593Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-006",
-      "verification": "unverified",
-      "verificationReason": "Codex 在 Open 和 Resume 将 AdditionalSystemPrompt 映射为 developerInstructions。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
-      "available": false,
+      "adoption": "admitted",
+      "adoptionSHA256": "da4b343e7a4dd78b57e3911741edfdd07b61ba9de6309d39f345803b73468ae7",
+      "available": true,
       "caseId": "SDK-CASE-046",
-      "missingReason": "Codex 的 OpenOptions.MCPServers 支持带命令和参数的 stdio 服务。 本 case 缺少已验证并采用的官方录制。",
+      "materialSHA256": "2dbc177141cfdb7806a1be1b0b920a12895b5e15cfc5e45ca6b6a118831b5236",
+      "materials": "codex/SDK-US-002/SDK-CASE-046/5be3e156dd4c1dc16c50a816",
+      "officialSDK": {
+        "package": "codex-app-server-remote-client",
+        "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
+        "version": "0.0.0"
+      },
       "provider": "codex",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:29:57.150598Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-002",
-      "verification": "unverified",
-      "verificationReason": "Codex 的 OpenOptions.MCPServers 支持带命令和参数的 stdio 服务。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
-      "available": false,
+      "adoption": "admitted",
+      "adoptionSHA256": "e2f1acf674b122c46349b159013f991266d54da5e536a978e9441241d3c39402",
+      "available": true,
       "caseId": "SDK-CASE-047",
-      "missingReason": "Codex 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。",
+      "materialSHA256": "48c98b18f5044444ca2349e70a526ff6255d73503e966788cb55c3d8dbe4807d",
+      "materials": "codex/SDK-US-002/SDK-CASE-047/e795492d58628f2e06f15898",
+      "officialSDK": {
+        "package": "codex-app-server-remote-client",
+        "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
+        "version": "0.0.0"
+      },
       "provider": "codex",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:29:58.055615Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-002",
-      "verification": "unverified",
-      "verificationReason": "Codex 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
       "adoption": "missing",
@@ -11662,7 +11712,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -11764,7 +11814,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -11864,7 +11914,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -11964,7 +12014,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -12064,7 +12114,7 @@
       },
       "contracts": {
         "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -12165,7 +12215,7 @@
       },
       "contracts": {
         "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -12267,7 +12317,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -12375,7 +12425,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -12483,7 +12533,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -12588,7 +12638,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -12694,7 +12744,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -12805,7 +12855,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "8e48c3306b558415cad96c816cf3ebaf7e1f943fc1a424f15e71943825d28efa",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -12915,7 +12965,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "8e48c3306b558415cad96c816cf3ebaf7e1f943fc1a424f15e71943825d28efa",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -13022,7 +13072,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "8e48c3306b558415cad96c816cf3ebaf7e1f943fc1a424f15e71943825d28efa",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -13134,7 +13184,7 @@
       },
       "contracts": {
         "SDK-US-005.json": "d14592f5c99f0b076eca2d55c44c337420efdd7c5207be47da89a5855e2eab0f",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -13271,7 +13321,7 @@
       },
       "contracts": {
         "SDK-US-005.json": "d14592f5c99f0b076eca2d55c44c337420efdd7c5207be47da89a5855e2eab0f",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -13407,7 +13457,7 @@
       },
       "contracts": {
         "SDK-US-005.json": "d14592f5c99f0b076eca2d55c44c337420efdd7c5207be47da89a5855e2eab0f",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -13542,7 +13592,7 @@
       },
       "contracts": {
         "SDK-US-005.json": "d14592f5c99f0b076eca2d55c44c337420efdd7c5207be47da89a5855e2eab0f",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -13678,7 +13728,7 @@
       },
       "contracts": {
         "SDK-US-005.json": "d14592f5c99f0b076eca2d55c44c337420efdd7c5207be47da89a5855e2eab0f",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -13800,7 +13850,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -13901,7 +13951,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -14009,7 +14059,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -14113,7 +14163,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -14215,7 +14265,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -14322,7 +14372,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -14427,7 +14477,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -14549,7 +14599,7 @@
       },
       "contracts": {
         "SDK-US-007.json": "4d30ded94e73c471afa4fa84e70228617bc6704b1ff550caf0ad86e857914d44",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -14630,24 +14680,25 @@
       "provider": "codex",
       "caseId": "SDK-CASE-031",
       "storyId": "SDK-US-007",
-      "attempt": "9d9a35995fa09d234d37061b",
-      "path": "codex/SDK-US-007/SDK-CASE-031/9d9a35995fa09d234d37061b",
+      "attempt": "2773d8048d63d643f8a3f2aa",
+      "path": "codex/SDK-US-007/SDK-CASE-031/2773d8048d63d643f8a3f2aa",
       "files": {
-        "manifest.json": "e490da24c7014df8a9230c98e3db6407f84dc32dffdb00cb2e37aeac999ef1f0",
-        "material.json": "9d53dfe6678efcf3bc6af0f2b746499cd31021d3113357fd6f6e6a50d4ed6c93",
-        "official-origin.json": "a0fc0753ac3615ba2767be93f4b356501e7bc35326d8e7a740f5f04f4188f54a",
-        "origin/main.json": "d17d6b0349006465d29a4c950509f392e81106f3bcb78425190f7f4de777349f",
-        "plan.json": "f7357dcced981dd1b0b900ce382799db2f7543e2560834145daf986bcd69e9ad",
-        "raw/manifest.json": "2407042a935eca43550715466cc67877832167f534113a7995cb238606bab85d",
-        "raw/raw.jsonl": "d5fef6122e993942fd18fb11a8df96d3f4d27640ff1a0add4a284d99a4c6f129",
-        "raw/stderr.raw": "d58b8563e25f07cddbb64b5846464cea6fbe7e4f988100292fb4bdd62b053f18",
-        "raw/transport.json": "d6d8199b3fc502bd9bbc18e0f091b3c4e8b73e3bdd65a370b5b7e90215da6664",
+        "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T14-16-54-01a23a8c-7ab5-7931-934a-43fdd258bbd8.jsonl": "99a398f266a04da37313f10d43aee1f76403598ea2c43de3848de11cf55094f9",
+        "manifest.json": "b83bfecae55aabcdf090ed48722b23f577f6b193bc9e6a7076c77b5fc5e0091a",
+        "material.json": "cb2b620c1924118f713aef4f0c5a16e1a68512a76d2b57ff1d0f6d4e4eda78e8",
+        "official-origin.json": "be80dc91a2eed11fafca0923f87270ade0fb6626dc1f24f0e1c1841b7b278474",
+        "origin/main.json": "18aa488ef639a3e913648eb7c31de0b58c0ccd7a14e2aadb8471f1e398c9289e",
+        "plan.json": "65384ccfa76a3dfc418bc44b99352ef1a58223260d07b8c986d1e79120646e84",
+        "raw/manifest.json": "d6f64d8cfe3962df876bbf15068013d2ff5971aedc183874413468fbbc975019",
+        "raw/raw.jsonl": "9adb836c4f1aa794415e648c6830d8cf5d29a765e22315ea501e44fbd0357e72",
+        "raw/stderr.raw": "dd1a25619a5fc86c2e27cbce9cb5be2a1fdc28be6b84b1e86420113c6c45bfb7",
+        "raw/transport.json": "231ebb9a9fcc6b437c795c250608d60513ad2b59bec54dc9f136180cd471b8d2",
         "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
-        "source-plan.json": "b367a09f0690c698d2c67b5667811c25e733a1bdc663b6b8b0c2c730c2b26613"
+        "source-plan.json": "8448dff4a89b11cf0bd5fca2927744e7931857b25f569e77f159de4e9a1ce8dd"
       },
       "contracts": {
         "SDK-US-007.json": "4d30ded94e73c471afa4fa84e70228617bc6704b1ff550caf0ad86e857914d44",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -14656,7 +14707,7 @@
       },
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T07:12:03.131935Z"
+        "qualifiedAt": "2026-12-03T06:29:53.894905Z"
       },
       "plan": {
         "args": [
@@ -14673,19 +14724,28 @@
         "case": {
           "id": "SDK-CASE-031",
           "outOfScope": [
-            "其他 case 的使用流程",
-            "人工构造的协议错误和精确竞态"
+            "普通执行终态",
+            "关闭一个 Session 时递归停止其他会话"
           ],
-          "scope": "关闭拥有的会话并确认交互与进程结束。",
+          "scope": "关闭 Session 并核对交互结束和会话自有资源释放。随后停止 Core，核对 Core 自有资源最多释放一次，停止后 Start、Open 和 Resume 均被拒绝。",
           "storyId": "SDK-US-007"
         },
         "caseId": "SDK-CASE-031",
-        "cliSHA256": "e14fc83739c13c1074b12bd1acce4010c893c7f6fbfc1593b4a31d74cabb57af",
-        "cliVersion": "codex-cli 0.166.0",
+        "cliSHA256": "0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+        "cliVersion": "codex-cli 0.172.0",
         "driverProfile": "session-close",
-        "historyBindings": [],
+        "historyBindings": [
+          {
+            "role": "runtime",
+            "sessionId": "01a23a8c-7ab5-7931-934a-43fdd258bbd8",
+            "project": "/private/tmp/c06.5ovyBu51/f-031-1/runtime/routes/record/workspace",
+            "nativeTarget": "config/sessions/2026/12/03/rollout-2026-12-03T14-16-54-01a23a8c-7ab5-7931-934a-43fdd258bbd8.jsonl",
+            "source": "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T14-16-54-01a23a8c-7ab5-7931-934a-43fdd258bbd8.jsonl",
+            "sha256": "99a398f266a04da37313f10d43aee1f76403598ea2c43de3848de11cf55094f9"
+          }
+        ],
         "model": "auto/deepseek-v4.1-flash-1017",
-        "project": "/private/tmp/testify-codex-full.gCPdjCnO/031-02/fixture/runtime/routes/record/workspace",
+        "project": "/private/tmp/c06.5ovyBu51/f-031-1/runtime/routes/record/workspace",
         "prompts": [
           "Reply Ready."
         ],
@@ -14696,10 +14756,10 @@
           "case": {
             "id": "SDK-CASE-031",
             "outOfScope": [
-              "其他 case 的使用流程",
-              "人工构造的协议错误和精确竞态"
+              "普通执行终态",
+              "关闭一个 Session 时递归停止其他会话"
             ],
-            "scope": "关闭拥有的会话并确认交互与进程结束。",
+            "scope": "关闭 Session 并核对交互结束和会话自有资源释放。随后停止 Core，核对 Core 自有资源最多释放一次，停止后 Start、Open 和 Resume 均被拒绝。",
             "storyId": "SDK-US-007"
           },
           "caseId": "SDK-CASE-031",
@@ -14709,7 +14769,9 @@
             "numbers.txt": "17\n25\n"
           },
           "mode": "live-selected-path",
-          "parameters": {},
+          "parameters": {
+            "coreStop": true
+          },
           "prompts": [
             "Reply Ready."
           ],
@@ -14718,7 +14780,7 @@
           "requiredRequests": [],
           "storyId": "SDK-US-007"
         },
-        "sourcePlanSHA256": "b367a09f0690c698d2c67b5667811c25e733a1bdc663b6b8b0c2c730c2b26613",
+        "sourcePlanSHA256": "8448dff4a89b11cf0bd5fca2927744e7931857b25f569e77f159de4e9a1ce8dd",
         "stdinEOFAction": "close",
         "story": "SDK-US-007",
         "storyId": "SDK-US-007"
@@ -14751,7 +14813,7 @@
       },
       "contracts": {
         "SDK-US-007.json": "4d30ded94e73c471afa4fa84e70228617bc6704b1ff550caf0ad86e857914d44",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -14859,7 +14921,7 @@
       },
       "contracts": {
         "SDK-US-008.json": "f59238b9da67aa90bbf052c27bee22ea45095e2e159180fa45fbef1813a95149",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -14970,7 +15032,7 @@
       },
       "contracts": {
         "SDK-US-008.json": "f59238b9da67aa90bbf052c27bee22ea45095e2e159180fa45fbef1813a95149",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -15101,7 +15163,7 @@
       },
       "contracts": {
         "SDK-US-008.json": "f59238b9da67aa90bbf052c27bee22ea45095e2e159180fa45fbef1813a95149",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -15251,7 +15313,7 @@
       },
       "contracts": {
         "SDK-US-008.json": "f59238b9da67aa90bbf052c27bee22ea45095e2e159180fa45fbef1813a95149",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -15362,7 +15424,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -15465,7 +15527,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -15568,7 +15630,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -15666,7 +15728,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -15768,7 +15830,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -15884,7 +15946,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "8e48c3306b558415cad96c816cf3ebaf7e1f943fc1a424f15e71943825d28efa",
-        "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01"
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -15959,6 +16021,574 @@
         "stdinEOFAction": "close",
         "story": "SDK-US-004",
         "storyId": "SDK-US-004"
+      }
+    },
+    {
+      "provider": "codex",
+      "caseId": "SDK-CASE-043",
+      "storyId": "SDK-US-008",
+      "attempt": "62cf9b13659bc0d7a9f23f3b",
+      "path": "codex/SDK-US-008/SDK-CASE-043/62cf9b13659bc0d7a9f23f3b",
+      "files": {
+        "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T14-18-03-01a23a8d-8906-7241-bb28-ad8ecb4a9db1.jsonl": "03e34d959858d03d3cb65e7441dfb16a6781caf0955b96dbcf16353f81518e36",
+        "manifest.json": "de4d1004abf23071ba4c04bdf6a9f217e929eed97c549cc3239bddc9bb27b489",
+        "material.json": "21a92eec39bf34a59ad985126ffe9025ba9d40f513ffae13f118a186cd0212d9",
+        "official-origin.json": "116f81596498806a55c770c51235459b5357b34bfde3bf94275f964f1b7dba0b",
+        "origin/main.json": "7ac88cce990e967aba4404e6370d74f0c66af6152baa260f0830194af2e02003",
+        "plan.json": "ad3eee35abbd570200806fa4380f3f393a867192ae95f4fd99960abdec9917f1",
+        "raw/manifest.json": "dea908cd9d0752cc041632d6fa440a8059e8e838c91cac4eb995740ace0b2069",
+        "raw/raw.jsonl": "7fdb03022ed5c2f79e77994143097d337b881d3151f1ce828cb390dceaa76500",
+        "raw/stderr.raw": "8add16edd034174880515b8495dc9971c52b5b64745d14b5af3baa76167f1fa3",
+        "raw/transport.json": "7528cb0eb38482048fe8689908ab483b603389de9cf0ab33e2099679efd75262",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "9712e513b492cb633ef65c2492086512eb245bb9e9694c8429565550b495227f"
+      },
+      "contracts": {
+        "SDK-US-008.json": "f59238b9da67aa90bbf052c27bee22ea45095e2e159180fa45fbef1813a95149",
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+      },
+      "officialSDK": {
+        "package": "codex-app-server-remote-client",
+        "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
+        "version": "0.0.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:29:54.859981Z"
+      },
+      "plan": {
+        "args": [
+          "app-server",
+          "--listen",
+          "stdio://",
+          "-c",
+          "features.default_mode_request_user_input=true",
+          "-c",
+          "project_root_markers=[]",
+          "-c",
+          "project_doc_max_bytes=0"
+        ],
+        "case": {
+          "id": "SDK-CASE-043",
+          "outOfScope": [
+            "会话发现和元数据",
+            "分页、cursor 和子 Agent 历史",
+            "ResumeWithReplay 历史完成事件及实时交接"
+          ],
+          "scope": "结束交互后，通过 SDK 公共历史入口按已知 Session ID 读取主会话，核对两条用户消息和两条助手回复的原生顺序。",
+          "storyId": "SDK-US-008"
+        },
+        "caseId": "SDK-CASE-043",
+        "cliSHA256": "0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+        "cliVersion": "codex-cli 0.172.0",
+        "driverProfile": "main-history-read",
+        "historyBindings": [
+          {
+            "role": "runtime",
+            "sessionId": "01a23a8d-8906-7241-bb28-ad8ecb4a9db1",
+            "project": "/private/tmp/c06.5ovyBu51/f-043-1/runtime/routes/record/workspace",
+            "nativeTarget": "config/sessions/2026/12/03/rollout-2026-12-03T14-18-03-01a23a8d-8906-7241-bb28-ad8ecb4a9db1.jsonl",
+            "source": "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T14-18-03-01a23a8d-8906-7241-bb28-ad8ecb4a9db1.jsonl",
+            "sha256": "03e34d959858d03d3cb65e7441dfb16a6781caf0955b96dbcf16353f81518e36"
+          }
+        ],
+        "model": "auto/deepseek-v4.1-flash-1017",
+        "project": "/private/tmp/c06.5ovyBu51/f-043-1/runtime/routes/record/workspace",
+        "prompts": [
+          "Reply with only quartz. Use no tools.",
+          "Reply with only indigo. Use no tools."
+        ],
+        "provider": "codex",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-043",
+            "outOfScope": [
+              "会话发现和元数据",
+              "分页、cursor 和子 Agent 历史",
+              "ResumeWithReplay 历史完成事件及实时交接"
+            ],
+            "scope": "结束交互后，通过 SDK 公共历史入口按已知 Session ID 读取主会话，核对两条用户消息和两条助手回复的原生顺序。",
+            "storyId": "SDK-US-008"
+          },
+          "caseId": "SDK-CASE-043",
+          "configuration": {},
+          "driverProfile": "main-history-read",
+          "files": {},
+          "mode": "live-selected-path",
+          "parameters": {},
+          "prompts": [
+            "Reply with only quartz. Use no tools.",
+            "Reply with only indigo. Use no tools."
+          ],
+          "provider": "codex",
+          "reason": "公开 Codex 线程读取接口 ReadThread、ListThreadTurns 和 ListThreadItems 可按已知线程 ID 读取主历史。 本 case 缺少已验证并采用的官方录制。",
+          "recordingConnections": [
+            "main"
+          ],
+          "requiredRequests": [],
+          "storyId": "SDK-US-008"
+        },
+        "sourcePlanSHA256": "9712e513b492cb633ef65c2492086512eb245bb9e9694c8429565550b495227f",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-008",
+        "storyId": "SDK-US-008"
+      }
+    },
+    {
+      "provider": "codex",
+      "caseId": "SDK-CASE-044",
+      "storyId": "SDK-US-001",
+      "attempt": "47aef3f8ee05a0129ff9216b",
+      "path": "codex/SDK-US-001/SDK-CASE-044/47aef3f8ee05a0129ff9216b",
+      "files": {
+        "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T14-18-03-01a23a8d-8930-7e01-b72b-32995722891f.jsonl": "9145941cebf189510553a3e3febefd39917ea7675dc8cc568b6ca3d038015c7e",
+        "manifest.json": "047ab517f7c082239e360eba53f667a6f6a1bc4abb28b4d8fba186f65ccb251a",
+        "material.json": "7fec4553c57e7f6be9f8f9343d5dc7b6c43b69cc0d7721909fb5204320ee84e7",
+        "official-origin.json": "e544602e18d6ef1446c06ec26713e8eb4c790739ff457a9b13105a6401e80f9a",
+        "origin/main.json": "ddef4a1a5681628a506cabe09ae97df2f6463078e5a307ef6d7f6186516a97bf",
+        "plan.json": "e87b2b3c93ee2cc54fd7311acb65422b66ec032a75892e4c52fed0e0abcbf461",
+        "raw/manifest.json": "a2c96204874e279efa7eeba94c8a8624489e77b26b144a45c2f2eb04cc9f2ad8",
+        "raw/raw.jsonl": "b8eb25cd4c53182f210c9edcc5d0f54e4f13f607ab21b3828a7ff076074bb94f",
+        "raw/stderr.raw": "a7e2e75bb36aec995f61979b3ee9b22e1d3928eb2fdf84eb2b2d4894072ced7d",
+        "raw/transport.json": "1d04766afaf7782f3026a44b7b0891c58c5a41e04e0a4b619331eccb20b8f6d2",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "3ca7691618cabceff6846152b2ee11e167b09a6f7530d2602b594a3663336589"
+      },
+      "contracts": {
+        "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+      },
+      "officialSDK": {
+        "package": "codex-app-server-remote-client",
+        "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
+        "version": "0.0.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:29:55.730681Z"
+      },
+      "plan": {
+        "args": [
+          "app-server",
+          "--listen",
+          "stdio://",
+          "-c",
+          "features.default_mode_request_user_input=true",
+          "-c",
+          "project_root_markers=[]",
+          "-c",
+          "project_doc_max_bytes=0"
+        ],
+        "case": {
+          "id": "SDK-CASE-044",
+          "outOfScope": [
+            "旧消息回放",
+            "恢复之前的工作或旧请求回答权"
+          ],
+          "scope": "关闭初始 Session 后执行普通 Resume。使用恢复的 Session 提交新输入并验证结果延续先前对话。",
+          "storyId": "SDK-US-001"
+        },
+        "caseId": "SDK-CASE-044",
+        "cliSHA256": "0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+        "cliVersion": "codex-cli 0.172.0",
+        "driverProfile": "ordinary-resume",
+        "historyBindings": [
+          {
+            "role": "runtime",
+            "sessionId": "01a23a8d-8930-7e01-b72b-32995722891f",
+            "project": "/private/tmp/c06.5ovyBu51/f-044-1/runtime/routes/record/workspace",
+            "nativeTarget": "config/sessions/2026/12/03/rollout-2026-12-03T14-18-03-01a23a8d-8930-7e01-b72b-32995722891f.jsonl",
+            "source": "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T14-18-03-01a23a8d-8930-7e01-b72b-32995722891f.jsonl",
+            "sha256": "9145941cebf189510553a3e3febefd39917ea7675dc8cc568b6ca3d038015c7e"
+          }
+        ],
+        "model": "auto/deepseek-v4.1-flash-1017",
+        "project": "/private/tmp/c06.5ovyBu51/f-044-1/runtime/routes/record/workspace",
+        "prompts": [
+          "Remember the code marble-river-617. Reply only Ready. Use no tools.",
+          "What was the code I asked you to remember? Reply with only that code. Use no tools."
+        ],
+        "provider": "codex",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-044",
+            "outOfScope": [
+              "旧消息回放",
+              "恢复之前的工作或旧请求回答权"
+            ],
+            "scope": "关闭初始 Session 后执行普通 Resume。使用恢复的 Session 提交新输入并验证结果延续先前对话。",
+            "storyId": "SDK-US-001"
+          },
+          "caseId": "SDK-CASE-044",
+          "configuration": {},
+          "driverProfile": "ordinary-resume",
+          "files": {},
+          "mode": "live-selected-path",
+          "parameters": {},
+          "prompts": [
+            "Remember the code marble-river-617. Reply only Ready. Use no tools.",
+            "What was the code I asked you to remember? Reply with only that code. Use no tools."
+          ],
+          "provider": "codex",
+          "reason": "Codex 的普通 Core.Resume 通过 thread/resume 恢复原生 Session。 本 case 缺少已验证并采用的官方录制。",
+          "recordingConnections": [
+            "main"
+          ],
+          "requiredRequests": [],
+          "storyId": "SDK-US-001"
+        },
+        "sourcePlanSHA256": "3ca7691618cabceff6846152b2ee11e167b09a6f7530d2602b594a3663336589",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-001",
+        "storyId": "SDK-US-001"
+      }
+    },
+    {
+      "provider": "codex",
+      "caseId": "SDK-CASE-045",
+      "storyId": "SDK-US-006",
+      "attempt": "916d153145795dd593564289",
+      "path": "codex/SDK-US-006/SDK-CASE-045/916d153145795dd593564289",
+      "files": {
+        "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T14-25-08-01a23a94-0234-7480-a59d-457929bd79fd.jsonl": "f9b9e3fa8b689d850855498505020e4de2a41c679988fff2b0a387765bcc6cbb",
+        "manifest.json": "d3c959a51ab34c893122a399bf3403159142962a969a946f71cdbd49b0c5255b",
+        "material.json": "efde8915b739c4371af32f7972774cf64fcd920d4451f29938fd4a7a638c6e49",
+        "official-origin.json": "7bec6d833377a6a7017ad65053549572444fd9144cb3fef2afddc8e58c80f3f3",
+        "origin/main.json": "39131b041a88808129fb0704641cbc5146d0bbf55587188f11561d7b8531c9da",
+        "plan.json": "ed7b921567d4ffef24c35bbe125fe290a71776b2b3ccb2a84b2e888ec06ce09a",
+        "raw/manifest.json": "e34dd4b0a76365a948f22c80c69709b17132a66ef761b2f25f7719bb22a030af",
+        "raw/raw.jsonl": "722bf08459c39da1284d126c73c91b58b2d47a3fbf387ac184d1256c12015b35",
+        "raw/stderr.raw": "73c1b2f9914dc887d518d6285f841e2da38670d93cbbc5aa242f3e81da916e01",
+        "raw/transport.json": "f8a01dac99fafbff9df50cf08d0e7e6f6f2c9758dd97dc4d15409fde66e0f797",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "4afcd0c67c1ead502dfa273e422a4e1eeb0173349a4a897f1656a26f5e2db0c2"
+      },
+      "contracts": {
+        "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+      },
+      "officialSDK": {
+        "package": "codex-app-server-remote-client",
+        "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
+        "version": "0.0.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:29:56.391593Z"
+      },
+      "plan": {
+        "args": [
+          "app-server",
+          "--listen",
+          "stdio://",
+          "-c",
+          "features.default_mode_request_user_input=true",
+          "-c",
+          "project_root_markers=[]",
+          "-c",
+          "project_doc_max_bytes=0"
+        ],
+        "case": {
+          "id": "SDK-CASE-045",
+          "outOfScope": [
+            "跨恢复自动保留 Open 指令",
+            "原生默认系统指令的具体文案"
+          ],
+          "scope": "在 Open 和 Resume 分别传入不同的 AdditionalSystemPrompt，核对原生配置与每个阶段的任务结果。",
+          "storyId": "SDK-US-006"
+        },
+        "caseId": "SDK-CASE-045",
+        "cliSHA256": "0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+        "cliVersion": "codex-cli 0.172.0",
+        "driverProfile": "additional-system-prompt",
+        "historyBindings": [
+          {
+            "role": "runtime",
+            "sessionId": "01a23a94-0234-7480-a59d-457929bd79fd",
+            "project": "/private/tmp/c06.5ovyBu51/f-045-2/runtime/routes/record/workspace",
+            "nativeTarget": "config/sessions/2026/12/03/rollout-2026-12-03T14-25-08-01a23a94-0234-7480-a59d-457929bd79fd.jsonl",
+            "source": "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T14-25-08-01a23a94-0234-7480-a59d-457929bd79fd.jsonl",
+            "sha256": "f9b9e3fa8b689d850855498505020e4de2a41c679988fff2b0a387765bcc6cbb"
+          }
+        ],
+        "model": "auto/deepseek-v4.1-flash-1017",
+        "project": "/private/tmp/c06.5ovyBu51/f-045-2/runtime/routes/record/workspace",
+        "prompts": [
+          "Give the required reply. Use no tools.",
+          "Give the required reply. Use no tools."
+        ],
+        "provider": "codex",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-045",
+            "outOfScope": [
+              "跨恢复自动保留 Open 指令",
+              "原生默认系统指令的具体文案"
+            ],
+            "scope": "在 Open 和 Resume 分别传入不同的 AdditionalSystemPrompt，核对原生配置与每个阶段的任务结果。",
+            "storyId": "SDK-US-006"
+          },
+          "caseId": "SDK-CASE-045",
+          "configuration": {},
+          "driverProfile": "additional-system-prompt",
+          "files": {},
+          "mode": "live-selected-path",
+          "parameters": {
+            "additionalSystemPrompt": {
+              "open": "Reply with only CEDAR_OPEN_045.",
+              "resume": "Reply with only WILLOW_RESUME_045."
+            }
+          },
+          "prompts": [
+            "Give the required reply. Use no tools.",
+            "Give the required reply. Use no tools."
+          ],
+          "provider": "codex",
+          "reason": "Codex 在 Open 和 Resume 将 AdditionalSystemPrompt 映射为 developerInstructions。 本 case 缺少已验证并采用的官方录制。",
+          "recordingConnections": [
+            "main"
+          ],
+          "requiredRequests": [],
+          "storyId": "SDK-US-006"
+        },
+        "sourcePlanSHA256": "4afcd0c67c1ead502dfa273e422a4e1eeb0173349a4a897f1656a26f5e2db0c2",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-006",
+        "storyId": "SDK-US-006"
+      }
+    },
+    {
+      "provider": "codex",
+      "caseId": "SDK-CASE-046",
+      "storyId": "SDK-US-002",
+      "attempt": "5be3e156dd4c1dc16c50a816",
+      "path": "codex/SDK-US-002/SDK-CASE-046/5be3e156dd4c1dc16c50a816",
+      "files": {
+        "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T14-18-03-01a23a8d-892a-79b3-a7e2-b7c5f953cf62.jsonl": "4ed2195a98750a0f801baf380fe0da7b052c12ab4dbe9a3005dbe4d8b8d602c8",
+        "manifest.json": "a18ccd9e9b54314d223fd5a0614b723854422f980de8b82937e0ef3cce50ca1b",
+        "material.json": "2dbc177141cfdb7806a1be1b0b920a12895b5e15cfc5e45ca6b6a118831b5236",
+        "official-origin.json": "6129b01e318117e2715b073e39f5a31c662d8eebad7c99af40e6c0e4c3c17201",
+        "origin/main.json": "88637699a09b87a95c7c3b1c2d83c088f75223b61acdc77d431719396c8f1a2a",
+        "plan.json": "21add42cb66bd7dbff569aa20a1ef17d05ea9747124ef32c5a2bce8525bafbb8",
+        "raw/manifest.json": "b99e66634b13ce3dc3aeb2d6b63625f621c8c0ca30e9c9116936edc060f06bdf",
+        "raw/raw.jsonl": "4ad8849c944a3afc7b96c99e5bd8b63ca35c64c4f84f6f6d9f92a5324fa3ddb5",
+        "raw/stderr.raw": "26d57ebed327ff60e2c8bb99f5a863c4e56f4bba7c8df92d3d6b86d8b7ce7f68",
+        "raw/transport.json": "c54ccbd3b186518d762c8e4a9288f33603846716ba97236d2788bed1a8dbe91c",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "29a86ec77f2944de163227beb2bdd0e6fcabce0e0bee4148b4317d731521d961"
+      },
+      "contracts": {
+        "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+      },
+      "officialSDK": {
+        "package": "codex-app-server-remote-client",
+        "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
+        "version": "0.0.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:29:57.150598Z"
+      },
+      "plan": {
+        "args": [
+          "app-server",
+          "--listen",
+          "stdio://",
+          "-c",
+          "features.default_mode_request_user_input=true",
+          "-c",
+          "project_root_markers=[]",
+          "-c",
+          "project_doc_max_bytes=0"
+        ],
+        "case": {
+          "id": "SDK-CASE-046",
+          "outOfScope": [
+            "仅配置验证或会话打开",
+            "其他 MCP 传输的结果",
+            "应用内动态工具与权限审批"
+          ],
+          "scope": "通过 OpenOptions.MCPServers 配置受控 stdio 服务。观察匹配的工具调用、工具结果和任务完成。",
+          "storyId": "SDK-US-002"
+        },
+        "caseId": "SDK-CASE-046",
+        "cliSHA256": "0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+        "cliVersion": "codex-cli 0.172.0",
+        "driverProfile": "mcp-stdio",
+        "historyBindings": [
+          {
+            "role": "runtime",
+            "sessionId": "01a23a8d-892a-79b3-a7e2-b7c5f953cf62",
+            "project": "/private/tmp/c06.5ovyBu51/f-046-1/runtime/routes/record/workspace",
+            "nativeTarget": "config/sessions/2026/12/03/rollout-2026-12-03T14-18-03-01a23a8d-892a-79b3-a7e2-b7c5f953cf62.jsonl",
+            "source": "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T14-18-03-01a23a8d-892a-79b3-a7e2-b7c5f953cf62.jsonl",
+            "sha256": "4ed2195a98750a0f801baf380fe0da7b052c12ab4dbe9a3005dbe4d8b8d602c8"
+          }
+        ],
+        "model": "auto/deepseek-v4.1-flash-1017",
+        "project": "/private/tmp/c06.5ovyBu51/f-046-1/runtime/routes/record/workspace",
+        "prompts": [
+          "Call the external MCP tool replay_token exactly once and reply with its returned token. Use no other tools."
+        ],
+        "provider": "codex",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-046",
+            "outOfScope": [
+              "仅配置验证或会话打开",
+              "其他 MCP 传输的结果",
+              "应用内动态工具与权限审批"
+            ],
+            "scope": "通过 OpenOptions.MCPServers 配置受控 stdio 服务。观察匹配的工具调用、工具结果和任务完成。",
+            "storyId": "SDK-US-002"
+          },
+          "caseId": "SDK-CASE-046",
+          "configuration": {},
+          "driverProfile": "mcp-stdio",
+          "files": {},
+          "mode": "live-selected-path",
+          "parameters": {
+            "mcpTool": "replay_token",
+            "mcpTransport": "stdio"
+          },
+          "prompts": [
+            "Call the external MCP tool replay_token exactly once and reply with its returned token. Use no other tools."
+          ],
+          "provider": "codex",
+          "reason": "Codex 的 OpenOptions.MCPServers 支持带命令和参数的 stdio 服务。 本 case 缺少已验证并采用的官方录制。",
+          "recordingConnections": [
+            "main"
+          ],
+          "requiredRequests": [],
+          "storyId": "SDK-US-002"
+        },
+        "sourcePlanSHA256": "29a86ec77f2944de163227beb2bdd0e6fcabce0e0bee4148b4317d731521d961",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-002",
+        "storyId": "SDK-US-002"
+      }
+    },
+    {
+      "provider": "codex",
+      "caseId": "SDK-CASE-047",
+      "storyId": "SDK-US-002",
+      "attempt": "e795492d58628f2e06f15898",
+      "path": "codex/SDK-US-002/SDK-CASE-047/e795492d58628f2e06f15898",
+      "files": {
+        "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T14-18-03-01a23a8d-895b-7f81-b8bf-c98c33a8adc4.jsonl": "0b1664f5c8b4d63530a9714d516e7e8d14a41854ad302d780359b3079c422fe7",
+        "manifest.json": "62dc034ef24f26369f9734e9230a3e1dcb4f3a657ea74c15826b4a245b27f6e4",
+        "material.json": "48c98b18f5044444ca2349e70a526ff6255d73503e966788cb55c3d8dbe4807d",
+        "official-origin.json": "e6fa56f56f2c2da00bf5273c59f1162954510e1c6731832363efa0b29ee9552e",
+        "origin/main.json": "b10a1465e1a20ef50676f2f45ede1732b1d22ae9a2b379bedee7da2067ca99c6",
+        "plan.json": "ead1f8b7d63616197009557273f27950c38dac8abf1b69cdb11f75275528ef43",
+        "raw/manifest.json": "293f6e2405b8cdc7250fc3a5624796d59b1525174d5dc7f97ea0c5e9be897e5a",
+        "raw/raw.jsonl": "d45866ed19ed916d7d9145452320d7ff2f078257b4c521f967864c354634680a",
+        "raw/stderr.raw": "2558e37fdd3d56ef999713214a158c384a2face9884a32fa0e4e3a5ae9fe3ee2",
+        "raw/transport.json": "afb4355cced2d8c7a092c01d450bbed6a532a2a3f46fd26ced2986ce32ece908",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "46fd1d018b2dad5b6aa8bbb124d193b07d3636f1d4968cacc805b6fb42ed2c6c"
+      },
+      "contracts": {
+        "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
+        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+      },
+      "officialSDK": {
+        "package": "codex-app-server-remote-client",
+        "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
+        "version": "0.0.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:29:58.055615Z"
+      },
+      "plan": {
+        "args": [
+          "app-server",
+          "--listen",
+          "stdio://",
+          "-c",
+          "features.default_mode_request_user_input=true",
+          "-c",
+          "project_root_markers=[]",
+          "-c",
+          "project_doc_max_bytes=0"
+        ],
+        "case": {
+          "id": "SDK-CASE-047",
+          "outOfScope": [
+            "仅配置验证或会话打开",
+            "其他 MCP 传输的结果",
+            "应用内动态工具与权限审批"
+          ],
+          "scope": "通过 OpenOptions.MCPServers 配置受控 Streamable HTTP 服务。观察匹配的工具调用、工具结果和任务完成。",
+          "storyId": "SDK-US-002"
+        },
+        "caseId": "SDK-CASE-047",
+        "cliSHA256": "0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+        "cliVersion": "codex-cli 0.172.0",
+        "driverProfile": "mcp-streamable-http",
+        "historyBindings": [
+          {
+            "role": "runtime",
+            "sessionId": "01a23a8d-895b-7f81-b8bf-c98c33a8adc4",
+            "project": "/private/tmp/c06.5ovyBu51/f-047-1/runtime/routes/record/workspace",
+            "nativeTarget": "config/sessions/2026/12/03/rollout-2026-12-03T14-18-03-01a23a8d-895b-7f81-b8bf-c98c33a8adc4.jsonl",
+            "source": "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T14-18-03-01a23a8d-895b-7f81-b8bf-c98c33a8adc4.jsonl",
+            "sha256": "0b1664f5c8b4d63530a9714d516e7e8d14a41854ad302d780359b3079c422fe7"
+          }
+        ],
+        "model": "auto/deepseek-v4.1-flash-1017",
+        "project": "/private/tmp/c06.5ovyBu51/f-047-1/runtime/routes/record/workspace",
+        "prompts": [
+          "Call the external MCP tool replay_token exactly once and reply with its returned token. Use no other tools."
+        ],
+        "provider": "codex",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-047",
+            "outOfScope": [
+              "仅配置验证或会话打开",
+              "其他 MCP 传输的结果",
+              "应用内动态工具与权限审批"
+            ],
+            "scope": "通过 OpenOptions.MCPServers 配置受控 Streamable HTTP 服务。观察匹配的工具调用、工具结果和任务完成。",
+            "storyId": "SDK-US-002"
+          },
+          "caseId": "SDK-CASE-047",
+          "configuration": {},
+          "driverProfile": "mcp-streamable-http",
+          "files": {},
+          "mode": "live-selected-path",
+          "parameters": {
+            "mcpTool": "replay_token",
+            "mcpTransport": "http"
+          },
+          "prompts": [
+            "Call the external MCP tool replay_token exactly once and reply with its returned token. Use no other tools."
+          ],
+          "provider": "codex",
+          "reason": "Codex 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。",
+          "recordingConnections": [
+            "main"
+          ],
+          "requiredRequests": [],
+          "storyId": "SDK-US-002"
+        },
+        "sourcePlanSHA256": "46fd1d018b2dad5b6aa8bbb124d193b07d3636f1d4968cacc805b6fb42ed2c6c",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-002",
+        "storyId": "SDK-US-002"
       }
     },
     {

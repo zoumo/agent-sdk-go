@@ -1,0 +1,77 @@
+{
+  "args": [
+    "app-server",
+    "--listen",
+    "stdio://",
+    "-c",
+    "features.default_mode_request_user_input=true",
+    "-c",
+    "project_root_markers=[]",
+    "-c",
+    "project_doc_max_bytes=0"
+  ],
+  "case": {
+    "id": "SDK-CASE-044",
+    "outOfScope": [
+      "旧消息回放",
+      "恢复之前的工作或旧请求回答权"
+    ],
+    "scope": "关闭初始 Session 后执行普通 Resume。使用恢复的 Session 提交新输入并验证结果延续先前对话。",
+    "storyId": "SDK-US-001"
+  },
+  "caseId": "SDK-CASE-044",
+  "cliSHA256": "0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+  "cliVersion": "codex-cli 0.172.0",
+  "driverProfile": "ordinary-resume",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "01a23a8d-8930-7e01-b72b-32995722891f",
+      "project": "/private/tmp/c06.5ovyBu51/f-044-1/runtime/routes/record/workspace",
+      "nativeTarget": "config/sessions/2026/12/03/rollout-2026-12-03T14-18-03-01a23a8d-8930-7e01-b72b-32995722891f.jsonl",
+      "source": "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T14-18-03-01a23a8d-8930-7e01-b72b-32995722891f.jsonl",
+      "sha256": "9145941cebf189510553a3e3febefd39917ea7675dc8cc568b6ca3d038015c7e"
+    }
+  ],
+  "model": "auto/deepseek-v4.1-flash-1017",
+  "project": "/private/tmp/c06.5ovyBu51/f-044-1/runtime/routes/record/workspace",
+  "prompts": [
+    "Remember the code marble-river-617. Reply only Ready. Use no tools.",
+    "What was the code I asked you to remember? Reply with only that code. Use no tools."
+  ],
+  "provider": "codex",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-044",
+      "outOfScope": [
+        "旧消息回放",
+        "恢复之前的工作或旧请求回答权"
+      ],
+      "scope": "关闭初始 Session 后执行普通 Resume。使用恢复的 Session 提交新输入并验证结果延续先前对话。",
+      "storyId": "SDK-US-001"
+    },
+    "caseId": "SDK-CASE-044",
+    "configuration": {},
+    "driverProfile": "ordinary-resume",
+    "files": {},
+    "mode": "live-selected-path",
+    "parameters": {},
+    "prompts": [
+      "Remember the code marble-river-617. Reply only Ready. Use no tools.",
+      "What was the code I asked you to remember? Reply with only that code. Use no tools."
+    ],
+    "provider": "codex",
+    "reason": "Codex 的普通 Core.Resume 通过 thread/resume 恢复原生 Session。 本 case 缺少已验证并采用的官方录制。",
+    "recordingConnections": [
+      "main"
+    ],
+    "requiredRequests": [],
+    "storyId": "SDK-US-001"
+  },
+  "sourcePlanSHA256": "3ca7691618cabceff6846152b2ee11e167b09a6f7530d2602b594a3663336589",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-001",
+  "storyId": "SDK-US-001"
+}

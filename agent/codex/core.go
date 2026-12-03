@@ -290,6 +290,12 @@ func (p *Core) resume(
 				return nil, err
 			}
 		}
+		if text := options.AdditionalSystemPrompt; text != "" {
+			if err := appendResumeInstructions(ctx, native, text); err != nil {
+				// Release the native attachment before the failed Open lease settles.
+				return nil, errors.Join(nativeOperationError(string(openingResume), err), native.Abort()) //nolint:contextcheck // Native cleanup must outlive the operation context.
+			}
+		}
 		return created, nil
 	})
 	if err != nil {
@@ -391,6 +397,25 @@ func threadConfig(
 		return codextypes.Optional[map[string]json.RawMessage]{}, nil
 	}
 	return codextypes.Some(config), nil
+}
+
+// Codex restores the existing model-visible developer context on resume.
+// developerInstructions sets the new thread config but may leave that context
+// intact. Append the explicit option as a native developer message before any
+// resumed input so it also reaches the current context window.
+func appendResumeInstructions(ctx context.Context, session *codex.Session, text string) error {
+	item, err := json.Marshal(map[string]any{
+		"type": "message",
+		"role": "developer",
+		"content": []map[string]string{{
+			"type": "input_text",
+			"text": text,
+		}},
+	})
+	if err != nil {
+		return err
+	}
+	return session.Inject(ctx, []json.RawMessage{item})
 }
 
 func developerInstructions(value string) codextypes.Optional[string] {

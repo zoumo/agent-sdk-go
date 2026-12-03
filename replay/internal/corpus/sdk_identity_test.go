@@ -57,7 +57,10 @@ func TestCodexRustIdentity(t *testing.T) {
 		require.Equal(t, qualified, RecordedSDKIdentity("codex", caseID, sdk), caseID)
 		require.Equal(t, qualified, DriverSDKIdentity("codex", caseID, sdk), caseID)
 	}
-	require.False(t, RecordedSDKIdentity("codex", "SDK-CASE-043", sdk))
+	for _, id := range []string{"SDK-CASE-043", "SDK-CASE-044", "SDK-CASE-045", "SDK-CASE-046", "SDK-CASE-047"} {
+		require.True(t, RecordedSDKIdentity("codex", id, sdk))
+	}
+	require.False(t, RecordedSDKIdentity("codex", "SDK-CASE-048", sdk))
 	require.False(t, RecordedSDKIdentity("claude", "SDK-CASE-041", sdk))
 	for _, invalid := range []tool.Object{
 		wrongRevision,

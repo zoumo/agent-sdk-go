@@ -1,0 +1,49 @@
+{
+  "case": {
+    "id": "SDK-CASE-031",
+    "outOfScope": [
+      "普通执行终态",
+      "关闭一个 Session 时递归停止其他会话"
+    ],
+    "scope": "关闭 Session 并核对交互结束和会话自有资源释放。随后停止 Core，核对 Core 自有资源最多释放一次，停止后 Start、Open 和 Resume 均被拒绝。",
+    "storyId": "SDK-US-007"
+  },
+  "caseId": "SDK-CASE-031",
+  "driverProfile": "session-close",
+  "model": "auto/deepseek-v4.1-flash-1017",
+  "prompts": [
+    "Reply Ready."
+  ],
+  "provider": "codex",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-031",
+      "outOfScope": [
+        "普通执行终态",
+        "关闭一个 Session 时递归停止其他会话"
+      ],
+      "scope": "关闭 Session 并核对交互结束和会话自有资源释放。随后停止 Core，核对 Core 自有资源最多释放一次，停止后 Start、Open 和 Resume 均被拒绝。",
+      "storyId": "SDK-US-007"
+    },
+    "caseId": "SDK-CASE-031",
+    "configuration": {},
+    "driverProfile": "session-close",
+    "files": {
+      "numbers.txt": "17\n25\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "coreStop": true
+    },
+    "prompts": [
+      "Reply Ready."
+    ],
+    "provider": "codex",
+    "reason": "",
+    "requiredRequests": [],
+    "storyId": "SDK-US-007"
+  },
+  "story": "SDK-US-007",
+  "storyId": "SDK-US-007"
+}

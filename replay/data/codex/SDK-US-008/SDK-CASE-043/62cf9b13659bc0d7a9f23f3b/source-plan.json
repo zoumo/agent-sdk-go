@@ -1,0 +1,52 @@
+{
+  "case": {
+    "id": "SDK-CASE-043",
+    "outOfScope": [
+      "会话发现和元数据",
+      "分页、cursor 和子 Agent 历史",
+      "ResumeWithReplay 历史完成事件及实时交接"
+    ],
+    "scope": "结束交互后，通过 SDK 公共历史入口按已知 Session ID 读取主会话，核对两条用户消息和两条助手回复的原生顺序。",
+    "storyId": "SDK-US-008"
+  },
+  "caseId": "SDK-CASE-043",
+  "driverProfile": "main-history-read",
+  "model": "auto/deepseek-v4.1-flash-1017",
+  "prompts": [
+    "Reply with only quartz. Use no tools.",
+    "Reply with only indigo. Use no tools."
+  ],
+  "provider": "codex",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-043",
+      "outOfScope": [
+        "会话发现和元数据",
+        "分页、cursor 和子 Agent 历史",
+        "ResumeWithReplay 历史完成事件及实时交接"
+      ],
+      "scope": "结束交互后，通过 SDK 公共历史入口按已知 Session ID 读取主会话，核对两条用户消息和两条助手回复的原生顺序。",
+      "storyId": "SDK-US-008"
+    },
+    "caseId": "SDK-CASE-043",
+    "configuration": {},
+    "driverProfile": "main-history-read",
+    "files": {},
+    "mode": "live-selected-path",
+    "parameters": {},
+    "prompts": [
+      "Reply with only quartz. Use no tools.",
+      "Reply with only indigo. Use no tools."
+    ],
+    "provider": "codex",
+    "reason": "公开 Codex 线程读取接口 ReadThread、ListThreadTurns 和 ListThreadItems 可按已知线程 ID 读取主历史。 本 case 缺少已验证并采用的官方录制。",
+    "recordingConnections": [
+      "main"
+    ],
+    "requiredRequests": [],
+    "storyId": "SDK-US-008"
+  },
+  "story": "SDK-US-008",
+  "storyId": "SDK-US-008"
+}

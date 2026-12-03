@@ -76,7 +76,13 @@ func accept(ctx context.Context, provider, root, raw string, peer driverPeer, mo
 		return err
 	}
 	defer out.Close()
-	var plan struct{ DriverProfile string }
+	var plan struct {
+		DriverProfile string
+		Prompts       []string
+		Scenario      struct {
+			Parameters struct{ CoreStop, SendOnly bool }
+		}
+	}
 	data, err := os.ReadFile(filepath.Join(root, "plan.json"))
 	if err == nil {
 		err = json.Unmarshal(data, &plan)
@@ -87,6 +93,18 @@ func accept(ctx context.Context, provider, root, raw string, peer driverPeer, mo
 	switch provider {
 	case "codex":
 		switch plan.DriverProfile {
+		case "session-close":
+			if plan.Scenario.Parameters.CoreStop {
+				return codexsim.AcceptAdmission(ctx, mock, root, raw, out)
+			}
+			return codexsim.AcceptFlow(ctx, mock, raw, codex.ChildDetailPolicy(policy), out)
+		case "active-input":
+			if plan.Scenario.Parameters.SendOnly {
+				return codexsim.AcceptSendOnly(ctx, mock, raw, codex.ChildDetailPolicy(policy), out, plan.Prompts)
+			}
+			return codexsim.AcceptFlow(ctx, mock, raw, codex.ChildDetailPolicy(policy), out)
+		case "main-history-read", "ordinary-resume", "additional-system-prompt", "mcp-stdio", "mcp-streamable-http":
+			return codexsim.AcceptAdmission(ctx, mock, root, raw, out)
 		case "existing-children":
 			err = codexsim.AcceptExistingChildren(ctx, root, mock, raw, codex.ChildDetailPolicy(policy), out)
 		case "remote-close":

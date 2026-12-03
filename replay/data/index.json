@@ -1291,10 +1291,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "9290ac86209b885ac79ebb2c4f8070b32b2b7fdc290374a6f39e3c77918b77c4",
+      "adoptionSHA256": "1e5a7756bc58e1502374a22c70c7739a8834ff946c6f98b0bac1b9b9cd78a558",
       "caseId": "SDK-CASE-031",
-      "materialSHA256": "9d53dfe6678efcf3bc6af0f2b746499cd31021d3113357fd6f6e6a50d4ed6c93",
-      "materials": "codex/SDK-US-007/SDK-CASE-031/9d9a35995fa09d234d37061b",
+      "materialSHA256": "cb2b620c1924118f713aef4f0c5a16e1a68512a76d2b57ff1d0f6d4e4eda78e8",
+      "materials": "codex/SDK-US-007/SDK-CASE-031/2773d8048d63d643f8a3f2aa",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -1303,7 +1303,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T07:12:03.131935Z"
+        "qualifiedAt": "2026-12-03T06:29:53.894905Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-007",
@@ -2630,49 +2630,104 @@
       "verification": "passed"
     },
     {
-      "adoption": "missing",
+      "adoption": "admitted",
+      "adoptionSHA256": "fc5a5c9fff8be94c1ead4f8ffafb9be9c75737f4537f94b808fd5be5665f1067",
       "caseId": "SDK-CASE-043",
+      "materialSHA256": "21a92eec39bf34a59ad985126ffe9025ba9d40f513ffae13f118a186cd0212d9",
+      "materials": "codex/SDK-US-008/SDK-CASE-043/62cf9b13659bc0d7a9f23f3b",
+      "officialSDK": {
+        "package": "codex-app-server-remote-client",
+        "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
+        "version": "0.0.0"
+      },
       "provider": "codex",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:29:54.859981Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-008",
-      "verification": "unverified",
-      "verificationReason": "公开 Codex 线程读取接口 ReadThread、ListThreadTurns 和 ListThreadItems 可按已知线程 ID 读取主历史。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
+      "adoption": "admitted",
+      "adoptionSHA256": "ba17ef3e524a8d44bbb863cf05d8d95085f0fc7c71e06cb11e2f65c4cbba5311",
       "caseId": "SDK-CASE-044",
+      "materialSHA256": "7fec4553c57e7f6be9f8f9343d5dc7b6c43b69cc0d7721909fb5204320ee84e7",
+      "materials": "codex/SDK-US-001/SDK-CASE-044/47aef3f8ee05a0129ff9216b",
+      "officialSDK": {
+        "package": "codex-app-server-remote-client",
+        "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
+        "version": "0.0.0"
+      },
       "provider": "codex",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:29:55.730681Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-001",
-      "verification": "unverified",
-      "verificationReason": "Codex 的普通 Core.Resume 通过 thread/resume 恢复原生 Session。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
+      "adoption": "admitted",
+      "adoptionSHA256": "26418c349c19aa8fc90bd90be2b4a9a467328b72726b3c08467c12ae55e711e1",
       "caseId": "SDK-CASE-045",
+      "materialSHA256": "efde8915b739c4371af32f7972774cf64fcd920d4451f29938fd4a7a638c6e49",
+      "materials": "codex/SDK-US-006/SDK-CASE-045/916d153145795dd593564289",
+      "officialSDK": {
+        "package": "codex-app-server-remote-client",
+        "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
+        "version": "0.0.0"
+      },
       "provider": "codex",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:29:56.391593Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-006",
-      "verification": "unverified",
-      "verificationReason": "Codex 在 Open 和 Resume 将 AdditionalSystemPrompt 映射为 developerInstructions。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
+      "adoption": "admitted",
+      "adoptionSHA256": "da4b343e7a4dd78b57e3911741edfdd07b61ba9de6309d39f345803b73468ae7",
       "caseId": "SDK-CASE-046",
+      "materialSHA256": "2dbc177141cfdb7806a1be1b0b920a12895b5e15cfc5e45ca6b6a118831b5236",
+      "materials": "codex/SDK-US-002/SDK-CASE-046/5be3e156dd4c1dc16c50a816",
+      "officialSDK": {
+        "package": "codex-app-server-remote-client",
+        "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
+        "version": "0.0.0"
+      },
       "provider": "codex",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:29:57.150598Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-002",
-      "verification": "unverified",
-      "verificationReason": "Codex 的 OpenOptions.MCPServers 支持带命令和参数的 stdio 服务。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
+      "adoption": "admitted",
+      "adoptionSHA256": "e2f1acf674b122c46349b159013f991266d54da5e536a978e9441241d3c39402",
       "caseId": "SDK-CASE-047",
+      "materialSHA256": "48c98b18f5044444ca2349e70a526ff6255d73503e966788cb55c3d8dbe4807d",
+      "materials": "codex/SDK-US-002/SDK-CASE-047/e795492d58628f2e06f15898",
+      "officialSDK": {
+        "package": "codex-app-server-remote-client",
+        "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
+        "version": "0.0.0"
+      },
       "provider": "codex",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:29:58.055615Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-002",
-      "verification": "unverified",
-      "verificationReason": "Codex 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
       "adoption": "admitted",

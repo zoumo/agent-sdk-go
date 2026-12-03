@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -209,7 +210,54 @@ func loadMockPhase(sourceRoot, provider, phase string) (tool.Object, *recording.
 			}
 		}
 	}
+	if provider == "codex" && phase == "main" && plan["caseId"] == "SDK-CASE-005" &&
+		tool.Obj(tool.Obj(plan["scenario"])["parameters"])["sendOnly"] == true {
+		ordinal, err := supplementalWriteOrdinal(document, tool.Strings(plan["prompts"]))
+		if err != nil {
+			return nil, nil, err
+		}
+		document.UnansweredClientOrdinal = ordinal
+	}
 	return manifest, document, nil
+}
+
+// Match the optional response to the precise recorded supplemental request.
+func supplementalWriteOrdinal(document *recording.Document, prompts []string) (int64, error) {
+	if len(prompts) != 2 || strings.TrimSpace(prompts[1]) == "" {
+		return 0, errors.New("invalid Codex active input plan")
+	}
+	var ordinal int64
+	var thread string
+	inputs := 0
+	for _, frame := range document.Frames {
+		if frame.Direction != recording.ClientToServer {
+			continue
+		}
+		method, _ := frame.Wire.Member("method")
+		if name, _ := method.String(); name != "turn/start" {
+			continue
+		}
+		var request struct {
+			Params struct {
+				ThreadID string
+				Input    []struct{ Type, Text string }
+			}
+		}
+		if err := json.Unmarshal(frame.Wire.Raw(), &request); err != nil {
+			return 0, err
+		}
+		p := request.Params
+		if inputs >= len(prompts) || p.ThreadID == "" || (inputs > 0 && thread != p.ThreadID) ||
+			len(p.Input) != 1 || p.Input[0].Type != "text" || p.Input[0].Text != prompts[inputs] {
+			return 0, errors.New("recorded Codex active inputs differ from the bound prompts or thread")
+		}
+		thread, ordinal = p.ThreadID, frame.Ordinal
+		inputs++
+	}
+	if inputs != len(prompts) {
+		return 0, errors.New("missing recorded Codex supplemental write")
+	}
+	return ordinal, nil
 }
 
 func atomicMockJSON(path string, value any) error {

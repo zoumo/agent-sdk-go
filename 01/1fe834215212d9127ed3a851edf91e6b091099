@@ -1,0 +1,19 @@
+tests/replay/e2e/prepare_test.go
+  s_4af09d4c8d5d63::t_0259bd3395050e 11,116-117,126-128,130-132,135-140,142-149,154-170
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "011fe834215212d9127ed3a851edf91e6b091099",
+  "prompts": {},
+  "sessions": {
+    "s_4af09d4c8d5d63": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239d0-9e05-70d2-9b75-baa2151b0f8c",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

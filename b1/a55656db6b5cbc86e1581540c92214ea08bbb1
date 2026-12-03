@@ -1,0 +1,47 @@
+harness/acceptance/validation-cases.md
+  s_4af09d4c8d5d63::t_df7e44d2682c95 25,36-37,52-54,56,58-60,63,67
+replay/README.md
+  s_4af09d4c8d5d63::t_05c9d3200a1141 46-52
+replay/data/builtin/manifest.json
+  s_4af09d4c8d5d63::t_c271b3b34c5f43 7-14,22,2804,2903,3007,3114,3230,3325,3422,3519,3618,3717,3815,3913,4011,4116,4224,4333,4429,4528,4627,4724,4826,4921,5014,5109,5204,5315,5423,5531,5639,5750,5864,5977,6090,6203,6316,6428,6546,6661,6780,6903,7034,7160,7295,7404,7518,7630,7740,7851,7968,8082,8217,8323,8430,8549,8694,8868,8986,9097,9208,9312,9414,9514,9614,9714,9815,9917,10025,10133,10238,10344,10455,10565,10672,10784,10921,11057,11192,11328,11450,11551,11659,11763,11865,11972,12077,12199,12297,12401,12509,12620,12751,12901,13012,13115,13218,13316,13418,13534,13633,13739,13843,13947,14077,14204,14309,14419,14527,14633,14746,14848,14950,15054,15160,15283
+replay/data/scenarios/SDK-US-001.json
+  s_4af09d4c8d5d63::t_8a62b48e2ee6cb 9-10,78-79,137-138,196-197,255-256,321-322,358-359
+replay/data/scenarios/SDK-US-002.json
+  s_4af09d4c8d5d63::t_f86b4da0c9bc78 9-10,68-69
+replay/data/scenarios/SDK-US-003.json
+  s_4af09d4c8d5d63::t_e5be72016bade0 9-10,71-72,133-134,195-196,257-258,317-318,375-376,433-434
+replay/data/scenarios/SDK-US-004.json
+  s_4af09d4c8d5d63::t_000acb1a7356e9 9-10,79-80,149-150,219-220
+replay/data/scenarios/SDK-US-005.json
+  s_4af09d4c8d5d63::t_b4ec60bf7f3b34 9-10,66-67,123-124,180-181,237-238
+replay/data/scenarios/SDK-US-006.json
+  s_4af09d4c8d5d63::t_e1623ce8d27f87 9-10,69-70,138-139,208-209,268-269,328-329,388-389,459-460,520-521
+replay/data/scenarios/SDK-US-007.json
+  s_4af09d4c8d5d63::t_49a77396ec27f3 9-10,73-74,129-130
+replay/data/scenarios/SDK-US-008.json
+  s_4af09d4c8d5d63::t_7d6bc6a05a6bb8 9-10,68-69,125-126,175-176
+replay/data/scenarios/scenario.schema.json
+  s_4af09d4c8d5d63::t_57608653928296 178-192,322-323
+scripts/replay/check-story-evidence.py
+  s_4af09d4c8d5d63::t_ace440a0dbac86 12-21,40-41,48-54,58-78,82,140-143,195-197
+tests/replay/build/test_story_evidence.py
+  s_4af09d4c8d5d63::t_2b6877fc72e26d 2,21-67,115,117-120
+tests/simulation/README.md
+  s_4af09d4c8d5d63::t_386fb237f877b0 51-56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b1a55656db6b5cbc86e1581540c92214ea08bbb1",
+  "prompts": {},
+  "sessions": {
+    "s_4af09d4c8d5d63": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239d0-9e05-70d2-9b75-baa2151b0f8c",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

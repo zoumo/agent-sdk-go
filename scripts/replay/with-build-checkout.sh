@@ -3,7 +3,7 @@
 set -euo pipefail
 source_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)
 if (( $# == 0 )); then
-  echo "usage: bash scripts/replay/with-build-checkout.sh COMMAND [ARG ...]" >&2
+  echo "usage: bash scripts/replay/with-build-checkout.sh {--check-source | COMMAND [ARG ...]}" >&2
   exit 2
 fi
 cd "$source_root"
@@ -24,6 +24,9 @@ check_source() {
   }
 }
 check_source
+if [[ $# == 1 && "$1" == --check-source ]]; then
+  exit 0
+fi
 source_head=$(git rev-parse --verify HEAD)
 source_tree=$(git rev-parse 'HEAD^{tree}')
 if [[ -d .git ]]; then

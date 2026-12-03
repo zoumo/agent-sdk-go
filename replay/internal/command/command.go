@@ -155,6 +155,7 @@ func prepareCommand() *cobra.Command {
 	c.Flags().StringVar(&o.FixtureDir, "fixture-dir", "", "new persistent fixture directory")
 	c.Flags().StringVar(&o.Agent, "agent", "", "agent type: antigravity, codex, claude, or pi")
 	c.Flags().StringVar(&o.Case, "case", "", "behavior key, qualified case[variant], or unambiguous legacy ID")
+	c.Flags().StringVar(&o.BaselineCase, "baseline-case", "", "builtin historical driver case ID for frozen recording verification")
 	c.Flags().StringVar(&o.Variant, "variant", "", "variant of the selected behavior")
 	c.Flags().StringVar(&o.Plan, "plan", "", "consumer plan file")
 	c.Flags().StringVar(&o.Recording, "recording", "", "existing recording directory")

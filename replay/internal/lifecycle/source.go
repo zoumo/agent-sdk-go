@@ -75,7 +75,7 @@ func resolveSource(o PrepareOptions) (*sourceSpec, error) {
 		}
 	}
 	if count != 1 {
-		return nil, errors.New("prepare requires exactly one of --case, --plan or --recording")
+		return nil, errors.New("prepare requires exactly one of --case, --baseline-case, --plan or --recording")
 	}
 	if o.Variant != "" && o.Case == "" {
 		return nil, errors.New("--variant requires --case")

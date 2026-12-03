@@ -129,7 +129,7 @@ func newExampleSession(
 					{Text: &agent.ContentBlockText{Text: "Offline reply for " + provider}},
 				},
 			}),
-			exampleEvent(id, 5, "", agent.StateUpdatePayload{State: &idle}),
+			exampleEvent(id, 5, "", agent.StateUpdatePayload{PreviousState: agent.StateUnknown, State: &idle}),
 		},
 	}
 }

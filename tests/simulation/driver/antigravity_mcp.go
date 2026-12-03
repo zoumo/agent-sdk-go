@@ -48,17 +48,17 @@ func (*mcpScenario) servers(project string) []mcp.Server {
 	}}
 }
 
-func (s *mcpScenario) run(ctx context.Context, session agent.Session, stream agent.EventStream, out io.Writer, prompts []string) error {
+func (s *mcpScenario) run(ctx context.Context, session agent.Session, stream agent.EventStream, out io.Writer, root string, prompts []string) error {
 	for index, prompt := range prompts {
 		first := index == 0
-		if err := s.turn(ctx, session, stream, out, prompt, first); err != nil {
+		if err := s.turn(ctx, session, stream, out, root, prompt, first); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func (s *mcpScenario) turn(ctx context.Context, session agent.Session, stream agent.EventStream, out io.Writer, prompt string, first bool) error {
+func (s *mcpScenario) turn(ctx context.Context, session agent.Session, stream agent.EventStream, out io.Writer, root, prompt string, first bool) error {
 	receipt, err := session.StartOrSteer(ctx, agent.Input{
 		Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: prompt}}},
 	})
@@ -72,7 +72,8 @@ func (s *mcpScenario) turn(ctx context.Context, session agent.Session, stream ag
 	var text, resultText strings.Builder
 	var toolID string
 	var provider agent.ToolProvider
-	var mcpRequest, approvalID json.RawMessage
+	var mcpRequest json.RawMessage
+	var approvalOption string
 	for {
 		event, err := stream.Next(ctx)
 		if err != nil {
@@ -100,10 +101,10 @@ func (s *mcpScenario) turn(ctx context.Context, session agent.Session, stream ag
 			}
 			toolID, provider = payload.ID, payload.Provider
 		case agent.InteractionRequestedPayload:
-			if !first || toolID == "" || approvalID != nil || mcpRequest != nil || payload.Request.ToolCallID != toolID {
+			if !first || toolID == "" || approvalOption != "" || mcpRequest != nil || payload.Request.ToolCallID != toolID {
 				return errors.New("antigravity MCP: permission does not identify the pending root tool call")
 			}
-			approvalID, err = approveAntigravityMCP(ctx, session, event.Native, payload)
+			approvalOption, err = approveAntigravityMCP(ctx, session, payload)
 			if err != nil {
 				return err
 			}
@@ -123,8 +124,15 @@ func (s *mcpScenario) turn(ctx context.Context, session agent.Session, stream ag
 			if payload.Error != nil || payload.StopReason != "end_turn" || strings.TrimSpace(resultText.String()) != antigravityMCPMarker {
 				return fmt.Errorf("antigravity MCP: unexpected prompt result %q (%s)", text.String(), payload.StopReason)
 			}
-			if first && (mcpRequest == nil || (s.approvalRequired && approvalID == nil)) {
+			if first && (mcpRequest == nil || (s.approvalRequired && approvalOption == "")) {
 				return errors.New("antigravity MCP: missing tool result or root approval")
+			}
+			var approvalID json.RawMessage
+			if approvalOption != "" {
+				approvalID, err = recordedAntigravityApproval(root, toolID, approvalOption)
+				if err != nil {
+					return err
+				}
 			}
 			return json.NewEncoder(out).Encode(map[string]any{
 				"sessionId": session.ID(), "stopReason": payload.StopReason, "text": text.String(),
@@ -134,14 +142,9 @@ func (s *mcpScenario) turn(ctx context.Context, session agent.Session, stream ag
 	}
 }
 
-func approveAntigravityMCP(ctx context.Context, session agent.Session, raw json.RawMessage, payload agent.InteractionRequestedPayload) (json.RawMessage, error) {
-	var request struct {
-		ID     json.RawMessage
-		Method string
-	}
-	if err := json.Unmarshal(raw, &request); err != nil || !antigravityRPCID(request.ID) ||
-		request.Method != "session/request_permission" || !payload.Blocking || payload.Request.Kind != agent.InteractionPermission {
-		return nil, errors.New("antigravity MCP: event is missing the native blocking permission request")
+func approveAntigravityMCP(ctx context.Context, session agent.Session, payload agent.InteractionRequestedPayload) (string, error) {
+	if payload.Request.ToolCallID == "" || !payload.Blocking || payload.Request.Kind != agent.InteractionPermission {
+		return "", errors.New("antigravity MCP: expected a blocking permission request")
 	}
 	for _, option := range payload.Request.Options {
 		if option.Kind != agent.PermissionAllow || option.Scope != agent.PermissionScopeOnce {
@@ -151,14 +154,14 @@ func approveAntigravityMCP(ctx context.Context, session agent.Session, raw json.
 			Outcome: agent.PermissionSelected, OptionID: option.OptionID,
 		})
 		if err != nil {
-			return nil, err
+			return "", err
 		}
 		if receipt.Acceptance.Sent == nil || !*receipt.Acceptance.Sent {
-			return nil, errors.New("antigravity MCP: did not send the permission answer")
+			return "", errors.New("antigravity MCP: did not send the permission answer")
 		}
-		return request.ID, nil
+		return option.OptionID, nil
 	}
-	return nil, errors.New("antigravity MCP: request has no allow-once option")
+	return "", errors.New("antigravity MCP: request has no allow-once option")
 }
 
 func antigravityMCPRequest(payload agent.ToolResultPayload) (json.RawMessage, error) {

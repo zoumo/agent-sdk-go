@@ -66,10 +66,11 @@ func validatePayload(payload Payload) error {
 			return err
 		}
 	case StateUpdatePayload:
-		for _, state := range []*SessionState{value.PreviousState, value.State} {
-			if state != nil && !validSessionState(*state) {
-				return invalidArgument("invalid_session_state", "state value is not supported")
-			}
+		if previous := value.PreviousState; previous != "" && previous != StateUnknown && !validSessionState(previous) {
+			return invalidArgument("invalid_previous_session_state", "previousState value is not supported")
+		}
+		if value.State != nil && !validSessionState(*value.State) {
+			return invalidArgument("invalid_session_state", "state value is not supported")
 		}
 		if value.Error != nil {
 			if value.Error.Code != nil {

@@ -31,6 +31,7 @@ type antigravityWorkflow struct {
 	prompts []string
 	project string
 	files   map[string]string
+	root    string
 	out     io.Writer
 	close   func() error
 }
@@ -56,14 +57,6 @@ func (w antigravityWorkflow) next(ctx context.Context) (agent.Event, error) {
 	return event, err
 }
 
-type antigravityTerminal struct {
-	ID     json.RawMessage `json:"id"`
-	Result *struct {
-		StopReason string `json:"stopReason"`
-	} `json:"result"`
-	Error *native.RPCError `json:"error"`
-}
-
 func antigravitySteer(ctx context.Context, w antigravityWorkflow) error {
 	log := json.NewEncoder(w.out)
 	first, err := w.submit(ctx, 0)
@@ -74,8 +67,7 @@ func antigravitySteer(ctx context.Context, w antigravityWorkflow) error {
 		return err
 	}
 	var second agent.InputReceipt
-	terminals := map[string]bool{}
-	success := false
+	observedError := false
 	for {
 		event, err := w.next(ctx)
 		if err != nil {
@@ -100,25 +92,19 @@ func antigravitySteer(ctx context.Context, w antigravityWorkflow) error {
 				}
 			}
 		}
-		// ACP attaches request IDs to responses. Session updates and the unified
-		// submission receipts carry their own identities.
-		var terminal antigravityTerminal
-		if json.Unmarshal(event.Native, &terminal) == nil && len(terminal.ID) != 0 &&
-			(terminal.Error != nil || terminal.Result != nil && terminal.Result.StopReason != "") &&
-			!terminals[string(terminal.ID)] {
-			if second.Submission == "" {
-				return errors.New("antigravity: first prompt terminated before observable progress")
-			}
-			terminals[string(terminal.ID)] = true
-			success = success || terminal.Result != nil
-			if err := log.Encode(map[string]any{"type": "terminal", "response": terminal}); err != nil {
-				return err
-			}
+		if _, ok := event.Payload.(agent.SessionErrorPayload); ok {
+			observedError = true
 		}
 		if state, ok := event.Payload.(agent.StateUpdatePayload); ok && state.State != nil &&
-			*state.State == agent.StateIdle && len(terminals) == 2 {
-			if !success {
-				return errors.New("antigravity: both prompts were rejected")
+			*state.State == agent.StateIdle {
+			if second.Submission == "" {
+				return errors.New("antigravity: final state arrived before the second submission")
+			}
+			if state.Error != nil || observedError || state.StopReason != "end_turn" {
+				return errors.New("antigravity: steered prompts did not complete successfully")
+			}
+			if err := assertAntigravityPromptCompletions(w.root, 2); err != nil {
+				return err
 			}
 			return nil
 		}
@@ -181,8 +167,7 @@ func antigravityFiles(ctx context.Context, w antigravityWorkflow) error {
 			switch {
 			case payload.ID == readID && payload.ToolName == "read_file" && !readDone && strings.Contains(fileToolText(payload.RawOutput), marker):
 				readDone = true
-			case payload.ID == writeID && payload.ToolName == "write_file" && !writeDone &&
-				(strings.TrimSpace(fileToolText(payload.RawOutput)) != "" || fileToolDiffMatches(event.Native, writePath, contents)):
+			case payload.ID == writeID && payload.ToolName == "write_file" && answered && !writeDone:
 				writeDone = true
 			default:
 				return errors.New("antigravity: unexpected file tool result")
@@ -191,28 +176,9 @@ func antigravityFiles(ctx context.Context, w antigravityWorkflow) error {
 				return err
 			}
 		case agent.InteractionRequestedPayload:
-			// The permission request exposes its original ACP tool. Approve
-			// only the scenario's write with the value that was just read.
-			var original struct {
-				Params struct {
-					ToolCall struct {
-						ID       string         `json:"toolCallId"`
-						Name     string         `json:"name"`
-						RawInput map[string]any `json:"rawInput"`
-						Args     map[string]any `json:"args"`
-					} `json:"toolCall"`
-				} `json:"params"`
-			}
-			if !readDone || answered || json.Unmarshal(event.Native, &original) != nil {
+			if !readDone || answered || writeID == "" || payload.Request.Kind != agent.InteractionPermission ||
+				payload.Request.ToolCallID != writeID {
 				return errors.New("antigravity: unexpected file permission request")
-			}
-			tool := original.Params.ToolCall
-			input := tool.RawInput
-			if input == nil {
-				input = tool.Args
-			}
-			if writeID == "" || tool.ID != writeID || tool.Name != "write_file" || input["Path"] != writePath || input["Content"] != contents {
-				return errors.New("antigravity: unexpected file permission target")
 			}
 			if err := answerAntigravity(ctx, w.session, "SDK-CASE-006", payload, nil); err != nil {
 				return err
@@ -224,6 +190,9 @@ func antigravityFiles(ctx context.Context, w antigravityWorkflow) error {
 			}
 			if payload.Error != nil || payload.StopReason != "end_turn" || !readDone || !writeDone || strings.TrimSpace(text.String()) != marker {
 				return errors.New("antigravity: file-tool prompt did not finish with both tool results and the marker")
+			}
+			if err := assertAntigravityFileDiff(w.root, writeID, writePath, contents); err != nil {
+				return err
 			}
 			return log.Encode(map[string]any{"sessionId": w.session.ID(), "text": text.String(), "stopReason": payload.StopReason})
 		}
@@ -243,29 +212,6 @@ func fileToolText(output *any) string {
 	}
 	text, _ := (*output).(string)
 	return text
-}
-
-func fileToolDiffMatches(frame json.RawMessage, path, contents string) bool {
-	var result struct {
-		Params struct {
-			Update struct {
-				Content []struct {
-					Type    string `json:"type"`
-					Path    string `json:"path"`
-					NewText string `json:"newText"`
-				} `json:"content"`
-			} `json:"update"`
-		} `json:"params"`
-	}
-	if json.Unmarshal(frame, &result) != nil {
-		return false
-	}
-	for _, content := range result.Params.Update.Content {
-		if content.Type == "diff" && content.Path == path && content.NewText == contents {
-			return true
-		}
-	}
-	return false
 }
 
 func antigravityCloseSession(ctx context.Context, w antigravityWorkflow) error {

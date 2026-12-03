@@ -212,7 +212,7 @@ func TestSessionConvertsCodexEventSurfaceInNativeOrder(t *testing.T) {
 
 	idle := agent.StateIdle
 	assert.Equal(t, agent.StateUpdatePayload{
-		PreviousState: new(agent.StateRunning),
+		PreviousState: agent.StateRunning,
 		State:         &idle,
 		StopReason:    "completed",
 	}, events[22].Payload)
@@ -313,14 +313,14 @@ func TestThreadStatusChangeExpiresInteractions(t *testing.T) {
 	require.Equal(t, agent.EventSessionStateUpdate, active.Type())
 	requiresAction := agent.StateRequiresAction
 	assert.Equal(t, agent.StateUpdatePayload{
-		PreviousState: new(agent.StateRunning),
+		PreviousState: agent.StateRunning,
 		State:         &requiresAction,
 	}, active.Payload)
 	idle := nextEvent(t, ctx, stream)
 	require.Equal(t, agent.EventSessionStateUpdate, idle.Type())
 	idleState := agent.StateIdle
 	assert.Equal(t, agent.StateUpdatePayload{
-		PreviousState: &requiresAction,
+		PreviousState: requiresAction,
 		State:         &idleState,
 	}, idle.Payload)
 }
@@ -363,9 +363,8 @@ func TestThreadIdleBeforeTurnCompletionPreservesTerminalFact(t *testing.T) {
 	assert.Equal(t, agent.StateIdle, *idleFromStatus.State)
 
 	completed := nextStatePayload(t, ctx, stream)
-	require.NotNil(t, completed.PreviousState)
 	require.NotNil(t, completed.State)
-	assert.Equal(t, agent.StateIdle, *completed.PreviousState)
+	assert.Equal(t, agent.StateIdle, completed.PreviousState)
 	assert.Equal(t, agent.StateIdle, *completed.State)
 	assert.Equal(t, "completed", completed.StopReason)
 }

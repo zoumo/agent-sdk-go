@@ -113,7 +113,6 @@ func TestSettledStateEventDoesNotAliasSession(t *testing.T) {
 			}
 			assert.Equal(t, want, *payload.State)
 			*payload.State = agent.StateRequiresAction
-			*payload.PreviousState = agent.StateIdle
 			assert.Equal(t, want, *s.state)
 			assert.Nil(t, s.interactionsSettledLocked(), "settlement must not repeat")
 		})

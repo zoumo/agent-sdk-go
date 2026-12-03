@@ -89,7 +89,7 @@ func TestClaudeLiveStreamPreservesBlockIdentityAndToolLifecycle(t *testing.T) {
 	assert.Nil(t, receipt.Acceptance.NativeAccepted)
 
 	running := nextEvent(t, ctx, stream)
-	assertStateUpdate(t, running, nil, agent.StateRunning, time.Date(2026, 11, 7, 13, 0, 0, 0, time.UTC))
+	assertStateUpdate(t, running, agent.StateUnknown, agent.StateRunning, time.Date(2026, 11, 7, 13, 0, 0, 0, time.UTC))
 
 	thinkingChunk := nextEvent(t, ctx, stream)
 	assert.Equal(t, agent.EventAgentThinkingChunk, thinkingChunk.Type())
@@ -196,7 +196,7 @@ func TestClaudeLiveStreamPreservesBlockIdentityAndToolLifecycle(t *testing.T) {
 	}, usage.Payload)
 
 	idle := nextEvent(t, ctx, stream)
-	assertStateUpdate(t, idle, statePtr(agent.StateRunning), agent.StateIdle, time.Date(2026, 11, 7, 13, 0, 6, 0, time.UTC))
+	assertStateUpdate(t, idle, agent.StateRunning, agent.StateIdle, time.Date(2026, 11, 7, 13, 0, 6, 0, time.UTC))
 
 	require.NoError(t, session.Close(ctx))
 	_, err = stream.Next(ctx)
@@ -803,7 +803,7 @@ func TestClaudeInitialAndChangedCommandsPreserveOrder(t *testing.T) {
 	require.NoError(t, err)
 
 	running := nextEvent(t, ctx, stream)
-	assertStateUpdate(t, running, nil, agent.StateRunning, time.Date(2026, 11, 7, 13, 20, 0, 0, time.UTC))
+	assertStateUpdate(t, running, agent.StateUnknown, agent.StateRunning, time.Date(2026, 11, 7, 13, 20, 0, 0, time.UTC))
 
 	initial := nextEvent(t, ctx, stream)
 	assert.Equal(t, agent.EventSessionCommandsUpdate, initial.Type())
@@ -854,7 +854,7 @@ func assertBlockMeta(t *testing.T, event agent.Event, response string, index int
 func assertStateUpdate(
 	t *testing.T,
 	event agent.Event,
-	previous *agent.SessionState,
+	previous agent.SessionState,
 	state agent.SessionState,
 	at time.Time,
 ) {
@@ -875,8 +875,4 @@ func assertGap(t *testing.T, event agent.Event, reason string) {
 	require.True(t, ok)
 	assert.Equal(t, reason, payload.Reason)
 	assert.NotEmpty(t, payload.Message)
-}
-
-func statePtr(state agent.SessionState) *agent.SessionState {
-	return new(state)
 }

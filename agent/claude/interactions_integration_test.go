@@ -107,7 +107,7 @@ func TestClaudePermissionAnswerOutcomes(t *testing.T) {
 			assertStateUpdate(
 				t,
 				running,
-				nil,
+				agent.StateUnknown,
 				agent.StateRunning,
 				time.Date(2026, 11, 7, 14, 0, 0, 0, time.UTC),
 			)
@@ -115,7 +115,7 @@ func TestClaudePermissionAnswerOutcomes(t *testing.T) {
 			assertStateUpdate(
 				t,
 				requiresAction,
-				statePtr(agent.StateRunning),
+				agent.StateRunning,
 				agent.StateRequiresAction,
 				requiresAction.Time,
 			)
@@ -159,7 +159,7 @@ func TestClaudePermissionAnswerOutcomes(t *testing.T) {
 			assertStateUpdate(
 				t,
 				settled,
-				statePtr(agent.StateRequiresAction),
+				agent.StateRequiresAction,
 				agent.StateRunning,
 				time.Date(2026, 11, 7, 14, 0, 3, 0, time.UTC),
 			)
@@ -790,9 +790,8 @@ func TestClaudeNativeCancelAndSessionCloseInvalidateInteraction(t *testing.T) {
 			require.NotNil(t, running.State)
 			assert.Equal(t, agent.StateRunning, *running.State)
 			requiresAction := nextClaudeStateUpdate(t, ctx, stream)
-			require.NotNil(t, requiresAction.PreviousState)
 			require.NotNil(t, requiresAction.State)
-			assert.Equal(t, agent.StateRunning, *requiresAction.PreviousState)
+			assert.Equal(t, agent.StateRunning, requiresAction.PreviousState)
 			assert.Equal(t, agent.StateRequiresAction, *requiresAction.State)
 			requested := nextClaudeInteractionRequested(t, ctx, stream)
 

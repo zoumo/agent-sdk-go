@@ -85,7 +85,7 @@ func (s *session) registerInteraction(entry *interaction, request agent.Interact
 	}
 	entry.ref, entry.sequence, entry.workID = ref, sequence, s.workID
 	s.interactions[ref] = entry
-	return s.publish(agent.InteractionRequestedPayload{Interaction: ref, Request: request, Blocking: true}, raw)
+	return s.publish(agent.InteractionRequestedPayload{Interaction: ref, Request: request, Blocking: true})
 }
 
 func (entry *interaction) cancel() {
@@ -275,7 +275,7 @@ func (s *session) interactionClosed(entry *interaction, reason string) (agent.Ev
 	)
 	return s.event("", agent.InteractionClosedPayload{
 		Interaction: entry.ref, Outcome: result.Outcome, Reason: result.Reason,
-	}, nil)
+	})
 }
 
 func interactionsBySequence(a, b *interaction) int {

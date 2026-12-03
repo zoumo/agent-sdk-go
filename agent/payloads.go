@@ -161,6 +161,7 @@ const (
 	StateIdle           SessionState = "idle"
 	StateRunning        SessionState = "running"
 	StateRequiresAction SessionState = "requires_action"
+	StateUnknown        SessionState = "unknown"
 )
 
 type ObservedError struct {
@@ -168,8 +169,9 @@ type ObservedError struct {
 	Message string `json:"message"`
 }
 
+//nolint:recvcheck // JSON decoding mutates a payload; encoding accepts values.
 type StateUpdatePayload struct {
-	PreviousState *SessionState  `json:"previousState"`
+	PreviousState SessionState   `json:"previousState"`
 	State         *SessionState  `json:"state"`
 	StopReason    string         `json:"stopReason,omitempty"`
 	Error         *ObservedError `json:"error,omitempty"`

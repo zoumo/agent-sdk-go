@@ -115,7 +115,7 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 	if hasWorkflow {
 		return workflow.run(ctx, antigravityWorkflow{
 			session: session, stream: stream, client: client, prompts: plan.Prompts,
-			project: plan.Project, files: plan.Scenario.Files, out: out,
+			project: plan.Project, files: plan.Scenario.Files, root: root, out: out,
 			close: func() error {
 				err := finishAntigravityRun(ctx, run, session, nil)
 				session = nil
@@ -127,7 +127,7 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 		return antigravityConfigTurns(ctx, plan, session, stream, out, modelResults)
 	}
 	if mcpScenario != nil {
-		return mcpScenario.run(ctx, session, stream, out, plan.Prompts)
+		return mcpScenario.run(ctx, session, stream, out, root, plan.Prompts)
 	}
 	if plan.CaseID == "SDK-CASE-012" {
 		return antigravityHeldFileApprovalTurn(ctx, session, stream, out, plan.Project, plan.Prompts[0])

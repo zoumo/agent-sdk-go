@@ -179,10 +179,9 @@ func isMCPTool(name string) bool {
 func (s *session) changeState(running, aborted bool) (agent.StateUpdatePayload, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	var prev *agent.SessionState
-	if s.state != "" {
-		previous := s.state
-		prev = &previous
+	previous := s.state
+	if previous == "" {
+		previous = agent.StateUnknown
 	}
 	next := agent.StateIdle
 	var reason string
@@ -204,7 +203,7 @@ func (s *session) changeState(running, aborted bool) (agent.StateUpdatePayload, 
 		s.runError = nil
 	}
 	s.state = next
-	return agent.StateUpdatePayload{State: &next, PreviousState: prev, StopReason: reason, Error: observedError}, nil
+	return agent.StateUpdatePayload{State: &next, PreviousState: previous, StopReason: reason, Error: observedError}, nil
 }
 
 func textContent(text string) []agent.ContentBlock {

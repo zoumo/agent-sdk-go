@@ -80,7 +80,7 @@ func TestSessionSubmitsTextAndDeliversMinimalOrderedEvents(t *testing.T) {
 
 	assert.Equal(t, agent.EventSessionStateUpdate, events[0].Type())
 	running := agent.StateRunning
-	assert.Equal(t, agent.StateUpdatePayload{State: &running}, events[0].Payload)
+	assert.Equal(t, agent.StateUpdatePayload{PreviousState: agent.StateUnknown, State: &running}, events[0].Payload)
 	assert.Equal(t, time.Unix(1700000000, 0).UTC(), events[0].Time)
 	assert.Contains(t, rawCodexEvent(t, events[0]), `"future":true`)
 
@@ -105,7 +105,7 @@ func TestSessionSubmitsTextAndDeliversMinimalOrderedEvents(t *testing.T) {
 	assert.Equal(t, agent.EventSessionStateUpdate, events[3].Type())
 	idle := agent.StateIdle
 	assert.Equal(t, agent.StateUpdatePayload{
-		PreviousState: &running,
+		PreviousState: running,
 		State:         &idle,
 		StopReason:    "completed",
 	}, events[3].Payload)

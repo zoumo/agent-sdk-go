@@ -15,24 +15,22 @@ import (
 	native "github.com/zoumo/agent-sdk-go/client/antigravity"
 )
 
-func (s *session) publish(payload agent.Payload, raw json.RawMessage) error {
-	event, err := s.event("", payload, raw)
+func (s *session) publish(payload agent.Payload) error {
+	event, err := s.event("", payload)
 	if err != nil {
 		return err
 	}
 	return s.stream.Publish([]agent.Event{event})
 }
 
-func (s *session) event(item string, payload agent.Payload, raw json.RawMessage) (agent.Event, error) {
-	event, err := s.envelope.Event(item, payload, time.Time{}, nil)
-	event.Native = slices.Clone(raw)
-	return event, err
+func (s *session) event(item string, payload agent.Payload) (agent.Event, error) {
+	return s.envelope.Event(item, payload, time.Time{}, nil)
 }
 
 func (s *session) unmapped(raw json.RawMessage) error {
 	return s.publish(agent.UnsupportedNativeEventPayload{
 		AgentType: "antigravity", Raw: slices.Clone(raw),
-	}, raw)
+	})
 }
 
 func (s *session) project(event native.Event) error {
@@ -104,7 +102,7 @@ func (s *session) projectUpdate(update *native.SessionUpdate, raw json.RawMessag
 		}
 	}
 	if payload != nil {
-		event, err := s.event(item, payload, raw)
+		event, err := s.event(item, payload)
 		if err == nil {
 			return s.stream.Publish([]agent.Event{event})
 		}
@@ -135,13 +133,13 @@ func (s *session) projectPrompt(completion *native.PromptCompletion, raw json.Ra
 	}
 
 	if usage := completion.Response.Usage; usage != nil && usage.TotalTokens <= math.MaxInt64 {
-		if err := s.publish(agent.UsageUpdatePayload{Used: int64(usage.TotalTokens)}, raw); err != nil {
+		if err := s.publish(agent.UsageUpdatePayload{Used: int64(usage.TotalTokens)}); err != nil {
 			return err
 		}
 	}
 	if !idle {
 		if observed != nil {
-			return s.publish(agent.SessionErrorPayload{Message: observed.Message, Reason: "prompt_failed"}, raw)
+			return s.publish(agent.SessionErrorPayload{Message: observed.Message, Reason: "prompt_failed"})
 		}
 		// An earlier prompt can finish while a steered prompt is still active.
 		// Its completion has no unified state transition.
@@ -154,8 +152,11 @@ func (s *session) projectPrompt(completion *native.PromptCompletion, raw json.Ra
 		return err
 	}
 	return s.publish(agent.StateUpdatePayload{
-		State: new(agent.StateIdle), StopReason: completion.Response.StopReason, Error: observed,
-	}, raw)
+		PreviousState: agent.StateUnknown,
+		State:         new(agent.StateIdle),
+		StopReason:    completion.Response.StopReason,
+		Error:         observed,
+	})
 }
 
 type toolIdentity struct {

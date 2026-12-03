@@ -1044,7 +1044,7 @@ func (s *session) stateEvent(received claude.Received) ([]agent.Event, error) {
 		received,
 		"",
 		agent.StateUpdatePayload{
-			PreviousState: previous,
+			PreviousState: eventenvelope.PreviousState(previous),
 			State:         &next,
 		},
 		at,

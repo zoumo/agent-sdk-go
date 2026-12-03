@@ -1,0 +1,82 @@
+tests/simulation/docs/design.md
+  s_f0126e0d27d44a::t_b13a6fa44aada4 153
+replay/drivers/codex/rust/src/interactions/approvals.rs
+  s_f0126e0d27d44a::t_1b2478215022c5 22,203-208,244-255,738-740
+replay/drivers/codex/rust/src/main.rs
+  s_f0126e0d27d44a::t_1b2478215022c5 259,261
+tests/simulation/behavior_codex_operations.go
+  s_f0126e0d27d44a::t_d21130c19c2a52 128-171
+replay/docs/development.md
+  s_f0126e0d27d44a::t_b13a6fa44aada4 87
+replay/internal/catalog/behavior_plan.go
+  s_f0126e0d27d44a::t_2345dbf19900cd 45
+replay/data/scenarios/bindings/claude.json
+  s_f0126e0d27d44a::t_dd45a3d96f8f23 709-714
+replay/internal/corpus/sdk_identity.go
+  s_f0126e0d27d44a::t_d21130c19c2a52 96
+replay/data/behavior/admission-v1.1.json
+  s_f0126e0d27d44a::t_dd45a3d96f8f23 1-101
+replay/internal/catalog/behavior_test.go
+  s_f0126e0d27d44a::t_2345dbf19900cd 60,64,151
+replay/data/scenarios/bindings/pi.json
+  s_f0126e0d27d44a::t_dd45a3d96f8f23 730-735
+replay/internal/catalog/behavior.go
+  s_f0126e0d27d44a::t_2345dbf19900cd 108,120-121,167-174,362,366-367,378-379
+replay/internal/catalog/behavior_selection.go
+  s_f0126e0d27d44a::t_2345dbf19900cd 23,35-48,128
+replay/internal/official/record.go
+  s_f0126e0d27d44a::t_d21130c19c2a52 287-289
+tests/simulation/README.md
+  s_f0126e0d27d44a::t_b13a6fa44aada4 79
+replay/internal/catalogview/view.go
+  s_f0126e0d27d44a::t_d21130c19c2a52 49-50
+replay/data/scenarios/SDK-US-003.json
+  s_f0126e0d27d44a::t_dd45a3d96f8f23 622-690
+replay/internal/catalog/behavior_codex.go
+  s_f0126e0d27d44a::t_2345dbf19900cd 23-24
+replay/drivers/codex/rust/src/interactions.rs
+  s_f0126e0d27d44a::t_1b2478215022c5 22-25,44,302-307,432,586-591,595-605,632-638
+  s_f0126e0d27d44a::t_3bcbda51f5e018 639
+replay/internal/official/behavior.go
+  s_f0126e0d27d44a::t_2345dbf19900cd 31
+replay/behavior_test.go
+  s_f0126e0d27d44a::t_d21130c19c2a52 15,58
+  s_f0126e0d27d44a::t_f953d4f7ca45fe 59
+replay/data/behavior/catalog.json
+  s_f0126e0d27d44a::t_dd45a3d96f8f23 458-490
+  s_f0126e0d27d44a::t_495e21c38c9751 457
+tests/simulation/behavior_codex.go
+  s_f0126e0d27d44a::t_d21130c19c2a52 208-209
+replay/data/scenarios/bindings/antigravity.json
+  s_f0126e0d27d44a::t_dd45a3d96f8f23 872-877
+tests/simulation/coverage_test.go
+  s_f0126e0d27d44a::t_e8a50382c53649 23
+  s_f0126e0d27d44a::t_f953d4f7ca45fe 29-36
+  s_f0126e0d27d44a::t_d21130c19c2a52 49
+replay/data/scenarios/bindings/codex.json
+  s_f0126e0d27d44a::t_dd45a3d96f8f23 737-745
+harness/acceptance/validation-cases.md
+  s_f0126e0d27d44a::t_b13a6fa44aada4 25-27,199
+replay/internal/official/behavior_codex.go
+  s_f0126e0d27d44a::t_d21130c19c2a52 48-54
+replay/data/builtin/manifest.json
+  s_f0126e0d27d44a::t_f78cf02491795d 5,9,16-19,987-997,2029-2039,3151-3161,4101-4111,4141,4240,4344,4451,4567,4662,4759,4855-4856,4954-4955,5053-5054,5159-5160,5257-5258,5356,5461,5569,5678,5774,5873,5972,6069,6171,6266,6358-6359,6453-6454,6554,6658,6760,6862,6961,7060,7171,7279,7387,7495,7613,7726-7727,7839-7840,7952-7953,8065-8066,8178-8179,8291,8409,8524,8643,8766,8897,9023,9158,9267,9381,9493,9603,9714,9836,9950,10085,10191,10298,10417,10562,10736,10854,10965,11076,11181,11306,11430,11554,11667,11779,11881,11981,12081,12181,12282,12383-12384,12491-12492,12606-12607,12711-12712,12817-12818,12929,13039,13146,13258,13395,13531,13666,13802,13924,14025,14133,14237,14339,14451,14556,14678,14777,14892,15000,15111,15242,15392,15503,15606,15708-15709,15806-15807,15908-15909,16025,16124,16237,16348,16471,16585,16699,16805,16909,17013,17125-17126,17250-17251,17375-17376,17499-17500,17624,17754,17881,17986,18096,18204,18310,18423,18525,18633,18737,18843,18966,19089,19209,19328,19449,19580
+replay/data/index.json
+  s_f0126e0d27d44a::t_3e2fcc7016b819 3696-3731
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "534bce3b24ca71bd20fffe17a41a011305615742",
+  "prompts": {},
+  "sessions": {
+    "s_f0126e0d27d44a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23c32-c14f-73c1-827d-5c7f8a4e966b",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

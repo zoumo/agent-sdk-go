@@ -1,0 +1,60 @@
+replay/internal/catalogview/coverage.go
+  s_80846b82d70477::t_fa0868e5404fbd 1-44,50-53,63-111,115-151,153-155,157-162,164-179,181-185,187-237
+  s_80846b82d70477::t_244926fa41669b 54-62
+  s_80846b82d70477::t_90876336996227 152,156,163,180
+  s_80846b82d70477::t_1f5a0b13e97299 45-49,112-114,186
+replay/internal/catalog/behavior.go
+  s_80846b82d70477::t_5d3a0f95153666 108,152-153
+  s_80846b82d70477::t_5e9bdb42e3a94a 39-42
+scripts/test-replay.sh
+  s_80846b82d70477::t_90876336996227 60
+tests/simulation/coverage_assertions.go
+  s_80846b82d70477::t_5d3a0f95153666 70
+tests/simulation/report.go
+  s_80846b82d70477::t_5d3a0f95153666 8,13-14,20,30,60
+replay/README.md
+  s_80846b82d70477::t_15645710da22b6 9,49-66,85
+tests/simulation/README.md
+  s_80846b82d70477::t_15645710da22b6 62-75
+replay/internal/catalogview/view_test.go
+  s_80846b82d70477::t_90876336996227 77-79,126-130
+  s_80846b82d70477::t_244926fa41669b 7-69,108-109,115,137-141
+  s_80846b82d70477::t_e7d3c0e0b0a989 1-6,70-76,80-107,110-114,116-125,131-136,142-144
+README.md
+  s_80846b82d70477::t_15645710da22b6 12
+internal/simulationreport/identity.go
+  s_80846b82d70477::t_fa0868e5404fbd 5,31-39,41
+  s_80846b82d70477::t_5d3a0f95153666 1-4,6-30,40,42
+tests/simulation/coverage.go
+  s_80846b82d70477::t_5d3a0f95153666 200
+replay/internal/catalogview/view.go
+  s_80846b82d70477::t_90876336996227 22-24,99,113,158,181-183
+  s_80846b82d70477::t_a5ade908859036 1-21,25-29,31-51,54,56-98,100-112,114-126,129-130,133-157,159-180,184-230
+  s_80846b82d70477::t_1ecf2012a79768 30,52-53,55,127-128,131-132
+replay/docs/development.md
+  s_80846b82d70477::t_15645710da22b6 85-95
+mise-tasks/replay/check/source
+  s_80846b82d70477::t_789a644ecc257f 5
+replay/data/behavior/catalog.json
+  s_80846b82d70477::t_0e6a325c513103 66
+replay/docs/behavior-catalog.md
+  s_80846b82d70477::t_5cc063373ae07e 1-1760
+replay/internal/command/command.go
+  s_80846b82d70477::t_1061d9c1da2827 17,59,100-125
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5d96202cf2522fcc99d1c9296641a3d523619279",
+  "prompts": {},
+  "sessions": {
+    "s_80846b82d70477": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23b6f-847c-7643-8b3c-b60493077878",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

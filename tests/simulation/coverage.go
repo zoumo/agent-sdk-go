@@ -15,8 +15,6 @@ import (
 	"github.com/zoumo/agent-sdk-go/replay"
 )
 
-const coverageSchemaVersion = 4
-
 type coverageSlot struct {
 	replay.BehaviorSelection
 	Tier string
@@ -199,7 +197,7 @@ func gate(ctx context.Context, tool toolIdentity, o options, snapshot *replay.Be
 	wg.Wait()
 
 	summarizeCoverage(&report)
-	if report.Scope == scopeFullMatrix && !report.SDK.matches(report.SDKRevision) {
+	if report.Scope == scopeFullMatrix && !report.SDK.Matches(report.SDKRevision) {
 		report.Admission.Status = "unverified"
 	}
 	var gateErr error

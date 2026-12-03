@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "4f797492ae932dd206ce49c3be7e48ee17465c9c",
+  "sourceRevision": "bd8b8c444100f519d085ca6603bcd1662fbbe84f",
   "scope": "local technical candidates; public release not authorized",
-  "indexSHA256": "8b617db9777763db27b44008139a6e583f9f030f4ecdb8e82a36bd55f3f077a4",
+  "indexSHA256": "1cc3b509a3b13d79b24ce6435583216935768f875b4353d0fb8da3363c68b4c8",
   "catalog": {
     "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
     "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
@@ -21,7 +21,7 @@
     "index.schema.json": "50dbe38d89a79bbd6e72cee235a3afec4c7720b4783cb374fa96f8b2463916af",
     "scenario.schema.json": "18db68e83454d924a57fc3762f3e19b0935c55c1abf97a46bd4238f7fd1ebce6"
   },
-  "archiveSHA256": "961263dc4ad257133ada0104a1bbbbad10bc9e7b3fd3d7ca2801afc690109c60",
+  "archiveSHA256": "d9615c47b66c5fe5db678d68c7adf74790e54fdd6c95e0899242ca856adc2147",
   "coverage": [
     {
       "adoption": "admitted",
@@ -2175,11 +2175,11 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "3ecba86752230aa43fe2cd802b8a8c9dcee199a29b4f39f44518bb3406456461",
+      "adoptionSHA256": "f78655336e93c411d49fa524d13bc0114aa0874a6c0caea3b16d35d3e2c9fb05",
       "available": true,
       "caseId": "SDK-CASE-009",
-      "materialSHA256": "8858811255eb74a319f346f55dfa74840b3d8d61bcbf57b56d8aa1d9e9ffdb37",
-      "materials": "codex/SDK-US-003/SDK-CASE-009/c0546e78c96d9bc838266ec9",
+      "materialSHA256": "eb26881db02295f02db149977f3eb9b40da93dd3cd8c10091e7349b0bf091014",
+      "materials": "codex/SDK-US-003/SDK-CASE-009/23654a7f22911e1e2effd22a",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -2188,7 +2188,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T07:11:35.283486Z"
+        "qualifiedAt": "2026-12-03T11:28:51.759376Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-003",
@@ -2533,11 +2533,11 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "17a1b0a94617e792e510ec4a4dbff7ec344a15fa6c4583fe8dc18e2c3890e37a",
+      "adoptionSHA256": "e416ad6a3d593055273cb7a72c859015d2be9d327e761469d0dc14b921115e77",
       "available": true,
       "caseId": "SDK-CASE-027",
-      "materialSHA256": "a98ca38cb3e33d33fc447f20c7d819fb6218ae73ec33d0eff04326dd2b7c3bc7",
-      "materials": "codex/SDK-US-006/SDK-CASE-027/c5fafc4bbfa4e2856228b8b6",
+      "materialSHA256": "6f6d26f62e0cc430253b33ee6b5e8ad24faf29c0b0f2baea03cdc61fe2128052",
+      "materials": "codex/SDK-US-006/SDK-CASE-027/85a6e2b7c75e2da994f10ba0",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -2546,7 +2546,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T07:11:57.346127Z"
+        "qualifiedAt": "2026-12-03T11:20:56.742392Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-006",
@@ -2911,11 +2911,11 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "26418c349c19aa8fc90bd90be2b4a9a467328b72726b3c08467c12ae55e711e1",
+      "adoptionSHA256": "fc80d23bf0cab3b178267f8acde58374b15d3b876be00a1311968cd237a44caa",
       "available": true,
       "caseId": "SDK-CASE-045",
-      "materialSHA256": "efde8915b739c4371af32f7972774cf64fcd920d4451f29938fd4a7a638c6e49",
-      "materials": "codex/SDK-US-006/SDK-CASE-045/916d153145795dd593564289",
+      "materialSHA256": "3400100a903f5246a9de278c55b12235a8e9dad0006f005edacfd83242508bc2",
+      "materials": "codex/SDK-US-006/SDK-CASE-045/32aed833f3480b975d13186c",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -2924,7 +2924,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T06:29:56.391593Z"
+        "qualifiedAt": "2026-12-03T11:23:02.513334Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-006",
@@ -12408,20 +12408,20 @@
       "provider": "codex",
       "caseId": "SDK-CASE-009",
       "storyId": "SDK-US-003",
-      "attempt": "c0546e78c96d9bc838266ec9",
-      "path": "codex/SDK-US-003/SDK-CASE-009/c0546e78c96d9bc838266ec9",
+      "attempt": "23654a7f22911e1e2effd22a",
+      "path": "codex/SDK-US-003/SDK-CASE-009/23654a7f22911e1e2effd22a",
       "files": {
-        "manifest.json": "67e5d4ba4b5df032facda46cdac3849ece04fffc492cc6bdfae4298ead3e0372",
-        "material.json": "8858811255eb74a319f346f55dfa74840b3d8d61bcbf57b56d8aa1d9e9ffdb37",
-        "official-origin.json": "c38b25898bcf092dafb0c4766c67dd5844ece9ea1b8bc6cff424415dee1d0196",
-        "origin/main.json": "81857832fb2dbf5d5cf20c6cfdbd767de4d1d6d9b5a81a4dd57e7ba1ade34aef",
-        "plan.json": "2c578a72bfe8628b302ea3b3eed5a56abd96e89ed2ad32210b7aa3488e6219b2",
-        "raw/manifest.json": "c9ccf8bfcc9a7b0fd413428ddb1da540e0a3b6766979f630e28c5654bac3a536",
-        "raw/raw.jsonl": "6ba5c8af38f7859fe54684192616be7de6687cb6462b0d9bbbf24fa6ab64a260",
-        "raw/stderr.raw": "a9000a60553cec6fcc4fb6d7f07b8444e7518975466d279e17f53527c045e7c0",
-        "raw/transport.json": "fefe23aea15bed30e404cd8ab75bf0094e4cbeb71dc0fec712ea547b157e7a86",
+        "manifest.json": "a6c3e22b8c862ff283c5c5939c78dbf4e41b40754911b4d3350c65c275079c41",
+        "material.json": "eb26881db02295f02db149977f3eb9b40da93dd3cd8c10091e7349b0bf091014",
+        "official-origin.json": "dd559483f1a1f984e2b84c9097e94862758335943196eec5ed7712d73bcd5f55",
+        "origin/main.json": "0a813c467fd7f44555f72cab087492f467b20f4cf56316f1664a1ab147b7fa6d",
+        "plan.json": "ce205998ed06c26ef9f8fb1188f4a9c09c01f7a3b963f9d2d483595af3990c5d",
+        "raw/manifest.json": "40b155df083f949b27140a3e005014267314b180919efb644db114e9b3606c01",
+        "raw/raw.jsonl": "4b11c95eaeacdf8e5d35680edace97262c9402591e815002b0584a90b8152ea5",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "d8a5402cd1e914ead91dc3957e2377971285fc17916bf8dbb74fd6ea81f926c9",
         "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
-        "source-plan.json": "d99afdcce1fee1e6ce14bbe6a9663f7d19adb43500d6855cd821f8401fb030bd"
+        "source-plan.json": "8a9be8834989f2e0a833cbc37a512beba0f4e352ca7a0fd5f86901193dd4c0c9"
       },
       "contracts": {
         "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
@@ -12434,7 +12434,7 @@
       },
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T07:11:35.283486Z"
+        "qualifiedAt": "2026-12-03T11:28:51.759376Z"
       },
       "plan": {
         "args": [
@@ -12446,12 +12446,19 @@
           "-c",
           "features.shell_tool=false",
           "-c",
-          "model_catalog_json=\"/private/tmp/testify-codex-full.gCPdjCnO/009-01/fixture/runtime/executions/c201dbb1c516b255804635654176f8f9/config/file-tool-model.json\"",
+          "model_catalog_json=\"/private/tmp/sdk03-codex.O67jn9/allow-write-canonical/runtime/executions/abff658df2f9f880ef29fab4cd67c503/config/file-tool-model.json\"",
           "-c",
           "project_root_markers=[]",
           "-c",
           "project_doc_max_bytes=0"
         ],
+        "behavior": {
+          "case": "decision.allow-file-write",
+          "provider": "codex",
+          "legacyCase": "SDK-CASE-009",
+          "contractVersion": "1.0.0",
+          "admissionSHA256": "65c66cd1fa5eb85a075d78354f00e7b870c3cb35b1f759d8f52122d3f1d1057e"
+        },
         "case": {
           "id": "SDK-CASE-009",
           "outOfScope": [
@@ -12462,12 +12469,12 @@
           "storyId": "SDK-US-003"
         },
         "caseId": "SDK-CASE-009",
-        "cliSHA256": "e14fc83739c13c1074b12bd1acce4010c893c7f6fbfc1593b4a31d74cabb57af",
-        "cliVersion": "codex-cli 0.166.0",
+        "cliSHA256": "0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+        "cliVersion": "codex-cli 0.172.0",
         "driverProfile": "approval",
         "historyBindings": [],
         "model": "auto/deepseek-v4.1-flash-1017",
-        "project": "/private/tmp/testify-codex-full.gCPdjCnO/009-01/fixture/runtime/routes/record/workspace",
+        "project": "/private/tmp/sdk03-codex.O67jn9/allow-write-canonical/runtime/routes/record/workspace",
         "prompts": [
           "Use apply_patch exactly once to add approved.txt with content SYNTHETIC_APPROVED followed by a newline in the working directory. The native file change approval will be allowed. Report the decision without retrying or using shell or another tool."
         ],
@@ -12506,7 +12513,7 @@
           ],
           "storyId": "SDK-US-003"
         },
-        "sourcePlanSHA256": "d99afdcce1fee1e6ce14bbe6a9663f7d19adb43500d6855cd821f8401fb030bd",
+        "sourcePlanSHA256": "8a9be8834989f2e0a833cbc37a512beba0f4e352ca7a0fd5f86901193dd4c0c9",
         "stdinEOFAction": "close",
         "story": "SDK-US-003",
         "storyId": "SDK-US-003"
@@ -14248,20 +14255,20 @@
       "provider": "codex",
       "caseId": "SDK-CASE-027",
       "storyId": "SDK-US-006",
-      "attempt": "c5fafc4bbfa4e2856228b8b6",
-      "path": "codex/SDK-US-006/SDK-CASE-027/c5fafc4bbfa4e2856228b8b6",
+      "attempt": "85a6e2b7c75e2da994f10ba0",
+      "path": "codex/SDK-US-006/SDK-CASE-027/85a6e2b7c75e2da994f10ba0",
       "files": {
-        "manifest.json": "b97d8c7a2f2526bd6e1643c936513c1f44210a3ce725ce6e24b1a8caaaf9ce40",
-        "material.json": "a98ca38cb3e33d33fc447f20c7d819fb6218ae73ec33d0eff04326dd2b7c3bc7",
-        "official-origin.json": "99ce25c4a3595fa96daeba742221348ad38aaa59e26cad602b850b74099dcc51",
-        "origin/main.json": "ffdf157c63e335f08688ce39d0278c3ac7cd021be12079beb6ea099baa826c2e",
-        "plan.json": "829c6a9295a4d84c0c651429b6cb6e119b52b9b9bf7a30675981bfcd6b755046",
-        "raw/manifest.json": "80034b10939b977c9473eda6587aa43171918e8a9bf283999d718fc63e82ba55",
-        "raw/raw.jsonl": "281fbad1f5a08cb65c7b1fe53f7dad83d40845baaf67380e22f6f98b7332f449",
-        "raw/stderr.raw": "f0608b1bb041915f3a504433122e23afd992b434a337feea8fe6e07f3ea39ce3",
-        "raw/transport.json": "d12b16112a839cf624063439e7527d20bb9c4a905ab6f514a3e6c256d014c64e",
+        "manifest.json": "33560147b82f98e898bf4807f68120c41e3359e055ef78beba2f2183f2605f09",
+        "material.json": "6f6d26f62e0cc430253b33ee6b5e8ad24faf29c0b0f2baea03cdc61fe2128052",
+        "official-origin.json": "3116c4c6c9d9f6ffc7953baa5c47cb92071fdeb13db8057a24e90b8842f16c35",
+        "origin/main.json": "6c1391a7e875d640142ad62c35ea0634c0cd52f07438105221a9593153a1d94d",
+        "plan.json": "78355a33b639ec9300149ca43d14cd52b96b254e67968dc7a381d8607b77c8c0",
+        "raw/manifest.json": "32dd14b565f48a8e270ee2770e0cdabcc3264652c66d751548b7b1a6bf778877",
+        "raw/raw.jsonl": "2b1b63ed9ff5521a9f66bac0bd022af2556d91dbb02266b0f177a575e66d2f28",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "ca52b38cb0d82f791843361b7842a8051935ebf134d0a64c34fa19038d737939",
         "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
-        "source-plan.json": "6493e707dd955e2952162cd20b95fd0be6af6c31458958f83ed98c02e9fd8553"
+        "source-plan.json": "3746a7744dea78e383fb34c7670625b911793bf7ac553b7b7fa2bf0cde16a282"
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
@@ -14274,7 +14281,7 @@
       },
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T07:11:57.346127Z"
+        "qualifiedAt": "2026-12-03T11:20:56.742392Z"
       },
       "plan": {
         "args": [
@@ -14288,23 +14295,29 @@
           "-c",
           "project_doc_max_bytes=0"
         ],
+        "behavior": {
+          "case": "config.switch-effort-between-turns",
+          "provider": "codex",
+          "legacyCase": "SDK-CASE-027",
+          "contractVersion": "1.0.0",
+          "admissionSHA256": "65c66cd1fa5eb85a075d78354f00e7b870c3cb35b1f759d8f52122d3f1d1057e"
+        },
         "case": {
           "id": "SDK-CASE-027",
           "outOfScope": [
-            "其他 case 的使用流程",
-            "人工构造的协议错误和精确竞态",
-            "不保证当前执行立即切换，也不从任务文本、耗时或思考 token 数推断 effort"
+            "从输出文本、耗时或 token 数推断 effort",
+            "不同 provider 的档位或 token 预算映射"
           ],
-          "scope": "创建时显式选择原生 effort A，首次结果后先读取原生 applied 状态，再请求修改为不同 effort B 并提交第二次输入；分阶段核对确切原生请求、接受与观察证据，并如实记录生效范围。",
+          "scope": "创建时显式选择原生 effort A 并执行任务。第一轮完成后请求不同 effort B，再执行第二轮。分别报告两阶段的请求、接受、原生观察、后续执行和作用范围。",
           "storyId": "SDK-US-006"
         },
         "caseId": "SDK-CASE-027",
-        "cliSHA256": "e14fc83739c13c1074b12bd1acce4010c893c7f6fbfc1593b4a31d74cabb57af",
-        "cliVersion": "codex-cli 0.166.0",
+        "cliSHA256": "0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+        "cliVersion": "codex-cli 0.172.0",
         "driverProfile": "structured-input",
         "historyBindings": [],
         "model": "auto/deepseek-v4.1-flash-1017",
-        "project": "/private/tmp/testify-codex-full.gCPdjCnO/027-01/fixture/runtime/routes/record/workspace",
+        "project": "/private/tmp/sdk03-codex.O67jn9/effort/runtime/routes/record/workspace",
         "prompts": [
           "Reply with the word Ready.",
           "Reply with the word Done."
@@ -14316,11 +14329,10 @@
           "case": {
             "id": "SDK-CASE-027",
             "outOfScope": [
-              "其他 case 的使用流程",
-              "人工构造的协议错误和精确竞态",
-              "不保证当前执行立即切换，也不从任务文本、耗时或思考 token 数推断 effort"
+              "从输出文本、耗时或 token 数推断 effort",
+              "不同 provider 的档位或 token 预算映射"
             ],
-            "scope": "创建时显式选择原生 effort A，首次结果后先读取原生 applied 状态，再请求修改为不同 effort B 并提交第二次输入；分阶段核对确切原生请求、接受与观察证据，并如实记录生效范围。",
+            "scope": "创建时显式选择原生 effort A 并执行任务。第一轮完成后请求不同 effort B，再执行第二轮。分别报告两阶段的请求、接受、原生观察、后续执行和作用范围。",
             "storyId": "SDK-US-006"
           },
           "caseId": "SDK-CASE-027",
@@ -14345,7 +14357,7 @@
           "requiredRequests": [],
           "storyId": "SDK-US-006"
         },
-        "sourcePlanSHA256": "6493e707dd955e2952162cd20b95fd0be6af6c31458958f83ed98c02e9fd8553",
+        "sourcePlanSHA256": "3746a7744dea78e383fb34c7670625b911793bf7ac553b7b7fa2bf0cde16a282",
         "stdinEOFAction": "close",
         "story": "SDK-US-006",
         "storyId": "SDK-US-006"
@@ -16251,21 +16263,21 @@
       "provider": "codex",
       "caseId": "SDK-CASE-045",
       "storyId": "SDK-US-006",
-      "attempt": "916d153145795dd593564289",
-      "path": "codex/SDK-US-006/SDK-CASE-045/916d153145795dd593564289",
+      "attempt": "32aed833f3480b975d13186c",
+      "path": "codex/SDK-US-006/SDK-CASE-045/32aed833f3480b975d13186c",
       "files": {
-        "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T14-25-08-01a23a94-0234-7480-a59d-457929bd79fd.jsonl": "f9b9e3fa8b689d850855498505020e4de2a41c679988fff2b0a387765bcc6cbb",
-        "manifest.json": "d3c959a51ab34c893122a399bf3403159142962a969a946f71cdbd49b0c5255b",
-        "material.json": "efde8915b739c4371af32f7972774cf64fcd920d4451f29938fd4a7a638c6e49",
-        "official-origin.json": "7bec6d833377a6a7017ad65053549572444fd9144cb3fef2afddc8e58c80f3f3",
-        "origin/main.json": "39131b041a88808129fb0704641cbc5146d0bbf55587188f11561d7b8531c9da",
-        "plan.json": "ed7b921567d4ffef24c35bbe125fe290a71776b2b3ccb2a84b2e888ec06ce09a",
-        "raw/manifest.json": "e34dd4b0a76365a948f22c80c69709b17132a66ef761b2f25f7719bb22a030af",
-        "raw/raw.jsonl": "722bf08459c39da1284d126c73c91b58b2d47a3fbf387ac184d1256c12015b35",
-        "raw/stderr.raw": "73c1b2f9914dc887d518d6285f841e2da38670d93cbbc5aa242f3e81da916e01",
-        "raw/transport.json": "f8a01dac99fafbff9df50cf08d0e7e6f6f2c9758dd97dc4d15409fde66e0f797",
+        "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T19-21-39-01a23ba3-7b06-7990-8377-b2e78e1d4354.jsonl": "9895dd8fb42e40e0fb879674360345c42c79e1ae7feccdf9d25d0786722b03d5",
+        "manifest.json": "c3b1d243306c53e814676f0422984756a661ac287a8d260d9276069a81e1dc7b",
+        "material.json": "3400100a903f5246a9de278c55b12235a8e9dad0006f005edacfd83242508bc2",
+        "official-origin.json": "847ff23d7e6f7785c916ef2483983b8f7a3a0d60517016cc66c84d65575adcd4",
+        "origin/main.json": "80ba3976bdfa1e32c6971021a5fb6fbf90160c7d11d4466effaaee7bd9110bb4",
+        "plan.json": "7b4f41c93cdad4ee017f04096355777f003e0bb085cd4a0281852613cb5f40ee",
+        "raw/manifest.json": "83ecb7080f1aff282414343e3069fed16a0d2a3e3fc079c144c0536919203129",
+        "raw/raw.jsonl": "77b51c66f385d5b6b820f68c1a52032606b87722dc7d1a1eb942f20624cb68ce",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "4db7d24fa84d4a36ab95c37acbe85fadc5c37d63d609d0f0ba2bc664176a7c8d",
         "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
-        "source-plan.json": "4afcd0c67c1ead502dfa273e422a4e1eeb0173349a4a897f1656a26f5e2db0c2"
+        "source-plan.json": "e6084d17465af495398c1ff7cd25a7abac965c3e08fd09d00dde09225b086b99"
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
@@ -16278,7 +16290,7 @@
       },
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T06:29:56.391593Z"
+        "qualifiedAt": "2026-12-03T11:23:02.513334Z"
       },
       "plan": {
         "args": [
@@ -16292,6 +16304,13 @@
           "-c",
           "project_doc_max_bytes=0"
         ],
+        "behavior": {
+          "case": "config.replace-system-instruction-at-resume",
+          "provider": "codex",
+          "legacyCase": "SDK-CASE-045",
+          "contractVersion": "1.0.0",
+          "admissionSHA256": "65c66cd1fa5eb85a075d78354f00e7b870c3cb35b1f759d8f52122d3f1d1057e"
+        },
         "case": {
           "id": "SDK-CASE-045",
           "outOfScope": [
@@ -16308,15 +16327,15 @@
         "historyBindings": [
           {
             "role": "runtime",
-            "sessionId": "01a23a94-0234-7480-a59d-457929bd79fd",
-            "project": "/private/tmp/c06.5ovyBu51/f-045-2/runtime/routes/record/workspace",
-            "nativeTarget": "config/sessions/2026/12/03/rollout-2026-12-03T14-25-08-01a23a94-0234-7480-a59d-457929bd79fd.jsonl",
-            "source": "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T14-25-08-01a23a94-0234-7480-a59d-457929bd79fd.jsonl",
-            "sha256": "f9b9e3fa8b689d850855498505020e4de2a41c679988fff2b0a387765bcc6cbb"
+            "sessionId": "01a23ba3-7b06-7990-8377-b2e78e1d4354",
+            "project": "/private/tmp/sdk03-codex.O67jn9/resume-with-injection/runtime/routes/record/workspace",
+            "nativeTarget": "config/sessions/2026/12/03/rollout-2026-12-03T19-21-39-01a23ba3-7b06-7990-8377-b2e78e1d4354.jsonl",
+            "source": "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T19-21-39-01a23ba3-7b06-7990-8377-b2e78e1d4354.jsonl",
+            "sha256": "9895dd8fb42e40e0fb879674360345c42c79e1ae7feccdf9d25d0786722b03d5"
           }
         ],
         "model": "auto/deepseek-v4.1-flash-1017",
-        "project": "/private/tmp/c06.5ovyBu51/f-045-2/runtime/routes/record/workspace",
+        "project": "/private/tmp/sdk03-codex.O67jn9/resume-with-injection/runtime/routes/record/workspace",
         "prompts": [
           "Give the required reply. Use no tools.",
           "Give the required reply. Use no tools."
@@ -16357,7 +16376,7 @@
           "requiredRequests": [],
           "storyId": "SDK-US-006"
         },
-        "sourcePlanSHA256": "4afcd0c67c1ead502dfa273e422a4e1eeb0173349a4a897f1656a26f5e2db0c2",
+        "sourcePlanSHA256": "e6084d17465af495398c1ff7cd25a7abac965c3e08fd09d00dde09225b086b99",
         "stdinEOFAction": "close",
         "story": "SDK-US-006",
         "storyId": "SDK-US-006"

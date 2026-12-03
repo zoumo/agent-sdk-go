@@ -1,0 +1,51 @@
+README.md
+  s_4476eb827e8628::t_3d38ed39fee1fb 12
+internal/simulationreport/identity.go
+  s_4476eb827e8628::t_9daa86e02e9e34 1-42
+mise-tasks/replay/check/source
+  s_4476eb827e8628::t_a59051afbc3b3f 5
+replay/README.md
+  s_4476eb827e8628::t_7491429c1d29c5 9,49-66,85
+replay/data/behavior/catalog.json
+  s_4476eb827e8628::t_a553cdfb2ca98a 66
+replay/docs/behavior-catalog.md
+  s_4476eb827e8628::t_f3e5cff253b14c 1-1760
+replay/docs/development.md
+  s_4476eb827e8628::t_b2e6a8f768f711 85-95
+replay/internal/catalog/behavior.go
+  s_4476eb827e8628::t_68590add5dbfdc 39-42,108,152-153
+replay/internal/catalogview/coverage.go
+  s_4476eb827e8628::t_6742c388a81c16 1-237
+replay/internal/catalogview/view.go
+  s_4476eb827e8628::t_534d464ffe5626 1-230
+replay/internal/catalogview/view_test.go
+  s_4476eb827e8628::t_84023a1fb7eda9 1-144
+replay/internal/command/command.go
+  s_4476eb827e8628::t_504e5adab215eb 17,59,100-125
+scripts/test-replay.sh
+  s_4476eb827e8628::t_b90131560c0dca 60
+tests/simulation/README.md
+  s_4476eb827e8628::t_c472b959327ed8 62-75
+tests/simulation/coverage.go
+  s_4476eb827e8628::t_9f7e07f49db97a 200
+tests/simulation/coverage_assertions.go
+  s_4476eb827e8628::t_95d34131820835 70
+tests/simulation/report.go
+  s_4476eb827e8628::t_fcb06ad68f3b8e 8,13-14,20,30,60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "07b8ca46a8748d6a3caf1a13bccbd55b4901ff11",
+  "prompts": {},
+  "sessions": {
+    "s_4476eb827e8628": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23b38-c71d-7142-9c0e-929d16cdf7b3",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

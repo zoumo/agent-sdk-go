@@ -32,14 +32,21 @@ mise run sdk:test:system:simulation -- \
 AGENT_SDK_TEST_MODE=race mise run sdk:test:system:simulation -- \
   -simulation.jobs=2 -simulation.output=/absolute/new-race-gate
 
-# Single built-in provider and case
+# Single built-in behavior and variant
 mise run sdk:test:system:case -- \
-  -simulation.provider=claude -simulation.case=SDK-CASE-007 -simulation.output=/absolute/new-case
+  -simulation.provider=codex -simulation.case=tools.call-external-mcp \
+  -simulation.variant=stdio -simulation.output=/absolute/new-case
 
 # Single external capture directory
 mise run sdk:test:system:case -- \
   -simulation.recording=/absolute/external-capture -simulation.output=/absolute/new-capture
 ```
+
+A single-case run uses the same behavior selector as Replay. Its `behaviorStatus`
+reports whether it obtained every named assertion. A passed behavior result
+includes the SDK revision, material hashes, and the execution ID for each
+observation. Older summaries can still describe the frozen driver's run.
+The current behavior remains unverified if its assertion evidence is missing.
 
 The tasks also accept `-simulation.timeout` to adjust the simulation timeout.
 In a linked worktree, commit the source before running the tasks. `TestMain`
@@ -52,70 +59,68 @@ for the default archive location, cleanup, and failure handling.
 
 ## Reading reports
 
-The [Replay case catalog](../../replay/data/scenarios/index.json) defines 61
-cases across eight behavior categories. The `tier` field identifies 18
-admission cases and 43 capability cases. The `category` field identifies the
-behavior. The fixed recording gate applies the same
-[18 admission cases](../../harness/acceptance/validation-cases.md#准入清单)
-to Codex, Claude, Pi, and Antigravity, for 72 admission results and 172
-capability results.
+Start with the [SDK behavior catalog](../../replay/docs/behavior-catalog.md) to
+find the target behavior and variant. To render provider coverage for a
+specific SDK commit, use the Replay CLI from the same catalog checkout.
 
-Cases 048–061 define capability checks. Each has explicit provider bindings
-and no adopted material for the new case ID. Reuse a frozen recording only if
-its evidence covers the specific check. Report the 048 receipt separately
-from the 005 write, the 049 URL decisions separately from the 042 form
-decisions, and the 050 document result separately from the 004 image result.
+```sh
+agent-replay catalog --agent codex --sdk-revision "$SDK_SHA" \
+  --coverage /absolute/gate/coverage.json
+```
 
-When rechecking an existing recording, use the catalog's `expect.checks`.
-For case 005, find the complete native write of the second prompt after
-observed progress. For case 031, check Session Close and Core Stop,
-including repeated Stop and rejected operations after Stop. For case 033,
-check discovery and metadata. Check main-session messages separately in
-043. Report the creation and runtime phases of 027 separately, and report
-the turn grant, session grant, and denial of 041 separately. Keep the frozen
-plan, material, and original report. Record each conclusion for the current
-contract with its own evidence.
+Add `--query` with a behavior name, key, or legacy ID to narrow the view. The
+SDK column shows unverified when a matching full-matrix result is unavailable.
+The table links to the versioned report and names each row's archived summary.
+Use that archive to inspect the actual assertions and Replay executions.
 
-- **`coverage.json`** records the tier, effective provider binding, source
-  verification and adoption, exact material hashes, and Go SDK replay result
-  for each provider and [shared validation case](../../harness/acceptance/validation-cases.md#验证-case).
-  Check each admission row against the provider binding and the adopted
-  material in [the recording index](../../replay/data/index.json).
-  Compare the material descriptor hash from the index and the plan,
-  manifest, and recording hashes from the report. Read `admission.blockers`
-  for the provider and case of each failure. Use the case output to identify
-  missing material, invalid hashes, incomplete consumption, or cleanup
-  failures.
-  The `capabilityCounts` object counts `supported`, `planned`, `unsupported`,
-  `unverified`, and `failed`. The `cases` array retains evidence for each result.
-  A case qualifies for admission or capability support when the current SDK
-  fully consumes the verified and adopted builtin material and completes cleanup.
-  Use `sdk:test:system:case` to check one external capture. Passing
-  `-simulation.recording` to the gate replays the selected capture for diagnosis.
-  Every admission slot still requires its own builtin evidence.
-- **`summary.json`** keeps SDK business results separate from protocol,
-  evidence, bridge, and cleanup failures. A business pass stays visible even
-  when a later protocol or cleanup check fails the run.
+Check `scope`, `sdkRevision`, `contractVersion`, `admissionVersion`, and
+`admissionSHA256` before using a report. The full-matrix report can qualify a
+release when `admission.status` is `passed` and all of those values match the
+intended run. The release obligations come from the [admission manifest](../../replay/data/behavior/admission-v1.1.json).
+
+- **`coverage.json`** lists each provider, behavior, and variant. The `caseId`
+  identifies the original fixture. Each entry in `assertions` names the required
+  check and links observations to their Replay execution IDs. Read
+  `admission.blockers` for the exact provider, behavior, variant, and assertion
+  that blocked release. `admission.passed` counts execution items and
+  `admission.assertionsPassed` counts individual checks.
+- **`summary.json`** lists SDK business results, material and descriptor hashes,
+  and the Replay verdict for each policy run. Read `replay.fullConsumption`,
+  `replay.clientEOF`, and `replay.cleanupComplete` for the strict replay
+  requirements. Follow the case's `artifact` directory in `coverage.json` to
+  the archived summary and execution evidence.
+- **`officialMaterial`** records the selected builtin material's source
+  qualification. Compare its descriptor, plan, manifest, and recording hashes
+  with the material that the SDK consumed. A source can retain official
+  qualification while the current behavior lacks SDK evidence.
+
+Use the `single-case` and `external-recording` scopes to diagnose individual
+runs. Historical coverage reports retain their original counts and case IDs.
+Their results describe the contract and SDK build used at the time.
 
 ## Antigravity ACP
 
-The gate runs Antigravity through the Go SDK. Case 001 uses two connections
-in one execution and checks that the resumed session retains its ACP session
-ID and conversation context. Cases 043–047 exercise main history, ordinary
-resume, additional system prompts, and both MCP transports.
+Select an Antigravity behavior by its catalog key. For MCP, include the
+`stdio` or `streamable-http` variant.
 
 ```sh
 mise run sdk:test:system:case -- \
-  -simulation.provider=antigravity -simulation.case=SDK-CASE-012
+  -simulation.provider=antigravity '-simulation.case=tools.call-external-mcp[stdio]'
 ```
 
-To check the official driver, run `agent-replay prepare --agent antigravity`
-with the case ID and a new fixture directory, then run `agent-replay official
-verify` on that fixture. Case 040 has adopted official evidence for child-session
-MCP approval. The Go simulation lacks the execution path and reports `failed`.
-Keep the archived case evidence for diagnosis. Use official verification and
-Go simulation results to check business outcomes, complete frame consumption,
-client EOF, and cleanup independently.
+Read `behavior` in `summary.json` for the SDK revision, execution ID,
+and individual assertions. Follow each observation to `sdk/deliveries.jsonl`.
+Read `evidence.json` for full frame consumption, client EOF, and cleanup.
+The follow-up, history, resume, and system instruction flows can use two ACP
+connections in the same execution. When selecting either system instruction
+behavior, Replay consumes both connections and reports the selected phase.
+
+To check the ACP driver, use the same key with `agent-replay prepare --agent
+antigravity --case`, then run `agent-replay official verify` on that fixture.
+The official driver verifies native connection release. Run `session.stop-core`
+in the Go simulation to verify `Core.Stop`, repeated stop, and rejected operations
+after stop. Child-session MCP approval has adopted official evidence under
+`SDK-CASE-040`. Its Go execution path is unavailable.
 [Install the official driver](../../replay/drivers/README.md#安装-antigravity-driver)
 
 ## Replaying Pi extensions through the unified Go SDK

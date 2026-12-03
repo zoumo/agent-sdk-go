@@ -23,7 +23,7 @@ STORY_CATEGORIES = {
 CASE_STORIES = {
     'SDK-US-001': [1, 2, 3, 4, 5, 37, 38, 44, 48, 50, 52, 53],
     'SDK-US-002': [6, 7, 46, 47, 54, 55],
-    'SDK-US-003': [8, 9, 10, 11, 12, 39, 40, 41, 57],
+    'SDK-US-003': [8, 9, 10, 11, 12, 39, 40, 41, 57, 62],
     'SDK-US-004': [13, 14, 15, 42, 49],
     'SDK-US-005': [16, 17, 18, 19, 20],
     'SDK-US-006': [21, 22, 23, 24, 25, 26, 27, 28, 29, 45, 58, 59, 60, 61],
@@ -34,6 +34,7 @@ ADMISSION_CASES = {f'SDK-CASE-{n:03}' for n in (1, 5, 6, 8, 9, 10, 11, 21, 22, 2
 NEW_ADMISSION = {f'SDK-CASE-{n:03}' for n in range(43, 48)}
 CAPABILITY_BACKLOG = {f'SDK-CASE-{n:03}' for n in range(48, 62)}
 RECORDING_CONTRACT_CASES = NEW_ADMISSION | CAPABILITY_BACKLOG
+BEHAVIOR_ONLY_CASES = {'SDK-CASE-062'}
 CASE_ROW = re.compile(r'^\| (SDK-CASE-\d{3}) \| (.+) \|$', re.M)
 
 
@@ -183,7 +184,9 @@ def document_view_errors(document, stories, cases):
     story_views = [(title, body) for title, body in heading_sections(sections.get('SDK 用户故事', ''), 3)
                    if title.startswith('SDK-US-')]
     errors = inventory_errors('Story view', STORY_CATEGORIES.keys(), (title for title, _ in story_views))
-    errors += inventory_errors('Case views', {case['id'] for case in cases},
+    # The tables document the legacy case inventory. New behavior-only cases
+    # are covered by the generated behavior catalog and versioned admission.
+    errors += inventory_errors('Case views', {case['id'] for case in cases} - BEHAVIOR_ONLY_CASES,
                                (case_id for case_id, _ in CASE_ROW.findall(document)))
     story_by_id = {story['id']: story for story in stories}
     exceptions = {}
@@ -212,7 +215,7 @@ def document_view_errors(document, stories, cases):
             errors.append(f'{story_id}: documented category exceptions differ from catalog')
 
         rows = CASE_ROW.findall(body)
-        capability_ids = {case_id for case_id, tier in tiers.items() if tier == 'capability'}
+        capability_ids = {case_id for case_id, tier in tiers.items() if tier == 'capability'} - BEHAVIOR_ONLY_CASES
         errors += inventory_errors(f'{story_id} capability view', capability_ids, (case_id for case_id, _ in rows))
         for case_id, goal in rows:
             if ' | ' in goal:

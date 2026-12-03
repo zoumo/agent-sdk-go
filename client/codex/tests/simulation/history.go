@@ -82,7 +82,7 @@ func AcceptSavedHistory(ctx context.Context, mock *mocktest.Session, recordingPa
 			if queryPhase {
 				return errors.New("history query resumed live execution")
 			}
-			sub, e := submitRecordedTurn(ctx, c, s, r.Params)
+			sub, e := submitRecordedTurn(ctx, s, r.Params)
 			if e != nil {
 				return e
 			}

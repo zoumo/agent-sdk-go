@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/zoumo/agent-sdk-go/client/pi"
+	piproof "github.com/zoumo/agent-sdk-go/internal/testsupport/pi/behavior"
 )
 
 func (f *baseFlow) runOfficialExtension() error {
@@ -102,10 +103,19 @@ func (f *baseFlow) answerOfficialQuestion() error {
 				reply = messageText(wire.Message.Content)
 			}
 		case "agent_settled":
-			if !answered || wire.Aborted || strings.TrimSpace(reply) == "" {
+			if !answered || wire.Aborted || !strings.Contains(reply, expected.Choice) {
 				return errors.New("pi: question turn did not settle after accepting the answer")
 			}
-			return f.output.Encode(map[string]string{"questionId": requestID, "toolCallId": toolID, "method": method, "answer": expected.Choice})
+			if err := f.output.Encode(map[string]string{"questionId": requestID, "toolCallId": toolID, "method": method, "answer": expected.Choice}); err != nil {
+				return err
+			}
+			if err := piproof.Record(f.output, "native-question", method+" request "+requestID+" matched question tool call "+toolID); err != nil {
+				return err
+			}
+			if err := piproof.Record(f.output, "answer", "the original request accepted "+expected.Choice+" as its tool result"); err != nil {
+				return err
+			}
+			return piproof.Record(f.output, "result", "the successful turn used the answer in its reply")
 		}
 	}
 }
@@ -134,7 +144,7 @@ func (f *baseFlow) injectOfficialContext() error {
 		return err
 	}
 	var turns, starts, appends int
-	var turnEnded, sent bool
+	var turnEnded, sent, currentUsedFact bool
 	var reply string
 	for {
 		event, err := f.session.Receive(f.ctx)
@@ -185,8 +195,9 @@ func (f *baseFlow) injectOfficialContext() error {
 				if appends != 1 || strings.TrimSpace(reply) != fact {
 					return errors.New("pi: the next turn did not consume the injected context")
 				}
-				return f.checkOfficialInjectionState(active)
+				return f.checkOfficialInjectionState(active, currentUsedFact)
 			}
+			currentUsedFact = strings.Contains(reply, fact)
 			reply = ""
 			if active {
 				if appends != 1 {
@@ -227,10 +238,22 @@ func (f *baseFlow) checkIdleState() (pi.State, error) {
 	return state, err
 }
 
-func (f *baseFlow) checkOfficialInjectionState(active bool) error {
+func (f *baseFlow) checkOfficialInjectionState(active, currentUsedFact bool) error {
 	state, err := f.checkIdleState()
 	if err != nil {
 		return err
 	}
-	return f.output.Encode(map[string]any{"sessionId": state.SessionID, "activeInjection": active, "contextConsumed": true})
+	if err := f.output.Encode(map[string]any{"sessionId": state.SessionID, "activeInjection": active, "contextConsumed": true, "currentUsedFact": currentUsedFact}); err != nil {
+		return err
+	}
+	if active {
+		if err := piproof.Record(f.output, "handling", "the native prompt returned handled; context was appended after turn_end and before agent_settled"); err != nil {
+			return err
+		}
+	} else {
+		if err := piproof.Record(f.output, "context-only", "idle injection returned handled, appended context, and stayed idle without starting a new turn"); err != nil {
+			return err
+		}
+	}
+	return piproof.Record(f.output, "later-use", fmt.Sprintf("original output used injected fact=%t; the subsequent explicit query returned the exact fact", currentUsedFact))
 }

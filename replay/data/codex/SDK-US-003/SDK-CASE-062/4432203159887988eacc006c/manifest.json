@@ -1,0 +1,47 @@
+{
+  "captureStatus": "complete",
+  "credentialScan": "pass",
+  "files": {
+    "official-origin.json": "fae4821ea40c7531172214eec42ff19a365490cbcc0fe65c728f60a8b92bc854",
+    "origin/main.json": "84b7e4fa5184dc4e8b223b1e67cc7bde42ebfe63cec54dfaac130dcf21707c85",
+    "plan.json": "05d7bea532b24e565f5c0b4d9450670fce64d21d4fff3d6d8b023da454f1127b",
+    "raw/manifest.json": "16374e97af82a4cbc61014b3bc22202d399791a2b4a856c126fa4ba8fa579ebd",
+    "raw/raw.jsonl": "536e475ad22f9645455a2d1e1aa91e684d62eda9355a9e0aabbfa8e68b9f6f1b",
+    "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/transport.json": "9e3e8d3ec2dea9367326ff57d00b00bb806fd265abb6fd9adf5995f0c43c5910",
+    "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+    "source-plan.json": "8985a45767f302f8490648502bd66edf3e58cf2d07dcdd358cfde51e96cbcf99"
+  },
+  "materialFormatVersion": 3,
+  "native": {
+    "args": [
+      "app-server",
+      "--listen",
+      "stdio://",
+      "-c",
+      "features.default_mode_request_user_input=true",
+      "-c",
+      "sandbox_mode=\"read-only\"",
+      "-c",
+      "project_root_markers=[]",
+      "-c",
+      "project_doc_max_bytes=0"
+    ],
+    "cwd": "/private/var/tmp/ticket17-sdk-cancel.cXDYfy/fixture/runtime/executions/ba566b05b0faf87dc0d65bbb235703f2/workspace",
+    "executable": "/private/var/tmp/ticket17-sdk-cancel.cXDYfy/codex",
+    "sha256": "08ebd2a9370ccd42c5774e4dc137589814b85b9f4faed9710558073de7a7d534",
+    "version": "codex-cli 0.172.0"
+  },
+  "planSHA256": "05d7bea532b24e565f5c0b4d9450670fce64d21d4fff3d6d8b023da454f1127b",
+  "provenance": "capture",
+  "proxyVersion": "v0.2.1-0.20261203153843-534bce3b24ca",
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "transport": "stdio-jsonl",
+    "version": 1
+  },
+  "runSHA256": "9e3e8d3ec2dea9367326ff57d00b00bb806fd265abb6fd9adf5995f0c43c5910",
+  "schemaVersion": 1,
+  "sourcePlanSHA256": "8985a45767f302f8490648502bd66edf3e58cf2d07dcdd358cfde51e96cbcf99",
+  "status": "captured"
+}

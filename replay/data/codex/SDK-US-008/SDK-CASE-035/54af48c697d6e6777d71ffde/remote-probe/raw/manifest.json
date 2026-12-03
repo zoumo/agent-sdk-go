@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "version": 1,
+    "transport": "stdio-jsonl"
+  },
+  "proxyVersion": "devel",
+  "captureStatus": "complete",
+  "native": {
+    "executable": "/Users/jim/.bun/install/global/node_modules/@openai/codex/bin/codex.js",
+    "sha256": "0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+    "args": [
+      "app-server",
+      "--listen",
+      "stdio://",
+      "-c",
+      "features.default_mode_request_user_input=true",
+      "-c",
+      "agents.enabled=true",
+      "-c",
+      "features.multi_agent=true",
+      "-c",
+      "project_root_markers=[]",
+      "-c",
+      "project_doc_max_bytes=0"
+    ],
+    "cwd": "/Users/jim/.worktrees/agent-sdk-go/sdk-behavior-catalog/integration-tickets/18-codex-0172-compatibility/.artifacts/codex-0172/batch/SDK-CASE-035/runtime/executions/4d24a51be2c2af3f4bf15d4a1d32c6c1/workspace",
+    "version": "codex-cli 0.172.0"
+  },
+  "files": {
+    "raw.jsonl": "39c8d95d7d7a4bd760ce18fad1c63e215e0bfa57533dded940aadf83c6fe82f1",
+    "stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "transport.json": "7d9c9b20a93a5c7cf4e16ca9f20999ba9654b05fc585e98a960f9a4132f0fe39"
+  }
+}

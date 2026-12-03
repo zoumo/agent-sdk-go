@@ -38,12 +38,13 @@ type preparedRoute struct {
 }
 
 type preparedSource struct {
-	Kind          string `json:"kind"`
-	ID            string `json:"id,omitempty"`
-	Path          string `json:"path"`
-	SHA256        string `json:"sha256"`
-	Provenance    string `json:"provenance"`
-	DriverProfile string `json:"driverProfile,omitempty"`
+	Behavior      *replay.BehaviorIdentity `json:"behavior,omitempty"`
+	Kind          string                   `json:"kind"`
+	ID            string                   `json:"id,omitempty"`
+	Path          string                   `json:"path"`
+	SHA256        string                   `json:"sha256"`
+	Provenance    string                   `json:"provenance"`
+	DriverProfile string                   `json:"driverProfile,omitempty"`
 }
 
 type preparedSession struct {
@@ -72,6 +73,7 @@ type sourceSelection struct {
 	Provider  string
 	Case      string
 	Recording string
+	Behavior  *replay.BehaviorSelection
 }
 
 func prepareSession(ctx context.Context, tool toolIdentity, source sourceSelection, dir, policy string) (session *preparedSession, err error) {
@@ -101,7 +103,11 @@ func prepareSession(ctx context.Context, tool toolIdentity, source sourceSelecti
 		options.Recording = source.Recording
 	case source.Case != "":
 		options.Agent = source.Provider
-		options.Case = source.Case
+		if source.Behavior != nil {
+			options.Case = source.Behavior.BehaviorRef.String()
+		} else {
+			options.BaselineCase = source.Case
+		}
 	default:
 		return nil, errors.New("prepare requires --case with --provider or --recording")
 	}
@@ -183,6 +189,7 @@ func viewPreparedSession(fixture *replay.Fixture) (*preparedSession, error) {
 			Connections: connections,
 		}},
 		Source: preparedSource{
+			Behavior:      fixture.Source.Behavior,
 			Kind:          fixture.Source.Kind,
 			ID:            fixture.Source.ID,
 			Path:          fixture.Source.Path,
@@ -312,6 +319,9 @@ func validateSource(session *preparedSession, requested sourceSelection) error {
 			return errors.New("prepared recording source changed after prepare")
 		}
 	case requested.Case != "":
+		if requested.Behavior != nil && (source.Behavior == nil || *source.Behavior != requested.Behavior.BehaviorIdentity) {
+			return errors.New("prepared behavior differs from the selected contract")
+		}
 		if source.Kind != "case" || source.ID != requested.Case || source.Provenance != "official" {
 			return errors.New("prepared builtin case identity differs from --case")
 		}

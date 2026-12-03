@@ -13,6 +13,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/client/pi"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/mocktest"
+	piproof "github.com/zoumo/agent-sdk-go/internal/testsupport/pi/behavior"
 )
 
 // Equal to the 64-by-64 RGB image produced by Testify's deterministic stimulus.
@@ -36,24 +37,9 @@ type basePlan struct {
 
 // AcceptBase drives Pi's public native APIs from a Replay case plan.
 func AcceptBase(ctx context.Context, mock *mocktest.Session, root string, observations io.Writer) (err error) {
-	data, err := os.ReadFile(filepath.Join(root, "plan.json"))
+	plan, code, err := readBasePlan(root)
 	if err != nil {
 		return err
-	}
-	var plan basePlan
-	if err := json.Unmarshal(data, &plan); err != nil {
-		return err
-	}
-	code, ok := strings.CutPrefix(plan.CaseID, "SDK-CASE-")
-	if !ok || !slices.Contains([]string{"002", "005", "006", "013", "014", "021", "022", "023", "024", "027", "030", "031", "033", "036", "037", "038"}, code) {
-		return fmt.Errorf("pi: unsupported base case %q", plan.CaseID)
-	}
-	count := 1
-	if slices.Contains([]string{"005", "022", "023", "027", "036", "037", "038"}, code) {
-		count = 2
-	}
-	if len(plan.Prompts) != count {
-		return fmt.Errorf("pi: %s requires %d inputs", plan.CaseID, count)
 	}
 
 	run, err := mock.NewRun(ctx, mocktest.RunOptions{NativeArgs: []string{"--mode", "rpc"}})
@@ -71,30 +57,56 @@ func AcceptBase(ctx context.Context, mock *mocktest.Session, root string, observ
 	defer func() { err = errors.Join(err, session.CloseAndDiscard()) }()
 
 	flow := baseFlow{ctx: ctx, session: session, plan: plan, code: code, output: json.NewEncoder(observations)}
-	switch code {
-	case "013", "014", "037", "038":
-		return flow.runOfficialExtension()
-	}
-	state, err := session.State(ctx)
+	return flow.accept(run)
+}
+
+// AcceptLaunchedBase verifies cases whose configuration must be sent when the
+// public native SDK opens its Pi subprocess.
+func AcceptLaunchedBase(ctx context.Context, root string, observations io.Writer, launch pi.Options) (err error) {
+	plan, code, err := readBasePlan(root)
 	if err != nil {
 		return err
 	}
-	if err := flow.run(state); err != nil {
+	if code != "021" && code != "027" {
+		return fmt.Errorf("pi: unexpected configured launch %s", plan.CaseID)
+	}
+	var ok bool
+	launch.Provider, launch.Model, ok = strings.Cut(plan.Model, "/")
+	if !ok || launch.Provider == "" || launch.Model == "" {
+		return errors.New("pi: configured launch requires a provider-qualified model")
+	}
+	launch.ThinkingLevel = plan.Scenario.Parameters.Effort
+	session, err := pi.Open(ctx, launch)
+	if err != nil {
 		return err
 	}
-	if code != "031" && code != "033" {
-		return nil
+	defer func() { err = errors.Join(err, session.CloseAndDiscard()) }()
+	flow := baseFlow{ctx: ctx, session: session, plan: plan, code: code, output: json.NewEncoder(observations)}
+	return flow.accept(nil)
+}
+
+func readBasePlan(root string) (basePlan, string, error) {
+	data, err := os.ReadFile(filepath.Join(root, "plan.json"))
+	if err != nil {
+		return basePlan{}, "", err
 	}
-	if err := session.CloseAndDiscard(); err != nil {
-		return err
+	var plan basePlan
+	if err := json.Unmarshal(data, &plan); err != nil {
+		return basePlan{}, "", err
 	}
-	if _, err := session.Prompt(ctx, "unexpected post-close input", nil, ""); err == nil {
-		return errors.New("pi: accepted input after close")
+	code, ok := strings.CutPrefix(plan.CaseID, "SDK-CASE-")
+	if !ok || !slices.Contains([]string{"002", "005", "006", "013", "014", "021", "022", "023", "024", "027", "030", "031", "033", "036", "037", "038"}, code) {
+		return basePlan{}, "", fmt.Errorf("pi: unsupported base case %q", plan.CaseID)
 	}
-	if code == "033" {
-		return flow.readSavedHistory(run, state.SessionFile)
+	count := 1
+	if slices.Contains([]string{"005", "022", "023", "027", "036", "037", "038"}, code) {
+		count = 2
 	}
-	return flow.output.Encode(map[string]bool{"attachedTransportClosed": true, "postCloseRejected": true})
+	if len(plan.Prompts) != count {
+		return basePlan{}, "", fmt.Errorf("pi: %s requires %d inputs", plan.CaseID, count)
+	}
+
+	return plan, code, nil
 }
 
 type baseFlow struct {
@@ -103,6 +115,37 @@ type baseFlow struct {
 	plan    basePlan
 	code    string
 	output  *json.Encoder
+	windows []pi.Entry
+}
+
+func (f *baseFlow) accept(run *mocktest.Run) error {
+	switch f.code {
+	case "013", "014", "037", "038":
+		return f.runOfficialExtension()
+	}
+	state, err := f.session.State(f.ctx)
+	if err != nil {
+		return err
+	}
+	if err := f.run(state); err != nil {
+		return err
+	}
+	if f.code == "036" {
+		return f.checkSavedWindows(run, state.SessionFile)
+	}
+	if f.code != "031" && f.code != "033" {
+		return nil
+	}
+	if err := f.session.CloseAndDiscard(); err != nil {
+		return err
+	}
+	if _, err := f.session.Prompt(f.ctx, "unexpected post-close input", nil, ""); err == nil {
+		return errors.New("pi: accepted input after close")
+	}
+	if f.code == "033" {
+		return f.readSavedHistory(run, state.SessionFile)
+	}
+	return f.output.Encode(map[string]bool{"attachedTransportClosed": true, "postCloseRejected": true})
 }
 
 func (f *baseFlow) run(initial pi.State) error {
@@ -117,6 +160,14 @@ func (f *baseFlow) run(initial pi.State) error {
 	}
 	if f.code == "027" && (effort.Effort == "" || initial.ThinkingLevel != effort.Effort) {
 		return fmt.Errorf("pi: initial effort differs from %q", effort.Effort)
+	}
+	if f.code == "021" {
+		if err := piproof.Record(f.output, "request", "native launch received model "+want); err != nil {
+			return err
+		}
+		if err := piproof.Record(f.output, "observed", "get_state confirmed the requested launch model "+want); err != nil {
+			return err
+		}
 	}
 	if f.code == "022" {
 		if err := f.changeModel(); err != nil {
@@ -157,6 +208,9 @@ func (f *baseFlow) run(initial pi.State) error {
 		if err := f.output.Encode(turn); err != nil {
 			return err
 		}
+		if err := f.observeTurn(i, turn); err != nil {
+			return err
+		}
 		if f.code == "036" {
 			next, err := f.entries(cursor)
 			if err != nil {
@@ -195,8 +249,8 @@ func (f *baseFlow) changeModel() error {
 	}
 	if err := f.session.SetModel(f.ctx, provider, model); err != nil {
 		var rejected *pi.CommandError
-		if f.code == "024" && errors.As(err, &rejected) {
-			return f.output.Encode(map[string]string{"requested": f.plan.Model, "outcome": "rejected"})
+		if f.code == "024" && errors.As(err, &rejected) && rejected.Message != "" {
+			return piproof.Record(f.output, "outcome", "native set_model rejected "+f.plan.Model+": "+rejected.Message)
 		}
 		return err
 	}
@@ -207,7 +261,20 @@ func (f *baseFlow) changeModel() error {
 	if modelIdentity(state.Model) != f.plan.Model {
 		return fmt.Errorf("pi: set_model acknowledged without readback of %q", f.plan.Model)
 	}
-	return f.output.Encode(map[string]string{"requested": f.plan.Model, "observed": modelIdentity(state.Model)})
+	if err := f.output.Encode(map[string]string{"requested": f.plan.Model, "observed": modelIdentity(state.Model)}); err != nil {
+		return err
+	}
+	where := "before-input"
+	if f.code == "023" {
+		where = "between-turns"
+	}
+	if f.code == "024" {
+		return piproof.Record(f.output, "outcome", "native set_model accepted and get_state showed "+f.plan.Model+" while the original turn was active")
+	}
+	if err := piproof.Record(f.output, where, "set_model succeeded and get_state confirmed "+f.plan.Model); err != nil {
+		return err
+	}
+	return piproof.Record(f.output, "effective-model", "native get_state confirmed the model before the next prompt: "+f.plan.Model)
 }
 
 func (f *baseFlow) changeThinking(initial, target string) error {
@@ -235,7 +302,7 @@ func (f *baseFlow) changeThinking(initial, target string) error {
 	if state.ThinkingLevel != target {
 		return fmt.Errorf("pi: target effort %q absent from state", target)
 	}
-	return f.output.Encode(map[string]string{"requested": target, "observed": state.ThinkingLevel})
+	return f.output.Encode(map[string]string{"previous": initial, "requested": target, "observed": state.ThinkingLevel})
 }
 
 func (f *baseFlow) entries(cursor string) (string, error) {
@@ -253,6 +320,7 @@ func (f *baseFlow) entries(cursor string) (string, error) {
 		}
 		ids = append(ids, entry.ID)
 	}
+	f.windows = append(f.windows, page.Entries...)
 	return *page.LeafID, f.output.Encode(map[string]any{"since": cursor, "entries": ids})
 }
 
@@ -278,5 +346,5 @@ func (f *baseFlow) checkSessionViews(cursor string) error {
 		len(messages) < 4 || stats.SessionID != f.session.ID() || stats.UserMessages < 2 {
 		return errors.New("pi: current session views did not agree with the native cursor")
 	}
-	return nil
+	return piproof.Record(f.output, "end", "get_entries returned an empty page at "+cursor+" and the tree pointed to the same leaf")
 }

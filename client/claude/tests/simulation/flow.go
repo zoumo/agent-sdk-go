@@ -608,7 +608,7 @@ func acceptFlow(
 	if _, e := s.Submit(ctx, claude.Input{Text: "must not be sent"}); !errors.Is(e, claude.ErrClosed) {
 		return errors.New("closed Session accepted input")
 	}
-	return nil
+	return encoder.Encode(map[string]any{"kind": "session-closed", "sessionId": observedRoot})
 }
 
 // Runtime workspace is distinct from the frozen native source identity.

@@ -47,10 +47,10 @@ func (w *supplementalWriter) Write(frame []byte) (int, error) {
 	return n, err
 }
 
-func (w *supplementalWriter) submit(ctx context.Context, c *codex.Client, s *codex.Session, raw json.RawMessage) error {
+func (w *supplementalWriter) submit(ctx context.Context, s *codex.Session, raw json.RawMessage) error {
 	reply := make(chan error, 1)
 	go func() {
-		_, err := submitRecordedTurn(ctx, c, s, raw)
+		_, err := submitRecordedTurn(ctx, s, raw)
 		reply <- err
 	}()
 	for {

@@ -150,17 +150,31 @@ Cleanup uses a separate bounded context and removes every successful prepared
 fixture, including after export/projection failure, business failure and
 cancellation. Missing, corrupt or mismatched evidence fails closed.
 
-The gate reads the [shared validation catalog](../../../harness/acceptance/validation-cases.md)
-and requires an explicit binding for every provider and case. It checks the
-same 18 admission cases for each of the four providers. A failing admission
-slot produces a blocker with the provider, case, status, and reason. The gate
-reports capability statuses independently of the admission decision.
+The gate expands the [admission manifest](../../../replay/data/behavior/admission-v1.1.json)
+into required provider, behavior, and variant combinations. The catalog supplies
+the binding and assertions for every combination. A missing capture leaves an
+unverified row. An unmet admission assertion produces a blocker with the
+provider, behavior, variant, assertion ID, and reason.
 
-For each live binding with passing verification and adoption, the gate compares
-the plan, manifest, and recording hashes from every SDK replay with the hashes
-in the generated builtin snapshot. A pass also requires SDK business success,
-strict replay with full consumption, and cleanup on every connection. An
-external capture provides diagnostics for its own replay.
+When a live binding has an adopted builtin material, the gate checks the
+descriptor, plan, manifest, and recording hashes against the builtin snapshot.
+A pass requires SDK business success, full replay consumption, client EOF, and
+cleanup. The report binds these results to the SDK commit, the behavior contract,
+and the admission manifest. A single-case run or external capture can provide
+diagnostic evidence for its own scope.
+
+### Provider assertion observations
+
+A provider's SDK driver can write `behavior-assertions.json` in the SDK output
+directory. Write an array of objects with `case`, optional `variant`, `id`, and
+`observation` fields. Use the catalog assertion ID and a reference to the
+observed SDK operation or result. The runner chooses the behavior and variant,
+ties each observation to the validated Replay execution ID, and independently
+checks each required assertion.
+
+A provider can also register a collector with `registerBehaviorObserver` in
+the simulation package. The collector reads the SDK evidence for the selected
+behavior. When the run contains the driver file, the runner uses its entries.
 
 ## Adoption and regression gates
 

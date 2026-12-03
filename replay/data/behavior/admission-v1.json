@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "version": "1.0.0",
+  "contractVersion": "1.0.0",
+  "requirements": [
+    {
+      "providers": [
+        "codex",
+        "claude",
+        "pi",
+        "antigravity"
+      ],
+      "items": [
+        {
+          "case": "conversation.follow-up"
+        },
+        {
+          "case": "conversation.append-during-execution"
+        },
+        {
+          "case": "tools.use-file-tool"
+        },
+        {
+          "case": "decision.deny-file-write"
+        },
+        {
+          "case": "decision.allow-file-write"
+        },
+        {
+          "case": "decision.allow-command"
+        },
+        {
+          "case": "decision.deny-command"
+        },
+        {
+          "case": "config.select-model-at-open"
+        },
+        {
+          "case": "config.switch-model-before-input"
+        },
+        {
+          "case": "config.switch-model-between-turns"
+        },
+        {
+          "case": "config.select-effort-at-open"
+        },
+        {
+          "case": "config.switch-effort-between-turns"
+        },
+        {
+          "case": "session.interrupt-after-progress"
+        },
+        {
+          "case": "session.close-and-release"
+        },
+        {
+          "case": "session.stop-core"
+        },
+        {
+          "case": "history.read-main-messages"
+        },
+        {
+          "case": "session.resume-with-context"
+        },
+        {
+          "case": "config.append-system-instruction-at-open"
+        },
+        {
+          "case": "config.replace-system-instruction-at-resume"
+        },
+        {
+          "case": "tools.call-external-mcp",
+          "variant": "stdio"
+        },
+        {
+          "case": "tools.call-external-mcp",
+          "variant": "streamable-http"
+        }
+      ]
+    }
+  ]
+}

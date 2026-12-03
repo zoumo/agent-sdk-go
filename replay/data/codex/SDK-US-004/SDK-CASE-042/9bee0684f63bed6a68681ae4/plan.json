@@ -1,0 +1,77 @@
+{
+  "args": [
+    "app-server",
+    "--listen",
+    "stdio://",
+    "-c",
+    "features.default_mode_request_user_input=true",
+    "-c",
+    "features.shell_tool=false",
+    "-c",
+    "project_root_markers=[]",
+    "-c",
+    "project_doc_max_bytes=0"
+  ],
+  "behavior": {
+    "case": "decision.accept-elicitation",
+    "variant": "form",
+    "provider": "codex",
+    "legacyCase": "SDK-CASE-042",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "65c66cd1fa5eb85a075d78354f00e7b870c3cb35b1f759d8f52122d3f1d1057e"
+  },
+  "case": {
+    "id": "SDK-CASE-042",
+    "outOfScope": [
+      "URL elicitation（049）",
+      "工具调用内部的问答"
+    ],
+    "scope": "分别核对独立表单的接受、拒绝、取消、原始请求 ID 及对应工具结果。",
+    "storyId": "SDK-US-004"
+  },
+  "caseId": "SDK-CASE-042",
+  "cliSHA256": "0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+  "cliVersion": "codex-cli 0.172.0",
+  "driverProfile": "standalone-elicitation",
+  "historyBindings": [],
+  "model": "auto/deepseek-v4.1-flash-1017",
+  "project": "/Users/jim/.worktrees/agent-sdk-go/sdk-behavior-catalog/integration-tickets/18-codex-0172-compatibility/.artifacts/codex-0172/batch/SDK-CASE-042-accept/runtime/routes/record/workspace",
+  "prompts": [
+    "Call the elicitation_fixture MCP tool roundtrip exactly once. Report the result. Do not use other tools."
+  ],
+  "provider": "codex",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-042",
+      "outOfScope": [
+        "URL elicitation（049）",
+        "工具调用内部的问答"
+      ],
+      "scope": "分别核对独立表单的接受、拒绝、取消、原始请求 ID 及对应工具结果。",
+      "storyId": "SDK-US-004"
+    },
+    "caseId": "SDK-CASE-042",
+    "configuration": {},
+    "driverProfile": "standalone-elicitation",
+    "files": {},
+    "mode": "live-selected-path",
+    "parameters": {
+      "elicitationMode": "form"
+    },
+    "prompts": [
+      "Call the elicitation_fixture MCP tool roundtrip exactly once. Report the result. Do not use other tools."
+    ],
+    "provider": "codex",
+    "reason": "",
+    "requiredRequests": [
+      "standalone-elicitation"
+    ],
+    "storyId": "SDK-US-004"
+  },
+  "sourcePlanSHA256": "db1374c6bad56ffc7966ae40d10c1115126681c21d259aabb62e59d0a776546a",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-004",
+  "storyId": "SDK-US-004"
+}

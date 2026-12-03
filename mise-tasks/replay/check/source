@@ -2,4 +2,5 @@
 #MISE description="Check Replay build and source contracts offline"
 set -euo pipefail
 source scripts/offline-test.sh
+"$offline_go" run ./cmd/agent-replay catalog | diff -u replay/docs/behavior-catalog.md -
 exec "${PYTHON:-python3}" -m unittest discover -s tests/replay/build -v

@@ -193,11 +193,17 @@ func (s *mcpScenario) turn(ctx context.Context, session agent.Session, stream ag
 					return err
 				}
 			}
-			return json.NewEncoder(out).Encode(map[string]any{
+			if err := json.NewEncoder(out).Encode(map[string]any{
 				"sessionId": session.ID(), "stopReason": payload.StopReason, "text": text.String(),
 				"toolCallId": toolID, "observedToolProvider": provider, "mcpRequest": mcpRequest, "approvalRequestId": approvalID,
 				"mcpTransport": s.transport,
-			})
+			}); err != nil {
+				return err
+			}
+			if s.transport != "" {
+				return writeAntigravityChecks(out, "tool-call", "tool-result", "execution-result")
+			}
+			return nil
 		}
 	}
 }

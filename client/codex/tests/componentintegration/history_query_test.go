@@ -41,7 +41,7 @@ func queryContext(t *testing.T) context.Context {
 // must neither impose an ordering nor interpret them as completed live events.
 const (
 	queryTurn   = `{"id":"z","status":"inProgress","items":[],"itemsView":"summary","error":null,"future":9007199254740993}`
-	queryThread = `{"id":"native-thread-42","sessionId":"native-session-7","cliVersion":"0.162.1","createdAt":3,"updatedAt":2,"cwd":"/server/only","ephemeral":false,"modelProvider":"mock","preview":"preview only","projectId":null,"source":{"type":"futureSource","x":1},"status":{"type":"futureStatus","x":null},"turns":[],"readState":{"unread":true},"future":{"large":9007199254740993}}`
+	queryThread = `{"id":"native-thread-42","sessionId":"native-session-7","cliVersion":"0.162.1","createdAt":3,"updatedAt":2,"cwd":"/server/only","ephemeral":false,"modelProvider":"mock","preview":"preview only","projectId":null,"source":{"type":"futureSource","x":1},"status":{"type":"futureStatus","x":null},"turns":[],"futureReadState":{"unread":true},"future":{"large":9007199254740993}}`
 )
 
 func testQueryDiscovery(t *testing.T) {
@@ -52,7 +52,7 @@ func testQueryDiscovery(t *testing.T) {
 	require.Len(t, first.Data, 1)
 	require.Equal(t, "opaque/+:next", first.NextCursor.ValueOr(""))
 	require.Equal(t, "opaque/back", first.BackwardsCursor.ValueOr(""))
-	assert.JSONEq(t, `{"native-thread-42":{"unread":true}}`, string(first.UnknownFields["readStates"]))
+	assert.JSONEq(t, `{"native-thread-42":{"unread":true}}`, string(first.UnknownFields["futureReadStates"]))
 	assert.JSONEq(t, `{"type":"futureStatus","x":null}`, string(first.Data[0].Status.Unknown))
 	assert.JSONEq(t, `{"type":"futureSource","x":1}`, string(first.Data[0].Source.Unknown))
 	second, err := f.c.ListThreads(ctx, types.ThreadListParams{Cursor: first.NextCursor})
@@ -81,19 +81,19 @@ func testQueryDiscovery(t *testing.T) {
 	read, err := f.c.ReadThread(ctx, types.ThreadReadParams{ThreadID: "native-thread-42", IncludeTurns: types.Some(false)})
 	require.NoError(t, err)
 	assert.Equal(t, "preview only", read.Thread.Preview)
-	assert.JSONEq(t, `{"unread":true}`, string(read.UnknownFields["readState"]))
+	assert.JSONEq(t, `{"unread":true}`, string(read.UnknownFields["futureReadState"]))
 	assert.Empty(t, read.Thread.Turns)
 	// Mutating a returned map, slice, or raw union does not affect another result.
-	require.NotEmpty(t, first.Data[0].UnknownFields["readState"])
+	require.NotEmpty(t, first.Data[0].UnknownFields["futureReadState"])
 	require.NotEmpty(t, first.Data[0].Status.Unknown)
-	first.Data[0].UnknownFields["readState"][0] = 'x'
+	first.Data[0].UnknownFields["futureReadState"][0] = 'x'
 	first.Data[0].Status.Unknown[0] = 'x'
 	first.Data[0].ID = "mutated"
 	again, err := f.c.ListThreads(ctx, types.ThreadListParams{})
 	require.NoError(t, err)
 	require.Len(t, again.Data, 1)
 	assert.Equal(t, "native-thread-42", again.Data[0].ID)
-	assert.JSONEq(t, `{"unread":true}`, string(again.Data[0].UnknownFields["readState"]))
+	assert.JSONEq(t, `{"unread":true}`, string(again.Data[0].UnknownFields["futureReadState"]))
 	assert.JSONEq(t, `{"type":"futureStatus","x":null}`, string(again.Data[0].Status.Unknown))
 	frames := queryTrace(t, f, 0)
 	require.Len(t, frames, 8)
@@ -348,7 +348,7 @@ func handleHistoryQueryPeer(mode string, m fakeEnvelope, send func(json.RawMessa
 		} else if cursor != "" {
 			send(m.ID, `{"data":[],"nextCursor":null}`)
 		} else {
-			send(m.ID, `{"data":[`+queryThread+`],"nextCursor":"opaque/+:next","backwardsCursor":"opaque/back","readStates":{"native-thread-42":{"unread":true}},"future":null}`)
+			send(m.ID, `{"data":[`+queryThread+`],"nextCursor":"opaque/+:next","backwardsCursor":"opaque/back","futureReadStates":{"native-thread-42":{"unread":true}},"future":null}`)
 		}
 	case "thread/read":
 		if thread == "wait" {
@@ -356,7 +356,7 @@ func handleHistoryQueryPeer(mode string, m fakeEnvelope, send func(json.RawMessa
 			fmt.Fprintln(os.Stdout, `{"method":"item/agentMessage/delta","params":{"threadId":"native-thread-42","turnId":"live-turn","itemId":"live-item","delta":"during query"}}`)
 			fmt.Fprintln(os.Stdout, `{"method":"fixture/query-held","params":{"threadId":"native-thread-42"}}`)
 		} else {
-			send(m.ID, `{"thread":`+queryThread+`,"readState":{"unread":true}}`)
+			send(m.ID, `{"thread":`+queryThread+`,"futureReadState":{"unread":true}}`)
 		}
 	case "thread/turns/list":
 		switch cursor {
@@ -385,7 +385,7 @@ func handleHistoryQueryPeer(mode string, m fakeEnvelope, send func(json.RawMessa
 			send(m.ID, `{"data":[{"turnId":"z","item":{"type":"futureItem","id":"old","opaque":9007199254740993}}],"nextCursor":"item/next","backwardsCursor":"item/back"}`)
 		}
 	case "query/release":
-		send(queryHeldID, `{"thread":`+queryThread+`,"readState":{"unread":true}}`)
+		send(queryHeldID, `{"thread":`+queryThread+`,"futureReadState":{"unread":true}}`)
 		fmt.Fprintln(os.Stdout, `{"method":"item/agentMessage/delta","params":{"threadId":"native-thread-42","turnId":"live-turn","itemId":"live-item","delta":"after query"}}`)
 		fmt.Fprintln(os.Stdout, `{"method":"fixture/query-end","params":{"threadId":"native-thread-42"}}`)
 		send(m.ID, `{}`)

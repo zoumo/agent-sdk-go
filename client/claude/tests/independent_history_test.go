@@ -65,6 +65,27 @@ func TestClaudeIndependentMessages(t *testing.T) {
 	require.Equal(t, os.FileMode(0o400), stat.Mode().Perm())
 }
 
+func TestClaudeRelocatedMetadata(t *testing.T) {
+	t.Setenv("PATH", t.TempDir()) // no runnable Claude runtime
+	cwd := filepath.Join(t.TempDir(), "absent-project")
+	relocated := fmt.Sprintf(`{"type":"relocated","sessionId":%q,"relocatedCwd":%q}`+"\n", querySession, cwd)
+	thinking := `{"role":"assistant","content":[{"type":"thinking","thinking":"saved reasoning"}]}`
+	source := queryLine("u", "", "user", "", `{"role":"user","content":"question"}`) +
+		relocated +
+		queryLine("thinking", "u", "assistant", "", thinking) +
+		queryLine("a", "thinking", "assistant", "", `{"role":"assistant","content":"answer"}`)
+	scope, _ := claudeQueryFixture(t, source)
+	page, err := claude.GetSessionMessages(testsupport.Deadline(t), querySession, claude.SessionMessagesOptions{Scope: scope, MaxLines: 4, MaxRecords: 3})
+	require.NoError(t, err)
+	require.Equal(t, "complete", page.Coverage.Status)
+	require.Equal(t, 4, page.Coverage.Lines)
+	require.Equal(t, 3, page.Coverage.Records)
+	require.Len(t, page.Messages, 3)
+	require.Equal(t, []string{"u", "thinking", "a"}, []string{page.Messages[0].UUID, page.Messages[1].UUID, page.Messages[2].UUID})
+	assert.Equal(t, []string{"user", "assistant", "assistant"}, []string{page.Messages[0].Type, page.Messages[1].Type, page.Messages[2].Type})
+	assert.Equal(t, thinking, string(page.Messages[1].Message))
+}
+
 // These cases enter through the native adapter, with expected message order
 // taken from the pinned official chain/recovery algorithm, not live Events.
 func TestClaudeMessageSelection(t *testing.T) {
@@ -107,6 +128,7 @@ func TestClaudeMessageSelection(t *testing.T) {
 
 func TestClaudeMessageQueryFailures(t *testing.T) {
 	valid := queryLine("u", "", "user", "", `{"content":"hello"}`)
+	relocated := fmt.Sprintf(`{"type":"relocated","sessionId":%q,"relocatedCwd":%q`, querySession, t.TempDir())
 	cases := []struct {
 		name, source, kind string
 		change             func(*claude.SessionMessagesOptions)
@@ -119,6 +141,12 @@ func TestClaudeMessageQueryFailures(t *testing.T) {
 		{"unsupported", `{"type":"future"}` + "\n", "unsupported", nil},
 		{"truncated", valid[:len(valid)-1], "corrupt", nil},
 		{"metadata-identity", `{"type":"custom-title","sessionId":"another"}` + "\n", "corrupt", nil},
+		{"relocated-foreign-session", valid + strings.Replace(relocated, querySession, "22222222-2222-4222-8222-222222222222", 1) + "}\n", "corrupt", nil},
+		{"relocated-null-session", valid + strings.Replace(relocated, fmt.Sprintf("%q", querySession), "null", 1) + "}\n", "corrupt", nil},
+		{"relocated-relative-cwd", valid + fmt.Sprintf(`{"type":"relocated","sessionId":%q,"relocatedCwd":"relative"}`+"\n", querySession), "corrupt", nil},
+		{"relocated-duplicate-key", valid + relocated + `,"relocatedCwd":null}` + "\n", "corrupt", nil},
+		{"relocated-extra-chain-fields", valid + relocated + `,"uuid":"other","parentUuid":"u"}` + "\n", "unsupported", nil},
+		{"relocated-broken-chain", valid + relocated + "}\n" + queryLine("a", "missing", "assistant", "", `{"content":"answer"}`), "corrupt", nil},
 		{"negative-limit", valid, "invalid-input", func(o *claude.SessionMessagesOptions) { o.Limit = -1 }},
 		{"negative-offset", valid, "invalid-input", func(o *claude.SessionMessagesOptions) { o.Offset = -1 }},
 		{"bytes", valid, "resource-limit", func(o *claude.SessionMessagesOptions) { o.MaxBytes = 1 }},

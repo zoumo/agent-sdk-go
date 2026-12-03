@@ -14,7 +14,8 @@ try {
     await client.start();
     ({ sessionId } = await client.getState());
     if (!sessionId) throw new Error('Pi session has no native identity');
-    for (const prompt of input.prompts) {
+    if (input.prompts.length !== 2) throw new Error('Pi continuation requires two inputs');
+    for (const [index, prompt] of input.prompts.entries()) {
         const events = await client.promptAndWait(prompt);
         const terminal = events.at(-1);
         const message = events.findLast(
@@ -27,7 +28,8 @@ try {
             .filter(block => block.type === 'text')
             .map(block => block.text)
             .join('');
-        if (!reply.trim()) throw new Error('Pi produced no assistant text');
+        const marker = ['Ready', 'Done'][index];
+        if (reply.trim().replace(/\.$/, '') !== marker) throw new Error('Pi did not return the expected continuation marker');
         turns.push({
             sessionId,
             reply,

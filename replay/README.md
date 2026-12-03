@@ -6,6 +6,7 @@ Replay 录制原生 Agent 协议，并用录制回放协议，供 SDK 测试使�
 
 | 任务 | 文档 |
 | --- | --- |
+| 按目标、行为、旧 ID 或 provider 查用例 | [SDK 行为目录](docs/behavior-catalog.md) |
 | 安装 `agent-replay` | [安装 CLI](#安装-cli) |
 | 从内置 case 回放 | [准备内置材料](docs/using-mock.md#准备材料与-fixture) |
 | 回放已有 recording | [导入 recording](docs/using-mock.md#准备材料与-fixture) |
@@ -43,21 +44,37 @@ mise run replay:build
 
 使用 `official record` 采集官方 case，用 `official verify` 回放并检查官方 SDK 的业务断言。官方 driver 环境、命令及采用条件见操作指南。[官方 driver 操作指南](drivers/README.md#按-case-录制)
 
-## 查找 case 分类
+## 查找行为与材料
 
-在[场景目录索引](data/scenarios/index.json)中找到对应的 story 文件，再按 case ID 查找。
-`tier` 表示层级，`admission` 是准入 case，`capability` 是能力 case。
-`category` 表示类型，取值见[场景 schema](data/scenarios/scenario.schema.json)。
-准入合同包含 18 项，见[SDK 共同验收](../harness/acceptance/validation-cases.md#准入清单)。
+从[生成的 SDK 行为目录](docs/behavior-catalog.md)选择用户目标、执行项或旅程。每项链接到共同断言及对应变体的断言。发布要求见目录中的[准入清单](docs/behavior-catalog.md#准入清单)。
 
-043～047 共 20 个 provider 绑定。19 个绑定为 `live-selected-path`，已有公开 SDK 路径。Antigravity 043 为 `planned`，`prepare --case` 返回其 binding 原因。20 项均缺少已验证并采用的录制。
-048～061 是能力 case，已定义 56 个 provider 绑定。已有公开路径的绑定为 `live-selected-path`，缺少证据的组合仍待验证。所有新增 case 的 `implementation` 均为 `planned`。
-004 现在验收文本与图片，文档组合归 050。042 现在验收独立表单，URL elicitation 归 049。048 单独验收发送回执、接纳和调度。可以复核已有材料中的对应证据，按 case 和检查项记录结果。
+用 `agent-replay catalog` 生成同一份 Markdown。按行为名、语义键、具名变体或旧 ID 查找时传入 `--query`。要查某个 provider 的路径和官方材料，传入 `--agent`。
 
-case 的 `implementation` 记录官方录制 driver 的实现状态。录制准备要求见目录的 `recording.preparation`。绑定的 `recordingConnections` 声明原生连接。`main` 执行初始会话，`probe` 用于需要独立连接的读取或恢复。MCP 服务独立于这些 Agent 连接。
+```sh
+agent-replay catalog --query '追加系统指令'
+agent-replay catalog --query SDK-CASE-045 --agent codex
+agent-replay catalog --query 'tools.call-external-mcp[streamable-http]' --agent pi
+```
 
-`prepare --case` 使用当前验收范围，`expect.checks` 定义需独立取证的断言。验证已有材料时，精确匹配的冻结计划可按 `expect.legacyRecording` 中的旧范围和参数验证。provider 绑定的 `legacyRecording` 可保留冻结录制使用的输入、答案或原生参数。验证报告记录匹配的绑定，旧报告只覆盖录制时的断言。
-当前固定录制门禁仍按 SDK 仿真矩阵运行。[SDK 仿真运行手册](../tests/simulation/README.md#reading-reports)
+`SDK-CASE-045` 的查询同时列出打开和恢复两项行为。覆盖视图会在缺少匹配的运行证据时显示 SDK 结果为未验证。如需查看指定提交的结果，传入该提交的完整 SHA 和同一构建的 `coverage.json`。官方材料路径相对于 `replay/data`。运行产物路径相对于报告所在目录。
+
+```sh
+agent-replay catalog --query 046 --agent codex --sdk-revision "$SDK_SHA" \
+  --coverage /absolute/gate/coverage.json
+```
+
+用 `replay.BehaviorCatalog()` 在 Go 中读取同一目录。机器可读来源见[行为合同](data/behavior/catalog.json)和[首版准入清单](data/behavior/admission-v1.json)。
+
+用 `replay.ResolveBehavior(provider, caseKey, variant)` 获取一个执行项的有效绑定、准入要求及材料摘要。`agent-replay resolve --agent codex --case 'tools.call-external-mcp[stdio]'` 返回同一执行项的 JSON。选择具名变体时，在 `--case` 中使用 `case[variant]`，或单独传入 `--variant`。
+
+```sh
+agent-replay prepare --agent codex --case 'tools.call-external-mcp[stdio]' \
+  --fixture-dir /absolute/new-fixture
+```
+
+`official record` 和 `official verify` 使用 fixture 保存的选择。历史 ID 若有多个后继，`prepare` 会列出每个后继。通过 `prepare --recording PATH` 可以按原路径回放冻结材料。
+
+历史的 SDK-CASE ID、原生配置和冻结计划来自[旧场景目录](data/scenarios/index.json)。原材料的验证和采用状态见[固定索引](data/index.json)。同一历史材料可以是多个后继项的候选来源。查阅当前 SDK 的运行报告可判定相关断言是否通过。[SDK 仿真运行手册](../tests/simulation/README.md#reading-reports)
 
 ## 参考文档
 
@@ -65,7 +82,7 @@ case 的 `implementation` 记录官方录制 driver 的实现状态。录制准�
 | --- | --- |
 | CLI 职责、fixture、execution 和材料 | [工具设计](../harness/modules/replay/design.md#命令与数据边界) |
 | Go 进程内回放与执行报告 | [Go 库回放合同](../harness/modules/replay/mock.md#进程内流) |
-| SDK case 与验收标准 | [场景目录](data/scenarios)、[共同验收](../harness/acceptance/validation-cases.md) |
+| SDK case 与验收标准 | [SDK 行为目录](docs/behavior-catalog.md)、[共同验收](../harness/acceptance/validation-cases.md) |
 | 录制材料的身份、来源和可用状态 | [固定索引](data/index.json)、[内置快照](data/builtin/manifest.json) |
 | 模块、测试层级和编码规则 | [开发规范](docs/development.md) |
 | 文档术语 | [术语表](../GLOSSARY.md) |

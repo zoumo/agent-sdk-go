@@ -16,12 +16,15 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentpi "github.com/zoumo/agent-sdk-go/agent/pi"
 	pisim "github.com/zoumo/agent-sdk-go/agent/pi/tests/simulation"
+	nativepi "github.com/zoumo/agent-sdk-go/client/pi"
+	nativepisim "github.com/zoumo/agent-sdk-go/client/pi/tests/simulation"
+	piproof "github.com/zoumo/agent-sdk-go/internal/testsupport/pi/behavior"
 	"github.com/zoumo/agent-sdk-go/mcp"
 	"github.com/zoumo/agent-sdk-go/replay"
 )
 
 type piAdmissionPlan struct {
-	CaseID          string
+	CaseID, Model   string
 	PiAdmission     bool
 	Args, Prompts   []string
 	HistoryBindings []struct {
@@ -31,6 +34,7 @@ type piAdmissionPlan struct {
 		Parameters struct {
 			AdditionalSystemPrompt     struct{ Open, Resume string }
 			FileContent, MarkerContent *string
+			Effort                     string
 		}
 	}
 }
@@ -82,15 +86,18 @@ func acceptPiAdmission(ctx context.Context, root, fixtureDir, workspace string, 
 	if err := os.Mkdir(sessionDir, 0o700); err != nil {
 		return "", err
 	}
-	core := agentpi.New(agentpi.Config{
-		CLIPath: exe, Args: []string{"--pi-admission-peer", fixture.FixtureDir, root, dir},
-		SessionDir: sessionDir,
-	})
+	peerArgs := []string{"--pi-admission-peer", fixture.FixtureDir, root, dir}
 	out, err := os.OpenFile(filepath.Join(root, "deliveries.jsonl"), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
 		return "", err
 	}
 	defer func() { err = errors.Join(err, out.Close()) }()
+	if piConfiguredLaunch(plan.CaseID) {
+		return "", nativepisim.AcceptLaunchedBase(ctx, root, out, nativepi.Options{
+			Command: exe, Args: peerArgs, Cwd: workspace,
+		})
+	}
+	core := agentpi.New(agentpi.Config{CLIPath: exe, Args: peerArgs, SessionDir: sessionDir})
 	flow := piAdmissionFlow{ctx: ctx, core: core, plan: plan, root: root, dir: sessionDir, output: json.NewEncoder(out)}
 	return "", flow.run(workspace)
 }
@@ -161,6 +168,9 @@ func (f piAdmissionFlow) run(workspace string) (err error) {
 		if _, err := session.StartOrSteer(f.ctx, piInput("unexpected post-close input")); agent.CodeOf(err) != agent.ErrorClosed {
 			return errors.New("pi: closed session did not reject another input")
 		}
+		if err := piproof.Record(f.output, "session-close", "Session.Close completed with stream EOF and rejected further input; the supervised Pi process exited"); err != nil {
+			return err
+		}
 		return f.stop(session.ID(), open)
 	case "043":
 		return f.checkHistory(session.ID())
@@ -195,11 +205,14 @@ func (f piAdmissionFlow) sendActive(session agent.Session, stream agent.EventStr
 		}
 		switch event.Type() {
 		case agent.EventAgentMessageChunk:
+			if proofErr := piproof.Record(f.output, "progress-before-send", "observed assistant chunk "+event.EventID); proofErr != nil {
+				return proofErr
+			}
 			receipt, err := session.StartOrSteer(f.ctx, piInput(f.plan.Prompts[1]))
 			if receipt.Acceptance.Sent == nil || !*receipt.Acceptance.Sent {
 				return errors.Join(errors.New("pi: did not completely send the second input"), err)
 			}
-			return f.output.Encode(map[string]any{"type": "input.sent", "sessionID": session.ID()})
+			return piproof.Record(f.output, "complete-native-write", "StartOrSteer confirmed sending the complete second input in session "+session.ID())
 		case agent.EventSessionError:
 			return errors.New("pi: failed before active input was sent")
 		}
@@ -244,7 +257,14 @@ func (f piAdmissionFlow) stop(sessionID string, open agent.OpenOptions) error {
 	if err := f.core.Stop(f.ctx); err != nil {
 		return err
 	}
+	if err := piproof.Record(f.output, "core-stop", "Core.Stop succeeded after releasing the session-owned Pi process"); err != nil {
+		return err
+	}
 	if err := f.core.Stop(f.ctx); err != nil {
+		return err
+	}
+	// Pi Core has no subprocess of its own; the only process belonged to the closed Session.
+	if err := piproof.Record(f.output, "stop-once", "repeated Core.Stop returned the same result; Pi Core owns no separate subprocess"); err != nil {
 		return err
 	}
 	_, startErr := f.core.Start(f.ctx)
@@ -255,6 +275,9 @@ func (f piAdmissionFlow) stop(sessionID string, open agent.OpenOptions) error {
 		if !errors.As(err, &failure) || failure.Code != agent.ErrorClosed || failure.Reason != agent.ErrorReasonCoreStopped {
 			return fmt.Errorf("pi: Core accepted work after Stop or returned the wrong failure: %w", err)
 		}
+	}
+	if err := piproof.Record(f.output, "post-stop-rejection", "Start, Open, and Resume returned the terminal CoreStopped reason"); err != nil {
+		return err
 	}
 	return f.output.Encode(map[string]any{"type": "core.stopped", "repeatStop": true, "startOpenResumeRejected": true})
 }
@@ -336,7 +359,18 @@ func (f piAdmissionFlow) checkHistory(id string) error {
 			return errors.New("pi: main history differs in order, role or content")
 		}
 	}
-	return f.output.Encode(history)
+	if err := f.output.Encode(history); err != nil {
+		return err
+	}
+	if err := piproof.Record(f.output, "saved-session", "public history read matched the sealed saved session "+id); err != nil {
+		return err
+	}
+	if err := piproof.Record(f.output, "ordered-messages", "public history returned the two exact user/assistant pairs in order"); err != nil {
+		return err
+	}
+	// The supervised peer rejects another standalone launch, and strict
+	// execution accepts only the original main connection.
+	return piproof.Record(f.output, "read-only", "read and validated saved history after Session.Close; replay declared a single main connection")
 }
 
 func (f piAdmissionFlow) resume(code, id string, open agent.OpenOptions) (err error) {
@@ -352,6 +386,9 @@ func (f piAdmissionFlow) resume(code, id string, open agent.OpenOptions) (err er
 	if session.ID() != id {
 		return errors.New("pi: Resume returned a different native session")
 	}
+	if err := piproof.Record(f.output, "same-session", "Resume returned the original native ID "+id); err != nil {
+		return err
+	}
 	stream, err := session.Events()
 	if err != nil {
 		return err
@@ -360,12 +397,15 @@ func (f piAdmissionFlow) resume(code, id string, open agent.OpenOptions) (err er
 	if err != nil {
 		return err
 	}
-	want := "marble-river-617"
+	want, assertion := "marble-river-617", "continuation-result"
 	if code == "045" {
-		want = "WILLOW_RESUME_045"
+		want, assertion = "WILLOW_RESUME_045", "resume-instruction"
 	}
-	if strings.TrimSpace(reply) != want {
-		return errors.New("pi: resumed turn did not use the saved context or appended instruction")
+	if strings.TrimSpace(reply) != want || strings.Contains(f.plan.Prompts[1], want) {
+		return errors.New("pi: resumed turn did not independently use the saved context or appended instruction")
+	}
+	if err := piproof.Record(f.output, assertion, "resumed turn returned "+want+" without the marker in its user input"); err != nil {
+		return err
 	}
 	return f.close(session, stream)
 }
@@ -478,7 +518,27 @@ func rebasePiExtensionPath(frame []byte, recorded, actual string) ([]byte, error
 	return nil, errors.New("pi: replay did not report the sealed extension path")
 }
 
+func piConfiguredLaunch(caseID string) bool {
+	return caseID == "SDK-CASE-021" || caseID == "SDK-CASE-027"
+}
+
+func piLaunchOption(args []string, name string) string {
+	index := slices.Index(args, name)
+	if index < 0 || index+1 >= len(args) {
+		return ""
+	}
+	return args[index+1]
+}
+
 func piPeerOutput(plan piAdmissionPlan, native []string, connection string, out io.WriteCloser) (io.WriteCloser, error) {
+	if piConfiguredLaunch(plan.CaseID) {
+		provider := piLaunchOption(native, "--provider")
+		model := piLaunchOption(native, "--model")
+		if piLaunchOption(native, "--mode") != "rpc" || provider == "" || model == "" || provider+"/"+model != plan.Model ||
+			piLaunchOption(native, "--thinking") != plan.Scenario.Parameters.Effort {
+			return nil, errors.New("pi: SDK launch model or effort differs from the frozen selection")
+		}
+	}
 	if plan.CaseID == "SDK-CASE-045" {
 		prompt := plan.Scenario.Parameters.AdditionalSystemPrompt.Open
 		if connection == "probe" {

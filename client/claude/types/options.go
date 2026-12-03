@@ -75,6 +75,9 @@ type Options struct {
 	// replace them. Empty omits the option. The text must be valid UTF-8 and
 	// contain no NUL.
 	AppendSystemPrompt string
+	// SystemPromptSnapshot sets the native launch policy before Claude opens
+	// saved session state. Nil omits --system-prompt-snapshot.
+	SystemPromptSnapshot *bool
 	// SDKMCPServers names application-hosted native SDK MCP servers.
 	SDKMCPServers []string
 	// MCPServers declares shared mcp.Server values for stdio, HTTP or SSE. The

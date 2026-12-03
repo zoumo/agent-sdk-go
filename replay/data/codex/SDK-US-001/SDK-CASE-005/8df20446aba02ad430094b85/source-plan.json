@@ -1,0 +1,58 @@
+{
+  "behavior": {
+    "case": "conversation.append-during-execution",
+    "provider": "codex",
+    "legacyCase": "SDK-CASE-005",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "65c66cd1fa5eb85a075d78354f00e7b870c3cb35b1f759d8f52122d3f1d1057e"
+  },
+  "case": {
+    "id": "SDK-CASE-005",
+    "outOfScope": [
+      "SDK 可见的原生接纳、applied_*、抢占、steer、排队或调度结果",
+      "第二条输入产生模型输出或执行结果"
+    ],
+    "scope": "观察实际执行进度后追加第二条非空文本，核对原生连接上的完整写入。写入失败须对调用方可见。",
+    "storyId": "SDK-US-001"
+  },
+  "caseId": "SDK-CASE-005",
+  "driverProfile": "active-input",
+  "model": "auto/deepseek-v4.1-flash-1017",
+  "prompts": [
+    "Produce a numbered list from one to twenty.",
+    "Also include the word sample."
+  ],
+  "provider": "codex",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-005",
+      "outOfScope": [
+        "SDK 可见的原生接纳、applied_*、抢占、steer、排队或调度结果",
+        "第二条输入产生模型输出或执行结果"
+      ],
+      "scope": "观察实际执行进度后追加第二条非空文本，核对原生连接上的完整写入。写入失败须对调用方可见。",
+      "storyId": "SDK-US-001"
+    },
+    "caseId": "SDK-CASE-005",
+    "configuration": {},
+    "driverProfile": "active-input",
+    "files": {
+      "numbers.txt": "17\n25\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "sendOnly": true
+    },
+    "prompts": [
+      "Produce a numbered list from one to twenty.",
+      "Also include the word sample."
+    ],
+    "provider": "codex",
+    "reason": "",
+    "requiredRequests": [],
+    "storyId": "SDK-US-001"
+  },
+  "story": "SDK-US-001",
+  "storyId": "SDK-US-001"
+}

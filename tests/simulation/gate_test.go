@@ -11,13 +11,16 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/zoumo/agent-sdk-go/replay"
 )
 
 var (
 	simulationOutput    = flag.String("simulation.output", "", "New absolute directory for archived simulation evidence")
 	simulationRecording = flag.String("simulation.recording", "", "Absolute external capture; cannot fill builtin gate coverage")
 	simulationProvider  = flag.String("simulation.provider", "codex", "Provider for TestSimulationCase")
-	simulationCase      = flag.String("simulation.case", "SDK-CASE-001", "Builtin case for TestSimulationCase")
+	simulationCase      = flag.String("simulation.case", "SDK-CASE-001", "Behavior key, qualified case[variant], or unambiguous legacy ID")
+	simulationVariant   = flag.String("simulation.variant", "", "Variant of the selected behavior")
 	simulationJobs      = flag.Int("simulation.jobs", 2, "Concurrent gate cases")
 	simulationTimeout   = flag.Duration("simulation.timeout", 30*time.Second, "Per-case deadline")
 )
@@ -33,7 +36,7 @@ func runSimulationTest(t *testing.T, gateMode bool) (string, error) {
 	output, err := withSimulationOutput(*simulationOutput, archiveRoot, func(output string) error {
 		err := execute(ctx, options{
 			Output: output, Driver: driverBinary, Gate: gateMode,
-			Provider: *simulationProvider, Case: *simulationCase, Recording: *simulationRecording,
+			Provider: *simulationProvider, Case: *simulationCase, Variant: *simulationVariant, Recording: *simulationRecording,
 			Jobs: *simulationJobs, Timeout: *simulationTimeout,
 		})
 		return errors.Join(err, ctx.Err())
@@ -44,11 +47,19 @@ func runSimulationTest(t *testing.T, gateMode bool) (string, error) {
 
 func TestSimulationGate(t *testing.T) {
 	output, err := runSimulationTest(t, true)
-	var report coverage
-	require.NoError(t, readJSON(filepath.Join(output, "coverage.json"), &report), "gate error: %v", err)
-	t.Logf("Admission: %d/%d passed, %d blocked", report.Admission.Passed, report.Matrix.AdmissionSlots, len(report.Admission.Blockers))
+	snapshot, catalogErr := replay.BehaviorCatalog()
+	require.NoError(t, catalogErr)
+	tool, identityErr := discoverTool()
+	require.NoError(t, identityErr)
+	expected := newReportContract(snapshot, tool.ModuleRevision, scopeFullMatrix)
+	slots, slotErr := acceptanceSlots(snapshot)
+	require.NoError(t, slotErr)
+	report, reportErr := readCoverageReport(filepath.Join(output, "coverage.json"), expected, slots)
+	require.NoError(t, reportErr, "gate error: %v", err)
+	t.Logf("Admission: %d/%d passed, %d assertion blockers", report.Admission.Passed, report.Matrix.AdmissionSlots, len(report.Admission.Blockers))
 	t.Logf("Capabilities: %v", report.CapabilityCounts)
 	require.NoError(t, err)
+	require.Equal(t, "passed", report.Admission.Status)
 	require.Empty(t, report.Admission.Blockers)
 }
 

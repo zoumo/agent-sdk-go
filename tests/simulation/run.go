@@ -3,7 +3,6 @@ package simulate
 import (
 	"bytes"
 	"context"
-	"debug/buildinfo"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -16,9 +15,12 @@ import (
 
 	claudesim "github.com/zoumo/agent-sdk-go/client/claude/tests/simulation"
 	codexsim "github.com/zoumo/agent-sdk-go/client/codex/tests/simulation"
+	"github.com/zoumo/agent-sdk-go/replay"
 )
 
 type runResult struct {
+	Replay            replayVerdict `json:"replay"`
+	BehaviorReadError string        `json:"behaviorReadError,omitempty"`
 	RunID             string
 	SessionID         string
 	Policy            string
@@ -35,6 +37,9 @@ type runResult struct {
 	CleanupError      string
 	ChildDetailPolicy string
 	Business          json.RawMessage
+	Behavior          *replay.BehaviorEvidence `json:"behavior,omitempty"`
+	BehaviorStatus    string                   `json:"behaviorStatus,omitempty"`
+	BehaviorError     string                   `json:"behaviorError,omitempty"`
 
 	materialReady bool
 }
@@ -47,15 +52,24 @@ const (
 )
 
 type summary struct {
+	reportContract
+	Selection                    *replay.BehaviorIdentity `json:"selection,omitempty"`
 	SchemaVersion                int
 	Status, Error, MaterialError string
 	Tool                         toolIdentity
-	SDK                          any
+	SDK                          sdkBuildIdentity
 	Runs                         []runResult
 }
 
-func simulate(ctx context.Context, tool toolIdentity, o options, source sourceSelection) (err error) {
-	result := summary{SchemaVersion: 1, Status: "failed", Tool: tool, SDK: sdkIdentity(o.Driver), Runs: []runResult{}}
+const summarySchemaVersion = 2
+
+func simulate(ctx context.Context, tool toolIdentity, o options, source sourceSelection, contract reportContract) (err error) {
+	result := summary{
+		reportContract: contract, SchemaVersion: summarySchemaVersion, Status: "failed", Tool: tool, SDK: o.SDK, Runs: []runResult{},
+	}
+	if source.Behavior != nil {
+		result.Selection = &source.Behavior.BehaviorIdentity
+	}
 	defer func() {
 		if err == nil {
 			result.Status = "passed"
@@ -97,12 +111,18 @@ func simulate(ctx context.Context, tool toolIdentity, o options, source sourceSe
 }
 
 func runHost(parent context.Context, tool toolIdentity, o options, source sourceSelection, policy string) (r runResult, err error) {
-	r = runResult{Policy: policy, Status: "failed", Output: filepath.Join(o.Output, policy)}
+	r = runResult{Policy: policy, Status: "failed", Output: filepath.Join(o.Output, policy), Provider: source.Provider}
+	if source.Behavior != nil {
+		r.BehaviorStatus = "unverified"
+	}
 	defer func() {
 		if err == nil {
 			r.Status = "passed"
 		} else {
 			r.Error = err.Error()
+			if r.BehaviorStatus == "unverified" && r.BehaviorError == "" {
+				r.BehaviorError = r.Error
+			}
 		}
 	}()
 	if err := os.Mkdir(r.Output, 0o700); err != nil {
@@ -148,8 +168,27 @@ func runHost(parent context.Context, tool toolIdentity, o options, source source
 			r.ProtocolError = finalized.ProtocolError.Error()
 			err = errors.Join(err, fmt.Errorf("protocol evidence: %w", finalized.ProtocolError))
 		}
+		r.Replay = replayResult(finalized)
+		if source.Behavior != nil {
+			complete := err == nil && r.Replay.passed(r.RunID)
+			observed, observationErr := observeBehavior(*source.Behavior, tool.ModuleRevision, r, complete)
+			r.Behavior = &observed
+			r.BehaviorStatus = "passed"
+			if observationErr != nil {
+				r.BehaviorReadError = observationErr.Error()
+			}
+			if checkErr := errors.Join(observationErr, observed.Check(*source.Behavior, tool.ModuleRevision, r.Material.identity())); checkErr != nil {
+				r.BehaviorStatus = "unverified"
+				r.BehaviorError = checkErr.Error()
+			}
+		}
 	}()
 
+	if source.Behavior != nil && session.Fixture.Current == nil && source.Behavior.Binding.BaselineMaterial != nil {
+		r.MaterialStatus = materialStatusUnavailable
+		return r, fmt.Errorf("material unavailable: frozen %s lacks the selected %s contract",
+			source.Behavior.LegacyCase, source.Behavior.BehaviorRef)
+	}
 	exportDir := filepath.Join(r.Output, "material")
 	if err := exportPreparedSession(ctx, session, exportDir); err != nil {
 		if isMaterialUnavailable(err) {
@@ -168,16 +207,17 @@ func runHost(parent context.Context, tool toolIdentity, o options, source source
 	}
 	r.MaterialStatus = materialStatusAvailable
 	r.Material = coverageMaterial{
-		ID:              pkg.Material.ID,
-		Kind:            pkg.Material.Kind,
-		Action:          pkg.Material.Action,
-		Provider:        pkg.Plan.Provider,
-		CaseID:          pkg.Plan.CaseID,
-		Provenance:      pkg.Material.Provenance,
-		PlanSHA256:      pkg.Material.PlanSHA256,
-		ManifestSHA256:  pkg.Material.ManifestSHA256,
-		RecordingSHA256: pkg.Material.RecordingSHA256,
-		Connections:     append([]string(nil), pkg.Material.Connections...),
+		DescriptorSHA256: pkg.DescriptorSHA256,
+		ID:               pkg.Material.ID,
+		Kind:             pkg.Material.Kind,
+		Action:           pkg.Material.Action,
+		Provider:         pkg.Plan.Provider,
+		CaseID:           pkg.Plan.CaseID,
+		Provenance:       pkg.Material.Provenance,
+		PlanSHA256:       pkg.Material.PlanSHA256,
+		ManifestSHA256:   pkg.Material.ManifestSHA256,
+		RecordingSHA256:  pkg.Material.RecordingSHA256,
+		Connections:      append([]string(nil), pkg.Material.Connections...),
 	}
 	r.ChildDetailPolicy = planPolicy(pkg)
 	r.Provider = pkg.Plan.Provider
@@ -314,6 +354,7 @@ func isMaterialUnavailable(err error) bool {
 		"absent from shared materials",
 		"builtin unavailable ",
 		"material unavailable",
+		"official case binding is",
 	} {
 		if strings.Contains(message, marker) {
 			return true
@@ -325,18 +366,4 @@ func isMaterialUnavailable(err error) bool {
 func businessPassed(raw json.RawMessage) bool {
 	var business struct{ Status string }
 	return len(raw) > 0 && json.Unmarshal(raw, &business) == nil && business.Status == "passed"
-}
-
-func sdkIdentity(driver string) any {
-	binary, _ := os.ReadFile(driver)
-	result := map[string]any{"driver": driver, "driverSHA256": digest(binary)}
-	// The runner is built from the SDK checkout. Child cwd is never used to infer
-	// source identity; Go build metadata and explicit binary hashes remain evidence.
-	self, _ := os.Executable()
-	b, _ := os.ReadFile(self)
-	result["runnerSHA256"] = digest(b)
-	if info, e := buildinfo.ReadFile(driver); e == nil {
-		result["build"] = info
-	}
-	return result
 }

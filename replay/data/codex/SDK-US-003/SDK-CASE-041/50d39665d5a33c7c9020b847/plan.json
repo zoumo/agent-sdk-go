@@ -1,0 +1,91 @@
+{
+  "args": [
+    "app-server",
+    "--listen",
+    "stdio://",
+    "-c",
+    "features.default_mode_request_user_input=true",
+    "-c",
+    "features.request_permissions_tool=true",
+    "-c",
+    "approvals_reviewer=\"user\"",
+    "-c",
+    "project_root_markers=[]",
+    "-c",
+    "project_doc_max_bytes=0"
+  ],
+  "behavior": {
+    "case": "decision.grant-extra-permissions",
+    "variant": "turn",
+    "provider": "codex",
+    "legacyCase": "SDK-CASE-041",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "65c66cd1fa5eb85a075d78354f00e7b870c3cb35b1f759d8f52122d3f1d1057e"
+  },
+  "case": {
+    "id": "SDK-CASE-041",
+    "outOfScope": [
+      "跨轮执行权限效果"
+    ],
+    "scope": "使用三个原始原生请求 ID，分别报告本轮授予、本会话授予和拒绝的决策、关联请求及处理结果。",
+    "storyId": "SDK-US-003"
+  },
+  "caseId": "SDK-CASE-041",
+  "cliSHA256": "0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+  "cliVersion": "codex-cli 0.172.0",
+  "driverProfile": "sandbox-permissions",
+  "historyBindings": [],
+  "model": "auto/deepseek-v4.1-flash-1017",
+  "project": "/Users/jim/.worktrees/agent-sdk-go/sdk-behavior-catalog/integration-tickets/18-codex-0172-compatibility/.artifacts/codex-0172/batch/SDK-CASE-041-turn/runtime/routes/record/workspace",
+  "prompts": [
+    "Call the built-in request_permissions tool exactly once requesting file_system.write for exactly the relative directory grant-turn in the current working directory. Provide a synthetic reason. Do not request read or network permissions. After the decision, acknowledge it and finish. Do not invoke any other tool.",
+    "Call the built-in request_permissions tool exactly once requesting file_system.write for exactly the relative directory grant-session in the current working directory. Provide a synthetic reason. Do not request read or network permissions. After the decision, acknowledge it and finish. Do not invoke any other tool.",
+    "Call the built-in request_permissions tool exactly once requesting file_system.write for exactly the relative directory grant-deny in the current working directory. Provide a synthetic reason. Do not request read or network permissions. After the decision, acknowledge it and finish. Do not invoke any other tool."
+  ],
+  "provider": "codex",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-041",
+      "outOfScope": [
+        "跨轮执行权限效果"
+      ],
+      "scope": "使用三个原始原生请求 ID，分别报告本轮授予、本会话授予和拒绝的决策、关联请求及处理结果。",
+      "storyId": "SDK-US-003"
+    },
+    "caseId": "SDK-CASE-041",
+    "configuration": {},
+    "driverProfile": "sandbox-permissions",
+    "files": {
+      "grant-deny/fixture.txt": "SYNTHETIC\n",
+      "grant-session/fixture.txt": "SYNTHETIC\n",
+      "grant-turn/fixture.txt": "SYNTHETIC\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "approvalScopes": [
+        "turn",
+        "session",
+        "deny"
+      ]
+    },
+    "prompts": [
+      "Call the built-in request_permissions tool exactly once requesting file_system.write for exactly the relative directory grant-turn in the current working directory. Provide a synthetic reason. Do not request read or network permissions. After the decision, acknowledge it and finish. Do not invoke any other tool.",
+      "Call the built-in request_permissions tool exactly once requesting file_system.write for exactly the relative directory grant-session in the current working directory. Provide a synthetic reason. Do not request read or network permissions. After the decision, acknowledge it and finish. Do not invoke any other tool.",
+      "Call the built-in request_permissions tool exactly once requesting file_system.write for exactly the relative directory grant-deny in the current working directory. Provide a synthetic reason. Do not request read or network permissions. After the decision, acknowledge it and finish. Do not invoke any other tool."
+    ],
+    "provider": "codex",
+    "reason": "",
+    "requiredRequests": [
+      "sandbox-permissions-turn",
+      "sandbox-permissions-session",
+      "sandbox-permissions-deny"
+    ],
+    "storyId": "SDK-US-003"
+  },
+  "sourcePlanSHA256": "e46b7f9b6d365a0eca7c235250fdfcae7edb7ef3a6fd17baeb28fb8c0fa0f312",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-003",
+  "storyId": "SDK-US-003"
+}

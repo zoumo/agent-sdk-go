@@ -125,6 +125,10 @@
       "progressBarrier": null
     },
     "SDK-CASE-012": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Pi 扩展支持持有审批并处理控制回执。当前缺少已采用的官方材料。"
+      },
       "inputs": ["Use the bash tool exactly once to run printf 'approved controlled command'. After the command returns, report the result briefly."],
       "files": {},
       "requests": {
@@ -426,7 +430,13 @@
     "SDK-CASE-043": {
       "execution": {
         "mode": "live-selected-path",
-        "reason": "公开 Pi 接口 ReadSessionHistory 可按已知 Session ID 读取保存的主会话文件。 本 case 缺少已验证并采用的官方录制。"
+        "reason": "按原生 Session ID 只读查询保存的主会话。录制含两轮及原生历史文件。"
+      },
+      "legacyRecording": {
+        "execution": {
+          "mode": "live-selected-path",
+          "reason": "公开 Pi 接口 ReadSessionHistory 可按已知 Session ID 读取保存的主会话文件。 本 case 缺少已验证并采用的官方录制。"
+        }
       },
       "files": {},
       "requests": {},
@@ -440,7 +450,13 @@
     "SDK-CASE-044": {
       "execution": {
         "mode": "live-selected-path",
-        "reason": "Pi 的普通 Core.Resume 通过 --session 恢复原生 Session。 本 case 缺少已验证并采用的官方录制。"
+        "reason": "两条原生连接分别打开和恢复同一个保存的 Session，并验证恢复后使用先前上下文。"
+      },
+      "legacyRecording": {
+        "execution": {
+          "mode": "live-selected-path",
+          "reason": "Pi 的普通 Core.Resume 通过 --session 恢复原生 Session。 本 case 缺少已验证并采用的官方录制。"
+        }
       },
       "files": {},
       "requests": {},
@@ -455,7 +471,13 @@
     "SDK-CASE-045": {
       "execution": {
         "mode": "live-selected-path",
-        "reason": "Pi 在 Open 和 Resume 将 AdditionalSystemPrompt 映射为 --append-system-prompt。 本 case 缺少已验证并采用的官方录制。"
+        "reason": "同一已采用材料保留 Open 与 Resume 的两个原生连接和各自的追加指令。"
+      },
+      "legacyRecording": {
+        "execution": {
+          "mode": "live-selected-path",
+          "reason": "Pi 在 Open 和 Resume 将 AdditionalSystemPrompt 映射为 --append-system-prompt。 本 case 缺少已验证并采用的官方录制。"
+        }
       },
       "files": {},
       "requests": {},
@@ -470,7 +492,13 @@
     "SDK-CASE-046": {
       "execution": {
         "mode": "live-selected-path",
-        "reason": "Pi 的 OpenOptions.MCPServers 支持带命令和参数的 stdio 服务。 本 case 缺少已验证并采用的官方录制。"
+        "reason": "Pi 扩展通过 stdio 连接受控 MCP 服务。材料记录调用、关联标记和任务结果。"
+      },
+      "legacyRecording": {
+        "execution": {
+          "mode": "live-selected-path",
+          "reason": "Pi 的 OpenOptions.MCPServers 支持带命令和参数的 stdio 服务。 本 case 缺少已验证并采用的官方录制。"
+        }
       },
       "files": {},
       "requests": {},
@@ -484,7 +512,13 @@
     "SDK-CASE-047": {
       "execution": {
         "mode": "live-selected-path",
-        "reason": "Pi 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。"
+        "reason": "Pi 扩展通过 Streamable HTTP 连接受控 MCP 服务。材料独立记录调用、关联标记和任务结果。"
+      },
+      "legacyRecording": {
+        "execution": {
+          "mode": "live-selected-path",
+          "reason": "Pi 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。"
+        }
       },
       "files": {},
       "requests": {},
@@ -693,6 +727,12 @@
       "recordingConnections": [
         "main"
       ]
+    },
+    "SDK-CASE-062": {
+      "execution": {
+        "mode": "unsupported",
+        "reason": "本场景要求 Codex 原生普通命令审批取消及轮次中断。"
+      }
     }
   }
 }

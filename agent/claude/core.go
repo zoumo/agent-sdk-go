@@ -114,7 +114,7 @@ func (p *Core) OpenWithPermissions(
 	env := effectiveProcessEnvironment(p.config.Env, options.ProcessEnv)
 	created, err := p.openLifecycle(ctx, func(ctx context.Context) (*session, error) {
 		if p.newSessionID == nil {
-			return p.openNativeSession(ctx, options, permissions, "", "", mcpServers, env, true, nil)
+			return p.openNativeSession(ctx, options, permissions, nativeAttachment{claim: true}, mcpServers, env, nil)
 		}
 		sessionID, err := p.newSessionID()
 		if err != nil || sessionID == "" {
@@ -125,7 +125,7 @@ func (p *Core) OpenWithPermissions(
 				err,
 			)
 		}
-		return p.openNativeSession(ctx, options, permissions, "", sessionID, mcpServers, env, false, nil)
+		return p.openNativeSession(ctx, options, permissions, nativeAttachment{sessionID: sessionID}, mcpServers, env, nil)
 	})
 	if err != nil {
 		return nil, err
@@ -153,7 +153,25 @@ func (p *Core) ResumeWithPermissions(
 	options agent.ResumeOptions,
 	permissions Permissions,
 ) (agent.Session, error) {
-	resumed, err := p.resume(ctx, options, permissions, nil)
+	resumed, err := p.resume(ctx, options, permissions, nil, nil)
+	if err != nil {
+		return nil, err
+	}
+	return resumed, nil
+}
+
+// ResumeWithSystemPromptSnapshot sets the native snapshot policy at launch and
+// initialization for this attachment. False requests a fresh render with
+// options.AdditionalSystemPrompt. Use Resume to inherit the Core's policy.
+func (p *Core) ResumeWithSystemPromptSnapshot(
+	ctx context.Context,
+	options agent.ResumeOptions,
+	snapshot bool,
+) (agent.Session, error) {
+	if options.PermissionPreset == "" {
+		options.PermissionPreset = agent.DefaultPermissionPreset
+	}
+	resumed, err := p.resume(ctx, options, Permissions{}, &snapshot, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -164,6 +182,7 @@ func (p *Core) resume(
 	ctx context.Context,
 	options agent.ResumeOptions,
 	permissions Permissions,
+	systemPromptSnapshot *bool,
 	history *replayAttachment,
 ) (_ *session, err error) {
 	ctx, observation := p.telemetry.Begin(ctx, telemetry.Resume)
@@ -205,11 +224,9 @@ func (p *Core) resume(
 			ctx,
 			options.OpenOptions,
 			permissions,
-			options.SessionID,
-			"",
+			nativeAttachment{resumeID: options.SessionID, systemPromptSnapshot: systemPromptSnapshot},
 			mcpServers,
 			env,
-			false,
 			history,
 		)
 	})
@@ -232,32 +249,43 @@ func (p *Core) openLifecycle(
 	return created, nil
 }
 
+type nativeAttachment struct {
+	resumeID             string
+	sessionID            string
+	claim                bool
+	systemPromptSnapshot *bool
+}
+
 func (p *Core) openNativeSession(
 	ctx context.Context,
 	options agent.OpenOptions,
 	permissions Permissions,
-	resumeID string,
-	sessionID string,
+	attachment nativeAttachment,
 	mcpServers []mcp.Server,
 	env []string,
-	claim bool,
 	history *replayAttachment,
 ) (*session, error) {
 	nativeOptions := p.nativeOptions(
 		options.Cwd,
-		resumeID,
+		attachment.resumeID,
 		options.Tools,
 		mcpServers,
 		options.Config,
 	)
 	nativeOptions.MCPFiles = options.MCPFiles
-	nativeOptions.SessionID = sessionID
-	nativeOptions.ClaimSession = claim
+	nativeOptions.SessionID = attachment.sessionID
+	nativeOptions.ClaimSession = attachment.claim
 	nativeOptions.Env = slices.Clone(env)
 	nativeOptions.AppendSystemPrompt = options.AdditionalSystemPrompt
 	nativeOptions.PermissionMode = permissions.PermissionMode
 	nativeOptions.AllowDangerouslySkipPermissions = permissions.AllowDangerouslySkipPermissions
 	nativeOptions.Sandbox = permissions.Sandbox
+	if attachment.systemPromptSnapshot != nil {
+		nativeOptions.SystemPromptSnapshot = attachment.systemPromptSnapshot
+		initialize := initializeOptionsForAttachment(nativeOptions.Initialize)
+		initialize.SystemPromptSnapshot = attachment.systemPromptSnapshot
+		nativeOptions.Initialize = &initialize
+	}
 	if err := configureDynamicTools(&nativeOptions, options.DynamicTools); err != nil {
 		return nil, err
 	}
@@ -266,9 +294,9 @@ func (p *Core) openNativeSession(
 		return nil, nativeOperationError("open", err)
 	}
 	var resume *resumeAttempt
-	if resumeID != "" {
+	if attachment.resumeID != "" {
 		resume, err = p.prepareResume(ctx, agent.ResumeOptions{
-			SessionID: resumeID, OpenOptions: options,
+			SessionID: attachment.resumeID, OpenOptions: options,
 		}, env)
 		if err != nil {
 			return nil, err
@@ -344,7 +372,7 @@ func (p *Core) openNativeSession(
 			return nil, abortAfterOpenFailure(native, err)
 		}
 	}
-	identity := sessionID
+	identity := attachment.sessionID
 	if resume != nil {
 		identity = resume.target.sessionID
 	}

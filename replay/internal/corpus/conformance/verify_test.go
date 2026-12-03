@@ -17,6 +17,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaytest"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaytest/builtintest"
 	"github.com/zoumo/agent-sdk-go/replay/internal/corpus"
 	"github.com/zoumo/agent-sdk-go/tests/replay/e2e/fixturetest"
 )
@@ -201,8 +202,9 @@ func prepareVerifyFixture(t *testing.T, source string, env []string) string {
 	fixtureDir := filepath.Join(t.TempDir(), "fixture")
 	var plan tool.Object
 	require.NoError(t, tool.ReadJSON(filepath.Join(source, "plan.json"), &plan))
+	_, frozen := builtintest.BuiltinTranscript(t, tool.Str(plan["provider"]), tool.Str(plan["caseId"]), "main")
 	prepare := exec.CommandContext(t.Context(), os.Getenv("AGENT_REPLAY_BIN"),
-		"prepare", "--agent", tool.Str(plan["provider"]), "--case", tool.Str(plan["caseId"]), "--fixture-dir", fixtureDir)
+		"prepare", "--recording", frozen, "--fixture-dir", fixtureDir)
 	prepare.Dir = t.TempDir()
 	prepare.Env = env
 	data, err := prepare.CombinedOutput()
@@ -630,6 +632,7 @@ func canonicalVerifyFixture(t *testing.T, source, caseID string) {
 	t.Cleanup(func() { _ = os.RemoveAll(filepath.Join(fixtureDir, "runtime")) })
 	require.NoError(t, tool.ReadJSON(filepath.Join(fixtureDir, filepath.FromSlash(tool.Str(tool.Obj(descriptor["source"])["path"]))), &plan))
 	maps.Copy(previous, plan)
+	delete(previous, "behavior")
 	require.NoError(t, tool.WriteJSON(filepath.Join(source, "plan.json"), previous))
 	var manifest tool.Object
 	require.NoError(t, tool.ReadJSON(filepath.Join(source, "manifest.json"), &manifest))

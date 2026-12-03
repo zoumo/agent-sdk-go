@@ -58,11 +58,13 @@ type claudeResumePeerScenario struct {
 }
 
 type claudeResumePeerObservation struct {
-	CallbackID string            `json:"callbackId"`
-	Hooks      json.RawMessage   `json:"hooks"`
-	Responses  []json.RawMessage `json:"responses"`
-	UserFrames []json.RawMessage `json:"userFrames"`
-	SessionID  string            `json:"sessionId"`
+	CallbackID           string            `json:"callbackId"`
+	Hooks                json.RawMessage   `json:"hooks"`
+	ForwardSubagentText  *bool             `json:"forwardSubagentText,omitempty"`
+	SystemPromptSnapshot *bool             `json:"systemPromptSnapshot,omitempty"`
+	Responses            []json.RawMessage `json:"responses"`
+	UserFrames           []json.RawMessage `json:"userFrames"`
+	SessionID            string            `json:"sessionId"`
 }
 
 type claudeResumePeer struct {
@@ -177,7 +179,9 @@ func runClaudeResumePeer(scenarioPath string, args []string) int {
 	var request struct {
 		RequestID string `json:"request_id"`
 		Request   struct {
-			Hooks json.RawMessage `json:"hooks"`
+			Hooks                json.RawMessage `json:"hooks"`
+			ForwardSubagentText  *bool           `json:"forwardSubagentText"`
+			SystemPromptSnapshot *bool           `json:"systemPromptSnapshot"`
 		} `json:"request"`
 	}
 	if json.Unmarshal(initialize, &request) != nil || request.RequestID == "" {
@@ -201,9 +205,11 @@ func runClaudeResumePeer(scenarioPath string, args []string) int {
 		return 65
 	}
 	observation := &claudeResumePeerObservation{
-		CallbackID: callbackID,
-		Hooks:      append(json.RawMessage(nil), request.Request.Hooks...),
-		SessionID:  scenario.SessionID,
+		CallbackID:           callbackID,
+		Hooks:                append(json.RawMessage(nil), request.Request.Hooks...),
+		ForwardSubagentText:  request.Request.ForwardSubagentText,
+		SystemPromptSnapshot: request.Request.SystemPromptSnapshot,
+		SessionID:            scenario.SessionID,
 	}
 	writeClaudeResumeObservation(scenario.ObservationPath, observation)
 	if err := applyClaudeResumeMutation(&scenario); err != nil {

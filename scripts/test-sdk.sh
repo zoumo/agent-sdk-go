@@ -46,7 +46,7 @@ case "$layer" in
     for option in "$@"; do
       case "$option" in
         -simulation.output=*|-simulation.jobs=*|-simulation.timeout=*|-simulation.recording=*) continue ;;
-        -simulation.provider=*|-simulation.case=*)
+        -simulation.provider=*|-simulation.case=*|-simulation.variant=*)
           if [[ "$layer" == case ]]; then continue; fi
           ;;
       esac
@@ -127,7 +127,8 @@ simulation_system=(./tests/simulation
 )
 simulation_components=(./tests/simulation
   TestAdmissionMatrixMatchesSharedPolicy TestCoverageSeparatesAdmissionAndCapabilityResults
-  TestCoverageRequiresExactBuiltinMaterialIdentity
+  TestCoverageRequiresExactBuiltinMaterialIdentity TestReadHistoricalCoveragePreservesResultsWithoutQualifyingRelease
+  TestProviderAssertionSidecarSelectsExactBehavior
 )
 simulation_exceptions=("${simulation_system[@]}" "$simulation_gate" "${simulation_components[@]:1}")
 

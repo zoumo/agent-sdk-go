@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "version": 1,
+    "transport": "stdio-jsonl"
+  },
+  "proxyVersion": "v0.2.1-0.20261203153843-534bce3b24ca",
+  "captureStatus": "complete",
+  "native": {
+    "executable": "/private/var/tmp/ticket17-sdk-cancel.cXDYfy/codex",
+    "sha256": "08ebd2a9370ccd42c5774e4dc137589814b85b9f4faed9710558073de7a7d534",
+    "args": [
+      "app-server",
+      "--listen",
+      "stdio://",
+      "-c",
+      "features.default_mode_request_user_input=true",
+      "-c",
+      "sandbox_mode=\"read-only\"",
+      "-c",
+      "project_root_markers=[]",
+      "-c",
+      "project_doc_max_bytes=0"
+    ],
+    "cwd": "/private/var/tmp/ticket17-sdk-cancel.cXDYfy/fixture/runtime/executions/ba566b05b0faf87dc0d65bbb235703f2/workspace",
+    "version": "codex-cli 0.172.0"
+  },
+  "files": {
+    "raw.jsonl": "536e475ad22f9645455a2d1e1aa91e684d62eda9355a9e0aabbfa8e68b9f6f1b",
+    "stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "transport.json": "9e3e8d3ec2dea9367326ff57d00b00bb806fd265abb6fd9adf5995f0c43c5910"
+  }
+}

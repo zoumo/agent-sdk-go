@@ -98,9 +98,13 @@ type ActionResult struct {
 
 // PrepareOptions selects the immutable initial state for a new fixture.
 type PrepareOptions struct {
-	FixtureDir    string
-	Agent         string
-	Case          string
+	FixtureDir string
+	Agent      string
+	Case       string
+	Variant    string
+	// BaselineCase selects a frozen driver case for the historical matrix.
+	// Use Case to select a current behavior contract.
+	BaselineCase  string
 	Plan          string
 	Recording     string
 	Model         string
@@ -268,6 +272,7 @@ func BuildIdentity() (ToolIdentity, error) {
 
 // Source identifies the initial case, plan or recording.
 type Source struct {
+	Behavior      *BehaviorIdentity
 	Kind          string
 	ID            string
 	Path          string
@@ -357,6 +362,8 @@ func Prepare(options PrepareOptions) (*Fixture, error) {
 		FixtureDir:       options.FixtureDir,
 		Agent:            options.Agent,
 		Case:             options.Case,
+		Variant:          options.Variant,
+		BaselineCase:     options.BaselineCase,
 		Plan:             options.Plan,
 		Recording:        options.Recording,
 		Model:            options.Model,
@@ -641,6 +648,7 @@ func fixtureView(result *application.OpenResult) *Fixture {
 			GoVersion:      fixture.Tool.GoVersion,
 		},
 		Source: Source{
+			Behavior:      fixture.Source.Behavior,
 			Kind:          fixture.Source.Kind,
 			ID:            fixture.Source.ID,
 			Path:          fixture.Source.Path,

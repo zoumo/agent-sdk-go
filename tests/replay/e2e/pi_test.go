@@ -24,8 +24,12 @@ func TestPiCLIPrepareRecordMock(t *testing.T) {
 	require.Equal(t, "pi", builtinPlan["provider"])
 	require.Equal(t, "SDK-CASE-001", builtinPlan["caseId"])
 
-	unadoptedFixture := prepareFixture(t, env, "--agent", "pi", "--case", "SDK-CASE-003", "--model", "example/synthetic")
-	require.Empty(t, currentMaterialID(t, unadoptedFixture))
+	unsupported := filepath.Join(root, "unsupported")
+	result := runTool(t, env, root, "", "prepare", "--fixture-dir", unsupported,
+		"--agent", "pi", "--case", "conversation.read-attachment[document]", "--model", "example/synthetic")
+	require.NotZero(t, result.code)
+	require.Contains(t, result.stderr, "official case binding is unsupported")
+	require.NoDirExists(t, unsupported)
 
 	plan := filepath.Join(root, "plan.json")
 	writeJSON(t, plan, object{

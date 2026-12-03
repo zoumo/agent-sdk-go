@@ -9,8 +9,8 @@ use codex_app_server_protocol::{
     FileUpdateChange, ItemStartedNotification, McpServerElicitationAction,
     McpServerElicitationRequest, McpServerElicitationRequestResponse, McpToolCallStatus,
     PatchApplyStatus, PatchChangeKind, RequestId, ServerNotification, ServerRequest,
-    ThreadItemPayload, ToolRequestUserInputAnswer, ToolRequestUserInputParams,
-    ToolRequestUserInputResponse, TurnStatus,
+    SubAgentActivityKind, ThreadItemPayload, ToolRequestUserInputAnswer,
+    ToolRequestUserInputParams, ToolRequestUserInputResponse, TurnStatus,
 };
 use serde_json::{Value, json};
 
@@ -19,6 +19,7 @@ use crate::Plan;
 use super::fixture_tools;
 
 const COMMAND: &str = "printf SYNTHETIC_COMMAND";
+const CANCEL_COMMAND: &str = "printf SYNTHETIC_CANCEL > ../sdk-command-cancel-marker.txt";
 const READ_COMMAND: &str = "cat numbers.txt";
 const MCP_TOKEN: &str = "SYNTHETIC_MCP_APPROVED";
 
@@ -46,6 +47,7 @@ pub(super) struct Approvals<'a> {
     plan: &'a Plan,
     workspace: &'a Path,
     execution_workspace: &'a Path,
+    replay: bool,
     expected: Vec<String>,
     answered: Vec<Answered>,
     started: HashMap<String, ItemStartedNotification>,
@@ -59,6 +61,7 @@ impl<'a> Approvals<'a> {
         plan: &'a Plan,
         workspace: &'a Path,
         execution_workspace: &'a Path,
+        replay: bool,
     ) -> Result<Self> {
         let expected: Vec<String> = match plan.scenario.get("requiredRequests") {
             Some(requests) => serde_json::from_value(requests.clone())
@@ -96,6 +99,7 @@ impl<'a> Approvals<'a> {
             plan,
             workspace,
             execution_workspace,
+            replay,
             expected,
             answered: Vec::new(),
             started: HashMap::new(),
@@ -196,7 +200,12 @@ impl<'a> Approvals<'a> {
                 check_turn(root, root_turn, &params.thread_id, &params.turn_id)?;
                 self.check_request(request, "approval_answer", &params.item_id)?;
                 let deferred = profile == "deferred-approval";
-                let expected_command = if deferred { READ_COMMAND } else { COMMAND };
+                let cancel = self.plan.case_id == super::CANCEL_COMMAND_CASE;
+                let expected_command = match (deferred, cancel) {
+                    (true, _) => READ_COMMAND,
+                    (_, true) => CANCEL_COMMAND,
+                    _ => COMMAND,
+                };
                 ensure!(
                     (deferred || self.parameters()["approvalKind"] == "command")
                         && params.kind == CommandExecutionApprovalKind::Command
@@ -232,7 +241,18 @@ impl<'a> Approvals<'a> {
                         && *status == CommandExecutionStatus::InProgress,
                     "command approval differs from its native item"
                 );
-                let decision = if deferred || self.allow()? {
+                let decision = if cancel {
+                    ensure!(
+                        params
+                            .available_decisions
+                            .as_ref()
+                            .is_some_and(|decisions| {
+                                decisions.contains(&CommandExecutionApprovalDecision::Cancel)
+                            }),
+                        "native command approval does not offer cancel"
+                    );
+                    CommandExecutionApprovalDecision::Cancel
+                } else if deferred || self.allow()? {
                     ensure!(
                         params
                             .available_decisions
@@ -243,7 +263,19 @@ impl<'a> Approvals<'a> {
                     );
                     CommandExecutionApprovalDecision::Accept
                 } else {
-                    // Decline preserves the turn for the denial scenario. Cancel interrupts it.
+                    // Frozen captures must still replay their recorded decision.
+                    if !self.replay {
+                        ensure!(
+                            params
+                                .available_decisions
+                                .as_ref()
+                                .is_some_and(|decisions| {
+                                    decisions.contains(&CommandExecutionApprovalDecision::Decline)
+                                }),
+                            "native command approval does not offer decline: {:?}",
+                            params.available_decisions
+                        );
+                    }
                     CommandExecutionApprovalDecision::Decline
                 };
                 (
@@ -362,22 +394,30 @@ impl<'a> Approvals<'a> {
                 ServerNotification::ItemCompleted(item)
                     if item.thread_id == root && item.turn_id == root_turn =>
                 {
-                    if let ThreadItemPayload::CollabAgentToolCall {
-                        tool: CollabAgentTool::SpawnAgent,
-                        status: CollabAgentToolCallStatus::Completed,
-                        sender_thread_id,
-                        receiver_thread_ids,
-                        ..
-                    } = &item.item.payload
-                    {
-                        let [child] = receiver_thread_ids.as_slice() else {
-                            bail!("expected one spawned child");
-                        };
+                    let child = match &item.item.payload {
+                        ThreadItemPayload::CollabAgentToolCall {
+                            tool: CollabAgentTool::SpawnAgent,
+                            status: CollabAgentToolCallStatus::Completed,
+                            sender_thread_id,
+                            receiver_thread_ids,
+                            ..
+                        } => {
+                            ensure!(sender_thread_id == root, "spawn sender differs from root");
+                            let [child] = receiver_thread_ids.as_slice() else {
+                                bail!("expected one spawned child");
+                            };
+                            Some(child)
+                        }
+                        ThreadItemPayload::SubAgentActivity {
+                            kind: SubAgentActivityKind::Started,
+                            agent_thread_id,
+                            ..
+                        } => Some(agent_thread_id),
+                        _ => None,
+                    };
+                    if let Some(child) = child {
                         ensure!(
-                            sender_thread_id == root
-                                && child != root
-                                && !child.is_empty()
-                                && self.child.is_none(),
+                            child != root && !child.is_empty() && self.child.is_none(),
                             "unconfirmed or repeated root-child relationship"
                         );
                         self.child = Some(child.clone());
@@ -463,6 +503,18 @@ impl<'a> Approvals<'a> {
                 );
                 let started = &self.started[&reply.item].item.payload;
                 check_tool_result(reply, started, &item.item.payload)?;
+                if self.plan.behavior["case"] == "decision.allow-file-write" {
+                    ensure!(
+                        matches!(
+                            item.item.payload,
+                            ThreadItemPayload::FileChange {
+                                status: PatchApplyStatus::Completed,
+                                ..
+                            }
+                        ),
+                        "native application of the approved fixture patch failed"
+                    );
+                }
                 reply.completed = true;
                 Ok(Some(json!({"tool-item/completed":item})))
             }
@@ -691,7 +743,9 @@ fn check_tool_result(
                                 "SYNTHETIC_COMMAND"
                             })
                 } else {
-                    *status == CommandExecutionStatus::Declined && exit_code.is_none()
+                    *status == CommandExecutionStatus::Declined
+                        && exit_code.is_none()
+                        && (reply.response["decision"] != "cancel" || aggregated_output.is_none())
                 },
                 "command result contradicts the approval decision"
             );

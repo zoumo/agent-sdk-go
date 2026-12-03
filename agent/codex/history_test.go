@@ -140,6 +140,38 @@ func TestResumeWithReplayCursorBoundaryAndLiveContinuation(t *testing.T) {
 	require.ErrorIs(t, err, io.EOF)
 }
 
+func TestResumeWithReplayLoadsDaybreakEnrollment(t *testing.T) {
+	for _, enrollment := range []struct {
+		name, wire string
+		value      bool
+	}{
+		{"not enrolled", "false", false},
+		{"enrolled", "true", true},
+	} {
+		t.Run(enrollment.name, func(t *testing.T) {
+			p := attachedHistoryPeer("paginated", `"itemsBackwardsCursor":null,`)
+			cold := strings.Replace(p.thread, `"idle"`, `"notLoaded"`, 1)
+			cold = strings.Replace(cold, `"turns":`, `"daybreakProgramPropagationEnrolled":null,"turns":`, 1)
+			p.frames[len(p.frames)-5] = strings.Replace(p.frames[len(p.frames)-5], p.thread, cold, 1)
+			loaded := strings.Replace(p.thread, `"turns":`, `"daybreakProgramPropagationEnrolled":`+enrollment.wire+`,"turns":`, 1)
+			p.frames[len(p.frames)-3] = strings.Replace(p.frames[len(p.frames)-3], p.thread, loaded, 1)
+			p.frames[len(p.frames)-1] = strings.Replace(p.frames[len(p.frames)-1], p.thread, loaded, 1)
+			p.thread = loaded
+			p.metadata()
+
+			ctx, s := p.open(t)
+			var source agentcodex.HistorySource
+			require.NoError(t, json.Unmarshal(s.ReplaySource().Native, &source))
+			value, present := source.Thread.DaybreakProgramPropagationEnrolled.Get()
+			require.True(t, present)
+			require.Equal(t, enrollment.value, value)
+			_, err := historytest.Read(ctx, s, func(context.Context, agent.Event) error { return nil })
+			require.NoError(t, err)
+			require.NoError(t, s.Close(ctx))
+		})
+	}
+}
+
 func TestResumeWithReplayChangedAnchorKeepsUpperBound(t *testing.T) {
 	const prefix = `{"turnId":"earlier","item":{"id":"reply","type":"agentMessage","text":"prefix"}}`
 	const later = `{"turnId":"t","item":{"id":"later","type":"agentMessage","text":"later"}}`
@@ -376,16 +408,26 @@ func TestResumeWithReplayToolEvidenceAndBackpressure(t *testing.T) {
 }
 
 func TestResumeWithReplayRejectsChangedSourceAndReleasesAttachment(t *testing.T) {
-	p := attachedHistoryPeer("", "")
-	p.frames[len(p.frames)-1] = strings.Replace(p.frames[len(p.frames)-1], `"sessionId": "synthetic"`, `"sessionId": "changed"`, 1)
-	p.rpc("thread/unsubscribe", `{"threadId":"saved"}`, `{"status":"unsubscribed"}`)
-	core := newTestProvider(t, prepareCodexPeer(t, p.frames...))
-	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
-	defer cancel()
-	_, err := core.Start(ctx)
-	require.NoError(t, err)
-	s, err := core.ResumeWithReplay(ctx, agent.ResumeOptions{SessionID: "saved", OpenOptions: agent.OpenOptions{Cwd: "/synthetic"}})
-	require.ErrorContains(t, err, "changed")
-	assert.Nil(t, s)
-	require.NoError(t, core.Stop(ctx))
+	for _, difference := range []struct {
+		name, original, changed string
+	}{
+		{"identity", `"sessionId": "synthetic"`, `"sessionId": "changed"`},
+		{"unknown metadata", `"turns":`, `"futureMetadata":{"generation":9007199254740993},"turns":`},
+	} {
+		t.Run(difference.name, func(t *testing.T) {
+			p := attachedHistoryPeer("", "")
+			lastRead := len(p.frames) - 1
+			p.frames[lastRead] = strings.Replace(p.frames[lastRead], difference.original, difference.changed, 1)
+			p.rpc("thread/unsubscribe", `{"threadId":"saved"}`, `{"status":"unsubscribed"}`)
+			core := newTestProvider(t, prepareCodexPeer(t, p.frames...))
+			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+			defer cancel()
+			_, err := core.Start(ctx)
+			require.NoError(t, err)
+			s, err := core.ResumeWithReplay(ctx, agent.ResumeOptions{SessionID: "saved", OpenOptions: agent.OpenOptions{Cwd: "/synthetic"}})
+			require.ErrorContains(t, err, "changed")
+			assert.Nil(t, s)
+			require.NoError(t, core.Stop(ctx))
+		})
+	}
 }

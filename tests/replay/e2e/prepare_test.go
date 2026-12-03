@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaytest/builtintest"
 	"github.com/zoumo/agent-sdk-go/replay"
 )
 
@@ -51,7 +52,7 @@ func TestPrepareWithoutCurrent(t *testing.T) {
 		t.Run(source, func(t *testing.T) {
 			root := t.TempDir()
 			_, _, env := isolatedCommands(t, root, "codex")
-			args := []string{"--agent", "codex", "--case", "SDK-CASE-003"}
+			args := []string{"--agent", "codex", "--case", "decision.accept-elicitation[url]"}
 			if source == "plan" {
 				args = []string{"--plan", writeConsumerPlan(t, root, "empty-current")}
 			}
@@ -62,7 +63,11 @@ func TestPrepareWithoutCurrent(t *testing.T) {
 			for _, action := range []string{"mock", "verify"} {
 				result := runTool(t, env, t.TempDir(), "", append(publicAction(action), "--fixture-dir", fixtureDir)...)
 				require.NotZero(t, result.code)
-				require.Contains(t, result.stderr, "no current recording")
+				if source == "case" && action == "verify" {
+					require.Contains(t, result.stderr, "no material for codex/decision.accept-elicitation[url]")
+				} else {
+					require.Contains(t, result.stderr, "no current recording")
+				}
 				require.Equal(t, index, readFile(t, filepath.Join(fixtureDir, "executions", "index.json")))
 				require.Equal(t, descriptor, readFile(t, filepath.Join(fixtureDir, "fixture.json")))
 				entries, err := os.ReadDir(filepath.Join(fixtureDir, "executions"))
@@ -79,7 +84,14 @@ func TestPrepareUsesCurrentAcceptanceScopeAlongsideFrozenMaterial(t *testing.T) 
 	fixtureDir := prepareFixture(t, env, "--case", "SDK-CASE-033", "--agent", "codex")
 
 	source := readJSON(t, filepath.Join(fixtureDir, "source", "plan.json"))
-	material := readJSON(t, filepath.Join(fixtureMaterialRootByID(t, fixtureDir, currentMaterialID(t, fixtureDir)), "plan.json"))
+	current := currentMaterialID(t, fixtureDir)
+	require.NotEmpty(t, current)
+	adopted := readJSON(t, filepath.Join(fixtureMaterialRootByID(t, fixtureDir, current), "plan.json"))
+	require.Equal(t, "metadata", obj(obj(adopted["scenario"])["parameters"])["historyTarget"])
+	frozen, err := filepath.Abs("../../../replay/data/codex/SDK-US-008/SDK-CASE-033/a52a948d1d6b813a81105151")
+	require.NoError(t, err)
+	imported := prepareFixture(t, env, "--recording", frozen)
+	material := readJSON(t, filepath.Join(fixtureMaterialRootByID(t, imported, currentMaterialID(t, imported)), "plan.json"))
 	require.Contains(t, str(obj(source["case"])["scope"]), "独立发现")
 	require.NotContains(t, str(obj(source["case"])["scope"]), "主会话内容")
 	require.Equal(t, "metadata", obj(obj(source["scenario"])["parameters"])["historyTarget"])
@@ -92,11 +104,26 @@ func TestPrepareCurrentFormCaseWithFrozenCombinedMaterial(t *testing.T) {
 		t.Run(provider, func(t *testing.T) {
 			root := t.TempDir()
 			_, _, env := isolatedCommands(t, root, provider)
-			fixture := prepareFixture(t, env, "--case", "SDK-CASE-042", "--agent", provider)
+			fixture := prepareFixture(t, env, "--case", "decision.accept-elicitation[form]", "--agent", provider)
 			source := readJSON(t, filepath.Join(fixture, "source", "plan.json"))
-			materialRoot := fixtureMaterialRootByID(t, fixture, currentMaterialID(t, fixture))
-			recorded := readJSON(t, filepath.Join(materialRoot, "plan.json"))
 			require.Equal(t, "form", obj(obj(source["scenario"])["parameters"])["elicitationMode"])
+			require.Equal(t, "form", obj(source["behavior"])["variant"])
+			var frozen string
+			if provider == "codex" {
+				current := currentMaterialID(t, fixture)
+				require.NotEmpty(t, current)
+				adopted := readJSON(t, filepath.Join(fixtureMaterialRootByID(t, fixture, current), "plan.json"))
+				require.Equal(t, "form", obj(obj(adopted["scenario"])["parameters"])["elicitationMode"])
+				var err error
+				frozen, err = filepath.Abs("../../../replay/data/codex/SDK-US-004/SDK-CASE-042/b1d8f963fe5a0b529fb4f77d")
+				require.NoError(t, err)
+			} else {
+				require.Empty(t, currentMaterialID(t, fixture))
+				_, frozen = builtintest.BuiltinTranscript(t, provider, "SDK-CASE-042", "main")
+			}
+			imported := prepareFixture(t, env, "--recording", frozen)
+			materialRoot := fixtureMaterialRootByID(t, imported, currentMaterialID(t, imported))
+			recorded := readJSON(t, filepath.Join(materialRoot, "plan.json"))
 			require.NotContains(t, obj(obj(recorded["scenario"])["parameters"]), "elicitationMode")
 			require.Contains(t, str(obj(recorded["case"])["scope"]), "form 和 URL")
 		})
@@ -106,7 +133,7 @@ func TestPrepareCurrentFormCaseWithFrozenCombinedMaterial(t *testing.T) {
 func TestPrepareCapabilityBacklogUsesExplicitBindingWithoutMaterial(t *testing.T) {
 	root := t.TempDir()
 	_, _, env := isolatedCommands(t, root, "codex")
-	fixture := prepareFixture(t, env, "--case", "SDK-CASE-049", "--agent", "codex")
+	fixture := prepareFixture(t, env, "--case", "decision.accept-elicitation[url]", "--agent", "codex")
 
 	plan := readJSON(t, filepath.Join(fixture, "source", "plan.json"))
 	scenario := obj(plan["scenario"])
@@ -117,7 +144,7 @@ func TestPrepareCapabilityBacklogUsesExplicitBindingWithoutMaterial(t *testing.T
 	require.Empty(t, array(materialIndex(t, fixture)["materials"]))
 
 	unsupported := filepath.Join(root, "unsupported")
-	result := runTool(t, env, root, "", "prepare", "--fixture-dir", unsupported, "--case", "SDK-CASE-049", "--agent", "pi")
+	result := runTool(t, env, root, "", "prepare", "--fixture-dir", unsupported, "--case", "decision.accept-elicitation[url]", "--agent", "pi")
 	require.NotZero(t, result.code)
 	require.Contains(t, result.stderr, "official case binding is unsupported")
 	require.NoDirExists(t, unsupported)
@@ -129,20 +156,22 @@ func TestPrepareAdmissionCasesWithAdoptedMaterial(t *testing.T) {
 	for _, tc := range []struct {
 		provider    string
 		caseID      string
+		selector    string
 		model       string
 		connections []any
 	}{
-		{"claude", "SDK-CASE-044", "", []any{"main", "probe"}},
-		{"antigravity", "SDK-CASE-043", "gemini-4-neon", []any{"main", "probe"}},
-		{"antigravity", "SDK-CASE-044", "gemini-4-neon", []any{"main", "probe"}},
-		{"antigravity", "SDK-CASE-045", "gemini-4-neon", []any{"main", "probe"}},
-		{"antigravity", "SDK-CASE-046", "gemini-4-neon", []any{"main"}},
-		{"antigravity", "SDK-CASE-047", "gemini-4-neon", []any{"main"}},
+		{"claude", "SDK-CASE-044", "session.resume-with-context", "", []any{"main", "probe"}},
+		{"antigravity", "SDK-CASE-043", "history.read-main-messages", "gemini-4-neon", []any{"main", "probe"}},
+		{"antigravity", "SDK-CASE-044", "session.resume-with-context", "gemini-4-neon", []any{"main", "probe"}},
+		{"antigravity", "SDK-CASE-045", "config.append-system-instruction-at-open", "gemini-4-neon", []any{"main", "probe"}},
+		{"antigravity", "SDK-CASE-045", "config.replace-system-instruction-at-resume", "gemini-4-neon", []any{"main", "probe"}},
+		{"antigravity", "SDK-CASE-046", "tools.call-external-mcp[stdio]", "gemini-4-neon", []any{"main"}},
+		{"antigravity", "SDK-CASE-047", "tools.call-external-mcp[streamable-http]", "gemini-4-neon", []any{"main"}},
 	} {
 		key := tc.provider + "/" + tc.caseID
-		t.Run(key, func(t *testing.T) {
+		t.Run(tc.provider+"/"+tc.selector, func(t *testing.T) {
 			_, _, env := isolatedCommands(t, t.TempDir(), tc.provider)
-			args := []string{"--case", tc.caseID, "--agent", tc.provider}
+			args := []string{"--case", tc.selector, "--agent", tc.provider}
 			if tc.model != "" {
 				args = append(args, "--model", tc.model)
 			}

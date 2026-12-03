@@ -45,7 +45,15 @@ func AssertToolApproval(ctx context.Context, session agent.Session, stream agent
 		expected.content = *markerContent
 	}
 	flow := extensionFlow{ctx: ctx, session: session, stream: stream, output: output}
-	return flow.runInteraction(code, expected, prompt, "")
+	if err := flow.runInteraction(code, expected, prompt, ""); err != nil {
+		return err
+	}
+	switch code {
+	case "008", "009", "010", "011":
+		return recordPiToolDecision(output, code, expected)
+	default:
+		return nil
+	}
 }
 
 func (f extensionFlow) runInteraction(code string, expected extensionInteraction, prompt, reply string) error {

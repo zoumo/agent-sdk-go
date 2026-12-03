@@ -86,7 +86,7 @@ func runRequest(path string, credentials io.Reader) error {
 				return err
 			}
 		}
-		if piPlan.PiAdmission {
+		if piPlan.PiAdmission || piConfiguredLaunch(piPlan.CaseID) {
 			executionID, caseErr = acceptPiAdmission(ctx, req.Output, req.Peer.FixtureDir, req.Workspace, piPlan)
 		} else {
 			executionID, caseErr = acceptRequest(ctx, plan.Provider, plan.DriverProfile, req.Output, req.Peer, req.Policy)

@@ -148,6 +148,11 @@ func sameResumeThread(a, b ct.Thread) bool {
 			}
 			a.Environments = b.Environments
 		}
+		// Stored metadata has no live enrollment decision.
+		if _, loaded := b.DaybreakProgramPropagationEnrolled.Get(); loaded &&
+			(!a.DaybreakProgramPropagationEnrolled.IsSet() || a.DaybreakProgramPropagationEnrolled.IsNull()) {
+			a.DaybreakProgramPropagationEnrolled = b.DaybreakProgramPropagationEnrolled
+		}
 		a.Status = ct.ThreadStatus{Idle: &ct.IdleThreadStatus{Type: ct.IdleThreadStatusTypeIdle, UnknownFields: cold.UnknownFields}}
 	}
 	return sameHistoryThread(a, b)

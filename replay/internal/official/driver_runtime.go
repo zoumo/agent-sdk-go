@@ -43,6 +43,10 @@ func bindRecordedWorkspace(runtime tool.Object, material corpus.Material, agent 
 	if material.FormatVersion != 3 || (agent != "claude" && agent != "antigravity") {
 		return nil
 	}
+	return bindSealedWorkspace(runtime, material)
+}
+
+func bindSealedWorkspace(runtime tool.Object, material corpus.Material) error {
 	var manifest tool.Object
 	if err := tool.ReadJSON(filepath.Join(material.Path, "manifest.json"), &manifest); err != nil {
 		return err

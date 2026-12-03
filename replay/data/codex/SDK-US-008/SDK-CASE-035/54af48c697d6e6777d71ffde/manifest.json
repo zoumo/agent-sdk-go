@@ -1,0 +1,59 @@
+{
+  "captureStatus": "complete",
+  "credentialScan": "pass",
+  "files": {
+    "existing-children/observation.json": "cf88765c85d0b9936743555b41563882e9e136ea8af3d6208a807e7a4655d060",
+    "existing-children/setup.json": "e45e7e3743f133c8533c1d375c3307e07d6a96a7b1f8a78489dcff5213c33ffb",
+    "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-41-07-01a23c91-0751-7642-82a1-8add6d799d8d.jsonl": "7287b3ec989364befb02edf764d2b45125e9f6bc898f8f35e97b98b621fb9cfe",
+    "history/seed/config/sessions/2026/12/03/rollout-2026-12-03T23-41-07-01a23c91-0751-7642-82a1-8add6d799d8d.jsonl": "ec490a65d20fca315e204858ccb8847d5b4686ca254cdfa5016de06fa3a86e8d",
+    "history/seed/config/sessions/2026/12/03/rollout-2026-12-03T23-41-19-01a23c91-3670-7880-a62d-4b0aab8d8b45.jsonl": "92f493defbeee7a659429803ae32586617ce8a132495ad4611686149146203b2",
+    "official-origin.json": "671ac667e0e331bee085e3a8eac1f51ef531385fb0fd40be421f8b44dd6519f1",
+    "origin/main.json": "ecbacd97b792ec4c4866cf721f26a9a5df24ae5057a2c1d0eb0795fe459c811f",
+    "origin/probe.json": "c85b4edb53b3d9a8e59aecb4ca0b1a0ccc9370205a53bedecdbe16b14f85f436",
+    "plan.json": "b4cefa64bddf04b7229ab18c01683abfca83de3112e01ff0a1384ae600673b4c",
+    "raw/manifest.json": "b3fd5455f1f133276b6a71600b2994c9cbbefeaaa6ac2d11ab544a9cd7c773c2",
+    "raw/raw.jsonl": "a4dcb4f37bb0ff03000e0e66c86de78310c1ab5f0888433bc3059fcb027572a4",
+    "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/transport.json": "f2a23fc7f1404b1fe93c5ad07042b1fa208e5036c4b545896973174eee74048f",
+    "remote-probe/raw/manifest.json": "9f534f2b591a893372f7531663c540e46dbce81bbe3cddc91eed52e39d9a938b",
+    "remote-probe/raw/raw.jsonl": "39c8d95d7d7a4bd760ce18fad1c63e215e0bfa57533dded940aadf83c6fe82f1",
+    "remote-probe/raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "remote-probe/raw/transport.json": "7d9c9b20a93a5c7cf4e16ca9f20999ba9654b05fc585e98a960f9a4132f0fe39",
+    "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+    "source-plan.json": "9db036be7c3aee0b455e2665e995471b18ebf6d9c6589aac3f5f2101ed2b4254"
+  },
+  "materialFormatVersion": 3,
+  "native": {
+    "args": [
+      "app-server",
+      "--listen",
+      "stdio://",
+      "-c",
+      "features.default_mode_request_user_input=true",
+      "-c",
+      "agents.enabled=true",
+      "-c",
+      "features.multi_agent=true",
+      "-c",
+      "project_root_markers=[]",
+      "-c",
+      "project_doc_max_bytes=0"
+    ],
+    "cwd": "/Users/jim/.worktrees/agent-sdk-go/sdk-behavior-catalog/integration-tickets/18-codex-0172-compatibility/.artifacts/codex-0172/batch/SDK-CASE-035/runtime/executions/4d24a51be2c2af3f4bf15d4a1d32c6c1/workspace",
+    "executable": "/Users/jim/.bun/install/global/node_modules/@openai/codex/bin/codex.js",
+    "sha256": "0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+    "version": "codex-cli 0.172.0"
+  },
+  "planSHA256": "b4cefa64bddf04b7229ab18c01683abfca83de3112e01ff0a1384ae600673b4c",
+  "provenance": "capture",
+  "proxyVersion": "devel",
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "transport": "stdio-jsonl",
+    "version": 1
+  },
+  "runSHA256": "f2a23fc7f1404b1fe93c5ad07042b1fa208e5036c4b545896973174eee74048f",
+  "schemaVersion": 1,
+  "sourcePlanSHA256": "9db036be7c3aee0b455e2665e995471b18ebf6d9c6589aac3f5f2101ed2b4254",
+  "status": "captured"
+}

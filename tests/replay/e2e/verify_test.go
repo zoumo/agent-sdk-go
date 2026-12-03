@@ -1,7 +1,6 @@
 package conformance
 
 import (
-	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -116,10 +115,9 @@ func TestVerifyPrerequisitesBeforeExecution(t *testing.T) {
 			case "wrong-binding":
 				obj(plan["scenario"])["prompts"] = []string{"altered prompt"}
 			case "unsupported":
-				source := prepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-003")
-				descriptor := readJSON(t, filepath.Join(source, "fixture.json"))
-				bound := readJSON(t, resolveFixtureReference(t, source, str(obj(descriptor["source"])["path"])))
-				maps.Copy(plan, bound)
+				delete(plan, "behavior")
+				plan["caseId"] = "SDK-CASE-003"
+				plan["driverProfile"] = "structured-input"
 			}
 			writeJSON(t, planPath, plan)
 			manifest["planSHA256"] = digestFile(t, planPath)
@@ -134,6 +132,9 @@ func TestVerifyPrerequisitesBeforeExecution(t *testing.T) {
 			before := readAllFiles(t, fixtureDir)
 			failed := runTool(t, env, t.TempDir(), "", "official", "verify", "--fixture-dir", fixtureDir)
 			require.NotZero(t, failed.code)
+			if fault == "unsupported" {
+				require.Contains(t, failed.stderr, "official case binding is unsupported")
+			}
 			require.Empty(t, array(fixtureIndex(t, fixtureDir)["executions"]))
 			require.Equal(t, before, readAllFiles(t, fixtureDir))
 			entries, err := os.ReadDir(filepath.Join(fixtureDir, "executions"))

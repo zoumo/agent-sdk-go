@@ -1,7 +1,10 @@
 package main
 
 import (
+	"context"
+	"encoding/json"
 	"errors"
+	"io"
 	"path/filepath"
 	"strings"
 
@@ -23,6 +26,7 @@ type antigravityFileApproval struct {
 	allow   bool
 
 	callID    string
+	optionID  string
 	requested bool
 	terminal  bool
 }
@@ -88,11 +92,38 @@ func (a *antigravityFileApproval) resultMatchesDecision(event agent.ToolResultPa
 	return strings.Contains(message, "user denied permission")
 }
 
-func (a *antigravityFileApproval) complete() error {
-	if a != nil && (!a.requested || !a.terminal) {
+func (a *antigravityFileApproval) answer(ctx context.Context, session agent.Session, payload agent.InteractionRequestedPayload) error {
+	decision := agent.PermissionReject
+	if a.allow {
+		decision = agent.PermissionAllow
+	}
+	optionID, err := answerAntigravityPermission(ctx, session, payload, decision)
+	a.optionID = optionID
+	return err
+}
+
+func (a *antigravityFileApproval) complete(root string, out io.Writer) error {
+	if a == nil {
+		return nil
+	}
+	if !a.requested || !a.terminal || a.optionID == "" {
 		return errors.New("antigravity: file approval or its terminal tool result was missing")
 	}
-	return nil
+	requestID, err := recordedAntigravityApproval(root, a.callID, a.optionID)
+	if err != nil {
+		return err
+	}
+	if a.allow {
+		if err := assertAntigravityFileDiff(root, a.callID, a.target, a.content); err != nil {
+			return err
+		}
+	}
+	return json.NewEncoder(out).Encode(map[string]any{
+		"fileApproval": map[string]any{
+			"requestId": requestID, "toolCallId": a.callID,
+			"optionId": a.optionID, "target": a.target, "allowed": a.allow,
+		},
+	})
 }
 
 func antigravityPathMatches(path, target string) bool {

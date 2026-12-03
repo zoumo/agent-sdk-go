@@ -10,6 +10,17 @@ import (
 //go:embed scenarios/*.json scenarios/bindings/*.json
 var scenarios embed.FS
 
+//go:embed behavior/*.json
+var behavior embed.FS
+
+func Behavior() fs.FS {
+	root, err := fs.Sub(behavior, "behavior")
+	if err != nil {
+		panic(err)
+	}
+	return root
+}
+
 //go:embed builtin/manifest.json builtin/materials.tar.gz
 var builtinSnapshot embed.FS
 

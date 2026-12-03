@@ -1,0 +1,79 @@
+{
+  "args": [
+    "app-server",
+    "--listen",
+    "stdio://",
+    "-c",
+    "features.default_mode_request_user_input=true",
+    "-c",
+    "project_root_markers=[]",
+    "-c",
+    "project_doc_max_bytes=0"
+  ],
+  "behavior": {
+    "case": "config.switch-effort-between-turns",
+    "provider": "codex",
+    "legacyCase": "SDK-CASE-027",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "65c66cd1fa5eb85a075d78354f00e7b870c3cb35b1f759d8f52122d3f1d1057e"
+  },
+  "case": {
+    "id": "SDK-CASE-027",
+    "outOfScope": [
+      "从输出文本、耗时或 token 数推断 effort",
+      "不同 provider 的档位或 token 预算映射"
+    ],
+    "scope": "创建时显式选择原生 effort A 并执行任务。第一轮完成后请求不同 effort B，再执行第二轮。分别报告两阶段的请求、接受、原生观察、后续执行和作用范围。",
+    "storyId": "SDK-US-006"
+  },
+  "caseId": "SDK-CASE-027",
+  "cliSHA256": "0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+  "cliVersion": "codex-cli 0.172.0",
+  "driverProfile": "structured-input",
+  "historyBindings": [],
+  "model": "auto/deepseek-v4.1-flash-1017",
+  "project": "/private/tmp/sdk03-codex.O67jn9/effort/runtime/routes/record/workspace",
+  "prompts": [
+    "Reply with the word Ready.",
+    "Reply with the word Done."
+  ],
+  "provider": "codex",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-027",
+      "outOfScope": [
+        "从输出文本、耗时或 token 数推断 effort",
+        "不同 provider 的档位或 token 预算映射"
+      ],
+      "scope": "创建时显式选择原生 effort A 并执行任务。第一轮完成后请求不同 effort B，再执行第二轮。分别报告两阶段的请求、接受、原生观察、后续执行和作用范围。",
+      "storyId": "SDK-US-006"
+    },
+    "caseId": "SDK-CASE-027",
+    "configuration": {},
+    "driverProfile": "structured-input",
+    "files": {
+      "numbers.txt": "17\n25\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "configurationTiming": "between-inputs",
+      "effort": "low",
+      "setting": "effort",
+      "targetEffort": "medium"
+    },
+    "prompts": [
+      "Reply with the word Ready.",
+      "Reply with the word Done."
+    ],
+    "provider": "codex",
+    "reason": "",
+    "requiredRequests": [],
+    "storyId": "SDK-US-006"
+  },
+  "sourcePlanSHA256": "3746a7744dea78e383fb34c7670625b911793bf7ac553b7b7fa2bf0cde16a282",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-006",
+  "storyId": "SDK-US-006"
+}

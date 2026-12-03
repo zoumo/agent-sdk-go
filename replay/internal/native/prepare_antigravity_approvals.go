@@ -10,7 +10,7 @@ import (
 func prepareAntigravityFileApproval(root, caseID string) error {
 	ask := []string{"write_file(*)", "command(*)"}
 	switch caseID {
-	case "SDK-CASE-008", "SDK-CASE-009":
+	case "SDK-CASE-008", "SDK-CASE-009", "SDK-CASE-010", "SDK-CASE-011":
 	case "SDK-CASE-012":
 		ask = append(ask, "read_file(*)")
 	default:

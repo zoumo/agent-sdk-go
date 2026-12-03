@@ -10,6 +10,8 @@ import (
 	"os"
 	"path/filepath"
 	"time"
+
+	"github.com/zoumo/agent-sdk-go/replay"
 )
 
 func digest(b []byte) string { s := sha256.Sum256(b); return hex.EncodeToString(s[:]) }
@@ -30,10 +32,11 @@ func readJSON(path string, v any) error {
 }
 
 type options struct {
-	Recording, Provider, Case, Output, Driver string
-	Jobs                                      int
-	Timeout                                   time.Duration
-	Gate                                      bool
+	Recording, Provider, Case, Variant, Output, Driver string
+	Jobs                                               int
+	Timeout                                            time.Duration
+	Gate                                               bool
+	SDK                                                sdkBuildIdentity
 }
 
 func execute(ctx context.Context, o options) error {
@@ -47,15 +50,31 @@ func execute(ctx context.Context, o options) error {
 	if err != nil {
 		return err
 	}
-	if o.Gate {
-		return gate(ctx, tool, o)
+	snapshot, err := replay.BehaviorCatalog()
+	if err != nil {
+		return err
 	}
-	source := sourceSelection{Provider: o.Provider, Case: o.Case}
+	o.SDK = sdkIdentity(o.Driver)
+	if o.Gate {
+		return gate(ctx, tool, o, snapshot)
+	}
+	scope := scopeSingleCase
+	var source sourceSelection
 	if o.Recording != "" {
 		if !filepath.IsAbs(o.Recording) {
 			return errors.New("--recording must be absolute")
 		}
+		if o.Variant != "" {
+			return errors.New("a case variant cannot qualify a recording path")
+		}
+		scope = scopeExternalRecording
 		source = sourceSelection{Recording: o.Recording}
+	} else {
+		selected, err := snapshot.Resolve(o.Provider, o.Case, o.Variant)
+		if err != nil {
+			return err
+		}
+		source = sourceSelection{Provider: selected.Provider, Case: selected.LegacyCase, Behavior: &selected}
 	}
-	return simulate(ctx, tool, o, source)
+	return simulate(ctx, tool, o, source, newReportContract(snapshot, tool.ModuleRevision, scope))
 }

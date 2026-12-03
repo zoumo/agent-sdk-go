@@ -21,7 +21,7 @@ import (
 // AcceptFlow executes recorded native operations through public Session and Client
 // APIs. The recording supplies inputs and expected facts, never outbound frames.
 func AcceptFlow(ctx context.Context, mock *mocktest.Session, path string, policy codex.ChildDetailPolicy, deliveries io.Writer) error {
-	return acceptFlow(ctx, mock, path, policy, deliveries, nil)
+	return acceptFlow(ctx, mock, path, policy, deliveries, flowOptions{})
 }
 
 // AcceptSendOnly checks the active supplemental write without requiring a native
@@ -31,10 +31,22 @@ func AcceptSendOnly(ctx context.Context, mock *mocktest.Session, path string, po
 		return errors.New("invalid active input prompts")
 	}
 	sender := &supplementalWriter{prompt: prompts[1], written: make(chan error, 1)}
-	return acceptFlow(ctx, mock, path, policy, deliveries, sender)
+	return acceptFlow(ctx, mock, path, policy, deliveries, flowOptions{supplemental: sender})
 }
 
-func acceptFlow(ctx context.Context, mock *mocktest.Session, path string, policy codex.ChildDetailPolicy, deliveries io.Writer, sender *supplementalWriter) (err error) {
+// AcceptFixtureFileTools runs the file-tool case's host implementation against
+// the isolated workspace and replies through the received SDK request handle.
+func AcceptFixtureFileTools(ctx context.Context, mock *mocktest.Session, path string, policy codex.ChildDetailPolicy, deliveries io.Writer) error {
+	return acceptFlow(ctx, mock, path, policy, deliveries, flowOptions{fixtureFileTools: true})
+}
+
+type flowOptions struct {
+	supplemental     *supplementalWriter
+	fixtureFileTools bool
+}
+
+func acceptFlow(ctx context.Context, mock *mocktest.Session, path string, policy codex.ChildDetailPolicy, deliveries io.Writer, options flowOptions) (err error) {
+	sender := options.supplemental
 	f, err := os.Open(path)
 	if err != nil {
 		return err
@@ -288,6 +300,12 @@ func acceptFlow(ctx context.Context, mock *mocktest.Session, path string, policy
 							e = r.Deny(ctx, options)
 						}
 					}
+				case "item/tool/call":
+					if options.fixtureFileTools {
+						e = answerCodexFixtureTool(ctx, r, run.Start.Workspace, m.Result)
+					} else {
+						e = r.Handle().Answer(ctx, m.Result)
+					}
 				case "item/permissions/requestApproval":
 					e = answerSandboxPermissions(ctx, r, m.Result)
 				case "mcpServer/elicitation/request":
@@ -343,12 +361,12 @@ func acceptFlow(ctx context.Context, mock *mocktest.Session, path string, policy
 				if !progress || terminals != 0 {
 					return errors.New("supplemental input was outside observed active execution")
 				}
-				if err := sender.submit(ctx, c, s, m.Params); err != nil {
+				if err := sender.submit(ctx, s, m.Params); err != nil {
 					return err
 				}
 				continue
 			}
-			result, callErr = submitRecordedTurn(ctx, c, s, m.Params)
+			result, callErr = submitRecordedTurn(ctx, s, m.Params)
 		case "thread/settings/update":
 			var p types.ThreadSettingsUpdateParams
 			if e := json.Unmarshal(m.Params, &p); e != nil {

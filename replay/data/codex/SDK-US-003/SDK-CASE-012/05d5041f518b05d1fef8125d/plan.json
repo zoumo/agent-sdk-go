@@ -1,0 +1,85 @@
+{
+  "args": [
+    "app-server",
+    "--listen",
+    "stdio://",
+    "-c",
+    "features.default_mode_request_user_input=true",
+    "-c",
+    "project_root_markers=[]",
+    "-c",
+    "project_doc_max_bytes=0"
+  ],
+  "behavior": {
+    "case": "decision.hold-approval",
+    "provider": "codex",
+    "legacyCase": "SDK-CASE-012",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "65c66cd1fa5eb85a075d78354f00e7b870c3cb35b1f759d8f52122d3f1d1057e"
+  },
+  "case": {
+    "id": "SDK-CASE-012",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "审批未回答期间，既接收独立原生事件，也发出控制操作并收到关联回执；随后回答审批并观察结束。",
+    "storyId": "SDK-US-003"
+  },
+  "caseId": "SDK-CASE-012",
+  "cliSHA256": "0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+  "cliVersion": "codex-cli 0.172.0",
+  "driverProfile": "deferred-approval",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "01a23c8f-cb52-76e2-81fa-1c8c275a769c",
+      "project": "/Users/jim/.worktrees/agent-sdk-go/sdk-behavior-catalog/integration-tickets/18-codex-0172-compatibility/.artifacts/codex-0172/batch/SDK-CASE-012/runtime/routes/record/workspace",
+      "nativeTarget": "config/sessions/2026/12/03/rollout-2026-12-03T23-39-46-01a23c8f-cb52-76e2-81fa-1c8c275a769c.jsonl",
+      "source": "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-39-46-01a23c8f-cb52-76e2-81fa-1c8c275a769c.jsonl",
+      "sha256": "20c7e695aaf08a17639538f8fcde5f7c0e69bd85dfe83b6b286971bfdf2d49b9"
+    }
+  ],
+  "model": "auto/deepseek-v4.1-flash-1017",
+  "project": "/Users/jim/.worktrees/agent-sdk-go/sdk-behavior-catalog/integration-tickets/18-codex-0172-compatibility/.artifacts/codex-0172/batch/SDK-CASE-012/runtime/routes/record/workspace",
+  "prompts": [
+    "Run exactly one shell command, cat numbers.txt, in the working directory. Request execution outside the sandbox for this one read so the application can approve it. Report the two integers briefly. Do not run any other command or tool."
+  ],
+  "provider": "codex",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-012",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "审批未回答期间，既接收独立原生事件，也发出控制操作并收到关联回执；随后回答审批并观察结束。",
+      "storyId": "SDK-US-003"
+    },
+    "caseId": "SDK-CASE-012",
+    "configuration": {},
+    "driverProfile": "deferred-approval",
+    "files": {
+      "numbers.txt": "17\n25\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {},
+    "prompts": [
+      "Run exactly one shell command, cat numbers.txt, in the working directory. Request execution outside the sandbox for this one read so the application can approve it. Report the two integers briefly. Do not run any other command or tool."
+    ],
+    "provider": "codex",
+    "reason": "",
+    "requiredRequests": [
+      "approval_answer",
+      "held-control",
+      "held-event"
+    ],
+    "storyId": "SDK-US-003"
+  },
+  "sourcePlanSHA256": "486b1d5d95aa21f9b6d08f3181672706f940a9cdc30ebd281f1f8fbbd1746674",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-003",
+  "storyId": "SDK-US-003"
+}

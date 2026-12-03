@@ -75,9 +75,15 @@ func Verify(ctx context.Context, o VerifyOptions) (runErr error) {
 		runErr = errors.Join(runErr, activity.Complete(evidence))
 	}()
 
-	material, err := lifecycle.LatestArtifact(o.FixtureDir, fixture)
+	material, present, err := lifecycle.CurrentArtifact(o.FixtureDir, fixture)
 	if err != nil {
 		return err
+	}
+	if !present {
+		if behavior := fixture.Source.Behavior; behavior != nil {
+			return fmt.Errorf("no material for %s/%s; record the selected behavior or prepare an existing recording path", behavior.Provider, behavior.BehaviorRef)
+		}
+		return errors.New("fixture has no current recording")
 	}
 	if material.Provenance != "official" && material.Provenance != "builtin" {
 		return errors.New("material has no applicable official verifier: provenance must be official or builtin")
@@ -102,6 +108,14 @@ func Verify(ctx context.Context, o VerifyOptions) (runErr error) {
 	var plan tool.Object
 	if err := tool.ReadJSON(filepath.Join(material.Path, "plan.json"), &plan); err != nil {
 		return err
+	}
+	selected, err := verifyBehavior(fixture, plan, materialHash)
+	if err != nil {
+		return err
+	}
+	if selected != nil {
+		evidence["behavior"] = selected.BehaviorIdentity
+		evidence["behaviorStatus"] = "unverified"
 	}
 	if err := corpus.ValidatePiExtensionPlan(plan); err != nil {
 		return err
@@ -183,6 +197,14 @@ func Verify(ctx context.Context, o VerifyOptions) (runErr error) {
 	if err := bindRecordedWorkspace(runtime, *material, fixture.AgentType); err != nil {
 		return err
 	}
+	if material.FormatVersion == 3 && fixture.AgentType == "codex" &&
+		tool.Obj(plan["behavior"])["case"] == "decision.allow-file-write" {
+		// The approval fixture records the physical workspace so the native
+		// sandbox scopes the write to that directory.
+		if err := bindSealedWorkspace(runtime, *material); err != nil {
+			return err
+		}
+	}
 	private := filepath.Join(fixture.ResourceRoot, "official", activity.ID)
 	peers := make(map[string]tool.Command, len(material.Connections))
 	for _, id := range material.Connections {
@@ -217,7 +239,17 @@ func Verify(ctx context.Context, o VerifyOptions) (runErr error) {
 				inspectErr = errors.Join(inspectErr, errors.New("material changed during verification"))
 			}
 			inspectErr = errors.Join(inspectErr, activity.RestoreMockRoute())
-
+			if errors.Join(priorErr, inspectErr) == nil && len(refs) > 0 {
+				executionID := tool.Str(refs[0]["executionId"])
+				assertions, err := officialBehaviorAssertions(selected, report, executionID)
+				if len(assertions) > 0 {
+					evidence["behaviorAssertions"] = assertions
+				}
+				if selected != nil && selected.Provider == "pi" && selected.Case == "session.stop-core" {
+					evidence["behaviorError"] = "Pi's official RPC client can verify native session and process closure. Core.Stop is checked by the Go SDK simulation."
+				}
+				inspectErr = errors.Join(inspectErr, err)
+			}
 			return inspectErr
 		},
 	})
@@ -235,6 +267,9 @@ func Verify(ctx context.Context, o VerifyOptions) (runErr error) {
 	evidence["completedAt"] = time.Now().UTC().Format(time.RFC3339Nano)
 	if runErr == nil {
 		evidence["status"] = "passed"
+		if assertions, ok := evidence["behaviorAssertions"].([]catalog.BehaviorAssertion); ok && selected != nil && len(assertions) == len(selected.Assertions) {
+			evidence["behaviorStatus"] = "passed"
+		}
 	} else {
 		evidence["error"] = runErr.Error()
 	}

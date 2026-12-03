@@ -39,7 +39,7 @@ func codexIndependentHistory(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "preview", read.Thread.Preview)
 	assert.Empty(t, read.Thread.Turns)
-	assert.JSONEq(t, `{"future":true}`, string(read.UnknownFields["readState"]))
+	assert.JSONEq(t, `{"future":true}`, string(read.UnknownFields["futureReadState"]))
 	turns, err := c.ListThreadTurns(ctx, ct.ThreadTurnsListParams{ThreadID: id})
 	require.NoError(t, err)
 	require.Len(t, turns.Data, 1)
@@ -82,7 +82,7 @@ func historyQueryScenarioPeer() error {
 		case "thread/list":
 			result = `{"data":[` + thread + `],"nextCursor":null}`
 		case "thread/read":
-			result = `{"thread":` + thread + `,"readState":{"future":true}}`
+			result = `{"thread":` + thread + `,"futureReadState":{"future":true}}`
 		case "thread/turns/list":
 			if m.Params.Cursor == "" {
 				result = `{"data":[{"id":"turn","items":[],"itemsView":"summary","status":"completed","error":null}],"nextCursor":"opaque"}`

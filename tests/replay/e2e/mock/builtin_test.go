@@ -16,16 +16,19 @@ import (
 
 // Byte transcripts are transport probes, not official SDK/business verification.
 func TestBuiltinAndExternalStrictReplay(t *testing.T) {
-	for _, test := range []struct{ provider, id string }{
-		{"codex", "SDK-CASE-001"},
-		{"claude", "SDK-CASE-001"},
-		{"codex", "SDK-CASE-012"},
-		{"codex", "SDK-CASE-042"},
+	for _, test := range []struct {
+		provider, id string
+		modes        []string
+	}{
+		{"codex", "SDK-CASE-001", []string{"builtin", "external"}},
+		{"claude", "SDK-CASE-001", []string{"builtin", "external"}},
+		{"codex", "SDK-CASE-012", []string{"builtin", "external"}},
+		{"codex", "SDK-CASE-042", []string{"external"}},
 	} {
 		t.Run(test.provider+"/"+test.id, func(t *testing.T) {
 			input, root := builtinTranscript(t, test.provider, test.id)
 			var good []byte
-			for _, mode := range []string{"builtin", "external"} {
+			for _, mode := range test.modes {
 				t.Run(mode, func(t *testing.T) {
 					args := []string{"prepare", "--recording", root}
 					if mode == "builtin" {
@@ -40,14 +43,17 @@ func TestBuiltinAndExternalStrictReplay(t *testing.T) {
 					require.NoError(t, err, "%s", stderr.String())
 					receipt := mockReceipt(t, fixtureDir)
 					assert.Equal(t, true, receipt["cleanupComplete"])
+					assert.Equal(t, true, receipt["fullConsumption"])
+					assert.Equal(t, true, receipt["clientEOF"])
 					assert.Equal(t, "passed", receipt["status"])
+					assert.NotEmpty(t, out)
 					if mode == "builtin" {
 						good = out
 						execution, _ := latestFixtureExecution(t, fixtureDir, "mock")
 						var descriptor tool.Object
 						require.NoError(t, tool.ReadJSON(filepath.Join(root, "material.json"), &descriptor))
 						assert.Equal(t, descriptor["provenance"], execution["provenance"])
-					} else {
+					} else if good != nil {
 						assert.Equal(t, string(good), string(out))
 					}
 				})
@@ -61,16 +67,17 @@ func TestBuiltinMissingAndUnsupported(t *testing.T) {
 		{"codex", "SDK-CASE-003"}, {"claude", "SDK-CASE-003"}, {"claude", "SDK-CASE-026"},
 	} {
 		t.Run(test.provider+test.id, func(t *testing.T) {
-			fixtureDir, env := preparedFixtureWithArgs(t, "prepare", "--agent", test.provider, "--case", test.id)
-			data, err := fixtureTool(t, env, "agent", "mock", "--fixture-dir", fixtureDir).CombinedOutput()
+			fixtureDir := filepath.Join(t.TempDir(), "fixture")
+			data, err := fixtureTool(t, os.Environ(), "prepare", "--fixture-dir", fixtureDir, "--agent", test.provider, "--case", test.id).CombinedOutput()
 			require.Error(t, err)
-			assert.Contains(t, string(data), "no current recording")
+			assert.Contains(t, string(data), "official case binding is unsupported")
+			assert.NoDirExists(t, fixtureDir)
 		})
 	}
 	fixtureDir := filepath.Join(t.TempDir(), "fixture")
 	data, err := fixtureTool(t, os.Environ(), "prepare", "--fixture-dir", fixtureDir, "--agent", "codex", "--case", "SDK-CASE-999").CombinedOutput()
 	require.Error(t, err)
-	assert.Contains(t, string(data), "absent from shared materials")
+	assert.Contains(t, string(data), "unknown behavior or legacy case")
 }
 
 // Removed query envelopes are replaced by the fixture's lossless material copy.

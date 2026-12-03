@@ -115,6 +115,7 @@ func runSimulationProcess(arguments []string) int {
 	flags.StringVar(&o.Recording, "recording", "", "External test capture")
 	flags.StringVar(&o.Provider, "provider", "", "Test provider")
 	flags.StringVar(&o.Case, "case", "", "Test case")
+	flags.StringVar(&o.Variant, "variant", "", "Test variant")
 	flags.StringVar(&o.Output, "output", "", "Test evidence output")
 	flags.StringVar(&o.Driver, "driver", "", "Isolated SDK driver")
 	flags.IntVar(&o.Jobs, "jobs", 1, "Concurrent cases")

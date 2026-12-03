@@ -77,6 +77,7 @@ func accept(ctx context.Context, provider, root, raw string, peer driverPeer, mo
 	}
 	defer out.Close()
 	var plan struct {
+		CaseID        string `json:"caseId"`
 		DriverProfile string
 		Prompts       []string
 		Scenario      struct {
@@ -92,6 +93,9 @@ func accept(ctx context.Context, provider, root, raw string, peer driverPeer, mo
 	}
 	switch provider {
 	case "codex":
+		if plan.DriverProfile == "fixture-tools" && plan.CaseID == "SDK-CASE-006" {
+			return codexsim.AcceptFixtureFileTools(ctx, mock, raw, codex.ChildDetailPolicy(policy), out)
+		}
 		switch plan.DriverProfile {
 		case "session-close":
 			if plan.Scenario.Parameters.CoreStop {
@@ -133,7 +137,7 @@ func accept(ctx context.Context, provider, root, raw string, peer driverPeer, mo
 		case "session-close":
 			err = claudesim.AcceptFlow(ctx, mock, root, claudesim.Host{}, claude.ChildDetailPolicy(policy), out)
 			if err == nil {
-				err = verifyClaudeCoreStop(ctx, root)
+				err = verifyClaudeCoreStop(ctx, root, out)
 			}
 		default:
 			err = claudesim.AcceptFlow(ctx, mock, root, claudesim.Host{}, claude.ChildDetailPolicy(policy), out)

@@ -1,0 +1,49 @@
+{
+  "captureStatus": "complete",
+  "credentialScan": "pass",
+  "files": {
+    "official-origin.json": "f57df6b70481fc873c3f0220cf07624f9467667c7b7ecfb1071ca05bf88d7044",
+    "origin/main.json": "37720643794ac0acd5a55e463f841a2a0cb0dbb6b2d35888a01f3c13d997af0d",
+    "plan.json": "484f1a6f13cd660172d611a74c3f94e29cda646a7302f6e5d486d187c46b99d8",
+    "raw/manifest.json": "80a2735d6b23b9fb2eaf1f0e40a861cc44801cf380de1583f5a86d15c449ad81",
+    "raw/raw.jsonl": "e0b5e4b754fdde136d67380776ddb2e903610b9ace88beb39baad8f86bd5f246",
+    "raw/stderr.raw": "556d812f8d7ced1a21185aadabc998cbcb960f825b6cdf83804954324aa825ba",
+    "raw/transport.json": "304d4f898731dfef42001fe69335404efcc9d972805d31988ac5b854a484630c",
+    "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+    "source-plan.json": "ee275d6d4fffff41e71b3b8b349f20a6283814eb73bfead38e31b9178fc322bb"
+  },
+  "materialFormatVersion": 3,
+  "native": {
+    "args": [
+      "app-server",
+      "--listen",
+      "stdio://",
+      "-c",
+      "features.default_mode_request_user_input=true",
+      "-c",
+      "features.shell_tool=false",
+      "-c",
+      "model_catalog_json=\"/Users/jim/.worktrees/agent-sdk-go/sdk-behavior-catalog/integration-tickets/18-codex-0172-compatibility/.artifacts/codex-0172/batch/SDK-CASE-008/runtime/executions/31535fe1b351ab558c585cb951825979/config/file-tool-model.json\"",
+      "-c",
+      "project_root_markers=[]",
+      "-c",
+      "project_doc_max_bytes=0"
+    ],
+    "cwd": "/Users/jim/.worktrees/agent-sdk-go/sdk-behavior-catalog/integration-tickets/18-codex-0172-compatibility/.artifacts/codex-0172/batch/SDK-CASE-008/runtime/executions/31535fe1b351ab558c585cb951825979/workspace",
+    "executable": "/Users/jim/.bun/install/global/node_modules/@openai/codex/bin/codex.js",
+    "sha256": "0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+    "version": "codex-cli 0.172.0"
+  },
+  "planSHA256": "484f1a6f13cd660172d611a74c3f94e29cda646a7302f6e5d486d187c46b99d8",
+  "provenance": "capture",
+  "proxyVersion": "devel",
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "transport": "stdio-jsonl",
+    "version": 1
+  },
+  "runSHA256": "304d4f898731dfef42001fe69335404efcc9d972805d31988ac5b854a484630c",
+  "schemaVersion": 1,
+  "sourcePlanSHA256": "ee275d6d4fffff41e71b3b8b349f20a6283814eb73bfead38e31b9178fc322bb",
+  "status": "captured"
+}

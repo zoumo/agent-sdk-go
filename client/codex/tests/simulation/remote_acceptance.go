@@ -104,7 +104,7 @@ func AcceptRemoteClose(ctx context.Context, root, mainEndpoint, mainToken, probe
 	if err := check(started, mainResponses[string(mainRequests[2].ID)]); err != nil {
 		return err
 	}
-	submitted, err := submitRecordedTurn(ctx, first, session, mainRequests[3].Params)
+	submitted, err := submitRecordedTurn(ctx, session, mainRequests[3].Params)
 	if err != nil {
 		return err
 	}

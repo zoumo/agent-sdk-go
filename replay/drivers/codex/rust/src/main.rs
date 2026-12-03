@@ -78,6 +78,8 @@ struct Plan {
     prompts: Vec<String>,
     cli_version: Option<String>,
     #[serde(default)]
+    behavior: Value,
+    #[serde(default)]
     scenario: Value,
     #[serde(flatten)]
     history: history::Projection,
@@ -253,10 +255,14 @@ async fn open_thread(
     plan: &Plan,
     workspace: &Path,
 ) -> Result<(String, Value)> {
-    let sandbox = if matches!(
-        plan.driver_profile.as_str(),
-        "approval" | "deferred-approval" | "sandbox-permissions" | "standalone-elicitation"
-    ) {
+    let allow_file_write = plan.behavior["case"] == "decision.allow-file-write";
+    let cancel_command = plan.case_id == interactions::CANCEL_COMMAND_CASE;
+    let sandbox = if !allow_file_write
+        && !cancel_command
+        && matches!(
+            plan.driver_profile.as_str(),
+            "approval" | "deferred-approval" | "sandbox-permissions" | "standalone-elicitation"
+        ) {
         "read-only"
     } else {
         "workspace-write"
@@ -264,7 +270,7 @@ async fn open_thread(
     let mut params = json!({
         "cwd": workspace,
         "sandbox": sandbox,
-        "approvalPolicy": "on-request",
+        "approvalPolicy": if allow_file_write { "untrusted" } else { "on-request" },
         "ephemeral": plan.driver_profile != "deferred-approval",
         "baseInstructions": "Complete the supplied synthetic task in the working directory. Be concise.",
         "developerInstructions": "Complete the supplied task in the synthetic project.",
@@ -373,7 +379,7 @@ async fn exercise(
     client: &mut RemoteAppServerClient,
     plan: &Plan,
     workspace: &Path,
-    execution_workspace: &Path,
+    runtime: &Runtime,
     report: &mut Value,
 ) -> Result<()> {
     let (thread_id, thread) = open_thread(client, plan, workspace).await?;
@@ -385,15 +391,7 @@ async fn exercise(
     } else if plan.case_id == CONTINUATION_CASE {
         exercise_continuation(client, plan, &thread_id, report).await
     } else {
-        interactions::exercise(
-            client,
-            plan,
-            workspace,
-            execution_workspace,
-            &thread_id,
-            report,
-        )
-        .await
+        interactions::exercise(client, plan, workspace, runtime, &thread_id, report).await
     }
 }
 
@@ -480,7 +478,31 @@ async fn run(runtime: &Runtime, plan: &Plan, report: &mut Value) -> Result<()> {
         return admission::run(runtime, plan, workspace, report).await;
     }
     let ((), _, handle) = run_connection(runtime, "main", report, async |client, report| {
-        exercise(client, plan, workspace, &runtime.workspace, report).await
+        let writes_fixture =
+            !runtime.replay && plan.behavior["case"] == "decision.allow-file-write";
+        let record_cwd;
+        let workspace = if writes_fixture {
+            // Codex sandbox permissions are evaluated against the physical
+            // working directory, while Replay owns a stable route symlink.
+            record_cwd = workspace
+                .canonicalize()
+                .context("resolve file fixture workspace")?;
+            record_cwd.as_path()
+        } else {
+            workspace
+        };
+        exercise(client, plan, workspace, runtime, report).await?;
+        if writes_fixture {
+            let path = runtime.workspace.join("approved.txt");
+            let content =
+                std::fs::read_to_string(path).context("read the approved fixture file")?;
+            ensure!(
+                content == "SYNTHETIC_APPROVED\n",
+                "approved fixture file has unexpected content"
+            );
+            report["approvedFile"] = json!({"path": "approved.txt", "content": content});
+        }
+        Ok(())
     })
     .await?;
     if plan.case_id == "SDK-CASE-031" {

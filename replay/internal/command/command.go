@@ -4,6 +4,7 @@ package command
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -13,6 +14,8 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 	"github.com/zoumo/agent-sdk-go/replay/internal/application"
+	"github.com/zoumo/agent-sdk-go/replay/internal/catalogview"
+	"github.com/zoumo/agent-sdk-go/replay/internal/lifecycle"
 	"github.com/zoumo/agent-sdk-go/replay/internal/official"
 	"github.com/zoumo/agent-sdk-go/replay/internal/version"
 )
@@ -52,6 +55,8 @@ func New(streams IO) *cobra.Command {
 	root.CompletionOptions.DisableDefaultCmd = true
 	root.AddCommand(
 		prepareCommand(),
+		resolveCommand(),
+		catalogCommand(),
 		exportCommand(),
 		versionCommand(),
 		peerCommand(streams),
@@ -92,6 +97,54 @@ func exportCommand() *cobra.Command {
 	return c
 }
 
+func catalogCommand() *cobra.Command {
+	var options catalogview.Options
+	c := &cobra.Command{
+		Use:   "catalog [flags]",
+		Short: "Browse behaviors, admission requirements, and SDK coverage as Markdown",
+		Args:  cobra.NoArgs,
+	}
+	c.Flags().StringVar(&options.Query, "query", "", "behavior title, key, variant selector, or legacy case ID")
+	c.Flags().StringVar(&options.Provider, "agent", "", "limit the coverage view to one provider")
+	c.Flags().StringVar(&options.CoveragePath, "coverage", "", "full-matrix simulation coverage.json")
+	c.Flags().StringVar(&options.SDKRevision, "sdk-revision", "", "full SDK Git SHA required when reading a coverage report")
+	c.RunE = func(c *cobra.Command, _ []string) error {
+		snapshot, err := lifecycle.EmbeddedBehaviors()
+		if err != nil {
+			return err
+		}
+		view, err := catalogview.Render(snapshot, options)
+		if err != nil {
+			return err
+		}
+		_, err = fmt.Fprint(c.OutOrStdout(), view)
+		return err
+	}
+	return c
+}
+
+func resolveCommand() *cobra.Command {
+	var provider, selector, variant string
+	c := &cobra.Command{
+		Use:   "resolve [flags]",
+		Short: "Show the contract and material for a behavior selection",
+		Args:  cobra.NoArgs,
+	}
+	c.Flags().StringVar(&provider, "agent", "", "agent type: antigravity, codex, claude, or pi")
+	c.Flags().StringVar(&selector, "case", "", "behavior key, qualified case[variant], or unambiguous legacy ID")
+	c.Flags().StringVar(&variant, "variant", "", "variant of the selected behavior")
+	c.RunE = func(c *cobra.Command, _ []string) error {
+		selected, err := lifecycle.ResolveBehavior(provider, selector, variant)
+		if err != nil {
+			return err
+		}
+		out := json.NewEncoder(c.OutOrStdout())
+		out.SetIndent("", "  ")
+		return out.Encode(selected)
+	}
+	return c
+}
+
 func prepareCommand() *cobra.Command {
 	var o application.PrepareOptions
 	c := &cobra.Command{
@@ -101,7 +154,9 @@ func prepareCommand() *cobra.Command {
 	}
 	c.Flags().StringVar(&o.FixtureDir, "fixture-dir", "", "new persistent fixture directory")
 	c.Flags().StringVar(&o.Agent, "agent", "", "agent type: antigravity, codex, claude, or pi")
-	c.Flags().StringVar(&o.Case, "case", "", "official case ID")
+	c.Flags().StringVar(&o.Case, "case", "", "behavior key, qualified case[variant], or unambiguous legacy ID")
+	c.Flags().StringVar(&o.BaselineCase, "baseline-case", "", "builtin historical driver case ID for frozen recording verification")
+	c.Flags().StringVar(&o.Variant, "variant", "", "variant of the selected behavior")
 	c.Flags().StringVar(&o.Plan, "plan", "", "consumer plan file")
 	c.Flags().StringVar(&o.Recording, "recording", "", "existing recording directory")
 	c.Flags().StringVar(&o.Model, "model", "", "native model")

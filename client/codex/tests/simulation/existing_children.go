@@ -213,7 +213,9 @@ func AcceptExistingChildren(ctx context.Context, root string, mock *mocktest.Ses
 
 func listExistingChildren(ctx context.Context, client *codex.Client, session *codex.Session, queries []types.ThreadListParams) ([]types.ThreadListResponse, error) {
 	sources := []types.ThreadSourceKind{types.ThreadSourceKindSubAgentThreadSpawn}
-	if len(queries[0].UnknownFields) == 0 {
+	first := queries[0]
+	if len(first.UnknownFields) == 0 && !first.AttachedToThreadID.IsSet() &&
+		!first.IncludedThreadIDs.IsSet() && !first.ExcludedThreadIDs.IsSet() {
 		page, err := session.ListSubagents(ctx, codex.SubagentQuery{
 			Limit:       types.Some(uint32(10)),
 			SourceKinds: types.Some(sources),

@@ -1,0 +1,57 @@
+{
+  "behavior": {
+    "case": "conversation.follow-mixed-input",
+    "variant": "text-image",
+    "provider": "codex",
+    "legacyCase": "SDK-CASE-004",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "65c66cd1fa5eb85a075d78354f00e7b870c3cb35b1f759d8f52122d3f1d1057e"
+  },
+  "case": {
+    "id": "SDK-CASE-004",
+    "outOfScope": [
+      "内嵌文档或含文档的组合（050）",
+      "仅文本或使用工具获取图片内容"
+    ],
+    "scope": "核对同一次结构化提交中的文本和图片及对应结果。",
+    "storyId": "SDK-US-001"
+  },
+  "caseId": "SDK-CASE-004",
+  "driverProfile": "structured-input",
+  "model": "auto/deepseek-v4.1-flash-1017",
+  "prompts": [
+    "Reply with only the dominant color name of the supplied image. Do not use tools."
+  ],
+  "provider": "codex",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-004",
+      "outOfScope": [
+        "内嵌文档或含文档的组合（050）",
+        "仅文本或使用工具获取图片内容"
+      ],
+      "scope": "核对同一次结构化提交中的文本和图片及对应结果。",
+      "storyId": "SDK-US-001"
+    },
+    "caseId": "SDK-CASE-004",
+    "configuration": {},
+    "driverProfile": "structured-input",
+    "files": {
+      "numbers.txt": "17\n25\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "inputKind": "mixed"
+    },
+    "prompts": [
+      "Reply with only the dominant color name of the supplied image. Do not use tools."
+    ],
+    "provider": "codex",
+    "reason": "",
+    "requiredRequests": [],
+    "storyId": "SDK-US-001"
+  },
+  "story": "SDK-US-001",
+  "storyId": "SDK-US-001"
+}

@@ -48,6 +48,9 @@ type Options struct {
 	// be valid UTF-8 and contain no NUL. Argument vectors are observable
 	// transport data, not secret storage.
 	AppendSystemPrompt string
+	// SystemPromptSnapshot sets the native launch policy before Claude opens
+	// saved session state. Nil omits --system-prompt-snapshot.
+	SystemPromptSnapshot *bool
 	// SDKMCPServers names application-hosted native SDK MCP servers.
 	SDKMCPServers []string
 	// MCPServers declares shared mcp.Server values for stdio, HTTP or SSE. The
@@ -1179,6 +1182,13 @@ func interactionArgs(options Options) ([]string, error) {
 	}
 	if options.AppendSystemPrompt != "" {
 		args = append(args, "--append-system-prompt="+options.AppendSystemPrompt)
+	}
+	if options.SystemPromptSnapshot != nil {
+		mode := "off"
+		if *options.SystemPromptSnapshot {
+			mode = "on"
+		}
+		args = append(args, "--system-prompt-snapshot="+mode)
 	}
 	if len(options.Tools) > 0 {
 		args = append(args, "--tools="+strings.Join(options.Tools, ","))

@@ -3,6 +3,7 @@ package lifecycle
 import (
 	"errors"
 	"fmt"
+	"path/filepath"
 	"slices"
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
@@ -40,6 +41,22 @@ func inspectMaterialWithDescriptor(fixture *Fixture, artifact corpus.Material, d
 	if (fixture.Source.Kind == "case" || fixture.Source.Kind == "plan") && tool.Str(plan["caseId"]) != fixture.Source.ID {
 		return nil, errors.New("material case differs from fixture source")
 	}
+	if fixture.Source.Behavior != nil {
+		identity, err := catalog.PlanBehavior(plan)
+		if err != nil {
+			return nil, err
+		}
+		var descriptorSHA256 string
+		if descriptor && (identity == nil || *identity != *fixture.Source.Behavior) {
+			descriptorSHA256, err = tool.FileDigest(filepath.Join(artifact.Path, "material.json"))
+			if err != nil {
+				return nil, err
+			}
+		}
+		if err := checkBehaviorCandidate(fixture, plan, descriptorSHA256); err != nil {
+			return nil, err
+		}
+	}
 	if artifact.Provenance == "builtin" {
 		if _, err := builtin.CheckPreparedRoot(artifact.Path); err != nil {
 			return nil, err
@@ -55,6 +72,22 @@ func inspectMaterialWithDescriptor(fixture *Fixture, artifact corpus.Material, d
 		}
 	}
 	return inspection, nil
+}
+
+func checkBehaviorMaterial(fixture *Fixture, plan tool.Object) error {
+	return checkBehaviorCandidate(fixture, plan, "")
+}
+
+func checkBehaviorCandidate(fixture *Fixture, plan tool.Object, descriptorSHA256 string) error {
+	identity := *fixture.Source.Behavior
+	selected, err := ResolveBehavior(identity.Provider, identity.Case, identity.Variant)
+	if err != nil {
+		return err
+	}
+	if !selected.MatchesRecordedBehavior(identity) {
+		return errors.New("fixture behavior belongs to a different contract or admission manifest")
+	}
+	return catalog.CheckBehaviorCandidate(data.Scenarios(), selected, plan, descriptorSHA256)
 }
 
 func materialIsDescriptorless(fixtureDir, id string) (bool, error) {

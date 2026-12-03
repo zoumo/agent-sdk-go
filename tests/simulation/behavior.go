@@ -21,6 +21,13 @@ func observeBehavior(selected replay.BehaviorSelection, revision string, run run
 		BehaviorIdentity: selected.BehaviorIdentity,
 		SDKRevision:      revision, Material: material, ExecutionID: run.RunID, Complete: complete,
 	}
+	if run.RunID != "" && selected.Provider == "claude" {
+		var err error
+		evidence.Assertions, err = readClaudeBehaviorAssertions(selected, run)
+		if err != nil {
+			return evidence, err
+		}
+	}
 	if run.RunID != "" && selected.Provider == "codex" && selected.Case == "tools.call-external-mcp" {
 		path := filepath.Join(run.Output, "sdk", "deliveries.jsonl")
 		file, err := os.Open(path)

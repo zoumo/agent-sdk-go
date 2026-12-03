@@ -10,7 +10,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/replay/internal/lifecycle"
 )
 
-func verifyBehavior(fixture *lifecycle.Fixture, plan tool.Object) (*catalog.BehaviorSelection, error) {
+func verifyBehavior(fixture *lifecycle.Fixture, plan tool.Object, descriptorSHA256 string) (*catalog.BehaviorSelection, error) {
 	identity := fixture.Source.Behavior
 	if identity != nil {
 		if _, err := lifecycle.LoadPlan(fixture); err != nil {
@@ -35,13 +35,16 @@ func verifyBehavior(fixture *lifecycle.Fixture, plan tool.Object) (*catalog.Beha
 	if *identity != selected.BehaviorIdentity {
 		return nil, errors.New("official material belongs to a different behavior contract or admission manifest")
 	}
-	if err := catalog.CheckBehaviorMaterial(data.Scenarios(), selected, plan); err != nil {
+	if err := catalog.CheckBehaviorCandidate(data.Scenarios(), selected, plan, descriptorSHA256); err != nil {
 		return nil, err
 	}
 	return &selected, nil
 }
 
 func mcpAssertions(selected *catalog.BehaviorSelection, report tool.Object, executionID string) ([]catalog.BehaviorAssertion, error) {
+	if selected != nil && selected.Provider == "claude" {
+		return claudeBehaviorAssertions(*selected, report, executionID)
+	}
 	if selected == nil || selected.Provider != "codex" || selected.Case != "tools.call-external-mcp" {
 		return nil, nil
 	}

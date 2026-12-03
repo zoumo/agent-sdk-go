@@ -109,7 +109,7 @@ func Verify(ctx context.Context, o VerifyOptions) (runErr error) {
 	if err := tool.ReadJSON(filepath.Join(material.Path, "plan.json"), &plan); err != nil {
 		return err
 	}
-	selected, err := verifyBehavior(fixture, plan)
+	selected, err := verifyBehavior(fixture, plan, materialHash)
 	if err != nil {
 		return err
 	}

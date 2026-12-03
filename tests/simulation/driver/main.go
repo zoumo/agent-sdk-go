@@ -133,7 +133,7 @@ func accept(ctx context.Context, provider, root, raw string, peer driverPeer, mo
 		case "session-close":
 			err = claudesim.AcceptFlow(ctx, mock, root, claudesim.Host{}, claude.ChildDetailPolicy(policy), out)
 			if err == nil {
-				err = verifyClaudeCoreStop(ctx, root)
+				err = verifyClaudeCoreStop(ctx, root, out)
 			}
 		default:
 			err = claudesim.AcceptFlow(ctx, mock, root, claudesim.Host{}, claude.ChildDetailPolicy(policy), out)

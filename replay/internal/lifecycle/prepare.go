@@ -189,7 +189,7 @@ func initialBuiltin(fixture *Fixture, fixtureDir, materialID string, ids []strin
 		if err := json.Unmarshal(material.Plan, &plan); err != nil {
 			return nil, fmt.Errorf("decode builtin material plan: %w", err)
 		}
-		if err := checkBehaviorMaterial(fixture, plan); err != nil {
+		if err := checkBehaviorCandidate(fixture, plan, tool.Str(material.Files["material.json"])); err != nil {
 			if errors.Is(err, catalog.ErrHistoricalBehaviorMaterial) {
 				return nil, nil
 			}

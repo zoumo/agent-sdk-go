@@ -136,3 +136,12 @@ export async function getSettings(session: Query): Promise<JsonObject> {
     }
     return object(await query.getSettings());
 }
+
+export async function getStatus(session: Query): Promise<JsonObject> {
+    // The pinned SDK implements this control, but omits it from Query's declarations.
+    const query = session as Query & { getStatus?: () => Promise<unknown> };
+    if (typeof query.getStatus !== 'function') {
+        throw new Error('installed Claude SDK does not expose getStatus');
+    }
+    return object(await query.getStatus());
+}

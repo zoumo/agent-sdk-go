@@ -1,10 +1,13 @@
-import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { realpathSync } from 'node:fs';
+import { isAbsolute, join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import type { Options, SDKResultMessage } from '@anthropic-ai/claude-agent-sdk';
+import type { Options, Query, SDKResultMessage, SDKUserMessage } from '@anthropic-ai/claude-agent-sdk';
 import { readWire, Untriggered } from './evidence.js';
 import { recordInputs, runHistoryPeer, type HistoryRun } from './history-session.js';
 import { object, readObject, type DriverRuntime, type JsonObject } from './runtime.js';
-import { blocks, control, fields, one, ordered, rootFrames } from './wire.js';
+import { getSettings, getStatus } from './sdk.js';
+import { blocks, control, fields, one, ordered, reply, rootFrames } from './wire.js';
 
 const admissionProfiles = new Map([
     ['SDK-CASE-043', 'main-history-read'],
@@ -109,9 +112,12 @@ async function readMainHistory(run: HistoryRun, prompts: string[]): Promise<void
     run.receipts.push({ 'saved-main-history': { sessionId, messages, readInputs: 0 } });
 }
 
+function nativeManifest(raw: string): JsonObject {
+    return object(readObject(join(raw, 'manifest.json')).native);
+}
+
 function nativeFlag(raw: string, name: string): string | undefined {
-    const manifest = readObject(join(raw, 'manifest.json'));
-    const args = object(manifest.native).args;
+    const args = nativeManifest(raw).args;
     if (!Array.isArray(args) || args.some(value => typeof value !== 'string')) {
         throw new Error('Claude native capture omits its launch arguments');
     }
@@ -138,6 +144,65 @@ function checkInstruction(turn: ReturnType<typeof boundTurns>, result: SDKResult
     return { appendSystemPrompt: instruction, marker, nativeInitializeOrdinal: initialize.index + 1 };
 }
 
+function checkManualReview(initialize: JsonObject, settings: JsonObject): void {
+    const sandbox = fields(fields(settings.effective).sandbox);
+    if (initialize.current_permission_mode !== 'default' || sandbox.enabled !== true
+        || sandbox.failIfUnavailable !== true || sandbox.allowUnsandboxedCommands !== false) {
+        throw new Untriggered('Claude Resume did not confirm manual review and the required sandbox');
+    }
+}
+
+function checkStatusIdentity(status: JsonObject, id: string, cwd: string): void {
+    const sections = Array.isArray(status.sections) ? status.sections : [];
+    const rows = sections.flatMap(section => {
+        const value = fields(section).rows;
+        return Array.isArray(value) ? value.map(fields) : [];
+    });
+    const ids = rows.filter(row => row.label === 'Session ID');
+    const cwds = rows.filter(row => row.label === 'cwd');
+    if (ids.length !== 1 || ids[0].value !== id || cwds.length !== 1 || cwds[0].value !== cwd) {
+        throw new Untriggered('Claude Resume status did not confirm the original session ID and working directory');
+    }
+}
+
+function resumeEvidence(runtime: DriverRuntime, sessionId: string) {
+    const raw = join(runtime.raw, '..', 'remote-probe', 'raw');
+    const cwd = runtime.replay ? nativeManifest(raw).cwd : realpathSync(runtime.workspace);
+    // Verify through the same native prompt identity written during recording.
+    // The rest of the envelope is the one the Go adapter uses after Resume.
+    const uuid = runtime.replay ? one(rootFrames(readWire(raw), 'c2s', 'user'), 'resume input').wire.uuid : randomUUID();
+    if (typeof cwd !== 'string' || !isAbsolute(cwd) || typeof uuid !== 'string'
+        || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(uuid)) {
+        throw new Error('Claude Resume requires a canonical launch directory and a native prompt UUID');
+    }
+    return {
+        async beforeInput(query: Query) {
+            const initialize = fields(await query.initializationResult());
+            checkManualReview(initialize, await getSettings(query));
+            checkStatusIdentity(await getStatus(query), sessionId, cwd);
+        },
+        userMessage: (prompt: string): SDKUserMessage => ({ type: 'user', session_id: '',
+            uuid: uuid as ReturnType<typeof randomUUID>, priority: 'next',
+            shouldQuery: true, parent_tool_use_id: null, message: { role: 'user', content: prompt } }),
+        check(turn: ReturnType<typeof boundTurns>) {
+            const initialize = one(control(turn.frames, 'c2s', 'initialize'), 'initialize request');
+            const settings = one(control(turn.frames, 'c2s', 'get_settings'), 'get_settings request');
+            const status = one(control(turn.frames, 'c2s', 'get_status'), 'get_status request');
+            const [initialized, configured, identified] = [initialize, settings, status].map(request => reply(turn.frames, request));
+            if ([initialized, configured, identified].some(result => result.response.subtype !== 'success')
+                || !ordered(initialize.index, initialized.index, settings.index, configured.index, status.index,
+                    identified.index, turn.inputs[0].index)
+                || turn.inputs[0].wire.uuid !== uuid || turn.inputs[0].wire.session_id !== ''
+                || turn.inputs[0].wire.priority !== 'next' || turn.inputs[0].wire.shouldQuery !== true) {
+                throw new Untriggered('Claude Resume input did not follow its correlated permission and identity checks');
+            }
+            checkManualReview(fields(initialized.response.response), fields(configured.response.response));
+            checkStatusIdentity(fields(identified.response.response), sessionId, cwd);
+            return { sessionId, cwd, permissionMode: 'default', nativeStatusOrdinal: status.index + 1 };
+        },
+    };
+}
+
 async function resumeSession(run: HistoryRun, prompts: string[], instruction?: JsonObject): Promise<void> {
     const open = instruction?.open;
     const resume = instruction?.resume;
@@ -151,9 +216,12 @@ async function resumeSession(run: HistoryRun, prompts: string[], instruction?: J
     if (nativeFlag(main.captured.raw, '--resume') !== undefined) {
         throw new Untriggered('Claude main connection did not Open a fresh session');
     }
+    const evidence = resumeEvidence(run.runtime, first.sessionId);
     const probe = await runHistoryPeer(run, 'probe', {
         prompts: prompts.slice(1),
-        options: { resume: first.sessionId, systemPrompt: typeof resume === 'string' ? instructionOptions(resume) : undefined },
+        beforeInput: evidence.beforeInput, userMessage: evidence.userMessage,
+        options: { resume: first.sessionId, permissionMode: 'default',
+            systemPrompt: typeof resume === 'string' ? instructionOptions(resume) : undefined },
     });
     const second = boundTurns(probe, prompts.slice(1));
     if (probe.captured.executionId !== main.captured.executionId || probe.captured.materialId !== main.captured.materialId
@@ -163,7 +231,7 @@ async function resumeSession(run: HistoryRun, prompts: string[], instruction?: J
     }
     run.report.inputs = main.inputs + probe.inputs;
     run.report.results = main.results.length + probe.results.length;
-    run.receipts.push({ 'ordinary-resume': { sessionId: first.sessionId, main: main.results[0], resumed: probe.results[0] } });
+    run.receipts.push({ 'ordinary-resume': { ...evidence.check(second), main: main.results[0], resumed: probe.results[0] } });
     if (instruction) {
         run.receipts.push({ 'open-instruction': checkInstruction(first, main.results[0], open) },
             { 'resume-instruction': checkInstruction(second, probe.results[0], resume) });

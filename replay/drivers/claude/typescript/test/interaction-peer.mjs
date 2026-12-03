@@ -11,6 +11,8 @@ const { parameters: params, prompts, driverProfile: profile } = scenario;
 const admission = ['SDK-CASE-043', 'SDK-CASE-044', 'SDK-CASE-045', 'SDK-CASE-046', 'SDK-CASE-047'].includes(caseId);
 const session = admission ? '70721ae9-3868-499f-af52-d57d0e459f02' : 'synthetic-root';
 const resumed = connection === 'probe';
+const resumeProbe = resumed && ['ordinary-resume', 'additional-system-prompt'].includes(profile);
+const receivedProbeInput = resumeProbe ? read('packages/controlled-material/material/remote-probe/raw/raw.jsonl').wire : undefined;
 const instruction = params.additionalSystemPrompt?.[resumed ? 'resume' : 'open'];
 const marker = 'REPLAY_MCP_' + '1'.repeat(32);
 const history = [];
@@ -22,6 +24,8 @@ let emitted = 0;
 let stagedTool;
 let changedMode;
 let initialized = false;
+let readSettings = false;
+let readStatus = false;
 const peerRequests = new Map();
 
 function output(wire) {
@@ -140,6 +144,14 @@ function user(wire) {
             }
             return;
         }
+    } else if (resumeProbe) {
+        assert.equal(readSettings && readStatus, true);
+        assert.equal(['wrong-resume-status', 'wrong-resume-sandbox'].includes(variant), false);
+        assert.equal(wire.shouldQuery, true);
+        assert.equal(wire.priority, 'next');
+        assert.equal(wire.session_id, '');
+        assert.equal(wire.uuid, receivedProbeInput.uuid);
+        assert.equal(typeof wire.message.content, 'string');
     } else {
         assert.equal(wire.shouldQuery, undefined);
     }
@@ -251,10 +263,15 @@ function controlRequest(wire) {
             mcp(0, 'initialize', { protocolVersion: '2025-11-25', capabilities: {},
                 clientInfo: { name: 'controlled-test-peer', version: '1' } });
         }
-        ack(id);
+        ack(id, resumeProbe ? { current_permission_mode: 'default' } : {});
         break;
     case 'get_settings':
-        if (profile === 'context-injection') {
+        if (resumeProbe) {
+            assert.equal(query, 0);
+            readSettings = true;
+            ack(id, { effective: { sandbox: { enabled: variant !== 'wrong-resume-sandbox',
+                failIfUnavailable: true, allowUnsandboxedCommands: false } } });
+        } else if (profile === 'context-injection') {
             assert.equal(context, params.contextValue);
             assert.equal(query, 1);
             ack(id);
@@ -265,6 +282,13 @@ function controlRequest(wire) {
                 : { effort: variant === 'wrong-creation-effort' ? params.targetEffort : params.effort, ultracode: true };
             ack(id, { applied });
         }
+        break;
+    case 'get_status':
+        assert.equal(resumeProbe && readSettings && query === 0, true);
+        readStatus = true;
+        ack(id, { sections: [{ rows: [
+            { label: 'Session ID', value: variant === 'wrong-resume-status' ? randomUUID() : session }, { label: 'cwd', value: root },
+        ] }] });
         break;
     case 'set_model':
         assert.equal(req.model, model);
@@ -393,7 +417,7 @@ if (params.mcpTransport) {
     nativeArgs.push('--mcp-config=' + JSON.stringify({ mcpServers: { fixture: server } }));
     writeFileSync(join(pkg, 'material', 'claude-mcp.json'), JSON.stringify({ transport: type, tool: 'replay_token', marker, server }));
 }
-writeFileSync(join(raw, 'manifest.json'), JSON.stringify({ native: { args: nativeArgs } }));
+writeFileSync(join(raw, 'manifest.json'), JSON.stringify({ native: { args: nativeArgs, cwd: root } }));
 if (history.length) {
     const project = join(root, 'projects', root.replace(/[^a-zA-Z0-9]/g, '-'));
     mkdirSync(project, { recursive: true });

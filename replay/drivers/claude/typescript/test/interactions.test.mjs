@@ -68,6 +68,13 @@ function run(t, number, variant, expectedStatus) {
     }
     const peers = Object.fromEntries(connections.map(id => [id, { command: process.execPath, args: [peer, root, variant, id] }]));
     const agentResults = Object.fromEntries(connections.map(id => [id, join(root, `${id}.jsonl`)]));
+    if (['044', '045'].includes(number)) {
+        const probeRaw = join(paths.raw, '..', 'remote-probe', 'raw');
+        mkdirSync(probeRaw, { recursive: true });
+        writeFileSync(join(probeRaw, 'manifest.json'), JSON.stringify({ native: { cwd: root } }));
+        writeFileSync(join(probeRaw, 'raw.jsonl'), JSON.stringify({ direction: 'c2s',
+            wire: { type: 'user', uuid: randomUUID(), parent_tool_use_id: null } }) + '\n');
+    }
     writeFileSync(runtime, JSON.stringify({ schemaVersion: 1, ...paths, replay: true, fixtureDir: root,
         agentResults, peer: { ...peers.main, probe: peers.probe } }));
     writeFileSync(request, JSON.stringify({ case: caseId, materials, runtime }));
@@ -240,6 +247,8 @@ test('Claude admission cases use the official SDK and controlled native evidence
     }
     for (const [id, variant, message] of [
         ['043', 'wrong-history', /native order/], ['044', 'wrong-resume', /own saved native session/],
+        ['044', 'wrong-resume-status', /did not confirm the original session ID/],
+        ['045', 'wrong-resume-sandbox', /did not confirm manual review/],
         ['045', 'wrong-instruction', /bound phase/], ['046', 'wrong-mcp-marker', /external MCP result/],
         ['047', 'wrong-mcp-transport', /wrong transport/],
     ]) {

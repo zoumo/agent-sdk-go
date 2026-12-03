@@ -112,5 +112,9 @@ func ClaudeAdmissionArgs(root string, plan tool.Object, probe bool) ([]string, e
 	if session == "" {
 		return nil, errors.New("Claude resume setup did not produce a native session UUID")
 	}
-	return append(args, "--resume="+session), nil
+	return append(args,
+		"--resume="+session,
+		"--permission-mode=default",
+		`--settings={"sandbox":{"enabled":true,"failIfUnavailable":true,"allowUnsandboxedCommands":false}}`,
+	), nil
 }

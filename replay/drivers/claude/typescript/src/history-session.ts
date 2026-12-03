@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Options, SDKMessage, SDKResultMessage, SDKUserMessage } from '@anthropic-ai/claude-agent-sdk';
+import type { Options, Query, SDKMessage, SDKResultMessage, SDKUserMessage } from '@anthropic-ai/claude-agent-sdk';
 import { currentPeerEvidence, jsonLines, Untriggered } from './evidence.js';
 import { object, type DriverRuntime, type JsonObject } from './runtime.js';
 import { sdkPeer } from './sdk.js';
@@ -20,6 +20,8 @@ export interface SessionOptions {
     prompts: string[];
     sessionId?: string;
     options?: Options;
+    beforeInput?: (query: Query) => Promise<void>;
+    userMessage?: (prompt: string) => SDKUserMessage;
     observe?: (message: SDKMessage) => boolean | Promise<boolean>;
     waitAfterResult?: boolean;
     onExit?: () => void;
@@ -44,16 +46,20 @@ export async function runHistoryPeer(run: HistoryRun, id: Connection, config: Se
     const gates = Array.from({ length: config.prompts.length + 1 }, () => deferred<void>());
     let inputs = 0;
     let settled = false;
+    let inputReady = false;
     const abortController = new AbortController();
     // Each input waits for initialize or for the previous root result. The
     // final gate keeps stdin open through a background task or a resume hook.
     async function* input(): AsyncGenerator<SDKUserMessage> {
         await gates[0].promise;
+        if (!inputReady) {
+            return;
+        }
         await session.initializationResult();
         for (const [index, prompt] of config.prompts.entries()) {
             inputs++;
             flow.push({ step: 'submit', input: index });
-            yield { type: 'user', session_id: config.sessionId ?? 'default', parent_tool_use_id: null,
+            yield config.userMessage?.(prompt) ?? { type: 'user', session_id: config.sessionId ?? 'default', parent_tool_use_id: null,
                 message: { role: 'user', content: prompt } };
             await gates[index + 1].promise;
         }
@@ -67,12 +73,14 @@ export async function runHistoryPeer(run: HistoryRun, id: Connection, config: Se
         abortController,
     } });
     const timer = config.prompts.length === 0 ? setTimeout(() => abortController.abort(), 10_000) : undefined;
-    if (config.prompts.length > 0) {
-        gates[0].resolve();
-    }
     let exit;
     let processEvidence: JsonObject;
     try {
+        await config.beforeInput?.(session);
+        inputReady = true;
+        if (config.prompts.length > 0) {
+            gates[0].resolve();
+        }
         for await (const event of session) {
             events.push(event);
             if (event.type === 'result' && !('parent_tool_use_id' in event && event.parent_tool_use_id)) {

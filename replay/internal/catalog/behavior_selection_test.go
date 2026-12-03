@@ -1,0 +1,49 @@
+package catalog_test
+
+import (
+	"encoding/json"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
+	"github.com/zoumo/agent-sdk-go/replay/data"
+	"github.com/zoumo/agent-sdk-go/replay/internal/builtin"
+	"github.com/zoumo/agent-sdk-go/replay/internal/catalog"
+	"github.com/zoumo/agent-sdk-go/replay/internal/lifecycle"
+)
+
+func TestBehaviorMaterialIdentity(t *testing.T) {
+	snapshot, err := lifecycle.EmbeddedBehaviors()
+	require.NoError(t, err)
+	scenarios := data.Scenarios()
+	read := func(id string) tool.Object {
+		t.Helper()
+		source, _, err := builtin.Select("codex", id)
+		require.NoError(t, err)
+		var plan tool.Object
+		require.NoError(t, json.Unmarshal(source.Plan, &plan))
+		return plan
+	}
+	selection, err := snapshot.Resolve("codex", "tools.call-external-mcp[stdio]", "")
+	require.NoError(t, err)
+	require.NoError(t, catalog.CheckBehaviorMaterial(scenarios, selection, read("SDK-CASE-046")))
+	require.ErrorContains(t, catalog.CheckBehaviorMaterial(scenarios, selection, read("SDK-CASE-047")), "does not match")
+
+	selection, err = snapshot.Resolve("codex", "config.replace-system-instruction-at-resume", "")
+	require.NoError(t, err)
+	plan := read("SDK-CASE-045")
+	require.ErrorIs(t, catalog.CheckBehaviorMaterial(scenarios, selection, plan), catalog.ErrHistoricalBehaviorMaterial)
+	open, err := snapshot.Resolve("codex", "config.append-system-instruction-at-open", "")
+	require.NoError(t, err)
+	plan["behavior"] = open.BehaviorIdentity
+	require.ErrorContains(t, catalog.CheckBehaviorMaterial(scenarios, selection, plan), "material behavior differs")
+	plan["behavior"] = selection.BehaviorIdentity
+	require.NoError(t, catalog.CheckBehaviorMaterial(scenarios, selection, plan))
+
+	selection, err = snapshot.Resolve("codex", "decision.accept-elicitation[url]", "")
+	require.NoError(t, err)
+	plan, err = catalog.Load(scenarios, catalog.Selection{Provider: "codex", Case: "SDK-CASE-042"})
+	require.NoError(t, err)
+	require.ErrorContains(t, catalog.CheckBehaviorMaterial(scenarios, selection, plan), "does not match")
+}

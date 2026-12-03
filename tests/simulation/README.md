@@ -32,14 +32,21 @@ mise run sdk:test:system:simulation -- \
 AGENT_SDK_TEST_MODE=race mise run sdk:test:system:simulation -- \
   -simulation.jobs=2 -simulation.output=/absolute/new-race-gate
 
-# Single built-in provider and case
+# Single built-in behavior and variant
 mise run sdk:test:system:case -- \
-  -simulation.provider=claude -simulation.case=SDK-CASE-007 -simulation.output=/absolute/new-case
+  -simulation.provider=codex -simulation.case=tools.call-external-mcp \
+  -simulation.variant=stdio -simulation.output=/absolute/new-case
 
 # Single external capture directory
 mise run sdk:test:system:case -- \
   -simulation.recording=/absolute/external-capture -simulation.output=/absolute/new-capture
 ```
+
+A single-case run uses the same behavior selector as Replay. Its `behaviorStatus`
+reports whether it obtained every named assertion. A passed behavior result
+includes the SDK revision, material hashes, and the execution ID for each
+observation. Older summaries can still describe the frozen driver's run.
+The current behavior remains unverified if its assertion evidence is missing.
 
 The tasks also accept `-simulation.timeout` to adjust the simulation timeout.
 In a linked worktree, commit the source before running the tasks. `TestMain`

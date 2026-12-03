@@ -12,11 +12,13 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
+	"github.com/zoumo/agent-sdk-go/replay/internal/catalog"
 	"github.com/zoumo/agent-sdk-go/replay/internal/corpus"
 	"github.com/zoumo/agent-sdk-go/replay/internal/history"
 	"github.com/zoumo/agent-sdk-go/replay/internal/version"
@@ -198,12 +200,13 @@ func (t ToolIdentity) bindSHA256(evidence tool.Object) {
 }
 
 type Source struct {
-	Kind          string `json:"kind"`
-	ID            string `json:"id,omitempty"`
-	Path          string `json:"path,omitempty"`
-	SHA256        string `json:"sha256"`
-	Provenance    string `json:"provenance"`
-	DriverProfile string `json:"driverProfile,omitempty"`
+	Behavior      *catalog.BehaviorIdentity `json:"behavior,omitempty"`
+	Kind          string                    `json:"kind"`
+	ID            string                    `json:"id,omitempty"`
+	Path          string                    `json:"path,omitempty"`
+	SHA256        string                    `json:"sha256"`
+	Provenance    string                    `json:"provenance"`
+	DriverProfile string                    `json:"driverProfile,omitempty"`
 }
 
 type Limits struct {
@@ -826,6 +829,11 @@ func (f Fixture) Validate() error {
 	if f.Source.Kind != "case" && f.Source.Kind != "plan" && f.Source.Kind != "recording" {
 		return errors.New("invalid fixture source kind")
 	}
+	if behavior := f.Source.Behavior; behavior != nil &&
+		(f.Source.Kind != "case" || behavior.Case == "" || behavior.Provider != f.AgentType ||
+			behavior.LegacyCase != f.Source.ID) {
+		return errors.New("fixture behavior differs from its source")
+	}
 	if f.Source.Path == "" || !filepath.IsAbs(f.Source.Path) {
 		return errors.New("fixture source path must be absolute")
 	}
@@ -923,7 +931,7 @@ func (e Execution) Validate(f Fixture) error {
 	}
 	if e.Source.Kind != f.Source.Kind || e.Source.ID != f.Source.ID ||
 		e.Source.Path != f.Source.Path || e.Source.SHA256 != f.Source.SHA256 ||
-		e.Source.Provenance != f.Source.Provenance {
+		e.Source.Provenance != f.Source.Provenance || !reflect.DeepEqual(e.Source.Behavior, f.Source.Behavior) {
 		return errors.New("execution differs from fixture source")
 	}
 	if e.Command != "record" && e.Command != "mock" {

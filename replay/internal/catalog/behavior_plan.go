@@ -1,0 +1,63 @@
+package catalog
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+
+	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
+)
+
+var ErrHistoricalBehaviorMaterial = errors.New("frozen material lacks the selected behavior contract")
+
+func PlanBehavior(plan tool.Object) (*BehaviorIdentity, error) {
+	value, present := plan["behavior"]
+	if !present {
+		return nil, nil
+	}
+	raw, err := json.Marshal(value)
+	if err != nil {
+		return nil, err
+	}
+	var identity BehaviorIdentity
+	if err := json.Unmarshal(raw, &identity); err != nil {
+		return nil, fmt.Errorf("decode frozen behavior identity: %w", err)
+	}
+	if identity.Case == "" || identity.LegacyCase == "" || identity.Provider == "" ||
+		!versionPattern.MatchString(identity.ContractVersion) || !digestPattern.MatchString(identity.AdmissionSHA256) {
+		return nil, errors.New("invalid frozen behavior identity")
+	}
+	return &identity, nil
+}
+
+// CheckBehaviorMaterial binds the selected contract to immutable plan bytes.
+// A legacy candidate can serve a unique successor with the current driver
+// contract. Split and superseded plans require behavior-scoped capture evidence.
+func CheckBehaviorMaterial(scenarios fs.FS, selected BehaviorSelection, plan tool.Object) error {
+	if plan["caseId"] != selected.LegacyCase || plan["provider"] != selected.Provider {
+		return fmt.Errorf("material does not match %s/%s (%s)", selected.Provider, selected.BehaviorRef, selected.LegacyCase)
+	}
+	frozen, err := PlanBehavior(plan)
+	if err != nil {
+		return err
+	}
+	if frozen != nil && *frozen != selected.BehaviorIdentity {
+		return fmt.Errorf("material behavior differs from selected %s/%s", selected.Provider, selected.BehaviorRef)
+	}
+	if frozen == nil && selected.LegacySplit {
+		return fmt.Errorf("%w: %s/%s shares %s with other behaviors", ErrHistoricalBehaviorMaterial,
+			selected.Provider, selected.BehaviorRef, selected.LegacyCase)
+	}
+	bound, err := Load(scenarios, Selection{Provider: selected.Provider, Case: selected.LegacyCase, Model: tool.Str(plan["model"])})
+	if err != nil {
+		return err
+	}
+	if err := CheckVerifierPlan(plan, bound); err != nil {
+		if frozen == nil {
+			return fmt.Errorf("%w: %s: %w", ErrHistoricalBehaviorMaterial, selected.BehaviorRef, err)
+		}
+		return err
+	}
+	return nil
+}

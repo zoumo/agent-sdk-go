@@ -17,7 +17,8 @@ var (
 	simulationOutput    = flag.String("simulation.output", "", "New absolute directory for archived simulation evidence")
 	simulationRecording = flag.String("simulation.recording", "", "Absolute external capture; cannot fill builtin gate coverage")
 	simulationProvider  = flag.String("simulation.provider", "codex", "Provider for TestSimulationCase")
-	simulationCase      = flag.String("simulation.case", "SDK-CASE-001", "Builtin case for TestSimulationCase")
+	simulationCase      = flag.String("simulation.case", "SDK-CASE-001", "Behavior key, qualified case[variant], or unambiguous legacy ID")
+	simulationVariant   = flag.String("simulation.variant", "", "Variant of the selected behavior")
 	simulationJobs      = flag.Int("simulation.jobs", 2, "Concurrent gate cases")
 	simulationTimeout   = flag.Duration("simulation.timeout", 30*time.Second, "Per-case deadline")
 )
@@ -33,7 +34,7 @@ func runSimulationTest(t *testing.T, gateMode bool) (string, error) {
 	output, err := withSimulationOutput(*simulationOutput, archiveRoot, func(output string) error {
 		err := execute(ctx, options{
 			Output: output, Driver: driverBinary, Gate: gateMode,
-			Provider: *simulationProvider, Case: *simulationCase, Recording: *simulationRecording,
+			Provider: *simulationProvider, Case: *simulationCase, Variant: *simulationVariant, Recording: *simulationRecording,
 			Jobs: *simulationJobs, Timeout: *simulationTimeout,
 		})
 		return errors.Join(err, ctx.Err())

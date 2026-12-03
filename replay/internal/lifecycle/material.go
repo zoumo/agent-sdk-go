@@ -40,6 +40,11 @@ func inspectMaterialWithDescriptor(fixture *Fixture, artifact corpus.Material, d
 	if (fixture.Source.Kind == "case" || fixture.Source.Kind == "plan") && tool.Str(plan["caseId"]) != fixture.Source.ID {
 		return nil, errors.New("material case differs from fixture source")
 	}
+	if fixture.Source.Behavior != nil {
+		if err := checkBehaviorMaterial(fixture, plan); err != nil {
+			return nil, err
+		}
+	}
 	if artifact.Provenance == "builtin" {
 		if _, err := builtin.CheckPreparedRoot(artifact.Path); err != nil {
 			return nil, err
@@ -55,6 +60,18 @@ func inspectMaterialWithDescriptor(fixture *Fixture, artifact corpus.Material, d
 		}
 	}
 	return inspection, nil
+}
+
+func checkBehaviorMaterial(fixture *Fixture, plan tool.Object) error {
+	identity := *fixture.Source.Behavior
+	selected, err := ResolveBehavior(identity.Provider, identity.Case, identity.Variant)
+	if err != nil {
+		return err
+	}
+	if selected.BehaviorIdentity != identity {
+		return errors.New("fixture behavior belongs to a different contract or admission manifest")
+	}
+	return catalog.CheckBehaviorMaterial(data.Scenarios(), selected, plan)
 }
 
 func materialIsDescriptorless(fixtureDir, id string) (bool, error) {

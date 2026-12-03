@@ -75,9 +75,15 @@ func Verify(ctx context.Context, o VerifyOptions) (runErr error) {
 		runErr = errors.Join(runErr, activity.Complete(evidence))
 	}()
 
-	material, err := lifecycle.LatestArtifact(o.FixtureDir, fixture)
+	material, present, err := lifecycle.CurrentArtifact(o.FixtureDir, fixture)
 	if err != nil {
 		return err
+	}
+	if !present {
+		if behavior := fixture.Source.Behavior; behavior != nil {
+			return fmt.Errorf("no material for %s/%s; record the selected behavior or prepare an existing recording path", behavior.Provider, behavior.BehaviorRef)
+		}
+		return errors.New("fixture has no current recording")
 	}
 	if material.Provenance != "official" && material.Provenance != "builtin" {
 		return errors.New("material has no applicable official verifier: provenance must be official or builtin")
@@ -102,6 +108,14 @@ func Verify(ctx context.Context, o VerifyOptions) (runErr error) {
 	var plan tool.Object
 	if err := tool.ReadJSON(filepath.Join(material.Path, "plan.json"), &plan); err != nil {
 		return err
+	}
+	selected, err := verifyBehavior(fixture, plan)
+	if err != nil {
+		return err
+	}
+	if selected != nil {
+		evidence["behavior"] = selected.BehaviorIdentity
+		evidence["behaviorStatus"] = "unverified"
 	}
 	if err := corpus.ValidatePiExtensionPlan(plan); err != nil {
 		return err
@@ -217,7 +231,14 @@ func Verify(ctx context.Context, o VerifyOptions) (runErr error) {
 				inspectErr = errors.Join(inspectErr, errors.New("material changed during verification"))
 			}
 			inspectErr = errors.Join(inspectErr, activity.RestoreMockRoute())
-
+			if errors.Join(priorErr, inspectErr) == nil && len(refs) > 0 {
+				executionID := tool.Str(refs[0]["executionId"])
+				assertions, err := mcpAssertions(selected, report, executionID)
+				if len(assertions) > 0 {
+					evidence["behaviorAssertions"] = assertions
+				}
+				inspectErr = errors.Join(inspectErr, err)
+			}
 			return inspectErr
 		},
 	})
@@ -235,6 +256,9 @@ func Verify(ctx context.Context, o VerifyOptions) (runErr error) {
 	evidence["completedAt"] = time.Now().UTC().Format(time.RFC3339Nano)
 	if runErr == nil {
 		evidence["status"] = "passed"
+		if evidence["behaviorAssertions"] != nil {
+			evidence["behaviorStatus"] = "passed"
+		}
 	} else {
 		evidence["error"] = runErr.Error()
 	}

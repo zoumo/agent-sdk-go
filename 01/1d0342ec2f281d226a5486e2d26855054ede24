@@ -1,0 +1,21 @@
+client/codex/tests/simulation/flow.go
+  s_88ab55dcc90b01::t_62b620c35890a3 24,34,37-49,304-308
+tests/simulation/driver/main.go
+  s_88ab55dcc90b01::t_003ca7a2214b45 80,96-98
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "011d0342ec2f281d226a5486e2d26855054ede24",
+  "prompts": {},
+  "sessions": {
+    "s_88ab55dcc90b01": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23b6f-4611-7540-9967-7fd4c7472ff7",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

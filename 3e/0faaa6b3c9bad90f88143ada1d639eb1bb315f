@@ -1,0 +1,30 @@
+replay/behavior_test.go
+  s_f0126e0d27d44a::t_8c8f207f46109b 4-6,15-37
+  s_bef17f9902ea3a::t_d439afa3eb6f4d 38
+replay/behavior.go
+  s_f0126e0d27d44a::t_8c8f207f46109b 61-68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3e0faaa6b3c9bad90f88143ada1d639eb1bb315f",
+  "prompts": {},
+  "sessions": {
+    "s_bef17f9902ea3a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23c81-ea41-7951-96b8-26d61ce84450",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_f0126e0d27d44a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23c32-c14f-73c1-827d-5c7f8a4e966b",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

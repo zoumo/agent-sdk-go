@@ -408,16 +408,26 @@ func TestResumeWithReplayToolEvidenceAndBackpressure(t *testing.T) {
 }
 
 func TestResumeWithReplayRejectsChangedSourceAndReleasesAttachment(t *testing.T) {
-	p := attachedHistoryPeer("", "")
-	p.frames[len(p.frames)-1] = strings.Replace(p.frames[len(p.frames)-1], `"sessionId": "synthetic"`, `"sessionId": "changed"`, 1)
-	p.rpc("thread/unsubscribe", `{"threadId":"saved"}`, `{"status":"unsubscribed"}`)
-	core := newTestProvider(t, prepareCodexPeer(t, p.frames...))
-	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
-	defer cancel()
-	_, err := core.Start(ctx)
-	require.NoError(t, err)
-	s, err := core.ResumeWithReplay(ctx, agent.ResumeOptions{SessionID: "saved", OpenOptions: agent.OpenOptions{Cwd: "/synthetic"}})
-	require.ErrorContains(t, err, "changed")
-	assert.Nil(t, s)
-	require.NoError(t, core.Stop(ctx))
+	for _, difference := range []struct {
+		name, original, changed string
+	}{
+		{"identity", `"sessionId": "synthetic"`, `"sessionId": "changed"`},
+		{"unknown metadata", `"turns":`, `"futureMetadata":{"generation":9007199254740993},"turns":`},
+	} {
+		t.Run(difference.name, func(t *testing.T) {
+			p := attachedHistoryPeer("", "")
+			lastRead := len(p.frames) - 1
+			p.frames[lastRead] = strings.Replace(p.frames[lastRead], difference.original, difference.changed, 1)
+			p.rpc("thread/unsubscribe", `{"threadId":"saved"}`, `{"status":"unsubscribed"}`)
+			core := newTestProvider(t, prepareCodexPeer(t, p.frames...))
+			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+			defer cancel()
+			_, err := core.Start(ctx)
+			require.NoError(t, err)
+			s, err := core.ResumeWithReplay(ctx, agent.ResumeOptions{SessionID: "saved", OpenOptions: agent.OpenOptions{Cwd: "/synthetic"}})
+			require.ErrorContains(t, err, "changed")
+			assert.Nil(t, s)
+			require.NoError(t, core.Stop(ctx))
+		})
+	}
 }

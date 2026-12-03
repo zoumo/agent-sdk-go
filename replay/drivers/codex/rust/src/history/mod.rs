@@ -74,7 +74,12 @@ impl Parameters {
                 parameters.child_configuration.as_deref() == Some("model")
                     && parameters.history_target.as_deref() == Some("child-messages")
             }
-            "SDK-CASE-033" => parameters.history_target.as_deref() == Some("messages"),
+            "SDK-CASE-033" => {
+                matches!(
+                    parameters.history_target.as_deref(),
+                    Some("metadata" | "messages")
+                )
+            }
             "SDK-CASE-034" => parameters.history_target.as_deref() == Some("child-messages"),
             "SDK-CASE-035" if parameters.self_seed => {
                 parameters
@@ -568,6 +573,13 @@ impl<'a> Query<'a> {
             expected = vec![children.completed_turn(&target)?.to_owned()];
         }
         let metadata = self.read(&target, false).await?;
+        if parameters.history_target.as_deref() == Some("metadata") {
+            ensure!(
+                metadata.cwd == root.cwd && metadata.parent_thread_id.is_none(),
+                "discovered thread metadata differs from the saved root"
+            );
+            return Ok(None);
+        }
         if child_history {
             check_parent(&metadata, &root.id)?;
         }

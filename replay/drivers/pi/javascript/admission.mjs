@@ -199,10 +199,21 @@ async function stageMCP(runtime, transport) {
 function assertMCP(turn, prompt, fixture, transport) {
     const calls = turn.events.filter(wire => wire.type === 'tool_execution_start');
     const results = turn.events.filter(wire => wire.type === 'tool_execution_end');
-    ensure(calls.length === 1 && results.length === 1 && calls[0].toolCallId && calls[0].toolName === mcpTool &&
-        results[0].toolCallId === calls[0].toolCallId && results[0].toolName === mcpTool &&
-        results[0].isError === false, 'Pi did not complete the matched external MCP call');
-    const token = text(results[0].result?.content).trim();
+    const external = calls.filter(call => call.toolName === mcpTool);
+    const toolResults = results.filter(result => result.toolName === mcpTool);
+    ensure(external.length === 1 && toolResults.length === 1 && external[0].toolCallId &&
+        toolResults[0].toolCallId === external[0].toolCallId && toolResults[0].isError === false,
+        'Pi did not complete the matched external MCP call');
+    const wrappers = calls.filter(call => call.toolName === 'codemode');
+    ensure(calls.length === 1 + wrappers.length && results.every(result =>
+        result.toolName === mcpTool || result.toolName === 'codemode'),
+        'Pi used an unrelated tool');
+    // Pi's default MCP exposure can run the external call inside codemode.
+    // In that case the child tool ID is scoped to the enclosing wrapper ID.
+    if (wrappers.length) ensure(wrappers.some(wrapper => wrapper.toolCallId &&
+        external[0].toolCallId.startsWith(wrapper.toolCallId + '/')),
+        'Pi did not associate the external tool call with its codemode execution');
+    const token = text(toolResults[0].result?.content).trim();
     ensure(/^replay-[a-f0-9]{32}$/.test(token) && !prompt.includes(token) && turn.reply.includes(token),
         'Pi did not use the external MCP result');
     if (fixture) ensure(token === fixture.token && isDeepStrictEqual(readJSON(fixture.audit), { transport, token }),

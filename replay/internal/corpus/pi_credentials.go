@@ -52,7 +52,7 @@ type piModelAliasFrame struct {
 // Additional occurrences, including in request or response text, fail the scan.
 func piModelAliasMetadata(path string, data []byte, alias string) int {
 	switch {
-	case path == "raw/manifest.json":
+	case path == "raw/manifest.json" || path == "remote-probe/raw/manifest.json":
 		var manifest struct {
 			Native struct {
 				Args []json.RawMessage `json:"args"`
@@ -70,7 +70,7 @@ func piModelAliasMetadata(path string, data []byte, alias string) int {
 			}
 		}
 		return count
-	case path == "raw/raw.jsonl":
+	case path == "raw/raw.jsonl" || path == "remote-probe/raw/raw.jsonl":
 		return countPiModelAliasLines(data, alias, func(frame piModelAliasFrame, literal string) int {
 			switch frame.Direction {
 			case "c2s":

@@ -146,7 +146,8 @@ function verifyWrite(workspace, expected) {
 }
 
 export async function toolApproval(client, plan, _state, runtime, code) {
-    const expected = approvals.get(code);
+    const approval = approvals.get(code);
+    const expected = { ...approval, content: plan.scenario.parameters?.markerContent ?? approval.content };
     const fields = !runtime.replay || plan.piAdmission ? { streamingBehavior: 'steer' } : {};
     const { start } = await client.prompt(plan.prompts[0], 'started', fields);
     const request = await approvalRequest(client, start, expected);

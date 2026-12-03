@@ -36,10 +36,13 @@ var extensionInteractions = map[string]extensionInteraction{
 }
 
 // AssertToolApproval checks a catalog approval case through the unified SDK.
-func AssertToolApproval(ctx context.Context, session agent.Session, stream agent.EventStream, output *json.Encoder, code, prompt string) error {
+func AssertToolApproval(ctx context.Context, session agent.Session, stream agent.EventStream, output *json.Encoder, code, prompt string, markerContent *string) error {
 	expected, ok := extensionInteractions[code]
 	if !ok || expected.question != "" {
 		return errors.New("pi: unsupported tool approval case")
+	}
+	if markerContent != nil && expected.tool == "write" {
+		expected.content = *markerContent
 	}
 	flow := extensionFlow{ctx: ctx, session: session, stream: stream, output: output}
 	return flow.runInteraction(code, expected, prompt, "")

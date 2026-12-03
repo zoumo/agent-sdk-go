@@ -29,7 +29,8 @@ type piAdmissionPlan struct {
 	}
 	Scenario struct {
 		Parameters struct {
-			AdditionalSystemPrompt struct{ Open, Resume string }
+			AdditionalSystemPrompt     struct{ Open, Resume string }
+			FileContent, MarkerContent *string
 		}
 	}
 }
@@ -50,11 +51,16 @@ func acceptPiAdmission(ctx context.Context, root, fixtureDir, workspace string, 
 	if !slices.Equal(fixture.Current.Connections, want) {
 		return "", errors.New("Pi material declares different connections")
 	}
-	dir, err := os.MkdirTemp("", "pi-admission-")
+	// Starting an embedded mock rebinds the fixture's workspace and TMPDIR
+	// route. The SDK launcher and its handoff files need a stable directory.
+	dir, err := os.MkdirTemp(root, "pi-admission-")
 	if err != nil {
 		return "", err
 	}
 	defer func() { err = errors.Join(err, os.RemoveAll(dir)) }()
+	if err := os.Setenv("TMPDIR", dir); err != nil {
+		return "", err
+	}
 	defer func() {
 		data, readErr := os.ReadFile(filepath.Join(dir, "execution"))
 		if readErr == nil {
@@ -140,7 +146,7 @@ func (f piAdmissionFlow) run(workspace string) (err error) {
 	if code == "005" {
 		err = f.sendActive(session, stream)
 	} else if approves {
-		err = pisim.AssertToolApproval(f.ctx, session, stream, f.output, code, f.plan.Prompts[0])
+		err = pisim.AssertToolApproval(f.ctx, session, stream, f.output, code, f.plan.Prompts[0], f.plan.Scenario.Parameters.MarkerContent)
 	} else {
 		err = f.runMain(code, session, stream)
 	}

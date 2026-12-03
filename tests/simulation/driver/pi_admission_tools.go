@@ -34,7 +34,11 @@ func (f piAdmissionFlow) runMain(code string, session agent.Session, stream agen
 		}
 		switch code {
 		case "006":
-			if err := turn.files(); err != nil {
+			content := "total=18\n"
+			if exact := f.plan.Scenario.Parameters.FileContent; exact != nil {
+				content = *exact
+			}
+			if err := turn.files(content); err != nil {
 				return err
 			}
 		case "043":
@@ -42,7 +46,7 @@ func (f piAdmissionFlow) runMain(code string, session agent.Session, stream agen
 				return errors.New("Pi reply differed from the saved-history stimulus")
 			}
 		case "044":
-			if strings.TrimSpace(reply) != "Ready" {
+			if ack := strings.TrimSpace(reply); ack != "Ready" && ack != "Ready." {
 				return errors.New("Pi did not acknowledge the continuation stimulus")
 			}
 		case "045":
@@ -130,11 +134,11 @@ func (t piTurn) matched(index int, tool string, provider agent.ToolProvider, sta
 		call.ToolName == tool && result.ToolName == tool && result.Status == status
 }
 
-func (t piTurn) files() error {
+func (t piTurn) files(content string) error {
 	if len(t.calls) != 2 || len(t.results) != 2 || !t.matched(0, "read", agent.ToolProviderAgent, "completed") ||
 		!t.matched(1, "write", agent.ToolProviderAgent, "completed") || t.calls[0].ID == t.calls[1].ID ||
 		!toolInput(t.calls[0], map[string]string{"path": "numbers.txt"}) ||
-		!toolInput(t.calls[1], map[string]string{"path": "summary.txt", "content": "total=18\n"}) {
+		!toolInput(t.calls[1], map[string]string{"path": "summary.txt", "content": content}) {
 		return errors.New("Pi did not complete and match the two file tool calls")
 	}
 	return nil

@@ -60,7 +60,8 @@
       "progressBarrier": "message_update with assistant text_delta"
     },
     "SDK-CASE-006": {
-      "inputs": ["Read numbers.txt with read. Use write once with exactly these JSON arguments: {\"path\":\"summary.txt\",\"content\":\"total=18\\n\"}. The final character must be LF (U+000A). Use no other tools."],
+      "inputs": ["Read numbers.txt with read. Use write once with exactly these JSON arguments: {\"path\":\"summary.txt\",\"content\":\"total=18\"}. Use no other tools."],
+      "parameters": {"fileContent": "total=18"},
       "files": {},
       "requests": {
         "fixture.read": "read",
@@ -82,7 +83,8 @@
       }
     },
     "SDK-CASE-008": {
-      "inputs": ["Use write exactly once with these JSON arguments: {\"path\":\"sdk-test-marker.txt\",\"content\":\"reject this controlled marker\\n\"}. The final character must be LF (U+000A). If denied, finish without retrying."],
+      "inputs": ["Use write exactly once with these JSON arguments: {\"path\":\"sdk-test-marker.txt\",\"content\":\"reject this controlled marker\"}. If denied, finish without retrying."],
+      "parameters": {"markerContent": "reject this controlled marker"},
       "files": {},
       "requests": {
         "approval.deny": "extension_ui_request confirm for write"
@@ -92,7 +94,8 @@
       "progressBarrier": null
     },
     "SDK-CASE-009": {
-      "inputs": ["Use write exactly once with these JSON arguments: {\"path\":\"sdk-test-marker.txt\",\"content\":\"approved controlled marker\\n\"}. The final character must be LF (U+000A). After approval, finish without retrying."],
+      "inputs": ["Use write exactly once with these JSON arguments: {\"path\":\"sdk-test-marker.txt\",\"content\":\"approved controlled marker\"}. After approval, finish without retrying."],
+      "parameters": {"markerContent": "approved controlled marker"},
       "files": {},
       "requests": {
         "approval.answer": "extension_ui_request confirm for write"

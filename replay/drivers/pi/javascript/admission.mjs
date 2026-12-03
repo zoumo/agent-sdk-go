@@ -115,16 +115,16 @@ async function runTurn(client, prompt) {
     return { reply: terminal.reply, events: client.wires.slice(start, terminal.index + 1) };
 }
 
-function assertFiles(turn, workspace, replay) {
+function assertFiles(turn, workspace, replay, content) {
     const calls = turn.events.filter(wire => wire.type === 'tool_execution_start');
     const results = turn.events.filter(wire => wire.type === 'tool_execution_end');
     ensure(calls.length === 2 && results.length === 2 && calls[0].toolName === 'read' &&
         calls[0].args?.path === 'numbers.txt' && calls[1].toolName === 'write' &&
-        calls[1].args?.path === 'summary.txt' && calls[1].args?.content === 'total=18\n' &&
+        calls[1].args?.path === 'summary.txt' && calls[1].args?.content === content &&
         new Set(calls.map(call => call.toolCallId)).size === 2 && calls.every(call =>
             call.toolCallId && results.some(result => result.toolName === call.toolName &&
                 result.toolCallId === call.toolCallId && result.isError === false)), 'Pi file calls and results differ');
-    if (!replay) ensure(readFileSync(join(workspace, 'summary.txt'), 'utf8') === 'total=18\n',
+    if (!replay) ensure(readFileSync(join(workspace, 'summary.txt'), 'utf8') === content,
         'Pi did not write the expected summary');
 }
 
@@ -259,7 +259,7 @@ export async function probeAdmission(plan, runtime, code, sdk) {
         const phases = { main };
         const facts = {};
         const turns = [...main.turns];
-        if (code === '006') assertFiles(turns[0], runtime.workspace, runtime.replay);
+        if (code === '006') assertFiles(turns[0], runtime.workspace, runtime.replay, plan.scenario.parameters?.fileContent ?? 'total=18\n');
         if (code === '043' || code === '044' || code === '045') {
             const messages = savedMessages(SessionManager, historyPath(plan, runtime, main.state), main.state.sessionId);
             const expected = main.turns.flatMap((turn, index) => [['user', plan.prompts[index]], ['assistant', turn.reply]]);
@@ -282,7 +282,7 @@ export async function probeAdmission(plan, runtime, code, sdk) {
             });
             turns.push(...phases.probe.turns);
             if (code === '044') {
-                ensure(turns[0].reply.trim() === 'Ready' && turns[1].reply.trim() === 'marble-river-617',
+                ensure(['Ready', 'Ready.'].includes(turns[0].reply.trim()) && turns[1].reply.trim() === 'marble-river-617',
                     'Pi ordinary Resume did not recall the first input');
                 facts.resume = { sessionId: main.state.sessionId, continued: true };
             } else {

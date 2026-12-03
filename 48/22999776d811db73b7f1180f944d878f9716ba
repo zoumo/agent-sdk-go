@@ -1,0 +1,122 @@
+replay/drivers/claude/typescript/src/sdk.ts
+  s_aa0b6d3d95912e::t_fdc8432812926e 32,63,66,68,79-84,88
+  s_aa0b6d3d95912e::t_1e6c4bae2e5078 5,85-87
+  s_aa0b6d3d95912e::t_61bbd1f65bb36a 89
+client/claude/types/options.go
+  s_aa0b6d3d95912e::t_9adbd5ea817618 21-25
+client/claude/client.go
+  s_aa0b6d3d95912e::t_e2966d34a122ba 158-160
+  s_aa0b6d3d95912e::t_c585ea2612122c 23
+tests/simulation/driver/main.go
+  s_aa0b6d3d95912e::t_3f93fe30ec78ed 106,108-110
+  s_aa0b6d3d95912e::t_fe1275e7ecba38 107
+  s_aa0b6d3d95912e::t_cca0026f0c3e84 22-23
+  s_aa0b6d3d95912e::t_c99122596fafd2 21,24-28
+  s_aa0b6d3d95912e::t_2ebfa0b06d73ba 104-105
+replay/internal/record/claude_mcp_fixture.cjs
+  s_aa0b6d3d95912e::t_b1f41b6829cb25 1-79
+replay/drivers/claude/typescript/src/cli.ts
+  s_aa0b6d3d95912e::t_d4638bad9f2de1 5,43-44
+replay/internal/corpus/package_admission.go
+  s_aa0b6d3d95912e::t_8c008b780350d5 219-222
+client/claude/tests/simulation/flow_test.go
+  s_aa0b6d3d95912e::t_1b83cae75d6c76 56-70,72,74-76,78-105
+  s_aa0b6d3d95912e::t_7b986d609e5879 71,73,77
+replay/drivers/claude/typescript/src/interaction-wire.ts
+  s_aa0b6d3d95912e::t_e407df7cec3194 37-54
+client/claude/tests/simulation/admission.go
+  s_aa0b6d3d95912e::t_2f26ab56c0c000 1-25,27-31,38-134,137-139,142,146-395
+  s_aa0b6d3d95912e::t_516b3ac9759013 26,32-37
+  s_aa0b6d3d95912e::t_9c132017fbf7a0 135-136,140-141,143-145
+replay/internal/record/claude_mcp_fixture_test.go
+  s_aa0b6d3d95912e::t_783dcbe86e3258 1-53,57-63
+  s_aa0b6d3d95912e::t_6e827c6671da08 54-56
+client/claude/tests/simulation/flow.go
+  s_aa0b6d3d95912e::t_7b986d609e5879 42-45,56
+  s_aa0b6d3d95912e::t_2b7637e574c919 54-55,57-59,303,332-346,369-373,595-598
+replay/internal/record/claude_mcp_fixture.go
+  s_aa0b6d3d95912e::t_b1f41b6829cb25 1-45,47-106
+  s_aa0b6d3d95912e::t_6bbcd9602da632 46
+client/claude/tests/simulation/admission_test.go
+  s_aa0b6d3d95912e::t_9a12ce2f5753c7 1-4,6-10,12-20,91-148,155-199
+  s_aa0b6d3d95912e::t_89cf7e9987f3da 5,11,21-23,25-26,62-76,78-86,90
+  s_aa0b6d3d95912e::t_bb533c0f77bdeb 34,36
+  s_aa0b6d3d95912e::t_32c40766a8273b 24,27-33,35,37-41,48-61,77,87-89
+  s_aa0b6d3d95912e::t_7f7922ff3fd782 149-154
+  s_aa0b6d3d95912e::t_9453f629046453 42-47
+replay/internal/corpus/sdk_identity.go
+  s_aa0b6d3d95912e::t_74c0aeb8958f0e 51-55
+replay/internal/catalog/catalog_test.go
+  s_aa0b6d3d95912e::t_b67725b2e61e78 82-97
+replay/drivers/claude/typescript/src/interactions.ts
+  s_aa0b6d3d95912e::t_495af9868aad88 348-350
+  s_aa0b6d3d95912e::t_b67725b2e61e78 117
+  s_aa0b6d3d95912e::t_1af1490680e3f0 9,115-116,143-144,149-151,311,344-347,351-353,428,467-472
+replay/internal/corpus/corpus.go
+  s_aa0b6d3d95912e::t_74c0aeb8958f0e 347
+replay/data/builtin/manifest.json
+  s_0bed076d2fde10::t_b95460dfe24098 17,6239,6350,6458,6566,6674,6785,6899,7012,7125,7238,7351,7463,7581,7696,7815,7938,8069,8195,8330,8439,8553,8665,8775,8886,9003,9117,9252,9358,9465,9584,9729,9903,10021,10132,10243
+client/claude/tests/simulation/admission_native.go
+  s_aa0b6d3d95912e::t_7f7922ff3fd782 127-128,134,147,152-153,156-162,166,171,175
+  s_aa0b6d3d95912e::t_2709519d0850e5 1-126,129-133,135-146,148-151,154-155,163-165,167-170,172-174,176-224
+replay/internal/corpus/existing_children.go
+  s_aa0b6d3d95912e::t_6d774fefd69eb9 124
+tests/simulation/material.go
+  s_aa0b6d3d95912e::t_8c008b780350d5 662-681,763
+  s_aa0b6d3d95912e::t_74c0aeb8958f0e 739-744,759-762
+replay/internal/corpus/claude_admission.go
+  s_aa0b6d3d95912e::t_6d774fefd69eb9 43,107
+  s_aa0b6d3d95912e::t_8c008b780350d5 65
+  s_aa0b6d3d95912e::t_83224655bfb3aa 1-42,44-64,66-106,108-116
+replay/drivers/claude/typescript/src/admission.ts
+  s_aa0b6d3d95912e::t_90eb5604b9d4bc 155
+  s_aa0b6d3d95912e::t_b04a7c96b3c516 194-196,200,207-208,227-228
+  s_aa0b6d3d95912e::t_2c08415dc14f19 1-154,156-193,197-199,201-206,209-226,229-232
+tests/simulation/driver/claude_core_stop.go
+  s_aa0b6d3d95912e::t_cca0026f0c3e84 81,87,93-99
+  s_aa0b6d3d95912e::t_c99122596fafd2 1-14,16-40,45-80,82-86,88-92,100-117,119-135
+  s_aa0b6d3d95912e::t_e41f97d0544ee8 15,41-44
+  s_aa0b6d3d95912e::t_c6a1425fe37013 118
+replay/drivers/claude/typescript/test/interaction-peer.mjs
+  s_aa0b6d3d95912e::t_04323498164208 2,7,11-16,53,146,163-169,184-198,245-248,369-370,372-375,381-383,385-402
+replay/data/scenarios/bindings/claude.json
+  s_aa0b6d3d95912e::t_b67725b2e61e78 53-59
+replay/drivers/claude/typescript/test/interactions.test.mjs
+  s_aa0b6d3d95912e::t_b67725b2e61e78 26-28
+  s_aa0b6d3d95912e::t_1d374acbab2268 32-33,55,58,69-70,72,97-100,223-248
+replay/internal/record/record.go
+  s_aa0b6d3d95912e::t_8c008b780350d5 81,84,86-92,94-99,152-155
+  s_aa0b6d3d95912e::t_e6fcb1e372abcc 93
+replay/internal/corpus/sdk_identity_test.go
+  s_aa0b6d3d95912e::t_e6fcb1e372abcc 22-23
+replay/internal/corpus/material_core.go
+  s_aa0b6d3d95912e::t_e6fcb1e372abcc 121-127
+agent/claude/config.go
+  s_aa0b6d3d95912e::t_e2966d34a122ba 51-54
+replay/internal/native/prepare_claude.go
+  s_aa0b6d3d95912e::t_74c0aeb8958f0e 24-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4822999776d811db73b7f1180f944d878f9716ba",
+  "prompts": {},
+  "sessions": {
+    "s_0bed076d2fde10": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23a29-e424-7e10-921a-65388958d454",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_aa0b6d3d95912e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23a3e-b99e-7182-abf8-a537e34942ac",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    }
+  }
+}

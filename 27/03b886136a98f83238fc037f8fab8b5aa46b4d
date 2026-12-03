@@ -1,0 +1,19 @@
+replay/internal/lifecycle/prepare.go
+  s_aa0b6d3d95912e::t_2d7550aaf7bc5d 154-155
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2703b886136a98f83238fc037f8fab8b5aa46b4d",
+  "prompts": {},
+  "sessions": {
+    "s_aa0b6d3d95912e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23a3e-b99e-7182-abf8-a537e34942ac",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

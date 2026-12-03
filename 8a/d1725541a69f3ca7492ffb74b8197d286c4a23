@@ -1,0 +1,109 @@
+replay/internal/catalogview/coverage.go
+  s_88ab55dcc90b01::t_003ff3cfc90380 1-237
+replay/README.md
+  s_88ab55dcc90b01::t_003ff3cfc90380 9,49-66,85
+replay/internal/official/behavior.go
+  s_88ab55dcc90b01::t_003ff3cfc90380 52-53
+replay/internal/catalog/behavior_pi_test.go
+  s_88ab55dcc90b01::t_003ff3cfc90380 1-33
+replay/drivers/pi/javascript/cli.mjs
+  s_88ab55dcc90b01::t_003ff3cfc90380 120-130
+client/pi/tests/simulation/continuation.go
+  s_88ab55dcc90b01::t_003ff3cfc90380 16,55-56,59-61,73,117-118
+replay/internal/catalog/behavior_pi.go
+  s_88ab55dcc90b01::t_003ff3cfc90380 1-71
+replay/internal/official/verify.go
+  s_88ab55dcc90b01::t_003ff3cfc90380 248-250,270-271
+tests/simulation/behavior_pi_test.go
+  s_88ab55dcc90b01::t_003ff3cfc90380 1-37
+replay/data/scenarios/bindings/pi.json
+  s_88ab55dcc90b01::t_003ff3cfc90380 128-131,433-439,453-459,474-480,495-501,515-521
+tests/simulation/behavior_pi.go
+  s_88ab55dcc90b01::t_003ff3cfc90380 1-52
+client/pi/tests/simulation/base_turn.go
+  s_88ab55dcc90b01::t_003ff3cfc90380 11,127-129
+tests/simulation/report.go
+  s_88ab55dcc90b01::t_003ff3cfc90380 8,13-14,20,30,60
+client/pi/tests/simulation/official_extension.go
+  s_88ab55dcc90b01::t_003ff3cfc90380 11,106,109-118,147,198,200,241,246-258
+replay/internal/catalogview/view_test.go
+  s_88ab55dcc90b01::t_003ff3cfc90380 1-144
+replay/drivers/pi/javascript/extension.mjs
+  s_88ab55dcc90b01::t_003ff3cfc90380 161-165,173
+internal/testsupport/pi/behavior/assertions.go
+  s_88ab55dcc90b01::t_003ff3cfc90380 1-17
+client/pi/tests/simulation/base_history.go
+  s_88ab55dcc90b01::t_003ff3cfc90380 8,14,18-25,28,36,39,41,64-70,92-113
+tests/simulation/README.md
+  s_88ab55dcc90b01::t_003ff3cfc90380 62-75
+replay/drivers/pi/javascript/admission.mjs
+  s_88ab55dcc90b01::t_003ff3cfc90380 127-129,132,225,266-267,276,290-291,294-297
+mise-tasks/replay/check/source
+  s_88ab55dcc90b01::t_003ff3cfc90380 5
+replay/internal/command/command.go
+  s_88ab55dcc90b01::t_003ff3cfc90380 17,59,100-122
+  s_88ab55dcc90b01::t_c8bef2e30a3c48 123-125
+agent/pi/tests/simulation/extension_interaction.go
+  s_88ab55dcc90b01::t_003ff3cfc90380 48-56
+client/pi/tests/simulation/base.go
+  s_88ab55dcc90b01::t_003ff3cfc90380 16,40,60-66,70-71,73-76,78-80,83-103,105-106,108-109,118-148,164-171,211-213,252-253,264-277,305,323,349
+README.md
+  s_88ab55dcc90b01::t_003ff3cfc90380 12
+replay/docs/development.md
+  s_88ab55dcc90b01::t_003ff3cfc90380 85-95
+replay/internal/official/behavior_pi_test.go
+  s_88ab55dcc90b01::t_003ff3cfc90380 1-47
+replay/internal/official/behavior_pi.go
+  s_88ab55dcc90b01::t_003ff3cfc90380 1-88
+tests/simulation/coverage_assertions.go
+  s_88ab55dcc90b01::t_003ff3cfc90380 70
+tests/simulation/driver/request.go
+  s_88ab55dcc90b01::t_003ff3cfc90380 89
+tests/simulation/driver/pi_admission.go
+  s_88ab55dcc90b01::t_003ff3cfc90380 19-21,27,37,89,95-100,171-173,208-210,215,260-262,266-269,279-281,362-373,389-391,400,402,404-408,521-532,534-541
+replay/internal/catalogview/view.go
+  s_88ab55dcc90b01::t_003ff3cfc90380 1-230
+agent/pi/tests/simulation/behavior.go
+  s_88ab55dcc90b01::t_003ff3cfc90380 1-37
+tests/simulation/driver/pi_admission_tools.go
+  s_88ab55dcc90b01::t_003ff3cfc90380 11,43-51,61-65,68,152-154,183-198
+  s_88ab55dcc90b01::t_124266549feb5f 199-200
+replay/drivers/pi/javascript/base.mjs
+  s_88ab55dcc90b01::t_003ff3cfc90380 146
+tests/simulation/pi_admission_test.go
+  s_88ab55dcc90b01::t_003ff3cfc90380 66
+scripts/test-replay.sh
+  s_88ab55dcc90b01::t_003ff3cfc90380 60
+replay/docs/behavior-catalog.md
+  s_88ab55dcc90b01::t_003ff3cfc90380 1-1760
+replay/data/behavior/catalog.json
+  s_88ab55dcc90b01::t_003ff3cfc90380 66
+client/pi/tests/simulation/behavior.go
+  s_88ab55dcc90b01::t_003ff3cfc90380 1-44
+replay/internal/catalog/behavior.go
+  s_88ab55dcc90b01::t_003ff3cfc90380 39-42,108,152-153,307-308,310-311
+internal/simulationreport/identity.go
+  s_88ab55dcc90b01::t_003ff3cfc90380 1-42
+replay/internal/catalog/behavior_plan.go
+  s_88ab55dcc90b01::t_003ff3cfc90380 92-94
+replay/drivers/pi/javascript/continuation.mjs
+  s_88ab55dcc90b01::t_003ff3cfc90380 17-18,31-32
+tests/simulation/coverage.go
+  s_88ab55dcc90b01::t_003ff3cfc90380 200
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8ad1725541a69f3ca7492ffb74b8197d286c4a23",
+  "prompts": {},
+  "sessions": {
+    "s_88ab55dcc90b01": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23b6f-4611-7540-9967-7fd4c7472ff7",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

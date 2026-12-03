@@ -1,0 +1,28 @@
+agent/claude/core.go
+  s_8e1fc0609a9e55::t_38daf116692345 163-165,284
+agent/claude/resume_system_prompt_test.go
+  s_8e1fc0609a9e55::t_38daf116692345 6,56,60-61,68,71,102-109
+client/claude/options.go
+  s_8e1fc0609a9e55::t_38daf116692345 20,53
+client/claude/client.go
+  s_8e1fc0609a9e55::t_38daf116692345 51-53,1186-1191
+  s_8e1fc0609a9e55::t_be166967190bd7 1192
+client/claude/types/options.go
+  s_8e1fc0609a9e55::t_38daf116692345 78-80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "28218e94acd19e27ee219b1c99bfd8cc7ea8a5a1",
+  "prompts": {},
+  "sessions": {
+    "s_8e1fc0609a9e55": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23c32-b095-7672-b81d-d93367a537f5",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

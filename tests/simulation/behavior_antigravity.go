@@ -11,6 +11,10 @@ import (
 	"github.com/zoumo/agent-sdk-go/replay"
 )
 
+func init() {
+	registerBehaviorObserver("antigravity", antigravityBehaviorAssertions)
+}
+
 func antigravityBehaviorAssertions(selected replay.BehaviorSelection, run runResult) ([]replay.BehaviorAssertion, error) {
 	file, err := os.Open(filepath.Join(run.Output, "sdk", "deliveries.jsonl"))
 	if err != nil {

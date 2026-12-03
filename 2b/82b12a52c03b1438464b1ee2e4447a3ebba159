@@ -1,0 +1,26 @@
+tests/simulation/driver/pi_admission.go
+  s_44b1b73ce43ae8::t_94750373d1f92a 537
+replay/internal/catalog/behavior_pi.go
+  s_44b1b73ce43ae8::t_94750373d1f92a 45,72-73
+  s_44b1b73ce43ae8::t_9b0f51e4b5e5af 13,19-26
+client/pi/tests/simulation/base.go
+  s_44b1b73ce43ae8::t_94750373d1f92a 112-120
+replay/internal/catalog/behavior_pi_test.go
+  s_44b1b73ce43ae8::t_811cf6d5a39f8c 11,32-37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2b82b12a52c03b1438464b1ee2e4447a3ebba159",
+  "prompts": {},
+  "sessions": {
+    "s_44b1b73ce43ae8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23b6f-5ec9-7bb3-838b-b26d6d938cfc",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

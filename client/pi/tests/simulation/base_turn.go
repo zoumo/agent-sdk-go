@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/zoumo/agent-sdk-go/client/pi"
+	piproof "github.com/zoumo/agent-sdk-go/internal/testsupport/pi/behavior"
 )
 
 type baseTurn struct {
@@ -123,6 +124,9 @@ func (f *baseFlow) actOnProgress(turn *baseTurn) error {
 		turn.Disposition = got.Disposition
 		return err
 	case "024":
+		if err := piproof.Record(f.output, "active-request", "assistant text progress preceded set_model during the active turn"); err != nil {
+			return err
+		}
 		return f.changeModel()
 	case "030":
 		return f.session.Abort(f.ctx)

@@ -301,6 +301,9 @@ func bindExecution(
 		if material, exists := materials[provider][old.ID]; exists {
 			effective.BaselineMaterial = &material
 		}
+		if provider == "pi" {
+			bindPiBehavior(old.ID, run, &effective)
+		}
 		run.Bindings[provider] = effective
 	}
 	return nil

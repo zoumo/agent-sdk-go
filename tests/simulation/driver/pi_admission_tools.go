@@ -149,7 +149,9 @@ func (t *piTurn) files(content string) error {
 	if len(t.calls) != 2 || len(t.results) != 2 || !t.matched(0, "read", agent.ToolProviderAgent, "completed") ||
 		!t.matched(1, "write", agent.ToolProviderAgent, "completed") || t.calls[0].ID == t.calls[1].ID ||
 		!toolInput(t.calls[0], map[string]string{"path": "numbers.txt"}) ||
-		!toolInput(t.calls[1], map[string]string{"path": "summary.txt", "content": content}) {
+		!toolInput(t.calls[1], map[string]string{"path": "summary.txt", "content": content}) ||
+		strings.TrimSpace(piToolResultText(t.results[0])) != "7\n11" ||
+		strings.TrimSpace(piToolResultText(t.results[1])) != "Successfully wrote to summary.txt" {
 		return errors.New("pi: did not complete and match the two file tool calls")
 	}
 	return nil

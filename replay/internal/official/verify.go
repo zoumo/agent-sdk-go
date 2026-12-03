@@ -235,9 +235,12 @@ func Verify(ctx context.Context, o VerifyOptions) (runErr error) {
 			inspectErr = errors.Join(inspectErr, activity.RestoreMockRoute())
 			if errors.Join(priorErr, inspectErr) == nil && len(refs) > 0 {
 				executionID := tool.Str(refs[0]["executionId"])
-				assertions, err := mcpAssertions(selected, report, executionID)
+				assertions, err := officialBehaviorAssertions(selected, report, executionID)
 				if len(assertions) > 0 {
 					evidence["behaviorAssertions"] = assertions
+				}
+				if selected != nil && selected.Provider == "pi" && selected.Case == "session.stop-core" {
+					evidence["behaviorError"] = "Pi's official RPC client can verify native session and process closure. Core.Stop is checked by the Go SDK simulation."
 				}
 				inspectErr = errors.Join(inspectErr, err)
 			}
@@ -258,7 +261,7 @@ func Verify(ctx context.Context, o VerifyOptions) (runErr error) {
 	evidence["completedAt"] = time.Now().UTC().Format(time.RFC3339Nano)
 	if runErr == nil {
 		evidence["status"] = "passed"
-		if evidence["behaviorAssertions"] != nil {
+		if assertions, ok := evidence["behaviorAssertions"].([]catalog.BehaviorAssertion); ok && selected != nil && len(assertions) == len(selected.Assertions) {
 			evidence["behaviorStatus"] = "passed"
 		}
 	} else {

@@ -63,7 +63,7 @@ func TestPiAdmissionReplaysControlledConnections(t *testing.T) {
 				main.toolStart("read", "read", map[string]any{"path": "numbers.txt"})
 				main.toolEnd("read", "read", "7\n11", false)
 				main.toolStart("write", "write", map[string]any{"path": "summary.txt", "content": "total=18\n"})
-				main.toolEnd("write", "write", "Summary written", false)
+				main.toolEnd("write", "write", "Successfully wrote to summary.txt", false)
 				main.finish(tc.replies[0])
 			case approval:
 				main.prompt(tc.prompts[0], "started")

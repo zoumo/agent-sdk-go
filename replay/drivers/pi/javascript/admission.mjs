@@ -124,8 +124,12 @@ function assertFiles(turn, workspace, replay, content) {
         new Set(calls.map(call => call.toolCallId)).size === 2 && calls.every(call =>
             call.toolCallId && results.some(result => result.toolName === call.toolName &&
                 result.toolCallId === call.toolCallId && result.isError === false)), 'Pi file calls and results differ');
+    const output = call => text(results.find(result => call.toolCallId === result.toolCallId).result?.content).trim();
+    ensure(output(calls[0]) === '7\n11' && output(calls[1]) === 'Successfully wrote to summary.txt',
+        'Pi file tool results differ from the expected read and write output');
     if (!replay) ensure(readFileSync(join(workspace, 'summary.txt'), 'utf8') === content,
         'Pi did not write the expected summary');
+    return { calls: calls.map(call => call.toolCallId), results: results.map(result => result.toolCallId) };
 }
 
 function historyPath(plan, runtime, state) {
@@ -218,7 +222,7 @@ function assertMCP(turn, prompt, fixture, transport) {
         'Pi did not use the external MCP result');
     if (fixture) ensure(token === fixture.token && isDeepStrictEqual(readJSON(fixture.audit), { transport, token }),
         'the selected MCP server did not return the observed token');
-    return { transport, tool: mcpTool, token };
+    return { transport, tool: mcpTool, call: external[0].toolCallId, token };
 }
 
 export async function probeAdmission(plan, runtime, code, sdk) {
@@ -259,7 +263,8 @@ export async function probeAdmission(plan, runtime, code, sdk) {
         const phases = { main };
         const facts = {};
         const turns = [...main.turns];
-        if (code === '006') assertFiles(turns[0], runtime.workspace, runtime.replay, plan.scenario.parameters?.fileContent ?? 'total=18\n');
+        if (code === '005') facts.activeInput = { text: main.sent, afterProgress: true };
+        if (code === '006') facts.files = assertFiles(turns[0], runtime.workspace, runtime.replay, plan.scenario.parameters?.fileContent ?? 'total=18\n');
         if (code === '043' || code === '044' || code === '045') {
             const messages = savedMessages(SessionManager, historyPath(plan, runtime, main.state), main.state.sessionId);
             const expected = main.turns.flatMap((turn, index) => [['user', plan.prompts[index]], ['assistant', turn.reply]]);
@@ -268,7 +273,7 @@ export async function probeAdmission(plan, runtime, code, sdk) {
             if (code === '043') {
                 ensure(turns.every((turn, index) => turn.reply.trim() === ['quartz', 'indigo'][index]),
                     'Pi saved replies differ from the two stimuli');
-                facts.savedHistory = { sessionId: main.state.sessionId, messages };
+                facts.savedHistory = { sessionId: main.state.sessionId, messages, readAfterClose: true };
             }
         }
         if (code === '044' || code === '045') {
@@ -282,13 +287,14 @@ export async function probeAdmission(plan, runtime, code, sdk) {
             });
             turns.push(...phases.probe.turns);
             if (code === '044') {
-                ensure(['Ready', 'Ready.'].includes(turns[0].reply.trim()) && turns[1].reply.trim() === 'marble-river-617',
-                    'Pi ordinary Resume did not recall the first input');
+                ensure(['Ready', 'Ready.'].includes(turns[0].reply.trim()) && turns[1].reply.trim() === 'marble-river-617'
+                    && !plan.prompts[1].includes('marble-river-617'), 'Pi ordinary Resume did not independently recall the first input');
                 facts.resume = { sessionId: main.state.sessionId, continued: true };
             } else {
-                ensure(turns[0].reply.trim() === 'CEDAR_OPEN_045' && turns[1].reply.trim() === 'WILLOW_RESUME_045',
-                    'Pi did not follow the appended instruction for each phase');
-                facts.additionalSystemPrompt = { open: turns[0].reply.trim(), resume: turns[1].reply.trim() };
+                ensure(turns[0].reply.trim() === 'CEDAR_OPEN_045' && turns[1].reply.trim() === 'WILLOW_RESUME_045'
+                    && !plan.prompts[0].includes('CEDAR_OPEN_045') && !plan.prompts[1].includes('WILLOW_RESUME_045'),
+                    'Pi did not independently follow the appended instruction for each phase');
+                facts.additionalSystemPrompt = { open: turns[0].reply.trim(), resume: turns[1].reply.trim(), sessionId: main.state.sessionId };
             }
         }
         if (transport) facts.mcp = assertMCP(turns[0], plan.prompts[0], fixture, transport);

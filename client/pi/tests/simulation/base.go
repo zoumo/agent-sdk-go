@@ -121,6 +121,9 @@ func (f *baseFlow) accept(run *mocktest.Run) error {
 	if err := f.run(state); err != nil {
 		return err
 	}
+	if f.code == "036" {
+		return f.checkSavedWindows(run, state.SessionFile)
+	}
 	if f.code != "031" && f.code != "033" {
 		return nil
 	}
@@ -142,6 +145,7 @@ type baseFlow struct {
 	plan    basePlan
 	code    string
 	output  *json.Encoder
+	windows []pi.Entry
 }
 
 func (f *baseFlow) run(initial pi.State) error {
@@ -245,8 +249,8 @@ func (f *baseFlow) changeModel() error {
 	}
 	if err := f.session.SetModel(f.ctx, provider, model); err != nil {
 		var rejected *pi.CommandError
-		if f.code == "024" && errors.As(err, &rejected) {
-			return f.output.Encode(map[string]string{"requested": f.plan.Model, "outcome": "rejected"})
+		if f.code == "024" && errors.As(err, &rejected) && rejected.Message != "" {
+			return piproof.Record(f.output, "outcome", "native set_model rejected "+f.plan.Model+": "+rejected.Message)
 		}
 		return err
 	}
@@ -265,7 +269,7 @@ func (f *baseFlow) changeModel() error {
 		where = "between-turns"
 	}
 	if f.code == "024" {
-		return nil
+		return piproof.Record(f.output, "outcome", "native set_model accepted and get_state showed "+f.plan.Model+" while the original turn was active")
 	}
 	if err := piproof.Record(f.output, where, "set_model succeeded and get_state confirmed "+f.plan.Model); err != nil {
 		return err
@@ -316,6 +320,7 @@ func (f *baseFlow) entries(cursor string) (string, error) {
 		}
 		ids = append(ids, entry.ID)
 	}
+	f.windows = append(f.windows, page.Entries...)
 	return *page.LeafID, f.output.Encode(map[string]any{"since": cursor, "entries": ids})
 }
 
@@ -341,5 +346,5 @@ func (f *baseFlow) checkSessionViews(cursor string) error {
 		len(messages) < 4 || stats.SessionID != f.session.ID() || stats.UserMessages < 2 {
 		return errors.New("pi: current session views did not agree with the native cursor")
 	}
-	return nil
+	return piproof.Record(f.output, "end", "get_entries returned an empty page at "+cursor+" and the tree pointed to the same leaf")
 }

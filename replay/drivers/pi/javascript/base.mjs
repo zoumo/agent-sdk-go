@@ -143,7 +143,7 @@ try {
             await client.setThinkingLevel(targetEffort);
             const effective = (await client.getState()).thinkingLevel;
             ensure(effective === targetEffort, 'Pi did not read back the requested effort');
-            observed.configuration.push({ requested: targetEffort, outcome: 'accepted', observed: effective });
+            observed.configuration.push({ previous: effort, requested: targetEffort, outcome: 'accepted', observed: effective });
         }
         const result = await runTurn(prompt, index === 0 && images ? images : undefined);
         if (code === '021' || code === '022' || code === '023') {

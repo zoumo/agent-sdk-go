@@ -8,6 +8,11 @@ import (
 
 func (f *baseFlow) observeTurn(index int, turn baseTurn) error {
 	switch f.code {
+	case "002":
+		if err := piproof.Record(f.output, "native-content", "the native prompt carried the blue PNG image"); err != nil {
+			return err
+		}
+		return piproof.Record(f.output, "content-result", "the assistant identified blue from the image")
 	case "005":
 		if err := piproof.Record(f.output, "progress-before-send", "assistant text delta was observed before Steer"); err != nil {
 			return err
@@ -21,6 +26,8 @@ func (f *baseFlow) observeTurn(index int, turn baseTurn) error {
 		if index == 1 {
 			return piproof.Record(f.output, "turn-results", "first turn used "+f.plan.InitialModel+"; second turn used "+f.plan.Model)
 		}
+	case "024":
+		return piproof.Record(f.output, "current-result", "the original turn settled in native session "+f.session.ID()+" with model "+turn.Provider+"/"+turn.Model)
 	case "027":
 		effort := f.plan.Scenario.Parameters
 		if index == 0 {

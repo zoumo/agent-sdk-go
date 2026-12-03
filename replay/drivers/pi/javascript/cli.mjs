@@ -117,6 +117,17 @@ async function execute(request) {
                 requireExtensionWire(frames, observed, evidence.receipt, runtime.replay);
             } else {
                 requireWire(code, frames, observed, images);
+                if (code === '021' || code === '027') {
+                    const args = readJSON(join(evidence.raw, 'manifest.json')).native?.args ?? [];
+                    const modelIndex = args.indexOf('--model');
+                    const effortIndex = args.indexOf('--thinking');
+                    const model = modelIndex === -1 ? undefined : args[modelIndex + 1];
+                    const effort = effortIndex === -1 ? undefined : args[effortIndex + 1];
+                    if (model !== plan.model || (code === '027' && effort !== plan.scenario.parameters?.effort)) {
+                        throw new Error('Pi launch did not carry the requested model or effort');
+                    }
+                    report.launchConfiguration = { model, effort };
+                }
             }
             if (code === '031') {
                 const receipt = evidence.receipt;

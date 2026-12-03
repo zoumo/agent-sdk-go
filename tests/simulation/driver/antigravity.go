@@ -87,7 +87,16 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 				return nil, err
 			}
 			executionID = run.Start.ExecutionID
-			client, err = native.Attach(run.Writer, run.Reader, options.ConnectionOptions)
+			input := run.Writer
+			if connection == "probe" && plan.CaseID == "SDK-CASE-043" {
+				input = antigravityHistoryReplayInput{
+					WriteCloser: run.Writer,
+					consumed:    run.FullConsumption(),
+					done:        run.Done(),
+					canceled:    ctx.Done(),
+				}
+			}
+			client, err = native.Attach(input, run.Reader, options.ConnectionOptions)
 			return client, err
 		},
 	})

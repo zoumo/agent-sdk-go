@@ -7,8 +7,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-
-	"github.com/zoumo/agent-sdk-go/replay"
 )
 
 func TestVerifyCurrentEvidenceAndAdmissionRetry(t *testing.T) {
@@ -117,12 +115,9 @@ func TestVerifyPrerequisitesBeforeExecution(t *testing.T) {
 			case "wrong-binding":
 				obj(plan["scenario"])["prompts"] = []string{"altered prompt"}
 			case "unsupported":
-				source := filepath.Join(root, "unsupported-source")
-				_, err := replay.Prepare(replay.PrepareOptions{
-					FixtureDir: source, Agent: "codex", BaselineCase: "SDK-CASE-003",
-				})
-				require.NoError(t, err)
-				plan = readJSON(t, filepath.Join(source, "source", "plan.json"))
+				delete(plan, "behavior")
+				plan["caseId"] = "SDK-CASE-003"
+				plan["driverProfile"] = "structured-input"
 			}
 			writeJSON(t, planPath, plan)
 			manifest["planSHA256"] = digestFile(t, planPath)

@@ -1,0 +1,56 @@
+replay/data/codex/SDK-US-003/SDK-CASE-062/4432203159887988eacc006c/material.json
+  s_f0126e0d27d44a::t_bf6610cc45594b 1-16
+replay/data/codex/SDK-US-003/SDK-CASE-062/4432203159887988eacc006c/report.json
+  s_f0126e0d27d44a::t_bf6610cc45594b 1-11
+replay/data/codex/SDK-US-003/SDK-CASE-062/4432203159887988eacc006c/source-plan.json
+  s_f0126e0d27d44a::t_bf6610cc45594b 1-57
+replay/internal/catalog/behavior_claude.go
+  s_f0126e0d27d44a::t_39be2659449ba1 19-23
+replay/internal/lifecycle/material.go
+  s_f0126e0d27d44a::t_a58d039774731a 87
+tests/simulation/coverage.go
+  s_f0126e0d27d44a::t_a58d039774731a 254
+replay/data/codex/SDK-US-003/SDK-CASE-062/4432203159887988eacc006c/manifest.json
+  s_f0126e0d27d44a::t_bf6610cc45594b 1-47
+replay/data/codex/SDK-US-003/SDK-CASE-062/4432203159887988eacc006c/raw/manifest.json
+  s_f0126e0d27d44a::t_bf6610cc45594b 1-34
+replay/data/codex/SDK-US-003/SDK-CASE-062/4432203159887988eacc006c/raw/raw.jsonl
+  s_f0126e0d27d44a::t_bf6610cc45594b 1-60
+replay/data/codex/SDK-US-003/SDK-CASE-062/4432203159887988eacc006c/origin/main.json
+  s_f0126e0d27d44a::t_bf6610cc45594b 1-10
+replay/data/codex/SDK-US-003/SDK-CASE-062/4432203159887988eacc006c/official-origin.json
+  s_f0126e0d27d44a::t_bf6610cc45594b 1-12
+replay/data/codex/SDK-US-003/SDK-CASE-062/4432203159887988eacc006c/raw/transport.json
+  s_f0126e0d27d44a::t_bf6610cc45594b 1-15
+replay/data/codex/SDK-US-003/SDK-CASE-062/4432203159887988eacc006c/plan.json
+  s_f0126e0d27d44a::t_bf6610cc45594b 1-77
+replay/internal/catalog/behavior_selection_test.go
+  s_f0126e0d27d44a::t_7ba9cc7ccedddb 4,6-7,19-42
+  s_bef17f9902ea3a::t_a8394b3d712ec8 43
+replay/data/index.json
+  s_f0126e0d27d44a::t_90047da5545dfc 3698-3699,3701-3707,3709-3712,3714-3715
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a57b169e41b4bb529ee2821cc24736242066498a",
+  "prompts": {},
+  "sessions": {
+    "s_bef17f9902ea3a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23c81-ea41-7951-96b8-26d61ce84450",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_f0126e0d27d44a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23c32-c14f-73c1-827d-5c7f8a4e966b",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

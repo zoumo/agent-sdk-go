@@ -1,5 +1,10 @@
 package catalog
 
+import (
+	"slices"
+	"strings"
+)
+
 // These Claude captures contain complete executions for the selected
 // behavior. Replay retains the original plan and verifies the selected
 // assertions separately. The effort-switch capture has only a preflight
@@ -36,8 +41,10 @@ func claudeBehaviorPath(legacy string, defaultPath []string) []string {
 	switch legacy {
 	case "SDK-CASE-001", "SDK-CASE-005", "SDK-CASE-006":
 		return []string{"claude.Open", "claude.Session.Submit", "claude.Session.Receive"}
-	case "SDK-CASE-008", "SDK-CASE-009", "SDK-CASE-010", "SDK-CASE-011":
-		return []string{"claude.Session.Receive", "claude.IncomingRequest.Approve", "claude.IncomingRequest.Deny"}
+	case "SDK-CASE-008", "SDK-CASE-011":
+		return []string{"claude.Session.Receive", "claude.IncomingRequest.Deny"}
+	case "SDK-CASE-009", "SDK-CASE-010":
+		return []string{"claude.Session.Receive", "claude.IncomingRequest.Approve"}
 	case "SDK-CASE-021":
 		return []string{"claude.Open", "claude.SessionOptions.Model", "claude.Session.Receive"}
 	case "SDK-CASE-022", "SDK-CASE-023":
@@ -51,10 +58,20 @@ func claudeBehaviorPath(legacy string, defaultPath []string) []string {
 	case "SDK-CASE-043":
 		return []string{"claude.GetSessionMessages"}
 	case "SDK-CASE-045":
-		return []string{"claude.SessionOptions.AppendSystemPrompt", "claude.Open", "agent.Core.Resume"}
+		if slices.Contains(defaultPath, "agent.Core.Resume") {
+			return defaultPath
+		}
+		return []string{"claude.SessionOptions.AppendSystemPrompt", "claude.Open", "claude.Session.Submit"}
 	case "SDK-CASE-046", "SDK-CASE-047":
 		return []string{"claude.SessionOptions.MCPServers", "claude.Open", "claude.Session.Receive"}
 	default:
 		return defaultPath
+	}
+}
+
+func reviseClaudeBehaviorBinding(legacy string, path []string, binding *BehaviorBinding) {
+	binding.PublicPath = claudeBehaviorPath(legacy, path)
+	if material := binding.BaselineMaterial; material != nil && material.Verification == "passed" && material.Adoption == "admitted" {
+		binding.Reason = strings.TrimSuffix(binding.Reason, " 本 case 缺少已验证并采用的官方录制。")
 	}
 }

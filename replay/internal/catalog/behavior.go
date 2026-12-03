@@ -298,11 +298,11 @@ func bindExecution(
 			Binding: binding, DriverProfile: old.Profile, Connections: details.Connections,
 			Native: slices.Clone(native),
 		}
-		if provider == "claude" {
-			effective.PublicPath = claudeBehaviorPath(old.ID, slices.Clone(run.PublicPath))
-		}
 		if material, exists := materials[provider][old.ID]; exists {
 			effective.BaselineMaterial = &material
+		}
+		if provider == "claude" {
+			reviseClaudeBehaviorBinding(old.ID, slices.Clone(run.PublicPath), &effective)
 		}
 		run.Bindings[provider] = effective
 	}

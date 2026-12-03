@@ -120,7 +120,7 @@ func claudeBehaviorAssertions(selected catalog.BehaviorSelection, report tool.Ob
 		return nil, nil
 	}
 	if len(assertions) != len(selected.Assertions) {
-		return assertions, fmt.Errorf("Claude official evidence for %s has %d of %d required assertions",
+		return assertions, fmt.Errorf("claude: official evidence for %s has %d of %d required assertions",
 			selected.BehaviorRef, len(assertions), len(selected.Assertions))
 	}
 	return assertions, nil

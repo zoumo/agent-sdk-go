@@ -18,16 +18,16 @@ type claudeBehaviorFrame struct {
 	Ordinal   int
 	Direction string
 	Wire      struct {
-		Type, Subtype, UUID, Model, State, Result string
-		SessionID                                 string          `json:"session_id"`
-		Parent                                    string          `json:"parent_tool_use_id"`
-		Terminal                                  string          `json:"terminal_reason"`
-		IsError                                   *bool           `json:"is_error"`
-		RequestID                                 string          `json:"request_id"`
-		ToolResult                                json.RawMessage `json:"tool_use_result"`
-		Message                                   types.Message
-		ModelUsage                                map[string]json.RawMessage
-		Request                                   struct {
+		Type, Subtype, UUID, Model, State, Result, CWD string
+		SessionID                                      string          `json:"session_id"`
+		Parent                                         string          `json:"parent_tool_use_id"`
+		Terminal                                       string          `json:"terminal_reason"`
+		IsError                                        *bool           `json:"is_error"`
+		RequestID                                      string          `json:"request_id"`
+		ToolResult                                     json.RawMessage `json:"tool_use_result"`
+		Message                                        types.Message
+		ModelUsage                                     map[string]json.RawMessage
+		Request                                        struct {
 			Subtype, Model, AppendSystemPrompt string
 			ToolName                           string `json:"tool_name"`
 			ToolUseID                          string `json:"tool_use_id"`
@@ -86,7 +86,7 @@ func readClaudeBehaviorAssertions(selected replay.BehaviorSelection, run runResu
 	case "tools.use-file-tool":
 		trace.fileTool()
 	case "decision.allow-file-write", "decision.deny-file-write", "decision.allow-command", "decision.deny-command":
-		trace.permission(selected.Case)
+		err = trace.permission(selected.Case)
 	case "config.select-model-at-open", "config.switch-model-before-input", "config.switch-model-between-turns":
 		err = trace.model(selected.Case)
 	case "config.select-effort-at-open", "config.switch-effort-between-turns":
@@ -277,7 +277,7 @@ func (t *claudeBehaviorTrace) interrupt() {
 		return
 	}
 	terminal := t.results[0]
-	if progress, ok := t.progress(request.Ordinal, terminal.Wire.SessionID); ok {
+	if progress, observed := t.progress(request.Ordinal, terminal.Wire.SessionID); observed {
 		t.frame("progress", progress)
 	}
 	ack, ok := t.response("s2c", request)
@@ -286,14 +286,13 @@ func (t *claudeBehaviorTrace) interrupt() {
 	}
 }
 
-func (t *claudeBehaviorTrace) plan() (struct {
+type claudeBehaviorPlan struct {
 	Args                []string
 	Model, InitialModel string
-}, error) {
-	var plan struct {
-		Args                []string
-		Model, InitialModel string
-	}
+}
+
+func (t *claudeBehaviorTrace) plan() (claudeBehaviorPlan, error) {
+	var plan claudeBehaviorPlan
 	raw, err := os.ReadFile(filepath.Join(t.dir, "plan.json"))
 	if err == nil {
 		err = json.Unmarshal(raw, &plan)
@@ -546,9 +545,9 @@ func (t *claudeBehaviorTrace) fileTool() {
 	}
 }
 
-func (t *claudeBehaviorTrace) permission(key string) {
+func (t *claudeBehaviorTrace) permission(key string) error {
 	if len(t.inputs) != 1 || len(t.results) != 1 {
-		return
+		return nil
 	}
 	allow := strings.HasPrefix(key, "decision.allow")
 	file := strings.HasSuffix(key, "file-write")
@@ -567,29 +566,46 @@ func (t *claudeBehaviorTrace) permission(key string) {
 			frame.Wire.Request.ToolUseID != "" && t.delivered[frame.Wire.RequestID]
 	})
 	if !found {
-		return
+		return nil
 	}
 	id := request.Wire.Request.ToolUseID
 	_, call := t.call(tool, id, sessionID, t.inputs[0].Ordinal, request.Ordinal)
 	if call == nil {
-		return
+		return nil
 	}
 	target := request.Wire.Request.Input
+	raw, err := os.ReadFile(filepath.Join(t.dir, "..", "material", "raw", "manifest.json"))
+	if err != nil {
+		return err
+	}
+	var manifest struct{ Native struct{ CWD string } }
+	if err := json.Unmarshal(raw, &manifest); err != nil {
+		return err
+	}
+	cwd := manifest.Native.CWD
+	_, confirmed := t.find(func(frame claudeBehaviorFrame) bool {
+		return frame.Direction == "s2c" && frame.Wire.Type == "system" && frame.Wire.Subtype == "init" &&
+			cwd != "" && frame.Wire.CWD == cwd && frame.Wire.SessionID == sessionID &&
+			frame.Ordinal < request.Ordinal && t.delivered[frame.Wire.UUID]
+	})
+	if !confirmed {
+		return nil
+	}
 	if file {
 		filename := "denied.txt"
 		if allow {
 			filename = "approved.txt"
 		}
-		if filepath.Base(target.FilePath) != filename {
-			return
+		if target.FilePath != filepath.Join(cwd, filename) {
+			return nil
 		}
 	} else if target.Command != "printf SYNTHETIC_COMMAND" {
-		return
+		return nil
 	}
 	t.frame("request", request)
 	decision, valid := t.response("c2s", request)
 	if !valid || decision.Wire.Response.Response.Behavior != behavior || decision.Wire.Response.Response.ToolUseID != id {
-		return
+		return nil
 	}
 	decisionCheck := behavior
 	if file {
@@ -598,12 +614,12 @@ func (t *claudeBehaviorTrace) permission(key string) {
 	t.frame(decisionCheck, decision)
 	resultFrame, result := t.toolResult(id, sessionID, decision.Ordinal, terminal.Ordinal)
 	if result == nil || result.IsError == allow {
-		return
+		return nil
 	}
 	// A denial must leave no successful fallback invocation of the same tool.
 	if !allow {
 		if _, retry := t.call(tool, "", sessionID, decision.Ordinal, terminal.Ordinal); retry != nil {
-			return
+			return nil
 		}
 	}
 	switch {
@@ -622,4 +638,5 @@ func (t *claudeBehaviorTrace) permission(key string) {
 	case strings.Contains(strings.ToLower(terminal.Wire.Result), "denied"):
 		t.frame("outcome", terminal)
 	}
+	return nil
 }

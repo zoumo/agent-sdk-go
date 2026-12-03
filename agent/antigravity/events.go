@@ -24,9 +24,7 @@ func (s *session) publish(payload agent.Payload, raw json.RawMessage) error {
 }
 
 func (s *session) event(item string, payload agent.Payload, raw json.RawMessage) (agent.Event, error) {
-	event, err := s.envelope.Event(item, payload, time.Time{}, nil)
-	event.Native = slices.Clone(raw)
-	return event, err
+	return s.envelope.Event(item, payload, time.Time{}, nil)
 }
 
 func (s *session) unmapped(raw json.RawMessage) error {

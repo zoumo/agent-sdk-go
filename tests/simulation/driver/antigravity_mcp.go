@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/zoumo/agent-sdk-go/agent"
@@ -103,7 +104,7 @@ func (s *mcpScenario) turn(ctx context.Context, session agent.Session, stream ag
 			if !first || toolID == "" || approvalID != nil || mcpRequest != nil || payload.Request.ToolCallID != toolID {
 				return errors.New("antigravity MCP: permission does not identify the pending root tool call")
 			}
-			approvalID, err = approveAntigravityMCP(ctx, session, event.Native, payload)
+			approvalID, err = approveAntigravityMCP(ctx, session, payload)
 			if err != nil {
 				return err
 			}
@@ -134,13 +135,8 @@ func (s *mcpScenario) turn(ctx context.Context, session agent.Session, stream ag
 	}
 }
 
-func approveAntigravityMCP(ctx context.Context, session agent.Session, raw json.RawMessage, payload agent.InteractionRequestedPayload) (json.RawMessage, error) {
-	var request struct {
-		ID     json.RawMessage
-		Method string
-	}
-	if err := json.Unmarshal(raw, &request); err != nil || !antigravityRPCID(request.ID) ||
-		request.Method != "session/request_permission" || !payload.Blocking || payload.Request.Kind != agent.InteractionPermission {
+func approveAntigravityMCP(ctx context.Context, session agent.Session, payload agent.InteractionRequestedPayload) (json.RawMessage, error) {
+	if payload.Request.ToolCallID == "" || !payload.Blocking || payload.Request.Kind != agent.InteractionPermission {
 		return nil, errors.New("antigravity MCP: event is missing the native blocking permission request")
 	}
 	for _, option := range payload.Request.Options {
@@ -156,7 +152,7 @@ func approveAntigravityMCP(ctx context.Context, session agent.Session, raw json.
 		if receipt.Acceptance.Sent == nil || !*receipt.Acceptance.Sent {
 			return nil, errors.New("antigravity MCP: did not send the permission answer")
 		}
-		return request.ID, nil
+		return json.RawMessage(strconv.Quote(payload.Request.ToolCallID)), nil
 	}
 	return nil, errors.New("antigravity MCP: request has no allow-once option")
 }

@@ -115,7 +115,7 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 	if hasWorkflow {
 		return workflow.run(ctx, antigravityWorkflow{
 			session: session, stream: stream, client: client, prompts: plan.Prompts,
-			project: plan.Project, files: plan.Scenario.Files, out: out,
+			project: plan.Project, files: plan.Scenario.Files, root: root, out: out,
 			close: func() error {
 				err := finishAntigravityRun(ctx, run, session, nil)
 				session = nil

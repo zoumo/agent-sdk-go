@@ -20,7 +20,7 @@ import (
 	native "github.com/zoumo/agent-sdk-go/client/antigravity"
 )
 
-func TestPromptEventsKeepWireOrderAndNativeJSON(t *testing.T) {
+func TestPromptEventsKeepWireOrder(t *testing.T) {
 	s, p, ctx := runningSession(t)
 	stream, err := s.Events()
 	require.NoError(t, err)
@@ -97,7 +97,6 @@ func TestPromptEventsKeepWireOrderAndNativeJSON(t *testing.T) {
 	p.update(t, map[string]any{"sessionUpdate": "future_after_completion"})
 
 	first := nextEvent(t, ctx, stream, agent.EventAgentMessageChunk)
-	assert.True(t, bytes.Equal([]byte(raw), first.Native), "native frame must match byte for byte")
 	firstPayload := first.Payload.(agent.MessageChunk)
 	assert.Equal(t, "one", firstPayload.Content[0].Text.Text)
 	assert.Equal(t, first.ItemID, firstPayload.MessageID)
@@ -105,7 +104,7 @@ func TestPromptEventsKeepWireOrderAndNativeJSON(t *testing.T) {
 	require.NoError(t, err)
 	var decoded agent.Event
 	require.NoError(t, json.Unmarshal(encoded, &decoded))
-	assert.JSONEq(t, raw, string(decoded.Native))
+	assert.Equal(t, first.Payload, decoded.Payload)
 	second := nextEvent(t, ctx, stream, agent.EventAgentMessageChunk)
 	assert.Equal(t, first.ItemID, second.ItemID)
 	thought := nextEvent(t, ctx, stream, agent.EventAgentThinkingChunk)
@@ -127,16 +126,15 @@ func TestPromptEventsKeepWireOrderAndNativeJSON(t *testing.T) {
 	usage := nextEvent(t, ctx, stream, agent.EventSessionUsageUpdate)
 	assert.Equal(t, agent.UsageUpdatePayload{Used: 5, Size: 500}, usage.Payload)
 	unmapped := nextEvent(t, ctx, stream, agent.EventSessionUnsupportedNativeEvent)
-	assert.Equal(t, unmapped.Native, unmapped.Payload.(agent.UnsupportedNativeEventPayload).Raw)
-	assert.Contains(t, string(unmapped.Native), "future_extension")
+	assert.Contains(t, string(unmapped.Payload.(agent.UnsupportedNativeEventPayload).Raw), "future_extension")
 	notice := nextEvent(t, ctx, stream, agent.EventSessionUnsupportedNativeEvent)
-	assert.Contains(t, string(notice.Native), "future/notice")
+	assert.Contains(t, string(notice.Payload.(agent.UnsupportedNativeEventPayload).Raw), "future/notice")
 	usage = nextEvent(t, ctx, stream, agent.EventSessionUsageUpdate)
 	assert.Equal(t, agent.UsageUpdatePayload{Used: 8}, usage.Payload)
 	idle := nextEvent(t, ctx, stream, agent.EventSessionStateUpdate)
 	assert.Equal(t, "end_turn", idle.Payload.(agent.StateUpdatePayload).StopReason)
 	post := nextEvent(t, ctx, stream, agent.EventSessionUnsupportedNativeEvent)
-	assert.Contains(t, string(post.Native), "future_after_completion")
+	assert.Contains(t, string(post.Payload.(agent.UnsupportedNativeEventPayload).Raw), "future_after_completion")
 	interrupt, err := s.Interrupt(ctx, agent.InterruptOptions{})
 	require.NoError(t, err)
 	assert.Equal(t, agent.InterruptNoActiveWork, interrupt.Result)

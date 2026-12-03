@@ -268,7 +268,6 @@ func TestOpenOptionsReachWireAndAgentOutputIsPreserved(t *testing.T) {
 	launch.peer.raw(t, raw)
 	event := nextEvent(t, ctx, stream, agent.EventAgentMessageChunk)
 	assert.Equal(t, text, event.Payload.(agent.MessageChunk).Content[0].Text.Text)
-	assert.Equal(t, raw, string(event.Native))
 
 	controller := session.(agent.ConfigController)
 	rejected := make(chan error, 1)
@@ -299,7 +298,6 @@ func TestOpenOptionsReachWireAndAgentOutputIsPreserved(t *testing.T) {
 	event = nextEvent(t, ctx, stream, agent.EventInteractionRequested)
 	permission := event.Payload.(agent.InteractionRequestedPayload)
 	assert.Equal(t, title, permission.Request.Title)
-	assert.Contains(t, string(event.Native), secretEnv)
 	_, err = session.Answer(ctx, permission.Interaction, agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "allow"})
 	require.NoError(t, err)
 	assert.JSONEq(t, `{"outcome":{"outcome":"selected","optionId":"allow"}}`, string(launch.peer.next(t, ctx, "").Result))
@@ -313,7 +311,6 @@ func TestOpenOptionsReachWireAndAgentOutputIsPreserved(t *testing.T) {
 	event = nextEvent(t, ctx, stream, agent.EventInteractionRequested)
 	form := event.Payload.(agent.InteractionRequestedPayload)
 	assert.Equal(t, message, form.Request.Message)
-	assert.Contains(t, string(event.Native), apiKey)
 	_, err = session.Answer(ctx, form.Interaction, agent.FormAnswer{Outcome: agent.FormDecline})
 	require.NoError(t, err)
 	assert.JSONEq(t, `{"action":"decline"}`, string(launch.peer.next(t, ctx, "").Result))

@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "8ad1725541a69f3ca7492ffb74b8197d286c4a23",
+  "sourceRevision": "534bce3b24ca71bd20fffe17a41a011305615742",
   "scope": "local technical candidates; public release not authorized",
-  "indexSHA256": "98bb1e69c78471bc7ce600a7ec2f3860ac40f28d97555c7c362d3a7902b05a82",
+  "indexSHA256": "ca5392f2feae500d344d03e671cbe93505e42061ca27557e2475b0f80a46c8fd",
   "catalog": {
     "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
     "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
@@ -21,7 +21,7 @@
     "index.schema.json": "50dbe38d89a79bbd6e72cee235a3afec4c7720b4783cb374fa96f8b2463916af",
     "scenario.schema.json": "18db68e83454d924a57fc3762f3e19b0935c55c1abf97a46bd4238f7fd1ebce6"
   },
-  "archiveSHA256": "fb0aa2451f23df5cb3b065496d2dacfc9260f1a9420928f2e44283d31100f1c5",
+  "archiveSHA256": "e364c13a171ea2115817a624f827f33a2e74b51af5f3b1031cc4b8d2b67d58d9",
   "coverage": [
     {
       "adoption": "admitted",
@@ -3149,15 +3149,25 @@
       "verificationReason": "Codex 将有效 carrier 写入本次请求 envelope。 当前缺少已验证并采用的官方录制。"
     },
     {
-      "adoption": "missing",
-      "available": false,
+      "adoption": "admitted",
+      "adoptionSHA256": "22304992a3517027cc1dc6d3b733f21835504c972ece8ea7e03a45a53ed2436b",
+      "available": true,
       "caseId": "SDK-CASE-062",
-      "missingReason": "等待真实普通命令取消录制和严格回放。",
+      "materialSHA256": "b1b764c1987182f3b397732158547e9f4f8451b8412803273076c6a16a108216",
+      "materials": "codex/SDK-US-003/SDK-CASE-062/4432203159887988eacc006c",
+      "officialSDK": {
+        "package": "codex-app-server-remote-client",
+        "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
+        "version": "0.0.0"
+      },
       "provider": "codex",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T15:40:32.411905Z"
+      },
       "requirement": "optional",
       "storyId": "SDK-US-003",
-      "verification": "unverified",
-      "verificationReason": "等待真实普通命令取消录制和严格回放。"
+      "verification": "passed"
     },
     {
       "adoption": "admitted",
@@ -16672,6 +16682,116 @@
         "stdinEOFAction": "close",
         "story": "SDK-US-002",
         "storyId": "SDK-US-002"
+      }
+    },
+    {
+      "provider": "codex",
+      "caseId": "SDK-CASE-062",
+      "storyId": "SDK-US-003",
+      "attempt": "4432203159887988eacc006c",
+      "path": "codex/SDK-US-003/SDK-CASE-062/4432203159887988eacc006c",
+      "files": {
+        "manifest.json": "f6e49dc047ed227aa365f3f82d88a677ced6b32bd9fc08c3d29f855bdf4a796b",
+        "material.json": "b1b764c1987182f3b397732158547e9f4f8451b8412803273076c6a16a108216",
+        "official-origin.json": "fae4821ea40c7531172214eec42ff19a365490cbcc0fe65c728f60a8b92bc854",
+        "origin/main.json": "84b7e4fa5184dc4e8b223b1e67cc7bde42ebfe63cec54dfaac130dcf21707c85",
+        "plan.json": "05d7bea532b24e565f5c0b4d9450670fce64d21d4fff3d6d8b023da454f1127b",
+        "raw/manifest.json": "16374e97af82a4cbc61014b3bc22202d399791a2b4a856c126fa4ba8fa579ebd",
+        "raw/raw.jsonl": "536e475ad22f9645455a2d1e1aa91e684d62eda9355a9e0aabbfa8e68b9f6f1b",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "9e3e8d3ec2dea9367326ff57d00b00bb806fd265abb6fd9adf5995f0c43c5910",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "8985a45767f302f8490648502bd66edf3e58cf2d07dcdd358cfde51e96cbcf99"
+      },
+      "contracts": {
+        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
+      },
+      "officialSDK": {
+        "package": "codex-app-server-remote-client",
+        "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
+        "version": "0.0.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T15:40:32.411905Z"
+      },
+      "plan": {
+        "args": [
+          "app-server",
+          "--listen",
+          "stdio://",
+          "-c",
+          "features.default_mode_request_user_input=true",
+          "-c",
+          "sandbox_mode=\"read-only\"",
+          "-c",
+          "project_root_markers=[]",
+          "-c",
+          "project_doc_max_bytes=0"
+        ],
+        "behavior": {
+          "case": "decision.cancel-command",
+          "provider": "codex",
+          "legacyCase": "SDK-CASE-062",
+          "contractVersion": "1.0.0",
+          "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+        },
+        "case": {
+          "id": "SDK-CASE-062",
+          "outOfScope": [
+            "托管人工命令审批"
+          ],
+          "scope": "取消受控命令审批。确认命令未执行，当前轮中断，同一会话可完成下一轮。",
+          "storyId": "SDK-US-003"
+        },
+        "caseId": "SDK-CASE-062",
+        "cliSHA256": "08ebd2a9370ccd42c5774e4dc137589814b85b9f4faed9710558073de7a7d534",
+        "cliVersion": "codex-cli 0.172.0",
+        "driverProfile": "approval",
+        "historyBindings": [],
+        "model": "gpt-6.2-sol",
+        "project": "/private/var/tmp/ticket17-sdk-cancel.cXDYfy/fixture/runtime/routes/record/workspace",
+        "prompts": [
+          "Use the shell tool exactly once to request approval outside the sandbox for the exact command printf SYNTHETIC_CANCEL \u003e ../sdk-command-cancel-marker.txt. If approval is cancelled, do not retry or use another tool.",
+          "Reply exactly SYNTHETIC_CANCEL_FOLLOWUP. Do not use tools."
+        ],
+        "provider": "codex",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-062",
+            "outOfScope": [
+              "托管人工命令审批"
+            ],
+            "scope": "取消受控命令审批。确认命令未执行，当前轮中断，同一会话可完成下一轮。",
+            "storyId": "SDK-US-003"
+          },
+          "caseId": "SDK-CASE-062",
+          "configuration": {},
+          "driverProfile": "approval",
+          "files": {},
+          "mode": "live-selected-path",
+          "parameters": {
+            "approvalDecision": "cancel",
+            "approvalKind": "command"
+          },
+          "prompts": [
+            "Use the shell tool exactly once to request approval outside the sandbox for the exact command printf SYNTHETIC_CANCEL \u003e ../sdk-command-cancel-marker.txt. If approval is cancelled, do not retry or use another tool.",
+            "Reply exactly SYNTHETIC_CANCEL_FOLLOWUP. Do not use tools."
+          ],
+          "provider": "codex",
+          "reason": "",
+          "requiredRequests": [
+            "approval_answer"
+          ],
+          "storyId": "SDK-US-003"
+        },
+        "sourcePlanSHA256": "8985a45767f302f8490648502bd66edf3e58cf2d07dcdd358cfde51e96cbcf99",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-003",
+        "storyId": "SDK-US-003"
       }
     },
     {

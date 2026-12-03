@@ -251,7 +251,7 @@ func selectExternalRecording(path string, slots []coverageSlot) (*externalSelect
 	var selected *externalSelection
 	for _, slot := range slots {
 		if slot.Provider != plan.Provider || slot.LegacyCase != plan.CaseID ||
-			(plan.Behavior != nil && *plan.Behavior != slot.BehaviorIdentity) {
+			(plan.Behavior != nil && !slot.MatchesRecordedBehavior(*plan.Behavior)) {
 			continue
 		}
 		if selected == nil {

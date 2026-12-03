@@ -1,0 +1,107 @@
+harness/acceptance/validation-cases.md
+  s_4476eb827e8628::t_7250cf9e3a4c65 25-27,199
+replay/behavior_test.go
+  s_4476eb827e8628::t_406f699dfc9c4d 15,58-59
+replay/data/behavior/admission-v1.1.json
+  s_4476eb827e8628::t_5fb72d3e6fe8aa 1-101
+replay/data/behavior/catalog.json
+  s_4476eb827e8628::t_3d6cddd62ecf69 457-490
+replay/data/builtin/manifest.json
+  s_4476eb827e8628::t_be82890c42dcc1 3,5,9,16-19,24,987-997,2029-2039,3151-3171,4111-4121,4151,4250,4354,4461,4577,4672,4769,4865-4866,4964-4965,5063-5064,5169-5170,5267-5268,5366,5471,5579,5688,5784,5883,5982,6079,6181,6276,6368-6369,6463-6464,6564,6668,6770,6872,6971,7070,7181,7289,7397,7505,7623,7736-7737,7849-7850,7962-7963,8075-8076,8188-8189,8301,8419,8534,8653,8776,8907,9033,9168,9277,9391,9503,9613,9724,9846,9960,10095,10201,10308,10427,10572,10746,10864,10975,11086,11191,11316,11440,11564,11677,11789,11891,11991,12091,12191,12292,12393-12394,12501-12502,12616-12617,12721-12722,12827-12828,12939,13049,13156,13268,13405,13541,13676,13812,13934,14035,14143,14247,14349,14461,14566,14688,14787,14902,15010,15121,15252,15402,15513,15616,15718-15719,15816-15817,15918-15919,16035,16134,16247,16358,16481,16595,16687-16796,16819,16925,17029,17133,17245-17246,17370-17371,17495-17496,17619-17620,17744,17874,18001,18106,18216,18324,18430,18543,18645,18753,18857,18963,19086,19209,19329,19448,19569,19700
+replay/data/codex/SDK-US-003/SDK-CASE-062/4432203159887988eacc006c/manifest.json
+  s_4476eb827e8628::t_cfbd9a4624c16c 1-47
+replay/data/codex/SDK-US-003/SDK-CASE-062/4432203159887988eacc006c/material.json
+  s_4476eb827e8628::t_1e1c096eb0049a 1-16
+replay/data/codex/SDK-US-003/SDK-CASE-062/4432203159887988eacc006c/official-origin.json
+  s_4476eb827e8628::t_4c2d0d905f362d 1-12
+replay/data/codex/SDK-US-003/SDK-CASE-062/4432203159887988eacc006c/origin/main.json
+  s_4476eb827e8628::t_0ebeb909b43553 1-10
+replay/data/codex/SDK-US-003/SDK-CASE-062/4432203159887988eacc006c/plan.json
+  s_4476eb827e8628::t_ace568323c16b6 1-77
+replay/data/codex/SDK-US-003/SDK-CASE-062/4432203159887988eacc006c/raw/manifest.json
+  s_4476eb827e8628::t_cb4d9087fe5507 1-34
+replay/data/codex/SDK-US-003/SDK-CASE-062/4432203159887988eacc006c/raw/raw.jsonl
+  s_4476eb827e8628::t_6b8d6d2c18737d 1-60
+replay/data/codex/SDK-US-003/SDK-CASE-062/4432203159887988eacc006c/raw/transport.json
+  s_4476eb827e8628::t_0bf3dcf654abbd 1-15
+replay/data/codex/SDK-US-003/SDK-CASE-062/4432203159887988eacc006c/report.json
+  s_4476eb827e8628::t_f442860de922c2 1-11
+replay/data/codex/SDK-US-003/SDK-CASE-062/4432203159887988eacc006c/source-plan.json
+  s_4476eb827e8628::t_d6393f82b5ece7 1-57
+replay/data/index.json
+  s_4476eb827e8628::t_2b29139a5d05fc 3696-3742
+replay/data/scenarios/SDK-US-003.json
+  s_4476eb827e8628::t_43a9619df3e9ef 622-690
+replay/data/scenarios/bindings/antigravity.json
+  s_4476eb827e8628::t_1b7e5ff0a59f36 872-877
+replay/data/scenarios/bindings/claude.json
+  s_4476eb827e8628::t_72cf34d655f0b4 709-714
+replay/data/scenarios/bindings/codex.json
+  s_4476eb827e8628::t_180999bd035a2c 737-745
+replay/data/scenarios/bindings/pi.json
+  s_4476eb827e8628::t_ce9deae1e61102 730-735
+replay/docs/behavior-catalog.md
+  s_4476eb827e8628::t_94e21d980b6793 5-6,64-65,162-163,479-502
+replay/docs/development.md
+  s_4476eb827e8628::t_ba4c074505111c 87
+replay/drivers/codex/rust/src/interactions.rs
+  s_4476eb827e8628::t_4778f87e855c51 15,22-25,44,277,302-307,325-326,432,586-591,595-605,632-639
+replay/drivers/codex/rust/src/interactions/approvals.rs
+  s_4476eb827e8628::t_775456f3d516fa 22,50,64,102,203-208,244-255,266-278,738-740
+replay/drivers/codex/rust/src/main.rs
+  s_4476eb827e8628::t_12dde7cd6780b9 259,261,382,394,494
+replay/internal/catalog/behavior.go
+  s_4476eb827e8628::t_00f7a264bbf851 108,120-121,167-174,362,366-367,378-379
+replay/internal/catalog/behavior_claude.go
+  s_4476eb827e8628::t_e5a909c5a09d6c 19-23
+replay/internal/catalog/behavior_codex.go
+  s_4476eb827e8628::t_22d77640ce2860 23-24
+replay/internal/catalog/behavior_plan.go
+  s_4476eb827e8628::t_5c4f25d7a391c5 45
+replay/internal/catalog/behavior_selection.go
+  s_4476eb827e8628::t_8472c14e6bf708 23,35-48,128
+replay/internal/catalog/behavior_selection_test.go
+  s_4476eb827e8628::t_b89f8143245492 4,6-7,19-43
+replay/internal/catalog/behavior_test.go
+  s_4476eb827e8628::t_4457936ee08656 60,64,151
+replay/internal/catalogview/view.go
+  s_4476eb827e8628::t_669979e6eccd12 49-50
+replay/internal/corpus/sdk_identity.go
+  s_4476eb827e8628::t_f4db5fb1195b8c 96
+replay/internal/lifecycle/material.go
+  s_4476eb827e8628::t_325f5ef8716176 87
+replay/internal/official/behavior.go
+  s_4476eb827e8628::t_c9b271d06f2db2 31
+replay/internal/official/behavior_codex.go
+  s_4476eb827e8628::t_77a5c5f73f4bc9 48-54
+replay/internal/official/record.go
+  s_4476eb827e8628::t_6ac28203af8326 287-289
+tests/simulation/README.md
+  s_4476eb827e8628::t_26a881d703b059 79
+tests/simulation/behavior_codex.go
+  s_4476eb827e8628::t_17cae40e7cd46b 208-209
+tests/simulation/behavior_codex_operations.go
+  s_4476eb827e8628::t_b3b5cec0caaec8 8,86-88,128-171
+tests/simulation/coverage.go
+  s_4476eb827e8628::t_5e69eb53247199 254
+tests/simulation/coverage_test.go
+  s_4476eb827e8628::t_5a72c402329004 23,29-36,49
+tests/simulation/docs/design.md
+  s_4476eb827e8628::t_11ed24221fe57f 153
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "62b78ca671c2bd0726496f9ce4b98426b229465c",
+  "prompts": {},
+  "sessions": {
+    "s_4476eb827e8628": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23b38-c71d-7142-9c0e-929d16cdf7b3",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

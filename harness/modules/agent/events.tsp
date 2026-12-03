@@ -159,9 +159,6 @@ model SessionEvent<Type extends string, Payload, Envelope extends {} = {}> {
 
   /** Optional adapter diagnostics. Credentials and recovery material must be excluded. */
   _meta?: JsonObject;
-
-  /** Optional raw live provider frame. */
-  native?: JsonValue;
 }
 
 model ItemEvent<
@@ -270,10 +267,16 @@ enum SessionState {
   requiresAction: "requires_action",
 }
 
-model StateUpdate {
-  /** Both state members are present. null denotes an unknown observation. */
-  previousState: SessionState | null;
+union PreviousSessionState {
+  SessionState,
+  "unknown",
+}
 
+model StateUpdate {
+  /** "unknown" means the adapter could not establish the previous state. */
+  previousState: PreviousSessionState;
+
+  /** null denotes an unknown current state. */
   state: SessionState | null;
   stopReason?: string;
   error?: {

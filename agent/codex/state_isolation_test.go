@@ -73,9 +73,6 @@ func TestStateEventMutationDoesNotChangeNextTransition(t *testing.T) {
 			if test.state == agent.StateRequiresAction {
 				*state.State = agent.StateRunning
 			}
-			if state.PreviousState != nil {
-				*state.PreviousState = agent.StateIdle
-			}
 			if interaction != "" {
 				_, err = session.Answer(ctx, interaction, agent.PermissionAnswer{
 					Outcome: agent.PermissionSelected, OptionID: "allow-once",
@@ -89,8 +86,7 @@ func TestStateEventMutationDoesNotChangeNextTransition(t *testing.T) {
 				event, nextErr := stream.Next(ctx)
 				require.NoError(t, nextErr)
 				if next, ok := event.Payload.(agent.StateUpdatePayload); ok {
-					require.NotNil(t, next.PreviousState)
-					assert.Equal(t, test.state, *next.PreviousState)
+					assert.Equal(t, test.state, next.PreviousState)
 					assert.Equal(t, agent.StateIdle, *next.State)
 					break
 				}

@@ -209,7 +209,7 @@ func (s *session) turnStarted(received codex.Received) ([]agent.Event, error) {
 			"Codex turn start does not belong to the current session work",
 		)
 	}
-	previous := cloneState(s.state)
+	previous := eventenvelope.PreviousState(s.state)
 	running := agent.StateRunning
 	if s.blockingInteractionsLocked() != 0 {
 		running = agent.StateRequiresAction
@@ -251,7 +251,7 @@ func (s *session) turnCompleted(received codex.Received) ([]agent.Event, error) 
 			"Codex turn completion does not belong to the current session work",
 		)
 	}
-	previous := cloneState(s.state)
+	previous := eventenvelope.PreviousState(s.state)
 	interactions := s.takeTurnInteractionsLocked(data.Turn.ID)
 	nextState := agent.StateIdle
 	if s.blockingInteractionsLocked() != 0 {
@@ -321,7 +321,7 @@ func (s *session) threadStatusChanged(received codex.Received) ([]agent.Event, e
 
 	rootThreadID := s.ID()
 	s.mu.Lock()
-	previous := cloneState(s.state)
+	previous := eventenvelope.PreviousState(s.state)
 	if state != nil && *state == agent.StateRunning &&
 		s.blockingInteractionsLocked() != 0 {
 		requiresAction := agent.StateRequiresAction

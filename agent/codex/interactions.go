@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/agent/internal/eventenvelope"
 	"github.com/zoumo/agent-sdk-go/agent/internal/interactionledger"
 	"github.com/zoumo/agent-sdk-go/client/codex"
 	codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
@@ -441,11 +442,7 @@ func (s *session) registerInteraction(
 	var stateEvent *agent.Event
 	if interaction.blocking &&
 		(interaction.threadID == s.ID() || s.mainTurn.activeTurnID() != "") {
-		var previous *agent.SessionState
-		if s.state != nil {
-			value := *s.state
-			previous = &value
-		}
+		previous := eventenvelope.PreviousState(s.state)
 		requiresAction := agent.StateRequiresAction
 		event, stateErr := s.newEvent(
 			interaction.received,
@@ -993,7 +990,7 @@ func (s *session) interactionsSettledLocked() *agent.StateUpdatePayload {
 	}
 	s.state = new(next)
 	return &agent.StateUpdatePayload{
-		PreviousState: &previous,
+		PreviousState: previous,
 		State:         &next,
 	}
 }

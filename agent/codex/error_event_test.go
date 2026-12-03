@@ -54,9 +54,10 @@ func TestSessionReportsNativeErrorAndFailedTurnWithoutTerminating(t *testing.T) 
 	assert.Equal(t, agent.EventSessionStateUpdate, event.Type())
 	idle := agent.StateIdle
 	assert.Equal(t, agent.StateUpdatePayload{
-		State:      &idle,
-		StopReason: "failed",
-		Error:      &agent.ObservedError{Message: "native failure"},
+		PreviousState: agent.StateUnknown,
+		State:         &idle,
+		StopReason:    "failed",
+		Error:         &agent.ObservedError{Message: "native failure"},
 	}, event.Payload)
 	select {
 	case <-session.Done():

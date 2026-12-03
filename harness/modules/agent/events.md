@@ -53,9 +53,8 @@ generated: { by: "codex/gpt-6", at: "2026-12-01T16:57:50Z" }
 | `itemId` | 消息、思考、工具调用及其分块使用的不透明条目标识。会话级事件不虚构条目。 |
 | `type`、`payload` | 每个事件类型唯一对应一个 payload 分支。 |
 | `_meta` | 可选 JSON 对象，承载已确认的原生来源、父子关系或诊断数据，须排除凭据及恢复材料。 |
-| `native` | 可选原生实时帧，以 JSON 值交付，省略表示没有关联帧。适配器发布前须移除敏感数据。 |
 
-Antigravity 将原始 ACP 帧附在对应实时事件上。帧保留对端发送的字段和值。一个帧可以产生多个事件。SDK 自行生成且没有关联帧的事件省略此字段。`replay.native` 独立承载历史记录的来源。
+原生实时帧由协议层和录制处理。`replay.native` 承载历史记录的来源。
 
 同一 Session 按已接纳事件的原生接收顺序交付。不同 Session 没有共同的交付顺序。宿主转发时保留事件身份、时间和内容。宿主可将自己的信封字段作为 `Event<Envelope>` 的类型参数，一次扩展全部实时事件。应用资源名称、历史游标和持久化分类由宿主管理。
 
@@ -63,7 +62,7 @@ Antigravity 将原始 ACP 帧附在对应实时事件上。帧保留对端发送
 
 消息或思考的 `*_chunk` 携带需要追加的内容。完整事件可以直接到达，也可以替换同一条目已有预览。分块与完整内容使用同一条目和消息身份。流结束不能将残留预览升级为完整内容。Claude 还按原生 block 粒度区分同一 response 中的多条消息或思考。[Claude 实时条目](../claude/item-identity.md)
 
-`session.state_update` 表达可证明的 `idle`、`running`、`requires_action` 或未知状态。输入接纳、消息增量、工具结果和已答复交互本身都不能证明工作已经开始或结束。信息、用量、可用命令或配置选项只有在原生观察能提供对应字段时才发布。请求与关闭事件关联到同一 `InteractionRef`，实际回答仍须由原 Session 校验。[交互与回答权限](design.md#交互与回答权限)
+`session.state_update` 的 `state` 表达可证明的 `idle`、`running`、`requires_action`，未知时为 `null`。`previousState` 是必填字符串，取值为 `idle`、`running`、`requires_action` 或 `unknown`。适配器无法确认前态时使用 `unknown`，此时消费者无法据此确认发生过状态转换。输入接纳、消息增量、工具结果和已答复交互本身都不能证明工作已经开始或结束。信息、用量、可用命令或配置选项只有在原生观察能提供对应字段时才发布。请求与关闭事件关联到同一 `InteractionRef`，实际回答仍须由原 Session 校验。[交互与回答权限](design.md#交互与回答权限)
 
 ### 工具身份、Provider 与 Kind
 

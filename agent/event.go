@@ -49,8 +49,6 @@ type Event struct {
 	Payload   Payload
 	Meta      map[string]any
 	Replay    *ReplaySource
-	// Native carries an optional raw live provider frame.
-	Native json.RawMessage
 }
 
 // Type returns the payload's fixed event type. It is empty when no payload is
@@ -99,9 +97,6 @@ func (e Event) Validate() error {
 	}
 	if e.Type() == EventReplayCompleted && e.ItemID != "" {
 		return invalidArgument("invalid_replay_completion", "replay completion cannot identify a content item")
-	}
-	if len(e.Native) != 0 && !json.Valid(e.Native) {
-		return invalidArgument("invalid_native_event", "native event is not valid JSON")
 	}
 	if err := validateJSONValue(e.Meta); err != nil {
 		return invalidArgument("invalid_meta", "event metadata is not JSON encodable")

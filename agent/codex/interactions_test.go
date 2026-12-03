@@ -418,9 +418,8 @@ func TestChildBlockingInteractionSurvivesRootSettlement(t *testing.T) {
 
 			settled := nextStatePayload(t, ctx, stream)
 			requiresAction := agent.StateRequiresAction
-			require.NotNil(t, settled.PreviousState)
 			require.NotNil(t, settled.State)
-			assert.Equal(t, requiresAction, *settled.PreviousState)
+			assert.Equal(t, requiresAction, settled.PreviousState)
 			assert.Equal(t, requiresAction, *settled.State)
 			assert.Equal(t, test.stopReason, settled.StopReason)
 
@@ -731,8 +730,7 @@ func TestInteractionClosesFromNativeLifecycle(t *testing.T) {
 				payload := nextStatePayload(t, ctx, stream)
 				require.NotNil(t, payload.State)
 				assert.Equal(t, test.wantState, *payload.State)
-				require.NotNil(t, payload.PreviousState)
-				assert.Equal(t, agent.StateRequiresAction, *payload.PreviousState)
+				assert.Equal(t, agent.StateRequiresAction, payload.PreviousState)
 			}
 		})
 	}
@@ -765,9 +763,8 @@ func TestNativeResolutionCancelsPendingInteraction(t *testing.T) {
 	assert.Equal(t, agent.InteractionCancelled, closed.Outcome)
 	assert.Equal(t, "native_resolved", closed.Reason)
 	state := nextStatePayload(t, ctx, stream)
-	require.NotNil(t, state.PreviousState)
 	require.NotNil(t, state.State)
-	assert.Equal(t, agent.StateRequiresAction, *state.PreviousState)
+	assert.Equal(t, agent.StateRequiresAction, state.PreviousState)
 	assert.Equal(t, agent.StateRunning, *state.State)
 }
 
@@ -820,7 +817,7 @@ func TestApprovalBeforeStartResponseClaimsTurn(t *testing.T) {
 	assert.Equal(t, agent.InteractionAnswered, closed.Outcome)
 	assert.Equal(t, "native_resolved", closed.Reason)
 	state := nextStatePayload(t, ctx, stream)
-	assert.Equal(t, new(agent.StateRequiresAction), state.PreviousState)
+	assert.Equal(t, agent.StateRequiresAction, state.PreviousState)
 	assert.Equal(t, new(agent.StateRunning), state.State)
 
 	_, err = session.Answer(ctx, request.Interaction, answer)

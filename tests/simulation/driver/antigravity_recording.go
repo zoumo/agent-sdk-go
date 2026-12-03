@@ -92,23 +92,28 @@ func assertAntigravityFileDiff(root, toolCallID, filePath, contents string) erro
 		}
 		var params struct {
 			Update struct {
-				ToolCallID string `json:"toolCallId"`
-				Status     string `json:"status"`
-				Content    []struct {
-					Type    string `json:"type"`
-					Path    string `json:"path"`
-					NewText string `json:"newText"`
-				} `json:"content"`
+				ToolCallID string          `json:"toolCallId"`
+				Status     string          `json:"status"`
+				Content    json.RawMessage `json:"content"`
 			} `json:"update"`
 		}
 		if err := json.Unmarshal(frame.Wire.Params, &params); err != nil {
 			return err
 		}
-		if params.Update.ToolCallID == toolCallID && params.Update.Status == "completed" {
-			for _, block := range params.Update.Content {
-				if block.Type == "diff" && block.Path == filePath && block.NewText == contents {
-					found = true
-				}
+		if params.Update.ToolCallID != toolCallID || params.Update.Status != "completed" {
+			return nil
+		}
+		var blocks []struct {
+			Type    string `json:"type"`
+			Path    string `json:"path"`
+			NewText string `json:"newText"`
+		}
+		if err := json.Unmarshal(params.Update.Content, &blocks); err != nil {
+			return err
+		}
+		for _, block := range blocks {
+			if block.Type == "diff" && block.Path == filePath && block.NewText == contents {
+				found = true
 			}
 		}
 		return nil

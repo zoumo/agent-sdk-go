@@ -1,5 +1,9 @@
 # SDK harness 更新记录
 
+## 2026-12-03
+
+* [统一事件](modules/agent/events.md)移除实时信封的 `native`。`session.state_update` 使用 `previousState: "unknown"` 表示无法确认前态。
+
 ## 2026-12-02
 
 * [Replay 严格 mock](modules/replay/mock.md#antigravity-acp)加入 Antigravity ACP 的请求匹配、路径别名和恢复会话身份合同。

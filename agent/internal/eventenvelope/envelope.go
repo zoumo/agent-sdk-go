@@ -14,6 +14,13 @@ type Envelope struct {
 	SessionID string
 }
 
+func PreviousState(state *agent.SessionState) agent.SessionState {
+	if state == nil {
+		return agent.StateUnknown
+	}
+	return *state
+}
+
 // Event builds and validates one unified event.
 func (e Envelope) Event(
 	itemID string,

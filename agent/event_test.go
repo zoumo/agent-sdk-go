@@ -102,7 +102,7 @@ func TestEventTypeIsDerivedFromEveryPayloadBranch(t *testing.T) {
 		{
 			name: "state update",
 			payload: agent.StateUpdatePayload{
-				PreviousState: &initialState,
+				PreviousState: initialState,
 				State:         &running,
 			},
 			want: agent.EventSessionStateUpdate,
@@ -420,6 +420,17 @@ func TestEventJSONRejectsUnknownOrMismatchedPayloadType(t *testing.T) {
 			}`,
 		},
 		{
+			name: "removed top-level native member",
+			raw: `{
+				"eventId":"01234567-89ab-4cde-8fab-0123456789ab",
+				"sessionId":"session-1",
+				"time":"2026-11-07T09:00:00Z",
+				"type":"session.state_update",
+				"payload":{"state":"running","previousState":"unknown"},
+				"native":{}
+			}`,
+		},
+		{
 			name: "type and payload shape mismatch",
 			raw: `{
 				"eventId":"01234567-89ab-4cde-8fab-0123456789ab",
@@ -469,6 +480,26 @@ func TestEventJSONRejectsMissingOrNullRequiredPayloadFields(t *testing.T) {
 			payload:   `{"state":"running"}`,
 		},
 		{
+			name:      "state update null previous state",
+			eventType: agent.EventSessionStateUpdate,
+			payload:   `{"state":"running","previousState":null}`,
+		},
+		{
+			name:      "state update empty previous state",
+			eventType: agent.EventSessionStateUpdate,
+			payload:   `{"state":"running","previousState":""}`,
+		},
+		{
+			name:      "state update unsupported previous state",
+			eventType: agent.EventSessionStateUpdate,
+			payload:   `{"state":"running","previousState":"pending"}`,
+		},
+		{
+			name:      "state update unknown is limited to previous state",
+			eventType: agent.EventSessionStateUpdate,
+			payload:   `{"state":"unknown","previousState":"idle"}`,
+		},
+		{
 			name:      "usage update missing used",
 			eventType: agent.EventSessionUsageUpdate,
 			payload:   `{"size":100}`,
@@ -514,11 +545,11 @@ func TestEventJSONAllowsExplicitNullRequiredDynamicMembers(t *testing.T) {
 		{
 			name:      "state update unknown values",
 			eventType: agent.EventSessionStateUpdate,
-			payload:   `{"state":null,"previousState":null}`,
+			payload:   `{"state":null,"previousState":"unknown"}`,
 			check: func(t *testing.T, payload agent.Payload) {
 				state := payload.(agent.StateUpdatePayload)
 				assert.Nil(t, state.State)
-				assert.Nil(t, state.PreviousState)
+				assert.Equal(t, agent.StateUnknown, state.PreviousState)
 			},
 		},
 		{
@@ -752,7 +783,7 @@ func TestEventJSONRoundTripsEveryPayloadBranch(t *testing.T) {
 		},
 		{
 			name:  "state update",
-			value: agent.StateUpdatePayload{State: &running},
+			value: agent.StateUpdatePayload{State: &running, PreviousState: agent.StateUnknown},
 		},
 		{
 			name:  "session error",
@@ -834,6 +865,17 @@ func TestEventJSONRoundTripsEveryPayloadBranch(t *testing.T) {
 			assert.Equal(t, original.Payload, decoded.Payload)
 		})
 	}
+}
+
+func TestStateUpdateEventDefaultsPreviousStateOnMarshal(t *testing.T) {
+	event := validEvent("", agent.StateUpdatePayload{State: new(agent.StateRunning)})
+	encoded, err := json.Marshal(event)
+	require.NoError(t, err)
+	var decoded agent.Event
+	require.NoError(t, json.Unmarshal(encoded, &decoded))
+	assert.Equal(t, agent.StateUpdatePayload{
+		State: new(agent.StateRunning), PreviousState: agent.StateUnknown,
+	}, decoded.Payload)
 }
 
 func TestToolIdentityJSONContract(t *testing.T) {

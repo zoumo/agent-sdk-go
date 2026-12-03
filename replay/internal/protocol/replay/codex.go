@@ -4,7 +4,8 @@ import "github.com/zoumo/agent-sdk-go/replay/internal/protocol/rawjson"
 
 type codexAdapter struct {
 	requests
-	threads map[id]string
+	threads    map[id]string
+	unanswered id
 }
 
 func (a *codexAdapter) client(expected, actual rawjson.Value) (bool, error) {
@@ -73,4 +74,11 @@ func (a *codexAdapter) server(expected rawjson.Value) (rawjson.Value, error) {
 		}
 	}
 	return emitted, nil
+}
+
+func (a *codexAdapter) complete() error {
+	// A recorded response still routes normally. Only the selected written
+	// request may remain pending when the material has no response frame.
+	delete(a.active, a.unanswered)
+	return a.requests.complete()
 }

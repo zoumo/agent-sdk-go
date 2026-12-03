@@ -269,3 +269,40 @@ func TestTransportLimitsAndCompletionErrors(t *testing.T) {
 		require.ErrorContains(t, err, "traffic byte limit")
 	}
 }
+
+func TestCodexAllowsOnlySelectedWrittenRequestWithoutReply(t *testing.T) {
+	actions := []string{
+		`>{"id":1,"method":"turn/start"}`,
+		`<{"id":1,"result":{}}`,
+		`>{"id":2,"method":"turn/start"}`,
+	}
+	for _, tc := range []struct {
+		ordinal int64
+		reply   bool
+	}{
+		{ordinal: 0},
+		{ordinal: 1},
+		{ordinal: 3},
+		{ordinal: 3, reply: true},
+	} {
+		t.Run(fmt.Sprintf("ordinal=%d/reply=%t", tc.ordinal, tc.reply), func(t *testing.T) {
+			frames := append([]string(nil), actions...)
+			if tc.reply {
+				frames = append(frames, `<{"id":2,"error":{"code":-32602,"message":"synthetic"}}`)
+			}
+			document := synthetic(t, "codex", frames...)
+			document.UnansweredClientOrdinal = tc.ordinal
+			input := strings.NewReader("{\"id\":71,\"method\":\"turn/start\"}\n{\"id\":72,\"method\":\"turn/start\"}\n")
+			var emitted bytes.Buffer
+			err := play(t.Context(), document, recording.Limits{}, "", input, &emitted, nil)
+			if tc.ordinal != 3 {
+				require.ErrorContains(t, err, "unfinished protocol requests")
+				return
+			}
+			require.NoError(t, err)
+			if tc.reply {
+				require.Contains(t, emitted.String(), `"id":72`)
+			}
+		})
+	}
+}

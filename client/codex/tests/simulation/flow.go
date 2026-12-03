@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -19,7 +20,21 @@ import (
 
 // AcceptFlow executes recorded native operations through public Session and Client
 // APIs. The recording supplies inputs and expected facts, never outbound frames.
-func AcceptFlow(ctx context.Context, mock *mocktest.Session, path string, policy codex.ChildDetailPolicy, deliveries io.Writer) (err error) {
+func AcceptFlow(ctx context.Context, mock *mocktest.Session, path string, policy codex.ChildDetailPolicy, deliveries io.Writer) error {
+	return acceptFlow(ctx, mock, path, policy, deliveries, nil)
+}
+
+// AcceptSendOnly checks the active supplemental write without requiring a native
+// receipt. The frozen active-input verifier continues to use AcceptFlow.
+func AcceptSendOnly(ctx context.Context, mock *mocktest.Session, path string, policy codex.ChildDetailPolicy, deliveries io.Writer, prompts []string) error {
+	if len(prompts) != 2 || strings.TrimSpace(prompts[1]) == "" {
+		return errors.New("invalid active input prompts")
+	}
+	sender := &supplementalWriter{prompt: prompts[1], written: make(chan error, 1)}
+	return acceptFlow(ctx, mock, path, policy, deliveries, sender)
+}
+
+func acceptFlow(ctx context.Context, mock *mocktest.Session, path string, policy codex.ChildDetailPolicy, deliveries io.Writer, sender *supplementalWriter) (err error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return err
@@ -53,7 +68,7 @@ func AcceptFlow(ctx context.Context, mock *mocktest.Session, path string, policy
 	if err := json.Unmarshal(messages[0].Params, &init); err != nil {
 		return err
 	}
-	c, run, inputClosed, err := openStreamSession(ctx, mock, init)
+	c, run, inputClosed, err := openStreamSessionWithWriter(ctx, mock, "main", "", init, sender)
 	if err != nil {
 		return err
 	}
@@ -177,7 +192,9 @@ func AcceptFlow(ctx context.Context, mock *mocktest.Session, path string, policy
 			}
 		}
 	}
-	terminals := 0
+	terminals, inputs := 0, 0
+	var firstTurn string
+	var progress bool
 	for i := startAt + 1; i < len(frames); i++ {
 		frame, m := frames[i], messages[i]
 		if frame.Direction == "s2c" {
@@ -185,6 +202,7 @@ func AcceptFlow(ctx context.Context, mock *mocktest.Session, path string, policy
 				ThreadID  string          `json:"threadId"`
 				TurnID    string          `json:"turnId"`
 				RequestID json.RawMessage `json:"requestId"`
+				Turn      struct{ ID string }
 			}
 			_ = json.Unmarshal(m.Params, &p)
 			// Completed approval-fixture tool calls remain visible in both
@@ -195,10 +213,10 @@ func AcceptFlow(ctx context.Context, mock *mocktest.Session, path string, policy
 					Server string `json:"server"`
 				} `json:"item"`
 			}
-			if m.Method == "item/completed" {
+			if m.Method == "item/completed" || m.Method == "item/started" {
 				_ = json.Unmarshal(m.Params, &result)
 			}
-			mcpResult := result.Item.Type == "mcpToolCall" && result.Item.Server == "approval_fixture"
+			mcpResult := m.Method == "item/completed" && result.Item.Type == "mcpToolCall" && result.Item.Server == "approval_fixture"
 			resolvedRequest := false
 			if m.Method == "serverRequest/resolved" && p.ThreadID != s.ThreadID() {
 				if id, e := codex.ParseID(p.RequestID); e == nil {
@@ -220,6 +238,13 @@ func AcceptFlow(ctx context.Context, mock *mocktest.Session, path string, policy
 					if r.request == nil || r.source.ThreadID != p.ThreadID || r.source.TurnID != p.TurnID {
 						return fmt.Errorf("ordinal %d: MCP request source differs from recording", frame.Ordinal)
 					}
+				}
+				if sender != nil && m.Method == "turn/started" && inputs == 1 && p.ThreadID == s.ThreadID() {
+					firstTurn = p.Turn.ID
+				}
+				if sender != nil && m.Method == "item/started" && result.Item.Type != "" && result.Item.Type != "userMessage" &&
+					p.ThreadID == s.ThreadID() && firstTurn != "" && p.TurnID == firstTurn {
+					progress = true
 				}
 				if m.Method == "turn/completed" {
 					terminals++
@@ -313,6 +338,16 @@ func AcceptFlow(ctx context.Context, mock *mocktest.Session, path string, policy
 			callErr = c.Call(ctx, m.Method, params, &response)
 			result = response
 		case "turn/start":
+			inputs++
+			if sender != nil && inputs == 2 {
+				if !progress || terminals != 0 {
+					return errors.New("supplemental input was outside observed active execution")
+				}
+				if err := sender.submit(ctx, c, s, m.Params); err != nil {
+					return err
+				}
+				continue
+			}
 			result, callErr = submitRecordedTurn(ctx, c, s, m.Params)
 		case "thread/settings/update":
 			var p types.ThreadSettingsUpdateParams
@@ -380,6 +415,9 @@ func AcceptFlow(ctx context.Context, mock *mocktest.Session, path string, policy
 		if !equal(canonical(raw), canonical(expected.Result)) {
 			return fmt.Errorf("go %s response differs from recording", m.Method)
 		}
+	}
+	if sender != nil && inputs != 2 {
+		return errors.New("recording does not have exactly two inputs")
 	}
 	if terminals == 0 {
 		return errors.New("recording has no observed root terminal")
@@ -476,6 +514,16 @@ func openStreamSessionOnConnection(
 	connection, executionID string,
 	initialize types.InitializeParams,
 ) (*codex.Client, *mocktest.Run, <-chan error, error) {
+	return openStreamSessionWithWriter(ctx, mock, connection, executionID, initialize, nil)
+}
+
+func openStreamSessionWithWriter(
+	ctx context.Context,
+	mock *mocktest.Session,
+	connection, executionID string,
+	initialize types.InitializeParams,
+	sender *supplementalWriter,
+) (*codex.Client, *mocktest.Run, <-chan error, error) {
 	if mock == nil {
 		return nil, nil, nil, errors.New("prepared mock session is required")
 	}
@@ -488,6 +536,11 @@ func openStreamSessionOnConnection(
 	if err != nil {
 		return nil, nil, nil, err
 	}
+	writer := run.Writer
+	if sender != nil {
+		sender.WriteCloser = writer
+		writer = sender
+	}
 	client, err := codex.NewStreams(ctx, codex.StreamOptions{
 		Args:       append([]string(nil), run.Start.NativeArgs...),
 		Env:        environment(run.Start.Env),
@@ -495,7 +548,7 @@ func openStreamSessionOnConnection(
 		Initialize: initialize,
 	}, codex.StreamTransport{
 		Reader: run.Reader,
-		Writer: run.Writer,
+		Writer: writer,
 		Stderr: run.Stderr,
 		Wait:   run.WaitError,
 	})

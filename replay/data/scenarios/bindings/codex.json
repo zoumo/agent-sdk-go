@@ -57,6 +57,8 @@
       "requests": {},
       "answers": {},
       "configuration": {},
+      "parameters": { "sendOnly": true },
+      "legacyRecording": { "parameters": {} },
       "progressBarrier": "item/started with a non-user item type"
     },
     "SDK-CASE-006": {
@@ -379,6 +381,8 @@
       "requests": {},
       "answers": {},
       "configuration": {},
+      "parameters": { "coreStop": true },
+      "legacyRecording": { "parameters": {} },
       "progressBarrier": null
     },
     "SDK-CASE-032": {

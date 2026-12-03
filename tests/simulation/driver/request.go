@@ -44,7 +44,10 @@ func runRequest(path string, credentials io.Reader) error {
 		CaseID        string `json:"caseId"`
 		DriverProfile string
 		Scenario      struct {
-			Parameters struct{ ChildDetailPolicy string }
+			Parameters struct {
+				ChildDetailPolicy string
+				CoreStop          bool
+			}
 		}
 	}
 	b, err = os.ReadFile(filepath.Join(req.Materials, "case.json"))
@@ -83,6 +86,9 @@ func runRequest(path string, credentials io.Reader) error {
 		}
 	}
 	result := map[string]string{"status": "passed"}
+	if caseErr == nil && plan.Provider == "codex" && plan.CaseID == "SDK-CASE-031" && plan.Scenario.Parameters.CoreStop {
+		result["caseContract"] = "core-stop"
+	}
 	if caseErr != nil {
 		result["status"] = "failed"
 		result["message"] = caseErr.Error()

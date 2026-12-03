@@ -58,6 +58,9 @@ type Document struct {
 	Frames     []Frame
 	Original   []byte
 	SHA256     string
+	// UnansweredClientOrdinal is replay policy for a recorded write whose
+	// response is optional. It is assigned after loading and hashing the source.
+	UnansweredClientOrdinal int64
 }
 
 // Limits are inclusive source/count bounds and an exclusive wire byte bound,

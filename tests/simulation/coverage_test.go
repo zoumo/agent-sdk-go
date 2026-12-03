@@ -2,6 +2,7 @@ package simulate
 
 import (
 	"context"
+	"encoding/json"
 	"maps"
 	"os"
 	"path/filepath"
@@ -164,6 +165,20 @@ func TestCoverageRequiresExactBuiltinMaterialIdentity(t *testing.T) {
 	}
 }
 
+func TestCodexSessionCloseRequiresCoreStopEvidence(t *testing.T) {
+	proof, row, run := verifiedReplayEvidence()
+	row.Tier, row.CaseID = "admission", "SDK-CASE-031"
+	run.Source.ID, run.Material.CaseID = row.CaseID, row.CaseID
+	legacy := row
+	run.Business = json.RawMessage(`{"status":"passed"}`)
+	qualifyBuiltinReplay(&legacy, []runResult{run}, proof)
+	require.Equal(t, "unverified", coverageStatus(legacy))
+	require.Contains(t, legacy.MissingReason, "Core Stop")
+	run.Business = json.RawMessage(`{"status":"passed","caseContract":"core-stop"}`)
+	qualifyBuiltinReplay(&row, []runResult{run}, proof)
+	require.Equal(t, "passed", coverageStatus(row))
+}
+
 func TestExternalSelectionUsesMatrixAndPreservesProvenance(t *testing.T) {
 	cases, err := replay.CaseCatalog()
 	require.NoError(t, err)
@@ -212,6 +227,8 @@ func TestGatePreparedSessionsAreConcurrentAndAlwaysCleaned(t *testing.T) {
 		case proof.Verification == "failed":
 			expected[key] = "failed"
 		case proof.Verification != "passed" || proof.Adoption != "admitted":
+			expected[key] = "unverified"
+		case key == "codex/SDK-CASE-031" && coverageRowByKey(t, report, key).CoverageNote != "":
 			expected[key] = "unverified"
 		}
 	}

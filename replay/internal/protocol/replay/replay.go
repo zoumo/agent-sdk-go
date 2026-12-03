@@ -65,6 +65,17 @@ func play(ctx context.Context, document *recording.Document, limits recording.Li
 			if err != nil {
 				return err
 			}
+			if ordinal == document.UnansweredClientOrdinal {
+				codex, ok := a.(*codexAdapter)
+				if !ok || stringMember(frame.Wire, "method") != "turn/start" {
+					return errors.New("invalid optional Codex response")
+				}
+				key, err := identity(member(frame.Wire, "id"), false)
+				if err != nil {
+					return err
+				}
+				codex.unanswered = key
+			}
 			if reverse && handshakes != "" {
 				if err := p.barrier("replay/answer"); err != nil {
 					return err

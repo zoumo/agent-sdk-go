@@ -325,6 +325,16 @@ func qualifyBuiltinReplay(row *coverageRow, runs []runResult, proof replay.Built
 			return
 		}
 	}
+	if row.Provider == "codex" && row.CaseID == "SDK-CASE-031" {
+		for _, run := range runs {
+			var result struct{ CaseContract string }
+			if json.Unmarshal(run.Business, &result) != nil || result.CaseContract != "core-stop" {
+				row.CoverageNote = "Codex material verifies session close only; Core Stop evidence is missing"
+				row.MissingReason = row.CoverageNote
+				return
+			}
+		}
+	}
 	row.CoverageEligible = row.SimulationStatus == "passed"
 }
 

@@ -1,0 +1,25 @@
+replay/internal/official/behavior_antigravity.go
+  s_31f92e0907ab19::t_9e78645b5b991f 51
+tests/simulation/driver/antigravity_command_approval.go
+  s_31f92e0907ab19::t_08b4b8888feff4 24
+tests/simulation/driver/antigravity_file_approvals.go
+  s_31f92e0907ab19::t_ed8f1788c433e2 122-125
+tests/simulation/driver/antigravity_workflows.go
+  s_31f92e0907ab19::t_fa0d56f2cdd148 47,53,117
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6b5045aa0396cca68d13d938c9b56bfe6b0953d5",
+  "prompts": {},
+  "sessions": {
+    "s_31f92e0907ab19": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23b6f-6b50-7d01-915a-f3a536ae6d10",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

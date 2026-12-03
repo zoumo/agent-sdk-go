@@ -2,9 +2,10 @@ package simulate
 
 import (
 	"encoding/json"
-	"fmt"
+	"errors"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
@@ -121,7 +122,7 @@ func readCodexFacts(path string) (codexFacts, error) {
 		if err := json.Unmarshal(frame.Wire, &wire); err != nil {
 			return nil, err
 		}
-		facts = append(facts, codexFact{int(frame.Ordinal), wire.Method, string(wire.ID), frame.Direction, wire.Params, wire.Result, len(wire.Error) != 0 && string(wire.Error) != "null"})
+		facts = append(facts, codexFact{frame.Ordinal, wire.Method, string(wire.ID), frame.Direction, wire.Params, wire.Result, len(wire.Error) != 0 && string(wire.Error) != "null"})
 	}
 	return facts, nil
 }
@@ -140,6 +141,11 @@ func readCodexBehaviorAssertions(selected replay.BehaviorSelection, run runResul
 		Prompts      []string
 		Model        string
 		InitialModel string
+		Scenario     struct {
+			Configuration struct {
+				Thinking struct{ Effort string }
+			}
+		}
 	}
 	if err := readJSON(filepath.Join(run.Output, "sdk", "case.json"), &plan); err != nil {
 		return nil, err
@@ -148,7 +154,7 @@ func readCodexBehaviorAssertions(selected replay.BehaviorSelection, run runResul
 	opened := facts.response(start, "s2c")
 	thread := tool.Str(tool.Obj(opened.result["thread"])["id"])
 	if thread == "" {
-		return nil, fmt.Errorf("no native thread opened")
+		return nil, errors.New("no native thread opened")
 	}
 	first := facts.execution(thread, start.ordinal, "completed")
 	second := facts.execution(thread, first.request.ordinal, "completed")
@@ -159,7 +165,7 @@ func readCodexBehaviorAssertions(selected replay.BehaviorSelection, run runResul
 			if frame.ordinal == 0 {
 				return
 			}
-			ordinals = append(ordinals, fmt.Sprint(frame.ordinal))
+			ordinals = append(ordinals, strconv.Itoa(frame.ordinal))
 		}
 		assertions = append(assertions, replay.BehaviorAssertion{ID: id, ExecutionID: run.RunID, Observation: "sdk/raw/raw.jsonl#ordinals=" + strings.Join(ordinals, ",")})
 	}
@@ -196,7 +202,7 @@ func readCodexBehaviorAssertions(selected replay.BehaviorSelection, run runResul
 	case "config.switch-model-before-input", "config.switch-model-between-turns":
 		if plan.Model != "" && plan.InitialModel != "" && plan.Model != plan.InitialModel &&
 			start.params["model"] == plan.InitialModel && opened.result["model"] == plan.InitialModel {
-			facts.observeModelUpdate(selected.Case, thread, plan.Model, first, second, observe)
+			facts.observeModelUpdate(selected.Case, thread, plan.Model, plan.Scenario.Configuration.Thinking.Effort, first, second, observe)
 		}
 	case "config.select-effort-at-open", "config.switch-effort-between-turns":
 		facts.observeEffort(selected.Case, thread, start, opened, first, second, observe)

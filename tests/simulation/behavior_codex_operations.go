@@ -131,16 +131,25 @@ func (facts codexFacts) settings(thread, field, value string) (codexFact, codexF
 	return update, ack, observed
 }
 
-func (facts codexFacts) observeModelUpdate(key, thread, target string, first, second codexTurnFacts, observe codexObservation) {
+func (facts codexFacts) observeModelUpdate(key, thread, target, effort string, first, second codexTurnFacts, observe codexObservation) {
 	update, ack, observed := facts.settings(thread, "model", target)
 	if first.result.ordinal == 0 || second.result.ordinal == 0 || first.id == second.id || ack.ordinal == 0 {
 		return
 	}
-	if key == "config.switch-model-before-input" && ack.ordinal < first.request.ordinal {
-		observe("before-input", update, ack, first.request)
-		if observed.ordinal < first.request.ordinal {
-			observe("effective-model", observed, first.request)
+	if key == "config.switch-model-before-input" && ack.ordinal < first.request.ordinal && effort != "" {
+		effortUpdate, effortAck, _ := facts.settings(thread, "effort", effort)
+		if effortAck.ordinal >= first.request.ordinal {
+			return
 		}
+		observe("before-input", update, ack, effortUpdate, effortAck, first.request)
+		// The native process emits the setting notification before accepting
+		// the first turn, even if the request is already in its input pipe.
+		applied := facts.find("thread/settings/updated", func(f codexFact) bool {
+			settings := tool.Obj(f.params["threadSettings"])
+			return f.thread() == thread && f.ordinal > effortUpdate.ordinal && f.ordinal < first.response.ordinal &&
+				settings["model"] == target && settings["effort"] == effort
+		})
+		observe("effective-model", applied, first.response, first.started)
 		observe("result", first.result, second.result)
 	}
 	if key == "config.switch-model-between-turns" && first.result.ordinal < update.ordinal && ack.ordinal < second.request.ordinal {
@@ -181,19 +190,19 @@ func (facts codexFacts) observeInterrupt(thread string, start codexFact, observe
 }
 
 func (facts codexFacts) observeHistory(thread string, first, second codexTurnFacts, observe codexObservation) {
-	close := facts.find("thread/unsubscribe", func(f codexFact) bool { return f.thread() == thread && f.ordinal > second.result.ordinal })
-	read := facts.find("thread/read", func(f codexFact) bool { return f.thread() == thread && f.ordinal > close.ordinal })
+	detached := facts.find("thread/unsubscribe", func(f codexFact) bool { return f.thread() == thread && f.ordinal > second.result.ordinal })
+	read := facts.find("thread/read", func(f codexFact) bool { return f.thread() == thread && f.ordinal > detached.ordinal })
 	readBack := facts.response(read, "s2c")
 	items := facts.find("thread/items/list", func(f codexFact) bool { return f.thread() == thread && f.ordinal > readBack.ordinal })
 	results := facts.response(items, "s2c")
 	if first.id == second.id || tool.Obj(readBack.result["thread"])["id"] != thread {
 		return
 	}
-	observe("saved-session", first.message, first.result, second.message, second.result, close, readBack)
+	observe("saved-session", first.message, first.result, second.message, second.result, detached, readBack)
 	// AcceptAdmission compares the public items list to the four live messages.
 	observe("ordered-messages", items, results)
-	if facts.find("turn/start", func(f codexFact) bool { return f.ordinal > close.ordinal }).ordinal == 0 {
-		observe("read-only", close, read, items, results)
+	if facts.find("turn/start", func(f codexFact) bool { return f.ordinal > detached.ordinal }).ordinal == 0 {
+		observe("read-only", detached, read, items, results)
 	}
 }
 

@@ -1,6 +1,7 @@
 package official
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
@@ -42,7 +43,7 @@ func codexBehaviorAssertions(selected *catalog.BehaviorSelection, report tool.Ob
 			}
 		}
 		if len(checks) == 0 {
-			return nil, fmt.Errorf("official evidence lacks a successful approved file write")
+			return nil, errors.New("official evidence lacks a successful approved file write")
 		}
 	default:
 		return nil, nil

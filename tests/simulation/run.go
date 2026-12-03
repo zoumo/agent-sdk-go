@@ -16,6 +16,7 @@ import (
 
 	claudesim "github.com/zoumo/agent-sdk-go/client/claude/tests/simulation"
 	codexsim "github.com/zoumo/agent-sdk-go/client/codex/tests/simulation"
+	"github.com/zoumo/agent-sdk-go/replay"
 )
 
 type runResult struct {
@@ -35,6 +36,9 @@ type runResult struct {
 	CleanupError      string
 	ChildDetailPolicy string
 	Business          json.RawMessage
+	Behavior          *replay.BehaviorEvidence `json:"behavior,omitempty"`
+	BehaviorStatus    string                   `json:"behaviorStatus,omitempty"`
+	BehaviorError     string                   `json:"behaviorError,omitempty"`
 
 	materialReady bool
 }
@@ -148,8 +152,24 @@ func runHost(parent context.Context, tool toolIdentity, o options, source source
 			r.ProtocolError = finalized.ProtocolError.Error()
 			err = errors.Join(err, fmt.Errorf("protocol evidence: %w", finalized.ProtocolError))
 		}
+		if source.Behavior != nil {
+			complete := err == nil && finalized.Evidence != nil && len(finalized.Evidence.Executions) == 1 &&
+				finalized.Evidence.Executions[0].Complete && finalized.Evidence.Executions[0].Status == "passed"
+			observed, observationErr := observeBehavior(*source.Behavior, tool.ModuleRevision, r, complete)
+			r.Behavior = &observed
+			r.BehaviorStatus = "passed"
+			if observationErr != nil {
+				r.BehaviorStatus = "unverified"
+				r.BehaviorError = observationErr.Error()
+			}
+		}
 	}()
 
+	if source.Behavior != nil && session.Fixture.Current == nil && source.Behavior.Binding.BaselineMaterial != nil {
+		r.MaterialStatus = materialStatusUnavailable
+		return r, fmt.Errorf("material unavailable: frozen %s lacks the selected %s contract",
+			source.Behavior.LegacyCase, source.Behavior.BehaviorRef)
+	}
 	exportDir := filepath.Join(r.Output, "material")
 	if err := exportPreparedSession(ctx, session, exportDir); err != nil {
 		if isMaterialUnavailable(err) {
@@ -314,6 +334,7 @@ func isMaterialUnavailable(err error) bool {
 		"absent from shared materials",
 		"builtin unavailable ",
 		"material unavailable",
+		"official case binding is",
 	} {
 		if strings.Contains(message, marker) {
 			return true

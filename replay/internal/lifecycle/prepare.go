@@ -3,6 +3,7 @@ package lifecycle
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -182,6 +183,18 @@ func initialBuiltin(fixture *Fixture, fixtureDir, materialID string, ids []strin
 	material, _, available, err := builtin.SelectOptional(fixture.AgentType, fixture.Source.ID)
 	if err != nil || !available {
 		return nil, err
+	}
+	if fixture.Source.Behavior != nil {
+		var plan tool.Object
+		if err := json.Unmarshal(material.Plan, &plan); err != nil {
+			return nil, fmt.Errorf("decode builtin material plan: %w", err)
+		}
+		if err := checkBehaviorMaterial(fixture, plan); err != nil {
+			if errors.Is(err, catalog.ErrHistoricalBehaviorMaterial) {
+				return nil, nil
+			}
+			return nil, err
+		}
 	}
 	extracted, err := builtin.Extract(material)
 	if err != nil {

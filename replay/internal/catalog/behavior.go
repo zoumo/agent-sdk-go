@@ -73,6 +73,11 @@ type BehaviorBinding struct {
 	BaselineMaterial *BehaviorMaterial
 }
 
+type BehaviorQualification struct {
+	Method      string
+	QualifiedAt string
+}
+
 type BehaviorMaterial struct {
 	Provider         string
 	LegacyCase       string
@@ -83,6 +88,7 @@ type BehaviorMaterial struct {
 	RecordingSHA256  string
 	Verification     string
 	Adoption         string
+	Qualification    BehaviorQualification
 }
 
 type AdmissionItem struct {

@@ -7,6 +7,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 	"github.com/zoumo/agent-sdk-go/replay/internal/builtin"
+	"github.com/zoumo/agent-sdk-go/replay/internal/catalog"
 	"github.com/zoumo/agent-sdk-go/replay/internal/corpus"
 	"github.com/zoumo/agent-sdk-go/replay/internal/history"
 	"github.com/zoumo/agent-sdk-go/replay/internal/native"
@@ -63,6 +64,18 @@ func LoadPlan(fixture *Fixture) (tool.Object, error) {
 	var plan tool.Object
 	if err := tool.ReadJSON(path, &plan); err != nil {
 		return nil, err
+	}
+	if fixture.Source.Behavior != nil {
+		identity, err := catalog.PlanBehavior(plan)
+		if err != nil {
+			return nil, err
+		}
+		if identity == nil || *identity != *fixture.Source.Behavior {
+			return nil, errors.New("fixture behavior differs from its frozen source plan")
+		}
+		if err := checkBehaviorMaterial(fixture, plan); err != nil {
+			return nil, err
+		}
 	}
 	if plan["driverProfile"] == "existing-children" && fixture.HistorySeed != "" {
 		if err := VerifyHistorySeed(fixture); err != nil {

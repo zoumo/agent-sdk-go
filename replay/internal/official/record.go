@@ -95,6 +95,9 @@ func Record(ctx context.Context, o RecordOptions) (runErr error) {
 	}
 	o.FixtureDir, fixture = activity.FixtureDir, activity.Fixture
 	result := tool.Object{"schemaVersion": 3, "id": activity.ID, "fixtureId": fixture.FixtureID, "mode": "record", "status": "failed", "cleanupComplete": true, "case": plan["caseId"], "agentType": fixture.AgentType, "driver": tool.Object{"sha256": driverHash}, "startedAt": time.Now().UTC().Format(time.RFC3339Nano)}
+	if fixture.Source.Behavior != nil {
+		result["behavior"] = fixture.Source.Behavior
+	}
 	defer func() {
 		result["completedAt"] = time.Now().UTC().Format(time.RFC3339Nano)
 		if runErr != nil {

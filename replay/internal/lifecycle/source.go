@@ -42,6 +42,8 @@ type PrepareOptions struct {
 	FixtureDir       string
 	Agent            string
 	Case             string
+	Variant          string
+	BaselineCase     string
 	Plan             string
 	Recording        string
 	Model            string
@@ -67,7 +69,7 @@ type sourceSpec struct {
 
 func resolveSource(o PrepareOptions) (*sourceSpec, error) {
 	count := 0
-	for _, value := range []string{o.Case, o.Plan, o.Recording} {
+	for _, value := range []string{o.Case, o.BaselineCase, o.Plan, o.Recording} {
 		if value != "" {
 			count++
 		}
@@ -75,9 +77,14 @@ func resolveSource(o PrepareOptions) (*sourceSpec, error) {
 	if count != 1 {
 		return nil, errors.New("prepare requires exactly one of --case, --plan or --recording")
 	}
+	if o.Variant != "" && o.Case == "" {
+		return nil, errors.New("--variant requires --case")
+	}
 	switch {
 	case o.Case != "":
 		return resolveCase(o)
+	case o.BaselineCase != "":
+		return resolveBaselineCase(o)
 	case o.Plan != "":
 		return resolvePlan(o)
 	default:
@@ -113,30 +120,45 @@ func caseBindings(id string) ([]string, error) {
 }
 
 func resolveCase(o PrepareOptions) (*sourceSpec, error) {
+	selected, err := ResolveBehavior(o.Agent, o.Case, o.Variant)
+	if err != nil {
+		return nil, err
+	}
+	return prepareCase(o, selected.Provider, selected.LegacyCase, &selected.BehaviorIdentity)
+}
+
+func resolveBaselineCase(o PrepareOptions) (*sourceSpec, error) {
 	agent := o.Agent
 	if agent == "" {
-		bindings, err := caseBindings(o.Case)
+		bindings, err := caseBindings(o.BaselineCase)
 		if err != nil {
 			return nil, err
 		}
 		if len(bindings) != 1 {
-			return nil, fmt.Errorf("case %s has %d agent bindings; specify --agent", o.Case, len(bindings))
+			return nil, fmt.Errorf("case %s has %d agent bindings; specify --agent", o.BaselineCase, len(bindings))
 		}
 		agent = bindings[0]
 	}
+	return prepareCase(o, agent, o.BaselineCase, nil)
+}
+
+func prepareCase(o PrepareOptions, agent, id string, behavior *catalog.BehaviorIdentity) (*sourceSpec, error) {
 	if err := validateAgent(agent); err != nil {
 		return nil, err
 	}
-	plan, err := catalog.Load(data.Scenarios(), catalog.Selection{Provider: agent, Case: o.Case, Model: o.Model})
+	plan, err := catalog.Load(data.Scenarios(), catalog.Selection{Provider: agent, Case: id, Model: o.Model})
 	if err != nil {
 		return nil, err
 	}
 	// A declared connection layout can precede the native provider path.
 	// Reject an unavailable binding before publishing fixture launchers.
-	if _, declared := tool.Obj(plan["scenario"])["recordingConnections"]; declared {
+	if _, declared := tool.Obj(plan["scenario"])["recordingConnections"]; declared || behavior != nil {
 		if err := catalog.CheckLiveBinding(plan); err != nil {
 			return nil, err
 		}
+	}
+	if behavior != nil {
+		plan["behavior"] = behavior
 	}
 	if o.InitialModel != "" {
 		plan["initialModel"] = o.InitialModel
@@ -148,7 +170,8 @@ func resolveCase(o PrepareOptions) (*sourceSpec, error) {
 	raw = append(raw, '\n')
 	source := Source{
 		Kind:          "case",
-		ID:            o.Case,
+		ID:            id,
+		Behavior:      behavior,
 		SHA256:        tool.DigestBytes(raw),
 		Provenance:    "official",
 		DriverProfile: tool.Str(plan["driverProfile"]),

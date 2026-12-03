@@ -1,0 +1,19 @@
+replay/data/builtin/manifest.json
+  s_4476eb827e8628::t_7f3440671c18be 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3ba547b78242a99cd3d0415551fc8e3caf9bd3a9",
+  "prompts": {},
+  "sessions": {
+    "s_4476eb827e8628": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23b38-c71d-7142-9c0e-929d16cdf7b3",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,37 @@
+tests/simulation/behavior_codex_operations.go
+  s_f0126e0d27d44a::t_37775e8c1c84f1 8,86
+  s_9ac05f7936644c::t_5f08faec58c8a9 87-88
+replay/drivers/codex/rust/src/interactions.rs
+  s_f0126e0d27d44a::t_37775e8c1c84f1 15,272
+  s_f0126e0d27d44a::t_f0e7233b6c2189 314-315
+replay/drivers/codex/rust/src/interactions/approvals.rs
+  s_f0126e0d27d44a::t_f0e7233b6c2189 252-257
+  s_f0126e0d27d44a::t_37775e8c1c84f1 49,63,101,249-251,258-261
+replay/drivers/codex/rust/src/main.rs
+  s_f0126e0d27d44a::t_37775e8c1c84f1 380,492
+  s_f0126e0d27d44a::t_f0e7233b6c2189 392
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cb8ed13c7cf1a69df3c963ac8ff4ee312bed48fc",
+  "prompts": {},
+  "sessions": {
+    "s_9ac05f7936644c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235dc-5efd-7b52-9d46-b07cdb7afe47",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_f0126e0d27d44a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23c32-c14f-73c1-827d-5c7f8a4e966b",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -165,13 +165,13 @@ func claudeResumeProjection(run lifecycle.MockContext) (*replay.ClaudeResumeProj
 	for _, arg := range args {
 		if value, ok := strings.CutPrefix(arg, "--resume="); ok {
 			if value == "" || id != "" {
-				return nil, errors.New("Claude resume projection has ambiguous sealed native session")
+				return nil, errors.New("claude: resume projection has ambiguous sealed native session")
 			}
 			id = value
 		}
 	}
 	if id == "" {
-		return nil, errors.New("Claude resume projection has no sealed native session")
+		return nil, errors.New("claude: resume projection has no sealed native session")
 	}
 	var manifest tool.Object
 	if err := tool.ReadJSON(filepath.Join(root, "remote-probe", "raw", "manifest.json"), &manifest); err != nil {

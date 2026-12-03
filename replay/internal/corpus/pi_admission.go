@@ -49,7 +49,7 @@ func piProbeArgs(plan tool.Object) ([]string, error) {
 	args := tool.Strings(plan["args"])
 	sessionDir := slices.Index(args, "--session-dir")
 	if sessionDir < 0 || sessionDir+1 >= len(args) || !filepath.IsAbs(args[sessionDir+1]) || slices.Contains(args, "--session") {
-		return nil, errors.New("Pi main phase lacks a dedicated session directory")
+		return nil, errors.New("pi: main phase lacks a dedicated session directory")
 	}
 	var file string
 	for _, item := range tool.Array(plan["historyBindings"]) {
@@ -61,17 +61,17 @@ func piProbeArgs(plan tool.Object) ([]string, error) {
 		id := tool.Str(binding["sessionId"])
 		base := filepath.Base(target)
 		if file != "" || id == "" || target != "config/sessions/admission/"+base || !strings.HasSuffix(base, "_"+id+".jsonl") {
-			return nil, errors.New("Pi continuation does not bind one saved main history")
+			return nil, errors.New("pi: continuation does not bind one saved main history")
 		}
 		file = filepath.Join(args[sessionDir+1], base)
 	}
 	if file == "" {
-		return nil, errors.New("Pi continuation omitted its saved main history")
+		return nil, errors.New("pi: continuation omitted its saved main history")
 	}
 	if plan["caseId"] == "SDK-CASE-045" {
 		index := slices.Index(args, "--append-system-prompt")
 		if index < 0 || index+1 >= len(args) || filepath.Base(args[index+1]) != "pi-system-prompt-open.txt" {
-			return nil, errors.New("Pi continuation omitted its Open instruction")
+			return nil, errors.New("pi: continuation omitted its Open instruction")
 		}
 		resume := filepath.Join(filepath.Dir(args[index+1]), "pi-system-prompt-resume.txt")
 		args = append(slices.Delete(args, index, index+2), "--append-system-prompt", resume)

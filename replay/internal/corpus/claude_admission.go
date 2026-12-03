@@ -39,8 +39,10 @@ type ClaudeMCPCall struct {
 	Server    tool.Object `json:"server"`
 }
 
-var claudeMCPMarker = regexp.MustCompile(`^REPLAY_MCP_[0-9a-f]{32}$`)
-var claudeSessionUUID = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
+var (
+	claudeMCPMarker   = regexp.MustCompile(`^REPLAY_MCP_[0-9a-f]{32}$`)
+	claudeSessionUUID = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
+)
 
 func ClaudeMCPArgs(args []string, server tool.Object) ([]string, error) {
 	config, err := json.Marshal(tool.Object{"mcpServers": tool.Object{"fixture": server}})
@@ -52,7 +54,7 @@ func ClaudeMCPArgs(args []string, server tool.Object) ([]string, error) {
 
 func ValidateClaudeMCPCall(call ClaudeMCPCall, transport string) error {
 	if call.Transport != transport || call.Tool != "replay_token" || !claudeMCPMarker.MatchString(call.Marker) || call.Server["type"] != transport {
-		return errors.New("Claude external MCP receipt differs from its declared call")
+		return errors.New("claude: external MCP receipt differs from its declared call")
 	}
 	if transport == "stdio" && len(call.Server) == 3 && filepath.IsAbs(tool.Str(call.Server["command"])) {
 		args := tool.Strings(call.Server["args"])
@@ -66,7 +68,7 @@ func ValidateClaudeMCPCall(call ClaudeMCPCall, transport string) error {
 			return nil
 		}
 	}
-	return errors.New("Claude external MCP receipt has an invalid fixture server")
+	return errors.New("claude: external MCP receipt has an invalid fixture server")
 }
 
 // ClaudeAdmissionArgs derives per-connection launch arguments without changing
@@ -91,7 +93,7 @@ func ClaudeAdmissionArgs(root string, plan tool.Object, probe bool) ([]string, e
 		return nil, err
 	}
 	var session string
-	for _, row := range bytes.Split(bytes.TrimSuffix(content, []byte{'\n'}), []byte{'\n'}) {
+	for row := range bytes.SplitSeq(bytes.TrimSuffix(content, []byte{'\n'}), []byte{'\n'}) {
 		var envelope struct {
 			Direction string
 			Wire      tool.Object
@@ -105,12 +107,12 @@ func ClaudeAdmissionArgs(root string, plan tool.Object, probe bool) ([]string, e
 		}
 		id := tool.Str(wire["session_id"])
 		if !claudeSessionUUID.MatchString(id) || session != "" || wire["subtype"] != "success" || wire["is_error"] != false {
-			return nil, errors.New("Claude resume requires one successful result with a native session UUID")
+			return nil, errors.New("claude: resume requires one successful result with a native session UUID")
 		}
 		session = id
 	}
 	if session == "" {
-		return nil, errors.New("Claude resume setup did not produce a native session UUID")
+		return nil, errors.New("claude: resume setup did not produce a native session UUID")
 	}
 	return append(args,
 		"--resume="+session,

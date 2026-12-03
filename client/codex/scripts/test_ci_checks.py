@@ -499,6 +499,7 @@ class OfflineScheduling(unittest.TestCase):
         }
         system_names = {
             "TestSimulationCase", "TestAdoptedMaterialsRunCurrentSDKAndRetainFailures",
+            "TestPiAdmissionReplaysControlledConnections",
             "TestCodexRemoteCaseRunsDeclaredMainAndProbe", "TestSDKRequestUsesLibraryOwnedStdio",
             "TestSourceSuppressPolicyStillRunsAndComparesBothPolicies",
             "TestSelectedRunsRetainProcessAndFinishFailures",

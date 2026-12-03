@@ -34,7 +34,7 @@ func checkAdmissionArgs(phase admissionPhase) error {
 	} {
 		got, err := admissionArgument(goArgs, check.flag)
 		if err != nil || got != check.value {
-			return fmt.Errorf("Go Claude options did not encode %s exactly", check.flag)
+			return fmt.Errorf("the Go Claude options did not encode %s exactly", check.flag)
 		}
 	}
 	resume, err := admissionArgument(captured, "--resume")
@@ -57,7 +57,7 @@ func checkAdmissionArgs(phase admissionPhase) error {
 	if phase.mcp != nil {
 		got, err := admissionArgument(goArgs, "--mcp-config")
 		if err != nil || !sameJSON([]byte(got), phase.mcp.nativeConfig) {
-			return errors.New("Go external MCP options differ from the recorded native configuration")
+			return errors.New("the Go external MCP options differ from the recorded native configuration")
 		}
 	}
 	return nil
@@ -71,7 +71,7 @@ func admissionNativeArgs(dir string) ([]string, error) {
 		return nil, err
 	}
 	if len(manifest.Native.Args) == 0 {
-		return nil, errors.New("Claude recording omits native launch arguments")
+		return nil, errors.New("claude: recording omits native launch arguments")
 	}
 	return manifest.Native.Args, nil
 }
@@ -113,7 +113,7 @@ type admissionTool struct {
 
 func admissionMCPPhase(phase admissionPhase, plan admissionPlan) (admissionPhase, error) {
 	if len(phase.prompts) != 1 {
-		return phase, errors.New("Claude MCP requires a single tool prompt")
+		return phase, errors.New("claude: MCP requires a single tool prompt")
 	}
 	transport := mcp.TransportStdio
 	if plan.DriverProfile == "mcp-streamable-http" {
@@ -121,7 +121,7 @@ func admissionMCPPhase(phase admissionPhase, plan admissionPlan) (admissionPhase
 	}
 	params := plan.Scenario.Parameters
 	if params.MCPTransport != string(transport) || params.MCPTool != "replay_token" {
-		return phase, errors.New("Claude MCP case transport or tool differs from the selected profile")
+		return phase, errors.New("claude: MCP case transport or tool differs from the selected profile")
 	}
 	var receipt struct {
 		Transport, Tool, Marker string
@@ -164,7 +164,7 @@ func admissionMCPPhase(phase admissionPhase, plan admissionPlan) (admissionPhase
 		parsed, err := url.Parse(native.URL)
 		if err != nil || parsed.Scheme != "http" || parsed.Hostname() != "127.0.0.1" ||
 			parsed.Port() == "" || parsed.Path != "/mcp" || parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" {
-			return phase, errors.New("Claude Streamable HTTP fixture must use an isolated loopback URL")
+			return phase, errors.New("claude: Streamable HTTP fixture must use an isolated loopback URL")
 		}
 	}
 	phase.options.MCPServers = []mcp.Server{{
@@ -189,7 +189,7 @@ func (m *admissionTool) observe(event *claude.Event) error {
 			}
 			call := block.ToolUse
 			if call.Name != m.name || call.ID == "" || event.SessionID == "" || m.callID != "" {
-				return errors.New("Claude emitted an extra or different MCP tool call")
+				return errors.New("claude: emitted an extra or different MCP tool call")
 			}
 			m.callID, m.sessionID = call.ID, event.SessionID
 		}
@@ -201,14 +201,14 @@ func (m *admissionTool) observe(event *claude.Event) error {
 			}
 			result := block.ToolResult
 			if m.callID == "" || result.ToolUseID != m.callID || event.SessionID != m.sessionID || m.returned || result.IsError {
-				return errors.New("Claude MCP result did not settle the observed tool call")
+				return errors.New("claude: MCP result did not settle the observed tool call")
 			}
 			var content types.Content
 			if err := json.Unmarshal(result.Content, &content); err != nil {
 				return err
 			}
 			if !strings.Contains(admissionText(content), m.marker) {
-				return errors.New("Claude MCP result did not contain the service marker")
+				return errors.New("claude: MCP result did not contain the service marker")
 			}
 			m.returned = true
 		}
@@ -218,7 +218,7 @@ func (m *admissionTool) observe(event *claude.Event) error {
 
 func (m *admissionTool) check(id string, prompt types.Content, reply string) error {
 	if !m.returned || m.sessionID != id || strings.Contains(admissionText(prompt), m.marker) || !strings.Contains(reply, m.marker) {
-		return errors.New("Claude MCP terminal did not demonstrate use of the external service result")
+		return errors.New("claude: MCP terminal did not demonstrate use of the external service result")
 	}
 	return nil
 }

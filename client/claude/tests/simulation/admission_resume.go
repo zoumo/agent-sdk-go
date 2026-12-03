@@ -87,7 +87,7 @@ func runAdmissionResume(
 	}
 	defer func() { err = errors.Join(err, session.Close(context.WithoutCancel(ctx))) }()
 	if session.ID() != opened.sessionID {
-		return errors.New("Claude Core.Resume returned a different saved session ID")
+		return errors.New("claude: Core.Resume returned a different saved session ID")
 	}
 	stream, err := session.Events()
 	if err != nil {
@@ -100,7 +100,7 @@ func runAdmissionResume(
 		return err
 	}
 	if receipt.Submission == "" || receipt.Acceptance.Sent == nil || !*receipt.Acceptance.Sent {
-		return errors.New("Claude resumed Go SDK input was not completely written")
+		return errors.New("claude: resumed Go SDK input was not completely written")
 	}
 	if err := checkAdmissionResumeEvents(ctx, stream, opened.sessionID, phase.wantResults[0], out); err != nil {
 		return err
@@ -123,7 +123,7 @@ func waitAdmissionResumeConsumption(ctx context.Context, session agent.Session, 
 		data, err := os.ReadFile(path)
 		if err == nil {
 			if string(data) != executionID {
-				return errors.New("Claude strict resume consumed a different execution")
+				return errors.New("claude: strict resume consumed a different execution")
 			}
 			return nil
 		}
@@ -156,7 +156,7 @@ func checkAdmissionResumeEvents(ctx context.Context, stream agent.EventStream, s
 		}
 		switch payload := event.Payload.(type) {
 		case agent.SessionErrorPayload:
-			return errors.New("Claude resumed SDK delivered an unsuccessful execution")
+			return errors.New("claude: resumed SDK delivered an unsuccessful execution")
 		case agent.AgentMessage:
 			for _, block := range payload.Content {
 				if block.Text != nil {
@@ -177,10 +177,10 @@ func checkAdmissionResumeEvents(ctx context.Context, stream agent.EventStream, s
 		}
 	}
 	if strings.TrimSpace(reply.String()) != want {
-		return errors.New("Claude resumed Go SDK did not deliver the continuation reply")
+		return errors.New("claude: resumed Go SDK did not deliver the continuation reply")
 	}
 	if !idleAfterReply {
-		return errors.New("Claude resumed Go SDK did not return to idle after its new reply")
+		return errors.New("claude: resumed Go SDK did not return to idle after its new reply")
 	}
 	return nil
 }
@@ -188,7 +188,7 @@ func checkAdmissionResumeEvents(ctx context.Context, stream agent.EventStream, s
 // RunAdmissionResumePeer bridges normal Claude process SDK I/O into one
 // in-process Replay probe. Its version is the sealed native version and no
 // actual Claude binary or service is started.
-func RunAdmissionResumePeer(ctx context.Context, value string, args []string, stdin, stdout, stderr *os.File) error {
+func RunAdmissionResumePeer(ctx context.Context, value string, args []string, stdin, stdout, stderr *os.File) (err error) {
 	var peer admissionResumePeer
 	if err := json.Unmarshal([]byte(value), &peer); err != nil {
 		return err
@@ -202,15 +202,15 @@ func RunAdmissionResumePeer(ctx context.Context, value string, args []string, st
 		return err
 	}
 	if cwd != peer.Workspace || os.Getenv("CLAUDE_CONFIG_DIR") != peer.Config {
-		return errors.New("Claude Core resume process did not use its saved-session workspace and config")
+		return errors.New("claude: Core resume process did not use its saved-session workspace and config")
 	}
 	resume, err := admissionArgument(args, "--resume")
 	if err != nil || resume != peer.SessionID {
-		return errors.New("Claude Core did not pass the exact native resume ID")
+		return errors.New("claude: Core did not pass the exact native resume ID")
 	}
 	appendInstruction, err := admissionArgument(args, "--append-system-prompt")
 	if err != nil || appendInstruction != peer.AppendInstruction {
-		return errors.New("Claude Core did not pass the case's resume append instruction")
+		return errors.New("claude: Core did not pass the case's resume append instruction")
 	}
 	fixture, err := replay.Open(peer.Fixture)
 	if err != nil {
@@ -222,9 +222,9 @@ func RunAdmissionResumePeer(ctx context.Context, value string, args []string, st
 	if err != nil {
 		return err
 	}
-	defer run.Abort()
+	defer func() { err = errors.Join(err, run.Abort()) }()
 	if run.Start.ExecutionID != peer.ExecutionID || run.Start.Workspace != peer.Workspace || run.Start.Config != peer.Config {
-		return errors.New("Claude probe switched to a different Replay execution or storage")
+		return errors.New("claude: probe switched to a different Replay execution or storage")
 	}
 	select {
 	case <-ctx.Done():
@@ -245,7 +245,7 @@ func RunAdmissionResumePeer(ctx context.Context, value string, args []string, st
 		return err
 	}
 	if result.ConnectionStatus != replay.ConnectionStatusPassed || !result.ExecutionComplete || result.ExecutionStatus != replay.ExecutionStatusPassed {
-		return errors.New("Claude probe did not finish strict consumption, EOF and cleanup")
+		return errors.New("claude: probe did not finish strict consumption, EOF and cleanup")
 	}
 	return nil
 }

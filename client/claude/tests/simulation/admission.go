@@ -65,12 +65,12 @@ func AcceptAdmission(ctx context.Context, mock *mocktest.Session, root string, p
 		connections = append(connections, "probe")
 	}
 	if !slices.Equal(mock.ConnectionIDs(), connections) {
-		return fmt.Errorf("Claude %s has unexpected connections %v", plan.DriverProfile, mock.ConnectionIDs())
+		return fmt.Errorf("claude: %s has unexpected connections %v", plan.DriverProfile, mock.ConnectionIDs())
 	}
 	var probe admissionPhase
 	if resume {
 		if len(main.prompts) != 2 {
-			return errors.New("Claude resume requires one prompt per connection")
+			return errors.New("claude: resume requires one prompt per connection")
 		}
 		probe = admissionPhase{
 			connection: "probe",
@@ -105,7 +105,7 @@ func AcceptAdmission(ctx context.Context, mock *mocktest.Session, root string, p
 			return err
 		}
 		if open == resumed || strings.Contains(main.prompts[0], resumed) || strings.Contains(probe.prompts[0], open) {
-			return errors.New("Claude append instructions need two independently observable markers")
+			return errors.New("claude: append instructions need two independently observable markers")
 		}
 		main.wantResults, probe.wantResults = []string{open}, []string{resumed}
 	case "mcp-stdio", "mcp-streamable-http":
@@ -119,9 +119,9 @@ func AcceptAdmission(ctx context.Context, mock *mocktest.Session, root string, p
 	}
 
 	out := json.NewEncoder(deliveries)
-	opened, err := runAdmissionPhase(ctx, mock, "", main, out)
+	opened, err := runAdmissionPhase(ctx, mock, main, out)
 	if err != nil {
-		return fmt.Errorf("Claude %s main: %w", plan.DriverProfile, err)
+		return fmt.Errorf("claude: %s main: %w", plan.DriverProfile, err)
 	}
 	if plan.DriverProfile == "main-history-read" {
 		return checkAdmissionHistory(ctx, root, opened, main.prompts, out)
@@ -129,7 +129,7 @@ func AcceptAdmission(ctx context.Context, mock *mocktest.Session, root string, p
 	if resume {
 		probe.options.ResumeID = opened.sessionID
 		if err := runAdmissionResume(ctx, mock.Dir, root, opened, probe, out); err != nil {
-			return fmt.Errorf("Claude %s probe: %w", plan.DriverProfile, err)
+			return fmt.Errorf("claude: %s probe: %w", plan.DriverProfile, err)
 		}
 	}
 	return nil
@@ -145,10 +145,10 @@ func admissionInstructionMarker(instruction, prompt string) (string, error) {
 }
 
 func runAdmissionPhase(
-	ctx context.Context, mock *mocktest.Session, executionID string, phase admissionPhase, out *json.Encoder,
+	ctx context.Context, mock *mocktest.Session, phase admissionPhase, out *json.Encoder,
 ) (result admissionPhaseResult, err error) {
 	if len(phase.prompts) == 0 || (phase.mcp == nil && len(phase.prompts) != len(phase.wantResults)) {
-		return result, errors.New("Claude admission prompt/result count differs")
+		return result, errors.New("claude: admission prompt/result count differs")
 	}
 	init, inputs, err := admissionInputs(phase.captureDir, phase.prompts)
 	if err != nil {
@@ -158,7 +158,7 @@ func runAdmissionPhase(
 	if err := checkAdmissionArgs(phase); err != nil {
 		return result, err
 	}
-	session, run, closed, err := openStreamSessionOnConnection(ctx, mock, phase.connection, executionID, phase.options, nil)
+	session, run, closed, err := openStreamSessionOnConnection(ctx, mock, phase.connection, "", phase.options, nil)
 	if err != nil {
 		return result, err
 	}
@@ -167,12 +167,12 @@ func runAdmissionPhase(
 	if err != nil {
 		return result, err
 	}
-	if run.Start.ConnectionID != phase.connection || (executionID != "" && run.Start.ExecutionID != executionID) {
-		return result, errors.New("Claude replay started a different execution or connection")
+	if run.Start.ConnectionID != phase.connection {
+		return result, errors.New("claude: replay started a different connection")
 	}
 	result.host, result.executionID = host, run.Start.ExecutionID
 	if session.RequestedResumeID() != phase.options.ResumeID {
-		return result, errors.New("Claude public SDK requested a different resume ID")
+		return result, errors.New("claude: public SDK requested a different resume ID")
 	}
 	for i, input := range inputs {
 		submission, err := session.Submit(ctx, claude.Input{User: &input})
@@ -180,7 +180,7 @@ func runAdmissionPhase(
 			return result, err
 		}
 		if !submission.Written {
-			return result, errors.New("Claude input was not completely written")
+			return result, errors.New("claude: input was not completely written")
 		}
 		for {
 			event, err := readAdmissionEvent(ctx, session, phase.connection, out)
@@ -200,14 +200,14 @@ func runAdmissionPhase(
 			if !bound || id != event.SessionID || event.Result.IsError || event.Subtype != "success" ||
 				(result.sessionID != "" && result.sessionID != id) ||
 				(phase.options.ResumeID != "" && phase.options.ResumeID != id) {
-				return result, errors.New("Claude terminal did not confirm the successful original session")
+				return result, errors.New("claude: terminal did not confirm the successful original session")
 			}
 			if phase.mcp != nil {
 				if err := phase.mcp.check(id, input.Message.Content, reply); err != nil {
 					return result, err
 				}
-			} else if reply != phase.wantResults[i] && !(phase.allowPeriod && reply == phase.wantResults[i]+".") {
-				return result, fmt.Errorf("Claude reply for turn %d differs from the scenario marker", i+1)
+			} else if reply != phase.wantResults[i] && (!phase.allowPeriod || reply != phase.wantResults[i]+".") {
+				return result, fmt.Errorf("claude: reply for turn %d differs from the scenario marker", i+1)
 			}
 			result.sessionID = id
 			result.replies = append(result.replies, reply)
@@ -223,7 +223,7 @@ func runAdmissionPhase(
 			return result, err
 		}
 		if event != nil && event.Result != nil {
-			return result, errors.New("Claude emitted an unexpected additional result")
+			return result, errors.New("claude: emitted an unexpected additional result")
 		}
 	}
 	return result, nil
@@ -328,7 +328,7 @@ func scanAdmissionInputs(dir string, prompts []string, resume *admissionPhase) (
 		return init, nil, err
 	}
 	if !initialized || len(inputs) != len(prompts) || (resume != nil && terminalCount != 1) {
-		return init, nil, errors.New("Claude admission recording omits initialization or a case prompt")
+		return init, nil, errors.New("claude: admission recording omits initialization or a case prompt")
 	}
 	return init, inputs, nil
 }
@@ -346,14 +346,14 @@ func checkAdmissionHistory(ctx context.Context, root string, result admissionPha
 	var saved []claude.SessionMessage
 	if len(receipts) != 1 || json.Unmarshal(receipts[0]["get_session_messages"], &saved) != nil ||
 		page.Coverage.Status != "complete" || page.Coverage.SessionID != result.sessionID || len(page.Messages) != len(saved) {
-		return errors.New("Claude main history lacks its exact saved-session binding")
+		return errors.New("claude: main history lacks its exact saved-session binding")
 	}
 	index := 0
 	for i, message := range page.Messages {
 		expected := saved[i]
 		if message.UUID != expected.UUID || message.SessionID != expected.SessionID ||
 			message.Type != expected.Type || !sameJSON(message.Message, expected.Message) {
-			return errors.New("Claude history order, native identity or content differs")
+			return errors.New("claude: history order, native identity or content differs")
 		}
 		var content types.Message
 		if err := json.Unmarshal(message.Message, &content); err != nil {
@@ -364,19 +364,19 @@ func checkAdmissionHistory(ctx context.Context, root string, result admissionPha
 			continue // Claude can store a separate thinking-only row.
 		}
 		if index >= 2*len(prompts) {
-			return errors.New("Claude history has more than the two selected turns")
+			return errors.New("claude: history has more than the two selected turns")
 		}
 		role, want := "user", prompts[index/2]
 		if index%2 == 1 {
 			role, want = "assistant", result.replies[index/2]
 		}
 		if message.Type != role || content.Role != role || plain != want {
-			return errors.New("Claude saved user/assistant text differs from the ordered live turns")
+			return errors.New("claude: saved user/assistant text differs from the ordered live turns")
 		}
 		index++
 	}
 	if index != 2*len(prompts) {
-		return errors.New("Claude saved history omits one of the two selected turns")
+		return errors.New("claude: saved history omits one of the two selected turns")
 	}
 	return out.Encode(map[string]any{"kind": "ordered-main-history", "sessionId": result.sessionID, "messages": index})
 }

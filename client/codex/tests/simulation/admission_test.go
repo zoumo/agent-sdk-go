@@ -138,9 +138,11 @@ func (f *admissionFrames) attach(method string, params map[string]any) {
 	params["cwd"] = "/fixture/project"
 	params["approvalPolicy"] = "never"
 	params["sandbox"] = "danger-full-access"
-	result := map[string]any{"thread": admissionThread(), "approvalPolicy": "never",
+	result := map[string]any{
+		"thread": admissionThread(), "approvalPolicy": "never",
 		"approvalsReviewer": "user", "cwd": "/fixture/project", "model": "synthetic",
-		"modelProvider": "synthetic", "sandbox": map[string]any{"type": "dangerFullAccess"}}
+		"modelProvider": "synthetic", "sandbox": map[string]any{"type": "dangerFullAccess"},
+	}
 	if method != "thread/resume" {
 		f.rpc(method, params, result)
 		return
@@ -148,18 +150,28 @@ func (f *admissionFrames) attach(method string, params map[string]any) {
 	params["threadId"] = "root"
 	params["excludeTurns"] = true
 	f.add("c2s", map[string]any{"id": f.id, "method": method, "params": params})
-	f.add("s2c", map[string]any{"method": "thread/status/changed",
-		"params": map[string]any{"threadId": "root", "status": map[string]any{"type": "notLoaded"}}})
+	f.add("s2c", map[string]any{
+		"method": "thread/status/changed",
+		"params": map[string]any{"threadId": "root", "status": map[string]any{"type": "notLoaded"}},
+	})
 	f.add("s2c", map[string]any{"id": f.id, "result": result})
 	f.id++
-	usage := map[string]any{"totalTokens": 8, "inputTokens": 6, "cachedInputTokens": 0,
-		"outputTokens": 2, "reasoningOutputTokens": 0}
-	f.add("s2c", map[string]any{"method": "thread/tokenUsage/updated",
-		"params": map[string]any{"threadId": "root", "turnId": "turn-1",
-			"tokenUsage": map[string]any{"total": usage, "last": usage}}})
+	usage := map[string]any{
+		"totalTokens": 8, "inputTokens": 6, "cachedInputTokens": 0,
+		"outputTokens": 2, "reasoningOutputTokens": 0,
+	}
+	f.add("s2c", map[string]any{
+		"method": "thread/tokenUsage/updated",
+		"params": map[string]any{
+			"threadId": "root", "turnId": "turn-1",
+			"tokenUsage": map[string]any{"total": usage, "last": usage},
+		},
+	})
 	if instruction, ok := params["developerInstructions"].(string); ok {
-		item := map[string]any{"type": "message", "role": "developer",
-			"content": []any{map[string]any{"type": "input_text", "text": instruction}}}
+		item := map[string]any{
+			"type": "message", "role": "developer",
+			"content": []any{map[string]any{"type": "input_text", "text": instruction}},
+		}
 		f.rpc("thread/inject_items", map[string]any{"threadId": "root", "items": []any{item}}, map[string]any{})
 	}
 }
@@ -173,9 +185,11 @@ func (f *admissionFrames) detach() {
 }
 
 func admissionThread() map[string]any {
-	return map[string]any{"id": "root", "sessionId": "root", "cliVersion": "synthetic", "createdAt": 1, "updatedAt": 1,
+	return map[string]any{
+		"id": "root", "sessionId": "root", "cliVersion": "synthetic", "createdAt": 1, "updatedAt": 1,
 		"cwd": "/fixture/project", "ephemeral": false, "modelProvider": "synthetic", "preview": "", "source": "appServer",
-		"status": map[string]any{"type": "idle"}, "turns": []any{}, "projectId": nil}
+		"status": map[string]any{"type": "idle"}, "turns": []any{}, "projectId": nil,
+	}
 }
 
 func (f *admissionFrames) turn(id, prompt, reply string, useMCP bool) []any {
@@ -198,8 +212,10 @@ func (f *admissionFrames) turn(id, prompt, reply string, useMCP bool) []any {
 	assistant := map[string]any{"type": "agentMessage", "id": id + "-assistant", "text": reply}
 	emit("item/completed", "item", user)
 	if useMCP {
-		tool := map[string]any{"type": "mcpToolCall", "id": id + "-tool", "server": admissionMCPServer,
-			"tool": admissionMCPTool, "arguments": map[string]any{}, "status": "inProgress"}
+		tool := map[string]any{
+			"type": "mcpToolCall", "id": id + "-tool", "server": admissionMCPServer,
+			"tool": admissionMCPTool, "arguments": map[string]any{}, "status": "inProgress",
+		}
 		emit("item/started", "item", tool)
 		tool["status"] = "completed"
 		tool["result"] = map[string]any{"content": []any{map[string]any{"type": "text", "text": reply}}}

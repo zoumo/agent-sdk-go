@@ -26,9 +26,7 @@ func (f piAdmissionFlow) runMain(code string, session agent.Session, stream agen
 	}
 	for index, prompt := range prompts {
 		turn := piTurn{}
-		reply, err := f.turn(session, stream, prompt, func(event agent.Event) error {
-			return turn.observeTool(event)
-		})
+		reply, err := f.turn(session, stream, prompt, turn.observeTool)
 		if err != nil {
 			return err
 		}
@@ -43,15 +41,15 @@ func (f piAdmissionFlow) runMain(code string, session agent.Session, stream agen
 			}
 		case "043":
 			if strings.TrimSpace(reply) != []string{"quartz", "indigo"}[index] {
-				return errors.New("Pi reply differed from the saved-history stimulus")
+				return errors.New("pi: reply differed from the saved-history stimulus")
 			}
 		case "044":
 			if ack := strings.TrimSpace(reply); ack != "Ready" && ack != "Ready." {
-				return errors.New("Pi did not acknowledge the continuation stimulus")
+				return errors.New("pi: did not acknowledge the continuation stimulus")
 			}
 		case "045":
 			if strings.TrimSpace(reply) != "CEDAR_OPEN_045" {
-				return errors.New("Pi open turn did not use the appended instruction")
+				return errors.New("pi: open turn did not use the appended instruction")
 			}
 		case "046", "047":
 			if err := turn.mcp(prompt, reply); err != nil {
@@ -73,7 +71,7 @@ func (f piAdmissionFlow) turn(session agent.Session, stream agent.EventStream, p
 			return "", err
 		}
 		if event.SessionID != session.ID() {
-			return "", errors.New("Pi event identifies a different session")
+			return "", errors.New("pi: event identifies a different session")
 		}
 		if err := f.output.Encode(event); err != nil {
 			return "", err
@@ -87,11 +85,11 @@ func (f piAdmissionFlow) turn(session agent.Session, stream agent.EventStream, p
 		case agent.AgentMessage:
 			reply = piText(payload.Content)
 		case agent.SessionErrorPayload:
-			return "", fmt.Errorf("Pi execution reported %s", payload.Reason)
+			return "", fmt.Errorf("pi: execution reported %s", payload.Reason)
 		case agent.StateUpdatePayload:
 			if payload.State != nil && *payload.State == agent.StateIdle {
 				if payload.Error != nil || payload.StopReason != "stop" || strings.TrimSpace(reply) == "" {
-					return "", errors.New("Pi task did not complete with an assistant reply")
+					return "", errors.New("pi: task did not complete with an assistant reply")
 				}
 				return reply, nil
 			}
@@ -106,7 +104,7 @@ func (t *piTurn) observeTool(event agent.Event) error {
 	case agent.ToolResultPayload:
 		t.results = append(t.results, payload)
 	case agent.InteractionRequestedPayload:
-		return errors.New("Pi requested an unexpected interaction")
+		return errors.New("pi: requested an unexpected interaction")
 	}
 	return nil
 }
@@ -128,18 +126,18 @@ func toolInput(call agent.ToolCallPayload, expected map[string]string) bool {
 	return true
 }
 
-func (t piTurn) matched(index int, tool string, provider agent.ToolProvider, status string) bool {
+func (t *piTurn) matched(index int, tool string, provider agent.ToolProvider, status string) bool {
 	call, result := t.calls[index], t.results[index]
 	return call.ID != "" && result.ID == call.ID && call.Provider == provider && result.Provider == provider &&
 		call.ToolName == tool && result.ToolName == tool && result.Status == status
 }
 
-func (t piTurn) files(content string) error {
+func (t *piTurn) files(content string) error {
 	if len(t.calls) != 2 || len(t.results) != 2 || !t.matched(0, "read", agent.ToolProviderAgent, "completed") ||
 		!t.matched(1, "write", agent.ToolProviderAgent, "completed") || t.calls[0].ID == t.calls[1].ID ||
 		!toolInput(t.calls[0], map[string]string{"path": "numbers.txt"}) ||
 		!toolInput(t.calls[1], map[string]string{"path": "summary.txt", "content": content}) {
-		return errors.New("Pi did not complete and match the two file tool calls")
+		return errors.New("pi: did not complete and match the two file tool calls")
 	}
 	return nil
 }
@@ -167,14 +165,14 @@ func piToolResultText(result agent.ToolResultPayload) string {
 	return text.String()
 }
 
-func (t piTurn) mcp(prompt, reply string) error {
+func (t *piTurn) mcp(prompt, reply string) error {
 	if len(t.calls) != 1 || len(t.results) != 1 || !t.matched(0, piMCPTokenTool, agent.ToolProviderMCP, "completed") ||
 		!toolInput(t.calls[0], map[string]string{}) {
-		return errors.New("Pi did not observe the matching external MCP call and result")
+		return errors.New("pi: did not observe the matching external MCP call and result")
 	}
 	token := strings.TrimSpace(piToolResultText(t.results[0]))
 	if !piMCPToken.MatchString(token) || strings.Contains(prompt, token) || !strings.Contains(reply, token) {
-		return errors.New("Pi task result did not use the controlled MCP result")
+		return errors.New("pi: task result did not use the controlled MCP result")
 	}
 	return nil
 }

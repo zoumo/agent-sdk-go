@@ -15,11 +15,11 @@ func TestPiResumeFileBindsMainHistory(t *testing.T) {
 	dir, workspace := t.TempDir(), t.TempDir()
 	const name = "fixture_session-one.jsonl"
 	session := filepath.Join(dir, name)
-	header, err := json.Marshal(tool.Object{
+	data, err := json.Marshal(tool.Object{
 		"type": "session", "id": "session-one", "cwd": workspace, "timestamp": "2026-01-01T00:00:00Z",
 	})
 	require.NoError(t, err)
-	data := append(header, '\n')
+	data = append(data, '\n')
 	require.NoError(t, os.WriteFile(session, data, 0o600))
 
 	for _, tc := range []struct {

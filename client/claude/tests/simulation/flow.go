@@ -55,7 +55,7 @@ func acceptFlow(
 	// case ends at the complete second native write while the first is active.
 	sendOnly := plan.DriverProfile == "active-input" && plan.Scenario.Parameters.ActiveInputBoundary == "write"
 	if sendOnly && len(plan.Scenario.Prompts) != 2 {
-		return errors.New("Claude active input requires exactly two case prompts")
+		return errors.New("claude: active input requires exactly two case prompts")
 	}
 	type frame struct {
 		Ordinal   int
@@ -330,16 +330,16 @@ func acceptFlow(
 				observedRoot = native.SessionID
 			}
 			if sendOnly && native.ParentToolUseID == "" && native.Type == "result" && submitted < 2 {
-				return errors.New("Claude turn ended before the supplementary write")
+				return errors.New("claude: turn ended before the supplementary write")
 			}
 			if sendOnly && native.ParentToolUseID == "" && native.Type == "stream_event" &&
 				native.SessionID != "" && submitted == 1 && !progressBeforeSecond {
 				if err := wait(v.Wire); err != nil {
-					return fmt.Errorf("Claude supplementary input progress: %w", err)
+					return fmt.Errorf("claude: supplementary input progress: %w", err)
 				}
 				id, bound := s.SessionID()
 				if !bound || id != native.SessionID {
-					return errors.New("Claude supplementary input progress belongs to a different session")
+					return errors.New("claude: supplementary input progress belongs to a different session")
 				}
 				observedRoot, progressBeforeSecond = id, true
 				continue
@@ -369,7 +369,7 @@ func acceptFlow(
 			if sendOnly && (submitted >= len(plan.Scenario.Prompts) ||
 				admissionText(input.Message.Content) != plan.Scenario.Prompts[submitted] ||
 				strings.TrimSpace(plan.Scenario.Prompts[submitted]) == "" || (submitted == 1 && !progressBeforeSecond)) {
-				return errors.New("Claude supplementary input lacks its complete case text or active progress")
+				return errors.New("claude: supplementary input lacks its complete case text or active progress")
 			}
 			sub, e := s.Submit(ctx, claude.Input{User: &input})
 			if e != nil {
@@ -593,7 +593,7 @@ func acceptFlow(
 		return errors.New("continuation input/result count differs")
 	}
 	if sendOnly && submitted != 2 {
-		return errors.New("Claude active input did not complete both native writes")
+		return errors.New("claude: active input did not complete both native writes")
 	}
 	if submitted == 0 || terminals == 0 && plan.DriverProfile != "session-close" && !sendOnly {
 		return errors.New("flow has no observed input/result")

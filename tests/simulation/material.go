@@ -659,6 +659,26 @@ type runtimePaths struct {
 	Config      string `json:"config"`
 }
 
+func claudeAdmissionProfile(profile string) bool {
+	switch profile {
+	case "main-history-read", "ordinary-resume", "additional-system-prompt", "mcp-stdio", "mcp-streamable-http":
+		return true
+	default:
+		return false
+	}
+}
+
+func copySDKAssertionFile(root string, pkg *materialPackage, name string) error {
+	data, err := os.ReadFile(filepath.Join(pkg.Root, name))
+	if err != nil {
+		return err
+	}
+	if digest(data) != pkg.Material.Files[name] {
+		return fmt.Errorf("material assertion file changed: %s", name)
+	}
+	return os.WriteFile(filepath.Join(root, name), data, 0o600)
+}
+
 func projectAssertions(root string, pkg *materialPackage, session *preparedSession, policy string) error {
 	if err := os.Mkdir(root, 0o700); err != nil {
 		return err
@@ -716,6 +736,12 @@ func projectAssertions(root string, pkg *materialPackage, session *preparedSessi
 		if err := os.WriteFile(filepath.Join(root, relative), projected, 0o600); err != nil {
 			return err
 		}
+		if pkg.Plan.Provider == "claude" && claudeAdmissionProfile(pkg.Plan.DriverProfile) {
+			manifest := filepath.Join(filepath.Dir(relative), "manifest.json")
+			if err := copySDKAssertionFile(root, pkg, manifest); err != nil {
+				return err
+			}
+		}
 		connections = append(connections, struct {
 			ID        string `json:"id"`
 			RawFile   string `json:"rawFile"`
@@ -729,6 +755,11 @@ func projectAssertions(root string, pkg *materialPackage, session *preparedSessi
 			ProjectedSHA256:   digest(projected),
 			ProjectedEncoding: "agent-mock-jsonl",
 		})
+	}
+	if pkg.Plan.Provider == "claude" && (pkg.Plan.DriverProfile == "mcp-stdio" || pkg.Plan.DriverProfile == "mcp-streamable-http") {
+		if err := copySDKAssertionFile(root, pkg, "claude-mcp.json"); err != nil {
+			return err
+		}
 	}
 	sort.Slice(connections, func(i, j int) bool { return connections[i].ID < connections[j].ID })
 	sort.Slice(projectionEvidence, func(i, j int) bool {

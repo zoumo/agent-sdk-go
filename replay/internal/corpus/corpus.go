@@ -344,7 +344,8 @@ func corpusPublishable(name string) bool {
 
 func Phases(plan tool.Object) [][2]string {
 	out := [][2]string{{"", ""}}
-	if plan["driverProfile"] == "remote-close" || SelfSeededChildren(plan) || AntigravityTwoConnections(plan) || PiContinuation(plan) {
+	if plan["driverProfile"] == "remote-close" || SelfSeededChildren(plan) ||
+		AntigravityTwoConnections(plan) || PiContinuation(plan) || ClaudeAdmissionResume(plan) {
 		out = append(out, [2]string{"remote-probe/", "remote-probe/"})
 	}
 	return out

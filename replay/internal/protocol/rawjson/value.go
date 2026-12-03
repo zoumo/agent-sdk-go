@@ -170,6 +170,16 @@ func (v Value) Replace(path []string, replacement Value) (Value, error) {
 		}
 		target = next
 	}
+	return v.ReplaceDescendant(target, replacement)
+}
+
+// ReplaceDescendant changes a value obtained by navigating this value's own
+// parsed tree. The selected value can be an array element or an object member.
+func (v Value) ReplaceDescendant(target, replacement Value) (Value, error) {
+	if v.n == nil || target.n == nil || replacement.n == nil ||
+		&v.data[0] != &target.data[0] || target.n.start < v.n.start || target.n.end > v.n.end {
+		return Value{}, errors.New("replacement target is outside the JSON value")
+	}
 	data := append([]byte(nil), v.data[v.n.start:target.n.start]...)
 	data = append(data, replacement.Raw()...)
 	data = append(data, v.data[target.n.end:v.n.end]...)

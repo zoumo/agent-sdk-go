@@ -22,6 +22,10 @@ func play(ctx context.Context, document *recording.Document, limits recording.Li
 	if err != nil {
 		return err
 	}
+	return playWithAdapter(ctx, document, limits, handshakes, input, output, complete, a)
+}
+
+func playWithAdapter(ctx context.Context, document *recording.Document, limits recording.Limits, handshakes string, input io.Reader, output io.Writer, complete func() error, a adapter) (err error) {
 	if handshakes != "" && (document.Provider != "codex" || (handshakes != "answer" && handshakes != "answer-and-assert")) {
 		return errors.New("invalid SDK test handshakes")
 	}

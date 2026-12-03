@@ -4,8 +4,11 @@ import (
 	"context"
 	"errors"
 	"io"
+	"path/filepath"
+	"strings"
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
+	"github.com/zoumo/agent-sdk-go/replay/internal/corpus"
 	"github.com/zoumo/agent-sdk-go/replay/internal/history"
 	"github.com/zoumo/agent-sdk-go/replay/internal/lifecycle"
 	"github.com/zoumo/agent-sdk-go/replay/internal/protocol/recording"
@@ -104,6 +107,11 @@ func replayInProcessConnection(ctx context.Context, policy inProcessReplayPolicy
 	}
 	outcome.receipt["provider"] = policy.prepared.Agent
 	outcome.bind(manifest, document)
+	projection, err := claudeResumeProjection(run)
+	if err != nil {
+		outcome.recordReplay(false, lifecycle.ClassifyFailure(lifecycle.FailureClassInternal, err))
+		return nil
+	}
 	replayCtx, cancel := context.WithTimeout(ctx, replayTimeout(policy.prepared.Agent, policy.prepared.Timeout, document.Timeout))
 	defer cancel()
 	closed := make(chan struct{})
@@ -130,11 +138,50 @@ func replayInProcessConnection(ctx context.Context, policy inProcessReplayPolicy
 				policy.callbacks.FullConsumption()
 			}
 			return nil
-		},
+		}, projection,
 	)
 	outcome.recordReplay(consumed, replayErr)
 	outcome.recordHistory(history.Check(run.OverlayRoot(), run.Execution().HistoryFiles))
 	return nil
+}
+
+func claudeResumeProjection(run lifecycle.MockContext) (*replay.ClaudeResumeProjection, error) {
+	if run.Connection() != "probe" || run.Fixture().AgentType != "claude" {
+		return nil, nil
+	}
+	root := run.Artifact().Path
+	var plan tool.Object
+	if err := tool.ReadJSON(filepath.Join(root, "plan.json"), &plan); err != nil {
+		return nil, err
+	}
+	if !corpus.ClaudeAdmissionResume(plan) {
+		return nil, nil
+	}
+	args, err := corpus.ClaudeAdmissionArgs(root, plan, true)
+	if err != nil {
+		return nil, err
+	}
+	id := ""
+	for _, arg := range args {
+		if value, ok := strings.CutPrefix(arg, "--resume="); ok {
+			if value == "" || id != "" {
+				return nil, errors.New("Claude resume projection has ambiguous sealed native session")
+			}
+			id = value
+		}
+	}
+	if id == "" {
+		return nil, errors.New("Claude resume projection has no sealed native session")
+	}
+	var manifest tool.Object
+	if err := tool.ReadJSON(filepath.Join(root, "remote-probe", "raw", "manifest.json"), &manifest); err != nil {
+		return nil, err
+	}
+	return &replay.ClaudeResumeProjection{
+		RecordedCWD: tool.Str(tool.Obj(manifest["native"])["cwd"]),
+		Workspace:   run.Execution().Workspace,
+		SessionID:   id,
+	}, nil
 }
 
 type classifiedReader struct {

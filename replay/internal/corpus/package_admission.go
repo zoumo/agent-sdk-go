@@ -216,7 +216,10 @@ func (c *Corpus) validatePackageAdmission(source, replay string, review tool.Obj
 			v.Check(reflect.DeepEqual(tool.Strings(native["args"]), expectedArgs) && native["transport"] == "websocket" && regexp.MustCompile(`^[0-9a-f]{64}$`).MatchString(tool.Str(native["privateArgumentsSHA256"])), "owned remote native launch differs")
 			v.Check(transport["nativeLaunched"] == false && transport["remoteConnected"] == true && transport["remoteClosed"] == true, "remote connection did not settle")
 		} else {
-			expectedArgs := tool.Strings(plan["args"])
+			expectedArgs, err := ClaudeAdmissionArgs(source, plan, phase[0] != "")
+			if err != nil {
+				return nil, err
+			}
 			if phase[0] != "" {
 				switch {
 				case SelfSeededChildren(plan):

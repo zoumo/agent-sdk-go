@@ -50,7 +50,13 @@
       "requests": {},
       "answers": {},
       "configuration": {},
-      "progressBarrier": "stream-json event type stream_event"
+      "progressBarrier": "stream-json event type stream_event",
+      "parameters": {
+        "activeInputBoundary": "write"
+      },
+      "legacyRecording": {
+        "parameters": {}
+      }
     },
     "SDK-CASE-006": {
       "inputs": [

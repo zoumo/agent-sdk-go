@@ -39,6 +39,10 @@ func acceptFlow(
 		Project, Config, Model, DriverProfile string
 		FixtureProject                        string `json:"_fixtureProject"`
 		Args                                  []string
+		Scenario                              struct {
+			Prompts    []string
+			Parameters struct{ ActiveInputBoundary string }
+		}
 	}
 	b, err := os.ReadFile(filepath.Join(root, "plan.json"))
 	if err != nil {
@@ -46,6 +50,12 @@ func acceptFlow(
 	}
 	if err := json.Unmarshal(b, &plan); err != nil {
 		return err
+	}
+	// Frozen plans still require a terminal result. The revised active-input
+	// case ends at the complete second native write while the first is active.
+	sendOnly := plan.DriverProfile == "active-input" && plan.Scenario.Parameters.ActiveInputBoundary == "write"
+	if sendOnly && len(plan.Scenario.Prompts) != 2 {
+		return errors.New("Claude active input requires exactly two case prompts")
 	}
 	type frame struct {
 		Ordinal   int
@@ -290,6 +300,7 @@ func acceptFlow(
 	}
 	submitted, terminals := 0, 0
 	observedRoot := ""
+	progressBeforeSecond := false
 	skipOrdinal := map[int]bool{}
 	for _, v := range frames {
 		var w control
@@ -318,6 +329,21 @@ func acceptFlow(
 			if native.Type == "system" && native.Subtype == "init" {
 				observedRoot = native.SessionID
 			}
+			if sendOnly && native.ParentToolUseID == "" && native.Type == "result" && submitted < 2 {
+				return errors.New("Claude turn ended before the supplementary write")
+			}
+			if sendOnly && native.ParentToolUseID == "" && native.Type == "stream_event" &&
+				native.SessionID != "" && submitted == 1 && !progressBeforeSecond {
+				if err := wait(v.Wire); err != nil {
+					return fmt.Errorf("Claude supplementary input progress: %w", err)
+				}
+				id, bound := s.SessionID()
+				if !bound || id != native.SessionID {
+					return errors.New("Claude supplementary input progress belongs to a different session")
+				}
+				observedRoot, progressBeforeSecond = id, true
+				continue
+			}
 			if policy == claude.ChildDetailSuppress && native.Type == "assistant" && native.ParentToolUseID != "" {
 				// The final independent preserve/suppress comparison requires
 				// every protected fact unchanged. Do not await optional child
@@ -339,6 +365,11 @@ func acceptFlow(
 			var input types.UserInput
 			if err := json.Unmarshal(v.Wire, &input); err != nil {
 				return err
+			}
+			if sendOnly && (submitted >= len(plan.Scenario.Prompts) ||
+				admissionText(input.Message.Content) != plan.Scenario.Prompts[submitted] ||
+				strings.TrimSpace(plan.Scenario.Prompts[submitted]) == "" || (submitted == 1 && !progressBeforeSecond)) {
+				return errors.New("Claude supplementary input lacks its complete case text or active progress")
 			}
 			sub, e := s.Submit(ctx, claude.Input{User: &input})
 			if e != nil {
@@ -561,7 +592,10 @@ func acceptFlow(
 	if plan.DriverProfile == "continuation" && (submitted < 2 || terminals != submitted) {
 		return errors.New("continuation input/result count differs")
 	}
-	if submitted == 0 || terminals == 0 && plan.DriverProfile != "session-close" {
+	if sendOnly && submitted != 2 {
+		return errors.New("Claude active input did not complete both native writes")
+	}
+	if submitted == 0 || terminals == 0 && plan.DriverProfile != "session-close" && !sendOnly {
 		return errors.New("flow has no observed input/result")
 	}
 	if err := s.Close(); err != nil {

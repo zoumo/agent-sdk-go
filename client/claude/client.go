@@ -20,6 +20,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+	"unicode/utf8"
 
 	"github.com/zoumo/agent-sdk-go/client/claude/types"
 	"github.com/zoumo/agent-sdk-go/internal/queue"
@@ -154,6 +155,9 @@ func (o *Options) defaults() error {
 		return dispatchFailure("initialize", err)
 	}
 	if o.Initialize != nil {
+		if strings.ContainsRune(o.Initialize.AppendSystemPrompt, '\x00') || !utf8.ValidString(o.Initialize.AppendSystemPrompt) {
+			return dispatchFailure("initialize", fmt.Errorf("%w: invalid initialize append system prompt", ErrInvalidInput))
+		}
 		if err := validateSDKMCPServerManifests(o.SDKMCPServers, o.Initialize.SDKMCPServerManifests); err != nil {
 			return dispatchFailure("initialize", err)
 		}

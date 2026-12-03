@@ -1,0 +1,251 @@
+package claudesim
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/zoumo/agent-sdk-go/agent"
+	agentclaude "github.com/zoumo/agent-sdk-go/agent/claude"
+	"github.com/zoumo/agent-sdk-go/client/claude"
+	"github.com/zoumo/agent-sdk-go/replay"
+)
+
+// AdmissionResumePeerEnv selects the protocol-only worker in the simulation
+// executable. The worker can open only a declared mock connection.
+const AdmissionResumePeerEnv = "SDK_SIMULATION_CLAUDE_RESUME_PEER"
+
+type admissionResumePeer struct {
+	Fixture, ExecutionID, SessionID, Version, Completion string
+	Workspace, Config, AppendInstruction                 string
+}
+
+func runAdmissionResume(
+	ctx context.Context, fixture, root string, opened admissionPhaseResult, phase admissionPhase, out *json.Encoder,
+) (err error) {
+	init, _, err := scanAdmissionInputs(phase.captureDir, phase.prompts, &phase)
+	if err != nil {
+		return err
+	}
+	phase.options.Initialize = &init
+	if err := checkAdmissionArgs(phase); err != nil {
+		return err
+	}
+	var manifest struct {
+		Native struct{ Version string }
+	}
+	if err := readAdmissionJSON(filepath.Join(phase.captureDir, "manifest.json"), &manifest); err != nil {
+		return err
+	}
+	if strings.TrimSpace(manifest.Native.Version) == "" || strings.ContainsAny(manifest.Native.Version, "\r\n") {
+		return errors.New("recorded Claude resume omits its native launch version")
+	}
+	executable, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	peer := admissionResumePeer{
+		Fixture: fixture, ExecutionID: opened.executionID, SessionID: opened.sessionID,
+		Version: manifest.Native.Version, Completion: filepath.Join(root, "claude-resume-consumed"),
+		Workspace: opened.host.Workspace, Config: opened.host.Config,
+		AppendInstruction: phase.options.AppendSystemPrompt,
+	}
+	encoded, err := json.Marshal(peer)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	var core agent.Core = agentclaude.New(agentclaude.Config{
+		CLIPath: executable, ConfigDir: opened.host.Config, Initialize: &init,
+		ChildDetailPolicy: phase.options.ChildDetailPolicy,
+		Env:               append(opened.host.Env, AdmissionResumePeerEnv+"="+string(encoded)),
+	})
+	if _, err := core.Start(ctx); err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, core.Stop(context.WithoutCancel(ctx))) }()
+	session, err := core.Resume(ctx, agent.ResumeOptions{
+		SessionID: opened.sessionID,
+		OpenOptions: agent.OpenOptions{
+			Cwd: opened.host.Workspace, PermissionPreset: agent.PermissionPresetManualReview,
+			AdditionalSystemPrompt: phase.options.AppendSystemPrompt,
+		},
+	})
+	if err != nil {
+		var native *claude.Error
+		if errors.As(err, &native) {
+			return fmt.Errorf("public Claude Core.Resume (%s): %w", native.Op, native.Err)
+		}
+		return err
+	}
+	defer func() { err = errors.Join(err, session.Close(context.WithoutCancel(ctx))) }()
+	if session.ID() != opened.sessionID {
+		return errors.New("Claude Core.Resume returned a different saved session ID")
+	}
+	stream, err := session.Events()
+	if err != nil {
+		return err
+	}
+	receipt, err := session.StartOrSteer(ctx, agent.Input{Content: []agent.ContentBlock{{
+		Text: &agent.ContentBlockText{Text: phase.prompts[0]},
+	}}})
+	if err != nil {
+		return err
+	}
+	if receipt.Submission == "" || receipt.Acceptance.Sent == nil || !*receipt.Acceptance.Sent {
+		return errors.New("Claude resumed Go SDK input was not completely written")
+	}
+	if err := checkAdmissionResumeEvents(ctx, stream, opened.sessionID, phase.wantResults[0], out); err != nil {
+		return err
+	}
+	if err := waitAdmissionResumeConsumption(ctx, session, peer.Completion, peer.ExecutionID); err != nil {
+		return err
+	}
+	if err := session.Close(ctx); err != nil {
+		return err
+	}
+	return out.Encode(map[string]string{
+		"kind": "ordinary-resume", "connection": "probe", "sessionId": opened.sessionID, "submissionId": receipt.Submission,
+	})
+}
+
+func waitAdmissionResumeConsumption(ctx context.Context, session agent.Session, path, executionID string) error {
+	ticker := time.NewTicker(10 * time.Millisecond)
+	defer ticker.Stop()
+	for {
+		data, err := os.ReadFile(path)
+		if err == nil {
+			if string(data) != executionID {
+				return errors.New("Claude strict resume consumed a different execution")
+			}
+			return nil
+		}
+		if !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-session.Done():
+			return errors.Join(errors.New("resumed Claude session closed before strict consumption"), session.Err())
+		case <-ticker.C:
+		}
+	}
+}
+
+func checkAdmissionResumeEvents(ctx context.Context, stream agent.EventStream, sessionID, want string, out *json.Encoder) error {
+	var reply strings.Builder
+	running, idleAfterReply := false, false
+	for !idleAfterReply {
+		event, err := stream.Next(ctx)
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			return err
+		}
+		if event.SessionID != sessionID || event.Replay != nil || event.Type() == agent.EventReplayCompleted {
+			return errors.New("ordinary Claude Core.Resume delivered an event outside the current native session")
+		}
+		switch payload := event.Payload.(type) {
+		case agent.SessionErrorPayload:
+			return errors.New("Claude resumed SDK delivered an unsuccessful execution")
+		case agent.AgentMessage:
+			for _, block := range payload.Content {
+				if block.Text != nil {
+					reply.WriteString(block.Text.Text)
+				}
+			}
+		case agent.StateUpdatePayload:
+			if payload.State != nil {
+				running = running || *payload.State == agent.StateRunning
+				idleAfterReply = idleAfterReply || (running && reply.Len() != 0 && *payload.State == agent.StateIdle)
+			}
+		}
+		if err := out.Encode(struct {
+			Connection string      `json:"connection"`
+			Event      agent.Event `json:"event"`
+		}{"probe", event}); err != nil {
+			return err
+		}
+	}
+	if strings.TrimSpace(reply.String()) != want {
+		return errors.New("Claude resumed Go SDK did not deliver the continuation reply")
+	}
+	if !idleAfterReply {
+		return errors.New("Claude resumed Go SDK did not return to idle after its new reply")
+	}
+	return nil
+}
+
+// RunAdmissionResumePeer bridges normal Claude process SDK I/O into one
+// in-process Replay probe. Its version is the sealed native version and no
+// actual Claude binary or service is started.
+func RunAdmissionResumePeer(ctx context.Context, value string, args []string, stdin, stdout, stderr *os.File) error {
+	var peer admissionResumePeer
+	if err := json.Unmarshal([]byte(value), &peer); err != nil {
+		return err
+	}
+	if len(args) == 1 && args[0] == "--version" {
+		_, err := fmt.Fprintln(stdout, peer.Version)
+		return err
+	}
+	cwd, err := os.Getwd()
+	if err != nil {
+		return err
+	}
+	if cwd != peer.Workspace || os.Getenv("CLAUDE_CONFIG_DIR") != peer.Config {
+		return errors.New("Claude Core resume process did not use its saved-session workspace and config")
+	}
+	resume, err := admissionArgument(args, "--resume")
+	if err != nil || resume != peer.SessionID {
+		return errors.New("Claude Core did not pass the exact native resume ID")
+	}
+	appendInstruction, err := admissionArgument(args, "--append-system-prompt")
+	if err != nil || appendInstruction != peer.AppendInstruction {
+		return errors.New("Claude Core did not pass the case's resume append instruction")
+	}
+	fixture, err := replay.Open(peer.Fixture)
+	if err != nil {
+		return err
+	}
+	run, err := fixture.StartMockAgent(ctx, replay.MockAgentOptions{
+		Connection: "probe", ExecutionID: peer.ExecutionID,
+	}, replay.StartMockAgentStreams{Reader: stdin, Writer: stdout, Stderr: stderr})
+	if err != nil {
+		return err
+	}
+	defer run.Abort()
+	if run.Start.ExecutionID != peer.ExecutionID || run.Start.Workspace != peer.Workspace || run.Start.Config != peer.Config {
+		return errors.New("Claude probe switched to a different Replay execution or storage")
+	}
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-run.Done():
+	case <-run.FullConsumption():
+		// Publish only after strict consumption. Core.Close then supplies EOF.
+		path := peer.Completion + ".pending"
+		if err := os.WriteFile(path, []byte(peer.ExecutionID), 0o600); err != nil {
+			return err
+		}
+		if err := os.Rename(path, peer.Completion); err != nil {
+			return err
+		}
+	}
+	result, err := run.Wait(ctx)
+	if err != nil {
+		return err
+	}
+	if result.ConnectionStatus != replay.ConnectionStatusPassed || !result.ExecutionComplete || result.ExecutionStatus != replay.ExecutionStatusPassed {
+		return errors.New("Claude probe did not finish strict consumption, EOF and cleanup")
+	}
+	return nil
+}

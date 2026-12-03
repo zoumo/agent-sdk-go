@@ -19,6 +19,8 @@ func TestSDKIdentityAfterClaudeCutover(t *testing.T) {
 		{"Claude history", "claude", "SDK-CASE-035", "@anthropic-ai/claude-agent-sdk", "0.3.293", true, true},
 		{"wrong interaction TS pin", "claude", "SDK-CASE-037", "@anthropic-ai/claude-agent-sdk", "0.3.322", false, false},
 		{"Claude elicitation", "claude", "SDK-CASE-042", "@anthropic-ai/claude-agent-sdk", "0.3.293", true, true},
+		{"Claude main history", "claude", "SDK-CASE-043", "@anthropic-ai/claude-agent-sdk", "0.3.293", true, true},
+		{"legacy Python cannot qualify new Claude admission", "claude", "SDK-CASE-047", "claude-agent-sdk", "0.2.174", false, false},
 		{"wrong TS pin", "claude", "SDK-CASE-042", "@anthropic-ai/claude-agent-sdk", "0.3.322", false, false},
 		{"wrong Claude package for elicitation", "claude", "SDK-CASE-042", "claude-agent-sdk", "0.2.174", false, false},
 		{"missing TS version", "claude", "SDK-CASE-042", "@anthropic-ai/claude-agent-sdk", "", false, false},

@@ -151,7 +151,9 @@ func ConnectionIDs(source Source, plan tool.Object) []string {
 			return ids
 		}
 	}
-	if (tool.Str(plan["driverProfile"]) == "remote-close" || corpus.SelfSeededChildren(plan) || corpus.AntigravityTwoConnections(plan) || corpus.PiContinuation(plan)) && source.Provenance != "consumer" {
+	if source.Provenance != "consumer" && (plan["driverProfile"] == "remote-close" ||
+		corpus.SelfSeededChildren(plan) || corpus.AntigravityTwoConnections(plan) ||
+		corpus.PiContinuation(plan) || corpus.ClaudeAdmissionResume(plan)) {
 		return []string{"main", "probe"}
 	}
 	return []string{"main"}

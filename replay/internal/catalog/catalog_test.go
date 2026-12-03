@@ -79,6 +79,22 @@ func TestVerifierRejectsOtherMismatchesWithLegacyScope(t *testing.T) {
 	}
 }
 
+func TestClaudeActiveInputFreezesItsVerificationBoundary(t *testing.T) {
+	const id = "SDK-CASE-005"
+	material, _, err := builtin.Select("claude", id)
+	require.NoError(t, err)
+	var recorded tool.Object
+	require.NoError(t, json.Unmarshal(material.Plan, &recorded))
+	selection := Selection{Provider: "claude", Case: id, Model: tool.Str(recorded["model"])}
+	current, err := Load(data.Scenarios(), selection)
+	require.NoError(t, err)
+	require.Equal(t, "write", tool.Obj(tool.Obj(current["scenario"])["parameters"])["activeInputBoundary"])
+	frozen, err := ResolveVerifierPlan(data.Scenarios(), selection, recorded)
+	require.NoError(t, err)
+	require.NoError(t, CheckVerifierPlan(recorded, frozen))
+	require.NotContains(t, tool.Obj(tool.Obj(frozen["scenario"])["parameters"]), "activeInputBoundary")
+}
+
 func TestSplitCapabilityCasesPreserveFrozenVerifierPlans(t *testing.T) {
 	for _, tc := range []struct {
 		provider string

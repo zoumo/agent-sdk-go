@@ -34,6 +34,24 @@ export function rejectedSupplement(wire: JsonObject, inputId: unknown): boolean 
         && Array.isArray(wire.errors) && wire.errors.some(error => typeof error === 'string' && error);
 }
 
+export function checkActiveWrite(frames: Frames, sent: JsonObject[]) {
+    const inputs = rootFrames(frames, 'c2s', 'user');
+    const results = rootFrames(frames, 's2c', 'result');
+    const progress = rootFrames(frames, 's2c', 'stream_event').find(frame =>
+        inputs.length === 2 && ordered(inputs[0].index, frame.index, inputs[1].index));
+    const sessionId = progress?.wire.session_id;
+    if (!progress || typeof sessionId !== 'string' || !sessionId
+        || results.some(frame => frame.index <= inputs[1].index || frame.wire.session_id !== sessionId)) {
+        throw new Untriggered('supplemental input lacks its active native progress barrier');
+    }
+    if (sent.length !== 2 || inputs.some(({ wire }, index) =>
+        !['default', sessionId].includes(String(wire.session_id)) || wire.shouldQuery !== sent[index].shouldQuery
+        || wire.uuid !== sent[index].uuid || !isDeepStrictEqual(wire.message, sent[index].message))) {
+        throw new Untriggered('native connection did not receive both complete bound inputs');
+    }
+    return { sessionId, nativeProgressOrdinal: progress.index + 1, nativeInputOrdinal: inputs[1].index + 1, written: true };
+}
+
 export function checkRootFlow(frames: Frames, sent: JsonObject[], observed: JsonObject[], profile: string) {
     const inputs = rootFrames(frames, 'c2s', 'user');
     const results = rootFrames(frames, 's2c', 'result').filter(f => profile !== 'context-injection' || f.wire.num_turns !== 0);

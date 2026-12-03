@@ -2675,49 +2675,99 @@
       "verificationReason": "Codex 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。"
     },
     {
-      "adoption": "missing",
+      "adoption": "admitted",
+      "adoptionSHA256": "5498f64209dc6450bbc13a5296bd580f6dcea27a9bb8421b693a31537ef98355",
       "caseId": "SDK-CASE-043",
+      "materialSHA256": "fe2b03dbd3475c5c027991d1bffdb05c731a22be56dbbfd182ec5e0717aeaac6",
+      "materials": "claude/SDK-US-008/SDK-CASE-043/cf9ad10383c2656eb2a05a5a",
+      "officialSDK": {
+        "package": "@anthropic-ai/claude-agent-sdk",
+        "version": "0.3.293"
+      },
       "provider": "claude",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:19:40.391489Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-008",
-      "verification": "unverified",
-      "verificationReason": "公开 Claude 接口 GetSessionMessages 可按已知 Session ID 读取本地主会话消息。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
+      "adoption": "admitted",
+      "adoptionSHA256": "01a956c9cfc5f5c866f9b7aa515c84b57af88a02dca3abab531efd9cb2e89897",
       "caseId": "SDK-CASE-044",
+      "materialSHA256": "f67970a2234cd6743d9dc738c6938d5600767e0bf8866650a7121ff4751465bc",
+      "materials": "claude/SDK-US-001/SDK-CASE-044/3bddfe4e7085c7e9ab21bd74",
+      "officialSDK": {
+        "package": "@anthropic-ai/claude-agent-sdk",
+        "version": "0.3.293"
+      },
       "provider": "claude",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:27:36.908778Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-001",
-      "verification": "unverified",
-      "verificationReason": "Claude 的普通 Core.Resume 通过 --resume 恢复原生 Session。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
+      "adoption": "admitted",
+      "adoptionSHA256": "e2afdb0046832c08504560fd1fac3340a64c233329ec647dc90a41d97eb3e2da",
       "caseId": "SDK-CASE-045",
+      "materialSHA256": "2b48af4a7ac1e60e27eef31126b1f192dbb3542df8026352f6e92e8bc4a9c540",
+      "materials": "claude/SDK-US-006/SDK-CASE-045/27c6cc6bd458d22ca5cfb377",
+      "officialSDK": {
+        "package": "@anthropic-ai/claude-agent-sdk",
+        "version": "0.3.293"
+      },
       "provider": "claude",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:27:38.734574Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-006",
-      "verification": "unverified",
-      "verificationReason": "Claude 在 Open 和 Resume 将 AdditionalSystemPrompt 映射为 --append-system-prompt。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
+      "adoption": "admitted",
+      "adoptionSHA256": "0cfbca0cdacd4095768cc6d4e234f045167b6beefbc0d0e9f1b53082b62d6a0a",
       "caseId": "SDK-CASE-046",
+      "materialSHA256": "52c2b075e9f49bf891c79b304ce7a804e173fba9acf39568cb5dc8f8be26aa75",
+      "materials": "claude/SDK-US-002/SDK-CASE-046/d529331f82ab3e5491368bfe",
+      "officialSDK": {
+        "package": "@anthropic-ai/claude-agent-sdk",
+        "version": "0.3.293"
+      },
       "provider": "claude",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:19:41.238227Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-002",
-      "verification": "unverified",
-      "verificationReason": "Claude 的 OpenOptions.MCPServers 支持带命令和参数的 stdio 服务。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
+      "adoption": "admitted",
+      "adoptionSHA256": "da4a0656ae848523cc003ed6b309c4926db2410a71f95cf6dcc6f0e39a4927e8",
       "caseId": "SDK-CASE-047",
+      "materialSHA256": "6cdf98e345dd8166df366e8b25097e87474d277d791b1def2ff02abefed0c2f6",
+      "materials": "claude/SDK-US-002/SDK-CASE-047/7e0e44babbcac470495316a7",
+      "officialSDK": {
+        "package": "@anthropic-ai/claude-agent-sdk",
+        "version": "0.3.293"
+      },
       "provider": "claude",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:19:41.951031Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-002",
-      "verification": "unverified",
-      "verificationReason": "Claude 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
       "adoption": "admitted",

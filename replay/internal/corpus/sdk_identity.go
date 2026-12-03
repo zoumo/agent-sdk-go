@@ -55,8 +55,11 @@ func RecordedSDKIdentity(provider, caseID string, sdk tool.Object) bool {
 			return false
 		}
 	}
-	if provider == "claude" && caseID == "SDK-CASE-042" {
-		return false
+	if provider == "claude" {
+		switch caseID {
+		case "SDK-CASE-042", "SDK-CASE-043", "SDK-CASE-044", "SDK-CASE-045", "SDK-CASE-046", "SDK-CASE-047":
+			return false
+		}
 	}
 	return provider == "claude" && sdk["package"] == "claude-agent-sdk" && tool.Str(sdk["version"]) != ""
 }

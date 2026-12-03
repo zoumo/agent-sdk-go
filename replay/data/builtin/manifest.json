@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "40be08065a70d4a4a6e5ad55df7e994c611ffec1",
+  "sourceRevision": "236c902d7fb17096b98d5c4a98f627b3137f2529",
   "scope": "local technical candidates; public release not authorized",
-  "indexSHA256": "3e59b0e7b3a0cb59dc1ca8eea871894804bd5abd348e16d1cc7938eb31a3eeaa",
+  "indexSHA256": "b892c66226c4beb0f33a8dd5fbf853b057cf517a56646cdfe44d128cabb76ef9",
   "catalog": {
     "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
     "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
@@ -14,14 +14,14 @@
     "SDK-US-008.json": "f59238b9da67aa90bbf052c27bee22ea45095e2e159180fa45fbef1813a95149",
     "bindings.schema.json": "c199e60a3bb38dbab4998c8f11dd6cf7978387b46894da64345002de392a746e",
     "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552",
-    "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315",
+    "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80",
     "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01",
     "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa",
     "index.json": "b37c77de991ac96c93fa8bcda5a823eae8d735f14a7b30716aed2c674c7ff698",
     "index.schema.json": "50dbe38d89a79bbd6e72cee235a3afec4c7720b4783cb374fa96f8b2463916af",
     "scenario.schema.json": "1bde73fab30c657911d08804454cc12fa3fac5206879bfe4ba67b6e6f8db3a2a"
   },
-  "archiveSHA256": "ed16bff6cbaf1e2aed403f2601725b0670ab8d3f7c2b5f605838653f5ddcb4cc",
+  "archiveSHA256": "5da63b366f2a84e90b2b2c3bce1790ebf9a0af02c3b244b5bfcde5791bb143d2",
   "coverage": [
     {
       "adoption": "admitted",
@@ -1762,59 +1762,104 @@
       "verification": "passed"
     },
     {
-      "adoption": "missing",
-      "available": false,
+      "adoption": "admitted",
+      "adoptionSHA256": "5498f64209dc6450bbc13a5296bd580f6dcea27a9bb8421b693a31537ef98355",
+      "available": true,
       "caseId": "SDK-CASE-043",
-      "missingReason": "公开 Claude 接口 GetSessionMessages 可按已知 Session ID 读取本地主会话消息。 本 case 缺少已验证并采用的官方录制。",
+      "materialSHA256": "fe2b03dbd3475c5c027991d1bffdb05c731a22be56dbbfd182ec5e0717aeaac6",
+      "materials": "claude/SDK-US-008/SDK-CASE-043/cf9ad10383c2656eb2a05a5a",
+      "officialSDK": {
+        "package": "@anthropic-ai/claude-agent-sdk",
+        "version": "0.3.293"
+      },
       "provider": "claude",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:19:40.391489Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-008",
-      "verification": "unverified",
-      "verificationReason": "公开 Claude 接口 GetSessionMessages 可按已知 Session ID 读取本地主会话消息。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
-      "available": false,
+      "adoption": "admitted",
+      "adoptionSHA256": "01a956c9cfc5f5c866f9b7aa515c84b57af88a02dca3abab531efd9cb2e89897",
+      "available": true,
       "caseId": "SDK-CASE-044",
-      "missingReason": "Claude 的普通 Core.Resume 通过 --resume 恢复原生 Session。 本 case 缺少已验证并采用的官方录制。",
+      "materialSHA256": "f67970a2234cd6743d9dc738c6938d5600767e0bf8866650a7121ff4751465bc",
+      "materials": "claude/SDK-US-001/SDK-CASE-044/3bddfe4e7085c7e9ab21bd74",
+      "officialSDK": {
+        "package": "@anthropic-ai/claude-agent-sdk",
+        "version": "0.3.293"
+      },
       "provider": "claude",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:27:36.908778Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-001",
-      "verification": "unverified",
-      "verificationReason": "Claude 的普通 Core.Resume 通过 --resume 恢复原生 Session。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
-      "available": false,
+      "adoption": "admitted",
+      "adoptionSHA256": "e2afdb0046832c08504560fd1fac3340a64c233329ec647dc90a41d97eb3e2da",
+      "available": true,
       "caseId": "SDK-CASE-045",
-      "missingReason": "Claude 在 Open 和 Resume 将 AdditionalSystemPrompt 映射为 --append-system-prompt。 本 case 缺少已验证并采用的官方录制。",
+      "materialSHA256": "2b48af4a7ac1e60e27eef31126b1f192dbb3542df8026352f6e92e8bc4a9c540",
+      "materials": "claude/SDK-US-006/SDK-CASE-045/27c6cc6bd458d22ca5cfb377",
+      "officialSDK": {
+        "package": "@anthropic-ai/claude-agent-sdk",
+        "version": "0.3.293"
+      },
       "provider": "claude",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:27:38.734574Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-006",
-      "verification": "unverified",
-      "verificationReason": "Claude 在 Open 和 Resume 将 AdditionalSystemPrompt 映射为 --append-system-prompt。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
-      "available": false,
+      "adoption": "admitted",
+      "adoptionSHA256": "0cfbca0cdacd4095768cc6d4e234f045167b6beefbc0d0e9f1b53082b62d6a0a",
+      "available": true,
       "caseId": "SDK-CASE-046",
-      "missingReason": "Claude 的 OpenOptions.MCPServers 支持带命令和参数的 stdio 服务。 本 case 缺少已验证并采用的官方录制。",
+      "materialSHA256": "52c2b075e9f49bf891c79b304ce7a804e173fba9acf39568cb5dc8f8be26aa75",
+      "materials": "claude/SDK-US-002/SDK-CASE-046/d529331f82ab3e5491368bfe",
+      "officialSDK": {
+        "package": "@anthropic-ai/claude-agent-sdk",
+        "version": "0.3.293"
+      },
       "provider": "claude",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:19:41.238227Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-002",
-      "verification": "unverified",
-      "verificationReason": "Claude 的 OpenOptions.MCPServers 支持带命令和参数的 stdio 服务。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
-      "available": false,
+      "adoption": "admitted",
+      "adoptionSHA256": "da4a0656ae848523cc003ed6b309c4926db2410a71f95cf6dcc6f0e39a4927e8",
+      "available": true,
       "caseId": "SDK-CASE-047",
-      "missingReason": "Claude 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。",
+      "materialSHA256": "6cdf98e345dd8166df366e8b25097e87474d277d791b1def2ff02abefed0c2f6",
+      "materials": "claude/SDK-US-002/SDK-CASE-047/7e0e44babbcac470495316a7",
+      "officialSDK": {
+        "package": "@anthropic-ai/claude-agent-sdk",
+        "version": "0.3.293"
+      },
       "provider": "claude",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:19:41.951031Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-002",
-      "verification": "unverified",
-      "verificationReason": "Claude 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
       "adoption": "missing",
@@ -6910,7 +6955,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -7021,7 +7066,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -7129,7 +7174,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -7237,7 +7282,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -7345,7 +7390,7 @@
       },
       "contracts": {
         "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -7456,7 +7501,7 @@
       },
       "contracts": {
         "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -7570,7 +7615,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -7683,7 +7728,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -7796,7 +7841,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -7909,7 +7954,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8022,7 +8067,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8134,7 +8179,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "8e48c3306b558415cad96c816cf3ebaf7e1f943fc1a424f15e71943825d28efa",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8252,7 +8297,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "8e48c3306b558415cad96c816cf3ebaf7e1f943fc1a424f15e71943825d28efa",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8367,7 +8412,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "8e48c3306b558415cad96c816cf3ebaf7e1f943fc1a424f15e71943825d28efa",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8486,7 +8531,7 @@
       },
       "contracts": {
         "SDK-US-005.json": "d14592f5c99f0b076eca2d55c44c337420efdd7c5207be47da89a5855e2eab0f",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8609,7 +8654,7 @@
       },
       "contracts": {
         "SDK-US-005.json": "d14592f5c99f0b076eca2d55c44c337420efdd7c5207be47da89a5855e2eab0f",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8740,7 +8785,7 @@
       },
       "contracts": {
         "SDK-US-005.json": "d14592f5c99f0b076eca2d55c44c337420efdd7c5207be47da89a5855e2eab0f",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8866,7 +8911,7 @@
       },
       "contracts": {
         "SDK-US-005.json": "d14592f5c99f0b076eca2d55c44c337420efdd7c5207be47da89a5855e2eab0f",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9001,7 +9046,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9110,7 +9155,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9224,7 +9269,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9336,7 +9381,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9446,7 +9491,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9557,7 +9602,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9674,7 +9719,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9788,7 +9833,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9923,7 +9968,7 @@
       },
       "contracts": {
         "SDK-US-007.json": "4d30ded94e73c471afa4fa84e70228617bc6704b1ff550caf0ad86e857914d44",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -10029,7 +10074,7 @@
       },
       "contracts": {
         "SDK-US-007.json": "4d30ded94e73c471afa4fa84e70228617bc6704b1ff550caf0ad86e857914d44",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -10136,7 +10181,7 @@
       },
       "contracts": {
         "SDK-US-008.json": "f59238b9da67aa90bbf052c27bee22ea45095e2e159180fa45fbef1813a95149",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -10255,7 +10300,7 @@
       },
       "contracts": {
         "SDK-US-008.json": "f59238b9da67aa90bbf052c27bee22ea45095e2e159180fa45fbef1813a95149",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -10400,7 +10445,7 @@
       },
       "contracts": {
         "SDK-US-008.json": "f59238b9da67aa90bbf052c27bee22ea45095e2e159180fa45fbef1813a95149",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -10574,7 +10619,7 @@
       },
       "contracts": {
         "SDK-US-008.json": "f59238b9da67aa90bbf052c27bee22ea45095e2e159180fa45fbef1813a95149",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -10692,7 +10737,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -10803,7 +10848,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -10914,7 +10959,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "8e48c3306b558415cad96c816cf3ebaf7e1f943fc1a424f15e71943825d28efa",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -10995,6 +11040,605 @@
         "stdinEOFAction": "close",
         "story": "SDK-US-004",
         "storyId": "SDK-US-004"
+      }
+    },
+    {
+      "provider": "claude",
+      "caseId": "SDK-CASE-043",
+      "storyId": "SDK-US-008",
+      "attempt": "cf9ad10383c2656eb2a05a5a",
+      "path": "claude/SDK-US-008/SDK-CASE-043/cf9ad10383c2656eb2a05a5a",
+      "files": {
+        "history/runtime/config/projects/-private-tmp-claude07-live-DVkVJwxr-043-runtime-executions-173e74334b5d9bc042470486790f9fb6-workspace/5c8c5a53-273c-4965-9e7f-064cfaea2f8e.jsonl": "babe70fb3d888144bf47f66d30005edfb131382dbebbceb3ba55ce2cc4b537ee",
+        "manifest.json": "98b123be3bb3b215f2885599d80a6f8c2821ebfdb185fab621753f251f826121",
+        "material.json": "fe2b03dbd3475c5c027991d1bffdb05c731a22be56dbbfd182ec5e0717aeaac6",
+        "official-origin.json": "742f8c1d5de84be86f19e68a11b7a89dd11ce9c5a1891fad2f0f42c349d6fc6e",
+        "origin/main.json": "c2c05e43abfe3e320a5ef3917d708c8760fd19ace7c33d6c20e2c2dbc3847f2a",
+        "plan.json": "31697d2cfba9f01d91ef98b8f577619ed34d7895288e22178563c172c48d455b",
+        "raw/manifest.json": "7fd0c9b5655acfa3514f98590a3fa4a541367fdbe7069d29b27510defdb23b9e",
+        "raw/raw.jsonl": "3e1a537cad27475c3e04fbaa7daa17cb8c82daf9eb4ebe69ef0f4cabef47abb4",
+        "raw/stderr.raw": "09b1eaa3ba7f497d554db3d67dc7d4a10da3319014db4b04457db9806284728c",
+        "raw/transport.json": "a55bed6dcdb42b785f51b49f563466e97eac659895d3a5cc18259a01fd74e20c",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "1b2ee923f70c59aeeb3ef4f7359296e06973ace6d3bbad80955f2f7c840c864c"
+      },
+      "contracts": {
+        "SDK-US-008.json": "f59238b9da67aa90bbf052c27bee22ea45095e2e159180fa45fbef1813a95149",
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
+      },
+      "officialSDK": {
+        "package": "@anthropic-ai/claude-agent-sdk",
+        "version": "0.3.293"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:19:40.391489Z"
+      },
+      "plan": {
+        "args": [
+          "--input-format",
+          "stream-json",
+          "--output-format",
+          "stream-json",
+          "--verbose",
+          "--include-partial-messages",
+          "--permission-prompt-tool",
+          "stdio",
+          "--print",
+          "--system-prompt",
+          "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/private/tmp/claude07-live.DVkVJwxr/043/runtime/routes/record/workspace\". Use paths relative to this directory.",
+          "--setting-sources",
+          "user",
+          "--disable-slash-commands",
+          "--strict-mcp-config",
+          "--model",
+          "auto/deepseek-v4.1-flash-1017"
+        ],
+        "case": {
+          "id": "SDK-CASE-043",
+          "outOfScope": [
+            "会话发现和元数据",
+            "分页、cursor 和子 Agent 历史",
+            "ResumeWithReplay 历史完成事件及实时交接"
+          ],
+          "scope": "结束交互后，通过 SDK 公共历史入口按已知 Session ID 读取主会话，核对两条用户消息和两条助手回复的原生顺序。",
+          "storyId": "SDK-US-008"
+        },
+        "caseId": "SDK-CASE-043",
+        "cliSHA256": "27d4e9aeb2335156c7859edb6e13f35c884fa09915fea2f9b8305f4b52aeaaa0",
+        "cliVersion": "2.1.293 (Claude Code)",
+        "driverProfile": "main-history-read",
+        "historyBindings": [
+          {
+            "role": "runtime",
+            "sessionId": "5c8c5a53-273c-4965-9e7f-064cfaea2f8e",
+            "project": "/private/tmp/claude07-live.DVkVJwxr/043/runtime/executions/173e74334b5d9bc042470486790f9fb6/workspace",
+            "nativeTarget": "config/projects/-private-tmp-claude07-live-DVkVJwxr-043-runtime-executions-173e74334b5d9bc042470486790f9fb6-workspace/5c8c5a53-273c-4965-9e7f-064cfaea2f8e.jsonl",
+            "source": "history/runtime/config/projects/-private-tmp-claude07-live-DVkVJwxr-043-runtime-executions-173e74334b5d9bc042470486790f9fb6-workspace/5c8c5a53-273c-4965-9e7f-064cfaea2f8e.jsonl",
+            "sha256": "babe70fb3d888144bf47f66d30005edfb131382dbebbceb3ba55ce2cc4b537ee"
+          }
+        ],
+        "model": "auto/deepseek-v4.1-flash-1017",
+        "project": "/private/tmp/claude07-live.DVkVJwxr/043/runtime/routes/record/workspace",
+        "prompts": [
+          "Reply with only quartz. Use no tools.",
+          "Reply with only indigo. Use no tools."
+        ],
+        "provider": "claude",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-043",
+            "outOfScope": [
+              "会话发现和元数据",
+              "分页、cursor 和子 Agent 历史",
+              "ResumeWithReplay 历史完成事件及实时交接"
+            ],
+            "scope": "结束交互后，通过 SDK 公共历史入口按已知 Session ID 读取主会话，核对两条用户消息和两条助手回复的原生顺序。",
+            "storyId": "SDK-US-008"
+          },
+          "caseId": "SDK-CASE-043",
+          "configuration": {},
+          "driverProfile": "main-history-read",
+          "files": {},
+          "mode": "live-selected-path",
+          "parameters": {},
+          "prompts": [
+            "Reply with only quartz. Use no tools.",
+            "Reply with only indigo. Use no tools."
+          ],
+          "provider": "claude",
+          "reason": "公开 Claude 接口 GetSessionMessages 可按已知 Session ID 读取本地主会话消息。 本 case 缺少已验证并采用的官方录制。",
+          "recordingConnections": [
+            "main"
+          ],
+          "requiredRequests": [],
+          "storyId": "SDK-US-008"
+        },
+        "sourcePlanSHA256": "1b2ee923f70c59aeeb3ef4f7359296e06973ace6d3bbad80955f2f7c840c864c",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-008",
+        "storyId": "SDK-US-008"
+      }
+    },
+    {
+      "provider": "claude",
+      "caseId": "SDK-CASE-044",
+      "storyId": "SDK-US-001",
+      "attempt": "3bddfe4e7085c7e9ab21bd74",
+      "path": "claude/SDK-US-001/SDK-CASE-044/3bddfe4e7085c7e9ab21bd74",
+      "files": {
+        "history/runtime/config/projects/-private-tmp-claude07-live-DVkVJwxr-044-retry-runtime-executions-4e2a25a2a5ccf130588290d81704159b-workspace/98e4fd4d-8c1f-4cdd-a36f-b98a945d9dcc.jsonl": "6e6320a9823d9db6ef11786a545c07c18be06254bf85e8abca17180a5b228729",
+        "manifest.json": "9d2e5d2a21e6e8cb54197fa3231c6bc04ecfc3a29f0cdf11493b9bb4edfeb031",
+        "material.json": "f67970a2234cd6743d9dc738c6938d5600767e0bf8866650a7121ff4751465bc",
+        "official-origin.json": "777716efc9b7aeb97b3e3e9683aae52890ae53040110f0419101ed29dd2b02a3",
+        "origin/main.json": "caa62c914930c521989fbca6d07f56ea55794c4b7c9560efeb271dabd9250b66",
+        "origin/probe.json": "495f067b27982b15f09fcebf13a399d34c4d604633ad37f3e3bab1d0a9d838bf",
+        "plan.json": "913aa9e11006d35ec4404e126a6af227b1802bcf0d68aff1e020a2613ce94b15",
+        "raw/manifest.json": "30321e876469ff7005cc57ee111dd63a3ea4fbb0b1969570c6283ecf64855632",
+        "raw/raw.jsonl": "a4c59b7e8fa32276608ba2bcbf429c532856fdfdd8abebcff4337536ef9f5010",
+        "raw/stderr.raw": "09b1eaa3ba7f497d554db3d67dc7d4a10da3319014db4b04457db9806284728c",
+        "raw/transport.json": "e2ff0c27c3e31d72c10c5cd0c2547c70544cbb6bcf0fa0d62f3ceeeb1473c962",
+        "remote-probe/raw/manifest.json": "b1d54a18e28eb5cdc62bd264a6ca35192d6272c0fd949d4edb3dff69d750144e",
+        "remote-probe/raw/raw.jsonl": "8cde1e5c5f9977341091641e5a79a5ca3e8cf4218b72f44414fb6b3956c3c6e1",
+        "remote-probe/raw/stderr.raw": "09b1eaa3ba7f497d554db3d67dc7d4a10da3319014db4b04457db9806284728c",
+        "remote-probe/raw/transport.json": "ab50a3d19449afa98a1f05038a5530a90791388c036c6f258a9e6af6d5f60cd2",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "f2796928b16895cd7408eb8082f9a6be76aeaa47659c5d01cdb1cf177b3ba438"
+      },
+      "contracts": {
+        "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
+      },
+      "officialSDK": {
+        "package": "@anthropic-ai/claude-agent-sdk",
+        "version": "0.3.293"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:27:36.908778Z"
+      },
+      "plan": {
+        "args": [
+          "--input-format",
+          "stream-json",
+          "--output-format",
+          "stream-json",
+          "--verbose",
+          "--include-partial-messages",
+          "--permission-prompt-tool",
+          "stdio",
+          "--print",
+          "--system-prompt",
+          "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/private/tmp/claude07-live.DVkVJwxr/044-retry/runtime/routes/record/workspace\". Use paths relative to this directory.",
+          "--setting-sources",
+          "user",
+          "--disable-slash-commands",
+          "--strict-mcp-config",
+          "--model",
+          "auto/deepseek-v4.1-flash-1017"
+        ],
+        "case": {
+          "id": "SDK-CASE-044",
+          "outOfScope": [
+            "旧消息回放",
+            "恢复之前的工作或旧请求回答权"
+          ],
+          "scope": "关闭初始 Session 后执行普通 Resume。使用恢复的 Session 提交新输入并验证结果延续先前对话。",
+          "storyId": "SDK-US-001"
+        },
+        "caseId": "SDK-CASE-044",
+        "cliSHA256": "27d4e9aeb2335156c7859edb6e13f35c884fa09915fea2f9b8305f4b52aeaaa0",
+        "cliVersion": "2.1.293 (Claude Code)",
+        "driverProfile": "ordinary-resume",
+        "historyBindings": [
+          {
+            "role": "runtime",
+            "sessionId": "98e4fd4d-8c1f-4cdd-a36f-b98a945d9dcc",
+            "project": "/private/tmp/claude07-live.DVkVJwxr/044-retry/runtime/executions/4e2a25a2a5ccf130588290d81704159b/workspace",
+            "nativeTarget": "config/projects/-private-tmp-claude07-live-DVkVJwxr-044-retry-runtime-executions-4e2a25a2a5ccf130588290d81704159b-workspace/98e4fd4d-8c1f-4cdd-a36f-b98a945d9dcc.jsonl",
+            "source": "history/runtime/config/projects/-private-tmp-claude07-live-DVkVJwxr-044-retry-runtime-executions-4e2a25a2a5ccf130588290d81704159b-workspace/98e4fd4d-8c1f-4cdd-a36f-b98a945d9dcc.jsonl",
+            "sha256": "6e6320a9823d9db6ef11786a545c07c18be06254bf85e8abca17180a5b228729"
+          }
+        ],
+        "model": "auto/deepseek-v4.1-flash-1017",
+        "project": "/private/tmp/claude07-live.DVkVJwxr/044-retry/runtime/routes/record/workspace",
+        "prompts": [
+          "Remember the code marble-river-617. Reply only Ready. Use no tools.",
+          "What was the code I asked you to remember? Reply with only that code. Use no tools."
+        ],
+        "provider": "claude",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-044",
+            "outOfScope": [
+              "旧消息回放",
+              "恢复之前的工作或旧请求回答权"
+            ],
+            "scope": "关闭初始 Session 后执行普通 Resume。使用恢复的 Session 提交新输入并验证结果延续先前对话。",
+            "storyId": "SDK-US-001"
+          },
+          "caseId": "SDK-CASE-044",
+          "configuration": {},
+          "driverProfile": "ordinary-resume",
+          "files": {},
+          "mode": "live-selected-path",
+          "parameters": {},
+          "prompts": [
+            "Remember the code marble-river-617. Reply only Ready. Use no tools.",
+            "What was the code I asked you to remember? Reply with only that code. Use no tools."
+          ],
+          "provider": "claude",
+          "reason": "Claude 的普通 Core.Resume 通过 --resume 恢复原生 Session。 本 case 缺少已验证并采用的官方录制。",
+          "recordingConnections": [
+            "main",
+            "probe"
+          ],
+          "requiredRequests": [],
+          "storyId": "SDK-US-001"
+        },
+        "sourcePlanSHA256": "f2796928b16895cd7408eb8082f9a6be76aeaa47659c5d01cdb1cf177b3ba438",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-001",
+        "storyId": "SDK-US-001"
+      }
+    },
+    {
+      "provider": "claude",
+      "caseId": "SDK-CASE-045",
+      "storyId": "SDK-US-006",
+      "attempt": "27c6cc6bd458d22ca5cfb377",
+      "path": "claude/SDK-US-006/SDK-CASE-045/27c6cc6bd458d22ca5cfb377",
+      "files": {
+        "history/runtime/config/projects/-private-tmp-claude07-live-DVkVJwxr-045-runtime-executions-6308e7db73fabd92c56d089246893b11-workspace/8dfd9665-b0a8-464d-a7a0-ee6d51069388.jsonl": "c6cf961d9ce3ae7ff13ac1d9de97a390f8ae7eed69e52eabccbc2173bb482367",
+        "manifest.json": "f8f3e0f81a556f65ee813dd9f0e50ae3287fa6022e4b91b99d516fc448650c26",
+        "material.json": "2b48af4a7ac1e60e27eef31126b1f192dbb3542df8026352f6e92e8bc4a9c540",
+        "official-origin.json": "c13a25a98e937f5bf6c3206b70874ac5b6898b2f7dbbfc84a7f0749219e7a2df",
+        "origin/main.json": "983494de3bce76c27bd8af0047eea180062dba97b6f30550daaebd3a44113df2",
+        "origin/probe.json": "106d34d3a6a8ca5e1b51f62fcc305655bec8f4dd59c8d7fd84b2cb387133f0bf",
+        "plan.json": "de2dd95e08ff8408688b123ef17a43ccbca5002adffe779529176b26848003d0",
+        "raw/manifest.json": "ac138942381e98a8bbe2ebe734912b2cc0b730065bef28c235b7a31312b5280e",
+        "raw/raw.jsonl": "f391e39f60ea0ef72fc6838696ced60d0d87290a0f2ca3bc8651f1b2f738d4c2",
+        "raw/stderr.raw": "09b1eaa3ba7f497d554db3d67dc7d4a10da3319014db4b04457db9806284728c",
+        "raw/transport.json": "b26ae1ff87716479c83f3e5357ca6d09a3884638a67e55c7e7cec846fff54b48",
+        "remote-probe/raw/manifest.json": "44ff1a7f6640264a58388fccb2d03c610ceee964b70f8e9577e89976fe50d4f7",
+        "remote-probe/raw/raw.jsonl": "5ca02135b79c383040d8f082723ead02bc95b746393f0208651d679047aa8f8f",
+        "remote-probe/raw/stderr.raw": "09b1eaa3ba7f497d554db3d67dc7d4a10da3319014db4b04457db9806284728c",
+        "remote-probe/raw/transport.json": "eb16873a74c7290fed8b71d12eed0ec602f834bc2432586e9c49ed525a521f5c",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "88b3b0fd29110a5fc1a7426df9b5a4fc589589f8a1b1fbf8efadf764958a545b"
+      },
+      "contracts": {
+        "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
+      },
+      "officialSDK": {
+        "package": "@anthropic-ai/claude-agent-sdk",
+        "version": "0.3.293"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:27:38.734574Z"
+      },
+      "plan": {
+        "args": [
+          "--input-format",
+          "stream-json",
+          "--output-format",
+          "stream-json",
+          "--verbose",
+          "--include-partial-messages",
+          "--permission-prompt-tool",
+          "stdio",
+          "--print",
+          "--system-prompt",
+          "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/private/tmp/claude07-live.DVkVJwxr/045/runtime/routes/record/workspace\". Use paths relative to this directory.",
+          "--setting-sources",
+          "user",
+          "--disable-slash-commands",
+          "--strict-mcp-config",
+          "--model",
+          "auto/deepseek-v4.1-flash-1017"
+        ],
+        "case": {
+          "id": "SDK-CASE-045",
+          "outOfScope": [
+            "跨恢复自动保留 Open 指令",
+            "原生默认系统指令的具体文案"
+          ],
+          "scope": "在 Open 和 Resume 分别传入不同的 AdditionalSystemPrompt，核对原生配置与每个阶段的任务结果。",
+          "storyId": "SDK-US-006"
+        },
+        "caseId": "SDK-CASE-045",
+        "cliSHA256": "27d4e9aeb2335156c7859edb6e13f35c884fa09915fea2f9b8305f4b52aeaaa0",
+        "cliVersion": "2.1.293 (Claude Code)",
+        "driverProfile": "additional-system-prompt",
+        "historyBindings": [
+          {
+            "role": "runtime",
+            "sessionId": "8dfd9665-b0a8-464d-a7a0-ee6d51069388",
+            "project": "/private/tmp/claude07-live.DVkVJwxr/045/runtime/executions/6308e7db73fabd92c56d089246893b11/workspace",
+            "nativeTarget": "config/projects/-private-tmp-claude07-live-DVkVJwxr-045-runtime-executions-6308e7db73fabd92c56d089246893b11-workspace/8dfd9665-b0a8-464d-a7a0-ee6d51069388.jsonl",
+            "source": "history/runtime/config/projects/-private-tmp-claude07-live-DVkVJwxr-045-runtime-executions-6308e7db73fabd92c56d089246893b11-workspace/8dfd9665-b0a8-464d-a7a0-ee6d51069388.jsonl",
+            "sha256": "c6cf961d9ce3ae7ff13ac1d9de97a390f8ae7eed69e52eabccbc2173bb482367"
+          }
+        ],
+        "model": "auto/deepseek-v4.1-flash-1017",
+        "project": "/private/tmp/claude07-live.DVkVJwxr/045/runtime/routes/record/workspace",
+        "prompts": [
+          "Give the required reply. Use no tools.",
+          "Give the required reply. Use no tools."
+        ],
+        "provider": "claude",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-045",
+            "outOfScope": [
+              "跨恢复自动保留 Open 指令",
+              "原生默认系统指令的具体文案"
+            ],
+            "scope": "在 Open 和 Resume 分别传入不同的 AdditionalSystemPrompt，核对原生配置与每个阶段的任务结果。",
+            "storyId": "SDK-US-006"
+          },
+          "caseId": "SDK-CASE-045",
+          "configuration": {},
+          "driverProfile": "additional-system-prompt",
+          "files": {},
+          "mode": "live-selected-path",
+          "parameters": {
+            "additionalSystemPrompt": {
+              "open": "Reply with only CEDAR_OPEN_045.",
+              "resume": "Reply with only WILLOW_RESUME_045."
+            }
+          },
+          "prompts": [
+            "Give the required reply. Use no tools.",
+            "Give the required reply. Use no tools."
+          ],
+          "provider": "claude",
+          "reason": "Claude 在 Open 和 Resume 将 AdditionalSystemPrompt 映射为 --append-system-prompt。 本 case 缺少已验证并采用的官方录制。",
+          "recordingConnections": [
+            "main",
+            "probe"
+          ],
+          "requiredRequests": [],
+          "storyId": "SDK-US-006"
+        },
+        "sourcePlanSHA256": "88b3b0fd29110a5fc1a7426df9b5a4fc589589f8a1b1fbf8efadf764958a545b",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-006",
+        "storyId": "SDK-US-006"
+      }
+    },
+    {
+      "provider": "claude",
+      "caseId": "SDK-CASE-046",
+      "storyId": "SDK-US-002",
+      "attempt": "d529331f82ab3e5491368bfe",
+      "path": "claude/SDK-US-002/SDK-CASE-046/d529331f82ab3e5491368bfe",
+      "files": {
+        "claude-mcp.json": "0dae9a1ffb4fc9645dbf6a4c2e227e7bb029d4fbbd35afed01904b87f4ba16ef",
+        "manifest.json": "5735a5ed2471b232b043133234e07b99c41072f2b0372d3321725707a9a66fd7",
+        "material.json": "52c2b075e9f49bf891c79b304ce7a804e173fba9acf39568cb5dc8f8be26aa75",
+        "official-origin.json": "9eb1153af4dbe581aefe6703842700698eef1a094a780bbff4f8f1e5c4a14ff2",
+        "origin/main.json": "06be49064fcb9b5d0c65d08e80f6a02a2d1e8dbac047bd6294088f276c371a0e",
+        "plan.json": "c4f3b962e1b2ea2f32bbcf33be6dfa1deb625fc98a267dfa3175bf0072967680",
+        "raw/manifest.json": "45db59a1c2ea6336a3878d0ef8fe2fa027f4294f31f0cab4d49bce643709abbe",
+        "raw/raw.jsonl": "4668e046e2276c261ddb08197d20bca11fa674b56257d69ab7278a2ce8009d56",
+        "raw/stderr.raw": "09b1eaa3ba7f497d554db3d67dc7d4a10da3319014db4b04457db9806284728c",
+        "raw/transport.json": "f9031bd5cb86dd346019ef5a8c53824e71d8f3d29b56ff81f202acdf49bf1def",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "88f4e3c8872bd9ea3218fc4b7bf3f8a26eb7302e1009131aa502a1a54d39f8f9"
+      },
+      "contracts": {
+        "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
+      },
+      "officialSDK": {
+        "package": "@anthropic-ai/claude-agent-sdk",
+        "version": "0.3.293"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:19:41.238227Z"
+      },
+      "plan": {
+        "args": [
+          "--input-format",
+          "stream-json",
+          "--output-format",
+          "stream-json",
+          "--verbose",
+          "--include-partial-messages",
+          "--permission-prompt-tool",
+          "stdio",
+          "--print",
+          "--system-prompt",
+          "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/private/tmp/claude07-live.DVkVJwxr/046/runtime/routes/record/workspace\". Use paths relative to this directory.",
+          "--no-session-persistence",
+          "--setting-sources",
+          "user",
+          "--disable-slash-commands",
+          "--strict-mcp-config",
+          "--model",
+          "auto/deepseek-v4.1-flash-1017"
+        ],
+        "case": {
+          "id": "SDK-CASE-046",
+          "outOfScope": [
+            "仅配置验证或会话打开",
+            "其他 MCP 传输的结果",
+            "应用内动态工具与权限审批"
+          ],
+          "scope": "通过 OpenOptions.MCPServers 配置受控 stdio 服务。观察匹配的工具调用、工具结果和任务完成。",
+          "storyId": "SDK-US-002"
+        },
+        "caseId": "SDK-CASE-046",
+        "cliSHA256": "27d4e9aeb2335156c7859edb6e13f35c884fa09915fea2f9b8305f4b52aeaaa0",
+        "cliVersion": "2.1.293 (Claude Code)",
+        "driverProfile": "mcp-stdio",
+        "historyBindings": [],
+        "model": "auto/deepseek-v4.1-flash-1017",
+        "project": "/private/tmp/claude07-live.DVkVJwxr/046/runtime/routes/record/workspace",
+        "prompts": [
+          "Call the external MCP tool replay_token exactly once and reply with its returned token. Use no other tools."
+        ],
+        "provider": "claude",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-046",
+            "outOfScope": [
+              "仅配置验证或会话打开",
+              "其他 MCP 传输的结果",
+              "应用内动态工具与权限审批"
+            ],
+            "scope": "通过 OpenOptions.MCPServers 配置受控 stdio 服务。观察匹配的工具调用、工具结果和任务完成。",
+            "storyId": "SDK-US-002"
+          },
+          "caseId": "SDK-CASE-046",
+          "configuration": {},
+          "driverProfile": "mcp-stdio",
+          "files": {},
+          "mode": "live-selected-path",
+          "parameters": {
+            "mcpTool": "replay_token",
+            "mcpTransport": "stdio"
+          },
+          "prompts": [
+            "Call the external MCP tool replay_token exactly once and reply with its returned token. Use no other tools."
+          ],
+          "provider": "claude",
+          "reason": "Claude 的 OpenOptions.MCPServers 支持带命令和参数的 stdio 服务。 本 case 缺少已验证并采用的官方录制。",
+          "recordingConnections": [
+            "main"
+          ],
+          "requiredRequests": [],
+          "storyId": "SDK-US-002"
+        },
+        "sourcePlanSHA256": "88f4e3c8872bd9ea3218fc4b7bf3f8a26eb7302e1009131aa502a1a54d39f8f9",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-002",
+        "storyId": "SDK-US-002"
+      }
+    },
+    {
+      "provider": "claude",
+      "caseId": "SDK-CASE-047",
+      "storyId": "SDK-US-002",
+      "attempt": "7e0e44babbcac470495316a7",
+      "path": "claude/SDK-US-002/SDK-CASE-047/7e0e44babbcac470495316a7",
+      "files": {
+        "claude-mcp.json": "a2a8b9f7588f227f61466859924d89039c3bbb6404c18326362ef1ea1d011c4e",
+        "manifest.json": "546e12040d737740ca2c5b903e5487784d541672350c82f84c5565e90772b1b2",
+        "material.json": "6cdf98e345dd8166df366e8b25097e87474d277d791b1def2ff02abefed0c2f6",
+        "official-origin.json": "ff281788ccc401c7cc64c1d815ec68a27da72b6faad0f2afca55b854550d081c",
+        "origin/main.json": "318afbc0477c15cd8cc28ff0592a7809317de79ca7abe19cf4a90d42bf005c6f",
+        "plan.json": "4702be322bc52a66b1c92788773c5d48f9dccf42d08b20f4a7fdbfb156ee0db6",
+        "raw/manifest.json": "2db2d1f0ecd6a4e555bbfc463190aeb060f00b03f6dfb5e534841b6df74be465",
+        "raw/raw.jsonl": "e3a4044e95e92e36801f5433e166970347be1b188796bc1ab1f368dcb0ffc8b4",
+        "raw/stderr.raw": "09b1eaa3ba7f497d554db3d67dc7d4a10da3319014db4b04457db9806284728c",
+        "raw/transport.json": "240723b16f3feb1a6e8fbf403c54771c3d379551622c01b32f49ad18b05ebd6d",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "08b87df8c4f4f268cfa38196ebecde7eaa110e0ca4cb1cfabd6f0de8fa88253c"
+      },
+      "contracts": {
+        "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
+      },
+      "officialSDK": {
+        "package": "@anthropic-ai/claude-agent-sdk",
+        "version": "0.3.293"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:19:41.951031Z"
+      },
+      "plan": {
+        "args": [
+          "--input-format",
+          "stream-json",
+          "--output-format",
+          "stream-json",
+          "--verbose",
+          "--include-partial-messages",
+          "--permission-prompt-tool",
+          "stdio",
+          "--print",
+          "--system-prompt",
+          "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/private/tmp/claude07-live.DVkVJwxr/047/runtime/routes/record/workspace\". Use paths relative to this directory.",
+          "--no-session-persistence",
+          "--setting-sources",
+          "user",
+          "--disable-slash-commands",
+          "--strict-mcp-config",
+          "--model",
+          "auto/deepseek-v4.1-flash-1017"
+        ],
+        "case": {
+          "id": "SDK-CASE-047",
+          "outOfScope": [
+            "仅配置验证或会话打开",
+            "其他 MCP 传输的结果",
+            "应用内动态工具与权限审批"
+          ],
+          "scope": "通过 OpenOptions.MCPServers 配置受控 Streamable HTTP 服务。观察匹配的工具调用、工具结果和任务完成。",
+          "storyId": "SDK-US-002"
+        },
+        "caseId": "SDK-CASE-047",
+        "cliSHA256": "27d4e9aeb2335156c7859edb6e13f35c884fa09915fea2f9b8305f4b52aeaaa0",
+        "cliVersion": "2.1.293 (Claude Code)",
+        "driverProfile": "mcp-streamable-http",
+        "historyBindings": [],
+        "model": "auto/deepseek-v4.1-flash-1017",
+        "project": "/private/tmp/claude07-live.DVkVJwxr/047/runtime/routes/record/workspace",
+        "prompts": [
+          "Call the external MCP tool replay_token exactly once and reply with its returned token. Use no other tools."
+        ],
+        "provider": "claude",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-047",
+            "outOfScope": [
+              "仅配置验证或会话打开",
+              "其他 MCP 传输的结果",
+              "应用内动态工具与权限审批"
+            ],
+            "scope": "通过 OpenOptions.MCPServers 配置受控 Streamable HTTP 服务。观察匹配的工具调用、工具结果和任务完成。",
+            "storyId": "SDK-US-002"
+          },
+          "caseId": "SDK-CASE-047",
+          "configuration": {},
+          "driverProfile": "mcp-streamable-http",
+          "files": {},
+          "mode": "live-selected-path",
+          "parameters": {
+            "mcpTool": "replay_token",
+            "mcpTransport": "http"
+          },
+          "prompts": [
+            "Call the external MCP tool replay_token exactly once and reply with its returned token. Use no other tools."
+          ],
+          "provider": "claude",
+          "reason": "Claude 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。",
+          "recordingConnections": [
+            "main"
+          ],
+          "requiredRequests": [],
+          "storyId": "SDK-US-002"
+        },
+        "sourcePlanSHA256": "08b87df8c4f4f268cfa38196ebecde7eaa110e0ca4cb1cfabd6f0de8fa88253c",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-002",
+        "storyId": "SDK-US-002"
       }
     },
     {

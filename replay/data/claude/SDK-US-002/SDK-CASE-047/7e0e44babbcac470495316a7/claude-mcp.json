@@ -1,0 +1,9 @@
+{
+  "transport": "http",
+  "tool": "replay_token",
+  "marker": "REPLAY_MCP_26202d749a97a1b37beb7c3c4e695e16",
+  "server": {
+    "type": "http",
+    "url": "http://127.0.0.1:56777/mcp"
+  }
+}

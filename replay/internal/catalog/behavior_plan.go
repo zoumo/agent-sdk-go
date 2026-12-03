@@ -35,6 +35,12 @@ func PlanBehavior(plan tool.Object) (*BehaviorIdentity, error) {
 // A legacy candidate can serve a unique successor with the current driver
 // contract. Split and superseded plans require behavior-scoped capture evidence.
 func CheckBehaviorMaterial(scenarios fs.FS, selected BehaviorSelection, plan tool.Object) error {
+	return CheckBehaviorCandidate(scenarios, selected, plan, BehaviorMaterialIdentity{})
+}
+
+// CheckBehaviorCandidate also accepts an exact adopted historical candidate
+// when its provider supplies assertions for the new behavior.
+func CheckBehaviorCandidate(scenarios fs.FS, selected BehaviorSelection, plan tool.Object, material BehaviorMaterialIdentity) error {
 	if plan["caseId"] != selected.LegacyCase || plan["provider"] != selected.Provider {
 		return fmt.Errorf("material does not match %s/%s (%s)", selected.Provider, selected.BehaviorRef, selected.LegacyCase)
 	}
@@ -44,6 +50,10 @@ func CheckBehaviorMaterial(scenarios fs.FS, selected BehaviorSelection, plan too
 	}
 	if frozen != nil && *frozen != selected.BehaviorIdentity {
 		return fmt.Errorf("material behavior differs from selected %s/%s", selected.Provider, selected.BehaviorRef)
+	}
+	if frozen == nil && piAdoptedBehavior(selected, plan, material) {
+		_, err := ResolveVerifierPlan(scenarios, Selection{Provider: selected.Provider, Case: selected.LegacyCase, Model: tool.Str(plan["model"])}, plan)
+		return err
 	}
 	if frozen == nil && selected.LegacySplit {
 		return fmt.Errorf("%w: %s/%s shares %s with other behaviors", ErrHistoricalBehaviorMaterial,

@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	piproof "github.com/zoumo/agent-sdk-go/internal/testsupport/pi/behavior"
 )
 
 var piMCPToken = regexp.MustCompile("^replay-[a-f0-9]{32}$")
@@ -39,6 +40,15 @@ func (f piAdmissionFlow) runMain(code string, session agent.Session, stream agen
 			if err := turn.files(content); err != nil {
 				return err
 			}
+			if err := piproof.Record(f.output, "tool-call", "observed read and write calls with exact path, content, and distinct call IDs"); err != nil {
+				return err
+			}
+			if err := piproof.Record(f.output, "tool-result", "both file results completed under their original call IDs"); err != nil {
+				return err
+			}
+			if err := piproof.Record(f.output, "task-result", "Pi returned a nonempty assistant reply and settled successfully after the file calls"); err != nil {
+				return err
+			}
 		case "043":
 			if strings.TrimSpace(reply) != []string{"quartz", "indigo"}[index] {
 				return errors.New("pi: reply differed from the saved-history stimulus")
@@ -48,11 +58,14 @@ func (f piAdmissionFlow) runMain(code string, session agent.Session, stream agen
 				return errors.New("pi: did not acknowledge the continuation stimulus")
 			}
 		case "045":
-			if strings.TrimSpace(reply) != "CEDAR_OPEN_045" {
-				return errors.New("pi: open turn did not use the appended instruction")
+			if strings.TrimSpace(reply) != "CEDAR_OPEN_045" || strings.Contains(prompt, "CEDAR_OPEN_045") {
+				return errors.New("pi: open turn did not independently use the appended instruction")
+			}
+			if err := piproof.Record(f.output, "open-instruction", "Open sent the staged additional system instruction; the first turn returned CEDAR_OPEN_045"); err != nil {
+				return err
 			}
 		case "046", "047":
-			if err := turn.mcp(prompt, reply); err != nil {
+			if err := f.observeMCP(turn, prompt, reply, code); err != nil {
 				return err
 			}
 		}
@@ -163,6 +176,24 @@ func piToolResultText(result agent.ToolResultPayload) string {
 		}
 	}
 	return text.String()
+}
+
+func (f piAdmissionFlow) observeMCP(turn piTurn, prompt, reply, code string) error {
+	if err := turn.mcp(prompt, reply); err != nil {
+		return err
+	}
+	transport := "stdio"
+	if code == "047" {
+		transport = "streamable-http"
+	}
+	if err := piproof.Record(f.output, "tool-call", transport+" extension configuration and external tool call "+turn.calls[0].ID); err != nil {
+		return err
+	}
+	token := strings.TrimSpace(piToolResultText(turn.results[0]))
+	if err := piproof.Record(f.output, "tool-result", "the corresponding call returned "+token); err != nil {
+		return err
+	}
+	return piproof.Record(f.output, "execution-result", "the successful turn returned "+token+" without receiving it in the prompt")
 }
 
 func (t *piTurn) mcp(prompt, reply string) error {

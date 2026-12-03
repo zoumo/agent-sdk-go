@@ -10,7 +10,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/replay/internal/lifecycle"
 )
 
-func verifyBehavior(fixture *lifecycle.Fixture, plan tool.Object) (*catalog.BehaviorSelection, error) {
+func verifyBehavior(fixture *lifecycle.Fixture, plan tool.Object, material catalog.BehaviorMaterialIdentity) (*catalog.BehaviorSelection, error) {
 	identity := fixture.Source.Behavior
 	if identity != nil {
 		if _, err := lifecycle.LoadPlan(fixture); err != nil {
@@ -35,7 +35,7 @@ func verifyBehavior(fixture *lifecycle.Fixture, plan tool.Object) (*catalog.Beha
 	if *identity != selected.BehaviorIdentity {
 		return nil, errors.New("official material belongs to a different behavior contract or admission manifest")
 	}
-	if err := catalog.CheckBehaviorMaterial(data.Scenarios(), selected, plan); err != nil {
+	if err := catalog.CheckBehaviorCandidate(data.Scenarios(), selected, plan, material); err != nil {
 		return nil, err
 	}
 	return &selected, nil

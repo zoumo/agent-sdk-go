@@ -41,7 +41,9 @@ func inspectMaterialWithDescriptor(fixture *Fixture, artifact corpus.Material, d
 		return nil, errors.New("material case differs from fixture source")
 	}
 	if fixture.Source.Behavior != nil {
-		if err := checkBehaviorMaterial(fixture, plan); err != nil {
+		if err := checkBehaviorMaterial(fixture, plan, catalog.BehaviorMaterialIdentity{
+			PlanSHA256: artifact.PlanSHA256, ManifestSHA256: artifact.ManifestSHA256, RecordingSHA256: artifact.RecordingSHA256,
+		}); err != nil {
 			return nil, err
 		}
 	}
@@ -62,7 +64,7 @@ func inspectMaterialWithDescriptor(fixture *Fixture, artifact corpus.Material, d
 	return inspection, nil
 }
 
-func checkBehaviorMaterial(fixture *Fixture, plan tool.Object) error {
+func checkBehaviorMaterial(fixture *Fixture, plan tool.Object, material catalog.BehaviorMaterialIdentity) error {
 	identity := *fixture.Source.Behavior
 	selected, err := ResolveBehavior(identity.Provider, identity.Case, identity.Variant)
 	if err != nil {
@@ -71,7 +73,7 @@ func checkBehaviorMaterial(fixture *Fixture, plan tool.Object) error {
 	if selected.BehaviorIdentity != identity {
 		return errors.New("fixture behavior belongs to a different contract or admission manifest")
 	}
-	return catalog.CheckBehaviorMaterial(data.Scenarios(), selected, plan)
+	return catalog.CheckBehaviorCandidate(data.Scenarios(), selected, plan, material)
 }
 
 func materialIsDescriptorless(fixtureDir, id string) (bool, error) {

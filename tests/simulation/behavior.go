@@ -12,6 +12,12 @@ import (
 	"github.com/zoumo/agent-sdk-go/replay"
 )
 
+var behaviorObservers = map[string]func(replay.BehaviorSelection, runResult) ([]replay.BehaviorAssertion, error){}
+
+func registerBehaviorObserver(provider string, observer func(replay.BehaviorSelection, runResult) ([]replay.BehaviorAssertion, error)) {
+	behaviorObservers[provider] = observer
+}
+
 func observeBehavior(selected replay.BehaviorSelection, revision string, run runResult, complete bool) (replay.BehaviorEvidence, error) {
 	material := replay.BehaviorMaterialIdentity{
 		ID: run.Material.ID, PlanSHA256: run.Material.PlanSHA256,
@@ -29,6 +35,13 @@ func observeBehavior(selected replay.BehaviorSelection, revision string, run run
 		}
 		defer file.Close()
 		evidence.Assertions, err = readMCPAssertions(file, run.RunID)
+		if err != nil {
+			return evidence, err
+		}
+	}
+	if observe := behaviorObservers[selected.Provider]; observe != nil {
+		var err error
+		evidence.Assertions, err = observe(selected, run)
 		if err != nil {
 			return evidence, err
 		}

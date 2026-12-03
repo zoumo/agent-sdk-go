@@ -53,7 +53,12 @@ func TestProviderMapsAdditionalSystemPromptToOpenAndResume(t *testing.T) {
 				`>{"id":92,"method":"`+tt.nativeType+`","params":`+tt.request+`}`,
 				`<{"id":92,"result":`+codexAdditionalPromptResult(tt.resume, tt.sessionID)+`}`,
 			)
-			frames = append(frames, codexCloseFrames(93, tt.sessionID)...)
+			closeID := 93
+			if tt.resume {
+				frames = append(frames, codexResumeInstructionFrames(closeID, tt.sessionID, tt.prompt)...)
+				closeID++
+			}
+			frames = append(frames, codexCloseFrames(closeID, tt.sessionID)...)
 
 			peerSession := prepareCodexPeer(t, frames...)
 			provider := newTestProvider(t, peerSession)
@@ -204,7 +209,12 @@ func TestProviderDoesNotExposeAdditionalSystemPromptOnNativeFailure(t *testing.T
 					`<{"id":92,"result":`+codexAdditionalPromptResult(tt.resume, sessionID)+`}`,
 					`<{"method":"error","params":{"threadId":`+marshalJSONString(sessionID)+`,"turnId":"turn-error","willRetry":false,"error":{"message":"synthetic native failure"}}}`,
 				)
-				frames = append(frames, codexCloseFrames(93, sessionID)...)
+				closeID := 93
+				if tt.resume {
+					frames = append(frames, codexResumeInstructionFrames(closeID, sessionID, sentinel)...)
+					closeID++
+				}
+				frames = append(frames, codexCloseFrames(closeID, sessionID)...)
 			} else {
 				frames = append(frames,
 					`<{"id":92,"error":{"code":-32602,"message":"synthetic thread rejection"}}`,
@@ -273,13 +283,14 @@ func TestProviderDoesNotRestoreEmptyAdditionalSystemPromptOnResume(t *testing.T)
 			codexAdditionalPromptResumeParamsForThread(prompt, threadID)+`}`,
 		`<{"id":94,"result":`+codexThreadResumeResult(threadID)+`}`,
 	)
-	frames = append(frames, codexCloseFrames(95, threadID)...)
+	frames = append(frames, codexResumeInstructionFrames(95, threadID, prompt)...)
+	frames = append(frames, codexCloseFrames(96, threadID)...)
 	frames = append(frames,
-		`>{"id":96,"method":"thread/resume","params":`+
+		`>{"id":97,"method":"thread/resume","params":`+
 			codexEmptyAdditionalPromptResumeParams(threadID)+`}`,
-		`<{"id":96,"result":`+codexThreadResumeResult(threadID)+`}`,
+		`<{"id":97,"result":`+codexThreadResumeResult(threadID)+`}`,
 	)
-	frames = append(frames, codexCloseFrames(97, threadID)...)
+	frames = append(frames, codexCloseFrames(98, threadID)...)
 
 	peerSession := prepareCodexPeer(t, frames...)
 	provider := newTestProvider(t, peerSession)
@@ -307,6 +318,14 @@ func TestProviderDoesNotRestoreEmptyAdditionalSystemPromptOnResume(t *testing.T)
 		require.NoError(t, resumeErr)
 		closeSessionOnCleanup(t, resumed)
 		require.NoError(t, resumed.Close(ctx))
+	}
+}
+
+func codexResumeInstructionFrames(id int, thread, prompt string) []string {
+	return []string{
+		fmt.Sprintf(`>{"id":%d,"method":"thread/inject_items","params":{"threadId":%s,"items":[{"type":"message","role":"developer","content":[{"type":"input_text","text":%s}]}]}}`,
+			id, marshalJSONString(thread), marshalJSONString(prompt)),
+		fmt.Sprintf(`<{"id":%d,"result":{}}`, id),
 	}
 }
 

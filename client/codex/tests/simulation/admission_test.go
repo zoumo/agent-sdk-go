@@ -138,13 +138,25 @@ func (f *admissionFrames) attach(method string, params map[string]any) {
 	params["cwd"] = "/fixture/project"
 	params["approvalPolicy"] = "never"
 	params["sandbox"] = "danger-full-access"
-	if method == "thread/resume" {
-		params["threadId"] = "root"
-		params["excludeTurns"] = true
-	}
-	f.rpc(method, params, map[string]any{"thread": admissionThread(), "approvalPolicy": "never",
+	result := map[string]any{"thread": admissionThread(), "approvalPolicy": "never",
 		"approvalsReviewer": "user", "cwd": "/fixture/project", "model": "synthetic",
-		"modelProvider": "synthetic", "sandbox": map[string]any{"type": "dangerFullAccess"}})
+		"modelProvider": "synthetic", "sandbox": map[string]any{"type": "dangerFullAccess"}}
+	if method != "thread/resume" {
+		f.rpc(method, params, result)
+		return
+	}
+	params["threadId"] = "root"
+	params["excludeTurns"] = true
+	f.add("c2s", map[string]any{"id": f.id, "method": method, "params": params})
+	f.add("s2c", map[string]any{"method": "thread/status/changed",
+		"params": map[string]any{"threadId": "root", "status": map[string]any{"type": "notLoaded"}}})
+	f.add("s2c", map[string]any{"id": f.id, "result": result})
+	f.id++
+	if instruction, ok := params["developerInstructions"].(string); ok {
+		item := map[string]any{"type": "message", "role": "developer",
+			"content": []any{map[string]any{"type": "input_text", "text": instruction}}}
+		f.rpc("thread/inject_items", map[string]any{"threadId": "root", "items": []any{item}}, map[string]any{})
+	}
 }
 
 func (f *admissionFrames) read() {

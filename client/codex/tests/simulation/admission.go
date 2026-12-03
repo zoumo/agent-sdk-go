@@ -301,7 +301,10 @@ func runAdmissionTurn(ctx context.Context, session agent.Session, stream agent.E
 				return admissionTurn{}, err
 			}
 		case agent.StateUpdatePayload:
-			if payload.StopReason == "" {
+			// Resume can replay native attachment state such as notLoaded
+			// while the app-server rebuilds the thread. Only a terminal
+			// notification for the newly submitted turn completes the case.
+			if meta["method"] != "turn/completed" || turn != result.id {
 				continue
 			}
 			if payload.StopReason != "completed" || payload.Error != nil || strings.TrimSpace(result.text) == "" {

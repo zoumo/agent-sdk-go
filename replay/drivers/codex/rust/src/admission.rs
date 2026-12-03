@@ -186,6 +186,17 @@ async fn exercise(
                 resumed == thread,
                 "native resume returned a different thread"
             );
+            if let Some(instruction) = resume_instruction {
+                flow.rpc(
+                    "thread/inject_items",
+                    json!({
+                        "threadId": thread,
+                        "items": [{"type": "message", "role": "developer",
+                                   "content": [{"type": "input_text", "text": instruction}]}],
+                    }),
+                )
+                .await?;
+            }
             let second = flow.turn(&thread, &plan.prompts[1], None).await?;
             ensure!(first.id != second.id, "resume reused the setup turn");
             check_text(

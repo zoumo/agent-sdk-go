@@ -1,0 +1,43 @@
+client/codex/scripts/test_ci_checks.py
+  s_4476eb827e8628::t_3c61cd567b0010 499-500
+replay/docs/using-mock.md
+  s_4476eb827e8628::t_684640765f8bbc 19,28-30
+replay/internal/corpus/conformance/verify_test.go
+  s_4476eb827e8628::t_e42060bab06657 20,205,207,635
+replay/internal/official/behavior.go
+  s_4476eb827e8628::t_cc09d4e7e17bfe 13,15
+tests/replay/e2e/antigravity_test.go
+  s_4476eb827e8628::t_7d0a4643f14c06 150
+tests/replay/e2e/legacy_admission_contract_test.go
+  s_4476eb827e8628::t_04af77e9716fc9 11-12,39-40
+tests/replay/e2e/mock/builtin_test.go
+  s_4476eb827e8628::t_89b7b569f0fae4 19-26,31,46-47,49,56,70-71,73-74,80
+tests/replay/e2e/pi_test.go
+  s_4476eb827e8628::t_17916c398a6487 27-32
+tests/replay/e2e/prepare_test.go
+  s_4476eb827e8628::t_da40da49ab30b5 11,55,66-70,87-90,103,106-112,122,133,145,149-155,158,160
+tests/replay/e2e/record/record_test.go
+  s_4476eb827e8628::t_fe459ab568d041 552-553
+tests/replay/e2e/verify_test.go
+  s_4476eb827e8628::t_77397010d95a4c 118-120,135-137
+tests/simulation/behavior_codex.go
+  s_4476eb827e8628::t_06409b4d2862bf 20,26-40,60,63,66,69,72,76,91,95,100,108,133,169
+tests/simulation/behavior_codex_operations.go
+  s_4476eb827e8628::t_29ce871f5f54b9 17,21-22,25-26,53,59,69,116,120-121,128,147,164,172-173,197,212,225,235
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ee704257a0ee7040070c23dc859e84ca2695dc53",
+  "prompts": {},
+  "sessions": {
+    "s_4476eb827e8628": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23b38-c71d-7142-9c0e-929d16cdf7b3",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

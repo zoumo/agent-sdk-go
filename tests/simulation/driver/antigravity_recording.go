@@ -15,6 +15,7 @@ type antigravityRecordingFrame struct {
 	Wire      struct {
 		ID     json.RawMessage `json:"id"`
 		Method string          `json:"method"`
+		Params json.RawMessage `json:"params"`
 		Result *struct {
 			StopReason string `json:"stopReason"`
 		} `json:"result"`
@@ -22,7 +23,7 @@ type antigravityRecordingFrame struct {
 	} `json:"wire"`
 }
 
-func assertAntigravityPromptCompletions(root string, want int) error {
+func readAntigravityRecording(root string, visit func(antigravityRecordingFrame) error) error {
 	file, err := os.Open(filepath.Join(root, "raw", "raw.jsonl"))
 	if err != nil {
 		return err
@@ -31,23 +32,32 @@ func assertAntigravityPromptCompletions(root string, want int) error {
 
 	scanner := bufio.NewScanner(file)
 	scanner.Buffer(make([]byte, 64<<10), 32<<20)
-	prompts := map[string]bool{}
-	terminals := map[string]bool{}
-	successes := 0
 	for scanner.Scan() {
 		var frame antigravityRecordingFrame
 		if err := json.Unmarshal(scanner.Bytes(), &frame); err != nil {
 			return fmt.Errorf("antigravity: decode recorded frame: %w", err)
 		}
+		if err := visit(frame); err != nil {
+			return err
+		}
+	}
+	return scanner.Err()
+}
+
+func assertAntigravityPromptCompletions(root string, want int) error {
+	prompts := map[string]bool{}
+	terminals := map[string]bool{}
+	successes := 0
+	err := readAntigravityRecording(root, func(frame antigravityRecordingFrame) error {
 		id := string(bytes.TrimSpace(frame.Wire.ID))
 		if id == "" || id == "null" {
-			continue
+			return nil
 		}
 		switch {
 		case frame.Direction == "c2s" && frame.Wire.Method == "session/prompt":
 			prompts[id] = true
 		case frame.Direction != "s2c" || !prompts[id]:
-			continue
+			return nil
 		case frame.Wire.Result != nil && frame.Wire.Result.StopReason != "":
 			if terminals[id] {
 				return errors.New("antigravity: prompt received duplicate terminal responses")
@@ -60,8 +70,9 @@ func assertAntigravityPromptCompletions(root string, want int) error {
 			}
 			terminals[id] = true
 		}
-	}
-	if err := scanner.Err(); err != nil {
+		return nil
+	})
+	if err != nil {
 		return err
 	}
 	if len(prompts) != want || len(terminals) != want || successes == 0 {
@@ -69,6 +80,44 @@ func assertAntigravityPromptCompletions(root string, want int) error {
 			"antigravity: recorded %d prompt requests and %d terminal responses, want %d with success",
 			len(prompts), len(terminals), want,
 		)
+	}
+	return nil
+}
+
+func assertAntigravityFileDiff(root, toolCallID, filePath, contents string) error {
+	found := false
+	err := readAntigravityRecording(root, func(frame antigravityRecordingFrame) error {
+		if frame.Direction != "s2c" || frame.Wire.Method != "session/update" {
+			return nil
+		}
+		var params struct {
+			Update struct {
+				ToolCallID string `json:"toolCallId"`
+				Status     string `json:"status"`
+				Content    []struct {
+					Type    string `json:"type"`
+					Path    string `json:"path"`
+					NewText string `json:"newText"`
+				} `json:"content"`
+			} `json:"update"`
+		}
+		if err := json.Unmarshal(frame.Wire.Params, &params); err != nil {
+			return err
+		}
+		if params.Update.ToolCallID == toolCallID && params.Update.Status == "completed" {
+			for _, block := range params.Update.Content {
+				if block.Type == "diff" && block.Path == filePath && block.NewText == contents {
+					found = true
+				}
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	if !found {
+		return errors.New("antigravity: completed file write missing the expected diff")
 	}
 	return nil
 }

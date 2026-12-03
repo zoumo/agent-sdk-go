@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"os"
 	"path/filepath"
 	"strings"
 
@@ -168,8 +167,7 @@ func antigravityFiles(ctx context.Context, w antigravityWorkflow) error {
 			switch {
 			case payload.ID == readID && payload.ToolName == "read_file" && !readDone && strings.Contains(fileToolText(payload.RawOutput), marker):
 				readDone = true
-			case payload.ID == writeID && payload.ToolName == "write_file" && !writeDone &&
-				strings.TrimSpace(fileToolText(payload.RawOutput)) != "":
+			case payload.ID == writeID && payload.ToolName == "write_file" && answered && !writeDone:
 				writeDone = true
 			default:
 				return errors.New("antigravity: unexpected file tool result")
@@ -193,9 +191,8 @@ func antigravityFiles(ctx context.Context, w antigravityWorkflow) error {
 			if payload.Error != nil || payload.StopReason != "end_turn" || !readDone || !writeDone || strings.TrimSpace(text.String()) != marker {
 				return errors.New("antigravity: file-tool prompt did not finish with both tool results and the marker")
 			}
-			written, err := os.ReadFile(writePath)
-			if err != nil || string(written) != contents {
-				return errors.New("antigravity: approved file write did not reach the workspace")
+			if err := assertAntigravityFileDiff(w.root, writeID, writePath, contents); err != nil {
+				return err
 			}
 			return log.Encode(map[string]any{"sessionId": w.session.ID(), "text": text.String(), "stopReason": payload.StopReason})
 		}

@@ -201,7 +201,7 @@ function user(wire) {
                 cwd: root, timestamp: new Date().toISOString(), message: { role: type, content: [{ type: 'text', text: content }] } });
         }
     } else if (profile === 'ordinary-resume') {
-        finish(resumed ? 'marble-river-617' : 'Ready');
+        finish(resumed ? 'marble-river-617' : 'Ready.');
     } else if (profile === 'additional-system-prompt') {
         finish(variant === 'wrong-instruction' && resumed ? 'CEDAR_OPEN_045' : instruction.split(' ').at(-1).slice(0, -1));
     } else if (params.mcpTransport) {

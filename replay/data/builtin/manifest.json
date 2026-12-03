@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "44dbedd0bb5d8d5676ee1e6c634925599686b9c6",
+  "sourceRevision": "4822999776d811db73b7f1180f944d878f9716ba",
   "scope": "local technical candidates; public release not authorized",
-  "indexSHA256": "a1879143ff618937c0874595fae2aaacb7572cc1a286fd2a3fb45fd8a147091f",
+  "indexSHA256": "6e6c42760ee0ebe1e8a8f7dca74b2d053af4867237c9abc39d88339126b5ded0",
   "catalog": {
     "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
     "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
@@ -21,7 +21,7 @@
     "index.schema.json": "50dbe38d89a79bbd6e72cee235a3afec4c7720b4783cb374fa96f8b2463916af",
     "scenario.schema.json": "1bde73fab30c657911d08804454cc12fa3fac5206879bfe4ba67b6e6f8db3a2a"
   },
-  "archiveSHA256": "395e3fcfe13d4055aaee95b97b0c9b27dfcd5bf22ffe9f89c4c62e1cc70a9242",
+  "archiveSHA256": "151f47f975fc85c0444892fd0490c039e29a250d7f26e7b2166a6ea8620f6a93",
   "coverage": [
     {
       "adoption": "admitted",
@@ -1712,15 +1712,24 @@
       "verification": "passed"
     },
     {
-      "adoption": "missing",
-      "available": false,
+      "adoption": "admitted",
+      "adoptionSHA256": "5498f64209dc6450bbc13a5296bd580f6dcea27a9bb8421b693a31537ef98355",
+      "available": true,
       "caseId": "SDK-CASE-043",
-      "missingReason": "公开 Claude 接口 GetSessionMessages 可按已知 Session ID 读取本地主会话消息。 本 case 缺少已验证并采用的官方录制。",
+      "materialSHA256": "fe2b03dbd3475c5c027991d1bffdb05c731a22be56dbbfd182ec5e0717aeaac6",
+      "materials": "claude/SDK-US-008/SDK-CASE-043/cf9ad10383c2656eb2a05a5a",
+      "officialSDK": {
+        "package": "@anthropic-ai/claude-agent-sdk",
+        "version": "0.3.293"
+      },
       "provider": "claude",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:19:40.391489Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-008",
-      "verification": "unverified",
-      "verificationReason": "公开 Claude 接口 GetSessionMessages 可按已知 Session ID 读取本地主会话消息。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
       "adoption": "missing",
@@ -1745,26 +1754,44 @@
       "verificationReason": "Claude 在 Open 和 Resume 将 AdditionalSystemPrompt 映射为 --append-system-prompt。 本 case 缺少已验证并采用的官方录制。"
     },
     {
-      "adoption": "missing",
-      "available": false,
+      "adoption": "admitted",
+      "adoptionSHA256": "0cfbca0cdacd4095768cc6d4e234f045167b6beefbc0d0e9f1b53082b62d6a0a",
+      "available": true,
       "caseId": "SDK-CASE-046",
-      "missingReason": "Claude 的 OpenOptions.MCPServers 支持带命令和参数的 stdio 服务。 本 case 缺少已验证并采用的官方录制。",
+      "materialSHA256": "52c2b075e9f49bf891c79b304ce7a804e173fba9acf39568cb5dc8f8be26aa75",
+      "materials": "claude/SDK-US-002/SDK-CASE-046/d529331f82ab3e5491368bfe",
+      "officialSDK": {
+        "package": "@anthropic-ai/claude-agent-sdk",
+        "version": "0.3.293"
+      },
       "provider": "claude",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:19:41.238227Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-002",
-      "verification": "unverified",
-      "verificationReason": "Claude 的 OpenOptions.MCPServers 支持带命令和参数的 stdio 服务。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
-      "available": false,
+      "adoption": "admitted",
+      "adoptionSHA256": "da4a0656ae848523cc003ed6b309c4926db2410a71f95cf6dcc6f0e39a4927e8",
+      "available": true,
       "caseId": "SDK-CASE-047",
-      "missingReason": "Claude 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。",
+      "materialSHA256": "6cdf98e345dd8166df366e8b25097e87474d277d791b1def2ff02abefed0c2f6",
+      "materials": "claude/SDK-US-002/SDK-CASE-047/7e0e44babbcac470495316a7",
+      "officialSDK": {
+        "package": "@anthropic-ai/claude-agent-sdk",
+        "version": "0.3.293"
+      },
       "provider": "claude",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:19:41.951031Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-002",
-      "verification": "unverified",
-      "verificationReason": "Claude 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
       "adoption": "missing",
@@ -10321,6 +10348,352 @@
         "stdinEOFAction": "close",
         "story": "SDK-US-004",
         "storyId": "SDK-US-004"
+      }
+    },
+    {
+      "provider": "claude",
+      "caseId": "SDK-CASE-043",
+      "storyId": "SDK-US-008",
+      "attempt": "cf9ad10383c2656eb2a05a5a",
+      "path": "claude/SDK-US-008/SDK-CASE-043/cf9ad10383c2656eb2a05a5a",
+      "files": {
+        "history/runtime/config/projects/-private-tmp-claude07-live-DVkVJwxr-043-runtime-executions-173e74334b5d9bc042470486790f9fb6-workspace/5c8c5a53-273c-4965-9e7f-064cfaea2f8e.jsonl": "babe70fb3d888144bf47f66d30005edfb131382dbebbceb3ba55ce2cc4b537ee",
+        "manifest.json": "98b123be3bb3b215f2885599d80a6f8c2821ebfdb185fab621753f251f826121",
+        "material.json": "fe2b03dbd3475c5c027991d1bffdb05c731a22be56dbbfd182ec5e0717aeaac6",
+        "official-origin.json": "742f8c1d5de84be86f19e68a11b7a89dd11ce9c5a1891fad2f0f42c349d6fc6e",
+        "origin/main.json": "c2c05e43abfe3e320a5ef3917d708c8760fd19ace7c33d6c20e2c2dbc3847f2a",
+        "plan.json": "31697d2cfba9f01d91ef98b8f577619ed34d7895288e22178563c172c48d455b",
+        "raw/manifest.json": "7fd0c9b5655acfa3514f98590a3fa4a541367fdbe7069d29b27510defdb23b9e",
+        "raw/raw.jsonl": "3e1a537cad27475c3e04fbaa7daa17cb8c82daf9eb4ebe69ef0f4cabef47abb4",
+        "raw/stderr.raw": "09b1eaa3ba7f497d554db3d67dc7d4a10da3319014db4b04457db9806284728c",
+        "raw/transport.json": "a55bed6dcdb42b785f51b49f563466e97eac659895d3a5cc18259a01fd74e20c",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "1b2ee923f70c59aeeb3ef4f7359296e06973ace6d3bbad80955f2f7c840c864c"
+      },
+      "contracts": {
+        "SDK-US-008.json": "f59238b9da67aa90bbf052c27bee22ea45095e2e159180fa45fbef1813a95149",
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
+      },
+      "officialSDK": {
+        "package": "@anthropic-ai/claude-agent-sdk",
+        "version": "0.3.293"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:19:40.391489Z"
+      },
+      "plan": {
+        "args": [
+          "--input-format",
+          "stream-json",
+          "--output-format",
+          "stream-json",
+          "--verbose",
+          "--include-partial-messages",
+          "--permission-prompt-tool",
+          "stdio",
+          "--print",
+          "--system-prompt",
+          "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/private/tmp/claude07-live.DVkVJwxr/043/runtime/routes/record/workspace\". Use paths relative to this directory.",
+          "--setting-sources",
+          "user",
+          "--disable-slash-commands",
+          "--strict-mcp-config",
+          "--model",
+          "auto/deepseek-v4.1-flash-1017"
+        ],
+        "case": {
+          "id": "SDK-CASE-043",
+          "outOfScope": [
+            "会话发现和元数据",
+            "分页、cursor 和子 Agent 历史",
+            "ResumeWithReplay 历史完成事件及实时交接"
+          ],
+          "scope": "结束交互后，通过 SDK 公共历史入口按已知 Session ID 读取主会话，核对两条用户消息和两条助手回复的原生顺序。",
+          "storyId": "SDK-US-008"
+        },
+        "caseId": "SDK-CASE-043",
+        "cliSHA256": "27d4e9aeb2335156c7859edb6e13f35c884fa09915fea2f9b8305f4b52aeaaa0",
+        "cliVersion": "2.1.293 (Claude Code)",
+        "driverProfile": "main-history-read",
+        "historyBindings": [
+          {
+            "role": "runtime",
+            "sessionId": "5c8c5a53-273c-4965-9e7f-064cfaea2f8e",
+            "project": "/private/tmp/claude07-live.DVkVJwxr/043/runtime/executions/173e74334b5d9bc042470486790f9fb6/workspace",
+            "nativeTarget": "config/projects/-private-tmp-claude07-live-DVkVJwxr-043-runtime-executions-173e74334b5d9bc042470486790f9fb6-workspace/5c8c5a53-273c-4965-9e7f-064cfaea2f8e.jsonl",
+            "source": "history/runtime/config/projects/-private-tmp-claude07-live-DVkVJwxr-043-runtime-executions-173e74334b5d9bc042470486790f9fb6-workspace/5c8c5a53-273c-4965-9e7f-064cfaea2f8e.jsonl",
+            "sha256": "babe70fb3d888144bf47f66d30005edfb131382dbebbceb3ba55ce2cc4b537ee"
+          }
+        ],
+        "model": "auto/deepseek-v4.1-flash-1017",
+        "project": "/private/tmp/claude07-live.DVkVJwxr/043/runtime/routes/record/workspace",
+        "prompts": [
+          "Reply with only quartz. Use no tools.",
+          "Reply with only indigo. Use no tools."
+        ],
+        "provider": "claude",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-043",
+            "outOfScope": [
+              "会话发现和元数据",
+              "分页、cursor 和子 Agent 历史",
+              "ResumeWithReplay 历史完成事件及实时交接"
+            ],
+            "scope": "结束交互后，通过 SDK 公共历史入口按已知 Session ID 读取主会话，核对两条用户消息和两条助手回复的原生顺序。",
+            "storyId": "SDK-US-008"
+          },
+          "caseId": "SDK-CASE-043",
+          "configuration": {},
+          "driverProfile": "main-history-read",
+          "files": {},
+          "mode": "live-selected-path",
+          "parameters": {},
+          "prompts": [
+            "Reply with only quartz. Use no tools.",
+            "Reply with only indigo. Use no tools."
+          ],
+          "provider": "claude",
+          "reason": "公开 Claude 接口 GetSessionMessages 可按已知 Session ID 读取本地主会话消息。 本 case 缺少已验证并采用的官方录制。",
+          "recordingConnections": [
+            "main"
+          ],
+          "requiredRequests": [],
+          "storyId": "SDK-US-008"
+        },
+        "sourcePlanSHA256": "1b2ee923f70c59aeeb3ef4f7359296e06973ace6d3bbad80955f2f7c840c864c",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-008",
+        "storyId": "SDK-US-008"
+      }
+    },
+    {
+      "provider": "claude",
+      "caseId": "SDK-CASE-046",
+      "storyId": "SDK-US-002",
+      "attempt": "d529331f82ab3e5491368bfe",
+      "path": "claude/SDK-US-002/SDK-CASE-046/d529331f82ab3e5491368bfe",
+      "files": {
+        "claude-mcp.json": "0dae9a1ffb4fc9645dbf6a4c2e227e7bb029d4fbbd35afed01904b87f4ba16ef",
+        "manifest.json": "5735a5ed2471b232b043133234e07b99c41072f2b0372d3321725707a9a66fd7",
+        "material.json": "52c2b075e9f49bf891c79b304ce7a804e173fba9acf39568cb5dc8f8be26aa75",
+        "official-origin.json": "9eb1153af4dbe581aefe6703842700698eef1a094a780bbff4f8f1e5c4a14ff2",
+        "origin/main.json": "06be49064fcb9b5d0c65d08e80f6a02a2d1e8dbac047bd6294088f276c371a0e",
+        "plan.json": "c4f3b962e1b2ea2f32bbcf33be6dfa1deb625fc98a267dfa3175bf0072967680",
+        "raw/manifest.json": "45db59a1c2ea6336a3878d0ef8fe2fa027f4294f31f0cab4d49bce643709abbe",
+        "raw/raw.jsonl": "4668e046e2276c261ddb08197d20bca11fa674b56257d69ab7278a2ce8009d56",
+        "raw/stderr.raw": "09b1eaa3ba7f497d554db3d67dc7d4a10da3319014db4b04457db9806284728c",
+        "raw/transport.json": "f9031bd5cb86dd346019ef5a8c53824e71d8f3d29b56ff81f202acdf49bf1def",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "88f4e3c8872bd9ea3218fc4b7bf3f8a26eb7302e1009131aa502a1a54d39f8f9"
+      },
+      "contracts": {
+        "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
+      },
+      "officialSDK": {
+        "package": "@anthropic-ai/claude-agent-sdk",
+        "version": "0.3.293"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:19:41.238227Z"
+      },
+      "plan": {
+        "args": [
+          "--input-format",
+          "stream-json",
+          "--output-format",
+          "stream-json",
+          "--verbose",
+          "--include-partial-messages",
+          "--permission-prompt-tool",
+          "stdio",
+          "--print",
+          "--system-prompt",
+          "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/private/tmp/claude07-live.DVkVJwxr/046/runtime/routes/record/workspace\". Use paths relative to this directory.",
+          "--no-session-persistence",
+          "--setting-sources",
+          "user",
+          "--disable-slash-commands",
+          "--strict-mcp-config",
+          "--model",
+          "auto/deepseek-v4.1-flash-1017"
+        ],
+        "case": {
+          "id": "SDK-CASE-046",
+          "outOfScope": [
+            "仅配置验证或会话打开",
+            "其他 MCP 传输的结果",
+            "应用内动态工具与权限审批"
+          ],
+          "scope": "通过 OpenOptions.MCPServers 配置受控 stdio 服务。观察匹配的工具调用、工具结果和任务完成。",
+          "storyId": "SDK-US-002"
+        },
+        "caseId": "SDK-CASE-046",
+        "cliSHA256": "27d4e9aeb2335156c7859edb6e13f35c884fa09915fea2f9b8305f4b52aeaaa0",
+        "cliVersion": "2.1.293 (Claude Code)",
+        "driverProfile": "mcp-stdio",
+        "historyBindings": [],
+        "model": "auto/deepseek-v4.1-flash-1017",
+        "project": "/private/tmp/claude07-live.DVkVJwxr/046/runtime/routes/record/workspace",
+        "prompts": [
+          "Call the external MCP tool replay_token exactly once and reply with its returned token. Use no other tools."
+        ],
+        "provider": "claude",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-046",
+            "outOfScope": [
+              "仅配置验证或会话打开",
+              "其他 MCP 传输的结果",
+              "应用内动态工具与权限审批"
+            ],
+            "scope": "通过 OpenOptions.MCPServers 配置受控 stdio 服务。观察匹配的工具调用、工具结果和任务完成。",
+            "storyId": "SDK-US-002"
+          },
+          "caseId": "SDK-CASE-046",
+          "configuration": {},
+          "driverProfile": "mcp-stdio",
+          "files": {},
+          "mode": "live-selected-path",
+          "parameters": {
+            "mcpTool": "replay_token",
+            "mcpTransport": "stdio"
+          },
+          "prompts": [
+            "Call the external MCP tool replay_token exactly once and reply with its returned token. Use no other tools."
+          ],
+          "provider": "claude",
+          "reason": "Claude 的 OpenOptions.MCPServers 支持带命令和参数的 stdio 服务。 本 case 缺少已验证并采用的官方录制。",
+          "recordingConnections": [
+            "main"
+          ],
+          "requiredRequests": [],
+          "storyId": "SDK-US-002"
+        },
+        "sourcePlanSHA256": "88f4e3c8872bd9ea3218fc4b7bf3f8a26eb7302e1009131aa502a1a54d39f8f9",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-002",
+        "storyId": "SDK-US-002"
+      }
+    },
+    {
+      "provider": "claude",
+      "caseId": "SDK-CASE-047",
+      "storyId": "SDK-US-002",
+      "attempt": "7e0e44babbcac470495316a7",
+      "path": "claude/SDK-US-002/SDK-CASE-047/7e0e44babbcac470495316a7",
+      "files": {
+        "claude-mcp.json": "a2a8b9f7588f227f61466859924d89039c3bbb6404c18326362ef1ea1d011c4e",
+        "manifest.json": "546e12040d737740ca2c5b903e5487784d541672350c82f84c5565e90772b1b2",
+        "material.json": "6cdf98e345dd8166df366e8b25097e87474d277d791b1def2ff02abefed0c2f6",
+        "official-origin.json": "ff281788ccc401c7cc64c1d815ec68a27da72b6faad0f2afca55b854550d081c",
+        "origin/main.json": "318afbc0477c15cd8cc28ff0592a7809317de79ca7abe19cf4a90d42bf005c6f",
+        "plan.json": "4702be322bc52a66b1c92788773c5d48f9dccf42d08b20f4a7fdbfb156ee0db6",
+        "raw/manifest.json": "2db2d1f0ecd6a4e555bbfc463190aeb060f00b03f6dfb5e534841b6df74be465",
+        "raw/raw.jsonl": "e3a4044e95e92e36801f5433e166970347be1b188796bc1ab1f368dcb0ffc8b4",
+        "raw/stderr.raw": "09b1eaa3ba7f497d554db3d67dc7d4a10da3319014db4b04457db9806284728c",
+        "raw/transport.json": "240723b16f3feb1a6e8fbf403c54771c3d379551622c01b32f49ad18b05ebd6d",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "08b87df8c4f4f268cfa38196ebecde7eaa110e0ca4cb1cfabd6f0de8fa88253c"
+      },
+      "contracts": {
+        "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
+      },
+      "officialSDK": {
+        "package": "@anthropic-ai/claude-agent-sdk",
+        "version": "0.3.293"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:19:41.951031Z"
+      },
+      "plan": {
+        "args": [
+          "--input-format",
+          "stream-json",
+          "--output-format",
+          "stream-json",
+          "--verbose",
+          "--include-partial-messages",
+          "--permission-prompt-tool",
+          "stdio",
+          "--print",
+          "--system-prompt",
+          "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/private/tmp/claude07-live.DVkVJwxr/047/runtime/routes/record/workspace\". Use paths relative to this directory.",
+          "--no-session-persistence",
+          "--setting-sources",
+          "user",
+          "--disable-slash-commands",
+          "--strict-mcp-config",
+          "--model",
+          "auto/deepseek-v4.1-flash-1017"
+        ],
+        "case": {
+          "id": "SDK-CASE-047",
+          "outOfScope": [
+            "仅配置验证或会话打开",
+            "其他 MCP 传输的结果",
+            "应用内动态工具与权限审批"
+          ],
+          "scope": "通过 OpenOptions.MCPServers 配置受控 Streamable HTTP 服务。观察匹配的工具调用、工具结果和任务完成。",
+          "storyId": "SDK-US-002"
+        },
+        "caseId": "SDK-CASE-047",
+        "cliSHA256": "27d4e9aeb2335156c7859edb6e13f35c884fa09915fea2f9b8305f4b52aeaaa0",
+        "cliVersion": "2.1.293 (Claude Code)",
+        "driverProfile": "mcp-streamable-http",
+        "historyBindings": [],
+        "model": "auto/deepseek-v4.1-flash-1017",
+        "project": "/private/tmp/claude07-live.DVkVJwxr/047/runtime/routes/record/workspace",
+        "prompts": [
+          "Call the external MCP tool replay_token exactly once and reply with its returned token. Use no other tools."
+        ],
+        "provider": "claude",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-047",
+            "outOfScope": [
+              "仅配置验证或会话打开",
+              "其他 MCP 传输的结果",
+              "应用内动态工具与权限审批"
+            ],
+            "scope": "通过 OpenOptions.MCPServers 配置受控 Streamable HTTP 服务。观察匹配的工具调用、工具结果和任务完成。",
+            "storyId": "SDK-US-002"
+          },
+          "caseId": "SDK-CASE-047",
+          "configuration": {},
+          "driverProfile": "mcp-streamable-http",
+          "files": {},
+          "mode": "live-selected-path",
+          "parameters": {
+            "mcpTool": "replay_token",
+            "mcpTransport": "http"
+          },
+          "prompts": [
+            "Call the external MCP tool replay_token exactly once and reply with its returned token. Use no other tools."
+          ],
+          "provider": "claude",
+          "reason": "Claude 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。",
+          "recordingConnections": [
+            "main"
+          ],
+          "requiredRequests": [],
+          "storyId": "SDK-US-002"
+        },
+        "sourcePlanSHA256": "08b87df8c4f4f268cfa38196ebecde7eaa110e0ca4cb1cfabd6f0de8fa88253c",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-002",
+        "storyId": "SDK-US-002"
       }
     },
     {

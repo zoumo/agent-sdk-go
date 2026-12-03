@@ -1,0 +1,14 @@
+{
+  "transport": "stdio",
+  "tool": "replay_token",
+  "marker": "REPLAY_MCP_6cb3bd08d6b6c96aa2552a8aa38d425f",
+  "server": {
+    "args": [
+      "/private/tmp/claude07-live.DVkVJwxr/046/runtime/executions/b9491bf779ed099647f546d88fb11844/claude-mcp-fixture.cjs",
+      "stdio",
+      "/private/tmp/claude07-live.DVkVJwxr/046/runtime/executions/b9491bf779ed099647f546d88fb11844/claude-mcp-calls.jsonl"
+    ],
+    "command": "/opt/homebrew/bin/node",
+    "type": "stdio"
+  }
+}

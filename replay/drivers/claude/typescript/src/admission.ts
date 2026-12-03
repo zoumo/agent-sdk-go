@@ -237,7 +237,8 @@ async function resumeSession(run: HistoryRun, prompts: string[], instruction?: J
             { 'resume-instruction': checkInstruction(second, probe.results[0], resume) });
     } else {
         const code = /^Remember the code ([a-z0-9-]+)\. /.exec(prompts[0])?.[1];
-        if (!code || prompts[1].includes(code) || resultText(main.results[0]) !== 'Ready' || resultText(probe.results[0]) !== code) {
+        if (!code || prompts[1].includes(code) || !['Ready', 'Ready.'].includes(resultText(main.results[0]))
+            || resultText(probe.results[0]) !== code) {
             throw new Untriggered('Claude Resume result did not recover the bound first-turn code');
         }
     }

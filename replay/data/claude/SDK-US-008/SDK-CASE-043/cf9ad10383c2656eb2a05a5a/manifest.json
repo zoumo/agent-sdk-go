@@ -1,0 +1,54 @@
+{
+  "captureStatus": "complete",
+  "credentialScan": "pass",
+  "files": {
+    "history/runtime/config/projects/-private-tmp-claude07-live-DVkVJwxr-043-runtime-executions-173e74334b5d9bc042470486790f9fb6-workspace/5c8c5a53-273c-4965-9e7f-064cfaea2f8e.jsonl": "babe70fb3d888144bf47f66d30005edfb131382dbebbceb3ba55ce2cc4b537ee",
+    "official-origin.json": "742f8c1d5de84be86f19e68a11b7a89dd11ce9c5a1891fad2f0f42c349d6fc6e",
+    "origin/main.json": "c2c05e43abfe3e320a5ef3917d708c8760fd19ace7c33d6c20e2c2dbc3847f2a",
+    "plan.json": "31697d2cfba9f01d91ef98b8f577619ed34d7895288e22178563c172c48d455b",
+    "raw/manifest.json": "7fd0c9b5655acfa3514f98590a3fa4a541367fdbe7069d29b27510defdb23b9e",
+    "raw/raw.jsonl": "3e1a537cad27475c3e04fbaa7daa17cb8c82daf9eb4ebe69ef0f4cabef47abb4",
+    "raw/stderr.raw": "09b1eaa3ba7f497d554db3d67dc7d4a10da3319014db4b04457db9806284728c",
+    "raw/transport.json": "a55bed6dcdb42b785f51b49f563466e97eac659895d3a5cc18259a01fd74e20c",
+    "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+    "source-plan.json": "1b2ee923f70c59aeeb3ef4f7359296e06973ace6d3bbad80955f2f7c840c864c"
+  },
+  "materialFormatVersion": 3,
+  "native": {
+    "args": [
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--include-partial-messages",
+      "--permission-prompt-tool",
+      "stdio",
+      "--print",
+      "--system-prompt",
+      "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/private/tmp/claude07-live.DVkVJwxr/043/runtime/routes/record/workspace\". Use paths relative to this directory.",
+      "--setting-sources",
+      "user",
+      "--disable-slash-commands",
+      "--strict-mcp-config",
+      "--model",
+      "auto/deepseek-v4.1-flash-1017"
+    ],
+    "cwd": "/private/tmp/claude07-live.DVkVJwxr/043/runtime/executions/173e74334b5d9bc042470486790f9fb6/workspace",
+    "executable": "/Users/jim/.local/share/claude/versions/2.1.223",
+    "sha256": "27d4e9aeb2335156c7859edb6e13f35c884fa09915fea2f9b8305f4b52aeaaa0",
+    "version": "2.1.293 (Claude Code)"
+  },
+  "planSHA256": "31697d2cfba9f01d91ef98b8f577619ed34d7895288e22178563c172c48d455b",
+  "provenance": "capture",
+  "proxyVersion": "v0.2.1-0.20261203051732-4822999776d8",
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "transport": "stdio-jsonl",
+    "version": 1
+  },
+  "runSHA256": "a55bed6dcdb42b785f51b49f563466e97eac659895d3a5cc18259a01fd74e20c",
+  "schemaVersion": 1,
+  "sourcePlanSHA256": "1b2ee923f70c59aeeb3ef4f7359296e06973ace6d3bbad80955f2f7c840c864c",
+  "status": "captured"
+}

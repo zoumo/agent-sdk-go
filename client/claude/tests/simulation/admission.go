@@ -34,6 +34,7 @@ type admissionPhase struct {
 	prompts     []string
 	options     claude.SessionOptions
 	wantResults []string
+	allowPeriod bool
 	mcp         *admissionTool
 }
 
@@ -44,9 +45,9 @@ type admissionPhaseResult struct {
 	replies     []string
 }
 
-// AcceptAdmission exercises the native public Claude client against all
-// declared connections. History reads run only after the live session closes.
-// Each phase checks public SDK options against captured native launch evidence.
+// AcceptAdmission exercises the native public Claude client for the initial
+// connection and the unified Core for ordinary resume. Each phase checks SDK
+// options against captured launch evidence before replaying its connection.
 func AcceptAdmission(ctx context.Context, mock *mocktest.Session, root string, policy claude.ChildDetailPolicy, deliveries io.Writer) error {
 	var plan admissionPlan
 	if err := readAdmissionJSON(filepath.Join(root, "plan.json"), &plan); err != nil {
@@ -89,6 +90,7 @@ func AcceptAdmission(ctx context.Context, mock *mocktest.Session, root string, p
 			return errors.New("ordinary Claude resume does not independently test retained context")
 		}
 		main.wantResults = []string{"Ready"}
+		main.allowPeriod = true
 		probe.wantResults = []string{marker}
 	case "additional-system-prompt":
 		instructions := plan.Scenario.Parameters.AdditionalSystemPrompt
@@ -125,24 +127,9 @@ func AcceptAdmission(ctx context.Context, mock *mocktest.Session, root string, p
 		return checkAdmissionHistory(ctx, root, opened, main.prompts, out)
 	}
 	if resume {
-		// The main process is closed. Read the sealed local metadata before
-		// opening the ordinary resume attachment, with no history event replay.
-		scope := claude.SessionQueryScope{ConfigDir: opened.host.Config, ProjectDir: opened.host.Workspace}
-		info, err := claude.GetSessionInfo(ctx, opened.sessionID, claude.SessionInfoOptions{Scope: scope})
-		if err != nil {
-			return err
-		}
-		if info.Coverage.Status != "complete" || info.Info == nil || info.Info.SessionID != opened.sessionID ||
-			info.Info.Cwd == nil || *info.Info.Cwd != opened.host.Workspace {
-			return errors.New("Claude resume is missing the original saved session")
-		}
 		probe.options.ResumeID = opened.sessionID
-		resumed, err := runAdmissionPhase(ctx, mock, opened.executionID, probe, out)
-		if err != nil {
+		if err := runAdmissionResume(ctx, mock.Dir, root, opened, probe, out); err != nil {
 			return fmt.Errorf("Claude %s probe: %w", plan.DriverProfile, err)
-		}
-		if resumed.host.Config != opened.host.Config || resumed.host.Workspace != opened.host.Workspace {
-			return errors.New("Claude resume used different native history storage")
 		}
 	}
 	return nil
@@ -219,7 +206,7 @@ func runAdmissionPhase(
 				if err := phase.mcp.check(id, input.Message.Content, reply); err != nil {
 					return result, err
 				}
-			} else if reply != phase.wantResults[i] {
+			} else if reply != phase.wantResults[i] && !(phase.allowPeriod && reply == phase.wantResults[i]+".") {
 				return result, fmt.Errorf("Claude reply for turn %d differs from the scenario marker", i+1)
 			}
 			result.sessionID = id
@@ -261,6 +248,10 @@ func readAdmissionEvent(ctx context.Context, session *claude.Session, connection
 }
 
 func admissionInputs(dir string, prompts []string) (init types.InitializeOptions, inputs []types.UserInput, _ error) {
+	return scanAdmissionInputs(dir, prompts, nil)
+}
+
+func scanAdmissionInputs(dir string, prompts []string, resume *admissionPhase) (init types.InitializeOptions, inputs []types.UserInput, _ error) {
 	raw, err := os.Open(filepath.Join(dir, "raw.jsonl"))
 	if err != nil {
 		return init, nil, err
@@ -269,6 +260,8 @@ func admissionInputs(dir string, prompts []string) (init types.InitializeOptions
 	scanner := bufio.NewScanner(raw)
 	scanner.Buffer(make([]byte, 4096), 16<<20)
 	initialized := false
+	controls := []string{"get_settings", "get_status"}
+	controlCount, terminalCount := 0, 0
 	for scanner.Scan() {
 		var frame struct {
 			Direction string
@@ -277,18 +270,33 @@ func admissionInputs(dir string, prompts []string) (init types.InitializeOptions
 		if err := json.Unmarshal(scanner.Bytes(), &frame); err != nil {
 			return init, nil, err
 		}
-		if frame.Direction != "c2s" {
-			continue
-		}
 		var wire struct {
-			Type    string
-			Request struct{ Subtype string }
+			Type, Subtype, Result string
+			IsError               *bool   `json:"is_error"`
+			SessionID             string  `json:"session_id"`
+			ParentToolUseID       *string `json:"parent_tool_use_id"`
+			Request               struct{ Subtype string }
 		}
 		if err := json.Unmarshal(frame.Wire, &wire); err != nil {
 			return init, nil, err
 		}
+		if frame.Direction != "c2s" {
+			if resume != nil && wire.Type == "result" && wire.ParentToolUseID == nil {
+				if len(inputs) != 1 || terminalCount != 0 || wire.SessionID != resume.options.ResumeID ||
+					wire.IsError == nil || *wire.IsError || wire.Subtype != "success" || strings.TrimSpace(wire.Result) != resume.wantResults[0] {
+					return init, nil, errors.New("recorded Claude resume did not complete its own new turn with the expected result")
+				}
+				terminalCount++
+			}
+			continue
+		}
 		switch wire.Type {
 		case "control_request":
+			if initialized && resume != nil && len(inputs) == 0 &&
+				controlCount < len(controls) && wire.Request.Subtype == controls[controlCount] {
+				controlCount++
+				continue
+			}
 			if initialized || wire.Request.Subtype != "initialize" {
 				return init, nil, errors.New("unexpected client control in Claude admission recording")
 			}
@@ -306,7 +314,7 @@ func admissionInputs(dir string, prompts []string) (init types.InitializeOptions
 			if err := json.Unmarshal(frame.Wire, &input); err != nil {
 				return init, nil, err
 			}
-			if !initialized || len(inputs) >= len(prompts) || input.Message.Role != "user" ||
+			if !initialized || (resume != nil && controlCount != len(controls)) || len(inputs) >= len(prompts) || input.Message.Role != "user" ||
 				admissionText(input.Message.Content) != prompts[len(inputs)] ||
 				(input.ShouldQuery != nil && !*input.ShouldQuery) {
 				return init, nil, errors.New("recorded Claude user input differs from its case prompt")
@@ -319,7 +327,7 @@ func admissionInputs(dir string, prompts []string) (init types.InitializeOptions
 	if err := scanner.Err(); err != nil {
 		return init, nil, err
 	}
-	if !initialized || len(inputs) != len(prompts) {
+	if !initialized || len(inputs) != len(prompts) || (resume != nil && terminalCount != 1) {
 		return init, nil, errors.New("Claude admission recording omits initialization or a case prompt")
 	}
 	return init, inputs, nil

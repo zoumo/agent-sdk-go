@@ -18,6 +18,13 @@ import (
 )
 
 func main() {
+	if peer := os.Getenv(claudesim.AdmissionResumePeerEnv); peer != "" {
+		if err := claudesim.RunAdmissionResumePeer(context.Background(), peer, os.Args[1:], os.Stdin, os.Stdout, os.Stderr); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	if log := os.Getenv(claudeCorePeerLog); log != "" {
 		version := len(os.Args) == 2 && os.Args[1] == "--version"
 		if err := claudeCorePeer(os.Stdin, os.Stdout, log, version); err != nil {

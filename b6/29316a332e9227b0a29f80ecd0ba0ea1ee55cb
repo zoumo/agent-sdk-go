@@ -1,0 +1,73 @@
+client/claude/tests/simulation/admission.go
+  s_4af09d4c8d5d63::t_4af9348d55ec39 68,73,108,122,124,132,148,151,161,170-171,175,183,203,209-210,226,331,349,356,367,374,379
+client/claude/tests/simulation/admission_native.go
+  s_4af09d4c8d5d63::t_6b8f108dd82869 37,60,74,116,124,167,192,204,211,221
+client/claude/tests/simulation/admission_resume.go
+  s_4af09d4c8d5d63::t_93d0f8da315f85 90,103,126,159,180,183,191,205,209,213,225,227,248
+client/claude/tests/simulation/admission_test.go
+  s_4af09d4c8d5d63::t_9b196ec9d888fa 12,25-27,46,51,66,120,176
+client/claude/tests/simulation/flow.go
+  s_4af09d4c8d5d63::t_8908a161d7939f 58,333,338,342,372,596
+client/codex/scripts/test_ci_checks.py
+  s_4af09d4c8d5d63::t_7a937954688ea8 502
+client/codex/tests/simulation/admission.go
+  s_4af09d4c8d5d63::t_97890075618f91 217,221,266,368-373,407,425
+client/codex/tests/simulation/admission_test.go
+  s_4af09d4c8d5d63::t_6c7c7a57889275 141-142,144-145,153-156,159-169,171-174,188-189,191-192,215-218
+harness/acceptance/validation-cases.md
+  s_4af09d4c8d5d63::t_b609c105c5aa45 23,25,27-34,52-54,161-162,171-174,241-248,252-253
+harness/modules/agent/provider-matrix.md
+  s_4af09d4c8d5d63::t_f020fe2334ec2e 15-29
+replay/internal/corpus/claude_admission.go
+  s_4af09d4c8d5d63::t_7175bb7c7af40c 42-45,57,71,96,110,115
+replay/internal/corpus/pi_admission.go
+  s_4af09d4c8d5d63::t_5a37bfd42029de 52,64,69,74
+replay/internal/corpus/pi_extension.go
+  s_4af09d4c8d5d63::t_7ae11c16a3b4a9 65
+replay/internal/mock/inprocess.go
+  s_4af09d4c8d5d63::t_190607710a2d9c 168,174
+replay/internal/protocol/replay/claude_resume.go
+  s_4af09d4c8d5d63::t_fae96cdf4d48a2 35,56,60,65,69,173
+replay/internal/protocol/replay/io.go
+  s_4af09d4c8d5d63::t_715dbbc6d77bd7 82
+replay/internal/record/claude_mcp_fixture.go
+  s_4af09d4c8d5d63::t_0838eb7b2c9de8 15-16,47-48,76,94,101
+replay/internal/record/claude_mcp_fixture_test.go
+  s_4af09d4c8d5d63::t_72d8387a6aaa2f 15
+replay/internal/record/pi_admission.go
+  s_4af09d4c8d5d63::t_eef65f9780b7e0 23,61,77,89,96,104,117
+replay/internal/record/pi_admission_test.go
+  s_4af09d4c8d5d63::t_ba204f6bf639c6 18,22
+tests/simulation/README.md
+  s_4af09d4c8d5d63::t_6ce4a3e61099f7 31-34,55-61,73-77,82-88,96,102-105,114-118
+tests/simulation/antigravity_admission_test.go
+  s_4af09d4c8d5d63::t_43809d598d291e 136,142,146,157,177,182
+tests/simulation/coverage_test.go
+  s_4af09d4c8d5d63::t_7922e5abb65051 208-216,219
+tests/simulation/driver/antigravity_admission.go
+  s_4af09d4c8d5d63::t_cd7b96669bcdd7 31
+tests/simulation/driver/claude_core_stop.go
+  s_4af09d4c8d5d63::t_3dc13100f4108d 18-21,51,76,84,133
+tests/simulation/driver/pi_admission.go
+  s_4af09d4c8d5d63::t_d1dbd5919f2863 44,52,71,113,117,143,162,200,204,207,218,230,256,277,282,300,304-307,332,336,353,368,375,390,399,465-474,476,478,489,493,503,510,516,532,537,542
+tests/simulation/driver/pi_admission_tools.go
+  s_4af09d4c8d5d63::t_ba0068a078c628 29,44,48,52,74,88,92,107,129,135,140,168,171,175
+tests/simulation/pi_admission_test.go
+  s_4af09d4c8d5d63::t_944485dc44676d 11,57-58,63,65,83,85,97,100,102,109,135,137-138,140-141,143,150,152-153,155,161,169,171-172,175,177,189,191-192,198-199,204,206,208,210,214,224,226,228,230,234,236-237,241-242,246,254,263,270,274-278,285,292-293
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b629316a332e9227b0a29f80ecd0ba0ea1ee55cb",
+  "prompts": {},
+  "sessions": {
+    "s_4af09d4c8d5d63": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239d0-9e05-70d2-9b75-baa2151b0f8c",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

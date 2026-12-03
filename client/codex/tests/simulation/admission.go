@@ -281,7 +281,14 @@ func runAdmissionTurn(ctx context.Context, session agent.Session, stream agent.E
 		meta, _ := event.Meta["codex"].(map[string]any)
 		turn, _ := meta["turnId"].(string)
 		if turn != "" && turn != result.id {
-			return admissionTurn{}, errors.New("event in admission run belongs to another turn")
+			switch event.Payload.(type) {
+			case agent.UsageUpdatePayload, agent.UnsupportedNativeEventPayload:
+				// A resumed attachment can receive accounting and startup
+				// notifications tied to a previous turn.
+				continue
+			default:
+				return admissionTurn{}, fmt.Errorf("unexpected %s from a previous turn", event.Type())
+			}
 		}
 		switch payload := event.Payload.(type) {
 		case agent.AgentMessage:

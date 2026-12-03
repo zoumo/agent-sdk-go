@@ -152,6 +152,11 @@ func (f *admissionFrames) attach(method string, params map[string]any) {
 		"params": map[string]any{"threadId": "root", "status": map[string]any{"type": "notLoaded"}}})
 	f.add("s2c", map[string]any{"id": f.id, "result": result})
 	f.id++
+	usage := map[string]any{"totalTokens": 8, "inputTokens": 6, "cachedInputTokens": 0,
+		"outputTokens": 2, "reasoningOutputTokens": 0}
+	f.add("s2c", map[string]any{"method": "thread/tokenUsage/updated",
+		"params": map[string]any{"threadId": "root", "turnId": "turn-1",
+			"tokenUsage": map[string]any{"total": usage, "last": usage}}})
 	if instruction, ok := params["developerInstructions"].(string); ok {
 		item := map[string]any{"type": "message", "role": "developer",
 			"content": []any{map[string]any{"type": "input_text", "text": instruction}}}

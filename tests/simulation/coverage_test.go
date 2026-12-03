@@ -205,11 +205,18 @@ func TestExternalSelectionUsesMatrixAndPreservesProvenance(t *testing.T) {
 }
 
 func TestGatePreparedSessionsAreConcurrentAndAlwaysCleaned(t *testing.T) {
-	output := filepath.Join(t.TempDir(), "gate")
-	cmd := simulationCommand(t.Context(), "--gate", "--jobs", "4", "--output", output, "--driver", driverBinary)
-	b, err := cmd.CombinedOutput()
+	var b []byte
+	var runtimeRoot string
+	output, err := withSimulationOutput("", t.TempDir(), func(runtimeOutput string) error {
+		runtimeRoot = filepath.Dir(runtimeOutput)
+		cmd := simulationCommand(t.Context(), "--gate", "--jobs", "4", "--output", runtimeOutput, "--driver", driverBinary)
+		var commandErr error
+		b, commandErr = cmd.CombinedOutput()
+		return commandErr
+	})
 	var report coverage
 	require.NoError(t, readJSON(filepath.Join(output, "coverage.json"), &report))
+	require.NoDirExists(t, runtimeRoot)
 	cases, catalogErr := replay.CaseCatalog()
 	require.NoError(t, catalogErr)
 	evidence, catalogErr := replay.BuiltinEvidence()

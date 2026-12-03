@@ -1,0 +1,23 @@
+replay/internal/command/command.go
+  s_13505b138459b3::t_5e77d2193af0b1 158
+replay/internal/lifecycle/source.go
+  s_13505b138459b3::t_5e77d2193af0b1 78
+tests/replay/release/check_installed.py
+  s_13505b138459b3::t_5e77d2193af0b1 57-65,82-89,94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c815ef538b98e24079d9b9cc865c873f22253703",
+  "prompts": {},
+  "sessions": {
+    "s_13505b138459b3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23b87-7321-7031-a1b9-d9f416b0a87c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

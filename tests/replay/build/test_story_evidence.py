@@ -56,9 +56,14 @@ class StoryEvidenceTests(unittest.TestCase):
                     reattach = (number in (44, 45) and provider != 'codex' or
                                 number == 43 and provider == 'antigravity')
                     self.assertEqual(['main', 'probe'] if reattach else ['main'], binding['recordingConnections'])
-                    mode = 'planned' if provider == 'antigravity' and number == 43 else 'live-selected-path'
-                    self.assertEqual(mode, binding['execution']['mode'])
+                    self.assertEqual('live-selected-path', binding['execution']['mode'])
                     self.assertTrue(binding['execution']['reason'].strip())
+
+        rows = json.loads((REPLAY / 'data/index.json').read_text())['cases']
+        history = next(row for row in rows if row['provider'] == 'antigravity' and row['caseId'] == by_id[43]['id'])
+        self.assertEqual('unverified', history['verification'])
+        self.assertEqual('missing', history['adoption'])
+        self.assertNotIn('materials', history)
 
         system_prompt = by_id[45]['parameters']['additionalSystemPrompt']
         self.assertNotEqual(system_prompt['open'], system_prompt['resume'])

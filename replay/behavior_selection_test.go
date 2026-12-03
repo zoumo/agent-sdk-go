@@ -16,7 +16,7 @@ func TestResolveBehaviorSelection(t *testing.T) {
 	require.Equal(t, "调用外部 MCP 工具并在答复中使用结果", stdio.Title)
 	require.Equal(t, "tools", stdio.Goal.ID)
 	require.True(t, stdio.Admission)
-	require.Equal(t, "1.0.0", stdio.AdmissionVersion)
+	require.Equal(t, "1.1.0", stdio.AdmissionVersion)
 	require.Equal(t, "live-selected-path", stdio.Binding.Mode)
 	require.Equal(t, "SDK-CASE-046", stdio.LegacyCase)
 	require.Equal(t, "official-sdk", stdio.Binding.BaselineMaterial.Qualification.Method)

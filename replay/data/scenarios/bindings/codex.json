@@ -462,6 +462,76 @@
       "configuration": {},
       "progressBarrier": null,
       "required": false
+    },
+    "SDK-CASE-043": {
+      "execution": {
+        "mode": "planned",
+        "reason": "已有原生线程读取。缺少统一纯读取入口和本 case 的官方验证材料。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-044": {
+      "execution": {
+        "mode": "planned",
+        "reason": "尚无本 case 按原 Session ID 普通恢复并验证上下文续聊的专用官方路径和材料。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-045": {
+      "execution": {
+        "mode": "planned",
+        "reason": "尚无分别验证 Open 和 Resume 追加指令的官方路径和材料。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-046": {
+      "execution": {
+        "mode": "planned",
+        "reason": "尚无通过统一配置执行受控 stdio MCP 工具的官方路径和材料。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-047": {
+      "execution": {
+        "mode": "planned",
+        "reason": "尚无通过统一配置执行受控 Streamable HTTP MCP 工具的官方路径和材料。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
     }
   }
 }

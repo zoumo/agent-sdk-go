@@ -123,6 +123,13 @@ func Load(catalog fs.FS, selection Selection) (tool.Object, error) {
 		requests = append(requests, tool.Obj(binding["requests"])[tool.Str(name)])
 	}
 	execution := merge(core["execution"], binding["execution"])
+	// Existing captures bind the exact plan. Their recorded scope must remain
+	// stable when the catalog adds or narrows acceptance checks.
+	recorded := expect
+	if legacy := tool.Obj(expect["legacyRecording"]); len(legacy) != 0 {
+		recorded = legacy
+	}
+	parameters := merge(core["parameters"], recorded["parameters"])
 	scenario := tool.Object{
 		"provider":         selection.Provider,
 		"storyId":          story["id"],
@@ -134,14 +141,17 @@ func Load(catalog fs.FS, selection Selection) (tool.Object, error) {
 		"files":            merge(tool.Obj(core["setup"])["files"], binding["files"]),
 		"answers":          merge(expect["answers"], binding["answers"]),
 		"configuration":    tool.Obj(binding["configuration"]),
-		"parameters":       merge(core["parameters"], binding["parameters"]),
+		"parameters":       merge(parameters, binding["parameters"]),
 		"requiredRequests": requests,
 		"case": tool.Object{
 			"id":         selection.Case,
 			"storyId":    story["id"],
-			"scope":      expect["scope"],
-			"outOfScope": expect["outOfScope"],
+			"scope":      recorded["scope"],
+			"outOfScope": recorded["outOfScope"],
 		},
+	}
+	if connections, ok := binding["recordingConnections"]; ok {
+		scenario["recordingConnections"] = connections
 	}
 	return tool.Object{
 		"provider":      selection.Provider,
@@ -156,12 +166,19 @@ func Load(catalog fs.FS, selection Selection) (tool.Object, error) {
 	}, nil
 }
 
+func CheckLiveBinding(plan tool.Object) error {
+	scenario := tool.Obj(plan["scenario"])
+	if mode := tool.Str(scenario["mode"]); mode != "live-selected-path" {
+		return fmt.Errorf("official case binding is %s: %s", mode, tool.Str(scenario["reason"]))
+	}
+	return nil
+}
+
 // CheckVerifierPlan requires the exact official case and agent binding. Runtime
 // paths and native launch options are deliberately outside the case contract.
 func CheckVerifierPlan(plan, bound tool.Object) error {
-	scenario := tool.Obj(bound["scenario"])
-	if mode := tool.Str(scenario["mode"]); mode != "live-selected-path" {
-		return fmt.Errorf("official case binding is %s: %s", mode, tool.Str(scenario["reason"]))
+	if err := CheckLiveBinding(bound); err != nil {
+		return err
 	}
 	for _, key := range []string{"provider", "storyId", "caseId", "driverProfile", "case", "prompts", "scenario"} {
 		if !reflect.DeepEqual(plan[key], bound[key]) {

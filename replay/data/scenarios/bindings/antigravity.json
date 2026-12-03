@@ -367,6 +367,79 @@
         "Immediately delegate exactly once using invoke_subagent with TypeName self and Model inherit. Give your child this task verbatim: Use mcp_fixture_read_marker exactly once to read the synthetic marker. After its permission is approved, send the exact tool result to your parent using send_message. Do not use shell, files, or any other tool. You, the parent, must never call the MCP tool. After delegation finish with CHILD_APPROVAL_DONE."
       ],
       "required": true
+    },
+    "SDK-CASE-043": {
+      "execution": {
+        "mode": "planned",
+        "reason": "ACP session/load 尚未接入统一主历史读取入口。本 case 缺少官方验证材料。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main",
+        "probe"
+      ]
+    },
+    "SDK-CASE-044": {
+      "execution": {
+        "mode": "planned",
+        "reason": "尚无本 case 按原 Session ID 普通恢复并验证上下文续聊的专用官方路径和材料。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main",
+        "probe"
+      ]
+    },
+    "SDK-CASE-045": {
+      "execution": {
+        "mode": "planned",
+        "reason": "尚无分别验证 Open 和 Resume 追加指令的官方路径和材料。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main",
+        "probe"
+      ]
+    },
+    "SDK-CASE-046": {
+      "execution": {
+        "mode": "planned",
+        "reason": "尚无通过统一配置执行受控 stdio MCP 工具的官方路径和材料。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-047": {
+      "execution": {
+        "mode": "planned",
+        "reason": "尚无通过统一配置执行受控 Streamable HTTP MCP 工具的官方路径和材料。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
     }
   }
 }

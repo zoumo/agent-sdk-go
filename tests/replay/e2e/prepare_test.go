@@ -72,6 +72,17 @@ func TestPrepareWithoutCurrent(t *testing.T) {
 	}
 }
 
+func TestPreparePlannedAdmissionCaseRejectsBeforeCreatingFixture(t *testing.T) {
+	root := t.TempDir()
+	_, _, env := isolatedCommands(t, root, "antigravity")
+	fixtureDir := filepath.Join(root, "fixture")
+	result := runTool(t, env, root, "", "prepare",
+		"--fixture-dir", fixtureDir, "--case", "SDK-CASE-043", "--agent", "antigravity")
+	require.NotZero(t, result.code)
+	require.Contains(t, result.stderr, "official case binding is planned: ACP session/load")
+	require.NoDirExists(t, fixtureDir)
+}
+
 func TestPreparedMaterialTamperFailsBeforeExecution(t *testing.T) {
 	for _, name := range []string{"plan.json", "manifest.json", "raw/raw.jsonl", "raw/stderr.raw", "material.json", "unexpected.txt"} {
 		t.Run(name, func(t *testing.T) {

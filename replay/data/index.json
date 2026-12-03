@@ -2564,6 +2564,186 @@
       "requirement": "required",
       "storyId": "SDK-US-007",
       "verification": "passed"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-043",
+      "provider": "codex",
+      "requirement": "required",
+      "storyId": "SDK-US-008",
+      "verification": "unverified",
+      "verificationReason": "已有原生线程读取。缺少统一纯读取入口和本 case 的官方验证材料。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-044",
+      "provider": "codex",
+      "requirement": "required",
+      "storyId": "SDK-US-001",
+      "verification": "unverified",
+      "verificationReason": "尚无本 case 按原 Session ID 普通恢复并验证上下文续聊的专用官方路径和材料。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-045",
+      "provider": "codex",
+      "requirement": "required",
+      "storyId": "SDK-US-006",
+      "verification": "unverified",
+      "verificationReason": "尚无分别验证 Open 和 Resume 追加指令的官方路径和材料。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-046",
+      "provider": "codex",
+      "requirement": "required",
+      "storyId": "SDK-US-002",
+      "verification": "unverified",
+      "verificationReason": "尚无通过统一配置执行受控 stdio MCP 工具的官方路径和材料。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-047",
+      "provider": "codex",
+      "requirement": "required",
+      "storyId": "SDK-US-002",
+      "verification": "unverified",
+      "verificationReason": "尚无通过统一配置执行受控 Streamable HTTP MCP 工具的官方路径和材料。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-043",
+      "provider": "claude",
+      "requirement": "required",
+      "storyId": "SDK-US-008",
+      "verification": "unverified",
+      "verificationReason": "已有原生保存消息查询。缺少统一纯读取入口和本 case 的官方验证材料。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-044",
+      "provider": "claude",
+      "requirement": "required",
+      "storyId": "SDK-US-001",
+      "verification": "unverified",
+      "verificationReason": "尚无本 case 按原 Session ID 普通恢复并验证上下文续聊的专用官方路径和材料。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-045",
+      "provider": "claude",
+      "requirement": "required",
+      "storyId": "SDK-US-006",
+      "verification": "unverified",
+      "verificationReason": "尚无分别验证 Open 和 Resume 追加指令的官方路径和材料。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-046",
+      "provider": "claude",
+      "requirement": "required",
+      "storyId": "SDK-US-002",
+      "verification": "unverified",
+      "verificationReason": "尚无通过统一配置执行受控 stdio MCP 工具的官方路径和材料。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-047",
+      "provider": "claude",
+      "requirement": "required",
+      "storyId": "SDK-US-002",
+      "verification": "unverified",
+      "verificationReason": "尚无通过统一配置执行受控 Streamable HTTP MCP 工具的官方路径和材料。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-043",
+      "provider": "pi",
+      "requirement": "required",
+      "storyId": "SDK-US-008",
+      "verification": "unverified",
+      "verificationReason": "已有原生 Session 文件读取。缺少统一纯读取入口和本 case 的官方验证材料。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-044",
+      "provider": "pi",
+      "requirement": "required",
+      "storyId": "SDK-US-001",
+      "verification": "unverified",
+      "verificationReason": "尚无本 case 按原 Session ID 普通恢复并验证上下文续聊的专用官方路径和材料。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-045",
+      "provider": "pi",
+      "requirement": "required",
+      "storyId": "SDK-US-006",
+      "verification": "unverified",
+      "verificationReason": "尚无分别验证 Open 和 Resume 追加指令的官方路径和材料。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-046",
+      "provider": "pi",
+      "requirement": "required",
+      "storyId": "SDK-US-002",
+      "verification": "unverified",
+      "verificationReason": "尚无通过统一配置执行受控 stdio MCP 工具的官方路径和材料。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-047",
+      "provider": "pi",
+      "requirement": "required",
+      "storyId": "SDK-US-002",
+      "verification": "unverified",
+      "verificationReason": "尚无通过统一配置执行受控 Streamable HTTP MCP 工具的官方路径和材料。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-043",
+      "provider": "antigravity",
+      "requirement": "required",
+      "storyId": "SDK-US-008",
+      "verification": "unverified",
+      "verificationReason": "ACP session/load 尚未接入统一主历史读取入口。本 case 缺少官方验证材料。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-044",
+      "provider": "antigravity",
+      "requirement": "required",
+      "storyId": "SDK-US-001",
+      "verification": "unverified",
+      "verificationReason": "尚无本 case 按原 Session ID 普通恢复并验证上下文续聊的专用官方路径和材料。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-045",
+      "provider": "antigravity",
+      "requirement": "required",
+      "storyId": "SDK-US-006",
+      "verification": "unverified",
+      "verificationReason": "尚无分别验证 Open 和 Resume 追加指令的官方路径和材料。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-046",
+      "provider": "antigravity",
+      "requirement": "required",
+      "storyId": "SDK-US-002",
+      "verification": "unverified",
+      "verificationReason": "尚无通过统一配置执行受控 stdio MCP 工具的官方路径和材料。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-047",
+      "provider": "antigravity",
+      "requirement": "required",
+      "storyId": "SDK-US-002",
+      "verification": "unverified",
+      "verificationReason": "尚无通过统一配置执行受控 Streamable HTTP MCP 工具的官方路径和材料。"
     }
   ],
   "version": 1

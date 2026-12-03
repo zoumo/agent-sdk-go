@@ -1,6 +1,6 @@
 # agent-replay
 
-Replay 录制原生 Agent 协议，并用录制回放协议，供 SDK 测试使用。仓库支持 Codex、Claude 和 Pi 的录制与回放。各用例的内置材料状态见[固定索引](data/index.json)。消费者用自己的 SDK 执行业务操作和断言。
+Replay 录制原生 Agent 协议，并用录制回放协议，供 SDK 测试使用。仓库支持 Codex、Claude、Pi 和 Antigravity 的录制与回放。各用例的内置材料状态见[固定索引](data/index.json)。消费者用自己的 SDK 执行业务操作和断言。
 
 ## 按任务查文档
 
@@ -48,6 +48,10 @@ mise run replay:build
 在[场景目录索引](data/scenarios/index.json)中找到对应的 story 文件，再按 case ID 查找。
 `tier` 表示层级，`admission` 是准入 case，`capability` 是能力 case。
 `category` 表示类型，取值见[场景 schema](data/scenarios/scenario.schema.json)。
+准入合同包含 18 项，见[SDK 共同验收](../harness/acceptance/validation-cases.md#准入清单)。
+
+043～047 在四家 provider 的绑定中均为 `planned`。`prepare --case` 会返回对应的 binding 原因。补齐可执行路径后，按目录中的 `recording.preparation` 准备存储、测试配置和服务，按 binding 的 `recordingConnections` 声明原生连接。`main` 执行初始会话，`probe` 用于需要独立连接的读取或恢复。MCP 服务独立于这些 Agent 连接。
+`expect.checks` 定义需独立取证的验收断言。`expect.legacyRecording` 保留已冻结计划的范围，以便继续回放旧材料。旧报告只覆盖其录制时的断言。
 当前固定录制门禁仍按 SDK 仿真矩阵运行。[SDK 仿真运行手册](../tests/simulation/README.md#reading-reports)
 
 ## 参考文档

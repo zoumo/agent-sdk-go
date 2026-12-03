@@ -254,7 +254,7 @@
       "storyId": "SDK-US-001",
       "tier": "admission",
       "category": "prompt",
-      "goal": "执行中追加输入并保留原生调度结果",
+      "goal": "执行期间将第二条文本完整写到原生连接",
       "required": true,
       "implementation": "implemented",
       "name": "simulation-005",
@@ -289,22 +289,28 @@
           "input": "input-2"
         },
         {
-          "op": "event.wait",
-          "event": "execution.result",
-          "onMissing": "untriggered"
-        },
-        {
           "op": "session.close"
         }
       ],
       "expect": {
         "requests": [],
         "missingEvidence": "untriggered",
-        "scope": "执行中追加输入并保留原生调度结果。",
+        "scope": "观察实际执行进度后追加第二条非空文本，核对原生连接上的完整写入。写入失败须对调用方可见。",
         "outOfScope": [
-          "其他 case 的使用流程",
-          "人工构造的协议错误和精确竞态"
-        ]
+          "SDK 可见的原生接纳、applied_*、抢占、steer、排队或调度结果",
+          "第二条输入产生模型输出或执行结果"
+        ],
+        "checks": {
+          "progress-before-send": "以同一会话的真实执行进度作为发送第二条文本的屏障。",
+          "complete-native-write": "核对原生连接收到完整第二条文本和正确会话 ID。完整写入成功才满足准入条件，发送失败可观察。"
+        },
+        "legacyRecording": {
+          "scope": "执行中追加输入并保留原生调度结果。",
+          "outOfScope": [
+            "其他 case 的使用流程",
+            "人工构造的协议错误和精确竞态"
+          ]
+        }
       },
       "limits": {
         "inputs": 2,
@@ -388,6 +394,89 @@
       "parameters": {
         "injectionTiming": "during-execution",
         "contextValue": "6e0b8164b401e3b2e4589ae22adbc263"
+      }
+    },
+    {
+      "id": "SDK-CASE-044",
+      "storyId": "SDK-US-001",
+      "tier": "admission",
+      "category": "lifecycle",
+      "goal": "按原会话 ID 恢复并继续对话",
+      "required": true,
+      "implementation": "planned",
+      "name": "simulation-044",
+      "execution": {
+        "mode": "planned",
+        "reason": "尚无可验证的官方录制流程"
+      },
+      "setup": {
+        "files": {}
+      },
+      "inputs": {
+        "input-1": "Remember the code marble-river-617. Reply only Ready. Use no tools.",
+        "input-2": "What was the code I asked you to remember? Reply with only that code. Use no tools."
+      },
+      "steps": [
+        {
+          "op": "core.start"
+        },
+        {
+          "op": "session.open"
+        },
+        {
+          "op": "input.submit",
+          "input": "input-1"
+        },
+        {
+          "op": "event.wait",
+          "event": "execution.result",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "session.close"
+        },
+        {
+          "op": "session.resume"
+        },
+        {
+          "op": "input.submit",
+          "input": "input-2"
+        },
+        {
+          "op": "event.wait",
+          "event": "execution.result",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "session.close"
+        },
+        {
+          "op": "core.stop"
+        }
+      ],
+      "expect": {
+        "requests": [],
+        "missingEvidence": "untriggered",
+        "scope": "关闭初始 Session 后执行普通 Resume。使用恢复的 Session 提交新输入并验证结果延续先前对话。",
+        "outOfScope": [
+          "旧消息回放",
+          "恢复之前的工作或旧请求回答权"
+        ],
+        "checks": {
+          "same-session": "核对 Resume 使用已保存的原生 Session ID，返回同一非空 ID。",
+          "continuation-result": "Resume 后的新输入完成，助手回复第一轮给出的代码。第二轮提示不包含代码。"
+        }
+      },
+      "limits": {
+        "inputs": 2,
+        "activitySeconds": 120,
+        "transportSeconds": 30,
+        "protocolBytes": 16777216,
+        "stderrBytes": 1048576
+      },
+      "driverProfile": "ordinary-resume",
+      "recording": {
+        "preparation": "在同一次录制中完成打开、保存、关闭和恢复。恢复沿用原会话的存储范围和精确原生 ID。"
       }
     }
   ]

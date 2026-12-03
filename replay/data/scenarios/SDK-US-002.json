@@ -122,6 +122,172 @@
       "parameters": {
         "applicationTool": true
       }
+    },
+    {
+      "id": "SDK-CASE-046",
+      "storyId": "SDK-US-002",
+      "tier": "admission",
+      "category": "tools",
+      "goal": "执行外部 stdio MCP 工具",
+      "required": true,
+      "implementation": "planned",
+      "name": "simulation-046",
+      "execution": {
+        "mode": "planned",
+        "reason": "尚无可验证的官方录制流程"
+      },
+      "setup": {
+        "files": {}
+      },
+      "inputs": {
+        "input-1": "Call the external MCP tool replay_token exactly once and reply with its returned token. Use no other tools."
+      },
+      "steps": [
+        {
+          "op": "core.start"
+        },
+        {
+          "op": "session.open"
+        },
+        {
+          "op": "input.submit",
+          "input": "input-1"
+        },
+        {
+          "op": "event.wait",
+          "event": "agent.tool_call",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "event.wait",
+          "event": "agent.tool_result",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "event.wait",
+          "event": "execution.result",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "session.close"
+        },
+        {
+          "op": "core.stop"
+        }
+      ],
+      "expect": {
+        "requests": [],
+        "missingEvidence": "untriggered",
+        "scope": "通过 OpenOptions.MCPServers 配置受控 stdio 服务。观察匹配的工具调用、工具结果和任务完成。",
+        "outOfScope": [
+          "仅配置验证或会话打开",
+          "其他 MCP 传输的结果",
+          "应用内动态工具与权限审批"
+        ],
+        "checks": {
+          "tool-call": "受控服务通过 stdio 收到 replay_token 的实际调用，SDK 观察到同一工具调用。",
+          "tool-result": "服务返回本次录制生成的标记，SDK 观察到对应工具结果。",
+          "execution-result": "同一执行完成，助手回复包含服务的标记。用户输入未提供该标记。"
+        }
+      },
+      "limits": {
+        "inputs": 1,
+        "activitySeconds": 120,
+        "transportSeconds": 30,
+        "protocolBytes": 16777216,
+        "stderrBytes": 1048576
+      },
+      "driverProfile": "mcp-stdio",
+      "recording": {
+        "preparation": "由录制环境提供受控 MCP 可执行文件。通过统一 MCP 配置传入命令和参数。服务为每次录制生成独立标记。记录工具调用与结果并收尾服务。运行时路径、端口和凭据由本次尝试提供。"
+      },
+      "parameters": {
+        "mcpTransport": "stdio",
+        "mcpTool": "replay_token"
+      }
+    },
+    {
+      "id": "SDK-CASE-047",
+      "storyId": "SDK-US-002",
+      "tier": "admission",
+      "category": "tools",
+      "goal": "执行外部 Streamable HTTP MCP 工具",
+      "required": true,
+      "implementation": "planned",
+      "name": "simulation-047",
+      "execution": {
+        "mode": "planned",
+        "reason": "尚无可验证的官方录制流程"
+      },
+      "setup": {
+        "files": {}
+      },
+      "inputs": {
+        "input-1": "Call the external MCP tool replay_token exactly once and reply with its returned token. Use no other tools."
+      },
+      "steps": [
+        {
+          "op": "core.start"
+        },
+        {
+          "op": "session.open"
+        },
+        {
+          "op": "input.submit",
+          "input": "input-1"
+        },
+        {
+          "op": "event.wait",
+          "event": "agent.tool_call",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "event.wait",
+          "event": "agent.tool_result",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "event.wait",
+          "event": "execution.result",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "session.close"
+        },
+        {
+          "op": "core.stop"
+        }
+      ],
+      "expect": {
+        "requests": [],
+        "missingEvidence": "untriggered",
+        "scope": "通过 OpenOptions.MCPServers 配置受控 Streamable HTTP 服务。观察匹配的工具调用、工具结果和任务完成。",
+        "outOfScope": [
+          "仅配置验证或会话打开",
+          "其他 MCP 传输的结果",
+          "应用内动态工具与权限审批"
+        ],
+        "checks": {
+          "tool-call": "受控服务通过 Streamable HTTP 收到 replay_token 的实际调用，SDK 观察到同一工具调用。",
+          "tool-result": "服务返回本次录制生成的标记，SDK 观察到对应工具结果。",
+          "execution-result": "同一执行完成，助手回复包含服务的标记。用户输入未提供该标记。"
+        }
+      },
+      "limits": {
+        "inputs": 1,
+        "activitySeconds": 120,
+        "transportSeconds": 30,
+        "protocolBytes": 16777216,
+        "stderrBytes": 1048576
+      },
+      "driverProfile": "mcp-streamable-http",
+      "recording": {
+        "preparation": "在隔离的回环地址提供受控 Streamable HTTP 服务。通过统一 MCP 配置传入实际 URL。服务为每次录制生成独立标记。记录工具调用与结果并收尾服务。运行时路径、端口和凭据由本次尝试提供。"
+      },
+      "parameters": {
+        "mcpTransport": "http",
+        "mcpTool": "replay_token"
+      }
     }
   ]
 }

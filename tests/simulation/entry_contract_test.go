@@ -32,6 +32,8 @@ func TestGoTestOutputFlagsPreserveCallerOwnedEvidence(t *testing.T) {
 			var result summary
 			require.NoError(t, readJSON(filepath.Join(output, "summary.json"), &result))
 			require.Equal(t, "passed", result.Status)
+			require.Equal(t, scopeSingleCase, result.Scope)
+			require.NotEmpty(t, result.AdmissionVersion)
 			require.FileExists(t, filepath.Join(output, "preserve", "sdk", "stderr.log"))
 		})
 	}
@@ -86,7 +88,9 @@ func TestGoTestGateRejectsIncompleteCoverageAndRetainsEvidence(t *testing.T) {
 	var report coverage
 	require.NoError(t, readJSON(filepath.Join(output, "coverage.json"), &report))
 	require.Len(t, report.Cases, report.Matrix.Slots)
-	require.Len(t, report.Admission.Blockers, 72)
+	require.Equal(t, scopeExternalRecording, report.Scope)
+	require.Equal(t, "unverified", report.Admission.Status)
+	require.Len(t, report.Admission.Blockers, report.Matrix.AdmissionAssertions)
 	require.Equal(t, 1, report.Counts["passed"])
 	require.Equal(t, report.Matrix.Slots-1, report.Counts["unverified"])
 }

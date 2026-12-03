@@ -25,8 +25,9 @@ func TestAntigravityAdmissionStrictReplayWithSyntheticPeers(t *testing.T) {
 	for _, id := range []string{"SDK-CASE-043", "SDK-CASE-044", "SDK-CASE-045", "SDK-CASE-046", "SDK-CASE-047"} {
 		t.Run(id, func(t *testing.T) {
 			dir := t.TempDir()
+			// This synthetic capture exercises the frozen driver plan.
 			fixture, err := replay.Prepare(replay.PrepareOptions{
-				FixtureDir: filepath.Join(dir, "source"), Agent: "antigravity", Case: id, Model: admissionModel,
+				FixtureDir: filepath.Join(dir, "source"), Agent: "antigravity", BaselineCase: id, Model: admissionModel,
 			})
 			require.NoError(t, err)
 			var plan acpObject

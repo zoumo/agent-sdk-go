@@ -8,7 +8,6 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 CATALOG = Path('harness/acceptance/validation-cases.md')
-ANTIGRAVITY_FIXED_CASES = {'SDK-CASE-001', 'SDK-CASE-010', 'SDK-CASE-011', 'SDK-CASE-013', 'SDK-CASE-030'}
 CASE_CATEGORIES = ('prompt', 'config', 'tools', 'approval', 'elicitation', 'subagent', 'history', 'lifecycle')
 
 CASE_STORIES = {
@@ -213,26 +212,23 @@ def check_catalog(root):
     directory = root / 'replay/data/scenarios'
     try:
         providers = read_bindings(directory)
-        cases, rows = recording_mapping(root, providers)
+        cases, _ = recording_mapping(root, providers)
     except ValueError as error:
         return errors + [str(error)]
     errors += case_mapping_errors(stories, cases) + admission_contract_errors(cases)
     case_ids = {case['id'] for case in cases}
     errors += inventory_errors(normative, 'SDK-CASE', case_ids)
     owners = dict(re.findall(r'^\| (SDK-CASE-\d{3}) \| (SDK-US-\d{3}) \|', normative, re.M))
-    requirements = dict(re.findall(r'^\| (SDK-CASE-\d{3}) \| SDK-US-\d{3} \| (required|optional)(?: \([^)]*\))? \|', normative, re.M))
-    requirement_labels = dict(re.findall(r'^\| (SDK-CASE-\d{3}) \| SDK-US-\d{3} \| ([^|]+) \|', normative, re.M))
-    for row in rows:
-        cells = row.split('|')
-        if requirement_labels.get(cells[1].strip(), '').strip() != cells[3].strip():
-            errors.append(cells[1].strip() + ': normative and provider requirements differ')
+    tiers = dict(re.findall(r'^\| (SDK-CASE-\d{3}) \| SDK-US-\d{3} \| (admission|capability) \|', normative, re.M))
     for case in cases:
         if owners.get(case['id']) != case['storyId']:
             errors.append(case['id'] + ': normative and configured ownership differ')
+        if case['id'] not in tiers or tiers[case['id']] != case.get('tier'):
+            errors.append(case['id'] + ': documented and configured tiers differ')
         if case.get('implementation') not in ('implemented', 'planned'):
             errors.append(case['id'] + ': simulation case must be implemented or planned')
-        if not isinstance(case.get('required'), bool) or requirements.get(case['id']) != ('required' if case['required'] else 'optional'):
-            errors.append(case['id'] + ': normative and configured requirement differ')
+        if not isinstance(case.get('required'), bool):
+            errors.append(case['id'] + ': recording requirement must be a boolean')
         if case['id'] in CAPABILITY_BACKLOG:
             category = CAPABILITY_BACKLOG[case['id']]
             if case.get('tier') != 'capability' or case.get('category') != category or case.get('required') is not False:
@@ -242,13 +238,11 @@ def check_catalog(root):
     index = read_json(directory / 'index.json')
     if set(index['stories']) != common or len(index['stories']) != len(common):
         errors.append('Simulation catalog must contain exactly the eight user stories')
-    admission_ids = {case['id'] for case in cases if case.get('tier') == 'admission'}
     for provider, document in providers.items():
         bindings = document['cases']
         if document.get('provider') != provider:
             errors.append(f'{provider}: provider binding identity differs from filename')
-        required = case_ids if provider != 'antigravity' else admission_ids | ANTIGRAVITY_FIXED_CASES | CAPABILITY_BACKLOG.keys()
-        for case_id in sorted(required - bindings.keys()):
+        for case_id in sorted(case_ids - bindings.keys()):
             errors.append(f'{provider}/{case_id}: explicit binding missing')
         for case_id in sorted(bindings.keys() - case_ids):
             errors.append(f'{provider}/{case_id}: binding must identify a catalog case')

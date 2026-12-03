@@ -141,6 +141,10 @@ class StoryEvidenceTests(unittest.TestCase):
             story.write_text(original.replace('"storyId": "SDK-US-001"', '"storyId": "SDK-US-008"', 1))
             self.assertIn('SDK-US-001.json: SDK-CASE-001: story owner differs from containing story',
                           gate.check_catalog(root))
+            story.write_text(original)
+            catalog.write_text(catalog.read_text().replace('| SDK-CASE-001 | SDK-US-001 | admission |',
+                                                           '| SDK-CASE-001 | SDK-US-001 | capability |', 1))
+            self.assertIn('SDK-CASE-001: documented and configured tiers differ', gate.check_catalog(root))
 
     def test_requirements_are_independent_of_provider_routes(self):
         cases, rows = gate.recording_mapping(ROOT)
@@ -185,6 +189,7 @@ class StoryEvidenceTests(unittest.TestCase):
             changed = json.loads(binding.read_text())
             changed['cases']['SDK-CASE-099'] = changed['cases'].pop('SDK-CASE-001')
             del changed['cases']['SDK-CASE-043']['execution']
+            del changed['cases']['SDK-CASE-016']
             del changed['cases']['SDK-CASE-046']
             del changed['cases']['SDK-CASE-049']
             changed['cases']['SDK-CASE-050']['required'] = True
@@ -193,6 +198,7 @@ class StoryEvidenceTests(unittest.TestCase):
             binding.write_text(json.dumps(changed))
             errors = gate.check_catalog(root)
             self.assertIn('antigravity/SDK-CASE-001: explicit binding missing', errors)
+            self.assertIn('antigravity/SDK-CASE-016: explicit binding missing', errors)
             self.assertIn('antigravity/SDK-CASE-043: explicit execution mode and reason required', errors)
             self.assertIn('antigravity/SDK-CASE-046: explicit binding missing', errors)
             self.assertIn('antigravity/SDK-CASE-047: invalid recording connections', errors)

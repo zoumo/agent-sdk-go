@@ -33,7 +33,7 @@ func PlanBehavior(plan tool.Object) (*BehaviorIdentity, error) {
 
 // CheckBehaviorMaterial binds the selected contract to immutable plan bytes.
 // A legacy candidate can serve a unique successor with the current driver
-// contract. Split and superseded plans require behavior-scoped capture evidence.
+// contract. A provider may also replay an explicitly supported full split flow.
 func CheckBehaviorMaterial(scenarios fs.FS, selected BehaviorSelection, plan tool.Object) error {
 	if plan["caseId"] != selected.LegacyCase || plan["provider"] != selected.Provider {
 		return fmt.Errorf("material does not match %s/%s (%s)", selected.Provider, selected.BehaviorRef, selected.LegacyCase)
@@ -45,7 +45,7 @@ func CheckBehaviorMaterial(scenarios fs.FS, selected BehaviorSelection, plan too
 	if frozen != nil && *frozen != selected.BehaviorIdentity {
 		return fmt.Errorf("material behavior differs from selected %s/%s", selected.Provider, selected.BehaviorRef)
 	}
-	if frozen == nil && selected.LegacySplit {
+	if frozen == nil && selected.LegacySplit && !antigravityCompleteSplit(selected) {
 		return fmt.Errorf("%w: %s/%s shares %s with other behaviors", ErrHistoricalBehaviorMaterial,
 			selected.Provider, selected.BehaviorRef, selected.LegacyCase)
 	}

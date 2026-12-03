@@ -29,8 +29,6 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 		"SDK-CASE-008": {""},
 		"SDK-CASE-009": {""},
 		"SDK-CASE-001": {"Ready", "Done", "ACP-REPLAY-ORCHID"},
-		"SDK-CASE-011": {""},
-		"SDK-CASE-010": {"APPROVED"},
 		"SDK-CASE-012": {""},
 		"SDK-CASE-013": {"Green"},
 		"SDK-CASE-030": {"", "AFTER_CANCEL_OK"},
@@ -121,7 +119,14 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 		}
 	}
 	instructions := plan.Scenario.Parameters.AdditionalSystemPrompt
+	if plan.CaseID == "SDK-CASE-044" && strings.Contains(plan.Prompts[1], want[1]) {
+		return errors.New("antigravity: resume prompt discloses the saved marker")
+	}
 	if plan.CaseID == "SDK-CASE-045" {
+		if strings.Contains(plan.Prompts[0], want[0]) || strings.Contains(plan.Prompts[1], want[0]) ||
+			strings.Contains(plan.Prompts[1], want[1]) {
+			return errors.New("antigravity: prompt discloses a system instruction marker")
+		}
 		if instructions.Open == "" || instructions.Resume == "" || instructions.Open == instructions.Resume {
 			return errors.New("antigravity: expected distinct Open and Resume instructions")
 		}
@@ -145,6 +150,7 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 		return workflow.run(ctx, antigravityWorkflow{
 			session: session, stream: stream, client: client, prompts: plan.Prompts,
 			project: plan.Project, files: plan.Scenario.Files, root: root, out: out,
+			commandMarker: plan.Scenario.Parameters.MarkerContent,
 			close: func() error {
 				err := finishAntigravityRun(ctx, run, session, nil)
 				session = nil
@@ -164,7 +170,7 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 		})
 	}
 	if len(modelResults) != 0 {
-		return antigravityConfigTurns(ctx, plan, session, stream, out, modelResults)
+		return antigravityConfigTurns(ctx, plan, session, stream, out, root, modelResults)
 	}
 	if mcpScenario != nil {
 		return mcpScenario.run(ctx, session, stream, out, root, plan.Prompts)
@@ -203,6 +209,9 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 		if err := antigravityTurn(ctx, session, stream, out, caseID, plan.Project, plan.Prompts[index], expected, plan.Scenario, nil); err != nil {
 			return err
 		}
+		if err := observeAntigravityTurn(out, caseID, index); err != nil {
+			return err
+		}
 	}
 	if plan.CaseID == "SDK-CASE-043" {
 		id := session.ID()
@@ -217,7 +226,36 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 		if err := finishAntigravityHistory(ctx, run, errors.Join(readErr, factoryErr)); err != nil {
 			return err
 		}
-		return assertAntigravityMainHistory(history, id, plan.Prompts, want, out)
+		if err := assertAntigravityMainHistory(history, id, plan.Prompts, want, out); err != nil {
+			return err
+		}
+		return writeAntigravityChecks(out, "saved-session", "ordered-messages", "read-only")
+	}
+	return nil
+}
+
+func observeAntigravityTurn(out io.Writer, caseID string, turn int) error {
+	switch caseID {
+	case "SDK-CASE-001":
+		switch turn {
+		case 0:
+			return writeAntigravityChecks(out, "first-result")
+		case 1:
+			return writeAntigravityChecks(out, "second-result")
+		}
+	case "SDK-CASE-008", "SDK-CASE-009":
+		return writeAntigravityChecks(out, "request", "decision", "side-effect")
+	case "SDK-CASE-030":
+		return writeAntigravityChecks(out, "progress", "interrupt")
+	case "SDK-CASE-044":
+		if turn == 1 {
+			return writeAntigravityChecks(out, "same-session", "continuation-result")
+		}
+	case "SDK-CASE-045":
+		if turn == 0 {
+			return writeAntigravityChecks(out, "open-instruction")
+		}
+		return writeAntigravityChecks(out, "same-session", "resume-instruction")
 	}
 	return nil
 }
@@ -364,14 +402,6 @@ func antigravityTurn(
 				}
 			}
 			switch caseID {
-			case "SDK-CASE-011":
-				if !answered || (toolStatus != "declined" && toolStatus != "failed") {
-					return errors.New("antigravity: rejected write did not terminate")
-				}
-			case "SDK-CASE-010":
-				if !answered || toolStatus != "completed" {
-					return errors.New("antigravity: approved write did not complete")
-				}
 			case "SDK-CASE-013", "SDK-CASE-014", "SDK-CASE-015":
 				if !answered {
 					return errors.New("antigravity: form was not answered")

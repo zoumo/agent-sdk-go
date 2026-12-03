@@ -21,20 +21,23 @@ var antigravityWorkflows = map[string]struct {
 	// once it matches the second prompt.
 	"SDK-CASE-005": {promptCount: 2, run: antigravitySteer, maxPendingFrames: 2048},
 	"SDK-CASE-006": {promptCount: 1, run: antigravityFiles},
+	"SDK-CASE-010": {promptCount: 1, run: antigravityAllowCommand},
+	"SDK-CASE-011": {promptCount: 1, run: antigravityDenyCommand},
 	"SDK-CASE-031": {promptCount: 1, run: antigravityCloseSession},
 }
 
 type antigravityWorkflow struct {
-	session agent.Session
-	stream  agent.EventStream
-	client  *native.Client
-	prompts []string
-	project string
-	files   map[string]string
-	root    string
-	out     io.Writer
-	close   func() error
-	stop    func(string) error
+	session       agent.Session
+	stream        agent.EventStream
+	client        *native.Client
+	commandMarker string
+	prompts       []string
+	project       string
+	files         map[string]string
+	root          string
+	out           io.Writer
+	close         func() error
+	stop          func(string) error
 }
 
 func antigravityInput(text string) agent.Input {
@@ -82,7 +85,10 @@ func antigravitySteer(ctx context.Context, w antigravityWorkflow) error {
 			var text strings.Builder
 			appendAntigravityText(&text, payload.Content)
 			if strings.TrimSpace(text.String()) != "" {
-				return send(1)
+				if err := send(1); err != nil {
+					return err
+				}
+				return writeAntigravityChecks(w.out, "progress-before-send", "complete-native-write")
 			}
 		case agent.StateUpdatePayload:
 			if payload.State != nil && *payload.State == agent.StateIdle {
@@ -175,7 +181,10 @@ func antigravityFiles(ctx context.Context, w antigravityWorkflow) error {
 			if err := assertAntigravityFileDiff(w.root, writeID, writePath, contents); err != nil {
 				return err
 			}
-			return log.Encode(map[string]any{"sessionId": w.session.ID(), "text": text.String(), "stopReason": payload.StopReason})
+			if err := log.Encode(map[string]any{"sessionId": w.session.ID(), "text": text.String(), "stopReason": payload.StopReason}); err != nil {
+				return err
+			}
+			return writeAntigravityChecks(w.out, "tool-call", "tool-result", "task-result")
 		}
 	}
 }
@@ -234,9 +243,12 @@ func antigravityCloseSession(ctx context.Context, w antigravityWorkflow) error {
 	if err := w.stop(w.session.ID()); err != nil {
 		return err
 	}
-	return json.NewEncoder(w.out).Encode(map[string]any{
+	if err := json.NewEncoder(w.out).Encode(map[string]any{
 		"coreStopped": true, "repeatedStopSucceeded": true, "stoppedOperationsRejected": []string{"start", "open", "resume"},
 		"nativeCloseAcknowledged": true, "nativeStalePromptErrorCode": rejection.Code, "nativeClientClosed": true,
 		"localPromptRejected": true, "sessionEOF": true, "transport": "attached-replay",
-	})
+	}); err != nil {
+		return err
+	}
+	return writeAntigravityChecks(w.out, "session-close", "core-stop", "stop-once", "post-stop-rejection")
 }

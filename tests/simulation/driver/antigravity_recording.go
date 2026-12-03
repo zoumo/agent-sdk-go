@@ -21,6 +21,11 @@ type antigravityRecordingFrame struct {
 				Kind     string `json:"outcome"`
 				OptionID string `json:"optionId"`
 			} `json:"outcome"`
+			ConfigOptions []struct {
+				ID           string `json:"id"`
+				CurrentValue string `json:"currentValue"`
+			} `json:"configOptions"`
+			StopReason string `json:"stopReason"`
 		} `json:"result"`
 	} `json:"wire"`
 }

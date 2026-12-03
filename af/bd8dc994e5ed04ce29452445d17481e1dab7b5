@@ -1,0 +1,21 @@
+replay/behavior.go
+  s_4476eb827e8628::t_686e9f8becd3e0 61-68
+replay/behavior_test.go
+  s_4476eb827e8628::t_2cafd58fa6af30 4-6,15-38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "afbd8dc994e5ed04ce29452445d17481e1dab7b5",
+  "prompts": {},
+  "sessions": {
+    "s_4476eb827e8628": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23b38-c71d-7142-9c0e-929d16cdf7b3",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

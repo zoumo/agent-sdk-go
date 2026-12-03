@@ -41,11 +41,20 @@ func verifyBehavior(fixture *lifecycle.Fixture, plan tool.Object, descriptorSHA2
 	return &selected, nil
 }
 
-func mcpAssertions(selected *catalog.BehaviorSelection, report tool.Object, executionID string) ([]catalog.BehaviorAssertion, error) {
-	if selected != nil && selected.Provider == "claude" {
-		return claudeBehaviorAssertions(*selected, report, executionID)
+func officialBehaviorAssertions(selected *catalog.BehaviorSelection, report tool.Object, executionID string) ([]catalog.BehaviorAssertion, error) {
+	if selected == nil {
+		return nil, nil
 	}
-	if selected == nil || selected.Provider != "codex" || selected.Case != "tools.call-external-mcp" {
+	switch selected.Provider {
+	case "claude":
+		return claudeBehaviorAssertions(*selected, report, executionID)
+	case "antigravity":
+		return antigravityOfficialAssertions(*selected, report, executionID)
+	case "codex":
+		if selected.Case != "tools.call-external-mcp" {
+			return nil, nil
+		}
+	default:
 		return nil, nil
 	}
 	var assertions []catalog.BehaviorAssertion

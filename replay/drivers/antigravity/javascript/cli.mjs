@@ -193,6 +193,8 @@ async function flow(plan, runtime, report) {
         check(typeof instructions?.open === 'string' && instructions.open &&
             typeof instructions.resume === 'string' && instructions.resume && instructions.open !== instructions.resume,
             'expected distinct Open and Resume instructions');
+        check(!first.includes('CEDAR_OPEN_045') && !followup.includes('CEDAR_OPEN_045')
+            && !followup.includes('WILLOW_RESUME_045'), 'prompt discloses a system instruction marker');
     }
     const servers = plan.caseId === 'SDK-CASE-040'
         ? [{ name: 'fixture', command: 'node', args: [join(cwd, 'approval-fixture.mjs')], env: [] }]
@@ -225,6 +227,7 @@ async function flow(plan, runtime, report) {
             break;
         case 'SDK-CASE-045':
             expect(await peer.prompt(id, first), 'end_turn', 'CEDAR_OPEN_045');
+            report.openInstruction = { sessionId: id, instruction: instructions.open, turn: 0 };
             break;
         case 'SDK-CASE-001':
             expect(await peer.prompt(id, first), 'end_turn', 'Ready');
@@ -234,17 +237,39 @@ async function flow(plan, runtime, report) {
         case 'SDK-CASE-010': {
             const allow = plan.caseId === 'SDK-CASE-010';
             const decision = allow ? 'allow_once' : 'reject_once';
-            const turn = await peer.prompt(id, first, { decision });
-            expect(turn, 'end_turn', allow ? 'APPROVED' : undefined);
-            check(turn.answered && turn.tools.size === 1, 'permission request or tool result missing');
-            const [tool] = turn.tools.values();
-            check(allow ? tool.status === 'completed' : ['declined', 'failed'].includes(tool.status), 'wrong terminal permission tool status');
-            if (!runtime.replay) {
-                const marker = join(runtime.workspace, allow ? 'approved.txt' : 'denied.txt');
-                check(allow ? readFileSync(marker, 'utf8') === 'SYNTHETIC_APPROVED' : !existsSync(marker), 'permission decision did not take effect');
+            const marker = plan.scenario.parameters?.markerContent;
+            const target = allow ? 'approved.txt' : 'denied.txt';
+            const expectedCommand = "printf 'ACP_CMD_%s' 'APPROVED_06'";
+            const turn = await peer.prompt(id, first, {
+                decision,
+                checkPermission(tool) {
+                    const command = (tool.rawInput ?? tool.args)?.CommandLine;
+                    check(tool.kind === 'execute' && tool.name === 'run_command' && tool.toolCallId
+                        && (marker ? command === expectedCommand : command?.includes(target)),
+                    'permission request does not identify the expected command');
+                },
+            });
+            expect(turn, 'end_turn', allow ? (marker ?? 'APPROVED') : undefined);
+            check(turn.answered && turn.permission && turn.tools.size === 1, 'permission request or tool result missing');
+            const { requestId, optionId, toolCall } = turn.permission;
+            const tool = turn.tools.get(toolCall.toolCallId);
+            check(tool?.name === 'run_command' && tool.kind === 'execute', 'unmatched command result');
+            if (allow) {
+                check(tool.status === 'completed' && tool.rawOutput?.exit_code === 0,
+                    'approved command did not exit successfully');
+                check(!marker || (!first.includes(marker) && tool.rawOutput.output?.includes(marker)),
+                    'approved command result did not contain the undisclosed marker');
+            } else {
+                check(['declined', 'failed'].includes(tool.status) && typeof tool.rawOutput === 'string'
+                    && tool.rawOutput.includes('user denied permission to run command'),
+                'command result did not confirm user denial');
             }
-            report.decision = decision;
-            report.toolStatuses = [...turn.tools.values()].map(tool => tool.status);
+            if (!runtime.replay && !marker) {
+                const file = join(runtime.workspace, target);
+                check(allow ? readFileSync(file, 'utf8') === 'SYNTHETIC_APPROVED' : !existsSync(file), 'permission decision did not take effect');
+            }
+            report.commandApproval = { requestId, optionId, decision, sessionId: id, toolCallId: toolCall.toolCallId,
+                command: (toolCall.rawInput ?? toolCall.args).CommandLine, cwd, status: tool.status, result: tool.rawOutput };
             break;
         }
         case 'SDK-CASE-012':
@@ -267,6 +292,7 @@ async function flow(plan, runtime, report) {
             const turn = await peer.prompt(id, first, { cancel: true });
             expect(turn, 'cancelled');
             check(turn.cancelled && turn.text !== '' && !turn.text.includes('20.'), 'prompt was not cancelled before completion');
+            report.interrupt = { progress: turn.text, stopReason: turn.stopReason, turn: 0 };
             expect(await peer.prompt(id, followup), 'end_turn', 'AFTER_CANCEL_OK');
             break;
         }
@@ -285,9 +311,11 @@ async function flow(plan, runtime, report) {
         report.mainHistory = await readMainHistory(runtime, sessionId, plan.prompts, ['quartz', 'indigo']);
     } else if (plan.caseId === 'SDK-CASE-044' || plan.caseId === 'SDK-CASE-045') {
         const expected = plan.caseId === 'SDK-CASE-044' ? 'marble-river-617' : 'WILLOW_RESUME_045';
+        check(!followup.includes(expected), 'resume prompt discloses the expected marker');
         await withSession(runtime, runtime.peer.probe, plan.model, sessionId, async (peer, id) => {
             expect(await peer.prompt(id, followup), 'end_turn', expected);
             report.resumedSessionId = id;
+            if (instructions) report.resumeInstruction = { sessionId: id, instruction: instructions.resume, turn: 1 };
         }, { systemPrompt: instructions?.resume });
     }
 }

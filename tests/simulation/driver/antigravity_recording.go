@@ -21,6 +21,11 @@ type antigravityRecordingFrame struct {
 				Kind     string `json:"outcome"`
 				OptionID string `json:"optionId"`
 			} `json:"outcome"`
+			ConfigOptions []struct {
+				ID           string `json:"id"`
+				CurrentValue string `json:"currentValue"`
+			} `json:"configOptions"`
+			StopReason string `json:"stopReason"`
 		} `json:"result"`
 	} `json:"wire"`
 }
@@ -110,7 +115,7 @@ func assertAntigravityFileDiff(root, toolCallID, filePath, contents string) erro
 			return err
 		}
 		for _, block := range blocks {
-			if block.Type == "diff" && block.Path == filePath && block.NewText == contents {
+			if block.Type == "diff" && antigravityPathMatches(block.Path, filePath) && block.NewText == contents {
 				found = true
 			}
 		}

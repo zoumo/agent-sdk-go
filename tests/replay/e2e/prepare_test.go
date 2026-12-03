@@ -84,8 +84,12 @@ func TestPrepareUsesCurrentAcceptanceScopeAlongsideFrozenMaterial(t *testing.T) 
 	fixtureDir := prepareFixture(t, env, "--case", "SDK-CASE-033", "--agent", "codex")
 
 	source := readJSON(t, filepath.Join(fixtureDir, "source", "plan.json"))
-	require.Empty(t, currentMaterialID(t, fixtureDir))
-	_, frozen := builtintest.BuiltinTranscript(t, "codex", "SDK-CASE-033", "main")
+	current := currentMaterialID(t, fixtureDir)
+	require.NotEmpty(t, current)
+	adopted := readJSON(t, filepath.Join(fixtureMaterialRootByID(t, fixtureDir, current), "plan.json"))
+	require.Equal(t, "metadata", obj(obj(adopted["scenario"])["parameters"])["historyTarget"])
+	frozen, err := filepath.Abs("../../../replay/data/codex/SDK-US-008/SDK-CASE-033/a52a948d1d6b813a81105151")
+	require.NoError(t, err)
 	imported := prepareFixture(t, env, "--recording", frozen)
 	material := readJSON(t, filepath.Join(fixtureMaterialRootByID(t, imported, currentMaterialID(t, imported)), "plan.json"))
 	require.Contains(t, str(obj(source["case"])["scope"]), "独立发现")
@@ -104,9 +108,19 @@ func TestPrepareCurrentFormCaseWithFrozenCombinedMaterial(t *testing.T) {
 			source := readJSON(t, filepath.Join(fixture, "source", "plan.json"))
 			require.Equal(t, "form", obj(obj(source["scenario"])["parameters"])["elicitationMode"])
 			require.Equal(t, "form", obj(source["behavior"])["variant"])
-			require.Empty(t, currentMaterialID(t, fixture))
-
-			_, frozen := builtintest.BuiltinTranscript(t, provider, "SDK-CASE-042", "main")
+			var frozen string
+			if provider == "codex" {
+				current := currentMaterialID(t, fixture)
+				require.NotEmpty(t, current)
+				adopted := readJSON(t, filepath.Join(fixtureMaterialRootByID(t, fixture, current), "plan.json"))
+				require.Equal(t, "form", obj(obj(adopted["scenario"])["parameters"])["elicitationMode"])
+				var err error
+				frozen, err = filepath.Abs("../../../replay/data/codex/SDK-US-004/SDK-CASE-042/b1d8f963fe5a0b529fb4f77d")
+				require.NoError(t, err)
+			} else {
+				require.Empty(t, currentMaterialID(t, fixture))
+				_, frozen = builtintest.BuiltinTranscript(t, provider, "SDK-CASE-042", "main")
+			}
 			imported := prepareFixture(t, env, "--recording", frozen)
 			materialRoot := fixtureMaterialRootByID(t, imported, currentMaterialID(t, imported))
 			recorded := readJSON(t, filepath.Join(materialRoot, "plan.json"))

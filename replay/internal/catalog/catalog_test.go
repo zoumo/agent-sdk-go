@@ -24,31 +24,29 @@ func TestUnavailableVerifierReportsCapabilityAndReason(t *testing.T) {
 	}
 }
 
+const legacyCodexMetadataPlan = "../../data/codex/SDK-US-008/SDK-CASE-033/a52a948d1d6b813a81105151/plan.json"
+
 func TestRevisedAcceptancePlansUseCurrentScopeAndStillVerifyFrozenMaterials(t *testing.T) {
-	for _, id := range []string{"SDK-CASE-005", "SDK-CASE-027", "SDK-CASE-031", "SDK-CASE-033", "SDK-CASE-041"} {
-		t.Run(id, func(t *testing.T) {
-			material, _, err := builtin.Select("codex", id)
+	for _, tc := range []struct{ id, historicalPlan string }{
+		{"SDK-CASE-005", "../../data/codex/SDK-US-001/SDK-CASE-005/4fd05024053f0e85d7d1a51c/plan.json"},
+		{"SDK-CASE-027", "../../data/codex/SDK-US-006/SDK-CASE-027/c5fafc4bbfa4e2856228b8b6/plan.json"},
+		{"SDK-CASE-031", "../../data/codex/SDK-US-007/SDK-CASE-031/9d9a35995fa09d234d37061b/plan.json"},
+		{"SDK-CASE-033", legacyCodexMetadataPlan},
+		{"SDK-CASE-041", "../../data/codex/SDK-US-003/SDK-CASE-041/852d407131d81b78e76dbc16/plan.json"},
+	} {
+		t.Run(tc.id, func(t *testing.T) {
+			material, _, err := builtin.Select("codex", tc.id)
 			require.NoError(t, err)
-			frozenPlan := material.Plan
-			// The active index may move to a recording of the current scope.
-			switch id {
-			case "SDK-CASE-027":
-				frozenPlan, err = os.ReadFile("../../data/codex/SDK-US-006/SDK-CASE-027/c5fafc4bbfa4e2856228b8b6/plan.json")
-				require.NoError(t, err)
-			case "SDK-CASE-031":
-				frozenPlan, err = os.ReadFile("../../data/codex/SDK-US-007/SDK-CASE-031/9d9a35995fa09d234d37061b/plan.json")
-				require.NoError(t, err)
-			}
+			frozenPlan, err := os.ReadFile(tc.historicalPlan)
+			require.NoError(t, err)
 			var recorded tool.Object
 			require.NoError(t, json.Unmarshal(frozenPlan, &recorded))
 			selection := Selection{Provider: material.Provider, Case: material.CaseID, Model: tool.Str(recorded["model"])}
 			current, err := Load(data.Scenarios(), selection)
 			require.NoError(t, err)
-			if id == "SDK-CASE-027" || id == "SDK-CASE-031" {
-				var adopted tool.Object
-				require.NoError(t, json.Unmarshal(material.Plan, &adopted))
-				require.NoError(t, CheckVerifierPlan(adopted, current))
-			}
+			var adopted tool.Object
+			require.NoError(t, json.Unmarshal(material.Plan, &adopted))
+			require.NoError(t, CheckVerifierPlan(adopted, current))
 			require.NotEqual(t, tool.Obj(recorded["case"])["scope"], tool.Obj(current["case"])["scope"])
 			require.Equal(t, current["case"], tool.Obj(current["scenario"])["case"])
 			require.ErrorContains(t, CheckVerifierPlan(recorded, current), "recording case differs")
@@ -61,7 +59,7 @@ func TestRevisedAcceptancePlansUseCurrentScopeAndStillVerifyFrozenMaterials(t *t
 			require.NoError(t, err)
 			require.Equal(t, recorded["case"], bound["case"])
 			require.NoError(t, CheckVerifierPlan(recorded, bound))
-			if id == "SDK-CASE-033" {
+			if tc.id == "SDK-CASE-033" {
 				require.Equal(t, "metadata", tool.Obj(tool.Obj(current["scenario"])["parameters"])["historyTarget"])
 				require.Equal(t, "messages", tool.Obj(tool.Obj(bound["scenario"])["parameters"])["historyTarget"])
 			}
@@ -71,7 +69,7 @@ func TestRevisedAcceptancePlansUseCurrentScopeAndStillVerifyFrozenMaterials(t *t
 
 func TestVerifierRejectsOtherMismatchesWithLegacyScope(t *testing.T) {
 	const id = "SDK-CASE-033"
-	material, _, err := builtin.Select("codex", id)
+	frozenPlan, err := os.ReadFile(legacyCodexMetadataPlan)
 	require.NoError(t, err)
 	for field, change := range map[string]func(tool.Object){
 		"provider": func(plan tool.Object) { plan["provider"] = "claude" },
@@ -86,7 +84,7 @@ func TestVerifierRejectsOtherMismatchesWithLegacyScope(t *testing.T) {
 	} {
 		t.Run(field, func(t *testing.T) {
 			var recorded tool.Object
-			require.NoError(t, json.Unmarshal(material.Plan, &recorded))
+			require.NoError(t, json.Unmarshal(frozenPlan, &recorded))
 			selection := Selection{Provider: "codex", Case: id, Model: tool.Str(recorded["model"])}
 			change(recorded)
 			_, err := ResolveVerifierPlan(data.Scenarios(), selection, recorded)
@@ -113,20 +111,24 @@ func TestClaudeActiveInputFreezesItsVerificationBoundary(t *testing.T) {
 
 func TestSplitCapabilityCasesPreserveFrozenVerifierPlans(t *testing.T) {
 	for _, tc := range []struct {
-		provider string
-		id       string
+		provider, id, historicalPlan string
 	}{
-		{"codex", "SDK-CASE-004"},
-		{"claude", "SDK-CASE-004"},
-		{"antigravity", "SDK-CASE-004"},
-		{"codex", "SDK-CASE-042"},
-		{"claude", "SDK-CASE-042"},
+		{"codex", "SDK-CASE-004", "../../data/codex/SDK-US-001/SDK-CASE-004/800f5996dd13f6f4e4cb1de1/plan.json"},
+		{"claude", "SDK-CASE-004", ""},
+		{"antigravity", "SDK-CASE-004", ""},
+		{"codex", "SDK-CASE-042", "../../data/codex/SDK-US-004/SDK-CASE-042/b1d8f963fe5a0b529fb4f77d/plan.json"},
+		{"claude", "SDK-CASE-042", ""},
 	} {
 		t.Run(tc.provider+"/"+tc.id, func(t *testing.T) {
 			material, _, err := builtin.Select(tc.provider, tc.id)
 			require.NoError(t, err)
+			frozenPlan := material.Plan
+			if tc.historicalPlan != "" {
+				frozenPlan, err = os.ReadFile(tc.historicalPlan)
+				require.NoError(t, err)
+			}
 			var recorded tool.Object
-			require.NoError(t, json.Unmarshal(material.Plan, &recorded))
+			require.NoError(t, json.Unmarshal(frozenPlan, &recorded))
 			selection := Selection{Provider: tc.provider, Case: tc.id, Model: tool.Str(recorded["model"])}
 			current, err := Load(data.Scenarios(), selection)
 			require.NoError(t, err)

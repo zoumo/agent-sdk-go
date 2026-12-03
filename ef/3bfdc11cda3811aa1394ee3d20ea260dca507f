@@ -1,0 +1,93 @@
+replay/data/antigravity/SDK-US-003/SDK-CASE-010/24264642bab40d6a6d700002/raw/transport.json
+  s_aefd4fba4e58a3::t_37e237a4152257 1-15
+tests/simulation/README.md
+  s_aefd4fba4e58a3::t_37e237a4152257 109-110,114,117-129
+replay/data/antigravity/SDK-US-003/SDK-CASE-010/24264642bab40d6a6d700002/official-origin.json
+  s_aefd4fba4e58a3::t_37e237a4152257 1-12
+replay/data/index.json
+  s_aefd4fba4e58a3::t_37e237a4152257 2174,2176-2177,2186
+replay/data/antigravity/SDK-US-003/SDK-CASE-010/24264642bab40d6a6d700002/plan.json
+  s_aefd4fba4e58a3::t_37e237a4152257 1-73
+replay/internal/official/behavior.go
+  s_aefd4fba4e58a3::t_37e237a4152257 44-46,48-56
+  s_aefd4fba4e58a3::t_9862da8e28a144 57
+tests/simulation/behavior.go
+  s_aefd4fba4e58a3::t_37e237a4152257 43-49
+tests/simulation/driver/antigravity_command_approval.go
+  s_aefd4fba4e58a3::t_37e237a4152257 1-161
+replay/drivers/antigravity/javascript/cli.mjs
+  s_aefd4fba4e58a3::t_37e237a4152257 196-197,230,240-265,267-272,295,314,318
+replay/data/antigravity/SDK-US-003/SDK-CASE-010/24264642bab40d6a6d700002/material.json
+  s_aefd4fba4e58a3::t_37e237a4152257 1-16
+replay/internal/catalog/behavior_plan.go
+  s_aefd4fba4e58a3::t_37e237a4152257 36,48-54,59
+replay/internal/official/behavior_antigravity.go
+  s_aefd4fba4e58a3::t_37e237a4152257 1-107
+tests/simulation/behavior_antigravity.go
+  s_aefd4fba4e58a3::t_37e237a4152257 1-57
+tests/simulation/driver/antigravity_observations.go
+  s_aefd4fba4e58a3::t_37e237a4152257 1-12
+tests/simulation/driver/antigravity_workflows.go
+  s_aefd4fba4e58a3::t_37e237a4152257 24-25,30-40,47,53,88-91,117,184-187,208,246,250-253
+replay/internal/native/prepare_antigravity_approvals.go
+  s_aefd4fba4e58a3::t_37e237a4152257 13
+replay/data/antigravity/SDK-US-003/SDK-CASE-010/24264642bab40d6a6d700002/raw/raw.jsonl
+  s_aefd4fba4e58a3::t_37e237a4152257 1-25
+replay/data/antigravity/SDK-US-003/SDK-CASE-010/24264642bab40d6a6d700002/origin/main.json
+  s_aefd4fba4e58a3::t_37e237a4152257 1-10
+replay/internal/official/verify.go
+  s_aefd4fba4e58a3::t_37e237a4152257 236
+replay/internal/catalog/behavior_antigravity_test.go
+  s_aefd4fba4e58a3::t_37e237a4152257 1-41
+replay/internal/official/behavior_antigravity_test.go
+  s_aefd4fba4e58a3::t_37e237a4152257 1-36
+replay/data/antigravity/SDK-US-003/SDK-CASE-010/24264642bab40d6a6d700002/manifest.json
+  s_aefd4fba4e58a3::t_37e237a4152257 1-39
+replay/data/antigravity/SDK-US-003/SDK-CASE-010/24264642bab40d6a6d700002/report.json
+  s_aefd4fba4e58a3::t_37e237a4152257 1-11
+replay/data/builtin/manifest.json
+  s_aefd4fba4e58a3::t_37e237a4152257 3,5,16,24,217,220-221,230,4097,4196,4300,4407,4523,4618,4715,4812,4911,4993-4994,4996-5002,5004,5006,5010,5019,5027-5033,5044-5045,5052,5076-5077,5080,5089,5116,5214,5312,5417,5525,5634,5730,5829,5928,6025,6127,6222,6315,6410,6510,6614,6716,6818,6917
+replay/data/antigravity/SDK-US-003/SDK-CASE-010/24264642bab40d6a6d700002/raw/manifest.json
+  s_aefd4fba4e58a3::t_37e237a4152257 1-26
+replay/drivers/antigravity/javascript/file-approvals.mjs
+  s_aefd4fba4e58a3::t_37e237a4152257 49-52
+tests/simulation/driver/antigravity_file_approvals.go
+  s_aefd4fba4e58a3::t_37e237a4152257 4-5,7,29,95-109,112-126
+tests/simulation/driver/antigravity.go
+  s_aefd4fba4e58a3::t_37e237a4152257 122-124,126-129,153,173,209-212,229-258,303,353-357,414
+replay/internal/catalog/catalog.go
+  s_aefd4fba4e58a3::t_37e237a4152257 136-137,140-141
+  s_aefd4fba4e58a3::t_5c2f4ab9f67755 142
+tests/simulation/driver/antigravity_mcp.go
+  s_aefd4fba4e58a3::t_37e237a4152257 196,200-206
+tests/simulation/driver/antigravity_recording.go
+  s_aefd4fba4e58a3::t_37e237a4152257 24-28,118
+replay/data/scenarios/bindings/antigravity.json
+  s_aefd4fba4e58a3::t_37e237a4152257 120,122-130
+tests/simulation/driver/antigravity_config_evidence.go
+  s_aefd4fba4e58a3::t_37e237a4152257 1-108
+replay/data/antigravity/SDK-US-003/SDK-CASE-010/24264642bab40d6a6d700002/source-plan.json
+  s_aefd4fba4e58a3::t_37e237a4152257 1-60
+tests/simulation/driver/antigravity_content_and_forms.go
+  s_aefd4fba4e58a3::t_37e237a4152257 20
+tests/simulation/driver/antigravity_model_config.go
+  s_aefd4fba4e58a3::t_37e237a4152257 65,94,98
+replay/internal/catalog/behavior_antigravity.go
+  s_aefd4fba4e58a3::t_37e237a4152257 1-20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ef3bfdc11cda3811aa1394ee3d20ea260dca507f",
+  "prompts": {},
+  "sessions": {
+    "s_aefd4fba4e58a3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23b6f-5243-7df2-ac35-530eaac6e0fd",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

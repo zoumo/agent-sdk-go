@@ -1,0 +1,20 @@
+tests/replay/build/test_story_evidence.py
+  s_404055ffe78337::t_6be5c240aae588 59,62-66
+  s_404055ffe78337::t_9f5dda4e39efdd 67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "86b6d6461ca99b287439bc5611732db7338c7b39",
+  "prompts": {},
+  "sessions": {
+    "s_404055ffe78337": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23a3e-c06a-7d03-a502-f8eb31e5fae0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -118,6 +118,13 @@ func ValidateCore(root string, material Material) error {
 		return seedErr
 	}
 	_, err = history.Bindings(root)
+	if transport := ClaudeAdmissionMCP(plan); err == nil && transport != "" {
+		var call ClaudeMCPCall
+		if err := tool.ReadJSON(filepath.Join(root, ClaudeMCPReceipt), &call); err != nil {
+			return err
+		}
+		return ValidateClaudeMCPCall(call, transport)
+	}
 	if err == nil && SelfSeededChildren(plan) {
 		err = validateChildObservation(root, plan)
 	}

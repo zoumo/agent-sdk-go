@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -122,7 +121,7 @@ func ChildObservationArgs(plan tool.Object) ([]string, error) {
 	setup := tool.Obj(plan["existingChildrenSetup"])
 	parent := tool.Str(setup["sessionId"])
 	if setup["schemaVersion"] != float64(1) || setup["provider"] != plan["provider"] ||
-		!regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`).MatchString(parent) {
+		!claudeSessionUUID.MatchString(parent) {
 		return nil, errors.New("existing-child observation requires its own completed setup identity")
 	}
 	args := slices.Clone(tool.Strings(plan["args"]))

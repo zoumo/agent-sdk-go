@@ -53,6 +53,56 @@ func TestRecordedContinuationWithoutHistoryQueries(t *testing.T) {
 	runRecordedContinuation(t, `{"subtype":"initialize","hooks":null}`, initializedFrame)
 }
 
+func TestRecordedActiveInputOnlyNeedsTheSecondWrite(t *testing.T) {
+	const progress = `<{"type":"stream_event","session_id":"root","parent_tool_use_id":null,"event":{"type":"message_start","message":{"id":"response-1"}}}`
+	const terminal = `<{"type":"result","session_id":"root","subtype":"success","is_error":false,"result":"done"}`
+	for _, tc := range []struct {
+		name, phase, failure, mockStatus string
+		sendOnly                         bool
+	}{
+		{"current-sends-before-terminal", progress, "", "passed", true},
+		{"current-without-progress", "", "lacks its complete case text or active progress", "failed", true},
+		{"current-after-terminal", terminal, "ended before the supplementary write", "failed", true},
+		{"frozen-requires-terminal", progress, "has no observed input/result", "passed", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			require.NoError(t, os.Mkdir(filepath.Join(root, "raw"), 0o700))
+			parameters := map[string]string{}
+			if tc.sendOnly {
+				parameters["activeInputBoundary"] = "write"
+			}
+			writeAdmissionJSON(t, filepath.Join(root, "plan.json"), map[string]any{
+				"project": root, "config": root, "driverProfile": "active-input",
+				"scenario": map[string]any{"prompts": []string{"first", "second"}, "parameters": parameters},
+			})
+			rows := []string{
+				`>{"type":"control_request","request_id":"init","request":{"subtype":"initialize","hooks":null}}`,
+				initializedFrame,
+				`>{"type":"user","session_id":"default","parent_tool_use_id":null,"message":{"role":"user","content":"first"}}`,
+				`<{"type":"system","subtype":"init","session_id":"root","claude_code_version":"2.1.293"}`,
+			}
+			if tc.phase != "" {
+				rows = append(rows, tc.phase)
+			}
+			rows = append(rows, `>{"type":"user","session_id":"default","parent_tool_use_id":null,"message":{"role":"user","content":"second"}}`)
+			capture := recordedCapture(t, rows)
+			require.NoError(t, os.WriteFile(filepath.Join(root, "raw", "raw.jsonl"), []byte(capture), 0o600))
+			session, err := mocktest.Prepare(t.TempDir(), "claude", []byte(capture), mocktest.Options{})
+			require.NoError(t, err)
+			t.Cleanup(func() { verifyMockSession(t, session, tc.mockStatus) })
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			err = AcceptFlow(ctx, session, root, preparedHost(t, session), claude.ChildDetailPreserve, io.Discard)
+			if tc.failure != "" {
+				require.ErrorContains(t, err, tc.failure)
+			} else {
+				require.NoError(t, err)
+			}
+		})
+	}
+}
+
 func TestRecordedEffortPreflightMatchesSetEffort(t *testing.T) {
 	root := t.TempDir()
 	require.NoError(t, os.Mkdir(filepath.Join(root, "raw"), 0o700))

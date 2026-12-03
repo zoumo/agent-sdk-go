@@ -48,6 +48,10 @@ func cloneConfig(config Config) Config {
 			value := *config.Initialize.ForwardSubagentText
 			initialize.ForwardSubagentText = &value
 		}
+		if config.Initialize.SystemPromptSnapshot != nil {
+			value := *config.Initialize.SystemPromptSnapshot
+			initialize.SystemPromptSnapshot = &value
+		}
 		cloned.Initialize = &initialize
 	}
 	return cloned

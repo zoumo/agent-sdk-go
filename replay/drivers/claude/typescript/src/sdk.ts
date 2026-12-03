@@ -2,6 +2,7 @@ import { spawn, type ChildProcessByStdio } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { type Readable, Writable } from 'node:stream';
+import { finished } from 'node:stream/promises';
 import type { Query, SpawnedProcess, SpawnOptions } from '@anthropic-ai/claude-agent-sdk';
 import { object, readObject, type DriverRuntime, type JsonObject, type Peer } from './runtime.js';
 
@@ -28,6 +29,7 @@ interface PeerExit {
 export function sdkPeer(runtime: DriverRuntime, peer: Peer = runtime.peer, onWrite?: (line: string) => void) {
     let stopped: Promise<PeerExit> | undefined;
     let child: ChildProcessByStdio<Writable, Readable, null> | undefined;
+    let input: Writable | undefined;
     return {
         spawn({ signal }: SpawnOptions): SpawnedProcess {
             if (child) {
@@ -58,10 +60,12 @@ export function sdkPeer(runtime: DriverRuntime, peer: Peer = runtime.peer, onWri
                 processPeer.once('close', (exitCode, signal) => resolve({ exitCode, signal }));
             });
             if (!onWrite) {
+                input = processPeer.stdin;
                 return processPeer;
             }
+            input = observeInput(processPeer.stdin, onWrite);
             return {
-                stdin: observeInput(processPeer.stdin, onWrite),
+                stdin: input,
                 stdout: processPeer.stdout,
                 get killed() { return processPeer.killed; },
                 get exitCode() { return processPeer.exitCode; },
@@ -71,6 +75,17 @@ export function sdkPeer(runtime: DriverRuntime, peer: Peer = runtime.peer, onWri
                 once: processPeer.once.bind(processPeer),
                 off: processPeer.off.bind(processPeer),
             };
+        },
+        async closeInput() {
+            const writer = input;
+            if (!writer) {
+                throw new Error('official SDK did not start its public agent peer');
+            }
+            if (!writer.writableFinished) {
+                const closed = finished(writer, { cleanup: true });
+                writer.end();
+                await closed;
+            }
         },
         abort() {
             if (child?.exitCode === null && child.signalCode === null) {

@@ -14,7 +14,7 @@
     "SDK-US-008.json": "f59238b9da67aa90bbf052c27bee22ea45095e2e159180fa45fbef1813a95149",
     "bindings.schema.json": "c199e60a3bb38dbab4998c8f11dd6cf7978387b46894da64345002de392a746e",
     "bindings/antigravity.json": "8b92325cb2a3fd76cc21a3d1038cce017ba96113830d64a80bddd63051858244",
-    "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315",
+    "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80",
     "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01",
     "bindings/pi.json": "9e9e6301c129fed7d676aa09c4eaa96d5238ed38e8013c55b60cb85665ea99ac",
     "index.json": "b37c77de991ac96c93fa8bcda5a823eae8d735f14a7b30716aed2c674c7ff698",
@@ -6236,7 +6236,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -6347,7 +6347,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -6455,7 +6455,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -6563,7 +6563,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -6671,7 +6671,7 @@
       },
       "contracts": {
         "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -6782,7 +6782,7 @@
       },
       "contracts": {
         "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -6896,7 +6896,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -7009,7 +7009,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -7122,7 +7122,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -7235,7 +7235,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -7348,7 +7348,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -7460,7 +7460,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "8e48c3306b558415cad96c816cf3ebaf7e1f943fc1a424f15e71943825d28efa",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -7578,7 +7578,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "8e48c3306b558415cad96c816cf3ebaf7e1f943fc1a424f15e71943825d28efa",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -7693,7 +7693,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "8e48c3306b558415cad96c816cf3ebaf7e1f943fc1a424f15e71943825d28efa",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -7812,7 +7812,7 @@
       },
       "contracts": {
         "SDK-US-005.json": "d14592f5c99f0b076eca2d55c44c337420efdd7c5207be47da89a5855e2eab0f",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -7935,7 +7935,7 @@
       },
       "contracts": {
         "SDK-US-005.json": "d14592f5c99f0b076eca2d55c44c337420efdd7c5207be47da89a5855e2eab0f",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8066,7 +8066,7 @@
       },
       "contracts": {
         "SDK-US-005.json": "d14592f5c99f0b076eca2d55c44c337420efdd7c5207be47da89a5855e2eab0f",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8192,7 +8192,7 @@
       },
       "contracts": {
         "SDK-US-005.json": "d14592f5c99f0b076eca2d55c44c337420efdd7c5207be47da89a5855e2eab0f",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8327,7 +8327,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8436,7 +8436,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8550,7 +8550,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8662,7 +8662,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8772,7 +8772,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8883,7 +8883,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9000,7 +9000,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9114,7 +9114,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9249,7 +9249,7 @@
       },
       "contracts": {
         "SDK-US-007.json": "4d30ded94e73c471afa4fa84e70228617bc6704b1ff550caf0ad86e857914d44",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9355,7 +9355,7 @@
       },
       "contracts": {
         "SDK-US-007.json": "4d30ded94e73c471afa4fa84e70228617bc6704b1ff550caf0ad86e857914d44",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9462,7 +9462,7 @@
       },
       "contracts": {
         "SDK-US-008.json": "f59238b9da67aa90bbf052c27bee22ea45095e2e159180fa45fbef1813a95149",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9581,7 +9581,7 @@
       },
       "contracts": {
         "SDK-US-008.json": "f59238b9da67aa90bbf052c27bee22ea45095e2e159180fa45fbef1813a95149",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9726,7 +9726,7 @@
       },
       "contracts": {
         "SDK-US-008.json": "f59238b9da67aa90bbf052c27bee22ea45095e2e159180fa45fbef1813a95149",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9900,7 +9900,7 @@
       },
       "contracts": {
         "SDK-US-008.json": "f59238b9da67aa90bbf052c27bee22ea45095e2e159180fa45fbef1813a95149",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -10018,7 +10018,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -10129,7 +10129,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -10240,7 +10240,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "8e48c3306b558415cad96c816cf3ebaf7e1f943fc1a424f15e71943825d28efa",
-        "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315"
+        "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",

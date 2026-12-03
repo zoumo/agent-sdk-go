@@ -18,6 +18,11 @@ type InitializeOptions struct {
 	ForwardSubagentText *bool           `json:"forwardSubagentText,omitempty"`
 	// SystemPrompt supplies the native systemPrompt blocks.
 	SystemPrompt []string `json:"systemPrompt,omitempty"`
+	// AppendSystemPrompt supplies additional text in the native initialize request.
+	AppendSystemPrompt string `json:"appendSystemPrompt,omitempty"`
+	// SystemPromptSnapshot controls whether native code retains the rendered prompt on resume.
+	// Nil leaves the native default in effect.
+	SystemPromptSnapshot *bool `json:"systemPromptSnapshot,omitempty"`
 	// OmitHooks omits the native hooks field when Hooks is nil.
 	OmitHooks bool `json:"-"`
 	// SDKMCPServerManifests optionally advertises precomputed MCP handshake

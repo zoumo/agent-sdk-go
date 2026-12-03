@@ -6,7 +6,7 @@ import type { Options, PermissionMode, PermissionResult, SDKUserMessage } from '
 import { configurationFor } from './configuration.js';
 import { currentPeer, readWire, requirePeerClose, Untriggered } from './evidence.js';
 import { cancelled, checkApplicationTool, checkHeld, checkInjection, checkInterrupt, checkPermission,
-    checkRootFlow, consumes, idle, rejectedSupplement, type PermissionDecision } from './interaction-wire.js';
+    checkActiveWrite, checkRootFlow, consumes, idle, rejectedSupplement, type PermissionDecision } from './interaction-wire.js';
 import { getSettings, sdkPeer } from './sdk.js';
 import { object, readObject, type DriverRuntime, type JsonObject } from './runtime.js';
 import { fields, ordered, root } from './wire.js';
@@ -112,6 +112,9 @@ export async function runInteraction(plan: JsonObject, runtime: DriverRuntime, r
     const inject = profile === 'context-injection';
     const interrupt = profile === 'interrupt';
     const close = profile === 'session-close';
+    // Frozen 005 plans verified the supplement's native handling. The current
+    // plan only requires a complete write while the first turn is active.
+    const sendOnly = profile === 'active-input' && params.activeInputBoundary === 'write';
     if ((inject && (prompts.length !== 2 || typeof params.contextValue !== 'string' || !params.contextValue
         || !['idle', 'during-execution'].includes(String(params.injectionTiming))))
         || (interrupt && (prompts.length !== 1 || plan.stdinEOFAction !== 'interrupt'))
@@ -137,10 +140,14 @@ export async function runInteraction(plan: JsonObject, runtime: DriverRuntime, r
     const firstInit = deferred<JsonObject>();
     const mcpReady = deferred<void>();
     const injectionWritten = deferred<void>();
-    const peer = sdkPeer(runtime, runtime.peer, params.applicationTool === true || params.injectionTiming === 'idle' ? line => {
+    const supplementWritten = deferred<void>();
+    const peer = sdkPeer(runtime, runtime.peer, sendOnly || params.applicationTool === true || params.injectionTiming === 'idle' ? line => {
         const frame = fields(JSON.parse(line));
         if (frame.type === 'user' && frame.shouldQuery === false) {
             injectionWritten.resolve();
+        }
+        if (sendOnly && frame.type === 'user' && frame.uuid === SUPPLEMENT_ID) {
+            supplementWritten.resolve();
         }
         const answer = fields(frame.response);
         const result = fields(fields(fields(answer.response).mcp_response).result);
@@ -301,7 +308,7 @@ export async function runInteraction(plan: JsonObject, runtime: DriverRuntime, r
         const activeInput = profile === 'active-input';
         let progressObserved = false;
         let injected = false;
-        for (const [i, prompt] of (activeInput ? prompts.slice(0, 1) : prompts).entries()) {
+        turns: for (const [i, prompt] of (activeInput ? prompts.slice(0, 1) : prompts).entries()) {
             if (i === 1 && inject && params.injectionTiming === 'idle') {
                 submitInjection();
                 injected = true;
@@ -334,6 +341,16 @@ export async function runInteraction(plan: JsonObject, runtime: DriverRuntime, r
                     if (activeInput) {
                         trace.push({ step: 'progress-barrier', action: 'submit-supplement' });
                         submit({ ...userMessage(prompts[1]), uuid: SUPPLEMENT_ID });
+                        if (sendOnly) {
+                            await within(Promise.race([supplementWritten.promise, peer.wait().then(() => {
+                                throw new Error('public agent peer closed before the supplemental write completed');
+                            })]), 'supplemental input was not written to the public agent peer');
+                            // The SDK input generator can keep stdin open while
+                            // working. Deliberately deliver EOF now and drain.
+                            await peer.closeInput();
+                            trace.push({ step: 'submit-supplement', outcome: 'written' });
+                            break turns;
+                        }
                         trace.push({ step: 'submit-supplement', outcome: 'written' });
                     } else if (interrupt) {
                         const init = await within(firstInit.promise, 'interrupt session identity was not observed');
@@ -408,7 +425,7 @@ export async function runInteraction(plan: JsonObject, runtime: DriverRuntime, r
             if (!trailing) {
                 break;
             }
-            if (trailing.type === 'result') {
+            if (trailing.type === 'result' && !sendOnly) {
                 throw new Untriggered('unexpected native result after the final execution');
             }
         }
@@ -447,6 +464,12 @@ export async function runInteraction(plan: JsonObject, runtime: DriverRuntime, r
         throw new Untriggered('native request count or order differs from the case: ' + requests.join(', '));
     }
     const frames = readWire(raw);
+    if (sendOnly) {
+        report.activeInput = checkActiveWrite(frames, sent);
+        requirePeerClose(runtime, { raw, ...main }, false);
+        trace.push({ step: 'close-drain' });
+        return;
+    }
     const flow = checkRootFlow(frames, sent, results, profile);
     const terminal = flow.results.at(-1)!;
     if (flow.supplement) {

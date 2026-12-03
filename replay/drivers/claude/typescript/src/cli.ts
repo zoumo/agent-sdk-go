@@ -2,6 +2,7 @@
 import { renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
+import { runAdmissionCase, supportsAdmissionCase } from './admission.js';
 import { runElicitation } from './elicitation.js';
 import { Untriggered } from './evidence.js';
 import { runHistoryCase, supportsHistoryCase } from './history.js';
@@ -39,6 +40,8 @@ async function run(requestPath: string): Promise<void> {
             await runElicitation(plan, runtime, report);
         } else if (supportsHistoryCase(plan.caseId)) {
             await runHistoryCase(plan, runtime, report);
+        } else if (supportsAdmissionCase(plan.caseId)) {
+            await runAdmissionCase(plan, runtime, report);
         } else if (supportsInteraction(plan)) {
             await runInteraction(plan, runtime, report);
         } else {

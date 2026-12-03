@@ -23,10 +23,14 @@ function run(t, number, variant, expectedStatus) {
     t.after(() => rmSync(root, { recursive: true, force: true }));
     const paths = { root, workspace: root, home: root, config: root, output: root, tmp: root,
         raw: join(root, 'packages', 'controlled-material', 'material', 'raw') };
-    const parameters = { ...original.parameters, ...binding.parameters };
+    const bindingParameters = number === '005' && !variant.startsWith('send-only')
+        ? binding.legacyRecording.parameters : binding.parameters;
+    const parameters = { ...original.parameters, ...bindingParameters };
     const model = variant.startsWith('magpie-') ? 'auto/deepseek-v4.1-flash-1017[1m]' : 'synthetic-target';
     let initialModel;
     const args = ['--model', model];
+    const admission = ['043', '044', '045', '046', '047'].includes(number);
+    const connections = binding.recordingConnections ?? ['main'];
     if (['022', '023', '024'].includes(number)) {
         initialModel = variant === 'magpie-same-model' ? model.replace('[1m]', '') : 'synthetic-initial';
         args[1] = initialModel;
@@ -48,8 +52,10 @@ function run(t, number, variant, expectedStatus) {
             prompts: binding.inputs ?? Object.values(original.inputs),
             configuration: binding.configuration, answers: { ...original.expect.answers, ...binding.answers },
             requiredRequests: original.expect.requests.map(name => binding.requests[name]),
+            recordingConnections: connections,
         },
     };
+    plan.prompts = plan.scenario.prompts;
     for (const [file, contents] of Object.entries(original.setup.files)) {
         writeFileSync(join(root, file), contents);
     }
@@ -60,8 +66,10 @@ function run(t, number, variant, expectedStatus) {
     for (const file of [join(root, 'case.json'), join(materials, 'case.json')]) {
         writeFileSync(file, JSON.stringify(plan));
     }
+    const peers = Object.fromEntries(connections.map(id => [id, { command: process.execPath, args: [peer, root, variant, id] }]));
+    const agentResults = Object.fromEntries(connections.map(id => [id, join(root, `${id}.jsonl`)]));
     writeFileSync(runtime, JSON.stringify({ schemaVersion: 1, ...paths, replay: true, fixtureDir: root,
-        agentResults: { main: join(root, 'main.jsonl') }, peer: { command: process.execPath, args: [peer, root, variant] } }));
+        agentResults, peer: { ...peers.main, probe: peers.probe } }));
     writeFileSync(request, JSON.stringify({ case: caseId, materials, runtime }));
     const child = spawnSync(process.execPath, [cli, '--request', request], {
         env: { PATH: process.env.PATH }, timeout: 12_000, encoding: 'utf8',
@@ -86,8 +94,10 @@ function run(t, number, variant, expectedStatus) {
         assert.equal(report.peerProcess.exitCode, 0);
         assert.equal(report.peerProcess.signal, null);
         assert.equal(report.peerProcess.executionId, 'controlled-execution');
-        assert.equal(report.flowTrace.at(-1).step, 'close-drain');
-        assert.equal(report.cliVersion, 'synthetic peer');
+        if (!admission) {
+            assert.equal(report.flowTrace.at(-1).step, 'close-drain');
+            assert.equal(report.cliVersion, 'synthetic peer');
+        }
         assert.equal(report.inputs, plan.scenario.prompts.length);
     }
     return { result, report, parameters };
@@ -209,4 +219,30 @@ test('005 retains a native rejection tied to the supplemental input and the orig
     assert.equal(report.activeInput.terminalReason, 'stop_hook_prevented');
     assert.deepEqual(report.activeInput.errors, ['controlled native input refusal']);
     assert.equal(report.results, 2);
+});
+
+test('current 005 verifies a full active write without a supplemental result', t => {
+    const { report } = run(t, '005', 'send-only', 'passed');
+    assert.equal(report.results, 0);
+    assert.equal(report.activeInput.written, true);
+    assert.ok(report.activeInput.nativeProgressOrdinal < report.activeInput.nativeInputOrdinal);
+    assert.match(run(t, '005', 'send-only-idle', 'untriggered').result.message, /active native progress barrier/);
+});
+
+test('Claude admission cases use the official SDK and controlled native evidence', async t => {
+    for (const [id, key] of [['043', 'saved-main-history'], ['044', 'ordinary-resume'], ['045', 'resume-instruction'],
+        ['046', 'external-mcp'], ['047', 'external-mcp']]) {
+        await t.test(id, t => {
+            const { report } = run(t, id, 'default', 'passed');
+            assert.ok(report.receipts.find(receipt => key in receipt));
+            assert.equal(report.receipts.filter(receipt => 'peer-process' in receipt).length, ['044', '045'].includes(id) ? 2 : 1);
+        });
+    }
+    for (const [id, variant, message] of [
+        ['043', 'wrong-history', /native order/], ['044', 'wrong-resume', /own saved native session/],
+        ['045', 'wrong-instruction', /bound phase/], ['046', 'wrong-mcp-marker', /external MCP result/],
+        ['047', 'wrong-mcp-transport', /wrong transport/],
+    ]) {
+        await t.test(`${id} rejects ${variant}`, t => assert.match(run(t, id, variant, 'untriggered').result.message, message));
+    }
 });

@@ -18,6 +18,14 @@ import (
 )
 
 func main() {
+	if log := os.Getenv(claudeCorePeerLog); log != "" {
+		version := len(os.Args) == 2 && os.Args[1] == "--version"
+		if err := claudeCorePeer(os.Stdin, os.Stdout, log, version); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	if len(os.Args) >= 3 {
 		var run func([]string) error
 		switch os.Args[1] {
@@ -93,6 +101,13 @@ func accept(ctx context.Context, provider, root, raw string, peer driverPeer, mo
 			err = claudesim.AcceptExistingChildren(ctx, mock, root, claude.ChildDetailPolicy(policy), out)
 		case "history":
 			err = claudesim.AcceptSavedHistory(ctx, mock, root, claudesim.Host{}, claude.ChildDetailPolicy(policy), out)
+		case "main-history-read", "ordinary-resume", "additional-system-prompt", "mcp-stdio", "mcp-streamable-http":
+			err = claudesim.AcceptAdmission(ctx, mock, root, claude.ChildDetailPolicy(policy), out)
+		case "session-close":
+			err = claudesim.AcceptFlow(ctx, mock, root, claudesim.Host{}, claude.ChildDetailPolicy(policy), out)
+			if err == nil {
+				err = verifyClaudeCoreStop(ctx, root)
+			}
 		default:
 			err = claudesim.AcceptFlow(ctx, mock, root, claudesim.Host{}, claude.ChildDetailPolicy(policy), out)
 		}

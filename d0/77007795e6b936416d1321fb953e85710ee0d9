@@ -1,0 +1,19 @@
+replay/data/builtin/manifest.json
+  s_aa0b6d3d95912e::t_cf924f22b077f2 3,19,14668,14774,14878,14982,15112,15239,15344,15454,15562,15668,15781,15883,15985,16089,16195,16318
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d077007795e6b936416d1321fb953e85710ee0d9",
+  "prompts": {},
+  "sessions": {
+    "s_aa0b6d3d95912e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23a3e-b99e-7182-abf8-a537e34942ac",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

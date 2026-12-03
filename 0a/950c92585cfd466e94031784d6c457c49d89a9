@@ -1,0 +1,19 @@
+replay/internal/catalog/catalog_test.go
+  s_df89268238b7c9::t_41eb49926947cc 5,32-38,40,44-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0a950c92585cfd466e94031784d6c457c49d89a9",
+  "prompts": {},
+  "sessions": {
+    "s_df89268238b7c9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23a3e-b502-7901-b0ee-247cd6549a25",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -36,9 +36,10 @@ type Goal struct {
 }
 
 type Journey struct {
-	ID    string        `json:"id"`
-	Title string        `json:"title"`
-	Cases []BehaviorRef `json:"cases"`
+	ID          string        `json:"id"`
+	Title       string        `json:"title"`
+	Description string        `json:"description,omitempty"`
+	Cases       []BehaviorRef `json:"cases"`
 }
 
 type Behavior struct {
@@ -104,6 +105,7 @@ type Admission struct {
 }
 
 type BehaviorSnapshot struct {
+	CatalogSHA256                  string     `json:"-"`
 	BaselineMaterialManifestSHA256 string     `json:"-"`
 	SchemaVersion                  int        `json:"schemaVersion"`
 	ContractVersion                string     `json:"contractVersion"`
@@ -147,7 +149,8 @@ func ReadBehaviors(source, frozen fs.FS, providers []string, materials []Behavio
 		return nil, err
 	}
 	var snapshot BehaviorSnapshot
-	if _, err := readBehaviorJSON(source, "catalog.json", &snapshot); err != nil {
+	snapshot.CatalogSHA256, err = readBehaviorJSON(source, "catalog.json", &snapshot)
+	if err != nil {
 		return nil, err
 	}
 	executions, err := snapshot.validate(baseline, bindings, baselineMaterials)

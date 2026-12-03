@@ -57,7 +57,7 @@ go_components() {
   printf 'Replay component (%s)\n' "$offline_test_mode"
   check_internal_selection
   offline_go_test "$offline_test_timeout" ./replay ./internal/replay/... ./replay/internal/builtin \
-    ./replay/internal/catalog ./replay/internal/corpus ./replay/internal/history ./replay/internal/native \
+    ./replay/internal/catalog ./replay/internal/catalogview ./replay/internal/corpus ./replay/internal/history ./replay/internal/native \
     ./replay/internal/protocol ./replay/internal/protocol/capture ./replay/internal/protocol/rawjson \
     ./replay/internal/protocol/recording ./replay/internal/protocol/replay ./replay/internal/version
   offline_go_test_selected "$offline_test_timeout" -skip "${application_integration[@]}"

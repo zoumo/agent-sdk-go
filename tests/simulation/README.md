@@ -59,6 +59,20 @@ for the default archive location, cleanup, and failure handling.
 
 ## Reading reports
 
+Start with the [SDK behavior catalog](../../replay/docs/behavior-catalog.md) to
+find the target behavior and variant. To render provider coverage for a
+specific SDK commit, use the Replay CLI from the same catalog checkout.
+
+```sh
+agent-replay catalog --agent codex --sdk-revision "$SDK_SHA" \
+  --coverage /absolute/gate/coverage.json
+```
+
+Add `--query` with a behavior name, key, or legacy ID to narrow the view. The
+SDK column shows unverified when a matching full-matrix result is unavailable.
+The table links to the versioned report and names each row's archived summary.
+Use that archive to inspect the actual assertions and Replay executions.
+
 Check `scope`, `sdkRevision`, `contractVersion`, `admissionVersion`, and
 `admissionSHA256` before using a report. The full-matrix report can qualify a
 release when `admission.status` is `passed` and all of those values match the

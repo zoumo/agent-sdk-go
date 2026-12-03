@@ -67,7 +67,7 @@ func qualifyBuiltinReplay(row *coverageRow, result summary, slot coverageSlot,
 ) {
 	if result.SchemaVersion != summarySchemaVersion || result.reportContract != expected ||
 		result.Tool.ModuleRevision != expected.SDKRevision || result.Selection == nil || *result.Selection != slot.BehaviorIdentity ||
-		!result.SDK.matches(expected.SDKRevision) || result.SDK.DriverSHA256 != sdk.DriverSHA256 ||
+		!result.SDK.Matches(expected.SDKRevision) || result.SDK.DriverSHA256 != sdk.DriverSHA256 ||
 		result.SDK.RunnerSHA256 != sdk.RunnerSHA256 {
 		row.CoverageNote = "replay report spans a different selection, SDK build, or release contract"
 		return

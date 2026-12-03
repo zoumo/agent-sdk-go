@@ -40,7 +40,7 @@ license: Apache-2.0
 * [Replay 录制与发布](modules/replay/record.md) - 定义原生双向采集、目标与连接、材料封存、current 提交点和失败恢复。
 * [Replay 严格 mock](modules/replay/mock.md) - 定义协议匹配、提供方关联规则、进程内流的归属、完整消费信号和多连接通过条件。
 * [Replay 官方验证与采用](modules/replay/verification.md) - 定义官方 driver 的业务事实、精确材料与 execution 的关联、审核与发布条件。
-* [SDK 共同验收](acceptance/validation-cases.md) - 说明 SDK 共同验收的用户目标、回放流程、原生适配边界及其与可执行验收矩阵的关系。
+* [SDK 共同验收](acceptance/validation-cases.md#行为目录与发布准入) - 定义行为目录、版本化准入清单、旧验收义务与证据要求。
 * [SDK 与 Replay 的测试分层](principles/testing.md) - 按被测对象和主要断言划分五个测试层级，规定依赖、通过条件与证据范围。
 
 ## 架构决策

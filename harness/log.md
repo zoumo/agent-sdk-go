@@ -2,6 +2,8 @@
 
 ## 2026-12-03
 
+* [SDK 共同验收](acceptance/validation-cases.md#行为目录与发布准入)定义七个用户目标、独立行为、具名变体和版本化准入。同步 [Replay 选择器](modules/replay/fixture.md#case-与-agent-type-配置)及[逐断言验证证据](modules/replay/verification.md#行为与证据)。
+
 * [统一事件](modules/agent/events.md)移除实时信封的 `native`。`session.state_update` 使用 `previousState: "unknown"` 表示无法确认前态。
 
 ## 2026-12-02

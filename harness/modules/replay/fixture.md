@@ -17,8 +17,8 @@ status: stable
 
 `prepare` 是唯一接受 source 选择的命令。它要求恰好给出一个初始来源：
 
-- `--case CASE`：官方 case。工具复制 case 的不可变来源；存在内置材料时同时导入
-  current recording，没有内置材料时 current 为空。
+- `--case CASE`：官方行为选择器。工具解析行为键与变体，复制精确的官方来源。
+  存在匹配的内置材料时导入 current recording，缺少适用材料时 current 为空。
 - `--plan FILE`：消费者 plan。工具建立录制环境并复制 plan；初始 current 为空。
 - `--recording PATH`：已有录制材料。工具把完整 material 复制进新的 recording
   package，并把该 package 设为 current recording。
@@ -250,11 +250,9 @@ execution overlay 中产生的宿主状态不会自动提升为新的 material�
 
 ## Case 与 agent type 配置
 
-官方 case 声明用户故事、case、输入、预期和 agent binding。
-case 声明身份、输入顺序、`category` 和 `tier`。provider binding 声明
-`live-selected-path`、`planned` 或 `unsupported`。SDK 准入只由 `tier=admission`
-确定。`required` 只用于兼容材料库索引中的历史元数据。人工构造的验证输入不能替代真实使用流程。
+[SDK 共同验收](../../acceptance/validation-cases.md#行为目录与发布准入)定义行为、变体和发布清单。带具名变体的 case 需要精确选择其中一项。历史数字 ID 只有一个后继项时可解析。有多个后继项时，返回可选的完整选择器。按冻结材料路径重放继续使用 `--recording`。
 
+provider 绑定声明公开路径、原生差异、连接、支持状态与原因。支持状态为 `live-selected-path`、`planned` 或 `unsupported`。旅程和主归属仅用于查询。移动主归属不改变 case 键、变体、材料身份或哈希。历史 `tier` 用于旧门禁，`required` 用于旧材料索引。
 `--agent antigravity|codex|claude|pi` 在 source 能唯一确定时可省略：plan 从自身声明推断，
 recording 从 manifest 推断，case 只有在只有一个可用 binding 时才自动选择；存在
 多个 binding 时必须显式给出 `--agent`。显式值与推断值不一致时 prepare 失败。

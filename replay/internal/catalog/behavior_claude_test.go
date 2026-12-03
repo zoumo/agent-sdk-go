@@ -36,3 +36,28 @@ func TestClaudeBehaviorReusesIntactInstructionCapture(t *testing.T) {
 		})
 	}
 }
+
+func TestClaudePublishedBindingsPreserveFrozenPlans(t *testing.T) {
+	snapshot, err := lifecycle.EmbeddedBehaviors()
+	require.NoError(t, err)
+	for _, selector := range []string{
+		"history.read-main-messages", "session.resume-with-context",
+		"config.append-system-instruction-at-open", "config.replace-system-instruction-at-resume",
+		"tools.call-external-mcp[stdio]", "tools.call-external-mcp[streamable-http]",
+	} {
+		t.Run(selector, func(t *testing.T) {
+			selected, err := snapshot.Resolve("claude", selector, "")
+			require.NoError(t, err)
+			source, _, err := builtin.Select("claude", selected.LegacyCase)
+			require.NoError(t, err)
+			var plan tool.Object
+			require.NoError(t, json.Unmarshal(source.Plan, &plan))
+
+			reason := tool.Str(tool.Obj(plan["scenario"])["reason"])
+			require.NotContains(t, selected.Binding.Reason, "缺少已验证并采用的官方录制")
+			require.NotEqual(t, selected.Binding.Reason, reason)
+			require.ErrorIs(t, catalog.CheckBehaviorMaterial(data.Scenarios(), selected, plan), catalog.ErrHistoricalBehaviorMaterial)
+			require.NoError(t, catalog.CheckBehaviorCandidate(data.Scenarios(), selected, plan, tool.Str(source.Files["material.json"])))
+		})
+	}
+}

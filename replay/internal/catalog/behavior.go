@@ -302,7 +302,7 @@ func bindExecution(
 			effective.BaselineMaterial = &material
 		}
 		if provider == "claude" {
-			reviseClaudeBehaviorBinding(old.ID, slices.Clone(run.PublicPath), &effective)
+			effective.PublicPath = claudeBehaviorPath(old.ID, slices.Clone(run.PublicPath))
 		}
 		run.Bindings[provider] = effective
 	}

@@ -1,9 +1,6 @@
 package catalog
 
-import (
-	"slices"
-	"strings"
-)
+import "slices"
 
 // These Claude captures contain complete executions for the selected
 // behavior. Replay retains the original plan and verifies the selected
@@ -28,7 +25,9 @@ func reuseClaudeBaseline(selected BehaviorSelection, frozen *BehaviorIdentity, d
 		"history.discover-session-metadata",
 		"config.select-effort-at-open",
 		"session.close-and-release", "session.stop-core",
-		"config.append-system-instruction-at-open", "config.replace-system-instruction-at-resume":
+		"history.read-main-messages", "session.resume-with-context",
+		"config.append-system-instruction-at-open", "config.replace-system-instruction-at-resume",
+		"tools.call-external-mcp":
 		return true
 	default:
 		return false
@@ -66,12 +65,5 @@ func claudeBehaviorPath(legacy string, defaultPath []string) []string {
 		return []string{"claude.SessionOptions.MCPServers", "claude.Open", "claude.Session.Receive"}
 	default:
 		return defaultPath
-	}
-}
-
-func reviseClaudeBehaviorBinding(legacy string, path []string, binding *BehaviorBinding) {
-	binding.PublicPath = claudeBehaviorPath(legacy, path)
-	if material := binding.BaselineMaterial; material != nil && material.Verification == "passed" && material.Adoption == "admitted" {
-		binding.Reason = strings.TrimSuffix(binding.Reason, " 本 case 缺少已验证并采用的官方录制。")
 	}
 }

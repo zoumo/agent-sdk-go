@@ -1,0 +1,25 @@
+replay/internal/catalog/behavior.go
+  s_aefd4fba4e58a3::t_dc179c8639e3b9 304-306
+replay/internal/catalog/behavior_claude.go
+  s_aefd4fba4e58a3::t_54f405de2f41c7 3-7,44-47,61-64,71-77
+replay/internal/official/behavior_claude.go
+  s_aefd4fba4e58a3::t_a22a9eae62f5a5 123
+tests/simulation/behavior_claude.go
+  s_aefd4fba4e58a3::t_c1405563d51f18 21-30,89,280,289,292-295,548,550,569,574,577-593,599-600,603,608,617,622,641
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "76c69fbe17ee2149ea95166a86aac4e112e78774",
+  "prompts": {},
+  "sessions": {
+    "s_aefd4fba4e58a3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23b6f-5243-7df2-ac35-530eaac6e0fd",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

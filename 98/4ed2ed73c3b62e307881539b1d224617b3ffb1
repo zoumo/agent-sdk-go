@@ -1,0 +1,757 @@
+replay/data/codex/SDK-US-008/SDK-CASE-035/54af48c697d6e6777d71ffde/history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-41-07-01a23c91-0751-7642-82a1-8add6d799d8d.jsonl
+  s_bef17f9902ea3a::t_da954f76962405 1-33
+replay/data/codex/SDK-US-006/SDK-CASE-023/2fb1bc0fe1cd9f6d2129d3a0/official-origin.json
+  s_bef17f9902ea3a::t_da954f76962405 1-12
+replay/data/codex/SDK-US-006/SDK-CASE-022/7e39e10fb0a62a85233dd40b/raw/raw.jsonl
+  s_bef17f9902ea3a::t_56a0aec181dc61 1-51
+replay/data/codex/SDK-US-003/SDK-CASE-040/c6871d6d997678fb472287f9/raw/manifest.json
+  s_bef17f9902ea3a::t_804a341f15c7bc 1-36
+replay/data/codex/SDK-US-006/SDK-CASE-029/ad3fd36fe95e82a73a1f3463/material.json
+  s_bef17f9902ea3a::t_da954f76962405 1-16
+replay/data/codex/SDK-US-006/SDK-CASE-022/7e39e10fb0a62a85233dd40b/raw/manifest.json
+  s_bef17f9902ea3a::t_56a0aec181dc61 1-32
+replay/data/codex/SDK-US-008/SDK-CASE-036/6d0779f8b33e736b01b85068/material.json
+  s_bef17f9902ea3a::t_da954f76962405 1-16
+replay/data/codex/SDK-US-006/SDK-CASE-029/ad3fd36fe95e82a73a1f3463/report.json
+  s_bef17f9902ea3a::t_da954f76962405 1-11
+replay/data/codex/SDK-US-006/SDK-CASE-029/ad3fd36fe95e82a73a1f3463/official-origin.json
+  s_bef17f9902ea3a::t_da954f76962405 1-12
+replay/data/codex/SDK-US-007/SDK-CASE-030/33508745b0a537ff40951c49/raw/manifest.json
+  s_bef17f9902ea3a::t_da954f76962405 1-32
+replay/data/codex/SDK-US-007/SDK-CASE-030/33508745b0a537ff40951c49/material.json
+  s_bef17f9902ea3a::t_da954f76962405 1-16
+replay/data/codex/SDK-US-003/SDK-CASE-039/03bc102b958dc61c3ac0d0d5/material.json
+  s_bef17f9902ea3a::t_da954f76962405 1-16
+replay/data/codex/SDK-US-008/SDK-CASE-035/54af48c697d6e6777d71ffde/origin/probe.json
+  s_bef17f9902ea3a::t_da954f76962405 1-10
+replay/data/codex/SDK-US-006/SDK-CASE-023/2fb1bc0fe1cd9f6d2129d3a0/origin/main.json
+  s_bef17f9902ea3a::t_da954f76962405 1-10
+replay/data/codex/SDK-US-006/SDK-CASE-029/ad3fd36fe95e82a73a1f3463/origin/main.json
+  s_bef17f9902ea3a::t_da954f76962405 1-10
+replay/data/codex/SDK-US-006/SDK-CASE-028/cc81fa383ec1518372482390/material.json
+  s_bef17f9902ea3a::t_da954f76962405 1-16
+replay/data/codex/SDK-US-008/SDK-CASE-035/54af48c697d6e6777d71ffde/material.json
+  s_bef17f9902ea3a::t_da954f76962405 1-17
+replay/data/codex/SDK-US-003/SDK-CASE-039/03bc102b958dc61c3ac0d0d5/raw/transport.json
+  s_bef17f9902ea3a::t_da954f76962405 1-15
+replay/data/index.json
+  s_bef17f9902ea3a::t_a4b599408aedc1 1314,1316-1317,1326
+  s_bef17f9902ea3a::t_56a0aec181dc61 1136,1138-1139,1148,1156,1158-1159,1168
+  s_bef17f9902ea3a::t_da954f76962405 43,45-46,55,63,65-66,75,1176,1178-1179,1188,1234,1236-1237,1246,1254,1256-1257,1266,1274,1276-1277,1286,1354,1356-1357,1366,1374,1376-1377,1386,1394,1396-1397,1406,1432,1434-1435,1444
+  s_bef17f9902ea3a::t_804a341f15c7bc 1452,1454-1455,1464
+  s_bef17f9902ea3a::t_577803406c9510 727,729-730,739,747,749-750,759,776,778-779,788,796,798-799,808,816,818-819,828,836,838-839,848,856,858-859,868,936,938-939,948,956,958-959,968,976,978-979,988,996,998-999,1008,1016,1018-1019,1028,1036,1038-1039,1048,1056,1058-1059,1068,1076,1078-1079,1088,1096,1098-1099,1108,1116,1118-1119,1128,1334,1336-1337,1346,1481,1483-1484,1493,1520,1522-1523,1532
+replay/data/codex/SDK-US-008/SDK-CASE-034/ed098292bf5bded708a7576f/source-plan.json
+  s_bef17f9902ea3a::t_da954f76962405 1-54
+replay/data/codex/SDK-US-006/SDK-CASE-029/ad3fd36fe95e82a73a1f3463/raw/raw.jsonl
+  s_bef17f9902ea3a::t_da954f76962405 1-109
+replay/data/codex/SDK-US-007/SDK-CASE-032/39e93189a566585b72d5fc30/official-origin.json
+  s_bef17f9902ea3a::t_a4b599408aedc1 1-13
+replay/data/codex/SDK-US-006/SDK-CASE-024/9a60144e05ce642152e0b785/source-plan.json
+  s_bef17f9902ea3a::t_da954f76962405 1-58
+replay/data/codex/SDK-US-001/SDK-CASE-037/88b36a9c741f9d232d91b5b2/manifest.json
+  s_bef17f9902ea3a::t_da954f76962405 1-45
+replay/data/codex/SDK-US-006/SDK-CASE-024/9a60144e05ce642152e0b785/report.json
+  s_bef17f9902ea3a::t_da954f76962405 1-11
+replay/data/codex/SDK-US-006/SDK-CASE-022/7e39e10fb0a62a85233dd40b/official-origin.json
+  s_bef17f9902ea3a::t_56a0aec181dc61 1-12
+replay/data/codex/SDK-US-006/SDK-CASE-023/2fb1bc0fe1cd9f6d2129d3a0/raw/transport.json
+  s_bef17f9902ea3a::t_da954f76962405 1-15
+replay/data/codex/SDK-US-008/SDK-CASE-036/6d0779f8b33e736b01b85068/report.json
+  s_bef17f9902ea3a::t_da954f76962405 1-11
+replay/data/codex/SDK-US-008/SDK-CASE-036/6d0779f8b33e736b01b85068/raw/raw.jsonl
+  s_bef17f9902ea3a::t_da954f76962405 1-60
+replay/data/codex/SDK-US-008/SDK-CASE-035/54af48c697d6e6777d71ffde/existing-children/setup.json
+  s_bef17f9902ea3a::t_da954f76962405 1-31
+replay/data/codex/SDK-US-006/SDK-CASE-022/7e39e10fb0a62a85233dd40b/origin/main.json
+  s_bef17f9902ea3a::t_56a0aec181dc61 1-10
+replay/data/codex/SDK-US-006/SDK-CASE-028/cc81fa383ec1518372482390/plan.json
+  s_bef17f9902ea3a::t_da954f76962405 1-77
+replay/data/codex/SDK-US-001/SDK-CASE-038/3faf57dbf910f04189b37205/raw/manifest.json
+  s_bef17f9902ea3a::t_da954f76962405 1-32
+replay/data/codex/SDK-US-007/SDK-CASE-032/39e93189a566585b72d5fc30/plan.json
+  s_bef17f9902ea3a::t_a4b599408aedc1 1-81
+replay/data/codex/SDK-US-008/SDK-CASE-035/54af48c697d6e6777d71ffde/source-plan.json
+  s_bef17f9902ea3a::t_da954f76962405 1-51
+replay/data/codex/SDK-US-003/SDK-CASE-039/03bc102b958dc61c3ac0d0d5/official-origin.json
+  s_bef17f9902ea3a::t_da954f76962405 1-12
+replay/data/codex/SDK-US-001/SDK-CASE-038/3faf57dbf910f04189b37205/material.json
+  s_bef17f9902ea3a::t_da954f76962405 1-16
+replay/data/codex/SDK-US-008/SDK-CASE-035/54af48c697d6e6777d71ffde/history/seed/config/sessions/2026/12/03/rollout-2026-12-03T23-41-07-01a23c91-0751-7642-82a1-8add6d799d8d.jsonl
+  s_bef17f9902ea3a::t_da954f76962405 1-32
+replay/data/codex/SDK-US-001/SDK-CASE-037/88b36a9c741f9d232d91b5b2/source-plan.json
+  s_bef17f9902ea3a::t_da954f76962405 1-59
+replay/data/codex/SDK-US-008/SDK-CASE-035/54af48c697d6e6777d71ffde/official-origin.json
+  s_bef17f9902ea3a::t_da954f76962405 1-13
+replay/data/codex/SDK-US-007/SDK-CASE-030/33508745b0a537ff40951c49/official-origin.json
+  s_bef17f9902ea3a::t_da954f76962405 1-12
+replay/data/codex/SDK-US-006/SDK-CASE-028/cc81fa383ec1518372482390/raw/manifest.json
+  s_bef17f9902ea3a::t_da954f76962405 1-32
+replay/data/codex/SDK-US-008/SDK-CASE-036/6d0779f8b33e736b01b85068/raw/transport.json
+  s_bef17f9902ea3a::t_da954f76962405 1-15
+replay/data/codex/SDK-US-006/SDK-CASE-024/9a60144e05ce642152e0b785/origin/main.json
+  s_bef17f9902ea3a::t_da954f76962405 1-10
+replay/data/codex/SDK-US-001/SDK-CASE-038/3faf57dbf910f04189b37205/origin/main.json
+  s_bef17f9902ea3a::t_da954f76962405 1-10
+replay/data/codex/SDK-US-001/SDK-CASE-038/3faf57dbf910f04189b37205/official-origin.json
+  s_bef17f9902ea3a::t_da954f76962405 1-12
+replay/data/codex/SDK-US-003/SDK-CASE-039/03bc102b958dc61c3ac0d0d5/origin/main.json
+  s_bef17f9902ea3a::t_da954f76962405 1-10
+replay/data/codex/SDK-US-008/SDK-CASE-034/ed098292bf5bded708a7576f/origin/main.json
+  s_bef17f9902ea3a::t_da954f76962405 1-10
+replay/data/codex/SDK-US-003/SDK-CASE-039/03bc102b958dc61c3ac0d0d5/source-plan.json
+  s_bef17f9902ea3a::t_da954f76962405 1-55
+replay/data/codex/SDK-US-008/SDK-CASE-034/ed098292bf5bded708a7576f/history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-41-19-01a23c91-36ba-7fa1-a2eb-ae970f1a7b7f.jsonl
+  s_bef17f9902ea3a::t_da954f76962405 1-16
+replay/data/codex/SDK-US-007/SDK-CASE-030/33508745b0a537ff40951c49/report.json
+  s_bef17f9902ea3a::t_da954f76962405 1-11
+replay/data/codex/SDK-US-001/SDK-CASE-037/88b36a9c741f9d232d91b5b2/raw/raw.jsonl
+  s_bef17f9902ea3a::t_da954f76962405 1-81
+replay/data/codex/SDK-US-007/SDK-CASE-032/39e93189a566585b72d5fc30/source-plan.json
+  s_bef17f9902ea3a::t_a4b599408aedc1 1-54
+replay/data/codex/SDK-US-001/SDK-CASE-038/3faf57dbf910f04189b37205/source-plan.json
+  s_bef17f9902ea3a::t_da954f76962405 1-59
+replay/data/codex/SDK-US-001/SDK-CASE-037/88b36a9c741f9d232d91b5b2/origin/main.json
+  s_bef17f9902ea3a::t_da954f76962405 1-10
+replay/data/codex/SDK-US-006/SDK-CASE-024/9a60144e05ce642152e0b785/raw/stderr.raw
+  s_bef17f9902ea3a::t_da954f76962405 1
+replay/data/codex/SDK-US-006/SDK-CASE-023/2fb1bc0fe1cd9f6d2129d3a0/plan.json
+  s_bef17f9902ea3a::t_da954f76962405 1-78
+replay/data/codex/SDK-US-006/SDK-CASE-022/7e39e10fb0a62a85233dd40b/manifest.json
+  s_bef17f9902ea3a::t_56a0aec181dc61 1-45
+replay/data/codex/SDK-US-001/SDK-CASE-037/88b36a9c741f9d232d91b5b2/report.json
+  s_bef17f9902ea3a::t_da954f76962405 1-11
+replay/data/codex/SDK-US-003/SDK-CASE-040/c6871d6d997678fb472287f9/material.json
+  s_bef17f9902ea3a::t_804a341f15c7bc 1-16
+replay/data/codex/SDK-US-001/SDK-CASE-038/3faf57dbf910f04189b37205/raw/transport.json
+  s_bef17f9902ea3a::t_da954f76962405 1-15
+replay/data/codex/SDK-US-006/SDK-CASE-022/7e39e10fb0a62a85233dd40b/raw/transport.json
+  s_bef17f9902ea3a::t_56a0aec181dc61 1-15
+replay/data/codex/SDK-US-008/SDK-CASE-035/54af48c697d6e6777d71ffde/raw/manifest.json
+  s_bef17f9902ea3a::t_da954f76962405 1-36
+replay/data/codex/SDK-US-001/SDK-CASE-037/88b36a9c741f9d232d91b5b2/plan.json
+  s_bef17f9902ea3a::t_da954f76962405 1-77
+replay/data/codex/SDK-US-007/SDK-CASE-032/39e93189a566585b72d5fc30/raw/manifest.json
+  s_bef17f9902ea3a::t_a4b599408aedc1 1-22
+replay/data/codex/SDK-US-008/SDK-CASE-035/54af48c697d6e6777d71ffde/remote-probe/raw/manifest.json
+  s_bef17f9902ea3a::t_da954f76962405 1-36
+replay/data/codex/SDK-US-007/SDK-CASE-032/39e93189a566585b72d5fc30/report.json
+  s_bef17f9902ea3a::t_a4b599408aedc1 1-14
+replay/data/codex/SDK-US-007/SDK-CASE-032/39e93189a566585b72d5fc30/raw/transport.json
+  s_bef17f9902ea3a::t_a4b599408aedc1 1-17
+replay/data/codex/SDK-US-007/SDK-CASE-032/39e93189a566585b72d5fc30/remote-probe/raw/transport.json
+  s_bef17f9902ea3a::t_a4b599408aedc1 1-17
+replay/data/codex/SDK-US-007/SDK-CASE-032/39e93189a566585b72d5fc30/remote-probe/raw/manifest.json
+  s_bef17f9902ea3a::t_a4b599408aedc1 1-23
+replay/data/codex/SDK-US-006/SDK-CASE-024/9a60144e05ce642152e0b785/material.json
+  s_bef17f9902ea3a::t_da954f76962405 1-16
+replay/data/codex/SDK-US-007/SDK-CASE-032/39e93189a566585b72d5fc30/origin/probe.json
+  s_bef17f9902ea3a::t_a4b599408aedc1 1-10
+replay/data/codex/SDK-US-008/SDK-CASE-036/6d0779f8b33e736b01b85068/history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-41-18-01a23c91-3170-79b2-b5c4-ddbbcc59c0fc.jsonl
+  s_bef17f9902ea3a::t_da954f76962405 1-25
+replay/data/codex/SDK-US-008/SDK-CASE-034/ed098292bf5bded708a7576f/manifest.json
+  s_bef17f9902ea3a::t_da954f76962405 1-51
+replay/data/codex/SDK-US-008/SDK-CASE-036/6d0779f8b33e736b01b85068/plan.json
+  s_bef17f9902ea3a::t_da954f76962405 1-85
+replay/data/codex/SDK-US-008/SDK-CASE-034/ed098292bf5bded708a7576f/report.json
+  s_bef17f9902ea3a::t_da954f76962405 1-11
+replay/data/codex/SDK-US-007/SDK-CASE-032/39e93189a566585b72d5fc30/remote-probe/raw/raw.jsonl
+  s_bef17f9902ea3a::t_a4b599408aedc1 1-7
+replay/data/codex/SDK-US-006/SDK-CASE-029/ad3fd36fe95e82a73a1f3463/source-plan.json
+  s_bef17f9902ea3a::t_da954f76962405 1-55
+replay/data/codex/SDK-US-006/SDK-CASE-024/9a60144e05ce642152e0b785/raw/manifest.json
+  s_bef17f9902ea3a::t_da954f76962405 1-32
+replay/data/codex/SDK-US-003/SDK-CASE-040/c6871d6d997678fb472287f9/report.json
+  s_bef17f9902ea3a::t_804a341f15c7bc 1-11
+replay/data/codex/SDK-US-008/SDK-CASE-034/ed098292bf5bded708a7576f/raw/manifest.json
+  s_bef17f9902ea3a::t_da954f76962405 1-36
+replay/data/codex/SDK-US-008/SDK-CASE-035/54af48c697d6e6777d71ffde/origin/main.json
+  s_bef17f9902ea3a::t_da954f76962405 1-10
+replay/data/codex/SDK-US-006/SDK-CASE-024/9a60144e05ce642152e0b785/official-origin.json
+  s_bef17f9902ea3a::t_da954f76962405 1-12
+replay/data/codex/SDK-US-006/SDK-CASE-028/cc81fa383ec1518372482390/manifest.json
+  s_bef17f9902ea3a::t_da954f76962405 1-45
+replay/data/codex/SDK-US-008/SDK-CASE-036/6d0779f8b33e736b01b85068/raw/manifest.json
+  s_bef17f9902ea3a::t_da954f76962405 1-32
+replay/data/codex/SDK-US-008/SDK-CASE-035/54af48c697d6e6777d71ffde/remote-probe/raw/raw.jsonl
+  s_bef17f9902ea3a::t_da954f76962405 1-16
+replay/data/codex/SDK-US-006/SDK-CASE-024/9a60144e05ce642152e0b785/plan.json
+  s_bef17f9902ea3a::t_da954f76962405 1-76
+replay/data/codex/SDK-US-008/SDK-CASE-035/54af48c697d6e6777d71ffde/remote-probe/raw/transport.json
+  s_bef17f9902ea3a::t_da954f76962405 1-15
+replay/data/codex/SDK-US-008/SDK-CASE-036/6d0779f8b33e736b01b85068/official-origin.json
+  s_bef17f9902ea3a::t_da954f76962405 1-12
+replay/data/codex/SDK-US-008/SDK-CASE-035/54af48c697d6e6777d71ffde/raw/raw.jsonl
+  s_bef17f9902ea3a::t_da954f76962405 1-93
+replay/data/codex/SDK-US-006/SDK-CASE-029/ad3fd36fe95e82a73a1f3463/history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-41-14-01a23c91-222b-7b22-90ca-5509fcb8402d.jsonl
+  s_bef17f9902ea3a::t_da954f76962405 1-16
+replay/data/codex/SDK-US-001/SDK-CASE-038/3faf57dbf910f04189b37205/plan.json
+  s_bef17f9902ea3a::t_da954f76962405 1-77
+replay/data/codex/SDK-US-007/SDK-CASE-030/33508745b0a537ff40951c49/raw/raw.jsonl
+  s_bef17f9902ea3a::t_da954f76962405 1-28
+replay/data/codex/SDK-US-003/SDK-CASE-039/03bc102b958dc61c3ac0d0d5/manifest.json
+  s_bef17f9902ea3a::t_da954f76962405 1-45
+replay/data/codex/SDK-US-006/SDK-CASE-023/2fb1bc0fe1cd9f6d2129d3a0/raw/manifest.json
+  s_bef17f9902ea3a::t_da954f76962405 1-32
+replay/data/codex/SDK-US-003/SDK-CASE-040/c6871d6d997678fb472287f9/source-plan.json
+  s_bef17f9902ea3a::t_804a341f15c7bc 1-55
+replay/data/codex/SDK-US-008/SDK-CASE-035/54af48c697d6e6777d71ffde/report.json
+  s_bef17f9902ea3a::t_da954f76962405 1-11
+replay/data/codex/SDK-US-003/SDK-CASE-039/03bc102b958dc61c3ac0d0d5/plan.json
+  s_bef17f9902ea3a::t_da954f76962405 1-73
+replay/data/codex/SDK-US-003/SDK-CASE-040/c6871d6d997678fb472287f9/plan.json
+  s_bef17f9902ea3a::t_804a341f15c7bc 1-77
+replay/data/codex/SDK-US-006/SDK-CASE-023/2fb1bc0fe1cd9f6d2129d3a0/source-plan.json
+  s_bef17f9902ea3a::t_da954f76962405 1-60
+replay/data/codex/SDK-US-003/SDK-CASE-040/c6871d6d997678fb472287f9/raw/raw.jsonl
+  s_bef17f9902ea3a::t_804a341f15c7bc 1-145
+replay/data/codex/SDK-US-006/SDK-CASE-028/cc81fa383ec1518372482390/raw/raw.jsonl
+  s_bef17f9902ea3a::t_da954f76962405 1-84
+replay/data/codex/SDK-US-006/SDK-CASE-023/2fb1bc0fe1cd9f6d2129d3a0/manifest.json
+  s_bef17f9902ea3a::t_da954f76962405 1-45
+replay/data/codex/SDK-US-006/SDK-CASE-028/cc81fa383ec1518372482390/report.json
+  s_bef17f9902ea3a::t_da954f76962405 1-11
+replay/data/codex/SDK-US-006/SDK-CASE-022/7e39e10fb0a62a85233dd40b/material.json
+  s_bef17f9902ea3a::t_56a0aec181dc61 1-16
+replay/data/codex/SDK-US-008/SDK-CASE-036/6d0779f8b33e736b01b85068/source-plan.json
+  s_bef17f9902ea3a::t_da954f76962405 1-58
+replay/data/codex/SDK-US-008/SDK-CASE-035/54af48c697d6e6777d71ffde/plan.json
+  s_bef17f9902ea3a::t_da954f76962405 1-123
+replay/data/codex/SDK-US-007/SDK-CASE-030/33508745b0a537ff40951c49/source-plan.json
+  s_bef17f9902ea3a::t_da954f76962405 1-54
+replay/data/codex/SDK-US-001/SDK-CASE-038/3faf57dbf910f04189b37205/manifest.json
+  s_bef17f9902ea3a::t_da954f76962405 1-45
+replay/data/codex/SDK-US-006/SDK-CASE-024/9a60144e05ce642152e0b785/raw/raw.jsonl
+  s_bef17f9902ea3a::t_da954f76962405 1-96
+replay/data/codex/SDK-US-008/SDK-CASE-035/54af48c697d6e6777d71ffde/raw/transport.json
+  s_bef17f9902ea3a::t_da954f76962405 1-15
+replay/data/codex/SDK-US-003/SDK-CASE-040/c6871d6d997678fb472287f9/manifest.json
+  s_bef17f9902ea3a::t_804a341f15c7bc 1-49
+replay/data/codex/SDK-US-001/SDK-CASE-037/88b36a9c741f9d232d91b5b2/raw/manifest.json
+  s_bef17f9902ea3a::t_da954f76962405 1-32
+replay/data/codex/SDK-US-001/SDK-CASE-037/88b36a9c741f9d232d91b5b2/raw/transport.json
+  s_bef17f9902ea3a::t_da954f76962405 1-15
+replay/data/codex/SDK-US-006/SDK-CASE-029/ad3fd36fe95e82a73a1f3463/raw/manifest.json
+  s_bef17f9902ea3a::t_da954f76962405 1-36
+replay/data/codex/SDK-US-006/SDK-CASE-023/2fb1bc0fe1cd9f6d2129d3a0/raw/raw.jsonl
+  s_bef17f9902ea3a::t_da954f76962405 1-84
+replay/data/codex/SDK-US-007/SDK-CASE-032/39e93189a566585b72d5fc30/material.json
+  s_bef17f9902ea3a::t_a4b599408aedc1 1-17
+replay/data/codex/SDK-US-001/SDK-CASE-037/88b36a9c741f9d232d91b5b2/material.json
+  s_bef17f9902ea3a::t_da954f76962405 1-16
+replay/data/codex/SDK-US-001/SDK-CASE-038/3faf57dbf910f04189b37205/raw/raw.jsonl
+  s_bef17f9902ea3a::t_da954f76962405 1-138
+replay/data/codex/SDK-US-007/SDK-CASE-032/39e93189a566585b72d5fc30/origin/main.json
+  s_bef17f9902ea3a::t_a4b599408aedc1 1-10
+replay/data/codex/SDK-US-003/SDK-CASE-039/03bc102b958dc61c3ac0d0d5/raw/manifest.json
+  s_bef17f9902ea3a::t_da954f76962405 1-32
+replay/data/codex/SDK-US-007/SDK-CASE-032/39e93189a566585b72d5fc30/history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-52-08-01a23c9b-1f1a-7ec1-a6a7-80815d83cce7.jsonl
+  s_bef17f9902ea3a::t_a4b599408aedc1 1-16
+replay/data/codex/SDK-US-006/SDK-CASE-028/cc81fa383ec1518372482390/source-plan.json
+  s_bef17f9902ea3a::t_da954f76962405 1-59
+replay/data/codex/SDK-US-006/SDK-CASE-024/9a60144e05ce642152e0b785/raw/transport.json
+  s_bef17f9902ea3a::t_da954f76962405 1-15
+replay/data/codex/SDK-US-003/SDK-CASE-040/c6871d6d997678fb472287f9/raw/transport.json
+  s_bef17f9902ea3a::t_804a341f15c7bc 1-15
+replay/data/codex/SDK-US-008/SDK-CASE-034/ed098292bf5bded708a7576f/raw/raw.jsonl
+  s_bef17f9902ea3a::t_da954f76962405 1-89
+replay/data/codex/SDK-US-008/SDK-CASE-034/ed098292bf5bded708a7576f/history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-41-06-01a23c91-0397-70c3-9834-29d4cafccdca.jsonl
+  s_bef17f9902ea3a::t_da954f76962405 1-34
+replay/data/codex/SDK-US-003/SDK-CASE-039/03bc102b958dc61c3ac0d0d5/raw/raw.jsonl
+  s_bef17f9902ea3a::t_da954f76962405 1-78
+replay/data/codex/SDK-US-007/SDK-CASE-030/33508745b0a537ff40951c49/raw/transport.json
+  s_bef17f9902ea3a::t_da954f76962405 1-15
+replay/data/codex/SDK-US-006/SDK-CASE-028/cc81fa383ec1518372482390/official-origin.json
+  s_bef17f9902ea3a::t_da954f76962405 1-12
+replay/data/codex/SDK-US-008/SDK-CASE-034/ed098292bf5bded708a7576f/raw/transport.json
+  s_bef17f9902ea3a::t_da954f76962405 1-15
+replay/data/codex/SDK-US-008/SDK-CASE-036/6d0779f8b33e736b01b85068/origin/main.json
+  s_bef17f9902ea3a::t_da954f76962405 1-10
+replay/data/codex/SDK-US-008/SDK-CASE-034/ed098292bf5bded708a7576f/official-origin.json
+  s_bef17f9902ea3a::t_da954f76962405 1-12
+replay/data/codex/SDK-US-006/SDK-CASE-022/7e39e10fb0a62a85233dd40b/plan.json
+  s_bef17f9902ea3a::t_56a0aec181dc61 1-82
+replay/data/codex/SDK-US-003/SDK-CASE-040/c6871d6d997678fb472287f9/official-origin.json
+  s_bef17f9902ea3a::t_804a341f15c7bc 1-12
+replay/data/codex/SDK-US-006/SDK-CASE-029/ad3fd36fe95e82a73a1f3463/raw/transport.json
+  s_bef17f9902ea3a::t_da954f76962405 1-15
+replay/data/codex/SDK-US-003/SDK-CASE-039/03bc102b958dc61c3ac0d0d5/report.json
+  s_bef17f9902ea3a::t_da954f76962405 1-11
+replay/data/codex/SDK-US-001/SDK-CASE-037/88b36a9c741f9d232d91b5b2/official-origin.json
+  s_bef17f9902ea3a::t_da954f76962405 1-12
+replay/data/codex/SDK-US-007/SDK-CASE-030/33508745b0a537ff40951c49/origin/main.json
+  s_bef17f9902ea3a::t_da954f76962405 1-10
+replay/data/codex/SDK-US-006/SDK-CASE-029/ad3fd36fe95e82a73a1f3463/plan.json
+  s_bef17f9902ea3a::t_da954f76962405 1-96
+replay/data/codex/SDK-US-008/SDK-CASE-034/ed098292bf5bded708a7576f/material.json
+  s_bef17f9902ea3a::t_da954f76962405 1-16
+replay/data/codex/SDK-US-006/SDK-CASE-023/2fb1bc0fe1cd9f6d2129d3a0/report.json
+  s_bef17f9902ea3a::t_da954f76962405 1-11
+replay/data/codex/SDK-US-006/SDK-CASE-022/7e39e10fb0a62a85233dd40b/report.json
+  s_bef17f9902ea3a::t_56a0aec181dc61 1-11
+replay/data/codex/SDK-US-006/SDK-CASE-029/ad3fd36fe95e82a73a1f3463/history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-41-01-01a23c90-f168-7732-86df-8fa4a2b43d34.jsonl
+  s_bef17f9902ea3a::t_da954f76962405 1-34
+replay/data/codex/SDK-US-007/SDK-CASE-032/39e93189a566585b72d5fc30/raw/raw.jsonl
+  s_bef17f9902ea3a::t_a4b599408aedc1 1-30
+replay/data/codex/SDK-US-008/SDK-CASE-035/54af48c697d6e6777d71ffde/history/seed/config/sessions/2026/12/03/rollout-2026-12-03T23-41-19-01a23c91-3670-7880-a62d-4b0aab8d8b45.jsonl
+  s_bef17f9902ea3a::t_da954f76962405 1-16
+replay/data/codex/SDK-US-006/SDK-CASE-024/9a60144e05ce642152e0b785/manifest.json
+  s_bef17f9902ea3a::t_da954f76962405 1-45
+replay/data/codex/SDK-US-003/SDK-CASE-040/c6871d6d997678fb472287f9/origin/main.json
+  s_bef17f9902ea3a::t_804a341f15c7bc 1-10
+replay/data/codex/SDK-US-008/SDK-CASE-034/ed098292bf5bded708a7576f/plan.json
+  s_bef17f9902ea3a::t_da954f76962405 1-95
+replay/data/codex/SDK-US-006/SDK-CASE-023/2fb1bc0fe1cd9f6d2129d3a0/material.json
+  s_bef17f9902ea3a::t_da954f76962405 1-16
+replay/data/codex/SDK-US-001/SDK-CASE-038/3faf57dbf910f04189b37205/report.json
+  s_bef17f9902ea3a::t_da954f76962405 1-11
+replay/data/codex/SDK-US-007/SDK-CASE-030/33508745b0a537ff40951c49/manifest.json
+  s_bef17f9902ea3a::t_da954f76962405 1-45
+replay/data/codex/SDK-US-008/SDK-CASE-035/54af48c697d6e6777d71ffde/existing-children/observation.json
+  s_bef17f9902ea3a::t_da954f76962405 1-6
+replay/data/codex/SDK-US-006/SDK-CASE-028/cc81fa383ec1518372482390/origin/main.json
+  s_bef17f9902ea3a::t_da954f76962405 1-10
+replay/data/codex/SDK-US-008/SDK-CASE-035/54af48c697d6e6777d71ffde/manifest.json
+  s_bef17f9902ea3a::t_da954f76962405 1-59
+replay/data/codex/SDK-US-007/SDK-CASE-030/33508745b0a537ff40951c49/plan.json
+  s_bef17f9902ea3a::t_da954f76962405 1-72
+replay/data/codex/SDK-US-006/SDK-CASE-028/cc81fa383ec1518372482390/raw/transport.json
+  s_bef17f9902ea3a::t_da954f76962405 1-15
+replay/data/codex/SDK-US-006/SDK-CASE-029/ad3fd36fe95e82a73a1f3463/manifest.json
+  s_bef17f9902ea3a::t_da954f76962405 1-51
+replay/data/codex/SDK-US-007/SDK-CASE-032/39e93189a566585b72d5fc30/manifest.json
+  s_bef17f9902ea3a::t_a4b599408aedc1 1-41
+replay/data/codex/SDK-US-008/SDK-CASE-036/6d0779f8b33e736b01b85068/manifest.json
+  s_bef17f9902ea3a::t_da954f76962405 1-46
+replay/data/codex/SDK-US-006/SDK-CASE-022/7e39e10fb0a62a85233dd40b/source-plan.json
+  s_bef17f9902ea3a::t_56a0aec181dc61 1-64
+replay/data/codex/SDK-US-001/SDK-CASE-001/73cfc7e2365bb9b880dd256f/manifest.json
+  s_bef17f9902ea3a::t_0225e30a26c9bb 1-45
+replay/data/codex/SDK-US-001/SDK-CASE-001/73cfc7e2365bb9b880dd256f/material.json
+  s_bef17f9902ea3a::t_1f3d44377971e4 1-16
+replay/data/codex/SDK-US-001/SDK-CASE-001/73cfc7e2365bb9b880dd256f/official-origin.json
+  s_bef17f9902ea3a::t_4a18173a3c5fc1 1-12
+replay/data/codex/SDK-US-001/SDK-CASE-001/73cfc7e2365bb9b880dd256f/origin/main.json
+  s_bef17f9902ea3a::t_870db8a2d8e189 1-10
+replay/data/codex/SDK-US-001/SDK-CASE-001/73cfc7e2365bb9b880dd256f/plan.json
+  s_bef17f9902ea3a::t_7767156b32b23f 1-76
+replay/data/codex/SDK-US-001/SDK-CASE-001/73cfc7e2365bb9b880dd256f/raw/manifest.json
+  s_bef17f9902ea3a::t_f9e7b6154c665d 1-32
+replay/data/codex/SDK-US-001/SDK-CASE-001/73cfc7e2365bb9b880dd256f/raw/raw.jsonl
+  s_bef17f9902ea3a::t_ba47f8e34f7abf 1-45
+replay/data/codex/SDK-US-001/SDK-CASE-001/73cfc7e2365bb9b880dd256f/raw/transport.json
+  s_bef17f9902ea3a::t_00751c709d9a11 1-15
+replay/data/codex/SDK-US-001/SDK-CASE-001/73cfc7e2365bb9b880dd256f/report.json
+  s_bef17f9902ea3a::t_5be5621b1f45f8 1-11
+replay/data/codex/SDK-US-001/SDK-CASE-001/73cfc7e2365bb9b880dd256f/source-plan.json
+  s_bef17f9902ea3a::t_94fd667109d8b9 1-58
+replay/data/codex/SDK-US-001/SDK-CASE-002/f756775e461f67536c3a6f18/manifest.json
+  s_bef17f9902ea3a::t_730dabb31e2085 1-45
+replay/data/codex/SDK-US-001/SDK-CASE-002/f756775e461f67536c3a6f18/material.json
+  s_bef17f9902ea3a::t_3a2e4361e46243 1-16
+replay/data/codex/SDK-US-001/SDK-CASE-002/f756775e461f67536c3a6f18/official-origin.json
+  s_bef17f9902ea3a::t_c231cb8c1822e5 1-12
+replay/data/codex/SDK-US-001/SDK-CASE-002/f756775e461f67536c3a6f18/origin/main.json
+  s_bef17f9902ea3a::t_55de8279c1352e 1-10
+replay/data/codex/SDK-US-001/SDK-CASE-002/f756775e461f67536c3a6f18/plan.json
+  s_bef17f9902ea3a::t_3678505057d687 1-75
+replay/data/codex/SDK-US-001/SDK-CASE-002/f756775e461f67536c3a6f18/raw/manifest.json
+  s_bef17f9902ea3a::t_a6afb3042ac35b 1-32
+replay/data/codex/SDK-US-001/SDK-CASE-002/f756775e461f67536c3a6f18/raw/raw.jsonl
+  s_bef17f9902ea3a::t_991dee698fd5d0 1-29
+replay/data/codex/SDK-US-001/SDK-CASE-002/f756775e461f67536c3a6f18/raw/transport.json
+  s_bef17f9902ea3a::t_2aa790b6c61bc6 1-15
+replay/data/codex/SDK-US-001/SDK-CASE-002/f756775e461f67536c3a6f18/report.json
+  s_bef17f9902ea3a::t_fe2715430d9cc0 1-11
+replay/data/codex/SDK-US-001/SDK-CASE-002/f756775e461f67536c3a6f18/source-plan.json
+  s_bef17f9902ea3a::t_8cf55cbf491b99 1-57
+replay/data/codex/SDK-US-001/SDK-CASE-004/2fd5d7691069981aadccd27b/manifest.json
+  s_bef17f9902ea3a::t_8af3fbe134375f 1-45
+replay/data/codex/SDK-US-001/SDK-CASE-004/2fd5d7691069981aadccd27b/material.json
+  s_bef17f9902ea3a::t_a83c105e2aa3dc 1-16
+replay/data/codex/SDK-US-001/SDK-CASE-004/2fd5d7691069981aadccd27b/official-origin.json
+  s_bef17f9902ea3a::t_52fae52e7968bf 1-12
+replay/data/codex/SDK-US-001/SDK-CASE-004/2fd5d7691069981aadccd27b/origin/main.json
+  s_bef17f9902ea3a::t_f13d82c1d28ee1 1-10
+replay/data/codex/SDK-US-001/SDK-CASE-004/2fd5d7691069981aadccd27b/plan.json
+  s_bef17f9902ea3a::t_9513cb3840db1b 1-75
+replay/data/codex/SDK-US-001/SDK-CASE-004/2fd5d7691069981aadccd27b/raw/manifest.json
+  s_bef17f9902ea3a::t_2a6cf9027a9d7b 1-32
+replay/data/codex/SDK-US-001/SDK-CASE-004/2fd5d7691069981aadccd27b/raw/raw.jsonl
+  s_bef17f9902ea3a::t_04f37186ee7094 1-45
+replay/data/codex/SDK-US-001/SDK-CASE-004/2fd5d7691069981aadccd27b/raw/transport.json
+  s_bef17f9902ea3a::t_cabb7a0b89eb54 1-15
+replay/data/codex/SDK-US-001/SDK-CASE-004/2fd5d7691069981aadccd27b/report.json
+  s_bef17f9902ea3a::t_f47c6de52b996e 1-11
+replay/data/codex/SDK-US-001/SDK-CASE-004/2fd5d7691069981aadccd27b/source-plan.json
+  s_bef17f9902ea3a::t_7e60ee0be03169 1-57
+replay/data/codex/SDK-US-001/SDK-CASE-005/8df20446aba02ad430094b85/manifest.json
+  s_bef17f9902ea3a::t_3062c35aac28b3 1-45
+replay/data/codex/SDK-US-001/SDK-CASE-005/8df20446aba02ad430094b85/material.json
+  s_bef17f9902ea3a::t_8dafe6974e7c6b 1-16
+replay/data/codex/SDK-US-001/SDK-CASE-005/8df20446aba02ad430094b85/official-origin.json
+  s_bef17f9902ea3a::t_bb191273e16e66 1-12
+replay/data/codex/SDK-US-001/SDK-CASE-005/8df20446aba02ad430094b85/origin/main.json
+  s_bef17f9902ea3a::t_e7d20f4ba34206 1-10
+replay/data/codex/SDK-US-001/SDK-CASE-005/8df20446aba02ad430094b85/plan.json
+  s_bef17f9902ea3a::t_5d1606b94038fb 1-76
+replay/data/codex/SDK-US-001/SDK-CASE-005/8df20446aba02ad430094b85/raw/manifest.json
+  s_bef17f9902ea3a::t_0362d869aa523c 1-32
+replay/data/codex/SDK-US-001/SDK-CASE-005/8df20446aba02ad430094b85/raw/raw.jsonl
+  s_bef17f9902ea3a::t_95a7013ddfe0c0 1-95
+replay/data/codex/SDK-US-001/SDK-CASE-005/8df20446aba02ad430094b85/raw/stderr.raw
+  s_bef17f9902ea3a::t_0085f5e251cad9 1
+replay/data/codex/SDK-US-001/SDK-CASE-005/8df20446aba02ad430094b85/raw/transport.json
+  s_bef17f9902ea3a::t_761e105c6d1f70 1-15
+replay/data/codex/SDK-US-001/SDK-CASE-005/8df20446aba02ad430094b85/report.json
+  s_bef17f9902ea3a::t_19ab53d56c2e05 1-11
+replay/data/codex/SDK-US-001/SDK-CASE-005/8df20446aba02ad430094b85/source-plan.json
+  s_bef17f9902ea3a::t_e15b3e6aa237b5 1-58
+replay/data/codex/SDK-US-002/SDK-CASE-006/60c0af22a3262d75acae7ab5/manifest.json
+  s_bef17f9902ea3a::t_a7d3e20d1f2980 1-45
+replay/data/codex/SDK-US-002/SDK-CASE-006/60c0af22a3262d75acae7ab5/material.json
+  s_bef17f9902ea3a::t_37014109800a31 1-16
+replay/data/codex/SDK-US-002/SDK-CASE-006/60c0af22a3262d75acae7ab5/official-origin.json
+  s_bef17f9902ea3a::t_007e0fe2021465 1-12
+replay/data/codex/SDK-US-002/SDK-CASE-006/60c0af22a3262d75acae7ab5/origin/main.json
+  s_bef17f9902ea3a::t_d4e5fb3604ebef 1-10
+replay/data/codex/SDK-US-002/SDK-CASE-006/60c0af22a3262d75acae7ab5/plan.json
+  s_bef17f9902ea3a::t_1c4fe5e7ef45c6 1-75
+replay/data/codex/SDK-US-002/SDK-CASE-006/60c0af22a3262d75acae7ab5/raw/manifest.json
+  s_bef17f9902ea3a::t_dac09430a7f08b 1-32
+replay/data/codex/SDK-US-002/SDK-CASE-006/60c0af22a3262d75acae7ab5/raw/raw.jsonl
+  s_bef17f9902ea3a::t_f45395c0c6a726 1-87
+replay/data/codex/SDK-US-002/SDK-CASE-006/60c0af22a3262d75acae7ab5/raw/transport.json
+  s_bef17f9902ea3a::t_08d6ef6f86f4b1 1-15
+replay/data/codex/SDK-US-002/SDK-CASE-006/60c0af22a3262d75acae7ab5/report.json
+  s_bef17f9902ea3a::t_14b39c72d8bfb2 1-11
+replay/data/codex/SDK-US-002/SDK-CASE-006/60c0af22a3262d75acae7ab5/source-plan.json
+  s_bef17f9902ea3a::t_cbe9b691970bbc 1-57
+replay/data/codex/SDK-US-002/SDK-CASE-007/0f751b2b2a4be8fa29d971ee/manifest.json
+  s_bef17f9902ea3a::t_180ff10799c9fb 1-45
+replay/data/codex/SDK-US-002/SDK-CASE-007/0f751b2b2a4be8fa29d971ee/material.json
+  s_bef17f9902ea3a::t_ba9e1cc210bafd 1-16
+replay/data/codex/SDK-US-002/SDK-CASE-007/0f751b2b2a4be8fa29d971ee/official-origin.json
+  s_bef17f9902ea3a::t_5187fff2bcd5f5 1-12
+replay/data/codex/SDK-US-002/SDK-CASE-007/0f751b2b2a4be8fa29d971ee/origin/main.json
+  s_bef17f9902ea3a::t_166a00cb586cb6 1-10
+replay/data/codex/SDK-US-002/SDK-CASE-007/0f751b2b2a4be8fa29d971ee/plan.json
+  s_bef17f9902ea3a::t_0d901a13be8a1c 1-76
+replay/data/codex/SDK-US-002/SDK-CASE-007/0f751b2b2a4be8fa29d971ee/raw/manifest.json
+  s_bef17f9902ea3a::t_bf9c1d50f46762 1-32
+replay/data/codex/SDK-US-002/SDK-CASE-007/0f751b2b2a4be8fa29d971ee/raw/raw.jsonl
+  s_bef17f9902ea3a::t_97957ee9ea274f 1-53
+replay/data/codex/SDK-US-002/SDK-CASE-007/0f751b2b2a4be8fa29d971ee/raw/transport.json
+  s_bef17f9902ea3a::t_2c6ae7874e3fd5 1-15
+replay/data/codex/SDK-US-002/SDK-CASE-007/0f751b2b2a4be8fa29d971ee/report.json
+  s_bef17f9902ea3a::t_e39304f97e0ae5 1-11
+replay/data/codex/SDK-US-002/SDK-CASE-007/0f751b2b2a4be8fa29d971ee/source-plan.json
+  s_bef17f9902ea3a::t_1d31a78c26152a 1-58
+replay/data/codex/SDK-US-003/SDK-CASE-008/ab90680ee026c1d3bee15bd4/manifest.json
+  s_bef17f9902ea3a::t_7c1d1105b8289d 1-49
+replay/data/codex/SDK-US-003/SDK-CASE-008/ab90680ee026c1d3bee15bd4/material.json
+  s_bef17f9902ea3a::t_37b9815f8a6182 1-16
+replay/data/codex/SDK-US-003/SDK-CASE-008/ab90680ee026c1d3bee15bd4/official-origin.json
+  s_bef17f9902ea3a::t_13fdd57ed4f432 1-12
+replay/data/codex/SDK-US-003/SDK-CASE-008/ab90680ee026c1d3bee15bd4/origin/main.json
+  s_bef17f9902ea3a::t_bf081fd22ca6c0 1-10
+replay/data/codex/SDK-US-003/SDK-CASE-008/ab90680ee026c1d3bee15bd4/plan.json
+  s_bef17f9902ea3a::t_b16853295cb17e 1-82
+replay/data/codex/SDK-US-003/SDK-CASE-008/ab90680ee026c1d3bee15bd4/raw/manifest.json
+  s_bef17f9902ea3a::t_459fd1b8d92092 1-36
+replay/data/codex/SDK-US-003/SDK-CASE-008/ab90680ee026c1d3bee15bd4/raw/raw.jsonl
+  s_bef17f9902ea3a::t_525e97be103ebc 1-46
+replay/data/codex/SDK-US-003/SDK-CASE-008/ab90680ee026c1d3bee15bd4/raw/stderr.raw
+  s_bef17f9902ea3a::t_7a8417daf02ec5 1
+replay/data/codex/SDK-US-003/SDK-CASE-008/ab90680ee026c1d3bee15bd4/raw/transport.json
+  s_bef17f9902ea3a::t_8bee21d3a24907 1-15
+replay/data/codex/SDK-US-003/SDK-CASE-008/ab90680ee026c1d3bee15bd4/report.json
+  s_bef17f9902ea3a::t_8280fd56e31945 1-11
+replay/data/codex/SDK-US-003/SDK-CASE-008/ab90680ee026c1d3bee15bd4/source-plan.json
+  s_bef17f9902ea3a::t_017ecc049447f1 1-60
+replay/data/codex/SDK-US-003/SDK-CASE-012/05d5041f518b05d1fef8125d/history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-39-46-01a23c8f-cb52-76e2-81fa-1c8c275a769c.jsonl
+  s_bef17f9902ea3a::t_78efdd6ec3fb28 1-23
+replay/data/codex/SDK-US-003/SDK-CASE-012/05d5041f518b05d1fef8125d/manifest.json
+  s_bef17f9902ea3a::t_aded3ed2f29bf3 1-46
+replay/data/codex/SDK-US-003/SDK-CASE-012/05d5041f518b05d1fef8125d/material.json
+  s_bef17f9902ea3a::t_eb4df9675c5b8a 1-16
+replay/data/codex/SDK-US-003/SDK-CASE-012/05d5041f518b05d1fef8125d/official-origin.json
+  s_bef17f9902ea3a::t_24fad6cd5dd955 1-12
+replay/data/codex/SDK-US-003/SDK-CASE-012/05d5041f518b05d1fef8125d/origin/main.json
+  s_bef17f9902ea3a::t_c891aeb15b400c 1-10
+replay/data/codex/SDK-US-003/SDK-CASE-012/05d5041f518b05d1fef8125d/plan.json
+  s_bef17f9902ea3a::t_44798aadae1a89 1-85
+replay/data/codex/SDK-US-003/SDK-CASE-012/05d5041f518b05d1fef8125d/raw/manifest.json
+  s_bef17f9902ea3a::t_2297b7c45efc42 1-32
+replay/data/codex/SDK-US-003/SDK-CASE-012/05d5041f518b05d1fef8125d/raw/raw.jsonl
+  s_bef17f9902ea3a::t_e52563da3d7e14 1-58
+replay/data/codex/SDK-US-003/SDK-CASE-012/05d5041f518b05d1fef8125d/raw/transport.json
+  s_bef17f9902ea3a::t_f4584c1afdde4f 1-15
+replay/data/codex/SDK-US-003/SDK-CASE-012/05d5041f518b05d1fef8125d/report.json
+  s_bef17f9902ea3a::t_edfc9ea138dfee 1-11
+replay/data/codex/SDK-US-003/SDK-CASE-012/05d5041f518b05d1fef8125d/source-plan.json
+  s_bef17f9902ea3a::t_673bb77d513fb4 1-58
+replay/data/codex/SDK-US-003/SDK-CASE-041/50d39665d5a33c7c9020b847/manifest.json
+  s_bef17f9902ea3a::t_77932e04bc39de 1-49
+replay/data/codex/SDK-US-003/SDK-CASE-041/50d39665d5a33c7c9020b847/material.json
+  s_bef17f9902ea3a::t_204d5aa56af4a8 1-16
+replay/data/codex/SDK-US-003/SDK-CASE-041/50d39665d5a33c7c9020b847/official-origin.json
+  s_bef17f9902ea3a::t_ea906ee4fbf538 1-12
+replay/data/codex/SDK-US-003/SDK-CASE-041/50d39665d5a33c7c9020b847/origin/main.json
+  s_bef17f9902ea3a::t_4e8d634e2f04ca 1-10
+replay/data/codex/SDK-US-003/SDK-CASE-041/50d39665d5a33c7c9020b847/plan.json
+  s_bef17f9902ea3a::t_c63470450d2b3d 1-91
+replay/data/codex/SDK-US-003/SDK-CASE-041/50d39665d5a33c7c9020b847/raw/manifest.json
+  s_bef17f9902ea3a::t_6645f92da2fd03 1-36
+replay/data/codex/SDK-US-003/SDK-CASE-041/50d39665d5a33c7c9020b847/raw/raw.jsonl
+  s_bef17f9902ea3a::t_94dca8302719e5 1-184
+replay/data/codex/SDK-US-003/SDK-CASE-041/50d39665d5a33c7c9020b847/raw/transport.json
+  s_bef17f9902ea3a::t_6d16febab17085 1-15
+replay/data/codex/SDK-US-003/SDK-CASE-041/50d39665d5a33c7c9020b847/report.json
+  s_bef17f9902ea3a::t_1dc55f6c40732b 1-11
+replay/data/codex/SDK-US-003/SDK-CASE-041/50d39665d5a33c7c9020b847/source-plan.json
+  s_bef17f9902ea3a::t_f13ec1ce914f69 1-69
+replay/data/codex/SDK-US-004/SDK-CASE-013/c7ab9fd562203511680eb13c/manifest.json
+  s_bef17f9902ea3a::t_9244ed89182ab1 1-45
+replay/data/codex/SDK-US-004/SDK-CASE-013/c7ab9fd562203511680eb13c/material.json
+  s_bef17f9902ea3a::t_d9cd9c75c094cc 1-16
+replay/data/codex/SDK-US-004/SDK-CASE-013/c7ab9fd562203511680eb13c/official-origin.json
+  s_bef17f9902ea3a::t_645dcfe6639c4c 1-12
+replay/data/codex/SDK-US-004/SDK-CASE-013/c7ab9fd562203511680eb13c/origin/main.json
+  s_bef17f9902ea3a::t_1a6abacbc8febb 1-10
+replay/data/codex/SDK-US-004/SDK-CASE-013/c7ab9fd562203511680eb13c/plan.json
+  s_bef17f9902ea3a::t_877dda07a478a7 1-85
+replay/data/codex/SDK-US-004/SDK-CASE-013/c7ab9fd562203511680eb13c/raw/manifest.json
+  s_bef17f9902ea3a::t_3923ebdd1bea9b 1-32
+replay/data/codex/SDK-US-004/SDK-CASE-013/c7ab9fd562203511680eb13c/raw/raw.jsonl
+  s_bef17f9902ea3a::t_273a18a977b4ab 1-45
+replay/data/codex/SDK-US-004/SDK-CASE-013/c7ab9fd562203511680eb13c/raw/transport.json
+  s_bef17f9902ea3a::t_16a67529b5cbf0 1-15
+replay/data/codex/SDK-US-004/SDK-CASE-013/c7ab9fd562203511680eb13c/report.json
+  s_bef17f9902ea3a::t_d5d0bb91006f7f 1-11
+replay/data/codex/SDK-US-004/SDK-CASE-013/c7ab9fd562203511680eb13c/source-plan.json
+  s_bef17f9902ea3a::t_ad9d38e0a47ae2 1-67
+replay/data/codex/SDK-US-004/SDK-CASE-014/e19aeffc1c271d32b4422c11/manifest.json
+  s_bef17f9902ea3a::t_7a5be74a33c1df 1-45
+replay/data/codex/SDK-US-004/SDK-CASE-014/e19aeffc1c271d32b4422c11/material.json
+  s_bef17f9902ea3a::t_927caee54344c5 1-16
+replay/data/codex/SDK-US-004/SDK-CASE-014/e19aeffc1c271d32b4422c11/official-origin.json
+  s_bef17f9902ea3a::t_748d74f89f154c 1-12
+replay/data/codex/SDK-US-004/SDK-CASE-014/e19aeffc1c271d32b4422c11/origin/main.json
+  s_bef17f9902ea3a::t_2a0abc88cc7d25 1-10
+replay/data/codex/SDK-US-004/SDK-CASE-014/e19aeffc1c271d32b4422c11/plan.json
+  s_bef17f9902ea3a::t_94a9106b749ef9 1-82
+replay/data/codex/SDK-US-004/SDK-CASE-014/e19aeffc1c271d32b4422c11/raw/manifest.json
+  s_bef17f9902ea3a::t_d4ee31c093d8e9 1-32
+replay/data/codex/SDK-US-004/SDK-CASE-014/e19aeffc1c271d32b4422c11/raw/raw.jsonl
+  s_bef17f9902ea3a::t_a2a1b5b1e43a9c 1-91
+replay/data/codex/SDK-US-004/SDK-CASE-014/e19aeffc1c271d32b4422c11/raw/transport.json
+  s_bef17f9902ea3a::t_6f808e57d30043 1-15
+replay/data/codex/SDK-US-004/SDK-CASE-014/e19aeffc1c271d32b4422c11/report.json
+  s_bef17f9902ea3a::t_57ddc6636006af 1-11
+replay/data/codex/SDK-US-004/SDK-CASE-014/e19aeffc1c271d32b4422c11/source-plan.json
+  s_bef17f9902ea3a::t_bdc67b37eb579a 1-64
+replay/data/codex/SDK-US-004/SDK-CASE-015/35cceac797810868a0d74056/manifest.json
+  s_bef17f9902ea3a::t_cdb65a2ebb7e9c 1-45
+replay/data/codex/SDK-US-004/SDK-CASE-015/35cceac797810868a0d74056/material.json
+  s_bef17f9902ea3a::t_fa5ea09331911b 1-16
+replay/data/codex/SDK-US-004/SDK-CASE-015/35cceac797810868a0d74056/official-origin.json
+  s_bef17f9902ea3a::t_63456ac97bfea6 1-12
+replay/data/codex/SDK-US-004/SDK-CASE-015/35cceac797810868a0d74056/origin/main.json
+  s_bef17f9902ea3a::t_3f49464ce14394 1-10
+replay/data/codex/SDK-US-004/SDK-CASE-015/35cceac797810868a0d74056/plan.json
+  s_bef17f9902ea3a::t_e16fead2aa4569 1-84
+replay/data/codex/SDK-US-004/SDK-CASE-015/35cceac797810868a0d74056/raw/manifest.json
+  s_bef17f9902ea3a::t_301a5d056047ab 1-32
+replay/data/codex/SDK-US-004/SDK-CASE-015/35cceac797810868a0d74056/raw/raw.jsonl
+  s_bef17f9902ea3a::t_25933d3939167e 1-94
+replay/data/codex/SDK-US-004/SDK-CASE-015/35cceac797810868a0d74056/raw/transport.json
+  s_bef17f9902ea3a::t_7996429bfade4f 1-15
+replay/data/codex/SDK-US-004/SDK-CASE-015/35cceac797810868a0d74056/report.json
+  s_bef17f9902ea3a::t_fc559d1c1b33d5 1-11
+replay/data/codex/SDK-US-004/SDK-CASE-015/35cceac797810868a0d74056/source-plan.json
+  s_bef17f9902ea3a::t_1b4162a2e14649 1-66
+replay/data/codex/SDK-US-005/SDK-CASE-016/be95b0e4ea7d437de4b3b8a8/history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-40-10-01a23c90-29ba-7be2-8812-15134ebb4059.jsonl
+  s_bef17f9902ea3a::t_d35daa6b765467 1-32
+replay/data/codex/SDK-US-005/SDK-CASE-016/be95b0e4ea7d437de4b3b8a8/history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-40-22-01a23c90-5806-7e11-beba-8a0f56fb3589.jsonl
+  s_bef17f9902ea3a::t_02da2db1a9a2b5 1-32
+replay/data/codex/SDK-US-005/SDK-CASE-016/be95b0e4ea7d437de4b3b8a8/manifest.json
+  s_bef17f9902ea3a::t_937bdbf80a9614 1-61
+replay/data/codex/SDK-US-005/SDK-CASE-016/be95b0e4ea7d437de4b3b8a8/material.json
+  s_bef17f9902ea3a::t_68c8a325bf19ba 1-16
+replay/data/codex/SDK-US-005/SDK-CASE-016/be95b0e4ea7d437de4b3b8a8/official-origin.json
+  s_bef17f9902ea3a::t_dbf9389c9f676d 1-12
+replay/data/codex/SDK-US-005/SDK-CASE-016/be95b0e4ea7d437de4b3b8a8/origin/main.json
+  s_bef17f9902ea3a::t_ebd999cc7a15bf 1-10
+replay/data/codex/SDK-US-005/SDK-CASE-016/be95b0e4ea7d437de4b3b8a8/plan.json
+  s_bef17f9902ea3a::t_1285b1ee64036b 1-108
+replay/data/codex/SDK-US-005/SDK-CASE-016/be95b0e4ea7d437de4b3b8a8/raw/manifest.json
+  s_bef17f9902ea3a::t_3d7ab3765ff858 1-46
+replay/data/codex/SDK-US-005/SDK-CASE-016/be95b0e4ea7d437de4b3b8a8/raw/raw.jsonl
+  s_bef17f9902ea3a::t_a12f1e58f919f2 1-85
+replay/data/codex/SDK-US-005/SDK-CASE-016/be95b0e4ea7d437de4b3b8a8/raw/transport.json
+  s_bef17f9902ea3a::t_99fff36f956967 1-15
+replay/data/codex/SDK-US-005/SDK-CASE-016/be95b0e4ea7d437de4b3b8a8/report.json
+  s_bef17f9902ea3a::t_54781453e49bb0 1-11
+replay/data/codex/SDK-US-005/SDK-CASE-016/be95b0e4ea7d437de4b3b8a8/source-plan.json
+  s_bef17f9902ea3a::t_e50bae10f1162d 1-57
+replay/data/codex/SDK-US-005/SDK-CASE-017/3a6c7c4ac1700b8b6dff59be/history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-40-17-01a23c90-4533-7f51-81cf-9e9db67db6d3.jsonl
+  s_bef17f9902ea3a::t_90274486ce1898 1-36
+replay/data/codex/SDK-US-005/SDK-CASE-017/3a6c7c4ac1700b8b6dff59be/history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-40-28-01a23c90-718b-7db3-9347-492f03eb7411.jsonl
+  s_bef17f9902ea3a::t_2750e283a8629a 1-36
+replay/data/codex/SDK-US-005/SDK-CASE-017/3a6c7c4ac1700b8b6dff59be/history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-40-33-01a23c90-84aa-7273-84ba-804eb5e6fe9a.jsonl
+  s_bef17f9902ea3a::t_303ccfc9a34aa0 1-16
+replay/data/codex/SDK-US-005/SDK-CASE-017/3a6c7c4ac1700b8b6dff59be/manifest.json
+  s_bef17f9902ea3a::t_b85fdabb842987 1-54
+replay/data/codex/SDK-US-005/SDK-CASE-017/3a6c7c4ac1700b8b6dff59be/material.json
+  s_bef17f9902ea3a::t_6bf068fce18c2a 1-16
+replay/data/codex/SDK-US-005/SDK-CASE-017/3a6c7c4ac1700b8b6dff59be/official-origin.json
+  s_bef17f9902ea3a::t_ddd4e37be59cd2 1-12
+replay/data/codex/SDK-US-005/SDK-CASE-017/3a6c7c4ac1700b8b6dff59be/origin/main.json
+  s_bef17f9902ea3a::t_f56f9125d941af 1-10
+replay/data/codex/SDK-US-005/SDK-CASE-017/3a6c7c4ac1700b8b6dff59be/plan.json
+  s_bef17f9902ea3a::t_24768f9a549103 1-107
+replay/data/codex/SDK-US-005/SDK-CASE-017/3a6c7c4ac1700b8b6dff59be/raw/manifest.json
+  s_bef17f9902ea3a::t_fe6ddd99a33ab5 1-38
+replay/data/codex/SDK-US-005/SDK-CASE-017/3a6c7c4ac1700b8b6dff59be/raw/raw.jsonl
+  s_bef17f9902ea3a::t_76c8a72f30987b 1-189
+replay/data/codex/SDK-US-005/SDK-CASE-017/3a6c7c4ac1700b8b6dff59be/raw/transport.json
+  s_bef17f9902ea3a::t_08ad6a486df8e6 1-15
+replay/data/codex/SDK-US-005/SDK-CASE-017/3a6c7c4ac1700b8b6dff59be/report.json
+  s_bef17f9902ea3a::t_30ad516d9c8121 1-11
+replay/data/codex/SDK-US-005/SDK-CASE-017/3a6c7c4ac1700b8b6dff59be/source-plan.json
+  s_bef17f9902ea3a::t_3237be11a2238c 1-54
+replay/data/codex/SDK-US-005/SDK-CASE-018/b050dea66d5c3ef0b64964e2/history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-40-24-01a23c90-5e1b-7d23-ba3e-dc44089ab617.jsonl
+  s_bef17f9902ea3a::t_65c7f954b8539c 1-42
+replay/data/codex/SDK-US-005/SDK-CASE-018/b050dea66d5c3ef0b64964e2/history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-40-36-01a23c90-8f56-7c52-a852-01b1462020e1.jsonl
+  s_bef17f9902ea3a::t_2567cd3ca816ab 1-18
+replay/data/codex/SDK-US-005/SDK-CASE-018/b050dea66d5c3ef0b64964e2/history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-40-37-01a23c90-9486-7b32-9326-7827bcfe5024.jsonl
+  s_bef17f9902ea3a::t_94cd68ece52750 1-18
+replay/data/codex/SDK-US-005/SDK-CASE-018/b050dea66d5c3ef0b64964e2/manifest.json
+  s_bef17f9902ea3a::t_909a7625d77777 1-54
+replay/data/codex/SDK-US-005/SDK-CASE-018/b050dea66d5c3ef0b64964e2/material.json
+  s_bef17f9902ea3a::t_971469c6424ea2 1-16
+replay/data/codex/SDK-US-005/SDK-CASE-018/b050dea66d5c3ef0b64964e2/official-origin.json
+  s_bef17f9902ea3a::t_2df13700167c58 1-12
+replay/data/codex/SDK-US-005/SDK-CASE-018/b050dea66d5c3ef0b64964e2/origin/main.json
+  s_bef17f9902ea3a::t_ba6aebcdfe17e6 1-10
+replay/data/codex/SDK-US-005/SDK-CASE-018/b050dea66d5c3ef0b64964e2/plan.json
+  s_bef17f9902ea3a::t_d656e1e171c7bf 1-107
+replay/data/codex/SDK-US-005/SDK-CASE-018/b050dea66d5c3ef0b64964e2/raw/manifest.json
+  s_bef17f9902ea3a::t_eeb337cbfb6f3d 1-38
+replay/data/codex/SDK-US-005/SDK-CASE-018/b050dea66d5c3ef0b64964e2/raw/raw.jsonl
+  s_bef17f9902ea3a::t_aa81d0d1a21719 1-263
+replay/data/codex/SDK-US-005/SDK-CASE-018/b050dea66d5c3ef0b64964e2/raw/transport.json
+  s_bef17f9902ea3a::t_7819de44e9677b 1-15
+replay/data/codex/SDK-US-005/SDK-CASE-018/b050dea66d5c3ef0b64964e2/report.json
+  s_bef17f9902ea3a::t_853860e73f041d 1-11
+replay/data/codex/SDK-US-005/SDK-CASE-018/b050dea66d5c3ef0b64964e2/source-plan.json
+  s_bef17f9902ea3a::t_a999e0d09714fd 1-54
+replay/data/codex/SDK-US-005/SDK-CASE-019/bb8c273e2c72d66989761eb8/history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-40-25-01a23c90-6398-7af1-b43c-849f77b4fd3c.jsonl
+  s_bef17f9902ea3a::t_7dcf9286379f22 1-23
+replay/data/codex/SDK-US-005/SDK-CASE-019/bb8c273e2c72d66989761eb8/history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-40-38-01a23c90-961d-7261-bc5c-4089e1a443fa.jsonl
+  s_bef17f9902ea3a::t_ef86e1b97fb520 1-37
+replay/data/codex/SDK-US-005/SDK-CASE-019/bb8c273e2c72d66989761eb8/manifest.json
+  s_bef17f9902ea3a::t_086d695d10c81a 1-61
+replay/data/codex/SDK-US-005/SDK-CASE-019/bb8c273e2c72d66989761eb8/material.json
+  s_bef17f9902ea3a::t_ebdfeb847a1d26 1-16
+replay/data/codex/SDK-US-005/SDK-CASE-019/bb8c273e2c72d66989761eb8/official-origin.json
+  s_bef17f9902ea3a::t_c4ab0b2a78af97 1-12
+replay/data/codex/SDK-US-005/SDK-CASE-019/bb8c273e2c72d66989761eb8/origin/main.json
+  s_bef17f9902ea3a::t_50a87c68fc870d 1-10
+replay/data/codex/SDK-US-005/SDK-CASE-019/bb8c273e2c72d66989761eb8/plan.json
+  s_bef17f9902ea3a::t_65d82586a09497 1-108
+replay/data/codex/SDK-US-005/SDK-CASE-019/bb8c273e2c72d66989761eb8/raw/manifest.json
+  s_bef17f9902ea3a::t_456281e5bdee33 1-46
+replay/data/codex/SDK-US-005/SDK-CASE-019/bb8c273e2c72d66989761eb8/raw/raw.jsonl
+  s_bef17f9902ea3a::t_57c1ed7e506500 1-81
+replay/data/codex/SDK-US-005/SDK-CASE-019/bb8c273e2c72d66989761eb8/raw/transport.json
+  s_bef17f9902ea3a::t_96682404dcf661 1-15
+replay/data/codex/SDK-US-005/SDK-CASE-019/bb8c273e2c72d66989761eb8/report.json
+  s_bef17f9902ea3a::t_06d013fa316299 1-11
+replay/data/codex/SDK-US-005/SDK-CASE-019/bb8c273e2c72d66989761eb8/source-plan.json
+  s_bef17f9902ea3a::t_607063b859501e 1-57
+replay/data/codex/SDK-US-005/SDK-CASE-020/9b38760a6a4305c96a298457/history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-40-32-01a23c90-7e45-7fa2-b545-2bbb50a1421e.jsonl
+  s_bef17f9902ea3a::t_d3622157669105 1-34
+replay/data/codex/SDK-US-005/SDK-CASE-020/9b38760a6a4305c96a298457/history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-40-42-01a23c90-a7de-7150-8a01-a4a867511beb.jsonl
+  s_bef17f9902ea3a::t_afb735cf18516d 1-16
+replay/data/codex/SDK-US-005/SDK-CASE-020/9b38760a6a4305c96a298457/manifest.json
+  s_bef17f9902ea3a::t_d8adccd01c21ab 1-51
+replay/data/codex/SDK-US-005/SDK-CASE-020/9b38760a6a4305c96a298457/material.json
+  s_bef17f9902ea3a::t_b64ca9ae624660 1-16
+replay/data/codex/SDK-US-005/SDK-CASE-020/9b38760a6a4305c96a298457/official-origin.json
+  s_bef17f9902ea3a::t_1259a06f797fec 1-12
+replay/data/codex/SDK-US-005/SDK-CASE-020/9b38760a6a4305c96a298457/origin/main.json
+  s_bef17f9902ea3a::t_bd00f3d2c6f86d 1-10
+replay/data/codex/SDK-US-005/SDK-CASE-020/9b38760a6a4305c96a298457/plan.json
+  s_bef17f9902ea3a::t_1d13617ad94393 1-96
+replay/data/codex/SDK-US-005/SDK-CASE-020/9b38760a6a4305c96a298457/raw/manifest.json
+  s_bef17f9902ea3a::t_1d88c4d2e21f96 1-36
+replay/data/codex/SDK-US-005/SDK-CASE-020/9b38760a6a4305c96a298457/raw/raw.jsonl
+  s_bef17f9902ea3a::t_aa789cd365f95b 1-88
+replay/data/codex/SDK-US-005/SDK-CASE-020/9b38760a6a4305c96a298457/raw/transport.json
+  s_bef17f9902ea3a::t_351f586f2575e4 1-15
+replay/data/codex/SDK-US-005/SDK-CASE-020/9b38760a6a4305c96a298457/report.json
+  s_bef17f9902ea3a::t_891f18ee06f3f5 1-11
+replay/data/codex/SDK-US-005/SDK-CASE-020/9b38760a6a4305c96a298457/source-plan.json
+  s_bef17f9902ea3a::t_3cc3fb5c3e58a6 1-55
+replay/data/codex/SDK-US-006/SDK-CASE-021/1ee4ef62a07c47d75594b134/manifest.json
+  s_bef17f9902ea3a::t_accb14fa19d24c 1-45
+replay/data/codex/SDK-US-006/SDK-CASE-021/1ee4ef62a07c47d75594b134/material.json
+  s_bef17f9902ea3a::t_3509670367afa1 1-16
+replay/data/codex/SDK-US-006/SDK-CASE-021/1ee4ef62a07c47d75594b134/official-origin.json
+  s_bef17f9902ea3a::t_beb5ea3fda6729 1-12
+replay/data/codex/SDK-US-006/SDK-CASE-021/1ee4ef62a07c47d75594b134/origin/main.json
+  s_bef17f9902ea3a::t_694ec6d737c0a6 1-10
+replay/data/codex/SDK-US-006/SDK-CASE-021/1ee4ef62a07c47d75594b134/plan.json
+  s_bef17f9902ea3a::t_e46d24ef164adf 1-75
+replay/data/codex/SDK-US-006/SDK-CASE-021/1ee4ef62a07c47d75594b134/raw/manifest.json
+  s_bef17f9902ea3a::t_e7fd1ba1a33357 1-32
+replay/data/codex/SDK-US-006/SDK-CASE-021/1ee4ef62a07c47d75594b134/raw/raw.jsonl
+  s_bef17f9902ea3a::t_cba4dee67c958c 1-59
+replay/data/codex/SDK-US-006/SDK-CASE-021/1ee4ef62a07c47d75594b134/raw/transport.json
+  s_bef17f9902ea3a::t_f67cf06669350a 1-15
+replay/data/codex/SDK-US-006/SDK-CASE-021/1ee4ef62a07c47d75594b134/report.json
+  s_bef17f9902ea3a::t_b3f6aaa252dd5c 1-11
+replay/data/codex/SDK-US-006/SDK-CASE-021/1ee4ef62a07c47d75594b134/source-plan.json
+  s_bef17f9902ea3a::t_a561afed3aeaca 1-57
+replay/data/codex/SDK-US-008/SDK-CASE-033/763070f173f431c43406abbd/history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-49-34-01a23c98-c52f-7ef1-9b83-3582cf65e5c0.jsonl
+  s_bef17f9902ea3a::t_a50e5153e5f931 1-26
+replay/data/codex/SDK-US-008/SDK-CASE-033/763070f173f431c43406abbd/manifest.json
+  s_bef17f9902ea3a::t_5317abf6108510 1-46
+replay/data/codex/SDK-US-008/SDK-CASE-033/763070f173f431c43406abbd/material.json
+  s_bef17f9902ea3a::t_a92beb75f53384 1-16
+replay/data/codex/SDK-US-008/SDK-CASE-033/763070f173f431c43406abbd/official-origin.json
+  s_bef17f9902ea3a::t_0b95e9bce071a6 1-12
+replay/data/codex/SDK-US-008/SDK-CASE-033/763070f173f431c43406abbd/origin/main.json
+  s_bef17f9902ea3a::t_a4e1706423c618 1-10
+replay/data/codex/SDK-US-008/SDK-CASE-033/763070f173f431c43406abbd/plan.json
+  s_bef17f9902ea3a::t_1652b2838e7070 1-83
+replay/data/codex/SDK-US-008/SDK-CASE-033/763070f173f431c43406abbd/raw/manifest.json
+  s_bef17f9902ea3a::t_13208d1f88343f 1-32
+replay/data/codex/SDK-US-008/SDK-CASE-033/763070f173f431c43406abbd/raw/raw.jsonl
+  s_bef17f9902ea3a::t_e8ad8e667ce73b 1-72
+replay/data/codex/SDK-US-008/SDK-CASE-033/763070f173f431c43406abbd/raw/stderr.raw
+  s_bef17f9902ea3a::t_000535bd7b756d 1
+replay/data/codex/SDK-US-008/SDK-CASE-033/763070f173f431c43406abbd/raw/transport.json
+  s_bef17f9902ea3a::t_f9a6c5b2df4ff7 1-15
+replay/data/codex/SDK-US-008/SDK-CASE-033/763070f173f431c43406abbd/report.json
+  s_bef17f9902ea3a::t_b2bbb103f6b785 1-11
+replay/data/codex/SDK-US-008/SDK-CASE-033/763070f173f431c43406abbd/source-plan.json
+  s_bef17f9902ea3a::t_aa780227d6e905 1-56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "984ed2ed73c3b62e307881539b1d224617b3ffb1",
+  "prompts": {},
+  "sessions": {
+    "s_bef17f9902ea3a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23c81-ea41-7951-96b8-26d61ce84450",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -106,23 +106,27 @@ contract with its own evidence.
 
 ## Antigravity ACP
 
-The gate runs Antigravity through the Go SDK. Case 001 uses two connections
-in one execution and checks that the resumed session retains its ACP session
-ID and conversation context. Cases 043–047 exercise main history, ordinary
-resume, additional system prompts, and both MCP transports.
+Select an Antigravity behavior by its catalog key. For MCP, include the
+`stdio` or `streamable-http` variant.
 
 ```sh
 mise run sdk:test:system:case -- \
-  -simulation.provider=antigravity -simulation.case=SDK-CASE-012
+  -simulation.provider=antigravity '-simulation.case=tools.call-external-mcp[stdio]'
 ```
 
-To check the official driver, run `agent-replay prepare --agent antigravity`
-with the case ID and a new fixture directory, then run `agent-replay official
-verify` on that fixture. Case 040 has adopted official evidence for child-session
-MCP approval. The Go simulation lacks the execution path and reports `failed`.
-Keep the archived case evidence for diagnosis. Use official verification and
-Go simulation results to check business outcomes, complete frame consumption,
-client EOF, and cleanup independently.
+Read `behavior` in `summary.json` for the SDK revision, execution ID,
+and individual assertions. Follow each observation to `sdk/deliveries.jsonl`.
+Read `evidence.json` for full frame consumption, client EOF, and cleanup.
+The follow-up, history, resume, and system instruction flows can use two ACP
+connections in the same execution. When selecting either system instruction
+behavior, Replay consumes both connections and reports the selected phase.
+
+To check the ACP driver, use the same key with `agent-replay prepare --agent
+antigravity --case`, then run `agent-replay official verify` on that fixture.
+The official driver verifies native connection release. Run `session.stop-core`
+in the Go simulation to verify `Core.Stop`, repeated stop, and rejected operations
+after stop. Child-session MCP approval has adopted official evidence under
+`SDK-CASE-040`. Its Go execution path is unavailable.
 [Install the official driver](../../replay/drivers/README.md#安装-antigravity-driver)
 
 ## Replaying Pi extensions through the unified Go SDK

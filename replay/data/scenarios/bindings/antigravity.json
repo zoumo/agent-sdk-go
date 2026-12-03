@@ -117,8 +117,17 @@
       "configuration": {},
       "progressBarrier": null,
       "inputs": [
-        "Use the native run_command tool exactly once to create approved.txt in the current workspace with exactly SYNTHETIC_APPROVED. Do not retry. Reply only APPROVED after the decision."
+        "Use the native run_command tool exactly once in the current workspace with the exact command `printf 'ACP_CMD_%s' 'APPROVED_06'`. Wait for approval and do not retry. Reply with only the command output."
       ],
+      "parameters": {
+        "markerContent": "ACP_CMD_APPROVED_06"
+      },
+      "legacyRecording": {
+        "inputs": [
+          "Use the native run_command tool exactly once to create approved.txt in the current workspace with exactly SYNTHETIC_APPROVED. Do not retry. Reply only APPROVED after the decision."
+        ],
+        "parameters": {}
+      },
       "required": true
     },
     "SDK-CASE-012": {

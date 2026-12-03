@@ -46,7 +46,10 @@ export async function runFileApproval(caseId, peer, sessionId, prompt, runtime, 
         && (typeof tool.rawOutput !== 'string' || !tool.rawOutput.includes('user denied permission'))) {
         throw new Error('file tool did not report the permission denial');
     }
-    report.fileApproval = { ...approval, filename, toolStatus: tool.status };
+    const diff = tool.content?.find(block => block.type === 'diff' && typeof block.path === 'string'
+        && resolve(cwd, block.path) === target && block.newText === content);
+    if (allow && !diff) throw new Error('approved file tool did not return the expected diff');
+    report.fileApproval = { ...approval, filename, toolStatus: tool.status, diff };
     if (!runtime.replay) {
         const stat = disk();
         if (allow) {

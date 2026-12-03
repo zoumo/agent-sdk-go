@@ -33,6 +33,13 @@ func observeBehavior(selected replay.BehaviorSelection, revision string, run run
 			return evidence, err
 		}
 	}
+	if run.RunID != "" && selected.Provider == "antigravity" {
+		var err error
+		evidence.Assertions, err = antigravityBehaviorAssertions(selected, run)
+		if err != nil {
+			return evidence, err
+		}
+	}
 	return evidence, evidence.Check(selected, revision, material)
 }
 

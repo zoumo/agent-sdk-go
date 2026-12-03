@@ -233,7 +233,7 @@ func Verify(ctx context.Context, o VerifyOptions) (runErr error) {
 			inspectErr = errors.Join(inspectErr, activity.RestoreMockRoute())
 			if errors.Join(priorErr, inspectErr) == nil && len(refs) > 0 {
 				executionID := tool.Str(refs[0]["executionId"])
-				assertions, err := mcpAssertions(selected, report, executionID)
+				assertions, err := officialBehaviorAssertions(selected, report, executionID)
 				if len(assertions) > 0 {
 					evidence["behaviorAssertions"] = assertions
 				}

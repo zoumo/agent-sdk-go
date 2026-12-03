@@ -62,7 +62,7 @@ func (plan antigravityPlan) transportLimits() native.Limits {
 }
 
 func antigravityConfigTurns(
-	ctx context.Context, plan antigravityPlan, session agent.Session, stream agent.EventStream, out io.Writer, want []string,
+	ctx context.Context, plan antigravityPlan, session agent.Session, stream agent.EventStream, out io.Writer, root string, want []string,
 ) error {
 	controller, ok := session.(agent.ConfigController)
 	if !ok {
@@ -91,11 +91,11 @@ func antigravityConfigTurns(
 				return err
 			}
 		}
-		if err := antigravityTurn(ctx, session, stream, out, plan.CaseID, plan.Project, plan.Prompts[i], expected, antigravityContentAndForms{}, onProgress); err != nil {
+		if err := antigravityTurn(ctx, session, stream, out, plan.CaseID, plan.Project, plan.Prompts[i], expected, antigravityContentAndForms{}, onProgress, root); err != nil {
 			return err
 		}
 	}
-	return nil
+	return checkAntigravityConfigRecording(root, plan, session.ID(), out, len(want))
 }
 
 func setAntigravityConfig(

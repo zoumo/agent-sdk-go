@@ -133,9 +133,12 @@ func load(catalog fs.FS, selection Selection, historical bool) (tool.Object, err
 	scope := expect
 	parameters := tool.Obj(core["parameters"])
 	if historical {
-		scope = tool.Obj(expect["legacyRecording"])
-		if len(scope) == 0 {
+		legacyScope := tool.Obj(expect["legacyRecording"])
+		if len(legacyScope) == 0 && len(tool.Obj(binding["legacyRecording"])) == 0 {
 			return nil, nil
+		}
+		if len(legacyScope) != 0 {
+			scope = legacyScope
 		}
 		if legacy, ok := scope["parameters"]; ok {
 			parameters = tool.Obj(legacy)

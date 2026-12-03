@@ -41,7 +41,10 @@ func verifyBehavior(fixture *lifecycle.Fixture, plan tool.Object) (*catalog.Beha
 	return &selected, nil
 }
 
-func mcpAssertions(selected *catalog.BehaviorSelection, report tool.Object, executionID string) ([]catalog.BehaviorAssertion, error) {
+func officialBehaviorAssertions(selected *catalog.BehaviorSelection, report tool.Object, executionID string) ([]catalog.BehaviorAssertion, error) {
+	if selected != nil && selected.Provider == "antigravity" {
+		return antigravityOfficialAssertions(*selected, report, executionID)
+	}
 	if selected == nil || selected.Provider != "codex" || selected.Case != "tools.call-external-mcp" {
 		return nil, nil
 	}

@@ -1,0 +1,62 @@
+replay/data/index.json
+  s_bef17f9902ea3a::t_e67f144e752310 896,898-899,908
+  s_bef17f9902ea3a::t_36f864a8147a77 2634,2636-2637,2646
+replay/data/codex/SDK-US-003/SDK-CASE-010/f7372b8e4de4961cda63a251/plan.json
+  s_bef17f9902ea3a::t_e67f144e752310 1-79
+replay/data/codex/SDK-US-003/SDK-CASE-010/f7372b8e4de4961cda63a251/raw/raw.jsonl
+  s_bef17f9902ea3a::t_e67f144e752310 1-46
+replay/data/codex/SDK-US-003/SDK-CASE-010/f7372b8e4de4961cda63a251/origin/main.json
+  s_bef17f9902ea3a::t_e67f144e752310 1-10
+replay/data/codex/SDK-US-003/SDK-CASE-010/f7372b8e4de4961cda63a251/material.json
+  s_bef17f9902ea3a::t_e67f144e752310 1-16
+replay/data/codex/SDK-US-003/SDK-CASE-010/f7372b8e4de4961cda63a251/official-origin.json
+  s_bef17f9902ea3a::t_e67f144e752310 1-12
+replay/data/codex/SDK-US-003/SDK-CASE-010/f7372b8e4de4961cda63a251/raw/manifest.json
+  s_bef17f9902ea3a::t_e67f144e752310 1-34
+replay/data/codex/SDK-US-003/SDK-CASE-010/f7372b8e4de4961cda63a251/report.json
+  s_bef17f9902ea3a::t_e67f144e752310 1-11
+replay/data/codex/SDK-US-003/SDK-CASE-010/f7372b8e4de4961cda63a251/manifest.json
+  s_bef17f9902ea3a::t_e67f144e752310 1-47
+replay/data/codex/SDK-US-003/SDK-CASE-010/f7372b8e4de4961cda63a251/raw/transport.json
+  s_bef17f9902ea3a::t_e67f144e752310 1-15
+replay/data/codex/SDK-US-003/SDK-CASE-010/f7372b8e4de4961cda63a251/source-plan.json
+  s_bef17f9902ea3a::t_e67f144e752310 1-59
+replay/data/codex/SDK-US-008/SDK-CASE-043/0775c0f095e992d0bca41c58/history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-35-15-01a23c8b-a9f5-7df3-b16d-2a1d295650f8.jsonl
+  s_bef17f9902ea3a::t_87d653048429de 1-25
+replay/data/codex/SDK-US-008/SDK-CASE-043/0775c0f095e992d0bca41c58/manifest.json
+  s_bef17f9902ea3a::t_bb24e1328ebcb4 1-46
+replay/data/codex/SDK-US-008/SDK-CASE-043/0775c0f095e992d0bca41c58/material.json
+  s_bef17f9902ea3a::t_d6ffc96e95a611 1-16
+replay/data/codex/SDK-US-008/SDK-CASE-043/0775c0f095e992d0bca41c58/official-origin.json
+  s_bef17f9902ea3a::t_ae4064ba947852 1-12
+replay/data/codex/SDK-US-008/SDK-CASE-043/0775c0f095e992d0bca41c58/origin/main.json
+  s_bef17f9902ea3a::t_170b350347568d 1-10
+replay/data/codex/SDK-US-008/SDK-CASE-043/0775c0f095e992d0bca41c58/plan.json
+  s_bef17f9902ea3a::t_89d23bf7178258 1-86
+replay/data/codex/SDK-US-008/SDK-CASE-043/0775c0f095e992d0bca41c58/raw/manifest.json
+  s_bef17f9902ea3a::t_ea557256c5d276 1-32
+replay/data/codex/SDK-US-008/SDK-CASE-043/0775c0f095e992d0bca41c58/raw/raw.jsonl
+  s_bef17f9902ea3a::t_72cd96ae73f804 1-55
+replay/data/codex/SDK-US-008/SDK-CASE-043/0775c0f095e992d0bca41c58/raw/transport.json
+  s_bef17f9902ea3a::t_6c252748ec2f63 1-15
+replay/data/codex/SDK-US-008/SDK-CASE-043/0775c0f095e992d0bca41c58/report.json
+  s_bef17f9902ea3a::t_1ec77f455dbe58 1-11
+replay/data/codex/SDK-US-008/SDK-CASE-043/0775c0f095e992d0bca41c58/source-plan.json
+  s_bef17f9902ea3a::t_b820a2e48eab71 1-59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e02ea408cef1f76b996774aaca46cac811d56b23",
+  "prompts": {},
+  "sessions": {
+    "s_bef17f9902ea3a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23c81-ea41-7951-96b8-26d61ce84450",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -158,6 +158,11 @@ export async function toolApproval(client, plan, _state, runtime, code) {
     ensure(result.isError === !expected.confirmed
         && output === (expected.confirmed ? expectedOutput : 'Agent SDK tool approval denied'),
     'Pi tool outcome differs from the approval decision');
+    const exitCode = result.result?.structuredContent?.exit_code;
+    if (expected.tool === 'bash') {
+        ensure(expected.confirmed ? exitCode === 0 && result.result.structuredContent.output === expectedOutput
+            : exitCode === undefined && result.durationMs == null, 'Pi shell execution facts differ from the approval');
+    }
     const turn = await client.settled(start);
     singleToolTurn(client, start, turn.index);
     if (expected.tool === 'write' && !runtime.replay) verifyWrite(runtime.workspace, expected);
@@ -165,7 +170,7 @@ export async function toolApproval(client, plan, _state, runtime, code) {
         turns: [turn], requests: 1,
         facts: {
             approvalId: request.frame.id, toolCallId: request.toolCallId, tool: expected.tool,
-            approved: expected.confirmed, output,
+            approved: expected.confirmed, output, exitCode,
             ...(expected.tool === 'write' && !runtime.replay ? { markerPresent: expected.confirmed } : {}),
         },
     };

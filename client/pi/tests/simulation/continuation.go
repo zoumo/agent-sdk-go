@@ -13,6 +13,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/client/pi"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/mocktest"
+	piproof "github.com/zoumo/agent-sdk-go/internal/testsupport/pi/behavior"
 )
 
 // AcceptContinuation verifies that two inputs complete in the same native session.
@@ -51,8 +52,12 @@ func AcceptContinuation(ctx context.Context, mock *mocktest.Session, root string
 
 	encoder := json.NewEncoder(observations)
 	for index, prompt := range plan.Prompts {
-		if err := acceptTurn(ctx, session, prompt, encoder); err != nil {
+		marker := []string{"Ready", "Done"}[index]
+		if err := acceptTurn(ctx, session, prompt, marker, encoder); err != nil {
 			return fmt.Errorf("pi: turn %d: %w", index+1, err)
+		}
+		if err := piproof.Record(encoder, []string{"first-result", "second-result"}[index], "settled "+marker+" in native session "+session.ID()); err != nil {
+			return err
 		}
 	}
 	state, err := session.State(ctx)
@@ -65,7 +70,7 @@ func AcceptContinuation(ctx context.Context, mock *mocktest.Session, root string
 	return encoder.Encode(map[string]string{"sessionId": state.SessionID, "type": "get_state"})
 }
 
-func acceptTurn(ctx context.Context, session *pi.Session, prompt string, observations *json.Encoder) error {
+func acceptTurn(ctx context.Context, session *pi.Session, prompt, marker string, observations *json.Encoder) error {
 	result, err := session.Prompt(ctx, prompt, nil, "")
 	if err != nil {
 		return err
@@ -109,8 +114,8 @@ func acceptTurn(ctx context.Context, session *pi.Session, prompt string, observa
 			if err := json.Unmarshal(event.Raw, &terminal); err != nil {
 				return err
 			}
-			if terminal.Aborted || stopReason != "stop" || strings.TrimSpace(reply) == "" {
-				return fmt.Errorf("pi: settled without a successful assistant reply (stop reason %q, aborted %t)", stopReason, terminal.Aborted)
+			if terminal.Aborted || stopReason != "stop" || strings.TrimSuffix(strings.TrimSpace(reply), ".") != marker {
+				return fmt.Errorf("pi: settled without marker %q (stop reason %q, aborted %t)", marker, stopReason, terminal.Aborted)
 			}
 			return observations.Encode(map[string]string{
 				"sessionId": session.ID(), "reply": reply, "stopReason": stopReason, "terminal": event.Type,

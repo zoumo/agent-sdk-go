@@ -81,8 +81,9 @@ func CheckBehaviorCandidate(scenarios fs.FS, selected BehaviorSelection, plan to
 	if identityErr != nil {
 		return err
 	}
-	if !reuseClaudeBaseline(selected, frozen, descriptorSHA256) ||
-		(frozen == nil && !errors.Is(err, ErrHistoricalBehaviorMaterial)) {
+	canReuse := reuseClaudeBaseline(selected, frozen, descriptorSHA256) ||
+		(frozen == nil && reusePiBaseline(selected, plan, descriptorSHA256))
+	if !canReuse || (frozen == nil && !errors.Is(err, ErrHistoricalBehaviorMaterial)) {
 		return err
 	}
 	_, err = ResolveVerifierPlan(scenarios, Selection{

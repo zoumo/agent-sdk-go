@@ -50,6 +50,8 @@ func officialBehaviorAssertions(selected *catalog.BehaviorSelection, report tool
 		return claudeBehaviorAssertions(*selected, report, executionID)
 	case "antigravity":
 		return antigravityOfficialAssertions(*selected, report, executionID)
+	case "pi":
+		return piOfficialAssertions(selected, report, executionID)
 	case "codex":
 		if selected.Case != "tools.call-external-mcp" {
 			return nil, nil

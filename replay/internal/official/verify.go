@@ -237,6 +237,9 @@ func Verify(ctx context.Context, o VerifyOptions) (runErr error) {
 				if len(assertions) > 0 {
 					evidence["behaviorAssertions"] = assertions
 				}
+				if selected != nil && selected.Provider == "pi" && selected.Case == "session.stop-core" {
+					evidence["behaviorError"] = "Pi's official RPC client can verify native session and process closure. Core.Stop is checked by the Go SDK simulation."
+				}
 				inspectErr = errors.Join(inspectErr, err)
 			}
 			return inspectErr
@@ -256,7 +259,7 @@ func Verify(ctx context.Context, o VerifyOptions) (runErr error) {
 	evidence["completedAt"] = time.Now().UTC().Format(time.RFC3339Nano)
 	if runErr == nil {
 		evidence["status"] = "passed"
-		if evidence["behaviorAssertions"] != nil {
+		if assertions, ok := evidence["behaviorAssertions"].([]catalog.BehaviorAssertion); ok && selected != nil && len(assertions) == len(selected.Assertions) {
 			evidence["behaviorStatus"] = "passed"
 		}
 	} else {

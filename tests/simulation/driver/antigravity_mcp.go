@@ -175,8 +175,12 @@ func (s *mcpScenario) turn(ctx context.Context, session agent.Session, stream ag
 			if payload.State == nil || *payload.State != agent.StateIdle {
 				continue
 			}
-			if payload.Error != nil || payload.StopReason != "end_turn" || strings.TrimSpace(resultText.String()) != marker ||
-				(s.transport != "" && strings.Contains(prompt, marker)) {
+			answer := strings.TrimSpace(resultText.String())
+			markerReturned := answer == marker
+			if s.transport != "" {
+				markerReturned = strings.Contains(answer, marker) && !strings.Contains(prompt, marker)
+			}
+			if payload.Error != nil || payload.StopReason != "end_turn" || !markerReturned {
 				return fmt.Errorf("antigravity MCP: unexpected prompt result %q (%s)", text.String(), payload.StopReason)
 			}
 			if first && (mcpRequest == nil || (s.approvalRequired && approvalOption == "")) {

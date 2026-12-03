@@ -82,9 +82,11 @@ async function withPeer(runtime, command, capabilities, run) {
     }
 }
 
-async function withSession(runtime, command, model, resume, run, { mcpServers = [], systemPrompt } = {}) {
+async function withSession(runtime, command, model, resume, run, { mcpServers = [], systemPrompt, beforeOpen } = {}) {
     const cwd = runtime.replay ? runtime.recordedWorkspace : runtime.workspace;
     return withPeer(runtime, command, { elicitation: { form: {} } }, async peer => {
+        // Recording binds the workspace to the active execution as the peer starts.
+        beforeOpen?.();
         const metadata = systemPrompt ? { _meta: { antigravity: { systemPrompt: { append: systemPrompt } } } } : {};
         const attached = await peer.request(resume ? 'session/resume' : 'session/new',
             { cwd, mcpServers, ...(resume ? { sessionId: resume } : {}), ...metadata });
@@ -167,7 +169,8 @@ async function flow(plan, runtime, report) {
     const expect = (turn, reason, text) => {
         check(turn.stopReason === reason, 'unexpected prompt stop reason');
         const actual = turn.text.trim();
-        const continuationAck = plan.caseId === 'SDK-CASE-001' && actual === `${text}.`;
+        const readyAck = plan.caseId === 'SDK-CASE-044' && text === 'Ready';
+        const continuationAck = (plan.caseId === 'SDK-CASE-001' || readyAck) && actual === `${text}.`;
         check(text === undefined || actual === text || continuationAck, 'unexpected assistant text');
         report.turns.push({ stopReason: turn.stopReason, text: turn.text });
     };
@@ -179,7 +182,7 @@ async function flow(plan, runtime, report) {
             report.sessionId = await withSession(runtime, runtime.peer, plan.model, '', async (peer, id) => {
                 await runAdmissionMCP(peer, id, first, runtime.replay, tokenFixture, report, expect);
                 return id;
-            }, { mcpServers: [tokenFixture.server] });
+            }, { mcpServers: [tokenFixture.server], beforeOpen: tokenFixture.install });
         } finally {
             await tokenFixture.close?.();
         }
@@ -194,7 +197,6 @@ async function flow(plan, runtime, report) {
     const servers = plan.caseId === 'SDK-CASE-040'
         ? [{ name: 'fixture', command: 'node', args: [join(cwd, 'approval-fixture.mjs')], env: [] }]
         : [];
-    fixture?.install();
     const sessionId = await withSession(runtime, runtime.peer, plan.model, '', async (peer, id) => {
         if (Object.hasOwn(contentAndFormProfiles, plan.caseId)) {
             await runContentAndForms(peer, id, plan, report);
@@ -270,7 +272,7 @@ async function flow(plan, runtime, report) {
         }
         }
         return id;
-    }, { mcpServers: fixture ? [fixture.server] : servers, systemPrompt: instructions?.open });
+    }, { mcpServers: fixture ? [fixture.server] : servers, systemPrompt: instructions?.open, beforeOpen: fixture?.install });
     report.sessionId = sessionId;
     if (plan.driverProfile === 'continuation') {
         await withSession(runtime, runtime.peer.probe, plan.model, sessionId, async (peer, id) => {

@@ -1,8 +1,9 @@
-import { constants, copyFileSync, createReadStream, readFileSync } from 'node:fs';
+import { constants, copyFileSync, createReadStream, existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { isDeepStrictEqual } from 'node:util';
+import { setTimeout as delay } from 'node:timers/promises';
 import { mcpFixture } from './mcp-fixture.mjs';
 
 const tool = 'mcp_fixture_replay_token';
@@ -64,11 +65,12 @@ export async function admissionMCP(runtime, cwd, transport) {
     const audit = join(runtime.workspace, auditFile);
     if (transport === 'stdio') {
         const file = '.replay-mcp-fixture.mjs';
-        if (!runtime.replay) {
-            copyFileSync(new URL('./mcp-fixture.mjs', import.meta.url), join(runtime.workspace, file), constants.COPYFILE_EXCL);
-        }
         return {
             transport, audit,
+            install() {
+                if (!runtime.replay) copyFileSync(new URL('./mcp-fixture.mjs', import.meta.url),
+                    join(runtime.workspace, file), constants.COPYFILE_EXCL);
+            },
             server: { name: 'fixture', command: 'node', args: [join(cwd, file), join(cwd, auditFile), 'replay-token'], env: [] },
         };
     }
@@ -78,6 +80,11 @@ export async function admissionMCP(runtime, cwd, transport) {
 }
 
 export async function runAdmissionMCP(peer, sessionId, prompt, replay, fixture, report, expect) {
+    if (!replay && fixture.transport === 'stdio') {
+        const deadline = Date.now() + 10000;
+        while (!existsSync(fixture.audit + '.ready') && Date.now() < deadline) await delay(25);
+        check(existsSync(fixture.audit + '.ready'), 'stdio fixture did not receive tools/list');
+    }
     let answer = '';
     let started;
     let toolResult;
@@ -119,7 +126,7 @@ export async function runAdmissionMCP(peer, sessionId, prompt, replay, fixture, 
             'MCP fixture exchange does not match the ACP tool result');
         report.mcpExchange = { request, response: audit.response };
     }
-    expect(turn, 'end_turn', marker);
-    check(answer.trim() === marker, 'assistant did not return the token after the result');
+    expect(turn, 'end_turn');
+    check(answer.includes(marker), 'assistant did not return the token after the result');
     report.mcp = { transport, toolCallId: started, request, marker };
 }

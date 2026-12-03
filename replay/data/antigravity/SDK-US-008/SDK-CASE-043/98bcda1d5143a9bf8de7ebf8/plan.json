@@ -1,0 +1,66 @@
+{
+  "args": [
+    "acp",
+    "--stdio",
+    "--disable-telemetry"
+  ],
+  "case": {
+    "id": "SDK-CASE-043",
+    "outOfScope": [
+      "会话发现和元数据",
+      "分页、cursor 和子 Agent 历史",
+      "ResumeWithReplay 历史完成事件及实时交接"
+    ],
+    "scope": "结束交互后，通过 SDK 公共历史入口按已知 Session ID 读取主会话，核对两条用户消息和两条助手回复的原生顺序。",
+    "storyId": "SDK-US-008"
+  },
+  "caseId": "SDK-CASE-043",
+  "cliSHA256": "271239623cc67265155af033907bf6ba7da6743b390e44bd4ad29aa6ec105cc9",
+  "cliVersion": "1.5.20",
+  "driverProfile": "main-history-read",
+  "historyBindings": [],
+  "model": "gemini-4-neon",
+  "modelBackend": "loopback",
+  "project": "/replay/workspace",
+  "prompts": [
+    "Reply with only quartz. Use no tools.",
+    "Reply with only indigo. Use no tools."
+  ],
+  "provider": "antigravity",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-043",
+      "outOfScope": [
+        "会话发现和元数据",
+        "分页、cursor 和子 Agent 历史",
+        "ResumeWithReplay 历史完成事件及实时交接"
+      ],
+      "scope": "结束交互后，通过 SDK 公共历史入口按已知 Session ID 读取主会话，核对两条用户消息和两条助手回复的原生顺序。",
+      "storyId": "SDK-US-008"
+    },
+    "caseId": "SDK-CASE-043",
+    "configuration": {},
+    "driverProfile": "main-history-read",
+    "files": {},
+    "mode": "live-selected-path",
+    "parameters": {},
+    "prompts": [
+      "Reply with only quartz. Use no tools.",
+      "Reply with only indigo. Use no tools."
+    ],
+    "provider": "antigravity",
+    "reason": "通过新连接上的 ACP session/load 和 agent.HistoryReader.ReadMainHistory 读取主会话消息。本 case 缺少已验证并采用的官方录制。",
+    "recordingConnections": [
+      "main",
+      "probe"
+    ],
+    "requiredRequests": [],
+    "storyId": "SDK-US-008"
+  },
+  "sourcePlanSHA256": "5a093a7c9d55096794d91da34bee4341cf7a8f0c3433edaa09ef9acd753e710d",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-008",
+  "storyId": "SDK-US-008"
+}

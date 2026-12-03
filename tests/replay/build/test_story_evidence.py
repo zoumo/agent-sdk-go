@@ -59,11 +59,18 @@ class StoryEvidenceTests(unittest.TestCase):
                     self.assertEqual('live-selected-path', binding['execution']['mode'])
                     self.assertTrue(binding['execution']['reason'].strip())
 
-        rows = json.loads((REPLAY / 'data/index.json').read_text())['cases']
-        history = next(row for row in rows if row['provider'] == 'antigravity' and row['caseId'] == by_id[43]['id'])
-        self.assertEqual('unverified', history['verification'])
-        self.assertEqual('missing', history['adoption'])
-        self.assertNotIn('materials', history)
+        rows = {(row['provider'], row['caseId']): row
+                for row in json.loads((REPLAY / 'data/index.json').read_text())['cases']}
+        for number in expected:
+            case_id = by_id[number]['id']
+            row = rows['antigravity', case_id]
+            with self.subTest(material=case_id):
+                if row.get('materials'):
+                    self.assertEqual('passed', row['verification'])
+                    self.assertEqual('admitted', row['adoption'])
+                else:
+                    self.assertEqual('unverified', row['verification'])
+                    self.assertEqual('missing', row['adoption'])
 
         system_prompt = by_id[45]['parameters']['additionalSystemPrompt']
         self.assertNotEqual(system_prompt['open'], system_prompt['resume'])

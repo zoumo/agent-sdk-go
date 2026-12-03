@@ -22,6 +22,7 @@ export function mcpFixture(auditPath, transport) {
             };
             break;
         case 'tools/list':
+            if (transport === 'stdio') writeFileSync(auditPath + '.ready', 'tools/list\n', { mode: 0o600 });
             response.result = { tools: [{
                 name: tool,
                 description: tokenCase ? 'Read the token for this execution.' : 'Read the synthetic marker for the supplied nonce.',

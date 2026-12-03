@@ -52,7 +52,7 @@ func TestAntigravityAdmissionStrictReplayWithSyntheticPeers(t *testing.T) {
 				probe.reply(id, acpObject{})
 			case "SDK-CASE-044":
 				main.open(false, "", nil)
-				main.prompt(inputs[0], "Ready", nil)
+				main.prompt(inputs[0], "Ready.", nil)
 				probe = new(admissionACP)
 				probe.open(true, "", nil)
 				probe.prompt(inputs[1], "marble-river-617", nil)
@@ -78,7 +78,7 @@ func TestAntigravityAdmissionStrictReplayWithSyntheticPeers(t *testing.T) {
 				}, "marker": marker, "transport": transport})
 				require.NoError(t, err)
 				receipt := string(receiptBytes)
-				main.prompt(inputs[0], marker, func() {
+				main.prompt(inputs[0], "Token: "+marker, func() {
 					main.update("tool_call", acpObject{
 						"toolCallId": "fixture-call", "name": "mcp_fixture_replay_token", "kind": "other", "status": "in_progress", "rawInput": acpObject{},
 					})

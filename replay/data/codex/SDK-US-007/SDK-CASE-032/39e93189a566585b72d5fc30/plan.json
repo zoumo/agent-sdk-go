@@ -1,0 +1,81 @@
+{
+  "args": [
+    "app-server",
+    "--listen",
+    "stdio://",
+    "-c",
+    "features.default_mode_request_user_input=true",
+    "-c",
+    "project_root_markers=[]",
+    "-c",
+    "project_doc_max_bytes=0"
+  ],
+  "behavior": {
+    "case": "session.disconnect-remote",
+    "provider": "codex",
+    "legacyCase": "SDK-CASE-032",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "65c66cd1fa5eb85a075d78354f00e7b870c3cb35b1f759d8f52122d3f1d1057e"
+  },
+  "case": {
+    "id": "SDK-CASE-032",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "关闭远端连接并保持远端服务可用。",
+    "storyId": "SDK-US-007"
+  },
+  "caseId": "SDK-CASE-032",
+  "cliSHA256": "0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+  "cliVersion": "codex-cli 0.172.0",
+  "driverProfile": "remote-close",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "01a23c9b-1f1a-7ec1-a6a7-80815d83cce7",
+      "project": "/Users/jim/.worktrees/agent-sdk-go/sdk-behavior-catalog/integration-tickets/18-codex-0172-compatibility/.artifacts/codex-0172/batch/SDK-CASE-032-owned/runtime/routes/record/workspace",
+      "nativeTarget": "config/sessions/2026/12/03/rollout-2026-12-03T23-52-08-01a23c9b-1f1a-7ec1-a6a7-80815d83cce7.jsonl",
+      "source": "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-52-08-01a23c9b-1f1a-7ec1-a6a7-80815d83cce7.jsonl",
+      "sha256": "53ac62321afb07440069333bfd5c01f76ac69ac3843a53d2bc893321aab250ae"
+    }
+  ],
+  "model": "auto/deepseek-v4.1-flash-1017",
+  "project": "/Users/jim/.worktrees/agent-sdk-go/sdk-behavior-catalog/integration-tickets/18-codex-0172-compatibility/.artifacts/codex-0172/batch/SDK-CASE-032-owned/runtime/routes/record/workspace",
+  "prompts": [
+    "Reply Ready."
+  ],
+  "provider": "codex",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-032",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "关闭远端连接并保持远端服务可用。",
+      "storyId": "SDK-US-007"
+    },
+    "caseId": "SDK-CASE-032",
+    "configuration": {},
+    "driverProfile": "remote-close",
+    "files": {
+      "numbers.txt": "7\n11\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {},
+    "prompts": [
+      "Reply Ready."
+    ],
+    "provider": "codex",
+    "reason": "",
+    "requiredRequests": [],
+    "storyId": "SDK-US-007"
+  },
+  "sourcePlanSHA256": "3fd2432762ef34597efbf290ce51b3e1068e4e172bdd832203fdc61b74310e47",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-007",
+  "storyId": "SDK-US-007"
+}

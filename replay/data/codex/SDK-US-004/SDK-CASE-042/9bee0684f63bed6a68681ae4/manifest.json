@@ -1,0 +1,47 @@
+{
+  "captureStatus": "complete",
+  "credentialScan": "pass",
+  "files": {
+    "official-origin.json": "775fd4a285533a4b5c41fcc356c659540568cd23429b7b090a88618bc28afb2b",
+    "origin/main.json": "1c0c21213a045e13d55b5975e9741ff7ac717b4cf9c435f67a6285aaff182018",
+    "plan.json": "664fe2b1936d9989a5e282577d9c6a31201450a4e289e6c51485ea88a964cef9",
+    "raw/manifest.json": "80f06065fbe19f8aacfb5c818b83b8a9907ec882671accf5148a8a06e43a67f8",
+    "raw/raw.jsonl": "49887e3aa56ff6f66785bac51d22727a422bfd49adcf7e3e29846849f2be983f",
+    "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/transport.json": "bd7567c7bf058e396eb5419de482c638c22ad713efb77aae0c1632e4ce94c8d5",
+    "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+    "source-plan.json": "db1374c6bad56ffc7966ae40d10c1115126681c21d259aabb62e59d0a776546a"
+  },
+  "materialFormatVersion": 3,
+  "native": {
+    "args": [
+      "app-server",
+      "--listen",
+      "stdio://",
+      "-c",
+      "features.default_mode_request_user_input=true",
+      "-c",
+      "features.shell_tool=false",
+      "-c",
+      "project_root_markers=[]",
+      "-c",
+      "project_doc_max_bytes=0"
+    ],
+    "cwd": "/Users/jim/.worktrees/agent-sdk-go/sdk-behavior-catalog/integration-tickets/18-codex-0172-compatibility/.artifacts/codex-0172/batch/SDK-CASE-042-accept/runtime/executions/a4d0b7c39f590dcbbfa9eb4a72f2699b/workspace",
+    "executable": "/Users/jim/.bun/install/global/node_modules/@openai/codex/bin/codex.js",
+    "sha256": "0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+    "version": "codex-cli 0.172.0"
+  },
+  "planSHA256": "664fe2b1936d9989a5e282577d9c6a31201450a4e289e6c51485ea88a964cef9",
+  "provenance": "capture",
+  "proxyVersion": "devel",
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "transport": "stdio-jsonl",
+    "version": 1
+  },
+  "runSHA256": "bd7567c7bf058e396eb5419de482c638c22ad713efb77aae0c1632e4ce94c8d5",
+  "schemaVersion": 1,
+  "sourcePlanSHA256": "db1374c6bad56ffc7966ae40d10c1115126681c21d259aabb62e59d0a776546a",
+  "status": "captured"
+}

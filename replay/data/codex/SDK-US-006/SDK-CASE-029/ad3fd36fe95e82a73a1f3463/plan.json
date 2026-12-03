@@ -1,0 +1,96 @@
+{
+  "args": [
+    "app-server",
+    "--listen",
+    "stdio://",
+    "-c",
+    "features.default_mode_request_user_input=true",
+    "-c",
+    "agents.enabled=true",
+    "-c",
+    "features.multi_agent=true",
+    "-c",
+    "project_root_markers=[]",
+    "-c",
+    "project_doc_max_bytes=0"
+  ],
+  "behavior": {
+    "case": "delegation.observe-inherited-model",
+    "provider": "codex",
+    "legacyCase": "SDK-CASE-029",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "65c66cd1fa5eb85a075d78354f00e7b870c3cb35b1f759d8f52122d3f1d1057e"
+  },
+  "case": {
+    "id": "SDK-CASE-029",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "仅观察根会话模型配置与子 Agent 原生模型事实之间的继承、默认或覆盖关系；不推断思考配置继承。",
+    "storyId": "SDK-US-006"
+  },
+  "caseId": "SDK-CASE-029",
+  "cliSHA256": "0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+  "cliVersion": "codex-cli 0.172.0",
+  "driverProfile": "history",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "01a23c90-f168-7732-86df-8fa4a2b43d34",
+      "project": "/Users/jim/.worktrees/agent-sdk-go/sdk-behavior-catalog/integration-tickets/18-codex-0172-compatibility/.artifacts/codex-0172/batch/SDK-CASE-029/runtime/routes/record/workspace",
+      "nativeTarget": "config/sessions/2026/12/03/rollout-2026-12-03T23-41-01-01a23c90-f168-7732-86df-8fa4a2b43d34.jsonl",
+      "source": "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-41-01-01a23c90-f168-7732-86df-8fa4a2b43d34.jsonl",
+      "sha256": "9acbef337d2ec3e96aa6b6412b28d2e582e5fd05a3c5ac48377bd97dc7b0e274"
+    },
+    {
+      "role": "runtime",
+      "sessionId": "01a23c91-222b-7b22-90ca-5509fcb8402d",
+      "parentSessionId": "01a23c90-f168-7732-86df-8fa4a2b43d34",
+      "childSessionId": "01a23c91-222b-7b22-90ca-5509fcb8402d",
+      "project": "/Users/jim/.worktrees/agent-sdk-go/sdk-behavior-catalog/integration-tickets/18-codex-0172-compatibility/.artifacts/codex-0172/batch/SDK-CASE-029/runtime/routes/record/workspace",
+      "nativeTarget": "config/sessions/2026/12/03/rollout-2026-12-03T23-41-14-01a23c91-222b-7b22-90ca-5509fcb8402d.jsonl",
+      "source": "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-41-14-01a23c91-222b-7b22-90ca-5509fcb8402d.jsonl",
+      "sha256": "df02ad56bd6554b2e4012310705f65ac28ff1f3ea66fe9bea437c2136b29befe"
+    }
+  ],
+  "model": "auto/deepseek-v4.1-flash-1017",
+  "project": "/Users/jim/.worktrees/agent-sdk-go/sdk-behavior-catalog/integration-tickets/18-codex-0172-compatibility/.artifacts/codex-0172/batch/SDK-CASE-029/runtime/routes/record/workspace",
+  "prompts": [
+    "Use spawn_agent exactly once. Ask the child to reply SYNTHETIC_SAVED_CHILD without tools. Wait for it to finish, report its output and finish. Use no other tools, files or network."
+  ],
+  "provider": "codex",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-029",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "仅观察根会话模型配置与子 Agent 原生模型事实之间的继承、默认或覆盖关系；不推断思考配置继承。",
+      "storyId": "SDK-US-006"
+    },
+    "caseId": "SDK-CASE-029",
+    "configuration": {},
+    "driverProfile": "history",
+    "files": {},
+    "mode": "live-selected-path",
+    "parameters": {
+      "childConfiguration": "model",
+      "historyTarget": "child-messages"
+    },
+    "prompts": [
+      "Use spawn_agent exactly once. Ask the child to reply SYNTHETIC_SAVED_CHILD without tools. Wait for it to finish, report its output and finish. Use no other tools, files or network."
+    ],
+    "provider": "codex",
+    "reason": "",
+    "requiredRequests": [],
+    "storyId": "SDK-US-006"
+  },
+  "sourcePlanSHA256": "7e661b26bbc24a386189634456ca3315c1e8d0dec065f65366e525fc0714f169",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-006",
+  "storyId": "SDK-US-006"
+}

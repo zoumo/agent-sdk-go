@@ -400,8 +400,8 @@ func imageGenerationTool(item *codextypes.ImageGenerationThreadItem) unifiedTool
 	if failure, present := item.Failure.Get(); present {
 		tool.rawOutput = anyValuePointer(failure)
 		tool.output = providedToolOutput()
-	} else if item.Result != "" {
-		tool.rawOutput = anyValuePointer(item.Result)
+	} else if result, present := item.Result.Get(); present && result != "" {
+		tool.rawOutput = anyValuePointer(result)
 		tool.output = providedToolOutput()
 	}
 	return tool

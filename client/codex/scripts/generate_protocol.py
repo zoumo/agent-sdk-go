@@ -14,8 +14,8 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-PIN = '092d3acd6bec3e3a14bdc7e7a2810ab628ab759d'
-BLOB = 'eef430182091bfc6f120c98dda3a3246771de8d1'
+PIN = '3d86e43b075adeba2193ec5c22ac92f55afd82e6'
+BLOB = 'b0f666b8926c6e11cab2c4805981132d469286fc'
 SOURCE = 'codex-rs/app-server-protocol/schema/precomputed/app-server-exports-experimental.json.zst'
 ROOTS = ['InitializeParams', 'InitializeResponse', 'v2/ThreadStartParams',
          'v2/ThreadStartResponse', 'v2/ThreadReadParams', 'v2/ThreadReadResponse',
@@ -112,7 +112,21 @@ def nonnull(node):
         node.update(node.pop('allOf')[0])
     return node
 
-schemas = {ident(k.split('/')[-1]): v for k, v in snapshot['definitions'].items()}
+def distribute_union_properties(node):
+    # A tagged object can describe common fields outside its oneOf branches.
+    if node.get('type') != 'object' or 'oneOf' not in node:
+        return node
+    common = node.get('properties', {})
+    branches = []
+    for branch in node['oneOf']:
+        if branch.get('type') != 'object' or common.keys() & branch.get('properties', {}).keys():
+            raise ValueError('Unsupported shared union properties')
+        branches.append(dict(branch, properties=common | branch.get('properties', {}),
+                             required=list(dict.fromkeys(node.get('required', []) + branch.get('required', [])))))
+    return {key: value for key, value in node.items() if key not in ('type', 'properties', 'required', 'oneOf')} | {'oneOf': branches}
+
+
+schemas = {ident(k.split('/')[-1]): distribute_union_properties(v) for k, v in snapshot['definitions'].items()}
 queue = list(schemas)
 output = []
 
@@ -137,7 +151,7 @@ def type_of(node, hint):
     if typ == 'boolean':
         return 'bool'
     if typ == 'integer':
-        return {'uint': 'uint64', 'uint64': 'uint64', 'uint32': 'uint32', 'uint16': 'uint16', 'int32': 'int32'}.get(node.get('format'), 'int64')
+        return {'uint': 'uint64', 'uint64': 'uint64', 'uint32': 'uint32', 'uint16': 'uint16', 'uint8': 'uint8', 'int32': 'int32'}.get(node.get('format'), 'int64')
     if typ == 'number':
         return 'float64'
     if typ == 'array':
@@ -174,7 +188,7 @@ def object_type(name, node):
         if nullable(prop) or opaque(prop):
             flags.append('nullable')
         if isinstance(prop, dict) and len(prop.get('enum', [])) == 1:
-            flags.append('const=' + prop['enum'][0])
+            flags.append('const=' + str(prop['enum'][0]))
         code += comment(prop.get('description', '') if isinstance(prop, dict) else '')
         code += f'\t{ident(key)} {typ} `json:"{key}" protocol:"{",".join(flags)}"`\n'
     code += '\t// UnknownFields preserves unrecognized members for forward-compatible round trips.\n\tUnknownFields map[string]json.RawMessage `json:"-"`\n}\n'
@@ -192,7 +206,7 @@ def union_type(name, node):
     def expand(branch):
         if '$ref' in branch:
             target = snapshot['definitions'][branch['$ref'].removeprefix('#/definitions/')]
-            return expand(target)
+            return expand(distribute_union_properties(target))
         nested = branch.get('oneOf', branch.get('anyOf'))
         if nested and branch.get('type') != 'object':
             return [v for child in nested for v in expand(child)]
@@ -204,7 +218,7 @@ def union_type(name, node):
     raw_kinds = set()
     string_variants = [branch for branch in variants if branch.get('type') == 'string']
     object_variants = [branch for branch in variants if branch.get('type') == 'object']
-    tag_name = next((key for key in ('type', 'kind') if object_variants and all(
+    tag_name = next((key for key in ('type', 'kind', 'mode') if object_variants and all(
         key in branch.get('required', []) and
         len(branch.get('properties', {}).get(key, {}).get('enum', [])) == 1
         for branch in object_variants)), 'type')
@@ -235,11 +249,13 @@ def union_type(name, node):
             bname = type_of(branch, name + 'Items')
             fields.append(('Items', bname, 'array', '', branch))
         elif typ == 'object':
-            bname = register(ident(branch.get('title', name + 'Variant' + str(i))), branch)
+            props = branch.get('properties', {})
+            tag_values = props.get(tag_name, {}).get('enum', [])
+            suffix = ident(tag_values[0]) if tag_name == 'mode' else 'Variant' + str(i)
+            bname = register(ident(branch.get('title', name + suffix)), branch)
             fname = bname.removesuffix(name) or bname
             if fname == 'Unknown':
                 fname = 'UnknownVariant'
-            props = branch.get('properties', {})
             if tag_name in props and len(props[tag_name].get('enum', [])) == 1:
                 fields.append((fname, bname, 'tag', props[tag_name]['enum'][0], branch))
             else:
@@ -295,7 +311,7 @@ for name in queue:
     vals = enums(node)
     if vals is not None:
         code = comment(node.get('description', '')) + f'type {name} string\nconst (\n'
-        for value in vals:
+        for value in dict.fromkeys(vals):
             code += f'\t{name}{ident(value)} {name} = {json.dumps(value)}\n'
         code += ')\n'
     elif node.get('type') == 'object' and ('properties' in node or not node.get('additionalProperties')):

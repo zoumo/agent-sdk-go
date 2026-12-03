@@ -9,8 +9,8 @@ use codex_app_server_protocol::{
     FileUpdateChange, ItemStartedNotification, McpServerElicitationAction,
     McpServerElicitationRequest, McpServerElicitationRequestResponse, McpToolCallStatus,
     PatchApplyStatus, PatchChangeKind, RequestId, ServerNotification, ServerRequest,
-    ThreadItemPayload, ToolRequestUserInputAnswer, ToolRequestUserInputParams,
-    ToolRequestUserInputResponse, TurnStatus,
+    SubAgentActivityKind, ThreadItemPayload, ToolRequestUserInputAnswer,
+    ToolRequestUserInputParams, ToolRequestUserInputResponse, TurnStatus,
 };
 use serde_json::{Value, json};
 
@@ -394,22 +394,30 @@ impl<'a> Approvals<'a> {
                 ServerNotification::ItemCompleted(item)
                     if item.thread_id == root && item.turn_id == root_turn =>
                 {
-                    if let ThreadItemPayload::CollabAgentToolCall {
-                        tool: CollabAgentTool::SpawnAgent,
-                        status: CollabAgentToolCallStatus::Completed,
-                        sender_thread_id,
-                        receiver_thread_ids,
-                        ..
-                    } = &item.item.payload
-                    {
-                        let [child] = receiver_thread_ids.as_slice() else {
-                            bail!("expected one spawned child");
-                        };
+                    let child = match &item.item.payload {
+                        ThreadItemPayload::CollabAgentToolCall {
+                            tool: CollabAgentTool::SpawnAgent,
+                            status: CollabAgentToolCallStatus::Completed,
+                            sender_thread_id,
+                            receiver_thread_ids,
+                            ..
+                        } => {
+                            ensure!(sender_thread_id == root, "spawn sender differs from root");
+                            let [child] = receiver_thread_ids.as_slice() else {
+                                bail!("expected one spawned child");
+                            };
+                            Some(child)
+                        }
+                        ThreadItemPayload::SubAgentActivity {
+                            kind: SubAgentActivityKind::Started,
+                            agent_thread_id,
+                            ..
+                        } => Some(agent_thread_id),
+                        _ => None,
+                    };
+                    if let Some(child) = child {
                         ensure!(
-                            sender_thread_id == root
-                                && child != root
-                                && !child.is_empty()
-                                && self.child.is_none(),
+                            child != root && !child.is_empty() && self.child.is_none(),
                             "unconfirmed or repeated root-child relationship"
                         );
                         self.child = Some(child.clone());

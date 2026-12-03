@@ -2,25 +2,35 @@ package catalog
 
 import "github.com/zoumo/agent-sdk-go/internal/replay/tool"
 
-// The complete branch can also prove its independently selected setup
-// assertion. The reverse is insufficient. The verifier must still read that
-// assertion from the full execution.
+// A complete capture can cover a separately selected action when its driver
+// executes the entire sequence. The verifier still checks the selected action
+// against the full execution.
 func codexSharedBehaviorCapture(selected BehaviorSelection, frozen BehaviorIdentity) bool {
 	if selected.Provider != "codex" {
 		return false
 	}
-	var primary string
+	identity := selected.BehaviorIdentity
 	switch selected.Case {
 	case "config.select-effort-at-open":
-		primary = "config.switch-effort-between-turns"
+		identity.Case = "config.switch-effort-between-turns"
 	case "config.append-system-instruction-at-open":
-		primary = "config.replace-system-instruction-at-resume"
+		identity.Case = "config.replace-system-instruction-at-resume"
 	case "session.close-and-release":
-		primary = "session.stop-core"
+		identity.Case = "session.stop-core"
+	case "decision.grant-extra-permissions", "decision.deny-extra-permissions":
+		// The 041 driver exercises both grants and the denial in order.
+		identity.Case = "decision.grant-extra-permissions"
+		identity.Variant = "turn"
+	case "decision.decline-elicitation", "decision.cancel-elicitation":
+		if identity.Variant != "form" {
+			return false
+		}
+		// The 042 driver exercises accept, decline, and cancel on one form flow.
+		identity.Case = "decision.accept-elicitation"
 	default:
 		return false
 	}
-	selected.Case = primary
+	selected.BehaviorIdentity = identity
 	return selected.MatchesRecordedBehavior(frozen)
 }
 

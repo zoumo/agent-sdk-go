@@ -43,7 +43,7 @@ func encodeInputBlock(block agent.ContentBlock) (codextypes.UserInput, error) {
 	case block.Audio != nil:
 		audio := block.Audio
 		if uri := dataURL("audio/", audio.MIMEType, audio.Data); uri != "" && audio.Annotations == nil {
-			return codextypes.UserInput{Audio: &codextypes.AudioUserInput{URL: uri}}, nil
+			return codextypes.UserInput{Audio: &codextypes.AudioUserInput{URL: codextypes.Some(uri)}}, nil
 		}
 	case block.ResourceLink != nil:
 		link := block.ResourceLink

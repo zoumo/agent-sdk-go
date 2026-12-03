@@ -1,0 +1,108 @@
+{
+  "args": [
+    "app-server",
+    "--listen",
+    "stdio://",
+    "-c",
+    "features.default_mode_request_user_input=true",
+    "-c",
+    "agents.enabled=true",
+    "-c",
+    "features.multi_agent=true",
+    "-c",
+    "features.multi_agent_v2.enabled=true",
+    "-c",
+    "features.multi_agent_v2.non_code_mode_only=false",
+    "-c",
+    "features.multi_agent_v2.hide_spawn_agent_metadata=false",
+    "-c",
+    "features.multi_agent_v2_dynamic_tools=true",
+    "-c",
+    "features.shell_tool=false",
+    "-c",
+    "project_root_markers=[]",
+    "-c",
+    "project_doc_max_bytes=0"
+  ],
+  "behavior": {
+    "case": "delegation.observe-child",
+    "provider": "codex",
+    "legacyCase": "SDK-CASE-016",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "65c66cd1fa5eb85a075d78354f00e7b870c3cb35b1f759d8f52122d3f1d1057e"
+  },
+  "case": {
+    "id": "SDK-CASE-016",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "观察直接子 Agent 的身份、输出与结果。",
+    "storyId": "SDK-US-005"
+  },
+  "caseId": "SDK-CASE-016",
+  "cliSHA256": "0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+  "cliVersion": "codex-cli 0.172.0",
+  "driverProfile": "children",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "01a23c90-29ba-7be2-8812-15134ebb4059",
+      "project": "/Users/jim/.worktrees/agent-sdk-go/sdk-behavior-catalog/integration-tickets/18-codex-0172-compatibility/.artifacts/codex-0172/batch/SDK-CASE-016/runtime/routes/record/workspace",
+      "nativeTarget": "config/sessions/2026/12/03/rollout-2026-12-03T23-40-10-01a23c90-29ba-7be2-8812-15134ebb4059.jsonl",
+      "source": "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-40-10-01a23c90-29ba-7be2-8812-15134ebb4059.jsonl",
+      "sha256": "6381524b72eff7a059491d059f1fe5c04fd2f8a9b6118e76571618c87a9a71bd"
+    },
+    {
+      "role": "runtime",
+      "sessionId": "01a23c90-5806-7e11-beba-8a0f56fb3589",
+      "parentSessionId": "01a23c90-29ba-7be2-8812-15134ebb4059",
+      "childSessionId": "01a23c90-5806-7e11-beba-8a0f56fb3589",
+      "project": "/Users/jim/.worktrees/agent-sdk-go/sdk-behavior-catalog/integration-tickets/18-codex-0172-compatibility/.artifacts/codex-0172/batch/SDK-CASE-016/runtime/routes/record/workspace",
+      "nativeTarget": "config/sessions/2026/12/03/rollout-2026-12-03T23-40-22-01a23c90-5806-7e11-beba-8a0f56fb3589.jsonl",
+      "source": "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-40-22-01a23c90-5806-7e11-beba-8a0f56fb3589.jsonl",
+      "sha256": "d0daabfbbb04edbb2292cc74be0fd9abdd273b820bee1c76d81cac3912a949fd"
+    }
+  ],
+  "model": "auto/deepseek-v4.1-flash-1017",
+  "project": "/Users/jim/.worktrees/agent-sdk-go/sdk-behavior-catalog/integration-tickets/18-codex-0172-compatibility/.artifacts/codex-0172/batch/SDK-CASE-016/runtime/routes/record/workspace",
+  "prompts": [
+    "Use collaboration.spawn_agent exactly once with agent_type fixture_reader, task_name fixture_read_task, and message exactly \"Use fixture_read exactly once to read only child-fixture.txt in the inherited working directory. Return exactly the text returned by that read. Do not create agents or descendants. Do not use shell, network, search, writes, or any other file or tool.\". Wait for this child with collaboration.wait_agent, then report its result. The root must not read files, call the child gate, use shell/network/other tools, or create another child."
+  ],
+  "provider": "codex",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-016",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "观察直接子 Agent 的身份、输出与结果。",
+      "storyId": "SDK-US-005"
+    },
+    "caseId": "SDK-CASE-016",
+    "configuration": {},
+    "driverProfile": "children",
+    "files": {
+      "child-fixture.txt": "SYNTHETIC_CHILD_TOKEN\n",
+      "numbers.txt": "17\n25\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "childTools": "inherited-dynamic-v2"
+    },
+    "prompts": [
+      "Use collaboration.spawn_agent exactly once with agent_type fixture_reader, task_name fixture_read_task, and message exactly \"Use fixture_read exactly once to read only child-fixture.txt in the inherited working directory. Return exactly the text returned by that read. Do not create agents or descendants. Do not use shell, network, search, writes, or any other file or tool.\". Wait for this child with collaboration.wait_agent, then report its result. The root must not read files, call the child gate, use shell/network/other tools, or create another child."
+    ],
+    "provider": "codex",
+    "reason": "",
+    "requiredRequests": [],
+    "storyId": "SDK-US-005"
+  },
+  "sourcePlanSHA256": "c8e6c94fe2b3df0b3a97c859658a1280f009aaa73aa3705a82e6244900a3b5dc",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-005",
+  "storyId": "SDK-US-005"
+}

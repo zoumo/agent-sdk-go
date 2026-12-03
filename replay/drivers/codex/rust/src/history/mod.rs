@@ -74,7 +74,12 @@ impl Parameters {
                 parameters.child_configuration.as_deref() == Some("model")
                     && parameters.history_target.as_deref() == Some("child-messages")
             }
-            "SDK-CASE-033" => parameters.history_target.as_deref() == Some("messages"),
+            "SDK-CASE-033" => {
+                matches!(
+                    parameters.history_target.as_deref(),
+                    Some("metadata" | "messages")
+                )
+            }
             "SDK-CASE-034" => parameters.history_target.as_deref() == Some("child-messages"),
             "SDK-CASE-035" if parameters.self_seed => {
                 parameters
@@ -545,12 +550,10 @@ impl<'a> Query<'a> {
             ThreadSourceKind::AppServer,
         ]);
         let roots = self.list(scope).await?;
-        ensure!(
-            roots
-                .iter()
-                .any(|thread| thread.id == root.id && thread.parent_thread_id.is_none()),
-            "seed root was not independently discovered in the requested workspace"
-        );
+        let discovered = roots
+            .iter()
+            .find(|thread| thread.id == root.id && thread.parent_thread_id.is_none())
+            .context("seed root was not independently discovered in the requested workspace")?;
 
         let child_history = parameters.history_target.as_deref() == Some("child-messages");
         let mut target = root.id.clone();
@@ -568,6 +571,16 @@ impl<'a> Query<'a> {
             expected = vec![children.completed_turn(&target)?.to_owned()];
         }
         let metadata = self.read(&target, false).await?;
+        if parameters.history_target.as_deref() == Some("metadata") {
+            ensure!(
+                metadata.session_id == discovered.session_id
+                    && metadata.source == discovered.source
+                    && metadata.created_at == discovered.created_at
+                    && metadata.parent_thread_id.is_none(),
+                "discovered thread metadata differs from the saved root"
+            );
+            return Ok(None);
+        }
         if child_history {
             check_parent(&metadata, &root.id)?;
         }

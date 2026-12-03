@@ -121,7 +121,7 @@ client_codex_components=(./client/codex
 simulation_gate=TestSimulationGate
 simulation_case=TestSimulationCase
 simulation_system=(./tests/simulation
-  "$simulation_case" TestAdoptedMaterialsRunCurrentSDKAndRetainFailures
+  "$simulation_case" TestAdoptedMaterialsRunCurrentSDKAndRetainFailures TestPiAdmissionReplaysControlledConnections
   TestCodexRemoteCaseRunsDeclaredMainAndProbe TestSDKRequestUsesLibraryOwnedStdio
   TestSourceSuppressPolicyStillRunsAndComparesBothPolicies TestSelectedRunsRetainProcessAndFinishFailures
 )

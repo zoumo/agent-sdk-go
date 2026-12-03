@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "44dbedd0bb5d8d5676ee1e6c634925599686b9c6",
+  "sourceRevision": "7197cdfe83a5ad63857f6deede30e78769f30ef5",
   "scope": "local technical candidates; public release not authorized",
-  "indexSHA256": "c10bfeef67cd8f4c6ceafb5c17cda7c010e32f2a710c87d4857dc7ad22b2e801",
+  "indexSHA256": "3e59b0e7b3a0cb59dc1ca8eea871894804bd5abd348e16d1cc7938eb31a3eeaa",
   "catalog": {
     "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
     "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
@@ -16,12 +16,12 @@
     "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552",
     "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315",
     "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01",
-    "bindings/pi.json": "9e9e6301c129fed7d676aa09c4eaa96d5238ed38e8013c55b60cb85665ea99ac",
+    "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa",
     "index.json": "b37c77de991ac96c93fa8bcda5a823eae8d735f14a7b30716aed2c674c7ff698",
     "index.schema.json": "50dbe38d89a79bbd6e72cee235a3afec4c7720b4783cb374fa96f8b2463916af",
     "scenario.schema.json": "1bde73fab30c657911d08804454cc12fa3fac5206879bfe4ba67b6e6f8db3a2a"
   },
-  "archiveSHA256": "f336306c52ad6a4ce3ff95c8e57ee554483e78e6edcc0a8e0c40761508a241c9",
+  "archiveSHA256": "ed16bff6cbaf1e2aed403f2601725b0670ab8d3f7c2b5f605838653f5ddcb4cc",
   "coverage": [
     {
       "adoption": "admitted",
@@ -3114,15 +3114,25 @@
       "verification": "passed"
     },
     {
-      "adoption": "missing",
-      "available": false,
+      "adoption": "admitted",
+      "adoptionSHA256": "796b3c9143462248f5fa79c53df3181c631f1273c8689af01a222332ae899132",
+      "available": true,
       "caseId": "SDK-CASE-006",
-      "missingReason": "Pi 1.6.0 和 DeepSeek 的录制未观察到包含规定末尾换行的写入参数。",
+      "materialSHA256": "697328a1652a62b87743068a823d5db1e53ae49982ca47d17606c908f1ec4044",
+      "materials": "pi/SDK-US-002/SDK-CASE-006/6a1719fd2990680a6d6ba259",
+      "officialSDK": {
+        "client": "native-stdio",
+        "package": "@earendil-works/pi-coding-agent",
+        "version": "1.6.0"
+      },
       "provider": "pi",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:25:54.312827Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-002",
-      "verification": "unverified",
-      "verificationReason": "Pi 1.6.0 和 DeepSeek 的录制未观察到包含规定末尾换行的写入参数。"
+      "verification": "passed"
     },
     {
       "adoption": "missing",
@@ -3136,48 +3146,96 @@
       "verificationReason": "Pi 1.6 RPC 缺少应用工具的原生请求和回答句柄。通过 MCP 调用应用工具不产生该 RPC 回调。"
     },
     {
-      "adoption": "missing",
-      "available": false,
+      "adoption": "admitted",
+      "adoptionSHA256": "1e07981530ae4546aa3d82fe9297efe939c7da52de11fa31891841a17570cd1b",
+      "available": true,
       "caseId": "SDK-CASE-008",
-      "missingReason": "Pi 扩展 driver 已提供此路径，尚未采用原生录制。",
+      "materialSHA256": "51994d209bcc1dbc9a6fc5cef143da0ff01d382e9f8ebc966ad58cbd75c02ee6",
+      "materials": "pi/SDK-US-003/SDK-CASE-008/fd6b225797e8cd728bc567a5",
+      "officialSDK": {
+        "client": "native-stdio",
+        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+        "package": "@earendil-works/pi-coding-agent",
+        "version": "1.6.0"
+      },
       "provider": "pi",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:25:55.475806Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-003",
-      "verification": "unverified",
-      "verificationReason": "Pi 扩展 driver 已提供此路径，尚未采用原生录制。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
-      "available": false,
+      "adoption": "admitted",
+      "adoptionSHA256": "26b5f353cc09435128fa94886939394dec516234dd12f3fb45c2571d9949be8a",
+      "available": true,
       "caseId": "SDK-CASE-009",
-      "missingReason": "Pi 扩展 driver 已提供此路径，尚未采用原生录制。",
+      "materialSHA256": "3651cbbf35accd827c78819a0fff63a6e5648ab40852263e403caf88c400ff0f",
+      "materials": "pi/SDK-US-003/SDK-CASE-009/12dc0d78ee313f1c151d662a",
+      "officialSDK": {
+        "client": "native-stdio",
+        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+        "package": "@earendil-works/pi-coding-agent",
+        "version": "1.6.0"
+      },
       "provider": "pi",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:25:56.745468Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-003",
-      "verification": "unverified",
-      "verificationReason": "Pi 扩展 driver 已提供此路径，尚未采用原生录制。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
-      "available": false,
+      "adoption": "admitted",
+      "adoptionSHA256": "206d6280d45b2574a1e897f577dc155c7379c71ab776c8aa51dd88c6be581ddd",
+      "available": true,
       "caseId": "SDK-CASE-010",
-      "missingReason": "Pi 扩展 driver 已提供此路径，尚未采用原生录制。",
+      "materialSHA256": "ceb771fc0c0c3976f0cc2fdbc2302d848c7c3cb5ce9ab3d43194baed7d579b39",
+      "materials": "pi/SDK-US-003/SDK-CASE-010/10c61440bea7b6f37198d609",
+      "officialSDK": {
+        "client": "native-stdio",
+        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+        "package": "@earendil-works/pi-coding-agent",
+        "version": "1.6.0"
+      },
       "provider": "pi",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:21:15.0146Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-003",
-      "verification": "unverified",
-      "verificationReason": "Pi 扩展 driver 已提供此路径，尚未采用原生录制。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
-      "available": false,
+      "adoption": "admitted",
+      "adoptionSHA256": "5c358add6c0548bbc8894569d9d319356322ede3f26f82be277071de72873892",
+      "available": true,
       "caseId": "SDK-CASE-011",
-      "missingReason": "Pi 扩展 driver 已提供此路径，尚未采用原生录制。",
+      "materialSHA256": "0efa17bd97957a075b17a4aadecdf084543d7dda543192f74e80d35e86d728d9",
+      "materials": "pi/SDK-US-003/SDK-CASE-011/0ac4c1d0c08abac175ca0b46",
+      "officialSDK": {
+        "client": "native-stdio",
+        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+        "package": "@earendil-works/pi-coding-agent",
+        "version": "1.6.0"
+      },
       "provider": "pi",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:21:15.853638Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-003",
-      "verification": "unverified",
-      "verificationReason": "Pi 扩展 driver 已提供此路径，尚未采用原生录制。"
+      "verification": "passed"
     },
     {
       "adoption": "missing",
@@ -3468,19 +3526,20 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "2cbbdbcf432616ae7027176492793a9ce3e5e1a1a8f4153ecc2c33b5c859e967",
+      "adoptionSHA256": "ff78b681ba745a9286e6587d96da0825685000b2c6d5d00c693491916e6ba972",
       "available": true,
       "caseId": "SDK-CASE-031",
-      "materialSHA256": "217dbb756387e411e14b8ed0fb0d2709e66bf78f1fb0fac9fad695a200cf2f44",
-      "materials": "pi/SDK-US-007/SDK-CASE-031/52defbda84888d9bfd6bd066",
+      "materialSHA256": "e131f7e8d716b60ea45929b7263446e79b138558cb8d6001236d14fb24aa504b",
+      "materials": "pi/SDK-US-007/SDK-CASE-031/233162438449391f45d60a07",
       "officialSDK": {
+        "client": "native-stdio",
         "package": "@earendil-works/pi-coding-agent",
         "version": "1.6.0"
       },
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T14:40:38.807919Z"
+        "qualifiedAt": "2026-12-03T06:21:16.91044Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-007",
@@ -3650,59 +3709,113 @@
       "verificationReason": "Pi 提问通过扩展桥接内置提问工具，缺少独立的原生 MCP 表单 elicitation 请求路径。"
     },
     {
-      "adoption": "missing",
-      "available": false,
+      "adoption": "admitted",
+      "adoptionSHA256": "d78c8c0da1c76c6acf5f40b3fc997fe1f4b7fb9f520cccec0743ccbafbb7ad03",
+      "available": true,
       "caseId": "SDK-CASE-043",
-      "missingReason": "公开 Pi 接口 ReadSessionHistory 可按已知 Session ID 读取保存的主会话文件。 本 case 缺少已验证并采用的官方录制。",
+      "materialSHA256": "22494c057e0d73aee013d48e7add4987f22e76c403e0a5643b59826196273927",
+      "materials": "pi/SDK-US-008/SDK-CASE-043/df13dc2bbe193f435686177e",
+      "officialSDK": {
+        "client": "native-stdio",
+        "package": "@earendil-works/pi-coding-agent",
+        "version": "1.6.0"
+      },
       "provider": "pi",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:21:14.32779Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-008",
-      "verification": "unverified",
-      "verificationReason": "公开 Pi 接口 ReadSessionHistory 可按已知 Session ID 读取保存的主会话文件。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
-      "available": false,
+      "adoption": "admitted",
+      "adoptionSHA256": "28b3dc309dce04c81942c8f8d9bc18853e6bf63a71205f3f2a115f64b49d425f",
+      "available": true,
       "caseId": "SDK-CASE-044",
-      "missingReason": "Pi 的普通 Core.Resume 通过 --session 恢复原生 Session。 本 case 缺少已验证并采用的官方录制。",
+      "materialSHA256": "eb954ccfcd40905a593b7b38e25b46b4e20400bc5227617d759c8be43f07e9dd",
+      "materials": "pi/SDK-US-001/SDK-CASE-044/881ff51f3033dd7cfe5b0eb0",
+      "officialSDK": {
+        "client": "native-stdio",
+        "package": "@earendil-works/pi-coding-agent",
+        "version": "1.6.0"
+      },
       "provider": "pi",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:25:58.381467Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-001",
-      "verification": "unverified",
-      "verificationReason": "Pi 的普通 Core.Resume 通过 --session 恢复原生 Session。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
-      "available": false,
+      "adoption": "admitted",
+      "adoptionSHA256": "628928c2c3d4ab23ffbeae34dc5089e50e37187411f47499dd2ddc021434c9cf",
+      "available": true,
       "caseId": "SDK-CASE-045",
-      "missingReason": "Pi 在 Open 和 Resume 将 AdditionalSystemPrompt 映射为 --append-system-prompt。 本 case 缺少已验证并采用的官方录制。",
+      "materialSHA256": "a31da32be39a640b731b4162496986275ceca830321ba2d3ee9fa6f3f792e14d",
+      "materials": "pi/SDK-US-006/SDK-CASE-045/a8045c4d543bbe21961097a8",
+      "officialSDK": {
+        "client": "native-stdio",
+        "package": "@earendil-works/pi-coding-agent",
+        "version": "1.6.0"
+      },
       "provider": "pi",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:23:38.899888Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-006",
-      "verification": "unverified",
-      "verificationReason": "Pi 在 Open 和 Resume 将 AdditionalSystemPrompt 映射为 --append-system-prompt。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
-      "available": false,
+      "adoption": "admitted",
+      "adoptionSHA256": "453135c77bb791b49307f36edf5f1910fc5b175a6039f8f2a5351315d57b5b8c",
+      "available": true,
       "caseId": "SDK-CASE-046",
-      "missingReason": "Pi 的 OpenOptions.MCPServers 支持带命令和参数的 stdio 服务。 本 case 缺少已验证并采用的官方录制。",
+      "materialSHA256": "7ad27dff7066b56d99ab7373ba236da85aacaa9c149aa7559e6c1851e3948e42",
+      "materials": "pi/SDK-US-002/SDK-CASE-046/aa3c695b80249dadd6cccb23",
+      "officialSDK": {
+        "client": "native-stdio",
+        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+        "package": "@earendil-works/pi-coding-agent",
+        "version": "1.6.0"
+      },
       "provider": "pi",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:23:40.154875Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-002",
-      "verification": "unverified",
-      "verificationReason": "Pi 的 OpenOptions.MCPServers 支持带命令和参数的 stdio 服务。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
-      "available": false,
+      "adoption": "admitted",
+      "adoptionSHA256": "95111b2d00d215622f395ede978d7736ad4828d4e14c7f7cdb757c08b153e627",
+      "available": true,
       "caseId": "SDK-CASE-047",
-      "missingReason": "Pi 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。",
+      "materialSHA256": "3016d7e6326824726763d3ec31de96c9c5880ab5c1459fabe4e55d445afd9d12",
+      "materials": "pi/SDK-US-002/SDK-CASE-047/3472f07552a2f2f3a9f25af8",
+      "officialSDK": {
+        "client": "native-stdio",
+        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+        "package": "@earendil-works/pi-coding-agent",
+        "version": "1.6.0"
+      },
       "provider": "pi",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:23:41.3993Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-002",
-      "verification": "unverified",
-      "verificationReason": "Pi 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
       "adoption": "missing",
@@ -15226,7 +15339,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
-        "bindings/pi.json": "9e9e6301c129fed7d676aa09c4eaa96d5238ed38e8013c55b60cb85665ea99ac"
+        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -15332,7 +15445,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
-        "bindings/pi.json": "9e9e6301c129fed7d676aa09c4eaa96d5238ed38e8013c55b60cb85665ea99ac"
+        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -15436,7 +15549,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
-        "bindings/pi.json": "9e9e6301c129fed7d676aa09c4eaa96d5238ed38e8013c55b60cb85665ea99ac"
+        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -15520,6 +15633,617 @@
     },
     {
       "provider": "pi",
+      "caseId": "SDK-CASE-006",
+      "storyId": "SDK-US-002",
+      "attempt": "6a1719fd2990680a6d6ba259",
+      "path": "pi/SDK-US-002/SDK-CASE-006/6a1719fd2990680a6d6ba259",
+      "files": {
+        "history/runtime/config/sessions/--private-tmp-pi08-live-ed1grlqm-006-3-fixture-runtime-executions-1dde1f3afe362731e5b9a70ce1e0e4b1-workspace--/2026-12-03T06-24-58-155Z_01a23a93-db2a-744d-a621-bc74b56ee2cf.jsonl": "139f15ea56f5b8f33ddf5030725c87a06bf917b7a3ced312f27c50b829b257e4",
+        "manifest.json": "2010fe9604a8001e6b037c23be6cc1de40f2236f5ccbf05ddc99508b9ec45813",
+        "material.json": "697328a1652a62b87743068a823d5db1e53ae49982ca47d17606c908f1ec4044",
+        "official-origin.json": "276d6125511416621114154606409102abe48fa82f9be74131812590f2983272",
+        "origin/main.json": "3e60bad45ea200a8b611d4b64007fb584a965484c23bab3394ff1ade3ead2401",
+        "plan.json": "a9a8ff39b5c929721a63a62a358e2699b0527d25975141d6d664a34aa7b4ff85",
+        "raw/manifest.json": "94bf8a89b466e95ad6ea72f396c197dd1784dda8d3932ef2901250e2f27aa58a",
+        "raw/raw.jsonl": "6fa4cc66ba8b8b99ee366abd83f0070d7b163f82958a3b7d468b3d7912e8240c",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "49d0205a16d022c8dd74701e9bb55761d45273da89b716ce5786d71db5ba1ba5",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "3980a4e7262df6ea4d38c2d989221a03963dc68bcd8a210257b15959a3a67a78"
+      },
+      "contracts": {
+        "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
+        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
+      },
+      "officialSDK": {
+        "client": "native-stdio",
+        "package": "@earendil-works/pi-coding-agent",
+        "version": "1.6.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:25:54.312827Z"
+      },
+      "plan": {
+        "args": [
+          "--mode",
+          "rpc",
+          "--model",
+          "magpie/auto/deepseek-v4.1-flash-1017",
+          "--no-extensions",
+          "--no-skills",
+          "--no-context-files",
+          "--no-prompt-templates"
+        ],
+        "case": {
+          "id": "SDK-CASE-006",
+          "outOfScope": [
+            "其他 case 的使用流程",
+            "人工构造的协议错误和精确竞态"
+          ],
+          "scope": "观察文件工具的执行与任务完成。",
+          "storyId": "SDK-US-002"
+        },
+        "caseId": "SDK-CASE-006",
+        "cliSHA256": "231273172757a2318c97dccf6ba9f2838cb365cf3ed0e1043ff3f1fb8132cefa",
+        "cliVersion": "1.6.0",
+        "driverProfile": "fixture-tools",
+        "historyBindings": [
+          {
+            "role": "runtime",
+            "sessionId": "01a23a93-db2a-744d-a621-bc74b56ee2cf",
+            "project": "/private/tmp/pi08-live-ed1grlqm/006-3/fixture/runtime/executions/1dde1f3afe362731e5b9a70ce1e0e4b1/workspace",
+            "nativeTarget": "config/sessions/--private-tmp-pi08-live-ed1grlqm-006-3-fixture-runtime-executions-1dde1f3afe362731e5b9a70ce1e0e4b1-workspace--/2026-12-03T06-24-58-155Z_01a23a93-db2a-744d-a621-bc74b56ee2cf.jsonl",
+            "source": "history/runtime/config/sessions/--private-tmp-pi08-live-ed1grlqm-006-3-fixture-runtime-executions-1dde1f3afe362731e5b9a70ce1e0e4b1-workspace--/2026-12-03T06-24-58-155Z_01a23a93-db2a-744d-a621-bc74b56ee2cf.jsonl",
+            "sha256": "139f15ea56f5b8f33ddf5030725c87a06bf917b7a3ced312f27c50b829b257e4"
+          }
+        ],
+        "model": "magpie/auto/deepseek-v4.1-flash-1017",
+        "piAdmission": true,
+        "project": "/private/tmp/pi08-live-ed1grlqm/006-3/fixture/runtime/routes/record/workspace",
+        "prompts": [
+          "Read numbers.txt with read. Use write once with exactly these JSON arguments: {\"path\":\"summary.txt\",\"content\":\"total=18\"}. Use no other tools."
+        ],
+        "provider": "pi",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-006",
+            "outOfScope": [
+              "其他 case 的使用流程",
+              "人工构造的协议错误和精确竞态"
+            ],
+            "scope": "观察文件工具的执行与任务完成。",
+            "storyId": "SDK-US-002"
+          },
+          "caseId": "SDK-CASE-006",
+          "configuration": {},
+          "driverProfile": "fixture-tools",
+          "files": {
+            "numbers.txt": "7\n11\n"
+          },
+          "mode": "live-selected-path",
+          "parameters": {
+            "fileContent": "total=18"
+          },
+          "prompts": [
+            "Read numbers.txt with read. Use write once with exactly these JSON arguments: {\"path\":\"summary.txt\",\"content\":\"total=18\"}. Use no other tools."
+          ],
+          "provider": "pi",
+          "reason": "",
+          "requiredRequests": [
+            "read",
+            "write"
+          ],
+          "storyId": "SDK-US-002"
+        },
+        "sourcePlanSHA256": "3980a4e7262df6ea4d38c2d989221a03963dc68bcd8a210257b15959a3a67a78",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-002",
+        "storyId": "SDK-US-002"
+      }
+    },
+    {
+      "provider": "pi",
+      "caseId": "SDK-CASE-008",
+      "storyId": "SDK-US-003",
+      "attempt": "fd6b225797e8cd728bc567a5",
+      "path": "pi/SDK-US-003/SDK-CASE-008/fd6b225797e8cd728bc567a5",
+      "files": {
+        "history/runtime/config/sessions/--private-tmp-pi08-live-ed1grlqm-008-3-fixture-runtime-executions-542d14780b1b966cb4622c7935d20e22-workspace--/2026-12-03T06-24-57-663Z_01a23a93-d93e-7032-8ebd-b0f0f2d97e74.jsonl": "07390240858223fbcde4ceeb656f1f51c3029a2cd6b2aa3410fedee95c9a6e5b",
+        "manifest.json": "0da26bbe7a033097d1f4ae31a240973e482821783b15e7babfe118238614e72d",
+        "material.json": "51994d209bcc1dbc9a6fc5cef143da0ff01d382e9f8ebc966ad58cbd75c02ee6",
+        "official-origin.json": "97fc9a34f73efde5179a329355921e107f9fd7f130f2c919cfb0f6186a86bd19",
+        "origin/main.json": "8583d87414c7fd131638f13b3ea054180b73b526d25efa9143527c2253b8969e",
+        "plan.json": "2ea8b2b03766a1f305a2cff3474f20f23ac2ce5dc900c99623160599654f1e2e",
+        "raw/manifest.json": "3389bb6b27d02b4e7c5c6a16331f3f495dbba97e41415bac51211b39ae8a83e5",
+        "raw/raw.jsonl": "464bc9e6c931975ffedce4e114c635dc53bc269eb88e8364c3f0139a0e66420c",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "e2f7faa26defc182d13c0feafa84f4e153c28a1e20d37477bab73ac3333ee234",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "71bd5e594cc6ad20e05e4060d2f5940e23e5dbe4b53df08e60e658f23bae47db"
+      },
+      "contracts": {
+        "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
+        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
+      },
+      "officialSDK": {
+        "client": "native-stdio",
+        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+        "package": "@earendil-works/pi-coding-agent",
+        "version": "1.6.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:25:55.475806Z"
+      },
+      "plan": {
+        "args": [
+          "--mode",
+          "rpc",
+          "--model",
+          "magpie/auto/deepseek-v4.1-flash-1017",
+          "--no-extensions",
+          "--no-skills",
+          "--no-context-files",
+          "--no-prompt-templates",
+          "-e",
+          "/private/tmp/pi08-live-ed1grlqm/008-3/fixture/runtime/official/a7a5e4d13a12752c5fbab1c4de2a57f3/pi-extension/session.ts"
+        ],
+        "case": {
+          "id": "SDK-CASE-008",
+          "outOfScope": [
+            "其他 case 的使用流程",
+            "人工构造的协议错误和精确竞态"
+          ],
+          "scope": "拒绝文件写入审批并观察后续结果。",
+          "storyId": "SDK-US-003"
+        },
+        "caseId": "SDK-CASE-008",
+        "cliSHA256": "231273172757a2318c97dccf6ba9f2838cb365cf3ed0e1043ff3f1fb8132cefa",
+        "cliVersion": "1.6.0",
+        "driverProfile": "approval",
+        "historyBindings": [
+          {
+            "role": "runtime",
+            "sessionId": "01a23a93-d93e-7032-8ebd-b0f0f2d97e74",
+            "project": "/private/tmp/pi08-live-ed1grlqm/008-3/fixture/runtime/executions/542d14780b1b966cb4622c7935d20e22/workspace",
+            "nativeTarget": "config/sessions/--private-tmp-pi08-live-ed1grlqm-008-3-fixture-runtime-executions-542d14780b1b966cb4622c7935d20e22-workspace--/2026-12-03T06-24-57-663Z_01a23a93-d93e-7032-8ebd-b0f0f2d97e74.jsonl",
+            "source": "history/runtime/config/sessions/--private-tmp-pi08-live-ed1grlqm-008-3-fixture-runtime-executions-542d14780b1b966cb4622c7935d20e22-workspace--/2026-12-03T06-24-57-663Z_01a23a93-d93e-7032-8ebd-b0f0f2d97e74.jsonl",
+            "sha256": "07390240858223fbcde4ceeb656f1f51c3029a2cd6b2aa3410fedee95c9a6e5b"
+          }
+        ],
+        "model": "magpie/auto/deepseek-v4.1-flash-1017",
+        "piAdmission": true,
+        "piExtension": {
+          "client": "native-stdio",
+          "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+          "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+          "package": "@earendil-works/pi-coding-agent",
+          "version": "1.6.0"
+        },
+        "project": "/private/tmp/pi08-live-ed1grlqm/008-3/fixture/runtime/routes/record/workspace",
+        "prompts": [
+          "Use write exactly once with these JSON arguments: {\"path\":\"sdk-test-marker.txt\",\"content\":\"reject this controlled marker\"}. If denied, finish without retrying."
+        ],
+        "provider": "pi",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-008",
+            "outOfScope": [
+              "其他 case 的使用流程",
+              "人工构造的协议错误和精确竞态"
+            ],
+            "scope": "拒绝文件写入审批并观察后续结果。",
+            "storyId": "SDK-US-003"
+          },
+          "caseId": "SDK-CASE-008",
+          "configuration": {},
+          "driverProfile": "approval",
+          "files": {
+            "numbers.txt": "7\n11\n"
+          },
+          "mode": "live-selected-path",
+          "parameters": {
+            "approvalDecision": "deny",
+            "approvalKind": "file",
+            "markerContent": "reject this controlled marker"
+          },
+          "prompts": [
+            "Use write exactly once with these JSON arguments: {\"path\":\"sdk-test-marker.txt\",\"content\":\"reject this controlled marker\"}. If denied, finish without retrying."
+          ],
+          "provider": "pi",
+          "reason": "",
+          "requiredRequests": [
+            "extension_ui_request confirm for write"
+          ],
+          "storyId": "SDK-US-003"
+        },
+        "sourcePlanSHA256": "71bd5e594cc6ad20e05e4060d2f5940e23e5dbe4b53df08e60e658f23bae47db",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-003",
+        "storyId": "SDK-US-003"
+      }
+    },
+    {
+      "provider": "pi",
+      "caseId": "SDK-CASE-009",
+      "storyId": "SDK-US-003",
+      "attempt": "12dc0d78ee313f1c151d662a",
+      "path": "pi/SDK-US-003/SDK-CASE-009/12dc0d78ee313f1c151d662a",
+      "files": {
+        "history/runtime/config/sessions/--private-tmp-pi08-live-ed1grlqm-009-3-fixture-runtime-executions-55b0f5d616384be39976edbe975c1008-workspace--/2026-12-03T06-24-57-737Z_01a23a93-d988-769d-bda5-3656e31a9e01.jsonl": "ff3bf8484f2068300b9562d8e9a38393e6d508535ef7d14a8352f145ba930b7e",
+        "manifest.json": "39a9c1b20307a15c3d03778596314b370a0c31a76a7ca97e6fb9321f16929a6f",
+        "material.json": "3651cbbf35accd827c78819a0fff63a6e5648ab40852263e403caf88c400ff0f",
+        "official-origin.json": "9cd56f67c5df69fa823ef5f6a1f9c075a5000868ce1e0a708c579d5da893ca5c",
+        "origin/main.json": "6da53d3b8c2a5345b0d1ca508b97b1be33a929b100388e37b396f1ddbde2959a",
+        "plan.json": "eacca4403590f98fbf1fe48b35838eba7938e1e64d95d39509f92b691b7d3b07",
+        "raw/manifest.json": "5c96ca59d0ed4ac69c9496267c48adf9597448503854957ed54fd89988bc677a",
+        "raw/raw.jsonl": "e42025bdc92a7667fdd8f60a296254a7b431cd4e469d80dc093ebf261d3a6fa1",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "a9a2cf60910dff0b6008c483ea89d7800e096e3942afcaa53f7a6aac34906515",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "30768e6f669deba3fb136f093724e9cbcc1d1ab52b20eed7505b1aeb9da944c0"
+      },
+      "contracts": {
+        "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
+        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
+      },
+      "officialSDK": {
+        "client": "native-stdio",
+        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+        "package": "@earendil-works/pi-coding-agent",
+        "version": "1.6.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:25:56.745468Z"
+      },
+      "plan": {
+        "args": [
+          "--mode",
+          "rpc",
+          "--model",
+          "magpie/auto/deepseek-v4.1-flash-1017",
+          "--no-extensions",
+          "--no-skills",
+          "--no-context-files",
+          "--no-prompt-templates",
+          "-e",
+          "/private/tmp/pi08-live-ed1grlqm/009-3/fixture/runtime/official/ce229b01836b2ba9f141039b3316b16a/pi-extension/session.ts"
+        ],
+        "case": {
+          "id": "SDK-CASE-009",
+          "outOfScope": [
+            "其他 case 的使用流程",
+            "人工构造的协议错误和精确竞态"
+          ],
+          "scope": "批准文件写入审批并观察后续结果。",
+          "storyId": "SDK-US-003"
+        },
+        "caseId": "SDK-CASE-009",
+        "cliSHA256": "231273172757a2318c97dccf6ba9f2838cb365cf3ed0e1043ff3f1fb8132cefa",
+        "cliVersion": "1.6.0",
+        "driverProfile": "approval",
+        "historyBindings": [
+          {
+            "role": "runtime",
+            "sessionId": "01a23a93-d988-769d-bda5-3656e31a9e01",
+            "project": "/private/tmp/pi08-live-ed1grlqm/009-3/fixture/runtime/executions/55b0f5d616384be39976edbe975c1008/workspace",
+            "nativeTarget": "config/sessions/--private-tmp-pi08-live-ed1grlqm-009-3-fixture-runtime-executions-55b0f5d616384be39976edbe975c1008-workspace--/2026-12-03T06-24-57-737Z_01a23a93-d988-769d-bda5-3656e31a9e01.jsonl",
+            "source": "history/runtime/config/sessions/--private-tmp-pi08-live-ed1grlqm-009-3-fixture-runtime-executions-55b0f5d616384be39976edbe975c1008-workspace--/2026-12-03T06-24-57-737Z_01a23a93-d988-769d-bda5-3656e31a9e01.jsonl",
+            "sha256": "ff3bf8484f2068300b9562d8e9a38393e6d508535ef7d14a8352f145ba930b7e"
+          }
+        ],
+        "model": "magpie/auto/deepseek-v4.1-flash-1017",
+        "piAdmission": true,
+        "piExtension": {
+          "client": "native-stdio",
+          "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+          "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+          "package": "@earendil-works/pi-coding-agent",
+          "version": "1.6.0"
+        },
+        "project": "/private/tmp/pi08-live-ed1grlqm/009-3/fixture/runtime/routes/record/workspace",
+        "prompts": [
+          "Use write exactly once with these JSON arguments: {\"path\":\"sdk-test-marker.txt\",\"content\":\"approved controlled marker\"}. After approval, finish without retrying."
+        ],
+        "provider": "pi",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-009",
+            "outOfScope": [
+              "其他 case 的使用流程",
+              "人工构造的协议错误和精确竞态"
+            ],
+            "scope": "批准文件写入审批并观察后续结果。",
+            "storyId": "SDK-US-003"
+          },
+          "caseId": "SDK-CASE-009",
+          "configuration": {},
+          "driverProfile": "approval",
+          "files": {
+            "numbers.txt": "7\n11\n"
+          },
+          "mode": "live-selected-path",
+          "parameters": {
+            "approvalDecision": "allow",
+            "approvalKind": "file",
+            "markerContent": "approved controlled marker"
+          },
+          "prompts": [
+            "Use write exactly once with these JSON arguments: {\"path\":\"sdk-test-marker.txt\",\"content\":\"approved controlled marker\"}. After approval, finish without retrying."
+          ],
+          "provider": "pi",
+          "reason": "",
+          "requiredRequests": [
+            "extension_ui_request confirm for write"
+          ],
+          "storyId": "SDK-US-003"
+        },
+        "sourcePlanSHA256": "30768e6f669deba3fb136f093724e9cbcc1d1ab52b20eed7505b1aeb9da944c0",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-003",
+        "storyId": "SDK-US-003"
+      }
+    },
+    {
+      "provider": "pi",
+      "caseId": "SDK-CASE-010",
+      "storyId": "SDK-US-003",
+      "attempt": "10c61440bea7b6f37198d609",
+      "path": "pi/SDK-US-003/SDK-CASE-010/10c61440bea7b6f37198d609",
+      "files": {
+        "history/runtime/config/sessions/--private-tmp-pi08-live-ed1grlqm-010-1-fixture-runtime-executions-0304a8f212719c3e4d2f748c6226c1fe-workspace--/2026-12-03T06-18-17-152Z_01a23a8d-bcc0-74a4-9258-8e98be60f327.jsonl": "bacc07b8179284fa48c8b2335c6876ed19e4bfba1603866c67db2e27758c541c",
+        "manifest.json": "d5da6a9cc1bf2636be977bf054342949ade4d9b2ac4032c5c599c15e7a31a548",
+        "material.json": "ceb771fc0c0c3976f0cc2fdbc2302d848c7c3cb5ce9ab3d43194baed7d579b39",
+        "official-origin.json": "e5d1dc6d2d0576bc441579b8ea3a95d76b29f5ce5f48a47542c3064d6a1f6c34",
+        "origin/main.json": "7711399fcba33472eee5e06dfb6e8c7fd3163323673406e60772c06a3844c158",
+        "plan.json": "278650e01fbcded7e7fdcbefeb9e1cd79e5a92366d48e39a3c4d37ece4d00a9e",
+        "raw/manifest.json": "98f026ea61b0f698fc0e277cf51b8fa51708fcdd8d07a25934f2e9079005efd8",
+        "raw/raw.jsonl": "faa6f96f3b0fe77b7b57bbb3f5db23b4ee2571329bad4ea309c64a1477fbd131",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "eb6570e9325f627f4d505e2df65105556a2d5c8745d5b149fbc421e6c7a088b3",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "f15d1570585e40bea234e1407f14a6963e0cd2f2cd43a992c708144c913c6318"
+      },
+      "contracts": {
+        "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
+        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
+      },
+      "officialSDK": {
+        "client": "native-stdio",
+        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+        "package": "@earendil-works/pi-coding-agent",
+        "version": "1.6.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:21:15.0146Z"
+      },
+      "plan": {
+        "args": [
+          "--mode",
+          "rpc",
+          "--model",
+          "magpie/auto/deepseek-v4.1-flash-1017",
+          "--no-extensions",
+          "--no-skills",
+          "--no-context-files",
+          "--no-prompt-templates",
+          "-e",
+          "/private/tmp/pi08-live-ed1grlqm/010-1/fixture/runtime/official/6be0e73fd5de577c64b50302708d2bb2/pi-extension/session.ts"
+        ],
+        "case": {
+          "id": "SDK-CASE-010",
+          "outOfScope": [
+            "其他 case 的使用流程",
+            "人工构造的协议错误和精确竞态"
+          ],
+          "scope": "批准命令审批并观察后续结果。",
+          "storyId": "SDK-US-003"
+        },
+        "caseId": "SDK-CASE-010",
+        "cliSHA256": "231273172757a2318c97dccf6ba9f2838cb365cf3ed0e1043ff3f1fb8132cefa",
+        "cliVersion": "1.6.0",
+        "driverProfile": "approval",
+        "historyBindings": [
+          {
+            "role": "runtime",
+            "sessionId": "01a23a8d-bcc0-74a4-9258-8e98be60f327",
+            "project": "/private/tmp/pi08-live-ed1grlqm/010-1/fixture/runtime/executions/0304a8f212719c3e4d2f748c6226c1fe/workspace",
+            "nativeTarget": "config/sessions/--private-tmp-pi08-live-ed1grlqm-010-1-fixture-runtime-executions-0304a8f212719c3e4d2f748c6226c1fe-workspace--/2026-12-03T06-18-17-152Z_01a23a8d-bcc0-74a4-9258-8e98be60f327.jsonl",
+            "source": "history/runtime/config/sessions/--private-tmp-pi08-live-ed1grlqm-010-1-fixture-runtime-executions-0304a8f212719c3e4d2f748c6226c1fe-workspace--/2026-12-03T06-18-17-152Z_01a23a8d-bcc0-74a4-9258-8e98be60f327.jsonl",
+            "sha256": "bacc07b8179284fa48c8b2335c6876ed19e4bfba1603866c67db2e27758c541c"
+          }
+        ],
+        "model": "magpie/auto/deepseek-v4.1-flash-1017",
+        "piAdmission": true,
+        "piExtension": {
+          "client": "native-stdio",
+          "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+          "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+          "package": "@earendil-works/pi-coding-agent",
+          "version": "1.6.0"
+        },
+        "project": "/private/tmp/pi08-live-ed1grlqm/010-1/fixture/runtime/routes/record/workspace",
+        "prompts": [
+          "Use the bash tool exactly once to run printf 'approved controlled command'. After approval, finish without retrying."
+        ],
+        "provider": "pi",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-010",
+            "outOfScope": [
+              "其他 case 的使用流程",
+              "人工构造的协议错误和精确竞态"
+            ],
+            "scope": "批准命令审批并观察后续结果。",
+            "storyId": "SDK-US-003"
+          },
+          "caseId": "SDK-CASE-010",
+          "configuration": {},
+          "driverProfile": "approval",
+          "files": {
+            "numbers.txt": "7\n11\n"
+          },
+          "mode": "live-selected-path",
+          "parameters": {
+            "approvalDecision": "allow",
+            "approvalKind": "command"
+          },
+          "prompts": [
+            "Use the bash tool exactly once to run printf 'approved controlled command'. After approval, finish without retrying."
+          ],
+          "provider": "pi",
+          "reason": "",
+          "requiredRequests": [
+            "extension_ui_request confirm for bash"
+          ],
+          "storyId": "SDK-US-003"
+        },
+        "sourcePlanSHA256": "f15d1570585e40bea234e1407f14a6963e0cd2f2cd43a992c708144c913c6318",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-003",
+        "storyId": "SDK-US-003"
+      }
+    },
+    {
+      "provider": "pi",
+      "caseId": "SDK-CASE-011",
+      "storyId": "SDK-US-003",
+      "attempt": "0ac4c1d0c08abac175ca0b46",
+      "path": "pi/SDK-US-003/SDK-CASE-011/0ac4c1d0c08abac175ca0b46",
+      "files": {
+        "history/runtime/config/sessions/--private-tmp-pi08-live-ed1grlqm-011-1-fixture-runtime-executions-b50ca554467d63f2dae4629c0571db60-workspace--/2026-12-03T06-18-17-128Z_01a23a8d-bca7-7611-b10b-95f1f70543fb.jsonl": "0c91b83d34e142e9fcfa78bf17d21004df45dcb3eaf0542c535328babe23e62b",
+        "manifest.json": "81deb386daac073e036d9a8aad689ec6169e998ccfabf9ba30e05a4b6ae700f0",
+        "material.json": "0efa17bd97957a075b17a4aadecdf084543d7dda543192f74e80d35e86d728d9",
+        "official-origin.json": "a62d35316b8d0a82001c2bbdd5dbf3a4ae30eedfb5fa10cf51eab271876f0039",
+        "origin/main.json": "2a03753a350955b18bf83af154643a00c84e43063a2bb81e646b553c02d34065",
+        "plan.json": "6275b407e7c092153d0c1f16c001fa9e2dbd6ea85467a9202b01508a045d5c55",
+        "raw/manifest.json": "82b47bd7b6de0db0d5538165f223157171a75e99f818d9902a60b3e8de663c5a",
+        "raw/raw.jsonl": "b785234c409e9a9a3ec176a0d21ac611d03e686606dcb607028e21ebd64a3bcd",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "e041eafa0e16e9320dbf4c0e687a551c7336ac51b3acde1c07d6bd3caab5e0be",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "39841a732b2ba996716c660e1396d6aea41b16c24a2a714123c381c7d08d3e7b"
+      },
+      "contracts": {
+        "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
+        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
+      },
+      "officialSDK": {
+        "client": "native-stdio",
+        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+        "package": "@earendil-works/pi-coding-agent",
+        "version": "1.6.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:21:15.853638Z"
+      },
+      "plan": {
+        "args": [
+          "--mode",
+          "rpc",
+          "--model",
+          "magpie/auto/deepseek-v4.1-flash-1017",
+          "--no-extensions",
+          "--no-skills",
+          "--no-context-files",
+          "--no-prompt-templates",
+          "-e",
+          "/private/tmp/pi08-live-ed1grlqm/011-1/fixture/runtime/official/d3b84697ab85a2de37f75d2c42f72e22/pi-extension/session.ts"
+        ],
+        "case": {
+          "id": "SDK-CASE-011",
+          "outOfScope": [
+            "其他 case 的使用流程",
+            "人工构造的协议错误和精确竞态"
+          ],
+          "scope": "拒绝命令审批并观察后续结果。",
+          "storyId": "SDK-US-003"
+        },
+        "caseId": "SDK-CASE-011",
+        "cliSHA256": "231273172757a2318c97dccf6ba9f2838cb365cf3ed0e1043ff3f1fb8132cefa",
+        "cliVersion": "1.6.0",
+        "driverProfile": "approval",
+        "historyBindings": [
+          {
+            "role": "runtime",
+            "sessionId": "01a23a8d-bca7-7611-b10b-95f1f70543fb",
+            "project": "/private/tmp/pi08-live-ed1grlqm/011-1/fixture/runtime/executions/b50ca554467d63f2dae4629c0571db60/workspace",
+            "nativeTarget": "config/sessions/--private-tmp-pi08-live-ed1grlqm-011-1-fixture-runtime-executions-b50ca554467d63f2dae4629c0571db60-workspace--/2026-12-03T06-18-17-128Z_01a23a8d-bca7-7611-b10b-95f1f70543fb.jsonl",
+            "source": "history/runtime/config/sessions/--private-tmp-pi08-live-ed1grlqm-011-1-fixture-runtime-executions-b50ca554467d63f2dae4629c0571db60-workspace--/2026-12-03T06-18-17-128Z_01a23a8d-bca7-7611-b10b-95f1f70543fb.jsonl",
+            "sha256": "0c91b83d34e142e9fcfa78bf17d21004df45dcb3eaf0542c535328babe23e62b"
+          }
+        ],
+        "model": "magpie/auto/deepseek-v4.1-flash-1017",
+        "piAdmission": true,
+        "piExtension": {
+          "client": "native-stdio",
+          "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+          "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+          "package": "@earendil-works/pi-coding-agent",
+          "version": "1.6.0"
+        },
+        "project": "/private/tmp/pi08-live-ed1grlqm/011-1/fixture/runtime/routes/record/workspace",
+        "prompts": [
+          "Use the bash tool exactly once to run printf 'rejected controlled command'. If denied, finish without retrying."
+        ],
+        "provider": "pi",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-011",
+            "outOfScope": [
+              "其他 case 的使用流程",
+              "人工构造的协议错误和精确竞态"
+            ],
+            "scope": "拒绝命令审批并观察后续结果。",
+            "storyId": "SDK-US-003"
+          },
+          "caseId": "SDK-CASE-011",
+          "configuration": {},
+          "driverProfile": "approval",
+          "files": {
+            "numbers.txt": "7\n11\n"
+          },
+          "mode": "live-selected-path",
+          "parameters": {
+            "approvalDecision": "deny",
+            "approvalKind": "command"
+          },
+          "prompts": [
+            "Use the bash tool exactly once to run printf 'rejected controlled command'. If denied, finish without retrying."
+          ],
+          "provider": "pi",
+          "reason": "",
+          "requiredRequests": [
+            "extension_ui_request confirm for bash"
+          ],
+          "storyId": "SDK-US-003"
+        },
+        "sourcePlanSHA256": "39841a732b2ba996716c660e1396d6aea41b16c24a2a714123c381c7d08d3e7b",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-003",
+        "storyId": "SDK-US-003"
+      }
+    },
+    {
+      "provider": "pi",
       "caseId": "SDK-CASE-013",
       "storyId": "SDK-US-004",
       "attempt": "8c640edddaadf59440eded56",
@@ -15540,7 +16264,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "8e48c3306b558415cad96c816cf3ebaf7e1f943fc1a424f15e71943825d28efa",
-        "bindings/pi.json": "9e9e6301c129fed7d676aa09c4eaa96d5238ed38e8013c55b60cb85665ea99ac"
+        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -15670,7 +16394,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "8e48c3306b558415cad96c816cf3ebaf7e1f943fc1a424f15e71943825d28efa",
-        "bindings/pi.json": "9e9e6301c129fed7d676aa09c4eaa96d5238ed38e8013c55b60cb85665ea99ac"
+        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -15797,7 +16521,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
-        "bindings/pi.json": "9e9e6301c129fed7d676aa09c4eaa96d5238ed38e8013c55b60cb85665ea99ac"
+        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -15902,7 +16626,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
-        "bindings/pi.json": "9e9e6301c129fed7d676aa09c4eaa96d5238ed38e8013c55b60cb85665ea99ac"
+        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -16012,7 +16736,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
-        "bindings/pi.json": "9e9e6301c129fed7d676aa09c4eaa96d5238ed38e8013c55b60cb85665ea99ac"
+        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -16120,7 +16844,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
-        "bindings/pi.json": "9e9e6301c129fed7d676aa09c4eaa96d5238ed38e8013c55b60cb85665ea99ac"
+        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -16226,7 +16950,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
-        "bindings/pi.json": "9e9e6301c129fed7d676aa09c4eaa96d5238ed38e8013c55b60cb85665ea99ac"
+        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -16339,7 +17063,7 @@
       },
       "contracts": {
         "SDK-US-007.json": "4d30ded94e73c471afa4fa84e70228617bc6704b1ff550caf0ad86e857914d44",
-        "bindings/pi.json": "9e9e6301c129fed7d676aa09c4eaa96d5238ed38e8013c55b60cb85665ea99ac"
+        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -16423,48 +17147,53 @@
       "provider": "pi",
       "caseId": "SDK-CASE-031",
       "storyId": "SDK-US-007",
-      "attempt": "52defbda84888d9bfd6bd066",
-      "path": "pi/SDK-US-007/SDK-CASE-031/52defbda84888d9bfd6bd066",
+      "attempt": "233162438449391f45d60a07",
+      "path": "pi/SDK-US-007/SDK-CASE-031/233162438449391f45d60a07",
       "files": {
-        "history/runtime/config/sessions/--Users-jim-code-zoumo-mass-home-repo-.scratch-pi-official-materials-evidence-02-031-real-fixture-runtime-executions-d053f51fe4574878e5eb94faebc868fc-workspace--/2026-11-25T14-39-49-869Z_01a21326-0a6c-71e9-b349-eb3605722c14.jsonl": "e3a190912d205b23d9ae4bd3ef3dca90a5e541387818b6340840b6a822a27b94",
-        "manifest.json": "5f27dcb3a5702255bfba15f8365ffcf70e230142c9fb9fb202341501b6855345",
-        "material.json": "217dbb756387e411e14b8ed0fb0d2709e66bf78f1fb0fac9fad695a200cf2f44",
-        "official-origin.json": "27fdd2fa3cac1a5434448bde96cab459c1c370ff3926e908a275a67e0ccff2f4",
-        "origin/main.json": "10364558e693179071bb14a46ecdf7c134c547147cabb833d9eb33980c2bf745",
-        "plan.json": "110d20148b6ea195a8aae35fa609f836c0c7bdade30b68150f0c5a7f4f93b7eb",
-        "raw/manifest.json": "a63e8b7d36cf6978dca312250e96b4400c4155df8b86eb8b07bc3b6e74d88906",
-        "raw/raw.jsonl": "eeff2f745d7c6b464a26cb2a41a6c37ad8d641531f2427cb65d04db0d26ac3ea",
+        "history/runtime/config/sessions/--private-tmp-pi08-live-ed1grlqm-031-1-fixture-runtime-executions-9ac15b2c29e962c39b38be634ae3df1f-workspace--/2026-12-03T06-18-17-588Z_01a23a8d-be73-7202-b012-e1d0268fb027.jsonl": "0584f71aa43ae433a393da7f6208386fb2765e051bbb8eeee4bf179c6218d8b4",
+        "manifest.json": "592b2d372ef70244a8bb4c358f887263822d4341d7e68b0b46788cada342d93b",
+        "material.json": "e131f7e8d716b60ea45929b7263446e79b138558cb8d6001236d14fb24aa504b",
+        "official-origin.json": "2dddf537275712f1c6f9a024ff452a204b16822cb732f0f1a29ef6fe8613918c",
+        "origin/main.json": "9950822eaebe26489792a4c4eea870c18d70f3b89351a7b4ca541e6feb0a7a8c",
+        "plan.json": "4a955a90940ea40c97f630f2c55b54a7e87f30c8ff8dc6dced7b7f15a581aca0",
+        "raw/manifest.json": "2085b204cf79cb53c7711ddaa95160df37319e77d7d3736b2f32cc310128fae4",
+        "raw/raw.jsonl": "fb11fbfaaa89da00291d2c8ab4577f88aa7fb97fa0aefd310787c26615b69c95",
         "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "raw/transport.json": "58562716a05fb6f0a385fde6442fa0f7df7efa91c389a9d422d60d0491657f30",
+        "raw/transport.json": "142321bff434bb8a5fdda5af4720f66bb9f01c5de8be3cba7f5b775f00ed5450",
         "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
-        "source-plan.json": "1c1884e234594467ce47ab4af12cc517e315c7df6e682205e09792bf90bb1240"
+        "source-plan.json": "1f93eecd5015fcc8f242135fd5b801efff3d72d101bf75441f5572642f650b32"
       },
       "contracts": {
         "SDK-US-007.json": "4d30ded94e73c471afa4fa84e70228617bc6704b1ff550caf0ad86e857914d44",
-        "bindings/pi.json": "9e9e6301c129fed7d676aa09c4eaa96d5238ed38e8013c55b60cb85665ea99ac"
+        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
+        "client": "native-stdio",
         "package": "@earendil-works/pi-coding-agent",
         "version": "1.6.0"
       },
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T14:40:38.807919Z"
+        "qualifiedAt": "2026-12-03T06:21:16.91044Z"
       },
       "plan": {
         "args": [
           "--mode",
           "rpc",
           "--model",
-          "magpie/auto/deepseek-v4.1-flash-1017"
+          "magpie/auto/deepseek-v4.1-flash-1017",
+          "--no-extensions",
+          "--no-skills",
+          "--no-context-files",
+          "--no-prompt-templates"
         ],
         "case": {
           "id": "SDK-CASE-031",
           "outOfScope": [
-            "其他 case 的使用流程",
-            "人工构造的协议错误和精确竞态"
+            "普通执行终态",
+            "关闭一个 Session 时递归停止其他会话"
           ],
-          "scope": "关闭拥有的会话并确认交互与进程结束。",
+          "scope": "关闭 Session 并核对交互结束和会话自有资源释放。随后停止 Core，核对 Core 自有资源最多释放一次，停止后 Start、Open 和 Resume 均被拒绝。",
           "storyId": "SDK-US-007"
         },
         "caseId": "SDK-CASE-031",
@@ -16474,15 +17203,16 @@
         "historyBindings": [
           {
             "role": "runtime",
-            "sessionId": "01a21326-0a6c-71e9-b349-eb3605722c14",
-            "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/pi-official-materials/evidence/02/031-real/fixture/runtime/executions/d053f51fe4574878e5eb94faebc868fc/workspace",
-            "nativeTarget": "config/sessions/--Users-jim-code-zoumo-mass-home-repo-.scratch-pi-official-materials-evidence-02-031-real-fixture-runtime-executions-d053f51fe4574878e5eb94faebc868fc-workspace--/2026-11-25T14-39-49-869Z_01a21326-0a6c-71e9-b349-eb3605722c14.jsonl",
-            "source": "history/runtime/config/sessions/--Users-jim-code-zoumo-mass-home-repo-.scratch-pi-official-materials-evidence-02-031-real-fixture-runtime-executions-d053f51fe4574878e5eb94faebc868fc-workspace--/2026-11-25T14-39-49-869Z_01a21326-0a6c-71e9-b349-eb3605722c14.jsonl",
-            "sha256": "e3a190912d205b23d9ae4bd3ef3dca90a5e541387818b6340840b6a822a27b94"
+            "sessionId": "01a23a8d-be73-7202-b012-e1d0268fb027",
+            "project": "/private/tmp/pi08-live-ed1grlqm/031-1/fixture/runtime/executions/9ac15b2c29e962c39b38be634ae3df1f/workspace",
+            "nativeTarget": "config/sessions/--private-tmp-pi08-live-ed1grlqm-031-1-fixture-runtime-executions-9ac15b2c29e962c39b38be634ae3df1f-workspace--/2026-12-03T06-18-17-588Z_01a23a8d-be73-7202-b012-e1d0268fb027.jsonl",
+            "source": "history/runtime/config/sessions/--private-tmp-pi08-live-ed1grlqm-031-1-fixture-runtime-executions-9ac15b2c29e962c39b38be634ae3df1f-workspace--/2026-12-03T06-18-17-588Z_01a23a8d-be73-7202-b012-e1d0268fb027.jsonl",
+            "sha256": "0584f71aa43ae433a393da7f6208386fb2765e051bbb8eeee4bf179c6218d8b4"
           }
         ],
         "model": "magpie/auto/deepseek-v4.1-flash-1017",
-        "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/pi-official-materials/evidence/02/031-real/fixture/runtime/routes/record/workspace",
+        "piAdmission": true,
+        "project": "/private/tmp/pi08-live-ed1grlqm/031-1/fixture/runtime/routes/record/workspace",
         "prompts": [
           "Reply Ready."
         ],
@@ -16493,10 +17223,10 @@
           "case": {
             "id": "SDK-CASE-031",
             "outOfScope": [
-              "其他 case 的使用流程",
-              "人工构造的协议错误和精确竞态"
+              "普通执行终态",
+              "关闭一个 Session 时递归停止其他会话"
             ],
-            "scope": "关闭拥有的会话并确认交互与进程结束。",
+            "scope": "关闭 Session 并核对交互结束和会话自有资源释放。随后停止 Core，核对 Core 自有资源最多释放一次，停止后 Start、Open 和 Resume 均被拒绝。",
             "storyId": "SDK-US-007"
           },
           "caseId": "SDK-CASE-031",
@@ -16515,7 +17245,7 @@
           "requiredRequests": [],
           "storyId": "SDK-US-007"
         },
-        "sourcePlanSHA256": "1c1884e234594467ce47ab4af12cc517e315c7df6e682205e09792bf90bb1240",
+        "sourcePlanSHA256": "1f93eecd5015fcc8f242135fd5b801efff3d72d101bf75441f5572642f650b32",
         "stdinEOFAction": "close",
         "story": "SDK-US-007",
         "storyId": "SDK-US-007"
@@ -16543,7 +17273,7 @@
       },
       "contracts": {
         "SDK-US-008.json": "f59238b9da67aa90bbf052c27bee22ea45095e2e159180fa45fbef1813a95149",
-        "bindings/pi.json": "9e9e6301c129fed7d676aa09c4eaa96d5238ed38e8013c55b60cb85665ea99ac"
+        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -16647,7 +17377,7 @@
       },
       "contracts": {
         "SDK-US-008.json": "f59238b9da67aa90bbf052c27bee22ea45095e2e159180fa45fbef1813a95149",
-        "bindings/pi.json": "9e9e6301c129fed7d676aa09c4eaa96d5238ed38e8013c55b60cb85665ea99ac"
+        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -16753,7 +17483,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
-        "bindings/pi.json": "9e9e6301c129fed7d676aa09c4eaa96d5238ed38e8013c55b60cb85665ea99ac"
+        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -16876,7 +17606,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
-        "bindings/pi.json": "9e9e6301c129fed7d676aa09c4eaa96d5238ed38e8013c55b60cb85665ea99ac"
+        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -16975,6 +17705,628 @@
         "stdinEOFAction": "close",
         "story": "SDK-US-001",
         "storyId": "SDK-US-001"
+      }
+    },
+    {
+      "provider": "pi",
+      "caseId": "SDK-CASE-043",
+      "storyId": "SDK-US-008",
+      "attempt": "df13dc2bbe193f435686177e",
+      "path": "pi/SDK-US-008/SDK-CASE-043/df13dc2bbe193f435686177e",
+      "files": {
+        "history/runtime/config/sessions/admission/2026-12-03T06-16-53-398Z_01a23a8c-7596-73c8-8eea-c13693eadd75.jsonl": "fd3a123e8f902c82476aa3074cc31cce13b4a9c58b0ca83d7aecca41df4c2d21",
+        "manifest.json": "4cb5ff9362a2d2304c349aeb44c8a5fa2ca5627cc8b1e62d590304262609492f",
+        "material.json": "22494c057e0d73aee013d48e7add4987f22e76c403e0a5643b59826196273927",
+        "official-origin.json": "14ed353b0d8875a77dca4ca1b89c2c14409ee58c31419ebe3370088e481f18dc",
+        "origin/main.json": "6d082e654f96d18e5e611cfee56e31df682a38d17ac26bdc8b1daeb0b6c61278",
+        "plan.json": "36fe4ab2ce1a6b1e99ee6649465e231637f09d91848dbd03eb15ef46834b02f4",
+        "raw/manifest.json": "858be3f3dd1bcd4ccb47fc91a67e96f40cc958018c402b6bff185addc7d1c076",
+        "raw/raw.jsonl": "aa09169db6833815693567c7d08597cc780562fe9811901aaeaa02fe2d8f3f1e",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "7b7d0288d98fb410ba37565851a63477217eb15f5ea932a0dcd3b4b14c0e1341",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "da6118dfcbb81a504a63c5b03b69caaa6610e07b2e6078e06950ad62f2d71689"
+      },
+      "contracts": {
+        "SDK-US-008.json": "f59238b9da67aa90bbf052c27bee22ea45095e2e159180fa45fbef1813a95149",
+        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
+      },
+      "officialSDK": {
+        "client": "native-stdio",
+        "package": "@earendil-works/pi-coding-agent",
+        "version": "1.6.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:21:14.32779Z"
+      },
+      "plan": {
+        "args": [
+          "--mode",
+          "rpc",
+          "--model",
+          "magpie/auto/deepseek-v4.1-flash-1017",
+          "--no-extensions",
+          "--no-skills",
+          "--no-context-files",
+          "--no-prompt-templates",
+          "--session-dir",
+          "/private/tmp/pi08-live-ed1grlqm/043-1/fixture/runtime/executions/1a0cd7eb45448b0dfe41a326eef82fcc/config/sessions/admission"
+        ],
+        "case": {
+          "id": "SDK-CASE-043",
+          "outOfScope": [
+            "会话发现和元数据",
+            "分页、cursor 和子 Agent 历史",
+            "ResumeWithReplay 历史完成事件及实时交接"
+          ],
+          "scope": "结束交互后，通过 SDK 公共历史入口按已知 Session ID 读取主会话，核对两条用户消息和两条助手回复的原生顺序。",
+          "storyId": "SDK-US-008"
+        },
+        "caseId": "SDK-CASE-043",
+        "cliSHA256": "231273172757a2318c97dccf6ba9f2838cb365cf3ed0e1043ff3f1fb8132cefa",
+        "cliVersion": "1.6.0",
+        "driverProfile": "main-history-read",
+        "historyBindings": [
+          {
+            "role": "runtime",
+            "sessionId": "01a23a8c-7596-73c8-8eea-c13693eadd75",
+            "project": "/private/tmp/pi08-live-ed1grlqm/043-1/fixture/runtime/executions/1a0cd7eb45448b0dfe41a326eef82fcc/workspace",
+            "nativeTarget": "config/sessions/admission/2026-12-03T06-16-53-398Z_01a23a8c-7596-73c8-8eea-c13693eadd75.jsonl",
+            "source": "history/runtime/config/sessions/admission/2026-12-03T06-16-53-398Z_01a23a8c-7596-73c8-8eea-c13693eadd75.jsonl",
+            "sha256": "fd3a123e8f902c82476aa3074cc31cce13b4a9c58b0ca83d7aecca41df4c2d21"
+          }
+        ],
+        "model": "magpie/auto/deepseek-v4.1-flash-1017",
+        "piAdmission": true,
+        "project": "/private/tmp/pi08-live-ed1grlqm/043-1/fixture/runtime/routes/record/workspace",
+        "prompts": [
+          "Reply with only quartz. Use no tools.",
+          "Reply with only indigo. Use no tools."
+        ],
+        "provider": "pi",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-043",
+            "outOfScope": [
+              "会话发现和元数据",
+              "分页、cursor 和子 Agent 历史",
+              "ResumeWithReplay 历史完成事件及实时交接"
+            ],
+            "scope": "结束交互后，通过 SDK 公共历史入口按已知 Session ID 读取主会话，核对两条用户消息和两条助手回复的原生顺序。",
+            "storyId": "SDK-US-008"
+          },
+          "caseId": "SDK-CASE-043",
+          "configuration": {},
+          "driverProfile": "main-history-read",
+          "files": {},
+          "mode": "live-selected-path",
+          "parameters": {},
+          "prompts": [
+            "Reply with only quartz. Use no tools.",
+            "Reply with only indigo. Use no tools."
+          ],
+          "provider": "pi",
+          "reason": "公开 Pi 接口 ReadSessionHistory 可按已知 Session ID 读取保存的主会话文件。 本 case 缺少已验证并采用的官方录制。",
+          "recordingConnections": [
+            "main"
+          ],
+          "requiredRequests": [],
+          "storyId": "SDK-US-008"
+        },
+        "sourcePlanSHA256": "da6118dfcbb81a504a63c5b03b69caaa6610e07b2e6078e06950ad62f2d71689",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-008",
+        "storyId": "SDK-US-008"
+      }
+    },
+    {
+      "provider": "pi",
+      "caseId": "SDK-CASE-044",
+      "storyId": "SDK-US-001",
+      "attempt": "881ff51f3033dd7cfe5b0eb0",
+      "path": "pi/SDK-US-001/SDK-CASE-044/881ff51f3033dd7cfe5b0eb0",
+      "files": {
+        "history/runtime/config/sessions/admission/2026-12-03T06-24-58-119Z_01a23a93-db06-7559-a43f-a5186dd9fc22.jsonl": "22ed196cd71049a1b65b0789cab71c9e280ddf956bd290ead747957c698ad803",
+        "manifest.json": "af54537e9c256adc7709c747d6883c283047b60157d27889121c1627452818d2",
+        "material.json": "eb954ccfcd40905a593b7b38e25b46b4e20400bc5227617d759c8be43f07e9dd",
+        "official-origin.json": "984a49445c3d9d0f26b8405cf6828881660fcc11d47edd0904ef2eb8c521c605",
+        "origin/main.json": "e47c5a88304a8346d6fd1c435a6c77c82f00ca7a3dd71a6429a316fad7b969cb",
+        "origin/probe.json": "608c3d9acb365f1b6555b9b513bc3574946e8dfd072b7c720806c4a614a1bdd6",
+        "plan.json": "b25f95b2068525f09cb1de9f649827b4cae6c3fff302987a160b32341ff0576d",
+        "raw/manifest.json": "1449a0c94a34e9a1cf75363044be3830148c4eb435904efb618ddb90974be2e9",
+        "raw/raw.jsonl": "19e02015d44c11f200f173a5e1063737ac63f7c000d85107f5de88f6edfef487",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "18c6694f7ce0dc4fcef5f6d8ee3f1a27b1b7a20c67c6b41ccd16d3f021fd8880",
+        "remote-probe/raw/manifest.json": "20cb0ce3eaf0ecf75f3546f6d58cf8133744d5d41d3cbd4eb8bba7f2768a940e",
+        "remote-probe/raw/raw.jsonl": "cc1a931b537c66fab06d5f80749e7a88401beaeb30d78e6837de60f5160ad3f2",
+        "remote-probe/raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "remote-probe/raw/transport.json": "2fcdbcf321f9625b45c21be29176c418082c44b27665ab148df2236362b0ff34",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "75e0802ba3c2387ba77d19a0075c07507ceb47eac61955a34e53702d5d1262f0"
+      },
+      "contracts": {
+        "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
+        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
+      },
+      "officialSDK": {
+        "client": "native-stdio",
+        "package": "@earendil-works/pi-coding-agent",
+        "version": "1.6.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:25:58.381467Z"
+      },
+      "plan": {
+        "args": [
+          "--mode",
+          "rpc",
+          "--model",
+          "magpie/auto/deepseek-v4.1-flash-1017",
+          "--no-extensions",
+          "--no-skills",
+          "--no-context-files",
+          "--no-prompt-templates",
+          "--session-dir",
+          "/private/tmp/pi08-live-ed1grlqm/044-3/fixture/runtime/executions/2fb78655aae6b426d50c03af2f2917ce/config/sessions/admission"
+        ],
+        "case": {
+          "id": "SDK-CASE-044",
+          "outOfScope": [
+            "旧消息回放",
+            "恢复之前的工作或旧请求回答权"
+          ],
+          "scope": "关闭初始 Session 后执行普通 Resume。使用恢复的 Session 提交新输入并验证结果延续先前对话。",
+          "storyId": "SDK-US-001"
+        },
+        "caseId": "SDK-CASE-044",
+        "cliSHA256": "231273172757a2318c97dccf6ba9f2838cb365cf3ed0e1043ff3f1fb8132cefa",
+        "cliVersion": "1.6.0",
+        "driverProfile": "ordinary-resume",
+        "historyBindings": [
+          {
+            "role": "runtime",
+            "sessionId": "01a23a93-db06-7559-a43f-a5186dd9fc22",
+            "project": "/private/tmp/pi08-live-ed1grlqm/044-3/fixture/runtime/executions/2fb78655aae6b426d50c03af2f2917ce/workspace",
+            "nativeTarget": "config/sessions/admission/2026-12-03T06-24-58-119Z_01a23a93-db06-7559-a43f-a5186dd9fc22.jsonl",
+            "source": "history/runtime/config/sessions/admission/2026-12-03T06-24-58-119Z_01a23a93-db06-7559-a43f-a5186dd9fc22.jsonl",
+            "sha256": "22ed196cd71049a1b65b0789cab71c9e280ddf956bd290ead747957c698ad803"
+          }
+        ],
+        "model": "magpie/auto/deepseek-v4.1-flash-1017",
+        "piAdmission": true,
+        "project": "/private/tmp/pi08-live-ed1grlqm/044-3/fixture/runtime/routes/record/workspace",
+        "prompts": [
+          "Remember the code marble-river-617. Reply only Ready. Use no tools.",
+          "What was the code I asked you to remember? Reply with only that code. Use no tools."
+        ],
+        "provider": "pi",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-044",
+            "outOfScope": [
+              "旧消息回放",
+              "恢复之前的工作或旧请求回答权"
+            ],
+            "scope": "关闭初始 Session 后执行普通 Resume。使用恢复的 Session 提交新输入并验证结果延续先前对话。",
+            "storyId": "SDK-US-001"
+          },
+          "caseId": "SDK-CASE-044",
+          "configuration": {},
+          "driverProfile": "ordinary-resume",
+          "files": {},
+          "mode": "live-selected-path",
+          "parameters": {},
+          "prompts": [
+            "Remember the code marble-river-617. Reply only Ready. Use no tools.",
+            "What was the code I asked you to remember? Reply with only that code. Use no tools."
+          ],
+          "provider": "pi",
+          "reason": "Pi 的普通 Core.Resume 通过 --session 恢复原生 Session。 本 case 缺少已验证并采用的官方录制。",
+          "recordingConnections": [
+            "main",
+            "probe"
+          ],
+          "requiredRequests": [],
+          "storyId": "SDK-US-001"
+        },
+        "sourcePlanSHA256": "75e0802ba3c2387ba77d19a0075c07507ceb47eac61955a34e53702d5d1262f0",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-001",
+        "storyId": "SDK-US-001"
+      }
+    },
+    {
+      "provider": "pi",
+      "caseId": "SDK-CASE-045",
+      "storyId": "SDK-US-006",
+      "attempt": "a8045c4d543bbe21961097a8",
+      "path": "pi/SDK-US-006/SDK-CASE-045/a8045c4d543bbe21961097a8",
+      "files": {
+        "history/runtime/config/sessions/admission/2026-12-03T06-22-13-028Z_01a23a91-5623-73c2-a274-d3a4c3e1c5a6.jsonl": "4ef0eb0405f555b83107936b5a6580e1773199e4984ed9699eda4fee855f7633",
+        "manifest.json": "895e08f33931d11de5d916bc9366df5d7910868807412f6fa304f65db9e121a2",
+        "material.json": "a31da32be39a640b731b4162496986275ceca830321ba2d3ee9fa6f3f792e14d",
+        "official-origin.json": "0c8077e7196ad1fb27d5b3620f28eda30f39d47bc75fe79c8fe83abfa020a51d",
+        "origin/main.json": "a3664389c7a803982bdb72c9d77689baeb50e762857c8161c10781ab58724d2d",
+        "origin/probe.json": "399a1962d346e0fb9b82d43bbb2ca2215f5456d477928fd93adc47d43e59d7cb",
+        "plan.json": "0f35afad4e8c6b40fa939591b6ac8967e4f71c6c189cb9557a27cbf042784b2c",
+        "raw/manifest.json": "9dc030f9ea8c816d48d4885b3b2340c66fd186945cbbae955de0f522ce8cdbf9",
+        "raw/raw.jsonl": "b1cc2417518f96d742a7f6e723d6c9295c89ea09319fa0a31cec4e36bd55c607",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "ddb906d16fab4b0486285bc875682a332abfe019dad6bfe76fa45c987f89905a",
+        "remote-probe/raw/manifest.json": "3ab2c110285097a42e26b5226b36ffbe1ff96741c4537dbfb5e47d65ca2f6e57",
+        "remote-probe/raw/raw.jsonl": "2d410c428dc02254f587e00cc5c513414dc769137ecd3558c58d452d9de13ceb",
+        "remote-probe/raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "remote-probe/raw/transport.json": "2fe963da7caf69b6921f30c6228ff0bf2e8ad05d6302442d3ae6e6421a1f5e6e",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "6192ce521ee04dfaae0c4631640757220da38614d1134ebd5b2230bd44c43bc9"
+      },
+      "contracts": {
+        "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
+        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
+      },
+      "officialSDK": {
+        "client": "native-stdio",
+        "package": "@earendil-works/pi-coding-agent",
+        "version": "1.6.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:23:38.899888Z"
+      },
+      "plan": {
+        "args": [
+          "--mode",
+          "rpc",
+          "--model",
+          "magpie/auto/deepseek-v4.1-flash-1017",
+          "--no-extensions",
+          "--no-skills",
+          "--no-context-files",
+          "--no-prompt-templates",
+          "--session-dir",
+          "/private/tmp/pi08-live-ed1grlqm/045-2/fixture/runtime/executions/274920842d19387d72196fc8c1e0471c/config/sessions/admission",
+          "--append-system-prompt",
+          "/private/tmp/pi08-live-ed1grlqm/045-2/fixture/runtime/official/f172b13de09628be4dcdf94c7d05c5d1/pi-system-prompt-open.txt"
+        ],
+        "case": {
+          "id": "SDK-CASE-045",
+          "outOfScope": [
+            "跨恢复自动保留 Open 指令",
+            "原生默认系统指令的具体文案"
+          ],
+          "scope": "在 Open 和 Resume 分别传入不同的 AdditionalSystemPrompt，核对原生配置与每个阶段的任务结果。",
+          "storyId": "SDK-US-006"
+        },
+        "caseId": "SDK-CASE-045",
+        "cliSHA256": "231273172757a2318c97dccf6ba9f2838cb365cf3ed0e1043ff3f1fb8132cefa",
+        "cliVersion": "1.6.0",
+        "driverProfile": "additional-system-prompt",
+        "historyBindings": [
+          {
+            "role": "runtime",
+            "sessionId": "01a23a91-5623-73c2-a274-d3a4c3e1c5a6",
+            "project": "/private/tmp/pi08-live-ed1grlqm/045-2/fixture/runtime/executions/274920842d19387d72196fc8c1e0471c/workspace",
+            "nativeTarget": "config/sessions/admission/2026-12-03T06-22-13-028Z_01a23a91-5623-73c2-a274-d3a4c3e1c5a6.jsonl",
+            "source": "history/runtime/config/sessions/admission/2026-12-03T06-22-13-028Z_01a23a91-5623-73c2-a274-d3a4c3e1c5a6.jsonl",
+            "sha256": "4ef0eb0405f555b83107936b5a6580e1773199e4984ed9699eda4fee855f7633"
+          }
+        ],
+        "model": "magpie/auto/deepseek-v4.1-flash-1017",
+        "piAdmission": true,
+        "project": "/private/tmp/pi08-live-ed1grlqm/045-2/fixture/runtime/routes/record/workspace",
+        "prompts": [
+          "Give the required reply. Use no tools.",
+          "Give the required reply. Use no tools."
+        ],
+        "provider": "pi",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-045",
+            "outOfScope": [
+              "跨恢复自动保留 Open 指令",
+              "原生默认系统指令的具体文案"
+            ],
+            "scope": "在 Open 和 Resume 分别传入不同的 AdditionalSystemPrompt，核对原生配置与每个阶段的任务结果。",
+            "storyId": "SDK-US-006"
+          },
+          "caseId": "SDK-CASE-045",
+          "configuration": {},
+          "driverProfile": "additional-system-prompt",
+          "files": {},
+          "mode": "live-selected-path",
+          "parameters": {
+            "additionalSystemPrompt": {
+              "open": "Reply with only CEDAR_OPEN_045.",
+              "resume": "Reply with only WILLOW_RESUME_045."
+            }
+          },
+          "prompts": [
+            "Give the required reply. Use no tools.",
+            "Give the required reply. Use no tools."
+          ],
+          "provider": "pi",
+          "reason": "Pi 在 Open 和 Resume 将 AdditionalSystemPrompt 映射为 --append-system-prompt。 本 case 缺少已验证并采用的官方录制。",
+          "recordingConnections": [
+            "main",
+            "probe"
+          ],
+          "requiredRequests": [],
+          "storyId": "SDK-US-006"
+        },
+        "sourcePlanSHA256": "6192ce521ee04dfaae0c4631640757220da38614d1134ebd5b2230bd44c43bc9",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-006",
+        "storyId": "SDK-US-006"
+      }
+    },
+    {
+      "provider": "pi",
+      "caseId": "SDK-CASE-046",
+      "storyId": "SDK-US-002",
+      "attempt": "aa3c695b80249dadd6cccb23",
+      "path": "pi/SDK-US-002/SDK-CASE-046/aa3c695b80249dadd6cccb23",
+      "files": {
+        "history/runtime/config/sessions/--private-tmp-pi08-live-ed1grlqm-046-2-fixture-runtime-executions-d721bf0b974d23b74b609855741c4feb-workspace--/2026-12-03T06-22-13-031Z_01a23a91-5626-7701-9d4a-96f07fd53dd7.jsonl": "bcda457fb8582764aa38c16147887bfba91f3872d8ffb2d87e17adb3c396fd7a",
+        "manifest.json": "c2a4551afa27d574b1418abc3f409590bc7a16ccbbdecca79c1ad9b9b6a9d510",
+        "material.json": "7ad27dff7066b56d99ab7373ba236da85aacaa9c149aa7559e6c1851e3948e42",
+        "official-origin.json": "49cce354dfa2cecb0b1867fc601e55254fda3485023093a7eaf6734bf3dab533",
+        "origin/main.json": "94883361366279d9ba1fbe59020cf4a4198538b4579e1f10897f3cffabe1f948",
+        "plan.json": "b6e0f469155f0e3534c37813520519b30f0aa37476650d8502f5c4d78a09315d",
+        "raw/manifest.json": "492fdb6048edd6823dd928650df965d9f26bb406a934ded541f153824c05b7fa",
+        "raw/raw.jsonl": "d2be0ec59fbbd818b34241e94d579811e86bef940a569cb54b01e2a5920a7499",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "a240767cfa23d6c6e9244fc91b2e6bcd0609d9aebe7d83b2500a1b437a8d717d",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "38bd8d7d96a1f93d87223704662b2ba452f884a9e271cf873cdfdf4fafdb0f3b"
+      },
+      "contracts": {
+        "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
+        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
+      },
+      "officialSDK": {
+        "client": "native-stdio",
+        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+        "package": "@earendil-works/pi-coding-agent",
+        "version": "1.6.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:23:40.154875Z"
+      },
+      "plan": {
+        "args": [
+          "--mode",
+          "rpc",
+          "--model",
+          "magpie/auto/deepseek-v4.1-flash-1017",
+          "--no-extensions",
+          "--no-skills",
+          "--no-context-files",
+          "--no-prompt-templates",
+          "-e",
+          "/private/tmp/pi08-live-ed1grlqm/046-2/fixture/runtime/official/3afc742cfbe043c4f41864abfa270056/pi-extension/session.ts",
+          "-e",
+          "builtin:mcp",
+          "-e",
+          "builtin:codemode",
+          "-e",
+          "builtin:tool-search"
+        ],
+        "case": {
+          "id": "SDK-CASE-046",
+          "outOfScope": [
+            "仅配置验证或会话打开",
+            "其他 MCP 传输的结果",
+            "应用内动态工具与权限审批"
+          ],
+          "scope": "通过 OpenOptions.MCPServers 配置受控 stdio 服务。观察匹配的工具调用、工具结果和任务完成。",
+          "storyId": "SDK-US-002"
+        },
+        "caseId": "SDK-CASE-046",
+        "cliSHA256": "231273172757a2318c97dccf6ba9f2838cb365cf3ed0e1043ff3f1fb8132cefa",
+        "cliVersion": "1.6.0",
+        "driverProfile": "mcp-stdio",
+        "historyBindings": [
+          {
+            "role": "runtime",
+            "sessionId": "01a23a91-5626-7701-9d4a-96f07fd53dd7",
+            "project": "/private/tmp/pi08-live-ed1grlqm/046-2/fixture/runtime/executions/d721bf0b974d23b74b609855741c4feb/workspace",
+            "nativeTarget": "config/sessions/--private-tmp-pi08-live-ed1grlqm-046-2-fixture-runtime-executions-d721bf0b974d23b74b609855741c4feb-workspace--/2026-12-03T06-22-13-031Z_01a23a91-5626-7701-9d4a-96f07fd53dd7.jsonl",
+            "source": "history/runtime/config/sessions/--private-tmp-pi08-live-ed1grlqm-046-2-fixture-runtime-executions-d721bf0b974d23b74b609855741c4feb-workspace--/2026-12-03T06-22-13-031Z_01a23a91-5626-7701-9d4a-96f07fd53dd7.jsonl",
+            "sha256": "bcda457fb8582764aa38c16147887bfba91f3872d8ffb2d87e17adb3c396fd7a"
+          }
+        ],
+        "model": "magpie/auto/deepseek-v4.1-flash-1017",
+        "piAdmission": true,
+        "piExtension": {
+          "client": "native-stdio",
+          "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+          "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+          "package": "@earendil-works/pi-coding-agent",
+          "version": "1.6.0"
+        },
+        "project": "/private/tmp/pi08-live-ed1grlqm/046-2/fixture/runtime/routes/record/workspace",
+        "prompts": [
+          "Call the external MCP tool replay_token exactly once and reply with its returned token. Use no other tools."
+        ],
+        "provider": "pi",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-046",
+            "outOfScope": [
+              "仅配置验证或会话打开",
+              "其他 MCP 传输的结果",
+              "应用内动态工具与权限审批"
+            ],
+            "scope": "通过 OpenOptions.MCPServers 配置受控 stdio 服务。观察匹配的工具调用、工具结果和任务完成。",
+            "storyId": "SDK-US-002"
+          },
+          "caseId": "SDK-CASE-046",
+          "configuration": {},
+          "driverProfile": "mcp-stdio",
+          "files": {},
+          "mode": "live-selected-path",
+          "parameters": {
+            "mcpTool": "replay_token",
+            "mcpTransport": "stdio"
+          },
+          "prompts": [
+            "Call the external MCP tool replay_token exactly once and reply with its returned token. Use no other tools."
+          ],
+          "provider": "pi",
+          "reason": "Pi 的 OpenOptions.MCPServers 支持带命令和参数的 stdio 服务。 本 case 缺少已验证并采用的官方录制。",
+          "recordingConnections": [
+            "main"
+          ],
+          "requiredRequests": [],
+          "storyId": "SDK-US-002"
+        },
+        "sourcePlanSHA256": "38bd8d7d96a1f93d87223704662b2ba452f884a9e271cf873cdfdf4fafdb0f3b",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-002",
+        "storyId": "SDK-US-002"
+      }
+    },
+    {
+      "provider": "pi",
+      "caseId": "SDK-CASE-047",
+      "storyId": "SDK-US-002",
+      "attempt": "3472f07552a2f2f3a9f25af8",
+      "path": "pi/SDK-US-002/SDK-CASE-047/3472f07552a2f2f3a9f25af8",
+      "files": {
+        "history/runtime/config/sessions/--private-tmp-pi08-live-ed1grlqm-047-2-fixture-runtime-executions-40cdf59919ee605381334594fe8ec179-workspace--/2026-12-03T06-22-13-031Z_01a23a91-5626-7041-aa29-3a6c6a128715.jsonl": "bf1ae9c70c0975e08f24970120bbc9a97232594663cd29cdb66b724538ed8c9c",
+        "manifest.json": "4aa10dd0571f4eb93d4020de4553914b4333792ea96be795b805b3c0122d960c",
+        "material.json": "3016d7e6326824726763d3ec31de96c9c5880ab5c1459fabe4e55d445afd9d12",
+        "official-origin.json": "f0d10c2a59c19ef97a57e2f42affe0b080862bcfee2ef1db38912d47d1bddef4",
+        "origin/main.json": "8408868807c28f9ad4c16bd607eb8cfa1ae3facb7f9a985c78ba8cf70832fe06",
+        "plan.json": "d0d2130cd69b0067ceffb97d4a07a25baa804b0d629fdddfee5becee90d9a082",
+        "raw/manifest.json": "c763895b2376f69ea68be209cb3fcd19a1345eb8d00ff70317a7a8983a515632",
+        "raw/raw.jsonl": "bde0fc5fb803c6de41e23d46667c177efbd0a5560b176fbb67ffb562732c2010",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "158c30ffa8b43956c269640ef4629d9cb13b7ca55268a64c30788698f66cafe0",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "3b05ed84726d539c705454598e2097f4c87249811d6a101fae2e6e8cd4c75369"
+      },
+      "contracts": {
+        "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
+        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
+      },
+      "officialSDK": {
+        "client": "native-stdio",
+        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+        "package": "@earendil-works/pi-coding-agent",
+        "version": "1.6.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:23:41.3993Z"
+      },
+      "plan": {
+        "args": [
+          "--mode",
+          "rpc",
+          "--model",
+          "magpie/auto/deepseek-v4.1-flash-1017",
+          "--no-extensions",
+          "--no-skills",
+          "--no-context-files",
+          "--no-prompt-templates",
+          "-e",
+          "/private/tmp/pi08-live-ed1grlqm/047-2/fixture/runtime/official/d676ba13068296b92f46fdbccab7b2d6/pi-extension/session.ts",
+          "-e",
+          "builtin:mcp",
+          "-e",
+          "builtin:codemode",
+          "-e",
+          "builtin:tool-search"
+        ],
+        "case": {
+          "id": "SDK-CASE-047",
+          "outOfScope": [
+            "仅配置验证或会话打开",
+            "其他 MCP 传输的结果",
+            "应用内动态工具与权限审批"
+          ],
+          "scope": "通过 OpenOptions.MCPServers 配置受控 Streamable HTTP 服务。观察匹配的工具调用、工具结果和任务完成。",
+          "storyId": "SDK-US-002"
+        },
+        "caseId": "SDK-CASE-047",
+        "cliSHA256": "231273172757a2318c97dccf6ba9f2838cb365cf3ed0e1043ff3f1fb8132cefa",
+        "cliVersion": "1.6.0",
+        "driverProfile": "mcp-streamable-http",
+        "historyBindings": [
+          {
+            "role": "runtime",
+            "sessionId": "01a23a91-5626-7041-aa29-3a6c6a128715",
+            "project": "/private/tmp/pi08-live-ed1grlqm/047-2/fixture/runtime/executions/40cdf59919ee605381334594fe8ec179/workspace",
+            "nativeTarget": "config/sessions/--private-tmp-pi08-live-ed1grlqm-047-2-fixture-runtime-executions-40cdf59919ee605381334594fe8ec179-workspace--/2026-12-03T06-22-13-031Z_01a23a91-5626-7041-aa29-3a6c6a128715.jsonl",
+            "source": "history/runtime/config/sessions/--private-tmp-pi08-live-ed1grlqm-047-2-fixture-runtime-executions-40cdf59919ee605381334594fe8ec179-workspace--/2026-12-03T06-22-13-031Z_01a23a91-5626-7041-aa29-3a6c6a128715.jsonl",
+            "sha256": "bf1ae9c70c0975e08f24970120bbc9a97232594663cd29cdb66b724538ed8c9c"
+          }
+        ],
+        "model": "magpie/auto/deepseek-v4.1-flash-1017",
+        "piAdmission": true,
+        "piExtension": {
+          "client": "native-stdio",
+          "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+          "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+          "package": "@earendil-works/pi-coding-agent",
+          "version": "1.6.0"
+        },
+        "project": "/private/tmp/pi08-live-ed1grlqm/047-2/fixture/runtime/routes/record/workspace",
+        "prompts": [
+          "Call the external MCP tool replay_token exactly once and reply with its returned token. Use no other tools."
+        ],
+        "provider": "pi",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-047",
+            "outOfScope": [
+              "仅配置验证或会话打开",
+              "其他 MCP 传输的结果",
+              "应用内动态工具与权限审批"
+            ],
+            "scope": "通过 OpenOptions.MCPServers 配置受控 Streamable HTTP 服务。观察匹配的工具调用、工具结果和任务完成。",
+            "storyId": "SDK-US-002"
+          },
+          "caseId": "SDK-CASE-047",
+          "configuration": {},
+          "driverProfile": "mcp-streamable-http",
+          "files": {},
+          "mode": "live-selected-path",
+          "parameters": {
+            "mcpTool": "replay_token",
+            "mcpTransport": "http"
+          },
+          "prompts": [
+            "Call the external MCP tool replay_token exactly once and reply with its returned token. Use no other tools."
+          ],
+          "provider": "pi",
+          "reason": "Pi 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。",
+          "recordingConnections": [
+            "main"
+          ],
+          "requiredRequests": [],
+          "storyId": "SDK-US-002"
+        },
+        "sourcePlanSHA256": "3b05ed84726d539c705454598e2097f4c87249811d6a101fae2e6e8cd4c75369",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-002",
+        "storyId": "SDK-US-002"
       }
     }
   ]

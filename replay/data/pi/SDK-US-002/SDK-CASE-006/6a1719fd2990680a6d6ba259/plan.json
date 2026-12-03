@@ -1,0 +1,79 @@
+{
+  "args": [
+    "--mode",
+    "rpc",
+    "--model",
+    "magpie/auto/deepseek-v4.1-flash-1017",
+    "--no-extensions",
+    "--no-skills",
+    "--no-context-files",
+    "--no-prompt-templates"
+  ],
+  "case": {
+    "id": "SDK-CASE-006",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "观察文件工具的执行与任务完成。",
+    "storyId": "SDK-US-002"
+  },
+  "caseId": "SDK-CASE-006",
+  "cliSHA256": "231273172757a2318c97dccf6ba9f2838cb365cf3ed0e1043ff3f1fb8132cefa",
+  "cliVersion": "1.6.0",
+  "driverProfile": "fixture-tools",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "01a23a93-db2a-744d-a621-bc74b56ee2cf",
+      "project": "/private/tmp/pi08-live-ed1grlqm/006-3/fixture/runtime/executions/1dde1f3afe362731e5b9a70ce1e0e4b1/workspace",
+      "nativeTarget": "config/sessions/--private-tmp-pi08-live-ed1grlqm-006-3-fixture-runtime-executions-1dde1f3afe362731e5b9a70ce1e0e4b1-workspace--/2026-12-03T06-24-58-155Z_01a23a93-db2a-744d-a621-bc74b56ee2cf.jsonl",
+      "source": "history/runtime/config/sessions/--private-tmp-pi08-live-ed1grlqm-006-3-fixture-runtime-executions-1dde1f3afe362731e5b9a70ce1e0e4b1-workspace--/2026-12-03T06-24-58-155Z_01a23a93-db2a-744d-a621-bc74b56ee2cf.jsonl",
+      "sha256": "139f15ea56f5b8f33ddf5030725c87a06bf917b7a3ced312f27c50b829b257e4"
+    }
+  ],
+  "model": "magpie/auto/deepseek-v4.1-flash-1017",
+  "piAdmission": true,
+  "project": "/private/tmp/pi08-live-ed1grlqm/006-3/fixture/runtime/routes/record/workspace",
+  "prompts": [
+    "Read numbers.txt with read. Use write once with exactly these JSON arguments: {\"path\":\"summary.txt\",\"content\":\"total=18\"}. Use no other tools."
+  ],
+  "provider": "pi",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-006",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "观察文件工具的执行与任务完成。",
+      "storyId": "SDK-US-002"
+    },
+    "caseId": "SDK-CASE-006",
+    "configuration": {},
+    "driverProfile": "fixture-tools",
+    "files": {
+      "numbers.txt": "7\n11\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "fileContent": "total=18"
+    },
+    "prompts": [
+      "Read numbers.txt with read. Use write once with exactly these JSON arguments: {\"path\":\"summary.txt\",\"content\":\"total=18\"}. Use no other tools."
+    ],
+    "provider": "pi",
+    "reason": "",
+    "requiredRequests": [
+      "read",
+      "write"
+    ],
+    "storyId": "SDK-US-002"
+  },
+  "sourcePlanSHA256": "3980a4e7262df6ea4d38c2d989221a03963dc68bcd8a210257b15959a3a67a78",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-002",
+  "storyId": "SDK-US-002"
+}

@@ -217,8 +217,13 @@ func (c *Corpus) validatePackageAdmission(source, replay string, review tool.Obj
 			v.Check(transport["nativeLaunched"] == false && transport["remoteConnected"] == true && transport["remoteClosed"] == true, "remote connection did not settle")
 		} else {
 			expectedArgs := tool.Strings(plan["args"])
-			if SelfSeededChildren(plan) && phase[0] != "" {
-				expectedArgs, err = ChildObservationArgs(plan)
+			if phase[0] != "" {
+				switch {
+				case SelfSeededChildren(plan):
+					expectedArgs, err = ChildObservationArgs(plan)
+				case PiContinuation(plan):
+					expectedArgs, err = piProbeArgs(plan)
+				}
 				if err != nil {
 					return nil, err
 				}

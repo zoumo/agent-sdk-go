@@ -1,0 +1,89 @@
+{
+  "args": [
+    "--mode",
+    "rpc",
+    "--model",
+    "magpie/auto/deepseek-v4.1-flash-1017",
+    "--no-extensions",
+    "--no-skills",
+    "--no-context-files",
+    "--no-prompt-templates",
+    "-e",
+    "/private/tmp/pi08-live-ed1grlqm/009-3/fixture/runtime/official/ce229b01836b2ba9f141039b3316b16a/pi-extension/session.ts"
+  ],
+  "case": {
+    "id": "SDK-CASE-009",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "批准文件写入审批并观察后续结果。",
+    "storyId": "SDK-US-003"
+  },
+  "caseId": "SDK-CASE-009",
+  "cliSHA256": "231273172757a2318c97dccf6ba9f2838cb365cf3ed0e1043ff3f1fb8132cefa",
+  "cliVersion": "1.6.0",
+  "driverProfile": "approval",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "01a23a93-d988-769d-bda5-3656e31a9e01",
+      "project": "/private/tmp/pi08-live-ed1grlqm/009-3/fixture/runtime/executions/55b0f5d616384be39976edbe975c1008/workspace",
+      "nativeTarget": "config/sessions/--private-tmp-pi08-live-ed1grlqm-009-3-fixture-runtime-executions-55b0f5d616384be39976edbe975c1008-workspace--/2026-12-03T06-24-57-737Z_01a23a93-d988-769d-bda5-3656e31a9e01.jsonl",
+      "source": "history/runtime/config/sessions/--private-tmp-pi08-live-ed1grlqm-009-3-fixture-runtime-executions-55b0f5d616384be39976edbe975c1008-workspace--/2026-12-03T06-24-57-737Z_01a23a93-d988-769d-bda5-3656e31a9e01.jsonl",
+      "sha256": "ff3bf8484f2068300b9562d8e9a38393e6d508535ef7d14a8352f145ba930b7e"
+    }
+  ],
+  "model": "magpie/auto/deepseek-v4.1-flash-1017",
+  "piAdmission": true,
+  "piExtension": {
+    "client": "native-stdio",
+    "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+    "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+    "package": "@earendil-works/pi-coding-agent",
+    "version": "1.6.0"
+  },
+  "project": "/private/tmp/pi08-live-ed1grlqm/009-3/fixture/runtime/routes/record/workspace",
+  "prompts": [
+    "Use write exactly once with these JSON arguments: {\"path\":\"sdk-test-marker.txt\",\"content\":\"approved controlled marker\"}. After approval, finish without retrying."
+  ],
+  "provider": "pi",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-009",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "批准文件写入审批并观察后续结果。",
+      "storyId": "SDK-US-003"
+    },
+    "caseId": "SDK-CASE-009",
+    "configuration": {},
+    "driverProfile": "approval",
+    "files": {
+      "numbers.txt": "7\n11\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "approvalDecision": "allow",
+      "approvalKind": "file",
+      "markerContent": "approved controlled marker"
+    },
+    "prompts": [
+      "Use write exactly once with these JSON arguments: {\"path\":\"sdk-test-marker.txt\",\"content\":\"approved controlled marker\"}. After approval, finish without retrying."
+    ],
+    "provider": "pi",
+    "reason": "",
+    "requiredRequests": [
+      "extension_ui_request confirm for write"
+    ],
+    "storyId": "SDK-US-003"
+  },
+  "sourcePlanSHA256": "30768e6f669deba3fb136f093724e9cbcc1d1ab52b20eed7505b1aeb9da944c0",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-003",
+  "storyId": "SDK-US-003"
+}

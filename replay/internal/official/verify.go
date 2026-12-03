@@ -250,7 +250,7 @@ func Verify(ctx context.Context, o VerifyOptions) (runErr error) {
 
 func validateBusinessEvidence(agent string, plan, bound, outcome, report tool.Object) error {
 	sdk := tool.Obj(report["officialSDK"])
-	if outcome["status"] != "passed" || report["status"] != "passed" || report["branchStatus"] != "passed" || report["captureStatus"] != "complete" || len(tool.Array(report["gaps"])) != 0 || report["caseId"] != plan["caseId"] || report["storyId"] != bound["storyId"] || report["provider"] != agent || !corpus.DriverSDKIdentity(agent, tool.Str(plan["caseId"]), sdk) || !corpus.SDKOutcomeMatches(sdk, outcome) {
+	if outcome["status"] != "passed" || report["status"] != "passed" || report["branchStatus"] != "passed" || report["captureStatus"] != "complete" || len(tool.Array(report["gaps"])) != 0 || report["caseId"] != plan["caseId"] || report["storyId"] != bound["storyId"] || report["provider"] != agent || !corpus.DriverSDKIdentity(agent, tool.Str(plan["caseId"]), sdk) || !corpus.SDKOutcomeMatches(sdk, outcome) || !corpus.PiAdmissionSDKIdentity(plan, sdk) {
 		return errors.New("official SDK business evidence is absent, failed or untriggered")
 	}
 	return nil

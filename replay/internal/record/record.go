@@ -83,6 +83,13 @@ func captureNative(ctx context.Context, run lifecycle.RecordContext, command str
 	plan := run.Plan()
 	if run.IsOfficialCapture() && remote == nil {
 		args = tool.Strings(plan["args"])
+		if plan["piAdmission"] == true {
+			var err error
+			args, err = piAdmissionArgs(run, plan, args)
+			if err != nil {
+				return err
+			}
+		}
 		if corpus.SelfSeededChildren(plan) && run.Connection() == "probe" {
 			var err error
 			args, err = corpus.ChildObservationArgs(plan)

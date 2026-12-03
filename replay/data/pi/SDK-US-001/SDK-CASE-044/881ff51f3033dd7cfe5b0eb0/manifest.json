@@ -1,0 +1,52 @@
+{
+  "captureStatus": "complete",
+  "credentialScan": "pass",
+  "files": {
+    "history/runtime/config/sessions/admission/2026-12-03T06-24-58-119Z_01a23a93-db06-7559-a43f-a5186dd9fc22.jsonl": "22ed196cd71049a1b65b0789cab71c9e280ddf956bd290ead747957c698ad803",
+    "official-origin.json": "984a49445c3d9d0f26b8405cf6828881660fcc11d47edd0904ef2eb8c521c605",
+    "origin/main.json": "e47c5a88304a8346d6fd1c435a6c77c82f00ca7a3dd71a6429a316fad7b969cb",
+    "origin/probe.json": "608c3d9acb365f1b6555b9b513bc3574946e8dfd072b7c720806c4a614a1bdd6",
+    "plan.json": "b25f95b2068525f09cb1de9f649827b4cae6c3fff302987a160b32341ff0576d",
+    "raw/manifest.json": "1449a0c94a34e9a1cf75363044be3830148c4eb435904efb618ddb90974be2e9",
+    "raw/raw.jsonl": "19e02015d44c11f200f173a5e1063737ac63f7c000d85107f5de88f6edfef487",
+    "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/transport.json": "18c6694f7ce0dc4fcef5f6d8ee3f1a27b1b7a20c67c6b41ccd16d3f021fd8880",
+    "remote-probe/raw/manifest.json": "20cb0ce3eaf0ecf75f3546f6d58cf8133744d5d41d3cbd4eb8bba7f2768a940e",
+    "remote-probe/raw/raw.jsonl": "cc1a931b537c66fab06d5f80749e7a88401beaeb30d78e6837de60f5160ad3f2",
+    "remote-probe/raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "remote-probe/raw/transport.json": "2fcdbcf321f9625b45c21be29176c418082c44b27665ab148df2236362b0ff34",
+    "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+    "source-plan.json": "75e0802ba3c2387ba77d19a0075c07507ceb47eac61955a34e53702d5d1262f0"
+  },
+  "materialFormatVersion": 3,
+  "native": {
+    "args": [
+      "--mode",
+      "rpc",
+      "--model",
+      "magpie/auto/deepseek-v4.1-flash-1017",
+      "--no-extensions",
+      "--no-skills",
+      "--no-context-files",
+      "--no-prompt-templates",
+      "--session-dir",
+      "/private/tmp/pi08-live-ed1grlqm/044-3/fixture/runtime/executions/2fb78655aae6b426d50c03af2f2917ce/config/sessions/admission"
+    ],
+    "cwd": "/private/tmp/pi08-live-ed1grlqm/044-3/fixture/runtime/executions/2fb78655aae6b426d50c03af2f2917ce/workspace",
+    "executable": "/opt/zerobrew/Cellar/pi-coding-agent/1.6.0/bin/pi",
+    "sha256": "231273172757a2318c97dccf6ba9f2838cb365cf3ed0e1043ff3f1fb8132cefa",
+    "version": "1.6.0"
+  },
+  "planSHA256": "b25f95b2068525f09cb1de9f649827b4cae6c3fff302987a160b32341ff0576d",
+  "provenance": "capture",
+  "proxyVersion": "v0.2.1-0.20261203062427-d077007795e6",
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "transport": "stdio-jsonl",
+    "version": 1
+  },
+  "runSHA256": "18c6694f7ce0dc4fcef5f6d8ee3f1a27b1b7a20c67c6b41ccd16d3f021fd8880",
+  "schemaVersion": 1,
+  "sourcePlanSHA256": "75e0802ba3c2387ba77d19a0075c07507ceb47eac61955a34e53702d5d1262f0",
+  "status": "captured"
+}

@@ -1655,13 +1655,24 @@
       "verification": "passed"
     },
     {
-      "adoption": "missing",
+      "adoption": "admitted",
+      "adoptionSHA256": "796b3c9143462248f5fa79c53df3181c631f1273c8689af01a222332ae899132",
       "caseId": "SDK-CASE-006",
+      "materialSHA256": "697328a1652a62b87743068a823d5db1e53ae49982ca47d17606c908f1ec4044",
+      "materials": "pi/SDK-US-002/SDK-CASE-006/6a1719fd2990680a6d6ba259",
+      "officialSDK": {
+        "client": "native-stdio",
+        "package": "@earendil-works/pi-coding-agent",
+        "version": "1.6.0"
+      },
       "provider": "pi",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:25:54.312827Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-002",
-      "verification": "unverified",
-      "verificationReason": "Pi 1.6.0 和 DeepSeek 的录制未观察到包含规定末尾换行的写入参数。"
+      "verification": "passed"
     },
     {
       "adoption": "missing",
@@ -1673,40 +1684,92 @@
       "verificationReason": "Pi 1.6 RPC 缺少应用工具的原生请求和回答句柄。通过 MCP 调用应用工具不产生该 RPC 回调。"
     },
     {
-      "adoption": "missing",
+      "adoption": "admitted",
+      "adoptionSHA256": "1e07981530ae4546aa3d82fe9297efe939c7da52de11fa31891841a17570cd1b",
       "caseId": "SDK-CASE-008",
+      "materialSHA256": "51994d209bcc1dbc9a6fc5cef143da0ff01d382e9f8ebc966ad58cbd75c02ee6",
+      "materials": "pi/SDK-US-003/SDK-CASE-008/fd6b225797e8cd728bc567a5",
+      "officialSDK": {
+        "client": "native-stdio",
+        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+        "package": "@earendil-works/pi-coding-agent",
+        "version": "1.6.0"
+      },
       "provider": "pi",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:25:55.475806Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-003",
-      "verification": "unverified",
-      "verificationReason": "Pi 扩展 driver 已提供此路径，尚未采用原生录制。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
+      "adoption": "admitted",
+      "adoptionSHA256": "26b5f353cc09435128fa94886939394dec516234dd12f3fb45c2571d9949be8a",
       "caseId": "SDK-CASE-009",
+      "materialSHA256": "3651cbbf35accd827c78819a0fff63a6e5648ab40852263e403caf88c400ff0f",
+      "materials": "pi/SDK-US-003/SDK-CASE-009/12dc0d78ee313f1c151d662a",
+      "officialSDK": {
+        "client": "native-stdio",
+        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+        "package": "@earendil-works/pi-coding-agent",
+        "version": "1.6.0"
+      },
       "provider": "pi",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:25:56.745468Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-003",
-      "verification": "unverified",
-      "verificationReason": "Pi 扩展 driver 已提供此路径，尚未采用原生录制。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
+      "adoption": "admitted",
+      "adoptionSHA256": "206d6280d45b2574a1e897f577dc155c7379c71ab776c8aa51dd88c6be581ddd",
       "caseId": "SDK-CASE-010",
+      "materialSHA256": "ceb771fc0c0c3976f0cc2fdbc2302d848c7c3cb5ce9ab3d43194baed7d579b39",
+      "materials": "pi/SDK-US-003/SDK-CASE-010/10c61440bea7b6f37198d609",
+      "officialSDK": {
+        "client": "native-stdio",
+        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+        "package": "@earendil-works/pi-coding-agent",
+        "version": "1.6.0"
+      },
       "provider": "pi",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:21:15.0146Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-003",
-      "verification": "unverified",
-      "verificationReason": "Pi 扩展 driver 已提供此路径，尚未采用原生录制。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
+      "adoption": "admitted",
+      "adoptionSHA256": "5c358add6c0548bbc8894569d9d319356322ede3f26f82be277071de72873892",
       "caseId": "SDK-CASE-011",
+      "materialSHA256": "0efa17bd97957a075b17a4aadecdf084543d7dda543192f74e80d35e86d728d9",
+      "materials": "pi/SDK-US-003/SDK-CASE-011/0ac4c1d0c08abac175ca0b46",
+      "officialSDK": {
+        "client": "native-stdio",
+        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+        "package": "@earendil-works/pi-coding-agent",
+        "version": "1.6.0"
+      },
       "provider": "pi",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:21:15.853638Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-003",
-      "verification": "unverified",
-      "verificationReason": "Pi 扩展 driver 已提供此路径，尚未采用原生录制。"
+      "verification": "passed"
     },
     {
       "adoption": "missing",
@@ -2003,18 +2066,19 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "2cbbdbcf432616ae7027176492793a9ce3e5e1a1a8f4153ecc2c33b5c859e967",
+      "adoptionSHA256": "ff78b681ba745a9286e6587d96da0825685000b2c6d5d00c693491916e6ba972",
       "caseId": "SDK-CASE-031",
-      "materialSHA256": "217dbb756387e411e14b8ed0fb0d2709e66bf78f1fb0fac9fad695a200cf2f44",
-      "materials": "pi/SDK-US-007/SDK-CASE-031/52defbda84888d9bfd6bd066",
+      "materialSHA256": "e131f7e8d716b60ea45929b7263446e79b138558cb8d6001236d14fb24aa504b",
+      "materials": "pi/SDK-US-007/SDK-CASE-031/233162438449391f45d60a07",
       "officialSDK": {
+        "client": "native-stdio",
         "package": "@earendil-works/pi-coding-agent",
         "version": "1.6.0"
       },
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T14:40:38.807919Z"
+        "qualifiedAt": "2026-12-03T06:21:16.91044Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-007",
@@ -2656,49 +2720,108 @@
       "verificationReason": "Claude 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。"
     },
     {
-      "adoption": "missing",
+      "adoption": "admitted",
+      "adoptionSHA256": "d78c8c0da1c76c6acf5f40b3fc997fe1f4b7fb9f520cccec0743ccbafbb7ad03",
       "caseId": "SDK-CASE-043",
+      "materialSHA256": "22494c057e0d73aee013d48e7add4987f22e76c403e0a5643b59826196273927",
+      "materials": "pi/SDK-US-008/SDK-CASE-043/df13dc2bbe193f435686177e",
+      "officialSDK": {
+        "client": "native-stdio",
+        "package": "@earendil-works/pi-coding-agent",
+        "version": "1.6.0"
+      },
       "provider": "pi",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:21:14.32779Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-008",
-      "verification": "unverified",
-      "verificationReason": "公开 Pi 接口 ReadSessionHistory 可按已知 Session ID 读取保存的主会话文件。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
+      "adoption": "admitted",
+      "adoptionSHA256": "28b3dc309dce04c81942c8f8d9bc18853e6bf63a71205f3f2a115f64b49d425f",
       "caseId": "SDK-CASE-044",
+      "materialSHA256": "eb954ccfcd40905a593b7b38e25b46b4e20400bc5227617d759c8be43f07e9dd",
+      "materials": "pi/SDK-US-001/SDK-CASE-044/881ff51f3033dd7cfe5b0eb0",
+      "officialSDK": {
+        "client": "native-stdio",
+        "package": "@earendil-works/pi-coding-agent",
+        "version": "1.6.0"
+      },
       "provider": "pi",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:25:58.381467Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-001",
-      "verification": "unverified",
-      "verificationReason": "Pi 的普通 Core.Resume 通过 --session 恢复原生 Session。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
+      "adoption": "admitted",
+      "adoptionSHA256": "628928c2c3d4ab23ffbeae34dc5089e50e37187411f47499dd2ddc021434c9cf",
       "caseId": "SDK-CASE-045",
+      "materialSHA256": "a31da32be39a640b731b4162496986275ceca830321ba2d3ee9fa6f3f792e14d",
+      "materials": "pi/SDK-US-006/SDK-CASE-045/a8045c4d543bbe21961097a8",
+      "officialSDK": {
+        "client": "native-stdio",
+        "package": "@earendil-works/pi-coding-agent",
+        "version": "1.6.0"
+      },
       "provider": "pi",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:23:38.899888Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-006",
-      "verification": "unverified",
-      "verificationReason": "Pi 在 Open 和 Resume 将 AdditionalSystemPrompt 映射为 --append-system-prompt。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
+      "adoption": "admitted",
+      "adoptionSHA256": "453135c77bb791b49307f36edf5f1910fc5b175a6039f8f2a5351315d57b5b8c",
       "caseId": "SDK-CASE-046",
+      "materialSHA256": "7ad27dff7066b56d99ab7373ba236da85aacaa9c149aa7559e6c1851e3948e42",
+      "materials": "pi/SDK-US-002/SDK-CASE-046/aa3c695b80249dadd6cccb23",
+      "officialSDK": {
+        "client": "native-stdio",
+        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+        "package": "@earendil-works/pi-coding-agent",
+        "version": "1.6.0"
+      },
       "provider": "pi",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:23:40.154875Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-002",
-      "verification": "unverified",
-      "verificationReason": "Pi 的 OpenOptions.MCPServers 支持带命令和参数的 stdio 服务。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
+      "adoption": "admitted",
+      "adoptionSHA256": "95111b2d00d215622f395ede978d7736ad4828d4e14c7f7cdb757c08b153e627",
       "caseId": "SDK-CASE-047",
+      "materialSHA256": "3016d7e6326824726763d3ec31de96c9c5880ab5c1459fabe4e55d445afd9d12",
+      "materials": "pi/SDK-US-002/SDK-CASE-047/3472f07552a2f2f3a9f25af8",
+      "officialSDK": {
+        "client": "native-stdio",
+        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+        "package": "@earendil-works/pi-coding-agent",
+        "version": "1.6.0"
+      },
       "provider": "pi",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:23:41.3993Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-002",
-      "verification": "unverified",
-      "verificationReason": "Pi 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
       "adoption": "admitted",

@@ -1,0 +1,95 @@
+{
+  "args": [
+    "--mode",
+    "rpc",
+    "--model",
+    "magpie/auto/deepseek-v4.1-flash-1017",
+    "--no-extensions",
+    "--no-skills",
+    "--no-context-files",
+    "--no-prompt-templates",
+    "-e",
+    "/private/tmp/pi08-live-ed1grlqm/047-2/fixture/runtime/official/d676ba13068296b92f46fdbccab7b2d6/pi-extension/session.ts",
+    "-e",
+    "builtin:mcp",
+    "-e",
+    "builtin:codemode",
+    "-e",
+    "builtin:tool-search"
+  ],
+  "case": {
+    "id": "SDK-CASE-047",
+    "outOfScope": [
+      "仅配置验证或会话打开",
+      "其他 MCP 传输的结果",
+      "应用内动态工具与权限审批"
+    ],
+    "scope": "通过 OpenOptions.MCPServers 配置受控 Streamable HTTP 服务。观察匹配的工具调用、工具结果和任务完成。",
+    "storyId": "SDK-US-002"
+  },
+  "caseId": "SDK-CASE-047",
+  "cliSHA256": "231273172757a2318c97dccf6ba9f2838cb365cf3ed0e1043ff3f1fb8132cefa",
+  "cliVersion": "1.6.0",
+  "driverProfile": "mcp-streamable-http",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "01a23a91-5626-7041-aa29-3a6c6a128715",
+      "project": "/private/tmp/pi08-live-ed1grlqm/047-2/fixture/runtime/executions/40cdf59919ee605381334594fe8ec179/workspace",
+      "nativeTarget": "config/sessions/--private-tmp-pi08-live-ed1grlqm-047-2-fixture-runtime-executions-40cdf59919ee605381334594fe8ec179-workspace--/2026-12-03T06-22-13-031Z_01a23a91-5626-7041-aa29-3a6c6a128715.jsonl",
+      "source": "history/runtime/config/sessions/--private-tmp-pi08-live-ed1grlqm-047-2-fixture-runtime-executions-40cdf59919ee605381334594fe8ec179-workspace--/2026-12-03T06-22-13-031Z_01a23a91-5626-7041-aa29-3a6c6a128715.jsonl",
+      "sha256": "bf1ae9c70c0975e08f24970120bbc9a97232594663cd29cdb66b724538ed8c9c"
+    }
+  ],
+  "model": "magpie/auto/deepseek-v4.1-flash-1017",
+  "piAdmission": true,
+  "piExtension": {
+    "client": "native-stdio",
+    "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+    "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+    "package": "@earendil-works/pi-coding-agent",
+    "version": "1.6.0"
+  },
+  "project": "/private/tmp/pi08-live-ed1grlqm/047-2/fixture/runtime/routes/record/workspace",
+  "prompts": [
+    "Call the external MCP tool replay_token exactly once and reply with its returned token. Use no other tools."
+  ],
+  "provider": "pi",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-047",
+      "outOfScope": [
+        "仅配置验证或会话打开",
+        "其他 MCP 传输的结果",
+        "应用内动态工具与权限审批"
+      ],
+      "scope": "通过 OpenOptions.MCPServers 配置受控 Streamable HTTP 服务。观察匹配的工具调用、工具结果和任务完成。",
+      "storyId": "SDK-US-002"
+    },
+    "caseId": "SDK-CASE-047",
+    "configuration": {},
+    "driverProfile": "mcp-streamable-http",
+    "files": {},
+    "mode": "live-selected-path",
+    "parameters": {
+      "mcpTool": "replay_token",
+      "mcpTransport": "http"
+    },
+    "prompts": [
+      "Call the external MCP tool replay_token exactly once and reply with its returned token. Use no other tools."
+    ],
+    "provider": "pi",
+    "reason": "Pi 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。",
+    "recordingConnections": [
+      "main"
+    ],
+    "requiredRequests": [],
+    "storyId": "SDK-US-002"
+  },
+  "sourcePlanSHA256": "3b05ed84726d539c705454598e2097f4c87249811d6a101fae2e6e8cd4c75369",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-002",
+  "storyId": "SDK-US-002"
+}

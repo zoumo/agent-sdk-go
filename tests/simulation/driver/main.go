@@ -21,6 +21,8 @@ func main() {
 	if len(os.Args) >= 3 {
 		var run func([]string) error
 		switch os.Args[1] {
+		case "--pi-admission-peer":
+			run = runPiAdmissionPeer
 		case "--pi-extension-flow":
 			run = runPiExtensionFlow
 		case "--pi-extension-replay":

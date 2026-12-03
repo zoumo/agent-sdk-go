@@ -25,5 +25,8 @@ func stagePiExtension(driver, private, caseID string) error {
 	if err := os.WriteFile(filepath.Join(dir, corpus.PiExtensionFilename), data, 0o600); err != nil {
 		return err
 	}
+	if corpus.PiMCPTransport(caseID) != "" {
+		return nil
+	}
 	return tool.WriteJSON(filepath.Join(dir, "session.json"), corpus.PiExtensionConfig(caseID))
 }

@@ -131,6 +131,13 @@ func resolveCase(o PrepareOptions) (*sourceSpec, error) {
 	if err != nil {
 		return nil, err
 	}
+	// A declared connection layout can precede the native provider path.
+	// Reject an unavailable binding before publishing fixture launchers.
+	if _, declared := tool.Obj(plan["scenario"])["recordingConnections"]; declared {
+		if err := catalog.CheckLiveBinding(plan); err != nil {
+			return nil, err
+		}
+	}
 	if o.InitialModel != "" {
 		plan["initialModel"] = o.InitialModel
 	}

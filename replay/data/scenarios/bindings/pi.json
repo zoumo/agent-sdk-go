@@ -418,6 +418,78 @@
       "answers": {},
       "configuration": {},
       "progressBarrier": null
+    },
+    "SDK-CASE-043": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "公开 Pi 接口 ReadSessionHistory 可按已知 Session ID 读取保存的主会话文件。 本 case 缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-044": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Pi 的普通 Core.Resume 通过 --session 恢复原生 Session。 本 case 缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main",
+        "probe"
+      ]
+    },
+    "SDK-CASE-045": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Pi 在 Open 和 Resume 将 AdditionalSystemPrompt 映射为 --append-system-prompt。 本 case 缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main",
+        "probe"
+      ]
+    },
+    "SDK-CASE-046": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Pi 的 OpenOptions.MCPServers 支持带命令和参数的 stdio 服务。 本 case 缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-047": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Pi 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
     }
   }
 }

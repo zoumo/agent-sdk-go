@@ -432,7 +432,7 @@
       "storyId": "SDK-US-003",
       "tier": "capability",
       "category": "approval",
-      "goal": "回应 Codex 本轮、本会话和拒绝三种额外沙箱权限决定",
+      "goal": "分别报告三种额外沙箱权限决定",
       "required": true,
       "implementation": "implemented",
       "name": "simulation-041",
@@ -494,10 +494,21 @@
           "approval.permissions-deny"
         ],
         "missingEvidence": "untriggered",
-        "scope": "用原生请求 ID 核对三个额外权限决定与处理结果。",
+        "scope": "使用三个原始原生请求 ID，分别报告本轮授予、本会话授予和拒绝的决策、关联请求及处理结果。",
         "outOfScope": [
           "跨轮执行权限效果"
-        ]
+        ],
+        "checks": {
+          "turn-grant": "核对本轮授予的原请求 ID、授予范围和执行结果。",
+          "session-grant": "核对本会话授予的原请求 ID、授予范围和执行结果。",
+          "deny": "核对拒绝的原请求 ID、未授予权限和执行结果。"
+        },
+        "legacyRecording": {
+          "scope": "用原生请求 ID 核对三个额外权限决定与处理结果。",
+          "outOfScope": [
+            "跨轮执行权限效果"
+          ]
+        }
       },
       "limits": {
         "inputs": 3,

@@ -2564,6 +2564,186 @@
       "requirement": "required",
       "storyId": "SDK-US-007",
       "verification": "passed"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-043",
+      "provider": "codex",
+      "requirement": "required",
+      "storyId": "SDK-US-008",
+      "verification": "unverified",
+      "verificationReason": "公开 Codex 线程读取接口 ReadThread、ListThreadTurns 和 ListThreadItems 可按已知线程 ID 读取主历史。 本 case 缺少已验证并采用的官方录制。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-044",
+      "provider": "codex",
+      "requirement": "required",
+      "storyId": "SDK-US-001",
+      "verification": "unverified",
+      "verificationReason": "Codex 的普通 Core.Resume 通过 thread/resume 恢复原生 Session。 本 case 缺少已验证并采用的官方录制。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-045",
+      "provider": "codex",
+      "requirement": "required",
+      "storyId": "SDK-US-006",
+      "verification": "unverified",
+      "verificationReason": "Codex 在 Open 和 Resume 将 AdditionalSystemPrompt 映射为 developerInstructions。 本 case 缺少已验证并采用的官方录制。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-046",
+      "provider": "codex",
+      "requirement": "required",
+      "storyId": "SDK-US-002",
+      "verification": "unverified",
+      "verificationReason": "Codex 的 OpenOptions.MCPServers 支持带命令和参数的 stdio 服务。 本 case 缺少已验证并采用的官方录制。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-047",
+      "provider": "codex",
+      "requirement": "required",
+      "storyId": "SDK-US-002",
+      "verification": "unverified",
+      "verificationReason": "Codex 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-043",
+      "provider": "claude",
+      "requirement": "required",
+      "storyId": "SDK-US-008",
+      "verification": "unverified",
+      "verificationReason": "公开 Claude 接口 GetSessionMessages 可按已知 Session ID 读取本地主会话消息。 本 case 缺少已验证并采用的官方录制。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-044",
+      "provider": "claude",
+      "requirement": "required",
+      "storyId": "SDK-US-001",
+      "verification": "unverified",
+      "verificationReason": "Claude 的普通 Core.Resume 通过 --resume 恢复原生 Session。 本 case 缺少已验证并采用的官方录制。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-045",
+      "provider": "claude",
+      "requirement": "required",
+      "storyId": "SDK-US-006",
+      "verification": "unverified",
+      "verificationReason": "Claude 在 Open 和 Resume 将 AdditionalSystemPrompt 映射为 --append-system-prompt。 本 case 缺少已验证并采用的官方录制。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-046",
+      "provider": "claude",
+      "requirement": "required",
+      "storyId": "SDK-US-002",
+      "verification": "unverified",
+      "verificationReason": "Claude 的 OpenOptions.MCPServers 支持带命令和参数的 stdio 服务。 本 case 缺少已验证并采用的官方录制。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-047",
+      "provider": "claude",
+      "requirement": "required",
+      "storyId": "SDK-US-002",
+      "verification": "unverified",
+      "verificationReason": "Claude 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-043",
+      "provider": "pi",
+      "requirement": "required",
+      "storyId": "SDK-US-008",
+      "verification": "unverified",
+      "verificationReason": "公开 Pi 接口 ReadSessionHistory 可按已知 Session ID 读取保存的主会话文件。 本 case 缺少已验证并采用的官方录制。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-044",
+      "provider": "pi",
+      "requirement": "required",
+      "storyId": "SDK-US-001",
+      "verification": "unverified",
+      "verificationReason": "Pi 的普通 Core.Resume 通过 --session 恢复原生 Session。 本 case 缺少已验证并采用的官方录制。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-045",
+      "provider": "pi",
+      "requirement": "required",
+      "storyId": "SDK-US-006",
+      "verification": "unverified",
+      "verificationReason": "Pi 在 Open 和 Resume 将 AdditionalSystemPrompt 映射为 --append-system-prompt。 本 case 缺少已验证并采用的官方录制。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-046",
+      "provider": "pi",
+      "requirement": "required",
+      "storyId": "SDK-US-002",
+      "verification": "unverified",
+      "verificationReason": "Pi 的 OpenOptions.MCPServers 支持带命令和参数的 stdio 服务。 本 case 缺少已验证并采用的官方录制。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-047",
+      "provider": "pi",
+      "requirement": "required",
+      "storyId": "SDK-US-002",
+      "verification": "unverified",
+      "verificationReason": "Pi 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-043",
+      "provider": "antigravity",
+      "requirement": "required",
+      "storyId": "SDK-US-008",
+      "verification": "unverified",
+      "verificationReason": "ACP session/load 尚未接入统一主历史读取入口。本 case 缺少官方验证材料。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-044",
+      "provider": "antigravity",
+      "requirement": "required",
+      "storyId": "SDK-US-001",
+      "verification": "unverified",
+      "verificationReason": "Antigravity 的普通 Core.Resume 通过 session/load 恢复原生 Session。 本 case 缺少已验证并采用的官方录制。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-045",
+      "provider": "antigravity",
+      "requirement": "required",
+      "storyId": "SDK-US-006",
+      "verification": "unverified",
+      "verificationReason": "Antigravity 在 Open 和 Resume 将 AdditionalSystemPrompt 映射为 ACP _meta.antigravity.systemPrompt.append。 本 case 缺少已验证并采用的官方录制。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-046",
+      "provider": "antigravity",
+      "requirement": "required",
+      "storyId": "SDK-US-002",
+      "verification": "unverified",
+      "verificationReason": "Antigravity 的 OpenOptions.MCPServers 支持带命令和参数的 stdio 服务。 本 case 缺少已验证并采用的官方录制。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-047",
+      "provider": "antigravity",
+      "requirement": "required",
+      "storyId": "SDK-US-002",
+      "verification": "unverified",
+      "verificationReason": "Antigravity 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。"
     }
   ],
   "version": 1

@@ -367,6 +367,79 @@
         "Immediately delegate exactly once using invoke_subagent with TypeName self and Model inherit. Give your child this task verbatim: Use mcp_fixture_read_marker exactly once to read the synthetic marker. After its permission is approved, send the exact tool result to your parent using send_message. Do not use shell, files, or any other tool. You, the parent, must never call the MCP tool. After delegation finish with CHILD_APPROVAL_DONE."
       ],
       "required": true
+    },
+    "SDK-CASE-043": {
+      "execution": {
+        "mode": "planned",
+        "reason": "ACP session/load 尚未接入统一主历史读取入口。本 case 缺少官方验证材料。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main",
+        "probe"
+      ]
+    },
+    "SDK-CASE-044": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Antigravity 的普通 Core.Resume 通过 session/load 恢复原生 Session。 本 case 缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main",
+        "probe"
+      ]
+    },
+    "SDK-CASE-045": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Antigravity 在 Open 和 Resume 将 AdditionalSystemPrompt 映射为 ACP _meta.antigravity.systemPrompt.append。 本 case 缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main",
+        "probe"
+      ]
+    },
+    "SDK-CASE-046": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Antigravity 的 OpenOptions.MCPServers 支持带命令和参数的 stdio 服务。 本 case 缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-047": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Antigravity 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
     }
   }
 }

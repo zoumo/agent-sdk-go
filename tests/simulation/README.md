@@ -52,7 +52,21 @@ Look up a case's tier and category in the story files in the [Replay case
 catalog](../../replay/data/scenarios/index.json). The `tier` field identifies
 admission and capability cases. The `category` field identifies the type of
 behavior. The current fixed recording gate uses the provider requirements in
-the SDK acceptance matrix.
+the SDK acceptance matrix. The [18 admission contracts](../../harness/acceptance/validation-cases.md#准入清单)
+include cases 043–047. The bindings identify native SDK paths for 19 of
+the 20 provider and case combinations. Antigravity 043 is planned.
+Preparation reports its missing history adapter. All 20 combinations
+need an official recording and verification, adoption of the exact
+material, and public Go SDK checks.
+
+When rechecking an existing recording, use the catalog's `expect.checks`.
+For case 005, find the complete native write of the second prompt after
+observed progress. For case 031, check Session Close and Core Stop,
+including repeated Stop and rejected operations after Stop. For case 033,
+check discovery and metadata. Report the creation and runtime phases of
+027 separately, and report the turn grant, session grant, and denial of 041
+separately. Keep the original material and report when a check needs new
+evidence.
 
 - **`coverage.json`**: Reports source verification, route, requirement, and SDK
   simulation status (`passed`, `failed`, or `unverified`) for each provider and

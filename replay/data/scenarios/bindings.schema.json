@@ -36,6 +36,12 @@
             ],
             "additionalProperties": false
           },
+          "recordingConnections": {
+            "type": "array",
+            "minItems": 1,
+            "prefixItems": [{"const": "main"}, {"const": "probe"}],
+            "items": false
+          },
           "inputs": {
             "type": "array",
             "items": {
@@ -144,6 +150,9 @@
           "configuration",
           "progressBarrier"
         ],
+        "dependentRequired": {
+          "recordingConnections": ["execution"]
+        },
         "additionalProperties": false
       }
     }

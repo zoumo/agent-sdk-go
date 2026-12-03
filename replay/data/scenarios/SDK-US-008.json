@@ -8,7 +8,7 @@
       "storyId": "SDK-US-008",
       "tier": "capability",
       "category": "history",
-      "goal": "独立发现会话、读取元数据和主会话内容",
+      "goal": "独立发现会话并读取元数据",
       "required": true,
       "implementation": "implemented",
       "name": "simulation-033",
@@ -39,16 +39,36 @@
         },
         {
           "op": "session.close"
+        },
+        {
+          "op": "history.discover"
+        },
+        {
+          "op": "history.metadata"
         }
       ],
       "expect": {
         "requests": [],
         "missingEvidence": "untriggered",
-        "scope": "独立发现会话、读取元数据和主会话内容。",
+        "scope": "保存会话并结束交互。在显式存储范围内独立发现该会话，并按其 ID 读取、核对元数据。",
         "outOfScope": [
-          "其他 case 的使用流程",
-          "人工构造的协议错误和精确竞态"
-        ]
+          "主会话消息正文，由 SDK-CASE-043 验证",
+          "恢复执行及子 Agent 历史"
+        ],
+        "checks": {
+          "independent-discovery": "通过独立发现接口在选定范围内找到保存的会话并核对原生 ID。",
+          "session-metadata": "按发现的 ID 独立读取并核对原生元数据。"
+        },
+        "legacyRecording": {
+          "scope": "独立发现会话、读取元数据和主会话内容。",
+          "outOfScope": [
+            "其他 case 的使用流程",
+            "人工构造的协议错误和精确竞态"
+          ],
+          "parameters": {
+            "historyTarget": "messages"
+          }
+        }
       },
       "limits": {
         "inputs": 1,
@@ -59,7 +79,7 @@
       },
       "driverProfile": "history",
       "parameters": {
-        "historyTarget": "messages"
+        "historyTarget": "metadata"
       }
     },
     {
@@ -236,6 +256,88 @@
       "driverProfile": "history",
       "parameters": {
         "historyTarget": "pagination"
+      }
+    },
+    {
+      "id": "SDK-CASE-043",
+      "storyId": "SDK-US-008",
+      "tier": "admission",
+      "category": "history",
+      "goal": "按原生顺序读取已保存的主会话消息",
+      "required": true,
+      "implementation": "planned",
+      "name": "simulation-043",
+      "execution": {
+        "mode": "planned",
+        "reason": "尚无可验证的官方录制流程"
+      },
+      "setup": {
+        "files": {}
+      },
+      "inputs": {
+        "input-1": "Reply with only quartz. Use no tools.",
+        "input-2": "Reply with only indigo. Use no tools."
+      },
+      "steps": [
+        {
+          "op": "core.start"
+        },
+        {
+          "op": "session.open"
+        },
+        {
+          "op": "input.submit",
+          "input": "input-1"
+        },
+        {
+          "op": "event.wait",
+          "event": "execution.result",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "input.submit",
+          "input": "input-2"
+        },
+        {
+          "op": "event.wait",
+          "event": "execution.result",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "session.close"
+        },
+        {
+          "op": "history.read"
+        },
+        {
+          "op": "core.stop"
+        }
+      ],
+      "expect": {
+        "requests": [],
+        "missingEvidence": "untriggered",
+        "scope": "结束交互后，通过 SDK 公共历史入口按已知 Session ID 读取主会话，核对两条用户消息和两条助手回复的原生顺序。",
+        "outOfScope": [
+          "会话发现和元数据",
+          "分页、cursor 和子 Agent 历史",
+          "ResumeWithReplay 历史完成事件及实时交接"
+        ],
+        "checks": {
+          "saved-session": "保存原 Session ID 与两轮独立的用户和助手内容。",
+          "ordered-messages": "按已知 ID 读取同一主会话并核对两个用户消息与两个助手回复的内容、角色和原生顺序。",
+          "read-only": "读取阶段没有提交输入、启动模型执行或取得旧请求的回答权。"
+        }
+      },
+      "limits": {
+        "inputs": 2,
+        "activitySeconds": 120,
+        "transportSeconds": 30,
+        "protocolBytes": 16777216,
+        "stderrBytes": 1048576
+      },
+      "driverProfile": "main-history-read",
+      "recording": {
+        "preparation": "在同一次录制中生成并保存两轮历史。保留原生历史来源和 Session ID。读取阶段使用同一存储范围，保持零输入。"
       }
     }
   ]

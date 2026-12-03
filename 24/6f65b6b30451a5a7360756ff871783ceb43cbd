@@ -1,0 +1,23 @@
+tests/simulation/antigravity_admission_test.go
+  s_4af09d4c8d5d63::t_977aa780e9aa50 53-55
+tests/simulation/driver/antigravity.go
+  s_4af09d4c8d5d63::t_b98384cfc10d81 90-99
+tests/simulation/driver/antigravity_admission.go
+  s_4af09d4c8d5d63::t_615649549e33a9 37-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "246f65b6b30451a5a7360756ff871783ceb43cbd",
+  "prompts": {},
+  "sessions": {
+    "s_4af09d4c8d5d63": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239d0-9e05-70d2-9b75-baa2151b0f8c",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,77 @@
+agent/pi/tests/simulation/behavior.go
+  s_4476eb827e8628::t_aa82ac6f3a7b00 1-37
+agent/pi/tests/simulation/extension_interaction.go
+  s_4476eb827e8628::t_df5600fed313d5 48-56
+client/pi/tests/simulation/base.go
+  s_4476eb827e8628::t_c42b3a60e6ac04 16,40,60-66,70-71,73-76,78-80,83-103,105-106,108-109,118-148,164-171,211-213,252-253,264-277,305,323,349
+client/pi/tests/simulation/base_history.go
+  s_4476eb827e8628::t_f46a0831f5252e 8,14,18-25,28,36,39,41,64-70,92-113
+client/pi/tests/simulation/base_turn.go
+  s_4476eb827e8628::t_8eb6f52913691f 11,127-129
+client/pi/tests/simulation/behavior.go
+  s_4476eb827e8628::t_056f3755cb5153 1-44
+client/pi/tests/simulation/continuation.go
+  s_4476eb827e8628::t_c1c9defc23513f 16,55-56,59-61,73,117-118
+client/pi/tests/simulation/official_extension.go
+  s_4476eb827e8628::t_622797d312c3e9 11,106,109-118,147,198,200,241,246-258
+internal/testsupport/pi/behavior/assertions.go
+  s_4476eb827e8628::t_139d6db647f597 1-17
+replay/data/builtin/manifest.json
+  s_4476eb827e8628::t_739445cf168cfb 3,19,16636,16742,16846,16950,17063,17188,17313,17437,17561,17691,17818,17923,18033,18141,18247,18360,18462,18570,18674,18780,18903,19026,19146,19265,19386,19517
+replay/data/scenarios/bindings/pi.json
+  s_4476eb827e8628::t_0a0686d4cb9bd9 128-131,433-439,453-459,474-480,495-501,515-521
+replay/drivers/pi/javascript/admission.mjs
+  s_4476eb827e8628::t_0da473b93706b7 127-129,132,225,266-267,276,290-291,294-297
+replay/drivers/pi/javascript/base.mjs
+  s_4476eb827e8628::t_002728c15d40d2 146
+replay/drivers/pi/javascript/cli.mjs
+  s_4476eb827e8628::t_452030c72b06bd 120-130
+replay/drivers/pi/javascript/continuation.mjs
+  s_4476eb827e8628::t_8a4f6537beb326 17-18,31-32
+replay/drivers/pi/javascript/extension.mjs
+  s_4476eb827e8628::t_c3db08240e212c 161-165,173
+replay/internal/catalog/behavior.go
+  s_4476eb827e8628::t_5d4a90c822cf50 307-308,310-311
+replay/internal/catalog/behavior_pi.go
+  s_4476eb827e8628::t_65ac4090078985 1-71
+replay/internal/catalog/behavior_pi_test.go
+  s_4476eb827e8628::t_263af2a014b987 1-33
+replay/internal/catalog/behavior_plan.go
+  s_4476eb827e8628::t_d73b878c380742 84-86
+replay/internal/official/behavior.go
+  s_4476eb827e8628::t_9a2bdbf6c779ea 53-54
+replay/internal/official/behavior_pi.go
+  s_4476eb827e8628::t_627c696548093c 1-88
+replay/internal/official/behavior_pi_test.go
+  s_4476eb827e8628::t_dcde185a8f4043 1-47
+replay/internal/official/verify.go
+  s_4476eb827e8628::t_053b5547f21ff2 240-242,262
+tests/simulation/behavior_pi.go
+  s_4476eb827e8628::t_cceda53228b873 1-52
+tests/simulation/behavior_pi_test.go
+  s_4476eb827e8628::t_6aee23d264695e 1-37
+tests/simulation/driver/pi_admission.go
+  s_4476eb827e8628::t_c7665302325d26 19-21,27,37,89,95-100,171-173,208-210,215,260-262,266-269,279-281,362-373,389-391,400,402,404-408,521-532,534-541
+tests/simulation/driver/pi_admission_tools.go
+  s_4476eb827e8628::t_7edd8a25b5acc2 11,43-51,61-65,68,152-154,183-200
+tests/simulation/driver/request.go
+  s_4476eb827e8628::t_882a0e650aae00 89
+tests/simulation/pi_admission_test.go
+  s_4476eb827e8628::t_6a2d76d9f17170 66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b01c04f29f097e3808106435c3986c8a09693498",
+  "prompts": {},
+  "sessions": {
+    "s_4476eb827e8628": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23b38-c71d-7142-9c0e-929d16cdf7b3",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

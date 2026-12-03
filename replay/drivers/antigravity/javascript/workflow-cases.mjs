@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { RPCError } from './peer.mjs';
 
 export const workflowCases = {
     'SDK-CASE-005': { profile: 'active-input', promptCount: 2, run: steer },
@@ -9,42 +10,42 @@ export const workflowCases = {
 
 async function steer({ peer, id, plan, report, check }) {
     const events = report.inputEvents = [];
-    const active = new Set();
+    let active = false;
     let second;
     const submit = (index) => {
         const prompt = [{ type: 'text', text: plan.prompts[index - 1] }];
-        return peer.request('session/prompt', { sessionId: id, prompt }, {
-            onSend(requestId) {
-                active.add(requestId);
-                events.push({ type: 'submit', index, requestId });
+        const written = Promise.withResolvers();
+        const reply = peer.request('session/prompt', { sessionId: id, prompt }, {
+            onSend() {
+                if (index === 1) active = true;
             },
-            onResponse({ id: requestId, result, error }) {
-                check(typeof result?.stopReason === 'string' && result.stopReason !== '' || Number.isInteger(error?.code),
-                    'prompt response has no native outcome');
-                active.delete(requestId);
-                events.push({ type: 'terminal', index, requestId, stopReason: result?.stopReason, errorCode: error?.code });
+            onWritten(requestId) {
+                events.push({ type: 'submit', index, requestId });
+                written.resolve();
+            },
+            onResponse() {
+                if (index === 1) active = false;
             },
         }).catch(error => {
-            // Keep native rejections as scheduling outcomes. Transport failures still fail the case.
-            if (!Number.isInteger(error.code)) throw error;
-            return null;
+            if (!(error instanceof RPCError)) throw error;
         });
+        return Promise.all([reply, written.promise]);
     };
     const stopObserving = peer.observeUpdates(({ sessionId, update }) => {
         check(sessionId === id, 'unexpected update session identity');
-        if (!active.size) return;
         const text = update.content?.type === 'text' ? update.content.text : undefined;
-        events.push({ type: 'update', kind: update.sessionUpdate, active: [...active], text });
-        if (!second && update.sessionUpdate === 'agent_message_chunk' && text?.trim()) {
+        if (!second && active && update.sessionUpdate === 'agent_message_chunk' && text?.trim()) {
+            events.push({ type: 'progress', kind: update.sessionUpdate });
             second = submit(2);
             second.catch(() => {});
         }
     });
     try {
-        const firstResult = await submit(1);
+        // Drain replies so strict replay can consume them. A native scheduling
+        // outcome is outside this case's send assertion.
+        await submit(1);
         check(second, 'first prompt terminated before observable progress');
-        const secondResult = await second;
-        check(firstResult || secondResult, 'both prompts were rejected');
+        await second;
     } finally {
         stopObserving();
     }

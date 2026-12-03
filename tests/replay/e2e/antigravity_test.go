@@ -145,7 +145,10 @@ func TestAntigravityOfficialReplay(t *testing.T) {
 	driver, err := filepath.Abs(filepath.Join("..", "..", "..", "replay", "drivers", "antigravity", "javascript", "cli.mjs"))
 	require.NoError(t, err)
 
-	for _, caseID := range []string{"SDK-CASE-001", "SDK-CASE-010", "SDK-CASE-011", "SDK-CASE-013", "SDK-CASE-030"} {
+	for _, caseID := range []string{
+		"SDK-CASE-001", "SDK-CASE-005", "SDK-CASE-007", "SDK-CASE-010", "SDK-CASE-011",
+		"SDK-CASE-013", "SDK-CASE-030", "SDK-CASE-031", "SDK-CASE-039",
+	} {
 		t.Run(caseID, func(t *testing.T) {
 			_, drivers, env := isolatedCommands(t, t.TempDir(), "antigravity")
 			require.NoError(t, os.Symlink(driver, filepath.Join(drivers, "agent-sdk-testify-antigravity")))

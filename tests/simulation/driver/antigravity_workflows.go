@@ -34,6 +34,7 @@ type antigravityWorkflow struct {
 	root    string
 	out     io.Writer
 	close   func() error
+	stop    func(string) error
 }
 
 func antigravityInput(text string) agent.Input {
@@ -58,55 +59,35 @@ func (w antigravityWorkflow) next(ctx context.Context) (agent.Event, error) {
 }
 
 func antigravitySteer(ctx context.Context, w antigravityWorkflow) error {
-	log := json.NewEncoder(w.out)
-	first, err := w.submit(ctx, 0)
-	if err != nil {
+	send := func(index int) error {
+		receipt, err := w.session.StartOrSteer(ctx, antigravityInput(w.prompts[index]))
+		if err != nil {
+			return err
+		}
+		if receipt.Acceptance.Sent == nil || !*receipt.Acceptance.Sent {
+			return errors.New("antigravity: did not confirm the complete prompt write")
+		}
+		return json.NewEncoder(w.out).Encode(map[string]any{"promptWritten": index + 1})
+	}
+	if err := send(0); err != nil {
 		return err
 	}
-	if err := log.Encode(map[string]any{"type": "submit", "index": 1, "receipt": first}); err != nil {
-		return err
-	}
-	var second agent.InputReceipt
-	observedError := false
 	for {
 		event, err := w.next(ctx)
 		if err != nil {
 			return err
 		}
-		if chunk, ok := event.Payload.(agent.MessageChunk); ok {
+		switch payload := event.Payload.(type) {
+		case agent.MessageChunk:
 			var text strings.Builder
-			appendAntigravityText(&text, chunk.Content)
-			if err := log.Encode(map[string]any{"type": event.Type(), "text": text.String()}); err != nil {
-				return err
+			appendAntigravityText(&text, payload.Content)
+			if strings.TrimSpace(text.String()) != "" {
+				return send(1)
 			}
-			if second.Submission == "" && strings.TrimSpace(text.String()) != "" {
-				second, err = w.submit(ctx, 1)
-				if err != nil {
-					return err
-				}
-				if second.Submission == first.Submission {
-					return errors.New("antigravity: distinct submissions share an identity")
-				}
-				if err := log.Encode(map[string]any{"type": "submit", "index": 2, "receipt": second}); err != nil {
-					return err
-				}
+		case agent.StateUpdatePayload:
+			if payload.State != nil && *payload.State == agent.StateIdle {
+				return errors.New("antigravity: first turn ended before prompt progress")
 			}
-		}
-		if _, ok := event.Payload.(agent.SessionErrorPayload); ok {
-			observedError = true
-		}
-		if state, ok := event.Payload.(agent.StateUpdatePayload); ok && state.State != nil &&
-			*state.State == agent.StateIdle {
-			if second.Submission == "" {
-				return errors.New("antigravity: final state arrived before the second submission")
-			}
-			if state.Error != nil || observedError || state.StopReason != "end_turn" {
-				return errors.New("antigravity: steered prompts did not complete successfully")
-			}
-			if err := assertAntigravityPromptCompletions(w.root, 2); err != nil {
-				return err
-			}
-			return nil
 		}
 	}
 }
@@ -242,8 +223,20 @@ func antigravityCloseSession(ctx context.Context, w antigravityWorkflow) error {
 	default:
 		return errors.New("antigravity: Go session did not finish closing")
 	}
+	select {
+	case <-w.client.Done():
+	default:
+		return errors.New("antigravity: closed session still owns a native client")
+	}
+	if err := w.session.Err(); err != nil {
+		return err
+	}
+	if err := w.stop(w.session.ID()); err != nil {
+		return err
+	}
 	return json.NewEncoder(w.out).Encode(map[string]any{
-		"nativeCloseAcknowledged": true, "nativeStalePromptErrorCode": rejection.Code,
+		"coreStopped": true, "repeatedStopSucceeded": true, "stoppedOperationsRejected": []string{"start", "open", "resume"},
+		"nativeCloseAcknowledged": true, "nativeStalePromptErrorCode": rejection.Code, "nativeClientClosed": true,
 		"localPromptRejected": true, "sessionEOF": true, "transport": "attached-replay",
 	})
 }

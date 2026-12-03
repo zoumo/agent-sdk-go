@@ -59,7 +59,7 @@ func (v *Validation) publicCaptureBusiness(source, replay string, plan tool.Obje
 	v.Check(reflect.DeepEqual(material["connections"], origin["connections"]), "sealed source connections differ from original capture")
 	seen := map[string]bool{}
 	for _, id := range ids {
-		v.Check((id == "main" || (id == "probe" && (plan["driverProfile"] == "remote-close" || AntigravityContinuation(plan)))) && !seen[id], "invalid or duplicate original source connection")
+		v.Check((id == "main" || (id == "probe" && (plan["driverProfile"] == "remote-close" || AntigravityTwoConnections(plan)))) && !seen[id], "invalid or duplicate original source connection")
 		seen[id] = true
 		if !Local(id) {
 			v.Check(false, "invalid original connection")

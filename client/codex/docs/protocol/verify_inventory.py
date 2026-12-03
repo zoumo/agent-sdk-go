@@ -7,6 +7,7 @@ import hashlib
 import json
 import pathlib
 import re
+import subprocess
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -75,10 +76,12 @@ if len(sys.argv) > 1:
         assert declared[(row['kind'], row['method'])] == (row['source_variant'], row['source_line'])
     stable_path = 'codex-rs/app-server-protocol/schema/json/codex_app_server_protocol.schemas.json'
     stable = json.loads((source_root / stable_path).read_text())
-    import zstandard  # Needed only for optional verification of the official archive.
     archive_path = 'codex-rs/app-server-protocol/schema/precomputed/app-server-exports-experimental.json.zst'
-    archive = json.loads(zstandard.ZstdDecompressor().stream_reader((source_root / archive_path).read_bytes()).read())
-    experimental = json.loads(archive['json_schema']['codex_app_server_protocol.schemas.json'])
+    archive = json.loads(subprocess.check_output(['zstd', '-dc', source_root / archive_path]))
+    aggregate = archive['json_schema']['codex_app_server_protocol.schemas.json']
+    for derived in provenance['derived_material']:
+        assert hashlib.sha256(aggregate.encode()).hexdigest() == derived['extracted_aggregate_sha256'], 'upstream aggregate mismatch'
+    experimental = json.loads(aggregate)
     for label, schema in [('stable', stable), ('experimental', experimental)]:
         for kind, (_, union) in mapping.items():
             methods = {item['properties']['method']['enum'][0] for item in schema['definitions'][union]['oneOf']}

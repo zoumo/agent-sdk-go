@@ -140,6 +140,38 @@ func TestResumeWithReplayCursorBoundaryAndLiveContinuation(t *testing.T) {
 	require.ErrorIs(t, err, io.EOF)
 }
 
+func TestResumeWithReplayLoadsDaybreakEnrollment(t *testing.T) {
+	for _, enrollment := range []struct {
+		name, wire string
+		value      bool
+	}{
+		{"not enrolled", "false", false},
+		{"enrolled", "true", true},
+	} {
+		t.Run(enrollment.name, func(t *testing.T) {
+			p := attachedHistoryPeer("paginated", `"itemsBackwardsCursor":null,`)
+			cold := strings.Replace(p.thread, `"idle"`, `"notLoaded"`, 1)
+			cold = strings.Replace(cold, `"turns":`, `"daybreakProgramPropagationEnrolled":null,"turns":`, 1)
+			p.frames[len(p.frames)-5] = strings.Replace(p.frames[len(p.frames)-5], p.thread, cold, 1)
+			loaded := strings.Replace(p.thread, `"turns":`, `"daybreakProgramPropagationEnrolled":`+enrollment.wire+`,"turns":`, 1)
+			p.frames[len(p.frames)-3] = strings.Replace(p.frames[len(p.frames)-3], p.thread, loaded, 1)
+			p.frames[len(p.frames)-1] = strings.Replace(p.frames[len(p.frames)-1], p.thread, loaded, 1)
+			p.thread = loaded
+			p.metadata()
+
+			ctx, s := p.open(t)
+			var source agentcodex.HistorySource
+			require.NoError(t, json.Unmarshal(s.ReplaySource().Native, &source))
+			value, present := source.Thread.DaybreakProgramPropagationEnrolled.Get()
+			require.True(t, present)
+			require.Equal(t, enrollment.value, value)
+			_, err := historytest.Read(ctx, s, func(context.Context, agent.Event) error { return nil })
+			require.NoError(t, err)
+			require.NoError(t, s.Close(ctx))
+		})
+	}
+}
+
 func TestResumeWithReplayChangedAnchorKeepsUpperBound(t *testing.T) {
 	const prefix = `{"turnId":"earlier","item":{"id":"reply","type":"agentMessage","text":"prefix"}}`
 	const later = `{"turnId":"t","item":{"id":"later","type":"agentMessage","text":"later"}}`

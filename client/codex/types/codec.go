@@ -83,6 +83,9 @@ func marshalObject(value any, alternatives ...[]string) ([]byte, error) {
 		if err != nil {
 			return nil, fmt.Errorf("protocol: %s.%s: %w", t.Name(), name, err)
 		}
+		if constant != "" && fv.Kind() != reflect.String && string(data) != constant {
+			return nil, fmt.Errorf("protocol: %s.%s must be %s", t.Name(), name, constant)
+		}
 		if bytes.Equal(bytes.TrimSpace(data), []byte("null")) && !nullable {
 			return nil, fmt.Errorf("protocol: %s.%s cannot be null", t.Name(), name)
 		}
@@ -153,8 +156,14 @@ func unmarshalObject(data []byte, target any, alternatives ...[]string) error {
 		if err := json.Unmarshal(raw, out.Field(i).Addr().Interface()); err != nil {
 			return fmt.Errorf("protocol: %s.%s: %w", t.Name(), name, err)
 		}
-		if constant != "" && out.Field(i).String() != constant {
-			return fmt.Errorf("protocol: %s.%s must be %q", t.Name(), name, constant)
+		if constant != "" {
+			actual := string(bytes.TrimSpace(raw))
+			if out.Field(i).Kind() == reflect.String {
+				actual = out.Field(i).String()
+			}
+			if actual != constant {
+				return fmt.Errorf("protocol: %s.%s must be %q", t.Name(), name, constant)
+			}
 		}
 		delete(fields, name)
 	}

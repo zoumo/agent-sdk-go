@@ -1,0 +1,19 @@
+replay/internal/official/verify.go
+  s_88ab55dcc90b01::t_679eb3281e2ffa 267-270
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0f738b1bbbd49763f6e6ad189e3a0aadbccd84ec",
+  "prompts": {},
+  "sessions": {
+    "s_88ab55dcc90b01": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23b6f-4611-7540-9967-7fd4c7472ff7",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

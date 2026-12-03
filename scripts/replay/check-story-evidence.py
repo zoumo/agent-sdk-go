@@ -9,6 +9,16 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 CATALOG = Path('harness/acceptance/validation-cases.md')
 ANTIGRAVITY_FIXED_CASES = {'SDK-CASE-001', 'SDK-CASE-010', 'SDK-CASE-011', 'SDK-CASE-013', 'SDK-CASE-030'}
+STORY_CATEGORIES = {
+    'SDK-US-001': 'prompt',
+    'SDK-US-002': 'tools',
+    'SDK-US-003': 'approval',
+    'SDK-US-004': 'elicitation',
+    'SDK-US-005': 'subagent',
+    'SDK-US-006': 'config',
+    'SDK-US-007': 'lifecycle',
+    'SDK-US-008': 'history',
+}
 
 
 def inventory_errors(text, prefix, expected):
@@ -27,20 +37,49 @@ def stable_stories(catalog):
 def case_mapping_errors(stories, cases):
     errors, seen = [], set()
     for case in cases:
-        if case.get('storyId') not in set(stories):
+        story = case.get('storyId')
+        if story not in stories:
             errors.append(case['id'] + ': unknown story owner')
         if not re.fullmatch(r'SDK-CASE-\d{3}', case['id']):
             errors.append(case['id'] + ': invalid independent case ID')
         if case['id'] in seen:
             errors.append(case['id'] + ': duplicate case ID')
         seen.add(case['id'])
+        if case.get('tier') not in ('admission', 'capability'):
+            errors.append(case['id'] + ': tier must be admission or capability')
+        category = case.get('category')
+        if category not in STORY_CATEGORIES.values():
+            errors.append(case['id'] + ': category must be a known case category')
+        elif category != STORY_CATEGORIES.get(story):
+            errors.append(f"{case['id']}: category {category} is not allowed for {story}")
     return errors
+
+
+def read_story(path):
+    def unique_keys(pairs):
+        obj = {}
+        for key, value in pairs:
+            if key in obj:
+                raise ValueError(f'duplicate JSON key {key!r}')
+            obj[key] = value
+        return obj
+
+    try:
+        story = json.loads(path.read_text(), object_pairs_hook=unique_keys)
+    except ValueError as error:
+        raise ValueError(f'{path.name}: {error}') from error
+    if story['id'] != path.stem:
+        raise ValueError(f'{path.name}: story ID differs from filename')
+    for case in story['cases']:
+        if case.get('storyId') != story['id']:
+            raise ValueError(f"{path.name}: {case['id']}: story owner differs from containing story")
+    return story
 
 
 def recording_mapping(root):
     directory = root / 'replay/data/scenarios'
     index = json.loads((directory / 'index.json').read_text())
-    stories = [json.loads((directory / (name + '.json')).read_text()) for name in index['stories']]
+    stories = [read_story(directory / (name + '.json')) for name in index['stories']]
     providers = {p: json.loads((directory / 'bindings' / (p + '.json')).read_text()) for p in ('codex', 'claude', 'pi')}
     cases, rows = [], []
     for story in stories:
@@ -98,7 +137,10 @@ def check_catalog(root):
     normative = (root / CATALOG).read_text()
     stories = stable_stories(normative)
     errors = inventory_errors(normative, 'SDK-US', common)
-    cases, rows = recording_mapping(root)
+    try:
+        cases, rows = recording_mapping(root)
+    except ValueError as error:
+        return errors + [str(error)]
     errors += case_mapping_errors(stories, cases)
     case_ids = {case['id'] for case in cases}
     errors += inventory_errors(normative, 'SDK-CASE', case_ids)
@@ -150,7 +192,9 @@ def check_catalog(root):
 
 def check_documents(root):
     errors = []
-    documents = [root / name for name in (CATALOG, 'GLOSSARY.md', 'replay/README.md', 'replay/drivers/README.md')]
+    documents = [root / name for name in (
+        CATALOG, 'GLOSSARY.md', 'replay/README.md', 'replay/drivers/README.md', 'tests/simulation/README.md',
+    )]
     documents += sorted((root / 'replay/docs').rglob('*.md'))
     for path in documents:
         errors += link_errors(path, path.read_text())

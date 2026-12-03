@@ -6,6 +6,8 @@
     {
       "id": "SDK-CASE-001",
       "storyId": "SDK-US-001",
+      "tier": "admission",
+      "category": "prompt",
       "goal": "连续提交文本输入并在结果后继续观察",
       "required": true,
       "implementation": "implemented",
@@ -73,6 +75,8 @@
     {
       "id": "SDK-CASE-002",
       "storyId": "SDK-US-001",
+      "tier": "capability",
+      "category": "prompt",
       "goal": "提交图片并读取结果",
       "required": true,
       "implementation": "implemented",
@@ -130,6 +134,8 @@
     {
       "id": "SDK-CASE-003",
       "storyId": "SDK-US-001",
+      "tier": "capability",
+      "category": "prompt",
       "goal": "提交文档并读取结果",
       "required": false,
       "implementation": "implemented",
@@ -187,6 +193,8 @@
     {
       "id": "SDK-CASE-004",
       "storyId": "SDK-US-001",
+      "tier": "capability",
+      "category": "prompt",
       "goal": "提交混合结构化内容并读取结果",
       "required": true,
       "implementation": "implemented",
@@ -244,6 +252,8 @@
     {
       "id": "SDK-CASE-005",
       "storyId": "SDK-US-001",
+      "tier": "admission",
+      "category": "prompt",
       "goal": "执行中追加输入并保留原生调度结果",
       "required": true,
       "implementation": "implemented",
@@ -308,6 +318,8 @@
     {
       "id": "SDK-CASE-037",
       "storyId": "SDK-US-001",
+      "tier": "capability",
+      "category": "prompt",
       "goal": "空闲时注入上下文，不启动执行，并在下次查询中使用",
       "required": true,
       "implementation": "implemented",
@@ -343,6 +355,8 @@
     {
       "id": "SDK-CASE-038",
       "storyId": "SDK-US-001",
+      "tier": "capability",
+      "category": "prompt",
       "goal": "执行中注入上下文，记录实际消费边界，并在后续查询中读取",
       "required": false,
       "implementation": "implemented",

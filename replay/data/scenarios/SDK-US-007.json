@@ -6,6 +6,8 @@
     {
       "id": "SDK-CASE-030",
       "storyId": "SDK-US-007",
+      "tier": "admission",
+      "category": "lifecycle",
       "goal": "在执行进度后中断并读取确认及终态",
       "required": true,
       "implementation": "implemented",
@@ -68,6 +70,8 @@
     {
       "id": "SDK-CASE-031",
       "storyId": "SDK-US-007",
+      "tier": "admission",
+      "category": "lifecycle",
       "goal": "关闭拥有的会话并确认交互与进程结束",
       "required": true,
       "implementation": "implemented",
@@ -122,6 +126,8 @@
     {
       "id": "SDK-CASE-032",
       "storyId": "SDK-US-007",
+      "tier": "capability",
+      "category": "lifecycle",
       "goal": "关闭远端连接并保持远端服务可用",
       "required": true,
       "implementation": "implemented",

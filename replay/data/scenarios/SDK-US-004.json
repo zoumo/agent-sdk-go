@@ -6,6 +6,8 @@
     {
       "id": "SDK-CASE-013",
       "storyId": "SDK-US-004",
+      "tier": "capability",
+      "category": "elicitation",
       "goal": "回答选择题并继续任务",
       "required": true,
       "implementation": "implemented",
@@ -74,6 +76,8 @@
     {
       "id": "SDK-CASE-014",
       "storyId": "SDK-US-004",
+      "tier": "capability",
+      "category": "elicitation",
       "goal": "提供自由文本答案并继续任务",
       "required": true,
       "implementation": "implemented",
@@ -142,6 +146,8 @@
     {
       "id": "SDK-CASE-015",
       "storyId": "SDK-US-004",
+      "tier": "capability",
+      "category": "elicitation",
       "goal": "回答一个请求中的多道问题",
       "required": true,
       "implementation": "implemented",
@@ -210,6 +216,8 @@
     {
       "id": "SDK-CASE-042",
       "storyId": "SDK-US-004",
+      "tier": "capability",
+      "category": "elicitation",
       "goal": "回答独立 form 和 URL elicitation 的接受、拒绝、取消",
       "required": true,
       "implementation": "implemented",

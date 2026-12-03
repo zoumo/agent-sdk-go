@@ -1,4 +1,5 @@
 """Offline checks of the simulation catalog and documentation gate."""
+from collections import Counter
 import importlib.util
 from pathlib import Path
 import unittest
@@ -17,6 +18,53 @@ SPEC.loader.exec_module(gate)
 
 
 class StoryEvidenceTests(unittest.TestCase):
+    def test_catalog_classifies_all_existing_cases(self):
+        cases, _ = gate.recording_mapping(ROOT)
+        self.assertEqual(42, len(cases))
+        self.assertEqual({f'SDK-CASE-{n:03}' for n in range(1, 43)}, {case['id'] for case in cases})
+        admission = {1, 5, 6, 8, 9, 10, 11, 21, 22, 23, 27, 30, 31}
+        self.assertEqual({f'SDK-CASE-{n:03}' for n in admission},
+                         {case['id'] for case in cases if case['tier'] == 'admission'})
+        self.assertEqual(29, sum(case['tier'] == 'capability' for case in cases))
+        self.assertEqual(
+            {'prompt': 7, 'config': 9, 'tools': 2, 'approval': 8, 'elicitation': 4,
+             'subagent': 5, 'history': 4, 'lifecycle': 3},
+            Counter(case['category'] for case in cases),
+        )
+
+    def test_public_gate_rejects_invalid_classifications(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            scenarios = root / 'replay/data/scenarios'
+            shutil.copytree(REPLAY / 'data/scenarios', scenarios)
+            catalog = root / gate.CATALOG
+            catalog.parent.mkdir(parents=True)
+            shutil.copyfile(ROOT / gate.CATALOG, catalog)
+            story = scenarios / 'SDK-US-001.json'
+            original = story.read_text()
+            for field, valid, invalid, diagnostic in [
+                ('tier', 'admission', None, 'tier must be admission or capability'),
+                ('tier', 'admission', '"required"', 'tier must be admission or capability'),
+                ('tier', 'admission', '["admission", "capability"]', 'tier must be admission or capability'),
+                ('category', 'prompt', None, 'category must be a known case category'),
+                ('category', 'prompt', '"unknown"', 'category must be a known case category'),
+                ('category', 'prompt', '["prompt"]', 'category must be a known case category'),
+                ('category', 'prompt', '"history"', 'category history is not allowed for SDK-US-001'),
+            ]:
+                with self.subTest(field=field, value=invalid):
+                    old_line = f'      "{field}": "{valid}",\n'
+                    new_line = '' if invalid is None else f'      "{field}": {invalid},\n'
+                    story.write_text(original.replace(old_line, new_line, 1))
+                    self.assertIn(f'SDK-CASE-001: {diagnostic}', gate.check_catalog(root))
+            for field, value in [('tier', 'admission'), ('category', 'prompt')]:
+                with self.subTest(duplicate=field):
+                    line = f'      "{field}": "{value}",\n'
+                    story.write_text(original.replace(line, line * 2, 1))
+                    self.assertIn(f'SDK-US-001.json: duplicate JSON key {field!r}', gate.check_catalog(root))
+            story.write_text(original.replace('"storyId": "SDK-US-001"', '"storyId": "SDK-US-008"', 1))
+            self.assertIn('SDK-US-001.json: SDK-CASE-001: story owner differs from containing story',
+                          gate.check_catalog(root))
+
     def test_requirements_are_independent_of_provider_routes(self):
         cases, rows = gate.recording_mapping(ROOT)
         by_id = {case['id']: case for case in cases}
@@ -64,11 +112,12 @@ class StoryEvidenceTests(unittest.TestCase):
             self.assertIn('antigravity/SDK-CASE-099: binding must identify an implemented case', errors)
 
     def test_case_mapping_rejects_unknown_owner_or_duplicate_identity(self):
-        case = {'id': 'SDK-CASE-001', 'storyId': 'SDK-US-001'}
+        case = {'id': 'SDK-CASE-001', 'storyId': 'SDK-US-001', 'tier': 'admission', 'category': 'prompt'}
         self.assertEqual([], gate.case_mapping_errors(['SDK-US-001'], [case]))
-        self.assertTrue(gate.case_mapping_errors(['SDK-US-002'], [case]))
-        self.assertTrue(gate.case_mapping_errors(['SDK-US-001'], [case, case]))
-        self.assertTrue(gate.case_mapping_errors(['SDK-US-001'], [dict(case, id='SDK-US-001.01')]))
+        self.assertIn('SDK-CASE-001: unknown story owner', gate.case_mapping_errors(['SDK-US-002'], [case]))
+        self.assertEqual(['SDK-CASE-001: duplicate case ID'], gate.case_mapping_errors(['SDK-US-001'], [case, case]))
+        self.assertEqual(['SDK-US-001.01: invalid independent case ID'],
+                         gate.case_mapping_errors(['SDK-US-001'], [dict(case, id='SDK-US-001.01')]))
 
     def test_inventory_reports_missing_duplicate_and_unexpected_ids(self):
         expected = {"SDK-US-001", "SDK-US-002"}

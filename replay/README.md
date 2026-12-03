@@ -43,6 +43,13 @@ mise run replay:build
 
 使用 `official record` 采集官方 case，用 `official verify` 回放并检查官方 SDK 的业务断言。官方 driver 环境、命令及采用条件见操作指南。[官方 driver 操作指南](drivers/README.md#按-case-录制)
 
+## 查找 case 分类
+
+在[场景目录索引](data/scenarios/index.json)中找到对应的 story 文件，再按 case ID 查找。
+`tier` 表示层级，`admission` 是准入 case，`capability` 是能力 case。
+`category` 表示类型，取值见[场景 schema](data/scenarios/scenario.schema.json)。
+当前固定录制门禁仍按 SDK 仿真矩阵运行。[SDK 仿真运行手册](../tests/simulation/README.md#reading-reports)
+
 ## 参考文档
 
 | 查阅内容 | 文档 |

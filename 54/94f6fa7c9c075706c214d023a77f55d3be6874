@@ -1,0 +1,46 @@
+replay/docs/using-mock.md
+  s_3f31c646419628::t_6d10c4bc4c53cd 19,28-30
+tests/replay/e2e/antigravity_test.go
+  s_3f31c646419628::t_360728773d529b 150
+tests/replay/e2e/legacy_admission_contract_test.go
+  s_3f31c646419628::t_360728773d529b 40
+  s_3f31c646419628::t_3f317478c9341e 12,39
+  s_3f31c646419628::t_5b16949a7ed57c 11
+tests/simulation/behavior_codex.go
+  s_3f31c646419628::t_6d10c4bc4c53cd 20,26-40,60,63,66,69,72,76,91,95,100,108,133,169
+tests/replay/e2e/mock/builtin_test.go
+  s_3f31c646419628::t_3f317478c9341e 19-26,31,46-47,49,56,70-71,73-74,80
+tests/replay/e2e/pi_test.go
+  s_3f31c646419628::t_6c7de4f72b65ff 27-32
+tests/simulation/behavior_codex_operations.go
+  s_3f31c646419628::t_6d10c4bc4c53cd 17,21-22,25-26,53,59,69,116,120-121,128,147,164,172-173,197,212,225,235
+replay/internal/official/behavior.go
+  s_3f31c646419628::t_6c7de4f72b65ff 15
+  s_3f31c646419628::t_7a60d7a49a3a1a 13
+tests/replay/e2e/prepare_test.go
+  s_3f31c646419628::t_6c7de4f72b65ff 11,55,66-70,87-90,103,106-112,122,133,145,149-155,158,160
+tests/replay/e2e/verify_test.go
+  s_3f31c646419628::t_6c7de4f72b65ff 10-11,120-125,140-142
+replay/internal/corpus/conformance/verify_test.go
+  s_3f31c646419628::t_3f317478c9341e 20,205,207,635
+tests/replay/e2e/record/record_test.go
+  s_3f31c646419628::t_3f317478c9341e 552-553
+client/codex/scripts/test_ci_checks.py
+  s_3f31c646419628::t_39f3c9d6b25a27 499-500
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5494f6fa7c9c075706c214d023a77f55d3be6874",
+  "prompts": {},
+  "sessions": {
+    "s_3f31c646419628": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23b6f-90f1-7b22-a954-8520b0196591",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

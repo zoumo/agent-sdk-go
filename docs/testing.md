@@ -107,9 +107,9 @@ mise run sdk:test:system:simulation
 `mise run sdk:test` already runs this gate once per mode; run it standalone to
 inspect the gate alone. For single-case or external-capture invocations and
 `coverage.json`/`summary.json` interpretation, see the
-[simulation runbook](../tests/simulation/README.md) and
-[simulation design](../tests/simulation/docs/design.md#connection-ownership-and-order)
-([acceptance matrix](../tests/simulation/coverage.go)).
+[simulation runbook](../tests/simulation/README.md),
+[simulation design](../tests/simulation/docs/design.md#connection-ownership-and-order),
+and [shared validation catalog](../harness/acceptance/validation-cases.md).
 
 The gate executes in a short `/tmp` directory (keeping Claude's project key within
 its limit) and archives output to `.artifacts/simulation/gates/gate.*` after

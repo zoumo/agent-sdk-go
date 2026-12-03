@@ -2744,6 +2744,168 @@
       "storyId": "SDK-US-002",
       "verification": "unverified",
       "verificationReason": "Antigravity 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。"
+    },
+    {
+      "caseId": "SDK-CASE-016",
+      "provider": "antigravity",
+      "storyId": "SDK-US-005",
+      "requirement": "required",
+      "verification": "unsupported",
+      "verificationReason": "统一适配器没有直接子 Agent 观察路径。",
+      "adoption": "missing"
+    },
+    {
+      "caseId": "SDK-CASE-017",
+      "provider": "antigravity",
+      "storyId": "SDK-US-005",
+      "requirement": "required",
+      "verification": "unsupported",
+      "verificationReason": "统一适配器没有嵌套子 Agent 身份和关系观察路径。",
+      "adoption": "missing"
+    },
+    {
+      "caseId": "SDK-CASE-018",
+      "provider": "antigravity",
+      "storyId": "SDK-US-005",
+      "requirement": "required",
+      "verification": "unsupported",
+      "verificationReason": "统一适配器没有并行子 Agent 生命周期观察路径。",
+      "adoption": "missing"
+    },
+    {
+      "caseId": "SDK-CASE-019",
+      "provider": "antigravity",
+      "storyId": "SDK-US-005",
+      "requirement": "required",
+      "verification": "unsupported",
+      "verificationReason": "统一适配器没有后台子 Agent 生命周期观察路径。",
+      "adoption": "missing"
+    },
+    {
+      "caseId": "SDK-CASE-020",
+      "provider": "antigravity",
+      "storyId": "SDK-US-005",
+      "requirement": "required",
+      "verification": "unsupported",
+      "verificationReason": "统一适配器不提供子 Agent 详情交付策略。",
+      "adoption": "missing"
+    },
+    {
+      "caseId": "SDK-CASE-025",
+      "provider": "antigravity",
+      "storyId": "SDK-US-006",
+      "requirement": "optional",
+      "verification": "unverified",
+      "verificationReason": "当前 ACP 配置只接入离散 effort。独立思考模式的录制路径尚未定义。",
+      "adoption": "missing"
+    },
+    {
+      "caseId": "SDK-CASE-026",
+      "provider": "antigravity",
+      "storyId": "SDK-US-006",
+      "requirement": "optional",
+      "verification": "unsupported",
+      "verificationReason": "当前 ACP 配置只接入离散 effort，无法设置本 case 要求的原生 token 预算。",
+      "adoption": "missing"
+    },
+    {
+      "caseId": "SDK-CASE-028",
+      "provider": "antigravity",
+      "storyId": "SDK-US-006",
+      "requirement": "required",
+      "verification": "unverified",
+      "verificationReason": "尚未定义思考展示选项和实际原生响应的录制路径。",
+      "adoption": "missing"
+    },
+    {
+      "caseId": "SDK-CASE-029",
+      "provider": "antigravity",
+      "storyId": "SDK-US-006",
+      "requirement": "required",
+      "verification": "unsupported",
+      "verificationReason": "统一适配器没有可验证模型继承关系的子 Agent 观察路径。",
+      "adoption": "missing"
+    },
+    {
+      "caseId": "SDK-CASE-032",
+      "provider": "antigravity",
+      "storyId": "SDK-US-007",
+      "requirement": "required",
+      "verification": "unsupported",
+      "verificationReason": "当前适配器使用本地 ACP 进程，未提供独立的远端连接。",
+      "adoption": "missing"
+    },
+    {
+      "caseId": "SDK-CASE-033",
+      "provider": "antigravity",
+      "storyId": "SDK-US-008",
+      "requirement": "required",
+      "verification": "unverified",
+      "verificationReason": "ACP session/list 可列举会话，统一适配器尚未提供独立的发现和元数据查询路径。",
+      "adoption": "missing"
+    },
+    {
+      "caseId": "SDK-CASE-034",
+      "provider": "antigravity",
+      "storyId": "SDK-US-008",
+      "requirement": "required",
+      "verification": "unsupported",
+      "verificationReason": "统一适配器不提供独立的子 Agent 历史查询。",
+      "adoption": "missing"
+    },
+    {
+      "caseId": "SDK-CASE-035",
+      "provider": "antigravity",
+      "storyId": "SDK-US-008",
+      "requirement": "required",
+      "verification": "unsupported",
+      "verificationReason": "统一适配器不提供对已存在子 Agent 的发现路径。",
+      "adoption": "missing"
+    },
+    {
+      "caseId": "SDK-CASE-036",
+      "provider": "antigravity",
+      "storyId": "SDK-US-008",
+      "requirement": "required",
+      "verification": "unsupported",
+      "verificationReason": "ACP session/load 不提供原生游标或记录范围查询。",
+      "adoption": "missing"
+    },
+    {
+      "caseId": "SDK-CASE-037",
+      "provider": "antigravity",
+      "storyId": "SDK-US-001",
+      "requirement": "required",
+      "verification": "unsupported",
+      "verificationReason": "统一适配器不提供空闲期 Injector。",
+      "adoption": "missing"
+    },
+    {
+      "caseId": "SDK-CASE-038",
+      "provider": "antigravity",
+      "storyId": "SDK-US-001",
+      "requirement": "optional",
+      "verification": "unsupported",
+      "verificationReason": "统一适配器不提供执行期 Injector。",
+      "adoption": "missing"
+    },
+    {
+      "caseId": "SDK-CASE-041",
+      "provider": "antigravity",
+      "storyId": "SDK-US-003",
+      "requirement": "required",
+      "verification": "unsupported",
+      "verificationReason": "ACP 审批路径不提供本 case 要求的额外沙箱权限申请和授予范围。",
+      "adoption": "missing"
+    },
+    {
+      "caseId": "SDK-CASE-042",
+      "provider": "antigravity",
+      "storyId": "SDK-US-004",
+      "requirement": "required",
+      "verification": "unsupported",
+      "verificationReason": "统一适配器支持表单，但缺少本 case 同时要求的 URL elicitation 路径。",
+      "adoption": "missing"
     }
   ],
   "version": 1

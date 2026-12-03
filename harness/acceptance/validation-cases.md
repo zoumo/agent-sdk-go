@@ -53,66 +53,64 @@ Replay 场景目录 `replay/data/scenarios` 定义每个 case 的层级和类型
 `tier` 标记准入 case（`admission`）或能力 case（`capability`）。
 `category` 标记 case 验证的行为类型，有效值由同一目录的 `scenario.schema.json` 定义。
 
-下表中的 `required` 和 `optional` 是现行共同录制要求。括号标明特定 provider 的要求，例如 `required (claude optional)` 表示 Claude 将该 case 列为可选。
+固定录制门禁对每个 provider 运行同一套 18 项准入检查。准入 case 须有通过官方验证并采用的精确材料。当前 Go SDK 还须通过公共接口的业务断言、严格回放、完整消费和清理检查。准入项处于 `planned`、`unsupported`、未验证或失败状态时，门禁失败。缺失 provider binding 属于目录错误。
 
-Go SDK 的固定录制门禁按各 provider 的矩阵选择必需 case。Pi 的门禁覆盖首批已采用的官方录制，例如 038 在共同目录中可选，在 Pi 门禁中必需。Antigravity 门禁覆盖 001、010、011、013 和 030。必需 case 须使用合格录制，并通过 Go 公共接口业务断言、严格回放、完整消费和清理检查。材料损坏或清理失败会阻断门禁。
+固定录制报告逐项列出准入阻塞。能力 case 的结果用于说明各 provider 的覆盖范围。只有 `live-selected-path` 的能力通过上述材料和回放检查后，报告才将它列为 `supported`。其余结果分别记录为 `planned`、`unsupported`、`unverified` 或 `failed`。
 
-门禁必需项需要通过的业务证据。必需项处于 `planned`、`unsupported`、未触发或缺材料状态时，门禁失败。
 Codex 使用独立安装的 Rust driver 录制和验证，对等待审批的原 Thread 接收原生通知并核对控制回执。
 042 的 Codex 路径使用 Rust driver 回应 `mcpServer/elicitation/request`。Codex 与 Claude 均核对原请求 ID 和 MCP 工具结果。
-报告记录可选项的业务失败、未知和不支持状态。已有材料均须检查来源与完整性。
 
 录制目录中的“可执行”只表示驱动提供该路径，不表示已经录制、通过或每次必然触发。原生能力还受实际 CLI/SDK 版本影响。录制冻结版本、配置、原生数据及流程结果；回放只能断言捕获材料实际支持的行为。
 
-| Case ID | Story ID | 现行录制要求 | 完整流程 |
+| Case ID | Story ID | 层级 | 完整流程 |
 |---|---|---|---|
-| SDK-CASE-001 | SDK-US-001 | required | 连续提交文本输入并在结果后继续观察 |
-| SDK-CASE-002 | SDK-US-001 | required | 提交图片并读取结果 |
-| SDK-CASE-003 | SDK-US-001 | optional | 提交文档并读取结果 |
-| SDK-CASE-004 | SDK-US-001 | required | 提交混合结构化内容并读取结果 |
-| SDK-CASE-005 | SDK-US-001 | required | 执行期间将第二条文本完整写到原生连接 |
-| SDK-CASE-006 | SDK-US-002 | required | 观察文件工具的执行与任务完成 |
-| SDK-CASE-007 | SDK-US-002 | required | 处理应用工具请求并等待任务完成 |
-| SDK-CASE-008 | SDK-US-003 | required | 拒绝文件写入审批并观察后续结果 |
-| SDK-CASE-009 | SDK-US-003 | required | 批准文件写入审批并观察后续结果 |
-| SDK-CASE-010 | SDK-US-003 | required | 批准命令审批并观察后续结果 |
-| SDK-CASE-011 | SDK-US-003 | required | 拒绝命令审批并观察后续结果 |
-| SDK-CASE-012 | SDK-US-003 | required | 持有审批期间观察事件与控制回执 |
-| SDK-CASE-013 | SDK-US-004 | required | 回答选择题并继续任务 |
-| SDK-CASE-014 | SDK-US-004 | required | 提供自由文本答案并继续任务 |
-| SDK-CASE-015 | SDK-US-004 | required | 回答一个请求中的多道问题 |
-| SDK-CASE-016 | SDK-US-005 | required | 观察直接子 Agent 的身份、输出与结果 |
-| SDK-CASE-017 | SDK-US-005 | required (claude optional) | 观察嵌套子 Agent 的实际父子关系 |
-| SDK-CASE-018 | SDK-US-005 | required | 观察并行子 Agent 的独立输出 |
-| SDK-CASE-019 | SDK-US-005 | required | 根任务结束后继续观察后台子 Agent |
-| SDK-CASE-020 | SDK-US-005 | required | 选择子详细交付策略并观察实际输出 |
-| SDK-CASE-021 | SDK-US-006 | required | 创建会话时选择模型并执行任务 |
-| SDK-CASE-022 | SDK-US-006 | required | 首次输入前修改模型并核对确认、生效顺序与可观察配置 |
-| SDK-CASE-023 | SDK-US-006 | required | 两次执行之间修改模型并继续输入 |
-| SDK-CASE-024 | SDK-US-006 | required | 执行期间请求修改模型并观察结果 |
-| SDK-CASE-025 | SDK-US-006 | optional | 创建会话时选择思考模式 |
-| SDK-CASE-026 | SDK-US-006 | optional | 修改原生思考预算并执行任务 |
-| SDK-CASE-027 | SDK-US-006 | required | 独立报告创建时选择和运行时切换原生 effort |
-| SDK-CASE-028 | SDK-US-006 | required | 验证思考展示配置透传和原生响应处理 |
-| SDK-CASE-029 | SDK-US-006 | required | 配置根会话并观察子 Agent 的实际继承情况 |
-| SDK-CASE-030 | SDK-US-007 | required | 在执行进度后中断并读取确认及终态 |
-| SDK-CASE-031 | SDK-US-007 | required | 关闭 Session、停止 Core 并核对资源释放 |
-| SDK-CASE-032 | SDK-US-007 | required (claude optional) | 关闭远端连接并保持远端服务可用 |
-| SDK-CASE-033 | SDK-US-008 | required | 独立发现会话并读取元数据 |
-| SDK-CASE-034 | SDK-US-008 | required | 独立发现并读取保存的子 Agent 内容 |
-| SDK-CASE-035 | SDK-US-008 | required | 发现当前 Session 观察前已有的子 Agent |
-| SDK-CASE-036 | SDK-US-008 | required | 按原生分页或切片浏览保存的记录与内容 |
-| SDK-CASE-037 | SDK-US-001 | required | 空闲时注入上下文，不启动执行，并在下次查询中使用 |
-| SDK-CASE-038 | SDK-US-001 | optional | 执行中注入上下文，记录实际消费边界，并在后续查询中读取 |
-| SDK-CASE-039 | SDK-US-003 | required (claude optional) | 批准根 Thread 的默认 MCP 工具调用并读取结果 |
-| SDK-CASE-040 | SDK-US-003 | required (claude optional) | 批准已确认的子 Thread 的默认 MCP 工具调用并读取结果 |
-| SDK-CASE-041 | SDK-US-003 | required (claude optional) | 分别报告三种额外沙箱权限决定 |
-| SDK-CASE-042 | SDK-US-004 | required (codex optional) | 回应独立 form 和 URL elicitation 的六种决定 |
-| SDK-CASE-043 | SDK-US-008 | required | 按原生顺序读取已保存的主会话消息 |
-| SDK-CASE-044 | SDK-US-001 | required | 按原会话 ID 恢复并继续对话 |
-| SDK-CASE-045 | SDK-US-006 | required | 分别验证 Open 和 Resume 的追加系统指令 |
-| SDK-CASE-046 | SDK-US-002 | required | 执行外部 stdio MCP 工具 |
-| SDK-CASE-047 | SDK-US-002 | required | 执行外部 Streamable HTTP MCP 工具 |
+| SDK-CASE-001 | SDK-US-001 | admission | 连续提交文本输入并在结果后继续观察 |
+| SDK-CASE-002 | SDK-US-001 | capability | 提交图片并读取结果 |
+| SDK-CASE-003 | SDK-US-001 | capability | 提交文档并读取结果 |
+| SDK-CASE-004 | SDK-US-001 | capability | 提交混合结构化内容并读取结果 |
+| SDK-CASE-005 | SDK-US-001 | admission | 执行期间将第二条文本完整写到原生连接 |
+| SDK-CASE-006 | SDK-US-002 | admission | 观察文件工具的执行与任务完成 |
+| SDK-CASE-007 | SDK-US-002 | capability | 处理应用工具请求并等待任务完成 |
+| SDK-CASE-008 | SDK-US-003 | admission | 拒绝文件写入审批并观察后续结果 |
+| SDK-CASE-009 | SDK-US-003 | admission | 批准文件写入审批并观察后续结果 |
+| SDK-CASE-010 | SDK-US-003 | admission | 批准命令审批并观察后续结果 |
+| SDK-CASE-011 | SDK-US-003 | admission | 拒绝命令审批并观察后续结果 |
+| SDK-CASE-012 | SDK-US-003 | capability | 持有审批期间观察事件与控制回执 |
+| SDK-CASE-013 | SDK-US-004 | capability | 回答选择题并继续任务 |
+| SDK-CASE-014 | SDK-US-004 | capability | 提供自由文本答案并继续任务 |
+| SDK-CASE-015 | SDK-US-004 | capability | 回答一个请求中的多道问题 |
+| SDK-CASE-016 | SDK-US-005 | capability | 观察直接子 Agent 的身份、输出与结果 |
+| SDK-CASE-017 | SDK-US-005 | capability | 观察嵌套子 Agent 的实际父子关系 |
+| SDK-CASE-018 | SDK-US-005 | capability | 观察并行子 Agent 的独立输出 |
+| SDK-CASE-019 | SDK-US-005 | capability | 根任务结束后继续观察后台子 Agent |
+| SDK-CASE-020 | SDK-US-005 | capability | 选择子详细交付策略并观察实际输出 |
+| SDK-CASE-021 | SDK-US-006 | admission | 创建会话时选择模型并执行任务 |
+| SDK-CASE-022 | SDK-US-006 | admission | 首次输入前修改模型并核对确认、生效顺序与可观察配置 |
+| SDK-CASE-023 | SDK-US-006 | admission | 两次执行之间修改模型并继续输入 |
+| SDK-CASE-024 | SDK-US-006 | capability | 执行期间请求修改模型并观察结果 |
+| SDK-CASE-025 | SDK-US-006 | capability | 创建会话时选择思考模式 |
+| SDK-CASE-026 | SDK-US-006 | capability | 修改原生思考预算并执行任务 |
+| SDK-CASE-027 | SDK-US-006 | admission | 独立报告创建时选择和运行时切换原生 effort |
+| SDK-CASE-028 | SDK-US-006 | capability | 验证思考展示配置透传和原生响应处理 |
+| SDK-CASE-029 | SDK-US-006 | capability | 配置根会话并观察子 Agent 的实际继承情况 |
+| SDK-CASE-030 | SDK-US-007 | admission | 在执行进度后中断并读取确认及终态 |
+| SDK-CASE-031 | SDK-US-007 | admission | 关闭 Session、停止 Core 并核对资源释放 |
+| SDK-CASE-032 | SDK-US-007 | capability | 关闭远端连接并保持远端服务可用 |
+| SDK-CASE-033 | SDK-US-008 | capability | 独立发现会话并读取元数据 |
+| SDK-CASE-034 | SDK-US-008 | capability | 独立发现并读取保存的子 Agent 内容 |
+| SDK-CASE-035 | SDK-US-008 | capability | 发现当前 Session 观察前已有的子 Agent |
+| SDK-CASE-036 | SDK-US-008 | capability | 按原生分页或切片浏览保存的记录与内容 |
+| SDK-CASE-037 | SDK-US-001 | capability | 空闲时注入上下文，不启动执行，并在下次查询中使用 |
+| SDK-CASE-038 | SDK-US-001 | capability | 执行中注入上下文，记录实际消费边界，并在后续查询中读取 |
+| SDK-CASE-039 | SDK-US-003 | capability | 批准根 Thread 的默认 MCP 工具调用并读取结果 |
+| SDK-CASE-040 | SDK-US-003 | capability | 批准已确认的子 Thread 的默认 MCP 工具调用并读取结果 |
+| SDK-CASE-041 | SDK-US-003 | capability | 分别报告三种额外沙箱权限决定 |
+| SDK-CASE-042 | SDK-US-004 | capability | 回应独立 form 和 URL elicitation 的六种决定 |
+| SDK-CASE-043 | SDK-US-008 | admission | 按原生顺序读取已保存的主会话消息 |
+| SDK-CASE-044 | SDK-US-001 | admission | 按原会话 ID 恢复并继续对话 |
+| SDK-CASE-045 | SDK-US-006 | admission | 分别验证 Open 和 Resume 的追加系统指令 |
+| SDK-CASE-046 | SDK-US-002 | admission | 执行外部 stdio MCP 工具 |
+| SDK-CASE-047 | SDK-US-002 | admission | 执行外部 Streamable HTTP MCP 工具 |
 
 ### 准入清单
 
@@ -125,7 +123,7 @@ Codex 使用独立安装的 Rust driver 录制和验证，对等待审批的原 
 | history | 043 | 1 |
 | lifecycle | 030、031、044 | 3 |
 
-四个 provider 共用这 18 项准入合同。准入证据包括原生录制、官方验证、材料采用和 SDK 公共接口断言。现行固定录制门禁仍按 SDK 仿真矩阵运行。043～047 在四家 provider 上均缺录制材料，验证状态均为 `unverified`。绑定声明公开执行路径，其中 19 项是 `live-selected-path`。Antigravity 043 为 `planned`，需要将 ACP `session/load` 接入 SDK 的主历史读取入口。
+用固定录制报告中的 `admission.blockers` 查看当前缺口。
 
 ## 流程语义
 

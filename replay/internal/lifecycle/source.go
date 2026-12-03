@@ -92,7 +92,7 @@ func validateAgent(agent string) error {
 
 func caseBindings(id string) ([]string, error) {
 	var found []string
-	for _, provider := range agentTypes() {
+	for _, provider := range AgentTypes() {
 		profile, err := agentProfileFor(provider)
 		if err != nil {
 			return nil, err

@@ -51,13 +51,9 @@ for the default archive location, cleanup, and failure handling.
 Look up a case's tier and category in the story files in the [Replay case
 catalog](../../replay/data/scenarios/index.json). The `tier` field identifies
 admission and capability cases. The `category` field identifies the type of
-behavior. The current fixed recording gate uses the provider requirements in
-the SDK acceptance matrix. The [18 admission contracts](../../harness/acceptance/validation-cases.md#准入清单)
-include cases 043–047. The bindings identify native SDK paths for 19 of
-the 20 provider and case combinations. Antigravity 043 is planned.
-Preparation reports its missing history adapter. All 20 combinations
-need an official recording and verification, adoption of the exact
-material, and public Go SDK checks.
+behavior. The fixed recording gate reads the tier from the catalog. It applies
+all [18 admission cases](../../harness/acceptance/validation-cases.md#准入清单)
+to each of the four providers.
 
 When rechecking an existing recording, use the catalog's `expect.checks`.
 For case 005, find the complete native write of the second prompt after
@@ -68,15 +64,17 @@ check discovery and metadata. Report the creation and runtime phases of
 separately. Keep the original material and report when a check needs new
 evidence.
 
-- **`coverage.json`**: Reports source verification, route, requirement, and SDK
-  simulation status (`passed`, `failed`, or `unverified`) for each provider and
-  case in the [SDK acceptance matrix](coverage.go)
-  ([Shared validation cases](../../harness/acceptance/validation-cases.md#stories-sdk-用户故事)).
-  Missing required coverage or corrupt sources fail the gate; optional business
-  failures are retained. Passing `-simulation.recording` to
-  `sdk:test:system:simulation` still evaluates the full matrix (leaving other
-  rows `unverified`); use `sdk:test:system:case` to check one capture. Only
-  qualifying native recordings fill required coverage.
+- **`coverage.json`** records the tier, effective provider binding, source
+  verification and adoption, exact material hashes, and Go SDK replay result
+  for each provider and [shared validation case](../../harness/acceptance/validation-cases.md#验证-case).
+  The `admission.blockers` list identifies each blocking provider and case.
+  The `capabilityCounts` object counts `supported`, `planned`, `unsupported`,
+  `unverified`, and `failed`. The `cases` array retains evidence for each result.
+  A case qualifies for admission or capability support when the current SDK
+  fully consumes the verified and adopted builtin material and completes cleanup.
+  Use `sdk:test:system:case` to check one external capture. Passing
+  `-simulation.recording` to the gate replays the selected capture for diagnosis.
+  Every admission slot still requires its own builtin evidence.
 - **`summary.json`**: Keeps SDK business results separate from protocol,
   evidence, bridge, and cleanup failures. A business pass stays visible even
   when a later protocol or cleanup check fails the run.

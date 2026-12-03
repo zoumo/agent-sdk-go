@@ -46,6 +46,7 @@ pub(super) struct Approvals<'a> {
     plan: &'a Plan,
     workspace: &'a Path,
     execution_workspace: &'a Path,
+    replay: bool,
     expected: Vec<String>,
     answered: Vec<Answered>,
     started: HashMap<String, ItemStartedNotification>,
@@ -59,6 +60,7 @@ impl<'a> Approvals<'a> {
         plan: &'a Plan,
         workspace: &'a Path,
         execution_workspace: &'a Path,
+        replay: bool,
     ) -> Result<Self> {
         let expected: Vec<String> = match plan.scenario.get("requiredRequests") {
             Some(requests) => serde_json::from_value(requests.clone())
@@ -96,6 +98,7 @@ impl<'a> Approvals<'a> {
             plan,
             workspace,
             execution_workspace,
+            replay,
             expected,
             answered: Vec::new(),
             started: HashMap::new(),
@@ -243,7 +246,19 @@ impl<'a> Approvals<'a> {
                     );
                     CommandExecutionApprovalDecision::Accept
                 } else {
-                    // Decline preserves the turn for the denial scenario. Cancel interrupts it.
+                    // Frozen captures must still replay their recorded decision.
+                    if !self.replay {
+                        ensure!(
+                            params
+                                .available_decisions
+                                .as_ref()
+                                .is_some_and(|decisions| {
+                                    decisions.contains(&CommandExecutionApprovalDecision::Decline)
+                                }),
+                            "native command approval does not offer decline: {:?}",
+                            params.available_decisions
+                        );
+                    }
                     CommandExecutionApprovalDecision::Decline
                 };
                 (

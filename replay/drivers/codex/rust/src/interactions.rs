@@ -12,7 +12,7 @@ use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use tokio::time::timeout;
 
-use crate::{Plan, record_receipt, request};
+use crate::{Plan, Runtime, record_receipt, request};
 
 mod approvals;
 mod elicitation;
@@ -269,7 +269,7 @@ pub(crate) async fn exercise(
     client: &mut RemoteAppServerClient,
     plan: &Plan,
     workspace: &Path,
-    execution_workspace: &Path,
+    runtime: &Runtime,
     thread: &str,
     report: &mut Value,
 ) -> Result<()> {
@@ -311,7 +311,8 @@ pub(crate) async fn exercise(
         );
     }
     let mut settings = settings::Settings::new(plan, flow.report)?;
-    let mut approval = approvals::Approvals::new(plan, workspace, execution_workspace)?;
+    let mut approval =
+        approvals::Approvals::new(plan, workspace, &runtime.workspace, runtime.replay)?;
     let mut seen_turns = HashSet::new();
     let mut outputs = Vec::new();
     settings.apply_at("before-first-input", &mut flow).await?;

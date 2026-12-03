@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -80,6 +81,9 @@ func (facts codexFacts) observeApproval(key, thread string, start codexFact, tur
 		decision, status = "accept", "completed"
 	}
 	if answer.result["decision"] != decision {
+		return
+	}
+	if kind == "commandExecution" && !allowed && !slices.Contains(codexArray(request.params["availableDecisions"]), any(decision)) {
 		return
 	}
 	resolved := facts.find("serverRequest/resolved", func(f codexFact) bool {

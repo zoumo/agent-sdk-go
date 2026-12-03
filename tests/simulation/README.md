@@ -59,6 +59,12 @@ Preparation reports its missing history adapter. All 20 combinations
 need an official recording and verification, adoption of the exact
 material, and public Go SDK checks.
 
+Cases 048–061 define capability checks. Each has explicit provider bindings
+and no adopted material for the new case ID. Reuse a frozen recording only if
+its evidence covers the specific check. Report the 048 receipt separately
+from the 005 write, the 049 URL decisions separately from the 042 form
+decisions, and the 050 document result separately from the 004 image result.
+
 When rechecking an existing recording, use the catalog's `expect.checks`.
 For case 005, find the complete native write of the second prompt after
 observed progress. For case 031, check Session Close and Core Stop,

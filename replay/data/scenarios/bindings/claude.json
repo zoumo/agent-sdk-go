@@ -469,6 +469,207 @@
       "recordingConnections": [
         "main"
       ]
+    },
+    "SDK-CASE-048": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Claude 写入 priority=next 用户帧后报告 applied_best_effort。 当前缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": "stream-json event type stream_event",
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-049": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Claude SDK 有独立 URL elicitation 回调及原生 control_response。 当前缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {
+        "elicitation.url": "control_request:elicitation"
+      },
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-050": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Claude 同一原生结构化输入可以携带图片和内嵌纯文本或 PDF 文档。 当前缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-051": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Claude ReplayCore 核实保存的活动主链后交接实时 Session。 当前缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main",
+        "probe"
+      ]
+    },
+    "SDK-CASE-052": {
+      "execution": {
+        "mode": "unsupported",
+        "reason": "Claude 统一输入适配器缺少音频块映射。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-053": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Claude 将带受支持 MIME 的 HTTP(S) 链接映射为原生 URL media source。 当前缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-054": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Claude 每次附着通过 SDK 自有 MCP server 路由 Go handler。 当前缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-055": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Claude 支持提问关闭和原生本地工具限制。 当前缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-056": {
+      "execution": {
+        "mode": "unsupported",
+        "reason": "Claude 统一 Session 未实现 Archiver。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-057": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Claude 将三档映射到原生权限模式及 Bash 沙箱设置。 当前缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main",
+        "probe"
+      ]
+    },
+    "SDK-CASE-058": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Claude 按次复制 Core 基底并叠加到独占 CLI 进程。 当前缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main",
+        "probe"
+      ]
+    },
+    "SDK-CASE-059": {
+      "execution": {
+        "mode": "unsupported",
+        "reason": "Claude 在原生启动前拒绝非空 ShellEnv。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-060": {
+      "execution": {
+        "mode": "unsupported",
+        "reason": "Claude 拒绝非空 AdditionalDirs。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-061": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Claude 写入本次 stream-json 用户帧前的追踪环境。 当前缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
     }
   }
 }

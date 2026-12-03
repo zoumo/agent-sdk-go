@@ -54,7 +54,7 @@ func claudeCaseArgs(profile string, params tool.Object) ([]string, error) {
 	}
 	if profile == "standalone-elicitation" {
 		config, err := json.Marshal(tool.Object{"mcpServers": tool.Object{"elicitation_fixture": tool.Object{
-			"command": "node", "args": []string{"-e", mcpElicitationFixture},
+			"command": "node", "args": mcpElicitationArgs(params),
 		}}})
 		if err != nil {
 			return nil, fmt.Errorf("encode Claude elicitation fixture: %w", err)

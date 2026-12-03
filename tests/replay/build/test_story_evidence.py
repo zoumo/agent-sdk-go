@@ -20,12 +20,12 @@ SPEC.loader.exec_module(gate)
 class StoryEvidenceTests(unittest.TestCase):
     def test_catalog_classifies_admission_and_preserves_legacy_ids(self):
         cases, _ = gate.recording_mapping(ROOT)
-        self.assertEqual(47, len(cases))
-        self.assertEqual({f'SDK-CASE-{n:03}' for n in range(1, 48)}, {case['id'] for case in cases})
+        self.assertEqual(61, len(cases))
+        self.assertEqual({f'SDK-CASE-{n:03}' for n in range(1, 62)}, {case['id'] for case in cases})
         admission = {1, 5, 6, 8, 9, 10, 11, 21, 22, 23, 27, 30, 31, 43, 44, 45, 46, 47}
         actual = [case for case in cases if case['tier'] == 'admission']
         self.assertEqual({f'SDK-CASE-{n:03}' for n in admission}, {case['id'] for case in actual})
-        self.assertEqual(29, sum(case['tier'] == 'capability' for case in cases))
+        self.assertEqual(43, sum(case['tier'] == 'capability' for case in cases))
         self.assertEqual(
             {'config': 5, 'tools': 3, 'prompt': 2, 'approval': 4, 'history': 1, 'lifecycle': 3},
             Counter(case['category'] for case in actual),
@@ -65,6 +65,29 @@ class StoryEvidenceTests(unittest.TestCase):
         for number, transport in [(46, 'stdio'), (47, 'http')]:
             self.assertEqual(transport, by_id[number]['parameters']['mcpTransport'])
             self.assertEqual({'tool-call', 'tool-result', 'execution-result'}, set(by_id[number]['expect']['checks']))
+
+    def test_capability_backlog_matches_provider_bindings_without_material(self):
+        cases, _ = gate.recording_mapping(ROOT)
+        providers = gate.read_bindings(REPLAY / 'data/scenarios')
+        rows = {(row['provider'], row['caseId']): row
+                for row in json.loads((REPLAY / 'data/index.json').read_text())['cases']}
+        for case in cases:
+            case_id = case['id']
+            if case_id not in gate.CAPABILITY_BACKLOG:
+                continue
+            with self.subTest(case=case_id):
+                self.assertEqual('capability', case['tier'])
+                self.assertEqual('planned', case['implementation'])
+                self.assertFalse(case['required'])
+                self.assertEqual(gate.CAPABILITY_BACKLOG[case_id], case['category'])
+                for provider, document in providers.items():
+                    mode = document['cases'][case_id]['execution']['mode']
+                    row = rows[provider, case_id]
+                    self.assertEqual('optional', row['requirement'])
+                    self.assertEqual('missing', row['adoption'])
+                    self.assertNotIn('materials', row)
+                    verification = 'unsupported' if mode == 'unsupported' else 'unverified'
+                    self.assertEqual(verification, row['verification'])
 
     def test_revised_cases_check_only_their_scoped_evidence(self):
         cases, _ = gate.recording_mapping(ROOT)
@@ -122,8 +145,9 @@ class StoryEvidenceTests(unittest.TestCase):
     def test_requirements_are_independent_of_provider_routes(self):
         cases, rows = gate.recording_mapping(ROOT)
         by_id = {case['id']: case for case in cases}
-        self.assertEqual(["SDK-CASE-003", "SDK-CASE-038", "SDK-CASE-025", "SDK-CASE-026"],
-                         [case['id'] for case in cases if not case['required']])
+        optional = {"SDK-CASE-003", "SDK-CASE-038", "SDK-CASE-025", "SDK-CASE-026"}
+        self.assertEqual(optional | gate.CAPABILITY_BACKLOG.keys(),
+                         {case['id'] for case in cases if not case['required']})
         self.assertTrue(by_id['SDK-CASE-012']['required'])
         approval = next(row for row in rows if row.startswith('| SDK-CASE-012 |'))
         self.assertIn('| required |', approval)
@@ -135,7 +159,7 @@ class StoryEvidenceTests(unittest.TestCase):
     def test_current_simulation_catalog_passes_without_historical_corpus(self):
         result = subprocess.run([sys.executable, str(CHECKER)], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('8 stories, 47 cases, 18 admission', result.stdout)
+        self.assertIn('8 stories, 61 cases, 18 admission', result.stdout)
 
     def test_public_gate_rejects_synthetic_route_and_unexplained_unavailability(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -162,6 +186,9 @@ class StoryEvidenceTests(unittest.TestCase):
             changed['cases']['SDK-CASE-099'] = changed['cases'].pop('SDK-CASE-001')
             del changed['cases']['SDK-CASE-043']['execution']
             del changed['cases']['SDK-CASE-046']
+            del changed['cases']['SDK-CASE-049']
+            changed['cases']['SDK-CASE-050']['required'] = True
+            del changed['cases']['SDK-CASE-051']['execution']
             changed['cases']['SDK-CASE-047']['recordingConnections'] = ['probe']
             binding.write_text(json.dumps(changed))
             errors = gate.check_catalog(root)
@@ -170,6 +197,9 @@ class StoryEvidenceTests(unittest.TestCase):
             self.assertIn('antigravity/SDK-CASE-046: explicit binding missing', errors)
             self.assertIn('antigravity/SDK-CASE-047: invalid recording connections', errors)
             self.assertIn('antigravity/SDK-CASE-099: binding must identify a catalog case', errors)
+            self.assertIn('antigravity/SDK-CASE-049: explicit binding missing', errors)
+            self.assertIn('antigravity/SDK-CASE-050: capability backlog binding must be optional', errors)
+            self.assertIn('antigravity/SDK-CASE-051: explicit execution mode and reason required', errors)
 
     def test_case_mapping_rejects_unknown_owner_or_duplicate_identity(self):
         case = {'id': 'SDK-CASE-001', 'storyId': 'SDK-US-001', 'tier': 'admission', 'category': 'prompt'}

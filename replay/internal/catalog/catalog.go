@@ -129,6 +129,22 @@ func load(catalog fs.FS, selection Selection, historical bool) (tool.Object, err
 		maps.Copy(out, tool.Obj(b))
 		return out
 	}
+	expect := tool.Obj(core["expect"])
+	scope := expect
+	parameters := tool.Obj(core["parameters"])
+	if historical {
+		scope = tool.Obj(expect["legacyRecording"])
+		if len(scope) == 0 {
+			return nil, nil
+		}
+		if legacy, ok := scope["parameters"]; ok {
+			parameters = tool.Obj(legacy)
+		}
+		// Historical fields replace their current binding counterparts. In
+		// particular, merging answers or attachments could change the frozen input.
+		binding = merge(binding, binding["legacyRecording"])
+	}
+
 	inputs := tool.Obj(core["inputs"])
 	names := make([]string, 0, len(inputs))
 	for k := range inputs {
@@ -142,21 +158,11 @@ func load(catalog fs.FS, selection Selection, historical bool) (tool.Object, err
 	if value, ok := binding["inputs"]; ok {
 		prompts = tool.Array(value)
 	}
-	expect := tool.Obj(core["expect"])
 	requests := []any{}
 	for _, name := range tool.Array(expect["requests"]) {
 		requests = append(requests, tool.Obj(binding["requests"])[tool.Str(name)])
 	}
 	execution := merge(core["execution"], binding["execution"])
-	scope := expect
-	parameters := tool.Obj(core["parameters"])
-	if historical {
-		scope = tool.Obj(expect["legacyRecording"])
-		if len(scope) == 0 {
-			return nil, nil
-		}
-		parameters = merge(parameters, scope["parameters"])
-	}
 	scenario := tool.Object{
 		"provider":         selection.Provider,
 		"storyId":          story["id"],

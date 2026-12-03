@@ -12,14 +12,14 @@ ANTIGRAVITY_FIXED_CASES = {'SDK-CASE-001', 'SDK-CASE-010', 'SDK-CASE-011', 'SDK-
 CASE_CATEGORIES = ('prompt', 'config', 'tools', 'approval', 'elicitation', 'subagent', 'history', 'lifecycle')
 
 CASE_STORIES = {
-    'SDK-US-001': [1, 2, 3, 4, 5, 37, 38, 44],
-    'SDK-US-002': [6, 7, 46, 47],
-    'SDK-US-003': [8, 9, 10, 11, 12, 39, 40, 41],
-    'SDK-US-004': [13, 14, 15, 42],
+    'SDK-US-001': [1, 2, 3, 4, 5, 37, 38, 44, 48, 50, 52, 53],
+    'SDK-US-002': [6, 7, 46, 47, 54, 55],
+    'SDK-US-003': [8, 9, 10, 11, 12, 39, 40, 41, 57],
+    'SDK-US-004': [13, 14, 15, 42, 49],
     'SDK-US-005': [16, 17, 18, 19, 20],
-    'SDK-US-006': [21, 22, 23, 24, 25, 26, 27, 28, 29, 45],
-    'SDK-US-007': [30, 31, 32],
-    'SDK-US-008': [33, 34, 35, 36, 43],
+    'SDK-US-006': [21, 22, 23, 24, 25, 26, 27, 28, 29, 45, 58, 59, 60, 61],
+    'SDK-US-007': [30, 31, 32, 56],
+    'SDK-US-008': [33, 34, 35, 36, 43, 51],
 }
 ADMISSION_CASES = {
     'config': [21, 22, 23, 27, 45],
@@ -30,6 +30,23 @@ ADMISSION_CASES = {
     'lifecycle': [30, 31, 44],
 }
 NEW_ADMISSION = {f'SDK-CASE-{n:03}' for n in range(43, 48)}
+CAPABILITY_BACKLOG = {
+    'SDK-CASE-048': 'prompt',
+    'SDK-CASE-049': 'elicitation',
+    'SDK-CASE-050': 'prompt',
+    'SDK-CASE-051': 'history',
+    'SDK-CASE-052': 'prompt',
+    'SDK-CASE-053': 'prompt',
+    'SDK-CASE-054': 'tools',
+    'SDK-CASE-055': 'tools',
+    'SDK-CASE-056': 'lifecycle',
+    'SDK-CASE-057': 'approval',
+    'SDK-CASE-058': 'config',
+    'SDK-CASE-059': 'config',
+    'SDK-CASE-060': 'config',
+    'SDK-CASE-061': 'config',
+}
+RECORDING_CONTRACT_CASES = NEW_ADMISSION | CAPABILITY_BACKLOG.keys()
 
 
 def inventory_errors(text, prefix, expected):
@@ -171,7 +188,7 @@ def recording_contract_errors(case):
     case_id = case['id']
     errors = []
     if any(not case.get(field) for field in ('name', 'driverProfile', 'inputs', 'steps', 'expect', 'limits')):
-        return [f'{case_id}: incomplete admission recording definition']
+        return [f'{case_id}: incomplete recording definition']
     if 'setup' not in case or not case.get('recording', {}).get('preparation', '').strip():
         errors.append(f'{case_id}: recording setup and preparation are required')
     steps, inputs, limits, expect = (case[key] for key in ('steps', 'inputs', 'limits', 'expect'))
@@ -216,7 +233,11 @@ def check_catalog(root):
             errors.append(case['id'] + ': simulation case must be implemented or planned')
         if not isinstance(case.get('required'), bool) or requirements.get(case['id']) != ('required' if case['required'] else 'optional'):
             errors.append(case['id'] + ': normative and configured requirement differ')
-        if case['id'] in NEW_ADMISSION:
+        if case['id'] in CAPABILITY_BACKLOG:
+            category = CAPABILITY_BACKLOG[case['id']]
+            if case.get('tier') != 'capability' or case.get('category') != category or case.get('required') is not False:
+                errors.append(f"{case['id']}: expected optional capability/{category}")
+        if case['id'] in RECORDING_CONTRACT_CASES:
             errors += recording_contract_errors(case)
     index = read_json(directory / 'index.json')
     if set(index['stories']) != common or len(index['stories']) != len(common):
@@ -226,7 +247,7 @@ def check_catalog(root):
         bindings = document['cases']
         if document.get('provider') != provider:
             errors.append(f'{provider}: provider binding identity differs from filename')
-        required = case_ids if provider != 'antigravity' else admission_ids | ANTIGRAVITY_FIXED_CASES
+        required = case_ids if provider != 'antigravity' else admission_ids | ANTIGRAVITY_FIXED_CASES | CAPABILITY_BACKLOG.keys()
         for case_id in sorted(required - bindings.keys()):
             errors.append(f'{provider}/{case_id}: explicit binding missing')
         for case_id in sorted(bindings.keys() - case_ids):
@@ -236,14 +257,18 @@ def check_catalog(root):
             if case_id not in bindings:
                 continue
             binding = bindings[case_id]
-            if case_id in NEW_ADMISSION:
+            if case_id in RECORDING_CONTRACT_CASES:
                 execution = binding.get('execution', {})
                 if 'mode' not in execution or not execution.get('reason', '').strip():
                     errors.append(f'{provider}/{case_id}: explicit execution mode and reason required')
                 if binding.get('recordingConnections') not in (['main'], ['main', 'probe']):
                     errors.append(f'{provider}/{case_id}: invalid recording connections')
-                if any(not binding.get('requests', {}).get(name) for name in case.get('expect', {}).get('requests', [])):
+                if (case_id in NEW_ADMISSION or execution.get('mode') == 'live-selected-path') and any(
+                    not binding.get('requests', {}).get(name) for name in case.get('expect', {}).get('requests', [])
+                ):
                     errors.append(f'{provider}/{case_id}: required request has no native binding')
+                if case_id in CAPABILITY_BACKLOG and binding.get('required', False) is not False:
+                    errors.append(f'{provider}/{case_id}: capability backlog binding must be optional')
             route = dict(case.get('execution', {}), **binding.get('execution', {}))
             mode = route.get('mode')
             if mode not in ('live-selected-path', 'planned', 'unsupported'):

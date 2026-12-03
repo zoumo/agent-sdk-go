@@ -17,6 +17,12 @@ export async function runElicitation(plan: JsonObject, runtime: DriverRuntime, r
         || !Array.isArray(requests) || requests.length !== 1 || requests[0] !== 'standalone-elicitation') {
         throw new Error('invalid standalone elicitation case projection');
     }
+    const mode = object(scenario.parameters ?? {}).elicitationMode;
+    if (mode !== undefined && mode !== 'form') {
+        throw new Error('invalid standalone elicitation mode');
+    }
+    const expectedDecisions = mode === 'form'
+        ? DECISIONS.filter(decision => decision.mode === 'form') : DECISIONS;
     const prompt = prompts[0];
     const decisions: { request: ElicitationRequest; answer: ElicitationResult }[] = [];
     const results: SDKResultMessage[] = [];
@@ -46,7 +52,7 @@ export async function runElicitation(plan: JsonObject, runtime: DriverRuntime, r
             ? { behavior: 'allow', updatedInput: values }
             : { behavior: 'deny', message: 'Unexpected tool in synthetic elicitation case' },
         onElicitation: async request => {
-            const expected = DECISIONS[decisions.length];
+            const expected = expectedDecisions[decisions.length];
             if (!expected || request.serverName !== 'elicitation_fixture' || request.mode !== expected.mode
                 || request.message !== `SYNTHETIC ${expected.mode} ${expected.action}`) {
                 throw new Error('unexpected synthetic elicitation request');
@@ -91,8 +97,8 @@ export async function runElicitation(plan: JsonObject, runtime: DriverRuntime, r
         throw new Error('public agent peer exited unsuccessfully');
     }
     const result = results[0];
-    if (decisions.length !== 6 || results.length !== 1 || result.subtype !== 'success' || result.is_error !== false) {
-        throw new Untriggered('standalone Claude elicitation did not complete all six decisions and the root result');
+    if (decisions.length !== expectedDecisions.length || results.length !== 1 || result.subtype !== 'success' || result.is_error !== false) {
+        throw new Untriggered('standalone Claude elicitation did not complete the expected decisions and the root result');
     }
     flowTrace.push(
         { step: 'request', name: 'standalone-elicitation' },

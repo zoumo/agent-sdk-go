@@ -188,9 +188,17 @@ func prepareCodexMCPApprovalFixture(root string) error {
 //go:embed mcp_elicitation_fixture.cjs
 var mcpElicitationFixture string
 
-func prepareCodexMCPElicitationFixture(root string) error {
+func mcpElicitationArgs(params tool.Object) []string {
+	args := []string{"-e", mcpElicitationFixture}
+	if params["elicitationMode"] == "form" {
+		args = append(args, "form")
+	}
+	return args
+}
+
+func prepareCodexMCPElicitationFixture(root string, params tool.Object) error {
 	return prepareCodexMCPFixture(root, "elicitation_fixture", tool.Object{
-		"command": "node", "args": []string{"-e", mcpElicitationFixture},
+		"command": "node", "args": mcpElicitationArgs(params),
 		"enabled_tools": []string{"roundtrip"}, "required": true,
 		"omit_tools_from": []string{"deferred", "code_mode"},
 		"tools":           tool.Object{"roundtrip": tool.Object{"approval_mode": "approve"}},

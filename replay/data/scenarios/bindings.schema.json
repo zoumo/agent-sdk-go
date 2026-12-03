@@ -99,6 +99,16 @@
               "null"
             ]
           },
+          "legacyRecording": {
+            "type": "object",
+            "properties": {
+              "inputs": {"$ref": "#/properties/cases/additionalProperties/properties/inputs"},
+              "answers": {"$ref": "#/properties/cases/additionalProperties/properties/answers"},
+              "parameters": {"$ref": "#/properties/cases/additionalProperties/properties/parameters"}
+            },
+            "minProperties": 1,
+            "additionalProperties": false
+          },
           "parameters": {
             "type": "object",
             "properties": {

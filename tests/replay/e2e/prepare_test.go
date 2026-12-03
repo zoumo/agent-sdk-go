@@ -86,6 +86,41 @@ func TestPrepareUsesCurrentAcceptanceScopeAlongsideFrozenMaterial(t *testing.T) 
 	require.Equal(t, "messages", obj(obj(material["scenario"])["parameters"])["historyTarget"])
 }
 
+func TestPrepareCurrentFormCaseWithFrozenCombinedMaterial(t *testing.T) {
+	for _, provider := range []string{"codex", "claude"} {
+		t.Run(provider, func(t *testing.T) {
+			root := t.TempDir()
+			_, _, env := isolatedCommands(t, root, provider)
+			fixture := prepareFixture(t, env, "--case", "SDK-CASE-042", "--agent", provider)
+			source := readJSON(t, filepath.Join(fixture, "source", "plan.json"))
+			materialRoot := fixtureMaterialRootByID(t, fixture, currentMaterialID(t, fixture))
+			recorded := readJSON(t, filepath.Join(materialRoot, "plan.json"))
+			require.Equal(t, "form", obj(obj(source["scenario"])["parameters"])["elicitationMode"])
+			require.NotContains(t, obj(obj(recorded["scenario"])["parameters"]), "elicitationMode")
+			require.Contains(t, str(obj(recorded["case"])["scope"]), "form 和 URL")
+		})
+	}
+}
+
+func TestPrepareCapabilityBacklogUsesExplicitBindingWithoutMaterial(t *testing.T) {
+	root := t.TempDir()
+	_, _, env := isolatedCommands(t, root, "codex")
+	fixture := prepareFixture(t, env, "--case", "SDK-CASE-049", "--agent", "codex")
+
+	plan := readJSON(t, filepath.Join(fixture, "source", "plan.json"))
+	scenario := obj(plan["scenario"])
+	require.Equal(t, "live-selected-path", scenario["mode"])
+	require.Equal(t, "url", obj(scenario["parameters"])["elicitationMode"])
+	require.Equal(t, []any{"mcpServer/elicitation/request"}, scenario["requiredRequests"])
+	require.Empty(t, readJSON(t, filepath.Join(fixture, "current.json"))["materialId"])
+
+	unsupported := filepath.Join(root, "unsupported")
+	result := runTool(t, env, root, "", "prepare", "--fixture-dir", unsupported, "--case", "SDK-CASE-049", "--agent", "pi")
+	require.NotZero(t, result.code)
+	require.Contains(t, result.stderr, "official case binding is unsupported")
+	require.NoDirExists(t, unsupported)
+}
+
 func TestPrepareUnverifiedAdmissionCaseWithLiveBinding(t *testing.T) {
 	root := t.TempDir()
 	_, _, env := isolatedCommands(t, root, "claude")

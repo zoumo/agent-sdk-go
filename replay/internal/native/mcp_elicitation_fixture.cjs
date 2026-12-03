@@ -1,6 +1,7 @@
-// A single stdio MCP tool exercises both native modes and all decisions.
+// The frozen case uses both modes; current form recordings select form.
 const { createInterface } = require('node:readline');
-const actions = ['form', 'url'].flatMap(mode => ['accept', 'decline', 'cancel'].map(action => ({mode, action})));
+const modes = process.argv[1] === 'form' ? ['form'] : ['form', 'url'];
+const actions = modes.flatMap(mode => ['accept', 'decline', 'cancel'].map(action => ({mode, action})));
 const send = message => process.stdout.write(JSON.stringify({jsonrpc: '2.0', ...message}) + '\n');
 let toolId;
 let next = 0;

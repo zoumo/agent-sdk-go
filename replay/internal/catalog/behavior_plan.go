@@ -68,3 +68,25 @@ func CheckBehaviorMaterial(scenarios fs.FS, selected BehaviorSelection, plan too
 	}
 	return nil
 }
+
+// CheckBehaviorCandidate also permits a provider's audited, adopted baseline
+// material. The descriptor binds every original byte, including secondary
+// connections. The selected behavior still needs independent current evidence.
+func CheckBehaviorCandidate(scenarios fs.FS, selected BehaviorSelection, plan tool.Object, descriptorSHA256 string) error {
+	err := CheckBehaviorMaterial(scenarios, selected, plan)
+	if err == nil {
+		return nil
+	}
+	frozen, identityErr := PlanBehavior(plan)
+	if identityErr != nil {
+		return err
+	}
+	if !reuseClaudeBaseline(selected, frozen, descriptorSHA256) ||
+		(frozen == nil && !errors.Is(err, ErrHistoricalBehaviorMaterial)) {
+		return err
+	}
+	_, err = ResolveVerifierPlan(scenarios, Selection{
+		Provider: selected.Provider, Case: selected.LegacyCase, Model: tool.Str(plan["model"]),
+	}, plan)
+	return err
+}

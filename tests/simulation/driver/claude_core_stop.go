@@ -23,7 +23,7 @@ const (
 // The frozen 031 wire exercise owns the provider-native closure. This check
 // independently exercises the Go Core against a controlled process: Claude
 // has no shared native process or other external resource at Core scope.
-func verifyClaudeCoreStop(ctx context.Context, root string) (err error) {
+func verifyClaudeCoreStop(ctx context.Context, root string, observations io.Writer) (err error) {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 	log := filepath.Join(root, "claude-core-peer.log")
@@ -83,7 +83,10 @@ func verifyClaudeCoreStop(ctx context.Context, root string) (err error) {
 	if string(data) != "version\nlaunch\neof\n" {
 		return errors.New("claude: Core lifecycle did not close its only native session exactly once")
 	}
-	return nil
+	return json.NewEncoder(observations).Encode(map[string]any{
+		"kind": "core-stopped", "sessionId": session.ID(),
+		"shutdowns": 1, "repeatStop": true, "rejected": []string{"Start", "Open", "Resume"},
+	})
 }
 
 func claudeCorePeer(in io.Reader, out io.Writer, log string, version bool) (err error) {

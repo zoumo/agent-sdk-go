@@ -6,6 +6,8 @@
     {
       "id": "SDK-CASE-033",
       "storyId": "SDK-US-008",
+      "tier": "capability",
+      "category": "history",
       "goal": "独立发现会话、读取元数据和主会话内容",
       "required": true,
       "implementation": "implemented",
@@ -63,6 +65,8 @@
     {
       "id": "SDK-CASE-034",
       "storyId": "SDK-US-008",
+      "tier": "capability",
+      "category": "history",
       "goal": "独立发现并读取保存的子 Agent 内容",
       "required": true,
       "implementation": "implemented",
@@ -118,6 +122,8 @@
     {
       "id": "SDK-CASE-035",
       "storyId": "SDK-US-008",
+      "tier": "capability",
+      "category": "history",
       "goal": "发现当前 Session 观察前已有的子 Agent",
       "required": true,
       "implementation": "implemented",
@@ -166,6 +172,8 @@
     {
       "id": "SDK-CASE-036",
       "storyId": "SDK-US-008",
+      "tier": "capability",
+      "category": "history",
       "goal": "按原生分页或切片浏览保存的记录与内容",
       "required": true,
       "implementation": "implemented",

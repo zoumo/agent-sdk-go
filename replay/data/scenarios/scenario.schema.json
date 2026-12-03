@@ -175,6 +175,21 @@
             "type": "string",
             "pattern": "^SDK-US-[0-9]{3}$"
           },
+          "tier": {
+            "enum": ["admission", "capability"]
+          },
+          "category": {
+            "enum": [
+              "prompt",
+              "config",
+              "tools",
+              "approval",
+              "elicitation",
+              "subagent",
+              "history",
+              "lifecycle"
+            ]
+          },
           "goal": {
             "type": "string",
             "minLength": 1
@@ -304,6 +319,8 @@
         "required": [
           "id",
           "storyId",
+          "tier",
+          "category",
           "goal",
           "required",
           "implementation",

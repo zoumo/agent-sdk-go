@@ -6,6 +6,8 @@
     {
       "id": "SDK-CASE-006",
       "storyId": "SDK-US-002",
+      "tier": "admission",
+      "category": "tools",
       "goal": "观察文件工具的执行与任务完成",
       "required": true,
       "implementation": "implemented",
@@ -63,6 +65,8 @@
     {
       "id": "SDK-CASE-007",
       "storyId": "SDK-US-002",
+      "tier": "capability",
+      "category": "tools",
       "goal": "处理应用工具请求并等待任务完成",
       "required": true,
       "implementation": "implemented",

@@ -6,6 +6,8 @@
     {
       "id": "SDK-CASE-021",
       "storyId": "SDK-US-006",
+      "tier": "admission",
+      "category": "config",
       "goal": "创建会话时选择模型并执行任务",
       "required": true,
       "implementation": "implemented",
@@ -64,6 +66,8 @@
     {
       "id": "SDK-CASE-022",
       "storyId": "SDK-US-006",
+      "tier": "admission",
+      "category": "config",
       "goal": "首次输入前修改模型并核对确认、生效顺序与可观察配置",
       "required": true,
       "implementation": "implemented",
@@ -131,6 +135,8 @@
     {
       "id": "SDK-CASE-023",
       "storyId": "SDK-US-006",
+      "tier": "admission",
+      "category": "config",
       "goal": "两次执行之间修改模型并继续输入",
       "required": true,
       "implementation": "implemented",
@@ -199,6 +205,8 @@
     {
       "id": "SDK-CASE-024",
       "storyId": "SDK-US-006",
+      "tier": "capability",
+      "category": "config",
       "goal": "执行期间请求修改模型并观察结果",
       "required": true,
       "implementation": "implemented",
@@ -257,6 +265,8 @@
     {
       "id": "SDK-CASE-025",
       "storyId": "SDK-US-006",
+      "tier": "capability",
+      "category": "config",
       "goal": "创建会话时选择思考模式",
       "required": false,
       "implementation": "implemented",
@@ -315,6 +325,8 @@
     {
       "id": "SDK-CASE-026",
       "storyId": "SDK-US-006",
+      "tier": "capability",
+      "category": "config",
       "goal": "修改原生思考预算并执行任务",
       "required": false,
       "implementation": "implemented",
@@ -373,6 +385,8 @@
     {
       "id": "SDK-CASE-027",
       "storyId": "SDK-US-006",
+      "tier": "admission",
+      "category": "config",
       "goal": "选择并运行时修改原生 effort 后执行任务",
       "required": true,
       "implementation": "implemented",
@@ -442,6 +456,8 @@
     {
       "id": "SDK-CASE-028",
       "storyId": "SDK-US-006",
+      "tier": "capability",
+      "category": "config",
       "goal": "验证思考展示配置透传和原生响应处理",
       "required": true,
       "implementation": "implemented",
@@ -501,6 +517,8 @@
     {
       "id": "SDK-CASE-029",
       "storyId": "SDK-US-006",
+      "tier": "capability",
+      "category": "config",
       "goal": "配置根会话并观察子 Agent 的实际继承情况",
       "required": true,
       "implementation": "implemented",

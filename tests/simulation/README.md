@@ -48,6 +48,12 @@ for the default archive location, cleanup, and failure handling.
 
 ## Reading reports
 
+Look up a case's tier and category in the story files in the [Replay case
+catalog](../../replay/data/scenarios/index.json). The `tier` field identifies
+admission and capability cases. The `category` field identifies the type of
+behavior. The current fixed recording gate uses the provider requirements in
+the SDK acceptance matrix.
+
 - **`coverage.json`**: Reports source verification, route, requirement, and SDK
   simulation status (`passed`, `failed`, or `unverified`) for each provider and
   case in the [SDK acceptance matrix](coverage.go)

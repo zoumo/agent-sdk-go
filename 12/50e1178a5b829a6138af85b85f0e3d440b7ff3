@@ -1,0 +1,22 @@
+replay/drivers/codex/rust/src/history/mod.rs
+  s_bef17f9902ea3a::t_4e8141b29f332e 553-556,579
+  s_bef17f9902ea3a::t_31dc437e992ee6 576-578
+replay/drivers/codex/rust/src/interactions/approvals.rs
+  s_bef17f9902ea3a::t_c77ad3f5a82665 12-13,365-386,388
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1250e1178a5b829a6138af85b85f0e3d440b7ff3",
+  "prompts": {},
+  "sessions": {
+    "s_bef17f9902ea3a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23c81-ea41-7951-96b8-26d61ce84450",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

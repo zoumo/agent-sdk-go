@@ -127,7 +127,7 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 		return antigravityConfigTurns(ctx, plan, session, stream, out, modelResults)
 	}
 	if mcpScenario != nil {
-		return mcpScenario.run(ctx, session, stream, out, plan.Prompts)
+		return mcpScenario.run(ctx, session, stream, out, root, plan.Prompts)
 	}
 	if plan.CaseID == "SDK-CASE-012" {
 		return antigravityHeldFileApprovalTurn(ctx, session, stream, out, plan.Project, plan.Prompts[0])

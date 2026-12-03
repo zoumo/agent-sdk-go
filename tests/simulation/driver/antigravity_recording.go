@@ -18,6 +18,10 @@ type antigravityRecordingFrame struct {
 		Params json.RawMessage `json:"params"`
 		Result *struct {
 			StopReason string `json:"stopReason"`
+			Outcome    *struct {
+				Kind     string `json:"outcome"`
+				OptionID string `json:"optionId"`
+			} `json:"outcome"`
 		} `json:"result"`
 		Error json.RawMessage `json:"error"`
 	} `json:"wire"`
@@ -82,6 +86,42 @@ func assertAntigravityPromptCompletions(root string, want int) error {
 		)
 	}
 	return nil
+}
+
+func recordedAntigravityApproval(root, toolCallID, optionID string) (json.RawMessage, error) {
+	var requestID json.RawMessage
+	answered := false
+	err := readAntigravityRecording(root, func(frame antigravityRecordingFrame) error {
+		if frame.Direction == "s2c" && frame.Wire.Method == "session/request_permission" {
+			var params struct {
+				ToolCall struct {
+					ID string `json:"toolCallId"`
+				} `json:"toolCall"`
+			}
+			if err := json.Unmarshal(frame.Wire.Params, &params); err != nil {
+				return err
+			}
+			if params.ToolCall.ID == toolCallID {
+				if requestID != nil || !antigravityRPCID(frame.Wire.ID) {
+					return errors.New("antigravity: invalid or duplicate recorded permission request")
+				}
+				requestID = frame.Wire.ID
+			}
+		}
+		if frame.Direction == "c2s" && frame.Wire.Method == "" && requestID != nil &&
+			bytes.Equal(requestID, frame.Wire.ID) && frame.Wire.Result != nil {
+			outcome := frame.Wire.Result.Outcome
+			answered = outcome != nil && outcome.Kind == "selected" && outcome.OptionID == optionID
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	if !answered {
+		return nil, errors.New("antigravity: recorded permission answer did not match the tool call and selected option")
+	}
+	return requestID, nil
 }
 
 func assertAntigravityFileDiff(root, toolCallID, filePath, contents string) error {

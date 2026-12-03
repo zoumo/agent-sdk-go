@@ -1,0 +1,46 @@
+{
+  "captureStatus": "complete",
+  "credentialScan": "pass",
+  "files": {
+    "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-35-15-01a23c8b-a9f5-7df3-b16d-2a1d295650f8.jsonl": "d5eba396125742ecb5bfa5f4cbf10349bb4e7acea92ff175b6cbbad575563337",
+    "official-origin.json": "e4721c03c251632f1ef9e16752000c422a04771fa80855c56bc194c79be5b23c",
+    "origin/main.json": "a033ca40c029128ef9b55d44f62e216a331e2e6ebd627aa8bd8e9a0c48e5df58",
+    "plan.json": "f8b712a83534fa2592321eeeb62a3271dc4d842c9a9d2183d6359b35993dbb48",
+    "raw/manifest.json": "611373341809b35be86ff6d3fe9c37d57246ab53cecb54bd79bd10367bfb734a",
+    "raw/raw.jsonl": "de9486a823f39713ff8bb5005fe3e8a06d7cac82cd08e9de78822467a3b1bc10",
+    "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/transport.json": "52f1e4c8a1130fb0b858ffb95dbcb66eac8f9663e0aa1928decd411f2e23a677",
+    "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+    "source-plan.json": "d12682fd371b1c46820b4c615fb5ec6d504ac398786485126f66b0401532db43"
+  },
+  "materialFormatVersion": 3,
+  "native": {
+    "args": [
+      "app-server",
+      "--listen",
+      "stdio://",
+      "-c",
+      "features.default_mode_request_user_input=true",
+      "-c",
+      "project_root_markers=[]",
+      "-c",
+      "project_doc_max_bytes=0"
+    ],
+    "cwd": "/Users/jim/.worktrees/agent-sdk-go/sdk-behavior-catalog/integration-tickets/18-codex-0172-compatibility/.artifacts/codex-0172/history-live/runtime/executions/927b3fdafda0953d8157dd2351e8ebe4/workspace",
+    "executable": "/Users/jim/.bun/install/global/node_modules/@openai/codex/bin/codex.js",
+    "sha256": "0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+    "version": "codex-cli 0.172.0"
+  },
+  "planSHA256": "f8b712a83534fa2592321eeeb62a3271dc4d842c9a9d2183d6359b35993dbb48",
+  "provenance": "capture",
+  "proxyVersion": "devel",
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "transport": "stdio-jsonl",
+    "version": 1
+  },
+  "runSHA256": "52f1e4c8a1130fb0b858ffb95dbcb66eac8f9663e0aa1928decd411f2e23a677",
+  "schemaVersion": 1,
+  "sourcePlanSHA256": "d12682fd371b1c46820b4c615fb5ec6d504ac398786485126f66b0401532db43",
+  "status": "captured"
+}

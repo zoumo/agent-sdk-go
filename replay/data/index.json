@@ -893,10 +893,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "a0817859a0455c203bb1053c7c283484b0f71ef0b5f51e747b86441735aed951",
+      "adoptionSHA256": "9e4d0633624fb6be2107fc6a6eaea6fa564bba2fbddc76af7711b1cc061f3343",
       "caseId": "SDK-CASE-010",
-      "materialSHA256": "cdd9ea61860b04ddd6f3a619edc38620544d1643c25b24a343aed94040aacc3e",
-      "materials": "codex/SDK-US-003/SDK-CASE-010/788467fc77df87b848fa665f",
+      "materialSHA256": "073dddb14c3ab473d014c312707d1aa68c4b1bb338f8376bc902e8b1d7ddf812",
+      "materials": "codex/SDK-US-003/SDK-CASE-010/f7372b8e4de4961cda63a251",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -905,7 +905,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T07:11:36.723614Z"
+        "qualifiedAt": "2026-12-03T15:39:11.731686Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-003",
@@ -2631,10 +2631,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "fc5a5c9fff8be94c1ead4f8ffafb9be9c75737f4537f94b808fd5be5665f1067",
+      "adoptionSHA256": "2840e0806fd71f9f9bae23968c0c3679702f17141b802e17c1a5dc907a740db7",
       "caseId": "SDK-CASE-043",
-      "materialSHA256": "21a92eec39bf34a59ad985126ffe9025ba9d40f513ffae13f118a186cd0212d9",
-      "materials": "codex/SDK-US-008/SDK-CASE-043/62cf9b13659bc0d7a9f23f3b",
+      "materialSHA256": "9fe77666220c972b6c8b6ad1c7c3d78038f555356ba8d24fdbcb9aee44c40dc1",
+      "materials": "codex/SDK-US-008/SDK-CASE-043/0775c0f095e992d0bca41c58",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -2643,7 +2643,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T06:29:54.859981Z"
+        "qualifiedAt": "2026-12-03T15:39:11.078625Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-008",

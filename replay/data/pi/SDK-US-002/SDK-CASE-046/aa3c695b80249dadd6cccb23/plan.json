@@ -1,0 +1,95 @@
+{
+  "args": [
+    "--mode",
+    "rpc",
+    "--model",
+    "magpie/auto/deepseek-v4.1-flash-1017",
+    "--no-extensions",
+    "--no-skills",
+    "--no-context-files",
+    "--no-prompt-templates",
+    "-e",
+    "/private/tmp/pi08-live-ed1grlqm/046-2/fixture/runtime/official/3afc742cfbe043c4f41864abfa270056/pi-extension/session.ts",
+    "-e",
+    "builtin:mcp",
+    "-e",
+    "builtin:codemode",
+    "-e",
+    "builtin:tool-search"
+  ],
+  "case": {
+    "id": "SDK-CASE-046",
+    "outOfScope": [
+      "仅配置验证或会话打开",
+      "其他 MCP 传输的结果",
+      "应用内动态工具与权限审批"
+    ],
+    "scope": "通过 OpenOptions.MCPServers 配置受控 stdio 服务。观察匹配的工具调用、工具结果和任务完成。",
+    "storyId": "SDK-US-002"
+  },
+  "caseId": "SDK-CASE-046",
+  "cliSHA256": "231273172757a2318c97dccf6ba9f2838cb365cf3ed0e1043ff3f1fb8132cefa",
+  "cliVersion": "1.6.0",
+  "driverProfile": "mcp-stdio",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "01a23a91-5626-7701-9d4a-96f07fd53dd7",
+      "project": "/private/tmp/pi08-live-ed1grlqm/046-2/fixture/runtime/executions/d721bf0b974d23b74b609855741c4feb/workspace",
+      "nativeTarget": "config/sessions/--private-tmp-pi08-live-ed1grlqm-046-2-fixture-runtime-executions-d721bf0b974d23b74b609855741c4feb-workspace--/2026-12-03T06-22-13-031Z_01a23a91-5626-7701-9d4a-96f07fd53dd7.jsonl",
+      "source": "history/runtime/config/sessions/--private-tmp-pi08-live-ed1grlqm-046-2-fixture-runtime-executions-d721bf0b974d23b74b609855741c4feb-workspace--/2026-12-03T06-22-13-031Z_01a23a91-5626-7701-9d4a-96f07fd53dd7.jsonl",
+      "sha256": "bcda457fb8582764aa38c16147887bfba91f3872d8ffb2d87e17adb3c396fd7a"
+    }
+  ],
+  "model": "magpie/auto/deepseek-v4.1-flash-1017",
+  "piAdmission": true,
+  "piExtension": {
+    "client": "native-stdio",
+    "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
+    "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+    "package": "@earendil-works/pi-coding-agent",
+    "version": "1.6.0"
+  },
+  "project": "/private/tmp/pi08-live-ed1grlqm/046-2/fixture/runtime/routes/record/workspace",
+  "prompts": [
+    "Call the external MCP tool replay_token exactly once and reply with its returned token. Use no other tools."
+  ],
+  "provider": "pi",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-046",
+      "outOfScope": [
+        "仅配置验证或会话打开",
+        "其他 MCP 传输的结果",
+        "应用内动态工具与权限审批"
+      ],
+      "scope": "通过 OpenOptions.MCPServers 配置受控 stdio 服务。观察匹配的工具调用、工具结果和任务完成。",
+      "storyId": "SDK-US-002"
+    },
+    "caseId": "SDK-CASE-046",
+    "configuration": {},
+    "driverProfile": "mcp-stdio",
+    "files": {},
+    "mode": "live-selected-path",
+    "parameters": {
+      "mcpTool": "replay_token",
+      "mcpTransport": "stdio"
+    },
+    "prompts": [
+      "Call the external MCP tool replay_token exactly once and reply with its returned token. Use no other tools."
+    ],
+    "provider": "pi",
+    "reason": "Pi 的 OpenOptions.MCPServers 支持带命令和参数的 stdio 服务。 本 case 缺少已验证并采用的官方录制。",
+    "recordingConnections": [
+      "main"
+    ],
+    "requiredRequests": [],
+    "storyId": "SDK-US-002"
+  },
+  "sourcePlanSHA256": "38bd8d7d96a1f93d87223704662b2ba452f884a9e271cf873cdfdf4fafdb0f3b",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-002",
+  "storyId": "SDK-US-002"
+}

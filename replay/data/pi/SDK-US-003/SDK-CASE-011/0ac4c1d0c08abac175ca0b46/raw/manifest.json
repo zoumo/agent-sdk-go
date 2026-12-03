@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "version": 1,
+    "transport": "stdio-jsonl"
+  },
+  "proxyVersion": "v0.2.1-0.20261203051950-1e982a8e7eb2",
+  "captureStatus": "complete",
+  "native": {
+    "executable": "/opt/zerobrew/Cellar/pi-coding-agent/1.6.0/bin/pi",
+    "sha256": "231273172757a2318c97dccf6ba9f2838cb365cf3ed0e1043ff3f1fb8132cefa",
+    "args": [
+      "--mode",
+      "rpc",
+      "--model",
+      "magpie/auto/deepseek-v4.1-flash-1017",
+      "--no-extensions",
+      "--no-skills",
+      "--no-context-files",
+      "--no-prompt-templates",
+      "-e",
+      "/private/tmp/pi08-live-ed1grlqm/011-1/fixture/runtime/official/d3b84697ab85a2de37f75d2c42f72e22/pi-extension/session.ts"
+    ],
+    "cwd": "/private/tmp/pi08-live-ed1grlqm/011-1/fixture/runtime/executions/b50ca554467d63f2dae4629c0571db60/workspace",
+    "version": "1.6.0"
+  },
+  "files": {
+    "raw.jsonl": "b785234c409e9a9a3ec176a0d21ac611d03e686606dcb607028e21ebd64a3bcd",
+    "stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "transport.json": "e041eafa0e16e9320dbf4c0e687a551c7336ac51b3acde1c07d6bd3caab5e0be"
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "case": {
+    "id": "SDK-CASE-045",
+    "outOfScope": [
+      "跨恢复自动保留 Open 指令",
+      "原生默认系统指令的具体文案"
+    ],
+    "scope": "在 Open 和 Resume 分别传入不同的 AdditionalSystemPrompt，核对原生配置与每个阶段的任务结果。",
+    "storyId": "SDK-US-006"
+  },
+  "caseId": "SDK-CASE-045",
+  "driverProfile": "additional-system-prompt",
+  "model": "magpie/auto/deepseek-v4.1-flash-1017",
+  "prompts": [
+    "Give the required reply. Use no tools.",
+    "Give the required reply. Use no tools."
+  ],
+  "provider": "pi",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-045",
+      "outOfScope": [
+        "跨恢复自动保留 Open 指令",
+        "原生默认系统指令的具体文案"
+      ],
+      "scope": "在 Open 和 Resume 分别传入不同的 AdditionalSystemPrompt，核对原生配置与每个阶段的任务结果。",
+      "storyId": "SDK-US-006"
+    },
+    "caseId": "SDK-CASE-045",
+    "configuration": {},
+    "driverProfile": "additional-system-prompt",
+    "files": {},
+    "mode": "live-selected-path",
+    "parameters": {
+      "additionalSystemPrompt": {
+        "open": "Reply with only CEDAR_OPEN_045.",
+        "resume": "Reply with only WILLOW_RESUME_045."
+      }
+    },
+    "prompts": [
+      "Give the required reply. Use no tools.",
+      "Give the required reply. Use no tools."
+    ],
+    "provider": "pi",
+    "reason": "Pi 在 Open 和 Resume 将 AdditionalSystemPrompt 映射为 --append-system-prompt。 本 case 缺少已验证并采用的官方录制。",
+    "recordingConnections": [
+      "main",
+      "probe"
+    ],
+    "requiredRequests": [],
+    "storyId": "SDK-US-006"
+  },
+  "story": "SDK-US-006",
+  "storyId": "SDK-US-006"
+}

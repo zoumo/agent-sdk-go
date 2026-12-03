@@ -1,0 +1,68 @@
+tests/simulation/behavior.go
+  s_31f92e0907ab19::t_656ed245622c08 36-42
+replay/data/antigravity/SDK-US-003/SDK-CASE-010/24264642bab40d6a6d700002/origin/main.json
+  s_31f92e0907ab19::t_1776d6662ef1db 1-10
+replay/internal/catalog/behavior_plan.go
+  s_31f92e0907ab19::t_b0c4e74b5d7edc 36,48
+replay/data/antigravity/SDK-US-003/SDK-CASE-010/24264642bab40d6a6d700002/material.json
+  s_31f92e0907ab19::t_1776d6662ef1db 1-16
+replay/internal/catalog/behavior_antigravity.go
+  s_31f92e0907ab19::t_b0c4e74b5d7edc 1-19
+replay/data/index.json
+  s_31f92e0907ab19::t_1776d6662ef1db 2174,2176-2177,2186
+tests/simulation/behavior_antigravity.go
+  s_31f92e0907ab19::t_656ed245622c08 1-57
+tests/simulation/driver/antigravity.go
+  s_31f92e0907ab19::t_b0c4e74b5d7edc 122-124,126-129,173,212-214,229-258
+  s_31f92e0907ab19::t_dc86e9b5a02122 153
+tests/simulation/driver/antigravity_workflows.go
+  s_31f92e0907ab19::t_dc86e9b5a02122 24-25,30-40
+  s_31f92e0907ab19::t_b0c4e74b5d7edc 88-91,184-187,246,250-253
+replay/data/antigravity/SDK-US-003/SDK-CASE-010/24264642bab40d6a6d700002/raw/manifest.json
+  s_31f92e0907ab19::t_1776d6662ef1db 1-26
+tests/simulation/driver/antigravity_command_approval.go
+  s_31f92e0907ab19::t_dc86e9b5a02122 1-93,95-100,111-161
+  s_31f92e0907ab19::t_b0c4e74b5d7edc 94,101-110
+replay/data/antigravity/SDK-US-003/SDK-CASE-010/24264642bab40d6a6d700002/manifest.json
+  s_31f92e0907ab19::t_1776d6662ef1db 1-39
+replay/data/antigravity/SDK-US-003/SDK-CASE-010/24264642bab40d6a6d700002/raw/raw.jsonl
+  s_31f92e0907ab19::t_1776d6662ef1db 1-25
+replay/data/antigravity/SDK-US-003/SDK-CASE-010/24264642bab40d6a6d700002/plan.json
+  s_31f92e0907ab19::t_1776d6662ef1db 1-73
+tests/simulation/driver/antigravity_model_config.go
+  s_31f92e0907ab19::t_656ed245622c08 65,98
+tests/simulation/driver/antigravity_recording.go
+  s_31f92e0907ab19::t_656ed245622c08 24-28
+tests/simulation/driver/antigravity_config_evidence.go
+  s_31f92e0907ab19::t_656ed245622c08 1-108
+replay/data/antigravity/SDK-US-003/SDK-CASE-010/24264642bab40d6a6d700002/raw/transport.json
+  s_31f92e0907ab19::t_1776d6662ef1db 1-15
+replay/data/antigravity/SDK-US-003/SDK-CASE-010/24264642bab40d6a6d700002/report.json
+  s_31f92e0907ab19::t_1776d6662ef1db 1-11
+replay/data/antigravity/SDK-US-003/SDK-CASE-010/24264642bab40d6a6d700002/official-origin.json
+  s_31f92e0907ab19::t_1776d6662ef1db 1-12
+tests/simulation/driver/antigravity_content_and_forms.go
+  s_31f92e0907ab19::t_dc86e9b5a02122 20
+tests/simulation/driver/antigravity_mcp.go
+  s_31f92e0907ab19::t_b0c4e74b5d7edc 196,200-206
+replay/data/antigravity/SDK-US-003/SDK-CASE-010/24264642bab40d6a6d700002/source-plan.json
+  s_31f92e0907ab19::t_1776d6662ef1db 1-60
+tests/simulation/driver/antigravity_observations.go
+  s_31f92e0907ab19::t_b0c4e74b5d7edc 1-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7ff82d4d3d4bf4dd8014e1e623c941f9f43617c5",
+  "prompts": {},
+  "sessions": {
+    "s_31f92e0907ab19": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23b6f-6b50-7d01-915a-f3a536ae6d10",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

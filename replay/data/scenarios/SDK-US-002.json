@@ -2,6 +2,15 @@
   "version": 4,
   "id": "SDK-US-002",
   "goal": "观察工具执行并处理应用工具调用",
+  "primaryCategory": "tools",
+  "includes": [
+    "文件工具、应用工具、外部 MCP 和 Go 动态工具",
+    "工具结果、任务完成、迟到结果丢弃和内置工具开关"
+  ],
+  "excludes": [
+    "权限审批与问答",
+    "子 Agent 的身份与事件交付"
+  ],
   "cases": [
     {
       "id": "SDK-CASE-006",

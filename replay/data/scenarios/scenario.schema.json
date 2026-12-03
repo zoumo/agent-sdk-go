@@ -1,6 +1,18 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
+  "$defs": {
+    "category": {
+      "enum": ["prompt", "config", "tools", "approval", "elicitation", "subagent", "history", "lifecycle"]
+    },
+    "nonblank": {"type": "string", "pattern": "\\S"},
+    "scope": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/nonblank"}
+    }
+  },
   "properties": {
     "version": {
       "const": 4
@@ -12,6 +24,23 @@
     "goal": {
       "type": "string",
       "minLength": 1
+    },
+    "primaryCategory": {"$ref": "#/$defs/category"},
+    "includes": {"$ref": "#/$defs/scope"},
+    "excludes": {"$ref": "#/$defs/scope"},
+    "categoryExceptions": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "properties": {
+          "caseId": {"type": "string", "pattern": "^SDK-CASE-[0-9]{3}$"},
+          "category": {"$ref": "#/$defs/category"},
+          "reason": {"$ref": "#/$defs/nonblank"}
+        },
+        "required": ["caseId", "category", "reason"],
+        "additionalProperties": false
+      }
     },
     "cases": {
       "type": "array",
@@ -227,22 +256,14 @@
             "enum": ["admission", "capability"]
           },
           "category": {
-            "enum": [
-              "prompt",
-              "config",
-              "tools",
-              "approval",
-              "elicitation",
-              "subagent",
-              "history",
-              "lifecycle"
-            ]
+            "$ref": "#/$defs/category"
           },
           "goal": {
             "type": "string",
             "minLength": 1
           },
           "required": {
+            "description": "Legacy corpus requirement metadata. SDK admission uses tier.",
             "type": "boolean"
           },
           "implementation": {
@@ -411,7 +432,7 @@
           },
           {
             "if": {"properties": {"id": {"pattern": "^SDK-CASE-(04[89]|05[0-9]|06[01])$"}}},
-            "then": {"properties": {"tier": {"const": "capability"}, "required": {"const": false}}}
+            "then": {"properties": {"tier": {"const": "capability"}}}
           }
         ]
       }
@@ -421,6 +442,9 @@
     "version",
     "id",
     "goal",
+    "primaryCategory",
+    "includes",
+    "excludes",
     "cases"
   ],
   "additionalProperties": false

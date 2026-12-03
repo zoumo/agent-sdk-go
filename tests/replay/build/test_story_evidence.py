@@ -18,12 +18,24 @@ SPEC.loader.exec_module(gate)
 
 
 class StoryEvidenceTests(unittest.TestCase):
+    def cases(self, root=ROOT):
+        stories = gate.read_stories(root / 'replay/data/scenarios')
+        return [case for story in stories for case in story['cases']]
+
+    def copy_catalog(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        shutil.copytree(REPLAY / 'data/scenarios', root / 'replay/data/scenarios')
+        document = root / gate.CATALOG
+        document.parent.mkdir(parents=True)
+        shutil.copyfile(ROOT / gate.CATALOG, document)
+        return root
+
     def test_catalog_classifies_admission_and_preserves_legacy_ids(self):
-        cases, _ = gate.recording_mapping(ROOT)
+        cases = self.cases()
         self.assertEqual(61, len(cases))
         self.assertEqual({f'SDK-CASE-{n:03}' for n in range(1, 62)}, {case['id'] for case in cases})
         admission = {1, 5, 6, 8, 9, 10, 11, 21, 22, 23, 27, 30, 31, 43, 44, 45, 46, 47}
-        actual = [case for case in cases if case['tier'] == 'admission']
+        actual = gate.admission_cases(cases)
         self.assertEqual({f'SDK-CASE-{n:03}' for n in admission}, {case['id'] for case in actual})
         self.assertEqual(43, sum(case['tier'] == 'capability' for case in cases))
         self.assertEqual(
@@ -32,7 +44,7 @@ class StoryEvidenceTests(unittest.TestCase):
         )
 
     def test_new_admission_steps_and_recording_bounds(self):
-        cases, _ = gate.recording_mapping(ROOT)
+        cases = self.cases()
         by_id = {int(case['id'].split('-')[-1]): case for case in cases}
         turn = ['input.submit', 'execution.result']
         end = ['session.close', 'core.stop']
@@ -79,7 +91,7 @@ class StoryEvidenceTests(unittest.TestCase):
             self.assertEqual({'tool-call', 'tool-result', 'execution-result'}, set(by_id[number]['expect']['checks']))
 
     def test_capability_backlog_matches_provider_bindings_without_material(self):
-        cases, _ = gate.recording_mapping(ROOT)
+        cases = self.cases()
         providers = gate.read_bindings(REPLAY / 'data/scenarios')
         rows = {(row['provider'], row['caseId']): row
                 for row in json.loads((REPLAY / 'data/index.json').read_text())['cases']}
@@ -90,8 +102,6 @@ class StoryEvidenceTests(unittest.TestCase):
             with self.subTest(case=case_id):
                 self.assertEqual('capability', case['tier'])
                 self.assertEqual('planned', case['implementation'])
-                self.assertFalse(case['required'])
-                self.assertEqual(gate.CAPABILITY_BACKLOG[case_id], case['category'])
                 for provider, document in providers.items():
                     mode = document['cases'][case_id]['execution']['mode']
                     row = rows[provider, case_id]
@@ -102,7 +112,7 @@ class StoryEvidenceTests(unittest.TestCase):
                     self.assertEqual(verification, row['verification'])
 
     def test_revised_cases_check_only_their_scoped_evidence(self):
-        cases, _ = gate.recording_mapping(ROOT)
+        cases = self.cases()
         by_id = {int(case['id'].split('-')[-1]): case for case in cases}
         send = by_id[5]
         self.assertEqual(['session.open', 'input.submit', 'event.wait', 'input.submit', 'session.close'],
@@ -133,12 +143,11 @@ class StoryEvidenceTests(unittest.TestCase):
             for field, valid, invalid, diagnostic in [
                 ('tier', 'admission', None, 'tier must be admission or capability'),
                 ('tier', 'admission', '"required"', 'tier must be admission or capability'),
-                ('tier', 'admission', '"capability"', 'expected admission/prompt'),
+                ('tier', 'admission', '"capability"', 'expected admission'),
                 ('tier', 'admission', '["admission", "capability"]', 'tier must be admission or capability'),
                 ('category', 'prompt', None, 'category must be a known case category'),
                 ('category', 'prompt', '"unknown"', 'category must be a known case category'),
                 ('category', 'prompt', '["prompt"]', 'category must be a known case category'),
-                ('category', 'prompt', '"history"', 'expected admission/prompt'),
             ]:
                 with self.subTest(field=field, value=invalid):
                     old_line = f'      "{field}": "{valid}",\n'
@@ -154,23 +163,93 @@ class StoryEvidenceTests(unittest.TestCase):
             self.assertIn('SDK-US-001.json: SDK-CASE-001: story owner differs from containing story',
                           gate.check_catalog(root))
             story.write_text(original)
-            catalog.write_text(catalog.read_text().replace('| SDK-CASE-001 | SDK-US-001 | admission |',
-                                                           '| SDK-CASE-001 | SDK-US-001 | capability |', 1))
-            self.assertIn('SDK-CASE-001: documented and configured tiers differ', gate.check_catalog(root))
+            catalog.write_text(catalog.read_text().replace('| SDK-CASE-001 | SDK-US-001 |',
+                                                           '| SDK-CASE-001 | SDK-US-008 |', 1))
+            self.assertIn('SDK-CASE-001: admission view must identify its story and goal', gate.check_catalog(root))
 
-    def test_requirements_are_independent_of_provider_routes(self):
-        cases, rows = gate.recording_mapping(ROOT)
-        by_id = {case['id']: case for case in cases}
-        optional = {"SDK-CASE-003", "SDK-CASE-038", "SDK-CASE-025", "SDK-CASE-026"}
-        self.assertEqual(optional | gate.CAPABILITY_BACKLOG.keys(),
-                         {case['id'] for case in cases if not case['required']})
-        self.assertTrue(by_id['SDK-CASE-012']['required'])
-        approval = next(row for row in rows if row.startswith('| SDK-CASE-012 |'))
-        self.assertIn('| required |', approval)
-        self.assertIn('| live-selected-path | live-selected-path |', approval)
-        for case_id in ('SDK-CASE-017', 'SDK-CASE-032'):
-            row = next(row for row in rows if row.startswith('| ' + case_id + ' |'))
-            self.assertIn('| required (claude optional) |', row)
+    def test_story_requires_primary_category_and_nonblank_scope(self):
+        root = self.copy_catalog()
+        path = root / 'replay/data/scenarios/SDK-US-001.json'
+        original = gate.read_story(path)
+        for change, error in [
+            ({'primaryCategory': 'tools'}, 'expected primaryCategory prompt'),
+            ({'includes': []}, 'includes must list distinct nonblank scope entries'),
+            ({'excludes': [' ']}, 'excludes must list distinct nonblank scope entries'),
+        ]:
+            with self.subTest(change=change):
+                path.write_text(json.dumps(original | change))
+                self.assertIn(f'SDK-US-001: {error}', gate.check_catalog(root))
+
+    def test_cross_category_case_requires_an_exact_documented_exception(self):
+        root = self.copy_catalog()
+        path = root / 'replay/data/scenarios/SDK-US-001.json'
+        story = gate.read_story(path)
+        original = story['categoryExceptions']
+        self.assertEqual([('SDK-CASE-044', 'lifecycle')],
+                         [(item['caseId'], item['category']) for item in original])
+        case = next(case for case in story['cases'] if case['id'] == 'SDK-CASE-002')
+        exception = {'caseId': case['id'], 'category': 'tools', 'reason': 'Test exception.'}
+        for items, error in [
+            (original, 'SDK-CASE-002 differs from primaryCategory and needs a category exception'),
+            (original + [exception | {'category': 'history'}], 'SDK-CASE-002 category exception must match tools'),
+            (original + [exception | {'reason': ' '}], 'SDK-CASE-002 category exception needs a nonblank reason'),
+            (original + [exception, exception | {'reason': 'Different reason.'}],
+             'duplicate category exception for SDK-CASE-002'),
+            (original + [exception | {'caseId': 'SDK-CASE-006'}],
+             'stale or unrelated category exception for SDK-CASE-006'),
+            (original + [exception | {'caseId': 'SDK-CASE-001'}],
+             'stale or unrelated category exception for SDK-CASE-001'),
+        ]:
+            with self.subTest(error=error):
+                case['category'] = 'tools'
+                story['categoryExceptions'] = items
+                path.write_text(json.dumps(story))
+                self.assertIn(f'SDK-US-001: {error}', gate.check_catalog(root))
+
+        story['categoryExceptions'] = original + [exception]
+        path.write_text(json.dumps(story))
+        diagnostic = 'SDK-US-001: documented category exceptions differ from catalog'
+        self.assertIn(diagnostic, gate.check_catalog(root))
+        document = root / gate.CATALOG
+        document.write_text(document.read_text().replace(
+            '**Case 列表（能力）**', '- 跨类型例外。SDK-CASE-002 `tools`，能力 case。Test exception.\n\n**Case 列表（能力）**', 1))
+        self.assertEqual([], gate.check_catalog(root))
+        case['category'] = 'prompt'
+        path.write_text(json.dumps(story))
+        self.assertIn('SDK-US-001: stale or unrelated category exception for SDK-CASE-002', gate.check_catalog(root))
+
+    def test_044_requires_both_views_and_matching_reason(self):
+        root = self.copy_catalog()
+        document = root / gate.CATALOG
+        original = document.read_text()
+        for old, new, error in [
+            ('| SDK-CASE-044 |', '| SDK-CASE-000 |', 'Admission/lifecycle: missing SDK-CASE-044'),
+            ('[跨类型例外](#sdk-us-001)', '', 'SDK-CASE-044: admission view must link to its story exception'),
+            ('- 跨类型例外。SDK-CASE-044', '- 跨类型例外。SDK-CASE-000',
+             'SDK-US-001: documented category exceptions differ from catalog'),
+            ('恢复后继续对话是长期会话的用户目标。', '改写后的理由。',
+             'SDK-US-001: documented category exceptions differ from catalog'),
+            ('| SDK-CASE-002 |', '| SDK-CASE-044 |', 'SDK-US-001 capability view: unexpected SDK-CASE-044'),
+        ]:
+            with self.subTest(error=error):
+                document.write_text(original.replace(old, new, 1))
+                self.assertIn(error, gate.check_catalog(root))
+
+    def test_legacy_requirement_does_not_change_admission_or_documentation(self):
+        root = self.copy_catalog()
+        scenarios = root / 'replay/data/scenarios'
+        path = scenarios / 'SDK-US-001.json'
+        story = gate.read_story(path)
+        for case in story['cases']:
+            case['required'] = case['tier'] == 'capability'
+        path.write_text(json.dumps(story))
+        path = scenarios / 'bindings/codex.json'
+        bindings = gate.read_json(path)
+        bindings['cases']['SDK-CASE-001']['required'] = False
+        bindings['cases']['SDK-CASE-050']['required'] = True
+        path.write_text(json.dumps(bindings))
+        self.assertEqual(gate.ADMISSION_CASES, {case['id'] for case in gate.admission_cases(self.cases(root))})
+        self.assertEqual([], gate.check_catalog(root))
 
     def test_current_simulation_catalog_passes_without_historical_corpus(self):
         result = subprocess.run([sys.executable, str(CHECKER)], capture_output=True, text=True)
@@ -204,7 +283,7 @@ class StoryEvidenceTests(unittest.TestCase):
             del changed['cases']['SDK-CASE-016']
             del changed['cases']['SDK-CASE-046']
             del changed['cases']['SDK-CASE-049']
-            changed['cases']['SDK-CASE-050']['required'] = True
+            changed['cases']['SDK-CASE-050']['required'] = 'required'
             del changed['cases']['SDK-CASE-051']['execution']
             changed['cases']['SDK-CASE-047']['recordingConnections'] = ['probe']
             binding.write_text(json.dumps(changed))
@@ -216,7 +295,7 @@ class StoryEvidenceTests(unittest.TestCase):
             self.assertIn('antigravity/SDK-CASE-047: invalid recording connections', errors)
             self.assertIn('antigravity/SDK-CASE-099: binding must identify a catalog case', errors)
             self.assertIn('antigravity/SDK-CASE-049: explicit binding missing', errors)
-            self.assertIn('antigravity/SDK-CASE-050: capability backlog binding must be optional', errors)
+            self.assertIn('antigravity/SDK-CASE-050: legacy recording requirement override must be a boolean', errors)
             self.assertIn('antigravity/SDK-CASE-051: explicit execution mode and reason required', errors)
 
     def test_case_mapping_rejects_unknown_owner_or_duplicate_identity(self):
@@ -229,8 +308,8 @@ class StoryEvidenceTests(unittest.TestCase):
 
     def test_inventory_reports_missing_duplicate_and_unexpected_ids(self):
         expected = {"SDK-US-001", "SDK-US-002"}
-        self.assertEqual([], gate.inventory_errors("| SDK-US-001 | x |\n| SDK-US-002 | y |", "SDK-US", expected))
-        errors = gate.inventory_errors("| SDK-US-001 | x |\n| SDK-US-001 | y |\n| SDK-US-020 | z |", "SDK-US", expected)
+        self.assertEqual([], gate.inventory_errors("SDK-US", expected, ["SDK-US-001", "SDK-US-002"]))
+        errors = gate.inventory_errors("SDK-US", expected, ["SDK-US-001", "SDK-US-001", "SDK-US-020"])
         self.assertEqual(["SDK-US: missing SDK-US-002", "SDK-US: unexpected SDK-US-020", "SDK-US: duplicate SDK-US-001"], errors)
 
     def test_relative_links_resolve_from_each_document(self):

@@ -2,6 +2,15 @@
   "version": 4,
   "id": "SDK-US-004",
   "goal": "回答 Agent 提出的选择题或文本题",
+  "primaryCategory": "elicitation",
+  "includes": [
+    "单选、自由文本与同一请求的多道问题",
+    "独立表单和 URL 请求的接受、拒绝与取消"
+  ],
+  "excludes": [
+    "工具调用与沙箱权限审批",
+    "打开 URL 或验证外部授权结果"
+  ],
   "cases": [
     {
       "id": "SDK-CASE-013",

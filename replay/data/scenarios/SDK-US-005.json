@@ -2,6 +2,15 @@
   "version": 4,
   "id": "SDK-US-005",
   "goal": "观察直接、嵌套、并行和后台子 Agent",
+  "primaryCategory": "subagent",
+  "includes": [
+    "直接、嵌套、并行和后台子 Agent 的身份、关系和结果",
+    "子 Agent 详细事件交付策略"
+  ],
+  "excludes": [
+    "已保存的子 Agent 历史与独立发现",
+    "子 Agent 的模型继承"
+  ],
   "cases": [
     {
       "id": "SDK-CASE-016",

@@ -2,6 +2,22 @@
   "version": 4,
   "id": "SDK-US-001",
   "goal": "在长期会话中提交输入、追加输入并观察结果",
+  "primaryCategory": "prompt",
+  "includes": [
+    "文本与多模态输入，包括图片、文档、音频和资源链接",
+    "执行中追加输入、发送回执和上下文注入"
+  ],
+  "excludes": [
+    "主会话历史读取与历史回放",
+    "中断、归档及资源释放"
+  ],
+  "categoryExceptions": [
+    {
+      "caseId": "SDK-CASE-044",
+      "category": "lifecycle",
+      "reason": "恢复后继续对话是长期会话的用户目标。该 case 通过普通 Resume 验证同一原生会话恢复，因此归为 lifecycle。"
+    }
+  ],
   "cases": [
     {
       "id": "SDK-CASE-001",

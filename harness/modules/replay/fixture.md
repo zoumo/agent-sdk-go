@@ -251,8 +251,9 @@ execution overlay 中产生的宿主状态不会自动提升为新的 material�
 ## Case 与 agent type 配置
 
 官方 case 声明用户故事、case、输入、预期和 agent binding。
-case 身份、输入顺序、required/optional、`live-selected-path`、`planned` 和
-`unsupported` 都是权威数据；人工构造的验证输入不能替代真实使用流程。
+case 声明身份、输入顺序、`category` 和 `tier`。provider binding 声明
+`live-selected-path`、`planned` 或 `unsupported`。SDK 准入只由 `tier=admission`
+确定。`required` 只用于兼容材料库索引中的历史元数据。人工构造的验证输入不能替代真实使用流程。
 
 `--agent antigravity|codex|claude|pi` 在 source 能唯一确定时可省略：plan 从自身声明推断，
 recording 从 manifest 推断，case 只有在只有一个可用 binding 时才自动选择；存在

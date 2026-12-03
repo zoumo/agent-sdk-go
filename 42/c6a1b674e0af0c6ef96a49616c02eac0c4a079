@@ -1,0 +1,55 @@
+replay/internal/catalog/behavior_plan.go
+  s_31f92e0907ab19::t_b89e38aa9823ad 48-55,59
+replay/internal/catalog/behavior_antigravity.go
+  s_31f92e0907ab19::t_b89e38aa9823ad 3-5,10-11
+replay/drivers/antigravity/javascript/cli.mjs
+  s_cca0646af43088::t_23c75955e1729e 196-197,230,295,314,318
+replay/drivers/antigravity/javascript/file-approvals.mjs
+  s_cca0646af43088::t_191975aeaa123c 49-52
+replay/internal/catalog/behavior_antigravity_test.go
+  s_31f92e0907ab19::t_2e7eefe50935cb 1-41
+replay/internal/official/behavior.go
+  s_cca0646af43088::t_b3fae243d2491e 44-47
+replay/internal/official/behavior_antigravity.go
+  s_cca0646af43088::t_1d887d9160ab1b 1-107
+replay/internal/official/behavior_antigravity_test.go
+  s_31f92e0907ab19::t_b2c8518aad9c7d 1-36
+replay/internal/official/verify.go
+  s_cca0646af43088::t_ad87d7e381981d 236
+tests/simulation/driver/antigravity.go
+  s_31f92e0907ab19::t_ac422fd13abf63 209,303,353-357,414
+tests/simulation/driver/antigravity_command_approval.go
+  s_31f92e0907ab19::t_b04997a4208603 57,115,129,131
+tests/simulation/driver/antigravity_file_approvals.go
+  s_31f92e0907ab19::t_59e23177b6d7b9 4-5,7,29,95-109,112-124
+tests/simulation/driver/antigravity_model_config.go
+  s_31f92e0907ab19::t_70ee63242fa97a 94
+tests/simulation/driver/antigravity_recording.go
+  s_31f92e0907ab19::t_3c05294beb728a 118
+tests/simulation/driver/antigravity_workflows.go
+  s_31f92e0907ab19::t_2c53612f95c006 208
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "42c6a1b674e0af0c6ef96a49616c02eac0c4a079",
+  "prompts": {},
+  "sessions": {
+    "s_31f92e0907ab19": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23b6f-6b50-7d01-915a-f3a536ae6d10",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_cca0646af43088": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23ba3-b42f-7610-a75a-4c2f2ba59ac1",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

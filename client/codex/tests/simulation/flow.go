@@ -361,7 +361,7 @@ func acceptFlow(ctx context.Context, mock *mocktest.Session, path string, policy
 				if !progress || terminals != 0 {
 					return errors.New("supplemental input was outside observed active execution")
 				}
-				if err := sender.submit(ctx, c, s, m.Params); err != nil {
+				if err := sender.submit(ctx, s, m.Params); err != nil {
 					return err
 				}
 				continue

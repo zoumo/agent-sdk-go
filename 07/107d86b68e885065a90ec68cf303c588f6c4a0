@@ -1,0 +1,29 @@
+agent/pi/tests/simulation/extension_interaction.go
+  s_4d3697b7aec8c5::t_79c9f785c3519d 39,44-46
+replay/data/scenarios/bindings/pi.json
+  s_4d3697b7aec8c5::t_469fe771acec9d 63-64,86-87,97-98
+replay/drivers/pi/javascript/admission.mjs
+  s_4d3697b7aec8c5::t_293a0da0b6d1a8 118,123,127,262,285
+replay/drivers/pi/javascript/extension.mjs
+  s_4d3697b7aec8c5::t_8e878dfe92db75 149-150
+tests/simulation/driver/pi_admission.go
+  s_4d3697b7aec8c5::t_a07c108600905c 32-33,54-56,61-63,149
+tests/simulation/driver/pi_admission_tools.go
+  s_4d3697b7aec8c5::t_0fe6c56e001ef9 37-41,49,137,141
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "07107d86b68e885065a90ec68cf303c588f6c4a0",
+  "prompts": {},
+  "sessions": {
+    "s_4d3697b7aec8c5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23a3e-be19-7a30-8471-7f3f67cac9c5",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -564,11 +564,10 @@ func openStreamSessionWithWriter(
 }
 
 func finishStream(run *mocktest.Run, client *codex.Client, session *codex.Session, inputClosed <-chan error) error {
-	var result error
+	result := joinInputCloseError(nil, client.CloseInput())
 	if session != nil {
 		result = errors.Join(result, session.Close())
 	}
-	result = joinInputCloseError(result, client.CloseInput())
 	result = errors.Join(result, client.Close())
 	if inputClosed != nil {
 		select {

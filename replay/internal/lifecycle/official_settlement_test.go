@@ -4,6 +4,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"syscall"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -111,6 +112,58 @@ func TestOfficialClaimBeforeNotificationCannotBecomeNoMaterial(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "reserved-execution", journal["executionId"])
 	require.Equal(t, "reserved-material", journal["materialId"])
+}
+
+func TestOfficialIncompleteRecordRetainsActiveNativeWriter(t *testing.T) {
+	fixture := filepath.Join(t.TempDir(), "fixture")
+	_, err := Prepare(PrepareOptions{FixtureDir: fixture, Agent: "antigravity", Case: "SDK-CASE-001", Model: "gemini-4-neon"})
+	require.NoError(t, err)
+	official, err := BeginOfficial(fixture, "record")
+	require.NoError(t, err)
+	fixture = official.FixtureDir
+	_, err = official.AuthorizeRecord(tool.DigestBytes([]byte("synthetic driver")), []string{"main", "probe"})
+	require.NoError(t, err)
+	var claim recordClaim
+	require.NoError(t, tool.ReadJSON(filepath.Join(official.Fixture.ResourceRoot, "official", official.ID, "claim.private.json"), &claim))
+	var run *transactionContext
+	func() {
+		lock, err := actionLock(fixture, true)
+		require.NoError(t, err)
+		defer lock.Close()
+		run, err = createTransactionLocked(fixture, "record", nil, nil, 0, 0, nil, nil, &claim.Origin)
+		require.NoError(t, err)
+		run.connection = "main"
+		_, err = claimTransactionConnection(fixture, run.execution, run.connection)
+		require.NoError(t, err)
+		ready, _, err := settleTransactionConnection(fixture, "record", run.execution.ExecutionID, "main", "passed")
+		require.NoError(t, err)
+		require.False(t, ready)
+		require.NoError(t, writeActionResult(t.Context(), run, nil, nil))
+	}()
+	require.NoError(t, os.MkdirAll(filepath.Join(official.Dir, "peers"), 0o700))
+	require.NoError(t, tool.WriteJSON(filepath.Join(official.Dir, "peers", "main.json"), tool.Object{
+		"started": true, "reaped": true, "cleanupComplete": true,
+		"running": tool.Object{"status": "running", "executionSHA256": mustDigest(t, filepath.Join(run.dir, "execution.json")), "connectionId": "main"},
+		"result":  tool.Object{"sha256": mustDigest(t, filepath.Join(run.dir, "receipts", "main.result.json"))},
+	}))
+	// The test process group is live independently of the stopped driver.
+	require.NoError(t, tool.WriteJSON(filepath.Join(run.dir, "receipts", "main.native-process.json"),
+		tool.Object{"state": "started", "pid": syscall.Getpgrp()}))
+	require.NoError(t, official.TrackProcess("driver", "stopped", 123))
+	before, err := journalFiles(fixture)
+	require.NoError(t, err)
+	err = official.Complete(tool.Object{
+		"schemaVersion": 3, "id": official.ID, "fixtureId": official.Fixture.FixtureID,
+		"mode": "record", "status": "failed", "cleanupComplete": true,
+	})
+	require.ErrorIs(t, err, ErrBusy)
+	require.ErrorContains(t, err, "native writer is not confirmed stopped")
+	require.NoFileExists(t, filepath.Join(run.dir, "result.json"))
+	after, err := journalFiles(fixture)
+	require.NoError(t, err)
+	require.Equal(t, before, after)
+	_, err = BeginOfficial(fixture, "verify")
+	require.ErrorContains(t, err, "official orchestration is interrupted before sealing")
 }
 
 func journalFiles(root string) (map[string]string, error) {

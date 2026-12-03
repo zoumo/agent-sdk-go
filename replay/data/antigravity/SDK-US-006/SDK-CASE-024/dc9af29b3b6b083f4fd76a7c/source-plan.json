@@ -1,0 +1,51 @@
+{
+  "case": {
+    "id": "SDK-CASE-024",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "执行期间请求不同模型，保留接受或拒绝及当前执行终态，记录可观察的生效范围；不承诺当前执行立即换模型。",
+    "storyId": "SDK-US-006"
+  },
+  "caseId": "SDK-CASE-024",
+  "driverProfile": "structured-input",
+  "initialModel": "gemini-4-neon",
+  "model": "gemini-4-carbon",
+  "prompts": [
+    "Write exactly 60 numbered lines, each with one short sentence about addition. Use no tools. On a separate final line write only ACP_ACTIVE_TURN_DONE."
+  ],
+  "provider": "antigravity",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-024",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "执行期间请求不同模型，保留接受或拒绝及当前执行终态，记录可观察的生效范围；不承诺当前执行立即换模型。",
+      "storyId": "SDK-US-006"
+    },
+    "caseId": "SDK-CASE-024",
+    "configuration": {},
+    "driverProfile": "structured-input",
+    "files": {
+      "numbers.txt": "7\n11\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "configurationTiming": "during-execution",
+      "setting": "model"
+    },
+    "prompts": [
+      "Write exactly 60 numbered lines, each with one short sentence about addition. Use no tools. On a separate final line write only ACP_ACTIVE_TURN_DONE."
+    ],
+    "provider": "antigravity",
+    "reason": "",
+    "requiredRequests": [],
+    "storyId": "SDK-US-006"
+  },
+  "story": "SDK-US-006",
+  "storyId": "SDK-US-006"
+}

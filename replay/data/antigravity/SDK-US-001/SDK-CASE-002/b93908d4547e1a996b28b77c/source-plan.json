@@ -1,0 +1,58 @@
+{
+  "case": {
+    "id": "SDK-CASE-002",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "提交图片并读取结果。",
+    "storyId": "SDK-US-001"
+  },
+  "caseId": "SDK-CASE-002",
+  "driverProfile": "structured-input",
+  "model": "gemini-4-neon",
+  "prompts": [
+    "Read the four digits printed in the attached image. Reply with only the four digits. Do not use tools."
+  ],
+  "provider": "antigravity",
+  "scenario": {
+    "answers": {
+      "antigravityExpectedText": "5791"
+    },
+    "case": {
+      "id": "SDK-CASE-002",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "提交图片并读取结果。",
+      "storyId": "SDK-US-001"
+    },
+    "caseId": "SDK-CASE-002",
+    "configuration": {},
+    "driverProfile": "structured-input",
+    "files": {
+      "numbers.txt": "7\n11\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "antigravityPromptAttachments": [
+        {
+          "data": "iVBORw0KGgoAAAANSUhEUgAAAJgAAAA4CAAAAAAktW4TAAAAcUlEQVR4nO3OORKAIBBFwbn/pTXXmsKPUhL0y1gGuo5Nq78BXWBpYGlgaTdYNX11fr0HBgYGtgrWDYzuP12DgYGBrYaNHhjtz86DgYGBvYWlgFXzYGBgYLOwako/7OYfvw8GBgY2CdslsDSwNLC0bWEnMZ2pmugTPf0AAAAASUVORK5CYII=",
+          "mimeType": "image/png",
+          "type": "image"
+        }
+      ],
+      "inputKind": "image"
+    },
+    "prompts": [
+      "Read the four digits printed in the attached image. Reply with only the four digits. Do not use tools."
+    ],
+    "provider": "antigravity",
+    "reason": "",
+    "requiredRequests": [],
+    "storyId": "SDK-US-001"
+  },
+  "story": "SDK-US-001",
+  "storyId": "SDK-US-001"
+}

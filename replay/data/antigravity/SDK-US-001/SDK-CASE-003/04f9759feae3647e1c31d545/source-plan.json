@@ -1,0 +1,61 @@
+{
+  "case": {
+    "id": "SDK-CASE-003",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "提交文档并读取结果。",
+    "storyId": "SDK-US-001"
+  },
+  "caseId": "SDK-CASE-003",
+  "driverProfile": "structured-input",
+  "model": "gemini-4-neon",
+  "prompts": [
+    "Read the identifier in the attached text document. Reply with only the identifier. Do not use tools."
+  ],
+  "provider": "antigravity",
+  "scenario": {
+    "answers": {
+      "antigravityExpectedText": "DOCUMENT-MALLOW-384"
+    },
+    "case": {
+      "id": "SDK-CASE-003",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "提交文档并读取结果。",
+      "storyId": "SDK-US-001"
+    },
+    "caseId": "SDK-CASE-003",
+    "configuration": {},
+    "driverProfile": "structured-input",
+    "files": {
+      "numbers.txt": "7\n11\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "antigravityPromptAttachments": [
+        {
+          "resource": {
+            "mimeType": "text/plain",
+            "text": "DOCUMENT-MALLOW-384",
+            "uri": "fixture://attachment/note.txt"
+          },
+          "type": "resource"
+        }
+      ],
+      "inputKind": "document"
+    },
+    "prompts": [
+      "Read the identifier in the attached text document. Reply with only the identifier. Do not use tools."
+    ],
+    "provider": "antigravity",
+    "reason": "",
+    "requiredRequests": [],
+    "storyId": "SDK-US-001"
+  },
+  "story": "SDK-US-001",
+  "storyId": "SDK-US-001"
+}

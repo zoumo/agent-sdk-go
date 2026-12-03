@@ -250,7 +250,7 @@ func (c *Corpus) Catalog() (tool.Object, error) {
 	index := v.Read(c.Scenarios, "index.json")
 	out := tool.Object{}
 	// An external catalog may predate the Pi and Antigravity bindings.
-	// Antigravity declares only the cases selected for its initial corpus.
+	// Antigravity declares only cases with a provider binding.
 	providers := []string{"codex", "claude"}
 	for _, provider := range []string{"pi", "antigravity"} {
 		if _, err := os.Stat(filepath.Join(c.Scenarios, "bindings", provider+".json")); err == nil {

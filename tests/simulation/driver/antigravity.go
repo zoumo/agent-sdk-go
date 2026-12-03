@@ -17,12 +17,7 @@ import (
 )
 
 func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session, out io.Writer) (err error) {
-	var plan struct {
-		CaseID  string
-		Model   string
-		Project string
-		Prompts []string
-	}
+	var plan antigravityPlan
 	data, err := os.ReadFile(filepath.Join(root, "plan.json"))
 	if err != nil {
 		return err
@@ -31,22 +26,54 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 		return err
 	}
 	want := map[string][]string{
+		"SDK-CASE-008": {""},
+		"SDK-CASE-009": {""},
 		"SDK-CASE-001": {"Ready", "Done", "ACP-REPLAY-ORCHID"},
 		"SDK-CASE-011": {""},
 		"SDK-CASE-010": {"APPROVED"},
+		"SDK-CASE-012": {""},
 		"SDK-CASE-013": {"Green"},
 		"SDK-CASE-030": {"", "AFTER_CANCEL_OK"},
 	}[plan.CaseID]
-	if len(want) == 0 || len(plan.Prompts) != len(want) || plan.Model == "" || !filepath.IsAbs(plan.Project) {
+	mcpScenario := antigravityMCPScenario(plan.CaseID)
+	if mcpScenario != nil {
+		want = mcpScenario.expectedText()
+	}
+	modelResults := antigravityModelResults(plan.CaseID)
+	if len(modelResults) != 0 {
+		want = modelResults
+	}
+	workflow, hasWorkflow := antigravityWorkflows[plan.CaseID]
+	if !hasWorkflow && len(want) == 0 {
+		want, err = plan.Scenario.expectedTurns(plan.CaseID)
+		if err != nil {
+			return err
+		}
+	}
+	promptCount := len(want)
+	if hasWorkflow {
+		promptCount = workflow.promptCount
+	}
+	if promptCount == 0 || len(plan.Prompts) != promptCount || plan.Model == "" || !filepath.IsAbs(plan.Project) {
 		return errors.New("invalid Antigravity replay plan")
 	}
 
+	openConfig, err := plan.openConfig()
+	if err != nil {
+		return err
+	}
 	connection := "main"
 	var executionID string
 	var factoryErr error
 	var run *mocktest.Run
+	var client *native.Client
+	limits := plan.transportLimits()
+	if hasWorkflow {
+		limits.MaxPendingFrames = workflow.maxPendingFrames
+	}
 	core := antigravity.New(antigravity.Config{
 		AuthMethod: "gemini-api-key",
+		Limits:     limits,
 		ClientFactory: func(ctx context.Context, options native.ProcessOptions) (*native.Client, error) {
 			var err error
 			run, err = mock.NewRun(ctx, mocktest.RunOptions{Connection: connection, ExecutionID: executionID})
@@ -55,7 +82,8 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 				return nil, err
 			}
 			executionID = run.Start.ExecutionID
-			return native.Attach(run.Writer, run.Reader, options.ConnectionOptions)
+			client, err = native.Attach(run.Writer, run.Reader, options.ConnectionOptions)
+			return client, err
 		},
 	})
 	if _, err := core.Start(ctx); err != nil {
@@ -64,8 +92,11 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 	defer func() { err = errors.Join(err, core.Stop(context.WithoutCancel(ctx))) }()
 
 	opts := agent.OpenOptions{
-		Cwd: plan.Project, Config: agent.SessionConfig{Model: plan.Model},
+		Cwd: plan.Project, Config: openConfig,
 		PermissionPreset: agent.PermissionPresetManualReview,
+	}
+	if mcpScenario != nil {
+		opts.MCPServers = mcpScenario.servers(plan.Project)
 	}
 	session, err := core.Open(ctx, opts)
 	if err != nil {
@@ -80,6 +111,26 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 	stream, err := session.Events()
 	if err != nil {
 		return err
+	}
+	if hasWorkflow {
+		return workflow.run(ctx, antigravityWorkflow{
+			session: session, stream: stream, client: client, prompts: plan.Prompts,
+			project: plan.Project, files: plan.Scenario.Files, out: out,
+			close: func() error {
+				err := finishAntigravityRun(ctx, run, session, nil)
+				session = nil
+				return err
+			},
+		})
+	}
+	if len(modelResults) != 0 {
+		return antigravityConfigTurns(ctx, plan, session, stream, out, modelResults)
+	}
+	if mcpScenario != nil {
+		return mcpScenario.run(ctx, session, stream, out, plan.Prompts)
+	}
+	if plan.CaseID == "SDK-CASE-012" {
+		return antigravityHeldFileApprovalTurn(ctx, session, stream, out, plan.Project, plan.Prompts[0])
 	}
 	for index, expected := range want {
 		resume := plan.CaseID == "SDK-CASE-001" && index == 2
@@ -104,10 +155,10 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 			}
 		}
 		caseID := plan.CaseID
-		if index != 0 && !resume {
+		if caseID == "SDK-CASE-030" && index != 0 {
 			caseID = ""
 		}
-		if err := antigravityTurn(ctx, session, stream, out, caseID, plan.Prompts[index], expected); err != nil {
+		if err := antigravityTurn(ctx, session, stream, out, caseID, plan.Project, plan.Prompts[index], expected, plan.Scenario, nil); err != nil {
 			return err
 		}
 	}
@@ -141,8 +192,7 @@ func finishAntigravityRun(ctx context.Context, run *mocktest.Run, session agent.
 
 const cancelledStopReason = "cancelled" //nolint:misspell // ACP stop-reason spelling.
 
-func antigravityTurn(ctx context.Context, session agent.Session, stream agent.EventStream, out io.Writer, caseID, prompt, expected string) error {
-	input := agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: prompt}}}}
+func startAntigravityTurn(ctx context.Context, session agent.Session, input agent.Input) error {
 	receipt, err := session.StartOrSteer(ctx, input)
 	if err != nil {
 		return err
@@ -150,9 +200,23 @@ func antigravityTurn(ctx context.Context, session agent.Session, stream agent.Ev
 	if receipt.Result != agent.InputAppliedBestEffort || receipt.Acceptance.Sent == nil || !*receipt.Acceptance.Sent {
 		return errors.New("antigravity: did not send the prompt")
 	}
+	return nil
+}
+
+func antigravityTurn(
+	ctx context.Context, session agent.Session, stream agent.EventStream, out io.Writer, caseID, project, prompt, expected string,
+	scenario antigravityContentAndForms, onProgress func() error,
+) error {
+	input := antigravityInput(prompt)
+	input.Content = append(input.Content, scenario.Parameters.Attachments...)
+	if err := startAntigravityTurn(ctx, session, input); err != nil {
+		return err
+	}
 	var text strings.Builder
+	progressObserved := false
 	answered, interrupted := false, false
 	toolStatus := ""
+	fileApproval := newAntigravityFileApproval(caseID, project)
 	for {
 		event, err := stream.Next(ctx)
 		if err != nil {
@@ -161,11 +225,20 @@ func antigravityTurn(ctx context.Context, session agent.Session, stream agent.Ev
 		if event.SessionID != session.ID() {
 			return errors.New("antigravity: event has the wrong session identity")
 		}
+		if err := fileApproval.observe(event.Payload); err != nil {
+			return err
+		}
 		switch payload := event.Payload.(type) {
 		case agent.MessageChunk:
 			for _, block := range payload.Content {
 				if block.Text != nil {
 					text.WriteString(block.Text.Text)
+				}
+			}
+			if onProgress != nil && !progressObserved && strings.TrimSpace(text.String()) != "" {
+				progressObserved = true
+				if err := onProgress(); err != nil {
+					return err
 				}
 			}
 			if caseID == "SDK-CASE-030" && !interrupted && text.Len() != 0 {
@@ -182,10 +255,17 @@ func antigravityTurn(ctx context.Context, session agent.Session, stream agent.Ev
 			if answered {
 				return errors.New("antigravity: requested another interaction")
 			}
-			if err := answerAntigravity(ctx, session, caseID, payload); err != nil {
+			if err := answerAntigravity(ctx, session, caseID, payload, scenario.Answers.Form); err != nil {
 				return err
 			}
 			answered = true
+			if len(scenario.Answers.Form) != 0 {
+				text.Reset()
+			}
+		case agent.ToolCallPayload:
+			if len(scenario.Parameters.Attachments) != 0 {
+				return errors.New("antigravity: structured input used a tool")
+			}
 		case agent.ToolResultPayload:
 			toolStatus = payload.Status
 		case agent.StateUpdatePayload:
@@ -200,12 +280,23 @@ func antigravityTurn(ctx context.Context, session agent.Session, stream agent.Ev
 				if payload.StopReason != cancelledStopReason || !interrupted || strings.Contains(text.String(), "20.") {
 					return errors.New("antigravity: prompt did not stop during streaming")
 				}
+			case "SDK-CASE-024":
+				if err := checkAntigravityActiveModelTurn(payload.StopReason, text.String(), expected, progressObserved); err != nil {
+					return err
+				}
 			default:
 				actual := strings.TrimSpace(text.String())
-				if caseID == "SDK-CASE-001" && expected == "ACP-REPLAY-ORCHID" {
-					parts := strings.Fields(actual)
-					if len(parts) != 0 {
-						actual = parts[len(parts)-1]
+				if onProgress == nil && len(antigravityModelResults(caseID)) != 0 && (expected == "Ready" || expected == "Done") {
+					actual = strings.TrimSuffix(actual, ".")
+				}
+				if caseID == "SDK-CASE-001" {
+					if expected == "ACP-REPLAY-ORCHID" {
+						parts := strings.Fields(actual)
+						if len(parts) != 0 {
+							actual = parts[len(parts)-1]
+						}
+					} else {
+						actual = strings.TrimSuffix(actual, ".")
 					}
 				}
 				if payload.StopReason != "end_turn" || (expected != "" && actual != expected) {
@@ -221,10 +312,13 @@ func antigravityTurn(ctx context.Context, session agent.Session, stream agent.Ev
 				if !answered || toolStatus != "completed" {
 					return errors.New("antigravity: approved write did not complete")
 				}
-			case "SDK-CASE-013":
+			case "SDK-CASE-013", "SDK-CASE-014", "SDK-CASE-015":
 				if !answered {
 					return errors.New("antigravity: form was not answered")
 				}
+			}
+			if err := fileApproval.complete(); err != nil {
+				return err
 			}
 			return json.NewEncoder(out).Encode(map[string]any{
 				"sessionId": session.ID(), "text": text.String(),
@@ -234,14 +328,14 @@ func antigravityTurn(ctx context.Context, session agent.Session, stream agent.Ev
 	}
 }
 
-func answerAntigravity(ctx context.Context, session agent.Session, caseID string, payload agent.InteractionRequestedPayload) error {
+func answerAntigravity(ctx context.Context, session agent.Session, caseID string, payload agent.InteractionRequestedPayload, formAnswers []string) error {
 	var answer agent.Answer
 	switch {
 	case !payload.Blocking:
 		return errors.New("antigravity: interaction must be blocking")
-	case (caseID == "SDK-CASE-011" || caseID == "SDK-CASE-010") && payload.Request.Kind == agent.InteractionPermission:
+	case (antigravityPermissionCase(caseID) || caseID == "SDK-CASE-006") && payload.Request.Kind == agent.InteractionPermission:
 		kind := agent.PermissionReject
-		if caseID == "SDK-CASE-010" {
+		if caseID == "SDK-CASE-009" || caseID == "SDK-CASE-010" || caseID == "SDK-CASE-012" || caseID == "SDK-CASE-006" {
 			kind = agent.PermissionAllow
 		}
 		for _, option := range payload.Request.Options {
@@ -260,6 +354,12 @@ func answerAntigravity(ctx context.Context, session agent.Session, caseID string
 				answer = agent.FormAnswer{Outcome: agent.FormAccept, Content: map[string]any{"q1": option["const"]}}
 				break
 			}
+		}
+	case len(formAnswers) != 0 && payload.Request.Kind == agent.InteractionForm:
+		var err error
+		answer, err = antigravityFreeTextAnswer(payload.Request.RequestedSchema, formAnswers)
+		if err != nil {
+			return err
 		}
 	}
 	if answer == nil {

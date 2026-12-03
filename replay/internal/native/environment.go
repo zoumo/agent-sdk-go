@@ -232,6 +232,21 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 		}
 	}
 	if provider == "antigravity" {
+		if plan["caseId"] == "SDK-CASE-040" {
+			config := filepath.Join(root, "home", ".gemini", "antigravity-cli")
+			if err := os.MkdirAll(config, 0o700); err != nil {
+				return err
+			}
+			if err := tool.WriteJSON(filepath.Join(config, "settings.json"), tool.Object{
+				"toolPermission": "strict",
+				"permissions":    tool.Object{"ask": []string{"*read_marker*"}},
+			}); err != nil {
+				return err
+			}
+		}
+		if err := prepareAntigravityFileApproval(root, tool.Str(plan["caseId"])); err != nil {
+			return err
+		}
 		plan["modelBackend"] = "google"
 		if endpoint := env["GOOGLE_GEMINI_BASE_URL"]; endpoint != "" {
 			parsed, err := url.Parse(endpoint)

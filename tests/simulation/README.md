@@ -64,17 +64,21 @@ for the default archive location, cleanup, and failure handling.
 ## Antigravity ACP
 
 The fixed recording gate uses `agent/antigravity` and `client/antigravity.Attach`
-for cases 001, 010, 011, 013, and 030. Run `mise run sdk:test:system:case --`
-with `-simulation.provider=antigravity` and the full case ID to rerun one case.
-Case 001 uses two connections in one execution and checks that the resumed
-session retains its ACP session ID and conversation context.
+for cases 001, 010, 011, 013, and 030. Case 001 uses two connections in one
+execution and checks that the resumed session retains its ACP session ID and
+conversation context. Each adopted case from 001 through 015, plus 021, 022,
+023, 024, 027, 030, 031, and 039, can run through the Go SDK on demand.
 
-The Replay system tests run the independent Node.js driver on the same builtin
-materials. Both paths check business outcomes, full frame consumption, client
-EOF, and cleanup. The captures come from `agy acp` 1.5.20 with a controlled
-loopback backend and the requested model `gemini-4-neon`. The model backend is
-recorded in the material plan. The captures contain ACP session IDs and use
-portable path aliases. Native conversation files are excluded.
+```sh
+mise run sdk:test:system:case -- \
+  -simulation.provider=antigravity -simulation.case=SDK-CASE-012
+```
+
+To check the official driver, run `agent-replay prepare --agent antigravity`
+with the case ID and a new fixture directory, then run `agent-replay official
+verify` on that fixture. Use official verification for case 040, which checks
+child-session identity through native ACP. Both verification paths check
+business outcomes, complete frame consumption, client EOF, and cleanup.
 [Install the official driver](../../replay/drivers/README.md#安装-antigravity-driver)
 
 ## Replaying Pi extensions through the unified Go SDK

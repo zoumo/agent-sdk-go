@@ -58,6 +58,14 @@ func ResolveBehavior(provider, selector, variant string) (BehaviorSelection, err
 	return lifecycle.ResolveBehavior(provider, selector, variant)
 }
 
+// MatchesRecordedBehavior reports whether a frozen recording belongs to the
+// selected behavior under a supported admission manifest. The selection must
+// come from ResolveBehavior or the current catalog. The match does not verify
+// the recording or satisfy the current release admission checks.
+func MatchesRecordedBehavior(selection BehaviorSelection, recorded BehaviorIdentity) bool {
+	return selection.MatchesRecordedBehavior(recorded)
+}
+
 // BehaviorMaterialIdentity identifies the exact payload tested by an execution.
 type BehaviorMaterialIdentity = catalog.BehaviorMaterialIdentity
 

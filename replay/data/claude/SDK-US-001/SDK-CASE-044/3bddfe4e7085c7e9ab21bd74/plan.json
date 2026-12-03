@@ -1,0 +1,86 @@
+{
+  "args": [
+    "--input-format",
+    "stream-json",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--include-partial-messages",
+    "--permission-prompt-tool",
+    "stdio",
+    "--print",
+    "--system-prompt",
+    "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/private/tmp/claude07-live.DVkVJwxr/044-retry/runtime/routes/record/workspace\". Use paths relative to this directory.",
+    "--setting-sources",
+    "user",
+    "--disable-slash-commands",
+    "--strict-mcp-config",
+    "--model",
+    "auto/deepseek-v4.1-flash-1017"
+  ],
+  "case": {
+    "id": "SDK-CASE-044",
+    "outOfScope": [
+      "旧消息回放",
+      "恢复之前的工作或旧请求回答权"
+    ],
+    "scope": "关闭初始 Session 后执行普通 Resume。使用恢复的 Session 提交新输入并验证结果延续先前对话。",
+    "storyId": "SDK-US-001"
+  },
+  "caseId": "SDK-CASE-044",
+  "cliSHA256": "27d4e9aeb2335156c7859edb6e13f35c884fa09915fea2f9b8305f4b52aeaaa0",
+  "cliVersion": "2.1.293 (Claude Code)",
+  "driverProfile": "ordinary-resume",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "98e4fd4d-8c1f-4cdd-a36f-b98a945d9dcc",
+      "project": "/private/tmp/claude07-live.DVkVJwxr/044-retry/runtime/executions/4e2a25a2a5ccf130588290d81704159b/workspace",
+      "nativeTarget": "config/projects/-private-tmp-claude07-live-DVkVJwxr-044-retry-runtime-executions-4e2a25a2a5ccf130588290d81704159b-workspace/98e4fd4d-8c1f-4cdd-a36f-b98a945d9dcc.jsonl",
+      "source": "history/runtime/config/projects/-private-tmp-claude07-live-DVkVJwxr-044-retry-runtime-executions-4e2a25a2a5ccf130588290d81704159b-workspace/98e4fd4d-8c1f-4cdd-a36f-b98a945d9dcc.jsonl",
+      "sha256": "6e6320a9823d9db6ef11786a545c07c18be06254bf85e8abca17180a5b228729"
+    }
+  ],
+  "model": "auto/deepseek-v4.1-flash-1017",
+  "project": "/private/tmp/claude07-live.DVkVJwxr/044-retry/runtime/routes/record/workspace",
+  "prompts": [
+    "Remember the code marble-river-617. Reply only Ready. Use no tools.",
+    "What was the code I asked you to remember? Reply with only that code. Use no tools."
+  ],
+  "provider": "claude",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-044",
+      "outOfScope": [
+        "旧消息回放",
+        "恢复之前的工作或旧请求回答权"
+      ],
+      "scope": "关闭初始 Session 后执行普通 Resume。使用恢复的 Session 提交新输入并验证结果延续先前对话。",
+      "storyId": "SDK-US-001"
+    },
+    "caseId": "SDK-CASE-044",
+    "configuration": {},
+    "driverProfile": "ordinary-resume",
+    "files": {},
+    "mode": "live-selected-path",
+    "parameters": {},
+    "prompts": [
+      "Remember the code marble-river-617. Reply only Ready. Use no tools.",
+      "What was the code I asked you to remember? Reply with only that code. Use no tools."
+    ],
+    "provider": "claude",
+    "reason": "Claude 的普通 Core.Resume 通过 --resume 恢复原生 Session。 本 case 缺少已验证并采用的官方录制。",
+    "recordingConnections": [
+      "main",
+      "probe"
+    ],
+    "requiredRequests": [],
+    "storyId": "SDK-US-001"
+  },
+  "sourcePlanSHA256": "f2796928b16895cd7408eb8082f9a6be76aeaa47659c5d01cdb1cf177b3ba438",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-001",
+  "storyId": "SDK-US-001"
+}

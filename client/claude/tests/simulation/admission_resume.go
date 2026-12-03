@@ -102,13 +102,13 @@ func runAdmissionResume(
 	if receipt.Submission == "" || receipt.Acceptance.Sent == nil || !*receipt.Acceptance.Sent {
 		return errors.New("Claude resumed Go SDK input was not completely written")
 	}
+	if err := checkAdmissionResumeEvents(ctx, stream, opened.sessionID, phase.wantResults[0], out); err != nil {
+		return err
+	}
 	if err := waitAdmissionResumeConsumption(ctx, session, peer.Completion, peer.ExecutionID); err != nil {
 		return err
 	}
 	if err := session.Close(ctx); err != nil {
-		return err
-	}
-	if err := checkAdmissionResumeEvents(ctx, stream, opened.sessionID, phase.wantResults[0], out); err != nil {
 		return err
 	}
 	return out.Encode(map[string]string{
@@ -142,7 +142,8 @@ func waitAdmissionResumeConsumption(ctx context.Context, session agent.Session, 
 
 func checkAdmissionResumeEvents(ctx context.Context, stream agent.EventStream, sessionID, want string, out *json.Encoder) error {
 	var reply strings.Builder
-	for {
+	running, idleAfterReply := false, false
+	for !idleAfterReply {
 		event, err := stream.Next(ctx)
 		if errors.Is(err, io.EOF) {
 			break
@@ -162,6 +163,11 @@ func checkAdmissionResumeEvents(ctx context.Context, stream agent.EventStream, s
 					reply.WriteString(block.Text.Text)
 				}
 			}
+		case agent.StateUpdatePayload:
+			if payload.State != nil {
+				running = running || *payload.State == agent.StateRunning
+				idleAfterReply = idleAfterReply || (running && reply.Len() != 0 && *payload.State == agent.StateIdle)
+			}
 		}
 		if err := out.Encode(struct {
 			Connection string      `json:"connection"`
@@ -172,6 +178,9 @@ func checkAdmissionResumeEvents(ctx context.Context, stream agent.EventStream, s
 	}
 	if strings.TrimSpace(reply.String()) != want {
 		return errors.New("Claude resumed Go SDK did not deliver the continuation reply")
+	}
+	if !idleAfterReply {
+		return errors.New("Claude resumed Go SDK did not return to idle after its new reply")
 	}
 	return nil
 }

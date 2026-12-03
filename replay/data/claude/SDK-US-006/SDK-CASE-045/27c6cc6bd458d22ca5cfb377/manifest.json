@@ -1,0 +1,59 @@
+{
+  "captureStatus": "complete",
+  "credentialScan": "pass",
+  "files": {
+    "history/runtime/config/projects/-private-tmp-claude07-live-DVkVJwxr-045-runtime-executions-6308e7db73fabd92c56d089246893b11-workspace/8dfd9665-b0a8-464d-a7a0-ee6d51069388.jsonl": "c6cf961d9ce3ae7ff13ac1d9de97a390f8ae7eed69e52eabccbc2173bb482367",
+    "official-origin.json": "c13a25a98e937f5bf6c3206b70874ac5b6898b2f7dbbfc84a7f0749219e7a2df",
+    "origin/main.json": "983494de3bce76c27bd8af0047eea180062dba97b6f30550daaebd3a44113df2",
+    "origin/probe.json": "106d34d3a6a8ca5e1b51f62fcc305655bec8f4dd59c8d7fd84b2cb387133f0bf",
+    "plan.json": "de2dd95e08ff8408688b123ef17a43ccbca5002adffe779529176b26848003d0",
+    "raw/manifest.json": "ac138942381e98a8bbe2ebe734912b2cc0b730065bef28c235b7a31312b5280e",
+    "raw/raw.jsonl": "f391e39f60ea0ef72fc6838696ced60d0d87290a0f2ca3bc8651f1b2f738d4c2",
+    "raw/stderr.raw": "09b1eaa3ba7f497d554db3d67dc7d4a10da3319014db4b04457db9806284728c",
+    "raw/transport.json": "b26ae1ff87716479c83f3e5357ca6d09a3884638a67e55c7e7cec846fff54b48",
+    "remote-probe/raw/manifest.json": "44ff1a7f6640264a58388fccb2d03c610ceee964b70f8e9577e89976fe50d4f7",
+    "remote-probe/raw/raw.jsonl": "5ca02135b79c383040d8f082723ead02bc95b746393f0208651d679047aa8f8f",
+    "remote-probe/raw/stderr.raw": "09b1eaa3ba7f497d554db3d67dc7d4a10da3319014db4b04457db9806284728c",
+    "remote-probe/raw/transport.json": "eb16873a74c7290fed8b71d12eed0ec602f834bc2432586e9c49ed525a521f5c",
+    "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+    "source-plan.json": "88b3b0fd29110a5fc1a7426df9b5a4fc589589f8a1b1fbf8efadf764958a545b"
+  },
+  "materialFormatVersion": 3,
+  "native": {
+    "args": [
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--include-partial-messages",
+      "--permission-prompt-tool",
+      "stdio",
+      "--print",
+      "--system-prompt",
+      "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/private/tmp/claude07-live.DVkVJwxr/045/runtime/routes/record/workspace\". Use paths relative to this directory.",
+      "--setting-sources",
+      "user",
+      "--disable-slash-commands",
+      "--strict-mcp-config",
+      "--model",
+      "auto/deepseek-v4.1-flash-1017"
+    ],
+    "cwd": "/private/tmp/claude07-live.DVkVJwxr/045/runtime/executions/6308e7db73fabd92c56d089246893b11/workspace",
+    "executable": "/Users/jim/.local/share/claude/versions/2.1.223",
+    "sha256": "27d4e9aeb2335156c7859edb6e13f35c884fa09915fea2f9b8305f4b52aeaaa0",
+    "version": "2.1.293 (Claude Code)"
+  },
+  "planSHA256": "de2dd95e08ff8408688b123ef17a43ccbca5002adffe779529176b26848003d0",
+  "provenance": "capture",
+  "proxyVersion": "v0.2.1-0.20261203062135-6a3899b0e45e",
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "transport": "stdio-jsonl",
+    "version": 1
+  },
+  "runSHA256": "b26ae1ff87716479c83f3e5357ca6d09a3884638a67e55c7e7cec846fff54b48",
+  "schemaVersion": 1,
+  "sourcePlanSHA256": "88b3b0fd29110a5fc1a7426df9b5a4fc589589f8a1b1fbf8efadf764958a545b",
+  "status": "captured"
+}

@@ -1,0 +1,92 @@
+tests/simulation/driver/pi_admission.go
+  s_4d3697b7aec8c5::t_f944626fa11c95 18,125,142-143,145,481,530-533
+  s_4d3697b7aec8c5::t_d07dafe904a85d 24,440-448,455-460,462
+  s_4d3697b7aec8c5::t_2abba188e1ffc8 1-17,19-23,25-124,126-141,144,146-439,449-454,461,463-480,482-529,534
+replay/internal/corpus/material_plan.go
+  s_4d3697b7aec8c5::t_70db4a467d199f 32
+replay/internal/mock/mock.go
+  s_4d3697b7aec8c5::t_85003f32bd57b4 156
+tests/simulation/pi_admission_test.go
+  s_4d3697b7aec8c5::t_3e20a09ab5a160 1-292
+replay/internal/corpus/official_capture.go
+  s_4d3697b7aec8c5::t_85003f32bd57b4 62
+replay/internal/corpus/package_evidence.go
+  s_4d3697b7aec8c5::t_d07dafe904a85d 64
+replay/drivers/pi/javascript/evidence.mjs
+  s_4d3697b7aec8c5::t_a33a586d0a0bb2 22-23,30,46-47,60-61
+replay/internal/record/record.go
+  s_4d3697b7aec8c5::t_70db4a467d199f 86-92
+replay/drivers/pi/javascript/admission.mjs
+  s_4d3697b7aec8c5::t_a33a586d0a0bb2 1-53,55-56,58-64,89-215,223-282,284-295
+  s_4d3697b7aec8c5::t_e1d07eab9faf34 54,57,65-88,216-222,283
+tests/simulation/driver/main.go
+  s_4d3697b7aec8c5::t_2abba188e1ffc8 24-25
+replay/internal/official/verify.go
+  s_4d3697b7aec8c5::t_d07dafe904a85d 253
+replay/internal/corpus/corpus.go
+  s_4d3697b7aec8c5::t_85003f32bd57b4 347
+replay/internal/official/pi_extension.go
+  s_4d3697b7aec8c5::t_70db4a467d199f 28-30
+agent/pi/tests/simulation/extension_interaction.go
+  s_4d3697b7aec8c5::t_f944626fa11c95 4,38-49,65,219,246-247
+replay/internal/corpus/pi_extension.go
+  s_4d3697b7aec8c5::t_70db4a467d199f 40-41
+  s_4d3697b7aec8c5::t_c8faa36af477a8 62-68,79-83
+tests/simulation/driver/pi_admission_tools.go
+  s_4d3697b7aec8c5::t_d07dafe904a85d 106,108,112,114,118,122-123,125,131,139,141,143-171,174,176
+  s_4d3697b7aec8c5::t_49e8510c109bfb 1-17,107,109-111,113,115-117,119-121,124,126-130,132-138,140,142,172-173,175
+  s_4d3697b7aec8c5::t_f944626fa11c95 18-105
+replay/internal/record/pi_extension.go
+  s_4d3697b7aec8c5::t_70db4a467d199f 28-37,42
+  s_4d3697b7aec8c5::t_2bfd0f7f4e61a3 43-44
+client/pi/resume.go
+  s_4d3697b7aec8c5::t_85003f32bd57b4 68,70-81,83-89
+  s_4d3697b7aec8c5::t_19dd63e4383866 32-34,36,69,82,90
+  s_4d3697b7aec8c5::t_b1a9b6c62ce0cc 91-92
+agent/pi/history.go
+  s_4d3697b7aec8c5::t_19dd63e4383866 30-34
+  s_4d3697b7aec8c5::t_85003f32bd57b4 14-29,35-97
+replay/drivers/pi/javascript/mcp-fixture.mjs
+  s_4d3697b7aec8c5::t_a33a586d0a0bb2 1-49
+replay/internal/record/pi_admission.go
+  s_4d3697b7aec8c5::t_70db4a467d199f 1-32,40-48,52,61-62,66,69-70,89,91
+  s_4d3697b7aec8c5::t_a33a586d0a0bb2 33-39,49-51,53-60,63-65,67-68,71-88,90
+replay/internal/corpus/pi_admission.go
+  s_4d3697b7aec8c5::t_e1d07eab9faf34 1-40
+agent/pi/tests/simulation/extension_flow.go
+  s_4d3697b7aec8c5::t_f944626fa11c95 69
+replay/internal/corpus/sdk_identity.go
+  s_4d3697b7aec8c5::t_70db4a467d199f 44-46,49,51,97-99
+  s_4d3697b7aec8c5::t_85003f32bd57b4 43,47-48
+  s_4d3697b7aec8c5::t_6322e09d201728 100
+replay/drivers/pi/javascript/extension.mjs
+  s_4d3697b7aec8c5::t_a33a586d0a0bb2 11,23,39,80-81,148,150-151
+scripts/test-sdk.sh
+  s_4d3697b7aec8c5::t_3e20a09ab5a160 124
+replay/internal/lifecycle/prepare.go
+  s_4d3697b7aec8c5::t_85003f32bd57b4 154
+replay/internal/record/prepare.go
+  s_4d3697b7aec8c5::t_70db4a467d199f 72-76
+replay/internal/corpus/official_verify.go
+  s_4d3697b7aec8c5::t_85003f32bd57b4 57
+tests/simulation/driver/request.go
+  s_4d3697b7aec8c5::t_2abba188e1ffc8 80-90
+replay/drivers/pi/javascript/cli.mjs
+  s_4d3697b7aec8c5::t_a33a586d0a0bb2 7,98-99,106-111,113-141
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7b472bb365a9a035da68fabce9be02bff30a2b0e",
+  "prompts": {},
+  "sessions": {
+    "s_4d3697b7aec8c5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23a3e-be19-7a30-8471-7f3f67cac9c5",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    }
+  }
+}

@@ -550,12 +550,10 @@ impl<'a> Query<'a> {
             ThreadSourceKind::AppServer,
         ]);
         let roots = self.list(scope).await?;
-        ensure!(
-            roots
-                .iter()
-                .any(|thread| thread.id == root.id && thread.parent_thread_id.is_none()),
-            "seed root was not independently discovered in the requested workspace"
-        );
+        let discovered = roots
+            .iter()
+            .find(|thread| thread.id == root.id && thread.parent_thread_id.is_none())
+            .context("seed root was not independently discovered in the requested workspace")?;
 
         let child_history = parameters.history_target.as_deref() == Some("child-messages");
         let mut target = root.id.clone();
@@ -575,7 +573,10 @@ impl<'a> Query<'a> {
         let metadata = self.read(&target, false).await?;
         if parameters.history_target.as_deref() == Some("metadata") {
             ensure!(
-                metadata.cwd == root.cwd && metadata.parent_thread_id.is_none(),
+                metadata.session_id == discovered.session_id
+                    && metadata.source == discovered.source
+                    && metadata.created_at == discovered.created_at
+                    && metadata.parent_thread_id.is_none(),
                 "discovered thread metadata differs from the saved root"
             );
             return Ok(None);

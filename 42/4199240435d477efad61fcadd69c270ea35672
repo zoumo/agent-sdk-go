@@ -1,0 +1,21 @@
+client/codex/tests/simulation/admission.go
+  s_df89268238b7c9::t_1e50844b21e288 284-291
+client/codex/tests/simulation/admission_test.go
+  s_df89268238b7c9::t_de2cd39b3bb3b5 155-159
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "424199240435d477efad61fcadd69c270ea35672",
+  "prompts": {},
+  "sessions": {
+    "s_df89268238b7c9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23a3e-b502-7901-b0ee-247cd6549a25",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

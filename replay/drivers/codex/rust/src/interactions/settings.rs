@@ -1,6 +1,7 @@
 use anyhow::{Context, Result, bail, ensure};
+use codex_app_server_protocol::ServerNotification;
 use codex_app_server_protocol::ThreadSettingsUpdatedNotification;
-use codex_app_server_remote_client::TypedRequestError;
+use codex_app_server_remote_client::{AppServerEvent, TypedRequestError};
 use serde_json::{Value, json};
 
 use crate::Plan;
@@ -177,6 +178,26 @@ impl<'a> Settings<'a> {
             "settings-observed",
             json!({"threadId":notification.thread_id,"settings":raw}),
         );
+        Ok(())
+    }
+
+    pub(super) async fn wait_for_update(&mut self, flow: &mut Interaction<'_>) -> Result<()> {
+        while !self.observed {
+            match flow.client.next_event().await {
+                Some(AppServerEvent::ServerNotification(event)) => match *event {
+                    ServerNotification::ThreadSettingsUpdated(update)
+                        if update.thread_id == flow.thread =>
+                    {
+                        self.observe(update, flow)?;
+                    }
+                    ServerNotification::Error(event) if !event.will_retry => {
+                        bail!("native configuration error: {:?}", event.error);
+                    }
+                    _ => {}
+                },
+                event => bail!("unexpected event while awaiting settings: {event:?}"),
+            }
+        }
         Ok(())
     }
 

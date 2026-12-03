@@ -1,0 +1,62 @@
+{
+  "behavior": {
+    "case": "config.replace-system-instruction-at-resume",
+    "provider": "codex",
+    "legacyCase": "SDK-CASE-045",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "65c66cd1fa5eb85a075d78354f00e7b870c3cb35b1f759d8f52122d3f1d1057e"
+  },
+  "case": {
+    "id": "SDK-CASE-045",
+    "outOfScope": [
+      "跨恢复自动保留 Open 指令",
+      "原生默认系统指令的具体文案"
+    ],
+    "scope": "在 Open 和 Resume 分别传入不同的 AdditionalSystemPrompt，核对原生配置与每个阶段的任务结果。",
+    "storyId": "SDK-US-006"
+  },
+  "caseId": "SDK-CASE-045",
+  "driverProfile": "additional-system-prompt",
+  "model": "auto/deepseek-v4.1-flash-1017",
+  "prompts": [
+    "Give the required reply. Use no tools.",
+    "Give the required reply. Use no tools."
+  ],
+  "provider": "codex",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-045",
+      "outOfScope": [
+        "跨恢复自动保留 Open 指令",
+        "原生默认系统指令的具体文案"
+      ],
+      "scope": "在 Open 和 Resume 分别传入不同的 AdditionalSystemPrompt，核对原生配置与每个阶段的任务结果。",
+      "storyId": "SDK-US-006"
+    },
+    "caseId": "SDK-CASE-045",
+    "configuration": {},
+    "driverProfile": "additional-system-prompt",
+    "files": {},
+    "mode": "live-selected-path",
+    "parameters": {
+      "additionalSystemPrompt": {
+        "open": "Reply with only CEDAR_OPEN_045.",
+        "resume": "Reply with only WILLOW_RESUME_045."
+      }
+    },
+    "prompts": [
+      "Give the required reply. Use no tools.",
+      "Give the required reply. Use no tools."
+    ],
+    "provider": "codex",
+    "reason": "Codex 在 Open 和 Resume 将 AdditionalSystemPrompt 映射为 developerInstructions。 本 case 缺少已验证并采用的官方录制。",
+    "recordingConnections": [
+      "main"
+    ],
+    "requiredRequests": [],
+    "storyId": "SDK-US-006"
+  },
+  "story": "SDK-US-006",
+  "storyId": "SDK-US-006"
+}

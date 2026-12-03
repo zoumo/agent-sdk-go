@@ -1,0 +1,46 @@
+{
+  "captureStatus": "complete",
+  "credentialScan": "pass",
+  "files": {
+    "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T19-21-39-01a23ba3-7b06-7990-8377-b2e78e1d4354.jsonl": "9895dd8fb42e40e0fb879674360345c42c79e1ae7feccdf9d25d0786722b03d5",
+    "official-origin.json": "847ff23d7e6f7785c916ef2483983b8f7a3a0d60517016cc66c84d65575adcd4",
+    "origin/main.json": "80ba3976bdfa1e32c6971021a5fb6fbf90160c7d11d4466effaaee7bd9110bb4",
+    "plan.json": "7b4f41c93cdad4ee017f04096355777f003e0bb085cd4a0281852613cb5f40ee",
+    "raw/manifest.json": "83ecb7080f1aff282414343e3069fed16a0d2a3e3fc079c144c0536919203129",
+    "raw/raw.jsonl": "77b51c66f385d5b6b820f68c1a52032606b87722dc7d1a1eb942f20624cb68ce",
+    "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/transport.json": "4db7d24fa84d4a36ab95c37acbe85fadc5c37d63d609d0f0ba2bc664176a7c8d",
+    "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+    "source-plan.json": "e6084d17465af495398c1ff7cd25a7abac965c3e08fd09d00dde09225b086b99"
+  },
+  "materialFormatVersion": 3,
+  "native": {
+    "args": [
+      "app-server",
+      "--listen",
+      "stdio://",
+      "-c",
+      "features.default_mode_request_user_input=true",
+      "-c",
+      "project_root_markers=[]",
+      "-c",
+      "project_doc_max_bytes=0"
+    ],
+    "cwd": "/private/tmp/sdk03-codex.O67jn9/resume-with-injection/runtime/executions/2603287aa4742ff403888c497ccb296d/workspace",
+    "executable": "/Users/jim/.bun/install/global/node_modules/@openai/codex/bin/codex.js",
+    "sha256": "0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+    "version": "codex-cli 0.172.0"
+  },
+  "planSHA256": "7b4f41c93cdad4ee017f04096355777f003e0bb085cd4a0281852613cb5f40ee",
+  "provenance": "capture",
+  "proxyVersion": "devel",
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "transport": "stdio-jsonl",
+    "version": 1
+  },
+  "runSHA256": "4db7d24fa84d4a36ab95c37acbe85fadc5c37d63d609d0f0ba2bc664176a7c8d",
+  "schemaVersion": 1,
+  "sourcePlanSHA256": "e6084d17465af495398c1ff7cd25a7abac965c3e08fd09d00dde09225b086b99",
+  "status": "captured"
+}

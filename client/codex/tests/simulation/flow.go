@@ -288,6 +288,8 @@ func acceptFlow(ctx context.Context, mock *mocktest.Session, path string, policy
 							e = r.Deny(ctx, options)
 						}
 					}
+				case "item/tool/call":
+					e = answerCodexFixtureTool(ctx, r, run.Start.Workspace, m.Result)
 				case "item/permissions/requestApproval":
 					e = answerSandboxPermissions(ctx, r, m.Result)
 				case "mcpServer/elicitation/request":

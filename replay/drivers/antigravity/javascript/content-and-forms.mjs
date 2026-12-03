@@ -9,7 +9,7 @@ export const contentAndFormProfiles = {
 const attachmentTypes = {
     'SDK-CASE-002': ['image'],
     'SDK-CASE-003': ['resource'],
-    'SDK-CASE-004': ['image', 'resource', 'text'],
+    'SDK-CASE-004': ['image', 'text'],
 };
 
 function check(condition, description) {
@@ -44,7 +44,9 @@ export async function runContentAndForms(peer, id, plan, report) {
     let turn;
     if (plan.driverProfile === 'structured-input') {
         const attachments = parameters.antigravityPromptAttachments;
-        const types = attachmentTypes[plan.caseId];
+        // A frozen 004 plan can still contain its original document block.
+        const types = plan.caseId === 'SDK-CASE-004' && attachments?.[1]?.type === 'resource'
+            ? ['image', 'resource', 'text'] : attachmentTypes[plan.caseId];
         expected = answers.antigravityExpectedText;
         check(Array.isArray(attachments) && attachments.length === types.length
             && attachments.every((block, index) => block.type === types[index])

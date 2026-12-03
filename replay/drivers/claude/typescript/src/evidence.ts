@@ -131,8 +131,8 @@ export function requireElicitationWire(path: string, decisions: ElicitationRecei
     const requests = frames.flatMap(({ direction, wire }, index) =>
         direction === 's2c' && wire.type === 'control_request' && field(wire.request, 'subtype') === 'elicitation'
             ? [{ index, id: wire.request_id, request: object(wire.request) }] : []);
-    if (requests.length !== 6 || decisions.length !== 6 || new Set(requests.map(request => request.id)).size !== 6) {
-        throw new Untriggered('expected six distinct native elicitation requests');
+    if (requests.length !== decisions.length || new Set(requests.map(request => request.id)).size !== decisions.length) {
+        throw new Untriggered('expected distinct native elicitation requests for all SDK decisions');
     }
     let after = -1;
     for (const [offset, { index, id, request }] of requests.entries()) {

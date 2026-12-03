@@ -288,6 +288,168 @@
         "mcpTransport": "http",
         "mcpTool": "replay_token"
       }
+    },
+    {
+      "id": "SDK-CASE-054",
+      "storyId": "SDK-US-002",
+      "tier": "capability",
+      "category": "tools",
+      "goal": "执行 Go 动态工具并在关闭后丢弃迟到的工具结果",
+      "required": false,
+      "implementation": "planned",
+      "name": "simulation-054",
+      "execution": {
+        "mode": "planned",
+        "reason": "已有能力合同，尚未实现此用例的官方录制与回放断言。"
+      },
+      "setup": {
+        "files": {}
+      },
+      "inputs": {
+        "input-1": "Call the registered tool replay_token and reply with its result. Use no other tools.",
+        "input-2": "Call the registered tool replay_token again. Use no other tools."
+      },
+      "steps": [
+        {
+          "op": "core.start"
+        },
+        {
+          "op": "session.open"
+        },
+        {
+          "op": "input.submit",
+          "input": "input-1"
+        },
+        {
+          "op": "event.wait",
+          "event": "agent.tool_call",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "event.wait",
+          "event": "agent.tool_result",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "event.wait",
+          "event": "execution.result",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "input.submit",
+          "input": "input-2"
+        },
+        {
+          "op": "event.wait",
+          "event": "agent.tool_call",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "session.close"
+        },
+        {
+          "op": "tool.release"
+        },
+        {
+          "op": "core.stop"
+        }
+      ],
+      "expect": {
+        "requests": [],
+        "missingEvidence": "untriggered",
+        "scope": "通过 OpenOptions.DynamicTools 注册 Go handler。第一轮核对原生反向调用、结果和执行终态。第二轮在 handler 已启动时关闭会话，释放受控阻塞并核对迟到结果。",
+        "outOfScope": [
+          "外部 MCP 工具调用（046、047）",
+          "普通应用工具审批",
+          "工具发现成功即执行通过"
+        ],
+        "checks": {
+          "registration": "原生路径使用同一显式注册的工具名和参数 schema。",
+          "reverse-request": "同一原生反向工具调用触发 Go handler，核对调用 ID 和参数。",
+          "result-delivery": "SDK 向匹配请求返回 handler 生成的标记，助手结果体现该标记。",
+          "late-result": "关闭后释放第二次 handler，禁止向已关闭的原生通道发送迟到结果，确认清理完成。"
+        }
+      },
+      "limits": {
+        "inputs": 2,
+        "activitySeconds": 120,
+        "transportSeconds": 30,
+        "protocolBytes": 16777216,
+        "stderrBytes": 1048576
+      },
+      "driverProfile": "dynamic-tools",
+      "recording": {
+        "preparation": "注册隔离的无副作用 Go 工具。用握手屏障控制第二次调用和释放。为第一轮返回专属随机标记，观察原生回复而非仅观察回调。"
+      }
+    },
+    {
+      "id": "SDK-CASE-055",
+      "storyId": "SDK-US-002",
+      "tier": "capability",
+      "category": "tools",
+      "goal": "分别验证 ToolOptions 和 EffectiveTools 的内置工具开关",
+      "required": false,
+      "implementation": "planned",
+      "name": "simulation-055",
+      "execution": {
+        "mode": "planned",
+        "reason": "已有能力合同，尚未实现此用例的官方录制与回放断言。"
+      },
+      "setup": {
+        "files": {}
+      },
+      "inputs": {
+        "input-1": "Exercise only the controlled tool path selected for this attempt and report its result."
+      },
+      "steps": [
+        {
+          "op": "core.start"
+        },
+        {
+          "op": "session.open"
+        },
+        {
+          "op": "input.submit",
+          "input": "input-1"
+        },
+        {
+          "op": "event.wait",
+          "event": "execution.result",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "session.close"
+        },
+        {
+          "op": "core.stop"
+        }
+      ],
+      "expect": {
+        "requests": [],
+        "missingEvidence": "untriggered",
+        "scope": "按 Elicitation 显式开启、显式关闭及 RestrictLocal 显式开启分别准备独立配置。核对请求、生效值及对应原生工具行为。",
+        "outOfScope": [
+          "EffectiveTools 能证明沙箱、权限或操作系统隔离",
+          "某一个开关的结果替代其他开关",
+          "把降级或未触发当作生效"
+        ],
+        "checks": {
+          "elicitation-on": "核对 EffectiveTools.Elicitation 和受控提问是否使用该原生路径。若已降级，单独报告。",
+          "elicitation-off": "核对显式关闭返回 false，受控提问不能走关闭的路径。若无法保证关闭，检查启动前的 unsupported。",
+          "restrict-local": "核对 EffectiveTools.RestrictLocal 及该 provider 定义的本地工具暴露或执行边界，记录仍保留的工具。"
+        }
+      },
+      "limits": {
+        "inputs": 1,
+        "activitySeconds": 120,
+        "transportSeconds": 30,
+        "protocolBytes": 16777216,
+        "stderrBytes": 1048576
+      },
+      "driverProfile": "effective-tool-options",
+      "recording": {
+        "preparation": "每次启动一个隔离会话，只改变本次检查的开关。用该 provider 的受控工具请求核对行为，记录必要的实验能力及原生配置，分别报告各分支。"
+      }
     }
   ]
 }

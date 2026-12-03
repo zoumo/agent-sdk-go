@@ -1589,7 +1589,7 @@
       "requirement": "required",
       "storyId": "SDK-US-001",
       "verification": "unverified",
-      "verificationReason": "该用例要求原生图片和文档块。Pi RPC 1.6 缺少原生文档输入。"
+      "verificationReason": "Pi 统一输入接收一个起始文本块和后续图片。004 收窄后已有原生路径，当前缺少该组合的官方录制。"
     },
     {
       "adoption": "admitted",
@@ -1804,7 +1804,7 @@
       "requirement": "required",
       "storyId": "SDK-US-004",
       "verification": "unsupported",
-      "verificationReason": "该用例要求 Claude 原生 form 与 URL elicitation。"
+      "verificationReason": "Pi 提问通过扩展桥接内置提问工具，缺少独立的原生 MCP 表单 elicitation 请求路径。"
     },
     {
       "adoption": "missing",
@@ -2744,6 +2744,519 @@
       "storyId": "SDK-US-002",
       "verification": "unverified",
       "verificationReason": "Antigravity 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。"
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-042",
+      "storyId": "SDK-US-004",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unverified",
+      "verificationReason": "ACP elicitation/create 提供独立表单并通过原始请求 ID 回答。当前缺少此独立三分支用例的官方录制。"
+    },
+    {
+      "provider": "codex",
+      "caseId": "SDK-CASE-048",
+      "storyId": "SDK-US-001",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unverified",
+      "verificationReason": "Codex 按 turn/start 返回身份区分并入与新建。 当前缺少已验证并采用的官方录制。"
+    },
+    {
+      "provider": "claude",
+      "caseId": "SDK-CASE-048",
+      "storyId": "SDK-US-001",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unverified",
+      "verificationReason": "Claude 写入 priority=next 用户帧后报告 applied_best_effort。 当前缺少已验证并采用的官方录制。"
+    },
+    {
+      "provider": "pi",
+      "caseId": "SDK-CASE-048",
+      "storyId": "SDK-US-001",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unverified",
+      "verificationReason": "Pi 按原生 disposition 报告 started、queued、handled 或未知。 当前缺少已验证并采用的官方录制。"
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-048",
+      "storyId": "SDK-US-001",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unverified",
+      "verificationReason": "Antigravity 完整写出 session/prompt 后报告 Sent=true 和 applied_best_effort。 当前缺少已验证并采用的官方录制。"
+    },
+    {
+      "provider": "codex",
+      "caseId": "SDK-CASE-049",
+      "storyId": "SDK-US-004",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unverified",
+      "verificationReason": "Codex app-server 支持 URL 形式的 mcpServer/elicitation/request。 当前缺少已验证并采用的官方录制。"
+    },
+    {
+      "provider": "claude",
+      "caseId": "SDK-CASE-049",
+      "storyId": "SDK-US-004",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unverified",
+      "verificationReason": "Claude SDK 有独立 URL elicitation 回调及原生 control_response。 当前缺少已验证并采用的官方录制。"
+    },
+    {
+      "provider": "pi",
+      "caseId": "SDK-CASE-049",
+      "storyId": "SDK-US-004",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unsupported",
+      "verificationReason": "Pi 统一适配器没有原生 URL elicitation。"
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-049",
+      "storyId": "SDK-US-004",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unsupported",
+      "verificationReason": "Antigravity ACP 统一适配器只支持表单响应，未接入 URL 模式。"
+    },
+    {
+      "provider": "codex",
+      "caseId": "SDK-CASE-050",
+      "storyId": "SDK-US-001",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unsupported",
+      "verificationReason": "Codex 不接受 EmbeddedResource 文档块。"
+    },
+    {
+      "provider": "claude",
+      "caseId": "SDK-CASE-050",
+      "storyId": "SDK-US-001",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unverified",
+      "verificationReason": "Claude 同一原生结构化输入可以携带图片和内嵌纯文本或 PDF 文档。 当前缺少已验证并采用的官方录制。"
+    },
+    {
+      "provider": "pi",
+      "caseId": "SDK-CASE-050",
+      "storyId": "SDK-US-001",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unsupported",
+      "verificationReason": "Pi RPC 只接纳起始文本及其后的图片，缺少文档块。"
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-050",
+      "storyId": "SDK-US-001",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unverified",
+      "verificationReason": "Antigravity ACP 同一 session/prompt 可以提交图片和内嵌资源块。 当前缺少已验证并采用的官方录制。"
+    },
+    {
+      "provider": "codex",
+      "caseId": "SDK-CASE-051",
+      "storyId": "SDK-US-008",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unverified",
+      "verificationReason": "Codex ReplayCore 读取原生主 thread 再交接实时 Session。 当前缺少已验证并采用的官方录制。"
+    },
+    {
+      "provider": "claude",
+      "caseId": "SDK-CASE-051",
+      "storyId": "SDK-US-008",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unverified",
+      "verificationReason": "Claude ReplayCore 核实保存的活动主链后交接实时 Session。 当前缺少已验证并采用的官方录制。"
+    },
+    {
+      "provider": "pi",
+      "caseId": "SDK-CASE-051",
+      "storyId": "SDK-US-008",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unverified",
+      "verificationReason": "Pi ReplayCore 读取 get_entries 的叶节点及父链后交接实时 Session。 当前缺少已验证并采用的官方录制。"
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-051",
+      "storyId": "SDK-US-008",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unsupported",
+      "verificationReason": "Antigravity 未实现 ReplayCore，session/load 更新缺少统一回放所需的原生穷尽证据。"
+    },
+    {
+      "provider": "codex",
+      "caseId": "SDK-CASE-052",
+      "storyId": "SDK-US-001",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unverified",
+      "verificationReason": "Codex 将 Audio 块映射为带 MIME 类型的原生 audio data URL。 当前缺少已验证并采用的官方录制。"
+    },
+    {
+      "provider": "claude",
+      "caseId": "SDK-CASE-052",
+      "storyId": "SDK-US-001",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unsupported",
+      "verificationReason": "Claude 统一输入适配器缺少音频块映射。"
+    },
+    {
+      "provider": "pi",
+      "caseId": "SDK-CASE-052",
+      "storyId": "SDK-US-001",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unsupported",
+      "verificationReason": "Pi RPC 统一输入缺少音频块。"
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-052",
+      "storyId": "SDK-US-001",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unsupported",
+      "verificationReason": "Antigravity 当前 ACP adapter 不接收音频块。"
+    },
+    {
+      "provider": "codex",
+      "caseId": "SDK-CASE-053",
+      "storyId": "SDK-US-001",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unverified",
+      "verificationReason": "Codex 将带 image MIME 的 HTTP(S) 链接映射为原生 image URL。 当前缺少已验证并采用的官方录制。"
+    },
+    {
+      "provider": "claude",
+      "caseId": "SDK-CASE-053",
+      "storyId": "SDK-US-001",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unverified",
+      "verificationReason": "Claude 将带受支持 MIME 的 HTTP(S) 链接映射为原生 URL media source。 当前缺少已验证并采用的官方录制。"
+    },
+    {
+      "provider": "pi",
+      "caseId": "SDK-CASE-053",
+      "storyId": "SDK-US-001",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unsupported",
+      "verificationReason": "Pi 不支持 ResourceLink 块。"
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-053",
+      "storyId": "SDK-US-001",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unsupported",
+      "verificationReason": "Antigravity 将 ResourceLink 投影为文本，CLI 不自动读取链接正文。"
+    },
+    {
+      "provider": "codex",
+      "caseId": "SDK-CASE-054",
+      "storyId": "SDK-US-002",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unverified",
+      "verificationReason": "Codex 启用 experimentalApi 后支持原生动态工具反向请求。 当前缺少已验证并采用的官方录制。"
+    },
+    {
+      "provider": "claude",
+      "caseId": "SDK-CASE-054",
+      "storyId": "SDK-US-002",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unverified",
+      "verificationReason": "Claude 每次附着通过 SDK 自有 MCP server 路由 Go handler。 当前缺少已验证并采用的官方录制。"
+    },
+    {
+      "provider": "pi",
+      "caseId": "SDK-CASE-054",
+      "storyId": "SDK-US-002",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unsupported",
+      "verificationReason": "Pi 统一层在创建或恢复前拒绝非空 DynamicTools。"
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-054",
+      "storyId": "SDK-US-002",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unsupported",
+      "verificationReason": "Antigravity 统一层在启动前拒绝非空 DynamicTools。"
+    },
+    {
+      "provider": "codex",
+      "caseId": "SDK-CASE-055",
+      "storyId": "SDK-US-002",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unverified",
+      "verificationReason": "Codex 在实验能力边界内应用提问关闭和本地工具限制，保留原生配置约束。 当前缺少已验证并采用的官方录制。"
+    },
+    {
+      "provider": "claude",
+      "caseId": "SDK-CASE-055",
+      "storyId": "SDK-US-002",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unverified",
+      "verificationReason": "Claude 支持提问关闭和原生本地工具限制。 当前缺少已验证并采用的官方录制。"
+    },
+    {
+      "provider": "pi",
+      "caseId": "SDK-CASE-055",
+      "storyId": "SDK-US-002",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unverified",
+      "verificationReason": "Pi 显式开启合成提问扩展，关闭时不挂载；本地工具限制用 --no-tools。 当前缺少已验证并采用的官方录制。"
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-055",
+      "storyId": "SDK-US-002",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unsupported",
+      "verificationReason": "Antigravity 无法保证显式关闭内置提问，也缺少 RestrictLocal 原生映射。"
+    },
+    {
+      "provider": "codex",
+      "caseId": "SDK-CASE-056",
+      "storyId": "SDK-US-007",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unverified",
+      "verificationReason": "Codex 实现 Archiver，并有原生 thread 归档和取消归档接口。 当前缺少已验证并采用的官方录制。"
+    },
+    {
+      "provider": "claude",
+      "caseId": "SDK-CASE-056",
+      "storyId": "SDK-US-007",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unsupported",
+      "verificationReason": "Claude 统一 Session 未实现 Archiver。"
+    },
+    {
+      "provider": "pi",
+      "caseId": "SDK-CASE-056",
+      "storyId": "SDK-US-007",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unsupported",
+      "verificationReason": "Pi 统一 Session 未实现 Archiver。"
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-056",
+      "storyId": "SDK-US-007",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unsupported",
+      "verificationReason": "Antigravity 统一 Session 未实现 Archiver。"
+    },
+    {
+      "provider": "codex",
+      "caseId": "SDK-CASE-057",
+      "storyId": "SDK-US-003",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unverified",
+      "verificationReason": "Codex 映射 fullAccess、manualReview 和 autoReview 到原生策略。 当前缺少已验证并采用的官方录制。"
+    },
+    {
+      "provider": "claude",
+      "caseId": "SDK-CASE-057",
+      "storyId": "SDK-US-003",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unverified",
+      "verificationReason": "Claude 将三档映射到原生权限模式及 Bash 沙箱设置。 当前缺少已验证并采用的官方录制。"
+    },
+    {
+      "provider": "pi",
+      "caseId": "SDK-CASE-057",
+      "storyId": "SDK-US-003",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unverified",
+      "verificationReason": "Pi 只支持 fullAccess，manualReview 和 autoReview 明确返回 unsupported。 当前缺少已验证并采用的官方录制。"
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-057",
+      "storyId": "SDK-US-003",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unverified",
+      "verificationReason": "Antigravity 提供三档映射，autoReview 需要原生 availableModes 包含 auto。 当前缺少已验证并采用的官方录制。"
+    },
+    {
+      "provider": "codex",
+      "caseId": "SDK-CASE-058",
+      "storyId": "SDK-US-006",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unsupported",
+      "verificationReason": "Codex 的共享 app-server 连接不接受非空 ProcessEnv。"
+    },
+    {
+      "provider": "claude",
+      "caseId": "SDK-CASE-058",
+      "storyId": "SDK-US-006",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unverified",
+      "verificationReason": "Claude 按次复制 Core 基底并叠加到独占 CLI 进程。 当前缺少已验证并采用的官方录制。"
+    },
+    {
+      "provider": "pi",
+      "caseId": "SDK-CASE-058",
+      "storyId": "SDK-US-006",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unverified",
+      "verificationReason": "Pi 将 ProcessEnv 叠加到本次原生 RPC 进程。 当前缺少已验证并采用的官方录制。"
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-058",
+      "storyId": "SDK-US-006",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unverified",
+      "verificationReason": "Antigravity 将 ProcessEnv 按附着叠加到独占 agy acp 子进程。 当前缺少已验证并采用的官方录制。"
+    },
+    {
+      "provider": "codex",
+      "caseId": "SDK-CASE-059",
+      "storyId": "SDK-US-006",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unverified",
+      "verificationReason": "Codex 将 ShellEnv 写入 shell_environment_policy.set。 当前缺少已验证并采用的官方录制。"
+    },
+    {
+      "provider": "claude",
+      "caseId": "SDK-CASE-059",
+      "storyId": "SDK-US-006",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unsupported",
+      "verificationReason": "Claude 在原生启动前拒绝非空 ShellEnv。"
+    },
+    {
+      "provider": "pi",
+      "caseId": "SDK-CASE-059",
+      "storyId": "SDK-US-006",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unverified",
+      "verificationReason": "Pi 在 macOS/Linux 本地 bash 和未限制本地工具时通过 Session 扩展应用。 当前缺少已验证并采用的官方录制。"
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-059",
+      "storyId": "SDK-US-006",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unsupported",
+      "verificationReason": "Antigravity 在启动前拒绝非空 ShellEnv。"
+    },
+    {
+      "provider": "codex",
+      "caseId": "SDK-CASE-060",
+      "storyId": "SDK-US-006",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unsupported",
+      "verificationReason": "Codex 拒绝非空 AdditionalDirs。"
+    },
+    {
+      "provider": "claude",
+      "caseId": "SDK-CASE-060",
+      "storyId": "SDK-US-006",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unsupported",
+      "verificationReason": "Claude 拒绝非空 AdditionalDirs。"
+    },
+    {
+      "provider": "pi",
+      "caseId": "SDK-CASE-060",
+      "storyId": "SDK-US-006",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unsupported",
+      "verificationReason": "Pi 拒绝非空 AdditionalDirs。"
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-060",
+      "storyId": "SDK-US-006",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unverified",
+      "verificationReason": "Antigravity 将绝对目录通过 ACP additionalDirectories 提交。 当前缺少已验证并采用的官方录制。"
+    },
+    {
+      "provider": "codex",
+      "caseId": "SDK-CASE-061",
+      "storyId": "SDK-US-006",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unverified",
+      "verificationReason": "Codex 将有效 carrier 写入本次请求 envelope。 当前缺少已验证并采用的官方录制。"
+    },
+    {
+      "provider": "claude",
+      "caseId": "SDK-CASE-061",
+      "storyId": "SDK-US-006",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unverified",
+      "verificationReason": "Claude 写入本次 stream-json 用户帧前的追踪环境。 当前缺少已验证并采用的官方录制。"
+    },
+    {
+      "provider": "pi",
+      "caseId": "SDK-CASE-061",
+      "storyId": "SDK-US-006",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unsupported",
+      "verificationReason": "Pi 的 trace.prompt 为 false，不传播 carrier。"
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-061",
+      "storyId": "SDK-US-006",
+      "requirement": "optional",
+      "adoption": "missing",
+      "verification": "unsupported",
+      "verificationReason": "Antigravity 的 trace.prompt 为 false，不传播 carrier。"
     }
   ],
   "version": 1

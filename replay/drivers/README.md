@@ -91,7 +91,7 @@ command -v agent-sdk-testify-codex
 Codex Rust driver 支持 39 个 Codex case（输入、工具、审批、MCP elicitation、配置、上下文注入、子会话、历史和连接关闭），使用 Rust 1.99.1 与锁定的 `codex-app-server-remote-client` 0.0.0（由 `stdio.patch` 增加子进程管道接入）。严格回放使用与录制匹配的 client，内置 Codex 材料使用 Rust client。
 
 `official record` 通过 `--cmd` 启动原生 Codex；`official verify` 启动公开 mock。
-真实录制时，019 需要 `PATH` 上的 `python3` 运行 Replay 在单次录制 overlay 中安装的合成 MCP gate（Rust driver 在根 Turn 成功终态释放它，离线回放不启动），039、040 同样需要 `python3` 运行原生 MCP 夹具，042 需要 `PATH` 上的 `node` 运行合成 MCP 工具以核对 form 和 URL 的接受、拒绝与取消。
+真实录制时，019 需要 `PATH` 上的 `python3` 运行 Replay 在单次录制 overlay 中安装的合成 MCP gate（Rust driver 在根 Turn 成功终态释放它，离线回放不启动），039、040 同样需要 `python3` 运行原生 MCP 夹具，042 需要 `PATH` 上的 `node` 运行受控 MCP 工具，核对表单的接受、拒绝和取消。旧版 042 的冻结材料仍按原顺序回放表单和 URL 决定。独立 URL 合同见 049。
 
 从临时工作目录可用内置 `SDK-CASE-012`（延迟审批）快速冒烟验证已安装的 Rust driver（Replay 从 `PATH` 选择该入口并保留实际二进制和 SDK 身份）：
 

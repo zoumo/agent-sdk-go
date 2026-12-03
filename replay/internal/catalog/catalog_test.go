@@ -78,3 +78,52 @@ func TestVerifierRejectsOtherMismatchesWithLegacyScope(t *testing.T) {
 		})
 	}
 }
+
+func TestSplitCapabilityCasesPreserveFrozenVerifierPlans(t *testing.T) {
+	for _, tc := range []struct {
+		provider string
+		id       string
+	}{
+		{"codex", "SDK-CASE-004"},
+		{"claude", "SDK-CASE-004"},
+		{"antigravity", "SDK-CASE-004"},
+		{"codex", "SDK-CASE-042"},
+		{"claude", "SDK-CASE-042"},
+	} {
+		t.Run(tc.provider+"/"+tc.id, func(t *testing.T) {
+			material, _, err := builtin.Select(tc.provider, tc.id)
+			require.NoError(t, err)
+			var recorded tool.Object
+			require.NoError(t, json.Unmarshal(material.Plan, &recorded))
+			selection := Selection{Provider: tc.provider, Case: tc.id, Model: tool.Str(recorded["model"])}
+			current, err := Load(data.Scenarios(), selection)
+			require.NoError(t, err)
+			require.ErrorContains(t, CheckVerifierPlan(recorded, current), "recording case differs")
+			frozen, err := ResolveVerifierPlan(data.Scenarios(), selection, recorded)
+			require.NoError(t, err)
+			require.NoError(t, CheckVerifierPlan(recorded, frozen))
+
+			currentParams := tool.Obj(tool.Obj(current["scenario"])["parameters"])
+			frozenParams := tool.Obj(tool.Obj(frozen["scenario"])["parameters"])
+			switch {
+			case tc.id == "SDK-CASE-042":
+				require.Equal(t, "form", currentParams["elicitationMode"])
+				require.NotContains(t, frozenParams, "elicitationMode")
+			case tc.provider == "antigravity":
+				for _, example := range []struct {
+					params tool.Object
+					types  []string
+				}{
+					{currentParams, []string{"image", "text"}},
+					{frozenParams, []string{"image", "resource", "text"}},
+				} {
+					var types []string
+					for _, attachment := range tool.Array(example.params["antigravityPromptAttachments"]) {
+						types = append(types, tool.Str(tool.Obj(attachment)["type"]))
+					}
+					require.Equal(t, example.types, types)
+				}
+			}
+		})
+	}
+}

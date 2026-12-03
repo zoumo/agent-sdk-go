@@ -203,6 +203,85 @@
         "stderrBytes": 0
       },
       "driverProfile": "remote-close"
+    },
+    {
+      "id": "SDK-CASE-056",
+      "storyId": "SDK-US-007",
+      "tier": "capability",
+      "category": "lifecycle",
+      "goal": "验证 Archive 和 Unarchive 的回执及原生归档状态",
+      "required": false,
+      "implementation": "planned",
+      "name": "simulation-056",
+      "execution": {
+        "mode": "planned",
+        "reason": "已有能力合同，尚未实现此用例的官方录制与回放断言。"
+      },
+      "setup": {
+        "files": {}
+      },
+      "inputs": {
+        "input-1": "Reply with only ARCHIVE-SEED. Use no tools."
+      },
+      "steps": [
+        {
+          "op": "core.start"
+        },
+        {
+          "op": "session.open"
+        },
+        {
+          "op": "input.submit",
+          "input": "input-1"
+        },
+        {
+          "op": "event.wait",
+          "event": "execution.result",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "session.archive"
+        },
+        {
+          "op": "history.metadata"
+        },
+        {
+          "op": "session.unarchive"
+        },
+        {
+          "op": "history.metadata"
+        },
+        {
+          "op": "session.close"
+        },
+        {
+          "op": "core.stop"
+        }
+      ],
+      "expect": {
+        "requests": [],
+        "missingEvidence": "untriggered",
+        "scope": "使用同一个 Session 的 Archiver 执行归档与取消归档，分别核对 ActionReceipt 和独立读回的原生归档状态。",
+        "outOfScope": [
+          "从任务完成、会话关闭或空回执推断归档状态",
+          "删除历史"
+        ],
+        "checks": {
+          "archive": "Archive 的接受回执与同一 Session ID 相关联，原生读回表明已归档。",
+          "unarchive": "Unarchive 的接受回执关联同一 Session ID，读回表明已取消归档。"
+        }
+      },
+      "limits": {
+        "inputs": 1,
+        "activitySeconds": 120,
+        "transportSeconds": 30,
+        "protocolBytes": 16777216,
+        "stderrBytes": 1048576
+      },
+      "driverProfile": "archive-roundtrip",
+      "recording": {
+        "preparation": "创建专用临时会话，保存原生 ID 和归档前状态，分别读回每次动作后的状态。清理尝试期间创建的会话资源。"
+      }
     }
   ]
 }

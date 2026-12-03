@@ -339,6 +339,97 @@
       "recording": {
         "preparation": "在同一次录制中生成并保存两轮历史。保留原生历史来源和 Session ID。读取阶段使用同一存储范围，保持零输入。"
       }
+    },
+    {
+      "id": "SDK-CASE-051",
+      "storyId": "SDK-US-008",
+      "tier": "capability",
+      "category": "history",
+      "goal": "验证历史回放完成事件和同一事件流的实时交接",
+      "required": false,
+      "implementation": "planned",
+      "name": "simulation-051",
+      "execution": {
+        "mode": "planned",
+        "reason": "已有能力合同，尚未实现此用例的官方录制与回放断言。"
+      },
+      "setup": {
+        "files": {}
+      },
+      "inputs": {
+        "input-1": "Reply with only REPLAY-CEDAR. Use no tools.",
+        "input-2": "Reply with only LIVE-INDIGO. Use no tools."
+      },
+      "steps": [
+        {
+          "op": "core.start"
+        },
+        {
+          "op": "session.open"
+        },
+        {
+          "op": "input.submit",
+          "input": "input-1"
+        },
+        {
+          "op": "event.wait",
+          "event": "execution.result",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "session.close"
+        },
+        {
+          "op": "session.resume-with-replay"
+        },
+        {
+          "op": "event.wait",
+          "event": "session.replay_completed",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "input.submit",
+          "input": "input-2"
+        },
+        {
+          "op": "event.wait",
+          "event": "execution.result",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "session.close"
+        },
+        {
+          "op": "core.stop"
+        }
+      ],
+      "expect": {
+        "requests": [],
+        "missingEvidence": "untriggered",
+        "scope": "从同一原生会话保存历史，ResumeWithReplay 后先消费历史，再等 session.replay_completed，最后从同一流观察新输入的实时结果。",
+        "outOfScope": [
+          "独立历史查询（043）",
+          "普通恢复（044）",
+          "恢复旧请求的回答权",
+          "跨 provider 统一原生游标格式"
+        ],
+        "checks": {
+          "replay-source": "ReplaySource 标识同一原生会话及可验证的历史范围。旧消息以原生顺序在回放阶段交付。",
+          "completion": "恰好一次 session.replay_completed，包含 provider 原生穷尽证据。完成前不提交新输入。",
+          "live-handoff": "完成后从原消费者句柄收到新输入对应的实时终态，历史和实时内容可区分且无重复。"
+        }
+      },
+      "limits": {
+        "inputs": 2,
+        "activitySeconds": 120,
+        "transportSeconds": 30,
+        "protocolBytes": 16777216,
+        "stderrBytes": 1048576
+      },
+      "driverProfile": "resume-with-replay",
+      "recording": {
+        "preparation": "在一次录制内保存一轮有标记的主会话，关闭后用同一存储范围保留 provider 所需读回证据。将旧历史和新输入使用的标记分开。"
+      }
     }
   ]
 }

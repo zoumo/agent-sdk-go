@@ -75,10 +75,15 @@
                     "core.assert-stopped",
                     "session.open",
                     "session.resume",
+                    "session.resume-with-replay",
+                    "session.archive",
+                    "session.unarchive",
                     "configuration.apply",
                     "input.submit",
                     "context.inject",
                     "event.wait",
+                    "interaction.answer",
+                    "tool.release",
                     "execution.interrupt",
                     "session.close",
                     "history.discover",
@@ -94,7 +99,9 @@
                     "execution.progress",
                     "execution.result",
                     "agent.tool_call",
-                    "agent.tool_result"
+                    "agent.tool_result",
+                    "session.interaction_requested",
+                    "session.replay_completed"
                   ]
                 },
                 "onMissing": {
@@ -138,7 +145,6 @@
                   "parameters": {
                     "type": "object",
                     "properties": {"historyTarget": {"const": "messages"}},
-                    "required": ["historyTarget"],
                     "additionalProperties": false
                   },
                   "outOfScope": {
@@ -292,6 +298,7 @@
                 "type": "string",
                 "pattern": "^[a-f0-9]{32}$"
               },
+              "elicitationMode": {"enum": ["form", "url"]},
               "inputKind": {
                 "enum": [
                   "image",
@@ -396,11 +403,15 @@
         },
         "allOf": [
           {
-            "if": {"properties": {"id": {"pattern": "^SDK-CASE-04[3-7]$"}}},
+            "if": {"properties": {"id": {"pattern": "^SDK-CASE-(04[3-9]|05[0-9]|06[01])$"}}},
             "then": {
               "required": ["recording"],
               "properties": {"expect": {"required": ["checks"]}}
             }
+          },
+          {
+            "if": {"properties": {"id": {"pattern": "^SDK-CASE-(04[89]|05[0-9]|06[01])$"}}},
+            "then": {"properties": {"tier": {"const": "capability"}, "required": {"const": false}}}
           }
         ]
       }

@@ -674,6 +674,328 @@
           "resume": "Reply with only WILLOW_RESUME_045."
         }
       }
+    },
+    {
+      "id": "SDK-CASE-058",
+      "storyId": "SDK-US-006",
+      "tier": "capability",
+      "category": "config",
+      "goal": "验证 ProcessEnv 覆盖及每次附着的进程范围",
+      "required": false,
+      "implementation": "planned",
+      "name": "simulation-058",
+      "execution": {
+        "mode": "planned",
+        "reason": "已有能力合同，尚未实现此用例的官方录制与回放断言。"
+      },
+      "setup": {
+        "files": {}
+      },
+      "inputs": {
+        "input-1": "Read the non-secret fixture marker available to this session using the controlled probe.",
+        "input-2": "Read the marker again using the controlled probe after resuming."
+      },
+      "steps": [
+        {
+          "op": "core.start"
+        },
+        {
+          "op": "session.open"
+        },
+        {
+          "op": "input.submit",
+          "input": "input-1"
+        },
+        {
+          "op": "event.wait",
+          "event": "execution.result",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "session.close"
+        },
+        {
+          "op": "session.resume"
+        },
+        {
+          "op": "input.submit",
+          "input": "input-2"
+        },
+        {
+          "op": "event.wait",
+          "event": "execution.result",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "session.close"
+        },
+        {
+          "op": "core.stop"
+        }
+      ],
+      "expect": {
+        "requests": [],
+        "missingEvidence": "untriggered",
+        "scope": "Open 用显式 ProcessEnv 覆盖已知基底键并增加新键，Resume 提供另一组覆盖。用受控子进程探针观察两次启动环境和基底。",
+        "outOfScope": [
+          "ShellEnv 局部覆盖（059）",
+          "从模型文字或终端工具环境推断 Agent 进程启动环境",
+          "写入真实凭据"
+        ],
+        "checks": {
+          "open-env": "Agent 子进程启动环境有本次覆盖值和新增键，未覆盖的基底键按原生作用域保留。",
+          "resume-env": "恢复后的独立进程观察到本次值，无前一次附着专属值。",
+          "isolation": "宿主和其他会话未继承覆盖。仅采集本用例的非秘密键。"
+        }
+      },
+      "limits": {
+        "inputs": 2,
+        "activitySeconds": 120,
+        "transportSeconds": 30,
+        "protocolBytes": 16777216,
+        "stderrBytes": 1048576
+      },
+      "driverProfile": "process-environment",
+      "recording": {
+        "preparation": "在隔离环境设置基底及两组不重复的非秘密值。使用本次附着的进程启动探针，采集键的白名单和必要的任务结果。"
+      }
+    },
+    {
+      "id": "SDK-CASE-059",
+      "storyId": "SDK-US-006",
+      "tier": "capability",
+      "category": "config",
+      "goal": "验证 ShellEnv 覆盖及其 Shell 作用域",
+      "required": false,
+      "implementation": "planned",
+      "name": "simulation-059",
+      "execution": {
+        "mode": "planned",
+        "reason": "已有能力合同，尚未实现此用例的官方录制与回放断言。"
+      },
+      "setup": {
+        "files": {}
+      },
+      "inputs": {
+        "input-1": "Use the controlled shell tool to print only the fixture key."
+      },
+      "steps": [
+        {
+          "op": "core.start"
+        },
+        {
+          "op": "session.open"
+        },
+        {
+          "op": "input.submit",
+          "input": "input-1"
+        },
+        {
+          "op": "event.wait",
+          "event": "agent.tool_call",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "event.wait",
+          "event": "agent.tool_result",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "event.wait",
+          "event": "execution.result",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "session.close"
+        },
+        {
+          "op": "core.stop"
+        }
+      ],
+      "expect": {
+        "requests": [],
+        "missingEvidence": "untriggered",
+        "scope": "通过 ShellEnv 覆盖非秘密测试键，从实际受控 Shell 调用读回。同时观察 Agent 进程环境和未配置的对照会话。",
+        "outOfScope": [
+          "ProcessEnv 进程覆盖（058）",
+          "读取其他环境变量",
+          "由提交配置推出 Shell 结果"
+        ],
+        "checks": {
+          "shell-value": "相关 Shell 工具实际运行，结果含本次 ShellEnv 的值。",
+          "process-isolation": "Agent 启动进程环境和没有该覆盖的对照会话保持基底值。",
+          "runtime-boundary": "记录平台、Shell 类型及原生工具配置，逐项报告不支持的运行边界。"
+        }
+      },
+      "limits": {
+        "inputs": 1,
+        "activitySeconds": 120,
+        "transportSeconds": 30,
+        "protocolBytes": 16777216,
+        "stderrBytes": 1048576
+      },
+      "driverProfile": "shell-environment",
+      "recording": {
+        "preparation": "准备基底值和独立覆盖值，只允许打印测试键。Pi 使用 macOS/Linux 本地 bash，关闭 RestrictLocal 并核对扩展可用性。对照会话单独准备。"
+      }
+    },
+    {
+      "id": "SDK-CASE-060",
+      "storyId": "SDK-US-006",
+      "tier": "capability",
+      "category": "config",
+      "goal": "通过附加目录读取工作目录之外的夹具内容",
+      "required": false,
+      "implementation": "planned",
+      "name": "simulation-060",
+      "execution": {
+        "mode": "planned",
+        "reason": "已有能力合同，尚未实现此用例的官方录制与回放断言。"
+      },
+      "setup": {
+        "files": {}
+      },
+      "inputs": {
+        "input-1": "Read the marker file in the configured additional directory and report its contents. Use the controlled file tool."
+      },
+      "steps": [
+        {
+          "op": "core.start"
+        },
+        {
+          "op": "session.open"
+        },
+        {
+          "op": "input.submit",
+          "input": "input-1"
+        },
+        {
+          "op": "event.wait",
+          "event": "agent.tool_call",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "event.wait",
+          "event": "agent.tool_result",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "event.wait",
+          "event": "execution.result",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "session.close"
+        },
+        {
+          "op": "core.stop"
+        }
+      ],
+      "expect": {
+        "requests": [],
+        "missingEvidence": "untriggered",
+        "scope": "在独立的 Cwd 外提供绝对 AdditionalDirs，核对原生配置和实际文件读取。用同样的隔离策略运行无附加目录的对照。",
+        "outOfScope": [
+          "任意路径的读取权限",
+          "符号链接绕行",
+          "通过 Prompt 或 MCP 提供文件正文"
+        ],
+        "checks": {
+          "native-directories": "原生会话创建请求携带精确的附加目录，实际 Cwd 保持原值。",
+          "file-content": "实际文件调用读取附加目录的夹具，工具和助手结果均含文件内标记。",
+          "scope-control": "同一隔离策略下，无附加目录的对照会话不能借用本次附着授权。"
+        }
+      },
+      "limits": {
+        "inputs": 1,
+        "activitySeconds": 120,
+        "transportSeconds": 30,
+        "protocolBytes": 16777216,
+        "stderrBytes": 1048576
+      },
+      "driverProfile": "additional-directories",
+      "recording": {
+        "preparation": "创建相互独立的临时工作目录和附加目录，在后者写入随机标记。使用能约束目录范围的原生模式，按各配置独立运行并清理。"
+      }
+    },
+    {
+      "id": "SDK-CASE-061",
+      "storyId": "SDK-US-006",
+      "tier": "capability",
+      "category": "config",
+      "goal": "验证 Prompt 追踪上下文的单次请求传播",
+      "required": false,
+      "implementation": "planned",
+      "name": "simulation-061",
+      "execution": {
+        "mode": "planned",
+        "reason": "已有能力合同，尚未实现此用例的官方录制与回放断言。"
+      },
+      "setup": {
+        "files": {}
+      },
+      "inputs": {
+        "input-1": "Reply with only TRACE-FIRST. Use no tools.",
+        "input-2": "Reply with only TRACE-SECOND. Use no tools."
+      },
+      "steps": [
+        {
+          "op": "core.start"
+        },
+        {
+          "op": "session.open"
+        },
+        {
+          "op": "input.submit",
+          "input": "input-1"
+        },
+        {
+          "op": "event.wait",
+          "event": "execution.result",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "input.submit",
+          "input": "input-2"
+        },
+        {
+          "op": "event.wait",
+          "event": "execution.result",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "session.close"
+        },
+        {
+          "op": "core.stop"
+        }
+      ],
+      "expect": {
+        "requests": [],
+        "missingEvidence": "untriggered",
+        "scope": "通过 WithTraceContext 给首个 StartOrSteer 提供有效 W3C carrier。第二次提交省略 carrier，核对原生边界与业务结果。",
+        "outOfScope": [
+          "分布式链路采集成功及跨进程持久化",
+          "把 carrier 放进提示词、事件或会话元数据",
+          "从回执推断载体已传播"
+        ],
+        "checks": {
+          "carrier-propagated": "首个原生请求入口观察到本次 traceparent 和可选 tracestate，匹配原始 carrier。",
+          "request-scope": "第二次本次无 carrier 的提交不携带前一次值；两次均观察到业务结果。",
+          "invalid-carrier": "单独尝试无效 carrier，报告不传播且业务提交仍可完成。"
+        }
+      },
+      "limits": {
+        "inputs": 2,
+        "activitySeconds": 120,
+        "transportSeconds": 30,
+        "protocolBytes": 16777216,
+        "stderrBytes": 1048576
+      },
+      "driverProfile": "prompt-trace-context",
+      "recording": {
+        "preparation": "使用合法非秘密测试 trace ID，采集 Codex 请求 envelope 或 Claude 提交当次的追踪环境。以无 carrier 的后续请求和无效 carrier 的独立尝试作为对照。"
+      }
     }
   ]
 }

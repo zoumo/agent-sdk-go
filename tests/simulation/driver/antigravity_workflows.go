@@ -44,13 +44,13 @@ func antigravityInput(text string) agent.Input {
 	return agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: text}}}}
 }
 
-func (w antigravityWorkflow) submit(ctx context.Context, index int) (agent.InputReceipt, error) {
+func (w antigravityWorkflow) submit(ctx context.Context, index int) error {
 	receipt, err := w.session.StartOrSteer(ctx, antigravityInput(w.prompts[index]))
 	if err == nil && (receipt.Submission == "" || receipt.Result != agent.InputAppliedBestEffort ||
 		receipt.Acceptance.Sent == nil || !*receipt.Acceptance.Sent) {
 		err = errors.New("antigravity: did not confirm the prompt write")
 	}
-	return receipt, err
+	return err
 }
 
 func (w antigravityWorkflow) next(ctx context.Context) (agent.Event, error) {
@@ -114,7 +114,7 @@ func antigravityFiles(ctx context.Context, w antigravityWorkflow) error {
 	}
 	readPath := filepath.Join(w.project, "read-marker.txt")
 	writePath := filepath.Join(w.project, "written-marker.txt")
-	if _, err := w.submit(ctx, 0); err != nil {
+	if err := w.submit(ctx, 0); err != nil {
 		return err
 	}
 	log := json.NewEncoder(w.out)

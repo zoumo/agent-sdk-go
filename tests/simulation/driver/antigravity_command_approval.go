@@ -21,7 +21,7 @@ func antigravityDenyCommand(ctx context.Context, w antigravityWorkflow) error {
 }
 
 func antigravityCommandTurn(ctx context.Context, w antigravityWorkflow, decision agent.PermissionOptionKind, target string) error {
-	if _, err := w.submit(ctx, 0); err != nil {
+	if err := w.submit(ctx, 0); err != nil {
 		return err
 	}
 	var answer strings.Builder

@@ -48,7 +48,7 @@ func antigravityOfficialAssertions(selected catalog.BehaviorSelection, report to
 
 func antigravityReportValue(report tool.Object, path string) any {
 	var value any = report
-	for _, part := range strings.Split(path, "/") {
+	for part := range strings.SplitSeq(path, "/") {
 		if index, err := strconv.Atoi(part); err == nil {
 			items := tool.Array(value)
 			if index < 0 || index >= len(items) {

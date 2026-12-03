@@ -119,8 +119,10 @@ func (a *antigravityFileApproval) complete(root string, out io.Writer) error {
 		}
 	}
 	return json.NewEncoder(out).Encode(map[string]any{
-		"fileApproval": map[string]any{"requestId": requestID, "toolCallId": a.callID,
-			"optionId": a.optionID, "target": a.target, "allowed": a.allow},
+		"fileApproval": map[string]any{
+			"requestId": requestID, "toolCallId": a.callID,
+			"optionId": a.optionID, "target": a.target, "allowed": a.allow,
+		},
 	})
 }
 

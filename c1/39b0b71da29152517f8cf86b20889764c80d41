@@ -1,0 +1,29 @@
+replay/data/builtin/manifest.json
+  s_aefd4fba4e58a3::t_0b25a1c1aa6103 15,17,7016,7127,7235,7343,7451,7569,7683,7796,7909,8022,8135,8247,8365,8480,8599,8722,8853,8979,9114,9223,9337,9449,9559,9670,9792,9906,10041,10147,10254,10373,10518,10692,10810,10921,11032,11137,11262,11386,11510,11623
+replay/internal/catalog/behavior_claude.go
+  s_aefd4fba4e58a3::t_0b25a1c1aa6103 3,28-30
+replay/internal/catalog/behavior_claude_test.go
+  s_aefd4fba4e58a3::t_0b25a1c1aa6103 39-63
+replay/data/scenarios/bindings/claude.json
+  s_aefd4fba4e58a3::t_0b25a1c1aa6103 410-416,430-436,451-457,472-478,492-498
+replay/internal/catalog/behavior.go
+  s_aefd4fba4e58a3::t_0b25a1c1aa6103 305
+replay/data/scenarios/bindings.schema.json
+  s_aefd4fba4e58a3::t_0b25a1c1aa6103 106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c139b0b71da29152517f8cf86b20889764c80d41",
+  "prompts": {},
+  "sessions": {
+    "s_aefd4fba4e58a3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23b6f-5243-7df2-ac35-530eaac6e0fd",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

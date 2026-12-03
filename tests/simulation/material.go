@@ -70,19 +70,20 @@ type officialOrigin struct {
 }
 
 type materialPackage struct {
-	Root         string
-	Material     materialDescriptor
-	Manifest     materialManifest
-	Plan         materialPlan
-	PlanBytes    []byte
-	ManifestRaw  []byte
-	Raw          []byte
-	Report       []byte
-	ReportSource string
-	ReportSHA256 string
-	SourcePlan   []byte
-	Origin       *officialOrigin
-	SavedHistory map[string]string
+	DescriptorSHA256 string
+	Root             string
+	Material         materialDescriptor
+	Manifest         materialManifest
+	Plan             materialPlan
+	PlanBytes        []byte
+	ManifestRaw      []byte
+	Raw              []byte
+	Report           []byte
+	ReportSource     string
+	ReportSHA256     string
+	SourcePlan       []byte
+	Origin           *officialOrigin
+	SavedHistory     map[string]string
 }
 
 type syntheticEnvelope struct {
@@ -174,7 +175,7 @@ func validateExport(root string, session *preparedSession) (pkg *materialPackage
 	if err != nil && !descriptorMissing {
 		return nil, fmt.Errorf("exported material descriptor: %w", err)
 	}
-	pkg = &materialPackage{Root: root}
+	pkg = &materialPackage{Root: root, DescriptorSHA256: inventory["material.json"]}
 	if descriptorMissing {
 		if session.Fixture.Current == nil {
 			return nil, errors.New("descriptorless export has no prepared material identity")

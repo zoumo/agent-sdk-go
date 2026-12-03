@@ -17,6 +17,7 @@ type antigravityContentAndForms struct {
 		QuestionCount          int                  `json:"questionCount"`
 		Effort                 string
 		TargetEffort           string
+		MarkerContent          string
 		AdditionalSystemPrompt struct {
 			Open   string
 			Resume string

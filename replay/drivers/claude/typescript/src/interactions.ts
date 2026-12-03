@@ -81,7 +81,9 @@ function expectedFixtureInput(plan: JsonObject, runtime: DriverRuntime, tool: st
     }
     const file = tool === 'Read' ? 'numbers.txt' : profile === 'fixture-tools'
         ? 'summary.txt' : decision === 'deny' ? 'denied.txt' : 'approved.txt';
-    const expectedContent = file === 'summary.txt' ? 'total=18' : file === 'denied.txt' ? 'denied' : 'SYNTHETIC_APPROVED';
+    const exactFileResult = fields(plan.behavior).case === 'tools.use-file-tool';
+    const expectedContent = file === 'summary.txt' ? (exactFileResult ? 'total=18\n' : 'total=18')
+        : file === 'denied.txt' ? 'denied' : 'SYNTHETIC_APPROVED';
     const path = values.file_path;
     const workspace = realpathSync(runtime.workspace);
     const allowedPaths = [join(runtime.workspace, file), join(workspace, file)];
@@ -492,6 +494,14 @@ export async function runInteraction(plan: JsonObject, runtime: DriverRuntime, r
         const evidence = checkPermission(frames, decision, terminal);
         receipts.push({ 'tool-decision': { name: decision.tool, toolUseId: decision.toolUseId, behavior: decision.behavior,
             requestId: evidence.request.wire.request_id, result: evidence.result.block } });
+        if (profile === 'fixture-tools' && fields(plan.behavior).case === 'tools.use-file-tool' && decision.tool === 'Write') {
+            const write = fields(evidence.result.frame.wire.tool_use_result);
+            if (write.type !== 'create' || write.content !== 'total=18\n'
+                || write.filePath !== decision.input.file_path) {
+                throw new Untriggered('Claude did not write the exact recorded fixture output');
+            }
+            receipts.push({ 'fixture-file-result': { content: write.content, toolUseId: decision.toolUseId } });
+        }
         if (held) {
             checkHeld(frames, evidence.request, evidence.answer, flow.sessionId, held.event, held.previous, held.target);
         }

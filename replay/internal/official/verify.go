@@ -109,7 +109,7 @@ func Verify(ctx context.Context, o VerifyOptions) (runErr error) {
 	if err := tool.ReadJSON(filepath.Join(material.Path, "plan.json"), &plan); err != nil {
 		return err
 	}
-	selected, err := verifyBehavior(fixture, plan)
+	selected, err := verifyBehavior(fixture, plan, materialHash)
 	if err != nil {
 		return err
 	}
@@ -241,7 +241,7 @@ func Verify(ctx context.Context, o VerifyOptions) (runErr error) {
 			inspectErr = errors.Join(inspectErr, activity.RestoreMockRoute())
 			if errors.Join(priorErr, inspectErr) == nil && len(refs) > 0 {
 				executionID := tool.Str(refs[0]["executionId"])
-				assertions, err := codexBehaviorAssertions(selected, report, executionID)
+				assertions, err := officialBehaviorAssertions(selected, report, executionID)
 				if len(assertions) > 0 {
 					evidence["behaviorAssertions"] = assertions
 				}

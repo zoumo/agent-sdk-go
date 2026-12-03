@@ -112,7 +112,8 @@ func runAdmissionResume(
 		return err
 	}
 	return out.Encode(map[string]string{
-		"kind": "ordinary-resume", "connection": "probe", "sessionId": opened.sessionID, "submissionId": receipt.Submission,
+		"kind": "ordinary-resume", "connection": "probe", "sessionId": opened.sessionID,
+		"submissionId": receipt.Submission, "instruction": peer.AppendInstruction, "result": phase.wantResults[0],
 	})
 }
 

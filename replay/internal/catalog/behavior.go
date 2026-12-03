@@ -301,6 +301,9 @@ func bindExecution(
 		if material, exists := materials[provider][old.ID]; exists {
 			effective.BaselineMaterial = &material
 		}
+		if provider == "claude" {
+			effective.PublicPath = claudeBehaviorPath(old.ID, slices.Clone(run.PublicPath))
+		}
 		run.Bindings[provider] = effective
 	}
 	return nil

@@ -123,6 +123,14 @@ func AcceptAdmission(ctx context.Context, mock *mocktest.Session, root string, p
 	if err != nil {
 		return fmt.Errorf("claude: %s main: %w", plan.DriverProfile, err)
 	}
+	if plan.DriverProfile == "additional-system-prompt" {
+		if err := out.Encode(map[string]any{
+			"kind": "open-instruction", "connection": "main", "sessionId": opened.sessionID,
+			"instruction": main.options.AppendSystemPrompt, "result": opened.replies[0],
+		}); err != nil {
+			return err
+		}
+	}
 	if plan.DriverProfile == "main-history-read" {
 		return checkAdmissionHistory(ctx, root, opened, main.prompts, out)
 	}
@@ -378,7 +386,9 @@ func checkAdmissionHistory(ctx context.Context, root string, result admissionPha
 	if index != 2*len(prompts) {
 		return errors.New("claude: saved history omits one of the two selected turns")
 	}
-	return out.Encode(map[string]any{"kind": "ordered-main-history", "sessionId": result.sessionID, "messages": index})
+	return out.Encode(map[string]any{
+		"kind": "ordered-main-history", "sessionId": result.sessionID, "messages": index, "readInputs": 0,
+	})
 }
 
 func admissionText(content types.Content) string {

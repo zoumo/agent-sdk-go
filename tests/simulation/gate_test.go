@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/zoumo/agent-sdk-go/replay"
 )
 
 var (
@@ -45,11 +47,19 @@ func runSimulationTest(t *testing.T, gateMode bool) (string, error) {
 
 func TestSimulationGate(t *testing.T) {
 	output, err := runSimulationTest(t, true)
-	var report coverage
-	require.NoError(t, readJSON(filepath.Join(output, "coverage.json"), &report), "gate error: %v", err)
-	t.Logf("Admission: %d/%d passed, %d blocked", report.Admission.Passed, report.Matrix.AdmissionSlots, len(report.Admission.Blockers))
+	snapshot, catalogErr := replay.BehaviorCatalog()
+	require.NoError(t, catalogErr)
+	tool, identityErr := discoverTool()
+	require.NoError(t, identityErr)
+	expected := newReportContract(snapshot, tool.ModuleRevision, scopeFullMatrix)
+	slots, slotErr := acceptanceSlots(snapshot)
+	require.NoError(t, slotErr)
+	report, reportErr := readCoverageReport(filepath.Join(output, "coverage.json"), expected, slots)
+	require.NoError(t, reportErr, "gate error: %v", err)
+	t.Logf("Admission: %d/%d passed, %d assertion blockers", report.Admission.Passed, report.Matrix.AdmissionSlots, len(report.Admission.Blockers))
 	t.Logf("Capabilities: %v", report.CapabilityCounts)
 	require.NoError(t, err)
+	require.Equal(t, "passed", report.Admission.Status)
 	require.Empty(t, report.Admission.Blockers)
 }
 

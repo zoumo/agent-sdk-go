@@ -33,7 +33,7 @@ func PlanBehavior(plan tool.Object) (*BehaviorIdentity, error) {
 
 // CheckBehaviorMaterial binds the selected contract to immutable plan bytes.
 // A legacy candidate can serve a unique successor with the current driver
-// contract. Split and superseded plans require behavior-scoped capture evidence.
+// contract. A provider may also replay an explicitly supported full split flow.
 func CheckBehaviorMaterial(scenarios fs.FS, selected BehaviorSelection, plan tool.Object) error {
 	if plan["caseId"] != selected.LegacyCase || plan["provider"] != selected.Provider {
 		return fmt.Errorf("material does not match %s/%s (%s)", selected.Provider, selected.BehaviorRef, selected.LegacyCase)
@@ -45,11 +45,18 @@ func CheckBehaviorMaterial(scenarios fs.FS, selected BehaviorSelection, plan too
 	if frozen != nil && *frozen != selected.BehaviorIdentity && !codexSharedBehaviorCapture(selected, *frozen) {
 		return fmt.Errorf("material behavior differs from selected %s/%s", selected.Provider, selected.BehaviorRef)
 	}
+	selection := Selection{Provider: selected.Provider, Case: selected.LegacyCase, Model: tool.Str(plan["model"])}
+	if frozen == nil && antigravityCompleteHistoricalFlow(selected) {
+		if _, err := ResolveVerifierPlan(scenarios, selection, plan); err != nil {
+			return fmt.Errorf("%w: %s: %w", ErrHistoricalBehaviorMaterial, selected.BehaviorRef, err)
+		}
+		return nil
+	}
 	if frozen == nil && selected.LegacySplit && !codexFrozenSplitCandidate(selected, plan) {
 		return fmt.Errorf("%w: %s/%s shares %s with other behaviors", ErrHistoricalBehaviorMaterial,
 			selected.Provider, selected.BehaviorRef, selected.LegacyCase)
 	}
-	bound, err := Load(scenarios, Selection{Provider: selected.Provider, Case: selected.LegacyCase, Model: tool.Str(plan["model"])})
+	bound, err := Load(scenarios, selection)
 	if err != nil {
 		return err
 	}
@@ -57,7 +64,7 @@ func CheckBehaviorMaterial(scenarios fs.FS, selected BehaviorSelection, plan too
 		if frozen == nil && selected.Provider == "codex" && selected.Case == "conversation.append-during-execution" {
 			// The earlier plan also sends the whole second input. Its public
 			// SDK verifier additionally consumes the native reply.
-			_, legacyErr := ResolveVerifierPlan(scenarios, Selection{Provider: selected.Provider, Case: selected.LegacyCase, Model: tool.Str(plan["model"])}, plan)
+			_, legacyErr := ResolveVerifierPlan(scenarios, selection, plan)
 			if legacyErr == nil {
 				return nil
 			}
@@ -68,4 +75,26 @@ func CheckBehaviorMaterial(scenarios fs.FS, selected BehaviorSelection, plan too
 		return err
 	}
 	return nil
+}
+
+// CheckBehaviorCandidate also permits a provider's audited, adopted baseline
+// material. The descriptor binds every original byte, including secondary
+// connections. The selected behavior still needs independent current evidence.
+func CheckBehaviorCandidate(scenarios fs.FS, selected BehaviorSelection, plan tool.Object, descriptorSHA256 string) error {
+	err := CheckBehaviorMaterial(scenarios, selected, plan)
+	if err == nil {
+		return nil
+	}
+	frozen, identityErr := PlanBehavior(plan)
+	if identityErr != nil {
+		return err
+	}
+	if !reuseClaudeBaseline(selected, frozen, descriptorSHA256) ||
+		(frozen == nil && !errors.Is(err, ErrHistoricalBehaviorMaterial)) {
+		return err
+	}
+	_, err = ResolveVerifierPlan(scenarios, Selection{
+		Provider: selected.Provider, Case: selected.LegacyCase, Model: tool.Str(plan["model"]),
+	}, plan)
+	return err
 }

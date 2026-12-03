@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "83befc8869132fb4a556c2f3c333cc48ad02f649",
+  "sourceRevision": "8ad1725541a69f3ca7492ffb74b8197d286c4a23",
   "scope": "local technical candidates; public release not authorized",
   "indexSHA256": "099d7f06652c2001db2f42b848fad6b960f5da69f16001efc275a4543d69573f",
   "catalog": {
@@ -16,7 +16,7 @@
     "bindings/antigravity.json": "7ead790a8e4fab787c4fd3bd981ae7afe1aa779989f718cbfce0857cd3a8cc59",
     "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf",
     "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36",
-    "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa",
+    "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4",
     "index.json": "b37c77de991ac96c93fa8bcda5a823eae8d735f14a7b30716aed2c674c7ff698",
     "index.schema.json": "50dbe38d89a79bbd6e72cee235a3afec4c7720b4783cb374fa96f8b2463916af",
     "scenario.schema.json": "18db68e83454d924a57fc3762f3e19b0935c55c1abf97a46bd4238f7fd1ebce6"
@@ -16652,7 +16652,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
-        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
+        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -16758,7 +16758,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
-        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
+        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -16862,7 +16862,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
-        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
+        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -16966,7 +16966,7 @@
       },
       "contracts": {
         "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
+        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -17079,7 +17079,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
-        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
+        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -17204,7 +17204,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
-        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
+        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -17329,7 +17329,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
-        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
+        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -17453,7 +17453,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
-        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
+        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -17577,7 +17577,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
-        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
+        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -17707,7 +17707,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
-        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
+        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -17834,7 +17834,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
+        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -17939,7 +17939,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
+        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -18049,7 +18049,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
+        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -18157,7 +18157,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
+        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -18263,7 +18263,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
+        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -18376,7 +18376,7 @@
       },
       "contracts": {
         "SDK-US-007.json": "064efd942815951fddffbd8f6fde376e6e38c8a1d93a6073dd0806db28f54d7f",
-        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
+        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -18478,7 +18478,7 @@
       },
       "contracts": {
         "SDK-US-007.json": "064efd942815951fddffbd8f6fde376e6e38c8a1d93a6073dd0806db28f54d7f",
-        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
+        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -18586,7 +18586,7 @@
       },
       "contracts": {
         "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
-        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
+        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -18690,7 +18690,7 @@
       },
       "contracts": {
         "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
-        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
+        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -18796,7 +18796,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
-        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
+        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -18919,7 +18919,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
-        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
+        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -19042,7 +19042,7 @@
       },
       "contracts": {
         "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
-        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
+        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -19162,7 +19162,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
-        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
+        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -19281,7 +19281,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
+        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -19402,7 +19402,7 @@
       },
       "contracts": {
         "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
+        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -19533,7 +19533,7 @@
       },
       "contracts": {
         "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
+        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
       },
       "officialSDK": {
         "client": "native-stdio",

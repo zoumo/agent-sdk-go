@@ -1,0 +1,63 @@
+tests/simulation/behavior_pi.go
+  s_44b1b73ce43ae8::t_7aa42ad30ec82e 5,7,33,36-38,49
+  s_44b1b73ce43ae8::t_09e0c18e3f1999 1-4,6,8-32,34-35,39-48,50-52
+tests/simulation/behavior_pi_test.go
+  s_44b1b73ce43ae8::t_7aa42ad30ec82e 1-37
+tests/simulation/driver/pi_admission_tools.go
+  s_44b1b73ce43ae8::t_639b35d3a3f030 11,43-51,61-65,68,181-196
+  s_44b1b73ce43ae8::t_0c5444d06007ea 197-198
+replay/internal/official/verify.go
+  s_44b1b73ce43ae8::t_91452ec80bfe9a 112-114
+tests/simulation/driver/request.go
+  s_44b1b73ce43ae8::t_21e435c7e342ad 89
+replay/internal/lifecycle/prepare.go
+  s_44b1b73ce43ae8::t_91452ec80bfe9a 192-195
+agent/pi/tests/simulation/extension_interaction.go
+  s_44b1b73ce43ae8::t_639b35d3a3f030 48-56
+internal/testsupport/pi/behavior/assertions.go
+  s_44b1b73ce43ae8::t_09e0c18e3f1999 1-8,11-17
+  s_44b1b73ce43ae8::t_639b35d3a3f030 9-10
+replay/internal/catalog/behavior_pi_test.go
+  s_44b1b73ce43ae8::t_7aa42ad30ec82e 1-32
+client/pi/tests/simulation/base.go
+  s_44b1b73ce43ae8::t_b6514c53f4e6da 16,40,60-113,115,117,121,124,127,130,133-134,136,160-167,207-209,260-273,301
+client/pi/tests/simulation/continuation.go
+  s_44b1b73ce43ae8::t_09e0c18e3f1999 16,55-56,59-61,73,117-118
+replay/internal/catalog/behavior_plan.go
+  s_44b1b73ce43ae8::t_91452ec80bfe9a 38-43,54-56
+  s_44b1b73ce43ae8::t_7e99e3652feac1 57
+replay/internal/official/behavior.go
+  s_44b1b73ce43ae8::t_91452ec80bfe9a 13,38
+tests/simulation/behavior.go
+  s_44b1b73ce43ae8::t_09e0c18e3f1999 43,45-48
+  s_44b1b73ce43ae8::t_c942c3b2cb500d 15-20,42,44
+replay/internal/catalog/behavior_pi.go
+  s_44b1b73ce43ae8::t_91452ec80bfe9a 1-23
+tests/simulation/driver/pi_admission.go
+  s_44b1b73ce43ae8::t_639b35d3a3f030 37
+  s_44b1b73ce43ae8::t_21e435c7e342ad 19-21,27,89,95-100,171-173,208-210,215,260-262,266-269,279-281,362-373,389-391,400,402,404-408,521-532,534-541
+replay/internal/lifecycle/material.go
+  s_44b1b73ce43ae8::t_91452ec80bfe9a 44-46,67,76
+agent/pi/tests/simulation/behavior.go
+  s_44b1b73ce43ae8::t_639b35d3a3f030 1-37
+client/pi/tests/simulation/behavior.go
+  s_44b1b73ce43ae8::t_b6514c53f4e6da 1-37
+replay/internal/lifecycle/artifact.go
+  s_44b1b73ce43ae8::t_0bfb0c3fdfae9e 76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "62ddf3721100a2c9cbbea79586ece7aab1bbc577",
+  "prompts": {},
+  "sessions": {
+    "s_44b1b73ce43ae8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23b6f-5ec9-7bb3-838b-b26d6d938cfc",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

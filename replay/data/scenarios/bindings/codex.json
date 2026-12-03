@@ -734,6 +734,15 @@
       "recordingConnections": [
         "main"
       ]
+    },
+    "SDK-CASE-062": {
+      "files": {},
+      "requests": {
+        "approval.answer": "approval_answer"
+      },
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null
     }
   }
 }

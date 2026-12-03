@@ -105,6 +105,7 @@ type Admission struct {
 }
 
 type BehaviorSnapshot struct {
+	previousAdmissionSHA256        string
 	CatalogSHA256                  string     `json:"-"`
 	BaselineMaterialManifestSHA256 string     `json:"-"`
 	SchemaVersion                  int        `json:"schemaVersion"`
@@ -115,6 +116,8 @@ type BehaviorSnapshot struct {
 	Cases                          []Behavior `json:"cases"`
 	Admission                      Admission  `json:"-"`
 }
+
+const AdmissionFile = "admission-v1.1.json"
 
 type admissionManifest struct {
 	SchemaVersion   int    `json:"schemaVersion"`
@@ -160,6 +163,14 @@ func ReadBehaviors(source, frozen fs.FS, providers []string, materials []Behavio
 	snapshot.Admission, err = readAdmission(source, snapshot.ContractVersion, executions, baseline, providers)
 	if err != nil {
 		return nil, err
+	}
+	var previous admissionManifest
+	snapshot.previousAdmissionSHA256, err = readBehaviorJSON(source, "admission-v1.json", &previous)
+	if err != nil {
+		return nil, err
+	}
+	if previous.SchemaVersion != 1 || previous.Version != "1.0.0" || previous.ContractVersion != snapshot.ContractVersion {
+		return nil, errors.New("invalid historical admission manifest")
 	}
 	return &snapshot, nil
 }
@@ -348,12 +359,12 @@ func readAdmission(
 	source fs.FS, version string, executions map[BehaviorRef]string, baseline map[string]frozenCase, providers []string,
 ) (Admission, error) {
 	var manifest admissionManifest
-	digest, err := readBehaviorJSON(source, "admission-v1.json", &manifest)
+	digest, err := readBehaviorJSON(source, AdmissionFile, &manifest)
 	if err != nil {
 		return Admission{}, err
 	}
-	if manifest.SchemaVersion != 1 || manifest.Version != "1.0.0" || manifest.ContractVersion != version {
-		return Admission{}, errors.New("invalid v1 admission version or incompatible behavior contract")
+	if manifest.SchemaVersion != 1 || manifest.Version != "1.1.0" || manifest.ContractVersion != version {
+		return Admission{}, errors.New("invalid admission version or incompatible behavior contract")
 	}
 	result := Admission{Version: manifest.Version, ContractVersion: manifest.ContractVersion, SHA256: digest}
 	expected := map[AdmissionItem]bool{}
@@ -364,6 +375,8 @@ func readAdmission(
 			}
 		}
 	}
+	delete(expected, AdmissionItem{Provider: "codex", BehaviorRef: BehaviorRef{Case: "decision.deny-command"}})
+	expected[AdmissionItem{Provider: "codex", BehaviorRef: BehaviorRef{Case: "decision.cancel-command"}}] = true
 	seen := map[AdmissionItem]bool{}
 	for _, group := range manifest.Requirements {
 		if len(group.Providers) == 0 || len(group.Items) == 0 {

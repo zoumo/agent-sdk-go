@@ -12,7 +12,7 @@ import (
 func TestBehaviorCatalog(t *testing.T) {
 	snapshot, err := replay.BehaviorCatalog()
 	require.NoError(t, err)
-	assert.Len(t, snapshot.Cases, 61)
+	assert.Len(t, snapshot.Cases, 62)
 	assert.Len(t, snapshot.Goals, 7)
 	require.Len(t, snapshot.Journeys, 1)
 	assert.Equal(t, []replay.BehaviorRef{
@@ -55,8 +55,8 @@ func TestBehaviorCatalog(t *testing.T) {
 			}
 		}
 	}
-	assert.Len(t, legacy, 61)
-	assert.Len(t, cases, 75)
+	assert.Len(t, legacy, 62)
+	assert.Len(t, cases, 76)
 	for id, keys := range map[string][]replay.BehaviorRef{
 		"SDK-CASE-027": {{Case: "config.select-effort-at-open"}, {Case: "config.switch-effort-between-turns"}},
 		"SDK-CASE-031": {{Case: "session.close-and-release"}, {Case: "session.stop-core"}},

@@ -869,6 +869,12 @@
         "mode": "unsupported",
         "reason": "ACP 审批路径不提供本 case 要求的额外沙箱权限申请和授予范围。"
       }
+    },
+    "SDK-CASE-062": {
+      "execution": {
+        "mode": "unsupported",
+        "reason": "本场景要求 Codex 原生普通命令审批取消及轮次中断。"
+      }
     }
   }
 }

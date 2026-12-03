@@ -22,7 +22,9 @@ sources:
 
 四个 provider 各自提供有效的路径、支持状态、原因和原生连接。provider 的补充检查验证原生差异。缺少公开路径或证据时按实际状态记录。四个 provider 使用同一组业务断言。
 
-发布准入由独立清单 `replay/data/behavior/admission-v1.json` 定义。首版对每个 provider 展开 21 个执行项。录制切片 027、031、045 各拆为两个独立行为，046 和 047 对应一个行为的两个必选传输变体。每个切片的通过结论必须来自对应的独立断言。一次完整执行可以提供多个结论，前提是每个行为仍可独立执行，且所有结论都关联到本次执行中各自的证据。
+发布准入使用 `replay/data/behavior/admission-v1.1.json`，每个 provider 有 21 个执行项。Codex 的命令审批执行项是 `decision.cancel-command`。原生列表须明确提供取消，答案关联原请求，命令不执行，原轮中断，同一会话的新轮成功结束。Claude、Pi 和 Antigravity 继续执行 `decision.deny-command`。首版清单 `admission-v1.json` 保留历史准入身份。
+
+录制切片 027、031、045 各拆为两个独立行为，046 和 047 对应一个行为的两个必选传输变体。每个切片的通过结论必须来自对应的独立断言。一次完整执行可以提供多个结论，前提是每个行为仍可独立执行，且所有结论都关联到本次执行中各自的证据。
 
 验收记录绑定合同版本、准入清单版本及摘要、SDK 提交、provider、行为键、变体、材料身份和各断言的执行证据。准入通过要求合格材料、公共 SDK 业务断言、严格匹配与完整消费、EOF 和清理全部通过。缺失、失败和跳过均阻止对应准入。官方材料采用与当前 Go SDK 运行结论各自保留来源。只有相同清单和 SDK 提交的通过记录可支持当前发布。
 
@@ -194,7 +196,7 @@ User story 表达完整使用目标，使用 `SDK-US-NNN`；验证 case 表达�
 
 ## 验证 case
 
-Replay 场景目录 `replay/data/scenarios` 定义 61 个 case。`tier=admission` 标记 18 个准入 case，`tier=capability` 标记 43 个能力 case。`048`～`061` 均为能力 case。
+旧场景定义 61 个 case，其中 18 个带旧准入层级，43 个带旧能力层级。命令取消新增 `SDK-CASE-062` 作为 Codex 的独立场景。当前发布要求由行为准入清单确定。
 每个 case 的 `category` 取八类之一，可以是 `prompt`、`config`、`tools`、`approval`、`elicitation`、`subagent`、`history` 或 `lifecycle`。
 用目录内的 `index.json` 找到对应的 story 文件，再按 case ID 查找。
 

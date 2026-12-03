@@ -205,6 +205,8 @@ func readCodexBehaviorAssertions(selected replay.BehaviorSelection, run runResul
 		facts.observeFileTool(thread, first, observe)
 	case "decision.deny-file-write", "decision.allow-file-write", "decision.allow-command", "decision.deny-command":
 		facts.observeApproval(selected.Case, thread, start, first, observe)
+	case "decision.cancel-command":
+		facts.observeCommandCancellation(thread, start, plan.Prompts, observe)
 	case "config.select-model-at-open":
 		if plan.Model != "" && start.params["model"] == plan.Model {
 			observe("request", start)

@@ -284,6 +284,9 @@ func Record(ctx context.Context, o RecordOptions) (runErr error) {
 		ReportFile: "report.json",
 		Inspect: func(outcome, report tool.Object, _ error) error {
 			inspectErr := validateBusinessEvidence(fixture.AgentType, plan, bound, outcome, report)
+			if fixture.AgentType == "codex" && plan["caseId"] == "SDK-CASE-062" && report["commandMarkerAbsent"] != true {
+				inspectErr = errors.Join(inspectErr, errors.New("recording lacks the cancelled command's filesystem check"))
+			}
 			refs, refErr := officialRecordReferences(o.FixtureDir, fixture, root, ids)
 			inspectErr = errors.Join(inspectErr, refErr)
 			if refErr == nil && len(refs) > 0 {

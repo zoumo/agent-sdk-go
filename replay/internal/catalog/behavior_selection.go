@@ -20,6 +20,7 @@ type BehaviorIdentity struct {
 
 // BehaviorSelection carries the effective contract, binding and requirements.
 type BehaviorSelection struct {
+	previousAdmissionSHA256 string
 	BehaviorIdentity
 	Title            string            `json:"title"`
 	Goal             Goal              `json:"goal"`
@@ -29,6 +30,20 @@ type BehaviorSelection struct {
 	ProviderChecks   []string          `json:"providerChecks,omitempty"`
 	Binding          BehaviorBinding   `json:"binding"`
 	LegacySplit      bool              `json:"legacySplit"`
+}
+
+// MatchesRecordedBehavior accepts this behavior's frozen identity from the
+// current or previous admission manifest. The admission requirement for the
+// current run is still evaluated against the current selection.
+func (s BehaviorSelection) MatchesRecordedBehavior(recorded BehaviorIdentity) bool {
+	if recorded == s.BehaviorIdentity {
+		return true
+	}
+	if s.Case == "decision.cancel-command" || s.previousAdmissionSHA256 == "" || recorded.AdmissionSHA256 != s.previousAdmissionSHA256 {
+		return false
+	}
+	recorded.AdmissionSHA256 = s.AdmissionSHA256
+	return recorded == s.BehaviorIdentity
 }
 
 func (s *BehaviorSnapshot) Resolve(provider, selector, variant string) (BehaviorSelection, error) {
@@ -110,6 +125,7 @@ func (s *BehaviorSnapshot) selection(provider string, ref BehaviorRef, behavior 
 		return BehaviorSelection{}, fmt.Errorf("case %s has no binding for provider %q", ref, provider)
 	}
 	result := BehaviorSelection{
+		previousAdmissionSHA256: s.previousAdmissionSHA256,
 		BehaviorIdentity: BehaviorIdentity{
 			BehaviorRef: ref, Provider: provider, LegacyCase: execution.LegacyCase,
 			ContractVersion: s.ContractVersion, AdmissionSHA256: s.Admission.SHA256,

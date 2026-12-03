@@ -256,7 +256,9 @@ async fn open_thread(
     workspace: &Path,
 ) -> Result<(String, Value)> {
     let allow_file_write = plan.behavior["case"] == "decision.allow-file-write";
+    let cancel_command = plan.case_id == interactions::CANCEL_COMMAND_CASE;
     let sandbox = if !allow_file_write
+        && !cancel_command
         && matches!(
             plan.driver_profile.as_str(),
             "approval" | "deferred-approval" | "sandbox-permissions" | "standalone-elicitation"
@@ -377,7 +379,7 @@ async fn exercise(
     client: &mut RemoteAppServerClient,
     plan: &Plan,
     workspace: &Path,
-    execution_workspace: &Path,
+    runtime: &Runtime,
     report: &mut Value,
 ) -> Result<()> {
     let (thread_id, thread) = open_thread(client, plan, workspace).await?;
@@ -389,15 +391,7 @@ async fn exercise(
     } else if plan.case_id == CONTINUATION_CASE {
         exercise_continuation(client, plan, &thread_id, report).await
     } else {
-        interactions::exercise(
-            client,
-            plan,
-            workspace,
-            execution_workspace,
-            &thread_id,
-            report,
-        )
-        .await
+        interactions::exercise(client, plan, workspace, runtime, &thread_id, report).await
     }
 }
 
@@ -497,7 +491,7 @@ async fn run(runtime: &Runtime, plan: &Plan, report: &mut Value) -> Result<()> {
         } else {
             workspace
         };
-        exercise(client, plan, workspace, &runtime.workspace, report).await?;
+        exercise(client, plan, workspace, runtime, report).await?;
         if writes_fixture {
             let path = runtime.workspace.join("approved.txt");
             let content =

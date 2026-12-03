@@ -45,6 +45,13 @@ func codexBehaviorAssertions(selected *catalog.BehaviorSelection, report tool.Ob
 		if len(checks) == 0 {
 			return nil, errors.New("official evidence lacks a successful approved file write")
 		}
+	case "decision.cancel-command":
+		checks = []codexReceipt{
+			{"request", "tool-item/started", 0},
+			{"cancel", "serverRequest/resolved", 0},
+			{"outcome", "tool-item/completed", 0},
+			{"next-turn", "command-cancel-follow-up", 0},
+		}
 	default:
 		return nil, nil
 	}

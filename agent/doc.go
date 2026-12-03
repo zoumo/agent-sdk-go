@@ -59,8 +59,9 @@
 //
 // ReplayCore optionally resumes a ReplaySession. Its Events stream delivers
 // retained content, one replay completion event, and live observations in
-// that order. Independent history queries use the native clients. Hosts own
-// resource identity, persistence and input gating.
+// that order. HistoryReader, when available, reads main session content
+// without returning a live attachment. Hosts own resource identity,
+// persistence and input gating.
 //
 // OpenOptions.MCPServers []mcp.Server carries the final adapter-neutral external
 // MCP list for one Open or Resume call. The shared mcp.Server type is also the

@@ -84,21 +84,11 @@ func (l *Core[R, I]) Open(
 	ctx context.Context,
 	open func(context.Context, R) (I, error),
 ) (I, error) {
-	l.mu.Lock()
-	switch l.state {
-	case stateStarted:
-	case stateStopped:
-		l.mu.Unlock()
+	resource, err := l.reserve()
+	if err != nil {
 		var zero I
-		return zero, coreStoppedError()
-	default:
-		l.mu.Unlock()
-		var zero I
-		return zero, coreNotStartedError()
+		return zero, err
 	}
-	l.opening++
-	resource := l.resource
-	l.mu.Unlock()
 
 	identity, err := open(ctx, resource)
 
@@ -114,6 +104,36 @@ func (l *Core[R, I]) Open(
 	}
 	l.sessions[identity] = struct{}{}
 	return identity, nil
+}
+
+// Use reserves a started Core for an operation that returns no live Session.
+// The reservation includes any cleanup done by use.
+func (l *Core[R, I]) Use(ctx context.Context, use func(context.Context, R) error) error {
+	resource, err := l.reserve()
+	if err != nil {
+		return err
+	}
+	defer func() {
+		l.mu.Lock()
+		l.opening--
+		l.mu.Unlock()
+	}()
+	return use(ctx, resource)
+}
+
+func (l *Core[R, I]) reserve() (R, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	switch l.state {
+	case stateStopped:
+		var zero R
+		return zero, coreStoppedError()
+	case stateNew:
+		var zero R
+		return zero, coreNotStartedError()
+	}
+	l.opening++
+	return l.resource, nil
 }
 
 // Resource returns the active Core resource. It never creates a new

@@ -29,6 +29,7 @@ type Transport interface {
 // Limits bounds a single frame and each inbound backlog for dispatch,
 // RPC responses, and event delivery. Zero selects defaults of 8 MiB, 128
 // frames, and 32 MiB. MaxPendingFrames also caps outstanding calls.
+// MaxPendingBytes also bounds the message frames retained by LoadSessionHistory.
 // Session cancellation notifications have a separate allowance.
 type Limits struct {
 	MaxFrameBytes    int
@@ -202,6 +203,7 @@ type wireCall struct {
 	observationID string
 	promptWrite   *PromptWrite
 	cancelPrompt  context.CancelFunc
+	load          *loadObservation
 }
 
 const (
@@ -234,6 +236,7 @@ type wireTransport struct {
 	inByID         map[string]string
 	outByToken     map[string]*wireCall
 	outByID        map[string]*wireCall
+	activeLoad     *loadObservation
 	skippedPrompts map[string]struct{}
 	numCancels     int
 }
@@ -308,6 +311,11 @@ func (t *wireTransport) ReadMessage(ctx context.Context) (jsontext.Value, error)
 		return frame, nil
 	}
 	if msg.Method != "" {
+		if captured, err := t.captureLoadFrame(frame, msg); err != nil {
+			return nil, t.fail(err)
+		} else if captured {
+			return nil, nil
+		}
 		tagged, err := t.admit(frame, msg, "")
 		if err != nil {
 			return nil, t.fail(err)
@@ -321,6 +329,13 @@ func (t *wireTransport) ReadMessage(ctx context.Context) (jsontext.Value, error)
 	var observationID string
 	t.mu.Lock()
 	if call := t.outByID[id]; call != nil && call.response == nil {
+		if call.load != nil {
+			t.activeLoad = nil
+			if err := call.load.checkResult(msg.Result); err != nil {
+				t.mu.Unlock()
+				return nil, t.fail(err)
+			}
+		}
 		if !t.responses.add(t.limits, len(frame)) {
 			t.mu.Unlock()
 			return nil, t.fail(ErrInboundOverflow)
@@ -457,6 +472,9 @@ func (t *wireTransport) finish(token string, call *wireCall, bindingErr error) (
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	delete(t.outByID, call.id)
+	if call.load != nil {
+		t.activeLoad = nil
+	}
 	t.releaseCall(token, call)
 	if call.response != nil {
 		t.responses.remove(len(call.response))
@@ -520,6 +538,9 @@ func (t *wireTransport) WriteMessage(ctx context.Context, frame jsontext.Value) 
 		return nil
 	}
 	call.claimed = true
+	if call.load != nil {
+		t.activeLoad = call.load
+	}
 	if len(msg.ID) != 0 {
 		// The binding generates integer request IDs.
 		call.id = string(msg.ID)

@@ -17,7 +17,7 @@ interface Core {
   /** 定向恢复指定的原生主会话。历史记录不能作为当前附着的实时事件。 */
   resume(options: ResumeOptions): Session | OperationError;
 
-  /** 仍有进行中的打开操作或存活的 Session 时拒绝。接纳停止后只释放一次资源，
+  /** 仍有使用 Core 资源的操作或存活的 Session 时拒绝。接纳停止后只释放一次资源，
    * 缓存清理结果，随后 Core 处于终态，包括释放失败的情况。 */
   stop(): void | OperationError;
 }
@@ -25,6 +25,38 @@ interface Core {
 /** 可选的恢复能力。成功后调用方拥有本次附着。 */
 interface ReplayCore {
   resumeWithReplay(options: ResumeOptions): ReplaySession | OperationError;
+}
+
+/** 可选的只读能力。Core 已启动时可读取指定主会话的消息。 */
+interface HistoryReader {
+  readMainHistory(options: MainHistoryOptions): MainHistory | OperationError;
+}
+
+model MainHistoryOptions {
+  sessionId: NonEmptyString;
+  /** 主会话的绝对工作目录。 */
+  cwd: NonEmptyString;
+  processEnv?: Environment;
+}
+
+model MainHistory {
+  sessionId: NonEmptyString;
+  messages: HistoryMessage[];
+  limitations: HistoryLimitation[];
+}
+
+model HistoryMessage {
+  role: "user" | "assistant";
+  /** 原生端按块交付时，每块对应一个条目。 */
+  content: ContentBlock;
+}
+
+union HistoryLimitation {
+  "no_message_boundaries",
+  "no_native_record_ids",
+  "no_native_parent_chain",
+  "no_native_cursor",
+  "no_native_pagination",
 }
 
 interface ReplaySession extends Session<ReplayEventStream> {

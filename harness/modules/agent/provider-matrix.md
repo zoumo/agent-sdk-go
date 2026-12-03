@@ -77,6 +77,7 @@ Pi 的 `ToolOptions.Elicitation` 有录制兼容特例：省略时不挂载合�
 | 接口 | Codex | Claude | Pi | Antigravity |
 | --- | --- | --- | --- | --- |
 | `ReplayCore` | ✓ | ✓ | ✓ | ✗ |
+| `HistoryReader` | ✗ | ✗ | ✗ | ✓（ACP 声明 `loadSession`） |
 | `ConfigController` | ✓（接口断言恒成立，调用需实验能力） | ✓ | ✓（模型更新需明确 provider） | ✓ |
 | `Injector` | ✓ | ✓ | 条件（`Config.EnableInject` 且 Session 扩展通过检查） | ✗ |
 | `Archiver` | ✓ | ✗ | ✗ | ✗ |
@@ -116,7 +117,7 @@ MCP 名称与字段级差异：
 | steer 回执 | 比较 `turn/start` 返回的 turn 身份与已确认活动 turn，报告并入或新建 | 提交 `priority="next"` 用户帧，成功写出只报告 `applied_best_effort` | 按原生命令 disposition 报告 `started`、`queued`、`handled` 或未知 | 完整写出 `session/prompt` 后报告 `applied_best_effort`、`Sent=true` |
 | 审批粒度 | 三档权限预设映射审批策略、reviewer 与沙箱 | 三档权限模式映射默认、auto 与 bypass 及 Bash 沙箱 | 统一层只有 `fullAccess`，逐次审批由 adapter 专属选项提供 | 映射三档预设，统一交互只提供原生逐次审批选项 |
 | 回放穷尽证据 | 原生主 thread 及协议读取证据 | 已保留的活动主链；核对源身份、完整范围并报告 `ordered_raw_uuid_revalidation` | 无 `since` 的 `get_entries` 所报告 `leafId` 的父链；空叶表示空分支 | 原生 `session/load` 提供观察更新，缺少原生记录 ID、父链和游标 |
-| 独立历史查询 | thread、turn、item 分页读取 | ConfigDir 范围内的本地发现、metadata、主/子消息查询 | 无独立包级查询入口；保存文件读取归回放附着 | 无独立查询入口。原生 `session/list` 仅列举 Session |
+| 独立历史查询 | thread、turn、item 分页读取 | ConfigDir 范围内的本地发现、metadata、主/子消息查询 | 无独立包级查询入口；保存文件读取归回放附着 | 已知 ID 的主会话消息读取。原生 `session/list` 仅列举 Session |
 | 子 Agent 观察 | 交付成员、关系与工具别名；支持 `ChildDetailPolicy` | 按 task 成员与原生 task/tool alias 交付；支持 `ChildDetailPolicy` | 不建立统一子 Agent 观察 | 不建立统一子 Agent 观察 |
 
-回放范围、身份核对和失败清理见[恢复并读取历史](design.md#恢复并读取历史)。独立查询边界见[独立历史查询](../client/history-query.md)。子 Agent 关系与详细交付见[子 Agent 观察](../client/child-observation.md)。
+回放范围、身份核对和失败清理见[恢复并读取历史](design.md#恢复并读取历史)。Antigravity 的读取边界见[读取主会话消息](design.md#读取主会话消息)。原生独立查询边界见[独立历史查询](../client/history-query.md)。子 Agent 关系与详细交付见[子 Agent 观察](../client/child-observation.md)。

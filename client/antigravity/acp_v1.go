@@ -62,6 +62,10 @@ func (p *acpV1) initialize(ctx context.Context, info *Implementation, response *
 // Use the binding's raw RPC entry point where its response schema omits
 // Antigravity fields or where the peer uses an older request shape.
 func (p *acpV1) call(ctx context.Context, method string, params any, receipt *Response, result any) error {
+	return p.callWithLoad(ctx, method, params, receipt, result, nil)
+}
+
+func (p *acpV1) callWithLoad(ctx context.Context, method string, params any, receipt *Response, result any, load *loadObservation) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -69,6 +73,7 @@ func (p *acpV1) call(ctx context.Context, method string, params any, receipt *Re
 	if err != nil {
 		return err
 	}
+	call.load = load
 	_, err = p.conn.ExtMethod(ctx, token, params)
 	receipt.Sent, receipt.Raw = p.wire.finish(token, call, err)
 	if !receipt.Sent {
@@ -339,17 +344,25 @@ func (h *v1Client) publishPromptCompletion(ctx context.Context, frame *inboundFr
 
 func (h *v1Client) publishUpdate(ctx context.Context) error {
 	frame := ctx.Value(rawFrameKey{}).(rawFrame)
+	update, err := decodeSessionUpdate(frame.message, frame.params)
+	if err != nil {
+		return h.client.transport.fail(err)
+	}
+	return h.client.publish(Event{Raw: frame.message, Update: &update}, len(frame.message))
+}
+
+func decodeSessionUpdate(raw, payload json.RawMessage) (SessionUpdate, error) {
 	var params struct {
 		SessionID string          `json:"sessionId"`
 		Update    json.RawMessage `json:"update"`
 	}
 	var update SessionUpdate
-	if json.Unmarshal(frame.params, &params) != nil || json.Unmarshal(params.Update, &update) != nil ||
+	if json.Unmarshal(payload, &params) != nil || json.Unmarshal(params.Update, &update) != nil ||
 		params.SessionID == "" || update.Kind == "" {
-		return h.client.transport.fail(ErrProtocol)
+		return SessionUpdate{}, ErrProtocol
 	}
-	update.SessionID, update.Payload, update.Raw = params.SessionID, params.Update, frame.message
-	return h.client.publish(Event{Raw: frame.message, Update: &update}, len(frame.message))
+	update.SessionID, update.Payload, update.Raw = params.SessionID, params.Update, raw
+	return update, nil
 }
 
 func (h *v1Client) RequestPermission(ctx context.Context, native *acp1.RequestPermissionRequest) (*acp1.RequestPermissionResponse, error) {

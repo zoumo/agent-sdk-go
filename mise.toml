@@ -45,7 +45,11 @@ run = [{ task = "sdk:test:system" }, { task = "replay:test:system" }]
 
 [tasks.test]
 description = "Run all three offline test layers for SDK and Replay"
-run = [{ task = "sdk:test" }, { task = "replay:test" }]
+run = [
+  "bash scripts/replay/with-build-checkout.sh --check-source",
+  { task = "sdk:test" },
+  { task = "replay:test" },
+]
 
 [tasks."test:race"]
 description = "Run all offline test layers for SDK and Replay with the race detector"
@@ -68,7 +72,7 @@ run = '"${GOLANGCI_LINT:-golangci-lint}" fmt --diff'
 [tasks.lint]
 description = "Lint Go source offline"
 env = { GOPROXY = "off", GOSUMDB = "off", GOENV = "off", GOWORK = "off" }
-run = '"${GOLANGCI_LINT:-golangci-lint}" run ./...'
+run = 'GOLANGCI_LINT_CACHE="${GOLANGCI_LINT_CACHE:-$PWD/.artifacts/golangci-lint}" "${GOLANGCI_LINT:-golangci-lint}" run ./...'
 
 [tasks.validate-harness]
 description = "Check the directory boundary of local links in harness Markdown"
@@ -86,6 +90,7 @@ run = "bash scripts/check-source.sh build"
 [tasks.check]
 description = "Run formatting, lint, source checks, offline tests, and the Go build"
 run = [
+  "bash scripts/replay/with-build-checkout.sh --check-source",
   { task = "fmt:check" },
   { task = "lint" },
   { task = "validate-harness" },

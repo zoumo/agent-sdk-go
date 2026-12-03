@@ -131,8 +131,8 @@ func resolveCase(o PrepareOptions) (*sourceSpec, error) {
 	if err != nil {
 		return nil, err
 	}
-	// A staged recording contract declares peers before it has a usable
-	// driver. Reject it before preparing routes that could start a real agent.
+	// A declared connection layout can precede the native provider path.
+	// Reject an unavailable binding before publishing fixture launchers.
 	if _, declared := tool.Obj(plan["scenario"])["recordingConnections"]; declared {
 		if err := catalog.CheckLiveBinding(plan); err != nil {
 			return nil, err

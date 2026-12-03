@@ -53,10 +53,11 @@ catalog](../../replay/data/scenarios/index.json). The `tier` field identifies
 admission and capability cases. The `category` field identifies the type of
 behavior. The current fixed recording gate uses the provider requirements in
 the SDK acceptance matrix. The [18 admission contracts](../../harness/acceptance/validation-cases.md#准入清单)
-include cases 043–047. All four providers have planned bindings and no
-adopted recordings for these five cases. Record and verify each case, adopt
-the exact material, then run the public Go SDK checks. Preparation reports
-the binding reason while the recording path is planned.
+include cases 043–047. The bindings identify native SDK paths for 19 of
+the 20 provider and case combinations. Antigravity 043 is planned.
+Preparation reports its missing history adapter. All 20 combinations
+need an official recording and verification, adoption of the exact
+material, and public Go SDK checks.
 
 When rechecking an existing recording, use the catalog's `expect.checks`.
 For case 005, find the complete native write of the second prompt after

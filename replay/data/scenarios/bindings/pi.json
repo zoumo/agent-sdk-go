@@ -421,8 +421,8 @@
     },
     "SDK-CASE-043": {
       "execution": {
-        "mode": "planned",
-        "reason": "已有原生 Session 文件读取。缺少统一纯读取入口和本 case 的官方验证材料。"
+        "mode": "live-selected-path",
+        "reason": "公开 Pi 接口 ReadSessionHistory 可按已知 Session ID 读取保存的主会话文件。 本 case 缺少已验证并采用的官方录制。"
       },
       "files": {},
       "requests": {},
@@ -435,8 +435,8 @@
     },
     "SDK-CASE-044": {
       "execution": {
-        "mode": "planned",
-        "reason": "尚无本 case 按原 Session ID 普通恢复并验证上下文续聊的专用官方路径和材料。"
+        "mode": "live-selected-path",
+        "reason": "Pi 的普通 Core.Resume 通过 --session 恢复原生 Session。 本 case 缺少已验证并采用的官方录制。"
       },
       "files": {},
       "requests": {},
@@ -450,8 +450,8 @@
     },
     "SDK-CASE-045": {
       "execution": {
-        "mode": "planned",
-        "reason": "尚无分别验证 Open 和 Resume 追加指令的官方路径和材料。"
+        "mode": "live-selected-path",
+        "reason": "Pi 在 Open 和 Resume 将 AdditionalSystemPrompt 映射为 --append-system-prompt。 本 case 缺少已验证并采用的官方录制。"
       },
       "files": {},
       "requests": {},
@@ -465,8 +465,8 @@
     },
     "SDK-CASE-046": {
       "execution": {
-        "mode": "planned",
-        "reason": "尚无通过统一配置执行受控 stdio MCP 工具的官方路径和材料。"
+        "mode": "live-selected-path",
+        "reason": "Pi 的 OpenOptions.MCPServers 支持带命令和参数的 stdio 服务。 本 case 缺少已验证并采用的官方录制。"
       },
       "files": {},
       "requests": {},
@@ -479,8 +479,8 @@
     },
     "SDK-CASE-047": {
       "execution": {
-        "mode": "planned",
-        "reason": "尚无通过统一配置执行受控 Streamable HTTP MCP 工具的官方路径和材料。"
+        "mode": "live-selected-path",
+        "reason": "Pi 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。"
       },
       "files": {},
       "requests": {},

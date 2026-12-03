@@ -56,7 +56,8 @@ class StoryEvidenceTests(unittest.TestCase):
                     reattach = (number in (44, 45) and provider != 'codex' or
                                 number == 43 and provider == 'antigravity')
                     self.assertEqual(['main', 'probe'] if reattach else ['main'], binding['recordingConnections'])
-                    self.assertEqual('planned', binding['execution']['mode'])
+                    mode = 'planned' if provider == 'antigravity' and number == 43 else 'live-selected-path'
+                    self.assertEqual(mode, binding['execution']['mode'])
                     self.assertTrue(binding['execution']['reason'].strip())
 
         system_prompt = by_id[45]['parameters']['additionalSystemPrompt']

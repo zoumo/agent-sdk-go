@@ -106,11 +106,12 @@ func Verify(ctx context.Context, o VerifyOptions) (runErr error) {
 	if err := corpus.ValidatePiExtensionPlan(plan); err != nil {
 		return err
 	}
-	bound, err := catalog.Load(data.Scenarios(), catalog.Selection{Provider: fixture.AgentType, Case: tool.Str(plan["caseId"]), Model: tool.Str(plan["model"])})
+	bound, err := catalog.ResolveVerifierPlan(data.Scenarios(), catalog.Selection{
+		Provider: fixture.AgentType,
+		Case:     tool.Str(plan["caseId"]),
+		Model:    tool.Str(plan["model"]),
+	}, plan)
 	if err != nil {
-		return err
-	}
-	if err := catalog.CheckVerifierPlan(plan, bound); err != nil {
 		return err
 	}
 	evidence["case"], evidence["provider"], evidence["binding"] = plan["caseId"], fixture.AgentType, bound

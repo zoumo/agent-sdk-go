@@ -50,8 +50,10 @@ mise run replay:build
 `category` 表示类型，取值见[场景 schema](data/scenarios/scenario.schema.json)。
 准入合同包含 18 项，见[SDK 共同验收](../harness/acceptance/validation-cases.md#准入清单)。
 
-043～047 在四家 provider 的绑定中均为 `planned`。`prepare --case` 会返回对应的 binding 原因。补齐可执行路径后，按目录中的 `recording.preparation` 准备存储、测试配置和服务，按 binding 的 `recordingConnections` 声明原生连接。`main` 执行初始会话，`probe` 用于需要独立连接的读取或恢复。MCP 服务独立于这些 Agent 连接。
-`expect.checks` 定义需独立取证的验收断言。`expect.legacyRecording` 保留已冻结计划的范围，以便继续回放旧材料。旧报告只覆盖其录制时的断言。
+043～047 共 20 个 provider 绑定。19 个绑定为 `live-selected-path`，已有公开 SDK 路径。Antigravity 043 为 `planned`，`prepare --case` 返回其 binding 原因。20 项均缺少已验证并采用的录制。
+case 的 `implementation` 记录官方录制 driver 的实现状态。录制准备要求见目录的 `recording.preparation`。绑定的 `recordingConnections` 声明原生连接。`main` 执行初始会话，`probe` 用于需要独立连接的读取或恢复。MCP 服务独立于这些 Agent 连接。
+
+`prepare --case` 使用当前验收范围，`expect.checks` 定义需独立取证的断言。验证已有材料时，精确匹配的冻结计划可按 `expect.legacyRecording` 中的旧范围和参数验证。验证报告记录匹配的绑定，旧报告只覆盖录制时的断言。
 当前固定录制门禁仍按 SDK 仿真矩阵运行。[SDK 仿真运行手册](../tests/simulation/README.md#reading-reports)
 
 ## 参考文档

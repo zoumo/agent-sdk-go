@@ -72,6 +72,32 @@ func TestPrepareWithoutCurrent(t *testing.T) {
 	}
 }
 
+func TestPrepareUsesCurrentAcceptanceScopeAlongsideFrozenMaterial(t *testing.T) {
+	root := t.TempDir()
+	_, _, env := isolatedCommands(t, root, "codex")
+	fixtureDir := prepareFixture(t, env, "--case", "SDK-CASE-033", "--agent", "codex")
+
+	source := readJSON(t, filepath.Join(fixtureDir, "source", "plan.json"))
+	material := readJSON(t, filepath.Join(fixtureMaterialRootByID(t, fixtureDir, currentMaterialID(t, fixtureDir)), "plan.json"))
+	require.Contains(t, str(obj(source["case"])["scope"]), "独立发现")
+	require.NotContains(t, str(obj(source["case"])["scope"]), "主会话内容")
+	require.Equal(t, "metadata", obj(obj(source["scenario"])["parameters"])["historyTarget"])
+	require.Contains(t, str(obj(material["case"])["scope"]), "主会话内容")
+	require.Equal(t, "messages", obj(obj(material["scenario"])["parameters"])["historyTarget"])
+}
+
+func TestPrepareUnverifiedAdmissionCaseWithLiveBinding(t *testing.T) {
+	root := t.TempDir()
+	_, _, env := isolatedCommands(t, root, "claude")
+	fixtureDir := prepareFixture(t, env, "--case", "SDK-CASE-044", "--agent", "claude")
+
+	plan := readJSON(t, filepath.Join(fixtureDir, "source", "plan.json"))
+	scenario := obj(plan["scenario"])
+	require.Equal(t, "live-selected-path", scenario["mode"])
+	require.Equal(t, []any{"main", "probe"}, scenario["recordingConnections"])
+	require.Empty(t, readJSON(t, filepath.Join(fixtureDir, "current.json"))["materialId"])
+}
+
 func TestPreparePlannedAdmissionCaseRejectsBeforeCreatingFixture(t *testing.T) {
 	root := t.TempDir()
 	_, _, env := isolatedCommands(t, root, "antigravity")

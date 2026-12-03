@@ -238,7 +238,7 @@ def check_catalog(root):
             binding = bindings[case_id]
             if case_id in NEW_ADMISSION:
                 execution = binding.get('execution', {})
-                if 'mode' not in execution or 'reason' not in execution:
+                if 'mode' not in execution or not execution.get('reason', '').strip():
                     errors.append(f'{provider}/{case_id}: explicit execution mode and reason required')
                 if binding.get('recordingConnections') not in (['main'], ['main', 'probe']):
                     errors.append(f'{provider}/{case_id}: invalid recording connections')

@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"path/filepath"
 	"sort"
 )
 
@@ -72,6 +73,21 @@ func parseQueryTranscript(ctx context.Context, data []byte, session string, o Se
 		}
 		switch *kind {
 		case "user", "assistant", "system", "progress", "attachment":
+		case "relocated":
+			// Claude 2.1.293 writes this marker outside the message chain.
+			// The recorded path is data. The query scope selects the source.
+			sid, err := str("sessionId")
+			if err != nil || sid == nil {
+				return nil, bad("corrupt", "missing/invalid relocation sessionId")
+			}
+			cwd, err := str("relocatedCwd")
+			if err != nil || cwd == nil || !filepath.IsAbs(*cwd) {
+				return nil, bad("corrupt", "missing/invalid relocatedCwd")
+			}
+			if len(fields) != 3 {
+				return nil, bad("unsupported", "unrecognized relocated entry shape")
+			}
+			continue
 		case "api-request-shape", "api-request-blob", "api-request", "cost-state":
 			// Native request/cost bookkeeping is not a conversation-chain entry.
 			continue

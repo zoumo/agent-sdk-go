@@ -3693,6 +3693,42 @@
       "verification": "unsupported",
       "verificationReason": "ACP 审批路径不提供本 case 要求的额外沙箱权限申请和授予范围。",
       "adoption": "missing"
+    },
+    {
+      "caseId": "SDK-CASE-062",
+      "provider": "codex",
+      "storyId": "SDK-US-003",
+      "requirement": "optional",
+      "verification": "unverified",
+      "verificationReason": "等待真实普通命令取消录制和严格回放。",
+      "adoption": "missing"
+    },
+    {
+      "caseId": "SDK-CASE-062",
+      "provider": "claude",
+      "storyId": "SDK-US-003",
+      "requirement": "optional",
+      "verification": "unsupported",
+      "verificationReason": "本场景要求 Codex 普通命令审批。",
+      "adoption": "missing"
+    },
+    {
+      "caseId": "SDK-CASE-062",
+      "provider": "pi",
+      "storyId": "SDK-US-003",
+      "requirement": "optional",
+      "verification": "unsupported",
+      "verificationReason": "本场景要求 Codex 普通命令审批。",
+      "adoption": "missing"
+    },
+    {
+      "caseId": "SDK-CASE-062",
+      "provider": "antigravity",
+      "storyId": "SDK-US-003",
+      "requirement": "optional",
+      "verification": "unsupported",
+      "verificationReason": "本场景要求 Codex 普通命令审批。",
+      "adoption": "missing"
     }
   ],
   "version": 1

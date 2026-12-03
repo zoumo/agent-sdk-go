@@ -19,6 +19,7 @@ use crate::Plan;
 use super::fixture_tools;
 
 const COMMAND: &str = "printf SYNTHETIC_COMMAND";
+const CANCEL_COMMAND: &str = "printf SYNTHETIC_CANCEL > ../sdk-command-cancel-marker.txt";
 const READ_COMMAND: &str = "cat numbers.txt";
 const MCP_TOKEN: &str = "SYNTHETIC_MCP_APPROVED";
 
@@ -199,7 +200,12 @@ impl<'a> Approvals<'a> {
                 check_turn(root, root_turn, &params.thread_id, &params.turn_id)?;
                 self.check_request(request, "approval_answer", &params.item_id)?;
                 let deferred = profile == "deferred-approval";
-                let expected_command = if deferred { READ_COMMAND } else { COMMAND };
+                let cancel = self.plan.case_id == super::CANCEL_COMMAND_CASE;
+                let expected_command = match (deferred, cancel) {
+                    (true, _) => READ_COMMAND,
+                    (_, true) => CANCEL_COMMAND,
+                    _ => COMMAND,
+                };
                 ensure!(
                     (deferred || self.parameters()["approvalKind"] == "command")
                         && params.kind == CommandExecutionApprovalKind::Command
@@ -235,7 +241,18 @@ impl<'a> Approvals<'a> {
                         && *status == CommandExecutionStatus::InProgress,
                     "command approval differs from its native item"
                 );
-                let decision = if deferred || self.allow()? {
+                let decision = if cancel {
+                    ensure!(
+                        params
+                            .available_decisions
+                            .as_ref()
+                            .is_some_and(|decisions| {
+                                decisions.contains(&CommandExecutionApprovalDecision::Cancel)
+                            }),
+                        "native command approval does not offer cancel"
+                    );
+                    CommandExecutionApprovalDecision::Cancel
+                } else if deferred || self.allow()? {
                     ensure!(
                         params
                             .available_decisions
@@ -718,7 +735,9 @@ fn check_tool_result(
                                 "SYNTHETIC_COMMAND"
                             })
                 } else {
-                    *status == CommandExecutionStatus::Declined && exit_code.is_none()
+                    *status == CommandExecutionStatus::Declined
+                        && exit_code.is_none()
+                        && (reply.response["decision"] != "cancel" || aggregated_output.is_none())
                 },
                 "command result contradicts the approval decision"
             );

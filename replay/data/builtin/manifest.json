@@ -2,21 +2,21 @@
   "schemaVersion": 1,
   "sourceRevision": "8ad1725541a69f3ca7492ffb74b8197d286c4a23",
   "scope": "local technical candidates; public release not authorized",
-  "indexSHA256": "099d7f06652c2001db2f42b848fad6b960f5da69f16001efc275a4543d69573f",
+  "indexSHA256": "98bb1e69c78471bc7ce600a7ec2f3860ac40f28d97555c7c362d3a7902b05a82",
   "catalog": {
     "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
     "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-    "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
+    "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
     "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
     "SDK-US-005.json": "93764347976d6c84ec55f32ab81d3ebaea43dc7c2cea8b7dc9357bbe9658b60f",
     "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
     "SDK-US-007.json": "064efd942815951fddffbd8f6fde376e6e38c8a1d93a6073dd0806db28f54d7f",
     "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
     "bindings.schema.json": "d4f87d1cf755d23380cd1726cc4b74c57090dbe551cff4204d6a5f05184bb19b",
-    "bindings/antigravity.json": "7ead790a8e4fab787c4fd3bd981ae7afe1aa779989f718cbfce0857cd3a8cc59",
-    "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf",
-    "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36",
-    "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4",
+    "bindings/antigravity.json": "149bd01dc58e89fe9b2ce912a10b8345dbcf82289003746661afe405f1dc5c98",
+    "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987",
+    "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0",
+    "bindings/pi.json": "c8040821696ef2ff2e7f4e67274812431cedb18f7a23335e885534f7b5b6f2cd",
     "index.json": "b37c77de991ac96c93fa8bcda5a823eae8d735f14a7b30716aed2c674c7ff698",
     "index.schema.json": "50dbe38d89a79bbd6e72cee235a3afec4c7720b4783cb374fa96f8b2463916af",
     "scenario.schema.json": "18db68e83454d924a57fc3762f3e19b0935c55c1abf97a46bd4238f7fd1ebce6"
@@ -983,6 +983,17 @@
       "storyId": "SDK-US-006",
       "verification": "unsupported",
       "verificationReason": "Antigravity 的 trace.prompt 为 false，不传播 carrier。"
+    },
+    {
+      "adoption": "missing",
+      "available": false,
+      "caseId": "SDK-CASE-062",
+      "missingReason": "本场景要求 Codex 普通命令审批。",
+      "provider": "antigravity",
+      "requirement": "optional",
+      "storyId": "SDK-US-003",
+      "verification": "unsupported",
+      "verificationReason": "本场景要求 Codex 普通命令审批。"
     },
     {
       "adoption": "admitted",
@@ -2014,6 +2025,17 @@
       "storyId": "SDK-US-006",
       "verification": "unverified",
       "verificationReason": "Claude 写入本次 stream-json 用户帧前的追踪环境。 当前缺少已验证并采用的官方录制。"
+    },
+    {
+      "adoption": "missing",
+      "available": false,
+      "caseId": "SDK-CASE-062",
+      "missingReason": "本场景要求 Codex 普通命令审批。",
+      "provider": "claude",
+      "requirement": "optional",
+      "storyId": "SDK-US-003",
+      "verification": "unsupported",
+      "verificationReason": "本场景要求 Codex 普通命令审批。"
     },
     {
       "adoption": "admitted",
@@ -3127,6 +3149,17 @@
       "verificationReason": "Codex 将有效 carrier 写入本次请求 envelope。 当前缺少已验证并采用的官方录制。"
     },
     {
+      "adoption": "missing",
+      "available": false,
+      "caseId": "SDK-CASE-062",
+      "missingReason": "等待真实普通命令取消录制和严格回放。",
+      "provider": "codex",
+      "requirement": "optional",
+      "storyId": "SDK-US-003",
+      "verification": "unverified",
+      "verificationReason": "等待真实普通命令取消录制和严格回放。"
+    },
+    {
       "adoption": "admitted",
       "adoptionSHA256": "b09f876e58cbae0c6312ac8700df5946b15339d5dd355c4e596dcfdb1a6f0d28",
       "available": true,
@@ -4065,6 +4098,17 @@
       "storyId": "SDK-US-006",
       "verification": "unsupported",
       "verificationReason": "Pi 的 trace.prompt 为 false，不传播 carrier。"
+    },
+    {
+      "adoption": "missing",
+      "available": false,
+      "caseId": "SDK-CASE-062",
+      "missingReason": "本场景要求 Codex 普通命令审批。",
+      "provider": "pi",
+      "requirement": "optional",
+      "storyId": "SDK-US-003",
+      "verification": "unsupported",
+      "verificationReason": "本场景要求 Codex 普通命令审批。"
     }
   ],
   "materials": [
@@ -4094,7 +4138,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
-        "bindings/antigravity.json": "7ead790a8e4fab787c4fd3bd981ae7afe1aa779989f718cbfce0857cd3a8cc59"
+        "bindings/antigravity.json": "149bd01dc58e89fe9b2ce912a10b8345dbcf82289003746661afe405f1dc5c98"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4193,7 +4237,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
-        "bindings/antigravity.json": "7ead790a8e4fab787c4fd3bd981ae7afe1aa779989f718cbfce0857cd3a8cc59"
+        "bindings/antigravity.json": "149bd01dc58e89fe9b2ce912a10b8345dbcf82289003746661afe405f1dc5c98"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4297,7 +4341,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
-        "bindings/antigravity.json": "7ead790a8e4fab787c4fd3bd981ae7afe1aa779989f718cbfce0857cd3a8cc59"
+        "bindings/antigravity.json": "149bd01dc58e89fe9b2ce912a10b8345dbcf82289003746661afe405f1dc5c98"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4404,7 +4448,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
-        "bindings/antigravity.json": "7ead790a8e4fab787c4fd3bd981ae7afe1aa779989f718cbfce0857cd3a8cc59"
+        "bindings/antigravity.json": "149bd01dc58e89fe9b2ce912a10b8345dbcf82289003746661afe405f1dc5c98"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4520,7 +4564,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
-        "bindings/antigravity.json": "7ead790a8e4fab787c4fd3bd981ae7afe1aa779989f718cbfce0857cd3a8cc59"
+        "bindings/antigravity.json": "149bd01dc58e89fe9b2ce912a10b8345dbcf82289003746661afe405f1dc5c98"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4615,7 +4659,7 @@
       },
       "contracts": {
         "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/antigravity.json": "7ead790a8e4fab787c4fd3bd981ae7afe1aa779989f718cbfce0857cd3a8cc59"
+        "bindings/antigravity.json": "149bd01dc58e89fe9b2ce912a10b8345dbcf82289003746661afe405f1dc5c98"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4712,7 +4756,7 @@
       },
       "contracts": {
         "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/antigravity.json": "7ead790a8e4fab787c4fd3bd981ae7afe1aa779989f718cbfce0857cd3a8cc59"
+        "bindings/antigravity.json": "149bd01dc58e89fe9b2ce912a10b8345dbcf82289003746661afe405f1dc5c98"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4808,8 +4852,8 @@
         "source-plan.json": "0d29fd31c17ed0190504c55dc0232feb8e5439aceb0e4b5c5e1b4f5066507ffe"
       },
       "contracts": {
-        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
-        "bindings/antigravity.json": "7ead790a8e4fab787c4fd3bd981ae7afe1aa779989f718cbfce0857cd3a8cc59"
+        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
+        "bindings/antigravity.json": "149bd01dc58e89fe9b2ce912a10b8345dbcf82289003746661afe405f1dc5c98"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4907,8 +4951,8 @@
         "source-plan.json": "69080fdd9dc2800971187dc76ccfcedef4fc8d8bae62bfa8cd2c93a5001827c4"
       },
       "contracts": {
-        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
-        "bindings/antigravity.json": "7ead790a8e4fab787c4fd3bd981ae7afe1aa779989f718cbfce0857cd3a8cc59"
+        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
+        "bindings/antigravity.json": "149bd01dc58e89fe9b2ce912a10b8345dbcf82289003746661afe405f1dc5c98"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5006,8 +5050,8 @@
         "source-plan.json": "6d0f24bc011787ef194a528c0dec5c2a2e811b667e1cbfb24b8afae0386fb50d"
       },
       "contracts": {
-        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
-        "bindings/antigravity.json": "7ead790a8e4fab787c4fd3bd981ae7afe1aa779989f718cbfce0857cd3a8cc59"
+        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
+        "bindings/antigravity.json": "149bd01dc58e89fe9b2ce912a10b8345dbcf82289003746661afe405f1dc5c98"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5112,8 +5156,8 @@
         "source-plan.json": "f011264be5623d488b948388d91912f96d540a2110ba3e2dfa15ed2d40dd0392"
       },
       "contracts": {
-        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
-        "bindings/antigravity.json": "7ead790a8e4fab787c4fd3bd981ae7afe1aa779989f718cbfce0857cd3a8cc59"
+        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
+        "bindings/antigravity.json": "149bd01dc58e89fe9b2ce912a10b8345dbcf82289003746661afe405f1dc5c98"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5210,8 +5254,8 @@
         "source-plan.json": "aca92fb0a0e4e63d518bf8ea5c9931f72ac492cc766a292b09dffe4c7a029304"
       },
       "contracts": {
-        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
-        "bindings/antigravity.json": "7ead790a8e4fab787c4fd3bd981ae7afe1aa779989f718cbfce0857cd3a8cc59"
+        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
+        "bindings/antigravity.json": "149bd01dc58e89fe9b2ce912a10b8345dbcf82289003746661afe405f1dc5c98"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5309,7 +5353,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
-        "bindings/antigravity.json": "7ead790a8e4fab787c4fd3bd981ae7afe1aa779989f718cbfce0857cd3a8cc59"
+        "bindings/antigravity.json": "149bd01dc58e89fe9b2ce912a10b8345dbcf82289003746661afe405f1dc5c98"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5414,7 +5458,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
-        "bindings/antigravity.json": "7ead790a8e4fab787c4fd3bd981ae7afe1aa779989f718cbfce0857cd3a8cc59"
+        "bindings/antigravity.json": "149bd01dc58e89fe9b2ce912a10b8345dbcf82289003746661afe405f1dc5c98"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5522,7 +5566,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
-        "bindings/antigravity.json": "7ead790a8e4fab787c4fd3bd981ae7afe1aa779989f718cbfce0857cd3a8cc59"
+        "bindings/antigravity.json": "149bd01dc58e89fe9b2ce912a10b8345dbcf82289003746661afe405f1dc5c98"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5631,7 +5675,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/antigravity.json": "7ead790a8e4fab787c4fd3bd981ae7afe1aa779989f718cbfce0857cd3a8cc59"
+        "bindings/antigravity.json": "149bd01dc58e89fe9b2ce912a10b8345dbcf82289003746661afe405f1dc5c98"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5727,7 +5771,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/antigravity.json": "7ead790a8e4fab787c4fd3bd981ae7afe1aa779989f718cbfce0857cd3a8cc59"
+        "bindings/antigravity.json": "149bd01dc58e89fe9b2ce912a10b8345dbcf82289003746661afe405f1dc5c98"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5826,7 +5870,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/antigravity.json": "7ead790a8e4fab787c4fd3bd981ae7afe1aa779989f718cbfce0857cd3a8cc59"
+        "bindings/antigravity.json": "149bd01dc58e89fe9b2ce912a10b8345dbcf82289003746661afe405f1dc5c98"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5925,7 +5969,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/antigravity.json": "7ead790a8e4fab787c4fd3bd981ae7afe1aa779989f718cbfce0857cd3a8cc59"
+        "bindings/antigravity.json": "149bd01dc58e89fe9b2ce912a10b8345dbcf82289003746661afe405f1dc5c98"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -6022,7 +6066,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/antigravity.json": "7ead790a8e4fab787c4fd3bd981ae7afe1aa779989f718cbfce0857cd3a8cc59"
+        "bindings/antigravity.json": "149bd01dc58e89fe9b2ce912a10b8345dbcf82289003746661afe405f1dc5c98"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -6124,7 +6168,7 @@
       },
       "contracts": {
         "SDK-US-007.json": "064efd942815951fddffbd8f6fde376e6e38c8a1d93a6073dd0806db28f54d7f",
-        "bindings/antigravity.json": "7ead790a8e4fab787c4fd3bd981ae7afe1aa779989f718cbfce0857cd3a8cc59"
+        "bindings/antigravity.json": "149bd01dc58e89fe9b2ce912a10b8345dbcf82289003746661afe405f1dc5c98"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -6219,7 +6263,7 @@
       },
       "contracts": {
         "SDK-US-007.json": "064efd942815951fddffbd8f6fde376e6e38c8a1d93a6073dd0806db28f54d7f",
-        "bindings/antigravity.json": "7ead790a8e4fab787c4fd3bd981ae7afe1aa779989f718cbfce0857cd3a8cc59"
+        "bindings/antigravity.json": "149bd01dc58e89fe9b2ce912a10b8345dbcf82289003746661afe405f1dc5c98"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -6311,8 +6355,8 @@
         "source-plan.json": "945f716ea66917969194ab72b086cddd00280c8a8ab046a8bf064d5e9369ec83"
       },
       "contracts": {
-        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
-        "bindings/antigravity.json": "7ead790a8e4fab787c4fd3bd981ae7afe1aa779989f718cbfce0857cd3a8cc59"
+        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
+        "bindings/antigravity.json": "149bd01dc58e89fe9b2ce912a10b8345dbcf82289003746661afe405f1dc5c98"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -6406,8 +6450,8 @@
         "source-plan.json": "54b8e8461379ab49dd52388f76032ad7e745096c7e51d4b7282a9c376b9db0f8"
       },
       "contracts": {
-        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
-        "bindings/antigravity.json": "7ead790a8e4fab787c4fd3bd981ae7afe1aa779989f718cbfce0857cd3a8cc59"
+        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
+        "bindings/antigravity.json": "149bd01dc58e89fe9b2ce912a10b8345dbcf82289003746661afe405f1dc5c98"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -6507,7 +6551,7 @@
       },
       "contracts": {
         "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
-        "bindings/antigravity.json": "7ead790a8e4fab787c4fd3bd981ae7afe1aa779989f718cbfce0857cd3a8cc59"
+        "bindings/antigravity.json": "149bd01dc58e89fe9b2ce912a10b8345dbcf82289003746661afe405f1dc5c98"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -6611,7 +6655,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
-        "bindings/antigravity.json": "7ead790a8e4fab787c4fd3bd981ae7afe1aa779989f718cbfce0857cd3a8cc59"
+        "bindings/antigravity.json": "149bd01dc58e89fe9b2ce912a10b8345dbcf82289003746661afe405f1dc5c98"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -6713,7 +6757,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/antigravity.json": "7ead790a8e4fab787c4fd3bd981ae7afe1aa779989f718cbfce0857cd3a8cc59"
+        "bindings/antigravity.json": "149bd01dc58e89fe9b2ce912a10b8345dbcf82289003746661afe405f1dc5c98"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -6815,7 +6859,7 @@
       },
       "contracts": {
         "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/antigravity.json": "7ead790a8e4fab787c4fd3bd981ae7afe1aa779989f718cbfce0857cd3a8cc59"
+        "bindings/antigravity.json": "149bd01dc58e89fe9b2ce912a10b8345dbcf82289003746661afe405f1dc5c98"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -6914,7 +6958,7 @@
       },
       "contracts": {
         "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/antigravity.json": "7ead790a8e4fab787c4fd3bd981ae7afe1aa779989f718cbfce0857cd3a8cc59"
+        "bindings/antigravity.json": "149bd01dc58e89fe9b2ce912a10b8345dbcf82289003746661afe405f1dc5c98"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -7013,7 +7057,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -7124,7 +7168,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -7232,7 +7276,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -7340,7 +7384,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -7448,7 +7492,7 @@
       },
       "contracts": {
         "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -7566,7 +7610,7 @@
       },
       "contracts": {
         "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -7679,8 +7723,8 @@
         "source-plan.json": "a9c2133a98815e0a00537fac36f91b37d1b0fed5aefd9bd83a697b41307b03de"
       },
       "contracts": {
-        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -7792,8 +7836,8 @@
         "source-plan.json": "4fc7348d18461a0d43b74aab8cfc621c5898027c221217ca56e5f01491bb3ad3"
       },
       "contracts": {
-        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -7905,8 +7949,8 @@
         "source-plan.json": "32d66a91df6ebec878ab0b5559ad5791acd1014a3424f5e11d63f56bb5147029"
       },
       "contracts": {
-        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8018,8 +8062,8 @@
         "source-plan.json": "bc796c80c830568d61b68be51f0184faf3e671e8f5e6e0aef55304b8a6cef1fb"
       },
       "contracts": {
-        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8131,8 +8175,8 @@
         "source-plan.json": "eebd1e030e32f6ad4ed31e55d07dd58dfbde11441d05e9964e9ade01b19f814a"
       },
       "contracts": {
-        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8244,7 +8288,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8362,7 +8406,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8477,7 +8521,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8596,7 +8640,7 @@
       },
       "contracts": {
         "SDK-US-005.json": "93764347976d6c84ec55f32ab81d3ebaea43dc7c2cea8b7dc9357bbe9658b60f",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8719,7 +8763,7 @@
       },
       "contracts": {
         "SDK-US-005.json": "93764347976d6c84ec55f32ab81d3ebaea43dc7c2cea8b7dc9357bbe9658b60f",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8850,7 +8894,7 @@
       },
       "contracts": {
         "SDK-US-005.json": "93764347976d6c84ec55f32ab81d3ebaea43dc7c2cea8b7dc9357bbe9658b60f",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8976,7 +9020,7 @@
       },
       "contracts": {
         "SDK-US-005.json": "93764347976d6c84ec55f32ab81d3ebaea43dc7c2cea8b7dc9357bbe9658b60f",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9111,7 +9155,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9220,7 +9264,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9334,7 +9378,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9446,7 +9490,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9556,7 +9600,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9667,7 +9711,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9789,7 +9833,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9903,7 +9947,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -10038,7 +10082,7 @@
       },
       "contracts": {
         "SDK-US-007.json": "064efd942815951fddffbd8f6fde376e6e38c8a1d93a6073dd0806db28f54d7f",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -10144,7 +10188,7 @@
       },
       "contracts": {
         "SDK-US-007.json": "064efd942815951fddffbd8f6fde376e6e38c8a1d93a6073dd0806db28f54d7f",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -10251,7 +10295,7 @@
       },
       "contracts": {
         "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -10370,7 +10414,7 @@
       },
       "contracts": {
         "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -10515,7 +10559,7 @@
       },
       "contracts": {
         "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -10689,7 +10733,7 @@
       },
       "contracts": {
         "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -10807,7 +10851,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -10918,7 +10962,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -11029,7 +11073,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -11134,7 +11178,7 @@
       },
       "contracts": {
         "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -11259,7 +11303,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -11383,7 +11427,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -11507,7 +11551,7 @@
       },
       "contracts": {
         "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -11620,7 +11664,7 @@
       },
       "contracts": {
         "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/claude.json": "e6a4d8819f94e3f201d0726bf4292c52f8a2cf7d3671f72b174ad3fce68275cf"
+        "bindings/claude.json": "95736058ce5b371dd63fa21f707a5180092fd79e7b8bb294011e49d5f7df3987"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -11732,7 +11776,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -11834,7 +11878,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -11934,7 +11978,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -12034,7 +12078,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -12134,7 +12178,7 @@
       },
       "contracts": {
         "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -12235,7 +12279,7 @@
       },
       "contracts": {
         "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -12336,8 +12380,8 @@
         "source-plan.json": "a69969e4f2e4b6968b131668b76bf32103a58e4bec3bf720c70c85a28812fe21"
       },
       "contracts": {
-        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -12444,8 +12488,8 @@
         "source-plan.json": "8a9be8834989f2e0a833cbc37a512beba0f4e352ca7a0fd5f86901193dd4c0c9"
       },
       "contracts": {
-        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -12559,8 +12603,8 @@
         "source-plan.json": "d7bdb99462aae1bc4e82b95c364d570d74f4ae7a4cdde4e810503923d2d9ee80"
       },
       "contracts": {
-        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -12664,8 +12708,8 @@
         "source-plan.json": "fc69ade2f3233cf2d39f7c55f2762602353b9744b68cb986b796790fba68c3c4"
       },
       "contracts": {
-        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -12770,8 +12814,8 @@
         "source-plan.json": "814513c5774bf4060cd3adb91b84f930bc0acb6b706a1ea906c209ca7f70a0d1"
       },
       "contracts": {
-        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -12882,7 +12926,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -12992,7 +13036,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -13099,7 +13143,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -13211,7 +13255,7 @@
       },
       "contracts": {
         "SDK-US-005.json": "93764347976d6c84ec55f32ab81d3ebaea43dc7c2cea8b7dc9357bbe9658b60f",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -13348,7 +13392,7 @@
       },
       "contracts": {
         "SDK-US-005.json": "93764347976d6c84ec55f32ab81d3ebaea43dc7c2cea8b7dc9357bbe9658b60f",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -13484,7 +13528,7 @@
       },
       "contracts": {
         "SDK-US-005.json": "93764347976d6c84ec55f32ab81d3ebaea43dc7c2cea8b7dc9357bbe9658b60f",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -13619,7 +13663,7 @@
       },
       "contracts": {
         "SDK-US-005.json": "93764347976d6c84ec55f32ab81d3ebaea43dc7c2cea8b7dc9357bbe9658b60f",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -13755,7 +13799,7 @@
       },
       "contracts": {
         "SDK-US-005.json": "93764347976d6c84ec55f32ab81d3ebaea43dc7c2cea8b7dc9357bbe9658b60f",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -13877,7 +13921,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -13978,7 +14022,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -14086,7 +14130,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -14190,7 +14234,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -14292,7 +14336,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -14404,7 +14448,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -14509,7 +14553,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -14631,7 +14675,7 @@
       },
       "contracts": {
         "SDK-US-007.json": "064efd942815951fddffbd8f6fde376e6e38c8a1d93a6073dd0806db28f54d7f",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -14730,7 +14774,7 @@
       },
       "contracts": {
         "SDK-US-007.json": "064efd942815951fddffbd8f6fde376e6e38c8a1d93a6073dd0806db28f54d7f",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -14845,7 +14889,7 @@
       },
       "contracts": {
         "SDK-US-007.json": "064efd942815951fddffbd8f6fde376e6e38c8a1d93a6073dd0806db28f54d7f",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -14953,7 +14997,7 @@
       },
       "contracts": {
         "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -15064,7 +15108,7 @@
       },
       "contracts": {
         "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -15195,7 +15239,7 @@
       },
       "contracts": {
         "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -15345,7 +15389,7 @@
       },
       "contracts": {
         "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -15456,7 +15500,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -15559,7 +15603,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -15661,8 +15705,8 @@
         "source-plan.json": "6a177d6931894695ca146a10e61e48d8fdde02120cdf90c625c824b997c8ed3d"
       },
       "contracts": {
-        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -15759,8 +15803,8 @@
         "source-plan.json": "8fb580cbe30ea11dc5be078c45ba234ae82030f056d9e18d425579efe3a827fa"
       },
       "contracts": {
-        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -15861,8 +15905,8 @@
         "source-plan.json": "140d410e1bcf9002091c15268cdbfd6efdb9285a7d91d81578ecd981b43f3444"
       },
       "contracts": {
-        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -15978,7 +16022,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -16077,7 +16121,7 @@
       },
       "contracts": {
         "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -16190,7 +16234,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -16301,7 +16345,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -16424,7 +16468,7 @@
       },
       "contracts": {
         "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -16538,7 +16582,7 @@
       },
       "contracts": {
         "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
+        "bindings/codex.json": "ce430079cdbf9220266d4be990c6f3f2ad2bcad04d58972eda44b67576a187c0"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -16652,7 +16696,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
-        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
+        "bindings/pi.json": "c8040821696ef2ff2e7f4e67274812431cedb18f7a23335e885534f7b5b6f2cd"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -16758,7 +16802,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
-        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
+        "bindings/pi.json": "c8040821696ef2ff2e7f4e67274812431cedb18f7a23335e885534f7b5b6f2cd"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -16862,7 +16906,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
-        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
+        "bindings/pi.json": "c8040821696ef2ff2e7f4e67274812431cedb18f7a23335e885534f7b5b6f2cd"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -16966,7 +17010,7 @@
       },
       "contracts": {
         "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
+        "bindings/pi.json": "c8040821696ef2ff2e7f4e67274812431cedb18f7a23335e885534f7b5b6f2cd"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -17078,8 +17122,8 @@
         "source-plan.json": "71bd5e594cc6ad20e05e4060d2f5940e23e5dbe4b53df08e60e658f23bae47db"
       },
       "contracts": {
-        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
-        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
+        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
+        "bindings/pi.json": "c8040821696ef2ff2e7f4e67274812431cedb18f7a23335e885534f7b5b6f2cd"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -17203,8 +17247,8 @@
         "source-plan.json": "30768e6f669deba3fb136f093724e9cbcc1d1ab52b20eed7505b1aeb9da944c0"
       },
       "contracts": {
-        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
-        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
+        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
+        "bindings/pi.json": "c8040821696ef2ff2e7f4e67274812431cedb18f7a23335e885534f7b5b6f2cd"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -17328,8 +17372,8 @@
         "source-plan.json": "f15d1570585e40bea234e1407f14a6963e0cd2f2cd43a992c708144c913c6318"
       },
       "contracts": {
-        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
-        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
+        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
+        "bindings/pi.json": "c8040821696ef2ff2e7f4e67274812431cedb18f7a23335e885534f7b5b6f2cd"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -17452,8 +17496,8 @@
         "source-plan.json": "39841a732b2ba996716c660e1396d6aea41b16c24a2a714123c381c7d08d3e7b"
       },
       "contracts": {
-        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
-        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
+        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
+        "bindings/pi.json": "c8040821696ef2ff2e7f4e67274812431cedb18f7a23335e885534f7b5b6f2cd"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -17577,7 +17621,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
-        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
+        "bindings/pi.json": "c8040821696ef2ff2e7f4e67274812431cedb18f7a23335e885534f7b5b6f2cd"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -17707,7 +17751,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
-        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
+        "bindings/pi.json": "c8040821696ef2ff2e7f4e67274812431cedb18f7a23335e885534f7b5b6f2cd"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -17834,7 +17878,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
+        "bindings/pi.json": "c8040821696ef2ff2e7f4e67274812431cedb18f7a23335e885534f7b5b6f2cd"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -17939,7 +17983,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
+        "bindings/pi.json": "c8040821696ef2ff2e7f4e67274812431cedb18f7a23335e885534f7b5b6f2cd"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -18049,7 +18093,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
+        "bindings/pi.json": "c8040821696ef2ff2e7f4e67274812431cedb18f7a23335e885534f7b5b6f2cd"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -18157,7 +18201,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
+        "bindings/pi.json": "c8040821696ef2ff2e7f4e67274812431cedb18f7a23335e885534f7b5b6f2cd"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -18263,7 +18307,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
+        "bindings/pi.json": "c8040821696ef2ff2e7f4e67274812431cedb18f7a23335e885534f7b5b6f2cd"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -18376,7 +18420,7 @@
       },
       "contracts": {
         "SDK-US-007.json": "064efd942815951fddffbd8f6fde376e6e38c8a1d93a6073dd0806db28f54d7f",
-        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
+        "bindings/pi.json": "c8040821696ef2ff2e7f4e67274812431cedb18f7a23335e885534f7b5b6f2cd"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -18478,7 +18522,7 @@
       },
       "contracts": {
         "SDK-US-007.json": "064efd942815951fddffbd8f6fde376e6e38c8a1d93a6073dd0806db28f54d7f",
-        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
+        "bindings/pi.json": "c8040821696ef2ff2e7f4e67274812431cedb18f7a23335e885534f7b5b6f2cd"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -18586,7 +18630,7 @@
       },
       "contracts": {
         "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
-        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
+        "bindings/pi.json": "c8040821696ef2ff2e7f4e67274812431cedb18f7a23335e885534f7b5b6f2cd"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -18690,7 +18734,7 @@
       },
       "contracts": {
         "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
-        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
+        "bindings/pi.json": "c8040821696ef2ff2e7f4e67274812431cedb18f7a23335e885534f7b5b6f2cd"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -18796,7 +18840,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
-        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
+        "bindings/pi.json": "c8040821696ef2ff2e7f4e67274812431cedb18f7a23335e885534f7b5b6f2cd"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -18919,7 +18963,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
-        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
+        "bindings/pi.json": "c8040821696ef2ff2e7f4e67274812431cedb18f7a23335e885534f7b5b6f2cd"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -19042,7 +19086,7 @@
       },
       "contracts": {
         "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
-        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
+        "bindings/pi.json": "c8040821696ef2ff2e7f4e67274812431cedb18f7a23335e885534f7b5b6f2cd"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -19162,7 +19206,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
-        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
+        "bindings/pi.json": "c8040821696ef2ff2e7f4e67274812431cedb18f7a23335e885534f7b5b6f2cd"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -19281,7 +19325,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
+        "bindings/pi.json": "c8040821696ef2ff2e7f4e67274812431cedb18f7a23335e885534f7b5b6f2cd"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -19402,7 +19446,7 @@
       },
       "contracts": {
         "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
+        "bindings/pi.json": "c8040821696ef2ff2e7f4e67274812431cedb18f7a23335e885534f7b5b6f2cd"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -19533,7 +19577,7 @@
       },
       "contracts": {
         "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/pi.json": "31be0ae98d1678ddd912e781673d2b1b3ab5c91e6c4750f70fc215ff6664afa4"
+        "bindings/pi.json": "c8040821696ef2ff2e7f4e67274812431cedb18f7a23335e885534f7b5b6f2cd"
       },
       "officialSDK": {
         "client": "native-stdio",

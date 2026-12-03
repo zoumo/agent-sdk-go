@@ -125,6 +125,50 @@ func codexFileChange(event codexFact, name, content string) bool {
 	return filepath.Base(codexString(change["path"])) == name && change["diff"] == content && codexObject(change["kind"])["type"] == "add"
 }
 
+func (facts codexFacts) observeCommandCancellation(thread string, start codexFact, prompts []string, observe codexObservation) {
+	if len(prompts) != 2 {
+		return
+	}
+	first := facts.execution(thread, start.ordinal, "interrupted")
+	if !first.inputMatches(prompts[0]) {
+		return
+	}
+	request := facts.find("item/commandExecution/requestApproval", func(f codexFact) bool {
+		return f.direction == "s2c" && f.id != "" && f.sameTurn(thread, first.id) &&
+			f.ordinal > first.started.ordinal && f.params["kind"] == "command" &&
+			f.params["cwd"] == start.params["cwd"] &&
+			strings.Contains(codexString(f.params["command"]), "printf SYNTHETIC_CANCEL > ../sdk-command-cancel-marker.txt") &&
+			slices.Contains(codexArray(f.params["availableDecisions"]), any("cancel"))
+	})
+	itemID := codexString(request.params["itemId"])
+	started := facts.find("item/started", func(f codexFact) bool {
+		return itemID != "" && f.sameTurn(thread, first.id) && f.ordinal < request.ordinal && f.item()["id"] == itemID
+	})
+	observe("request", first.started, started, request)
+	if started.ordinal == 0 {
+		return
+	}
+	reply := facts.response(request, "c2s")
+	if reply.result["decision"] != "cancel" {
+		return
+	}
+	resolved := facts.find("serverRequest/resolved", func(f codexFact) bool {
+		id, _ := json.Marshal(f.params["requestId"])
+		return f.thread() == thread && string(id) == request.id && f.ordinal > reply.ordinal
+	})
+	observe("cancel", request, reply, resolved)
+	completed := facts.completedItem(thread, first.id, itemID, resolved.ordinal)
+	if resolved.ordinal == 0 || completed.item()["status"] != "declined" || completed.item()["exitCode"] != nil ||
+		completed.item()["aggregatedOutput"] != nil || completed.ordinal >= first.result.ordinal {
+		return
+	}
+	observe("outcome", completed, first.result)
+	second := facts.execution(thread, first.result.ordinal, "completed")
+	if second.id != first.id && second.inputMatches(prompts[1]) && second.answer() == "SYNTHETIC_CANCEL_FOLLOWUP" {
+		observe("next-turn", first.result, second.request, second.response, second.message, second.result)
+	}
+}
+
 func (facts codexFacts) settings(thread, field, value string) (codexFact, codexFact, codexFact) {
 	update := facts.find("thread/settings/update", func(f codexFact) bool { return f.thread() == thread && f.params[field] == value })
 	ack := facts.response(update, "s2c")

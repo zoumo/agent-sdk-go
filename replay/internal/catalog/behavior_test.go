@@ -57,11 +57,11 @@ func TestBehaviorAdmissionRejectsInvalidRequirements(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			files := behaviorFiles(t)
 			var manifest admissionManifest
-			require.NoError(t, json.Unmarshal(files["admission-v1.json"].Data, &manifest))
+			require.NoError(t, json.Unmarshal(files[AdmissionFile].Data, &manifest))
 			tt.edit(&manifest)
 			raw, err := json.Marshal(manifest)
 			require.NoError(t, err)
-			files["admission-v1.json"].Data = raw
+			files[AdmissionFile].Data = raw
 			_, err = ReadBehaviors(files, data.Scenarios(), behaviorTestProviders, nil)
 			require.ErrorContains(t, err, tt.want)
 		})
@@ -148,7 +148,7 @@ func TestBehaviorMaterialFollowsCaseIdentityWhenGoalChanges(t *testing.T) {
 func behaviorFiles(t *testing.T) fstest.MapFS {
 	t.Helper()
 	files := fstest.MapFS{}
-	for _, name := range []string{"catalog.json", "admission-v1.json"} {
+	for _, name := range []string{"catalog.json", "admission-v1.json", AdmissionFile} {
 		raw, err := fs.ReadFile(data.Behavior(), name)
 		require.NoError(t, err)
 		files[name] = &fstest.MapFile{Data: raw}

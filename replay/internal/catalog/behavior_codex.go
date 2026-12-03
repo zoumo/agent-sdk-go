@@ -20,9 +20,8 @@ func codexSharedBehaviorCapture(selected BehaviorSelection, frozen BehaviorIdent
 	default:
 		return false
 	}
-	identity := selected.BehaviorIdentity
-	identity.Case = primary
-	return identity == frozen
+	selected.Case = primary
+	return selected.MatchesRecordedBehavior(frozen)
 }
 
 func codexFrozenSplitCandidate(selected BehaviorSelection, plan tool.Object) bool {

@@ -46,8 +46,8 @@ func Render(snapshot *catalog.BehaviorSnapshot, options Options) (string, error)
 	if !showCoverage {
 		out.WriteString("<!-- 由 agent-replay catalog 生成。 -->\n\n")
 	}
-	fmt.Fprintf(&out, "- 合同版本 `%s`，目录 SHA-256 `%s`\n- [发布准入清单](../data/behavior/admission-v1.json) `%s`，SHA-256 `%s`\n",
-		snapshot.ContractVersion, snapshot.CatalogSHA256, snapshot.Admission.Version, snapshot.Admission.SHA256)
+	fmt.Fprintf(&out, "- 合同版本 `%s`，目录 SHA-256 `%s`\n- [发布准入清单](../data/behavior/%s) `%s`，SHA-256 `%s`\n",
+		snapshot.ContractVersion, snapshot.CatalogSHA256, catalog.AdmissionFile, snapshot.Admission.Version, snapshot.Admission.SHA256)
 
 	if showCoverage {
 		fmt.Fprintf(&out, "- 材料快照 SHA-256 `%s`\n", snapshot.BaselineMaterialManifestSHA256)

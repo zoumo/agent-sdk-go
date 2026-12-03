@@ -455,6 +455,40 @@
       ]
     },
     {
+      "key": "decision.cancel-command",
+      "goal": "decision",
+      "title": "取消命令审批并开启下一轮",
+      "assertions": {
+        "request": "收到与受控命令和工作目录匹配的普通审批，原请求明确提供取消。",
+        "cancel": "公开取消对应同一原生请求及其解析回执。",
+        "outcome": "关联命令未执行且没有副作用，当前原生轮中断。",
+        "next-turn": "同一会话的新轮使用独立输入成功完成。"
+      },
+      "executions": [
+        {
+          "legacyCase": "SDK-CASE-062",
+          "preconditions": "启用普通命令的人工审批并准备独立文件标记。",
+          "steps": [
+            "提交一次受控命令并观察审批",
+            "通过原请求选择取消",
+            "检查标记和原轮终态",
+            "在同一会话提交新输入并核对结果"
+          ],
+          "publicPath": [
+            "agent.Session.StartOrSteer",
+            "agent.Session.Events",
+            "agent.Session.Answer"
+          ],
+          "providerChecks": {
+            "codex": [
+              "命令请求与同 ID 的原生 cancel 和解析回执关联",
+              "原轮中断后，同一原生 thread 的新轮成功"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "key": "decision.hold-approval",
       "goal": "decision",
       "title": "持有审批期间观察事件与控制回执",

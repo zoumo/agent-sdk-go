@@ -42,7 +42,7 @@ func CheckBehaviorMaterial(scenarios fs.FS, selected BehaviorSelection, plan too
 	if err != nil {
 		return err
 	}
-	if frozen != nil && *frozen != selected.BehaviorIdentity && !codexSharedBehaviorCapture(selected, *frozen) {
+	if frozen != nil && !selected.MatchesRecordedBehavior(*frozen) && !codexSharedBehaviorCapture(selected, *frozen) {
 		return fmt.Errorf("material behavior differs from selected %s/%s", selected.Provider, selected.BehaviorRef)
 	}
 	selection := Selection{Provider: selected.Provider, Case: selected.LegacyCase, Model: tool.Str(plan["model"])}

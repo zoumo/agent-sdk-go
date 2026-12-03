@@ -20,12 +20,20 @@ func TestAdmissionMatrixMatchesSharedPolicy(t *testing.T) {
 	slots, err := acceptanceSlots(catalog)
 	require.NoError(t, err)
 	report := newCoverageReport(toolIdentity{}, options{}, catalog, slots, nil)
-	require.Equal(t, 20, report.Matrix.AdmissionCases)
+	require.Equal(t, 21, report.Matrix.AdmissionCases)
 	require.Equal(t, 84, report.Matrix.AdmissionSlots)
 	require.Greater(t, report.Matrix.AdmissionAssertions, report.Matrix.AdmissionSlots)
 	require.Positive(t, report.Matrix.CapabilitySlots)
 	require.Equal(t, catalog.Admission.Version, report.AdmissionVersion)
 	require.Equal(t, catalog.Admission.SHA256, report.AdmissionSHA256)
+	cancel := replay.BehaviorRef{Case: "decision.cancel-command"}
+	deny := replay.BehaviorRef{Case: "decision.deny-command"}
+	require.Contains(t, catalog.Admission.Items, replay.BehaviorAdmissionItem{Provider: "codex", BehaviorRef: cancel})
+	require.NotContains(t, catalog.Admission.Items, replay.BehaviorAdmissionItem{Provider: "codex", BehaviorRef: deny})
+	for _, provider := range []string{"claude", "pi", "antigravity"} {
+		require.Contains(t, catalog.Admission.Items, replay.BehaviorAdmissionItem{Provider: provider, BehaviorRef: deny})
+		require.NotContains(t, catalog.Admission.Items, replay.BehaviorAdmissionItem{Provider: provider, BehaviorRef: cancel})
+	}
 	for i, item := range catalog.Admission.Items {
 		require.Equal(t, item.Provider, slots[i].Provider)
 		require.Equal(t, item.BehaviorRef, slots[i].BehaviorRef)
@@ -38,7 +46,7 @@ func TestAdmissionMatrixMatchesSharedPolicy(t *testing.T) {
 	// Legacy callers still see the original catalog and its historical IDs.
 	legacy, err := replay.CaseCatalog()
 	require.NoError(t, err)
-	require.Len(t, legacy, 61)
+	require.Len(t, legacy, 62)
 }
 
 func TestCoverageSeparatesAdmissionAndCapabilityResults(t *testing.T) {

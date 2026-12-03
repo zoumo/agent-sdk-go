@@ -19,6 +19,10 @@ mod elicitation;
 mod fixture_tools;
 mod settings;
 
+pub(crate) const CANCEL_COMMAND_CASE: &str = "SDK-CASE-062";
+pub(crate) const CANCEL_COMMAND_MARKER: &str = "sdk-command-cancel-marker.txt";
+const CANCEL_COMMAND_FOLLOWUP: &str = "SYNTHETIC_CANCEL_FOLLOWUP";
+
 pub(crate) fn case_spec(case_id: &str) -> Option<(&'static str, &'static str, usize)> {
     Some(match case_id {
         "SDK-CASE-002" | "SDK-CASE-004" => ("SDK-US-001", "structured-input", 1),
@@ -37,6 +41,7 @@ pub(crate) fn case_spec(case_id: &str) -> Option<(&'static str, &'static str, us
         "SDK-CASE-037" | "SDK-CASE-038" => ("SDK-US-001", "context-injection", 2),
         "SDK-CASE-039" | "SDK-CASE-040" => ("SDK-US-003", "mcp-tool-approval", 1),
         "SDK-CASE-042" => ("SDK-US-004", "standalone-elicitation", 1),
+        CANCEL_COMMAND_CASE => ("SDK-US-003", "approval", 2),
         _ => return None,
     })
 }
@@ -294,6 +299,12 @@ pub(crate) async fn exercise(
     );
     let supplemental = plan.driver_profile == "active-input";
     let interrupt = plan.driver_profile == "interrupt";
+    let cancel_command = plan.case_id == CANCEL_COMMAND_CASE;
+    let check_marker = cancel_command && !runtime.replay;
+    let marker = runtime.workspace.join("..").join(CANCEL_COMMAND_MARKER);
+    if check_marker {
+        require_missing_marker(&marker)?;
+    }
     let injection = parameters["injectionTiming"].as_str();
     let fact = parameters["contextValue"].as_str().unwrap_or_default();
     if plan.driver_profile == "context-injection" {
@@ -418,7 +429,7 @@ pub(crate) async fn exercise(
                             turn.completed(
                                 &completed.turn.status,
                                 completed.turn.error.is_some(),
-                                interrupt,
+                                interrupt || (cancel_command && index == 0),
                             )?;
                             flow.report["results"] =
                                 json!(flow.report["results"].as_u64().unwrap_or(0) + 1);
@@ -572,9 +583,26 @@ pub(crate) async fn exercise(
             "accepted supplemental input has no native item on its turn"
         );
         outputs.push(root.output);
+        if cancel_command && index == 0 {
+            approval.finish()?;
+            if check_marker {
+                require_missing_marker(&marker)?;
+            }
+        }
     }
     approval.finish()?;
     settings.finish()?;
+    if cancel_command {
+        ensure!(
+            outputs[1].trim() == CANCEL_COMMAND_FOLLOWUP,
+            "the new turn did not return the expected answer"
+        );
+        if check_marker {
+            require_missing_marker(&marker)?;
+            flow.report["commandMarkerAbsent"] = json!(true);
+        }
+        flow.record("command-cancel-follow-up", json!({"answer": outputs[1]}));
+    }
     if media.is_some() {
         ensure!(
             outputs[0]
@@ -600,4 +628,12 @@ pub(crate) async fn exercise(
         });
     }
     Ok(())
+}
+
+fn require_missing_marker(path: &Path) -> Result<()> {
+    match path.symlink_metadata() {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(error).context("inspect cancelled command marker"),
+        Ok(_) => bail!("cancelled command produced its marker"),
+    }
 }

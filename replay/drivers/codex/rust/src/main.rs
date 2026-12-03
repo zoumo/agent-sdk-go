@@ -256,7 +256,9 @@ async fn open_thread(
     workspace: &Path,
 ) -> Result<(String, Value)> {
     let allow_file_write = plan.behavior["case"] == "decision.allow-file-write";
+    let cancel_command = plan.case_id == interactions::CANCEL_COMMAND_CASE;
     let sandbox = if !allow_file_write
+        && !cancel_command
         && matches!(
             plan.driver_profile.as_str(),
             "approval" | "deferred-approval" | "sandbox-permissions" | "standalone-elicitation"

@@ -1,0 +1,83 @@
+docs/testing.md
+  s_2918bc0a077274::t_e3eb286effa244 112
+  s_2918bc0a077274::t_4e3df841c8d2ef 110-111
+replay/internal/catalog/cases.go
+  s_2918bc0a077274::t_e3eb286effa244 31-33
+  s_2918bc0a077274::t_011f5320146663 1-30,34-111
+replay/internal/lifecycle/agent.go
+  s_2918bc0a077274::t_c4618eee7200db 37
+replay/internal/corpus/corpus_test.go
+  s_2918bc0a077274::t_e3eb286effa244 176-178
+harness/acceptance/validation-cases.md
+  s_c9a12e3fa1c7b4::t_b20ab5db850bda 126
+  s_2918bc0a077274::t_e3eb286effa244 56,58,65,67-113
+replay/internal/lifecycle/source.go
+  s_2918bc0a077274::t_c4618eee7200db 95
+replay/internal/catalog/cases_test.go
+  s_2918bc0a077274::t_e3eb286effa244 24-25
+  s_2918bc0a077274::t_021a8a58db8c7e 1-23,26-39
+replay/data/scenarios/bindings/antigravity.json
+  s_2918bc0a077274::t_42807bf8797178 443-640
+tests/simulation/entry_contract_test.go
+  s_2918bc0a077274::t_083806c4edea3e 88-89
+tests/simulation/docs/design.md
+  s_2918bc0a077274::t_e3eb286effa244 153-163
+replay/data/index.json
+  s_2918bc0a077274::t_42807bf8797178 2747-2908
+replay/catalog.go
+  s_2918bc0a077274::t_011f5320146663 1-55
+tests/simulation/coverage_test.go
+  s_2918bc0a077274::t_e3eb286effa244 5
+  s_2918bc0a077274::t_083806c4edea3e 8,13-14,17-18,20-24,28-37,40,42-46,48-74,77-105,107-110,116-126,128,130-131,134-142,146,148-157,160-162,168,170,198-218,224-237,249,252-253,275-277,344
+replay/internal/builtin/builtin_test.go
+  s_2918bc0a077274::t_e3eb286effa244 9-12,18-25,30-31,61
+tests/simulation/coverage.go
+  s_2918bc0a077274::t_021a8a58db8c7e 305-306,311-328,415-417
+  s_2918bc0a077274::t_5f071f0f765134 330
+  s_2918bc0a077274::t_84f31fe6856ef3 8,15,18,21-25,28-32,34-35,39,67-70,103-104,111-131,141,145,153-154,160-162,173-175,177-178,181-186,189,192-195,239-240,243-247,251-276,329,334,395-414,418-424,441-446,450-460,462-464,466-468
+scripts/test-sdk.sh
+  s_2918bc0a077274::t_e3eb286effa244 128-132,136,141
+tests/simulation/gate_test.go
+  s_2918bc0a077274::t_083806c4edea3e 25,42,46,48-52,56-57
+tests/simulation/README.md
+  s_c9a12e3fa1c7b4::t_b20ab5db850bda 56
+  s_c9a12e3fa1c7b4::t_be6ec7f6b76876 55
+  s_61e259b21ae9aa::t_92f0b1e6bdabf0 54
+  s_2918bc0a077274::t_e3eb286effa244 67-77
+replay/data/builtin/manifest.json
+  s_2918bc0a077274::t_b1841df3aa190d 5,16,341-395,480-501,523-544,587-663,706-727,3223,3322,3426,3533,3649,3744,3841,3938,4037,4136,4234,4332,4430,4535,4643,4752,4848,4947,5046,5143,5245,5340,5433,5528
+client/codex/scripts/test_ci_checks.py
+  s_2918bc0a077274::t_69638bfe1ccab8 496-499,520,524-525,527-529
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d1bde05a28f9c8cb2183203de8bac72a47642294",
+  "prompts": {},
+  "sessions": {
+    "s_2918bc0a077274": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23a29-d0f2-78e1-a1da-34ce10a46836",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_61e259b21ae9aa": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23a0c-1e2b-7580-8e8c-36c5ee3aef5b",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_c9a12e3fa1c7b4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23a17-d8e5-73d0-aa29-b7059a07c198",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

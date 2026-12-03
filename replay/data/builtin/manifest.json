@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "4f797492ae932dd206ce49c3be7e48ee17465c9c",
+  "sourceRevision": "d1c4773cd1b5eba684a77568d28c4ea9f58fab6f",
   "scope": "local technical candidates; public release not authorized",
-  "indexSHA256": "8b617db9777763db27b44008139a6e583f9f030f4ecdb8e82a36bd55f3f077a4",
+  "indexSHA256": "68e92ca2fc5e54f3e665246669bbbe18dc7352471070da2eb6fe88aee2182bd5",
   "catalog": {
     "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
     "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
@@ -21,7 +21,7 @@
     "index.schema.json": "50dbe38d89a79bbd6e72cee235a3afec4c7720b4783cb374fa96f8b2463916af",
     "scenario.schema.json": "18db68e83454d924a57fc3762f3e19b0935c55c1abf97a46bd4238f7fd1ebce6"
   },
-  "archiveSHA256": "961263dc4ad257133ada0104a1bbbbad10bc9e7b3fd3d7ca2801afc690109c60",
+  "archiveSHA256": "2e62b590c3f55b704214d6b05c47968ca978606a924f25f036873fc0574b35e4",
   "coverage": [
     {
       "adoption": "admitted",
@@ -1077,11 +1077,11 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "35bccf594ac7a77ab2d5b94ec33c673ecbfb4b14d646452132e44c6075f4d7ca",
+      "adoptionSHA256": "7ea0f335b4941db74aaae5f90a7a0a97bb784f71d4b1ccc2e6886beb8b8325bf",
       "available": true,
       "caseId": "SDK-CASE-006",
-      "materialSHA256": "aa0d704225e475eed43ebd5bab39edb37e7dd2d1adeadaa0583ccae54ee9ae04",
-      "materials": "claude/SDK-US-002/SDK-CASE-006/bc01733ebcda2e3db2273a7a",
+      "materialSHA256": "cdfecfa13f00a94ed5237152f0b950cc374da1d59b61832e5f118e815c935410",
+      "materials": "claude/SDK-US-002/SDK-CASE-006/e66ec222e17fd05f732f1ee3",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -1089,7 +1089,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-24T16:30:25.204622Z"
+        "qualifiedAt": "2026-12-03T11:25:52.063173Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-002",
@@ -1479,11 +1479,11 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "1242d7b8e2c452637e40d04f43ae24f0434adbb2855ac55637fc68dabd64bea3",
+      "adoptionSHA256": "d35e425ed085bec690f2e57ef04312ce3b835b275a14d6fde165579a768cc48e",
       "available": true,
       "caseId": "SDK-CASE-027",
-      "materialSHA256": "f02e74769cf52fd66f1d62c090da4d9be590f80ea8bd196f757134bb9f4bd4f1",
-      "materials": "claude/SDK-US-006/SDK-CASE-027/cbbc6c6c79ec31a9a0972dd7",
+      "materialSHA256": "5225995c0976d1a5e6508e8226113f9dd238cc84f6ef2319ab0da83942f3e9c0",
+      "materials": "claude/SDK-US-006/SDK-CASE-027/c42cca197cd2fa075a7b859d",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -1491,7 +1491,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-24T16:31:42.257234Z"
+        "qualifiedAt": "2026-12-03T11:25:50.849978Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-006",
@@ -7423,20 +7423,20 @@
       "provider": "claude",
       "caseId": "SDK-CASE-006",
       "storyId": "SDK-US-002",
-      "attempt": "bc01733ebcda2e3db2273a7a",
-      "path": "claude/SDK-US-002/SDK-CASE-006/bc01733ebcda2e3db2273a7a",
+      "attempt": "e66ec222e17fd05f732f1ee3",
+      "path": "claude/SDK-US-002/SDK-CASE-006/e66ec222e17fd05f732f1ee3",
       "files": {
-        "manifest.json": "f10f2c561a5a50304dd7f0ec78149b75b4e567b8bc46528feaf45c834298a0aa",
-        "material.json": "aa0d704225e475eed43ebd5bab39edb37e7dd2d1adeadaa0583ccae54ee9ae04",
-        "official-origin.json": "0b60a8376bd1bf416a27030b04b3b90b1639b75df331a0a68f67567930f9f56c",
-        "origin/main.json": "c0c9cf3865164b00b785b8a5a656144ebe26df61d178b6147f7d143e5feb5890",
-        "plan.json": "8e681dcc2fb74f65d2af9c129ee0c9a63eb8a69ecdacdfb54dcff650ebec67d3",
-        "raw/manifest.json": "196f4a5149aba89068a6fd42dfba5b4abecdb21a9a9ab15e6db275686f9afee8",
-        "raw/raw.jsonl": "bfbc5175a6a3ee0a9be31b1be67840bfdc5b7c42bd28d9364d152bcaa7094adf",
-        "raw/stderr.raw": "a3e5c0ea281d47276957c8ac092518c30a2f8b1b63a3a9c9da6cb668ee9a6906",
-        "raw/transport.json": "7481eb3d523303e494bdc865359a812a94a227ddf2f2847be3c637279c2165e2",
+        "manifest.json": "c04cd93eaf3cc81617c27eeabe51716d4faf7e0ba0f6949afc6562ee39b61af5",
+        "material.json": "cdfecfa13f00a94ed5237152f0b950cc374da1d59b61832e5f118e815c935410",
+        "official-origin.json": "056843b6b76321e978a8a030e217eb3e1cdcfbc64365dee53fbd2f450702fe77",
+        "origin/main.json": "f7706aab8581cbe8414377860f8d4d33eaf2734ba2ab0d247b4667292e02bf52",
+        "plan.json": "f9059ef25bc366424c965f8eba6c19284892cbe7e23b1789577a75c40fdda1cf",
+        "raw/manifest.json": "5d68ac6536eff7f6eb0be9aa1ad5a2c840bd307318cdcc0aefc628c6762237db",
+        "raw/raw.jsonl": "a564259ce0d687ade605b4c4eb5ac5cb08b0d4ca4bfeaff42405209f4ff2f176",
+        "raw/stderr.raw": "2e8b38ba058daecdc5d130071eb722125a1396009eb24e2c53afd3f2c7fcf30c",
+        "raw/transport.json": "a5d7580a1c6a333d4bdaa0116a3907bbae8195b367ce775d9aa93c7a9d4e8780",
         "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
-        "source-plan.json": "991080790d516918cd4a38e72f9ecc0675240defc5fce66b62fbd5531eca55d5"
+        "source-plan.json": "12e326c88ce4b70b8a304905bc9066f0314f63dea90810026c5fe03901f5bfc4"
       },
       "contracts": {
         "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
@@ -7448,7 +7448,7 @@
       },
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-24T16:30:25.204622Z"
+        "qualifiedAt": "2026-12-03T11:25:52.063173Z"
       },
       "plan": {
         "args": [
@@ -7462,7 +7462,7 @@
           "stdio",
           "--print",
           "--system-prompt",
-          "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/private/tmp/tq04.C2PTPG/fixtures/006-a3/runtime/routes/record/workspace\". Use paths relative to this directory.",
+          "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/private/tmp/claude04-qualified-file.FR7SVM/fixture/runtime/routes/record/workspace\". Use paths relative to this directory.",
           "--no-session-persistence",
           "--settings",
           "{\"permissions\":{\"ask\":[\"Read\",\"Write\"]}}",
@@ -7471,8 +7471,15 @@
           "--disable-slash-commands",
           "--strict-mcp-config",
           "--model",
-          "auto/deepseek-v4.1-flash-1017[1m]"
+          "auto/glm-5.3"
         ],
+        "behavior": {
+          "case": "tools.use-file-tool",
+          "provider": "claude",
+          "legacyCase": "SDK-CASE-006",
+          "contractVersion": "1.0.0",
+          "admissionSHA256": "65c66cd1fa5eb85a075d78354f00e7b870c3cb35b1f759d8f52122d3f1d1057e"
+        },
         "case": {
           "id": "SDK-CASE-006",
           "outOfScope": [
@@ -7487,8 +7494,8 @@
         "cliVersion": "2.1.293 (Claude Code)",
         "driverProfile": "fixture-tools",
         "historyBindings": [],
-        "model": "auto/deepseek-v4.1-flash-1017[1m]",
-        "project": "/private/tmp/tq04.C2PTPG/fixtures/006-a3/runtime/routes/record/workspace",
+        "model": "auto/glm-5.3",
+        "project": "/private/tmp/claude04-qualified-file.FR7SVM/fixture/runtime/routes/record/workspace",
         "prompts": [
           "Use Read once on numbers.txt (7 and 11), then Write once on summary.txt with exactly total=18 followed by a newline. Use no other tools."
         ],
@@ -7524,7 +7531,7 @@
           ],
           "storyId": "SDK-US-002"
         },
-        "sourcePlanSHA256": "991080790d516918cd4a38e72f9ecc0675240defc5fce66b62fbd5531eca55d5",
+        "sourcePlanSHA256": "12e326c88ce4b70b8a304905bc9066f0314f63dea90810026c5fe03901f5bfc4",
         "stdinEOFAction": "close",
         "story": "SDK-US-002",
         "storyId": "SDK-US-002"
@@ -9635,20 +9642,20 @@
       "provider": "claude",
       "caseId": "SDK-CASE-027",
       "storyId": "SDK-US-006",
-      "attempt": "cbbc6c6c79ec31a9a0972dd7",
-      "path": "claude/SDK-US-006/SDK-CASE-027/cbbc6c6c79ec31a9a0972dd7",
+      "attempt": "c42cca197cd2fa075a7b859d",
+      "path": "claude/SDK-US-006/SDK-CASE-027/c42cca197cd2fa075a7b859d",
       "files": {
-        "manifest.json": "c88b7b81c8a51b45a6255281a0bd864d85c5dfe6cc87b3edbf23c09383f937d9",
-        "material.json": "f02e74769cf52fd66f1d62c090da4d9be590f80ea8bd196f757134bb9f4bd4f1",
-        "official-origin.json": "4a9131d4992771e6acd861e03b65602c3274b5471a65fe0b213549287c46b799",
-        "origin/main.json": "60038ed6baa083f7035f0302b04f8acd34b14298b0aafaba8ae724e7bc39f57c",
-        "plan.json": "dbec8eca64ab28a04f834a7f38996343401a21d7068d64dc3b4a15f4b8fbe441",
-        "raw/manifest.json": "b0a9dc271047b67b5d79e3d8513d4de0549edc99aab6554513b00c85d48d2bde",
-        "raw/raw.jsonl": "d67f65c159e798fe89e43b5c30c22265f9fca508a2b692e2d1aa39f58577dd83",
-        "raw/stderr.raw": "a3e5c0ea281d47276957c8ac092518c30a2f8b1b63a3a9c9da6cb668ee9a6906",
-        "raw/transport.json": "27629f1d4ccb46144659d0a40dbcebdef6ad8e8b070f8f05c0ba23acf0814436",
+        "manifest.json": "9b6bfd35fcf8f4b359dce5fce167c081e49f79f22ade3c0b521575d6eb4429c1",
+        "material.json": "5225995c0976d1a5e6508e8226113f9dd238cc84f6ef2319ab0da83942f3e9c0",
+        "official-origin.json": "3a4360eb3d7d5fd5f81598a59cc7dfb9389623878c1d28adf7c4a757264566d2",
+        "origin/main.json": "37490e5f1e212e6d969d1df68a0095fb758538da408a8525996af851180fb3ac",
+        "plan.json": "8cbf924ae7f16cd722fb2a89856b3abcf3d96285c4a302d283ab3a7e2ab2e995",
+        "raw/manifest.json": "38fa32529cc59848767e5e0a4ab77b2ca192f261c25c30c4e7adffeea316d7d7",
+        "raw/raw.jsonl": "ed97baec54d9cbd04afe17fecc98028d82382741d22bc22aafa73183bdb1488b",
+        "raw/stderr.raw": "09b1eaa3ba7f497d554db3d67dc7d4a10da3319014db4b04457db9806284728c",
+        "raw/transport.json": "b33362f4981e2774e93b585d3ccc3e8d279209bcf918eed2ac3baa0a36ef8505",
         "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
-        "source-plan.json": "d856e4b0b7605c7cc41aa0761fd6bac6b50b05e3f970c5c0a498d69c43125e07"
+        "source-plan.json": "11e29f30a029709ddef0ef2f1dd6602ab971513dac473b3bdd4c90f88c52750b"
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
@@ -9660,7 +9667,7 @@
       },
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-24T16:31:42.257234Z"
+        "qualifiedAt": "2026-12-03T11:25:50.849978Z"
       },
       "plan": {
         "args": [
@@ -9674,7 +9681,7 @@
           "stdio",
           "--print",
           "--system-prompt",
-          "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/private/tmp/tq04.C2PTPG/fixtures/027-a3/runtime/routes/record/workspace\". Use paths relative to this directory.",
+          "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/private/tmp/claude04-qualified-effort.QgH0aR/fixture/runtime/routes/record/workspace\". Use paths relative to this directory.",
           "--no-session-persistence",
           "--effort",
           "low",
@@ -9683,16 +9690,22 @@
           "--disable-slash-commands",
           "--strict-mcp-config",
           "--model",
-          "auto/deepseek-v4.1-flash-1017[1m]"
+          "auto/deepseek-v4.1-flash-1017"
         ],
+        "behavior": {
+          "case": "config.switch-effort-between-turns",
+          "provider": "claude",
+          "legacyCase": "SDK-CASE-027",
+          "contractVersion": "1.0.0",
+          "admissionSHA256": "65c66cd1fa5eb85a075d78354f00e7b870c3cb35b1f759d8f52122d3f1d1057e"
+        },
         "case": {
           "id": "SDK-CASE-027",
           "outOfScope": [
-            "其他 case 的使用流程",
-            "人工构造的协议错误和精确竞态",
-            "不保证当前执行立即切换，也不从任务文本、耗时或思考 token 数推断 effort"
+            "从输出文本、耗时或 token 数推断 effort",
+            "不同 provider 的档位或 token 预算映射"
           ],
-          "scope": "创建时显式选择原生 effort A，首次结果后先读取原生 applied 状态，再请求修改为不同 effort B 并提交第二次输入；分阶段核对确切原生请求、接受与观察证据，并如实记录生效范围。",
+          "scope": "创建时显式选择原生 effort A 并执行任务。第一轮完成后请求不同 effort B，再执行第二轮。分别报告两阶段的请求、接受、原生观察、后续执行和作用范围。",
           "storyId": "SDK-US-006"
         },
         "caseId": "SDK-CASE-027",
@@ -9700,8 +9713,8 @@
         "cliVersion": "2.1.293 (Claude Code)",
         "driverProfile": "structured-input",
         "historyBindings": [],
-        "model": "auto/deepseek-v4.1-flash-1017[1m]",
-        "project": "/private/tmp/tq04.C2PTPG/fixtures/027-a3/runtime/routes/record/workspace",
+        "model": "auto/deepseek-v4.1-flash-1017",
+        "project": "/private/tmp/claude04-qualified-effort.QgH0aR/fixture/runtime/routes/record/workspace",
         "prompts": [
           "Reply with the word Ready.",
           "Reply with the word Done."
@@ -9713,11 +9726,10 @@
           "case": {
             "id": "SDK-CASE-027",
             "outOfScope": [
-              "其他 case 的使用流程",
-              "人工构造的协议错误和精确竞态",
-              "不保证当前执行立即切换，也不从任务文本、耗时或思考 token 数推断 effort"
+              "从输出文本、耗时或 token 数推断 effort",
+              "不同 provider 的档位或 token 预算映射"
             ],
-            "scope": "创建时显式选择原生 effort A，首次结果后先读取原生 applied 状态，再请求修改为不同 effort B 并提交第二次输入；分阶段核对确切原生请求、接受与观察证据，并如实记录生效范围。",
+            "scope": "创建时显式选择原生 effort A 并执行任务。第一轮完成后请求不同 effort B，再执行第二轮。分别报告两阶段的请求、接受、原生观察、后续执行和作用范围。",
             "storyId": "SDK-US-006"
           },
           "caseId": "SDK-CASE-027",
@@ -9742,7 +9754,7 @@
           "requiredRequests": [],
           "storyId": "SDK-US-006"
         },
-        "sourcePlanSHA256": "d856e4b0b7605c7cc41aa0761fd6bac6b50b05e3f970c5c0a498d69c43125e07",
+        "sourcePlanSHA256": "11e29f30a029709ddef0ef2f1dd6602ab971513dac473b3bdd4c90f88c52750b",
         "stdinEOFAction": "close",
         "story": "SDK-US-006",
         "storyId": "SDK-US-006"

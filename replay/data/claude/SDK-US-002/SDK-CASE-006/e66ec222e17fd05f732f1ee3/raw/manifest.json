@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "version": 1,
+    "transport": "stdio-jsonl"
+  },
+  "proxyVersion": "v0.2.1-0.20261203112457-d1c4773cd1b5",
+  "captureStatus": "complete",
+  "native": {
+    "executable": "/Users/jim/.local/share/claude/versions/2.1.223",
+    "sha256": "27d4e9aeb2335156c7859edb6e13f35c884fa09915fea2f9b8305f4b52aeaaa0",
+    "args": [
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--include-partial-messages",
+      "--permission-prompt-tool",
+      "stdio",
+      "--print",
+      "--system-prompt",
+      "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/private/tmp/claude04-qualified-file.FR7SVM/fixture/runtime/routes/record/workspace\". Use paths relative to this directory.",
+      "--no-session-persistence",
+      "--settings",
+      "{\"permissions\":{\"ask\":[\"Read\",\"Write\"]}}",
+      "--setting-sources",
+      "user",
+      "--disable-slash-commands",
+      "--strict-mcp-config",
+      "--model",
+      "auto/glm-5.3"
+    ],
+    "cwd": "/private/tmp/claude04-qualified-file.FR7SVM/fixture/runtime/executions/c39ba71c1030407f4d1fe559081e87b6/workspace",
+    "version": "2.1.293 (Claude Code)"
+  },
+  "files": {
+    "raw.jsonl": "a564259ce0d687ade605b4c4eb5ac5cb08b0d4ca4bfeaff42405209f4ff2f176",
+    "stderr.raw": "2e8b38ba058daecdc5d130071eb722125a1396009eb24e2c53afd3f2c7fcf30c",
+    "transport.json": "a5d7580a1c6a333d4bdaa0116a3907bbae8195b367ce775d9aa93c7a9d4e8780"
+  }
+}

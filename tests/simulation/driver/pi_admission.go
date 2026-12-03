@@ -534,7 +534,7 @@ func piPeerOutput(plan piAdmissionPlan, native []string, connection string, out 
 	if piConfiguredLaunch(plan.CaseID) {
 		provider := piLaunchOption(native, "--provider")
 		model := piLaunchOption(native, "--model")
-		if provider == "" || model == "" || provider+"/"+model != plan.Model ||
+		if piLaunchOption(native, "--mode") != "rpc" || provider == "" || model == "" || provider+"/"+model != plan.Model ||
 			piLaunchOption(native, "--thinking") != plan.Scenario.Parameters.Effort {
 			return nil, errors.New("pi: SDK launch model or effort differs from the frozen selection")
 		}

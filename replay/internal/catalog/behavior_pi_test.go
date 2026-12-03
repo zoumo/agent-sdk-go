@@ -8,7 +8,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 )
 
-func TestPiOnlyReusesTheExactAdoptedAdmissionCapture(t *testing.T) {
+func TestPiOnlyReusesTheExactAdoptedCapture(t *testing.T) {
 	baseline := &BehaviorMaterial{
 		Verification: "passed", Adoption: "admitted",
 		PlanSHA256: "plan", ManifestSHA256: "manifest", RecordingSHA256: "recording",
@@ -29,4 +29,10 @@ func TestPiOnlyReusesTheExactAdoptedAdmissionCapture(t *testing.T) {
 	selected.Case = "session.stop-core"
 	assert.False(t, piAdoptedBehavior(selected, nil, digests))
 	assert.True(t, piAdoptedBehavior(selected, tool.Object{"piAdmission": true}, digests))
+
+	selected.Case = "history.discover-session-metadata"
+	selected.LegacyCase = "SDK-CASE-033"
+	selected.Admission = false
+	assert.True(t, piAdoptedBehavior(selected, nil, digests))
+	assert.False(t, piAdoptedBehavior(selected, nil, modified))
 }

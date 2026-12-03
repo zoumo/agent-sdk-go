@@ -109,6 +109,15 @@ func readBasePlan(root string) (basePlan, string, error) {
 	return plan, code, nil
 }
 
+type baseFlow struct {
+	ctx     context.Context
+	session *pi.Session
+	plan    basePlan
+	code    string
+	output  *json.Encoder
+	windows []pi.Entry
+}
+
 func (f *baseFlow) accept(run *mocktest.Run) error {
 	switch f.code {
 	case "013", "014", "037", "038":
@@ -137,15 +146,6 @@ func (f *baseFlow) accept(run *mocktest.Run) error {
 		return f.readSavedHistory(run, state.SessionFile)
 	}
 	return f.output.Encode(map[string]bool{"attachedTransportClosed": true, "postCloseRejected": true})
-}
-
-type baseFlow struct {
-	ctx     context.Context
-	session *pi.Session
-	plan    basePlan
-	code    string
-	output  *json.Encoder
-	windows []pi.Entry
 }
 
 func (f *baseFlow) run(initial pi.State) error {

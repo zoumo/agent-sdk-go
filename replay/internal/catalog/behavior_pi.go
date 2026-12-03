@@ -10,10 +10,18 @@ import (
 // whole original interaction. Qualification remains attached to the old case.
 func piAdoptedBehavior(selected BehaviorSelection, plan tool.Object, actual BehaviorMaterialIdentity) bool {
 	baseline := selected.Binding.BaselineMaterial
-	if selected.Provider != "pi" || !selected.Admission || baseline == nil ||
+	if selected.Provider != "pi" || baseline == nil ||
 		baseline.Verification != "passed" || baseline.Adoption != "admitted" ||
 		actual.PlanSHA256 != baseline.PlanSHA256 || actual.ManifestSHA256 != baseline.ManifestSHA256 ||
 		actual.RecordingSHA256 != baseline.RecordingSHA256 {
+		return false
+	}
+	if selected.Case == "history.discover-session-metadata" {
+		// The original transcript covers independent discovery and metadata
+		// along with the broader saved-content check.
+		return selected.LegacyCase == "SDK-CASE-033"
+	}
+	if !selected.Admission {
 		return false
 	}
 	switch selected.Case {
@@ -34,7 +42,7 @@ func bindPiBehavior(legacy string, run *BehaviorExecution, binding *BehaviorBind
 	}
 	binding.PublicPath = slices.Clone(run.PublicPath)
 	switch legacy {
-	case "SDK-CASE-001":
+	case "SDK-CASE-001", "SDK-CASE-002":
 		binding.PublicPath = []string{"client/pi.Attach", "client/pi.Session.Prompt", "client/pi.Session.Receive"}
 	case "SDK-CASE-005":
 		binding.Reason = "既有材料通过原生 Steer 在输出进度后发送第二次输入。新录制使用带 steer 选项的原生 prompt。"
@@ -61,6 +69,8 @@ func bindPiBehavior(legacy string, run *BehaviorExecution, binding *BehaviorBind
 		binding.PublicPath = []string{"client/pi.ListSessions", "client/pi.GetSessionInfo"}
 	case "SDK-CASE-036":
 		binding.PublicPath = []string{"client/pi.Session.Entries", "client/pi.ReadSessionHistory"}
+	case "SDK-CASE-037", "SDK-CASE-038":
+		binding.PublicPath = []string{"client/pi.Session.Prompt", "client/pi.Session.Receive", "client/pi.Session.State"}
 	case "SDK-CASE-043":
 		binding.Reason = "按原生 Session ID 只读查询保存的主会话。录制含两轮及原生历史文件。"
 		binding.PublicPath = []string{"agent.Session.Close", "agent/pi.Core.ReadMainHistory"}

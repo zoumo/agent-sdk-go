@@ -24,10 +24,10 @@ import (
 )
 
 func TestHarnessReferences(t *testing.T) {
-	require.NoError(t, checkHarness(t.Context(), filepath.Join(repoRoot(t), "harness")))
+	require.NoError(t, checkHarness(t.Context(), filepath.Join(repoRoot(t), "harness"), nil))
 }
 
-func checkHarness(ctx context.Context, dir string) error {
+func checkHarness(ctx context.Context, dir string, gitEnv []string) error {
 	root, err := filepath.Abs(dir)
 	if err != nil {
 		return err
@@ -41,6 +41,7 @@ func checkHarness(ctx context.Context, dir string) error {
 	}
 	// Let Git apply the same nested ignore rules and exceptions as git status.
 	cmd := exec.CommandContext(ctx, "git", "-C", root, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "*.md")
+	cmd.Env = gitEnv
 	list, err := cmd.Output()
 	if err != nil {
 		return fmt.Errorf("list harness Markdown in %s: %w", root, err)
@@ -281,7 +282,7 @@ unrelated: ../../../not-a-source
 			source := filepath.Join(root, tc.source)
 			require.NoError(t, os.MkdirAll(filepath.Dir(source), 0o755))
 			require.NoError(t, os.WriteFile(source, []byte(tc.markdown), 0o600))
-			err := checkHarness(t.Context(), root)
+			err := checkHarness(t.Context(), root, fixtureGitEnv())
 			if tc.outside == "" {
 				require.NoError(t, err)
 				return
@@ -300,26 +301,32 @@ func TestHarnessReferencesOnlyMarkdown(t *testing.T) {
 	outside := filepath.Join(t.TempDir(), "outside.md")
 	require.NoError(t, os.WriteFile(outside, []byte("[guide](../outside)"), 0o600))
 	require.NoError(t, os.Symlink(outside, filepath.Join(root, "alias.md")))
-	require.NoError(t, checkHarness(t.Context(), root))
+	require.NoError(t, checkHarness(t.Context(), root, fixtureGitEnv()))
 }
 
 func TestHarnessReferencesSymlinkTargets(t *testing.T) {
 	root := newHarness(t)
 	require.NoError(t, os.Mkdir(filepath.Join(root, "nested"), 0o755))
 	require.NoError(t, os.Symlink("nested", filepath.Join(root, "inside")))
-	require.ErrorContains(t, checkHarness(t.Context(), filepath.Join(root, "inside")), "must be the harness directory")
+	require.ErrorContains(t, checkHarness(t.Context(), filepath.Join(root, "inside"), fixtureGitEnv()), "must be the harness directory")
 	require.NoError(t, os.Symlink("../absent", filepath.Join(root, "outside")))
 	source := filepath.Join(root, "page.md")
 	require.NoError(t, os.WriteFile(source, []byte("[x](inside/missing.md)"), 0o600))
-	require.NoError(t, checkHarness(t.Context(), root))
+	require.NoError(t, checkHarness(t.Context(), root, fixtureGitEnv()))
 	require.NoError(t, os.WriteFile(source, []byte("[x](outside/missing.md)"), 0o600))
-	require.ErrorContains(t, checkHarness(t.Context(), root), "outside/missing.md")
+	require.ErrorContains(t, checkHarness(t.Context(), root, fixtureGitEnv()), "outside/missing.md")
+}
+
+func fixtureGitEnv() []string {
+	return append(os.Environ(), "GIT_TRACE2=0", "GIT_TRACE2_PERF=0", "GIT_TRACE2_EVENT=0")
 }
 
 func newHarness(t *testing.T) string {
 	t.Helper()
 	repo := t.TempDir()
-	require.NoError(t, exec.CommandContext(t.Context(), "git", "init", "-q", repo).Run())
+	cmd := exec.CommandContext(t.Context(), "git", "init", "-q", repo)
+	cmd.Env = fixtureGitEnv()
+	require.NoError(t, cmd.Run())
 	root := filepath.Join(repo, "harness")
 	require.NoError(t, os.Mkdir(root, 0o755))
 	return root
@@ -329,14 +336,16 @@ func TestHarnessReferencesGitIgnores(t *testing.T) {
 	root := newHarness(t)
 	page := []byte("[guide](../outside.md)")
 	require.NoError(t, os.WriteFile(filepath.Join(root, "tracked.md"), page, 0o600))
-	require.NoError(t, exec.CommandContext(t.Context(), "git", "-C", root, "add", "--", "tracked.md").Run())
+	cmd := exec.CommandContext(t.Context(), "git", "-C", root, "add", "--", "tracked.md")
+	cmd.Env = fixtureGitEnv()
+	require.NoError(t, cmd.Run())
 	require.NoError(t, os.WriteFile(filepath.Join(root, ".gitignore"), []byte("*.md\nnode_modules/\n!keep.md\n"), 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(root, "ignored.md"), page, 0o600))
 	require.NoError(t, os.Mkdir(filepath.Join(root, "node_modules"), 0o755))
 	require.NoError(t, os.WriteFile(filepath.Join(root, "node_modules", "keep.md"), []byte("[guide](../../outside.md)"), 0o600))
-	require.ErrorContains(t, checkHarness(t.Context(), root), "tracked.md")
+	require.ErrorContains(t, checkHarness(t.Context(), root, fixtureGitEnv()), "tracked.md")
 	require.NoError(t, os.Remove(filepath.Join(root, "tracked.md")))
-	require.NoError(t, checkHarness(t.Context(), root))
+	require.NoError(t, checkHarness(t.Context(), root, fixtureGitEnv()))
 	require.NoError(t, os.WriteFile(filepath.Join(root, "keep.md"), page, 0o600))
-	require.ErrorContains(t, checkHarness(t.Context(), root), "keep.md")
+	require.ErrorContains(t, checkHarness(t.Context(), root, fixtureGitEnv()), "keep.md")
 }

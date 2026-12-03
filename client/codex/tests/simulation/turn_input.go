@@ -18,9 +18,12 @@ func submitRecordedTurn(ctx context.Context, client *codex.Client, session *code
 		return types.TurnStartResponse{}, errors.New("foreign input thread")
 	}
 	if len(params.UnknownFields) != 0 {
-		// The Rust driver explicitly serializes this unset option. The native
-		// DTO preserves it, while Session.Submit has no field for it.
-		if len(params.UnknownFields) != 1 || string(params.UnknownFields["responsesapiClientMetadataPatch"]) != "null" {
+		return types.TurnStartResponse{}, errors.New("unsupported recorded turn options")
+	}
+	if params.ResponsesapiClientMetadataPatch.IsSet() {
+		// The Rust driver serializes the unset option as null. Preserve it
+		// through the native client because Session.Submit does not expose it.
+		if !params.ResponsesapiClientMetadataPatch.IsNull() {
 			return types.TurnStartResponse{}, errors.New("unsupported recorded turn options")
 		}
 		for _, part := range params.Input {
@@ -28,9 +31,7 @@ func submitRecordedTurn(ctx context.Context, client *codex.Client, session *code
 				return types.TurnStartResponse{}, codex.ErrInvalidInput
 			}
 		}
-		var response types.TurnStartResponse
-		err := client.Call(ctx, "turn/start", params, &response)
-		return response, err
+		return client.StartTurn(ctx, params)
 	}
 	var input codex.Input
 	if err := json.Unmarshal(raw, &input); err != nil {

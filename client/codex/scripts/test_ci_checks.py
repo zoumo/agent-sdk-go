@@ -16,6 +16,10 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent.parent
 
 
+def fixture_environment(**overrides):
+    return {**os.environ, **overrides, "GIT_TRACE2": "0", "GIT_TRACE2_PERF": "0", "GIT_TRACE2_EVENT": "0"}
+
+
 class WorkflowCoverage(unittest.TestCase):
     @staticmethod
     def workflow(name):
@@ -303,19 +307,21 @@ class OfflineScheduling(unittest.TestCase):
                     sys.exit(23)
         """))
         self.go.chmod(0o755)
-        subprocess.run(["git", "init", "-q"], cwd=self.repo, check=True)
-        subprocess.run(["git", "add", "."], cwd=self.repo, check=True)
+        environment = fixture_environment()
+        subprocess.run(["git", "init", "-q"], cwd=self.repo, env=environment, check=True)
+        subprocess.run(["git", "add", "."], cwd=self.repo, env=environment, check=True)
         subprocess.run(["git", "-c", "user.email=test@example.invalid", "-c", "user.name=CI",
                         "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null",
-                        "commit", "-qm", "test fixture"], cwd=self.repo, check=True)
+                        "commit", "-qm", "test fixture"], cwd=self.repo, env=environment, check=True)
 
     def environment(self, mode, failure):
-        environment = dict(os.environ, GO=str(self.go), PYTHON=sys.executable,
-                           AGENT_SDK_TEST_MODE=mode, SDK_TEST_TIMING_DIR=str(self.timings),
-                           SDK_CI_TEST_JOURNAL=str(self.journal), SDK_CI_TEST_FAILURE=failure,
-                           GOPROXY="https://example.invalid", GOSUMDB="sum.golang.org",
-                           CODEX_E2E_STDIO="1", CLAUDE_E2E="1", SDK_REAL_AGENT_E2E="1",
-                           PI_E2E_CLI="/unused/pi", AGENT_SDK_TEST_PI_CLI="/unused/pi")
+        environment = fixture_environment(
+            GO=str(self.go), PYTHON=sys.executable,
+            AGENT_SDK_TEST_MODE=mode, SDK_TEST_TIMING_DIR=str(self.timings),
+            SDK_CI_TEST_JOURNAL=str(self.journal), SDK_CI_TEST_FAILURE=failure,
+            GOPROXY="https://example.invalid", GOSUMDB="sum.golang.org",
+            CODEX_E2E_STDIO="1", CLAUDE_E2E="1", SDK_REAL_AGENT_E2E="1",
+            PI_E2E_CLI="/unused/pi", AGENT_SDK_TEST_PI_CLI="/unused/pi")
         for name in ("AGENT_REPLAY_BIN", "AGENT_REPLAY_NORMAL_BIN", "AGENT_REPLAY_RACE_BIN",
                      "SDK_TEST_TIMING_PARENT", "SDK_TEST_TIMING_TARGET_REVISION"):
             environment.pop(name, None)
@@ -587,11 +593,15 @@ class OfflineScheduling(unittest.TestCase):
         claude.write_text('printf "Claude checked %s\\n" "$1"\n')
         (self.repo / "scripts/check-consumers.sh").write_text(
             'printf "SDK checked %s\\n" "$1"\nexit "${SDK_CI_TEST_FAILURE:-0}"\n')
-        candidate = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=self.repo, text=True).strip()
+        environment = fixture_environment()
+        candidate = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=self.repo,
+                                            env=environment, text=True).strip()
         subprocess.run(["git", "-c", "user.email=test@example.invalid", "-c", "user.name=CI",
                         "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null",
-                        "commit", "--allow-empty", "-qm", "different local checkout"], cwd=self.repo, check=True)
-        checkout = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=self.repo, text=True).strip()
+                        "commit", "--allow-empty", "-qm", "different local checkout"],
+                       cwd=self.repo, env=environment, check=True)
+        checkout = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=self.repo,
+                                           env=environment, text=True).strip()
         for args, failure, code, target in (
             ([candidate], "", 0, candidate),
             ([candidate], "23", 23, candidate),
@@ -672,8 +682,8 @@ class CIGates(unittest.TestCase):
         (self.repo / "sample").write_text("clean\n")
         self.initial = self.commit()
 
-    def run_cmd(self, *args, **kwargs):
-        return subprocess.run(args, cwd=self.repo, text=True, input="",
+    def run_cmd(self, *args, env=None, **kwargs):
+        return subprocess.run(args, cwd=self.repo, env=fixture_environment(**(env or {})), text=True, input="",
                               capture_output=True, **kwargs)
 
     def commit(self):
@@ -685,8 +695,7 @@ class CIGates(unittest.TestCase):
         path = self.repo / ".git/event.json"
         path.write_text(json.dumps(event))
         return self.run_cmd(sys.executable, str(ROOT / "scripts/check_whitespace.py"),
-                            env={**os.environ, "GITHUB_EVENT_NAME": name,
-                                 "GITHUB_EVENT_PATH": str(path)})
+                            env={"GITHUB_EVENT_NAME": name, "GITHUB_EVENT_PATH": str(path)})
 
     def test_push_manual_and_pr_detect_committed_whitespace(self):
         # A clean checkout must still reject a commit with trailing whitespace.

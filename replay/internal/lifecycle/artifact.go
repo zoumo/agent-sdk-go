@@ -73,7 +73,7 @@ func LoadPlan(fixture *Fixture) (tool.Object, error) {
 		if identity == nil || *identity != *fixture.Source.Behavior {
 			return nil, errors.New("fixture behavior differs from its frozen source plan")
 		}
-		if err := checkBehaviorMaterial(fixture, plan, catalog.BehaviorMaterialIdentity{}); err != nil {
+		if err := checkBehaviorMaterial(fixture, plan); err != nil {
 			return nil, err
 		}
 	}

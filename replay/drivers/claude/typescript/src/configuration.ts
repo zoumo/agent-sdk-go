@@ -44,6 +44,8 @@ export function configurationFor(plan: JsonObject, report: JsonObject, trace: Js
     const evidence: JsonObject = { requests, observed: [], effectiveScope: 'unknown' };
     report.configurationEvidence = evidence;
     let preflight: JsonObject | undefined;
+    let observedUpdate: JsonObject | undefined;
+    const observeEffortUpdate = fields(plan.behavior).case === 'config.switch-effort-between-turns';
 
     async function apply(session: Query, completedInputs: number) {
         let requested: JsonObject;
@@ -80,6 +82,12 @@ export function configurationFor(plan: JsonObject, report: JsonObject, trace: Js
             const settings = { effortLevel: targetEffort as EffortLevel, ultracode: targetEffort === 'xhigh' && ultracode };
             requested = { subtype: 'apply_flag_settings', settings };
             await session.applyFlagSettings(settings);
+            if (observeEffortUpdate) {
+                // A separate settings read observes the new configuration.
+                // The acknowledgement itself does not establish it.
+                const { effort, ultracode } = fields((await getSettings(session)).applied);
+                observedUpdate = { effort, ultracode };
+            }
             break;
         }
         case 'display':
@@ -173,7 +181,8 @@ export function configurationFor(plan: JsonObject, report: JsonObject, trace: Js
                 evidence.nativeRejection = answer.response.error;
             }
         } else if (setting === 'effort') {
-            const settings = one(control(frames, 'c2s', 'get_settings'), 'effort preflight');
+            const reads = control(frames, 'c2s', 'get_settings');
+            const settings = one(reads.filter(f => f.index < request.index), 'effort preflight');
             const response = reply(frames, settings);
             const applied = fields(fields(response.response.response).applied);
             if (!isDeepStrictEqual(flag(args, '--effort'), [params.effort]) || response.response.subtype !== 'success'
@@ -186,6 +195,18 @@ export function configurationFor(plan: JsonObject, report: JsonObject, trace: Js
                 creationOperation: 'claude --effort', runtimeOperation: 'apply_flag_settings',
                 preflightEffort: applied.effort, preflightUltracode: applied.ultracode,
                 effectiveScope: 'creation argument and pre-update settings observed; runtime update acknowledged' });
+            if (observeEffortUpdate) {
+                const observed = one(reads.filter(f => f.index > request.index), 'post-update effort observation');
+                const observedResponse = reply(frames, observed);
+                const { effort, ultracode } = fields(fields(observedResponse.response.response).applied);
+                if (observedResponse.response.subtype !== 'success' || !isDeepStrictEqual(observedUpdate, { effort, ultracode })
+                    || effort !== params.targetEffort || ultracode !== fields(requested.settings).ultracode
+                    || !ordered(answer.index, observed.index, observedResponse.index, inputs[1].index)) {
+                    throw new Untriggered('Claude did not read back the requested effort after the update');
+                }
+                Object.assign(evidence, { observedEffort: effort, observedUltracode: ultracode,
+                    effectiveScope: 'applied settings before the second input' });
+            }
         } else {
             evidence.effectiveScope = 'native display setting acknowledged';
         }

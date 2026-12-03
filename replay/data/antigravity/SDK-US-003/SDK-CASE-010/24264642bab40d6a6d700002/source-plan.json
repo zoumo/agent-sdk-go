@@ -1,0 +1,60 @@
+{
+  "behavior": {
+    "case": "decision.allow-command",
+    "provider": "antigravity",
+    "legacyCase": "SDK-CASE-010",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "65c66cd1fa5eb85a075d78354f00e7b870c3cb35b1f759d8f52122d3f1d1057e"
+  },
+  "case": {
+    "id": "SDK-CASE-010",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "批准命令审批并观察后续结果。",
+    "storyId": "SDK-US-003"
+  },
+  "caseId": "SDK-CASE-010",
+  "driverProfile": "approval",
+  "model": "gemini-4-neon",
+  "prompts": [
+    "Use the native run_command tool exactly once in the current workspace with the exact command `printf 'ACP_CMD_%s' 'APPROVED_06'`. Wait for approval and do not retry. Reply with only the command output."
+  ],
+  "provider": "antigravity",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-010",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "批准命令审批并观察后续结果。",
+      "storyId": "SDK-US-003"
+    },
+    "caseId": "SDK-CASE-010",
+    "configuration": {},
+    "driverProfile": "approval",
+    "files": {
+      "numbers.txt": "7\n11\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "approvalDecision": "allow",
+      "approvalKind": "command",
+      "markerContent": "ACP_CMD_APPROVED_06"
+    },
+    "prompts": [
+      "Use the native run_command tool exactly once in the current workspace with the exact command `printf 'ACP_CMD_%s' 'APPROVED_06'`. Wait for approval and do not retry. Reply with only the command output."
+    ],
+    "provider": "antigravity",
+    "reason": "",
+    "requiredRequests": [
+      "session/request_permission"
+    ],
+    "storyId": "SDK-US-003"
+  },
+  "story": "SDK-US-003",
+  "storyId": "SDK-US-003"
+}

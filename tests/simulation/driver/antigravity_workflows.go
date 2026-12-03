@@ -21,33 +21,36 @@ var antigravityWorkflows = map[string]struct {
 	// once it matches the second prompt.
 	"SDK-CASE-005": {promptCount: 2, run: antigravitySteer, maxPendingFrames: 2048},
 	"SDK-CASE-006": {promptCount: 1, run: antigravityFiles},
+	"SDK-CASE-010": {promptCount: 1, run: antigravityAllowCommand},
+	"SDK-CASE-011": {promptCount: 1, run: antigravityDenyCommand},
 	"SDK-CASE-031": {promptCount: 1, run: antigravityCloseSession},
 }
 
 type antigravityWorkflow struct {
-	session agent.Session
-	stream  agent.EventStream
-	client  *native.Client
-	prompts []string
-	project string
-	files   map[string]string
-	root    string
-	out     io.Writer
-	close   func() error
-	stop    func(string) error
+	session       agent.Session
+	stream        agent.EventStream
+	client        *native.Client
+	commandMarker string
+	prompts       []string
+	project       string
+	files         map[string]string
+	root          string
+	out           io.Writer
+	close         func() error
+	stop          func(string) error
 }
 
 func antigravityInput(text string) agent.Input {
 	return agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: text}}}}
 }
 
-func (w antigravityWorkflow) submit(ctx context.Context, index int) (agent.InputReceipt, error) {
+func (w antigravityWorkflow) submit(ctx context.Context, index int) error {
 	receipt, err := w.session.StartOrSteer(ctx, antigravityInput(w.prompts[index]))
 	if err == nil && (receipt.Submission == "" || receipt.Result != agent.InputAppliedBestEffort ||
 		receipt.Acceptance.Sent == nil || !*receipt.Acceptance.Sent) {
 		err = errors.New("antigravity: did not confirm the prompt write")
 	}
-	return receipt, err
+	return err
 }
 
 func (w antigravityWorkflow) next(ctx context.Context) (agent.Event, error) {
@@ -82,7 +85,10 @@ func antigravitySteer(ctx context.Context, w antigravityWorkflow) error {
 			var text strings.Builder
 			appendAntigravityText(&text, payload.Content)
 			if strings.TrimSpace(text.String()) != "" {
-				return send(1)
+				if err := send(1); err != nil {
+					return err
+				}
+				return writeAntigravityChecks(w.out, "progress-before-send", "complete-native-write")
 			}
 		case agent.StateUpdatePayload:
 			if payload.State != nil && *payload.State == agent.StateIdle {
@@ -108,7 +114,7 @@ func antigravityFiles(ctx context.Context, w antigravityWorkflow) error {
 	}
 	readPath := filepath.Join(w.project, "read-marker.txt")
 	writePath := filepath.Join(w.project, "written-marker.txt")
-	if _, err := w.submit(ctx, 0); err != nil {
+	if err := w.submit(ctx, 0); err != nil {
 		return err
 	}
 	log := json.NewEncoder(w.out)
@@ -175,7 +181,10 @@ func antigravityFiles(ctx context.Context, w antigravityWorkflow) error {
 			if err := assertAntigravityFileDiff(w.root, writeID, writePath, contents); err != nil {
 				return err
 			}
-			return log.Encode(map[string]any{"sessionId": w.session.ID(), "text": text.String(), "stopReason": payload.StopReason})
+			if err := log.Encode(map[string]any{"sessionId": w.session.ID(), "text": text.String(), "stopReason": payload.StopReason}); err != nil {
+				return err
+			}
+			return writeAntigravityChecks(w.out, "tool-call", "tool-result", "task-result")
 		}
 	}
 }
@@ -196,7 +205,7 @@ func fileToolText(output *any) string {
 }
 
 func antigravityCloseSession(ctx context.Context, w antigravityWorkflow) error {
-	if err := antigravityTurn(ctx, w.session, w.stream, w.out, "", w.project, w.prompts[0], "Ready", antigravityContentAndForms{}, nil); err != nil {
+	if err := antigravityTurn(ctx, w.session, w.stream, w.out, "", w.project, w.prompts[0], "Ready", antigravityContentAndForms{}, nil, w.root); err != nil {
 		return err
 	}
 	if _, err := w.client.CloseSession(ctx, w.session.ID()); err != nil {
@@ -234,9 +243,12 @@ func antigravityCloseSession(ctx context.Context, w antigravityWorkflow) error {
 	if err := w.stop(w.session.ID()); err != nil {
 		return err
 	}
-	return json.NewEncoder(w.out).Encode(map[string]any{
+	if err := json.NewEncoder(w.out).Encode(map[string]any{
 		"coreStopped": true, "repeatedStopSucceeded": true, "stoppedOperationsRejected": []string{"start", "open", "resume"},
 		"nativeCloseAcknowledged": true, "nativeStalePromptErrorCode": rejection.Code, "nativeClientClosed": true,
 		"localPromptRejected": true, "sessionEOF": true, "transport": "attached-replay",
-	})
+	}); err != nil {
+		return err
+	}
+	return writeAntigravityChecks(w.out, "session-close", "core-stop", "stop-once", "post-stop-rejection")
 }

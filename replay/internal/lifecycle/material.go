@@ -3,6 +3,7 @@ package lifecycle
 import (
 	"errors"
 	"fmt"
+	"path/filepath"
 	"slices"
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
@@ -41,9 +42,18 @@ func inspectMaterialWithDescriptor(fixture *Fixture, artifact corpus.Material, d
 		return nil, errors.New("material case differs from fixture source")
 	}
 	if fixture.Source.Behavior != nil {
-		if err := checkBehaviorMaterial(fixture, plan, catalog.BehaviorMaterialIdentity{
-			PlanSHA256: artifact.PlanSHA256, ManifestSHA256: artifact.ManifestSHA256, RecordingSHA256: artifact.RecordingSHA256,
-		}); err != nil {
+		identity, err := catalog.PlanBehavior(plan)
+		if err != nil {
+			return nil, err
+		}
+		var descriptorSHA256 string
+		if descriptor && (identity == nil || *identity != *fixture.Source.Behavior) {
+			descriptorSHA256, err = tool.FileDigest(filepath.Join(artifact.Path, "material.json"))
+			if err != nil {
+				return nil, err
+			}
+		}
+		if err := checkBehaviorCandidate(fixture, plan, descriptorSHA256); err != nil {
 			return nil, err
 		}
 	}
@@ -64,7 +74,11 @@ func inspectMaterialWithDescriptor(fixture *Fixture, artifact corpus.Material, d
 	return inspection, nil
 }
 
-func checkBehaviorMaterial(fixture *Fixture, plan tool.Object, material catalog.BehaviorMaterialIdentity) error {
+func checkBehaviorMaterial(fixture *Fixture, plan tool.Object) error {
+	return checkBehaviorCandidate(fixture, plan, "")
+}
+
+func checkBehaviorCandidate(fixture *Fixture, plan tool.Object, descriptorSHA256 string) error {
 	identity := *fixture.Source.Behavior
 	selected, err := ResolveBehavior(identity.Provider, identity.Case, identity.Variant)
 	if err != nil {
@@ -73,7 +87,7 @@ func checkBehaviorMaterial(fixture *Fixture, plan tool.Object, material catalog.
 	if selected.BehaviorIdentity != identity {
 		return errors.New("fixture behavior belongs to a different contract or admission manifest")
 	}
-	return catalog.CheckBehaviorCandidate(data.Scenarios(), selected, plan, material)
+	return catalog.CheckBehaviorCandidate(data.Scenarios(), selected, plan, descriptorSHA256)
 }
 
 func materialIsDescriptorless(fixtureDir, id string) (bool, error) {

@@ -10,29 +10,24 @@ import (
 
 func TestPiOnlyReusesTheExactAdoptedCapture(t *testing.T) {
 	baseline := &BehaviorMaterial{
-		Verification: "passed", Adoption: "admitted",
-		PlanSHA256: "plan", ManifestSHA256: "manifest", RecordingSHA256: "recording",
-	}
-	digests := BehaviorMaterialIdentity{
-		PlanSHA256: baseline.PlanSHA256, ManifestSHA256: baseline.ManifestSHA256, RecordingSHA256: baseline.RecordingSHA256,
+		Verification: "passed", Adoption: "admitted", DescriptorSHA256: "descriptor",
 	}
 	selected := BehaviorSelection{
 		BehaviorIdentity: BehaviorIdentity{BehaviorRef: BehaviorRef{Case: "conversation.append-during-execution"}, Provider: "pi"},
 		Admission:        true, Binding: BehaviorBinding{BaselineMaterial: baseline},
 	}
-	assert.True(t, piAdoptedBehavior(selected, nil, digests))
-	modified := digests
-	modified.RecordingSHA256 = "another recording"
-	assert.False(t, piAdoptedBehavior(selected, nil, modified))
+	assert.True(t, reusePiBaseline(selected, nil, baseline.DescriptorSHA256))
+	assert.False(t, reusePiBaseline(selected, nil, "another descriptor"))
+	assert.False(t, reusePiBaseline(selected, nil, ""))
 	selected.Case = "conversation.observe-follow-up-receipt"
-	assert.False(t, piAdoptedBehavior(selected, nil, digests))
+	assert.False(t, reusePiBaseline(selected, nil, baseline.DescriptorSHA256))
 	selected.Case = "session.stop-core"
-	assert.False(t, piAdoptedBehavior(selected, nil, digests))
-	assert.True(t, piAdoptedBehavior(selected, tool.Object{"piAdmission": true}, digests))
+	assert.False(t, reusePiBaseline(selected, nil, baseline.DescriptorSHA256))
+	assert.True(t, reusePiBaseline(selected, tool.Object{"piAdmission": true}, baseline.DescriptorSHA256))
 
 	selected.Case = "history.discover-session-metadata"
 	selected.LegacyCase = "SDK-CASE-033"
 	selected.Admission = false
-	assert.True(t, piAdoptedBehavior(selected, nil, digests))
-	assert.False(t, piAdoptedBehavior(selected, nil, modified))
+	assert.True(t, reusePiBaseline(selected, nil, baseline.DescriptorSHA256))
+	assert.False(t, reusePiBaseline(selected, nil, "another descriptor"))
 }

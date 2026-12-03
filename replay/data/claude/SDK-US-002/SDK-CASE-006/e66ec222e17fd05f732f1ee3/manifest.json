@@ -1,0 +1,56 @@
+{
+  "captureStatus": "complete",
+  "credentialScan": "pass",
+  "files": {
+    "official-origin.json": "056843b6b76321e978a8a030e217eb3e1cdcfbc64365dee53fbd2f450702fe77",
+    "origin/main.json": "f7706aab8581cbe8414377860f8d4d33eaf2734ba2ab0d247b4667292e02bf52",
+    "plan.json": "f9059ef25bc366424c965f8eba6c19284892cbe7e23b1789577a75c40fdda1cf",
+    "raw/manifest.json": "5d68ac6536eff7f6eb0be9aa1ad5a2c840bd307318cdcc0aefc628c6762237db",
+    "raw/raw.jsonl": "a564259ce0d687ade605b4c4eb5ac5cb08b0d4ca4bfeaff42405209f4ff2f176",
+    "raw/stderr.raw": "2e8b38ba058daecdc5d130071eb722125a1396009eb24e2c53afd3f2c7fcf30c",
+    "raw/transport.json": "a5d7580a1c6a333d4bdaa0116a3907bbae8195b367ce775d9aa93c7a9d4e8780",
+    "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+    "source-plan.json": "12e326c88ce4b70b8a304905bc9066f0314f63dea90810026c5fe03901f5bfc4"
+  },
+  "materialFormatVersion": 3,
+  "native": {
+    "args": [
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--include-partial-messages",
+      "--permission-prompt-tool",
+      "stdio",
+      "--print",
+      "--system-prompt",
+      "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/private/tmp/claude04-qualified-file.FR7SVM/fixture/runtime/routes/record/workspace\". Use paths relative to this directory.",
+      "--no-session-persistence",
+      "--settings",
+      "{\"permissions\":{\"ask\":[\"Read\",\"Write\"]}}",
+      "--setting-sources",
+      "user",
+      "--disable-slash-commands",
+      "--strict-mcp-config",
+      "--model",
+      "auto/glm-5.3"
+    ],
+    "cwd": "/private/tmp/claude04-qualified-file.FR7SVM/fixture/runtime/executions/c39ba71c1030407f4d1fe559081e87b6/workspace",
+    "executable": "/Users/jim/.local/share/claude/versions/2.1.223",
+    "sha256": "27d4e9aeb2335156c7859edb6e13f35c884fa09915fea2f9b8305f4b52aeaaa0",
+    "version": "2.1.293 (Claude Code)"
+  },
+  "planSHA256": "f9059ef25bc366424c965f8eba6c19284892cbe7e23b1789577a75c40fdda1cf",
+  "provenance": "capture",
+  "proxyVersion": "v0.2.1-0.20261203112457-d1c4773cd1b5",
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "transport": "stdio-jsonl",
+    "version": 1
+  },
+  "runSHA256": "a5d7580a1c6a333d4bdaa0116a3907bbae8195b367ce775d9aa93c7a9d4e8780",
+  "schemaVersion": 1,
+  "sourcePlanSHA256": "12e326c88ce4b70b8a304905bc9066f0314f63dea90810026c5fe03901f5bfc4",
+  "status": "captured"
+}

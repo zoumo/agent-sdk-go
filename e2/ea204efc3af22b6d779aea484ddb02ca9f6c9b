@@ -1,0 +1,54 @@
+harness/acceptance/validation-cases.md
+  s_3be67746e04010::t_9d29679ccea910 183
+  s_3be67746e04010::t_328ed4fa56e91e 25-32,36-54,58-69,73-86,90-103,107-120,124-141,145-155,159-168,195-243
+  s_3be67746e04010::t_685e212d256c6a 33-35,55-57,70-72,87-89,104-106,121-123,142-144,156-158,311-313
+scripts/replay/check-story-evidence.py
+  s_3be67746e04010::t_d29c6d59237d7c 12-21,33,35-37,40-44,48-86,138-144
+  s_3be67746e04010::t_3764354dc5248d 176-196,199-238,247-251,280-284,286-293,297,299,325-326,355-357
+  s_3be67746e04010::t_c67d304aaafcfc 197-198,321
+replay/data/scenarios/SDK-US-001.json
+  s_3be67746e04010::t_ce98bd0952be38 5-20
+tests/replay/build/test_story_evidence.py
+  s_3be67746e04010::t_543592378096fb 21-32,34,38,47,94,115,146,166-252,286,298,311-312
+replay/data/scenarios/bindings.schema.json
+  s_3be67746e04010::t_3629c279e6758f 17
+  s_3be67746e04010::t_9d29679ccea910 116-120
+replay/data/scenarios/SDK-US-006.json
+  s_3be67746e04010::t_ce98bd0952be38 5-13
+replay/internal/catalog/cases_test.go
+  s_3be67746e04010::t_9d29679ccea910 10-31
+replay/data/scenarios/scenario.schema.json
+  s_3be67746e04010::t_3629c279e6758f 4-15,28-44,259,266,435,445-447
+replay/data/scenarios/SDK-US-003.json
+  s_3be67746e04010::t_ce98bd0952be38 5-13
+replay/data/scenarios/SDK-US-007.json
+  s_3be67746e04010::t_ce98bd0952be38 5-13
+replay/data/scenarios/SDK-US-002.json
+  s_3be67746e04010::t_ce98bd0952be38 5-13
+replay/data/scenarios/SDK-US-004.json
+  s_3be67746e04010::t_ce98bd0952be38 5-13
+replay/data/scenarios/SDK-US-005.json
+  s_3be67746e04010::t_ce98bd0952be38 5-13
+replay/data/scenarios/SDK-US-008.json
+  s_3be67746e04010::t_ce98bd0952be38 5-13
+harness/modules/replay/fixture.md
+  s_3be67746e04010::t_3629c279e6758f 254-256
+replay/internal/corpus/corpus.go
+  s_3be67746e04010::t_3629c279e6758f 281-282
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e2ea204efc3af22b6d779aea484ddb02ca9f6c9b",
+  "prompts": {},
+  "sessions": {
+    "s_3be67746e04010": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23b18-1a6c-7762-ae28-64db9226d5ed",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

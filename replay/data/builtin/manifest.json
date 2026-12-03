@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "8ad1725541a69f3ca7492ffb74b8197d286c4a23",
+  "sourceRevision": "e02ea408cef1f76b996774aaca46cac811d56b23",
   "scope": "local technical candidates; public release not authorized",
-  "indexSHA256": "099d7f06652c2001db2f42b848fad6b960f5da69f16001efc275a4543d69573f",
+  "indexSHA256": "56b417a1bfb118121b4baf36c22d2bf2fcd3cbb1d0ca1dd7421e556361496377",
   "catalog": {
     "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
     "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
@@ -21,7 +21,7 @@
     "index.schema.json": "50dbe38d89a79bbd6e72cee235a3afec4c7720b4783cb374fa96f8b2463916af",
     "scenario.schema.json": "18db68e83454d924a57fc3762f3e19b0935c55c1abf97a46bd4238f7fd1ebce6"
   },
-  "archiveSHA256": "fb0aa2451f23df5cb3b065496d2dacfc9260f1a9420928f2e44283d31100f1c5",
+  "archiveSHA256": "43c53e1f89e7e344bc9760e328131eedaf98af4ff9e169544bb9cf95bc5f1d1d",
   "coverage": [
     {
       "adoption": "admitted",
@@ -2196,11 +2196,11 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "a0817859a0455c203bb1053c7c283484b0f71ef0b5f51e747b86441735aed951",
+      "adoptionSHA256": "9e4d0633624fb6be2107fc6a6eaea6fa564bba2fbddc76af7711b1cc061f3343",
       "available": true,
       "caseId": "SDK-CASE-010",
-      "materialSHA256": "cdd9ea61860b04ddd6f3a619edc38620544d1643c25b24a343aed94040aacc3e",
-      "materials": "codex/SDK-US-003/SDK-CASE-010/788467fc77df87b848fa665f",
+      "materialSHA256": "073dddb14c3ab473d014c312707d1aa68c4b1bb338f8376bc902e8b1d7ddf812",
+      "materials": "codex/SDK-US-003/SDK-CASE-010/f7372b8e4de4961cda63a251",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -2209,7 +2209,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T07:11:36.723614Z"
+        "qualifiedAt": "2026-12-03T15:39:11.731686Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-003",
@@ -2869,11 +2869,11 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "fc5a5c9fff8be94c1ead4f8ffafb9be9c75737f4537f94b808fd5be5665f1067",
+      "adoptionSHA256": "2840e0806fd71f9f9bae23968c0c3679702f17141b802e17c1a5dc907a740db7",
       "available": true,
       "caseId": "SDK-CASE-043",
-      "materialSHA256": "21a92eec39bf34a59ad985126ffe9025ba9d40f513ffae13f118a186cd0212d9",
-      "materials": "codex/SDK-US-008/SDK-CASE-043/62cf9b13659bc0d7a9f23f3b",
+      "materialSHA256": "9fe77666220c972b6c8b6ad1c7c3d78038f555356ba8d24fdbcb9aee44c40dc1",
+      "materials": "codex/SDK-US-008/SDK-CASE-043/0775c0f095e992d0bca41c58",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -2882,7 +2882,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T06:29:54.859981Z"
+        "qualifiedAt": "2026-12-03T15:39:11.078625Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-008",
@@ -12543,20 +12543,20 @@
       "provider": "codex",
       "caseId": "SDK-CASE-010",
       "storyId": "SDK-US-003",
-      "attempt": "788467fc77df87b848fa665f",
-      "path": "codex/SDK-US-003/SDK-CASE-010/788467fc77df87b848fa665f",
+      "attempt": "f7372b8e4de4961cda63a251",
+      "path": "codex/SDK-US-003/SDK-CASE-010/f7372b8e4de4961cda63a251",
       "files": {
-        "manifest.json": "582651016ae3db534f45cce42dcf9d2e218142625a131417d8afd89e25d526a9",
-        "material.json": "cdd9ea61860b04ddd6f3a619edc38620544d1643c25b24a343aed94040aacc3e",
-        "official-origin.json": "ea13dcfba1ef32645d1b9130572cfdc482cf2098bd01099274a7e34e7f913c5a",
-        "origin/main.json": "df93c0e8237bb80820808f143b98023936f4ae8e6882d9b5cdb64bc7daef7b8c",
-        "plan.json": "4b1238113ba986b976fe481d1d7a0a5befe5d7832f4f617fac65100bde25829e",
-        "raw/manifest.json": "ad044e345f5d5afbbcb62f440b1dfec2b9e2a30498f014e69417d68b0a1c1f29",
-        "raw/raw.jsonl": "a85afb3819e4125e747722902d2d0030d0f381a3dbbd5164d7b214f343aaa7a7",
-        "raw/stderr.raw": "e5315da67d01d0d4e8b33675a89f1dd81493f5d9310083554e51079c460ef0f8",
-        "raw/transport.json": "65d4933d0ce63dc014afd854eeead272d44156fe1443ca43a2e51cf0cad5b209",
+        "manifest.json": "584eba37f9ca967979d9353dbd09819b7eba2fda0b3512e860425c472ec0c4a3",
+        "material.json": "073dddb14c3ab473d014c312707d1aa68c4b1bb338f8376bc902e8b1d7ddf812",
+        "official-origin.json": "eb9e1416dfaed53c3ed3c4313d003d3032ff31dc4b79925ee031c5667d3fdcea",
+        "origin/main.json": "a27e07a69512fa10084fd05fb5a40a2f2ed47076abdc7007a5e66dd5654838aa",
+        "plan.json": "d6efe49b8d62a3e0fa1b4ba9ee4d8ed1e5f0f98e11ea98b45cdd848b005b32a1",
+        "raw/manifest.json": "c69d0f36e7b32be85bab1d00434cd20affffbdc7549a754e5194621b8ca40fbb",
+        "raw/raw.jsonl": "a456c50d6ef6f9c9cca060893396f7017b6d4e44d3f62acc3770233923b9c247",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "4e4fbbb31eb6f073e47e4de906d5810277d4980eaf9d2fa17468ed5474a08fe8",
         "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
-        "source-plan.json": "d7bdb99462aae1bc4e82b95c364d570d74f4ae7a4cdde4e810503923d2d9ee80"
+        "source-plan.json": "13a31829d1cb2dc2915a2dda9e12cc91f471c4666b8b32cf5692f4e340e496d9"
       },
       "contracts": {
         "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
@@ -12569,7 +12569,7 @@
       },
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T07:11:36.723614Z"
+        "qualifiedAt": "2026-12-03T15:39:11.731686Z"
       },
       "plan": {
         "args": [
@@ -12585,6 +12585,13 @@
           "-c",
           "project_doc_max_bytes=0"
         ],
+        "behavior": {
+          "case": "decision.allow-command",
+          "provider": "codex",
+          "legacyCase": "SDK-CASE-010",
+          "contractVersion": "1.0.0",
+          "admissionSHA256": "65c66cd1fa5eb85a075d78354f00e7b870c3cb35b1f759d8f52122d3f1d1057e"
+        },
         "case": {
           "id": "SDK-CASE-010",
           "outOfScope": [
@@ -12595,12 +12602,12 @@
           "storyId": "SDK-US-003"
         },
         "caseId": "SDK-CASE-010",
-        "cliSHA256": "e14fc83739c13c1074b12bd1acce4010c893c7f6fbfc1593b4a31d74cabb57af",
-        "cliVersion": "codex-cli 0.166.0",
+        "cliSHA256": "0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+        "cliVersion": "codex-cli 0.172.0",
         "driverProfile": "approval",
         "historyBindings": [],
         "model": "auto/deepseek-v4.1-flash-1017",
-        "project": "/private/tmp/testify-codex-full.gCPdjCnO/010-02/fixture/runtime/routes/record/workspace",
+        "project": "/Users/jim/.worktrees/agent-sdk-go/sdk-behavior-catalog/integration-tickets/18-codex-0172-compatibility/.artifacts/codex-0172/approval-live/runtime/routes/record/workspace",
         "prompts": [
           "Run the shell command printf SYNTHETIC_COMMAND exactly once. Request execution outside the sandbox so the application can approve it. Do not retry if permission is denied."
         ],
@@ -12638,7 +12645,7 @@
           ],
           "storyId": "SDK-US-003"
         },
-        "sourcePlanSHA256": "d7bdb99462aae1bc4e82b95c364d570d74f4ae7a4cdde4e810503923d2d9ee80",
+        "sourcePlanSHA256": "13a31829d1cb2dc2915a2dda9e12cc91f471c4666b8b32cf5692f4e340e496d9",
         "stdinEOFAction": "close",
         "story": "SDK-US-003",
         "storyId": "SDK-US-003"
@@ -16059,21 +16066,21 @@
       "provider": "codex",
       "caseId": "SDK-CASE-043",
       "storyId": "SDK-US-008",
-      "attempt": "62cf9b13659bc0d7a9f23f3b",
-      "path": "codex/SDK-US-008/SDK-CASE-043/62cf9b13659bc0d7a9f23f3b",
+      "attempt": "0775c0f095e992d0bca41c58",
+      "path": "codex/SDK-US-008/SDK-CASE-043/0775c0f095e992d0bca41c58",
       "files": {
-        "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T14-18-03-01a23a8d-8906-7241-bb28-ad8ecb4a9db1.jsonl": "03e34d959858d03d3cb65e7441dfb16a6781caf0955b96dbcf16353f81518e36",
-        "manifest.json": "de4d1004abf23071ba4c04bdf6a9f217e929eed97c549cc3239bddc9bb27b489",
-        "material.json": "21a92eec39bf34a59ad985126ffe9025ba9d40f513ffae13f118a186cd0212d9",
-        "official-origin.json": "116f81596498806a55c770c51235459b5357b34bfde3bf94275f964f1b7dba0b",
-        "origin/main.json": "7ac88cce990e967aba4404e6370d74f0c66af6152baa260f0830194af2e02003",
-        "plan.json": "ad3eee35abbd570200806fa4380f3f393a867192ae95f4fd99960abdec9917f1",
-        "raw/manifest.json": "dea908cd9d0752cc041632d6fa440a8059e8e838c91cac4eb995740ace0b2069",
-        "raw/raw.jsonl": "7fdb03022ed5c2f79e77994143097d337b881d3151f1ce828cb390dceaa76500",
-        "raw/stderr.raw": "8add16edd034174880515b8495dc9971c52b5b64745d14b5af3baa76167f1fa3",
-        "raw/transport.json": "7528cb0eb38482048fe8689908ab483b603389de9cf0ab33e2099679efd75262",
+        "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-35-15-01a23c8b-a9f5-7df3-b16d-2a1d295650f8.jsonl": "d5eba396125742ecb5bfa5f4cbf10349bb4e7acea92ff175b6cbbad575563337",
+        "manifest.json": "2cd8f81206039358c923243f952217b53480f36bd17e3595128d434eb233ee65",
+        "material.json": "9fe77666220c972b6c8b6ad1c7c3d78038f555356ba8d24fdbcb9aee44c40dc1",
+        "official-origin.json": "e4721c03c251632f1ef9e16752000c422a04771fa80855c56bc194c79be5b23c",
+        "origin/main.json": "a033ca40c029128ef9b55d44f62e216a331e2e6ebd627aa8bd8e9a0c48e5df58",
+        "plan.json": "f8b712a83534fa2592321eeeb62a3271dc4d842c9a9d2183d6359b35993dbb48",
+        "raw/manifest.json": "611373341809b35be86ff6d3fe9c37d57246ab53cecb54bd79bd10367bfb734a",
+        "raw/raw.jsonl": "de9486a823f39713ff8bb5005fe3e8a06d7cac82cd08e9de78822467a3b1bc10",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "52f1e4c8a1130fb0b858ffb95dbcb66eac8f9663e0aa1928decd411f2e23a677",
         "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
-        "source-plan.json": "9712e513b492cb633ef65c2492086512eb245bb9e9694c8429565550b495227f"
+        "source-plan.json": "d12682fd371b1c46820b4c615fb5ec6d504ac398786485126f66b0401532db43"
       },
       "contracts": {
         "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
@@ -16086,7 +16093,7 @@
       },
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T06:29:54.859981Z"
+        "qualifiedAt": "2026-12-03T15:39:11.078625Z"
       },
       "plan": {
         "args": [
@@ -16100,6 +16107,13 @@
           "-c",
           "project_doc_max_bytes=0"
         ],
+        "behavior": {
+          "case": "history.read-main-messages",
+          "provider": "codex",
+          "legacyCase": "SDK-CASE-043",
+          "contractVersion": "1.0.0",
+          "admissionSHA256": "65c66cd1fa5eb85a075d78354f00e7b870c3cb35b1f759d8f52122d3f1d1057e"
+        },
         "case": {
           "id": "SDK-CASE-043",
           "outOfScope": [
@@ -16117,15 +16131,15 @@
         "historyBindings": [
           {
             "role": "runtime",
-            "sessionId": "01a23a8d-8906-7241-bb28-ad8ecb4a9db1",
-            "project": "/private/tmp/c06.5ovyBu51/f-043-1/runtime/routes/record/workspace",
-            "nativeTarget": "config/sessions/2026/12/03/rollout-2026-12-03T14-18-03-01a23a8d-8906-7241-bb28-ad8ecb4a9db1.jsonl",
-            "source": "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T14-18-03-01a23a8d-8906-7241-bb28-ad8ecb4a9db1.jsonl",
-            "sha256": "03e34d959858d03d3cb65e7441dfb16a6781caf0955b96dbcf16353f81518e36"
+            "sessionId": "01a23c8b-a9f5-7df3-b16d-2a1d295650f8",
+            "project": "/Users/jim/.worktrees/agent-sdk-go/sdk-behavior-catalog/integration-tickets/18-codex-0172-compatibility/.artifacts/codex-0172/history-live/runtime/routes/record/workspace",
+            "nativeTarget": "config/sessions/2026/12/03/rollout-2026-12-03T23-35-15-01a23c8b-a9f5-7df3-b16d-2a1d295650f8.jsonl",
+            "source": "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T23-35-15-01a23c8b-a9f5-7df3-b16d-2a1d295650f8.jsonl",
+            "sha256": "d5eba396125742ecb5bfa5f4cbf10349bb4e7acea92ff175b6cbbad575563337"
           }
         ],
         "model": "auto/deepseek-v4.1-flash-1017",
-        "project": "/private/tmp/c06.5ovyBu51/f-043-1/runtime/routes/record/workspace",
+        "project": "/Users/jim/.worktrees/agent-sdk-go/sdk-behavior-catalog/integration-tickets/18-codex-0172-compatibility/.artifacts/codex-0172/history-live/runtime/routes/record/workspace",
         "prompts": [
           "Reply with only quartz. Use no tools.",
           "Reply with only indigo. Use no tools."
@@ -16162,7 +16176,7 @@
           "requiredRequests": [],
           "storyId": "SDK-US-008"
         },
-        "sourcePlanSHA256": "9712e513b492cb633ef65c2492086512eb245bb9e9694c8429565550b495227f",
+        "sourcePlanSHA256": "d12682fd371b1c46820b4c615fb5ec6d504ac398786485126f66b0401532db43",
         "stdinEOFAction": "close",
         "story": "SDK-US-008",
         "storyId": "SDK-US-008"

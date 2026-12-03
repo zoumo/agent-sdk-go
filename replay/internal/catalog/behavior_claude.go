@@ -20,6 +20,7 @@ func reuseClaudeBaseline(selected BehaviorSelection, frozen *BehaviorIdentity, d
 	}
 	switch selected.Case {
 	case "conversation.append-during-execution",
+		"history.discover-session-metadata",
 		"config.select-effort-at-open",
 		"session.close-and-release", "session.stop-core",
 		"config.append-system-instruction-at-open", "config.replace-system-instruction-at-resume":
@@ -45,6 +46,8 @@ func claudeBehaviorPath(legacy string, defaultPath []string) []string {
 		return []string{"claude.SessionOptions.Effort", "claude.Session.SetEffort", "claude.Session.GetSettings"}
 	case "SDK-CASE-030":
 		return []string{"claude.Session.Receive", "claude.Session.Interrupt"}
+	case "SDK-CASE-033":
+		return []string{"claude.ListSessions", "claude.GetSessionInfo"}
 	case "SDK-CASE-043":
 		return []string{"claude.GetSessionMessages"}
 	case "SDK-CASE-045":

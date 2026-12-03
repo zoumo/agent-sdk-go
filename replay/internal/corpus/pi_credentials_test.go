@@ -29,6 +29,7 @@ func TestPiCaptureCredentialModelAlias(t *testing.T) {
 		name, path, content string
 	}{
 		{name: "routing metadata"},
+		{name: "probe reply text", path: "remote-probe/raw/raw.jsonl", content: `{"direction":"s2c","wire":{"type":"message_end","message":{"role":"assistant","provider":"example","content":[{"type":"text","text":"example"}]}}}`},
 		{name: "reply text", path: "raw/raw.jsonl", content: `{"direction":"s2c","wire":{"type":"message_end","message":{"role":"assistant","provider":"example","content":[{"type":"text","text":"example"}]}}}`},
 		{name: "escaped metadata cannot mask reply text", path: "raw/raw.jsonl", content: `{"direction":"s2c","wire":{"type":"message_end","message":{"role":"assistant","provider":"ex\u0061mple","content":[{"type":"text","text":"example"}]}}}`},
 		{name: "message query text", path: "raw/raw.jsonl", content: `{"direction":"s2c","wire":{"type":"response","command":"get_messages","success":true,"data":{"messages":[{"role":"assistant","provider":"example","content":[{"type":"text","text":"example"}]}]}}}`},
@@ -46,6 +47,8 @@ func TestPiCaptureCredentialModelAlias(t *testing.T) {
 			root := t.TempDir()
 			write(t, root, "raw/manifest.json", `{"native":{"args":["--model","example/test-model"]}}`)
 			write(t, root, "raw/raw.jsonl", event)
+			write(t, root, "remote-probe/raw/manifest.json", `{"native":{"args":["--mode","rpc","--model","example/test-model","--session","/tmp/controlled.jsonl"]}}`)
+			write(t, root, "remote-probe/raw/raw.jsonl", event)
 			write(t, root, "history/session.jsonl", history)
 			if test.path != "" {
 				write(t, root, test.path, test.content)

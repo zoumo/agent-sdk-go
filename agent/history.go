@@ -5,6 +5,54 @@ import (
 	"encoding/json"
 )
 
+// HistoryReader is an optional capability of a started Core. A read owns its
+// temporary native resources and returns after cleanup, without a live Session.
+type HistoryReader interface {
+	ReadMainHistory(context.Context, MainHistoryOptions) (MainHistory, error)
+}
+
+// MainHistoryOptions selects a known main session in its working directory.
+type MainHistoryOptions struct {
+	SessionID string `json:"sessionId"`
+	Cwd       string `json:"cwd"`
+	// ProcessEnv uses the same process overlay as Open and Resume.
+	ProcessEnv map[string]string `json:"processEnv,omitempty"`
+}
+
+// MainHistory holds the content observed during a read of the exact SessionID.
+// The order is native. Limitations describe what the native read can prove.
+type MainHistory struct {
+	SessionID   string              `json:"sessionId"`
+	Messages    []HistoryMessage    `json:"messages"`
+	Limitations []HistoryLimitation `json:"limitations"`
+}
+
+// HistoryMessage carries one native delivery of user or assistant content.
+// A provider can deliver a single message in multiple chunks.
+type HistoryMessage struct {
+	Role    HistoryRole  `json:"role"`
+	Content ContentBlock `json:"content"`
+}
+
+// HistoryRole identifies who authored a block of retained content.
+type HistoryRole string
+
+const (
+	HistoryRoleUser      HistoryRole = "user"
+	HistoryRoleAssistant HistoryRole = "assistant"
+)
+
+// HistoryLimitation identifies evidence unavailable from the native read.
+type HistoryLimitation string
+
+const (
+	HistoryNoMessageBoundaries HistoryLimitation = "no_message_boundaries"
+	HistoryNoNativeRecordIDs   HistoryLimitation = "no_native_record_ids"
+	HistoryNoNativeParentChain HistoryLimitation = "no_native_parent_chain"
+	HistoryNoNativeCursor      HistoryLimitation = "no_native_cursor"
+	HistoryNoNativePagination  HistoryLimitation = "no_native_pagination"
+)
+
 // ReplayCore is an optional capability of a started Core. A successful call
 // attaches to the requested native session and transfers ownership to the
 // caller. The attach context does not control the returned session or replay.

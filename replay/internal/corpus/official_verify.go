@@ -54,7 +54,7 @@ func (v *Validation) publicVerification(source, root string, plan tool.Object) b
 	for _, item := range refs {
 		ref := tool.Obj(item)
 		id := tool.Str(ref["connectionId"])
-		v.Check((id == "main" || (id == "probe" && (plan["driverProfile"] == "remote-close" || AntigravityContinuation(plan)))) && !seen[id], "invalid or duplicate verified connection")
+		v.Check((id == "main" || (id == "probe" && (plan["driverProfile"] == "remote-close" || AntigravityTwoConnections(plan) || PiContinuation(plan)))) && !seen[id], "invalid or duplicate verified connection")
 		if !Local(id) {
 			continue
 		}

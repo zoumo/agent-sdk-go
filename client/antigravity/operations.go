@@ -57,15 +57,17 @@ func (c *Client) Authenticate(ctx context.Context, methodID string) (Response, e
 }
 
 func (c *Client) NewSession(ctx context.Context, options SessionOptions) (SessionResponse, error) {
-	return c.openSession(ctx, "session/new", "", options)
+	return c.openSession(ctx, "session/new", "", options, nil)
 }
 
 func (c *Client) ResumeSession(ctx context.Context, id string, options SessionOptions) (SessionResponse, error) {
 	if id == "" {
 		return SessionResponse{}, errors.New("antigravity: missing session ID")
 	}
-	return c.openSession(ctx, "session/resume", id, options)
+	return c.openSession(ctx, "session/resume", id, options, nil)
 }
+
+const loadSessionMethod = "session/load"
 
 // LoadSession opens the session and delivers any replayed session updates to
 // Receive. Consume concurrently if the replay can exceed the delivery limits.
@@ -73,7 +75,7 @@ func (c *Client) LoadSession(ctx context.Context, id string, options SessionOpti
 	if id == "" {
 		return SessionResponse{}, errors.New("antigravity: missing session ID")
 	}
-	return c.openSession(ctx, "session/load", id, options)
+	return c.openSession(ctx, loadSessionMethod, id, options, nil)
 }
 
 type sessionParams struct {
@@ -84,7 +86,7 @@ type sessionParams struct {
 	Meta                  map[string]any `json:"_meta,omitempty"`
 }
 
-func (c *Client) openSession(ctx context.Context, method, id string, options SessionOptions) (SessionResponse, error) {
+func (c *Client) openSession(ctx context.Context, method, id string, options SessionOptions, load *loadObservation) (SessionResponse, error) {
 	var response SessionResponse
 	params, err := options.params(id)
 	if err != nil {
@@ -95,7 +97,7 @@ func (c *Client) openSession(ctx context.Context, method, id string, options Ses
 	if c.sessionOpened {
 		return response, ErrSessionAlreadyOpened
 	}
-	err = c.protocol.call(ctx, method, &params, &response.Response, &response)
+	err = c.protocol.callWithLoad(ctx, method, &params, &response.Response, &response, load)
 	var rejection *RPCError
 	// After an ambiguous result, the process may already own a session.
 	c.sessionOpened = response.Sent && !errors.As(err, &rejection)

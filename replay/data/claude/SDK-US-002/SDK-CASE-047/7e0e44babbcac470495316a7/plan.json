@@ -1,0 +1,80 @@
+{
+  "args": [
+    "--input-format",
+    "stream-json",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--include-partial-messages",
+    "--permission-prompt-tool",
+    "stdio",
+    "--print",
+    "--system-prompt",
+    "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/private/tmp/claude07-live.DVkVJwxr/047/runtime/routes/record/workspace\". Use paths relative to this directory.",
+    "--no-session-persistence",
+    "--setting-sources",
+    "user",
+    "--disable-slash-commands",
+    "--strict-mcp-config",
+    "--model",
+    "auto/deepseek-v4.1-flash-1017"
+  ],
+  "case": {
+    "id": "SDK-CASE-047",
+    "outOfScope": [
+      "仅配置验证或会话打开",
+      "其他 MCP 传输的结果",
+      "应用内动态工具与权限审批"
+    ],
+    "scope": "通过 OpenOptions.MCPServers 配置受控 Streamable HTTP 服务。观察匹配的工具调用、工具结果和任务完成。",
+    "storyId": "SDK-US-002"
+  },
+  "caseId": "SDK-CASE-047",
+  "cliSHA256": "27d4e9aeb2335156c7859edb6e13f35c884fa09915fea2f9b8305f4b52aeaaa0",
+  "cliVersion": "2.1.293 (Claude Code)",
+  "driverProfile": "mcp-streamable-http",
+  "historyBindings": [],
+  "model": "auto/deepseek-v4.1-flash-1017",
+  "project": "/private/tmp/claude07-live.DVkVJwxr/047/runtime/routes/record/workspace",
+  "prompts": [
+    "Call the external MCP tool replay_token exactly once and reply with its returned token. Use no other tools."
+  ],
+  "provider": "claude",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-047",
+      "outOfScope": [
+        "仅配置验证或会话打开",
+        "其他 MCP 传输的结果",
+        "应用内动态工具与权限审批"
+      ],
+      "scope": "通过 OpenOptions.MCPServers 配置受控 Streamable HTTP 服务。观察匹配的工具调用、工具结果和任务完成。",
+      "storyId": "SDK-US-002"
+    },
+    "caseId": "SDK-CASE-047",
+    "configuration": {},
+    "driverProfile": "mcp-streamable-http",
+    "files": {},
+    "mode": "live-selected-path",
+    "parameters": {
+      "mcpTool": "replay_token",
+      "mcpTransport": "http"
+    },
+    "prompts": [
+      "Call the external MCP tool replay_token exactly once and reply with its returned token. Use no other tools."
+    ],
+    "provider": "claude",
+    "reason": "Claude 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。",
+    "recordingConnections": [
+      "main"
+    ],
+    "requiredRequests": [],
+    "storyId": "SDK-US-002"
+  },
+  "sourcePlanSHA256": "08b87df8c4f4f268cfa38196ebecde7eaa110e0ca4cb1cfabd6f0de8fa88253c",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-002",
+  "storyId": "SDK-US-002"
+}

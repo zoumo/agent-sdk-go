@@ -58,7 +58,18 @@
  use tokio_util::task::AbortOnDropHandle;
  use tracing::warn;
  use url::Url;
-@@ -186,11 +191,86 @@
+@@ -138,8 +143,8 @@
+         request: Box<JSONRPCRequest>,
+         response_tx: oneshot::Sender<IoResult<RequestResult>>,
+     },
+-    Notify {
+-        notification: ClientNotification,
++    Write {
++        message: JSONRPCMessage,
+         response_tx: oneshot::Sender<IoResult<()>>,
+     },
+     ResolveServerRequest {
+@@ -186,9 +191,84 @@
      NonElevatedCurrentUser,
  }
 
@@ -117,8 +128,8 @@
  impl RemoteAppServerClient {
      pub async fn connect(args: RemoteAppServerConnectArgs) -> IoResult<Self> {
          Self::connect_with_policy(args, SocketPeerPolicy::ExplicitEndpoint).await
-     }
-
++    }
++
 +    /// Connects to the stdio pipes of an app-server child. The caller owns and reaps the child.
 +    pub async fn connect_stdio(
 +        stdin: ChildStdin,
@@ -140,11 +151,9 @@
 +            initialize_params,
 +        )
 +        .await
-+    }
-+
+     }
+
      /// Connects to an implicitly discovered Windows daemon, verifying its peer
-     /// token before the WebSocket handshake or any session requests.
-     #[cfg(windows)]
 @@ -254,8 +334,17 @@
      where
          S: AsyncRead + AsyncWrite + Unpin + Send + 'static,
@@ -164,7 +173,25 @@
          let (pending_events, metadata) = initialize_remote_connection(
              &mut stream,
              &endpoint,
-@@ -357,11 +446,11 @@
+@@ -312,15 +401,8 @@
+                                     break;
+                                 }
+                             }
+-                            RemoteClientCommand::Notify { notification, response_tx } => {
+-                                let result = write_jsonrpc_message(
+-                                    &mut stream,
+-                                    JSONRPCMessage::Notification(
+-                                        jsonrpc_notification_from_client_notification(notification),
+-                                    ),
+-                                    &endpoint,
+-                                )
+-                                .await;
++                            RemoteClientCommand::Write { message, response_tx } => {
++                                let result = write_jsonrpc_message(&mut stream, message, &endpoint).await;
+                                 let _ = response_tx.send(result);
+                             }
+                             RemoteClientCommand::ResolveServerRequest {
+@@ -357,11 +439,11 @@
                              }
                              RemoteClientCommand::Shutdown { response_tx } => {
                                  let close_result = stream.close().await.or_else(|err| {
@@ -178,7 +205,42 @@
                                          )))
                                      }
                                  });
-@@ -632,7 +721,7 @@
+@@ -558,10 +640,23 @@
+     }
+
+     pub async fn notify(&self, notification: ClientNotification) -> IoResult<()> {
++        self.write_message(JSONRPCMessage::Notification(
++            jsonrpc_notification_from_client_notification(notification),
++        ))
++        .await
++    }
++
++    /// Writes a request without waiting for or routing its reply.
++    /// The caller must reserve a request ID distinct from its pending calls.
++    pub async fn write_request(&self, request: JSONRPCRequest) -> IoResult<()> {
++        self.write_message(JSONRPCMessage::Request(request)).await
++    }
++
++    async fn write_message(&self, message: JSONRPCMessage) -> IoResult<()> {
+         let (response_tx, response_rx) = oneshot::channel();
+         self.command_tx
+-            .send(RemoteClientCommand::Notify {
+-                notification,
++            .send(RemoteClientCommand::Write {
++                message,
+                 response_tx,
+             })
+             .await
+@@ -574,7 +669,7 @@
+         response_rx.await.map_err(|_| {
+             IoError::new(
+                 ErrorKind::BrokenPipe,
+-                "remote app-server notify channel is closed",
++                "remote app-server write channel is closed",
+             )
+         })?
+     }
+@@ -632,7 +727,7 @@
              worker_handle.abort();
              let _ = worker_handle.await;
          }
@@ -187,7 +249,7 @@
          drop(event_rx);
          Ok(())
      }
-@@ -867,15 +956,12 @@
+@@ -867,15 +962,12 @@
          .max_message_size(Some(REMOTE_APP_SERVER_MAX_WEBSOCKET_MESSAGE_SIZE))
  }
 
@@ -206,7 +268,7 @@
      let initialize_request_id = RequestId::String("initialize".to_string());
      let mut pending_events = Vec::new();
      let mut metadata = RemoteServerMetadata::default();
-@@ -1058,23 +1144,20 @@
+@@ -1058,23 +1150,20 @@
      }
  }
 

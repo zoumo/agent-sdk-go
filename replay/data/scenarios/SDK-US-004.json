@@ -6,6 +6,8 @@
     {
       "id": "SDK-CASE-013",
       "storyId": "SDK-US-004",
+      "tier": "capability",
+      "category": "elicitation",
       "goal": "回答选择题并继续任务",
       "required": true,
       "implementation": "implemented",
@@ -74,6 +76,8 @@
     {
       "id": "SDK-CASE-014",
       "storyId": "SDK-US-004",
+      "tier": "capability",
+      "category": "elicitation",
       "goal": "提供自由文本答案并继续任务",
       "required": true,
       "implementation": "implemented",
@@ -142,6 +146,8 @@
     {
       "id": "SDK-CASE-015",
       "storyId": "SDK-US-004",
+      "tier": "capability",
+      "category": "elicitation",
       "goal": "回答一个请求中的多道问题",
       "required": true,
       "implementation": "implemented",
@@ -210,7 +216,9 @@
     {
       "id": "SDK-CASE-042",
       "storyId": "SDK-US-004",
-      "goal": "回答独立 form 和 URL elicitation 的接受、拒绝、取消",
+      "tier": "capability",
+      "category": "elicitation",
+      "goal": "回答独立表单 elicitation 的接受、拒绝和取消",
       "required": true,
       "implementation": "implemented",
       "name": "simulation-042",
@@ -234,6 +242,30 @@
         },
         {
           "op": "event.wait",
+          "event": "session.interaction_requested",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "interaction.answer"
+        },
+        {
+          "op": "event.wait",
+          "event": "session.interaction_requested",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "interaction.answer"
+        },
+        {
+          "op": "event.wait",
+          "event": "session.interaction_requested",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "interaction.answer"
+        },
+        {
+          "op": "event.wait",
           "event": "execution.result",
           "onMissing": "untriggered"
         },
@@ -246,10 +278,24 @@
           "elicitation.roundtrip"
         ],
         "missingEvidence": "untriggered",
-        "scope": "分别核对 form 和 URL 的三个决定、原始请求 ID 及 MCP 工具结果。",
+        "scope": "分别核对独立表单的接受、拒绝、取消、原始请求 ID 及对应工具结果。",
         "outOfScope": [
-          "外部 URL 访问"
-        ]
+          "URL elicitation（049）",
+          "工具调用内部的问答"
+        ],
+        "legacyRecording": {
+          "scope": "分别核对 form 和 URL 的三个决定、原始请求 ID 及 MCP 工具结果。",
+          "outOfScope": [
+            "外部 URL 访问"
+          ],
+          "parameters": {}
+        },
+        "checks": {
+          "accept": "通过原始表单请求的回答句柄接受，原生回复包含符合 schema 的表单值。",
+          "decline": "通过原始表单请求的回答句柄拒绝，原生回复无需表单值。",
+          "cancel": "通过原始表单请求的回答句柄取消，原生回复无需表单值。",
+          "tool-result": "三个表单决定均按原始 ID 关联，受控工具报告完成。"
+        }
       },
       "limits": {
         "inputs": 1,
@@ -259,7 +305,113 @@
         "stderrBytes": 0
       },
       "driverProfile": "standalone-elicitation",
-      "parameters": {}
+      "parameters": {
+        "elicitationMode": "form"
+      }
+    },
+    {
+      "id": "SDK-CASE-049",
+      "storyId": "SDK-US-004",
+      "tier": "capability",
+      "category": "elicitation",
+      "goal": "回答独立 URL elicitation 的接受、拒绝和取消",
+      "required": false,
+      "implementation": "planned",
+      "name": "simulation-049",
+      "execution": {
+        "mode": "planned",
+        "reason": "已有能力合同，尚未实现此用例的官方录制与回放断言。"
+      },
+      "setup": {
+        "files": {}
+      },
+      "inputs": {
+        "input-1": "Call the elicitation_fixture MCP tool roundtrip exactly once. Report the result. Do not use other tools."
+      },
+      "steps": [
+        {
+          "op": "core.start"
+        },
+        {
+          "op": "session.open"
+        },
+        {
+          "op": "input.submit",
+          "input": "input-1"
+        },
+        {
+          "op": "event.wait",
+          "event": "session.interaction_requested",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "interaction.answer"
+        },
+        {
+          "op": "event.wait",
+          "event": "session.interaction_requested",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "interaction.answer"
+        },
+        {
+          "op": "event.wait",
+          "event": "session.interaction_requested",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "interaction.answer"
+        },
+        {
+          "op": "event.wait",
+          "event": "agent.tool_result",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "event.wait",
+          "event": "execution.result",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "session.close"
+        },
+        {
+          "op": "core.stop"
+        }
+      ],
+      "expect": {
+        "requests": [
+          "elicitation.url"
+        ],
+        "missingEvidence": "untriggered",
+        "scope": "通过原始 URL 请求的 SDK 回答句柄独立提交接受、拒绝和取消，观察三次匹配的原生回复、工具结果及任务终态。",
+        "outOfScope": [
+          "表单 elicitation（042）",
+          "浏览器访问、用户认证和外部 URL 导航成功"
+        ],
+        "checks": {
+          "url-request": "核对 URL 模式、原始请求身份和受控 URL。请求中的 URL 仅用于观察。",
+          "accept": "使用原始 URL 请求句柄提交接受，核对无表单内容的对应原生回复。",
+          "decline": "使用原始 URL 请求句柄提交拒绝，核对对应原生回复。",
+          "cancel": "使用原始 URL 请求句柄提交取消，核对对应原生回复。",
+          "completion": "受控工具确认收到三次 URL 决定。观察匹配的工具结果和根任务结果。"
+        }
+      },
+      "limits": {
+        "inputs": 1,
+        "activitySeconds": 120,
+        "transportSeconds": 30,
+        "protocolBytes": 16777216,
+        "stderrBytes": 1048576
+      },
+      "driverProfile": "standalone-url-elicitation",
+      "recording": {
+        "preparation": "先复核原 042 的 Codex 和 Claude 材料是否包含可独立核对的 URL 请求、回复及结果。需要补录时由受控 MCP fixture 发出三个 URL 请求，使用 example.invalid，无需访问外部地址。"
+      },
+      "parameters": {
+        "elicitationMode": "url"
+      }
     }
   ]
 }

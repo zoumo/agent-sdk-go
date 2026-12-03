@@ -22,6 +22,10 @@ func play(ctx context.Context, document *recording.Document, limits recording.Li
 	if err != nil {
 		return err
 	}
+	return playWithAdapter(ctx, document, limits, handshakes, input, output, complete, a)
+}
+
+func playWithAdapter(ctx context.Context, document *recording.Document, limits recording.Limits, handshakes string, input io.Reader, output io.Writer, complete func() error, a adapter) (err error) {
 	if handshakes != "" && (document.Provider != "codex" || (handshakes != "answer" && handshakes != "answer-and-assert")) {
 		return errors.New("invalid SDK test handshakes")
 	}
@@ -64,6 +68,17 @@ func play(ctx context.Context, document *recording.Document, limits recording.Li
 			reverse, err := a.client(frame.Wire, actual)
 			if err != nil {
 				return err
+			}
+			if ordinal == document.UnansweredClientOrdinal {
+				codex, ok := a.(*codexAdapter)
+				if !ok || stringMember(frame.Wire, "method") != "turn/start" {
+					return errors.New("invalid optional Codex response")
+				}
+				key, err := identity(member(frame.Wire, "id"), false)
+				if err != nil {
+					return err
+				}
+				codex.unanswered = key
 			}
 			if reverse && handshakes != "" {
 				if err := p.barrier("replay/answer"); err != nil {

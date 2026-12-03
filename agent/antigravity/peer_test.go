@@ -51,7 +51,7 @@ func startPeer(conn net.Conn, auto bool) *peer {
 			var result any
 			switch f.Method {
 			case "initialize":
-				result = map[string]any{"protocolVersion": 1}
+				result = map[string]any{"protocolVersion": 1, "agentCapabilities": map[string]bool{"loadSession": true}}
 			case "session/new", "session/resume":
 				modes := []map[string]string{{"id": "default", "name": "Default"}}
 				if auto {
@@ -134,10 +134,15 @@ type launched struct {
 
 func newProvider(t *testing.T, auto bool) (*adapter.Core, <-chan launched, context.Context) {
 	t.Helper()
+	return newConfiguredProvider(t, auto, adapter.Config{})
+}
+
+func newConfiguredProvider(t *testing.T, auto bool, config adapter.Config) (*adapter.Core, <-chan launched, context.Context) {
+	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	t.Cleanup(cancel)
 	launches := make(chan launched, 16)
-	core := adapter.New(adapter.Config{ClientFactory: func(_ context.Context, opts native.ProcessOptions) (*native.Client, error) {
+	config.ClientFactory = func(_ context.Context, opts native.ProcessOptions) (*native.Client, error) {
 		local, remote := net.Pipe()
 		if err := remote.SetDeadline(time.Now().Add(10 * time.Second)); err != nil {
 			return nil, errors.Join(err, local.Close(), remote.Close())
@@ -145,7 +150,8 @@ func newProvider(t *testing.T, auto bool) (*adapter.Core, <-chan launched, conte
 		p := startPeer(remote, auto)
 		launches <- launched{opts, p}
 		return native.Attach(local, local, opts.ConnectionOptions)
-	}})
+	}
+	core := adapter.New(config)
 	t.Cleanup(func() { require.NoError(t, core.Stop(context.Background())) })
 	return core, launches, ctx
 }

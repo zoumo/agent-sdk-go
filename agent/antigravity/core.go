@@ -107,24 +107,15 @@ func (c *Core) open(ctx context.Context, opts agent.OpenOptions, resumeID *strin
 		preset = agent.DefaultPermissionPreset
 	}
 	skip := preset == agent.PermissionPresetFullAccess
-	client, err := c.config.ClientFactory(ctx, native.ProcessOptions{
+	client, err := c.startClient(ctx, native.ProcessOptions{
 		ConnectionOptions:          native.ConnectionOptions{ElicitationForm: true, Limits: c.config.Limits},
-		Command:                    c.config.Command,
 		Cwd:                        opts.Cwd,
 		Env:                        processEnv(opts.ProcessEnv),
 		Sandbox:                    !skip,
 		DangerouslySkipPermissions: skip,
-		GeminiDir:                  c.config.GeminiDir,
-		DisableTelemetry:           c.config.DisableTelemetry,
 	})
 	if err != nil {
-		return nil, operationError("start", false, err)
-	}
-	if client == nil {
-		return nil, &agent.Error{
-			Code: agent.ErrorUnavailable, Reason: "missing_native_client",
-			Message: "Antigravity client factory returned no client",
-		}
+		return nil, err
 	}
 
 	options := native.SessionOptions{
@@ -144,21 +135,48 @@ func (c *Core) open(ctx context.Context, opts agent.OpenOptions, resumeID *strin
 	return session, nil
 }
 
-func (c *Core) openNative(
-	ctx context.Context, client *native.Client, options native.SessionOptions, resumeID *string,
-	preset agent.PermissionPreset,
-) (*session, error) {
-	_, err := client.Initialize(ctx, nil)
+func (c *Core) startClient(ctx context.Context, opts native.ProcessOptions) (*native.Client, error) {
+	opts.Command = c.config.Command
+	opts.GeminiDir = c.config.GeminiDir
+	opts.DisableTelemetry = c.config.DisableTelemetry
+	client, err := c.config.ClientFactory(ctx, opts)
 	if err != nil {
-		return nil, operationError("initialize", false, err)
+		return nil, operationError("start", false, err)
+	}
+	if client == nil {
+		return nil, &agent.Error{
+			Code: agent.ErrorUnavailable, Reason: "missing_native_client",
+			Message: "Antigravity client factory returned no client",
+		}
+	}
+	return client, nil
+}
+
+func (c *Core) initialize(ctx context.Context, client *native.Client) (native.InitializeResponse, error) {
+	initialized, err := client.Initialize(ctx, nil)
+	if err != nil {
+		return initialized, operationError("initialize", false, err)
 	}
 	if c.config.AuthMethod != "" {
 		response, err := client.Authenticate(ctx, c.config.AuthMethod)
 		if err != nil {
-			return nil, operationError("authenticate", response.Sent, err)
+			return initialized, operationError("authenticate", response.Sent, err)
 		}
 	}
-	var attached native.SessionResponse
+	return initialized, nil
+}
+
+func (c *Core) openNative(
+	ctx context.Context, client *native.Client, options native.SessionOptions, resumeID *string,
+	preset agent.PermissionPreset,
+) (*session, error) {
+	if _, err := c.initialize(ctx, client); err != nil {
+		return nil, err
+	}
+	var (
+		attached native.SessionResponse
+		err      error
+	)
 	if resumeID == nil {
 		attached, err = client.NewSession(ctx, options)
 	} else {

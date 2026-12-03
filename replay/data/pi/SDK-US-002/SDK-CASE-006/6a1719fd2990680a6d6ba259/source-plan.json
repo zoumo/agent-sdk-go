@@ -1,0 +1,52 @@
+{
+  "case": {
+    "id": "SDK-CASE-006",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "观察文件工具的执行与任务完成。",
+    "storyId": "SDK-US-002"
+  },
+  "caseId": "SDK-CASE-006",
+  "driverProfile": "fixture-tools",
+  "model": "magpie/auto/deepseek-v4.1-flash-1017",
+  "prompts": [
+    "Read numbers.txt with read. Use write once with exactly these JSON arguments: {\"path\":\"summary.txt\",\"content\":\"total=18\"}. Use no other tools."
+  ],
+  "provider": "pi",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-006",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "观察文件工具的执行与任务完成。",
+      "storyId": "SDK-US-002"
+    },
+    "caseId": "SDK-CASE-006",
+    "configuration": {},
+    "driverProfile": "fixture-tools",
+    "files": {
+      "numbers.txt": "7\n11\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "fileContent": "total=18"
+    },
+    "prompts": [
+      "Read numbers.txt with read. Use write once with exactly these JSON arguments: {\"path\":\"summary.txt\",\"content\":\"total=18\"}. Use no other tools."
+    ],
+    "provider": "pi",
+    "reason": "",
+    "requiredRequests": [
+      "read",
+      "write"
+    ],
+    "storyId": "SDK-US-002"
+  },
+  "story": "SDK-US-002",
+  "storyId": "SDK-US-002"
+}

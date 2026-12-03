@@ -37,6 +37,8 @@ func PiExtensionConfig(caseID string) tool.Object {
 		return tool.Object{"toolApproval": true, "interactionTimeoutMs": float64(30000)}
 	case "SDK-CASE-013", "SDK-CASE-014":
 		return tool.Object{"elicitation": true, "interactionTimeoutMs": float64(30000)}
+	case "SDK-CASE-046", "SDK-CASE-047":
+		return tool.Object{} // The driver supplies this run's private MCP endpoint.
 	case "SDK-CASE-037", "SDK-CASE-038":
 		return tool.Object{"inject": true}
 	default:
@@ -57,6 +59,13 @@ func ValidatePiExtensionPlan(plan tool.Object) error {
 		return errors.New("recording does not identify the pinned Pi runtime and extension")
 	}
 	args := tool.Strings(plan["args"])
+	if PiMCPTransport(tool.Str(plan["caseId"])) != "" {
+		builtin := PiMCPBuiltinArgs()
+		if len(args) < len(builtin) || !slices.Equal(args[len(args)-len(builtin):], builtin) {
+			return errors.New("pi: MCP recording does not load the required builtin extensions")
+		}
+		args = args[:len(args)-len(builtin)]
+	}
 	if len(args) < 3 || args[len(args)-2] != "-e" || !slices.Contains(args[:len(args)-2], "--no-extensions") {
 		return errors.New("recording does not explicitly load the pinned Pi extension")
 	}
@@ -66,4 +75,9 @@ func ValidatePiExtensionPlan(plan tool.Object) error {
 		return errors.New("recording Pi extension path differs from its private launch path")
 	}
 	return nil
+}
+
+// PiMCPBuiltinArgs loads Pi's MCP support after the SDK session extension.
+func PiMCPBuiltinArgs() []string {
+	return []string{"-e", "builtin:mcp", "-e", "builtin:codemode", "-e", "builtin:tool-search"}
 }

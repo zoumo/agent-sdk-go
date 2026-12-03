@@ -226,7 +226,7 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 				return err
 			}
 		case "standalone-elicitation":
-			if err := prepareCodexMCPElicitationFixture(root); err != nil {
+			if err := prepareCodexMCPElicitationFixture(root, params); err != nil {
 				return err
 			}
 		}

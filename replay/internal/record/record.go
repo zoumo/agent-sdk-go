@@ -78,13 +78,28 @@ func (p recordPolicy) Package(_ context.Context, run lifecycle.RecordContext) (*
 	return packageNative(run)
 }
 
-func captureNative(ctx context.Context, run lifecycle.RecordContext, command string, args []string, remote *capture.ConnectOptions, timeout time.Duration, streams capture.IO) error {
+func captureNative(ctx context.Context, run lifecycle.RecordContext, command string, args []string, remote *capture.ConnectOptions, timeout time.Duration, streams capture.IO) (err error) {
 	execution := run.Execution()
 	plan := run.Plan()
+	var mcp *claudeMCPFixture
 	if run.IsOfficialCapture() && remote == nil {
-		args = tool.Strings(plan["args"])
+		if transport := corpus.ClaudeAdmissionMCP(plan); transport != "" {
+			mcp, err = startClaudeMCPFixture(ctx, run.OverlayRoot(), transport)
+			if err != nil {
+				return err
+			}
+			defer func() { err = errors.Join(err, mcp.close()) }()
+			args, err = corpus.ClaudeMCPArgs(tool.Strings(plan["args"]), mcp.server)
+			execution.RuntimeEnv["ENABLE_TOOL_SEARCH"] = "false"
+		} else if plan["piAdmission"] == true {
+			args, err = piAdmissionArgs(run, plan, tool.Strings(plan["args"]))
+		} else {
+			args, err = corpus.ClaudeAdmissionArgs(run.ArtifactRoot(), plan, run.Connection() == "probe")
+		}
+		if err != nil {
+			return err
+		}
 		if corpus.SelfSeededChildren(plan) && run.Connection() == "probe" {
-			var err error
 			args, err = corpus.ChildObservationArgs(plan)
 			if err != nil {
 				return err
@@ -136,7 +151,10 @@ func captureNative(ctx context.Context, run lifecycle.RecordContext, command str
 		MaxFrameBytes:       execution.Limits.MaxFrameBytes,
 		CleanupTimeout:      2 * time.Second,
 	}, streams)
-	return captureErr
+	if captureErr != nil || mcp == nil {
+		return captureErr
+	}
+	return mcp.seal(run.ArtifactRoot())
 }
 
 // Only the final declared connection closes the complete material. Driver business

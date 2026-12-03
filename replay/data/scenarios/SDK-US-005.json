@@ -6,6 +6,8 @@
     {
       "id": "SDK-CASE-016",
       "storyId": "SDK-US-005",
+      "tier": "capability",
+      "category": "subagent",
       "goal": "观察直接子 Agent 的身份、输出与结果",
       "required": true,
       "implementation": "implemented",
@@ -61,6 +63,8 @@
     {
       "id": "SDK-CASE-017",
       "storyId": "SDK-US-005",
+      "tier": "capability",
+      "category": "subagent",
       "goal": "观察嵌套子 Agent 的实际父子关系",
       "required": true,
       "implementation": "implemented",
@@ -116,6 +120,8 @@
     {
       "id": "SDK-CASE-018",
       "storyId": "SDK-US-005",
+      "tier": "capability",
+      "category": "subagent",
       "goal": "观察并行子 Agent 的独立输出",
       "required": true,
       "implementation": "implemented",
@@ -171,6 +177,8 @@
     {
       "id": "SDK-CASE-019",
       "storyId": "SDK-US-005",
+      "tier": "capability",
+      "category": "subagent",
       "goal": "根任务结束后继续观察后台子 Agent",
       "required": true,
       "implementation": "implemented",
@@ -226,6 +234,8 @@
     {
       "id": "SDK-CASE-020",
       "storyId": "SDK-US-005",
+      "tier": "capability",
+      "category": "subagent",
       "goal": "选择子详细交付策略并观察实际输出",
       "required": true,
       "implementation": "implemented",

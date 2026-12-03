@@ -1,0 +1,80 @@
+{
+  "args": [
+    "--input-format",
+    "stream-json",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--include-partial-messages",
+    "--permission-prompt-tool",
+    "stdio",
+    "--print",
+    "--system-prompt",
+    "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/private/tmp/claude07-live.DVkVJwxr/046/runtime/routes/record/workspace\". Use paths relative to this directory.",
+    "--no-session-persistence",
+    "--setting-sources",
+    "user",
+    "--disable-slash-commands",
+    "--strict-mcp-config",
+    "--model",
+    "auto/deepseek-v4.1-flash-1017"
+  ],
+  "case": {
+    "id": "SDK-CASE-046",
+    "outOfScope": [
+      "仅配置验证或会话打开",
+      "其他 MCP 传输的结果",
+      "应用内动态工具与权限审批"
+    ],
+    "scope": "通过 OpenOptions.MCPServers 配置受控 stdio 服务。观察匹配的工具调用、工具结果和任务完成。",
+    "storyId": "SDK-US-002"
+  },
+  "caseId": "SDK-CASE-046",
+  "cliSHA256": "27d4e9aeb2335156c7859edb6e13f35c884fa09915fea2f9b8305f4b52aeaaa0",
+  "cliVersion": "2.1.293 (Claude Code)",
+  "driverProfile": "mcp-stdio",
+  "historyBindings": [],
+  "model": "auto/deepseek-v4.1-flash-1017",
+  "project": "/private/tmp/claude07-live.DVkVJwxr/046/runtime/routes/record/workspace",
+  "prompts": [
+    "Call the external MCP tool replay_token exactly once and reply with its returned token. Use no other tools."
+  ],
+  "provider": "claude",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-046",
+      "outOfScope": [
+        "仅配置验证或会话打开",
+        "其他 MCP 传输的结果",
+        "应用内动态工具与权限审批"
+      ],
+      "scope": "通过 OpenOptions.MCPServers 配置受控 stdio 服务。观察匹配的工具调用、工具结果和任务完成。",
+      "storyId": "SDK-US-002"
+    },
+    "caseId": "SDK-CASE-046",
+    "configuration": {},
+    "driverProfile": "mcp-stdio",
+    "files": {},
+    "mode": "live-selected-path",
+    "parameters": {
+      "mcpTool": "replay_token",
+      "mcpTransport": "stdio"
+    },
+    "prompts": [
+      "Call the external MCP tool replay_token exactly once and reply with its returned token. Use no other tools."
+    ],
+    "provider": "claude",
+    "reason": "Claude 的 OpenOptions.MCPServers 支持带命令和参数的 stdio 服务。 本 case 缺少已验证并采用的官方录制。",
+    "recordingConnections": [
+      "main"
+    ],
+    "requiredRequests": [],
+    "storyId": "SDK-US-002"
+  },
+  "sourcePlanSHA256": "88f4e3c8872bd9ea3218fc4b7bf3f8a26eb7302e1009131aa502a1a54d39f8f9",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-002",
+  "storyId": "SDK-US-002"
+}

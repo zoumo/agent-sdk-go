@@ -9,8 +9,12 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.opentelemetry.io/otel/metric"
+	metricnoop "go.opentelemetry.io/otel/metric/noop"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	agentcodex "github.com/zoumo/agent-sdk-go/agent/codex"
+	codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
 )
 
 func TestSessionSubmitsTextAndDeliversMinimalOrderedEvents(t *testing.T) {
@@ -128,7 +132,15 @@ func TestSessionCloseDrainsAcceptedEventsBeforeEOF(t *testing.T) {
 		`<{"id":93,"result":{"status":"unsubscribed"}}`,
 	)
 	peerSession := prepareCodexPeer(t, frames...)
-	provider := newTestProvider(t, peerSession)
+	published := make(chan struct{}, 1)
+	provider := newTestProviderWithWrappers(t, peerSession, codextypes.InitializeParams{
+		ClientInfo: codextypes.ClientInfo{Name: "agent-codex-test", Version: "1"},
+		Capabilities: codextypes.Some(codextypes.InitializeCapabilities{
+			ExperimentalAPI: codextypes.Some(true),
+		}),
+	}, testStreamWrappers{configure: func(config *agentcodex.Config) {
+		config.MeterProvider = eventPublicationMeterProvider{published: published}
+	}})
 	t.Cleanup(func() { assert.NoError(t, provider.Stop(context.Background())) })
 
 	_, err := provider.Start(ctx)
@@ -138,13 +150,62 @@ func TestSessionCloseDrainsAcceptedEventsBeforeEOF(t *testing.T) {
 	closeSessionOnCleanup(t, session)
 	stream, err := session.Events()
 	require.NoError(t, err)
+	// A native frame following the Open response may still be in transit.
+	// Publication signals queue admission without reading the pending event.
+	select {
+	case <-published:
+	case <-ctx.Done():
+		require.NoError(t, ctx.Err(), "waiting for the message chunk to be queued")
+	}
 	require.NoError(t, session.Close(ctx))
 
 	event, err := stream.Next(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, agent.EventAgentMessageChunk, event.Type())
+	assert.Equal(t, "root-a", event.SessionID)
+	assert.Equal(t, agent.MessageChunk{
+		MessageID: "item-a",
+		Content:   []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "drained"}}},
+	}, event.Payload)
 	_, err = stream.Next(ctx)
 	require.ErrorIs(t, err, io.EOF)
+}
+
+type eventPublicationMeterProvider struct {
+	metricnoop.MeterProvider
+	published chan<- struct{}
+}
+
+func (p eventPublicationMeterProvider) Meter(string, ...metric.MeterOption) metric.Meter {
+	return eventPublicationMeter{published: p.published}
+}
+
+type eventPublicationMeter struct {
+	metricnoop.Meter
+	published chan<- struct{}
+}
+
+func (m eventPublicationMeter) Int64Counter(name string, options ...metric.Int64CounterOption) (metric.Int64Counter, error) {
+	if name == "agent.sdk.event.published" {
+		return eventPublicationCounter{published: m.published}, nil
+	}
+	return m.Meter.Int64Counter(name, options...)
+}
+
+type eventPublicationCounter struct {
+	metricnoop.Int64Counter
+	published chan<- struct{}
+}
+
+func (c eventPublicationCounter) Add(_ context.Context, _ int64, options ...metric.AddOption) {
+	attrs := metric.NewAddConfig(options).Attributes()
+	kind, _ := attrs.Value("event.type")
+	if kind.AsString() == string(agent.EventAgentMessageChunk) {
+		select {
+		case c.published <- struct{}{}:
+		default:
+		}
+	}
 }
 
 func rawCodexEvent(t *testing.T, event agent.Event) string {

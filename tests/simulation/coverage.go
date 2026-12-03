@@ -5,153 +5,38 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
+
+	"github.com/zoumo/agent-sdk-go/replay"
 )
 
-const (
-	coverageSchemaVersion = 2
-	verificationUnknown   = "unknown"
-	adoptionUnknown       = "unknown"
-)
-
-type acceptanceCase struct {
-	ID                  string
-	Optional            bool
-	CodexOptional       bool
-	ClaudeOptional      bool
-	PiRequired          bool
-	AntigravityRequired bool
-}
-
-// This is the SDK-owned acceptance policy. Replay owns the scenarios,
-// bindings and recordings. Pi requires the first admitted official cohort.
-// For pass criteria, see harness/acceptance/validation-cases.md.
-var acceptanceCases = []acceptanceCase{
-	{ID: "SDK-CASE-001", PiRequired: true, AntigravityRequired: true},
-	{ID: "SDK-CASE-002", PiRequired: true},
-	{ID: "SDK-CASE-003", Optional: true},
-	{ID: "SDK-CASE-004"},
-	{ID: "SDK-CASE-005", PiRequired: true},
-	{ID: "SDK-CASE-006"},
-	{ID: "SDK-CASE-007"},
-	{ID: "SDK-CASE-008"},
-	{ID: "SDK-CASE-009"},
-	{ID: "SDK-CASE-010", AntigravityRequired: true},
-	{ID: "SDK-CASE-011", AntigravityRequired: true},
-	{ID: "SDK-CASE-012"},
-	{ID: "SDK-CASE-013", PiRequired: true, AntigravityRequired: true},
-	{ID: "SDK-CASE-014", PiRequired: true},
-	{ID: "SDK-CASE-015"},
-	{ID: "SDK-CASE-016"},
-	{ID: "SDK-CASE-017", ClaudeOptional: true},
-	{ID: "SDK-CASE-018"},
-	{ID: "SDK-CASE-019"},
-	{ID: "SDK-CASE-020"},
-	{ID: "SDK-CASE-021", PiRequired: true},
-	{ID: "SDK-CASE-022", PiRequired: true},
-	{ID: "SDK-CASE-023", PiRequired: true},
-	{ID: "SDK-CASE-024", PiRequired: true},
-	{ID: "SDK-CASE-025", Optional: true},
-	{ID: "SDK-CASE-026", Optional: true},
-	{ID: "SDK-CASE-027", PiRequired: true},
-	{ID: "SDK-CASE-028"},
-	{ID: "SDK-CASE-029"},
-	{ID: "SDK-CASE-030", PiRequired: true, AntigravityRequired: true},
-	{ID: "SDK-CASE-031", PiRequired: true},
-	{ID: "SDK-CASE-032", ClaudeOptional: true},
-	{ID: "SDK-CASE-033", PiRequired: true},
-	{ID: "SDK-CASE-034"},
-	{ID: "SDK-CASE-035"},
-	{ID: "SDK-CASE-036", PiRequired: true},
-	{ID: "SDK-CASE-037", PiRequired: true},
-	{ID: "SDK-CASE-038", Optional: true, PiRequired: true},
-	{ID: "SDK-CASE-039", ClaudeOptional: true},
-	{ID: "SDK-CASE-040", ClaudeOptional: true},
-	{ID: "SDK-CASE-041", ClaudeOptional: true},
-	{ID: "SDK-CASE-042", CodexOptional: true},
-}
+const coverageSchemaVersion = 3
 
 type coverageSlot struct {
-	Provider    string
-	CaseID      string
-	Requirement string
+	Provider      string
+	CaseID        string
+	Tier          string
+	Binding       string
+	BindingReason string
 }
 
-var acceptanceProviders = [...]string{"codex", "claude", "pi", "antigravity"}
-
-func (c acceptanceCase) requirement(provider string) string {
-	if provider == "antigravity" {
-		if c.AntigravityRequired {
-			return "required"
-		}
-		return ""
-	}
-	if provider == "pi" {
-		if c.PiRequired {
-			return "required"
-		}
-		return "optional"
-	}
-	optional := c.Optional ||
-		(provider == "codex" && c.CodexOptional) ||
-		(provider == "claude" && c.ClaudeOptional)
-	if optional {
-		return "optional"
-	}
-	return "required"
-}
-
-func acceptanceSlots() ([]coverageSlot, error) {
-	if len(acceptanceCases) != 42 {
-		return nil, fmt.Errorf("acceptance matrix has %d cases; want 42", len(acceptanceCases))
-	}
-	seen := make(map[string]bool, len(acceptanceCases))
-	for _, c := range acceptanceCases {
-		if !strings.HasPrefix(c.ID, "SDK-CASE-") || seen[c.ID] {
-			return nil, fmt.Errorf("acceptance matrix has invalid or duplicate case %q", c.ID)
-		}
-		seen[c.ID] = true
-	}
-	slots := make([]coverageSlot, 0, 131)
-	for _, provider := range acceptanceProviders {
-		for _, c := range acceptanceCases {
-			requirement := c.requirement(provider)
-			if requirement == "" {
-				continue
-			}
+func acceptanceSlots(cases []replay.CatalogCase) []coverageSlot {
+	var slots []coverageSlot
+	for _, c := range cases {
+		for _, provider := range slices.Sorted(maps.Keys(c.Bindings)) {
+			binding := c.Bindings[provider]
 			slots = append(slots, coverageSlot{
-				Provider:    provider,
-				CaseID:      c.ID,
-				Requirement: requirement,
+				Provider: provider, CaseID: c.ID, Tier: c.Tier,
+				Binding: binding.Mode, BindingReason: binding.Reason,
 			})
 		}
 	}
-	required, optional := 0, 0
-	seenSlots := make(map[string]bool, len(slots))
-	for _, slot := range slots {
-		key := slot.Provider + "/" + slot.CaseID
-		if seenSlots[key] {
-			return nil, fmt.Errorf("acceptance matrix repeats slot %s", key)
-		}
-		seenSlots[key] = true
-		switch slot.Requirement {
-		case "required":
-			required++
-		case "optional":
-			optional++
-		default:
-			return nil, fmt.Errorf("acceptance matrix has invalid requirement %q", slot.Requirement)
-		}
-	}
-	if len(slots) != 131 || required != 91 || optional != 40 {
-		return nil, fmt.Errorf("acceptance matrix has %d slots (%d required, %d optional); want 131 (91, 40)",
-			len(slots), required, optional)
-	}
-	return slots, nil
+	return slots
 }
 
 type coverageSource struct {
@@ -179,7 +64,10 @@ type coverageMaterial struct {
 type coverageRow struct {
 	Provider         string           `json:"provider"`
 	CaseID           string           `json:"caseId"`
-	Requirement      string           `json:"requirement"`
+	Tier             string           `json:"tier"`
+	Binding          string           `json:"binding"`
+	BindingReason    string           `json:"bindingReason,omitempty"`
+	Status           string           `json:"status"`
 	Verification     string           `json:"verification"`
 	Adoption         string           `json:"adoption"`
 	Source           coverageSource   `json:"source"`
@@ -212,19 +100,35 @@ type coverage struct {
 	Tool             toolIdentity       `json:"tool"`
 	SDK              any                `json:"sdk"`
 	Selection        *coverageSelection `json:"selection,omitempty"`
+	Admission        admissionCoverage  `json:"admission"`
+	CapabilityCounts map[string]int     `json:"capabilityCounts"`
 	Cases            []coverageRow      `json:"cases"`
 	Counts           map[string]int     `json:"counts"`
 	MaterialCounts   map[string]int     `json:"materialCounts"`
-	RequiredBlocking int                `json:"requiredBlocking"`
-	OptionalBlocking int                `json:"optionalBlocking"`
-	MaterialFailed   int                `json:"materialFailed"`
 }
 
 type coverageMatrix struct {
-	Cases    int `json:"cases"`
-	Slots    int `json:"slots"`
-	Required int `json:"required"`
-	Optional int `json:"optional"`
+	Cases           int `json:"cases"`
+	Slots           int `json:"slots"`
+	AdmissionCases  int `json:"admissionCases"`
+	AdmissionSlots  int `json:"admissionSlots"`
+	CapabilitySlots int `json:"capabilitySlots"`
+}
+
+type admissionCoverage struct {
+	Passed   int                `json:"passed"`
+	Blockers []admissionBlocker `json:"blockers"`
+}
+
+type admissionBlocker struct {
+	Provider string `json:"provider"`
+	CaseID   string `json:"caseId"`
+	Status   string `json:"status"`
+	Reason   string `json:"reason"`
+}
+
+func (b admissionBlocker) Error() string {
+	return fmt.Sprintf("admission %s/%s %s: %s", b.Provider, b.CaseID, b.Status, b.Reason)
 }
 
 type externalSelection struct {
@@ -234,10 +138,11 @@ type externalSelection struct {
 }
 
 func gate(ctx context.Context, tool toolIdentity, o options) error {
-	slots, err := acceptanceSlots()
+	cases, err := replay.CaseCatalog()
 	if err != nil {
 		return err
 	}
+	slots := acceptanceSlots(cases)
 	var external *externalSelection
 	if o.Recording != "" {
 		external, err = selectExternalRecording(o.Recording, slots)
@@ -245,13 +150,16 @@ func gate(ctx context.Context, tool toolIdentity, o options) error {
 			return err
 		}
 	}
-	report := newCoverageReport(tool, o, slots, external)
+	evidence, evidenceErr := replay.BuiltinEvidence()
+	report := newCoverageReport(tool, o, cases, slots, external)
 	jobs := make(chan int)
 	var wg sync.WaitGroup
 	for range o.Jobs {
 		wg.Go(func() {
 			for i := range jobs {
-				report.Cases[i] = evaluateSlot(ctx, tool, o, slots[i], external)
+				slot := slots[i]
+				proof := evidence[slot.Provider+"/"+slot.CaseID]
+				report.Cases[i] = evaluateSlot(ctx, tool, o, slot, proof, evidenceErr, external)
 			}
 		})
 	}
@@ -262,48 +170,29 @@ func gate(ctx context.Context, tool toolIdentity, o options) error {
 	wg.Wait()
 
 	summarizeCoverage(&report)
-	var failures []error
-	for _, row := range report.Cases {
-		if failure := coverageRowFailure(row); failure != nil {
-			failures = append(failures, failure)
-		}
+	failures := make([]error, 0, len(report.Admission.Blockers)+1)
+	for _, blocker := range report.Admission.Blockers {
+		failures = append(failures, blocker)
 	}
-	writeErr := writeJSON(filepath.Join(o.Output, "coverage.json"), report)
-	return errors.Join(errors.Join(failures...), writeErr)
+	failures = append(failures, writeJSON(filepath.Join(o.Output, "coverage.json"), report))
+	return errors.Join(failures...)
 }
 
-func newCoverageReport(tool toolIdentity, o options, slots []coverageSlot, external *externalSelection) coverage {
-	required, optional := 0, 0
-	cases := make([]coverageRow, len(slots))
-	for i, slot := range slots {
-		cases[i] = coverageRow{
-			Provider:         slot.Provider,
-			CaseID:           slot.CaseID,
-			Requirement:      slot.Requirement,
-			Verification:     verificationUnknown,
-			Adoption:         adoptionUnknown,
-			MaterialStatus:   materialStatusNotEvaluated,
-			SimulationStatus: "unverified",
-		}
-		if slot.Requirement == "required" {
-			required++
-		} else {
-			optional++
+func newCoverageReport(tool toolIdentity, o options, cases []replay.CatalogCase, slots []coverageSlot, external *externalSelection) coverage {
+	matrix := coverageMatrix{Cases: len(cases), Slots: len(slots)}
+	for _, c := range cases {
+		if c.Tier == "admission" {
+			matrix.AdmissionCases++
+			matrix.AdmissionSlots += len(c.Bindings)
 		}
 	}
+	matrix.CapabilitySlots = matrix.Slots - matrix.AdmissionSlots
 	report := coverage{
 		SchemaVersion: coverageSchemaVersion,
-		Matrix: coverageMatrix{
-			Cases:    len(acceptanceCases),
-			Slots:    len(slots),
-			Required: required,
-			Optional: optional,
-		},
-		Tool:           tool,
-		SDK:            sdkIdentity(o.Driver),
-		Cases:          cases,
-		Counts:         map[string]int{},
-		MaterialCounts: map[string]int{},
+		Matrix:        matrix,
+		Tool:          tool,
+		SDK:           sdkIdentity(o.Driver),
+		Cases:         make([]coverageRow, len(slots)),
 	}
 	if external != nil {
 		report.Selection = &coverageSelection{
@@ -332,9 +221,6 @@ func selectExternalRecording(path string, slots []coverageSlot) (*externalSelect
 	if err := json.Unmarshal(raw, &plan); err != nil {
 		return nil, fmt.Errorf("external recording plan: %w", err)
 	}
-	if !slices.Contains(acceptanceProviders[:], plan.Provider) {
-		return nil, fmt.Errorf("external recording has unsupported provider %q", plan.Provider)
-	}
 	if plan.CaseID == "" {
 		return nil, errors.New("external recording has no case ID")
 	}
@@ -350,20 +236,44 @@ func selectExternalRecording(path string, slots []coverageSlot) (*externalSelect
 	return nil, fmt.Errorf("external recording %s/%s is absent from the acceptance matrix", plan.Provider, plan.CaseID)
 }
 
-func evaluateSlot(ctx context.Context, tool toolIdentity, o options, slot coverageSlot, external *externalSelection) coverageRow {
-	row := coverageRow{
+func evaluateSlot(ctx context.Context, tool toolIdentity, o options, slot coverageSlot, proof replay.BuiltinCaseEvidence, evidenceErr error, external *externalSelection) (row coverageRow) {
+	row = coverageRow{
 		Provider:         slot.Provider,
 		CaseID:           slot.CaseID,
-		Requirement:      slot.Requirement,
-		Verification:     verificationUnknown,
-		Adoption:         adoptionUnknown,
+		Tier:             slot.Tier,
+		Binding:          slot.Binding,
+		BindingReason:    slot.BindingReason,
+		Verification:     "unknown",
+		Adoption:         "unknown",
 		MaterialStatus:   materialStatusNotEvaluated,
 		SimulationStatus: "unverified",
 	}
-	selected := external == nil ||
-		(external.slot.Provider == slot.Provider && external.slot.CaseID == slot.CaseID)
-	if !selected {
-		row.Error = "not selected in external-recording gate"
+	defer func() { row.Status = coverageStatus(row) }()
+	if external == nil {
+		if proof.Verification != "" {
+			row.Verification = proof.Verification
+		}
+		if proof.Adoption != "" {
+			row.Adoption = proof.Adoption
+		}
+		if slot.Binding != "live-selected-path" {
+			return row
+		}
+		if evidenceErr != nil {
+			row.MaterialStatus = materialStatusInvalid
+			row.MaterialError = evidenceErr.Error()
+			return row
+		}
+		if proof.Verification != "passed" || proof.Adoption != "admitted" {
+			row.MaterialStatus = materialStatusUnavailable
+			row.MissingReason = proof.MissingReason
+			if row.MissingReason == "" {
+				row.MissingReason = "no verified and adopted builtin material"
+			}
+			return row
+		}
+	} else if external.slot.Provider != slot.Provider || external.slot.CaseID != slot.CaseID {
+		row.MissingReason = "not selected in external-recording gate"
 		return row
 	}
 	child := o
@@ -390,16 +300,48 @@ func evaluateSlot(ctx context.Context, tool toolIdentity, o options, slot covera
 	}
 	completeCoverageRow(&row, result, simulationErr)
 	if external != nil {
-		row.CoverageEligible = false
 		row.CoverageNote = "external recording selection does not qualify real recording coverage"
 		row.Source.SelectedProvenance = external.provenance
+	} else {
+		qualifyBuiltinReplay(&row, result.Runs, proof)
 	}
 	return row
+}
+
+func qualifyBuiltinReplay(row *coverageRow, runs []runResult, proof replay.BuiltinCaseEvidence) {
+	// The caller only tries builtin replay once the index has a passing,
+	// adopted material. Its absence at prepare time is an integrity failure.
+	if row.MaterialStatus == materialStatusUnavailable {
+		row.MaterialStatus = materialStatusInvalid
+		row.MaterialError = "verified and adopted builtin material could not be loaded"
+	}
+	if row.MaterialStatus != materialStatusAvailable {
+		return
+	}
+	for _, run := range runs {
+		if !matchesBuiltinEvidence(*row, run, proof) {
+			row.MaterialStatus = materialStatusInvalid
+			row.MaterialError = "executed material identity differs from verified and adopted builtin material"
+			return
+		}
+	}
+	if row.Provider == "codex" && row.CaseID == "SDK-CASE-031" {
+		for _, run := range runs {
+			var result struct{ CaseContract string }
+			if json.Unmarshal(run.Business, &result) != nil || result.CaseContract != "core-stop" {
+				row.CoverageNote = "Codex material verifies session close only; Core Stop evidence is missing"
+				row.MissingReason = row.CoverageNote
+				return
+			}
+		}
+	}
+	row.CoverageEligible = row.SimulationStatus == "passed"
 }
 
 func completeCoverageRow(row *coverageRow, result summary, simulationErr error) {
 	row.SimulationStatus = result.Status
 	if simulationErr != nil {
+		row.SimulationStatus = "failed"
 		row.Error = simulationErr.Error()
 	} else {
 		row.Error = result.Error
@@ -458,19 +400,38 @@ func completeCoverageRow(row *coverageRow, result summary, simulationErr error) 
 			row.MissingReason = row.Error
 		}
 	}
-	row.CoverageEligible = coverageEligible(*row)
 }
 
-func coverageEligible(row coverageRow) bool {
-	return row.MaterialStatus == materialStatusAvailable &&
-		row.Source.Kind == "case" &&
-		row.Source.Provenance == "official" &&
-		row.Source.ID == row.CaseID &&
-		((row.Material.Kind == "material" && row.Material.Provenance == "builtin") ||
-			(row.Material.Kind == "capture" && row.Material.Provenance == "official")) &&
-		row.Material.Provider == row.Provider &&
-		row.Material.CaseID == row.CaseID &&
-		row.Material.PlanSHA256 != ""
+func matchesBuiltinEvidence(row coverageRow, run runResult, proof replay.BuiltinCaseEvidence) bool {
+	source, material := run.Source, run.Material
+	return run.MaterialStatus == materialStatusAvailable &&
+		source.Kind == "case" && source.Provenance == "official" && source.ID == row.CaseID &&
+		((material.Kind == "material" && material.Provenance == "builtin") ||
+			(material.Kind == "capture" && material.Provenance == "official")) &&
+		material.Provider == row.Provider && material.CaseID == row.CaseID &&
+		proof.PlanSHA256 != "" && material.PlanSHA256 == proof.PlanSHA256 &&
+		proof.ManifestSHA256 != "" && material.ManifestSHA256 == proof.ManifestSHA256 &&
+		proof.RecordingSHA256 != "" && material.RecordingSHA256 == proof.RecordingSHA256
+}
+
+func coverageStatus(row coverageRow) string {
+	switch {
+	case row.Binding == "planned" || row.Binding == "unsupported":
+		return row.Binding
+	case row.Verification == "failed", row.SimulationStatus == "failed",
+		row.MaterialStatus == materialStatusInvalid, row.MaterialError != "",
+		row.ProtocolError != "", row.BridgeError != "", row.CleanupError != "":
+		return "failed"
+	case row.Binding == "live-selected-path" && row.CoverageEligible &&
+		row.Verification == "passed" && row.Adoption == "admitted" &&
+		row.MaterialStatus == materialStatusAvailable && row.SimulationStatus == "passed":
+		if row.Tier == "admission" {
+			return "passed"
+		}
+		return "supported"
+	default:
+		return "unverified"
+	}
 }
 
 func uniqueStrings(values []string) []string {
@@ -487,38 +448,33 @@ func uniqueStrings(values []string) []string {
 }
 
 func summarizeCoverage(report *coverage) {
+	report.Admission = admissionCoverage{Blockers: []admissionBlocker{}}
+	report.CapabilityCounts = map[string]int{
+		"supported": 0, "planned": 0, "unsupported": 0, "unverified": 0, "failed": 0,
+	}
+	report.Counts = map[string]int{}
+	report.MaterialCounts = map[string]int{}
 	for _, row := range report.Cases {
 		report.Counts[row.SimulationStatus]++
 		report.MaterialCounts[row.MaterialStatus]++
-		switch row.Requirement {
-		case "required":
-			if !row.CoverageEligible || row.SimulationStatus != "passed" {
-				report.RequiredBlocking++
-			}
-		case "optional":
-			if row.MaterialError != "" || row.CleanupError != "" {
-				report.OptionalBlocking++
-			}
+		if row.Tier == "capability" {
+			report.CapabilityCounts[row.Status]++
+			continue
 		}
-		if row.MaterialError != "" {
-			report.MaterialFailed++
+		if row.Status == "passed" {
+			report.Admission.Passed++
+			continue
 		}
+		details := []string{row.MissingReason, row.CoverageNote, row.MaterialError, row.Error}
+		if row.Status == "planned" || row.Status == "unsupported" {
+			details = append([]string{row.BindingReason}, details...)
+		}
+		reason := strings.Join(uniqueStrings(details), "; ")
+		if reason == "" {
+			reason = "no passing SDK replay with verified and adopted builtin material"
+		}
+		report.Admission.Blockers = append(report.Admission.Blockers, admissionBlocker{
+			Provider: row.Provider, CaseID: row.CaseID, Status: row.Status, Reason: reason,
+		})
 	}
-}
-
-func coverageRowFailure(row coverageRow) error {
-	materialInvalid := row.MaterialError != ""
-	cleanupFailed := row.CleanupError != ""
-	requiredFailed := row.Requirement == "required" &&
-		(!row.CoverageEligible || row.SimulationStatus != "passed")
-	if !materialInvalid && !cleanupFailed && !requiredFailed {
-		return nil
-	}
-	detail := row.Error
-	if detail == "" {
-		detail = row.MissingReason
-	}
-	return fmt.Errorf("%s/%s requires=%s material=%s coverage=%t SDK=%s: %s",
-		row.Provider, row.CaseID, row.Requirement, row.MaterialStatus,
-		row.CoverageEligible, row.SimulationStatus, detail)
 }

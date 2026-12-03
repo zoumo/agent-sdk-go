@@ -6,7 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/url"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/zoumo/agent-sdk-go/agent"
@@ -21,6 +23,7 @@ const (
 
 type mcpScenario struct {
 	approvalRequired bool
+	transport        mcp.Transport
 }
 
 func antigravityMCPScenario(caseID string) *mcpScenario {
@@ -29,6 +32,10 @@ func antigravityMCPScenario(caseID string) *mcpScenario {
 		return &mcpScenario{}
 	case "SDK-CASE-039":
 		return &mcpScenario{approvalRequired: true}
+	case "SDK-CASE-046":
+		return &mcpScenario{transport: mcp.TransportStdio}
+	case "SDK-CASE-047":
+		return &mcpScenario{transport: mcp.TransportHTTP}
 	default:
 		return nil
 	}
@@ -41,11 +48,53 @@ func (s *mcpScenario) expectedText() []string {
 	return []string{antigravityMCPMarker}
 }
 
-func (*mcpScenario) servers(project string) []mcp.Server {
-	return []mcp.Server{{
-		Name: "fixture", Transport: mcp.TransportStdio, Command: "node",
-		Args: []string{filepath.Join(project, ".replay-mcp-fixture.mjs"), filepath.Join(project, ".replay-mcp-audit.json")},
-	}}
+func (s *mcpScenario) servers(project, root string) ([]mcp.Server, error) {
+	if s.transport == mcp.TransportHTTP {
+		address, err := recordedAntigravityMCPURL(root)
+		if err != nil {
+			return nil, err
+		}
+		return []mcp.Server{{Name: "fixture", Transport: mcp.TransportHTTP, URL: address}}, nil
+	}
+	args := []string{filepath.Join(project, ".replay-mcp-fixture.mjs"), filepath.Join(project, ".replay-mcp-audit.json")}
+	if s.transport == mcp.TransportStdio {
+		args = append(args, "replay-token")
+	}
+	return []mcp.Server{{Name: "fixture", Transport: mcp.TransportStdio, Command: "node", Args: args}}, nil
+}
+
+// Replay must send the sealed URL. Only the live driver listens on it.
+func recordedAntigravityMCPURL(root string) (string, error) {
+	var address string
+	err := readAntigravityRecording(root, func(frame antigravityRecordingFrame) error {
+		if frame.Direction != "c2s" || frame.Wire.Method != "session/new" {
+			return nil
+		}
+		var params struct {
+			Servers []struct {
+				Name string
+				Type string
+				URL  string
+			} `json:"mcpServers"`
+		}
+		if err := json.Unmarshal(frame.Wire.Params, &params); err != nil {
+			return err
+		}
+		if address != "" || len(params.Servers) != 1 || params.Servers[0].Name != "fixture" || params.Servers[0].Type != "http" {
+			return errors.New("antigravity MCP: expected one HTTP fixture configuration")
+		}
+		address = params.Servers[0].URL
+		return nil
+	})
+	if err != nil {
+		return "", err
+	}
+	u, err := url.Parse(address)
+	if err != nil || u.Scheme != "http" || u.Hostname() != "127.0.0.1" || u.Port() == "" ||
+		u.Path != "/mcp" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+		return "", errors.New("antigravity MCP: invalid recorded loopback fixture URL")
+	}
+	return address, nil
 }
 
 func (s *mcpScenario) run(ctx context.Context, session agent.Session, stream agent.EventStream, out io.Writer, root string, prompts []string) error {
@@ -74,6 +123,11 @@ func (s *mcpScenario) turn(ctx context.Context, session agent.Session, stream ag
 	var provider agent.ToolProvider
 	var mcpRequest json.RawMessage
 	var approvalOption string
+	marker := antigravityMCPMarker
+	name := antigravityMCPTool
+	if s.transport != "" {
+		name = "mcp_fixture_replay_token"
+	}
 	for {
 		event, err := stream.Next(ctx)
 		if err != nil {
@@ -94,8 +148,8 @@ func (s *mcpScenario) turn(ctx context.Context, session agent.Session, stream ag
 			}
 		case agent.ToolCallPayload:
 			input, _ := payload.RawInput.(map[string]any)
-			if !first || mcpRequest != nil || payload.ToolName != antigravityMCPTool || payload.ID == "" ||
-				event.ItemID != payload.ID || input["nonce"] != antigravityMCPNonce ||
+			if !first || mcpRequest != nil || payload.ToolName != name || payload.ID == "" ||
+				event.ItemID != payload.ID || !s.matchesCall(input) ||
 				(toolID != "" && (payload.ID != toolID || payload.Provider != provider)) {
 				return errors.New("antigravity MCP: unexpected tool call")
 			}
@@ -110,10 +164,10 @@ func (s *mcpScenario) turn(ctx context.Context, session agent.Session, stream ag
 			}
 		case agent.ToolResultPayload:
 			if !first || toolID == "" || mcpRequest != nil || payload.ID != toolID || event.ItemID != toolID ||
-				payload.ToolName != antigravityMCPTool || payload.Provider != provider || payload.Status != "completed" {
+				payload.ToolName != name || payload.Provider != provider || payload.Status != "completed" {
 				return errors.New("antigravity MCP: unexpected tool result")
 			}
-			mcpRequest, err = antigravityMCPRequest(payload)
+			mcpRequest, marker, err = s.toolReceipt(payload)
 			if err != nil {
 				return err
 			}
@@ -121,7 +175,12 @@ func (s *mcpScenario) turn(ctx context.Context, session agent.Session, stream ag
 			if payload.State == nil || *payload.State != agent.StateIdle {
 				continue
 			}
-			if payload.Error != nil || payload.StopReason != "end_turn" || strings.TrimSpace(resultText.String()) != antigravityMCPMarker {
+			answer := strings.TrimSpace(resultText.String())
+			markerReturned := answer == marker
+			if s.transport != "" {
+				markerReturned = strings.Contains(answer, marker) && !strings.Contains(prompt, marker)
+			}
+			if payload.Error != nil || payload.StopReason != "end_turn" || !markerReturned {
 				return fmt.Errorf("antigravity MCP: unexpected prompt result %q (%s)", text.String(), payload.StopReason)
 			}
 			if first && (mcpRequest == nil || (s.approvalRequired && approvalOption == "")) {
@@ -137,6 +196,7 @@ func (s *mcpScenario) turn(ctx context.Context, session agent.Session, stream ag
 			return json.NewEncoder(out).Encode(map[string]any{
 				"sessionId": session.ID(), "stopReason": payload.StopReason, "text": text.String(),
 				"toolCallId": toolID, "observedToolProvider": provider, "mcpRequest": mcpRequest, "approvalRequestId": approvalID,
+				"mcpTransport": s.transport,
 			})
 		}
 	}
@@ -164,14 +224,26 @@ func approveAntigravityMCP(ctx context.Context, session agent.Session, payload a
 	return "", errors.New("antigravity MCP: request has no allow-once option")
 }
 
-func antigravityMCPRequest(payload agent.ToolResultPayload) (json.RawMessage, error) {
+var replayTokenPattern = regexp.MustCompile(`^REPLAY_[0-9a-f]{32}$`)
+
+func (s *mcpScenario) matchesCall(input map[string]any) bool {
+	if s.transport != "" {
+		// ACP can add its display summary even when the MCP arguments are empty.
+		_, summary := input["toolSummary"].(string)
+		return len(input) == 0 || (len(input) == 1 && summary)
+	}
+	return input["nonce"] == antigravityMCPNonce
+}
+
+func (s *mcpScenario) toolReceipt(payload agent.ToolResultPayload) (json.RawMessage, string, error) {
 	if payload.RawOutput == nil {
-		return nil, errors.New("antigravity MCP: missing tool output")
+		return nil, "", errors.New("antigravity MCP: missing tool output")
 	}
 	output, _ := (*payload.RawOutput).(string)
 	var receipt struct {
-		Request json.RawMessage
-		Marker  string
+		Request   json.RawMessage
+		Marker    string
+		Transport mcp.Transport
 	}
 	var request struct {
 		JSONRPC string
@@ -182,20 +254,33 @@ func antigravityMCPRequest(payload agent.ToolResultPayload) (json.RawMessage, er
 			Arguments map[string]any
 		}
 	}
-	if err := json.Unmarshal([]byte(output), &receipt); err != nil || receipt.Marker != antigravityMCPMarker {
-		return nil, errors.New("antigravity MCP: tool output omitted the fixture receipt")
+	if err := json.Unmarshal([]byte(output), &receipt); err != nil {
+		return nil, "", errors.New("antigravity MCP: missing fixture receipt")
+	}
+	toolName := "read_marker"
+	if s.transport != "" {
+		toolName = "replay_token"
+		if receipt.Transport != s.transport || !replayTokenPattern.MatchString(receipt.Marker) {
+			return nil, "", errors.New("antigravity MCP: fixture receipt has the wrong token or transport")
+		}
+	} else if receipt.Marker != antigravityMCPMarker {
+		return nil, "", errors.New("antigravity MCP: fixture receipt has the wrong marker")
 	}
 	if err := json.Unmarshal(receipt.Request, &request); err != nil || !antigravityRPCID(request.ID) ||
-		request.JSONRPC != "2.0" || request.Method != "tools/call" || request.Params.Name != "read_marker" ||
-		len(request.Params.Arguments) != 1 || request.Params.Arguments["nonce"] != antigravityMCPNonce {
-		return nil, errors.New("antigravity MCP: fixture receipt omitted the original tools/call")
+		request.JSONRPC != "2.0" || request.Method != "tools/call" || request.Params.Name != toolName {
+		return nil, "", errors.New("antigravity MCP: fixture receipt omitted the original tools/call")
+	}
+	args := request.Params.Arguments
+	if (s.transport != "" && len(args) != 0) ||
+		(s.transport == "" && (len(args) != 1 || args["nonce"] != antigravityMCPNonce)) {
+		return nil, "", errors.New("antigravity MCP: fixture receipt omitted the original tools/call")
 	}
 	for _, block := range payload.Content {
 		if block.Text != nil && block.Text.Text == output {
-			return receipt.Request, nil
+			return receipt.Request, receipt.Marker, nil
 		}
 	}
-	return nil, errors.New("antigravity MCP: tool content omitted the matching MCP receipt")
+	return nil, "", errors.New("antigravity MCP: tool content omitted the matching MCP receipt")
 }
 
 func antigravityRPCID(id json.RawMessage) bool {

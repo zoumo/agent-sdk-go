@@ -1,0 +1,87 @@
+{
+  "args": [
+    "--input-format",
+    "stream-json",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--include-partial-messages",
+    "--permission-prompt-tool",
+    "stdio",
+    "--print",
+    "--system-prompt",
+    "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/private/tmp/claude07-live.DVkVJwxr/043/runtime/routes/record/workspace\". Use paths relative to this directory.",
+    "--setting-sources",
+    "user",
+    "--disable-slash-commands",
+    "--strict-mcp-config",
+    "--model",
+    "auto/deepseek-v4.1-flash-1017"
+  ],
+  "case": {
+    "id": "SDK-CASE-043",
+    "outOfScope": [
+      "会话发现和元数据",
+      "分页、cursor 和子 Agent 历史",
+      "ResumeWithReplay 历史完成事件及实时交接"
+    ],
+    "scope": "结束交互后，通过 SDK 公共历史入口按已知 Session ID 读取主会话，核对两条用户消息和两条助手回复的原生顺序。",
+    "storyId": "SDK-US-008"
+  },
+  "caseId": "SDK-CASE-043",
+  "cliSHA256": "27d4e9aeb2335156c7859edb6e13f35c884fa09915fea2f9b8305f4b52aeaaa0",
+  "cliVersion": "2.1.293 (Claude Code)",
+  "driverProfile": "main-history-read",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "5c8c5a53-273c-4965-9e7f-064cfaea2f8e",
+      "project": "/private/tmp/claude07-live.DVkVJwxr/043/runtime/executions/173e74334b5d9bc042470486790f9fb6/workspace",
+      "nativeTarget": "config/projects/-private-tmp-claude07-live-DVkVJwxr-043-runtime-executions-173e74334b5d9bc042470486790f9fb6-workspace/5c8c5a53-273c-4965-9e7f-064cfaea2f8e.jsonl",
+      "source": "history/runtime/config/projects/-private-tmp-claude07-live-DVkVJwxr-043-runtime-executions-173e74334b5d9bc042470486790f9fb6-workspace/5c8c5a53-273c-4965-9e7f-064cfaea2f8e.jsonl",
+      "sha256": "babe70fb3d888144bf47f66d30005edfb131382dbebbceb3ba55ce2cc4b537ee"
+    }
+  ],
+  "model": "auto/deepseek-v4.1-flash-1017",
+  "project": "/private/tmp/claude07-live.DVkVJwxr/043/runtime/routes/record/workspace",
+  "prompts": [
+    "Reply with only quartz. Use no tools.",
+    "Reply with only indigo. Use no tools."
+  ],
+  "provider": "claude",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-043",
+      "outOfScope": [
+        "会话发现和元数据",
+        "分页、cursor 和子 Agent 历史",
+        "ResumeWithReplay 历史完成事件及实时交接"
+      ],
+      "scope": "结束交互后，通过 SDK 公共历史入口按已知 Session ID 读取主会话，核对两条用户消息和两条助手回复的原生顺序。",
+      "storyId": "SDK-US-008"
+    },
+    "caseId": "SDK-CASE-043",
+    "configuration": {},
+    "driverProfile": "main-history-read",
+    "files": {},
+    "mode": "live-selected-path",
+    "parameters": {},
+    "prompts": [
+      "Reply with only quartz. Use no tools.",
+      "Reply with only indigo. Use no tools."
+    ],
+    "provider": "claude",
+    "reason": "公开 Claude 接口 GetSessionMessages 可按已知 Session ID 读取本地主会话消息。 本 case 缺少已验证并采用的官方录制。",
+    "recordingConnections": [
+      "main"
+    ],
+    "requiredRequests": [],
+    "storyId": "SDK-US-008"
+  },
+  "sourcePlanSHA256": "1b2ee923f70c59aeeb3ef4f7359296e06973ace6d3bbad80955f2f7c840c864c",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-008",
+  "storyId": "SDK-US-008"
+}

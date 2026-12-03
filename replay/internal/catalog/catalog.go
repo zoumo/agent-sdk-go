@@ -61,6 +61,31 @@ func Resolve(catalog fs.FS, input ResolveInput) (tool.Object, error) {
 }
 
 func Load(catalog fs.FS, selection Selection) (tool.Object, error) {
+	return load(catalog, selection, false)
+}
+
+// ResolveVerifierPlan matches an already frozen plan to its exact binding.
+// The returned binding is the one used for verification evidence.
+func ResolveVerifierPlan(catalog fs.FS, selection Selection, plan tool.Object) (tool.Object, error) {
+	bound, err := Load(catalog, selection)
+	if err != nil {
+		return nil, err
+	}
+	mismatch := CheckVerifierPlan(plan, bound)
+	if mismatch == nil {
+		return bound, nil
+	}
+	legacy, err := load(catalog, selection, true)
+	if err != nil {
+		return nil, err
+	}
+	if legacy != nil && CheckVerifierPlan(plan, legacy) == nil {
+		return legacy, nil
+	}
+	return nil, mismatch
+}
+
+func load(catalog fs.FS, selection Selection, historical bool) (tool.Object, error) {
 	paths, err := fs.Glob(catalog, "SDK-US-*.json")
 	if err != nil {
 		return nil, err
@@ -104,6 +129,22 @@ func Load(catalog fs.FS, selection Selection) (tool.Object, error) {
 		maps.Copy(out, tool.Obj(b))
 		return out
 	}
+	expect := tool.Obj(core["expect"])
+	scope := expect
+	parameters := tool.Obj(core["parameters"])
+	if historical {
+		scope = tool.Obj(expect["legacyRecording"])
+		if len(scope) == 0 {
+			return nil, nil
+		}
+		if legacy, ok := scope["parameters"]; ok {
+			parameters = tool.Obj(legacy)
+		}
+		// Historical fields replace their current binding counterparts. In
+		// particular, merging answers or attachments could change the frozen input.
+		binding = merge(binding, binding["legacyRecording"])
+	}
+
 	inputs := tool.Obj(core["inputs"])
 	names := make([]string, 0, len(inputs))
 	for k := range inputs {
@@ -117,7 +158,6 @@ func Load(catalog fs.FS, selection Selection) (tool.Object, error) {
 	if value, ok := binding["inputs"]; ok {
 		prompts = tool.Array(value)
 	}
-	expect := tool.Obj(core["expect"])
 	requests := []any{}
 	for _, name := range tool.Array(expect["requests"]) {
 		requests = append(requests, tool.Obj(binding["requests"])[tool.Str(name)])
@@ -134,14 +174,17 @@ func Load(catalog fs.FS, selection Selection) (tool.Object, error) {
 		"files":            merge(tool.Obj(core["setup"])["files"], binding["files"]),
 		"answers":          merge(expect["answers"], binding["answers"]),
 		"configuration":    tool.Obj(binding["configuration"]),
-		"parameters":       merge(core["parameters"], binding["parameters"]),
+		"parameters":       merge(parameters, binding["parameters"]),
 		"requiredRequests": requests,
 		"case": tool.Object{
 			"id":         selection.Case,
 			"storyId":    story["id"],
-			"scope":      expect["scope"],
-			"outOfScope": expect["outOfScope"],
+			"scope":      scope["scope"],
+			"outOfScope": scope["outOfScope"],
 		},
+	}
+	if connections, ok := binding["recordingConnections"]; ok {
+		scenario["recordingConnections"] = connections
 	}
 	return tool.Object{
 		"provider":      selection.Provider,
@@ -156,12 +199,19 @@ func Load(catalog fs.FS, selection Selection) (tool.Object, error) {
 	}, nil
 }
 
+func CheckLiveBinding(plan tool.Object) error {
+	scenario := tool.Obj(plan["scenario"])
+	if mode := tool.Str(scenario["mode"]); mode != "live-selected-path" {
+		return fmt.Errorf("official case binding is %s: %s", mode, tool.Str(scenario["reason"]))
+	}
+	return nil
+}
+
 // CheckVerifierPlan requires the exact official case and agent binding. Runtime
 // paths and native launch options are deliberately outside the case contract.
 func CheckVerifierPlan(plan, bound tool.Object) error {
-	scenario := tool.Obj(bound["scenario"])
-	if mode := tool.Str(scenario["mode"]); mode != "live-selected-path" {
-		return fmt.Errorf("official case binding is %s: %s", mode, tool.Str(scenario["reason"]))
+	if err := CheckLiveBinding(bound); err != nil {
+		return err
 	}
 	for _, key := range []string{"provider", "storyId", "caseId", "driverProfile", "case", "prompts", "scenario"} {
 		if !reflect.DeepEqual(plan[key], bound[key]) {

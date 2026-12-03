@@ -34,7 +34,7 @@ func agentProfileFor(agentType string) (agentProfile, error) {
 	return profile, nil
 }
 
-func agentTypes() []string {
+func AgentTypes() []string {
 	types := make([]string, 0, len(agentProfiles))
 	for name := range agentProfiles {
 		types = append(types, name)

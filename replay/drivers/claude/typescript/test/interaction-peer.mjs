@@ -1,14 +1,21 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 
-const [root, variant = 'default'] = process.argv.slice(2);
+const [root, variant = 'default', connection = 'main'] = process.argv.slice(2);
 const read = name => JSON.parse(readFileSync(join(root, name), 'utf8'));
 const { caseId, model, initialModel, args, scenario } = read('case.json');
 const { parameters: params, prompts, driverProfile: profile } = scenario;
-const session = 'synthetic-root';
+const admission = ['SDK-CASE-043', 'SDK-CASE-044', 'SDK-CASE-045', 'SDK-CASE-046', 'SDK-CASE-047'].includes(caseId);
+const session = admission ? '70721ae9-3868-499f-af52-d57d0e459f02' : 'synthetic-root';
+const resumed = connection === 'probe';
+const resumeProbe = resumed && ['ordinary-resume', 'additional-system-prompt'].includes(profile);
+const receivedProbeInput = resumeProbe ? read('packages/controlled-material/material/remote-probe/raw/raw.jsonl').wire : undefined;
+const instruction = params.additionalSystemPrompt?.[resumed ? 'resume' : 'open'];
+const marker = 'REPLAY_MCP_' + '1'.repeat(32);
+const history = [];
 const frames = [];
 let query = 0;
 let modelInUse = initialModel ?? model;
@@ -17,6 +24,8 @@ let emitted = 0;
 let stagedTool;
 let changedMode;
 let initialized = false;
+let readSettings = false;
+let readStatus = false;
 const peerRequests = new Map();
 
 function output(wire) {
@@ -45,7 +54,7 @@ function mcp(id, method, params = {}) {
 function assistant(content) {
     const reportedModel = variant.startsWith('magpie-') && modelInUse === model
         ? 'group/auto-deepseek-v4-1-flash-1017' : modelInUse;
-    event('assistant', { parent_tool_use_id: null, message: { model: reportedModel, content } });
+    event('assistant', { parent_tool_use_id: null, message: { role: 'assistant', model: reportedModel, content } });
 }
 
 function init() {
@@ -135,10 +144,18 @@ function user(wire) {
             }
             return;
         }
+    } else if (resumeProbe) {
+        assert.equal(readSettings && readStatus, true);
+        assert.equal(['wrong-resume-status', 'wrong-resume-sandbox'].includes(variant), false);
+        assert.equal(wire.shouldQuery, true);
+        assert.equal(wire.priority, 'next');
+        assert.equal(wire.session_id, '');
+        assert.equal(wire.uuid, receivedProbeInput.uuid);
+        assert.equal(typeof wire.message.content, 'string');
     } else {
         assert.equal(wire.shouldQuery, undefined);
     }
-    assert.equal(text, prompts[query]);
+    assert.equal(text, prompts[resumed ? 1 : query]);
     query++;
     if (query === 1) {
         init();
@@ -155,7 +172,13 @@ function user(wire) {
         }
     } else if (profile === 'active-input') {
         if (query === 1) {
-            progress();
+            if (variant === 'send-only-idle') {
+                finish('Too soon');
+            } else {
+                progress();
+            }
+        } else if (variant === 'send-only') {
+            return;
         } else {
             // The native peer can start the supplement despite reporting a
             // zero queued count in the first result.
@@ -170,6 +193,21 @@ function user(wire) {
                 finish('Includes sample');
             }
         }
+    } else if (profile === 'main-history-read') {
+        const answer = query === 1 ? 'quartz' : 'indigo';
+        finish(answer);
+        for (const [type, content] of [['user', text], ['assistant', variant === 'wrong-history' ? 'incorrect' : answer]]) {
+            history.push({ type, sessionId: session, uuid: randomUUID(), parentUuid: history.at(-1)?.uuid ?? null,
+                cwd: root, timestamp: new Date().toISOString(), message: { role: type, content: [{ type: 'text', text: content }] } });
+        }
+    } else if (profile === 'ordinary-resume') {
+        finish(resumed ? 'marble-river-617' : 'Ready.');
+    } else if (profile === 'additional-system-prompt') {
+        finish(variant === 'wrong-instruction' && resumed ? 'CEDAR_OPEN_045' : instruction.split(' ').at(-1).slice(0, -1));
+    } else if (params.mcpTransport) {
+        invoke('mcp__fixture__replay_token', {}, false);
+        toolResult([{ type: 'text', text: marker }], { content: [{ type: 'text', text: marker }] });
+        finish(variant === 'wrong-mcp-marker' ? 'wrong' : marker);
     } else if (profile === 'interrupt' || params.configurationTiming === 'during-execution') {
         progress();
         if (variant === 'interrupt-completed') {
@@ -216,15 +254,24 @@ function controlRequest(wire) {
     switch (req.subtype) {
     case 'initialize':
         assert.equal(Object.hasOwn(req, 'hooks'), false);
+        if (instruction) {
+            assert.equal(req.appendSystemPrompt, instruction);
+            assert.equal(req.systemPromptSnapshot, false);
+        }
         if (params.applicationTool) {
             assert.ok(req.sdkMcpServers.includes('fixture'));
             mcp(0, 'initialize', { protocolVersion: '2025-11-25', capabilities: {},
                 clientInfo: { name: 'controlled-test-peer', version: '1' } });
         }
-        ack(id);
+        ack(id, resumeProbe ? { current_permission_mode: 'default' } : {});
         break;
     case 'get_settings':
-        if (profile === 'context-injection') {
+        if (resumeProbe) {
+            assert.equal(query, 0);
+            readSettings = true;
+            ack(id, { effective: { sandbox: { enabled: variant !== 'wrong-resume-sandbox',
+                failIfUnavailable: true, allowUnsandboxedCommands: false } } });
+        } else if (profile === 'context-injection') {
             assert.equal(context, params.contextValue);
             assert.equal(query, 1);
             ack(id);
@@ -235,6 +282,13 @@ function controlRequest(wire) {
                 : { effort: variant === 'wrong-creation-effort' ? params.targetEffort : params.effort, ultracode: true };
             ack(id, { applied });
         }
+        break;
+    case 'get_status':
+        assert.equal(resumeProbe && readSettings && query === 0, true);
+        readStatus = true;
+        ack(id, { sections: [{ rows: [
+            { label: 'Session ID', value: variant === 'wrong-resume-status' ? randomUUID() : session }, { label: 'cwd', value: root },
+        ] }] });
         break;
     case 'set_model':
         assert.equal(req.model, model);
@@ -336,19 +390,38 @@ const executionId = 'controlled-execution';
 const materialId = 'controlled-material';
 const pkg = join(root, 'packages', materialId);
 const execution = 'executions/' + executionId + '/execution.json';
-const result = 'executions/' + executionId + '/receipts/main.result.json';
+const result = `executions/${executionId}/receipts/${connection}.result.json`;
+const receipt = `executions/${executionId}/receipts/${connection}.json`;
 const declaration = JSON.stringify({ schemaVersion: 7, fixtureId, executionId, command: 'mock', artifact: { id: materialId } });
-const notice = { schemaVersion: 3, fixtureId, executionId, materialId, connectionId: 'main', command: 'mock',
-    processId: process.pid, execution, result, executionSHA256: createHash('sha256').update(declaration).digest('hex') };
-mkdirSync(join(pkg, 'material', 'raw'), { recursive: true });
+const notice = { schemaVersion: 3, fixtureId, executionId, materialId, connectionId: connection, command: 'mock',
+    processId: process.pid, execution, result, receipt, executionSHA256: createHash('sha256').update(declaration).digest('hex') };
+const raw = join(pkg, 'material', resumed ? 'remote-probe/raw' : 'raw');
+mkdirSync(raw, { recursive: true });
 writeFileSync(join(pkg, 'material', 'material.json'), JSON.stringify({ id: materialId }));
 mkdirSync(join(pkg, 'executions', executionId, 'receipts'), { recursive: true });
 writeFileSync(join(root, 'fixture.json'), JSON.stringify({ schemaVersion: 7, fixtureId }));
 writeFileSync(join(pkg, execution), declaration);
 writeFileSync(join(pkg, result), JSON.stringify({ ...notice, status: 'passed' }));
-writeFileSync(join(pkg, 'executions', executionId, 'receipts', 'main.json'),
-    JSON.stringify({ fullConsumption: true, clientEOF: true, nativeLaunched: false, cleanupComplete: true }));
+const bytes = frames.map(frame => JSON.stringify(frame)).join('\n') + '\n';
+writeFileSync(join(pkg, receipt), JSON.stringify({ status: 'passed', exitCode: 0, fullConsumption: true, clientEOF: true,
+    nativeLaunched: false, cleanupComplete: true, recordingSHA256: createHash('sha256').update(bytes).digest('hex') }));
 writeFileSync(join(pkg, 'material', 'plan.json'), JSON.stringify({ provider: 'claude', caseId, args, cliVersion: 'synthetic peer' }));
-writeFileSync(join(pkg, 'material', 'raw', 'raw.jsonl'), frames.map(frame => JSON.stringify(frame)).join('\n') + '\n');
-writeFileSync(join(root, 'main.jsonl'), [{ ...notice, status: 'running' }, { ...notice, status: 'passed' }]
+writeFileSync(join(raw, 'raw.jsonl'), bytes);
+const nativeArgs = [...args];
+if (resumed) {
+    nativeArgs.push('--resume', variant === 'wrong-resume' ? randomUUID() : session);
+}
+if (params.mcpTransport) {
+    const type = variant === 'wrong-mcp-transport' ? 'stdio' : params.mcpTransport;
+    const server = type === 'stdio' ? { type, command: '/synthetic/mcp', args: ['stdio'] } : { type, url: 'http://127.0.0.1:18242/mcp' };
+    nativeArgs.push('--mcp-config=' + JSON.stringify({ mcpServers: { fixture: server } }));
+    writeFileSync(join(pkg, 'material', 'claude-mcp.json'), JSON.stringify({ transport: type, tool: 'replay_token', marker, server }));
+}
+writeFileSync(join(raw, 'manifest.json'), JSON.stringify({ native: { args: nativeArgs, cwd: root } }));
+if (history.length) {
+    const project = join(root, 'projects', root.replace(/[^a-zA-Z0-9]/g, '-'));
+    mkdirSync(project, { recursive: true });
+    writeFileSync(join(project, `${session}.jsonl`), history.map(row => JSON.stringify(row)).join('\n') + '\n');
+}
+writeFileSync(join(root, `${connection}.jsonl`), [{ ...notice, status: 'running' }, { ...notice, status: 'passed' }]
     .map(value => JSON.stringify(value)).join('\n') + '\n');

@@ -106,11 +106,12 @@ func Verify(ctx context.Context, o VerifyOptions) (runErr error) {
 	if err := corpus.ValidatePiExtensionPlan(plan); err != nil {
 		return err
 	}
-	bound, err := catalog.Load(data.Scenarios(), catalog.Selection{Provider: fixture.AgentType, Case: tool.Str(plan["caseId"]), Model: tool.Str(plan["model"])})
+	bound, err := catalog.ResolveVerifierPlan(data.Scenarios(), catalog.Selection{
+		Provider: fixture.AgentType,
+		Case:     tool.Str(plan["caseId"]),
+		Model:    tool.Str(plan["model"]),
+	}, plan)
 	if err != nil {
-		return err
-	}
-	if err := catalog.CheckVerifierPlan(plan, bound); err != nil {
 		return err
 	}
 	evidence["case"], evidence["provider"], evidence["binding"] = plan["caseId"], fixture.AgentType, bound
@@ -249,7 +250,7 @@ func Verify(ctx context.Context, o VerifyOptions) (runErr error) {
 
 func validateBusinessEvidence(agent string, plan, bound, outcome, report tool.Object) error {
 	sdk := tool.Obj(report["officialSDK"])
-	if outcome["status"] != "passed" || report["status"] != "passed" || report["branchStatus"] != "passed" || report["captureStatus"] != "complete" || len(tool.Array(report["gaps"])) != 0 || report["caseId"] != plan["caseId"] || report["storyId"] != bound["storyId"] || report["provider"] != agent || !corpus.DriverSDKIdentity(agent, tool.Str(plan["caseId"]), sdk) || !corpus.SDKOutcomeMatches(sdk, outcome) {
+	if outcome["status"] != "passed" || report["status"] != "passed" || report["branchStatus"] != "passed" || report["captureStatus"] != "complete" || len(tool.Array(report["gaps"])) != 0 || report["caseId"] != plan["caseId"] || report["storyId"] != bound["storyId"] || report["provider"] != agent || !corpus.DriverSDKIdentity(agent, tool.Str(plan["caseId"]), sdk) || !corpus.SDKOutcomeMatches(sdk, outcome) || !corpus.PiAdmissionSDKIdentity(plan, sdk) {
 		return errors.New("official SDK business evidence is absent, failed or untriggered")
 	}
 	return nil

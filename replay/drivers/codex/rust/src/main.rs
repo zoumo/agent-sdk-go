@@ -19,6 +19,7 @@ use serde_json::{Value, json};
 use tokio::process::{Child, Command};
 use tokio::time::timeout;
 
+mod admission;
 mod history;
 mod interactions;
 mod sandbox_permissions;
@@ -379,6 +380,8 @@ async fn exercise(
     record_receipt(report, json!({"thread/start": thread}));
     if plan.case_id == sandbox_permissions::CASE_ID {
         sandbox_permissions::exercise(client, plan, workspace, &thread_id, report).await
+    } else if plan.case_id == "SDK-CASE-005" && plan.scenario["parameters"]["sendOnly"] == true {
+        admission::send_only(client, plan, &thread_id, report).await
     } else if plan.case_id == CONTINUATION_CASE {
         exercise_continuation(client, plan, &thread_id, report).await
     } else {
@@ -473,6 +476,9 @@ async fn run(runtime: &Runtime, plan: &Plan, report: &mut Value) -> Result<()> {
         return history::run(runtime, plan, workspace, report).await;
     }
     runtime.validate_connections(false)?;
+    if admission::enabled(plan) {
+        return admission::run(runtime, plan, workspace, report).await;
+    }
     let ((), _, handle) = run_connection(runtime, "main", report, async |client, report| {
         exercise(client, plan, workspace, &runtime.workspace, report).await
     })
@@ -521,7 +527,9 @@ async fn main() -> Result<()> {
     let spec = match request.case.as_str() {
         CONTINUATION_CASE => Some(("SDK-US-001", "continuation", 2)),
         sandbox_permissions::CASE_ID => Some(("SDK-US-003", "sandbox-permissions", 3)),
-        id => interactions::case_spec(id).or_else(|| history::case(id)),
+        id => admission::case_spec(id)
+            .or_else(|| interactions::case_spec(id))
+            .or_else(|| history::case(id)),
     };
     let Some((story_id, driver_profile, prompt_count)) = spec else {
         return write_json(

@@ -17,13 +17,11 @@ type antigravityRecordingFrame struct {
 		Method string          `json:"method"`
 		Params json.RawMessage `json:"params"`
 		Result *struct {
-			StopReason string `json:"stopReason"`
-			Outcome    *struct {
+			Outcome *struct {
 				Kind     string `json:"outcome"`
 				OptionID string `json:"optionId"`
 			} `json:"outcome"`
 		} `json:"result"`
-		Error json.RawMessage `json:"error"`
 	} `json:"wire"`
 }
 
@@ -46,46 +44,6 @@ func readAntigravityRecording(root string, visit func(antigravityRecordingFrame)
 		}
 	}
 	return scanner.Err()
-}
-
-func assertAntigravityPromptCompletions(root string, want int) error {
-	prompts := map[string]bool{}
-	terminals := map[string]bool{}
-	successes := 0
-	err := readAntigravityRecording(root, func(frame antigravityRecordingFrame) error {
-		id := string(bytes.TrimSpace(frame.Wire.ID))
-		if id == "" || id == "null" {
-			return nil
-		}
-		switch {
-		case frame.Direction == "c2s" && frame.Wire.Method == "session/prompt":
-			prompts[id] = true
-		case frame.Direction != "s2c" || !prompts[id]:
-			return nil
-		case frame.Wire.Result != nil && frame.Wire.Result.StopReason != "":
-			if terminals[id] {
-				return errors.New("antigravity: prompt received duplicate terminal responses")
-			}
-			terminals[id] = true
-			successes++
-		case len(frame.Wire.Error) != 0 && string(frame.Wire.Error) != "null":
-			if terminals[id] {
-				return errors.New("antigravity: prompt received duplicate terminal responses")
-			}
-			terminals[id] = true
-		}
-		return nil
-	})
-	if err != nil {
-		return err
-	}
-	if len(prompts) != want || len(terminals) != want || successes == 0 {
-		return fmt.Errorf(
-			"antigravity: recorded %d prompt requests and %d terminal responses, want %d with success",
-			len(prompts), len(terminals), want,
-		)
-	}
-	return nil
 }
 
 func recordedAntigravityApproval(root, toolCallID, optionID string) (json.RawMessage, error) {

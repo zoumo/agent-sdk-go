@@ -19,6 +19,8 @@ func TestSDKIdentityAfterClaudeCutover(t *testing.T) {
 		{"Claude history", "claude", "SDK-CASE-035", "@anthropic-ai/claude-agent-sdk", "0.3.293", true, true},
 		{"wrong interaction TS pin", "claude", "SDK-CASE-037", "@anthropic-ai/claude-agent-sdk", "0.3.322", false, false},
 		{"Claude elicitation", "claude", "SDK-CASE-042", "@anthropic-ai/claude-agent-sdk", "0.3.293", true, true},
+		{"Claude main history", "claude", "SDK-CASE-043", "@anthropic-ai/claude-agent-sdk", "0.3.293", true, true},
+		{"legacy Python cannot qualify new Claude admission", "claude", "SDK-CASE-047", "claude-agent-sdk", "0.2.174", false, false},
 		{"wrong TS pin", "claude", "SDK-CASE-042", "@anthropic-ai/claude-agent-sdk", "0.3.322", false, false},
 		{"wrong Claude package for elicitation", "claude", "SDK-CASE-042", "claude-agent-sdk", "0.2.174", false, false},
 		{"missing TS version", "claude", "SDK-CASE-042", "@anthropic-ai/claude-agent-sdk", "", false, false},
@@ -55,7 +57,10 @@ func TestCodexRustIdentity(t *testing.T) {
 		require.Equal(t, qualified, RecordedSDKIdentity("codex", caseID, sdk), caseID)
 		require.Equal(t, qualified, DriverSDKIdentity("codex", caseID, sdk), caseID)
 	}
-	require.False(t, RecordedSDKIdentity("codex", "SDK-CASE-043", sdk))
+	for _, id := range []string{"SDK-CASE-043", "SDK-CASE-044", "SDK-CASE-045", "SDK-CASE-046", "SDK-CASE-047"} {
+		require.True(t, RecordedSDKIdentity("codex", id, sdk))
+	}
+	require.False(t, RecordedSDKIdentity("codex", "SDK-CASE-048", sdk))
 	require.False(t, RecordedSDKIdentity("claude", "SDK-CASE-041", sdk))
 	for _, invalid := range []tool.Object{
 		wrongRevision,

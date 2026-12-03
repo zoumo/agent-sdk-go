@@ -13,10 +13,14 @@ import (
 type antigravityContentAndForms struct {
 	Files      map[string]string
 	Parameters struct {
-		Attachments   []agent.ContentBlock `json:"antigravityPromptAttachments"`
-		QuestionCount int                  `json:"questionCount"`
-		Effort        string
-		TargetEffort  string
+		Attachments            []agent.ContentBlock `json:"antigravityPromptAttachments"`
+		QuestionCount          int                  `json:"questionCount"`
+		Effort                 string
+		TargetEffort           string
+		AdditionalSystemPrompt struct {
+			Open   string
+			Resume string
+		}
 	}
 	Answers struct {
 		Text string   `json:"antigravityExpectedText"`
@@ -30,7 +34,7 @@ func (s antigravityContentAndForms) expectedTurns(caseID string) ([]string, erro
 		shapes := map[string][]string{
 			"SDK-CASE-002": {"image"},
 			"SDK-CASE-003": {"resource"},
-			"SDK-CASE-004": {"image", "resource", "text"},
+			"SDK-CASE-004": {"image", "text"},
 		}
 		var types []string
 		for _, block := range s.Parameters.Attachments {
@@ -45,7 +49,9 @@ func (s antigravityContentAndForms) expectedTurns(caseID string) ([]string, erro
 				return nil, errors.New("unexpected Antigravity attachment type")
 			}
 		}
-		if !slices.Equal(types, shapes[caseID]) || s.Answers.Text == "" {
+		// Keep the original block order when replaying a frozen mixed recording.
+		legacyMixed := caseID == "SDK-CASE-004" && slices.Equal(types, []string{"image", "resource", "text"})
+		if (!slices.Equal(types, shapes[caseID]) && !legacyMixed) || s.Answers.Text == "" {
 			return nil, errors.New("invalid Antigravity structured input")
 		}
 		return []string{s.Answers.Text}, nil

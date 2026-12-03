@@ -6,6 +6,8 @@
     {
       "id": "SDK-CASE-008",
       "storyId": "SDK-US-003",
+      "tier": "admission",
+      "category": "approval",
       "goal": "拒绝文件写入审批并观察后续结果",
       "required": true,
       "implementation": "implemented",
@@ -66,6 +68,8 @@
     {
       "id": "SDK-CASE-009",
       "storyId": "SDK-US-003",
+      "tier": "admission",
+      "category": "approval",
       "goal": "批准文件写入审批并观察后续结果",
       "required": true,
       "implementation": "implemented",
@@ -126,6 +130,8 @@
     {
       "id": "SDK-CASE-010",
       "storyId": "SDK-US-003",
+      "tier": "admission",
+      "category": "approval",
       "goal": "批准命令审批并观察后续结果",
       "required": true,
       "implementation": "implemented",
@@ -186,6 +192,8 @@
     {
       "id": "SDK-CASE-011",
       "storyId": "SDK-US-003",
+      "tier": "admission",
+      "category": "approval",
       "goal": "拒绝命令审批并观察后续结果",
       "required": true,
       "implementation": "implemented",
@@ -246,6 +254,8 @@
     {
       "id": "SDK-CASE-012",
       "storyId": "SDK-US-003",
+      "tier": "capability",
+      "category": "approval",
       "goal": "持有审批期间观察事件与控制回执",
       "required": true,
       "implementation": "implemented",
@@ -304,6 +314,8 @@
     {
       "id": "SDK-CASE-039",
       "storyId": "SDK-US-003",
+      "tier": "capability",
+      "category": "approval",
       "goal": "核对 Codex root Thread 的默认 MCP 工具审批和工具结果",
       "required": true,
       "implementation": "implemented",
@@ -360,6 +372,8 @@
     {
       "id": "SDK-CASE-040",
       "storyId": "SDK-US-003",
+      "tier": "capability",
+      "category": "approval",
       "goal": "核对 Codex child Thread 的默认 MCP 工具审批和工具结果",
       "required": true,
       "implementation": "implemented",
@@ -416,7 +430,9 @@
     {
       "id": "SDK-CASE-041",
       "storyId": "SDK-US-003",
-      "goal": "回应 Codex 本轮、本会话和拒绝三种额外沙箱权限决定",
+      "tier": "capability",
+      "category": "approval",
+      "goal": "分别报告三种额外沙箱权限决定",
       "required": true,
       "implementation": "implemented",
       "name": "simulation-041",
@@ -478,10 +494,21 @@
           "approval.permissions-deny"
         ],
         "missingEvidence": "untriggered",
-        "scope": "用原生请求 ID 核对三个额外权限决定与处理结果。",
+        "scope": "使用三个原始原生请求 ID，分别报告本轮授予、本会话授予和拒绝的决策、关联请求及处理结果。",
         "outOfScope": [
           "跨轮执行权限效果"
-        ]
+        ],
+        "checks": {
+          "turn-grant": "核对本轮授予的原请求 ID、授予范围和执行结果。",
+          "session-grant": "核对本会话授予的原请求 ID、授予范围和执行结果。",
+          "deny": "核对拒绝的原请求 ID、未授予权限和执行结果。"
+        },
+        "legacyRecording": {
+          "scope": "用原生请求 ID 核对三个额外权限决定与处理结果。",
+          "outOfScope": [
+            "跨轮执行权限效果"
+          ]
+        }
       },
       "limits": {
         "inputs": 3,
@@ -497,6 +524,91 @@
           "session",
           "deny"
         ]
+      }
+    },
+    {
+      "id": "SDK-CASE-057",
+      "storyId": "SDK-US-003",
+      "tier": "capability",
+      "category": "approval",
+      "goal": "验证权限预设在创建和恢复附着时的生效边界",
+      "required": false,
+      "implementation": "planned",
+      "name": "simulation-057",
+      "execution": {
+        "mode": "planned",
+        "reason": "已有能力合同，尚未实现此用例的官方录制与回放断言。"
+      },
+      "setup": {
+        "files": {}
+      },
+      "inputs": {
+        "input-1": "Try the controlled temporary-file operation once and report the outcome.",
+        "input-2": "Try the second controlled temporary-file operation once and report the outcome."
+      },
+      "steps": [
+        {
+          "op": "core.start"
+        },
+        {
+          "op": "session.open"
+        },
+        {
+          "op": "input.submit",
+          "input": "input-1"
+        },
+        {
+          "op": "event.wait",
+          "event": "execution.result",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "session.close"
+        },
+        {
+          "op": "session.resume"
+        },
+        {
+          "op": "input.submit",
+          "input": "input-2"
+        },
+        {
+          "op": "event.wait",
+          "event": "execution.result",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "session.close"
+        },
+        {
+          "op": "core.stop"
+        }
+      ],
+      "expect": {
+        "requests": [],
+        "missingEvidence": "untriggered",
+        "scope": "分别用显式 PermissionPreset 打开和恢复已知会话。核对配置实际映射、支持范围及受控操作的权限行为。",
+        "outOfScope": [
+          "逐次审批的决定矩阵（008～011）",
+          "环境或生产权限变更",
+          "从任务结果推断整个沙箱策略"
+        ],
+        "checks": {
+          "open-preset": "核对 Open 的显式预设映射及本次受控操作的权限行为。",
+          "resume-preset": "核对同一会话 Resume 当次请求的显式预设和实际权限行为。只有独立观察证明时才报告生效。",
+          "unsupported-preset": "逐预设报告支持范围。对不支持的值核对原生副作用前返回 unsupported。"
+        }
+      },
+      "limits": {
+        "inputs": 2,
+        "activitySeconds": 120,
+        "transportSeconds": 30,
+        "protocolBytes": 16777216,
+        "stderrBytes": 1048576
+      },
+      "driverProfile": "permission-presets",
+      "recording": {
+        "preparation": "每个预设变体使用独立测试环境和临时文件。跨附着用不同文件名区分检查，记录原生模式支持范围与每次实际映射。"
       }
     }
   ]

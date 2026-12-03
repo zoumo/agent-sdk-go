@@ -8,7 +8,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 const extensionDirectory = 'pi-extension';
 const extensionFilename = 'session.ts';
-const extensionIdentity = {
+export const extensionIdentity = {
     package: '@earendil-works/pi-coding-agent',
     version: '1.6.0',
     client: 'native-stdio',
@@ -20,7 +20,7 @@ const approvalTitle = 'Agent SDK tool approval';
 const questionPrefix = 'Agent SDK question: ';
 const marker = 'sdk-test-marker.txt';
 const approvedCommand = "printf 'approved controlled command'";
-const approvals = new Map([
+export const approvals = new Map([
     ['008', { tool: 'write', detail: marker, content: 'reject this controlled marker\n', confirmed: false }],
     ['009', { tool: 'write', detail: marker, content: 'approved controlled marker\n', confirmed: true }],
     ['010', { tool: 'bash', detail: approvedCommand, confirmed: true }],
@@ -36,7 +36,7 @@ function messagesText(content) {
     return content.filter(block => block.type === 'text').map(block => block.text).join('');
 }
 
-class Client {
+export class Client {
     constructor(child, output) {
         this.child = child;
         this.output = output[Symbol.asyncIterator]();
@@ -77,8 +77,8 @@ class Client {
         return { start, index, data: frame.data };
     }
 
-    async prompt(message, disposition = 'started') {
-        const receipt = await this.command('prompt', { message });
+    async prompt(message, disposition = 'started', fields = {}) {
+        const receipt = await this.command('prompt', { message, ...fields });
         ensure(receipt.data?.disposition === disposition, 'Pi prompt disposition differs from the required action');
         return receipt;
     }
@@ -145,9 +145,11 @@ function verifyWrite(workspace, expected) {
     }
 }
 
-async function toolApproval(client, plan, _state, runtime, code) {
-    const expected = approvals.get(code);
-    const { start } = await client.prompt(plan.prompts[0]);
+export async function toolApproval(client, plan, _state, runtime, code) {
+    const approval = approvals.get(code);
+    const expected = { ...approval, content: plan.scenario.parameters?.markerContent ?? approval.content };
+    const fields = !runtime.replay || plan.piAdmission ? { streamingBehavior: 'steer' } : {};
+    const { start } = await client.prompt(plan.prompts[0], 'started', fields);
     const request = await approvalRequest(client, start, expected);
     await client.send({ type: 'extension_ui_response', id: request.frame.id, confirmed: expected.confirmed });
     const result = await toolResult(client, request.index + 1, request.toolCallId, expected.tool);

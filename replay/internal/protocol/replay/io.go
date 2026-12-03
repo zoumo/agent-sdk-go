@@ -73,9 +73,19 @@ func Run(ctx context.Context, document *recording.Document, limits recording.Lim
 // RunStreams applies the same strict replay engine to caller-owned closeable
 // streams. The caller remains responsible for closing them to interrupt a
 // blocked operation when ctx is canceled.
-func RunStreams(ctx context.Context, document *recording.Document, limits recording.Limits, handshakes string, input io.ReadCloser, output io.WriteCloser, complete func() error) error {
+func RunStreams(ctx context.Context, document *recording.Document, limits recording.Limits, handshakes string, input io.ReadCloser, output io.WriteCloser, complete func() error, resume *ClaudeResumeProjection) error {
 	if ctx == nil || document == nil || input == nil || output == nil {
 		return errors.New("context, document and closeable protocol streams required")
+	}
+	if resume != nil {
+		if document.Provider != "claude" {
+			return errors.New("claude: resume projection requires Claude protocol")
+		}
+		a, err := newClaudeResumeAdapter(*resume)
+		if err != nil {
+			return err
+		}
+		return playWithAdapter(ctx, document, limits, handshakes, input, output, complete, a)
 	}
 	return play(ctx, document, limits, handshakes, input, output, complete)
 }

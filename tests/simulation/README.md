@@ -28,6 +28,10 @@ exists.
 mise run sdk:test:system:simulation -- \
   -simulation.jobs=2 -simulation.output=/absolute/new-gate
 
+# Strict full-matrix system gate with the race detector
+AGENT_SDK_TEST_MODE=race mise run sdk:test:system:simulation -- \
+  -simulation.jobs=2 -simulation.output=/absolute/new-race-gate
+
 # Single built-in provider and case
 mise run sdk:test:system:case -- \
   -simulation.provider=claude -simulation.case=SDK-CASE-007 -simulation.output=/absolute/new-case
@@ -48,26 +52,57 @@ for the default archive location, cleanup, and failure handling.
 
 ## Reading reports
 
-- **`coverage.json`**: Reports source verification, route, requirement, and SDK
-  simulation status (`passed`, `failed`, or `unverified`) for each provider and
-  case in the [SDK acceptance matrix](coverage.go)
-  ([Shared validation cases](../../harness/acceptance/validation-cases.md#stories-sdk-用户故事)).
-  Missing required coverage or corrupt sources fail the gate; optional business
-  failures are retained. Passing `-simulation.recording` to
-  `sdk:test:system:simulation` still evaluates the full matrix (leaving other
-  rows `unverified`); use `sdk:test:system:case` to check one capture. Only
-  qualifying native recordings fill required coverage.
-- **`summary.json`**: Keeps SDK business results separate from protocol,
+The [Replay case catalog](../../replay/data/scenarios/index.json) defines 61
+cases across eight behavior categories. The `tier` field identifies 18
+admission cases and 43 capability cases. The `category` field identifies the
+behavior. The fixed recording gate applies the same
+[18 admission cases](../../harness/acceptance/validation-cases.md#准入清单)
+to Codex, Claude, Pi, and Antigravity, for 72 admission results and 172
+capability results.
+
+Cases 048–061 define capability checks. Each has explicit provider bindings
+and no adopted material for the new case ID. Reuse a frozen recording only if
+its evidence covers the specific check. Report the 048 receipt separately
+from the 005 write, the 049 URL decisions separately from the 042 form
+decisions, and the 050 document result separately from the 004 image result.
+
+When rechecking an existing recording, use the catalog's `expect.checks`.
+For case 005, find the complete native write of the second prompt after
+observed progress. For case 031, check Session Close and Core Stop,
+including repeated Stop and rejected operations after Stop. For case 033,
+check discovery and metadata. Check main-session messages separately in
+043. Report the creation and runtime phases of 027 separately, and report
+the turn grant, session grant, and denial of 041 separately. Keep the frozen
+plan, material, and original report. Record each conclusion for the current
+contract with its own evidence.
+
+- **`coverage.json`** records the tier, effective provider binding, source
+  verification and adoption, exact material hashes, and Go SDK replay result
+  for each provider and [shared validation case](../../harness/acceptance/validation-cases.md#验证-case).
+  Check each admission row against the provider binding and the adopted
+  material in [the recording index](../../replay/data/index.json).
+  Compare the material descriptor hash from the index and the plan,
+  manifest, and recording hashes from the report. Read `admission.blockers`
+  for the provider and case of each failure. Use the case output to identify
+  missing material, invalid hashes, incomplete consumption, or cleanup
+  failures.
+  The `capabilityCounts` object counts `supported`, `planned`, `unsupported`,
+  `unverified`, and `failed`. The `cases` array retains evidence for each result.
+  A case qualifies for admission or capability support when the current SDK
+  fully consumes the verified and adopted builtin material and completes cleanup.
+  Use `sdk:test:system:case` to check one external capture. Passing
+  `-simulation.recording` to the gate replays the selected capture for diagnosis.
+  Every admission slot still requires its own builtin evidence.
+- **`summary.json`** keeps SDK business results separate from protocol,
   evidence, bridge, and cleanup failures. A business pass stays visible even
   when a later protocol or cleanup check fails the run.
 
 ## Antigravity ACP
 
-The fixed recording gate uses `agent/antigravity` and `client/antigravity.Attach`
-for cases 001, 010, 011, 013, and 030. Case 001 uses two connections in one
-execution and checks that the resumed session retains its ACP session ID and
-conversation context. Each adopted case from 001 through 015, plus 021, 022,
-023, 024, 027, 030, 031, and 039, can run through the Go SDK on demand.
+The gate runs Antigravity through the Go SDK. Case 001 uses two connections
+in one execution and checks that the resumed session retains its ACP session
+ID and conversation context. Cases 043–047 exercise main history, ordinary
+resume, additional system prompts, and both MCP transports.
 
 ```sh
 mise run sdk:test:system:case -- \
@@ -76,9 +111,11 @@ mise run sdk:test:system:case -- \
 
 To check the official driver, run `agent-replay prepare --agent antigravity`
 with the case ID and a new fixture directory, then run `agent-replay official
-verify` on that fixture. Use official verification for case 040, which checks
-child-session identity through native ACP. Both verification paths check
-business outcomes, complete frame consumption, client EOF, and cleanup.
+verify` on that fixture. Case 040 has adopted official evidence for child-session
+MCP approval. The Go simulation lacks the execution path and reports `failed`.
+Keep the archived case evidence for diagnosis. Use official verification and
+Go simulation results to check business outcomes, complete frame consumption,
+client EOF, and cleanup independently.
 [Install the official driver](../../replay/drivers/README.md#安装-antigravity-driver)
 
 ## Replaying Pi extensions through the unified Go SDK

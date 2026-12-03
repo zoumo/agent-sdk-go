@@ -1,0 +1,66 @@
+{
+  "args": [
+    "acp",
+    "--stdio",
+    "--disable-telemetry"
+  ],
+  "case": {
+    "id": "SDK-CASE-046",
+    "outOfScope": [
+      "仅配置验证或会话打开",
+      "其他 MCP 传输的结果",
+      "应用内动态工具与权限审批"
+    ],
+    "scope": "通过 OpenOptions.MCPServers 配置受控 stdio 服务。观察匹配的工具调用、工具结果和任务完成。",
+    "storyId": "SDK-US-002"
+  },
+  "caseId": "SDK-CASE-046",
+  "cliSHA256": "271239623cc67265155af033907bf6ba7da6743b390e44bd4ad29aa6ec105cc9",
+  "cliVersion": "1.5.20",
+  "driverProfile": "mcp-stdio",
+  "historyBindings": [],
+  "model": "gemini-4-neon",
+  "modelBackend": "loopback",
+  "project": "/replay/workspace",
+  "prompts": [
+    "Call the external MCP tool replay_token exactly once and reply with its returned token. Use no other tools."
+  ],
+  "provider": "antigravity",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-046",
+      "outOfScope": [
+        "仅配置验证或会话打开",
+        "其他 MCP 传输的结果",
+        "应用内动态工具与权限审批"
+      ],
+      "scope": "通过 OpenOptions.MCPServers 配置受控 stdio 服务。观察匹配的工具调用、工具结果和任务完成。",
+      "storyId": "SDK-US-002"
+    },
+    "caseId": "SDK-CASE-046",
+    "configuration": {},
+    "driverProfile": "mcp-stdio",
+    "files": {},
+    "mode": "live-selected-path",
+    "parameters": {
+      "mcpTool": "replay_token",
+      "mcpTransport": "stdio"
+    },
+    "prompts": [
+      "Call the external MCP tool replay_token exactly once and reply with its returned token. Use no other tools."
+    ],
+    "provider": "antigravity",
+    "reason": "Antigravity 的 OpenOptions.MCPServers 支持带命令和参数的 stdio 服务。 本 case 缺少已验证并采用的官方录制。",
+    "recordingConnections": [
+      "main"
+    ],
+    "requiredRequests": [],
+    "storyId": "SDK-US-002"
+  },
+  "sourcePlanSHA256": "5807a1d01191b19124b0469568bc001b206091be70823333927fa363086e8303",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-002",
+  "storyId": "SDK-US-002"
+}

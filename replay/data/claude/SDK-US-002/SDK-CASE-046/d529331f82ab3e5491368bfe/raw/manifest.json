@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "version": 1,
+    "transport": "stdio-jsonl"
+  },
+  "proxyVersion": "v0.2.1-0.20261203051732-4822999776d8",
+  "captureStatus": "complete",
+  "native": {
+    "executable": "/Users/jim/.local/share/claude/versions/2.1.223",
+    "sha256": "27d4e9aeb2335156c7859edb6e13f35c884fa09915fea2f9b8305f4b52aeaaa0",
+    "args": [
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--include-partial-messages",
+      "--permission-prompt-tool",
+      "stdio",
+      "--print",
+      "--system-prompt",
+      "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/private/tmp/claude07-live.DVkVJwxr/046/runtime/routes/record/workspace\". Use paths relative to this directory.",
+      "--no-session-persistence",
+      "--setting-sources",
+      "user",
+      "--disable-slash-commands",
+      "--strict-mcp-config",
+      "--model",
+      "auto/deepseek-v4.1-flash-1017",
+      "--mcp-config={\"mcpServers\":{\"fixture\":{\"args\":[\"/private/tmp/claude07-live.DVkVJwxr/046/runtime/executions/b9491bf779ed099647f546d88fb11844/claude-mcp-fixture.cjs\",\"stdio\",\"/private/tmp/claude07-live.DVkVJwxr/046/runtime/executions/b9491bf779ed099647f546d88fb11844/claude-mcp-calls.jsonl\"],\"command\":\"/opt/homebrew/bin/node\",\"type\":\"stdio\"}}}",
+      "--allowedTools=mcp__fixture__replay_token"
+    ],
+    "cwd": "/private/tmp/claude07-live.DVkVJwxr/046/runtime/executions/b9491bf779ed099647f546d88fb11844/workspace",
+    "version": "2.1.293 (Claude Code)"
+  },
+  "files": {
+    "raw.jsonl": "4668e046e2276c261ddb08197d20bca11fa674b56257d69ab7278a2ce8009d56",
+    "stderr.raw": "09b1eaa3ba7f497d554db3d67dc7d4a10da3319014db4b04457db9806284728c",
+    "transport.json": "f9031bd5cb86dd346019ef5a8c53824e71d8f3d29b56ff81f202acdf49bf1def"
+  }
+}

@@ -21,7 +21,10 @@ func claudeNativeArgs(profile string, params tool.Object) ([]string, error) {
 
 func claudeCaseArgs(profile string, params tool.Object) ([]string, error) {
 	args := []string{"--print", "--system-prompt", claudeCasePrompt}
-	if profile != "history" && profile != "existing-children" {
+	switch profile {
+	case "history", "existing-children", "main-history-read", "ordinary-resume", "additional-system-prompt":
+		// These flows query or resume the transcript produced by this execution.
+	default:
 		args = append(args, "--no-session-persistence")
 	}
 	if profile == "children" || profile == "background-children" || params["topology"] != nil {
@@ -54,7 +57,7 @@ func claudeCaseArgs(profile string, params tool.Object) ([]string, error) {
 	}
 	if profile == "standalone-elicitation" {
 		config, err := json.Marshal(tool.Object{"mcpServers": tool.Object{"elicitation_fixture": tool.Object{
-			"command": "node", "args": []string{"-e", mcpElicitationFixture},
+			"command": "node", "args": mcpElicitationArgs(params),
 		}}})
 		if err != nil {
 			return nil, fmt.Errorf("encode Claude elicitation fixture: %w", err)

@@ -1,0 +1,53 @@
+{
+  "captureStatus": "complete",
+  "credentialScan": "pass",
+  "files": {
+    "history/runtime/config/sessions/--private-tmp-pi08-live-ed1grlqm-046-2-fixture-runtime-executions-d721bf0b974d23b74b609855741c4feb-workspace--/2026-12-03T06-22-13-031Z_01a23a91-5626-7701-9d4a-96f07fd53dd7.jsonl": "bcda457fb8582764aa38c16147887bfba91f3872d8ffb2d87e17adb3c396fd7a",
+    "official-origin.json": "49cce354dfa2cecb0b1867fc601e55254fda3485023093a7eaf6734bf3dab533",
+    "origin/main.json": "94883361366279d9ba1fbe59020cf4a4198538b4579e1f10897f3cffabe1f948",
+    "plan.json": "b6e0f469155f0e3534c37813520519b30f0aa37476650d8502f5c4d78a09315d",
+    "raw/manifest.json": "492fdb6048edd6823dd928650df965d9f26bb406a934ded541f153824c05b7fa",
+    "raw/raw.jsonl": "d2be0ec59fbbd818b34241e94d579811e86bef940a569cb54b01e2a5920a7499",
+    "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/transport.json": "a240767cfa23d6c6e9244fc91b2e6bcd0609d9aebe7d83b2500a1b437a8d717d",
+    "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+    "source-plan.json": "38bd8d7d96a1f93d87223704662b2ba452f884a9e271cf873cdfdf4fafdb0f3b"
+  },
+  "materialFormatVersion": 3,
+  "native": {
+    "args": [
+      "--mode",
+      "rpc",
+      "--model",
+      "magpie/auto/deepseek-v4.1-flash-1017",
+      "--no-extensions",
+      "--no-skills",
+      "--no-context-files",
+      "--no-prompt-templates",
+      "-e",
+      "/private/tmp/pi08-live-ed1grlqm/046-2/fixture/runtime/official/3afc742cfbe043c4f41864abfa270056/pi-extension/session.ts",
+      "-e",
+      "builtin:mcp",
+      "-e",
+      "builtin:codemode",
+      "-e",
+      "builtin:tool-search"
+    ],
+    "cwd": "/private/tmp/pi08-live-ed1grlqm/046-2/fixture/runtime/executions/d721bf0b974d23b74b609855741c4feb/workspace",
+    "executable": "/opt/zerobrew/Cellar/pi-coding-agent/1.6.0/bin/pi",
+    "sha256": "231273172757a2318c97dccf6ba9f2838cb365cf3ed0e1043ff3f1fb8132cefa",
+    "version": "1.6.0"
+  },
+  "planSHA256": "b6e0f469155f0e3534c37813520519b30f0aa37476650d8502f5c4d78a09315d",
+  "provenance": "capture",
+  "proxyVersion": "v0.2.1-0.20261203062143-f356c56cd788",
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "transport": "stdio-jsonl",
+    "version": 1
+  },
+  "runSHA256": "a240767cfa23d6c6e9244fc91b2e6bcd0609d9aebe7d83b2500a1b437a8d717d",
+  "schemaVersion": 1,
+  "sourcePlanSHA256": "38bd8d7d96a1f93d87223704662b2ba452f884a9e271cf873cdfdf4fafdb0f3b",
+  "status": "captured"
+}

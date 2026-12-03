@@ -493,8 +493,13 @@ class OfflineScheduling(unittest.TestCase):
                 self.assertIsNone(record["parent_id"])
 
     def test_sdk_simulation_and_eof_select_exact_identities(self):
+        component_names = {
+            "TestAdmissionMatrixMatchesSharedPolicy", "TestCoverageSeparatesAdmissionAndCapabilityResults",
+            "TestCoverageRequiresExactBuiltinMaterialIdentity",
+        }
         system_names = {
             "TestSimulationCase", "TestAdoptedMaterialsRunCurrentSDKAndRetainFailures",
+            "TestPiAdmissionReplaysControlledConnections",
             "TestCodexRemoteCaseRunsDeclaredMainAndProbe", "TestSDKRequestUsesLibraryOwnedStdio",
             "TestSourceSuppressPolicyStillRunsAndComparesBothPolicies",
             "TestSelectedRunsRetainProcessAndFinishFailures",
@@ -513,15 +518,16 @@ class OfflineScheduling(unittest.TestCase):
                 self.assertFalse(any(arg.startswith("./tests/replay") for args in tests for arg in args))
 
                 simulation = [args for args in tests if args[-1] == "./tests/simulation"]
-                self.assertEqual(len(simulation), 3)
+                self.assertEqual(len(simulation), 4)
                 run = lambda args: args[args.index("-run") + 1] if "-run" in args else ""
                 gate, = [args for args in simulation if run(args) == "^TestSimulationGate$"]
                 system, = [args for args in simulation if "TestSimulationCase" in run(args)]
-                component, = [args for args in simulation if args not in (gate, system)]
-                self.assertNotIn("-run", component)
+                component, = [args for args in simulation if "TestAdmissionMatrixMatchesSharedPolicy" in run(args)]
+                integration, = [args for args in simulation if not run(args)]
                 self.assertEqual(set(run(system)[2:-2].split("|")), system_names)
-                skipped = set(component[component.index("-skip") + 1][2:-2].split("|"))
-                self.assertEqual(skipped, system_names | {"TestSimulationGate"})
+                self.assertEqual(set(run(component)[2:-2].split("|")), component_names)
+                skipped = set(integration[integration.index("-skip") + 1][2:-2].split("|"))
+                self.assertEqual(skipped, system_names | component_names | {"TestSimulationGate"})
                 self.assertIn("-timeout=600s", gate)
                 selections[mode] = [
                     [arg for arg in args if not arg.startswith("-timeout=") and arg != "-race"]

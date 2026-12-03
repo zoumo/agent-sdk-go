@@ -20,20 +20,21 @@ sources:
 
 User story 表达完整使用目标，使用 `SDK-US-NNN`；验证 case 表达其中一条完整、可独立录制和回放的使用流程，使用独立的 `SDK-CASE-NNN`。不同输入类型、操作序列或原生行为可以形成不同 case；同一流程中的多条断言共同归属该 case。不能从 ID 的数字推断归属或驱动行为。
 
-一个 story 的全部必需 case 在指定 agent type 和证据层完成后，才能声明故事验收。planned、unsupported、未触发、失败与缺证据分别报告；驱动已注册或其他 case 通过不能替代它们。目录不提供其他 ID 或录制兼容层。
+按 provider、case 和证据层报告 story 的验收范围。相同 story 中的 case 各自取证。
 
-| Story ID | 完整用户目标 | 必需 case |
+| Story ID | 完整用户目标 | 准入 case 后缀 |
 |---|---|---|
-| SDK-US-001 | 在长期会话中提交输入、追加输入并观察结果 | SDK-CASE-001、002、004、005、037 |
-| SDK-US-002 | 观察工具执行并处理应用工具调用 | SDK-CASE-006～SDK-CASE-007 |
-| SDK-US-003 | 接收、等待并批准或拒绝权限请求 | SDK-CASE-008～SDK-CASE-012、039～041 |
-| SDK-US-004 | 回答 Agent 提出的选择题或文本题 | SDK-CASE-013～SDK-CASE-015、042 |
-| SDK-US-005 | 观察直接、嵌套、并行和后台子 Agent | SDK-CASE-016～SDK-CASE-020 |
-| SDK-US-006 | 设置模型与思考配置并观察生效情况 | SDK-CASE-021～024、027～029 |
-| SDK-US-007 | 中断执行并关闭会话或连接 | SDK-CASE-030～SDK-CASE-032 |
-| SDK-US-008 | 独立发现并读取已有会话及子 Agent 保存内容 | SDK-CASE-033～SDK-CASE-036 |
+| SDK-US-001 | 在长期会话中提交输入、追加输入并观察结果 | 001、005、044 |
+| SDK-US-002 | 观察本地、应用和外部 MCP 工具执行 | 006、046、047 |
+| SDK-US-003 | 接收、等待并批准或拒绝权限请求 | 008、009、010、011 |
+| SDK-US-004 | 回答 Agent 提出的选择题或文本题 | 无 |
+| SDK-US-005 | 观察直接、嵌套、并行和后台子 Agent | 无 |
+| SDK-US-006 | 设置模型、思考配置与追加系统指令并观察生效情况 | 021、022、023、027、045 |
+| SDK-US-007 | 中断执行并关闭会话、Core 或连接 | 030、031 |
+| SDK-US-008 | 独立发现并读取已有会话及子 Agent 保存内容 | 043 |
 
-每个 case 关联一个 story。各 provider 的绑定声明已纳入该 provider 的 case 输入、录制路径和可用状态。材料的验证和采用遵循 [Replay 验证与采用](../modules/replay/verification.md)。
+每个 case 关联一个 story。按 story ID 和 case ID 在 Replay 场景目录中查找 case 的层级与类型，参见[验证 case](#验证-case)。
+各 provider 的绑定声明包含该 provider 的 case 输入、录制路径和可用状态。材料的验证和采用遵循 [Replay 验证与采用](../modules/replay/verification.md)。
 
 <a id="stories-共同边界"></a>
 
@@ -48,61 +49,92 @@ User story 表达完整使用目标，使用 `SDK-US-NNN`；验证 case 表达�
 
 ## 验证 case
 
-以下 42 条完整流程分为 38 条必需能力与 4 条可选能力（003、025、026、038）。表中的 required 或 optional 是共同要求。括号标明特定 provider 的要求，例如 `required (claude optional)` 表示 Claude 的绑定将这项共同必需能力列为可选。
+Replay 场景目录 `replay/data/scenarios` 定义 61 个 case。按 `tier` 分为 18 个准入 case（`admission`）和 43 个能力 case（`capability`）。`048`～`061` 均属能力层。
+每个 case 的 `category` 取八类之一，可以是 `prompt`、`config`、`tools`、`approval`、`elicitation`、`subagent`、`history` 或 `lifecycle`。
+用目录内的 `index.json` 找到对应的 story 文件，再按 case ID 查找。
 
-Go SDK 的固定录制门禁单独按 provider 选择必需 case。Pi 的门禁覆盖首批已采用的官方录制，例如 038 在共同目录中可选，在 Pi 门禁中必需。Antigravity 门禁覆盖 001、010、011、013 和 030。必需 case 须使用合格录制，并通过 Go 公共接口业务断言、严格回放、完整消费和清理检查。可选 case 的业务缺口仍须报告，材料损坏或清理失败会阻断门禁。
+固定录制门禁对每个 provider 运行同一套 18 项准入检查。准入 case 须有通过官方验证并采用的精确材料。当前 Go SDK 还须通过公共接口的业务断言、严格回放、完整消费和清理检查。准入项处于 `planned`、`unsupported`、未验证或失败状态时，门禁失败。缺失 provider binding 属于目录错误。
 
-必需能力须有通过的业务证据；`planned`、`unsupported`、未触发或缺材料均不豁免。
-Codex 使用独立安装的 Rust driver 录制和验证，对等待审批的原 Thread 接收原生通知并核对控制回执。
-042 的 Codex 路径使用 Rust driver 回应 `mcpServer/elicitation/request`。Codex 与 Claude 均核对原请求 ID 和 MCP 工具结果。
-可选能力不阻断必需能力验收，但必须如实报告失败、未知和不支持；已有材料的来源与完整性校验不能省略。
+固定录制报告逐项列出准入阻塞。能力 case 的结果用于说明各 provider 的覆盖范围。只有 `live-selected-path` 的能力通过上述材料和回放检查后，报告才将它列为 `supported`。其余结果分别记录为 `planned`、`unsupported`、`unverified` 或 `failed`。
 
-录制目录中的“可执行”只表示驱动提供该路径，不表示已经录制、通过或每次必然触发。原生能力还受实际 CLI/SDK 版本影响。录制冻结版本、配置、原生数据及流程结果；回放只能断言捕获材料实际支持的行为。
+绑定的 `live-selected-path` 表示已有公开或原生执行路径。官方录制流程的实现状态见 `implementation`。已验证的能力需要精确材料、官方验证、采用及 SDK 业务断言。原生能力还受实际 CLI/SDK 版本影响。录制冻结版本、配置、原生数据及流程结果；回放只能断言捕获材料实际支持的行为。
 
-| Case ID | Story ID | 能力要求 | 完整流程 |
+| Case ID | Story ID | 层级 | 完整流程 |
 |---|---|---|---|
-| SDK-CASE-001 | SDK-US-001 | required | 连续提交文本输入并在结果后继续观察 |
-| SDK-CASE-002 | SDK-US-001 | required | 提交图片并读取结果 |
-| SDK-CASE-003 | SDK-US-001 | optional | 提交文档并读取结果 |
-| SDK-CASE-004 | SDK-US-001 | required | 提交混合结构化内容并读取结果 |
-| SDK-CASE-005 | SDK-US-001 | required | 执行中追加输入并保留原生调度结果 |
-| SDK-CASE-006 | SDK-US-002 | required | 观察文件工具的执行与任务完成 |
-| SDK-CASE-007 | SDK-US-002 | required | 处理应用工具请求并等待任务完成 |
-| SDK-CASE-008 | SDK-US-003 | required | 拒绝文件写入审批并观察后续结果 |
-| SDK-CASE-009 | SDK-US-003 | required | 批准文件写入审批并观察后续结果 |
-| SDK-CASE-010 | SDK-US-003 | required | 批准命令审批并观察后续结果 |
-| SDK-CASE-011 | SDK-US-003 | required | 拒绝命令审批并观察后续结果 |
-| SDK-CASE-012 | SDK-US-003 | required | 持有审批期间观察事件与控制回执 |
-| SDK-CASE-013 | SDK-US-004 | required | 回答选择题并继续任务 |
-| SDK-CASE-014 | SDK-US-004 | required | 提供自由文本答案并继续任务 |
-| SDK-CASE-015 | SDK-US-004 | required | 回答一个请求中的多道问题 |
-| SDK-CASE-016 | SDK-US-005 | required | 观察直接子 Agent 的身份、输出与结果 |
-| SDK-CASE-017 | SDK-US-005 | required (claude optional) | 观察嵌套子 Agent 的实际父子关系 |
-| SDK-CASE-018 | SDK-US-005 | required | 观察并行子 Agent 的独立输出 |
-| SDK-CASE-019 | SDK-US-005 | required | 根任务结束后继续观察后台子 Agent |
-| SDK-CASE-020 | SDK-US-005 | required | 选择子详细交付策略并观察实际输出 |
-| SDK-CASE-021 | SDK-US-006 | required | 创建会话时选择模型并执行任务 |
-| SDK-CASE-022 | SDK-US-006 | required | 首次输入前修改模型并核对确认、生效顺序与可观察配置 |
-| SDK-CASE-023 | SDK-US-006 | required | 两次执行之间修改模型并继续输入 |
-| SDK-CASE-024 | SDK-US-006 | required | 执行期间请求修改模型并观察结果 |
-| SDK-CASE-025 | SDK-US-006 | optional | 创建会话时选择思考模式 |
-| SDK-CASE-026 | SDK-US-006 | optional | 修改原生思考预算并执行任务 |
-| SDK-CASE-027 | SDK-US-006 | required | 选择并运行时修改原生 effort 后执行任务 |
-| SDK-CASE-028 | SDK-US-006 | required | 验证思考展示配置透传和原生响应处理 |
-| SDK-CASE-029 | SDK-US-006 | required | 配置根会话并观察子 Agent 的实际继承情况 |
-| SDK-CASE-030 | SDK-US-007 | required | 在执行进度后中断并读取确认及终态 |
-| SDK-CASE-031 | SDK-US-007 | required | 关闭拥有的会话并确认交互与进程结束 |
-| SDK-CASE-032 | SDK-US-007 | required (claude optional) | 关闭远端连接并保持远端服务可用 |
-| SDK-CASE-033 | SDK-US-008 | required | 独立发现会话、读取元数据和主会话内容 |
-| SDK-CASE-034 | SDK-US-008 | required | 独立发现并读取保存的子 Agent 内容 |
-| SDK-CASE-035 | SDK-US-008 | required | 发现当前 Session 观察前已有的子 Agent |
-| SDK-CASE-036 | SDK-US-008 | required | 按原生分页或切片浏览保存的记录与内容 |
-| SDK-CASE-037 | SDK-US-001 | required | 空闲时注入上下文，不启动执行，并在下次查询中使用 |
-| SDK-CASE-038 | SDK-US-001 | optional | 执行中注入上下文，记录实际消费边界，并在后续查询中读取 |
-| SDK-CASE-039 | SDK-US-003 | required (claude optional) | 批准根 Thread 的默认 MCP 工具调用并读取结果 |
-| SDK-CASE-040 | SDK-US-003 | required (claude optional) | 批准已确认的子 Thread 的默认 MCP 工具调用并读取结果 |
-| SDK-CASE-041 | SDK-US-003 | required (claude optional) | 回应本轮、本会话及拒绝三种额外沙箱权限决定 |
-| SDK-CASE-042 | SDK-US-004 | required (codex optional) | 回应独立 form 和 URL elicitation 的六种决定 |
+| SDK-CASE-001 | SDK-US-001 | admission | 连续提交文本输入并在结果后继续观察 |
+| SDK-CASE-002 | SDK-US-001 | capability | 提交图片并读取结果 |
+| SDK-CASE-003 | SDK-US-001 | capability | 提交文档并读取结果 |
+| SDK-CASE-004 | SDK-US-001 | capability | 提交同一输入中的文本和图片并读取结果 |
+| SDK-CASE-005 | SDK-US-001 | admission | 执行期间将第二条文本完整写到原生连接 |
+| SDK-CASE-006 | SDK-US-002 | admission | 观察文件工具的执行与任务完成 |
+| SDK-CASE-007 | SDK-US-002 | capability | 处理应用工具请求并等待任务完成 |
+| SDK-CASE-008 | SDK-US-003 | admission | 拒绝文件写入审批并观察后续结果 |
+| SDK-CASE-009 | SDK-US-003 | admission | 批准文件写入审批并观察后续结果 |
+| SDK-CASE-010 | SDK-US-003 | admission | 批准命令审批并观察后续结果 |
+| SDK-CASE-011 | SDK-US-003 | admission | 拒绝命令审批并观察后续结果 |
+| SDK-CASE-012 | SDK-US-003 | capability | 持有审批期间观察事件与控制回执 |
+| SDK-CASE-013 | SDK-US-004 | capability | 回答选择题并继续任务 |
+| SDK-CASE-014 | SDK-US-004 | capability | 提供自由文本答案并继续任务 |
+| SDK-CASE-015 | SDK-US-004 | capability | 回答一个请求中的多道问题 |
+| SDK-CASE-016 | SDK-US-005 | capability | 观察直接子 Agent 的身份、输出与结果 |
+| SDK-CASE-017 | SDK-US-005 | capability | 观察嵌套子 Agent 的实际父子关系 |
+| SDK-CASE-018 | SDK-US-005 | capability | 观察并行子 Agent 的独立输出 |
+| SDK-CASE-019 | SDK-US-005 | capability | 根任务结束后继续观察后台子 Agent |
+| SDK-CASE-020 | SDK-US-005 | capability | 选择子详细交付策略并观察实际输出 |
+| SDK-CASE-021 | SDK-US-006 | admission | 创建会话时选择模型并执行任务 |
+| SDK-CASE-022 | SDK-US-006 | admission | 首次输入前修改模型并核对确认、生效顺序与可观察配置 |
+| SDK-CASE-023 | SDK-US-006 | admission | 两次执行之间修改模型并继续输入 |
+| SDK-CASE-024 | SDK-US-006 | capability | 执行期间请求修改模型并观察结果 |
+| SDK-CASE-025 | SDK-US-006 | capability | 创建会话时选择思考模式 |
+| SDK-CASE-026 | SDK-US-006 | capability | 修改原生思考预算并执行任务 |
+| SDK-CASE-027 | SDK-US-006 | admission | 独立报告创建时选择和运行时切换原生 effort |
+| SDK-CASE-028 | SDK-US-006 | capability | 验证思考展示配置透传和原生响应处理 |
+| SDK-CASE-029 | SDK-US-006 | capability | 配置根会话并观察子 Agent 的实际继承情况 |
+| SDK-CASE-030 | SDK-US-007 | admission | 在执行进度后中断并读取确认及终态 |
+| SDK-CASE-031 | SDK-US-007 | admission | 关闭 Session、停止 Core 并核对资源释放 |
+| SDK-CASE-032 | SDK-US-007 | capability | 关闭远端连接并保持远端服务可用 |
+| SDK-CASE-033 | SDK-US-008 | capability | 独立发现会话并读取元数据 |
+| SDK-CASE-034 | SDK-US-008 | capability | 独立发现并读取保存的子 Agent 内容 |
+| SDK-CASE-035 | SDK-US-008 | capability | 发现当前 Session 观察前已有的子 Agent |
+| SDK-CASE-036 | SDK-US-008 | capability | 按原生分页或切片浏览保存的记录与内容 |
+| SDK-CASE-037 | SDK-US-001 | capability | 空闲时注入上下文，不启动执行，并在下次查询中使用 |
+| SDK-CASE-038 | SDK-US-001 | capability | 执行中注入上下文，记录实际消费边界，并在后续查询中读取 |
+| SDK-CASE-039 | SDK-US-003 | capability | 批准根 Thread 的默认 MCP 工具调用并读取结果 |
+| SDK-CASE-040 | SDK-US-003 | capability | 批准已确认的子 Thread 的默认 MCP 工具调用并读取结果 |
+| SDK-CASE-041 | SDK-US-003 | capability | 分别报告三种额外沙箱权限决定 |
+| SDK-CASE-042 | SDK-US-004 | capability | 回答独立表单 elicitation 的接受、拒绝和取消 |
+| SDK-CASE-043 | SDK-US-008 | admission | 按原生顺序读取已保存的主会话消息 |
+| SDK-CASE-044 | SDK-US-001 | admission | 按原会话 ID 恢复并继续对话 |
+| SDK-CASE-045 | SDK-US-006 | admission | 分别验证 Open 和 Resume 的追加系统指令 |
+| SDK-CASE-046 | SDK-US-002 | admission | 执行外部 stdio MCP 工具 |
+| SDK-CASE-047 | SDK-US-002 | admission | 执行外部 Streamable HTTP MCP 工具 |
+| SDK-CASE-048 | SDK-US-001 | capability | 观察执行期间第二次输入的 SDK 发送回执与原生调度证据 |
+| SDK-CASE-049 | SDK-US-004 | capability | 回答独立 URL elicitation 的接受、拒绝和取消 |
+| SDK-CASE-050 | SDK-US-001 | capability | 从同一次文本、图片及内嵌文档输入读取内容 |
+| SDK-CASE-051 | SDK-US-008 | capability | 验证历史回放完成事件和同一事件流的实时交接 |
+| SDK-CASE-052 | SDK-US-001 | capability | 通过原生音频输入取得只存在于音轨中的内容 |
+| SDK-CASE-053 | SDK-US-001 | capability | 将资源链接作为媒体附件提交并读取目标内容 |
+| SDK-CASE-054 | SDK-US-002 | capability | 执行 Go 动态工具并在关闭后丢弃迟到的工具结果 |
+| SDK-CASE-055 | SDK-US-002 | capability | 分别验证 ToolOptions 和 EffectiveTools 的内置工具开关 |
+| SDK-CASE-056 | SDK-US-007 | capability | 验证 Archive 和 Unarchive 的回执及原生归档状态 |
+| SDK-CASE-057 | SDK-US-003 | capability | 验证权限预设在创建和恢复附着时的生效边界 |
+| SDK-CASE-058 | SDK-US-006 | capability | 验证 ProcessEnv 覆盖及每次附着的进程范围 |
+| SDK-CASE-059 | SDK-US-006 | capability | 验证 ShellEnv 覆盖及其 Shell 作用域 |
+| SDK-CASE-060 | SDK-US-006 | capability | 通过附加目录读取工作目录之外的夹具内容 |
+| SDK-CASE-061 | SDK-US-006 | capability | 验证 Prompt 追踪上下文的单次请求传播 |
+
+### 准入清单
+
+| 类型 | Case ID 后缀 | 数量 |
+|---|---|---:|
+| config | 021、022、023、027、045 | 5 |
+| tools | 006、046、047 | 3 |
+| prompt | 001、005 | 2 |
+| approval | 008、009、010、011 | 4 |
+| history | 043 | 1 |
+| lifecycle | 030、031、044 | 3 |
+
+用固定录制报告中的 `admission.blockers` 查看当前缺口。
 
 ## 流程语义
 
@@ -126,16 +158,20 @@ Codex 使用独立安装的 Rust driver 录制和验证，对等待审批的原 
 | Case | 验证目标与通过边界 | 不包含的承诺 |
 |---|---|---|
 | 001 | 同一会话完成两次文本输入；第一次结果后观察入口仍可用，第二次有对应事件与结果。 | 不要求两次输入之间有新事件，不要求 idle 晚于结果。提交回执不算执行结果。 |
-| 002～004 | 分别发送原生图片、文档、混合内容；结果须回答只有读取相应非文本内容才能回答的校验问题。004 须验证所声明的各内容部分。 | 仅发送内容块、正常终态或回答提示词中的已知信息不算内容读取成功。不通过文件路径或提示词文本替换不支持的内容类型。 |
-| 005 | 观察实际执行进度后追加一次输入；保留该操作的原生接受、拒绝及调度结果。接受时关联后续处理，拒绝时保留错误与原执行终态。 | 不保证抢占当前执行、steer、排队或自动重发，不创建统一 Turn 语义。它验证执行期提交及结果处理，不保证每种调度模式均可用。 |
+| 002～003 | 分别发送原生图片和文档，核对回复包含只能从相应内容获得的值。 | 文件路径或提示词中的预置答案。 |
+| 004 | 在同一次原生输入中保留文本和图片块。核对同一执行的回复遵循文本指令，并包含只能从图片获得的值。 | 含文档的混合输入见 `050`。 |
+| 005 | 观察真实执行进度后，检查第二条非空文本与会话身份是否完整写到原生连接。写入失败须对调用方可见。 | 原生接受、`applied_*`、调度结果及第二条输入的执行结果。 |
 | 006 | 观察实际文件工具调用、工具结果及整个任务的执行结果。 | 工具调用出现或工具结束不等于任务完成。 |
 | 007 | 应用收到实际原生工具请求，按原请求返回结果，任务继续并完成。 | 普通内置工具事件不替代应用工具请求；历史记录不授予回答权。 |
 | 008～011 | 分别实际收到文件／命令审批，通过原始有效句柄批准或拒绝；观察决策对应的后续行为及执行结果。拒绝后任务可报告无法完成。 | 自动批准、模型自行放弃和协议 Reject 不代替用户决策；拒绝不要求整个任务仍业务成功。 |
 | 012 | 审批保持未回答时，既能收到独立的原生事件，又能发出控制操作并收到关联回执；随后回答审批并观察结束。 | 仅本地读取循环可运行、仅有一项证据、回答后才收到回执都不够。无审批或原生没有产生所需事件时不能算通过。 |
 | 013～015 | 分别收到原生单选、自由文本、多题请求；按原生题目标识完整回答，观察任务继续及结果。 | 提示词中的问句或模型直接输出的问题文本不替代原生请求；多题不是多次独立单题。 |
 | 039～040 | 使用原始请求批准 MCP 工具调用，核对相应工具结果。子 Thread 场景还须确认请求属于该子 Thread。 | 仅有根 Thread 的审批不能证明子 Thread 的回答权限。 |
-| 041 | 分别作出本轮授予、本会话授予和拒绝三种额外沙箱权限决定，核对原请求和权限范围。 | 单次批准不能代替其余决定。 |
-| 042 | 独立 form 和 URL elicitation 各自验证接受、拒绝和取消。 | 工具调用内部的问答不能代替独立请求。 |
+| 041 | 分别报告本轮授予、本会话授予和拒绝。每一项记录原请求 ID、授予范围及处理结果。 | 跨轮执行权限效果。 |
+| 042 | 对独立表单请求分别回答接受、拒绝和取消。核对原请求 ID、接受时符合 schema 的表单值，以及对应的 MCP 工具结果。 | URL elicitation 见 `049`。 |
+| 048 | 在执行中追加输入并核对 SDK 可见的发送回执及原生接纳或调度证据。 | 完整写出的准入证据见 `005`。 |
+| 049 | 对独立 URL 请求分别回答接受、拒绝和取消。核对原请求 ID、受控 URL、对应的 MCP 工具结果及根任务结果。 | 打开 URL 或验证外部授权。 |
+| 050 | 在同一次原生输入中提交文本、图片及内嵌文档，核对同一执行的回复遵循文本指令并读取图片与文档值。 | 文本与图片的验收见 `004`。 |
 
 统一接口的 Claude `DynamicTools` 验收使用受控对端验证 `Open`、claim、`Resume`、`ResumeWithReplay` 的发现和实时调用。对端核对启动清单、原生请求 ID、JSON-RPC ID、工具结果和后续 turn 事件。历史、通知和未知工具的执行次数为零。另核对原生取消、重复请求、并行会话的同名工具、关闭后丢弃迟到结果，以及外部 MCP 同名冲突。Pi 在原生创建或恢复前拒绝非空注册。Claude 的固定录制检验 `SDK-CASE-007` 的原生交互，统一接口的合成场景单独报告。
 
@@ -172,7 +208,7 @@ Codex 使用独立安装的 Rust driver 录制和验证，对等待审批的原 
 
 025 的独立模式与 027 的 effort 是不同目标。Codex 025 只有
 model_reasoning_effort 证据，不能作为独立模式通过；保留材料并更正验证状态。
-027 的创建时 effort 与运行时 effort 分阶段取证。Claude 的运行时更新沿用当前 SDK
+027 分别报告创建时选择和运行时切换。两项各自记录请求值、原生接受、可见配置及该轮结果。Claude 的运行时更新沿用当前 SDK
 的预检顺序：先读取完整状态，再发送带 `effortLevel` 与 `ultracode` 的更新；预检值
 属于更新前状态，更新回执属于接受证据，二者都不能冒充更新后的目标值。更新后没有
 原生观察值时保持 unverified，不把创建参数当成动态能力，也不把
@@ -183,20 +219,38 @@ model_reasoning_effort 证据，不能作为独立模式通过；保留材料并
 | Case | 验证目标与通过边界 | 不包含的承诺 |
 |---|---|---|
 | 030 | 实际执行进度后发送中断，保留原生确认及执行终态，并区分正常完成先于中断的竞争结果。 | 仅请求写入成功不证明中断发生；已正常结束的执行不能充当成功中断证据。精确竞态由专项测试覆盖。 |
-| 031 | 显式关闭本地拥有的 Session／进程，核对进程回收、交互结束和后续交互拒绝。 | 普通任务结果、仅本地对象标记关闭或关闭借用连接不证明自有进程已结束。 |
+| 031 | 关闭 Session 后核对交互结束及会话自有资源释放。调用 Core Stop 后核对 Core 自有资源释放。重复 Stop 返回同一释放结果，资源只释放一次。随后的 Start、Open 和 Resume 均须拒绝。 | 普通任务结果和关闭其他 Session。 |
 | 032 | 关闭远端连接，确认本连接结束，并通过独立连接或健康检查证实同一远端服务仍可用。 | 本地 stdio 进程退出不替代远端断连；不自动重连或恢复旧请求句柄。 |
-| 033 | 产生保存记录并结束交互后，通过独立查询完成发现 → 元数据 → 主内容读取；显式指定存储范围。 | 已知 ID 单次读取不算发现；元数据采样不算完整内容；不通过隐式 resume／缓存替代查询。 |
+| 033 | 产生保存记录并结束交互后，在显式存储范围中独立发现会话。按发现的 ID 读取并核对元数据。 | 主历史正文读取见 043。 |
 | 034 | 产生并保存真实子 Agent；独立列举其身份并读取子内容，保留父子关联及原生顺序。 | 主会话中的子输出摘要不等于子历史；查询不授予 live 输入或回答权限。 |
 | 035 | 在本 case 的一次 official record 中，通过官方 SDK 和真实 Agent 创建一个父会话及一个子 Agent；确认子完成、父子历史保存且 setup 观察结束后，在同一父会话上建立新的正式观察入口，通过发现接口列出已有子身份及已证实关系。setup 与正式观察使用同一 execution 的独立连接，正式观察零输入。自身材料保存 setup 原字节、身份、哈希与阶段因果证据；prepare 离线，verify/mock 只消费本 case 的材料。 | 不依赖 034 或外部种子，不在正式观察连接创建子 Agent，不把 setup 创建事件当作发现结果；不回补未观察过的实时事件，不从缓存猜测成员，不替代 034 的保存内容读取。 |
 | 036 | 使用原生 cursor 或 offset/limit 等切片连续读取至少两个窗口，按原生顺序与边界核对内容；保留结束标志或原生可判定的结束条件。 | 不伪造 cursor、total 或原子快照，不要求每个 agent type 同时具备分页与切片；本地把一次全量结果分段不算原生分页。 |
 | 037 | 完成一次查询后，通过原生 context-only 接口注入随机事实；经过无模型调用的控制屏障，再显式查询并核对精确事实。原始帧须证明注入未启动额外执行或 assistant 输出。 | Codex 使用 `thread/inject_items`、`threadId/items` 和 Responses API message/input_text，要求空对象回执；Claude 使用 `user.shouldQuery=false`，后续查询显式为 true。完整写入不是模型消费回执。 |
 | 038 | 在实际执行进度后注入随机事实，保留原生接受、拒绝和消费顺序；结束当前执行后独立查询事实。 | 不保证当前执行消费；当前输出未包含事实与后续查询可读取分别报告，不替换为普通 prompt、steer 或重试。 |
 
+### 主历史、普通恢复、追加指令和外部 MCP
+
+| Case | 验证目标与通过边界 | 不包含的承诺 |
+|---|---|---|
+| 043 | 保存两轮主会话历史并结束交互。使用原 Session ID 通过 SDK 公共历史入口读取消息，核对用户消息与助手回复的角色、内容和原生顺序。读取阶段保持零输入和零模型执行。 | 会话发现、元数据、分页、cursor、子 Agent 历史、`ResumeWithReplay` 历史完成事件。 |
+| 044 | 关闭 Session 后使用原 ID 调用普通 `Resume`。核对同一原生 ID，再提交一轮输入并验证回复延续先前会话的上下文。 | 回放历史、恢复旧工作或旧请求的回答权。 |
+| 045 | 在 `Open` 和 `Resume` 各提供一条不同的 `AdditionalSystemPrompt`。分别核对原生配置及任务结果是否体现对应指令。 | 跨恢复自动保留旧指令。 |
+| 046 | 通过 `OpenOptions.MCPServers` 配置 stdio 服务。核对实际工具调用、匹配的工具结果及整个任务的结果。 | 仅解析配置或打开会话、其他传输的工具结果。 |
+| 047 | 通过 `OpenOptions.MCPServers` 配置 Streamable HTTP 服务。核对实际工具调用、匹配的工具结果及整个任务的结果。 | 仅解析配置或打开会话、stdio 工具结果。 |
+
+用冻结计划验证旧录制。按现行合同复核时，用当期证据逐项得出结论。保留原始材料和报告。
+
+- `005` 从原生帧复核执行期间的完整发送。`048` 独立验证发送回执与原生接纳或调度。
+- `031` 从当期执行复核 Session Close、Core Stop、释放次数和停止后的拒绝结果。
+- `033` 从保存记录复核发现和元数据。`043` 独立验证主消息顺序和读取阶段的零模型执行。
+- `042` 从原请求和答复复核三种表单决定。`049` 独立验证三种 URL 决定。
+- `004` 从同一次执行复核文本和图片及其回复。`050` 独立验证含文档组合。
+- `027` 分别报告创建时选择和运行时切换。`041` 分别报告本轮授予、本会话授予和拒绝。
+
 ## 待实现与不支持
 
-配置中的 `planned` 表示真实目标尚无完整录制路径；`unsupported` 表示已知原生能力不支持。
-两者仅描述执行路径，不改变能力要求；必需 case 仍阻断门禁。两者都不发送替代提示词，
-不调用代码专项测试，不生成成功录制或回放证据。
+provider 绑定的 `planned` 表示该 case 尚无完整的公开执行路径。`unsupported` 表示已知原生能力不支持。
+准入 case 须通过固定录制门禁。能力 case 的状态随该 provider 的路径和证据报告。
 
 每个 agent type 的适用能力和当前驱动状态由录制目录显式声明。查询、配置和子 Agent 能力必须依据原生接口及实际执行证据，不从普通任务结果推断。
 

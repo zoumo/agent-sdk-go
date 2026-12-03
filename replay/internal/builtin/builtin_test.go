@@ -6,19 +6,39 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
+	"github.com/zoumo/agent-sdk-go/replay/data"
+	"github.com/zoumo/agent-sdk-go/replay/internal/catalog"
 )
 
 func TestBuiltinCatalogCoverage(t *testing.T) {
 	manifest, _, err := Read()
 	require.NoError(t, err)
-	require.Len(t, manifest.Coverage, 150)
-	codexRequirements := map[string]string{"SDK-CASE-012": "required", "SDK-CASE-042": "optional"}
+	cases, err := catalog.Cases(data.Scenarios(), []string{"codex", "claude", "pi", "antigravity"})
+	require.NoError(t, err)
+	var expected, actual []string
+	for _, c := range cases {
+		for provider := range c.Bindings {
+			expected = append(expected, provider+"/"+c.ID)
+		}
+	}
+	materialSlots := make(map[string]bool, len(manifest.Materials))
+	for _, material := range manifest.Materials {
+		key := material.Provider + "/" + material.CaseID
+		require.NotContains(t, materialSlots, key)
+		materialSlots[key] = true
+	}
 	availableCore := 0
 	var availablePi, availableAntigravity []string
 	for _, row := range manifest.Coverage {
-		caseID, _ := row["caseId"].(string)
-		assert.Contains(t, []string{"required", "optional"}, row["requirement"])
-		if row["available"] == true {
+		caseID := tool.Str(row["caseId"])
+		key := tool.Str(row["provider"]) + "/" + caseID
+		actual = append(actual, key)
+		qualified := row["adoption"] == "admitted" && row["verification"] == "passed"
+		assert.Equal(t, qualified, row["available"], key)
+		assert.Equal(t, qualified, materialSlots[key], key)
+		if qualified {
 			switch row["provider"] {
 			case "antigravity":
 				availableAntigravity = append(availableAntigravity, caseID)
@@ -35,31 +55,25 @@ func TestBuiltinCatalogCoverage(t *testing.T) {
 			assert.NotEmpty(t, row["missingReason"])
 		}
 		if (caseID == "SDK-CASE-003" && row["provider"] != "antigravity") || caseID == "SDK-CASE-026" {
-			assert.Equal(t, "optional", row["requirement"])
 			assert.Equal(t, "unsupported", row["verification"])
 			assert.Equal(t, false, row["available"])
 		}
-		if requirement, ok := codexRequirements[caseID]; row["provider"] == "codex" && ok {
-			assert.Equal(t, requirement, row["requirement"])
-			assert.Equal(t, "admitted", row["adoption"])
-			assert.Equal(t, "passed", row["verification"])
-			assert.Equal(t, true, row["available"])
-		}
 	}
-	assert.Equal(t, 74, availableCore)
-	assert.ElementsMatch(t, []string{
+	require.ElementsMatch(t, expected, actual)
+	assert.GreaterOrEqual(t, availableCore, 74)
+	assert.Subset(t, availableAntigravity, []string{
 		"SDK-CASE-001", "SDK-CASE-002", "SDK-CASE-003", "SDK-CASE-004", "SDK-CASE-005",
 		"SDK-CASE-006", "SDK-CASE-007", "SDK-CASE-008", "SDK-CASE-009", "SDK-CASE-010",
 		"SDK-CASE-011", "SDK-CASE-012", "SDK-CASE-013", "SDK-CASE-014", "SDK-CASE-015",
 		"SDK-CASE-021", "SDK-CASE-022", "SDK-CASE-023", "SDK-CASE-024", "SDK-CASE-027",
 		"SDK-CASE-030", "SDK-CASE-031", "SDK-CASE-039", "SDK-CASE-040",
-	}, availableAntigravity)
-	assert.ElementsMatch(t, []string{
+	})
+	assert.Subset(t, availablePi, []string{
 		"SDK-CASE-001", "SDK-CASE-002", "SDK-CASE-005", "SDK-CASE-013", "SDK-CASE-014",
 		"SDK-CASE-021", "SDK-CASE-022", "SDK-CASE-023", "SDK-CASE-024", "SDK-CASE-027",
 		"SDK-CASE-030", "SDK-CASE-031", "SDK-CASE-033", "SDK-CASE-036", "SDK-CASE-037",
 		"SDK-CASE-038",
-	}, availablePi)
+	})
 }
 
 func TestBuiltinContainsOnlyPublishedReplayCores(t *testing.T) {

@@ -70,14 +70,25 @@
               "properties": {
                 "op": {
                   "enum": [
+                    "core.start",
+                    "core.stop",
+                    "core.assert-stopped",
                     "session.open",
+                    "session.resume",
+                    "session.resume-with-replay",
+                    "session.archive",
+                    "session.unarchive",
                     "configuration.apply",
                     "input.submit",
                     "context.inject",
                     "event.wait",
+                    "interaction.answer",
+                    "tool.release",
                     "execution.interrupt",
                     "session.close",
-                    "history.discover"
+                    "history.discover",
+                    "history.metadata",
+                    "history.read"
                   ]
                 },
                 "input": {
@@ -86,7 +97,11 @@
                 "event": {
                   "enum": [
                     "execution.progress",
-                    "execution.result"
+                    "execution.result",
+                    "agent.tool_call",
+                    "agent.tool_result",
+                    "session.interaction_requested",
+                    "session.replay_completed"
                   ]
                 },
                 "onMissing": {
@@ -116,6 +131,31 @@
               },
               "answers": {
                 "type": "object"
+              },
+              "checks": {
+                "type": "object",
+                "minProperties": 1,
+                "propertyNames": {"pattern": "^[a-z][a-z0-9-]+$"},
+                "additionalProperties": {"type": "string", "minLength": 1}
+              },
+              "legacyRecording": {
+                "type": "object",
+                "properties": {
+                  "scope": {"type": "string", "minLength": 1},
+                  "parameters": {
+                    "type": "object",
+                    "properties": {"historyTarget": {"const": "messages"}},
+                    "additionalProperties": false
+                  },
+                  "outOfScope": {
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": {"type": "string", "minLength": 1}
+                  }
+                },
+                "required": ["scope", "outOfScope"],
+                "additionalProperties": false
               },
               "outOfScope": {
                 "type": "array",
@@ -167,6 +207,14 @@
             ],
             "additionalProperties": false
           },
+          "recording": {
+            "type": "object",
+            "properties": {
+              "preparation": {"type": "string", "minLength": 1}
+            },
+            "required": ["preparation"],
+            "additionalProperties": false
+          },
           "id": {
             "type": "string",
             "pattern": "^SDK-CASE-[0-9]{3}$"
@@ -174,6 +222,21 @@
           "storyId": {
             "type": "string",
             "pattern": "^SDK-US-[0-9]{3}$"
+          },
+          "tier": {
+            "enum": ["admission", "capability"]
+          },
+          "category": {
+            "enum": [
+              "prompt",
+              "config",
+              "tools",
+              "approval",
+              "elicitation",
+              "subagent",
+              "history",
+              "lifecycle"
+            ]
           },
           "goal": {
             "type": "string",
@@ -195,6 +258,22 @@
           "parameters": {
             "type": "object",
             "properties": {
+              "additionalSystemPrompt": {
+                "type": "object",
+                "properties": {
+                  "open": {"type": "string", "minLength": 1},
+                  "resume": {"type": "string", "minLength": 1}
+                },
+                "required": ["open", "resume"],
+                "additionalProperties": false
+              },
+              "mcpTransport": {
+                "enum": ["stdio", "http"]
+              },
+              "mcpTool": {
+                "type": "string",
+                "minLength": 1
+              },
               "approvalScopes": {
                 "type": "array",
                 "items": {"enum": ["turn", "session", "deny"]},
@@ -219,6 +298,7 @@
                 "type": "string",
                 "pattern": "^[a-f0-9]{32}$"
               },
+              "elicitationMode": {"enum": ["form", "url"]},
               "inputKind": {
                 "enum": [
                   "image",
@@ -304,38 +384,34 @@
         "required": [
           "id",
           "storyId",
+          "tier",
+          "category",
           "goal",
           "required",
           "implementation",
           "execution"
         ],
         "additionalProperties": false,
-        "oneOf": [
+        "if": {
+          "anyOf": [
+            {"properties": {"implementation": {"const": "implemented"}}},
+            {"required": ["recording"]}
+          ]
+        },
+        "then": {
+          "required": ["name", "driverProfile", "setup", "inputs", "steps", "expect", "limits"]
+        },
+        "allOf": [
           {
-            "properties": {
-              "implementation": {
-                "const": "implemented"
-              }
-            },
-            "required": [
-              "name",
-              "driverProfile",
-              "execution",
-              "setup",
-              "inputs",
-              "steps",
-              "expect",
-              "limits"
-            ]
+            "if": {"properties": {"id": {"pattern": "^SDK-CASE-(04[3-9]|05[0-9]|06[01])$"}}},
+            "then": {
+              "required": ["recording"],
+              "properties": {"expect": {"required": ["checks"]}}
+            }
           },
           {
-            "properties": {
-              "implementation": {
-                "enum": [
-                  "planned"
-                ]
-              }
-            }
+            "if": {"properties": {"id": {"pattern": "^SDK-CASE-(04[89]|05[0-9]|06[01])$"}}},
+            "then": {"properties": {"tier": {"const": "capability"}, "required": {"const": false}}}
           }
         ]
       }

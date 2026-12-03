@@ -36,6 +36,12 @@
             ],
             "additionalProperties": false
           },
+          "recordingConnections": {
+            "type": "array",
+            "minItems": 1,
+            "prefixItems": [{"const": "main"}, {"const": "probe"}],
+            "items": false
+          },
           "inputs": {
             "type": "array",
             "items": {
@@ -93,6 +99,16 @@
               "null"
             ]
           },
+          "legacyRecording": {
+            "type": "object",
+            "properties": {
+              "inputs": {"$ref": "#/properties/cases/additionalProperties/properties/inputs"},
+              "answers": {"$ref": "#/properties/cases/additionalProperties/properties/answers"},
+              "parameters": {"$ref": "#/properties/cases/additionalProperties/properties/parameters"}
+            },
+            "minProperties": 1,
+            "additionalProperties": false
+          },
           "parameters": {
             "type": "object",
             "properties": {
@@ -144,6 +160,9 @@
           "configuration",
           "progressBarrier"
         ],
+        "dependentRequired": {
+          "recordingConnections": ["execution"]
+        },
         "additionalProperties": false
       }
     }

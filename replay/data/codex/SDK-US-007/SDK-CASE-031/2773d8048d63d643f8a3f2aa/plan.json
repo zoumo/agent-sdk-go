@@ -1,0 +1,76 @@
+{
+  "args": [
+    "app-server",
+    "--listen",
+    "stdio://",
+    "-c",
+    "features.default_mode_request_user_input=true",
+    "-c",
+    "project_root_markers=[]",
+    "-c",
+    "project_doc_max_bytes=0"
+  ],
+  "case": {
+    "id": "SDK-CASE-031",
+    "outOfScope": [
+      "普通执行终态",
+      "关闭一个 Session 时递归停止其他会话"
+    ],
+    "scope": "关闭 Session 并核对交互结束和会话自有资源释放。随后停止 Core，核对 Core 自有资源最多释放一次，停止后 Start、Open 和 Resume 均被拒绝。",
+    "storyId": "SDK-US-007"
+  },
+  "caseId": "SDK-CASE-031",
+  "cliSHA256": "0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+  "cliVersion": "codex-cli 0.172.0",
+  "driverProfile": "session-close",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "01a23a8c-7ab5-7931-934a-43fdd258bbd8",
+      "project": "/private/tmp/c06.5ovyBu51/f-031-1/runtime/routes/record/workspace",
+      "nativeTarget": "config/sessions/2026/12/03/rollout-2026-12-03T14-16-54-01a23a8c-7ab5-7931-934a-43fdd258bbd8.jsonl",
+      "source": "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T14-16-54-01a23a8c-7ab5-7931-934a-43fdd258bbd8.jsonl",
+      "sha256": "99a398f266a04da37313f10d43aee1f76403598ea2c43de3848de11cf55094f9"
+    }
+  ],
+  "model": "auto/deepseek-v4.1-flash-1017",
+  "project": "/private/tmp/c06.5ovyBu51/f-031-1/runtime/routes/record/workspace",
+  "prompts": [
+    "Reply Ready."
+  ],
+  "provider": "codex",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-031",
+      "outOfScope": [
+        "普通执行终态",
+        "关闭一个 Session 时递归停止其他会话"
+      ],
+      "scope": "关闭 Session 并核对交互结束和会话自有资源释放。随后停止 Core，核对 Core 自有资源最多释放一次，停止后 Start、Open 和 Resume 均被拒绝。",
+      "storyId": "SDK-US-007"
+    },
+    "caseId": "SDK-CASE-031",
+    "configuration": {},
+    "driverProfile": "session-close",
+    "files": {
+      "numbers.txt": "17\n25\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "coreStop": true
+    },
+    "prompts": [
+      "Reply Ready."
+    ],
+    "provider": "codex",
+    "reason": "",
+    "requiredRequests": [],
+    "storyId": "SDK-US-007"
+  },
+  "sourcePlanSHA256": "8448dff4a89b11cf0bd5fca2927744e7931857b25f569e77f159de4e9a1ce8dd",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-007",
+  "storyId": "SDK-US-007"
+}

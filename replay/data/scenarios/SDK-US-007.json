@@ -6,6 +6,8 @@
     {
       "id": "SDK-CASE-030",
       "storyId": "SDK-US-007",
+      "tier": "admission",
+      "category": "lifecycle",
       "goal": "在执行进度后中断并读取确认及终态",
       "required": true,
       "implementation": "implemented",
@@ -68,7 +70,9 @@
     {
       "id": "SDK-CASE-031",
       "storyId": "SDK-US-007",
-      "goal": "关闭拥有的会话并确认交互与进程结束",
+      "tier": "admission",
+      "category": "lifecycle",
+      "goal": "关闭 Session、停止 Core 并核对资源释放",
       "required": true,
       "implementation": "implemented",
       "name": "simulation-031",
@@ -86,6 +90,9 @@
       },
       "steps": [
         {
+          "op": "core.start"
+        },
+        {
           "op": "session.open"
         },
         {
@@ -99,16 +106,38 @@
         },
         {
           "op": "session.close"
+        },
+        {
+          "op": "core.stop"
+        },
+        {
+          "op": "core.stop"
+        },
+        {
+          "op": "core.assert-stopped"
         }
       ],
       "expect": {
         "requests": [],
         "missingEvidence": "untriggered",
-        "scope": "关闭拥有的会话并确认交互与进程结束。",
+        "scope": "关闭 Session 并核对交互结束和会话自有资源释放。随后停止 Core，核对 Core 自有资源最多释放一次，停止后 Start、Open 和 Resume 均被拒绝。",
         "outOfScope": [
-          "其他 case 的使用流程",
-          "人工构造的协议错误和精确竞态"
-        ]
+          "普通执行终态",
+          "关闭一个 Session 时递归停止其他会话"
+        ],
+        "checks": {
+          "session-close": "通过 Session.Close 结束交互并验证会话自有资源释放。",
+          "core-stop": "关闭会话后调用 Core.Stop 并核对 Core 自有资源释放。",
+          "stop-once": "重复 Core.Stop 返回同一释放结果。每项已取得的 Core 自有资源只释放一次。",
+          "post-stop-rejection": "后续 Start、Open 和 Resume 均被拒绝，未建立新的原生资源。"
+        },
+        "legacyRecording": {
+          "scope": "关闭拥有的会话并确认交互与进程结束。",
+          "outOfScope": [
+            "其他 case 的使用流程",
+            "人工构造的协议错误和精确竞态"
+          ]
+        }
       },
       "limits": {
         "inputs": 1,
@@ -122,6 +151,8 @@
     {
       "id": "SDK-CASE-032",
       "storyId": "SDK-US-007",
+      "tier": "capability",
+      "category": "lifecycle",
       "goal": "关闭远端连接并保持远端服务可用",
       "required": true,
       "implementation": "implemented",
@@ -172,6 +203,85 @@
         "stderrBytes": 0
       },
       "driverProfile": "remote-close"
+    },
+    {
+      "id": "SDK-CASE-056",
+      "storyId": "SDK-US-007",
+      "tier": "capability",
+      "category": "lifecycle",
+      "goal": "验证 Archive 和 Unarchive 的回执及原生归档状态",
+      "required": false,
+      "implementation": "planned",
+      "name": "simulation-056",
+      "execution": {
+        "mode": "planned",
+        "reason": "已有能力合同，尚未实现此用例的官方录制与回放断言。"
+      },
+      "setup": {
+        "files": {}
+      },
+      "inputs": {
+        "input-1": "Reply with only ARCHIVE-SEED. Use no tools."
+      },
+      "steps": [
+        {
+          "op": "core.start"
+        },
+        {
+          "op": "session.open"
+        },
+        {
+          "op": "input.submit",
+          "input": "input-1"
+        },
+        {
+          "op": "event.wait",
+          "event": "execution.result",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "session.archive"
+        },
+        {
+          "op": "history.metadata"
+        },
+        {
+          "op": "session.unarchive"
+        },
+        {
+          "op": "history.metadata"
+        },
+        {
+          "op": "session.close"
+        },
+        {
+          "op": "core.stop"
+        }
+      ],
+      "expect": {
+        "requests": [],
+        "missingEvidence": "untriggered",
+        "scope": "使用同一个 Session 的 Archiver 执行归档与取消归档，分别核对 ActionReceipt 和独立读回的原生归档状态。",
+        "outOfScope": [
+          "从任务完成、会话关闭或空回执推断归档状态",
+          "删除历史"
+        ],
+        "checks": {
+          "archive": "Archive 的接受回执与同一 Session ID 相关联，原生读回表明已归档。",
+          "unarchive": "Unarchive 的接受回执关联同一 Session ID，读回表明已取消归档。"
+        }
+      },
+      "limits": {
+        "inputs": 1,
+        "activitySeconds": 120,
+        "transportSeconds": 30,
+        "protocolBytes": 16777216,
+        "stderrBytes": 1048576
+      },
+      "driverProfile": "archive-roundtrip",
+      "recording": {
+        "preparation": "创建专用临时会话，保存原生 ID 和归档前状态，分别读回每次动作后的状态。清理尝试期间创建的会话资源。"
+      }
     }
   ]
 }

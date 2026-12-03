@@ -6,6 +6,8 @@
     {
       "id": "SDK-CASE-001",
       "storyId": "SDK-US-001",
+      "tier": "admission",
+      "category": "prompt",
       "goal": "连续提交文本输入并在结果后继续观察",
       "required": true,
       "implementation": "implemented",
@@ -73,6 +75,8 @@
     {
       "id": "SDK-CASE-002",
       "storyId": "SDK-US-001",
+      "tier": "capability",
+      "category": "prompt",
       "goal": "提交图片并读取结果",
       "required": true,
       "implementation": "implemented",
@@ -130,6 +134,8 @@
     {
       "id": "SDK-CASE-003",
       "storyId": "SDK-US-001",
+      "tier": "capability",
+      "category": "prompt",
       "goal": "提交文档并读取结果",
       "required": false,
       "implementation": "implemented",
@@ -187,7 +193,9 @@
     {
       "id": "SDK-CASE-004",
       "storyId": "SDK-US-001",
-      "goal": "提交混合结构化内容并读取结果",
+      "tier": "capability",
+      "category": "prompt",
+      "goal": "提交同一输入中的文本和图片并读取结果",
       "required": true,
       "implementation": "implemented",
       "name": "simulation-004",
@@ -223,11 +231,22 @@
       "expect": {
         "requests": [],
         "missingEvidence": "untriggered",
-        "scope": "提交混合结构化内容并读取结果。",
+        "scope": "核对同一次结构化提交中的文本和图片及对应结果。",
         "outOfScope": [
-          "其他 case 的使用流程",
-          "人工构造的协议错误和精确竞态"
-        ]
+          "内嵌文档或含文档的组合（050）",
+          "仅文本或使用工具获取图片内容"
+        ],
+        "legacyRecording": {
+          "scope": "提交混合结构化内容并读取结果。",
+          "outOfScope": [
+            "其他 case 的使用流程",
+            "人工构造的协议错误和精确竞态"
+          ]
+        },
+        "checks": {
+          "input-blocks": "同一次原生输入按 provider 支持的顺序保留文本和图片块。",
+          "image-content": "同一执行的回复包含只能从图片获得的值，并满足文本指令。"
+        }
       },
       "limits": {
         "inputs": 1,
@@ -244,7 +263,9 @@
     {
       "id": "SDK-CASE-005",
       "storyId": "SDK-US-001",
-      "goal": "执行中追加输入并保留原生调度结果",
+      "tier": "admission",
+      "category": "prompt",
+      "goal": "执行期间将第二条文本完整写到原生连接",
       "required": true,
       "implementation": "implemented",
       "name": "simulation-005",
@@ -279,22 +300,28 @@
           "input": "input-2"
         },
         {
-          "op": "event.wait",
-          "event": "execution.result",
-          "onMissing": "untriggered"
-        },
-        {
           "op": "session.close"
         }
       ],
       "expect": {
         "requests": [],
         "missingEvidence": "untriggered",
-        "scope": "执行中追加输入并保留原生调度结果。",
+        "scope": "观察实际执行进度后追加第二条非空文本，核对原生连接上的完整写入。写入失败须对调用方可见。",
         "outOfScope": [
-          "其他 case 的使用流程",
-          "人工构造的协议错误和精确竞态"
-        ]
+          "SDK 可见的原生接纳、applied_*、抢占、steer、排队或调度结果",
+          "第二条输入产生模型输出或执行结果"
+        ],
+        "checks": {
+          "progress-before-send": "以同一会话的真实执行进度作为发送第二条文本的屏障。",
+          "complete-native-write": "核对原生连接收到完整第二条文本和正确会话 ID。完整写入成功才满足准入条件，发送失败可观察。"
+        },
+        "legacyRecording": {
+          "scope": "执行中追加输入并保留原生调度结果。",
+          "outOfScope": [
+            "其他 case 的使用流程",
+            "人工构造的协议错误和精确竞态"
+          ]
+        }
       },
       "limits": {
         "inputs": 2,
@@ -308,6 +335,8 @@
     {
       "id": "SDK-CASE-037",
       "storyId": "SDK-US-001",
+      "tier": "capability",
+      "category": "prompt",
       "goal": "空闲时注入上下文，不启动执行，并在下次查询中使用",
       "required": true,
       "implementation": "implemented",
@@ -343,6 +372,8 @@
     {
       "id": "SDK-CASE-038",
       "storyId": "SDK-US-001",
+      "tier": "capability",
+      "category": "prompt",
       "goal": "执行中注入上下文，记录实际消费边界，并在后续查询中读取",
       "required": false,
       "implementation": "implemented",
@@ -374,6 +405,368 @@
       "parameters": {
         "injectionTiming": "during-execution",
         "contextValue": "6e0b8164b401e3b2e4589ae22adbc263"
+      }
+    },
+    {
+      "id": "SDK-CASE-044",
+      "storyId": "SDK-US-001",
+      "tier": "admission",
+      "category": "lifecycle",
+      "goal": "按原会话 ID 恢复并继续对话",
+      "required": true,
+      "implementation": "planned",
+      "name": "simulation-044",
+      "execution": {
+        "mode": "planned",
+        "reason": "尚无可验证的官方录制流程"
+      },
+      "setup": {
+        "files": {}
+      },
+      "inputs": {
+        "input-1": "Remember the code marble-river-617. Reply only Ready. Use no tools.",
+        "input-2": "What was the code I asked you to remember? Reply with only that code. Use no tools."
+      },
+      "steps": [
+        {
+          "op": "core.start"
+        },
+        {
+          "op": "session.open"
+        },
+        {
+          "op": "input.submit",
+          "input": "input-1"
+        },
+        {
+          "op": "event.wait",
+          "event": "execution.result",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "session.close"
+        },
+        {
+          "op": "session.resume"
+        },
+        {
+          "op": "input.submit",
+          "input": "input-2"
+        },
+        {
+          "op": "event.wait",
+          "event": "execution.result",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "session.close"
+        },
+        {
+          "op": "core.stop"
+        }
+      ],
+      "expect": {
+        "requests": [],
+        "missingEvidence": "untriggered",
+        "scope": "关闭初始 Session 后执行普通 Resume。使用恢复的 Session 提交新输入并验证结果延续先前对话。",
+        "outOfScope": [
+          "旧消息回放",
+          "恢复之前的工作或旧请求回答权"
+        ],
+        "checks": {
+          "same-session": "核对 Resume 使用已保存的原生 Session ID，返回同一非空 ID。",
+          "continuation-result": "Resume 后的新输入完成，助手回复第一轮给出的代码。第二轮提示不包含代码。"
+        }
+      },
+      "limits": {
+        "inputs": 2,
+        "activitySeconds": 120,
+        "transportSeconds": 30,
+        "protocolBytes": 16777216,
+        "stderrBytes": 1048576
+      },
+      "driverProfile": "ordinary-resume",
+      "recording": {
+        "preparation": "在同一次录制中完成打开、保存、关闭和恢复。恢复沿用原会话的存储范围和精确原生 ID。"
+      }
+    },
+    {
+      "id": "SDK-CASE-048",
+      "storyId": "SDK-US-001",
+      "tier": "capability",
+      "category": "prompt",
+      "goal": "观察执行期间第二次输入的 SDK 发送回执与原生调度证据",
+      "required": false,
+      "implementation": "planned",
+      "name": "simulation-048",
+      "execution": {
+        "mode": "planned",
+        "reason": "已有能力合同，尚未实现此用例的官方录制与回放断言。"
+      },
+      "setup": {
+        "files": {}
+      },
+      "inputs": {
+        "input-1": "Begin the first response. Follow the next instruction if it arrives during this turn.",
+        "input-2": "Reply with only STEER-ORCHID."
+      },
+      "steps": [
+        {
+          "op": "core.start"
+        },
+        {
+          "op": "session.open"
+        },
+        {
+          "op": "input.submit",
+          "input": "input-1"
+        },
+        {
+          "op": "event.wait",
+          "event": "execution.progress",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "input.submit",
+          "input": "input-2"
+        },
+        {
+          "op": "session.close"
+        },
+        {
+          "op": "core.stop"
+        }
+      ],
+      "expect": {
+        "requests": [],
+        "missingEvidence": "untriggered",
+        "scope": "在第一轮已开始且仍活动时再次 StartOrSteer。分别核对 SDK 发送回执、原生接纳和调度。按原生可观察范围验证各项。",
+        "outOfScope": [
+          "所有 provider 必须提供相同调度语义",
+          "从助手文本推断调度",
+          "把本用例结论用于 005 准入"
+        ],
+        "checks": {
+          "send-receipt": "核对第二次提交关联的公开回执及完整原生出站写入。记录 InputReceipt 的 submission、result 和 Acceptance 中实际可观察的字段。",
+          "native-acceptance": "有独立原生确认时核对第二次提交的关联身份。只有本地写入时把原生接纳记为未观察。",
+          "scheduling": "核对可关联的活动 turn 身份或原生 disposition。只有 best-effort 回执时报告调度未观察。"
+        }
+      },
+      "limits": {
+        "inputs": 2,
+        "activitySeconds": 120,
+        "transportSeconds": 30,
+        "protocolBytes": 16777216,
+        "stderrBytes": 1048576
+      },
+      "driverProfile": "steer-receipt",
+      "recording": {
+        "preparation": "优先复核 005 的冻结录制。独立出具各项回执结论，并核对同一活动执行之后的原生写入。缺少对应回执证据时再单独录制。"
+      }
+    },
+    {
+      "id": "SDK-CASE-050",
+      "storyId": "SDK-US-001",
+      "tier": "capability",
+      "category": "prompt",
+      "goal": "从同一次文本、图片及内嵌文档输入读取内容",
+      "required": false,
+      "implementation": "planned",
+      "name": "simulation-050",
+      "execution": {
+        "mode": "planned",
+        "reason": "已有能力合同，尚未实现此用例的官方录制与回放断言。"
+      },
+      "setup": {
+        "files": {}
+      },
+      "inputs": {
+        "input-1": "Return the value in the attached image and the value in the attached document in that order, separated by |. Use no tools."
+      },
+      "steps": [
+        {
+          "op": "core.start"
+        },
+        {
+          "op": "session.open"
+        },
+        {
+          "op": "input.submit",
+          "input": "input-1"
+        },
+        {
+          "op": "event.wait",
+          "event": "execution.result",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "session.close"
+        },
+        {
+          "op": "core.stop"
+        }
+      ],
+      "expect": {
+        "requests": [],
+        "missingEvidence": "untriggered",
+        "scope": "同一 StartOrSteer 提交有序文本、图片和内嵌文档。核对原生块类型和顺序，并验证回复分别使用图片和文档内容。",
+        "outOfScope": [
+          "无文档的文本和图片组合（004）",
+          "从路径、文件名或工具读取文档",
+          "把文档正文拼接到文本提示词"
+        ],
+        "checks": {
+          "native-blocks": "一次原生输入保留文本、图片及文档三类块，并保持提交次序。",
+          "image-content": "结果含图片内的随机标记，输入文字和文档均未提供它。",
+          "document-content": "同一结果含文档内的独立标记，输入文字和图片均未提供它。"
+        }
+      },
+      "limits": {
+        "inputs": 1,
+        "activitySeconds": 120,
+        "transportSeconds": 30,
+        "protocolBytes": 16777216,
+        "stderrBytes": 1048576
+      },
+      "driverProfile": "mixed-document-input",
+      "recording": {
+        "preparation": "准备互不相同的图内标记与内嵌纯文本文档标记。可先从原 Antigravity 004 冻结录制独立核对文档结果和内容块，再决定是否补录。"
+      }
+    },
+    {
+      "id": "SDK-CASE-052",
+      "storyId": "SDK-US-001",
+      "tier": "capability",
+      "category": "prompt",
+      "goal": "通过原生音频输入取得只存在于音轨中的内容",
+      "required": false,
+      "implementation": "planned",
+      "name": "simulation-052",
+      "execution": {
+        "mode": "planned",
+        "reason": "已有能力合同，尚未实现此用例的官方录制与回放断言。"
+      },
+      "setup": {
+        "files": {}
+      },
+      "inputs": {
+        "input-1": "Return the short identifier spoken in the audio. Use no tools."
+      },
+      "steps": [
+        {
+          "op": "core.start"
+        },
+        {
+          "op": "session.open"
+        },
+        {
+          "op": "input.submit",
+          "input": "input-1"
+        },
+        {
+          "op": "event.wait",
+          "event": "execution.result",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "session.close"
+        },
+        {
+          "op": "core.stop"
+        }
+      ],
+      "expect": {
+        "requests": [],
+        "missingEvidence": "untriggered",
+        "scope": "通过统一 Input 的 Audio 块提交音频，核对原生媒体块及结果中的音频专属标记。",
+        "outOfScope": [
+          "文件读取或外部转写工具",
+          "在文本、文件名或元数据中提供答案"
+        ],
+        "checks": {
+          "native-audio": "同一次原生请求包含受支持的音频 MIME 类型和完整音频内容。",
+          "audio-content": "模型结果返回只在音轨中出现的标记，且无工具调用。"
+        }
+      },
+      "limits": {
+        "inputs": 1,
+        "activitySeconds": 120,
+        "transportSeconds": 30,
+        "protocolBytes": 16777216,
+        "stderrBytes": 1048576
+      },
+      "driverProfile": "audio-input",
+      "recording": {
+        "preparation": "准备受支持格式的短音频，在音轨中录制只用于本次尝试的非秘密标记。使用支持音频的模型，并保留输入媒体的哈希。"
+      }
+    },
+    {
+      "id": "SDK-CASE-053",
+      "storyId": "SDK-US-001",
+      "tier": "capability",
+      "category": "prompt",
+      "goal": "将资源链接作为媒体附件提交并读取目标内容",
+      "required": false,
+      "implementation": "planned",
+      "name": "simulation-053",
+      "execution": {
+        "mode": "planned",
+        "reason": "已有能力合同，尚未实现此用例的官方录制与回放断言。"
+      },
+      "setup": {
+        "files": {}
+      },
+      "inputs": {
+        "input-1": "Return the identifier visible only in the linked attachment. Use no tools."
+      },
+      "steps": [
+        {
+          "op": "core.start"
+        },
+        {
+          "op": "session.open"
+        },
+        {
+          "op": "input.submit",
+          "input": "input-1"
+        },
+        {
+          "op": "event.wait",
+          "event": "execution.result",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "session.close"
+        },
+        {
+          "op": "core.stop"
+        }
+      ],
+      "expect": {
+        "requests": [],
+        "missingEvidence": "untriggered",
+        "scope": "通过标注受支持 MIME 类型的 ResourceLink 提交受控 HTTP(S) 图片，核对原生附件、目标内容访问和回复。",
+        "outOfScope": [
+          "纯 URI 或 HTML 链接的文本投影",
+          "Agent 另行调用浏览器或下载工具",
+          "所有类型的远程资源"
+        ],
+        "checks": {
+          "native-attachment": "原生请求携带以该 URL 为源的媒体附件，保留受支持的 MIME 语义。",
+          "target-read": "受控服务记录与本次附件对应的内容读取，匹配本次使用的媒体哈希。",
+          "content-result": "回复包含只在目标媒体正文内出现的标记，URL、文件名、描述和提示词均无该标记。"
+        }
+      },
+      "limits": {
+        "inputs": 1,
+        "activitySeconds": 120,
+        "transportSeconds": 30,
+        "protocolBytes": 16777216,
+        "stderrBytes": 1048576
+      },
+      "driverProfile": "resource-link-attachment",
+      "recording": {
+        "preparation": "在模型可访问的受控 HTTP(S) 地址提供图片。每次使用独立 URL 和图片内标记。关联访问记录并保存响应字节哈希，录制后收尾服务。"
       }
     }
   ]

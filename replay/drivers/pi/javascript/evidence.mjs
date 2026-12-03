@@ -19,15 +19,15 @@ function inScope(root, relative) {
     return path;
 }
 
-export function currentCapture(runtime) {
-    const text = readFileSync(runtime.agentResults.main, 'utf8');
+export function currentCapture(runtime, connection = "main") {
+    const text = readFileSync(runtime.agentResults[connection], 'utf8');
     const command = runtime.replay ? 'mock' : 'record';
     if (!text.endsWith('\n')) throw new Error('public agent notification is incomplete');
     const notices = text.trimEnd().split('\n').map(line => JSON.parse(line));
     const [started, finished] = notices;
     if (notices.length !== 2 || started.schemaVersion !== 3 || finished.schemaVersion !== 3
         || started.status !== 'running' || finished.status !== 'passed'
-        || started.connectionId !== 'main' || started.command !== command
+        || started.connectionId !== connection || started.command !== command
         || !Number.isInteger(finished.processId)
         || ['fixtureId', 'materialId', 'executionId', 'connectionId', 'processId', 'command', 'execution', 'result']
             .some(key => started[key] !== finished[key])
@@ -43,8 +43,8 @@ export function currentCapture(runtime) {
     const root = inScope(fixture, join('packages', materialId));
     const execution = join('executions', executionId);
     const declaration = join(execution, 'execution.json');
-    const result = join(execution, 'receipts/main.result.json');
-    const receipt = join(execution, 'receipts', runtime.replay ? 'main.json' : 'main.transport.json');
+    const result = join(execution, `receipts/${connection}.result.json`);
+    const receipt = join(execution, 'receipts', runtime.replay ? `${connection}.json` : `${connection}.transport.json`);
     if (finished.execution !== declaration || finished.result !== result || finished.receipt !== receipt) {
         throw new Error('public agent package references differ');
     }
@@ -57,7 +57,7 @@ export function currentCapture(runtime) {
         || readJSON(inScope(root, 'material/material.json')).id !== materialId) {
         throw new Error('public agent notification differs from durable evidence');
     }
-    const raw = inScope(root, 'material/raw');
-    if (runtime.replay && realpathSync(runtime.raw) !== raw) throw new Error('public mock capture differs from runtime');
+    const raw = inScope(root, connection === 'probe' ? 'material/remote-probe/raw' : 'material/raw');
+    if (runtime.replay && connection === 'main' && realpathSync(runtime.raw) !== raw) throw new Error('public mock capture differs from runtime');
     return { raw, receipt: readJSON(inScope(root, receipt)) };
 }

@@ -1,6 +1,7 @@
 package pisim
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -34,8 +35,21 @@ var extensionInteractions = map[string]extensionInteraction{
 	"014": {tool: "agent_sdk_ask", question: "Enter a short phrase", answer: "controlled response", result: "controlled response"},
 }
 
-func (f extensionFlow) runInteraction(code string, expected extensionInteraction) error {
-	if err := f.prompt(extensionToolPrompt); err != nil {
+// AssertToolApproval checks a catalog approval case through the unified SDK.
+func AssertToolApproval(ctx context.Context, session agent.Session, stream agent.EventStream, output *json.Encoder, code, prompt string, markerContent *string) error {
+	expected, ok := extensionInteractions[code]
+	if !ok || expected.question != "" {
+		return errors.New("pi: unsupported tool approval case")
+	}
+	if markerContent != nil && expected.tool == "write" {
+		expected.content = *markerContent
+	}
+	flow := extensionFlow{ctx: ctx, session: session, stream: stream, output: output}
+	return flow.runInteraction(code, expected, prompt, "")
+}
+
+func (f extensionFlow) runInteraction(code string, expected extensionInteraction, prompt, reply string) error {
+	if err := f.prompt(prompt); err != nil {
 		return err
 	}
 	request, toolID, err := f.waitForInteraction(expected)
@@ -51,7 +65,7 @@ func (f extensionFlow) runInteraction(code string, expected extensionInteraction
 	if err := f.answer(request, answer); err != nil {
 		return err
 	}
-	return f.finishInteraction(request, toolID, expected)
+	return f.finishInteraction(request, toolID, expected, reply)
 }
 
 func (f extensionFlow) waitForInteraction(expected extensionInteraction) (agent.InteractionRef, string, error) {
@@ -205,7 +219,7 @@ func (f extensionFlow) answer(ref agent.InteractionRef, answer agent.Answer) err
 	return f.output.Encode(map[string]any{"type": "interaction.answer_receipt", "wrongReferenceRejected": true, "receipt": receipt})
 }
 
-func (f extensionFlow) finishInteraction(ref agent.InteractionRef, toolID string, expected extensionInteraction) error {
+func (f extensionFlow) finishInteraction(ref agent.InteractionRef, toolID string, expected extensionInteraction, expectedReply string) error {
 	var closed, toolResult bool
 	var reply strings.Builder
 	for {
@@ -232,7 +246,8 @@ func (f extensionFlow) finishInteraction(ref agent.InteractionRef, toolID string
 			if nativeEventType(event) != "agent_settled" {
 				continue
 			}
-			if !closed || !toolResult || reply.String() != "Tool handled" || !inState(payload, agent.StateIdle) || payload.StopReason != "stop" || payload.Error != nil {
+			if !closed || !toolResult || strings.TrimSpace(reply.String()) == "" ||
+				(expectedReply != "" && reply.String() != expectedReply) || !inState(payload, agent.StateIdle) || payload.StopReason != "stop" || payload.Error != nil {
 				return errors.New("pi: did not finish the answered tool flow successfully")
 			}
 			return nil

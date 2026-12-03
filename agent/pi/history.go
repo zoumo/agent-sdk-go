@@ -11,7 +11,90 @@ import (
 	"github.com/zoumo/agent-sdk-go/client/pi"
 )
 
-var _ agent.ReplayCore = (*Core)(nil)
+var (
+	_ agent.ReplayCore    = (*Core)(nil)
+	_ agent.HistoryReader = (*Core)(nil)
+)
+
+// ReadMainHistory reads the saved session in native file order without
+// launching Pi or attaching to the saved session.
+func (p *Core) ReadMainHistory(ctx context.Context, opts agent.MainHistoryOptions) (agent.MainHistory, error) {
+	var history agent.MainHistory
+	err := p.leases.Use(ctx, func(ctx context.Context, _ struct{}) error {
+		if err := (agent.ResumeOptions{SessionID: opts.SessionID, OpenOptions: agent.OpenOptions{
+			Cwd: opts.Cwd, ProcessEnv: opts.ProcessEnv,
+		}}).Validate(); err != nil {
+			return err
+		}
+		native := pi.Options{Cwd: opts.Cwd, SessionDir: p.config.SessionDir, Env: p.processEnvironment(opts.ProcessEnv)}
+		scope, err := native.HistoryScope()
+		if err != nil {
+			return operationError("read_history", err)
+		}
+		saved, err := pi.ReadSessionHistory(ctx, scope, opts.SessionID, pi.HistoryWindow{})
+		if err != nil {
+			return operationError("read_history", err)
+		}
+		if saved.TrailingPartial {
+			return &agent.Error{Code: agent.ErrorUnavailable, Reason: "pi_history_partial", Message: "Pi saved history ends in a partial record"}
+		}
+		messages := make([]agent.HistoryMessage, 0, len(saved.Entries))
+		for _, entry := range saved.Entries {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			if entry.Type != "message" {
+				continue
+			}
+			blocks, err := mainHistoryMessages(entry.Raw)
+			if err != nil {
+				return operationError("read_history", err)
+			}
+			messages = append(messages, blocks...)
+		}
+		history = agent.MainHistory{SessionID: saved.Info.ID, Messages: messages}
+		return nil
+	})
+	return history, err
+}
+
+func mainHistoryMessages(data json.RawMessage) ([]agent.HistoryMessage, error) {
+	var entry struct{ Message historyMessage }
+	if err := json.Unmarshal(data, &entry); err != nil {
+		return nil, err
+	}
+	message := entry.Message
+	var blocks []agent.ContentBlock
+	var err error
+	switch agent.HistoryRole(message.Role) {
+	case agent.HistoryRoleUser:
+		if len(message.Content) > 0 && message.Content[0] == '"' {
+			var text string
+			err = json.Unmarshal(message.Content, &text)
+			blocks = textContent(text)
+		} else {
+			blocks, err = retainedContent(message.Content)
+		}
+	case agent.HistoryRoleAssistant:
+		var content []historyBlock
+		err = json.Unmarshal(message.Content, &content)
+		for _, block := range content {
+			if block.Type == "text" && block.Text != nil {
+				blocks = append(blocks, textContent(*block.Text)...)
+			}
+		}
+	default:
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	messages := make([]agent.HistoryMessage, 0, len(blocks))
+	for _, block := range blocks {
+		messages = append(messages, agent.HistoryMessage{Role: agent.HistoryRole(message.Role), Content: block})
+	}
+	return messages, nil
+}
 
 // ResumeWithReplay attaches to the exact saved session and delivers its active
 // branch before events from the same RPC connection.

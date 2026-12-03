@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { probeAdmission, supportsAdmission } from './admission.mjs';
 import { currentCapture, readJSON } from './evidence.mjs';
 import { probeExtension, requireExtensionWire, supportsExtension } from './extension.mjs';
 import { requireWire } from './wire.mjs';
@@ -94,42 +95,51 @@ async function execute(request) {
             scenarioSHA256: plan.scenarioSHA256, cliVersion: plan.cliVersion,
         });
         const extension = supportsExtension(code);
-        if ((!cases.has(code) && !extension) || plan.scenario.mode !== 'live-selected-path') {
+        const admission = supportsAdmission(plan, runtime, code);
+        if ((!cases.has(code) && !extension && !admission) || plan.scenario.mode !== 'live-selected-path') {
             status = 'unsupported';
             throw new Error(plan.scenario.reason || 'no official Pi driver for this case');
         }
         if (!Array.isArray(plan.prompts) || !plan.prompts.length || plan.prompts.some(prompt => typeof prompt !== 'string')) {
             throw new Error('Pi case requires text prompts selected from the catalog');
         }
-        const { observed, images } = extension ? { observed: await probeExtension(plan, runtime, code) } : probe(plan, runtime, code);
-        const evidence = currentCapture(runtime);
-        const frames = readFileSync(join(evidence.raw, 'raw.jsonl'), 'utf8').trimEnd().split('\n').map(line => JSON.parse(line));
-        if (extension) {
-            requireExtensionWire(frames, observed, evidence.receipt, runtime.replay);
+        if (admission) {
+            const observed = await probeAdmission(plan, runtime, code, sdkPath());
+            Object.assign(report, { officialSDK: observed.sdk, sessionId: observed.sessionId, receipts: observed.turns,
+                inputs: observed.inputs, results: observed.turns.length, events: observed.events, requests: observed.requests,
+                ...observed.facts });
+            status = 'passed';
         } else {
-            requireWire(code, frames, observed, images);
+            const { observed, images } = extension ? { observed: await probeExtension(plan, runtime, code) } : probe(plan, runtime, code);
+            const evidence = currentCapture(runtime);
+            const frames = readFileSync(join(evidence.raw, 'raw.jsonl'), 'utf8').trimEnd().split('\n').map(line => JSON.parse(line));
+            if (extension) {
+                requireExtensionWire(frames, observed, evidence.receipt, runtime.replay);
+            } else {
+                requireWire(code, frames, observed, images);
+            }
+            if (code === '031') {
+                const receipt = evidence.receipt;
+                const complete = runtime.replay
+                    ? receipt.fullConsumption === true && receipt.clientEOF === true && receipt.nativeLaunched === false
+                    : receipt.captureStatus === 'complete' && receipt.reaped === true;
+                if (!complete || receipt.cleanupComplete !== true || !observed.sessionClose?.interactionClosed
+                    || !observed.sessionClose?.postCloseRejected) throw new Error('Pi session and peer did not close');
+                observed.sessionClose.processClosed = true;
+            }
+            Object.assign(report, {
+                officialSDK: extension ? observed.sdk : { package: sdkName, version: sdkVersion },
+                sessionId: observed.sessionId, receipts: observed.turns, inputs: observed.turns.length,
+                results: observed.turns.length,
+                events: extension ? observed.wires.length : observed.turns.reduce((count, turn) => count + turn.events, 0),
+                requests: extension ? observed.requests : observed.requests?.length ?? 0,
+                piExtension: observed.facts, windows: observed.windows, sessionClose: observed.sessionClose,
+                savedHistory: observed.savedHistory,
+                piConfiguration: observed.configuration?.length ? observed.configuration : undefined,
+            });
+            if (code === '005') report.inputs++;
+            status = 'passed';
         }
-        if (code === '031') {
-            const receipt = evidence.receipt;
-            const complete = runtime.replay
-                ? receipt.fullConsumption === true && receipt.clientEOF === true && receipt.nativeLaunched === false
-                : receipt.captureStatus === 'complete' && receipt.reaped === true;
-            if (!complete || receipt.cleanupComplete !== true || !observed.sessionClose?.interactionClosed
-                || !observed.sessionClose?.postCloseRejected) throw new Error('Pi session and peer did not close');
-            observed.sessionClose.processClosed = true;
-        }
-        Object.assign(report, {
-            officialSDK: extension ? observed.sdk : { package: sdkName, version: sdkVersion },
-            sessionId: observed.sessionId, receipts: observed.turns, inputs: observed.turns.length,
-            results: observed.turns.length,
-            events: extension ? observed.wires.length : observed.turns.reduce((count, turn) => count + turn.events, 0),
-            requests: extension ? observed.requests : observed.requests?.length ?? 0,
-            piExtension: observed.facts, windows: observed.windows, sessionClose: observed.sessionClose,
-            savedHistory: observed.savedHistory,
-            piConfiguration: observed.configuration?.length ? observed.configuration : undefined,
-        });
-        if (code === '005') report.inputs++;
-        status = 'passed';
     } catch (error) {
         message = error.message;
         report.gaps = [message];

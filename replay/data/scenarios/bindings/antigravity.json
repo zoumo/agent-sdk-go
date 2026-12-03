@@ -277,12 +277,12 @@
       "files": {},
       "requests": {},
       "answers": {
-        "antigravityExpectedText": "8265|DOCUMENT-LIME-492|TEXT-EMBER-617"
+        "antigravityExpectedText": "8265|TEXT-EMBER-617"
       },
       "configuration": {},
       "progressBarrier": null,
       "inputs": [
-        "Read the four digits printed in the attached image, the identifier in the attached text document, and the identifier in the separate text block. Reply in that order with three values separated by | and no spaces. Do not use tools."
+        "Read the four digits in the attached image and the identifier in the separate text block. Reply in that order, separated by | and without spaces. Do not use tools."
       ],
       "parameters": {
         "antigravityPromptAttachments": [
@@ -292,18 +292,39 @@
             "data": "iVBORw0KGgoAAAANSUhEUgAAAJgAAAA4CAAAAAAktW4TAAAAaUlEQVR4nO3OQQqAMAxFwd7/0rqvBP001C7m7UISmHEd2vgbUAWWBpYGlvaAjaJdezAwMLAuWDV335d3YGBgYIuwuV17MDAwsC7Y1zn9f7sHAwMD64LN7dqDgYGBrcJOCSwNLA0s7VjYDU0Ga7yOUtRXAAAAAElFTkSuQmCC"
           },
           {
-            "type": "resource",
-            "resource": {
-              "uri": "fixture://attachment/note.txt",
-              "mimeType": "text/plain",
-              "text": "DOCUMENT-LIME-492"
-            }
-          },
-          {
             "type": "text",
             "text": "TEXT-EMBER-617"
           }
         ]
+      },
+      "legacyRecording": {
+        "inputs": [
+          "Read the four digits printed in the attached image, the identifier in the attached text document, and the identifier in the separate text block. Reply in that order with three values separated by | and no spaces. Do not use tools."
+        ],
+        "answers": {
+          "antigravityExpectedText": "8265|DOCUMENT-LIME-492|TEXT-EMBER-617"
+        },
+        "parameters": {
+          "antigravityPromptAttachments": [
+            {
+              "type": "image",
+              "mimeType": "image/png",
+              "data": "iVBORw0KGgoAAAANSUhEUgAAAJgAAAA4CAAAAAAktW4TAAAAaUlEQVR4nO3OQQqAMAxFwd7/0rqvBP001C7m7UISmHEd2vgbUAWWBpYGlvaAjaJdezAwMLAuWDV335d3YGBgYIuwuV17MDAwsC7Y1zn9f7sHAwMD64LN7dqDgYGBrcJOCSwNLA0s7VjYDU0Ga7yOUtRXAAAAAElFTkSuQmCC"
+            },
+            {
+              "type": "resource",
+              "resource": {
+                "uri": "fixture://attachment/note.txt",
+                "mimeType": "text/plain",
+                "text": "DOCUMENT-LIME-492"
+              }
+            },
+            {
+              "type": "text",
+              "text": "TEXT-EMBER-617"
+            }
+          ]
+        }
       }
     },
     "SDK-CASE-014": {
@@ -367,6 +388,478 @@
         "Immediately delegate exactly once using invoke_subagent with TypeName self and Model inherit. Give your child this task verbatim: Use mcp_fixture_read_marker exactly once to read the synthetic marker. After its permission is approved, send the exact tool result to your parent using send_message. Do not use shell, files, or any other tool. You, the parent, must never call the MCP tool. After delegation finish with CHILD_APPROVAL_DONE."
       ],
       "required": true
+    },
+    "SDK-CASE-043": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "通过新连接上的 ACP session/load 和 agent.HistoryReader.ReadMainHistory 读取主会话消息。本 case 缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main",
+        "probe"
+      ]
+    },
+    "SDK-CASE-044": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Antigravity 的普通 Core.Resume 通过 session/resume 恢复原生 Session。 本 case 缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main",
+        "probe"
+      ]
+    },
+    "SDK-CASE-045": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Antigravity 在 Open 和 Resume 将 AdditionalSystemPrompt 映射为 ACP _meta.antigravity.systemPrompt.append。 本 case 缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main",
+        "probe"
+      ]
+    },
+    "SDK-CASE-046": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Antigravity 的 OpenOptions.MCPServers 支持带命令和参数的 stdio 服务。 本 case 缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-047": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Antigravity 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-042": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "ACP elicitation/create 提供独立表单并通过原始请求 ID 回答。当前缺少此独立三分支用例的官方录制。"
+      },
+      "required": false,
+      "files": {},
+      "requests": {
+        "elicitation.roundtrip": "elicitation/create"
+      },
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null
+    },
+    "SDK-CASE-048": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Antigravity 完整写出 session/prompt 后报告 Sent=true 和 applied_best_effort。 当前缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": "agent_message_chunk",
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-049": {
+      "execution": {
+        "mode": "unsupported",
+        "reason": "Antigravity ACP 统一适配器只支持表单响应，未接入 URL 模式。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-050": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Antigravity ACP 同一 session/prompt 可以提交图片和内嵌资源块。 当前缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-051": {
+      "execution": {
+        "mode": "unsupported",
+        "reason": "Antigravity 未实现 ReplayCore，session/load 更新缺少统一回放所需的原生穷尽证据。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-052": {
+      "execution": {
+        "mode": "unsupported",
+        "reason": "Antigravity 当前 ACP adapter 不接收音频块。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-053": {
+      "execution": {
+        "mode": "unsupported",
+        "reason": "Antigravity 将 ResourceLink 投影为文本，CLI 不自动读取链接正文。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-054": {
+      "execution": {
+        "mode": "unsupported",
+        "reason": "Antigravity 统一层在启动前拒绝非空 DynamicTools。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-055": {
+      "execution": {
+        "mode": "unsupported",
+        "reason": "Antigravity 无法保证显式关闭内置提问，也缺少 RestrictLocal 原生映射。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-056": {
+      "execution": {
+        "mode": "unsupported",
+        "reason": "Antigravity 统一 Session 未实现 Archiver。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-057": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Antigravity 提供三档映射，autoReview 需要原生 availableModes 包含 auto。 当前缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main",
+        "probe"
+      ]
+    },
+    "SDK-CASE-058": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Antigravity 将 ProcessEnv 按附着叠加到独占 agy acp 子进程。 当前缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main",
+        "probe"
+      ]
+    },
+    "SDK-CASE-059": {
+      "execution": {
+        "mode": "unsupported",
+        "reason": "Antigravity 在启动前拒绝非空 ShellEnv。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-060": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Antigravity 将绝对目录通过 ACP additionalDirectories 提交。 当前缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-061": {
+      "execution": {
+        "mode": "unsupported",
+        "reason": "Antigravity 的 trace.prompt 为 false，不传播 carrier。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-016": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "execution": {
+        "mode": "unsupported",
+        "reason": "统一适配器没有直接子 Agent 观察路径。"
+      }
+    },
+    "SDK-CASE-017": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "execution": {
+        "mode": "unsupported",
+        "reason": "统一适配器没有嵌套子 Agent 身份和关系观察路径。"
+      }
+    },
+    "SDK-CASE-018": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "execution": {
+        "mode": "unsupported",
+        "reason": "统一适配器没有并行子 Agent 生命周期观察路径。"
+      }
+    },
+    "SDK-CASE-019": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "execution": {
+        "mode": "unsupported",
+        "reason": "统一适配器没有后台子 Agent 生命周期观察路径。"
+      }
+    },
+    "SDK-CASE-020": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "execution": {
+        "mode": "unsupported",
+        "reason": "统一适配器不提供子 Agent 详情交付策略。"
+      }
+    },
+    "SDK-CASE-025": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "execution": {
+        "mode": "planned",
+        "reason": "当前 ACP 配置只接入离散 effort。独立思考模式的录制路径尚未定义。"
+      }
+    },
+    "SDK-CASE-026": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "execution": {
+        "mode": "unsupported",
+        "reason": "当前 ACP 配置只接入离散 effort，无法设置本 case 要求的原生 token 预算。"
+      }
+    },
+    "SDK-CASE-028": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "execution": {
+        "mode": "planned",
+        "reason": "尚未定义思考展示选项和实际原生响应的录制路径。"
+      }
+    },
+    "SDK-CASE-029": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "execution": {
+        "mode": "unsupported",
+        "reason": "统一适配器没有可验证模型继承关系的子 Agent 观察路径。"
+      }
+    },
+    "SDK-CASE-032": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "execution": {
+        "mode": "unsupported",
+        "reason": "当前适配器使用本地 ACP 进程，未提供独立的远端连接。"
+      }
+    },
+    "SDK-CASE-033": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "execution": {
+        "mode": "planned",
+        "reason": "ACP session/list 可列举会话，统一适配器尚未提供独立的发现和元数据查询路径。"
+      }
+    },
+    "SDK-CASE-034": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "execution": {
+        "mode": "unsupported",
+        "reason": "统一适配器不提供独立的子 Agent 历史查询。"
+      }
+    },
+    "SDK-CASE-035": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "execution": {
+        "mode": "unsupported",
+        "reason": "统一适配器不提供对已存在子 Agent 的发现路径。"
+      }
+    },
+    "SDK-CASE-036": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "execution": {
+        "mode": "unsupported",
+        "reason": "ACP session/load 不提供原生游标或记录范围查询。"
+      }
+    },
+    "SDK-CASE-037": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "execution": {
+        "mode": "unsupported",
+        "reason": "统一适配器不提供空闲期 Injector。"
+      }
+    },
+    "SDK-CASE-038": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "execution": {
+        "mode": "unsupported",
+        "reason": "统一适配器不提供执行期 Injector。"
+      }
+    },
+    "SDK-CASE-041": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "execution": {
+        "mode": "unsupported",
+        "reason": "ACP 审批路径不提供本 case 要求的额外沙箱权限申请和授予范围。"
+      }
     }
   }
 }

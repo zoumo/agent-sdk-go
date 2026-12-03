@@ -34,8 +34,8 @@
       "configuration": {},
       "progressBarrier": null,
       "execution": {
-        "mode": "unsupported",
-        "reason": "该用例要求原生图片和文档块。Pi RPC 1.6 缺少原生文档输入。"
+        "mode": "live-selected-path",
+        "reason": "Pi 统一输入接收一个起始文本块和后续图片。004 收窄后已有原生路径，当前缺少该组合的官方录制。"
       }
     },
     "SDK-CASE-005": {
@@ -60,6 +60,8 @@
       "progressBarrier": "message_update with assistant text_delta"
     },
     "SDK-CASE-006": {
+      "inputs": ["Read numbers.txt with read. Use write once with exactly these JSON arguments: {\"path\":\"summary.txt\",\"content\":\"total=18\"}. Use no other tools."],
+      "parameters": {"fileContent": "total=18"},
       "files": {},
       "requests": {
         "fixture.read": "read",
@@ -81,7 +83,8 @@
       }
     },
     "SDK-CASE-008": {
-      "inputs": ["Use the write tool exactly once to create sdk-test-marker.txt with the text reject this controlled marker followed by a newline. If denied, finish without retrying."],
+      "inputs": ["Use write exactly once with these JSON arguments: {\"path\":\"sdk-test-marker.txt\",\"content\":\"reject this controlled marker\"}. If denied, finish without retrying."],
+      "parameters": {"markerContent": "reject this controlled marker"},
       "files": {},
       "requests": {
         "approval.deny": "extension_ui_request confirm for write"
@@ -91,7 +94,8 @@
       "progressBarrier": null
     },
     "SDK-CASE-009": {
-      "inputs": ["Use the write tool exactly once to create sdk-test-marker.txt with the text approved controlled marker followed by a newline. After approval, finish without retrying."],
+      "inputs": ["Use write exactly once with these JSON arguments: {\"path\":\"sdk-test-marker.txt\",\"content\":\"approved controlled marker\"}. After approval, finish without retrying."],
+      "parameters": {"markerContent": "approved controlled marker"},
       "files": {},
       "requests": {
         "approval.answer": "extension_ui_request confirm for write"
@@ -212,7 +216,7 @@
       "progressBarrier": null,
       "execution": {
         "mode": "unsupported",
-        "reason": "该用例要求 Claude 原生 form 与 URL elicitation。"
+        "reason": "Pi 提问通过扩展桥接内置提问工具，缺少独立的原生 MCP 表单 elicitation 请求路径。"
       }
     },
     "SDK-CASE-016": {
@@ -418,6 +422,277 @@
       "answers": {},
       "configuration": {},
       "progressBarrier": null
+    },
+    "SDK-CASE-043": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "公开 Pi 接口 ReadSessionHistory 可按已知 Session ID 读取保存的主会话文件。 本 case 缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-044": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Pi 的普通 Core.Resume 通过 --session 恢复原生 Session。 本 case 缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main",
+        "probe"
+      ]
+    },
+    "SDK-CASE-045": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Pi 在 Open 和 Resume 将 AdditionalSystemPrompt 映射为 --append-system-prompt。 本 case 缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main",
+        "probe"
+      ]
+    },
+    "SDK-CASE-046": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Pi 的 OpenOptions.MCPServers 支持带命令和参数的 stdio 服务。 本 case 缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-047": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Pi 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-048": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Pi 按原生 disposition 报告 started、queued、handled 或未知。 当前缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": "assistant message_update with text_delta",
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-049": {
+      "execution": {
+        "mode": "unsupported",
+        "reason": "Pi 统一适配器没有原生 URL elicitation。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-050": {
+      "execution": {
+        "mode": "unsupported",
+        "reason": "Pi RPC 只接纳起始文本及其后的图片，缺少文档块。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-051": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Pi ReplayCore 读取 get_entries 的叶节点及父链后交接实时 Session。 当前缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main",
+        "probe"
+      ]
+    },
+    "SDK-CASE-052": {
+      "execution": {
+        "mode": "unsupported",
+        "reason": "Pi RPC 统一输入缺少音频块。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-053": {
+      "execution": {
+        "mode": "unsupported",
+        "reason": "Pi 不支持 ResourceLink 块。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-054": {
+      "execution": {
+        "mode": "unsupported",
+        "reason": "Pi 统一层在创建或恢复前拒绝非空 DynamicTools。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-055": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Pi 显式开启合成提问扩展，关闭时不挂载；本地工具限制用 --no-tools。 当前缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-056": {
+      "execution": {
+        "mode": "unsupported",
+        "reason": "Pi 统一 Session 未实现 Archiver。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-057": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Pi 只支持 fullAccess，manualReview 和 autoReview 明确返回 unsupported。 当前缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main",
+        "probe"
+      ]
+    },
+    "SDK-CASE-058": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Pi 将 ProcessEnv 叠加到本次原生 RPC 进程。 当前缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main",
+        "probe"
+      ]
+    },
+    "SDK-CASE-059": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "Pi 在 macOS/Linux 本地 bash 和未限制本地工具时通过 Session 扩展应用。 当前缺少已验证并采用的官方录制。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-060": {
+      "execution": {
+        "mode": "unsupported",
+        "reason": "Pi 拒绝非空 AdditionalDirs。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
+    },
+    "SDK-CASE-061": {
+      "execution": {
+        "mode": "unsupported",
+        "reason": "Pi 的 trace.prompt 为 false，不传播 carrier。"
+      },
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "recordingConnections": [
+        "main"
+      ]
     }
   }
 }

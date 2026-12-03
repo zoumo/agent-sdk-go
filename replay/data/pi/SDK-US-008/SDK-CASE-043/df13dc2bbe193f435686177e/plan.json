@@ -1,0 +1,81 @@
+{
+  "args": [
+    "--mode",
+    "rpc",
+    "--model",
+    "magpie/auto/deepseek-v4.1-flash-1017",
+    "--no-extensions",
+    "--no-skills",
+    "--no-context-files",
+    "--no-prompt-templates",
+    "--session-dir",
+    "/private/tmp/pi08-live-ed1grlqm/043-1/fixture/runtime/executions/1a0cd7eb45448b0dfe41a326eef82fcc/config/sessions/admission"
+  ],
+  "case": {
+    "id": "SDK-CASE-043",
+    "outOfScope": [
+      "会话发现和元数据",
+      "分页、cursor 和子 Agent 历史",
+      "ResumeWithReplay 历史完成事件及实时交接"
+    ],
+    "scope": "结束交互后，通过 SDK 公共历史入口按已知 Session ID 读取主会话，核对两条用户消息和两条助手回复的原生顺序。",
+    "storyId": "SDK-US-008"
+  },
+  "caseId": "SDK-CASE-043",
+  "cliSHA256": "231273172757a2318c97dccf6ba9f2838cb365cf3ed0e1043ff3f1fb8132cefa",
+  "cliVersion": "1.6.0",
+  "driverProfile": "main-history-read",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "01a23a8c-7596-73c8-8eea-c13693eadd75",
+      "project": "/private/tmp/pi08-live-ed1grlqm/043-1/fixture/runtime/executions/1a0cd7eb45448b0dfe41a326eef82fcc/workspace",
+      "nativeTarget": "config/sessions/admission/2026-12-03T06-16-53-398Z_01a23a8c-7596-73c8-8eea-c13693eadd75.jsonl",
+      "source": "history/runtime/config/sessions/admission/2026-12-03T06-16-53-398Z_01a23a8c-7596-73c8-8eea-c13693eadd75.jsonl",
+      "sha256": "fd3a123e8f902c82476aa3074cc31cce13b4a9c58b0ca83d7aecca41df4c2d21"
+    }
+  ],
+  "model": "magpie/auto/deepseek-v4.1-flash-1017",
+  "piAdmission": true,
+  "project": "/private/tmp/pi08-live-ed1grlqm/043-1/fixture/runtime/routes/record/workspace",
+  "prompts": [
+    "Reply with only quartz. Use no tools.",
+    "Reply with only indigo. Use no tools."
+  ],
+  "provider": "pi",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-043",
+      "outOfScope": [
+        "会话发现和元数据",
+        "分页、cursor 和子 Agent 历史",
+        "ResumeWithReplay 历史完成事件及实时交接"
+      ],
+      "scope": "结束交互后，通过 SDK 公共历史入口按已知 Session ID 读取主会话，核对两条用户消息和两条助手回复的原生顺序。",
+      "storyId": "SDK-US-008"
+    },
+    "caseId": "SDK-CASE-043",
+    "configuration": {},
+    "driverProfile": "main-history-read",
+    "files": {},
+    "mode": "live-selected-path",
+    "parameters": {},
+    "prompts": [
+      "Reply with only quartz. Use no tools.",
+      "Reply with only indigo. Use no tools."
+    ],
+    "provider": "pi",
+    "reason": "公开 Pi 接口 ReadSessionHistory 可按已知 Session ID 读取保存的主会话文件。 本 case 缺少已验证并采用的官方录制。",
+    "recordingConnections": [
+      "main"
+    ],
+    "requiredRequests": [],
+    "storyId": "SDK-US-008"
+  },
+  "sourcePlanSHA256": "da6118dfcbb81a504a63c5b03b69caaa6610e07b2e6078e06950ad62f2d71689",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-008",
+  "storyId": "SDK-US-008"
+}

@@ -92,7 +92,7 @@ func validateAgent(agent string) error {
 
 func caseBindings(id string) ([]string, error) {
 	var found []string
-	for _, provider := range agentTypes() {
+	for _, provider := range AgentTypes() {
 		profile, err := agentProfileFor(provider)
 		if err != nil {
 			return nil, err
@@ -130,6 +130,13 @@ func resolveCase(o PrepareOptions) (*sourceSpec, error) {
 	plan, err := catalog.Load(data.Scenarios(), catalog.Selection{Provider: agent, Case: o.Case, Model: o.Model})
 	if err != nil {
 		return nil, err
+	}
+	// A declared connection layout can precede the native provider path.
+	// Reject an unavailable binding before publishing fixture launchers.
+	if _, declared := tool.Obj(plan["scenario"])["recordingConnections"]; declared {
+		if err := catalog.CheckLiveBinding(plan); err != nil {
+			return nil, err
+		}
 	}
 	if o.InitialModel != "" {
 		plan["initialModel"] = o.InitialModel

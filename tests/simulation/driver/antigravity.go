@@ -34,6 +34,9 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 		"SDK-CASE-012": {""},
 		"SDK-CASE-013": {"Green"},
 		"SDK-CASE-030": {"", "AFTER_CANCEL_OK"},
+		"SDK-CASE-043": {"quartz", "indigo"},
+		"SDK-CASE-044": {"Ready", "marble-river-617"},
+		"SDK-CASE-045": {"CEDAR_OPEN_045", "WILLOW_RESUME_045"},
 	}[plan.CaseID]
 	mcpScenario := antigravityMCPScenario(plan.CaseID)
 	if mcpScenario != nil {
@@ -67,6 +70,7 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 	var factoryErr error
 	var run *mocktest.Run
 	var client *native.Client
+	factoryCalls := 0
 	limits := plan.transportLimits()
 	if hasWorkflow {
 		limits.MaxPendingFrames = workflow.maxPendingFrames
@@ -75,6 +79,7 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 		AuthMethod: "gemini-api-key",
 		Limits:     limits,
 		ClientFactory: func(ctx context.Context, options native.ProcessOptions) (*native.Client, error) {
+			factoryCalls++
 			var err error
 			run, err = mock.NewRun(ctx, mocktest.RunOptions{Connection: connection, ExecutionID: executionID})
 			if err != nil {
@@ -82,21 +87,45 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 				return nil, err
 			}
 			executionID = run.Start.ExecutionID
-			client, err = native.Attach(run.Writer, run.Reader, options.ConnectionOptions)
+			input := run.Writer
+			if connection == "probe" && plan.CaseID == "SDK-CASE-043" {
+				input = antigravityHistoryReplayInput{
+					WriteCloser: run.Writer,
+					consumed:    run.FullConsumption(),
+					done:        run.Done(),
+					canceled:    ctx.Done(),
+				}
+			}
+			client, err = native.Attach(input, run.Reader, options.ConnectionOptions)
 			return client, err
 		},
 	})
 	if _, err := core.Start(ctx); err != nil {
 		return err
 	}
-	defer func() { err = errors.Join(err, core.Stop(context.WithoutCancel(ctx))) }()
+	stopChecked := false
+	defer func() {
+		if !stopChecked {
+			err = errors.Join(err, core.Stop(context.WithoutCancel(ctx)))
+		}
+	}()
 
 	opts := agent.OpenOptions{
 		Cwd: plan.Project, Config: openConfig,
 		PermissionPreset: agent.PermissionPresetManualReview,
 	}
 	if mcpScenario != nil {
-		opts.MCPServers = mcpScenario.servers(plan.Project)
+		opts.MCPServers, err = mcpScenario.servers(plan.Project, root)
+		if err != nil {
+			return err
+		}
+	}
+	instructions := plan.Scenario.Parameters.AdditionalSystemPrompt
+	if plan.CaseID == "SDK-CASE-045" {
+		if instructions.Open == "" || instructions.Resume == "" || instructions.Open == instructions.Resume {
+			return errors.New("antigravity: expected distinct Open and Resume instructions")
+		}
+		opts.AdditionalSystemPrompt = instructions.Open
 	}
 	session, err := core.Open(ctx, opts)
 	if err != nil {
@@ -121,6 +150,17 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 				session = nil
 				return err
 			},
+			stop: func(id string) error {
+				before := factoryCalls
+				if err := assertAntigravityCoreStop(context.WithoutCancel(ctx), core, opts, id); err != nil {
+					return err
+				}
+				if factoryCalls != before {
+					return errors.New("antigravity: stopped Core attached another native client")
+				}
+				stopChecked = true
+				return nil
+			},
 		})
 	}
 	if len(modelResults) != 0 {
@@ -133,7 +173,8 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 		return antigravityHeldFileApprovalTurn(ctx, session, stream, out, plan.Project, plan.Prompts[0])
 	}
 	for index, expected := range want {
-		resume := plan.CaseID == "SDK-CASE-001" && index == 2
+		resume := (plan.CaseID == "SDK-CASE-001" && index == 2) ||
+			((plan.CaseID == "SDK-CASE-044" || plan.CaseID == "SDK-CASE-045") && index == 1)
 		if resume {
 			resumeID = session.ID()
 			err := finishAntigravityRun(ctx, run, session, nil)
@@ -141,7 +182,8 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 			if err != nil {
 				return err
 			}
-			connection, run = "probe", nil
+			connection, run, factoryErr = "probe", nil, nil
+			opts.AdditionalSystemPrompt = instructions.Resume
 			session, err = core.Resume(ctx, agent.ResumeOptions{SessionID: resumeID, OpenOptions: opts})
 			if err != nil {
 				return finishAntigravityRun(ctx, run, nil, errors.Join(err, factoryErr))
@@ -161,6 +203,21 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 		if err := antigravityTurn(ctx, session, stream, out, caseID, plan.Project, plan.Prompts[index], expected, plan.Scenario, nil); err != nil {
 			return err
 		}
+	}
+	if plan.CaseID == "SDK-CASE-043" {
+		id := session.ID()
+		err := finishAntigravityRun(ctx, run, session, nil)
+		session = nil
+		if err != nil {
+			return err
+		}
+		connection, run, factoryErr = "probe", nil, nil
+		history, readErr := core.ReadMainHistory(ctx, agent.MainHistoryOptions{SessionID: id, Cwd: plan.Project})
+		// ReadMainHistory owns and has already closed the probe client.
+		if err := finishAntigravityHistory(ctx, run, errors.Join(readErr, factoryErr)); err != nil {
+			return err
+		}
+		return assertAntigravityMainHistory(history, id, plan.Prompts, want, out)
 	}
 	return nil
 }
@@ -287,6 +344,9 @@ func antigravityTurn(
 			default:
 				actual := strings.TrimSpace(text.String())
 				if onProgress == nil && len(antigravityModelResults(caseID)) != 0 && (expected == "Ready" || expected == "Done") {
+					actual = strings.TrimSuffix(actual, ".")
+				}
+				if caseID == "SDK-CASE-044" && expected == "Ready" {
 					actual = strings.TrimSuffix(actual, ".")
 				}
 				if caseID == "SDK-CASE-001" {

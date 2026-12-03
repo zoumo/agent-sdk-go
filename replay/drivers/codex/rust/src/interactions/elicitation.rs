@@ -64,6 +64,11 @@ pub(super) async fn exercise(flow: &mut Interaction<'_>, plan: &Plan) -> Result<
         plan.scenario["requiredRequests"] == json!(["standalone-elicitation"]),
         "invalid standalone elicitation binding"
     );
+    let expected_requests = match plan.scenario["parameters"]["elicitationMode"].as_str() {
+        Some("form") => 3,
+        None => 6, // Historical recording with form and URL requests.
+        _ => bail!("invalid standalone elicitation mode"),
+    };
     let started = flow.submit(input(&plan.prompts[0], None)?).await?;
     let turn_id = started.turn.id.clone();
     ensure!(
@@ -96,7 +101,8 @@ pub(super) async fn exercise(flow: &mut Interaction<'_>, plan: &Plan) -> Result<
                             && params.turn_id.as_deref() == Some(turn_id.as_str())
                             && params.server_name == SERVER
                             && !matches!(request.id(), RequestId::String(id) if id.is_empty())
-                            && !answered.contains(request.id()),
+                            && !answered.contains(request.id())
+                            && answered.len() < expected_requests,
                         "elicitation does not belong to the active fixture tool call or repeats an ID"
                     );
                     answer(&params.request, answered.len())
@@ -178,12 +184,12 @@ pub(super) async fn exercise(flow: &mut Interaction<'_>, plan: &Plan) -> Result<
                                 && server == SERVER
                                 && tool == TOOL
                                 && arguments == &json!({})
-                                && answered.len() == 6
+                                && answered.len() == expected_requests
                                 && error.is_none()
                                 && *status == McpToolCallStatus::Completed
                                 && result.as_ref().is_some_and(|result| result.content
                                     == [json!({"type":"text","text":TOKEN})]),
-                            "MCP fixture did not confirm all six elicitation answers"
+                            "MCP fixture did not confirm the expected elicitation answers"
                         );
                         tool_complete = true;
                         flow.record("tool-item/completed", json!(item));

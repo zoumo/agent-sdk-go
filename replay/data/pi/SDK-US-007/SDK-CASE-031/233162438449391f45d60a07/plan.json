@@ -1,0 +1,74 @@
+{
+  "args": [
+    "--mode",
+    "rpc",
+    "--model",
+    "magpie/auto/deepseek-v4.1-flash-1017",
+    "--no-extensions",
+    "--no-skills",
+    "--no-context-files",
+    "--no-prompt-templates"
+  ],
+  "case": {
+    "id": "SDK-CASE-031",
+    "outOfScope": [
+      "普通执行终态",
+      "关闭一个 Session 时递归停止其他会话"
+    ],
+    "scope": "关闭 Session 并核对交互结束和会话自有资源释放。随后停止 Core，核对 Core 自有资源最多释放一次，停止后 Start、Open 和 Resume 均被拒绝。",
+    "storyId": "SDK-US-007"
+  },
+  "caseId": "SDK-CASE-031",
+  "cliSHA256": "231273172757a2318c97dccf6ba9f2838cb365cf3ed0e1043ff3f1fb8132cefa",
+  "cliVersion": "1.6.0",
+  "driverProfile": "session-close",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "01a23a8d-be73-7202-b012-e1d0268fb027",
+      "project": "/private/tmp/pi08-live-ed1grlqm/031-1/fixture/runtime/executions/9ac15b2c29e962c39b38be634ae3df1f/workspace",
+      "nativeTarget": "config/sessions/--private-tmp-pi08-live-ed1grlqm-031-1-fixture-runtime-executions-9ac15b2c29e962c39b38be634ae3df1f-workspace--/2026-12-03T06-18-17-588Z_01a23a8d-be73-7202-b012-e1d0268fb027.jsonl",
+      "source": "history/runtime/config/sessions/--private-tmp-pi08-live-ed1grlqm-031-1-fixture-runtime-executions-9ac15b2c29e962c39b38be634ae3df1f-workspace--/2026-12-03T06-18-17-588Z_01a23a8d-be73-7202-b012-e1d0268fb027.jsonl",
+      "sha256": "0584f71aa43ae433a393da7f6208386fb2765e051bbb8eeee4bf179c6218d8b4"
+    }
+  ],
+  "model": "magpie/auto/deepseek-v4.1-flash-1017",
+  "piAdmission": true,
+  "project": "/private/tmp/pi08-live-ed1grlqm/031-1/fixture/runtime/routes/record/workspace",
+  "prompts": [
+    "Reply Ready."
+  ],
+  "provider": "pi",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-031",
+      "outOfScope": [
+        "普通执行终态",
+        "关闭一个 Session 时递归停止其他会话"
+      ],
+      "scope": "关闭 Session 并核对交互结束和会话自有资源释放。随后停止 Core，核对 Core 自有资源最多释放一次，停止后 Start、Open 和 Resume 均被拒绝。",
+      "storyId": "SDK-US-007"
+    },
+    "caseId": "SDK-CASE-031",
+    "configuration": {},
+    "driverProfile": "session-close",
+    "files": {
+      "numbers.txt": "7\n11\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {},
+    "prompts": [
+      "Reply Ready."
+    ],
+    "provider": "pi",
+    "reason": "",
+    "requiredRequests": [],
+    "storyId": "SDK-US-007"
+  },
+  "sourcePlanSHA256": "1f93eecd5015fcc8f242135fd5b801efff3d72d101bf75441f5572642f650b32",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-007",
+  "storyId": "SDK-US-007"
+}

@@ -85,8 +85,8 @@ func TestGoTestGateRejectsIncompleteCoverageAndRetainsEvidence(t *testing.T) {
 	require.Contains(t, string(log), "Simulation artifacts: "+output)
 	var report coverage
 	require.NoError(t, readJSON(filepath.Join(output, "coverage.json"), &report))
-	require.Len(t, report.Cases, 131)
-	require.Positive(t, report.RequiredBlocking)
+	require.Len(t, report.Cases, report.Matrix.Slots)
+	require.Len(t, report.Admission.Blockers, 72)
 	require.Equal(t, 1, report.Counts["passed"])
 	require.Equal(t, report.Matrix.Slots-1, report.Counts["unverified"])
 }

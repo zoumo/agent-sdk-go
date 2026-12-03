@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
+	"github.com/zoumo/agent-sdk-go/replay"
 )
 
 func TestSelfContainedRecordingPrepare(t *testing.T) {
@@ -68,6 +69,105 @@ func TestPrepareWithoutCurrent(t *testing.T) {
 				require.NoError(t, err)
 				require.Len(t, entries, 1)
 			}
+		})
+	}
+}
+
+func TestPrepareUsesCurrentAcceptanceScopeAlongsideFrozenMaterial(t *testing.T) {
+	root := t.TempDir()
+	_, _, env := isolatedCommands(t, root, "codex")
+	fixtureDir := prepareFixture(t, env, "--case", "SDK-CASE-033", "--agent", "codex")
+
+	source := readJSON(t, filepath.Join(fixtureDir, "source", "plan.json"))
+	material := readJSON(t, filepath.Join(fixtureMaterialRootByID(t, fixtureDir, currentMaterialID(t, fixtureDir)), "plan.json"))
+	require.Contains(t, str(obj(source["case"])["scope"]), "独立发现")
+	require.NotContains(t, str(obj(source["case"])["scope"]), "主会话内容")
+	require.Equal(t, "metadata", obj(obj(source["scenario"])["parameters"])["historyTarget"])
+	require.Contains(t, str(obj(material["case"])["scope"]), "主会话内容")
+	require.Equal(t, "messages", obj(obj(material["scenario"])["parameters"])["historyTarget"])
+}
+
+func TestPrepareCurrentFormCaseWithFrozenCombinedMaterial(t *testing.T) {
+	for _, provider := range []string{"codex", "claude"} {
+		t.Run(provider, func(t *testing.T) {
+			root := t.TempDir()
+			_, _, env := isolatedCommands(t, root, provider)
+			fixture := prepareFixture(t, env, "--case", "SDK-CASE-042", "--agent", provider)
+			source := readJSON(t, filepath.Join(fixture, "source", "plan.json"))
+			materialRoot := fixtureMaterialRootByID(t, fixture, currentMaterialID(t, fixture))
+			recorded := readJSON(t, filepath.Join(materialRoot, "plan.json"))
+			require.Equal(t, "form", obj(obj(source["scenario"])["parameters"])["elicitationMode"])
+			require.NotContains(t, obj(obj(recorded["scenario"])["parameters"]), "elicitationMode")
+			require.Contains(t, str(obj(recorded["case"])["scope"]), "form 和 URL")
+		})
+	}
+}
+
+func TestPrepareCapabilityBacklogUsesExplicitBindingWithoutMaterial(t *testing.T) {
+	root := t.TempDir()
+	_, _, env := isolatedCommands(t, root, "codex")
+	fixture := prepareFixture(t, env, "--case", "SDK-CASE-049", "--agent", "codex")
+
+	plan := readJSON(t, filepath.Join(fixture, "source", "plan.json"))
+	scenario := obj(plan["scenario"])
+	require.Equal(t, "live-selected-path", scenario["mode"])
+	require.Equal(t, "url", obj(scenario["parameters"])["elicitationMode"])
+	require.Equal(t, []any{"mcpServer/elicitation/request"}, scenario["requiredRequests"])
+	require.Empty(t, currentMaterialID(t, fixture))
+	require.Empty(t, array(materialIndex(t, fixture)["materials"]))
+
+	unsupported := filepath.Join(root, "unsupported")
+	result := runTool(t, env, root, "", "prepare", "--fixture-dir", unsupported, "--case", "SDK-CASE-049", "--agent", "pi")
+	require.NotZero(t, result.code)
+	require.Contains(t, result.stderr, "official case binding is unsupported")
+	require.NoDirExists(t, unsupported)
+}
+
+func TestPrepareAdmissionCasesWithAdoptedMaterial(t *testing.T) {
+	evidence, err := replay.BuiltinEvidence()
+	require.NoError(t, err)
+	for _, tc := range []struct {
+		provider    string
+		caseID      string
+		model       string
+		connections []any
+	}{
+		{"claude", "SDK-CASE-044", "", []any{"main", "probe"}},
+		{"antigravity", "SDK-CASE-043", "gemini-4-neon", []any{"main", "probe"}},
+		{"antigravity", "SDK-CASE-044", "gemini-4-neon", []any{"main", "probe"}},
+		{"antigravity", "SDK-CASE-045", "gemini-4-neon", []any{"main", "probe"}},
+		{"antigravity", "SDK-CASE-046", "gemini-4-neon", []any{"main"}},
+		{"antigravity", "SDK-CASE-047", "gemini-4-neon", []any{"main"}},
+	} {
+		key := tc.provider + "/" + tc.caseID
+		t.Run(key, func(t *testing.T) {
+			_, _, env := isolatedCommands(t, t.TempDir(), tc.provider)
+			args := []string{"--case", tc.caseID, "--agent", tc.provider}
+			if tc.model != "" {
+				args = append(args, "--model", tc.model)
+			}
+			fixture := prepareFixture(t, env, args...)
+			plan := readJSON(t, filepath.Join(fixture, "source", "plan.json"))
+			scenario := obj(plan["scenario"])
+			require.Equal(t, "live-selected-path", scenario["mode"])
+			require.Equal(t, tc.connections, scenario["recordingConnections"])
+
+			proof := evidence[key]
+			require.Equal(t, "passed", proof.Verification)
+			require.Equal(t, "admitted", proof.Adoption)
+			current := readJSON(t, filepath.Join(fixture, "current.json"))
+			id := str(current["materialId"])
+			materialRoot := fixtureMaterialRootByID(t, fixture, id)
+			descriptor := filepath.Join(materialRoot, "material.json")
+			material := readJSON(t, descriptor)
+			require.Equal(t, id, material["id"])
+			require.Equal(t, tc.connections, material["connections"])
+			require.Equal(t, digestFile(t, descriptor), current["materialSHA256"])
+			require.Equal(t, proof.ManifestSHA256, current["manifestSHA256"])
+			assertFileHashes(t, materialRoot, object{
+				"plan.json": proof.PlanSHA256, "manifest.json": proof.ManifestSHA256,
+				"raw/raw.jsonl": proof.RecordingSHA256,
+			})
 		})
 	}
 }

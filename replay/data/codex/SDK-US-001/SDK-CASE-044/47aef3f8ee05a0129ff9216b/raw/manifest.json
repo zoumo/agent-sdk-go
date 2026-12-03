@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "version": 1,
+    "transport": "stdio-jsonl"
+  },
+  "proxyVersion": "v0.2.1-0.20261203051653-ebf67d951d6a",
+  "captureStatus": "complete",
+  "native": {
+    "executable": "/Users/jim/.bun/install/global/node_modules/@openai/codex/bin/codex.js",
+    "sha256": "0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+    "args": [
+      "app-server",
+      "--listen",
+      "stdio://",
+      "-c",
+      "features.default_mode_request_user_input=true",
+      "-c",
+      "project_root_markers=[]",
+      "-c",
+      "project_doc_max_bytes=0"
+    ],
+    "cwd": "/private/tmp/c06.5ovyBu51/f-044-1/runtime/executions/3652cb91d0231e1185df9abd93598a10/workspace",
+    "version": "codex-cli 0.172.0"
+  },
+  "files": {
+    "raw.jsonl": "b8eb25cd4c53182f210c9edcc5d0f54e4f13f607ab21b3828a7ff076074bb94f",
+    "stderr.raw": "a7e2e75bb36aec995f61979b3ee9b22e1d3928eb2fdf84eb2b2d4894072ced7d",
+    "transport.json": "1d04766afaf7782f3026a44b7b0891c58c5a41e04e0a4b619331eccb20b8f6d2"
+  }
+}

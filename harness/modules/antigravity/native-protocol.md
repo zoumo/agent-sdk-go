@@ -41,6 +41,7 @@ SDK 不修改 `~/.gemini/antigravity-cli/settings.json`、`~/.gemini/config/*` �
 | `initialize`、`authenticate` | 原生客户端提供版本协商和按方法 ID 认证。统一适配器调用 `initialize`，配置 `AuthMethod` 时也调用 `authenticate`。认证凭据由原生进程从其环境或配置中读取。 |
 | `session/new`、`session/resume` | 确认主 Session ID。恢复响应没有非空 ID 时沿用请求 ID，返回其他 ID 时报告协议错误。 |
 | `session/load`、`session/list`、`session/close` | 原生客户端提供加载、分页列举和远端关闭请求。`session/load` 将对端发出的历史更新交给 `Receive`。这些更新缺少统一回放所需的记录 ID、父链与游标。客户端生命周期仍由 `Close` 结束。 |
+| `LoadSessionHistory` | 记录请求与响应之间的用户和助手更新，按线序返回。反向请求使读取失败。消息帧总字节数受 `MaxPendingBytes` 限制。 |
 | `session/prompt`、`session/cancel` | 前一个 prompt 尚未返回时可继续提交。已接纳的 prompt 由连接管理，提交 context 取消不会隐式发送 `session/cancel`。`Interrupt` 即使在本地撤回了尚未写出的排队 prompt，仍会尽可能向对端发送 `session/cancel`，由底层 Agent 决定具体取消行为。统一输入回执只报告写出，最终 `stopReason` 从原生响应观察。 |
 | `session/set_mode`、`session/set_config_option` | 模式来自附着响应。配置选项保留原生 ID 与字面值，按原生响应报告接受或拒绝。 |
 | `session/request_permission` | 连接使用原请求 ID 回答。统一层只公开 `allow_once`、`reject_once` 对应的选项，并允许取消请求。 |
@@ -48,7 +49,7 @@ SDK 不修改 `~/.gemini/antigravity-cli/settings.json`、`~/.gemini/config/*` �
 
 资源链接作为文本引用进入模型上下文。CLI 不自动获取链接正文，统一适配器拒绝含 icons 的链接。省略 `clientCapabilities.elicitation.form` 时，CLI 仍可调用 `ask_question`，并将提问降级成文本。因此统一适配器拒绝显式关闭内置提问。原生缺少可用的本地工具限制映射，统一适配器拒绝开启该限制。
 
-统一适配器提供 `ConfigController`。独立历史查询、统一子 Agent 观察、`ReplayCore`、`Injector` 和 `Archiver` 未接入。
+统一适配器提供 `ConfigController` 和[主会话历史读取](../agent/design.md#读取主会话消息)。统一子 Agent 观察、`ReplayCore`、`Injector` 和 `Archiver` 未接入。
 
 ## 扩展字段与原始帧
 

@@ -12,42 +12,71 @@ import (
 	"github.com/zoumo/agent-sdk-go/replay"
 )
 
-func observeBehavior(selected replay.BehaviorSelection, revision string, run runResult, complete bool) (replay.BehaviorEvidence, error) {
-	material := replay.BehaviorMaterialIdentity{
-		ID: run.Material.ID, PlanSHA256: run.Material.PlanSHA256,
-		ManifestSHA256: run.Material.ManifestSHA256, RecordingSHA256: run.Material.RecordingSHA256,
+type behaviorObserver func(replay.BehaviorSelection, runResult) ([]replay.BehaviorAssertion, error)
+
+var behaviorObservers = map[string]behaviorObserver{}
+
+func init() { registerBehaviorObserver("codex", observeCodexBehavior) }
+
+// A provider can register a collector in its own file. Registration runs
+// during package initialization, before concurrent simulations start.
+func registerBehaviorObserver(provider string, observe behaviorObserver) {
+	if provider == "" || observe == nil || behaviorObservers[provider] != nil {
+		panic("invalid or duplicate behavior observer for " + provider)
 	}
+	behaviorObservers[provider] = observe
+}
+
+func observeBehavior(selected replay.BehaviorSelection, revision string, run runResult, complete bool) (replay.BehaviorEvidence, error) {
 	evidence := replay.BehaviorEvidence{
 		BehaviorIdentity: selected.BehaviorIdentity,
-		SDKRevision:      revision, Material: material, ExecutionID: run.RunID, Complete: complete,
+		SDKRevision:      revision, Material: run.Material.identity(), ExecutionID: run.RunID, Complete: complete,
 	}
-	if run.RunID != "" && selected.Provider == "claude" {
-		var err error
-		evidence.Assertions, err = readClaudeBehaviorAssertions(selected, run)
-		if err != nil {
-			return evidence, err
+	if run.RunID == "" {
+		return evidence, nil
+	}
+	assertions, err := readDriverAssertions(selected, run)
+	if errors.Is(err, os.ErrNotExist) {
+		err = nil
+		if observe := behaviorObservers[selected.Provider]; observe != nil {
+			assertions, err = observe(selected, run)
 		}
 	}
-	if run.RunID != "" && selected.Provider == "codex" && selected.Case == "tools.call-external-mcp" {
-		path := filepath.Join(run.Output, "sdk", "deliveries.jsonl")
-		file, err := os.Open(path)
-		if err != nil {
-			return evidence, err
-		}
-		defer file.Close()
-		evidence.Assertions, err = readMCPAssertions(file, run.RunID)
-		if err != nil {
-			return evidence, err
+	evidence.Assertions = assertions
+	return evidence, err
+}
+
+func readDriverAssertions(selected replay.BehaviorSelection, run runResult) ([]replay.BehaviorAssertion, error) {
+	var entries []struct {
+		replay.BehaviorRef
+		ID          string `json:"id"`
+		Observation string `json:"observation"`
+	}
+	err := readJSON(filepath.Join(run.Output, "sdk", "behavior-assertions.json"), &entries)
+	if err != nil {
+		return nil, err
+	}
+	var assertions []replay.BehaviorAssertion
+	for _, entry := range entries {
+		if entry.BehaviorRef == selected.BehaviorRef {
+			assertions = append(assertions, replay.BehaviorAssertion{
+				ID: entry.ID, ExecutionID: run.RunID, Observation: entry.Observation,
+			})
 		}
 	}
-	if run.RunID != "" && selected.Provider == "antigravity" {
-		var err error
-		evidence.Assertions, err = antigravityBehaviorAssertions(selected, run)
-		if err != nil {
-			return evidence, err
-		}
+	return assertions, nil
+}
+
+func observeCodexBehavior(selected replay.BehaviorSelection, run runResult) ([]replay.BehaviorAssertion, error) {
+	if selected.Case != "tools.call-external-mcp" {
+		return nil, nil
 	}
-	return evidence, evidence.Check(selected, revision, material)
+	file, err := os.Open(filepath.Join(run.Output, "sdk", "deliveries.jsonl"))
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	return readMCPAssertions(file, run.RunID)
 }
 
 func readMCPAssertions(events io.Reader, executionID string) ([]replay.BehaviorAssertion, error) {

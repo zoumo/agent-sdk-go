@@ -14,6 +14,8 @@ import (
 	"github.com/zoumo/agent-sdk-go/replay"
 )
 
+func init() { registerBehaviorObserver("claude", readClaudeBehaviorAssertions) }
+
 type claudeBehaviorFrame struct {
 	Ordinal   int
 	Direction string

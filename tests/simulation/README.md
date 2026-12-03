@@ -59,50 +59,30 @@ for the default archive location, cleanup, and failure handling.
 
 ## Reading reports
 
-The [Replay case catalog](../../replay/data/scenarios/index.json) defines 61
-cases across eight behavior categories. The `tier` field identifies 18
-admission cases and 43 capability cases. The `category` field identifies the
-behavior. The fixed recording gate applies the same
-[18 admission cases](../../harness/acceptance/validation-cases.md#准入清单)
-to Codex, Claude, Pi, and Antigravity, for 72 admission results and 172
-capability results.
+Check `scope`, `sdkRevision`, `contractVersion`, `admissionVersion`, and
+`admissionSHA256` before using a report. The full-matrix report can qualify a
+release when `admission.status` is `passed` and all of those values match the
+intended run. The release obligations come from the [admission manifest](../../replay/data/behavior/admission-v1.json).
 
-Cases 048–061 define capability checks. Each has explicit provider bindings
-and no adopted material for the new case ID. Reuse a frozen recording only if
-its evidence covers the specific check. Report the 048 receipt separately
-from the 005 write, the 049 URL decisions separately from the 042 form
-decisions, and the 050 document result separately from the 004 image result.
+- **`coverage.json`** lists each provider, behavior, and variant. The `caseId`
+  identifies the original fixture. Each entry in `assertions` names the required
+  check and links observations to their Replay execution IDs. Read
+  `admission.blockers` for the exact provider, behavior, variant, and assertion
+  that blocked release. `admission.passed` counts execution items and
+  `admission.assertionsPassed` counts individual checks.
+- **`summary.json`** lists SDK business results, material and descriptor hashes,
+  and the Replay verdict for each policy run. Read `replay.fullConsumption`,
+  `replay.clientEOF`, and `replay.cleanupComplete` for the strict replay
+  requirements. Follow the case's `artifact` directory in `coverage.json` to
+  the archived summary and execution evidence.
+- **`officialMaterial`** records the selected builtin material's source
+  qualification. Compare its descriptor, plan, manifest, and recording hashes
+  with the material that the SDK consumed. A source can retain official
+  qualification while the current behavior lacks SDK evidence.
 
-When rechecking an existing recording, use the catalog's `expect.checks`.
-For case 005, find the complete native write of the second prompt after
-observed progress. For case 031, check Session Close and Core Stop,
-including repeated Stop and rejected operations after Stop. For case 033,
-check discovery and metadata. Check main-session messages separately in
-043. Report the creation and runtime phases of 027 separately, and report
-the turn grant, session grant, and denial of 041 separately. Keep the frozen
-plan, material, and original report. Record each conclusion for the current
-contract with its own evidence.
-
-- **`coverage.json`** records the tier, effective provider binding, source
-  verification and adoption, exact material hashes, and Go SDK replay result
-  for each provider and [shared validation case](../../harness/acceptance/validation-cases.md#验证-case).
-  Check each admission row against the provider binding and the adopted
-  material in [the recording index](../../replay/data/index.json).
-  Compare the material descriptor hash from the index and the plan,
-  manifest, and recording hashes from the report. Read `admission.blockers`
-  for the provider and case of each failure. Use the case output to identify
-  missing material, invalid hashes, incomplete consumption, or cleanup
-  failures.
-  The `capabilityCounts` object counts `supported`, `planned`, `unsupported`,
-  `unverified`, and `failed`. The `cases` array retains evidence for each result.
-  A case qualifies for admission or capability support when the current SDK
-  fully consumes the verified and adopted builtin material and completes cleanup.
-  Use `sdk:test:system:case` to check one external capture. Passing
-  `-simulation.recording` to the gate replays the selected capture for diagnosis.
-  Every admission slot still requires its own builtin evidence.
-- **`summary.json`** keeps SDK business results separate from protocol,
-  evidence, bridge, and cleanup failures. A business pass stays visible even
-  when a later protocol or cleanup check fails the run.
+Use the `single-case` and `external-recording` scopes to diagnose individual
+runs. Historical coverage reports retain their original counts and case IDs.
+Their results describe the contract and SDK build used at the time.
 
 ## Antigravity ACP
 

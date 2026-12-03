@@ -3,7 +3,6 @@ package simulate
 import (
 	"context"
 	"encoding/json"
-	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -16,132 +15,85 @@ import (
 )
 
 func TestAdmissionMatrixMatchesSharedPolicy(t *testing.T) {
-	cases, err := replay.CaseCatalog()
+	catalog, err := replay.BehaviorCatalog()
 	require.NoError(t, err)
-	var admission []string
-	for _, c := range cases {
-		require.ElementsMatch(t, []string{"codex", "claude", "pi", "antigravity"}, slices.Collect(maps.Keys(c.Bindings)), c.ID)
-		if c.Tier == "admission" {
-			admission = append(admission, c.ID)
-		}
+	slots, err := acceptanceSlots(catalog)
+	require.NoError(t, err)
+	report := newCoverageReport(toolIdentity{}, options{}, catalog, slots, nil)
+	require.Equal(t, 20, report.Matrix.AdmissionCases)
+	require.Equal(t, 84, report.Matrix.AdmissionSlots)
+	require.Greater(t, report.Matrix.AdmissionAssertions, report.Matrix.AdmissionSlots)
+	require.Positive(t, report.Matrix.CapabilitySlots)
+	require.Equal(t, catalog.Admission.Version, report.AdmissionVersion)
+	require.Equal(t, catalog.Admission.SHA256, report.AdmissionSHA256)
+	for i, item := range catalog.Admission.Items {
+		require.Equal(t, item.Provider, slots[i].Provider)
+		require.Equal(t, item.BehaviorRef, slots[i].BehaviorRef)
+		require.NotEmpty(t, slots[i].Assertions)
 	}
-	require.Equal(t, []string{
-		"SDK-CASE-001", "SDK-CASE-005", "SDK-CASE-006", "SDK-CASE-008", "SDK-CASE-009",
-		"SDK-CASE-010", "SDK-CASE-011", "SDK-CASE-021", "SDK-CASE-022", "SDK-CASE-023",
-		"SDK-CASE-027", "SDK-CASE-030", "SDK-CASE-031", "SDK-CASE-043", "SDK-CASE-044",
-		"SDK-CASE-045", "SDK-CASE-046", "SDK-CASE-047",
-	}, admission)
-	slots := acceptanceSlots(cases)
-	report := newCoverageReport(toolIdentity{}, options{}, cases, slots, nil)
-	require.Equal(t, 18, report.Matrix.AdmissionCases)
-	require.Equal(t, 72, report.Matrix.AdmissionSlots)
-	require.Equal(t, (len(cases)-18)*4, report.Matrix.CapabilitySlots)
+	catalog.Admission.Items = append(catalog.Admission.Items, catalog.Admission.Items[0])
+	_, err = acceptanceSlots(catalog)
+	require.ErrorContains(t, err, "duplicate admission item")
+
+	// Legacy callers still see the original catalog and its historical IDs.
+	legacy, err := replay.CaseCatalog()
+	require.NoError(t, err)
+	require.Len(t, legacy, 61)
 }
 
 func TestCoverageSeparatesAdmissionAndCapabilityResults(t *testing.T) {
-	for _, tc := range []struct {
-		name             string
-		admissionBinding string
-		admissionStatus  string
-		changeCapability func(*coverageRow, *runResult)
-		capabilityStatus string
-	}{
-		{name: "admission replay failure", admissionStatus: "failed", capabilityStatus: "supported"},
-		{name: "admission planned", admissionBinding: "planned", admissionStatus: "planned", capabilityStatus: "supported"},
-		{name: "admission unsupported", admissionBinding: "unsupported", admissionStatus: "unsupported", capabilityStatus: "supported"},
-		{name: "admission unverified", admissionStatus: "unverified", capabilityStatus: "supported"},
-		{name: "capability unverified", capabilityStatus: "unverified", changeCapability: func(row *coverageRow, _ *runResult) {
-			row.Verification, row.Adoption = "unverified", "missing"
-			row.MaterialStatus, row.SimulationStatus = materialStatusNotEvaluated, "unverified"
-		}},
-		{name: "capability planned", capabilityStatus: "planned", changeCapability: func(row *coverageRow, _ *runResult) {
-			row.Binding = "planned"
-		}},
-		{name: "capability unsupported", capabilityStatus: "unsupported", changeCapability: func(row *coverageRow, _ *runResult) {
-			row.Binding = "unsupported"
-		}},
-		{name: "capability official verification failed", capabilityStatus: "failed", changeCapability: func(row *coverageRow, _ *runResult) {
-			row.Verification = "failed"
-		}},
-		{name: "capability material corrupted", capabilityStatus: "failed", changeCapability: func(_ *coverageRow, run *runResult) {
-			run.Material.RecordingSHA256 = "drift"
-		}},
-		{name: "capability replay consumption incomplete", capabilityStatus: "failed", changeCapability: func(row *coverageRow, _ *runResult) {
-			row.ProtocolError = "full consumption not proven"
-		}},
-		{name: "capability cleanup failed", capabilityStatus: "failed", changeCapability: func(row *coverageRow, _ *runResult) {
-			row.CleanupError = "resource root remains"
-		}},
-		{name: "both pass", capabilityStatus: "supported"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			report := coverage{}
-			for _, tier := range []string{"admission", "capability"} {
-				proof, row, run := verifiedReplayEvidence()
-				row.Tier = tier
-				if tier == "capability" && tc.changeCapability != nil {
-					tc.changeCapability(&row, &run)
-				}
-				if tier == "admission" {
-					if tc.admissionBinding != "" {
-						row.Binding = tc.admissionBinding
-						row.BindingReason = "explicit provider path gap"
-					}
-					switch tc.admissionStatus {
-					case "failed":
-						row.SimulationStatus, row.Error = "failed", "SDK business assertion failed"
-					case "unverified":
-						row.Verification, row.Adoption = "unverified", "missing"
-						row.MaterialStatus, row.SimulationStatus = materialStatusNotEvaluated, "unverified"
-					}
-				}
-				qualifyBuiltinReplay(&row, []runResult{run}, proof)
-				row.Status = coverageStatus(row)
-				report.Cases = append(report.Cases, row)
-			}
-			summarizeCoverage(&report)
-			require.Equal(t, 1, report.CapabilityCounts[tc.capabilityStatus])
-			if tc.admissionStatus == "" {
-				require.Empty(t, report.Admission.Blockers)
-				require.Equal(t, 1, report.Admission.Passed)
-			} else {
-				require.Len(t, report.Admission.Blockers, 1)
-				blocker := report.Admission.Blockers[0]
-				require.Equal(t, tc.admissionStatus, blocker.Status)
-				require.NotEmpty(t, blocker.Reason)
-			}
-		})
-	}
-}
-
-func verifiedReplayEvidence() (replay.BuiltinCaseEvidence, coverageRow, runResult) {
-	proof := replay.BuiltinCaseEvidence{
-		Verification: "passed", Adoption: "admitted",
-		PlanSHA256: "plan", ManifestSHA256: "manifest", RecordingSHA256: "recording",
-	}
-	row := coverageRow{
-		Provider: "codex", CaseID: "SDK-CASE-001", Binding: "live-selected-path",
-		Verification: proof.Verification, Adoption: proof.Adoption,
-		MaterialStatus: materialStatusAvailable, SimulationStatus: "passed",
-	}
-	run := runResult{
-		MaterialStatus: materialStatusAvailable,
-		Source:         coverageSource{Kind: "case", ID: row.CaseID, Provenance: "official"},
-		Material: coverageMaterial{
-			Kind: "capture", Provider: row.Provider, CaseID: row.CaseID, Provenance: "official",
-			PlanSHA256: proof.PlanSHA256, ManifestSHA256: proof.ManifestSHA256, RecordingSHA256: proof.RecordingSHA256,
+	report := coverage{
+		reportContract: reportContract{Scope: scopeFullMatrix},
+		Matrix:         coverageMatrix{AdmissionSlots: 1, AdmissionAssertions: 2},
+		Cases: []coverageRow{
+			{Tier: "admission", Status: "unverified", Assertions: []coverageAssertion{
+				{ID: "tool-call", Status: "passed"}, {ID: "tool-result", Status: "unverified", Reason: "missing observation"},
+			}},
+			{Tier: "capability", Status: "supported", Assertions: []coverageAssertion{{ID: "example", Status: "passed"}}},
 		},
 	}
-	return proof, row, run
+	summarizeCoverage(&report)
+	require.Equal(t, "blocked", report.Admission.Status)
+	require.Zero(t, report.Admission.Passed)
+	require.Equal(t, 1, report.Admission.AssertionsPassed)
+	require.Equal(t, 1, report.CapabilityCounts["supported"])
+	require.Len(t, report.Admission.Blockers, 1)
+	require.Equal(t, "tool-result", report.Admission.Blockers[0].Assertion)
+
+	report.Cases[0].Status = "passed"
+	report.Cases[0].Assertions[1].Status = "passed"
+	summarizeCoverage(&report)
+	require.Equal(t, "passed", report.Admission.Status)
+	require.Equal(t, 1, report.Admission.Passed)
+	require.Equal(t, 2, report.Admission.AssertionsPassed)
+	require.Empty(t, report.Admission.Blockers)
 }
 
 func TestCoverageRequiresExactBuiltinMaterialIdentity(t *testing.T) {
-	proof, base, run := verifiedReplayEvidence()
-	require.True(t, matchesBuiltinEvidence(base, run, proof))
+	catalog, err := replay.BehaviorCatalog()
+	require.NoError(t, err)
+	selected, err := catalog.Resolve("codex", "tools.call-external-mcp", "stdio")
+	require.NoError(t, err)
+	proofs, err := replay.BuiltinEvidence()
+	require.NoError(t, err)
+	proof := proofs["codex/SDK-CASE-046"]
+	slot := coverageSlot{BehaviorSelection: selected, Tier: "admission"}
+	run := runResult{
+		MaterialStatus: materialStatusAvailable,
+		Source:         coverageSource{Kind: "case", ID: slot.LegacyCase, Provenance: "official"},
+		Material: coverageMaterial{
+			Kind: "capture", Provider: slot.Provider, CaseID: slot.LegacyCase, Provenance: "official",
+			DescriptorSHA256: selected.Binding.BaselineMaterial.DescriptorSHA256,
+			PlanSHA256:       proof.PlanSHA256, ManifestSHA256: proof.ManifestSHA256, RecordingSHA256: proof.RecordingSHA256,
+		},
+	}
+	require.True(t, matchesBuiltinEvidence(slot, run, proof))
 	legacy := run
 	legacy.Material.Kind, legacy.Material.Provenance = "material", "builtin"
-	require.True(t, matchesBuiltinEvidence(base, legacy, proof))
-
+	require.True(t, matchesBuiltinEvidence(slot, legacy, proof))
+	other, err := catalog.Resolve("codex", "tools.call-external-mcp", "streamable-http")
+	require.NoError(t, err)
+	require.False(t, matchesBuiltinEvidence(coverageSlot{BehaviorSelection: other}, run, proof))
 	for _, tc := range []struct {
 		name   string
 		mutate func(*runResult)
@@ -151,8 +103,9 @@ func TestCoverageRequiresExactBuiltinMaterialIdentity(t *testing.T) {
 		{name: "synthetic material", mutate: func(run *runResult) { run.Material.Provenance = "synthetic" }},
 		{name: "consumer material", mutate: func(run *runResult) { run.Material.Provenance = "consumer" }},
 		{name: "provider mismatch", mutate: func(run *runResult) { run.Material.Provider = "claude" }},
-		{name: "case mismatch", mutate: func(run *runResult) { run.Material.CaseID = "SDK-CASE-002" }},
-		{name: "source case mismatch", mutate: func(run *runResult) { run.Source.ID = "SDK-CASE-002" }},
+		{name: "case mismatch", mutate: func(run *runResult) { run.Material.CaseID = "SDK-CASE-047" }},
+		{name: "source case mismatch", mutate: func(run *runResult) { run.Source.ID = "SDK-CASE-047" }},
+		{name: "descriptor hash mismatch", mutate: func(run *runResult) { run.Material.DescriptorSHA256 = "other" }},
 		{name: "plan hash missing", mutate: func(run *runResult) { run.Material.PlanSHA256 = "" }},
 		{name: "manifest hash mismatch", mutate: func(run *runResult) { run.Material.ManifestSHA256 = "other" }},
 		{name: "raw hash mismatch", mutate: func(run *runResult) { run.Material.RecordingSHA256 = "other" }},
@@ -160,38 +113,172 @@ func TestCoverageRequiresExactBuiltinMaterialIdentity(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			run := run
 			tc.mutate(&run)
-			require.False(t, matchesBuiltinEvidence(base, run, proof))
+			require.False(t, matchesBuiltinEvidence(slot, run, proof))
 		})
 	}
 }
 
-func TestCodexSessionCloseRequiresCoreStopEvidence(t *testing.T) {
-	proof, row, run := verifiedReplayEvidence()
-	row.Tier, row.CaseID = "admission", "SDK-CASE-031"
-	run.Source.ID, run.Material.CaseID = row.CaseID, row.CaseID
-	legacy := row
-	run.Business = json.RawMessage(`{"status":"passed"}`)
-	qualifyBuiltinReplay(&legacy, []runResult{run}, proof)
-	require.Equal(t, "unverified", coverageStatus(legacy))
-	require.Contains(t, legacy.MissingReason, "Core Stop")
-	run.Business = json.RawMessage(`{"status":"passed","caseContract":"core-stop"}`)
-	qualifyBuiltinReplay(&row, []runResult{run}, proof)
-	require.Equal(t, "passed", coverageStatus(row))
+func TestGateSettlesAssertionsFromOneExecution(t *testing.T) {
+	snapshot, err := replay.BehaviorCatalog()
+	require.NoError(t, err)
+	selected, err := snapshot.Resolve("codex", "tools.call-external-mcp", "stdio")
+	require.NoError(t, err)
+	slot := coverageSlot{BehaviorSelection: selected, Tier: "admission"}
+	proofs, err := replay.BuiltinEvidence()
+	require.NoError(t, err)
+	tool, err := discoverTool()
+	require.NoError(t, err)
+	sdk := sdkIdentity(driverBinary)
+	expected := newReportContract(snapshot, tool.ModuleRevision, scopeSingleCase)
+	output := filepath.Join(t.TempDir(), "replay")
+	cmd := simulationCommand(t.Context(), "--provider", "codex", "--case", selected.Case, "--variant", selected.Variant,
+		"--output", output, "--driver", driverBinary)
+	log, err := cmd.CombinedOutput()
+	require.NoError(t, err, string(log))
+	var archived summary
+	require.NoError(t, readJSON(filepath.Join(output, "summary.json"), &archived))
+	require.Len(t, archived.Runs, 1)
+	require.NotNil(t, archived.Runs[0].Behavior)
+	require.Equal(t, "passed", archived.Runs[0].BehaviorStatus, archived.Runs[0].BehaviorError)
+
+	check := func(result summary) coverageRow {
+		row := coverageRow{
+			BehaviorRef: selected.BehaviorRef, Provider: selected.Provider, CaseID: selected.LegacyCase,
+			Tier: slot.Tier, Binding: selected.Binding.Mode, Verification: "passed", Adoption: "admitted",
+			Assertions: requiredCoverageAssertions(slot),
+		}
+		completeCoverageRow(&row, result, nil)
+		qualifyBuiltinReplay(&row, result, slot, proofs["codex/SDK-CASE-046"], expected, sdk)
+		row.Status = coverageStatus(row)
+		return row
+	}
+	passed := check(archived)
+	require.Equal(t, "passed", passed.Status, passed.blockerReason())
+	require.Len(t, passed.Assertions, 3)
+	for _, assertion := range passed.Assertions {
+		require.Equal(t, "passed", assertion.Status, assertion.ID)
+		require.Len(t, assertion.Observations, 1)
+		require.Equal(t, archived.Runs[0].RunID, assertion.Observations[0].ExecutionID)
+	}
+
+	raw, err := json.Marshal(archived)
+	require.NoError(t, err)
+	for _, tc := range []struct {
+		name            string
+		removeAssertion bool
+		mutate          func(*summary)
+	}{
+		{name: "missing one assertion", removeAssertion: true, mutate: func(result *summary) {
+			proof := result.Runs[0].Behavior
+			proof.Assertions = slices.DeleteFunc(proof.Assertions, func(a replay.BehaviorAssertion) bool { return a.ID == "tool-result" })
+		}},
+		{name: "repeated material and execution", mutate: func(result *summary) {
+			result.Runs = append(result.Runs, result.Runs[0])
+		}},
+		{name: "different SDK revision", mutate: func(result *summary) {
+			result.Runs[0].Behavior.SDKRevision = "34f738b0c4181df94a2b17e7ba62fce4d9ef80db"
+		}},
+		{name: "wrong recording digest", mutate: func(result *summary) {
+			result.Runs[0].Material.RecordingSHA256 = digest([]byte("wrong recording"))
+		}},
+		{name: "wrong variant", mutate: func(result *summary) {
+			result.Runs[0].Behavior.Variant = "streamable-http"
+		}},
+		{name: "missing replay result", mutate: func(result *summary) {
+			result.Runs[0].Replay = replayVerdict{}
+		}},
+		{name: "missing EOF", mutate: func(result *summary) {
+			result.Runs[0].Replay.ClientEOF = false
+		}},
+		{name: "missing cleanup", mutate: func(result *summary) {
+			result.Runs[0].Replay.CleanupComplete = false
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var result summary
+			require.NoError(t, json.Unmarshal(raw, &result))
+			tc.mutate(&result)
+			row := check(result)
+			require.False(t, row.CoverageEligible)
+			require.NotEqual(t, "passed", row.Status)
+			for _, assertion := range row.Assertions {
+				require.Equal(t, tc.removeAssertion && assertion.ID != "tool-result", assertion.Status == "passed", assertion.ID)
+			}
+			if tc.removeAssertion {
+				report := coverage{
+					reportContract: expected, Matrix: coverageMatrix{AdmissionSlots: 1, AdmissionAssertions: 3},
+					Cases: []coverageRow{row},
+				}
+				summarizeCoverage(&report)
+				require.Equal(t, 2, report.Admission.AssertionsPassed)
+				require.Equal(t, "unverified", report.Admission.Status)
+				require.Len(t, report.Admission.Blockers, 1)
+				require.Equal(t, "tool-result", report.Admission.Blockers[0].Assertion)
+			}
+		})
+	}
+}
+
+func TestReadHistoricalCoveragePreservesResultsWithoutQualifyingRelease(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "coverage.json")
+	require.NoError(t, os.WriteFile(path, []byte(`{
+		"schemaVersion":3,
+		"matrix":{"admissionSlots":72},
+		"admission":{"passed":72,"blockers":[]},
+		"cases":[{"provider":"codex","caseId":"SDK-CASE-001","status":"passed"}]
+	}`), 0o600))
+	report, err := readCoverageReport(path, reportContract{Scope: scopeFullMatrix}, nil)
+	require.NoError(t, err)
+	require.Equal(t, 3, report.SchemaVersion)
+	require.Equal(t, 72, report.Admission.Passed)
+	require.Equal(t, "passed", report.Cases[0].Status)
+	require.Equal(t, scopeHistorical, report.Scope)
+	require.Equal(t, "unverified", report.Admission.Status)
+}
+
+func TestProviderAssertionSidecarSelectsExactBehavior(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, "sdk", "behavior-assertions.json")
+	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o700))
+	require.NoError(t, os.WriteFile(path, []byte(`[
+		{"case":"tools.call-external-mcp","variant":"stdio","id":"tool-call","observation":"sdk/events.jsonl#stdio"},
+		{"case":"tools.call-external-mcp","variant":"streamable-http","id":"tool-result","observation":"sdk/events.jsonl#http"},
+		{"case":"config.append-system-instruction-at-open","id":"open-instruction","observation":"sdk/events.jsonl#open"}
+	]`), 0o600))
+	run := runResult{RunID: "observation-execution", Output: root}
+	for _, tc := range []struct {
+		provider  string
+		ref       replay.BehaviorRef
+		assertion string
+	}{
+		{"pi", replay.BehaviorRef{Case: "tools.call-external-mcp", Variant: "stdio"}, "tool-call"},
+		{"claude", replay.BehaviorRef{Case: "tools.call-external-mcp", Variant: "streamable-http"}, "tool-result"},
+		{"antigravity", replay.BehaviorRef{Case: "config.append-system-instruction-at-open"}, "open-instruction"},
+	} {
+		selected := replay.BehaviorSelection{BehaviorIdentity: replay.BehaviorIdentity{Provider: tc.provider, BehaviorRef: tc.ref}}
+		observed, err := observeBehavior(selected, "revision", run, true)
+		require.NoError(t, err)
+		require.Len(t, observed.Assertions, 1)
+		require.Equal(t, tc.assertion, observed.Assertions[0].ID)
+		require.Equal(t, run.RunID, observed.Assertions[0].ExecutionID)
+	}
 }
 
 func TestExternalSelectionUsesMatrixAndPreservesProvenance(t *testing.T) {
-	cases, err := replay.CaseCatalog()
+	catalog, err := replay.BehaviorCatalog()
 	require.NoError(t, err)
-	slots := acceptanceSlots(cases)
+	slots, err := acceptanceSlots(catalog)
+	require.NoError(t, err)
 	root := t.TempDir()
 	writeJSONTest(t, filepath.Join(root, "plan.json"), map[string]any{
-		"provider": "codex", "caseId": "SDK-CASE-001", "provenance": "synthetic",
+		"provider": "codex", "caseId": "SDK-CASE-045", "provenance": "synthetic",
 	})
 	selection, err := selectExternalRecording(root, slots)
 	require.NoError(t, err)
 	require.Equal(t, "codex", selection.slot.Provider)
-	require.Equal(t, "SDK-CASE-001", selection.slot.CaseID)
-	require.Equal(t, "synthetic", selection.provenance)
+	require.Equal(t, "SDK-CASE-045", selection.slot.LegacyCase)
+	require.Equal(t, "synthetic", selection.selection.Provenance)
+	require.Len(t, selection.selection.Behaviors, 2)
 
 	writeJSONTest(t, filepath.Join(root, "plan.json"), map[string]any{
 		"provider": "codex", "caseId": "custom-structured", "provenance": "synthetic",
@@ -205,84 +292,75 @@ func TestExternalSelectionUsesMatrixAndPreservesProvenance(t *testing.T) {
 }
 
 func TestGatePreparedSessionsAreConcurrentAndAlwaysCleaned(t *testing.T) {
-	var b []byte
+	var log []byte
 	var runtimeRoot string
 	output, err := withSimulationOutput("", t.TempDir(), func(runtimeOutput string) error {
 		runtimeRoot = filepath.Dir(runtimeOutput)
 		cmd := simulationCommand(t.Context(), "--gate", "--jobs", "4", "--output", runtimeOutput, "--driver", driverBinary)
 		var commandErr error
-		b, commandErr = cmd.CombinedOutput()
+		log, commandErr = cmd.CombinedOutput()
 		return commandErr
 	})
-	var report coverage
-	require.NoError(t, readJSON(filepath.Join(output, "coverage.json"), &report))
+	catalog, catalogErr := replay.BehaviorCatalog()
+	require.NoError(t, catalogErr)
+	slots, slotErr := acceptanceSlots(catalog)
+	require.NoError(t, slotErr)
+	tool, toolErr := discoverTool()
+	require.NoError(t, toolErr)
+	contract := newReportContract(catalog, tool.ModuleRevision, scopeFullMatrix)
+	report, reportErr := readCoverageReport(filepath.Join(output, "coverage.json"), contract, slots)
+	require.NoError(t, reportErr)
+	require.Equal(t, scopeFullMatrix, report.Scope)
 	require.NoDirExists(t, runtimeRoot)
-	cases, catalogErr := replay.CaseCatalog()
-	require.NoError(t, catalogErr)
-	evidence, catalogErr := replay.BuiltinEvidence()
-	require.NoError(t, catalogErr)
-	expected := map[string]string{}
-	for _, slot := range acceptanceSlots(cases) {
-		if slot.Tier != "admission" {
-			continue
-		}
-		key := slot.Provider + "/" + slot.CaseID
-		proof := evidence[key]
-		switch {
-		case slot.Binding == "planned" || slot.Binding == "unsupported":
-			expected[key] = slot.Binding
-		case proof.Verification == "failed":
-			expected[key] = "failed"
-		case proof.Verification != "passed" || proof.Adoption != "admitted":
-			expected[key] = "unverified"
-		case key == "codex/SDK-CASE-031" && coverageRowByKey(t, report, key).CoverageNote != "":
-			expected[key] = "unverified"
-		}
+	switch report.Admission.Status {
+	case "blocked":
+		require.Error(t, err, string(log))
+		require.NotEmpty(t, report.Admission.Blockers)
+	case "passed":
+		require.NoError(t, err, string(log))
+		require.Empty(t, report.Admission.Blockers)
+	default:
+		t.Fatalf("unexpected full-matrix verdict %q", report.Admission.Status)
 	}
-	if len(expected) > 0 {
-		require.Error(t, err, string(b))
-	} else {
-		require.NoError(t, err, string(b))
-	}
-	require.Equal(t, coverageSchemaVersion, report.SchemaVersion)
-	require.Equal(t, coverageMatrix{
-		Cases: len(cases), Slots: len(cases) * 4, AdmissionCases: 18, AdmissionSlots: 72, CapabilitySlots: (len(cases) - 18) * 4,
-	}, report.Matrix)
+	require.Equal(t, 84, report.Matrix.AdmissionSlots)
 	require.Len(t, report.Cases, report.Matrix.Slots)
-	blockers := map[string]string{}
+	require.Len(t, report.Admission.Blockers, report.Matrix.AdmissionAssertions-report.Admission.AssertionsPassed)
+	blockers := map[[4]string]bool{}
 	for _, blocker := range report.Admission.Blockers {
-		key := blocker.Provider + "/" + blocker.CaseID
+		key := [4]string{blocker.Provider, blocker.Case, blocker.Variant, blocker.Assertion}
 		require.NotContains(t, blockers, key)
-		blockers[key] = blocker.Status
+		blockers[key] = true
 		require.NotEmpty(t, blocker.Reason, key)
-		require.Contains(t, string(b), blocker.Error())
 	}
-	require.Equal(t, expected, blockers, string(b))
-	require.Equal(t, report.Matrix.AdmissionSlots-len(expected), report.Admission.Passed)
+
 	for _, row := range report.Cases {
-		require.Empty(t, row.CleanupError, "%s/%s", row.Provider, row.CaseID)
+		require.Empty(t, row.CleanupError, "%s/%s", row.Provider, row.BehaviorRef)
 		if row.MaterialStatus == materialStatusUnavailable {
 			require.Equal(t, "unverified", row.SimulationStatus)
 			require.False(t, row.CoverageEligible)
 			require.NotEmpty(t, row.MissingReason)
 		}
-		for _, policy := range []string{"preserve", "suppress"} {
-			require.NoDirExists(t, filepath.Join(output, row.Provider+"-"+row.CaseID, policy, "session"))
+		if row.Artifact != "" {
+			for _, policy := range []string{"preserve", "suppress"} {
+				require.NoDirExists(t, filepath.Join(output, row.Artifact, policy, "session", "root"))
+			}
 		}
 	}
-	require.Equal(t, report.Matrix.Slots, report.Counts["passed"]+report.Counts["failed"]+report.Counts["unverified"])
-	for _, key := range []string{
-		"codex/SDK-CASE-012", "codex/SDK-CASE-037", "codex/SDK-CASE-038",
-		"codex/SDK-CASE-039", "codex/SDK-CASE-040", "codex/SDK-CASE-041",
-		"claude/SDK-CASE-037", "claude/SDK-CASE-038",
-	} {
+	for _, key := range []string{"codex/SDK-CASE-046", "codex/SDK-CASE-047"} {
 		row := coverageRowByKey(t, report, key)
-		require.Equal(t, "passed", row.SimulationStatus, "%s: %s", key, row.Error)
-		require.Equal(t, materialStatusAvailable, row.MaterialStatus, key)
-		require.Equal(t, "official", row.Source.Provenance, key)
-		require.Equal(t, "official", row.Material.Provenance, key)
-		require.True(t, row.CoverageEligible, key)
+		require.Equal(t, "passed", row.Status, "%s: %s", key, row.blockerReason())
+		require.Len(t, row.Assertions, 3)
 	}
+
+	duplicate := report
+	duplicate.Cases = slices.Clone(report.Cases)
+	duplicate.Cases[1] = duplicate.Cases[0]
+	duplicate.Admission.Status = "passed"
+	path := filepath.Join(t.TempDir(), "repeated-row.json")
+	require.NoError(t, writeJSON(path, duplicate))
+	repeated, reportErr := readCoverageReport(path, contract, slots)
+	require.NoError(t, reportErr)
+	require.Equal(t, "unverified", repeated.Admission.Status)
 }
 
 func TestGateSyntheticRecordingLeavesCoverageUnverified(t *testing.T) {
@@ -298,7 +376,9 @@ func TestGateSyntheticRecordingLeavesCoverageUnverified(t *testing.T) {
 	require.NoError(t, readJSON(filepath.Join(output, "coverage.json"), &report))
 	require.Len(t, report.Cases, report.Matrix.Slots)
 	require.Equal(t, map[string]int{"passed": 1, "unverified": report.Matrix.Slots - 1}, report.Counts)
-	require.Len(t, report.Admission.Blockers, 72)
+	require.Equal(t, scopeExternalRecording, report.Scope)
+	require.Equal(t, "unverified", report.Admission.Status)
+	require.Len(t, report.Admission.Blockers, report.Matrix.AdmissionAssertions)
 	require.NotNil(t, report.Selection)
 	require.Equal(t, "synthetic", report.Selection.Provenance)
 
@@ -325,13 +405,14 @@ func TestClaudeRemoteWithoutCurrentMaterialIsUnavailable(t *testing.T) {
 		"--output", output, "--driver", driverBinary)
 	b, err := cmd.CombinedOutput()
 	require.Error(t, err, string(b))
-	require.Contains(t, string(b), "fixture has no current recording")
+	require.Contains(t, string(b), "official case binding is unsupported")
 
 	var result summary
 	require.NoError(t, readJSON(filepath.Join(output, "summary.json"), &result))
 	require.Len(t, result.Runs, 1)
 	run := result.Runs[0]
 	require.Equal(t, materialStatusUnavailable, run.MaterialStatus)
+	require.Equal(t, "unverified", run.BehaviorStatus)
 	require.Empty(t, run.MaterialError)
 	require.Empty(t, run.CleanupError)
 }

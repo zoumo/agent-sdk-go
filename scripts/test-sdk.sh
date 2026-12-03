@@ -127,7 +127,8 @@ simulation_system=(./tests/simulation
 )
 simulation_components=(./tests/simulation
   TestAdmissionMatrixMatchesSharedPolicy TestCoverageSeparatesAdmissionAndCapabilityResults
-  TestCoverageRequiresExactBuiltinMaterialIdentity
+  TestCoverageRequiresExactBuiltinMaterialIdentity TestReadHistoricalCoveragePreservesResultsWithoutQualifyingRelease
+  TestProviderAssertionSidecarSelectsExactBehavior
 )
 simulation_exceptions=("${simulation_system[@]}" "$simulation_gate" "${simulation_components[@]:1}")
 

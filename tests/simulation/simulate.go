@@ -36,6 +36,7 @@ type options struct {
 	Jobs                                               int
 	Timeout                                            time.Duration
 	Gate                                               bool
+	SDK                                                sdkBuildIdentity
 }
 
 func execute(ctx context.Context, o options) error {
@@ -49,9 +50,15 @@ func execute(ctx context.Context, o options) error {
 	if err != nil {
 		return err
 	}
-	if o.Gate {
-		return gate(ctx, tool, o)
+	snapshot, err := replay.BehaviorCatalog()
+	if err != nil {
+		return err
 	}
+	o.SDK = sdkIdentity(o.Driver)
+	if o.Gate {
+		return gate(ctx, tool, o, snapshot)
+	}
+	scope := scopeSingleCase
 	var source sourceSelection
 	if o.Recording != "" {
 		if !filepath.IsAbs(o.Recording) {
@@ -60,13 +67,14 @@ func execute(ctx context.Context, o options) error {
 		if o.Variant != "" {
 			return errors.New("a case variant cannot qualify a recording path")
 		}
+		scope = scopeExternalRecording
 		source = sourceSelection{Recording: o.Recording}
 	} else {
-		selected, err := replay.ResolveBehavior(o.Provider, o.Case, o.Variant)
+		selected, err := snapshot.Resolve(o.Provider, o.Case, o.Variant)
 		if err != nil {
 			return err
 		}
 		source = sourceSelection{Provider: selected.Provider, Case: selected.LegacyCase, Behavior: &selected}
 	}
-	return simulate(ctx, tool, o, source)
+	return simulate(ctx, tool, o, source, newReportContract(snapshot, tool.ModuleRevision, scope))
 }

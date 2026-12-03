@@ -54,7 +54,7 @@ func antigravityCommandTurn(ctx context.Context, w antigravityWorkflow, decision
 				return errors.New("antigravity: permission does not refer to the pending command")
 			}
 			request = payload.Interaction
-			optionID, err = answerAntigravityCommand(ctx, w.session, payload, decision)
+			optionID, err = answerAntigravityPermission(ctx, w.session, payload, decision)
 			if err != nil {
 				return err
 			}
@@ -112,7 +112,7 @@ func antigravityCommandTurn(ctx context.Context, w antigravityWorkflow, decision
 	}
 }
 
-func answerAntigravityCommand(ctx context.Context, session agent.Session, payload agent.InteractionRequestedPayload, decision agent.PermissionOptionKind) (string, error) {
+func answerAntigravityPermission(ctx context.Context, session agent.Session, payload agent.InteractionRequestedPayload, decision agent.PermissionOptionKind) (string, error) {
 	for _, option := range payload.Request.Options {
 		if option.Kind != decision || option.Scope != agent.PermissionScopeOnce {
 			continue
@@ -126,9 +126,9 @@ func answerAntigravityCommand(ctx context.Context, session agent.Session, payloa
 		if receipt.Acceptance.Sent != nil && *receipt.Acceptance.Sent {
 			return option.OptionID, nil
 		}
-		return "", errors.New("antigravity: command permission answer was not sent")
+		return "", errors.New("antigravity: permission answer was not sent")
 	}
-	return "", errors.New("antigravity: command permission request omitted the expected once option")
+	return "", errors.New("antigravity: permission request omitted the expected once option")
 }
 
 func checkAntigravityCommandResult(result agent.ToolResultPayload, decision agent.PermissionOptionKind, marker string) error {

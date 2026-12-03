@@ -91,7 +91,7 @@ func antigravityConfigTurns(
 				return err
 			}
 		}
-		if err := antigravityTurn(ctx, session, stream, out, plan.CaseID, plan.Project, plan.Prompts[i], expected, antigravityContentAndForms{}, onProgress); err != nil {
+		if err := antigravityTurn(ctx, session, stream, out, plan.CaseID, plan.Project, plan.Prompts[i], expected, antigravityContentAndForms{}, onProgress, root); err != nil {
 			return err
 		}
 	}

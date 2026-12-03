@@ -206,7 +206,7 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 		if caseID == "SDK-CASE-030" && index != 0 {
 			caseID = ""
 		}
-		if err := antigravityTurn(ctx, session, stream, out, caseID, plan.Project, plan.Prompts[index], expected, plan.Scenario, nil); err != nil {
+		if err := antigravityTurn(ctx, session, stream, out, caseID, plan.Project, plan.Prompts[index], expected, plan.Scenario, nil, root); err != nil {
 			return err
 		}
 		if err := observeAntigravityTurn(out, caseID, index); err != nil {
@@ -300,7 +300,7 @@ func startAntigravityTurn(ctx context.Context, session agent.Session, input agen
 
 func antigravityTurn(
 	ctx context.Context, session agent.Session, stream agent.EventStream, out io.Writer, caseID, project, prompt, expected string,
-	scenario antigravityContentAndForms, onProgress func() error,
+	scenario antigravityContentAndForms, onProgress func() error, root string,
 ) error {
 	input := antigravityInput(prompt)
 	input.Content = append(input.Content, scenario.Parameters.Attachments...)
@@ -350,7 +350,11 @@ func antigravityTurn(
 			if answered {
 				return errors.New("antigravity: requested another interaction")
 			}
-			if err := answerAntigravity(ctx, session, caseID, payload, scenario.Answers.Form); err != nil {
+			if fileApproval != nil {
+				if err := fileApproval.answer(ctx, session, payload); err != nil {
+					return err
+				}
+			} else if err := answerAntigravity(ctx, session, caseID, payload, scenario.Answers.Form); err != nil {
 				return err
 			}
 			answered = true
@@ -407,7 +411,7 @@ func antigravityTurn(
 					return errors.New("antigravity: form was not answered")
 				}
 			}
-			if err := fileApproval.complete(); err != nil {
+			if err := fileApproval.complete(root, out); err != nil {
 				return err
 			}
 			return json.NewEncoder(out).Encode(map[string]any{

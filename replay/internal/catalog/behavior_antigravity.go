@@ -1,13 +1,14 @@
 package catalog
 
-// These Antigravity drivers replay the whole two-phase flow for each selected
-// successor. The exact binding is still required. Each run produces separate
-// observations for the selected phase before its result can qualify.
-func antigravityCompleteSplit(selected BehaviorSelection) bool {
+// These Antigravity drivers verify the full historical flow. Each selected
+// behavior still needs independent observations from a complete execution.
+func antigravityCompleteHistoricalFlow(selected BehaviorSelection) bool {
 	if selected.Provider != "antigravity" {
 		return false
 	}
 	switch selected.LegacyCase {
+	case "SDK-CASE-005":
+		return selected.Case == "conversation.append-during-execution"
 	case "SDK-CASE-027":
 		return selected.Case == "config.select-effort-at-open" || selected.Case == "config.switch-effort-between-turns"
 	case "SDK-CASE-031":

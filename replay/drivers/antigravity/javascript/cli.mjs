@@ -193,6 +193,8 @@ async function flow(plan, runtime, report) {
         check(typeof instructions?.open === 'string' && instructions.open &&
             typeof instructions.resume === 'string' && instructions.resume && instructions.open !== instructions.resume,
             'expected distinct Open and Resume instructions');
+        check(!first.includes('CEDAR_OPEN_045') && !followup.includes('CEDAR_OPEN_045')
+            && !followup.includes('WILLOW_RESUME_045'), 'prompt discloses a system instruction marker');
     }
     const servers = plan.caseId === 'SDK-CASE-040'
         ? [{ name: 'fixture', command: 'node', args: [join(cwd, 'approval-fixture.mjs')], env: [] }]
@@ -225,6 +227,7 @@ async function flow(plan, runtime, report) {
             break;
         case 'SDK-CASE-045':
             expect(await peer.prompt(id, first), 'end_turn', 'CEDAR_OPEN_045');
+            report.openInstruction = { sessionId: id, instruction: instructions.open, turn: 0 };
             break;
         case 'SDK-CASE-001':
             expect(await peer.prompt(id, first), 'end_turn', 'Ready');
@@ -289,6 +292,7 @@ async function flow(plan, runtime, report) {
             const turn = await peer.prompt(id, first, { cancel: true });
             expect(turn, 'cancelled');
             check(turn.cancelled && turn.text !== '' && !turn.text.includes('20.'), 'prompt was not cancelled before completion');
+            report.interrupt = { progress: turn.text, stopReason: turn.stopReason, turn: 0 };
             expect(await peer.prompt(id, followup), 'end_turn', 'AFTER_CANCEL_OK');
             break;
         }
@@ -307,9 +311,11 @@ async function flow(plan, runtime, report) {
         report.mainHistory = await readMainHistory(runtime, sessionId, plan.prompts, ['quartz', 'indigo']);
     } else if (plan.caseId === 'SDK-CASE-044' || plan.caseId === 'SDK-CASE-045') {
         const expected = plan.caseId === 'SDK-CASE-044' ? 'marble-river-617' : 'WILLOW_RESUME_045';
+        check(!followup.includes(expected), 'resume prompt discloses the expected marker');
         await withSession(runtime, runtime.peer.probe, plan.model, sessionId, async (peer, id) => {
             expect(await peer.prompt(id, followup), 'end_turn', expected);
             report.resumedSessionId = id;
+            if (instructions) report.resumeInstruction = { sessionId: id, instruction: instructions.resume, turn: 1 };
         }, { systemPrompt: instructions?.resume });
     }
 }

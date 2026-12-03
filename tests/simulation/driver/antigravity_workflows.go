@@ -205,7 +205,7 @@ func fileToolText(output *any) string {
 }
 
 func antigravityCloseSession(ctx context.Context, w antigravityWorkflow) error {
-	if err := antigravityTurn(ctx, w.session, w.stream, w.out, "", w.project, w.prompts[0], "Ready", antigravityContentAndForms{}, nil); err != nil {
+	if err := antigravityTurn(ctx, w.session, w.stream, w.out, "", w.project, w.prompts[0], "Ready", antigravityContentAndForms{}, nil, w.root); err != nil {
 		return err
 	}
 	if _, err := w.client.CloseSession(ctx, w.session.ID()); err != nil {

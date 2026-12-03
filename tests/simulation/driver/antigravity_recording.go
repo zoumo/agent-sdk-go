@@ -115,7 +115,7 @@ func assertAntigravityFileDiff(root, toolCallID, filePath, contents string) erro
 			return err
 		}
 		for _, block := range blocks {
-			if block.Type == "diff" && block.Path == filePath && block.NewText == contents {
+			if block.Type == "diff" && antigravityPathMatches(block.Path, filePath) && block.NewText == contents {
 				found = true
 			}
 		}

@@ -1,0 +1,19 @@
+replay/data/builtin/manifest.json
+  s_8b9c9e1e37fa34::t_ddd3d5fc1fdf06 3,5,24,217,220-221,230,4993-4994,4996-5002,5004,5006,5019,5027-5033,5044-5045,5052,5076-5077,5080,5089
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "065267a7ffba633daaf42f793fbe9f0bc84a5903",
+  "prompts": {},
+  "sessions": {
+    "s_8b9c9e1e37fa34": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23b55-3113-7561-a082-deb4cf9ec640",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

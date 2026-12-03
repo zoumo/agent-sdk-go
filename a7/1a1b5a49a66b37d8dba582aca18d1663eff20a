@@ -1,0 +1,73 @@
+replay/README.md
+  s_4476eb827e8628::t_255bde08536979 50-58
+replay/behavior.go
+  s_4476eb827e8628::t_2c97bec4249921 23-25,46,48-69
+replay/behavior_selection_test.go
+  s_4476eb827e8628::t_b8ef741d952922 1-79
+replay/internal/application/application.go
+  s_4476eb827e8628::t_ad911c33398fa3 54-55,105-106
+replay/internal/catalog/behavior.go
+  s_4476eb827e8628::t_85f8112db58ca3 76-80,91
+replay/internal/catalog/behavior_evidence.go
+  s_4476eb827e8628::t_bc40310525f9df 1-59
+replay/internal/catalog/behavior_plan.go
+  s_4476eb827e8628::t_809f6e6d406f48 1-63
+replay/internal/catalog/behavior_selection.go
+  s_4476eb827e8628::t_0419f2496658e1 1-140
+replay/internal/catalog/behavior_selection_test.go
+  s_4476eb827e8628::t_8db546acf4d030 1-49
+replay/internal/command/command.go
+  s_4476eb827e8628::t_e3cd9f3920647f 7,17,57,98-119,129-130
+replay/internal/lifecycle/artifact.go
+  s_4476eb827e8628::t_8787b66875673b 10,68-79
+replay/internal/lifecycle/behavior.go
+  s_4476eb827e8628::t_c00b8f65906519 1-68
+replay/internal/lifecycle/descriptor.go
+  s_4476eb827e8628::t_fe4058b6a48392 15,21,203-209,832-836,934
+replay/internal/lifecycle/material.go
+  s_4476eb827e8628::t_67edba3048f9fa 43-47,65-76
+replay/internal/lifecycle/prepare.go
+  s_4476eb827e8628::t_f5597a35503df0 6,187-198
+replay/internal/lifecycle/source.go
+  s_4476eb827e8628::t_329f2945d22ab1 45-46,72,80-82,86-87,123-130,133,138,142-145,149,155,160-162,173-174
+replay/internal/official/behavior.go
+  s_4476eb827e8628::t_2365cc23e4cb10 1-68
+replay/internal/official/record.go
+  s_4476eb827e8628::t_33073899d45944 98-100
+replay/internal/official/verify.go
+  s_4476eb827e8628::t_fa2e1bcf4c381f 78,82-87,112-119,234-241,259-261
+replay/library.go
+  s_4476eb827e8628::t_6f7399ca1d1f7e 101-107,275,365-366,651
+scripts/test-sdk.sh
+  s_4476eb827e8628::t_a2edfe3afafd6d 49
+tests/simulation/README.md
+  s_4476eb827e8628::t_7604133b9bc1ff 35,37-38,45-50
+tests/simulation/behavior.go
+  s_4476eb827e8628::t_e02dbb4fa0f7c2 1-113
+tests/simulation/gate_test.go
+  s_4476eb827e8628::t_2ee3d7b0035c72 20-21,37
+tests/simulation/process_test.go
+  s_4476eb827e8628::t_f357e0593a7f77 118
+tests/simulation/run.go
+  s_4476eb827e8628::t_02df547d6446e9 19,39-41,155-165,168-172,337
+tests/simulation/session.go
+  s_4476eb827e8628::t_e1635bad3e8154 41-47,76,106-110,192,322-324
+tests/simulation/simulate.go
+  s_4476eb827e8628::t_87a33ce2a9ee67 13-14,35-38,55,60-62,64-69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a71a1b5a49a66b37d8dba582aca18d1663eff20a",
+  "prompts": {},
+  "sessions": {
+    "s_4476eb827e8628": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23b38-c71d-7142-9c0e-929d16cdf7b3",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

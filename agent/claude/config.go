@@ -56,3 +56,12 @@ func cloneConfig(config Config) Config {
 	}
 	return cloned
 }
+
+// Keep the native client's implicit forwarding default when adding fields to
+// an attachment with no Core initialize options.
+func initializeOptionsForAttachment(options *claudetypes.InitializeOptions) claudetypes.InitializeOptions {
+	if options == nil {
+		return claudetypes.InitializeOptions{ForwardSubagentText: new(true)}
+	}
+	return *options
+}

@@ -16,7 +16,7 @@ tags: [replay, fixture, testing]
 1. 选择内置 case 或已有 recording。两个命令都准备后续步骤使用的 `/reports/replay-fixture`，运行其中一个。
 
 	```sh
-	agent-replay prepare --agent codex --case SDK-CASE-001 \
+	agent-replay prepare --agent codex --case 'tools.call-external-mcp[stdio]' \
 		--fixture-dir /reports/replay-fixture
 	```
 
@@ -25,7 +25,9 @@ tags: [replay, fixture, testing]
 		--fixture-dir /reports/replay-fixture
 	```
 
-2. 确认 `prepare` 成功。Replay 复制并校验材料，随后将材料选为 current recording。选择内置 case 时，先核对其材料状态。[固定索引](../data/index.json)
+	旧 ID 只有一个后继时可以继续使用，例如 `--case SDK-CASE-001`。有多个后继时，用 `agent-replay catalog --query SDK-CASE-045 --agent codex` 查找各自的语义键。回放原冻结材料时，将原录制目录传给 `--recording`。
+
+2. 确认 `prepare` 成功。Replay 复制并校验材料，随后将材料选为 current recording。用 `agent-replay resolve` 查看内置执行项绑定的材料。[查看选择器用法](../README.md#查找行为与材料)
 
 ## SDK 宿主环境
 

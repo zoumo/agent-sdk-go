@@ -147,7 +147,7 @@ func TestAntigravityOfficialReplay(t *testing.T) {
 
 	for _, caseID := range []string{
 		"SDK-CASE-001", "SDK-CASE-005", "SDK-CASE-007", "SDK-CASE-010", "SDK-CASE-011",
-		"SDK-CASE-013", "SDK-CASE-030", "SDK-CASE-031", "SDK-CASE-039",
+		"SDK-CASE-013", "SDK-CASE-030", "session.close-and-release", "session.stop-core", "SDK-CASE-039",
 	} {
 		t.Run(caseID, func(t *testing.T) {
 			_, drivers, env := isolatedCommands(t, t.TempDir(), "antigravity")

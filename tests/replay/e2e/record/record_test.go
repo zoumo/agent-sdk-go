@@ -549,8 +549,8 @@ func TestRecordHelpAndSelectionErrors(t *testing.T) {
 		args    []string
 		message string
 	}{
-		{"provider", []string{"prepare", "--agent", "other", "--case", "SDK-CASE-001", "--fixture-dir", filepath.Join(t.TempDir(), "fixture")}, "unsupported agent type"},
-		{"missing-case", []string{"prepare", "--agent", "codex", "--case", "SDK-CASE-999", "--fixture-dir", filepath.Join(t.TempDir(), "fixture")}, "absent from shared materials"},
+		{"provider", []string{"prepare", "--agent", "other", "--case", "SDK-CASE-001", "--fixture-dir", filepath.Join(t.TempDir(), "fixture")}, "has no binding for provider"},
+		{"missing-case", []string{"prepare", "--agent", "codex", "--case", "SDK-CASE-999", "--fixture-dir", filepath.Join(t.TempDir(), "fixture")}, "unknown behavior or legacy case"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			cmd := exec.CommandContext(t.Context(), os.Getenv("AGENT_REPLAY_BIN"), test.args...)

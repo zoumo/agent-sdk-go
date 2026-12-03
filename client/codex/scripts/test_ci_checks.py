@@ -496,6 +496,8 @@ class OfflineScheduling(unittest.TestCase):
         component_names = {
             "TestAdmissionMatrixMatchesSharedPolicy", "TestCoverageSeparatesAdmissionAndCapabilityResults",
             "TestCoverageRequiresExactBuiltinMaterialIdentity",
+            "TestReadHistoricalCoveragePreservesResultsWithoutQualifyingRelease",
+            "TestProviderAssertionSidecarSelectsExactBehavior",
         }
         system_names = {
             "TestSimulationCase", "TestAdoptedMaterialsRunCurrentSDKAndRetainFailures",

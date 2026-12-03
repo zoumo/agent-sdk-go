@@ -22,6 +22,9 @@ import (
 
 func TestAdmissionMainHistoryUsesOrderedNativeRows(t *testing.T) {
 	const id = "a5771914-2782-4b7d-b434-5891a29c1d63"
+	// Claude's public local-history query rejects truncated project keys.
+	// Set TMPDIR before the first TempDir call allocates the shared test directory.
+	t.Setenv("TMPDIR", "/tmp")
 	root := t.TempDir()
 	prompts := []string{"Reply with quartz.", "Reply with indigo."}
 	replies := []string{"quartz", "indigo"}
@@ -40,9 +43,6 @@ func TestAdmissionMainHistoryUsesOrderedNativeRows(t *testing.T) {
 	raw := filepath.Join(root, "raw")
 	require.NoError(t, os.Mkdir(raw, 0o700))
 	writeAdmissionCapture(t, raw, capture, []string{"--verbose"})
-	// Claude's public local-history query rejects truncated project keys.
-	// Mirror the fixed-material gate's short workspace for this fixture.
-	t.Setenv("TMPDIR", "/tmp")
 	session, err := mocktest.Prepare(t.TempDir(), "claude", []byte(capture), mocktest.Options{})
 	require.NoError(t, err)
 	t.Cleanup(func() { verifyMockSession(t, session, "passed") })

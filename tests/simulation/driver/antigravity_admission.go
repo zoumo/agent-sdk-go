@@ -34,6 +34,22 @@ func assertAntigravityCoreStop(ctx context.Context, core agent.Core, opts agent.
 	return nil
 }
 
+type antigravityHistoryReplayInput struct {
+	io.WriteCloser
+	consumed, done, canceled <-chan struct{}
+}
+
+func (input antigravityHistoryReplayInput) Close() error {
+	// Attach closes input before output. Keep both pipes open until strict
+	// replay sends any notifications recorded after the load response.
+	select {
+	case <-input.consumed:
+	case <-input.done:
+	case <-input.canceled:
+	}
+	return input.WriteCloser.Close()
+}
+
 func finishAntigravityHistory(ctx context.Context, run *mocktest.Run, cause error) error {
 	if run == nil {
 		return errors.Join(cause, errors.New("antigravity: history probe did not start"))

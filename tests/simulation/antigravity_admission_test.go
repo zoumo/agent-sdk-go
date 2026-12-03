@@ -50,6 +50,9 @@ func TestAntigravityAdmissionStrictReplayWithSyntheticPeers(t *testing.T) {
 				probe.update("user_message_chunk", acpObject{"content": acpObject{"type": "text", "text": inputs[1]}})
 				probe.update("agent_message_chunk", acpObject{"content": acpObject{"type": "text", "text": "indigo"}})
 				probe.reply(id, acpObject{})
+				// ACP can send usage after the load response has completed the history read.
+				probe.update("usage_update", acpObject{"used": 1, "size": 1024})
+				probe.frames[len(probe.frames)-1]["delayMs"] = 100
 			case "SDK-CASE-044":
 				main.open(false, "", nil)
 				main.prompt(inputs[0], "Ready.", nil)

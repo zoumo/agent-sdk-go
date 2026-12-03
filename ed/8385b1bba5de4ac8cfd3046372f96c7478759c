@@ -1,0 +1,23 @@
+docs/testing.md
+  s_4a1a2545a1c552::t_299a4996462181 59-60,87-109
+mise.toml
+  s_4a1a2545a1c552::t_299a4996462181 48-52,75,93
+scripts/replay/with-build-checkout.sh
+  s_4a1a2545a1c552::t_299a4996462181 6,27-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ed8385b1bba5de4ac8cfd3046372f96c7478759c",
+  "prompts": {},
+  "sessions": {
+    "s_4a1a2545a1c552": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23c31-e08e-72c2-937d-f40fdd648f50",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

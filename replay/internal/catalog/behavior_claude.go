@@ -16,9 +16,11 @@ func reuseClaudeBaseline(selected BehaviorSelection, frozen *BehaviorIdentity, d
 	if frozen != nil {
 		// The adopted switch capture proves both setup and subsequent change.
 		// Admit only the exact sibling identity, backed by the same descriptor.
-		sibling := selected.BehaviorIdentity
-		sibling.Case = "config.switch-effort-between-turns"
-		return selected.Case == "config.select-effort-at-open" && *frozen == sibling
+		if selected.Case != "config.select-effort-at-open" {
+			return false
+		}
+		selected.Case = "config.switch-effort-between-turns"
+		return selected.MatchesRecordedBehavior(*frozen)
 	}
 	switch selected.Case {
 	case "conversation.append-during-execution",

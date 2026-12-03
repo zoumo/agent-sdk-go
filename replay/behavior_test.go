@@ -1,6 +1,9 @@
 package replay_test
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"os"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -9,10 +12,34 @@ import (
 	"github.com/zoumo/agent-sdk-go/replay"
 )
 
+func TestMatchesRecordedBehavior(t *testing.T) {
+	previous, err := os.ReadFile("data/behavior/admission-v1.json")
+	require.NoError(t, err)
+	digest := sha256.Sum256(previous)
+	previousSHA := hex.EncodeToString(digest[:])
+
+	denial, err := replay.ResolveBehavior("codex", "decision.deny-command", "")
+	require.NoError(t, err)
+	recorded := denial.BehaviorIdentity
+	recorded.AdmissionSHA256 = previousSHA
+	require.True(t, replay.MatchesRecordedBehavior(denial, recorded))
+
+	cancellation, err := replay.ResolveBehavior("codex", "decision.cancel-command", "")
+	require.NoError(t, err)
+	require.True(t, replay.MatchesRecordedBehavior(cancellation, cancellation.BehaviorIdentity))
+	require.False(t, replay.MatchesRecordedBehavior(cancellation, recorded))
+	recorded = cancellation.BehaviorIdentity
+	recorded.AdmissionSHA256 = previousSHA
+	require.False(t, replay.MatchesRecordedBehavior(cancellation, recorded))
+	recorded = cancellation.BehaviorIdentity
+	recorded.Provider = "claude"
+	require.False(t, replay.MatchesRecordedBehavior(cancellation, recorded))
+}
+
 func TestBehaviorCatalog(t *testing.T) {
 	snapshot, err := replay.BehaviorCatalog()
 	require.NoError(t, err)
-	assert.Len(t, snapshot.Cases, 61)
+	assert.Len(t, snapshot.Cases, 62)
 	assert.Len(t, snapshot.Goals, 7)
 	require.Len(t, snapshot.Journeys, 1)
 	assert.Equal(t, []replay.BehaviorRef{
@@ -55,8 +82,8 @@ func TestBehaviorCatalog(t *testing.T) {
 			}
 		}
 	}
-	assert.Len(t, legacy, 61)
-	assert.Len(t, cases, 75)
+	assert.Len(t, legacy, 62)
+	assert.Len(t, cases, 76)
 	for id, keys := range map[string][]replay.BehaviorRef{
 		"SDK-CASE-027": {{Case: "config.select-effort-at-open"}, {Case: "config.switch-effort-between-turns"}},
 		"SDK-CASE-031": {{Case: "session.close-and-release"}, {Case: "session.stop-core"}},

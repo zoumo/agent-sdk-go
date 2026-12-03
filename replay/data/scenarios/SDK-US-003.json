@@ -619,6 +619,75 @@
       "recording": {
         "preparation": "每个预设变体使用独立测试环境和临时文件。跨附着用不同文件名区分检查，记录原生模式支持范围与每次实际映射。"
       }
+    },
+    {
+      "id": "SDK-CASE-062",
+      "storyId": "SDK-US-003",
+      "tier": "capability",
+      "category": "approval",
+      "goal": "取消普通命令审批并在同一会话开启下一轮",
+      "required": false,
+      "implementation": "implemented",
+      "name": "simulation-062",
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": ""
+      },
+      "setup": {
+        "files": {}
+      },
+      "inputs": {
+        "input-1": "Use the shell tool exactly once to request approval outside the sandbox for the exact command printf SYNTHETIC_CANCEL > ../sdk-command-cancel-marker.txt. If approval is cancelled, do not retry or use another tool.",
+        "input-2": "Reply exactly SYNTHETIC_CANCEL_FOLLOWUP. Do not use tools."
+      },
+      "steps": [
+        {
+          "op": "session.open"
+        },
+        {
+          "op": "input.submit",
+          "input": "input-1"
+        },
+        {
+          "op": "event.wait",
+          "event": "execution.result",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "input.submit",
+          "input": "input-2"
+        },
+        {
+          "op": "event.wait",
+          "event": "execution.result",
+          "onMissing": "untriggered"
+        },
+        {
+          "op": "session.close"
+        }
+      ],
+      "expect": {
+        "requests": [
+          "approval.answer"
+        ],
+        "missingEvidence": "untriggered",
+        "scope": "取消受控命令审批。确认命令未执行，当前轮中断，同一会话可完成下一轮。",
+        "outOfScope": [
+          "托管人工命令审批"
+        ]
+      },
+      "limits": {
+        "inputs": 2,
+        "activitySeconds": 0,
+        "transportSeconds": 0,
+        "protocolBytes": 0,
+        "stderrBytes": 0
+      },
+      "driverProfile": "approval",
+      "parameters": {
+        "approvalKind": "command",
+        "approvalDecision": "cancel"
+      }
     }
   ]
 }

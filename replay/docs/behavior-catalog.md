@@ -2,8 +2,8 @@
 
 <!-- 由 agent-replay catalog 生成。 -->
 
-- 合同版本 `1.0.0`，目录 SHA-256 `8f2d596922e651b28775d0083d345717f9d9f77780f4a848a300863a0f940736`
-- [发布准入清单](../data/behavior/admission-v1.json) `1.0.0`，SHA-256 `65c66cd1fa5eb85a075d78354f00e7b870c3cb35b1f759d8f52122d3f1d1057e`
+- 合同版本 `1.0.0`，目录 SHA-256 `fb568866d7539a99ac7b7eaeaced75d775d300db54f50b3651d2f237d41db393`
+- [发布准入清单](../data/behavior/admission-v1.1.json) `1.1.0`，SHA-256 `8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3`
 
 查阅 [provider 覆盖视图和仿真报告](../README.md#查找行为与材料)。
 
@@ -61,7 +61,8 @@
 | 拒绝文件写入审批并观察后续结果 | `decision.deny-file-write` | 默认 | 准入 | [断言](#case-decision.deny-file-write) |
 | 批准文件写入审批并观察后续结果 | `decision.allow-file-write` | 默认 | 准入 | [断言](#case-decision.allow-file-write) |
 | 批准命令审批并观察后续结果 | `decision.allow-command` | 默认 | 准入 | [断言](#case-decision.allow-command) |
-| 拒绝命令审批并观察后续结果 | `decision.deny-command` | 默认 | 准入 | [断言](#case-decision.deny-command) |
+| 拒绝命令审批并观察后续结果 | `decision.deny-command` | 默认 | 准入（antigravity、claude、pi） | [断言](#case-decision.deny-command) |
+| 取消命令审批并开启下一轮 | `decision.cancel-command` | 默认 | 准入（codex） | [断言](#case-decision.cancel-command) |
 | 持有审批期间观察事件与控制回执 | `decision.hold-approval` | 默认 | 能力 | [断言](#case-decision.hold-approval) |
 | 回答原生提问并继续任务 | `decision.answer-question` | `single-choice` | 能力 | [断言](#case-decision.answer-question--single-choice) |
 | 回答原生提问并继续任务 | `decision.answer-question` | `free-text` | 能力 | [断言](#case-decision.answer-question--free-text) |
@@ -158,7 +159,8 @@
 | `decision.deny-file-write` | antigravity、claude、codex、pi | [断言](#case-decision.deny-file-write) |
 | `decision.allow-file-write` | antigravity、claude、codex、pi | [断言](#case-decision.allow-file-write) |
 | `decision.allow-command` | antigravity、claude、codex、pi | [断言](#case-decision.allow-command) |
-| `decision.deny-command` | antigravity、claude、codex、pi | [断言](#case-decision.deny-command) |
+| `decision.deny-command` | antigravity、claude、pi | [断言](#case-decision.deny-command) |
+| `decision.cancel-command` | codex | [断言](#case-decision.cancel-command) |
 | `config.select-model-at-open` | antigravity、claude、codex、pi | [断言](#case-config.select-model-at-open) |
 | `config.switch-model-before-input` | antigravity、claude、codex、pi | [断言](#case-config.switch-model-before-input) |
 | `config.switch-model-between-turns` | antigravity、claude、codex、pi | [断言](#case-config.switch-model-between-turns) |
@@ -473,6 +475,30 @@
 - `deny`。原生拒绝决定关联同一请求。
 - `outcome`。拒绝后受控命令未成功执行，公开流交付关联的拒绝后终态。
 - `request`。收到命令和工作目录匹配的实际审批，保留原始请求身份。
+
+<a id="case-decision.cancel-command"></a>
+
+### `decision.cancel-command`
+
+取消命令审批并开启下一轮。历史来源 `SDK-CASE-062`。
+
+**前置条件**
+
+启用普通命令的人工审批并准备独立文件标记。
+
+**公开入口**
+
+`agent.Session.StartOrSteer`、`agent.Session.Events`、`agent.Session.Answer`
+
+1. 提交一次受控命令并观察审批。
+2. 通过原请求选择取消。
+3. 检查标记和原轮终态。
+4. 在同一会话提交新输入并核对结果。
+
+- `cancel`。公开取消对应同一原生请求及其解析回执。
+- `next-turn`。同一会话的新轮使用独立输入成功完成。
+- `outcome`。关联命令未执行且没有副作用，当前原生轮中断。
+- `request`。收到与受控命令和工作目录匹配的普通审批，原请求明确提供取消。
 
 <a id="case-decision.hold-approval"></a>
 

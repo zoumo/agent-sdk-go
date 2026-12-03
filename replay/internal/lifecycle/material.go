@@ -84,7 +84,7 @@ func checkBehaviorCandidate(fixture *Fixture, plan tool.Object, descriptorSHA256
 	if err != nil {
 		return err
 	}
-	if selected.BehaviorIdentity != identity {
+	if !selected.MatchesRecordedBehavior(identity) {
 		return errors.New("fixture behavior belongs to a different contract or admission manifest")
 	}
 	return catalog.CheckBehaviorCandidate(data.Scenarios(), selected, plan, descriptorSHA256)

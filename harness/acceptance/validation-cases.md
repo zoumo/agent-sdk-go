@@ -22,7 +22,7 @@ User story 表达完整使用目标，使用 `SDK-US-NNN`；验证 case 表达�
 
 一个 story 的全部必需 case 在指定 agent type 和证据层完成后，才能声明故事验收。planned、unsupported、未触发、失败与缺证据分别报告；驱动已注册或其他 case 通过不能替代它们。目录不提供其他 ID 或录制兼容层。
 
-| Story ID | 完整用户目标 | 必需 case |
+| Story ID | 完整用户目标 | 现行录制要求中的必需 case |
 |---|---|---|
 | SDK-US-001 | 在长期会话中提交输入、追加输入并观察结果 | SDK-CASE-001、002、004、005、037 |
 | SDK-US-002 | 观察工具执行并处理应用工具调用 | SDK-CASE-006～SDK-CASE-007 |
@@ -33,7 +33,8 @@ User story 表达完整使用目标，使用 `SDK-US-NNN`；验证 case 表达�
 | SDK-US-007 | 中断执行并关闭会话或连接 | SDK-CASE-030～SDK-CASE-032 |
 | SDK-US-008 | 独立发现并读取已有会话及子 Agent 保存内容 | SDK-CASE-033～SDK-CASE-036 |
 
-每个 case 关联一个 story。各 provider 的绑定声明已纳入该 provider 的 case 输入、录制路径和可用状态。材料的验证和采用遵循 [Replay 验证与采用](../modules/replay/verification.md)。
+每个 case 关联一个 story。按 story ID 和 case ID 在 Replay 场景目录中查找 case 的层级与类型，参见[验证 case](#验证-case)。
+各 provider 的绑定声明包含该 provider 的 case 输入、录制路径和可用状态。材料的验证和采用遵循 [Replay 验证与采用](../modules/replay/verification.md)。
 
 <a id="stories-共同边界"></a>
 
@@ -48,18 +49,22 @@ User story 表达完整使用目标，使用 `SDK-US-NNN`；验证 case 表达�
 
 ## 验证 case
 
-以下 42 条完整流程分为 38 条必需能力与 4 条可选能力（003、025、026、038）。表中的 required 或 optional 是共同要求。括号标明特定 provider 的要求，例如 `required (claude optional)` 表示 Claude 的绑定将这项共同必需能力列为可选。
+Replay 场景目录 `replay/data/scenarios` 定义每个 case 的层级和类型。用目录内的 `index.json` 找到对应的 story 文件，再按 case ID 查找。
+`tier` 标记准入 case（`admission`）或能力 case（`capability`）。
+`category` 标记 case 验证的行为类型，有效值由同一目录的 `scenario.schema.json` 定义。
 
-Go SDK 的固定录制门禁单独按 provider 选择必需 case。Pi 的门禁覆盖首批已采用的官方录制，例如 038 在共同目录中可选，在 Pi 门禁中必需。Antigravity 门禁覆盖 001、010、011、013 和 030。必需 case 须使用合格录制，并通过 Go 公共接口业务断言、严格回放、完整消费和清理检查。可选 case 的业务缺口仍须报告，材料损坏或清理失败会阻断门禁。
+下表中的 `required` 和 `optional` 是现行共同录制要求。括号标明特定 provider 的要求，例如 `required (claude optional)` 表示 Claude 将该 case 列为可选。
 
-必需能力须有通过的业务证据；`planned`、`unsupported`、未触发或缺材料均不豁免。
+Go SDK 的固定录制门禁按各 provider 的矩阵选择必需 case。Pi 的门禁覆盖首批已采用的官方录制，例如 038 在共同目录中可选，在 Pi 门禁中必需。Antigravity 门禁覆盖 001、010、011、013 和 030。必需 case 须使用合格录制，并通过 Go 公共接口业务断言、严格回放、完整消费和清理检查。材料损坏或清理失败会阻断门禁。
+
+门禁必需项需要通过的业务证据。必需项处于 `planned`、`unsupported`、未触发或缺材料状态时，门禁失败。
 Codex 使用独立安装的 Rust driver 录制和验证，对等待审批的原 Thread 接收原生通知并核对控制回执。
 042 的 Codex 路径使用 Rust driver 回应 `mcpServer/elicitation/request`。Codex 与 Claude 均核对原请求 ID 和 MCP 工具结果。
-可选能力不阻断必需能力验收，但必须如实报告失败、未知和不支持；已有材料的来源与完整性校验不能省略。
+报告记录可选项的业务失败、未知和不支持状态。已有材料均须检查来源与完整性。
 
 录制目录中的“可执行”只表示驱动提供该路径，不表示已经录制、通过或每次必然触发。原生能力还受实际 CLI/SDK 版本影响。录制冻结版本、配置、原生数据及流程结果；回放只能断言捕获材料实际支持的行为。
 
-| Case ID | Story ID | 能力要求 | 完整流程 |
+| Case ID | Story ID | 现行录制要求 | 完整流程 |
 |---|---|---|---|
 | SDK-CASE-001 | SDK-US-001 | required | 连续提交文本输入并在结果后继续观察 |
 | SDK-CASE-002 | SDK-US-001 | required | 提交图片并读取结果 |

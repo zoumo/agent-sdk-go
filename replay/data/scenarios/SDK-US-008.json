@@ -2,6 +2,15 @@
   "version": 4,
   "id": "SDK-US-008",
   "goal": "独立发现并读取已有会话及子 Agent 保存内容",
+  "primaryCategory": "history",
+  "includes": [
+    "会话独立发现、元数据、主会话消息和已保存的子 Agent 内容",
+    "原生分页或切片、历史回放完成与实时事件交接"
+  ],
+  "excludes": [
+    "普通恢复后的新输入与结果",
+    "子 Agent 的实时执行和详细事件交付"
+  ],
   "cases": [
     {
       "id": "SDK-CASE-033",

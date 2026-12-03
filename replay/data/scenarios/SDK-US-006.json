@@ -2,6 +2,15 @@
   "version": 4,
   "id": "SDK-US-006",
   "goal": "设置模型与思考配置并观察生效情况",
+  "primaryCategory": "config",
+  "includes": [
+    "模型选择与切换、思考设置、追加系统指令和子 Agent 模型继承",
+    "进程与 Shell 环境、附加目录和单次请求追踪"
+  ],
+  "excludes": [
+    "权限预设与内置工具开关",
+    "输入内容及会话恢复后的对话延续"
+  ],
   "cases": [
     {
       "id": "SDK-CASE-021",

@@ -4,22 +4,22 @@
   "scope": "local technical candidates; public release not authorized",
   "indexSHA256": "8b617db9777763db27b44008139a6e583f9f030f4ecdb8e82a36bd55f3f077a4",
   "catalog": {
-    "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
-    "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
-    "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
-    "SDK-US-004.json": "8e48c3306b558415cad96c816cf3ebaf7e1f943fc1a424f15e71943825d28efa",
-    "SDK-US-005.json": "d14592f5c99f0b076eca2d55c44c337420efdd7c5207be47da89a5855e2eab0f",
-    "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
-    "SDK-US-007.json": "4d30ded94e73c471afa4fa84e70228617bc6704b1ff550caf0ad86e857914d44",
-    "SDK-US-008.json": "f59238b9da67aa90bbf052c27bee22ea45095e2e159180fa45fbef1813a95149",
-    "bindings.schema.json": "c199e60a3bb38dbab4998c8f11dd6cf7978387b46894da64345002de392a746e",
+    "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
+    "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
+    "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
+    "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
+    "SDK-US-005.json": "93764347976d6c84ec55f32ab81d3ebaea43dc7c2cea8b7dc9357bbe9658b60f",
+    "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
+    "SDK-US-007.json": "064efd942815951fddffbd8f6fde376e6e38c8a1d93a6073dd0806db28f54d7f",
+    "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
+    "bindings.schema.json": "7ff82aadf61641068c799cad5d27cff7df87c92ae04bec7d882b8fec4c13f2e1",
     "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552",
     "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80",
     "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36",
     "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa",
     "index.json": "b37c77de991ac96c93fa8bcda5a823eae8d735f14a7b30716aed2c674c7ff698",
     "index.schema.json": "50dbe38d89a79bbd6e72cee235a3afec4c7720b4783cb374fa96f8b2463916af",
-    "scenario.schema.json": "1bde73fab30c657911d08804454cc12fa3fac5206879bfe4ba67b6e6f8db3a2a"
+    "scenario.schema.json": "18db68e83454d924a57fc3762f3e19b0935c55c1abf97a46bd4238f7fd1ebce6"
   },
   "archiveSHA256": "961263dc4ad257133ada0104a1bbbbad10bc9e7b3fd3d7ca2801afc690109c60",
   "coverage": [
@@ -4093,7 +4093,7 @@
         "source-plan.json": "1c4a0818957d0ef105166a0937c072ad4f861f12d7d677463a4ed3ca9dce9153"
       },
       "contracts": {
-        "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
+        "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
         "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
@@ -4192,7 +4192,7 @@
         "source-plan.json": "e4c6f1ed8ac2cc2b460cf2e321a37724ce06cf8b3eb9c17683e9afb138fbee54"
       },
       "contracts": {
-        "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
+        "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
         "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
@@ -4296,7 +4296,7 @@
         "source-plan.json": "475c2fa58e04f37fbb4f4a2682037cb2218a9a3e29a6376110223babaa11978a"
       },
       "contracts": {
-        "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
+        "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
         "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
@@ -4403,7 +4403,7 @@
         "source-plan.json": "609f176ab0b905b50a41cd920e170b7cc376ae74a6943f686a0a9d0ce0ede7f4"
       },
       "contracts": {
-        "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
+        "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
         "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
@@ -4519,7 +4519,7 @@
         "source-plan.json": "0b7711925953ef1c6b36347bf4d2ec6b93132d6cf2d5de70beec335fe5685df0"
       },
       "contracts": {
-        "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
+        "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
         "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
@@ -4614,7 +4614,7 @@
         "source-plan.json": "98b90e5576a984cc4ce90e0d344b59ebb1581dc0e83075c0c2a8d82cf9dac5a1"
       },
       "contracts": {
-        "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
+        "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
         "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
@@ -4711,7 +4711,7 @@
         "source-plan.json": "7ffbd431f54964f215b8e85890f216b6a46e7ee27ac88810930ecff2ebeda0cd"
       },
       "contracts": {
-        "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
+        "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
         "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
@@ -4808,7 +4808,7 @@
         "source-plan.json": "0d29fd31c17ed0190504c55dc0232feb8e5439aceb0e4b5c5e1b4f5066507ffe"
       },
       "contracts": {
-        "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
+        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
         "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
@@ -4907,7 +4907,7 @@
         "source-plan.json": "69080fdd9dc2800971187dc76ccfcedef4fc8d8bae62bfa8cd2c93a5001827c4"
       },
       "contracts": {
-        "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
+        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
         "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
@@ -5006,7 +5006,7 @@
         "source-plan.json": "7dc6fbbf57e694f4d5103bfb5141d5063b0484fd6aba7f44757c71fa246f1026"
       },
       "contracts": {
-        "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
+        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
         "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
@@ -5104,7 +5104,7 @@
         "source-plan.json": "f011264be5623d488b948388d91912f96d540a2110ba3e2dfa15ed2d40dd0392"
       },
       "contracts": {
-        "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
+        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
         "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
@@ -5202,7 +5202,7 @@
         "source-plan.json": "aca92fb0a0e4e63d518bf8ea5c9931f72ac492cc766a292b09dffe4c7a029304"
       },
       "contracts": {
-        "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
+        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
         "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
@@ -5300,7 +5300,7 @@
         "source-plan.json": "4d6ed196ad5c178c4ba5f32c81ee8d692a3f108724dd214449cdd750b277bb34"
       },
       "contracts": {
-        "SDK-US-004.json": "8e48c3306b558415cad96c816cf3ebaf7e1f943fc1a424f15e71943825d28efa",
+        "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
         "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
@@ -5405,7 +5405,7 @@
         "source-plan.json": "d0d013a5f79b03771b627f042eabfdc18902de222a2d36b40123d007e597e9df"
       },
       "contracts": {
-        "SDK-US-004.json": "8e48c3306b558415cad96c816cf3ebaf7e1f943fc1a424f15e71943825d28efa",
+        "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
         "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
@@ -5513,7 +5513,7 @@
         "source-plan.json": "b7376547ee9899a970da3903ea2342f25421fa1ca05d47aaefe9733aa1bde2e6"
       },
       "contracts": {
-        "SDK-US-004.json": "8e48c3306b558415cad96c816cf3ebaf7e1f943fc1a424f15e71943825d28efa",
+        "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
         "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
@@ -5622,7 +5622,7 @@
         "source-plan.json": "005436086f954035b370c481bb26069103c1259e5a3865f050e6dfcb5a534765"
       },
       "contracts": {
-        "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
+        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
         "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
@@ -5718,7 +5718,7 @@
         "source-plan.json": "505bd72f44cb17b9a41b401b51742ffe05e24f0d7297629250e1e4f0412c1cb2"
       },
       "contracts": {
-        "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
+        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
         "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
@@ -5817,7 +5817,7 @@
         "source-plan.json": "c1db5e95cb260c9de91c1785f984241c3b5345a2dcdd9d21805473c116477cb6"
       },
       "contracts": {
-        "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
+        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
         "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
@@ -5916,7 +5916,7 @@
         "source-plan.json": "51ec285be892d5a3f0c60c51773e3275cc1cc2672c5d539d9b265c498f77fb5f"
       },
       "contracts": {
-        "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
+        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
         "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
@@ -6013,7 +6013,7 @@
         "source-plan.json": "356158223d692fb91a9cecf465a54adcaaafdfd6eb60a88e5903c08fc2c9daf1"
       },
       "contracts": {
-        "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
+        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
         "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
@@ -6115,7 +6115,7 @@
         "source-plan.json": "88142935ee04fbcd58e2a62243a45ea2d5f42efbace9593d925767edef7d3549"
       },
       "contracts": {
-        "SDK-US-007.json": "4d30ded94e73c471afa4fa84e70228617bc6704b1ff550caf0ad86e857914d44",
+        "SDK-US-007.json": "064efd942815951fddffbd8f6fde376e6e38c8a1d93a6073dd0806db28f54d7f",
         "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
@@ -6210,7 +6210,7 @@
         "source-plan.json": "b7ce47a310c6d919a3de5229b409de0ffd9e19dbe5db79921fdf1b2eeef0a5a3"
       },
       "contracts": {
-        "SDK-US-007.json": "4d30ded94e73c471afa4fa84e70228617bc6704b1ff550caf0ad86e857914d44",
+        "SDK-US-007.json": "064efd942815951fddffbd8f6fde376e6e38c8a1d93a6073dd0806db28f54d7f",
         "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
@@ -6303,7 +6303,7 @@
         "source-plan.json": "945f716ea66917969194ab72b086cddd00280c8a8ab046a8bf064d5e9369ec83"
       },
       "contracts": {
-        "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
+        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
         "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
@@ -6398,7 +6398,7 @@
         "source-plan.json": "54b8e8461379ab49dd52388f76032ad7e745096c7e51d4b7282a9c376b9db0f8"
       },
       "contracts": {
-        "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
+        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
         "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
@@ -6498,7 +6498,7 @@
         "source-plan.json": "5a093a7c9d55096794d91da34bee4341cf7a8f0c3433edaa09ef9acd753e710d"
       },
       "contracts": {
-        "SDK-US-008.json": "f59238b9da67aa90bbf052c27bee22ea45095e2e159180fa45fbef1813a95149",
+        "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
         "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
@@ -6602,7 +6602,7 @@
         "source-plan.json": "cd87bb7c3fa2cc62a9a53f97efdcd67a19961affaa1898c4e2d60983912da4f7"
       },
       "contracts": {
-        "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
+        "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
         "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
@@ -6704,7 +6704,7 @@
         "source-plan.json": "4a18ce382157f0705ab5b6dabb021ca15fc063ed468905f97ee73d1c8ec79254"
       },
       "contracts": {
-        "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
+        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
         "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
@@ -6806,7 +6806,7 @@
         "source-plan.json": "5807a1d01191b19124b0469568bc001b206091be70823333927fa363086e8303"
       },
       "contracts": {
-        "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
+        "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
         "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
@@ -6905,7 +6905,7 @@
         "source-plan.json": "b132830011ba261602d29445b9a2608ddf458ddbccd4032189708402001c9aa1"
       },
       "contracts": {
-        "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
+        "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
         "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
@@ -7004,7 +7004,7 @@
         "source-plan.json": "f5ff63afba34ad08d2fccc1280ff76dc2aaf9664b4fe9b3563c8a6f26b573c5c"
       },
       "contracts": {
-        "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
+        "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -7115,7 +7115,7 @@
         "source-plan.json": "39d7ca08be19bec2d34967066161e7e1cb8020c7daa07d8f82da4bb19202218b"
       },
       "contracts": {
-        "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
+        "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -7223,7 +7223,7 @@
         "source-plan.json": "3d83b15ef5950e88efbcfb7d48b58e276ac30a5d4251f83d92ab1dea084623a9"
       },
       "contracts": {
-        "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
+        "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -7331,7 +7331,7 @@
         "source-plan.json": "276949621463ddf9477262a0ce185826299d622504295ec2d3220e00845ad2ee"
       },
       "contracts": {
-        "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
+        "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -7439,7 +7439,7 @@
         "source-plan.json": "991080790d516918cd4a38e72f9ecc0675240defc5fce66b62fbd5531eca55d5"
       },
       "contracts": {
-        "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
+        "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -7550,7 +7550,7 @@
         "source-plan.json": "7e489f38babc0d1e58dfe0ced0d73214d1334c1ed7ab296d1713629eceb68949"
       },
       "contracts": {
-        "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
+        "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -7664,7 +7664,7 @@
         "source-plan.json": "a9c2133a98815e0a00537fac36f91b37d1b0fed5aefd9bd83a697b41307b03de"
       },
       "contracts": {
-        "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
+        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -7777,7 +7777,7 @@
         "source-plan.json": "4fc7348d18461a0d43b74aab8cfc621c5898027c221217ca56e5f01491bb3ad3"
       },
       "contracts": {
-        "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
+        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -7890,7 +7890,7 @@
         "source-plan.json": "32d66a91df6ebec878ab0b5559ad5791acd1014a3424f5e11d63f56bb5147029"
       },
       "contracts": {
-        "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
+        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -8003,7 +8003,7 @@
         "source-plan.json": "bc796c80c830568d61b68be51f0184faf3e671e8f5e6e0aef55304b8a6cef1fb"
       },
       "contracts": {
-        "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
+        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -8116,7 +8116,7 @@
         "source-plan.json": "eebd1e030e32f6ad4ed31e55d07dd58dfbde11441d05e9964e9ade01b19f814a"
       },
       "contracts": {
-        "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
+        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -8228,7 +8228,7 @@
         "source-plan.json": "edc071c60e88aca49b0f11c541b6b2835fe98f425c0d9f3bc8ec9fa133aa3144"
       },
       "contracts": {
-        "SDK-US-004.json": "8e48c3306b558415cad96c816cf3ebaf7e1f943fc1a424f15e71943825d28efa",
+        "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -8346,7 +8346,7 @@
         "source-plan.json": "0e8a63cc6fdb5b9575a1a61304b6e172aeea1f613e5a8e0dca94e72bfd1b4299"
       },
       "contracts": {
-        "SDK-US-004.json": "8e48c3306b558415cad96c816cf3ebaf7e1f943fc1a424f15e71943825d28efa",
+        "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -8461,7 +8461,7 @@
         "source-plan.json": "648776d980374a8bdae802c9f4b48f933ed8b76730d5c82c3ce09ee42fd20cfe"
       },
       "contracts": {
-        "SDK-US-004.json": "8e48c3306b558415cad96c816cf3ebaf7e1f943fc1a424f15e71943825d28efa",
+        "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -8580,7 +8580,7 @@
         "source-plan.json": "e409b4393c6f1100d0438ede1b27a0137df79b1672f933804ca676970a975384"
       },
       "contracts": {
-        "SDK-US-005.json": "d14592f5c99f0b076eca2d55c44c337420efdd7c5207be47da89a5855e2eab0f",
+        "SDK-US-005.json": "93764347976d6c84ec55f32ab81d3ebaea43dc7c2cea8b7dc9357bbe9658b60f",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -8703,7 +8703,7 @@
         "source-plan.json": "cf105dd803bc95332597d1328cfe2409cc6000250c160b2eb43608691d6176b0"
       },
       "contracts": {
-        "SDK-US-005.json": "d14592f5c99f0b076eca2d55c44c337420efdd7c5207be47da89a5855e2eab0f",
+        "SDK-US-005.json": "93764347976d6c84ec55f32ab81d3ebaea43dc7c2cea8b7dc9357bbe9658b60f",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -8834,7 +8834,7 @@
         "source-plan.json": "b9de37e2a3c8ee7e7d4c9bb76291c9d6616d8ed28fbd1648186e098723e57f06"
       },
       "contracts": {
-        "SDK-US-005.json": "d14592f5c99f0b076eca2d55c44c337420efdd7c5207be47da89a5855e2eab0f",
+        "SDK-US-005.json": "93764347976d6c84ec55f32ab81d3ebaea43dc7c2cea8b7dc9357bbe9658b60f",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -8960,7 +8960,7 @@
         "source-plan.json": "6ca7dc28400e3282d839a495cd9cc13d3bd42576c2e4462f22c27e004d7fb195"
       },
       "contracts": {
-        "SDK-US-005.json": "d14592f5c99f0b076eca2d55c44c337420efdd7c5207be47da89a5855e2eab0f",
+        "SDK-US-005.json": "93764347976d6c84ec55f32ab81d3ebaea43dc7c2cea8b7dc9357bbe9658b60f",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -9095,7 +9095,7 @@
         "source-plan.json": "20858a38665d58c5c1e58c104390abe50551ce3319d2dc49f0886cae5605ebdb"
       },
       "contracts": {
-        "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
+        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -9204,7 +9204,7 @@
         "source-plan.json": "1678e93c6a6d34c89487abc5c4ee4fcc688686e41f3f3da1a3e4a2db91978a39"
       },
       "contracts": {
-        "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
+        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -9318,7 +9318,7 @@
         "source-plan.json": "c2baafd0ac5012ffe0867b5c86884a6f95f9ab264079906773a6890bcecd2723"
       },
       "contracts": {
-        "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
+        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -9430,7 +9430,7 @@
         "source-plan.json": "1d9499744fa372b3d545b52f3323b54a4feb19822bfab3e0912bae064f14e906"
       },
       "contracts": {
-        "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
+        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -9540,7 +9540,7 @@
         "source-plan.json": "2811c442dcde2f5653449210902f7c4a9c2cae697e9716bbd2be5624eb6fc7d5"
       },
       "contracts": {
-        "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
+        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -9651,7 +9651,7 @@
         "source-plan.json": "d856e4b0b7605c7cc41aa0761fd6bac6b50b05e3f970c5c0a498d69c43125e07"
       },
       "contracts": {
-        "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
+        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -9768,7 +9768,7 @@
         "source-plan.json": "855171984e2a0b083fa50b80b4b59381c234cf5bf27a5994b5f2c4cbaf8007ee"
       },
       "contracts": {
-        "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
+        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -9882,7 +9882,7 @@
         "source-plan.json": "ae7020aeffec2cac25c02bdd004bdc6501e466e14881111e513e888685bfb71a"
       },
       "contracts": {
-        "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
+        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -10017,7 +10017,7 @@
         "source-plan.json": "e9497faefe60e435529791ff70c71ee091613c3d008ac94bdd128d69aad919ca"
       },
       "contracts": {
-        "SDK-US-007.json": "4d30ded94e73c471afa4fa84e70228617bc6704b1ff550caf0ad86e857914d44",
+        "SDK-US-007.json": "064efd942815951fddffbd8f6fde376e6e38c8a1d93a6073dd0806db28f54d7f",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -10123,7 +10123,7 @@
         "source-plan.json": "b2cfff5387944734fce07472b54b8daa9e3cacdc7a4eca155bc9fd37b94deb85"
       },
       "contracts": {
-        "SDK-US-007.json": "4d30ded94e73c471afa4fa84e70228617bc6704b1ff550caf0ad86e857914d44",
+        "SDK-US-007.json": "064efd942815951fddffbd8f6fde376e6e38c8a1d93a6073dd0806db28f54d7f",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -10230,7 +10230,7 @@
         "source-plan.json": "41d1815515809b2be6a51b0d5267877af3155033bf2cc6dcdc4c095c5be60736"
       },
       "contracts": {
-        "SDK-US-008.json": "f59238b9da67aa90bbf052c27bee22ea45095e2e159180fa45fbef1813a95149",
+        "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -10349,7 +10349,7 @@
         "source-plan.json": "daceda7d6d49f8851cc2550f486792d4d721711bb17dd290df2165f414da7088"
       },
       "contracts": {
-        "SDK-US-008.json": "f59238b9da67aa90bbf052c27bee22ea45095e2e159180fa45fbef1813a95149",
+        "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -10494,7 +10494,7 @@
         "source-plan.json": "c884e89a7056e8b100775d8beb8277d844f174d43d7e2adc8321a29a0308ddfe"
       },
       "contracts": {
-        "SDK-US-008.json": "f59238b9da67aa90bbf052c27bee22ea45095e2e159180fa45fbef1813a95149",
+        "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -10668,7 +10668,7 @@
         "source-plan.json": "ff14cabd91a0821fd879cc0e36e0c961a1eeced32cc5a1412236ebc9401c216f"
       },
       "contracts": {
-        "SDK-US-008.json": "f59238b9da67aa90bbf052c27bee22ea45095e2e159180fa45fbef1813a95149",
+        "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -10786,7 +10786,7 @@
         "source-plan.json": "d96a43b14452cae4d6ef604fd162c41b47232058ea1a4cf7bf09c82bcf83b2b1"
       },
       "contracts": {
-        "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
+        "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -10897,7 +10897,7 @@
         "source-plan.json": "c8fea183e829ba5ced45d16b48048fcdf62c70fc12e07b1c5a5cac405e11c23f"
       },
       "contracts": {
-        "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
+        "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -11008,7 +11008,7 @@
         "source-plan.json": "6b3300519ab314755c788f82e4a8df2ffb8ec7503c4498f77816d61a67d3044f"
       },
       "contracts": {
-        "SDK-US-004.json": "8e48c3306b558415cad96c816cf3ebaf7e1f943fc1a424f15e71943825d28efa",
+        "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -11113,7 +11113,7 @@
         "source-plan.json": "1b2ee923f70c59aeeb3ef4f7359296e06973ace6d3bbad80955f2f7c840c864c"
       },
       "contracts": {
-        "SDK-US-008.json": "f59238b9da67aa90bbf052c27bee22ea45095e2e159180fa45fbef1813a95149",
+        "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -11238,7 +11238,7 @@
         "source-plan.json": "f2796928b16895cd7408eb8082f9a6be76aeaa47659c5d01cdb1cf177b3ba438"
       },
       "contracts": {
-        "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
+        "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -11362,7 +11362,7 @@
         "source-plan.json": "88b3b0fd29110a5fc1a7426df9b5a4fc589589f8a1b1fbf8efadf764958a545b"
       },
       "contracts": {
-        "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
+        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -11486,7 +11486,7 @@
         "source-plan.json": "88f4e3c8872bd9ea3218fc4b7bf3f8a26eb7302e1009131aa502a1a54d39f8f9"
       },
       "contracts": {
-        "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
+        "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -11599,7 +11599,7 @@
         "source-plan.json": "08b87df8c4f4f268cfa38196ebecde7eaa110e0ca4cb1cfabd6f0de8fa88253c"
       },
       "contracts": {
-        "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
+        "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
         "bindings/claude.json": "412c8c8cd8e2e19641a834c35d01dda94fafc27192f97adf88a0703d79b36b80"
       },
       "officialSDK": {
@@ -11711,7 +11711,7 @@
         "source-plan.json": "0b513f5cd4cbf31f998038dc6f24462375e8a077e11b09ddbdec972b095e9b33"
       },
       "contracts": {
-        "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
+        "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -11813,7 +11813,7 @@
         "source-plan.json": "22f7c822d346e087a80f5b3123a4e5d78853e2b2eb48cbd074ddc4441f4ea047"
       },
       "contracts": {
-        "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
+        "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -11913,7 +11913,7 @@
         "source-plan.json": "a16d250c121e3a6200ba2bbb8973b0094237973e73ee70e152804bd6fb82b909"
       },
       "contracts": {
-        "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
+        "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -12013,7 +12013,7 @@
         "source-plan.json": "9d9e2975137215743dc150688f8efe67d3ae753494d515f6794b945a525b9a5f"
       },
       "contracts": {
-        "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
+        "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -12113,7 +12113,7 @@
         "source-plan.json": "01ab6dbc796eea5b9eef1b3f62fcfcf89167e286dd4dc59a310dfd5501b42e13"
       },
       "contracts": {
-        "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
+        "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -12214,7 +12214,7 @@
         "source-plan.json": "7da069321007748625ecc71a79dd489c3972a042b3a682fc9cd243d156cf5584"
       },
       "contracts": {
-        "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
+        "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -12316,7 +12316,7 @@
         "source-plan.json": "a69969e4f2e4b6968b131668b76bf32103a58e4bec3bf720c70c85a28812fe21"
       },
       "contracts": {
-        "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
+        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -12424,7 +12424,7 @@
         "source-plan.json": "d99afdcce1fee1e6ce14bbe6a9663f7d19adb43500d6855cd821f8401fb030bd"
       },
       "contracts": {
-        "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
+        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -12532,7 +12532,7 @@
         "source-plan.json": "d7bdb99462aae1bc4e82b95c364d570d74f4ae7a4cdde4e810503923d2d9ee80"
       },
       "contracts": {
-        "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
+        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -12637,7 +12637,7 @@
         "source-plan.json": "fc69ade2f3233cf2d39f7c55f2762602353b9744b68cb986b796790fba68c3c4"
       },
       "contracts": {
-        "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
+        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -12743,7 +12743,7 @@
         "source-plan.json": "814513c5774bf4060cd3adb91b84f930bc0acb6b706a1ea906c209ca7f70a0d1"
       },
       "contracts": {
-        "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
+        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -12854,7 +12854,7 @@
         "source-plan.json": "027390e0a68b67eeb3ef041461dc3d093a692034688fc9d45623e60e604c42bc"
       },
       "contracts": {
-        "SDK-US-004.json": "8e48c3306b558415cad96c816cf3ebaf7e1f943fc1a424f15e71943825d28efa",
+        "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -12964,7 +12964,7 @@
         "source-plan.json": "33d20efc1173cd4b1667fe69f9bb7f77f020e2522df386d8c9514dde54b69fab"
       },
       "contracts": {
-        "SDK-US-004.json": "8e48c3306b558415cad96c816cf3ebaf7e1f943fc1a424f15e71943825d28efa",
+        "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -13071,7 +13071,7 @@
         "source-plan.json": "3876d2f1cd113ee62053cdd990a452bc09c1762c0f3a445e5199071960587dc1"
       },
       "contracts": {
-        "SDK-US-004.json": "8e48c3306b558415cad96c816cf3ebaf7e1f943fc1a424f15e71943825d28efa",
+        "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -13183,7 +13183,7 @@
         "source-plan.json": "b9c9015cdeccc87749e444627e495fe7d02d9f2a41758ad8ccdf72cdae84db33"
       },
       "contracts": {
-        "SDK-US-005.json": "d14592f5c99f0b076eca2d55c44c337420efdd7c5207be47da89a5855e2eab0f",
+        "SDK-US-005.json": "93764347976d6c84ec55f32ab81d3ebaea43dc7c2cea8b7dc9357bbe9658b60f",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -13320,7 +13320,7 @@
         "source-plan.json": "8a3274168a5c152a6bb3a1e8f988b1341f8132e7abdffdfe1a4070a4c7b53a03"
       },
       "contracts": {
-        "SDK-US-005.json": "d14592f5c99f0b076eca2d55c44c337420efdd7c5207be47da89a5855e2eab0f",
+        "SDK-US-005.json": "93764347976d6c84ec55f32ab81d3ebaea43dc7c2cea8b7dc9357bbe9658b60f",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -13456,7 +13456,7 @@
         "source-plan.json": "3446c3237bd3137d6303feca26863ba15ccc55f027b7ca788796c42a297b0823"
       },
       "contracts": {
-        "SDK-US-005.json": "d14592f5c99f0b076eca2d55c44c337420efdd7c5207be47da89a5855e2eab0f",
+        "SDK-US-005.json": "93764347976d6c84ec55f32ab81d3ebaea43dc7c2cea8b7dc9357bbe9658b60f",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -13591,7 +13591,7 @@
         "source-plan.json": "62052f917c04925793009496c64bb7b8494e9dd4f45c5f7456b2646788b02cbf"
       },
       "contracts": {
-        "SDK-US-005.json": "d14592f5c99f0b076eca2d55c44c337420efdd7c5207be47da89a5855e2eab0f",
+        "SDK-US-005.json": "93764347976d6c84ec55f32ab81d3ebaea43dc7c2cea8b7dc9357bbe9658b60f",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -13727,7 +13727,7 @@
         "source-plan.json": "daa7daf7555ca36cd41f59a364d4140d4f5b9efee48d9625b81bea3e401b60cf"
       },
       "contracts": {
-        "SDK-US-005.json": "d14592f5c99f0b076eca2d55c44c337420efdd7c5207be47da89a5855e2eab0f",
+        "SDK-US-005.json": "93764347976d6c84ec55f32ab81d3ebaea43dc7c2cea8b7dc9357bbe9658b60f",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -13849,7 +13849,7 @@
         "source-plan.json": "fb8655cba80eddb5a2b496d17e2da6a2692144708509685e87fd984310fff535"
       },
       "contracts": {
-        "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
+        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -13950,7 +13950,7 @@
         "source-plan.json": "cc658dd7003088965f4e716d328d7f73c2a57893cf1672bda182b28fa0298b01"
       },
       "contracts": {
-        "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
+        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -14058,7 +14058,7 @@
         "source-plan.json": "70d58221205bf423e24a7117313aba2e73a8f9857289c9d98b3d61350ba506d1"
       },
       "contracts": {
-        "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
+        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -14162,7 +14162,7 @@
         "source-plan.json": "368d738d1132494b271ebd84cb3a2a20e7e03a2f9156740c3eb4eb1159153e9a"
       },
       "contracts": {
-        "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
+        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -14264,7 +14264,7 @@
         "source-plan.json": "6493e707dd955e2952162cd20b95fd0be6af6c31458958f83ed98c02e9fd8553"
       },
       "contracts": {
-        "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
+        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -14371,7 +14371,7 @@
         "source-plan.json": "4e0a16d5ec82ce3eaf53e07d3d8fd3062224b33bb24dfbc681a020fa0b6f997a"
       },
       "contracts": {
-        "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
+        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -14476,7 +14476,7 @@
         "source-plan.json": "b4c214dbf597cedcfe2847503fe15bfe510fc427a88fb898c2c6f08e0548b288"
       },
       "contracts": {
-        "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
+        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -14598,7 +14598,7 @@
         "source-plan.json": "47576f92a146bbcd58d7d8b22ffa5952e81bf4f37ef20ee33b2291bb1e611cf1"
       },
       "contracts": {
-        "SDK-US-007.json": "4d30ded94e73c471afa4fa84e70228617bc6704b1ff550caf0ad86e857914d44",
+        "SDK-US-007.json": "064efd942815951fddffbd8f6fde376e6e38c8a1d93a6073dd0806db28f54d7f",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -14697,7 +14697,7 @@
         "source-plan.json": "8448dff4a89b11cf0bd5fca2927744e7931857b25f569e77f159de4e9a1ce8dd"
       },
       "contracts": {
-        "SDK-US-007.json": "4d30ded94e73c471afa4fa84e70228617bc6704b1ff550caf0ad86e857914d44",
+        "SDK-US-007.json": "064efd942815951fddffbd8f6fde376e6e38c8a1d93a6073dd0806db28f54d7f",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -14812,7 +14812,7 @@
         "source-plan.json": "eb228ed8861739af15bc8a7312e7654316c592ca845cba50abfeddfba65679c3"
       },
       "contracts": {
-        "SDK-US-007.json": "4d30ded94e73c471afa4fa84e70228617bc6704b1ff550caf0ad86e857914d44",
+        "SDK-US-007.json": "064efd942815951fddffbd8f6fde376e6e38c8a1d93a6073dd0806db28f54d7f",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -14920,7 +14920,7 @@
         "source-plan.json": "0e21ffcc9354d9171e32f07d106a960eebc72c674937127667bd680d4362105f"
       },
       "contracts": {
-        "SDK-US-008.json": "f59238b9da67aa90bbf052c27bee22ea45095e2e159180fa45fbef1813a95149",
+        "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -15031,7 +15031,7 @@
         "source-plan.json": "4951224e7a95bb859407d5dbc8cb5db3126219a7c94ae27b48639eaafdd66d08"
       },
       "contracts": {
-        "SDK-US-008.json": "f59238b9da67aa90bbf052c27bee22ea45095e2e159180fa45fbef1813a95149",
+        "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -15162,7 +15162,7 @@
         "source-plan.json": "550100ceb77ba398ab3f93150cb81d92fba849d5eee7f0198e1f47d89f8fda70"
       },
       "contracts": {
-        "SDK-US-008.json": "f59238b9da67aa90bbf052c27bee22ea45095e2e159180fa45fbef1813a95149",
+        "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -15312,7 +15312,7 @@
         "source-plan.json": "88882b92a3e2a4e6a321dbb1281909a205e13752fa732037468b86e4cb0bb08c"
       },
       "contracts": {
-        "SDK-US-008.json": "f59238b9da67aa90bbf052c27bee22ea45095e2e159180fa45fbef1813a95149",
+        "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -15423,7 +15423,7 @@
         "source-plan.json": "f48426ba68fd6922e2703f6776cc5a5274daf7be8d1f4e8e1f0c506fca3098ca"
       },
       "contracts": {
-        "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
+        "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -15526,7 +15526,7 @@
         "source-plan.json": "5f1eeece82bc6a76423b0fd9fd4f214732ab2b9db5080631fc20835e12fdfaaf"
       },
       "contracts": {
-        "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
+        "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -15629,7 +15629,7 @@
         "source-plan.json": "6a177d6931894695ca146a10e61e48d8fdde02120cdf90c625c824b997c8ed3d"
       },
       "contracts": {
-        "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
+        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -15727,7 +15727,7 @@
         "source-plan.json": "8fb580cbe30ea11dc5be078c45ba234ae82030f056d9e18d425579efe3a827fa"
       },
       "contracts": {
-        "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
+        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -15829,7 +15829,7 @@
         "source-plan.json": "140d410e1bcf9002091c15268cdbfd6efdb9285a7d91d81578ecd981b43f3444"
       },
       "contracts": {
-        "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
+        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -15945,7 +15945,7 @@
         "source-plan.json": "d3873fbc7a23b31c1d5fbdb246e7f6942ed3df7e769be43d75940f4f31a7b83b"
       },
       "contracts": {
-        "SDK-US-004.json": "8e48c3306b558415cad96c816cf3ebaf7e1f943fc1a424f15e71943825d28efa",
+        "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -16044,7 +16044,7 @@
         "source-plan.json": "9712e513b492cb633ef65c2492086512eb245bb9e9694c8429565550b495227f"
       },
       "contracts": {
-        "SDK-US-008.json": "f59238b9da67aa90bbf052c27bee22ea45095e2e159180fa45fbef1813a95149",
+        "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -16157,7 +16157,7 @@
         "source-plan.json": "3ca7691618cabceff6846152b2ee11e167b09a6f7530d2602b594a3663336589"
       },
       "contracts": {
-        "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
+        "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -16268,7 +16268,7 @@
         "source-plan.json": "4afcd0c67c1ead502dfa273e422a4e1eeb0173349a4a897f1656a26f5e2db0c2"
       },
       "contracts": {
-        "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
+        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -16384,7 +16384,7 @@
         "source-plan.json": "29a86ec77f2944de163227beb2bdd0e6fcabce0e0bee4148b4317d731521d961"
       },
       "contracts": {
-        "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
+        "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -16498,7 +16498,7 @@
         "source-plan.json": "46fd1d018b2dad5b6aa8bbb124d193b07d3636f1d4968cacc805b6fb42ed2c6c"
       },
       "contracts": {
-        "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
+        "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
         "bindings/codex.json": "4edd9c43a8c39afd59e6c767c52e2a29bb49ec60c339a2667dc6d1a1ad5b1f36"
       },
       "officialSDK": {
@@ -16612,7 +16612,7 @@
         "source-plan.json": "7266d4fddb5da917be46a88e85032f026e61d6d7e3239134951c5368f2bab242"
       },
       "contracts": {
-        "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
+        "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
         "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
@@ -16718,7 +16718,7 @@
         "source-plan.json": "60b45546c662940e664904daa5a68d7800362ba2cbed6584f245571d5bafc9f4"
       },
       "contracts": {
-        "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
+        "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
         "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
@@ -16822,7 +16822,7 @@
         "source-plan.json": "3b4df4e46961e654f831b0768b8a3f86af06636e791135b3f5b11404655b8c4d"
       },
       "contracts": {
-        "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
+        "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
         "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
@@ -16926,7 +16926,7 @@
         "source-plan.json": "3980a4e7262df6ea4d38c2d989221a03963dc68bcd8a210257b15959a3a67a78"
       },
       "contracts": {
-        "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
+        "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
         "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
@@ -17039,7 +17039,7 @@
         "source-plan.json": "71bd5e594cc6ad20e05e4060d2f5940e23e5dbe4b53df08e60e658f23bae47db"
       },
       "contracts": {
-        "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
+        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
         "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
@@ -17164,7 +17164,7 @@
         "source-plan.json": "30768e6f669deba3fb136f093724e9cbcc1d1ab52b20eed7505b1aeb9da944c0"
       },
       "contracts": {
-        "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
+        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
         "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
@@ -17289,7 +17289,7 @@
         "source-plan.json": "f15d1570585e40bea234e1407f14a6963e0cd2f2cd43a992c708144c913c6318"
       },
       "contracts": {
-        "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
+        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
         "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
@@ -17413,7 +17413,7 @@
         "source-plan.json": "39841a732b2ba996716c660e1396d6aea41b16c24a2a714123c381c7d08d3e7b"
       },
       "contracts": {
-        "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
+        "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
         "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
@@ -17537,7 +17537,7 @@
         "source-plan.json": "55e2d7dab046bb2139f6a466d376494d5efc27076dd1926fa73fdc874a49627e"
       },
       "contracts": {
-        "SDK-US-004.json": "8e48c3306b558415cad96c816cf3ebaf7e1f943fc1a424f15e71943825d28efa",
+        "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
         "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
@@ -17667,7 +17667,7 @@
         "source-plan.json": "9bfb1537de9f1b130709e5ff617559d33c6583e86da60aa382d33ede9e3ff7fa"
       },
       "contracts": {
-        "SDK-US-004.json": "8e48c3306b558415cad96c816cf3ebaf7e1f943fc1a424f15e71943825d28efa",
+        "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
         "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
@@ -17794,7 +17794,7 @@
         "source-plan.json": "3fb785ff166b6b9341cdd08802e492f9430d4e1687cab4b9e24c3a20ee52f885"
       },
       "contracts": {
-        "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
+        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
         "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
@@ -17899,7 +17899,7 @@
         "source-plan.json": "f4d53884a6dda5dbd6f8e92bfb370f7665eaf845eb8a1a3f4441fd8dcadaafe3"
       },
       "contracts": {
-        "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
+        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
         "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
@@ -18009,7 +18009,7 @@
         "source-plan.json": "23df6fcf4bfc3aebd40f8057d689ea449522d684e2d2df0889c06c99126d31fc"
       },
       "contracts": {
-        "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
+        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
         "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
@@ -18117,7 +18117,7 @@
         "source-plan.json": "4aaee9613ec0f77b853c13089e42acd959a4feab7b75b04dd8cc536352b54a94"
       },
       "contracts": {
-        "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
+        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
         "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
@@ -18223,7 +18223,7 @@
         "source-plan.json": "24b02facf8c5f82053c65366ce10ca7f99e9361ae1df3c9fe996ab9453a31720"
       },
       "contracts": {
-        "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
+        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
         "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
@@ -18336,7 +18336,7 @@
         "source-plan.json": "978238c16cb5847c6f5c5d532ab532a1e52ae13b6ea27383201ebcd28800ce15"
       },
       "contracts": {
-        "SDK-US-007.json": "4d30ded94e73c471afa4fa84e70228617bc6704b1ff550caf0ad86e857914d44",
+        "SDK-US-007.json": "064efd942815951fddffbd8f6fde376e6e38c8a1d93a6073dd0806db28f54d7f",
         "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
@@ -18438,7 +18438,7 @@
         "source-plan.json": "1f93eecd5015fcc8f242135fd5b801efff3d72d101bf75441f5572642f650b32"
       },
       "contracts": {
-        "SDK-US-007.json": "4d30ded94e73c471afa4fa84e70228617bc6704b1ff550caf0ad86e857914d44",
+        "SDK-US-007.json": "064efd942815951fddffbd8f6fde376e6e38c8a1d93a6073dd0806db28f54d7f",
         "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
@@ -18546,7 +18546,7 @@
         "source-plan.json": "588361d67493df53a0efdb7f3e109a1604cbdbb7ac9502918b6fb89d8d6e241a"
       },
       "contracts": {
-        "SDK-US-008.json": "f59238b9da67aa90bbf052c27bee22ea45095e2e159180fa45fbef1813a95149",
+        "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
         "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
@@ -18650,7 +18650,7 @@
         "source-plan.json": "059b0258b750b0e29b3ddf30a4c10d51f716b2e67d1fa5b504e4a88bdc7e3fc5"
       },
       "contracts": {
-        "SDK-US-008.json": "f59238b9da67aa90bbf052c27bee22ea45095e2e159180fa45fbef1813a95149",
+        "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
         "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
@@ -18756,7 +18756,7 @@
         "source-plan.json": "b647b0fb54e12196e64e31c5486f51094c2dae44eaae252843a9a1deab88f0f8"
       },
       "contracts": {
-        "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
+        "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
         "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
@@ -18879,7 +18879,7 @@
         "source-plan.json": "8ca3b8ae693fa8ebdda12b6e6eae099084907118514992e0b187e12a42dc955b"
       },
       "contracts": {
-        "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
+        "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
         "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
@@ -19002,7 +19002,7 @@
         "source-plan.json": "da6118dfcbb81a504a63c5b03b69caaa6610e07b2e6078e06950ad62f2d71689"
       },
       "contracts": {
-        "SDK-US-008.json": "f59238b9da67aa90bbf052c27bee22ea45095e2e159180fa45fbef1813a95149",
+        "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
         "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
@@ -19122,7 +19122,7 @@
         "source-plan.json": "75e0802ba3c2387ba77d19a0075c07507ceb47eac61955a34e53702d5d1262f0"
       },
       "contracts": {
-        "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
+        "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
         "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
@@ -19241,7 +19241,7 @@
         "source-plan.json": "6192ce521ee04dfaae0c4631640757220da38614d1134ebd5b2230bd44c43bc9"
       },
       "contracts": {
-        "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
+        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
         "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
@@ -19362,7 +19362,7 @@
         "source-plan.json": "38bd8d7d96a1f93d87223704662b2ba452f884a9e271cf873cdfdf4fafdb0f3b"
       },
       "contracts": {
-        "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
+        "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
         "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {
@@ -19493,7 +19493,7 @@
         "source-plan.json": "3b05ed84726d539c705454598e2097f4c87249811d6a101fae2e6e8cd4c75369"
       },
       "contracts": {
-        "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
+        "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
         "bindings/pi.json": "48f8cfdf7af129e33ba2641c33fd2f107efe1f14ecaea869f4f40e5d93b373fa"
       },
       "officialSDK": {

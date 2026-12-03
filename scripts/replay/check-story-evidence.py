@@ -9,6 +9,16 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 CATALOG = Path('harness/acceptance/validation-cases.md')
 CASE_CATEGORIES = ('prompt', 'config', 'tools', 'approval', 'elicitation', 'subagent', 'history', 'lifecycle')
+STORY_CATEGORIES = {
+    'SDK-US-001': 'prompt',
+    'SDK-US-002': 'tools',
+    'SDK-US-003': 'approval',
+    'SDK-US-004': 'elicitation',
+    'SDK-US-005': 'subagent',
+    'SDK-US-006': 'config',
+    'SDK-US-007': 'lifecycle',
+    'SDK-US-008': 'history',
+}
 
 CASE_STORIES = {
     'SDK-US-001': [1, 2, 3, 4, 5, 37, 38, 44, 48, 50, 52, 53],
@@ -20,45 +30,60 @@ CASE_STORIES = {
     'SDK-US-007': [30, 31, 32, 56],
     'SDK-US-008': [33, 34, 35, 36, 43, 51],
 }
-ADMISSION_CASES = {
-    'config': [21, 22, 23, 27, 45],
-    'tools': [6, 46, 47],
-    'prompt': [1, 5],
-    'approval': [8, 9, 10, 11],
-    'history': [43],
-    'lifecycle': [30, 31, 44],
-}
+ADMISSION_CASES = {f'SDK-CASE-{n:03}' for n in (1, 5, 6, 8, 9, 10, 11, 21, 22, 23, 27, 30, 31, 43, 44, 45, 46, 47)}
 NEW_ADMISSION = {f'SDK-CASE-{n:03}' for n in range(43, 48)}
-CAPABILITY_BACKLOG = {
-    'SDK-CASE-048': 'prompt',
-    'SDK-CASE-049': 'elicitation',
-    'SDK-CASE-050': 'prompt',
-    'SDK-CASE-051': 'history',
-    'SDK-CASE-052': 'prompt',
-    'SDK-CASE-053': 'prompt',
-    'SDK-CASE-054': 'tools',
-    'SDK-CASE-055': 'tools',
-    'SDK-CASE-056': 'lifecycle',
-    'SDK-CASE-057': 'approval',
-    'SDK-CASE-058': 'config',
-    'SDK-CASE-059': 'config',
-    'SDK-CASE-060': 'config',
-    'SDK-CASE-061': 'config',
-}
-RECORDING_CONTRACT_CASES = NEW_ADMISSION | CAPABILITY_BACKLOG.keys()
+CAPABILITY_BACKLOG = {f'SDK-CASE-{n:03}' for n in range(48, 62)}
+RECORDING_CONTRACT_CASES = NEW_ADMISSION | CAPABILITY_BACKLOG
+CASE_ROW = re.compile(r'^\| (SDK-CASE-\d{3}) \| (.+) \|$', re.M)
 
 
-def inventory_errors(text, prefix, expected):
-    counts = Counter(re.findall(r"^\| (" + re.escape(prefix) + r"-\d{3}(?:\.\d{2})?) \|", text, re.M))
-    actual = set(counts)
-    errors = [f"{prefix}: missing {item}" for item in sorted(expected - actual)]
-    errors += [f"{prefix}: unexpected {item}" for item in sorted(actual - expected)]
-    errors += [f"{prefix}: duplicate {item}" for item in sorted(counts) if counts[item] != 1]
+def inventory_errors(label, expected, items):
+    counts = Counter(items)
+    errors = [f"{label}: missing {item}" for item in sorted(expected - counts.keys())]
+    errors += [f"{label}: unexpected {item}" for item in sorted(counts.keys() - expected)]
+    errors += [f"{label}: duplicate {item}" for item in sorted(counts) if counts[item] != 1]
     return errors
 
 
-def stable_stories(catalog):
-    return re.findall(r'^\| (SDK-US-\d{3}) \|', catalog, re.M)
+def story_contract_errors(story):
+    story_id = story['id']
+    primary = story.get('primaryCategory')
+    errors = []
+    if primary not in CASE_CATEGORIES or primary != STORY_CATEGORIES.get(story_id):
+        errors.append(f'{story_id}: expected primaryCategory {STORY_CATEGORIES.get(story_id)}')
+    for field in ('includes', 'excludes'):
+        items = story.get(field)
+        if (not isinstance(items, list) or not items
+                or any(not isinstance(item, str) or not item.strip() for item in items)
+                or len(set(items)) != len(items)):
+            errors.append(f'{story_id}: {field} must list distinct nonblank scope entries')
+
+    cross_category = {case['id']: case.get('category') for case in story['cases'] if case.get('category') != primary}
+    exceptions = story.get('categoryExceptions', [])
+    if not isinstance(exceptions, list):
+        return errors + [f'{story_id}: categoryExceptions must be a list']
+    seen = set()
+    for item in exceptions:
+        if not isinstance(item, dict) or item.keys() != {'caseId', 'category', 'reason'}:
+            errors.append(f'{story_id}: category exception must contain caseId, category and reason')
+            continue
+        case_id, category, reason = (item[key] for key in ('caseId', 'category', 'reason'))
+        if not isinstance(case_id, str) or not re.fullmatch(r'SDK-CASE-\d{3}', case_id):
+            errors.append(f'{story_id}: category exception must identify a case')
+            continue
+        if case_id in seen:
+            errors.append(f'{story_id}: duplicate category exception for {case_id}')
+            continue
+        seen.add(case_id)
+        if case_id not in cross_category:
+            errors.append(f'{story_id}: stale or unrelated category exception for {case_id}')
+        elif category not in CASE_CATEGORIES or category != cross_category[case_id]:
+            errors.append(f'{story_id}: {case_id} category exception must match {cross_category[case_id]}')
+        if not isinstance(reason, str) or not reason.strip():
+            errors.append(f'{story_id}: {case_id} category exception needs a nonblank reason')
+    for case_id in sorted(cross_category.keys() - seen):
+        errors.append(f'{story_id}: {case_id} differs from primaryCategory and needs a category exception')
+    return errors
 
 
 def case_mapping_errors(stories, cases):
@@ -110,29 +135,13 @@ def read_bindings(directory):
             for provider in ('codex', 'claude', 'pi', 'antigravity')}
 
 
-def recording_mapping(root, bindings=None):
-    directory = root / 'replay/data/scenarios'
-    index = json.loads((directory / 'index.json').read_text())
-    stories = [read_story(directory / (name + '.json')) for name in index['stories']]
-    providers = dict(bindings if bindings is not None else read_bindings(directory))
-    providers.pop('antigravity')
-    cases, rows = [], []
-    for story in stories:
-        for case in story['cases']:
-            cases.append(case)
-            routes = []
-            for provider, bindings in providers.items():
-                binding = bindings['cases'].get(case['id'], {})
-                routes.append(dict(case['execution'], **binding.get('execution', {}))['mode'])
-            target = f"[配置](../../replay/data/scenarios/{story['id']}.json)"
-            requirement = 'required' if case['required'] else 'optional'
-            overrides = [provider + ' ' + ('required' if bindings['cases'][case['id']]['required'] else 'optional')
-                         for provider, bindings in providers.items()
-                         if 'required' in bindings['cases'].get(case['id'], {})]
-            if overrides:
-                requirement += ' (' + ', '.join(overrides) + ')'
-            rows.append('| ' + ' | '.join([case['id'], story['id'], requirement, case['goal'], *routes, target]) + ' |')
-    return cases, rows
+def read_stories(directory):
+    index = read_json(directory / 'index.json')
+    return [read_story(directory / (name + '.json')) for name in index['stories']]
+
+
+def admission_cases(cases):
+    return [case for case in cases if case.get('tier') == 'admission']
 
 
 def heading_ids(text):
@@ -164,6 +173,69 @@ def link_errors(path, text):
     return errors
 
 
+def heading_sections(text, level):
+    parts = re.split(rf'^{"#" * level} (.+)$', text, flags=re.M)
+    return list(zip(parts[1::2], parts[2::2]))
+
+
+def document_view_errors(document, stories, cases):
+    sections = dict(heading_sections(document, 2))
+    story_views = [(title, body) for title, body in heading_sections(sections.get('SDK 用户故事', ''), 3)
+                   if title.startswith('SDK-US-')]
+    errors = inventory_errors('Story view', STORY_CATEGORIES.keys(), (title for title, _ in story_views))
+    errors += inventory_errors('Case views', {case['id'] for case in cases},
+                               (case_id for case_id, _ in CASE_ROW.findall(document)))
+    story_by_id = {story['id']: story for story in stories}
+    exceptions = {}
+    for story_id, body in story_views:
+        if story_id not in story_by_id:
+            continue
+        story = story_by_id[story_id]
+        for label, value in (
+            ('用户目标', story['goal']),
+            ('主类型', f"`{story['primaryCategory']}`"),
+            ('包含', '。'.join(story['includes'])),
+            ('不包含', '。'.join(story['excludes'])),
+        ):
+            if re.findall(rf'^- {label}。 *(.+)$', body, re.M) != [value + '。']:
+                errors.append(f'{story_id}: documented {label} differs from catalog')
+
+        expected = []
+        tiers = {case['id']: case.get('tier') for case in story['cases']}
+        for item in story.get('categoryExceptions', []):
+            case_id, category, reason = (item[key] for key in ('caseId', 'category', 'reason'))
+            exceptions[case_id] = story_id
+            tier = f'[必跑准入](#{category})' if tiers[case_id] == 'admission' else '能力 case'
+            expected.append(f'{case_id} `{category}`，{tier}。{reason}')
+        documented = re.findall(r'^- 跨类型例外。(.+)$', body, re.M)
+        if sorted(documented) != sorted(expected):
+            errors.append(f'{story_id}: documented category exceptions differ from catalog')
+
+        rows = CASE_ROW.findall(body)
+        capability_ids = {case_id for case_id, tier in tiers.items() if tier == 'capability'}
+        errors += inventory_errors(f'{story_id} capability view', capability_ids, (case_id for case_id, _ in rows))
+        for case_id, goal in rows:
+            if ' | ' in goal:
+                errors.append(f'{case_id}: capability view must contain only the case and its goal')
+
+    admission = admission_cases(cases)
+    validation = dict(heading_sections(sections.get('验证 case', ''), 3))
+    groups = heading_sections(validation.get('准入清单', ''), 4)
+    errors += inventory_errors('Admission categories', {case.get('category') for case in admission},
+                               (category for category, _ in groups))
+    for category, body in groups:
+        owners = {case['id']: case['storyId'] for case in admission if case.get('category') == category}
+        rows = CASE_ROW.findall(body)
+        errors += inventory_errors(f'Admission/{category}', owners.keys(), (case_id for case_id, _ in rows))
+        for case_id, detail in rows:
+            owner, _, goal = detail.partition(' | ')
+            if case_id in owners and (owner != owners[case_id] or not goal or ' | ' in goal):
+                errors.append(f'{case_id}: admission view must identify its story and goal')
+            if case_id in exceptions and f'[跨类型例外](#{exceptions[case_id].lower()})' not in goal:
+                errors.append(f'{case_id}: admission view must link to its story exception')
+    return errors
+
+
 def admission_contract_errors(cases):
     errors = []
     by_id = {case['id']: case for case in cases}
@@ -172,14 +244,11 @@ def admission_contract_errors(cases):
             case_id = f'SDK-CASE-{number:03}'
             if by_id.get(case_id, {}).get('storyId') != story:
                 errors.append(f'{case_id}: stable case must belong to {story}')
-    expected = {f'SDK-CASE-{number:03}': category
-                for category, numbers in ADMISSION_CASES.items() for number in numbers}
-    actual = {case['id']: case.get('category') for case in cases if case.get('tier') == 'admission'}
-    for case_id in sorted(expected.keys() | actual.keys()):
-        category = expected.get(case_id)
-        if case_id not in expected or actual.get(case_id) != category:
-            requirement = f'admission/{category}' if category else 'capability'
-            errors.append(f'{case_id}: expected {requirement}')
+    actual = {case['id'] for case in admission_cases(cases)}
+    errors += [f'{case_id}: expected admission' for case_id in sorted(ADMISSION_CASES - actual)]
+    errors += [f'{case_id}: expected capability' for case_id in sorted(actual - ADMISSION_CASES)]
+    if by_id.get('SDK-CASE-044', {}).get('category') != 'lifecycle':
+        errors.append('SDK-CASE-044: expected lifecycle category')
     return errors
 
 
@@ -205,39 +274,31 @@ def recording_contract_errors(case):
 
 
 def check_catalog(root):
-    common = {f"SDK-US-{n:03}" for n in range(1, 9)}
-    normative = (root / CATALOG).read_text()
-    stories = stable_stories(normative)
-    errors = inventory_errors(normative, 'SDK-US', common)
     directory = root / 'replay/data/scenarios'
     try:
         providers = read_bindings(directory)
-        cases, _ = recording_mapping(root, providers)
-    except ValueError as error:
-        return errors + [str(error)]
-    errors += case_mapping_errors(stories, cases) + admission_contract_errors(cases)
+        stories = read_stories(directory)
+    except (OSError, ValueError) as error:
+        return [str(error)]
+    story_ids = [story['id'] for story in stories]
+    cases = [case for story in stories for case in story['cases']]
     case_ids = {case['id'] for case in cases}
-    errors += inventory_errors(normative, 'SDK-CASE', case_ids)
-    owners = dict(re.findall(r'^\| (SDK-CASE-\d{3}) \| (SDK-US-\d{3}) \|', normative, re.M))
-    tiers = dict(re.findall(r'^\| (SDK-CASE-\d{3}) \| SDK-US-\d{3} \| (admission|capability) \|', normative, re.M))
+    expected_ids = {f'SDK-CASE-{n:03}' for ids in CASE_STORIES.values() for n in ids}
+    errors = inventory_errors('Catalog stories', STORY_CATEGORIES.keys(), story_ids)
+    errors += inventory_errors('Catalog cases', expected_ids, (case['id'] for case in cases))
+    errors += case_mapping_errors(story_ids, cases) + admission_contract_errors(cases)
+    for story in stories:
+        errors += story_contract_errors(story)
+    if not errors:
+        errors += document_view_errors((root / CATALOG).read_text(), stories, cases)
     for case in cases:
-        if owners.get(case['id']) != case['storyId']:
-            errors.append(case['id'] + ': normative and configured ownership differ')
-        if case['id'] not in tiers or tiers[case['id']] != case.get('tier'):
-            errors.append(case['id'] + ': documented and configured tiers differ')
         if case.get('implementation') not in ('implemented', 'planned'):
             errors.append(case['id'] + ': simulation case must be implemented or planned')
+        # The corpus index still records this legacy metadata.
         if not isinstance(case.get('required'), bool):
-            errors.append(case['id'] + ': recording requirement must be a boolean')
-        if case['id'] in CAPABILITY_BACKLOG:
-            category = CAPABILITY_BACKLOG[case['id']]
-            if case.get('tier') != 'capability' or case.get('category') != category or case.get('required') is not False:
-                errors.append(f"{case['id']}: expected optional capability/{category}")
+            errors.append(case['id'] + ': legacy recording requirement must be a boolean')
         if case['id'] in RECORDING_CONTRACT_CASES:
             errors += recording_contract_errors(case)
-    index = read_json(directory / 'index.json')
-    if set(index['stories']) != common or len(index['stories']) != len(common):
-        errors.append('Simulation catalog must contain exactly the eight user stories')
     for provider, document in providers.items():
         bindings = document['cases']
         if document.get('provider') != provider:
@@ -257,12 +318,12 @@ def check_catalog(root):
                     errors.append(f'{provider}/{case_id}: explicit execution mode and reason required')
                 if binding.get('recordingConnections') not in (['main'], ['main', 'probe']):
                     errors.append(f'{provider}/{case_id}: invalid recording connections')
-                if (case_id in NEW_ADMISSION or execution.get('mode') == 'live-selected-path') and any(
+                if (case.get('tier') == 'admission' or execution.get('mode') == 'live-selected-path') and any(
                     not binding.get('requests', {}).get(name) for name in case.get('expect', {}).get('requests', [])
                 ):
                     errors.append(f'{provider}/{case_id}: required request has no native binding')
-                if case_id in CAPABILITY_BACKLOG and binding.get('required', False) is not False:
-                    errors.append(f'{provider}/{case_id}: capability backlog binding must be optional')
+            if 'required' in binding and not isinstance(binding['required'], bool):
+                errors.append(f'{provider}/{case_id}: legacy recording requirement override must be a boolean')
             route = dict(case.get('execution', {}), **binding.get('execution', {}))
             mode = route.get('mode')
             if mode not in ('live-selected-path', 'planned', 'unsupported'):
@@ -291,8 +352,7 @@ if __name__ == "__main__":
         print(failure, file=sys.stderr)
     if failures:
         sys.exit(1)
-    count = len(stable_stories((ROOT / CATALOG).read_text()))
-    cases, _ = recording_mapping(ROOT)
-    admissions = sum(case['tier'] == 'admission' for case in cases)
-    print(f"Simulation evidence: {count} stories, {len(cases)} cases, {admissions} admission; "
+    stories = read_stories(ROOT / 'replay/data/scenarios')
+    cases = [case for story in stories for case in story['cases']]
+    print(f"Simulation evidence: {len(stories)} stories, {len(cases)} cases, {len(admission_cases(cases))} admission; "
           "identities, availability and documentation valid (offline, no recording claim).")

@@ -278,6 +278,8 @@ func (c *Corpus) Catalog() (tool.Object, error) {
 				if x := tool.Str(tool.Obj(binding["execution"])["mode"]); x != "" {
 					mode = x
 				}
+				// Preserve the requirement recorded by historical corpus indexes.
+				// The SDK admission gate uses the shared case tier.
 				required, ok := definition["required"].(bool)
 				v.Check(ok, "case requirement must be explicit")
 				if override, exists := binding["required"]; exists {

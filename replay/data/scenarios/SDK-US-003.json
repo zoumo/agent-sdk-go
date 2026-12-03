@@ -2,6 +2,15 @@
   "version": 4,
   "id": "SDK-US-003",
   "goal": "接收、等待并批准或拒绝权限请求",
+  "primaryCategory": "approval",
+  "includes": [
+    "文件写入、命令和 MCP 工具调用的批准与拒绝",
+    "挂起审批、额外沙箱权限与权限预设"
+  ],
+  "excludes": [
+    "无需授权的工具调用",
+    "选择题、文本题、表单与 URL 问答"
+  ],
   "cases": [
     {
       "id": "SDK-CASE-008",

@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/client/codex"
+	"github.com/zoumo/agent-sdk-go/client/codex/types"
 	recording "github.com/zoumo/agent-sdk-go/internal/testsupport/codex/replay"
 	fixturedata "github.com/zoumo/agent-sdk-go/internal/testsupport/codex/testdata"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/mocktest"
@@ -129,6 +130,40 @@ func verifySDKSession(t *testing.T, session *mocktest.Session, want string) {
 	require.NoError(t, err)
 	require.Equal(t, want, report.Status)
 	require.NoError(t, session.Close())
+}
+
+func TestFinishStreamClosesInputWithoutSendingUnrecordedUnsubscribe(t *testing.T) {
+	data, err := fixturedata.Files.ReadFile("integration/lifecycle.jsonl")
+	require.NoError(t, err)
+	lines := bytes.SplitAfterN(data, []byte("\n"), 6)
+	require.Len(t, lines, 6)
+	mock, err := mocktest.Prepare(t.TempDir(), "codex", bytes.Join(lines[:5], nil), mocktest.Options{})
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, mock.Close()) })
+
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	run, err := mock.NewRun(ctx, mocktest.RunOptions{Connection: "main", NativeArgs: []string{"app-server", "--listen", "stdio://"}})
+	require.NoError(t, err)
+	var initialize struct{ Params types.InitializeParams }
+	frames := rootPrefix(t)
+	require.NoError(t, json.Unmarshal(frames[0].Wire, &initialize))
+	client, err := codex.NewStreams(ctx, codex.StreamOptions{Initialize: initialize.Params}, codex.StreamTransport{
+		Reader: run.Reader, Writer: run.Writer, Stderr: run.Stderr, Wait: run.WaitError,
+	})
+	require.NoError(t, err)
+	session, err := codex.Open(ctx, codex.SessionOptions{Client: client})
+	require.NoError(t, err)
+	select {
+	case <-run.FullConsumption():
+	case <-ctx.Done():
+		t.Fatal(ctx.Err())
+	}
+
+	require.NoError(t, finishStream(run, client, session, nil))
+	report, err := mock.Report()
+	require.NoError(t, err)
+	require.Equal(t, "passed", report.Status)
 }
 
 func TestBusinessFailureClosesStreamsBeforeJoiningReceiver(t *testing.T) {

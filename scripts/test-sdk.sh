@@ -125,15 +125,20 @@ simulation_system=(./tests/simulation
   TestCodexRemoteCaseRunsDeclaredMainAndProbe TestSDKRequestUsesLibraryOwnedStdio
   TestSourceSuppressPolicyStillRunsAndComparesBothPolicies TestSelectedRunsRetainProcessAndFinishFailures
 )
-simulation_exceptions=("${simulation_system[@]}" "$simulation_gate")
+simulation_components=(./tests/simulation
+  TestAdmissionMatrixMatchesSharedPolicy TestCoverageSeparatesAdmissionAndCapabilityResults
+  TestCoverageRequiresExactBuiltinMaterialIdentity
+)
+simulation_exceptions=("${simulation_system[@]}" "$simulation_gate" "${simulation_components[@]:1}")
 
 go_components() {
   offline_check_test_selection "${agent_claude_components[@]}" "${agent_codex_components[@]}" \
-    "${client_claude_components[@]}" "${client_codex_components[@]}"
+    "${client_claude_components[@]}" "${client_codex_components[@]}" "${simulation_components[@]}"
   offline_go_test "$offline_test_timeout" ./agent
   offline_go_test "$offline_test_timeout" ./agent/internal/... ./client/internal/... \
     ./client/antigravity ./client/claude/types ./client/codex/types ./internal/queue ./internal/uuidv4 ./tests/simulation/driver
   offline_go_test "$offline_test_timeout" ./mcp
+  offline_go_test_selected "$offline_test_timeout" -run "${simulation_components[@]}"
   offline_go_test_selected "$offline_test_timeout" -run "${agent_claude_components[@]}"
   offline_go_test_selected "$offline_test_timeout" -run "${agent_codex_components[@]}"
   offline_go_test "$offline_test_timeout" ./agent/pi/tests/component/... ./client/codex/tests/component/...

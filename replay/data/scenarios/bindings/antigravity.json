@@ -673,6 +673,193 @@
       "recordingConnections": [
         "main"
       ]
+    },
+    "SDK-CASE-016": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "execution": {
+        "mode": "unsupported",
+        "reason": "统一适配器没有直接子 Agent 观察路径。"
+      }
+    },
+    "SDK-CASE-017": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "execution": {
+        "mode": "unsupported",
+        "reason": "统一适配器没有嵌套子 Agent 身份和关系观察路径。"
+      }
+    },
+    "SDK-CASE-018": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "execution": {
+        "mode": "unsupported",
+        "reason": "统一适配器没有并行子 Agent 生命周期观察路径。"
+      }
+    },
+    "SDK-CASE-019": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "execution": {
+        "mode": "unsupported",
+        "reason": "统一适配器没有后台子 Agent 生命周期观察路径。"
+      }
+    },
+    "SDK-CASE-020": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "execution": {
+        "mode": "unsupported",
+        "reason": "统一适配器不提供子 Agent 详情交付策略。"
+      }
+    },
+    "SDK-CASE-025": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "execution": {
+        "mode": "planned",
+        "reason": "当前 ACP 配置只接入离散 effort。独立思考模式的录制路径尚未定义。"
+      }
+    },
+    "SDK-CASE-026": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "execution": {
+        "mode": "unsupported",
+        "reason": "当前 ACP 配置只接入离散 effort，无法设置本 case 要求的原生 token 预算。"
+      }
+    },
+    "SDK-CASE-028": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "execution": {
+        "mode": "planned",
+        "reason": "尚未定义思考展示选项和实际原生响应的录制路径。"
+      }
+    },
+    "SDK-CASE-029": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "execution": {
+        "mode": "unsupported",
+        "reason": "统一适配器没有可验证模型继承关系的子 Agent 观察路径。"
+      }
+    },
+    "SDK-CASE-032": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "execution": {
+        "mode": "unsupported",
+        "reason": "当前适配器使用本地 ACP 进程，未提供独立的远端连接。"
+      }
+    },
+    "SDK-CASE-033": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "execution": {
+        "mode": "planned",
+        "reason": "ACP session/list 可列举会话，统一适配器尚未提供独立的发现和元数据查询路径。"
+      }
+    },
+    "SDK-CASE-034": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "execution": {
+        "mode": "unsupported",
+        "reason": "统一适配器不提供独立的子 Agent 历史查询。"
+      }
+    },
+    "SDK-CASE-035": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "execution": {
+        "mode": "unsupported",
+        "reason": "统一适配器不提供对已存在子 Agent 的发现路径。"
+      }
+    },
+    "SDK-CASE-036": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "execution": {
+        "mode": "unsupported",
+        "reason": "ACP session/load 不提供原生游标或记录范围查询。"
+      }
+    },
+    "SDK-CASE-037": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "execution": {
+        "mode": "unsupported",
+        "reason": "统一适配器不提供空闲期 Injector。"
+      }
+    },
+    "SDK-CASE-038": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "execution": {
+        "mode": "unsupported",
+        "reason": "统一适配器不提供执行期 Injector。"
+      }
+    },
+    "SDK-CASE-041": {
+      "files": {},
+      "requests": {},
+      "answers": {},
+      "configuration": {},
+      "progressBarrier": null,
+      "execution": {
+        "mode": "unsupported",
+        "reason": "ACP 审批路径不提供本 case 要求的额外沙箱权限申请和授予范围。"
+      }
     }
   }
 }

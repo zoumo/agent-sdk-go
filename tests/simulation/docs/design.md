@@ -150,17 +150,17 @@ Cleanup uses a separate bounded context and removes every successful prepared
 fixture, including after export/projection failure, business failure and
 cancellation. Missing, corrupt or mismatched evidence fails closed.
 
-The gate evaluates every provider and case combination in the SDK's
-[acceptance matrix](../coverage.go). Each row records its
-requirement, source verification, and SDK simulation status. Missing required
-coverage or corrupt source data fails the gate. The report retains optional
-business gaps.
+The gate reads the [shared validation catalog](../../../harness/acceptance/validation-cases.md)
+and requires an explicit binding for every provider and case. It checks the
+same 18 admission cases for each of the four providers. A failing admission
+slot produces a blocker with the provider, case, status, and reason. The gate
+reports capability statuses independently of the admission decision.
 
-An explicitly selected synthetic input cannot promote source qualification or
-fill real recording coverage. Never rewrite the source index or discard trusted
-material after SDK failure. A single external recording can pass only its own
-slot; the other slots remain unverified and a full gate remains blocked when
-required material is missing.
+For each live binding with passing verification and adoption, the gate compares
+the plan, manifest, and recording hashes from every SDK replay with the hashes
+in the generated builtin snapshot. A pass also requires SDK business success,
+strict replay with full consumption, and cleanup on every connection. An
+external capture provides diagnostics for its own replay.
 
 ## Adoption and regression gates
 

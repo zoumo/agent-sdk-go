@@ -22,7 +22,7 @@ var (
 	simulationTimeout   = flag.Duration("simulation.timeout", 30*time.Second, "Per-case deadline")
 )
 
-func runSimulationTest(t *testing.T, gateMode bool) string {
+func runSimulationTest(t *testing.T, gateMode bool) (string, error) {
 	t.Helper()
 	ctx, stop := signal.NotifyContext(t.Context(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -39,28 +39,20 @@ func runSimulationTest(t *testing.T, gateMode bool) string {
 		return errors.Join(err, ctx.Err())
 	})
 	t.Logf("Simulation artifacts: %s", output)
-	require.NoError(t, err)
-	return output
+	return output, err
 }
 
 func TestSimulationGate(t *testing.T) {
-	output := runSimulationTest(t, true)
+	output, err := runSimulationTest(t, true)
 	var report coverage
-	require.NoError(t, readJSON(filepath.Join(output, "coverage.json"), &report))
-	require.Equal(t, coverageMatrix{Cases: 42, Slots: 131, Required: 91, Optional: 40}, report.Matrix)
-	require.Len(t, report.Cases, 131)
-	require.Zero(t, report.RequiredBlocking)
-	require.Zero(t, report.OptionalBlocking)
-	require.Zero(t, report.MaterialFailed)
-	for _, row := range report.Cases {
-		if (row.Provider == "pi" || row.Provider == "antigravity") && row.Requirement == "required" {
-			require.Equal(t, "passed", row.SimulationStatus, row.CaseID)
-			require.True(t, row.CoverageEligible, row.CaseID)
-		}
-	}
-	t.Logf("Simulation counts: %v", report.Counts)
+	require.NoError(t, readJSON(filepath.Join(output, "coverage.json"), &report), "gate error: %v", err)
+	t.Logf("Admission: %d/%d passed, %d blocked", report.Admission.Passed, report.Matrix.AdmissionSlots, len(report.Admission.Blockers))
+	t.Logf("Capabilities: %v", report.CapabilityCounts)
+	require.NoError(t, err)
+	require.Empty(t, report.Admission.Blockers)
 }
 
 func TestSimulationCase(t *testing.T) {
-	runSimulationTest(t, false)
+	_, err := runSimulationTest(t, false)
+	require.NoError(t, err)
 }

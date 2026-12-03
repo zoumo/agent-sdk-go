@@ -43,21 +43,11 @@ mise run replay:build
 
 使用 `official record` 采集官方 case，用 `official verify` 回放并检查官方 SDK 的业务断言。官方 driver 环境、命令及采用条件见操作指南。[官方 driver 操作指南](drivers/README.md#按-case-录制)
 
-## 查找 case 分类
+## 查找行为与材料
 
-在[场景目录索引](data/scenarios/index.json)中找到对应的 story 文件，再按 case ID 查找。
-`tier` 表示层级，`admission` 是准入 case，`capability` 是能力 case。
-`category` 表示类型，取值见[场景 schema](data/scenarios/scenario.schema.json)。
-准入合同包含 18 项，见[SDK 共同验收](../harness/acceptance/validation-cases.md#准入清单)。
+用 `replay.BehaviorCatalog()` 查阅七个用户目标、行为与变体、provider 绑定和首版准入项。机器可读来源见[行为目录](data/behavior/catalog.json)和[首版准入清单](data/behavior/admission-v1.json)。
 
-043～047 共 20 个 provider 绑定。19 个绑定为 `live-selected-path`，已有公开 SDK 路径。Antigravity 043 为 `planned`，`prepare --case` 返回其 binding 原因。20 项均缺少已验证并采用的录制。
-048～061 是能力 case，已定义 56 个 provider 绑定。已有公开路径的绑定为 `live-selected-path`，缺少证据的组合仍待验证。所有新增 case 的 `implementation` 均为 `planned`。
-004 现在验收文本与图片，文档组合归 050。042 现在验收独立表单，URL elicitation 归 049。048 单独验收发送回执、接纳和调度。可以复核已有材料中的对应证据，按 case 和检查项记录结果。
-
-case 的 `implementation` 记录官方录制 driver 的实现状态。录制准备要求见目录的 `recording.preparation`。绑定的 `recordingConnections` 声明原生连接。`main` 执行初始会话，`probe` 用于需要独立连接的读取或恢复。MCP 服务独立于这些 Agent 连接。
-
-`prepare --case` 使用当前验收范围，`expect.checks` 定义需独立取证的断言。验证已有材料时，精确匹配的冻结计划可按 `expect.legacyRecording` 中的旧范围和参数验证。provider 绑定的 `legacyRecording` 可保留冻结录制使用的输入、答案或原生参数。验证报告记录匹配的绑定，旧报告只覆盖录制时的断言。
-当前固定录制门禁仍按 SDK 仿真矩阵运行。[SDK 仿真运行手册](../tests/simulation/README.md#reading-reports)
+历史的 SDK-CASE ID、原生配置和冻结计划来自[旧场景目录](data/scenarios/index.json)。原材料的验证和采用状态见[固定索引](data/index.json)。同一历史材料可以是多个后继项的候选来源。查阅当前 SDK 的运行报告可判定相关断言是否通过。[SDK 仿真运行手册](../tests/simulation/README.md#reading-reports)
 
 ## 参考文档
 

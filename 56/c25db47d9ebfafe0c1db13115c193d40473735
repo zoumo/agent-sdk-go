@@ -1,0 +1,23 @@
+client/codex/tests/simulation/flow.go
+  s_bef17f9902ea3a::t_c3fb1174f4f0d8 364
+client/codex/tests/simulation/supplemental_write.go
+  s_bef17f9902ea3a::t_7079da06da455e 50
+replay/internal/official/record.go
+  s_bef17f9902ea3a::t_a5578bdbcfcee8 288
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "56c25db47d9ebfafe0c1db13115c193d40473735",
+  "prompts": {},
+  "sessions": {
+    "s_bef17f9902ea3a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23c81-ea41-7951-96b8-26d61ce84450",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

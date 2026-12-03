@@ -1,0 +1,93 @@
+replay/data/scenarios/SDK-US-002.json
+  s_0bed076d2fde10::t_4fd9788485e917 291-452
+replay/data/index.json
+  s_0bed076d2fde10::t_4fd9788485e917 1592,1807,2747-3259
+replay/drivers/antigravity/javascript/content-and-forms.mjs
+  s_0bed076d2fde10::t_c8901717a9a937 12,47-49
+replay/internal/catalog/catalog.go
+  s_0bed076d2fde10::t_0caba11faf1098 132-147
+replay/data/scenarios/SDK-US-006.json
+  s_0bed076d2fde10::t_4fd9788485e917 677-998
+replay/internal/native/mcp_elicitation_fixture.cjs
+  s_0bed076d2fde10::t_c8901717a9a937 1,3-4
+replay/internal/native/environment.go
+  s_0bed076d2fde10::t_c8901717a9a937 229
+replay/internal/native/prepare_codex.go
+  s_0bed076d2fde10::t_c8901717a9a937 191-199,201
+replay/data/scenarios/SDK-US-007.json
+  s_0bed076d2fde10::t_4fd9788485e917 206-284
+tests/simulation/driver/antigravity_content_and_forms.go
+  s_0bed076d2fde10::t_c8901717a9a937 33,48-50
+replay/data/scenarios/SDK-US-003.json
+  s_0bed076d2fde10::t_4fd9788485e917 528-612
+replay/data/scenarios/bindings/pi.json
+  s_0bed076d2fde10::t_4fd9788485e917 37-38,215,493-691
+replay/drivers/claude/typescript/src/evidence.ts
+  s_0bed076d2fde10::t_c8901717a9a937 134-135
+replay/data/builtin/manifest.json
+  s_0bed076d2fde10::t_b95460dfe24098 5,7-10,12-19,22,530-540,596-749,1582-1735,2643-2796,2852,2857,3408,3413,3469-3622,3651-3652,3750-3751,3854-3855,3961-3962,4077-4078,4172-4173,4269-4270,4366-4367,4465-4466,4564-4565,4662-4663,4760-4761,4858-4859,4963-4964,5071-5072,5180-5181,5276-5277,5375-5376,5474-5475,5571-5572,5673-5674,5768-5769,5861-5862,5956-5957,6051-6052,6162-6163,6270-6271,6378-6379,6486-6487,6597-6598,6711-6712,6824-6825,6937-6938,7050-7051,7163-7164,7275-7276,7393-7394,7508-7509,7628,7751,7882,8008,8142-8143,8251-8252,8365-8366,8477-8478,8587-8588,8698-8699,8815-8816,8929-8930,9064-9065,9170-9171,9277-9278,9396-9397,9541-9542,9715-9716,9833-9834,9944-9945,10055-10056,10159-10160,10261-10262,10361-10362,10461-10462,10561-10562,10662-10663,10764-10765,10872-10873,10980-10981,11085-11086,11191-11192,11302-11303,11412-11413,11519-11520,11632,11769,11905,12040,12176,12297-12298,12398-12399,12506-12507,12610-12611,12712-12713,12819-12820,12924-12925,13046-13047,13144-13145,13248-13249,13356-13357,13467-13468,13598-13599,13748-13749,13859-13860,13962-13963,14065-14066,14163-14164,14265-14266,14381-14382,14480-14481,14586-14587,14690-14691,14794-14795,14924-14925,15051-15052,15156-15157,15266-15267,15374-15375,15480-15481,15593-15594,15695-15696,15797-15798,15901-15902,16007-16008,16130-16131
+harness/acceptance/validation-cases.md
+  s_0bed076d2fde10::t_cf2e23a9100320 28-30,32-34,62,65,72,110,116-129,166,175,181-192
+tests/replay/build/test_story_evidence.py
+  s_0bed076d2fde10::t_86126b22d57ffd 69-91
+  s_0bed076d2fde10::t_c33568c9b3a95c 23-24,28,148-150,162,189-191,200-202
+replay/internal/native/prepare_claude.go
+  s_0bed076d2fde10::t_c8901717a9a937 57
+replay/data/scenarios/SDK-US-004.json
+  s_0bed076d2fde10::t_4fd9788485e917 221,257,259-274,284-319,321-323,327,329,333-335,337,341-390
+  s_0bed076d2fde10::t_0caba11faf1098 320,328,336
+  s_0bed076d2fde10::t_15bb31e19573cb 324-326,330-332,338-340
+replay/data/scenarios/scenario.schema.json
+  s_0bed076d2fde10::t_0caba11faf1098 78-80,85-86,102-104,301,406,411-414
+replay/internal/catalog/catalog_test.go
+  s_0bed076d2fde10::t_86126b22d57ffd 81-129
+replay/data/scenarios/SDK-US-001.json
+  s_0bed076d2fde10::t_4fd9788485e917 198,234,236-249,492-554,556-775
+  s_0bed076d2fde10::t_15bb31e19573cb 555
+replay/drivers/claude/typescript/src/elicitation.ts
+  s_0bed076d2fde10::t_c8901717a9a937 20-25,55,100-101
+replay/data/scenarios/bindings/antigravity.json
+  s_0bed076d2fde10::t_4fd9788485e917 280,285,299-327,464-675
+tests/simulation/README.md
+  s_0bed076d2fde10::t_0ef211842de40a 62-67
+replay/internal/builtin/builtin_test.go
+  s_0bed076d2fde10::t_c33568c9b3a95c 14,18,53-60,71-74
+replay/data/scenarios/bindings.schema.json
+  s_0bed076d2fde10::t_0caba11faf1098 102-111
+replay/data/scenarios/SDK-US-008.json
+  s_0bed076d2fde10::t_4fd9788485e917 342-432
+tests/replay/e2e/prepare_test.go
+  s_0bed076d2fde10::t_51e1acd4d01aae 89-123
+replay/drivers/codex/rust/src/interactions/elicitation.rs
+  s_0bed076d2fde10::t_c8901717a9a937 67-71,104-105,187,192
+replay/data/scenarios/bindings/claude.json
+  s_0bed076d2fde10::t_4fd9788485e917 472-672
+scripts/replay/check-story-evidence.py
+  s_0bed076d2fde10::t_c33568c9b3a95c 15-18,20-22,33-49,191,236-240,250,260,267-268,270-271
+  s_0bed076d2fde10::t_86126b22d57ffd 266
+replay/internal/corpus/corpus_test.go
+  s_0bed076d2fde10::t_f393fba8bb280d 182
+  s_0bed076d2fde10::t_c33568c9b3a95c 212
+replay/data/scenarios/bindings/codex.json
+  s_0bed076d2fde10::t_4fd9788485e917 535-732
+replay/README.md
+  s_0bed076d2fde10::t_92b26d75152b9c 54-56,59
+replay/drivers/README.md
+  s_0bed076d2fde10::t_932dbbc1958ce0 94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a29e2feb4532d14321f563309713536a9130d49f",
+  "prompts": {},
+  "sessions": {
+    "s_0bed076d2fde10": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23a29-e424-7e10-921a-65388958d454",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

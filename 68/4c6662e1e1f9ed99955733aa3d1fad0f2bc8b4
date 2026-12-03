@@ -1,0 +1,19 @@
+tests/simulation/README.md
+  s_31f92e0907ab19::t_2d512e33ca3fea 109-110,114,117-129
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "684c6662e1e1f9ed99955733aa3d1fad0f2bc8b4",
+  "prompts": {},
+  "sessions": {
+    "s_31f92e0907ab19": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23b6f-6b50-7d01-915a-f3a536ae6d10",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

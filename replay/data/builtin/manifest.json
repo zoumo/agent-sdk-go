@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "a71a1b5a49a66b37d8dba582aca18d1663eff20a",
+  "sourceRevision": "7ff82d4d3d4bf4dd8014e1e623c941f9f43617c5",
   "scope": "local technical candidates; public release not authorized",
-  "indexSHA256": "8b617db9777763db27b44008139a6e583f9f030f4ecdb8e82a36bd55f3f077a4",
+  "indexSHA256": "33de6c520a85f43d3e90b643877a9562b6e08eca036a7cbb886e82495d8301da",
   "catalog": {
     "SDK-US-001.json": "03092d4eb75d02cf0a8d7a0d5ecf40f519771adc414111456b95cb064939af11",
     "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
@@ -21,7 +21,7 @@
     "index.schema.json": "50dbe38d89a79bbd6e72cee235a3afec4c7720b4783cb374fa96f8b2463916af",
     "scenario.schema.json": "18db68e83454d924a57fc3762f3e19b0935c55c1abf97a46bd4238f7fd1ebce6"
   },
-  "archiveSHA256": "961263dc4ad257133ada0104a1bbbbad10bc9e7b3fd3d7ca2801afc690109c60",
+  "archiveSHA256": "786d6b51a55bb3b731241b286939e24699be32378941cba659c7371898524738",
   "coverage": [
     {
       "adoption": "admitted",
@@ -214,11 +214,11 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "38ff505536241ad96c1249dfaedc4dfada36d9d7761ba17d3dd33af4d80945a3",
+      "adoptionSHA256": "721f3d80038e5db4fb1fa043aaabb3c457f092f4351ce19bcf0535878b61cb63",
       "available": true,
       "caseId": "SDK-CASE-010",
-      "materialSHA256": "c9a7f90ebd07a2c960d780703c5602bb00dfa6cfa238e3386fd9df03d0cf369d",
-      "materials": "antigravity/SDK-US-003/SDK-CASE-010/83ff7c8ea8ee04ac8cee6996",
+      "materialSHA256": "61f28b0a14bb766bf44ca69e8e310987e499a0e92433a46d3142094e8f888336",
+      "materials": "antigravity/SDK-US-003/SDK-CASE-010/24264642bab40d6a6d700002",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -227,7 +227,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-02T20:34:28.415072Z"
+        "qualifiedAt": "2026-12-03T11:17:01.321839Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-003",
@@ -4990,20 +4990,20 @@
       "provider": "antigravity",
       "caseId": "SDK-CASE-010",
       "storyId": "SDK-US-003",
-      "attempt": "83ff7c8ea8ee04ac8cee6996",
-      "path": "antigravity/SDK-US-003/SDK-CASE-010/83ff7c8ea8ee04ac8cee6996",
+      "attempt": "24264642bab40d6a6d700002",
+      "path": "antigravity/SDK-US-003/SDK-CASE-010/24264642bab40d6a6d700002",
       "files": {
-        "manifest.json": "629533caecc4c4bc81cf95c8d20459df2497d448bdf19d3c048d2c84743d5461",
-        "material.json": "c9a7f90ebd07a2c960d780703c5602bb00dfa6cfa238e3386fd9df03d0cf369d",
-        "official-origin.json": "d152e01cc96a4776236fd1b938929974e9c78e12d189a8f006b7e739b2b6dc2a",
-        "origin/main.json": "0988591213699032815a5917d8981de142c6564dd50d6269b571d89aa683c8e2",
-        "plan.json": "bb6eeb91ed710aec400092a25f5fd3af59081fbc1d4f793aeb5fc0ea157b9f04",
-        "raw/manifest.json": "66ecc5fc6d6bac9ad42e49a98ddd3001101f756042e4ff2de626042a11db74d3",
-        "raw/raw.jsonl": "0a4180f4311582b2adb0ca4885c9ffa77be56cb08ebf8a55d5527fe15513c841",
+        "manifest.json": "4cc12718f24a4a10227d289e3fe8ac95ce15ad0e02fd13c1d56e8b1e92577fcf",
+        "material.json": "61f28b0a14bb766bf44ca69e8e310987e499a0e92433a46d3142094e8f888336",
+        "official-origin.json": "c1047d671c98db1cd9b7fbf425fa0f7d1854058e155f11a50cb3f3a5f9588acc",
+        "origin/main.json": "09467fc40525213b85ebdb968dc290275f297fa3651256e968a4e9bff71aac83",
+        "plan.json": "2f2b417e0087ed3b60b0e7aa6b648e2fc8a90bd43b01694efafb01df287aadab",
+        "raw/manifest.json": "b920616e9bcd50c30e90457485d2f3d91015081df5373c035aa24c878a89f0b6",
+        "raw/raw.jsonl": "ec25492ae5a68bf6ce9d0daaecda220dcc79d1036be83f858a8855e89192659a",
         "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "raw/transport.json": "9ae74179068c75dd23c7a7b2c29d655ed38a4586bcd9d8c68c17638d1038cddd",
+        "raw/transport.json": "3f81a4634b93a3ff02a802a39ef7156b5688d0f854b52f95883b557c368617f7",
         "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
-        "source-plan.json": "7dc6fbbf57e694f4d5103bfb5141d5063b0484fd6aba7f44757c71fa246f1026"
+        "source-plan.json": "6d0f24bc011787ef194a528c0dec5c2a2e811b667e1cbfb24b8afae0386fb50d"
       },
       "contracts": {
         "SDK-US-003.json": "966895cc89593204b95dfc77d3281319ef8457a9a33dcdf3655075b63a332f02",
@@ -5016,7 +5016,7 @@
       },
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-02T20:34:28.415072Z"
+        "qualifiedAt": "2026-12-03T11:17:01.321839Z"
       },
       "plan": {
         "args": [
@@ -5024,6 +5024,13 @@
           "--stdio",
           "--disable-telemetry"
         ],
+        "behavior": {
+          "case": "decision.allow-command",
+          "provider": "antigravity",
+          "legacyCase": "SDK-CASE-010",
+          "contractVersion": "1.0.0",
+          "admissionSHA256": "65c66cd1fa5eb85a075d78354f00e7b870c3cb35b1f759d8f52122d3f1d1057e"
+        },
         "case": {
           "id": "SDK-CASE-010",
           "outOfScope": [
@@ -5034,15 +5041,15 @@
           "storyId": "SDK-US-003"
         },
         "caseId": "SDK-CASE-010",
-        "cliSHA256": "271239623cc67265155af033907bf6ba7da6743b390e44bd4ad29aa6ec105cc9",
-        "cliVersion": "1.5.20",
+        "cliSHA256": "8d1aaf0cf334b36c058cace33a1642730aa80b1688de72ad38ab7c5d08244746",
+        "cliVersion": "1.5.22",
         "driverProfile": "approval",
         "historyBindings": [],
         "model": "gemini-4-neon",
         "modelBackend": "loopback",
         "project": "/replay/workspace",
         "prompts": [
-          "Use the native run_command tool exactly once to create approved.txt in the current workspace with exactly SYNTHETIC_APPROVED. Do not retry. Reply only APPROVED after the decision."
+          "Use the native run_command tool exactly once in the current workspace with the exact command `printf 'ACP_CMD_%s' 'APPROVED_06'`. Wait for approval and do not retry. Reply with only the command output."
         ],
         "provider": "antigravity",
         "recordingIsolation": "personal-skills-v1",
@@ -5066,10 +5073,11 @@
           "mode": "live-selected-path",
           "parameters": {
             "approvalDecision": "allow",
-            "approvalKind": "command"
+            "approvalKind": "command",
+            "markerContent": "ACP_CMD_APPROVED_06"
           },
           "prompts": [
-            "Use the native run_command tool exactly once to create approved.txt in the current workspace with exactly SYNTHETIC_APPROVED. Do not retry. Reply only APPROVED after the decision."
+            "Use the native run_command tool exactly once in the current workspace with the exact command `printf 'ACP_CMD_%s' 'APPROVED_06'`. Wait for approval and do not retry. Reply with only the command output."
           ],
           "provider": "antigravity",
           "reason": "",
@@ -5078,7 +5086,7 @@
           ],
           "storyId": "SDK-US-003"
         },
-        "sourcePlanSHA256": "7dc6fbbf57e694f4d5103bfb5141d5063b0484fd6aba7f44757c71fa246f1026",
+        "sourcePlanSHA256": "6d0f24bc011787ef194a528c0dec5c2a2e811b667e1cbfb24b8afae0386fb50d",
         "stdinEOFAction": "close",
         "story": "SDK-US-003",
         "storyId": "SDK-US-003"

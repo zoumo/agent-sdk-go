@@ -1,0 +1,19 @@
+tests/replay/e2e/verify_test.go
+  s_3f31c646419628::t_71b03c4f4f7b6c 118-120
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "92550ba931e0d151be3e7a23d4bdc3f0ea0790fb",
+  "prompts": {},
+  "sessions": {
+    "s_3f31c646419628": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23b6f-90f1-7b22-a954-8520b0196591",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

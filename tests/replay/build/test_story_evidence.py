@@ -32,12 +32,12 @@ class StoryEvidenceTests(unittest.TestCase):
 
     def test_catalog_classifies_admission_and_preserves_legacy_ids(self):
         cases = self.cases()
-        self.assertEqual(61, len(cases))
-        self.assertEqual({f'SDK-CASE-{n:03}' for n in range(1, 62)}, {case['id'] for case in cases})
+        self.assertEqual(62, len(cases))
+        self.assertEqual({f'SDK-CASE-{n:03}' for n in range(1, 63)}, {case['id'] for case in cases})
         admission = {1, 5, 6, 8, 9, 10, 11, 21, 22, 23, 27, 30, 31, 43, 44, 45, 46, 47}
         actual = gate.admission_cases(cases)
         self.assertEqual({f'SDK-CASE-{n:03}' for n in admission}, {case['id'] for case in actual})
-        self.assertEqual(43, sum(case['tier'] == 'capability' for case in cases))
+        self.assertEqual(44, sum(case['tier'] == 'capability' for case in cases))
         self.assertEqual(
             {'config': 5, 'tools': 3, 'prompt': 2, 'approval': 4, 'history': 1, 'lifecycle': 3},
             Counter(case['category'] for case in actual),
@@ -254,7 +254,7 @@ class StoryEvidenceTests(unittest.TestCase):
     def test_current_simulation_catalog_passes_without_historical_corpus(self):
         result = subprocess.run([sys.executable, str(CHECKER)], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('8 stories, 61 cases, 18 admission', result.stdout)
+        self.assertIn('8 stories, 62 cases, 18 admission', result.stdout)
 
     def test_public_gate_rejects_synthetic_route_and_unexplained_unavailability(self):
         with tempfile.TemporaryDirectory() as temporary:

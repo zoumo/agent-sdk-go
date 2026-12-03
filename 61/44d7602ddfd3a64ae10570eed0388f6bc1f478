@@ -1,0 +1,21 @@
+client/codex/scripts/test_ci_checks.py
+  s_3ead7be8f2bf09::t_964634d4b21213 19-22,310-312,315,318-324,596-598,601-604,685-686,698
+tests/gates/harness_references_test.go
+  s_3ead7be8f2bf09::t_964634d4b21213 27,30,44,285,304,311,315,317-321,327-329,339-341,346,348,350
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6144d7602ddfd3a64ae10570eed0388f6bc1f478",
+  "prompts": {},
+  "sessions": {
+    "s_3ead7be8f2bf09": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23bef-0c1c-7460-a43d-0959b4a1fbc2",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

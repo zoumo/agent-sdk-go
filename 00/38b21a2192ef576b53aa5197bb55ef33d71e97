@@ -1,0 +1,19 @@
+replay/data/scenarios/bindings/pi.json
+  s_44b1b73ce43ae8::t_0ff9780b6bd89a 128-131,433-439,453-459,474-480,495-501,515-521
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0038b21a2192ef576b53aa5197bb55ef33d71e97",
+  "prompts": {},
+  "sessions": {
+    "s_44b1b73ce43ae8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23b6f-5ec9-7bb3-838b-b26d6d938cfc",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

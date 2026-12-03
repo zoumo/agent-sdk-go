@@ -1,0 +1,21 @@
+client/claude/tests/independent_history_test.go
+  s_d5aec0f331af5f::t_f7b701279e97b9 68-88,131,144-149
+client/claude/session_query_chain.go
+  s_d5aec0f331af5f::t_331fffc9efa6aa 11,76-90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9324e4a991520f2c2ea50f4342cfb626a5141a9d",
+  "prompts": {},
+  "sessions": {
+    "s_d5aec0f331af5f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23c32-a814-7451-9037-2bfb8f4c8b49",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

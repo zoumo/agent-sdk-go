@@ -391,8 +391,8 @@
     },
     "SDK-CASE-043": {
       "execution": {
-        "mode": "planned",
-        "reason": "统一 SDK 已通过 ACP session/load 读取主会话消息。本 case 缺少适用的官方主会话历史录制及公开接口严格回放证据。"
+        "mode": "live-selected-path",
+        "reason": "通过新连接上的 ACP session/load 和 agent.HistoryReader.ReadMainHistory 读取主会话消息。本 case 缺少已验证并采用的官方录制。"
       },
       "files": {},
       "requests": {},
@@ -407,7 +407,7 @@
     "SDK-CASE-044": {
       "execution": {
         "mode": "live-selected-path",
-        "reason": "Antigravity 的普通 Core.Resume 通过 session/load 恢复原生 Session。 本 case 缺少已验证并采用的官方录制。"
+        "reason": "Antigravity 的普通 Core.Resume 通过 session/resume 恢复原生 Session。 本 case 缺少已验证并采用的官方录制。"
       },
       "files": {},
       "requests": {},

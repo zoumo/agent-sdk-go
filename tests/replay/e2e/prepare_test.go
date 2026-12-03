@@ -133,15 +133,27 @@ func TestPrepareUnverifiedAdmissionCaseWithLiveBinding(t *testing.T) {
 	require.Empty(t, readJSON(t, filepath.Join(fixtureDir, "current.json"))["materialId"])
 }
 
-func TestPreparePlannedAdmissionCaseRejectsBeforeCreatingFixture(t *testing.T) {
-	root := t.TempDir()
-	_, _, env := isolatedCommands(t, root, "antigravity")
-	fixtureDir := filepath.Join(root, "fixture")
-	result := runTool(t, env, root, "", "prepare",
-		"--fixture-dir", fixtureDir, "--case", "SDK-CASE-043", "--agent", "antigravity")
-	require.NotZero(t, result.code)
-	require.Contains(t, result.stderr, "official case binding is planned: ACP session/load")
-	require.NoDirExists(t, fixtureDir)
+func TestPrepareAntigravityAdmissionCasesWithoutMaterial(t *testing.T) {
+	for _, tc := range []struct {
+		id          string
+		connections []any
+	}{
+		{"SDK-CASE-043", []any{"main", "probe"}},
+		{"SDK-CASE-044", []any{"main", "probe"}},
+		{"SDK-CASE-045", []any{"main", "probe"}},
+		{"SDK-CASE-046", []any{"main"}},
+		{"SDK-CASE-047", []any{"main"}},
+	} {
+		t.Run(tc.id, func(t *testing.T) {
+			_, _, env := isolatedCommands(t, t.TempDir(), "antigravity")
+			fixture := prepareFixture(t, env, "--case", tc.id, "--agent", "antigravity", "--model", "gemini-4-neon")
+			plan := readJSON(t, filepath.Join(fixture, "source", "plan.json"))
+			scenario := obj(plan["scenario"])
+			require.Equal(t, "live-selected-path", scenario["mode"])
+			require.Equal(t, tc.connections, scenario["recordingConnections"])
+			require.Empty(t, readJSON(t, filepath.Join(fixture, "current.json"))["materialId"])
+		})
+	}
 }
 
 func TestPreparedMaterialTamperFailsBeforeExecution(t *testing.T) {

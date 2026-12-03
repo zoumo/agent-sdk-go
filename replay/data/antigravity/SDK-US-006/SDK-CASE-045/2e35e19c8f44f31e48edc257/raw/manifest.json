@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "version": 1,
+    "transport": "stdio-jsonl"
+  },
+  "proxyVersion": "v0.2.1-0.20261203052418-86b6d6461ca9",
+  "captureStatus": "complete",
+  "native": {
+    "executable": "agy",
+    "sha256": "271239623cc67265155af033907bf6ba7da6743b390e44bd4ad29aa6ec105cc9",
+    "args": [
+      "acp",
+      "--stdio",
+      "--disable-telemetry"
+    ],
+    "cwd": "/replay/workspace",
+    "version": "1.5.20"
+  },
+  "files": {
+    "raw.jsonl": "1bfda5777d579e1f37ef93e83ead51fb06460fcc4ef851cf71da65bb0492348b",
+    "stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "transport.json": "a447d443513731c2f6af5c5141af47220ec986f9033d30cf4a02ed89740cff60"
+  }
+}

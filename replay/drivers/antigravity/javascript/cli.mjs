@@ -4,6 +4,7 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { contentAndFormProfiles, runContentAndForms } from './content-and-forms.mjs';
 import { applicationMCP, mcpProfiles, runApplicationMCP } from './mcp.mjs';
+import { admissionMCP, runAdmissionMCP } from './admission-mcp.mjs';
 import { fileApprovalCases, runFileApproval } from './file-approvals.mjs';
 import { runHeldFileApproval } from './held-file-approval.mjs';
 import { Peer } from './peer.mjs';
@@ -22,6 +23,18 @@ const profiles = {
     'SDK-CASE-013': 'questions',
     'SDK-CASE-030': 'interrupt',
     'SDK-CASE-040': 'mcp-tool-approval',
+    'SDK-CASE-043': 'main-history-read',
+    'SDK-CASE-044': 'ordinary-resume',
+    'SDK-CASE-045': 'additional-system-prompt',
+    'SDK-CASE-046': 'mcp-stdio',
+    'SDK-CASE-047': 'mcp-streamable-http',
+};
+
+const probePromptCounts = {
+    continuation: 3,
+    'main-history-read': 2,
+    'ordinary-resume': 2,
+    'additional-system-prompt': 2,
 };
 
 function read(path) {
@@ -44,29 +57,40 @@ function validate(request, plan, runtime) {
     check(profile && profile === plan.driverProfile && plan.provider === 'antigravity'
         && plan.caseId === request.case && plan.scenario?.caseId === request.case
         && plan.scenario.mode === 'live-selected-path', 'unsupported or mismatched Antigravity case');
-    const normalPromptCount = request.case === 'SDK-CASE-039' ? 2 : ({ continuation: 3, interrupt: 2 }[profile] ?? 1);
+    const normalPromptCount = request.case === 'SDK-CASE-039' ? 2 : (probePromptCounts[profile] ?? (profile === 'interrupt' ? 2 : 1));
     const promptCount = workflow?.promptCount ?? configCase?.expected.length ?? normalPromptCount;
     check(Array.isArray(plan.prompts) && plan.prompts.length === promptCount
         && plan.prompts.every(prompt => typeof prompt === 'string' && prompt !== ''), 'invalid Antigravity prompts');
     check(typeof plan.model === 'string' && plan.model !== '', 'prepare with a native Antigravity --model');
     if (configCase) modelConfigOptions(plan, configCase);
-    for (const peer of [runtime.peer, ...(profile === 'continuation' ? [runtime.peer?.probe] : [])]) {
+    for (const peer of [runtime.peer, ...(Object.hasOwn(probePromptCounts, profile) ? [runtime.peer?.probe] : [])]) {
         check(typeof peer?.command === 'string' && isAbsolute(peer.command) && Array.isArray(peer.args ?? [])
             && (peer.args ?? []).every(arg => typeof arg === 'string'), 'invalid Antigravity peer');
     }
 }
 
-async function withSession(runtime, command, model, resume, run, mcpServers = []) {
-    const cwd = runtime.replay ? runtime.recordedWorkspace : runtime.workspace;
+async function withPeer(runtime, command, capabilities, run) {
     const peer = new Peer(command, runtime.workspace);
     try {
-        const hello = await peer.request('initialize', { protocolVersion: 1, clientCapabilities: { elicitation: { form: {} } } });
+        const hello = await peer.request('initialize', { protocolVersion: 1, ...(capabilities && { clientCapabilities: capabilities }) });
         check(hello.protocolVersion === 1, 'unsupported peer ACP version');
         check(hello.authMethods?.some(method => method.id === 'gemini-api-key'), 'Gemini API key authentication is unavailable');
         await peer.request('authenticate', { methodId: 'gemini-api-key' });
+        return await run(peer, hello);
+    } finally {
+        await peer.close();
+    }
+}
+
+async function withSession(runtime, command, model, resume, run, { mcpServers = [], systemPrompt, beforeOpen } = {}) {
+    const cwd = runtime.replay ? runtime.recordedWorkspace : runtime.workspace;
+    return withPeer(runtime, command, { elicitation: { form: {} } }, async peer => {
+        // Recording binds the workspace to the active execution as the peer starts.
+        beforeOpen?.();
+        const metadata = systemPrompt ? { _meta: { antigravity: { systemPrompt: { append: systemPrompt } } } } : {};
         const attached = await peer.request(resume ? 'session/resume' : 'session/new',
-            { cwd, mcpServers, ...(resume ? { sessionId: resume } : {}) });
-        const id = attached.sessionId || resume;
+            { cwd, mcpServers, ...(resume ? { sessionId: resume } : {}), ...metadata });
+        const id = attached.sessionId ?? resume;
         check(typeof id === 'string' && id !== '' && (!resume || id === resume), 'wrong ACP session identity');
         await peer.request('session/set_mode', { sessionId: id, modeId: 'default' });
         if (model) {
@@ -74,9 +98,33 @@ async function withSession(runtime, command, model, resume, run, mcpServers = []
             check(configured.configOptions?.some(option => option.id === 'model' && option.currentValue === model), 'peer did not select the requested model');
         }
         return await run(peer, id, attached);
-    } finally {
-        await peer.close();
-    }
+    });
+}
+
+async function readMainHistory(runtime, sessionId, prompts, replies) {
+    return withPeer(runtime, runtime.peer.probe, undefined, async (peer, hello) => {
+        check((hello.agentCapabilities?.loadSession ?? hello.agentCapabilities?.load_session) === true,
+            'peer did not advertise session/load');
+        const cwd = runtime.replay ? runtime.recordedWorkspace : runtime.workspace;
+        const updates = (await peer.load(sessionId, cwd))
+            .filter(update => ['user_message_chunk', 'agent_message_chunk'].includes(update.sessionUpdate));
+        const messages = [];
+        for (const { sessionUpdate, content } of updates) {
+            check(content?.type === 'text' && typeof content.text === 'string', 'unexpected main history content');
+            const role = sessionUpdate === 'user_message_chunk' ? 'user' : 'assistant';
+            const previous = messages.at(-1);
+            if (previous?.role === role) previous.text += content.text;
+            else messages.push({ role, text: content.text });
+        }
+        check(messages.length === prompts.length * 2, 'incomplete or out-of-order main history');
+        prompts.forEach((prompt, index) => {
+            const [user, assistant] = messages.slice(index * 2, index * 2 + 2);
+            check(user.role === 'user' && user.text === prompt
+                && assistant.role === 'assistant' && assistant.text.trim() === replies[index],
+                'saved main history differs at turn ' + (index + 1));
+        });
+        return { sessionId, messages, probeSubmittedInput: false };
+    });
 }
 
 const childMCPName = 'mcp_fixture_read_marker';
@@ -121,15 +169,34 @@ async function flow(plan, runtime, report) {
     const expect = (turn, reason, text) => {
         check(turn.stopReason === reason, 'unexpected prompt stop reason');
         const actual = turn.text.trim();
-        const continuationAck = plan.caseId === 'SDK-CASE-001' && actual === `${text}.`;
+        const readyAck = plan.caseId === 'SDK-CASE-044' && text === 'Ready';
+        const continuationAck = (plan.caseId === 'SDK-CASE-001' || readyAck) && actual === `${text}.`;
         check(text === undefined || actual === text || continuationAck, 'unexpected assistant text');
         report.turns.push({ stopReason: turn.stopReason, text: turn.text });
     };
     const cwd = runtime.replay ? runtime.recordedWorkspace : runtime.workspace;
+    if (plan.caseId === 'SDK-CASE-046' || plan.caseId === 'SDK-CASE-047') {
+        const transport = plan.caseId === 'SDK-CASE-046' ? 'stdio' : 'http';
+        const tokenFixture = await admissionMCP(runtime, cwd, transport);
+        try {
+            report.sessionId = await withSession(runtime, runtime.peer, plan.model, '', async (peer, id) => {
+                await runAdmissionMCP(peer, id, first, runtime.replay, tokenFixture, report, expect);
+                return id;
+            }, { mcpServers: [tokenFixture.server], beforeOpen: tokenFixture.install });
+        } finally {
+            await tokenFixture.close?.();
+        }
+        return;
+    }
+    const instructions = plan.scenario.parameters?.additionalSystemPrompt;
+    if (plan.caseId === 'SDK-CASE-045') {
+        check(typeof instructions?.open === 'string' && instructions.open &&
+            typeof instructions.resume === 'string' && instructions.resume && instructions.open !== instructions.resume,
+            'expected distinct Open and Resume instructions');
+    }
     const servers = plan.caseId === 'SDK-CASE-040'
         ? [{ name: 'fixture', command: 'node', args: [join(cwd, 'approval-fixture.mjs')], env: [] }]
         : [];
-    fixture?.install();
     const sessionId = await withSession(runtime, runtime.peer, plan.model, '', async (peer, id) => {
         if (Object.hasOwn(contentAndFormProfiles, plan.caseId)) {
             await runContentAndForms(peer, id, plan, report);
@@ -148,6 +215,16 @@ async function flow(plan, runtime, report) {
         case 'SDK-CASE-007':
         case 'SDK-CASE-039':
             await runApplicationMCP(peer, id, plan, runtime, fixture, report, expect);
+            break;
+        case 'SDK-CASE-043':
+            expect(await peer.prompt(id, first), 'end_turn', 'quartz');
+            expect(await peer.prompt(id, followup), 'end_turn', 'indigo');
+            break;
+        case 'SDK-CASE-044':
+            expect(await peer.prompt(id, first), 'end_turn', 'Ready');
+            break;
+        case 'SDK-CASE-045':
+            expect(await peer.prompt(id, first), 'end_turn', 'CEDAR_OPEN_045');
             break;
         case 'SDK-CASE-001':
             expect(await peer.prompt(id, first), 'end_turn', 'Ready');
@@ -195,7 +272,7 @@ async function flow(plan, runtime, report) {
         }
         }
         return id;
-    }, fixture ? [fixture.server] : servers);
+    }, { mcpServers: fixture ? [fixture.server] : servers, systemPrompt: instructions?.open, beforeOpen: fixture?.install });
     report.sessionId = sessionId;
     if (plan.driverProfile === 'continuation') {
         await withSession(runtime, runtime.peer.probe, plan.model, sessionId, async (peer, id) => {
@@ -204,6 +281,14 @@ async function flow(plan, runtime, report) {
             expect(turn, 'end_turn');
         });
         report.resumedSessionId = sessionId;
+    } else if (plan.caseId === 'SDK-CASE-043') {
+        report.mainHistory = await readMainHistory(runtime, sessionId, plan.prompts, ['quartz', 'indigo']);
+    } else if (plan.caseId === 'SDK-CASE-044' || plan.caseId === 'SDK-CASE-045') {
+        const expected = plan.caseId === 'SDK-CASE-044' ? 'marble-river-617' : 'WILLOW_RESUME_045';
+        await withSession(runtime, runtime.peer.probe, plan.model, sessionId, async (peer, id) => {
+            expect(await peer.prompt(id, followup), 'end_turn', expected);
+            report.resumedSessionId = id;
+        }, { systemPrompt: instructions?.resume });
     }
 }
 

@@ -13,10 +13,14 @@ import (
 type antigravityContentAndForms struct {
 	Files      map[string]string
 	Parameters struct {
-		Attachments   []agent.ContentBlock `json:"antigravityPromptAttachments"`
-		QuestionCount int                  `json:"questionCount"`
-		Effort        string
-		TargetEffort  string
+		Attachments            []agent.ContentBlock `json:"antigravityPromptAttachments"`
+		QuestionCount          int                  `json:"questionCount"`
+		Effort                 string
+		TargetEffort           string
+		AdditionalSystemPrompt struct {
+			Open   string
+			Resume string
+		}
 	}
 	Answers struct {
 		Text string   `json:"antigravityExpectedText"`

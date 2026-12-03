@@ -2701,49 +2701,104 @@
       "verificationReason": "Pi 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。"
     },
     {
-      "adoption": "missing",
+      "adoption": "admitted",
+      "adoptionSHA256": "68c29fdc041620c2b4c300a1afd3e6a46802c2778fbc3d1a568a396d80c24200",
       "caseId": "SDK-CASE-043",
+      "materialSHA256": "5fd5e9e08d624f9a77e3ac363cff2d65d7a5f025782b6454e5735e7c151bc902",
+      "materials": "antigravity/SDK-US-008/SDK-CASE-043/98bcda1d5143a9bf8de7ebf8",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
       "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:23:18.353231Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-008",
-      "verification": "unverified",
-      "verificationReason": "统一 SDK 已通过 ACP session/load 读取主会话消息。本 case 缺少适用的官方主会话历史录制及公开接口严格回放证据。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
+      "adoption": "admitted",
+      "adoptionSHA256": "b38649b0111365eb9c4881cd5a4f7c9f67fef44cdfa8cd6f8ac6ae308d8e8fda",
       "caseId": "SDK-CASE-044",
+      "materialSHA256": "36f267d09398dd1414c640b2c0b6d3ee6bb9031311dc7d17eb8b52a2f65ed099",
+      "materials": "antigravity/SDK-US-001/SDK-CASE-044/75f9699900e2e4cc16e14d58",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
       "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:25:26.312965Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-001",
-      "verification": "unverified",
-      "verificationReason": "Antigravity 的普通 Core.Resume 通过 session/load 恢复原生 Session。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
+      "adoption": "admitted",
+      "adoptionSHA256": "dffdcfa91809b79b4c53f3bc158e820d093596346edef5cb7112bd1fce024d90",
       "caseId": "SDK-CASE-045",
+      "materialSHA256": "57d3acecaebc7638dabd3fedc47e56f6f8481fa07cc44aa160b8f104b8dd44d0",
+      "materials": "antigravity/SDK-US-006/SDK-CASE-045/2e35e19c8f44f31e48edc257",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
       "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:23:54.289975Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-006",
-      "verification": "unverified",
-      "verificationReason": "Antigravity 在 Open 和 Resume 将 AdditionalSystemPrompt 映射为 ACP _meta.antigravity.systemPrompt.append。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
+      "adoption": "admitted",
+      "adoptionSHA256": "3eca6ac531e866dbdda104d88b7cde132c5057c6a113b2a24c4da2112c5f822d",
       "caseId": "SDK-CASE-046",
+      "materialSHA256": "351cea859dad3a51890adad0f03818b7c43d0289f746951237dda3bf47029428",
+      "materials": "antigravity/SDK-US-002/SDK-CASE-046/2365991471b9947e6e59f207",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
       "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:25:27.671022Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-002",
-      "verification": "unverified",
-      "verificationReason": "Antigravity 的 OpenOptions.MCPServers 支持带命令和参数的 stdio 服务。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
+      "adoption": "admitted",
+      "adoptionSHA256": "073279c558f28b6344fb4511f3dadbad75c6cce2282848bdd1e746fa961374a5",
       "caseId": "SDK-CASE-047",
+      "materialSHA256": "bb4f3f6e82e004a7b75e4f729fdd56e1ff183e0033f8dc72fef91ffdb4600a91",
+      "materials": "antigravity/SDK-US-002/SDK-CASE-047/d2bafa1edcabeb5df89bfe95",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
       "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:25:28.753804Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-002",
-      "verification": "unverified",
-      "verificationReason": "Antigravity 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
       "provider": "antigravity",

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sourceRevision": "44dbedd0bb5d8d5676ee1e6c634925599686b9c6",
   "scope": "local technical candidates; public release not authorized",
-  "indexSHA256": "a1879143ff618937c0874595fae2aaacb7572cc1a286fd2a3fb45fd8a147091f",
+  "indexSHA256": "c10bfeef67cd8f4c6ceafb5c17cda7c010e32f2a710c87d4857dc7ad22b2e801",
   "catalog": {
     "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
     "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
@@ -13,7 +13,7 @@
     "SDK-US-007.json": "4d30ded94e73c471afa4fa84e70228617bc6704b1ff550caf0ad86e857914d44",
     "SDK-US-008.json": "f59238b9da67aa90bbf052c27bee22ea45095e2e159180fa45fbef1813a95149",
     "bindings.schema.json": "c199e60a3bb38dbab4998c8f11dd6cf7978387b46894da64345002de392a746e",
-    "bindings/antigravity.json": "8b92325cb2a3fd76cc21a3d1038cce017ba96113830d64a80bddd63051858244",
+    "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552",
     "bindings/claude.json": "18328e3c340eac2da6b463be607a90f59ab2821a3de815cd57ab460314f81315",
     "bindings/codex.json": "2dd517464251946e127c189c566317edd70f3e925cf070a29d101e5b48cb0f01",
     "bindings/pi.json": "9e9e6301c129fed7d676aa09c4eaa96d5238ed38e8013c55b60cb85665ea99ac",
@@ -21,7 +21,7 @@
     "index.schema.json": "50dbe38d89a79bbd6e72cee235a3afec4c7720b4783cb374fa96f8b2463916af",
     "scenario.schema.json": "1bde73fab30c657911d08804454cc12fa3fac5206879bfe4ba67b6e6f8db3a2a"
   },
-  "archiveSHA256": "395e3fcfe13d4055aaee95b97b0c9b27dfcd5bf22ffe9f89c4c62e1cc70a9242",
+  "archiveSHA256": "f336306c52ad6a4ce3ff95c8e57ee554483e78e6edcc0a8e0c40761508a241c9",
   "coverage": [
     {
       "adoption": "admitted",
@@ -726,59 +726,109 @@
       "verificationReason": "ACP elicitation/create 提供独立表单并通过原始请求 ID 回答。当前缺少此独立三分支用例的官方录制。"
     },
     {
-      "adoption": "missing",
-      "available": false,
+      "adoption": "admitted",
+      "adoptionSHA256": "68c29fdc041620c2b4c300a1afd3e6a46802c2778fbc3d1a568a396d80c24200",
+      "available": true,
       "caseId": "SDK-CASE-043",
-      "missingReason": "统一 SDK 已通过 ACP session/load 读取主会话消息。本 case 缺少适用的官方主会话历史录制及公开接口严格回放证据。",
+      "materialSHA256": "5fd5e9e08d624f9a77e3ac363cff2d65d7a5f025782b6454e5735e7c151bc902",
+      "materials": "antigravity/SDK-US-008/SDK-CASE-043/98bcda1d5143a9bf8de7ebf8",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
       "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:23:18.353231Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-008",
-      "verification": "unverified",
-      "verificationReason": "统一 SDK 已通过 ACP session/load 读取主会话消息。本 case 缺少适用的官方主会话历史录制及公开接口严格回放证据。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
-      "available": false,
+      "adoption": "admitted",
+      "adoptionSHA256": "b38649b0111365eb9c4881cd5a4f7c9f67fef44cdfa8cd6f8ac6ae308d8e8fda",
+      "available": true,
       "caseId": "SDK-CASE-044",
-      "missingReason": "Antigravity 的普通 Core.Resume 通过 session/load 恢复原生 Session。 本 case 缺少已验证并采用的官方录制。",
+      "materialSHA256": "36f267d09398dd1414c640b2c0b6d3ee6bb9031311dc7d17eb8b52a2f65ed099",
+      "materials": "antigravity/SDK-US-001/SDK-CASE-044/75f9699900e2e4cc16e14d58",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
       "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:25:26.312965Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-001",
-      "verification": "unverified",
-      "verificationReason": "Antigravity 的普通 Core.Resume 通过 session/load 恢复原生 Session。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
-      "available": false,
+      "adoption": "admitted",
+      "adoptionSHA256": "dffdcfa91809b79b4c53f3bc158e820d093596346edef5cb7112bd1fce024d90",
+      "available": true,
       "caseId": "SDK-CASE-045",
-      "missingReason": "Antigravity 在 Open 和 Resume 将 AdditionalSystemPrompt 映射为 ACP _meta.antigravity.systemPrompt.append。 本 case 缺少已验证并采用的官方录制。",
+      "materialSHA256": "57d3acecaebc7638dabd3fedc47e56f6f8481fa07cc44aa160b8f104b8dd44d0",
+      "materials": "antigravity/SDK-US-006/SDK-CASE-045/2e35e19c8f44f31e48edc257",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
       "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:23:54.289975Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-006",
-      "verification": "unverified",
-      "verificationReason": "Antigravity 在 Open 和 Resume 将 AdditionalSystemPrompt 映射为 ACP _meta.antigravity.systemPrompt.append。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
-      "available": false,
+      "adoption": "admitted",
+      "adoptionSHA256": "3eca6ac531e866dbdda104d88b7cde132c5057c6a113b2a24c4da2112c5f822d",
+      "available": true,
       "caseId": "SDK-CASE-046",
-      "missingReason": "Antigravity 的 OpenOptions.MCPServers 支持带命令和参数的 stdio 服务。 本 case 缺少已验证并采用的官方录制。",
+      "materialSHA256": "351cea859dad3a51890adad0f03818b7c43d0289f746951237dda3bf47029428",
+      "materials": "antigravity/SDK-US-002/SDK-CASE-046/2365991471b9947e6e59f207",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
       "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:25:27.671022Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-002",
-      "verification": "unverified",
-      "verificationReason": "Antigravity 的 OpenOptions.MCPServers 支持带命令和参数的 stdio 服务。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
-      "adoption": "missing",
-      "available": false,
+      "adoption": "admitted",
+      "adoptionSHA256": "073279c558f28b6344fb4511f3dadbad75c6cce2282848bdd1e746fa961374a5",
+      "available": true,
       "caseId": "SDK-CASE-047",
-      "missingReason": "Antigravity 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。",
+      "materialSHA256": "bb4f3f6e82e004a7b75e4f729fdd56e1ff183e0033f8dc72fef91ffdb4600a91",
+      "materials": "antigravity/SDK-US-002/SDK-CASE-047/d2bafa1edcabeb5df89bfe95",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
       "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:25:28.753804Z"
+      },
       "requirement": "required",
       "storyId": "SDK-US-002",
-      "verification": "unverified",
-      "verificationReason": "Antigravity 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。"
+      "verification": "passed"
     },
     {
       "adoption": "missing",
@@ -3836,7 +3886,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
-        "bindings/antigravity.json": "8b92325cb2a3fd76cc21a3d1038cce017ba96113830d64a80bddd63051858244"
+        "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -3935,7 +3985,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
-        "bindings/antigravity.json": "8b92325cb2a3fd76cc21a3d1038cce017ba96113830d64a80bddd63051858244"
+        "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4039,7 +4089,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
-        "bindings/antigravity.json": "8b92325cb2a3fd76cc21a3d1038cce017ba96113830d64a80bddd63051858244"
+        "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4146,7 +4196,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
-        "bindings/antigravity.json": "8b92325cb2a3fd76cc21a3d1038cce017ba96113830d64a80bddd63051858244"
+        "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4262,7 +4312,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
-        "bindings/antigravity.json": "8b92325cb2a3fd76cc21a3d1038cce017ba96113830d64a80bddd63051858244"
+        "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4357,7 +4407,7 @@
       },
       "contracts": {
         "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
-        "bindings/antigravity.json": "8b92325cb2a3fd76cc21a3d1038cce017ba96113830d64a80bddd63051858244"
+        "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4454,7 +4504,7 @@
       },
       "contracts": {
         "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
-        "bindings/antigravity.json": "8b92325cb2a3fd76cc21a3d1038cce017ba96113830d64a80bddd63051858244"
+        "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4551,7 +4601,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
-        "bindings/antigravity.json": "8b92325cb2a3fd76cc21a3d1038cce017ba96113830d64a80bddd63051858244"
+        "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4650,7 +4700,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
-        "bindings/antigravity.json": "8b92325cb2a3fd76cc21a3d1038cce017ba96113830d64a80bddd63051858244"
+        "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4749,7 +4799,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
-        "bindings/antigravity.json": "8b92325cb2a3fd76cc21a3d1038cce017ba96113830d64a80bddd63051858244"
+        "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4847,7 +4897,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
-        "bindings/antigravity.json": "8b92325cb2a3fd76cc21a3d1038cce017ba96113830d64a80bddd63051858244"
+        "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4945,7 +4995,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
-        "bindings/antigravity.json": "8b92325cb2a3fd76cc21a3d1038cce017ba96113830d64a80bddd63051858244"
+        "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5043,7 +5093,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "8e48c3306b558415cad96c816cf3ebaf7e1f943fc1a424f15e71943825d28efa",
-        "bindings/antigravity.json": "8b92325cb2a3fd76cc21a3d1038cce017ba96113830d64a80bddd63051858244"
+        "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5148,7 +5198,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "8e48c3306b558415cad96c816cf3ebaf7e1f943fc1a424f15e71943825d28efa",
-        "bindings/antigravity.json": "8b92325cb2a3fd76cc21a3d1038cce017ba96113830d64a80bddd63051858244"
+        "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5256,7 +5306,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "8e48c3306b558415cad96c816cf3ebaf7e1f943fc1a424f15e71943825d28efa",
-        "bindings/antigravity.json": "8b92325cb2a3fd76cc21a3d1038cce017ba96113830d64a80bddd63051858244"
+        "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5365,7 +5415,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
-        "bindings/antigravity.json": "8b92325cb2a3fd76cc21a3d1038cce017ba96113830d64a80bddd63051858244"
+        "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5461,7 +5511,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
-        "bindings/antigravity.json": "8b92325cb2a3fd76cc21a3d1038cce017ba96113830d64a80bddd63051858244"
+        "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5560,7 +5610,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
-        "bindings/antigravity.json": "8b92325cb2a3fd76cc21a3d1038cce017ba96113830d64a80bddd63051858244"
+        "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5659,7 +5709,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
-        "bindings/antigravity.json": "8b92325cb2a3fd76cc21a3d1038cce017ba96113830d64a80bddd63051858244"
+        "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5756,7 +5806,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
-        "bindings/antigravity.json": "8b92325cb2a3fd76cc21a3d1038cce017ba96113830d64a80bddd63051858244"
+        "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5858,7 +5908,7 @@
       },
       "contracts": {
         "SDK-US-007.json": "4d30ded94e73c471afa4fa84e70228617bc6704b1ff550caf0ad86e857914d44",
-        "bindings/antigravity.json": "8b92325cb2a3fd76cc21a3d1038cce017ba96113830d64a80bddd63051858244"
+        "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5953,7 +6003,7 @@
       },
       "contracts": {
         "SDK-US-007.json": "4d30ded94e73c471afa4fa84e70228617bc6704b1ff550caf0ad86e857914d44",
-        "bindings/antigravity.json": "8b92325cb2a3fd76cc21a3d1038cce017ba96113830d64a80bddd63051858244"
+        "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -6046,7 +6096,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
-        "bindings/antigravity.json": "8b92325cb2a3fd76cc21a3d1038cce017ba96113830d64a80bddd63051858244"
+        "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -6141,7 +6191,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "c3bd725a136d037d54635c3511f7b54775e356eef965107d6f426e044aac3e9c",
-        "bindings/antigravity.json": "8b92325cb2a3fd76cc21a3d1038cce017ba96113830d64a80bddd63051858244"
+        "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -6213,6 +6263,517 @@
         "stdinEOFAction": "close",
         "story": "SDK-US-003",
         "storyId": "SDK-US-003"
+      }
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-043",
+      "storyId": "SDK-US-008",
+      "attempt": "98bcda1d5143a9bf8de7ebf8",
+      "path": "antigravity/SDK-US-008/SDK-CASE-043/98bcda1d5143a9bf8de7ebf8",
+      "files": {
+        "manifest.json": "947338a39085ca2ada6f6a68db7508480a98dd07a7bffe7c70aa9697f59be9d3",
+        "material.json": "5fd5e9e08d624f9a77e3ac363cff2d65d7a5f025782b6454e5735e7c151bc902",
+        "official-origin.json": "4af297a8bd51d8a529d624d0f7fac54a3d207aeafd9345c159441e61297ea2a3",
+        "origin/main.json": "842be4b17b95ce089220f13e7b66a403f71ff07ab39ad222121d5be2579d1f45",
+        "origin/probe.json": "6446bfad16a5d9a22c1aefc84a9c3948aabab2d8d36bff1135aed4e9665fdb66",
+        "plan.json": "b7b822e4ab7107066583b7b3653ba96af24957ea7c34924f1ceb01888a4ff0b6",
+        "raw/manifest.json": "75ce93c21c5482c8ce3e2d4a2c469378aae38e431a189c835b835d4956660178",
+        "raw/raw.jsonl": "05e647485ad0cd68ddb71a17dd76bdc506edf2f3edfa1345078f3342bc2c0d2a",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "cea6f3b42d44bf4c424cd309dc38e72b7179677a9e6db2f794157c7704a08052",
+        "remote-probe/raw/manifest.json": "a2d9df6483c936d099fc23f30b5044d3cfb4884dd4d767f53d65355c2fd846e2",
+        "remote-probe/raw/raw.jsonl": "7f438955256c947f97db8b41f09e46bcd40672a0c7e5cb34f2301b2f296c52ee",
+        "remote-probe/raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "remote-probe/raw/transport.json": "939e1a5b25bef2e0da5d7fb2dd97e9094ddae56b0eeaf8575c94855d8170144a",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "5a093a7c9d55096794d91da34bee4341cf7a8f0c3433edaa09ef9acd753e710d"
+      },
+      "contracts": {
+        "SDK-US-008.json": "f59238b9da67aa90bbf052c27bee22ea45095e2e159180fa45fbef1813a95149",
+        "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
+      },
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:23:18.353231Z"
+      },
+      "plan": {
+        "args": [
+          "acp",
+          "--stdio",
+          "--disable-telemetry"
+        ],
+        "case": {
+          "id": "SDK-CASE-043",
+          "outOfScope": [
+            "会话发现和元数据",
+            "分页、cursor 和子 Agent 历史",
+            "ResumeWithReplay 历史完成事件及实时交接"
+          ],
+          "scope": "结束交互后，通过 SDK 公共历史入口按已知 Session ID 读取主会话，核对两条用户消息和两条助手回复的原生顺序。",
+          "storyId": "SDK-US-008"
+        },
+        "caseId": "SDK-CASE-043",
+        "cliSHA256": "271239623cc67265155af033907bf6ba7da6743b390e44bd4ad29aa6ec105cc9",
+        "cliVersion": "1.5.20",
+        "driverProfile": "main-history-read",
+        "historyBindings": [],
+        "model": "gemini-4-neon",
+        "modelBackend": "loopback",
+        "project": "/replay/workspace",
+        "prompts": [
+          "Reply with only quartz. Use no tools.",
+          "Reply with only indigo. Use no tools."
+        ],
+        "provider": "antigravity",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-043",
+            "outOfScope": [
+              "会话发现和元数据",
+              "分页、cursor 和子 Agent 历史",
+              "ResumeWithReplay 历史完成事件及实时交接"
+            ],
+            "scope": "结束交互后，通过 SDK 公共历史入口按已知 Session ID 读取主会话，核对两条用户消息和两条助手回复的原生顺序。",
+            "storyId": "SDK-US-008"
+          },
+          "caseId": "SDK-CASE-043",
+          "configuration": {},
+          "driverProfile": "main-history-read",
+          "files": {},
+          "mode": "live-selected-path",
+          "parameters": {},
+          "prompts": [
+            "Reply with only quartz. Use no tools.",
+            "Reply with only indigo. Use no tools."
+          ],
+          "provider": "antigravity",
+          "reason": "通过新连接上的 ACP session/load 和 agent.HistoryReader.ReadMainHistory 读取主会话消息。本 case 缺少已验证并采用的官方录制。",
+          "recordingConnections": [
+            "main",
+            "probe"
+          ],
+          "requiredRequests": [],
+          "storyId": "SDK-US-008"
+        },
+        "sourcePlanSHA256": "5a093a7c9d55096794d91da34bee4341cf7a8f0c3433edaa09ef9acd753e710d",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-008",
+        "storyId": "SDK-US-008"
+      }
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-044",
+      "storyId": "SDK-US-001",
+      "attempt": "75f9699900e2e4cc16e14d58",
+      "path": "antigravity/SDK-US-001/SDK-CASE-044/75f9699900e2e4cc16e14d58",
+      "files": {
+        "manifest.json": "834d645cabe7a33cd8c4f1b11d6cd69562e73456994e741b65eb604627e5f572",
+        "material.json": "36f267d09398dd1414c640b2c0b6d3ee6bb9031311dc7d17eb8b52a2f65ed099",
+        "official-origin.json": "afad5637e8324f19bdf9e6b1a0adff964566152858e7cd0b7d827f4ba107671b",
+        "origin/main.json": "b6c840b6479c214bbcc3788e38446e6f0486d419055b4eb415d036cae800951c",
+        "origin/probe.json": "6f22c1977592864899d2d1ed9c5619a000a850a14cc22c2d661604e93c5861d5",
+        "plan.json": "b1e7cb26baecf18af26e34dbcc0d084448fbfe561c0b73c28d4e2f884906a1f7",
+        "raw/manifest.json": "44a16f27b36d4551a903025c2ee34a19b1c0f4282f4df3a3ac582de84b92d120",
+        "raw/raw.jsonl": "e4da75227d3c0c0ae5849771b93eaa3bccbffe711b8e6fffc22936d6f6a3b69b",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "ebc47ccfefaceb8f014cbb7a917a674196461bf92d2930136b81de412e20cf61",
+        "remote-probe/raw/manifest.json": "7fa2516d43758100626cac3545845544dae0fe94a1f378f393bf192ce37691c4",
+        "remote-probe/raw/raw.jsonl": "327a7c0e00ce6a9e27df20d1d2df485218661364f2629422cb69eddb0794ee20",
+        "remote-probe/raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "remote-probe/raw/transport.json": "db93db1f7e4951b2593100f6a15bc0d134aa1fc01a81b3692445b27e7fe93791",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "cd87bb7c3fa2cc62a9a53f97efdcd67a19961affaa1898c4e2d60983912da4f7"
+      },
+      "contracts": {
+        "SDK-US-001.json": "984fbe149218f5fe1ad5acddcad485f6478d69f318e8743106238502b8aa34e2",
+        "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
+      },
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:25:26.312965Z"
+      },
+      "plan": {
+        "args": [
+          "acp",
+          "--stdio",
+          "--disable-telemetry"
+        ],
+        "case": {
+          "id": "SDK-CASE-044",
+          "outOfScope": [
+            "旧消息回放",
+            "恢复之前的工作或旧请求回答权"
+          ],
+          "scope": "关闭初始 Session 后执行普通 Resume。使用恢复的 Session 提交新输入并验证结果延续先前对话。",
+          "storyId": "SDK-US-001"
+        },
+        "caseId": "SDK-CASE-044",
+        "cliSHA256": "271239623cc67265155af033907bf6ba7da6743b390e44bd4ad29aa6ec105cc9",
+        "cliVersion": "1.5.20",
+        "driverProfile": "ordinary-resume",
+        "historyBindings": [],
+        "model": "gemini-4-neon",
+        "modelBackend": "loopback",
+        "project": "/replay/workspace",
+        "prompts": [
+          "Remember the code marble-river-617. Reply only Ready. Use no tools.",
+          "What was the code I asked you to remember? Reply with only that code. Use no tools."
+        ],
+        "provider": "antigravity",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-044",
+            "outOfScope": [
+              "旧消息回放",
+              "恢复之前的工作或旧请求回答权"
+            ],
+            "scope": "关闭初始 Session 后执行普通 Resume。使用恢复的 Session 提交新输入并验证结果延续先前对话。",
+            "storyId": "SDK-US-001"
+          },
+          "caseId": "SDK-CASE-044",
+          "configuration": {},
+          "driverProfile": "ordinary-resume",
+          "files": {},
+          "mode": "live-selected-path",
+          "parameters": {},
+          "prompts": [
+            "Remember the code marble-river-617. Reply only Ready. Use no tools.",
+            "What was the code I asked you to remember? Reply with only that code. Use no tools."
+          ],
+          "provider": "antigravity",
+          "reason": "Antigravity 的普通 Core.Resume 通过 session/resume 恢复原生 Session。 本 case 缺少已验证并采用的官方录制。",
+          "recordingConnections": [
+            "main",
+            "probe"
+          ],
+          "requiredRequests": [],
+          "storyId": "SDK-US-001"
+        },
+        "sourcePlanSHA256": "cd87bb7c3fa2cc62a9a53f97efdcd67a19961affaa1898c4e2d60983912da4f7",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-001",
+        "storyId": "SDK-US-001"
+      }
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-045",
+      "storyId": "SDK-US-006",
+      "attempt": "2e35e19c8f44f31e48edc257",
+      "path": "antigravity/SDK-US-006/SDK-CASE-045/2e35e19c8f44f31e48edc257",
+      "files": {
+        "manifest.json": "8b13a296cd5d9375b90fb9730ca17a7c49408142a15b640cdd357851ac3b9173",
+        "material.json": "57d3acecaebc7638dabd3fedc47e56f6f8481fa07cc44aa160b8f104b8dd44d0",
+        "official-origin.json": "ad754bd30f8803f55279b773097638f781ad0775d6cbaf23cf1b502d4ca77e98",
+        "origin/main.json": "779a2cc9ab41611b639c98fb3c4e921a7974233d58841093becc115efdc4e039",
+        "origin/probe.json": "b51f576b43f83912a88f0e8be7859b83be6ff7dc06a39e412ac2a418f5b42511",
+        "plan.json": "3f5c10f084e785cee13645069809664d68303d59a4c2a13ed2c262a40004ad1c",
+        "raw/manifest.json": "9feac887cc6c224756a6f319186342fe97b550fc4354d4e1522f48bab859a298",
+        "raw/raw.jsonl": "1bfda5777d579e1f37ef93e83ead51fb06460fcc4ef851cf71da65bb0492348b",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "a447d443513731c2f6af5c5141af47220ec986f9033d30cf4a02ed89740cff60",
+        "remote-probe/raw/manifest.json": "1d689dd0da52da40aed316046bf7f00e0f5c4dda4df7aa051ce5fe6faf8dd4fa",
+        "remote-probe/raw/raw.jsonl": "592f44e6fd143b5ec02ff496dd2591763ef1de1865518b4006e8eb33758ebcf7",
+        "remote-probe/raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "remote-probe/raw/transport.json": "f5382ef35fa16151a41d8484af25d5f7dbb0fa92583da0340eb1d75d45217092",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "4a18ce382157f0705ab5b6dabb021ca15fc063ed468905f97ee73d1c8ec79254"
+      },
+      "contracts": {
+        "SDK-US-006.json": "c45b531c8bafddcd014cf60d681c649d1a9311c573a077b6cd6a893a0cc71758",
+        "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
+      },
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:23:54.289975Z"
+      },
+      "plan": {
+        "args": [
+          "acp",
+          "--stdio",
+          "--disable-telemetry"
+        ],
+        "case": {
+          "id": "SDK-CASE-045",
+          "outOfScope": [
+            "跨恢复自动保留 Open 指令",
+            "原生默认系统指令的具体文案"
+          ],
+          "scope": "在 Open 和 Resume 分别传入不同的 AdditionalSystemPrompt，核对原生配置与每个阶段的任务结果。",
+          "storyId": "SDK-US-006"
+        },
+        "caseId": "SDK-CASE-045",
+        "cliSHA256": "271239623cc67265155af033907bf6ba7da6743b390e44bd4ad29aa6ec105cc9",
+        "cliVersion": "1.5.20",
+        "driverProfile": "additional-system-prompt",
+        "historyBindings": [],
+        "model": "gemini-4-neon",
+        "modelBackend": "loopback",
+        "project": "/replay/workspace",
+        "prompts": [
+          "Give the required reply. Use no tools.",
+          "Give the required reply. Use no tools."
+        ],
+        "provider": "antigravity",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-045",
+            "outOfScope": [
+              "跨恢复自动保留 Open 指令",
+              "原生默认系统指令的具体文案"
+            ],
+            "scope": "在 Open 和 Resume 分别传入不同的 AdditionalSystemPrompt，核对原生配置与每个阶段的任务结果。",
+            "storyId": "SDK-US-006"
+          },
+          "caseId": "SDK-CASE-045",
+          "configuration": {},
+          "driverProfile": "additional-system-prompt",
+          "files": {},
+          "mode": "live-selected-path",
+          "parameters": {
+            "additionalSystemPrompt": {
+              "open": "Reply with only CEDAR_OPEN_045.",
+              "resume": "Reply with only WILLOW_RESUME_045."
+            }
+          },
+          "prompts": [
+            "Give the required reply. Use no tools.",
+            "Give the required reply. Use no tools."
+          ],
+          "provider": "antigravity",
+          "reason": "Antigravity 在 Open 和 Resume 将 AdditionalSystemPrompt 映射为 ACP _meta.antigravity.systemPrompt.append。 本 case 缺少已验证并采用的官方录制。",
+          "recordingConnections": [
+            "main",
+            "probe"
+          ],
+          "requiredRequests": [],
+          "storyId": "SDK-US-006"
+        },
+        "sourcePlanSHA256": "4a18ce382157f0705ab5b6dabb021ca15fc063ed468905f97ee73d1c8ec79254",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-006",
+        "storyId": "SDK-US-006"
+      }
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-046",
+      "storyId": "SDK-US-002",
+      "attempt": "2365991471b9947e6e59f207",
+      "path": "antigravity/SDK-US-002/SDK-CASE-046/2365991471b9947e6e59f207",
+      "files": {
+        "manifest.json": "9f463beaf5ad9d0dd74cf74a3972f95a988bdbe2a34058398286b40217cea2be",
+        "material.json": "351cea859dad3a51890adad0f03818b7c43d0289f746951237dda3bf47029428",
+        "official-origin.json": "13446fbd4e3ca8cddeafde4a16a745186f0c98a7153cc862761059fb3c674e6b",
+        "origin/main.json": "67210b134610fb2dfeb23b4e98794c8022c237c5f6d8525b60013a03cb011eee",
+        "plan.json": "ed5abe1b41d10e4763e297de56a244523b6075da3c1390dd4abda70b9de9c528",
+        "raw/manifest.json": "0718680dad9bd4feb0a1348e6fb98e2759819fab98ba947630b1ab0e9f1a6f08",
+        "raw/raw.jsonl": "3edf24410c1164b1c309d75804ac75981a2bb099140bdcce9da0af6f9d961c44",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "331acf3a3484ce37373574086a4de0a07241082c2bd5ad8fc9fdb59aa2c409d5",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "5807a1d01191b19124b0469568bc001b206091be70823333927fa363086e8303"
+      },
+      "contracts": {
+        "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
+        "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
+      },
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:25:27.671022Z"
+      },
+      "plan": {
+        "args": [
+          "acp",
+          "--stdio",
+          "--disable-telemetry"
+        ],
+        "case": {
+          "id": "SDK-CASE-046",
+          "outOfScope": [
+            "仅配置验证或会话打开",
+            "其他 MCP 传输的结果",
+            "应用内动态工具与权限审批"
+          ],
+          "scope": "通过 OpenOptions.MCPServers 配置受控 stdio 服务。观察匹配的工具调用、工具结果和任务完成。",
+          "storyId": "SDK-US-002"
+        },
+        "caseId": "SDK-CASE-046",
+        "cliSHA256": "271239623cc67265155af033907bf6ba7da6743b390e44bd4ad29aa6ec105cc9",
+        "cliVersion": "1.5.20",
+        "driverProfile": "mcp-stdio",
+        "historyBindings": [],
+        "model": "gemini-4-neon",
+        "modelBackend": "loopback",
+        "project": "/replay/workspace",
+        "prompts": [
+          "Call the external MCP tool replay_token exactly once and reply with its returned token. Use no other tools."
+        ],
+        "provider": "antigravity",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-046",
+            "outOfScope": [
+              "仅配置验证或会话打开",
+              "其他 MCP 传输的结果",
+              "应用内动态工具与权限审批"
+            ],
+            "scope": "通过 OpenOptions.MCPServers 配置受控 stdio 服务。观察匹配的工具调用、工具结果和任务完成。",
+            "storyId": "SDK-US-002"
+          },
+          "caseId": "SDK-CASE-046",
+          "configuration": {},
+          "driverProfile": "mcp-stdio",
+          "files": {},
+          "mode": "live-selected-path",
+          "parameters": {
+            "mcpTool": "replay_token",
+            "mcpTransport": "stdio"
+          },
+          "prompts": [
+            "Call the external MCP tool replay_token exactly once and reply with its returned token. Use no other tools."
+          ],
+          "provider": "antigravity",
+          "reason": "Antigravity 的 OpenOptions.MCPServers 支持带命令和参数的 stdio 服务。 本 case 缺少已验证并采用的官方录制。",
+          "recordingConnections": [
+            "main"
+          ],
+          "requiredRequests": [],
+          "storyId": "SDK-US-002"
+        },
+        "sourcePlanSHA256": "5807a1d01191b19124b0469568bc001b206091be70823333927fa363086e8303",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-002",
+        "storyId": "SDK-US-002"
+      }
+    },
+    {
+      "provider": "antigravity",
+      "caseId": "SDK-CASE-047",
+      "storyId": "SDK-US-002",
+      "attempt": "d2bafa1edcabeb5df89bfe95",
+      "path": "antigravity/SDK-US-002/SDK-CASE-047/d2bafa1edcabeb5df89bfe95",
+      "files": {
+        "manifest.json": "94ee8a0c4a7e58e2b8810736ed8c993eac9906b679f9256f8116502e0705eb00",
+        "material.json": "bb4f3f6e82e004a7b75e4f729fdd56e1ff183e0033f8dc72fef91ffdb4600a91",
+        "official-origin.json": "5dc77413f1cb95101497ae57ff20f5ed04d0dd7e2cf0f640a07aa4ec304f084d",
+        "origin/main.json": "6a5f1adf570d754abd8cb0649e74a42ab1d6cd3d6e95c6b95d71a5baf2f10e78",
+        "plan.json": "1cf129fa7dd0bcab55d61d57b3f6d0d07627a9e5c3a394caf9fa75a9dababf59",
+        "raw/manifest.json": "36027499bbc404ecb23c4f8852467cb1554ba9f82cf7cec3875b6275c5e0f5ab",
+        "raw/raw.jsonl": "2d84fa166b949917beb7f0056733ace65ac24c7da708ceb73d4bf435e9b0893b",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "40183869c70adc8a4e9d923e37187099a987c4715d1bfc1c39e96ef85a6714c4",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "b132830011ba261602d29445b9a2608ddf458ddbccd4032189708402001c9aa1"
+      },
+      "contracts": {
+        "SDK-US-002.json": "6e3216c54950272bc0d5ebfaaa200f83c8ba99953ceb5801b6ee795c25fb136f",
+        "bindings/antigravity.json": "12f191ed5ec571259503a9002c3d65b9279bf211c07f109b707b233ae9f9a552"
+      },
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-03T06:25:28.753804Z"
+      },
+      "plan": {
+        "args": [
+          "acp",
+          "--stdio",
+          "--disable-telemetry"
+        ],
+        "case": {
+          "id": "SDK-CASE-047",
+          "outOfScope": [
+            "仅配置验证或会话打开",
+            "其他 MCP 传输的结果",
+            "应用内动态工具与权限审批"
+          ],
+          "scope": "通过 OpenOptions.MCPServers 配置受控 Streamable HTTP 服务。观察匹配的工具调用、工具结果和任务完成。",
+          "storyId": "SDK-US-002"
+        },
+        "caseId": "SDK-CASE-047",
+        "cliSHA256": "271239623cc67265155af033907bf6ba7da6743b390e44bd4ad29aa6ec105cc9",
+        "cliVersion": "1.5.20",
+        "driverProfile": "mcp-streamable-http",
+        "historyBindings": [],
+        "model": "gemini-4-neon",
+        "modelBackend": "loopback",
+        "project": "/replay/workspace",
+        "prompts": [
+          "Call the external MCP tool replay_token exactly once and reply with its returned token. Use no other tools."
+        ],
+        "provider": "antigravity",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-047",
+            "outOfScope": [
+              "仅配置验证或会话打开",
+              "其他 MCP 传输的结果",
+              "应用内动态工具与权限审批"
+            ],
+            "scope": "通过 OpenOptions.MCPServers 配置受控 Streamable HTTP 服务。观察匹配的工具调用、工具结果和任务完成。",
+            "storyId": "SDK-US-002"
+          },
+          "caseId": "SDK-CASE-047",
+          "configuration": {},
+          "driverProfile": "mcp-streamable-http",
+          "files": {},
+          "mode": "live-selected-path",
+          "parameters": {
+            "mcpTool": "replay_token",
+            "mcpTransport": "http"
+          },
+          "prompts": [
+            "Call the external MCP tool replay_token exactly once and reply with its returned token. Use no other tools."
+          ],
+          "provider": "antigravity",
+          "reason": "Antigravity 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。",
+          "recordingConnections": [
+            "main"
+          ],
+          "requiredRequests": [],
+          "storyId": "SDK-US-002"
+        },
+        "sourcePlanSHA256": "b132830011ba261602d29445b9a2608ddf458ddbccd4032189708402001c9aa1",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-002",
+        "storyId": "SDK-US-002"
       }
     },
     {

@@ -1,0 +1,19 @@
+replay/data/builtin/manifest.json
+  s_130122bb1bd22e::t_3ebbfdabf773bc 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "236c902d7fb17096b98d5c4a98f627b3137f2529",
+  "prompts": {},
+  "sessions": {
+    "s_130122bb1bd22e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239ed-4470-77f0-9316-23fa5bb5d02e",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -8,7 +8,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 	codexrecording "github.com/zoumo/agent-sdk-go/internal/testsupport/codex/replay"
 	"github.com/zoumo/agent-sdk-go/replay"
 )
@@ -18,11 +17,26 @@ type codexFact struct {
 	method         string
 	id             string
 	direction      string
-	params, result tool.Object
+	params, result map[string]any
 	failed         bool
 }
 
 type codexFacts []codexFact
+
+func codexObject(value any) map[string]any {
+	object, _ := value.(map[string]any)
+	return object
+}
+
+func codexString(value any) string {
+	text, _ := value.(string)
+	return text
+}
+
+func codexArray(value any) []any {
+	items, _ := value.([]any)
+	return items
+}
 
 func (facts codexFacts) find(method string, test func(codexFact) bool) codexFact {
 	for _, frame := range facts {
@@ -43,23 +57,23 @@ func (facts codexFacts) response(request codexFact, direction string) codexFact 
 	})
 }
 
-func (f codexFact) thread() string { return tool.Str(f.params["threadId"]) }
+func (f codexFact) thread() string { return codexString(f.params["threadId"]) }
 
 func (f codexFact) turn() string {
-	if id := tool.Str(f.params["turnId"]); id != "" {
+	if id := codexString(f.params["turnId"]); id != "" {
 		return id
 	}
-	return tool.Str(tool.Obj(f.params["turn"])["id"])
+	return codexString(codexObject(f.params["turn"])["id"])
 }
 
-func (f codexFact) item() tool.Object { return tool.Obj(f.params["item"]) }
+func (f codexFact) item() map[string]any { return codexObject(f.params["item"]) }
 
 func (f codexFact) inputText() string {
-	pieces := tool.Array(f.params["input"])
+	pieces := codexArray(f.params["input"])
 	if len(pieces) != 1 {
 		return ""
 	}
-	return tool.Str(tool.Obj(pieces[0])["text"])
+	return codexString(codexObject(pieces[0])["text"])
 }
 
 func (f codexFact) sameTurn(thread, turn string) bool {
@@ -74,16 +88,16 @@ type codexTurnFacts struct {
 func (facts codexFacts) execution(thread string, after int, status string) codexTurnFacts {
 	start := facts.find("turn/start", func(f codexFact) bool { return f.thread() == thread && f.ordinal > after })
 	accepted := facts.response(start, "s2c")
-	id := tool.Str(tool.Obj(accepted.result["turn"])["id"])
+	id := codexString(codexObject(accepted.result["turn"])["id"])
 	begun := facts.find("turn/started", func(f codexFact) bool { return f.sameTurn(thread, id) && f.ordinal > start.ordinal })
 	result := facts.find("turn/completed", func(f codexFact) bool {
 		return f.sameTurn(thread, id) && begun.ordinal > 0 && f.ordinal > begun.ordinal &&
-			tool.Obj(f.params["turn"])["status"] == status && tool.Obj(f.params["turn"])["error"] == nil
+			codexObject(f.params["turn"])["status"] == status && codexObject(f.params["turn"])["error"] == nil
 	})
 	var message codexFact
 	for _, f := range facts {
 		if f.method == "item/completed" && f.sameTurn(thread, id) && f.ordinal > begun.ordinal && f.ordinal < result.ordinal &&
-			f.item()["type"] == "agentMessage" && strings.TrimSpace(tool.Str(f.item()["text"])) != "" {
+			f.item()["type"] == "agentMessage" && strings.TrimSpace(codexString(f.item()["text"])) != "" {
 			message = f
 		}
 	}
@@ -91,7 +105,7 @@ func (facts codexFacts) execution(thread string, after int, status string) codex
 }
 
 func (t codexTurnFacts) answer() string {
-	return strings.TrimSuffix(strings.TrimSpace(tool.Str(t.message.item()["text"])), ".")
+	return strings.TrimSuffix(strings.TrimSpace(codexString(t.message.item()["text"])), ".")
 }
 
 func (facts codexFacts) progress(thread string, turn codexTurnFacts, before int) codexFact {
@@ -116,7 +130,7 @@ func readCodexFacts(path string) (codexFacts, error) {
 		var wire struct {
 			ID             json.RawMessage
 			Method         string
-			Params, Result tool.Object
+			Params, Result map[string]any
 			Error          json.RawMessage
 		}
 		if err := json.Unmarshal(frame.Wire, &wire); err != nil {
@@ -152,7 +166,7 @@ func readCodexBehaviorAssertions(selected replay.BehaviorSelection, run runResul
 	}
 	start := facts.first("thread/start")
 	opened := facts.response(start, "s2c")
-	thread := tool.Str(tool.Obj(opened.result["thread"])["id"])
+	thread := codexString(codexObject(opened.result["thread"])["id"])
 	if thread == "" {
 		return nil, errors.New("no native thread opened")
 	}

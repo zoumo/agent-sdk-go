@@ -10,12 +10,9 @@ import (
 )
 
 func verifyBehavior(fixture *lifecycle.Fixture, plan tool.Object, descriptorSHA256 string) (*catalog.BehaviorSelection, error) {
+	// The fixture selects the behavior. Current material owns the frozen plan.
 	identity := fixture.Source.Behavior
-	if identity != nil {
-		if _, err := lifecycle.LoadPlan(fixture); err != nil {
-			return nil, err
-		}
-	} else {
+	if identity == nil {
 		// Imported official captures may carry their original behavior. Older
 		// frozen packages keep their original verifier identity.
 		var err error

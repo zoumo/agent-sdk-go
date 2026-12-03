@@ -8,23 +8,22 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 	"github.com/zoumo/agent-sdk-go/replay"
 )
 
 func (facts codexFacts) observeFileTool(thread string, turn codexTurnFacts, observe codexObservation) {
 	read := facts.find("item/tool/call", func(f codexFact) bool {
 		return f.sameTurn(thread, turn.id) && f.params["tool"] == "fixture_read" &&
-			filepath.Base(tool.Str(tool.Obj(f.params["arguments"])["path"])) == "numbers.txt"
+			filepath.Base(codexString(codexObject(f.params["arguments"])["path"])) == "numbers.txt"
 	})
 	write := facts.find("item/tool/call", func(f codexFact) bool {
 		return f.sameTurn(thread, turn.id) && f.params["tool"] == "fixture_write" && f.ordinal > read.ordinal &&
-			filepath.Base(tool.Str(tool.Obj(f.params["arguments"])["path"])) == "summary.txt" &&
-			strings.TrimSuffix(tool.Str(tool.Obj(f.params["arguments"])["text"]), "\n") == "sum=42"
+			filepath.Base(codexString(codexObject(f.params["arguments"])["path"])) == "summary.txt" &&
+			strings.TrimSuffix(codexString(codexObject(f.params["arguments"])["text"]), "\n") == "sum=42"
 	})
 	observe("tool-call", read, write)
-	readResult := facts.completedItem(thread, turn.id, tool.Str(read.params["callId"]), read.ordinal)
-	writeResult := facts.completedItem(thread, turn.id, tool.Str(write.params["callId"]), write.ordinal)
+	readResult := facts.completedItem(thread, turn.id, codexString(read.params["callId"]), read.ordinal)
+	writeResult := facts.completedItem(thread, turn.id, codexString(write.params["callId"]), write.ordinal)
 	if readResult.item()["success"] == true && writeResult.item()["success"] == true {
 		observe("tool-result", readResult, writeResult)
 		if strings.Contains(turn.answer(), "42") && writeResult.ordinal < turn.result.ordinal {
@@ -51,13 +50,13 @@ func (facts codexFacts) observeApproval(key, thread string, start codexFact, tur
 	request := facts.find("item/"+kind+"/requestApproval", func(f codexFact) bool {
 		return f.sameTurn(thread, turn.id) && f.id != "" && f.direction == "s2c" && f.ordinal > turn.started.ordinal
 	})
-	item := tool.Str(request.params["itemId"])
+	item := codexString(request.params["itemId"])
 	started := facts.find("item/started", func(f codexFact) bool {
 		return f.sameTurn(thread, turn.id) && item != "" && f.item()["id"] == item && f.ordinal < request.ordinal
 	})
 	if kind == "commandExecution" {
 		if request.params["cwd"] != start.params["cwd"] ||
-			!strings.Contains(tool.Str(request.params["command"]), "printf SYNTHETIC_COMMAND") {
+			!strings.Contains(codexString(request.params["command"]), "printf SYNTHETIC_COMMAND") {
 			return
 		}
 	} else if !codexFileChange(started, name, content) {
@@ -67,7 +66,7 @@ func (facts codexFacts) observeApproval(key, thread string, start codexFact, tur
 		if f.thread() != thread || f.ordinal <= turn.started.ordinal || f.ordinal >= request.ordinal {
 			return false
 		}
-		for _, flag := range tool.Array(tool.Obj(f.params["status"])["activeFlags"]) {
+		for _, flag := range codexArray(codexObject(f.params["status"])["activeFlags"]) {
 			if flag == "waitingOnApproval" {
 				return true
 			}
@@ -114,19 +113,19 @@ func (facts codexFacts) observeApproval(key, thread string, start codexFact, tur
 }
 
 func codexFileChange(event codexFact, name, content string) bool {
-	changes := tool.Array(event.item()["changes"])
+	changes := codexArray(event.item()["changes"])
 	if len(changes) != 1 {
 		return false
 	}
-	change := tool.Obj(changes[0])
-	return filepath.Base(tool.Str(change["path"])) == name && change["diff"] == content && tool.Obj(change["kind"])["type"] == "add"
+	change := codexObject(changes[0])
+	return filepath.Base(codexString(change["path"])) == name && change["diff"] == content && codexObject(change["kind"])["type"] == "add"
 }
 
 func (facts codexFacts) settings(thread, field, value string) (codexFact, codexFact, codexFact) {
 	update := facts.find("thread/settings/update", func(f codexFact) bool { return f.thread() == thread && f.params[field] == value })
 	ack := facts.response(update, "s2c")
 	observed := facts.find("thread/settings/updated", func(f codexFact) bool {
-		return f.thread() == thread && f.ordinal > update.ordinal && tool.Obj(f.params["threadSettings"])[field] == value
+		return f.thread() == thread && f.ordinal > update.ordinal && codexObject(f.params["threadSettings"])[field] == value
 	})
 	return update, ack, observed
 }
@@ -145,7 +144,7 @@ func (facts codexFacts) observeModelUpdate(key, thread, target, effort string, f
 		// The native process emits the setting notification before accepting
 		// the first turn, even if the request is already in its input pipe.
 		applied := facts.find("thread/settings/updated", func(f codexFact) bool {
-			settings := tool.Obj(f.params["threadSettings"])
+			settings := codexObject(f.params["threadSettings"])
 			return f.thread() == thread && f.ordinal > effortUpdate.ordinal && f.ordinal < first.response.ordinal &&
 				settings["model"] == target && settings["effort"] == effort
 		})
@@ -162,7 +161,7 @@ func (facts codexFacts) observeModelUpdate(key, thread, target, effort string, f
 }
 
 func (facts codexFacts) observeEffort(key, thread string, start, opened codexFact, first, second codexTurnFacts, observe codexObservation) {
-	initial := tool.Str(tool.Obj(start.params["config"])["model_reasoning_effort"])
+	initial := codexString(codexObject(start.params["config"])["model_reasoning_effort"])
 	if initial == "" || opened.result["reasoningEffort"] != initial || first.answer() != "Ready" {
 		return
 	}
@@ -170,8 +169,8 @@ func (facts codexFacts) observeEffort(key, thread string, start, opened codexFac
 		observe("creation-effort", start, opened, first.message, first.result)
 		return
 	}
-	update := facts.find("thread/settings/update", func(f codexFact) bool { return f.thread() == thread && tool.Str(f.params["effort"]) != "" })
-	target := tool.Str(update.params["effort"])
+	update := facts.find("thread/settings/update", func(f codexFact) bool { return f.thread() == thread && codexString(f.params["effort"]) != "" })
+	target := codexString(update.params["effort"])
 	_, ack, observed := facts.settings(thread, "effort", target)
 	if target != initial && first.result.ordinal < update.ordinal && ack.ordinal < second.request.ordinal &&
 		observed.ordinal < second.request.ordinal && first.id != second.id && second.answer() == "Done" {
@@ -195,7 +194,7 @@ func (facts codexFacts) observeHistory(thread string, first, second codexTurnFac
 	readBack := facts.response(read, "s2c")
 	items := facts.find("thread/items/list", func(f codexFact) bool { return f.thread() == thread && f.ordinal > readBack.ordinal })
 	results := facts.response(items, "s2c")
-	if first.id == second.id || tool.Obj(readBack.result["thread"])["id"] != thread {
+	if first.id == second.id || codexObject(readBack.result["thread"])["id"] != thread {
 		return
 	}
 	observe("saved-session", first.message, first.result, second.message, second.result, detached, readBack)
@@ -210,7 +209,7 @@ func (facts codexFacts) observeResume(key, thread string, start codexFact, first
 	newInstructions := "WILLOW_RESUME_045"
 	if key == "config.append-system-instruction-at-open" {
 		marker := "CEDAR_OPEN_045"
-		if strings.Contains(tool.Str(start.params["developerInstructions"]), marker) &&
+		if strings.Contains(codexString(start.params["developerInstructions"]), marker) &&
 			!strings.Contains(first.request.inputText(), marker) && first.answer() == marker {
 			observe("open-instruction", start, first.request, first.message, first.result)
 		}
@@ -223,7 +222,7 @@ func (facts codexFacts) observeResume(key, thread string, start codexFact, first
 	closed := facts.find("thread/unsubscribe", func(f codexFact) bool {
 		return f.thread() == thread && first.result.ordinal > 0 && first.result.ordinal < f.ordinal && f.ordinal < resumed.ordinal
 	})
-	if first.id == second.id || tool.Obj(response.result["thread"])["id"] != thread || closed.ordinal == 0 {
+	if first.id == second.id || codexObject(response.result["thread"])["id"] != thread || closed.ordinal == 0 {
 		return
 	}
 	observe("same-session", start, closed, resumed, response)
@@ -233,7 +232,7 @@ func (facts codexFacts) observeResume(key, thread string, start codexFact, first
 			observe("continuation-result", first.request, second.request, second.message, second.result)
 		}
 	} else if first.answer() == "CEDAR_OPEN_045" && !strings.Contains(second.request.inputText(), newInstructions) &&
-		strings.Contains(tool.Str(resumed.params["developerInstructions"]), newInstructions) && second.answer() == newInstructions {
+		strings.Contains(codexString(resumed.params["developerInstructions"]), newInstructions) && second.answer() == newInstructions {
 		observe("resume-instruction", resumed, response, second.request, second.message, second.result)
 	}
 }

@@ -160,10 +160,9 @@ func (p *Core) ResumeWithPermissions(
 	return resumed, nil
 }
 
-// ResumeWithSystemPromptSnapshot resumes with an explicit native initialize
-// systemPromptSnapshot value for this attachment. False requests that Claude
-// render the current prompt, including options.AdditionalSystemPrompt, instead
-// of reusing a saved prompt. Use Resume to inherit the Core's initialize policy.
+// ResumeWithSystemPromptSnapshot sets the native snapshot policy at launch and
+// initialization for this attachment. False requests a fresh render with
+// options.AdditionalSystemPrompt. Use Resume to inherit the Core's policy.
 func (p *Core) ResumeWithSystemPromptSnapshot(
 	ctx context.Context,
 	options agent.ResumeOptions,
@@ -282,6 +281,7 @@ func (p *Core) openNativeSession(
 	nativeOptions.AllowDangerouslySkipPermissions = permissions.AllowDangerouslySkipPermissions
 	nativeOptions.Sandbox = permissions.Sandbox
 	if attachment.systemPromptSnapshot != nil {
+		nativeOptions.SystemPromptSnapshot = attachment.systemPromptSnapshot
 		initialize := initializeOptionsForAttachment(nativeOptions.Initialize)
 		initialize.SystemPromptSnapshot = attachment.systemPromptSnapshot
 		nativeOptions.Initialize = &initialize

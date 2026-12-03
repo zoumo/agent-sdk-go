@@ -3,6 +3,7 @@ package agentclaude_test
 import (
 	"context"
 	"encoding/json"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -52,19 +53,22 @@ func TestResumeSystemPromptSnapshotIsScopedToAttachment(t *testing.T) {
 				open     bool
 				override *bool
 				want     *bool
+				wantFlag string
 			}{
 				{name: "open", id: "11111111-1111-4111-8111-111111111111", open: true, want: tc.snapshot},
 				{name: "ordinary resume", id: "22222222-2222-4222-8222-222222222222", want: tc.snapshot},
-				{name: "explicit false", id: "33333333-3333-4333-8333-333333333333", override: new(false), want: new(false)},
-				{name: "explicit true", id: "44444444-4444-4444-8444-444444444444", override: new(true), want: new(true)},
+				{name: "explicit false", id: "33333333-3333-4333-8333-333333333333", override: new(false), want: new(false), wantFlag: "--system-prompt-snapshot=off"},
+				{name: "explicit true", id: "44444444-4444-4444-8444-444444444444", override: new(true), want: new(true), wantFlag: "--system-prompt-snapshot=on"},
 			} {
 				t.Run(operation.name, func(t *testing.T) {
 					t.Parallel()
 					ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 					defer cancel()
 					cwd := t.TempDir()
+					argvPath := filepath.Join(t.TempDir(), "argv.json")
 					peer := newClaudeResumePeer(t, claudeResumePeerScenario{
 						CWD: cwd, SessionID: operation.id, StatusResponse: resumeStatusBody(operation.id, cwd),
+						ArgvPath: argvPath,
 					})
 					options := agent.OpenOptions{Cwd: cwd, ProcessEnv: map[string]string{}}
 					for _, entry := range peer.Env {
@@ -95,6 +99,14 @@ func TestResumeSystemPromptSnapshotIsScopedToAttachment(t *testing.T) {
 					assert.Equal(t, tc.forward, wire.ForwardSubagentText)
 					assert.JSONEq(t, tc.hooks, string(wire.Hooks))
 					assert.Empty(t, wire.UserFrames)
+					var snapshotFlag string
+					for _, arg := range readClaudeArgv(t, argvPath) {
+						if strings.HasPrefix(arg, "--system-prompt-snapshot=") {
+							require.Empty(t, snapshotFlag)
+							snapshotFlag = arg
+						}
+					}
+					assert.Equal(t, operation.wantFlag, snapshotFlag)
 				})
 			}
 		})

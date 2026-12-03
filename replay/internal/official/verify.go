@@ -197,6 +197,14 @@ func Verify(ctx context.Context, o VerifyOptions) (runErr error) {
 	if err := bindRecordedWorkspace(runtime, *material, fixture.AgentType); err != nil {
 		return err
 	}
+	if material.FormatVersion == 3 && fixture.AgentType == "codex" &&
+		tool.Obj(plan["behavior"])["case"] == "decision.allow-file-write" {
+		// The approval fixture records the physical workspace so the native
+		// sandbox scopes the write to that directory.
+		if err := bindSealedWorkspace(runtime, *material); err != nil {
+			return err
+		}
+	}
 	private := filepath.Join(fixture.ResourceRoot, "official", activity.ID)
 	peers := make(map[string]tool.Command, len(material.Connections))
 	for _, id := range material.Connections {

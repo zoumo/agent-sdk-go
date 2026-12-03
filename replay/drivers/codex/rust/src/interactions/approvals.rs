@@ -463,6 +463,18 @@ impl<'a> Approvals<'a> {
                 );
                 let started = &self.started[&reply.item].item.payload;
                 check_tool_result(reply, started, &item.item.payload)?;
+                if self.plan.behavior["case"] == "decision.allow-file-write" {
+                    ensure!(
+                        matches!(
+                            item.item.payload,
+                            ThreadItemPayload::FileChange {
+                                status: PatchApplyStatus::Completed,
+                                ..
+                            }
+                        ),
+                        "native application of the approved fixture patch failed"
+                    );
+                }
                 reply.completed = true;
                 Ok(Some(json!({"tool-item/completed":item})))
             }

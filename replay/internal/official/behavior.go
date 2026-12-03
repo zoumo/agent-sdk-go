@@ -2,7 +2,6 @@ package official
 
 import (
 	"errors"
-	"fmt"
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 	"github.com/zoumo/agent-sdk-go/replay/data"
@@ -53,30 +52,8 @@ func officialBehaviorAssertions(selected *catalog.BehaviorSelection, report tool
 	case "pi":
 		return piOfficialAssertions(selected, report, executionID)
 	case "codex":
-		if selected.Case != "tools.call-external-mcp" {
-			return nil, nil
-		}
+		return codexBehaviorAssertions(selected, report, executionID)
 	default:
 		return nil, nil
 	}
-	var assertions []catalog.BehaviorAssertion
-	for _, check := range []struct{ id, receipt string }{
-		{"tool-call", "mcp-tool-call"}, {"tool-result", "mcp-tool-result"}, {"execution-result", "turn/completed"},
-	} {
-		observed := false
-		for index, receipt := range tool.Array(report["receipts"]) {
-			if tool.Obj(receipt)[check.receipt] != nil {
-				assertions = append(assertions, catalog.BehaviorAssertion{
-					ID: check.id, ExecutionID: executionID,
-					Observation: fmt.Sprintf("replay-report.json#/receipts/%d", index),
-				})
-				observed = true
-				break
-			}
-		}
-		if !observed {
-			return assertions, fmt.Errorf("official evidence lacks receipt for %s", check.id)
-		}
-	}
-	return assertions, nil
 }

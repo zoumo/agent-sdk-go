@@ -323,6 +323,9 @@ pub(crate) async fn exercise(
     {
         if index == 1 {
             settings.apply_at("between-inputs", &mut flow).await?;
+            if plan.behavior["case"] == "config.switch-effort-between-turns" {
+                settings.wait_for_update(&mut flow).await?;
+            }
             if injection == Some("idle") {
                 flow.inject(fact, None).await?;
                 flow.idle_barrier().await?;

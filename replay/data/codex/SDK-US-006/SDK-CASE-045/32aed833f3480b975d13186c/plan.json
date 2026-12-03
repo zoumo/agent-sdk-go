@@ -1,0 +1,89 @@
+{
+  "args": [
+    "app-server",
+    "--listen",
+    "stdio://",
+    "-c",
+    "features.default_mode_request_user_input=true",
+    "-c",
+    "project_root_markers=[]",
+    "-c",
+    "project_doc_max_bytes=0"
+  ],
+  "behavior": {
+    "case": "config.replace-system-instruction-at-resume",
+    "provider": "codex",
+    "legacyCase": "SDK-CASE-045",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "65c66cd1fa5eb85a075d78354f00e7b870c3cb35b1f759d8f52122d3f1d1057e"
+  },
+  "case": {
+    "id": "SDK-CASE-045",
+    "outOfScope": [
+      "跨恢复自动保留 Open 指令",
+      "原生默认系统指令的具体文案"
+    ],
+    "scope": "在 Open 和 Resume 分别传入不同的 AdditionalSystemPrompt，核对原生配置与每个阶段的任务结果。",
+    "storyId": "SDK-US-006"
+  },
+  "caseId": "SDK-CASE-045",
+  "cliSHA256": "0e0c66f50074965a40cbd12f625b0a35963baf41bbd8c201a93e32fddbe2e073",
+  "cliVersion": "codex-cli 0.172.0",
+  "driverProfile": "additional-system-prompt",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "01a23ba3-7b06-7990-8377-b2e78e1d4354",
+      "project": "/private/tmp/sdk03-codex.O67jn9/resume-with-injection/runtime/routes/record/workspace",
+      "nativeTarget": "config/sessions/2026/12/03/rollout-2026-12-03T19-21-39-01a23ba3-7b06-7990-8377-b2e78e1d4354.jsonl",
+      "source": "history/runtime/config/sessions/2026/12/03/rollout-2026-12-03T19-21-39-01a23ba3-7b06-7990-8377-b2e78e1d4354.jsonl",
+      "sha256": "9895dd8fb42e40e0fb879674360345c42c79e1ae7feccdf9d25d0786722b03d5"
+    }
+  ],
+  "model": "auto/deepseek-v4.1-flash-1017",
+  "project": "/private/tmp/sdk03-codex.O67jn9/resume-with-injection/runtime/routes/record/workspace",
+  "prompts": [
+    "Give the required reply. Use no tools.",
+    "Give the required reply. Use no tools."
+  ],
+  "provider": "codex",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-045",
+      "outOfScope": [
+        "跨恢复自动保留 Open 指令",
+        "原生默认系统指令的具体文案"
+      ],
+      "scope": "在 Open 和 Resume 分别传入不同的 AdditionalSystemPrompt，核对原生配置与每个阶段的任务结果。",
+      "storyId": "SDK-US-006"
+    },
+    "caseId": "SDK-CASE-045",
+    "configuration": {},
+    "driverProfile": "additional-system-prompt",
+    "files": {},
+    "mode": "live-selected-path",
+    "parameters": {
+      "additionalSystemPrompt": {
+        "open": "Reply with only CEDAR_OPEN_045.",
+        "resume": "Reply with only WILLOW_RESUME_045."
+      }
+    },
+    "prompts": [
+      "Give the required reply. Use no tools.",
+      "Give the required reply. Use no tools."
+    ],
+    "provider": "codex",
+    "reason": "Codex 在 Open 和 Resume 将 AdditionalSystemPrompt 映射为 developerInstructions。 本 case 缺少已验证并采用的官方录制。",
+    "recordingConnections": [
+      "main"
+    ],
+    "requiredRequests": [],
+    "storyId": "SDK-US-006"
+  },
+  "sourcePlanSHA256": "e6084d17465af495398c1ff7cd25a7abac965c3e08fd09d00dde09225b086b99",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-006",
+  "storyId": "SDK-US-006"
+}

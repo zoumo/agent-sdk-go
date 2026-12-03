@@ -42,7 +42,7 @@ func CheckBehaviorMaterial(scenarios fs.FS, selected BehaviorSelection, plan too
 	if err != nil {
 		return err
 	}
-	if frozen != nil && *frozen != selected.BehaviorIdentity {
+	if frozen != nil && *frozen != selected.BehaviorIdentity && !codexSharedBehaviorCapture(selected, *frozen) {
 		return fmt.Errorf("material behavior differs from selected %s/%s", selected.Provider, selected.BehaviorRef)
 	}
 	selection := Selection{Provider: selected.Provider, Case: selected.LegacyCase, Model: tool.Str(plan["model"])}
@@ -52,7 +52,7 @@ func CheckBehaviorMaterial(scenarios fs.FS, selected BehaviorSelection, plan too
 		}
 		return nil
 	}
-	if frozen == nil && selected.LegacySplit {
+	if frozen == nil && selected.LegacySplit && !codexFrozenSplitCandidate(selected, plan) {
 		return fmt.Errorf("%w: %s/%s shares %s with other behaviors", ErrHistoricalBehaviorMaterial,
 			selected.Provider, selected.BehaviorRef, selected.LegacyCase)
 	}
@@ -61,6 +61,14 @@ func CheckBehaviorMaterial(scenarios fs.FS, selected BehaviorSelection, plan too
 		return err
 	}
 	if err := CheckVerifierPlan(plan, bound); err != nil {
+		if frozen == nil && selected.Provider == "codex" && selected.Case == "conversation.append-during-execution" {
+			// The earlier plan also sends the whole second input. Its public
+			// SDK verifier additionally consumes the native reply.
+			_, legacyErr := ResolveVerifierPlan(scenarios, selection, plan)
+			if legacyErr == nil {
+				return nil
+			}
+		}
 		if frozen == nil {
 			return fmt.Errorf("%w: %s: %w", ErrHistoricalBehaviorMaterial, selected.BehaviorRef, err)
 		}

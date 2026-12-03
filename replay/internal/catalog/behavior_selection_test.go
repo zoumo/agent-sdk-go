@@ -32,7 +32,8 @@ func TestBehaviorMaterialIdentity(t *testing.T) {
 
 	selection, err = snapshot.Resolve("codex", "config.replace-system-instruction-at-resume", "")
 	require.NoError(t, err)
-	plan := read("SDK-CASE-045")
+	plan, err := catalog.Load(scenarios, catalog.Selection{Provider: "codex", Case: "SDK-CASE-045"})
+	require.NoError(t, err)
 	require.ErrorIs(t, catalog.CheckBehaviorMaterial(scenarios, selection, plan), catalog.ErrHistoricalBehaviorMaterial)
 	open, err := snapshot.Resolve("codex", "config.append-system-instruction-at-open", "")
 	require.NoError(t, err)
@@ -40,6 +41,7 @@ func TestBehaviorMaterialIdentity(t *testing.T) {
 	require.ErrorContains(t, catalog.CheckBehaviorMaterial(scenarios, selection, plan), "material behavior differs")
 	plan["behavior"] = selection.BehaviorIdentity
 	require.NoError(t, catalog.CheckBehaviorMaterial(scenarios, selection, plan))
+	require.NoError(t, catalog.CheckBehaviorMaterial(scenarios, open, plan))
 
 	selection, err = snapshot.Resolve("codex", "decision.accept-elicitation[url]", "")
 	require.NoError(t, err)

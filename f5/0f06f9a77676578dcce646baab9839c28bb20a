@@ -1,0 +1,21 @@
+client/codex/tests/simulation/turn_input.go
+  s_bef17f9902ea3a::t_df191bf9dcb653 21-26,34
+replay/internal/catalog/behavior_codex.go
+  s_bef17f9902ea3a::t_e00bb6122eb1a4 5-7,12,15,17,19-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f50f06f9a77676578dcce646baab9839c28bb20a",
+  "prompts": {},
+  "sessions": {
+    "s_bef17f9902ea3a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23c81-ea41-7951-96b8-26d61ce84450",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

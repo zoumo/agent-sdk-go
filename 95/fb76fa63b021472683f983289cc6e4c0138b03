@@ -1,0 +1,21 @@
+client/claude/session_query_chain.go
+  s_4476eb827e8628::t_67da4eb33ed74e 11,76-90
+client/claude/tests/independent_history_test.go
+  s_4476eb827e8628::t_84ea5cd9555291 68-88,131,144-149
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "95fb76fa63b021472683f983289cc6e4c0138b03",
+  "prompts": {},
+  "sessions": {
+    "s_4476eb827e8628": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23b38-c71d-7142-9c0e-929d16cdf7b3",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,45 @@
+harness/acceptance/validation-cases.md
+  s_4476eb827e8628::t_ed9f05408a7234 17-30
+harness/index.md
+  s_4476eb827e8628::t_e1fe262d9f16a2 43
+harness/log.md
+  s_4476eb827e8628::t_f67750343677de 5-6
+harness/modules/replay/fixture.md
+  s_4476eb827e8628::t_62bfedfffe6af4 20-21,253,255
+harness/modules/replay/verification.md
+  s_4476eb827e8628::t_77a0c0b7275368 98-101
+replay/README.md
+  s_4476eb827e8628::t_d44349e5cf4310 46,48,50
+replay/behavior.go
+  s_4476eb827e8628::t_a8e9c8db7c09bb 1-91
+replay/behavior_test.go
+  s_4476eb827e8628::t_f1f817bf9f07f3 1-84
+replay/data/behavior/admission-v1.json
+  s_4476eb827e8628::t_6e15e201465aa5 1-82
+replay/data/behavior/catalog.json
+  s_4476eb827e8628::t_0d344cfc778cae 1-2244
+replay/data/embed.go
+  s_4476eb827e8628::t_ac441f2d2c51f0 13-23
+replay/internal/catalog/behavior.go
+  s_4476eb827e8628::t_cc0a2929f4a8c5 1-479
+replay/internal/catalog/behavior_test.go
+  s_4476eb827e8628::t_8d1e5d8d7d4245 1-157
+scripts/test-replay.sh
+  s_4476eb827e8628::t_3795d9621ebbe1 59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cb0af858a81d798214f3d728f1baf13f263c4f08",
+  "prompts": {},
+  "sessions": {
+    "s_4476eb827e8628": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23b38-c71d-7142-9c0e-929d16cdf7b3",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -56,6 +56,8 @@ use a normal CLI). [Offline profile](../scripts/offline-test.sh) ·
 Use `mise run fmt:check`, `mise run lint`, `mise run quality`, or `mise run build`
 to isolate engineering checks (`quality` verifies dependency boundaries, Codex
 generation and protocol inventory, builtin material consistency, and `go vet`).
+`mise run lint` defaults to `.artifacts/golangci-lint` in the current checkout.
+Set `GOLANGCI_LINT_CACHE` to an absolute path to override it.
 
 ### Place a new offline Go test
 
@@ -82,12 +84,29 @@ needs system integration evidence). [Codex adapter](../agent/codex) ·
 
 ### Build identity
 
-Commit source before running tasks that require VCS identity (SDK simulation,
-Replay tests preparing builtin material, and Replay CLI builds). In linked
-worktrees where Go omits VCS metadata, tasks build from a temporary checkout
-verified against your clean commit using local Git objects and module cache,
-removing it on success or printing its path on failure. Timing and simulation
-archives stay in the calling worktree. [Build checkout](../scripts/replay/with-build-checkout.sh)
+Start with a clean commit for `mise run check`, `mise run test`, and
+`mise run test:race`. These tasks check for uncommitted changes and untracked
+files before running their checks. You can run a test that does not need build
+identity with `mise exec -- go test` while editing.
+
+SDK simulation, Replay tests that prepare builtin material, and Replay CLI
+builds need Go VCS metadata from a clean commit. When running from a linked
+worktree, use the [build checkout script](../scripts/replay/with-build-checkout.sh)
+to build from a temporary checkout of that commit using local Git objects and
+the module cache. The script removes the checkout on success and prints its path
+on failure. Timings and simulation archives from the mise tasks stay in the
+calling worktree.
+
+Run the Codex strict EOF handoff test from a clean linked worktree.
+
+```sh
+mise exec -- bash scripts/replay/with-build-checkout.sh \
+  go test -buildvcs=true -count=1 -v \
+  -run '^TestReplayFinalResult$/^codex$/^strict-eof$' \
+  ./client/tests/componentintegration/replay
+```
+
+Check that the output shows `PASS` for `TestReplayFinalResult/codex/strict-eof`.
 
 ## Check the TypeSpec contract and examples
 

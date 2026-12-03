@@ -77,7 +77,17 @@ func runRequest(path string, credentials io.Reader) error {
 		if req.Policy != "preserve" && req.Policy != "suppress" {
 			return errors.New("explicit host policy must be preserve or suppress")
 		}
-		executionID, caseErr = acceptRequest(ctx, plan.Provider, plan.DriverProfile, req.Output, req.Peer, req.Policy)
+		var piPlan piAdmissionPlan
+		if plan.Provider == "pi" {
+			if err := json.Unmarshal(b, &piPlan); err != nil {
+				return err
+			}
+		}
+		if piPlan.PiAdmission {
+			executionID, caseErr = acceptPiAdmission(ctx, req.Output, req.Peer.FixtureDir, req.Workspace, piPlan)
+		} else {
+			executionID, caseErr = acceptRequest(ctx, plan.Provider, plan.DriverProfile, req.Output, req.Peer, req.Policy)
+		}
 		if caseErr == nil && (plan.DriverProfile == "children" || plan.DriverProfile == "topology" || plan.DriverProfile == "background-children") {
 			caseErr = validateChildDelivery(plan.Provider, req.Output, plan.DriverProfile == "background-children")
 		}

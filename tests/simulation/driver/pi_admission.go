@@ -1,0 +1,534 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"github.com/zoumo/agent-sdk-go/agent"
+	agentpi "github.com/zoumo/agent-sdk-go/agent/pi"
+	pisim "github.com/zoumo/agent-sdk-go/agent/pi/tests/simulation"
+	"github.com/zoumo/agent-sdk-go/mcp"
+	"github.com/zoumo/agent-sdk-go/replay"
+)
+
+type piAdmissionPlan struct {
+	CaseID          string
+	PiAdmission     bool
+	Args, Prompts   []string
+	HistoryBindings []struct {
+		Role, SessionID, Source, NativeTarget, SHA256, Project string
+	}
+	Scenario struct {
+		Parameters struct {
+			AdditionalSystemPrompt struct{ Open, Resume string }
+		}
+	}
+}
+
+func acceptPiAdmission(ctx context.Context, root, fixtureDir, workspace string, plan piAdmissionPlan) (id string, err error) {
+	fixture, err := replay.Open(fixtureDir)
+	if err != nil {
+		return "", err
+	}
+	if fixture.AgentType != "pi" || fixture.Tool.Source != replay.ToolSourceEmbedded || fixture.Current == nil {
+		return "", errors.New("Pi admission requires a prepared embedded replay")
+	}
+	code := strings.TrimPrefix(plan.CaseID, "SDK-CASE-")
+	want := []string{"main"}
+	if code == "044" || code == "045" {
+		want = append(want, "probe")
+	}
+	if !slices.Equal(fixture.Current.Connections, want) {
+		return "", errors.New("Pi material declares different connections")
+	}
+	dir, err := os.MkdirTemp("", "pi-admission-")
+	if err != nil {
+		return "", err
+	}
+	defer func() { err = errors.Join(err, os.RemoveAll(dir)) }()
+	defer func() {
+		data, readErr := os.ReadFile(filepath.Join(dir, "execution"))
+		if readErr == nil {
+			id = string(data)
+			report, reportErr := fixture.ExecutionReport(id)
+			err = errors.Join(err, reportErr)
+			if reportErr == nil && report.Status != replay.ExecutionStatusPassed {
+				err = errors.Join(err, errors.New("Pi replay did not pass all declared connections"))
+			}
+		} else {
+			err = errors.Join(err, readErr)
+		}
+	}()
+	exe, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	sessionDir := filepath.Join(dir, "sessions")
+	if err := os.Mkdir(sessionDir, 0o700); err != nil {
+		return "", err
+	}
+	core := agentpi.New(agentpi.Config{
+		CLIPath: exe, Args: []string{"--pi-admission-peer", fixture.FixtureDir, root, dir},
+		SessionDir: sessionDir,
+	})
+	out, err := os.OpenFile(filepath.Join(root, "deliveries.jsonl"), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return "", err
+	}
+	defer func() { err = errors.Join(err, out.Close()) }()
+	flow := piAdmissionFlow{ctx: ctx, core: core, plan: plan, root: root, dir: sessionDir, output: json.NewEncoder(out)}
+	return "", flow.run(workspace)
+}
+
+type piAdmissionFlow struct {
+	ctx       context.Context
+	core      *agentpi.Core
+	plan      piAdmissionPlan
+	root, dir string
+	output    *json.Encoder
+}
+
+func (f piAdmissionFlow) run(workspace string) (err error) {
+	code := strings.TrimPrefix(f.plan.CaseID, "SDK-CASE-")
+	wantPrompts := 1
+	if slices.Contains([]string{"005", "043", "044", "045"}, code) {
+		wantPrompts = 2
+	}
+	if len(f.plan.Prompts) != wantPrompts {
+		return errors.New("Pi admission input count differs from the case")
+	}
+	for _, prompt := range f.plan.Prompts {
+		if strings.TrimSpace(prompt) == "" {
+			return errors.New("Pi admission prompt is empty")
+		}
+	}
+	if _, err := f.core.Start(f.ctx); err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, f.core.Stop(context.WithoutCancel(f.ctx))) }()
+	open := agent.OpenOptions{Cwd: workspace, AdditionalSystemPrompt: f.plan.Scenario.Parameters.AdditionalSystemPrompt.Open}
+	switch code {
+	case "046":
+		open.MCPServers = []mcp.Server{{Name: "fixture", Transport: mcp.TransportStdio, Command: "/bin/false", Args: []string{"replay_token"}}}
+	case "047":
+		open.MCPServers = []mcp.Server{{Name: "fixture", Transport: mcp.TransportHTTP, URL: "http://127.0.0.1:1/mcp"}}
+	}
+	approves := piToolApproval(code)
+	session, err := f.core.OpenWithOptions(f.ctx, open, agentpi.SessionOptions{ToolApproval: approves})
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, session.Close(context.WithoutCancel(f.ctx))) }()
+	stream, err := session.Events()
+	if err != nil {
+		return err
+	}
+	if code == "031" {
+		if err := f.core.Stop(f.ctx); agent.CodeOf(err) != agent.ErrorFailedPrecondition {
+			return errors.New("Pi Core.Stop did not reject a live session")
+		}
+	}
+	if code == "005" {
+		err = f.sendActive(session, stream)
+	} else if approves {
+		err = pisim.AssertToolApproval(f.ctx, session, stream, f.output, code, f.plan.Prompts[0])
+	} else {
+		err = f.runMain(code, session, stream)
+	}
+	if err != nil {
+		return err
+	}
+	if err := f.close(session, stream); err != nil {
+		return err
+	}
+	switch code {
+	case "031":
+		if _, err := session.StartOrSteer(f.ctx, piInput("unexpected post-close input")); agent.CodeOf(err) != agent.ErrorClosed {
+			return errors.New("Pi closed session did not reject another input")
+		}
+		return f.stop(session.ID(), open)
+	case "043":
+		return f.checkHistory(session.ID())
+	case "044", "045":
+		return f.resume(code, session.ID(), open)
+	}
+	return nil
+}
+
+func piInput(text string) agent.Input {
+	return agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: text}}}}
+}
+
+func piText(content []agent.ContentBlock) string {
+	var out strings.Builder
+	for _, block := range content {
+		if block.Text != nil {
+			out.WriteString(block.Text.Text)
+		}
+	}
+	return out.String()
+}
+
+func (f piAdmissionFlow) sendActive(session agent.Session, stream agent.EventStream) error {
+	if err := piBegin(f.ctx, session, f.plan.Prompts[0]); err != nil {
+		return err
+	}
+	for {
+		event, err := stream.Next(f.ctx)
+		if err != nil {
+			return err
+		}
+		switch event.Type() {
+		case agent.EventAgentMessageChunk:
+			receipt, err := session.StartOrSteer(f.ctx, piInput(f.plan.Prompts[1]))
+			if receipt.Acceptance.Sent == nil || !*receipt.Acceptance.Sent {
+				return errors.Join(errors.New("Pi did not completely send the second input"), err)
+			}
+			return f.output.Encode(map[string]any{"type": "input.sent", "sessionID": session.ID()})
+		case agent.EventSessionError:
+			return errors.New("Pi failed before active input was sent")
+		}
+		if state, ok := event.Payload.(agent.StateUpdatePayload); ok && state.State != nil && *state.State == agent.StateIdle {
+			return errors.New("Pi settled before active input progress")
+		}
+	}
+}
+
+func piBegin(ctx context.Context, session agent.Session, prompt string) error {
+	receipt, err := session.StartOrSteer(ctx, piInput(prompt))
+	if err != nil {
+		return err
+	}
+	if receipt.Result != agent.InputAppliedNewWork {
+		return errors.New("Pi input did not start new work")
+	}
+	return nil
+}
+
+func (f piAdmissionFlow) close(session agent.Session, stream agent.EventStream) error {
+	if err := session.Close(f.ctx); err != nil {
+		return err
+	}
+	select {
+	case <-session.Done():
+	default:
+		return errors.New("Pi session is still active after Close")
+	}
+	for {
+		_, err := stream.Next(f.ctx)
+		if errors.Is(err, io.EOF) {
+			return errors.Join(session.Err(), f.output.Encode(map[string]any{"type": "session.closed", "sessionID": session.ID()}))
+		}
+		if err != nil {
+			return err
+		}
+	}
+}
+
+func (f piAdmissionFlow) stop(sessionID string, open agent.OpenOptions) error {
+	if err := f.core.Stop(f.ctx); err != nil {
+		return err
+	}
+	if err := f.core.Stop(f.ctx); err != nil {
+		return err
+	}
+	_, startErr := f.core.Start(f.ctx)
+	_, openErr := f.core.Open(f.ctx, open)
+	_, resumeErr := f.core.Resume(f.ctx, agent.ResumeOptions{SessionID: sessionID, OpenOptions: open})
+	for _, err := range []error{startErr, openErr, resumeErr} {
+		var failure *agent.Error
+		if !errors.As(err, &failure) || failure.Code != agent.ErrorClosed || failure.Reason != agent.ErrorReasonCoreStopped {
+			return fmt.Errorf("Pi Core accepted work after Stop or returned the wrong failure: %w", err)
+		}
+	}
+	return f.output.Encode(map[string]any{"type": "core.stopped", "repeatStop": true, "startOpenResumeRejected": true})
+}
+
+func (f piAdmissionFlow) savedFile(id string) (data []byte, project string, err error) {
+	for _, binding := range f.plan.HistoryBindings {
+		if binding.Role != "runtime" || binding.SessionID != id {
+			continue
+		}
+		if data != nil || !filepath.IsAbs(binding.Project) || !filepath.IsLocal(binding.Source) ||
+			binding.NativeTarget != "config/sessions/admission/"+filepath.Base(binding.NativeTarget) ||
+			binding.Source != "history/runtime/"+binding.NativeTarget {
+			return nil, "", errors.New("invalid or duplicate Pi saved history binding")
+		}
+		data, err = os.ReadFile(filepath.Join(f.root, binding.Source))
+		if err != nil {
+			return nil, "", err
+		}
+		if fmt.Sprintf("%x", sha256.Sum256(data)) != binding.SHA256 {
+			return nil, "", errors.New("Pi saved history hash differs")
+		}
+		project = binding.Project
+	}
+	if data == nil {
+		return nil, "", errors.New("Pi material omits the saved session")
+	}
+	return data, project, nil
+}
+
+func (f piAdmissionFlow) stageHistory(id, workspace string) (string, error) {
+	data, project, err := f.savedFile(id)
+	if err != nil {
+		return "", err
+	}
+	first, entries, found := bytes.Cut(data, []byte("\n"))
+	var header map[string]json.RawMessage
+	if !found || json.Unmarshal(first, &header) != nil {
+		return "", errors.New("invalid Pi saved session header")
+	}
+	var savedID, savedCwd string
+	if json.Unmarshal(header["id"], &savedID) != nil || json.Unmarshal(header["cwd"], &savedCwd) != nil ||
+		savedID != id || savedCwd != project {
+		return "", errors.New("Pi saved history differs from its bound session")
+	}
+	if workspace != "" {
+		// Resume runs in the fixture workspace. Rebase only the private copy.
+		header["cwd"], _ = json.Marshal(workspace)
+		first, err = json.Marshal(header)
+		if err != nil {
+			return "", err
+		}
+		project = workspace
+	}
+	path := filepath.Join(f.dir, "saved.jsonl")
+	data = append(append(first, '\n'), entries...)
+	return project, os.WriteFile(path, data, 0o600)
+}
+
+func (f piAdmissionFlow) checkHistory(id string) error {
+	project, err := f.stageHistory(id, "")
+	if err != nil {
+		return err
+	}
+	var reader agent.HistoryReader = f.core
+	history, err := reader.ReadMainHistory(f.ctx, agent.MainHistoryOptions{SessionID: id, Cwd: project})
+	if err != nil {
+		return err
+	}
+	want := []string{f.plan.Prompts[0], "quartz", f.plan.Prompts[1], "indigo"}
+	roles := []agent.HistoryRole{agent.HistoryRoleUser, agent.HistoryRoleAssistant, agent.HistoryRoleUser, agent.HistoryRoleAssistant}
+	if history.SessionID != id || len(history.Messages) != len(want) {
+		return errors.New("Pi main history is missing messages or changed identity")
+	}
+	for index, message := range history.Messages {
+		if message.Role != roles[index] || message.Content.Text == nil || message.Content.Text.Text != want[index] {
+			return errors.New("Pi main history differs in order, role or content")
+		}
+	}
+	return f.output.Encode(history)
+}
+
+func (f piAdmissionFlow) resume(code, id string, open agent.OpenOptions) (err error) {
+	if _, err := f.stageHistory(id, open.Cwd); err != nil {
+		return err
+	}
+	open.AdditionalSystemPrompt = f.plan.Scenario.Parameters.AdditionalSystemPrompt.Resume
+	session, err := f.core.Resume(f.ctx, agent.ResumeOptions{SessionID: id, OpenOptions: open})
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, session.Close(context.WithoutCancel(f.ctx))) }()
+	if session.ID() != id {
+		return errors.New("Pi Resume returned a different native session")
+	}
+	stream, err := session.Events()
+	if err != nil {
+		return err
+	}
+	reply, err := f.turn(session, stream, f.plan.Prompts[1], nil)
+	if err != nil {
+		return err
+	}
+	want := "marble-river-617"
+	if code == "045" {
+		want = "WILLOW_RESUME_045"
+	}
+	if strings.TrimSpace(reply) != want {
+		return errors.New("Pi resumed turn did not use the saved context or appended instruction")
+	}
+	return f.close(session, stream)
+}
+
+func runPiAdmissionPeer(args []string) (err error) {
+	if len(args) < 3 {
+		return errors.New("Pi replay peer requires fixture, evidence and execution directories")
+	}
+	fixture, err := replay.Open(args[0])
+	if err != nil {
+		return err
+	}
+	var plan piAdmissionPlan
+	if err := readPiExtensionJSON(filepath.Join(args[1], "plan.json"), &plan); err != nil {
+		return err
+	}
+	dir, native := args[2], args[3:]
+	execution := filepath.Join(dir, "execution")
+	opts := replay.MockAgentOptions{Connection: "main", NativeArgs: []string{"--mode", "rpc"}}
+	if index := slices.Index(native, "--session"); index >= 0 {
+		if index+1 >= len(native) || native[index+1] != filepath.Join(dir, "sessions", "saved.jsonl") {
+			return errors.New("Pi Resume did not select the private saved session")
+		}
+		opts.Connection = "probe"
+		id, err := os.ReadFile(execution)
+		if err != nil {
+			return err
+		}
+		opts.ExecutionID = string(id)
+	} else if _, err := os.Stat(execution); !errors.Is(err, os.ErrNotExist) {
+		return errors.New("Pi attempted an additional native launch")
+	}
+	out, err := piPeerOutput(plan, native, opts.Connection, os.Stdout)
+	if err != nil {
+		return err
+	}
+	ctx := context.Background()
+	run, err := fixture.StartMockAgent(ctx, opts, replay.StartMockAgentStreams{Reader: os.Stdin, Writer: out, Stderr: os.Stderr})
+	if run != nil {
+		defer func() {
+			// Abort is idempotent after Wait, and closes the transport if startup
+			// fails before the parent receives the execution identity.
+			err = errors.Join(err, run.Abort())
+		}()
+	}
+	if err != nil {
+		return err
+	}
+	if opts.Connection == "main" {
+		if err := os.WriteFile(execution, []byte(run.Start.ExecutionID), 0o600); err != nil {
+			return err
+		}
+	}
+	_, err = run.Wait(ctx)
+	return err
+}
+
+type piPeerWriter struct {
+	io.WriteCloser
+	recorded, actual string
+}
+
+func (w piPeerWriter) Write(frame []byte) (int, error) {
+	// Replay matches the original stream. Project only the reported path of
+	// the pinned extension to the SDK-owned launch file for this process.
+	projected, err := rebasePiExtensionPath(frame, w.recorded, w.actual)
+	if err != nil {
+		return 0, err
+	}
+	n, err := w.WriteCloser.Write(projected)
+	if err == nil && n != len(projected) {
+		err = io.ErrShortWrite
+	}
+	if err != nil {
+		return 0, err
+	}
+	return len(frame), nil
+}
+
+func rebasePiExtensionPath(frame []byte, recorded, actual string) ([]byte, error) {
+	var response struct {
+		Type, Command string
+		Data          struct {
+			Commands []struct {
+				Name, Source string
+				SourceInfo   struct{ Path string }
+			}
+		}
+	}
+	if err := json.Unmarshal(frame, &response); err != nil {
+		return nil, err
+	}
+	if response.Type != "response" || response.Command != "get_commands" {
+		return frame, nil
+	}
+	for _, command := range response.Data.Commands {
+		if command.Name == "agent-sdk-session-ready" && command.Source == "extension" && command.SourceInfo.Path == recorded {
+			recordedJSON, _ := json.Marshal(recorded)
+			actualJSON, _ := json.Marshal(actual)
+			return bytes.ReplaceAll(frame, recordedJSON, actualJSON), nil
+		}
+	}
+	return nil, errors.New("Pi replay did not report the sealed extension path")
+}
+
+func piPeerOutput(plan piAdmissionPlan, native []string, connection string, out io.WriteCloser) (io.WriteCloser, error) {
+	if plan.CaseID == "SDK-CASE-045" {
+		prompt := plan.Scenario.Parameters.AdditionalSystemPrompt.Open
+		if connection == "probe" {
+			prompt = plan.Scenario.Parameters.AdditionalSystemPrompt.Resume
+		}
+		index := slices.Index(native, "--append-system-prompt")
+		if index < 0 || index+1 >= len(native) || prompt == "" {
+			return nil, errors.New("Pi SDK omitted the appended instruction")
+		}
+		value, err := os.ReadFile(native[index+1])
+		if err != nil || string(value) != prompt {
+			return nil, errors.New("Pi SDK did not send the phase-specific appended instruction")
+		}
+	}
+	code := strings.TrimPrefix(plan.CaseID, "SDK-CASE-")
+	approves := piToolApproval(code)
+	if !approves && code != "046" && code != "047" {
+		return out, nil
+	}
+	index := slices.Index(native, "-e")
+	if index < 0 || index+1 >= len(native) || len(plan.Args) == 0 {
+		return nil, errors.New("Pi SDK did not load its configured session extension")
+	}
+	actual := native[index+1]
+	var recorded string
+	for index, arg := range plan.Args[:len(plan.Args)-1] {
+		if arg == "-e" && filepath.Base(plan.Args[index+1]) == "session.ts" {
+			if recorded != "" {
+				return nil, errors.New("Pi replay has more than one recorded session extension")
+			}
+			recorded = plan.Args[index+1]
+		}
+	}
+	if !filepath.IsAbs(recorded) || filepath.Base(recorded) != "session.ts" || !filepath.IsAbs(actual) {
+		return nil, errors.New("Pi replay extension path binding is invalid")
+	}
+	var config struct {
+		ToolApproval bool
+		MCPServers   []struct {
+			Name   string
+			Config struct {
+				Type, Command, URL string
+				Args               []string
+			}
+		}
+	}
+	if err := readPiExtensionJSON(filepath.Join(filepath.Dir(actual), "session.json"), &config); err != nil {
+		return nil, err
+	}
+	if approves && !config.ToolApproval {
+		return nil, errors.New("Pi SDK did not enable ToolApproval")
+	}
+	if !approves {
+		if len(config.MCPServers) != 1 || config.MCPServers[0].Name != "fixture" ||
+			!slices.Contains(native, "builtin:mcp") {
+			return nil, errors.New("Pi SDK did not configure the external MCP tool")
+		}
+		transport := config.MCPServers[0].Config
+		if (code == "046" && (transport.Type != "stdio" || transport.Command != "/bin/false" || !slices.Equal(transport.Args, []string{"replay_token"}))) ||
+			(code == "047" && (transport.Type != "http" || transport.URL != "http://127.0.0.1:1/mcp")) {
+			return nil, errors.New("Pi SDK MCP transport differs from the selected case")
+		}
+	}
+	return piPeerWriter{WriteCloser: out, recorded: recorded, actual: actual}, nil
+}
+
+func piToolApproval(code string) bool {
+	return code == "008" || code == "009" || code == "010" || code == "011"
+}

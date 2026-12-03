@@ -29,27 +29,11 @@ func (o Options) resumeFile() (string, error) {
 		}
 		return path, nil
 	}
-	dir := o.SessionDir
-	if dir == "" {
-		dir = o.envValue("PI_CODING_AGENT_SESSION_DIR")
+	scope, err := o.HistoryScope()
+	if err != nil {
+		return "", err
 	}
-	if dir == "" {
-		agentDir := o.envValue("PI_CODING_AGENT_DIR")
-		if agentDir == "" {
-			home := o.envValue("HOME")
-			if home == "" {
-				var err error
-				home, err = os.UserHomeDir()
-				if err != nil {
-					return "", err
-				}
-			}
-			agentDir = filepath.Join(home, ".pi", "agent")
-		}
-		key := strings.NewReplacer("/", "-", "\\", "-", ":", "-").Replace(strings.TrimPrefix(filepath.ToSlash(o.Cwd), "/"))
-		dir = filepath.Join(agentDir, "sessions", "--"+key+"--")
-	}
-	dir = o.inCwd(dir)
+	dir := scope.SessionDir
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return "", err
@@ -79,6 +63,31 @@ func (o Options) resumeFile() (string, error) {
 		return "", fmt.Errorf("pi: session %q in %q: %w", o.ResumeID, dir, os.ErrNotExist)
 	}
 	return found, nil
+}
+
+// HistoryScope resolves the saved-session directory used by exact Resume.
+func (o Options) HistoryScope() (HistoryScope, error) {
+	dir := o.SessionDir
+	if dir == "" {
+		dir = o.envValue("PI_CODING_AGENT_SESSION_DIR")
+	}
+	if dir == "" {
+		agentDir := o.envValue("PI_CODING_AGENT_DIR")
+		if agentDir == "" {
+			home := o.envValue("HOME")
+			if home == "" {
+				var err error
+				home, err = os.UserHomeDir()
+				if err != nil {
+					return HistoryScope{}, err
+				}
+			}
+			agentDir = filepath.Join(home, ".pi", "agent")
+		}
+		key := strings.NewReplacer("/", "-", "\\", "-", ":", "-").Replace(strings.TrimPrefix(filepath.ToSlash(o.Cwd), "/"))
+		dir = filepath.Join(agentDir, "sessions", "--"+key+"--")
+	}
+	return HistoryScope{Cwd: o.Cwd, SessionDir: o.inCwd(dir)}, nil
 }
 
 func (o Options) inCwd(path string) string {

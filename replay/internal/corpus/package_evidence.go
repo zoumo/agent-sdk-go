@@ -61,7 +61,7 @@ func validatePackageBusiness(root, kind, id string, envelope tool.Object) error 
 		return err
 	}
 	validSDK := RecordedSDKIdentity(provider, caseID, sdk)
-	if report["status"] != "passed" || report["branchStatus"] != "passed" || report["captureStatus"] != "complete" || len(tool.Array(report["gaps"])) != 0 || report["provider"] != plan["provider"] || report["caseId"] != plan["caseId"] || report["storyId"] != story || outcome["status"] != "passed" || !validSDK || !SDKOutcomeMatches(sdk, outcome) {
+	if report["status"] != "passed" || report["branchStatus"] != "passed" || report["captureStatus"] != "complete" || len(tool.Array(report["gaps"])) != 0 || report["provider"] != plan["provider"] || report["caseId"] != plan["caseId"] || report["storyId"] != story || outcome["status"] != "passed" || !validSDK || !SDKOutcomeMatches(sdk, outcome) || !PiAdmissionSDKIdentity(plan, sdk) {
 		return errors.New("official SDK business evidence is absent, failed or untriggered")
 	}
 	return nil

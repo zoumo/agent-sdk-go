@@ -25,12 +25,23 @@ func preparePiExtension(run lifecycle.RecordContext, plan tool.Object) error {
 	if err := tool.ReadJSON(filepath.Join(dir, "session.json"), &config); err != nil {
 		return err
 	}
-	expected := corpus.PiExtensionConfig(tool.Str(plan["caseId"]))
-	if !reflect.DeepEqual(config, expected) {
+	caseID := tool.Str(plan["caseId"])
+	transport := corpus.PiMCPTransport(caseID)
+	expected := corpus.PiExtensionConfig(caseID)
+	if transport != "" {
+		servers := tool.Array(config["mcpServers"])
+		if len(config) != 1 || len(servers) != 1 ||
+			tool.Obj(servers[0])["name"] != "fixture" || tool.Obj(tool.Obj(servers[0])["config"])["type"] != transport {
+			return errors.New("staged Pi MCP configuration differs from the selected transport")
+		}
+	} else if !reflect.DeepEqual(config, expected) {
 		return errors.New("staged Pi extension configuration differs from the selected case")
 	}
 	plan["args"] = append(tool.Strings(plan["args"]), "--no-extensions", "--no-skills",
 		"--no-context-files", "--no-prompt-templates", "-e", path)
+	if transport != "" {
+		plan["args"] = append(tool.Strings(plan["args"]), corpus.PiMCPBuiltinArgs()...)
+	}
 	plan["piExtension"] = corpus.PiExtensionIdentity()
 	return corpus.ValidatePiExtensionPlan(plan)
 }

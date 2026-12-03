@@ -40,9 +40,15 @@ func RecordedSDKIdentity(provider, caseID string, sdk tool.Object) bool {
 			return reflect.DeepEqual(sdk, PiExtensionIdentity())
 		}
 		switch caseID {
-		case "SDK-CASE-001", "SDK-CASE-002", "SDK-CASE-005", "SDK-CASE-006",
+		case "SDK-CASE-043", "SDK-CASE-044", "SDK-CASE-045":
+			return piStdioIdentity(sdk)
+		case "SDK-CASE-005", "SDK-CASE-006", "SDK-CASE-031":
+			return piStdioIdentity(sdk) || (len(sdk) == 2 && sdk["package"] == piPackage && sdk["version"] == PiVersion)
+		}
+		switch caseID {
+		case "SDK-CASE-001", "SDK-CASE-002",
 			"SDK-CASE-021", "SDK-CASE-022", "SDK-CASE-023", "SDK-CASE-024", "SDK-CASE-027",
-			"SDK-CASE-030", "SDK-CASE-031", "SDK-CASE-033", "SDK-CASE-036":
+			"SDK-CASE-030", "SDK-CASE-033", "SDK-CASE-036":
 			return len(sdk) == 2 && sdk["package"] == piPackage && sdk["version"] == PiVersion
 		default:
 			return false
@@ -87,4 +93,8 @@ func codexRustCase(caseID string) bool {
 	default:
 		return false
 	}
+}
+
+func piStdioIdentity(sdk tool.Object) bool {
+	return len(sdk) == 3 && sdk["package"] == piPackage && sdk["version"] == PiVersion && sdk["client"] == "native-stdio"
 }

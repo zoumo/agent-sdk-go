@@ -66,7 +66,7 @@ func RunExtensionFlow(ctx context.Context, options ExtensionFlow, output io.Writ
 	if injecting {
 		err = flow.runInjection(options.Case)
 	} else {
-		err = flow.runInteraction(options.Case, interaction)
+		err = flow.runInteraction(options.Case, interaction, extensionToolPrompt, "Tool handled")
 	}
 	if err != nil {
 		return err

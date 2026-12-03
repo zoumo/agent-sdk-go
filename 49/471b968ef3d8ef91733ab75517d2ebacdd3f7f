@@ -1,0 +1,87 @@
+replay/internal/record/claude_mcp_fixture_test.go
+  s_ad236f4af85b3c::t_00c2d886184915 15
+client/codex/tests/simulation/admission.go
+  s_ad236f4af85b3c::t_00c2d886184915 368-373
+  s_ad236f4af85b3c::t_b394437c764e4c 217,221
+  s_ad236f4af85b3c::t_e9abbd1f7bfa3a 266,407,425
+replay/internal/record/pi_admission.go
+  s_ad236f4af85b3c::t_e9abbd1f7bfa3a 23,61,77,89,96,104,117
+client/claude/tests/simulation/admission.go
+  s_ad236f4af85b3c::t_b394437c764e4c 122,148,161,170-171,209
+  s_ad236f4af85b3c::t_e9abbd1f7bfa3a 68,73,108,124,132,151,175,183,203,210,226,331,349,356,367,374,379
+replay/internal/corpus/pi_admission.go
+  s_ad236f4af85b3c::t_e9abbd1f7bfa3a 52,64,69,74
+client/claude/tests/simulation/admission_native.go
+  s_ad236f4af85b3c::t_e9abbd1f7bfa3a 37,60,74,116,124,167,192,204,211,221
+replay/internal/protocol/replay/io.go
+  s_ad236f4af85b3c::t_e9abbd1f7bfa3a 82
+tests/simulation/driver/pi_admission_tools.go
+  s_ad236f4af85b3c::t_b394437c764e4c 29,129,135,168
+  s_ad236f4af85b3c::t_e9abbd1f7bfa3a 44,48,52,74,88,92,107,140,171,175
+client/claude/tests/simulation/admission_test.go
+  s_ad236f4af85b3c::t_b394437c764e4c 12,45-46,51,66
+  s_ad236f4af85b3c::t_39e2f2352423d4 120,176
+harness/modules/agent/provider-matrix.md
+  s_ad236f4af85b3c::t_87f1a667b25834 15-29
+client/claude/tests/simulation/admission_resume.go
+  s_ad236f4af85b3c::t_b394437c764e4c 191,225
+  s_ad236f4af85b3c::t_e9abbd1f7bfa3a 90,103,126,159,180,183,205,209,213,227,248
+replay/internal/record/claude_mcp_fixture.go
+  s_ad236f4af85b3c::t_00c2d886184915 15
+  s_ad236f4af85b3c::t_b394437c764e4c 47-48
+  s_ad236f4af85b3c::t_e9abbd1f7bfa3a 76,94,101
+  s_ad236f4af85b3c::t_36919d9f0a5376 16
+tests/simulation/README.md
+  s_ad236f4af85b3c::t_87f1a667b25834 31-34,55-61,73-77,82-88,96,102-105,114-118
+tests/simulation/driver/pi_admission.go
+  s_ad236f4af85b3c::t_2dbc4202bc01f0 465-474,476
+  s_ad236f4af85b3c::t_b394437c764e4c 304-307
+  s_ad236f4af85b3c::t_e9abbd1f7bfa3a 44,52,71,113,117,143,162,200,204,207,218,230,256,277,282,300,332,336,353,368,375,390,399,478,489,493,503,510,516,532,537,542
+client/codex/tests/simulation/admission_test.go
+  s_ad236f4af85b3c::t_00c2d886184915 141-142,144-145,153-156,159-169,171-174,188-189,191-192,215-218
+tests/simulation/antigravity_admission_test.go
+  s_ad236f4af85b3c::t_00c2d886184915 136,142,146,157,177,182
+tests/simulation/driver/antigravity_admission.go
+  s_ad236f4af85b3c::t_b394437c764e4c 31
+replay/internal/protocol/replay/claude_resume.go
+  s_ad236f4af85b3c::t_e9abbd1f7bfa3a 35,56,60,65,69,173
+tests/simulation/driver/claude_core_stop.go
+  s_ad236f4af85b3c::t_b394437c764e4c 76,133
+  s_ad236f4af85b3c::t_e9abbd1f7bfa3a 51,84
+  s_ad236f4af85b3c::t_00c2d886184915 18-21
+client/claude/tests/simulation/flow.go
+  s_ad236f4af85b3c::t_e9abbd1f7bfa3a 58,333,338,342,372,596
+replay/internal/mock/inprocess.go
+  s_ad236f4af85b3c::t_e9abbd1f7bfa3a 168,174
+tests/simulation/pi_admission_test.go
+  s_ad236f4af85b3c::t_e9abbd1f7bfa3a 11,57-58,63,65,83,85,97,100,102,109,135,137-138,140-141,143,150,152-153,155,161,169,171-172,175,177,189,191-192,198-199,204,206,208,210,214,224,226,228,230,234,236-237,241-242,246,254,263,270,278,285,292-293
+  s_ad236f4af85b3c::t_00c2d886184915 274-277
+replay/internal/record/pi_admission_test.go
+  s_ad236f4af85b3c::t_b394437c764e4c 18,22
+client/codex/scripts/test_ci_checks.py
+  s_ad236f4af85b3c::t_2dbc4202bc01f0 502
+replay/internal/corpus/pi_extension.go
+  s_ad236f4af85b3c::t_e9abbd1f7bfa3a 65
+harness/acceptance/validation-cases.md
+  s_ad236f4af85b3c::t_87f1a667b25834 23,25,27-34,52-54,161-162,171-174,241-248,252-253
+replay/internal/corpus/claude_admission.go
+  s_ad236f4af85b3c::t_b394437c764e4c 96
+  s_ad236f4af85b3c::t_e9abbd1f7bfa3a 57,71,110,115
+  s_ad236f4af85b3c::t_00c2d886184915 42-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "49471b968ef3d8ef91733ab75517d2ebacdd3f7f",
+  "prompts": {},
+  "sessions": {
+    "s_ad236f4af85b3c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23aa2-918e-7760-81b5-a7e278b51a70",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

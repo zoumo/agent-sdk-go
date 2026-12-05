@@ -99,6 +99,8 @@ Pi 的 `ToolOptions.Elicitation` 有录制兼容特例：省略时不挂载合�
 
 ### C 组会话选项
 
+Pi 在打开和恢复时保留原生扩展发现，并显式加载本次附着所需的 SDK 扩展。[Pi 扩展加载](session-options.md#pi-扩展加载)
+
 | 选项 | Codex | Claude | Pi | Antigravity |
 | --- | --- | --- | --- | --- |
 | `ProcessEnv` | 非空返回 `unsupported` | 支持 | 支持 | 支持 |

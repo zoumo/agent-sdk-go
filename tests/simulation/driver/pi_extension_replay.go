@@ -140,6 +140,9 @@ func runPiExtensionMock(args []string) (err error) {
 		return errors.New("invalid Pi extension mock launch")
 	}
 	fixtureDir, alias, runtimeDir, output, native := args[0], args[1], args[2], args[3], args[4:]
+	if piExtensionDiscoveryDisabled(native) {
+		return errors.New("pi: SDK disabled automatic extension discovery")
+	}
 	index := slices.Index(native, "-e")
 	if index < 0 || index+1 >= len(native) || !filepath.IsAbs(native[index+1]) || filepath.Base(native[index+1]) != "session.ts" {
 		return errors.New("SDK did not launch the Pi session extension")

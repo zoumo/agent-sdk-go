@@ -39,7 +39,7 @@ func TestSessionExtensionCleanup(t *testing.T) {
 			config := agentpi.Config{
 				CLIPath:      exe,
 				Args:         []string{"-test.run=^TestPiSessionExtensionPeer$", "--"},
-				Env:          []string{"SDK_PI_PROBE_OUTCOME=" + outcome, "SDK_PI_PROBE_PROCESS=core"},
+				Env:          []string{"SDK_PI_PROBE_OUTCOME=" + outcome, "SDK_PI_PROBE_PROCESS=core", "PI_CODING_AGENT_DIR=" + t.TempDir()},
 				EnableInject: outcome == "combined",
 			}
 			if outcome == "process-start-failure" {
@@ -128,7 +128,10 @@ func TestPiSessionExtensionPeer(t *testing.T) {
 
 func runExtensionPeer(outcome string) error {
 	index := slices.Index(os.Args, "-e")
-	if index < 0 || index+1 >= len(os.Args) || !slices.Contains(os.Args, "--no-extensions") {
+	if slices.Contains(os.Args, "--no-extensions") || slices.Contains(os.Args, "-ne") {
+		return errors.New("SDK disabled automatic extension discovery")
+	}
+	if index < 0 || index+1 >= len(os.Args) {
 		return errors.New("missing explicit extension argv")
 	}
 	if os.Getenv("SDK_PI_PROBE_PROCESS") != "session" || os.Getenv("SDK_PI_PROBE_BASE") != "inherited" ||
@@ -136,6 +139,19 @@ func runExtensionPeer(outcome string) error {
 		return errors.New("unexpected Pi process environment")
 	}
 	path := os.Args[index+1]
+	var paths []string
+	for i, arg := range os.Args[:len(os.Args)-1] {
+		if arg == "-e" {
+			paths = append(paths, os.Args[i+1])
+		}
+	}
+	want := []string{path}
+	if outcome == "combined" {
+		want = append(want, "builtin:mcp", "builtin:codemode", "builtin:tool-search")
+	}
+	if !slices.Equal(paths, want) {
+		return fmt.Errorf("unexpected explicit extensions: got %v, want %v", paths, want)
+	}
 	configPath := filepath.Join(filepath.Dir(path), "session.json")
 	for file, want := range map[string]os.FileMode{filepath.Dir(path): 0o700, path: 0o600, configPath: 0o600} {
 		info, err := os.Stat(file)
@@ -160,8 +176,7 @@ func runExtensionPeer(outcome string) error {
 	}
 	if outcome == "combined" &&
 		(len(config.MCPServers) != 1 || config.MCPServers[0].Name != "local" ||
-			!config.Inject || !config.ToolApproval || !config.Elicitation || config.InteractionTimeoutMS != 2000 ||
-			!slices.Contains(os.Args, "builtin:mcp")) {
+			!config.Inject || !config.ToolApproval || !config.Elicitation || config.InteractionTimeoutMS != 2000) {
 		return errors.New("the private config did not carry all requested extension settings")
 	}
 	if outcome == "alias" || outcome == "alias-wrong-config" {

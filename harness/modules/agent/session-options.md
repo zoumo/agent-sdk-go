@@ -33,6 +33,12 @@ Codex 存在两处允许的原生配置边界：其一，热恢复已在 app-ser
 
 限制只针对原生子 Agent 派生。不终止既有子 Agent，不过滤历史，也不限制 MCP、调用方注册的动态工具或 shell 启动其他程序。
 
+## Pi 扩展加载
+
+`Open`、`Resume` 和 `ResumeWithReplay` 默认保留 Pi 的扩展发现机制。Pi 按原生设置加载用户扩展、受信项目扩展及启用的内置扩展。SDK 按本次附着的选项用 `-e` 加载会话扩展。配置 `MCPServers` 时，SDK 还传入 `builtin:mcp`、`builtin:codemode` 和 `builtin:tool-search`。
+
+`ToolOptions.RestrictLocal` 只控制 Pi 的内置本地工具，不关闭扩展发现。需要固定扩展集合时，调用方应隔离 Pi 的用户和项目配置。[Pi 原生扩展加载](../pi/native-protocol.md#扩展加载)
+
 ## 权限预设与附加目录
 
 Antigravity 的启动参数、原生模式与 `autoReview` 可用条件见[权限预设](design.md#权限预设)。`AdditionalDirs` 接受绝对路径，在新建和恢复时作为 ACP `additionalDirectories` 提交。目录在工作区中可见并可读。启用 `--sandbox` 时，加入目录不授予 shell 写权限。[原生协议](../antigravity/native-protocol.md)

@@ -274,6 +274,7 @@ func TestSessionConfigSurfaceGuardRecognizesUnsupportedAdditions(t *testing.T) {
 		`func mapping(c SessionConfig) { native.FastMode = true }`,
 		`func mapping(c SessionConfig) { native["approval_policy"] = "never" }`,
 		`func mapping(c SessionConfig) { native["collaboration-mode"] = "agent" }`,
+		`func nativeOptions(c SessionConfig) { native["variant"] = "Agent" }`,
 		`func mapping(c SessionConfig) { id := agent.ConfigID("unrecognized") }`,
 	} {
 		t.Run(source, func(t *testing.T) {

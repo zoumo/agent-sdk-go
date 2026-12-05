@@ -1,0 +1,31 @@
+agent/README.md
+  s_0ede6fbde9e023::t_133ec5d6ed63ed 128-145
+agent/antigravity/core_test.go
+  s_0ede6fbde9e023::t_72dd1a6e89e6a1 18,22-33,35-56
+agent/pi/core_test.go
+  s_0ede6fbde9e023::t_e3e5281eaaebbb 55-69,72-85,87-110
+harness/modules/agent/core.tsp
+  s_0ede6fbde9e023::t_89a8cba55a4c77 183-185
+harness/modules/agent/provider-matrix.md
+  s_0ede6fbde9e023::t_9f3017f987ae27 112
+harness/modules/agent/session-options.md
+  s_0ede6fbde9e023::t_c94ccef6f28277 34-37,44
+harness/modules/pi/native-protocol.md
+  s_0ede6fbde9e023::t_d118f5099be550 34-39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "074a160f5f913c09592d0754a9461cbc6d464c34",
+  "prompts": {},
+  "sessions": {
+    "s_0ede6fbde9e023": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a240c3-561c-7381-abe6-c118331d3ff6",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

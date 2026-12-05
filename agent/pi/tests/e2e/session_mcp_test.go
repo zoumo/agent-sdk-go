@@ -144,6 +144,20 @@ func TestOfficialPiSessionMCP(t *testing.T) {
 	runMCPProbe(t, ctx, b, bEvents, "beta", "streamable-http")
 
 	alpha.MCPServers[0] = stdio("alpha", "resumed", "resumed-stdio")
+	extensions := filepath.Join(agentDir, "extensions")
+	require.NoError(t, os.Mkdir(extensions, 0o700))
+	command := filepath.Join(extensions, "mcp-command.ts")
+	require.NoError(t, os.WriteFile(command, []byte(`export default function(pi) {
+		pi.registerCommand("mcp", { description: "User MCP command", handler() {} });
+	}`), 0o600))
+	failed, err := core.Open(ctx, alpha)
+	assertRegistrationConflict(t, failed, err)
+	failed, err = core.Resume(ctx, agent.ResumeOptions{SessionID: a.ID(), OpenOptions: alpha})
+	assertRegistrationConflict(t, failed, err)
+	require.NoFileExists(t, filepath.Join(root, "resumed.pid"))
+
+	require.NoError(t, os.WriteFile(command, []byte(`import { createMcpExtension } from "@earendil-works/pi-coding-agent";
+export default createMcpExtension();`), 0o600))
 	resumed, err := core.Resume(ctx, agent.ResumeOptions{SessionID: a.ID(), OpenOptions: alpha})
 	require.NoError(t, err)
 	require.Equal(t, a.ID(), resumed.ID())
@@ -161,6 +175,15 @@ func TestOfficialPiSessionMCP(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, before, after, path)
 	}
+}
+
+func assertRegistrationConflict(t *testing.T, session agent.Session, err error) {
+	t.Helper()
+	require.Nil(t, session)
+	var failure *agent.Error
+	require.ErrorAs(t, err, &failure)
+	require.Equal(t, agent.ErrorUnsupported, failure.Code)
+	require.Equal(t, "pi_mcp_registration_unavailable", failure.Reason)
 }
 
 func runMCPProbe(t *testing.T, ctx context.Context, session agent.Session, stream agent.EventStream, target, want string) {

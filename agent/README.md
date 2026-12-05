@@ -211,7 +211,11 @@ Provider-specific mapping and precedence rules:
   Pi process. Pi also reads its user MCP file and trusted project MCP file; a
   server from either file takes precedence over a same-name registration. Pi
   treats hyphens (`-`) and underscores (`_`) as equivalent in server names, and
-  the adapter rejects duplicate registrations under this rule. `Open` and
+  the adapter rejects duplicate registrations under this rule. If a discovered
+  extension replaces the built-in MCP connector (for example by registering
+  `/mcp`), Pi needs a loaded extension that handles registered MCP servers.
+  When Pi reports that no extension connects the SDK registrations, opening
+  or resuming fails with `pi_mcp_registration_unavailable`. `Open` and
   `Resume` confirm extension initialization only—Pi connects MCP servers in the
   background, so verify readiness with Pi's MCP connection status or a
   successful tool result.

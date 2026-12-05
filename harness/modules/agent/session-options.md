@@ -45,6 +45,8 @@ Claude 在本次 CLI 启动时把 `Agent`、旧别名 `Task` 和 `Workflow` 追�
 
 ## Pi 扩展加载
 
+当调用方传入 MCPServers 且 Pi 在启动握手期间报告 SDK 会话扩展的 MCP 注册无人处理时，附着失败，返回 `unsupported`，原因为 `pi_mcp_registration_unavailable`。能处理这些注册的替代扩展可以接管连接。连接与工具就绪状态按 Pi 原生异步流程确认。
+
 `Open`、`Resume` 和 `ResumeWithReplay` 默认保留 Pi 的扩展发现机制。Pi 按原生设置加载用户扩展、受信项目扩展及启用的内置扩展。SDK 按本次附着的选项用 `-e` 加载会话扩展。配置 `MCPServers` 时，SDK 还传入 `builtin:mcp`、`builtin:codemode` 和 `builtin:tool-search`。
 
 `ToolOptions.RestrictLocal` 将工具限制交给 Pi 的 `--no-tools`，不关闭扩展发现。需要固定扩展集合时，调用方应隔离 Pi 的用户和项目配置。[Pi 原生扩展加载](../pi/native-protocol.md#扩展加载)

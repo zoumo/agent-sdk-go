@@ -27,7 +27,7 @@ func TestSessionExtensionCleanup(t *testing.T) {
 	}
 	exe, err := os.Executable()
 	require.NoError(t, err)
-	for _, outcome := range []string{"close", "combined", "exit", "alias", "alias-wrong-config", "missing-extension", "process-start-failure"} {
+	for _, outcome := range []string{"close", "combined", "mcp-conflict", "exit", "alias", "alias-wrong-config", "missing-extension", "process-start-failure"} {
 		t.Run(outcome, func(t *testing.T) {
 			root := t.TempDir()
 			t.Setenv("TMPDIR", root)
@@ -58,8 +58,10 @@ func TestSessionExtensionCleanup(t *testing.T) {
 			var specific agentpi.SessionOptions
 			if outcome == "combined" {
 				options.Tools.Elicitation = new(true)
-				options.MCPServers = []mcp.Server{{Name: "local", Transport: mcp.TransportStdio, Command: "fixture-mcp"}}
 				specific = agentpi.SessionOptions{ToolApproval: true, InteractionTimeout: 2 * time.Second}
+			}
+			if outcome == "combined" || outcome == "mcp-conflict" {
+				options.MCPServers = []mcp.Server{{Name: "local", Transport: mcp.TransportStdio, Command: "fixture-mcp"}}
 			}
 			s, err := core.OpenWithOptions(ctx, options, specific)
 			switch outcome {
@@ -67,6 +69,12 @@ func TestSessionExtensionCleanup(t *testing.T) {
 				require.Error(t, err)
 			case "missing-extension", "alias-wrong-config":
 				require.Equal(t, agent.ErrorUnsupported, agent.CodeOf(err))
+			case "mcp-conflict":
+				require.Nil(t, s)
+				var failure *agent.Error
+				require.ErrorAs(t, err, &failure)
+				require.Equal(t, agent.ErrorUnsupported, failure.Code)
+				require.Equal(t, "pi_mcp_registration_unavailable", failure.Reason)
 			default:
 				require.NoError(t, err)
 				t.Cleanup(func() { _ = s.Close(context.Background()) })
@@ -146,7 +154,7 @@ func runExtensionPeer(outcome string) error {
 		}
 	}
 	want := []string{path}
-	if outcome == "combined" {
+	if outcome == "combined" || outcome == "mcp-conflict" {
 		want = append(want, "builtin:mcp", "builtin:codemode", "builtin:tool-search")
 	}
 	if !slices.Equal(paths, want) {
@@ -213,6 +221,15 @@ func runExtensionPeer(outcome string) error {
 		var result any
 		switch request.Type {
 		case "get_state":
+			if outcome == "combined" || outcome == "mcp-conflict" {
+				owner := path
+				if outcome == "combined" {
+					owner = "/another/extension.ts"
+				}
+				if err := writer.Encode(map[string]string{"type": "extension_error", "event": "register_mcp_server", "extensionPath": owner}); err != nil {
+					return err
+				}
+			}
 			result = map[string]string{"sessionId": "extension-test"}
 		case "get_commands":
 			commands := []any{}

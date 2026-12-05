@@ -173,7 +173,8 @@ model TraceCapabilities {
 /** 本次打开或恢复的内置工具选项。 */
 model ToolOptions {
   /** 省略按启用请求。Pi 仅在显式 true 时挂载合成提问扩展。
-   * 请求开启可以降级，并在 EffectiveTools 回报。无法保证显式关闭时返回 unsupported。 */
+   * 请求开启可以降级为 false，并在 EffectiveTools 回报；
+   * 显式关闭必须得到 false，无法保证时在原生副作用前返回 unsupported。 */
   elicitation?: boolean;
 
   /** 省略按 false 请求。 */

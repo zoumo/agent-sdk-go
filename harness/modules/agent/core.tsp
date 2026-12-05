@@ -170,14 +170,18 @@ model TraceCapabilities {
   prompt?: boolean;
 }
 
-/** 内置工具的软开关。请求开启可以降级为 false，并在 EffectiveTools 回报；
- * 显式关闭必须得到 false，无法保证时在原生副作用前返回 unsupported。 */
+/** 本次打开或恢复的内置工具选项。 */
 model ToolOptions {
-  /** 省略按启用请求；Pi 仅在显式 true 时挂载合成提问扩展。 */
+  /** 省略按启用请求。Pi 仅在显式 true 时挂载合成提问扩展。
+   * 请求开启可以降级，并在 EffectiveTools 回报。无法保证显式关闭时返回 unsupported。 */
   elicitation?: boolean;
 
   /** 省略按 false 请求。 */
   restrictLocal?: boolean;
+
+  /** 省略按 false 处理，沿用 adapter 默认行为。true 请求关闭本次附着的原生子 Agent 派生。
+   * 恢复时须重新提供。没有原生映射时，在附着前返回 unsupported，不进入 EffectiveTools。 */
+  disableSubagents?: boolean;
 }
 
 /** 本次 Session 实际生效的内置工具配置。 */

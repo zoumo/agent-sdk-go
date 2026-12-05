@@ -11,8 +11,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/client/codex"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/historytest"
 )
+
+const disabledSubagentFeatures = `"features.multi_agent":false,"features.multi_agent_v2.enabled":false`
 
 func TestCodexThreadFeatureDefaults(t *testing.T) {
 	const scalar = `,"features.multi_agent_v2":true`
@@ -133,15 +136,108 @@ func TestCodexThreadFeatureDefaults(t *testing.T) {
 	}
 }
 
-func TestCodexWarmResumeWithReplaySubmitsThreadFeatureDefault(t *testing.T) {
+func TestCodexDisableSubagentsOnOpenAndResumeIsAttachmentScoped(t *testing.T) {
+	const base = `"cwd":"/synthetic","approvalPolicy":"never","sandbox":"danger-full-access"`
+	const restricted = base + `,"config":{"model_reasoning_effort":"high",` + disabledSubagentFeatures + `}`
+	frames := append([]string(nil), mockCodexInit...)
+	frames = append(frames,
+		`>{"id":100,"method":"thread/start","params":{`+restricted+`}}`,
+		`<{"id":100,"result":`+codexThreadStartResult("opened")+`}`,
+		`>{"id":101,"method":"config/read","params":{"cwd":"/synthetic"}}`,
+		`<{"id":101,"result":{"config":{"features":{"multi_agent":true,"multi_agent_v2":{"max_concurrent_threads_per_session":3}}}}}`,
+		`>{"id":102,"method":"thread/start","params":{`+base+`,"config":{"features.multi_agent_v2.enabled":true}}}`,
+		`<{"id":102,"result":`+codexThreadStartResult("default")+`}`,
+		`>{"id":103,"method":"thread/resume","params":{`+restricted+`,"threadId":"saved","excludeTurns":true}}`,
+		`<{"id":103,"result":`+codexThreadResumeResult("saved")+`}`,
+	)
+	frames = append(frames, codexCloseFrames(104, "saved")...)
+	frames = append(frames, codexCloseFrames(105, "default")...)
+	frames = append(frames, codexCloseFrames(106, "opened")...)
+	core := newTestProvider(t, prepareCodexPeerWithExactFrames(t, "passed", nil, frames...))
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	_, err := core.Start(ctx)
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, core.Stop(context.Background())) })
+
+	options := agent.OpenOptions{
+		Cwd:    "/synthetic",
+		Tools:  agent.ToolOptions{DisableSubagents: true},
+		Config: agent.SessionConfig{Effort: "high"},
+	}
+	opened, err := core.Open(ctx, options)
+	require.NoError(t, err)
+	closeSessionOnCleanup(t, opened)
+	defaults, err := core.Open(ctx, agent.OpenOptions{Cwd: options.Cwd})
+	require.NoError(t, err)
+	closeSessionOnCleanup(t, defaults)
+	resumed, err := core.Resume(ctx, agent.ResumeOptions{SessionID: "saved", OpenOptions: options})
+	require.NoError(t, err)
+	closeSessionOnCleanup(t, resumed)
+	assert.Equal(t, defaults.EffectiveTools(), opened.EffectiveTools())
+	assert.Equal(t, defaults.EffectiveTools(), resumed.EffectiveTools())
+	require.NoError(t, resumed.Close(ctx))
+	require.NoError(t, defaults.Close(ctx))
+	require.NoError(t, opened.Close(ctx))
+}
+
+func TestCodexDisableSubagentsPreservesNativeRejection(t *testing.T) {
+	const base = `"cwd":"/synthetic","approvalPolicy":"never","sandbox":"danger-full-access","config":{` + disabledSubagentFeatures + `}`
+	const rejection = `"error":{"code":-32602,"message":"synthetic config rejection"}`
+	frames := append([]string(nil), mockCodexInit...)
+	frames = append(frames,
+		`>{"id":100,"method":"thread/start","params":{`+base+`}}`,
+		`<{"id":100,`+rejection+`}`,
+		`>{"id":101,"method":"thread/resume","params":{`+base+`,"threadId":"saved","excludeTurns":true}}`,
+		`<{"id":101,`+rejection+`}`,
+	)
+	core := newTestProvider(t, prepareCodexPeerWithExactFrames(t, "passed", nil, frames...))
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	_, err := core.Start(ctx)
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, core.Stop(context.Background())) })
+	options := agent.OpenOptions{Cwd: "/synthetic", Tools: agent.ToolOptions{DisableSubagents: true}}
+
+	opened, openErr := core.Open(ctx, options)
+	resumed, resumeErr := core.Resume(ctx, agent.ResumeOptions{SessionID: "saved", OpenOptions: options})
+	assert.Nil(t, opened)
+	assert.Nil(t, resumed)
+	for _, tc := range []struct {
+		op  string
+		err error
+	}{
+		{"open", openErr},
+		{"resume", resumeErr},
+	} {
+		var classified *agent.Error
+		require.ErrorAs(t, tc.err, &classified)
+		assert.Equal(t, agent.ErrorNativeRejected, classified.Code)
+		assert.Equal(t, tc.op+"_native_rejected", classified.Reason)
+		var rpc *codex.RPCError
+		require.ErrorAs(t, tc.err, &rpc)
+		assert.EqualValues(t, -32602, rpc.Code)
+		assert.Equal(t, "synthetic config rejection", rpc.Message)
+	}
+}
+
+func TestCodexWarmResumeWithReplaySubmitsThreadFeatures(t *testing.T) {
+	t.Run("default", func(t *testing.T) { testWarmResumeWithReplay(t, false, `"features.multi_agent_v2":true`) })
+	t.Run("disable subagents", func(t *testing.T) { testWarmResumeWithReplay(t, true, disabledSubagentFeatures) })
+}
+
+func testWarmResumeWithReplay(t *testing.T, disableSubagents bool, features string) {
+	t.Helper()
 	// The thread is already loaded (idle) before resume. Its retained native
 	// metadata stays identical, and the resume response does not attest to the feature.
 	thread := strings.Replace(codexThread("saved", ""), `"updatedAt": 2`, `"updatedAt": 1`, 1)
 	p := &historyPeer{frames: append([]string(nil), mockCodexInit...), thread: thread}
 	p.metadata()
-	p.rpc("config/read", `{"cwd":"/synthetic"}`, `{"config":{"features":null},"origins":{}}`)
+	if !disableSubagents {
+		p.rpc("config/read", `{"cwd":"/synthetic"}`, `{"config":{"features":null},"origins":{}}`)
+	}
 	p.rpc("thread/resume", `{"threadId":"saved","cwd":"/synthetic","excludeTurns":true,
-		"approvalPolicy":"never","sandbox":"danger-full-access","config":{"features.multi_agent_v2":true}}`,
+		"approvalPolicy":"never","sandbox":"danger-full-access","config":{`+features+`}}`,
 		codexThreadStartResult("saved"))
 	p.metadata()
 	p.rpc("thread/turns/list", turnParams, historyPage("null"))
@@ -154,7 +250,14 @@ func TestCodexWarmResumeWithReplaySubmitsThreadFeatureDefault(t *testing.T) {
 	defer cancel()
 	_, err := core.Start(ctx)
 	require.NoError(t, err)
-	s, err := core.ResumeWithReplay(ctx, agent.ResumeOptions{SessionID: "saved", OpenOptions: agent.OpenOptions{Cwd: "/synthetic"}})
+	t.Cleanup(func() { assert.NoError(t, core.Stop(context.Background())) })
+	s, err := core.ResumeWithReplay(ctx, agent.ResumeOptions{
+		SessionID: "saved",
+		OpenOptions: agent.OpenOptions{
+			Cwd:   "/synthetic",
+			Tools: agent.ToolOptions{DisableSubagents: disableSubagents},
+		},
+	})
 	require.NoError(t, err)
 	closeSessionOnCleanup(t, s)
 	replayed, err := historytest.Read(ctx, s, nil)

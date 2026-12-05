@@ -100,8 +100,6 @@ type Options struct {
 	// DisallowedTools is passed as a comma-separated native --disallowedTools
 	// option. Nil or empty omits the option.
 	DisallowedTools []string
-	// DisableSlashCommands disables native skills and slash commands.
-	DisableSlashCommands bool
 	// ChildDetailPolicy fixes optional Receive filtering for this Session.
 	// Empty and preserve retain all current delivery. It does not change source output.
 	ChildDetailPolicy ChildDetailPolicy
@@ -1197,9 +1195,6 @@ func interactionArgs(options Options) ([]string, error) {
 	}
 	if len(options.DisallowedTools) > 0 {
 		args = append(args, "--disallowedTools="+strings.Join(options.DisallowedTools, ","))
-	}
-	if options.DisableSlashCommands {
-		args = append(args, "--disable-slash-commands")
 	}
 	if options.PermissionMode != "" {
 		args = append(args, "--permission-mode="+string(options.PermissionMode))

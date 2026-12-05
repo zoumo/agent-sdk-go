@@ -109,10 +109,10 @@ Anthropic npm releases. No executable content is redistributed.
 
 In both releases, `Task` is an alias for `Agent`. The `Agent` implementation
 also launches teammates. `TeamCreate` and `TeamDelete` are in the removed-tool
-set, not separate launch tools. Workflow launch checks
-`CLAUDE_CODE_DISABLE_WORKFLOWS` from the startup environment before dispatch.
-The Skill tool and prompt-command registry honor `--disable-slash-commands`,
-including for skills with `context: fork`. These paths were inspected
+set, not separate launch tools. The adapter denies the `Workflow` tool. Other
+workflow entry points retain their native configuration. Skills with
+`context: fork` can launch a subagent independently of `Agent`, including when
+invoked as slash commands. These paths were inspected
 statically. They were not exercised with a model.
 
 [Subagent deny rules](https://code.claude.com/docs/en/sub-agents#disable-specific-subagents) ·

@@ -118,8 +118,9 @@ disable native subagent spawning for this attachment. Set it again when calling
 normal behavior. The option does not stop existing subagents, filter history,
 or restrict application-hosted tools, MCP tools, or shell commands.
 
-Claude also disables skills and slash commands because forked skills can start
-subagents without calling the Agent tool. Codex submits both feature overrides.
+Claude denies the `Agent`, `Task`, and `Workflow` tools. Skills and slash commands
+remain available. A skill with `context: fork` can still start a subagent.
+Codex submits both feature overrides.
 When resuming an already loaded thread, Codex may accept the request but keep
 the old settings. A successful attachment does not prove that spawning is
 disabled, and `EffectiveTools` does not report this option. Adapters without a

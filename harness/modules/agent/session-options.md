@@ -39,9 +39,9 @@ Antigravity 的 ACP adapter 在 `Open` 和 `Resume` 中拒绝 `true`。其默认
 
 ### Claude 派生入口
 
-Claude 在本次 CLI 启动时把 `Agent`、旧别名 `Task` 和 `Workflow` 追加到 `--disallowedTools`，保留其他 deny 项。团队成员也由 `Agent` 启动。适配器在本次进程环境中设置 `CLAUDE_CODE_DISABLE_WORKFLOWS=1`，关闭不经过工具的 Workflow 启动路径。
+Claude 在本次 CLI 启动时把 `Agent`、旧别名 `Task` 和 `Workflow` 追加到 `--disallowedTools`，保留其他 deny 项。团队成员也由 `Agent` 启动。
 
-对于独立派生子 Agent 的 forked Skill，适配器传递 `--disable-slash-commands`。该原生参数也会关闭普通 Skill 和 slash command。禁用派生不改变会话的子 Agent 观测选项。恢复并回放仍只读取原合同约定的主会话历史。[Claude 原生协议](../claude/native-protocol.md)
+普通 Skill 和 slash command 保持可用。声明 `context: fork` 的 Skill 仍可独立启动子 Agent，包括通过 slash command 调用时。其他不经过上述工具的 Workflow 入口沿用原生配置。子 Agent 观测和历史回放沿用原合同。[Claude 原生协议](../claude/native-protocol.md)
 
 ## Pi 扩展加载
 

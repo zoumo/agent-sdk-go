@@ -114,13 +114,11 @@ type Options struct {
 	Tools []string
 	// DisallowedTools is passed as a comma-separated native --disallowedTools
 	// option. Nil or empty omits the option.
-	DisallowedTools []string
-	// DisableSlashCommands disables native skills and slash commands.
-	DisableSlashCommands bool
-	Env                  []string
-	InitializeTimeout    time.Duration
-	ShutdownTimeout      time.Duration
-	Limits               Limits
+	DisallowedTools   []string
+	Env               []string
+	InitializeTimeout time.Duration
+	ShutdownTimeout   time.Duration
+	Limits            Limits
 }
 
 // SandboxOptions carries native Bash sandbox settings. Nil fields are omitted.

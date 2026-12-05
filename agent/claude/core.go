@@ -278,11 +278,6 @@ func (p *Core) openNativeSession(
 	nativeOptions.Env = slices.Clone(env)
 	if options.Tools.DisableSubagents {
 		nativeOptions.DisallowedTools = append(nativeOptions.DisallowedTools, "Agent", "Task", "Workflow")
-		// Forked skills bypass the Agent tool, including when entered as a
-		// slash command. Denying the Skill tool alone leaves that path open.
-		nativeOptions.DisableSlashCommands = true
-		// Direct workflow launches also check the startup environment.
-		nativeOptions.Env = append(nativeOptions.Env, "CLAUDE_CODE_DISABLE_WORKFLOWS=1")
 	}
 	nativeOptions.AppendSystemPrompt = options.AdditionalSystemPrompt
 	nativeOptions.PermissionMode = permissions.PermissionMode

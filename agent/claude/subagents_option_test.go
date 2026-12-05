@@ -81,18 +81,16 @@ func TestClaudeDisableSubagentsPerAttachment(t *testing.T) {
 				require.NotNil(t, observation.ForwardSubagentText)
 				assert.True(t, *observation.ForwardSubagentText)
 
+				assert.NotContains(t, argv, "--disable-slash-commands")
+				assert.Equal(t, "0", env[workflows])
 				if tools.DisableSubagents {
 					assert.Equal(t, []string{"--disallowedTools=AskUserQuestion,Bash,PowerShell,Read,Glob,Grep,Write,Edit,NotebookEdit,EnterWorktree,ExitWorktree,Agent,Task,Workflow"}, deny)
-					assert.Contains(t, argv, "--disable-slash-commands")
-					assert.Equal(t, "1", env[workflows])
 					assert.Equal(t, agent.EffectiveTools{RestrictLocal: true}, session.EffectiveTools())
 					if operation != "open" {
 						assertClaudeSubagentHistory(t, ctx, session)
 					}
 				} else {
 					assert.Empty(t, deny)
-					assert.NotContains(t, argv, "--disable-slash-commands")
-					assert.Equal(t, "0", env[workflows])
 					assert.Equal(t, agent.EffectiveTools{Elicitation: true}, session.EffectiveTools())
 				}
 				require.NoError(t, session.Close(ctx))

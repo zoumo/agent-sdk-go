@@ -48,10 +48,9 @@ var (
 func TestCallbackFreeOptionsRoundTrip(t *testing.T) {
 	config := types.Options{
 		CLIPath: "literal cli", WorkDir: "literal dir", Model: "-model", ResumeID: "-session", Tools: []string{"Bash", "Read"}, DisallowedTools: []string{"AskUserQuestion", "Bash(git:*)"},
-		DisableSlashCommands: true,
-		AppendSystemPrompt:   "multi-line\nliteral append prompt --leading-dash ünïcødé",
-		SessionID:            "11111111-1111-4111-8111-111111111111",
-		ClaimSession:         true,
+		AppendSystemPrompt: "multi-line\nliteral append prompt --leading-dash ünïcødé",
+		SessionID:          "11111111-1111-4111-8111-111111111111",
+		ClaimSession:       true,
 		MCPServers: []mcp.Server{{
 			Name: "remote", Transport: mcp.TransportHTTP, URL: "https://example.invalid/mcp",
 			Headers: []mcp.NamedValue{mcp.Literal("Authorization", "Bearer ${REMOTE_TOKEN}")},

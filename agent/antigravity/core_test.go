@@ -15,6 +15,24 @@ import (
 	"github.com/zoumo/agent-sdk-go/mcp"
 )
 
+func TestAntigravityRejectsDisableSubagentsBeforeLaunch(t *testing.T) {
+	core, launches, ctx := newProvider(t, false)
+	_, err := core.Start(ctx)
+	require.NoError(t, err)
+	options := agent.OpenOptions{Cwd: t.TempDir(), Tools: agent.ToolOptions{DisableSubagents: true}}
+	resume := agent.ResumeOptions{OpenOptions: options, SessionID: sessionID}
+	for _, attach := range []func() error{
+		func() error { _, err := core.Open(ctx, options); return err },
+		func() error { _, err := core.Resume(ctx, resume); return err },
+	} {
+		var classified *agent.Error
+		require.ErrorAs(t, attach(), &classified)
+		assert.Equal(t, agent.ErrorUnsupported, classified.Code)
+		assert.Equal(t, agent.ErrorReasonDisableSubagentsUnsupported, classified.Reason)
+	}
+	assert.Empty(t, launches)
+}
+
 func TestPrevalidationDoesNotLaunchClient(t *testing.T) {
 	core, launches, ctx := newProvider(t, false)
 	_, err := core.Start(ctx)

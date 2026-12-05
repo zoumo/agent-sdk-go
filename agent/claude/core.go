@@ -485,6 +485,14 @@ func (p *Core) nativeOptions(
 }
 
 func validateOpenOptions(options agent.OpenOptions) error {
+	if options.Tools.DisableSubagents {
+		return adapterError(
+			agent.ErrorUnsupported,
+			agent.ErrorReasonDisableSubagentsUnsupported,
+			"Claude cannot disable native subagent spawning through this adapter",
+			nil,
+		)
+	}
 	if len(options.DynamicTools) > 0 {
 		for _, server := range options.MCPServers {
 			if server.Name == dynamicToolsServerName {

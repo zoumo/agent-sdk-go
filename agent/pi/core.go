@@ -305,6 +305,8 @@ func validateOptions(o agent.OpenOptions) error {
 		preset = agent.DefaultPermissionPreset
 	}
 	switch {
+	case o.Tools.DisableSubagents:
+		return unsupported(agent.ErrorReasonDisableSubagentsUnsupported, "Pi cannot disable native subagent spawning through this adapter")
 	case len(o.DynamicTools) > 0:
 		return unsupported(agent.ErrorReasonDynamicToolsUnsupported, "Pi does not support Go dynamic tools")
 	case preset != agent.PermissionPresetFullAccess:

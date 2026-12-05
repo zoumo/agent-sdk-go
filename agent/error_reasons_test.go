@@ -19,6 +19,7 @@ func TestStableErrorReasons(t *testing.T) {
 		{"answer kind unsupported", agent.ErrorReasonAnswerKindUnsupported, "answer_kind_unsupported"},
 		{"answer outcome unknown", agent.ErrorReasonAnswerOutcomeUnknown, "answer_outcome_unknown"},
 		{"content block unsupported", agent.ErrorReasonContentBlockUnsupported, "content_block_unsupported"},
+		{"disable subagents unsupported", agent.ErrorReasonDisableSubagentsUnsupported, "disable_subagents_unsupported"},
 		{"event delivery failed", agent.ErrorReasonEventDeliveryFailed, "event_delivery_failed"},
 		{"event ID failed", agent.ErrorReasonEventIDFailed, "event_id_failed"},
 		{"event invalid", agent.ErrorReasonEventInvalid, "event_invalid"},

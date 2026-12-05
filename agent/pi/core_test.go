@@ -52,6 +52,25 @@ func TestPiCoreCapabilities(t *testing.T) {
 	assert.True(t, repeated.Supports(agent.CapabilityElicitationForm))
 }
 
+func TestPiRejectsDisableSubagentsBeforeLaunch(t *testing.T) {
+	core := agentpi.New(agentpi.Config{CLIPath: filepath.Join(t.TempDir(), "unreachable")})
+	_, err := core.Start(t.Context())
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, core.Stop(context.Background())) })
+	options := agent.OpenOptions{Cwd: t.TempDir(), Tools: agent.ToolOptions{DisableSubagents: true}}
+	resume := agent.ResumeOptions{OpenOptions: options, SessionID: "saved"}
+	for _, attach := range []func() error{
+		func() error { _, err := core.Open(t.Context(), options); return err },
+		func() error { _, err := core.Resume(t.Context(), resume); return err },
+		func() error { _, err := core.ResumeWithReplay(t.Context(), resume); return err },
+	} {
+		var classified *agent.Error
+		require.ErrorAs(t, attach(), &classified)
+		assert.Equal(t, agent.ErrorUnsupported, classified.Code)
+		assert.Equal(t, agent.ErrorReasonDisableSubagentsUnsupported, classified.Reason)
+	}
+}
+
 func TestPiRejectsDynamicToolsBeforeLaunch(t *testing.T) {
 	core := agentpi.New(agentpi.Config{CLIPath: filepath.Join(t.TempDir(), "unreachable")})
 	_, err := core.Start(t.Context())

@@ -18,6 +18,8 @@ import (
 
 func validateOptions(opts agent.OpenOptions, resumeID *string) error {
 	switch {
+	case opts.Tools.DisableSubagents:
+		return unsupported(agent.ErrorReasonDisableSubagentsUnsupported, "Antigravity cannot disable native subagent spawning through this adapter")
 	case opts.Tools.RestrictLocal:
 		return unsupported("restrict_local_unsupported", "Antigravity cannot restrict its built-in local tools")
 	case !opts.Tools.ElicitationEnabled():

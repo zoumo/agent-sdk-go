@@ -34,6 +34,10 @@ const (
 	ErrorReasonUnsupportedAnswer          = "unsupported_answer"
 )
 
+// ErrorReasonDisableSubagentsUnsupported identifies an adapter with no
+// native mapping for ToolOptions.DisableSubagents.
+const ErrorReasonDisableSubagentsUnsupported = "disable_subagents_unsupported"
+
 // Stable Error.Reason values produced by adapter-neutral validation and
 // lifecycle code shared by both adapters.
 const (

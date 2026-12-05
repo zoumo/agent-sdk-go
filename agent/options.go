@@ -120,6 +120,10 @@ type ToolOptions struct {
 	// file read, write and command tools. False leaves native defaults unchanged.
 	// Restrictions are best-effort and do not guarantee all such tools are disabled.
 	RestrictLocal bool
+	// DisableSubagents requests a native spawn restriction for this attachment.
+	// False keeps the adapter default. Set it again when resuming. Adapters
+	// without a native mapping reject true before attaching.
+	DisableSubagents bool
 }
 
 // ElicitationEnabled reports the requested value, applying the current

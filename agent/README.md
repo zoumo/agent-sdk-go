@@ -112,6 +112,19 @@ must keep the tool disabled. Pi mounts its synthetic question extension only
 when the field is explicitly true.
 [Mappings and limits](../harness/modules/agent/session-options.md#本地工具与追加指令)
 
+Set `OpenOptions.Tools.DisableSubagents` to `true` to request that the provider
+disable native subagent spawning for this attachment. Set it again when calling
+`Resume` or a supported `ResumeWithReplay`. Leaving it false keeps the adapter's
+normal behavior. The option does not stop existing subagents, filter history,
+or restrict application-hosted tools, MCP tools, or shell commands.
+
+Codex submits both feature overrides. When resuming an already loaded thread,
+Codex may accept the request but keep the old settings. A successful attachment
+does not prove that spawning is disabled, and `EffectiveTools` does not report
+this option. Adapters without a native mapping return `agent.ErrorUnsupported`
+with reason `agent.ErrorReasonDisableSubagentsUnsupported`.
+[Subagent spawning and Codex limits](../harness/modules/agent/session-options.md#关闭原生子-agent-派生)
+
 ## Application-hosted tools
 
 Set `OpenOptions.DynamicTools` to register Go handlers for one session. Each

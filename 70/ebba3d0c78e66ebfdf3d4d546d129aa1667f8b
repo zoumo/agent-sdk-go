@@ -1,0 +1,43 @@
+agent/pi/core.go
+  s_0ede6fbde9e023::t_644c0b23b9932f 3-5,13,222
+agent/pi/extension_test.go
+  s_0ede6fbde9e023::t_e3c73a6bf07bb4 42,131-134,142-154,179
+agent/pi/tests/pipeer/peer.go
+  s_0ede6fbde9e023::t_8af6e57e33f95c 21
+agent/pi/tests/system/system_test.go
+  s_0ede6fbde9e023::t_62bb1472e34e8d 39,89
+client/pi/process_test.go
+  s_0ede6fbde9e023::t_33463a4d8538d6 49-50,53-61,262-285
+harness/modules/agent/core.tsp
+  s_0ede6fbde9e023::t_e78212ad3b5506 205
+harness/modules/agent/provider-matrix.md
+  s_0ede6fbde9e023::t_3b7ce3e54a419f 102-103
+harness/modules/agent/session-options.md
+  s_0ede6fbde9e023::t_ce493abbba4200 36-41
+harness/modules/pi/native-protocol.md
+  s_0ede6fbde9e023::t_c66ef34ce145a3 28-33
+tests/simulation/driver/pi_admission.go
+  s_0ede6fbde9e023::t_431d32286ce178 533-536,538-540
+tests/simulation/driver/pi_extension_replay.go
+  s_0ede6fbde9e023::t_8ad8264edc58aa 143-145
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "70ebba3d0c78e66ebfdf3d4d546d129aa1667f8b",
+  "prompts": {},
+  "sessions": {
+    "s_0ede6fbde9e023": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a240c3-561c-7381-abe6-c118331d3ff6",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_873e6d86d59b25": 7,
+    "t_f2ab8a81c00195": 7
+  }
+}

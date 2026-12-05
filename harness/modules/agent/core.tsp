@@ -180,7 +180,8 @@ model ToolOptions {
   restrictLocal?: boolean;
 
   /** 省略按 false 处理，沿用 adapter 默认行为。true 请求关闭本次附着的原生子 Agent 派生。
-   * 恢复时须重新提供。没有原生映射时，在附着前返回 unsupported，不进入 EffectiveTools。 */
+   * 恢复时须重新提供。不改变历史和观测范围。Claude 同时关闭 Skill 与 slash command。
+   * 没有原生映射时，在附着前返回 unsupported，不进入 EffectiveTools。 */
   disableSubagents?: boolean;
 }
 

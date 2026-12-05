@@ -276,6 +276,10 @@ func (p *Core) openNativeSession(
 	nativeOptions.SessionID = attachment.sessionID
 	nativeOptions.ClaimSession = attachment.claim
 	nativeOptions.Env = slices.Clone(env)
+	if options.Tools.DisableSubagents {
+		// Direct workflow launches also check the startup environment.
+		nativeOptions.Env = append(nativeOptions.Env, "CLAUDE_CODE_DISABLE_WORKFLOWS=1")
+	}
 	nativeOptions.AppendSystemPrompt = options.AdditionalSystemPrompt
 	nativeOptions.PermissionMode = permissions.PermissionMode
 	nativeOptions.AllowDangerouslySkipPermissions = permissions.AllowDangerouslySkipPermissions
@@ -481,18 +485,16 @@ func (p *Core) nativeOptions(
 			"NotebookEdit", "EnterWorktree", "ExitWorktree",
 		)
 	}
+	if tools.DisableSubagents {
+		options.DisallowedTools = append(options.DisallowedTools, "Agent", "Task", "Workflow")
+		// Forked skills bypass the Agent tool, including when entered as a
+		// slash command. Denying the Skill tool alone leaves that path open.
+		options.DisableSlashCommands = true
+	}
 	return options
 }
 
 func validateOpenOptions(options agent.OpenOptions) error {
-	if options.Tools.DisableSubagents {
-		return adapterError(
-			agent.ErrorUnsupported,
-			agent.ErrorReasonDisableSubagentsUnsupported,
-			"Claude cannot disable native subagent spawning through this adapter",
-			nil,
-		)
-	}
 	if len(options.DynamicTools) > 0 {
 		for _, server := range options.MCPServers {
 			if server.Name == dynamicToolsServerName {

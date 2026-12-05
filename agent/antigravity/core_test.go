@@ -15,6 +15,48 @@ import (
 	"github.com/zoumo/agent-sdk-go/mcp"
 )
 
+func TestAntigravityDisableSubagentsIsRejectedBeforeLaunchAndDoesNotChangeDefaults(t *testing.T) {
+	core, launches, ctx := newProvider(t, false)
+	_, err := core.Start(ctx)
+	require.NoError(t, err)
+	assert.False(t, implements[agent.ReplayCore](core))
+	cwd := t.TempDir()
+	for _, tc := range []struct {
+		method string
+		attach func(agent.OpenOptions) (agent.Session, error)
+	}{
+		{"session/new", func(opts agent.OpenOptions) (agent.Session, error) {
+			return core.Open(ctx, opts)
+		}},
+		{"session/resume", func(opts agent.OpenOptions) (agent.Session, error) {
+			return core.Resume(ctx, agent.ResumeOptions{OpenOptions: opts, SessionID: sessionID})
+		}},
+	} {
+		t.Run(tc.method, func(t *testing.T) {
+			options := agent.OpenOptions{Cwd: cwd, Tools: agent.ToolOptions{DisableSubagents: true}}
+			session, err := tc.attach(options)
+			var classified *agent.Error
+			require.ErrorAs(t, err, &classified)
+			assert.Equal(t, agent.ErrorUnsupported, classified.Code)
+			assert.Equal(t, agent.ErrorReasonDisableSubagentsUnsupported, classified.Reason)
+			assert.Nil(t, session)
+			require.Empty(t, launches)
+
+			options.Tools.DisableSubagents = false
+			session, err = tc.attach(options)
+			require.NoError(t, err)
+			t.Cleanup(func() { require.NoError(t, session.Close(context.Background())) })
+			assert.Equal(t, sessionID, session.ID())
+			launch := nextLaunch(t, ctx, launches)
+			assert.True(t, launch.options.DangerouslySkipPermissions)
+			assert.False(t, launch.options.Sandbox)
+			launch.peer.next(t, ctx, "initialize")
+			launch.peer.next(t, ctx, tc.method)
+			assert.Empty(t, launch.peer.in)
+		})
+	}
+}
+
 func TestPrevalidationDoesNotLaunchClient(t *testing.T) {
 	core, launches, ctx := newProvider(t, false)
 	_, err := core.Start(ctx)

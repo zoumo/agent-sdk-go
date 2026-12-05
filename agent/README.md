@@ -112,6 +112,40 @@ must keep the tool disabled. Pi mounts its synthetic question extension only
 when the field is explicitly true.
 [Mappings and limits](../harness/modules/agent/session-options.md#本地工具与追加指令)
 
+Set `OpenOptions.Tools.DisableSubagents` to `true` to request that the provider
+disable native subagent spawning for this attachment. Set it again when calling
+`Resume` or a supported `ResumeWithReplay`. Leaving it false keeps the adapter's
+normal behavior. The option does not stop existing subagents, filter history,
+or restrict application-hosted tools, MCP tools, or shell commands.
+
+Claude denies the `Agent`, `Task`, and `Workflow` tools. Skills and slash commands
+remain available. A skill with `context: fork` can still start a subagent.
+Codex submits both feature overrides.
+When resuming an already loaded thread, Codex may accept the request but keep
+the old settings. A successful attachment does not prove that spawning is
+disabled, and `EffectiveTools` does not report this option. Adapters without a
+native mapping return `agent.ErrorUnsupported` with reason
+`agent.ErrorReasonDisableSubagentsUnsupported`.
+[Provider mappings and limits](../harness/modules/agent/session-options.md#关闭原生子-agent-派生)
+
+Pi and Antigravity reject `true` before starting a native session. The same
+applies to Pi's `ResumeWithReplay`. With the default `false`, Pi still loads its
+configured extensions, and Antigravity keeps its native settings.
+
+If your application requires spawning to be disabled, propagate the error.
+Keep the same requirement when you resume by passing the open options again.
+
+```go
+opts := agent.OpenOptions{
+	Cwd:   cwd,
+	Tools: agent.ToolOptions{DisableSubagents: true},
+}
+session, err := core.Resume(ctx, agent.ResumeOptions{
+	SessionID:   savedID,
+	OpenOptions: opts,
+})
+```
+
 ## Application-hosted tools
 
 Set `OpenOptions.DynamicTools` to register Go handlers for one session. Each
@@ -177,7 +211,11 @@ Provider-specific mapping and precedence rules:
   Pi process. Pi also reads its user MCP file and trusted project MCP file; a
   server from either file takes precedence over a same-name registration. Pi
   treats hyphens (`-`) and underscores (`_`) as equivalent in server names, and
-  the adapter rejects duplicate registrations under this rule. `Open` and
+  the adapter rejects duplicate registrations under this rule. If a discovered
+  extension replaces the built-in MCP connector (for example by registering
+  `/mcp`), Pi needs a loaded extension that handles registered MCP servers.
+  When Pi reports that no extension connects the SDK registrations, opening
+  or resuming fails with `pi_mcp_registration_unavailable`. `Open` and
   `Resume` confirm extension initialization only—Pi connects MCP servers in the
   background, so verify readiness with Pi's MCP connection status or a
   successful tool result.

@@ -97,6 +97,29 @@ The Claude recording for SDK-CASE-007 contains `checking` and `done` notificatio
 with `tool_use_id` for `system/permission_check_status`. Its manifest binds the
 source recording and raw bytes. [Recording identity](../../../replay/data/claude/SDK-US-002/SDK-CASE-007/a2a64565e1bab3dffe9b6081/material.json)
 
+## Native launch controls for subagent spawning
+
+Static inspection used the macOS arm64 `package/claude` members of these
+Anthropic npm releases. No executable content is redistributed.
+
+| Release archive | SHA256 of executable member |
+| --- | --- |
+| [Claude Code 2.1.293](https://registry.npmjs.org/@anthropic-ai/claude-code-darwin-arm64/-/claude-code-darwin-arm64-2.1.293.tgz) | `4e21122a227857da1178aca3299700c1fd7f2b77c93f12e73c2c76db796a105e` |
+| [Claude Code 2.1.302](https://registry.npmjs.org/@anthropic-ai/claude-code-darwin-arm64/-/claude-code-darwin-arm64-2.1.302.tgz) | `5262ce9de86243fed0d21edc39b271555d56780d0112e2b194439fe1c6662d37` |
+
+In both releases, `Task` is an alias for `Agent`. The `Agent` implementation
+also launches teammates. `TeamCreate` and `TeamDelete` are in the removed-tool
+set, not separate launch tools. The adapter denies the `Workflow` tool. Other
+workflow entry points retain their native configuration. Skills with
+`context: fork` can launch a subagent independently of `Agent`, including when
+invoked as slash commands. These paths were inspected
+statically. They were not exercised with a model.
+
+[Subagent deny rules](https://code.claude.com/docs/en/sub-agents#disable-specific-subagents) ·
+[Workflow tool](https://platform.claude.com/cookbook/claude-agent-sdk-08-dynamic-workflows) ·
+[Skill fork behavior](https://code.claude.com/docs/en/skills#run-skills-in-a-subagent) ·
+[Claude Code CLI flags](https://code.claude.com/docs/en/cli-reference)
+
 ## Python protocol source hashes
 
 [Official source archive](https://github.com/anthropics/claude-agent-sdk-python/archive/f93e29cc951cd5fddcaaed9f3c49c3c38dedd6ab.tar.gz), SHA256 `07a88363bb6bd3774e79dea95793d8bc14071a2f80dd61f0c457adf2eccb76cc`.

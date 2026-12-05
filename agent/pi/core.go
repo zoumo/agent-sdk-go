@@ -1,6 +1,8 @@
 // Package agentpi adapts Pi 1.6 RPC sessions to the unified agent contract.
 //
-// Each session owns a local Pi process with automatic extension discovery disabled.
+// Each session owns a local Pi process. Pi discovers user and trusted project
+// extensions by default. The adapter passes any SDK session extension and
+// required MCP built-ins explicitly.
 // Open and Resume use Pi's normal process permissions (fullAccess). The host
 // controls any external isolation. Open and Resume accept ProcessEnv as a
 // child process overlay. On macOS and Linux, ShellEnv loads a Pi 1.6.0
@@ -8,8 +10,7 @@
 //
 // Use OpenWithOptions or ResumeWithOptions to require approval before local
 // write, edit, bash, and PowerShell tools. Set OpenOptions.Tools.Elicitation
-// explicitly to true to expose the single-question tool; leaving it nil does not
-// mount the extension because Pi's fixed recordings exclude the synthetic tool.
+// explicitly to true to register the single-question tool.
 // Each dialog uses a live InteractionRef, expires independently and accepts one
 // answer. Pi's response channel confirms a local frame write. The tool result
 // reports its outcome.
@@ -218,7 +219,7 @@ func (p *Core) attach(ctx context.Context, options agent.OpenOptions, piOptions 
 			Command: p.config.CLIPath, Args: p.config.Args, Env: p.processEnvironment(options.ProcessEnv), Cwd: options.Cwd,
 			Provider: provider, SessionDir: p.config.SessionDir, ResumeID: resumeID,
 			Model: options.Config.Model, ThinkingLevel: options.Config.Effort,
-			NoExtensions: true, NoTools: options.Tools.RestrictLocal, AdditionalSystemPrompt: options.AdditionalSystemPrompt,
+			NoTools: options.Tools.RestrictLocal, AdditionalSystemPrompt: options.AdditionalSystemPrompt,
 		}
 		extension, err := materializeSessionExtension(extensionConfig)
 		if err != nil {
@@ -305,6 +306,8 @@ func validateOptions(o agent.OpenOptions) error {
 		preset = agent.DefaultPermissionPreset
 	}
 	switch {
+	case o.Tools.DisableSubagents:
+		return unsupported(agent.ErrorReasonDisableSubagentsUnsupported, "Pi cannot disable native subagent spawning through this adapter")
 	case len(o.DynamicTools) > 0:
 		return unsupported(agent.ErrorReasonDynamicToolsUnsupported, "Pi does not support Go dynamic tools")
 	case preset != agent.PermissionPresetFullAccess:

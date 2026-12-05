@@ -276,6 +276,9 @@ func (p *Core) openNativeSession(
 	nativeOptions.SessionID = attachment.sessionID
 	nativeOptions.ClaimSession = attachment.claim
 	nativeOptions.Env = slices.Clone(env)
+	if options.Tools.DisableSubagents {
+		nativeOptions.DisallowedTools = append(nativeOptions.DisallowedTools, "Agent", "Task", "Workflow")
+	}
 	nativeOptions.AppendSystemPrompt = options.AdditionalSystemPrompt
 	nativeOptions.PermissionMode = permissions.PermissionMode
 	nativeOptions.AllowDangerouslySkipPermissions = permissions.AllowDangerouslySkipPermissions

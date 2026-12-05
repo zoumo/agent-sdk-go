@@ -35,6 +35,7 @@ type sessionExtension struct {
 	toolApproval bool
 	elicitation  bool
 	inject       bool
+	registersMCP bool
 }
 
 func materializeSessionExtension(config sessionExtensionConfig) (*sessionExtension, error) {
@@ -52,6 +53,7 @@ func materializeSessionExtension(config sessionExtensionConfig) (*sessionExtensi
 	extension := &sessionExtension{
 		path: filepath.Join(dir, "session.ts"), shellEnv: len(config.ShellEnv) != 0,
 		toolApproval: config.ToolApproval, elicitation: config.Elicitation, inject: config.Inject,
+		registersMCP: len(config.MCPServers) > 0,
 	}
 	if err := os.WriteFile(extension.path, sessionExtensionSource, 0o600); err != nil {
 		return nil, errors.Join(err, extension.remove())
@@ -81,6 +83,9 @@ func (e *sessionExtension) check(ctx context.Context, native *pi.Session) error 
 		}
 		if !sameExtensionFile(info.Path, e.path) {
 			continue
+		}
+		if e.registersMCP && native.StartupMCPRegistrationFailed(info.Path) {
+			return unsupported("pi_mcp_registration_unavailable", "Pi has no loaded extension that connects the requested MCP servers")
 		}
 		switch command.Name {
 		case sessionExtensionReady:

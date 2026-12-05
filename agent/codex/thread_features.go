@@ -13,7 +13,7 @@ import (
 
 const multiAgentV2 = "features.multi_agent_v2"
 
-func openWithThreadFeatureDefaults(ctx context.Context, cwd string, options codex.SessionOptions) (*codex.Session, error) {
+func openWithThreadFeatures(ctx context.Context, cwd string, disableSubagents bool, options codex.SessionOptions) (*codex.Session, error) {
 	if ctx == nil || ctx.Err() != nil {
 		return codex.Open(ctx, options)
 	}
@@ -25,12 +25,33 @@ func openWithThreadFeatureDefaults(ctx context.Context, cwd string, options code
 	}
 	if resolved.Resume != nil {
 		resume := *resolved.Resume
-		resume.Config = withThreadFeatureDefaults(ctx, resolved.Client, cwd, resume.Config)
+		resume.Config = withThreadFeatures(ctx, resolved.Client, cwd, disableSubagents, resume.Config)
 		resolved.Resume = &resume
 	} else {
-		resolved.Thread.Config = withThreadFeatureDefaults(ctx, resolved.Client, cwd, resolved.Thread.Config)
+		resolved.Thread.Config = withThreadFeatures(ctx, resolved.Client, cwd, disableSubagents, resolved.Thread.Config)
 	}
 	return codex.Open(ctx, resolved)
+}
+
+func withThreadFeatures(
+	ctx context.Context,
+	client *codex.Client,
+	cwd string,
+	disableSubagents bool,
+	config types.Optional[map[string]json.RawMessage],
+) types.Optional[map[string]json.RawMessage] {
+	if !disableSubagents {
+		return withThreadFeatureDefaults(ctx, client, cwd, config)
+	}
+	overrides, _ := config.Get()
+	if overrides == nil {
+		overrides = make(map[string]json.RawMessage, 2)
+	}
+	overrides["features.multi_agent"] = json.RawMessage("false")
+	// Codex merges this leaf into either a scalar or a table, so the explicit
+	// disablement needs no config/read and preserves the other v2 settings.
+	overrides[multiAgentV2+".enabled"] = json.RawMessage("false")
+	return types.Some(overrides)
 }
 
 func withThreadFeatureDefaults(

@@ -52,6 +52,65 @@ func TestPiCoreCapabilities(t *testing.T) {
 	assert.True(t, repeated.Supports(agent.CapabilityElicitationForm))
 }
 
+func TestPiDisableSubagentsIsRejectedBeforeLaunchAndDoesNotChangeDefaults(t *testing.T) {
+	exe, err := os.Executable()
+	require.NoError(t, err)
+	cwd, dir := t.TempDir(), t.TempDir()
+	const sessionID = "01-test"
+	file := filepath.Join(dir, "saved.jsonl")
+	history := fmt.Appendf(nil, `{"type":"session","id":%q,"cwd":%q}`+"\n", sessionID, cwd)
+	require.NoError(t, os.WriteFile(file, history, 0o600))
+	core := agentpi.New(agentpi.Config{
+		CLIPath: exe, Args: []string{"-test.run=^TestPiRPCPeer$", "--"},
+		Env: []string{"SDK_PI_PEER=1"}, SessionDir: dir,
+	})
+	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+	defer cancel()
+	_, err = core.Start(ctx)
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, core.Stop(context.Background())) })
+	for _, tc := range []struct {
+		name   string
+		saved  bool
+		attach func(agent.OpenOptions) (agent.Session, error)
+	}{
+		{name: "open", attach: func(opts agent.OpenOptions) (agent.Session, error) {
+			return core.Open(ctx, opts)
+		}},
+		{name: "resume", saved: true, attach: func(opts agent.OpenOptions) (agent.Session, error) {
+			return core.Resume(ctx, agent.ResumeOptions{OpenOptions: opts, SessionID: sessionID})
+		}},
+		{name: "resume with replay", saved: true, attach: func(opts agent.OpenOptions) (agent.Session, error) {
+			return core.ResumeWithReplay(ctx, agent.ResumeOptions{OpenOptions: opts, SessionID: sessionID})
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			marker := filepath.Join(t.TempDir(), "launched")
+			options := agent.OpenOptions{
+				Cwd: cwd, Tools: agent.ToolOptions{DisableSubagents: true},
+				ProcessEnv: map[string]string{"SDK_PI_LAUNCH_MARKER": marker},
+			}
+			if tc.saved {
+				options.ProcessEnv["SDK_PI_EXPECT_SESSION"] = file
+			}
+			session, err := tc.attach(options)
+			var classified *agent.Error
+			require.ErrorAs(t, err, &classified)
+			assert.Equal(t, agent.ErrorUnsupported, classified.Code)
+			assert.Equal(t, agent.ErrorReasonDisableSubagentsUnsupported, classified.Reason)
+			assert.Nil(t, session)
+			assert.NoFileExists(t, marker)
+
+			options.Tools.DisableSubagents = false
+			session, err = tc.attach(options)
+			require.NoError(t, err)
+			t.Cleanup(func() { assert.NoError(t, session.Close(context.Background())) })
+			assert.Equal(t, sessionID, session.ID())
+			assert.FileExists(t, marker)
+		})
+	}
+}
+
 func TestPiRejectsDynamicToolsBeforeLaunch(t *testing.T) {
 	core := agentpi.New(agentpi.Config{CLIPath: filepath.Join(t.TempDir(), "unreachable")})
 	_, err := core.Start(t.Context())

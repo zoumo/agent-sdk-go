@@ -530,7 +530,14 @@ func piLaunchOption(args []string, name string) string {
 	return args[index+1]
 }
 
+func piExtensionDiscoveryDisabled(args []string) bool {
+	return slices.Contains(args, "--no-extensions") || slices.Contains(args, "-ne")
+}
+
 func piPeerOutput(plan piAdmissionPlan, native []string, connection string, out io.WriteCloser) (io.WriteCloser, error) {
+	if piExtensionDiscoveryDisabled(native) {
+		return nil, errors.New("pi: SDK disabled automatic extension discovery")
+	}
 	if piConfiguredLaunch(plan.CaseID) {
 		provider := piLaunchOption(native, "--provider")
 		model := piLaunchOption(native, "--model")

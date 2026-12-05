@@ -30,11 +30,13 @@ type Session struct {
 	closeOutput sync.Once
 	writes      sync.WaitGroup
 
-	mu       sync.Mutex
-	closing  bool
-	terminal error
-	nextID   uint64
-	pending  map[string]chan response
+	mu                     sync.Mutex
+	closing                bool
+	terminal               error
+	nextID                 uint64
+	pending                map[string]chan response
+	startupComplete        bool
+	failedMCPRegistrations map[string]bool
 }
 
 type response struct {
@@ -229,6 +231,9 @@ func (s *Session) deliver(line []byte) error {
 		return errors.New("pi: RPC record missing type")
 	}
 	if envelope.Type != "response" {
+		if envelope.Type == "extension_error" {
+			s.recordStartupMCPError(line)
+		}
 		return s.events.Push(Event{Type: envelope.Type, Raw: bytes.Clone(line)}, int64(len(line)))
 	}
 	var r record
@@ -245,6 +250,9 @@ func (s *Session) deliver(line []byte) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if ch := s.pending[r.ID]; ch != nil {
+		if r.Command == "get_state" {
+			s.startupComplete = true
+		}
 		ch <- result
 		delete(s.pending, r.ID)
 	}

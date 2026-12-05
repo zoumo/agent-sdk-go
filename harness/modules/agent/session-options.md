@@ -25,6 +25,32 @@ Codex 存在两处允许的原生配置边界：其一，热恢复已在 app-ser
 
 `AdditionalSystemPrompt` 接受内联 UTF-8 文本，原样保留换行，含 NUL 或编码无效时在派发前返回 `invalid_argument`。空串省略该选项；恢复时省略并不能清除原生已保存的指令。SDK 不解析路径、模板和凭据引用，不合并项目指令文件。改变追加文本需要重新打开或恢复并提供完整文本。原生端决定动态指令的位置及子 Agent 的继承。调用方应保护 Claude 启动参数和 Codex 请求；统一错误、日志和事件须隐藏文本。
 
+## 关闭原生子 Agent 派生
+
+`ToolOptions.DisableSubagents` 默认为 `false`，沿用各 adapter 的默认行为。`true` 要求 adapter 为本次 `Open`、`Resume` 或受支持的 `ResumeWithReplay` 提交原生派生限制。调用方在恢复时须重新提供该选项。该选项可与权限预设和本地工具限制组合。
+
+没有原生映射的 adapter 在产生原生副作用前返回 `unsupported`，原因为 `disable_subagents_unsupported`。原生明确拒绝时沿用原有错误分类。成功只表示 adapter 按合同提交了请求。`EffectiveTools` 不回报此选项。[Provider 能力矩阵](provider-matrix.md#c-组会话选项)
+
+该选项不终止既有子 Agent，不过滤历史，也不限制 MCP、调用方注册的动态工具或 shell 启动其他程序。
+
+Pi 在 `Open`、`Resume` 和 `ResumeWithReplay` 中拒绝 `true`。Pi 1.6.0 没有独立的派生控制，adapter 不用全局关闭扩展或工具来模拟该选项。[Pi 原生协议](../pi/native-protocol.md#子-agent-派生)
+
+Antigravity 的 ACP adapter 在 `Open` 和 `Resume` 中拒绝 `true`。其默认路径保留原生派生设置，且未提供 `ResumeWithReplay`。
+
+### Claude 派生入口
+
+Claude 在本次 CLI 启动时把 `Agent`、旧别名 `Task` 和 `Workflow` 追加到 `--disallowedTools`，保留其他 deny 项。团队成员也由 `Agent` 启动。
+
+普通 Skill 和 slash command 保持可用。声明 `context: fork` 的 Skill 仍可独立启动子 Agent，包括通过 slash command 调用时。其他不经过上述工具的 Workflow 入口沿用原生配置。子 Agent 观测和历史回放沿用原合同。[Claude 原生协议](../claude/native-protocol.md)
+
+## Pi 扩展加载
+
+当调用方传入 MCPServers 且 Pi 在启动握手期间报告 SDK 会话扩展的 MCP 注册无人处理时，附着失败，返回 `unsupported`，原因为 `pi_mcp_registration_unavailable`。能处理这些注册的替代扩展可以接管连接。连接与工具就绪状态按 Pi 原生异步流程确认。
+
+`Open`、`Resume` 和 `ResumeWithReplay` 默认保留 Pi 的扩展发现机制。Pi 按原生设置加载用户扩展、受信项目扩展及启用的内置扩展。SDK 按本次附着的选项用 `-e` 加载会话扩展。配置 `MCPServers` 时，SDK 还传入 `builtin:mcp`、`builtin:codemode` 和 `builtin:tool-search`。
+
+`ToolOptions.RestrictLocal` 将工具限制交给 Pi 的 `--no-tools`，不关闭扩展发现。需要固定扩展集合时，调用方应隔离 Pi 的用户和项目配置。[Pi 原生扩展加载](../pi/native-protocol.md#扩展加载)
+
 ## 权限预设与附加目录
 
 Antigravity 的启动参数、原生模式与 `autoReview` 可用条件见[权限预设](design.md#权限预设)。`AdditionalDirs` 接受绝对路径，在新建和恢复时作为 ACP `additionalDirectories` 提交。目录在工作区中可见并可读。启用 `--sandbox` 时，加入目录不授予 shell 写权限。[原生协议](../antigravity/native-protocol.md)
@@ -96,8 +122,10 @@ Antigravity 在打开或恢复时先应用非空 `model`，再应用非空 `effo
 
 ## Codex thread 默认 feature
 
-统一 Codex adapter 在 `Open`、`Resume` 和 `ResumeWithReplay` 中为 `features.multi_agent_v2` 提供默认值 `true`。规则适用于所有会话。SDK 先完成本地选项校验，再用目标 `Cwd` 调用 App Server 的 `config/read`。Codex 按其配置层级合成用户配置、已信任项目配置和启动参数。[App Server 配置读取](https://learn.chatgpt.com/docs/app-server#config-rpc-examples-for-app-settings)
+当 `DisableSubagents` 为 `true` 时，统一 Codex adapter 在本次 `thread/start` 或 `thread/resume` 下发 `features.multi_agent = false` 和 `features.multi_agent_v2.enabled = false`。Codex 将 v2 的叶子配置合并到原生布尔值或表，保留表中的其他键。此路径不读取默认配置，也不写入 Core 或其他 thread 的配置。[Codex 配置合并实现](https://github.com/openai/codex/blob/3d86e43b075adeba2193ec5c22ac92f55afd82e6/codex-rs/config/src/merge.rs#L56-L95)
+
+当 `DisableSubagents` 为 `false` 时，统一 Codex adapter 在 `Open`、`Resume` 和 `ResumeWithReplay` 中为 `features.multi_agent_v2` 提供默认值 `true`。SDK 先完成本地选项校验，再用目标 `Cwd` 调用 App Server 的 `config/read`。Codex 按其配置层级合成用户配置、已信任项目配置和启动参数。[App Server 配置读取](https://learn.chatgpt.com/docs/app-server#config-rpc-examples-for-app-settings)
 
 原生有效配置中的显式布尔值优先。feature 采用表形式时，已设置的 `enabled` 优先。表只缺 `enabled` 时，SDK 补入 `features.multi_agent_v2.enabled = true`，保留其他字段。整个 feature 缺省时，SDK 补入 `features.multi_agent_v2 = true`。默认值进入本次 thread 创建或恢复请求。读取失败或返回的配置无效时，SDK 记录原因并沿用原始请求配置。
 
-热恢复已加载的 thread 时，Codex 可能沿用旧配置。请求和响应只证明 SDK 提交了覆盖值并完成附着。确认 feature 生效需要 thread 级证据。
+热恢复已加载的 thread 时，Codex 可能沿用旧配置。`Resume` 和 `ResumeWithReplay` 不因缺少 feature 回读而失败。请求和响应只证明 SDK 提交了覆盖值并完成附着。确认 feature 生效需要 thread 级证据。

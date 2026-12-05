@@ -6,6 +6,29 @@ import (
 	"errors"
 )
 
+func (s *Session) recordStartupMCPError(line []byte) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.startupComplete {
+		return
+	}
+	var diagnostic struct{ Event, ExtensionPath string }
+	if json.Unmarshal(line, &diagnostic) == nil && diagnostic.Event == "register_mcp_server" {
+		if s.failedMCPRegistrations == nil {
+			s.failedMCPRegistrations = make(map[string]bool)
+		}
+		s.failedMCPRegistrations[diagnostic.ExtensionPath] = true
+	}
+}
+
+// StartupMCPRegistrationFailed reports a register_mcp_server error attributed
+// to the given extension before the initial get_state response.
+func (s *Session) StartupMCPRegistrationFailed(extensionPath string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.failedMCPRegistrations[extensionPath]
+}
+
 // Command identifies a slash command visible to the current Pi session.
 type Command struct {
 	Name        string          `json:"name"`

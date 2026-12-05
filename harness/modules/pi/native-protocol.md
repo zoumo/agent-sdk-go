@@ -25,6 +25,18 @@ status: stable
 
 Pi 的外部 MCP 和 Go 工具注册能力见 [Provider 能力矩阵](../agent/provider-matrix.md#c-组会话选项)。
 
+## 扩展加载
+
+原生 `client/pi.Options.NoExtensions` 对应 `--no-extensions`。该参数关闭用户和项目扩展的发现，并省略默认内置扩展。`ExtensionPaths` 对应 `-e`，在关闭发现时仍可显式加载扩展。
+
+Pi 1.6.0 合并显式和发现的扩展时，优先保留显式路径。Pi 按规范化后的真实文件路径或 `builtin:<name>` 标识去重。不同扩展声明同名工具时，由 Pi 处理冲突。[Pi 1.6.0 资源加载器](https://github.com/earendil-works/pi/blob/faac585884ae2c013a6b1400f3e9e77f10b34bac/packages/coding-agent/src/core/resource-loader.ts)
+
+## 子 Agent 派生
+
+Pi 1.6.0 的 CLI 和 RPC 没有独立的原生子 Agent 派生选项。上游的 `subagent` 示例是单独安装的扩展，不在默认内置扩展中。[CLI 选项](https://github.com/earendil-works/pi/blob/faac585884ae2c013a6b1400f3e9e77f10b34bac/packages/coding-agent/src/cli/args.ts) · [RPC 命令](https://github.com/earendil-works/pi/blob/faac585884ae2c013a6b1400f3e9e77f10b34bac/packages/coding-agent/docs/rpc-commands.md) · [内置扩展清单](https://github.com/earendil-works/pi/blob/faac585884ae2c013a6b1400f3e9e77f10b34bac/packages/coding-agent/src/extensions/index.ts) · [子 Agent 示例](https://github.com/earendil-works/pi/blob/faac585884ae2c013a6b1400f3e9e77f10b34bac/packages/coding-agent/examples/extensions/subagent/README.md)
+
+`--no-extensions` 改变扩展发现，`--no-tools` 默认禁用内置工具和扩展工具。两者都不是独立的派生控制。[统一会话选项](../agent/session-options.md#关闭原生子-agent-派生)
+
 ## 附着历史读取
 
 统一接口 `ResumeWithReplay` 用普通恢复的文件头、工作目录和握手 ID 核实附着。来源证据包含 `sessionId` 和 `cwd`。读取历史时，适配器在同一连接发送一次无 `since` 的 `get_entries`，从响应的 `leafId` 沿 `parentId` 找到显式 null 根，再从根到叶交付记录。结果以 `get_entries_parent_chain` 标明验证方式，保留这次响应的 `leafId`。`leafId: null` 表示空分支。选中路径上的 ID 不唯一、引用缺失、根缺少 `parentId` 或父链成环均使读取失败。[统一恢复合同](../agent/design.md#恢复并读取历史)

@@ -18,7 +18,7 @@ func Serve() {
 			os.Exit(26)
 		}
 	}
-	if !slices.Contains(os.Args, "--no-extensions") {
+	if slices.Contains(os.Args, "--no-extensions") || slices.Contains(os.Args, "-ne") {
 		os.Exit(20)
 	}
 	if expected := os.Getenv("SDK_PI_EXPECT_SESSION"); expected != "" {

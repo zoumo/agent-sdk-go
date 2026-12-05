@@ -170,14 +170,22 @@ model TraceCapabilities {
   prompt?: boolean;
 }
 
-/** 内置工具的软开关。请求开启可以降级为 false，并在 EffectiveTools 回报；
- * 显式关闭必须得到 false，无法保证时在原生副作用前返回 unsupported。 */
+/** 本次打开或恢复的内置工具选项。 */
 model ToolOptions {
-  /** 省略按启用请求；Pi 仅在显式 true 时挂载合成提问扩展。 */
+  /** 省略按启用请求。Pi 仅在显式 true 时挂载合成提问扩展。
+   * 请求开启可以降级为 false，并在 EffectiveTools 回报；
+   * 显式关闭必须得到 false，无法保证时在原生副作用前返回 unsupported。 */
   elicitation?: boolean;
 
   /** 省略按 false 请求。 */
   restrictLocal?: boolean;
+
+  /** 省略按 false 处理，沿用 adapter 默认行为。true 请求关闭本次附着的原生子 Agent 派生。
+   * 恢复时须重新提供。不改变历史和观测范围。Claude 仅限制直接派生工具；forked Skill 仍可启动子 Agent。
+   * Pi 和 Antigravity 没有该映射。
+   * 没有原生映射时，在原生附着前返回 unsupported，原因为 disable_subagents_unsupported。
+   * 此选项不进入 EffectiveTools。 */
+  disableSubagents?: boolean;
 }
 
 /** 本次 Session 实际生效的内置工具配置。 */
@@ -198,6 +206,7 @@ model SessionConfig {
   effort?: string;
 }
 
+/** Pi 保留原生扩展发现，SDK 按本次附着选项显式加载会话扩展。 */
 model OpenOptions {
   /** 主会话工作目录，必须是绝对路径。 */
   cwd: NonEmptyString;

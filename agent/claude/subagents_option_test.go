@@ -44,7 +44,8 @@ func TestClaudeDisableSubagentsPerAttachment(t *testing.T) {
 			provider := newResumeProvider(t, peer.CLIPath, peer.Env, configDir, 2*time.Second)
 			attach := func(tools agent.ToolOptions) {
 				t.Helper()
-				opts := agent.OpenOptions{Cwd: cwd, Tools: tools,
+				opts := agent.OpenOptions{
+					Cwd: cwd, Tools: tools,
 					ProcessEnv: map[string]string{"CLAUDE_CONFIG_DIR": configDir, workflows: "0"},
 				}
 				resume := agent.ResumeOptions{OpenOptions: opts, SessionID: claudeResumePeerSessionID}

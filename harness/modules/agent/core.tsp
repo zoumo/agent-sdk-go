@@ -198,6 +198,7 @@ model SessionConfig {
   effort?: string;
 }
 
+/** Pi 保留原生扩展发现，SDK 按本次附着选项显式加载会话扩展。 */
 model OpenOptions {
   /** 主会话工作目录，必须是绝对路径。 */
   cwd: NonEmptyString;

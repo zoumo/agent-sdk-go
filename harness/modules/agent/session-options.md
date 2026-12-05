@@ -25,6 +25,12 @@ Codex 存在两处允许的原生配置边界：其一，热恢复已在 app-ser
 
 `AdditionalSystemPrompt` 接受内联 UTF-8 文本，原样保留换行，含 NUL 或编码无效时在派发前返回 `invalid_argument`。空串省略该选项；恢复时省略并不能清除原生已保存的指令。SDK 不解析路径、模板和凭据引用，不合并项目指令文件。改变追加文本需要重新打开或恢复并提供完整文本。原生端决定动态指令的位置及子 Agent 的继承。调用方应保护 Claude 启动参数和 Codex 请求；统一错误、日志和事件须隐藏文本。
 
+## Pi 扩展加载
+
+`Open`、`Resume` 和 `ResumeWithReplay` 默认保留 Pi 的扩展发现机制。Pi 按原生设置加载用户扩展、受信项目扩展及启用的内置扩展。SDK 按本次附着的选项用 `-e` 加载会话扩展。配置 `MCPServers` 时，SDK 还传入 `builtin:mcp`、`builtin:codemode` 和 `builtin:tool-search`。
+
+`ToolOptions.RestrictLocal` 只控制 Pi 的内置本地工具，不关闭扩展发现。需要固定扩展集合时，调用方应隔离 Pi 的用户和项目配置。[Pi 原生扩展加载](../pi/native-protocol.md#扩展加载)
+
 ## 权限预设与附加目录
 
 Antigravity 的启动参数、原生模式与 `autoReview` 可用条件见[权限预设](design.md#权限预设)。`AdditionalDirs` 接受绝对路径，在新建和恢复时作为 ACP `additionalDirectories` 提交。目录在工作区中可见并可读。启用 `--sandbox` 时，加入目录不授予 shell 写权限。[原生协议](../antigravity/native-protocol.md)

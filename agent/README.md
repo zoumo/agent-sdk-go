@@ -127,6 +127,24 @@ native mapping return `agent.ErrorUnsupported` with reason
 `agent.ErrorReasonDisableSubagentsUnsupported`.
 [Provider mappings and limits](../harness/modules/agent/session-options.md#关闭原生子-agent-派生)
 
+Pi and Antigravity reject `true` before starting a native session. The same
+applies to Pi's `ResumeWithReplay`. With the default `false`, Pi still loads its
+configured extensions, and Antigravity keeps its native settings.
+
+If your application requires spawning to be disabled, propagate the error.
+Keep the same requirement when you resume by passing the open options again.
+
+```go
+opts := agent.OpenOptions{
+	Cwd:   cwd,
+	Tools: agent.ToolOptions{DisableSubagents: true},
+}
+session, err := core.Resume(ctx, agent.ResumeOptions{
+	SessionID:   savedID,
+	OpenOptions: opts,
+})
+```
+
 ## Application-hosted tools
 
 Set `OpenOptions.DynamicTools` to register Go handlers for one session. Each

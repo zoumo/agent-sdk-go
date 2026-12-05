@@ -46,8 +46,18 @@ func TestPiProcessPeer(t *testing.T) {
 			os.Exit(3)
 		}
 	}
-	if i := slices.Index(args, "--mode"); i < 0 || i+1 >= len(args) || args[i+1] != "rpc" {
+	mode := slices.Index(args, "--mode")
+	if mode < 0 || mode+1 >= len(args) || args[mode+1] != "rpc" {
 		os.Exit(4)
+	}
+	if extensions := os.Getenv("PI_TEST_EXTENSIONS"); extensions != "" {
+		want := []string{"-e", "builtin:mcp"}
+		if extensions == "explicit-only" {
+			want = append([]string{"--no-extensions"}, want...)
+		}
+		if !slices.Equal(args[mode+2:], want) {
+			os.Exit(13)
+		}
 	}
 	if diagnostic := os.Getenv("PI_TEST_STDERR"); diagnostic != "" {
 		if _, err := fmt.Fprintln(os.Stderr, diagnostic); err != nil {
@@ -247,6 +257,30 @@ func TestOpenFinishesWhenDescendantHoldsStdout(t *testing.T) {
 	assert.JSONEq(t, `{"type":"agent_end","messages":[]}`, string(event.Raw))
 	_, err = s.Receive(ctx)
 	assert.ErrorIs(t, err, exitErr)
+}
+
+func TestNativeExtensionOptions(t *testing.T) {
+	exe, err := os.Executable()
+	require.NoError(t, err)
+	for _, tc := range []struct {
+		name         string
+		noExtensions bool
+	}{
+		{"discover", false},
+		{"explicit-only", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+			defer cancel()
+			session, err := pi.Open(ctx, pi.Options{
+				Command: exe, Args: []string{"-test.run=^TestPiProcessPeer$", "--"}, Cwd: t.TempDir(),
+				Env:          []string{"PI_TEST_PROCESS_PEER=1", "PI_TEST_EXTENSIONS=" + tc.name},
+				NoExtensions: tc.noExtensions, ExtensionPaths: []string{"builtin:mcp"},
+			})
+			require.NoError(t, err)
+			require.NoError(t, session.CloseAndDiscard())
+		})
+	}
 }
 
 func TestOpenAndExactResume(t *testing.T) {

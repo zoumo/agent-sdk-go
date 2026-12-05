@@ -99,6 +99,8 @@ Pi 的 `ToolOptions.Elicitation` 有录制兼容特例：省略时不挂载合�
 
 ### C 组会话选项
 
+Pi 在打开和恢复时保留原生扩展发现，并显式加载本次附着所需的 SDK 扩展。[Pi 扩展加载](session-options.md#pi-扩展加载)
+
 | 选项 | Codex | Claude | Pi | Antigravity |
 | --- | --- | --- | --- | --- |
 | `ProcessEnv` | 非空返回 `unsupported` | 支持 | 支持 | 支持 |
@@ -107,7 +109,7 @@ Pi 的 `ToolOptions.Elicitation` 有录制兼容特例：省略时不挂载合�
 | `AdditionalDirs` | 非空返回 `unsupported` | 非空返回 `unsupported` | 非空返回 `unsupported` | 支持绝对路径，通过 `additionalDirectories` 提交 |
 | `ToolOptions.Elicitation = false` | 下发关闭配置并拦截原生提问请求（返回 `elicitation_tool_disabled`）；原生实验能力决定可请求范围，热恢复已加载 thread 时上游可能忽略 `config` 覆盖，请求开启时不覆盖宿主机 `config.toml` 的关闭项 | 保证关闭 | 保证不挂载扩展 | 启动前返回 `unsupported` |
 | `ToolOptions.RestrictLocal = true` | 应用原生工具限制，保留 `apply_patch` 可能性；热恢复已加载 thread 时上游可能忽略 `config` 覆盖 | 应用原生工具限制 | 应用 `--no-tools`；与 `ToolApproval` 同时请求时返回 `unsupported` | 启动前返回 `unsupported` |
-| `ToolOptions.DisableSubagents = true` | [提交旧版及 v2 的关闭配置](session-options.md#codex-thread-默认-feature)。热恢复成功不证明覆盖已生效。 | [关闭原生派生入口](session-options.md#claude-派生入口)。同时关闭 Skill 与 slash command。 | 附着前返回 `unsupported` | 附着前返回 `unsupported` |
+| `ToolOptions.DisableSubagents = true` | [提交旧版及 v2 的关闭配置](session-options.md#codex-thread-默认-feature)。热恢复成功不证明覆盖已生效。 | [关闭原生派生入口](session-options.md#claude-派生入口)。同时关闭 Skill 与 slash command。 | 新建、恢复及恢复并回放均在启动前返回 `unsupported`。不关闭扩展发现 | 新建和恢复均在启动前返回 `unsupported`。不提供附着回放 |
 | `DynamicTools` | 启用 `experimentalApi` 时，新建通过原生命名空间注册，恢复重新绑定保存的定义。连接显式关闭实验 API 时，非空注册返回 `unsupported` | 每次附着使用独立的 SDK MCP server，支持新建、恢复和恢复并回放 | 合法的非空注册在原生创建或恢复前返回 `unsupported`。外部工具使用 `MCPServers` | 合法的非空注册在启动前返回 `unsupported`。外部工具使用 `MCPServers` |
 | `TraceContext` | 写入本次请求 envelope，best-effort 传播 | 写入 CLI user frame 前的 trace 环境，best-effort 传播 | 不传播 | 不传播 |
 

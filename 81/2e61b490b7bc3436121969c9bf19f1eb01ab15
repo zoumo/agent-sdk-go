@@ -1,0 +1,46 @@
+client/claude/client.go
+  s_7295f046626abc::t_e3df831c28286a 103-104,1201-1202
+  s_7295f046626abc::t_4d4dc4700d7c29 1203
+agent/claude/core.go
+  s_7295f046626abc::t_e3df831c28286a 279-282,488-493
+harness/modules/agent/core.tsp
+  s_7295f046626abc::t_2fc97df60c03f9 183-184
+agent/README.md
+  s_7295f046626abc::t_c3360d374b87af 121-128
+agent/claude/subagents_option_test.go
+  s_7295f046626abc::t_dace634e73df2f 1-15,17-37,39,42-128,133-154,158,162-163,168-171
+  s_7295f046626abc::t_140dba8eae2d6d 38,40-41,129-132
+  s_7295f046626abc::t_98f521e14687c1 16,155-157,159-161,164-167
+client/claude/docs/type-sources.md
+  s_7295f046626abc::t_2fc97df60c03f9 100-122
+client/claude/options.go
+  s_7295f046626abc::t_e3df831c28286a 35,69
+harness/modules/agent/provider-matrix.md
+  s_7295f046626abc::t_2fc97df60c03f9 110
+harness/modules/agent/session-options.md
+  s_7295f046626abc::t_98f521e14687c1 34
+  s_7295f046626abc::t_2fc97df60c03f9 36-40
+  s_7295f046626abc::t_ca34324f9b49cd 35
+client/claude/types_compatibility_test.go
+  s_7295f046626abc::t_2fc97df60c03f9 51
+  s_7295f046626abc::t_0e3261ff8104ba 52-54
+client/claude/types/options.go
+  s_7295f046626abc::t_e3df831c28286a 117-119
+  s_7295f046626abc::t_0e3261ff8104ba 120-123
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "812e61b490b7bc3436121969c9bf19f1eb01ab15",
+  "prompts": {},
+  "sessions": {
+    "s_7295f046626abc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24547-ce0f-7280-b3de-68da16a52195",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

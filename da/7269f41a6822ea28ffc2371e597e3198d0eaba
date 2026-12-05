@@ -1,0 +1,42 @@
+tests/simulation/driver/pi_extension_replay.go
+  s_13f8ab55471b21::t_647753c5558e63 143-145
+harness/modules/agent/provider-matrix.md
+  s_13f8ab55471b21::t_1cef2ba3d74ded 102-103
+harness/modules/agent/core.tsp
+  s_13f8ab55471b21::t_1cef2ba3d74ded 201
+agent/pi/tests/system/system_test.go
+  s_13f8ab55471b21::t_647753c5558e63 39,89
+agent/pi/extension_test.go
+  s_13f8ab55471b21::t_1cef2ba3d74ded 42
+  s_13f8ab55471b21::t_647753c5558e63 131-134,142-154,179
+agent/pi/core.go
+  s_13f8ab55471b21::t_c05ee7f04801e4 13
+  s_13f8ab55471b21::t_1cef2ba3d74ded 3-5,222
+harness/modules/pi/native-protocol.md
+  s_13f8ab55471b21::t_1cef2ba3d74ded 28-33
+client/pi/process_test.go
+  s_13f8ab55471b21::t_c05ee7f04801e4 49-50,53-61,262-283
+  s_13f8ab55471b21::t_e6babfcfe01731 284-285
+harness/modules/agent/session-options.md
+  s_13f8ab55471b21::t_1cef2ba3d74ded 28-33
+tests/simulation/driver/pi_admission.go
+  s_13f8ab55471b21::t_647753c5558e63 533-536,538-540
+agent/pi/tests/pipeer/peer.go
+  s_13f8ab55471b21::t_647753c5558e63 21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "da7269f41a6822ea28ffc2371e597e3198d0eaba",
+  "prompts": {},
+  "sessions": {
+    "s_13f8ab55471b21": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2453c-f8d5-7bf0-a738-c3431c5b90c1",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

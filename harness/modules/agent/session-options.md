@@ -31,13 +31,17 @@ Codex 存在两处允许的原生配置边界：其一，热恢复已在 app-ser
 
 没有原生映射的 adapter 在产生原生副作用前返回 `unsupported`，原因为 `disable_subagents_unsupported`。原生明确拒绝时沿用原有错误分类。成功只表示 adapter 按合同提交了请求。`EffectiveTools` 不回报此选项。[Provider 能力矩阵](provider-matrix.md#c-组会话选项)
 
+Pi 在 `Open`、`Resume` 和 `ResumeWithReplay` 中拒绝 `true`。Pi 1.6.0 没有独立的派生控制，adapter 不用全局关闭扩展或工具来模拟该选项。[Pi 原生协议](../pi/native-protocol.md#子-agent-派生)
+
+Antigravity 的 ACP adapter 在 `Open` 和 `Resume` 中拒绝 `true`。其默认路径保留原生派生设置，且未提供 `ResumeWithReplay`。
+
 限制只针对原生子 Agent 派生。不终止既有子 Agent，不过滤历史，也不限制 MCP、调用方注册的动态工具或 shell 启动其他程序。
 
 ## Pi 扩展加载
 
 `Open`、`Resume` 和 `ResumeWithReplay` 默认保留 Pi 的扩展发现机制。Pi 按原生设置加载用户扩展、受信项目扩展及启用的内置扩展。SDK 按本次附着的选项用 `-e` 加载会话扩展。配置 `MCPServers` 时，SDK 还传入 `builtin:mcp`、`builtin:codemode` 和 `builtin:tool-search`。
 
-`ToolOptions.RestrictLocal` 只控制 Pi 的内置本地工具，不关闭扩展发现。需要固定扩展集合时，调用方应隔离 Pi 的用户和项目配置。[Pi 原生扩展加载](../pi/native-protocol.md#扩展加载)
+`ToolOptions.RestrictLocal` 将工具限制交给 Pi 的 `--no-tools`，不关闭扩展发现。需要固定扩展集合时，调用方应隔离 Pi 的用户和项目配置。[Pi 原生扩展加载](../pi/native-protocol.md#扩展加载)
 
 ## 权限预设与附加目录
 

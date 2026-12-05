@@ -118,12 +118,14 @@ disable native subagent spawning for this attachment. Set it again when calling
 normal behavior. The option does not stop existing subagents, filter history,
 or restrict application-hosted tools, MCP tools, or shell commands.
 
-Codex submits both feature overrides. When resuming an already loaded thread,
-Codex may accept the request but keep the old settings. A successful attachment
-does not prove that spawning is disabled, and `EffectiveTools` does not report
-this option. Adapters without a native mapping return `agent.ErrorUnsupported`
-with reason `agent.ErrorReasonDisableSubagentsUnsupported`.
-[Subagent spawning and Codex limits](../harness/modules/agent/session-options.md#关闭原生子-agent-派生)
+Claude also disables skills and slash commands because forked skills can start
+subagents without calling the Agent tool. Codex submits both feature overrides.
+When resuming an already loaded thread, Codex may accept the request but keep
+the old settings. A successful attachment does not prove that spawning is
+disabled, and `EffectiveTools` does not report this option. Adapters without a
+native mapping return `agent.ErrorUnsupported` with reason
+`agent.ErrorReasonDisableSubagentsUnsupported`.
+[Provider mappings and limits](../harness/modules/agent/session-options.md#关闭原生子-agent-派生)
 
 Pi and Antigravity reject `true` before starting a native session. The same
 applies to Pi's `ResumeWithReplay`. With the default `false`, Pi still loads its

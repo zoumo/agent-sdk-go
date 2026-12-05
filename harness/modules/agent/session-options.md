@@ -31,11 +31,17 @@ Codex 存在两处允许的原生配置边界：其一，热恢复已在 app-ser
 
 没有原生映射的 adapter 在产生原生副作用前返回 `unsupported`，原因为 `disable_subagents_unsupported`。原生明确拒绝时沿用原有错误分类。成功只表示 adapter 按合同提交了请求。`EffectiveTools` 不回报此选项。[Provider 能力矩阵](provider-matrix.md#c-组会话选项)
 
+该选项不终止既有子 Agent，不过滤历史，也不限制 MCP、调用方注册的动态工具或 shell 启动其他程序。
+
 Pi 在 `Open`、`Resume` 和 `ResumeWithReplay` 中拒绝 `true`。Pi 1.6.0 没有独立的派生控制，adapter 不用全局关闭扩展或工具来模拟该选项。[Pi 原生协议](../pi/native-protocol.md#子-agent-派生)
 
 Antigravity 的 ACP adapter 在 `Open` 和 `Resume` 中拒绝 `true`。其默认路径保留原生派生设置，且未提供 `ResumeWithReplay`。
 
-限制只针对原生子 Agent 派生。不终止既有子 Agent，不过滤历史，也不限制 MCP、调用方注册的动态工具或 shell 启动其他程序。
+### Claude 派生入口
+
+Claude 在本次 CLI 启动时把 `Agent`、旧别名 `Task` 和 `Workflow` 追加到 `--disallowedTools`，保留其他 deny 项。团队成员也由 `Agent` 启动。适配器在本次进程环境中设置 `CLAUDE_CODE_DISABLE_WORKFLOWS=1`，关闭不经过工具的 Workflow 启动路径。
+
+对于独立派生子 Agent 的 forked Skill，适配器传递 `--disable-slash-commands`。该原生参数也会关闭普通 Skill 和 slash command。禁用派生不改变会话的子 Agent 观测选项。恢复并回放仍只读取原合同约定的主会话历史。[Claude 原生协议](../claude/native-protocol.md)
 
 ## Pi 扩展加载
 

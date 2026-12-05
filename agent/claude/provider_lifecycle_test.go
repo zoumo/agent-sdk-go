@@ -16,31 +16,6 @@ import (
 	"github.com/zoumo/agent-sdk-go/client/claude"
 )
 
-func TestClaudeRejectsDisableSubagentsBeforeLaunch(t *testing.T) {
-	provider := agentclaude.NewWithStream(
-		agentclaude.Config{ConfigDir: t.TempDir()},
-		func(context.Context, claude.SessionOptions) (agentclaude.TestStreamOpen, error) {
-			t.Error("Claude must not launch")
-			return agentclaude.TestStreamOpen{}, nil
-		},
-	)
-	_, err := provider.Start(t.Context())
-	require.NoError(t, err)
-	t.Cleanup(func() { assert.NoError(t, provider.Stop(context.Background())) })
-	options := agent.OpenOptions{Cwd: t.TempDir(), Tools: agent.ToolOptions{DisableSubagents: true}}
-	resume := agent.ResumeOptions{OpenOptions: options, SessionID: "saved"}
-	for _, attach := range []func() error{
-		func() error { _, err := provider.Open(t.Context(), options); return err },
-		func() error { _, err := provider.Resume(t.Context(), resume); return err },
-		func() error { _, err := provider.ResumeWithReplay(t.Context(), resume); return err },
-	} {
-		var classified *agent.Error
-		require.ErrorAs(t, attach(), &classified)
-		assert.Equal(t, agent.ErrorUnsupported, classified.Code)
-		assert.Equal(t, agent.ErrorReasonDisableSubagentsUnsupported, classified.Reason)
-	}
-}
-
 func TestProviderLifecycleIsIdempotentAndTerminal(t *testing.T) {
 	ctx := context.Background()
 	streamCalls := 0

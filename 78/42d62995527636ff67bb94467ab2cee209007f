@@ -1,0 +1,21 @@
+agent/claude/core.go
+  s_0ede6fbde9e023::t_11ebfb4c31c6df 280-283
+agent/session_config_surface_test.go
+  s_0ede6fbde9e023::t_3c7b3ad6a8d877 277
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7842d62995527636ff67bb94467ab2cee209007f",
+  "prompts": {},
+  "sessions": {
+    "s_0ede6fbde9e023": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a240c3-561c-7381-abe6-c118331d3ff6",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

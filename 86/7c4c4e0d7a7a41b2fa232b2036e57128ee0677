@@ -1,0 +1,19 @@
+tests/replay/release/check_installed.py
+  s_618abbab2e87d9::t_229f8ef5f60840 148
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "867c4c4e0d7a7a41b2fa232b2036e57128ee0677",
+  "prompts": {},
+  "sessions": {
+    "s_618abbab2e87d9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24d48-45b7-7fc0-b120-2bd069df6347",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

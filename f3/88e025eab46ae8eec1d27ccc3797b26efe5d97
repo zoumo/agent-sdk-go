@@ -1,0 +1,19 @@
+replay/drivers/README.md
+  s_618abbab2e87d9::t_b1d62cd5a13bea 44-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f388e025eab46ae8eec1d27ccc3797b26efe5d97",
+  "prompts": {},
+  "sessions": {
+    "s_618abbab2e87d9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24d48-45b7-7fc0-b120-2bd069df6347",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

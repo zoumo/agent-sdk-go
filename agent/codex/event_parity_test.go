@@ -33,7 +33,7 @@ func TestSessionConvertsCodexEventSurfaceInNativeOrder(t *testing.T) {
 		`<{"method":"item/agentMessage/delta","params":{"threadId":"root-a","turnId":"turn-a","itemId":"agent","delta":"answer"}}`,
 		`<{"method":"item/reasoning/summaryTextDelta","params":{"threadId":"root-a","turnId":"turn-a","itemId":"reason","delta":"summary"}}`,
 		`<{"method":"item/reasoning/textDelta","params":{"threadId":"root-a","turnId":"turn-a","itemId":"reason","delta":"raw"}}`,
-		`<{"method":"item/reasoning/summaryPartAdded","params":{"threadId":"root-a","turnId":"turn-a","itemId":"reason"}}`,
+		`<{"method":"item/reasoning/summaryPartAdded","params":{"threadId":"root-a","turnId":"turn-a","itemId":"reason","future":null,"big":9007199254740993}}`,
 		`<{"method":"item/plan/delta","params":{"threadId":"root-a","turnId":"turn-a","itemId":"plan","delta":"step"}}`,
 		`<{"method":"item/commandExecution/outputDelta","params":{"threadId":"root-a","turnId":"turn-a","itemId":"cmd","delta":"out"}}`,
 		`<{"method":"item/fileChange/outputDelta","params":{"threadId":"root-a","turnId":"turn-a","itemId":"file","delta":"patch"}}`,
@@ -49,7 +49,7 @@ func TestSessionConvertsCodexEventSurfaceInNativeOrder(t *testing.T) {
 		`<{"method":"thread/name/updated","params":{"threadId":"root-a","threadName":"Synthetic title"}}`,
 		`<{"method":"thread/tokenUsage/updated","params":{"threadId":"root-a","turnId":"turn-a","tokenUsage":{"total":{"totalTokens":99},"last":{"totalTokens":15},"modelContextWindow":0}}}`,
 		`<{"method":"thread/settings/updated","params":{"threadId":"root-a","threadSettings":{"cwd":"/synthetic","approvalPolicy":"on-request","approvalsReviewer":"user","sandboxPolicy":{"type":"readOnly"},"model":"synthetic-model","modelProvider":"mock","collaborationMode":{"mode":"default","settings":{"model":"synthetic-model"}}}}}`,
-		`<{"method":"thread/archived","params":{"threadId":"root-a"}}`,
+		`<{"method":"thread/archived","params":{"threadId":"root-a","future":null}}`,
 		`<{"method":"item/started","params":{"threadId":"root-a","turnId":"turn-a","startedAtMs":1700000100800,"item":{"type":"futureTool","id":"future","payload":7}}}`,
 		`<{"method":"future/notification","params":{"threadId":"root-a"}}`,
 		`<{"method":"item/completed","params":{"threadId":"root-a","turnId":"turn-a","completedAtMs":1700000100900,"item":{"type":"userMessage","id":"image-input","content":[{"type":"text","text":"partial"},{"type":"image","url":"https://example.test/image"}]}}}`,
@@ -95,7 +95,7 @@ func TestSessionConvertsCodexEventSurfaceInNativeOrder(t *testing.T) {
 		agent.EventAgentMessageChunk,
 		agent.EventAgentThinkingChunk,
 		agent.EventAgentThinkingChunk,
-		agent.EventSessionError,
+		agent.EventSessionUnsupportedNativeEvent,
 		agent.EventAgentToolCallChunk,
 		agent.EventAgentToolCallChunk,
 		agent.EventAgentToolCall,
@@ -107,7 +107,7 @@ func TestSessionConvertsCodexEventSurfaceInNativeOrder(t *testing.T) {
 		agent.EventSessionInfoUpdate,
 		agent.EventSessionUsageUpdate,
 		agent.EventSessionError,
-		agent.EventSessionError,
+		agent.EventSessionUnsupportedNativeEvent,
 		agent.EventSessionUnsupportedNativeEvent,
 		agent.EventSessionUnsupportedNativeEvent,
 		agent.EventSessionUnsupportedNativeEvent,
@@ -190,9 +190,18 @@ func TestSessionConvertsCodexEventSurfaceInNativeOrder(t *testing.T) {
 	assert.Equal(t, agent.InfoUpdatePayload{Title: new("Synthetic title")}, events[14].Payload)
 	assert.Equal(t, agent.UsageUpdatePayload{Used: 15, Size: 0}, events[15].Payload)
 
-	assert.Equal(t, "reasoning_part_boundary_unsupported", sessionErrorReason(t, events[5]))
+	assert.Equal(t, agent.UnsupportedNativeEventPayload{
+		AgentType: "codex",
+		Raw:       json.RawMessage(`{"method":"item/reasoning/summaryPartAdded","params":{"threadId":"root-a","turnId":"turn-a","itemId":"reason","future":null,"big":9007199254740993}}`),
+	}, events[5].Payload)
+	assert.Equal(t, "item/reasoning/summaryPartAdded", eventCodexMeta(t, events[5])["nativeType"])
+	assert.Empty(t, eventCodexMeta(t, events[5])["nativeSubtype"])
 	assert.Equal(t, "config_options_unsupported", sessionErrorReason(t, events[16]))
-	assert.Equal(t, "archive_state_unsupported", sessionErrorReason(t, events[17]))
+	assert.Equal(t, agent.UnsupportedNativeEventPayload{
+		AgentType: "codex",
+		Raw:       json.RawMessage(`{"method":"thread/archived","params":{"threadId":"root-a","future":null}}`),
+	}, events[17].Payload)
+	assert.Equal(t, "thread/archived", eventCodexMeta(t, events[17])["nativeType"])
 	assert.Equal(t, agent.UnsupportedNativeEventPayload{
 		AgentType: "codex",
 		Raw:       json.RawMessage(`{"method":"item/started","params":{"threadId":"root-a","turnId":"turn-a","startedAtMs":1700000100800,"item":{"type":"futureTool","id":"future","payload":7}}}`),
@@ -223,7 +232,7 @@ func TestSessionConvertsCodexEventSurfaceInNativeOrder(t *testing.T) {
 	require.NoError(t, session.Close(ctx))
 	require.NoError(t, session.Err())
 	assertPublishedCodexEvents(t, ctx, reader, wantTypes)
-	require.Len(t, recorder.Ended(), 7) // Four operation spans and three diagnostic spans.
+	require.Len(t, recorder.Ended(), 9) // Four operation spans and five diagnostic spans.
 	var diagnosticAttrs [][]attribute.KeyValue
 	for _, span := range recorder.Ended() {
 		if span.Name() == "agent.unsupported_native_event" {
@@ -231,21 +240,27 @@ func TestSessionConvertsCodexEventSurfaceInNativeOrder(t *testing.T) {
 			diagnosticAttrs = append(diagnosticAttrs, span.Attributes())
 		}
 	}
-	require.Len(t, diagnosticAttrs, 3)
+	require.Len(t, diagnosticAttrs, 5)
 	for _, attrs := range diagnosticAttrs {
 		assert.Contains(t, attrs, attribute.String("provider", "codex"))
 		assert.Contains(t, attrs, attribute.String("session.id", session.ID()))
 	}
 	assert.Len(t, diagnosticAttrs[0], 4)
-	assert.Contains(t, diagnosticAttrs[0], attribute.String("native.method", "item/started"))
-	assert.Contains(t, diagnosticAttrs[0], attribute.String("native.type", "futureTool"))
+	assert.Contains(t, diagnosticAttrs[0], attribute.String("native.method", "item/reasoning/summaryPartAdded"))
+	assert.Contains(t, diagnosticAttrs[0], attribute.String("native.type", "item/reasoning/summaryPartAdded"))
 	assert.Len(t, diagnosticAttrs[1], 4)
-	assert.Contains(t, diagnosticAttrs[1], attribute.String("native.method", "future/notification"))
-	assert.Contains(t, diagnosticAttrs[1], attribute.String("native.type", "future/notification"))
-	assert.Len(t, diagnosticAttrs[2], 5)
-	assert.Contains(t, diagnosticAttrs[2], attribute.String("native.method", "item/completed"))
-	assert.Contains(t, diagnosticAttrs[2], attribute.String("native.type", "userMessage"))
-	assert.Contains(t, diagnosticAttrs[2], attribute.String("native.subtype", "image"))
+	assert.Contains(t, diagnosticAttrs[1], attribute.String("native.method", "thread/archived"))
+	assert.Contains(t, diagnosticAttrs[1], attribute.String("native.type", "thread/archived"))
+	assert.Len(t, diagnosticAttrs[2], 4)
+	assert.Contains(t, diagnosticAttrs[2], attribute.String("native.method", "item/started"))
+	assert.Contains(t, diagnosticAttrs[2], attribute.String("native.type", "futureTool"))
+	assert.Len(t, diagnosticAttrs[3], 4)
+	assert.Contains(t, diagnosticAttrs[3], attribute.String("native.method", "future/notification"))
+	assert.Contains(t, diagnosticAttrs[3], attribute.String("native.type", "future/notification"))
+	assert.Len(t, diagnosticAttrs[4], 5)
+	assert.Contains(t, diagnosticAttrs[4], attribute.String("native.method", "item/completed"))
+	assert.Contains(t, diagnosticAttrs[4], attribute.String("native.type", "userMessage"))
+	assert.Contains(t, diagnosticAttrs[4], attribute.String("native.subtype", "image"))
 }
 
 func assertPublishedCodexEvents(t *testing.T, ctx context.Context, reader *sdkmetric.ManualReader, wantTypes []agent.EventType) {
@@ -518,17 +533,23 @@ func TestSessionPreservesChildEvidenceAndLineage(t *testing.T) {
 	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
 
 	threadStarted := nextEvent(t, ctx, stream)
-	assert.Equal(t, agent.EventSessionError, threadStarted.Type())
-	assert.Equal(t, "child_thread_notification_unsupported", sessionErrorReason(t, threadStarted))
+	assert.Equal(t, agent.EventSessionUnsupportedNativeEvent, threadStarted.Type())
 	assert.Equal(t, "root-a", threadStarted.SessionID)
 	assert.Equal(t, "child-a", eventCodexMeta(t, threadStarted)["sourceThreadId"])
-	assert.Contains(t, rawCodexEvent(t, threadStarted), `"parentThreadId":"root-a"`)
+	assert.Equal(t, "thread/started", eventCodexMeta(t, threadStarted)["nativeType"])
+	assert.Equal(t, agent.UnsupportedNativeEventPayload{
+		AgentType: "codex",
+		Raw:       json.RawMessage(`{"method":"thread/started","params":{"thread":{"id":"child-a","parentThreadId":"root-a","future":{"big":9007199254740993}}}}`),
+	}, threadStarted.Payload)
 
 	childTurnStarted := nextEvent(t, ctx, stream)
-	assert.Equal(t, agent.EventSessionError, childTurnStarted.Type())
-	assert.Equal(t, "child_thread_notification_unsupported", sessionErrorReason(t, childTurnStarted))
+	assert.Equal(t, agent.EventSessionUnsupportedNativeEvent, childTurnStarted.Type())
 	assert.Equal(t, "child-a", eventCodexMeta(t, childTurnStarted)["sourceThreadId"])
 	assert.Equal(t, "root-a", eventCodexMeta(t, childTurnStarted)["parentThreadId"])
+	assert.Equal(t, agent.UnsupportedNativeEventPayload{
+		AgentType: "codex",
+		Raw:       json.RawMessage(`{"method":"turn/started","params":{"threadId":"child-a","turn":{"id":"child-turn","items":[],"status":"inProgress","startedAt":1700000101}}}`),
+	}, childTurnStarted.Payload)
 
 	chunk := nextEvent(t, ctx, stream)
 	assert.Equal(t, agent.EventAgentMessageChunk, chunk.Type())
@@ -553,9 +574,14 @@ func TestSessionPreservesChildEvidenceAndLineage(t *testing.T) {
 	}, message.Payload)
 
 	childTurnCompleted := nextEvent(t, ctx, stream)
-	assert.Equal(t, agent.EventSessionError, childTurnCompleted.Type())
-	assert.Equal(t, "child_thread_notification_unsupported", sessionErrorReason(t, childTurnCompleted))
+	assert.Equal(t, agent.EventSessionUnsupportedNativeEvent, childTurnCompleted.Type())
 	assert.Equal(t, "root-a", childTurnCompleted.SessionID)
+	assert.Equal(t, "child-a", eventCodexMeta(t, childTurnCompleted)["sourceThreadId"])
+	assert.Equal(t, "root-a", eventCodexMeta(t, childTurnCompleted)["parentThreadId"])
+	assert.Equal(t, agent.UnsupportedNativeEventPayload{
+		AgentType: "codex",
+		Raw:       json.RawMessage(`{"method":"turn/completed","params":{"threadId":"child-a","turn":{"id":"child-turn","items":[],"status":"completed","startedAt":1700000101,"completedAt":1700000102}}}`),
+	}, childTurnCompleted.Payload)
 
 	collaboration := payloadOf[agent.ToolResultPayload](t, nextEvent(t, ctx, stream))
 	assert.Equal(t, "collab-root", collaboration.ID)
@@ -573,6 +599,77 @@ func TestSessionPreservesChildEvidenceAndLineage(t *testing.T) {
 	require.NotNil(t, idle.State)
 	assert.Equal(t, agent.StateIdle, *idle.State)
 	assert.Equal(t, "completed", idle.StopReason)
+}
+
+func TestThreadArchiveNotificationsRemainUnsupported(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	frames := interactionSessionFrames(
+		`<{"method":"thread/archived","params":{"threadId":"root-a","future":null}}`,
+		`<{"method":"thread/unarchived","params":{"threadId":"root-a"}}`,
+		`<{"method":"turn/completed","params":{"threadId":"root-a","turn":{"id":"turn-a","items":[],"status":"completed","startedAt":1700000200,"completedAt":1700000201}}}`,
+	)
+	frames = append(frames, codexCloseFrames(94, "root-a")...)
+	session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
+
+	submitInteractionTurn(t, ctx, session)
+	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+
+	archived := nextEvent(t, ctx, stream)
+	require.Equal(t, agent.EventSessionUnsupportedNativeEvent, archived.Type())
+	assert.Equal(t, agent.UnsupportedNativeEventPayload{
+		AgentType: "codex",
+		Raw:       json.RawMessage(`{"method":"thread/archived","params":{"threadId":"root-a","future":null}}`),
+	}, archived.Payload)
+	assert.Equal(t, "thread/archived", eventCodexMeta(t, archived)["nativeType"])
+
+	unarchived := nextEvent(t, ctx, stream)
+	require.Equal(t, agent.EventSessionUnsupportedNativeEvent, unarchived.Type())
+	assert.Equal(t, agent.UnsupportedNativeEventPayload{
+		AgentType: "codex",
+		Raw:       json.RawMessage(`{"method":"thread/unarchived","params":{"threadId":"root-a"}}`),
+	}, unarchived.Payload)
+	assert.Equal(t, "thread/unarchived", eventCodexMeta(t, unarchived)["nativeType"])
+
+	require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
+}
+
+func TestThreadNameNotificationWithoutTitleRemainsUnsupported(t *testing.T) {
+	tests := []struct {
+		name   string
+		params string
+	}{
+		{name: "null title", params: `{"threadId":"root-a","threadName":null,"future":null}`},
+		{name: "absent title", params: `{"threadId":"root-a"}`},
+		{name: "empty title", params: `{"threadId":"root-a","threadName":""}`},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			defer cancel()
+			raw := `{"method":"thread/name/updated","params":` + test.params + `}`
+			frames := interactionSessionFrames(
+				"<"+raw,
+				`<{"method":"turn/completed","params":{"threadId":"root-a","turn":{"id":"turn-a","items":[],"status":"completed","startedAt":1700000200,"completedAt":1700000201}}}`,
+			)
+			frames = append(frames, codexCloseFrames(94, "root-a")...)
+			session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
+
+			submitInteractionTurn(t, ctx, session)
+			require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+
+			event := nextEvent(t, ctx, stream)
+			require.Equal(t, agent.EventSessionUnsupportedNativeEvent, event.Type())
+			assert.Equal(t, agent.UnsupportedNativeEventPayload{
+				AgentType: "codex",
+				Raw:       json.RawMessage(raw),
+			}, event.Payload)
+			assert.Equal(t, "thread/name/updated", eventCodexMeta(t, event)["nativeType"])
+			assert.Empty(t, eventCodexMeta(t, event)["nativeSubtype"])
+
+			require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
+		})
+	}
 }
 
 func nextEvent(t *testing.T, ctx context.Context, stream agent.EventStream) agent.Event {

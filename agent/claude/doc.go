@@ -25,11 +25,13 @@
 // tool-result-only array emits tool results. Although the native message type
 // permits text and tool_result in one user content array, observed Claude output
 // does not produce that mixed shape. The adapter rejects it with a
-// user_message_mixed_content_unsupported gap and emits no partial events.
-// Unsupported blocks otherwise are reported as gaps. Assistant frame UUIDs are
-// deduplicated only within their active response; response-scoped block and UUID
-// state is released when the next response starts. An aborted assistant frame is
-// reported rather than presented as complete content.
+// user_message_mixed_content_unsupported gap and emits no partial events. A
+// valid tool result containing non-text blocks emits
+// session.unsupported_native_event. Malformed user text and tool result blocks
+// emit session.error. Assistant frame UUIDs are deduplicated only within their
+// active response. Response-scoped block and UUID state is released when the
+// next response starts. An aborted assistant frame is reported rather than
+// presented as complete content.
 // Message, response, block, and tool identities remain in event item IDs and
 // Meta. MCP elicitations accept form and URL answers. Tools.Elicitation controls
 // the AskUserQuestion tool independently.

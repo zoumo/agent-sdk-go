@@ -28,6 +28,19 @@ function resolveShellPath(path?: string): string | undefined {
 }
 
 const injectCommand = "agent-sdk-inject";
+const minimumPiVersion = "1.6.0";
+
+function supportsPiVersion(version: string): boolean {
+	const match = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/.exec(version);
+	if (!match) return false;
+	const [, major, minor, patch, prerelease] = match;
+	if (prerelease?.split(".").some((part) => /^0\d+$/.test(part))) return false;
+	const minimum = minimumPiVersion.split(".").map(BigInt);
+	const difference = [major, minor, patch]
+		.map((part, index) => BigInt(part) - minimum[index])
+		.find((delta) => delta !== 0n);
+	return difference === undefined ? prerelease === undefined : difference > 0n;
+}
 
 type InjectBlock =
 	| { type: "text"; text: string }
@@ -105,8 +118,8 @@ function registerQuestionTool(pi: ExtensionAPI, timeout: number) {
 }
 
 export default function sessionExtension(pi: ExtensionAPI) {
-	if (VERSION !== "1.6.0") {
-		throw new Error("The SDK session extension requires Pi 1.6.0");
+	if (!supportsPiVersion(VERSION)) {
+		throw new Error(`The SDK session extension requires Pi >= ${minimumPiVersion}, got ${JSON.stringify(VERSION)}`);
 	}
 	const config: SessionConfig = JSON.parse(
 		readFileSync(new URL("./session.json", import.meta.url), "utf8"),

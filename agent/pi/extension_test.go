@@ -68,6 +68,7 @@ func TestSessionExtensionCleanup(t *testing.T) {
 			case "process-start-failure":
 				require.Error(t, err)
 			case "missing-extension", "alias-wrong-config":
+				require.Nil(t, s)
 				require.Equal(t, agent.ErrorUnsupported, agent.CodeOf(err))
 			case "mcp-conflict":
 				require.Nil(t, s)

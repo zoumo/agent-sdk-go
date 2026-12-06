@@ -15,6 +15,10 @@ run = "bash scripts/test-sdk.sh component"
 description = "Run SDK component integration tests with controlled peers offline"
 run = "bash scripts/test-sdk.sh component-integration"
 
+[tasks."sdk:test:pi-extension-version"]
+description = "Check the Pi Session extension version boundary with Node.js 22.15 or newer"
+run = "node --experimental-strip-types --test agent/pi/extensions/session.test.mjs"
+
 [tasks."sdk:test:system:simulation"]
 description = "Run the strict SDK fixed-recording simulation gate offline"
 run = "bash scripts/test-sdk.sh simulation"

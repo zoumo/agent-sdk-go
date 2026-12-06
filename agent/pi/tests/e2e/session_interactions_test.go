@@ -11,7 +11,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -22,19 +21,13 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentpi "github.com/zoumo/agent-sdk-go/agent/pi"
+	pie2e "github.com/zoumo/agent-sdk-go/internal/testsupport/pi/e2e"
 )
 
 func TestOfficialPiInteractions(t *testing.T) {
-	cli := os.Getenv("AGENT_SDK_TEST_PI_CLI")
-	if cli == "" {
-		t.Skip("set AGENT_SDK_TEST_PI_CLI to the absolute Pi 1.6.0 executable")
-	}
-	require.True(t, filepath.IsAbs(cli))
+	cli, _ := pie2e.CLI(t, "AGENT_SDK_TEST_PI_CLI")
 	ctx, cancel := context.WithTimeout(t.Context(), 50*time.Second)
 	defer cancel()
-	version, err := exec.CommandContext(ctx, cli, "--version").Output()
-	require.NoError(t, err)
-	require.Equal(t, "1.6.0", strings.TrimSpace(string(version)))
 	server := httptest.NewServer(http.HandlerFunc(serveInteractionProbe))
 	t.Cleanup(server.Close)
 	agentDir, cwd := t.TempDir(), t.TempDir()
@@ -50,7 +43,7 @@ exec "$cli" --offline --no-skills --no-context-files --no-prompt-templates "$@"
 		CLIPath: launcher, Args: []string{cli}, Provider: "probe", SessionDir: t.TempDir(),
 		Env: []string{"HOME=" + t.TempDir(), "PI_CODING_AGENT_DIR=" + agentDir},
 	})
-	_, err = core.Start(ctx)
+	_, err := core.Start(ctx)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = core.Stop(context.Background()) })
 	options := agent.OpenOptions{
@@ -181,6 +174,7 @@ exec "$cli" --offline --no-skills --no-context-files --no-prompt-templates "$@"
 	_, err = closing.Answer(ctx, unanswered.Interaction, agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "allow"})
 	require.Equal(t, agent.ErrorClosed, agent.CodeOf(err))
 	require.NoError(t, core.Stop(ctx))
+	t.Logf("Pi sessions %s, %s and %s closed after approval, elicitation and cancellation", session.ID(), timeoutSession.ID(), closing.ID())
 }
 
 func checkControlsWhilePending(t *testing.T, ctx context.Context, session agent.Session, events agent.EventStream) {

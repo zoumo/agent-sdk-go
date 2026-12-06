@@ -294,7 +294,7 @@ export function supportsExtension(code) {
 export async function probeExtension(plan, runtime, code) {
     const bytes = readFileSync(new URL('./pi-extension/session.ts', import.meta.url));
     ensure(createHash('sha256').update(bytes).digest('hex') === extensionIdentity.extensionSHA256,
-        'installed Pi extension differs from its pinned Go SDK source');
+        'installed Pi extension differs from the frozen recording input');
     if (runtime.replay) ensure(isDeepStrictEqual(plan.piExtension, extensionIdentity),
         'Pi replay material does not identify this native extension');
     const path = runtime.replay ? plan.args?.at(-1) : join(dirname(runtime.tmp), extensionDirectory, extensionFilename);

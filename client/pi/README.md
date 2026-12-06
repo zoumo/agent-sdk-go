@@ -31,6 +31,12 @@ confirms the complete frame write. The next native events carry the outcome.
 
 The [native protocol design](../../harness/modules/pi/native-protocol.md) defines the sources, maintenance process and compatibility scope.
 
+The installed Pi 1.6.0 and 1.8.0 CLIs are tested against controlled loopback
+endpoints. The unified adapter's SDK Session extension accepts Pi versions
+at or above 1.6.0 in SemVer order. This lower bound does not establish
+compatibility with a version that has not been tested. Replay still uses
+the recorded Pi version and extension bytes.
+
 The bindings use the MIT-licensed Pi v1.6.0 protocol at Git commit `faac585884ae2c013a6b1400f3e9e77f10b34bac`. [Pi release](https://github.com/earendil-works/pi/releases/tag/v1.6.0), [MIT license](https://github.com/earendil-works/pi/blob/faac585884ae2c013a6b1400f3e9e77f10b34bac/LICENSE)
 
 | Upstream file | SHA-256 |

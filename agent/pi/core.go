@@ -1,11 +1,11 @@
-// Package agentpi adapts Pi 1.6 RPC sessions to the unified agent contract.
+// Package agentpi adapts Pi RPC sessions to the unified agent contract.
 //
 // Each session owns a local Pi process. Pi discovers user and trusted project
 // extensions by default. The adapter passes any SDK session extension and
 // required MCP built-ins explicitly.
 // Open and Resume use Pi's normal process permissions (fullAccess). The host
 // controls any external isolation. Open and Resume accept ProcessEnv as a
-// child process overlay. On macOS and Linux, ShellEnv loads a Pi 1.6.0
+// child process overlay. On macOS and Linux, ShellEnv loads a Pi
 // extension that applies its overlay to the model-facing bash tool.
 //
 // Use OpenWithOptions or ResumeWithOptions to require approval before local
@@ -65,7 +65,7 @@ type Config struct {
 	// for runtime model changes.
 	Provider string
 	// EnableInject exposes agent.Injector on sessions that load and verify
-	// the private Pi 1.6.0 SDK session extension.
+	// the private Pi SDK session extension.
 	EnableInject   bool
 	Tracer         agent.Tracer
 	TracerProvider trace.TracerProvider

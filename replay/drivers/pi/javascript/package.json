@@ -9,6 +9,6 @@
   "files": ["*.mjs", "LICENSE", "NOTICE", "pi-extension/session.ts"],
   "engines": {"node": ">=22"},
   "scripts": {
-    "prepack": "mkdir -p pi-extension && cp ../../../../LICENSE LICENSE && cp ../../../../agent/pi/extensions/session.ts pi-extension/session.ts"
+    "prepack": "cp ../../../../LICENSE LICENSE"
   }
 }

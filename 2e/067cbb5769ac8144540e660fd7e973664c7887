@@ -1,0 +1,21 @@
+client/pi/bash.go
+  s_618abbab2e87d9::t_c39256ba8103d7 10-15,27-32,42
+client/pi/bash_test.go
+  s_618abbab2e87d9::t_c91a362efd7f30 27-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2e067cbb5769ac8144540e660fd7e973664c7887",
+  "prompts": {},
+  "sessions": {
+    "s_618abbab2e87d9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24d48-45b7-7fc0-b120-2bd069df6347",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

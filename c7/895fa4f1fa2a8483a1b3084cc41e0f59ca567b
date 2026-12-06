@@ -1,0 +1,29 @@
+agent/codex/interactions_test.go
+  s_060715b5884f1c::t_e6e4bf492de498 5
+  s_060715b5884f1c::t_51c715aff399b5 336,338-341,408-412
+agent/codex/event_parity_test.go
+  s_060715b5884f1c::t_203a7d31b7b048 36,52,98,110
+  s_060715b5884f1c::t_dd4a8f11b2046d 193-197,200-204
+  s_060715b5884f1c::t_a3d6c8fd304c30 536,539-543,546,549-552,577,579-584
+  s_060715b5884f1c::t_49b32ad3c2692c 604-667,669-674
+  s_060715b5884f1c::t_a99e126d5ce3f9 198,668
+  s_060715b5884f1c::t_04db31d954846d 235,243,249-250,252-263
+agent/codex/events.go
+  s_060715b5884f1c::t_80add9093e0d37 61,85,103,582
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c7895fa4f1fa2a8483a1b3084cc41e0f59ca567b",
+  "prompts": {},
+  "sessions": {
+    "s_060715b5884f1c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24c87-7f7d-7403-8dc2-9009c9c2ef0e",
+        "model": "group/worker"
+      },
+      "human_author": null
+    }
+  }
+}

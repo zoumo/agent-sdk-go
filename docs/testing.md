@@ -156,8 +156,13 @@ CODEX_E2E_WEBSOCKET=1 CODEX_E2E_CLI=/absolute/path/to/codex \
 | `claude initialization` | `CLAUDE_E2E=1`, `CLAUDE_E2E_CLI` | Startup and shutdown without a model turn. |
 | `claude assigned-session`, `claude unified-open`, `claude subagent-relationship` | `CLAUDE_E2E=1`, `SDK_REAL_AGENT_E2E=1`, `CLAUDE_E2E_CLI`, `CLAUDE_E2E_MODEL` | Assigned native session identity, unified Open before input, or child identity/membership on Claude 2.1.293 (sends model input). |
 | `claude resume` | `CLAUDE_E2E=1`, `SDK_REAL_AGENT_E2E=1`, `CLAUDE_RESUME_E2E_CLI`, `CLAUDE_RESUME_E2E_CONFIG_DIR`, `CLAUDE_RESUME_E2E_CWD`, `CLAUDE_RESUME_E2E_SESSION_ID` | Promptless resume of a caller-owned saved session using an isolated CLI (hooks/tools disabled; no credentials or model input). |
-| `pi queue-modes`, `pi silent-inject` | `PI_E2E_CLI` | Installed Pi 1.6.0 and a controlled loopback model. |
-| `pi interactions`, `pi mcp`, `pi environment` | `AGENT_SDK_TEST_PI_CLI` | Installed Pi 1.6.0 and controlled local endpoints. |
+| `pi queue-modes`, `pi silent-inject` | `PI_E2E_CLI`, `PI_E2E_VERSION` | Installed Pi and a controlled loopback model. `queue-modes` also checks concurrent `prompt` on 1.8.0. |
+| `pi interactions`, `pi mcp`, `pi environment` | `AGENT_SDK_TEST_PI_CLI`, `PI_E2E_VERSION` | Installed Pi and controlled local endpoints. `environment` checks exact Resume and `ResumeWithReplay`. |
+
+For each Pi run, set `PI_E2E_VERSION` to the exact expected CLI version. If
+omitted, it defaults to 1.6.0. This checks the test target, not the SDK's
+runtime minimum. To check the extension's version boundary without starting Pi,
+run `mise run sdk:test:pi-extension-version` with Node.js 22.15 or newer.
 
 Claude model probes isolate HOME/config and copy Anthropic auth settings from the
 environment or `~/.claude/settings.json` without logging credentials. Record the

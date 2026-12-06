@@ -1,5 +1,9 @@
 # SDK harness 更新记录
 
+## 2026-12-07
+
+* [Pi Session 扩展](modules/pi/native-protocol.md#扩展加载)按 SemVer 检查 1.6.0 下限。[ADR 0007](adr/0007-sdk-replay-package-ownership.md#driver-与共享扩展)区分当前扩展与录制时的冻结输入。
+
 ## 2026-12-03
 
 * [Codex 原生协议](modules/codex/native-protocol.md)固定到 0.172.0，并记录冷恢复时原生 enrollment 字段的变化条件。

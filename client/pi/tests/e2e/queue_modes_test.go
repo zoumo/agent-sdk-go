@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -19,19 +18,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/client/pi"
+	pie2e "github.com/zoumo/agent-sdk-go/internal/testsupport/pi/e2e"
 )
 
 func TestOfficialPiQueueModes(t *testing.T) {
-	executable := os.Getenv("PI_E2E_CLI")
-	if executable == "" {
-		t.Skip("set PI_E2E_CLI to the absolute Pi 1.6.0 executable to run the loopback-only test")
-	}
-	require.True(t, filepath.IsAbs(executable))
-	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
-	defer cancel()
-	version, err := exec.CommandContext(ctx, executable, "--version").Output()
-	require.NoError(t, err)
-	require.Equal(t, "1.6.0", strings.TrimSpace(string(version)))
+	executable, version := pie2e.CLI(t, "PI_E2E_CLI")
 
 	for _, test := range []struct {
 		mode  pi.QueueMode
@@ -44,13 +35,18 @@ func TestOfficialPiQueueModes(t *testing.T) {
 			testQueueMode(t, executable, test.mode, test.batch)
 		})
 	}
+	if version == "1.8.0" {
+		t.Run("concurrent-prompt", func(t *testing.T) {
+			testConcurrentPrompt(t, executable)
+		})
+	}
 }
 
 func testQueueMode(t *testing.T, executable string, mode pi.QueueMode, batches []int) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 	t.Cleanup(cancel)
-	s, calls := openControlledPi(t, ctx, executable)
+	s, calls := openControlledPi(t, ctx, executable, nil)
 	entryBefore, err := s.Entries(ctx, "")
 	require.NoError(t, err)
 
@@ -155,9 +151,67 @@ func testQueueMode(t *testing.T, executable string, mode pi.QueueMode, batches [
 	}))
 	assert.Contains(t, string(final.Model), `"id":"loopback"`)
 	require.NoError(t, s.Close())
+	t.Logf("Pi session %s closed after queue recovery", s.ID())
 }
 
-func openControlledPi(t *testing.T, ctx context.Context, executable string) (*pi.Session, <-chan string) {
+func testConcurrentPrompt(t *testing.T, executable string) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+	defer cancel()
+	release := make(chan struct{})
+	session, calls := openControlledPi(t, ctx, executable, release)
+	type response struct {
+		input       string
+		disposition string
+		err         error
+	}
+	begin := make(chan struct{})
+	responses := make(chan response, 2)
+	for _, input := range []string{"SDK_CONCURRENT_ALPHA", "SDK_CONCURRENT_BETA"} {
+		go func() {
+			<-begin
+			receipt, err := session.Prompt(ctx, input, nil, "followUp")
+			responses <- response{input, receipt.Disposition, err}
+		}()
+	}
+	close(begin)
+	dispositions := make(map[string]string, 2)
+	for range 2 {
+		select {
+		case result := <-responses:
+			require.NoError(t, result.err)
+			require.NotContains(t, dispositions, result.disposition)
+			dispositions[result.disposition] = result.input
+		case <-ctx.Done():
+			t.Fatal(ctx.Err())
+		}
+	}
+	require.NotEmpty(t, dispositions["started"])
+	require.NotEmpty(t, dispositions["queued"])
+	first := nextCall(t, ctx, calls)
+	assert.Contains(t, first, dispositions["started"])
+	assert.NotContains(t, first, dispositions["queued"])
+	close(release)
+	next := nextCall(t, ctx, calls)
+	assert.Contains(t, next, dispositions["started"])
+	assert.Contains(t, next, dispositions["queued"])
+	assert.Contains(t, string(receiveSettled(t, ctx, session)), `"aborted":false`)
+
+	receipt, err := session.Prompt(ctx, "SDK_AFTER_SETTLED", nil, "")
+	require.NoError(t, err)
+	require.Equal(t, "started", receipt.Disposition)
+	assert.Contains(t, nextCall(t, ctx, calls), "SDK_AFTER_SETTLED")
+	assert.Contains(t, string(receiveSettled(t, ctx, session)), `"aborted":false`)
+	state, err := session.State(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, session.ID(), state.SessionID)
+	assert.False(t, state.IsStreaming)
+	assert.Zero(t, state.PendingMessageCount)
+	require.NoError(t, session.Close())
+	t.Logf("Pi session %s closed after concurrent prompt and a new turn", session.ID())
+}
+
+func openControlledPi(t *testing.T, ctx context.Context, executable string, release <-chan struct{}) (*pi.Session, <-chan string) {
 	t.Helper()
 	calls := make(chan string, 16)
 	var requestNumber atomic.Int32
@@ -185,9 +239,11 @@ func openControlledPi(t *testing.T, ctx context.Context, executable string) (*pi
 		if first {
 			select {
 			case <-r.Context().Done():
+				return
 			case <-ctx.Done():
+				return
+			case <-release:
 			}
-			return
 		}
 		_, _ = io.WriteString(w, "data: {\"id\":\"local\",\"created\":1,\"object\":\"chat.completion.chunk\",\"model\":\"loopback\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n")
 	}))

@@ -1,4 +1,4 @@
-// Package pi controls a Pi coding-agent v1.6.0 subprocess through its JSONL RPC protocol.
+// Package pi controls a Pi coding-agent subprocess through its JSONL RPC protocol.
 package pi
 
 import (

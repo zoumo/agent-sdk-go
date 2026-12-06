@@ -106,6 +106,8 @@ agent-replay official verify --fixture-dir /tmp/replay-rust-012 --timeout 45s
 
 使用 Node.js 22 或更新版本。从 `agent-replay` 所在的 SDK Release 获取 Pi tarball。在同一前缀安装 Pi driver 和 Pi 1.6.0 SDK，将 `node_modules/.bin` 加入 `PATH`。
 
+以上版本用于保留现有 Replay 的录制和验证身份。driver 打包录制时的冻结扩展，不跟随统一 adapter 的运行时扩展升级。
+
 ```sh
 npm install --prefix /absolute/pi-driver \
   /absolute/agent-sdk-testify-pi-0.1.0.tgz @earendil-works/pi-coding-agent@1.6.0

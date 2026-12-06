@@ -15,9 +15,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestPiExtensionPinnedDigestMatchesSource(t *testing.T) {
+func TestPiExtensionPinnedDigestMatchesFrozenSource(t *testing.T) {
 	root := repoRoot(t)
-	source, err := os.ReadFile(filepath.Join(root, "agent", "pi", "extensions", "session.ts"))
+	driverDir := filepath.Join(root, "replay", "drivers", "pi", "javascript")
+	source, err := os.ReadFile(filepath.Join(driverDir, "pi-extension", "session.ts"))
 	require.NoError(t, err)
 	sum := sha256.Sum256(source)
 	wantSHA := hex.EncodeToString(sum[:])
@@ -27,15 +28,15 @@ func TestPiExtensionPinnedDigestMatchesSource(t *testing.T) {
 	corpusSHA := consts["PiExtensionSHA256"]
 	corpusRev := consts["PiExtensionRevision"]
 	require.NotEmpty(t, corpusRev, "PiExtensionRevision must be defined in %s", corpusFile)
-	require.Equal(t, wantSHA, corpusSHA, "agent/pi/extensions/session.ts digest must equal corpus.PiExtensionSHA256")
+	require.Equal(t, wantSHA, corpusSHA, "the packaged Pi extension digest must equal corpus.PiExtensionSHA256")
 
-	driverPath := filepath.Join(root, "replay", "drivers", "pi", "javascript", "extension.mjs")
+	driverPath := filepath.Join(driverDir, "extension.mjs")
 	driverText, err := os.ReadFile(driverPath)
 	require.NoError(t, err)
 	require.Equal(t, corpusSHA, extractMatch(t, driverText, `extensionSHA256:\s*'([0-9a-f]{64})'`, driverPath))
 	require.Equal(t, corpusRev, extractMatch(t, driverText, `extensionRevision:\s*'([0-9a-f]{40})'`, driverPath))
 
-	noticePath := filepath.Join(root, "replay", "drivers", "pi", "javascript", "NOTICE")
+	noticePath := filepath.Join(driverDir, "NOTICE")
 	noticeText, err := os.ReadFile(noticePath)
 	require.NoError(t, err)
 	require.Equal(t, corpusSHA, extractMatch(t, noticeText, `(?m)^SHA-256:\s*([0-9a-f]{64})$`, noticePath))

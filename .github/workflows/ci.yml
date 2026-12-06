@@ -57,12 +57,14 @@ jobs:
         run: mise run --skip-tools lint
       - name: Validate harness references
         run: mise run --skip-tools validate-harness
-      - name: Set up Node for the SDK TypeSpec contract
+      - name: Set up Node for the SDK contract and Pi extension checks
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
       - name: Compile the SDK contract and check event examples
         run: npm exec --yes --package=@typespec/compiler@1.17.0 -- sh -c 'node scripts/check-event-examples.mjs "$(command -v tsp)"'
+      - name: Check Pi extension version boundary
+        run: mise run --skip-tools sdk:test:pi-extension-version
       - name: Verify source quality
         run: mise run --skip-tools quality
       - name: Build Go packages

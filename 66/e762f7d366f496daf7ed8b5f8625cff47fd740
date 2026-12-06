@@ -1,0 +1,27 @@
+agent/codex/event_parity_test.go
+  s_825ea169a00efe::t_f67eee01af6ab2 36,52,98,110,193-198,200-204,235,243,249-250,252-263,536,539-543,546,549-552,577,579-584,604-673
+  s_825ea169a00efe::t_71f694d7a3e6ea 674
+agent/codex/events.go
+  s_825ea169a00efe::t_f67eee01af6ab2 61,85,103,582
+agent/codex/interactions_test.go
+  s_825ea169a00efe::t_f67eee01af6ab2 5,336,338-341,408-412
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "66e762f7d366f496daf7ed8b5f8625cff47fd740",
+  "prompts": {},
+  "sessions": {
+    "s_825ea169a00efe": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24c5e-6174-7272-80ce-f969e26d5d5f",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_f67eee01af6ab2": 17
+  }
+}

@@ -38,6 +38,8 @@ const (
 	coordinateInvalid
 )
 
+var errNonTextToolResult = errors.New("claude tool result contains a non-text block")
+
 func (s *session) convertReceived(received claude.Received) ([]agent.Event, error) {
 	switch received.Kind {
 	case claude.ReceivedNative:
@@ -686,6 +688,39 @@ func (s *session) userEvent(received claude.Received) ([]agent.Event, error) {
 		}
 	}
 	if hasText && hasToolResult {
+		for index, block := range message.Content.Blocks {
+			switch block.Type {
+			case "text":
+				if !validUserTextBlock(block.Text) {
+					return s.gap(
+						received,
+						"user_text_block_missing",
+						"Claude user text block cannot be decoded",
+						map[string]any{"blockIndex": index},
+					)
+				}
+			case "tool_result":
+				if block.ToolResult == nil {
+					return s.gap(
+						received,
+						"tool_result_block_missing",
+						"Claude tool_result block cannot be decoded",
+						map[string]any{"blockIndex": index},
+					)
+				}
+				if block.ToolResult.ToolUseID == "" {
+					return s.gap(
+						received,
+						"tool_result_identity_missing",
+						"Claude tool_result block has no tool-use identity",
+						map[string]any{"blockIndex": index},
+					)
+				}
+				if _, _, err := toolResultContent(block.ToolResult.Content); err != nil && !errors.Is(err, errNonTextToolResult) {
+					return s.toolResultContentGap(received, block.ToolResult.ToolUseID)
+				}
+			}
+		}
 		return s.unsupportedNativeEvent(
 			received,
 			received.Event.Type,
@@ -727,7 +762,7 @@ func (s *session) userEvent(received claude.Received) ([]agent.Event, error) {
 	for index, block := range message.Content.Blocks {
 		switch block.Type {
 		case "text":
-			if block.Text == nil {
+			if !validUserTextBlock(block.Text) {
 				if err := appendGap(
 					"user_text_block_missing",
 					"Claude user text block cannot be decoded",
@@ -790,6 +825,21 @@ func (s *session) userEvent(received claude.Received) ([]agent.Event, error) {
 		)
 	}
 	return events, nil
+}
+
+func validUserTextBlock(block *claude.TextBlock) bool {
+	if block == nil {
+		return false
+	}
+	if len(block.Raw) == 0 {
+		return true
+	}
+	var fields map[string]json.RawMessage
+	if json.Unmarshal(block.Raw, &fields) != nil {
+		return false
+	}
+	_, ok := visibleString(fields["text"])
+	return ok
 }
 
 func (s *session) userMessageEvent(
@@ -916,9 +966,7 @@ func (s *session) toolResultEvent(
 	}
 	content, provided, err := toolResultContent(block.Content)
 	if err != nil {
-		var protocolErr *agent.Error
-		if errors.As(err, &protocolErr) &&
-			protocolErr.Reason == ErrorReasonToolResultContentUnsupported {
+		if errors.Is(err, errNonTextToolResult) {
 			return s.unsupportedNativeEvent(
 				received,
 				received.Event.Type,
@@ -926,12 +974,7 @@ func (s *session) toolResultEvent(
 				map[string]any{"toolUseId": block.ToolUseID},
 			)
 		}
-		return s.gap(
-			received,
-			"tool_result_content_unsupported",
-			"Claude tool result content cannot be represented as unified content",
-			map[string]any{"toolUseId": block.ToolUseID},
-		)
+		return s.toolResultContentGap(received, block.ToolUseID)
 	}
 	var rawOutput any
 	rawOutputPresent := false
@@ -1002,6 +1045,15 @@ func (s *session) toolResultEvent(
 	}
 	s.forgetToolCall(block.ToolUseID)
 	return []agent.Event{event}, nil
+}
+
+func (s *session) toolResultContentGap(received claude.Received, toolUseID string) ([]agent.Event, error) {
+	return s.gap(
+		received,
+		"tool_result_content_unsupported",
+		"Claude tool result content cannot be represented as unified content",
+		map[string]any{"toolUseId": toolUseID},
+	)
 }
 
 func (s *session) stateEvent(received claude.Received) ([]agent.Event, error) {
@@ -1625,10 +1677,13 @@ func nonNegativeIndex(number json.Number) (int, bool) {
 func toolResultContent(
 	raw json.RawMessage,
 ) ([]agent.ContentBlock, bool, error) {
-	if len(raw) == 0 || bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
+	trimmed := bytes.TrimSpace(raw)
+	if len(raw) == 0 || bytes.Equal(trimmed, []byte("null")) {
 		return nil, false, nil
 	}
-	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 {
+		return nil, false, claudeProtocolError(ErrorReasonToolResultContentUnsupported)
+	}
 	switch trimmed[0] {
 	case '"':
 		var text string
@@ -1644,9 +1699,15 @@ func toolResultContent(
 			return nil, false, err
 		}
 		content := make([]agent.ContentBlock, 0, len(blocks))
+		hasNonText := false
 		for _, block := range blocks {
-			if rawString(block, "type") != "text" {
+			kind := rawString(block, "type")
+			if kind == "" {
 				return nil, false, claudeProtocolError(ErrorReasonToolResultContentUnsupported)
+			}
+			if kind != "text" {
+				hasNonText = true
+				continue
 			}
 			var text *string
 			if json.Unmarshal(block["text"], &text) != nil || text == nil {
@@ -1655,6 +1716,14 @@ func toolResultContent(
 			content = append(content, agent.ContentBlock{
 				Text: &agent.ContentBlockText{Text: *text},
 			})
+		}
+		if hasNonText {
+			return nil, false, adapterError(
+				agent.ErrorUnavailable,
+				ErrorReasonToolResultContentUnsupported,
+				"Claude protocol identity is inconsistent",
+				errNonTextToolResult,
+			)
 		}
 		return content, true, nil
 	default:

@@ -7,11 +7,12 @@ import (
 
 // BashResult is Pi's final result for a user shell command.
 type BashResult struct {
-	Output         string  `json:"output"`
-	ExitCode       *int    `json:"exitCode,omitempty"` // Pi may omit this when the process is killed.
-	Canceled       bool    `json:"cancelled"`          //nolint:misspell // Pi wire field.
-	Truncated      bool    `json:"truncated"`
-	FullOutputPath *string `json:"fullOutputPath,omitempty"` // Path on the Pi host when Pi saves the full output.
+	Output          string  `json:"output"`
+	ExitCode        *int    `json:"exitCode,omitempty"` // Pi may omit this when the process is killed.
+	Canceled        bool    `json:"cancelled"`          //nolint:misspell // Pi wire field.
+	Truncated       bool    `json:"truncated"`
+	FullOutputPath  *string `json:"fullOutputPath,omitempty"` // Path on the Pi host when Pi saves the full output.
+	FullOutputError *string `json:"fullOutputError,omitempty"`
 }
 
 // Bash asks the Pi process to execute a user shell command in the session workspace.
@@ -23,11 +24,12 @@ func (s *Session) Bash(ctx context.Context, command string, excludeFromContext *
 		fields["excludeFromContext"] = *excludeFromContext
 	}
 	var data struct {
-		Output         *string `json:"output"`
-		ExitCode       *int    `json:"exitCode"`
-		Canceled       *bool   `json:"cancelled"` //nolint:misspell // Pi wire field.
-		Truncated      *bool   `json:"truncated"`
-		FullOutputPath *string `json:"fullOutputPath"`
+		Output          *string `json:"output"`
+		ExitCode        *int    `json:"exitCode"`
+		Canceled        *bool   `json:"cancelled"` //nolint:misspell // Pi wire field.
+		Truncated       *bool   `json:"truncated"`
+		FullOutputPath  *string `json:"fullOutputPath"`
+		FullOutputError *string `json:"fullOutputError"`
 	}
 	if _, err := s.readData(ctx, "bash", fields, &data); err != nil {
 		return BashResult{}, err
@@ -37,7 +39,7 @@ func (s *Session) Bash(ctx context.Context, command string, excludeFromContext *
 	}
 	return BashResult{
 		Output: *data.Output, ExitCode: data.ExitCode, Canceled: *data.Canceled,
-		Truncated: *data.Truncated, FullOutputPath: data.FullOutputPath,
+		Truncated: *data.Truncated, FullOutputPath: data.FullOutputPath, FullOutputError: data.FullOutputError,
 	}, nil
 }
 

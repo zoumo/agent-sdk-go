@@ -2,6 +2,7 @@ package agentcodex_test
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"sync"
@@ -332,13 +333,12 @@ func TestChildInteractionsRetainOriginalAuthority(t *testing.T) {
 			require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
 
 			child := nextEvent(t, ctx, stream)
-			require.Equal(t, agent.EventSessionError, child.Type())
-			assert.Equal(
-				t,
-				"child_thread_notification_unsupported",
-				sessionErrorReason(t, child),
-			)
+			require.Equal(t, agent.EventSessionUnsupportedNativeEvent, child.Type())
 			assert.Equal(t, "child-a", eventCodexMeta(t, child)["sourceThreadId"])
+			assert.Equal(t, agent.UnsupportedNativeEventPayload{
+				AgentType: "codex",
+				Raw:       json.RawMessage(`{"method":"thread/started","params":{"thread":{"id":"child-a","parentThreadId":"root-a"}}}`),
+			}, child.Payload)
 
 			require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
 			requestEvent := nextEvent(t, ctx, stream)
@@ -405,12 +405,11 @@ func TestChildBlockingInteractionSurvivesRootSettlement(t *testing.T) {
 			require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
 
 			child := nextEvent(t, ctx, stream)
-			require.Equal(t, agent.EventSessionError, child.Type())
-			assert.Equal(
-				t,
-				"child_thread_notification_unsupported",
-				sessionErrorReason(t, child),
-			)
+			require.Equal(t, agent.EventSessionUnsupportedNativeEvent, child.Type())
+			assert.Equal(t, agent.UnsupportedNativeEventPayload{
+				AgentType: "codex",
+				Raw:       json.RawMessage(`{"method":"thread/started","params":{"thread":{"id":"child-a","parentThreadId":"root-a"}}}`),
+			}, child.Payload)
 
 			require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
 			requested := nextInteractionRequested(t, ctx, stream)

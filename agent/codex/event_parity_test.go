@@ -22,6 +22,8 @@ import (
 func TestSessionConvertsCodexEventSurfaceInNativeOrder(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
+	const summaryPart = `{"method":"item/reasoning/summaryPartAdded","params":{"threadId":"root-a","turnId":"turn-a","itemId":"reason","summaryIndex":0}}`
+	const threadSettings = `{"method":"thread/settings/updated","params":{"threadId":"root-a","threadSettings":{"cwd":"/synthetic","approvalPolicy":"on-request","approvalsReviewer":"user","sandboxPolicy":{"type":"readOnly"},"model":"synthetic-model","modelProvider":"mock","collaborationMode":{"mode":"default","settings":{"model":"synthetic-model"}}}}}`
 	frames := append([]string(nil), mockCodexInit...)
 	frames = append(frames,
 		`>{"id":92,"method":"thread/start","params":{"cwd":"/synthetic"}}`,
@@ -33,7 +35,7 @@ func TestSessionConvertsCodexEventSurfaceInNativeOrder(t *testing.T) {
 		`<{"method":"item/agentMessage/delta","params":{"threadId":"root-a","turnId":"turn-a","itemId":"agent","delta":"answer"}}`,
 		`<{"method":"item/reasoning/summaryTextDelta","params":{"threadId":"root-a","turnId":"turn-a","itemId":"reason","delta":"summary"}}`,
 		`<{"method":"item/reasoning/textDelta","params":{"threadId":"root-a","turnId":"turn-a","itemId":"reason","delta":"raw"}}`,
-		`<{"method":"item/reasoning/summaryPartAdded","params":{"threadId":"root-a","turnId":"turn-a","itemId":"reason"}}`,
+		`<`+summaryPart,
 		`<{"method":"item/plan/delta","params":{"threadId":"root-a","turnId":"turn-a","itemId":"plan","delta":"step"}}`,
 		`<{"method":"item/commandExecution/outputDelta","params":{"threadId":"root-a","turnId":"turn-a","itemId":"cmd","delta":"out"}}`,
 		`<{"method":"item/fileChange/outputDelta","params":{"threadId":"root-a","turnId":"turn-a","itemId":"file","delta":"patch"}}`,
@@ -48,8 +50,9 @@ func TestSessionConvertsCodexEventSurfaceInNativeOrder(t *testing.T) {
 		`<{"method":"turn/plan/updated","params":{"threadId":"root-a","turnId":"turn-a","explanation":"working","plan":[{"step":"inspect","status":"completed"},{"step":"change","status":"inProgress"}]}}`,
 		`<{"method":"thread/name/updated","params":{"threadId":"root-a","threadName":"Synthetic title"}}`,
 		`<{"method":"thread/tokenUsage/updated","params":{"threadId":"root-a","turnId":"turn-a","tokenUsage":{"total":{"totalTokens":99},"last":{"totalTokens":15},"modelContextWindow":0}}}`,
-		`<{"method":"thread/settings/updated","params":{"threadId":"root-a","threadSettings":{"cwd":"/synthetic","approvalPolicy":"on-request","approvalsReviewer":"user","sandboxPolicy":{"type":"readOnly"},"model":"synthetic-model","modelProvider":"mock","collaborationMode":{"mode":"default","settings":{"model":"synthetic-model"}}}}}`,
+		`<`+threadSettings,
 		`<{"method":"thread/archived","params":{"threadId":"root-a"}}`,
+		`<{"method":"thread/unarchived","params":{"threadId":"root-a"}}`,
 		`<{"method":"item/started","params":{"threadId":"root-a","turnId":"turn-a","startedAtMs":1700000100800,"item":{"type":"futureTool","id":"future","payload":7}}}`,
 		`<{"method":"future/notification","params":{"threadId":"root-a"}}`,
 		`<{"method":"item/completed","params":{"threadId":"root-a","turnId":"turn-a","completedAtMs":1700000100900,"item":{"type":"userMessage","id":"image-input","content":[{"type":"text","text":"partial"},{"type":"image","url":"https://example.test/image"}]}}}`,
@@ -95,7 +98,7 @@ func TestSessionConvertsCodexEventSurfaceInNativeOrder(t *testing.T) {
 		agent.EventAgentMessageChunk,
 		agent.EventAgentThinkingChunk,
 		agent.EventAgentThinkingChunk,
-		agent.EventSessionError,
+		agent.EventSessionUnsupportedNativeEvent,
 		agent.EventAgentToolCallChunk,
 		agent.EventAgentToolCallChunk,
 		agent.EventAgentToolCall,
@@ -106,8 +109,9 @@ func TestSessionConvertsCodexEventSurfaceInNativeOrder(t *testing.T) {
 		agent.EventAgentMessage,
 		agent.EventSessionInfoUpdate,
 		agent.EventSessionUsageUpdate,
-		agent.EventSessionError,
-		agent.EventSessionError,
+		agent.EventSessionUnsupportedNativeEvent,
+		agent.EventSessionUnsupportedNativeEvent,
+		agent.EventSessionUnsupportedNativeEvent,
 		agent.EventSessionUnsupportedNativeEvent,
 		agent.EventSessionUnsupportedNativeEvent,
 		agent.EventSessionUnsupportedNativeEvent,
@@ -190,40 +194,62 @@ func TestSessionConvertsCodexEventSurfaceInNativeOrder(t *testing.T) {
 	assert.Equal(t, agent.InfoUpdatePayload{Title: new("Synthetic title")}, events[14].Payload)
 	assert.Equal(t, agent.UsageUpdatePayload{Used: 15, Size: 0}, events[15].Payload)
 
-	assert.Equal(t, "reasoning_part_boundary_unsupported", sessionErrorReason(t, events[5]))
-	assert.Equal(t, "config_options_unsupported", sessionErrorReason(t, events[16]))
-	assert.Equal(t, "archive_state_unsupported", sessionErrorReason(t, events[17]))
+	assert.Equal(t, agent.UnsupportedNativeEventPayload{
+		AgentType: "codex",
+		Raw:       json.RawMessage(summaryPart),
+	}, events[5].Payload)
+	assert.Equal(t, agent.UnsupportedNativeEventPayload{
+		AgentType: "codex",
+		Raw:       json.RawMessage(threadSettings),
+	}, events[16].Payload)
+	assert.Equal(t, agent.UnsupportedNativeEventPayload{
+		AgentType: "codex",
+		Raw:       json.RawMessage(`{"method":"thread/archived","params":{"threadId":"root-a"}}`),
+	}, events[17].Payload)
+	assert.Equal(t, agent.UnsupportedNativeEventPayload{
+		AgentType: "codex",
+		Raw:       json.RawMessage(`{"method":"thread/unarchived","params":{"threadId":"root-a"}}`),
+	}, events[18].Payload)
 	assert.Equal(t, agent.UnsupportedNativeEventPayload{
 		AgentType: "codex",
 		Raw:       json.RawMessage(`{"method":"item/started","params":{"threadId":"root-a","turnId":"turn-a","startedAtMs":1700000100800,"item":{"type":"futureTool","id":"future","payload":7}}}`),
-	}, events[18].Payload)
-	assert.Equal(t, "future", events[18].ItemID)
+	}, events[19].Payload)
+	assert.Equal(t, "future", events[19].ItemID)
 	assert.Equal(t, agent.UnsupportedNativeEventPayload{
 		AgentType: "codex",
 		Raw:       json.RawMessage(`{"method":"future/notification","params":{"threadId":"root-a"}}`),
-	}, events[19].Payload)
+	}, events[20].Payload)
 	assert.Equal(t, agent.UnsupportedNativeEventPayload{
 		AgentType: "codex",
 		Raw:       json.RawMessage(`{"method":"item/completed","params":{"threadId":"root-a","turnId":"turn-a","completedAtMs":1700000100900,"item":{"type":"userMessage","id":"image-input","content":[{"type":"text","text":"partial"},{"type":"image","url":"https://example.test/image"}]}}}`),
-	}, events[20].Payload)
-	assert.NotContains(t, eventCodexMeta(t, events[20]), "raw")
-	assert.Equal(t, "image-input", events[20].ItemID)
-	assert.Equal(t, "native_error", sessionErrorReason(t, events[21]))
+	}, events[21].Payload)
+	assert.NotContains(t, eventCodexMeta(t, events[21]), "raw")
+	assert.Equal(t, "image-input", events[21].ItemID)
+	assert.Equal(t, "native_error", sessionErrorReason(t, events[22]))
 
 	idle := agent.StateIdle
 	assert.Equal(t, agent.StateUpdatePayload{
 		PreviousState: agent.StateRunning,
 		State:         &idle,
 		StopReason:    "completed",
-	}, events[22].Payload)
-	assert.Contains(t, rawCodexEvent(t, events[22]), `"rootTurnId":"root-turn"`)
+	}, events[23].Payload)
+	assert.Contains(t, rawCodexEvent(t, events[23]), `"rootTurnId":"root-turn"`)
 	assert.Contains(t, rawCodexEvent(t, events[13]), `"big":9007199254740993`)
 	assert.Equal(t, true, eventCodexMeta(t, events[15])["modelContextWindowAbsent"])
 
 	require.NoError(t, session.Close(ctx))
 	require.NoError(t, session.Err())
 	assertPublishedCodexEvents(t, ctx, reader, wantTypes)
-	require.Len(t, recorder.Ended(), 7) // Four operation spans and three diagnostic spans.
+	require.Len(t, recorder.Ended(), 11)
+	wantDiagnostics := []struct{ method, nativeType, subtype string }{
+		{"item/reasoning/summaryPartAdded", "item/reasoning/summaryPartAdded", ""},
+		{"thread/settings/updated", "thread/settings/updated", ""},
+		{"thread/archived", "thread/archived", ""},
+		{"thread/unarchived", "thread/unarchived", ""},
+		{"item/started", "futureTool", ""},
+		{"future/notification", "future/notification", ""},
+		{"item/completed", "userMessage", "image"},
+	}
 	var diagnosticAttrs [][]attribute.KeyValue
 	for _, span := range recorder.Ended() {
 		if span.Name() == "agent.unsupported_native_event" {
@@ -231,21 +257,47 @@ func TestSessionConvertsCodexEventSurfaceInNativeOrder(t *testing.T) {
 			diagnosticAttrs = append(diagnosticAttrs, span.Attributes())
 		}
 	}
-	require.Len(t, diagnosticAttrs, 3)
-	for _, attrs := range diagnosticAttrs {
-		assert.Contains(t, attrs, attribute.String("provider", "codex"))
-		assert.Contains(t, attrs, attribute.String("session.id", session.ID()))
+	require.Len(t, diagnosticAttrs, len(wantDiagnostics))
+	for index, diagnostic := range wantDiagnostics {
+		wantAttrs := []attribute.KeyValue{
+			attribute.String("provider", "codex"),
+			attribute.String("session.id", session.ID()),
+			attribute.String("native.method", diagnostic.method),
+			attribute.String("native.type", diagnostic.nativeType),
+		}
+		if diagnostic.subtype != "" {
+			wantAttrs = append(wantAttrs, attribute.String("native.subtype", diagnostic.subtype))
+		}
+		assert.ElementsMatch(t, wantAttrs, diagnosticAttrs[index])
 	}
-	assert.Len(t, diagnosticAttrs[0], 4)
-	assert.Contains(t, diagnosticAttrs[0], attribute.String("native.method", "item/started"))
-	assert.Contains(t, diagnosticAttrs[0], attribute.String("native.type", "futureTool"))
-	assert.Len(t, diagnosticAttrs[1], 4)
-	assert.Contains(t, diagnosticAttrs[1], attribute.String("native.method", "future/notification"))
-	assert.Contains(t, diagnosticAttrs[1], attribute.String("native.type", "future/notification"))
-	assert.Len(t, diagnosticAttrs[2], 5)
-	assert.Contains(t, diagnosticAttrs[2], attribute.String("native.method", "item/completed"))
-	assert.Contains(t, diagnosticAttrs[2], attribute.String("native.type", "userMessage"))
-	assert.Contains(t, diagnosticAttrs[2], attribute.String("native.subtype", "image"))
+}
+
+func TestThreadNameNotificationWithoutTitleRemainsUnsupported(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	const raw = `{"method":"thread/name/updated","params":{"threadId":"root-a","threadName":null}}`
+	frames := append([]string(nil), mockCodexInit...)
+	frames = append(frames,
+		`>{"id":92,"method":"thread/start","params":{"cwd":"/synthetic"}}`,
+		`<{"id":92,"result":`+codexThreadStartResult("root-a")+`}`,
+		`<`+raw,
+		`>{"id":93,"method":"thread/unsubscribe","params":{"threadId":"root-a"}}`,
+		`<{"id":93,"result":{"status":"unsubscribed"}}`,
+	)
+	peerSession := prepareCodexPeer(t, frames...)
+	provider := newTestProvider(t, peerSession)
+	t.Cleanup(func() { assert.NoError(t, provider.Stop(context.Background())) })
+	_, err := provider.Start(ctx)
+	require.NoError(t, err)
+	session, err := provider.Open(ctx, agent.OpenOptions{Cwd: "/synthetic"})
+	require.NoError(t, err)
+	closeSessionOnCleanup(t, session)
+	stream, err := session.Events()
+	require.NoError(t, err)
+
+	event := nextEvent(t, ctx, stream)
+	assert.Equal(t, agent.EventSessionUnsupportedNativeEvent, event.Type())
+	assert.Equal(t, agent.UnsupportedNativeEventPayload{AgentType: "codex", Raw: json.RawMessage(raw)}, event.Payload)
 }
 
 func assertPublishedCodexEvents(t *testing.T, ctx context.Context, reader *sdkmetric.ManualReader, wantTypes []agent.EventType) {
@@ -518,15 +570,20 @@ func TestSessionPreservesChildEvidenceAndLineage(t *testing.T) {
 	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
 
 	threadStarted := nextEvent(t, ctx, stream)
-	assert.Equal(t, agent.EventSessionError, threadStarted.Type())
-	assert.Equal(t, "child_thread_notification_unsupported", sessionErrorReason(t, threadStarted))
+	assert.Equal(t, agent.EventSessionUnsupportedNativeEvent, threadStarted.Type())
+	assert.Equal(t, agent.UnsupportedNativeEventPayload{
+		AgentType: "codex",
+		Raw:       json.RawMessage(`{"method":"thread/started","params":{"thread":{"id":"child-a","parentThreadId":"root-a","future":{"big":9007199254740993}}}}`),
+	}, threadStarted.Payload)
 	assert.Equal(t, "root-a", threadStarted.SessionID)
 	assert.Equal(t, "child-a", eventCodexMeta(t, threadStarted)["sourceThreadId"])
-	assert.Contains(t, rawCodexEvent(t, threadStarted), `"parentThreadId":"root-a"`)
 
 	childTurnStarted := nextEvent(t, ctx, stream)
-	assert.Equal(t, agent.EventSessionError, childTurnStarted.Type())
-	assert.Equal(t, "child_thread_notification_unsupported", sessionErrorReason(t, childTurnStarted))
+	assert.Equal(t, agent.EventSessionUnsupportedNativeEvent, childTurnStarted.Type())
+	assert.Equal(t, agent.UnsupportedNativeEventPayload{
+		AgentType: "codex",
+		Raw:       json.RawMessage(`{"method":"turn/started","params":{"threadId":"child-a","turn":{"id":"child-turn","items":[],"status":"inProgress","startedAt":1700000101}}}`),
+	}, childTurnStarted.Payload)
 	assert.Equal(t, "child-a", eventCodexMeta(t, childTurnStarted)["sourceThreadId"])
 	assert.Equal(t, "root-a", eventCodexMeta(t, childTurnStarted)["parentThreadId"])
 
@@ -553,8 +610,11 @@ func TestSessionPreservesChildEvidenceAndLineage(t *testing.T) {
 	}, message.Payload)
 
 	childTurnCompleted := nextEvent(t, ctx, stream)
-	assert.Equal(t, agent.EventSessionError, childTurnCompleted.Type())
-	assert.Equal(t, "child_thread_notification_unsupported", sessionErrorReason(t, childTurnCompleted))
+	assert.Equal(t, agent.EventSessionUnsupportedNativeEvent, childTurnCompleted.Type())
+	assert.Equal(t, agent.UnsupportedNativeEventPayload{
+		AgentType: "codex",
+		Raw:       json.RawMessage(`{"method":"turn/completed","params":{"threadId":"child-a","turn":{"id":"child-turn","items":[],"status":"completed","startedAt":1700000101,"completedAt":1700000102}}}`),
+	}, childTurnCompleted.Payload)
 	assert.Equal(t, "root-a", childTurnCompleted.SessionID)
 
 	collaboration := payloadOf[agent.ToolResultPayload](t, nextEvent(t, ctx, stream))

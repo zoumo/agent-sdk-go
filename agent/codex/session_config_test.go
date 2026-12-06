@@ -564,11 +564,12 @@ func TestSetConfigRepeatsIdenticalRequests(t *testing.T) {
 func TestSettingsNotificationRemainsUnsupportedWithoutSyntheticSnapshot(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
+	const raw = `{"method":"thread/settings/updated","params":{"threadId":"root-a","threadSettings":{"cwd":"/synthetic","approvalPolicy":"never","approvalsReviewer":"user","sandboxPolicy":{"type":"readOnly"},"model":"observed/model","modelProvider":"synthetic","collaborationMode":{"mode":"default","settings":{"model":"observed/model"}},"effort":"high"}}}`
 	frames := append([]string(nil), mockCodexInit...)
 	frames = append(frames,
 		`>{"id":92,"method":"thread/start","params":{"cwd":"/synthetic"}}`,
 		`<{"id":92,"result":`+codexThreadStartResult("root-a")+`}`,
-		`<{"method":"thread/settings/updated","params":{"threadId":"root-a","threadSettings":{"cwd":"/synthetic","approvalPolicy":"never","approvalsReviewer":"user","sandboxPolicy":{"type":"readOnly"},"model":"observed/model","modelProvider":"synthetic","collaborationMode":{"mode":"default","settings":{"model":"observed/model"}},"effort":"high"}}}`,
+		`<`+raw,
 		`>{"id":93,"method":"thread/unsubscribe","params":{"threadId":"root-a"}}`,
 		`<{"id":93,"result":{"status":"unsubscribed"}}`,
 	)
@@ -585,8 +586,6 @@ func TestSettingsNotificationRemainsUnsupportedWithoutSyntheticSnapshot(t *testi
 
 	event, err := stream.Next(ctx)
 	require.NoError(t, err)
-	assert.Equal(t, agent.EventSessionError, event.Type())
-	payload, ok := event.Payload.(agent.SessionErrorPayload)
-	require.True(t, ok)
-	assert.Equal(t, "config_options_unsupported", payload.Reason)
+	assert.Equal(t, agent.EventSessionUnsupportedNativeEvent, event.Type())
+	assert.Equal(t, agent.UnsupportedNativeEventPayload{AgentType: "codex", Raw: json.RawMessage(raw)}, event.Payload)
 }

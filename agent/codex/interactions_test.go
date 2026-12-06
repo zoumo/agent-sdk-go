@@ -332,12 +332,8 @@ func TestChildInteractionsRetainOriginalAuthority(t *testing.T) {
 			require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
 
 			child := nextEvent(t, ctx, stream)
-			require.Equal(t, agent.EventSessionError, child.Type())
-			assert.Equal(
-				t,
-				"child_thread_notification_unsupported",
-				sessionErrorReason(t, child),
-			)
+			require.Equal(t, agent.EventSessionUnsupportedNativeEvent, child.Type())
+			assert.Equal(t, "codex", payloadOf[agent.UnsupportedNativeEventPayload](t, child).AgentType)
 			assert.Equal(t, "child-a", eventCodexMeta(t, child)["sourceThreadId"])
 
 			require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
@@ -405,12 +401,8 @@ func TestChildBlockingInteractionSurvivesRootSettlement(t *testing.T) {
 			require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
 
 			child := nextEvent(t, ctx, stream)
-			require.Equal(t, agent.EventSessionError, child.Type())
-			assert.Equal(
-				t,
-				"child_thread_notification_unsupported",
-				sessionErrorReason(t, child),
-			)
+			require.Equal(t, agent.EventSessionUnsupportedNativeEvent, child.Type())
+			assert.Equal(t, "codex", payloadOf[agent.UnsupportedNativeEventPayload](t, child).AgentType)
 
 			require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
 			requested := nextInteractionRequested(t, ctx, stream)

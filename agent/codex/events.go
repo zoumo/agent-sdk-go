@@ -58,11 +58,7 @@ func (s *session) convertEvent(received codex.Received) ([]agent.Event, error) {
 		case "serverRequest/resolved":
 			return s.resolveInteraction(received)
 		default:
-			return s.notificationGap(
-				received,
-				"child_thread_notification_unsupported",
-				"Codex child-thread notification has no unified session-level payload",
-			)
+			return s.unsupportedNativeEvent(received, "", event.Method, "")
 		}
 	}
 	if mainTurnScopedNotification(event.Method) &&
@@ -85,12 +81,6 @@ func (s *session) convertEvent(received codex.Received) ([]agent.Event, error) {
 		return s.agentMessageDelta(received)
 	case "item/reasoning/summaryTextDelta", "item/reasoning/textDelta":
 		return s.reasoningDelta(received)
-	case "item/reasoning/summaryPartAdded":
-		return s.notificationGap(
-			received,
-			"reasoning_part_boundary_unsupported",
-			"Codex reasoning part boundaries have no unified payload",
-		)
 	case "item/commandExecution/outputDelta", "item/fileChange/outputDelta":
 		return s.toolOutputDelta(received)
 	case "item/started":
@@ -101,18 +91,6 @@ func (s *session) convertEvent(received codex.Received) ([]agent.Event, error) {
 		return s.threadNameUpdated(received)
 	case "thread/tokenUsage/updated":
 		return s.tokenUsageUpdated(received)
-	case "thread/settings/updated":
-		return s.notificationGap(
-			received,
-			"config_options_unsupported",
-			"Codex settings expose current values but no selectable option catalog",
-		)
-	case "thread/archived", "thread/unarchived":
-		return s.notificationGap(
-			received,
-			"archive_state_unsupported",
-			"Codex archive notifications have no unified payload",
-		)
 	case "serverRequest/resolved":
 		return s.resolveInteraction(received)
 	case "error":
@@ -591,11 +569,7 @@ func (s *session) threadNameUpdated(received codex.Received) ([]agent.Event, err
 		return nil, invalidNativeEvent(received.Event.Method)
 	}
 	if data.ThreadName == nil || *data.ThreadName == "" {
-		return s.notificationGap(
-			received,
-			"thread_name_unrepresentable",
-			"Codex thread name update has no nonempty title",
-		)
+		return s.unsupportedNativeEvent(received, "", received.Event.Method, "")
 	}
 	title := *data.ThreadName
 	event, err := s.newEvent(

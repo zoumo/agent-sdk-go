@@ -1,0 +1,24 @@
+agent/claude/events.go
+  s_2a58715054ea78::t_83dae467dd3c70 689,691-692,919-928
+agent/claude/session_internal_test.go
+  s_2a58715054ea78::t_1d4bb0b4546881 244,259,268,270,272-273,276-277,282-383
+  s_2a58715054ea78::t_aa16ca1a433f71 384
+agent/claude/event_parity_integration_test.go
+  s_2a58715054ea78::t_551c70f7e5edd8 511-515,524,545-552,555-556
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3b8bb984e092341303031224977d385e58223b1d",
+  "prompts": {},
+  "sessions": {
+    "s_2a58715054ea78": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24c87-8d50-7850-8bdb-a65667f0aee0",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

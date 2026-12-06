@@ -41,7 +41,8 @@ mise run replay:bundle
 replay/drivers/codex/rust/install.sh /tmp/replay-rust-build /tmp/replay-rust-install
 ```
 
-Pi driver 的 `prepack` 从 SDK embed 所用的源码复制扩展。用以下命令单独打包 Pi driver。
+Pi driver 的 `prepack` 只补充许可证；扩展使用目录内冻结的录制来源，与 Go SDK
+运行时扩展分开维护。用以下命令单独打包 Pi driver。
 
 ```sh
 npm pack ./replay/drivers/pi/javascript --offline --pack-destination /absolute/output

@@ -686,10 +686,10 @@ func (s *session) userEvent(received claude.Received) ([]agent.Event, error) {
 		}
 	}
 	if hasText && hasToolResult {
-		return s.gap(
+		return s.unsupportedNativeEvent(
 			received,
-			"user_message_mixed_content_unsupported",
-			"Claude user message mixes text and tool_result blocks",
+			received.Event.Type,
+			"mixed_content",
 			map[string]any{"blockCount": len(message.Content.Blocks)},
 		)
 	}
@@ -916,6 +916,16 @@ func (s *session) toolResultEvent(
 	}
 	content, provided, err := toolResultContent(block.Content)
 	if err != nil {
+		var protocolErr *agent.Error
+		if errors.As(err, &protocolErr) &&
+			protocolErr.Reason == ErrorReasonToolResultContentUnsupported {
+			return s.unsupportedNativeEvent(
+				received,
+				received.Event.Type,
+				"tool_result",
+				map[string]any{"toolUseId": block.ToolUseID},
+			)
+		}
 		return s.gap(
 			received,
 			"tool_result_content_unsupported",

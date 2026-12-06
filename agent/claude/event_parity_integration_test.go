@@ -508,6 +508,11 @@ func TestClaudeMixedUserContentIsUnsupported(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	cwd := t.TempDir()
+	mixedFrame := `{"type":"user","session_id":"native-user-order","uuid":"mixed-frame",` +
+		`"message":{"id":"mixed-message","role":"user","content":[` +
+		`{"type":"text","text":"before"},` +
+		`{"type":"tool_result","tool_use_id":"tool-1","content":"a"},` +
+		`{"type":"text","text":"between"}]}}`
 	frames := append([]string(nil), mockClaudeInit...)
 	frames = append(frames,
 		`<{"type":"system","subtype":"init","session_id":"native-user-order","cwd":`+
@@ -516,11 +521,7 @@ func TestClaudeMixedUserContentIsUnsupported(t *testing.T) {
 			`"message":{"id":"response-tools","content":[`+
 			`{"type":"tool_use","id":"tool-1","name":"Read","input":{"path":"a.txt"}},`+
 			`{"type":"tool_use","id":"tool-2","name":"Read","input":{"path":"b.txt"}}]}}`,
-		`<{"type":"user","session_id":"native-user-order","uuid":"mixed-frame",`+
-			`"message":{"id":"mixed-message","role":"user","content":[`+
-			`{"type":"text","text":"before"},`+
-			`{"type":"tool_result","tool_use_id":"tool-1","content":"a"},`+
-			`{"type":"text","text":"between"}]}}`,
+		"<"+mixedFrame,
 	)
 	peerSession := prepareClaudePeer(t, "passed", frames...)
 	provider := newTestClaudeProvider(t, peerSession)
@@ -541,16 +542,18 @@ func TestClaudeMixedUserContentIsUnsupported(t *testing.T) {
 	assert.Equal(t, agent.EventAgentToolCall, toolTwo.Type())
 	assert.Equal(t, "tool-2", toolTwo.ItemID)
 
-	gap := nextEvent(t, ctx, stream)
-	assert.Equal(t, agent.EventSessionError, gap.Type())
-	assert.Empty(t, gap.ItemID)
-	assert.Equal(t, agent.SessionErrorPayload{
-		Message: "Claude user message mixes text and tool_result blocks",
-		Reason:  "user_message_mixed_content_unsupported",
-	}, gap.Payload)
-	meta := requireClaudeMeta(t, gap)
+	diagnostic := nextEvent(t, ctx, stream)
+	assert.Equal(t, agent.EventSessionUnsupportedNativeEvent, diagnostic.Type())
+	assert.Empty(t, diagnostic.ItemID)
+	payload, ok := diagnostic.Payload.(agent.UnsupportedNativeEventPayload)
+	require.True(t, ok)
+	assert.Equal(t, "claude", payload.AgentType)
+	assert.JSONEq(t, mixedFrame, string(payload.Raw))
+	meta := requireClaudeMeta(t, diagnostic)
 	assert.Equal(t, "mixed-frame", meta["uuid"])
 	assert.Equal(t, 3, meta["blockCount"])
+	assert.Equal(t, "user", meta["nativeType"])
+	assert.Equal(t, "mixed_content", meta["nativeSubtype"])
 
 	require.NoError(t, session.Close(ctx))
 	_, err = stream.Next(ctx)

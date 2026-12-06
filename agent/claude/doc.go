@@ -22,9 +22,11 @@
 // content-block deltas, tool calls and results, session state, usage, available
 // commands, native errors, permission requests, AskUserQuestion forms, and MCP elicitations. A
 // text-only user content array becomes one UserMessage content array, and a
-// tool-result-only array emits tool results. A valid user content array that
-// mixes text and tool_result emits one session.unsupported_native_event and no
-// partial events. A valid tool result containing non-text blocks also emits
+// tool-result-only array emits tool results. Although the native message type
+// permits text and tool_result in one user content array, observed Claude output
+// does not produce that mixed shape. The adapter rejects it with a
+// user_message_mixed_content_unsupported gap and emits no partial events. A
+// valid tool result containing non-text blocks emits
 // session.unsupported_native_event. Malformed user text and tool result blocks
 // emit session.error. Assistant frame UUIDs are deduplicated only within their
 // active response. Response-scoped block and UUID state is released when the

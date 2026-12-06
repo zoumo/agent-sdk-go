@@ -688,43 +688,10 @@ func (s *session) userEvent(received claude.Received) ([]agent.Event, error) {
 		}
 	}
 	if hasText && hasToolResult {
-		for index, block := range message.Content.Blocks {
-			switch block.Type {
-			case "text":
-				if !validUserTextBlock(block.Text) {
-					return s.gap(
-						received,
-						"user_text_block_missing",
-						"Claude user text block cannot be decoded",
-						map[string]any{"blockIndex": index},
-					)
-				}
-			case "tool_result":
-				if block.ToolResult == nil {
-					return s.gap(
-						received,
-						"tool_result_block_missing",
-						"Claude tool_result block cannot be decoded",
-						map[string]any{"blockIndex": index},
-					)
-				}
-				if block.ToolResult.ToolUseID == "" {
-					return s.gap(
-						received,
-						"tool_result_identity_missing",
-						"Claude tool_result block has no tool-use identity",
-						map[string]any{"blockIndex": index},
-					)
-				}
-				if _, _, err := toolResultContent(block.ToolResult.Content); err != nil && !errors.Is(err, errNonTextToolResult) {
-					return s.toolResultContentGap(received, block.ToolResult.ToolUseID)
-				}
-			}
-		}
-		return s.unsupportedNativeEvent(
+		return s.gap(
 			received,
-			received.Event.Type,
-			"mixed_content",
+			"user_message_mixed_content_unsupported",
+			"Claude user message mixes text and tool_result blocks",
 			map[string]any{"blockCount": len(message.Content.Blocks)},
 		)
 	}

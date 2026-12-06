@@ -1,0 +1,67 @@
+.github/workflows/ci.yml
+  s_618abbab2e87d9::t_3f0f6f3603d598 60,66-67
+agent/pi/core.go
+  s_618abbab2e87d9::t_fb025b6bdafd03 1,8,68
+agent/pi/extension.go
+  s_618abbab2e87d9::t_1300c4d2c70bb8 98
+agent/pi/extension_test.go
+  s_618abbab2e87d9::t_b5341c000699fc 71
+agent/pi/extensions/session.test.mjs
+  s_618abbab2e87d9::t_79b094a5a986c0 1-72
+agent/pi/extensions/session.ts
+  s_618abbab2e87d9::t_545e61db368ce4 31-43,121-122
+agent/pi/tests/e2e/inject_test.go
+  s_618abbab2e87d9::t_e3b214c30a5e1b 23,27,154
+agent/pi/tests/e2e/session_environment_test.go
+  s_618abbab2e87d9::t_bf6a96246059bd 25-26,34,62,114-118,130-165,177-178,226,239-244,246
+agent/pi/tests/e2e/session_interactions_test.go
+  s_618abbab2e87d9::t_7eeb39526348ab 24,28,46,177
+agent/pi/tests/e2e/session_mcp_test.go
+  s_618abbab2e87d9::t_68a5b18b2598fd 26,31,172
+client/pi/README.md
+  s_618abbab2e87d9::t_34f3ba861ab795 34-39
+client/pi/tests/e2e/queue_modes_test.go
+  s_618abbab2e87d9::t_3811a9cddf5512 21,25,38-42,49,154,157-214,242,244-245
+client/pi/types.go
+  s_618abbab2e87d9::t_bdba3072b37987 1
+docs/testing.md
+  s_618abbab2e87d9::t_1a37f47c7a349e 159-165
+harness/adr/0007-sdk-replay-package-ownership.md
+  s_618abbab2e87d9::t_742fedad217956 30
+harness/log.md
+  s_618abbab2e87d9::t_3ae280116f52c1 3-6
+harness/modules/pi/native-protocol.md
+  s_618abbab2e87d9::t_bf189f5dd96098 24,30-31
+internal/testsupport/pi/e2e/cli.go
+  s_618abbab2e87d9::t_43065bd31e3c34 1-34
+mise.toml
+  s_618abbab2e87d9::t_83b801a385851c 18-21
+replay/drivers/README.md
+  s_618abbab2e87d9::t_5b7716f24d6f35 109-110
+replay/drivers/pi/javascript/NOTICE
+  s_618abbab2e87d9::t_f8da7ccda9adba 1,3
+replay/drivers/pi/javascript/extension.mjs
+  s_618abbab2e87d9::t_508812976a0e9b 297
+replay/drivers/pi/javascript/package.json
+  s_618abbab2e87d9::t_6ff43d478450c8 12
+replay/drivers/pi/javascript/pi-extension/session.ts
+  s_618abbab2e87d9::t_246cc281750366 1-168
+tests/gates/pi_extension_test.go
+  s_618abbab2e87d9::t_e8fc95bb3b8f03 18,20-21,31,33,39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5cdf235c79088e1c86ff0aa2b49bac7c1c76c0ec",
+  "prompts": {},
+  "sessions": {
+    "s_618abbab2e87d9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24d48-45b7-7fc0-b120-2bd069df6347",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

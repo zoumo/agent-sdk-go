@@ -1,0 +1,79 @@
+replay/drivers/pi/javascript/pi-extension/session.ts
+  s_618abbab2e87d9::t_9d488e8b54480f 1-168
+replay/drivers/README.md
+  s_618abbab2e87d9::t_2f2793d2630276 109-110
+harness/adr/0007-sdk-replay-package-ownership.md
+  s_618abbab2e87d9::t_2f2793d2630276 30
+harness/log.md
+  s_618abbab2e87d9::t_2f2793d2630276 3-6
+replay/drivers/pi/javascript/package.json
+  s_618abbab2e87d9::t_9d488e8b54480f 12
+client/pi/README.md
+  s_618abbab2e87d9::t_2f2793d2630276 34-39
+agent/pi/core.go
+  s_618abbab2e87d9::t_9d488e8b54480f 1,8,68
+replay/drivers/pi/javascript/NOTICE
+  s_618abbab2e87d9::t_9d488e8b54480f 1,3
+agent/pi/extensions/session.test.mjs
+  s_618abbab2e87d9::t_2f2793d2630276 1-72
+client/pi/tests/e2e/queue_modes_test.go
+  s_618abbab2e87d9::t_1220bf2fd40a63 21,25,38-42,49,154,157-214,242,244-245
+mise.toml
+  s_618abbab2e87d9::t_2f2793d2630276 18-21
+agent/pi/extension_test.go
+  s_618abbab2e87d9::t_2f2793d2630276 71
+docs/testing.md
+  s_618abbab2e87d9::t_2f2793d2630276 159-165
+client/pi/types.go
+  s_618abbab2e87d9::t_8a3661867d7f0c 1
+harness/modules/pi/native-protocol.md
+  s_618abbab2e87d9::t_2f2793d2630276 24,30
+  s_618abbab2e87d9::t_9c97ac90d67d43 31
+agent/pi/tests/e2e/session_environment_test.go
+  s_618abbab2e87d9::t_1220bf2fd40a63 25-26,34,62,114-118,130-165,177-178,226
+  s_618abbab2e87d9::t_0cacadd608789d 239-244,246
+agent/pi/tests/e2e/session_interactions_test.go
+  s_618abbab2e87d9::t_1220bf2fd40a63 24,28,46
+  s_618abbab2e87d9::t_8a3661867d7f0c 177
+agent/pi/tests/e2e/session_mcp_test.go
+  s_618abbab2e87d9::t_8a3661867d7f0c 172
+  s_618abbab2e87d9::t_1220bf2fd40a63 26,31
+replay/drivers/pi/javascript/extension.mjs
+  s_618abbab2e87d9::t_9d488e8b54480f 297
+tests/gates/pi_extension_test.go
+  s_618abbab2e87d9::t_9d488e8b54480f 18,20-21,31,33,39
+agent/pi/extensions/session.ts
+  s_618abbab2e87d9::t_9d488e8b54480f 31-43,121-122
+agent/pi/extension.go
+  s_618abbab2e87d9::t_9d488e8b54480f 98
+agent/pi/tests/e2e/inject_test.go
+  s_618abbab2e87d9::t_1220bf2fd40a63 23,27
+  s_618abbab2e87d9::t_8a3661867d7f0c 154
+.github/workflows/ci.yml
+  s_618abbab2e87d9::t_2f2793d2630276 60,66-67
+internal/testsupport/pi/e2e/cli.go
+  s_618abbab2e87d9::t_1220bf2fd40a63 1-34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f9ef2f39c5bde237ca1ed1ec1c6f3a3b112a0e65",
+  "prompts": {},
+  "sessions": {
+    "s_618abbab2e87d9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24d48-45b7-7fc0-b120-2bd069df6347",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_0cacadd608789d": 3,
+    "t_1220bf2fd40a63": 3,
+    "t_2f2793d2630276": 3,
+    "t_8a3661867d7f0c": 3,
+    "t_9d488e8b54480f": 3
+  }
+}

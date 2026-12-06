@@ -1,0 +1,22 @@
+client/codex/scripts/test_ci_checks.py
+  s_618abbab2e87d9::t_8d81e1fc35eedf 81-82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b46e9b166afcfda33fade7c505273273dd11bc6b",
+  "prompts": {},
+  "sessions": {
+    "s_618abbab2e87d9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24d48-45b7-7fc0-b120-2bd069df6347",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_8d81e1fc35eedf": 3
+  }
+}

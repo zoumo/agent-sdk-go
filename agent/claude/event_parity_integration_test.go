@@ -508,6 +508,11 @@ func TestClaudeMixedUserContentIsUnsupported(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	cwd := t.TempDir()
+	mixedFrame := `{"type":"user","session_id":"native-user-order","uuid":"mixed-frame",` +
+		`"message":{"id":"mixed-message","role":"user","content":[` +
+		`{"type":"text","text":"before"},` +
+		`{"type":"tool_result","tool_use_id":"tool-1","content":"a"},` +
+		`{"type":"text","text":"between"}]}}`
 	frames := append([]string(nil), mockClaudeInit...)
 	frames = append(frames,
 		`<{"type":"system","subtype":"init","session_id":"native-user-order","cwd":`+
@@ -516,11 +521,7 @@ func TestClaudeMixedUserContentIsUnsupported(t *testing.T) {
 			`"message":{"id":"response-tools","content":[`+
 			`{"type":"tool_use","id":"tool-1","name":"Read","input":{"path":"a.txt"}},`+
 			`{"type":"tool_use","id":"tool-2","name":"Read","input":{"path":"b.txt"}}]}}`,
-		`<{"type":"user","session_id":"native-user-order","uuid":"mixed-frame",`+
-			`"message":{"id":"mixed-message","role":"user","content":[`+
-			`{"type":"text","text":"before"},`+
-			`{"type":"tool_result","tool_use_id":"tool-1","content":"a"},`+
-			`{"type":"text","text":"between"}]}}`,
+		"<"+mixedFrame,
 	)
 	peerSession := prepareClaudePeer(t, "passed", frames...)
 	provider := newTestClaudeProvider(t, peerSession)

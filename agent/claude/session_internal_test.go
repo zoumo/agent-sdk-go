@@ -238,6 +238,22 @@ func TestMixedUserContentIsUnsupported(t *testing.T) {
 				},
 			},
 		},
+		{
+			name: "text and non-text tool result",
+			blocks: []claude.ContentBlock{
+				{
+					Type: "text",
+					Text: &claude.TextBlock{Text: "inspect the image"},
+				},
+				{
+					Type: "tool_result",
+					ToolResult: &claude.ToolResultBlock{
+						ToolUseID: "tool-1",
+						Content:   json.RawMessage(`[{"type":"image","source":{"type":"base64","media_type":"image/png","data":"AA=="}}]`),
+					},
+				},
+			},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -265,13 +281,147 @@ func TestMixedUserContentIsUnsupported(t *testing.T) {
 			require.Len(t, events, 1)
 			assert.Equal(t, agent.EventSessionError, events[0].Type())
 			assert.Empty(t, events[0].ItemID)
-			payload, ok := events[0].Payload.(agent.SessionErrorPayload)
-			require.True(t, ok)
-			assert.Equal(t, "user_message_mixed_content_unsupported", payload.Reason)
+			assert.Equal(t, agent.SessionErrorPayload{
+				Message: "Claude user message mixes text and tool_result blocks",
+				Reason:  "user_message_mixed_content_unsupported",
+			}, events[0].Payload)
 			meta := requireClaudeEventMeta(t, events[0])
 			assert.Equal(t, len(tt.blocks), meta["blockCount"])
 		})
 	}
+}
+
+func TestToolResultNonTextContentIsUnsupported(t *testing.T) {
+	session := &session{
+		id: "native-session",
+		calls: map[string]claudeCall{"tool-1": {
+			identity: claudeToolIdentity{
+				kind:     agent.ToolKindRead,
+				toolName: "Read",
+				provider: agent.ToolProviderAgent,
+			},
+		}},
+	}
+	raw := json.RawMessage(`{"type":"user","uuid":"event-uuid","message":{"id":"result-message","content":[{"type":"tool_result","tool_use_id":"tool-1","content":[{"type":"image","source":{"type":"base64","media_type":"image/png","data":"AA=="}}]}]}}`)
+	events, err := session.userEvent(claude.Received{
+		Event: &claude.Event{
+			Type: "user",
+			UUID: "event-uuid",
+			Raw:  raw,
+			User: &claude.Message{
+				ID: "result-message",
+				Content: claude.Content{Blocks: []claude.ContentBlock{{
+					Type: "tool_result",
+					ToolResult: &claude.ToolResultBlock{
+						ToolUseID: "tool-1",
+						Content:   json.RawMessage(`[{"type":"image","source":{"type":"base64","media_type":"image/png","data":"AA=="}}]`),
+					},
+				}}},
+			},
+		},
+	})
+	require.NoError(t, err)
+	require.Len(t, events, 1)
+	assert.Equal(t, agent.EventSessionUnsupportedNativeEvent, events[0].Type())
+	payload, ok := events[0].Payload.(agent.UnsupportedNativeEventPayload)
+	require.True(t, ok)
+	assert.Equal(t, "claude", payload.AgentType)
+	assert.JSONEq(t, string(raw), string(payload.Raw))
+	meta := requireClaudeEventMeta(t, events[0])
+	assert.Equal(t, "tool-1", meta["toolUseId"])
+	assert.Equal(t, "user", meta["nativeType"])
+	assert.Equal(t, "tool_result", meta["nativeSubtype"])
+}
+
+func TestMalformedToolResultContentRemainsError(t *testing.T) {
+	cases := map[string]string{
+		"wrong outer shape":              `{"type":"image"}`,
+		"missing block type":             `[{}]`,
+		"null block":                     `[null]`,
+		"null block type":                `[{"type":null}]`,
+		"non-string block type":          `[{"type":42}]`,
+		"empty block type":               `[{"type":""}]`,
+		"missing text":                   `[{"type":"text"}]`,
+		"invalid text after nontext":     `[{"type":"image","source":{"type":"base64","media_type":"image/png","data":"AA=="}},{"type":"text","text":null}]`,
+		"missing block type after image": `[{"type":"image","source":{"type":"base64","media_type":"image/png","data":"AA=="}},{}]`,
+	}
+	for name, content := range cases {
+		t.Run(name, func(t *testing.T) {
+			session := &session{
+				id: "native-session",
+				calls: map[string]claudeCall{"tool-1": {
+					identity: claudeToolIdentity{
+						kind:     agent.ToolKindRead,
+						toolName: "Read",
+						provider: agent.ToolProviderAgent,
+					},
+				}},
+			}
+			raw := json.RawMessage(`{"type":"user","uuid":"event-uuid","message":{"id":"result-message","content":[{"type":"tool_result","tool_use_id":"tool-1","content":` + content + `}]}}`)
+			events, err := session.userEvent(claude.Received{
+				Event: &claude.Event{
+					Type: "user",
+					UUID: "event-uuid",
+					Raw:  raw,
+					User: &claude.Message{
+						ID: "result-message",
+						Content: claude.Content{Blocks: []claude.ContentBlock{{
+							Type: "tool_result",
+							ToolResult: &claude.ToolResultBlock{
+								ToolUseID: "tool-1",
+								Content:   json.RawMessage(content),
+							},
+						}}},
+					},
+				},
+			})
+			require.NoError(t, err)
+			require.Len(t, events, 1)
+			require.Equal(t, agent.EventSessionError, events[0].Type())
+			payload, ok := events[0].Payload.(agent.SessionErrorPayload)
+			require.True(t, ok)
+			assert.Equal(t, "tool_result_content_unsupported", payload.Reason)
+			assert.Equal(t, "tool-1", requireClaudeEventMeta(t, events[0])["toolUseId"])
+		})
+	}
+}
+
+func TestToolResultWithoutIdentityRemainsError(t *testing.T) {
+	session := &session{id: "native-session"}
+	raw := json.RawMessage(`{"type":"user","uuid":"event-uuid","message":{"id":"result-message","content":[{"type":"tool_result","content":"ok"}]}}`)
+	var event claude.Event
+	require.NoError(t, json.Unmarshal(raw, &event))
+	events, err := session.userEvent(claude.Received{Event: &event})
+	require.NoError(t, err)
+	require.Len(t, events, 1)
+	require.Equal(t, agent.EventSessionError, events[0].Type())
+	payload, ok := events[0].Payload.(agent.SessionErrorPayload)
+	require.True(t, ok)
+	assert.Equal(t, "tool_result_identity_missing", payload.Reason)
+}
+
+func TestUserTextBlockWithoutContentRemainsError(t *testing.T) {
+	session := &session{id: "native-session"}
+	raw := json.RawMessage(`{"type":"user","uuid":"event-uuid","message":{"id":"text-message","content":[{"type":"text"}]}}`)
+	events, err := session.userEvent(claude.Received{
+		Event: &claude.Event{
+			Type: "user",
+			UUID: "event-uuid",
+			Raw:  raw,
+			User: &claude.Message{
+				ID: "text-message",
+				Content: claude.Content{Blocks: []claude.ContentBlock{{
+					Type: "text",
+				}}},
+			},
+		},
+	})
+	require.NoError(t, err)
+	require.Len(t, events, 1)
+	assert.Equal(t, agent.EventSessionError, events[0].Type())
+	payload, ok := events[0].Payload.(agent.SessionErrorPayload)
+	require.True(t, ok)
+	assert.Equal(t, "user_text_block_missing", payload.Reason)
 }
 
 func TestMixedUserContentReportsUnsupportedBlockWithoutDroppingText(t *testing.T) {

@@ -1,0 +1,19 @@
+agent/pi/tests/e2e/session_mcp_test.go
+  s_f42751900ab6f8::t_22369dfd3554e8 37,47,171,186-294,336-346,400-407,417,419-423,425-429,443,448-451,484-487,498,508-592
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3f89e097d8358d0fe70bb056189d52bbce8d7367",
+  "prompts": {},
+  "sessions": {
+    "s_f42751900ab6f8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24e6a-81ff-7722-8d33-021c98453c2e",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

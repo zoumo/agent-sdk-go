@@ -106,7 +106,7 @@ func (s *session) projectUpdate(update *native.SessionUpdate, raw json.RawMessag
 func (s *session) projectUsage(raw json.RawMessage) error {
 	var usage map[string]json.RawMessage
 	if decodeJSON(raw, &usage) != nil || usage == nil {
-		return nil
+		return nil //nolint:nilerr // A malformed usage block carries no usable observation.
 	}
 	var payload agent.UsageUpdatePayload
 	if usedRaw, ok := usage["used"]; ok {

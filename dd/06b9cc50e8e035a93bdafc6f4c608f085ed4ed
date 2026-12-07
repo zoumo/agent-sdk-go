@@ -1,0 +1,81 @@
+tests/replay/release/check_installed.py
+  s_1f4853086bdf35::t_df565aeccd05bb 148
+agent/pi/extensions/session.test.mjs
+  s_1f4853086bdf35::t_df565aeccd05bb 1-72
+agent/pi/tests/e2e/session_environment_test.go
+  s_1f4853086bdf35::t_df565aeccd05bb 25-26,34,62,114-118,130-165,177-178,226,239-244,246
+agent/pi/extension_test.go
+  s_1f4853086bdf35::t_df565aeccd05bb 71
+replay/drivers/pi/javascript/package.json
+  s_1f4853086bdf35::t_df565aeccd05bb 12
+client/codex/scripts/test_ci_checks.py
+  s_1f4853086bdf35::t_df565aeccd05bb 81-82
+harness/modules/pi/native-protocol.md
+  s_1f4853086bdf35::t_df565aeccd05bb 24,30
+  s_1f4853086bdf35::t_0ba87bd78e5bbd 31
+agent/pi/core.go
+  s_1f4853086bdf35::t_df565aeccd05bb 1,8,68
+replay/drivers/pi/javascript/NOTICE
+  s_1f4853086bdf35::t_df565aeccd05bb 1,3
+agent/pi/extension.go
+  s_1f4853086bdf35::t_df565aeccd05bb 98
+client/pi/README.md
+  s_1f4853086bdf35::t_df565aeccd05bb 34-39
+client/pi/bash.go
+  s_1f4853086bdf35::t_df565aeccd05bb 10-15,27-32,42
+agent/pi/tests/e2e/inject_test.go
+  s_1f4853086bdf35::t_df565aeccd05bb 23,27,154
+mise.toml
+  s_1f4853086bdf35::t_df565aeccd05bb 18-21
+harness/log.md
+  s_1f4853086bdf35::t_df565aeccd05bb 7-8
+client/pi/bash_test.go
+  s_1f4853086bdf35::t_df565aeccd05bb 27-29
+tests/gates/pi_extension_test.go
+  s_1f4853086bdf35::t_df565aeccd05bb 18,20-21,31,33,39
+.github/workflows/ci.yml
+  s_1f4853086bdf35::t_df565aeccd05bb 60,66-67
+client/pi/types.go
+  s_1f4853086bdf35::t_df565aeccd05bb 1
+replay/drivers/README.md
+  s_1f4853086bdf35::t_df565aeccd05bb 44-45,110
+  s_1f4853086bdf35::t_83e34cf9e1b32f 111
+docs/testing.md
+  s_1f4853086bdf35::t_df565aeccd05bb 159-165
+internal/testsupport/pi/e2e/cli.go
+  s_1f4853086bdf35::t_df565aeccd05bb 1-34
+replay/drivers/pi/javascript/extension.mjs
+  s_1f4853086bdf35::t_df565aeccd05bb 297
+agent/pi/tests/e2e/session_interactions_test.go
+  s_1f4853086bdf35::t_df565aeccd05bb 24,28,46,177
+agent/pi/extensions/session.ts
+  s_1f4853086bdf35::t_df565aeccd05bb 31-43,121-122
+agent/pi/tests/e2e/session_mcp_test.go
+  s_1f4853086bdf35::t_df565aeccd05bb 26,31,172
+harness/adr/0007-sdk-replay-package-ownership.md
+  s_1f4853086bdf35::t_df565aeccd05bb 30
+replay/drivers/pi/javascript/pi-extension/session.ts
+  s_1f4853086bdf35::t_df565aeccd05bb 1-168
+client/pi/tests/e2e/queue_modes_test.go
+  s_1f4853086bdf35::t_df565aeccd05bb 21,25,38-42,49,154,157-214,242,244-245
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "dd06b9cc50e8e035a93bdafc6f4c608f085ed4ed",
+  "prompts": {},
+  "sessions": {
+    "s_1f4853086bdf35": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24d49-adfe-79e2-b710-c9218c58899c",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_df565aeccd05bb": 18,
+    "t_e78ac38f677401": 18
+  }
+}

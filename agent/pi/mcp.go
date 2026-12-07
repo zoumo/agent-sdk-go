@@ -19,6 +19,7 @@ type sessionMCPServer struct {
 }
 
 type sessionMCPConfig struct {
+	Protocol string            `json:"protocol"`
 	Type     mcp.Transport     `json:"type"`
 	Exposure string            `json:"exposure"`
 	Command  string            `json:"command,omitempty"`
@@ -28,6 +29,8 @@ type sessionMCPConfig struct {
 	URL      string            `json:"url,omitempty"`
 	Headers  map[string]string `json:"headers,omitempty"`
 }
+
+const piMCPProtocolVersion = "2026-07-28"
 
 var (
 	piMCPName    = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
@@ -62,7 +65,7 @@ func sessionMCPServers(options agent.OpenOptions) ([]sessionMCPServer, error) {
 }
 
 func sessionMCPConfiguration(index int, server mcp.Server) (sessionMCPConfig, error) {
-	config := sessionMCPConfig{Type: server.Transport, Exposure: "direct"}
+	config := sessionMCPConfig{Protocol: piMCPProtocolVersion, Type: server.Transport, Exposure: "direct"}
 	switch server.Transport {
 	case mcp.TransportStdio:
 		for _, path := range append([]string{server.Command, server.Cwd}, server.Args...) {

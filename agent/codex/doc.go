@@ -82,4 +82,10 @@
 // a warm loaded thread may ignore new resume config. The adapter does not promise
 // ambient replacement or live MCP tool-set changes. A successful Open or Resume
 // does not prove MCP connectivity, authentication, or tool discovery.
+//
+// A Core that launches its own stdio app-server enables mcp_2026_07_28 by
+// default, appending --enable to the caller's arguments unless they already
+// selected the feature through native flags or config. Stream, remote, and
+// caller-provided clients keep the process owner's launch configuration; the
+// adapter does not claim the protocol version for those connections.
 package agentcodex

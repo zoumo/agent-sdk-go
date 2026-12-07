@@ -151,6 +151,10 @@ func TestAdmissionExternalMCPObservesToolResult(t *testing.T) {
 			require.NoError(t, json.Unmarshal([]byte(tc.config), &config))
 			writeAdmissionJSON(t, filepath.Join(root, "claude-mcp.json"), map[string]any{
 				"transport": tc.transport, "tool": "replay_token", "marker": marker, "server": config.Servers["fixture"],
+				"evidence": map[string]any{
+					"protocolVersion": "2026-07-28", "transport": tc.transport, "firstMethod": "server/discover",
+					"firstProtocolVersion": "2026-07-28", "callProtocolVersion": "2026-07-28", "marker": marker,
+				},
 			})
 			phase := admissionPhase{connection: "main", captureDir: dir, prompts: []string{prompt}}
 			plan := admissionPlan{DriverProfile: tc.profile}

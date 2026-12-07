@@ -87,12 +87,14 @@ func TestPromptEventsKeepWireOrder(t *testing.T) {
 		"sessionUpdate": "tool_call_update", "toolCallId": "tool-1", "status": "failed",
 		"rawOutput": map[string]any{"error": "gone"},
 	})
-	p.update(t, map[string]any{"sessionUpdate": "usage_update", "used": 5, "size": 500})
+	p.update(t, map[string]any{"sessionUpdate": "usage_update", "used": 10059, "size": 1048576})
+	p.update(t, map[string]any{"sessionUpdate": "usage_update", "used": 10335, "size": 1048576})
+	p.update(t, map[string]any{"sessionUpdate": "usage_update", "used": 10346, "size": 1048576})
 	p.update(t, map[string]any{"sessionUpdate": "future_extension", "value": 42})
 	p.send(t, map[string]any{"jsonrpc": "2.0", "method": "future/notice", "params": map[string]any{"future": true}})
 	p.reply(t, request, map[string]any{
 		"stopReason": "end_turn",
-		"usage":      map[string]any{"totalTokens": 8, "inputTokens": 5, "outputTokens": 3},
+		"usage":      map[string]any{"totalTokens": 30740, "inputTokens": 7933, "outputTokens": 279},
 	})
 	p.update(t, map[string]any{"sessionUpdate": "future_after_completion"})
 
@@ -123,15 +125,28 @@ func TestPromptEventsKeepWireOrder(t *testing.T) {
 	assert.Equal(t, "failed", resultPayload.Status)
 	require.NotNil(t, resultPayload.RawOutput)
 	assert.Equal(t, map[string]any{"error": "gone"}, *resultPayload.RawOutput)
-	usage := nextEvent(t, ctx, stream, agent.EventSessionUsageUpdate)
-	context := agent.ContextUsageAvailable
-	assert.Equal(t, context, usage.Payload.(agent.UsageUpdatePayload).Context.State)
-	assert.Equal(t, int64(5), *usage.Payload.(agent.UsageUpdatePayload).Context.UsedTokens)
-	assert.Equal(t, int64(500), *usage.Payload.(agent.UsageUpdatePayload).Context.WindowTokens)
+	for _, want := range []int64{10059, 10335, 10346} {
+		usage := nextEvent(t, ctx, stream, agent.EventSessionUsageUpdate)
+		payload := usage.Payload.(agent.UsageUpdatePayload)
+		require.NotNil(t, payload.Context)
+		assert.Equal(t, agent.ContextUsageAvailable, payload.Context.State)
+		assert.Equal(t, want, *payload.Context.UsedTokens)
+		assert.Equal(t, int64(1048576), *payload.Context.WindowTokens)
+		assert.Nil(t, payload.Turn)
+		assert.Nil(t, payload.Totals)
+	}
 	unmapped := nextEvent(t, ctx, stream, agent.EventSessionUnsupportedNativeEvent)
 	assert.Contains(t, string(unmapped.Payload.(agent.UnsupportedNativeEventPayload).Raw), "future_extension")
 	notice := nextEvent(t, ctx, stream, agent.EventSessionUnsupportedNativeEvent)
 	assert.Contains(t, string(notice.Payload.(agent.UnsupportedNativeEventPayload).Raw), "future/notice")
+	turn := nextEvent(t, ctx, stream, agent.EventSessionUsageUpdate)
+	turnPayload := turn.Payload.(agent.UsageUpdatePayload)
+	assert.Nil(t, turnPayload.Context)
+	assert.Nil(t, turnPayload.Totals)
+	require.NotNil(t, turnPayload.Turn)
+	assert.Equal(t, receipt.Submission, turnPayload.Turn.TurnID)
+	assert.Equal(t, int64(30740), turnPayload.Turn.TotalTokens)
+	assert.Equal(t, agent.UsageCoverageNative, turnPayload.Turn.Coverage)
 	idle := nextEvent(t, ctx, stream, agent.EventSessionStateUpdate)
 	assert.Equal(t, "end_turn", idle.Payload.(agent.StateUpdatePayload).StopReason)
 	post := nextEvent(t, ctx, stream, agent.EventSessionUnsupportedNativeEvent)
@@ -173,6 +188,167 @@ func TestUsageUpdateKeepsValidBlocksWithInvalidPeers(t *testing.T) {
 	assert.Nil(t, payload.Totals.TotalTokens)
 	require.NotNil(t, payload.Totals.Cost)
 	assert.Equal(t, json.Number("0"), payload.Totals.Cost.Amount)
+	assert.Equal(t, agent.UsageScopeSession, payload.Totals.Scope)
+	assert.Equal(t, agent.UsageCoverageNative, payload.Totals.Coverage)
+}
+
+func TestContextUsageFiltersPlaceholderAndInvalidWindow(t *testing.T) {
+	s, p, ctx := runningSession(t)
+	stream, err := s.Events()
+	require.NoError(t, err)
+
+	p.update(t, map[string]any{"sessionUpdate": "usage_update", "used": 0, "size": 1048576})
+	p.update(t, map[string]any{
+		"sessionUpdate": "agent_message_chunk",
+		"content":       map[string]any{"type": "text", "text": "after placeholder"},
+	})
+	chunk := nextEvent(t, ctx, stream, agent.EventAgentMessageChunk)
+	assert.Equal(t, "after placeholder", chunk.Payload.(agent.MessageChunk).Content[0].Text.Text)
+
+	p.update(t, map[string]any{"sessionUpdate": "usage_update", "used": 10059, "size": 1048576})
+	first := nextEvent(t, ctx, stream, agent.EventSessionUsageUpdate)
+	assert.Equal(t, int64(10059), *first.Payload.(agent.UsageUpdatePayload).Context.UsedTokens)
+
+	p.update(t, map[string]any{"sessionUpdate": "usage_update", "used": 10346, "size": 0})
+	windowless := nextEvent(t, ctx, stream, agent.EventSessionUsageUpdate)
+	windowlessContext := windowless.Payload.(agent.UsageUpdatePayload).Context
+	assert.Equal(t, int64(10346), *windowlessContext.UsedTokens)
+	assert.Nil(t, windowlessContext.WindowTokens)
+
+	p.update(t, map[string]any{"sessionUpdate": "usage_update", "used": 0, "size": 1048576})
+	zero := nextEvent(t, ctx, stream, agent.EventSessionUsageUpdate)
+	zeroContext := zero.Payload.(agent.UsageUpdatePayload).Context
+	assert.Equal(t, int64(0), *zeroContext.UsedTokens)
+	assert.Equal(t, int64(1048576), *zeroContext.WindowTokens)
+
+	p.update(t, map[string]any{"sessionUpdate": "usage_update"})
+	p.update(t, map[string]any{"sessionUpdate": "future_extension", "value": 1})
+	nextEvent(t, ctx, stream, agent.EventSessionUnsupportedNativeEvent)
+}
+
+func TestPromptTurnAttribution(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		result map[string]any
+		want   *int64
+	}{
+		{
+			name: "ordinary",
+			result: map[string]any{
+				"stopReason": "end_turn",
+				"usage":      map[string]any{"totalTokens": 30740},
+			},
+			want: new(int64(30740)),
+		},
+		{name: "missing usage", result: map[string]any{"stopReason": "end_turn"}},
+		{name: "null usage", result: map[string]any{"stopReason": "end_turn", "usage": nil}},
+		{name: "empty usage", result: map[string]any{"stopReason": "end_turn", "usage": map[string]any{}}},
+		{
+			name:   "explicit zero",
+			result: map[string]any{"stopReason": "end_turn", "usage": map[string]any{"totalTokens": 0}},
+			want:   new(int64(0)),
+		},
+		{
+			name:   "overflow",
+			result: map[string]any{"stopReason": "end_turn", "usage": map[string]any{"totalTokens": uint64(1) << 63}},
+		},
+		{
+			name: "cancelled",
+			result: map[string]any{
+				"stopReason": "cancelled",
+				"usage":      map[string]any{"totalTokens": 30740},
+			},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, p, ctx := runningSession(t)
+			stream, err := s.Events()
+			require.NoError(t, err)
+			receipt, err := s.StartOrSteer(ctx, textInput("usage"))
+			require.NoError(t, err)
+			request := p.next(t, ctx, "session/prompt")
+			p.reply(t, request, tc.result)
+
+			if tc.want != nil {
+				usage := nextEvent(t, ctx, stream, agent.EventSessionUsageUpdate)
+				payload := usage.Payload.(agent.UsageUpdatePayload)
+				assert.Nil(t, payload.Context)
+				assert.Nil(t, payload.Totals)
+				require.NotNil(t, payload.Turn)
+				assert.Equal(t, receipt.Submission, payload.Turn.TurnID)
+				assert.Equal(t, *tc.want, payload.Turn.TotalTokens)
+				assert.Equal(t, agent.UsageCoverageNative, payload.Turn.Coverage)
+			}
+			idle := nextEvent(t, ctx, stream, agent.EventSessionStateUpdate)
+			assert.Equal(t, tc.result["stopReason"], idle.Payload.(agent.StateUpdatePayload).StopReason)
+		})
+	}
+}
+
+func TestSteeredPromptUsageIsNotAttributed(t *testing.T) {
+	s, p, ctx := runningSession(t)
+	stream, err := s.Events()
+	require.NoError(t, err)
+
+	_, err = s.StartOrSteer(ctx, textInput("first"))
+	require.NoError(t, err)
+	first := p.next(t, ctx, "session/prompt")
+	_, err = s.StartOrSteer(ctx, textInput("steer"))
+	require.NoError(t, err)
+	second := p.next(t, ctx, "session/prompt")
+	assert.NotEqual(t, first.ID, second.ID)
+
+	p.reply(t, first, map[string]any{
+		"stopReason": "end_turn",
+		"usage":      map[string]any{"totalTokens": 100},
+	})
+	nextEvent(t, ctx, stream, agent.EventSessionUnsupportedNativeEvent)
+	p.reply(t, second, map[string]any{
+		"stopReason": "end_turn",
+		"usage":      map[string]any{"totalTokens": 200},
+	})
+	nextEvent(t, ctx, stream, agent.EventSessionStateUpdate)
+}
+
+func TestInterruptedPromptUsageIsNotAttributed(t *testing.T) {
+	s, p, ctx := runningSession(t)
+	stream, err := s.Events()
+	require.NoError(t, err)
+
+	_, err = s.StartOrSteer(ctx, textInput("interrupt"))
+	require.NoError(t, err)
+	request := p.next(t, ctx, "session/prompt")
+	receipt, err := s.Interrupt(ctx, agent.InterruptOptions{})
+	require.NoError(t, err)
+	assert.Equal(t, agent.InterruptAcknowledged, receipt.Result)
+	p.next(t, ctx, "session/cancel")
+	p.reply(t, request, map[string]any{
+		"stopReason": "end_turn",
+		"usage":      map[string]any{"totalTokens": 30740},
+	})
+	nextEvent(t, ctx, stream, agent.EventSessionStateUpdate)
+}
+
+func TestDuplicatePromptSettlementDoesNotRepublishTurn(t *testing.T) {
+	s, p, ctx := runningSession(t)
+	stream, err := s.Events()
+	require.NoError(t, err)
+
+	_, err = s.StartOrSteer(ctx, textInput("once"))
+	require.NoError(t, err)
+	request := p.next(t, ctx, "session/prompt")
+	result := map[string]any{
+		"stopReason": "end_turn",
+		"usage":      map[string]any{"totalTokens": 30740},
+	}
+	p.reply(t, request, result)
+	nextEvent(t, ctx, stream, agent.EventSessionUsageUpdate)
+	nextEvent(t, ctx, stream, agent.EventSessionStateUpdate)
+
+	p.reply(t, request, result)
+	p.update(t, map[string]any{"sessionUpdate": "usage_update", "used": 1, "size": 10})
+	usage := nextEvent(t, ctx, stream, agent.EventSessionUsageUpdate)
+	assert.Equal(t, int64(1), *usage.Payload.(agent.UsageUpdatePayload).Context.UsedTokens)
 }
 
 func TestPermissionAndFormAreAnswerableOnlyOnceByTheirAttachment(t *testing.T) {

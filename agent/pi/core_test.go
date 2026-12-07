@@ -62,7 +62,7 @@ func TestPiDisableSubagentsIsRejectedBeforeLaunchAndDoesNotChangeDefaults(t *tes
 	require.NoError(t, os.WriteFile(file, history, 0o600))
 	core := agentpi.New(agentpi.Config{
 		CLIPath: exe, Args: []string{"-test.run=^TestPiRPCPeer$", "--"},
-		Env: []string{"SDK_PI_PEER=1"}, SessionDir: dir,
+		Env: []string{"SDK_PI_PEER=1"}, SessionDir: dir, DisableContextSampling: true,
 	})
 	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 	defer cancel()
@@ -141,7 +141,7 @@ func TestPiSessionCapabilitiesNarrow(t *testing.T) {
 	require.NoError(t, err)
 	core := agentpi.New(agentpi.Config{
 		CLIPath: exe, Args: []string{"-test.run=^TestPiRPCPeer$", "--"},
-		Env: []string{"SDK_PI_PEER=1"}, SessionDir: t.TempDir(),
+		Env: []string{"SDK_PI_PEER=1"}, SessionDir: t.TempDir(), DisableContextSampling: true,
 	})
 	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 	defer cancel()
@@ -238,7 +238,7 @@ func TestPermissionPresetsBeforeLaunch(t *testing.T) {
 			marker := filepath.Join(t.TempDir(), "launched")
 			dir, cwd := t.TempDir(), t.TempDir()
 			require.NoError(t, os.WriteFile(filepath.Join(dir, "old.jsonl"), fmt.Appendf(nil, `{"type":"session","id":"old","cwd":%q}`, cwd), 0o600))
-			core := agentpi.New(agentpi.Config{CLIPath: exe, Args: []string{"-test.run=^TestPiRPCPeer$", "--"}, Env: []string{"SDK_PI_PEER=1", "SDK_PI_LAUNCH_MARKER=" + marker}, SessionDir: dir})
+			core := agentpi.New(agentpi.Config{CLIPath: exe, Args: []string{"-test.run=^TestPiRPCPeer$", "--"}, Env: []string{"SDK_PI_PEER=1", "SDK_PI_LAUNCH_MARKER=" + marker}, SessionDir: dir, DisableContextSampling: true})
 			ctx := t.Context()
 			_, err := core.Start(ctx)
 			require.NoError(t, err)
@@ -262,7 +262,7 @@ func TestPiSettledBeforeStartedReply(t *testing.T) {
 	defer cancel()
 	core := agentpi.New(agentpi.Config{
 		CLIPath: exe, Args: []string{"-test.run=^TestPiRPCPeer$", "--"}, Env: []string{"SDK_PI_PEER=1"},
-		SessionDir: t.TempDir(),
+		SessionDir: t.TempDir(), DisableContextSampling: true,
 	})
 	_, err = core.Start(ctx)
 	require.NoError(t, err)
@@ -325,7 +325,7 @@ func TestPiMessageEndMetadataIsolation(t *testing.T) {
 	defer cancel()
 	core := agentpi.New(agentpi.Config{
 		CLIPath: exe, Args: []string{"-test.run=^TestPiRPCPeer$", "--"}, Env: []string{"SDK_PI_PEER=1"},
-		SessionDir: t.TempDir(),
+		SessionDir: t.TempDir(), DisableContextSampling: true,
 	})
 	_, err = core.Start(ctx)
 	require.NoError(t, err)

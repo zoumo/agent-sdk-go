@@ -257,6 +257,7 @@ func (p *Core) attach(ctx context.Context, options agent.OpenOptions, piOptions 
 		if history != nil {
 			s.stream.EnableReplay(*history, historyreader.Events(s.ID(), s.readHistory))
 		}
+		s.startUsageSampling(ctx)
 		return s, nil
 	})
 	if err != nil {

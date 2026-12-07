@@ -61,11 +61,12 @@ func TestPiSubmissionTraceIsLocal(t *testing.T) {
 			spans := tracetest.NewSpanRecorder()
 			reader := sdkmetric.NewManualReader()
 			config := agentpi.Config{
-				CLIPath:        exe,
-				Args:           []string{"-test.run=^TestPiRPCPeer$", "--"},
-				Env:            []string{"SDK_PI_PEER=1"},
-				TracerProvider: sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(spans)),
-				MeterProvider:  sdkmetric.NewMeterProvider(sdkmetric.WithReader(reader)),
+				CLIPath:                exe,
+				Args:                   []string{"-test.run=^TestPiRPCPeer$", "--"},
+				Env:                    []string{"SDK_PI_PEER=1"},
+				TracerProvider:         sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(spans)),
+				MeterProvider:          sdkmetric.NewMeterProvider(sdkmetric.WithReader(reader)),
+				DisableContextSampling: true,
 			}
 			legacy := &submissionTracer{}
 			if test.legacy {

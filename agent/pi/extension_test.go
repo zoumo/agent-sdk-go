@@ -37,10 +37,11 @@ func TestSessionExtensionCleanup(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 			defer cancel()
 			config := agentpi.Config{
-				CLIPath:      exe,
-				Args:         []string{"-test.run=^TestPiSessionExtensionPeer$", "--"},
-				Env:          []string{"SDK_PI_PROBE_OUTCOME=" + outcome, "SDK_PI_PROBE_PROCESS=core", "PI_CODING_AGENT_DIR=" + t.TempDir()},
-				EnableInject: outcome == "combined",
+				CLIPath:                exe,
+				Args:                   []string{"-test.run=^TestPiSessionExtensionPeer$", "--"},
+				Env:                    []string{"SDK_PI_PROBE_OUTCOME=" + outcome, "SDK_PI_PROBE_PROCESS=core", "PI_CODING_AGENT_DIR=" + t.TempDir()},
+				EnableInject:           outcome == "combined",
+				DisableContextSampling: true,
 			}
 			if outcome == "process-start-failure" {
 				config.CLIPath = filepath.Join(root, "missing-executable")

@@ -16,9 +16,17 @@ import (
 
 func RequireOptIn(t *testing.T, names ...string) {
 	t.Helper()
-	require.Empty(t, os.Getenv("CI"), "installed Agent checks are forbidden in CI")
+	if os.Getenv("CI") != "" {
+		t.Skip("installed Agent checks are forbidden in CI")
+	}
+	var missing []string
 	for _, name := range names {
-		require.Equal(t, "1", os.Getenv(name), "%s=1 is required", name)
+		if os.Getenv(name) != "1" {
+			missing = append(missing, name+"=1")
+		}
+	}
+	if len(missing) != 0 {
+		t.Skipf("set %s to opt in to installed Agent checks", strings.Join(missing, " and "))
 	}
 }
 

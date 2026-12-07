@@ -89,7 +89,7 @@ func TestClaudeAdmissionMCPFixtureModern(t *testing.T) {
 				cmd.Stdin = strings.NewReader(strings.Join(requests, "\n") + "\n")
 				data, err := cmd.Output()
 				require.NoError(t, err)
-				for _, line := range strings.Split(strings.TrimSpace(string(data)), "\n") {
+				for line := range strings.SplitSeq(strings.TrimSpace(string(data)), "\n") {
 					replies = append(replies, json.RawMessage(line))
 				}
 			} else {

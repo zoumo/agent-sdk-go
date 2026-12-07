@@ -134,11 +134,13 @@ func (m *ClaudeModel) awaitingToolResult(request claudeModelRequest) bool {
 func (m *ClaudeModel) reply(w http.ResponseWriter, stream bool, blocks []map[string]any, stopReason string) {
 	if !stream {
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{
+		if err := json.NewEncoder(w).Encode(map[string]any{
 			"id": "msg_fixture", "type": "message", "role": "assistant", "model": m.Model,
 			"content": blocks, "stop_reason": stopReason, "stop_sequence": nil,
 			"usage": map[string]any{"input_tokens": 17, "output_tokens": 9},
-		})
+		}); err != nil {
+			m.t.Errorf("encode Claude response: %v", err)
+		}
 		return
 	}
 	w.Header().Set("Content-Type", "text/event-stream")

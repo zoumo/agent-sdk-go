@@ -61,8 +61,8 @@ func TestUsagePayloadPreservesUnknownZeroAndMissingValues(t *testing.T) {
 	assert.Equal(t, "0", explicitZero.Totals.Cost.Amount.String())
 
 	unknown := usagePayload(pi.StatsSnapshot{
-		ContextUsage: &pi.ContextUsage{ContextWindow: window},
-		TokensTotal:  &zeroTotal,
+		ContextUnknown: true,
+		TokensTotal:    &zeroTotal,
 	}, observedAt)
 	require.NotNil(t, unknown.Context)
 	assert.Equal(t, agent.ContextUsageUnknown, unknown.Context.State)
@@ -72,6 +72,11 @@ func TestUsagePayloadPreservesUnknownZeroAndMissingValues(t *testing.T) {
 	require.NotNil(t, unknown.Totals)
 	assert.Equal(t, int64(0), *unknown.Totals.TotalTokens)
 	assert.Nil(t, unknown.Totals.Cost)
+
+	absent := usagePayload(pi.StatsSnapshot{TokensTotal: &zeroTotal}, observedAt)
+	assert.Nil(t, absent.Context)
+	require.NotNil(t, absent.Totals)
+	assert.Zero(t, *absent.Totals.TotalTokens)
 }
 
 func TestUsagePayloadOmitsInconsistentWindowAndPercentage(t *testing.T) {
@@ -93,9 +98,7 @@ func TestUsagePayloadDoesNotInventMissingCost(t *testing.T) {
 	total := int64(99)
 	payload := usagePayload(pi.StatsSnapshot{TokensTotal: &total}, observedAt)
 
-	require.NotNil(t, payload.Context)
-	assert.Equal(t, agent.ContextUsageUnknown, payload.Context.State)
-	assert.Nil(t, payload.Context.UsedTokens)
+	assert.Nil(t, payload.Context)
 	require.NotNil(t, payload.Totals)
 	assert.Equal(t, int64(99), *payload.Totals.TotalTokens)
 	assert.Nil(t, payload.Totals.Cost)
@@ -106,10 +109,22 @@ func TestUsagePayloadReportsCostWithoutInventingTokens(t *testing.T) {
 	cost := json.Number("0.25")
 	payload := usagePayload(pi.StatsSnapshot{Cost: &cost}, observedAt)
 
+	assert.Nil(t, payload.Context)
 	require.NotNil(t, payload.Totals)
 	assert.Nil(t, payload.Totals.TotalTokens)
 	require.NotNil(t, payload.Totals.Cost)
 	assert.Equal(t, cost, payload.Totals.Cost.Amount)
 	assert.Equal(t, "USD", payload.Totals.Cost.Currency)
 	assert.Nil(t, payload.Turn)
+}
+
+func TestUsagePayloadOmitsEmptyUpdates(t *testing.T) {
+	observedAt := time.Date(2026, 12, 7, 12, 0, 0, 0, time.UTC)
+	payload := usagePayload(pi.StatsSnapshot{}, observedAt)
+	assert.True(t, emptyUsagePayload(payload))
+
+	invalidContext := usagePayload(pi.StatsSnapshot{
+		ContextUsage: &pi.ContextUsage{ContextWindow: 100},
+	}, observedAt)
+	assert.True(t, emptyUsagePayload(invalidContext))
 }

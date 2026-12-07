@@ -21,6 +21,7 @@ type usageSampler struct {
 
 	mu         sync.Mutex
 	generation uint64
+	pending    bool
 	closed     bool
 }
 
@@ -92,6 +93,7 @@ func (s *usageSampler) trigger() {
 		return
 	}
 	s.generation++
+	s.pending = true
 	s.mu.Unlock()
 	select {
 	case s.wake <- struct{}{}:
@@ -129,14 +131,18 @@ func (s *usageSampler) run(ctx context.Context) {
 			return
 		case <-s.wake:
 		}
-	sample:
 		for {
 			s.mu.Lock()
 			if s.closed {
 				s.mu.Unlock()
 				return
 			}
+			if !s.pending {
+				s.mu.Unlock()
+				break
+			}
 			generation := s.generation
+			s.pending = false
 			s.mu.Unlock()
 
 			sampleCtx, cancel := context.WithTimeout(ctx, usageSampleTimeout)
@@ -144,8 +150,12 @@ func (s *usageSampler) run(ctx context.Context) {
 			cancel()
 			if err == nil {
 				observedAt := time.Now().UTC()
-				event, eventErr := s.session.usageEvent(usagePayload(stats, observedAt), observedAt)
-				if eventErr == nil {
+				payload := usagePayload(stats, observedAt)
+				if !emptyUsagePayload(payload) {
+					event, eventErr := s.session.usageEvent(payload, observedAt)
+					if eventErr != nil {
+						continue
+					}
 					s.mu.Lock()
 					if !s.closed && generation == s.generation {
 						_ = s.session.stream.Publish([]agent.Event{event})
@@ -154,38 +164,46 @@ func (s *usageSampler) run(ctx context.Context) {
 				}
 			}
 
-			select {
-			case <-ctx.Done():
+			s.mu.Lock()
+			if s.closed {
+				s.mu.Unlock()
 				return
-			case <-s.wake:
-				continue
-			default:
-				break sample
+			}
+			pending := s.pending
+			s.mu.Unlock()
+			if !pending {
+				break
 			}
 		}
 	}
 }
 
 func usagePayload(stats pi.StatsSnapshot, observedAt time.Time) agent.UsageUpdatePayload {
-	contextUsage := &agent.ContextUsagePayload{
-		State:      agent.ContextUsageUnknown,
-		ObservedAt: observedAt,
-	}
-	if stats.ContextUsage != nil && stats.ContextUsage.Tokens != nil && *stats.ContextUsage.Tokens >= 0 {
-		contextUsage.State = agent.ContextUsageAvailable
-		usedTokens := *stats.ContextUsage.Tokens
+	var payload agent.UsageUpdatePayload
+	if stats.ContextUnknown {
+		payload.Context = &agent.ContextUsagePayload{
+			State:      agent.ContextUsageUnknown,
+			ObservedAt: observedAt,
+		}
+	} else if stats.ContextUsage != nil && stats.ContextUsage.Tokens != nil && *stats.ContextUsage.Tokens >= 0 {
+		reading := *stats.ContextUsage
+		contextUsage := &agent.ContextUsagePayload{
+			State:      agent.ContextUsageAvailable,
+			ObservedAt: observedAt,
+		}
+		usedTokens := *reading.Tokens
 		contextUsage.UsedTokens = &usedTokens
-		if stats.ContextUsage.ContextWindow > 0 {
-			windowTokens := stats.ContextUsage.ContextWindow
+		if reading.ContextWindow > 0 {
+			windowTokens := reading.ContextWindow
 			contextUsage.WindowTokens = &windowTokens
-			if stats.ContextUsage.Percent != nil && validPercentage(*stats.ContextUsage.Percent) {
-				usedPercent := *stats.ContextUsage.Percent
+			if reading.Percent != nil && validPercentage(*reading.Percent) {
+				usedPercent := *reading.Percent
 				contextUsage.UsedPercent = &usedPercent
 			}
 		}
+		payload.Context = contextUsage
 	}
 
-	payload := agent.UsageUpdatePayload{Context: contextUsage}
 	if stats.TokensTotal == nil && stats.Cost == nil {
 		return payload
 	}
@@ -199,6 +217,10 @@ func usagePayload(stats pi.StatsSnapshot, observedAt time.Time) agent.UsageUpdat
 	}
 	payload.Totals = totals
 	return payload
+}
+
+func emptyUsagePayload(payload agent.UsageUpdatePayload) bool {
+	return payload.Context == nil && payload.Turn == nil && payload.Totals == nil
 }
 
 func validPercentage(value float64) bool {

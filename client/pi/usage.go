@@ -10,12 +10,15 @@ import (
 )
 
 // StatsSnapshot contains only the session usage fields that Pi reported as
-// valid. Missing, null, malformed, negative, and overflowing values are
-// omitted independently.
+// valid. Missing, malformed, negative, and overflowing values are omitted
+// independently. ContextUsage is non-nil only when it contains a valid token
+// count; ContextUnknown is set only when Pi explicitly reports an unknown
+// context. Both fields remain unset when Pi provides no context update.
 type StatsSnapshot struct {
-	ContextUsage *ContextUsage
-	TokensTotal  *int64
-	Cost         *json.Number
+	ContextUsage   *ContextUsage
+	ContextUnknown bool
+	TokensTotal    *int64
+	Cost           *json.Number
 }
 
 // StatsSnapshot reads Pi's current session statistics for passive
@@ -38,30 +41,50 @@ func (s *Session) StatsSnapshot(ctx context.Context) (StatsSnapshot, error) {
 		return StatsSnapshot{}, &DispatchError{Sent: true, Err: errors.New("pi: missing or changed native session ID")}
 	}
 
+	contextUsage, contextUnknown := contextUsageSnapshot(data["contextUsage"])
 	snapshot := StatsSnapshot{
-		ContextUsage: contextUsageSnapshot(data["contextUsage"]),
-		TokensTotal:  tokensTotalSnapshot(data["tokens"]),
-		Cost:         nonNegativeNumber(data["cost"]),
+		ContextUsage:   contextUsage,
+		ContextUnknown: contextUnknown,
+		TokensTotal:    tokensTotalSnapshot(data["tokens"]),
+		Cost:           nonNegativeNumber(data["cost"]),
 	}
 	return snapshot, nil
 }
 
-func contextUsageSnapshot(raw json.RawMessage) *ContextUsage {
+func contextUsageSnapshot(raw json.RawMessage) (*ContextUsage, bool) {
+	if len(raw) == 0 {
+		return nil, false
+	}
+	if isJSONNull(raw) {
+		return nil, true
+	}
 	var fields map[string]json.RawMessage
-	if len(raw) == 0 || bytes.Equal(bytes.TrimSpace(raw), []byte("null")) || json.Unmarshal(raw, &fields) != nil {
-		return nil
+	if json.Unmarshal(raw, &fields) != nil || fields == nil {
+		return nil, false
 	}
-	usage := &ContextUsage{}
-	if tokens, ok := nonNegativeInt64(fields["tokens"]); ok {
-		usage.Tokens = tokens
+	rawTokens, ok := fields["tokens"]
+	if !ok {
+		return nil, false
 	}
+	if isJSONNull(rawTokens) {
+		return nil, true
+	}
+	tokens, ok := nonNegativeInt64(rawTokens)
+	if !ok {
+		return nil, false
+	}
+	usage := &ContextUsage{Tokens: tokens}
 	if window, ok := positiveInt64(fields["contextWindow"]); ok {
 		usage.ContextWindow = *window
 	}
 	if percent, ok := percentage(fields["percent"]); ok {
 		usage.Percent = percent
 	}
-	return usage
+	return usage, false
+}
+
+func isJSONNull(raw json.RawMessage) bool {
+	return bytes.Equal(bytes.TrimSpace(raw), []byte("null"))
 }
 
 func tokensTotalSnapshot(raw json.RawMessage) *int64 {

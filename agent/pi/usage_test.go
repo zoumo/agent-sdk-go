@@ -243,6 +243,33 @@ func (f usageFixture) nextUsage(t *testing.T) agent.UsageUpdatePayload {
 	}
 }
 
+func (f usageFixture) nextIdle(t *testing.T) {
+	t.Helper()
+	for {
+		event, err := f.stream.Next(f.ctx)
+		require.NoError(t, err)
+		state, ok := event.Payload.(agent.StateUpdatePayload)
+		if ok && state.State != nil && *state.State == agent.StateIdle {
+			return
+		}
+	}
+}
+
+func (f usageFixture) requireNoUsage(t *testing.T) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(f.ctx, 200*time.Millisecond)
+	defer cancel()
+	for {
+		event, err := f.stream.Next(ctx)
+		if err != nil {
+			require.ErrorIs(t, err, context.DeadlineExceeded)
+			return
+		}
+		_, isUsage := event.Payload.(agent.UsageUpdatePayload)
+		require.False(t, isUsage)
+	}
+}
+
 func waitForStatsRequests(t *testing.T, path string, want int) {
 	t.Helper()
 	require.Eventually(t, func() bool {
@@ -326,6 +353,125 @@ func TestPiUsageReportsContextAndSessionTotalsSeparately(t *testing.T) {
 	assert.Nil(t, settled.Totals.Cost)
 	waitForStatsRequests(t, f.logPath, 2)
 	require.Never(t, func() bool { return statsRequestCount(t, f.logPath) > 2 }, 150*time.Millisecond, 10*time.Millisecond)
+}
+
+func TestPiUsageDistinguishesContextUpdateStates(t *testing.T) {
+	script := usagePeerScript{
+		Stats: []usagePeerStats{
+			{Data: json.RawMessage(`{"sessionId":"01-test","tokens":{"total":4219},"contextUsage":{"tokens":2124,"contextWindow":1048576,"percent":0.2025604248046875}}`)},
+			{Data: json.RawMessage(`{"sessionId":"01-test","tokens":{"total":4300}}`)},
+			{Data: json.RawMessage(`{"sessionId":"01-test","tokens":{"total":4400},"contextUsage":{"tokens":-1,"contextWindow":1048576}}`)},
+			{Data: json.RawMessage(`{"sessionId":"01-test","tokens":{"total":4500},"contextUsage":null}`)},
+			{Data: json.RawMessage(`{"sessionId":"01-test","tokens":{"total":4600},"contextUsage":{"tokens":null,"contextWindow":1048576}}`)},
+			{Data: json.RawMessage(`{"sessionId":"01-test","tokens":{"total":4700},"contextUsage":{"tokens":17}}`)},
+			{Data: json.RawMessage(`{"sessionId":"01-test","tokens":{"total":0},"cost":0,"contextUsage":{"tokens":0,"contextWindow":100,"percent":0}}`)},
+		},
+		PromptEvents: []json.RawMessage{
+			json.RawMessage(`{"type":"agent_start"}`),
+			json.RawMessage(`{"type":"agent_settled","aborted":false}`),
+		},
+	}
+	f := newUsageFixture(t, script, false, false)
+	initial := f.nextUsage(t)
+	require.NotNil(t, initial.Context)
+	assert.Equal(t, int64(2124), *initial.Context.UsedTokens)
+
+	prompt := func() {
+		_, err := f.session.StartOrSteer(f.ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "sample"}}}})
+		require.NoError(t, err)
+	}
+
+	prompt()
+	absent := f.nextUsage(t)
+	assert.Nil(t, absent.Context)
+	require.NotNil(t, absent.Totals)
+	assert.Equal(t, int64(4300), *absent.Totals.TotalTokens)
+
+	prompt()
+	invalid := f.nextUsage(t)
+	assert.Nil(t, invalid.Context)
+	require.NotNil(t, invalid.Totals)
+	assert.Equal(t, int64(4400), *invalid.Totals.TotalTokens)
+
+	prompt()
+	nullContext := f.nextUsage(t)
+	require.NotNil(t, nullContext.Context)
+	assert.Equal(t, agent.ContextUsageUnknown, nullContext.Context.State)
+	assert.Nil(t, nullContext.Context.UsedTokens)
+	require.NotNil(t, nullContext.Totals)
+	assert.Equal(t, int64(4500), *nullContext.Totals.TotalTokens)
+
+	prompt()
+	nullTokens := f.nextUsage(t)
+	require.NotNil(t, nullTokens.Context)
+	assert.Equal(t, agent.ContextUsageUnknown, nullTokens.Context.State)
+	assert.Nil(t, nullTokens.Context.UsedTokens)
+	require.NotNil(t, nullTokens.Totals)
+	assert.Equal(t, int64(4600), *nullTokens.Totals.TotalTokens)
+
+	prompt()
+	noWindow := f.nextUsage(t)
+	require.NotNil(t, noWindow.Context)
+	assert.Equal(t, agent.ContextUsageAvailable, noWindow.Context.State)
+	assert.Equal(t, int64(17), *noWindow.Context.UsedTokens)
+	assert.Nil(t, noWindow.Context.WindowTokens)
+	assert.Nil(t, noWindow.Context.UsedPercent)
+	require.NotNil(t, noWindow.Totals)
+	assert.Equal(t, int64(4700), *noWindow.Totals.TotalTokens)
+
+	prompt()
+	zero := f.nextUsage(t)
+	require.NotNil(t, zero.Context)
+	assert.Equal(t, agent.ContextUsageAvailable, zero.Context.State)
+	assert.Equal(t, int64(0), *zero.Context.UsedTokens)
+	assert.Equal(t, int64(100), *zero.Context.WindowTokens)
+	assert.Zero(t, *zero.Context.UsedPercent)
+	require.NotNil(t, zero.Totals)
+	assert.Zero(t, *zero.Totals.TotalTokens)
+	assert.Equal(t, "0", zero.Totals.Cost.Amount.String())
+}
+
+func TestPiUsageOmitsEventWhenStatsHasNoUsableBlocks(t *testing.T) {
+	script := usagePeerScript{
+		Stats: []usagePeerStats{{Data: json.RawMessage(`{"sessionId":"01-test"}`)}},
+	}
+	f := newUsageFixture(t, script, false, false)
+	waitForStatsRequests(t, f.logPath, 1)
+	f.requireNoUsage(t)
+}
+
+func TestPiUsageCoalescesTriggersWhileSampleInFlight(t *testing.T) {
+	script := usagePeerScript{
+		Stats: []usagePeerStats{
+			{Data: json.RawMessage(`{"sessionId":"01-test","tokens":{"total":4219},"contextUsage":{"tokens":2124,"contextWindow":1048576}}`)},
+			{Hold: true, Data: json.RawMessage(`{"sessionId":"01-test","tokens":{"total":6000},"contextUsage":{"tokens":3000,"contextWindow":1048576}}`)},
+			{Data: json.RawMessage(`{"sessionId":"01-test","tokens":{"total":7000},"contextUsage":{"tokens":3500,"contextWindow":1048576}}`)},
+		},
+		PromptEvents: []json.RawMessage{
+			json.RawMessage(`{"type":"agent_start"}`),
+			json.RawMessage(`{"type":"agent_settled","aborted":false}`),
+		},
+	}
+	f := newUsageFixture(t, script, false, false)
+	assert.Equal(t, int64(2124), *f.nextUsage(t).Context.UsedTokens)
+
+	_, err := f.session.StartOrSteer(f.ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "coalesce"}}}})
+	require.NoError(t, err)
+	waitForStatsRequests(t, f.logPath, 2)
+	f.nextIdle(t)
+
+	_, err = f.session.StartOrSteer(f.ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "coalesce again"}}}})
+	require.NoError(t, err)
+	f.nextIdle(t)
+
+	releaseUsagePeer(t, f)
+	final := f.nextUsage(t)
+	require.NotNil(t, final.Context)
+	assert.Equal(t, int64(3500), *final.Context.UsedTokens)
+	require.NotNil(t, final.Totals)
+	assert.Equal(t, int64(7000), *final.Totals.TotalTokens)
+	waitForStatsRequests(t, f.logPath, 3)
+	require.Never(t, func() bool { return statsRequestCount(t, f.logPath) > 3 }, 150*time.Millisecond, 10*time.Millisecond)
 }
 
 func TestPiUsageReportsUnknownThenReplacesIt(t *testing.T) {

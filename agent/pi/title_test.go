@@ -249,8 +249,9 @@ func startTitlePeer(t *testing.T, mode string, enableInject bool) (context.Conte
 	launches := filepath.Join(t.TempDir(), "launches")
 	core := New(Config{
 		CLIPath: executable, Args: []string{"-test.run=^TestPiTitlePeer$", "--"}, SessionDir: dir,
-		EnableInject: enableInject,
-		Env:          []string{"SDK_PI_TITLE_PEER=" + mode, "SDK_PI_TITLE_FILE=" + saved, "SDK_PI_TITLE_LAUNCHES=" + launches},
+		EnableInject:           enableInject,
+		DisableContextSampling: true,
+		Env:                    []string{"SDK_PI_TITLE_PEER=" + mode, "SDK_PI_TITLE_FILE=" + saved, "SDK_PI_TITLE_LAUNCHES=" + launches},
 	})
 	_, err = core.Start(ctx)
 	require.NoError(t, err)

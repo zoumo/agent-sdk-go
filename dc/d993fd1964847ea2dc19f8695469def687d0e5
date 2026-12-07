@@ -1,0 +1,33 @@
+harness/modules/agent/design.md
+  s_99aa925e47a100::t_8459399fcc1830 133
+agent/pi/title.go
+  s_99aa925e47a100::t_ae95bb394c6e79 1-53
+harness/modules/agent/provider-matrix.md
+  s_99aa925e47a100::t_8459399fcc1830 99
+harness/modules/pi/native-protocol.md
+  s_99aa925e47a100::t_ae95bb394c6e79 50-59
+harness/log.md
+  s_99aa925e47a100::t_ae95bb394c6e79 6
+agent/pi/title_test.go
+  s_99aa925e47a100::t_ae95bb394c6e79 1-420
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "dcd993fd1964847ea2dc19f8695469def687d0e5",
+  "prompts": {},
+  "sessions": {
+    "s_99aa925e47a100": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24ffa-1521-7211-af8c-ea5b4dd332a6",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_8459399fcc1830": 14,
+    "t_ae95bb394c6e79": 14
+  }
+}

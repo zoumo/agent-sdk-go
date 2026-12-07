@@ -197,7 +197,7 @@ func openClaudeConfigConcurrencyPeer(t *testing.T, ctx context.Context, hold boo
 		}
 		peerDone <- scanner.Err()
 	}()
-	provider := agentclaude.NewWithStream(agentclaude.Config{}, func(context.Context, claude.SessionOptions) (agentclaude.TestStreamOpen, error) {
+	provider := agentclaude.NewWithStream(agentclaude.Config{DisableContextSampling: true}, func(context.Context, claude.SessionOptions) (agentclaude.TestStreamOpen, error) {
 		return agentclaude.TestStreamOpen{Transport: claude.StreamTransport{Reader: reader, Writer: writer}}, nil
 	})
 	agentclaude.SetSessionIDGeneratorForTest(provider, func() (string, error) {

@@ -55,7 +55,7 @@ func TestClaudeLiveStreamPreservesBlockIdentityAndToolLifecycle(t *testing.T) {
 		`<{"type":"stream_event","session_id":"native-parity","parent_tool_use_id":null,"event":{"type":"message_stop"}}`,
 		`<{"type":"user","session_id":"native-parity","parent_tool_use_id":null,"uuid":"result-1","timestamp":"2026-11-07T13:00:04Z","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"tool-1","content":"file contents","is_error":false}]},"tool_use_result":{"stdout":"file contents","precise":9007199254740993}}`,
 		`<{"type":"stream_event","session_id":"native-parity","parent_tool_use_id":null,"event":{"type":"future_stream_event"}}`,
-		`<{"type":"result","subtype":"success","session_id":"native-parity","is_error":false,"timestamp":"2026-11-07T13:00:05Z","total_cost_usd":0.25,"usage":{"input_tokens":15,"output_tokens":7,"cache_read_input_tokens":2,"cache_creation_input_tokens":1},"modelUsage":{"synthetic-model":{"inputTokens":15,"outputTokens":7,"cacheReadInputTokens":2,"cacheCreationInputTokens":1,"costUSD":0.25,"contextWindow":1000000},"other-model":{"inputTokens":100,"outputTokens":50,"costUSD":1.5,"contextWindow":200000}}}`,
+		`<{"type":"result","subtype":"success","session_id":"native-parity","is_error":false,"timestamp":"2026-11-07T13:00:05Z","total_cost_usd":1.75,"usage":{"input_tokens":15,"output_tokens":7,"cache_read_input_tokens":2,"cache_creation_input_tokens":1},"modelUsage":{"synthetic-model":{"inputTokens":15,"outputTokens":7,"cacheReadInputTokens":2,"cacheCreationInputTokens":1,"costUSD":0.25,"contextWindow":1000000},"other-model":{"inputTokens":100,"outputTokens":50,"cacheReadInputTokens":0,"cacheCreationInputTokens":0,"costUSD":1.5,"contextWindow":200000}}}`,
 		`<{"type":"system","subtype":"session_state_changed","session_id":"native-parity","state":"idle","timestamp":"2026-11-07T13:00:06Z"}`,
 	)
 	peerSession := prepareClaudePeer(t, "passed", frames...)
@@ -190,11 +190,14 @@ func TestClaudeLiveStreamPreservesBlockIdentityAndToolLifecycle(t *testing.T) {
 	assert.Equal(t, agent.EventSessionUsageUpdate, usage.Type())
 	assert.Equal(t, time.Date(2026, 11, 7, 13, 0, 5, 0, time.UTC), usage.Time)
 	assert.Equal(t, agent.UsageUpdatePayload{
+		Turn: &agent.TurnUsagePayload{
+			TurnID: receipt.Submission, TotalTokens: 25, Coverage: agent.UsageCoverageMain,
+		},
 		Totals: &agent.TotalsPayload{
 			Scope:       agent.UsageScopeAttachment,
-			Coverage:    agent.UsageCoverageMain,
-			TotalTokens: new(int64(25)),
-			Cost:        &agent.UsageCost{Amount: json.Number("0.25"), Currency: "USD"},
+			Coverage:    agent.UsageCoverageNative,
+			TotalTokens: new(int64(175)),
+			Cost:        &agent.UsageCost{Amount: json.Number("1.75"), Currency: "USD"},
 		},
 	}, usage.Payload)
 

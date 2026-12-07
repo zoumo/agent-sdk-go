@@ -35,7 +35,7 @@ func TestOpenClaimsNativeIdentityBeforeAnyUserInput(t *testing.T) {
 					`{"type":"system","subtype":"session_state_changed","session_id":"__SESSION_ID__","state":"idle"}`,
 				},
 			})
-			provider := agentclaude.New(agentclaude.Config{CLIPath: peer.CLIPath, Env: peer.Env})
+			provider := agentclaude.New(agentclaude.Config{CLIPath: peer.CLIPath, Env: peer.Env, DisableContextSampling: true})
 			_, err := provider.Start(ctx)
 			require.NoError(t, err)
 			t.Cleanup(func() { _ = provider.Stop(context.Background()) })
@@ -198,7 +198,7 @@ func TestClaimedSessionAcceptsRepeatedMatchingInit(t *testing.T) {
 			},
 		},
 	})
-	provider := agentclaude.New(agentclaude.Config{CLIPath: peer.CLIPath, Env: peer.Env})
+	provider := agentclaude.New(agentclaude.Config{CLIPath: peer.CLIPath, Env: peer.Env, DisableContextSampling: true})
 	_, err := provider.Start(ctx)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = provider.Stop(context.Background()) })
@@ -266,7 +266,7 @@ func TestAssignedSessionAcceptsCanonicalInitCwd(t *testing.T) {
 		CWD: cwd, WaitForUser: true,
 		Frames: []string{`{"type":"system","subtype":"init","session_id":"__SESSION_ID__","cwd":"__CWD__","claude_code_version":"2.1.293","slash_commands":["help"]}`},
 	})
-	provider := agentclaude.New(agentclaude.Config{CLIPath: peer.CLIPath, Env: peer.Env})
+	provider := agentclaude.New(agentclaude.Config{CLIPath: peer.CLIPath, Env: peer.Env, DisableContextSampling: true})
 	_, err := provider.Start(ctx)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = provider.Stop(context.Background()) })
@@ -297,7 +297,7 @@ func TestAssignedSessionRoutesEarlyMessagesAndOriginalRequestWithoutInit(t *test
 			strings.TrimPrefix(claudePermissionRequestFrame("early-permission", "Read", "early-read", `{"file_path":"a.txt"}`), "<"),
 		},
 	})
-	provider := agentclaude.New(agentclaude.Config{CLIPath: peer.CLIPath, Env: peer.Env})
+	provider := agentclaude.New(agentclaude.Config{CLIPath: peer.CLIPath, Env: peer.Env, DisableContextSampling: true})
 	_, err := provider.Start(ctx)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = provider.Stop(context.Background()) })

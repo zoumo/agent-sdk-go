@@ -763,10 +763,11 @@ func newResumeProviderWithHooks(
 ) *agentclaude.Core {
 	t.Helper()
 	config := agentclaude.Config{
-		CLIPath:           cliPath,
-		Env:               env,
-		ConfigDir:         configDir,
-		InitializeTimeout: timeout,
+		CLIPath:                cliPath,
+		Env:                    env,
+		ConfigDir:              configDir,
+		InitializeTimeout:      timeout,
+		DisableContextSampling: true,
 	}
 	if hooks != nil {
 		config.Initialize = &claudetypes.InitializeOptions{Hooks: hooks}

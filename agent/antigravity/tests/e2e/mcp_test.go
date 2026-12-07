@@ -66,7 +66,7 @@ func TestAntigravityNativeMCPMatrix(t *testing.T) {
 	}
 }
 
-func startAntigravityMCPProvider(t *testing.T, ctx context.Context, cli string, root string) (*agentantigravity.Core, map[string]string) {
+func startAntigravityMCPProvider(t *testing.T, ctx context.Context, cli, root string) (*agentantigravity.Core, map[string]string) {
 	t.Helper()
 	model := mcpe2e.StartGeminiModel(t, "controlled-mcp-probe")
 	env := mcpe2e.AntigravityEnv(t, model.Endpoint)

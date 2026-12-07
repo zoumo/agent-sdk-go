@@ -92,12 +92,18 @@ func (m *GeminiModel) serve(w http.ResponseWriter, r *http.Request) {
 	if strings.Contains(r.URL.Path, "streamGenerateContent") {
 		w.Header().Set("Content-Type", "text/event-stream")
 		w.WriteHeader(http.StatusOK)
-		data, _ := json.Marshal(payload)
+		data, err := json.Marshal(payload)
+		if err != nil {
+			m.t.Errorf("marshal Gemini stream response: %v", err)
+			return
+		}
 		_, _ = fmt.Fprintf(w, "data: %s\n\n", data)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(payload)
+	if err := json.NewEncoder(w).Encode(payload); err != nil {
+		m.t.Errorf("encode Gemini response: %v", err)
+	}
 }
 
 func (m *GeminiModel) responseParts(request geminiModelRequest) []any {

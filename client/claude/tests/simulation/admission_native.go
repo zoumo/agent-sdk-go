@@ -148,7 +148,7 @@ func admissionMCPPhase(phase admissionPhase, plan admissionPlan) (admissionPhase
 		receipt.Evidence.FirstMethod == "" || receipt.Evidence.FirstMethod == "initialize" ||
 		receipt.Evidence.FirstProtocolVersion != "2026-07-28" ||
 		receipt.Evidence.CallProtocolVersion != "2026-07-28") {
-		return phase, errors.New("Claude MCP service receipt is not a modern protocol call")
+		return phase, errors.New("claude MCP service receipt is not a modern protocol call")
 	}
 	args, err := admissionNativeArgs(phase.captureDir)
 	if err != nil {

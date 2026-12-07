@@ -33,6 +33,7 @@ func verifyClaudeCoreStop(ctx context.Context, root string, observations io.Writ
 	}
 	var core agent.Core = agentclaude.New(agentclaude.Config{
 		CLIPath: executable, ConfigDir: root, Env: []string{claudeCorePeerLog + "=" + log},
+		DisableContextSampling: true,
 	})
 	if _, err := core.Start(ctx); err != nil {
 		return err

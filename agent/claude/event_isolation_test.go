@@ -49,9 +49,12 @@ func TestChildModelDoesNotChangeMainUsage(t *testing.T) {
 			}
 			require.Len(t, usages, 1)
 			assert.Equal(t, agent.UsageUpdatePayload{
-				Used: 1100,
-				Size: 200000,
-				Cost: &agent.UsageCost{Amount: json.Number("1"), Currency: "USD"},
+				Totals: &agent.TotalsPayload{
+					Scope:       agent.UsageScopeAttachment,
+					Coverage:    agent.UsageCoverageMain,
+					TotalTokens: new(int64(1100)),
+					Cost:        &agent.UsageCost{Amount: json.Number("1"), Currency: "USD"},
+				},
 			}, usages[0])
 		})
 	}

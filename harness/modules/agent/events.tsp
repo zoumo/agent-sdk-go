@@ -334,16 +334,70 @@ model AvailableCommand {
   description: string;
 }
 
+/** At least one block is present. An omitted block is unchanged, not cleared.
+ * `turn` and `totals` are absolute observations, never event deltas. */
 model UsageUpdate {
-  @minValue(0)
-  used: int64;
+  context?: ContextUsage;
+  turn?: TurnUsage;
+  totals?: TotalsUsage;
+}
 
-  /** Zero is permitted when the provider does not report its context-window size. */
+/** One native context observation. Unknown carries no reading and invalidates
+ * an earlier value. Available requires usedTokens; an absent window is unknown,
+ * not zero. */
+model ContextUsage {
+  state: "available" | "unknown";
+
+  /** Time the adapter obtained the sample or confirmed invalidation. */
+  observedAt: utcDateTime;
+
   @minValue(0)
-  size: int64;
+  usedTokens?: int64;
+
+  /** Present only when the native source reports a positive window. */
+  @minValue(1)
+  windowTokens?: int64;
+
+  @minValue(0)
+  @maxValue(100)
+  usedPercent?: float64;
+
+  `model`?: NonEmptyString;
+}
+
+enum UsageCoverage {
+  /** Main loop only, excluding child agents. */
+  main,
+
+  /** The root loop and its child agents. */
+  tree,
+
+  /** Clear ownership under the backend's native child-agent accounting. */
+  native,
+}
+
+/** Settled foreground work attributable to one logical turn. */
+model TurnUsage {
+  turnId: NonEmptyString;
+
+  @minValue(0)
+  totalTokens: int64;
+
+  coverage: UsageCoverage;
+}
+
+/** An absolute observation, never an event sum. totalTokens and cost are
+ * independent replacements; at least one is present. */
+model TotalsUsage {
+  scope: "session" | "attachment";
+  coverage: UsageCoverage;
+
+  @minValue(0)
+  totalTokens?: int64;
 
   cost?: {
+    @minValue(0)
     amount: numeric;
-    currency: string;
+    currency: NonEmptyString;
   };
 }

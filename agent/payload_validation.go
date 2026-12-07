@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"math"
+	"strconv"
 )
 
 func validatePayload(payload Payload) error {
@@ -133,18 +134,22 @@ func validatePayload(payload Payload) error {
 			}
 		}
 	case UsageUpdatePayload:
-		if value.Used < 0 || value.Size < 0 {
-			return invalidArgument("invalid_usage", "usage values must not be negative")
+		if value.Context == nil && value.Turn == nil && value.Totals == nil {
+			return invalidArgument("empty_usage_update", "usage update requires at least one block")
 		}
-		if value.Cost != nil {
-			if value.Cost.Amount == "" {
-				return invalidArgument("missing_usage_amount", "usage cost amount is required")
+		if value.Context != nil {
+			if err := validateContextUsage(*value.Context); err != nil {
+				return err
 			}
-			if err := validateJSONValue(value.Cost.Amount); err != nil {
-				return invalidArgument(
-					"invalid_usage_amount",
-					"usage cost amount is not a JSON number",
-				)
+		}
+		if value.Turn != nil {
+			if err := validateTurnUsage(*value.Turn); err != nil {
+				return err
+			}
+		}
+		if value.Totals != nil {
+			if err := validateTotalsUsage(*value.Totals); err != nil {
+				return err
 			}
 		}
 	case InteractionRequestedPayload:
@@ -172,6 +177,108 @@ func validatePayload(payload Payload) error {
 		return invalidArgument("unsupported_payload", "event payload is not supported")
 	}
 	return nil
+}
+
+func validateContextUsage(value ContextUsagePayload) error {
+	if value.ObservedAt.IsZero() {
+		return invalidArgument("missing_observed_at", "context observedAt is required")
+	}
+	switch value.State {
+	case ContextUsageAvailable:
+		if value.UsedTokens == nil {
+			return invalidArgument("missing_context_tokens", "available context requires usedTokens")
+		}
+	case ContextUsageUnknown:
+		if value.UsedTokens != nil || value.WindowTokens != nil || value.UsedPercent != nil || value.Model != nil {
+			return invalidArgument("invalid_unknown_context", "unknown context must not carry readings")
+		}
+		return nil
+	default:
+		return invalidArgument("invalid_context_state", "context state is not supported")
+	}
+	if *value.UsedTokens < 0 {
+		return invalidArgument("invalid_context_tokens", "context usedTokens must not be negative")
+	}
+	if value.WindowTokens != nil && *value.WindowTokens <= 0 {
+		return invalidArgument("invalid_context_window", "context windowTokens must be positive")
+	}
+	if value.UsedPercent != nil &&
+		(math.IsNaN(*value.UsedPercent) || math.IsInf(*value.UsedPercent, 0) ||
+			*value.UsedPercent < 0 || *value.UsedPercent > 100) {
+		return invalidArgument("invalid_context_percent", "context usedPercent must be between 0 and 100")
+	}
+	if value.Model != nil && *value.Model == "" {
+		return invalidArgument("invalid_context_model", "context model must not be empty")
+	}
+	return nil
+}
+
+func validateTurnUsage(value TurnUsagePayload) error {
+	if value.TurnID == "" {
+		return invalidArgument("missing_turn_id", "turn turnId is required")
+	}
+	if value.TotalTokens < 0 {
+		return invalidArgument("invalid_turn_tokens", "turn totalTokens must not be negative")
+	}
+	if !validUsageCoverage(value.Coverage) {
+		return invalidArgument("invalid_usage_coverage", "turn coverage is not supported")
+	}
+	return nil
+}
+
+func validateTotalsUsage(value TotalsPayload) error {
+	switch value.Scope {
+	case UsageScopeSession, UsageScopeAttachment:
+	default:
+		return invalidArgument("invalid_usage_scope", "totals scope is not supported")
+	}
+	if !validUsageCoverage(value.Coverage) {
+		return invalidArgument("invalid_usage_coverage", "totals coverage is not supported")
+	}
+	if value.TotalTokens == nil && value.Cost == nil {
+		return invalidArgument("empty_totals", "totals requires totalTokens or cost")
+	}
+	if value.TotalTokens != nil && *value.TotalTokens < 0 {
+		return invalidArgument("invalid_totals_tokens", "totals totalTokens must not be negative")
+	}
+	if value.Cost != nil {
+		if err := validateUsageCost(*value.Cost); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func validateUsageCost(value UsageCost) error {
+	if value.Amount == "" {
+		return invalidArgument("missing_usage_amount", "usage cost amount is required")
+	}
+	if value.Currency == "" {
+		return invalidArgument("missing_usage_currency", "usage cost currency is required")
+	}
+	if err := validateJSONValue(value.Amount); err != nil {
+		return invalidArgument(
+			"invalid_usage_amount",
+			"usage cost amount is not a JSON number",
+		)
+	}
+	amount, err := strconv.ParseFloat(value.Amount.String(), 64)
+	if err != nil || math.IsInf(amount, 0) || math.IsNaN(amount) || amount < 0 {
+		return invalidArgument(
+			"invalid_usage_amount",
+			"usage cost amount must be a finite non-negative JSON number",
+		)
+	}
+	return nil
+}
+
+func validUsageCoverage(value UsageCoverage) bool {
+	switch value {
+	case UsageCoverageMain, UsageCoverageTree, UsageCoverageNative:
+		return true
+	default:
+		return false
+	}
 }
 
 func validateMessagePayload(payload MessagePayload) error {

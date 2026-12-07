@@ -77,13 +77,37 @@ func (s *session) projectUpdate(update *native.SessionUpdate, raw json.RawMessag
 	case "tool_call", "tool_call_update":
 		item, payload = s.projectTool(update)
 	case "usage_update":
-		var usage struct {
-			Used *int64           `json:"used"`
-			Size int64            `json:"size"`
-			Cost *agent.UsageCost `json:"cost"`
-		}
-		if decodeJSON(update.Payload, &usage) == nil && usage.Used != nil {
-			payload = agent.UsageUpdatePayload{Used: *usage.Used, Size: usage.Size, Cost: usage.Cost}
+		var usage map[string]json.RawMessage
+		if decodeJSON(update.Payload, &usage) == nil {
+			var updatePayload agent.UsageUpdatePayload
+			if raw, ok := usage["used"]; ok {
+				context := &agent.ContextUsagePayload{
+					State:      agent.ContextUsageAvailable,
+					ObservedAt: time.Now().UTC(),
+				}
+				if used, ok := nonnegativeInt64(raw); ok {
+					context.UsedTokens = &used
+					if raw, ok := usage["size"]; ok {
+						if window, ok := nonnegativeInt64(raw); ok && window > 0 {
+							context.WindowTokens = &window
+						}
+					}
+					updatePayload.Context = context
+				}
+			}
+			if raw, ok := usage["cost"]; ok {
+				var cost agent.UsageCost
+				if json.Unmarshal(raw, &cost) == nil && validUsageCost(cost) {
+					updatePayload.Totals = &agent.TotalsPayload{
+						Scope:    agent.UsageScopeSession,
+						Coverage: agent.UsageCoverageNative,
+						Cost:     &cost,
+					}
+				}
+			}
+			if updatePayload.Context != nil || updatePayload.Totals != nil {
+				payload = updatePayload
+			}
 		}
 	case "config_option_update":
 		var config agent.ConfigOptionUpdatePayload
@@ -132,11 +156,6 @@ func (s *session) projectPrompt(completion *native.PromptCompletion, raw json.Ra
 		}
 	}
 
-	if usage := completion.Response.Usage; usage != nil && usage.TotalTokens <= math.MaxInt64 {
-		if err := s.publish(agent.UsageUpdatePayload{Used: int64(usage.TotalTokens)}); err != nil {
-			return err
-		}
-	}
 	if !idle {
 		if observed != nil {
 			return s.publish(agent.SessionErrorPayload{Message: observed.Message, Reason: "prompt_failed"})
@@ -265,4 +284,24 @@ func decodeJSON(raw json.RawMessage, value any) error {
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.UseNumber()
 	return decoder.Decode(value)
+}
+
+func nonnegativeInt64(raw json.RawMessage) (int64, bool) {
+	var number json.Number
+	if json.Unmarshal(raw, &number) != nil {
+		return 0, false
+	}
+	value, err := strconv.ParseInt(number.String(), 10, 64)
+	if err != nil || value < 0 {
+		return 0, false
+	}
+	return value, true
+}
+
+func validUsageCost(cost agent.UsageCost) bool {
+	if cost.Amount == "" || cost.Currency == "" {
+		return false
+	}
+	amount, err := strconv.ParseFloat(cost.Amount.String(), 64)
+	return err == nil && amount >= 0 && !math.IsInf(amount, 0) && !math.IsNaN(amount)
 }

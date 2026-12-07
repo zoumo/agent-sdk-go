@@ -124,13 +124,14 @@ func TestPromptEventsKeepWireOrder(t *testing.T) {
 	require.NotNil(t, resultPayload.RawOutput)
 	assert.Equal(t, map[string]any{"error": "gone"}, *resultPayload.RawOutput)
 	usage := nextEvent(t, ctx, stream, agent.EventSessionUsageUpdate)
-	assert.Equal(t, agent.UsageUpdatePayload{Used: 5, Size: 500}, usage.Payload)
+	context := agent.ContextUsageAvailable
+	assert.Equal(t, context, usage.Payload.(agent.UsageUpdatePayload).Context.State)
+	assert.Equal(t, int64(5), *usage.Payload.(agent.UsageUpdatePayload).Context.UsedTokens)
+	assert.Equal(t, int64(500), *usage.Payload.(agent.UsageUpdatePayload).Context.WindowTokens)
 	unmapped := nextEvent(t, ctx, stream, agent.EventSessionUnsupportedNativeEvent)
 	assert.Contains(t, string(unmapped.Payload.(agent.UnsupportedNativeEventPayload).Raw), "future_extension")
 	notice := nextEvent(t, ctx, stream, agent.EventSessionUnsupportedNativeEvent)
 	assert.Contains(t, string(notice.Payload.(agent.UnsupportedNativeEventPayload).Raw), "future/notice")
-	usage = nextEvent(t, ctx, stream, agent.EventSessionUsageUpdate)
-	assert.Equal(t, agent.UsageUpdatePayload{Used: 8}, usage.Payload)
 	idle := nextEvent(t, ctx, stream, agent.EventSessionStateUpdate)
 	assert.Equal(t, "end_turn", idle.Payload.(agent.StateUpdatePayload).StopReason)
 	post := nextEvent(t, ctx, stream, agent.EventSessionUnsupportedNativeEvent)
@@ -139,6 +140,39 @@ func TestPromptEventsKeepWireOrder(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, agent.InterruptNoActiveWork, interrupt.Result)
 	assert.Empty(t, p.in)
+}
+
+func TestUsageUpdateKeepsValidBlocksWithInvalidPeers(t *testing.T) {
+	s, p, ctx := runningSession(t)
+	stream, err := s.Events()
+	require.NoError(t, err)
+
+	p.update(t, map[string]any{
+		"sessionUpdate": "usage_update",
+		"used":          7,
+		"size":          100,
+		"cost":          map[string]any{"amount": -1, "currency": "USD"},
+	})
+	first := nextEvent(t, ctx, stream, agent.EventSessionUsageUpdate)
+	payload := first.Payload.(agent.UsageUpdatePayload)
+	require.NotNil(t, payload.Context)
+	assert.Equal(t, int64(7), *payload.Context.UsedTokens)
+	assert.Equal(t, int64(100), *payload.Context.WindowTokens)
+	assert.Nil(t, payload.Totals)
+
+	p.update(t, map[string]any{
+		"sessionUpdate": "usage_update",
+		"used":          "not-a-token-count",
+		"size":          0,
+		"cost":          map[string]any{"amount": 0, "currency": "USD"},
+	})
+	second := nextEvent(t, ctx, stream, agent.EventSessionUsageUpdate)
+	payload = second.Payload.(agent.UsageUpdatePayload)
+	assert.Nil(t, payload.Context)
+	require.NotNil(t, payload.Totals)
+	assert.Nil(t, payload.Totals.TotalTokens)
+	require.NotNil(t, payload.Totals.Cost)
+	assert.Equal(t, json.Number("0"), payload.Totals.Cost.Amount)
 }
 
 func TestPermissionAndFormAreAnswerableOnlyOnceByTheirAttachment(t *testing.T) {

@@ -1,0 +1,142 @@
+agent/pi/extension_test.go
+  s_8fa7826eb46b00::t_4d028c6b8ca536 133-134
+  s_8fa7826eb46b00::t_5ef026865ea60e 130-132
+  s_8fa7826eb46b00::t_15c73f292bb57c 135-137
+agent/antigravity/core_test.go
+  s_8fa7826eb46b00::t_fc3a567499b942 14,361-424
+agent/antigravity/tests/e2e/mcp_test.go
+  s_8fa7826eb46b00::t_0a24478443ae51 1-161
+agent/claude/core.go
+  s_8fa7826eb46b00::t_79a17b45f3035d 351,357,391
+agent/claude/error_reasons_test.go
+  s_8fa7826eb46b00::t_395e9cd709e502 22
+agent/claude/provider_mcp_integration_test.go
+  s_8fa7826eb46b00::t_568d04ba06aa2a 5,179-195,197-198,205-225
+agent/claude/resume.go
+  s_8fa7826eb46b00::t_c424f960e4f6bd 268,301,303,319-325
+agent/claude/resume_cleanup_test.go
+  s_8fa7826eb46b00::t_58bc0f8c42cd59 37,40-47,52,70
+agent/claude/resume_integration_test.go
+  s_8fa7826eb46b00::t_daad4e75e773c0 658,691,703-712,716-718,720,722,738-753,758,760-762,768-769
+agent/claude/session.go
+  s_8fa7826eb46b00::t_1011e60d879a3a 46,66,380
+agent/claude/session_internal_test.go
+  s_1f4853086bdf35::t_95b25558a5e570 518,532
+agent/claude/tests/e2e/mcp_test.go
+  s_8fa7826eb46b00::t_39ebcf8eda9818 1-176
+agent/codex/doc.go
+  s_8fa7826eb46b00::t_03c987bc889e20 85-90
+agent/codex/modern_mcp_launch_test.go
+  s_8fa7826eb46b00::t_e19cb1865c9567 1-146
+agent/codex/protocol_interactions_test.go
+  s_8fa7826eb46b00::t_f7782c0e03d9b0 143-151,175-176,191-193
+agent/codex/tests/e2e/README.md
+  s_8fa7826eb46b00::t_ebae7b1128f69a 1-41
+agent/codex/tests/e2e/mcp_peer_test.go
+  s_8fa7826eb46b00::t_a40067d14f7c6e 1-183
+agent/codex/tests/e2e/modern_mcp_test.go
+  s_8fa7826eb46b00::t_ea6241ff51f1d6 1-218
+agent/codex/tests/e2e/peer_wire_test.go
+  s_8fa7826eb46b00::t_44de20ffdc4356 1-130
+agent/codex/tests/e2e/responses_peer_test.go
+  s_8fa7826eb46b00::t_102862d262ab3a 1-118
+agent/pi/extensions/session.test.mjs
+  s_8fa7826eb46b00::t_859ad0112b991d 73-107
+agent/pi/mcp.go
+  s_8fa7826eb46b00::t_1dc745d5ce1543 22,33-34,68
+agent/pi/mcp_test.go
+  s_8fa7826eb46b00::t_9a577dc7743fc9 1-48
+agent/pi/tests/e2e/session_mcp_test.go
+  s_8fa7826eb46b00::t_80924f6fbcb152 16,37,47,68-71,94,97-101,109-110,149,170-171,186-294,336-346,350-355,365-370,377-393,400-407,417-437,443,446,448-454,456-467,469-472,475-476,484-487,495-592
+client/claude/tests/simulation/admission_native.go
+  s_8fa7826eb46b00::t_30161d7e22d32b 129-136,146-152
+client/claude/tests/simulation/admission_test.go
+  s_8fa7826eb46b00::t_7ac3eea0fee572 154-157
+client/codex/README.md
+  s_8fa7826eb46b00::t_11df6854253cf0 144-152
+client/codex/client.go
+  s_8fa7826eb46b00::t_0ce2f41359278f 78-80,91
+client/codex/modern_mcp.go
+  s_8fa7826eb46b00::t_a063b1607b92cc 1-92
+client/codex/modern_mcp_test.go
+  s_8fa7826eb46b00::t_dd9686ce61b828 1-175
+client/codex/stream.go
+  s_8fa7826eb46b00::t_33553c09bb3157 70-80
+docs/testing.md
+  s_8fa7826eb46b00::t_3d46ed3000ed78 159-160,169-183
+harness/log.md
+  s_1f4853086bdf35::t_ffff44c74c566f 7-8
+harness/modules/claude/design.md
+  s_8fa7826eb46b00::t_d46ea10fad665c 33,46
+internal/testsupport/mcpe2e/fixture.go
+  s_8fa7826eb46b00::t_fe57fda28df428 1-206
+internal/testsupport/mcpe2e/fixture_wire_test.go
+  s_8fa7826eb46b00::t_c769e76a62c345 1-214
+internal/testsupport/mcpe2e/model_antigravity.go
+  s_8fa7826eb46b00::t_cd3181814c02c9 1-137
+internal/testsupport/mcpe2e/model_claude.go
+  s_8fa7826eb46b00::t_0a4cfc1e6551bf 1-201
+internal/testsupport/mcpe2e/serve_antigravity_mcp.mjs
+  s_8fa7826eb46b00::t_f1611e6e6e3a50 1-34
+internal/testsupport/mcpe2e/version.go
+  s_8fa7826eb46b00::t_c8706844c2934e 1-56
+replay/drivers/antigravity/javascript/admission-mcp.mjs
+  s_8fa7826eb46b00::t_b79138778abc33 43,112-123,135-137,139-140,146
+replay/drivers/antigravity/javascript/mcp-fixture.mjs
+  s_8fa7826eb46b00::t_63de2771efa94d 6-25,27,31-39,42-50,53,55-68,70-77,85-110,113-120,128,130-139,141-145,149,159-160
+replay/drivers/claude/typescript/src/admission.ts
+  s_8fa7826eb46b00::t_ea6630c6163155 272-281,301-304,314-315
+replay/internal/corpus/claude_admission.go
+  s_8fa7826eb46b00::t_4bcccf00a59a2d 17-18,38-51,71-77
+replay/internal/native/prepare_codex.go
+  s_8fa7826eb46b00::t_8ba6a7fc9a9a80 113-115
+replay/internal/native/prepare_codex_test.go
+  s_8fa7826eb46b00::t_1cfbb57783ae3a 44-45
+replay/internal/protocol/native_codex.go
+  s_8fa7826eb46b00::t_f1f50f5b6c8f04 6-8
+replay/internal/protocol/native_test.go
+  s_8fa7826eb46b00::t_e9e90852911e91 28-30
+replay/internal/record/claude_mcp_fixture.cjs
+  s_8fa7826eb46b00::t_83703ad27b7dea 6-9,12-27,32-37,39-52,54-66,69-85,88-95,97-104,110,118-129,154-163
+replay/internal/record/claude_mcp_fixture_test.go
+  s_8fa7826eb46b00::t_9901e89a8dad2b 65-211
+scripts/offline-test.sh
+  s_8fa7826eb46b00::t_056df4ff1e6887 7
+scripts/test-sdk-system-integration.py
+  s_8fa7826eb46b00::t_b74d57ab6420d4 24,32-33,46-51
+scripts/test-sdk.sh
+  s_8fa7826eb46b00::t_421b7826a0fa51 162
+tests/simulation/antigravity_admission_test.go
+  s_8fa7826eb46b00::t_a1c877866e0e6e 82-85
+tests/simulation/behavior_claude.go
+  s_8fa7826eb46b00::t_de050587f49e17 475-485,503-509
+tests/simulation/driver/antigravity_mcp.go
+  s_8fa7826eb46b00::t_a760cc846b8236 19-22,126,172,201,246,248,255-262,274,280,283,287,292-307,311,314
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a7943844d2d78325af61db10422dcb3f4802b9a5",
+  "prompts": {},
+  "sessions": {
+    "s_1f4853086bdf35": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24d49-adfe-79e2-b710-c9218c58899c",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_8fa7826eb46b00": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24e67-bd28-7850-89c8-305ea2c5ff98",
+        "model": "group/worker"
+      },
+      "human_author": null
+    }
+  },
+  "trace_turns": {
+    "t_4d028c6b8ca536": 12
+  }
+}

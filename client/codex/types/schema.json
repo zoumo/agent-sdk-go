@@ -24,6 +24,8 @@
     "v2/ThreadArchiveResponse",
     "v2/ThreadUnarchiveParams",
     "v2/ThreadUnarchiveResponse",
+    "v2/ThreadSetNameParams",
+    "v2/ThreadSetNameResponse",
     "v2/ThreadInjectItemsParams",
     "v2/ThreadInjectItemsResponse",
     "v2/TurnStartParams",
@@ -6958,6 +6960,28 @@
           ]
         }
       },
+      "type": "object"
+    },
+    "v2/ThreadSetNameParams": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "threadId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "threadId"
+      ],
+      "title": "ThreadSetNameParams",
+      "type": "object"
+    },
+    "v2/ThreadSetNameResponse": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ThreadSetNameResponse",
       "type": "object"
     },
     "v2/ThreadSettings": {

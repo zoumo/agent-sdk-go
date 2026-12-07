@@ -368,8 +368,8 @@
     {
       "kind": "client_request",
       "method": "thread/name/set",
-      "support": "unsupported",
-      "scope": "No SDK wrapper or receive API; a raw call does not establish method support.",
+      "support": "supported",
+      "scope": "Session.SetName sends the supplied name to the fixed main thread of the current attachment. Success confirms RPC acceptance only. The SDK does not retry an uncertain write or infer the observed name from the response.",
       "source_variant": "ThreadSetName",
       "source_path": "codex-rs/app-server-protocol/src/protocol/common.rs",
       "source_line": 640,
@@ -384,7 +384,11 @@
       "in_experimental_schema": true,
       "experimental_schema_params": {
         "$ref": "#/definitions/v2/ThreadSetNameParams"
-      }
+      },
+      "checks": [
+        "client/codex/session_name_test.go",
+        "agent/codex/title_test.go"
+      ]
     },
     {
       "kind": "client_request",

@@ -122,9 +122,17 @@ Session 身份在 `Open` 或 `Resume` 返回前确认，此后在本次附着期
 
 ## 能力接口
 
-`Start` 报告 Core 的基础能力；Session 给出本次打开后实际可用的能力快照和 `EffectiveTools`。能力按 `prompt`、`permissions`、`elicitation`、`tools`、`injectEnv`、`workspace`、`trace` 七域表达，Session 快照只能收窄 Core 快照。调用方通过可选的归档、配置或上下文注入操作访问相应能力。缺失的能力或本次原生环境不支持的操作须明确报告。完整的能力分工和 Provider 取值见[Provider 能力矩阵](provider-matrix.md)。
+`Start` 报告 Core 的基础能力；Session 给出本次打开后实际可用的能力快照和 `EffectiveTools`。能力按 `prompt`、`permissions`、`elicitation`、`tools`、`injectEnv`、`workspace`、`trace` 七域表达，Session 快照只能收窄 Core 快照。调用方通过可选的归档、标题设置、配置或上下文注入操作访问相应能力。缺失的能力或本次原生环境不支持的操作须明确报告。完整的能力分工和 Provider 取值见[Provider 能力矩阵](provider-matrix.md)。
 
 支持 `SetConfig` 的 Session 每次只接收一个 `model` 或 `effort` 更新和一个非空值。重复请求仍须独立派发。回执只表明原生是否接受；调用方需要多项顺序更新时须自行串行提交。Codex 使用 thread settings，须具备相应实验能力。Claude 使用 `set_model` 或在读取当前设置后仅更新 effort 对应项。Pi 的模型更新须有明确 provider；effort 更新后还核对 Pi 报告的实际 thinking level。Antigravity 使用 [ACP 配置选项](session-options.md#模型与-effort)。
+
+### 设置原生标题
+
+`TitleSetter.SetTitle` 作用于本次打开或恢复附着的主会话。它不改变 Session ID，不提交聊天输入，也不直接修改历史文件。标题必须为有效 UTF-8，至少包含一个非空白字符，且不得含 NUL。SDK 原样发送合法标题。
+
+Codex 将调用映射为 `thread/name/set`，用本次附着的 thread ID 填写 `threadId`，用标题填写 `name`。关闭开始后拒绝新写入。原生方法明确不存在时返回 `unsupported`，其他原生拒绝返回 `native_rejected`。派发后无法确认结果时返回 `outcome_unknown`。SDK 不自动重发，并保留下层错误及派发证据供调用方检查。
+
+成功仅表示原生确认请求，不表示已回读标题。原生端可以规范化名称。`session.info_update` 继续报告已观察到的原生事实。SDK 不根据改名响应合成事件。调用方需要按顺序更新标题时自行串行提交。
 
 ### 恢复并读取历史
 

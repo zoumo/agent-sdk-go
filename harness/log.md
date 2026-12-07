@@ -1,5 +1,9 @@
 # SDK harness 更新记录
 
+## 2026-12-07
+
+* [统一 Session](modules/agent/design.md#设置原生标题)增加可选的 `TitleSetter`。Codex 用当前附着写入标题，原生确认不作为标题读回。
+
 ## 2026-12-03
 
 * [Codex 原生协议](modules/codex/native-protocol.md)固定到 0.172.0，并记录冷恢复时原生 enrollment 字段的变化条件。

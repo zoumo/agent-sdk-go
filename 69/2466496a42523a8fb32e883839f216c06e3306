@@ -1,0 +1,37 @@
+agent/claude/error_reasons_test.go
+  s_f42751900ab6f8::t_dbd1a6c9f66a6a 22
+agent/claude/resume_cleanup_test.go
+  s_f42751900ab6f8::t_dbd1a6c9f66a6a 37,40-47,52,70
+agent/claude/core.go
+  s_f42751900ab6f8::t_dbd1a6c9f66a6a 351,357,391
+agent/claude/resume.go
+  s_f42751900ab6f8::t_dbd1a6c9f66a6a 268,301,303,319-323
+  s_f42751900ab6f8::t_4eeccf18aeca5c 324-325
+harness/modules/claude/design.md
+  s_f42751900ab6f8::t_dbd1a6c9f66a6a 33,46
+agent/claude/resume_integration_test.go
+  s_f42751900ab6f8::t_dbd1a6c9f66a6a 658,691,703-712,716-718,720,722,738-753,758,760-762,768-769
+agent/claude/session.go
+  s_f42751900ab6f8::t_dbd1a6c9f66a6a 46,61,361
+harness/log.md
+  s_f42751900ab6f8::t_dbd1a6c9f66a6a 5-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "692466496a42523a8fb32e883839f216c06e3306",
+  "prompts": {},
+  "sessions": {
+    "s_f42751900ab6f8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24e6a-81ff-7722-8d33-021c98453c2e",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_dbd1a6c9f66a6a": 11
+  }
+}

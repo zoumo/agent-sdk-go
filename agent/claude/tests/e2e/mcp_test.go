@@ -16,52 +16,98 @@ import (
 )
 
 // TestClaudeNativeMCPMatrix proves the installed Claude Code build receives
-// SDK-declared external MCP servers for both transports on Open and Resume and
-// negotiates the modern protocol through its native client.
+// SDK-declared external MCP servers for both fixture negotiation modes, both
+// transports, and both Open and Resume, and negotiates the modern protocol
+// through its native client.
 func TestClaudeNativeMCPMatrix(t *testing.T) {
 	mcpe2e.RequireOptIn(t, "CLAUDE_E2E", "SDK_REAL_AGENT_E2E")
 	cli, version := mcpe2e.RequireCLI(t, "CLAUDE_E2E_CLI", "CLAUDE_MCP_E2E_VERSION")
 	t.Logf("Claude Code %s native MCP coverage", version)
-	for _, transport := range []mcp.Transport{mcp.TransportStdio, mcp.TransportHTTP} {
-		t.Run(string(transport), func(t *testing.T) {
-			ctx, cancel := context.WithTimeout(t.Context(), 4*time.Minute)
-			defer cancel()
-			root, cwd := t.TempDir(), t.TempDir()
-			model := mcpe2e.StartClaudeModel(t, "controlled-mcp-probe")
-			provider := agentclaude.New(agentclaude.Config{
-				CLIPath: cli, Env: mcpe2e.ClaudeEnv(t, model.Endpoint, model.Model),
-			})
-			_, err := provider.Start(ctx)
-			require.NoError(t, err)
-			t.Cleanup(func() { _ = provider.Stop(context.Background()) })
+	for _, mode := range []mcpe2e.MCPMode{mcpe2e.MCPDual, mcpe2e.MCPModern} {
+		for _, transport := range []mcp.Transport{mcp.TransportStdio, mcp.TransportHTTP} {
+			for _, operation := range []string{"open", "resume"} {
+				t.Run(string(mode)+"/"+string(transport)+"/"+operation, func(t *testing.T) {
+					ctx, cancel := context.WithTimeout(t.Context(), 3*time.Minute)
+					defer cancel()
+					root, cwd := t.TempDir(), t.TempDir()
+					provider, model := startClaudeMCPProvider(t, ctx, cli)
+					sessionID := ""
+					if operation == "resume" {
+						sessionID = bootstrapClaudeSession(t, ctx, provider, cwd, model.Model)
+					}
+					fixture := mcpe2e.StartClaudeFixture(
+						t, filepath.Join(root, "fixture"), string(transport), mode)
+					options := agent.OpenOptions{
+						Cwd: cwd, Config: agent.SessionConfig{Model: model.Model},
+						MCPServers: []mcp.Server{fixture.Server},
+					}
+					var (
+						session agent.Session
+						err     error
+					)
+					if operation == "resume" {
+						session, err = provider.Resume(ctx, agent.ResumeOptions{
+							SessionID: sessionID, OpenOptions: options,
+						})
+					} else {
+						session, err = provider.Open(ctx, options)
+					}
+					require.NoError(t, err)
+					t.Cleanup(func() { _ = session.Close(context.Background()) })
+					probeClaudeMCP(t, ctx, session, fixture, transport)
+					if operation == "resume" {
+						require.Equal(t, sessionID, session.ID())
+					}
+					require.NoError(t, session.Close(ctx))
+					t.Logf("%s %s %s completed a modern MCP call", mode, transport, operation)
+				})
+			}
+		}
+	}
+}
 
-			openFixture := mcpe2e.StartClaudeFixture(t, filepath.Join(root, "open"), string(transport))
-			session, err := provider.Open(ctx, agent.OpenOptions{
-				Cwd: cwd, Config: agent.SessionConfig{Model: model.Model},
-				MCPServers: []mcp.Server{openFixture.Server},
-			})
-			require.NoError(t, err)
-			t.Cleanup(func() { _ = session.Close(context.Background()) })
-			probeClaudeMCP(t, ctx, session, openFixture, transport)
-			sessionID := session.ID()
-			require.NotEmpty(t, sessionID)
-			require.NoError(t, session.Close(ctx))
+func startClaudeMCPProvider(t *testing.T, ctx context.Context, cli string) (*agentclaude.Core, *mcpe2e.ClaudeModel) {
+	t.Helper()
+	model := mcpe2e.StartClaudeModel(t, "controlled-mcp-probe")
+	provider := agentclaude.New(agentclaude.Config{
+		CLIPath: cli, Env: mcpe2e.ClaudeEnv(t, model.Endpoint, model.Model),
+	})
+	_, err := provider.Start(ctx)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = provider.Stop(context.Background()) })
+	return provider, model
+}
 
-			resumeFixture := mcpe2e.StartClaudeFixture(t, filepath.Join(root, "resume"), string(transport))
-			resumed, err := provider.Resume(ctx, agent.ResumeOptions{
-				SessionID: sessionID,
-				OpenOptions: agent.OpenOptions{
-					Cwd: cwd, Config: agent.SessionConfig{Model: model.Model},
-					MCPServers: []mcp.Server{resumeFixture.Server},
-				},
-			})
-			require.NoError(t, err)
-			t.Cleanup(func() { _ = resumed.Close(context.Background()) })
-			probeClaudeMCP(t, ctx, resumed, resumeFixture, transport)
-			require.Equal(t, sessionID, resumed.ID())
-			require.NoError(t, resumed.Close(ctx))
-			t.Logf("%s Open and Resume completed modern MCP calls", transport)
-		})
+func bootstrapClaudeSession(t *testing.T, ctx context.Context, provider *agentclaude.Core, cwd, model string) string {
+	t.Helper()
+	session, err := provider.Open(ctx, agent.OpenOptions{
+		Cwd: cwd, Config: agent.SessionConfig{Model: model},
+	})
+	require.NoError(t, err)
+	stream, err := session.Events()
+	require.NoError(t, err)
+	_, err = session.StartOrSteer(ctx, agent.Input{
+		Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "MCP_BOOTSTRAP"}}},
+	})
+	require.NoError(t, err)
+	for {
+		event, err := stream.Next(ctx)
+		require.NoError(t, err)
+		switch payload := event.Payload.(type) {
+		case agent.SessionErrorPayload:
+			if claudeInformational(event) || claudeGap(payload.Reason) {
+				continue
+			}
+			t.Fatalf("Claude bootstrap failed: %s (%s)", payload.Message, payload.Reason)
+		case agent.StateUpdatePayload:
+			if payload.State != nil && *payload.State == agent.StateIdle {
+				require.Nil(t, payload.Error)
+				sessionID := session.ID()
+				require.NotEmpty(t, sessionID)
+				require.NoError(t, session.Close(ctx))
+				return sessionID
+			}
+		}
 	}
 }
 
@@ -90,13 +136,7 @@ func probeClaudeMCP(t *testing.T, ctx context.Context, session agent.Session, fi
 				toolResult = true
 			}
 		case agent.SessionErrorPayload:
-			if claudeInformational(event) {
-				continue
-			}
-			// The synthetic SSE stream does not carry every native block
-			// coordinate, so unified observation may report identity gaps.
-			// They do not change the MCP round trip under test.
-			if payload.Reason == "native_relationship_gap" || payload.Reason == "assistant_block_coordinate_missing" {
+			if claudeInformational(event) || claudeGap(payload.Reason) {
 				continue
 			}
 			t.Fatalf("Claude native MCP probe failed: %s (%s)", payload.Message, payload.Reason)
@@ -121,6 +161,10 @@ func probeClaudeMCP(t *testing.T, ctx context.Context, session agent.Session, fi
 func claudeInformational(event agent.Event) bool {
 	meta, ok := event.Meta["claude"].(map[string]any)
 	return ok && meta["type"] == "system" && meta["subtype"] == "api_retry"
+}
+
+func claudeGap(reason string) bool {
+	return reason == "native_relationship_gap" || reason == "assistant_block_coordinate_missing"
 }
 
 func appendClaudeText(builder *strings.Builder, content []agent.ContentBlock) {

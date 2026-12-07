@@ -22,8 +22,9 @@ function modernHeaders(request, headers) {
         accept.includes('application/json') && accept.includes('text/event-stream');
 }
 
-export function mcpFixture(auditPath, transport) {
+export function mcpFixture(auditPath, transport, protocolMode = 'dual') {
     const tokenCase = Boolean(transport);
+    const modernOnly = protocolMode === 'modern';
     const marker = tokenCase ? 'REPLAY_' + randomBytes(16).toString('hex') : 'saffron 327';
     const tool = tokenCase ? 'replay_token' : 'read_marker';
     const properties = tokenCase ? {} : { nonce: { type: 'string' } };
@@ -40,7 +41,7 @@ export function mcpFixture(auditPath, transport) {
         if (id === undefined) return undefined;
         const version = requestedVersion(request);
         const modern = version === protocolVersion;
-        if (tokenCase && modern && !modernHeaders(request, headers)) {
+        if (tokenCase && transport === 'http' && modern && !modernHeaders(request, headers)) {
             throw new Error('invalid modern MCP headers');
         }
         if (tokenCase && evidence.firstMethod === undefined) {
@@ -66,11 +67,11 @@ export function mcpFixture(auditPath, transport) {
             };
             break;
         case 'initialize':
-            if (params.protocolVersion === protocolVersion) {
+            if (modernOnly || params.protocolVersion === protocolVersion) {
                 response.error = {
                     code: -32022,
                     message: 'Unsupported protocol version',
-                    data: { requested: protocolVersion, supported: [protocolVersion] },
+                    data: { requested: params.protocolVersion, supported: [protocolVersion] },
                 };
                 break;
             }
@@ -81,6 +82,14 @@ export function mcpFixture(auditPath, transport) {
             };
             break;
         case 'tools/list':
+            if (modernOnly && !modern) {
+                response.error = {
+                    code: -32022,
+                    message: 'Unsupported protocol version',
+                    data: { requested: version ?? null, supported: [protocolVersion] },
+                };
+                break;
+            }
             if (tokenCase && transport === 'stdio') {
                 writeFileSync(auditPath + '.ready', 'tools/list\n', { mode: 0o600 });
             }
@@ -101,6 +110,14 @@ export function mcpFixture(auditPath, transport) {
             };
             break;
         case 'tools/call': {
+            if (modernOnly && !modern) {
+                response.error = {
+                    code: -32022,
+                    message: 'Unsupported protocol version',
+                    data: { requested: version ?? null, supported: [protocolVersion] },
+                };
+                break;
+            }
             const { name, arguments: args = {} } = params;
             const validArgs = tokenCase ? Object.keys(args).length === 0
                 : args.nonce === 'orchid-7' && Object.keys(args).length === 1;
@@ -139,8 +156,8 @@ export function mcpFixture(auditPath, transport) {
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
-    const [auditPath, mode] = process.argv.slice(2);
-    const handle = mcpFixture(auditPath, mode === 'replay-token' ? 'stdio' : undefined);
+    const [auditPath, mode, protocolMode] = process.argv.slice(2);
+    const handle = mcpFixture(auditPath, mode === 'replay-token' ? 'stdio' : undefined, protocolMode);
     const input = createInterface({ input: process.stdin, crlfDelay: Infinity });
     for await (const line of input) {
         const response = handle(JSON.parse(line));

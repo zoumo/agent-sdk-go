@@ -39,6 +39,13 @@ func (e Evidence) RequireModern(t *testing.T, transport, marker string) {
 	require.Equal(t, marker, e.Marker)
 }
 
+type MCPMode string
+
+const (
+	MCPDual   MCPMode = "dual"
+	MCPModern MCPMode = "modern"
+)
+
 type ClaudeReceipt struct {
 	Transport string    `json:"transport"`
 	Tool      string    `json:"tool"`
@@ -58,12 +65,16 @@ type Fixture struct {
 	stderr  strings.Builder
 }
 
-func StartClaudeFixture(t *testing.T, root, transport string) *Fixture {
+func StartClaudeFixture(t *testing.T, root, transport string, mode MCPMode) *Fixture {
 	t.Helper()
+	require.NoError(t, os.MkdirAll(root, 0o700))
+	if mode == "" {
+		mode = MCPDual
+	}
 	node := requireNode(t)
 	script := filepath.Join(repoRoot(t), "replay", "internal", "record", "claude_mcp_fixture.cjs")
 	audit := filepath.Join(root, "claude-mcp-calls.jsonl")
-	args := []string{script, transport, audit}
+	args := []string{script, transport, audit, string(mode)}
 	if transport == string(mcp.TransportStdio) {
 		return &Fixture{
 			Server: mcp.Server{
@@ -72,11 +83,15 @@ func StartClaudeFixture(t *testing.T, root, transport string) *Fixture {
 			Audit: audit,
 		}
 	}
-	return startHTTPFixture(t, root, node, "", args)
+	return startHTTPFixture(t, root, node, "", args, audit)
 }
 
-func StartAntigravityFixture(t *testing.T, root, transport string) *Fixture {
+func StartAntigravityFixture(t *testing.T, root, transport string, mode MCPMode) *Fixture {
 	t.Helper()
+	require.NoError(t, os.MkdirAll(root, 0o700))
+	if mode == "" {
+		mode = MCPDual
+	}
 	node := requireNode(t)
 	fixture := filepath.Join(repoRoot(t), "replay", "drivers", "antigravity", "javascript", "mcp-fixture.mjs")
 	audit := filepath.Join(root, "antigravity-mcp-audit.json")
@@ -84,16 +99,16 @@ func StartAntigravityFixture(t *testing.T, root, transport string) *Fixture {
 		return &Fixture{
 			Server: mcp.Server{
 				Name: "fixture", Transport: mcp.TransportStdio, Command: node,
-				Args: []string{fixture, audit, "replay-token"},
+				Args: []string{fixture, audit, "replay-token", string(mode)},
 			},
 			Audit: audit,
 		}
 	}
 	server := filepath.Join(repoRoot(t), "internal", "testsupport", "mcpe2e", "serve_antigravity_mcp.mjs")
-	return startHTTPFixture(t, root, node, server, []string{fixture, audit})
+	return startHTTPFixture(t, root, node, server, []string{fixture, audit, string(mode)}, audit)
 }
 
-func startHTTPFixture(t *testing.T, root, node, wrapper string, args []string) *Fixture {
+func startHTTPFixture(t *testing.T, root, node, wrapper string, args []string, audit string) *Fixture {
 	t.Helper()
 	commandArgs := args
 	if wrapper != "" {
@@ -106,7 +121,7 @@ func startHTTPFixture(t *testing.T, root, node, wrapper string, args []string) *
 	cmd.Env = os.Environ()
 	stdout, err := cmd.StdoutPipe()
 	require.NoError(t, err)
-	fixture := &Fixture{Audit: args[len(args)-1], process: cmd, done: make(chan error, 1)}
+	fixture := &Fixture{Audit: audit, process: cmd, done: make(chan error, 1)}
 	cmd.Stderr = &fixture.stderr
 	require.NoError(t, cmd.Start())
 	ready := make(chan string, 1)

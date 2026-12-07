@@ -1,9 +1,9 @@
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
 
-const [fixturePath, auditPath] = process.argv.slice(2);
+const [fixturePath, auditPath, protocolMode = 'dual'] = process.argv.slice(2);
 const { mcpFixture } = await import(pathToFileURL(fixturePath));
-const handle = mcpFixture(auditPath, 'http');
+const handle = mcpFixture(auditPath, 'http', protocolMode);
 const server = createServer(async (request, response) => {
     if (request.url !== '/mcp' || request.method !== 'POST') {
         response.writeHead(request.url === '/mcp' ? 405 : 404).end();

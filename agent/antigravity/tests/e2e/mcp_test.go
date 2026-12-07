@@ -16,51 +16,96 @@ import (
 )
 
 // TestAntigravityNativeMCPMatrix proves the installed Antigravity build
-// receives SDK-declared external MCP servers for both transports on Open and
-// Resume and negotiates the modern protocol through its native ACP client.
+// receives SDK-declared external MCP servers for both fixture negotiation
+// modes, both transports, and both Open and Resume, and negotiates the modern
+// protocol through its native ACP client.
 func TestAntigravityNativeMCPMatrix(t *testing.T) {
 	mcpe2e.RequireOptIn(t, "ANTIGRAVITY_E2E", "SDK_REAL_AGENT_E2E")
 	cli, version := mcpe2e.RequireCLI(t, "ANTIGRAVITY_E2E_CLI", "ANTIGRAVITY_MCP_E2E_VERSION")
 	t.Logf("Antigravity %s native MCP coverage", version)
-	for _, transport := range []mcp.Transport{mcp.TransportStdio, mcp.TransportHTTP} {
-		t.Run(string(transport), func(t *testing.T) {
-			ctx, cancel := context.WithTimeout(t.Context(), 4*time.Minute)
-			defer cancel()
-			root, cwd := t.TempDir(), t.TempDir()
-			model := mcpe2e.StartGeminiModel(t, "controlled-mcp-probe")
-			env := mcpe2e.AntigravityEnv(t, model.Endpoint)
-			provider := agentantigravity.New(agentantigravity.Config{
-				Command: cli, AuthMethod: "gemini-api-key", DisableTelemetry: true,
-				GeminiDir: filepath.Join(root, "gemini"),
-			})
-			_, err := provider.Start(ctx)
-			require.NoError(t, err)
-			t.Cleanup(func() { _ = provider.Stop(context.Background()) })
-			openOptions := func(fixture *mcpe2e.Fixture) agent.OpenOptions {
-				return agent.OpenOptions{
-					Cwd: cwd, ProcessEnv: env,
-					MCPServers: []mcp.Server{fixture.Server},
-				}
+	for _, mode := range []mcpe2e.MCPMode{mcpe2e.MCPDual, mcpe2e.MCPModern} {
+		for _, transport := range []mcp.Transport{mcp.TransportStdio, mcp.TransportHTTP} {
+			for _, operation := range []string{"open", "resume"} {
+				t.Run(string(mode)+"/"+string(transport)+"/"+operation, func(t *testing.T) {
+					ctx, cancel := context.WithTimeout(t.Context(), 3*time.Minute)
+					defer cancel()
+					root, cwd := t.TempDir(), t.TempDir()
+					provider, env := startAntigravityMCPProvider(t, ctx, cli, root)
+					sessionID := ""
+					if operation == "resume" {
+						sessionID = bootstrapAntigravitySession(t, ctx, provider, cwd, env)
+					}
+					fixture := mcpe2e.StartAntigravityFixture(
+						t, filepath.Join(root, "fixture"), string(transport), mode)
+					options := agent.OpenOptions{
+						Cwd: cwd, ProcessEnv: env,
+						MCPServers: []mcp.Server{fixture.Server},
+					}
+					var (
+						session agent.Session
+						err     error
+					)
+					if operation == "resume" {
+						session, err = provider.Resume(ctx, agent.ResumeOptions{
+							SessionID: sessionID, OpenOptions: options,
+						})
+					} else {
+						session, err = provider.Open(ctx, options)
+					}
+					require.NoError(t, err)
+					t.Cleanup(func() { _ = session.Close(context.Background()) })
+					probeAntigravityMCP(t, ctx, session, fixture, transport)
+					if operation == "resume" {
+						require.Equal(t, sessionID, session.ID())
+					}
+					require.NoError(t, session.Close(ctx))
+					t.Logf("%s %s %s completed a modern MCP call", mode, transport, operation)
+				})
 			}
+		}
+	}
+}
 
-			openFixture := mcpe2e.StartAntigravityFixture(t, filepath.Join(root, "open"), string(transport))
-			session, err := provider.Open(ctx, openOptions(openFixture))
-			require.NoError(t, err)
-			t.Cleanup(func() { _ = session.Close(context.Background()) })
-			probeAntigravityMCP(t, ctx, session, openFixture, transport)
-			sessionID := session.ID()
-			require.NotEmpty(t, sessionID)
-			require.NoError(t, session.Close(ctx))
+func startAntigravityMCPProvider(t *testing.T, ctx context.Context, cli string, root string) (*agentantigravity.Core, map[string]string) {
+	t.Helper()
+	model := mcpe2e.StartGeminiModel(t, "controlled-mcp-probe")
+	env := mcpe2e.AntigravityEnv(t, model.Endpoint)
+	provider := agentantigravity.New(agentantigravity.Config{
+		Command: cli, AuthMethod: "gemini-api-key", DisableTelemetry: true,
+		GeminiDir: filepath.Join(root, "gemini"),
+	})
+	_, err := provider.Start(ctx)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = provider.Stop(context.Background()) })
+	return provider, env
+}
 
-			resumeFixture := mcpe2e.StartAntigravityFixture(t, filepath.Join(root, "resume"), string(transport))
-			resumed, err := provider.Resume(ctx, agent.ResumeOptions{SessionID: sessionID, OpenOptions: openOptions(resumeFixture)})
-			require.NoError(t, err)
-			t.Cleanup(func() { _ = resumed.Close(context.Background()) })
-			probeAntigravityMCP(t, ctx, resumed, resumeFixture, transport)
-			require.Equal(t, sessionID, resumed.ID())
-			require.NoError(t, resumed.Close(ctx))
-			t.Logf("%s Open and Resume completed modern MCP calls", transport)
-		})
+func bootstrapAntigravitySession(t *testing.T, ctx context.Context, provider *agentantigravity.Core, cwd string, env map[string]string) string {
+	t.Helper()
+	session, err := provider.Open(ctx, agent.OpenOptions{Cwd: cwd, ProcessEnv: env})
+	require.NoError(t, err)
+	stream, err := session.Events()
+	require.NoError(t, err)
+	_, err = session.StartOrSteer(ctx, agent.Input{
+		Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "MCP_BOOTSTRAP"}}},
+	})
+	require.NoError(t, err)
+	for {
+		event, err := stream.Next(ctx)
+		require.NoError(t, err)
+		switch payload := event.Payload.(type) {
+		case agent.SessionErrorPayload:
+			t.Fatalf("Antigravity bootstrap failed: %s (%s)", payload.Message, payload.Reason)
+		case agent.StateUpdatePayload:
+			if payload.State != nil && *payload.State == agent.StateIdle {
+				require.Nil(t, payload.Error)
+				require.Equal(t, "end_turn", payload.StopReason)
+				sessionID := session.ID()
+				require.NotEmpty(t, sessionID)
+				require.NoError(t, session.Close(ctx))
+				return sessionID
+			}
+		}
 	}
 }
 

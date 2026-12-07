@@ -5,7 +5,8 @@ const { createInterface } = require('node:readline');
 
 const protocolVersion = '2026-07-28';
 const protocolMeta = 'io.modelcontextprotocol/protocolVersion';
-const [transport, receipt] = process.argv.slice(2);
+const [transport, receipt, protocolMode = 'dual'] = process.argv.slice(2);
+const modernOnly = protocolMode === 'modern';
 const marker = 'REPLAY_MCP_' + randomBytes(16).toString('hex');
 const tool = 'replay_token';
 const evidence = {
@@ -28,6 +29,8 @@ function resultType(request) {
 function reply(request) {
     if (!('id' in request)) return;
     const response = { jsonrpc: '2.0', id: request.id };
+    const version = requestedVersion(request);
+    const modern = version === protocolVersion;
     if (evidence.firstMethod === undefined) {
         evidence.firstMethod = request.method;
         evidence.firstProtocolVersion = requestedVersion(request);
@@ -48,11 +51,11 @@ function reply(request) {
             };
             break;
         case 'initialize':
-            if (request.params?.protocolVersion === protocolVersion) {
+            if (modernOnly || request.params?.protocolVersion === protocolVersion) {
                 response.error = {
                     code: -32022,
                     message: 'Unsupported protocol version',
-                    data: { requested: protocolVersion, supported: [protocolVersion] },
+                    data: { requested: request.params?.protocolVersion, supported: [protocolVersion] },
                 };
                 break;
             }
@@ -63,6 +66,14 @@ function reply(request) {
             };
             break;
         case 'tools/list':
+            if (modernOnly && !modern) {
+                response.error = {
+                    code: -32022,
+                    message: 'Unsupported protocol version',
+                    data: { requested: version ?? null, supported: [protocolVersion] },
+                };
+                break;
+            }
             response.result = {
                 ...resultType(request),
                 tools: [{
@@ -74,6 +85,14 @@ function reply(request) {
             };
             break;
         case 'tools/call':
+            if (modernOnly && !modern) {
+                response.error = {
+                    code: -32022,
+                    message: 'Unsupported protocol version',
+                    data: { requested: version ?? null, supported: [protocolVersion] },
+                };
+                break;
+            }
             if (request.params?.name === tool && Object.keys(request.params.arguments ?? {}).length === 0) {
                 evidence.callProtocolVersion = requestedVersion(request);
                 appendFileSync(receipt, JSON.stringify({

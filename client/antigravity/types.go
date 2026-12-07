@@ -1,6 +1,7 @@
 package antigravity
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"strconv"
@@ -251,6 +252,32 @@ type PromptResponse struct {
 	Usage      *Usage `json:"usage"`
 }
 
+func (r *PromptResponse) UnmarshalJSON(data []byte) error {
+	var wire struct {
+		StopReason string          `json:"stopReason"`
+		Usage      json.RawMessage `json:"usage"`
+		Meta       json.RawMessage `json:"_meta"`
+	}
+	if err := json.Unmarshal(data, &wire); err != nil {
+		return err
+	}
+	r.StopReason = wire.StopReason
+	r.Meta = wire.Meta
+	r.Usage = nil
+	raw := bytes.TrimSpace(wire.Usage)
+	if len(raw) == 0 || bytes.Equal(raw, []byte("null")) {
+		return nil
+	}
+	var usage Usage
+	if err := json.Unmarshal(raw, &usage); err != nil {
+		// Usage is a native extension. A malformed optional count must not drop
+		// the prompt terminal state.
+		return nil
+	}
+	r.Usage = &usage
+	return nil
+}
+
 type Usage struct {
 	InputTokens       uint64  `json:"inputTokens"`
 	OutputTokens      uint64  `json:"outputTokens"`
@@ -258,6 +285,29 @@ type Usage struct {
 	ThoughtTokens     *uint64 `json:"thoughtTokens"`
 	CachedReadTokens  *uint64 `json:"cachedReadTokens"`
 	CachedWriteTokens *uint64 `json:"cachedWriteTokens"`
+
+	totalTokensPresent bool
+}
+
+// HasTotalTokens distinguishes an absent or null count from an explicit zero.
+func (u Usage) HasTotalTokens() bool {
+	return u.totalTokensPresent
+}
+
+func (u *Usage) UnmarshalJSON(data []byte) error {
+	type usageJSON Usage
+	var decoded usageJSON
+	if err := json.Unmarshal(data, &decoded); err != nil {
+		return err
+	}
+	var members map[string]json.RawMessage
+	if err := json.Unmarshal(data, &members); err != nil {
+		return err
+	}
+	*u = Usage(decoded)
+	raw, present := members["totalTokens"]
+	u.totalTokensPresent = present && !bytes.Equal(bytes.TrimSpace(raw), []byte("null"))
+	return nil
 }
 
 // Event is a native notification or an answerable request from the peer.

@@ -77,38 +77,7 @@ func (s *session) projectUpdate(update *native.SessionUpdate, raw json.RawMessag
 	case "tool_call", "tool_call_update":
 		item, payload = s.projectTool(update)
 	case "usage_update":
-		var usage map[string]json.RawMessage
-		if decodeJSON(update.Payload, &usage) == nil {
-			var updatePayload agent.UsageUpdatePayload
-			if raw, ok := usage["used"]; ok {
-				context := &agent.ContextUsagePayload{
-					State:      agent.ContextUsageAvailable,
-					ObservedAt: time.Now().UTC(),
-				}
-				if used, ok := nonnegativeInt64(raw); ok {
-					context.UsedTokens = &used
-					if raw, ok := usage["size"]; ok {
-						if window, ok := nonnegativeInt64(raw); ok && window > 0 {
-							context.WindowTokens = &window
-						}
-					}
-					updatePayload.Context = context
-				}
-			}
-			if raw, ok := usage["cost"]; ok {
-				var cost agent.UsageCost
-				if json.Unmarshal(raw, &cost) == nil && validUsageCost(cost) {
-					updatePayload.Totals = &agent.TotalsPayload{
-						Scope:    agent.UsageScopeSession,
-						Coverage: agent.UsageCoverageNative,
-						Cost:     &cost,
-					}
-				}
-			}
-			if updatePayload.Context != nil || updatePayload.Totals != nil {
-				payload = updatePayload
-			}
-		}
+		return s.projectUsage(update.Payload)
 	case "config_option_update":
 		var config agent.ConfigOptionUpdatePayload
 		if decodeJSON(update.Payload, &config) == nil {
@@ -134,15 +103,65 @@ func (s *session) projectUpdate(update *native.SessionUpdate, raw json.RawMessag
 	return s.unmapped(raw)
 }
 
+func (s *session) projectUsage(raw json.RawMessage) error {
+	var usage map[string]json.RawMessage
+	if decodeJSON(raw, &usage) != nil || usage == nil {
+		return nil
+	}
+	var payload agent.UsageUpdatePayload
+	if usedRaw, ok := usage["used"]; ok {
+		if used, valid := nonnegativeInt64(usedRaw); valid && (used > 0 || s.contextSeen) {
+			context := &agent.ContextUsagePayload{
+				State:      agent.ContextUsageAvailable,
+				ObservedAt: time.Now().UTC(),
+				UsedTokens: &used,
+			}
+			if windowRaw, ok := usage["size"]; ok {
+				if window, valid := nonnegativeInt64(windowRaw); valid && window > 0 {
+					context.WindowTokens = &window
+				}
+			}
+			payload.Context = context
+			if used > 0 {
+				s.contextSeen = true
+			}
+		}
+	}
+	if raw, ok := usage["cost"]; ok {
+		var cost agent.UsageCost
+		if json.Unmarshal(raw, &cost) == nil && validUsageCost(cost) {
+			payload.Totals = &agent.TotalsPayload{
+				Scope:    agent.UsageScopeSession,
+				Coverage: agent.UsageCoverageNative,
+				Cost:     &cost,
+			}
+		}
+	}
+	if payload.Context == nil && payload.Totals == nil {
+		return nil
+	}
+	return s.publish(payload)
+}
+
 func (s *session) projectPrompt(completion *native.PromptCompletion, raw json.RawMessage) error {
 	s.mu.Lock()
-	delete(s.prompts, completion.ID)
-	idle := len(s.prompts) == 0 ||
-		(len(s.prompts) == 1 && s.writing != nil && !s.prompts[s.writing.id])
+	prompt, tracked := s.prompts[completion.ID]
+	if tracked {
+		delete(s.prompts, completion.ID)
+	}
+	idle := len(s.prompts) == 0
+	if !idle && len(s.prompts) == 1 && s.writing != nil {
+		if pending := s.prompts[s.writing.id]; pending != nil && !pending.sent {
+			idle = true
+		}
+	}
 	if idle {
 		s.workID = ""
 	}
 	s.mu.Unlock()
+	if !tracked {
+		return s.unmapped(raw)
+	}
 
 	var observed *agent.ObservedError
 	if completion.Err != nil {
@@ -154,6 +173,15 @@ func (s *session) projectPrompt(completion *native.PromptCompletion, raw json.Ra
 				observed.Message = rejection.Message
 			}
 		}
+	}
+
+	var events []agent.Event
+	if turn := promptTurn(completion, prompt); turn != nil {
+		event, err := s.event("", agent.UsageUpdatePayload{Turn: turn})
+		if err != nil {
+			return err
+		}
+		events = append(events, event)
 	}
 
 	if !idle {
@@ -170,12 +198,36 @@ func (s *session) projectPrompt(completion *native.PromptCompletion, raw json.Ra
 	if err := s.expireInteractions("work_ended"); err != nil {
 		return err
 	}
-	return s.publish(agent.StateUpdatePayload{
+	event, err := s.event("", agent.StateUpdatePayload{
 		PreviousState: agent.StateUnknown,
 		State:         new(agent.StateIdle),
 		StopReason:    completion.Response.StopReason,
 		Error:         observed,
 	})
+	if err != nil {
+		return err
+	}
+	events = append(events, event)
+	return s.stream.Publish(events)
+}
+
+func promptTurn(completion *native.PromptCompletion, prompt *promptState) *agent.TurnUsagePayload {
+	if completion.Err != nil || !prompt.sent || prompt.overlapped || prompt.interrupted {
+		return nil
+	}
+	switch completion.Response.StopReason {
+	case "cancelled", "canceled": //nolint:misspell // ACP uses the double-l spelling.
+		return nil
+	}
+	usage := completion.Response.Usage
+	if usage == nil || !usage.HasTotalTokens() || usage.TotalTokens > math.MaxInt64 {
+		return nil
+	}
+	return &agent.TurnUsagePayload{
+		TurnID:      completion.ID,
+		TotalTokens: int64(usage.TotalTokens),
+		Coverage:    agent.UsageCoverageNative,
+	}
 }
 
 type toolIdentity struct {

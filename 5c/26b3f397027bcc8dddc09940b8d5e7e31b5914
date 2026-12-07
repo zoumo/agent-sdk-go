@@ -1,0 +1,51 @@
+agent/pi/events.go
+  s_8fa7826eb46b00::t_eeed888d6fea9b 61-73,186-188
+  s_8fa7826eb46b00::t_97dd6dbac2f74e 189-190
+agent/pi/session.go
+  s_8fa7826eb46b00::t_eeed888d6fea9b 35,55-60,105,128,212
+agent/pi/core_test.go
+  s_8fa7826eb46b00::t_eeed888d6fea9b 65,144,241,265,328
+agent/pi/usage_internal_test.go
+  s_8fa7826eb46b00::t_eeed888d6fea9b 1-130
+client/pi/usage_test.go
+  s_8fa7826eb46b00::t_eeed888d6fea9b 1-168
+agent/pi/usage_test.go
+  s_8fa7826eb46b00::t_eeed888d6fea9b 1-651
+agent/pi/tests/componentintegration/history_test.go
+  s_8fa7826eb46b00::t_eeed888d6fea9b 58
+agent/pi/usage.go
+  s_8fa7826eb46b00::t_eeed888d6fea9b 1-228
+agent/pi/tests/simulation/extension_flow.go
+  s_8fa7826eb46b00::t_eeed888d6fea9b 35
+agent/pi/extension_test.go
+  s_8fa7826eb46b00::t_eeed888d6fea9b 40-44
+agent/pi/tests/system/system_test.go
+  s_8fa7826eb46b00::t_eeed888d6fea9b 39-43,93-97
+agent/pi/core.go
+  s_8fa7826eb46b00::t_eeed888d6fea9b 260
+agent/pi/inject_test.go
+  s_8fa7826eb46b00::t_eeed888d6fea9b 46
+agent/pi/trace_test.go
+  s_8fa7826eb46b00::t_eeed888d6fea9b 64-69
+client/pi/usage.go
+  s_8fa7826eb46b00::t_eeed888d6fea9b 1-155
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5c26b3f397027bcc8dddc09940b8d5e7e31b5914",
+  "prompts": {},
+  "sessions": {
+    "s_8fa7826eb46b00": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24e67-bd28-7850-89c8-305ea2c5ff98",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_eeed888d6fea9b": 10
+  }
+}

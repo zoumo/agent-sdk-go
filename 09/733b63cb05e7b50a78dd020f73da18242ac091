@@ -1,0 +1,40 @@
+agent/claude/session.go
+  s_2544466d0a9af8::t_c25ccaa8628fa5 90
+agent/claude/title_test.go
+  s_2544466d0a9af8::t_b19bb3805168a0 13,112,115-116,132-133,135
+  s_2544466d0a9af8::t_c4728655f798b4 1-12,14-111,113-114,117-131,134,136-180
+harness/modules/agent/design.md
+  s_2544466d0a9af8::t_a1d76d36b2f9ca 133-135
+client/claude/client.go
+  s_2544466d0a9af8::t_c25ccaa8628fa5 525,530-536,736-739,761
+agent/claude/title.go
+  s_2544466d0a9af8::t_c25ccaa8628fa5 1-27
+client/claude/title_test.go
+  s_2544466d0a9af8::t_c4728655f798b4 1-29
+harness/modules/agent/provider-matrix.md
+  s_2544466d0a9af8::t_a1d76d36b2f9ca 99
+client/claude/title.go
+  s_2544466d0a9af8::t_c25ccaa8628fa5 1-46
+client/claude/session.go
+  s_2544466d0a9af8::t_c25ccaa8628fa5 229-238
+harness/modules/claude/native-protocol.md
+  s_2544466d0a9af8::t_a1d76d36b2f9ca 26-33
+harness/log.md
+  s_2544466d0a9af8::t_a1d76d36b2f9ca 5-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "09733b63cb05e7b50a78dd020f73da18242ac091",
+  "prompts": {},
+  "sessions": {
+    "s_2544466d0a9af8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25030-a59f-7e33-81d5-e26ffae7b686",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

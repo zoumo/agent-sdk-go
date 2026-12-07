@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	adapter "github.com/zoumo/agent-sdk-go/agent/antigravity"
 	native "github.com/zoumo/agent-sdk-go/client/antigravity"
 	"github.com/zoumo/agent-sdk-go/mcp"
 )
@@ -356,4 +357,68 @@ func TestOpenOptionsReachWireAndAgentOutputIsPreserved(t *testing.T) {
 	_, err = session.Answer(ctx, form.Interaction, agent.FormAnswer{Outcome: agent.FormDecline})
 	require.NoError(t, err)
 	assert.JSONEq(t, `{"action":"decline"}`, string(launch.peer.next(t, ctx, "").Result))
+}
+
+func TestMCPConfigurationReachesOpenAndResumeACPWire(t *testing.T) {
+	for _, operation := range []struct {
+		name   string
+		method string
+		attach func(context.Context, *adapter.Core, agent.OpenOptions) (agent.Session, error)
+	}{
+		{
+			name:   "open",
+			method: "session/new",
+			attach: func(ctx context.Context, core *adapter.Core, options agent.OpenOptions) (agent.Session, error) {
+				return core.Open(ctx, options)
+			},
+		},
+		{
+			name:   "resume",
+			method: "session/resume",
+			attach: func(ctx context.Context, core *adapter.Core, options agent.OpenOptions) (agent.Session, error) {
+				return core.Resume(ctx, agent.ResumeOptions{SessionID: sessionID, OpenOptions: options})
+			},
+		},
+	} {
+		t.Run(operation.name, func(t *testing.T) {
+			core, launches, ctx := newProvider(t, false)
+			_, err := core.Start(ctx)
+			require.NoError(t, err)
+			cwd := t.TempDir()
+			options := agent.OpenOptions{
+				Cwd: cwd,
+				MCPServers: []mcp.Server{
+					{
+						Name: "local", Transport: mcp.TransportStdio, Command: "mcp-test",
+						Args:    []string{"--stdio", "literal value"},
+						EnvFrom: []mcp.ImportSource{{FileRef: &mcp.FileRef{Path: "fixture.env"}}},
+					},
+					{
+						Name: "remote", Transport: mcp.TransportHTTP, URL: "https://example.invalid/mcp",
+						Headers: []mcp.NamedValue{mcp.Literal("Authorization", "Bearer ${REMOTE_TOKEN}")},
+					},
+				},
+				MCPFiles: fstest.MapFS{"fixture.env": {Data: []byte("LOCAL_TOKEN='from-file'\n")}},
+			}
+			session, err := operation.attach(ctx, core, options)
+			require.NoError(t, err)
+			t.Cleanup(func() { require.NoError(t, session.Close(context.Background())) })
+
+			launch := nextLaunch(t, ctx, launches)
+			launch.peer.next(t, ctx, "initialize")
+			message := launch.peer.next(t, ctx, operation.method)
+			var params map[string]any
+			require.NoError(t, json.Unmarshal(message.Params, &params))
+			assert.Equal(t, []any{
+				map[string]any{
+					"name": "local", "command": "mcp-test", "args": []any{"--stdio", "literal value"},
+					"env": []any{map[string]any{"name": "LOCAL_TOKEN", "value": "from-file"}},
+				},
+				map[string]any{
+					"name": "remote", "type": "http", "url": "https://example.invalid/mcp",
+					"headers": []any{map[string]any{"name": "Authorization", "value": "Bearer ${REMOTE_TOKEN}"}},
+				},
+			}, params["mcpServers"])
+		})
+	}
 }

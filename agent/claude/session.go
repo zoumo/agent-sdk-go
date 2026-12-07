@@ -43,7 +43,7 @@ type session struct {
 	interactionRefs   map[string]agent.InteractionRef
 	interactionLedger *interactionledger.Ledger
 	completedURLs     map[elicitationKey]struct{}
-	resume            *resumeIdentityGuard
+	resume            *resumeTarget
 	injectSupported   bool
 	contextSampling   contextSampling
 	foreground        foregroundUsage
@@ -63,7 +63,7 @@ func newSession(
 	sessionID string,
 	tools agent.ToolOptions,
 	buffered []claude.Received,
-	resume *resumeIdentityGuard,
+	resume *resumeTarget,
 	history *replayAttachment,
 ) (*session, error) {
 	if sessionID == "" {
@@ -377,7 +377,7 @@ func (s *session) receiveUntilTerminal() error {
 			}
 			return err
 		}
-		if err := s.resume.inspect(received.Event); err != nil {
+		if err := verifyResumeInit(s.resume, received.Event); err != nil {
 			return err
 		}
 		events, convertErr := s.convertReceived(received)

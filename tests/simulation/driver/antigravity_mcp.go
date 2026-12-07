@@ -16,9 +16,10 @@ import (
 )
 
 const (
-	antigravityMCPTool   = "mcp_fixture_read_marker"
-	antigravityMCPNonce  = "orchid-7"
-	antigravityMCPMarker = "saffron 327"
+	antigravityMCPTool           = "mcp_fixture_read_marker"
+	antigravityMCPNonce          = "orchid-7"
+	antigravityMCPMarker         = "saffron 327"
+	antigravityModernMCPProtocol = "2026-07-28"
 )
 
 type mcpScenario struct {
@@ -122,6 +123,7 @@ func (s *mcpScenario) turn(ctx context.Context, session agent.Session, stream ag
 	var toolID string
 	var provider agent.ToolProvider
 	var mcpRequest json.RawMessage
+	var mcpEvidence json.RawMessage
 	var approvalOption string
 	marker := antigravityMCPMarker
 	name := antigravityMCPTool
@@ -167,7 +169,7 @@ func (s *mcpScenario) turn(ctx context.Context, session agent.Session, stream ag
 				payload.ToolName != name || payload.Provider != provider || payload.Status != "completed" {
 				return errors.New("antigravity MCP: unexpected tool result")
 			}
-			mcpRequest, marker, err = s.toolReceipt(payload)
+			mcpRequest, marker, mcpEvidence, err = s.toolReceipt(payload)
 			if err != nil {
 				return err
 			}
@@ -196,7 +198,7 @@ func (s *mcpScenario) turn(ctx context.Context, session agent.Session, stream ag
 			if err := json.NewEncoder(out).Encode(map[string]any{
 				"sessionId": session.ID(), "stopReason": payload.StopReason, "text": text.String(),
 				"toolCallId": toolID, "observedToolProvider": provider, "mcpRequest": mcpRequest, "approvalRequestId": approvalID,
-				"mcpTransport": s.transport,
+				"mcpTransport": s.transport, "mcpEvidence": mcpEvidence,
 			}); err != nil {
 				return err
 			}
@@ -241,15 +243,23 @@ func (s *mcpScenario) matchesCall(input map[string]any) bool {
 	return input["nonce"] == antigravityMCPNonce
 }
 
-func (s *mcpScenario) toolReceipt(payload agent.ToolResultPayload) (json.RawMessage, string, error) {
+func (s *mcpScenario) toolReceipt(payload agent.ToolResultPayload) (json.RawMessage, string, json.RawMessage, error) {
 	if payload.RawOutput == nil {
-		return nil, "", errors.New("antigravity MCP: missing tool output")
+		return nil, "", nil, errors.New("antigravity MCP: missing tool output")
 	}
 	output, _ := (*payload.RawOutput).(string)
 	var receipt struct {
 		Request   json.RawMessage
 		Marker    string
 		Transport mcp.Transport
+		Evidence  *struct {
+			ProtocolVersion      string        `json:"protocolVersion"`
+			Transport            mcp.Transport `json:"transport"`
+			FirstMethod          string        `json:"firstMethod"`
+			FirstProtocolVersion string        `json:"firstProtocolVersion"`
+			CallProtocolVersion  string        `json:"callProtocolVersion"`
+			Marker               string        `json:"marker"`
+		}
 	}
 	var request struct {
 		JSONRPC string
@@ -261,32 +271,47 @@ func (s *mcpScenario) toolReceipt(payload agent.ToolResultPayload) (json.RawMess
 		}
 	}
 	if err := json.Unmarshal([]byte(output), &receipt); err != nil {
-		return nil, "", errors.New("antigravity MCP: missing fixture receipt")
+		return nil, "", nil, errors.New("antigravity MCP: missing fixture receipt")
 	}
 	toolName := "read_marker"
 	if s.transport != "" {
 		toolName = "replay_token"
 		if receipt.Transport != s.transport || !replayTokenPattern.MatchString(receipt.Marker) {
-			return nil, "", errors.New("antigravity MCP: fixture receipt has the wrong token or transport")
+			return nil, "", nil, errors.New("antigravity MCP: fixture receipt has the wrong token or transport")
 		}
 	} else if receipt.Marker != antigravityMCPMarker {
-		return nil, "", errors.New("antigravity MCP: fixture receipt has the wrong marker")
+		return nil, "", nil, errors.New("antigravity MCP: fixture receipt has the wrong marker")
 	}
 	if err := json.Unmarshal(receipt.Request, &request); err != nil || !antigravityRPCID(request.ID) ||
 		request.JSONRPC != "2.0" || request.Method != "tools/call" || request.Params.Name != toolName {
-		return nil, "", errors.New("antigravity MCP: fixture receipt omitted the original tools/call")
+		return nil, "", nil, errors.New("antigravity MCP: fixture receipt omitted the original tools/call")
 	}
 	args := request.Params.Arguments
 	if (s.transport != "" && len(args) != 0) ||
 		(s.transport == "" && (len(args) != 1 || args["nonce"] != antigravityMCPNonce)) {
-		return nil, "", errors.New("antigravity MCP: fixture receipt omitted the original tools/call")
+		return nil, "", nil, errors.New("antigravity MCP: fixture receipt omitted the original tools/call")
+	}
+	var evidence json.RawMessage
+	if receipt.Evidence != nil {
+		if receipt.Evidence.ProtocolVersion != antigravityModernMCPProtocol ||
+			receipt.Evidence.Transport != receipt.Transport || receipt.Evidence.Marker != receipt.Marker ||
+			receipt.Evidence.FirstMethod == "" || receipt.Evidence.FirstMethod == "initialize" ||
+			receipt.Evidence.FirstProtocolVersion != antigravityModernMCPProtocol ||
+			receipt.Evidence.CallProtocolVersion != antigravityModernMCPProtocol {
+			return nil, "", nil, errors.New("antigravity MCP: fixture receipt evidence is not a modern protocol call")
+		}
+		var err error
+		evidence, err = json.Marshal(receipt.Evidence)
+		if err != nil {
+			return nil, "", nil, err
+		}
 	}
 	for _, block := range payload.Content {
 		if block.Text != nil && block.Text.Text == output {
-			return receipt.Request, receipt.Marker, nil
+			return receipt.Request, receipt.Marker, evidence, nil
 		}
 	}
-	return nil, "", errors.New("antigravity MCP: tool content omitted the matching MCP receipt")
+	return nil, "", nil, errors.New("antigravity MCP: tool content omitted the matching MCP receipt")
 }
 
 func antigravityRPCID(id json.RawMessage) bool {

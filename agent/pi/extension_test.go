@@ -111,6 +111,80 @@ func TestSessionExtensionCleanup(t *testing.T) {
 	}
 }
 
+func TestPiSessionMCPModernRegistration(t *testing.T) {
+	exe, err := os.Executable()
+	require.NoError(t, err)
+	for _, mode := range []string{"open", "resume"} {
+		t.Run(mode, func(t *testing.T) {
+			root := t.TempDir()
+			t.Setenv("TMPDIR", root)
+			t.Setenv("SDK_PI_PROBE_PROCESS", "host")
+			t.Setenv("SDK_PI_PROBE_BASE", "inherited")
+			t.Setenv("SDK_PI_PROBE_SHELL", "outside-shell")
+			receipt := filepath.Join(root, "staged-mcp.json")
+			sessionDir := filepath.Join(root, "sessions")
+			require.NoError(t, os.Mkdir(sessionDir, 0o700))
+			core := agentpi.New(agentpi.Config{
+				CLIPath: exe, Args: []string{"-test.run=^TestPiSessionExtensionPeer$", "--"},
+				Env: []string{
+					"SDK_PI_PROBE_OUTCOME=mcp-modern-" + mode, "SDK_PI_PROBE_PROCESS=core",
+					"SDK_PI_PROBE_RECEIPT=" + receipt, "PI_CODING_AGENT_DIR=" + t.TempDir(),
+				},
+				SessionDir:             sessionDir,
+				DisableContextSampling: true,
+			})
+			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+			defer cancel()
+			_, err := core.Start(ctx)
+			require.NoError(t, err)
+			t.Cleanup(func() { _ = core.Stop(context.Background()) })
+			options := agent.OpenOptions{
+				Cwd: root, ProcessEnv: map[string]string{"SDK_PI_PROBE_PROCESS": "session"},
+				ShellEnv: map[string]string{"SDK_PI_PROBE_SHELL": "only-shell"},
+				MCPServers: []mcp.Server{
+					{
+						Name: "local", Transport: mcp.TransportStdio, Command: "fixture-mcp",
+						Args: []string{"--stdio"}, Cwd: "/fixtures", Env: []mcp.NamedValue{mcp.Literal("VALUE", "literal-$value")},
+					},
+					{
+						Name: "remote", Transport: mcp.TransportHTTP, URL: "https://example.invalid/mcp",
+						Headers:    []mcp.NamedValue{mcp.Literal("X-Probe", "fixture")},
+						EnvHeaders: map[string]string{"X-Token": "FIXTURE_TOKEN"},
+					},
+				},
+			}
+			var session agent.Session
+			if mode == "open" {
+				session, err = core.Open(ctx, options)
+			} else {
+				header, marshalErr := json.Marshal(map[string]any{
+					"type": "session", "id": "extension-test", "cwd": root,
+				})
+				require.NoError(t, marshalErr)
+				require.NoError(t, os.WriteFile(filepath.Join(sessionDir, "saved.jsonl"), append(header, '\n'), 0o600))
+				session, err = core.Resume(ctx, agent.ResumeOptions{SessionID: "extension-test", OpenOptions: options})
+			}
+			require.NoError(t, err)
+			require.NoError(t, session.Close(ctx))
+			staged, err := os.ReadFile(receipt)
+			require.NoError(t, err)
+			var config struct {
+				MCPServers []struct {
+					Name   string `json:"name"`
+					Config struct {
+						Protocol string `json:"protocol"`
+					} `json:"config"`
+				} `json:"mcpServers"`
+			}
+			require.NoError(t, json.Unmarshal(staged, &config))
+			require.Len(t, config.MCPServers, 2)
+			for _, server := range config.MCPServers {
+				assert.Equal(t, "2026-07-28", server.Config.Protocol, server.Name)
+			}
+		})
+	}
+}
+
 func TestRestrictedSessionRejectsShellEnv(t *testing.T) {
 	core := agentpi.New(agentpi.Config{CLIPath: filepath.Join(t.TempDir(), "unreachable")})
 	ctx := t.Context()
@@ -137,6 +211,7 @@ func TestPiSessionExtensionPeer(t *testing.T) {
 }
 
 func runExtensionPeer(outcome string) error {
+	mcpModern := outcome == "mcp-modern-open" || outcome == "mcp-modern-resume"
 	index := slices.Index(os.Args, "-e")
 	if slices.Contains(os.Args, "--no-extensions") || slices.Contains(os.Args, "-ne") {
 		return errors.New("SDK disabled automatic extension discovery")
@@ -156,7 +231,7 @@ func runExtensionPeer(outcome string) error {
 		}
 	}
 	want := []string{path}
-	if outcome == "combined" || outcome == "mcp-conflict" {
+	if outcome == "combined" || outcome == "mcp-conflict" || mcpModern {
 		want = append(want, "builtin:mcp", "builtin:codemode", "builtin:tool-search")
 	}
 	if !slices.Equal(paths, want) {
@@ -174,12 +249,24 @@ func runExtensionPeer(outcome string) error {
 		return err
 	}
 	var config struct {
-		ShellEnv             map[string]string       `json:"shellEnv"`
-		MCPServers           []struct{ Name string } `json:"mcpServers"`
-		Inject               bool                    `json:"inject"`
-		ToolApproval         bool                    `json:"toolApproval"`
-		Elicitation          bool                    `json:"elicitation"`
-		InteractionTimeoutMS int64                   `json:"interactionTimeoutMs"`
+		ShellEnv   map[string]string `json:"shellEnv"`
+		MCPServers []struct {
+			Name   string `json:"name"`
+			Config struct {
+				Protocol string            `json:"protocol"`
+				Type     string            `json:"type"`
+				Command  string            `json:"command"`
+				Args     []string          `json:"args"`
+				Env      map[string]string `json:"env"`
+				Cwd      string            `json:"cwd"`
+				URL      string            `json:"url"`
+				Headers  map[string]string `json:"headers"`
+			} `json:"config"`
+		} `json:"mcpServers"`
+		Inject               bool  `json:"inject"`
+		ToolApproval         bool  `json:"toolApproval"`
+		Elicitation          bool  `json:"elicitation"`
+		InteractionTimeoutMS int64 `json:"interactionTimeoutMs"`
 	}
 	if err := json.Unmarshal(data, &config); err != nil || config.ShellEnv["SDK_PI_PROBE_SHELL"] != "only-shell" {
 		return errors.New("the private config did not carry ShellEnv")
@@ -188,6 +275,28 @@ func runExtensionPeer(outcome string) error {
 		(len(config.MCPServers) != 1 || config.MCPServers[0].Name != "local" ||
 			!config.Inject || !config.ToolApproval || !config.Elicitation || config.InteractionTimeoutMS != 2000) {
 		return errors.New("the private config did not carry all requested extension settings")
+	}
+	if mcpModern {
+		if len(config.MCPServers) != 2 || config.MCPServers[0].Name != "local" || config.MCPServers[1].Name != "remote" {
+			return errors.New("the private config did not carry both MCP servers")
+		}
+		local, remote := config.MCPServers[0].Config, config.MCPServers[1].Config
+		if local.Protocol != "2026-07-28" || remote.Protocol != "2026-07-28" {
+			return fmt.Errorf("MCP servers did not select 2026-07-28: %q, %q", local.Protocol, remote.Protocol)
+		}
+		if local.Type != "stdio" || local.Command != "fixture-mcp" || !slices.Equal(local.Args, []string{"--stdio"}) ||
+			local.Cwd != "/fixtures" || local.Env["VALUE"] != "literal-$$value" {
+			return errors.New("the private config did not preserve the stdio mapping")
+		}
+		if remote.Type != "http" || remote.URL != "https://example.invalid/mcp" ||
+			remote.Headers["X-Probe"] != "fixture" || remote.Headers["X-Token"] != "${FIXTURE_TOKEN}" {
+			return errors.New("the private config did not preserve the HTTP mapping")
+		}
+		if receipt := os.Getenv("SDK_PI_PROBE_RECEIPT"); receipt != "" {
+			if err := os.WriteFile(receipt, data, 0o600); err != nil {
+				return err
+			}
+		}
 	}
 	if outcome == "alias" || outcome == "alias-wrong-config" {
 		aliasDir, err := os.MkdirTemp(filepath.Dir(filepath.Dir(path)), "source-alias-")

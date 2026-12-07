@@ -515,7 +515,7 @@ func TestResultUsageFiltersCountAndCostIndependently(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			session := &session{id: "native-session", resume: &resumeIdentityGuard{}, usageVersion: claude.MinimumCLIVersion}
+			session := &session{id: "native-session", resume: &resumeTarget{}, usageVersion: claude.MinimumCLIVersion}
 			events := convertUsageResult(t, session, `{"type":"result","subtype":"success",`+tt.fields+`}`)
 			require.Len(t, events, 1)
 			usage := events[0].Payload.(agent.UsageUpdatePayload)
@@ -529,7 +529,7 @@ func TestResultUsageFiltersCountAndCostIndependently(t *testing.T) {
 			}
 		})
 	}
-	unverified := &session{id: "native-session", resume: &resumeIdentityGuard{}}
+	unverified := &session{id: "native-session", resume: &resumeTarget{}}
 	assert.Empty(t, convertUsageResult(t, unverified, `{"type":"result","subtype":"success","total_cost_usd":1}`))
 }
 

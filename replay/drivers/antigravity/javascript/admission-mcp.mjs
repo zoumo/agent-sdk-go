@@ -40,7 +40,7 @@ async function listenHTTP(audit) {
                 body += chunk;
                 if (body.length > 16384) throw new Error('oversized fixture request');
             }
-            const result = handle(JSON.parse(body));
+            const result = handle(JSON.parse(body), request.headers);
             if (result === undefined) response.writeHead(202).end();
             else response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(result));
         } catch {
@@ -109,7 +109,18 @@ export async function runAdmissionMCP(peer, sessionId, prompt, replay, fixture, 
     check(turn.tools.size === 1 && toolResult, 'fixture execution omitted its tool call or result');
     const actual = turn.tools.get(started);
     const receipt = JSON.parse(actual.rawOutput);
-    const { request, marker, transport } = receipt;
+    const { request, marker, transport, evidence } = receipt;
+    const modern = evidence !== undefined;
+    if (modern) {
+        check(evidence.protocolVersion === '2026-07-28' && evidence.transport === transport
+            && evidence.marker === marker && typeof evidence.firstMethod === 'string'
+            && evidence.firstMethod !== '' && evidence.firstMethod !== 'initialize'
+            && evidence.firstProtocolVersion === '2026-07-28'
+            && evidence.callProtocolVersion === '2026-07-28',
+        'invalid modern MCP receipt evidence');
+    } else if (!replay) {
+        throw new Error('live MCP fixture did not record modern protocol evidence');
+    }
     check(transport === fixture.transport && /^REPLAY_[0-9a-f]{32}$/.test(marker) && !prompt.includes(marker)
         && (typeof request?.id === 'string' && request.id !== '' || Number.isSafeInteger(request?.id))
         && isDeepStrictEqual(request, {
@@ -121,12 +132,16 @@ export async function runAdmissionMCP(peer, sessionId, prompt, replay, fixture, 
     if (!replay) {
         const audit = JSON.parse(readFileSync(fixture.audit, 'utf8'));
         const { jsonrpc, id, method, params } = audit.request;
+        const expected = modern
+            ? { jsonrpc, id, result: { resultType: 'complete', content: [content] } }
+            : { jsonrpc, id, result: { content: [content] } };
         check(isDeepStrictEqual(request, { jsonrpc, id, method, params: { name: params.name, arguments: params.arguments ?? {} } })
-            && isDeepStrictEqual(audit.response, { jsonrpc, id, result: { content: [content] } }),
+            && isDeepStrictEqual(audit.response, expected)
+            && (!modern || isDeepStrictEqual(audit.evidence, evidence)),
             'MCP fixture exchange does not match the ACP tool result');
         report.mcpExchange = { request, response: audit.response };
     }
     expect(turn, 'end_turn');
     check(answer.includes(marker), 'assistant did not return the token after the result');
-    report.mcp = { transport, toolCallId: started, request, marker };
+    report.mcp = { transport, toolCallId: started, request, marker, ...(modern ? { evidence } : {}) };
 }

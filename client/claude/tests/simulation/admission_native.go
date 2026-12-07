@@ -126,6 +126,14 @@ func admissionMCPPhase(phase admissionPhase, plan admissionPlan) (admissionPhase
 	var receipt struct {
 		Transport, Tool, Marker string
 		Server                  json.RawMessage
+		Evidence                *struct {
+			ProtocolVersion      string `json:"protocolVersion"`
+			Transport            string `json:"transport"`
+			FirstMethod          string `json:"firstMethod"`
+			FirstProtocolVersion string `json:"firstProtocolVersion"`
+			CallProtocolVersion  string `json:"callProtocolVersion"`
+			Marker               string `json:"marker"`
+		} `json:"evidence"`
 	}
 	if err := readAdmissionJSON(filepath.Join(filepath.Dir(phase.captureDir), "claude-mcp.json"), &receipt); err != nil {
 		return phase, err
@@ -134,6 +142,13 @@ func admissionMCPPhase(phase admissionPhase, plan admissionPlan) (admissionPhase
 		!admissionMCPMarker.MatchString(receipt.Marker) ||
 		strings.Contains(phase.prompts[0], receipt.Marker) {
 		return phase, errors.New("invalid independent Claude MCP service receipt")
+	}
+	if receipt.Evidence != nil && (receipt.Evidence.ProtocolVersion != "2026-07-28" ||
+		receipt.Evidence.Transport != receipt.Transport || receipt.Evidence.Marker != receipt.Marker ||
+		receipt.Evidence.FirstMethod == "" || receipt.Evidence.FirstMethod == "initialize" ||
+		receipt.Evidence.FirstProtocolVersion != "2026-07-28" ||
+		receipt.Evidence.CallProtocolVersion != "2026-07-28") {
+		return phase, errors.New("claude MCP service receipt is not a modern protocol call")
 	}
 	args, err := admissionNativeArgs(phase.captureDir)
 	if err != nil {

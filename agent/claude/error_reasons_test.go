@@ -19,6 +19,7 @@ func TestStableErrorReasons(t *testing.T) {
 		{"assistant block coordinate missing", agentclaude.ErrorReasonAssistantBlockCoordinateMissing, "assistant_block_coordinate_missing"},
 		{"conflicting tool block identity", agentclaude.ErrorReasonConflictingToolBlockIdentity, "conflicting_tool_block_identity"},
 		{"initialize buffer exhausted", agentclaude.ErrorReasonInitializeBufferExhausted, "initialize_buffer_exhausted"},
+		{"initialize duplicate", agentclaude.ErrorReasonInitializeDuplicate, "initialize_duplicate"},
 		{"initialize identity missing", agentclaude.ErrorReasonInitializeIdentityMissing, "initialize_identity_missing"},
 		{"initialize replayed", agentclaude.ErrorReasonInitializeReplayed, "initialize_replayed"},
 		{"initialize wait failed", agentclaude.ErrorReasonInitializeWaitFailed, "initialize_wait_failed"},

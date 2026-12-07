@@ -47,6 +47,16 @@ Pi 1.6.0 的 CLI 和 RPC 没有独立的原生子 Agent 派生选项。上游的
 
 压缩、分支摘要、上下文编辑、模型设置和其他可识别的控制条目保存在读取结果的 `controlRecords` 中，包括系统提示和工具配置。压缩前仍在选定父链上的消息按原貌交付。扩展注入的 `custom_message`、未知角色、无法归类的工具或不支持的内容块导致转换失败。原生条目与树查询仍支持查看废弃分支。
 
+## 设置会话标题
+
+原生 RPC 命令 `set_session_name` 接收 `name` 字段，仅在成功响应中确认请求，不返回标题文本，也不触发 `prompt` 或模型轮次。统一会话的 `TitleSetter` 复用当前附着派发该命令，不启动额外 Pi 进程，也不直接写会话文件。[设置原生标题](../agent/design.md#设置原生标题)
+
+上游发布记录显示 `set_session_name` 引入于 Pi `0.50.4`。本仓审阅的协议基线为 `1.6.0`（`faac585884ae2c013a6b1400f3e9e77f10b34bac`），并已按 `1.8.0`（`867444aa64f64a5dd69efe74a620530fa5fd37ea`）核对一致行为。不支持该命令的对端返回 `Unknown command: set_session_name`。[Pi 1.6.0 RPC 实现](https://github.com/earendil-works/pi/blob/faac585884ae2c013a6b1400f3e9e77f10b34bac/packages/coding-agent/src/modes/rpc/rpc-mode.ts) · [Pi 1.8.0 RPC 实现](https://github.com/earendil-works/pi/blob/867444aa64f64a5dd69efe74a620530fa5fd37ea/packages/coding-agent/src/modes/rpc/rpc-mode.ts)
+
+SDK 原样发送通过校验的标题。Pi 1.6.0 与 1.8.0 在 RPC 入口对 `name` 裁剪首尾空白，空结果返回 `Session name cannot be empty`。`SessionManager.appendSessionInfo` 还会将回车换行序列折叠为单个空格并再次裁剪首尾空白，再追加 `session_info` 条目。读回标题须独立调用 `get_state`，检查 `sessionName` 并核对 `sessionId` 未变。[Pi 1.6.0 SessionManager](https://github.com/earendil-works/pi/blob/faac585884ae2c013a6b1400f3e9e77f10b34bac/packages/coding-agent/src/core/session-manager.ts) · [Pi 1.8.0 SessionManager](https://github.com/earendil-works/pi/blob/867444aa64f64a5dd69efe74a620530fa5fd37ea/packages/coding-agent/src/core/session-manager.ts)
+
+新建空会话在写入首条 `user` 或 `assistant` 消息前不会落盘。此时 `set_session_name` 只把 `session_info` 保存在内存中，当前附着的 `get_state` 可以立即读回，但不会创建 JSONL 文件；若在产生对话消息前关闭，该标题不会持久化。已持久化的会话调用 `set_session_name` 后会立即追加 `session_info` 到原 JSONL 文件；关闭并以同一 `sessionId` 恢复后，独立 `get_state` 可读回规范化后的 `sessionName`，`ResumeWithReplay` 将活动链上的 `session_info` 归入 `controlRecords`。
+
 ## 升级验收
 
 对照新旧输入列出新增、变更和移除的命令、事件与历史字段。用受控对端验证并发响应关联、原生拒绝、未知输入和 UI 回答。分别验收实际 CLI 握手与已有历史文件的读取、身份核对及恢复。[测试分层](../../principles/testing.md)

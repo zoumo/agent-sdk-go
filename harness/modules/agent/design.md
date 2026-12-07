@@ -132,6 +132,8 @@ Session 身份在 `Open` 或 `Resume` 返回前确认，此后在本次附着期
 
 Codex 将调用映射为 `thread/name/set`，用本次附着的 thread ID 填写 `threadId`，用标题填写 `name`。关闭开始后拒绝新写入。原生方法明确不存在时返回 `unsupported`，其他原生拒绝返回 `native_rejected`。派发后无法确认结果时返回 `outcome_unknown`。SDK 不自动重发，并保留下层错误及派发证据供调用方检查。
 
+Pi 将调用映射为当前附着上的 `set_session_name`，用合法标题原样填写 `name`，不启动新进程，也不写会话文件。关闭开始后拒绝新写入。原生返回 `Unknown command: set_session_name` 时返回 `unsupported`，其他原生拒绝返回 `native_rejected`，派发后无法确认结果时返回 `outcome_unknown`。SDK 不自动重发，保留下层 `CommandError` 或 `DispatchError` 证据。Pi 的版本、规范化与写盘边界见[Pi 原生协议](../pi/native-protocol.md#设置会话标题)。
+
 成功仅表示原生确认请求，不表示已回读标题。原生端可以规范化名称。`session.info_update` 继续报告已观察到的原生事实。SDK 不根据改名响应合成事件。调用方需要按顺序更新标题时自行串行提交。
 
 ### 恢复并读取历史

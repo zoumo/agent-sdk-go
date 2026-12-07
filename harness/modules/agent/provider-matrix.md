@@ -96,7 +96,7 @@ Pi 的 `ToolOptions.Elicitation` 有录制兼容特例：省略时不挂载合�
 | `ConfigController` | ✓（接口断言恒成立，调用需实验能力） | ✓ | ✓（模型更新需明确 provider） | ✓ |
 | `Injector` | ✓ | ✓ | 条件（`Config.EnableInject` 且 Session 扩展通过检查） | ✗ |
 | `Archiver` | ✓ | ✗ | ✗ | ✗ |
-| `TitleSetter` | ✓（目标服务器须支持 `thread/name/set`） | ✗ | ✗ | ✗ |
+| `TitleSetter` | ✓（目标服务器须支持 `thread/name/set`） | ✗ | ✓（目标 Pi 须支持 `set_session_name`） | ✗ |
 
 ### C 组会话选项
 

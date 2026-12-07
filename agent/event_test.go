@@ -14,6 +14,90 @@ import (
 
 const validEventID = "01234567-89ab-4cde-8fab-0123456789ab"
 
+func contextUsageForTest(used int64) *agent.ContextUsagePayload {
+	return &agent.ContextUsagePayload{
+		State:        agent.ContextUsageAvailable,
+		ObservedAt:   time.Date(2026, 11, 7, 9, 0, 0, 0, time.UTC),
+		UsedTokens:   &used,
+		WindowTokens: ptr(int64(100)),
+	}
+}
+
+func TestUsageUpdateBlocksRoundTrip(t *testing.T) {
+	tests := []struct {
+		name    string
+		payload string
+		check   func(*testing.T, agent.UsageUpdatePayload)
+	}{
+		{
+			name:    "context only",
+			payload: `{"context":{"state":"available","observedAt":"2026-11-07T09:00:00Z","usedTokens":10}}`,
+			check: func(t *testing.T, payload agent.UsageUpdatePayload) {
+				require.Nil(t, payload.Turn)
+				require.Nil(t, payload.Totals)
+				assert.Equal(t, int64(10), *payload.Context.UsedTokens)
+				assert.Nil(t, payload.Context.WindowTokens)
+			},
+		},
+		{
+			name:    "explicit zero context",
+			payload: `{"context":{"state":"available","observedAt":"2026-11-07T09:00:00Z","usedTokens":0}}`,
+			check: func(t *testing.T, payload agent.UsageUpdatePayload) {
+				require.NotNil(t, payload.Context)
+				assert.Equal(t, int64(0), *payload.Context.UsedTokens)
+				assert.Nil(t, payload.Context.WindowTokens)
+			},
+		},
+		{
+			name:    "turn only",
+			payload: `{"turn":{"turnId":"turn-1","totalTokens":25,"coverage":"main"}}`,
+			check: func(t *testing.T, payload agent.UsageUpdatePayload) {
+				require.Nil(t, payload.Context)
+				require.Nil(t, payload.Totals)
+				assert.Equal(t, agent.TurnUsagePayload{TurnID: "turn-1", TotalTokens: 25, Coverage: agent.UsageCoverageMain}, *payload.Turn)
+			},
+		},
+		{
+			name:    "cost-only totals",
+			payload: `{"totals":{"scope":"attachment","coverage":"native","cost":{"amount":0.25,"currency":"USD"}}}`,
+			check: func(t *testing.T, payload agent.UsageUpdatePayload) {
+				require.Nil(t, payload.Context)
+				require.Nil(t, payload.Turn)
+				assert.Nil(t, payload.Totals.TotalTokens)
+				require.NotNil(t, payload.Totals.Cost)
+				assert.Equal(t, json.Number("0.25"), payload.Totals.Cost.Amount)
+				assert.Equal(t, agent.UsageScopeAttachment, payload.Totals.Scope)
+				assert.Equal(t, agent.UsageCoverageNative, payload.Totals.Coverage)
+			},
+		},
+		{
+			name:    "mixed blocks",
+			payload: `{"context":{"state":"unknown","observedAt":"2026-11-07T09:00:00Z"},"turn":{"turnId":"turn-1","totalTokens":25,"coverage":"tree"},"totals":{"scope":"session","coverage":"main","totalTokens":50}}`,
+			check: func(t *testing.T, payload agent.UsageUpdatePayload) {
+				assert.Equal(t, agent.ContextUsageUnknown, payload.Context.State)
+				assert.Equal(t, agent.UsageCoverageTree, payload.Turn.Coverage)
+				assert.Equal(t, int64(50), *payload.Totals.TotalTokens)
+				assert.Nil(t, payload.Totals.Cost)
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var event agent.Event
+			require.NoError(t, json.Unmarshal(eventJSONForPayload(t, agent.EventSessionUsageUpdate, "", tt.payload), &event))
+			payload, ok := event.Payload.(agent.UsageUpdatePayload)
+			require.True(t, ok)
+			tt.check(t, payload)
+
+			encoded, err := json.Marshal(event)
+			require.NoError(t, err)
+			var decoded agent.Event
+			require.NoError(t, json.Unmarshal(encoded, &decoded))
+			assert.Equal(t, payload, decoded.Payload)
+		})
+	}
+}
+
 func TestEventTypeIsDerivedFromEveryPayloadBranch(t *testing.T) {
 	running := agent.StateRunning
 	title := "Session title"
@@ -152,9 +236,7 @@ func TestEventTypeIsDerivedFromEveryPayloadBranch(t *testing.T) {
 		{
 			name: "usage update",
 			payload: agent.UsageUpdatePayload{
-				Used: 10,
-				Size: 100,
-				Cost: &agent.UsageCost{Amount: json.Number("0.25"), Currency: "USD"},
+				Context: contextUsageForTest(10),
 			},
 			want: agent.EventSessionUsageUpdate,
 		},
@@ -500,19 +582,64 @@ func TestEventJSONRejectsMissingOrNullRequiredPayloadFields(t *testing.T) {
 			payload:   `{"state":"unknown","previousState":"idle"}`,
 		},
 		{
-			name:      "usage update missing used",
+			name:      "usage update empty payload",
 			eventType: agent.EventSessionUsageUpdate,
-			payload:   `{"size":100}`,
+			payload:   `{}`,
 		},
 		{
-			name:      "usage update null used",
+			name:      "usage update null context",
 			eventType: agent.EventSessionUsageUpdate,
-			payload:   `{"used":null,"size":100}`,
+			payload:   `{"context":null}`,
 		},
 		{
-			name:      "usage update missing size",
+			name:      "usage update legacy flat payload",
 			eventType: agent.EventSessionUsageUpdate,
-			payload:   `{"used":10}`,
+			payload:   `{"used":10,"size":100}`,
+		},
+		{
+			name:      "usage update missing observedAt",
+			eventType: agent.EventSessionUsageUpdate,
+			payload:   `{"context":{"state":"available","usedTokens":10}}`,
+		},
+		{
+			name:      "usage update unknown with reading",
+			eventType: agent.EventSessionUsageUpdate,
+			payload:   `{"context":{"state":"unknown","observedAt":"2026-11-07T09:00:00Z","usedTokens":10}}`,
+		},
+		{
+			name:      "usage update zero window",
+			eventType: agent.EventSessionUsageUpdate,
+			payload:   `{"context":{"state":"available","observedAt":"2026-11-07T09:00:00Z","usedTokens":10,"windowTokens":0}}`,
+		},
+		{
+			name:      "usage update totals without amount",
+			eventType: agent.EventSessionUsageUpdate,
+			payload:   `{"totals":{"scope":"session","coverage":"main"}}`,
+		},
+		{
+			name:      "usage update negative context tokens",
+			eventType: agent.EventSessionUsageUpdate,
+			payload:   `{"context":{"state":"available","observedAt":"2026-11-07T09:00:00Z","usedTokens":-1}}`,
+		},
+		{
+			name:      "usage update negative totals",
+			eventType: agent.EventSessionUsageUpdate,
+			payload:   `{"totals":{"scope":"session","coverage":"main","totalTokens":-1}}`,
+		},
+		{
+			name:      "usage update negative cost",
+			eventType: agent.EventSessionUsageUpdate,
+			payload:   `{"totals":{"scope":"session","coverage":"main","cost":{"amount":-0.01,"currency":"USD"}}}`,
+		},
+		{
+			name:      "usage update overflow cost",
+			eventType: agent.EventSessionUsageUpdate,
+			payload:   `{"totals":{"scope":"session","coverage":"main","cost":{"amount":1e9999,"currency":"USD"}}}`,
+		},
+		{
+			name:      "usage update invalid turn coverage",
+			eventType: agent.EventSessionUsageUpdate,
+			payload:   `{"turn":{"turnId":"turn-1","totalTokens":10,"coverage":"child"}}`,
 		},
 		{
 			name:      "tool call missing raw input",
@@ -824,9 +951,7 @@ func TestEventJSONRoundTripsEveryPayloadBranch(t *testing.T) {
 		{
 			name: "usage update",
 			value: agent.UsageUpdatePayload{
-				Used: 10,
-				Size: 100,
-				Cost: &agent.UsageCost{Amount: json.Number("0.25"), Currency: "USD"},
+				Context: contextUsageForTest(10),
 			},
 		},
 		{

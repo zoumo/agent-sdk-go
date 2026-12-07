@@ -64,6 +64,16 @@ generated: { by: "codex/gpt-6", at: "2026-12-01T16:57:50Z" }
 
 `session.state_update` 的 `state` 表达可证明的 `idle`、`running`、`requires_action`，未知时为 `null`。`previousState` 是必填字符串，取值为 `idle`、`running`、`requires_action` 或 `unknown`。适配器无法确认前态时使用 `unknown`，此时消费者无法据此确认发生过状态转换。输入接纳、消息增量、工具结果和已答复交互本身都不能证明工作已经开始或结束。信息、用量、可用命令或配置选项只有在原生观察能提供对应字段时才发布。请求与关闭事件关联到同一 `InteractionRef`，实际回答仍须由原 Session 校验。[交互与回答权限](design.md#交互与回答权限)
 
+### 用量更新
+
+`session.usage_update` 只携带发生更新的 `context`、`turn`、`totals` 块，至少一块存在。省略一块表示该事件未更新它，不表示清空或归零。三块不可互相推导。
+
+`context` 是一次原生上下文观测。`observedAt` 是适配器取得样本或确认失效的时间。`available` 必须带非负 `usedTokens`，可选正数 `windowTokens`、`usedPercent` 和 `model`。没有窗口时省略 `windowTokens`，不能制造零或百分比。`unknown` 不携带读数，收到后作废先前快照。压缩可以让占用下降。
+
+`turn` 是已结算且可归属到一个逻辑回合的前台用量。`turnId` 必须来自原生回合身份或适配器持有的稳定逻辑回合身份。同一 `turnId` 的顺序更新替换旧值，不累加；无法正确归属时省略。
+
+`totals` 是绝对值，不按事件相加。`scope` 区分原生会话统计和本次附着统计，`coverage` 区分主循环、已证实的 Agent 树及后端原生归属。`totalTokens` 与 `cost` 至少一个存在，并分别替换；只报费用不会清除已知计数。不同 scope 或 coverage 的读数不相加。
+
 ### 工具身份、Provider 与 Kind
 
 一次调用或结果的 `id` 关联相应工具条目。`provider` 与 `toolName` 共同标识工具；`kind` 只描述动作类别，供显示、统计和粗粒度路由使用。消费者不能据 `kind` 决定授权。

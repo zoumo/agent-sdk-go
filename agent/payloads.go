@@ -250,11 +250,62 @@ type UsageCost struct {
 	Currency string      `json:"currency"`
 }
 
+type ContextUsageState string
+
+const (
+	ContextUsageAvailable ContextUsageState = "available"
+	ContextUsageUnknown   ContextUsageState = "unknown"
+)
+
+type UsageCoverage string
+
+const (
+	UsageCoverageMain   UsageCoverage = "main"
+	UsageCoverageTree   UsageCoverage = "tree"
+	UsageCoverageNative UsageCoverage = "native"
+)
+
+type UsageScope string
+
+const (
+	UsageScopeSession    UsageScope = "session"
+	UsageScopeAttachment UsageScope = "attachment"
+)
+
+// ContextUsagePayload is one native context observation. Unknown carries no
+// reading and invalidates an earlier value.
+type ContextUsagePayload struct {
+	State        ContextUsageState `json:"state"`
+	ObservedAt   time.Time         `json:"observedAt"`
+	UsedTokens   *int64            `json:"usedTokens,omitempty"`
+	WindowTokens *int64            `json:"windowTokens,omitempty"`
+	UsedPercent  *float64          `json:"usedPercent,omitempty"`
+	Model        *string           `json:"model,omitempty"`
+}
+
+// TurnUsagePayload is settled foreground work that can be attributed to one
+// logical turn.
+type TurnUsagePayload struct {
+	TurnID      string        `json:"turnId"`
+	TotalTokens int64         `json:"totalTokens"`
+	Coverage    UsageCoverage `json:"coverage"`
+}
+
+// TotalsPayload is an absolute observation, never an event sum. It replaces
+// the same scope and coverage rather than accumulating.
+type TotalsPayload struct {
+	Scope       UsageScope    `json:"scope"`
+	Coverage    UsageCoverage `json:"coverage"`
+	TotalTokens *int64        `json:"totalTokens,omitempty"`
+	Cost        *UsageCost    `json:"cost,omitempty"`
+}
+
+// UsageUpdatePayload reports only the blocks that this event updates. An
+// omitted block is unchanged, not cleared.
 type UsageUpdatePayload struct {
-	Used int64 `json:"used"`
-	// Size is zero when the provider did not report a context-window size.
-	Size int64      `json:"size"`
-	Cost *UsageCost `json:"cost,omitempty"`
+	Context *ContextUsagePayload `json:"context,omitempty"`
+	Turn    *TurnUsagePayload    `json:"turn,omitempty"`
+	Totals  *TotalsPayload       `json:"totals,omitempty"`
 }
 
 func (UsageUpdatePayload) eventType() EventType { return EventSessionUsageUpdate }

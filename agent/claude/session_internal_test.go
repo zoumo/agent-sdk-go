@@ -454,9 +454,9 @@ func TestMixedUserContentReportsUnsupportedBlockWithoutDroppingText(t *testing.T
 	assert.Equal(t, "image", meta["blockType"])
 }
 
-func TestMissingContextWindowPreservesUsage(t *testing.T) {
+func TestSuccessfulResultReportsAttachmentTotals(t *testing.T) {
 	session := &session{id: "native-session"}
-	events, err := session.usageEvents(claude.Received{
+	events, err := session.resultUsageEvents(claude.Received{
 		Event: &claude.Event{
 			Type: "result",
 			Result: &claude.ResultEvent{
@@ -474,15 +474,89 @@ func TestMissingContextWindowPreservesUsage(t *testing.T) {
 	require.Len(t, events, 1)
 	assert.Equal(t, agent.EventSessionUsageUpdate, events[0].Type())
 	assert.Equal(t, agent.UsageUpdatePayload{
-		Used: 10,
-		Size: 0,
-		Cost: &agent.UsageCost{
-			Amount:   json.Number("0.25"),
-			Currency: "USD",
+		Totals: &agent.TotalsPayload{
+			Scope:       agent.UsageScopeAttachment,
+			Coverage:    agent.UsageCoverageMain,
+			TotalTokens: new(int64(10)),
+			Cost: &agent.UsageCost{
+				Amount:   json.Number("0.25"),
+				Currency: "USD",
+			},
 		},
 	}, events[0].Payload)
 	meta := requireClaudeEventMeta(t, events[0])
-	assert.Equal(t, true, meta["contextWindowAbsent"])
+	assert.Equal(t, "synthetic-model", meta["model"])
+}
+
+func TestResultUsageFiltersCountAndCostIndependently(t *testing.T) {
+	tests := []struct {
+		name  string
+		usage claude.ModelUsage
+		check func(*testing.T, agent.TotalsPayload)
+	}{
+		{
+			name: "invalid cost keeps tokens",
+			usage: claude.ModelUsage{
+				InputTokens:  7,
+				OutputTokens: 3,
+				Raw:          json.RawMessage(`{"costUSD":-0.25}`),
+			},
+			check: func(t *testing.T, totals agent.TotalsPayload) {
+				require.NotNil(t, totals.TotalTokens)
+				assert.Equal(t, int64(10), *totals.TotalTokens)
+				assert.Nil(t, totals.Cost)
+			},
+		},
+		{
+			name: "invalid count keeps cost",
+			usage: claude.ModelUsage{
+				InputTokens: -1,
+				Raw:         json.RawMessage(`{"costUSD":0.25}`),
+			},
+			check: func(t *testing.T, totals agent.TotalsPayload) {
+				assert.Nil(t, totals.TotalTokens)
+				require.NotNil(t, totals.Cost)
+				assert.Equal(t, json.Number("0.25"), totals.Cost.Amount)
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			session := &session{id: "native-session"}
+			events, err := session.resultUsageEvents(claude.Received{
+				Event: &claude.Event{
+					Type: "result",
+					Result: &claude.ResultEvent{
+						ModelUsage: map[string]claude.ModelUsage{"synthetic-model": tt.usage},
+					},
+				},
+			})
+			require.NoError(t, err)
+			require.Len(t, events, 1)
+			usage := events[0].Payload.(agent.UsageUpdatePayload)
+			require.NotNil(t, usage.Totals)
+			tt.check(t, *usage.Totals)
+		})
+	}
+}
+
+func TestFailedResultOmitsUsage(t *testing.T) {
+	session := &session{id: "native-session"}
+	events, err := session.resultEvent(claude.Received{
+		Event: &claude.Event{
+			Type: "result",
+			Result: &claude.ResultEvent{
+				IsError: true,
+				Result:  "failed",
+				ModelUsage: map[string]claude.ModelUsage{
+					"synthetic-model": {InputTokens: 10, Raw: json.RawMessage(`{"costUSD":1}`)},
+				},
+			},
+		},
+	})
+	require.NoError(t, err)
+	require.Len(t, events, 1)
+	assert.Equal(t, agent.EventSessionError, events[0].Type())
 }
 
 func TestAbortedAssistantFrameBecomesGap(t *testing.T) {

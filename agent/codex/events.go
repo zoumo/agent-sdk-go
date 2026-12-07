@@ -2,6 +2,7 @@ package agentcodex
 
 import (
 	"encoding/json"
+	"strconv"
 	"time"
 
 	"github.com/zoumo/agent-sdk-go/agent"
@@ -601,29 +602,23 @@ func (s *session) tokenUsageUpdated(received codex.Received) ([]agent.Event, err
 	if err := json.Unmarshal(received.Event.Params, &data); err != nil {
 		return nil, invalidNativeEvent(received.Event.Method)
 	}
-	if data.TokenUsage.Last.TotalTokens < 0 ||
-		data.TokenUsage.Total.TotalTokens < 0 ||
-		(data.TokenUsage.ModelContextWindow != nil && *data.TokenUsage.ModelContextWindow < 0) {
-		return nil, invalidNativeEvent(received.Event.Method)
+	observedAt := time.Now().UTC()
+	threadID := data.ThreadID
+	if threadID == "" {
+		threadID = received.Source.ThreadID
 	}
-	size := int64(0)
-	if data.TokenUsage.ModelContextWindow != nil {
-		size = *data.TokenUsage.ModelContextWindow
+	payload, reason := projectTokenUsage(data.TokenUsage, threadID, s.ID(), observedAt)
+	if reason != "" {
+		return s.unsupportedNativeEvent(received, "", received.Event.Method, reason)
 	}
-	extras := map[string]any{
-		"totalTokens":              data.TokenUsage.Total.TotalTokens,
-		"modelContextWindowAbsent": size == 0,
-	}
+	window, _ := nativeContextWindow(data.TokenUsage.ModelContextWindow)
 	event, err := s.newEvent(
 		received,
 		received.Event.Method,
 		"",
-		agent.UsageUpdatePayload{
-			Used: data.TokenUsage.Last.TotalTokens,
-			Size: size,
-		},
-		time.Now().UTC(),
-		extras,
+		payload,
+		observedAt,
+		map[string]any{"modelContextWindow": window},
 	)
 	if err != nil {
 		return nil, err
@@ -917,15 +912,85 @@ type threadNameNotification struct {
 }
 
 type tokenUsageNotification struct {
-	ThreadID   string `json:"threadId"`
-	TurnID     string `json:"turnId"`
-	TokenUsage struct {
-		Total struct {
-			TotalTokens int64 `json:"totalTokens"`
-		} `json:"total"`
-		Last struct {
-			TotalTokens int64 `json:"totalTokens"`
-		} `json:"last"`
-		ModelContextWindow *int64 `json:"modelContextWindow"`
-	} `json:"tokenUsage"`
+	ThreadID   string            `json:"threadId"`
+	TurnID     string            `json:"turnId"`
+	TokenUsage tokenUsagePayload `json:"tokenUsage"`
+}
+
+type tokenUsagePayload struct {
+	Total              json.RawMessage `json:"total"`
+	Last               json.RawMessage `json:"last"`
+	ModelContextWindow json.RawMessage `json:"modelContextWindow"`
+}
+
+func projectTokenUsage(
+	value tokenUsagePayload,
+	threadID string,
+	mainThreadID string,
+	observedAt time.Time,
+) (agent.UsageUpdatePayload, string) {
+	if threadID != "" && threadID != mainThreadID {
+		return agent.UsageUpdatePayload{}, "child_token_usage"
+	}
+	var payload agent.UsageUpdatePayload
+	if last, ok := nativeTokenCount(value.Last); ok {
+		context := &agent.ContextUsagePayload{
+			State:      agent.ContextUsageAvailable,
+			ObservedAt: observedAt,
+			UsedTokens: &last,
+		}
+		if window, ok := nativeContextWindow(value.ModelContextWindow); ok {
+			context.WindowTokens = window
+		}
+		payload.Context = context
+	}
+	if total, ok := nativeTokenCount(value.Total); ok {
+		payload.Totals = &agent.TotalsPayload{
+			Scope:       agent.UsageScopeSession,
+			Coverage:    agent.UsageCoverageMain,
+			TotalTokens: &total,
+		}
+	}
+	if payload.Context == nil && payload.Totals == nil {
+		return agent.UsageUpdatePayload{}, "invalid_token_usage"
+	}
+	return payload, ""
+}
+
+func nativeTokenCount(raw json.RawMessage) (int64, bool) {
+	if len(raw) == 0 {
+		return 0, false
+	}
+	var members map[string]json.RawMessage
+	if json.Unmarshal(raw, &members) != nil {
+		return 0, false
+	}
+	value, ok := members["totalTokens"]
+	if !ok {
+		return 0, false
+	}
+	var number json.Number
+	if json.Unmarshal(value, &number) != nil {
+		return 0, false
+	}
+	count, err := strconv.ParseInt(number.String(), 10, 64)
+	if err != nil || count < 0 {
+		return 0, false
+	}
+	return count, true
+}
+
+func nativeContextWindow(raw json.RawMessage) (*int64, bool) {
+	if len(raw) == 0 {
+		return nil, false
+	}
+	var value json.Number
+	if json.Unmarshal(raw, &value) != nil {
+		return nil, false
+	}
+	window, err := strconv.ParseInt(value.String(), 10, 64)
+	if err != nil || window <= 0 {
+		return nil, false
+	}
+	return &window, true
 }

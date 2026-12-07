@@ -97,7 +97,9 @@ func acceptPiAdmission(ctx context.Context, root, fixtureDir, workspace string, 
 			Command: exe, Args: peerArgs, Cwd: workspace,
 		})
 	}
-	core := agentpi.New(agentpi.Config{CLIPath: exe, Args: peerArgs, SessionDir: sessionDir})
+	core := agentpi.New(agentpi.Config{
+		CLIPath: exe, Args: peerArgs, SessionDir: sessionDir, DisableContextSampling: true,
+	})
 	flow := piAdmissionFlow{ctx: ctx, core: core, plan: plan, root: root, dir: sessionDir, output: json.NewEncoder(out)}
 	return "", flow.run(workspace)
 }

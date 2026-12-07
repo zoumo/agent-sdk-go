@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -21,19 +20,11 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentpi "github.com/zoumo/agent-sdk-go/agent/pi"
 	"github.com/zoumo/agent-sdk-go/client/pi"
+	pie2e "github.com/zoumo/agent-sdk-go/internal/testsupport/pi/e2e"
 )
 
 func TestOfficialPiSilentInject(t *testing.T) {
-	executable := os.Getenv("PI_E2E_CLI")
-	if executable == "" {
-		t.Skip("set PI_E2E_CLI to the absolute Pi 1.6.0 executable to run the loopback-only test")
-	}
-	require.True(t, filepath.IsAbs(executable))
-	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
-	defer cancel()
-	version, err := exec.CommandContext(ctx, executable, "--version").Output()
-	require.NoError(t, err)
-	require.Equal(t, "1.6.0", strings.TrimSpace(string(version)))
+	executable, _ := pie2e.CLI(t, "PI_E2E_CLI")
 	for _, mode := range []string{"finish", "interrupt", "continue"} {
 		t.Run(mode, func(t *testing.T) {
 			testSilentInject(t, executable, mode)
@@ -160,6 +151,7 @@ func testSilentInject(t *testing.T, executable, mode string) {
 	final := collectUntilIdle(t, ctx, stream)
 	assert.Equal(t, activeFact, final.assistantText)
 	require.NoError(t, session.Close(ctx))
+	t.Logf("Pi session %s closed after silent inject (%s)", session.ID(), mode)
 }
 
 func injectModel(calls chan<- string, release, done <-chan struct{}) http.Handler {

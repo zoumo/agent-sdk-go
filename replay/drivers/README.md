@@ -41,7 +41,8 @@ mise run replay:bundle
 replay/drivers/codex/rust/install.sh /tmp/replay-rust-build /tmp/replay-rust-install
 ```
 
-Pi driver 的 `prepack` 从 SDK embed 所用的源码复制扩展。用以下命令单独打包 Pi driver。
+Pi driver 的 `prepack` 只补充许可证；扩展使用目录内冻结的录制来源，与 Go SDK
+运行时扩展分开维护。用以下命令单独打包 Pi driver。
 
 ```sh
 npm pack ./replay/drivers/pi/javascript --offline --pack-destination /absolute/output
@@ -105,6 +106,8 @@ agent-replay official verify --fixture-dir /tmp/replay-rust-012 --timeout 45s
 ### 安装 Pi driver
 
 使用 Node.js 22 或更新版本。从 `agent-replay` 所在的 SDK Release 获取 Pi tarball。在同一前缀安装 Pi driver 和 Pi 1.6.0 SDK，将 `node_modules/.bin` 加入 `PATH`。
+
+以上版本用于保留现有 Replay 的录制和验证身份。driver 打包录制时的冻结扩展，不跟随统一 adapter 的运行时扩展升级。
 
 ```sh
 npm install --prefix /absolute/pi-driver \

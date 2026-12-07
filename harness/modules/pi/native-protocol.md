@@ -21,11 +21,13 @@ status: stable
 
 1.6.0 是协议和历史格式的审阅基线。新开或绑定连接时，必须从 `get_state` 得到 Session ID。恢复已有会话，还须核对文件头中的工作目录、Session ID 和握手身份。历史查询以只读方式处理可识别的已保存记录，保留旧记录原貌。
 
-其他版本按所用命令、事件和历史格式核对。SDK 提供的可选扩展单独声明其能力与启用条件。将原生事件纳入[统一事件](../agent/events.md)时，需另行定义映射。
+其他版本按所用命令、事件和历史格式核对。将原生事件纳入[统一事件](../agent/events.md)时，需另行定义映射。
 
 Pi 的外部 MCP 和 Go 工具注册能力见 [Provider 能力矩阵](../agent/provider-matrix.md#c-组会话选项)。
 
 ## 扩展加载
+
+统一 adapter 的 SDK Session 扩展要求 Pi 版本按 SemVer 优先级不低于 `1.6.0`，不设上限。版本检查通过后，仍须确认本次加载的扩展已就绪。会话级 MCP 另须确认注册未失败。最低版本要求不代表未验证的较新版本已兼容。[Replay 扩展来源](../../adr/0007-sdk-replay-package-ownership.md#driver-与共享扩展)
 
 原生 `client/pi.Options.NoExtensions` 对应 `--no-extensions`。该参数关闭用户和项目扩展的发现，并省略默认内置扩展。`ExtensionPaths` 对应 `-e`，在关闭发现时仍可显式加载扩展。
 

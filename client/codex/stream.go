@@ -67,6 +67,17 @@ func validateStreamArgs(args []string) error {
 			if value != "stdio://" {
 				return fmt.Errorf("%w: unsupported native transport %q", ErrInvalidInput, value)
 			}
+		case "--enable", "--disable":
+			if !hasValue {
+				i++
+				if i == len(args) {
+					return fmt.Errorf("%w: missing value for %s", ErrInvalidInput, name)
+				}
+				value = args[i]
+			}
+			if value != modernMCPFeature {
+				return fmt.Errorf("%w: unsupported native feature %q", ErrInvalidInput, value)
+			}
 		default:
 			return fmt.Errorf("%w: unsupported native startup argument %q", ErrInvalidInput, name)
 		}

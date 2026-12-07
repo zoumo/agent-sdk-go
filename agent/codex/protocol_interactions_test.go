@@ -140,6 +140,15 @@ func TestAgentCodexProtocolPeer(t *testing.T) {
 	if mode == "" {
 		return
 	}
+	if path := os.Getenv(modernMCPLaunchArgsEnv); path != "" {
+		raw, err := json.Marshal(os.Args)
+		if err != nil {
+			os.Exit(80)
+		}
+		if err := os.WriteFile(path, raw, 0o600); err != nil {
+			os.Exit(80)
+		}
+	}
 	scanner := bufio.NewScanner(os.Stdin)
 	scanner.Buffer(make([]byte, 4096), 1<<20)
 	for scanner.Scan() {
@@ -163,6 +172,8 @@ func TestAgentCodexProtocolPeer(t *testing.T) {
 				holdCodexMCPPeerRequest(os.Getenv(codexMCPPeerGateDir), "start", message.Params)
 			}
 			replyProtocolPeer(message.ID, codexThreadStartResult("root-a"))
+		case "thread/resume":
+			replyProtocolPeer(message.ID, codexThreadResumeResult("root-resume"))
 		case "turn/start":
 			replyProtocolPeer(message.ID, `{"turn":{"id":"turn-a","items":[],"status":"inProgress"}}`)
 			fmt.Fprintln(os.Stdout, codexTurnStartedFrame[1:])
@@ -177,7 +188,9 @@ func TestAgentCodexProtocolPeer(t *testing.T) {
 			}
 		case "thread/unsubscribe":
 			replyProtocolPeer(message.ID, `{"status":"unsubscribed"}`)
-			return
+			if mode != "launch-args-warm" {
+				return
+			}
 		case "":
 			if len(message.ID) == 0 {
 				os.Exit(82)

@@ -141,6 +141,15 @@ Conflicts with raw `Config` paths fail with `ErrInvalidInput` before RPC. `Tools
 
 `EnvHeaders` and `BearerTokenEnvVar` pass environment-variable references rather than embedding secrets in thread config. Server names must not contain `.` and cannot conflict with raw `Config` paths (`ErrInvalidInput`). Codex has no `--strict-mcp-config` equivalent: `MCPServers` only adds or replaces named entries—isolate `CODEX_HOME` (with separate auth) when you need a fixed server set. [Codex session config](../../harness/modules/client/session.md#interface-codex-会话配置) · [Remote execution example](examples/remote-execution-offline)
 
+`NewStdio` starts SDK-owned app-server invocations with
+`--enable mcp_2026_07_28`, so external stdio and Streamable HTTP MCP servers
+are contacted with the `2026-07-28` protocol first. It appends the flag after
+the caller's arguments without changing `config.toml`. If the caller already
+selects the feature with `--enable`, `--disable`, `-c`, or `--config`, that
+explicit native choice is preserved. `NewStreams`, `NewRemote`, and a
+caller-provided `Client` do not own the app-server process; their process owner
+must enable the feature.
+
 ## Child observation, context injection and archive
 
 - **Optional child detail**: set `SessionOptions.ChildDetailPolicy: codex.ChildDetailSuppress` at `Open` (including `Resume`) to omit reviewed pure child text, reasoning, and tool progress while keeping parent tool results, relationships, approvals, and lifecycle facts intact (neither redaction nor token-cost control). [Child detail contract](../../harness/modules/client/child-observation.md#child-detail-可选子详细事件交付)

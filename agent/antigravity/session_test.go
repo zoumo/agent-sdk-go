@@ -253,9 +253,9 @@ func TestPromptTurnAttribution(t *testing.T) {
 			result: map[string]any{"stopReason": "end_turn", "usage": map[string]any{"totalTokens": uint64(1) << 63}},
 		},
 		{
-			name: "cancelled",
+			name: "cancelled", //nolint:misspell // ACP spelling
 			result: map[string]any{
-				"stopReason": "cancelled",
+				"stopReason": "cancelled", //nolint:misspell // ACP spelling
 				"usage":      map[string]any{"totalTokens": 30740},
 			},
 		},

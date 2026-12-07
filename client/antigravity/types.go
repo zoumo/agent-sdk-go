@@ -272,7 +272,7 @@ func (r *PromptResponse) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(raw, &usage); err != nil {
 		// Usage is a native extension. A malformed optional count must not drop
 		// the prompt terminal state.
-		return nil
+		return nil //nolint:nilerr // The prompt terminal remains usable without the optional count.
 	}
 	r.Usage = &usage
 	return nil

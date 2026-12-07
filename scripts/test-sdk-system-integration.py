@@ -28,6 +28,8 @@ SCENARIOS = {
         "interactions": Scenario(CODEX, "TestStdioInteractionsInterrupt", "CODEX_E2E_CLI",
                                  ("CODEX_E2E_INTERACTIONS",)),
         "websocket": Scenario(CODEX, "TestWebSocketLifecycleHistory", "CODEX_E2E_CLI", ("CODEX_E2E_WEBSOCKET",)),
+        "modern-mcp": Scenario("./agent/codex/tests/e2e", "TestCodexModernMCP", "CODEX_E2E_CLI",
+                               ("CODEX_E2E_MODERN_MCP",)),
     },
     "claude": {
         "initialization": Scenario(CLAUDE, "TestCLIInitialization", "CLAUDE_E2E_CLI", ("CLAUDE_E2E",)),

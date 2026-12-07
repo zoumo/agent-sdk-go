@@ -145,7 +145,7 @@ def check_drivers(root, dist, binary, codex):
     assert (package / "LICENSE").read_bytes() == (ROOT / "LICENSE").read_bytes()
     assert (package / "NOTICE").read_bytes() == (NPM_DRIVERS["pi"] / "NOTICE").read_bytes()
     extension = package / "pi-extension/session.ts"
-    assert extension.read_bytes() == (ROOT / "agent/pi/extensions/session.ts").read_bytes()
+    assert extension.read_bytes() == (NPM_DRIVERS["pi"] / "pi-extension/session.ts").read_bytes()
     launched = subprocess.run([pi], cwd=root, env=env, capture_output=True, timeout=10, text=True)
     assert launched.returncode == 2 and f"usage: {pi.name} --request FILE" in launched.stderr, launched.stderr
     for case_id in ("SDK-CASE-013", "SDK-CASE-014", "SDK-CASE-037", "SDK-CASE-038"):

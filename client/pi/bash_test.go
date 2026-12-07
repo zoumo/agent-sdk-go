@@ -24,6 +24,9 @@ func TestBash(t *testing.T) {
 		{"truncated", new(true), `{"output":"tail","exitCode":0,"cancelled":false,"truncated":true,"fullOutputPath":"/tmp/full.log"}`, pi.BashResult{ //nolint:misspell // Pi wire field.
 			Output: "tail", ExitCode: new(0), Truncated: true, FullOutputPath: new("/tmp/full.log"),
 		}},
+		{"truncated without saved output", nil, `{"output":"tail","exitCode":0,"cancelled":false,"truncated":true,"fullOutputError":"no space left on device"}`, pi.BashResult{ //nolint:misspell // Pi wire field.
+			Output: "tail", ExitCode: new(0), Truncated: true, FullOutputError: new("no space left on device"),
+		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			const script = "printf 'line one\nline two'"

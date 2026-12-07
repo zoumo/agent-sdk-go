@@ -78,7 +78,8 @@ class WorkflowCoverage(unittest.TestCase):
         self.assertLess(source.index("mise exec -- go mod download"),
                         source.index("run: mise run --skip-tools"))
         self.assertEqual(re.findall(r"run: mise run --skip-tools (.+)", source),
-                         ["fmt:check", "lint", "validate-harness", "quality", "build"])
+                         ["fmt:check", "lint", "validate-harness", "sdk:test:pi-extension-version",
+                          "quality", "build"])
 
     def test_product_checks_call_the_offline_workflow_independently(self):
         jobs = self.workflow_jobs()

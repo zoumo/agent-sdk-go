@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -23,6 +22,8 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentpi "github.com/zoumo/agent-sdk-go/agent/pi"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/historytest"
+	pie2e "github.com/zoumo/agent-sdk-go/internal/testsupport/pi/e2e"
 )
 
 const controlledModel = "auto/deepseek-v4.1-flash-1017"
@@ -30,16 +31,9 @@ const controlledModel = "auto/deepseek-v4.1-flash-1017"
 // TestOfficialPiSessionEnvironment uses the installed Pi against a loopback
 // completion server. The latter emits a fixed tool call and never calls a model.
 func TestOfficialPiSessionEnvironment(t *testing.T) {
-	cli := os.Getenv("AGENT_SDK_TEST_PI_CLI")
-	if cli == "" {
-		t.Skip("set AGENT_SDK_TEST_PI_CLI to the absolute Pi 1.6.0 executable")
-	}
-	require.True(t, filepath.IsAbs(cli))
+	cli, _ := pie2e.CLI(t, "AGENT_SDK_TEST_PI_CLI")
 	ctx, cancel := context.WithTimeout(t.Context(), 45*time.Second)
 	defer cancel()
-	version, err := exec.CommandContext(ctx, cli, "--version").Output()
-	require.NoError(t, err)
-	require.Equal(t, "1.6.0", strings.TrimSpace(string(version)))
 
 	server := httptest.NewServer(http.HandlerFunc(serveEnvironmentProbe))
 	t.Cleanup(server.Close)
@@ -65,7 +59,7 @@ exec "$cli" --offline --no-skills --no-context-files --no-prompt-templates "$@"
 		CLIPath: launcher, Args: []string{cli}, Provider: "magpie", SessionDir: sessionDir,
 		Env: []string{"HOME=" + home, "PI_CODING_AGENT_DIR=" + agentDir, "SDK_PI_PROBE_PROCESS=core"},
 	})
-	_, err = core.Start(ctx)
+	_, err := core.Start(ctx)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = core.Stop(context.Background()) })
 
@@ -116,8 +110,12 @@ exec "$cli" --offline --no-skills --no-context-files --no-prompt-templates "$@"
 	require.NoError(t, err)
 	runEnvironmentProbe(t, ctx, resumed, resumedEvents, "resume")
 	require.NoError(t, resumed.Close(ctx))
-	require.NoError(t, b.Close(ctx))
 	assert.ErrorIs(t, syscall.Kill(resumedPID, 0), syscall.ESRCH)
+	testEnvironmentReplay(t, ctx, core, agent.ResumeOptions{SessionID: a.ID(), OpenOptions: opts("replay")})
+	replayPID := readPiPID(t, root, "replay")
+	assert.NotEqual(t, resumedPID, replayPID)
+	assert.ErrorIs(t, syscall.Kill(replayPID, 0), syscall.ESRCH)
+	require.NoError(t, b.Close(ctx))
 	assert.ErrorIs(t, syscall.Kill(bPID, 0), syscall.ESRCH)
 	assertPiExtensionCount(t, root, 0)
 	require.NoError(t, core.Stop(ctx))
@@ -129,7 +127,42 @@ exec "$cli" --offline --no-skills --no-context-files --no-prompt-templates "$@"
 		require.NoError(t, err)
 		assert.Equal(t, content, string(after))
 	}
-	t.Logf("Pi %s local loopback. Distinct Open PIDs %d, %d and Resume PID %d", strings.TrimSpace(string(version)), aPID, bPID, resumedPID)
+	t.Logf("Pi sessions %s and %s. Open PIDs %d, %d. Resume %d and replay %d closed, extensions cleaned", a.ID(), b.ID(), aPID, bPID, resumedPID, replayPID)
+}
+
+func testEnvironmentReplay(t *testing.T, ctx context.Context, core *agentpi.Core, options agent.ResumeOptions) {
+	t.Helper()
+	replayed, err := core.ResumeWithReplay(ctx, options)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = replayed.Close(context.Background()) })
+	require.Equal(t, options.SessionID, replayed.ID())
+	require.Equal(t, options.SessionID, replayed.ReplaySource().SessionID)
+	stream, err := replayed.Events()
+	require.NoError(t, err)
+	var userMessages, assistantMessages []string
+	completed, err := historytest.Drain(ctx, stream, func(_ context.Context, event agent.Event) error {
+		assert.Equal(t, options.SessionID, event.SessionID)
+		var content []agent.ContentBlock
+		var messages *[]string
+		switch payload := event.Payload.(type) {
+		case agent.UserMessage:
+			content, messages = payload.Content, &userMessages
+		case agent.AgentMessage:
+			content, messages = payload.Content, &assistantMessages
+		}
+		for _, block := range content {
+			if block.Text != nil {
+				*messages = append(*messages, block.Text.Text)
+			}
+		}
+		return nil
+	})
+	require.NoError(t, err)
+	require.Equal(t, "get_entries_parent_chain", completed.Verification)
+	assert.Equal(t, []string{"environment probe", "environment probe"}, userMessages)
+	assert.Equal(t, []string{"Probe completed", "Probe completed"}, assistantMessages)
+	runEnvironmentProbe(t, ctx, replayed, stream, "replay")
+	require.NoError(t, replayed.Close(ctx))
 }
 
 func runEnvironmentProbe(t *testing.T, ctx context.Context, session agent.Session, stream agent.EventStream, label string) {
@@ -141,6 +174,8 @@ func runEnvironmentProbe(t *testing.T, ctx context.Context, session agent.Sessio
 	for {
 		ev, err := stream.Next(ctx)
 		require.NoError(t, err)
+		require.Nil(t, ev.Replay)
+		require.NotEqual(t, agent.EventReplayCompleted, ev.Type())
 		switch payload := ev.Payload.(type) {
 		case agent.ToolResultPayload:
 			if payload.ToolName != "bash" {
@@ -188,7 +223,7 @@ func serveEnvironmentProbe(w http.ResponseWriter, r *http.Request) {
 		Model    string    `json:"model"`
 		Messages []message `json:"messages"`
 	}
-	labels := []string{"alpha", "beta", "resume"}
+	labels := []string{"alpha", "beta", "resume", "replay"}
 	auth, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer token-")
 	if !ok || !slices.Contains(labels, auth) || r.URL.Path != "/chat/completions" {
 		http.Error(w, "unexpected route or process environment", http.StatusBadRequest)
@@ -201,8 +236,14 @@ func serveEnvironmentProbe(w http.ResponseWriter, r *http.Request) {
 	delta := map[string]any{"role": "assistant"}
 	finish := "stop"
 	if request.Messages[len(request.Messages)-1].Role != "tool" {
+		callNumber := 1
+		for _, message := range request.Messages {
+			if message.Role == "tool" {
+				callNumber++
+			}
+		}
 		delta["tool_calls"] = []any{map[string]any{
-			"index": 0, "id": "call_environment_probe", "type": "function",
+			"index": 0, "id": "call_environment_probe_" + strconv.Itoa(callNumber), "type": "function",
 			"function": map[string]string{"name": "bash", "arguments": `{"command":"printf '%s|%s|%s|%s' \"$SDK_PI_PROBE_PROCESS\" \"$SDK_PI_PROBE_SHELL\" \"$SDK_PI_PROBE_INHERITED\" \"$SDK_PI_PROBE_PREFIX\""}`},
 		}}
 		finish = "tool_calls"

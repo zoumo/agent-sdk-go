@@ -1,6 +1,6 @@
-The Pi driver packages agent/pi/extensions/session.ts from agent-sdk-go
+The Pi driver packages the frozen extension used by the Pi 1.6.0 recordings
 under the Apache License, Version 2.0.
-Source: https://github.com/zoumo/agent-sdk-go/blob/main/agent/pi/extensions/session.ts
+Source: https://github.com/zoumo/agent-sdk-go/blob/06cee197dfd031760d9a643eee9bcdecb4ceaeb0/agent/pi/extensions/session.ts
 Source revision: 06cee197dfd031760d9a643eee9bcdecb4ceaeb0
 SHA-256: b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d
 

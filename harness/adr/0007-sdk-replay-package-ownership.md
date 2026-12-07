@@ -27,7 +27,7 @@ tags: [architecture, dependencies, replay]
 
 ## Driver 与共享扩展
 
-Replay 按 provider 和实现语言存放官方 driver。Pi adapter 拥有 Session 扩展，Go SDK 在构建时嵌入它，Replay 在打包 JavaScript driver 时复制同一文件。这样安装后的 driver 可以独立运行，录制器也可以按材料中的哈希核对实际加载的扩展。
+Replay 按 provider 和实现语言存放官方 driver。Pi adapter 拥有当前 Session 扩展，Go SDK 在构建时嵌入它。Replay 打包材料对应版本的扩展。现有 Pi 1.6.0 材料使用录制时的冻结字节，不随运行时扩展更新。安装后的 driver 可以独立运行，按材料中的哈希核对实际加载的扩展。
 
 ## 测试归属
 

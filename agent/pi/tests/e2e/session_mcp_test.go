@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -24,19 +23,14 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentpi "github.com/zoumo/agent-sdk-go/agent/pi"
+	pie2e "github.com/zoumo/agent-sdk-go/internal/testsupport/pi/e2e"
 	"github.com/zoumo/agent-sdk-go/mcp"
 )
 
 func TestOfficialPiSessionMCP(t *testing.T) {
-	cli := os.Getenv("AGENT_SDK_TEST_PI_CLI")
-	if cli == "" {
-		t.Skip("set AGENT_SDK_TEST_PI_CLI to the absolute Pi 1.6.0 executable")
-	}
+	cli, _ := pie2e.CLI(t, "AGENT_SDK_TEST_PI_CLI")
 	ctx, cancel := context.WithTimeout(t.Context(), 40*time.Second)
 	defer cancel()
-	version, err := exec.CommandContext(ctx, cli, "--version").Output()
-	require.NoError(t, err)
-	require.Equal(t, "1.6.0", strings.TrimSpace(string(version)))
 
 	rejected := make(chan struct{}, 1)
 	endpoint := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -175,6 +169,7 @@ export default createMcpExtension();`), 0o600))
 		require.NoError(t, err)
 		assert.Equal(t, before, after, path)
 	}
+	t.Logf("Pi sessions %s and %s closed after MCP calls and exact resume; SDK extensions cleaned", resumed.ID(), b.ID())
 }
 
 func assertRegistrationConflict(t *testing.T, session agent.Session, err error) {

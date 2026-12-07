@@ -1,0 +1,35 @@
+agent/claude/tests/e2e/mcp_test.go
+  s_55d55db84d99e3::t_6da305252b4882 19-21,26-67,69-79,81-110,139,166-169
+internal/testsupport/mcpe2e/serve_antigravity_mcp.mjs
+  s_55d55db84d99e3::t_e19af98340d1ed 4,6
+internal/testsupport/mcpe2e/fixture.go
+  s_55d55db84d99e3::t_a74ac4ea034b15 42-48,68,70-73,77,86,89,91-94,102,108,111,124
+replay/drivers/antigravity/javascript/mcp-fixture.mjs
+  s_55d55db84d99e3::t_e4e48fa83ad26a 25,27,44,70,74,85-92,113-120,159-160
+agent/antigravity/tests/e2e/mcp_test.go
+  s_55d55db84d99e3::t_0751433c46fc99 19-21,26-63,65-67,69-81,83-108
+docs/testing.md
+  s_55d55db84d99e3::t_3dab74eae07eb1 159-160,172-174
+replay/internal/record/claude_mcp_fixture.cjs
+  s_55d55db84d99e3::t_aef6bdd5661351 8-9,32-33,54,58,69-76,88-95
+internal/testsupport/mcpe2e/fixture_wire_test.go
+  s_55d55db84d99e3::t_90120f7fc494a9 52,96,105,115,135
+  s_55d55db84d99e3::t_031349f9153343 1-51,53-92,95,99,104,109,114,119-132,134,137-214
+  s_55d55db84d99e3::t_7d56a7ad4827d4 93-94,97-98,100-103,106-108,110-113,116-118,133,136
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6a7f8cb489aafa1c8924c69c0f5bf8495c35ad0d",
+  "prompts": {},
+  "sessions": {
+    "s_55d55db84d99e3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24ecf-6215-7bd3-ac96-602a9a1a86cf",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,29 @@
+agent/antigravity/tests/e2e/mcp_test.go
+  s_f42751900ab6f8::t_7f766bb94a74ab 69
+client/claude/tests/simulation/admission_native.go
+  s_f42751900ab6f8::t_be36b67e59855a 151
+internal/testsupport/mcpe2e/model_antigravity.go
+  s_f42751900ab6f8::t_478ce56fc4dbc1 95-99,104-106
+internal/testsupport/mcpe2e/model_claude.go
+  s_f42751900ab6f8::t_7f67454b5b7ce3 137,141-143
+internal/testsupport/mcpe2e/version.go
+  s_f42751900ab6f8::t_258a9fa9271ec2 19-22,24-29
+replay/internal/record/claude_mcp_fixture_test.go
+  s_f42751900ab6f8::t_8bc45d97800d35 92
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1268313cc6f761ed18b47cee7dcf8fe7eed361e2",
+  "prompts": {},
+  "sessions": {
+    "s_f42751900ab6f8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24e6a-81ff-7722-8d33-021c98453c2e",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

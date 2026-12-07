@@ -393,7 +393,7 @@ model FailedInterruptReceipt {
   result?: "control_acknowledged" | "no_active_work";
 }
 
-/** 以下三个接口均是可选的 Session 能力。未提供时，调用方不得假定操作成功。 */
+/** 以下接口均是可选的 Session 能力。未提供时，调用方不得假定操作成功。 */
 interface Injector {
   /** 只追加上下文，不要求模型响应。调用方自行与其他输入操作排序。 */
   inject(input: Input): InjectReceipt | ReceiptFailure<InjectReceipt>;
@@ -437,6 +437,11 @@ model FailedConfigReceipt {
 interface Archiver {
   archive(): ActionReceipt | ReceiptFailure<ActionReceipt>;
   unarchive(): ActionReceipt | ReceiptFailure<ActionReceipt>;
+}
+
+interface TitleSetter {
+  /** 原样发送有效 UTF-8，不得含 NUL 或仅含空白。成功只表示原生确认请求。 */
+  setTitle(title: NonEmptyString): void | OperationError;
 }
 
 model ActionReceipt {

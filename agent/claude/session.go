@@ -87,6 +87,7 @@ func newSession(
 	var invalidated []*pendingInteraction
 	created.stream = eventstream.New(eventstream.Hooks{
 		BeginClose: func(eventstream.End) {
+			native.BeginClose()
 			invalidated = created.closeForOperations()
 		},
 		CloseNative: func() error {

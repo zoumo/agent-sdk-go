@@ -487,11 +487,11 @@
       "source_archive": "codex-rs/app-server-protocol/schema/precomputed/app-server-exports-experimental.json.zst",
       "archive_member": "json_schema[\"codex_app_server_protocol.schemas.json\"]",
       "extracted_aggregate_sha256": "b0ba23a68f1985e614f2036c630f1b86307951f6348607bea3ce48f94b724ee6",
-      "selection": "Transitive definition closure of the 48 exact roots listed in types/schema.json: initialization, thread start/read/resume/archive/unarchive/unsubscribe/inject_items and turns/items pagination, turn start/interrupt, six turn/item/error notifications, command/file/permissions approvals, tool user input, two legacy approvals, serverRequest/resolved, thread/settings/update parameters/response, thread/settings/updated, and thread/list parameters/response.",
+      "selection": "Transitive definition closure of the 50 exact roots listed in types/schema.json: initialization, thread start/read/resume/archive/unarchive/unsubscribe/name set/inject_items and turns/items pagination, turn start/interrupt, six turn/item/error notifications, command/file/permissions approvals, tool user input, two legacy approvals, serverRequest/resolved, thread/settings/update parameters/response, thread/settings/updated, and thread/list parameters/response.",
       "generator": "scripts/generate_protocol.py",
       "output": "types/types_generated.go",
       "modifications": "Definitions extracted from upstream archive into a self-contained snapshot; Go bindings are independently generated and include unknown-field/union preservation and explicit optional values.",
-      "snapshot_sha256": "bc86f83f516cc3b0f47efb49d5a6fe1d01c755303a242facecbad220a9c52f97",
+      "snapshot_sha256": "49778a191742d658180937a30490094f4186db6ee7e5b6aaed6a2a0d16002553",
       "test_output": "types/schema_generated_test.go",
       "refresh_command": "python3 scripts/generate_protocol.py \"$CODEX_SOURCE/codex-rs/app-server-protocol/schema/precomputed/app-server-exports-experimental.json.zst\""
     }

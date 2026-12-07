@@ -34,17 +34,22 @@ func TestResumeFailureReleasesUnreturnedQueues(t *testing.T) {
 	for _, test := range []struct {
 		name   string
 		reason string
-		frames func(string) []string
+		frames func(string, string) []string
 	}{
 		{
-			name:   "identity rejection",
-			reason: agentclaude.ErrorReasonResumeInitDuplicate,
-			frames: func(init string) []string { return []string{init, init} },
+			name:   "replay rejection",
+			reason: agentclaude.ErrorReasonResumeInitReplayed,
+			frames: func(init, cwd string) []string {
+				return []string{
+					init,
+					fmt.Sprintf(`{"type":"system","subtype":"init","session_id":%q,"cwd":%q,"isReplay":true}`, claudeResumePeerSessionID, cwd),
+				}
+			},
 		},
 		{
 			name:   "buffered conversion rejection",
 			reason: agentclaude.ErrorReasonConflictingToolBlockIdentity,
-			frames: func(init string) []string {
+			frames: func(init, _ string) []string {
 				return []string{
 					init,
 					fmt.Sprintf(`{"type":"assistant","session_id":%q,"message":{"id":"r0","role":"assistant","content":[{"type":"text","text":"buffered text"}]}}`, claudeResumePeerSessionID),
@@ -62,7 +67,7 @@ func TestResumeFailureReleasesUnreturnedQueues(t *testing.T) {
 			cwd, config := t.TempDir(), newResumeConfigDir(t)
 			writeResumeTranscript(t, config, resumeProjectKey(t, cwd), claudeResumePeerSessionID, cwd)
 			init := resumeInitFrame(t, claudeResumePeerSessionID, cwd)
-			peer := newClaudeResumePeer(t, claudeResumePeerScenario{CWD: cwd, Frames: test.frames(init)})
+			peer := newClaudeResumePeer(t, claudeResumePeerScenario{CWD: cwd, Frames: test.frames(init, cwd)})
 			core := newResumeProvider(t, peer.CLIPath, peer.Env, config, 3*time.Second)
 			for range 3 {
 				session, err := core.Resume(ctx, agent.ResumeOptions{

@@ -30,7 +30,7 @@ Claude adapter 将一个原生 Claude Session 暴露为一个 `agent.Session`。
 新建 Session 在首次业务输入前通过原生 claim 确认工作目录并取得 ID。新建和恢复均用本次 CLI 路径与有效进程环境检查版本，要求稳定版 2.1.293 或更高。统一恢复须显式提供绝对配置目录、目标 Session ID 和绝对工作目录。
 
 1. **启动前预检。** 在指定配置目录和工作目录查询保存的 metadata。须有完整 coverage、目标 ID、同一工作目录和配置树内的普通 transcript 文件。保存其绝对路径和平台文件身份。此时只确认保存材料。保留调用方的 hooks，不注册或应答私有恢复 hook。
-2. **核对实时身份。** initialize 后在同一连接使用只读 `get_status`。只有原请求的有效响应才能确认 ID 和 cwd，结果按原生 Receive FIFO 顺序交付。已有 non-replay live init 须与目标一致；若 status 先到，首个匹配的迟到 init 可以刷新元数据，保留原有交付、关系和回答权限。重复、回放或矛盾的 init 在返回前导致拒绝，在返回后通过 `Done` 和 `Err` 终止附着。[只读探针与投影规则](../client/session.md#claude-status-identity-probe)
+2. **核对实时身份。** initialize 后在同一连接使用只读 `get_status`。只有原请求的有效响应才能确认 ID 和 cwd，结果按原生 Receive FIFO 顺序交付。已有 non-replay live init 须与目标一致；匹配的 init 可以重复出现，每次刷新观察元数据，保留原有交付、关系和回答权限。回放或身份矛盾的 init 在返回前导致拒绝，在返回后通过 `Done` 和 `Err` 终止附着。[只读探针与投影规则](../client/session.md#claude-status-identity-probe)
 3. **返回前复核。** 在同一配置范围重新查询 metadata，核对完整 coverage、目标 ID、目录、transcript 绝对路径和平台文件身份。允许正常追加和时间戳变化。复核失败关闭本次进程；清理失败保留为附加原因，主错误类别保持稳定。恢复失败不创建替代 Session、不重试或重发输入。旧附着的回答权不随恢复转移。
 
 ## 恢复身份验收
@@ -43,7 +43,7 @@ Claude adapter 将一个原生 Claude Session 暴露为一个 `agent.Session`。
 | 匹配 status | 关联的 `get_status` 响应含唯一精确 ID 和同目录 cwd；无需 init/callback/user frame，metadata 复核后返回同一 Session。 |
 | 仅 init 或 lifecycle | status 没有有效响应时，单独 init、callback 或 hook lifecycle 都不能完成身份；超时以 `unavailable` 关闭。 |
 | 错误 status | ID/cwd 错误、缺失或重复身份行、重复 JSON 成员、相对 cwd 均以 `native_rejected` 拒绝；无关 request_id 不能完成探针。 |
-| init 交错 | 早到和迟到 init 均核对 ID/cwd；回放、重复或矛盾均失败。status 先确认后，第一个匹配 init 可以刷新能力元数据。 |
+| init 交错 | 早到、迟到及重复 init 均核对 ID/cwd；匹配的重复 init 刷新能力元数据，回放或身份矛盾失败。status 先确认后，迟到的匹配 init 同样可刷新。 |
 | 私有数据 | 账户/配置等非身份 status 行不得出现在统一事件、Meta、错误或日志。 |
 | 恢复后漂移 | 身份确认后 transcript 被替换、Path 或文件身份变化、coverage 不完整或 cwd 变化时，以 `native_rejected` 关闭进程且不返回 Session。 |
 | 版本门禁 | 版本查询无法执行时返回 `unavailable`，结果不是稳定 CLI >= 2.1.293 时返回 `unsupported`；新建和恢复均在启动 Session 进程前失败。 |

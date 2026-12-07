@@ -1,0 +1,65 @@
+agent/antigravity/events.go
+  s_8fa7826eb46b00::t_9afb808fb7e832 80-110,288-307
+agent/antigravity/session_test.go
+  s_8fa7826eb46b00::t_20784723c341ef 127-130,145-177
+agent/claude/config.go
+  s_8fa7826eb46b00::t_7f67d4d36e4b3d 30-39
+agent/claude/event_isolation_test.go
+  s_8fa7826eb46b00::t_722aee07a3e4da 52-57
+agent/claude/event_parity_integration_test.go
+  s_8fa7826eb46b00::t_c2ebc6fcff5ad3 193-198
+agent/claude/events.go
+  s_8fa7826eb46b00::t_529a37b89e77ac 7,1169,1194,1197,1206-1207,1211,1214,1217-1218,1220-1239,1242-1244,1248,1250,1258-1281
+agent/claude/session_internal_test.go
+  s_8fa7826eb46b00::t_5ef99fbe98bdb0 457,459,477-484,488-559
+agent/codex/event_parity_test.go
+  s_8fa7826eb46b00::t_ae96ffa083e691 191-202
+agent/codex/events.go
+  s_8fa7826eb46b00::t_e8754597832825 5,605-608,610-612,614,619-621,915-995
+agent/codex/resume_test.go
+  s_8fa7826eb46b00::t_61b7a7dcfc2efa 26,58-68
+agent/codex/token_usage_internal_test.go
+  s_8fa7826eb46b00::t_b04691f08080c0 1-107
+agent/event_json.go
+  s_8fa7826eb46b00::t_85f99ec2af5cd8 152
+agent/event_test.go
+  s_8fa7826eb46b00::t_1997d1fe049a61 17-100,239,585-630,632,635,637,640,642,954
+agent/payload_json.go
+  s_8fa7826eb46b00::t_c3bfa4e059a8ff 6,9-164
+agent/payload_validation.go
+  s_8fa7826eb46b00::t_784807199f5a36 7,137-138,140-142,144-152,182-283
+agent/payloads.go
+  s_8fa7826eb46b00::t_8fd36cd0cdb3df 253-304,306-308
+agent/pi/core.go
+  s_8fa7826eb46b00::t_a53476512bbb28 67-69
+client/claude/tests/simulation/admission_resume.go
+  s_8fa7826eb46b00::t_95e7ee0ec98997 66
+harness/log.md
+  s_8fa7826eb46b00::t_1ef16c0e011996 5-6
+harness/modules/agent/event-examples.tsp
+  s_8fa7826eb46b00::t_9c0c551ab77b62 203-221
+harness/modules/agent/events.md
+  s_8fa7826eb46b00::t_d3a2f20888bd7e 67-76
+harness/modules/agent/events.tsp
+  s_8fa7826eb46b00::t_818566e8e07a94 337-338,340-382,384-393,396,399,401
+tests/simulation/driver/claude_core_stop.go
+  s_8fa7826eb46b00::t_3742cc4bf75eb6 36
+tests/simulation/driver/pi_admission.go
+  s_8fa7826eb46b00::t_2330293c0763ff 100-102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1bca88dce976abc2c065e5fb33bc40f6568c02ff",
+  "prompts": {},
+  "sessions": {
+    "s_8fa7826eb46b00": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24e67-bd28-7850-89c8-305ea2c5ff98",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

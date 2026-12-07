@@ -1,0 +1,64 @@
+agent/claude/provider_integration_test.go
+  s_8fa7826eb46b00::t_cbe73372101233 196
+agent/claude/event_isolation_test.go
+  s_8fa7826eb46b00::t_cbe73372101233 15,30,34-35,53,56-58
+agent/claude/resume_system_prompt_test.go
+  s_8fa7826eb46b00::t_cbe73372101233 45
+internal/claudecontrol/context.go
+  s_8fa7826eb46b00::t_cbe73372101233 1-7
+agent/claude/event_parity_integration_test.go
+  s_8fa7826eb46b00::t_cbe73372101233 58,193-195,198-200
+agent/claude/session_config_concurrency_test.go
+  s_8fa7826eb46b00::t_cbe73372101233 200
+client/claude/context_summary.go
+  s_8fa7826eb46b00::t_cbe73372101233 1-30
+client/claude/types/json.go
+  s_8fa7826eb46b00::t_cbe73372101233 425-429,432-445
+scripts/check-boundaries.sh
+  s_8fa7826eb46b00::t_cbe73372101233 146-147
+agent/claude/session.go
+  s_8fa7826eb46b00::t_cbe73372101233 48-49,51-57,128,187-189,214,219,300-303,334-337,412-414
+agent/claude/dynamic_tools_integration_test.go
+  s_8fa7826eb46b00::t_cbe73372101233 37,159,217,270
+agent/claude/result_usage.go
+  s_8fa7826eb46b00::t_cbe73372101233 1-250
+agent/claude/context_sampling.go
+  s_8fa7826eb46b00::t_cbe73372101233 1-195
+agent/claude/events.go
+  s_8fa7826eb46b00::t_cbe73372101233 14,52-54,76-78,90,92-93,1170-1173,1175,1200
+agent/claude/open_before_input_test.go
+  s_8fa7826eb46b00::t_cbe73372101233 38,201,269,300
+agent/claude/context_sampling_integration_test.go
+  s_8fa7826eb46b00::t_cbe73372101233 1-230
+agent/claude/resume_integration_test.go
+  s_8fa7826eb46b00::t_cbe73372101233 766-770
+agent/claude/session_config.go
+  s_8fa7826eb46b00::t_cbe73372101233 30,32
+agent/claude/session_internal_test.go
+  s_8fa7826eb46b00::t_cbe73372101233 8,458-468,471-472,478,490-493,496-497,500-513,518-519,523-529,532-542
+client/claude/client.go
+  s_8fa7826eb46b00::t_cbe73372101233 236,581-584,622-632,635,652-679,728-731,736,751,753,791-792
+client/claude/types/exact_json.go
+  s_8fa7826eb46b00::t_cbe73372101233 8,16,31
+scripts/test-sdk.sh
+  s_8fa7826eb46b00::t_cbe73372101233 84-85,90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "606670ecbb2fd5102e73ba41c5bf2ce72af7d33a",
+  "prompts": {},
+  "sessions": {
+    "s_8fa7826eb46b00": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24e67-bd28-7850-89c8-305ea2c5ff98",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_cbe73372101233": 10
+  }
+}

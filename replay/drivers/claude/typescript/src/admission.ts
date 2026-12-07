@@ -269,6 +269,16 @@ function externalServer(raw: string, transport: 'stdio' | 'http') {
     return server;
 }
 
+function checkMCPEvidence(service: JsonObject, transport: 'stdio' | 'http', marker: string) {
+    const evidence = object(service.evidence);
+    if (evidence.protocolVersion !== '2026-07-28' || evidence.transport !== transport || evidence.marker !== marker
+        || typeof evidence.firstMethod !== 'string' || !evidence.firstMethod || evidence.firstMethod === 'initialize'
+        || evidence.firstProtocolVersion !== '2026-07-28' || evidence.callProtocolVersion !== '2026-07-28') {
+        throw new Untriggered('Claude external MCP service did not record modern protocol evidence');
+    }
+    return evidence;
+}
+
 async function useExternalMCP(run: HistoryRun, transport: 'stdio' | 'http', prompt: string): Promise<void> {
     const main = await runHistoryPeer(run, 'main', { prompts: [prompt] });
     recordInputs(run, main);
@@ -288,6 +298,10 @@ async function useExternalMCP(run: HistoryRun, transport: 'stdio' | 'http', prom
         .filter(block => block.type === 'tool_result' && block.tool_use_id === id).map(block => ({ frame, block })));
     const toolResult = toolResults[0];
     const marker = /\bREPLAY_MCP_[a-f0-9]{32}\b/.exec(projectedText(toolResult?.block.content) ?? '')?.[0];
+    const evidence = service.evidence === undefined ? undefined : checkMCPEvidence(service, transport, marker ?? '');
+    if (!run.runtime.replay && !evidence) {
+        throw new Untriggered('live Claude external MCP service omitted modern protocol evidence');
+    }
     const observed = (type: string, uuid: unknown) => typeof uuid === 'string' && !!uuid
         && main.events.some(event => event.type === type && 'uuid' in event && event.uuid === uuid && event.session_id === sessionId);
     if (toolResults.length !== 1 || !marker || toolResult.block.is_error === true || toolResult.frame.wire.session_id !== sessionId
@@ -297,5 +311,6 @@ async function useExternalMCP(run: HistoryRun, transport: 'stdio' | 'http', prom
         || !isDeepStrictEqual(service.server, server) || prompt.includes(marker) || !resultText(main.results[0]).includes(marker)) {
         throw new Untriggered('Claude did not observe the external MCP result and report its marker in the same turn');
     }
-    run.receipts.push({ 'external-mcp': { transport, sessionId, toolName, toolUseId: id, marker } });
+    run.receipts.push({ 'external-mcp': { transport, sessionId, toolName, toolUseId: id, marker,
+        ...(evidence ? { evidence } : {}) } });
 }

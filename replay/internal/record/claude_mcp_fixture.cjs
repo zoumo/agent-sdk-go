@@ -3,37 +3,109 @@ const { appendFileSync } = require('node:fs');
 const { createServer } = require('node:http');
 const { createInterface } = require('node:readline');
 
+const protocolVersion = '2026-07-28';
+const protocolMeta = 'io.modelcontextprotocol/protocolVersion';
 const [transport, receipt] = process.argv.slice(2);
 const marker = 'REPLAY_MCP_' + randomBytes(16).toString('hex');
 const tool = 'replay_token';
+const evidence = {
+    protocolVersion,
+    transport,
+    firstMethod: undefined,
+    firstProtocolVersion: undefined,
+    callProtocolVersion: undefined,
+    marker,
+};
+
+function requestedVersion(request) {
+    return request.params?._meta?.[protocolMeta] ?? request.params?.protocolVersion;
+}
+
+function resultType(request) {
+    return requestedVersion(request) === protocolVersion ? { resultType: 'complete' } : {};
+}
 
 function reply(request) {
     if (!('id' in request)) return;
     const response = { jsonrpc: '2.0', id: request.id };
+    if (evidence.firstMethod === undefined) {
+        evidence.firstMethod = request.method;
+        evidence.firstProtocolVersion = requestedVersion(request);
+    }
     switch (request.method) {
+        case 'server/discover':
+            if (requestedVersion(request) !== protocolVersion) {
+                response.error = { code: -32600, message: 'server/discover requires ' + protocolVersion };
+                break;
+            }
+            response.result = {
+                resultType: 'complete',
+                supportedVersions: [protocolVersion],
+                capabilities: { tools: {} },
+                ttlMs: 0,
+                cacheScope: 'public',
+                _meta: { 'io.modelcontextprotocol/serverInfo': { name: 'fixture', version: '1' } },
+            };
+            break;
         case 'initialize':
-            response.result = { protocolVersion: request.params.protocolVersion, capabilities: { tools: {} },
-                serverInfo: { name: 'fixture', version: '1' } };
+            if (request.params?.protocolVersion === protocolVersion) {
+                response.error = {
+                    code: -32022,
+                    message: 'Unsupported protocol version',
+                    data: { requested: protocolVersion, supported: [protocolVersion] },
+                };
+                break;
+            }
+            response.result = {
+                protocolVersion: request.params.protocolVersion,
+                capabilities: { tools: {} },
+                serverInfo: { name: 'fixture', version: '1' },
+            };
             break;
         case 'tools/list':
-            response.result = { tools: [{ name: tool, description: 'Return the synthetic token for this test.',
-                inputSchema: { type: 'object', properties: {}, additionalProperties: false } }] };
+            response.result = {
+                ...resultType(request),
+                tools: [{
+                    name: tool,
+                    description: 'Return the synthetic token for this test.',
+                    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+                }],
+                ...(resultType(request).resultType ? { ttlMs: 0 } : {}),
+            };
             break;
         case 'tools/call':
             if (request.params?.name === tool && Object.keys(request.params.arguments ?? {}).length === 0) {
-                appendFileSync(receipt, JSON.stringify({ transport, tool, marker }) + '\n', { mode: 0o600 });
-                response.result = { content: [{ type: 'text', text: marker }] };
+                evidence.callProtocolVersion = requestedVersion(request);
+                appendFileSync(receipt, JSON.stringify({
+                    transport,
+                    tool,
+                    marker,
+                    ...(evidence.callProtocolVersion ? { evidence: { ...evidence } } : {}),
+                }) + '\n', { mode: 0o600 });
+                response.result = { ...resultType(request), content: [{ type: 'text', text: marker }] };
             } else {
                 response.error = { code: -32602, message: 'Unexpected fixture tool or arguments' };
             }
             break;
         case 'ping':
-            response.result = {};
+            response.result = resultType(request);
             break;
         default:
             response.error = { code: -32601, message: 'Unexpected fixture method' };
     }
     return response;
+}
+
+function modernHeaders(request, headers) {
+    const version = headers['mcp-protocol-version'];
+    const method = headers['mcp-method'];
+    const name = headers['mcp-name'];
+    const contentType = headers['content-type'] ?? '';
+    const accept = headers.accept ?? '';
+    return version === protocolVersion && method === request.method &&
+        (request.method !== 'tools/call' || name === request.params?.name) &&
+        contentType.startsWith('application/json') &&
+        accept.includes('application/json') && accept.includes('text/event-stream');
 }
 
 if (transport === 'stdio') {
@@ -60,7 +132,16 @@ if (transport === 'stdio') {
                     return;
                 }
             }
-            const result = reply(JSON.parse(body));
+            const parsed = JSON.parse(body);
+            if (requestedVersion(parsed) === protocolVersion && !modernHeaders(parsed, request.headers)) {
+                response.writeHead(400, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+                    jsonrpc: '2.0',
+                    id: parsed.id,
+                    error: { code: -32600, message: 'Invalid modern MCP headers' },
+                }));
+                return;
+            }
+            const result = reply(parsed);
             if (result) response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(result));
             else response.writeHead(202).end();
         } catch {

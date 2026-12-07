@@ -14,6 +14,8 @@ import (
 
 const ClaudeMCPReceipt = "claude-mcp.json"
 
+const MCPProtocolVersion2026 = "2026-07-28"
+
 func ClaudeAdmissionResume(plan tool.Object) bool {
 	return plan["provider"] == "claude" && (plan["driverProfile"] == "ordinary-resume" || plan["driverProfile"] == "additional-system-prompt")
 }
@@ -33,10 +35,20 @@ func ClaudeAdmissionMCP(plan tool.Object) string {
 }
 
 type ClaudeMCPCall struct {
-	Transport string      `json:"transport"`
-	Tool      string      `json:"tool"`
-	Marker    string      `json:"marker"`
-	Server    tool.Object `json:"server"`
+	Transport string             `json:"transport"`
+	Tool      string             `json:"tool"`
+	Marker    string             `json:"marker"`
+	Server    tool.Object        `json:"server"`
+	Evidence  *ClaudeMCPEvidence `json:"evidence,omitempty"`
+}
+
+type ClaudeMCPEvidence struct {
+	ProtocolVersion      string `json:"protocolVersion"`
+	Transport            string `json:"transport"`
+	FirstMethod          string `json:"firstMethod"`
+	FirstProtocolVersion string `json:"firstProtocolVersion"`
+	CallProtocolVersion  string `json:"callProtocolVersion"`
+	Marker               string `json:"marker"`
 }
 
 var (
@@ -55,6 +67,13 @@ func ClaudeMCPArgs(args []string, server tool.Object) ([]string, error) {
 func ValidateClaudeMCPCall(call ClaudeMCPCall, transport string) error {
 	if call.Transport != transport || call.Tool != "replay_token" || !claudeMCPMarker.MatchString(call.Marker) || call.Server["type"] != transport {
 		return errors.New("claude: external MCP receipt differs from its declared call")
+	}
+	if call.Evidence != nil && (call.Evidence.ProtocolVersion != MCPProtocolVersion2026 ||
+		call.Evidence.Transport != transport || call.Evidence.Marker != call.Marker ||
+		call.Evidence.FirstMethod == "" || call.Evidence.FirstMethod == "initialize" ||
+		call.Evidence.FirstProtocolVersion != MCPProtocolVersion2026 ||
+		call.Evidence.CallProtocolVersion != MCPProtocolVersion2026) {
+		return errors.New("claude: external MCP evidence is not a modern protocol call")
 	}
 	if transport == "stdio" && len(call.Server) == 3 && filepath.IsAbs(tool.Str(call.Server["command"])) {
 		args := tool.Strings(call.Server["args"])

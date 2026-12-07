@@ -21,6 +21,7 @@ CODEX = "./client/codex/tests/e2e"
 CLAUDE = "./client/claude/tests/e2e"
 CLAUDE_ADAPTER = "./agent/claude/tests/e2e"
 CLAUDE_MODEL_OPT_IN = ("CLAUDE_E2E", "SDK_REAL_AGENT_E2E")
+ANTIGRAVITY_ADAPTER = "./agent/antigravity/tests/e2e"
 PI_ADAPTER = "./agent/pi/tests/e2e"
 SCENARIOS = {
     "codex": {
@@ -40,6 +41,12 @@ SCENARIOS = {
         "resume": Scenario(CLAUDE_ADAPTER, "TestUnifiedResumeIdentityWithoutInput", "CLAUDE_RESUME_E2E_CLI",
                            CLAUDE_MODEL_OPT_IN,
                            ("CLAUDE_RESUME_E2E_CONFIG_DIR", "CLAUDE_RESUME_E2E_CWD", "CLAUDE_RESUME_E2E_SESSION_ID")),
+        "mcp": Scenario(CLAUDE_ADAPTER, "TestClaudeNativeMCPMatrix", "CLAUDE_E2E_CLI",
+                        CLAUDE_MODEL_OPT_IN, ("CLAUDE_MCP_E2E_VERSION",)),
+    },
+    "antigravity": {
+        "mcp": Scenario(ANTIGRAVITY_ADAPTER, "TestAntigravityNativeMCPMatrix", "ANTIGRAVITY_E2E_CLI",
+                        ("ANTIGRAVITY_E2E", "SDK_REAL_AGENT_E2E"), ("ANTIGRAVITY_MCP_E2E_VERSION",)),
     },
     "pi": {
         "queue-modes": Scenario("./client/pi/tests/e2e", "TestOfficialPiQueueModes", "PI_E2E_CLI"),

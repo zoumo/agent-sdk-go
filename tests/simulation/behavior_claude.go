@@ -472,7 +472,17 @@ func (t *claudeBehaviorTrace) toolResult(id, sessionID string, after, before int
 }
 
 func (t *claudeBehaviorTrace) mcp(variant string) error {
-	var receipt struct{ Transport, Tool, Marker string }
+	var receipt struct {
+		Transport, Tool, Marker string
+		Evidence                *struct {
+			ProtocolVersion      string `json:"protocolVersion"`
+			Transport            string `json:"transport"`
+			FirstMethod          string `json:"firstMethod"`
+			FirstProtocolVersion string `json:"firstProtocolVersion"`
+			CallProtocolVersion  string `json:"callProtocolVersion"`
+			Marker               string `json:"marker"`
+		} `json:"evidence"`
+	}
 	// Replay checks the sealed service report against the actual launch and
 	// fixture tool call before emitting successful business evidence.
 	raw, err := os.ReadFile(filepath.Join(t.dir, "..", "material", "claude-mcp.json"))
@@ -489,6 +499,13 @@ func (t *claudeBehaviorTrace) mcp(variant string) error {
 	if receipt.Transport != transport || receipt.Tool != "replay_token" ||
 		!strings.HasPrefix(receipt.Marker, "REPLAY_MCP_") || len(t.inputs) != 1 || len(t.results) != 1 {
 		return nil
+	}
+	if receipt.Evidence != nil && (receipt.Evidence.ProtocolVersion != "2026-07-28" ||
+		receipt.Evidence.Transport != receipt.Transport || receipt.Evidence.Marker != receipt.Marker ||
+		receipt.Evidence.FirstMethod == "" || receipt.Evidence.FirstMethod == "initialize" ||
+		receipt.Evidence.FirstProtocolVersion != "2026-07-28" ||
+		receipt.Evidence.CallProtocolVersion != "2026-07-28") {
+		return errors.New("claude: external MCP evidence is not a modern protocol call")
 	}
 	terminal := t.results[0]
 	callFrame, call := t.call("mcp__fixture__replay_token", "", terminal.Wire.SessionID, t.inputs[0].Ordinal, terminal.Ordinal)

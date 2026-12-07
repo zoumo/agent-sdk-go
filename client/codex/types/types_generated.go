@@ -3836,6 +3836,24 @@ type ThreadSectionAppearance struct {
 func (v ThreadSectionAppearance) MarshalJSON() ([]byte, error)     { return marshalObject(v) }
 func (v *ThreadSectionAppearance) UnmarshalJSON(data []byte) error { return unmarshalObject(data, v) }
 
+type ThreadSetNameParams struct {
+	Name     string `json:"name" protocol:"required"`
+	ThreadID string `json:"threadId" protocol:"required"`
+	// UnknownFields preserves unrecognized members for forward-compatible round trips.
+	UnknownFields map[string]json.RawMessage `json:"-"`
+}
+
+func (v ThreadSetNameParams) MarshalJSON() ([]byte, error)     { return marshalObject(v) }
+func (v *ThreadSetNameParams) UnmarshalJSON(data []byte) error { return unmarshalObject(data, v) }
+
+type ThreadSetNameResponse struct {
+	// UnknownFields preserves unrecognized members for forward-compatible round trips.
+	UnknownFields map[string]json.RawMessage `json:"-"`
+}
+
+func (v ThreadSetNameResponse) MarshalJSON() ([]byte, error)     { return marshalObject(v) }
+func (v *ThreadSetNameResponse) UnmarshalJSON(data []byte) error { return unmarshalObject(data, v) }
+
 type ThreadSettings struct {
 	ActivePermissionProfile Optional[ActivePermissionProfile] `json:"activePermissionProfile" protocol:"nullable"`
 	ApprovalPolicy          AskForApproval                    `json:"approvalPolicy" protocol:"required"`

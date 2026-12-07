@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"testing/fstest"
@@ -33,6 +34,8 @@ func TestOfficialPiSessionMCP(t *testing.T) {
 	defer cancel()
 
 	rejected := make(chan struct{}, 1)
+	var inspected atomic.Bool
+	var legacy atomic.Bool
 	endpoint := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/chat/completions":
@@ -42,7 +45,14 @@ func TestOfficialPiSessionMCP(t *testing.T) {
 				http.Error(w, "unexpected dedicated MCP environment", http.StatusUnauthorized)
 				return
 			}
-			serveProbeMCP(t, w, r)
+			if first := !inspected.Swap(true); first {
+				method := r.Header.Get("Mcp-Method")
+				if method != "" && method != "server/discover" {
+					http.Error(w, "first MCP request was not server/discover", http.StatusBadRequest)
+					return
+				}
+			}
+			serveProbeMCP(t, w, r, &legacy)
 		case "/unavailable":
 			select {
 			case rejected <- struct{}{}:
@@ -63,7 +73,10 @@ func TestOfficialPiSessionMCP(t *testing.T) {
 	fileServers := func(name, label string) []byte {
 		data, err := json.Marshal(map[string]any{"mcpServers": map[string]any{name: map[string]any{
 			"command": binary, "args": peerArgs, "cwd": cwd, "exposure": "direct",
-			"env": map[string]string{"SDK_PI_MCP_VALUE": label, "SDK_PI_MCP_PID": filepath.Join(root, label+".pid")},
+			"env": map[string]string{
+				"SDK_PI_MCP_VALUE": label, "SDK_PI_MCP_PID": filepath.Join(root, label+".pid"),
+				"SDK_PI_MCP_PROTOCOL": piProbeAuto,
+			},
 		}}})
 		require.NoError(t, err)
 		return data
@@ -86,10 +99,14 @@ func TestOfficialPiSessionMCP(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = core.Stop(context.Background()) })
 
-	stdio := func(name, pidFile, value string) mcp.Server {
+	stdio := func(name, pidFile, value, protocol string) mcp.Server {
 		return mcp.Server{
 			Name: name, Transport: mcp.TransportStdio, Command: binary, Args: peerArgs, Cwd: cwd,
-			Env: []mcp.NamedValue{mcp.Literal("SDK_PI_MCP_PID", filepath.Join(root, pidFile+".pid")), mcp.Literal("SDK_PI_MCP_VALUE", value)},
+			Env: []mcp.NamedValue{
+				mcp.Literal("SDK_PI_MCP_PID", filepath.Join(root, pidFile+".pid")),
+				mcp.Literal("SDK_PI_MCP_VALUE", value),
+				mcp.Literal("SDK_PI_MCP_PROTOCOL", protocol),
+			},
 		}
 	}
 	const literal = "!literal-$SDK_PI_MCP_MODEL"
@@ -97,8 +114,8 @@ func TestOfficialPiSessionMCP(t *testing.T) {
 		Cwd: cwd, Config: agent.SessionConfig{Model: controlledModel},
 		ProcessEnv: map[string]string{"SDK_PI_MCP_MODEL": "model-alpha"},
 		MCPServers: []mcp.Server{
-			stdio("alpha", "alpha", literal), stdio("common", "collision-user", "wrong"),
-			stdio("project_probe", "collision-project", "wrong"),
+			stdio("alpha", "alpha", literal, piProbeModern), stdio("common", "collision-user", "wrong", piProbeModern),
+			stdio("project_probe", "collision-project", "wrong", piProbeModern),
 		},
 	}
 	beta := agent.OpenOptions{
@@ -137,7 +154,7 @@ func TestOfficialPiSessionMCP(t *testing.T) {
 	assert.Eventually(t, func() bool { return syscall.Kill(alphaPID, 0) == syscall.ESRCH }, 2*time.Second, 20*time.Millisecond)
 	runMCPProbe(t, ctx, b, bEvents, "beta", "streamable-http")
 
-	alpha.MCPServers[0] = stdio("alpha", "resumed", "resumed-stdio")
+	alpha.MCPServers[0] = stdio("alpha", "resumed", "resumed-stdio", piProbeDual)
 	extensions := filepath.Join(agentDir, "extensions")
 	require.NoError(t, os.Mkdir(extensions, 0o700))
 	command := filepath.Join(extensions, "mcp-command.ts")
@@ -158,6 +175,8 @@ export default createMcpExtension();`), 0o600))
 	resumedEvents, err := resumed.Events()
 	require.NoError(t, err)
 	runMCPProbe(t, ctx, resumed, resumedEvents, "alpha", "resumed-stdio")
+	require.NoFileExists(t, filepath.Join(root, "resumed.pid.fallback"))
+	require.False(t, legacy.Load(), "dual-protocol HTTP server received initialize")
 	resumedPID := readPiPID(t, root, "resumed")
 	require.NotEqual(t, alphaPID, resumedPID)
 	require.NoError(t, resumed.Close(ctx))
@@ -215,7 +234,16 @@ type mcpProbeRequest struct {
 	Params struct {
 		ProtocolVersion string `json:"protocolVersion"`
 	} `json:"params"`
+	Meta struct {
+		ProtocolVersion string `json:"io.modelcontextprotocol/protocolVersion"`
+	} `json:"_meta"`
 }
+
+const (
+	piProbeModern = "2026-07-28"
+	piProbeDual   = "dual"
+	piProbeAuto   = "auto"
+)
 
 func TestPiMCPStdioPeer(t *testing.T) {
 	pidFile, enabled := os.LookupEnv("SDK_PI_MCP_PID")
@@ -226,20 +254,42 @@ func TestPiMCPStdioPeer(t *testing.T) {
 		os.Exit(2)
 	}
 	input, output := json.NewDecoder(os.Stdin), json.NewEncoder(os.Stdout)
+	mode := os.Getenv("SDK_PI_MCP_PROTOCOL")
+	if mode != piProbeModern && mode != piProbeDual && mode != piProbeAuto {
+		os.Exit(4)
+	}
+	first := true
+	modern := mode == piProbeModern
 	for {
 		var request mcpProbeRequest
 		if input.Decode(&request) != nil {
 			os.Exit(0)
 		}
 		if len(request.ID) != 0 {
-			if err := output.Encode(probeMCPReply(request, os.Getenv("SDK_PI_MCP_VALUE"))); err != nil {
+			firstMethod := "initialize"
+			if mode == piProbeModern {
+				firstMethod = "server/discover"
+			}
+			if first && mode != piProbeDual && request.Method != firstMethod {
+				os.Exit(3)
+			}
+			if first && mode == piProbeDual {
+				modern = request.Method == "server/discover"
+				if !modern {
+					if err := os.WriteFile(os.Getenv("SDK_PI_MCP_PID")+".fallback", nil, 0o600); err != nil {
+						os.Exit(2)
+					}
+				}
+			}
+			first = false
+			if err := output.Encode(probeMCPReply(request, os.Getenv("SDK_PI_MCP_VALUE"), mode, modern)); err != nil {
 				os.Exit(2)
 			}
 		}
 	}
 }
 
-func serveProbeMCP(t *testing.T, w http.ResponseWriter, r *http.Request) {
+func serveProbeMCP(t *testing.T, w http.ResponseWriter, r *http.Request, legacy *atomic.Bool) {
 	if r.Method != http.MethodPost {
 		w.WriteHeader(http.StatusMethodNotAllowed)
 		return
@@ -249,21 +299,54 @@ func serveProbeMCP(t *testing.T, w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
+	if request.Method == "initialize" {
+		legacy.Store(true)
+		w.Header().Set("Content-Type", "application/json")
+		assert.NoError(t, json.NewEncoder(w).Encode(probeMCPReply(request, "streamable-http", piProbeDual, false)))
+		return
+	}
+	if r.Header.Get("MCP-Protocol-Version") != piProbeModern ||
+		r.Header.Get("Mcp-Method") != request.Method ||
+		(request.Method == "tools/call" && r.Header.Get("Mcp-Name") != "report") {
+		http.Error(w, "request did not use the modern MCP headers", http.StatusBadRequest)
+		return
+	}
 	if len(request.ID) == 0 {
 		w.WriteHeader(http.StatusAccepted)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	assert.NoError(t, json.NewEncoder(w).Encode(probeMCPReply(request, "streamable-http")))
+	assert.NoError(t, json.NewEncoder(w).Encode(probeMCPReply(request, "streamable-http", piProbeDual, true)))
 }
 
-func probeMCPReply(request mcpProbeRequest, value string) map[string]any {
+func probeMCPReply(request mcpProbeRequest, value, mode string, modern bool) map[string]any {
 	reply := map[string]any{"jsonrpc": "2.0", "id": request.ID}
+	if modern && request.Meta.ProtocolVersion != piProbeModern {
+		reply["error"] = map[string]any{"code": -32600, "message": "request did not use the modern MCP metadata"}
+		return reply
+	}
 	switch request.Method {
+	case "server/discover":
+		if !modern {
+			reply["error"] = map[string]any{"code": -32601, "message": "server/discover requires the modern probe"}
+			return reply
+		}
+		reply["result"] = map[string]any{
+			"supportedVersions": []string{piProbeModern},
+			"capabilities":      map[string]any{"tools": map[string]any{}},
+			"_meta": map[string]any{"io.modelcontextprotocol/serverInfo": map[string]string{
+				"name": "controlled-probe", "version": "1",
+			}},
+		}
 	case "initialize":
+		if modern || mode == piProbeModern {
+			reply["error"] = map[string]any{"code": -32601, "message": "initialize is not used by the modern probe"}
+			return reply
+		}
 		reply["result"] = map[string]any{
 			"protocolVersion": request.Params.ProtocolVersion,
-			"capabilities":    map[string]any{"tools": map[string]any{}}, "serverInfo": map[string]any{"name": "controlled-probe", "version": "1"},
+			"capabilities":    map[string]any{"tools": map[string]any{}},
+			"serverInfo":      map[string]any{"name": "controlled-probe", "version": "1"},
 		}
 	case "tools/list":
 		reply["result"] = map[string]any{"tools": []any{map[string]any{
@@ -276,6 +359,20 @@ func probeMCPReply(request mcpProbeRequest, value string) map[string]any {
 		reply["error"] = map[string]any{"code": -32601, "message": "Method not found"}
 	}
 	return reply
+}
+
+func TestPiMCPProbeProtocolModes(t *testing.T) {
+	legacy := mcpProbeRequest{ID: json.RawMessage("1"), Method: "initialize"}
+	legacy.Params.ProtocolVersion = "2025-11-25"
+	modern := mcpProbeRequest{ID: json.RawMessage("2"), Method: "server/discover"}
+	modern.Meta.ProtocolVersion = piProbeModern
+
+	assert.Contains(t, probeMCPReply(legacy, "value", piProbeAuto, false), "result")
+	assert.Contains(t, probeMCPReply(legacy, "value", piProbeDual, false), "result")
+	assert.Contains(t, probeMCPReply(modern, "value", piProbeModern, true), "result")
+	assert.Contains(t, probeMCPReply(modern, "value", piProbeDual, true), "result")
+	assert.Contains(t, probeMCPReply(legacy, "value", piProbeModern, true), "error")
+	assert.Contains(t, probeMCPReply(modern, "value", piProbeDual, false), "error")
 }
 
 func serveMCPModel(t *testing.T, w http.ResponseWriter, r *http.Request) {

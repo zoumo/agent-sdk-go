@@ -58,6 +58,19 @@ func (s *session) project(native pi.Event) ([]agent.Event, error) {
 				return nil, err
 			}
 			payloads = append(payloads, payload)
+		case "compaction_end":
+			if compactionSucceeded(f.Result) {
+				payloads = append(payloads, fallback)
+				if s.usage != nil {
+					observedAt := time.Now().UTC()
+					if s.usage.invalidate() {
+						payloads = append(payloads, agent.UsageUpdatePayload{Context: &agent.ContextUsagePayload{
+							State:      agent.ContextUsageUnknown,
+							ObservedAt: observedAt,
+						}})
+					}
+				}
+			}
 		case "message_start":
 			s.messageCount++
 			s.messageID = "message-" + strconv.FormatUint(s.messageCount, 10)
@@ -168,6 +181,11 @@ func (s *session) project(native pi.Event) ([]agent.Event, error) {
 		events = append(events, event)
 	}
 	return events, nil
+}
+
+func compactionSucceeded(result json.RawMessage) bool {
+	trimmed := strings.TrimSpace(string(result))
+	return trimmed != "" && trimmed != "null"
 }
 
 // Pi uses these names to classify MCP tools when filtering its tool set.

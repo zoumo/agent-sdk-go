@@ -55,7 +55,7 @@ func newHistoryFixture(t *testing.T, response string, enableInject bool) fixture
 	require.NoError(t, os.WriteFile(file, data, 0o600))
 	core := agentpi.New(agentpi.Config{CLIPath: exe, Args: []string{"--"}, SessionDir: dir, EnableInject: enableInject, Env: []string{
 		"SDK_PI_PEER=1", "SDK_PI_EXPECT_SESSION=" + file, "SDK_PI_HISTORY_RESPONSE=" + response,
-	}})
+	}, DisableContextSampling: true})
 	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 	t.Cleanup(cancel)
 	_, err = core.Start(ctx)

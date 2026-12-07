@@ -1,0 +1,48 @@
+agent/claude/error_reasons_test.go
+  s_f42751900ab6f8::t_8ceba8c9b49d03 22
+harness/modules/claude/design.md
+  s_f42751900ab6f8::t_463fd1017b64db 33,46
+agent/claude/core.go
+  s_f42751900ab6f8::t_5c56b0843589d3 351,357,391
+harness/log.md
+  s_f42751900ab6f8::t_463fd1017b64db 5-6
+agent/claude/resume_integration_test.go
+  s_f42751900ab6f8::t_f5036fe0aa0592 720
+  s_f42751900ab6f8::t_c22a885fe54df5 691,716-718,722,743-745,747,751
+  s_f42751900ab6f8::t_9a97d9eda1ca96 746
+  s_f42751900ab6f8::t_71239b0447dd40 758,760,768-769
+  s_f42751900ab6f8::t_82749f81e662ae 703-712,738-742,748-750,752-753,761-762
+  s_f42751900ab6f8::t_463fd1017b64db 658
+agent/claude/resume.go
+  s_8fa7826eb46b00::t_906924a3d5be5c 324-325
+  s_f42751900ab6f8::t_5c56b0843589d3 268,301,303,319-323
+agent/claude/resume_cleanup_test.go
+  s_f42751900ab6f8::t_442f56b0827248 40
+  s_f42751900ab6f8::t_463fd1017b64db 37,41-47,52,70
+agent/claude/session.go
+  s_f42751900ab6f8::t_5c56b0843589d3 46,61,361
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b575c2c6f3915b975e55a124abda448fabaa47af",
+  "prompts": {},
+  "sessions": {
+    "s_8fa7826eb46b00": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24e67-bd28-7850-89c8-305ea2c5ff98",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_f42751900ab6f8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24e6a-81ff-7722-8d33-021c98453c2e",
+        "model": "group/worker"
+      },
+      "human_author": null
+    }
+  }
+}

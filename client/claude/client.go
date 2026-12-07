@@ -522,12 +522,16 @@ func (c *interaction) operationError() error {
 // bounded chance to exit, then terminates/kills it as needed. It does not wait
 // for the event consumer. It returns terminal or cleanup failures, if any.
 func (c *interaction) Close() error {
-	c.mu.Lock()
-	c.closing = true
-	c.mu.Unlock()
-	c.fail(nil)
+	c.beginClose()
 	<-c.cleaned
 	return c.Err()
+}
+
+func (c *interaction) beginClose() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.closing = true
+	c.failLocked(nil)
 }
 
 // Abort delegates abandoned-backlog cleanup to the sole Session owner.
@@ -729,6 +733,10 @@ func (c *interaction) controlRequest(ctx context.Context, subtype string, reques
 }
 
 func (c *interaction) controlWithObservation(ctx context.Context, subtype string, request any, fullResponse bool, observe func(json.RawMessage)) (json.RawMessage, error) {
+	return c.controlWithAdmission(ctx, subtype, request, fullResponse, observe, nil)
+}
+
+func (c *interaction) controlWithAdmission(ctx context.Context, subtype string, request any, fullResponse bool, observe func(json.RawMessage), authorize func() error) (json.RawMessage, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -750,7 +758,7 @@ func (c *interaction) controlWithObservation(ctx context.Context, subtype string
 	defer func() { c.mu.Lock(); delete(c.pending, id); c.mu.Unlock() }()
 	if err := c.writeFrame(ctx, func() ([]byte, error) {
 		return json.Marshal(map[string]any{"type": "control_request", "request_id": id, "request": request})
-	}, nil, observe != nil); err != nil {
+	}, authorize, observe != nil); err != nil {
 		return nil, err
 	}
 	// Prefer an already-arrived response when the peer exits immediately after it.

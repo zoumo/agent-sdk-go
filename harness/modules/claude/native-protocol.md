@@ -23,6 +23,14 @@ Claude Code 通过 stdio 交换 stream-json 消息。SDK 手工维护消息、�
 
 原生客户端提供本地 stdio 输入、权限与问题回答、MCP elicitation、模型与思考设置及本地历史读取。未知信封和未知字段保留原始 JSON。新增控制操作须单独定义请求、响应和回答权限。成员归属、统一事件和回答引用由 [Claude adapter](design.md) 解释。
 
+## 主会话重命名
+
+原生 `SetTitle` 在当前 stream-json 连接发送 `control_request`。内层为 `{"subtype":"rename_session","session_id":"<已确认的主会话 ID>","title":"<原始标题>","source":"host"}`。`initialize` 不是身份确认。新开取得 `claim_session` 的身份后可派发，无需先发送聊天输入。恢复使用本次附着已确认的身份。Claude 拒绝不匹配的 `session_id`。
+
+匹配 `request_id` 的 `control_response.response.subtype` 为 `success` 即确认原生接受，不要求附加响应内容。`error` 保留原生诊断。明确的 `Unsupported control request subtype`（可带 `: rename_session`）报告能力缺失。此请求不改变 Claude 客户端的启动版本门槛。
+
+Claude 可以裁剪或清理标题。尚无 transcript 时，原生确认并不建立可供查询的历史记录。若需验证持久标题，使用相同主会话 UUID 和明确配置、项目范围调用 `GetSessionInfo`，核对 `CustomTitle`。通知和控制应答不替代独立读回。
+
 ## SDK MCP 控制请求
 
 Claude 在 `control_request` 的 `mcp_message` 中携带 `server_name` 和内层 JSON-RPC `message`。宿主通过原始 `ReplyMCP` 应答。外层 `control_response` 使用原控制请求 ID，`response.mcp_response` 携带内层成功或错误和原 JSON-RPC ID。Claude 也把 `notifications/initialized` 包装为原生请求，宿主用同一外层句柄确认。

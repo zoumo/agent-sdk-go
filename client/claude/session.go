@@ -226,6 +226,16 @@ func (s *Session) Close() error {
 	return nil
 }
 
+// BeginClose stops admission and starts native shutdown without waiting for cleanup.
+func (s *Session) BeginClose() {
+	s.mu.Lock()
+	client := s.client
+	s.mu.Unlock()
+	if client != nil {
+		client.beginClose()
+	}
+}
+
 // CloseInput half-closes the SDK outbound writer while retaining the reader for
 // final native frames. It is available only for stream-backed Sessions.
 func (s *Session) CloseInput() error {

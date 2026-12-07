@@ -1,0 +1,48 @@
+replay/internal/protocol/native_test.go
+  s_50c237a86e7b33::t_afbb631b7461f0 28-30
+agent/codex/modern_mcp_launch_test.go
+  s_50c237a86e7b33::t_6ec450189ef329 31-32,84-85
+  s_50c237a86e7b33::t_f85e76f9eab7c3 51,83,86-112,125
+  s_50c237a86e7b33::t_55ae75900e7eaa 1-30,33-50,52-82,113-124,126-146
+replay/internal/native/prepare_codex.go
+  s_50c237a86e7b33::t_afbb631b7461f0 113-115
+client/codex/client.go
+  s_50c237a86e7b33::t_2985d8b778b3cc 78-80
+  s_50c237a86e7b33::t_be18c99b32fd0b 91
+replay/internal/protocol/native_codex.go
+  s_50c237a86e7b33::t_afbb631b7461f0 6-8
+client/codex/stream.go
+  s_50c237a86e7b33::t_afbb631b7461f0 70-80
+replay/internal/native/prepare_codex_test.go
+  s_50c237a86e7b33::t_afbb631b7461f0 44-45
+agent/codex/doc.go
+  s_50c237a86e7b33::t_f84d8a81afe400 85-90
+client/codex/modern_mcp.go
+  s_50c237a86e7b33::t_be18c99b32fd0b 1-92
+client/codex/README.md
+  s_50c237a86e7b33::t_f84d8a81afe400 144-152
+agent/codex/protocol_interactions_test.go
+  s_50c237a86e7b33::t_f85e76f9eab7c3 191-193
+  s_50c237a86e7b33::t_55ae75900e7eaa 143-151,175-176
+client/codex/modern_mcp_test.go
+  s_50c237a86e7b33::t_0754bf433fe9be 119,122
+  s_50c237a86e7b33::t_be18c99b32fd0b 1-118,120-121,123-125,138-159,161-175
+  s_50c237a86e7b33::t_e8423c58e9d0b9 160
+  s_50c237a86e7b33::t_afbb631b7461f0 126-137
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "763937bf5a516042fe76a4fe4e105532ecb33a0d",
+  "prompts": {},
+  "sessions": {
+    "s_50c237a86e7b33": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24ecf-59ad-7db2-92e2-a6d528fbecb7",
+        "model": "group/worker"
+      },
+      "human_author": null
+    }
+  }
+}

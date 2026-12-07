@@ -3,7 +3,164 @@ package agent
 import (
 	"bytes"
 	"encoding/json"
+	"time"
 )
+
+func (p *UsageUpdatePayload) UnmarshalJSON(data []byte) error {
+	var members map[string]json.RawMessage
+	if err := json.Unmarshal(data, &members); err != nil || members == nil {
+		return invalidArgument("invalid_usage_update", "usage update must be a JSON object")
+	}
+	for name, raw := range members {
+		switch name {
+		case "context", "turn", "totals":
+			if isJSONNull(raw) {
+				return invalidArgument("invalid_usage_update", "usage block "+name+" must not be null")
+			}
+		default:
+			return invalidArgument("invalid_usage_update", "unsupported usage member "+name)
+		}
+	}
+	var wire struct {
+		Context json.RawMessage `json:"context"`
+		Turn    json.RawMessage `json:"turn"`
+		Totals  json.RawMessage `json:"totals"`
+	}
+	if err := decodeStrictJSON(data, &wire); err != nil {
+		return invalidArgument("invalid_usage_update", err.Error())
+	}
+	var decoded UsageUpdatePayload
+	if len(wire.Context) > 0 {
+		var context ContextUsagePayload
+		if err := context.UnmarshalJSON(wire.Context); err != nil {
+			return err
+		}
+		decoded.Context = &context
+	}
+	if len(wire.Turn) > 0 {
+		var turn TurnUsagePayload
+		if err := turn.UnmarshalJSON(wire.Turn); err != nil {
+			return err
+		}
+		decoded.Turn = &turn
+	}
+	if len(wire.Totals) > 0 {
+		var totals TotalsPayload
+		if err := totals.UnmarshalJSON(wire.Totals); err != nil {
+			return err
+		}
+		decoded.Totals = &totals
+	}
+	if err := validatePayload(decoded); err != nil {
+		return err
+	}
+	*p = decoded
+	return nil
+}
+
+func (p UsageUpdatePayload) MarshalJSON() ([]byte, error) {
+	if err := validatePayload(p); err != nil {
+		return nil, err
+	}
+	type wire UsageUpdatePayload
+	return json.Marshal(wire(p))
+}
+
+func (p *ContextUsagePayload) UnmarshalJSON(data []byte) error {
+	if err := rejectNullMembers(data, "context"); err != nil {
+		return err
+	}
+	var wire struct {
+		State        ContextUsageState `json:"state"`
+		ObservedAt   time.Time         `json:"observedAt"`
+		UsedTokens   *int64            `json:"usedTokens"`
+		WindowTokens *int64            `json:"windowTokens"`
+		UsedPercent  *float64          `json:"usedPercent"`
+		Model        *string           `json:"model"`
+	}
+	if err := decodeStrictJSON(data, &wire); err != nil {
+		return invalidArgument("invalid_context_usage", err.Error())
+	}
+	decoded := ContextUsagePayload{
+		State:        wire.State,
+		ObservedAt:   wire.ObservedAt,
+		UsedTokens:   wire.UsedTokens,
+		WindowTokens: wire.WindowTokens,
+		UsedPercent:  wire.UsedPercent,
+		Model:        wire.Model,
+	}
+	if err := validateContextUsage(decoded); err != nil {
+		return err
+	}
+	*p = decoded
+	return nil
+}
+
+func (p *TurnUsagePayload) UnmarshalJSON(data []byte) error {
+	if err := rejectNullMembers(data, "turn"); err != nil {
+		return err
+	}
+	var wire struct {
+		TurnID      string        `json:"turnId"`
+		TotalTokens *int64        `json:"totalTokens"`
+		Coverage    UsageCoverage `json:"coverage"`
+	}
+	if err := decodeStrictJSON(data, &wire); err != nil {
+		return invalidArgument("invalid_turn_usage", err.Error())
+	}
+	if wire.TotalTokens == nil {
+		return invalidArgument("missing_turn_tokens", "turn totalTokens is required")
+	}
+	decoded := TurnUsagePayload{
+		TurnID:      wire.TurnID,
+		TotalTokens: *wire.TotalTokens,
+		Coverage:    wire.Coverage,
+	}
+	if err := validateTurnUsage(decoded); err != nil {
+		return err
+	}
+	*p = decoded
+	return nil
+}
+
+func (p *TotalsPayload) UnmarshalJSON(data []byte) error {
+	if err := rejectNullMembers(data, "totals"); err != nil {
+		return err
+	}
+	var wire struct {
+		Scope       UsageScope    `json:"scope"`
+		Coverage    UsageCoverage `json:"coverage"`
+		TotalTokens *int64        `json:"totalTokens"`
+		Cost        *UsageCost    `json:"cost"`
+	}
+	if err := decodeStrictJSON(data, &wire); err != nil {
+		return invalidArgument("invalid_totals_usage", err.Error())
+	}
+	decoded := TotalsPayload{
+		Scope:       wire.Scope,
+		Coverage:    wire.Coverage,
+		TotalTokens: wire.TotalTokens,
+		Cost:        wire.Cost,
+	}
+	if err := validateTotalsUsage(decoded); err != nil {
+		return err
+	}
+	*p = decoded
+	return nil
+}
+
+func rejectNullMembers(data []byte, block string) error {
+	var members map[string]json.RawMessage
+	if err := json.Unmarshal(data, &members); err != nil || members == nil {
+		return invalidArgument("invalid_"+block+"_usage", block+" usage must be a JSON object")
+	}
+	for name, raw := range members {
+		if isJSONNull(raw) {
+			return invalidArgument("invalid_"+block+"_usage", block+" member "+name+" must not be null")
+		}
+	}
+	return nil
+}
 
 func (o *ConfigOption) UnmarshalJSON(data []byte) error {
 	var wire struct {

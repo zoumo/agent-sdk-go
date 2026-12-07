@@ -200,9 +200,25 @@ scalar ExampleBytes extends Base64Data {
       type: "session.usage_update",
       time: utcDateTime.fromISO("2026-10-16T10:00:00Z"),
       payload: #{
-        used: 12000,
-        size: 200000,
-        cost: #{ amount: 0.03, currency: "USD" },
+        context: #{
+          state: "available",
+          observedAt: utcDateTime.fromISO("2026-10-16T10:00:00Z"),
+          usedTokens: 12000,
+          windowTokens: 200000,
+          usedPercent: 6,
+          `model`: "synthetic-model",
+        },
+        turn: #{
+          turnId: "turn-1",
+          totalTokens: 900,
+          coverage: AgentSDK.UsageCoverage.main,
+        },
+        totals: #{
+          scope: "session",
+          coverage: AgentSDK.UsageCoverage.main,
+          totalTokens: 24000,
+          cost: #{ amount: 0.03, currency: "USD" },
+        },
       },
       eventId: "c89c43a2-5f95-48da-b992-40515585c10f",
     },

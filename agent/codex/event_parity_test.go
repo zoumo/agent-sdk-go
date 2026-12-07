@@ -188,7 +188,18 @@ func TestSessionConvertsCodexEventSurfaceInNativeOrder(t *testing.T) {
 		Phase:     "final_answer",
 	}, events[13].Payload)
 	assert.Equal(t, agent.InfoUpdatePayload{Title: new("Synthetic title")}, events[14].Payload)
-	assert.Equal(t, agent.UsageUpdatePayload{Used: 15, Size: 0}, events[15].Payload)
+	usage := payloadOf[agent.UsageUpdatePayload](t, events[15])
+	require.NotNil(t, usage.Context)
+	assert.Equal(t, events[15].Time, usage.Context.ObservedAt)
+	assert.Equal(t, agent.ContextUsageAvailable, usage.Context.State)
+	assert.Equal(t, int64(15), *usage.Context.UsedTokens)
+	assert.Nil(t, usage.Context.WindowTokens)
+	require.NotNil(t, usage.Totals)
+	assert.Equal(t, agent.UsageScopeSession, usage.Totals.Scope)
+	assert.Equal(t, agent.UsageCoverageMain, usage.Totals.Coverage)
+	assert.Equal(t, int64(99), *usage.Totals.TotalTokens)
+	assert.Nil(t, usage.Totals.Cost)
+	assert.Nil(t, usage.Turn)
 
 	assert.Equal(t, agent.UnsupportedNativeEventPayload{
 		AgentType: "codex",
@@ -227,8 +238,6 @@ func TestSessionConvertsCodexEventSurfaceInNativeOrder(t *testing.T) {
 	}, events[22].Payload)
 	assert.Contains(t, rawCodexEvent(t, events[22]), `"rootTurnId":"root-turn"`)
 	assert.Contains(t, rawCodexEvent(t, events[13]), `"big":9007199254740993`)
-	assert.Equal(t, true, eventCodexMeta(t, events[15])["modelContextWindowAbsent"])
-
 	require.NoError(t, session.Close(ctx))
 	require.NoError(t, session.Err())
 	assertPublishedCodexEvents(t, ctx, reader, wantTypes)

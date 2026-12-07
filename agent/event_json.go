@@ -148,11 +148,8 @@ func unmarshalPayload(eventType EventType, data []byte) (Payload, error) {
 		}
 		return payload, nil
 	case EventSessionUsageUpdate:
-		if err := requireJSONMembers(data, "used", "size"); err != nil {
-			return nil, err
-		}
 		var payload UsageUpdatePayload
-		if err := decodeStrictJSON(data, &payload); err != nil {
+		if err := payload.UnmarshalJSON(data); err != nil {
 			return nil, err
 		}
 		return payload, nil

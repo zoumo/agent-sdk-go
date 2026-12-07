@@ -23,6 +23,7 @@ func TestResumeDoesNotReplaySavedHistoryAndNativeClientUsesSameConnection(t *tes
 		`<{"id":92,"result":`+codexThreadResumeResult("root-resume")+`}`,
 		`>{"id":93,"method":"thread/read","params":{"includeTurns":false,"threadId":"root-resume"}}`,
 		`<{"id":93,"result":{"thread":`+codexThread("root-resume", "")+`}}`,
+		`<{"method":"thread/tokenUsage/updated","params":{"threadId":"root-resume","tokenUsage":{"total":{"totalTokens":11971},"last":{"totalTokens":11971},"modelContextWindow":258400}}}`,
 		`<{"method":"item/agentMessage/delta","params":{"threadId":"root-resume","turnId":"live-turn","itemId":"live-item","delta":"live"}}`,
 		`>{"id":94,"method":"thread/unsubscribe","params":{"threadId":"root-resume"}}`,
 		`<{"id":94,"result":{"status":"unsubscribed"}}`,
@@ -53,6 +54,17 @@ func TestResumeDoesNotReplaySavedHistoryAndNativeClientUsesSameConnection(t *tes
 	stream, err := session.Events()
 	require.NoError(t, err)
 	event, err := stream.Next(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, agent.EventSessionUsageUpdate, event.Type())
+	usage := event.Payload.(agent.UsageUpdatePayload)
+	require.NotNil(t, usage.Context)
+	assert.Equal(t, int64(11971), *usage.Context.UsedTokens)
+	assert.Equal(t, int64(258400), *usage.Context.WindowTokens)
+	require.NotNil(t, usage.Totals)
+	assert.Equal(t, agent.UsageScopeSession, usage.Totals.Scope)
+	assert.Equal(t, int64(11971), *usage.Totals.TotalTokens)
+
+	event, err = stream.Next(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, agent.EventAgentMessageChunk, event.Type())
 	assert.Equal(t, agent.MessageChunk{

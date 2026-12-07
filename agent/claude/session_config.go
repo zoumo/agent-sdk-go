@@ -27,7 +27,9 @@ func (s *session) SetConfig(
 	var err error
 	switch change.ID {
 	case agent.ConfigModel:
+		s.beginModelChange()
 		_, err = s.native.SetModel(ctx, claude.ModelChange{Model: &value})
+		s.endModelChange(err == nil)
 	case agent.ConfigEffort:
 		_, err = s.native.SetEffort(ctx, claude.EffortChange{Level: &value})
 	default:

@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
-	"math"
 	"strconv"
 	"strings"
 	"time"
@@ -12,6 +11,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/agent/internal/eventenvelope"
 	"github.com/zoumo/agent-sdk-go/client/claude"
+	"github.com/zoumo/agent-sdk-go/internal/claudecontrol"
 )
 
 type claudeStreamFrame struct {
@@ -49,6 +49,9 @@ func (s *session) convertReceived(received claude.Received) ([]agent.Event, erro
 		return s.convertRequest(received)
 	case claude.ReceivedObservation:
 		return s.observationGap(received)
+	case claudecontrol.ContextSummaryObserved:
+		s.observeContextSummary(received)
+		return nil, nil
 	default:
 		return nil, nil
 	}
@@ -70,6 +73,9 @@ func (s *session) convertEvent(received claude.Received) ([]agent.Event, error) 
 			s.mu.Lock()
 			s.injectSupported = supportsInject(event.System.ClaudeCodeVersion)
 			s.mu.Unlock()
+			if s.isMainUsageFrame(received) {
+				s.usageVersion = event.System.ClaudeCodeVersion
+			}
 			if len(event.System.SlashCommands) != 0 {
 				return s.initialCommandsEvent(*event)
 			}
@@ -81,8 +87,10 @@ func (s *session) convertEvent(received claude.Received) ([]agent.Event, error) 
 		events, err = s.assistantEvent(received)
 	case event.Type == "user":
 		events, err = s.userEvent(received)
-	case event.Type == "system" && event.Subtype == "session_state_changed":
+	case event.Type == "system" && event.Subtype == "session_state_changed" && s.isMainUsageFrame(received):
 		events, err = s.stateEvent(received)
+	case event.Type == "system" && event.Subtype == "compact_boundary" && s.isMainUsageFrame(received):
+		events, err = s.compactEvent(received)
 	case event.Type == "system" && event.Subtype == "commands_changed":
 		events, err = s.commandsChangedEvent(received)
 	case event.Type == "system" && event.Subtype == "elicitation_complete":
@@ -146,9 +154,6 @@ func (s *session) streamEvent(received claude.Received) ([]agent.Event, error) {
 		}
 		if err := s.beginResponse(parent, response); err != nil {
 			return nil, err
-		}
-		if parent == "" && frame.Message.Model != "" {
-			s.usageModel = frame.Message.Model
 		}
 		return nil, nil
 	case "content_block_start":
@@ -384,9 +389,6 @@ func (s *session) assistantEvent(received claude.Received) ([]agent.Event, error
 			"Claude assistant message has no response identity",
 			map[string]any{"uuid": received.Event.UUID},
 		)
-	}
-	if parent == "" && message.Model != "" {
-		s.usageModel = message.Model
 	}
 
 	blocks, err := assistantBlocks(message.Content)
@@ -1165,8 +1167,12 @@ func (s *session) resultEvent(received claude.Received) ([]agent.Event, error) {
 	if result == nil {
 		return nil, nil
 	}
+	usageEvents, err := s.resultUsageEvents(received)
+	if err != nil {
+		return nil, err
+	}
 	if !result.IsError {
-		return s.resultUsageEvents(received)
+		return usageEvents, nil
 	}
 	message := strings.TrimSpace(result.Result)
 	if message == "" && len(result.Errors) != 0 {
@@ -1191,109 +1197,7 @@ func (s *session) resultEvent(received claude.Received) ([]agent.Event, error) {
 	if err != nil {
 		return nil, err
 	}
-	return []agent.Event{unified}, nil
-}
-
-func (s *session) resultUsageEvents(received claude.Received) ([]agent.Event, error) {
-	result := received.Event.Result
-	if result == nil || len(result.ModelUsage) == 0 {
-		return nil, nil
-	}
-	var (
-		key   string
-		usage claude.ModelUsage
-	)
-	switch {
-	case len(result.ModelUsage) == 1:
-		for model, value := range result.ModelUsage {
-			key, usage = model, value
-		}
-	case s.usageModel != "":
-		value, ok := result.ModelUsage[s.usageModel]
-		if !ok {
-			return nil, nil
-		}
-		key, usage = s.usageModel, value
-	default:
-		return nil, nil
-	}
-
-	totals := &agent.TotalsPayload{
-		Scope:    agent.UsageScopeAttachment,
-		Coverage: agent.UsageCoverageMain,
-	}
-	if tokens, ok := modelUsageTokens(usage); ok {
-		totals.TotalTokens = &tokens
-	}
-	amount := modelCostNumber(usage.Raw)
-	if amount != "" {
-		if number, err := strconv.ParseFloat(amount, 64); err == nil &&
-			number >= 0 && !math.IsInf(number, 0) && !math.IsNaN(number) {
-			totals.Cost = &agent.UsageCost{Amount: json.Number(amount), Currency: "USD"}
-		}
-	} else if len(result.ModelUsage) == 1 && result.TotalCostUSD != nil {
-		if amount, ok := finiteNonnegativeNumber(*result.TotalCostUSD); ok {
-			totals.Cost = &agent.UsageCost{
-				Amount:   json.Number(strconv.FormatFloat(amount, 'g', -1, 64)),
-				Currency: "USD",
-			}
-		}
-	}
-	if totals.TotalTokens == nil && totals.Cost == nil {
-		return nil, nil
-	}
-	event, err := s.newEvent(
-		received,
-		"",
-		agent.UsageUpdatePayload{Totals: totals},
-		nativeEventTime(received.Raw),
-		map[string]any{"model": key},
-	)
-	if err != nil {
-		return nil, err
-	}
-	return []agent.Event{event}, nil
-}
-
-func modelUsageTokens(usage claude.ModelUsage) (int64, bool) {
-	parts := [...]int64{
-		usage.InputTokens,
-		usage.OutputTokens,
-		usage.CacheReadInputTokens,
-		usage.CacheCreationInputTokens,
-	}
-	var total int64
-	for _, part := range parts {
-		if part < 0 || part > math.MaxInt64-total {
-			return 0, false
-		}
-		total += part
-	}
-	return total, true
-}
-
-func finiteNonnegativeNumber(value float64) (float64, bool) {
-	if value < 0 || math.IsInf(value, 0) || math.IsNaN(value) {
-		return 0, false
-	}
-	return value, true
-}
-
-func modelCostNumber(raw json.RawMessage) string {
-	if len(raw) == 0 {
-		return ""
-	}
-	var value struct {
-		CostUSD json.RawMessage `json:"costUSD"`
-	}
-	if json.Unmarshal(raw, &value) != nil || len(value.CostUSD) == 0 {
-		return ""
-	}
-	var number json.Number
-	if json.Unmarshal(value.CostUSD, &number) != nil {
-		return ""
-	}
-	return number.String()
+	return append(usageEvents, unified), nil
 }
 
 func (s *session) envelopeErrorEvent(

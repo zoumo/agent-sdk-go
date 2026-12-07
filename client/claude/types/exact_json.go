@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"reflect"
+	"slices"
 	"strings"
 
 	"github.com/zoumo/agent-sdk-go/client/internal/strictjson"
@@ -12,7 +13,7 @@ import (
 
 // unmarshalExact decodes only exact native member names. Unknown casing remains
 // in the caller's original Raw, and cannot overwrite a known typed field.
-func unmarshalExact(data []byte, dst any) error {
+func unmarshalExact(data []byte, dst any, omit ...string) error {
 	if err := strictjson.Validate(data); err != nil {
 		return err
 	}
@@ -27,7 +28,7 @@ func unmarshalExact(data []byte, dst any) error {
 	typ := value.Type()
 	for i := range typ.NumField() {
 		key := strings.Split(typ.Field(i).Tag.Get("json"), ",")[0]
-		if key == "" || key == "-" {
+		if key == "" || key == "-" || slices.Contains(omit, key) {
 			continue
 		}
 		if raw, ok := fields[key]; ok {

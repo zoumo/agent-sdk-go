@@ -34,7 +34,7 @@ func TestClaudeDynamicToolsOpenResumeAndReplay(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 			defer cancel()
 			cwd := t.TempDir()
-			config := agentclaude.Config{}
+			config := agentclaude.Config{DisableContextSampling: true}
 			if mode == "resume" || mode == "replay" {
 				config.ConfigDir = newResumeConfigDir(t)
 				versionPeer := newClaudeResumePeer(t, claudeResumePeerScenario{CWD: cwd})
@@ -156,7 +156,7 @@ func TestClaudeDynamicToolsCancellationAndDuplicate(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
 	peer := newDynamicToolsPeer(t, ctx)
-	core := dynamicToolsCore(t, ctx, agentclaude.Config{}, "claim", peer)
+	core := dynamicToolsCore(t, ctx, agentclaude.Config{DisableContextSampling: true}, "claim", peer)
 	started := make(chan struct{}, 3)
 	stopped := make(chan error, 3)
 	options := dynamicReadOptions(t.TempDir(), func(ctx context.Context, _ json.RawMessage) (string, error) {
@@ -214,7 +214,7 @@ func TestClaudeDynamicToolsCloseAndSessionIsolation(t *testing.T) {
 	defer cancel()
 	left, right := newDynamicToolsPeer(t, ctx), newDynamicToolsPeer(t, ctx)
 	leftCwd, rightCwd := t.TempDir(), t.TempDir()
-	core := agentclaude.NewWithStream(agentclaude.Config{}, func(_ context.Context, o claude.SessionOptions) (agentclaude.TestStreamOpen, error) {
+	core := agentclaude.NewWithStream(agentclaude.Config{DisableContextSampling: true}, func(_ context.Context, o claude.SessionOptions) (agentclaude.TestStreamOpen, error) {
 		if o.WorkDir == leftCwd {
 			return agentclaude.TestStreamOpen{Transport: left.transport}, nil
 		}
@@ -267,7 +267,7 @@ func TestClaudeDynamicToolsCloseAndSessionIsolation(t *testing.T) {
 func TestClaudeRejectsInvalidDynamicToolsAndConflictingMCPBeforeLaunch(t *testing.T) {
 	ctx := t.Context()
 	var launches atomic.Int32
-	core := agentclaude.NewWithStream(agentclaude.Config{}, func(context.Context, claude.SessionOptions) (agentclaude.TestStreamOpen, error) {
+	core := agentclaude.NewWithStream(agentclaude.Config{DisableContextSampling: true}, func(context.Context, claude.SessionOptions) (agentclaude.TestStreamOpen, error) {
 		launches.Add(1)
 		return agentclaude.TestStreamOpen{}, errors.New("unexpected launch")
 	})

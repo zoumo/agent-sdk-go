@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"testing"
 	"testing/synctest"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -454,29 +455,27 @@ func TestMixedUserContentReportsUnsupportedBlockWithoutDroppingText(t *testing.T
 	assert.Equal(t, "image", meta["blockType"])
 }
 
+func TestDecodeContextSummary(t *testing.T) {
+	at := time.Unix(1, 0)
+	for _, raw := range []string{`{}`, `null`, `{"totalTokens":-1}`, `{"totalTokens":9223372036854775808}`} {
+		assert.Nil(t, decodeContextSummary(json.RawMessage(raw), at), "%s", raw)
+	}
+	assert.Equal(t, &agent.ContextUsagePayload{State: agent.ContextUsageUnknown, ObservedAt: at},
+		decodeContextSummary(json.RawMessage(`{"totalTokens":null,"maxTokens":1}`), at))
+	assert.Equal(t, &agent.ContextUsagePayload{State: agent.ContextUsageAvailable, ObservedAt: at, UsedTokens: new(int64(0))},
+		decodeContextSummary(json.RawMessage(`{"totalTokens":0,"maxTokens":null,"percentage":12,"model":null}`), at))
+}
+
 func TestSuccessfulResultReportsAttachmentTotals(t *testing.T) {
 	session := &session{id: "native-session"}
-	events, err := session.resultUsageEvents(claude.Received{
-		Event: &claude.Event{
-			Type: "result",
-			Result: &claude.ResultEvent{
-				ModelUsage: map[string]claude.ModelUsage{
-					"synthetic-model": {
-						InputTokens:  7,
-						OutputTokens: 3,
-						Raw:          json.RawMessage(`{"costUSD":0.25}`),
-					},
-				},
-			},
-		},
-	})
-	require.NoError(t, err)
+	events := convertUsageResult(t, session, `{"type":"result","subtype":"success","modelUsage":{"synthetic-model":
+		{"inputTokens":7,"outputTokens":3,"cacheReadInputTokens":0,"cacheCreationInputTokens":0,"costUSD":0.25}}}`)
 	require.Len(t, events, 1)
 	assert.Equal(t, agent.EventSessionUsageUpdate, events[0].Type())
 	assert.Equal(t, agent.UsageUpdatePayload{
 		Totals: &agent.TotalsPayload{
 			Scope:       agent.UsageScopeAttachment,
-			Coverage:    agent.UsageCoverageMain,
+			Coverage:    agent.UsageCoverageNative,
 			TotalTokens: new(int64(10)),
 			Cost: &agent.UsageCost{
 				Amount:   json.Number("0.25"),
@@ -484,60 +483,63 @@ func TestSuccessfulResultReportsAttachmentTotals(t *testing.T) {
 			},
 		},
 	}, events[0].Payload)
-	meta := requireClaudeEventMeta(t, events[0])
-	assert.Equal(t, "synthetic-model", meta["model"])
 }
 
 func TestResultUsageFiltersCountAndCostIndependently(t *testing.T) {
 	tests := []struct {
-		name  string
-		usage claude.ModelUsage
-		check func(*testing.T, agent.TotalsPayload)
+		name   string
+		fields string
+		tokens *int64
+		cost   json.Number
 	}{
 		{
-			name: "invalid cost keeps tokens",
-			usage: claude.ModelUsage{
-				InputTokens:  7,
-				OutputTokens: 3,
-				Raw:          json.RawMessage(`{"costUSD":-0.25}`),
-			},
-			check: func(t *testing.T, totals agent.TotalsPayload) {
-				require.NotNil(t, totals.TotalTokens)
-				assert.Equal(t, int64(10), *totals.TotalTokens)
-				assert.Nil(t, totals.Cost)
-			},
+			name: "invalid cost keeps tokens", tokens: new(int64(10)),
+			fields: `"total_cost_usd":1e999,"modelUsage":{"m":{"inputTokens":7,"outputTokens":3,"cacheReadInputTokens":0,"cacheCreationInputTokens":0,"costUSD":-0.25}}`,
 		},
 		{
-			name: "invalid count keeps cost",
-			usage: claude.ModelUsage{
-				InputTokens: -1,
-				Raw:         json.RawMessage(`{"costUSD":0.25}`),
-			},
-			check: func(t *testing.T, totals agent.TotalsPayload) {
-				assert.Nil(t, totals.TotalTokens)
-				require.NotNil(t, totals.Cost)
-				assert.Equal(t, json.Number("0.25"), totals.Cost.Amount)
-			},
+			name: "negative or overflow keeps cost", cost: "0.25",
+			fields: `"total_cost_usd":0.25,"modelUsage":{"m":{"inputTokens":9223372036854775808},"n":{"inputTokens":-1}}`,
+		},
+		{
+			name: "missing field keeps cost", cost: "0.25",
+			fields: `"modelUsage":{"m":{"inputTokens":0,"outputTokens":0,"cacheReadInputTokens":0,"costUSD":0.25}}`,
+		},
+		{
+			name: "null keeps cost", cost: "0.25",
+			fields: `"total_cost_usd":0.25,"modelUsage":{"m":{"inputTokens":0,"outputTokens":null,"cacheReadInputTokens":0,"cacheCreationInputTokens":0}}`,
+		},
+		{
+			name: "explicit zeros remain present", tokens: new(int64(0)), cost: "0",
+			fields: `"total_cost_usd":0,"modelUsage":{"m":{"inputTokens":0,"outputTokens":0,"cacheReadInputTokens":0,"cacheCreationInputTokens":0}}`,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			session := &session{id: "native-session"}
-			events, err := session.resultUsageEvents(claude.Received{
-				Event: &claude.Event{
-					Type: "result",
-					Result: &claude.ResultEvent{
-						ModelUsage: map[string]claude.ModelUsage{"synthetic-model": tt.usage},
-					},
-				},
-			})
-			require.NoError(t, err)
+			session := &session{id: "native-session", resume: &resumeIdentityGuard{}, usageVersion: claude.MinimumCLIVersion}
+			events := convertUsageResult(t, session, `{"type":"result","subtype":"success",`+tt.fields+`}`)
 			require.Len(t, events, 1)
 			usage := events[0].Payload.(agent.UsageUpdatePayload)
 			require.NotNil(t, usage.Totals)
-			tt.check(t, *usage.Totals)
+			assert.Equal(t, agent.UsageScopeSession, usage.Totals.Scope)
+			assert.Equal(t, tt.tokens, usage.Totals.TotalTokens)
+			if tt.cost == "" {
+				assert.Nil(t, usage.Totals.Cost)
+			} else {
+				assert.Equal(t, &agent.UsageCost{Amount: tt.cost, Currency: "USD"}, usage.Totals.Cost)
+			}
 		})
 	}
+	unverified := &session{id: "native-session", resume: &resumeIdentityGuard{}}
+	assert.Empty(t, convertUsageResult(t, unverified, `{"type":"result","subtype":"success","total_cost_usd":1}`))
+}
+
+func convertUsageResult(t *testing.T, session *session, raw string) []agent.Event {
+	t.Helper()
+	frame, err := claude.ParseEvent([]byte(raw))
+	require.NoError(t, err)
+	events, err := session.convertEvent(claude.Received{Kind: claude.ReceivedNative, Event: &frame, Raw: []byte(raw)})
+	require.NoError(t, err)
+	return events
 }
 
 func TestFailedResultOmitsUsage(t *testing.T) {

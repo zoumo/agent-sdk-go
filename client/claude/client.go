@@ -233,6 +233,7 @@ type pendingControl struct {
 	subtype      string
 	fullResponse bool
 	reply        chan controlReply
+	observe      func(json.RawMessage)
 }
 
 // interaction owns native subprocess, control and writer mechanics.
@@ -577,6 +578,10 @@ func (c *interaction) writeJSONChecked(ctx context.Context, value any, authorize
 
 // Admission covers preparation and encoding, not just the final OS write.
 func (c *interaction) writeEncodedChecked(ctx context.Context, encode func() ([]byte, error), authorize func() error) error {
+	return c.writeFrame(ctx, encode, authorize, false)
+}
+
+func (c *interaction) writeFrame(ctx context.Context, encode func() ([]byte, error), authorize func() error, observation bool) error {
 	// Serialize encoding as well as writing: concurrent callers do not each
 	// retain an SDK-encoded frame while waiting for the writer.
 	select {
@@ -614,24 +619,20 @@ func (c *interaction) writeEncodedChecked(ctx context.Context, encode func() ([]
 			return err
 		}
 	}
-	// Closing a pipe unblocks an in-flight Write on supported Go platforms. There
-	// is no detached write goroutine that can later send after cancellation.
-	canceled := make(chan struct{})
-	stopCancel := context.AfterFunc(ctx, func() {
-		c.fail(&Error{Op: "write", Err: ctx.Err(), OutcomeUnknown: true})
-		if c.streamMode {
-			_ = c.closeInput()
-		} else {
-			_ = c.stdin.Close()
+	var written int
+	if observation {
+		written, err = c.writeObservationFrame(ctx, frame)
+		if written == 0 && err != nil {
+			return err
 		}
-		close(canceled)
-	})
-	n, err := c.outboundWriter().Write(frame)
-	if !stopCancel() {
-		<-canceled
-		return &Error{Op: "write", Err: ctx.Err(), OutcomeUnknown: true}
+	} else {
+		var canceled bool
+		written, err, canceled = c.writeCancelableFrame(ctx, frame)
+		if canceled {
+			return err
+		}
 	}
-	if err == nil && n != len(frame) {
+	if err == nil && written != len(frame) {
 		err = io.ErrShortWrite
 	}
 	inputClosed := c.streamMode && c.inputIsClosed()
@@ -646,6 +647,34 @@ func (c *interaction) writeEncodedChecked(ctx context.Context, encode func() ([]
 		return e
 	}
 	return nil
+}
+
+func (c *interaction) writeObservationFrame(ctx context.Context, frame []byte) (int, error) {
+	if deadline, ok := ctx.Deadline(); ok && !c.streamMode && c.stdin.SetWriteDeadline(deadline) == nil {
+		defer func() { _ = c.stdin.SetWriteDeadline(time.Time{}) }()
+	}
+	return c.outboundWriter().Write(frame)
+}
+
+func (c *interaction) writeCancelableFrame(ctx context.Context, frame []byte) (int, error, bool) {
+	// Closing a pipe unblocks an in-flight Write on supported Go platforms. There
+	// is no detached write goroutine that can later send after cancellation.
+	canceled := make(chan struct{})
+	stopCancel := context.AfterFunc(ctx, func() {
+		c.fail(&Error{Op: "write", Err: ctx.Err(), OutcomeUnknown: true})
+		if c.streamMode {
+			_ = c.closeInput()
+		} else {
+			_ = c.stdin.Close()
+		}
+		close(canceled)
+	})
+	written, err := c.outboundWriter().Write(frame)
+	if !stopCancel() {
+		<-canceled
+		return written, &Error{Op: "write", Err: ctx.Err(), OutcomeUnknown: true}, true
+	}
+	return written, err, false
 }
 
 func (c *interaction) outboundWriter() io.Writer {
@@ -696,11 +725,15 @@ func (c *interaction) control(ctx context.Context, subtype string, request any) 
 }
 
 func (c *interaction) controlRequest(ctx context.Context, subtype string, request any, fullResponse bool) (json.RawMessage, error) {
+	return c.controlWithObservation(ctx, subtype, request, fullResponse, nil)
+}
+
+func (c *interaction) controlWithObservation(ctx context.Context, subtype string, request any, fullResponse bool, observe func(json.RawMessage)) (json.RawMessage, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 	id := "go_" + strconv.FormatUint(c.nextID.Add(1), 10)
-	waiter := pendingControl{subtype: subtype, fullResponse: fullResponse, reply: make(chan controlReply, 1)}
+	waiter := pendingControl{subtype: subtype, fullResponse: fullResponse, reply: make(chan controlReply, 1), observe: observe}
 	c.mu.Lock()
 	select {
 	case <-c.done:
@@ -715,9 +748,9 @@ func (c *interaction) controlRequest(ctx context.Context, subtype string, reques
 	c.pending[id] = waiter
 	c.mu.Unlock()
 	defer func() { c.mu.Lock(); delete(c.pending, id); c.mu.Unlock() }()
-	if err := c.writeEncodedChecked(ctx, func() ([]byte, error) {
+	if err := c.writeFrame(ctx, func() ([]byte, error) {
 		return json.Marshal(map[string]any{"type": "control_request", "request_id": id, "request": request})
-	}, nil); err != nil {
+	}, nil, observe != nil); err != nil {
 		return nil, err
 	}
 	// Prefer an already-arrived response when the peer exits immediately after it.
@@ -755,6 +788,8 @@ func (c *interaction) route(event Event) error {
 			}
 			if reply.Subtype == "error" {
 				result.err = &ControlError{RequestID: reply.RequestID, Subtype: waiter.subtype, Message: reply.Error, Raw: append(json.RawMessage(nil), event.Raw...)}
+			} else if waiter.observe != nil {
+				waiter.observe(reply.Response)
 			}
 			waiter.reply <- result
 		}

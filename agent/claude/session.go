@@ -45,11 +45,16 @@ type session struct {
 	completedURLs     map[elicitationKey]struct{}
 	resume            *resumeIdentityGuard
 	injectSupported   bool
+	contextSampling   contextSampling
+	foreground        foregroundUsage
 
-	lanes      map[string]*claudeLane
-	blocks     map[claudeBlockKey]*claudeBlock
-	calls      map[string]claudeCall
-	usageModel string
+	lanes  map[string]*claudeLane
+	blocks map[claudeBlockKey]*claudeBlock
+	calls  map[string]claudeCall
+
+	usageVersion string
+	lastResultID string
+	resultIndex  *int64
 }
 
 func newSession(
@@ -120,6 +125,7 @@ func newSession(
 }
 
 func (s *session) start() {
+	s.startContextSampling()
 	go s.observe()
 }
 
@@ -178,6 +184,9 @@ func (s *session) StartOrSteer(
 	if err != nil {
 		return agent.InputReceipt{}, err
 	}
+	s.mu.Lock()
+	s.foreground.add(submissionID)
+	s.mu.Unlock()
 
 	priority := "next"
 	shouldQuery := true
@@ -202,10 +211,12 @@ func (s *session) StartOrSteer(
 	})
 	if submitErr != nil {
 		mapped := nativeOperationError("start_or_steer", submitErr)
+		s.rejectForegroundWrite(submissionID, agent.CodeOf(mapped) == agent.ErrorOutcomeUnknown)
 		s.finishInputWrite(agent.CodeOf(mapped) == agent.ErrorOutcomeUnknown, stateVersion)
 		return agent.InputReceipt{}, mapped
 	}
 	if !nativeSubmission.Written {
+		s.rejectForegroundWrite(submissionID, true)
 		s.finishInputWrite(true, stateVersion)
 		return agent.InputReceipt{}, adapterError(
 			agent.ErrorOutcomeUnknown,
@@ -286,6 +297,10 @@ func (s *session) Interrupt(
 		)
 	}
 	target := s.activeSubmit
+	if target != "" {
+		s.foreground.interrupted = true
+		s.discardContextSampleLocked()
+	}
 	s.mu.Unlock()
 	if target == "" {
 		return agent.InterruptReceipt{Result: agent.InterruptNoActiveWork}, nil
@@ -316,6 +331,10 @@ func (s *session) closeForOperations() []*pendingInteraction {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.closed = true
+	s.discardContextSampleLocked()
+	if s.contextSampling.cancel != nil {
+		s.contextSampling.cancel()
+	}
 	interactions := make([]*pendingInteraction, 0, len(s.interactions))
 	for _, interaction := range s.interactions {
 		interactions = append(interactions, interaction)
@@ -390,6 +409,9 @@ func (s *session) updateState(state agent.SessionState) *agent.SessionState {
 	if next == agent.StateIdle {
 		s.submitUnknown = false
 		s.activeSubmit = ""
+		if s.foreground.ambiguous {
+			s.foreground = foregroundUsage{}
+		}
 	}
 	s.stateVersion++
 	return previous

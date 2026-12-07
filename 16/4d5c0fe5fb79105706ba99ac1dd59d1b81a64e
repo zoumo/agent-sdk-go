@@ -1,0 +1,44 @@
+client/codex/modern_mcp.go
+  s_f42751900ab6f8::t_61c57748725a8b 1-92
+agent/codex/protocol_interactions_test.go
+  s_f42751900ab6f8::t_61c57748725a8b 143-151,175-176,191-193
+replay/internal/protocol/native_codex.go
+  s_f42751900ab6f8::t_61c57748725a8b 6-8
+agent/codex/modern_mcp_launch_test.go
+  s_f42751900ab6f8::t_61c57748725a8b 1-146
+replay/internal/native/prepare_codex_test.go
+  s_f42751900ab6f8::t_61c57748725a8b 44-45
+agent/codex/doc.go
+  s_f42751900ab6f8::t_61c57748725a8b 85-90
+client/codex/client.go
+  s_f42751900ab6f8::t_61c57748725a8b 78-80,91
+replay/internal/protocol/native_test.go
+  s_f42751900ab6f8::t_61c57748725a8b 28-30
+client/codex/README.md
+  s_f42751900ab6f8::t_61c57748725a8b 144-152
+client/codex/stream.go
+  s_f42751900ab6f8::t_61c57748725a8b 70-80
+replay/internal/native/prepare_codex.go
+  s_f42751900ab6f8::t_61c57748725a8b 113-115
+client/codex/modern_mcp_test.go
+  s_f42751900ab6f8::t_61c57748725a8b 1-175
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "164d5c0fe5fb79105706ba99ac1dd59d1b81a64e",
+  "prompts": {},
+  "sessions": {
+    "s_f42751900ab6f8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24e6a-81ff-7722-8d33-021c98453c2e",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_61c57748725a8b": 9
+  }
+}

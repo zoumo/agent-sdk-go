@@ -1,0 +1,150 @@
+agent/pi/usage_test.go
+  s_99aa925e47a100::t_c3d27a42956f19 1-651
+agent/claude/events.go
+  s_99aa925e47a100::t_c3d27a42956f19 14,52-54,76-78,90,92-93,1170,1175,1200
+client/antigravity/protocol_test.go
+  s_99aa925e47a100::t_c3d27a42956f19 4,9,15-60
+agent/antigravity/events.go
+  s_99aa925e47a100::t_c3d27a42956f19 80,106-145,148-157,162-164,178-181,184,186,201,207-230,340-359
+agent/codex/events.go
+  s_99aa925e47a100::t_c3d27a42956f19 5,605-608,610-612,614,619-621,915-995
+agent/pi/inject_test.go
+  s_99aa925e47a100::t_c3d27a42956f19 46
+client/codex/scripts/test_ci_checks.py
+  s_99aa925e47a100::t_c3d27a42956f19 395
+scripts/check-boundaries.sh
+  s_99aa925e47a100::t_c3d27a42956f19 146-147
+tests/simulation/driver/pi_admission.go
+  s_99aa925e47a100::t_c3d27a42956f19 100-102
+client/claude/types/exact_json.go
+  s_99aa925e47a100::t_c3d27a42956f19 8,16,31
+client/pi/usage_test.go
+  s_99aa925e47a100::t_c3d27a42956f19 1-168
+agent/codex/token_usage_internal_test.go
+  s_99aa925e47a100::t_c3d27a42956f19 1-107
+agent/claude/context_sampling.go
+  s_99aa925e47a100::t_c3d27a42956f19 1-195
+agent/pi/usage_internal_test.go
+  s_99aa925e47a100::t_c3d27a42956f19 1-130
+client/claude/tests/simulation/admission_resume.go
+  s_99aa925e47a100::t_c3d27a42956f19 66
+agent/event_test.go
+  s_99aa925e47a100::t_c3d27a42956f19 17-100,239,585-630,632,635,637,640,642,954
+harness/modules/agent/event-examples.tsp
+  s_99aa925e47a100::t_c3d27a42956f19 203-221
+agent/codex/event_parity_test.go
+  s_99aa925e47a100::t_c3d27a42956f19 191-202
+agent/pi/session.go
+  s_99aa925e47a100::t_c3d27a42956f19 35,55-60,105,128,212
+client/claude/types/json.go
+  s_99aa925e47a100::t_c3d27a42956f19 425-429,432-445
+tests/simulation/driver/claude_core_stop.go
+  s_99aa925e47a100::t_c3d27a42956f19 36
+agent/payloads.go
+  s_99aa925e47a100::t_c3d27a42956f19 253-304,306-308
+client/pi/usage.go
+  s_99aa925e47a100::t_c3d27a42956f19 1-155
+agent/antigravity/interactions.go
+  s_99aa925e47a100::t_c3d27a42956f19 75
+agent/claude/session.go
+  s_99aa925e47a100::t_c3d27a42956f19 48-49,51-57,128,187-189,214,219,300-303,334-337,412-414
+agent/payload_validation.go
+  s_99aa925e47a100::t_c3d27a42956f19 7,137-138,140-142,144-152,182-282
+  s_99aa925e47a100::t_8cefd6b30653d9 283
+client/claude/context_summary.go
+  s_99aa925e47a100::t_c3d27a42956f19 1-30
+agent/pi/tests/system/system_test.go
+  s_99aa925e47a100::t_c3d27a42956f19 39-43,93-97
+agent/claude/session_config_concurrency_test.go
+  s_99aa925e47a100::t_c3d27a42956f19 200
+agent/pi/events.go
+  s_99aa925e47a100::t_c3d27a42956f19 61-73,186-188
+  s_99aa925e47a100::t_abde203a9ca97e 189-190
+agent/antigravity/session_test.go
+  s_99aa925e47a100::t_c3d27a42956f19 90-92,97,128-137,142-149,160-352
+  s_99aa925e47a100::t_a2973aca58bef4 353
+internal/claudecontrol/context.go
+  s_99aa925e47a100::t_c3d27a42956f19 1-7
+agent/claude/session_config.go
+  s_99aa925e47a100::t_c3d27a42956f19 30,32
+agent/pi/trace_test.go
+  s_99aa925e47a100::t_c3d27a42956f19 64-69
+agent/pi/core_test.go
+  s_99aa925e47a100::t_c3d27a42956f19 65,144,241,265,328
+agent/claude/provider_integration_test.go
+  s_99aa925e47a100::t_c3d27a42956f19 196
+agent/claude/resume_integration_test.go
+  s_99aa925e47a100::t_c3d27a42956f19 795-799
+agent/pi/usage.go
+  s_99aa925e47a100::t_c3d27a42956f19 1-228
+agent/claude/result_usage.go
+  s_99aa925e47a100::t_c3d27a42956f19 1-250
+harness/modules/agent/events.tsp
+  s_99aa925e47a100::t_c3d27a42956f19 337-338,340-382,384-393,396,399,401
+agent/claude/open_before_input_test.go
+  s_99aa925e47a100::t_c3d27a42956f19 38,201,269,300
+agent/pi/tests/componentintegration/history_test.go
+  s_99aa925e47a100::t_c3d27a42956f19 58
+agent/claude/event_parity_integration_test.go
+  s_99aa925e47a100::t_c3d27a42956f19 58,193-201
+agent/pi/tests/simulation/extension_flow.go
+  s_99aa925e47a100::t_c3d27a42956f19 35
+harness/log.md
+  s_99aa925e47a100::t_c3d27a42956f19 6
+agent/event_json.go
+  s_99aa925e47a100::t_c3d27a42956f19 152
+client/claude/client.go
+  s_99aa925e47a100::t_c3d27a42956f19 236,581-584,622-632,635,652-679,728-731,736,751,753,791-792
+harness/modules/agent/events.md
+  s_99aa925e47a100::t_c3d27a42956f19 67-76
+agent/claude/dynamic_tools_integration_test.go
+  s_99aa925e47a100::t_c3d27a42956f19 37,159,217,270
+scripts/test-sdk.sh
+  s_99aa925e47a100::t_c3d27a42956f19 84-85,90
+agent/claude/session_internal_test.go
+  s_99aa925e47a100::t_c3d27a42956f19 8,458-469,471-547,551-552,554,561
+agent/claude/resume_system_prompt_test.go
+  s_99aa925e47a100::t_c3d27a42956f19 45
+client/antigravity/types.go
+  s_99aa925e47a100::t_c3d27a42956f19 4,255-280,288-310
+agent/antigravity/session.go
+  s_99aa925e47a100::t_c3d27a42956f19 29,35-37,41-46,61,133,178-180,200-213,273-277
+agent/claude/config.go
+  s_99aa925e47a100::t_c3d27a42956f19 30-39
+agent/claude/context_sampling_integration_test.go
+  s_99aa925e47a100::t_c3d27a42956f19 1-230
+agent/pi/extension_test.go
+  s_99aa925e47a100::t_c3d27a42956f19 40-44,133-134
+agent/payload_json.go
+  s_99aa925e47a100::t_c3d27a42956f19 6,9-163
+  s_99aa925e47a100::t_832e41ea5606d9 164
+agent/pi/core.go
+  s_99aa925e47a100::t_c3d27a42956f19 67-69,260
+agent/codex/resume_test.go
+  s_99aa925e47a100::t_c3d27a42956f19 26,58-67
+  s_99aa925e47a100::t_e77e914f4a26b4 68
+agent/tests/session_config_test.go
+  s_99aa925e47a100::t_c3d27a42956f19 410-415
+agent/claude/event_isolation_test.go
+  s_99aa925e47a100::t_c3d27a42956f19 15,30,34-35,53-59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a3b2cc47014146a18fba64e724b92d33b2e33831",
+  "prompts": {},
+  "sessions": {
+    "s_99aa925e47a100": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24ffa-1521-7211-af8c-ea5b4dd332a6",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_9da786fa573722": 8,
+    "t_c3d27a42956f19": 8
+  }
+}

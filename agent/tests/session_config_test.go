@@ -407,11 +407,12 @@ func newAgentExecutionProvider(
 		}})
 	case "claude":
 		return agentclaude.New(agentclaude.Config{
-			CLIPath:           executable,
-			Env:               env,
-			ConfigDir:         configDir,
-			InitializeTimeout: 10 * time.Second,
-			ShutdownTimeout:   5 * time.Second,
+			CLIPath:                executable,
+			Env:                    env,
+			ConfigDir:              configDir,
+			InitializeTimeout:      10 * time.Second,
+			ShutdownTimeout:        5 * time.Second,
+			DisableContextSampling: true,
 		})
 	default:
 		require.FailNow(t, "unknown provider", providerName)

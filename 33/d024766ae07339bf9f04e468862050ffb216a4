@@ -1,0 +1,54 @@
+client/codex/session_name_test.go
+  s_1f4853086bdf35::t_cef971a2904658 1-36
+harness/modules/agent/core.tsp
+  s_1f4853086bdf35::t_cef971a2904658 396,442-444
+  s_1f4853086bdf35::t_456f8f3ea3c08e 445-446
+agent/title.go
+  s_1f4853086bdf35::t_cef971a2904658 1-11
+agent/codex/title_test.go
+  s_1f4853086bdf35::t_cef971a2904658 1-305
+harness/modules/agent/provider-matrix.md
+  s_1f4853086bdf35::t_cef971a2904658 99
+client/codex/docs/protocol/sources.json
+  s_1f4853086bdf35::t_cef971a2904658 494
+harness/modules/agent/design.md
+  s_1f4853086bdf35::t_cef971a2904658 125,129-135
+  s_1f4853086bdf35::t_238c07d041e32b 136
+agent/codex/title.go
+  s_1f4853086bdf35::t_cef971a2904658 1-42
+harness/log.md
+  s_1f4853086bdf35::t_cef971a2904658 3-6
+client/codex/docs/protocol/capabilities.json
+  s_1f4853086bdf35::t_cef971a2904658 371-372,387-391
+client/codex/scripts/generate_protocol.py
+  s_1f4853086bdf35::t_cef971a2904658 28
+client/codex/types/schema.json
+  s_1f4853086bdf35::t_cef971a2904658 27-28,6965-6986
+client/codex/types/schema_generated_test.go
+  s_1f4853086bdf35::t_cef971a2904658 379-382
+client/codex/README.md
+  s_1f4853086bdf35::t_cef971a2904658 149
+client/codex/types/types_generated.go
+  s_1f4853086bdf35::t_cef971a2904658 3839-3856
+client/codex/session_name.go
+  s_1f4853086bdf35::t_cef971a2904658 1-23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "33d024766ae07339bf9f04e468862050ffb216a4",
+  "prompts": {},
+  "sessions": {
+    "s_1f4853086bdf35": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24d49-adfe-79e2-b710-c9218c58899c",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_cef971a2904658": 15
+  }
+}

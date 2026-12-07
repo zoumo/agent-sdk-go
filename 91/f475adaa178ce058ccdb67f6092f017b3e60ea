@@ -1,0 +1,38 @@
+agent/codex/tests/e2e/mcp_peer_test.go
+  s_50c237a86e7b33::t_263ca1966091a3 1-125,131-133,135-161,166-183
+  s_50c237a86e7b33::t_21cddd3c080f17 126-130,134,162-165
+agent/codex/tests/e2e/peer_wire_test.go
+  s_50c237a86e7b33::t_fad24e7776fd8a 1-54,56-69,71-103,106,117-120,122-130
+  s_50c237a86e7b33::t_21cddd3c080f17 55,70,104-105,107-116,121
+agent/codex/tests/e2e/README.md
+  s_50c237a86e7b33::t_3933ba304fa306 1-41
+scripts/offline-test.sh
+  s_50c237a86e7b33::t_3933ba304fa306 7
+agent/codex/tests/e2e/responses_peer_test.go
+  s_50c237a86e7b33::t_21cddd3c080f17 7,48
+  s_50c237a86e7b33::t_263ca1966091a3 1-6,8-47,49-118
+scripts/test-sdk.sh
+  s_50c237a86e7b33::t_3933ba304fa306 161
+agent/codex/tests/e2e/modern_mcp_test.go
+  s_50c237a86e7b33::t_3933ba304fa306 37,159,162-168,170,207,209
+  s_50c237a86e7b33::t_21cddd3c080f17 199
+  s_50c237a86e7b33::t_0125a7d58cbab7 1-36,38-158,160-161,169,171-198,200-206,208,210-218
+scripts/test-sdk-system-integration.py
+  s_50c237a86e7b33::t_3933ba304fa306 31-32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "91f475adaa178ce058ccdb67f6092f017b3e60ea",
+  "prompts": {},
+  "sessions": {
+    "s_50c237a86e7b33": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24ecf-59ad-7db2-92e2-a6d528fbecb7",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -3,7 +3,7 @@
 ## 2026-12-07
 
 * [Claude 原生协议](modules/claude/native-protocol.md#主会话重命名)和[能力矩阵](modules/agent/provider-matrix.md)补充当前附着的 `rename_session` 写入及独立读回边界。
-
+* [Pi 原生协议](modules/pi/native-protocol.md#设置会话标题)、[统一 Session](modules/agent/design.md#设置原生标题)与[Provider 能力矩阵](modules/agent/provider-matrix.md#b-组可选接口)接入 Pi 的 `TitleSetter`，复用 `set_session_name` 并记录规范化与空会话落盘边界。
 * [统一 Session](modules/agent/design.md#设置原生标题)增加可选的 `TitleSetter`。Codex 用当前附着写入标题，原生确认不作为标题读回。
 * [统一实时事件](modules/agent/events.md#用量更新)将 `session.usage_update` 切换为 `context`、`turn`、`totals` 三块合同。缺省、显式零和未知分开表达，`turn` 与 `totals` 均为绝对观测。
 * [Claude 统一适配器](modules/claude/design.md#身份确认)允许恢复后重复出现匹配的 `system/init`，每次刷新观察元数据；回放或身份冲突仍终止 Session。

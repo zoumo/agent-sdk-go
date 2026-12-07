@@ -130,7 +130,7 @@ Session 身份在 `Open` 或 `Resume` 返回前确认，此后在本次附着期
 
 `TitleSetter.SetTitle` 作用于本次打开或恢复附着的主会话。它不改变 Session ID，不提交聊天输入，也不直接修改历史文件。标题必须为有效 UTF-8，至少包含一个非空白字符，且不得含 NUL。SDK 原样发送合法标题。
 
-Codex 将调用映射为 `thread/name/set`，用本次附着的 thread ID 填写 `threadId`，用标题填写 `name`。Claude 使用[当前 stream-json 附着的 `rename_session`](../claude/native-protocol.md#主会话重命名)。
+Codex 将调用映射为 `thread/name/set`，用本次附着的 thread ID 填写 `threadId`，用标题填写 `name`。Claude 使用[当前 stream-json 附着的 `rename_session`](../claude/native-protocol.md#主会话重命名)。Pi 使用[当前 RPC 附着的 `set_session_name`](../pi/native-protocol.md#设置会话标题)。
 
 关闭开始后拒绝新写入。原生方法明确不存在时返回 `unsupported`，其他原生拒绝返回 `native_rejected`。派发后无法确认结果时返回 `outcome_unknown`。SDK 不自动重发，并保留下层错误及派发证据供调用方检查。
 

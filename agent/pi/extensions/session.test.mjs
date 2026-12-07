@@ -70,3 +70,38 @@ for (const [version, expected] of [
 		}
 	});
 }
+
+test("MCP registrations preserve the modern protocol and resolved credentials", async () => {
+	const mcpServers = [
+		{
+			name: "local",
+			config: { type: "stdio", protocol: "2026-07-28", command: "fixture-mcp", args: ["--stdio"], env: { VALUE: "literal-$$value" } },
+		},
+		{
+			name: "remote",
+			config: {
+				type: "http", protocol: "2026-07-28", url: "https://example.invalid/mcp",
+				headers: { "X-Probe": "fixture", "X-Token": "${FIXTURE_TOKEN}" },
+			},
+		},
+	];
+	writeFileSync(join(directory, "session.json"), JSON.stringify({ mcpServers }));
+	const url = new URL(extension);
+	url.searchParams.set("version", "1.8.0");
+	url.searchParams.set("mcp", "modern");
+	const { default: initialize } = await import(url);
+	const registered = [];
+	const pi = {
+		getActiveTools: () => [],
+		on(event, run) {
+			assert.equal(event, "session_start");
+			run();
+		},
+		registerCommand() {},
+		registerMcpServer(name, config) {
+			registered.push({ name, config });
+		},
+	};
+	initialize(pi);
+	assert.deepEqual(registered, mcpServers);
+});

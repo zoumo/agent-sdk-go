@@ -24,11 +24,6 @@ type resumeTarget struct {
 	info          os.FileInfo
 }
 
-type resumeIdentityGuard struct {
-	target   *resumeTarget
-	initSeen bool
-}
-
 func (p *Core) prepareResume(
 	ctx context.Context,
 	options agent.ResumeOptions,
@@ -270,9 +265,8 @@ func waitForResumeIdentity(
 	ctx context.Context,
 	native *claude.Session,
 	target *resumeTarget,
-) ([]claude.Received, *resumeIdentityGuard, error) {
+) ([]claude.Received, *resumeTarget, error) {
 	var buffered initBuffer
-	guard := &resumeIdentityGuard{target: target}
 	for {
 		received, err := native.Receive(ctx)
 		if err != nil {
@@ -304,9 +298,9 @@ func waitForResumeIdentity(
 			if identity.SessionID != target.sessionID || !sameDirectory(identity.Cwd, target.cwd) {
 				return nil, nil, adapterError(agent.ErrorNativeRejected, ErrorReasonResumeIdentityMismatch, "Claude status identity conflicts with the saved-session target", nil)
 			}
-			return buffered.events, guard, nil
+			return buffered.events, target, nil
 		}
-		if err := guard.inspect(received.Event); err != nil {
+		if err := verifyResumeInit(target, received.Event); err != nil {
 			return nil, nil, err
 		}
 
@@ -320,6 +314,13 @@ func isResumeInit(event *claude.Event) bool {
 	return event != nil &&
 		event.Type == "system" &&
 		event.Subtype == "init"
+}
+
+func verifyResumeInit(target *resumeTarget, event *claude.Event) error {
+	if target == nil || !isResumeInit(event) {
+		return nil
+	}
+	return target.verifyInit(event)
 }
 
 func (t *resumeTarget) verifyInit(event *claude.Event) error {
@@ -342,27 +343,4 @@ func (t *resumeTarget) verifyInit(event *claude.Event) error {
 		)
 	}
 	return nil
-}
-
-func (g *resumeIdentityGuard) inspect(event *claude.Event) error {
-	if g == nil || !isResumeInit(event) {
-		return nil
-	}
-	if err := g.target.verifyInit(event); err != nil {
-		return err
-	}
-	if g.initSeen {
-		return resumeDuplicateInit()
-	}
-	g.initSeen = true
-	return nil
-}
-
-func resumeDuplicateInit() error {
-	return adapterError(
-		agent.ErrorNativeRejected,
-		ErrorReasonResumeInitDuplicate,
-		"Claude resume emitted init identity more than once",
-		nil,
-	)
 }

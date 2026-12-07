@@ -79,7 +79,10 @@ func TestAntigravityAdmissionStrictReplayWithSyntheticPeers(t *testing.T) {
 				const marker = "REPLAY_0123456789abcdef0123456789abcdef"
 				receiptBytes, err := json.Marshal(acpObject{"request": acpObject{
 					"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": acpObject{"name": "replay_token", "arguments": acpObject{}},
-				}, "marker": marker, "transport": transport})
+				}, "marker": marker, "transport": transport, "evidence": acpObject{
+					"protocolVersion": "2026-07-28", "transport": transport, "firstMethod": "server/discover",
+					"firstProtocolVersion": "2026-07-28", "callProtocolVersion": "2026-07-28", "marker": marker,
+				}})
 				require.NoError(t, err)
 				receipt := string(receiptBytes)
 				main.prompt(inputs[0], "Token: "+marker, func() {

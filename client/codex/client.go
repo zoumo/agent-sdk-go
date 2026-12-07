@@ -75,7 +75,9 @@ type Client struct {
 }
 
 // NewStdio starts the explicitly selected executable, completes initialize then
-// writes initialized before returning. The context bounds construction only.
+// writes initialized before returning. SDK-owned app-server invocations enable
+// mcp_2026_07_28 unless the caller already selected the feature. The context
+// bounds construction only.
 func NewStdio(ctx context.Context, options StdioOptions) (*Client, error) {
 	if ctx == nil {
 		return nil, errors.New("codex: nil context")
@@ -86,6 +88,7 @@ func NewStdio(ctx context.Context, options StdioOptions) (*Client, error) {
 	if options.Executable == "" {
 		return nil, errors.New("codex: executable is required")
 	}
+	options.Args = withModernMCPArgs(options.Args)
 	limits, err := options.Limits.normalized()
 	if err != nil {
 		return nil, err

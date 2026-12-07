@@ -348,13 +348,13 @@ func (p *Core) openNativeSession(
 	}
 	var (
 		buffered []claude.Received
-		guard    *resumeIdentityGuard
+		target   *resumeTarget
 	)
 	if resume != nil {
 		initContext, cancelInit := waitForInitContext(ctx, p.config.InitializeTimeout)
 		err = native.ProbeIdentity(initContext)
 		if err == nil {
-			buffered, guard, err = waitForResumeIdentity(initContext, native, resume.target)
+			buffered, target, err = waitForResumeIdentity(initContext, native, resume.target)
 		} else {
 			code, reason := agent.ErrorUnavailable, ErrorReasonResumeIdentityWaitFailed
 			if errors.Is(err, claude.ErrProtocol) {
@@ -388,7 +388,7 @@ func (p *Core) openNativeSession(
 		identity,
 		options.Tools,
 		buffered,
-		guard,
+		target,
 		history,
 	)
 	if err != nil {

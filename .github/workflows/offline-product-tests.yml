@@ -39,7 +39,7 @@ jobs:
   test:
     name: Offline tests
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ inputs.mode == 'race' && 20 || 30 }}
+    timeout-minutes: 30
     env:
       AGENT_SDK_TEST_MODE: ${{ inputs.mode }}
       CI_TEST_PRODUCT: ${{ inputs.product }}

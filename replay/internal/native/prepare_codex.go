@@ -110,6 +110,9 @@ func codexNativeArgs(profile string, params tool.Object) []string {
 
 func codexCaseArgs(profile string, params tool.Object) []string {
 	args := []string{"-c", "features.default_mode_request_user_input=true"}
+	if profile == "mcp-stdio" || profile == "mcp-streamable-http" {
+		args = append(args, "--enable", "mcp_2026_07_28")
+	}
 	if profile == "children" || profile == "background-children" || params["selfSeed"] == true || params["historyTarget"] == "child-messages" || params["topology"] != nil || params["approvalThread"] == "child" {
 		args = append(args, "-c", "agents.enabled=true", "-c", "features.multi_agent=true")
 	}

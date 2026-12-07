@@ -655,7 +655,7 @@ func TestProviderResumeRejectsPostIdentityTranscriptReplacement(t *testing.T) {
 }
 
 func TestProviderResumeLateEvidenceTerminatesReturnedSession(t *testing.T) {
-	for _, name := range []string{"wrong session", "wrong cwd", "replay init", "duplicate init", "wrong main message"} {
+	for _, name := range []string{"wrong session", "wrong cwd", "replay init", "wrong main message"} {
 		t.Run(name, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			defer cancel()
@@ -670,8 +670,6 @@ func TestProviderResumeLateEvidenceTerminatesReturnedSession(t *testing.T) {
 				frames = []string{resumeInitFrame(t, claudeResumePeerSessionID, t.TempDir())}
 			case "replay init":
 				frames = []string{resumeFrame(t, map[string]any{"type": "system", "subtype": "init", "session_id": claudeResumePeerSessionID, "cwd": cwd, "isReplay": true})}
-			case "duplicate init":
-				frames = []string{frame, frame}
 			case "wrong main message":
 				frames = []string{resumeFrame(t, map[string]any{"type": "system", "subtype": "session_state_changed", "session_id": "22222222-2222-4222-8222-222222222222", "state": "idle"})}
 			}
@@ -690,7 +688,7 @@ func TestProviderResumeLateEvidenceTerminatesReturnedSession(t *testing.T) {
 	}
 }
 
-func TestProviderResumeStatusIdentityAllowsOneMatchingLateInit(t *testing.T) {
+func TestProviderResumeAcceptsRepeatedMatchingInitAndFollowUpInput(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	cwd := t.TempDir()
@@ -702,13 +700,26 @@ func TestProviderResumeStatusIdentityAllowsOneMatchingLateInit(t *testing.T) {
 		claudeResumePeerSessionID,
 		cwd,
 	)
+	initFrame := func(commands ...string) string {
+		return resumeFrame(t, map[string]any{
+			"type":                "system",
+			"subtype":             "init",
+			"session_id":          claudeResumePeerSessionID,
+			"cwd":                 cwd,
+			"claude_code_version": "2.1.293",
+			"slash_commands":      commands,
+		})
+	}
 	peer := newClaudeResumePeer(t, claudeResumePeerScenario{
 		CWD:            cwd,
 		TranscriptPath: transcript,
-		AfterStatus: []string{
-			resumeInitFrame(t, claudeResumePeerSessionID, cwd),
+		Frames: []string{
+			initFrame("initial"),
 		},
-		AfterStatusDelays: []int{100},
+		AfterStatus: []string{
+			initFrame("initial", "late"),
+		},
+		AfterStatusDelays: []int{250},
 	})
 	provider := newResumeProvider(
 		t,
@@ -724,20 +735,38 @@ func TestProviderResumeStatusIdentityAllowsOneMatchingLateInit(t *testing.T) {
 	})
 	require.NoError(t, err)
 	closeSessionOnCleanup(t, session)
-	requireSessionAlive(t, session, 250*time.Millisecond)
+	assert.Equal(t, claudeResumePeerSessionID, session.ID())
+
+	stream, err := session.Events()
+	require.NoError(t, err)
+	requireStartupForwardingGap(t, ctx, stream)
+	initial := nextEvent(t, ctx, stream)
+	assert.Equal(t, agent.EventSessionCommandsUpdate, initial.Type())
+	assert.Equal(t, agent.AvailableCommandsUpdatePayload{
+		AvailableCommands: []agent.AvailableCommand{{Name: "initial"}},
+	}, initial.Payload)
+	late := nextEvent(t, ctx, stream)
+	assert.Equal(t, agent.EventSessionCommandsUpdate, late.Type())
+	assert.Equal(t, agent.AvailableCommandsUpdatePayload{
+		AvailableCommands: []agent.AvailableCommand{{Name: "initial"}, {Name: "late"}},
+	}, late.Payload)
+
 	require.Eventually(t, func() bool {
 		return agentclaude.InjectSupportedForTest(session)
 	}, 3*time.Second, time.Millisecond)
 
-	receipt, err := session.(agent.Injector).Inject(ctx, claudeTextInput("resumed context"))
+	receipt, err := session.StartOrSteer(ctx, claudeTextInput("resumed context"))
 	require.NoError(t, err)
-	assert.Equal(t, agent.Acceptance{Sent: new(true)}, receipt.Acceptance)
+	require.NotEmpty(t, receipt.Submission)
+	requireSessionAlive(t, session, 250*time.Millisecond)
+	require.NoError(t, session.Err())
 
 	require.NoError(t, session.Close(ctx))
 	observation := readOpenPeerObservation(t, peer.Observation)
 	require.Len(t, observation.UserFrames, 1)
 	assert.JSONEq(t,
-		`{"type":"user","message":{"role":"user","content":"resumed context"},"session_id":"","parent_tool_use_id":null,"shouldQuery":false}`,
+		`{"type":"user","message":{"role":"user","content":"resumed context"},"session_id":"","parent_tool_use_id":null,"priority":"next","shouldQuery":true,"uuid":`+
+			jsonString(t, receipt.Submission)+`}`,
 		string(observation.UserFrames[0]),
 	)
 }

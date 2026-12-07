@@ -41,6 +41,8 @@ func TestCodexCaseNativeTools(t *testing.T) {
 			nil,
 		},
 		{"legacy child", "children", tool.Object{}, []string{"features.multi_agent=true"}, []string{"multi_agent_v2"}},
+		{"mcp stdio", "mcp-stdio", tool.Object{}, []string{"--enable\nmcp_2026_07_28"}, nil},
+		{"mcp http", "mcp-streamable-http", tool.Object{}, []string{"--enable\nmcp_2026_07_28"}, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			args := strings.Join(codexNativeArgs(tc.profile, tc.params), "\n")

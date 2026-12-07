@@ -1,0 +1,19 @@
+internal/testsupport/mcpe2e/version.go
+  s_55d55db84d99e3::t_90456756df6bb9 19-22,24-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4a389555021710cadb528b8b430be641572aff8a",
+  "prompts": {},
+  "sessions": {
+    "s_55d55db84d99e3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24ecf-6215-7bd3-ac96-602a9a1a86cf",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

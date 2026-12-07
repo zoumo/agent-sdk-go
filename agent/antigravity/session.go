@@ -26,13 +26,22 @@ type session struct {
 	writing      *pendingPrompt
 	interrupting bool
 	workID       string
-	prompts      map[string]bool
+	prompts      map[string]*promptState
 	interactions map[agent.InteractionRef]*interaction
 
 	// Only the observation goroutine projects message and tool identity.
 	messageKind string
 	messageID   string
+	// agy emits a zero context while initializing a prompt. Zero becomes a real
+	// observation only after this attachment has seen a positive reading.
+	contextSeen bool
 	tools       map[string]toolIdentity
+}
+
+type promptState struct {
+	sent        bool
+	overlapped  bool
+	interrupted bool
 }
 
 type pendingPrompt struct {
@@ -49,7 +58,7 @@ var (
 func newSession(core *Core, client *native.Client, id string, caps agent.Capabilities) *session {
 	s := &session{
 		client: client, envelope: eventenvelope.Envelope{SessionID: id}, caps: caps,
-		ledger: interactionledger.New("antigravity-"), prompts: make(map[string]bool),
+		ledger: interactionledger.New("antigravity-"), prompts: make(map[string]*promptState),
 		interactions: make(map[agent.InteractionRef]*interaction), tools: make(map[string]toolIdentity),
 	}
 	var closeErr error
@@ -121,7 +130,7 @@ func (s *session) StartOrSteer(ctx context.Context, input agent.Input) (agent.In
 		return notApplied, nil
 	}
 	s.writing = pending
-	s.prompts[pending.id] = false
+	s.prompts[pending.id] = &promptState{}
 	s.mu.Unlock()
 
 	// The native client transfers admitted prompts to its lifetime. The call
@@ -166,9 +175,9 @@ func (s *session) prompt(ctx context.Context, pending *pendingPrompt, blocks []n
 		OnSent: func() {
 			s.mu.Lock()
 			s.writing = nil
-			if _, outstanding := s.prompts[pending.id]; outstanding {
-				s.prompts[pending.id] = true
-				if s.workID == "" {
+			if prompt, outstanding := s.prompts[pending.id]; outstanding {
+				s.markPromptSentLocked(pending.id)
+				if prompt.sent && s.workID == "" {
 					s.workID = pending.id
 				}
 			}
@@ -186,6 +195,20 @@ func (s *session) prompt(ctx context.Context, pending *pendingPrompt, blocks []n
 		pending.written <- operationError("prompt", false, err)
 	}
 	s.mu.Unlock()
+}
+
+func (s *session) markPromptSentLocked(id string) {
+	prompt := s.prompts[id]
+	if prompt == nil {
+		return
+	}
+	prompt.sent = true
+	for otherID, other := range s.prompts {
+		if otherID != id && other.sent {
+			prompt.overlapped = true
+			other.overlapped = true
+		}
+	}
 }
 
 func promptContent(input agent.Input) ([]native.ContentBlock, error) {
@@ -247,6 +270,11 @@ func (s *session) Interrupt(ctx context.Context, _ agent.InterruptOptions) (agen
 		}
 	}
 	s.interrupting = true
+	for _, prompt := range s.prompts {
+		if prompt.sent {
+			prompt.interrupted = true
+		}
+	}
 	eventErr := s.expireInteractionsLocked("work_interrupted")
 	s.mu.Unlock()
 

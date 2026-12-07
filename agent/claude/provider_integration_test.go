@@ -193,6 +193,7 @@ func newTestClaudeProviderWithStreamHook(
 	peers ...*mocktest.Session,
 ) *agentclaude.Core {
 	t.Helper()
+	config.DisableContextSampling = true
 	var mu sync.Mutex
 	next := 0
 	provider := agentclaude.NewWithStream(config, func(ctx context.Context, options claude.SessionOptions) (agentclaude.TestStreamOpen, error) {

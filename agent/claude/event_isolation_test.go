@@ -12,7 +12,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/client/claude"
 )
 
-func TestChildModelDoesNotChangeMainUsage(t *testing.T) {
+func TestChildFramesDoNotSettleMainUsage(t *testing.T) {
 	for _, childFrame := range []struct {
 		name string
 		raw  string
@@ -27,11 +27,12 @@ func TestChildModelDoesNotChangeMainUsage(t *testing.T) {
 		},
 	} {
 		t.Run(childFrame.name, func(t *testing.T) {
-			s := &session{id: "main"}
+			s := &session{id: "main", foreground: foregroundUsage{pending: []string{"foreground"}}}
 			frames := []string{
 				`{"type":"stream_event","session_id":"main","parent_tool_use_id":null,"event":{"type":"message_start","message":{"id":"main-response","model":"main-model"}}}`,
 				childFrame.raw,
-				`{"type":"result","subtype":"success","session_id":"main","is_error":false,"modelUsage":{"main-model":{"inputTokens":1000,"outputTokens":100,"contextWindow":200000,"costUSD":1},"child-model":{"inputTokens":10,"outputTokens":5,"contextWindow":1000000,"costUSD":0.01}}}`,
+				`{"type":"result","subtype":"success","session_id":"main","agent_id":"child","parent_tool_use_id":"child-tool","total_cost_usd":20}`,
+				`{"type":"result","subtype":"success","session_id":"main","total_cost_usd":1.01,"usage":{"input_tokens":1000,"output_tokens":100,"cache_read_input_tokens":0,"cache_creation_input_tokens":0},"modelUsage":{"main-model":{"inputTokens":1000,"outputTokens":100,"cacheReadInputTokens":0,"cacheCreationInputTokens":0},"child-model":{"inputTokens":10,"outputTokens":5,"cacheReadInputTokens":0,"cacheCreationInputTokens":0}}}`,
 			}
 			var usages []agent.UsageUpdatePayload
 			for _, raw := range frames {
@@ -49,9 +50,13 @@ func TestChildModelDoesNotChangeMainUsage(t *testing.T) {
 			}
 			require.Len(t, usages, 1)
 			assert.Equal(t, agent.UsageUpdatePayload{
-				Used: 1100,
-				Size: 200000,
-				Cost: &agent.UsageCost{Amount: json.Number("1"), Currency: "USD"},
+				Turn: &agent.TurnUsagePayload{TurnID: "foreground", TotalTokens: 1100, Coverage: agent.UsageCoverageMain},
+				Totals: &agent.TotalsPayload{
+					Scope:       agent.UsageScopeAttachment,
+					Coverage:    agent.UsageCoverageNative,
+					TotalTokens: new(int64(1115)),
+					Cost:        &agent.UsageCost{Amount: json.Number("1.01"), Currency: "USD"},
+				},
 			}, usages[0])
 		})
 	}

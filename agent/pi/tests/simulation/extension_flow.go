@@ -32,7 +32,7 @@ func RunExtensionFlow(ctx context.Context, options ExtensionFlow, output io.Writ
 	}
 	piCore := agentpi.New(agentpi.Config{
 		CLIPath: options.Command, Args: options.Args, Env: options.Env, Provider: "controlled",
-		EnableInject: injecting,
+		EnableInject: injecting, DisableContextSampling: true,
 	})
 	var core agent.Core = piCore
 	if _, err := core.Start(ctx); err != nil {

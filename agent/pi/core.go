@@ -64,6 +64,9 @@ type Config struct {
 	// Provider qualifies the initial model when one is supplied and is required
 	// for runtime model changes.
 	Provider string
+	// DisableContextSampling keeps strict Replay fixtures on their recorded
+	// request sequence when proactive context sampling is enabled.
+	DisableContextSampling bool
 	// EnableInject exposes agent.Injector on sessions that load and verify
 	// the private Pi SDK session extension.
 	EnableInject   bool
@@ -254,6 +257,7 @@ func (p *Core) attach(ctx context.Context, options agent.OpenOptions, piOptions 
 		if history != nil {
 			s.stream.EnableReplay(*history, historyreader.Events(s.ID(), s.readHistory))
 		}
+		s.startUsageSampling(ctx)
 		return s, nil
 	})
 	if err != nil {

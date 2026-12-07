@@ -32,6 +32,7 @@ type session struct {
 	closed         bool
 	submission     submissionState
 	state          agent.SessionState
+	usage          *usageSampler
 	// Only the single native event reader accesses messageID and messageCount.
 	messageID    string
 	messageCount uint64
@@ -51,7 +52,12 @@ func newSession(core *Core, native *pi.Session, tools agent.EffectiveTools, exte
 		s.interactions = make(map[agent.InteractionRef]*piInteraction)
 	}
 	s.stream = eventstream.New(eventstream.Hooks{
-		BeginClose:         func(eventstream.End) { s.mu.Lock(); s.closed = true; s.mu.Unlock() },
+		BeginClose: func(eventstream.End) {
+			s.closeUsageSampling()
+			s.mu.Lock()
+			s.closed = true
+			s.mu.Unlock()
+		},
 		CloseEvents:        s.closeInteractionEvents,
 		CloseNative:        func() error { return operationError("close", errors.Join(native.Close(), extension.remove())) },
 		Release:            func() { core.release(s.ID()); core.leases.SessionClosed(s) },
@@ -96,6 +102,7 @@ func (s *session) Err() error                           { return s.stream.Err() 
 func (s *session) Close(ctx context.Context) error {
 	ctx, observation := s.core.telemetry.Begin(ctx, telemetry.Close)
 	reused, err := s.stream.Close(ctx)
+	s.waitUsageSampling()
 	observation.EndLifecycle(reused, err)
 	return err
 }
@@ -118,6 +125,7 @@ func (s *session) observe() {
 			s.stream.ObservationEnded(operationError("event_delivery", err))
 			return
 		}
+		s.afterNativeEvent(event.Type)
 	}
 }
 
@@ -201,6 +209,7 @@ func (s *session) SetConfig(ctx context.Context, change agent.ConfigChange) (age
 		err = checkThinkingLevel(ctx, s.native, change.Value)
 		return receipt, operationError("set_config", err)
 	}
+	s.invalidateUsageContext()
 	return receipt, nil
 }
 

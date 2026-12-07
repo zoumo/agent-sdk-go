@@ -2,6 +2,8 @@
 
 ## 2026-12-07
 
+* [统一实时事件](modules/agent/events.md#用量更新)将 `session.usage_update` 切换为 `context`、`turn`、`totals` 三块合同。缺省、显式零和未知分开表达，`turn` 与 `totals` 均为绝对观测。
+
 * [Claude 统一适配器](modules/claude/design.md#身份确认)允许恢复后重复出现匹配的 `system/init`，每次刷新观察元数据；回放或身份冲突仍终止 Session。
 
 * [Pi Session 扩展](modules/pi/native-protocol.md#扩展加载)按 SemVer 检查 1.6.0 下限。[ADR 0007](adr/0007-sdk-replay-package-ownership.md#driver-与共享扩展)区分当前扩展与录制时的冻结输入。

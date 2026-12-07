@@ -72,7 +72,7 @@ func (s *session) registerInteraction(entry *interaction, request agent.Interact
 	if s.workID == "" && s.writing != nil && s.writing.write.Started() {
 		// A request can arrive before the transport wakes the prompt writer.
 		s.workID = s.writing.id
-		s.prompts[s.writing.id] = true
+		s.markPromptSentLocked(s.writing.id)
 	}
 	if s.workID == "" {
 		entry.cancel()

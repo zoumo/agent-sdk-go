@@ -422,8 +422,26 @@ func (v *ResultEvent) UnmarshalJSON(data []byte) error {
 	}
 	type wire ResultEvent
 	var next wire
-	if err := unmarshalExact(data, &next); err != nil {
+	if err := unmarshalExact(data, &next, "modelUsage", "total_cost_usd"); err != nil {
 		return err
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(data, &fields); err != nil {
+		return err
+	}
+	var amount *float64
+	if json.Unmarshal(fields["total_cost_usd"], &amount) == nil {
+		next.TotalCostUSD = amount
+	}
+	var models map[string]json.RawMessage
+	if json.Unmarshal(fields["modelUsage"], &models) == nil && models != nil {
+		next.ModelUsage = make(map[string]ModelUsage, len(models))
+		for name, raw := range models {
+			var usage ModelUsage
+			if json.Unmarshal(raw, &usage) == nil {
+				next.ModelUsage[name] = usage
+			}
+		}
 	}
 	next.Raw = bytes.Clone(data)
 	*v = ResultEvent(next)

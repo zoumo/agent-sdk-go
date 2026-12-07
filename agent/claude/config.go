@@ -27,13 +27,16 @@ type Config struct {
 	MeterProvider  metric.MeterProvider
 	// ConfigDir is the explicit absolute Claude local-storage root used by
 	// Resume preflight and postcheck. It is not inferred from HOME or Cwd.
-	ConfigDir         string
-	Initialize        *claudetypes.InitializeOptions
-	ChildDetailPolicy claude.ChildDetailPolicy
-	Subagents         claude.SubagentOptions
-	InitializeTimeout time.Duration
-	ShutdownTimeout   time.Duration
-	Limits            claude.Limits
+	ConfigDir string
+	// DisableContextSampling keeps strict Replay fixtures on their recorded
+	// request sequence when proactive context sampling is enabled.
+	DisableContextSampling bool
+	Initialize             *claudetypes.InitializeOptions
+	ChildDetailPolicy      claude.ChildDetailPolicy
+	Subagents              claude.SubagentOptions
+	InitializeTimeout      time.Duration
+	ShutdownTimeout        time.Duration
+	Limits                 claude.Limits
 }
 
 func cloneConfig(config Config) Config {

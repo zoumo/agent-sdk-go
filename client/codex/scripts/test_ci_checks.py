@@ -392,7 +392,7 @@ class OfflineScheduling(unittest.TestCase):
         tests = self.go_tests(commands)
 
         for path, identity in (
-            ("./agent/claude", "TestChildModelDoesNotChangeMainUsage"),
+            ("./agent/claude", "TestChildFramesDoNotSettleMainUsage"),
             ("./agent/codex", "TestInteractionSettlementWaitsForAdmittedAnswer"),
             ("./client/claude", "TestTraceContextValidate"),
             ("./client/codex", "TestLineFrameReadContract"),

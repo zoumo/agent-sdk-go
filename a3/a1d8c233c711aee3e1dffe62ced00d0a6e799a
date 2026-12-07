@@ -1,0 +1,22 @@
+.github/workflows/offline-product-tests.yml
+  s_f42751900ab6f8::t_a82c917dbd48c1 42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a3a1d8c233c711aee3e1dffe62ced00d0a6e799a",
+  "prompts": {},
+  "sessions": {
+    "s_f42751900ab6f8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24e6a-81ff-7722-8d33-021c98453c2e",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_a82c917dbd48c1": 17
+  }
+}

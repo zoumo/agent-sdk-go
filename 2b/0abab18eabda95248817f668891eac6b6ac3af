@@ -1,0 +1,23 @@
+agent/tests/session_config_test.go
+  s_d4c4776784111a::t_94613da2c246f4 409-411
+internal/claudestorage/config.go
+  s_d4c4776784111a::t_096afc4f63db8c 12,14,30,34,37
+tests/simulation/driver/claude_core_stop.go
+  s_d4c4776784111a::t_c3a6bd5f1158f6 35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2b0abab18eabda95248817f668891eac6b6ac3af",
+  "prompts": {},
+  "sessions": {
+    "s_d4c4776784111a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a256cb-b972-7ee2-b256-24d1890b9268",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

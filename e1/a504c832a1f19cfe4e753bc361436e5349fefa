@@ -1,0 +1,27 @@
+agent/codex/resume_test.go
+  s_e53bc4d08f037f::t_8c9bda0a26da5a 14,84-176
+client/codex/errors.go
+  s_e53bc4d08f037f::t_76c1cd192145b8 81-89
+client/codex/session.go
+  s_e53bc4d08f037f::t_517bfed38c3ff0 80,92,252-257,263-266,273
+client/codex/session_ownership.go
+  s_e53bc4d08f037f::t_6781c425d98e06 135-142,173-178,180,185,187,190,193,195-196,199,235,239-240,257,261,274,286-290,303,306-307
+client/codex/session_resume_cleanup_test.go
+  s_e53bc4d08f037f::t_d7a63835e2cc94 11,83-84,95-209
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e1a504c832a1f19cfe4e753bc361436e5349fefa",
+  "prompts": {},
+  "sessions": {
+    "s_e53bc4d08f037f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a255fd-f504-71c0-b956-53514b3852a1",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

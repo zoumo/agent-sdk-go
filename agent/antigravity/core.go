@@ -15,10 +15,13 @@ import (
 // ownership of the client to the adapter on success.
 type ClientFactory func(context.Context, native.ProcessOptions) (*native.Client, error)
 
-// Config holds provider-specific startup settings. Cwd, environment, and
-// permission flags are set by each Open or Resume instead.
+// Config holds provider-specific startup settings for ACP processes.
 type Config struct {
 	Command string
+	// Env overlays the inherited environment. Operation ProcessEnv overrides Env.
+	Env []string
+	// ReplaceEnv uses only Env and the operation overlay as the child environment.
+	ReplaceEnv bool
 	// AuthMethod optionally selects an advertised ACP authentication method.
 	// Credentials are supplied by the native process environment or configuration.
 	AuthMethod       string
@@ -38,6 +41,7 @@ var _ agent.Core = (*Core)(nil)
 
 // New creates a Core. Start freezes capabilities without launching the CLI.
 func New(config Config) *Core {
+	config.Env = slices.Clone(config.Env)
 	if config.ClientFactory == nil {
 		config.ClientFactory = native.Start
 	}
@@ -137,6 +141,8 @@ func (c *Core) open(ctx context.Context, opts agent.OpenOptions, resumeID *strin
 
 func (c *Core) startClient(ctx context.Context, opts native.ProcessOptions) (*native.Client, error) {
 	opts.Command = c.config.Command
+	opts.Env = slices.Concat(c.config.Env, opts.Env)
+	opts.ReplaceEnv = c.config.ReplaceEnv
 	opts.GeminiDir = c.config.GeminiDir
 	opts.DisableTelemetry = c.config.DisableTelemetry
 	client, err := c.config.ClientFactory(ctx, opts)

@@ -14,13 +14,15 @@ import (
 
 const shutdownGrace = 2 * time.Second
 
-// ProcessOptions configures one agy acp subprocess. Env overlays a snapshot of
-// the current process environment. Stderr is discarded when unset.
+// ProcessOptions configures one agy acp subprocess. Stderr is discarded when unset.
 type ProcessOptions struct {
 	ConnectionOptions
-	Command                    string
-	Cwd                        string
-	Env                        []string
+	Command string
+	Cwd     string
+	// Env contains KEY=value entries that overlay the inherited environment.
+	Env []string
+	// ReplaceEnv uses only Env as the child environment, even when Env is nil.
+	ReplaceEnv                 bool
 	Sandbox                    bool
 	DangerouslySkipPermissions bool
 	AddDirs                    []string
@@ -144,7 +146,11 @@ func (o ProcessOptions) command(ctx context.Context) (*exec.Cmd, error) {
 	}
 	cmd := exec.CommandContext(context.WithoutCancel(ctx), command, args...)
 	cmd.Dir = o.Cwd
-	cmd.Env = append(cmd.Environ(), o.Env...)
+	if o.ReplaceEnv {
+		cmd.Env = append([]string{}, o.Env...)
+	} else {
+		cmd.Env = append(cmd.Environ(), o.Env...)
+	}
 	if o.Stderr != nil {
 		cmd.Stderr = o.Stderr
 	}

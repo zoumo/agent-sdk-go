@@ -1,0 +1,80 @@
+agent/claude/resume_integration_test.go
+  s_46857abc77404f::t_6431bfe65ea37d 135
+  s_46857abc77404f::t_e0cb6fc64d3b47 104,264-266,269,275,305-319,389-394
+  s_46857abc77404f::t_994d654e051380 25,27,31-32,35,42,58-60,62-65,69,71,74,78-83,85-91,103,111,132-134,136-146,157,946-948,967-968
+  s_ae8ecb939363ed::t_d1ce9572594ce4 969-970
+internal/claudestorage/config.go
+  s_46857abc77404f::t_16c9ddc7b9b515 12
+client/claude/session_metadata.go
+  s_46857abc77404f::t_994d654e051380 135
+  s_46857abc77404f::t_ff1847ae199414 66-68,133,136-137,146-148,153,155-157,214,291,300,305,328,337,340-345
+client/claude/query_access.go
+  s_46857abc77404f::t_ff1847ae199414 62-64
+agent/claude/context_sampling_integration_test.go
+  s_46857abc77404f::t_c8f058679afd1e 143
+harness/modules/agent/session-options.md
+  s_46857abc77404f::t_e0cb6fc64d3b47 64
+harness/modules/claude/design.md
+  s_46857abc77404f::t_e0cb6fc64d3b47 30,32,36-37,56
+agent/claude/environment_test.go
+  s_46857abc77404f::t_e0cb6fc64d3b47 179
+agent/claude/provider_internal_test.go
+  s_46857abc77404f::t_c8f058679afd1e 23-24
+agent/claude/telemetry_test.go
+  s_46857abc77404f::t_c8f058679afd1e 41
+agent/claude/resume_system_prompt_test.go
+  s_46857abc77404f::t_c8f058679afd1e 44
+agent/claude/provider_session_config_test.go
+  s_46857abc77404f::t_c8f058679afd1e 581
+  s_46857abc77404f::t_b68a02cd63cdcc 580
+agent/claude/tests/e2e/resume_identity_test.go
+  s_46857abc77404f::t_c8f058679afd1e 38
+agent/claude/doc.go
+  s_46857abc77404f::t_16c9ddc7b9b515 14-16
+client/claude/tests/independent_history_test.go
+  s_46857abc77404f::t_fb05b04aac68fd 639-665
+client/claude/tests/simulation/admission_resume.go
+  s_46857abc77404f::t_c8f058679afd1e 66
+agent/claude/core.go
+  s_46857abc77404f::t_16c9ddc7b9b515 217,293
+agent/claude/dynamic_tools_integration_test.go
+  s_46857abc77404f::t_c8f058679afd1e 39,41,46
+agent/claude/provider_mcp_integration_test.go
+  s_46857abc77404f::t_c8f058679afd1e 146
+  s_46857abc77404f::t_537b60b3646e59 145
+agent/claude/title_test.go
+  s_46857abc77404f::t_c8f058679afd1e 27
+client/claude/session_query.go
+  s_46857abc77404f::t_6431bfe65ea37d 274-275
+  s_46857abc77404f::t_ff1847ae199414 287-290,293-294,306-309
+  s_ae8ecb939363ed::t_5149bdfa8d4467 310
+agent/claude/history.go
+  s_46857abc77404f::t_16c9ddc7b9b515 38-39
+agent/claude/resume.go
+  s_46857abc77404f::t_16c9ddc7b9b515 33-41,87-90,97-107,109,115,117,125,132,143,174-179,182-183
+  s_46857abc77404f::t_d80937393c0f17 184
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6180df656d6c4364e84a2bda62f0dec7b1a80b8b",
+  "prompts": {},
+  "sessions": {
+    "s_46857abc77404f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a256f7-60df-79d2-8a8e-f2e8e3b6e740",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_ae8ecb939363ed": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a256cf-94e8-7291-b6ba-0201072ecd63",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+agent/codex/history_timing_test.go
+  s_cce47ce163ba89::t_ebb8ce76a56b7f 1-39,41-45,48-60,64-77,80-93,98-113,115-116,118-124,128-148,151-174,176-177
+  s_cce47ce163ba89::t_32e6ed5254ac8d 46,94-97
+  s_cce47ce163ba89::t_e8774c316017f1 114,117,125-127
+  s_cce47ce163ba89::t_6f6204b8c5371d 40,47,61-63,78-79,149-150,175
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ba5762af0c773927fe4d6eff4bf03df9a16f9699",
+  "prompts": {},
+  "sessions": {
+    "s_cce47ce163ba89": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a256bc-0066-77b3-bc5e-29943e55eb82",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

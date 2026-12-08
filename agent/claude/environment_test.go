@@ -18,6 +18,7 @@ import (
 	agentclaude "github.com/zoumo/agent-sdk-go/agent/claude"
 	"github.com/zoumo/agent-sdk-go/client/claude"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/mocktest"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func TestEnvironmentProcessEnvComposesWithoutMutatingCaller(t *testing.T) {
@@ -164,7 +165,9 @@ func TestEnvironmentResumeVersionAndLaunchShareEffectiveEnvironment(t *testing.T
 			}
 			require.NotEmpty(t, selector)
 			t.Setenv("AGENT_ENV_AMBIENT", "ambient")
-			overlay := map[string]string{claudeResumePeerEnv: selector, "CLAUDE_CONFIG_DIR": configDir, "AGENT_ENV_TOKEN": "session", "EMPTY": "", "GORACE": "atexit_sleep_ms=0"}
+			overlay := map[string]string{claudeResumePeerEnv: selector, "CLAUDE_CONFIG_DIR": t.TempDir(), "AGENT_ENV_TOKEN": "operation", "EMPTY": "operation", "GORACE": "atexit_sleep_ms=0"}
+			source := filepath.Join(t.TempDir(), "environment")
+			require.NoError(t, os.WriteFile(source, []byte("CLAUDE_CONFIG_DIR='"+configDir+"'\nAGENT_ENV_TOKEN='session'\nEMPTY=''\n"), 0o600))
 			var base []string
 			want := map[string]string{"CLAUDE_CONFIG_DIR": configDir, "AGENT_ENV_TOKEN": "session", "EMPTY": "", "CLAUDE_CODE_SDK_READS_SESSION_STATE": "1"}
 			switch baseKind {
@@ -176,7 +179,13 @@ func TestEnvironmentResumeVersionAndLaunchShareEffectiveEnvironment(t *testing.T
 				base = []string{"AGENT_ENV_TOKEN=base", "AGENT_ENV_AMBIENT=replacement"}
 				want["AGENT_ENV_AMBIENT"] = "replacement"
 			}
-			provider := newResumeProvider(t, peer.CLIPath, base, "", 3*time.Second)
+			provider := agentclaude.New(agentclaude.Config{
+				CLIPath: peer.CLIPath, Env: base, InitializeTimeout: 3 * time.Second, DisableContextSampling: true,
+				Environment: processenv.Declaration{EnvFrom: []processenv.ImportSource{{FileRef: &processenv.FileRef{Path: source}}}},
+			})
+			_, err := provider.Start(ctx)
+			require.NoError(t, err)
+			t.Cleanup(func() { assert.NoError(t, provider.Stop(context.WithoutCancel(ctx))) })
 			session, err := provider.Resume(ctx, agent.ResumeOptions{SessionID: claudeResumePeerSessionID, OpenOptions: agent.OpenOptions{Cwd: cwd, ProcessEnv: overlay}})
 			require.NoError(t, err)
 			closeSessionOnCleanup(t, session)

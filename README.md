@@ -16,6 +16,41 @@ The native SDKs have separate `client/codex/types` and `client/claude/types` pac
 native SDK for protocol-specific controls and saved history even when your
 application uses `agent` for live sessions. See the [dependency rules](docs/architecture.md).
 
+## Configure an Agent process environment
+
+Set `Environment` on the process options to load literal values or file
+references. The SDK reads local paths before launch. For example, use
+`codex.StdioOptions.Environment` to configure the app-server.
+
+```go
+declaration := processenv.Declaration{
+	EnvFrom: []processenv.ImportSource{
+		{FileRef: &processenv.FileRef{Path: "/etc/agents/defaults.env"}},
+	},
+	Env: []processenv.NamedValue{
+		processenv.Literal("CODEX_HOME", "/srv/agents/codex"),
+		{
+			Name: "OPENAI_API_KEY",
+			ValueFrom: &processenv.ValueSource{
+				FileKeyRef: &processenv.FileKeyRef{Path: "/run/secrets/agent.env", Key: "API_KEY"},
+			},
+		},
+	},
+}
+```
+
+Import `github.com/zoumo/agent-sdk-go/processenv`. Use `claude.Options.Environment`,
+`pi.Options.Environment`, or `antigravity.ProcessOptions.Environment` for the
+other native clients. For unified adapters, set `codex.Config.Stdio.Environment`
+or the Claude, Pi, or Antigravity `Config.Environment` field.
+
+If your application also needs to inspect the environment, call
+`declaration.Resolve(nil)` to inherit and resolve once. Use `Snapshot.LookupEnv`
+for lookups and `Snapshot.Entries` as the complete `Env` for launch. For Pi
+and Antigravity, set `ReplaceEnv` when passing a complete environment. For
+caller-owned streams, use the same snapshot to launch the process and connect.
+See the [process environment contract](harness/modules/client/design.md#process-environment-declarations).
+
 | If you are | Read |
 |---|---|
 | Testing an SDK or Replay change | [Test execution guide](docs/testing.md) |

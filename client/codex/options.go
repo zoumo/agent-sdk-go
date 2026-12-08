@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/zoumo/agent-sdk-go/client/codex/types"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 // Limits are per connection. Zero values select DefaultLimits. Negative values
@@ -91,9 +92,11 @@ type StdioOptions struct {
 	Executable string
 	Args       []string
 	Env        []string
-	Dir        string
-	Initialize types.InitializeParams
-	Limits     Limits
+	// Environment applies declarations over Env or the default inherited environment.
+	Environment processenv.Declaration
+	Dir         string
+	Initialize  types.InitializeParams
+	Limits      Limits
 }
 
 // StreamOptions configures a process-free app-server connection. Args is the

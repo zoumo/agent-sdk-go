@@ -14,6 +14,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentpi "github.com/zoumo/agent-sdk-go/agent/pi"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func TestPiNativeEnvironmentSelectsLaunchAndHistory(t *testing.T) {
@@ -46,6 +47,8 @@ func TestPiNativeEnvironmentSelectsLaunchAndHistory(t *testing.T) {
 	writeHistory(hostHistory, id, "host")
 	writeHistory(hostHistory, onlyHost, "host")
 	file := writeHistory(selectedHistory, id, "selected")
+	source := filepath.Join(t.TempDir(), "environment")
+	require.NoError(t, os.WriteFile(source, []byte("USE_NATIVE_SETTINGS=''\n"), 0o600))
 
 	for _, replace := range []bool{false, true} {
 		t.Run(fmt.Sprintf("replace environment %t", replace), func(t *testing.T) {
@@ -75,13 +78,18 @@ func TestPiNativeEnvironmentSelectsLaunchAndHistory(t *testing.T) {
 			core := agentpi.New(agentpi.Config{
 				CLIPath: exe, Args: []string{"-test.run=^TestPiRPCPeer$", "--"},
 				Env: append(env, "SDK_PI_EXPECT_ENVIRONMENT="+string(wantEnv)), ReplaceEnv: replace, DisableContextSampling: true,
+				Environment: processenv.Declaration{Env: []processenv.NamedValue{{
+					Name: "PI_CODING_AGENT_SESSION_DIR", ValueFrom: &processenv.ValueSource{
+						FileKeyRef: &processenv.FileKeyRef{Path: source, Key: "USE_NATIVE_SETTINGS"},
+					},
+				}}},
 			})
 			ctx := t.Context()
 			_, err = core.Start(ctx)
 			require.NoError(t, err)
 			t.Cleanup(func() { assert.NoError(t, core.Stop(context.Background())) })
 			options := agent.OpenOptions{Cwd: cwd, ProcessEnv: map[string]string{
-				hostKey: selectedHome, "PI_CODING_AGENT_SESSION_DIR": "", "SDK_PI_VALUE": "operation",
+				hostKey: selectedHome, "PI_CODING_AGENT_SESSION_DIR": hostHistory, "SDK_PI_VALUE": "operation",
 			}}
 			historyOptions := agent.MainHistoryOptions{Cwd: cwd, SessionID: id, ProcessEnv: options.ProcessEnv}
 			history, err := core.ReadMainHistory(ctx, historyOptions)

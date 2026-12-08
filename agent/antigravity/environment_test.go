@@ -18,6 +18,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent"
 	adapter "github.com/zoumo/agent-sdk-go/agent/antigravity"
 	native "github.com/zoumo/agent-sdk-go/client/antigravity"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func TestNativeEnvironmentSelectsSessionStore(t *testing.T) {
@@ -43,20 +44,24 @@ exec "$SDK_AGY_TEST_BINARY" -test.run='^TestEnvironmentACPPeer$' -- "$@"
 	baseEnv := []string{"SDK_AGY_TEST_BINARY=" + testBinary, "GORACE=atexit_sleep_ms=0"}
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
+	source := filepath.Join(t.TempDir(), "environment")
+	require.NoError(t, os.WriteFile(source, []byte("HOME='"+homeB+"'\n"), 0o600))
+	declaration := processenv.Declaration{EnvFrom: []processenv.ImportSource{{FileRef: &processenv.FileRef{Path: source}}}}
 
 	t.Run("native discovery", func(t *testing.T) {
 		for _, testCase := range []struct {
-			name       string
-			env        []string
-			replaceEnv bool
-			want       []native.SessionInfo
+			name        string
+			env         []string
+			replaceEnv  bool
+			environment processenv.Declaration
+			want        []native.SessionInfo
 		}{
 			{name: "inherited A", env: baseEnv, want: sessionsA},
-			{name: "isolated B", env: append(slices.Clone(baseEnv), "HOME="+homeB, "SDK_AGY_TEST_ISOLATED=1"), replaceEnv: true, want: sessionsB},
+			{name: "isolated B", env: append(slices.Clone(baseEnv), "SDK_AGY_TEST_ISOLATED=1"), replaceEnv: true, environment: declaration, want: sessionsB},
 		} {
 			t.Run(testCase.name, func(t *testing.T) {
 				client, err := native.Start(ctx, native.ProcessOptions{
-					Command: command, Cwd: root, GeminiDir: root, Env: testCase.env, ReplaceEnv: testCase.replaceEnv,
+					Command: command, Cwd: root, GeminiDir: root, Env: testCase.env, ReplaceEnv: testCase.replaceEnv, Environment: testCase.environment,
 				})
 				require.NoError(t, err)
 				t.Cleanup(func() { assert.NoError(t, client.Close()) })

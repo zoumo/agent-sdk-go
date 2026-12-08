@@ -110,7 +110,10 @@ func (p *Core) OpenWithPermissions(
 	if err != nil {
 		return nil, err
 	}
-	env := effectiveProcessEnvironment(p.config.Env, options.ProcessEnv)
+	env, err := p.effectiveProcessEnvironment(options.ProcessEnv)
+	if err != nil {
+		return nil, err
+	}
 	created, err := p.openLifecycle(ctx, func(ctx context.Context) (*session, error) {
 		if p.newSessionID == nil {
 			return p.openNativeSession(ctx, options, permissions, nativeAttachment{claim: true}, mcpServers, env, nil)
@@ -208,7 +211,10 @@ func (p *Core) resume(
 	if err != nil {
 		return nil, err
 	}
-	env := effectiveProcessEnvironment(p.config.Env, options.ProcessEnv)
+	env, err := p.effectiveProcessEnvironment(options.ProcessEnv)
+	if err != nil {
+		return nil, err
+	}
 	return p.openLifecycle(ctx, func(ctx context.Context) (*session, error) {
 		return p.openNativeSession(
 			ctx,

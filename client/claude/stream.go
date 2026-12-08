@@ -40,6 +40,7 @@ func NativeArgs(options SessionOptions) ([]string, error) {
 // It performs the same startup exchanges as Open without resolving CLIPath,
 // starting a process or changing the host cwd or environment. Call PrepareMCP
 // before launching the peer when using MCP file sources.
+// Pass the peer's effective environment in Env, not an unresolved Environment.
 func OpenStreams(ctx context.Context, options SessionOptions, transport StreamTransport) (*Session, error) {
 	if ctx == nil {
 		return nil, queue.ErrNilContext
@@ -51,6 +52,9 @@ func OpenStreams(ctx context.Context, options SessionOptions, transport StreamTr
 		return nil, fmt.Errorf("%w: prepare MCP file sources before opening streams", ErrInvalidInput)
 	}
 	o := Options(options)
+	if !o.Environment.Empty() {
+		return nil, fmt.Errorf("%w: supply the effective process environment when opening streams", ErrInvalidInput)
+	}
 	if o.Env == nil {
 		// A stream caller supplies the effective native snapshot. Falling back to
 		// the host environment here would make replay depend on ambient state.

@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/zoumo/agent-sdk-go/internal/envdecl"
 )
 
 // Transport identifies how an external MCP server is reached.
@@ -105,10 +107,10 @@ func CloneServers(servers []Server) []Server {
 	for index, server := range servers {
 		cloned[index] = server
 		cloned[index].Args = slices.Clone(server.Args)
-		cloned[index].Env = cloneValues(server.Env)
-		cloned[index].EnvFrom = cloneImports(server.EnvFrom)
-		cloned[index].Headers = cloneValues(server.Headers)
-		cloned[index].HeadersFrom = cloneImports(server.HeadersFrom)
+		cloned[index].Env = envdecl.CloneValues(server.Env)
+		cloned[index].EnvFrom = envdecl.CloneImports(server.EnvFrom)
+		cloned[index].Headers = envdecl.CloneValues(server.Headers)
+		cloned[index].HeadersFrom = envdecl.CloneImports(server.HeadersFrom)
 		cloned[index].EnvHeaders = maps.Clone(server.EnvHeaders)
 	}
 	return cloned
@@ -143,8 +145,8 @@ func validateStdio(index int, server Server) error {
 			return err
 		}
 	}
-	if err := validateValues(index, "env", server.Env, server.EnvFrom); err != nil {
-		return err
+	if err := envdecl.EnvRules().Validate(server.Env, server.EnvFrom); err != nil {
+		return valueError(index, err)
 	}
 	return validateString(index, "cwd", server.Cwd)
 }
@@ -168,8 +170,8 @@ func validateRemote(index int, server Server) error {
 	if err := validateString(index, "url", server.URL); err != nil {
 		return err
 	}
-	if err := validateValues(index, "headers", server.Headers, server.HeadersFrom); err != nil {
-		return err
+	if err := headerRules().Validate(server.Headers, server.HeadersFrom); err != nil {
+		return valueError(index, err)
 	}
 	if err := validateStringMap(index, "env_headers", server.EnvHeaders); err != nil {
 		return err

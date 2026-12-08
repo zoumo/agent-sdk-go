@@ -79,6 +79,9 @@ func Open(ctx context.Context, options SessionOptions) (*Session, error) {
 		return nil, queue.ErrNilContext
 	}
 	o := Options(options)
+	if err := o.resolveEnvironment(); err != nil {
+		return nil, err
+	}
 	if o.Env == nil {
 		o.Env = os.Environ()
 	}

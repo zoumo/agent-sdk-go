@@ -26,12 +26,14 @@ and [Session module design](../harness/modules/client/session.md).
 - Keep `agent` as an optional, adapter-neutral upper-layer contract rather than
   a root client or replacement for native APIs. Adapters (`agent/codex`,
   `agent/claude`, `agent/pi`) may import only their own `client/<provider>`,
-  `agent`, `mcp`, and reviewed SDK-internal mechanics—never another adapter or
+  `agent`, `mcp`, `processenv`, and reviewed SDK-internal mechanics—never another adapter or
   another native client.
 - Share `mcp` (external MCP config, validation, and caller-filesystem resolution)
   across `agent`, `agent/*` (including `agent/pi`), `client/codex`, and
   `client/claude` (including `client/claude/types`). `client/pi` does not import
   `mcp`; Pi external MCP is wired in `agent/pi`.
+- Share `processenv` with native process clients and adapters. Its resolver
+  also supports `mcp` without depending on MCP servers or native clients.
 - Limit OpenTelemetry Go trace/metric APIs to the unified adapters and
   `agent/internal/telemetry` (which owns shared instruments including
   `agent.sdk.event.published` and `agent.unsupported_native_event`). Native
@@ -48,12 +50,14 @@ is the enforced source of truth for exact package import allowlists.
 
 | Layer / package | Role | Allowed non-stdlib production dependencies |
 |---|---|---|
-| `client/{codex,claude,pi}` | Native protocol clients, codecs, transport, lifecycle | Own `types` (Codex/Claude), `client/internal/*`, `internal/queue`; Codex & Claude also use `mcp` and `internal/tracecontext` (no `agent`, no cross-provider imports) |
+| `client/{codex,claude,pi,antigravity}` | Native protocol clients, codecs, transport, lifecycle | Own `types` (Codex/Claude), `client/internal/*`, `internal/queue`, `processenv`; Codex and Claude also use `mcp` and `internal/tracecontext` (no `agent`, no cross-provider imports) |
 | `client/{codex,claude}/types` | Native wire types and strict codecs | `client/internal/strictjson`; Claude `types` also uses `mcp` |
-| `mcp`, `client/internal/strictjson` | Shared MCP config/validation; strict JSON validation | None (standard library only) |
+| `mcp` | Shared MCP configuration and validation | `processenv`, `internal/envdecl` |
+| `processenv` | Shared process environment declaration and snapshot | `internal/envdecl` |
+| `internal/envdecl`, `client/internal/strictjson` | Named-value resolution, strict JSON validation | None (standard library only) |
 | `client/internal/lineage` | Confirmed relationship facts ([contract](../harness/modules/client/child-observation.md#lineage-shared-relationship-rules)) | Standard library only (no native SDKs or answer authority) |
 | `agent` | Adapter-neutral unified contract, options, errors, `Tracer` | `mcp`, `internal/tracecontext` |
-| `agent/{codex,claude,pi}` | Provider adapters for `agent` | `agent`, `mcp`, own `client/<provider>` (and `types`), `agent/internal/*`, `internal/{queue,uuidv4}`, OTel `trace`/`metric` APIs |
+| `agent/{codex,claude,pi,antigravity}` | Provider adapters for `agent` | `agent`, `mcp`, `processenv`, own `client/<provider>` (and `types`), `agent/internal/*`, `internal/{queue,uuidv4}`, OTel `trace`/`metric` APIs |
 | `agent/internal/*` | Shared adapter mechanics (`corelease`, `eventstream`, `eventenvelope`, `historyreader`, `interactionledger`, `submissiontrace`, `telemetry`) | `agent` plus narrow per-package primitives (`internal/queue` for `eventstream`, `internal/uuidv4` for `eventenvelope`/`interactionledger`, OTel APIs for `telemetry`); never native SDKs or adapters |
 | `internal/{queue,tracecontext,uuidv4}` | Concurrent FIFO ([delivery](../harness/modules/client/session.md#delivery-event-delivery)), W3C carrier check, UUIDv4 | `golib/channx` (`queue`), `google/uuid` (`uuidv4`), none (`tracecontext`) |
 | `internal/testsupport/mocktest`, `tests/simulation` | Test-only Replay bridge and SDK simulation host | Public `replay` package only (never `replay/*` or `internal/replay/*`); excluded from SDK production |

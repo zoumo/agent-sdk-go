@@ -11,6 +11,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/client/claude"
 	claudetypes "github.com/zoumo/agent-sdk-go/client/claude/types"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 // Config fixes the local Claude CLI process and its initialization. Session
@@ -20,6 +21,8 @@ type Config struct {
 	// Env is the complete base environment: nil inherits at Open/Resume; a
 	// non-nil slice replaces ambient variables, including an empty slice.
 	Env []string
+	// Environment applies declarations after Env and the operation's ProcessEnv.
+	Environment processenv.Declaration
 	// Tracer optionally creates a local span for each admitted StartOrSteer.
 	Tracer agent.Tracer
 	// TracerProvider and MeterProvider default to the host's OpenTelemetry providers.
@@ -39,6 +42,7 @@ type Config struct {
 func cloneConfig(config Config) Config {
 	cloned := config
 	cloned.Env = slices.Clone(config.Env)
+	cloned.Environment = config.Environment.Clone()
 	cloned.Subagents.History = slices.Clone(config.Subagents.History)
 	if config.Initialize != nil {
 		initialize := *config.Initialize

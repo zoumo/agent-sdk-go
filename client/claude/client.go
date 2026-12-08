@@ -25,6 +25,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/client/claude/types"
 	"github.com/zoumo/agent-sdk-go/internal/queue"
 	"github.com/zoumo/agent-sdk-go/mcp"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 // Limits is the callback-free resource configuration shared with types.
@@ -104,13 +105,28 @@ type Options struct {
 	// Empty and preserve retain all current delivery. It does not change source output.
 	ChildDetailPolicy ChildDetailPolicy
 	// Subagents bounds automatic relationship observation and verified history.
-	Subagents         SubagentOptions
-	Env               []string
+	Subagents SubagentOptions
+	Env       []string
+	// Environment applies declarations over Env or the default inherited environment.
+	Environment       processenv.Declaration
 	InitializeTimeout time.Duration
 	ShutdownTimeout   time.Duration
 	Limits            Limits
 
 	sessionStartProbeCallbackID string
+}
+
+func (o *Options) resolveEnvironment() error {
+	if o.Environment.Empty() {
+		return nil
+	}
+	snapshot, err := o.Environment.Resolve(o.Env)
+	if err != nil {
+		return fmt.Errorf("%w: process environment: %w", ErrInvalidInput, err)
+	}
+	o.Env = snapshot.Entries()
+	o.Environment = processenv.Declaration{}
+	return nil
 }
 
 func (o *Options) defaults() error {

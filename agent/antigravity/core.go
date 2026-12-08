@@ -3,6 +3,7 @@ package antigravity
 
 import (
 	"context"
+	"fmt"
 	"slices"
 
 	"github.com/zoumo/agent-sdk-go/agent"
@@ -21,9 +22,9 @@ type Config struct {
 	Command string
 	// Env overlays the inherited environment. Operation ProcessEnv overrides Env.
 	Env []string
-	// ReplaceEnv uses only Env and the operation overlay as the child environment.
+	// ReplaceEnv prevents inheriting the host environment.
 	ReplaceEnv bool
-	// Environment applies declarations after Env and the operation's ProcessEnv.
+	// Environment applies declarations after Env and before the operation's ProcessEnv.
 	Environment processenv.Declaration
 	// AuthMethod optionally selects an advertised ACP authentication method.
 	// Credentials are supplied by the native process environment or configuration.
@@ -145,9 +146,16 @@ func (c *Core) open(ctx context.Context, opts agent.OpenOptions, resumeID *strin
 
 func (c *Core) startClient(ctx context.Context, opts native.ProcessOptions) (*native.Client, error) {
 	opts.Command = c.config.Command
-	opts.Env = slices.Concat(c.config.Env, opts.Env)
+	env := c.config.Env
+	if !c.config.Environment.Empty() {
+		snapshot, err := c.config.Environment.Resolve(append([]string{}, env...))
+		if err != nil {
+			return nil, operationError("start", false, fmt.Errorf("antigravity: process environment: %w", err))
+		}
+		env = snapshot.Entries()
+	}
+	opts.Env = slices.Concat(env, opts.Env)
 	opts.ReplaceEnv = c.config.ReplaceEnv
-	opts.Environment = c.config.Environment
 	opts.GeminiDir = c.config.GeminiDir
 	opts.DisableTelemetry = c.config.DisableTelemetry
 	client, err := c.config.ClientFactory(ctx, opts)

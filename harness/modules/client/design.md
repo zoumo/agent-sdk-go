@@ -49,7 +49,7 @@ SDK 为应用提供长期 Session 控制和原生事件透传。所有接入方�
 
 ## 进程环境声明
 
-`processenv.Declaration` 描述 Agent 子进程的环境。Codex 在启动 app-server 时解析声明。Claude、Pi 和 Antigravity 在每次启动原生进程时解析。旧的基础环境和继承选项保持原义。没有基础环境覆盖时，SDK 默认继承宿主进程。统一适配器支持的 `ProcessEnv` 字面量覆盖先于声明应用。声明不改变 Session shell 环境。
+`processenv.Declaration` 描述 Agent 子进程的环境。Codex 在启动 app-server 时解析声明。Claude、Pi 和 Antigravity 在启动原生进程或读取会话历史时解析当次声明。基础环境和继承选项保持原义。SDK 默认继承宿主进程。先应用 Provider 的基础环境，再应用声明。支持 `ProcessEnv` 的统一适配器最后应用本次覆盖。声明不改变 Session shell 环境。
 
 `envFrom` 按顺序导入文件，后面的文件覆盖前面的文件。`env` 显式条目最后应用，每项必须恰好指定 `value` 或 `valueFrom.fileKeyRef`。空字符串是显式值。进程声明使用绝对文件路径。文件由 `NAME='literal value'` 赋值、空行和注释行组成，允许多行值，不展开变量，不解释转义。解析在一次调用内对每个路径只读一次。无效源或缺失键在启动前报错。错误不包含引用路径或解析值。
 

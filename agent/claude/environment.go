@@ -16,15 +16,15 @@ func (p *Core) effectiveProcessEnvironment(overlay map[string]string) ([]string,
 	if env == nil {
 		env = os.Environ()
 	}
-	for _, key := range slices.Sorted(maps.Keys(overlay)) {
-		env = append(env, key+"="+overlay[key])
-	}
 	if !p.config.Environment.Empty() {
 		snapshot, err := p.config.Environment.Resolve(env)
 		if err != nil {
 			return nil, &agent.Error{Code: agent.ErrorInvalidArgument, Reason: "process_environment_invalid", Message: err.Error()}
 		}
 		env = snapshot.Entries()
+	}
+	for _, key := range slices.Sorted(maps.Keys(overlay)) {
+		env = append(env, key+"="+overlay[key])
 	}
 	for _, entry := range env {
 		name, _, _ := strings.Cut(entry, "=")

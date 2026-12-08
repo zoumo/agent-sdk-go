@@ -152,7 +152,7 @@ func TestEnvironmentResumeVersionAndLaunchShareEffectiveEnvironment(t *testing.T
 			peer := newClaudeResumePeer(t, claudeResumePeerScenario{
 				CWD: cwd, TranscriptPath: transcript,
 				Frames:          []string{resumeInitFrame(t, claudeResumePeerSessionID, cwd)},
-				EnvironmentKeys: []string{"AGENT_ENV_AMBIENT", "AGENT_ENV_TOKEN", "EMPTY", "CLAUDE_CONFIG_DIR", "CLAUDE_CODE_SDK_READS_SESSION_STATE"},
+				EnvironmentKeys: []string{"AGENT_ENV_AMBIENT", "AGENT_ENV_TOKEN", "DECLARED_ONLY", "EMPTY", "CLAUDE_CONFIG_DIR", "CLAUDE_CODE_SDK_READS_SESSION_STATE"},
 				VersionEnvPath:  versionPath, SessionEnvPath: sessionPath,
 			})
 			// The fixture selector is copied through the overlay, allowing an otherwise
@@ -165,11 +165,11 @@ func TestEnvironmentResumeVersionAndLaunchShareEffectiveEnvironment(t *testing.T
 			}
 			require.NotEmpty(t, selector)
 			t.Setenv("AGENT_ENV_AMBIENT", "ambient")
-			overlay := map[string]string{claudeResumePeerEnv: selector, "CLAUDE_CONFIG_DIR": t.TempDir(), "AGENT_ENV_TOKEN": "operation", "EMPTY": "operation", "GORACE": "atexit_sleep_ms=0"}
+			overlay := map[string]string{claudeResumePeerEnv: selector, "CLAUDE_CONFIG_DIR": configDir, "AGENT_ENV_TOKEN": "operation", "EMPTY": "", "GORACE": "atexit_sleep_ms=0"}
 			source := filepath.Join(t.TempDir(), "environment")
-			require.NoError(t, os.WriteFile(source, []byte("CLAUDE_CONFIG_DIR='"+configDir+"'\nAGENT_ENV_TOKEN='session'\nEMPTY=''\n"), 0o600))
+			require.NoError(t, os.WriteFile(source, []byte("CLAUDE_CONFIG_DIR='"+newResumeConfigDir(t)+"'\nAGENT_ENV_TOKEN='imported'\nDECLARED_ONLY='from file'\nEMPTY='declared'\n"), 0o600))
 			var base []string
-			want := map[string]string{"CLAUDE_CONFIG_DIR": configDir, "AGENT_ENV_TOKEN": "session", "EMPTY": "", "CLAUDE_CODE_SDK_READS_SESSION_STATE": "1"}
+			want := map[string]string{"CLAUDE_CONFIG_DIR": configDir, "AGENT_ENV_TOKEN": "operation", "DECLARED_ONLY": "from file", "EMPTY": "", "CLAUDE_CODE_SDK_READS_SESSION_STATE": "1"}
 			switch baseKind {
 			case "inherited":
 				want["AGENT_ENV_AMBIENT"] = "ambient"
@@ -181,7 +181,10 @@ func TestEnvironmentResumeVersionAndLaunchShareEffectiveEnvironment(t *testing.T
 			}
 			provider := agentclaude.New(agentclaude.Config{
 				CLIPath: peer.CLIPath, Env: base, InitializeTimeout: 3 * time.Second, DisableContextSampling: true,
-				Environment: processenv.Declaration{EnvFrom: []processenv.ImportSource{{FileRef: &processenv.FileRef{Path: source}}}},
+				Environment: processenv.Declaration{
+					EnvFrom: []processenv.ImportSource{{FileRef: &processenv.FileRef{Path: source}}},
+					Env:     []processenv.NamedValue{processenv.Literal("AGENT_ENV_TOKEN", "declared")},
+				},
 			})
 			_, err := provider.Start(ctx)
 			require.NoError(t, err)

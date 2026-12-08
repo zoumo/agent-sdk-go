@@ -74,9 +74,15 @@ exec "$SDK_AGY_TEST_BINARY" -test.run='^TestEnvironmentACPPeer$' -- "$@"
 		}
 	})
 
-	coreEnv := append(slices.Clone(baseEnv), "SDK_AGY_TEST_ISOLATED=1", "HOME="+homeA)
-	core := adapter.New(adapter.Config{Command: command, GeminiDir: root, Env: coreEnv, ReplaceEnv: true})
-	coreEnv[len(coreEnv)-1] = "HOME=" + homeB
+	coreEnv := append(slices.Clone(baseEnv), "HOME="+homeB, "SDK_AGY_TEST_ISOLATED=1")
+	core := adapter.New(adapter.Config{
+		Command: command, GeminiDir: root, Env: coreEnv, ReplaceEnv: true,
+		Environment: processenv.Declaration{Env: []processenv.NamedValue{
+			processenv.Literal("HOME", homeA),
+			processenv.Literal("SDK_AGY_TEST_EMPTY", "declared"),
+		}},
+	})
+	coreEnv[len(coreEnv)-1] = "SDK_AGY_TEST_ISOLATED=0"
 	_, err = core.Start(ctx)
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, core.Stop(context.WithoutCancel(t.Context()))) })
@@ -89,7 +95,12 @@ exec "$SDK_AGY_TEST_BINARY" -test.run='^TestEnvironmentACPPeer$' -- "$@"
 	})
 
 	t.Run("resume and history use the operation environment", func(t *testing.T) {
-		overlay := map[string]string{"HOME": homeB}
+		overlay := map[string]string{"HOME": homeB, "SDK_AGY_TEST_REQUIRE_EMPTY": "1", "SDK_AGY_TEST_EMPTY": ""}
+		opened, err := core.Open(ctx, agent.OpenOptions{Cwd: root, ProcessEnv: overlay})
+		require.NoError(t, err)
+		assert.Equal(t, "opened-B", opened.ID())
+		require.NoError(t, opened.Close(ctx))
+
 		resume := agent.ResumeOptions{OpenOptions: agent.OpenOptions{Cwd: root, ProcessEnv: overlay}, SessionID: "b-only"}
 		session, err := core.Resume(ctx, resume)
 		require.NoError(t, err)
@@ -121,6 +132,11 @@ func TestEnvironmentACPPeer(t *testing.T) {
 	isolated := os.Getenv("SDK_AGY_TEST_ISOLATED") == "1"
 	_, inherited := os.LookupEnv("SDK_AGY_TEST_HOST_ONLY")
 	require.NotEqual(t, isolated, inherited)
+	if os.Getenv("SDK_AGY_TEST_REQUIRE_EMPTY") == "1" {
+		value, set := os.LookupEnv("SDK_AGY_TEST_EMPTY")
+		require.True(t, set)
+		require.Empty(t, value)
+	}
 
 	dirFlag := slices.Index(os.Args, "--gemini-dir")
 	require.GreaterOrEqual(t, dirFlag, 0)

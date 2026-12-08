@@ -1,0 +1,22 @@
+agent/codex/resume_cleanup_test.go
+  s_d1f005bfb1e9a2::t_f7474b49a3f96c 1-120
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2bb4a85c83b427041dab3313121ec6ba0d8c89dc",
+  "prompts": {},
+  "sessions": {
+    "s_d1f005bfb1e9a2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2568d-7ecb-7c21-9aef-e5bcc017d49d",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_f7474b49a3f96c": 7
+  }
+}

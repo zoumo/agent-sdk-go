@@ -9,9 +9,9 @@ import (
 )
 
 func ResolveConfigDir(cwd string, env []string) (string, error) {
-	config, _ := lookupEnv(env, "CLAUDE_CONFIG_DIR")
+	config := lookupEnv(env, "CLAUDE_CONFIG_DIR")
 	if config == "" {
-		home, _ := lookupEnv(env, "HOME")
+		home := lookupEnv(env, "HOME")
 		if home == "" {
 			return "", errors.New("effective HOME/config unknown")
 		}
@@ -27,12 +27,12 @@ func ResolveConfigDir(cwd string, env []string) (string, error) {
 	return filepath.Clean(config), nil
 }
 
-func lookupEnv(env []string, key string) (string, bool) {
+func lookupEnv(env []string, key string) string {
 	for _, entry := range slices.Backward(env) {
 		name, value, ok := strings.Cut(entry, "=")
 		if ok && (name == key || runtime.GOOS == "windows" && strings.EqualFold(name, key)) {
-			return value, true
+			return value
 		}
 	}
-	return "", false
+	return ""
 }

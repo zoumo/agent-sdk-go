@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -49,6 +50,12 @@ func TestPiProcessPeer(t *testing.T) {
 	mode := slices.Index(args, "--mode")
 	if mode < 0 || mode+1 >= len(args) || args[mode+1] != "rpc" {
 		os.Exit(4)
+	}
+	if want := os.Getenv("PI_TEST_SESSION_DIR"); want != "" {
+		index := slices.Index(args, "--session-dir")
+		if index < 0 || index+1 >= len(args) || args[index+1] != want {
+			os.Exit(14)
+		}
 	}
 	if extensions := os.Getenv("PI_TEST_EXTENSIONS"); extensions != "" {
 		want := []string{"-e", "builtin:mcp"}
@@ -283,6 +290,21 @@ func TestNativeExtensionOptions(t *testing.T) {
 	}
 }
 
+func TestReplaceEnvDoesNotResolveExecutableOnHostPath(t *testing.T) {
+	exe, err := os.Executable()
+	require.NoError(t, err)
+	t.Setenv("PATH", filepath.Dir(exe))
+	home := t.TempDir()
+	env := []string{"HOME=" + home, "PI_TEST_PROCESS_PEER=1"}
+	if runtime.GOOS == "windows" {
+		env = append(env, "USERPROFILE="+home, "SYSTEMROOT="+os.Getenv("SYSTEMROOT"))
+	}
+	_, err = pi.Open(t.Context(), pi.Options{
+		Cwd: t.TempDir(), Command: filepath.Base(exe), Args: []string{"-test.run=^TestPiProcessPeer$", "--"}, Env: env, ReplaceEnv: true,
+	})
+	require.ErrorIs(t, err, exec.ErrNotFound)
+}
+
 func TestOpenAndExactResume(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
@@ -290,7 +312,10 @@ func TestOpenAndExactResume(t *testing.T) {
 	marker := filepath.Join(work, "peer-exit")
 	exe, err := os.Executable()
 	require.NoError(t, err)
-	base := pi.Options{Cwd: work, SessionDir: work, Command: exe, Args: []string{"-test.run=^TestPiProcessPeer$", "--"}, Env: []string{"PI_TEST_PROCESS_PEER=1", "PI_TEST_PROMPT=existing.txt", "PI_TEST_EOF_MARKER=" + marker, "GORACE=atexit_sleep_ms=0"}, AdditionalSystemPrompt: "existing.txt"}
+	base := pi.Options{Cwd: work, SessionDir: work, Command: exe, Args: []string{"-test.run=^TestPiProcessPeer$", "--"}, Env: []string{
+		"PI_TEST_PROCESS_PEER=1", "PI_TEST_PROMPT=existing.txt", "PI_TEST_EOF_MARKER=" + marker, "GORACE=atexit_sleep_ms=0",
+		"PI_TEST_SESSION_DIR=" + work, "PI_CODING_AGENT_SESSION_DIR=" + t.TempDir(),
+	}, AdditionalSystemPrompt: "existing.txt"}
 	require.NoError(t, os.WriteFile(filepath.Join(work, "existing.txt"), []byte("different file contents"), 0o600))
 	openCtx, cancelOpen := context.WithCancel(ctx)
 	defer cancelOpen()

@@ -25,6 +25,23 @@ status: stable
 
 Pi 的外部 MCP 和 Go 工具注册能力见 [Provider 能力矩阵](../agent/provider-matrix.md#c-组会话选项)。
 
+## 进程环境与历史目录
+
+原生 `Options.Env` 和统一适配器的 `Config.Env` 默认覆盖继承的宿主环境。设 `ReplaceEnv` 为 `true` 后，不再继承。统一适配器最后叠加本次 `ProcessEnv`，包括显式空值。每次操作取一份有效环境快照。精确恢复用这份快照查找文件并启动 Pi。`ReadMainHistory` 使用同一目录规则，不启动进程。
+
+Pi 1.6.0 与 1.8.0 的会话目录按以下顺序选择。统一适配器不提供 `Config.SessionDir`。保留原生 `Options.SessionDir`，映射到 `--session-dir`。
+
+1. 非空的 `--session-dir`。
+2. 非空的 `PI_CODING_AGENT_SESSION_DIR`。
+3. `settings.json` 的 `sessionDir`。工作目录下 `.pi/settings.json` 的字段覆盖全局设置，包括空字符串和 `null`。全局文件位于 `PI_CODING_AGENT_DIR`，该变量为空时位于有效 `HOME` 下的 `.pi/agent`。
+4. 全局设置目录下的 `sessions/<编码后的工作目录>`。Pi 去掉工作目录的一个前导分隔符，将 `/`、`\` 和 `:` 替换成 `-`，再在两端加 `--`。
+
+相对目录从 Pi 进程的实际工作目录解析，包括来自全局设置的相对目录。`~` 使用有效 `HOME` 展开，Windows 使用 `USERPROFILE`。原生启动要求相应的有效变量非空。离线解析仅在使用默认全局目录或展开 `~` 时要求该变量。SDK 不查询宿主账号的 home 目录作为后备。
+
+精确恢复与主历史读取只查询选定目录。相关设置无法解析、目录无法读取、目标缺失或身份歧义时，SDK 不搜索其他目录。预检不创建目录，不锁定或改写设置和历史。独立的文件查询仍可传入含绝对工作目录和会话目录的 `HistoryScope`。
+
+[Pi 1.6.0 启动顺序](https://github.com/earendil-works/pi/blob/faac585884ae2c013a6b1400f3e9e77f10b34bac/packages/coding-agent/src/main.ts) · [Pi 1.8.0 启动顺序](https://github.com/earendil-works/pi/blob/867444aa64f64a5dd69efe74a620530fa5fd37ea/packages/coding-agent/src/main.ts) · [设置合并](https://github.com/earendil-works/pi/blob/faac585884ae2c013a6b1400f3e9e77f10b34bac/packages/coding-agent/src/core/settings-manager.ts) · [路径解析](https://github.com/earendil-works/pi/blob/faac585884ae2c013a6b1400f3e9e77f10b34bac/packages/coding-agent/src/utils/paths.ts)
+
 ## 扩展加载
 
 统一 adapter 的 SDK Session 扩展要求 Pi 版本按 SemVer 优先级不低于 `1.6.0`，不设上限。版本检查通过后，仍须确认本次加载的扩展已就绪。会话级 MCP 另须确认注册未失败。最低版本要求不代表未验证的较新版本已兼容。[Replay 扩展来源](../../adr/0007-sdk-replay-package-ownership.md#driver-与共享扩展)

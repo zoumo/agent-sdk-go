@@ -129,8 +129,8 @@ func TestPiSessionMCPModernRegistration(t *testing.T) {
 				Env: []string{
 					"SDK_PI_PROBE_OUTCOME=mcp-modern-" + mode, "SDK_PI_PROBE_PROCESS=core",
 					"SDK_PI_PROBE_RECEIPT=" + receipt, "PI_CODING_AGENT_DIR=" + t.TempDir(),
+					"PI_CODING_AGENT_SESSION_DIR=" + sessionDir,
 				},
-				SessionDir:             sessionDir,
 				DisableContextSampling: true,
 			})
 			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)

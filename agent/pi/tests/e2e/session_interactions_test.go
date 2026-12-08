@@ -40,8 +40,8 @@ shift
 exec "$cli" --offline --no-skills --no-context-files --no-prompt-templates "$@"
 `), 0o700))
 	core := agentpi.New(agentpi.Config{
-		CLIPath: launcher, Args: []string{cli}, Provider: "probe", SessionDir: t.TempDir(),
-		Env: []string{"HOME=" + t.TempDir(), "PI_CODING_AGENT_DIR=" + agentDir},
+		CLIPath: launcher, Args: []string{cli}, Provider: "probe",
+		Env: []string{"HOME=" + t.TempDir(), "PI_CODING_AGENT_DIR=" + agentDir, "PI_CODING_AGENT_SESSION_DIR=" + t.TempDir()},
 	})
 	_, err := core.Start(ctx)
 	require.NoError(t, err)

@@ -13,6 +13,18 @@ import (
 // Serve answers Pi RPC requests on stdin with the reviewed synthetic frames.
 // It is only invoked by a purpose-built test subprocess.
 func Serve() {
+	if expected := os.Getenv("SDK_PI_EXPECT_ENVIRONMENT"); expected != "" {
+		var values map[string]*string
+		if json.Unmarshal([]byte(expected), &values) != nil || slices.Contains(os.Args, "--session-dir") {
+			os.Exit(37)
+		}
+		for key, want := range values {
+			value, found := os.LookupEnv(key)
+			if want == nil && found || want != nil && (!found || value != *want) {
+				os.Exit(38)
+			}
+		}
+	}
 	if marker := os.Getenv("SDK_PI_LAUNCH_MARKER"); marker != "" {
 		if err := os.WriteFile(marker, nil, 0o600); err != nil {
 			os.Exit(26)

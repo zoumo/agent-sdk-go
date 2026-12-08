@@ -1,0 +1,25 @@
+agent/codex/history.go
+  s_c0382fa6482000::t_1355b998260752 51,58,62
+agent/codex/core.go
+  s_c0382fa6482000::t_1355b998260752 20,23-25,154-166,221-247,249,251-252,256,258,262,264,266,268-272,274,276-277,279,281,287,289,297,301-316
+  s_c0382fa6482000::t_d795612d4795cb 248,250,263,275,286
+  s_c0382fa6482000::t_78cabacbe5fbb1 317
+agent/codex/permissions.go
+  s_c0382fa6482000::t_1355b998260752 95-98,100-101
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3bcd2263ec30c1ee6f02f51101f44f1955845cbc",
+  "prompts": {},
+  "sessions": {
+    "s_c0382fa6482000": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a256c3-7d32-7e73-b30e-edf8d39a8b5d",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

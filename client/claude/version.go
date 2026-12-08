@@ -43,6 +43,9 @@ func CheckCLIVersion(ctx context.Context, options Options) (string, error) {
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
+	if err := options.resolveEnvironment(); err != nil {
+		return "", err
+	}
 	queryCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 	cliPath := options.CLIPath

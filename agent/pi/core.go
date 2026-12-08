@@ -49,6 +49,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent/internal/historyreader"
 	"github.com/zoumo/agent-sdk-go/agent/internal/telemetry"
 	"github.com/zoumo/agent-sdk-go/client/pi"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 // Config selects the Pi executable and its environment.
@@ -60,6 +61,8 @@ type Config struct {
 	Env []string
 	// ReplaceEnv uses only Env and the operation's ProcessEnv.
 	ReplaceEnv bool
+	// Environment applies declarations after Env and the operation's ProcessEnv.
+	Environment processenv.Declaration
 	// Provider qualifies the initial model when one is supplied and is required
 	// for runtime model changes.
 	Provider string
@@ -89,6 +92,7 @@ var _ agent.Core = (*Core)(nil)
 func New(config Config) *Core {
 	config.Args = slices.Clone(config.Args)
 	config.Env = slices.Clone(config.Env)
+	config.Environment = config.Environment.Clone()
 	return &Core{
 		config:    config,
 		telemetry: telemetry.New("pi", config.TracerProvider, config.MeterProvider, config.Tracer),
@@ -216,7 +220,7 @@ func (p *Core) attach(ctx context.Context, options agent.OpenOptions, piOptions 
 		}()
 		launch := pi.Options{
 			Command: p.config.CLIPath, Args: p.config.Args, Env: p.processEnvironment(options.ProcessEnv),
-			ReplaceEnv: p.config.ReplaceEnv, Cwd: options.Cwd, Provider: provider, ResumeID: resumeID,
+			ReplaceEnv: p.config.ReplaceEnv, Environment: p.config.Environment, Cwd: options.Cwd, Provider: provider, ResumeID: resumeID,
 			Model: options.Config.Model, ThinkingLevel: options.Config.Effort,
 			NoTools: options.Tools.RestrictLocal, AdditionalSystemPrompt: options.AdditionalSystemPrompt,
 		}

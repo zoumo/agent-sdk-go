@@ -12,6 +12,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 // Options configure a native Pi process. Args precede the RPC arguments (for
@@ -23,7 +25,9 @@ type Options struct {
 	Cwd     string
 	Env     []string // KEY=value entries overlay the process environment
 	// ReplaceEnv uses Env as the complete child environment.
-	ReplaceEnv             bool
+	ReplaceEnv bool
+	// Environment applies declarations after Env.
+	Environment            processenv.Declaration
 	SessionDir             string
 	SessionFile            string // an existing file, used with ResumeID
 	ResumeID               string

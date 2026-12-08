@@ -8,6 +8,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/agent/internal/corelease"
 	native "github.com/zoumo/agent-sdk-go/client/antigravity"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 // ClientFactory starts or attaches one fresh native client per session. An
@@ -22,6 +23,8 @@ type Config struct {
 	Env []string
 	// ReplaceEnv uses only Env and the operation overlay as the child environment.
 	ReplaceEnv bool
+	// Environment applies declarations after Env and the operation's ProcessEnv.
+	Environment processenv.Declaration
 	// AuthMethod optionally selects an advertised ACP authentication method.
 	// Credentials are supplied by the native process environment or configuration.
 	AuthMethod       string
@@ -42,6 +45,7 @@ var _ agent.Core = (*Core)(nil)
 // New creates a Core. Start freezes capabilities without launching the CLI.
 func New(config Config) *Core {
 	config.Env = slices.Clone(config.Env)
+	config.Environment = config.Environment.Clone()
 	if config.ClientFactory == nil {
 		config.ClientFactory = native.Start
 	}
@@ -143,6 +147,7 @@ func (c *Core) startClient(ctx context.Context, opts native.ProcessOptions) (*na
 	opts.Command = c.config.Command
 	opts.Env = slices.Concat(c.config.Env, opts.Env)
 	opts.ReplaceEnv = c.config.ReplaceEnv
+	opts.Environment = c.config.Environment
 	opts.GeminiDir = c.config.GeminiDir
 	opts.DisableTelemetry = c.config.DisableTelemetry
 	client, err := c.config.ClientFactory(ctx, opts)

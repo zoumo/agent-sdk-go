@@ -25,7 +25,15 @@ func (o Options) environment() (environment, error) {
 	if !o.ReplaceEnv {
 		env = (&exec.Cmd{Dir: o.Cwd}).Environ()
 	}
-	return append(env, o.Env...), nil
+	env = append(env, o.Env...)
+	if o.Environment.Empty() {
+		return env, nil
+	}
+	snapshot, err := o.Environment.Resolve(env)
+	if err != nil {
+		return nil, fmt.Errorf("pi: process environment: %w", err)
+	}
+	return snapshot.Entries(), nil
 }
 
 func (env environment) value(key string) (string, bool) {

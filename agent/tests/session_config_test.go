@@ -406,10 +406,12 @@ func newAgentExecutionProvider(
 			},
 		}})
 	case "claude":
+		if configDir != "" {
+			env = append(env, "CLAUDE_CONFIG_DIR="+configDir)
+		}
 		return agentclaude.New(agentclaude.Config{
 			CLIPath:                executable,
 			Env:                    env,
-			ConfigDir:              configDir,
 			InitializeTimeout:      10 * time.Second,
 			ShutdownTimeout:        5 * time.Second,
 			DisableContextSampling: true,

@@ -1,0 +1,48 @@
+agent/claude/doc.go
+  s_d4c4776784111a::t_aef8a94c34012a 12-15
+agent/claude/resume_integration_test.go
+  s_d4c4776784111a::t_bc39b481565196 44
+  s_d4c4776784111a::t_361d535d5ca3fe 9-10,20,23-30,32-39,41-43,45-73,77-78,80-114,118-143,145-148,150
+  s_d4c4776784111a::t_aef8a94c34012a 31,74-76,79,115-117
+agent/claude/config.go
+  s_d4c4776784111a::t_aef8a94c34012a 28-31
+agent/claude/error_reasons_test.go
+  s_d4c4776784111a::t_aef8a94c34012a 32
+agent/claude/core.go
+  s_d4c4776784111a::t_aef8a94c34012a 212-214,221,248,298
+internal/claudestorage/config.go
+  s_d4c4776784111a::t_aef8a94c34012a 1-44
+agent/claude/error_reasons.go
+  s_d4c4776784111a::t_aef8a94c34012a 24
+client/claude/session_discovery.go
+  s_d4c4776784111a::t_aef8a94c34012a 14,19-20,91,93-95
+agent/claude/resume.go
+  s_d4c4776784111a::t_aef8a94c34012a 12,28-60,64,70,107,110,114,132,156,167
+scripts/check-boundaries.sh
+  s_d4c4776784111a::t_aef8a94c34012a 146-147
+client/claude/session_discovery_test.go
+  s_d4c4776784111a::t_5c35a03d22d1a1 70-96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "014d0026492d82c0981c32178b8be8f7342300a9",
+  "prompts": {},
+  "sessions": {
+    "s_d4c4776784111a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a256cb-b972-7ee2-b256-24d1890b9268",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_361d535d5ca3fe": 1,
+    "t_3718423ad25bce": 1,
+    "t_5c35a03d22d1a1": 1,
+    "t_aef8a94c34012a": 1,
+    "t_bc39b481565196": 1
+  }
+}

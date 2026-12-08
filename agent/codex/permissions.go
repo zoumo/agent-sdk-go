@@ -1,8 +1,6 @@
 package agentcodex
 
 import (
-	"errors"
-
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/client/codex"
 	codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
@@ -94,11 +92,11 @@ func (p Permissions) matches(
 	}
 }
 
-func abortPermissionMismatch(native *codex.Session) error {
-	err := adapterError(agent.ErrorNativeRejected, ErrorReasonPermissionPresetMismatch,
-		"Codex did not confirm the requested approval and sandbox settings", nil)
-	if closeErr := native.Abort(); closeErr != nil {
-		return errors.Join(err, nativeOperationError("close", closeErr))
+func (p Permissions) confirmed(native *codex.Session, resumed bool) bool {
+	if resumed {
+		response, ok := native.ResumeResponse()
+		return ok && p.matches(response.ApprovalPolicy, response.ApprovalsReviewer, response.Sandbox)
 	}
-	return err
+	response, ok := native.StartResponse()
+	return ok && p.matches(response.ApprovalPolicy, response.ApprovalsReviewer, response.Sandbox)
 }

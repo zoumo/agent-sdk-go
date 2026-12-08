@@ -17,11 +17,12 @@ import (
 
 var _ agent.Core = (*Core)(nil)
 
-type openingMode string
+type attachmentStage uint8
 
 const (
-	openingStart  openingMode = "open"
-	openingResume openingMode = "resume"
+	checkingPermissions attachmentStage = iota
+	preparingReplay
+	injectingInstructions
 )
 
 // Core owns one Codex app-server connection shared by all of its sessions.
@@ -146,49 +147,26 @@ func (p *Core) OpenWithPermissions(
 	if err != nil {
 		return nil, err
 	}
-	dynamicTools := bindDynamicTools(options.DynamicTools)
-	dynamicToolDefinitions := encodeDynamicTools(options.DynamicTools)
-	mcpServers := mcp.CloneServers(options.MCPServers)
 	tools, config, err := p.openingConfiguration(options)
 	if err != nil {
 		return nil, err
 	}
-	created, err := p.leases.Open(ctx, func(
-		ctx context.Context,
-		client *codex.Client,
-	) (*session, error) {
-		native, err := openWithThreadFeatures(ctx, options.Cwd, options.Tools.DisableSubagents, codex.SessionOptions{
-			Client:     client,
-			MCPServers: mcpServers,
-			MCPFiles:   options.MCPFiles,
-			ShellEnv:   maps.Clone(options.ShellEnv),
-			Thread: codextypes.ThreadStartParams{
-				ApprovalPolicy:        permissions.ApprovalPolicy,
-				ApprovalsReviewer:     permissions.ApprovalsReviewer,
-				Config:                config,
-				Cwd:                   codextypes.Some(options.Cwd),
-				DeveloperInstructions: developerInstructions(options.AdditionalSystemPrompt),
-				DynamicTools:          dynamicToolDefinitions,
-				Model:                 optionalString(options.Config.Model),
-				Permissions:           permissions.ProfileID,
-				Sandbox:               permissions.Sandbox,
-			},
-		})
-		if err != nil {
-			return nil, nativeOperationError(string(openingStart), err)
-		}
-		if options.PermissionPreset != "" {
-			response, ok := native.StartResponse()
-			if !ok || !permissions.matches(response.ApprovalPolicy, response.ApprovalsReviewer, response.Sandbox) {
-				return nil, abortPermissionMismatch(native) //nolint:contextcheck // Teardown cleanup must outlive the open call ctx.
-			}
-		}
-		return newSession(p, native, tools, dynamicTools), nil //nolint:contextcheck // Session teardown runs on session lifetime, not open ctx.
-	})
+	created, err := p.attachSession(ctx, options, permissions, tools, codex.SessionOptions{
+		Thread: codextypes.ThreadStartParams{
+			ApprovalPolicy:        permissions.ApprovalPolicy,
+			ApprovalsReviewer:     permissions.ApprovalsReviewer,
+			Config:                config,
+			Cwd:                   codextypes.Some(options.Cwd),
+			DeveloperInstructions: developerInstructions(options.AdditionalSystemPrompt),
+			DynamicTools:          encodeDynamicTools(options.DynamicTools),
+			Model:                 optionalString(options.Config.Model),
+			Permissions:           permissions.ProfileID,
+			Sandbox:               permissions.Sandbox,
+		},
+	}, nil)
 	if err != nil {
 		return nil, err
 	}
-	created.start() //nolint:contextcheck // Observation loop runs for the session lifetime, not the open call.
 	return created, nil
 }
 
@@ -236,64 +214,79 @@ func (p *Core) resume(
 	if err != nil {
 		return nil, err
 	}
-	dynamicTools := bindDynamicTools(options.DynamicTools)
-	mcpServers := mcp.CloneServers(options.MCPServers)
 	tools, config, err := p.openingConfiguration(options.OpenOptions)
 	if err != nil {
 		return nil, err
 	}
+	return p.attachSession(ctx, options.OpenOptions, permissions, tools, codex.SessionOptions{
+		Resume: &codextypes.ThreadResumeParams{
+			ApprovalPolicy:        permissions.ApprovalPolicy,
+			ApprovalsReviewer:     permissions.ApprovalsReviewer,
+			Config:                config,
+			Cwd:                   codextypes.Some(options.Cwd),
+			DeveloperInstructions: developerInstructions(options.AdditionalSystemPrompt),
+			ExcludeTurns:          codextypes.Some(true),
+			Model:                 optionalString(options.Config.Model),
+			Permissions:           permissions.ProfileID,
+			Sandbox:               permissions.Sandbox,
+			ThreadID:              options.SessionID,
+		},
+	}, history)
+}
+
+func (p *Core) attachSession(
+	ctx context.Context,
+	options agent.OpenOptions,
+	permissions Permissions,
+	tools agent.EffectiveTools,
+	request codex.SessionOptions,
+	history *replayAttachment,
+) (*session, error) {
+	dynamicTools := bindDynamicTools(options.DynamicTools)
+	request.MCPServers = mcp.CloneServers(options.MCPServers)
+	request.MCPFiles = options.MCPFiles
+	resuming := request.Resume != nil
+	operation := "open"
+	if resuming {
+		operation = "resume"
+	}
 	created, err := p.leases.Open(ctx, func(
 		ctx context.Context,
 		client *codex.Client,
-	) (*session, error) {
+	) (_ *session, err error) {
 		if history != nil {
-			if err := history.beforeResume(ctx, client, options); err != nil {
+			if err := history.beforeResume(ctx, client, request.Resume.ThreadID, options.Cwd); err != nil {
 				return nil, err
 			}
 		}
-		native, err := openWithThreadFeatures(ctx, options.Cwd, options.Tools.DisableSubagents, codex.SessionOptions{
-			Client:     client,
-			MCPServers: mcpServers,
-			MCPFiles:   options.MCPFiles,
-			ShellEnv:   maps.Clone(options.ShellEnv),
-			Resume: &codextypes.ThreadResumeParams{
-				ApprovalPolicy:    permissions.ApprovalPolicy,
-				ApprovalsReviewer: permissions.ApprovalsReviewer,
-				Config:            config,
-				Cwd:               codextypes.Some(options.Cwd),
-				DeveloperInstructions: developerInstructions(
-					options.AdditionalSystemPrompt,
-				),
-				ExcludeTurns: codextypes.Some(true),
-				Model:        optionalString(options.Config.Model),
-				Permissions:  permissions.ProfileID,
-				Sandbox:      permissions.Sandbox,
-				ThreadID:     options.SessionID,
-			},
-		})
+		request.Client = client
+		request.ShellEnv = maps.Clone(options.ShellEnv)
+		native, err := openWithThreadFeatures(ctx, options.Cwd, options.Tools.DisableSubagents, request)
 		if err != nil {
-			return nil, nativeOperationError(string(openingResume), err)
+			return nil, nativeOperationError(operation, err)
 		}
-		if options.PermissionPreset != "" {
-			response, ok := native.ResumeResponse()
-			if !ok || !permissions.matches(response.ApprovalPolicy, response.ApprovalsReviewer, response.Sandbox) {
-				return nil, abortPermissionMismatch(native) //nolint:contextcheck // Teardown cleanup must outlive the resume call ctx.
+
+		stage := checkingPermissions
+		defer func() { //nolint:contextcheck // Native cleanup must outlive the operation context.
+			if err != nil {
+				err = attachmentError(stage, err, native.Abort())
 			}
+		}()
+		if options.PermissionPreset != "" && !permissions.confirmed(native, resuming) {
+			return nil, adapterError(agent.ErrorNativeRejected, ErrorReasonPermissionPresetMismatch,
+				"Codex did not confirm the requested approval and sandbox settings", nil)
 		}
-		created := newSession(p, native, tools, dynamicTools) //nolint:contextcheck // Session teardown runs on session lifetime, not resume ctx.
+		created := newSession(p, native, tools, dynamicTools) //nolint:contextcheck // Session teardown runs on session lifetime, not open ctx.
 		if history != nil {
+			stage = preparingReplay
 			if err := history.afterResume(ctx, created); err != nil {
-				if closeErr := native.Abort(); closeErr != nil { //nolint:contextcheck // Abort cleanup must outlive a canceled resume ctx.
-					return nil, adapterError(agent.ErrorOutcomeUnknown, agent.ErrorReasonForCode("close", agent.ErrorOutcomeUnknown),
-						"failed to release resumed Codex session", errors.Join(err, closeErr))
-				}
 				return nil, err
 			}
 		}
-		if text := options.AdditionalSystemPrompt; text != "" {
+		if text := options.AdditionalSystemPrompt; resuming && text != "" {
+			stage = injectingInstructions
 			if err := appendResumeInstructions(ctx, native, text); err != nil {
-				// Release the native attachment before the failed Open lease settles.
-				return nil, errors.Join(nativeOperationError(string(openingResume), err), native.Abort()) //nolint:contextcheck // Native cleanup must outlive the operation context.
+				return nil, nativeOperationError(operation, err)
 			}
 		}
 		return created, nil
@@ -301,8 +294,25 @@ func (p *Core) resume(
 	if err != nil {
 		return nil, err
 	}
-	created.start() //nolint:contextcheck // Observation loop runs for the session lifetime, not the resume call.
+	created.start() //nolint:contextcheck // Observation loop runs for the session lifetime, not the open call.
 	return created, nil
+}
+
+func attachmentError(stage attachmentStage, cause, abortErr error) error {
+	switch stage {
+	case checkingPermissions:
+		if abortErr != nil {
+			return errors.Join(cause, nativeOperationError("close", abortErr))
+		}
+	case preparingReplay:
+		if abortErr != nil {
+			return adapterError(agent.ErrorOutcomeUnknown, agent.ErrorReasonForCode("close", agent.ErrorOutcomeUnknown),
+				"failed to release resumed Codex session", errors.Join(cause, abortErr))
+		}
+	case injectingInstructions:
+		return errors.Join(cause, abortErr)
+	}
+	return cause
 }
 
 // NativeClient returns the Core-owned native connection while the Core

@@ -89,3 +89,22 @@ func TestSubprocessRedactsStartupErrors(t *testing.T) {
 	require.Error(t, err)
 	assert.NotContains(t, err.Error(), "sensitive-example")
 }
+
+func TestSubprocessReplacesEnvironmentWithoutEntries(t *testing.T) {
+	t.Setenv("SDK_AGY_TEST_HOST_ONLY", "present")
+	dir := t.TempDir()
+	command := filepath.Join(dir, "fake-agy")
+	require.NoError(t, os.WriteFile(command, []byte(`#!/bin/sh
+test -z "${SDK_AGY_TEST_HOST_ONLY+x}" || exit 3
+IFS= read -r line || exit 2
+printf '%s\n' '{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1}}'
+while IFS= read -r line; do :; done
+`), 0o700))
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	client, err := Start(ctx, ProcessOptions{Command: command, Cwd: dir, ReplaceEnv: true})
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, client.Close()) })
+	_, err = client.Initialize(ctx, nil)
+	require.NoError(t, err)
+}

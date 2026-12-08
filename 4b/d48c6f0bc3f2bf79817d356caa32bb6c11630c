@@ -1,0 +1,21 @@
+agent/codex/core.go
+  s_d1f005bfb1e9a2::t_56e0a23dff3b0e 270,272
+agent/codex/history_timing_test.go
+  s_d1f005bfb1e9a2::t_521d067cc302f5 115,131,137,149-150,175-176
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4bd48c6f0bc3f2bf79817d356caa32bb6c11630c",
+  "prompts": {},
+  "sessions": {
+    "s_d1f005bfb1e9a2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2568d-7ecb-7c21-9aef-e5bcc017d49d",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

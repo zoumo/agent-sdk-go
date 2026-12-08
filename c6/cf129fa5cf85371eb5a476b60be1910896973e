@@ -1,0 +1,104 @@
+agent/pi/environment_test.go
+  s_b77458d83d862d::t_d0a9b274bcd4a9 17,50-51,81-85,92
+client/codex/stdio_transport.go
+  s_b77458d83d862d::t_9ff6b45bd88ba7 35,41-45
+  s_b77458d83d862d::t_d0a9b274bcd4a9 36-40
+client/claude/session.go
+  s_b77458d83d862d::t_9ff6b45bd88ba7 82-84
+client/antigravity/process.go
+  s_b77458d83d862d::t_9ff6b45bd88ba7 13-14,28-29,158-163
+  s_b77458d83d862d::t_e6df5a81bf1d1b 27
+  s_b77458d83d862d::t_809a36a1c055d7 164
+agent/pi/history.go
+  s_b77458d83d862d::t_9ff6b45bd88ba7 29
+docs/architecture.md
+  s_b77458d83d862d::t_cf53799a461ec1 29,35-36,53,55-57,60
+internal/envdecl/values.go
+  s_b77458d83d862d::t_cc3d820b555a55 1-95,99-178
+  s_b77458d83d862d::t_e6df5a81bf1d1b 96-98
+processenv/environment_test.go
+  s_b77458d83d862d::t_671d749fae22a9 32,37,39
+  s_b77458d83d862d::t_7febac8c6b4436 1-31,33-36,38,40-102
+client/claude/stream.go
+  s_b77458d83d862d::t_d0a9b274bcd4a9 43,55-57
+client/pi/process.go
+  s_b77458d83d862d::t_e6df5a81bf1d1b 28
+  s_b77458d83d862d::t_9ff6b45bd88ba7 15-16,29-30
+client/codex/modern_mcp_test.go
+  s_b77458d83d862d::t_d0a9b274bcd4a9 19,127-154
+  s_ae8ecb939363ed::t_41832921f64434 155-156
+scripts/test-sdk.sh
+  s_b77458d83d862d::t_7151f1a3eaab48 142
+processenv/environment.go
+  s_b77458d83d862d::t_fe26ace94a545b 1-96
+scripts/check-boundaries.sh
+  s_b77458d83d862d::t_7151f1a3eaab48 8,31,36-38,40,44,52-53,68-69,103-104,120-121,141,192-193
+agent/claude/environment.go
+  s_b77458d83d862d::t_7151f1a3eaab48 16
+  s_b77458d83d862d::t_9ff6b45bd88ba7 8-9,14-15,22-28,32,35
+agent/pi/core.go
+  s_b77458d83d862d::t_9ff6b45bd88ba7 52,64-65,95,223
+agent/claude/environment_test.go
+  s_b77458d83d862d::t_d0a9b274bcd4a9 21,168-170,182-188
+mcp/server.go
+  s_b77458d83d862d::t_fe26ace94a545b 11-12,110-113,148-149,173-174
+client/claude/version.go
+  s_b77458d83d862d::t_9ff6b45bd88ba7 46-48
+harness/log.md
+  s_b77458d83d862d::t_cf53799a461ec1 3-6
+client/codex/options.go
+  s_b77458d83d862d::t_e6df5a81bf1d1b 97-99
+  s_b77458d83d862d::t_9ff6b45bd88ba7 11,95-96
+agent/antigravity/core.go
+  s_b77458d83d862d::t_9ff6b45bd88ba7 11,26-27,48,150
+client/pi/environment.go
+  s_b77458d83d862d::t_9ff6b45bd88ba7 28-36
+mcp/values.go
+  s_b77458d83d862d::t_fe26ace94a545b 4,7-9,11-17,19,37-46,48-49,53-57,59,61
+client/claude/client.go
+  s_b77458d83d862d::t_9ff6b45bd88ba7 28,110-111,119-129
+  s_b77458d83d862d::t_e6df5a81bf1d1b 108-109
+  s_b77458d83d862d::t_066aeef5d3ca24 130-131
+mcp/files.go
+  s_b77458d83d862d::t_fe26ace94a545b 6-7,24-25,28-29,31-32,35
+agent/antigravity/environment_test.go
+  s_b77458d83d862d::t_d0a9b274bcd4a9 21,47-49,56,60,64
+  s_b77458d83d862d::t_1a52d369892123 53-55,57
+agent/codex/config.go
+  s_b77458d83d862d::t_9ff6b45bd88ba7 31
+agent/claude/config.go
+  s_b77458d83d862d::t_7151f1a3eaab48 24
+  s_b77458d83d862d::t_9ff6b45bd88ba7 14,25,45
+harness/modules/client/design.md
+  s_b77458d83d862d::t_cf53799a461ec1 48-59
+README.md
+  s_b77458d83d862d::t_cf53799a461ec1 19-53
+internal/envdecl/resolve.go
+  s_b77458d83d862d::t_cc3d820b555a55 1-162
+agent/claude/core.go
+  s_b77458d83d862d::t_9ff6b45bd88ba7 113-116,214-217
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c6cf129fa5cf85371eb5a476b60be1910896973e",
+  "prompts": {},
+  "sessions": {
+    "s_ae8ecb939363ed": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a256cf-94e8-7291-b6ba-0201072ecd63",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_b77458d83d862d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2570f-e1ca-79e1-823c-18679fa8c31f",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -48,18 +48,18 @@ type replayAttachment struct {
 	cursor ct.Optional[string]
 }
 
-func (h *replayAttachment) beforeResume(ctx context.Context, c *codex.Client, options agent.ResumeOptions) error {
+func (h *replayAttachment) beforeResume(ctx context.Context, c *codex.Client, sessionID, cwd string) error {
 	h.client = c
 	home := c.ServerInfo().CodexHome
 	if !filepath.IsAbs(home) {
 		return errors.New("codex: history requires absolute native home")
 	}
 	h.source.NativeHome = filepath.Clean(home)
-	t, err := h.metadata(ctx, options.SessionID)
+	t, err := h.metadata(ctx, sessionID)
 	if err != nil {
 		return err
 	}
-	if err := h.verifyThread(t, options.SessionID, options.Cwd, true); err != nil {
+	if err := h.verifyThread(t, sessionID, cwd, true); err != nil {
 		return err
 	}
 	h.source.Thread = t

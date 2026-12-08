@@ -112,7 +112,7 @@ func TestResumeWithReplayStartsEnumerationOnFirstNext(t *testing.T) {
 		require.NoError(t, err)
 		closeSessionOnCleanup(t, session)
 		require.Equal(t, "saved", session.ID())
-		attachment := []call{
+		expectedCalls := []call{
 			{"thread/read", readParams},
 			{Method: "thread/resume"},
 			{"thread/read", readParams},
@@ -128,13 +128,13 @@ func TestResumeWithReplayStartsEnumerationOnFirstNext(t *testing.T) {
 			}
 		}
 		synctest.Wait()
-		assertCalls(attachment)
+		assertCalls(expectedCalls)
 		stream, err := session.Events()
 		require.NoError(t, err)
 		_, err = fmt.Fprintln(peerOutput, `{"method":"item/agentMessage/delta","params":{"threadId":"saved","turnId":"live","itemId":"new","delta":"live only"}}`)
 		require.NoError(t, err)
 		synctest.Wait()
-		assertCalls(attachment)
+		assertCalls(expectedCalls)
 
 		type nextResult struct {
 			event agent.Event
@@ -146,8 +146,8 @@ func TestResumeWithReplayStartsEnumerationOnFirstNext(t *testing.T) {
 			first <- nextResult{event, err}
 		}()
 		synctest.Wait()
-		enumeration := append(attachment, call{"thread/items/list", boundaryParams})
-		assertCalls(enumeration)
+		expectedCalls = append(expectedCalls, call{"thread/items/list", boundaryParams})
+		assertCalls(expectedCalls)
 		require.Empty(t, first, "Next must wait for the history response")
 		close(allowBoundaryResponse)
 		history := <-first
@@ -172,6 +172,7 @@ func TestResumeWithReplayStartsEnumerationOnFirstNext(t *testing.T) {
 		_, err = stream.Next(ctx)
 		require.ErrorIs(t, err, io.EOF)
 		synctest.Wait()
-		assertCalls(append(enumeration, call{"thread/items/list", itemParams}, call{"thread/read", readParams}))
+		expectedCalls = append(expectedCalls, call{"thread/items/list", itemParams}, call{"thread/read", readParams})
+		assertCalls(expectedCalls)
 	})
 }

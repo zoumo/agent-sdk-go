@@ -267,9 +267,9 @@ func (p *Core) attachSession(
 		}
 
 		stage := checkingPermissions
-		defer func() {
+		defer func() { //nolint:contextcheck // Native cleanup must outlive the operation context.
 			if err != nil {
-				err = attachmentError(stage, err, native.Abort()) //nolint:contextcheck // Native cleanup must outlive the operation context.
+				err = attachmentError(stage, err, native.Abort())
 			}
 		}()
 		if options.PermissionPreset != "" && !permissions.confirmed(native, resuming) {

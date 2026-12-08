@@ -1,0 +1,69 @@
+agent/claude/provider_internal_test.go
+  s_d4c4776784111a::t_5dd1556f4ab877 23-24
+agent/claude/doc.go
+  s_d4c4776784111a::t_5dd1556f4ab877 14-16
+agent/claude/resume.go
+  s_d4c4776784111a::t_5dd1556f4ab877 33-41,87-90,97-107,109,115,117,125,132,143,174-179,182-183
+  s_d4c4776784111a::t_04ad6fadb39c50 184
+agent/claude/tests/e2e/resume_identity_test.go
+  s_d4c4776784111a::t_5dd1556f4ab877 38
+client/claude/session_metadata.go
+  s_d4c4776784111a::t_5dd1556f4ab877 66-68,133,135-137,146-148,153,155-157,214,291,300,305,328,337,340-345
+agent/claude/environment_test.go
+  s_d4c4776784111a::t_5dd1556f4ab877 179
+client/claude/query_access.go
+  s_d4c4776784111a::t_5dd1556f4ab877 62-64
+agent/claude/history.go
+  s_d4c4776784111a::t_5dd1556f4ab877 38-39
+client/claude/session_query.go
+  s_d4c4776784111a::t_5dd1556f4ab877 274-275,287-290,293-294,306-309
+  s_d4c4776784111a::t_d56f4a8ee56835 310
+agent/claude/provider_session_config_test.go
+  s_d4c4776784111a::t_5dd1556f4ab877 580-581
+agent/claude/resume_integration_test.go
+  s_d4c4776784111a::t_5dd1556f4ab877 25,27,31-32,35,42,58-60,62-65,69,71,74,78-83,85-91,103-104,111,132-146,157,264-266,269,275,305-319,389-394,946-948,967-968
+  s_d4c4776784111a::t_e0d6bf2e500a81 969-970
+agent/claude/dynamic_tools_integration_test.go
+  s_d4c4776784111a::t_5dd1556f4ab877 39,41,46
+client/claude/tests/independent_history_test.go
+  s_d4c4776784111a::t_5dd1556f4ab877 639-665
+agent/claude/title_test.go
+  s_d4c4776784111a::t_5dd1556f4ab877 27
+agent/claude/context_sampling_integration_test.go
+  s_d4c4776784111a::t_5dd1556f4ab877 143
+agent/claude/resume_system_prompt_test.go
+  s_d4c4776784111a::t_5dd1556f4ab877 44
+harness/modules/agent/session-options.md
+  s_d4c4776784111a::t_5dd1556f4ab877 64
+agent/claude/provider_mcp_integration_test.go
+  s_d4c4776784111a::t_5dd1556f4ab877 145-146
+client/claude/tests/simulation/admission_resume.go
+  s_d4c4776784111a::t_5dd1556f4ab877 66
+harness/modules/claude/design.md
+  s_d4c4776784111a::t_5dd1556f4ab877 30,32,36-37,56
+agent/claude/telemetry_test.go
+  s_d4c4776784111a::t_5dd1556f4ab877 41
+agent/claude/core.go
+  s_d4c4776784111a::t_5dd1556f4ab877 217,293
+internal/claudestorage/config.go
+  s_d4c4776784111a::t_5dd1556f4ab877 12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f4be0a3a0b2ba9ab2aae5f61bd86a175dec122f4",
+  "prompts": {},
+  "sessions": {
+    "s_d4c4776784111a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a256cb-b972-7ee2-b256-24d1890b9268",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_5dd1556f4ab877": 13
+  }
+}

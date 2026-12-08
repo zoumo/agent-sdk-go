@@ -63,7 +63,7 @@ func runAdmissionResume(
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	var core agent.Core = agentclaude.New(agentclaude.Config{
-		CLIPath: executable, ConfigDir: opened.host.Config, Initialize: &init, DisableContextSampling: true,
+		CLIPath: executable, Initialize: &init, DisableContextSampling: true,
 		ChildDetailPolicy: phase.options.ChildDetailPolicy,
 		Env:               append(opened.host.Env, AdmissionResumePeerEnv+"="+string(encoded)),
 	})

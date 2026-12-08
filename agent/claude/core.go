@@ -209,16 +209,12 @@ func (p *Core) resume(
 		return nil, err
 	}
 	env := effectiveProcessEnvironment(p.config.Env, options.ProcessEnv)
-	configDir, env, err := resumeEnvironment(p.config.ConfigDir, options.Cwd, env)
-	if err != nil {
-		return nil, err
-	}
 	return p.openLifecycle(ctx, func(ctx context.Context) (*session, error) {
 		return p.openNativeSession(
 			ctx,
 			options.OpenOptions,
 			permissions,
-			nativeAttachment{resumeID: options.SessionID, configDir: configDir, systemPromptSnapshot: systemPromptSnapshot},
+			nativeAttachment{resumeID: options.SessionID, systemPromptSnapshot: systemPromptSnapshot},
 			mcpServers,
 			env,
 			history,
@@ -245,7 +241,6 @@ func (p *Core) openLifecycle(
 
 type nativeAttachment struct {
 	resumeID             string
-	configDir            string
 	sessionID            string
 	claim                bool
 	systemPromptSnapshot *bool
@@ -295,7 +290,7 @@ func (p *Core) openNativeSession(
 	if attachment.resumeID != "" {
 		resume, err = p.prepareResume(ctx, agent.ResumeOptions{
 			SessionID: attachment.resumeID, OpenOptions: options,
-		}, attachment.configDir, prepared.Env)
+		}, prepared.Env)
 		if err != nil {
 			return nil, err
 		}

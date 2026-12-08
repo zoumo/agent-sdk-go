@@ -61,7 +61,7 @@ Core 的完整环境为 nil 时在启动时继承宿主环境，显式空列表�
 
 `ProcessEnv` 和 `ShellEnv` 都按键增加或覆盖。空 map 省略覆盖，空字符串把值设为空；两个作用域均无删除操作。复制调用方输入，按键排序校验：键非空、不含等号，按 ASCII 大小写折叠后唯一；键和值均须为合法 UTF-8 且不含 NUL。非法输入在版本查询、进程启动或 RPC 前失败，诊断只标识字段或键。两种能力的归属见[打开与恢复配置](design.md#打开与恢复配置)。
 
-Claude 在每次打开或恢复时复制 Core 环境；基底为 nil 时只取一次宿主环境快照。按排序后的键追加本次 `ProcessEnv`，其余基底项保序。合成结果中若无 `CLAUDE_CODE_SDK_READS_SESSION_STATE`（忽略大小写），补入值 `1`；已有值包括空字符串都保留。版本查询、配置范围发现和进程启动共享此次快照。恢复身份仍以显式 `ConfigDir` 为准。
+Claude 在每次打开或恢复时复制 Core 环境；基底为 nil 时只取一次宿主环境快照。按排序后的键追加本次 `ProcessEnv`，其余基底项保序。合成结果中若无 `CLAUDE_CODE_SDK_READS_SESSION_STATE`（忽略大小写），补入值 `1`；已有值包括空字符串都保留。版本查询、进程启动、恢复预检和子会话发现共享此次快照。[Claude 身份确认](../claude/design.md#身份确认)定义原生目录选择及回放范围。
 
 Codex 的 `ShellEnv` 进入 `shell_environment_policy.set`。与调用方原生配置发生精确、祖先或后代路径冲突时，在 RPC 前拒绝。原生保留变量、过滤以及已加载 thread 对恢复配置的处理会影响最终可见值。[Codex 会话配置](../client/session.md#interface-codex-会话配置)
 

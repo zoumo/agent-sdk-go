@@ -35,7 +35,8 @@ type replaySession struct{ *session }
 
 func (s *replaySession) ReplaySource() agent.HistorySource { return s.stream.ReplaySource() }
 
-// HistorySource is the native evidence in ReplaySession.ReplaySource().Native.
+// HistorySource identifies a saved Claude transcript. On ResumePreflightError,
+// Path is the candidate path if known, not evidence of a verified transcript.
 type HistorySource struct {
 	ID        string `json:"id"`
 	Cwd       string `json:"cwd"`

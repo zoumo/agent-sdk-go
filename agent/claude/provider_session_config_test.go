@@ -577,9 +577,8 @@ func startClaudeResumeExecutionProvider(
 		Frames:         frames,
 	})
 	provider := agentclaude.New(agentclaude.Config{
-		CLIPath:   peer.CLIPath,
-		Env:       peer.Env,
-		ConfigDir: configDir,
+		CLIPath: peer.CLIPath,
+		Env:     withClaudeConfigDir(peer.Env, configDir),
 	})
 	t.Cleanup(func() { assert.NoError(t, provider.Stop(context.Background())) })
 	_, err := provider.Start(ctx)

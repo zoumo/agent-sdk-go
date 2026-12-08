@@ -1,0 +1,24 @@
+agent/codex/core.go
+  s_d1f005bfb1e9a2::t_bfa38e356d250c 270,272
+agent/codex/history_timing_test.go
+  s_d1f005bfb1e9a2::t_bfa38e356d250c 115,131,137,149-150,175-176
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "05a638c5b1bcee4b7f0db80dd71a317de7eb12f4",
+  "prompts": {},
+  "sessions": {
+    "s_d1f005bfb1e9a2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2568d-7ecb-7c21-9aef-e5bcc017d49d",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_bfa38e356d250c": 1
+  }
+}

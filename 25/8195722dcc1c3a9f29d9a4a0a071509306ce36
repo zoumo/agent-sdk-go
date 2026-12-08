@@ -1,0 +1,30 @@
+client/codex/session_resume_cleanup_test.go
+  s_13971c2770343f::t_c00592b79e04ca 11,83-84,95-97,102-208
+  s_13971c2770343f::t_bb2513afe4ad1c 98-101
+  s_13971c2770343f::t_5c6a7588e782f5 209
+client/codex/session.go
+  s_13971c2770343f::t_f5716192f2990c 80,92,252-257,263-266,273
+agent/codex/resume_test.go
+  s_13971c2770343f::t_c00592b79e04ca 14,84-175
+  s_13971c2770343f::t_9cdb516f2ce749 176
+client/codex/errors.go
+  s_13971c2770343f::t_f5716192f2990c 81-89
+client/codex/session_ownership.go
+  s_13971c2770343f::t_f5716192f2990c 135-142,173-178,180,185,187,190,193,195-196,199,235,239-240,257,261,274,286-290,303,306-307
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "258195722dcc1c3a9f29d9a4a0a071509306ce36",
+  "prompts": {},
+  "sessions": {
+    "s_13971c2770343f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25610-535f-7be3-8e3a-ae20f34b5dd3",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

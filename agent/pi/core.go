@@ -34,6 +34,7 @@ package agentpi
 import (
 	"context"
 	"errors"
+	"fmt"
 	"maps"
 	"math"
 	"runtime"
@@ -59,9 +60,9 @@ type Config struct {
 	Args []string
 	// Env overlays the inherited process environment.
 	Env []string
-	// ReplaceEnv uses only Env and the operation's ProcessEnv.
+	// ReplaceEnv prevents inheriting the host environment.
 	ReplaceEnv bool
-	// Environment applies declarations after Env and the operation's ProcessEnv.
+	// Environment applies declarations after Env and before the operation's ProcessEnv.
 	Environment processenv.Declaration
 	// Provider qualifies the initial model when one is supplied and is required
 	// for runtime model changes.
@@ -218,9 +219,13 @@ func (p *Core) attach(ctx context.Context, options agent.OpenOptions, piOptions 
 				p.release(resumeID)
 			}
 		}()
+		env, err := p.processEnvironment(options.ProcessEnv)
+		if err != nil {
+			return nil, operationError(string(op), err)
+		}
 		launch := pi.Options{
-			Command: p.config.CLIPath, Args: p.config.Args, Env: p.processEnvironment(options.ProcessEnv),
-			ReplaceEnv: p.config.ReplaceEnv, Environment: p.config.Environment, Cwd: options.Cwd, Provider: provider, ResumeID: resumeID,
+			Command: p.config.CLIPath, Args: p.config.Args, Env: env,
+			ReplaceEnv: p.config.ReplaceEnv, Cwd: options.Cwd, Provider: provider, ResumeID: resumeID,
 			Model: options.Config.Model, ThinkingLevel: options.Config.Effort,
 			NoTools: options.Tools.RestrictLocal, AdditionalSystemPrompt: options.AdditionalSystemPrompt,
 		}
@@ -276,12 +281,21 @@ func (p *Core) exposeSession(s *session) agent.Session {
 	return s
 }
 
-func (p *Core) processEnvironment(overlay map[string]string) []string {
-	env := slices.Clone(p.config.Env)
+func (p *Core) processEnvironment(overlay map[string]string) ([]string, error) {
+	var env []string
+	if p.config.Environment.Empty() {
+		env = slices.Clone(p.config.Env)
+	} else {
+		snapshot, err := p.config.Environment.Resolve(append([]string{}, p.config.Env...))
+		if err != nil {
+			return nil, fmt.Errorf("pi: process environment: %w", err)
+		}
+		env = snapshot.Entries()
+	}
 	for _, key := range slices.Sorted(maps.Keys(overlay)) {
 		env = append(env, key+"="+overlay[key])
 	}
-	return env
+	return env, nil
 }
 
 func (p *Core) claim(id string) bool {

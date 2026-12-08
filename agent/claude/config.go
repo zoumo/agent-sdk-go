@@ -21,7 +21,7 @@ type Config struct {
 	// Env is the complete base environment: nil inherits at Open/Resume; a
 	// non-nil slice replaces ambient variables, including an empty slice.
 	Env []string
-	// Environment applies declarations after Env and the operation's ProcessEnv.
+	// Environment applies declarations after Env and before the operation's ProcessEnv.
 	Environment processenv.Declaration
 	// Tracer optionally creates a local span for each admitted StartOrSteer.
 	Tracer agent.Tracer

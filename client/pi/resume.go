@@ -8,15 +8,16 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"slices"
-	"strings"
 )
 
 // Pi creates a session when asked to open an absent path. Resolve an exact
 // existing header first and check get_state again before handing out the Session.
-func (o Options) resumeFile() (string, error) {
+func (o Options) resumeFile(env environment) (string, error) {
 	if o.SessionFile != "" {
-		path := o.inCwd(o.SessionFile)
+		path, err := env.resolvePath(nativeCwd(o.Cwd), o.SessionFile)
+		if err != nil {
+			return "", err
+		}
 		header, err := readSessionHeader(path)
 		if err != nil {
 			return "", err
@@ -29,7 +30,7 @@ func (o Options) resumeFile() (string, error) {
 		}
 		return path, nil
 	}
-	scope, err := o.HistoryScope()
+	scope, err := o.historyScope(env)
 	if err != nil {
 		return "", err
 	}
@@ -63,47 +64,6 @@ func (o Options) resumeFile() (string, error) {
 		return "", fmt.Errorf("pi: session %q in %q: %w", o.ResumeID, dir, os.ErrNotExist)
 	}
 	return found, nil
-}
-
-// HistoryScope resolves the saved-session directory used by exact Resume.
-func (o Options) HistoryScope() (HistoryScope, error) {
-	dir := o.SessionDir
-	if dir == "" {
-		dir = o.envValue("PI_CODING_AGENT_SESSION_DIR")
-	}
-	if dir == "" {
-		agentDir := o.envValue("PI_CODING_AGENT_DIR")
-		if agentDir == "" {
-			home := o.envValue("HOME")
-			if home == "" {
-				var err error
-				home, err = os.UserHomeDir()
-				if err != nil {
-					return HistoryScope{}, err
-				}
-			}
-			agentDir = filepath.Join(home, ".pi", "agent")
-		}
-		key := strings.NewReplacer("/", "-", "\\", "-", ":", "-").Replace(strings.TrimPrefix(filepath.ToSlash(o.Cwd), "/"))
-		dir = filepath.Join(agentDir, "sessions", "--"+key+"--")
-	}
-	return HistoryScope{Cwd: o.Cwd, SessionDir: o.inCwd(dir)}, nil
-}
-
-func (o Options) inCwd(path string) string {
-	if filepath.IsAbs(path) {
-		return filepath.Clean(path)
-	}
-	return filepath.Join(o.Cwd, path)
-}
-
-func (o Options) envValue(key string) string {
-	for _, entry := range slices.Backward(o.Env) {
-		if value, ok := strings.CutPrefix(entry, key+"="); ok {
-			return value
-		}
-	}
-	return os.Getenv(key)
 }
 
 const maxSavedHeaderBytes = 1 << 20

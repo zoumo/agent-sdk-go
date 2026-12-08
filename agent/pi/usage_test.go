@@ -209,8 +209,9 @@ func newUsageFixture(t *testing.T, script usagePeerScript, resume, disable bool)
 			"SDK_PI_USAGE_SCRIPT=" + scriptPath,
 			"SDK_PI_USAGE_LOG=" + logPath,
 			"SDK_PI_USAGE_HOLD=" + holdPath,
+			"PI_CODING_AGENT_SESSION_DIR=" + dir,
 		},
-		SessionDir: dir, Provider: "magpie", DisableContextSampling: disable,
+		Provider: "magpie", DisableContextSampling: disable,
 	})
 	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 	t.Cleanup(cancel)

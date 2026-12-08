@@ -29,6 +29,7 @@ func TestStableErrorReasons(t *testing.T) {
 		{"nil context", agentclaude.ErrorReasonNilContext, "nil_context"},
 		{"resume callback duplicate", agentclaude.ErrorReasonResumeCallbackDuplicate, "resume_callback_duplicate"},
 		{"resume callback identity mismatch", agentclaude.ErrorReasonResumeCallbackIdentityMismatch, "resume_callback_identity_mismatch"},
+		{"resume config dir conflict", agentclaude.ErrorReasonResumeConfigDirConflict, "resume_config_dir_conflict"},
 		{"resume config dir not absolute", agentclaude.ErrorReasonResumeConfigDirNotAbsolute, "resume_config_dir_not_absolute"},
 		{"resume config dir required", agentclaude.ErrorReasonResumeConfigDirRequired, "resume_config_dir_required"},
 		{"resume identity conflict", agentclaude.ErrorReasonResumeIdentityConflict, "resume_identity_conflict"},

@@ -11,10 +11,13 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/zoumo/agent-sdk-go/internal/claudestorage"
 )
 
 var ErrDiscoveryCoverage = errors.New("claude: subagent record coverage gap")
@@ -85,29 +88,12 @@ func freezeDiscoveryScope(o *Options) discoveryScope {
 	if env == nil {
 		env = os.Environ()
 	}
-	env = append([]string(nil), env...)
+	env = slices.Clone(env)
 	o.Env = env // Native process and discovery use the same frozen environment.
-	value := func(key string) string {
-		v := ""
-		for _, e := range env {
-			if after, ok := strings.CutPrefix(e, key+"="); ok {
-				v = after
-			}
-		}
-		return v
+	config, err := claudestorage.ResolveConfigDir(cwd, env)
+	if err != nil {
+		return discoveryScope{cwd: cwd, err: fmt.Errorf("%w: %w", ErrInvalidInput, err)}
 	}
-	config := value("CLAUDE_CONFIG_DIR")
-	if config == "" {
-		home := value("HOME")
-		if home == "" {
-			return discoveryScope{cwd: cwd, err: fmt.Errorf("%w: effective HOME/config unknown", ErrInvalidInput)}
-		}
-		config = filepath.Join(home, ".claude")
-	}
-	if !filepath.IsAbs(config) {
-		config = filepath.Join(cwd, config)
-	}
-	config = filepath.Clean(config)
 	if resolved, e := filepath.EvalSymlinks(config); e == nil {
 		config = resolved
 	} else if !errors.Is(e, os.ErrNotExist) {

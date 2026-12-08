@@ -9,6 +9,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/client/claude"
+	"github.com/zoumo/agent-sdk-go/internal/claudestorage"
 )
 
 type resumeAttempt struct {
@@ -24,15 +25,49 @@ type resumeTarget struct {
 	info          os.FileInfo
 }
 
+func resumeEnvironment(explicit, cwd string, env []string) (string, []string, error) {
+	configDir := explicit
+	override, present := claudestorage.ConfigOverride(env)
+	switch {
+	case explicit == "":
+		var err error
+		configDir, err = claudestorage.ResolveConfigDir(cwd, env)
+		if err != nil {
+			return "", nil, resumePreflightError(
+				ErrorReasonResumeConfigDirRequired,
+				"cannot resolve Claude resume configuration directory from the process environment",
+				err,
+			)
+		}
+	case !filepath.IsAbs(explicit):
+		return "", nil, resumePreflightError(
+			ErrorReasonResumeConfigDirNotAbsolute,
+			"Claude resume configuration directory must be absolute",
+			nil,
+		)
+	case present && override != explicit && (!filepath.IsAbs(override) || !sameDirectory(override, explicit)):
+		return "", nil, resumePreflightError(
+			ErrorReasonResumeConfigDirConflict,
+			"Claude resume and process configuration directories differ",
+			nil,
+		)
+	}
+	if override != configDir {
+		env = append(env, claudestorage.ConfigEnv+"="+configDir)
+	}
+	return configDir, env, nil
+}
+
 func (p *Core) prepareResume(
 	ctx context.Context,
 	options agent.ResumeOptions,
+	configDir string,
 	env []string,
 ) (*resumeAttempt, error) {
 	if err := p.requireResumeVersion(ctx, options.Cwd, env); err != nil {
 		return nil, err
 	}
-	target, err := p.preflightResume(ctx, options)
+	target, err := preflightResume(ctx, options, configDir)
 	if err != nil {
 		return nil, err
 	}
@@ -69,13 +104,14 @@ func (p *Core) requireResumeVersion(ctx context.Context, cwd string, env []strin
 	)
 }
 
-func (p *Core) preflightResume(
+func preflightResume(
 	ctx context.Context,
 	options agent.ResumeOptions,
+	configDir string,
 ) (*resumeTarget, error) {
 	result, err := queryResumeInfo(
 		ctx,
-		p.config.ConfigDir,
+		configDir,
 		options.SessionID,
 		options.Cwd,
 	)
@@ -93,7 +129,7 @@ func (p *Core) preflightResume(
 			nil,
 		)
 	}
-	if result.Coverage.Status != "complete" || result.Coverage.ConfigDir != p.config.ConfigDir ||
+	if result.Coverage.Status != "complete" || result.Coverage.ConfigDir != configDir ||
 		result.Coverage.ProjectDir != options.Cwd {
 		return nil, resumePreflightError(
 			ErrorReasonResumePreflightIncomplete,
@@ -117,7 +153,7 @@ func (p *Core) preflightResume(
 		)
 	}
 	fileInfo, canonicalPath, err := regularTranscriptInfo(
-		p.config.ConfigDir,
+		configDir,
 		info.Path,
 	)
 	if err != nil {
@@ -128,7 +164,7 @@ func (p *Core) preflightResume(
 		)
 	}
 	return &resumeTarget{
-		configDir:     p.config.ConfigDir,
+		configDir:     configDir,
 		sessionID:     info.SessionID,
 		cwd:           options.Cwd,
 		path:          filepath.Clean(info.Path),

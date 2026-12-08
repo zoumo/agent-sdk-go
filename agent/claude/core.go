@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"os"
-	"path/filepath"
 	"slices"
 	"time"
 
@@ -209,22 +208,17 @@ func (p *Core) resume(
 	if err != nil {
 		return nil, err
 	}
-	if err := p.validateResumeConfig(); err != nil {
-		return nil, err
-	}
 	env := effectiveProcessEnvironment(p.config.Env, options.ProcessEnv)
-	if history != nil {
-		env, err = replayEnvironment(env, p.config.ConfigDir)
-		if err != nil {
-			return nil, err
-		}
+	configDir, env, err := resumeEnvironment(p.config.ConfigDir, options.Cwd, env)
+	if err != nil {
+		return nil, err
 	}
 	return p.openLifecycle(ctx, func(ctx context.Context) (*session, error) {
 		return p.openNativeSession(
 			ctx,
 			options.OpenOptions,
 			permissions,
-			nativeAttachment{resumeID: options.SessionID, systemPromptSnapshot: systemPromptSnapshot},
+			nativeAttachment{resumeID: options.SessionID, configDir: configDir, systemPromptSnapshot: systemPromptSnapshot},
 			mcpServers,
 			env,
 			history,
@@ -251,6 +245,7 @@ func (p *Core) openLifecycle(
 
 type nativeAttachment struct {
 	resumeID             string
+	configDir            string
 	sessionID            string
 	claim                bool
 	systemPromptSnapshot *bool
@@ -300,7 +295,7 @@ func (p *Core) openNativeSession(
 	if attachment.resumeID != "" {
 		resume, err = p.prepareResume(ctx, agent.ResumeOptions{
 			SessionID: attachment.resumeID, OpenOptions: options,
-		}, env)
+		}, attachment.configDir, prepared.Env)
 		if err != nil {
 			return nil, err
 		}
@@ -395,27 +390,6 @@ func (p *Core) openNativeSession(
 		return nil, abortAfterOpenFailure(native, err)
 	}
 	return created, nil
-}
-
-func (p *Core) validateResumeConfig() error {
-	switch {
-	case p.config.ConfigDir == "":
-		return adapterError(
-			agent.ErrorFailedPrecondition,
-			ErrorReasonResumeConfigDirRequired,
-			"Claude resume requires an explicit configuration directory",
-			nil,
-		)
-	case !filepath.IsAbs(p.config.ConfigDir):
-		return adapterError(
-			agent.ErrorFailedPrecondition,
-			ErrorReasonResumeConfigDirNotAbsolute,
-			"Claude resume configuration directory must be absolute",
-			nil,
-		)
-	default:
-		return nil
-	}
 }
 
 func (p *Core) sessionClosed(closed *session) {

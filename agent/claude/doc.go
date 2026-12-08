@@ -9,9 +9,10 @@
 // requested working directory. Repeated matching init refreshes metadata
 // without resetting delivery, relationship or permission authority.
 // Identity conflicts terminate the session. Resume first confirms the reviewed
-// CLI version and the requested saved transcript under Config.ConfigDir, then
-// confirms the live identity with a read-only get_status probe and rechecks the
-// same transcript file. Caller hooks remain unchanged; later init must match.
+// CLI version and the requested saved transcript in the selected storage root,
+// then confirms the live identity with a read-only get_status probe and rechecks
+// the same transcript file. The root comes from Config.ConfigDir or the
+// effective child environment. Caller hooks remain unchanged; later init must match.
 // ResumeWithReplay delivers the retained main transcript and a completion event
 // before live events on the same stream. Wait for completion before submitting
 // input on the returned Session.

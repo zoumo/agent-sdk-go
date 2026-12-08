@@ -6,6 +6,8 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -15,31 +17,137 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentclaude "github.com/zoumo/agent-sdk-go/agent/claude"
 	claudetypes "github.com/zoumo/agent-sdk-go/client/claude/types"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/historytest"
 )
 
-func TestProviderResumeRequiresExplicitConfigDir(t *testing.T) {
-	peer := newClaudeResumePeer(t, claudeResumePeerScenario{})
-	for _, configDir := range []string{"", "relative/config"} {
-		t.Run(configDir, func(t *testing.T) {
-			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-			defer cancel()
-			provider := newResumeProvider(
-				t,
-				peer.CLIPath,
-				peer.Env,
-				configDir,
-				time.Second,
-			)
-
-			_, err := provider.Resume(ctx, agent.ResumeOptions{
-				SessionID:   claudeResumePeerSessionID,
-				OpenOptions: agent.OpenOptions{Cwd: t.TempDir()},
-			})
-			require.Error(t, err)
-			assert.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
-			require.NoFileExists(t, peer.SessionMark)
+func TestProviderResumeUsesOneStorageDirectory(t *testing.T) {
+	parentHome := t.TempDir()
+	t.Setenv("HOME", parentHome)
+	t.Setenv("CLAUDE_CONFIG_DIR", filepath.Join(parentHome, "ambient"))
+	for _, mode := range []string{"resume", "replay"} {
+		t.Run(mode, func(t *testing.T) {
+			for _, selection := range []string{
+				"child home", "base environment", "session overlay", "relative environment",
+				"explicit", "missing", "missing explicit", "conflict", "relative explicit", "unknown home",
+			} {
+				t.Run(selection, func(t *testing.T) {
+					testResumeStorageDirectory(t, mode, selection)
+				})
+			}
 		})
 	}
+}
+
+func testResumeStorageDirectory(t *testing.T, mode, selection string) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	cwd, childHome, custom := t.TempDir(), t.TempDir(), newResumeConfigDir(t)
+	cwd, err := filepath.EvalSymlinks(cwd)
+	require.NoError(t, err)
+	defaultConfig := filepath.Join(childHome, ".claude")
+	envPath := filepath.Join(t.TempDir(), "launch-env.json")
+	peer := newClaudeResumePeer(t, claudeResumePeerScenario{
+		CWD: cwd, SessionEnvPath: envPath, EnvironmentKeys: []string{"HOME", "CLAUDE_CONFIG_DIR"},
+	})
+	base := slices.DeleteFunc(peer.Env, func(entry string) bool {
+		return strings.HasPrefix(entry, "CLAUDE_CONFIG_DIR=") || strings.HasPrefix(entry, "HOME=")
+	})
+	overlay := map[string]string{"HOME": childHome}
+	selected, explicit, reason := defaultConfig, "", ""
+	switch selection {
+	case "base environment":
+		base = append(base, "CLAUDE_CONFIG_DIR="+custom)
+		selected = custom
+	case "session overlay":
+		base = append(base, "CLAUDE_CONFIG_DIR="+defaultConfig)
+		overlay["CLAUDE_CONFIG_DIR"] = custom
+		selected = custom
+	case "relative environment":
+		overlay["CLAUDE_CONFIG_DIR"] = "native-config"
+		selected = filepath.Join(cwd, "native-config")
+	case "explicit":
+		explicit, selected = custom, custom
+	case "missing":
+		overlay["CLAUDE_CONFIG_DIR"] = custom
+		reason = agentclaude.ErrorReasonResumePreflightQueryFailed
+	case "missing explicit":
+		explicit = filepath.Join(custom, "absent")
+		reason = agentclaude.ErrorReasonResumePreflightQueryFailed
+	case "conflict":
+		overlay["CLAUDE_CONFIG_DIR"] = defaultConfig
+		explicit, reason = custom, agentclaude.ErrorReasonResumeConfigDirConflict
+	case "relative explicit":
+		overlay["CLAUDE_CONFIG_DIR"] = defaultConfig
+		explicit, reason = "relative/config", agentclaude.ErrorReasonResumeConfigDirNotAbsolute
+	case "unknown home":
+		delete(overlay, "HOME")
+		reason = agentclaude.ErrorReasonResumeConfigDirRequired
+	}
+	project := resumeProjectKey(t, cwd)
+	writeSource := func(configDir, text string) string {
+		source := strings.NewReplacer(
+			"SID", claudeResumePeerSessionID, `"CWD"`, resumeFrame(t, cwd), `"saved"`, resumeFrame(t, text),
+		).Replace(retainedRoot)
+		return writeResumeSource(t, configDir, project, claudeResumePeerSessionID, source+"\n")
+	}
+	if selected != defaultConfig || reason != "" {
+		writeSource(defaultConfig, "distracting history")
+	}
+	if selection == "conflict" {
+		writeSource(custom, "other valid history")
+	}
+	var transcript string
+	if reason == "" {
+		transcript = writeSource(selected, "selected history")
+	}
+	provider := newResumeProvider(t, peer.CLIPath, base, explicit, 3*time.Second)
+	options := agent.ResumeOptions{
+		SessionID: claudeResumePeerSessionID, OpenOptions: agent.OpenOptions{Cwd: cwd, ProcessEnv: overlay},
+	}
+	var session agent.Session
+	var replay agent.ReplaySession
+	if mode == "replay" {
+		replay, err = provider.ResumeWithReplay(ctx, options)
+		session = replay
+	} else {
+		session, err = provider.Resume(ctx, options)
+	}
+	if session != nil {
+		closeSessionOnCleanup(t, session)
+	}
+	if reason != "" {
+		require.Error(t, err)
+		var native *agent.Error
+		require.ErrorAs(t, err, &native)
+		assert.Equal(t, agent.ErrorFailedPrecondition, native.Code)
+		assert.Equal(t, reason, native.Reason)
+		assert.Nil(t, session)
+		assert.NoFileExists(t, peer.SessionMark)
+		return
+	}
+	require.NoError(t, err)
+	require.Equal(t, options.SessionID, session.ID())
+	data, err := os.ReadFile(envPath)
+	require.NoError(t, err)
+	var env map[string]string
+	require.NoError(t, json.Unmarshal(data, &env))
+	assert.Equal(t, map[string]string{"HOME": childHome, "CLAUDE_CONFIG_DIR": selected}, env)
+	if replay != nil {
+		var evidence agentclaude.HistorySource
+		require.NoError(t, json.Unmarshal(replay.ReplaySource().Native, &evidence))
+		assert.Equal(t, agentclaude.HistorySource{ID: options.SessionID, Cwd: cwd, ConfigDir: selected, Path: transcript}, evidence)
+		var records []agent.Event
+		_, err := historytest.Read(ctx, replay, func(_ context.Context, row agent.Event) error {
+			records = append(records, row)
+			return nil
+		})
+		require.NoError(t, err)
+		require.Len(t, records, 1)
+		assert.Equal(t, agent.EventUserMessage, records[0].Type())
+		assert.Contains(t, string(records[0].Replay.Native), `"content":"selected history"`)
+	}
+	require.NoError(t, session.Close(ctx))
 }
 
 func TestProviderResumeChecksVersionBeforeSessionLaunch(t *testing.T) {

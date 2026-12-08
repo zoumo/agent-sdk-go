@@ -67,6 +67,33 @@ func TestSessionDiscoveryExistingNativeRecords(t *testing.T) {
 	require.NoError(t, s.Err()) // No terminal transcript or resume operation.
 }
 
+func TestSessionDiscoveryUsesChildHome(t *testing.T) {
+	parentHome, childHome, cwd := t.TempDir(), t.TempDir(), t.TempDir()
+	t.Setenv("HOME", parentHome)
+	cwd, err := filepath.EvalSymlinks(cwd)
+	require.NoError(t, err)
+	config := filepath.Join(childHome, ".claude")
+	project := projectUnsafe.ReplaceAllString(cwd, "-")
+	for home, record := range map[string]string{parentHome: "wrong", childHome: "selected"} {
+		base := filepath.Join(home, ".claude", "projects", project, discoveryMain)
+		discoveryWrite(t, base+".jsonl", `{"sessionId":"`+discoveryMain+`","cwd":`+quoteDiscovery(cwd)+`}`+"\n")
+		discoveryWrite(t, filepath.Join(base, "subagents", "agent-"+record+".jsonl"), "{}\n")
+	}
+	session := openSessionFixture(t, func(options *SessionOptions) {
+		options.WorkDir = cwd
+		options.Env = append(options.Env, "HOME="+childHome, "CLAUDE_CONFIG_DIR="+filepath.Join(parentHome, ".claude"), "CLAUDE_CONFIG_DIR=")
+	})
+	submitFrame(t, session, `{"type":"system","subtype":"init","session_id":"`+discoveryMain+`","claude_code_version":"2.1.293"}`)
+	sessionNative(t, session)
+	page, err := session.ListSubagents(t.Context(), SubagentQuery{})
+	require.NoError(t, err)
+	require.Len(t, page.Records, 1)
+	assert.Equal(t, "selected", page.Records[0].AgentID)
+	resolved, err := filepath.EvalSymlinks(config)
+	require.NoError(t, err)
+	assert.Equal(t, resolved, page.Coverage.ConfigDir)
+}
+
 func TestSessionDiscoveryDamagedSidecarRetainsEvidence(t *testing.T) {
 	s, base, _ := discoveryFixture(t)
 	discoveryWrite(t, filepath.Join(base, "subagents", "agent-a.jsonl"), "{}\n")

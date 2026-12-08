@@ -1,0 +1,83 @@
+README.md
+  s_d4c4776784111a::t_420d81dcf1899a 19-53
+agent/antigravity/core.go
+  s_d4c4776784111a::t_7212a550b4b0bc 11,26-27,48,150
+agent/antigravity/environment_test.go
+  s_d4c4776784111a::t_9da5d82af7a6aa 21,47-49,53-57,60,64
+agent/claude/config.go
+  s_d4c4776784111a::t_961d903ce9147c 14,24-25,45
+agent/claude/core.go
+  s_d4c4776784111a::t_0847c28a4ef23d 113-116,214-217
+agent/claude/environment.go
+  s_d4c4776784111a::t_7786f5998e2e32 8-9,14-16,22-28,32,35
+agent/claude/environment_test.go
+  s_d4c4776784111a::t_5dc03ed9ec166b 21,168-170,182-188
+agent/codex/config.go
+  s_d4c4776784111a::t_6159acc8273409 31
+agent/pi/core.go
+  s_d4c4776784111a::t_9dd0709907778b 52,64-65,95,223
+agent/pi/environment_test.go
+  s_d4c4776784111a::t_b8c095cc40ff33 17,50-51,81-85,92
+agent/pi/history.go
+  s_d4c4776784111a::t_4c33090359cc15 29
+client/antigravity/process.go
+  s_d4c4776784111a::t_25ff25d856caaf 13-14,27-29,158-164
+client/claude/client.go
+  s_d4c4776784111a::t_8b641243375091 28,108-111,119-131
+client/claude/session.go
+  s_d4c4776784111a::t_b71dd9ab60e795 82-84
+client/claude/stream.go
+  s_d4c4776784111a::t_19f0599840212d 43,55-57
+client/claude/version.go
+  s_d4c4776784111a::t_fc3ec764083f46 46-48
+client/codex/modern_mcp_test.go
+  s_d4c4776784111a::t_9da3ec2b0c83e5 19,127-156
+client/codex/options.go
+  s_d4c4776784111a::t_a07f4ad8c16541 11,95-99
+client/codex/stdio_transport.go
+  s_d4c4776784111a::t_39e9c1a830b9e0 35-45
+client/pi/environment.go
+  s_d4c4776784111a::t_d90ac5a848cc47 28-36
+client/pi/process.go
+  s_d4c4776784111a::t_68beb4aae2f5f2 15-16,28-30
+docs/architecture.md
+  s_d4c4776784111a::t_35947259aa7db2 29,35-36,53,55-57,60
+harness/log.md
+  s_d4c4776784111a::t_40f7f762233716 3-6
+harness/modules/client/design.md
+  s_d4c4776784111a::t_c39725ab3c86a8 48-59
+internal/envdecl/resolve.go
+  s_d4c4776784111a::t_7c0a3137f359f7 1-162
+internal/envdecl/values.go
+  s_d4c4776784111a::t_17627d13c44231 1-178
+mcp/files.go
+  s_d4c4776784111a::t_7900466f8ee5ef 6-7,24-25,28-29,31-32,35
+mcp/server.go
+  s_d4c4776784111a::t_65114827af32f2 11-12,110-113,148-149,173-174
+mcp/values.go
+  s_d4c4776784111a::t_e9c07b130bbf33 4,7-9,11-17,19,37-46,48-49,53-57,59,61
+processenv/environment.go
+  s_d4c4776784111a::t_af25e9dc8a3b30 1-96
+processenv/environment_test.go
+  s_d4c4776784111a::t_3311061b77c355 1-102
+scripts/check-boundaries.sh
+  s_d4c4776784111a::t_5c417b70626050 8,31,36-38,40,44,52-53,68-69,103-104,120-121,141,192-193
+scripts/test-sdk.sh
+  s_d4c4776784111a::t_6b4b7ae2e8ac25 142
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9d49a0d3171cc2b01b669c70aedcb2e630b511dd",
+  "prompts": {},
+  "sessions": {
+    "s_d4c4776784111a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a256cb-b972-7ee2-b256-24d1890b9268",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -41,7 +41,7 @@ func TestResumeSystemPromptSnapshotIsScopedToAttachment(t *testing.T) {
 			config := newResumeConfigDir(t)
 			base := newClaudeResumePeer(t, claudeResumePeerScenario{CWD: t.TempDir()})
 			core := agentclaude.New(agentclaude.Config{
-				CLIPath: base.CLIPath, Env: base.Env, ConfigDir: config, Initialize: tc.initialize,
+				CLIPath: base.CLIPath, Env: withClaudeConfigDir(base.Env, config), Initialize: tc.initialize,
 				InitializeTimeout: 3 * time.Second, DisableContextSampling: true,
 			})
 			_, err := core.Start(ctx)

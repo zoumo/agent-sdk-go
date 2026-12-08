@@ -636,6 +636,33 @@ func TestClaudeMetadataFailures(t *testing.T) {
 	})
 }
 
+func TestClaudeMetadataMissingPathRequiresValidExactScope(t *testing.T) {
+	config, workspace := t.TempDir(), t.TempDir()
+	for _, tc := range []struct {
+		name, config, project, kind string
+		missing                     bool
+	}{
+		{name: "missing projects", config: config, project: workspace, kind: "missing", missing: true},
+		{name: "missing workspace and projects", config: config, project: filepath.Join(workspace, "absent"), kind: "missing"},
+		{name: "missing config directory", config: filepath.Join(config, "absent"), project: workspace, kind: "missing"},
+		{name: "unscoped", config: config, kind: "missing"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			result, err := claude.GetSessionInfo(testsupport.Deadline(t), querySession, claude.SessionInfoOptions{
+				Scope: claude.SessionQueryScope{ConfigDir: tc.config, ProjectDir: tc.project},
+			})
+			requireMetadataKind(t, err, tc.kind)
+			if tc.missing {
+				require.True(t, filepath.IsAbs(result.MissingPath))
+				assert.Equal(t, filepath.Join(config, "projects"), filepath.Dir(filepath.Dir(result.MissingPath)))
+				assert.Equal(t, querySession+".jsonl", filepath.Base(result.MissingPath))
+			} else {
+				assert.Empty(t, result.MissingPath)
+			}
+		})
+	}
+}
+
 func TestClaudeMetadataDefaultPage(t *testing.T) {
 	q, path := claudeQueryFixture(t, "")
 	for i := 2; i <= 102; i++ {

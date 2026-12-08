@@ -176,7 +176,7 @@ func TestEnvironmentResumeVersionAndLaunchShareEffectiveEnvironment(t *testing.T
 				base = []string{"AGENT_ENV_TOKEN=base", "AGENT_ENV_AMBIENT=replacement"}
 				want["AGENT_ENV_AMBIENT"] = "replacement"
 			}
-			provider := newResumeProvider(t, peer.CLIPath, base, configDir, 3*time.Second)
+			provider := newResumeProvider(t, peer.CLIPath, base, "", 3*time.Second)
 			session, err := provider.Resume(ctx, agent.ResumeOptions{SessionID: claudeResumePeerSessionID, OpenOptions: agent.OpenOptions{Cwd: cwd, ProcessEnv: overlay}})
 			require.NoError(t, err)
 			closeSessionOnCleanup(t, session)

@@ -8,14 +8,8 @@ import (
 	"strings"
 )
 
-const ConfigEnv = "CLAUDE_CONFIG_DIR"
-
-func ConfigOverride(env []string) (string, bool) {
-	return lookupEnv(env, ConfigEnv)
-}
-
 func ResolveConfigDir(cwd string, env []string) (string, error) {
-	config, _ := ConfigOverride(env)
+	config, _ := lookupEnv(env, "CLAUDE_CONFIG_DIR")
 	if config == "" {
 		home, _ := lookupEnv(env, "HOME")
 		if home == "" {

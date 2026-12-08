@@ -59,6 +59,9 @@ func pinQueryDirectory(root *os.Root, path string, check func() error) (*os.Root
 			if owned {
 				_ = current.Close()
 			}
+			if errors.Is(err, os.ErrNotExist) {
+				return nil, &queryDirectoryChangedError{cause: err}
+			}
 			return nil, err
 		}
 		opened, err := next.Stat(".")

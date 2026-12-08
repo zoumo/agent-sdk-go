@@ -25,45 +25,20 @@ type resumeTarget struct {
 	info          os.FileInfo
 }
 
-func resumeEnvironment(explicit, cwd string, env []string) (string, []string, error) {
-	configDir := explicit
-	override, present := claudestorage.ConfigOverride(env)
-	switch {
-	case explicit == "":
-		var err error
-		configDir, err = claudestorage.ResolveConfigDir(cwd, env)
-		if err != nil {
-			return "", nil, resumePreflightError(
-				ErrorReasonResumeConfigDirRequired,
-				"cannot resolve Claude resume configuration directory from the process environment",
-				err,
-			)
-		}
-	case !filepath.IsAbs(explicit):
-		return "", nil, resumePreflightError(
-			ErrorReasonResumeConfigDirNotAbsolute,
-			"Claude resume configuration directory must be absolute",
-			nil,
-		)
-	case present && override != explicit && (!filepath.IsAbs(override) || !sameDirectory(override, explicit)):
-		return "", nil, resumePreflightError(
-			ErrorReasonResumeConfigDirConflict,
-			"Claude resume and process configuration directories differ",
-			nil,
-		)
-	}
-	if override != configDir {
-		env = append(env, claudestorage.ConfigEnv+"="+configDir)
-	}
-	return configDir, env, nil
-}
-
 func (p *Core) prepareResume(
 	ctx context.Context,
 	options agent.ResumeOptions,
-	configDir string,
 	env []string,
 ) (*resumeAttempt, error) {
+	configDir, err := claudestorage.ResolveConfigDir(options.Cwd, env)
+	if err != nil {
+		return nil, adapterError(
+			agent.ErrorFailedPrecondition,
+			ErrorReasonResumeConfigDirRequired,
+			"cannot resolve Claude resume configuration directory from the process environment",
+			err,
+		)
+	}
 	if err := p.requireResumeVersion(ctx, options.Cwd, env); err != nil {
 		return nil, err
 	}
@@ -109,29 +84,37 @@ func preflightResume(
 	options agent.ResumeOptions,
 	configDir string,
 ) (*resumeTarget, error) {
+	source := HistorySource{ID: options.SessionID, Cwd: options.Cwd, ConfigDir: configDir}
+	fail := func(reason, message string, cause error) error {
+		return adapterError(agent.ErrorFailedPrecondition, reason, message, &ResumePreflightError{Source: source, Cause: cause})
+	}
 	result, err := queryResumeInfo(
 		ctx,
 		configDir,
 		options.SessionID,
 		options.Cwd,
 	)
+	if result.MissingPath != "" {
+		source.Path = result.MissingPath
+		return nil, fail(
+			ErrorReasonResumePreflightMissing,
+			"Claude saved session was not found",
+			err,
+		)
+	}
+	if result.Info != nil {
+		source.Path = result.Info.Path
+	}
 	if err != nil {
-		return nil, resumePreflightError(
+		return nil, fail(
 			ErrorReasonResumePreflightQueryFailed,
 			"Claude saved-session metadata could not be verified",
 			err,
 		)
 	}
-	if result.Info == nil {
-		return nil, resumePreflightError(
-			ErrorReasonResumePreflightMissing,
-			"Claude saved session was not found",
-			nil,
-		)
-	}
-	if result.Coverage.Status != "complete" || result.Coverage.ConfigDir != configDir ||
+	if result.Info == nil || result.Coverage.Status != "complete" || result.Coverage.ConfigDir != configDir ||
 		result.Coverage.ProjectDir != options.Cwd {
-		return nil, resumePreflightError(
+		return nil, fail(
 			ErrorReasonResumePreflightIncomplete,
 			"Claude saved-session metadata coverage is incomplete",
 			nil,
@@ -139,14 +122,14 @@ func preflightResume(
 	}
 	info := result.Info
 	if info.SessionID != options.SessionID {
-		return nil, resumePreflightError(
+		return nil, fail(
 			ErrorReasonResumePreflightIdentityMismatch,
 			"Claude saved-session identity does not match the requested session",
 			nil,
 		)
 	}
 	if info.Cwd == nil || !filepath.IsAbs(*info.Cwd) || !sameDirectory(*info.Cwd, options.Cwd) {
-		return nil, resumePreflightError(
+		return nil, fail(
 			ErrorReasonResumePreflightCwdMismatch,
 			"Claude saved-session working directory does not match the request",
 			nil,
@@ -157,7 +140,7 @@ func preflightResume(
 		info.Path,
 	)
 	if err != nil {
-		return nil, resumePreflightError(
+		return nil, fail(
 			ErrorReasonResumePreflightFileInvalid,
 			"Claude saved transcript is not a regular file under the configured directory",
 			err,
@@ -188,14 +171,16 @@ func queryResumeInfo(
 	)
 }
 
-func resumePreflightError(reason, message string, cause error) error {
-	return adapterError(
-		agent.ErrorFailedPrecondition,
-		reason,
-		message,
-		cause,
-	)
+// ResumePreflightError carries the selected native source on a saved-session
+// preflight failure. Only the enclosing agent.Error with reason
+// ErrorReasonResumePreflightMissing proves that the expected material was absent.
+type ResumePreflightError struct {
+	Source HistorySource
+	Cause  error
 }
+
+func (e *ResumePreflightError) Error() string { return "Claude saved-session preflight failed" }
+func (e *ResumePreflightError) Unwrap() error { return e.Cause }
 
 func (t *resumeTarget) verifyPostcheck(ctx context.Context) error {
 	result, err := queryResumeInfo(ctx, t.configDir, t.sessionID, t.cwd)

@@ -63,6 +63,9 @@ type SessionMetadataCoverage struct {
 type SessionInfoResult struct {
 	Info     *SessionInfo // filename/stat and readable metadata survive a partial sampling error
 	Coverage SessionMetadataCoverage
+	// MissingPath is the expected transcript path when an exact project query
+	// finds absent material under a valid config directory and workspace.
+	MissingPath string
 }
 type SessionsPage struct {
 	Sessions []SessionInfo // partial records may accompany an error; inspect Coverage
@@ -127,7 +130,11 @@ func GetSessionInfo(ctx context.Context, id string, options SessionInfoOptions) 
 		return result, queryError("invalid-input", id, "native session UUID required", ErrInvalidInput)
 	}
 	root, projects, key, e := openQueryScope(o.Scope)
+	expectedPath := filepath.Join(o.Scope.ConfigDir, "projects", key, id+".jsonl")
 	if e != nil {
+		if key != "" && isMissingQuery(e) {
+			result.MissingPath = expectedPath
+		}
 		return result, e
 	}
 	defer root.Close()
@@ -136,12 +143,18 @@ func GetSessionInfo(ctx context.Context, id string, options SessionInfoOptions) 
 	project, rel, e := locateQuerySource(ctx, projects, key, id+".jsonl", &location, o.Scope.MaxEntries)
 	result.Coverage.Entries = location.Entries
 	if e != nil {
+		if key != "" && isMissingQuery(e) {
+			result.MissingPath = expectedPath
+		}
 		return result, e
 	}
 	defer project.Close()
 	result.Coverage.Status = "partial"
-	info, e := readSessionMetadata(ctx, root, project, rel, id, o, &result.Coverage)
+	info, missing, e := readSessionMetadata(ctx, root, project, rel, id, o, &result.Coverage)
 	result.Info = info
+	if key != "" && missing {
+		result.MissingPath = expectedPath
+	}
 	if e == nil {
 		result.Coverage.Status = "complete"
 	}
@@ -198,7 +211,7 @@ func ListSessions(ctx context.Context, options ListSessionsOptions) (page Sessio
 			if len(page.Sessions) >= o.MaxSessions {
 				return queryError("resource-limit", key, "metadata inventory", nil)
 			}
-			info, e := readSessionMetadata(ctx, root, project, filepath.Join(key, name), id, o, &page.Coverage)
+			info, _, e := readSessionMetadata(ctx, root, project, filepath.Join(key, name), id, o, &page.Coverage)
 			add(e)
 			if info != nil {
 				if seen[id] {
@@ -275,7 +288,7 @@ func metadataEntries(ctx context.Context, root *os.Root, path string, c *Session
 	}
 }
 
-func readSessionMetadata(ctx context.Context, root, project *os.Root, rel, id string, o ListSessionsOptions, c *SessionMetadataCoverage) (*SessionInfo, error) {
+func readSessionMetadata(ctx context.Context, root, project *os.Root, rel, id string, o ListSessionsOptions, c *SessionMetadataCoverage) (*SessionInfo, bool, error) {
 	path := filepath.Join(o.Scope.ConfigDir, "projects", rel)
 	info := &SessionInfo{SessionID: id, Path: path, Running: "unknown", Records: []json.RawMessage{}}
 	source, e := openQuerySource(ctx, root, project, filepath.Join("projects", rel), nil)
@@ -284,12 +297,12 @@ func readSessionMetadata(ctx context.Context, root, project *os.Root, rel, id st
 		info.FileSize = source.info.Size()
 	}
 	if e != nil {
-		return info, e
+		return info, source.info == nil && isMissingQuery(e), e
 	}
 	defer source.close()
 	sample, e := source.sample(o.SampleBytes, o.MaxBytes-c.Bytes)
 	if e != nil {
-		return info, e
+		return info, false, e
 	}
 	head, tail := sample.head, sample.tail
 	c.Bytes += int64(len(head) + len(tail))
@@ -312,7 +325,7 @@ func readSessionMetadata(ctx context.Context, root, project *os.Root, rel, id st
 	parseErr = errors.Join(parseErr, extractSessionMetadata(ctx, info, headRecords))
 	e = source.verify()
 	if err := errors.Join(parseErr, e); err != nil {
-		return info, err
+		return info, false, err
 	}
 	// Only the first complete source record establishes a whole-file exclusion.
 	// Later sidechain entries can coexist with a main conversation.
@@ -321,10 +334,15 @@ func readSessionMetadata(ctx context.Context, root, project *os.Root, rel, id st
 		_ = json.Unmarshal(info.Records[0], &first)
 		team, _ := discoveryString(first, "teamName")
 		if bytes.Equal(bytes.TrimSpace(first["isSidechain"]), []byte("true")) || (team != nil && *team != "") {
-			return nil, nil
+			return nil, false, nil
 		}
 	}
-	return info, nil
+	return info, false, nil
+}
+
+func isMissingQuery(err error) bool {
+	var query *SessionQueryError
+	return errors.As(err, &query) && query.Kind == "missing" && errors.Is(query, os.ErrNotExist)
 }
 
 func parseSessionMetadata(ctx context.Context, info *SessionInfo, data []byte, head, tail bool, headLimit int, o ListSessionsOptions, c *SessionMetadataCoverage) (headRecords int, err error) {

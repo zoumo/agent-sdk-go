@@ -25,11 +25,6 @@ type Config struct {
 	// TracerProvider and MeterProvider default to the host's OpenTelemetry providers.
 	TracerProvider trace.TracerProvider
 	MeterProvider  metric.MeterProvider
-	// ConfigDir optionally selects an absolute Claude storage root for resume.
-	// If empty, resume uses CLAUDE_CONFIG_DIR or HOME/.claude from the
-	// effective child environment. An explicit root must not conflict with
-	// CLAUDE_CONFIG_DIR. Resume launches Claude against the selected root.
-	ConfigDir string
 	// DisableContextSampling keeps strict Replay fixtures on their recorded
 	// request sequence when proactive context sampling is enabled.
 	DisableContextSampling bool

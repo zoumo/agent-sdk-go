@@ -132,7 +132,14 @@ func (o *sessionOwnership) resume(ctx context.Context, s *Session, params types.
 		}
 		c.mu.Unlock()
 		// Open will not return this Session, so no caller can drain its events.
-		return errors.Join(err, s.Abort()) //nolint:contextcheck // Abort cleanup must outlive a canceled open/resume ctx.
+		cleanup := s.abort() //nolint:contextcheck // Abort cleanup must outlive a canceled open/resume ctx.
+		if cleanup.releaseConfirmed && call != nil && call.Dispatch == Responded {
+			var rpc *RPCError
+			if errors.As(call.Cause, &rpc) {
+				return &ResumeReleasedError{cause: err}
+			}
+		}
+		return errors.Join(err, cleanup.err)
 	}
 	return nil
 }
@@ -163,27 +170,33 @@ func (o *sessionOwnership) call(ctx context.Context, id, method string, params, 
 	return c.Call(ctx, method, params, result)
 }
 
-// close stops admission before cleanup. Only confirmed release removes the main
-// owner while the connection is usable; an uncertain release keeps it fenced.
+type sessionCleanup struct {
+	err              error
+	releaseConfirmed bool
+}
+
+// close stops admission before cleanup and leaves a fence on uncertain release.
 // Session.cleanupOnce serializes callers, without blocking the reader on I/O.
-func (o *sessionOwnership) close(s *Session) error {
+func (o *sessionOwnership) close(s *Session) sessionCleanup {
 	c := o.client
 	c.mu.Lock()
 	s.finishLocked(nil)
 	c.mu.Unlock()
-	var err error
+	var cleanup sessionCleanup
 	if s.owned {
-		err = c.Close()
+		cleanup.err = c.Close()
 		_ = o.release(s)
 	} else {
-		err = o.release(s)
+		cleanup = o.release(s)
 	}
 	c.mu.Lock()
-	if o.owners[s.root] == s && (err == nil || c.cause != nil) {
+	if o.owners[s.root] == s && (cleanup.err == nil || c.cause != nil) {
 		delete(o.owners, s.root)
+	} else {
+		cleanup.releaseConfirmed = false
 	}
 	c.mu.Unlock()
-	return err
+	return cleanup
 }
 
 // Native subscriptions are sets of connection IDs, not one attachment per
@@ -219,11 +232,12 @@ func (o *sessionOwnership) retainLocked(s *Session, id string) bool {
 // release removes this observer and releases only physical
 // attachments no remaining Session needs. Failed or impossible release keeps a
 // fence; neither a new owner nor a new observer can silently reuse it.
-func (o *sessionOwnership) release(s *Session) error {
+func (o *sessionOwnership) release(s *Session) sessionCleanup {
 	c := o.client
 	c.mu.Lock()
 	var release []string
-	var result error
+	var cleanup sessionCleanup
+	var rootDetached, unconfirmed bool
 	for id, a := range o.attachments {
 		if _, ok := a.observers[s]; !ok {
 			continue
@@ -240,10 +254,11 @@ func (o *sessionOwnership) release(s *Session) error {
 			continue
 		}
 		if a.uncertain != nil {
-			result = errors.Join(result, a.uncertain)
+			cleanup.err = errors.Join(cleanup.err, a.uncertain)
 			continue
 		}
 		if a.inputHalfClosed {
+			unconfirmed = true
 			continue
 		}
 		if !a.managed || c.cause != nil {
@@ -256,6 +271,7 @@ func (o *sessionOwnership) release(s *Session) error {
 	c.mu.Unlock()
 	for _, id := range release {
 		if c.streamsInputHalfClosed() {
+			unconfirmed = true
 			c.mu.Lock()
 			o.retainInputHalfClosedFenceLocked(id)
 			c.mu.Unlock()
@@ -266,6 +282,11 @@ func (o *sessionOwnership) release(s *Session) error {
 		cancel()
 		if err == nil && r.Status != types.ThreadUnsubscribeStatusUnsubscribed && r.Status != types.ThreadUnsubscribeStatusNotLoaded && r.Status != types.ThreadUnsubscribeStatusNotSubscribed {
 			err = errors.New("codex: unknown unsubscribe result")
+		}
+		if err == nil {
+			rootDetached = rootDetached || id == s.root
+		} else {
+			unconfirmed = true
 		}
 		c.mu.Lock()
 		if err == nil || c.cause != nil {
@@ -279,10 +300,11 @@ func (o *sessionOwnership) release(s *Session) error {
 		}
 		c.mu.Unlock()
 		if !errors.Is(err, ErrInputClosed) {
-			result = errors.Join(result, err)
+			cleanup.err = errors.Join(cleanup.err, err)
 		}
 	}
-	return result
+	cleanup.releaseConfirmed = rootDetached && !unconfirmed && cleanup.err == nil
+	return cleanup
 }
 
 func (o *sessionOwnership) retainInputHalfClosedFenceLocked(id string) {

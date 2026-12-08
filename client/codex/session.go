@@ -77,7 +77,7 @@ type (
 )
 
 // Session owns main identity, admission and a single FIFO. All mutable state
-// except cleanupOnce/cleanupErr is protected by the connection mutex.
+// except the cleanup result is protected by the connection mutex.
 type Session struct {
 	startRaw          json.RawMessage
 	resumeRaw         json.RawMessage
@@ -89,7 +89,7 @@ type Session struct {
 	closed            bool
 	cause             error
 	cleanupOnce       sync.Once
-	cleanupErr        error
+	cleanupResult     sessionCleanup
 	cancel            context.CancelFunc
 	members           map[string]struct{}
 	parents           *lineage.Graph[string]
@@ -249,20 +249,28 @@ func (s *Session) finishLocked(cause error) {
 // waits for a consumer. Shared physical attachments detach only after their
 // last Session observer releases them.
 func (s *Session) Close() error {
-	s.cleanupOnce.Do(func() { s.cleanupErr = s.client.ownership.close(s) })
-	return s.cleanupErr
+	return s.cleanup().err
+}
+
+func (s *Session) cleanup() sessionCleanup {
+	s.cleanupOnce.Do(func() { s.cleanupResult = s.client.ownership.close(s) })
+	return s.cleanupResult
 }
 
 // Abort explicitly abandons consumption, releases the unread FIFO and performs
 // the same cleanup as Close. A Receive already completed may still return a fact.
 func (s *Session) Abort() error {
+	return s.abort().err
+}
+
+func (s *Session) abort() sessionCleanup {
 	c := s.client
 	c.mu.Lock()
 	s.finishLocked(nil)
 	cause := s.cause
 	c.mu.Unlock()
 	_ = s.queue.Abort(cause)
-	return s.Close()
+	return s.cleanup()
 }
 
 // Unattributed returns the shared connection's bounded diagnostic snapshot,

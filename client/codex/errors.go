@@ -78,6 +78,15 @@ type RPCError struct {
 
 func (e *RPCError) Error() string { return fmt.Sprintf("codex RPC error %d: %s", e.Code, e.Message) }
 
+// ResumeReleasedError wraps a native thread/resume rejection from Open.
+// No new input was dispatched, and Open confirmed release of this attempt's
+// attachment, observations and local ownership. It says nothing about other
+// writers or whether a subsequent resume will succeed.
+type ResumeReleasedError struct{ cause error }
+
+func (e *ResumeReleasedError) Error() string { return e.cause.Error() }
+func (e *ResumeReleasedError) Unwrap() error { return e.cause }
+
 // SubscriptionOverflowError describes the former bounded event delivery policy.
 
 // Deprecated: dynamic subscription queues no longer produce this error.

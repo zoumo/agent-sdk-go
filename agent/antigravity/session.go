@@ -98,9 +98,12 @@ func newSession(core *Core, client *native.Client, id string, caps agent.Capabil
 				return
 			}
 			go func() {
-				// Events can reach EOF while the child still owns the lease.
 				<-s.stream.Done()
 				<-client.Done()
+				// Cleanup can finish with the child still alive or its exit unconfirmed.
+				if _, err := s.process.WaitExit(context.Background()); err != nil {
+					return
+				}
 				core.leases.SessionClosed(s)
 				close(s.done)
 			}()
@@ -129,6 +132,14 @@ func (s *session) Close(ctx context.Context) error {
 		if err == nil {
 			// Shut down the child if observation ended first at stdout EOF.
 			err = operationError("close", false, s.client.Close())
+		}
+		if err != nil {
+			// Read any retained exit without waiting past a cleanup failure.
+			probe, cancel := context.WithCancel(context.Background())
+			cancel()
+			if _, waitErr := s.process.WaitExit(probe); waitErr != nil { //nolint:contextcheck // Cancellation makes this a retained-result check.
+				return err
+			}
 		}
 		<-s.done
 	}

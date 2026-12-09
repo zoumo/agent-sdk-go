@@ -1,0 +1,33 @@
+agent/tests/perf/claude_pressure_test.go
+  s_92bcecfc528cac::t_d59cfe21449586 139,151
+agent/tests/perf/codex_load_peer_test.go
+  s_92bcecfc528cac::t_fdb9ced3ac655f 1-255
+agent/tests/perf/codex_load_plan_test.go
+  s_92bcecfc528cac::t_e10747eb3fc6cc 1-205
+agent/tests/perf/codex_load_report_test.go
+  s_92bcecfc528cac::t_0297926265870a 1-307
+agent/tests/perf/codex_load_test.go
+  s_92bcecfc528cac::t_333eb7453b4f71 1-455
+agent/tests/perf/codex_peer_test.go
+  s_92bcecfc528cac::t_da5cb5de828686 70-72,89,93-94,96-98,100-103,105-107,172-203,205-212,215,220,222,226-230,236-237,239
+agent/tests/perf/reconcile_test.go
+  s_92bcecfc528cac::t_58599ecae19c78 105-146,151-152,174,182,186,193
+agent/tests/perf/smoke_test.go
+  s_92bcecfc528cac::t_38767d9b3a5be7 45,49-58,110-111,135,175-181,183-189
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "aa2843ae0630940609e2baaa91e2d3f9495c3871",
+  "prompts": {},
+  "sessions": {
+    "s_92bcecfc528cac": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25a98-42a1-7ff0-8eb0-bc83c8ae4f23",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,49 @@
+agent/claude/core.go
+  s_92bcecfc528cac::t_72b1e99809dc76 11,390
+agent/claude/session.go
+  s_92bcecfc528cac::t_016ebaef6ee178 68,105-106
+agent/codex/core.go
+  s_92bcecfc528cac::t_c247cc4117b8da 12,284
+agent/codex/session.go
+  s_92bcecfc528cac::t_ee67b1b4d3fa6f 55,96-97
+agent/internal/eventstream/eventstream.go
+  s_92bcecfc528cac::t_26f0a3ae4f202e 6,26-46,104-108,118,123-129,224-225,227-232,234
+agent/internal/eventstream/eventstream_test.go
+  s_92bcecfc528cac::t_f7a020975b7554 11,23-71
+agent/internal/eventstream/replay.go
+  s_92bcecfc528cac::t_2519e4fbee56f6 81,154,167-169
+agent/internal/telemetry/telemetry.go
+  s_92bcecfc528cac::t_bd06a392ee3ea3 40,61-65,72-81
+agent/pi/session.go
+  s_92bcecfc528cac::t_e04f8291496bc7 66
+agent/tests/perf/codex_peer_test.go
+  s_92bcecfc528cac::t_58826837f626ac 1-246
+agent/tests/perf/metrics_test.go
+  s_92bcecfc528cac::t_fb993a215ea88e 1-328
+agent/tests/perf/reconcile_test.go
+  s_92bcecfc528cac::t_c1a25d4a977e00 1-186
+agent/tests/perf/smoke_test.go
+  s_92bcecfc528cac::t_cca2a2a7e8db98 1-526
+internal/queue/queue.go
+  s_92bcecfc528cac::t_7e61605e7f5b32 105-110,134-135,138,140-142
+mise.toml
+  s_92bcecfc528cac::t_c26770f3b9aa20 18-21
+scripts/test-sdk-perf.sh
+  s_92bcecfc528cac::t_10be4c0555ec20 1-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "19b5a07be7ab1d12a3a87b36216e237bf3ae4fc5",
+  "prompts": {},
+  "sessions": {
+    "s_92bcecfc528cac": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25a98-42a1-7ff0-8eb0-bc83c8ae4f23",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

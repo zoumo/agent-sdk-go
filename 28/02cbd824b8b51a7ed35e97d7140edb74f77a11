@@ -1,0 +1,32 @@
+agent/antigravity/core.go
+  h_23989114018fcb 217
+agent/antigravity/process.go
+  h_23989114018fcb 35
+agent/antigravity/process_test.go
+  h_23989114018fcb 150-172,180-248
+agent/antigravity/session.go
+  h_23989114018fcb 24,62,70,101-102,105,118-124,130-131,133
+client/antigravity/client.go
+  h_23989114018fcb 53-54,71,110-113,119-120,122-124,126-127,148-152
+client/antigravity/process.go
+  h_23989114018fcb 7,44,46,49,52-59,103-104,110,264-271,279-288,293,296,304-308,311,318-320,354,360-361,363,366
+client/antigravity/process_test.go
+  h_23989114018fcb 22-24,26-28,53,63-73,92,101,187-190,202-214,217,225,233-267
+client/antigravity/transport.go
+  h_23989114018fcb 224,247,257
+harness/log.md
+  h_23989114018fcb 3-6
+harness/modules/antigravity/native-protocol.md
+  h_23989114018fcb 41-43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2802cbd824b8b51a7ed35e97d7140edb74f77a11",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

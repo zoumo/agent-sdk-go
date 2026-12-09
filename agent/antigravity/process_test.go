@@ -4,6 +4,7 @@ package antigravity_test
 
 import (
 	"context"
+	"io"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -136,7 +137,8 @@ while IFS= read -r line; do :; done
 	require.Len(t, message.Content, 1)
 	assert.Equal(t, "before EOF", message.Content[0].Text.Text)
 	_, err = events.Next(ctx)
-	require.ErrorIs(t, err, native.ErrDisconnected)
+	require.ErrorIs(t, err, io.EOF)
+	require.Equal(t, agent.ErrorUnavailable, agent.CodeOf(err))
 
 	process := antigravityLocalProcess(t, session)
 	noWait, stop := context.WithCancel(ctx)

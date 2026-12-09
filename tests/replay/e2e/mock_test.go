@@ -15,7 +15,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/sys/unix"
 )
 
 func TestMockUnverifiedConsumerCurrent(t *testing.T) {
@@ -239,6 +241,17 @@ func TestMockProgressReceiptWaitsForEOF(t *testing.T) {
 			require.NoError(t, err)
 			defer progress.Close()
 			defer notification.Close()
+			// Prime and drain the pipe before taking the flag snapshot. Darwin
+			// records the first write in the flags returned by F_GETFL.
+			var marker [1]byte
+			_, err = notification.Write(marker[:])
+			require.NoError(t, err)
+			_, err = io.ReadFull(progress, marker[:])
+			require.NoError(t, err)
+			fd := notification.Fd()
+			flags, err := unix.FcntlInt(fd, unix.F_GETFL, 0)
+			require.NoError(t, err)
+			require.Zero(t, flags&unix.O_NONBLOCK)
 			ctx, cancel := context.WithTimeout(t.Context(), 8*time.Second)
 			defer cancel()
 			cmd := exec.CommandContext(ctx, os.Getenv("AGENT_REPLAY_BIN"), "agent", "mock", "--fixture-dir", fixtureDir, "--timeout", "0.4", "--progress-fd", "3")
@@ -258,12 +271,13 @@ func TestMockProgressReceiptWaitsForEOF(t *testing.T) {
 					_ = cmd.Wait()
 				}
 			})
-			require.NoError(t, notification.Close())
 			require.NoError(t, progress.SetReadDeadline(time.Now().Add(5*time.Second)))
-			var marker [1]byte
 			_, err = io.ReadFull(progress, marker[:])
 			require.NoError(t, err)
 			require.Equal(t, "1", string(marker[:]))
+			activeFlags, flagErr := unix.FcntlInt(fd, unix.F_GETFL, 0)
+			require.NoError(t, flagErr)
+			assert.Equal(t, flags, activeFlags, "parent's progress flags while Replay waits for EOF")
 			line, err := bufio.NewReader(output).ReadString('\n')
 			require.NoError(t, err)
 			require.Equal(t, "{}\n", line)
@@ -280,6 +294,10 @@ func TestMockProgressReceiptWaitsForEOF(t *testing.T) {
 				require.NoError(t, input.Close())
 			}
 			err = cmd.Wait()
+			finalFlags, flagErr := unix.FcntlInt(fd, unix.F_GETFL, 0)
+			require.NoError(t, flagErr)
+			assert.Equal(t, flags, finalFlags, "parent's progress flags after Replay exits")
+			require.NoError(t, notification.Close())
 			receipt := readJSON(t, receiptPath)
 			require.Equal(t, true, receipt["fullConsumption"])
 			code := 0
@@ -308,7 +326,8 @@ func TestMockProgressReceiptWaitsForEOF(t *testing.T) {
 func TestMockProgressBackpressureHonorsTimeout(t *testing.T) {
 	root := t.TempDir()
 	_, _, env := isolatedCommands(t, root, "codex")
-	raw := `{"ordinal":1,"direction":"s2c","epoch":1,"channel":"protocol","wire":{}}` + "\n"
+	raw := `{"ordinal":1,"direction":"s2c","epoch":1,"channel":"protocol","wire":{}}` + "\n" +
+		`{"ordinal":2,"direction":"c2s","epoch":1,"channel":"protocol","wire":{}}` + "\n"
 	fixtureDir := prepareFixture(t, env, "--recording", syntheticReplayMaterial(t, "codex", raw))
 	currentPath := filepath.Join(fixtureDir, "current.json")
 	current := readFile(t, currentPath)
@@ -320,16 +339,21 @@ func TestMockProgressBackpressureHonorsTimeout(t *testing.T) {
 	fd := int(notification.Fd())
 	require.NoError(t, syscall.SetNonblock(fd, true))
 	// Fill all available space, including any tail smaller than a block.
+	filled := 0
 	for _, chunk := range [][]byte{make([]byte, 4096), {0}} {
 		for {
-			_, err := syscall.Write(fd, chunk)
+			n, err := syscall.Write(fd, chunk)
 			if errors.Is(err, syscall.EAGAIN) {
 				break
 			}
 			require.NoError(t, err)
+			filled += n
 		}
 	}
+	require.Positive(t, filled)
 	require.NoError(t, syscall.SetNonblock(fd, false))
+	flags, err := unix.FcntlInt(uintptr(fd), unix.F_GETFL, 0)
+	require.NoError(t, err)
 
 	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
 	defer cancel()
@@ -337,18 +361,49 @@ func TestMockProgressBackpressureHonorsTimeout(t *testing.T) {
 		"--progress-fd", "3", "--timeout", "0.2", "--", "app-server", "--listen", "stdio://")
 	cmd.Env, cmd.Dir = env, root
 	cmd.ExtraFiles = []*os.File{notification}
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	input, err := cmd.StdinPipe()
+	require.NoError(t, err)
+	defer input.Close()
+	output, err := cmd.StdoutPipe()
+	require.NoError(t, err)
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
 	started := time.Now()
-	err = cmd.Run()
-	elapsed := time.Since(started)
-	t.Logf("CLI wait with a full, unread progress pipe took %s", elapsed)
+	require.NoError(t, cmd.Start())
+	t.Cleanup(func() {
+		if cmd.ProcessState == nil {
+			_ = cmd.Process.Kill()
+			_ = cmd.Wait()
+		}
+	})
+	frame, err := bufio.NewReader(output).ReadString('\n')
+	require.NoError(t, err)
+	require.Equal(t, "{}\n", frame)
+	activeFlags, err := unix.FcntlInt(uintptr(fd), unix.F_GETFL, 0)
+	require.NoError(t, err)
+	assert.Equal(t, flags, activeFlags, "parent's progress flags before the completion marker")
+	// Restore the parent's blocking mode before replay can attempt to send
+	// the marker. This also catches a writer that relies on shared flags.
+	_, err = unix.FcntlInt(uintptr(fd), unix.F_SETFL, flags)
+	require.NoError(t, err)
+	_, err = io.WriteString(input, "{}\n")
+	require.NoError(t, err)
+	require.NoError(t, input.Close())
+	err = cmd.Wait()
+	t.Logf("CLI wait with a full, unread progress pipe took %s", time.Since(started))
 	require.NoError(t, ctx.Err(), "CLI should exit under its own timeout: %v; stderr: %s", err, stderr.String())
 	var exitErr *exec.ExitError
 	require.ErrorAs(t, err, &exitErr)
 	require.Equal(t, 1, exitErr.ExitCode(), stderr.String())
-	require.Equal(t, "{}\n", stdout.String())
 	require.Contains(t, stderr.String(), "context deadline exceeded")
+	finalFlags, err := unix.FcntlInt(uintptr(fd), unix.F_GETFL, 0)
+	require.NoError(t, err)
+	require.Equal(t, flags, finalFlags)
+	require.NoError(t, notification.Close())
+	require.NoError(t, progress.SetReadDeadline(time.Now().Add(time.Second)))
+	data, err := io.ReadAll(progress)
+	require.NoError(t, err, "no writer should hold the progress pipe open")
+	require.Equal(t, make([]byte, filled), data, "the full pipe received no marker")
 
 	execution := latestExecution(t, fixtureDir, "mock")
 	receipt := readJSON(t, resolveFixtureReference(t, executionPackageRoot(t, fixtureDir, execution), str(obj(array(execution["connections"])[0])["receipt"])))

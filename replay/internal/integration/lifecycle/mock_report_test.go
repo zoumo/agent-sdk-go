@@ -15,6 +15,11 @@ import (
 	"github.com/zoumo/agent-sdk-go/replay/internal/protocol/recording"
 )
 
+func TestMain(m *testing.M) {
+	tool.RunProgressWriter()
+	os.Exit(m.Run())
+}
+
 // The consumption notification holds replay before client EOF, so faults are
 // installed before RunMock settles a genuinely successful replay connection.
 func TestMockReportPreservesFinalizeFailure(t *testing.T) {

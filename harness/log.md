@@ -5,6 +5,8 @@
 * [本地子进程生命周期](modules/agent/design.md#本地子进程生命周期)和 [Claude Session 进程证据](modules/claude/design.md#session-进程证据)区分进程退出、原生资源清理与已接纳输出交接。
 * [原生进程环境](modules/client/design.md#process-environment-declarations)定义 Agent 与 stdio MCP 共享的声明、解析顺序与启动快照。Go 进程选项只保留 `Env`，完整环境由声明表示。
 
+* [Antigravity 进程证据](modules/antigravity/native-protocol.md#session-进程证据)为本地 `Open` 和 `Resume` 分开报告进程退出与输出排空。ACP EOF 不代表进程退出。
+
 ## 2026-12-07
 
 * [Claude 原生协议](modules/claude/native-protocol.md#主会话重命名)和[能力矩阵](modules/agent/provider-matrix.md)补充当前附着的 `rename_session` 写入及独立读回边界。

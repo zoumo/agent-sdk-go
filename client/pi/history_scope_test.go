@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/client/pi"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func TestHistoryScopeUsesNativeDirectoryPrecedence(t *testing.T) {
@@ -47,9 +48,9 @@ func TestHistoryScopeUsesNativeDirectoryPrecedence(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			require.NoError(t, os.WriteFile(project, []byte(test.project), 0o600))
 			require.NoError(t, os.WriteFile(global, []byte(test.global), 0o600))
-			options := pi.Options{Cwd: cwd, SessionDir: test.flag, Env: []string{
-				homeKey + "=" + home, "PI_CODING_AGENT_DIR=" + test.agentDir, "PI_CODING_AGENT_SESSION_DIR=" + test.env,
-			}}
+			options := pi.Options{Cwd: cwd, SessionDir: test.flag, Env: processenv.Declaration{}.WithOverrides(
+				homeKey+"="+home, "PI_CODING_AGENT_DIR="+test.agentDir, "PI_CODING_AGENT_SESSION_DIR="+test.env,
+			)}
 			scope, err := options.HistoryScope()
 			if test.want == "" {
 				require.ErrorContains(t, err, "invalid sessionDir")
@@ -73,7 +74,7 @@ func TestHistoryScopeFileURLAndPhysicalWorkspace(t *testing.T) {
 	cwd := filepath.Join(t.TempDir(), "alias")
 	require.NoError(t, os.Symlink(physical, cwd))
 	want := filepath.Join(physical, "has spaces")
-	options := pi.Options{Cwd: cwd, ReplaceEnv: true, SessionDir: (&url.URL{Scheme: "file", Path: want}).String()}
+	options := pi.Options{Cwd: cwd, Env: processenv.Complete(nil), SessionDir: (&url.URL{Scheme: "file", Path: want}).String()}
 	scope, err := options.HistoryScope()
 	require.NoError(t, err)
 	assert.Equal(t, pi.HistoryScope{Cwd: cwd, SessionDir: want}, scope)
@@ -83,7 +84,7 @@ func TestHistoryScopeFileURLAndPhysicalWorkspace(t *testing.T) {
 	assert.Equal(t, want, scope.SessionDir)
 
 	options.SessionDir = ""
-	options.Env = []string{"PI_CODING_AGENT_DIR=agent"}
+	options.Env = processenv.Declaration{}.WithOverrides("PI_CODING_AGENT_DIR=agent")
 	scope, err = options.HistoryScope()
 	require.NoError(t, err)
 	key := strings.NewReplacer("/", "-", `\`, "-", ":", "-").Replace(strings.TrimPrefix(physical, "/"))
@@ -101,11 +102,10 @@ func TestHistoryScopeNeverFallsBackToHostHome(t *testing.T) {
 	t.Setenv(homeKey, t.TempDir())
 	t.Setenv("PI_CODING_AGENT_DIR", "")
 	t.Setenv("PI_CODING_AGENT_SESSION_DIR", "")
-	options := pi.Options{Cwd: t.TempDir(), Env: []string{homeKey + "="}}
+	options := pi.Options{Cwd: t.TempDir(), Env: processenv.Declaration{}.WithOverrides(homeKey + "=")}
 	_, err := options.HistoryScope()
 	require.ErrorContains(t, err, "effective "+homeKey)
-	options.Env = nil
-	options.ReplaceEnv = true
+	options.Env = processenv.Complete(nil)
 	_, err = options.HistoryScope()
 	require.ErrorContains(t, err, "effective "+homeKey)
 	options.SessionDir = "~/saved"

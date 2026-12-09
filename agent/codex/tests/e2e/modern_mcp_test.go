@@ -19,6 +19,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/client/codex"
 	"github.com/zoumo/agent-sdk-go/client/codex/types"
 	"github.com/zoumo/agent-sdk-go/mcp"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func TestCodexModernMCP(t *testing.T) {
@@ -104,7 +105,7 @@ stream_max_retries = 0
 		core := agentcodex.New(agentcodex.Config{Stdio: codex.StdioOptions{
 			Executable: cli,
 			Dir:        cwd,
-			Env:        []string{"HOME=" + home, "CODEX_HOME=" + home, "PATH=" + os.Getenv("PATH")},
+			Env:        processenv.Complete([]string{"HOME=" + home, "CODEX_HOME=" + home, "PATH=" + os.Getenv("PATH")}),
 		}})
 		_, err := core.Start(ctx)
 		require.NoError(t, err)

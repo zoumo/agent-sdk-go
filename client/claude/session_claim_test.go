@@ -20,7 +20,7 @@ import (
 func TestClaimSessionBindsNativeIdentityBeforeInput(t *testing.T) {
 	const claimID = "22222222-2222-4222-8222-222222222222"
 	options := fixtureOptions(t, "claim")
-	options.Env = append(options.Env, "CLAUDE_GO_CLAIM_ID="+claimID)
+	options.Env = options.Env.WithOverrides("CLAUDE_GO_CLAIM_ID=" + claimID)
 	options.ClaimSession = true
 	args, err := NativeArgs(SessionOptions(options))
 	require.NoError(t, err)

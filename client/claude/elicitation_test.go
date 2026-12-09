@@ -16,7 +16,7 @@ const nativeElicitationFrame = `{"type":"control_request","request_id":"outer","
 func TestNativeElicitationDefaultDispatch(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "wire.jsonl")
 	session := openSessionFixture(t, func(o *SessionOptions) {
-		o.Env = append(o.Env, "CLAUDE_GO_TRANSCRIPT="+path)
+		o.Env = o.Env.WithOverrides("CLAUDE_GO_TRANSCRIPT=" + path)
 	})
 	submitFrame(t, session, nativeElicitationFrame)
 	require.Eventually(t, func() bool {

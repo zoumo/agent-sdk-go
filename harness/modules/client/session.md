@@ -300,7 +300,7 @@ CLI 传递 `--strict-mcp-config`，但其企业策略兼容性、同名优先级
 
 | 合同 | Codex | Claude |
 |---|---|---|
-| 子进程完整环境 | app-server `StdioOptions.Env`；nil 继承，非 nil 整体替换 | Session `SessionOptions.Env`；nil 继承，非 nil 整体替换 |
+| 子进程环境 | app-server `StdioOptions.Env`，零值继承 | Session `SessionOptions.Env`，零值继承 |
 | Session shell-only 环境 | `SessionOptions.ShellEnv` 映射 `shell_environment_policy.set` | 不支持；没有稳定 shell-only 入口，非空值必须拒绝 |
 | Prompt trace | `Session.Submit` 从 context 读取 carrier，映射 request envelope 顶层 `trace` | `Session.Submit` 从 context 读取 carrier，在同一常驻 CLI 上于 user frame 前切换 settings `env`；启动 baseline 用于恢复 |
 
@@ -309,11 +309,10 @@ CLI 传递 `--strict-mcp-config`，但其企业策略兼容性、同名优先级
 都属于原生 Agent 行为，不是本包新增或保证的语义。Synthetic 测试只验证
 carrier 编码、调用顺序和 best-effort 边界，不伪造这些原生结果。
 
-`Env` 是完整环境声明而不是 overlay。调用方只追加变量时必须显式复制
-`os.Environ()` 后加入目标值；SDK 不在 nil 时注入 `os.Environ()`，也不在非 nil
-时自动合并 ambient 变量。`Env` 可含认证秘密，SDK 不记录其值。process-free 的
-`StreamOptions.Env` / `OpenStreams` 只保存协议快照，不启动或修改子进程环境，
-不提供 env 注入。
+本地进程遵循[进程环境声明](design.md#process-environment-declarations)的继承、覆盖和完整环境规则。
+`Env` 可含认证秘密，SDK 不记录其值。Codex `StreamOptions.Env` 和 Claude `OpenStreams`
+只接收调用方已知的有效环境，不向外部进程注入变量。Claude `OpenStreams` 拒绝未解析的声明，
+未提供时使用空环境而不继承宿主变量。
 
 Codex app-server 是一个共享进程，其 `Env` 对所有 Session 相同；Session
 `ShellEnv` 才能在共享 app-server 上为不同 thread 提供 shell 级覆盖。Claude

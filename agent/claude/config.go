@@ -18,11 +18,8 @@ import (
 // working directories and resume identities come from the unified operation.
 type Config struct {
 	CLIPath string
-	// Env is the complete base environment: nil inherits at Open/Resume; a
-	// non-nil slice replaces ambient variables, including an empty slice.
-	Env []string
-	// Environment applies declarations after Env and before the operation's ProcessEnv.
-	Environment processenv.Declaration
+	// Env configures the child process before the operation's ProcessEnv.
+	Env processenv.Declaration
 	// Tracer optionally creates a local span for each admitted StartOrSteer.
 	Tracer agent.Tracer
 	// TracerProvider and MeterProvider default to the host's OpenTelemetry providers.
@@ -41,8 +38,7 @@ type Config struct {
 
 func cloneConfig(config Config) Config {
 	cloned := config
-	cloned.Env = slices.Clone(config.Env)
-	cloned.Environment = config.Environment.Clone()
+	cloned.Env = config.Env.Clone()
 	cloned.Subagents.History = slices.Clone(config.Subagents.History)
 	if config.Initialize != nil {
 		initialize := *config.Initialize

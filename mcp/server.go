@@ -9,7 +9,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/zoumo/agent-sdk-go/internal/envdecl"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 // Transport identifies how an external MCP server is reached.
@@ -107,10 +107,10 @@ func CloneServers(servers []Server) []Server {
 	for index, server := range servers {
 		cloned[index] = server
 		cloned[index].Args = slices.Clone(server.Args)
-		cloned[index].Env = envdecl.CloneValues(server.Env)
-		cloned[index].EnvFrom = envdecl.CloneImports(server.EnvFrom)
-		cloned[index].Headers = envdecl.CloneValues(server.Headers)
-		cloned[index].HeadersFrom = envdecl.CloneImports(server.HeadersFrom)
+		cloned[index].Env = processenv.CloneValues(server.Env)
+		cloned[index].EnvFrom = processenv.CloneImports(server.EnvFrom)
+		cloned[index].Headers = processenv.CloneValues(server.Headers)
+		cloned[index].HeadersFrom = processenv.CloneImports(server.HeadersFrom)
 		cloned[index].EnvHeaders = maps.Clone(server.EnvHeaders)
 	}
 	return cloned
@@ -145,7 +145,7 @@ func validateStdio(index int, server Server) error {
 			return err
 		}
 	}
-	if err := envdecl.EnvRules().Validate(server.Env, server.EnvFrom); err != nil {
+	if err := processenv.EnvRules().Validate(server.Env, server.EnvFrom); err != nil {
 		return valueError(index, err)
 	}
 	return validateString(index, "cwd", server.Cwd)

@@ -13,6 +13,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/client/codex"
 	"github.com/zoumo/agent-sdk-go/client/codex/types"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func TestNativeSessionPermissionParamsOnStartAndResume(t *testing.T) {
@@ -183,7 +184,7 @@ func TestSessionResumeOwnedProcessReaped(t *testing.T) {
 	s, err := codex.Open(context.Background(), codex.SessionOptions{
 		Stdio: &codex.StdioOptions{
 			Executable: exe, Args: []string{"-test.run=^TestFakeChild$"},
-			Env:        append(os.Environ(), "CODEX_SDK_HELPER=resume-normal", "CODEX_SDK_PID="+pid, "CODEX_SDK_TRACE="+filepath.Join(dir, "trace")),
+			Env:        processenv.Complete(append(os.Environ(), "CODEX_SDK_HELPER=resume-normal", "CODEX_SDK_PID="+pid, "CODEX_SDK_TRACE="+filepath.Join(dir, "trace"))),
 			Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "resume-test", Version: "1"}},
 		},
 		Resume: &types.ThreadResumeParams{ThreadID: resumedNativeID},

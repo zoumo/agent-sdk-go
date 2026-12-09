@@ -15,6 +15,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentpi "github.com/zoumo/agent-sdk-go/agent/pi"
 	"github.com/zoumo/agent-sdk-go/agent/pi/tests/pipeer"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 // TestMain dispatches the controlled Pi RPC peer in the system test binary.
@@ -38,7 +39,7 @@ func TestExactResumeAndCloseDrain(t *testing.T) {
 	require.NoError(t, os.WriteFile(file, fmt.Appendf(nil, `{"type":"session","id":"01-test","cwd":%q}`, cwd), 0o600))
 	core := agentpi.New(agentpi.Config{
 		CLIPath: exe, Args: []string{"-test.run=^TestPiRPCPeer$", "--"},
-		Env:                    []string{"SDK_PI_PEER=1", "SDK_PI_EXPECT_SESSION=" + file, "PI_CODING_AGENT_SESSION_DIR=" + dir, "PI_CODING_AGENT_DIR=" + t.TempDir()},
+		Env:                    processenv.Declaration{}.WithOverrides("SDK_PI_PEER=1", "SDK_PI_EXPECT_SESSION="+file, "PI_CODING_AGENT_SESSION_DIR="+dir, "PI_CODING_AGENT_DIR="+t.TempDir()),
 		DisableContextSampling: true,
 	})
 	_, err = core.Start(ctx)
@@ -92,7 +93,7 @@ func TestPiSessionLifecycle(t *testing.T) {
 			defer cancel()
 			core := agentpi.New(agentpi.Config{
 				CLIPath: exe, Args: []string{"-test.run=^TestPiRPCPeer$", "--"},
-				Env:      []string{"SDK_PI_PEER=1", "SDK_PI_CHECK_OPTIONS=1", "PI_CODING_AGENT_DIR=" + t.TempDir()},
+				Env:      processenv.Declaration{}.WithOverrides("SDK_PI_PEER=1", "SDK_PI_CHECK_OPTIONS=1", "PI_CODING_AGENT_DIR="+t.TempDir()),
 				Provider: "magpie", DisableContextSampling: true,
 			})
 			caps, err := core.Start(ctx)

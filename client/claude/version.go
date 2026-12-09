@@ -54,7 +54,7 @@ func CheckCLIVersion(ctx context.Context, options Options) (string, error) {
 	}
 	var output versionOutput
 	command := exec.CommandContext(queryCtx, cliPath, "--version")
-	command.Dir, command.Env = options.WorkDir, options.Env
+	command.Dir, command.Env = options.WorkDir, options.Env.Entries()
 	command.Stdout = &output
 	command.WaitDelay = time.Second
 	prepareProcess(command)

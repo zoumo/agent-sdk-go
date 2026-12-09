@@ -2,6 +2,7 @@ package processenv_test
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"testing"
 
@@ -92,6 +93,10 @@ func TestEnvironmentSnapshotDoesNotReadHostOrFilesAgain(t *testing.T) {
 	second, err := declaration.Resolve([]string{})
 	require.NoError(t, err)
 	require.Equal(t, []string{"SDK_SNAPSHOT_FILE=after"}, second.Entries())
+	require.NoError(t, os.Remove(path))
+	reused, err := first.Declaration().ResolveForDir(t.TempDir())
+	require.NoError(t, err)
+	require.Equal(t, first.Entries(), reused.Entries())
 	entries := first.Entries()
 	require.Contains(t, entries, "SDK_SNAPSHOT_HOST=before")
 	require.Contains(t, entries, "SDK_SNAPSHOT_FILE=before")
@@ -99,4 +104,33 @@ func TestEnvironmentSnapshotDoesNotReadHostOrFilesAgain(t *testing.T) {
 	actual, ok := first.LookupEnv("SDK_SNAPSHOT_FILE")
 	require.True(t, ok)
 	require.Equal(t, "before", actual)
+}
+
+func TestCompleteEnvironmentDistinguishesEmptyFromInherited(t *testing.T) {
+	t.Setenv("SDK_COMPLETE_HOST_ONLY", "ambient")
+	dir := t.TempDir()
+	inherited, err := (processenv.Declaration{}).ResolveForDir(dir)
+	require.NoError(t, err)
+	require.Equal(t, (&exec.Cmd{Dir: dir}).Environ(), inherited.Entries())
+	empty, err := processenv.Complete(nil).ResolveForDir(dir)
+	require.NoError(t, err)
+	require.Equal(t, []string{}, empty.Entries())
+
+	input := []string{"KEY=original"}
+	declaration := processenv.Complete(input)
+	input[0] = "KEY=changed"
+	require.Equal(t, []string{"KEY=original"}, declaration.Entries())
+	resolved, err := declaration.WithOverrides("KEY=").Resolve(nil)
+	require.NoError(t, err)
+	value, ok := resolved.LookupEnv("KEY")
+	require.True(t, ok)
+	require.Empty(t, value)
+}
+
+func TestResolverRejectsInvalidReferencesAndRules(t *testing.T) {
+	var resolver processenv.Resolver
+	_, err := resolver.Resolve(processenv.EnvRules(), nil, []processenv.ImportSource{{}})
+	require.ErrorContains(t, err, "requires a fileRef")
+	_, err = resolver.Resolve(processenv.Rules{}, nil, nil)
+	require.ErrorContains(t, err, "require key, name, and value rules")
 }

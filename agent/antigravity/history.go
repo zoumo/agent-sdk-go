@@ -35,9 +35,8 @@ func (c *Core) readMainHistory(ctx context.Context, opts agent.MainHistoryOption
 	client, err := c.startClient(ctx, native.ProcessOptions{
 		ConnectionOptions: native.ConnectionOptions{Limits: c.config.Limits},
 		Cwd:               opts.Cwd,
-		Env:               processEnv(opts.ProcessEnv),
 		Sandbox:           true,
-	})
+	}, opts.ProcessEnv)
 	if err != nil {
 		return agent.MainHistory{}, err
 	}

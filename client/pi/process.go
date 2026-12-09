@@ -20,14 +20,10 @@ import (
 // launchers such as node). ExtraArgs are resource controls; options that can
 // start work or select a session or another protocol are excluded.
 type Options struct {
-	Command string
-	Args    []string
-	Cwd     string
-	Env     []string // KEY=value entries overlay the process environment
-	// ReplaceEnv uses Env as the complete child environment.
-	ReplaceEnv bool
-	// Environment applies declarations after Env.
-	Environment            processenv.Declaration
+	Command                string
+	Args                   []string
+	Cwd                    string
+	Env                    processenv.Declaration
 	SessionDir             string
 	SessionFile            string // an existing file, used with ResumeID
 	ResumeID               string
@@ -130,7 +126,7 @@ func Open(ctx context.Context, options Options) (*Session, error) {
 	if command == "" {
 		command = "pi"
 	}
-	if options.ReplaceEnv {
+	if options.Env.IsComplete() {
 		command, err = env.executable(command)
 		if err != nil {
 			return nil, err

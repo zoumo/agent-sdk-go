@@ -12,6 +12,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentpi "github.com/zoumo/agent-sdk-go/agent/pi"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 // ExtensionFlow runs the same unified SDK operations against the recording
@@ -31,7 +32,7 @@ func RunExtensionFlow(ctx context.Context, options ExtensionFlow, output io.Writ
 		return fmt.Errorf("unsupported Pi extension case %q", options.Case)
 	}
 	piCore := agentpi.New(agentpi.Config{
-		CLIPath: options.Command, Args: options.Args, Env: options.Env, Provider: "controlled",
+		CLIPath: options.Command, Args: options.Args, Env: processenv.Declaration{}.WithOverrides(options.Env...), Provider: "controlled",
 		EnableInject: injecting, DisableContextSampling: true,
 	})
 	var core agent.Core = piCore

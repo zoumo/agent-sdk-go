@@ -49,13 +49,13 @@ SDK 为应用提供长期 Session 控制和原生事件透传。所有接入方�
 
 ## 进程环境声明
 
-`processenv.Declaration` 描述 Agent 子进程的环境。Codex 在启动 app-server 时解析声明。Claude、Pi 和 Antigravity 在启动原生进程或读取会话历史时解析当次声明。基础环境和继承选项保持原义。SDK 默认继承宿主进程。先应用 Provider 的基础环境，再应用声明。支持 `ProcessEnv` 的统一适配器最后应用本次覆盖。声明不改变 Session shell 环境。
+`Env` 是 Agent 子进程唯一的环境配置入口，使用 `processenv.Declaration`。Codex 在启动 app-server 时解析声明。Claude、Pi 和 Antigravity 在启动原生进程或读取会话历史时解析当次声明。`Env` 的零值继承宿主进程环境。`processenv.Complete` 提供完整环境，即使为空也不继承宿主变量。支持 `ProcessEnv` 的统一适配器最后应用本次覆盖，包括显式空值。声明不改变 Session shell 环境。
 
 `envFrom` 按顺序导入文件，后面的文件覆盖前面的文件。`env` 显式条目最后应用，每项必须恰好指定 `value` 或 `valueFrom.fileKeyRef`。空字符串是显式值。进程声明使用绝对文件路径。文件由 `NAME='literal value'` 赋值、空行和注释行组成，允许多行值，不展开变量，不解释转义。解析在一次调用内对每个路径只读一次。无效源或缺失键在启动前报错。错误不包含引用路径或解析值。
 
-stdio MCP Server 与 Agent 进程共用环境声明类型和解析规则。MCP 可使用已有的调用方文件系统，且不改变原有的环境继承行为。HTTP 请求头的大小写和字符规则仍由 MCP 定义。
+stdio MCP Server 与 Agent 进程共用 `processenv` 的环境声明类型和解析规则。MCP 可使用已有的调用方文件系统，且不改变原有的环境继承行为。HTTP 请求头的大小写和字符规则仍由 MCP 定义。
 
-需要为同一个运行实例检查环境的宿主可先通过 SDK 解析声明，再将有效环境快照传给原生客户端或适配器。快照不再读取文件或宿主环境。若一次启动还需定位原生历史，SDK 使用同一个环境完成定位和启动，不回查宿主目录。
+需要为同一个运行实例检查环境的宿主可先通过 SDK 解析声明，再以完整的 `Env` 将有效环境快照传给原生客户端或适配器。快照不再读取文件或宿主环境。若一次启动还需定位原生历史，SDK 使用同一个环境完成定位和启动，不回查宿主目录。
 
 ## 子 Agent 观察与列举
 

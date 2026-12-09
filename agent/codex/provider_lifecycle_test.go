@@ -16,6 +16,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/client/codex"
 	codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/mocktest"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 var mockCodexInit = []string{
@@ -283,7 +284,7 @@ func newTestProviderWithWrappers(
 	var completion <-chan error
 	config := agentcodex.Config{Stdio: codex.StdioOptions{
 		Args:       run.Start.NativeArgs,
-		Env:        run.Environment(),
+		Env:        processenv.Complete(run.Environment()),
 		Dir:        run.Start.ProtocolCwd,
 		Initialize: initialize,
 	}, Tracer: wrappers.tracer}

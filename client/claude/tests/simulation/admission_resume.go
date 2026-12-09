@@ -14,6 +14,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentclaude "github.com/zoumo/agent-sdk-go/agent/claude"
 	"github.com/zoumo/agent-sdk-go/client/claude"
+	"github.com/zoumo/agent-sdk-go/processenv"
 	"github.com/zoumo/agent-sdk-go/replay"
 )
 
@@ -65,7 +66,7 @@ func runAdmissionResume(
 	var core agent.Core = agentclaude.New(agentclaude.Config{
 		CLIPath: executable, Initialize: &init, DisableContextSampling: true,
 		ChildDetailPolicy: phase.options.ChildDetailPolicy,
-		Env:               append(opened.host.Env, AdmissionResumePeerEnv+"="+string(encoded)),
+		Env:               processenv.Complete(append(opened.host.Env, AdmissionResumePeerEnv+"="+string(encoded))),
 	})
 	if _, err := core.Start(ctx); err != nil {
 		return err

@@ -166,7 +166,7 @@ Each WebSocket text message carries one JSON envelope. There is no automatic rec
 
 ## Native values, errors and limits
 
-`client/codex/types` depends only on the Go standard library; generated `Optional[T]` preserves omission, null, zero, empty values, and unknown fields. `ApprovalPolicy` (`untrusted`, `on-request`, `never`) replaces deprecated `AskForApprovalValue` aliases. A shared `Client` (`SessionOptions.Client`) backs multiple independent `Session` owners; `Env=nil` inherits the parent environment (set explicitly to isolate `CODEX_HOME`).
+`client/codex/types` depends only on the Go standard library; generated `Optional[T]` preserves omission, null, zero, empty values, and unknown fields. `ApprovalPolicy` (`untrusted`, `on-request`, `never`) replaces deprecated `AskForApprovalValue` aliases. A shared `Client` (`SessionOptions.Client`) backs multiple independent `Session` owners. The zero `StdioOptions.Env` inherits the parent environment. Set `CODEX_HOME` in `Env` to select a different home.
 
 Context cancellation cancels only local waiting and never retries automatically. `CallError` reports `NotSent`, `OutcomeUnknown`, or `Responded` with `*RPCError`, which preserves the server's original error. `DefaultLimits()` bounds per-connection resources (8 MiB frames, 32 outbound frames, 128 pending calls/active requests, 32 owners, 4096 request identities, 64 KiB redacted stderr tail, 30s call / 10s write / 2s shutdown). [Error semantics](../../harness/modules/client/session.md#interface-错误语义) · [Event delivery and limits](../../harness/modules/client/session.md#delivery-event-delivery)
 

@@ -381,7 +381,7 @@ func (s *controlInteractionSuite) TestPermissionInvalidAnswerIsNotSentAndReusabl
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "transcript.ndjson")
-			c := s.openFixture(t, "permission_controls", func(o *Options) { o.Env = append(o.Env, "CLAUDE_GO_TRANSCRIPT="+path) })
+			c := s.openFixture(t, "permission_controls", func(o *Options) { o.Env = o.Env.WithOverrides("CLAUDE_GO_TRANSCRIPT=" + path) })
 			p := emitPermission(t, c, "bad-answer", "Read", json.RawMessage(`{}`)).Permission
 			err := p.Answer(context.Background(), tc.answer)
 			var dispatch *DispatchError
@@ -498,7 +498,7 @@ func (s *controlInteractionSuite) TestPermissionDuplicateIDCannotCreateSecondAut
 		t.Run(subtype, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "transcript.ndjson")
 			c := s.openFixture(t, "permission_controls", func(opts *Options) {
-				opts.Env = append(opts.Env, "CLAUDE_GO_TRANSCRIPT="+path)
+				opts.Env = opts.Env.WithOverrides("CLAUDE_GO_TRANSCRIPT=" + path)
 			})
 			p := emitPermission(t, c, "duplicate", "Read", json.RawMessage(`{}`)).Permission
 			emitPermissionFrame(t, c, map[string]any{"type": "control_request", "request_id": "duplicate", "request": map[string]any{"subtype": subtype, "tool_name": "Read", "input": map[string]any{}}})
@@ -616,7 +616,7 @@ func (s *controlInteractionSuite) TestIncomingControlHistoryRejectsRetiredIDReus
 			path := filepath.Join(t.TempDir(), "transcript.ndjson")
 
 			c := s.openFixture(t, "permission_controls", func(opts *Options) {
-				opts.Env = append(opts.Env, "CLAUDE_GO_TRANSCRIPT="+path)
+				opts.Env = opts.Env.WithOverrides("CLAUDE_GO_TRANSCRIPT=" + path)
 			})
 			wantResponses := 0
 			switch previous {

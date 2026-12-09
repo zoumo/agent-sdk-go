@@ -13,6 +13,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/client/claude"
 	"github.com/zoumo/agent-sdk-go/client/claude/types"
 	claudetest "github.com/zoumo/agent-sdk-go/internal/testsupport/claude"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func TestNativeSubagentRelationship293(t *testing.T) {
@@ -22,7 +23,7 @@ func TestNativeSubagentRelationship293(t *testing.T) {
 	defer cancel()
 	forward := true
 	session, err := claude.Open(ctx, claude.SessionOptions{
-		CLIPath: cliPath, Model: model, Env: env, WorkDir: t.TempDir(), ClaimSession: true,
+		CLIPath: cliPath, Model: model, Env: processenv.Complete(env), WorkDir: t.TempDir(), ClaimSession: true,
 		Tools: []string{"Agent"}, StrictMCPConfig: true,
 		Initialize: &types.InitializeOptions{
 			ForwardSubagentText: &forward,

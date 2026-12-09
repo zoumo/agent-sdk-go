@@ -31,8 +31,8 @@ import (
 // Limits is the callback-free resource configuration shared with types.
 type Limits = types.Limits
 
-// Options configures a locally installed CLI. Env, when non-nil, replaces the
-// child's entire environment; nil inherits os.Environ. WorkDir, Model, Effort,
+// Options configures a locally installed CLI. Env inherits by default.
+// Use processenv.Complete for an isolated environment. WorkDir, Model, Effort,
 // Tools, DisallowedTools, SessionID and ResumeID are passed without a shell.
 // ClaimSession resolves WorkDir to an absolute path. Existing CLI settings apply.
 //
@@ -105,10 +105,8 @@ type Options struct {
 	// Empty and preserve retain all current delivery. It does not change source output.
 	ChildDetailPolicy ChildDetailPolicy
 	// Subagents bounds automatic relationship observation and verified history.
-	Subagents SubagentOptions
-	Env       []string
-	// Environment applies declarations over Env or the default inherited environment.
-	Environment       processenv.Declaration
+	Subagents         SubagentOptions
+	Env               processenv.Declaration
 	InitializeTimeout time.Duration
 	ShutdownTimeout   time.Duration
 	Limits            Limits
@@ -117,15 +115,11 @@ type Options struct {
 }
 
 func (o *Options) resolveEnvironment() error {
-	if o.Environment.Empty() {
-		return nil
-	}
-	snapshot, err := o.Environment.Resolve(o.Env)
+	snapshot, err := o.Env.ResolveForDir(o.WorkDir)
 	if err != nil {
 		return fmt.Errorf("%w: process environment: %w", ErrInvalidInput, err)
 	}
-	o.Env = snapshot.Entries()
-	o.Environment = processenv.Declaration{}
+	o.Env = snapshot.Declaration()
 	return nil
 }
 
@@ -326,7 +320,7 @@ func openInteraction(ctx context.Context, options Options, session *Session) (*i
 		return nil, err
 	}
 	cmd := exec.CommandContext(context.WithoutCancel(ctx), options.CLIPath, args...)
-	cmd.Dir, cmd.Env = options.WorkDir, options.Env
+	cmd.Dir, cmd.Env = options.WorkDir, options.Env.Entries()
 	prepareProcess(cmd)
 	// Own all pipe ends ourselves: exec.Cmd.Wait must not close stdout before the
 	// reader has consumed the final bytes.

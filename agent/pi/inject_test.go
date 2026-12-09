@@ -17,6 +17,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentpi "github.com/zoumo/agent-sdk-go/agent/pi"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func TestPiInjectorReceipts(t *testing.T) {
@@ -43,7 +44,7 @@ func TestPiInjectorReceipts(t *testing.T) {
 			defer cancel()
 			core := agentpi.New(agentpi.Config{
 				CLIPath: executable, Args: []string{"-test.run=^TestPiInjectPeer$", "--"},
-				Env: []string{"SDK_PI_INJECT_PEER=" + tc.name}, EnableInject: true, DisableContextSampling: true,
+				Env: processenv.Declaration{}.WithOverrides("SDK_PI_INJECT_PEER=" + tc.name), EnableInject: true, DisableContextSampling: true,
 			})
 			_, err := core.Start(ctx)
 			require.NoError(t, err)

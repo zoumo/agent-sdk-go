@@ -231,7 +231,7 @@ func TestSession293RelationshipBoundsRetainNativeFacts(t *testing.T) {
 func TestSession293SuppressionKeepsOriginalPermissionAuthority(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "wire.jsonl")
 	session := openSessionFixture(t, func(options *SessionOptions) {
-		options.Env = append(options.Env, "CLAUDE_GO_TRANSCRIPT="+path)
+		options.Env = options.Env.WithOverrides("CLAUDE_GO_TRANSCRIPT=" + path)
 		options.ChildDetailPolicy = ChildDetailSuppress
 	})
 	for _, frame := range []string{relationshipInit293, creationTask("a", "outer", "")} {

@@ -9,6 +9,7 @@ import (
 	"reflect"
 
 	"github.com/zoumo/agent-sdk-go/internal/queue"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 // StreamTransport supplies already-open directional native protocol streams.
@@ -40,7 +41,8 @@ func NativeArgs(options SessionOptions) ([]string, error) {
 // It performs the same startup exchanges as Open without resolving CLIPath,
 // starting a process or changing the host cwd or environment. Call PrepareMCP
 // before launching the peer when using MCP file sources.
-// Pass the peer's effective environment in Env, not an unresolved Environment.
+// Pass the peer's effective environment as processenv.Complete in Env. A zero
+// Env means the peer has an empty environment, without host inheritance.
 func OpenStreams(ctx context.Context, options SessionOptions, transport StreamTransport) (*Session, error) {
 	if ctx == nil {
 		return nil, queue.ErrNilContext
@@ -52,13 +54,10 @@ func OpenStreams(ctx context.Context, options SessionOptions, transport StreamTr
 		return nil, fmt.Errorf("%w: prepare MCP file sources before opening streams", ErrInvalidInput)
 	}
 	o := Options(options)
-	if !o.Environment.Empty() {
+	if o.Env.Empty() {
+		o.Env = processenv.Complete(nil)
+	} else if o.Env.Entries() == nil {
 		return nil, fmt.Errorf("%w: supply the effective process environment when opening streams", ErrInvalidInput)
-	}
-	if o.Env == nil {
-		// A stream caller supplies the effective native snapshot. Falling back to
-		// the host environment here would make replay depend on ambient state.
-		o.Env = []string{}
 	}
 	if err := o.defaults(); err != nil {
 		return nil, err

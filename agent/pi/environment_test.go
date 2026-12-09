@@ -56,8 +56,8 @@ func TestPiNativeEnvironmentSelectsLaunchAndHistory(t *testing.T) {
 			require.NoError(t, err)
 			marker := filepath.Join(t.TempDir(), "launched")
 			env := []string{
-				"SDK_PI_PEER=1", "SDK_PI_VALUE=core", "SDK_PI_LAUNCH_MARKER=" + marker, hostKey + "=ignored-core-home",
-				"PI_CODING_AGENT_DIR=" + selectedAgent, "PI_CODING_AGENT_SESSION_DIR=ignored-core-history", "GORACE=atexit_sleep_ms=0",
+				"SDK_PI_PEER=1", "SDK_PI_LAUNCH_MARKER=" + marker,
+				"PI_CODING_AGENT_DIR=" + selectedAgent, "GORACE=atexit_sleep_ms=0",
 			}
 			if replace {
 				env = append(env, "PATH="+filepath.Dir(exe))
@@ -76,19 +76,24 @@ func TestPiNativeEnvironmentSelectsLaunchAndHistory(t *testing.T) {
 			}
 			wantEnv, err := json.Marshal(expected)
 			require.NoError(t, err)
+			env = append(env, "SDK_PI_EXPECT_ENVIRONMENT="+string(wantEnv))
+			declaration := processenv.Declaration{}.WithOverrides(env...)
+			if replace {
+				declaration = processenv.Complete(env)
+			}
+			declaration.Env = []processenv.NamedValue{
+				{
+					Name: "PI_CODING_AGENT_SESSION_DIR", ValueFrom: &processenv.ValueSource{
+						FileKeyRef: &processenv.FileKeyRef{Path: source, Key: "PROVIDER_HISTORY"},
+					},
+				},
+				processenv.Literal(hostKey, hostHome),
+				processenv.Literal("SDK_PI_VALUE", "declared"),
+				processenv.Literal("SDK_PI_DECLARED_ONLY", "declared"),
+			}
 			core := agentpi.New(agentpi.Config{
 				CLIPath: exe, Args: []string{"-test.run=^TestPiRPCPeer$", "--"},
-				Env: append(env, "SDK_PI_EXPECT_ENVIRONMENT="+string(wantEnv)), ReplaceEnv: replace, DisableContextSampling: true,
-				Environment: processenv.Declaration{Env: []processenv.NamedValue{
-					{
-						Name: "PI_CODING_AGENT_SESSION_DIR", ValueFrom: &processenv.ValueSource{
-							FileKeyRef: &processenv.FileKeyRef{Path: source, Key: "PROVIDER_HISTORY"},
-						},
-					},
-					processenv.Literal(hostKey, hostHome),
-					processenv.Literal("SDK_PI_VALUE", "declared"),
-					processenv.Literal("SDK_PI_DECLARED_ONLY", "declared"),
-				}},
+				Env: declaration, DisableContextSampling: true,
 			})
 			ctx := t.Context()
 			_, err = core.Start(ctx)

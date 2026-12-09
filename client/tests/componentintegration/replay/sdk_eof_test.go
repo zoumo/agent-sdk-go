@@ -14,6 +14,7 @@ import (
 	transcript "github.com/zoumo/agent-sdk-go/internal/testsupport/claude/replay"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/mocktest"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaycheck"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func TestReplayFinalResult(t *testing.T) {
@@ -46,7 +47,7 @@ func checkReplayFinalResult(t *testing.T, provider string) {
 				rows := bytes.Split(bytes.TrimSpace(transcript.TaskFailureWire), []byte{'\n'})
 				fixture, err = transcript.Prepare(t.TempDir(), bytes.NewReader(bytes.Join(rows[:2], []byte{'\n'})))
 				require.NoError(t, err)
-				args, err = claude.NativeArgs(claude.SessionOptions{Env: []string{}})
+				args, err = claude.NativeArgs(claude.SessionOptions{Env: processenv.Complete(nil)})
 			}
 			require.NoError(t, err)
 			run := replaycheck.Start(t, fixture, args)
@@ -63,7 +64,7 @@ func checkReplayFinalResult(t *testing.T, provider string) {
 				sdkDone = client.Done()
 			} else {
 				session, err := claude.OpenStreams(testsupport.Deadline(t), claude.SessionOptions{
-					WorkDir: run.Start.Workspace, Env: run.Environment(),
+					WorkDir: run.Start.Workspace, Env: processenv.Complete(run.Environment()),
 				}, claude.StreamTransport{Reader: run.Reader, Writer: run.Writer, Stderr: run.Stderr, Wait: run.WaitError})
 				require.NoError(t, err)
 				closeInput, closeSDK, sdkErr = session.CloseInput, session.Close, session.Err

@@ -185,7 +185,7 @@ func TestSessionActiveObservationBoundsRejectBeforeSpawn(t *testing.T) {
 	} {
 		o := SessionOptions(fixtureOptions(t, "tree"))
 		capture := filepath.Join(o.WorkDir, "must-not-start")
-		o.Env = append(o.Env, "CLAUDE_GO_CAPTURE="+capture)
+		o.Env = o.Env.WithOverrides("CLAUDE_GO_CAPTURE=" + capture)
 		o.Subagents = bounds
 		s, err := Open(context.Background(), o)
 		require.Nil(t, s)

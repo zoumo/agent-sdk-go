@@ -13,6 +13,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentclaude "github.com/zoumo/agent-sdk-go/agent/claude"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 // Synthetic control frames based on @anthropic-ai/claude-agent-sdk 0.3.293,
@@ -215,7 +216,7 @@ func TestClaudeElicitationSessionClose(t *testing.T) {
 		`{"type":"system","subtype":"session_state_changed","session_id":"__SESSION_ID__","state":"running"}`,
 		strings.TrimPrefix(claudeElicitationFrame(`,"mode":"url","url":"https://example.test"`), "<"),
 	}})
-	provider := agentclaude.New(agentclaude.Config{CLIPath: peer.CLIPath, Env: peer.Env})
+	provider := agentclaude.New(agentclaude.Config{CLIPath: peer.CLIPath, Env: processenv.Complete(peer.Env)})
 	_, err := provider.Start(ctx)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = provider.Stop(context.Background()) })

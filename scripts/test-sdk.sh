@@ -72,7 +72,7 @@ printf 'SDK %s (%s)\n' "$layer" "$offline_test_mode"
 # contracts in the same package for private projection, ledger and config state.
 agent_claude_components=(./agent/claude
   TestStableErrorReasons TestConfigIsCopiedAndNativeOptionsTargetResume
-  TestNilEnvironmentStaysNil TestNativeOptionsDisableQuestionsOnlyWhenRequested
+  TestZeroEnvironmentInherits TestNativeOptionsDisableQuestionsOnlyWhenRequested
   TestFormAnswersValidatesNativeQuestionShapes TestAnswerTerminalOutcomePreservesTerminalMapping
   TestInitBufferRejectsExcessEventsAndBytes TestEmbeddedStartupDeclarationKeepsFullSDKFeatureOptions
   TestInjectDoesNotWriteDuringOverlappingOrUnknownInput TestInjectInFlightDoesNotAdmitQuery

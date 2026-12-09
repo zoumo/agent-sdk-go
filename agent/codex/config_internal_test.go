@@ -9,12 +9,13 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/client/codex"
 	codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func TestNewCopiesNestedStdioConfiguration(t *testing.T) {
 	original := codex.StdioOptions{
 		Args: []string{"serve"},
-		Env:  []string{"MODE=original"},
+		Env:  processenv.Declaration{Env: []processenv.NamedValue{processenv.Literal("MODE", "original")}},
 		Initialize: codextypes.InitializeParams{
 			ClientInfo: codextypes.ClientInfo{
 				Name:    "agent-codex-test",
@@ -37,7 +38,7 @@ func TestNewCopiesNestedStdioConfiguration(t *testing.T) {
 	provider := New(Config{Stdio: original})
 
 	original.Args[0] = "mutated"
-	original.Env[0] = "MODE=mutated"
+	*original.Env.Env[0].Value = "mutated"
 	original.Initialize.ClientInfo.UnknownFields["clientFuture"] = json.RawMessage(`{"source":"mutated"}`)
 	original.Initialize.UnknownFields["initializeFuture"] = json.RawMessage(`{"source":"mutated"}`)
 	capabilities, ok := original.Initialize.Capabilities.Get()
@@ -50,7 +51,9 @@ func TestNewCopiesNestedStdioConfiguration(t *testing.T) {
 	optOut[0] = "mutated"
 
 	assert.Equal(t, []string{"serve"}, provider.config.Args)
-	assert.Equal(t, []string{"MODE=original"}, provider.config.Env)
+	env, err := provider.config.Env.Resolve([]string{})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"MODE=original"}, env.Entries())
 	assert.JSONEq(
 		t,
 		`{"source":"original"}`,

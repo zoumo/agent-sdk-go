@@ -65,7 +65,7 @@ Claude 在每次打开或恢复时复制 Core 环境；基底为 nil 时只取�
 
 Codex 的 `ShellEnv` 进入 `shell_environment_policy.set`。与调用方原生配置发生精确、祖先或后代路径冲突时，在 RPC 前拒绝。原生保留变量、过滤以及已加载 thread 对恢复配置的处理会影响最终可见值。[Codex 会话配置](../client/session.md#interface-codex-会话配置)
 
-Pi 的 `ReplaceEnv`、操作级覆盖与历史目录规则见 [Pi 原生协议](../pi/native-protocol.md#进程环境与历史目录)。
+Pi 的进程环境、操作级覆盖与历史目录规则见 [Pi 原生协议](../pi/native-protocol.md#进程环境与历史目录)。
 
 Antigravity 在新建、恢复和读取主会话历史时，将按键排序的 `ProcessEnv` 追加到 Core 的 `Config.Env`。继承和替换规则见 [ACP 进程环境](../antigravity/native-protocol.md#进程环境)。非空 `ShellEnv` 在启动前返回 `unsupported`。
 

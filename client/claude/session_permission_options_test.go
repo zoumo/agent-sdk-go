@@ -98,7 +98,7 @@ func TestOpenLaunchesNativePermissionArgs(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			options := fixtureOptions(t, "echo")
 			path := filepath.Join(options.WorkDir, "argv.json")
-			options.Env = append(options.Env, "CLAUDE_GO_CAPTURE="+path)
+			options.Env = options.Env.WithOverrides("CLAUDE_GO_CAPTURE=" + path)
 			options.ResumeID = tc.resumeID
 			options.PermissionMode = tc.mode
 			options.Sandbox = tc.sandbox

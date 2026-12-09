@@ -19,6 +19,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/client/pi"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 const (
@@ -251,7 +252,7 @@ func startTitlePeer(t *testing.T, mode string, enableInject bool) (context.Conte
 		CLIPath: executable, Args: []string{"-test.run=^TestPiTitlePeer$", "--"},
 		EnableInject:           enableInject,
 		DisableContextSampling: true,
-		Env:                    []string{"SDK_PI_TITLE_PEER=" + mode, "SDK_PI_TITLE_FILE=" + saved, "SDK_PI_TITLE_LAUNCHES=" + launches, "PI_CODING_AGENT_SESSION_DIR=" + dir},
+		Env:                    processenv.Declaration{}.WithOverrides("SDK_PI_TITLE_PEER="+mode, "SDK_PI_TITLE_FILE="+saved, "SDK_PI_TITLE_LAUNCHES="+launches, "PI_CODING_AGENT_SESSION_DIR="+dir),
 	})
 	_, err = core.Start(ctx)
 	require.NoError(t, err)

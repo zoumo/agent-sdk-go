@@ -14,6 +14,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentclaude "github.com/zoumo/agent-sdk-go/agent/claude"
 	claudetypes "github.com/zoumo/agent-sdk-go/client/claude/types"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func TestResumeSystemPromptSnapshotIsScopedToAttachment(t *testing.T) {
@@ -41,7 +42,7 @@ func TestResumeSystemPromptSnapshotIsScopedToAttachment(t *testing.T) {
 			config := newResumeConfigDir(t)
 			base := newClaudeResumePeer(t, claudeResumePeerScenario{CWD: t.TempDir()})
 			core := agentclaude.New(agentclaude.Config{
-				CLIPath: base.CLIPath, Env: withClaudeConfigDir(base.Env, config), Initialize: tc.initialize,
+				CLIPath: base.CLIPath, Env: processenv.Complete(withClaudeConfigDir(base.Env, config)), Initialize: tc.initialize,
 				InitializeTimeout: 3 * time.Second, DisableContextSampling: true,
 			})
 			_, err := core.Start(ctx)

@@ -79,7 +79,7 @@ func (p *Core) acquireClient(ctx context.Context) (*codex.Client, error) {
 		if err == nil {
 			client, err = codex.NewStreams(ctx, codex.StreamOptions{
 				Args:       slices.Clone(p.config.Args),
-				Env:        slices.Clone(p.config.Env),
+				Env:        p.config.Env.Entries(),
 				Dir:        p.config.Dir,
 				Initialize: p.config.Initialize,
 				Limits:     p.config.Limits,

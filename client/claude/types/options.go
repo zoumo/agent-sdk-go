@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/zoumo/agent-sdk-go/mcp"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 // InitializeOptions selects native initialization fields. A nil Options.Initialize
@@ -115,7 +116,7 @@ type Options struct {
 	// DisallowedTools is passed as a comma-separated native --disallowedTools
 	// option. Nil or empty omits the option.
 	DisallowedTools   []string
-	Env               []string
+	Env               processenv.Declaration
 	InitializeTimeout time.Duration
 	ShutdownTimeout   time.Duration
 	Limits            Limits

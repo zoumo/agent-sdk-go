@@ -16,6 +16,7 @@ import (
 	ct "github.com/zoumo/agent-sdk-go/client/codex/types"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport"
 	codextest "github.com/zoumo/agent-sdk-go/internal/testsupport/codex"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func TestSessionTargets(t *testing.T) {
@@ -29,7 +30,7 @@ func codexTargetOptions(t *testing.T, scenario string) (codex.StdioOptions, stri
 	exe, e := os.Executable()
 	require.NoError(t, e)
 	path := filepath.Join(t.TempDir(), "wire.jsonl")
-	return codex.StdioOptions{Executable: exe, Args: []string{}, Env: []string{"SDK_INTEGRATION_PEER=codex", "SDK_INTEGRATION=" + scenario, "SDK_INTEGRATION_TRACE=" + path, "GORACE=atexit_sleep_ms=0"}, Initialize: ct.InitializeParams{ClientInfo: ct.ClientInfo{Name: "session-integration", Version: "synthetic"}, Capabilities: ct.Some(ct.InitializeCapabilities{ExperimentalAPI: ct.Some(true)})}}, path
+	return codex.StdioOptions{Executable: exe, Args: []string{}, Env: processenv.Complete([]string{"SDK_INTEGRATION_PEER=codex", "SDK_INTEGRATION=" + scenario, "SDK_INTEGRATION_TRACE=" + path, "GORACE=atexit_sleep_ms=0"}), Initialize: ct.InitializeParams{ClientInfo: ct.ClientInfo{Name: "session-integration", Version: "synthetic"}, Capabilities: ct.Some(ct.InitializeCapabilities{ExperimentalAPI: ct.Some(true)})}}, path
 }
 
 func codexUntil(t *testing.T, s *codex.Session, method string) []codex.Received {

@@ -4,7 +4,6 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/zoumo/agent-sdk-go/internal/envdecl"
 	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
@@ -34,11 +33,11 @@ func LiteralValues(values []NamedValue) (map[string]string, error) {
 	return result, nil
 }
 
-func headerRules() envdecl.Rules {
-	return envdecl.Rules{
+func headerRules() processenv.Rules {
+	return processenv.Rules{
 		Field:     "headers",
 		Key:       strings.ToLower,
-		ValidName: envdecl.ValidFileKey,
+		ValidName: processenv.ValidFileKey,
 		ValidValue: func(value string) bool {
 			for _, character := range value {
 				if (character < ' ' && character != '\t') || character == 0x7f {
@@ -51,7 +50,7 @@ func headerRules() envdecl.Rules {
 }
 
 func valueError(index int, err error) error {
-	if validation, ok := errors.AsType[*envdecl.ValidationError](err); ok {
+	if validation, ok := errors.AsType[*processenv.ValidationError](err); ok {
 		message := validation.Message
 		if validation.Reason == "file_system_required" {
 			message = "relative paths require an MCP file system"

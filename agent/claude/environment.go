@@ -2,7 +2,6 @@ package agentclaude
 
 import (
 	"maps"
-	"os"
 	"slices"
 	"strings"
 
@@ -11,21 +10,16 @@ import (
 
 const claudeSessionStateEnv = "CLAUDE_CODE_SDK_READS_SESSION_STATE"
 
-func (p *Core) effectiveProcessEnvironment(overlay map[string]string) ([]string, error) {
-	env := slices.Clone(p.config.Env)
-	if env == nil {
-		env = os.Environ()
-	}
-	if !p.config.Environment.Empty() {
-		snapshot, err := p.config.Environment.Resolve(env)
-		if err != nil {
-			return nil, &agent.Error{Code: agent.ErrorInvalidArgument, Reason: "process_environment_invalid", Message: err.Error()}
-		}
-		env = snapshot.Entries()
-	}
+func (p *Core) effectiveProcessEnvironment(cwd string, overlay map[string]string) ([]string, error) {
+	entries := make([]string, 0, len(overlay))
 	for _, key := range slices.Sorted(maps.Keys(overlay)) {
-		env = append(env, key+"="+overlay[key])
+		entries = append(entries, key+"="+overlay[key])
 	}
+	snapshot, err := p.config.Env.WithOverrides(entries...).ResolveForDir(cwd)
+	if err != nil {
+		return nil, &agent.Error{Code: agent.ErrorInvalidArgument, Reason: "process_environment_invalid", Message: err.Error()}
+	}
+	env := snapshot.Entries()
 	for _, entry := range env {
 		name, _, _ := strings.Cut(entry, "=")
 		if strings.EqualFold(name, claudeSessionStateEnv) {

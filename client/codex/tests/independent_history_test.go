@@ -13,6 +13,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/client/codex"
 	ct "github.com/zoumo/agent-sdk-go/client/codex/types"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func TestIndependentHistoryBrowser(t *testing.T) {
@@ -27,7 +28,7 @@ func codexIndependentHistory(t *testing.T) {
 	ctx := testsupport.Deadline(t)
 	exe, err := os.Executable()
 	require.NoError(t, err)
-	c, err := codex.NewStdio(ctx, codex.StdioOptions{Executable: exe, Args: []string{}, Env: []string{"SDK_INTEGRATION_PEER=codex", "SDK_INTEGRATION=history-query", "GORACE=atexit_sleep_ms=0"}, Initialize: ct.InitializeParams{ClientInfo: ct.ClientInfo{Name: "history-scenario", Version: "synthetic"}}})
+	c, err := codex.NewStdio(ctx, codex.StdioOptions{Executable: exe, Args: []string{}, Env: processenv.Complete([]string{"SDK_INTEGRATION_PEER=codex", "SDK_INTEGRATION=history-query", "GORACE=atexit_sleep_ms=0"}), Initialize: ct.InitializeParams{ClientInfo: ct.ClientInfo{Name: "history-scenario", Version: "synthetic"}}})
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = c.Close() })
 	page, err := c.ListThreads(ctx, ct.ThreadListParams{})

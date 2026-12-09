@@ -278,7 +278,8 @@ func TestOpenOptionsReachWireAndAgentOutputIsPreserved(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, session.Close(context.Background())) })
 	launch := nextLaunch(t, ctx, launches)
-	assert.Equal(t, []string{"EMPTY=", "OVERRIDE=value"}, launch.options.Env)
+	assert.Contains(t, launch.options.Env.Entries(), "EMPTY=")
+	assert.Contains(t, launch.options.Env.Entries(), "OVERRIDE=value")
 	launch.peer.next(t, ctx, "initialize")
 	resume := launch.peer.next(t, ctx, "session/resume")
 	var params map[string]any

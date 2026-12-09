@@ -43,7 +43,7 @@ func receiveSessionPermission(t *testing.T, s *Session, id string) *IncomingRequ
 
 func TestSessionPermissionExtensionsAndQuestions(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "wire.jsonl")
-	s := openSessionFixture(t, func(o *SessionOptions) { o.Env = append(o.Env, "CLAUDE_GO_TRANSCRIPT="+path) })
+	s := openSessionFixture(t, func(o *SessionOptions) { o.Env = o.Env.WithOverrides("CLAUDE_GO_TRANSCRIPT=" + path) })
 	p := sessionPermission(t, s, "extended", "Read", `{}`)
 	require.NoError(t, p.Approve(context.Background(), ApprovalOptions{UpdatedPermissions: []types.PermissionUpdate{{Type: "setMode", Mode: types.PermissionModeAcceptEdits, Destination: "session"}}}))
 	d := sessionPermission(t, s, "deny", "Read", `{}`)
@@ -70,7 +70,7 @@ func TestSessionPermissionExtensionsAndQuestions(t *testing.T) {
 func TestSessionPermissionEchoesOnlyOriginalToolUseID(t *testing.T) {
 	const toolUseID = "native-tool"
 	path := filepath.Join(t.TempDir(), "wire.jsonl")
-	s := openSessionFixture(t, func(o *SessionOptions) { o.Env = append(o.Env, "CLAUDE_GO_TRANSCRIPT="+path) })
+	s := openSessionFixture(t, func(o *SessionOptions) { o.Env = o.Env.WithOverrides("CLAUDE_GO_TRANSCRIPT=" + path) })
 	cases := []struct {
 		name, tool, input, want string
 		reply                   func(*IncomingRequest, context.Context, string) error
@@ -169,7 +169,7 @@ func TestSessionPermissionConcurrentAnswersAndClose(t *testing.T) {
 				t.Run(map[bool]string{false: "answers", true: "close"}[closeFirst], func(t *testing.T) {
 					path := filepath.Join(t.TempDir(), "wire.jsonl")
 					s := openSessionFixture(t, func(o *SessionOptions) {
-						o.Env = append(o.Env, "CLAUDE_GO_TRANSCRIPT="+path)
+						o.Env = o.Env.WithOverrides("CLAUDE_GO_TRANSCRIPT=" + path)
 						o.ChildDetailPolicy = policy
 					})
 					p := sessionPermission(t, s, "race", "Read", `{}`)
@@ -412,7 +412,7 @@ func TestSessionWrongCaseSourceCannotBecomeObserved(t *testing.T) {
 
 func TestSessionExactLiveControlKeys(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "wire.jsonl")
-	s := openSessionFixture(t, func(o *SessionOptions) { o.Env = append(o.Env, "CLAUDE_GO_TRANSCRIPT="+path) })
+	s := openSessionFixture(t, func(o *SessionOptions) { o.Env = o.Env.WithOverrides("CLAUDE_GO_TRANSCRIPT=" + path) })
 	frame := `{"type":"system","TYPE":"result","subtype":"init","session_id":"s","SESSION_ID":"other"}`
 	submitFrame(t, s, frame)
 	r := sessionNative(t, s)

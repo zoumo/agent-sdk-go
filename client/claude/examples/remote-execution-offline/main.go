@@ -17,6 +17,7 @@ import (
 
 	claude "github.com/zoumo/agent-sdk-go/client/claude"
 	"github.com/zoumo/agent-sdk-go/mcp"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 const (
@@ -54,12 +55,12 @@ func run(output io.Writer) error {
 	session, err := claude.Open(ctx, claude.SessionOptions{
 		CLIPath: executable,
 		WorkDir: dir,
-		Env: []string{
+		Env: processenv.Complete([]string{
 			"HOME=" + dir,
 			peerEnvironment + "=1",
 			captureEnvironment + "=" + capture,
 			"GORACE=atexit_sleep_ms=0",
-		},
+		}),
 		Tools: []string{""},
 		MCPServers: []mcp.Server{{
 			Name:      "remote",

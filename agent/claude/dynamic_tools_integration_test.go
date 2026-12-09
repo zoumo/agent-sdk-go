@@ -21,6 +21,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/client/claude"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/historytest"
 	"github.com/zoumo/agent-sdk-go/mcp"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 const (
@@ -38,7 +39,7 @@ func TestClaudeDynamicToolsOpenResumeAndReplay(t *testing.T) {
 			if mode == "resume" || mode == "replay" {
 				configDir := newResumeConfigDir(t)
 				versionPeer := newClaudeResumePeer(t, claudeResumePeerScenario{CWD: cwd})
-				config.CLIPath, config.Env = versionPeer.CLIPath, withClaudeConfigDir(versionPeer.Env, configDir)
+				config.CLIPath, config.Env = versionPeer.CLIPath, processenv.Complete(withClaudeConfigDir(versionPeer.Env, configDir))
 				history := retainedRoot + "\n" +
 					`{"type":"assistant","uuid":"old-call","parentUuid":"root","sessionId":"SID","message":{"id":"past","role":"assistant","content":[{"type":"tool_use","id":"past-call","name":"mcp__sdk_dynamic__read","input":{}}]}}` + "\n" +
 					`{"type":"user","uuid":"old-result","parentUuid":"old-call","sessionId":"SID","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"past-call","content":"saved value"}]}}` + "\n"

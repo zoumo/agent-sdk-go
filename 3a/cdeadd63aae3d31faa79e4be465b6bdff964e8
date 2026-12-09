@@ -1,0 +1,43 @@
+agent/codex/core.go
+  s_f5c4867c8c32d6::t_1623a5c028ab3c 9,20-23,40,110-112
+agent/codex/process.go
+  s_f5c4867c8c32d6::t_fb927ea09f0b82 1-31
+agent/codex/process_exit_test.go
+  s_f5c4867c8c32d6::t_e252c948dd9a40 1-188
+agent/codex/provider_lifecycle_test.go
+  s_f5c4867c8c32d6::t_0d21e532312467 37-39
+client/codex/client.go
+  s_f5c4867c8c32d6::t_ef5633df9435f6 106,477-481,526-528
+client/codex/process.go
+  s_f5c4867c8c32d6::t_413a75fba5d89c 1-94
+client/codex/stdio_transport.go
+  s_f5c4867c8c32d6::t_8368be6b71c24d 24-26,73-78,85,105,113,122,142-144,155-157,159,167
+client/codex/tests/componentintegration/client_contract_test.go
+  s_f5c4867c8c32d6::t_b6d4183cbe7c2f 153-156,539-548,557-622
+client/codex/tests/componentintegration/remote_backpressure_test.go
+  s_f5c4867c8c32d6::t_43a18706d1bcea 367-369
+client/codex/tests/componentintegration/stream_test.go
+  s_f5c4867c8c32d6::t_85236aaf46e0dc 73-75
+harness/log.md
+  s_f5c4867c8c32d6::t_389476073fcbad 5
+harness/modules/agent/design.md
+  s_f5c4867c8c32d6::t_44f0745e2e779d 137
+harness/modules/codex/native-protocol.md
+  s_f5c4867c8c32d6::t_079620620e15ba 26-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3acdeadd63aae3d31faa79e4be465b6bdff964e8",
+  "prompts": {},
+  "sessions": {
+    "s_f5c4867c8c32d6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25b1f-55ac-7e72-9fcf-8528fad0dfb0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

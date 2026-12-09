@@ -82,6 +82,20 @@ func TestDropUnterminatedFrame(t *testing.T) {
 	require.ErrorIs(t, err, io.ErrUnexpectedEOF)
 }
 
+func TestAttachedTransportsHaveNoLocalProcess(t *testing.T) {
+	attached, _, _ := attachPeer(t, ConnectionOptions{})
+	process, ok := attached.LocalProcess()
+	require.False(t, ok)
+	require.Nil(t, process)
+
+	framed, err := Connect(newGatedFrames(), ConnectionOptions{})
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, framed.Close()) })
+	process, ok = framed.LocalProcess()
+	require.False(t, ok)
+	require.Nil(t, process)
+}
+
 type gatedFrames struct {
 	in, out chan json.RawMessage
 	ack     chan struct{}

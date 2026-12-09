@@ -282,6 +282,7 @@ func (h *v1Client) middleware() acp.Middleware {
 				if frame == nil {
 					return nil, acp.InvalidRequest("")
 				}
+				frame.handled = true
 				return next(withRawFrame(ctx, frame), frame.method, frame.params)
 			}
 		},

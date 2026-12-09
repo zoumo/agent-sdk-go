@@ -34,6 +34,14 @@ SDK 不修改 `~/.gemini/antigravity-cli/settings.json`、`~/.gemini/config/*` �
 
 传输限制单帧大小、待处理帧数和字节数。默认单帧上限为 8 MiB，每个入站积压上限为 128 帧和 32 MiB，待处理帧数也限制在途 RPC 数量。入站帧超限或积压溢出时关闭连接，`Receive` 先交付已接纳的事件，再返回终止原因。写入通知只在整帧写出后触发。
 
+### Session 进程证据
+
+原生客户端在 `Start` 后提供 `LocalProcess`。`Attach` 和 `Connect` 不提供进程证据。统一适配器的 `Open` 和 `Resume` 仅为拥有进程的 Session 提供[本地子进程生命周期](../agent/design.md#本地子进程生命周期)。关闭或终止一个 Session 的进程不会改变同一 Core 中的其他 Session。
+
+ACP 读取终止会结束连接观察，但不会因单独的 stdout EOF 关闭子进程的 stdin。`WaitExit` 只读取该进程的等待结果。SDK 在接纳显式关闭时先登记意图，再关闭 stdin。子进程退出后，SDK 继续排空 stdout。若 stdout 未在清理时限内结束，释放返回失败。
+
+原生 `WaitRelease` 成功要求子进程已回收、管道已关闭，且 `Receive` 已取走全部接纳的事件。统一适配器通过原有观察循环完成该交付，并结束统一事件流。调用方无需先消费统一事件。输出未完整交付时，`WaitRelease` 不返回成功。
+
 ### 进程环境
 
 原生 `ProcessOptions.Env` 遵循[进程环境声明](../client/design.md#process-environment-declarations)。可执行文件的定位不属于子进程环境，调用方可用绝对 `Command` 路径指定二进制。

@@ -4,6 +4,7 @@ package antigravity
 
 import (
 	"context"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -68,9 +69,7 @@ while IFS= read -r line; do :; done
 			} else {
 				require.NoError(t, closeErr)
 			}
-			if closeErr != nil {
-				assert.Same(t, closeErr, client.Close())
-			}
+			assert.Equal(t, closeErr, client.Close())
 			process, ok := client.LocalProcess()
 			require.True(t, ok)
 			exit, err := process.WaitExit(context.Background())
@@ -172,8 +171,14 @@ exit `+tc.status, ProcessOptions{})
 			}
 			_, err = client.Receive(ctx)
 			require.ErrorIs(t, err, ErrDisconnected)
+			require.ErrorIs(t, err, io.EOF)
 			require.NoError(t, process.WaitRelease(closeCtx))
-			require.NoError(t, client.Close())
+			closeErr := client.Close()
+			assert.ErrorIs(t, closeErr, exit.WaitErr)
+			assert.Equal(t, closeErr, client.Close())
+			assert.Same(t, err, client.Err())
+			_, err = client.Receive(ctx)
+			require.ErrorIs(t, err, io.EOF)
 			again, err := process.WaitExit(ctx)
 			require.NoError(t, err)
 			assert.Equal(t, exit, again)
@@ -226,6 +231,7 @@ while :; do :; done`,
 			releaseErr := process.WaitRelease(ctx)
 			require.ErrorIs(t, releaseErr, tc.want)
 			assert.Equal(t, releaseErr, process.WaitRelease(ctx))
+			require.NoError(t, client.Close())
 		})
 	}
 }
@@ -278,6 +284,7 @@ func TestSubprocessReleaseDrainsPendingInteraction(t *testing.T) {
 	require.NotNil(t, event.Permission)
 	assert.Equal(t, "test", event.Permission.SessionID)
 	require.NoError(t, process.WaitRelease(ctx))
+	require.NoError(t, client.Close())
 }
 
 func startProcessPeer(t *testing.T, ctx context.Context, shell string, options ProcessOptions) *Client {
@@ -286,7 +293,7 @@ func startProcessPeer(t *testing.T, ctx context.Context, shell string, options P
 	require.NoError(t, os.WriteFile(options.Command, []byte("#!/bin/sh\n"+shell+"\n"), 0o700))
 	client, err := Start(ctx, options)
 	require.NoError(t, err)
-	t.Cleanup(func() { assert.NoError(t, client.Close()) })
+	t.Cleanup(func() { _ = client.Close() })
 	return client
 }
 

@@ -46,7 +46,7 @@ type process struct {
 	stopReason   shutdownReason
 	shutdownDone chan struct{}
 	shutdownErr  error
-	closeWaitErr error
+	graceWaitErr error
 }
 
 type shutdownReason uint8
@@ -305,19 +305,17 @@ func (p *process) beginShutdown(admitClose func() bool) {
 	if admitClose != nil && admitClose() {
 		p.stopReason = shutdownExplicit
 	}
-	go p.shutdown(p.stopReason)
+	go p.shutdown()
 }
 
-func (p *process) shutdown(reason shutdownReason) {
+func (p *process) shutdown() {
 	defer close(p.shutdownDone)
 	_ = p.input.close()
 	timer := time.NewTimer(p.timeout)
 	defer timer.Stop()
 	select {
 	case <-p.wait:
-		if reason == shutdownExplicit {
-			p.closeWaitErr = p.exit.WaitErr
-		}
+		p.graceWaitErr = p.exit.WaitErr
 		return
 	case <-timer.C:
 	}
@@ -359,11 +357,14 @@ func (p *process) release() (closeWaitErr, cleanupErr error) {
 	p.mu.Lock()
 	stopping := p.stopReason != shutdownNone
 	waitFailure, readLimitErr := p.waitFailure, p.readLimitErr
+	closeWaitErr = p.exit.WaitErr
 	p.mu.Unlock()
 	if stopping {
 		<-p.shutdownDone
+		// Close has historically omitted the exit diagnostic after a timed kill.
+		closeWaitErr = p.graceWaitErr
 	}
-	return p.closeWaitErr, errors.Join(p.shutdownErr, waitFailure, readLimitErr, p.input.close(), p.output.close())
+	return closeWaitErr, errors.Join(p.shutdownErr, waitFailure, readLimitErr, p.input.close(), p.output.close())
 }
 
 func processError(operation string, err error) error {

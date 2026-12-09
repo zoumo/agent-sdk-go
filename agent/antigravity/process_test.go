@@ -6,6 +6,7 @@ import (
 	"context"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -51,7 +52,7 @@ done
 	require.NoError(t, err)
 	t.Cleanup(func() {
 		assert.NoError(t, healthy.Close(context.Background()))
-		assert.NoError(t, target.Close(context.Background()))
+		_ = target.Close(context.Background())
 	})
 	require.Equal(t, "resumed", target.ID())
 	require.Equal(t, "healthy", healthy.ID())
@@ -70,7 +71,7 @@ done
 	assert.False(t, exit.Expected)
 	assert.ErrorIs(t, exit.WaitErr, native.ErrProcess)
 	require.NoError(t, targetProcess.WaitRelease(ctx))
-	require.NoError(t, target.Close(ctx))
+	require.ErrorIs(t, target.Close(ctx), exit.WaitErr)
 	again, err := targetProcess.WaitExit(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, exit, again)
@@ -183,6 +184,7 @@ func TestAntigravitySessionProcessTermination(t *testing.T) {
 		afterOpen  string
 		afterEOF   string
 		streamErr  error
+		exitErr    error
 		closeErr   error
 		releaseErr error
 		expected   bool
@@ -191,23 +193,35 @@ func TestAntigravitySessionProcessTermination(t *testing.T) {
 			name:      "unexpected exit",
 			afterOpen: `exit 7`,
 			streamErr: io.EOF,
+			exitErr:   native.ErrProcess,
+			closeErr:  native.ErrProcess,
 		},
 		{
 			name:      "explicit nonzero exit",
 			afterEOF:  `exit 7`,
 			streamErr: native.ErrProcess,
+			exitErr:   native.ErrProcess,
 			closeErr:  native.ErrProcess,
 			expected:  true,
 		},
 		{
+			name:     "explicit forced exit",
+			afterEOF: `while :; do :; done`,
+			exitErr:  native.ErrProcess,
+			expected: true,
+		},
+		{
 			name:       "malformed frame",
 			afterOpen:  `printf '%s\n' '{malformed'`,
+			afterEOF:   `exit 7`,
 			streamErr:  native.ErrProtocol,
+			exitErr:    native.ErrProcess,
+			closeErr:   native.ErrProcess,
 			releaseErr: native.ErrProtocol,
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
+			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 			defer cancel()
 			command := filepath.Join(t.TempDir(), "fake-agy")
 			script := `#!/bin/sh
@@ -226,6 +240,8 @@ while IFS= read -r line; do :; done
 			require.NoError(t, err)
 			t.Cleanup(func() { _ = session.Close(context.Background()) })
 			process := antigravityLocalProcess(t, session)
+			events, err := session.Events()
+			require.NoError(t, err)
 			if tc.expected {
 				require.ErrorIs(t, session.Close(ctx), tc.closeErr)
 			}
@@ -239,9 +255,23 @@ while IFS= read -r line; do :; done
 			exit, err := process.WaitExit(ctx)
 			require.NoError(t, err)
 			assert.Equal(t, tc.expected, exit.Expected)
+			assert.ErrorIs(t, exit.WaitErr, tc.exitErr)
 			assert.ErrorIs(t, process.WaitRelease(ctx), tc.releaseErr)
-			assert.ErrorIs(t, session.Close(ctx), tc.closeErr)
-			assert.ErrorIs(t, session.Err(), tc.streamErr)
+			closeErr := session.Close(ctx)
+			assert.ErrorIs(t, closeErr, tc.closeErr)
+			if tc.closeErr != nil {
+				var exitError *exec.ExitError
+				require.ErrorAs(t, closeErr, &exitError)
+				assert.Equal(t, 7, exitError.ExitCode())
+			}
+			_, err = events.Next(ctx)
+			if tc.streamErr == nil {
+				assert.ErrorIs(t, err, io.EOF)
+				assert.NoError(t, session.Err())
+			} else {
+				assert.ErrorIs(t, err, tc.streamErr)
+				assert.Same(t, err, session.Err())
+			}
 		})
 	}
 }

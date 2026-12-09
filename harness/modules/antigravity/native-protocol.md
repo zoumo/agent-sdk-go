@@ -40,7 +40,7 @@ SDK 不修改 `~/.gemini/antigravity-cli/settings.json`、`~/.gemini/config/*` �
 
 单独的 stdout EOF 会结束 ACP 事件流。子进程仍可存活，调用方可随后显式 `Close`。统一 Session 在原生清理结束并归还 Core 占用后关闭 `Done`。收到无效 ACP 帧等连接故障时，SDK 主动关闭 stdin 并限时回收子进程，保留故障原因。
 
-`WaitExit` 只在进程等待取得退出状态时返回退出结果。等待未取得退出状态时，`WaitExit` 和 `WaitRelease` 均返回错误。SDK 在接纳显式关闭时先登记意图，再关闭 stdin。显式关闭的宽限期内若收到非零退出码，`Close` 返回原生进程错误。SDK 在子进程退出后继续排空 stdout。排空超时会使 `WaitRelease` 失败。
+`WaitExit` 只在进程等待取得退出状态时返回退出结果。等待未取得退出状态时，`WaitExit` 和 `WaitRelease` 均返回错误。SDK 在接纳显式关闭时先登记意图，再关闭 stdin。子进程自然退出或在关闭宽限期内退出时，`Close` 保留原生退出诊断，即使调用方等到 `Done` 后才关闭。SDK 超时强制终止子进程时，`Close` 报告清理结果，`WaitExit` 保留终止诊断。SDK 在子进程退出后继续排空 stdout。排空超时会使 `WaitRelease` 失败。
 
 原生 `WaitRelease` 成功要求子进程已回收、管道已关闭，且 `Receive` 已取走全部接纳的事件。统一适配器通过原有观察循环完成该交付，并结束统一事件流。调用方无需先消费统一事件。输出未完整交付时，`WaitRelease` 不返回成功。
 

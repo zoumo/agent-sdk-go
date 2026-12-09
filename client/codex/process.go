@@ -11,7 +11,8 @@ import (
 type LocalProcess struct {
 	mu         sync.Mutex
 	exit       ProcessExit
-	exited     chan struct{}
+	exitErr    error
+	waitDone   chan struct{}
 	releaseErr error
 	released   chan struct{}
 }
@@ -32,11 +33,14 @@ func (c *Client) LocalProcess() (*LocalProcess, bool) {
 	return transport.process, true
 }
 
-// WaitExit returns the retained process result. A nil WaitErr means zero exit
-// status, regardless of whether shutdown was expected.
+// WaitExit returns the retained process result or an error if Wait could not
+// confirm exit. A result with a nil WaitErr means zero exit status.
 func (p *LocalProcess) WaitExit(ctx context.Context) (ProcessExit, error) {
-	if err := waitForProcessResult(ctx, p.exited); err != nil {
+	if err := waitForProcessResult(ctx, p.waitDone); err != nil {
 		return ProcessExit{}, err
+	}
+	if p.exitErr != nil {
+		return ProcessExit{}, p.exitErr
 	}
 	return p.exit, nil
 }
@@ -51,24 +55,25 @@ func (p *LocalProcess) WaitRelease(ctx context.Context) error {
 }
 
 func newLocalProcess() *LocalProcess {
-	return &LocalProcess{exited: make(chan struct{}), released: make(chan struct{})}
+	return &LocalProcess{waitDone: make(chan struct{}), released: make(chan struct{})}
 }
 
 func (p *LocalProcess) expectExit() {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	select {
-	case <-p.exited:
+	case <-p.waitDone:
 	default:
 		p.exit.Expected = true
 	}
 }
 
-func (p *LocalProcess) recordExit(err error) {
+func (p *LocalProcess) recordWait(waitErr, exitErr error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.exit.WaitErr = err
-	close(p.exited)
+	p.exit.WaitErr = waitErr
+	p.exitErr = exitErr
+	close(p.waitDone)
 }
 
 func (p *LocalProcess) recordRelease(err error) {

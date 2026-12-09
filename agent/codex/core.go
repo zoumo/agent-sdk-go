@@ -37,7 +37,7 @@ type Core struct {
 	streams         streamFactory
 	experimentalAPI bool
 	leases          *corelease.Core[*codex.Client, *session]
-	process         atomic.Pointer[codex.LocalProcess]
+	process         atomic.Pointer[localProcess]
 }
 
 type streamStart struct {
@@ -108,7 +108,7 @@ func (p *Core) acquireClient(ctx context.Context) (*codex.Client, error) {
 		)
 	}
 	if process, ok := client.LocalProcess(); ok {
-		p.process.Store(process)
+		p.process.Store(&localProcess{native: process})
 	}
 	return client, nil
 }
@@ -266,6 +266,22 @@ func (p *Core) attachSession(
 		ctx context.Context,
 		client *codex.Client,
 	) (_ *session, err error) {
+		process := p.process.Load()
+		var cleanupErr error
+		if process != nil {
+			if !process.beginAttachment(client.Done()) {
+				cause := client.Err()
+				if cause == nil {
+					cause = codex.ErrClosed
+				}
+				return nil, nativeOperationError(operation, cause)
+			}
+			defer func() {
+				if err != nil {
+					process.finishAttachment(cleanupErr)
+				}
+			}()
+		}
 		if history != nil {
 			if err := history.beforeResume(ctx, client, request.Resume.ThreadID, options.Cwd); err != nil {
 				return nil, err
@@ -281,14 +297,15 @@ func (p *Core) attachSession(
 		stage := checkingPermissions
 		defer func() { //nolint:contextcheck // Native cleanup must outlive the operation context.
 			if err != nil {
-				err = attachmentError(stage, err, native.Abort())
+				cleanupErr = native.Abort()
+				err = attachmentError(stage, err, cleanupErr)
 			}
 		}()
 		if options.PermissionPreset != "" && !permissions.confirmed(native, resuming) {
 			return nil, adapterError(agent.ErrorNativeRejected, ErrorReasonPermissionPresetMismatch,
 				"Codex did not confirm the requested approval and sandbox settings", nil)
 		}
-		created := newSession(p, native, tools, dynamicTools) //nolint:contextcheck // Session teardown runs on session lifetime, not open ctx.
+		created := newSession(p, native, tools, dynamicTools, process) //nolint:contextcheck // Session teardown runs on session lifetime, not open ctx.
 		if history != nil {
 			stage = preparingReplay
 			if err := history.afterResume(ctx, created); err != nil {

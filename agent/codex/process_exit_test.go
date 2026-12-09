@@ -49,6 +49,7 @@ func TestCodexCoreSharedProcessRetainsFinalOutput(t *testing.T) {
 	assert.False(t, exit.Expected, "rejected Stop must not mark exit expected")
 	assert.NoError(t, exit.WaitErr)
 	require.NoError(t, process.WaitRelease(ctx))
+	require.NoError(t, provider.Stop(ctx), "release includes Session handoff and lease removal")
 	for index, session := range []agent.Session{first, second} {
 		select {
 		case <-session.Done():
@@ -64,12 +65,80 @@ func TestCodexCoreSharedProcessRetainsFinalOutput(t *testing.T) {
 		require.Error(t, err)
 		assert.Same(t, session.Err(), err)
 	}
-	require.NoError(t, provider.Stop(ctx))
 	late, ok := provider.LocalProcess()
 	require.True(t, ok)
 	again, err := late.WaitExit(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, exit, again)
+}
+
+func TestCodexCoreProcessReleaseRetainsSessionHandoffFailure(t *testing.T) {
+	for _, test := range []struct {
+		name       string
+		thread     string
+		closeFirst bool
+	}{
+		{name: "process exits with queued output", thread: "saved-exit"},
+		{name: "session fails before process exit", thread: "saved-active", closeFirst: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+			defer cancel()
+			provider := startOwnedCodexCore(t, ctx)
+			process, ok := provider.LocalProcess()
+			require.True(t, ok)
+			client, err := provider.NativeClient()
+			require.NoError(t, err)
+
+			// The peer sends the whole batch before replying to the attachment's
+			// instruction injection. The Session observer has yet to start.
+			session, err := provider.Resume(ctx, agent.ResumeOptions{
+				SessionID: test.thread,
+				OpenOptions: agent.OpenOptions{
+					Cwd: t.TempDir(), AdditionalSystemPrompt: "synthetic",
+				},
+			})
+			require.NoError(t, err)
+			t.Cleanup(func() { _ = session.Close(context.Background()) })
+			stream, err := session.Events()
+			require.NoError(t, err)
+
+			if test.closeFirst {
+				// The malformed event ends observation while the process remains
+				// alive. Closing the already-failed Session must keep its evidence.
+				select {
+				case <-session.Done():
+				case <-ctx.Done():
+					require.FailNow(t, "Session did not settle")
+				}
+				require.NoError(t, session.Close(ctx))
+				waitCtx, cancelWait := context.WithCancel(ctx)
+				cancelWait()
+				require.ErrorIs(t, process.WaitRelease(waitCtx), context.Canceled)
+				require.NoError(t, client.Call(ctx, "synthetic/finalExit", nil, nil))
+			}
+
+			exit, err := process.WaitExit(ctx)
+			require.NoError(t, err)
+			assert.False(t, exit.Expected)
+			assert.NoError(t, exit.WaitErr)
+			releaseErr := process.WaitRelease(ctx)
+			require.NoError(t, provider.Stop(ctx))
+
+			prefix, err := stream.Next(ctx)
+			require.NoError(t, err)
+			assert.Equal(t, "prefix-"+session.ID(), prefix.ItemID)
+			_, streamErr := stream.Next(ctx)
+			var decodeErr *agent.Error
+			require.ErrorAs(t, streamErr, &decodeErr)
+			assert.Equal(t, agentcodex.ErrorReasonEventDecodeFailed, decodeErr.Reason)
+			assert.Same(t, streamErr, session.Err())
+			assert.ErrorIs(t, releaseErr, streamErr)
+			late, ok := provider.LocalProcess()
+			require.True(t, ok)
+			assert.ErrorIs(t, late.WaitRelease(ctx), streamErr)
+		})
+	}
 }
 
 func TestCodexCoreProcessExitWithoutLiveSessions(t *testing.T) {
@@ -102,6 +171,9 @@ func TestCodexCoreProcessExitWithoutLiveSessions(t *testing.T) {
 			assert.False(t, exit.Expected)
 			assert.NoError(t, exit.WaitErr)
 			require.NoError(t, process.WaitRelease(ctx))
+			reopened, openErr := provider.Open(ctx, agent.OpenOptions{Cwd: t.TempDir()})
+			require.Error(t, openErr)
+			require.Nil(t, reopened)
 			require.NoError(t, provider.Stop(ctx))
 		})
 	}
@@ -134,7 +206,7 @@ func startOwnedCodexCore(t *testing.T, ctx context.Context) *agentcodex.Core {
 		Args:       []string{"-test.run=^TestOwnedCodexCoreExitPeer$"},
 		Env:        env,
 	}})
-	t.Cleanup(func() { assert.NoError(t, provider.Stop(context.Background())) })
+	t.Cleanup(func() { _ = provider.Stop(context.Background()) })
 	process, ok := provider.LocalProcess()
 	require.False(t, ok)
 	require.Nil(t, process)
@@ -153,9 +225,13 @@ func TestOwnedCodexCoreExitPeer(t *testing.T) {
 		var request struct {
 			ID     json.RawMessage `json:"id"`
 			Method string          `json:"method"`
+			Params struct {
+				ThreadID string `json:"threadId"`
+			} `json:"params"`
 		}
 		require.NoError(t, json.Unmarshal(scanner.Bytes(), &request))
 		var result string
+		var exit bool
 		switch request.Method {
 		case "initialize":
 			result = `{"userAgent":"synthetic","codexHome":"/synthetic","platformFamily":"unix","platformOs":"linux"}`
@@ -167,22 +243,40 @@ func TestOwnedCodexCoreExitPeer(t *testing.T) {
 			thread := "thread-" + strconv.Itoa(len(threads)+1)
 			threads = append(threads, thread)
 			result = strings.ReplaceAll(codexThreadStartResult(thread), "\n", "")
+		case "thread/resume":
+			thread := request.Params.ThreadID
+			threads = append(threads, thread)
+			result = strings.ReplaceAll(codexThreadResumeResult(thread), "\n", "")
+		case "thread/inject_items":
+			thread := request.Params.ThreadID
+			writeOwnedCodexMessage(t, thread, "prefix")
+			_, err := fmt.Fprintf(os.Stdout, `{"method":"item/completed","params":{"threadId":%q,"turnId":"turn","completedAtMs":1,"item":{"type":"agentMessage","id":1,"text":"bad"}}}`+"\n", thread)
+			require.NoError(t, err)
+			writeOwnedCodexMessage(t, thread, "final")
+			result = `{}`
+			exit = thread == "saved-exit"
 		case "thread/unsubscribe":
 			result = `{"status":"unsubscribed"}`
 		case "synthetic/finalExit":
 			for _, thread := range threads {
-				_, err := fmt.Fprintf(os.Stdout, `{"method":"item/completed","params":{"threadId":%q,"turnId":"turn","completedAtMs":1,"item":{"type":"agentMessage","id":%q,"text":"final"}}}`+"\n", thread, "final-"+thread)
-				require.NoError(t, err)
+				writeOwnedCodexMessage(t, thread, "final")
 			}
-			_, err := fmt.Fprintf(os.Stdout, `{"id":%s,"result":null}`+"\n", request.ID)
-			require.NoError(t, err)
-			os.Exit(0)
+			result, exit = "null", true
 		default:
 			t.Fatalf("unexpected method %q", request.Method)
 		}
 		_, err := fmt.Fprintf(os.Stdout, `{"id":%s,"result":%s}`+"\n", request.ID, result)
 		require.NoError(t, err)
+		if exit {
+			os.Exit(0)
+		}
 	}
 	require.NoError(t, scanner.Err())
 	os.Exit(0)
+}
+
+func writeOwnedCodexMessage(t *testing.T, thread, label string) {
+	t.Helper()
+	_, err := fmt.Fprintf(os.Stdout, `{"method":"item/completed","params":{"threadId":%q,"turnId":"turn","completedAtMs":1,"item":{"type":"agentMessage","id":%q,"text":%q}}}`+"\n", thread, label+"-"+thread, label)
+	require.NoError(t, err)
 }

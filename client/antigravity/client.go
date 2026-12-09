@@ -128,7 +128,8 @@ func (c *Client) run(cancel context.CancelFunc) {
 	close(c.done)
 }
 
-// Done closes after the connection and any subprocess are shut down.
+// Done closes when connection cleanup settles. Close reports any process
+// shutdown failure, and LocalProcess can independently confirm exit.
 func (c *Client) Done() <-chan struct{} { return c.done }
 
 // Err returns the connection's terminal cause, or nil while it is active.

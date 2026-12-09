@@ -71,6 +71,13 @@ func TestAntigravityAttachedSessionHasNoLocalProcess(t *testing.T) {
 	process, ok := owner.LocalProcess()
 	require.False(t, ok)
 	require.Nil(t, process)
+	require.NoError(t, session.Close(ctx))
+	select {
+	case <-session.Done():
+	default:
+		t.Fatal("Close returned before Done")
+	}
+	require.NoError(t, core.Stop(ctx))
 }
 
 func TestPrevalidationDoesNotLaunchClient(t *testing.T) {

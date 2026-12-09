@@ -26,13 +26,16 @@ func (p localProcess) WaitRelease(ctx context.Context) error {
 		return queue.ErrNilContext
 	}
 	s := p.session
-	if err := waitForSessionResult(ctx, s.Done()); err != nil {
+	if err := waitForSessionResult(ctx, s.stream.Done()); err != nil {
 		return err
 	}
 	if s.deliveryErr != nil {
 		return s.deliveryErr
 	}
-	return s.process.WaitRelease(ctx)
+	if err := s.process.WaitRelease(ctx); err != nil {
+		return err
+	}
+	return waitForSessionResult(ctx, s.Done())
 }
 
 func waitForSessionResult(ctx context.Context, done <-chan struct{}) error {

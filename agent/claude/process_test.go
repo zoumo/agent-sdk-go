@@ -2,7 +2,10 @@ package agentclaude_test
 
 import (
 	"context"
+	"os"
 	"os/exec"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -10,6 +13,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentclaude "github.com/zoumo/agent-sdk-go/agent/claude"
+	claudetypes "github.com/zoumo/agent-sdk-go/client/claude/types"
 	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
@@ -99,6 +103,62 @@ func TestClaudeLocalProcessIsScopedToSessionAndPreservesOutput(t *testing.T) {
 	require.Equal(t, exit, again)
 	require.NoError(t, failedProcess.WaitRelease(canceled))
 	require.NoError(t, provider.Stop(ctx))
+}
+
+func TestClaudeExitDuringReplaySeparatesHistoryFailureFromRelease(t *testing.T) {
+	t.Run("history only", func(t *testing.T) { checkClaudeExitDuringReplay(t, false) })
+	t.Run("pending forwarding diagnostic", func(t *testing.T) { checkClaudeExitDuringReplay(t, true) })
+}
+
+func checkClaudeExitDuringReplay(t *testing.T, forward bool) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	f := newHistoryFixture(t, retainedRoot)
+	provider := agentclaude.New(agentclaude.Config{
+		CLIPath: f.peer.CLIPath, Env: processenv.Complete(withClaudeConfigDir(f.peer.Env, f.config)),
+		DisableContextSampling: true, Initialize: &claudetypes.InitializeOptions{ForwardSubagentText: &forward},
+	})
+	_, err := provider.Start(ctx)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = provider.Stop(context.Background()) })
+	session, err := provider.ResumeWithReplay(ctx, f.options)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = session.Close(context.Background()) })
+	stream, err := session.Events()
+	require.NoError(t, err)
+	first, err := stream.Next(ctx)
+	require.NoError(t, err)
+	require.Equal(t, "root:0", first.ItemID)
+
+	data, err := os.ReadFile(f.peer.SessionMark)
+	require.NoError(t, err)
+	pid, err := strconv.Atoi(strings.TrimSpace(string(data)))
+	require.NoError(t, err)
+	require.Greater(t, pid, 1)
+	child, err := os.FindProcess(pid)
+	require.NoError(t, err)
+	defer func() { _ = child.Release() }()
+	require.NoError(t, child.Kill())
+
+	process := requireClaudeLocalProcess(t, session)
+	exit, err := process.WaitExit(ctx)
+	require.NoError(t, err)
+	require.False(t, exit.Expected)
+	require.Error(t, exit.WaitErr)
+	select {
+	case <-session.Done():
+	case <-ctx.Done():
+		t.Fatal("session did not settle after the replay subprocess exited")
+	}
+	_, err = stream.Next(ctx)
+	require.Error(t, err)
+	require.ErrorIs(t, err, session.Err())
+	if forward {
+		require.Error(t, process.WaitRelease(ctx))
+	} else {
+		require.NoError(t, process.WaitRelease(ctx))
+	}
 }
 
 func requireClaudeLocalProcess(t *testing.T, session agent.Session) agent.LocalProcess {

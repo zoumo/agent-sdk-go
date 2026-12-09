@@ -159,10 +159,10 @@ func (s *Session) CloseAndDiscard() error {
 	err := s.Close()
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.process != nil && !s.outputSettled && s.events.Stats().Items != 0 {
+	discarded, _ := s.events.AbortAndCount(err)
+	if s.process != nil && !s.outputSettled && discarded != 0 {
 		s.releaseErr = errors.Join(s.releaseErr, ErrOutputAbandoned)
 	}
-	_ = s.events.Abort(err)
 	s.settleOutputLocked()
 	return err
 }

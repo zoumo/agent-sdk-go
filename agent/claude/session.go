@@ -110,7 +110,7 @@ func newSession(
 				created.releaseErr = errors.Join(
 					process.WaitRelease(context.Background()),
 					created.releaseErr,
-					created.stream.ReplayErr(),
+					created.stream.ReplayDeliveryErr(),
 				)
 			}
 			provider.sessionClosed(created)

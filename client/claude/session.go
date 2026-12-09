@@ -275,10 +275,10 @@ func (s *Session) Abort() error {
 	err := s.Close()
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if !s.outputSettled && s.fifo.Stats().Items != 0 {
+	discarded, _ := s.fifo.AbortAndCount(s.cause)
+	if !s.outputSettled && discarded != 0 {
 		s.outputErr = ErrOutputAbandoned
 	}
-	_ = s.fifo.Abort(s.cause)
 	s.settleOutputLocked()
 	return err
 }

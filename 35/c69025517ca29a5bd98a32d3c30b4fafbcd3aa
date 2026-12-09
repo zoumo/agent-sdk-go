@@ -1,0 +1,37 @@
+agent/tests/perf/codex_peer_test.go
+  s_b4214a0293e92e::t_818fde96897568 73-75
+agent/tests/perf/smoke_test.go
+  s_b4214a0293e92e::t_260042f21b6de0 45,49-58,110,135
+  s_b4214a0293e92e::t_818fde96897568 428,462,468-476,482,532
+agent/tests/perf/claude_pressure_test.go
+  s_b4214a0293e92e::t_818fde96897568 1-138,140-150,152-589
+  s_b4214a0293e92e::t_260042f21b6de0 139,151
+agent/tests/perf/metrics_test.go
+  s_b4214a0293e92e::t_818fde96897568 179,190,235
+agent/tests/perf/codex_load_plan_test.go
+  s_b4214a0293e92e::t_260042f21b6de0 51
+agent/tests/perf/codex_load_test.go
+  s_b4214a0293e92e::t_260042f21b6de0 107
+agent/tests/perf/claude_peer_test.go
+  s_b4214a0293e92e::t_818fde96897568 1-300
+agent/tests/perf/claude_reconcile_test.go
+  s_b4214a0293e92e::t_818fde96897568 1-297
+agent/tests/perf/claude_manifest_test.go
+  s_b4214a0293e92e::t_818fde96897568 1-210
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "35c69025517ca29a5bd98a32d3c30b4fafbcd3aa",
+  "prompts": {},
+  "sessions": {
+    "s_b4214a0293e92e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25acf-5afe-7f12-83a8-37ddfbe04b4e",
+        "model": "auto/gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

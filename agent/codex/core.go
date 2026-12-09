@@ -267,7 +267,7 @@ func (p *Core) attachSession(
 		client *codex.Client,
 	) (_ *session, err error) {
 		process := p.process.Load()
-		var cleanupErr error
+		var handoffErr error
 		if process != nil {
 			if !process.beginAttachment(client.Done()) {
 				cause := client.Err()
@@ -278,7 +278,7 @@ func (p *Core) attachSession(
 			}
 			defer func() {
 				if err != nil {
-					process.finishAttachment(cleanupErr)
+					process.finishAttachment(handoffErr)
 				}
 			}()
 		}
@@ -291,13 +291,19 @@ func (p *Core) attachSession(
 		request.ShellEnv = maps.Clone(options.ShellEnv)
 		native, err := openWithThreadFeatures(ctx, options.Cwd, options.Tools.DisableSubagents, request)
 		if err != nil {
+			if errors.Is(err, codex.ErrAttachmentOutputLost) {
+				handoffErr = codex.ErrAttachmentOutputLost
+			}
 			return nil, nativeOperationError(operation, err)
 		}
 
 		stage := checkingPermissions
 		defer func() { //nolint:contextcheck // Native cleanup must outlive the operation context.
 			if err != nil {
-				cleanupErr = native.Abort()
+				discarded, cleanupErr := native.AbortAndCount()
+				if discarded > 0 {
+					handoffErr = codex.ErrAttachmentOutputLost
+				}
 				err = attachmentError(stage, err, cleanupErr)
 			}
 		}()

@@ -10,6 +10,7 @@ var (
 	ErrSubscriptionOverflow = errors.New("codex: subscription overflow; events lost")
 	ErrRemoteTransport      = errors.New("codex: remote transport failure")
 	ErrClosed               = errors.New("codex: connection closed")
+	ErrAttachmentOutputLost = errors.New("codex: failed session attachment discarded unread output")
 	ErrInputClosed          = errors.New("codex: input is half-closed")
 	ErrStreamRequired       = errors.New("codex: stream transport required")
 	ErrUnexpectedEOF        = errors.New("codex: unexpected end of stdout")

@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"strconv"
 	"strings"
@@ -141,6 +142,60 @@ func TestCodexCoreProcessReleaseRetainsSessionHandoffFailure(t *testing.T) {
 	}
 }
 
+func TestCodexCoreProcessReleaseAfterFailedAttachment(t *testing.T) {
+	for _, stage := range []string{"resume", "inject_items"} {
+		for _, test := range []struct {
+			input         string
+			unsubscribe   string
+			hasOutput     bool
+			hasCleanupEOF bool
+		}{
+			{"quiet", "confirmed", false, false},
+			{"quiet", "eof", false, true},
+			{"output", "confirmed", true, false},
+			{"output", "eof", true, true},
+		} {
+			thread := strings.Join([]string{"reject", stage, test.input, test.unsubscribe}, "-")
+			t.Run(thread, func(t *testing.T) {
+				ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+				defer cancel()
+				provider := startOwnedCodexCore(t, ctx)
+				process, ok := provider.LocalProcess()
+				require.True(t, ok)
+				session, err := provider.Resume(ctx, agent.ResumeOptions{
+					SessionID: thread,
+					OpenOptions: agent.OpenOptions{
+						Cwd: t.TempDir(), AdditionalSystemPrompt: "synthetic",
+					},
+				})
+				require.Nil(t, session)
+				var call *codex.CallError
+				require.ErrorAs(t, err, &call)
+				require.Equal(t, "thread/"+stage, call.Method)
+				var rpc *codex.RPCError
+				require.ErrorAs(t, call, &rpc)
+				require.Equal(t, "attachment rejected", rpc.Message)
+				if test.hasCleanupEOF {
+					require.ErrorIs(t, err, io.EOF)
+				}
+				exit, err := process.WaitExit(ctx)
+				require.NoError(t, err)
+				require.False(t, exit.Expected)
+				require.NoError(t, exit.WaitErr)
+				for range 2 {
+					releaseErr := process.WaitRelease(ctx)
+					if test.hasOutput {
+						require.ErrorIs(t, releaseErr, codex.ErrAttachmentOutputLost)
+					} else {
+						require.NoError(t, releaseErr)
+					}
+				}
+				require.NoError(t, provider.Stop(ctx))
+			})
+		}
+	}
+}
+
 func TestCodexCoreProcessExitWithoutLiveSessions(t *testing.T) {
 	for _, test := range []struct {
 		name       string
@@ -232,6 +287,22 @@ func TestOwnedCodexCoreExitPeer(t *testing.T) {
 		require.NoError(t, json.Unmarshal(scanner.Bytes(), &request))
 		var result string
 		var exit bool
+		thread := request.Params.ThreadID
+		if strings.HasPrefix(thread, "reject-") {
+			if request.Method == "thread/unsubscribe" {
+				if strings.HasSuffix(thread, "-eof") {
+					os.Exit(0)
+				}
+				exit = true
+			} else if strings.HasPrefix(thread, "reject-"+strings.TrimPrefix(request.Method, "thread/")+"-") {
+				if strings.Contains(thread, "-output-") {
+					writeOwnedCodexMessage(t, thread, "unread")
+				}
+				_, err := fmt.Fprintf(os.Stdout, `{"id":%s,"error":{"code":-32000,"message":"attachment rejected"}}`+"\n", request.ID)
+				require.NoError(t, err)
+				continue
+			}
+		}
 		switch request.Method {
 		case "initialize":
 			result = `{"userAgent":"synthetic","codexHome":"/synthetic","platformFamily":"unix","platformOs":"linux"}`

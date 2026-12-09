@@ -35,7 +35,7 @@ func permissionWireBarrier(t *testing.T) (*interaction, *os.File, string) {
 	t.Cleanup(func() { _ = gate.Close() })
 
 	c := openFixture(t, "permission_controls", func(opts *Options) {
-		opts.Env = append(opts.Env, "CLAUDE_GO_WRITE_BARRIER="+fifoPath, "CLAUDE_GO_TRANSCRIPT="+transcript)
+		opts.Env = opts.Env.WithOverrides("CLAUDE_GO_WRITE_BARRIER="+fifoPath, "CLAUDE_GO_TRANSCRIPT="+transcript)
 	})
 	return c, gate, transcript
 }
@@ -284,7 +284,7 @@ func (s *controlInteractionSuite) TestAutomaticResponseQueueOverflowUnblocksStar
 	defer gate.Close()
 	c := s.openFixture(t, "permission_controls", func(o *Options) {
 		o.Limits.ControlBuffer = 2
-		o.Env = append(o.Env, "CLAUDE_GO_WRITE_BARRIER="+fifo, "CLAUDE_GO_TRANSCRIPT="+path)
+		o.Env = o.Env.WithOverrides("CLAUDE_GO_WRITE_BARRIER="+fifo, "CLAUDE_GO_TRANSCRIPT="+path)
 	})
 	started := startBlockedPermissionWriter(t, c, "unused", nil)
 	releasePermissionWire(t, gate, 'r')

@@ -162,22 +162,19 @@ func TestCodexCoreProcessReleaseAfterFailedAttachment(t *testing.T) {
 				provider := startOwnedCodexCore(t, ctx)
 				process, ok := provider.LocalProcess()
 				require.True(t, ok)
-				session, err := provider.Resume(ctx, agent.ResumeOptions{
+				options := agent.ResumeOptions{
 					SessionID: thread,
 					OpenOptions: agent.OpenOptions{
 						Cwd: t.TempDir(), AdditionalSystemPrompt: "synthetic",
 					},
-				})
-				require.Nil(t, session)
-				var call *codex.CallError
-				require.ErrorAs(t, err, &call)
-				require.Equal(t, "thread/"+stage, call.Method)
-				var rpc *codex.RPCError
-				require.ErrorAs(t, call, &rpc)
-				require.Equal(t, "attachment rejected", rpc.Message)
-				if test.hasCleanupEOF {
-					require.ErrorIs(t, err, io.EOF)
 				}
+				var session agent.Session
+				var resumeErr error
+				resumed := make(chan struct{})
+				go func() {
+					defer close(resumed)
+					session, resumeErr = provider.Resume(ctx, options)
+				}()
 				exit, err := process.WaitExit(ctx)
 				require.NoError(t, err)
 				require.False(t, exit.Expected)
@@ -191,6 +188,21 @@ func TestCodexCoreProcessReleaseAfterFailedAttachment(t *testing.T) {
 					}
 				}
 				require.NoError(t, provider.Stop(ctx))
+				select {
+				case <-resumed:
+				case <-ctx.Done():
+					t.Fatal(ctx.Err())
+				}
+				require.Nil(t, session)
+				var call *codex.CallError
+				require.ErrorAs(t, resumeErr, &call)
+				require.Equal(t, "thread/"+stage, call.Method)
+				var rpc *codex.RPCError
+				require.ErrorAs(t, call, &rpc)
+				require.Equal(t, "attachment rejected", rpc.Message)
+				if test.hasCleanupEOF {
+					require.ErrorIs(t, resumeErr, io.EOF)
+				}
 			})
 		}
 	}

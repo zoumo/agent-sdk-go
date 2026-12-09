@@ -143,6 +143,7 @@ func TestReplayFailureDiscardsEarlyLiveAndKeepsDeliveredPrefix(t *testing.T) {
 				require.Error(t, err)
 				require.Equal(t, agent.Event{}, got)
 				require.NotErrorIs(t, err, io.EOF)
+				require.ErrorIs(t, stream.ReplayDeliveryErr(), err)
 				switch mode {
 				case "read failure", "native failure":
 					require.ErrorIs(t, err, cause)

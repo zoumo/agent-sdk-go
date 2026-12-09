@@ -31,6 +31,7 @@ type replay struct {
 	awaitingAdvance bool
 	live            []agent.Event
 	liveBytes       int
+	hadLiveOutput   bool
 	completed       bool
 	err             error
 }
@@ -48,10 +49,10 @@ func (s *Stream) ReplaySource() agent.HistorySource {
 	return source
 }
 
-func (s *Stream) ReplayErr() error {
+func (s *Stream) ReplayDeliveryErr() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.replay == nil {
+	if s.replay == nil || !s.replay.hadLiveOutput {
 		return nil
 	}
 	return s.replay.err
@@ -67,6 +68,7 @@ func (s *Stream) stageReplayLive(events []agent.Event) (staged, accepted bool) {
 	if r.completed {
 		return false, false
 	}
+	r.hadLiveOutput = true
 	if r.err != nil {
 		return true, false
 	}

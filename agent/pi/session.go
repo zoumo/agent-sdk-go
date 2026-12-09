@@ -74,7 +74,7 @@ func newSession(core *Core, native *pi.Session, tools agent.EffectiveTools, exte
 			return operationError("close", errors.Join(err, extensionErr))
 		},
 		Release: func() {
-			s.releaseErr = errors.Join(s.releaseErr, extensionErr, s.stream.ReplayErr())
+			s.releaseErr = errors.Join(s.releaseErr, extensionErr, s.stream.ReplayDeliveryErr())
 			core.release(s.ID())
 			core.leases.SessionClosed(s)
 		},

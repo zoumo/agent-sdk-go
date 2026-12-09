@@ -4,6 +4,7 @@
 package claude
 
 import (
+	"errors"
 	"os/exec"
 	"syscall"
 )
@@ -16,3 +17,5 @@ func terminateProcess(cmd *exec.Cmd, force bool) error {
 	}
 	return syscall.Kill(-cmd.Process.Pid, signal)
 }
+
+func processAlreadyGone(err error) bool { return errors.Is(err, syscall.ESRCH) }

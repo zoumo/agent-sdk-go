@@ -55,6 +55,11 @@ func TestOpenConfirmsInitAndCloseKeepsProviderHealthy(t *testing.T) {
 	assert.True(t, session.Capabilities().Supports(agent.CapabilityPermissionApprovalRequest))
 	assert.True(t, session.Capabilities().Supports(agent.CapabilityElicitationForm))
 	assert.Equal(t, agent.EffectiveTools{Elicitation: true}, session.EffectiveTools())
+	owner, ok := session.(agent.LocalProcessOwner)
+	require.True(t, ok)
+	process, local := owner.LocalProcess()
+	require.False(t, local)
+	require.Nil(t, process)
 
 	stream, err := session.Events()
 	require.NoError(t, err)

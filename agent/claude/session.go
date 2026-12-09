@@ -18,17 +18,19 @@ import (
 )
 
 var (
-	_ agent.Session          = (*session)(nil)
-	_ agent.Injector         = (*session)(nil)
-	_ agent.ConfigController = (*session)(nil)
+	_ agent.Session           = (*session)(nil)
+	_ agent.Injector          = (*session)(nil)
+	_ agent.ConfigController  = (*session)(nil)
+	_ agent.LocalProcessOwner = (*session)(nil)
 )
 
 type session struct {
-	provider *Core
-	native   *claude.Session
-	id       string
-	tools    agent.EffectiveTools
-	stream   *eventstream.Stream
+	provider   *Core
+	native     *claude.Session
+	id         string
+	tools      agent.EffectiveTools
+	stream     *eventstream.Stream
+	releaseErr error
 
 	mu                sync.Mutex
 	closed            bool
@@ -86,8 +88,12 @@ func newSession(
 	}
 	var invalidated []*pendingInteraction
 	created.stream = eventstream.New(eventstream.Hooks{
-		BeginClose: func(eventstream.End) {
-			native.BeginClose()
+		BeginClose: func(end eventstream.End) {
+			if end.Explicit {
+				native.BeginClose()
+			} else {
+				native.BeginCleanup()
+			}
 			invalidated = created.closeForOperations()
 		},
 		CloseNative: func() error {
@@ -99,7 +105,16 @@ func newSession(
 			invalidated = nil
 			return events
 		},
-		Release:            func() { provider.sessionClosed(created) },
+		Release: func() {
+			if process, ok := native.LocalProcess(); ok {
+				created.releaseErr = errors.Join(
+					process.WaitRelease(context.Background()),
+					created.releaseErr,
+					created.stream.ReplayErr(),
+				)
+			}
+			provider.sessionClosed(created)
+		},
 		PreparePublication: provider.telemetry.PreparePublication,
 	})
 	if history != nil {
@@ -349,49 +364,57 @@ func (s *session) closeForOperations() []*pendingInteraction {
 }
 
 func (s *session) observe() {
-	s.stream.ObservationEnded(sessionTerminationError(s.receiveUntilTerminal()))
+	cause, deliveryErr := s.receiveUntilTerminal()
+	s.releaseErr = deliveryErr
+	if deliveryErr != nil {
+		s.native.BeginCleanup()
+		_ = s.native.Abort()
+	}
+	s.stream.ObservationEnded(sessionTerminationError(cause))
 }
 
-func (s *session) receiveUntilTerminal() error {
+func (s *session) receiveUntilTerminal() (cause, deliveryErr error) {
 	for {
 		received, err := s.native.Receive(context.Background())
 		if err != nil {
 			if errors.Is(err, io.EOF) {
-				return s.native.Err()
+				return s.native.Err(), nil
 			}
 			if nativeErr := s.native.Err(); nativeErr != nil {
 				if decodeErr := claudeDecodeError(nativeErr); decodeErr != nil {
 					events, gapErr := s.assistantDecodeGap(decodeErr)
 					if gapErr != nil {
-						return gapErr
+						return gapErr, gapErr
 					}
 					if pushErr := s.pushEvents(events); pushErr != nil {
-						return adapterError(
+						failure := adapterError(
 							agent.ErrorUnavailable,
 							agent.ErrorReasonEventDeliveryFailed,
 							"deliver Claude decode diagnostic",
 							pushErr,
 						)
+						return failure, failure
 					}
 				}
-				return nativeErr
+				return nativeErr, nil
 			}
-			return err
+			return err, nil
 		}
 		if err := verifyResumeInit(s.resume, received.Event); err != nil {
-			return err
+			return err, err
 		}
 		events, convertErr := s.convertReceived(received)
 		if convertErr != nil {
-			return convertErr
+			return convertErr, convertErr
 		}
 		if pushErr := s.pushEvents(events); pushErr != nil {
-			return adapterError(
+			failure := adapterError(
 				agent.ErrorUnavailable,
 				agent.ErrorReasonEventDeliveryFailed,
 				"deliver unified Claude event",
 				pushErr,
 			)
+			return failure, failure
 		}
 	}
 }

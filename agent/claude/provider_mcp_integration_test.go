@@ -17,6 +17,7 @@ import (
 	agentclaude "github.com/zoumo/agent-sdk-go/agent/claude"
 	"github.com/zoumo/agent-sdk-go/client/claude"
 	"github.com/zoumo/agent-sdk-go/mcp"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func TestProviderOpenPassesFinalMCPListToClaudeOptions(t *testing.T) {
@@ -143,7 +144,7 @@ func TestProviderResumeRepassesProvidedMCPList(t *testing.T) {
 	})
 	resumeProvider := agentclaude.New(agentclaude.Config{
 		CLIPath: resumePeer.CLIPath,
-		Env:     withClaudeConfigDir(resumePeer.Env, configDir),
+		Env:     processenv.Complete(withClaudeConfigDir(resumePeer.Env, configDir)),
 	})
 	t.Cleanup(func() {
 		require.NoError(t, resumeProvider.Stop(context.Background()))

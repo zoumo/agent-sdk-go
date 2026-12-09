@@ -19,6 +19,7 @@ import (
 	agentcodex "github.com/zoumo/agent-sdk-go/agent/codex"
 	"github.com/zoumo/agent-sdk-go/client/codex"
 	codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 const (
@@ -396,7 +397,7 @@ func newAgentExecutionProvider(
 	case "codex":
 		return agentcodex.New(agentcodex.Config{Stdio: codex.StdioOptions{
 			Executable: executable,
-			Env:        env,
+			Env:        processenv.Complete(env),
 			Dir:        t.TempDir(),
 			Initialize: codextypes.InitializeParams{
 				ClientInfo: codextypes.ClientInfo{
@@ -411,7 +412,7 @@ func newAgentExecutionProvider(
 		}
 		return agentclaude.New(agentclaude.Config{
 			CLIPath:                executable,
-			Env:                    env,
+			Env:                    processenv.Complete(env),
 			InitializeTimeout:      10 * time.Second,
 			ShutdownTimeout:        5 * time.Second,
 			DisableContextSampling: true,

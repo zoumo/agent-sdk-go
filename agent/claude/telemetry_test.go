@@ -21,6 +21,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentclaude "github.com/zoumo/agent-sdk-go/agent/claude"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func TestLifecycleTelemetry(t *testing.T) {
@@ -38,7 +39,7 @@ func TestLifecycleTelemetry(t *testing.T) {
 	transcript := writeResumeTranscript(t, configDir, resumeProjectKey(t, cwd), claudeResumePeerSessionID, cwd)
 	peer := newClaudeResumePeer(t, claudeResumePeerScenario{CWD: cwd, TranscriptPath: transcript})
 	provider := agentclaude.New(agentclaude.Config{
-		CLIPath: peer.CLIPath, Env: withClaudeConfigDir(peer.Env, configDir),
+		CLIPath: peer.CLIPath, Env: processenv.Complete(withClaudeConfigDir(peer.Env, configDir)),
 		TracerProvider: traces, MeterProvider: meters,
 		InitializeTimeout: 3 * time.Second,
 	})

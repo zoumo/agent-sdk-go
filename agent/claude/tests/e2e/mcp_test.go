@@ -13,6 +13,7 @@ import (
 	agentclaude "github.com/zoumo/agent-sdk-go/agent/claude"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/mcpe2e"
 	"github.com/zoumo/agent-sdk-go/mcp"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 // TestClaudeNativeMCPMatrix proves the installed Claude Code build receives
@@ -70,7 +71,7 @@ func startClaudeMCPProvider(t *testing.T, ctx context.Context, cli string) (*age
 	t.Helper()
 	model := mcpe2e.StartClaudeModel(t, "controlled-mcp-probe")
 	provider := agentclaude.New(agentclaude.Config{
-		CLIPath: cli, Env: mcpe2e.ClaudeEnv(t, model.Endpoint, model.Model),
+		CLIPath: cli, Env: processenv.Complete(mcpe2e.ClaudeEnv(t, model.Endpoint, model.Model)),
 	})
 	_, err := provider.Start(ctx)
 	require.NoError(t, err)

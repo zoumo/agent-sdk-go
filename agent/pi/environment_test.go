@@ -14,6 +14,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentpi "github.com/zoumo/agent-sdk-go/agent/pi"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func TestPiNativeEnvironmentSelectsLaunchAndHistory(t *testing.T) {
@@ -46,6 +47,8 @@ func TestPiNativeEnvironmentSelectsLaunchAndHistory(t *testing.T) {
 	writeHistory(hostHistory, id, "host")
 	writeHistory(hostHistory, onlyHost, "host")
 	file := writeHistory(selectedHistory, id, "selected")
+	source := filepath.Join(t.TempDir(), "environment")
+	require.NoError(t, os.WriteFile(source, []byte("PROVIDER_HISTORY='"+hostHistory+"'\n"), 0o600))
 
 	for _, replace := range []bool{false, true} {
 		t.Run(fmt.Sprintf("replace environment %t", replace), func(t *testing.T) {
@@ -53,8 +56,8 @@ func TestPiNativeEnvironmentSelectsLaunchAndHistory(t *testing.T) {
 			require.NoError(t, err)
 			marker := filepath.Join(t.TempDir(), "launched")
 			env := []string{
-				"SDK_PI_PEER=1", "SDK_PI_VALUE=core", "SDK_PI_LAUNCH_MARKER=" + marker, hostKey + "=ignored-core-home",
-				"PI_CODING_AGENT_DIR=" + selectedAgent, "PI_CODING_AGENT_SESSION_DIR=ignored-core-history", "GORACE=atexit_sleep_ms=0",
+				"SDK_PI_PEER=1", "SDK_PI_LAUNCH_MARKER=" + marker,
+				"PI_CODING_AGENT_DIR=" + selectedAgent, "GORACE=atexit_sleep_ms=0",
 			}
 			if replace {
 				env = append(env, "PATH="+filepath.Dir(exe))
@@ -66,15 +69,31 @@ func TestPiNativeEnvironmentSelectsLaunchAndHistory(t *testing.T) {
 			expected := map[string]*string{
 				hostKey: &selectedHome, "PI_CODING_AGENT_DIR": &selectedAgent,
 				"PI_CODING_AGENT_SESSION_DIR": new(""), "SDK_PI_ONLY_IN_HOST": nil, "SDK_PI_VALUE": new("operation"),
+				"SDK_PI_DECLARED_ONLY": new("declared"),
 			}
 			if !replace {
 				expected["SDK_PI_ONLY_IN_HOST"] = new("inherited")
 			}
 			wantEnv, err := json.Marshal(expected)
 			require.NoError(t, err)
+			env = append(env, "SDK_PI_EXPECT_ENVIRONMENT="+string(wantEnv))
+			declaration := processenv.Declaration{}.WithOverrides(env...)
+			if replace {
+				declaration = processenv.Complete(env)
+			}
+			declaration.Env = []processenv.NamedValue{
+				{
+					Name: "PI_CODING_AGENT_SESSION_DIR", ValueFrom: &processenv.ValueSource{
+						FileKeyRef: &processenv.FileKeyRef{Path: source, Key: "PROVIDER_HISTORY"},
+					},
+				},
+				processenv.Literal(hostKey, hostHome),
+				processenv.Literal("SDK_PI_VALUE", "declared"),
+				processenv.Literal("SDK_PI_DECLARED_ONLY", "declared"),
+			}
 			core := agentpi.New(agentpi.Config{
 				CLIPath: exe, Args: []string{"-test.run=^TestPiRPCPeer$", "--"},
-				Env: append(env, "SDK_PI_EXPECT_ENVIRONMENT="+string(wantEnv)), ReplaceEnv: replace, DisableContextSampling: true,
+				Env: declaration, DisableContextSampling: true,
 			})
 			ctx := t.Context()
 			_, err = core.Start(ctx)

@@ -17,6 +17,7 @@ import (
 	transcript "github.com/zoumo/agent-sdk-go/internal/testsupport/claude/replay"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/mocktest"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaycheck"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 // Independently authored task-failure frames exercise drain and error semantics.
@@ -108,11 +109,11 @@ func TestFaultClosePendingRequest(t *testing.T) {
 
 func openEmbeddedClaude(t *testing.T, fixture *mocktest.Session) (*claude.Session, *mocktest.Run) {
 	t.Helper()
-	options := claude.SessionOptions{CLIPath: "require.NoError-not-launch", Env: []string{}}
+	options := claude.SessionOptions{CLIPath: "require.NoError-not-launch", Env: processenv.Complete(nil)}
 	args, err := claude.NativeArgs(options)
 	require.NoError(t, err)
 	run := replaycheck.Start(t, fixture, args)
-	options.WorkDir, options.Env = run.Start.Workspace, run.Environment()
+	options.WorkDir, options.Env = run.Start.Workspace, processenv.Complete(run.Environment())
 	actualArgs, err := claude.NativeArgs(options)
 	require.NoError(t, err)
 	require.Equal(t, run.Start.NativeArgs, actualArgs)

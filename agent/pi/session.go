@@ -12,6 +12,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent/internal/telemetry"
 	"github.com/zoumo/agent-sdk-go/client/pi"
 	"github.com/zoumo/agent-sdk-go/internal/uuidv4"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 var (
@@ -276,6 +277,9 @@ func promptContent(input agent.Input) (string, []pi.Image, error) {
 func operationError(op string, err error) error {
 	if err == nil || agent.CodeOf(err) != "" {
 		return err
+	}
+	if validation, ok := errors.AsType[*processenv.ValidationError](err); ok {
+		return &agent.Error{Code: agent.ErrorInvalidArgument, Reason: agent.ErrorReasonEnvironmentInvalid, Message: validation.Error(), Cause: err}
 	}
 	code := agent.ErrorUnavailable
 	var rejection *pi.CommandError

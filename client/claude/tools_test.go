@@ -25,7 +25,7 @@ func captureArgs(t *testing.T, configure func(*Options)) []string {
 	t.Helper()
 	opts := fixtureOptions(t, "echo")
 	capture := filepath.Join(opts.WorkDir, "capture.json")
-	opts.Env = append(opts.Env, "CLAUDE_GO_CAPTURE="+capture)
+	opts.Env = opts.Env.WithOverrides("CLAUDE_GO_CAPTURE=" + capture)
 	configure(&opts)
 	c, err := openTestInteraction(context.Background(), opts)
 	require.NoError(t, err)

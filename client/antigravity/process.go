@@ -10,6 +10,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 const shutdownGrace = 2 * time.Second
@@ -17,12 +19,9 @@ const shutdownGrace = 2 * time.Second
 // ProcessOptions configures one agy acp subprocess. Stderr is discarded when unset.
 type ProcessOptions struct {
 	ConnectionOptions
-	Command string
-	Cwd     string
-	// Env contains KEY=value entries that overlay the inherited environment.
-	Env []string
-	// ReplaceEnv uses only Env as the child environment, even when Env is nil.
-	ReplaceEnv                 bool
+	Command                    string
+	Cwd                        string
+	Env                        processenv.Declaration
 	Sandbox                    bool
 	DangerouslySkipPermissions bool
 	AddDirs                    []string
@@ -138,18 +137,15 @@ func (o ProcessOptions) command(ctx context.Context) (*exec.Cmd, error) {
 		}
 		args = append(args, "--log-file", o.LogFile)
 	}
-	for _, entry := range o.Env {
-		key, _, ok := strings.Cut(entry, "=")
-		if !ok || key == "" || strings.ContainsRune(entry, 0) {
-			return nil, errors.New("antigravity: invalid process environment entry")
-		}
-	}
 	cmd := exec.CommandContext(context.WithoutCancel(ctx), command, args...)
 	cmd.Dir = o.Cwd
-	if o.ReplaceEnv {
-		cmd.Env = append([]string{}, o.Env...)
-	} else {
-		cmd.Env = append(cmd.Environ(), o.Env...)
+	snapshot, err := o.Env.ResolveForDir(cmd.Dir)
+	if err != nil {
+		return nil, fmt.Errorf("antigravity: process environment: %w", err)
+	}
+	cmd.Env, err = snapshot.LaunchEntries()
+	if err != nil {
+		return nil, fmt.Errorf("antigravity: process environment: %w", err)
 	}
 	if o.Stderr != nil {
 		cmd.Stderr = o.Stderr

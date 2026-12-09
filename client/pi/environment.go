@@ -8,34 +8,19 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
-	"slices"
 	"strings"
+
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
-type environment []string
+type environment struct{ processenv.Snapshot }
 
 func (o Options) environment() (environment, error) {
-	for _, entry := range o.Env {
-		name, _, ok := strings.Cut(entry, "=")
-		if !ok || name == "" || strings.ContainsRune(entry, 0) {
-			return nil, errors.New("pi: invalid environment entry")
-		}
+	snapshot, err := o.Env.ResolveForDir(o.Cwd)
+	if err != nil {
+		return environment{}, fmt.Errorf("pi: process environment: %w", err)
 	}
-	env := make(environment, 0, len(o.Env))
-	if !o.ReplaceEnv {
-		env = (&exec.Cmd{Dir: o.Cwd}).Environ()
-	}
-	return append(env, o.Env...), nil
-}
-
-func (env environment) value(key string) (string, bool) {
-	for _, entry := range slices.Backward(env) {
-		name, value, ok := strings.Cut(entry, "=")
-		if ok && (key == name || runtime.GOOS == "windows" && strings.EqualFold(key, name)) {
-			return value, true
-		}
-	}
-	return "", false
+	return environment{snapshot}, nil
 }
 
 func (env environment) home() (string, error) {
@@ -43,7 +28,7 @@ func (env environment) home() (string, error) {
 	if runtime.GOOS == "windows" {
 		key = "USERPROFILE"
 	}
-	home, _ := env.value(key)
+	home, _ := env.LookupEnv(key)
 	if home == "" {
 		return "", fmt.Errorf("pi: effective %s is required to resolve the native home directory", key)
 	}
@@ -51,15 +36,10 @@ func (env environment) home() (string, error) {
 }
 
 func (env environment) executable(command string) (string, error) {
-	if runtime.GOOS == "windows" {
-		if _, ok := env.value("SYSTEMROOT"); !ok {
-			return "", errors.New("pi: replacement environment requires SYSTEMROOT on Windows")
-		}
-	}
 	if filepath.IsAbs(command) || filepath.Base(command) != command {
 		return command, nil
 	}
-	path, _ := env.value("PATH")
+	path, _ := env.LookupEnv("PATH")
 	for _, dir := range filepath.SplitList(path) {
 		if !filepath.IsAbs(dir) {
 			continue

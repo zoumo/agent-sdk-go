@@ -16,6 +16,7 @@ import (
 
 	agentcodex "github.com/zoumo/agent-sdk-go/agent/codex"
 	"github.com/zoumo/agent-sdk-go/client/codex"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func TestEnvironmentProviderProcessReplacementSemantics(t *testing.T) {
@@ -37,7 +38,11 @@ func TestEnvironmentProviderProcessReplacementSemantics(t *testing.T) {
 			script := "#!/bin/sh\nprintf '%s' \"${AGENT_ENV_PARENT_ONLY-missing}\" > " + strconv.Quote(output) + "\nexit 42\n"
 			require.NoError(t, os.WriteFile(cliPath, []byte(script), 0o700))
 			before := slices.Clone(tc.env)
-			provider := agentcodex.New(agentcodex.Config{Stdio: codex.StdioOptions{Executable: cliPath, Env: tc.env}})
+			var env processenv.Declaration
+			if tc.env != nil {
+				env = processenv.Complete(tc.env)
+			}
+			provider := agentcodex.New(agentcodex.Config{Stdio: codex.StdioOptions{Executable: cliPath, Env: env}})
 			_, err := provider.Start(ctx)
 			require.Error(t, err)
 			require.NoError(t, provider.Stop(context.Background()))

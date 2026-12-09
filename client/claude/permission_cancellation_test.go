@@ -163,7 +163,7 @@ func (s *controlInteractionSuite) TestPermissionLocalRejectionRemainsNotSentAndC
 
 			c := s.openFixture(t, "permission_controls", func(opts *Options) {
 				opts.Limits.FrameBytes = 4096
-				opts.Env = append(opts.Env, "CLAUDE_GO_TRANSCRIPT="+path)
+				opts.Env = opts.Env.WithOverrides("CLAUDE_GO_TRANSCRIPT=" + path)
 			})
 			p := emitPermission(t, c, "failed", "Read", json.RawMessage(`{}`)).Permission
 			answer := PermissionAnswer{Behavior: PermissionDeny, Message: strings.Repeat("x", 8192)}
@@ -199,7 +199,7 @@ func (s *controlInteractionSuite) TestPermissionCancellationCrossesBacklogAndClo
 
 	c := s.openFixture(t, "permission_controls", func(opts *Options) {
 		opts.Limits.EventBuffer = 1 //nolint:staticcheck // verifies the deprecated input is ignored
-		opts.Env = append(opts.Env, "CLAUDE_GO_TRANSCRIPT="+path)
+		opts.Env = opts.Env.WithOverrides("CLAUDE_GO_TRANSCRIPT=" + path)
 	})
 	canceled := emitPermission(t, c, "canceled", "Read", json.RawMessage(`{}`)).Permission
 	other := emitPermission(t, c, "other", "Read", json.RawMessage(`{}`)).Permission
@@ -231,7 +231,7 @@ func (s *controlInteractionSuite) TestPermissionUnknownCancelHistoryExhaustionIs
 	path := filepath.Join(t.TempDir(), "transcript.ndjson")
 	c := s.openFixture(t, "permission_controls", func(opts *Options) {
 		opts.Limits.PermissionHistory = 1
-		opts.Env = append(opts.Env, "CLAUDE_GO_TRANSCRIPT="+path)
+		opts.Env = opts.Env.WithOverrides("CLAUDE_GO_TRANSCRIPT=" + path)
 	})
 	for range 2 {
 		emitPermissionFrame(t, c, map[string]any{"type": "control_cancel_request", "request_id": "first"})
@@ -278,7 +278,7 @@ func (s *controlInteractionSuite) TestPermissionDisconnectInvalidatesPendingHand
 	path := filepath.Join(t.TempDir(), "transcript.ndjson")
 
 	c := s.openFixture(t, "permission_controls", func(opts *Options) {
-		opts.Env = append(opts.Env, "CLAUDE_GO_TRANSCRIPT="+path)
+		opts.Env = opts.Env.WithOverrides("CLAUDE_GO_TRANSCRIPT=" + path)
 	})
 	p := emitPermission(t, c, "disconnected", "Read", json.RawMessage(`{}`)).Permission
 	send(t, c, "disconnect")
@@ -305,7 +305,7 @@ func (s *controlInteractionSuite) TestPermissionMalformedCancellationIsProtocolF
 		t.Run(frame, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "transcript.ndjson")
 			c := s.openFixture(t, "permission_controls", func(opts *Options) {
-				opts.Env = append(opts.Env, "CLAUDE_GO_TRANSCRIPT="+path)
+				opts.Env = opts.Env.WithOverrides("CLAUDE_GO_TRANSCRIPT=" + path)
 			})
 			emitPermissionFrame(t, c, json.RawMessage(frame))
 			awaitDone(t, c)

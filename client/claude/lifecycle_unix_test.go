@@ -29,7 +29,7 @@ func (s *processLifecycleSuite) TestCloseReapsUncooperativeChild() {
 	t := s.T()
 	opts := fixtureOptions(t, "ignore_eof")
 	capture := filepath.Join(opts.WorkDir, "pid.json")
-	opts.Env = append(opts.Env, "CLAUDE_GO_CAPTURE="+capture)
+	opts.Env = opts.Env.WithOverrides("CLAUDE_GO_CAPTURE=" + capture)
 	c, err := openTestInteraction(context.Background(), opts)
 	require.NoError(t, err)
 	data, err := os.ReadFile(capture)
@@ -53,7 +53,7 @@ func (s *processLifecycleSuite) TestInitializationTimeoutReapsChild() {
 	opts := fixtureOptions(t, "init_hang")
 	opts.InitializeTimeout = 150 * time.Millisecond
 	capture := filepath.Join(opts.WorkDir, "pid.json")
-	opts.Env = append(opts.Env, "CLAUDE_GO_CAPTURE="+capture)
+	opts.Env = opts.Env.WithOverrides("CLAUDE_GO_CAPTURE=" + capture)
 	_, err := openTestInteraction(context.Background(), opts)
 	require.ErrorIsf(t, err, context.DeadlineExceeded, "Open = %v", err)
 	data, err := os.ReadFile(capture)
@@ -152,7 +152,7 @@ func (s *processLifecycleSuite) TestProcessGroupTeardownAndDescendantHoldingStdo
 	for _, mode := range []string{"lifecycle_tree", "lifecycle_parent_exit", "lifecycle_closed_pipes"} {
 		t.Run(mode, func(t *testing.T) {
 			marker := filepath.Join(t.TempDir(), "terminated")
-			c := openFixture(t, mode, func(o *Options) { o.Env = append(o.Env, "CLAUDE_GO_TERMINATED="+marker) })
+			c := openFixture(t, mode, func(o *Options) { o.Env = o.Env.WithOverrides("CLAUDE_GO_TERMINATED=" + marker) })
 			send(t, c, "start")
 			event := receive(t, c)
 			var info struct{ PID, Descendant int }

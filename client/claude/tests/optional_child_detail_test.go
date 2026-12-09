@@ -17,6 +17,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/client/claude"
 	clt "github.com/zoumo/agent-sdk-go/client/claude/types"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 type claudeChildDetailSuite struct{ suite.Suite }
@@ -86,7 +87,7 @@ func openClaudeDetail(s *claudeChildDetailSuite, policy claude.ChildDetailPolicy
 	require.NoError(t, err)
 	dir := t.TempDir()
 	trace := filepath.Join(dir, "trace.jsonl")
-	o := claude.SessionOptions{CLIPath: exe, WorkDir: dir, ResumeID: resume, ChildDetailPolicy: policy, Env: []string{"HOME=" + dir, "SDK_INTEGRATION_PEER=claude", "SDK_INTEGRATION=child-detail", "SDK_INTEGRATION_TRACE=" + trace, "GORACE=atexit_sleep_ms=0"}}
+	o := claude.SessionOptions{CLIPath: exe, WorkDir: dir, ResumeID: resume, ChildDetailPolicy: policy, Env: processenv.Complete([]string{"HOME=" + dir, "SDK_INTEGRATION_PEER=claude", "SDK_INTEGRATION=child-detail", "SDK_INTEGRATION_TRACE=" + trace, "GORACE=atexit_sleep_ms=0"})}
 	session, err := claude.Open(testsupport.Deadline(t), o)
 	require.NoError(t, err)
 	o.ChildDetailPolicy = claude.ChildDetailSuppress // construction fixes a value copy

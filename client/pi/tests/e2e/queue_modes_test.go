@@ -19,6 +19,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/client/pi"
 	pie2e "github.com/zoumo/agent-sdk-go/internal/testsupport/pi/e2e"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func TestOfficialPiQueueModes(t *testing.T) {
@@ -258,7 +259,7 @@ func openControlledPi(t *testing.T, ctx context.Context, executable string, rele
 	require.NoError(t, os.WriteFile(filepath.Join(root, "models.json"), config, 0o600))
 	s, err := pi.Open(ctx, pi.Options{
 		Command: executable, Cwd: root, SessionDir: root, Provider: "inspection", Model: "loopback",
-		Env:          []string{"HOME=" + root, "PI_CODING_AGENT_DIR=" + root, "NO_PROXY=127.0.0.1"},
+		Env:          processenv.Declaration{}.WithOverrides("HOME="+root, "PI_CODING_AGENT_DIR="+root, "NO_PROXY=127.0.0.1"),
 		NoExtensions: true, NoTools: true, ExtraArgs: []string{"--offline", "--no-mcp", "--no-context-files", "--no-approve"},
 	})
 	require.NoError(t, err)

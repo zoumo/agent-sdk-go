@@ -18,6 +18,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent"
 	adapter "github.com/zoumo/agent-sdk-go/agent/antigravity"
 	native "github.com/zoumo/agent-sdk-go/client/antigravity"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func TestNativeEnvironmentSelectsSessionStore(t *testing.T) {
@@ -43,20 +44,23 @@ exec "$SDK_AGY_TEST_BINARY" -test.run='^TestEnvironmentACPPeer$' -- "$@"
 	baseEnv := []string{"SDK_AGY_TEST_BINARY=" + testBinary, "GORACE=atexit_sleep_ms=0"}
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
+	source := filepath.Join(t.TempDir(), "environment")
+	require.NoError(t, os.WriteFile(source, []byte("HOME='"+homeB+"'\n"), 0o600))
+	declaration := processenv.Complete(append(slices.Clone(baseEnv), "SDK_AGY_TEST_ISOLATED=1"))
+	declaration.EnvFrom = []processenv.ImportSource{{FileRef: &processenv.FileRef{Path: source}}}
 
 	t.Run("native discovery", func(t *testing.T) {
 		for _, testCase := range []struct {
-			name       string
-			env        []string
-			replaceEnv bool
-			want       []native.SessionInfo
+			name string
+			env  processenv.Declaration
+			want []native.SessionInfo
 		}{
-			{name: "inherited A", env: baseEnv, want: sessionsA},
-			{name: "isolated B", env: append(slices.Clone(baseEnv), "HOME="+homeB, "SDK_AGY_TEST_ISOLATED=1"), replaceEnv: true, want: sessionsB},
+			{name: "inherited A", env: processenv.Declaration{}.WithOverrides(baseEnv...), want: sessionsA},
+			{name: "isolated B", env: declaration, want: sessionsB},
 		} {
 			t.Run(testCase.name, func(t *testing.T) {
 				client, err := native.Start(ctx, native.ProcessOptions{
-					Command: command, Cwd: root, GeminiDir: root, Env: testCase.env, ReplaceEnv: testCase.replaceEnv,
+					Command: command, Cwd: root, GeminiDir: root, Env: testCase.env,
 				})
 				require.NoError(t, err)
 				t.Cleanup(func() { assert.NoError(t, client.Close()) })
@@ -69,9 +73,16 @@ exec "$SDK_AGY_TEST_BINARY" -test.run='^TestEnvironmentACPPeer$' -- "$@"
 		}
 	})
 
-	coreEnv := append(slices.Clone(baseEnv), "SDK_AGY_TEST_ISOLATED=1", "HOME="+homeA)
-	core := adapter.New(adapter.Config{Command: command, GeminiDir: root, Env: coreEnv, ReplaceEnv: true})
-	coreEnv[len(coreEnv)-1] = "HOME=" + homeB
+	coreEnv := append(slices.Clone(baseEnv), "HOME="+homeB, "SDK_AGY_TEST_ISOLATED=1")
+	env := processenv.Complete(coreEnv)
+	env.Env = []processenv.NamedValue{
+		processenv.Literal("HOME", homeA),
+		processenv.Literal("SDK_AGY_TEST_EMPTY", "declared"),
+	}
+	core := adapter.New(adapter.Config{
+		Command: command, GeminiDir: root, Env: env,
+	})
+	coreEnv[len(coreEnv)-1] = "SDK_AGY_TEST_ISOLATED=0"
 	_, err = core.Start(ctx)
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, core.Stop(context.WithoutCancel(t.Context()))) })
@@ -84,7 +95,12 @@ exec "$SDK_AGY_TEST_BINARY" -test.run='^TestEnvironmentACPPeer$' -- "$@"
 	})
 
 	t.Run("resume and history use the operation environment", func(t *testing.T) {
-		overlay := map[string]string{"HOME": homeB}
+		overlay := map[string]string{"HOME": homeB, "SDK_AGY_TEST_REQUIRE_EMPTY": "1", "SDK_AGY_TEST_EMPTY": ""}
+		opened, err := core.Open(ctx, agent.OpenOptions{Cwd: root, ProcessEnv: overlay})
+		require.NoError(t, err)
+		assert.Equal(t, "opened-B", opened.ID())
+		require.NoError(t, opened.Close(ctx))
+
 		resume := agent.ResumeOptions{OpenOptions: agent.OpenOptions{Cwd: root, ProcessEnv: overlay}, SessionID: "b-only"}
 		session, err := core.Resume(ctx, resume)
 		require.NoError(t, err)
@@ -116,6 +132,11 @@ func TestEnvironmentACPPeer(t *testing.T) {
 	isolated := os.Getenv("SDK_AGY_TEST_ISOLATED") == "1"
 	_, inherited := os.LookupEnv("SDK_AGY_TEST_HOST_ONLY")
 	require.NotEqual(t, isolated, inherited)
+	if os.Getenv("SDK_AGY_TEST_REQUIRE_EMPTY") == "1" {
+		value, set := os.LookupEnv("SDK_AGY_TEST_EMPTY")
+		require.True(t, set)
+		require.Empty(t, value)
+	}
 
 	dirFlag := slices.Index(os.Args, "--gemini-dir")
 	require.GreaterOrEqual(t, dirFlag, 0)

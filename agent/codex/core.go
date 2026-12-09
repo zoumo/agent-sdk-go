@@ -13,6 +13,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/client/codex"
 	codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
 	"github.com/zoumo/agent-sdk-go/mcp"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 var _ agent.Core = (*Core)(nil)
@@ -79,7 +80,7 @@ func (p *Core) acquireClient(ctx context.Context) (*codex.Client, error) {
 		if err == nil {
 			client, err = codex.NewStreams(ctx, codex.StreamOptions{
 				Args:       slices.Clone(p.config.Args),
-				Env:        slices.Clone(p.config.Env),
+				Env:        p.config.Env.Entries(),
 				Dir:        p.config.Dir,
 				Initialize: p.config.Initialize,
 				Limits:     p.config.Limits,
@@ -90,6 +91,9 @@ func (p *Core) acquireClient(ctx context.Context) (*codex.Client, error) {
 		}
 	}
 	if err != nil {
+		if validation, ok := errors.AsType[*processenv.ValidationError](err); ok {
+			return nil, adapterError(agent.ErrorInvalidArgument, agent.ErrorReasonEnvironmentInvalid, validation.Error(), err)
+		}
 		return nil, adapterError(
 			agent.ErrorUnavailable,
 			ErrorReasonCoreStartFailed,

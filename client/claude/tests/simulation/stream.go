@@ -8,6 +8,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/client/claude"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/mocktest"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func openStreamSession(ctx context.Context, mock *mocktest.Session, options claude.SessionOptions, configure func(*claude.SessionOptions)) (*claude.Session, *mocktest.Run, <-chan error, error) {
@@ -32,7 +33,7 @@ func openStreamSessionOnConnection(
 		return nil, nil, nil, err
 	}
 	options.WorkDir = run.Start.Workspace
-	options.Env = environment(run.Start.Env)
+	options.Env = processenv.Complete(environment(run.Start.Env))
 	if configure != nil {
 		configure(&options)
 	}

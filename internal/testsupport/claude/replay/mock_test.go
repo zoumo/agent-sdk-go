@@ -12,6 +12,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/client/claude"
 	replay "github.com/zoumo/agent-sdk-go/internal/testsupport/claude/replay"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/mocktest"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 type mockScenarioDefinition struct {
@@ -68,7 +69,7 @@ func (s *mockSDKSuite) open(script mockScenarioDefinition, wantStatus string) {
 	options := claude.SessionOptions{
 		CLIPath:           "must-not-start",
 		WorkDir:           "",
-		Env:               []string{},
+		Env:               processenv.Complete(nil),
 		InitializeTimeout: 2 * time.Second,
 		ShutdownTimeout:   time.Second,
 	}
@@ -76,7 +77,7 @@ func (s *mockSDKSuite) open(script mockScenarioDefinition, wantStatus string) {
 	s.Require().NoError(err)
 	run, err := session.NewRun(s.ctx, mocktest.RunOptions{NativeArgs: args})
 	s.Require().NoError(err)
-	options.WorkDir, options.Env = run.Start.Workspace, run.Environment()
+	options.WorkDir, options.Env = run.Start.Workspace, processenv.Complete(run.Environment())
 	actualArgs, err := claude.NativeArgs(options)
 	s.Require().NoError(err)
 	s.Require().Equal(run.Start.NativeArgs, actualArgs)

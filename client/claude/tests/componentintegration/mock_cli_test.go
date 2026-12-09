@@ -14,6 +14,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/client/claude"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/mocktest"
+	"github.com/zoumo/agent-sdk-go/processenv"
 	"github.com/zoumo/agent-sdk-go/replay"
 )
 
@@ -217,7 +218,7 @@ func openMockSession(t *testing.T, ctx context.Context, peerSession *mocktest.Se
 	options := claude.SessionOptions{
 		CLIPath:           "must-not-start",
 		WorkDir:           "",
-		Env:               []string{},
+		Env:               processenv.Complete(nil),
 		InitializeTimeout: 2 * time.Second,
 		ShutdownTimeout:   time.Second,
 	}
@@ -225,7 +226,7 @@ func openMockSession(t *testing.T, ctx context.Context, peerSession *mocktest.Se
 	require.NoError(t, err)
 	run, err := peerSession.NewRun(ctx, mocktest.RunOptions{NativeArgs: args})
 	require.NoError(t, err)
-	options.WorkDir, options.Env = run.Start.Workspace, run.Environment()
+	options.WorkDir, options.Env = run.Start.Workspace, processenv.Complete(run.Environment())
 	actualArgs, err := claude.NativeArgs(options)
 	require.NoError(t, err)
 	require.Equal(t, run.Start.NativeArgs, actualArgs)

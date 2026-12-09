@@ -29,7 +29,7 @@ func (o Options) historyScope(env environment) (HistoryScope, error) {
 	cwd := nativeCwd(o.Cwd)
 	dir := o.SessionDir
 	if dir == "" {
-		dir, _ = env.value("PI_CODING_AGENT_SESSION_DIR")
+		dir, _ = env.LookupEnv("PI_CODING_AGENT_SESSION_DIR")
 	}
 	if dir != "" {
 		resolved, err := env.resolvePath(cwd, dir)
@@ -39,7 +39,7 @@ func (o Options) historyScope(env environment) (HistoryScope, error) {
 		return HistoryScope{Cwd: o.Cwd, SessionDir: resolved}, nil
 	}
 
-	agentDir, _ := env.value("PI_CODING_AGENT_DIR")
+	agentDir, _ := env.LookupEnv("PI_CODING_AGENT_DIR")
 	if agentDir == "" {
 		home, err := env.home()
 		if err != nil {

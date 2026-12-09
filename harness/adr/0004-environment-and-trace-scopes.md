@@ -72,15 +72,14 @@ Claude/ACP/CLI 的来源、版本与回归报告归原生 SDK 来源文档维护
 公开四个不同作用域，不建立自动等价：
 
 1. Core 进程环境继续使用具体 adapter 配置：
-    `agent/codex.Config.Stdio.Env` 与 `agent/claude.Config.Env`。nil 继承当前
-    进程，非 nil 整体替换。
+    `agent/codex.Config.Stdio.Env` 与 `agent/claude.Config.Env`。继承和完整环境的
+    当前合同见[进程环境声明](../modules/client/design.md#process-environment-declarations)。
 2. 统一 `OpenOptions.ShellEnv map[string]string` 只表示 Session 级、
     additive、set-only 的 shell 环境覆盖。Codex 映射到 thread config
     `shell_environment_policy.set`；Claude 收到非空值时返回 `unsupported`。
 3. 统一 `OpenOptions.ProcessEnv map[string]string` 只表示 Claude Session CLI
-    进程的 additive、set-only 覆盖。adapter 以非 nil `Config.Env` 或一次
-    `os.Environ()` 快照为基底，按排序 key 追加 overlay，再合成为原生
-    `claude.SessionOptions.Env`。它会影响该 CLI 及其子进程；Codex 共用
+    进程的 additive、set-only 覆盖。适配器按[统一 Session 配置](../modules/agent/session-options.md#进程环境与-shell-环境)
+    合成快照，再通过原生 `claude.SessionOptions.Env` 传递。它会影响该 CLI 及其子进程；Codex 共用
     app-server，收到非空值时返回 `unsupported`。
 4. Prompt trace 只通过 Go `context` 传递，不进入 `Input`、统一事件或持久化
     Session 状态；provider 原生请求中的编码属于 adapter 映射。

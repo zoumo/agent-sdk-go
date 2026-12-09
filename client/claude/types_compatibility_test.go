@@ -14,6 +14,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/client/claude/types"
 	"github.com/zoumo/agent-sdk-go/mcp"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 // Function signatures require identical types, not merely convertible structs.
@@ -36,7 +37,7 @@ var (
 	_ Options                  = Options{
 		CLIPath: "fixture", WorkDir: ".", Model: "m", ResumeID: "s", Tools: []string{"Read"}, DisallowedTools: []string{"AskUserQuestion"},
 		AppendSystemPrompt: "literal append prompt",
-		MCPServers:         []mcp.Server{{Name: "fixture", Transport: mcp.TransportStdio, Command: "fixture-mcp"}}, StrictMCPConfig: true, Env: []string{},
+		MCPServers:         []mcp.Server{{Name: "fixture", Transport: mcp.TransportStdio, Command: "fixture-mcp"}}, StrictMCPConfig: true, Env: processenv.Complete(nil),
 		InitializeTimeout: time.Second, ShutdownTimeout: time.Second,
 		Limits: Limits{
 			EventBuffer: 1, FrameBytes: 1024, PendingControls: 1, ControlBuffer: 1,
@@ -56,7 +57,7 @@ func TestCallbackFreeOptionsRoundTrip(t *testing.T) {
 			Headers: []mcp.NamedValue{mcp.Literal("Authorization", "Bearer ${REMOTE_TOKEN}")},
 		}},
 		StrictMCPConfig: true,
-		Env:             []string{"FIXTURE=1"}, InitializeTimeout: 13 * time.Second, ShutdownTimeout: 7 * time.Second,
+		Env:             processenv.Declaration{Env: []processenv.NamedValue{processenv.Literal("FIXTURE", "1")}}, InitializeTimeout: 13 * time.Second, ShutdownTimeout: 7 * time.Second,
 		Limits: types.Limits{EventBuffer: 2, FrameBytes: 1000, PendingControls: 3, ControlBuffer: 4, StderrBytes: 5, PendingPermissions: 6, PermissionHistory: 8},
 	}
 	for _, tc := range []struct {
@@ -74,10 +75,10 @@ func TestCallbackFreeOptionsRoundTrip(t *testing.T) {
 	}
 	for _, tc := range []struct {
 		name string
-		env  []string
-	}{{"nil", nil}, {"empty", []string{}}} {
+		env  processenv.Declaration
+	}{{"inherited", processenv.Declaration{}}, {"explicitly empty", processenv.Complete(nil)}} {
 		t.Run(tc.name, func(t *testing.T) {
-			assert.Equal(t, tc.env, OptionsFromTypes(types.Options{Env: tc.env}).Env, "nil versus empty environment lost")
+			assert.Equal(t, tc.env, OptionsFromTypes(types.Options{Env: tc.env}).Env)
 		})
 	}
 }

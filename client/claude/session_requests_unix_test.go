@@ -30,7 +30,7 @@ func sessionWriteBarrier(t *testing.T, policies ...ChildDetailPolicy) (*Session,
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = gate.Close() })
 	s := openSessionFixture(t, func(o *SessionOptions) {
-		o.Env = append(o.Env, "CLAUDE_GO_TRANSCRIPT="+path, "CLAUDE_GO_WRITE_BARRIER="+gatePath)
+		o.Env = o.Env.WithOverrides("CLAUDE_GO_TRANSCRIPT="+path, "CLAUDE_GO_WRITE_BARRIER="+gatePath)
 		if len(policies) > 0 {
 			o.ChildDetailPolicy = policies[0]
 		}

@@ -57,17 +57,17 @@ Antigravity 的启动参数、原生模式与 `autoReview` 可用条件见[权�
 
 ## 进程环境与 shell 环境
 
-Core 的完整环境为 nil 时在启动时继承宿主环境，显式空列表提供空基底。Codex 的 app-server 由同一 Core 的 Session 共享；要隔离 app-server 环境或配置目录，需要独立的 Core。无进程的流连接只持有协议快照。
+Core 的 `Env` 遵循[进程环境声明](../client/design.md#process-environment-declarations)。Codex 的 app-server 由同一 Core 的 Session 共享。要隔离 app-server 环境或配置目录，需要独立的 Core。无进程的流连接只持有协议快照。
 
 `ProcessEnv` 和 `ShellEnv` 都按键增加或覆盖。空 map 省略覆盖，空字符串把值设为空；两个作用域均无删除操作。复制调用方输入，按键排序校验：键非空、不含等号，按 ASCII 大小写折叠后唯一；键和值均须为合法 UTF-8 且不含 NUL。非法输入在版本查询、进程启动或 RPC 前失败，诊断只标识字段或键。两种能力的归属见[打开与恢复配置](design.md#打开与恢复配置)。
 
-Claude 在每次打开或恢复时复制 Core 环境；基底为 nil 时只取一次宿主环境快照。按排序后的键追加本次 `ProcessEnv`，其余基底项保序。合成结果中若无 `CLAUDE_CODE_SDK_READS_SESSION_STATE`（忽略大小写），补入值 `1`；已有值包括空字符串都保留。版本查询、进程启动、恢复预检和子会话发现共享此次快照。[Claude 身份确认](../claude/design.md#身份确认)定义原生目录选择及回放范围。
+Claude 在每次打开或恢复时解析 Core 的 `Env`，再按排序后的键追加本次 `ProcessEnv`。合成结果中若无 `CLAUDE_CODE_SDK_READS_SESSION_STATE`（忽略大小写），补入值 `1`。已有值包括空字符串都保留。版本查询、进程启动、恢复预检和子会话发现共享此次快照。[Claude 身份确认](../claude/design.md#身份确认)定义原生目录选择及回放范围。
 
 Codex 的 `ShellEnv` 进入 `shell_environment_policy.set`。与调用方原生配置发生精确、祖先或后代路径冲突时，在 RPC 前拒绝。原生保留变量、过滤以及已加载 thread 对恢复配置的处理会影响最终可见值。[Codex 会话配置](../client/session.md#interface-codex-会话配置)
 
-Pi 的 `ReplaceEnv`、操作级覆盖与历史目录规则见 [Pi 原生协议](../pi/native-protocol.md#进程环境与历史目录)。
+Pi 的进程环境、操作级覆盖与历史目录规则见 [Pi 原生协议](../pi/native-protocol.md#进程环境与历史目录)。
 
-Antigravity 在新建、恢复和读取主会话历史时，将按键排序的 `ProcessEnv` 追加到 Core 的 `Config.Env`。继承和替换规则见 [ACP 进程环境](../antigravity/native-protocol.md#进程环境)。非空 `ShellEnv` 在启动前返回 `unsupported`。
+Antigravity 在新建、恢复和读取主会话历史时解析 Core 的 `Config.Env`，再按排序后的键应用本次 `ProcessEnv`。继承和替换规则见 [ACP 进程环境](../antigravity/native-protocol.md#进程环境)。非空 `ShellEnv` 在启动前返回 `unsupported`。
 
 ## 外部 MCP 服务
 

@@ -49,6 +49,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent/internal/historyreader"
 	"github.com/zoumo/agent-sdk-go/agent/internal/telemetry"
 	"github.com/zoumo/agent-sdk-go/client/pi"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 // Config selects the Pi executable and its environment.
@@ -56,10 +57,8 @@ type Config struct {
 	CLIPath string
 	// Args are launcher arguments, such as a CLI script when launching Node.js.
 	Args []string
-	// Env overlays the inherited process environment.
-	Env []string
-	// ReplaceEnv uses only Env and the operation's ProcessEnv.
-	ReplaceEnv bool
+	// Env configures the child process before the operation's ProcessEnv.
+	Env processenv.Declaration
 	// Provider qualifies the initial model when one is supplied and is required
 	// for runtime model changes.
 	Provider string
@@ -88,7 +87,7 @@ var _ agent.Core = (*Core)(nil)
 // New prepares a Core without starting Pi.
 func New(config Config) *Core {
 	config.Args = slices.Clone(config.Args)
-	config.Env = slices.Clone(config.Env)
+	config.Env = config.Env.Clone()
 	return &Core{
 		config:    config,
 		telemetry: telemetry.New("pi", config.TracerProvider, config.MeterProvider, config.Tracer),
@@ -216,7 +215,7 @@ func (p *Core) attach(ctx context.Context, options agent.OpenOptions, piOptions 
 		}()
 		launch := pi.Options{
 			Command: p.config.CLIPath, Args: p.config.Args, Env: p.processEnvironment(options.ProcessEnv),
-			ReplaceEnv: p.config.ReplaceEnv, Cwd: options.Cwd, Provider: provider, ResumeID: resumeID,
+			Cwd: options.Cwd, Provider: provider, ResumeID: resumeID,
 			Model: options.Config.Model, ThinkingLevel: options.Config.Effort,
 			NoTools: options.Tools.RestrictLocal, AdditionalSystemPrompt: options.AdditionalSystemPrompt,
 		}
@@ -272,12 +271,12 @@ func (p *Core) exposeSession(s *session) agent.Session {
 	return s
 }
 
-func (p *Core) processEnvironment(overlay map[string]string) []string {
-	env := slices.Clone(p.config.Env)
+func (p *Core) processEnvironment(overlay map[string]string) processenv.Declaration {
+	env := make([]string, 0, len(overlay))
 	for _, key := range slices.Sorted(maps.Keys(overlay)) {
 		env = append(env, key+"="+overlay[key])
 	}
-	return env
+	return p.config.Env.WithOverrides(env...)
 }
 
 func (p *Core) claim(id string) bool {

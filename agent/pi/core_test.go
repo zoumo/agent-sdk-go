@@ -16,6 +16,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentpi "github.com/zoumo/agent-sdk-go/agent/pi"
 	"github.com/zoumo/agent-sdk-go/agent/pi/tests/pipeer"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func TestPiCoreCapabilities(t *testing.T) {
@@ -62,7 +63,7 @@ func TestPiDisableSubagentsIsRejectedBeforeLaunchAndDoesNotChangeDefaults(t *tes
 	require.NoError(t, os.WriteFile(file, history, 0o600))
 	core := agentpi.New(agentpi.Config{
 		CLIPath: exe, Args: []string{"-test.run=^TestPiRPCPeer$", "--"},
-		Env: []string{"SDK_PI_PEER=1", "PI_CODING_AGENT_SESSION_DIR=" + dir}, DisableContextSampling: true,
+		Env: processenv.Declaration{}.WithOverrides("SDK_PI_PEER=1", "PI_CODING_AGENT_SESSION_DIR="+dir), DisableContextSampling: true,
 	})
 	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 	defer cancel()
@@ -141,7 +142,7 @@ func TestPiSessionCapabilitiesNarrow(t *testing.T) {
 	require.NoError(t, err)
 	core := agentpi.New(agentpi.Config{
 		CLIPath: exe, Args: []string{"-test.run=^TestPiRPCPeer$", "--"},
-		Env: []string{"SDK_PI_PEER=1", "PI_CODING_AGENT_SESSION_DIR=" + t.TempDir()}, DisableContextSampling: true,
+		Env: processenv.Declaration{}.WithOverrides("SDK_PI_PEER=1", "PI_CODING_AGENT_SESSION_DIR="+t.TempDir()), DisableContextSampling: true,
 	})
 	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 	defer cancel()
@@ -238,7 +239,7 @@ func TestPermissionPresetsBeforeLaunch(t *testing.T) {
 			marker := filepath.Join(t.TempDir(), "launched")
 			dir, cwd := t.TempDir(), t.TempDir()
 			require.NoError(t, os.WriteFile(filepath.Join(dir, "old.jsonl"), fmt.Appendf(nil, `{"type":"session","id":"old","cwd":%q}`, cwd), 0o600))
-			core := agentpi.New(agentpi.Config{CLIPath: exe, Args: []string{"-test.run=^TestPiRPCPeer$", "--"}, Env: []string{"SDK_PI_PEER=1", "SDK_PI_LAUNCH_MARKER=" + marker, "PI_CODING_AGENT_SESSION_DIR=" + dir}, DisableContextSampling: true})
+			core := agentpi.New(agentpi.Config{CLIPath: exe, Args: []string{"-test.run=^TestPiRPCPeer$", "--"}, Env: processenv.Declaration{}.WithOverrides("SDK_PI_PEER=1", "SDK_PI_LAUNCH_MARKER="+marker, "PI_CODING_AGENT_SESSION_DIR="+dir), DisableContextSampling: true})
 			ctx := t.Context()
 			_, err := core.Start(ctx)
 			require.NoError(t, err)
@@ -262,7 +263,7 @@ func TestPiSettledBeforeStartedReply(t *testing.T) {
 	defer cancel()
 	core := agentpi.New(agentpi.Config{
 		CLIPath: exe, Args: []string{"-test.run=^TestPiRPCPeer$", "--"},
-		Env: []string{"SDK_PI_PEER=1", "PI_CODING_AGENT_SESSION_DIR=" + t.TempDir()}, DisableContextSampling: true,
+		Env: processenv.Declaration{}.WithOverrides("SDK_PI_PEER=1", "PI_CODING_AGENT_SESSION_DIR="+t.TempDir()), DisableContextSampling: true,
 	})
 	_, err = core.Start(ctx)
 	require.NoError(t, err)
@@ -325,7 +326,7 @@ func TestPiMessageEndMetadataIsolation(t *testing.T) {
 	defer cancel()
 	core := agentpi.New(agentpi.Config{
 		CLIPath: exe, Args: []string{"-test.run=^TestPiRPCPeer$", "--"},
-		Env: []string{"SDK_PI_PEER=1", "PI_CODING_AGENT_SESSION_DIR=" + t.TempDir()}, DisableContextSampling: true,
+		Env: processenv.Declaration{}.WithOverrides("SDK_PI_PEER=1", "PI_CODING_AGENT_SESSION_DIR="+t.TempDir()), DisableContextSampling: true,
 	})
 	_, err = core.Start(ctx)
 	require.NoError(t, err)

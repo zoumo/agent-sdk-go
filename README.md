@@ -16,6 +16,51 @@ The native SDKs have separate `client/codex/types` and `client/claude/types` pac
 native SDK for protocol-specific controls and saved history even when your
 application uses `agent` for live sessions. See the [dependency rules](docs/architecture.md).
 
+## Configure an Agent process environment
+
+Set `Env` on the process options to load literal values or file
+references. The SDK reads local paths before launch. For example, use
+`codex.StdioOptions.Env` to configure the app-server.
+
+```go
+declaration := processenv.Declaration{
+	EnvFrom: []processenv.ImportSource{
+		{FileRef: &processenv.FileRef{Path: "/etc/agents/defaults.env"}},
+	},
+	Env: []processenv.NamedValue{
+		processenv.Literal("CODEX_HOME", "/srv/agents/codex"),
+		{
+			Name: "OPENAI_API_KEY",
+			ValueFrom: &processenv.ValueSource{
+				FileKeyRef: &processenv.FileKeyRef{Path: "/run/secrets/agent.env", Key: "API_KEY"},
+			},
+		},
+	},
+}
+```
+
+Import `github.com/zoumo/agent-sdk-go/processenv`. Use `claude.Options.Env`,
+`pi.Options.Env`, or `antigravity.ProcessOptions.Env` for the other native
+clients. For unified adapters, set `codex.Config.Stdio.Env` or the Claude,
+Pi, or Antigravity `Config.Env` field. Leave it unset to inherit the host
+environment without overrides.
+
+If your application also needs to inspect the environment, call
+`declaration.ResolveForDir(workDir)` to resolve once. Use `Snapshot.LookupEnv`
+for lookups and `Snapshot.Declaration()` as the complete `Env` for launch. For
+caller-owned streams, use `Snapshot.Entries()` to start the peer and pass the
+same snapshot to the client.
+See the [process environment contract](harness/modules/client/design.md#process-environment-declarations).
+
+This is a breaking Go API change. Move `Environment` declarations to `Env`.
+Replace inherited `KEY=value` overlays with `Env` literals or
+`processenv.Declaration{}.WithOverrides(entries...)`. Replace a full `Env`
+slice or an `Env` slice with `ReplaceEnv: true` with `processenv.Complete(entries)`.
+Use `processenv.Complete(nil)` for an explicitly empty environment.
+On Windows, include `SYSTEMROOT` in a complete environment for a local
+launch. An empty snapshot is still valid for offline use and caller-owned
+streams.
+
 | If you are | Read |
 |---|---|
 | Testing an SDK or Replay change | [Test execution guide](docs/testing.md) |

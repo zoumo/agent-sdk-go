@@ -19,6 +19,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/client/codex"
 	ct "github.com/zoumo/agent-sdk-go/client/codex/types"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 type codexChildDetailSuite struct{ suite.Suite }
@@ -97,7 +98,7 @@ func openChildDetail(t *testing.T, policy codex.ChildDetailPolicy, owned bool) (
 	exe, err := os.Executable()
 	require.NoError(t, err)
 	path := filepath.Join(t.TempDir(), "trace")
-	stdio := codex.StdioOptions{Executable: exe, Args: []string{}, Env: []string{"SDK_INTEGRATION_PEER=codex", "SDK_INTEGRATION=child-detail", "SDK_INTEGRATION_TRACE=" + path, "GORACE=atexit_sleep_ms=0"}, Initialize: ct.InitializeParams{ClientInfo: ct.ClientInfo{Name: "child-detail", Version: "synthetic"}}}
+	stdio := codex.StdioOptions{Executable: exe, Args: []string{}, Env: processenv.Complete([]string{"SDK_INTEGRATION_PEER=codex", "SDK_INTEGRATION=child-detail", "SDK_INTEGRATION_TRACE=" + path, "GORACE=atexit_sleep_ms=0"}), Initialize: ct.InitializeParams{ClientInfo: ct.ClientInfo{Name: "child-detail", Version: "synthetic"}}}
 	opts := codex.SessionOptions{ChildDetailPolicy: policy}
 	var c *codex.Client
 	if owned {

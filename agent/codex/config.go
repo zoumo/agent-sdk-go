@@ -27,7 +27,7 @@ type Config struct {
 func cloneStdioOptions(value codex.StdioOptions) codex.StdioOptions {
 	cloned := value
 	cloned.Args = slices.Clone(value.Args)
-	cloned.Env = slices.Clone(value.Env)
+	cloned.Env = value.Env.Clone()
 	cloned.Initialize.ClientInfo.UnknownFields = cloneRawMessages(
 		value.Initialize.ClientInfo.UnknownFields,
 	)

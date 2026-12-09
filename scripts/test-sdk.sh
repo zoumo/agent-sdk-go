@@ -72,7 +72,7 @@ printf 'SDK %s (%s)\n' "$layer" "$offline_test_mode"
 # contracts in the same package for private projection, ledger and config state.
 agent_claude_components=(./agent/claude
   TestStableErrorReasons TestConfigIsCopiedAndNativeOptionsTargetResume
-  TestNilEnvironmentStaysNil TestNativeOptionsDisableQuestionsOnlyWhenRequested
+  TestZeroEnvironmentInherits TestNativeOptionsDisableQuestionsOnlyWhenRequested
   TestFormAnswersValidatesNativeQuestionShapes TestAnswerTerminalOutcomePreservesTerminalMapping
   TestInitBufferRejectsExcessEventsAndBytes TestEmbeddedStartupDeclarationKeepsFullSDKFeatureOptions
   TestInjectDoesNotWriteDuringOverlappingOrUnknownInput TestInjectInFlightDoesNotAdmitQuery
@@ -139,7 +139,7 @@ go_components() {
   offline_go_test "$offline_test_timeout" ./agent
   offline_go_test "$offline_test_timeout" ./agent/internal/... ./client/internal/... \
     ./client/antigravity ./client/claude/types ./client/codex/types ./internal/queue ./internal/uuidv4 ./tests/simulation/driver
-  offline_go_test "$offline_test_timeout" ./mcp
+  offline_go_test "$offline_test_timeout" ./mcp ./processenv
   offline_go_test_selected "$offline_test_timeout" -run "${simulation_components[@]}"
   offline_go_test_selected "$offline_test_timeout" -run "${agent_claude_components[@]}"
   offline_go_test_selected "$offline_test_timeout" -run "${agent_codex_components[@]}"

@@ -6,7 +6,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"os"
 	"sync"
 	"time"
 
@@ -79,8 +78,8 @@ func Open(ctx context.Context, options SessionOptions) (*Session, error) {
 		return nil, queue.ErrNilContext
 	}
 	o := Options(options)
-	if o.Env == nil {
-		o.Env = os.Environ()
+	if err := o.resolveEnvironment(); err != nil {
+		return nil, err
 	}
 	if err := o.defaults(); err != nil {
 		return nil, err
@@ -103,7 +102,7 @@ func newSession(o Options) (*Session, error) {
 		requestedID: o.ResumeID, discovery: freezeDiscoveryScope(&o),
 		settingsGate: make(chan struct{}, 1),
 	}
-	s.traceBaseline = startupTrace(o.Env)
+	s.traceBaseline = startupTrace(o.Env.Entries())
 	s.traceCurrent, s.traceKnown = s.traceBaseline, true
 	admission, err := newLiveAdmission(o, &s.mu)
 	if err != nil {

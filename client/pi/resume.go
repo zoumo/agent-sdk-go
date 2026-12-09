@@ -39,6 +39,10 @@ func (o Options) resumeFile(env environment) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	return o.findResumeFile(dir, entries)
+}
+
+func (o Options) findResumeFile(dir string, entries []os.DirEntry) (string, error) {
 	var found string
 	for _, entry := range entries {
 		if !entry.Type().IsRegular() || filepath.Ext(entry.Name()) != ".jsonl" {
@@ -46,7 +50,7 @@ func (o Options) resumeFile(env environment) (string, error) {
 		}
 		path := filepath.Join(dir, entry.Name())
 		header, err := readSessionHeader(path)
-		if isInvalidSessionHeader(err) {
+		if isInvalidSessionHeader(err) || errors.Is(err, os.ErrNotExist) {
 			continue
 		}
 		if err != nil {

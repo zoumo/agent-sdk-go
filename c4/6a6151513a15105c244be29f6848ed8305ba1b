@@ -1,0 +1,90 @@
+agent/tests/perf/baseline_round_test.go
+  s_7716c06bf119ad::t_58d4cd457e5bb6 1-218,220
+  s_7716c06bf119ad::t_f35d78b9d4c562 219
+  s_7716c06bf119ad::t_7a4fc2fabadaf0 221-223
+agent/tests/perf/discover_test.go
+  s_aa44bbbfd8930d::t_967ca3a69e9d4d 97,390-392,395-405,407-411,413-419,421-431,433,435
+  s_7716c06bf119ad::t_acb2d96f22deb3 153
+agent/tests/perf/capacity_resources_test.go
+  s_aa44bbbfd8930d::t_c0a945a81b6b3b 1-31,40-79,81-85,93-95,97-99,101-104
+  s_7716c06bf119ad::t_acb2d96f22deb3 32-39,80,86-92,96,100
+  s_aa44bbbfd8930d::t_e2879a29c0f8e3 105-107
+agent/tests/perf/capacity_measure_test.go
+  s_aa44bbbfd8930d::t_c0a945a81b6b3b 54
+  s_aa44bbbfd8930d::t_967ca3a69e9d4d 9,37-46,68-73,75,77,103,198,203-210,212-221,223-245,272-307,309,314,325-326,330-344,348,352,358
+  s_aa44bbbfd8930d::t_b7723eadab7cb7 55-56
+  s_aa44bbbfd8930d::t_59441cde7d0fb8 345-347
+  s_aa44bbbfd8930d::t_79eaf478fe9895 349-351
+  s_aa44bbbfd8930d::t_fe1118e7e4dd4c 353-357
+agent/tests/perf/claude_peer_test.go
+  s_aa44bbbfd8930d::t_bb06b858b225d7 116
+  s_7716c06bf119ad::t_acb2d96f22deb3 69
+agent/tests/perf/codex_load_report_test.go
+  s_7716c06bf119ad::t_acb2d96f22deb3 17
+agent/tests/perf/capacity_calibration_test.go
+  s_aa44bbbfd8930d::t_bb06b858b225d7 113-114,119,160
+  s_7716c06bf119ad::t_acb2d96f22deb3 111-112,123
+agent/tests/perf/capacity_peer_test.go
+  s_aa44bbbfd8930d::t_bb06b858b225d7 29-36,49,52-70,75,79-83,87-88,90,92-95,99-100,102,137-160,162
+  s_aa44bbbfd8930d::t_967ca3a69e9d4d 18-28,50-51,71-73,76-78,84-86,91,96-98
+  s_7716c06bf119ad::t_acb2d96f22deb3 42,46
+  s_2f8cdfe0a59d07::t_af5dfb91e7b505 74
+agent/tests/perf/codex_load_peer_test.go
+  s_7716c06bf119ad::t_acb2d96f22deb3 189
+  s_aa44bbbfd8930d::t_bb06b858b225d7 118
+agent/tests/perf/capacity_trial_test.go
+  s_aa44bbbfd8930d::t_bb06b858b225d7 144,154,158,230-231,233,247,417,468,472,477
+  s_7716c06bf119ad::t_acb2d96f22deb3 8,332,352-369,386,389-393,425-427,474,480-485,502-504,507
+  s_aa44bbbfd8930d::t_967ca3a69e9d4d 86-105,155-157,500-501,505
+  s_aa44bbbfd8930d::t_c0a945a81b6b3b 111,460,479,487-499
+  s_aa44bbbfd8930d::t_8ee3354ccfbf67 459
+  s_aa44bbbfd8930d::t_ca17ab0a6f724b 461
+  s_7716c06bf119ad::t_2eea359fd77089 508-510
+agent/tests/perf/baseline_test.go
+  s_7716c06bf119ad::t_58d4cd457e5bb6 10,311-312
+  s_aa44bbbfd8930d::t_0811b905eed602 1-9,11-14,16-19,21-38,42-92,98-130,132-149,151-163,166-177,179-184,186-190,196-211,216-225,239-290,293-310,313,397-433,437-451
+  s_7716c06bf119ad::t_60caf2e5d5bd91 15,20,39-41,93-97,131,150,164-165,178,185,191-195,212-215,226-238,291-292,314-396,434-436
+  s_aa44bbbfd8930d::t_4d11d3f8c1d3e7 452-454
+agent/tests/perf/smoke_test.go
+  s_f5c4867c8c32d6::t_5e25a2075af084 43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c46a6151513a15105c244be29f6848ed8305ba1b",
+  "prompts": {},
+  "sessions": {
+    "s_2f8cdfe0a59d07": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25b1f-50b2-76f3-b682-bab1cb51614a",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_7716c06bf119ad": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25b56-ab42-7dc3-b968-932c8cc8ecf1",
+        "model": "auto/gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_aa44bbbfd8930d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25b12-8849-7e22-ad8d-df753de8d992",
+        "model": "auto/gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_f5c4867c8c32d6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25b1f-55ac-7e72-9fcf-8528fad0dfb0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

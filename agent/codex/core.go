@@ -262,26 +262,23 @@ func (p *Core) attachSession(
 	if resuming {
 		operation = "resume"
 	}
+	client, err := p.leases.Resource()
+	if err != nil {
+		return nil, err
+	}
+	process := p.process.Load()
+	if process != nil && !process.beginAttachment(client.Done()) {
+		cause := client.Err()
+		if cause == nil {
+			cause = codex.ErrClosed
+		}
+		return nil, nativeOperationError(operation, cause)
+	}
+	var handoffErr error
 	created, err := p.leases.Open(ctx, func(
 		ctx context.Context,
 		client *codex.Client,
 	) (_ *session, err error) {
-		process := p.process.Load()
-		var handoffErr error
-		if process != nil {
-			if !process.beginAttachment(client.Done()) {
-				cause := client.Err()
-				if cause == nil {
-					cause = codex.ErrClosed
-				}
-				return nil, nativeOperationError(operation, cause)
-			}
-			defer func() {
-				if err != nil {
-					process.finishAttachment(handoffErr)
-				}
-			}()
-		}
 		if history != nil {
 			if err := history.beforeResume(ctx, client, request.Resume.ThreadID, options.Cwd); err != nil {
 				return nil, err
@@ -327,6 +324,9 @@ func (p *Core) attachSession(
 		return created, nil
 	})
 	if err != nil {
+		if process != nil {
+			process.finishAttachment(handoffErr)
+		}
 		return nil, err
 	}
 	created.start() //nolint:contextcheck // Observation loop runs for the session lifetime, not the open call.

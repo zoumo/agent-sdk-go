@@ -1,0 +1,47 @@
+agent/tests/perf/smoke_test.go
+  s_09dd1c43dc9e7d::t_269b6ef5ebceee 100-101,414,448,454-462,468,518
+agent/tests/perf/claude_manifest_test.go
+  s_09dd1c43dc9e7d::t_f31f9a31667c5a 67,77,96,139
+  s_09dd1c43dc9e7d::t_9e89831042865a 22-26,28-33
+  s_09dd1c43dc9e7d::t_aaa5d7c0bd772f 1-21,34-66,68-76,78-95,97-124,126-138,140-210
+  s_09dd1c43dc9e7d::t_1e8abadf6c315d 27,125
+agent/tests/perf/claude_peer_test.go
+  s_09dd1c43dc9e7d::t_89e2dfa8290a81 81,102-105,107-108,192,195-198,243
+  s_09dd1c43dc9e7d::t_f31f9a31667c5a 190-191,193-194,216,223,252
+  s_09dd1c43dc9e7d::t_a8f282d25fec4a 1-8,10-20,24-38,44-80,82,88-101,106,109-162,168,172-189,199-215,217-222,224-242,244-251,253-300
+  s_09dd1c43dc9e7d::t_c92d88fcd89d19 9,83-87
+  s_09dd1c43dc9e7d::t_02e8e5dab8d4ea 21-23,163-167,169-171
+  s_09dd1c43dc9e7d::t_9e89831042865a 39-43
+agent/tests/perf/claude_reconcile_test.go
+  s_09dd1c43dc9e7d::t_9e89831042865a 1-11,13-87,89-132,145-146,151,154,158-159,161,163,168-169,172,174-175,178,182,185-232,234-239,246-257,260-291,293-297
+  s_09dd1c43dc9e7d::t_02e8e5dab8d4ea 12,88,133-144,147,149-150,152-153,155-157,160,164-167,233,240-245,258-259,292
+  s_09dd1c43dc9e7d::t_f31f9a31667c5a 148,162,170-171,173,176-177,179-181,183-184
+agent/tests/perf/claude_pressure_test.go
+  s_09dd1c43dc9e7d::t_f31f9a31667c5a 34-36,38-40,42-43,119-131,159-166,168,310-311,325-336,338,363,374
+  s_09dd1c43dc9e7d::t_c92d88fcd89d19 16,277
+  s_09dd1c43dc9e7d::t_9e89831042865a 12,55-64,84-92,94-96,98,176-183,185-188,239,266,268,425,588
+  s_09dd1c43dc9e7d::t_17e94c469e0829 1-11,13-15,17-33,44-54,65-72,81-83,99-118,132-144,146-151,153-158,167,169-175,189-191,193-194,198-238,240-265,267,269-276,278-280,285-309,312-324,337,339-355,362,364-373,375-424,426-587,589
+  s_09dd1c43dc9e7d::t_1e8abadf6c315d 37,41,145,152,281-284
+  s_09dd1c43dc9e7d::t_02e8e5dab8d4ea 73-80,93,97,184,192,195-197,356-361
+agent/tests/perf/metrics_test.go
+  s_09dd1c43dc9e7d::t_9e89831042865a 179
+  s_09dd1c43dc9e7d::t_269b6ef5ebceee 190,235
+agent/tests/perf/codex_peer_test.go
+  s_09dd1c43dc9e7d::t_269b6ef5ebceee 70-72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0e2860bd92ce4a4b11e6d083214810be1533ebbc",
+  "prompts": {},
+  "sessions": {
+    "s_09dd1c43dc9e7d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25acf-693c-7722-bc16-64d612586f9b",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

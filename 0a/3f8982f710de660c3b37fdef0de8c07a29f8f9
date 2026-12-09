@@ -1,0 +1,59 @@
+agent/claude/process.go
+  s_595ed0718c6b2a::t_b2672e2a25ad98 1-44
+agent/claude/process_test.go
+  s_595ed0718c6b2a::t_993b9e26d56046 1-111
+agent/claude/provider_integration_test.go
+  s_595ed0718c6b2a::t_7ad5c626f353fc 58-62
+agent/claude/resume_peer_test.go
+  s_595ed0718c6b2a::t_064ea2c802fbe1 43,352-354
+agent/claude/session.go
+  s_595ed0718c6b2a::t_93b77c73866a47 21-24,28-33,91-96,108-117,367-373,376,381,387,390,396,399,401,404,408,411,417
+agent/internal/eventstream/replay.go
+  s_595ed0718c6b2a::t_bdeb7ee4f3e2d0 51-59
+agent/process.go
+  s_595ed0718c6b2a::t_dc9cd132405048 1-28
+client/claude/client.go
+  s_595ed0718c6b2a::t_986c00784946f2 288,291-292,417-420,422,425,492-495,564,569,572-582,1071,1102-1108,1110,1118,1120,1134-1138,1243-1245
+client/claude/client_test.go
+  s_595ed0718c6b2a::t_91590c926d8c44 156-159
+client/claude/errors.go
+  s_595ed0718c6b2a::t_836bea4a7f2fb8 22
+client/claude/lifecycle_unix_test.go
+  s_595ed0718c6b2a::t_b2dbdcb2d9ff48 206-257
+client/claude/process.go
+  s_595ed0718c6b2a::t_652bd215adfc81 1-81
+client/claude/process_other.go
+  s_595ed0718c6b2a::t_3b8f7b436e36a8 6-10,14-15
+client/claude/process_test.go
+  s_595ed0718c6b2a::t_6a7fa34c582ca6 1-189
+client/claude/process_unix.go
+  s_595ed0718c6b2a::t_cdc62caedfae0a 7,20-21
+client/claude/session.go
+  s_595ed0718c6b2a::t_c701efcd5943e1 61,70-71,105,152-162,244-253,258,274-292,311
+harness/log.md
+  s_595ed0718c6b2a::t_1bc7ad21f3536c 5
+harness/modules/agent/core.tsp
+  s_595ed0718c6b2a::t_155ed77593671d 30-49
+harness/modules/agent/design.md
+  s_595ed0718c6b2a::t_5a8339720d6bdc 129-138
+harness/modules/claude/design.md
+  s_595ed0718c6b2a::t_2dad58ca5a6ad6 20-27
+harness/modules/client/session.md
+  s_595ed0718c6b2a::t_60ce04d995a857 542-543
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0a3f8982f710de660c3b37fdef0de8c07a29f8f9",
+  "prompts": {},
+  "sessions": {
+    "s_595ed0718c6b2a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25b57-cfa7-72c2-9b50-8ddbbc151ad3",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

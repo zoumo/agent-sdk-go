@@ -1,0 +1,22 @@
+agent/codex/core.go
+  h_23989114018fcb 270,281,294-296,303-306
+agent/codex/process_exit_test.go
+  h_23989114018fcb 8,145-198,290-305
+client/codex/errors.go
+  h_23989114018fcb 13
+client/codex/session.go
+  h_23989114018fcb 263-270,273,279-280
+client/codex/session_ownership.go
+  h_23989114018fcb 135-138
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3377b7bc53f2d888f77de09226aa45d48cbb3702",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

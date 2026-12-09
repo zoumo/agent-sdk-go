@@ -16,8 +16,9 @@ import (
 )
 
 var (
-	_ agent.Session          = (*session)(nil)
-	_ agent.ConfigController = (*session)(nil)
+	_ agent.Session           = (*session)(nil)
+	_ agent.ConfigController  = (*session)(nil)
+	_ agent.LocalProcessOwner = (*session)(nil)
 )
 
 type session struct {
@@ -34,6 +35,7 @@ type session struct {
 	submission     submissionState
 	state          agent.SessionState
 	usage          *usageSampler
+	releaseErr     error
 	// Only the single native event reader accesses messageID and messageCount.
 	messageID    string
 	messageCount uint64
@@ -52,16 +54,30 @@ func newSession(core *Core, native *pi.Session, tools agent.EffectiveTools, exte
 		s.interactionIDs = interactionledger.New("pi-")
 		s.interactions = make(map[agent.InteractionRef]*piInteraction)
 	}
+	var extensionErr error
 	s.stream = eventstream.New(eventstream.Hooks{
-		BeginClose: func(eventstream.End) {
+		BeginClose: func(end eventstream.End) {
+			if end.Explicit {
+				native.BeginClose()
+			} else {
+				native.BeginCleanup()
+			}
 			s.closeUsageSampling()
 			s.mu.Lock()
 			s.closed = true
 			s.mu.Unlock()
 		},
-		CloseEvents:        s.closeInteractionEvents,
-		CloseNative:        func() error { return operationError("close", errors.Join(native.Close(), extension.remove())) },
-		Release:            func() { core.release(s.ID()); core.leases.SessionClosed(s) },
+		CloseEvents: s.closeInteractionEvents,
+		CloseNative: func() error {
+			err := native.Close()
+			extensionErr = extension.remove()
+			return operationError("close", errors.Join(err, extensionErr))
+		},
+		Release: func() {
+			s.releaseErr = errors.Join(s.releaseErr, extensionErr, s.stream.ReplayErr())
+			core.release(s.ID())
+			core.leases.SessionClosed(s)
+		},
 		PreparePublication: core.telemetry.PreparePublication,
 	})
 	return s
@@ -115,7 +131,7 @@ func (s *session) observe() {
 			if errors.Is(err, io.EOF) {
 				err = nil
 			}
-			s.stream.ObservationEnded(operationError("receive", err))
+			s.finishObservation(operationError("receive", err), nil)
 			return
 		}
 		events, err := s.project(event)
@@ -123,11 +139,22 @@ func (s *session) observe() {
 			err = s.stream.Publish(events)
 		}
 		if err != nil {
-			s.stream.ObservationEnded(operationError("event_delivery", err))
+			deliveryErr := operationError("event_delivery", err)
+			s.native.BeginCleanup()
+			_ = s.native.CloseAndDiscard()
+			s.finishObservation(deliveryErr, deliveryErr)
 			return
 		}
 		s.afterNativeEvent(event.Type)
 	}
+}
+
+func (s *session) finishObservation(cause, deliveryErr error) {
+	s.releaseErr = deliveryErr
+	if process, ok := s.native.LocalProcess(); ok {
+		s.releaseErr = errors.Join(s.releaseErr, process.WaitRelease(context.Background()))
+	}
+	s.stream.ObservationEnded(cause)
 }
 
 func closedError() error {

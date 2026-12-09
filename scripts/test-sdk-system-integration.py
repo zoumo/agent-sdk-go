@@ -56,6 +56,7 @@ SCENARIOS = {
         "interactions": Scenario(PI_ADAPTER, "TestOfficialPiInteractions", "AGENT_SDK_TEST_PI_CLI"),
         "mcp": Scenario(PI_ADAPTER, "TestOfficialPiSessionMCP", "AGENT_SDK_TEST_PI_CLI"),
         "environment": Scenario(PI_ADAPTER, "TestOfficialPiSessionEnvironment", "AGENT_SDK_TEST_PI_CLI"),
+        "process-exit": Scenario(PI_ADAPTER, "TestOfficialPiSessionProcessExit", "AGENT_SDK_TEST_PI_CLI"),
     },
 }
 

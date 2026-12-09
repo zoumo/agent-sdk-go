@@ -1,0 +1,47 @@
+client/antigravity/process.go
+  s_595ed0718c6b2a::t_ae2b346dc89cc3 36-37,40-45,49-130,153,157,160,172,179-183,245-281,284-318,320-335
+harness/log.md
+  s_595ed0718c6b2a::t_ae2b346dc89cc3 8-9
+agent/antigravity/core_test.go
+  s_595ed0718c6b2a::t_ae2b346dc89cc3 61-75
+agent/antigravity/core.go
+  s_595ed0718c6b2a::t_d75baf732657ec 217
+client/antigravity/client.go
+  s_595ed0718c6b2a::t_ae2b346dc89cc3 25-31,36,74,92,108-110,112-113,115,118,131-137,139-140,142,157,165-167,169
+  s_595ed0718c6b2a::t_5ec5652fcc4210 168,170
+client/antigravity/transport.go
+  s_595ed0718c6b2a::t_ae2b346dc89cc3 13,163,244,262-264,273-280,307-308,310-314,429,433-435,442
+agent/antigravity/process.go
+  s_595ed0718c6b2a::t_ae2b346dc89cc3 1-53
+client/antigravity/acp_v1.go
+  s_595ed0718c6b2a::t_ae2b346dc89cc3 285
+harness/modules/antigravity/native-protocol.md
+  s_595ed0718c6b2a::t_ae2b346dc89cc3 37-44
+agent/antigravity/session.go
+  s_595ed0718c6b2a::t_ae2b346dc89cc3 23-24,26,57-59,68-75,77,81-84,87-89,95-101,103-106,122-127,142-143
+  s_595ed0718c6b2a::t_d75baf732657ec 62,102
+agent/antigravity/process_test.go
+  s_595ed0718c6b2a::t_d75baf732657ec 180
+  s_595ed0718c6b2a::t_ae2b346dc89cc3 1-179,181-185
+client/antigravity/process_test.go
+  s_595ed0718c6b2a::t_ae2b346dc89cc3 8,62-67,85,88,94-229
+  s_595ed0718c6b2a::t_bd0ed76a161a49 230
+client/antigravity/transport_test.go
+  s_595ed0718c6b2a::t_ae2b346dc89cc3 85-98
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1a974378ae62e5b154d39f53bec319c43d55dc3a",
+  "prompts": {},
+  "sessions": {
+    "s_595ed0718c6b2a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25b57-cfa7-72c2-9b50-8ddbbc151ad3",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

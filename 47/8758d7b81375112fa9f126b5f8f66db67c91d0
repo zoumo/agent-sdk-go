@@ -1,0 +1,14 @@
+harness/modules/claude/design.md
+  h_23989114018fcb 26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "478758d7b81375112fa9f126b5f8f66db67c91d0",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

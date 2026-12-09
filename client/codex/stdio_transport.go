@@ -82,7 +82,12 @@ func startStdioFrameTransport(ctx context.Context, options StdioOptions, limits 
 }
 
 func (t *stdioFrameTransport) wait() {
-	t.process.recordExit(t.cmd.Wait())
+	err := t.cmd.Wait()
+	if err != nil && t.cmd.ProcessState == nil {
+		t.process.recordWait(nil, fmt.Errorf("codex: cannot confirm owned child exit: %w", err))
+		return
+	}
+	t.process.recordWait(err, nil)
 }
 
 func (t *stdioFrameTransport) ReadFrame() ([]byte, error) {
@@ -108,24 +113,25 @@ func (t *stdioFrameTransport) Shutdown(done, readDone <-chan struct{}, timeout t
 	defer deadline.Stop()
 	grace := time.NewTimer(timeout / 2)
 	defer grace.Stop()
-	reaped := false
+	waited := false
 	select {
-	case <-t.process.exited:
-		reaped = true
+	case <-t.process.waitDone:
+		waited = true
 	case <-grace.C:
 	}
 
 	var closeErr error
-	if !reaped {
+	if !waited {
 		_ = t.cmd.Process.Kill()
 		select {
-		case <-t.process.exited:
-			reaped = true
+		case <-t.process.waitDone:
+			waited = true
 		case <-deadline.C:
 			closeErr = ErrShutdownTimeout
 		}
 	}
-	if reaped {
+	if waited {
+		closeErr = t.process.exitErr
 		drain := min(timeout/2, 100*time.Millisecond)
 		if remaining := timeout - time.Since(started); drain > remaining {
 			drain = max(remaining, 0)
@@ -156,7 +162,7 @@ func (c *Client) watchOwnedProcessExit(process *LocalProcess) {
 	select {
 	case <-c.readDone:
 		return
-	case <-process.exited:
+	case <-process.waitDone:
 	}
 	drain := min(c.limits.ShutdownTimeout/2, 100*time.Millisecond)
 	timer := time.NewTimer(drain)
@@ -164,6 +170,6 @@ func (c *Client) watchOwnedProcessExit(process *LocalProcess) {
 	select {
 	case <-c.readDone:
 	case <-timer.C:
-		c.fail(fmt.Errorf("codex: owned child exited: %w", errors.Join(io.EOF, process.exit.WaitErr)))
+		c.fail(fmt.Errorf("codex: owned child wait completed: %w", errors.Join(io.EOF, process.exit.WaitErr, process.exitErr)))
 	}
 }

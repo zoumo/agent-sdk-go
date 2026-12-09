@@ -45,6 +45,7 @@ type session struct {
 	toolIdentities map[toolIdentityKey]toolIdentity
 	dynamicTools   map[string]dynamicToolHandler
 	dynamicCalls   map[codex.AnswerHandle]struct{} // Owned by the observer.
+	handoffErr     error                           // Published before ObservationEnded.
 }
 
 func newSession(
@@ -52,6 +53,7 @@ func newSession(
 	native *codex.Session,
 	tools agent.EffectiveTools,
 	dynamicTools map[string]dynamicToolHandler,
+	process *localProcess,
 ) *session {
 	created := &session{
 		provider:          provider,
@@ -74,6 +76,11 @@ func newSession(
 		},
 		FinalCause: func() error { return sessionTerminationError(native.Err()) },
 		CloseEvents: func(end eventstream.End) []agent.Event {
+			if created.handoffErr != nil {
+				// The observer cannot drain its native queue. Discard it
+				// while preserving the prefix in the unified stream.
+				_ = native.Abort()
+			}
 			created.toolIdentities = nil
 			reason := "session_ended"
 			if end.Explicit {
@@ -90,7 +97,12 @@ func newSession(
 			invalidated = nil
 			return events
 		},
-		Release:            func() { provider.sessionClosed(created) },
+		Release: func() {
+			provider.sessionClosed(created)
+			if process != nil {
+				process.finishAttachment(created.handoffErr)
+			}
+		},
 		PreparePublication: provider.telemetry.PreparePublication,
 	})
 	return created
@@ -354,31 +366,35 @@ func (s *session) requireOpen() error {
 }
 
 func (s *session) observe() {
-	err := s.receiveUntilTerminal()
+	err, interrupted := s.receiveUntilTerminal()
+	cause := sessionTerminationError(err)
+	if interrupted {
+		s.handoffErr = cause
+	}
 	s.dynamicCalls = nil
-	s.stream.ObservationEnded(sessionTerminationError(err))
+	s.stream.ObservationEnded(cause)
 }
 
-func (s *session) receiveUntilTerminal() error {
+func (s *session) receiveUntilTerminal() (error, bool) {
 	ctx, stop := context.WithCancelCause(context.Background())
 	defer stop(nil)
 	for {
 		received, err := s.native.Receive(ctx)
 		if cause := context.Cause(ctx); cause != nil {
-			return cause
+			return cause, true
 		}
 		if err != nil {
 			if errors.Is(err, io.EOF) {
-				return s.native.Err()
+				return s.native.Err(), false
 			}
-			return err
+			return err, false
 		}
 		if s.dispatchDynamicTool(received, stop) {
 			continue
 		}
 		events, convertErr := s.convertReceived(received)
 		if convertErr != nil {
-			return convertErr
+			return convertErr, true
 		}
 		if err := s.pushEvents(events); err != nil {
 			return adapterError(
@@ -386,7 +402,7 @@ func (s *session) receiveUntilTerminal() error {
 				agent.ErrorReasonEventDeliveryFailed,
 				"deliver unified Codex event",
 				err,
-			)
+			), true
 		}
 	}
 }

@@ -26,6 +26,7 @@ import (
 	agentpi "github.com/zoumo/agent-sdk-go/agent/pi"
 	pie2e "github.com/zoumo/agent-sdk-go/internal/testsupport/pi/e2e"
 	"github.com/zoumo/agent-sdk-go/mcp"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func TestOfficialPiSessionMCP(t *testing.T) {
@@ -83,9 +84,9 @@ func TestOfficialPiSessionMCP(t *testing.T) {
 		require.NoError(t, os.WriteFile(path, data, 0o600))
 	}
 	core := agentpi.New(agentpi.Config{
-		CLIPath: cli, Provider: "magpie", SessionDir: sessionDir,
+		CLIPath: cli, Provider: "magpie",
 		Args: []string{"--offline", "--no-skills", "--no-context-files", "--no-prompt-templates", "--approve"},
-		Env:  []string{"HOME=" + home, "PI_CODING_AGENT_DIR=" + agentDir},
+		Env:  processenv.Declaration{}.WithOverrides("HOME="+home, "PI_CODING_AGENT_DIR="+agentDir, "PI_CODING_AGENT_SESSION_DIR="+sessionDir),
 	})
 	_, err = core.Start(ctx)
 	require.NoError(t, err)
@@ -224,9 +225,9 @@ func TestOfficialPiMCPProtocolMatrix(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(agentDir, "models.json"), models, 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(agentDir, "auth.json"), []byte("{}"), 0o600))
 	core := agentpi.New(agentpi.Config{
-		CLIPath: cli, Provider: "magpie", SessionDir: sessionDir,
+		CLIPath: cli, Provider: "magpie",
 		Args: []string{"--offline", "--no-skills", "--no-context-files", "--no-prompt-templates", "--approve"},
-		Env:  []string{"HOME=" + home, "PI_CODING_AGENT_DIR=" + agentDir},
+		Env:  processenv.Declaration{}.WithOverrides("HOME="+home, "PI_CODING_AGENT_DIR="+agentDir, "PI_CODING_AGENT_SESSION_DIR="+sessionDir),
 	})
 	_, err = core.Start(ctx)
 	require.NoError(t, err)

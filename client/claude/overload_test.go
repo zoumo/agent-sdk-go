@@ -84,7 +84,7 @@ func TestConfigurationRejectsIntegerOverflowBeforeSpawn(t *testing.T) {
 			t.Run(fmt.Sprintf("%s/%d", field, value), func(t *testing.T) {
 				opts := fixtureOptions(t, "echo")
 				capture := filepath.Join(opts.WorkDir, "must-not-start.json")
-				opts.Env = append(opts.Env, "CLAUDE_GO_CAPTURE="+capture)
+				opts.Env = opts.Env.WithOverrides("CLAUDE_GO_CAPTURE=" + capture)
 				reflect.ValueOf(&opts.Limits).Elem().FieldByName(field).SetInt(int64(value))
 				c, err := openTestInteraction(context.Background(), opts)
 				require.Nilf(t, c, "invalid limit: %v, %v", c, err)

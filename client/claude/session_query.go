@@ -271,6 +271,8 @@ func locateQuerySource(ctx context.Context, projects *os.Root, key, name string,
 
 // Shared scope resolution for messages, metadata and discovery. No default
 // config lookup, worktree expansion or second filename resolution policy.
+// A project key on error means the config and workspace passed validation
+// before access to the projects directory failed.
 func openQueryScope(scope SessionQueryScope) (*os.Root, *os.Root, string, error) {
 	if !filepath.IsAbs(scope.ConfigDir) || (scope.ProjectDir != "" && !filepath.IsAbs(scope.ProjectDir)) || scope.MaxEntries < 0 {
 		return nil, nil, "", queryError("invalid-input", "", "absolute config/project and nonnegative entries required", ErrInvalidInput)
@@ -279,16 +281,17 @@ func openQueryScope(scope SessionQueryScope) (*os.Root, *os.Root, string, error)
 	if e != nil {
 		return nil, nil, "", queryAccess(scope.ConfigDir, e)
 	}
-	projects, e := queryDirectory(root, "projects")
-	if e != nil {
-		root.Close()
-		return nil, nil, "", e
-	}
 	key := ""
 	if scope.ProjectDir != "" {
 		project, err := filepath.EvalSymlinks(scope.ProjectDir)
+		var info os.FileInfo
+		if err == nil {
+			info, err = os.Stat(project)
+		}
 		if err != nil {
 			e = queryAccess(scope.ProjectDir, err)
+		} else if !info.IsDir() {
+			e = queryError("invalid-input", scope.ProjectDir, "workspace is not a directory", ErrInvalidInput)
 		} else {
 			key = projectUnsafe.ReplaceAllString(project, "-")
 			if len(key) > 200 {
@@ -297,9 +300,13 @@ func openQueryScope(scope SessionQueryScope) (*os.Root, *os.Root, string, error)
 		}
 	}
 	if e != nil {
-		projects.Close()
 		root.Close()
 		return nil, nil, "", e
+	}
+	projects, e := queryDirectory(root, "projects")
+	if e != nil {
+		root.Close()
+		return nil, nil, key, e
 	}
 	return root, projects, key, nil
 }

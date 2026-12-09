@@ -61,7 +61,7 @@ func TestExternalMCPRemoteArgumentsAndStrictOption(t *testing.T) {
 func TestExternalMCPFilesBecomeNativeArgumentMaps(t *testing.T) {
 	options := fixtureOptions(t, "echo")
 	capture := filepath.Join(options.WorkDir, "mcp-capture.json")
-	options.Env = append(options.Env, "CLAUDE_GO_CAPTURE="+capture)
+	options.Env = options.Env.WithOverrides("CLAUDE_GO_CAPTURE=" + capture)
 	options.MCPFiles = fstest.MapFS{
 		"env":     {Data: []byte("TOKEN='synthetic-env'\nEMPTY=''\n")},
 		"headers": {Data: []byte("AUTH='Bearer synthetic-header'\n")},
@@ -335,7 +335,7 @@ func requireMCPLaunchRejected(t *testing.T, sdk []string, servers []mcp.Server) 
 	opts := fixtureOptions(t, "echo")
 	capture := filepath.Join(opts.WorkDir, "must-not-start.json")
 	opts.CLIPath = filepath.Join(opts.WorkDir, "must-not-exist")
-	opts.Env = append(opts.Env, "CLAUDE_GO_CAPTURE="+capture)
+	opts.Env = opts.Env.WithOverrides("CLAUDE_GO_CAPTURE=" + capture)
 	opts.SDKMCPServers = sdk
 	opts.MCPServers = servers
 	c, err := openTestInteraction(context.Background(), opts)

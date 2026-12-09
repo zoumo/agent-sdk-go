@@ -63,8 +63,7 @@ func TestNativeOpenRejectsCLIWithoutMinimumVersion(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			options := fixtureOptions(t, "echo")
 			marker := filepath.Join(t.TempDir(), "started")
-			options.Env = append(options.Env,
-				"CLAUDE_GO_FIXTURE_VERSION="+test.version,
+			options.Env = options.Env.WithOverrides("CLAUDE_GO_FIXTURE_VERSION="+test.version,
 				"CLAUDE_GO_FIXTURE_STARTED="+marker,
 			)
 			_, err := Open(t.Context(), SessionOptions(options))
@@ -99,7 +98,7 @@ func TestNativeOpenAcceptsSupportedCLIVersions(t *testing.T) {
 	for _, version := range []string{"2.1.293", "2.1.294", "2.2.0", "3.0.0"} {
 		t.Run(version, func(t *testing.T) {
 			options := fixtureOptions(t, "echo")
-			options.Env = append(options.Env, "CLAUDE_GO_FIXTURE_VERSION="+version+" (Claude Code)")
+			options.Env = options.Env.WithOverrides("CLAUDE_GO_FIXTURE_VERSION=" + version + " (Claude Code)")
 			session, err := Open(t.Context(), SessionOptions(options))
 			require.NoError(t, err)
 			t.Cleanup(func() { _ = session.Close() })

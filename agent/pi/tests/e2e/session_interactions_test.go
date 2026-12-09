@@ -22,6 +22,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentpi "github.com/zoumo/agent-sdk-go/agent/pi"
 	pie2e "github.com/zoumo/agent-sdk-go/internal/testsupport/pi/e2e"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func TestOfficialPiInteractions(t *testing.T) {
@@ -40,8 +41,8 @@ shift
 exec "$cli" --offline --no-skills --no-context-files --no-prompt-templates "$@"
 `), 0o700))
 	core := agentpi.New(agentpi.Config{
-		CLIPath: launcher, Args: []string{cli}, Provider: "probe", SessionDir: t.TempDir(),
-		Env: []string{"HOME=" + t.TempDir(), "PI_CODING_AGENT_DIR=" + agentDir},
+		CLIPath: launcher, Args: []string{cli}, Provider: "probe",
+		Env: processenv.Declaration{}.WithOverrides("HOME="+t.TempDir(), "PI_CODING_AGENT_DIR="+agentDir, "PI_CODING_AGENT_SESSION_DIR="+t.TempDir()),
 	})
 	_, err := core.Start(ctx)
 	require.NoError(t, err)

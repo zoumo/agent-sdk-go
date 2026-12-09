@@ -27,7 +27,7 @@ func discoveryFixture(t testing.TB, beforeObserve ...func(string, string)) (*Ses
 	require.NoError(t, err)
 	s := openSessionFixture(t, func(o *SessionOptions) {
 		o.WorkDir = cwd
-		o.Env = append(o.Env, "CLAUDE_CONFIG_DIR="+config, "CLAUDE_GO_TRANSCRIPT="+filepath.Join(cwd, "wire.jsonl"))
+		o.Env = o.Env.WithOverrides("CLAUDE_CONFIG_DIR="+config, "CLAUDE_GO_TRANSCRIPT="+filepath.Join(cwd, "wire.jsonl"))
 	})
 	base := filepath.Join(config, "projects", projectUnsafe.ReplaceAllString(cwd, "-"), discoveryMain)
 	discoveryWrite(t, base+".jsonl", `{"type":"user","sessionId":"`+discoveryMain+`","cwd":`+quoteDiscovery(cwd)+`,"uuid":"u","parentUuid":null}`+"\n")
@@ -65,6 +65,33 @@ func TestSessionDiscoveryExistingNativeRecords(t *testing.T) {
 	assert.Equal(t, "tool", page.Records[1].ToolUseID)
 	assert.Contains(t, string(page.Records[1].Sidecar), `"unknown":null`)
 	require.NoError(t, s.Err()) // No terminal transcript or resume operation.
+}
+
+func TestSessionDiscoveryUsesChildHome(t *testing.T) {
+	parentHome, childHome, cwd := t.TempDir(), t.TempDir(), t.TempDir()
+	t.Setenv("HOME", parentHome)
+	cwd, err := filepath.EvalSymlinks(cwd)
+	require.NoError(t, err)
+	config := filepath.Join(childHome, ".claude")
+	project := projectUnsafe.ReplaceAllString(cwd, "-")
+	for home, record := range map[string]string{parentHome: "wrong", childHome: "selected"} {
+		base := filepath.Join(home, ".claude", "projects", project, discoveryMain)
+		discoveryWrite(t, base+".jsonl", `{"sessionId":"`+discoveryMain+`","cwd":`+quoteDiscovery(cwd)+`}`+"\n")
+		discoveryWrite(t, filepath.Join(base, "subagents", "agent-"+record+".jsonl"), "{}\n")
+	}
+	session := openSessionFixture(t, func(options *SessionOptions) {
+		options.WorkDir = cwd
+		options.Env = options.Env.WithOverrides("HOME="+childHome, "CLAUDE_CONFIG_DIR="+filepath.Join(parentHome, ".claude"), "CLAUDE_CONFIG_DIR=")
+	})
+	submitFrame(t, session, `{"type":"system","subtype":"init","session_id":"`+discoveryMain+`","claude_code_version":"2.1.293"}`)
+	sessionNative(t, session)
+	page, err := session.ListSubagents(t.Context(), SubagentQuery{})
+	require.NoError(t, err)
+	require.Len(t, page.Records, 1)
+	assert.Equal(t, "selected", page.Records[0].AgentID)
+	resolved, err := filepath.EvalSymlinks(config)
+	require.NoError(t, err)
+	assert.Equal(t, resolved, page.Coverage.ConfigDir)
 }
 
 func TestSessionDiscoveryDamagedSidecarRetainsEvidence(t *testing.T) {
@@ -433,7 +460,10 @@ func TestSessionDiscoveryExplicitRootAliasesAreResolvedAtOpen(t *testing.T) {
 	configAlias, cwdAlias := filepath.Join(aliases, "config"), filepath.Join(aliases, "cwd")
 	require.NoError(t, os.Symlink(config, configAlias))
 	require.NoError(t, os.Symlink(cwd, cwdAlias))
-	s := openSessionFixture(t, func(o *SessionOptions) { o.WorkDir = cwdAlias; o.Env = append(o.Env, "CLAUDE_CONFIG_DIR="+configAlias) })
+	s := openSessionFixture(t, func(o *SessionOptions) {
+		o.WorkDir = cwdAlias
+		o.Env = o.Env.WithOverrides("CLAUDE_CONFIG_DIR=" + configAlias)
+	})
 	base := filepath.Join(config, "projects", projectUnsafe.ReplaceAllString(cwd, "-"), discoveryMain)
 	discoveryWrite(t, base+".jsonl", `{"sessionId":"`+discoveryMain+`","cwd":`+quoteDiscovery(cwd)+`}`+"\n")
 	discoveryWrite(t, filepath.Join(base, "subagents", "agent-a.jsonl"), "{}\n")

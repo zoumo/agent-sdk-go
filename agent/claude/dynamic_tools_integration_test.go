@@ -21,6 +21,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/client/claude"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/historytest"
 	"github.com/zoumo/agent-sdk-go/mcp"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 const (
@@ -36,14 +37,14 @@ func TestClaudeDynamicToolsOpenResumeAndReplay(t *testing.T) {
 			cwd := t.TempDir()
 			config := agentclaude.Config{DisableContextSampling: true}
 			if mode == "resume" || mode == "replay" {
-				config.ConfigDir = newResumeConfigDir(t)
+				configDir := newResumeConfigDir(t)
 				versionPeer := newClaudeResumePeer(t, claudeResumePeerScenario{CWD: cwd})
-				config.CLIPath, config.Env = versionPeer.CLIPath, versionPeer.Env
+				config.CLIPath, config.Env = versionPeer.CLIPath, processenv.Complete(withClaudeConfigDir(versionPeer.Env, configDir))
 				history := retainedRoot + "\n" +
 					`{"type":"assistant","uuid":"old-call","parentUuid":"root","sessionId":"SID","message":{"id":"past","role":"assistant","content":[{"type":"tool_use","id":"past-call","name":"mcp__sdk_dynamic__read","input":{}}]}}` + "\n" +
 					`{"type":"user","uuid":"old-result","parentUuid":"old-call","sessionId":"SID","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"past-call","content":"saved value"}]}}` + "\n"
 				history = strings.NewReplacer("SID", claudeResumePeerSessionID, `"CWD"`, jsonString(t, cwd)).Replace(history)
-				writeResumeSource(t, config.ConfigDir, resumeProjectKey(t, cwd), claudeResumePeerSessionID, history)
+				writeResumeSource(t, configDir, resumeProjectKey(t, cwd), claudeResumePeerSessionID, history)
 			}
 
 			peer := newDynamicToolsPeer(t, ctx)

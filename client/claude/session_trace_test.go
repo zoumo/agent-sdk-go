@@ -18,6 +18,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 const promptParent = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
@@ -102,7 +104,7 @@ func openPromptTracePeer(t *testing.T, env, outcomes []string, failWrite bool) (
 		_ = input.Close()
 	})
 	var err error
-	s, err = OpenStreams(t.Context(), SessionOptions{Env: env}, StreamTransport{Reader: reader, Writer: outbound})
+	s, err = OpenStreams(t.Context(), SessionOptions{Env: processenv.Complete(env)}, StreamTransport{Reader: reader, Writer: outbound})
 	require.NoError(t, err)
 	return s, frames
 }
@@ -324,9 +326,9 @@ func TestPromptTraceOpenCapturesEffectiveStartupEnvironment(t *testing.T) {
 			o := SessionOptions(fixtureOptions(t, "input_config"))
 			baseline := TraceContext{Traceparent: "ambient-startup", Tracestate: "ambient=state"}
 			if inherit {
-				o.Env = nil
+				o.Env = processenv.Declaration{}
 			} else {
-				o.Env = append(o.Env, "CLAUDE_GO_TRANSCRIPT="+path, "TRACEPARENT=explicit-startup")
+				o.Env = o.Env.WithOverrides("CLAUDE_GO_TRANSCRIPT="+path, "TRACEPARENT=explicit-startup")
 				baseline = TraceContext{Traceparent: "explicit-startup"}
 			}
 			s, err := Open(t.Context(), o)

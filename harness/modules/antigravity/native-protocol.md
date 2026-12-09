@@ -34,6 +34,12 @@ SDK 不修改 `~/.gemini/antigravity-cli/settings.json`、`~/.gemini/config/*` �
 
 传输限制单帧大小、待处理帧数和字节数。默认单帧上限为 8 MiB，每个入站积压上限为 128 帧和 32 MiB，待处理帧数也限制在途 RPC 数量。入站帧超限或积压溢出时关闭连接，`Receive` 先交付已接纳的事件，再返回终止原因。写入通知只在整帧写出后触发。
 
+### 进程环境
+
+原生 `ProcessOptions.Env` 遵循[进程环境声明](../client/design.md#process-environment-declarations)。可执行文件的定位不属于子进程环境，调用方可用绝对 `Command` 路径指定二进制。
+
+统一适配器在构造 Core 时复制 `Config.Env`，按[统一 Session 配置](../agent/session-options.md#进程环境与-shell-环境)合成本次环境。`GeminiDir` 仍映射为原生 `--gemini-dir`。打开、恢复、原生列表查询和历史读取均由使用所选启动配置的 ACP 进程执行。SDK 不直接读会话目录，也不在选定来源缺失目标时改用宿主环境或其他来源重试。
+
 ## 原生操作与统一能力边界
 
 | 操作 | 兼容语义 |

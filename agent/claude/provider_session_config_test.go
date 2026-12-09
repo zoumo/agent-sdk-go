@@ -13,6 +13,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentclaude "github.com/zoumo/agent-sdk-go/agent/claude"
 	"github.com/zoumo/agent-sdk-go/client/claude"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func TestClaudeOpenAndResumePassLiteralSessionConfig(t *testing.T) {
@@ -577,9 +578,8 @@ func startClaudeResumeExecutionProvider(
 		Frames:         frames,
 	})
 	provider := agentclaude.New(agentclaude.Config{
-		CLIPath:   peer.CLIPath,
-		Env:       peer.Env,
-		ConfigDir: configDir,
+		CLIPath: peer.CLIPath,
+		Env:     processenv.Complete(withClaudeConfigDir(peer.Env, configDir)),
 	})
 	t.Cleanup(func() { assert.NoError(t, provider.Stop(context.Background())) })
 	_, err := provider.Start(ctx)

@@ -17,6 +17,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentpi "github.com/zoumo/agent-sdk-go/agent/pi"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 type usagePeerScript struct {
@@ -204,13 +205,14 @@ func newUsageFixture(t *testing.T, script usagePeerScript, resume, disable bool)
 	holdPath := filepath.Join(t.TempDir(), "release")
 	core := agentpi.New(agentpi.Config{
 		CLIPath: exe, Args: []string{"-test.run=^TestPiUsagePeer$", "--"},
-		Env: []string{
+		Env: processenv.Declaration{}.WithOverrides(
 			"SDK_PI_USAGE_PEER=1",
-			"SDK_PI_USAGE_SCRIPT=" + scriptPath,
-			"SDK_PI_USAGE_LOG=" + logPath,
-			"SDK_PI_USAGE_HOLD=" + holdPath,
-		},
-		SessionDir: dir, Provider: "magpie", DisableContextSampling: disable,
+			"SDK_PI_USAGE_SCRIPT="+scriptPath,
+			"SDK_PI_USAGE_LOG="+logPath,
+			"SDK_PI_USAGE_HOLD="+holdPath,
+			"PI_CODING_AGENT_SESSION_DIR="+dir,
+		),
+		Provider: "magpie", DisableContextSampling: disable,
 	})
 	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 	t.Cleanup(cancel)

@@ -10,7 +10,9 @@ Read events with `Receive`. It delivers non-response records in wire order and p
 
 Command IDs correlate concurrent responses. The `Prompt` disposition records whether Pi started, queued, or handled the input. `agent_end` closes one low-level run. Use `agent_settled` to observe the end of automatic work after a run starts. `Abort` returns the native command response. The event stream still carries the run outcome. A `CommandError` preserves the failure response. A `DispatchError` means the outcome is unknown after write admission, which can happen if the waiting context is canceled. Check the session before deciding whether to submit again. [Native operations](commands.go)
 
-Set `ResumeID` to the complete native ID. The launcher checks the ID and workspace in the existing session header, passes the full filename to Pi, and verifies the ID in `get_state`. Set `SessionDir` when Pi settings select custom storage, or give the exact `SessionFile`. Resume requires a persisted session file. [Resume lookup](resume.go)
+Set `ResumeID` to the complete native ID. The launcher checks the ID and workspace in the existing session header, passes the full filename to Pi, and verifies the ID in `get_state`. The SDK resolves the session directory from Pi settings and the child environment. Set `SessionDir` to override it with `--session-dir`, or give the exact `SessionFile`. Resume requires a persisted session file. [Native directory rules](../../harness/modules/pi/native-protocol.md#进程环境与历史目录)
+
+`Env` inherits the parent environment by default. Use `processenv.Complete(entries)` to supply the entire child environment. Include `HOME` for native Pi startup. On Windows, use `USERPROFILE` instead and supply `SYSTEMROOT` in a complete environment. To launch a command by name, include its absolute directory in the effective `PATH`. Pi ignores relative directories in `PATH` and does not try the host `PATH` again.
 
 ## Read saved sessions
 

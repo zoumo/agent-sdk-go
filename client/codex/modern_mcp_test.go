@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/client/codex/types"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 const modernMCPLaunchArgsEnv = "CODEX_MODERN_MCP_LAUNCH_ARGS"
@@ -109,7 +110,7 @@ func TestModernMCPStdioLaunchPassesFeatureFlag(t *testing.T) {
 	client, err := NewStdio(ctx, StdioOptions{
 		Executable: executable,
 		Args:       []string{"-test.run=^TestModernMCPStdioLaunchPeer$", "app-server", "--listen", "stdio://"},
-		Env:        environment,
+		Env:        processenv.Complete(environment),
 		Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "modern-mcp-launch", Version: "1"}},
 	})
 	require.NoError(t, err)
@@ -121,6 +122,34 @@ func TestModernMCPStdioLaunchPassesFeatureFlag(t *testing.T) {
 		[]string{"-test.run=^TestModernMCPStdioLaunchPeer$", "app-server", "--listen", "stdio://", "--enable", "mcp_2026_07_28"},
 		got[1:],
 	)
+}
+
+func TestStdioLaunchResolvesEnvironmentDeclaration(t *testing.T) {
+	executable, err := os.Executable()
+	require.NoError(t, err)
+	dir := t.TempDir()
+	argsFile, envFile := filepath.Join(dir, "args.json"), filepath.Join(dir, "peer.env")
+	require.NoError(t, os.WriteFile(envFile, []byte("TARGET='"+argsFile+"'\n"), 0o600))
+	options := StdioOptions{
+		Executable: executable,
+		Args:       []string{"-test.run=^TestModernMCPStdioLaunchPeer$", "app-server"},
+		Env: processenv.Declaration{Env: []processenv.NamedValue{
+			processenv.Literal("GORACE", "atexit_sleep_ms=0"),
+			{Name: modernMCPLaunchArgsEnv, ValueFrom: &processenv.ValueSource{FileKeyRef: &processenv.FileKeyRef{Path: envFile, Key: "TARGET"}}},
+		}},
+		Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "environment-launch", Version: "1"}},
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	client, err := NewStdio(ctx, options)
+	require.NoError(t, err)
+	require.NoError(t, client.Close())
+	require.FileExists(t, argsFile)
+	require.NoError(t, os.Remove(argsFile))
+	require.NoError(t, os.Remove(envFile))
+	_, err = NewStdio(ctx, options)
+	require.ErrorContains(t, err, "references an unreadable or invalid file")
+	require.NoFileExists(t, argsFile)
 }
 
 func TestModernMCPStreamStartupDeclaration(t *testing.T) {

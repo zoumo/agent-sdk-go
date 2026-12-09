@@ -18,6 +18,7 @@ import (
 	agentclaude "github.com/zoumo/agent-sdk-go/agent/claude"
 	"github.com/zoumo/agent-sdk-go/client/claude"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/mocktest"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func TestEnvironmentProcessEnvComposesWithoutMutatingCaller(t *testing.T) {
@@ -44,7 +45,11 @@ func TestEnvironmentProcessEnvComposesWithoutMutatingCaller(t *testing.T) {
 			frames = append(frames, `<{"type":"system","subtype":"init","session_id":"root","cwd":`+jsonString(t, cwd)+`,"claude_code_version":"2.1.293"}`)
 			beforeBase, beforeOverlay := slices.Clone(tc.base), maps.Clone(tc.overlay)
 			var observed []string
-			provider := newTestClaudeProviderWithObserver(t, agentclaude.Config{Env: tc.base}, func(options claude.SessionOptions) { observed = options.Env }, prepareClaudePeer(t, "passed", frames...))
+			var env processenv.Declaration
+			if tc.base != nil {
+				env = processenv.Complete(tc.base)
+			}
+			provider := newTestClaudeProviderWithObserver(t, agentclaude.Config{Env: env}, func(options claude.SessionOptions) { observed = options.Env.Entries() }, prepareClaudePeer(t, "passed", frames...))
 			t.Cleanup(func() { assert.NoError(t, provider.Stop(context.Background())) })
 			caps, err := provider.Start(ctx)
 			require.NoError(t, err)
@@ -106,7 +111,11 @@ func TestEnvironmentEnablesNativeSessionStateEvents(t *testing.T) {
 			frames := append([]string(nil), mockClaudeInit...)
 			frames = append(frames, `<{"type":"system","subtype":"init","session_id":"root","cwd":`+jsonString(t, cwd)+`,"claude_code_version":"2.1.293"}`)
 			var observed []string
-			provider := newTestClaudeProviderWithObserver(t, agentclaude.Config{Env: tc.base}, func(options claude.SessionOptions) { observed = options.Env }, prepareClaudePeer(t, "passed", frames...))
+			var env processenv.Declaration
+			if tc.base != nil {
+				env = processenv.Complete(tc.base)
+			}
+			provider := newTestClaudeProviderWithObserver(t, agentclaude.Config{Env: env}, func(options claude.SessionOptions) { observed = options.Env.Entries() }, prepareClaudePeer(t, "passed", frames...))
 			t.Cleanup(func() { assert.NoError(t, provider.Stop(context.Background())) })
 			_, err := provider.Start(ctx)
 			require.NoError(t, err)
@@ -151,7 +160,7 @@ func TestEnvironmentResumeVersionAndLaunchShareEffectiveEnvironment(t *testing.T
 			peer := newClaudeResumePeer(t, claudeResumePeerScenario{
 				CWD: cwd, TranscriptPath: transcript,
 				Frames:          []string{resumeInitFrame(t, claudeResumePeerSessionID, cwd)},
-				EnvironmentKeys: []string{"AGENT_ENV_AMBIENT", "AGENT_ENV_TOKEN", "EMPTY", "CLAUDE_CONFIG_DIR", "CLAUDE_CODE_SDK_READS_SESSION_STATE"},
+				EnvironmentKeys: []string{"AGENT_ENV_AMBIENT", "AGENT_ENV_TOKEN", "DECLARED_ONLY", "EMPTY", "CLAUDE_CONFIG_DIR", "CLAUDE_CODE_SDK_READS_SESSION_STATE"},
 				VersionEnvPath:  versionPath, SessionEnvPath: sessionPath,
 			})
 			// The fixture selector is copied through the overlay, allowing an otherwise
@@ -164,19 +173,28 @@ func TestEnvironmentResumeVersionAndLaunchShareEffectiveEnvironment(t *testing.T
 			}
 			require.NotEmpty(t, selector)
 			t.Setenv("AGENT_ENV_AMBIENT", "ambient")
-			overlay := map[string]string{claudeResumePeerEnv: selector, "CLAUDE_CONFIG_DIR": configDir, "AGENT_ENV_TOKEN": "session", "EMPTY": "", "GORACE": "atexit_sleep_ms=0"}
-			var base []string
-			want := map[string]string{"CLAUDE_CONFIG_DIR": configDir, "AGENT_ENV_TOKEN": "session", "EMPTY": "", "CLAUDE_CODE_SDK_READS_SESSION_STATE": "1"}
+			overlay := map[string]string{claudeResumePeerEnv: selector, "CLAUDE_CONFIG_DIR": configDir, "AGENT_ENV_TOKEN": "operation", "EMPTY": "", "GORACE": "atexit_sleep_ms=0"}
+			source := filepath.Join(t.TempDir(), "environment")
+			require.NoError(t, os.WriteFile(source, []byte("CLAUDE_CONFIG_DIR='"+newResumeConfigDir(t)+"'\nAGENT_ENV_TOKEN='imported'\nDECLARED_ONLY='from file'\nEMPTY='declared'\n"), 0o600))
+			var env processenv.Declaration
+			want := map[string]string{"CLAUDE_CONFIG_DIR": configDir, "AGENT_ENV_TOKEN": "operation", "DECLARED_ONLY": "from file", "EMPTY": "", "CLAUDE_CODE_SDK_READS_SESSION_STATE": "1"}
 			switch baseKind {
 			case "inherited":
 				want["AGENT_ENV_AMBIENT"] = "ambient"
 			case "empty":
-				base = []string{}
+				env = processenv.Complete(nil)
 			case "replacement":
-				base = []string{"AGENT_ENV_TOKEN=base", "AGENT_ENV_AMBIENT=replacement"}
+				env = processenv.Complete([]string{"AGENT_ENV_TOKEN=base", "AGENT_ENV_AMBIENT=replacement"})
 				want["AGENT_ENV_AMBIENT"] = "replacement"
 			}
-			provider := newResumeProvider(t, peer.CLIPath, base, configDir, 3*time.Second)
+			env.EnvFrom = []processenv.ImportSource{{FileRef: &processenv.FileRef{Path: source}}}
+			env.Env = []processenv.NamedValue{processenv.Literal("AGENT_ENV_TOKEN", "declared")}
+			provider := agentclaude.New(agentclaude.Config{
+				CLIPath: peer.CLIPath, Env: env, InitializeTimeout: 3 * time.Second, DisableContextSampling: true,
+			})
+			_, err := provider.Start(ctx)
+			require.NoError(t, err)
+			t.Cleanup(func() { assert.NoError(t, provider.Stop(context.WithoutCancel(ctx))) })
 			session, err := provider.Resume(ctx, agent.ResumeOptions{SessionID: claudeResumePeerSessionID, OpenOptions: agent.OpenOptions{Cwd: cwd, ProcessEnv: overlay}})
 			require.NoError(t, err)
 			closeSessionOnCleanup(t, session)
@@ -200,7 +218,7 @@ func TestEnvironmentDiscoveryUsesEffectiveProcessEnvironment(t *testing.T) {
 	frames = append(frames, `<{"type":"system","subtype":"init","session_id":"`+claudeResumePeerSessionID+`","cwd":`+jsonString(t, cwd)+`,"claude_code_version":"2.1.293"}`)
 	peer := prepareClaudePeer(t, "passed", frames...)
 	var native *claude.Session
-	provider := agentclaude.NewWithStream(agentclaude.Config{Env: []string{"CLAUDE_CONFIG_DIR=" + baseDir}}, func(ctx context.Context, options claude.SessionOptions) (agentclaude.TestStreamOpen, error) {
+	provider := agentclaude.NewWithStream(agentclaude.Config{Env: processenv.Complete([]string{"CLAUDE_CONFIG_DIR=" + baseDir})}, func(ctx context.Context, options claude.SessionOptions) (agentclaude.TestStreamOpen, error) {
 		args, err := agentclaude.TestifyNativeArgs(options)
 		if err != nil {
 			return agentclaude.TestStreamOpen{}, err
@@ -219,7 +237,7 @@ func TestEnvironmentDiscoveryUsesEffectiveProcessEnvironment(t *testing.T) {
 		// it into, but native discovery must use exactly this effective snapshot.
 		return agentclaude.TestStreamOpen{
 			Transport: claude.StreamTransport{Reader: run.Reader, Writer: run.Writer, Stderr: run.Stderr, Wait: run.WaitError},
-			Env:       options.Env, Started: func(session *claude.Session) {
+			Env:       options.Env.Entries(), Started: func(session *claude.Session) {
 				native = session
 				completion := run.CloseInputWhenComplete(session.CloseInput)
 				t.Cleanup(func() {

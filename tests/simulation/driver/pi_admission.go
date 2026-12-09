@@ -20,6 +20,7 @@ import (
 	nativepisim "github.com/zoumo/agent-sdk-go/client/pi/tests/simulation"
 	piproof "github.com/zoumo/agent-sdk-go/internal/testsupport/pi/behavior"
 	"github.com/zoumo/agent-sdk-go/mcp"
+	"github.com/zoumo/agent-sdk-go/processenv"
 	"github.com/zoumo/agent-sdk-go/replay"
 )
 
@@ -98,7 +99,7 @@ func acceptPiAdmission(ctx context.Context, root, fixtureDir, workspace string, 
 		})
 	}
 	core := agentpi.New(agentpi.Config{
-		CLIPath: exe, Args: peerArgs, SessionDir: sessionDir, DisableContextSampling: true,
+		CLIPath: exe, Args: peerArgs, Env: processenv.Declaration{}.WithOverrides("PI_CODING_AGENT_SESSION_DIR=" + sessionDir), DisableContextSampling: true,
 	})
 	flow := piAdmissionFlow{ctx: ctx, core: core, plan: plan, root: root, dir: sessionDir, output: json.NewEncoder(out)}
 	return "", flow.run(workspace)

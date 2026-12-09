@@ -13,6 +13,7 @@ import (
 
 	codex "github.com/zoumo/agent-sdk-go/client/codex"
 	"github.com/zoumo/agent-sdk-go/client/codex/types"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func main() {
@@ -36,7 +37,7 @@ func run(out io.Writer) error {
 		return err
 	}
 	client, err := codex.NewStdio(ctx, codex.StdioOptions{
-		Executable: executable, Args: []string{"--fixture"}, Env: []string{},
+		Executable: executable, Args: []string{"--fixture"}, Env: processenv.Complete(nil),
 		Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "offline-subagents", Version: "1"}},
 	})
 	if err != nil {

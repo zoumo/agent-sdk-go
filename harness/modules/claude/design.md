@@ -27,11 +27,13 @@ Claude adapter 将一个原生 Claude Session 暴露为一个 `agent.Session`。
 
 ## 身份确认
 
-新建 Session 在首次业务输入前通过原生 claim 确认工作目录并取得 ID。新建和恢复均用本次 CLI 路径与有效进程环境检查版本，要求稳定版 2.1.293 或更高。统一恢复须显式提供绝对配置目录、目标 Session ID 和绝对工作目录。
+新建 Session 在首次业务输入前通过原生 claim 确认工作目录并取得 ID。新建和恢复均用本次 CLI 路径与有效进程环境检查版本，要求稳定版 2.1.293 或更高。统一恢复须提供目标 Session ID 和绝对工作目录。启动、恢复预检、回放和子会话发现都以本次有效进程环境为准。非空 `CLAUDE_CONFIG_DIR` 选择原生配置目录，相对路径以 Session 工作目录为基准。变量未设置或为空时，使用有效 `HOME` 下的 `.claude`。完整环境不再查询宿主环境，也不回退到其他目录。[独立历史查询](../client/history-query.md)仍使用调用方显式指定的绝对范围。
 
-1. **启动前预检。** 在指定配置目录和工作目录查询保存的 metadata。须有完整 coverage、目标 ID、同一工作目录和配置树内的普通 transcript 文件。保存其绝对路径和平台文件身份。此时只确认保存材料。保留调用方的 hooks，不注册或应答私有恢复 hook。
+1. **启动前预检。** 在选中的配置目录和工作目录查询保存的 metadata。须有完整 coverage、目标 ID、同一工作目录和配置树内的普通 transcript 文件。保存其绝对路径和平台文件身份。此时只确认保存材料。保留调用方的 hooks，不注册或应答私有恢复 hook。
 2. **核对实时身份。** initialize 后在同一连接使用只读 `get_status`。只有原请求的有效响应才能确认 ID 和 cwd，结果按原生 Receive FIFO 顺序交付。已有 non-replay live init 须与目标一致；匹配的 init 可以重复出现，每次刷新观察元数据，保留原有交付、关系和回答权限。回放或身份矛盾的 init 在返回前导致拒绝，在返回后通过 `Done` 和 `Err` 终止附着。[只读探针与投影规则](../client/session.md#claude-status-identity-probe)
 3. **返回前复核。** 在同一配置范围重新查询 metadata，核对完整 coverage、目标 ID、目录、transcript 绝对路径和平台文件身份。允许正常追加和时间戳变化。复核失败关闭本次进程；清理失败保留为附加原因，主错误类别保持稳定。恢复失败不创建替代 Session、不重试或重发输入。旧附着的回答权不随恢复转移。
+
+已选定范围的 metadata 预检失败返回 `agent.Error`，其错误链中的 `ResumePreflightError.Source` 给出本次实际选中的 `id`、`cwd` 和 `configDir`，以及已知的候选 `path`。仅当配置根和工作目录有效，且初始查找确认 `projects`、对应项目或目标 transcript 缺失时，`agent.Error.Reason` 才为 `resume_preflight_missing`。配置根缺失、工作目录无效、权限错误、不支持的文件布局、读取中观察到的变更及身份错误都不证明材料缺失。调用方读取该原因和来源，不另行查找目录。
 
 ## 恢复身份验收
 
@@ -51,7 +53,7 @@ Claude adapter 将一个原生 Claude Session 暴露为一个 `agent.Session`。
 
 ## 恢复并读取保留的主链
 
-`ResumeWithReplay` 使用普通恢复的身份确认和进程清理流程，并在启动前对指定项目执行一次有界的 `GetSessionMessages` 查询。CLI 与查询使用同一个绝对配置目录。显式指定的进程配置目录与查询目录冲突时，操作失败。返回的 `ReplaySource().Native` 提供 `id`、`cwd`、`configDir` 和 transcript 的绝对 `path`。
+`ResumeWithReplay` 使用普通恢复的身份确认和进程清理流程，并在启动前对同一原生范围执行一次有界的 `GetSessionMessages` 查询。返回的 `ReplaySource().Native` 提供 `id`、`cwd`、`configDir` 和 transcript 的绝对 `path`。
 
 - **范围与结束条件。** 范围为 `all_retained_main_history`。沿原生选出的主链与工具关联正序交付。压缩边界的 `parentUuid` 为空时，首条可见记录可以是带 `isCompactSummary` 的 user 消息。保留摘要文本和原始标记。读取上限为 10,000 条可见消息，并沿用原生文件大小、行数和记录数限制。空链交付完成事件。
 - **身份与内容。** 每个可见 block 保留记录 UUID、父 UUID、完整 JSONL 记录和可用的原生时间。文本与思考优先采用可证明的 response ID 与 block index。envelope 的 `apiBlockIndex` 是本条记录的起始坐标，block 自带坐标时须一致。缺少坐标或 response ID 的历史使用记录 UUID 与 block 序号。空文本、签名和隐藏思考不产生可见文本。已中止的 assistant 记录、无效坐标和无法转换的内容导致读取失败。

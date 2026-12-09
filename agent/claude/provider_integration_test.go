@@ -18,6 +18,7 @@ import (
 	agentclaude "github.com/zoumo/agent-sdk-go/agent/claude"
 	"github.com/zoumo/agent-sdk-go/client/claude"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/mocktest"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 var mockClaudeInit = []string{
@@ -231,7 +232,7 @@ func newTestClaudeProviderWithStreamHook(
 			cancelRun()
 		})
 		requestedWorkspace := options.WorkDir
-		options.WorkDir, options.Env = run.Start.Workspace, run.Environment()
+		options.WorkDir, options.Env = run.Start.Workspace, processenv.Complete(run.Environment())
 		actualArgs, err := agentclaude.TestifyNativeArgs(options)
 		if err != nil || !slices.Equal(actualArgs, run.Start.NativeArgs) {
 			_ = run.Abort()

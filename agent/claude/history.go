@@ -8,9 +8,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"runtime"
 	"slices"
-	"strings"
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/agent/internal/historyreader"
@@ -37,7 +35,8 @@ type replaySession struct{ *session }
 
 func (s *replaySession) ReplaySource() agent.HistorySource { return s.stream.ReplaySource() }
 
-// HistorySource is the native evidence in ReplaySession.ReplaySource().Native.
+// HistorySource identifies a saved Claude transcript. On ResumePreflightError,
+// Path is the candidate path if known, not evidence of a verified transcript.
 type HistorySource struct {
 	ID        string `json:"id"`
 	Cwd       string `json:"cwd"`
@@ -55,21 +54,6 @@ type replayAttachment struct {
 	source  agent.HistorySource
 	before  [sha256.Size]byte
 	queries int
-}
-
-// Use the selected storage tree for both the native process and the query.
-// The last process environment value wins, including a per-session override.
-func replayEnvironment(env []string, configDir string) ([]string, error) {
-	for _, entry := range slices.Backward(env) {
-		name, value, _ := strings.Cut(entry, "=")
-		if name == "CLAUDE_CONFIG_DIR" || runtime.GOOS == "windows" && strings.EqualFold(name, "CLAUDE_CONFIG_DIR") {
-			if !filepath.IsAbs(value) || !sameDirectory(value, configDir) {
-				return nil, errors.New("claude: history and process configuration directories differ")
-			}
-			return env, nil
-		}
-	}
-	return append(env, "CLAUDE_CONFIG_DIR="+configDir), nil
 }
 
 func (h *replayAttachment) prepare(ctx context.Context, target *resumeTarget) error {

@@ -17,6 +17,7 @@ import (
 
 	codex "github.com/zoumo/agent-sdk-go/client/codex"
 	"github.com/zoumo/agent-sdk-go/client/codex/types"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 // Synthetic protocol peers exercise the public Session seam without a real agent.
@@ -565,7 +566,7 @@ func testSessionOwnedProcessCleanupWithoutConsumption(t *testing.T, policy codex
 	dir := t.TempDir()
 	tracePath := filepath.Join(dir, "trace.jsonl")
 	pidPath := filepath.Join(dir, "pid")
-	options := codex.StdioOptions{Executable: exe, Args: []string{"-test.run=^TestFakeChild$"}, Env: append(os.Environ(), "CODEX_SDK_HELPER=session-owned-diagnostic", "CODEX_SDK_TRACE="+tracePath, "CODEX_SDK_PID="+pidPath), Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "session-test", Version: "1"}}}
+	options := codex.StdioOptions{Executable: exe, Args: []string{"-test.run=^TestFakeChild$"}, Env: processenv.Complete(append(os.Environ(), "CODEX_SDK_HELPER=session-owned-diagnostic", "CODEX_SDK_TRACE="+tracePath, "CODEX_SDK_PID="+pidPath)), Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "session-test", Version: "1"}}}
 	s, err := codex.Open(context.Background(), codex.SessionOptions{ChildDetailPolicy: policy, Stdio: &options})
 	require.NoError(t, err)
 	// The synthetic turn response is a reader barrier after both opening frames.

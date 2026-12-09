@@ -3,11 +3,13 @@ package antigravity
 
 import (
 	"context"
+	"fmt"
 	"slices"
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/agent/internal/corelease"
 	native "github.com/zoumo/agent-sdk-go/client/antigravity"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 // ClientFactory starts or attaches one fresh native client per session. An
@@ -15,10 +17,11 @@ import (
 // ownership of the client to the adapter on success.
 type ClientFactory func(context.Context, native.ProcessOptions) (*native.Client, error)
 
-// Config holds provider-specific startup settings. Cwd, environment, and
-// permission flags are set by each Open or Resume instead.
+// Config holds provider-specific startup settings for ACP processes.
 type Config struct {
 	Command string
+	// Env configures the child process before the operation's ProcessEnv.
+	Env processenv.Declaration
 	// AuthMethod optionally selects an advertised ACP authentication method.
 	// Credentials are supplied by the native process environment or configuration.
 	AuthMethod       string
@@ -38,6 +41,7 @@ var _ agent.Core = (*Core)(nil)
 
 // New creates a Core. Start freezes capabilities without launching the CLI.
 func New(config Config) *Core {
+	config.Env = config.Env.Clone()
 	if config.ClientFactory == nil {
 		config.ClientFactory = native.Start
 	}
@@ -110,10 +114,9 @@ func (c *Core) open(ctx context.Context, opts agent.OpenOptions, resumeID *strin
 	client, err := c.startClient(ctx, native.ProcessOptions{
 		ConnectionOptions:          native.ConnectionOptions{ElicitationForm: true, Limits: c.config.Limits},
 		Cwd:                        opts.Cwd,
-		Env:                        processEnv(opts.ProcessEnv),
 		Sandbox:                    !skip,
 		DangerouslySkipPermissions: skip,
-	})
+	}, opts.ProcessEnv)
 	if err != nil {
 		return nil, err
 	}
@@ -135,8 +138,13 @@ func (c *Core) open(ctx context.Context, opts agent.OpenOptions, resumeID *strin
 	return session, nil
 }
 
-func (c *Core) startClient(ctx context.Context, opts native.ProcessOptions) (*native.Client, error) {
+func (c *Core) startClient(ctx context.Context, opts native.ProcessOptions, overlay map[string]string) (*native.Client, error) {
 	opts.Command = c.config.Command
+	snapshot, err := c.config.Env.WithOverrides(processEnv(overlay)...).ResolveForDir(opts.Cwd)
+	if err != nil {
+		return nil, operationError("start", false, fmt.Errorf("antigravity: process environment: %w", err))
+	}
+	opts.Env = snapshot.Declaration()
 	opts.GeminiDir = c.config.GeminiDir
 	opts.DisableTelemetry = c.config.DisableTelemetry
 	client, err := c.config.ClientFactory(ctx, opts)

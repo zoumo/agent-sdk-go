@@ -1,0 +1,105 @@
+package pi
+
+import (
+	"errors"
+	"fmt"
+	"net/url"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"strings"
+
+	"github.com/zoumo/agent-sdk-go/processenv"
+)
+
+type environment struct{ processenv.Snapshot }
+
+func (o Options) environment() (environment, error) {
+	snapshot, err := o.Env.ResolveForDir(o.Cwd)
+	if err != nil {
+		return environment{}, fmt.Errorf("pi: process environment: %w", err)
+	}
+	return environment{snapshot}, nil
+}
+
+func (env environment) home() (string, error) {
+	key := "HOME"
+	if runtime.GOOS == "windows" {
+		key = "USERPROFILE"
+	}
+	home, _ := env.LookupEnv(key)
+	if home == "" {
+		return "", fmt.Errorf("pi: effective %s is required to resolve the native home directory", key)
+	}
+	return home, nil
+}
+
+func (env environment) executable(command string) (string, error) {
+	if filepath.IsAbs(command) || filepath.Base(command) != command {
+		return command, nil
+	}
+	path, _ := env.LookupEnv("PATH")
+	for _, dir := range filepath.SplitList(path) {
+		if !filepath.IsAbs(dir) {
+			continue
+		}
+		if executable, err := exec.LookPath(filepath.Join(dir, command)); err == nil {
+			return executable, nil
+		}
+	}
+	return "", &exec.Error{Name: command, Err: exec.ErrNotFound}
+}
+
+var windowsShellPath = regexp.MustCompile(`(?i)^/(?:mnt/|cygdrive/)?([a-z])(?:/(.*))?$`)
+
+func (env environment) resolvePath(cwd, path string) (string, error) {
+	if runtime.GOOS == "windows" && !strings.Contains(path, `\`) {
+		if match := windowsShellPath.FindStringSubmatch(path); match != nil {
+			path = strings.ToUpper(match[1]) + `:\` + filepath.FromSlash(match[2])
+		}
+	}
+	switch {
+	case path == "~", strings.HasPrefix(path, "~/"), runtime.GOOS == "windows" && strings.HasPrefix(path, `~\`):
+		home, err := env.home()
+		if err != nil {
+			return "", err
+		}
+		if path == "~" {
+			path = home
+		} else {
+			path = filepath.Join(home, path[2:])
+		}
+	case strings.HasPrefix(path, "file://"):
+		parsed, err := url.Parse(path)
+		if err != nil || parsed.User != nil || parsed.Port() != "" || parsed.Path == "" ||
+			strings.Contains(strings.ToLower(parsed.EscapedPath()), "%2f") {
+			return "", errors.New("pi: invalid native file URL")
+		}
+		host := parsed.Hostname()
+		path = parsed.Path
+		if runtime.GOOS == "windows" {
+			if strings.Contains(strings.ToLower(parsed.EscapedPath()), "%5c") {
+				return "", errors.New("pi: invalid native file URL")
+			}
+			if host != "" && !strings.EqualFold(host, "localhost") {
+				path = "//" + host + path
+			} else {
+				path = strings.TrimPrefix(path, "/")
+				if !filepath.IsAbs(filepath.FromSlash(path)) {
+					return "", errors.New("pi: invalid native file URL")
+				}
+			}
+		} else if host != "" && !strings.EqualFold(host, "localhost") {
+			return "", errors.New("pi: invalid native file URL")
+		}
+		path = filepath.FromSlash(path)
+	}
+	if strings.ContainsRune(path, 0) {
+		return "", errors.New("pi: invalid native path")
+	}
+	if filepath.IsAbs(path) {
+		return filepath.Clean(path), nil
+	}
+	return filepath.Join(cwd, path), nil
+}

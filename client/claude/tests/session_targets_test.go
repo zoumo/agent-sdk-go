@@ -20,6 +20,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/internal/testsupport"
 	claudetest "github.com/zoumo/agent-sdk-go/internal/testsupport/claude"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/nativepeer"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func TestSessionTargets(t *testing.T) {
@@ -36,7 +37,7 @@ func claudeTargetOptions(t *testing.T, scenario string) (claude.SessionOptions, 
 	dir, e = filepath.EvalSymlinks(dir)
 	require.NoError(t, e)
 	path := filepath.Join(dir, "wire.jsonl")
-	return claude.SessionOptions{CLIPath: exe, WorkDir: dir, Env: []string{"HOME=" + dir, "CLAUDE_CONFIG_DIR=" + filepath.Join(dir, "config"), "SDK_INTEGRATION_PEER=claude", "SDK_INTEGRATION=" + scenario, "SDK_INTEGRATION_TRACE=" + path, "GORACE=atexit_sleep_ms=0"}}, path
+	return claude.SessionOptions{CLIPath: exe, WorkDir: dir, Env: processenv.Complete([]string{"HOME=" + dir, "CLAUDE_CONFIG_DIR=" + filepath.Join(dir, "config"), "SDK_INTEGRATION_PEER=claude", "SDK_INTEGRATION=" + scenario, "SDK_INTEGRATION_TRACE=" + path, "GORACE=atexit_sleep_ms=0"})}, path
 }
 
 func claudeUntil(t *testing.T, s *claude.Session, subtype string) []claude.Received {
@@ -58,7 +59,7 @@ func claudeSessionTarget(t *testing.T, scenario string) {
 	var barrier *net.TCPListener
 	if scenario == "session-slow-consumer" {
 		barrier = faultBarrier(t)
-		o.Env = append(o.Env, "SDK_INTEGRATION_BARRIER="+barrier.Addr().String())
+		o.Env = o.Env.WithOverrides("SDK_INTEGRATION_BARRIER=" + barrier.Addr().String())
 	}
 	if scenario == "session-model-change" || scenario == "session-thinking-change" {
 		budget := 1024
@@ -469,7 +470,7 @@ func claudeSessionTarget(t *testing.T, scenario string) {
 func prepareClaudeRecords(t *testing.T, o claude.SessionOptions) string {
 	t.Helper()
 	config := ""
-	for _, v := range o.Env {
+	for _, v := range o.Env.Entries() {
 		if after, ok := strings.CutPrefix(v, "CLAUDE_CONFIG_DIR="); ok {
 			config = after
 		}

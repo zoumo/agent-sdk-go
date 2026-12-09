@@ -19,6 +19,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentpi "github.com/zoumo/agent-sdk-go/agent/pi"
 	"github.com/zoumo/agent-sdk-go/mcp"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func TestSessionExtensionCleanup(t *testing.T) {
@@ -39,7 +40,7 @@ func TestSessionExtensionCleanup(t *testing.T) {
 			config := agentpi.Config{
 				CLIPath:                exe,
 				Args:                   []string{"-test.run=^TestPiSessionExtensionPeer$", "--"},
-				Env:                    []string{"SDK_PI_PROBE_OUTCOME=" + outcome, "SDK_PI_PROBE_PROCESS=core", "PI_CODING_AGENT_DIR=" + t.TempDir()},
+				Env:                    processenv.Declaration{}.WithOverrides("SDK_PI_PROBE_OUTCOME="+outcome, "SDK_PI_PROBE_PROCESS=core", "PI_CODING_AGENT_DIR="+t.TempDir()),
 				EnableInject:           outcome == "combined",
 				DisableContextSampling: true,
 			}
@@ -126,11 +127,11 @@ func TestPiSessionMCPModernRegistration(t *testing.T) {
 			require.NoError(t, os.Mkdir(sessionDir, 0o700))
 			core := agentpi.New(agentpi.Config{
 				CLIPath: exe, Args: []string{"-test.run=^TestPiSessionExtensionPeer$", "--"},
-				Env: []string{
-					"SDK_PI_PROBE_OUTCOME=mcp-modern-" + mode, "SDK_PI_PROBE_PROCESS=core",
-					"SDK_PI_PROBE_RECEIPT=" + receipt, "PI_CODING_AGENT_DIR=" + t.TempDir(),
-				},
-				SessionDir:             sessionDir,
+				Env: processenv.Declaration{}.WithOverrides(
+					"SDK_PI_PROBE_OUTCOME=mcp-modern-"+mode, "SDK_PI_PROBE_PROCESS=core",
+					"SDK_PI_PROBE_RECEIPT="+receipt, "PI_CODING_AGENT_DIR="+t.TempDir(),
+					"PI_CODING_AGENT_SESSION_DIR="+sessionDir,
+				),
 				DisableContextSampling: true,
 			})
 			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)

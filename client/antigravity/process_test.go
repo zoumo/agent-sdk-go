@@ -12,6 +12,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func TestSubprocessShutdown(t *testing.T) {
@@ -41,7 +43,7 @@ while IFS= read -r line; do :; done
 				Command: cmd, Cwd: dir, Sandbox: true, DangerouslySkipPermissions: true,
 				AddDirs:   []string{filepath.Join(dir, "one"), filepath.Join(dir, "two")},
 				GeminiDir: filepath.Join(dir, "gemini"), DisableTelemetry: true, LogFile: filepath.Join(dir, "log"),
-				Env:             []string{"TEST_ARGS=" + argsFile, "TEST_ENV=" + envFile, "TEST_CLOSED=" + closedFile, "TEST_INHERITED=child"},
+				Env:             processenv.Declaration{}.WithOverrides("TEST_ARGS="+argsFile, "TEST_ENV="+envFile, "TEST_CLOSED="+closedFile, "TEST_INHERITED=child"),
 				ShutdownTimeout: 100 * time.Millisecond,
 			})
 			require.NoError(t, err)
@@ -85,7 +87,26 @@ func TestSubprocessRedactsStartupErrors(t *testing.T) {
 	require.ErrorIs(t, err, ErrProcess)
 	assert.NotContains(t, err.Error(), "sensitive-example")
 
-	_, err = Start(t.Context(), ProcessOptions{Env: []string{"invalid-sensitive-example"}})
+	_, err = Start(t.Context(), ProcessOptions{Env: processenv.Declaration{}.WithOverrides("invalid-sensitive-example")})
 	require.Error(t, err)
 	assert.NotContains(t, err.Error(), "sensitive-example")
+}
+
+func TestSubprocessReplacesEnvironmentWithoutEntries(t *testing.T) {
+	t.Setenv("SDK_AGY_TEST_HOST_ONLY", "present")
+	dir := t.TempDir()
+	command := filepath.Join(dir, "fake-agy")
+	require.NoError(t, os.WriteFile(command, []byte(`#!/bin/sh
+test -z "${SDK_AGY_TEST_HOST_ONLY+x}" || exit 3
+IFS= read -r line || exit 2
+printf '%s\n' '{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1}}'
+while IFS= read -r line; do :; done
+`), 0o700))
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	client, err := Start(ctx, ProcessOptions{Command: command, Cwd: dir, Env: processenv.Complete(nil)})
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, client.Close()) })
+	_, err = client.Initialize(ctx, nil)
+	require.NoError(t, err)
 }

@@ -5,6 +5,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/client/claude"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func adapterError(
@@ -27,6 +28,9 @@ func nativeOperationError(operation string, err error) error {
 	}
 	if agent.CodeOf(err) != "" {
 		return err
+	}
+	if validation, ok := errors.AsType[*processenv.ValidationError](err); ok {
+		return adapterError(agent.ErrorInvalidArgument, agent.ErrorReasonEnvironmentInvalid, validation.Error(), err)
 	}
 	var identity *claude.SessionIdentityError
 	if errors.As(err, &identity) {

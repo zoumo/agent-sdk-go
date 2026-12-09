@@ -22,6 +22,7 @@ import (
 	recording "github.com/zoumo/agent-sdk-go/internal/testsupport/codex/replay"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/mocktest"
 	"github.com/zoumo/agent-sdk-go/mcp"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 type admissionPlan struct {
@@ -126,7 +127,7 @@ func AcceptAdmission(ctx context.Context, mock *mocktest.Session, root, raw stri
 	var waits atomic.Int32
 	core := agentcodex.NewWithStream(agentcodex.Config{Stdio: codex.StdioOptions{
 		Args:       run.Start.NativeArgs,
-		Env:        run.Environment(),
+		Env:        processenv.Complete(run.Environment()),
 		Dir:        run.Start.ProtocolCwd,
 		Initialize: init.Params,
 	}}, codex.StreamTransport{

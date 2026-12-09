@@ -14,6 +14,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent"
 	native "github.com/zoumo/agent-sdk-go/client/antigravity"
 	"github.com/zoumo/agent-sdk-go/mcp"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func validateOptions(opts agent.OpenOptions, resumeID *string) error {
@@ -122,6 +123,9 @@ func mcpValues(values []mcp.NamedValue) []native.NameValue {
 func operationError(op string, sent bool, err error) error {
 	if err == nil || agent.CodeOf(err) != "" {
 		return err
+	}
+	if validation, ok := errors.AsType[*processenv.ValidationError](err); ok {
+		return &agent.Error{Code: agent.ErrorInvalidArgument, Reason: agent.ErrorReasonEnvironmentInvalid, Message: validation.Error(), Cause: err}
 	}
 	code := agent.ErrorUnavailable
 	var rejection *native.RPCError

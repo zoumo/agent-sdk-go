@@ -19,6 +19,7 @@ import (
 	codex "github.com/zoumo/agent-sdk-go/client/codex"
 	"github.com/zoumo/agent-sdk-go/client/codex/types"
 	"github.com/zoumo/agent-sdk-go/mcp"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 const (
@@ -61,13 +62,13 @@ func run(output io.Writer) error {
 	client, err := codex.NewStdio(ctx, codex.StdioOptions{
 		Executable: executable,
 		Args:       []string{"app-server"},
-		Env: []string{
+		Env: processenv.Complete([]string{
 			"HOME=" + dir,
 			"CODEX_HOME=" + codexHome,
 			peerEnvironment + "=1",
 			traceEnvironment + "=" + tracePath,
 			"GORACE=atexit_sleep_ms=0",
-		},
+		}),
 		Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "remote-execution-offline", Version: "1"}},
 	})
 	if err != nil {

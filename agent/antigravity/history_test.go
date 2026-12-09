@@ -24,7 +24,7 @@ func TestReadMainHistory(t *testing.T) {
 	launch := nextLaunch(t, ctx, launches)
 	assert.True(t, launch.options.Sandbox)
 	assert.False(t, launch.options.DangerouslySkipPermissions)
-	assert.Equal(t, []string{"TEST_HISTORY=isolated"}, launch.options.Env)
+	assert.Contains(t, launch.options.Env.Entries(), "TEST_HISTORY=isolated")
 	p := launch.peer
 	init := p.next(t, ctx, "initialize")
 	assert.JSONEq(t, `{"protocolVersion":1}`, string(init.Params))

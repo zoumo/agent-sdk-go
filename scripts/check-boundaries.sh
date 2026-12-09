@@ -5,6 +5,7 @@ test "$(find . -name go.mod -not -path './.git/*' | wc -l | tr -d ' ')" = 1
 test -z "$(find . \( -name go.work -o -name go.work.sum \) -not -path './.git/*' -print)"
 test -z "$(find . -maxdepth 1 -name '*.go' -print)"
 module=github.com/zoumo/agent-sdk-go
+environment_deps="$module/processenv"
 for shared in client/internal/lineage internal/queue internal/testsupport/mocktest; do
   imports=$(go list -deps -f '{{.ImportPath}}' "./$shared")
   while IFS= read -r dependency; do
@@ -27,18 +28,20 @@ for native in codex claude; do
     codex)
       test "$deps" = $'github.com/zoumo/agent-sdk-go/client/internal/strictjson\ngithub.com/zoumo/agent-sdk-go/client/codex/types' ;;
     claude)
-      test "$deps" = $'github.com/zoumo/agent-sdk-go/client/internal/strictjson\ngithub.com/zoumo/agent-sdk-go/mcp\ngithub.com/zoumo/agent-sdk-go/client/claude/types' ;;
+      test "$deps" = "$module/client/internal/strictjson"$'\n'"$environment_deps"$'\n'"$module/mcp"$'\n'"$module/client/claude/types" ;;
   esac
 done
 strictjson_deps=$(GOPROXY=off GOSUMDB=off go list -deps -f '{{if not .Standard}}{{.ImportPath}}{{end}}' ./client/internal/strictjson | sed '/^$/d')
 test "$strictjson_deps" = "$module/client/internal/strictjson"
-# The shared MCP value and validation package uses only the standard library.
+# Process environment and MCP validation only add the SDK value resolver.
+processenv_deps=$(GOPROXY=off GOSUMDB=off go list -deps -f '{{if not .Standard}}{{.ImportPath}}{{end}}' ./processenv | sed '/^$/d')
+test "$processenv_deps" = "$environment_deps"
 mcp_deps=$(GOPROXY=off GOSUMDB=off go list -deps -f '{{if not .Standard}}{{.ImportPath}}{{end}}' ./mcp | sed '/^$/d')
-test "$mcp_deps" = "github.com/zoumo/agent-sdk-go/mcp"
+test "$mcp_deps" = "$environment_deps"$'\n'"$module/mcp"
 # The optional unified contract is above both native SDKs and must not acquire
 # either native package, MASS, or a third-party production dependency.
 agent_deps=$(GOPROXY=off GOSUMDB=off go list -deps -f '{{if not .Standard}}{{.ImportPath}}{{end}}' ./agent | sed '/^$/d')
-test "$agent_deps" = $'github.com/zoumo/agent-sdk-go/internal/tracecontext\ngithub.com/zoumo/agent-sdk-go/mcp\ngithub.com/zoumo/agent-sdk-go/agent'
+test "$agent_deps" = "$module/internal/tracecontext"$'\n'"$environment_deps"$'\n'"$module/mcp"$'\n'"$module/agent"
 # Core admission and leases may use only the public agent contract in
 # addition to the standard library. It cannot reach either native SDK or types.
 corelease_deps=$(GOPROXY=off GOSUMDB=off go list -deps -f '{{if not .Standard}}{{.ImportPath}}{{end}}' ./agent/internal/corelease | sed '/^$/d')
@@ -46,6 +49,7 @@ while IFS= read -r dependency; do
   case "$dependency" in
     github.com/zoumo/agent-sdk-go/internal/tracecontext|\
     github.com/zoumo/agent-sdk-go/agent|\
+    github.com/zoumo/agent-sdk-go/processenv|\
     github.com/zoumo/agent-sdk-go/mcp|\
     github.com/zoumo/agent-sdk-go/agent/internal/corelease) ;;
     *)
@@ -60,6 +64,7 @@ while IFS= read -r dependency; do
   case "$dependency" in
     github.com/zoumo/agent-sdk-go/internal/tracecontext|\
     github.com/zoumo/agent-sdk-go/agent|\
+    github.com/zoumo/agent-sdk-go/processenv|\
     github.com/zoumo/agent-sdk-go/mcp|\
     github.com/zoumo/agent-sdk-go/agent/internal/eventstream|\
     github.com/zoumo/agent-sdk-go/internal/queue|\
@@ -93,6 +98,7 @@ while IFS= read -r dependency; do
   case "$dependency" in
     github.com/zoumo/agent-sdk-go/internal/tracecontext|\
     github.com/zoumo/agent-sdk-go/agent|\
+    github.com/zoumo/agent-sdk-go/processenv|\
     github.com/zoumo/agent-sdk-go/mcp|\
     github.com/zoumo/agent-sdk-go/agent/internal/submissiontrace) ;;
     *)
@@ -108,6 +114,7 @@ while IFS= read -r dependency; do
   case "$dependency" in
     github.com/zoumo/agent-sdk-go/internal/tracecontext|\
     github.com/zoumo/agent-sdk-go/agent|\
+    github.com/zoumo/agent-sdk-go/processenv|\
     github.com/zoumo/agent-sdk-go/mcp|\
     github.com/zoumo/agent-sdk-go/agent/internal/interactionledger|\
     github.com/zoumo/agent-sdk-go/internal/uuidv4|github.com/google/uuid) ;;
@@ -127,6 +134,7 @@ for adapter in codex claude pi antigravity; do
       *.*)
         case "$dependency" in
           github.com/zoumo/agent-sdk-go/agent|\
+          github.com/zoumo/agent-sdk-go/processenv|\
           github.com/zoumo/agent-sdk-go/mcp|\
           github.com/zoumo/agent-sdk-go/agent/"$adapter"|\
           github.com/zoumo/agent-sdk-go/agent/internal/corelease|\
@@ -143,7 +151,8 @@ for adapter in codex claude pi antigravity; do
           github.com/zoumo/agent-sdk-go/agent/internal/eventenvelope|\
           github.com/zoumo/agent-sdk-go/internal/uuidv4|\
           go.opentelemetry.io/otel/trace|go.opentelemetry.io/otel/metric) ;;
-          github.com/zoumo/agent-sdk-go/internal/claudecontrol)
+          github.com/zoumo/agent-sdk-go/internal/claudecontrol|\
+          github.com/zoumo/agent-sdk-go/internal/claudestorage)
             test "$adapter" = claude ;;
           *)
             echo "unexpected agent/$adapter dependency: $dependency" >&2
@@ -176,6 +185,7 @@ while IFS= read -r dependency; do
   case "$dependency" in
     github.com/zoumo/agent-sdk-go/internal/tracecontext|\
     github.com/zoumo/agent-sdk-go/agent|\
+    github.com/zoumo/agent-sdk-go/processenv|\
     github.com/zoumo/agent-sdk-go/mcp|\
     github.com/zoumo/agent-sdk-go/agent/internal/eventenvelope|\
     github.com/zoumo/agent-sdk-go/internal/uuidv4|github.com/google/uuid) ;;

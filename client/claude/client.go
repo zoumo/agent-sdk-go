@@ -25,13 +25,14 @@ import (
 	"github.com/zoumo/agent-sdk-go/client/claude/types"
 	"github.com/zoumo/agent-sdk-go/internal/queue"
 	"github.com/zoumo/agent-sdk-go/mcp"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 // Limits is the callback-free resource configuration shared with types.
 type Limits = types.Limits
 
-// Options configures a locally installed CLI. Env, when non-nil, replaces the
-// child's entire environment; nil inherits os.Environ. WorkDir, Model, Effort,
+// Options configures a locally installed CLI. Env inherits by default.
+// Use processenv.Complete for an isolated environment. WorkDir, Model, Effort,
 // Tools, DisallowedTools, SessionID and ResumeID are passed without a shell.
 // ClaimSession resolves WorkDir to an absolute path. Existing CLI settings apply.
 //
@@ -105,12 +106,33 @@ type Options struct {
 	ChildDetailPolicy ChildDetailPolicy
 	// Subagents bounds automatic relationship observation and verified history.
 	Subagents         SubagentOptions
-	Env               []string
+	Env               processenv.Declaration
 	InitializeTimeout time.Duration
 	ShutdownTimeout   time.Duration
 	Limits            Limits
 
 	sessionStartProbeCallbackID string
+}
+
+func (o *Options) resolveEnvironment() error {
+	snapshot, err := o.Env.ResolveForDir(o.WorkDir)
+	if err != nil {
+		return fmt.Errorf("%w: process environment: %w", ErrInvalidInput, err)
+	}
+	o.Env = snapshot.Declaration()
+	return nil
+}
+
+func (o Options) launchEnvironment() ([]string, error) {
+	snapshot, err := o.Env.ResolveForDir(o.WorkDir)
+	if err != nil {
+		return nil, fmt.Errorf("%w: process environment: %w", ErrInvalidInput, err)
+	}
+	env, err := snapshot.LaunchEntries()
+	if err != nil {
+		return nil, fmt.Errorf("%w: process environment: %w", ErrInvalidInput, err)
+	}
+	return env, nil
 }
 
 func (o *Options) defaults() error {
@@ -306,11 +328,18 @@ func openInteraction(ctx context.Context, options Options, session *Session) (*i
 	if err != nil {
 		return nil, &Error{Op: "arguments", Err: err}
 	}
-	if _, err := CheckCLIVersion(ctx, options); err != nil {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	env, err := options.launchEnvironment()
+	if err != nil {
+		return nil, err
+	}
+	if _, err := checkCLIVersion(ctx, options, env); err != nil {
 		return nil, err
 	}
 	cmd := exec.CommandContext(context.WithoutCancel(ctx), options.CLIPath, args...)
-	cmd.Dir, cmd.Env = options.WorkDir, options.Env
+	cmd.Dir, cmd.Env = options.WorkDir, env
 	prepareProcess(cmd)
 	// Own all pipe ends ourselves: exec.Cmd.Wait must not close stdout before the
 	// reader has consumed the final bytes.

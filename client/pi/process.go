@@ -12,6 +12,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 // Options configure a native Pi process. Args precede the RPC arguments (for
@@ -21,7 +23,7 @@ type Options struct {
 	Command                string
 	Args                   []string
 	Cwd                    string
-	Env                    []string // KEY=value entries overlay the process environment
+	Env                    processenv.Declaration
 	SessionDir             string
 	SessionFile            string // an existing file, used with ResumeID
 	ResumeID               string
@@ -109,7 +111,26 @@ func Open(ctx context.Context, options Options) (*Session, error) {
 		return nil, err
 	}
 	options.Cwd = cwd
-	args, err := options.arguments()
+	env, err := options.environment()
+	if err != nil {
+		return nil, err
+	}
+	launchEnv, err := env.LaunchEntries()
+	if err != nil {
+		return nil, fmt.Errorf("pi: process environment: %w", err)
+	}
+	if _, err := env.home(); err != nil {
+		return nil, err
+	}
+	args, err := options.arguments(env)
+	if err != nil {
+		return nil, err
+	}
+	command := options.Command
+	if command == "" {
+		command = "pi"
+	}
+	command, err = env.executable(command)
 	if err != nil {
 		return nil, err
 	}
@@ -131,14 +152,10 @@ func Open(ctx context.Context, options Options) (*Session, error) {
 		}
 		args = append(args, "--append-system-prompt", f.Name())
 	}
-	command := options.Command
-	if command == "" {
-		command = "pi"
-	}
 	// The caller's context bounds the handshake. Session.Close owns process shutdown.
 	cmd := exec.CommandContext(context.WithoutCancel(ctx), command, args...)
 	cmd.Dir = cwd
-	cmd.Env = append(cmd.Environ(), options.Env...)
+	cmd.Env = launchEnv
 	cmd.Stderr = options.Stderr
 	// The session owns the read end so Wait can reap Pi without cutting off
 	// buffered records. Descendants may still hold the write end after Pi exits.
@@ -188,14 +205,8 @@ func Open(ctx context.Context, options Options) (*Session, error) {
 	return attach(ctx, input, output, options.ResumeID, proc)
 }
 
-func (o Options) arguments() ([]string, error) {
+func (o Options) arguments(env environment) ([]string, error) {
 	args := append(slices.Clone(o.Args), "--mode", "rpc")
-	for _, v := range o.Env {
-		name, _, ok := strings.Cut(v, "=")
-		if !ok || name == "" || strings.ContainsRune(v, 0) {
-			return nil, errors.New("pi: invalid environment entry")
-		}
-	}
 	for _, arg := range o.ExtraArgs {
 		switch arg {
 		case "--offline", "--no-mcp", "--no-skills", "--no-context-files", "--no-themes", "--no-prompt-templates", "--no-approve", "--no-builtin-tools":
@@ -222,7 +233,7 @@ func (o Options) arguments() ([]string, error) {
 		args = append(args, "--no-tools")
 	}
 	if o.ResumeID != "" {
-		file, err := o.resumeFile()
+		file, err := o.resumeFile(env)
 		if err != nil {
 			return nil, err
 		}

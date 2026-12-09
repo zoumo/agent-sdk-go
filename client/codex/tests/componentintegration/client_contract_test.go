@@ -24,6 +24,7 @@ import (
 
 	codex "github.com/zoumo/agent-sdk-go/client/codex"
 	"github.com/zoumo/agent-sdk-go/client/codex/types"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 const (
@@ -248,7 +249,7 @@ func openFakeWithInitialize(t *testing.T, mode string, limits codex.Limits, init
 	env = append(env, "CODEX_SDK_HELPER="+mode, "CODEX_SDK_TRACE="+f.trace, "CODEX_SDK_PID="+f.pid)
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	f.c, err = codex.NewStdio(ctx, codex.StdioOptions{Executable: exe, Args: []string{"-test.run=^TestFakeChild$"}, Env: env, Initialize: init, Limits: limits})
+	f.c, err = codex.NewStdio(ctx, codex.StdioOptions{Executable: exe, Args: []string{"-test.run=^TestFakeChild$"}, Env: processenv.Complete(env), Initialize: init, Limits: limits})
 	return f, err
 }
 
@@ -662,7 +663,7 @@ func TestExplicitCommandEnvironmentAndDirectory(t *testing.T) {
 	tracePath := filepath.Join(dir, "trace")
 	pidPath := filepath.Join(dir, "pid")
 	args := []string{"-test.run=^TestFakeChild$", "--", "spaces and ; $(not-a-shell)"}
-	c, err := codex.NewStdio(context.Background(), codex.StdioOptions{Executable: exe, Args: args, Dir: dir, Env: []string{"CODEX_SDK_HELPER=normal", "CODEX_SDK_TRACE=" + tracePath, "CODEX_SDK_PID=" + pidPath, "CODEX_SDK_LITERAL=literal-$HOME"}, Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "explicit", Version: "1"}}})
+	c, err := codex.NewStdio(context.Background(), codex.StdioOptions{Executable: exe, Args: args, Dir: dir, Env: processenv.Complete([]string{"CODEX_SDK_HELPER=normal", "CODEX_SDK_TRACE=" + tracePath, "CODEX_SDK_PID=" + pidPath, "CODEX_SDK_LITERAL=literal-$HOME"}), Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "explicit", Version: "1"}}})
 	require.NoError(t, err)
 	defer c.Close()
 	raw, err := os.ReadFile(tracePath + ".process")

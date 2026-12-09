@@ -16,6 +16,7 @@ import (
 	_ "embed"
 
 	claude "github.com/zoumo/agent-sdk-go/client/claude"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 const peerEnvironment = "CLAUDE_GO_OFFLINE_TREE_PEER"
@@ -60,7 +61,7 @@ func runWithPolicy(output io.Writer, policy claude.ChildDetailPolicy) error {
 		ChildDetailPolicy: policy,
 		WorkDir:           dir,
 		// Replacement environment: no account configuration is inherited.
-		Env: []string{"HOME=" + dir, peerEnvironment + "=1", "GORACE=atexit_sleep_ms=0"},
+		Env: processenv.Complete([]string{"HOME=" + dir, peerEnvironment + "=1", "GORACE=atexit_sleep_ms=0"}),
 	})
 	if err != nil {
 		return err

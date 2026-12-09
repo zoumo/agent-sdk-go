@@ -15,6 +15,7 @@ import (
 	agentcodex "github.com/zoumo/agent-sdk-go/agent/codex"
 	"github.com/zoumo/agent-sdk-go/client/codex"
 	codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 const modernMCPLaunchArgsEnv = "AGENT_CODEX_MODERN_MCP_LAUNCH_ARGS"
@@ -129,7 +130,7 @@ func newModernMCPLaunchProvider(t *testing.T, argsFile, mode string, extra []str
 	return agentcodex.New(agentcodex.Config{Stdio: codex.StdioOptions{
 		Executable: executable,
 		Args:       args,
-		Env:        environment,
+		Env:        processenv.Complete(environment),
 		Initialize: codextypes.InitializeParams{
 			ClientInfo: codextypes.ClientInfo{Name: "agent-codex-modern-mcp", Version: "1"},
 		},

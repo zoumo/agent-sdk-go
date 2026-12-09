@@ -26,7 +26,7 @@ func (p *Core) ReadMainHistory(ctx context.Context, opts agent.MainHistoryOption
 		}}).Validate(); err != nil {
 			return err
 		}
-		native := pi.Options{Cwd: opts.Cwd, SessionDir: p.config.SessionDir, Env: p.processEnvironment(opts.ProcessEnv)}
+		native := pi.Options{Cwd: opts.Cwd, Env: p.processEnvironment(opts.ProcessEnv)}
 		scope, err := native.HistoryScope()
 		if err != nil {
 			return operationError("read_history", err)

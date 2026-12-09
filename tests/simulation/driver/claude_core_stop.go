@@ -13,6 +13,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentclaude "github.com/zoumo/agent-sdk-go/agent/claude"
 	"github.com/zoumo/agent-sdk-go/client/claude"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 const (
@@ -32,7 +33,7 @@ func verifyClaudeCoreStop(ctx context.Context, root string, observations io.Writ
 		return err
 	}
 	var core agent.Core = agentclaude.New(agentclaude.Config{
-		CLIPath: executable, ConfigDir: root, Env: []string{claudeCorePeerLog + "=" + log},
+		CLIPath: executable, Env: processenv.Complete([]string{claudeCorePeerLog + "=" + log, "CLAUDE_CONFIG_DIR=" + root}),
 		DisableContextSampling: true,
 	})
 	if _, err := core.Start(ctx); err != nil {

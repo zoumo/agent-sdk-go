@@ -21,7 +21,6 @@ const (
 	ErrorReasonPermissionModeUnconfirmed        = "permission_mode_unconfirmed"
 	ErrorReasonResumeCallbackDuplicate          = "resume_callback_duplicate"
 	ErrorReasonResumeCallbackIdentityMismatch   = "resume_callback_identity_mismatch"
-	ErrorReasonResumeConfigDirNotAbsolute       = "resume_config_dir_not_absolute"
 	ErrorReasonResumeConfigDirRequired          = "resume_config_dir_required"
 	ErrorReasonResumeIdentityConflict           = "resume_identity_conflict"
 	ErrorReasonResumeIdentityMismatch           = "resume_identity_mismatch"

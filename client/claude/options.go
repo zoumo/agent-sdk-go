@@ -8,7 +8,7 @@ import "github.com/zoumo/agent-sdk-go/client/claude/types"
 // SessionID and ResumeID are mutually exclusive.
 // Set runtime-only Subagents, ChildDetailPolicy, HandleSDKMCP, SessionStartProbe,
 // and MCPFiles on the returned value when needed.
-// Env and MCP server slices/maps are shared, as when copying Options; this
+// Environment declarations and MCP server slices/maps are shared, as when copying Options; this
 // function does not validate them.
 func OptionsFromTypes(config types.Options) Options {
 	return Options{
@@ -42,7 +42,7 @@ func OptionsFromTypes(config types.Options) Options {
 // Types returns the process configuration. ChildDetailPolicy, Subagents,
 // HandleSDKMCP, SessionStartProbe, and MCPFiles stay with runtime Options and are not
 // round-tripped.
-// Env and MCP server slices/maps retain their backing storage.
+// Environment declarations and MCP server slices/maps retain their backing storage.
 func (o Options) Types() types.Options {
 	return types.Options{
 		CLIPath:                         o.CLIPath,

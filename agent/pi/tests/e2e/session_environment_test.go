@@ -24,6 +24,7 @@ import (
 	agentpi "github.com/zoumo/agent-sdk-go/agent/pi"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/historytest"
 	pie2e "github.com/zoumo/agent-sdk-go/internal/testsupport/pi/e2e"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 const controlledModel = "auto/deepseek-v4.1-flash-1017"
@@ -56,8 +57,8 @@ printf '%s' "$$" > "$SDK_PI_PROBE_PIDFILE"
 exec "$cli" --offline --no-skills --no-context-files --no-prompt-templates "$@"
 `), 0o700))
 	core := agentpi.New(agentpi.Config{
-		CLIPath: launcher, Args: []string{cli}, Provider: "magpie", SessionDir: sessionDir,
-		Env: []string{"HOME=" + home, "PI_CODING_AGENT_DIR=" + agentDir, "SDK_PI_PROBE_PROCESS=core"},
+		CLIPath: launcher, Args: []string{cli}, Provider: "magpie",
+		Env: processenv.Declaration{}.WithOverrides("HOME="+home, "PI_CODING_AGENT_DIR="+agentDir, "PI_CODING_AGENT_SESSION_DIR="+sessionDir, "SDK_PI_PROBE_PROCESS=core"),
 	})
 	_, err := core.Start(ctx)
 	require.NoError(t, err)

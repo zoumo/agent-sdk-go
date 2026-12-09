@@ -19,7 +19,7 @@ func TestPlannedCaseApprovalKinds(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "wire.jsonl")
-			session := openSessionFixture(t, func(o *SessionOptions) { o.Env = append(o.Env, "CLAUDE_GO_TRANSCRIPT="+path) })
+			session := openSessionFixture(t, func(o *SessionOptions) { o.Env = o.Env.WithOverrides("CLAUDE_GO_TRANSCRIPT=" + path) })
 			request := sessionPermission(t, session, tc.name, tc.tool, `{"synthetic":true}`)
 			if tc.allow {
 				require.NoError(t, request.Approve(context.Background(), ApprovalOptions{}))
@@ -43,7 +43,7 @@ func TestPlannedCaseApprovalKinds(t *testing.T) {
 
 func TestGapConfigurationBetweenCompletedExecutions(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "wire.jsonl")
-	s := openSessionFixture(t, func(o *SessionOptions) { o.Env = append(o.Env, "CLAUDE_GO_TRANSCRIPT="+path) })
+	s := openSessionFixture(t, func(o *SessionOptions) { o.Env = o.Env.WithOverrides("CLAUDE_GO_TRANSCRIPT=" + path) })
 	submitFrame(t, s, `{"type":"system","subtype":"init","session_id":"s","claude_code_version":"2.1.293"}`)
 	sessionNative(t, s)
 	for i := range 2 {
@@ -113,7 +113,7 @@ func TestGapNativeEffortCreation(t *testing.T) {
 			o := SessionOptions(fixtureOptions(t, "input_config"))
 			o.Effort = value
 			capture := filepath.Join(t.TempDir(), "capture.json")
-			o.Env = append(o.Env, "CLAUDE_GO_CAPTURE="+capture, "CLAUDE_GO_TRANSCRIPT="+filepath.Join(t.TempDir(), "wire.jsonl"))
+			o.Env = o.Env.WithOverrides("CLAUDE_GO_CAPTURE="+capture, "CLAUDE_GO_TRANSCRIPT="+filepath.Join(t.TempDir(), "wire.jsonl"))
 			require.Equal(t, value, OptionsFromTypes(Options(o).Types()).Effort)
 			s, err := Open(context.Background(), o)
 			require.NoError(t, err)

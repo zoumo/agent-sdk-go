@@ -19,6 +19,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/client/pi"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 // A synthetic process peer for exact argv, native identity and orderly EOF.
@@ -49,6 +50,12 @@ func TestPiProcessPeer(t *testing.T) {
 	mode := slices.Index(args, "--mode")
 	if mode < 0 || mode+1 >= len(args) || args[mode+1] != "rpc" {
 		os.Exit(4)
+	}
+	if want := os.Getenv("PI_TEST_SESSION_DIR"); want != "" {
+		index := slices.Index(args, "--session-dir")
+		if index < 0 || index+1 >= len(args) || args[index+1] != want {
+			os.Exit(14)
+		}
 	}
 	if extensions := os.Getenv("PI_TEST_EXTENSIONS"); extensions != "" {
 		want := []string{"-e", "builtin:mcp"}
@@ -169,7 +176,7 @@ func TestCloseWithBlockedStderr(t *testing.T) {
 
 			session, err := pi.Open(ctx, pi.Options{
 				Command: exe, Args: []string{"-test.run=^TestPiProcessPeer$", "--"},
-				Env: env, Stderr: writer,
+				Env: processenv.Declaration{}.WithOverrides(env...), Stderr: writer,
 			})
 			require.NoError(t, err)
 			t.Cleanup(func() { _ = session.CloseAndDiscard() })
@@ -214,7 +221,7 @@ func TestCloseDrainsStderr(t *testing.T) {
 	session, err := pi.Open(ctx, pi.Options{
 		Command: exe,
 		Args:    []string{"-test.run=^TestPiProcessPeer$", "--"},
-		Env:     []string{"PI_TEST_PROCESS_PEER=1", "PI_TEST_STDERR=startup diagnostic", "PI_TEST_FINAL_STDERR=final diagnostic", "GORACE=atexit_sleep_ms=0"},
+		Env:     processenv.Declaration{}.WithOverrides("PI_TEST_PROCESS_PEER=1", "PI_TEST_STDERR=startup diagnostic", "PI_TEST_FINAL_STDERR=final diagnostic", "GORACE=atexit_sleep_ms=0"),
 		Stderr:  &stderr,
 	})
 	require.NoError(t, err)
@@ -233,7 +240,7 @@ func TestOpenFinishesWhenDescendantHoldsStdout(t *testing.T) {
 	s, err := pi.Open(ctx, pi.Options{
 		Command: exe,
 		Args:    []string{"-test.run=^TestPiProcessPeer$", "--"},
-		Env:     []string{"PI_TEST_PROCESS_PEER=1", "PI_TEST_STDOUT_HOLD=" + hold, "GORACE=atexit_sleep_ms=0"},
+		Env:     processenv.Declaration{}.WithOverrides("PI_TEST_PROCESS_PEER=1", "PI_TEST_STDOUT_HOLD="+hold, "GORACE=atexit_sleep_ms=0"),
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() {
@@ -274,11 +281,53 @@ func TestNativeExtensionOptions(t *testing.T) {
 			defer cancel()
 			session, err := pi.Open(ctx, pi.Options{
 				Command: exe, Args: []string{"-test.run=^TestPiProcessPeer$", "--"}, Cwd: t.TempDir(),
-				Env:          []string{"PI_TEST_PROCESS_PEER=1", "PI_TEST_EXTENSIONS=" + tc.name},
+				Env:          processenv.Declaration{}.WithOverrides("PI_TEST_PROCESS_PEER=1", "PI_TEST_EXTENSIONS="+tc.name),
 				NoExtensions: tc.noExtensions, ExtensionPaths: []string{"builtin:mcp"},
 			})
 			require.NoError(t, err)
 			require.NoError(t, session.CloseAndDiscard())
+		})
+	}
+}
+
+func TestExecutableUsesEffectivePathBeforeAndAfterResolvingEnvironment(t *testing.T) {
+	exe, err := os.Executable()
+	require.NoError(t, err)
+	t.Setenv("PATH", filepath.Dir(exe))
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	work := t.TempDir()
+	home := t.TempDir()
+	for _, tc := range []struct {
+		name string
+		path string
+	}{
+		{name: "cleared"},
+		{name: "absolute directory", path: filepath.Dir(exe)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			declaration := processenv.Declaration{}.WithOverrides(
+				"HOME="+home, "USERPROFILE="+home, "PI_TEST_PROCESS_PEER=1",
+				"GORACE=atexit_sleep_ms=0", "PATH="+tc.path,
+			)
+			snapshot, err := declaration.ResolveForDir(work)
+			require.NoError(t, err)
+			for _, env := range []processenv.Declaration{declaration, snapshot.Declaration()} {
+				session, err := pi.Open(ctx, pi.Options{
+					Cwd: work, Command: filepath.Base(exe), Args: []string{"-test.run=^TestPiProcessPeer$", "--"},
+					Env: env,
+				})
+				if tc.path == "" {
+					if session != nil {
+						_ = session.CloseAndDiscard()
+					}
+					require.ErrorIs(t, err, exec.ErrNotFound)
+					continue
+				}
+				require.NoError(t, err)
+				assert.Equal(t, "fresh", session.ID())
+				require.NoError(t, session.CloseAndDiscard())
+			}
 		})
 	}
 }
@@ -290,7 +339,10 @@ func TestOpenAndExactResume(t *testing.T) {
 	marker := filepath.Join(work, "peer-exit")
 	exe, err := os.Executable()
 	require.NoError(t, err)
-	base := pi.Options{Cwd: work, SessionDir: work, Command: exe, Args: []string{"-test.run=^TestPiProcessPeer$", "--"}, Env: []string{"PI_TEST_PROCESS_PEER=1", "PI_TEST_PROMPT=existing.txt", "PI_TEST_EOF_MARKER=" + marker, "GORACE=atexit_sleep_ms=0"}, AdditionalSystemPrompt: "existing.txt"}
+	base := pi.Options{Cwd: work, SessionDir: work, Command: exe, Args: []string{"-test.run=^TestPiProcessPeer$", "--"}, Env: processenv.Declaration{}.WithOverrides(
+		"PI_TEST_PROCESS_PEER=1", "PI_TEST_PROMPT=existing.txt", "PI_TEST_EOF_MARKER="+marker, "GORACE=atexit_sleep_ms=0",
+		"PI_TEST_SESSION_DIR="+work, "PI_CODING_AGENT_SESSION_DIR="+t.TempDir(),
+	), AdditionalSystemPrompt: "existing.txt"}
 	require.NoError(t, os.WriteFile(filepath.Join(work, "existing.txt"), []byte("different file contents"), 0o600))
 	openCtx, cancelOpen := context.WithCancel(ctx)
 	defer cancelOpen()

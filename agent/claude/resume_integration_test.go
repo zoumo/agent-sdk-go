@@ -6,6 +6,8 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -15,31 +17,160 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentclaude "github.com/zoumo/agent-sdk-go/agent/claude"
 	claudetypes "github.com/zoumo/agent-sdk-go/client/claude/types"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/historytest"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
-func TestProviderResumeRequiresExplicitConfigDir(t *testing.T) {
-	peer := newClaudeResumePeer(t, claudeResumePeerScenario{})
-	for _, configDir := range []string{"", "relative/config"} {
-		t.Run(configDir, func(t *testing.T) {
-			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-			defer cancel()
-			provider := newResumeProvider(
-				t,
-				peer.CLIPath,
-				peer.Env,
-				configDir,
-				time.Second,
-			)
-
-			_, err := provider.Resume(ctx, agent.ResumeOptions{
-				SessionID:   claudeResumePeerSessionID,
-				OpenOptions: agent.OpenOptions{Cwd: t.TempDir()},
-			})
-			require.Error(t, err)
-			assert.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
-			require.NoFileExists(t, peer.SessionMark)
+func TestProviderResumeUsesOneStorageDirectory(t *testing.T) {
+	parentHome := t.TempDir()
+	ambient := filepath.Join(parentHome, "ambient")
+	t.Setenv("HOME", parentHome)
+	t.Setenv("CLAUDE_CONFIG_DIR", ambient)
+	for _, mode := range []string{"resume", "replay"} {
+		t.Run(mode, func(t *testing.T) {
+			for _, selection := range []string{
+				"child home", "empty override", "base environment", "session overlay", "relative environment",
+				"missing projects", "missing project", "missing transcript", "missing config", "unknown home",
+			} {
+				t.Run(selection, func(t *testing.T) {
+					testResumeStorageDirectory(t, mode, selection, ambient)
+				})
+			}
 		})
 	}
+}
+
+func testResumeStorageDirectory(t *testing.T, mode, selection, ambient string) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	cwd, childHome, custom := t.TempDir(), t.TempDir(), newResumeConfigDir(t)
+	cwd, err := filepath.EvalSymlinks(cwd)
+	require.NoError(t, err)
+	defaultConfig := filepath.Join(childHome, ".claude")
+	envPath := filepath.Join(t.TempDir(), "launch-env.json")
+	peer := newClaudeResumePeer(t, claudeResumePeerScenario{
+		CWD: cwd, SessionEnvPath: envPath, EnvironmentKeys: []string{"HOME", "CLAUDE_CONFIG_DIR"},
+	})
+	base := slices.DeleteFunc(peer.Env, func(entry string) bool {
+		return strings.HasPrefix(entry, "CLAUDE_CONFIG_DIR=") || strings.HasPrefix(entry, "HOME=")
+	})
+	overlay := map[string]string{"HOME": childHome}
+	selected, reason := defaultConfig, ""
+	wantEnv := map[string]string{"HOME": childHome}
+	project := resumeProjectKey(t, cwd)
+	switch selection {
+	case "empty override":
+		base = append(base, "CLAUDE_CONFIG_DIR="+ambient)
+		overlay["CLAUDE_CONFIG_DIR"] = ""
+		wantEnv["CLAUDE_CONFIG_DIR"] = ""
+	case "base environment":
+		base = append(base, "CLAUDE_CONFIG_DIR="+custom)
+		selected = custom
+		wantEnv["CLAUDE_CONFIG_DIR"] = custom
+	case "session overlay":
+		base = append(base, "CLAUDE_CONFIG_DIR="+ambient)
+		overlay["CLAUDE_CONFIG_DIR"] = custom
+		selected = custom
+		wantEnv["CLAUDE_CONFIG_DIR"] = custom
+	case "relative environment":
+		overlay["CLAUDE_CONFIG_DIR"] = "native-config"
+		selected = filepath.Join(cwd, "native-config")
+		wantEnv["CLAUDE_CONFIG_DIR"] = "native-config"
+	case "missing projects":
+		require.NoError(t, os.Mkdir(defaultConfig, 0o700))
+		reason = agentclaude.ErrorReasonResumePreflightMissing
+	case "missing project", "missing transcript":
+		selected = custom
+		overlay["CLAUDE_CONFIG_DIR"] = custom
+		reason = agentclaude.ErrorReasonResumePreflightMissing
+		if selection == "missing transcript" {
+			require.NoError(t, os.Mkdir(filepath.Join(custom, "projects", project), 0o700))
+		}
+	case "missing config":
+		selected = filepath.Join(custom, "absent")
+		overlay["CLAUDE_CONFIG_DIR"] = selected
+		reason = agentclaude.ErrorReasonResumePreflightQueryFailed
+	case "unknown home":
+		delete(overlay, "HOME")
+		reason = agentclaude.ErrorReasonResumeConfigDirRequired
+	}
+	writeSource := func(configDir, text string) string {
+		source := strings.NewReplacer(
+			"SID", claudeResumePeerSessionID, `"CWD"`, resumeFrame(t, cwd), `"saved"`, resumeFrame(t, text),
+		).Replace(retainedRoot)
+		return writeResumeSource(t, configDir, project, claudeResumePeerSessionID, source+"\n")
+	}
+	writeSource(ambient, "ambient history")
+	if reason == "" && selected != defaultConfig {
+		writeSource(defaultConfig, "distracting history")
+	}
+	var transcript string
+	if reason == "" {
+		transcript = writeSource(selected, "selected history")
+	}
+	provider := newResumeProvider(t, peer.CLIPath, base, "", 3*time.Second)
+	options := agent.ResumeOptions{
+		SessionID: claudeResumePeerSessionID, OpenOptions: agent.OpenOptions{Cwd: cwd, ProcessEnv: overlay},
+	}
+	var session agent.Session
+	var replay agent.ReplaySession
+	if mode == "replay" {
+		replay, err = provider.ResumeWithReplay(ctx, options)
+		session = replay
+	} else {
+		session, err = provider.Resume(ctx, options)
+	}
+	if session != nil {
+		closeSessionOnCleanup(t, session)
+	}
+	if reason != "" {
+		require.Error(t, err)
+		var native *agent.Error
+		require.ErrorAs(t, err, &native)
+		assert.Equal(t, agent.ErrorFailedPrecondition, native.Code)
+		assert.Equal(t, reason, native.Reason)
+		var preflight *agentclaude.ResumePreflightError
+		switch reason {
+		case agentclaude.ErrorReasonResumeConfigDirRequired:
+			assert.NotErrorAs(t, err, &preflight)
+		case agentclaude.ErrorReasonResumePreflightMissing:
+			require.ErrorAs(t, err, &preflight)
+			assert.ErrorIs(t, err, os.ErrNotExist)
+			assert.Equal(t, agentclaude.HistorySource{
+				ID: options.SessionID, Cwd: cwd, ConfigDir: selected,
+				Path: filepath.Join(selected, "projects", project, options.SessionID+".jsonl"),
+			}, preflight.Source)
+		default:
+			require.ErrorAs(t, err, &preflight)
+			assert.Equal(t, agentclaude.HistorySource{ID: options.SessionID, Cwd: cwd, ConfigDir: selected}, preflight.Source)
+		}
+		assert.Nil(t, session)
+		assert.NoFileExists(t, peer.SessionMark)
+		return
+	}
+	require.NoError(t, err)
+	require.Equal(t, options.SessionID, session.ID())
+	data, err := os.ReadFile(envPath)
+	require.NoError(t, err)
+	var env map[string]string
+	require.NoError(t, json.Unmarshal(data, &env))
+	assert.Equal(t, wantEnv, env)
+	if replay != nil {
+		var evidence agentclaude.HistorySource
+		require.NoError(t, json.Unmarshal(replay.ReplaySource().Native, &evidence))
+		assert.Equal(t, agentclaude.HistorySource{ID: options.SessionID, Cwd: cwd, ConfigDir: selected, Path: transcript}, evidence)
+		var records []agent.Event
+		_, err := historytest.Read(ctx, replay, func(_ context.Context, row agent.Event) error {
+			records = append(records, row)
+			return nil
+		})
+		require.NoError(t, err)
+		require.Len(t, records, 1)
+		assert.Equal(t, agent.EventUserMessage, records[0].Type())
+		assert.Contains(t, string(records[0].Replay.Native), `"content":"selected history"`)
+	}
+	require.NoError(t, session.Close(ctx))
 }
 
 func TestProviderResumeChecksVersionBeforeSessionLaunch(t *testing.T) {
@@ -131,17 +262,18 @@ func TestProviderResumeChecksVersionBeforeSessionLaunch(t *testing.T) {
 func TestProviderResumeRejectsMetadataBeforeSessionLaunch(t *testing.T) {
 	type setup func(t *testing.T, configDir, cwd string)
 	tests := []struct {
-		name  string
-		setup setup
+		name    string
+		missing bool
+		setup   setup
 	}{
 		{
-			name: "missing",
+			name: "missing", missing: true,
 			setup: func(t *testing.T, configDir, _ string) {
 				require.NoError(t, os.MkdirAll(filepath.Join(configDir, "projects"), 0o700))
 			},
 		},
 		{
-			name: "only in another project",
+			name: "only in another project", missing: true,
 			setup: func(t *testing.T, configDir, _ string) {
 				otherCwd := t.TempDir()
 				writeResumeTranscript(t, configDir, resumeProjectKey(t, otherCwd), claudeResumePeerSessionID, otherCwd)
@@ -169,6 +301,21 @@ func TestProviderResumeRejectsMetadataBeforeSessionLaunch(t *testing.T) {
 					claudeResumePeerSessionID,
 					resumeMetadataLine(t, claudeResumePeerSessionID, cwd)+"{bad}\n",
 				)
+			},
+		},
+		{
+			name: "sidechain in place of main transcript",
+			setup: func(t *testing.T, configDir, cwd string) {
+				line := strings.Replace(resumeMetadataLine(t, claudeResumePeerSessionID, cwd), "{", `{"isSidechain":true,`, 1)
+				writeResumeSource(t, configDir, resumeProjectKey(t, cwd), claudeResumePeerSessionID, line)
+			},
+		},
+		{
+			name: "invalid projects layout",
+			setup: func(t *testing.T, configDir, _ string) {
+				projects := filepath.Join(configDir, "projects")
+				require.NoError(t, os.Remove(projects))
+				require.NoError(t, os.Symlink(filepath.Join(t.TempDir(), "absent"), projects))
 			},
 		},
 		{
@@ -240,6 +387,12 @@ func TestProviderResumeRejectsMetadataBeforeSessionLaunch(t *testing.T) {
 			})
 			require.Error(t, err)
 			assert.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
+			var native *agent.Error
+			require.ErrorAs(t, err, &native)
+			assert.Equal(t, tt.missing, native.Reason == agentclaude.ErrorReasonResumePreflightMissing)
+			var preflight *agentclaude.ResumePreflightError
+			require.ErrorAs(t, err, &preflight)
+			assert.Equal(t, configDir, preflight.Source.ConfigDir)
 			require.NoFileExists(t, peer.SessionMark)
 		})
 	}
@@ -791,10 +944,12 @@ func newResumeProviderWithHooks(
 	hooks json.RawMessage,
 ) *agentclaude.Core {
 	t.Helper()
+	if configDir != "" {
+		env = withClaudeConfigDir(env, configDir)
+	}
 	config := agentclaude.Config{
 		CLIPath:                cliPath,
-		Env:                    env,
-		ConfigDir:              configDir,
+		Env:                    processenv.Complete(env),
 		InitializeTimeout:      timeout,
 		DisableContextSampling: true,
 	}
@@ -808,6 +963,10 @@ func newResumeProviderWithHooks(
 		assert.NoError(t, provider.Stop(context.Background()))
 	})
 	return provider
+}
+
+func withClaudeConfigDir(env []string, configDir string) []string {
+	return append(slices.Clone(env), "CLAUDE_CONFIG_DIR="+configDir)
 }
 
 func newResumeConfigDir(t *testing.T) string {

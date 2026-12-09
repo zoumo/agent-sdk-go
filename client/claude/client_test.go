@@ -21,6 +21,8 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 // All fixtures are local re-executions of this test binary under a replacement
@@ -267,7 +269,7 @@ func fixtureOptions(t testing.TB, mode string) Options {
 	exe, err := os.Executable()
 	require.NoError(t, err)
 	dir := t.TempDir()
-	return Options{CLIPath: exe, WorkDir: dir, Env: []string{"HOME=" + dir, "CLAUDE_GO_FIXTURE=" + mode, "GORACE=atexit_sleep_ms=0"}, InitializeTimeout: 3 * time.Second, ShutdownTimeout: 600 * time.Millisecond}
+	return Options{CLIPath: exe, WorkDir: dir, Env: processenv.Complete([]string{"HOME=" + dir, "CLAUDE_GO_FIXTURE=" + mode, "GORACE=atexit_sleep_ms=0"}), InitializeTimeout: 3 * time.Second, ShutdownTimeout: 600 * time.Millisecond}
 }
 
 // runClaimHandshake answers the parked-spare binding that a claim-capable CLI
@@ -418,7 +420,7 @@ func (s *clientProtocolSuite) TestOpenUsesLiteralArgumentsAndMatchedInitialize()
 			require.NoError(t, err)
 		}
 		opts.WorkDir = alias
-		opts.Env[0] = "HOME=" + alias
+		opts.Env = opts.Env.WithOverrides("HOME=" + alias)
 		testOpenUsesLiteralArgumentsAndMatchedInitialize(t, opts)
 	})
 }
@@ -426,7 +428,7 @@ func (s *clientProtocolSuite) TestOpenUsesLiteralArgumentsAndMatchedInitialize()
 func testOpenUsesLiteralArgumentsAndMatchedInitialize(t *testing.T, opts Options) {
 	t.Helper()
 	capture := filepath.Join(opts.WorkDir, "capture.json")
-	opts.Env = append(opts.Env, "CLAUDE_GO_CAPTURE="+capture)
+	opts.Env = opts.Env.WithOverrides("CLAUDE_GO_CAPTURE=" + capture)
 	opts.Model = "--odd model; $(not-a-shell)"
 	c, err := openTestInteraction(context.Background(), opts)
 	require.NoError(t, err)

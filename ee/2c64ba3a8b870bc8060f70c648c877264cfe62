@@ -1,0 +1,30 @@
+agent/tests/perf/baseline_round_test.go
+  h_23989114018fcb 78,172,187-205
+agent/tests/perf/baseline_test.go
+  h_23989114018fcb 437-448,508-510
+agent/tests/perf/capacity_cleanup_test.go
+  h_23989114018fcb 1-177
+agent/tests/perf/capacity_measure_test.go
+  h_23989114018fcb 89,140-145,170,184-189,197-198,346-348,378,395,415,421-428,436
+agent/tests/perf/capacity_trial_test.go
+  h_23989114018fcb 6,16,87-100,102-124,133,293,300-302,304-327,330-331,333-339,343,347-353,386,388-395,405-409,431,435-439,442,453,469-471,476-480,490,492,530
+agent/tests/perf/claude_peer_test.go
+  h_23989114018fcb 60-63,65-66,71-73,75
+agent/tests/perf/codex_load_peer_test.go
+  h_23989114018fcb 25-28,31-32,195,198-223
+agent/tests/perf/codex_peer_test.go
+  h_23989114018fcb 11,236-241,251,280
+agent/tests/perf/discover_test.go
+  h_23989114018fcb 416-421,433,450
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ee2c64ba3a8b870bc8060f70c648c877264cfe62",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

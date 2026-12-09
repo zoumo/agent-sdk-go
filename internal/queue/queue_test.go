@@ -18,6 +18,33 @@ type QueueSuite struct{ suite.Suite }
 
 func TestQueueSuite(t *testing.T) { suite.Run(t, new(QueueSuite)) }
 
+func TestAbortCountsOnlyUndeliveredItems(t *testing.T) {
+	var queue Queue[int]
+	for value := range 32 {
+		require.NoError(t, queue.Push(value, 1))
+	}
+	first, err := queue.Pop(t.Context())
+	require.NoError(t, err)
+	require.Zero(t, first)
+	popped := make(chan int, 1)
+	go func() {
+		count := 1
+		for {
+			if _, err := queue.Pop(t.Context()); err != nil {
+				popped <- count
+				return
+			}
+			count++
+		}
+	}()
+	discarded, err := queue.AbortAndCount(nil)
+	require.NoError(t, err)
+	require.Equal(t, 32, discarded+<-popped)
+	discarded, err = queue.AbortAndCount(nil)
+	require.NoError(t, err)
+	require.Zero(t, discarded)
+}
+
 func (s *QueueSuite) TestContracts() {
 	for _, tc := range []struct {
 		name string

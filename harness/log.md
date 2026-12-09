@@ -1,8 +1,19 @@
 # SDK harness 更新记录
 
+## 2026-12-10
+
+* [本地子进程生命周期](modules/agent/design.md#本地子进程生命周期)明确历史回放中断和实时事件交付失败各自的释放结果。
+
+* [Antigravity 进程证据](modules/antigravity/native-protocol.md#session-进程证据)明确 stdout EOF、连接故障和进程等待无法确认退出时的行为，以及显式关闭的退出诊断。
+
 ## 2026-12-09
 
+* [Codex Core 进程证据](modules/codex/native-protocol.md#本地-app-server-的退出与释放)记录共享 app-server 的退出与连接释放结果，包括从未打开 Session 的 Core。
+* [本地子进程生命周期](modules/agent/design.md#本地子进程生命周期)和 [Claude Session 进程证据](modules/claude/design.md#session-进程证据)区分进程退出、原生资源清理与已接纳输出交接。
 * [原生进程环境](modules/client/design.md#process-environment-declarations)定义 Agent 与 stdio MCP 共享的声明、解析顺序与启动快照。Go 进程选项只保留 `Env`，完整环境由声明表示。
+* [Pi Session 进程证据](modules/pi/native-protocol.md#session-进程证据)区分 RPC 子进程退出、资源释放和原生输出移交。Open 与 Resume 各自绑定本次子进程。
+
+* [Antigravity 进程证据](modules/antigravity/native-protocol.md#session-进程证据)为本地 `Open` 和 `Resume` 分开报告进程退出与输出排空。ACP EOF 不代表进程退出。
 
 ## 2026-12-07
 

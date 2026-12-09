@@ -22,15 +22,18 @@ type Client struct {
 	transport *wireTransport
 	process   *process
 
-	lifetime    context.Context
-	done        chan struct{}
-	events      chan queuedEvent
-	eventMu     sync.Mutex
-	eventBudget budget
+	lifetime      context.Context
+	done          chan struct{}
+	events        chan queuedEvent
+	eventMu       sync.Mutex
+	eventBudget   budget
+	eventsClosed  bool
+	eventsDrained chan struct{}
 
 	sessionMu     sync.Mutex
 	sessionOpened bool
 	closeErr      error
+	releaseErr    error
 }
 
 type queuedEvent struct {
@@ -47,7 +50,8 @@ func Connect(endpoint Transport, options ConnectionOptions) (*Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	return newClient(newWireTransport(framedTransport{endpoint}, limits, endpoint.Close), options, nil), nil
+	closeEndpoint := func(error) error { return endpoint.Close() }
+	return newClient(newWireTransport(framedTransport{endpoint}, limits, closeEndpoint), options, nil), nil
 }
 
 // Attach attaches to newline-delimited ACP streams. Input writes go to the
@@ -64,11 +68,11 @@ func Attach(input io.WriteCloser, output io.ReadCloser, options ConnectionOption
 }
 
 func attach(input io.WriteCloser, output io.ReadCloser, limits Limits, options ConnectionOptions, proc *process) *Client {
-	closeEndpoint := func() error {
+	closeEndpoint := func(error) error {
 		return errors.Join(closeStream(input), closeStream(output))
 	}
 	if proc != nil {
-		closeEndpoint = proc.closePipes
+		closeEndpoint = proc.disconnect
 	}
 	return newClient(newWireTransport(stdio(input, output, limits.MaxFrameBytes), limits, closeEndpoint), options, proc)
 }
@@ -86,6 +90,7 @@ func newClient(transport *wireTransport, options ConnectionOptions, proc *proces
 	c := &Client{
 		transport: transport, process: proc, lifetime: lifetime,
 		done: make(chan struct{}), events: make(chan queuedEvent, transport.limits.MaxPendingFrames),
+		eventsDrained: make(chan struct{}),
 	}
 	c.protocol = newACPV1(c, options)
 	go c.run(cancel)
@@ -101,16 +106,30 @@ func (c *Client) run(cancel context.CancelFunc) {
 		c.transport.stop(err)
 	}
 	cancel()
-	c.transport.discardInbound()
-	close(c.events)
-	if c.process != nil {
-		c.closeErr = c.process.shutdown()
+	drainErr := c.transport.discardInbound()
+	if c.process != nil && drainErr != nil {
+		// The binding can discover malformed accepted frames while draining EOF.
+		c.process.beginShutdown(nil)
 	}
-	c.closeErr = errors.Join(c.closeErr, c.transport.Close())
+	c.eventMu.Lock()
+	c.eventsClosed = true
+	close(c.events)
+	c.signalEventsDrained()
+	c.eventMu.Unlock()
+	cleanupErr := c.transport.Close()
+	var closeWaitErr error
+	if c.process != nil {
+		var processErr error
+		closeWaitErr, processErr = c.process.release()
+		cleanupErr = errors.Join(cleanupErr, processErr)
+	}
+	c.closeErr = errors.Join(closeWaitErr, cleanupErr)
+	c.releaseErr = errors.Join(cleanupErr, drainErr)
 	close(c.done)
 }
 
-// Done closes after the connection and any subprocess are shut down.
+// Done closes when connection cleanup settles. Close reports any process
+// shutdown failure, and LocalProcess can independently confirm exit.
 func (c *Client) Done() <-chan struct{} { return c.done }
 
 // Err returns the connection's terminal cause, or nil while it is active.
@@ -119,13 +138,23 @@ func (c *Client) Err() error { return context.Cause(c.transport.ctx) }
 // Close closes the connection and reaps its subprocess. It is safe to call
 // Close concurrently. Already queued events remain available to Receive.
 func (c *Client) Close() error {
-	c.transport.stop(ErrClosed)
-	if c.process != nil {
-		_ = c.process.shutdown()
-	}
-	_ = c.transport.Close()
+	c.BeginClose()
 	<-c.done
 	return c.closeErr
+}
+
+// BeginClose accepts an explicit shutdown without waiting for cleanup.
+func (c *Client) BeginClose() {
+	if c.process != nil {
+		c.process.beginShutdown(func() bool {
+			c.transport.stop(ErrClosed)
+			cause := c.Err()
+			return errors.Is(cause, ErrClosed) || errors.Is(cause, io.EOF)
+		})
+		return
+	}
+	c.transport.stop(ErrClosed)
+	_ = c.transport.Close()
 }
 
 // Receive returns the next event. Session updates retain wire order. Requests
@@ -139,10 +168,17 @@ func (c *Client) Receive(ctx context.Context) (Event, error) {
 		}
 		c.eventMu.Lock()
 		c.eventBudget.remove(entry.size)
+		c.signalEventsDrained()
 		c.eventMu.Unlock()
 		return entry.event, nil
 	case <-ctx.Done():
 		return Event{}, ctx.Err()
+	}
+}
+
+func (c *Client) signalEventsDrained() {
+	if c.eventsClosed && c.eventBudget.frames == 0 {
+		close(c.eventsDrained)
 	}
 }
 

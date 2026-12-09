@@ -132,7 +132,10 @@ func (o *sessionOwnership) resume(ctx context.Context, s *Session, params types.
 		}
 		c.mu.Unlock()
 		// Open will not return this Session, so no caller can drain its events.
-		cleanup := s.abort() //nolint:contextcheck // Abort cleanup must outlive a canceled open/resume ctx.
+		discarded, cleanup := s.abort() //nolint:contextcheck // Abort cleanup must outlive a canceled open/resume ctx.
+		if _, local := c.LocalProcess(); local && discarded > 0 {
+			err = errors.Join(err, ErrAttachmentOutputLost)
+		}
 		if cleanup.releaseConfirmed && call != nil && call.Dispatch == Responded {
 			var rpc *RPCError
 			if errors.As(call.Cause, &rpc) {

@@ -242,9 +242,15 @@ func (q *Queue[T]) closeLocked(cause error) {
 // pending envelopes until ChannX terminates. It is O(backlog), independent of an
 // external consumer, and preserves an earlier Close's cause.
 func (q *Queue[T]) Abort(cause error) error {
+	_, err := q.AbortAndCount(cause)
+	return err
+}
+
+func (q *Queue[T]) AbortAndCount(cause error) (int, error) {
 	if q == nil {
-		return ErrNil
+		return 0, ErrNil
 	}
+	var discarded int
 	q.abortOnce.Do(func() {
 		q.mu.Lock()
 		q.initLocked()
@@ -259,6 +265,7 @@ func (q *Queue[T]) Abort(cause error) error {
 		}
 		<-q.ownerDone
 		q.mu.Lock()
+		discarded = q.items
 		q.items = 0
 		q.bytes = 0
 		q.mu.Unlock()
@@ -266,7 +273,7 @@ func (q *Queue[T]) Abort(cause error) error {
 		close(q.aborted)
 	})
 	<-q.aborted
-	return nil
+	return discarded, nil
 }
 
 // Stats returns a concurrent snapshot. A nil queue is closed and empty.

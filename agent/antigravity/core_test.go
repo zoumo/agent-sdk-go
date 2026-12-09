@@ -58,6 +58,28 @@ func TestAntigravityDisableSubagentsIsRejectedBeforeLaunchAndDoesNotChangeDefaul
 	}
 }
 
+func TestAntigravityAttachedSessionHasNoLocalProcess(t *testing.T) {
+	core, _, ctx := newProvider(t, false)
+	_, err := core.Start(ctx)
+	require.NoError(t, err)
+	session, err := core.Open(ctx, agent.OpenOptions{Cwd: t.TempDir()})
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, session.Close(context.Background())) })
+
+	owner, ok := session.(agent.LocalProcessOwner)
+	require.True(t, ok)
+	process, ok := owner.LocalProcess()
+	require.False(t, ok)
+	require.Nil(t, process)
+	require.NoError(t, session.Close(ctx))
+	select {
+	case <-session.Done():
+	default:
+		t.Fatal("Close returned before Done")
+	}
+	require.NoError(t, core.Stop(ctx))
+}
+
 func TestPrevalidationDoesNotLaunchClient(t *testing.T) {
 	core, launches, ctx := newProvider(t, false)
 	_, err := core.Start(ctx)

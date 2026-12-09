@@ -103,7 +103,7 @@ func NewStdio(ctx context.Context, options StdioOptions) (*Client, error) {
 	go func() { defer c.workers.Done(); defer close(c.readDone); c.readLoop() }()
 	go func() { defer c.workers.Done(); c.writeLoop() }()
 	go func() { defer c.workers.Done(); c.drainStderr() }()
-	go c.watchOwnedProcessExit(transport.OwnedProcessExit())
+	c.workers.Go(func() { c.watchOwnedProcessExit(transport.process) })
 	go c.cleanup()
 	return c.initialize(ctx, options.Initialize)
 }
@@ -474,6 +474,11 @@ func (c *Client) terminate(cause error, abort bool) {
 		c.mu.Unlock()
 		return
 	}
+	if !abort {
+		if process, ok := c.LocalProcess(); ok {
+			process.expectExit()
+		}
+	}
 	c.cause = cause
 	c.terminalClosed = true
 	for _, p := range c.pending {
@@ -518,6 +523,9 @@ func (c *Client) finishCleanup() {
 		select {
 		case <-c.queue:
 		default:
+			if process, ok := c.LocalProcess(); ok {
+				process.recordRelease(c.closeErr)
+			}
 			close(c.cleaned)
 			return
 		}

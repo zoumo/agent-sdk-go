@@ -34,16 +34,110 @@ type ProcessOptions struct {
 
 type process struct {
 	cmd     *exec.Cmd
-	input   io.WriteCloser
-	output  *os.File
-	wait    chan struct{}
-	waitErr error
+	input   processPipe
+	output  processPipe
 	timeout time.Duration
 
-	inputOnce    sync.Once
-	outputOnce   sync.Once
-	shutdownOnce sync.Once
+	mu           sync.Mutex
+	wait         chan struct{}
+	exit         ProcessExit
+	waitFailure  error
+	readLimitErr error
+	stopReason   shutdownReason
+	shutdownDone chan struct{}
 	shutdownErr  error
+	graceWaitErr error
+}
+
+type shutdownReason uint8
+
+const (
+	shutdownNone shutdownReason = iota
+	shutdownExplicit
+	shutdownFault
+)
+
+type processPipe struct {
+	file     *os.File
+	mu       sync.Mutex
+	closed   bool
+	closeErr error
+}
+
+func (p *processPipe) close() error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if !p.closed {
+		p.closed = true
+		p.closeErr = closeStream(p.file)
+	}
+	return p.closeErr
+}
+
+func (p *processPipe) deadline(at time.Time) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.closed {
+		return nil
+	}
+	return p.file.SetDeadline(at)
+}
+
+// ProcessExit is the result of the sole process wait, independent of ACP EOF.
+type ProcessExit struct {
+	Expected bool
+	WaitErr  error
+}
+
+// LocalProcess observes the subprocess owned by one Client.
+type LocalProcess struct{ client *Client }
+
+// LocalProcess is available for Start, not Attach or Connect.
+func (c *Client) LocalProcess() (*LocalProcess, bool) {
+	if c.process == nil {
+		return nil, false
+	}
+	return &LocalProcess{client: c}, true
+}
+
+// WaitExit reads the retained exit result without closing the client. A wait
+// that failed to obtain an exit status returns an error in place of a result.
+func (p *LocalProcess) WaitExit(ctx context.Context) (ProcessExit, error) {
+	proc := p.client.process
+	if err := waitForResult(ctx, proc.wait); err != nil {
+		return ProcessExit{}, err
+	}
+	return proc.exit, proc.waitFailure
+}
+
+// WaitRelease waits for process and connection cleanup and for all queued
+// events to be received. It does not consume events.
+func (p *LocalProcess) WaitRelease(ctx context.Context) error {
+	client := p.client
+	if err := waitForResult(ctx, client.done); err != nil {
+		return err
+	}
+	if client.releaseErr != nil {
+		return client.releaseErr
+	}
+	return waitForResult(ctx, client.eventsDrained)
+}
+
+func waitForResult(ctx context.Context, done <-chan struct{}) error {
+	if ctx == nil {
+		return errors.New("antigravity: nil context")
+	}
+	select {
+	case <-done:
+		return nil
+	default:
+	}
+	select {
+	case <-done:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 }
 
 // Start launches one local agy acp process. The context bounds startup.
@@ -68,12 +162,14 @@ func Start(ctx context.Context, options ProcessOptions) (*Client, error) {
 		timeout = shutdownGrace
 	}
 	prepareProcess(cmd)
-	input, err := cmd.StdinPipe()
+	childInput, input, err := os.Pipe()
 	if err != nil {
 		return nil, processError("create stdin", err)
 	}
+	cmd.Stdin = childInput
 	output, childOutput, err := os.Pipe()
 	if err != nil {
+		_ = childInput.Close()
 		_ = input.Close()
 		return nil, processError("create stdout", err)
 	}
@@ -85,17 +181,18 @@ func Start(ctx context.Context, options ProcessOptions) (*Client, error) {
 			err = processError("start", err)
 		}
 	}
+	_ = childInput.Close()
 	_ = childOutput.Close()
 	if err != nil {
 		_ = input.Close()
 		_ = output.Close()
 		return nil, err
 	}
-	p := &process{cmd: cmd, input: input, output: output, wait: make(chan struct{}), timeout: timeout}
-	go func() {
-		p.waitErr = cmd.Wait()
-		close(p.wait)
-	}()
+	p := &process{
+		cmd: cmd, input: processPipe{file: input}, output: processPipe{file: output}, timeout: timeout,
+		wait: make(chan struct{}), shutdownDone: make(chan struct{}),
+	}
+	go p.reap()
 	c := attach(input, output, limits, options.ConnectionOptions, p) //nolint:contextcheck // Transport loop runs for the client lifetime, not Start ctx.
 	if err := ctx.Err(); err != nil {
 		_ = c.Close()
@@ -157,35 +254,117 @@ func validFlagValue(value string) bool {
 	return value != "" && !strings.HasPrefix(value, "-") && !strings.ContainsRune(value, 0)
 }
 
-func (p *process) closePipes() error {
-	p.inputOnce.Do(func() { _ = p.input.Close() })
-	p.outputOnce.Do(func() { _ = p.output.Close() })
+func (p *process) reap() {
+	waitErr := p.cmd.Wait()
+	if waitErr != nil {
+		waitErr = processError("wait", waitErr)
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.cmd.ProcessState != nil {
+		p.exit = ProcessExit{Expected: p.stopReason == shutdownExplicit, WaitErr: waitErr}
+	} else {
+		if waitErr == nil {
+			waitErr = processError("wait", errors.New("missing process exit status"))
+		}
+		p.waitFailure = waitErr
+	}
+	if err := p.output.deadline(time.Now().Add(p.timeout)); err != nil {
+		p.readLimitErr = processError("bound stdout drain", err)
+		_ = p.output.close()
+	}
+	close(p.wait)
+}
+
+func (p *process) disconnect(cause error) error {
+	var err error
+	switch {
+	case errors.Is(cause, io.EOF):
+		// Unblock pending writes while keeping stdin open for a live child.
+		if deadlineErr := p.input.deadline(time.Now()); deadlineErr != nil {
+			err = processError("interrupt stdin writes", deadlineErr)
+		}
+	case !errors.Is(cause, ErrClosed):
+		p.beginShutdown(nil)
+	}
+	return errors.Join(err, p.output.close())
+}
+
+func (p *process) beginShutdown(admitClose func() bool) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.stopReason != shutdownNone {
+		return
+	}
+	select {
+	case <-p.wait:
+		return
+	default:
+	}
+	p.stopReason = shutdownFault
+	if admitClose != nil && admitClose() {
+		p.stopReason = shutdownExplicit
+	}
+	go p.shutdown()
+}
+
+func (p *process) shutdown() {
+	defer close(p.shutdownDone)
+	_ = p.input.close()
+	timer := time.NewTimer(p.timeout)
+	defer timer.Stop()
+	select {
+	case <-p.wait:
+		p.graceWaitErr = p.exit.WaitErr
+		return
+	case <-timer.C:
+	}
+	if err := p.kill(); err != nil {
+		p.shutdownErr = processError("kill", err)
+		_ = p.output.close()
+		return
+	}
+	timer.Reset(p.timeout)
+	select {
+	case <-p.wait:
+	case <-timer.C:
+		p.shutdownErr = processError("reap after kill", os.ErrDeadlineExceeded)
+		_ = p.output.close()
+	}
+}
+
+func (p *process) kill() error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	select {
+	case <-p.wait:
+		return nil
+	default:
+	}
+	if err := killProcess(p.cmd); err != nil {
+		if killErr := p.cmd.Process.Kill(); !errors.Is(killErr, os.ErrProcessDone) {
+			return killErr
+		}
+	}
 	return nil
 }
 
-func (p *process) shutdown() error {
-	p.shutdownOnce.Do(func() {
-		p.inputOnce.Do(func() { _ = p.input.Close() })
-		timer := time.NewTimer(p.timeout)
-		defer timer.Stop()
-		select {
-		case <-p.wait:
-			if p.waitErr != nil {
-				p.shutdownErr = processError("wait", p.waitErr)
-			}
-		case <-timer.C:
-			err := killProcess(p.cmd)
-			if err != nil && !errors.Is(err, os.ErrProcessDone) {
-				// Reap even if group termination is unavailable.
-				if killErr := p.cmd.Process.Kill(); killErr != nil && !errors.Is(killErr, os.ErrProcessDone) {
-					p.shutdownErr = processError("kill", killErr)
-				}
-			}
-			<-p.wait
-		}
-		_ = p.closePipes()
-	})
-	return p.shutdownErr
+func (p *process) release() (closeWaitErr, cleanupErr error) {
+	select {
+	case <-p.wait:
+	case <-p.shutdownDone:
+	}
+	p.mu.Lock()
+	stopping := p.stopReason != shutdownNone
+	waitFailure, readLimitErr := p.waitFailure, p.readLimitErr
+	closeWaitErr = p.exit.WaitErr
+	p.mu.Unlock()
+	if stopping {
+		<-p.shutdownDone
+		// Close has historically omitted the exit diagnostic after a timed kill.
+		closeWaitErr = p.graceWaitErr
+	}
+	return closeWaitErr, errors.Join(p.shutdownErr, waitFailure, readLimitErr, p.input.close(), p.output.close())
 }
 
 func processError(operation string, err error) error {

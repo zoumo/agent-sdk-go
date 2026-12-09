@@ -20,7 +20,10 @@ type session struct {
 	stream   *eventstream.Stream
 	caps     agent.Capabilities
 	ledger   *interactionledger.Ledger
+	process  *native.LocalProcess
+	done     chan struct{}
 
+	deliveryErr  error
 	mu           sync.Mutex
 	closed       bool
 	writing      *pendingPrompt
@@ -51,8 +54,9 @@ type pendingPrompt struct {
 }
 
 var (
-	_ agent.Session          = (*session)(nil)
-	_ agent.ConfigController = (*session)(nil)
+	_ agent.Session           = (*session)(nil)
+	_ agent.ConfigController  = (*session)(nil)
+	_ agent.LocalProcessOwner = (*session)(nil)
 )
 
 func newSession(core *Core, client *native.Client, id string, caps agent.Capabilities) *session {
@@ -61,20 +65,49 @@ func newSession(core *Core, client *native.Client, id string, caps agent.Capabil
 		ledger: interactionledger.New("antigravity-"), prompts: make(map[string]*promptState),
 		interactions: make(map[agent.InteractionRef]*interaction), tools: make(map[string]toolIdentity),
 	}
-	var closeErr error
+	if process, ok := client.LocalProcess(); ok {
+		s.process = process
+		s.done = make(chan struct{})
+	}
+	var (
+		closeErr     error
+		closeProcess bool
+	)
 	s.stream = eventstream.New(eventstream.Hooks{
-		BeginClose: func(eventstream.End) {
+		BeginClose: func(end eventstream.End) {
 			s.mu.Lock()
 			s.closed = true
 			s.mu.Unlock()
+			if end.Explicit && s.process != nil {
+				closeProcess = true
+				client.BeginClose()
+			}
 		},
 		CloseNative: func() error {
+			if s.process != nil && !closeProcess {
+				return nil
+			}
 			closeErr = operationError("close", false, client.Close())
 			return closeErr
 		},
 		FinalCause:  func() error { return closeErr },
 		CloseEvents: s.closeInteractionEvents,
-		Release:     func() { core.leases.SessionClosed(s) },
+		Release: func() {
+			if s.process == nil {
+				core.leases.SessionClosed(s)
+				return
+			}
+			go func() {
+				<-s.stream.Done()
+				<-client.Done()
+				// Cleanup can finish with the child still alive or its exit unconfirmed.
+				if _, err := s.process.WaitExit(context.Background()); err != nil {
+					return
+				}
+				core.leases.SessionClosed(s)
+				close(s.done)
+			}()
+		},
 	})
 	return s
 }
@@ -85,11 +118,31 @@ func (*session) EffectiveTools() agent.EffectiveTools {
 	return agent.EffectiveTools{Elicitation: true}
 }
 func (s *session) Events() (agent.EventStream, error) { return s.stream.Claim() }
-func (s *session) Done() <-chan struct{}              { return s.stream.Done() }
-func (s *session) Err() error                         { return s.stream.Err() }
+func (s *session) Done() <-chan struct{} {
+	if s.process != nil {
+		return s.done
+	}
+	return s.stream.Done()
+}
+func (s *session) Err() error { return s.stream.Err() }
 
 func (s *session) Close(ctx context.Context) error {
 	_, err := s.stream.Close(ctx)
+	if s.process != nil {
+		if err == nil {
+			// Shut down the child if observation ended first at stdout EOF.
+			err = operationError("close", false, s.client.Close())
+		}
+		if err != nil {
+			// Read any retained exit without waiting past a cleanup failure.
+			probe, cancel := context.WithCancel(context.Background())
+			cancel()
+			if _, waitErr := s.process.WaitExit(probe); waitErr != nil { //nolint:contextcheck // Cancellation makes this a retained-result check.
+				return err
+			}
+		}
+		<-s.done
+	}
 	return err
 }
 
@@ -104,7 +157,8 @@ func (s *session) observe() {
 			return
 		}
 		if err := s.project(event); err != nil {
-			s.stream.ObservationEnded(operationError("event_delivery", false, err))
+			s.deliveryErr = operationError("event_delivery", false, err)
+			s.stream.ObservationEnded(s.deliveryErr)
 			return
 		}
 	}

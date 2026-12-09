@@ -31,6 +31,7 @@ type replay struct {
 	awaitingAdvance bool
 	live            []agent.Event
 	liveBytes       int
+	deliveryErr     error
 	completed       bool
 	err             error
 }
@@ -46,6 +47,15 @@ func (s *Stream) ReplaySource() agent.HistorySource {
 	source := s.replay.source
 	source.Native = bytes.Clone(source.Native)
 	return source
+}
+
+func (s *Stream) ReplayDeliveryErr() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.replay == nil {
+		return nil
+	}
+	return s.replay.deliveryErr
 }
 
 func (s *Stream) stageReplayLive(events []agent.Event) (staged, accepted bool) {
@@ -68,7 +78,7 @@ func (s *Stream) stageReplayLive(events []agent.Event) (staged, accepted bool) {
 	for _, event := range events {
 		encoded, err := json.Marshal(event)
 		if err != nil {
-			r.fail(err)
+			r.failDelivery(err)
 			return true, false
 		}
 		if len(encoded) > replayLiveBytes-r.liveBytes {
@@ -82,10 +92,15 @@ func (s *Stream) stageReplayLive(events []agent.Event) (staged, accepted bool) {
 }
 
 func (r *replay) overflow() {
-	r.fail(&agent.Error{
+	r.failDelivery(&agent.Error{
 		Code: agent.ErrorUnavailable, Reason: agent.ErrorReasonReplayBufferOverflow,
 		Message: "early live events exceeded the replay buffer limit",
 	})
+}
+
+func (r *replay) failDelivery(err error) {
+	r.deliveryErr = err
+	r.fail(err)
 }
 
 func replayInterrupted(message string) error {
@@ -151,7 +166,7 @@ func (s *Stream) nextReplay(ctx context.Context) (agent.Event, error) {
 		if event.Type() != agent.EventReplayCompleted {
 			r.awaitingAdvance = true
 		} else if err := s.push(r.live); err != nil {
-			r.fail(err)
+			r.failDelivery(err)
 		} else {
 			r.live = nil
 			r.completed = true

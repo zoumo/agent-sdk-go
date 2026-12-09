@@ -150,6 +150,10 @@ func TestFakeChild(t *testing.T) {
 		case "respond-exit":
 			send(m.ID, `"final"`)
 			os.Exit(0)
+		case "stdout-eof":
+			_ = os.Stdout.Close()
+			time.Sleep(time.Hour)
+			os.Exit(85)
 		case "rpc-error":
 			fmt.Fprintf(os.Stdout, "{\"id\":%s,\"error\":{\"code\":-32001,\"message\":\"failed after work\",\"data\":{\"large\":9007199254740993}}}\n", m.ID)
 		case "collision":
@@ -532,6 +536,16 @@ func TestStdioFinalResponseBeforeChildExit(t *testing.T) {
 	case <-time.After(time.Second):
 		require.FailNow(t, "owned child exit did not settle the connection")
 	}
+	process, ok := f.c.LocalProcess()
+	require.True(t, ok)
+	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+	defer cancel()
+	exit, err := process.WaitExit(ctx)
+	require.NoError(t, err)
+	assert.False(t, exit.Expected)
+	assert.NoError(t, exit.WaitErr)
+	require.NoError(t, process.WaitRelease(ctx))
+	assertReaped(t, f.pid)
 }
 
 func TestStdioGracefulCloseAllowsEOFExit(t *testing.T) {
@@ -540,6 +554,72 @@ func TestStdioGracefulCloseAllowsEOFExit(t *testing.T) {
 	eof, err := os.ReadFile(f.trace + ".eof")
 	require.NoError(t, err, "graceful shutdown killed the child before stdin EOF")
 	require.Equal(t, "clean-exit", string(eof))
+	process, ok := f.c.LocalProcess()
+	require.True(t, ok)
+	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+	defer cancel()
+	exit, err := process.WaitExit(ctx)
+	require.NoError(t, err)
+	assert.True(t, exit.Expected)
+	assert.NoError(t, exit.WaitErr)
+	require.NoError(t, process.WaitRelease(ctx))
+	assertReaped(t, f.pid)
+}
+
+func TestStdioOutputEOFPrecedesChildExit(t *testing.T) {
+	f := startFake(t, "normal", codex.Limits{ShutdownTimeout: 10 * time.Second})
+	rawPID, err := os.ReadFile(f.pid)
+	require.NoError(t, err)
+	pid, err := strconv.Atoi(string(rawPID))
+	require.NoError(t, err)
+	process, err := os.FindProcess(pid)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = process.Release() })
+	evidence, ok := f.c.LocalProcess()
+	require.True(t, ok)
+
+	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
+	defer cancel()
+	err = f.c.Call(ctx, "stdout-eof", nil, nil)
+	callError(t, err, codex.OutcomeUnknown, io.EOF)
+	noWait, cancelWait := context.WithCancel(ctx)
+	cancelWait()
+	_, err = evidence.WaitExit(noWait)
+	require.ErrorIs(t, err, context.Canceled, "stdout EOF did not prove process exit")
+	require.ErrorIs(t, evidence.WaitRelease(noWait), context.Canceled)
+	require.NoError(t, process.Kill(), "the child must remain alive after stdout EOF")
+	require.NoError(t, f.c.Close())
+	exit, err := evidence.WaitExit(ctx)
+	require.NoError(t, err)
+	assert.False(t, exit.Expected)
+	var waitErr *exec.ExitError
+	require.ErrorAs(t, exit.WaitErr, &waitErr)
+	again, err := evidence.WaitExit(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, exit, again)
+	require.NoError(t, evidence.WaitRelease(ctx))
+	assertReaped(t, f.pid)
+}
+
+func TestStdioConcurrentCloseAndExitRetainOneResult(t *testing.T) {
+	f := startFake(t, "normal", codex.Limits{})
+	process, ok := f.c.LocalProcess()
+	require.True(t, ok)
+	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
+	defer cancel()
+	var workers sync.WaitGroup
+	workers.Go(func() { _ = f.c.Call(ctx, "respond-exit", nil, nil) })
+	closeResult := make(chan error, 1)
+	workers.Go(func() { closeResult <- f.c.Close() })
+
+	first, err := process.WaitExit(ctx)
+	require.NoError(t, err)
+	workers.Wait()
+	require.NoError(t, <-closeResult)
+	second, err := process.WaitExit(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, first, second)
+	require.NoError(t, process.WaitRelease(ctx))
 	assertReaped(t, f.pid)
 }
 

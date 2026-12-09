@@ -17,6 +17,14 @@ Claude adapter 将一个原生 Claude Session 暴露为一个 `agent.Session`。
 
 恢复后的实时流只交付当前附着的新观察。调用方可通过 `ResumeWithReplay` 消费同一附着的历史，也可在原生层独立查询 transcript。[统一历史读取合同](../agent/design.md) · [原生主链选择](../client/history-query.md)
 
+## Session 进程证据
+
+Claude 在本地 Session 上提供 [本地子进程生命周期](../agent/design.md#本地子进程生命周期)。每个 Session 只记录自己的显式 `Close`，Core 不提供共享进程句柄。故障清理不登记显式关闭意图。通过 `OpenStreams` 建立的 Session 不提供本地进程证据。
+
+原生 `WaitExit` 由唯一的 `cmd.Wait` 发布。原生 `WaitRelease` 成功前须完成进程和 I/O 清理，以及原生 FIFO 排空。末次清理信号遇到目标已不存在并非错误。其他信号错误保留为释放失败。`Close` 本身不等待读取 FIFO。`Abort` 放弃尚未交付的已接纳记录时，释放结果报告错误。
+
+适配器的唯一原生观察者将记录交给原有统一事件路径。适配器在观察结算、关闭事件交付及 Core 会话登记释放后报告 `WaitRelease`。投影失败保留为释放错误。回放中断和实时事件交付失败按[本地子进程生命周期](../agent/design.md#本地子进程生命周期)分别结算。`WaitExit` 报告的退出结果不当作释放失败。Session 终止路径保留原有语义。
+
 ## 会话级 DynamicTools
 
 每次打开或恢复使用本次的 Go 工具集合。集合非空时，适配器启动一个名为 `sdk_dynamic` 的 `type:sdk` server，并在启动前安装原生回调。显式外部 MCP 列表使用同名项时，适配器在启动前返回 `invalid_argument`。权限模式和审批仍由原生端处理。[统一注册规则](../agent/session-options.md#会话级-dynamictools) · [Claude 自定义工具](https://code.claude.com/docs/en/agent-sdk/custom-tools)

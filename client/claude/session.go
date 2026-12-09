@@ -58,6 +58,7 @@ type Session struct {
 	client        *interaction
 	done          chan struct{}
 	clientReady   chan struct{}
+	outputDone    chan struct{}
 	requestedID   string
 	settingsGate  chan struct{}
 	traceBaseline TraceContext
@@ -66,6 +67,8 @@ type Session struct {
 	mu            sync.Mutex
 	fifo          queue.Queue[Received]
 	closed        bool
+	outputSettled bool
+	outputErr     error
 	cause         error
 }
 
@@ -99,6 +102,7 @@ func Open(ctx context.Context, options SessionOptions) (*Session, error) {
 func newSession(o Options) (*Session, error) {
 	s := &Session{
 		done: make(chan struct{}), clientReady: make(chan struct{}),
+		outputDone:  make(chan struct{}),
 		requestedID: o.ResumeID, discovery: freezeDiscoveryScope(&o),
 		settingsGate: make(chan struct{}, 1),
 	}
@@ -145,7 +149,17 @@ func (s *Session) bindClient(c *interaction) bool {
 	return s.closed
 }
 
-func (s *Session) Receive(ctx context.Context) (Received, error) { return s.fifo.Pop(ctx) }
+func (s *Session) Receive(ctx context.Context) (Received, error) {
+	received, err := s.fifo.Pop(ctx)
+	select {
+	case <-s.done:
+		s.mu.Lock()
+		s.settleOutputLocked()
+		s.mu.Unlock()
+	default:
+	}
+	return received, err
+}
 
 // InitialPermissionMode reports the permission mode confirmed by initialize.
 // An empty result means the CLI did not report a recognized mode.
@@ -227,11 +241,21 @@ func (s *Session) Close() error {
 
 // BeginClose stops admission and starts native shutdown without waiting for cleanup.
 func (s *Session) BeginClose() {
+	s.beginClose(true)
+}
+
+// BeginCleanup starts native shutdown after an observation failure, without
+// classifying the subsequent process exit as an explicit shutdown.
+func (s *Session) BeginCleanup() {
+	s.beginClose(false)
+}
+
+func (s *Session) beginClose(explicit bool) {
 	s.mu.Lock()
 	client := s.client
 	s.mu.Unlock()
 	if client != nil {
-		client.beginClose()
+		client.beginClose(explicit)
 	}
 }
 
@@ -247,7 +271,25 @@ func (s *Session) CloseInput() error {
 	return c.CloseInput()
 }
 
-func (s *Session) Abort() error { err := s.Close(); _ = s.fifo.Abort(s.Err()); return err }
+func (s *Session) Abort() error {
+	err := s.Close()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	discarded, _ := s.fifo.AbortAndCount(s.cause)
+	if !s.outputSettled && discarded != 0 {
+		s.outputErr = ErrOutputAbandoned
+	}
+	s.settleOutputLocked()
+	return err
+}
+
+func (s *Session) settleOutputLocked() {
+	if s.closed && !s.outputSettled && s.fifo.Stats().Items == 0 {
+		s.outputSettled = true
+		close(s.outputDone)
+	}
+}
+
 func (s *Session) finish(cause error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -266,6 +308,7 @@ func (s *Session) finish(cause error) {
 	close(s.done)
 	s.admission.release()
 	_ = s.fifo.Close(cause)
+	s.settleOutputLocked()
 }
 func (c *interaction) acceptEvent(e Event) error { return c.session.accept(e) }
 

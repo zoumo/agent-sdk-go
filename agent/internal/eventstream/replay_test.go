@@ -143,6 +143,11 @@ func TestReplayFailureDiscardsEarlyLiveAndKeepsDeliveredPrefix(t *testing.T) {
 				require.Error(t, err)
 				require.Equal(t, agent.Event{}, got)
 				require.NotErrorIs(t, err, io.EOF)
+				if mode == "count overflow" || mode == "byte overflow" {
+					require.ErrorIs(t, stream.ReplayDeliveryErr(), err)
+				} else {
+					require.NoError(t, stream.ReplayDeliveryErr())
+				}
 				switch mode {
 				case "read failure", "native failure":
 					require.ErrorIs(t, err, cause)

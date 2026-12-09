@@ -6,6 +6,7 @@ import (
 	"errors"
 	"maps"
 	"slices"
+	"sync/atomic"
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/agent/internal/corelease"
@@ -16,7 +17,10 @@ import (
 	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
-var _ agent.Core = (*Core)(nil)
+var (
+	_ agent.Core              = (*Core)(nil)
+	_ agent.LocalProcessOwner = (*Core)(nil)
+)
 
 type attachmentStage uint8
 
@@ -33,6 +37,7 @@ type Core struct {
 	streams         streamFactory
 	experimentalAPI bool
 	leases          *corelease.Core[*codex.Client, *session]
+	process         atomic.Pointer[localProcess]
 }
 
 type streamStart struct {
@@ -101,6 +106,9 @@ func (p *Core) acquireClient(ctx context.Context) (*codex.Client, error) {
 			"start Codex app-server",
 			err,
 		)
+	}
+	if process, ok := client.LocalProcess(); ok {
+		p.process.Store(&localProcess{native: process})
 	}
 	return client, nil
 }
@@ -254,6 +262,19 @@ func (p *Core) attachSession(
 	if resuming {
 		operation = "resume"
 	}
+	client, err := p.leases.Resource()
+	if err != nil {
+		return nil, err
+	}
+	process := p.process.Load()
+	if process != nil && !process.beginAttachment(client.Done()) {
+		cause := client.Err()
+		if cause == nil {
+			cause = codex.ErrClosed
+		}
+		return nil, nativeOperationError(operation, cause)
+	}
+	var handoffErr error
 	created, err := p.leases.Open(ctx, func(
 		ctx context.Context,
 		client *codex.Client,
@@ -267,20 +288,27 @@ func (p *Core) attachSession(
 		request.ShellEnv = maps.Clone(options.ShellEnv)
 		native, err := openWithThreadFeatures(ctx, options.Cwd, options.Tools.DisableSubagents, request)
 		if err != nil {
+			if errors.Is(err, codex.ErrAttachmentOutputLost) {
+				handoffErr = codex.ErrAttachmentOutputLost
+			}
 			return nil, nativeOperationError(operation, err)
 		}
 
 		stage := checkingPermissions
 		defer func() { //nolint:contextcheck // Native cleanup must outlive the operation context.
 			if err != nil {
-				err = attachmentError(stage, err, native.Abort())
+				discarded, cleanupErr := native.AbortAndCount()
+				if discarded > 0 {
+					handoffErr = codex.ErrAttachmentOutputLost
+				}
+				err = attachmentError(stage, err, cleanupErr)
 			}
 		}()
 		if options.PermissionPreset != "" && !permissions.confirmed(native, resuming) {
 			return nil, adapterError(agent.ErrorNativeRejected, ErrorReasonPermissionPresetMismatch,
 				"Codex did not confirm the requested approval and sandbox settings", nil)
 		}
-		created := newSession(p, native, tools, dynamicTools) //nolint:contextcheck // Session teardown runs on session lifetime, not open ctx.
+		created := newSession(p, native, tools, dynamicTools, process) //nolint:contextcheck // Session teardown runs on session lifetime, not open ctx.
 		if history != nil {
 			stage = preparingReplay
 			if err := history.afterResume(ctx, created); err != nil {
@@ -296,6 +324,9 @@ func (p *Core) attachSession(
 		return created, nil
 	})
 	if err != nil {
+		if process != nil {
+			process.finishAttachment(handoffErr)
+		}
 		return nil, err
 	}
 	created.start() //nolint:contextcheck // Observation loop runs for the session lifetime, not the open call.

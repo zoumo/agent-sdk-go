@@ -260,17 +260,24 @@ func (s *Session) cleanup() sessionCleanup {
 // Abort explicitly abandons consumption, releases the unread FIFO and performs
 // the same cleanup as Close. A Receive already completed may still return a fact.
 func (s *Session) Abort() error {
-	return s.abort().err
+	_, err := s.AbortAndCount()
+	return err
 }
 
-func (s *Session) abort() sessionCleanup {
+// AbortAndCount performs Abort and reports how many accepted events this call discarded.
+func (s *Session) AbortAndCount() (int, error) {
+	discarded, cleanup := s.abort()
+	return discarded, cleanup.err
+}
+
+func (s *Session) abort() (int, sessionCleanup) {
 	c := s.client
 	c.mu.Lock()
 	s.finishLocked(nil)
 	cause := s.cause
 	c.mu.Unlock()
-	_ = s.queue.Abort(cause)
-	return s.cleanup()
+	discarded, _ := s.queue.AbortAndCount(cause)
+	return discarded, s.cleanup()
 }
 
 // Unattributed returns the shared connection's bounded diagnostic snapshot,

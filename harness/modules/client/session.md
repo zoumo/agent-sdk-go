@@ -539,6 +539,8 @@ Claude SubagentQuery 使用本 Session 固定的 ConfigDir/cwd/main ID 与记录
 
 Close 幂等，清理不等待消费，清理错误不能覆盖首个交互终止原因。共享连接只释放该 Session 的注册与原生附着；自有进程按其有界回收规则处理。不得把关闭统一描述为递归停止所有 Agent。显式放弃消费的 Abort 可以丢弃 backlog、释放引用；与已经完成的接收竞争时允许该记录返回。普通 Close 不等于 Abort。
 
+Claude 自有进程另提供可重复读取的 [进程退出和释放证据](../claude/design.md#session-进程证据)。
+
 <a id="delivery-fifo-机械合同与资源"></a>
 
 ### FIFO 机械合同与资源

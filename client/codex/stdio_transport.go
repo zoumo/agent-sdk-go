@@ -21,11 +21,9 @@ type stdioFrameTransport struct {
 	stderr *os.File
 	reader *lineFrameReader
 
-	reaped      chan struct{}
-	processExit chan error
-	inputOnce   sync.Once
-	pipesOnce   sync.Once
-	inputErr    error
+	inputOnce sync.Once
+	inputErr  error
+	process   *LocalProcess
 }
 
 func startStdioFrameTransport(ctx context.Context, options StdioOptions, limits Limits) (*stdioFrameTransport, error) {
@@ -72,23 +70,24 @@ func startStdioFrameTransport(ctx context.Context, options StdioOptions, limits 
 	_ = errW.Close()
 
 	t := &stdioFrameTransport{
-		cmd:         cmd,
-		stdin:       inW,
-		stdout:      outR,
-		stderr:      errR,
-		reader:      newLineFrameReader(outR, limits.MaxFrameBytes),
-		reaped:      make(chan struct{}),
-		processExit: make(chan error, 1),
+		cmd:     cmd,
+		stdin:   inW,
+		stdout:  outR,
+		stderr:  errR,
+		reader:  newLineFrameReader(outR, limits.MaxFrameBytes),
+		process: newLocalProcess(),
 	}
 	go t.wait()
 	return t, nil
 }
 
 func (t *stdioFrameTransport) wait() {
-	waitErr := t.cmd.Wait()
-	close(t.reaped)
-	t.processExit <- waitErr
-	close(t.processExit)
+	err := t.cmd.Wait()
+	if err != nil && t.cmd.ProcessState == nil {
+		t.process.recordWait(nil, fmt.Errorf("codex: cannot confirm owned child exit: %w", err))
+		return
+	}
+	t.process.recordWait(err, nil)
 }
 
 func (t *stdioFrameTransport) ReadFrame() ([]byte, error) {
@@ -103,37 +102,36 @@ func (t *stdioFrameTransport) StreamInput() streamInput { return nil }
 
 func (t *stdioFrameTransport) StderrReader() io.Reader { return t.stderr }
 
-func (t *stdioFrameTransport) OwnedProcessExit() <-chan error { return t.processExit }
-
 func (t *stdioFrameTransport) Abort() { _ = t.closeInput() }
 
 func (t *stdioFrameTransport) Shutdown(done, readDone <-chan struct{}, timeout time.Duration) transportShutdown {
 	<-done
 	started := time.Now()
-	_ = t.closeInput()
+	inputErr := t.closeInput()
 
 	deadline := time.NewTimer(timeout)
 	defer deadline.Stop()
 	grace := time.NewTimer(timeout / 2)
 	defer grace.Stop()
-	reaped := false
+	waited := false
 	select {
-	case <-t.reaped:
-		reaped = true
+	case <-t.process.waitDone:
+		waited = true
 	case <-grace.C:
 	}
 
 	var closeErr error
-	if !reaped {
+	if !waited {
 		_ = t.cmd.Process.Kill()
 		select {
-		case <-t.reaped:
-			reaped = true
+		case <-t.process.waitDone:
+			waited = true
 		case <-deadline.C:
 			closeErr = ErrShutdownTimeout
 		}
 	}
-	if reaped {
+	if waited {
+		closeErr = t.process.exitErr
 		drain := min(timeout/2, 100*time.Millisecond)
 		if remaining := timeout - time.Since(started); drain > remaining {
 			drain = max(remaining, 0)
@@ -147,7 +145,9 @@ func (t *stdioFrameTransport) Shutdown(done, readDone <-chan struct{}, timeout t
 			timer.Stop()
 		}
 	}
-	t.closePipes()
+	if pipeErr := errors.Join(inputErr, t.stdout.Close(), t.stderr.Close()); pipeErr != nil {
+		closeErr = errors.Join(closeErr, pipeErr)
+	}
 	return transportShutdown{closeErr: closeErr}
 }
 
@@ -158,17 +158,11 @@ func (t *stdioFrameTransport) closeInput() error {
 	return t.inputErr
 }
 
-func (t *stdioFrameTransport) closePipes() {
-	t.pipesOnce.Do(func() {
-		_ = t.stdout.Close()
-		_ = t.stderr.Close()
-	})
-}
-
-func (c *Client) watchOwnedProcessExit(exit <-chan error) {
-	waitErr, ok := <-exit
-	if !ok {
+func (c *Client) watchOwnedProcessExit(process *LocalProcess) {
+	select {
+	case <-c.readDone:
 		return
+	case <-process.waitDone:
 	}
 	drain := min(c.limits.ShutdownTimeout/2, 100*time.Millisecond)
 	timer := time.NewTimer(drain)
@@ -176,6 +170,6 @@ func (c *Client) watchOwnedProcessExit(exit <-chan error) {
 	select {
 	case <-c.readDone:
 	case <-timer.C:
-		c.fail(fmt.Errorf("codex: owned child exited: %w", errors.Join(io.EOF, waitErr)))
+		c.fail(fmt.Errorf("codex: owned child wait completed: %w", errors.Join(io.EOF, process.exit.WaitErr, process.exitErr)))
 	}
 }

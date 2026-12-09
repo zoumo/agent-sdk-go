@@ -214,7 +214,7 @@ func (c *Core) openNative(
 		}
 	}
 
-	return newSession(c, client, attached.SessionID, capabilities(autoReview)), nil
+	return newSession(c, client, attached.SessionID, capabilities(autoReview)), nil //nolint:contextcheck // Exit observation runs for the Session lifetime.
 }
 
 func (s *session) configure(ctx context.Context, config agent.SessionConfig) error {

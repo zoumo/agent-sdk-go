@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -159,6 +160,7 @@ type inboundFrame struct {
 	method   string
 	reply    *replyWrite
 	promptID string
+	handled  bool
 }
 
 type replyWrite struct {
@@ -219,7 +221,7 @@ type wireTransport struct {
 	limits        Limits
 	ctx           context.Context
 	stop          context.CancelCauseFunc
-	closeEndpoint func() error
+	closeEndpoint func(error) error
 
 	// Only the binding read loop accesses deferredResponse.
 	deferredResponse jsontext.Value
@@ -239,9 +241,10 @@ type wireTransport struct {
 	activeLoad     *loadObservation
 	skippedPrompts map[string]struct{}
 	numCancels     int
+	drainErr       error
 }
 
-func newWireTransport(wire acp.Transport, limits Limits, closeEndpoint func() error) *wireTransport {
+func newWireTransport(wire acp.Transport, limits Limits, closeEndpoint func(error) error) *wireTransport {
 	ctx, stop := context.WithCancelCause(context.Background())
 	return &wireTransport{
 		wire: wire, limits: limits, ctx: ctx, stop: stop, closeEndpoint: closeEndpoint,
@@ -251,17 +254,28 @@ func newWireTransport(wire acp.Transport, limits Limits, closeEndpoint func() er
 }
 
 func (t *wireTransport) Close() error {
-	t.shutdownOnce.Do(func() { t.closeErr = t.closeEndpoint() })
+	t.shutdownOnce.Do(func() { t.closeErr = t.closeEndpoint(context.Cause(t.ctx)) })
 	return t.closeErr
 }
 
 func (t *wireTransport) fail(err error) error {
+	if errors.Is(err, ErrProtocol) || errors.Is(err, ErrFrameTooLarge) || errors.Is(err, ErrInboundOverflow) || errors.Is(err, os.ErrDeadlineExceeded) {
+		t.failDrain(err)
+	}
 	t.stop(err)
 	// Explicit Close gives the subprocess time to exit after stdin EOF.
 	if !errors.Is(context.Cause(t.ctx), ErrClosed) {
 		_ = t.Close()
 	}
 	return err
+}
+
+func (t *wireTransport) failDrain(err error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.drainErr == nil {
+		t.drainErr = err
+	}
 }
 
 func rpcID(id jsontext.Value) (string, error) {
@@ -290,8 +304,14 @@ func (t *wireTransport) ReadMessage(ctx context.Context) (jsontext.Value, error)
 			return nil, t.fail(fmt.Errorf("%w: incomplete frame: %w", ErrProtocol, io.ErrUnexpectedEOF))
 		case errors.Is(err, io.EOF):
 			return nil, t.fail(fmt.Errorf("%w: %w", ErrDisconnected, io.EOF))
+		case errors.Is(err, os.ErrDeadlineExceeded):
+			return nil, t.fail(fmt.Errorf("%w: stdout drain: %w", ErrDisconnected, os.ErrDeadlineExceeded))
 		default:
-			return nil, t.fail(fmt.Errorf("%w: reading frame", ErrDisconnected))
+			readErr := fmt.Errorf("%w: reading frame", ErrDisconnected)
+			if t.ctx.Err() == nil {
+				t.failDrain(readErr)
+			}
+			return nil, t.fail(readErr)
 		}
 	}
 	if len(frame) == 0 {
@@ -406,16 +426,20 @@ func (t *wireTransport) releaseInbound(token string) {
 	}
 }
 
-func (t *wireTransport) discardInbound() {
+func (t *wireTransport) discardInbound() error {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	for _, frame := range t.inByToken {
+		if !frame.handled && t.drainErr == nil {
+			t.drainErr = fmt.Errorf("%w: accepted frame was not dispatched", ErrDisconnected)
+		}
 		if frame.reply != nil && frame.reply.claim() == nil {
 			frame.reply.complete(context.Cause(t.ctx))
 		}
 	}
 	clear(t.inByID)
 	clear(t.inByToken)
+	return t.drainErr
 }
 
 func (t *wireTransport) begin(method string) (string, *wireCall, error) {

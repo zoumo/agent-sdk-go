@@ -34,6 +34,9 @@ func TestProviderStartOwnsOneConnectionAndStopIsTerminal(t *testing.T) {
 
 	capabilities, err := provider.Start(ctx)
 	require.NoError(t, err)
+	process, ok := provider.LocalProcess()
+	require.False(t, ok)
+	require.Nil(t, process)
 	assert.True(t, capabilities.Supports(agent.CapabilityPromptImage))
 	assert.True(t, capabilities.Supports(agent.CapabilityPromptAudio))
 	assert.True(t, capabilities.Supports(agent.CapabilityPromptResourceLink))

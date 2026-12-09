@@ -25,13 +25,20 @@ type Session struct {
 	events      queue.Queue[Event]
 	writeToken  chan struct{}
 	done        chan struct{}
+	outputDone  chan struct{}
 	closeOnce   sync.Once
 	closeInput  sync.Once
 	closeOutput sync.Once
 	writes      sync.WaitGroup
 
+	inputCloseErr  error
+	outputCloseErr error
+
 	mu                     sync.Mutex
 	closing                bool
+	closeRequested         bool
+	outputSettled          bool
+	releaseErr             error
 	terminal               error
 	nextID                 uint64
 	pending                map[string]chan response
@@ -74,6 +81,7 @@ func attach(ctx context.Context, input io.WriteCloser, output io.ReadCloser, exp
 		output:     output,
 		process:    proc,
 		done:       make(chan struct{}),
+		outputDone: make(chan struct{}),
 		writeToken: make(chan struct{}, 1),
 		pending:    make(map[string]chan response),
 	}
@@ -84,6 +92,7 @@ func attach(ctx context.Context, input io.WriteCloser, output io.ReadCloser, exp
 		err = fmt.Errorf("pi: expected session %q, got %q", expectedID, state.SessionID)
 	}
 	if err != nil {
+		s.BeginCleanup()
 		_ = s.CloseAndDiscard()
 		return nil, err
 	}
@@ -100,15 +109,36 @@ func (s *Session) Err() error {
 }
 
 // Receive consumes the next native event. Already accepted events remain available after Close.
-func (s *Session) Receive(ctx context.Context) (Event, error) { return s.events.Pop(ctx) }
+func (s *Session) Receive(ctx context.Context) (Event, error) {
+	event, err := s.events.Pop(ctx)
+	if s.process != nil {
+		s.mu.Lock()
+		s.settleOutputLocked()
+		s.mu.Unlock()
+	}
+	return event, err
+}
+
+// BeginClose stops admission and sends stdin EOF for an explicit shutdown.
+func (s *Session) BeginClose() { s.beginClose(true) }
+
+// BeginCleanup stops admission and sends stdin EOF after an observation failure.
+func (s *Session) BeginCleanup() { s.beginClose(false) }
+
+func (s *Session) beginClose(explicit bool) {
+	s.mu.Lock()
+	if !s.closing {
+		s.closing = true
+		s.closeRequested = explicit
+	}
+	s.mu.Unlock()
+	s.closeWriter()
+}
 
 // Close releases resources once. An owned process receives stdin EOF before forced termination.
 func (s *Session) Close() error {
 	s.closeOnce.Do(func() {
-		s.mu.Lock()
-		s.closing = true
-		s.mu.Unlock()
-		s.closeWriter()
+		s.BeginClose()
 		if s.process == nil {
 			s.closeReader()
 		} else {
@@ -127,18 +157,24 @@ func (s *Session) Close() error {
 // CloseAndDiscard releases the session and discards any unread events.
 func (s *Session) CloseAndDiscard() error {
 	err := s.Close()
-	_ = s.events.Abort(err)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	discarded, _ := s.events.AbortAndCount(err)
+	if s.process != nil && !s.outputSettled && discarded != 0 {
+		s.releaseErr = errors.Join(s.releaseErr, ErrOutputAbandoned)
+	}
+	s.settleOutputLocked()
 	return err
 }
 
-func (s *Session) closeWriter() { s.closeInput.Do(func() { _ = s.input.Close() }) }
-func (s *Session) closeReader() { s.closeOutput.Do(func() { _ = s.output.Close() }) }
+func (s *Session) closeWriter() { s.closeInput.Do(func() { s.inputCloseErr = s.input.Close() }) }
+func (s *Session) closeReader() { s.closeOutput.Do(func() { s.outputCloseErr = s.output.Close() }) }
 
 func (s *Session) read() {
-	var processExit chan error
+	var processCleanup chan error
 	if s.process != nil {
-		processExit = make(chan error, 1)
-		go s.waitProcess(processExit)
+		processCleanup = make(chan error, 1)
+		go s.waitProcess(processCleanup)
 	}
 
 	scanner := bufio.NewScanner(s.output)
@@ -168,11 +204,14 @@ func (s *Session) read() {
 	s.closeWriter()
 	s.closeReader()
 	s.writes.Wait()
-	if processExit != nil {
+	var releaseErr error
+	if processCleanup != nil {
 		timer := time.AfterFunc(shutdownGrace, s.process.forceShutdown)
-		processErr := <-processExit
+		promptErr := <-processCleanup
 		stderrErr := s.process.waitStderr()
 		timer.Stop()
+		releaseErr = errors.Join(s.process.evidenceErr, promptErr, stderrErr, closeError(s.inputCloseErr), closeError(s.outputCloseErr))
+		processErr := errors.Join(s.process.exit.WaitErr, promptErr)
 		if processErr == nil {
 			processErr = stderrErr
 		}
@@ -180,14 +219,24 @@ func (s *Session) read() {
 	}
 	s.mu.Lock()
 	s.terminal = err
+	s.releaseErr = releaseErr
 	clear(s.pending)
-	s.mu.Unlock()
 	_ = s.events.Close(err)
 	close(s.done)
+	s.settleOutputLocked()
+	s.mu.Unlock()
 }
 
-func (s *Session) waitProcess(result chan<- error) {
-	result <- s.process.wait()
+func (s *Session) waitProcess(cleanup chan<- error) {
+	waitErr := s.process.cmd.Wait()
+	s.mu.Lock()
+	s.process.exit = ProcessExit{Expected: s.closeRequested, WaitErr: waitErr}
+	if s.process.cmd.ProcessState == nil {
+		s.process.evidenceErr = errors.Join(errProcessExitUnconfirmed, waitErr)
+	}
+	close(s.process.exited)
+	s.mu.Unlock()
+	cleanup <- s.process.removePrompt()
 	// A descendant can keep pipes open after Pi has been reaped.
 	select {
 	case <-s.done:

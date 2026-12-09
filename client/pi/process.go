@@ -43,9 +43,12 @@ type Options struct {
 const shutdownGrace = 2 * time.Second
 
 type process struct {
-	cmd        *exec.Cmd
-	promptFile string
-	stderr     *stderrForwarder
+	cmd         *exec.Cmd
+	promptFile  string
+	stderr      *stderrForwarder
+	exited      chan struct{}
+	exit        ProcessExit
+	evidenceErr error
 }
 
 func (p *process) forceShutdown() {
@@ -53,12 +56,11 @@ func (p *process) forceShutdown() {
 	p.stopStderr()
 }
 
-func (p *process) wait() error {
-	err := p.cmd.Wait()
-	if p.promptFile != "" {
-		err = errors.Join(err, os.Remove(p.promptFile))
+func (p *process) removePrompt() error {
+	if p.promptFile == "" {
+		return nil
 	}
-	return err
+	return os.Remove(p.promptFile)
 }
 
 func (p *process) stopStderr() {
@@ -91,8 +93,7 @@ func (f *stderrForwarder) forward(dst io.Writer) {
 // is still running. Only the caller can unblock that Write.
 func (f *stderrForwarder) finish(err error) {
 	f.once.Do(func() {
-		_ = f.source.Close()
-		f.err = err
+		f.err = errors.Join(err, closeError(f.source.Close()))
 		close(f.done)
 	})
 }
@@ -164,7 +165,7 @@ func Open(ctx context.Context, options Options) (*Session, error) {
 		return nil, err
 	}
 	cmd.Stdout = childOutput
-	proc := &process{cmd: cmd, promptFile: promptFile}
+	proc := &process{cmd: cmd, promptFile: promptFile, exited: make(chan struct{})}
 	var childStderr *os.File
 	if _, direct := options.Stderr.(*os.File); options.Stderr != nil && !direct {
 		// A file lets Wait reap Pi without waiting on code in the caller's writer.

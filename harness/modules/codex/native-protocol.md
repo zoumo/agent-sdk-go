@@ -23,6 +23,14 @@ status: stable
 
 `NewStdio`、`NewStreams`、`NewRemote` 和统一 Codex Core 对连接使用同一初始化规则。SDK 在 `initialize` 中补齐省略的 `capabilities.experimentalApi` 为 `true`，并保留显式 `false` 与其他握手字段。该值适用于连接上的全部 thread 和实验 API。会话级工具注册仍由调用方在打开或恢复时指定。 [会话级 DynamicTools](../agent/session-options.md#会话级-dynamictools)
 
+## 本地 app-server 的退出与释放
+
+`NewStdio` 启动并拥有一个 app-server。原生 Client 和使用该 Client 的统一 Codex Core 通过 `LocalProcess` 提供同一进程的证据，即使 Core 从未打开 Session。Core 成功启动后可取得证据，停止后仍可读取结果。`NewStreams` 和 `NewRemote` 不拥有子进程，不提供此证据。
+
+`WaitExit` 返回进程所有者唯一一次 `Wait` 的结果。进程所有者先接纳主动关闭、后记录退出时，`Expected` 为 `true`。零退出码不代表主动关闭。关闭单条 Session 不登记关闭共享进程的意图。打开或清理中的 Session 仍会阻止 `Core.Stop`。输出 EOF 与事件流终止不证明进程已退出。
+
+`WaitRelease` 返回共享连接的清理结果。成功表示 SDK 已回收共享连接的句柄，并已把连接接纳的输出交给各 Session 的事件路径。各 Session 仍通过自己的流完成观察和交付。此结果不替代 `Session.Close` 或 `Core.Stop`。[本地子进程生命周期](../agent/design.md#本地子进程生命周期)定义重复读取及取消语义。
+
 ## 升级验收
 
 登记新提交、材料摘要及许可。比较稳定与实验导出中的增删和变更，核对方法覆盖与生成差异，对缺省、空值和未知分支执行往返检查。用固定录制核对请求、反向回答及通知的顺序。声明服务器行为时，须给出相应 CLI 或远端目标与传输场景。[测试分层](../../principles/testing.md)

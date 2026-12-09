@@ -1,0 +1,22 @@
+cmd/agent-replay/main.go
+  h_23989114018fcb 10,15
+internal/replay/tool/progress.go
+  h_23989114018fcb 1-61
+replay/internal/integration/lifecycle/mock_report_test.go
+  h_23989114018fcb 18-22
+replay/internal/mock/mock.go
+  h_23989114018fcb 116-117
+tests/replay/e2e/mock_test.go
+  h_23989114018fcb 18,20,244-247,272-274,291-294,323-324,336,339,344,347,349-350,358-364,366-388,394-401
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "545f2d9d78610ac88244a67f5f6660fb24a65bb6",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

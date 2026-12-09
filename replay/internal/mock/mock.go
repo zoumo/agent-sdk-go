@@ -57,6 +57,11 @@ func replayConnection(ctx context.Context, prepared Prepared, run lifecycle.Mock
 			return e
 		}
 		syscall.CloseOnExec(fd)
+		// Register the notification with Go's poller so Close can interrupt
+		// a write when the reader leaves the pipe full.
+		if e := syscall.SetNonblock(fd, true); e != nil {
+			return errors.Join(e, syscall.Close(fd))
+		}
 		notification = os.NewFile(uintptr(fd), "consumption-notification")
 		defer notification.Close()
 	}
@@ -113,8 +118,20 @@ func mockProtocolNotifying(ctx context.Context, document *recording.Document, no
 			e = nil
 		}
 		if consumed && notification != nil {
+			closed := make(chan struct{})
+			stop := context.AfterFunc(ctx, func() {
+				_ = notification.Close()
+				close(closed)
+			})
 			_, writeErr := notification.Write(marker[:])
-			e = errors.Join(e, writeErr)
+			if !stop() {
+				<-closed
+			}
+			if writeErr != nil {
+				// Replay may have already observed EOF before notification
+				// delivery timed out, so classify that timeout here as well.
+				e = errors.Join(e, ctx.Err(), writeErr)
+			}
 		}
 		done <- progressResult{consumed, e}
 	}()

@@ -1,0 +1,16 @@
+replay/internal/mock/mock.go
+  h_23989114018fcb 60-64,121-125,127-134
+tests/replay/e2e/mock_test.go
+  h_23989114018fcb 7,14,290-292,307-359
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "de16036081f68ee6c3a25a3c21ba6bc01e2e7530",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

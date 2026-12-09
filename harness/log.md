@@ -2,6 +2,7 @@
 
 ## 2026-12-09
 
+* [本地子进程生命周期](modules/agent/design.md#本地子进程生命周期)和 [Claude Session 进程证据](modules/claude/design.md#session-进程证据)区分进程退出、原生资源清理与已接纳输出交接。
 * [原生进程环境](modules/client/design.md#process-environment-declarations)定义 Agent 与 stdio MCP 共享的声明、解析顺序与启动快照。Go 进程选项只保留 `Env`，完整环境由声明表示。
 
 ## 2026-12-07

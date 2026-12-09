@@ -153,6 +153,10 @@ func runFixture(mode string) {
 		runInputConfigFixture(reader)
 		return
 	}
+	if strings.HasPrefix(mode, "process_evidence_") {
+		runProcessEvidenceFixture(mode, reader)
+		return
+	}
 	if mode == "blocked_write" || mode == "closed_stdin" {
 		if mode == "closed_stdin" {
 			os.Stdin.Close()

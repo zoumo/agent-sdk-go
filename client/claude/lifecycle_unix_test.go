@@ -203,3 +203,55 @@ func (s *processLifecycleSuite) TestProcessGroupTeardownAndDescendantHoldingStdo
 }
 
 func TestProcessLifecycleSuite(t *testing.T) { suite.Run(t, new(processLifecycleSuite)) }
+
+func TestLocalProcessFinalTerminationResult(t *testing.T) {
+	for _, scenario := range []struct {
+		name      string
+		signalErr error
+		wantErr   error
+	}{
+		{name: "signaled"},
+		{name: "already gone", signalErr: syscall.ESRCH},
+		{name: "permission denied", signalErr: syscall.EPERM, wantErr: syscall.EPERM},
+	} {
+		t.Run(scenario.name, func(t *testing.T) {
+			options := fixtureOptions(t, "zero")
+			session, err := newSession(options)
+			require.NoError(t, err)
+			interaction := newInteraction(options, session)
+			session.bindClient(interaction)
+			for _, handle := range []**os.File{&interaction.stdin, &interaction.stdout, &interaction.stderr} {
+				file, err := os.Open(os.DevNull)
+				require.NoError(t, err)
+				t.Cleanup(func() { _ = file.Close() })
+				*handle = file
+			}
+			close(interaction.processDone)
+			close(interaction.stdoutDone)
+			close(interaction.stderrDone)
+			var signals []bool
+			interaction.ownLifecycle(func(_ *exec.Cmd, force bool) error {
+				signals = append(signals, force)
+				return scenario.signalErr
+			})
+			t.Cleanup(func() { _ = session.Abort() })
+			require.Equal(t, []bool{true}, signals)
+			process, ok := session.LocalProcess()
+			require.True(t, ok)
+			if scenario.wantErr != nil {
+				canceled, stop := context.WithCancel(t.Context())
+				stop()
+				releaseErr := process.WaitRelease(canceled)
+				require.ErrorIs(t, releaseErr, scenario.wantErr)
+				require.Same(t, releaseErr, process.WaitRelease(canceled))
+			}
+			for {
+				if _, err := session.Receive(t.Context()); err != nil {
+					require.ErrorIs(t, err, ErrUnexpectedEOF)
+					break
+				}
+			}
+			require.ErrorIs(t, process.WaitRelease(t.Context()), scenario.wantErr)
+		})
+	}
+}

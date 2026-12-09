@@ -19,6 +19,7 @@ var (
 	ErrResourceLimit            = errors.New("claude: resource limit exceeded")
 	ErrUnexpectedEOF            = errors.New("claude: unexpected end of stdout")
 	ErrShutdownTimeout          = errors.New("claude: shutdown timed out")
+	ErrOutputAbandoned          = errors.New("claude: accepted output was abandoned")
 	ErrUnknownOutcome           = errors.New("claude: operation outcome is unknown")
 	ErrInvalidPermissionRequest = errors.New("claude: invalid permission handle")
 	ErrInvalidPermissionAnswer  = errors.New("claude: invalid permission answer")

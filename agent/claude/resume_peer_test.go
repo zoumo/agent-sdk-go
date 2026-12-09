@@ -40,6 +40,7 @@ type claudeResumePeerScenario struct {
 	VersionEnvPath     string     `json:"versionEnvPath,omitempty"`
 	SessionEnvPath     string     `json:"sessionEnvPath,omitempty"`
 	WaitForUser        bool       `json:"waitForUser,omitempty"`
+	ExitAfterFrames    *int       `json:"exitAfterFrames,omitempty"`
 	BeforeInput        []string   `json:"beforeInput,omitempty"`
 	TurnFrames         [][]string `json:"turnFrames,omitempty"`
 	InitializeError    bool       `json:"initializeError,omitempty"`
@@ -347,6 +348,9 @@ func runClaudeResumePeer(scenarioPath string, args []string) int {
 		if emit(frame) != nil {
 			return 68
 		}
+	}
+	if scenario.ExitAfterFrames != nil {
+		return *scenario.ExitAfterFrames
 	}
 	if resuming && !scenario.StatusIgnore {
 		body := scenario.StatusResponse

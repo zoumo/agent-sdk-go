@@ -285,8 +285,11 @@ type interaction struct {
 	mu                                  sync.Mutex
 	terminal                            error
 	closing                             bool
+	closeRequested                      bool
 	stopped                             bool
 	processErr                          error
+	processEvidenceErr                  error
+	processExpected                     bool
 	cleanupErr                          error
 	stderrTail                          []byte
 	sessionID                           string
@@ -411,11 +414,15 @@ func (c *interaction) start() {
 			err := c.cmd.Wait()
 			c.mu.Lock()
 			c.processErr = err
-			c.mu.Unlock()
+			c.processExpected = c.closeRequested
+			if c.cmd.ProcessState == nil {
+				c.processEvidenceErr = errors.Join(errProcessExitUnconfirmed, err)
+			}
 			close(c.processDone)
+			c.mu.Unlock()
 		}()
 	}
-	go c.ownLifecycle()
+	go c.ownLifecycle(terminateProcess)
 }
 
 func (c *interaction) initialize(ctx context.Context) error {
@@ -482,7 +489,10 @@ func (c *interaction) startupError(op string, err error) error {
 }
 
 // Open aborts its unreturned FIFO after failed startup cleanup.
-func (c *interaction) cleanupFailedStartup() { _ = c.Close() }
+func (c *interaction) cleanupFailedStartup() {
+	c.beginClose(false)
+	<-c.cleaned
+}
 
 // Send writes one complete user-message frame. Success proves only a completed
 // local write. A canceled or failed started write is conservatively classified
@@ -551,14 +561,25 @@ func (c *interaction) operationError() error {
 // bounded chance to exit, then terminates/kills it as needed. It does not wait
 // for the event consumer. It returns terminal or cleanup failures, if any.
 func (c *interaction) Close() error {
-	c.beginClose()
+	c.beginClose(true)
 	<-c.cleaned
 	return c.Err()
 }
 
-func (c *interaction) beginClose() {
+func (c *interaction) beginClose(explicit bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if !c.streamMode {
+		if c.stopped {
+			return
+		}
+		select {
+		case <-c.processDone:
+			return
+		default:
+		}
+		c.closeRequested = explicit
+	}
 	c.closing = true
 	c.failLocked(nil)
 }
@@ -1047,7 +1068,7 @@ func awaitUntil(ch <-chan struct{}, until time.Time) bool {
 	}
 }
 
-func (c *interaction) ownLifecycle() {
+func (c *interaction) ownLifecycle(terminate func(*exec.Cmd, bool) error) {
 	defer close(c.cleaned)
 	defer func() {
 		if c.session != nil {
@@ -1078,18 +1099,15 @@ func (c *interaction) ownLifecycle() {
 	default:
 	}
 	c.mu.Lock()
-	closing := c.closing
-	processErr := c.processErr
-	c.mu.Unlock()
-	if !closing {
-		if processErr != nil {
-			c.fail(&Error{Op: "process", Err: processErr})
-		} else {
-			c.fail(ErrUnexpectedEOF)
-		}
-	} else {
-		c.fail(nil)
+	switch {
+	case c.closing:
+		c.failLocked(nil)
+	case c.processErr != nil:
+		c.failLocked(&Error{Op: "process", Err: c.processErr})
+	default:
+		c.failLocked(ErrUnexpectedEOF)
 	}
+	c.mu.Unlock()
 	_ = c.stdin.Close()
 	// A descendant can keep pipe ends open after the direct child exits; waiting
 	// for each completion under one deadline bounds that case too.
@@ -1097,9 +1115,9 @@ func (c *interaction) ownLifecycle() {
 		return awaitUntil(c.processDone, deadline) && awaitUntil(c.stdoutDone, deadline) && awaitUntil(c.stderrDone, deadline)
 	}
 	if !allDone(start.Add(phase)) {
-		_ = terminateProcess(c.cmd, false)
+		_ = terminate(c.cmd, false)
 		if !allDone(start.Add(2 * phase)) {
-			_ = terminateProcess(c.cmd, true)
+			_ = terminate(c.cmd, true)
 			if !allDone(start.Add(c.opts.ShutdownTimeout)) {
 				c.mu.Lock()
 				c.cleanupErr = ErrShutdownTimeout
@@ -1113,7 +1131,11 @@ func (c *interaction) ownLifecycle() {
 	// Kill of the already-exited direct child, not a descendant-tree guarantee.
 	select {
 	case <-c.processDone:
-		_ = terminateProcess(c.cmd, true)
+		if err := terminate(c.cmd, true); err != nil && !processAlreadyGone(err) {
+			c.mu.Lock()
+			c.cleanupErr = errors.Join(c.cleanupErr, &Error{Op: "terminate remaining processes", Err: err})
+			c.mu.Unlock()
+		}
 	default:
 	}
 	_ = c.stdout.Close()
@@ -1218,7 +1240,9 @@ func (c *interaction) settleWriter(start time.Time) {
 		return
 	}
 	c.mu.Lock()
-	c.cleanupErr = ErrShutdownTimeout
+	if !errors.Is(c.cleanupErr, ErrShutdownTimeout) {
+		c.cleanupErr = errors.Join(c.cleanupErr, ErrShutdownTimeout)
+	}
 	c.mu.Unlock()
 }
 

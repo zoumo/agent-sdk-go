@@ -27,6 +27,26 @@ interface ReplayCore {
   resumeWithReplay(options: ResumeOptions): ReplaySession | OperationError;
 }
 
+/** 可选接口。只返回本次附着或运行拥有的本地进程。 */
+interface LocalProcessOwner {
+  localProcess(): LocalProcess | null;
+}
+
+/** 结果可重复读取，单次等待取消由语言绑定承载。 */
+interface LocalProcess {
+  /** 唯一进程等待的结果，独立于事件流。 */
+  waitExit(): ProcessExit | OperationError;
+
+  /** 本地资源已释放且 SDK 已交接已接纳输出。调用方不必消费统一流。 */
+  waitRelease(): void | OperationError;
+}
+
+model ProcessExit {
+  expected: boolean;
+  /** 语言绑定保留的原生等待诊断。零退出码时省略。 */
+  waitErr?: string;
+}
+
 /** 可选的只读能力。Core 已启动时可读取指定主会话的消息。 */
 interface HistoryReader {
   readMainHistory(options: MainHistoryOptions): MainHistory | OperationError;

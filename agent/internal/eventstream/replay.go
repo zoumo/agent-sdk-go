@@ -48,6 +48,15 @@ func (s *Stream) ReplaySource() agent.HistorySource {
 	return source
 }
 
+func (s *Stream) ReplayErr() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.replay == nil {
+		return nil
+	}
+	return s.replay.err
+}
+
 func (s *Stream) stageReplayLive(events []agent.Event) (staged, accepted bool) {
 	r := s.replay
 	if r == nil {

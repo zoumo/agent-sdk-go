@@ -126,6 +126,16 @@ Session 身份在 `Open` 或 `Resume` 返回前确认，此后在本次附着期
 
 支持 `SetConfig` 的 Session 每次只接收一个 `model` 或 `effort` 更新和一个非空值。重复请求仍须独立派发。回执只表明原生是否接受；调用方需要多项顺序更新时须自行串行提交。Codex 使用 thread settings，须具备相应实验能力。Claude 使用 `set_model` 或在读取当前设置后仅更新 effort 对应项。Pi 的模型更新须有明确 provider；effort 更新后还核对 Pi 报告的实际 thinking level。Antigravity 使用 [ACP 配置选项](session-options.md#模型与-effort)。
 
+### 本地子进程生命周期
+
+`LocalProcessOwner` 是具体 Session 或 Core 的可选接口。不改动 `Session`、`Core` 或事件流。`LocalProcess()` 只返回该对象拥有的本地子进程句柄。外部传输即使提供完成回调，也不提供本地进程证据。句柄绑定本次进程实例，不能用 PID 或持久 Session ID 替换。
+
+`WaitExit` 读取进程拥有者的唯一等待结果。拥有者记录退出前已接纳显式关闭时，`Expected` 为 true。零退出码只表示进程以零码退出，也可能是意外退出。流 EOF、链路错误及 Session 终止信号都不替代进程等待。
+
+`WaitRelease` 独立确认本地资源和原生句柄已释放，SDK 已将接纳的原生输出交给原有事件路径。未完成的清理或交付失败不能返回成功。成功不要求调用方已经消费统一事件，也不证明旧输入的业务结果。
+
+两个结果均可晚观察、重复读取，并可由多个调用方等待。取消只结束本次等待。等待不接纳关闭，也不创建第二个事件消费者。当前实现见 [Claude 的 Session 进程证据](../claude/design.md#session-进程证据)。
+
 ### 设置原生标题
 
 `TitleSetter.SetTitle` 作用于本次打开或恢复附着的主会话。它不改变 Session ID，不提交聊天输入，也不直接修改历史文件。标题必须为有效 UTF-8，至少包含一个非空白字符，且不得含 NUL。SDK 原样发送合法标题。

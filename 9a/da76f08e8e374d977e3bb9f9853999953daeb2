@@ -1,0 +1,67 @@
+harness/modules/codex/native-protocol.md
+  s_2f8cdfe0a59d07::t_01c5ac6ca10efd 26-33
+harness/log.md
+  s_2f8cdfe0a59d07::t_01c5ac6ca10efd 5
+harness/modules/agent/design.md
+  s_2f8cdfe0a59d07::t_01c5ac6ca10efd 137
+agent/codex/core.go
+  s_2f8cdfe0a59d07::t_aee94dd42c869b 9,20-23,40,110-112
+agent/codex/process.go
+  s_2f8cdfe0a59d07::t_650bcd2f00c4fa 1-31
+agent/codex/process_exit_test.go
+  s_f5c4867c8c32d6::t_ca3a5ee9206845 1-188
+agent/codex/provider_lifecycle_test.go
+  s_c3a38e7d7eb73d::t_5ff08b320a01c3 37-39
+client/codex/client.go
+  s_595ed0718c6b2a::t_e559165e8a3970 106,477-481,526-528
+client/codex/process.go
+  s_2f8cdfe0a59d07::t_17d394bfff093c 1-94
+client/codex/stdio_transport.go
+  s_595ed0718c6b2a::t_e641b28a4c8fc4 24-26,73-78,85,105,113,122,142-144,155-157,159,167
+client/codex/tests/componentintegration/client_contract_test.go
+  s_2f8cdfe0a59d07::t_1757d652bcd716 153-156,539-548,557-622
+client/codex/tests/componentintegration/remote_backpressure_test.go
+  s_f5c4867c8c32d6::t_186659cb7af15f 367-369
+client/codex/tests/componentintegration/stream_test.go
+  s_2f8cdfe0a59d07::t_5a11df6cc7cfe4 73-75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9ada76f08e8e374d977e3bb9f9853999953daeb2",
+  "prompts": {},
+  "sessions": {
+    "s_2f8cdfe0a59d07": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25b1f-50b2-76f3-b682-bab1cb51614a",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_595ed0718c6b2a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25b57-cfa7-72c2-9b50-8ddbbc151ad3",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_c3a38e7d7eb73d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25b02-f8bc-75d3-b8df-458db0124403",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_f5c4867c8c32d6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25b1f-55ac-7e72-9fcf-8528fad0dfb0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

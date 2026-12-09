@@ -221,7 +221,7 @@ type wireTransport struct {
 	limits        Limits
 	ctx           context.Context
 	stop          context.CancelCauseFunc
-	closeEndpoint func() error
+	closeEndpoint func(error) error
 
 	// Only the binding read loop accesses deferredResponse.
 	deferredResponse jsontext.Value
@@ -244,7 +244,7 @@ type wireTransport struct {
 	drainErr       error
 }
 
-func newWireTransport(wire acp.Transport, limits Limits, closeEndpoint func() error) *wireTransport {
+func newWireTransport(wire acp.Transport, limits Limits, closeEndpoint func(error) error) *wireTransport {
 	ctx, stop := context.WithCancelCause(context.Background())
 	return &wireTransport{
 		wire: wire, limits: limits, ctx: ctx, stop: stop, closeEndpoint: closeEndpoint,
@@ -254,7 +254,7 @@ func newWireTransport(wire acp.Transport, limits Limits, closeEndpoint func() er
 }
 
 func (t *wireTransport) Close() error {
-	t.shutdownOnce.Do(func() { t.closeErr = t.closeEndpoint() })
+	t.shutdownOnce.Do(func() { t.closeErr = t.closeEndpoint(context.Cause(t.ctx)) })
 	return t.closeErr
 }
 

@@ -1,5 +1,9 @@
 # SDK harness 更新记录
 
+## 2026-12-10
+
+* [Antigravity 进程证据](modules/antigravity/native-protocol.md#session-进程证据)明确 stdout EOF、连接故障和进程等待无法确认退出时的行为，以及显式关闭的退出诊断。
+
 ## 2026-12-09
 
 * [Codex Core 进程证据](modules/codex/native-protocol.md#本地-app-server-的退出与释放)记录共享 app-server 的退出与连接释放结果，包括从未打开 Session 的 Core。

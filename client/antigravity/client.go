@@ -50,7 +50,8 @@ func Connect(endpoint Transport, options ConnectionOptions) (*Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	return newClient(newWireTransport(framedTransport{endpoint}, limits, endpoint.Close), options, nil), nil
+	closeEndpoint := func(error) error { return endpoint.Close() }
+	return newClient(newWireTransport(framedTransport{endpoint}, limits, closeEndpoint), options, nil), nil
 }
 
 // Attach attaches to newline-delimited ACP streams. Input writes go to the
@@ -67,7 +68,7 @@ func Attach(input io.WriteCloser, output io.ReadCloser, options ConnectionOption
 }
 
 func attach(input io.WriteCloser, output io.ReadCloser, limits Limits, options ConnectionOptions, proc *process) *Client {
-	closeEndpoint := func() error {
+	closeEndpoint := func(error) error {
 		return errors.Join(closeStream(input), closeStream(output))
 	}
 	if proc != nil {
@@ -106,16 +107,24 @@ func (c *Client) run(cancel context.CancelFunc) {
 	}
 	cancel()
 	drainErr := c.transport.discardInbound()
+	if c.process != nil && drainErr != nil {
+		// The binding can discover malformed accepted frames while draining EOF.
+		c.process.beginShutdown(nil)
+	}
 	c.eventMu.Lock()
 	c.eventsClosed = true
 	close(c.events)
 	c.signalEventsDrained()
 	c.eventMu.Unlock()
+	cleanupErr := c.transport.Close()
+	var closeWaitErr error
 	if c.process != nil {
-		c.closeErr = c.process.release()
+		var processErr error
+		closeWaitErr, processErr = c.process.release()
+		cleanupErr = errors.Join(cleanupErr, processErr)
 	}
-	c.closeErr = errors.Join(c.closeErr, c.transport.Close())
-	c.releaseErr = errors.Join(c.closeErr, drainErr)
+	c.closeErr = errors.Join(closeWaitErr, cleanupErr)
+	c.releaseErr = errors.Join(cleanupErr, drainErr)
 	close(c.done)
 }
 
@@ -136,7 +145,11 @@ func (c *Client) Close() error {
 // BeginClose accepts an explicit shutdown without waiting for cleanup.
 func (c *Client) BeginClose() {
 	if c.process != nil {
-		c.process.beginClose(c.transport.stop)
+		c.process.beginShutdown(func() bool {
+			c.transport.stop(ErrClosed)
+			cause := c.Err()
+			return errors.Is(cause, ErrClosed) || errors.Is(cause, io.EOF)
+		})
 		return
 	}
 	c.transport.stop(ErrClosed)

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"strings"
@@ -40,11 +41,21 @@ type process struct {
 	mu           sync.Mutex
 	wait         chan struct{}
 	exit         ProcessExit
+	waitFailure  error
 	readLimitErr error
-	closing      bool
+	stopReason   shutdownReason
 	shutdownDone chan struct{}
 	shutdownErr  error
+	closeWaitErr error
 }
+
+type shutdownReason uint8
+
+const (
+	shutdownNone shutdownReason = iota
+	shutdownExplicit
+	shutdownFault
+)
 
 type processPipe struct {
 	file     *os.File
@@ -89,13 +100,14 @@ func (c *Client) LocalProcess() (*LocalProcess, bool) {
 	return &LocalProcess{client: c}, true
 }
 
-// WaitExit reads the retained exit result without closing the client.
+// WaitExit reads the retained exit result without closing the client. A wait
+// that failed to obtain an exit status returns an error in place of a result.
 func (p *LocalProcess) WaitExit(ctx context.Context) (ProcessExit, error) {
 	proc := p.client.process
 	if err := waitForResult(ctx, proc.wait); err != nil {
 		return ProcessExit{}, err
 	}
-	return proc.exit, nil
+	return proc.exit, proc.waitFailure
 }
 
 // WaitRelease waits for process and connection cleanup and for all queued
@@ -249,7 +261,14 @@ func (p *process) reap() {
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.exit = ProcessExit{Expected: p.closing, WaitErr: waitErr}
+	if p.cmd.ProcessState != nil {
+		p.exit = ProcessExit{Expected: p.stopReason == shutdownExplicit, WaitErr: waitErr}
+	} else {
+		if waitErr == nil {
+			waitErr = processError("wait", errors.New("missing process exit status"))
+		}
+		p.waitFailure = waitErr
+	}
 	if err := p.output.deadline(time.Now().Add(p.timeout)); err != nil {
 		p.readLimitErr = processError("bound stdout drain", err)
 		_ = p.output.close()
@@ -257,18 +276,24 @@ func (p *process) reap() {
 	close(p.wait)
 }
 
-func (p *process) disconnect() error {
-	err := p.input.deadline(time.Now())
-	if err != nil {
-		err = processError("interrupt stdin writes", err)
+func (p *process) disconnect(cause error) error {
+	var err error
+	switch {
+	case errors.Is(cause, io.EOF):
+		// Unblock pending writes while keeping stdin open for a live child.
+		if deadlineErr := p.input.deadline(time.Now()); deadlineErr != nil {
+			err = processError("interrupt stdin writes", deadlineErr)
+		}
+	case !errors.Is(cause, ErrClosed):
+		p.beginShutdown(nil)
 	}
 	return errors.Join(err, p.output.close())
 }
 
-func (p *process) beginClose(stop func(error)) {
+func (p *process) beginShutdown(admitClose func() bool) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if p.closing {
+	if p.stopReason != shutdownNone {
 		return
 	}
 	select {
@@ -276,18 +301,23 @@ func (p *process) beginClose(stop func(error)) {
 		return
 	default:
 	}
-	p.closing = true
-	stop(ErrClosed)
-	go p.shutdown()
+	p.stopReason = shutdownFault
+	if admitClose != nil && admitClose() {
+		p.stopReason = shutdownExplicit
+	}
+	go p.shutdown(p.stopReason)
 }
 
-func (p *process) shutdown() {
+func (p *process) shutdown(reason shutdownReason) {
 	defer close(p.shutdownDone)
 	_ = p.input.close()
 	timer := time.NewTimer(p.timeout)
 	defer timer.Stop()
 	select {
 	case <-p.wait:
+		if reason == shutdownExplicit {
+			p.closeWaitErr = p.exit.WaitErr
+		}
 		return
 	case <-timer.C:
 	}
@@ -321,18 +351,19 @@ func (p *process) kill() error {
 	return nil
 }
 
-func (p *process) release() error {
+func (p *process) release() (closeWaitErr, cleanupErr error) {
 	select {
 	case <-p.wait:
 	case <-p.shutdownDone:
 	}
 	p.mu.Lock()
-	closing, readLimitErr := p.closing, p.readLimitErr
+	stopping := p.stopReason != shutdownNone
+	waitFailure, readLimitErr := p.waitFailure, p.readLimitErr
 	p.mu.Unlock()
-	if closing {
+	if stopping {
 		<-p.shutdownDone
 	}
-	return errors.Join(p.shutdownErr, readLimitErr, p.input.close(), p.output.close())
+	return p.closeWaitErr, errors.Join(p.shutdownErr, waitFailure, readLimitErr, p.input.close(), p.output.close())
 }
 
 func processError(operation string, err error) error {

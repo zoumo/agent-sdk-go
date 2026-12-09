@@ -38,7 +38,9 @@ SDK 不修改 `~/.gemini/antigravity-cli/settings.json`、`~/.gemini/config/*` �
 
 原生客户端在 `Start` 后提供 `LocalProcess`。`Attach` 和 `Connect` 不提供进程证据。统一适配器的 `Open` 和 `Resume` 仅为拥有进程的 Session 提供[本地子进程生命周期](../agent/design.md#本地子进程生命周期)。关闭或终止一个 Session 的进程不会改变同一 Core 中的其他 Session。
 
-ACP 读取终止会结束连接观察，但不会因单独的 stdout EOF 关闭子进程的 stdin。`WaitExit` 只读取该进程的等待结果。SDK 在接纳显式关闭时先登记意图，再关闭 stdin。子进程退出后，SDK 继续排空 stdout。若 stdout 未在清理时限内结束，释放返回失败。
+单独的 stdout EOF 会结束 ACP 事件流。子进程仍可存活，调用方可随后显式 `Close`。统一 Session 在原生清理结束并归还 Core 占用后关闭 `Done`。收到无效 ACP 帧等连接故障时，SDK 主动关闭 stdin 并限时回收子进程，保留故障原因。
+
+`WaitExit` 只在进程等待取得退出状态时返回退出结果。等待未取得退出状态时，`WaitExit` 和 `WaitRelease` 均返回错误。SDK 在接纳显式关闭时先登记意图，再关闭 stdin。显式关闭的宽限期内若收到非零退出码，`Close` 返回原生进程错误。SDK 在子进程退出后继续排空 stdout。排空超时会使 `WaitRelease` 失败。
 
 原生 `WaitRelease` 成功要求子进程已回收、管道已关闭，且 `Receive` 已取走全部接纳的事件。统一适配器通过原有观察循环完成该交付，并结束统一事件流。调用方无需先消费统一事件。输出未完整交付时，`WaitRelease` 不返回成功。
 

@@ -19,11 +19,13 @@ import (
 
 func TestSubprocessShutdown(t *testing.T) {
 	for _, tc := range []struct {
-		name  string
-		onEOF string
+		name     string
+		onEOF    string
+		exitCode int
 	}{
-		{"graceful", `printf '%s' closed > "$TEST_CLOSED"`},
-		{"forced", `while :; do :; done`},
+		{name: "graceful", onEOF: `printf '%s' closed > "$TEST_CLOSED"`},
+		{name: "graceful nonzero", onEOF: `exit 7`, exitCode: 7},
+		{name: "forced", onEOF: `while :; do :; done`, exitCode: -1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
@@ -48,7 +50,7 @@ while IFS= read -r line; do :; done
 				ShutdownTimeout: 100 * time.Millisecond,
 			})
 			require.NoError(t, err)
-			t.Cleanup(func() { assert.NoError(t, client.Close()) })
+			t.Cleanup(func() { _ = client.Close() })
 			_, err = client.Initialize(ctx, nil)
 			require.NoError(t, err)
 			cancel()
@@ -58,7 +60,17 @@ while IFS= read -r line; do :; done
 			default:
 			}
 
-			require.NoError(t, client.Close())
+			closeErr := client.Close()
+			if tc.exitCode > 0 {
+				var result *exec.ExitError
+				require.ErrorAs(t, closeErr, &result)
+				assert.Equal(t, tc.exitCode, result.ExitCode())
+			} else {
+				require.NoError(t, closeErr)
+			}
+			if closeErr != nil {
+				assert.Same(t, closeErr, client.Close())
+			}
 			process, ok := client.LocalProcess()
 			require.True(t, ok)
 			exit, err := process.WaitExit(context.Background())
@@ -77,7 +89,7 @@ while IFS= read -r line; do :; done
 			require.NoError(t, err)
 			assert.Equal(t, "child", string(env))
 			assert.Equal(t, "host", os.Getenv("TEST_INHERITED"))
-			if tc.name == "graceful" {
+			if tc.exitCode == 0 {
 				data, err := os.ReadFile(closedFile)
 				require.NoError(t, err)
 				assert.Equal(t, "closed", string(data))
@@ -86,6 +98,7 @@ while IFS= read -r line; do :; done
 			} else {
 				assert.False(t, client.process.cmd.ProcessState.Success())
 				assert.ErrorIs(t, exit.WaitErr, ErrProcess)
+				assert.Equal(t, tc.exitCode, client.process.cmd.ProcessState.ExitCode())
 			}
 		})
 	}
@@ -171,9 +184,10 @@ exit `+tc.status, ProcessOptions{})
 
 func TestSubprocessDrainFailureIsNotRelease(t *testing.T) {
 	for _, tc := range []struct {
-		name   string
-		script string
-		want   error
+		name    string
+		script  string
+		want    error
+		waitErr error
 	}{
 		{
 			name:   "stdout held after wait",
@@ -185,9 +199,22 @@ func TestSubprocessDrainFailureIsNotRelease(t *testing.T) {
 			script: `printf '%s' '{"jsonrpc":"2.0",'`,
 			want:   ErrProtocol,
 		},
+		{
+			name: "malformed frame with live child",
+			script: `printf '%s\n' '{malformed'
+while IFS= read -r line; do :; done`,
+			want: ErrProtocol,
+		},
+		{
+			name: "malformed frame with child ignoring shutdown",
+			script: `printf '%s\n' '{malformed'
+while :; do :; done`,
+			want:    ErrProtocol,
+			waitErr: ErrProcess,
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+			ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
 			defer cancel()
 			client := startProcessPeer(t, ctx, tc.script, ProcessOptions{ShutdownTimeout: 100 * time.Millisecond})
 			process, ok := client.LocalProcess()
@@ -195,12 +222,47 @@ func TestSubprocessDrainFailureIsNotRelease(t *testing.T) {
 			exit, err := process.WaitExit(ctx)
 			require.NoError(t, err)
 			assert.False(t, exit.Expected)
-			require.NoError(t, exit.WaitErr)
+			assert.ErrorIs(t, exit.WaitErr, tc.waitErr)
 			releaseErr := process.WaitRelease(ctx)
 			require.ErrorIs(t, releaseErr, tc.want)
 			assert.Equal(t, releaseErr, process.WaitRelease(ctx))
 		})
 	}
+}
+
+func TestSubprocessWaitWithoutStateIsNotExitEvidence(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "/bin/sh", "-c", "exit 0")
+	require.NoError(t, cmd.Start())
+	// Simulate a host reaping the child before exec.Cmd.Wait runs.
+	_, err := cmd.Process.Wait()
+	require.NoError(t, err)
+	peerInput, input, err := os.Pipe()
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = peerInput.Close() })
+	output, peerOutput, err := os.Pipe()
+	require.NoError(t, err)
+	require.NoError(t, peerOutput.Close())
+	proc := &process{
+		cmd: cmd, input: processPipe{file: input}, output: processPipe{file: output}, timeout: shutdownGrace,
+		wait: make(chan struct{}), shutdownDone: make(chan struct{}),
+	}
+	go proc.reap()
+	limits, err := (Limits{}).defaults()
+	require.NoError(t, err)
+	client := attach(input, output, limits, ConnectionOptions{}, proc)
+	t.Cleanup(func() { _ = client.Close() })
+	process, ok := client.LocalProcess()
+	require.True(t, ok)
+	exit, waitErr := process.WaitExit(ctx)
+	require.ErrorIs(t, waitErr, ErrProcess)
+	assert.Zero(t, exit)
+	assert.ErrorIs(t, process.WaitRelease(ctx), waitErr)
+	assert.ErrorIs(t, client.Close(), waitErr)
+	exit, err = process.WaitExit(ctx)
+	assert.Zero(t, exit)
+	assert.Same(t, waitErr, err)
 }
 
 func TestSubprocessReleaseDrainsPendingInteraction(t *testing.T) {

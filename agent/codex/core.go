@@ -6,6 +6,7 @@ import (
 	"errors"
 	"maps"
 	"slices"
+	"sync/atomic"
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/agent/internal/corelease"
@@ -16,7 +17,10 @@ import (
 	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
-var _ agent.Core = (*Core)(nil)
+var (
+	_ agent.Core              = (*Core)(nil)
+	_ agent.LocalProcessOwner = (*Core)(nil)
+)
 
 type attachmentStage uint8
 
@@ -33,6 +37,7 @@ type Core struct {
 	streams         streamFactory
 	experimentalAPI bool
 	leases          *corelease.Core[*codex.Client, *session]
+	process         atomic.Pointer[codex.LocalProcess]
 }
 
 type streamStart struct {
@@ -101,6 +106,9 @@ func (p *Core) acquireClient(ctx context.Context) (*codex.Client, error) {
 			"start Codex app-server",
 			err,
 		)
+	}
+	if process, ok := client.LocalProcess(); ok {
+		p.process.Store(process)
 	}
 	return client, nil
 }

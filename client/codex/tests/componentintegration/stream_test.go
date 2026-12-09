@@ -70,6 +70,9 @@ func TestStreamClientCompletesAfterInputHalfClose(t *testing.T) {
 		Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "stream-test", Version: "1"}},
 	}, peer.transport)
 	require.NoError(t, err)
+	process, ok := client.LocalProcess()
+	require.False(t, ok)
+	require.Nil(t, process)
 	t.Cleanup(func() { _ = client.Close(); _ = peer.reader.Close(); _ = peer.writer.Close() })
 
 	require.NoError(t, client.CloseInput())

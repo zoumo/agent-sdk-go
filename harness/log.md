@@ -2,6 +2,8 @@
 
 ## 2026-12-10
 
+* [本地子进程生命周期](modules/agent/design.md#本地子进程生命周期)明确历史回放中断和实时事件交付失败各自的释放结果。
+
 * [Antigravity 进程证据](modules/antigravity/native-protocol.md#session-进程证据)明确 stdout EOF、连接故障和进程等待无法确认退出时的行为，以及显式关闭的退出诊断。
 
 ## 2026-12-09

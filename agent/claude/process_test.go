@@ -154,11 +154,7 @@ func checkClaudeExitDuringReplay(t *testing.T, forward bool) {
 	_, err = stream.Next(ctx)
 	require.Error(t, err)
 	require.ErrorIs(t, err, session.Err())
-	if forward {
-		require.Error(t, process.WaitRelease(ctx))
-	} else {
-		require.NoError(t, process.WaitRelease(ctx))
-	}
+	require.NoError(t, process.WaitRelease(ctx))
 }
 
 func requireClaudeLocalProcess(t *testing.T, session agent.Session) agent.LocalProcess {

@@ -364,6 +364,9 @@ func TestRemoteCloseLeavesListenerAvailable(t *testing.T) {
 			for range 2 {
 				c, err := codex.NewRemote(context.Background(), options)
 				require.NoError(t, err)
+				process, ok := c.LocalProcess()
+				require.False(t, ok)
+				require.Nil(t, process)
 				var wg sync.WaitGroup
 				for range 8 {
 					wg.Go(func() {

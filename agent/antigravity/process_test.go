@@ -147,12 +147,103 @@ while IFS= read -r line; do :; done
 	require.ErrorIs(t, err, context.Canceled)
 	require.ErrorIs(t, process.WaitRelease(noWait), context.Canceled)
 	require.Error(t, core.Stop(ctx), "EOF must not release the Session lease")
-	require.NoError(t, session.Close(ctx))
+	select {
+	case <-session.Done():
+		t.Fatal("EOF published Done while Core still owned the Session")
+	case <-time.After(50 * time.Millisecond):
+	}
+	closed := make(chan error, 2)
+	for range cap(closed) {
+		go func() { closed <- session.Close(ctx) }()
+	}
+	for range cap(closed) {
+		select {
+		case err := <-closed:
+			require.NoError(t, err)
+		case <-ctx.Done():
+			t.Fatal("concurrent Close did not complete after EOF")
+		}
+	}
+	select {
+	case <-session.Done():
+	default:
+		t.Fatal("Close returned before Done")
+	}
+	require.NoError(t, core.Stop(ctx))
 	exit, err := process.WaitExit(ctx)
 	require.NoError(t, err)
 	assert.True(t, exit.Expected)
 	assert.NoError(t, exit.WaitErr)
 	require.NoError(t, process.WaitRelease(ctx))
+}
+
+func TestAntigravitySessionProcessTermination(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		afterOpen  string
+		afterEOF   string
+		streamErr  error
+		closeErr   error
+		releaseErr error
+		expected   bool
+	}{
+		{
+			name:      "unexpected exit",
+			afterOpen: `exit 7`,
+			streamErr: io.EOF,
+		},
+		{
+			name:      "explicit nonzero exit",
+			afterEOF:  `exit 7`,
+			streamErr: native.ErrProcess,
+			closeErr:  native.ErrProcess,
+			expected:  true,
+		},
+		{
+			name:       "malformed frame",
+			afterOpen:  `printf '%s\n' '{malformed'`,
+			streamErr:  native.ErrProtocol,
+			releaseErr: native.ErrProtocol,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
+			defer cancel()
+			command := filepath.Join(t.TempDir(), "fake-agy")
+			script := `#!/bin/sh
+IFS= read -r line || exit 1
+printf '%s\n' '{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1}}'
+IFS= read -r line || exit 2
+printf '%s\n' '{"jsonrpc":"2.0","id":2,"result":{"sessionId":"attached"}}'
+` + tc.afterOpen + `
+while IFS= read -r line; do :; done
+` + tc.afterEOF + "\n"
+			require.NoError(t, os.WriteFile(command, []byte(script), 0o700))
+			core := adapter.New(adapter.Config{Command: command})
+			_, err := core.Start(ctx)
+			require.NoError(t, err)
+			session, err := core.Open(ctx, agent.OpenOptions{Cwd: t.TempDir()})
+			require.NoError(t, err)
+			t.Cleanup(func() { _ = session.Close(context.Background()) })
+			process := antigravityLocalProcess(t, session)
+			if tc.expected {
+				require.ErrorIs(t, session.Close(ctx), tc.closeErr)
+			}
+			select {
+			case <-session.Done():
+			case <-ctx.Done():
+				t.Fatal("Session did not complete")
+			}
+			require.NoError(t, core.Stop(ctx), "Done must follow Core lease release")
+			assert.ErrorIs(t, session.Err(), tc.streamErr)
+			exit, err := process.WaitExit(ctx)
+			require.NoError(t, err)
+			assert.Equal(t, tc.expected, exit.Expected)
+			assert.ErrorIs(t, process.WaitRelease(ctx), tc.releaseErr)
+			assert.ErrorIs(t, session.Close(ctx), tc.closeErr)
+			assert.ErrorIs(t, session.Err(), tc.streamErr)
+		})
+	}
 }
 
 func antigravityLocalProcess(t *testing.T, session agent.Session) agent.LocalProcess {

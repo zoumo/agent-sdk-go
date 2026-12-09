@@ -21,7 +21,7 @@ type session struct {
 	caps     agent.Capabilities
 	ledger   *interactionledger.Ledger
 	process  *native.LocalProcess
-	released chan struct{}
+	done     chan struct{}
 
 	deliveryErr  error
 	mu           sync.Mutex
@@ -59,7 +59,7 @@ var (
 	_ agent.LocalProcessOwner = (*session)(nil)
 )
 
-func newSession(ctx context.Context, core *Core, client *native.Client, id string, caps agent.Capabilities) *session {
+func newSession(core *Core, client *native.Client, id string, caps agent.Capabilities) *session {
 	s := &session{
 		client: client, envelope: eventenvelope.Envelope{SessionID: id}, caps: caps,
 		ledger: interactionledger.New("antigravity-"), prompts: make(map[string]*promptState),
@@ -67,7 +67,7 @@ func newSession(ctx context.Context, core *Core, client *native.Client, id strin
 	}
 	if process, ok := client.LocalProcess(); ok {
 		s.process = process
-		s.released = make(chan struct{})
+		s.done = make(chan struct{})
 	}
 	var (
 		closeErr     error
@@ -98,10 +98,11 @@ func newSession(ctx context.Context, core *Core, client *native.Client, id strin
 				return
 			}
 			go func() {
+				// Events can reach EOF while the child still owns the lease.
+				<-s.stream.Done()
 				<-client.Done()
-				_, _ = s.process.WaitExit(context.WithoutCancel(ctx))
 				core.leases.SessionClosed(s)
-				close(s.released)
+				close(s.done)
 			}()
 		},
 	})
@@ -114,16 +115,22 @@ func (*session) EffectiveTools() agent.EffectiveTools {
 	return agent.EffectiveTools{Elicitation: true}
 }
 func (s *session) Events() (agent.EventStream, error) { return s.stream.Claim() }
-func (s *session) Done() <-chan struct{}              { return s.stream.Done() }
-func (s *session) Err() error                         { return s.stream.Err() }
+func (s *session) Done() <-chan struct{} {
+	if s.process != nil {
+		return s.done
+	}
+	return s.stream.Done()
+}
+func (s *session) Err() error { return s.stream.Err() }
 
 func (s *session) Close(ctx context.Context) error {
 	_, err := s.stream.Close(ctx)
 	if s.process != nil {
-		err = operationError("close", false, s.client.Close())
 		if err == nil {
-			<-s.released
+			// Shut down the child if observation ended first at stdout EOF.
+			err = operationError("close", false, s.client.Close())
 		}
+		<-s.done
 	}
 	return err
 }

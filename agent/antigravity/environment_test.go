@@ -46,22 +46,21 @@ exec "$SDK_AGY_TEST_BINARY" -test.run='^TestEnvironmentACPPeer$' -- "$@"
 	defer cancel()
 	source := filepath.Join(t.TempDir(), "environment")
 	require.NoError(t, os.WriteFile(source, []byte("HOME='"+homeB+"'\n"), 0o600))
-	declaration := processenv.Declaration{EnvFrom: []processenv.ImportSource{{FileRef: &processenv.FileRef{Path: source}}}}
+	declaration := processenv.Complete(append(slices.Clone(baseEnv), "SDK_AGY_TEST_ISOLATED=1"))
+	declaration.EnvFrom = []processenv.ImportSource{{FileRef: &processenv.FileRef{Path: source}}}
 
 	t.Run("native discovery", func(t *testing.T) {
 		for _, testCase := range []struct {
-			name        string
-			env         []string
-			replaceEnv  bool
-			environment processenv.Declaration
-			want        []native.SessionInfo
+			name string
+			env  processenv.Declaration
+			want []native.SessionInfo
 		}{
-			{name: "inherited A", env: baseEnv, want: sessionsA},
-			{name: "isolated B", env: append(slices.Clone(baseEnv), "SDK_AGY_TEST_ISOLATED=1"), replaceEnv: true, environment: declaration, want: sessionsB},
+			{name: "inherited A", env: processenv.Declaration{}.WithOverrides(baseEnv...), want: sessionsA},
+			{name: "isolated B", env: declaration, want: sessionsB},
 		} {
 			t.Run(testCase.name, func(t *testing.T) {
 				client, err := native.Start(ctx, native.ProcessOptions{
-					Command: command, Cwd: root, GeminiDir: root, Env: testCase.env, ReplaceEnv: testCase.replaceEnv, Environment: testCase.environment,
+					Command: command, Cwd: root, GeminiDir: root, Env: testCase.env,
 				})
 				require.NoError(t, err)
 				t.Cleanup(func() { assert.NoError(t, client.Close()) })
@@ -75,12 +74,13 @@ exec "$SDK_AGY_TEST_BINARY" -test.run='^TestEnvironmentACPPeer$' -- "$@"
 	})
 
 	coreEnv := append(slices.Clone(baseEnv), "HOME="+homeB, "SDK_AGY_TEST_ISOLATED=1")
+	env := processenv.Complete(coreEnv)
+	env.Env = []processenv.NamedValue{
+		processenv.Literal("HOME", homeA),
+		processenv.Literal("SDK_AGY_TEST_EMPTY", "declared"),
+	}
 	core := adapter.New(adapter.Config{
-		Command: command, GeminiDir: root, Env: coreEnv, ReplaceEnv: true,
-		Environment: processenv.Declaration{Env: []processenv.NamedValue{
-			processenv.Literal("HOME", homeA),
-			processenv.Literal("SDK_AGY_TEST_EMPTY", "declared"),
-		}},
+		Command: command, GeminiDir: root, Env: env,
 	})
 	coreEnv[len(coreEnv)-1] = "SDK_AGY_TEST_ISOLATED=0"
 	_, err = core.Start(ctx)

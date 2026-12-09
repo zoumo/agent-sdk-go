@@ -18,9 +18,9 @@ application uses `agent` for live sessions. See the [dependency rules](docs/arch
 
 ## Configure an Agent process environment
 
-Set `Environment` on the process options to load literal values or file
+Set `Env` on the process options to load literal values or file
 references. The SDK reads local paths before launch. For example, use
-`codex.StdioOptions.Environment` to configure the app-server.
+`codex.StdioOptions.Env` to configure the app-server.
 
 ```go
 declaration := processenv.Declaration{
@@ -39,17 +39,24 @@ declaration := processenv.Declaration{
 }
 ```
 
-Import `github.com/zoumo/agent-sdk-go/processenv`. Use `claude.Options.Environment`,
-`pi.Options.Environment`, or `antigravity.ProcessOptions.Environment` for the
-other native clients. For unified adapters, set `codex.Config.Stdio.Environment`
-or the Claude, Pi, or Antigravity `Config.Environment` field.
+Import `github.com/zoumo/agent-sdk-go/processenv`. Use `claude.Options.Env`,
+`pi.Options.Env`, or `antigravity.ProcessOptions.Env` for the other native
+clients. For unified adapters, set `codex.Config.Stdio.Env` or the Claude,
+Pi, or Antigravity `Config.Env` field. Leave it unset to inherit the host
+environment without overrides.
 
 If your application also needs to inspect the environment, call
-`declaration.Resolve(nil)` to inherit and resolve once. Use `Snapshot.LookupEnv`
-for lookups and `Snapshot.Entries` as the complete `Env` for launch. For Pi
-and Antigravity, set `ReplaceEnv` when passing a complete environment. For
-caller-owned streams, use the same snapshot to launch the process and connect.
+`declaration.ResolveForDir(workDir)` to resolve once. Use `Snapshot.LookupEnv`
+for lookups and `Snapshot.Declaration()` as the complete `Env` for launch. For
+caller-owned streams, use `Snapshot.Entries()` to start the peer and pass the
+same snapshot to the client.
 See the [process environment contract](harness/modules/client/design.md#process-environment-declarations).
+
+This is a breaking Go API change. Move `Environment` declarations to `Env`.
+Replace inherited `KEY=value` overlays with `Env` literals or
+`processenv.Declaration{}.WithOverrides(entries...)`. Replace a full `Env`
+slice or an `Env` slice with `ReplaceEnv: true` with `processenv.Complete(entries)`.
+Use `processenv.Complete(nil)` for an explicitly empty environment.
 
 | If you are | Read |
 |---|---|

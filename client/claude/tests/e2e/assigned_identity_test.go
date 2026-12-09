@@ -10,6 +10,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/client/claude"
 	claudetest "github.com/zoumo/agent-sdk-go/internal/testsupport/claude"
 	"github.com/zoumo/agent-sdk-go/internal/uuidv4"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func TestNativeAssignedSessionIdentityAcrossFirstTurn(t *testing.T) {
@@ -19,7 +20,7 @@ func TestNativeAssignedSessionIdentityAcrossFirstTurn(t *testing.T) {
 	sessionID, err := uuidv4.New()
 	require.NoError(t, err)
 	session, err := claude.Open(ctx, claude.SessionOptions{
-		CLIPath: cliPath, WorkDir: t.TempDir(), Env: env, Model: model, SessionID: sessionID,
+		CLIPath: cliPath, WorkDir: t.TempDir(), Env: processenv.Complete(env), Model: model, SessionID: sessionID,
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = session.Close() })

@@ -12,6 +12,7 @@ import (
 
 	codex "github.com/zoumo/agent-sdk-go/client/codex"
 	"github.com/zoumo/agent-sdk-go/client/codex/types"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func main() {
@@ -28,7 +29,7 @@ func run() error {
 	ctx := context.Background()
 	client, err := codex.NewStdio(ctx, codex.StdioOptions{
 		Executable: os.Args[1], Args: []string{"app-server"},
-		Env:        append(os.Environ(), "CODEX_HOME="+os.Args[4]),
+		Env:        processenv.Complete(append(os.Environ(), "CODEX_HOME="+os.Args[4])),
 		Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "resume-example", Version: "0.1"}},
 	})
 	if err != nil {

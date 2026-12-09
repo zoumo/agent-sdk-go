@@ -47,7 +47,7 @@ func TestNilSessionStartProbeLeavesHooksUnchanged(t *testing.T) {
 	opts := fixtureOptions(t, "echo")
 	opts.Initialize = &types.InitializeOptions{Hooks: hooks}
 	capture := filepath.Join(opts.WorkDir, "capture.json")
-	opts.Env = append(opts.Env, "CLAUDE_GO_CAPTURE="+capture)
+	opts.Env = opts.Env.WithOverrides("CLAUDE_GO_CAPTURE=" + capture)
 	session, err := Open(context.Background(), SessionOptions(opts))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = session.Abort() })
@@ -252,7 +252,7 @@ func captureProbeInitialization(t *testing.T, initialize *types.InitializeOption
 	opts.Initialize = initialize
 	opts.SessionStartProbe = &probe
 	capture := filepath.Join(opts.WorkDir, "capture.json")
-	opts.Env = append(opts.Env, "CLAUDE_GO_CAPTURE="+capture)
+	opts.Env = opts.Env.WithOverrides("CLAUDE_GO_CAPTURE=" + capture)
 	session, err := Open(context.Background(), SessionOptions(opts))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = session.Abort() })
@@ -275,7 +275,7 @@ func assertProbeRejectedBeforeStart(t *testing.T, initialize *types.InitializeOp
 	opts.Initialize = initialize
 	opts.SessionStartProbe = &probe
 	capture := filepath.Join(opts.WorkDir, "started.json")
-	opts.Env = append(opts.Env, "CLAUDE_GO_CAPTURE="+capture)
+	opts.Env = opts.Env.WithOverrides("CLAUDE_GO_CAPTURE=" + capture)
 	session, err := Open(context.Background(), SessionOptions(opts))
 	if session != nil {
 		_ = session.Abort()

@@ -14,7 +14,7 @@ func mcpRequestFixture(t *testing.T) (*Session, string, *IncomingRequest) {
 	path := filepath.Join(t.TempDir(), "wire.jsonl")
 	s := openSessionFixture(t, func(o *SessionOptions) {
 		o.SDKMCPServers = []string{"fixture"}
-		o.Env = append(o.Env, "CLAUDE_GO_TRANSCRIPT="+path)
+		o.Env = o.Env.WithOverrides("CLAUDE_GO_TRANSCRIPT=" + path)
 	})
 	submitFrame(t, s, `{"type":"control_request","request_id":"mcp-call","request":{"subtype":"mcp_message","server_name":"fixture","message":{"jsonrpc":"2.0","id":9007199254740993,"method":"tools/call","params":{"name":"fixture_read","arguments":{"path":"synthetic.txt"}},"future":null}}}`)
 	for {

@@ -18,6 +18,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/internal/testsupport"
 	claudetest "github.com/zoumo/agent-sdk-go/internal/testsupport/claude"
 	codextest "github.com/zoumo/agent-sdk-go/internal/testsupport/codex"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 // NativeAdaptersSuite runs the same acceptance table through isolated native
@@ -179,7 +180,7 @@ func codexScenario(t *testing.T, scenario string) (trace nativeTrace) {
 	ctx := testsupport.Deadline(t)
 	exe, err := os.Executable()
 	require.NoError(t, err)
-	c, err := codex.NewStdio(ctx, codex.StdioOptions{Executable: exe, Args: []string{}, Env: []string{"SDK_INTEGRATION_PEER=codex", "SDK_INTEGRATION=" + scenario, "GORACE=atexit_sleep_ms=0"}, Initialize: ct.InitializeParams{ClientInfo: ct.ClientInfo{Name: "integration", Version: "synthetic"}, Capabilities: ct.Some(ct.InitializeCapabilities{ExperimentalAPI: ct.Some(true)})}})
+	c, err := codex.NewStdio(ctx, codex.StdioOptions{Executable: exe, Args: []string{}, Env: processenv.Complete([]string{"SDK_INTEGRATION_PEER=codex", "SDK_INTEGRATION=" + scenario, "GORACE=atexit_sleep_ms=0"}), Initialize: ct.InitializeParams{ClientInfo: ct.ClientInfo{Name: "integration", Version: "synthetic"}, Capabilities: ct.Some(ct.InitializeCapabilities{ExperimentalAPI: ct.Some(true)})}})
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = c.Close() })
 
@@ -336,7 +337,7 @@ func claudeScenario(t *testing.T, scenario string) (trace nativeTrace) {
 	require.NoError(t, err)
 	dir := t.TempDir()
 
-	opts := claude.SessionOptions{CLIPath: exe, WorkDir: dir, Env: []string{"HOME=" + dir, "SDK_INTEGRATION_PEER=claude", "SDK_INTEGRATION=" + scenario, "GORACE=atexit_sleep_ms=0"}, Subagents: claude.SubagentOptions{MaxUnresolvedBytes: 1}}
+	opts := claude.SessionOptions{CLIPath: exe, WorkDir: dir, Env: processenv.Complete([]string{"HOME=" + dir, "SDK_INTEGRATION_PEER=claude", "SDK_INTEGRATION=" + scenario, "GORACE=atexit_sleep_ms=0"}), Subagents: claude.SubagentOptions{MaxUnresolvedBytes: 1}}
 	if scenario == "history-observation" {
 		opts.Subagents.History = []claude.SubagentHistory{{SessionID: "s", TaskID: "child"}}
 	}

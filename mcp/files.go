@@ -3,7 +3,7 @@ package mcp
 import (
 	"io/fs"
 
-	"github.com/zoumo/agent-sdk-go/internal/envdecl"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 // ResolveServers validates the declarations and returns operation-local copies
@@ -21,11 +21,11 @@ func ResolveServers(servers []Server, files fs.FS) ([]Server, error) {
 		return nil, err
 	}
 	resolved := CloneServers(servers)
-	resolver := envdecl.NewResolver(files)
+	resolver := processenv.NewResolver(files)
 	for index, server := range resolved {
 		var err error
 		if server.Transport == TransportStdio {
-			resolved[index].Env, err = resolver.Resolve(envdecl.EnvRules(), server.Env, server.EnvFrom)
+			resolved[index].Env, err = resolver.Resolve(processenv.EnvRules(), server.Env, server.EnvFrom)
 			resolved[index].EnvFrom = nil
 		} else {
 			resolved[index].Headers, err = resolver.Resolve(headerRules(), server.Headers, server.HeadersFrom)

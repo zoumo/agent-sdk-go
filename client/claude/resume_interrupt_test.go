@@ -226,7 +226,7 @@ func (s *sessionControlSuite) TestSessionIdentityObservedBeforeReceiveAndWithout
 func (s *sessionControlSuite) TestResumeUsesFreshProcessLiteralArgAndNoReplay() {
 	t := s.T()
 	firstOptions := fixtureOptions(t, "session_resume")
-	firstOptions.Env = append(firstOptions.Env, "CLAUDE_GO_SESSION_ID=native-before")
+	firstOptions.Env = firstOptions.Env.WithOverrides("CLAUDE_GO_SESSION_ID=native-before")
 	firstSession, err := Open(context.Background(), SessionOptions(firstOptions))
 	require.NoError(t, err)
 	first := firstSession.client
@@ -251,7 +251,7 @@ func (s *sessionControlSuite) TestResumeUsesFreshProcessLiteralArgAndNoReplay() 
 			capture := filepath.Join(opts.WorkDir, "arguments.json")
 			transcript := filepath.Join(opts.WorkDir, "stdin.ndjson")
 			opts.ResumeID = requested
-			opts.Env = append(opts.Env, "CLAUDE_GO_CAPTURE="+capture, "CLAUDE_GO_TRANSCRIPT="+transcript, "CLAUDE_GO_SESSION_ID=native-after")
+			opts.Env = opts.Env.WithOverrides("CLAUDE_GO_CAPTURE="+capture, "CLAUDE_GO_TRANSCRIPT="+transcript, "CLAUDE_GO_SESSION_ID=native-after")
 			resumedSession, err := Open(context.Background(), SessionOptions(opts))
 			require.NoError(t, err)
 			resumed := resumedSession.client

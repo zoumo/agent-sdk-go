@@ -10,6 +10,7 @@ import (
 
 	transcript "github.com/zoumo/agent-sdk-go/internal/testsupport/claude/replay"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/mocktest"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func (s *syntheticObservationSuite) TestSyntheticTaskFailureReplay() {
@@ -26,7 +27,7 @@ func (s *syntheticObservationSuite) TestSyntheticTaskFailureReplay() {
 	run, err := fixture.NewRun(ctx, mocktest.RunOptions{NativeArgs: args})
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = run.Abort(); _ = run.CloseSDK() })
-	options.WorkDir, options.Env = run.Start.Workspace, run.Environment()
+	options.WorkDir, options.Env = run.Start.Workspace, processenv.Complete(run.Environment())
 	actualArgs, err := NativeArgs(options)
 	require.NoError(t, err)
 	require.Equal(t, run.Start.NativeArgs, actualArgs)

@@ -14,14 +14,14 @@ import (
 	"github.com/zoumo/agent-sdk-go/client/claude"
 	claudetypes "github.com/zoumo/agent-sdk-go/client/claude/types"
 	"github.com/zoumo/agent-sdk-go/mcp"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func TestConfigIsCopiedAndNativeOptionsTargetResume(t *testing.T) {
 	forward := true
-	env := []string{}
 	config := Config{
 		CLIPath: "claude-fixture",
-		Env:     env,
+		Env:     processenv.Complete(nil),
 		Initialize: &claudetypes.InitializeOptions{
 			Hooks:               json.RawMessage(`{"hook":"fixed"}`),
 			Agents:              json.RawMessage(`{"agent":"fixed"}`),
@@ -34,14 +34,14 @@ func TestConfigIsCopiedAndNativeOptionsTargetResume(t *testing.T) {
 	}
 	provider := New(config)
 
-	config.Env = append(config.Env, "MUTATED=1")
+	config.Env = config.Env.WithOverrides("MUTATED=1")
 	forward = false
 	config.Initialize.Hooks[1] = 'X'
 	config.Initialize.Agents[1] = 'X'
 	config.Subagents.History[0].TaskID = "mutated"
 
-	assert.NotNil(t, provider.config.Env)
-	assert.Empty(t, provider.config.Env)
+	assert.NotNil(t, provider.config.Env.Entries())
+	assert.Empty(t, provider.config.Env.Entries())
 	require.NotNil(t, provider.config.Initialize)
 	require.NotNil(t, provider.config.Initialize.ForwardSubagentText)
 	assert.True(t, *provider.config.Initialize.ForwardSubagentText)
@@ -62,9 +62,9 @@ func TestConfigIsCopiedAndNativeOptionsTargetResume(t *testing.T) {
 	assert.Equal(t, claude.ChildDetailPreserve, options.ChildDetailPolicy)
 }
 
-func TestNilEnvironmentStaysNil(t *testing.T) {
+func TestZeroEnvironmentInherits(t *testing.T) {
 	provider := New(Config{})
-	assert.Nil(t, provider.config.Env)
+	assert.True(t, provider.config.Env.Empty())
 }
 
 func TestReplaySessionIdentityGenerationFailureDoesNotLaunch(t *testing.T) {

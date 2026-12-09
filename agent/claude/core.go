@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"os"
-	"slices"
 	"time"
 
 	"github.com/zoumo/agent-sdk-go/agent"
@@ -13,6 +12,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/client/claude"
 	"github.com/zoumo/agent-sdk-go/internal/uuidv4"
 	"github.com/zoumo/agent-sdk-go/mcp"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 var _ agent.Core = (*Core)(nil)
@@ -110,7 +110,7 @@ func (p *Core) OpenWithPermissions(
 	if err != nil {
 		return nil, err
 	}
-	env, err := p.effectiveProcessEnvironment(options.ProcessEnv)
+	env, err := p.effectiveProcessEnvironment(options.Cwd, options.ProcessEnv)
 	if err != nil {
 		return nil, err
 	}
@@ -211,7 +211,7 @@ func (p *Core) resume(
 	if err != nil {
 		return nil, err
 	}
-	env, err := p.effectiveProcessEnvironment(options.ProcessEnv)
+	env, err := p.effectiveProcessEnvironment(options.Cwd, options.ProcessEnv)
 	if err != nil {
 		return nil, err
 	}
@@ -271,7 +271,7 @@ func (p *Core) openNativeSession(
 	nativeOptions.MCPFiles = options.MCPFiles
 	nativeOptions.SessionID = attachment.sessionID
 	nativeOptions.ClaimSession = attachment.claim
-	nativeOptions.Env = slices.Clone(env)
+	nativeOptions.Env = processenv.Complete(env)
 	if options.Tools.DisableSubagents {
 		nativeOptions.DisallowedTools = append(nativeOptions.DisallowedTools, "Agent", "Task", "Workflow")
 	}
@@ -296,7 +296,7 @@ func (p *Core) openNativeSession(
 	if attachment.resumeID != "" {
 		resume, err = p.prepareResume(ctx, agent.ResumeOptions{
 			SessionID: attachment.resumeID, OpenOptions: options,
-		}, prepared.Env)
+		}, prepared.Env.Entries())
 		if err != nil {
 			return nil, err
 		}
@@ -319,7 +319,7 @@ func (p *Core) openNativeSession(
 			prepared.WorkDir = stream.Workspace
 		}
 		if stream.Env != nil {
-			prepared.Env = slices.Clone(stream.Env)
+			prepared.Env = processenv.Complete(stream.Env)
 		}
 	}
 	var native *claude.Session

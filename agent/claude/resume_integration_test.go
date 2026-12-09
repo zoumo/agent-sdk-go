@@ -18,6 +18,7 @@ import (
 	agentclaude "github.com/zoumo/agent-sdk-go/agent/claude"
 	claudetypes "github.com/zoumo/agent-sdk-go/client/claude/types"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/historytest"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func TestProviderResumeUsesOneStorageDirectory(t *testing.T) {
@@ -948,7 +949,7 @@ func newResumeProviderWithHooks(
 	}
 	config := agentclaude.Config{
 		CLIPath:                cliPath,
-		Env:                    env,
+		Env:                    processenv.Complete(env),
 		InitializeTimeout:      timeout,
 		DisableContextSampling: true,
 	}

@@ -11,7 +11,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -84,13 +83,7 @@ func freezeDiscoveryScope(o *Options) discoveryScope {
 		return discoveryScope{err: err}
 	}
 	o.WorkDir = cwd
-	env := o.Env
-	if env == nil {
-		env = os.Environ()
-	}
-	env = slices.Clone(env)
-	o.Env = env // Native process and discovery use the same frozen environment.
-	config, err := claudestorage.ResolveConfigDir(cwd, env)
+	config, err := claudestorage.ResolveConfigDir(cwd, o.Env.Entries())
 	if err != nil {
 		return discoveryScope{cwd: cwd, err: fmt.Errorf("%w: %w", ErrInvalidInput, err)}
 	}

@@ -27,7 +27,7 @@ Pi 的外部 MCP 和 Go 工具注册能力见 [Provider 能力矩阵](../agent/p
 
 ## 进程环境与历史目录
 
-原生 `Options.Env` 和统一适配器的 `Config.Env` 默认覆盖继承的宿主环境。设 `ReplaceEnv` 为 `true` 后，不再继承。统一适配器最后叠加本次 `ProcessEnv`，包括显式空值。每次操作取一份有效环境快照。精确恢复用这份快照查找文件并启动 Pi。`ReadMainHistory` 使用同一目录规则，不启动进程。
+原生 `Options.Env` 和统一适配器的 `Config.Env` 遵循[进程环境声明](../client/design.md#process-environment-declarations)。统一适配器最后叠加本次 `ProcessEnv`，包括显式空值。每次操作取一份有效环境快照。精确恢复用这份快照查找文件并启动 Pi。`ReadMainHistory` 使用同一目录规则，不启动进程。
 
 Pi 1.6.0 与 1.8.0 的会话目录按以下顺序选择。统一适配器不提供 `Config.SessionDir`。保留原生 `Options.SessionDir`，映射到 `--session-dir`。
 

@@ -5,7 +5,7 @@ test "$(find . -name go.mod -not -path './.git/*' | wc -l | tr -d ' ')" = 1
 test -z "$(find . \( -name go.work -o -name go.work.sum \) -not -path './.git/*' -print)"
 test -z "$(find . -maxdepth 1 -name '*.go' -print)"
 module=github.com/zoumo/agent-sdk-go
-environment_deps="$module/internal/envdecl"$'\n'"$module/processenv"
+environment_deps="$module/processenv"
 for shared in client/internal/lineage internal/queue internal/testsupport/mocktest; do
   imports=$(go list -deps -f '{{.ImportPath}}' "./$shared")
   while IFS= read -r dependency; do
@@ -49,7 +49,6 @@ while IFS= read -r dependency; do
   case "$dependency" in
     github.com/zoumo/agent-sdk-go/internal/tracecontext|\
     github.com/zoumo/agent-sdk-go/agent|\
-    github.com/zoumo/agent-sdk-go/internal/envdecl|\
     github.com/zoumo/agent-sdk-go/processenv|\
     github.com/zoumo/agent-sdk-go/mcp|\
     github.com/zoumo/agent-sdk-go/agent/internal/corelease) ;;
@@ -65,7 +64,6 @@ while IFS= read -r dependency; do
   case "$dependency" in
     github.com/zoumo/agent-sdk-go/internal/tracecontext|\
     github.com/zoumo/agent-sdk-go/agent|\
-    github.com/zoumo/agent-sdk-go/internal/envdecl|\
     github.com/zoumo/agent-sdk-go/processenv|\
     github.com/zoumo/agent-sdk-go/mcp|\
     github.com/zoumo/agent-sdk-go/agent/internal/eventstream|\
@@ -100,7 +98,6 @@ while IFS= read -r dependency; do
   case "$dependency" in
     github.com/zoumo/agent-sdk-go/internal/tracecontext|\
     github.com/zoumo/agent-sdk-go/agent|\
-    github.com/zoumo/agent-sdk-go/internal/envdecl|\
     github.com/zoumo/agent-sdk-go/processenv|\
     github.com/zoumo/agent-sdk-go/mcp|\
     github.com/zoumo/agent-sdk-go/agent/internal/submissiontrace) ;;
@@ -117,7 +114,6 @@ while IFS= read -r dependency; do
   case "$dependency" in
     github.com/zoumo/agent-sdk-go/internal/tracecontext|\
     github.com/zoumo/agent-sdk-go/agent|\
-    github.com/zoumo/agent-sdk-go/internal/envdecl|\
     github.com/zoumo/agent-sdk-go/processenv|\
     github.com/zoumo/agent-sdk-go/mcp|\
     github.com/zoumo/agent-sdk-go/agent/internal/interactionledger|\
@@ -189,7 +185,6 @@ while IFS= read -r dependency; do
   case "$dependency" in
     github.com/zoumo/agent-sdk-go/internal/tracecontext|\
     github.com/zoumo/agent-sdk-go/agent|\
-    github.com/zoumo/agent-sdk-go/internal/envdecl|\
     github.com/zoumo/agent-sdk-go/processenv|\
     github.com/zoumo/agent-sdk-go/mcp|\
     github.com/zoumo/agent-sdk-go/agent/internal/eventenvelope|\

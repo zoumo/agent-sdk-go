@@ -1,4 +1,4 @@
-package envdecl
+package processenv
 
 import (
 	"io/fs"
@@ -101,6 +101,9 @@ func EnvRules() Rules {
 }
 
 func (rules Rules) Validate(values []NamedValue, imports []ImportSource) error {
+	if rules.Key == nil || rules.ValidName == nil || rules.ValidValue == nil {
+		return invalidArgument("values", "invalid_rules", "require key, name, and value rules")
+	}
 	seen := make(map[string]struct{}, len(values))
 	for _, entry := range values {
 		if err := rules.validateName(entry.Name); err != nil {

@@ -34,7 +34,6 @@ package agentpi
 import (
 	"context"
 	"errors"
-	"fmt"
 	"maps"
 	"math"
 	"runtime"
@@ -58,12 +57,8 @@ type Config struct {
 	CLIPath string
 	// Args are launcher arguments, such as a CLI script when launching Node.js.
 	Args []string
-	// Env overlays the inherited process environment.
-	Env []string
-	// ReplaceEnv prevents inheriting the host environment.
-	ReplaceEnv bool
-	// Environment applies declarations after Env and before the operation's ProcessEnv.
-	Environment processenv.Declaration
+	// Env configures the child process before the operation's ProcessEnv.
+	Env processenv.Declaration
 	// Provider qualifies the initial model when one is supplied and is required
 	// for runtime model changes.
 	Provider string
@@ -92,8 +87,7 @@ var _ agent.Core = (*Core)(nil)
 // New prepares a Core without starting Pi.
 func New(config Config) *Core {
 	config.Args = slices.Clone(config.Args)
-	config.Env = slices.Clone(config.Env)
-	config.Environment = config.Environment.Clone()
+	config.Env = config.Env.Clone()
 	return &Core{
 		config:    config,
 		telemetry: telemetry.New("pi", config.TracerProvider, config.MeterProvider, config.Tracer),
@@ -219,13 +213,9 @@ func (p *Core) attach(ctx context.Context, options agent.OpenOptions, piOptions 
 				p.release(resumeID)
 			}
 		}()
-		env, err := p.processEnvironment(options.ProcessEnv)
-		if err != nil {
-			return nil, operationError(string(op), err)
-		}
 		launch := pi.Options{
-			Command: p.config.CLIPath, Args: p.config.Args, Env: env,
-			ReplaceEnv: p.config.ReplaceEnv, Cwd: options.Cwd, Provider: provider, ResumeID: resumeID,
+			Command: p.config.CLIPath, Args: p.config.Args, Env: p.processEnvironment(options.ProcessEnv),
+			Cwd: options.Cwd, Provider: provider, ResumeID: resumeID,
 			Model: options.Config.Model, ThinkingLevel: options.Config.Effort,
 			NoTools: options.Tools.RestrictLocal, AdditionalSystemPrompt: options.AdditionalSystemPrompt,
 		}
@@ -281,21 +271,12 @@ func (p *Core) exposeSession(s *session) agent.Session {
 	return s
 }
 
-func (p *Core) processEnvironment(overlay map[string]string) ([]string, error) {
-	var env []string
-	if p.config.Environment.Empty() {
-		env = slices.Clone(p.config.Env)
-	} else {
-		snapshot, err := p.config.Environment.Resolve(append([]string{}, p.config.Env...))
-		if err != nil {
-			return nil, fmt.Errorf("pi: process environment: %w", err)
-		}
-		env = snapshot.Entries()
-	}
+func (p *Core) processEnvironment(overlay map[string]string) processenv.Declaration {
+	env := make([]string, 0, len(overlay))
 	for _, key := range slices.Sorted(maps.Keys(overlay)) {
 		env = append(env, key+"="+overlay[key])
 	}
-	return env, nil
+	return p.config.Env.WithOverrides(env...)
 }
 
 func (p *Core) claim(id string) bool {

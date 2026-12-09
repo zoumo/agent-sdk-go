@@ -10,6 +10,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/client/claude"
 	"github.com/zoumo/agent-sdk-go/internal/claudestorage"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 type resumeAttempt struct {
@@ -54,7 +55,7 @@ func (p *Core) requireResumeVersion(ctx context.Context, cwd string, env []strin
 	if cliPath == "" {
 		cliPath = "claude"
 	}
-	_, err := claude.CheckCLIVersion(ctx, claude.Options{CLIPath: cliPath, WorkDir: cwd, Env: env})
+	_, err := claude.CheckCLIVersion(ctx, claude.Options{CLIPath: cliPath, WorkDir: cwd, Env: processenv.Complete(env)})
 	if err == nil {
 		return nil
 	}

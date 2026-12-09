@@ -30,7 +30,7 @@ func TestExplicitNativeInitializationPreservesOmissionAndAgents(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			opts := fixtureOptions(t, "echo")
 			capture := filepath.Join(opts.WorkDir, "capture.json")
-			opts.Env = append(opts.Env, "CLAUDE_GO_CAPTURE="+capture)
+			opts.Env = opts.Env.WithOverrides("CLAUDE_GO_CAPTURE=" + capture)
 			opts.Initialize = tc.options
 			opts.SDKMCPServers = []string{"fixture", "live"}
 			s, err := Open(context.Background(), SessionOptions(opts))

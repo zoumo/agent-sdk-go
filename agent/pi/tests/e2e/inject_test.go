@@ -21,6 +21,7 @@ import (
 	agentpi "github.com/zoumo/agent-sdk-go/agent/pi"
 	"github.com/zoumo/agent-sdk-go/client/pi"
 	pie2e "github.com/zoumo/agent-sdk-go/internal/testsupport/pi/e2e"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func TestOfficialPiSilentInject(t *testing.T) {
@@ -51,7 +52,7 @@ func testSilentInject(t *testing.T, executable, mode string) {
 	require.NoError(t, os.WriteFile(filepath.Join(configDir, "models.json"), config, 0o600))
 	core := agentpi.New(agentpi.Config{
 		CLIPath: executable, Provider: "localinject", EnableInject: true,
-		Env: []string{"PI_OFFLINE=1", "HOME=" + configDir, "PI_CODING_AGENT_DIR=" + configDir, "PI_CODING_AGENT_SESSION_DIR=" + sessionDir, "NO_PROXY=127.0.0.1"},
+		Env: processenv.Declaration{}.WithOverrides("PI_OFFLINE=1", "HOME="+configDir, "PI_CODING_AGENT_DIR="+configDir, "PI_CODING_AGENT_SESSION_DIR="+sessionDir, "NO_PROXY=127.0.0.1"),
 	})
 	_, err = core.Start(ctx)
 	require.NoError(t, err)

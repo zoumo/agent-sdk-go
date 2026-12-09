@@ -20,6 +20,7 @@ import (
 	agentcodex "github.com/zoumo/agent-sdk-go/agent/codex"
 	"github.com/zoumo/agent-sdk-go/client/codex"
 	codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 const codexProtocolPeerMode = "AGENT_CODEX_PROTOCOL_PEER"
@@ -110,7 +111,7 @@ func openProtocolInteractionSession(
 	provider := agentcodex.New(agentcodex.Config{Stdio: codex.StdioOptions{
 		Executable: executable,
 		Args:       []string{"-test.run=^TestAgentCodexProtocolPeer$"},
-		Env:        environment,
+		Env:        processenv.Complete(environment),
 		Initialize: codextypes.InitializeParams{
 			ClientInfo: codextypes.ClientInfo{Name: "agent-codex-protocol-test", Version: "1"},
 		},

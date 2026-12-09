@@ -1,4 +1,4 @@
-package envdecl
+package processenv
 
 import (
 	"errors"
@@ -14,13 +14,15 @@ import (
 
 const maxValueFileSize = 64 * 1024
 
+// Resolver reads each value source once. Use a new resolver for each operation.
+// A zero resolver reads absolute paths on the local filesystem.
 type Resolver struct {
 	files fs.FS
 	cache map[string]map[string]string
 }
 
 func NewResolver(files fs.FS) *Resolver {
-	return &Resolver{files: files, cache: make(map[string]map[string]string)}
+	return &Resolver{files: files}
 }
 
 func (r *Resolver) load(field, path string) (map[string]string, error) {
@@ -45,6 +47,16 @@ func (r *Resolver) load(field, path string) (map[string]string, error) {
 }
 
 func (r *Resolver) Resolve(rules Rules, values []NamedValue, imports []ImportSource) ([]NamedValue, error) {
+	if err := rules.Validate(values, imports); err != nil {
+		return nil, err
+	}
+	return r.resolve(rules, values, imports)
+}
+
+func (r *Resolver) resolve(rules Rules, values []NamedValue, imports []ImportSource) ([]NamedValue, error) {
+	if r.cache == nil {
+		r.cache = make(map[string]map[string]string)
+	}
 	var result []NamedValue
 	positions := make(map[string]int, len(values))
 	put := func(entry NamedValue) {

@@ -86,17 +86,14 @@ func (l Limits) normalized() (Limits, error) {
 
 // StdioOptions explicitly selects the child and its initialization. No shell is
 // invoked and no executable, credentials, or account is discovered by the SDK.
-// Env nil inherits the current environment as os/exec does; a non-nil slice
-// replaces it. Choose a clean environment and Codex home when isolation matters.
+// Env inherits by default. Use processenv.Complete for an isolated environment.
 type StdioOptions struct {
 	Executable string
 	Args       []string
-	Env        []string
-	// Environment applies declarations over Env or the default inherited environment.
-	Environment processenv.Declaration
-	Dir         string
-	Initialize  types.InitializeParams
-	Limits      Limits
+	Env        processenv.Declaration
+	Dir        string
+	Initialize types.InitializeParams
+	Limits     Limits
 }
 
 // StreamOptions configures a process-free app-server connection. Args is the

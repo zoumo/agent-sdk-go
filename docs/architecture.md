@@ -52,9 +52,9 @@ is the enforced source of truth for exact package import allowlists.
 |---|---|---|
 | `client/{codex,claude,pi,antigravity}` | Native protocol clients, codecs, transport, lifecycle | Own `types` (Codex/Claude), `client/internal/*`, `internal/queue`, `processenv`; Codex and Claude also use `mcp` and `internal/tracecontext` (no `agent`, no cross-provider imports) |
 | `client/{codex,claude}/types` | Native wire types and strict codecs | `client/internal/strictjson`; Claude `types` also uses `mcp` |
-| `mcp` | Shared MCP configuration and validation | `processenv`, `internal/envdecl` |
-| `processenv` | Shared process environment declaration and snapshot | `internal/envdecl` |
-| `internal/envdecl`, `client/internal/strictjson` | Named-value resolution, strict JSON validation | None (standard library only) |
+| `mcp` | Shared MCP configuration and validation | `processenv` |
+| `processenv` | Shared process environment declaration, named-value resolution, and snapshot | None (standard library only) |
+| `client/internal/strictjson` | Strict JSON validation | None (standard library only) |
 | `client/internal/lineage` | Confirmed relationship facts ([contract](../harness/modules/client/child-observation.md#lineage-shared-relationship-rules)) | Standard library only (no native SDKs or answer authority) |
 | `agent` | Adapter-neutral unified contract, options, errors, `Tracer` | `mcp`, `internal/tracecontext` |
 | `agent/{codex,claude,pi,antigravity}` | Provider adapters for `agent` | `agent`, `mcp`, `processenv`, own `client/<provider>` (and `types`), `agent/internal/*`, `internal/{queue,uuidv4}`, OTel `trace`/`metric` APIs |

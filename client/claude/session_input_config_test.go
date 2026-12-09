@@ -375,7 +375,7 @@ func TestSessionCreationThinkingIsSeparateFromDynamicControl(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			o := SessionOptions(fixtureOptions(t, "input_config"))
 			capture := filepath.Join(t.TempDir(), "capture.json")
-			o.Env = append(o.Env, "CLAUDE_GO_CAPTURE="+capture, "CLAUDE_GO_TRANSCRIPT="+filepath.Join(t.TempDir(), "wire.jsonl"))
+			o.Env = o.Env.WithOverrides("CLAUDE_GO_CAPTURE="+capture, "CLAUDE_GO_TRANSCRIPT="+filepath.Join(t.TempDir(), "wire.jsonl"))
 			o.Model = "native-create"
 			o.Thinking = tc.thinking
 			config := Options(o).Types()
@@ -404,8 +404,8 @@ func openInputConfigSessionWithEnv(t *testing.T, extraEnv ...string) (*Session, 
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "wire.jsonl")
 	o := SessionOptions(fixtureOptions(t, "input_config"))
-	o.Env = append(o.Env, "CLAUDE_GO_TRANSCRIPT="+path)
-	o.Env = append(o.Env, extraEnv...)
+	o.Env = o.Env.WithOverrides("CLAUDE_GO_TRANSCRIPT=" + path)
+	o.Env = o.Env.WithOverrides(extraEnv...)
 	s, err := Open(context.Background(), o)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = s.Abort() })
@@ -588,7 +588,7 @@ func TestSessionCreationInvalidThinkingDoesNotLaunch(t *testing.T) {
 	} {
 		o := SessionOptions(fixtureOptions(t, "input_config"))
 		capture := filepath.Join(t.TempDir(), "capture.json")
-		o.Env = append(o.Env, "CLAUDE_GO_CAPTURE="+capture)
+		o.Env = o.Env.WithOverrides("CLAUDE_GO_CAPTURE=" + capture)
 		o.Thinking = thinking
 		s, err := Open(context.Background(), o)
 		require.Nil(t, s)

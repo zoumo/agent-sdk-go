@@ -15,21 +15,7 @@ import (
 type environment []string
 
 func (o Options) environment() (environment, error) {
-	for _, entry := range o.Env {
-		name, _, ok := strings.Cut(entry, "=")
-		if !ok || name == "" || strings.ContainsRune(entry, 0) {
-			return nil, errors.New("pi: invalid environment entry")
-		}
-	}
-	env := make(environment, 0, len(o.Env))
-	if !o.ReplaceEnv {
-		env = (&exec.Cmd{Dir: o.Cwd}).Environ()
-	}
-	env = append(env, o.Env...)
-	if o.Environment.Empty() {
-		return env, nil
-	}
-	snapshot, err := o.Environment.Resolve(env)
+	snapshot, err := o.Env.ResolveForDir(o.Cwd)
 	if err != nil {
 		return nil, fmt.Errorf("pi: process environment: %w", err)
 	}

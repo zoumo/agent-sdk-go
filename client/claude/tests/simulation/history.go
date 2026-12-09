@@ -14,6 +14,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/client/claude"
 	"github.com/zoumo/agent-sdk-go/client/claude/types"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/mocktest"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 // AcceptSavedHistory uses a real captured mock process for Session execution,
@@ -102,7 +103,7 @@ func AcceptSavedHistory(ctx context.Context, mock *mocktest.Session, root string
 	}
 	s, run, inputClosed, err := openStreamSession(ctx, mock, claude.SessionOptions{
 		WorkDir: host.Workspace,
-		Env:     host.Env, Initialize: &initialize, ChildDetailPolicy: policy,
+		Env:     processenv.Complete(host.Env), Initialize: &initialize, ChildDetailPolicy: policy,
 	}, nil)
 	if err != nil {
 		return err

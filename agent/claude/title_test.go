@@ -16,6 +16,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentclaude "github.com/zoumo/agent-sdk-go/agent/claude"
 	"github.com/zoumo/agent-sdk-go/client/claude"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func TestClaudeTitleOnClaimAndResume(t *testing.T) {
@@ -24,7 +25,7 @@ func TestClaudeTitleOnClaimAndResume(t *testing.T) {
 	cwd, configDir := t.TempDir(), newResumeConfigDir(t)
 	id := claudeResumePeerSessionID
 	probe := newClaudeResumePeer(t, claudeResumePeerScenario{CWD: cwd})
-	config := agentclaude.Config{CLIPath: probe.CLIPath, Env: withClaudeConfigDir(probe.Env, configDir), DisableContextSampling: true}
+	config := agentclaude.Config{CLIPath: probe.CLIPath, Env: processenv.Complete(withClaudeConfigDir(probe.Env, configDir)), DisableContextSampling: true}
 	options := claude.SessionInfoOptions{Scope: claude.SessionQueryScope{ConfigDir: configDir, ProjectDir: cwd}}
 
 	created, opening := openTitlePeer(t, ctx, config, cwd, "claim")

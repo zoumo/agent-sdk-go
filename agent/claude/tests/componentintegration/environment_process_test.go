@@ -16,6 +16,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentclaude "github.com/zoumo/agent-sdk-go/agent/claude"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func TestEnvironmentProviderProcessReplacementSemantics(t *testing.T) {
@@ -39,7 +40,11 @@ func TestEnvironmentProviderProcessReplacementSemantics(t *testing.T) {
 			script := "#!/bin/sh\nprintf '%s\\n%s' \"${AGENT_ENV_PARENT_ONLY-missing}\" \"${CLAUDE_CODE_SDK_READS_SESSION_STATE-missing}\" > " + strconv.Quote(output) + "\nexit 42\n"
 			require.NoError(t, os.WriteFile(cliPath, []byte(script), 0o700))
 			before := slices.Clone(tc.env)
-			provider := agentclaude.New(agentclaude.Config{CLIPath: cliPath, Env: tc.env})
+			var env processenv.Declaration
+			if tc.env != nil {
+				env = processenv.Complete(tc.env)
+			}
+			provider := agentclaude.New(agentclaude.Config{CLIPath: cliPath, Env: env})
 			_, err := provider.Start(ctx)
 			require.NoError(t, err)
 			_, err = provider.Open(ctx, agent.OpenOptions{Cwd: t.TempDir()})

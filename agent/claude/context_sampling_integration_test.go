@@ -13,6 +13,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentclaude "github.com/zoumo/agent-sdk-go/agent/claude"
 	"github.com/zoumo/agent-sdk-go/client/claude"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func TestClaudeContextSummarySeparatesForegroundAndCumulativeUsage(t *testing.T) {
@@ -140,7 +141,7 @@ func TestClaudeContextSummaryOnResumeKeepsPartialCumulativeEvidence(t *testing.T
 	defer cancel()
 	cwd, configDir := t.TempDir(), newResumeConfigDir(t)
 	versionPeer := newClaudeResumePeer(t, claudeResumePeerScenario{CWD: cwd})
-	config := agentclaude.Config{CLIPath: versionPeer.CLIPath, Env: withClaudeConfigDir(versionPeer.Env, configDir)}
+	config := agentclaude.Config{CLIPath: versionPeer.CLIPath, Env: processenv.Complete(withClaudeConfigDir(versionPeer.Env, configDir))}
 	history := strings.NewReplacer("SID", claudeResumePeerSessionID, `"CWD"`, jsonString(t, cwd)).Replace(retainedRoot + "\n")
 	writeResumeSource(t, configDir, resumeProjectKey(t, cwd), claudeResumePeerSessionID, history)
 	peer := newDynamicToolsPeer(t, ctx)

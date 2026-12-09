@@ -18,6 +18,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/client/claude"
 	"github.com/zoumo/agent-sdk-go/client/claude/types"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/mocktest"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 // AcceptFlow executes recorded operations with the public Go Session. Incoming
@@ -185,7 +186,7 @@ func acceptFlow(
 		ChildDetailPolicy:  policy,
 		WorkDir:            host.Workspace,
 		Model:              plan.Model,
-		Env:                host.Env,
+		Env:                processenv.Complete(host.Env),
 		Initialize:         &init,
 		SDKMCPServers:      servers,
 		ReceiveElicitation: receiveElicitation,

@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -19,9 +18,10 @@ import (
 const mcpValueEnvPrefix = "AGENT_SDK_MCP_VALUE_"
 
 // PrepareMCP resolves external MCP files and returns a startup snapshot.
-// Stream callers should use the returned Env to start the peer, NativeArgs to
-// build its arguments, and pass the same options to OpenStreams. Prepare the
-// original declarations again for each open or resume.
+// Stream callers should use the returned Env.Entries to start the peer, NativeArgs
+// to build its arguments, and pass the same options to OpenStreams. Resolve the
+// peer environment separately first if it inherits or has process file sources.
+// Prepare the original MCP declarations again for each open or resume.
 func PrepareMCP(options SessionOptions) (SessionOptions, error) {
 	prepared := Options(options)
 	if err := prepared.prepareMCP(); err != nil {
@@ -52,12 +52,10 @@ func (o *Options) prepareMCP() error {
 		}
 	}
 	if len(injected) != 0 {
-		if o.Env == nil {
-			o.Env = os.Environ()
-		} else {
-			o.Env = slices.Clone(o.Env)
+		o.Env = o.Env.WithOverrides(injected...)
+		if err := o.resolveEnvironment(); err != nil {
+			return err
 		}
-		o.Env = append(o.Env, injected...)
 	}
 	o.MCPServers = resolved
 	o.MCPFiles = nil

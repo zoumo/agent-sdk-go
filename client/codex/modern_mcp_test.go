@@ -110,7 +110,7 @@ func TestModernMCPStdioLaunchPassesFeatureFlag(t *testing.T) {
 	client, err := NewStdio(ctx, StdioOptions{
 		Executable: executable,
 		Args:       []string{"-test.run=^TestModernMCPStdioLaunchPeer$", "app-server", "--listen", "stdio://"},
-		Env:        environment,
+		Env:        processenv.Complete(environment),
 		Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "modern-mcp-launch", Version: "1"}},
 	})
 	require.NoError(t, err)
@@ -133,12 +133,10 @@ func TestStdioLaunchResolvesEnvironmentDeclaration(t *testing.T) {
 	options := StdioOptions{
 		Executable: executable,
 		Args:       []string{"-test.run=^TestModernMCPStdioLaunchPeer$", "app-server"},
-		Env:        []string{"GORACE=atexit_sleep_ms=0"},
-		Environment: processenv.Declaration{Env: []processenv.NamedValue{{
-			Name: modernMCPLaunchArgsEnv, ValueFrom: &processenv.ValueSource{
-				FileKeyRef: &processenv.FileKeyRef{Path: envFile, Key: "TARGET"},
-			},
-		}}},
+		Env: processenv.Declaration{Env: []processenv.NamedValue{
+			processenv.Literal("GORACE", "atexit_sleep_ms=0"),
+			{Name: modernMCPLaunchArgsEnv, ValueFrom: &processenv.ValueSource{FileKeyRef: &processenv.FileKeyRef{Path: envFile, Key: "TARGET"}}},
+		}},
 		Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "environment-launch", Version: "1"}},
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)

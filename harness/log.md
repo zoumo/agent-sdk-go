@@ -2,7 +2,7 @@
 
 ## 2026-12-09
 
-* [原生进程环境](modules/client/design.md#process-environment-declarations)定义 Agent 与 stdio MCP 共享的声明、解析顺序与启动快照。
+* [原生进程环境](modules/client/design.md#process-environment-declarations)定义 Agent 与 stdio MCP 共享的声明、解析顺序与启动快照。Go 进程选项只保留 `Env`，完整环境由声明表示。
 
 ## 2026-12-07
 

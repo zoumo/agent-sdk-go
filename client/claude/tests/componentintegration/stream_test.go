@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/client/claude"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 type streamPeer struct {
@@ -92,7 +93,7 @@ func TestStreamSessionCompletionAfterShutdownBudget(t *testing.T) {
 	peerDone := make(chan error, 1)
 	go func() { peerDone <- serveStreamUntilEOF(peer) }()
 	session, err := claude.OpenStreams(t.Context(), claude.SessionOptions{
-		WorkDir: t.TempDir(), Env: []string{}, ShutdownTimeout: 50 * time.Millisecond,
+		WorkDir: t.TempDir(), Env: processenv.Complete(nil), ShutdownTimeout: 50 * time.Millisecond,
 	}, peer.transport)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = session.Close(); peer.close() })
@@ -238,7 +239,7 @@ func TestStreamSessionCloseIsBoundedWhilePeerWaits(t *testing.T) {
 	session, err := claude.OpenStreams(t.Context(), claude.SessionOptions{
 		CLIPath:           filepath.Join(dir, "must-not-start"),
 		WorkDir:           dir,
-		Env:               []string{"HOME=" + dir, "CLAUDE_CONFIG_DIR=" + filepath.Join(dir, ".claude")},
+		Env:               processenv.Complete([]string{"HOME=" + dir, "CLAUDE_CONFIG_DIR=" + filepath.Join(dir, ".claude")}),
 		InitializeTimeout: 2 * time.Second,
 		ShutdownTimeout:   50 * time.Millisecond,
 	}, peer.transport)
@@ -252,6 +253,43 @@ func TestStreamSessionCloseIsBoundedWhilePeerWaits(t *testing.T) {
 	case <-closed:
 	case <-time.After(5 * time.Second):
 		t.Fatal("Close waited indefinitely for the peer")
+	}
+}
+
+func TestOpenStreamsUsesOnlyTheSuppliedEnvironment(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())
+	unresolved := processenv.Declaration{EnvFrom: []processenv.ImportSource{{
+		FileRef: &processenv.FileRef{Path: filepath.Join(dir, "must-not-read")},
+	}}}
+	_, err := claude.OpenStreams(t.Context(), claude.SessionOptions{WorkDir: dir, Env: unresolved}, claude.StreamTransport{})
+	require.ErrorIs(t, err, claude.ErrInvalidInput)
+	require.ErrorContains(t, err, "supply the effective process environment")
+	selected, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+	for _, test := range []struct {
+		name string
+		env  processenv.Declaration
+		want string
+	}{
+		{name: "omitted"},
+		{name: "complete", env: processenv.Complete([]string{"CLAUDE_CONFIG_DIR=" + selected}), want: selected},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			peer := newStreamPeer()
+			t.Cleanup(peer.close)
+			peerDone := make(chan error, 1)
+			go func() { peerDone <- serveStreamHandshakeOnly(peer) }()
+			session, err := claude.OpenStreams(t.Context(), claude.SessionOptions{
+				WorkDir: dir, Env: test.env, InitializeTimeout: 2 * time.Second, ShutdownTimeout: 50 * time.Millisecond,
+			}, peer.transport)
+			require.NoError(t, err)
+			t.Cleanup(func() { _ = session.Close() })
+			require.NoError(t, <-peerDone)
+			page, err := session.ListSubagents(t.Context(), claude.SubagentQuery{})
+			require.ErrorIs(t, err, claude.ErrInvalidInput)
+			require.Equal(t, test.want, page.Coverage.ConfigDir)
+		})
 	}
 }
 
@@ -285,7 +323,7 @@ func openTestStreamSession(t *testing.T, peer *streamPeer) *claude.Session {
 	session, err := claude.OpenStreams(t.Context(), claude.SessionOptions{
 		CLIPath:           filepath.Join(dir, "must-not-start"),
 		WorkDir:           dir,
-		Env:               []string{"HOME=" + dir, "CLAUDE_CONFIG_DIR=" + filepath.Join(dir, ".claude")},
+		Env:               processenv.Complete([]string{"HOME=" + dir, "CLAUDE_CONFIG_DIR=" + filepath.Join(dir, ".claude")}),
 		InitializeTimeout: 2 * time.Second,
 		ShutdownTimeout:   500 * time.Millisecond,
 	}, peer.transport)

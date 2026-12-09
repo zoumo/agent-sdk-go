@@ -1,0 +1,45 @@
+agent/pi/process.go
+  s_f5c4867c8c32d6::t_99bc1dfd7e97ab 1-56
+agent/pi/process_test.go
+  s_f5c4867c8c32d6::t_c2613e694f1167 1-59
+agent/pi/session.go
+  s_f5c4867c8c32d6::t_5c2feedeaab976 19-21,38,57,59-64,70-80,134,142-145,152-159
+agent/pi/tests/e2e/session_process_exit_test.go
+  s_f5c4867c8c32d6::t_d3318b494ec397 1-156
+client/pi/README.md
+  s_f5c4867c8c32d6::t_fbffa621e49b9d 11-12
+client/pi/process.go
+  s_f5c4867c8c32d6::t_4ddfd322de43a0 46-51,59-61,63,96,168
+client/pi/process_exit_test.go
+  s_f5c4867c8c32d6::t_c1ab835aa7f729 1-209
+client/pi/process_lifecycle.go
+  s_f5c4867c8c32d6::t_4f2033c4f3f333 1-91
+client/pi/process_test.go
+  s_f5c4867c8c32d6::t_1e739da67fa2ca 13,85-102,271-280,287-288,293
+client/pi/session.go
+  s_f5c4867c8c32d6::t_a5c9964d3a0823 28,34-36,39-41,84,95,112-136,141,160-164,166,170-171,174,176-177,207-208,210,213-214,222,226-227,230-239
+docs/testing.md
+  s_f5c4867c8c32d6::t_ee1e909748bb55 163
+harness/log.md
+  s_f5c4867c8c32d6::t_3e07129f2e1f64 8
+harness/modules/pi/native-protocol.md
+  s_f5c4867c8c32d6::t_7934b25380d0ff 28-35
+scripts/test-sdk-system-integration.py
+  s_f5c4867c8c32d6::t_4608fa81ef7b6d 59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e239042a97354ab5469a3f40e6859caaaa6c1b75",
+  "prompts": {},
+  "sessions": {
+    "s_f5c4867c8c32d6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25b1f-55ac-7e72-9fcf-8528fad0dfb0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

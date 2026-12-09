@@ -1,0 +1,16 @@
+client/pi/resume.go
+  h_23989114018fcb 42-45,53
+client/pi/resume_test.go
+  h_23989114018fcb 1-43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "387f5181722e1f5b63480bec655cfc5f5550b3bb",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

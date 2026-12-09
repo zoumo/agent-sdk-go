@@ -160,6 +160,7 @@ CODEX_E2E_WEBSOCKET=1 CODEX_E2E_CLI=/absolute/path/to/codex \
 | `antigravity mcp` | `ANTIGRAVITY_E2E=1`, `SDK_REAL_AGENT_E2E=1`, `ANTIGRAVITY_E2E_CLI`, `ANTIGRAVITY_MCP_E2E_VERSION` | Installed Antigravity ACP MCP calls against a controlled loopback Gemini model and fixture: pure-modern and dual-protocol fixtures × stdio/Streamable HTTP × Open/Resume (8 cells); checks the fixture's first method, protocol versions, and tool result. |
 | `pi queue-modes`, `pi silent-inject` | `PI_E2E_CLI`, `PI_E2E_VERSION` | Installed Pi and a controlled loopback model. `queue-modes` also checks concurrent `prompt` on 1.8.0. |
 | `pi interactions`, `pi mcp`, `pi environment` | `AGENT_SDK_TEST_PI_CLI`, `PI_E2E_VERSION` | Installed Pi and controlled local endpoints. `environment` checks exact Resume and `ResumeWithReplay`. |
+| `pi process-exit` | `AGENT_SDK_TEST_PI_CLI`, `PI_E2E_VERSION`, macOS or Linux | Kills one verified test child and checks Session exit and release. A second Pi Session completes a loopback turn, and a new process resumes the original Session ID. |
 
 For each Pi run, set `PI_E2E_VERSION` to the exact expected CLI version. If
 omitted, it defaults to 1.6.0. This checks the test target, not the SDK's

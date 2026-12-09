@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -80,6 +81,24 @@ func TestPiProcessPeer(t *testing.T) {
 		reply := map[string]any{"type": "response", "command": c.Type, "success": true, "id": c.ID, "data": state}
 		if err := json.NewEncoder(os.Stdout).Encode(reply); err != nil {
 			os.Exit(6)
+		}
+		if os.Getenv("PI_TEST_STDOUT_EOF") == "1" {
+			if err := os.Stdout.Close(); err != nil {
+				os.Exit(15)
+			}
+		}
+		if exit := os.Getenv("PI_TEST_EXIT_CODE"); exit != "" {
+			code, err := strconv.Atoi(exit)
+			if err != nil {
+				os.Exit(16)
+			}
+			if os.Getenv("PI_TEST_EXIT_EVENT") == "1" {
+				if _, err := fmt.Fprintln(os.Stdout, `{"type":"agent_end","messages":[]}`); err != nil {
+					os.Exit(17)
+				}
+			}
+			waitForPeerRelease(os.Getenv("PI_TEST_EXIT_GATE"))
+			os.Exit(code)
 		}
 		if hold := os.Getenv("PI_TEST_STDOUT_HOLD"); hold != "" {
 			child := exec.CommandContext(t.Context(), args[0], "-test.run=^TestPiStdoutHolder$", "--", hold)
@@ -249,19 +268,29 @@ func TestOpenFinishesWhenDescendantHoldsStdout(t *testing.T) {
 	})
 
 	start := time.Now()
+	process := nativePiProcess(t, s)
+	exit, err := process.WaitExit(ctx)
+	require.NoError(t, err)
+	assert.False(t, exit.Expected)
+	var exitErr *exec.ExitError
+	require.ErrorAs(t, exit.WaitErr, &exitErr)
+	assert.Equal(t, 7, exitErr.ExitCode())
+	wait, stopWaiting := context.WithTimeout(ctx, 15*time.Millisecond)
+	defer stopWaiting()
+	require.ErrorIs(t, process.WaitRelease(wait), context.DeadlineExceeded)
 	select {
 	case <-s.Done():
 		t.Logf("Session.Done closed after %v", time.Since(start))
 	case <-time.After(4 * time.Second):
 		t.Fatalf("Session.Done still open after %v with inherited stdout", time.Since(start))
 	}
-	var exitErr *exec.ExitError
-	require.ErrorAs(t, s.Err(), &exitErr)
-	assert.Equal(t, 7, exitErr.ExitCode())
+	assert.ErrorIs(t, s.Err(), exitErr)
+	require.ErrorIs(t, process.WaitRelease(wait), context.DeadlineExceeded)
 	event, err := s.Receive(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, "agent_end", event.Type)
 	assert.JSONEq(t, `{"type":"agent_end","messages":[]}`, string(event.Raw))
+	require.NoError(t, process.WaitRelease(ctx))
 	_, err = s.Receive(ctx)
 	assert.ErrorIs(t, err, exitErr)
 }

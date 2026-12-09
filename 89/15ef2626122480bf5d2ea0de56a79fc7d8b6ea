@@ -1,0 +1,32 @@
+agent/claude/process_test.go
+  h_23989114018fcb 5,7-8,16,108-163
+agent/claude/resume_peer_test.go
+  h_23989114018fcb 145
+agent/claude/session.go
+  h_23989114018fcb 113
+agent/internal/eventstream/replay.go
+  h_23989114018fcb 34,52,55,71
+agent/internal/eventstream/replay_test.go
+  h_23989114018fcb 146
+agent/pi/session.go
+  h_23989114018fcb 77
+client/claude/session.go
+  h_23989114018fcb 278-279
+client/pi/session.go
+  h_23989114018fcb 162-163
+internal/queue/queue.go
+  h_23989114018fcb 245-249,251,253,268,276
+internal/queue/queue_test.go
+  h_23989114018fcb 21-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8915ef2626122480bf5d2ea0de56a79fc7d8b6ea",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

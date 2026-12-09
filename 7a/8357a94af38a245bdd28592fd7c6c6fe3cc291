@@ -1,0 +1,51 @@
+agent/tests/perf/capacity_calibration_test.go
+  s_92bcecfc528cac::t_b8651958e2162e 1-258
+agent/tests/perf/capacity_measure_test.go
+  s_92bcecfc528cac::t_6b46d382f49e00 1-386
+agent/tests/perf/capacity_peer_test.go
+  s_92bcecfc528cac::t_2bc8053dcbc545 1-219
+agent/tests/perf/capacity_trial_test.go
+  s_92bcecfc528cac::t_ad0e3a6cbceb0e 1-447
+agent/tests/perf/claude_manifest_test.go
+  s_92bcecfc528cac::t_3ec0ccf0d2d1c5 22-34,156,160-173
+agent/tests/perf/claude_peer_test.go
+  s_92bcecfc528cac::t_f6cf2430ea4405 27,34,118-120,160-162,164,169-189,240,252-279
+agent/tests/perf/claude_pressure_test.go
+  s_92bcecfc528cac::t_43e1dc4ad7b55e 135
+agent/tests/perf/codex_load_peer_test.go
+  s_92bcecfc528cac::t_5a8f72c45fc7fa 46-49,117-148,239-244,246-252,254,256-257,260-269,271-273,277-284
+agent/tests/perf/codex_load_plan_test.go
+  s_92bcecfc528cac::t_51df5878bbee04 35-47
+agent/tests/perf/codex_load_test.go
+  s_92bcecfc528cac::t_4cd4a96b49d721 103
+agent/tests/perf/codex_peer_test.go
+  s_92bcecfc528cac::t_0077b7d7f6c4d7 213,224-228
+agent/tests/perf/discover_test.go
+  s_92bcecfc528cac::t_dbe14c416209d6 1-480
+agent/tests/perf/smoke_test.go
+  s_92bcecfc528cac::t_2e49992a1d164e 43,110
+internal/testsupport/nativepeer/session.go
+  s_92bcecfc528cac::t_748db00dfea1fe 13,363,366,381
+internal/testsupport/nativepeer/session_test.go
+  s_92bcecfc528cac::t_7f7570350b3701 1-33
+mise.toml
+  s_92bcecfc528cac::t_17c3f7f4b7943d 19
+scripts/test-sdk-perf.sh
+  s_92bcecfc528cac::t_18006e9378d133 14,18,20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7a8357a94af38a245bdd28592fd7c6c6fe3cc291",
+  "prompts": {},
+  "sessions": {
+    "s_92bcecfc528cac": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25a98-42a1-7ff0-8eb0-bc83c8ae4f23",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

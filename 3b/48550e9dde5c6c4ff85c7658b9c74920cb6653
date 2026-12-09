@@ -1,0 +1,26 @@
+agent/codex/core.go
+  h_23989114018fcb 40,111,269-284,300-301,308
+agent/codex/process.go
+  h_23989114018fcb 5,13-17,27,30,35-83
+agent/codex/process_exit_test.go
+  h_23989114018fcb 52,75-143,174-176,209,228-230,234,246-257,262,264,270-272,277-282
+agent/codex/process_wait_unix_test.go
+  h_23989114018fcb 1-50
+agent/codex/session.go
+  h_23989114018fcb 48,56,79-83,100-105,369-373,375,378,384,388,390,397,405
+client/codex/process.go
+  h_23989114018fcb 14-15,36-37,39,42-44,58,65,71,74-76
+client/codex/stdio_transport.go
+  h_23989114018fcb 85-90,116,118-119,124,127-128,133-134,165,173
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3b48550e9dde5c6c4ff85c7658b9c74920cb6653",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

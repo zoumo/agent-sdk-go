@@ -1,0 +1,24 @@
+agent/antigravity/core.go
+  h_23989114018fcb 217
+agent/antigravity/core_test.go
+  h_23989114018fcb 74-80
+agent/antigravity/process.go
+  h_23989114018fcb 29,35-38
+agent/antigravity/session.go
+  h_23989114018fcb 103-106,136-143
+client/antigravity/client.go
+  h_23989114018fcb 131-132
+harness/modules/antigravity/native-protocol.md
+  h_23989114018fcb 41-43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f337a1a301a81216c016374601a3e9e3731be5d0",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

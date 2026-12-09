@@ -319,9 +319,8 @@ Codex app-server 是一个共享进程，其 `Env` 对所有 Session 相同；Se
 每个 Session 拥有自己的 CLI 进程，原生 `claude.SessionOptions.Env` 因此可在
 每个 Session 选择不同完整进程环境。
 
-统一层可以为 Claude Session 提供 additive `ProcessEnv`，但原生接口不需要新增
-同名或 `EnvOverlay` 字段：adapter 以 `Config.Env` 或 `os.Environ()` 为基底，
-合成完整 `[]string` 后写入现有 `SessionOptions.Env`。统一层仍把 Claude
+统一层可以为 Claude Session 提供 additive `ProcessEnv`。适配器解析 Core 声明并应用本次覆盖，
+再将快照作为完整声明传入 `SessionOptions.Env`。统一层仍把 Claude
 `ShellEnv` 视为 unsupported，不能因为 Session 恰好自有进程就把更宽作用域改名
 为 shell-only。详细 overlay 规则见
 [统一 Agent 环境配置](../agent/design.md#打开与恢复配置)。

@@ -57,6 +57,9 @@ Replace inherited `KEY=value` overlays with `Env` literals or
 `processenv.Declaration{}.WithOverrides(entries...)`. Replace a full `Env`
 slice or an `Env` slice with `ReplaceEnv: true` with `processenv.Complete(entries)`.
 Use `processenv.Complete(nil)` for an explicitly empty environment.
+On Windows, include `SYSTEMROOT` in a complete environment for a local
+launch. An empty snapshot is still valid for offline use and caller-owned
+streams.
 
 | If you are | Read |
 |---|---|

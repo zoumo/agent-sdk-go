@@ -115,6 +115,10 @@ func Open(ctx context.Context, options Options) (*Session, error) {
 	if err != nil {
 		return nil, err
 	}
+	launchEnv, err := env.LaunchEntries()
+	if err != nil {
+		return nil, fmt.Errorf("pi: process environment: %w", err)
+	}
 	if _, err := env.home(); err != nil {
 		return nil, err
 	}
@@ -126,11 +130,9 @@ func Open(ctx context.Context, options Options) (*Session, error) {
 	if command == "" {
 		command = "pi"
 	}
-	if options.Env.IsComplete() {
-		command, err = env.executable(command)
-		if err != nil {
-			return nil, err
-		}
+	command, err = env.executable(command)
+	if err != nil {
+		return nil, err
 	}
 	var promptFile string
 	if options.AdditionalSystemPrompt != "" {
@@ -153,7 +155,7 @@ func Open(ctx context.Context, options Options) (*Session, error) {
 	// The caller's context bounds the handshake. Session.Close owns process shutdown.
 	cmd := exec.CommandContext(context.WithoutCancel(ctx), command, args...)
 	cmd.Dir = cwd
-	cmd.Env = env
+	cmd.Env = launchEnv
 	cmd.Stderr = options.Stderr
 	// The session owns the read end so Wait can reap Pi without cutting off
 	// buffered records. Descendants may still hold the write end after Pi exits.

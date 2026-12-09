@@ -4,8 +4,6 @@ import (
 	"maps"
 	"slices"
 	"strings"
-
-	"github.com/zoumo/agent-sdk-go/agent"
 )
 
 const claudeSessionStateEnv = "CLAUDE_CODE_SDK_READS_SESSION_STATE"
@@ -17,7 +15,7 @@ func (p *Core) effectiveProcessEnvironment(cwd string, overlay map[string]string
 	}
 	snapshot, err := p.config.Env.WithOverrides(entries...).ResolveForDir(cwd)
 	if err != nil {
-		return nil, &agent.Error{Code: agent.ErrorInvalidArgument, Reason: "process_environment_invalid", Message: err.Error()}
+		return nil, nativeOperationError("resolve_environment", err)
 	}
 	env := snapshot.Entries()
 	for _, entry := range env {

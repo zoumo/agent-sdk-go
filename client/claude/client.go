@@ -123,6 +123,18 @@ func (o *Options) resolveEnvironment() error {
 	return nil
 }
 
+func (o Options) launchEnvironment() ([]string, error) {
+	snapshot, err := o.Env.ResolveForDir(o.WorkDir)
+	if err != nil {
+		return nil, fmt.Errorf("%w: process environment: %w", ErrInvalidInput, err)
+	}
+	env, err := snapshot.LaunchEntries()
+	if err != nil {
+		return nil, fmt.Errorf("%w: process environment: %w", ErrInvalidInput, err)
+	}
+	return env, nil
+}
+
 func (o *Options) defaults() error {
 	if o.SessionID != "" && o.ResumeID != "" {
 		return dispatchFailure("open", fmt.Errorf("%w: session ID and resume ID are mutually exclusive", ErrInvalidInput))
@@ -316,11 +328,18 @@ func openInteraction(ctx context.Context, options Options, session *Session) (*i
 	if err != nil {
 		return nil, &Error{Op: "arguments", Err: err}
 	}
-	if _, err := CheckCLIVersion(ctx, options); err != nil {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	env, err := options.launchEnvironment()
+	if err != nil {
+		return nil, err
+	}
+	if _, err := checkCLIVersion(ctx, options, env); err != nil {
 		return nil, err
 	}
 	cmd := exec.CommandContext(context.WithoutCancel(ctx), options.CLIPath, args...)
-	cmd.Dir, cmd.Env = options.WorkDir, options.Env.Entries()
+	cmd.Dir, cmd.Env = options.WorkDir, env
 	prepareProcess(cmd)
 	// Own all pipe ends ourselves: exec.Cmd.Wait must not close stdout before the
 	// reader has consumed the final bytes.

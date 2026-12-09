@@ -9,7 +9,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -291,19 +290,46 @@ func TestNativeExtensionOptions(t *testing.T) {
 	}
 }
 
-func TestReplaceEnvDoesNotResolveExecutableOnHostPath(t *testing.T) {
+func TestExecutableUsesEffectivePathBeforeAndAfterResolvingEnvironment(t *testing.T) {
 	exe, err := os.Executable()
 	require.NoError(t, err)
 	t.Setenv("PATH", filepath.Dir(exe))
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	work := t.TempDir()
 	home := t.TempDir()
-	env := []string{"HOME=" + home, "PI_TEST_PROCESS_PEER=1"}
-	if runtime.GOOS == "windows" {
-		env = append(env, "USERPROFILE="+home, "SYSTEMROOT="+os.Getenv("SYSTEMROOT"))
+	for _, tc := range []struct {
+		name string
+		path string
+	}{
+		{name: "cleared"},
+		{name: "absolute directory", path: filepath.Dir(exe)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			declaration := processenv.Declaration{}.WithOverrides(
+				"HOME="+home, "USERPROFILE="+home, "PI_TEST_PROCESS_PEER=1",
+				"GORACE=atexit_sleep_ms=0", "PATH="+tc.path,
+			)
+			snapshot, err := declaration.ResolveForDir(work)
+			require.NoError(t, err)
+			for _, env := range []processenv.Declaration{declaration, snapshot.Declaration()} {
+				session, err := pi.Open(ctx, pi.Options{
+					Cwd: work, Command: filepath.Base(exe), Args: []string{"-test.run=^TestPiProcessPeer$", "--"},
+					Env: env,
+				})
+				if tc.path == "" {
+					if session != nil {
+						_ = session.CloseAndDiscard()
+					}
+					require.ErrorIs(t, err, exec.ErrNotFound)
+					continue
+				}
+				require.NoError(t, err)
+				assert.Equal(t, "fresh", session.ID())
+				require.NoError(t, session.CloseAndDiscard())
+			}
+		})
 	}
-	_, err = pi.Open(t.Context(), pi.Options{
-		Cwd: t.TempDir(), Command: filepath.Base(exe), Args: []string{"-test.run=^TestPiProcessPeer$", "--"}, Env: processenv.Complete(env),
-	})
-	require.ErrorIs(t, err, exec.ErrNotFound)
 }
 
 func TestOpenAndExactResume(t *testing.T) {

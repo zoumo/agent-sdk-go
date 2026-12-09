@@ -43,9 +43,14 @@ func CheckCLIVersion(ctx context.Context, options Options) (string, error) {
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	if err := options.resolveEnvironment(); err != nil {
+	env, err := options.launchEnvironment()
+	if err != nil {
 		return "", err
 	}
+	return checkCLIVersion(ctx, options, env)
+}
+
+func checkCLIVersion(ctx context.Context, options Options, env []string) (string, error) {
 	queryCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 	cliPath := options.CLIPath
@@ -54,7 +59,7 @@ func CheckCLIVersion(ctx context.Context, options Options) (string, error) {
 	}
 	var output versionOutput
 	command := exec.CommandContext(queryCtx, cliPath, "--version")
-	command.Dir, command.Env = options.WorkDir, options.Env.Entries()
+	command.Dir, command.Env = options.WorkDir, env
 	command.Stdout = &output
 	command.WaitDelay = time.Second
 	prepareProcess(command)

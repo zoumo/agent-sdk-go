@@ -35,7 +35,10 @@ func startStdioFrameTransport(ctx context.Context, options StdioOptions, limits 
 	if err != nil {
 		return nil, fmt.Errorf("codex: process environment: %w", err)
 	}
-	cmd.Env = snapshot.Entries()
+	cmd.Env, err = snapshot.LaunchEntries()
+	if err != nil {
+		return nil, fmt.Errorf("codex: process environment: %w", err)
+	}
 	inR, inW, err := os.Pipe()
 	if err != nil {
 		return nil, err

@@ -12,7 +12,7 @@ Command IDs correlate concurrent responses. The `Prompt` disposition records whe
 
 Set `ResumeID` to the complete native ID. The launcher checks the ID and workspace in the existing session header, passes the full filename to Pi, and verifies the ID in `get_state`. The SDK resolves the session directory from Pi settings and the child environment. Set `SessionDir` to override it with `--session-dir`, or give the exact `SessionFile`. Resume requires a persisted session file. [Native directory rules](../../harness/modules/pi/native-protocol.md#进程环境与历史目录)
 
-`Env` inherits the parent environment by default. Use `processenv.Complete(entries)` to supply the entire child environment. Include `HOME` for native Pi startup. On Windows, use `USERPROFILE` instead and supply `SYSTEMROOT` in a complete environment. To launch a command by name with a complete environment, include its absolute directory in `PATH`.
+`Env` inherits the parent environment by default. Use `processenv.Complete(entries)` to supply the entire child environment. Include `HOME` for native Pi startup. On Windows, use `USERPROFILE` instead and supply `SYSTEMROOT` in a complete environment. To launch a command by name, include its absolute directory in the effective `PATH`. Pi ignores relative directories in `PATH` and does not try the host `PATH` again.
 
 ## Read saved sessions
 

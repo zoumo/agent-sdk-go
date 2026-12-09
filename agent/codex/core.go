@@ -13,6 +13,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/client/codex"
 	codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
 	"github.com/zoumo/agent-sdk-go/mcp"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 var _ agent.Core = (*Core)(nil)
@@ -90,6 +91,9 @@ func (p *Core) acquireClient(ctx context.Context) (*codex.Client, error) {
 		}
 	}
 	if err != nil {
+		if validation, ok := errors.AsType[*processenv.ValidationError](err); ok {
+			return nil, adapterError(agent.ErrorInvalidArgument, agent.ErrorReasonEnvironmentInvalid, validation.Error(), err)
+		}
 		return nil, adapterError(
 			agent.ErrorUnavailable,
 			ErrorReasonCoreStartFailed,

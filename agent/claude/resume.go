@@ -59,6 +59,9 @@ func (p *Core) requireResumeVersion(ctx context.Context, cwd string, env []strin
 	if err == nil {
 		return nil
 	}
+	if _, ok := errors.AsType[*processenv.ValidationError](err); ok {
+		return nativeOperationError("resume", err)
+	}
 	var versionErr *claude.CLIVersionError
 	if errors.As(err, &versionErr) {
 		reason := ErrorReasonResumeVersionUnsupported

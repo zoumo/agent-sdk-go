@@ -143,7 +143,10 @@ func (o ProcessOptions) command(ctx context.Context) (*exec.Cmd, error) {
 	if err != nil {
 		return nil, fmt.Errorf("antigravity: process environment: %w", err)
 	}
-	cmd.Env = snapshot.Entries()
+	cmd.Env, err = snapshot.LaunchEntries()
+	if err != nil {
+		return nil, fmt.Errorf("antigravity: process environment: %w", err)
+	}
 	if o.Stderr != nil {
 		cmd.Stderr = o.Stderr
 	}

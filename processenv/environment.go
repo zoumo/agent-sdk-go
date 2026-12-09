@@ -57,7 +57,19 @@ func (d Declaration) Clone() Declaration {
 
 // Validate checks the declaration without reading any files.
 func (d Declaration) Validate() error {
-	if err := EnvRules().Validate(d.Env, d.EnvFrom); err != nil {
+	return d.validate(processRules(runtime.GOOS == "windows"))
+}
+
+func processRules(foldCase bool) Rules {
+	rules := EnvRules()
+	if foldCase {
+		rules.Key = strings.ToLower
+	}
+	return rules
+}
+
+func (d Declaration) validate(rules Rules) error {
+	if err := rules.Validate(d.Env, d.EnvFrom); err != nil {
 		return err
 	}
 	for _, entries := range [][]string{d.complete, d.overrides} {
@@ -90,7 +102,11 @@ func (d Declaration) Validate() error {
 // it. Each referenced file is read once. Only accept references from callers
 // trusted to read files as the SDK process.
 func (d Declaration) Resolve(base []string) (Snapshot, error) {
-	if err := d.Validate(); err != nil {
+	return d.resolve(base, processRules(runtime.GOOS == "windows"))
+}
+
+func (d Declaration) resolve(base []string, rules Rules) (Snapshot, error) {
+	if err := d.validate(rules); err != nil {
 		return Snapshot{}, err
 	}
 	if d.IsComplete() {
@@ -98,7 +114,7 @@ func (d Declaration) Resolve(base []string) (Snapshot, error) {
 	} else if base == nil {
 		base = os.Environ()
 	}
-	resolved, err := new(Resolver).resolve(EnvRules(), d.Env, d.EnvFrom)
+	resolved, err := new(Resolver).resolve(rules, d.Env, d.EnvFrom)
 	if err != nil {
 		return Snapshot{}, err
 	}
@@ -128,6 +144,21 @@ type Snapshot struct {
 // Entries returns a non-nil copy suitable for low-level process options.
 func (s Snapshot) Entries() []string { return append([]string{}, s.entries...) }
 
+// LaunchEntries returns a copy for os/exec. On Windows it requires SYSTEMROOT
+// so os/exec cannot add the host's value to the frozen environment.
+func (s Snapshot) LaunchEntries() ([]string, error) {
+	return s.launchEntries(runtime.GOOS == "windows")
+}
+
+func (s Snapshot) launchEntries(windows bool) ([]string, error) {
+	if windows {
+		if _, ok := s.lookupEnv("SYSTEMROOT", strings.ToLower); !ok {
+			return nil, invalidArgument("env", "systemroot_required", "requires SYSTEMROOT to launch a process on Windows")
+		}
+	}
+	return s.Entries(), nil
+}
+
 // Declaration reuses the frozen environment for another step of the same launch.
 func (s Snapshot) Declaration() Declaration {
 	if s.entries == nil {
@@ -138,9 +169,14 @@ func (s Snapshot) Declaration() Declaration {
 
 // LookupEnv returns the last value of name, including an explicit empty value.
 func (s Snapshot) LookupEnv(name string) (string, bool) {
+	return s.lookupEnv(name, processRules(runtime.GOOS == "windows").Key)
+}
+
+func (s Snapshot) lookupEnv(name string, key func(string) string) (string, bool) {
+	want := key(name)
 	for _, entry := range slices.Backward(s.entries) {
-		key, value, ok := strings.Cut(entry, "=")
-		if ok && (key == name || (runtime.GOOS == "windows" && strings.EqualFold(key, name))) {
+		name, value, ok := strings.Cut(entry, "=")
+		if ok && key(name) == want {
 			return value, true
 		}
 	}

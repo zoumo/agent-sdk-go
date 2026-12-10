@@ -1,0 +1,24 @@
+.github/workflows/ci.yml
+  h_23989114018fcb 40,61,151
+.github/workflows/offline-product-tests.yml
+  h_23989114018fcb 54
+.github/workflows/release.yml
+  h_23989114018fcb 51,82
+.github/workflows/replay-package.yml
+  h_23989114018fcb 49,56
+go.mod
+  h_23989114018fcb 21-22
+go.sum
+  h_23989114018fcb 54-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "615bbfc79ffb880fe54021bf86328e7d4a7f7758",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

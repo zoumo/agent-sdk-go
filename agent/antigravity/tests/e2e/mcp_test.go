@@ -119,15 +119,16 @@ func probeAntigravityMCPApproval(t *testing.T, ctx context.Context, session agen
 			require.NotEmpty(t, toolID)
 			require.NoFileExists(t, fixture.Audit)
 			for _, option := range payload.Request.Options {
-				if option.Kind == choice && option.Scope == agent.PermissionScopeOnce {
-					answer, err := session.Answer(ctx, payload.Interaction, agent.PermissionAnswer{
-						Outcome: agent.PermissionSelected, OptionID: option.OptionID,
-					})
-					require.NoError(t, err)
-					require.Equal(t, new(true), answer.Acceptance.Sent)
-					answered = true
-					break
+				if option.Kind != choice || option.Scope != agent.PermissionScopeOnce {
+					continue
 				}
+				answer, err := session.Answer(ctx, payload.Interaction, agent.PermissionAnswer{
+					Outcome: agent.PermissionSelected, OptionID: option.OptionID,
+				})
+				require.NoError(t, err)
+				require.Equal(t, new(true), answer.Acceptance.Sent)
+				answered = true
+				break
 			}
 			require.True(t, answered, "permission menu omitted the selected option")
 		case agent.ToolResultPayload:

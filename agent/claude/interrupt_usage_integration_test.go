@@ -146,6 +146,43 @@ func TestClaudeLateInterruptWriteDoesNotInvalidateSettledTurnOrNextTurn(t *testi
 	})
 }
 
+func TestClaudeInterruptWriteAdmissionAfterIdleStillMarksPendingTurn(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+		defer cancel()
+		peer, session, stream := openContextPeer(t, ctx)
+		sample := expectContextSummary(t, peer)
+		first := submitContextInput(t, ctx, peer, session)
+
+		releaseWriter := holdClaudeWriter(t, ctx, peer, session)
+		interrupted := interruptClaudeAsync(ctx, session)
+		synctest.Wait()
+		require.Empty(t, interrupted)
+		peer.send(`{"type":"system","subtype":"session_state_changed","session_id":%q,"state":"idle"}`, session.ID())
+		require.Equal(t, agent.StateIdle, nextStateValue(t, ctx, stream))
+
+		releaseWriter()
+		request := peer.expectControl("interrupt")
+		later := submitContextInput(t, ctx, peer, session)
+		peer.reply(sample.RequestID, `{"totalTokens":8}`)
+		assertInterruptContextUsage(t, nextClaudeUsage(t, ctx, stream), 8)
+
+		sendInterruptUsageResult(peer, session.ID(), first.Submission)
+		assertInterruptUsage(t, nextClaudeUsage(t, ctx, stream), "")
+		afterFirst := expectContextSummary(t, peer)
+		sendInterruptUsageResult(peer, session.ID(), later.Submission)
+		assertInterruptUsage(t, nextClaudeUsage(t, ctx, stream), later.Submission)
+
+		peer.reply(request.RequestID, `{}`)
+		outcome := <-interrupted
+		require.NoError(t, outcome.err)
+		assert.Equal(t, agent.InterruptReceipt{Target: first.Submission, Result: agent.InterruptAcknowledged}, outcome.receipt)
+		peer.reply(afterFirst.RequestID, `{}`)
+		peer.reply(expectContextSummary(t, peer).RequestID, `{"totalTokens":14}`)
+		assertInterruptContextUsage(t, nextClaudeUsage(t, ctx, stream), 14)
+	})
+}
+
 func TestClaudeInterruptWriteAdmissionPreservesIndependentlySettledSteerUsage(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)

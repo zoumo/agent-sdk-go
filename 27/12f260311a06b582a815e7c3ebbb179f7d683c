@@ -1,0 +1,16 @@
+tests/pressure/README.md
+  h_23989114018fcb 1-19
+tests/pressure/reference/codex-output-1000.json
+  h_23989114018fcb 1-75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2712f260311a06b582a815e7c3ebbb179f7d683c",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -27,12 +27,11 @@ def main():
     destination = args.artifacts.resolve()
     destination.mkdir(parents=True, exist_ok=True)
     scenarios = baselines[args.provider]
-    group = 'native' if args.provider in ('codex', 'claude') else 'stream'
     summary = {'provider': args.provider, 'system': platform.system(), 'machine': platform.machine(),
                'go': subprocess.check_output(['go', 'version'], text=True).strip(), 'rounds': []}
     with tempfile.TemporaryDirectory() as tmp:
         driver = Path(tmp) / 'pressure'
-        subprocess.run(['go', 'build', '-o', driver, f'./internal/testsupport/pressure/{group}'],
+        subprocess.run(['go', 'build', '-o', driver, './internal/testsupport/pressure'],
                        cwd=ROOT, check=True)
         for name in [args.scenario] if args.scenario else scenarios:
             input_rate, output_rate = scenarios[name]

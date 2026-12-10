@@ -11,6 +11,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -19,7 +20,12 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	ag "github.com/zoumo/agent-sdk-go/agent/antigravity"
+	agentclaude "github.com/zoumo/agent-sdk-go/agent/claude"
+	agentcodex "github.com/zoumo/agent-sdk-go/agent/codex"
 	pi "github.com/zoumo/agent-sdk-go/agent/pi"
+	claudetypes "github.com/zoumo/agent-sdk-go/client/claude/types"
+	"github.com/zoumo/agent-sdk-go/client/codex"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 type obj = map[string]any
@@ -29,10 +35,12 @@ func demand(err error) {
 		panic(err)
 	}
 }
+
 func body(session, kind string, seq, size int, stamp int64) string {
 	prefix := fmt.Sprintf("%s,%s,%d,%d,", session, kind, seq, stamp)
 	return prefix + strings.Repeat(string(byte('a'+seq%26)), size-len(prefix))
 }
+
 func parseBody(text, id, kind string, i, size int) (int64, error) {
 	v := strings.SplitN(text, ",", 5)
 	if len(v) != 5 {
@@ -44,6 +52,7 @@ func parseBody(text, id, kind string, i, size int) (int64, error) {
 	}
 	return n, nil
 }
+
 func waitNS(ns int64) {
 	if dur := time.Until(time.Unix(0, ns)); dur > 0 {
 		time.Sleep(dur)
@@ -52,21 +61,22 @@ func waitNS(ns int64) {
 func num(key string) int { n, e := strconv.Atoi(os.Getenv(key)); demand(e); return n }
 
 type data struct {
-	Session                                                                            string
-	Received, Previews, Facts, Messages, Bad, InputsOnTime, FactsOnTime                int
-	First                                                                              string
-	ReceiptP99_ms, ScheduleToPeerP99_ms, PrepareFactToReadP99_ms, OutputScheduleP99_ms float64
-	EOF                                                                                bool
-	FactBacklogAtSecond                                                                []int
+	Session                                                                     string
+	Received, Previews, Facts, Messages, Bad, InputsOnTime, FactsOnTime         int
+	First                                                                       string
+	ReceiptP99MS, ScheduleToPeerP99MS, CompleteOutputP99MS, OutputScheduleP99MS float64
+	EOF                                                                         bool
+	FactBacklogAtSecond                                                         []int
 }
 
 func score(v []int64) float64 {
 	if len(v) == 0 {
 		return -1
 	}
-	sort.Slice(v, func(i, j int) bool { return v[i] < v[j] })
+	slices.Sort(v)
 	return float64(v[(99*len(v)+99)/100-1]) / 1e6
 }
+
 func errorChain(err error) string {
 	var messages []string
 	for err != nil {
@@ -75,6 +85,7 @@ func errorChain(err error) string {
 	}
 	return strings.Join(messages, " -> ")
 }
+
 func peer() {
 	id := os.Getenv("LOAD_ID")
 	provider := os.Getenv("LOAD_PROVIDER")
@@ -91,7 +102,7 @@ func peer() {
 	startOutput := func() {
 		go func() {
 			defer close(done)
-			for i := 0; i < (warm+hold)*fr; i++ {
+			for i := range (warm + hold) * fr {
 				due := epoch + int64(i)*1e9/int64(fr)
 				waitNS(due)
 				update := func(o obj) {
@@ -100,7 +111,7 @@ func peer() {
 				if provider == "pi" {
 					send(obj{"type": "message_start", "message": obj{"role": "assistant", "content": []any{}}})
 				}
-				for k := 0; k < 4; k++ {
+				for k := range 4 {
 					txt := body(id, "p", i*4+k, 2048, 0)
 					if provider == "pi" {
 						send(obj{"type": "message_update", "assistantMessageEvent": obj{"type": "text_delta", "delta": txt, "contentIndex": 0}})
@@ -114,9 +125,9 @@ func peer() {
 				}
 				txt := body(id, "f", i, 8192, now)
 				if provider == "pi" {
-					send(obj{"type": "tool_execution_end", "toolName": "read", "toolCallId": fmt.Sprint(i), "result": obj{"content": []obj{{"type": "text", "text": txt}}}})
+					send(obj{"type": "tool_execution_end", "toolName": "read", "toolCallId": strconv.Itoa(i), "result": obj{"content": []obj{{"type": "text", "text": txt}}}})
 				} else {
-					update(obj{"sessionUpdate": "tool_call", "toolCallId": fmt.Sprint(i), "title": "read", "kind": "read", "status": "completed", "content": []obj{{"type": "content", "content": obj{"type": "text", "text": txt}}}})
+					update(obj{"sessionUpdate": "tool_call", "toolCallId": strconv.Itoa(i), "title": "read", "kind": "read", "status": "completed", "content": []obj{{"type": "content", "content": obj{"type": "text", "text": txt}}}})
 				}
 			}
 		}()
@@ -197,7 +208,7 @@ func peer() {
 					b, e := json.Marshal(summary)
 					demand(e)
 					p := filepath.Join(os.Getenv("LOAD_DIR"), id+".peer")
-					demand(os.WriteFile(p+".tmp", b, 0600))
+					demand(os.WriteFile(p+".tmp", b, 0o600))
 					demand(os.Rename(p+".tmp", p))
 				}()
 			}
@@ -206,15 +217,21 @@ func peer() {
 		}
 	}
 }
-func run(provider, dir, report string, ir, fr, warm, hold int) error {
+
+func run(provider, dir, report string, ir, fr, warm, hold int) (result error) {
 	exe, err := os.Executable()
 	if err != nil {
 		return err
 	}
 	var c agent.Core
-	if provider == "pi" {
+	switch provider {
+	case "codex":
+		c = agentcodex.New(agentcodex.Config{Stdio: codex.StdioOptions{Executable: exe, Dir: dir, Env: processenv.Complete([]string{"PRESSURE_NATIVE=codex", "HOME=" + dir, "LOAD_DIR=" + dir, "LOAD_IR=" + strconv.Itoa(ir), "LOAD_FR=" + strconv.Itoa(fr), "LOAD_WARM=" + strconv.Itoa(warm), "LOAD_HOLD=" + strconv.Itoa(hold)})}})
+	case "claude":
+		c = agentclaude.New(agentclaude.Config{CLIPath: exe, DisableContextSampling: true, Initialize: &claudetypes.InitializeOptions{ForwardSubagentText: new(false)}, Env: processenv.Complete([]string{"PRESSURE_NATIVE=claude", "HOME=" + dir})})
+	case "pi":
 		c = pi.New(pi.Config{CLIPath: exe})
-	} else {
+	default:
 		c = ag.New(ag.Config{Command: exe})
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(warm+hold+30)*time.Second)
@@ -223,15 +240,30 @@ func run(provider, dir, report string, ir, fr, warm, hold int) error {
 	if e != nil {
 		return e
 	}
-	defer func() { _ = c.Stop(ctx) }()
+	defer func() {
+		cleanup, cancelCleanup := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancelCleanup()
+		result = errors.Join(result, c.Stop(cleanup))
+	}()
 	var sessions []agent.Session
 	var streams []agent.EventStream
 	for j := 1; j <= 2; j++ {
 		id := fmt.Sprintf("%s-%d", provider, j)
+		if provider == "claude" {
+			id = fmt.Sprintf("10000000-0000-4000-8000-%012d", j)
+		}
 		cwd := filepath.Join(dir, id)
-		demand(os.MkdirAll(cwd, 0700))
-		s, e := c.Open(ctx, agent.OpenOptions{Cwd: cwd, ProcessEnv: map[string]string{"LOAD_ID": id, "LOAD_PROVIDER": provider, "LOAD_IR": fmt.Sprint(ir), "LOAD_FR": fmt.Sprint(fr), "LOAD_WARM": fmt.Sprint(warm), "LOAD_HOLD": fmt.Sprint(hold), "LOAD_DIR": dir, "PI_CODING_AGENT_SESSION_DIR": cwd}})
+		demand(os.MkdirAll(cwd, 0o700))
+		options := agent.OpenOptions{Cwd: cwd, ProcessEnv: map[string]string{"LOAD_ID": id, "LOAD_PROVIDER": provider, "LOAD_IR": strconv.Itoa(ir), "LOAD_FR": strconv.Itoa(fr), "LOAD_WARM": strconv.Itoa(warm), "LOAD_HOLD": strconv.Itoa(hold), "LOAD_DIR": dir, "PI_CODING_AGENT_SESSION_DIR": cwd}}
+		if provider == "codex" {
+			options.ProcessEnv = nil
+		}
+		s, e := c.Open(ctx, options)
 		if e != nil {
+			var sdkErr *agent.Error
+			if errors.As(e, &sdkErr) {
+				return fmt.Errorf("%s open (%s): %s", provider, sdkErr.Reason, errorChain(e))
+			}
 			return e
 		}
 		sessions = append(sessions, s)
@@ -245,9 +277,7 @@ func run(provider, dir, report string, ir, fr, warm, hold int) error {
 	var workers sync.WaitGroup
 	epoch := time.Now().Add(400 * time.Millisecond).UnixNano()
 	for j, s := range sessions {
-		workers.Add(1)
-		go func() {
-			defer workers.Done()
+		workers.Go(func() {
 			r := &out[j]
 			id := s.ID()
 			r.Session = id
@@ -282,8 +312,13 @@ func run(provider, dir, report string, ir, fr, warm, hold int) error {
 						if v.Status != "completed" {
 							r.Bad++
 						}
-						if provider == "pi" && v.RawOutput != nil {
-							raw, _ := json.Marshal(*v.RawOutput)
+						if provider == "codex" && v.RawOutput != nil {
+							if rawText, ok := (*v.RawOutput).(string); ok {
+								content = []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: rawText}}}
+							}
+						} else if provider == "pi" && v.RawOutput != nil {
+							raw, marshalErr := json.Marshal(*v.RawOutput)
+							demand(marshalErr)
 							var data struct{ Content []agent.ContentBlock }
 							demand(json.Unmarshal(raw, &data))
 							content = data.Content
@@ -342,7 +377,7 @@ func run(provider, dir, report string, ir, fr, warm, hold int) error {
 				if e != nil {
 					return e
 				}
-				if rec.Acceptance.Sent == nil || !*rec.Acceptance.Sent {
+				if rec.Acceptance.Sent == nil || !*rec.Acceptance.Sent || rec.Result == agent.InputNotApplied || ((provider == "codex" || provider == "claude") && rec.Submission == "") {
 					return fmt.Errorf("receipt %s", rec.Result)
 				}
 				return nil
@@ -371,8 +406,12 @@ func run(provider, dir, report string, ir, fr, warm, hold int) error {
 				}
 				time.Sleep(20 * time.Millisecond)
 			}
-			_ = s.Close(ctx)
+			closeErr := s.Close(ctx)
 			<-readDone
+			if closeErr != nil {
+				r.Bad++
+				r.First = errorChain(closeErr)
+			}
 			if sendErr != nil {
 				r.Bad++
 				r.First = errorChain(sendErr)
@@ -390,14 +429,14 @@ func run(provider, dir, report string, ir, fr, warm, hold int) error {
 			}
 			r.Received = peer.Received
 			r.InputsOnTime = peer.OnTime
-			r.ScheduleToPeerP99_ms = peer.ScheduleP99
-			r.OutputScheduleP99_ms = peer.OutputScheduleP99
-			r.PrepareFactToReadP99_ms = score(lag)
-			r.ReceiptP99_ms = score(receipt)
+			r.ScheduleToPeerP99MS = peer.ScheduleP99
+			r.OutputScheduleP99MS = peer.OutputScheduleP99
+			r.CompleteOutputP99MS = score(lag)
+			r.ReceiptP99MS = score(receipt)
 			for tick := warm + len(r.FactBacklogAtSecond) + 1; tick <= warm+hold; tick++ {
 				r.FactBacklogAtSecond = append(r.FactBacklogAtSecond, max(0, tick*fr-r.Facts))
 			}
-		}()
+		})
 	}
 	workers.Wait()
 	file, err := os.Create(report)
@@ -409,13 +448,23 @@ func run(provider, dir, report string, ir, fr, warm, hold int) error {
 		return err
 	}
 	for _, r := range out {
-		if len(r.FactBacklogAtSecond) != hold || backlogGrowth(r.FactBacklogAtSecond) > math.Max(2, 0.005*float64(fr*hold)) || r.ReceiptP99_ms < 0 || r.ScheduleToPeerP99_ms < 0 || r.PrepareFactToReadP99_ms < 0 || !r.EOF || r.Bad > 0 || r.Received != (warm+hold)*ir || r.Facts != (warm+hold)*fr || r.Previews != r.Facts*4 || r.InputsOnTime*100 < 98*ir*hold || r.FactsOnTime*100 < 98*fr*hold || r.ReceiptP99_ms >= 5 || r.ScheduleToPeerP99_ms >= 5 || r.PrepareFactToReadP99_ms >= 10 {
+		if len(r.FactBacklogAtSecond) != hold || backlogGrowth(r.FactBacklogAtSecond) > math.Max(2, 0.005*float64(fr*hold)) || r.ReceiptP99MS < 0 || r.ScheduleToPeerP99MS < 0 || r.CompleteOutputP99MS < 0 || !r.EOF || r.Bad > 0 || r.Received != (warm+hold)*ir || r.Facts != (warm+hold)*fr || r.Previews != r.Facts*4 || r.InputsOnTime*100 < 98*ir*hold || r.FactsOnTime*100 < 98*fr*hold || r.ReceiptP99MS >= 5 || r.ScheduleToPeerP99MS >= 5 || r.CompleteOutputP99MS >= 10 {
 			return fmt.Errorf("%s did not satisfy the fixed load, latency or integrity gates", r.Session)
 		}
 	}
 	return nil
 }
+
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "--version" {
+		fmt.Println("2.1.293 (Claude Code)")
+		return
+	}
+
+	if mode := os.Getenv("PRESSURE_NATIVE"); mode != "" {
+		demand(nativePeer(mode))
+		return
+	}
 	if os.Getenv("LOAD_ID") != "" {
 		peer()
 		return
@@ -427,7 +476,7 @@ func main() {
 	hold := flag.Int("hold", 120, "steady seconds")
 	report := flag.String("report", "", "per-Session JSON report path")
 	flag.Parse()
-	if (*provider != "antigravity" && *provider != "pi") || *input <= 0 || *output <= 0 || *hold < 1 || *warmup < 0 || *report == "" {
+	if (*provider != "antigravity" && *provider != "pi" && *provider != "codex" && *provider != "claude") || *input <= 0 || *output <= 0 || *hold < 1 || *warmup < 0 || *report == "" {
 		flag.Usage()
 		os.Exit(2)
 	}

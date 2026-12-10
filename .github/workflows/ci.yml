@@ -1,4 +1,4 @@
-name: SDK output runner comparison
+name: SDK output container comparison
 
 on:
   workflow_dispatch:
@@ -8,14 +8,17 @@ permissions:
 
 jobs:
   baseline:
-    name: ${{ matrix.runner }} / ${{ matrix.provider }} / output
-    runs-on: ${{ matrix.runner }}
+    name: Ubuntu 26.04 / ${{ matrix.provider }} / Docker and host
+    runs-on: ubuntu-26.04
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-24.04, ubuntu-26.04]
-        provider: [codex, claude, antigravity, pi]
+        include:
+          - {provider: codex, output: 900}
+          - {provider: claude, output: 200}
+          - {provider: antigravity, output: 300}
+          - {provider: pi, output: 2500}
     env:
       MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
     steps:
@@ -26,8 +29,11 @@ jobs:
         with:
           version: '2026.5.3'
           install_args: go
-      - name: Run two full confirmations for each load
+      - name: Compare the same driver and load across all execution modes
         shell: bash
+        env:
+          PROVIDER: ${{ matrix.provider }}
+          OUTPUT_RATE: ${{ matrix.output }}
         run: |
           export PATH="$(mise where go)/bin:$PATH"
           docker pull ubuntu:24.04
@@ -41,11 +47,11 @@ jobs:
             docker version
             docker image inspect --format '{{json .RepoDigests}}' ubuntu:24.04
           } | tee "$RUNNER_TEMP/pressure/environment.txt"
-          python3 tests/pressure/run.py --ci-2c4g --scenario output --provider ${{ matrix.provider }} --artifacts "$RUNNER_TEMP/pressure"
+          python3 tests/pressure/compare-container.py --provider "$PROVIDER" --output "$OUTPUT_RATE" --artifacts "$RUNNER_TEMP/pressure"
       - name: Preserve per-Session measurements and driver logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: pressure-${{ matrix.runner }}-${{ matrix.provider }}
+          name: pressure-${{ matrix.provider }}-container-comparison
           path: ${{ runner.temp }}/pressure
           if-no-files-found: error

@@ -12,7 +12,6 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-CI_OUTPUT_RATES = {'codex': 400, 'claude': 200, 'antigravity': 300, 'pi': 2500}
 
 LIMITED_DRIVER = """
 set -eu
@@ -66,15 +65,15 @@ def main():
     parser.add_argument('--candidate-output', type=int,
                         help='Override the low-input output rate for a candidate measurement')
     parser.add_argument('--ci-2c4g', action='store_true',
-                        help='Run the Linux 2 CPU, 4 GiB low-input calibration in Docker')
+                        help='Run the Linux 2 CPU, 4 GiB regression loads in Docker')
     parser.add_argument('--artifacts', type=Path, required=True)
     args = parser.parse_args()
     if args.candidate_output is not None and (args.scenario != 'output' or args.candidate_output < 1):
         parser.error('--candidate-output requires --scenario output and a positive rate')
-    if args.ci_2c4g and args.scenario not in (None, 'output'):
-        parser.error('--ci-2c4g applies to the output scenario')
     destination = args.artifacts.resolve()
     destination.mkdir(parents=True, exist_ok=True)
+    if args.ci_2c4g:
+        baselines = json.loads((HERE / 'ci-2c4g.json').read_text())
     scenarios = baselines[args.provider]
     summary = {'provider': args.provider, 'system': platform.system(), 'machine': platform.machine(),
                'go': subprocess.check_output(['go', 'version'], text=True).strip(), 'rounds': []}
@@ -85,11 +84,9 @@ def main():
         driver = Path(tmp) / 'pressure'
         subprocess.run(['go', 'build', '-o', driver, './internal/testsupport/pressure'],
                        cwd=ROOT, check=True)
-        selected = ['output'] if args.ci_2c4g else ([args.scenario] if args.scenario else scenarios)
+        selected = [args.scenario] if args.scenario else scenarios
         for name in selected:
             input_rate, output_rate = scenarios[name]
-            if args.ci_2c4g:
-                output_rate = CI_OUTPUT_RATES[args.provider]
             if args.candidate_output is not None:
                 output_rate = args.candidate_output
             hold = 120 if name in ('output', 'input') else 60

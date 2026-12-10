@@ -1,0 +1,6 @@
+{
+  "codex": {"output": [1, 400], "input": [3000, 1], "mixed10": [10, 350], "mixed50": [50, 300], "ratio": [100, 250]},
+  "claude": {"output": [1, 200], "input": [3500, 1], "mixed10": [10, 175], "mixed50": [50, 150], "ratio": [60, 150]},
+  "antigravity": {"output": [1, 300], "input": [2500, 1], "mixed10": [10, 250], "mixed50": [50, 225], "ratio": [80, 200]},
+  "pi": {"output": [1, 1600], "input": [6500, 1], "mixed10": [10, 1400], "mixed50": [50, 1300], "ratio": [480, 1200]}
+}

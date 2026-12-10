@@ -44,8 +44,8 @@ class WorkflowCoverage(unittest.TestCase):
         for name in ("PI_E2E_CLI", "AGENT_SDK_TEST_PI_CLI"):
             self.assertIn(f"\n  {name}: ''\n", offline)
         jobs = self.workflow_jobs()
-        self.assertCountEqual(jobs, ["pressure", "source", "sdk-normal", "replay-normal", "sdk-race", "replay-race",
-                                     "checks", "race", "consumer", "release-readiness"])
+        self.assertCountEqual(jobs, ["pressure", "pressure-candidate", "source", "sdk-normal", "replay-normal",
+                                     "sdk-race", "replay-race", "checks", "race", "consumer", "release-readiness"])
         for name in ("source", "consumer"):
             with self.subTest(job=name):
                 self.assertIn("    runs-on: ubuntu-26.04\n", jobs[name])
@@ -65,12 +65,33 @@ class WorkflowCoverage(unittest.TestCase):
 
     def test_pressure_runs_independent_linux_jobs_for_all_providers(self):
         caller = self.workflow_jobs()["pressure"]
-        self.assertIn("uses: ./.github/workflows/sdk-pressure.yml", caller)
-        self.assertIn("candidate_output: ${{ inputs.pressure_codex_output || '' }}", caller)
+        self.assertEqual(caller.strip(), "uses: ./.github/workflows/sdk-pressure.yml")
+        candidate = self.workflow_jobs()["pressure-candidate"]
+        self.assertIn("if: github.event_name == 'workflow_dispatch' && inputs.pressure_codex_output != ''", candidate)
+        self.assertIn("uses: ./.github/workflows/sdk-pressure.yml", candidate)
+        self.assertIn("candidate_output: ${{ inputs.pressure_codex_output }}", candidate)
         job = self.workflow_jobs("sdk-pressure")["baseline"]
-        self.assertIn("runs-on: ubuntu-24.04\n", job)
+        self.assertIn("runs-on: ubuntu-26.04\n", job)
         self.assertIn("fail-fast: false\n", job)
-        self.assertIn("""'["codex"]' || '["codex","claude","antigravity","pi"]'""", job)
+        providers = ["codex", "claude", "antigravity", "pi"]
+        scenarios = ["output", "input", "mixed10", "mixed50", "ratio"]
+        for matrix, values, only_candidate in (("provider", providers, "codex"), ("scenario", scenarios, "output")):
+            all_values = json.dumps(values, separators=(",", ":"))
+            self.assertIn(f"""{matrix}: ${{{{ fromJSON(inputs.candidate_output != '' && '["{only_candidate}"]' || '{all_values}') }}}}""", job)
+        rates = json.loads((REPO / "tests/pressure/ci-2c4g.json").read_text())
+        self.assertCountEqual(rates, providers)
+        for provider, profile in rates.items():
+            with self.subTest(provider=provider):
+                self.assertCountEqual(profile, scenarios)
+                for pair in profile.values():
+                    self.assertEqual(len(pair), 2)
+                    self.assertTrue(all(type(rate) is int and rate > 0 for rate in pair))
+                self.assertEqual(profile["output"][0], 1)
+                self.assertEqual(profile["input"][1], 1)
+                self.assertEqual(profile["mixed10"][0], 10)
+                self.assertEqual(profile["mixed50"][0], 50)
+                self.assertEqual(profile["ratio"][0] * 5, profile["ratio"][1] * 2)
+        self.assertIn('args=(--ci-2c4g --scenario "$SCENARIO")', job)
         self.assertIn("python3 tests/pressure/run.py", job)
         self.assertNotIn("continue-on-error:", job)
 
@@ -150,6 +171,7 @@ class WorkflowCoverage(unittest.TestCase):
                 "SOURCE_RESULT": "source",
                 "SDK_RESULT": "sdk-normal",
                 "REPLAY_RESULT": "replay-normal",
+                "PRESSURE_RESULT": "pressure",
             },
             "race": {"SDK_RESULT": "sdk-race", "REPLAY_RESULT": "replay-race"},
         }

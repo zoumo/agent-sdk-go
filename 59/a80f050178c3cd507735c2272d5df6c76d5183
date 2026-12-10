@@ -1,0 +1,40 @@
+internal/testsupport/replaytest/progress.go
+  h_23989114018fcb 1-29
+replay/docs/using-mock.md
+  h_23989114018fcb 54-91
+replay/internal/command/mock.go
+  h_23989114018fcb 33
+replay/internal/integration/lifecycle/mock_report_test.go
+  h_23989114018fcb 13,41
+replay/internal/mock/mock.go
+  h_23989114018fcb 14-15,57,80-84,87,93,122
+replay/internal/mock/progress.go
+  h_23989114018fcb 1,8,10-11,13-26,28,30-33,35-49,52-53,55-62
+replay/internal/mock/progress_darwin.go
+  h_23989114018fcb 1-8
+replay/internal/mock/progress_linux.go
+  h_23989114018fcb 1-9
+replay/internal/mock/progress_other.go
+  h_23989114018fcb 1-9
+tests/replay/e2e/mock/mock_test.go
+  h_23989114018fcb 20,256
+tests/replay/e2e/mock_progress_linux_test.go
+  h_23989114018fcb 1-81
+tests/replay/e2e/mock_progress_test.go
+  h_23989114018fcb 1-131
+tests/replay/e2e/mock_test.go
+  h_23989114018fcb 21-22,242,246,253,334,351
+tests/replay/e2e/testmain_test.go
+  h_23989114018fcb 14-15,17,41-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "59a80f050178c3cd507735c2272d5df6c76d5183",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

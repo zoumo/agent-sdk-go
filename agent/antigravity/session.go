@@ -23,14 +23,15 @@ type session struct {
 	process  *native.LocalProcess
 	done     chan struct{}
 
-	deliveryErr  error
-	mu           sync.Mutex
-	closed       bool
-	writing      *pendingPrompt
-	interrupting bool
-	workID       string
-	prompts      map[string]*promptState
-	interactions map[agent.InteractionRef]*interaction
+	deliveryErr      error
+	mu               sync.Mutex
+	closed           bool
+	writing          *pendingPrompt
+	interrupting     bool
+	interruptWriteID string
+	workID           string
+	prompts          map[string]*promptState
+	interactions     map[agent.InteractionRef]*interaction
 
 	// Only the observation goroutine projects message and tool identity.
 	messageKind string
@@ -321,11 +322,15 @@ func (s *session) Interrupt(ctx context.Context, _ agent.InterruptOptions) (agen
 			s.writing = nil
 			delete(s.prompts, pending.id)
 			pending.written <- native.ErrPromptWithdrawn
+		} else {
+			s.interruptWriteID = pending.id
 		}
 	}
 	s.interrupting = true
 	for _, prompt := range s.prompts {
-		prompt.interrupted = true
+		if prompt.sent {
+			prompt.interrupted = true
+		}
 	}
 	eventErr := s.expireInteractionsLocked("work_interrupted")
 	s.mu.Unlock()
@@ -334,20 +339,24 @@ func (s *session) Interrupt(ctx context.Context, _ agent.InterruptOptions) (agen
 	if completed != nil {
 		go func() {
 			for range completed {
-				s.finishInterrupt()
+				s.finishInterrupt(true)
 			}
 		}()
 		return agent.InterruptReceipt{Target: target}, operationError("interrupt", true, err)
 	}
-	s.finishInterrupt()
+	s.finishInterrupt(err == nil)
 	if err != nil {
 		return agent.InterruptReceipt{Target: target}, operationError("interrupt", false, err)
 	}
 	return agent.InterruptReceipt{Target: target, Result: agent.InterruptAcknowledged}, eventErr
 }
 
-func (s *session) finishInterrupt() {
+func (s *session) finishInterrupt(mayHaveSent bool) {
 	s.mu.Lock()
+	if prompt := s.prompts[s.interruptWriteID]; prompt != nil && mayHaveSent {
+		prompt.interrupted = true
+	}
+	s.interruptWriteID = ""
 	s.interrupting = false
 	s.mu.Unlock()
 }

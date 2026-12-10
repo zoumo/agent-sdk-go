@@ -312,13 +312,16 @@ func TestSteeredPromptUsageIsNotAttributed(t *testing.T) {
 
 func TestPromptUsageAcrossWriteConfirmation(t *testing.T) {
 	for _, scenario := range []struct {
-		name                 string
-		early, overlap, stop bool
+		name                           string
+		early, overlap, stop, withdraw bool
 	}{
 		{name: "after write confirmation"},
 		{name: "before write confirmation", early: true},
 		{name: "overlapped before write confirmation", early: true, overlap: true},
-		{name: "interrupted before write confirmation", early: true, stop: true},
+		{name: "unsettled interrupt before write confirmation", early: true, stop: true},
+		{name: "sent interrupt after write confirmation", stop: true},
+		{name: "withdrawn interrupt before write confirmation", early: true, withdraw: true},
+		{name: "withdrawn interrupt after write confirmation", withdraw: true},
 	} {
 		t.Run(scenario.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
@@ -357,14 +360,23 @@ func TestPromptUsageAcrossWriteConfirmation(t *testing.T) {
 				}
 
 				var interruptDone chan error
-				if scenario.stop {
+				if scenario.stop || scenario.withdraw {
+					interruptCtx, cancelInterrupt := context.WithCancel(ctx)
+					defer cancelInterrupt()
 					interruptDone = make(chan error, 1)
 					go func() {
-						_, err := s.Interrupt(ctx, agent.InterruptOptions{})
+						_, err := s.Interrupt(interruptCtx, agent.InterruptOptions{})
 						interruptDone <- err
 					}()
 					synctest.Wait()
 					require.Empty(t, interruptDone)
+					if scenario.withdraw {
+						cancelInterrupt()
+						err := <-interruptDone
+						require.ErrorIs(t, err, context.Canceled)
+						assert.NotEqual(t, agent.ErrorOutcomeUnknown, agent.CodeOf(err))
+						interruptDone = nil
+					}
 				}
 
 				var accepted submission
@@ -374,6 +386,11 @@ func TestPromptUsageAcrossWriteConfirmation(t *testing.T) {
 					releaseWrite()
 					accepted = <-submitted
 					require.NoError(t, accepted.err)
+					if interruptDone != nil {
+						peer.next(t, ctx, "session/cancel")
+						require.NoError(t, <-interruptDone)
+						interruptDone = nil
+					}
 				}
 				result := map[string]any{
 					"stopReason": "end_turn",
@@ -409,6 +426,10 @@ func TestPromptUsageAcrossWriteConfirmation(t *testing.T) {
 				}
 				peer.update(t, map[string]any{"sessionUpdate": "future_after_completion"})
 				nextEvent(t, ctx, stream, agent.EventSessionUnsupportedNativeEvent)
+				if scenario.withdraw {
+					synctest.Wait()
+					assert.Empty(t, peer.in)
+				}
 			})
 		})
 	}

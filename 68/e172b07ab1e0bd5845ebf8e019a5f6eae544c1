@@ -1,0 +1,26 @@
+agent/antigravity/events.go
+  h_23989114018fcb 16,149-150,152-153,159,175,182-184,188-196,215-216
+agent/antigravity/interactions.go
+  h_23989114018fcb 68,293,297
+agent/antigravity/prompt_completion_test.go
+  h_23989114018fcb 24,26-27,31,36-37,43-192,224,241-242,248,252-253,257,262,272,286
+agent/antigravity/session.go
+  h_23989114018fcb 27-34,46-49,61,178,183,222,229-230,284,287,308,330
+client/antigravity/acp_v1.go
+  h_23989114018fcb 97,196,201-204
+client/antigravity/transport.go
+  h_23989114018fcb 200-212,584,657,664-665,672-689
+internal/antigravitycontrol/prompt.go
+  h_23989114018fcb 8,10-12,15-37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "68e172b07ab1e0bd5845ebf8e019a5f6eae544c1",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

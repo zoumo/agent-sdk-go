@@ -124,10 +124,17 @@ func (m *GeminiModel) responseParts(request geminiModelRequest) []any {
 	}
 	for _, tool := range request.Tools {
 		for _, declaration := range tool.FunctionDeclarations {
-			if strings.Contains(declaration.Name, antigravityMCPTool) {
+			var args map[string]any
+			switch {
+			case strings.Contains(declaration.Name, antigravityMCPTool):
+				args = map[string]any{}
+			case declaration.Name == "call_mcp_tool":
+				args = map[string]any{"ServerName": "fixture", "ToolName": antigravityMCPTool, "Arguments": map[string]any{}}
+			}
+			if args != nil {
 				signature := base64.StdEncoding.EncodeToString([]byte("skip_thought_signature_validator"))
 				return []any{map[string]any{
-					"functionCall":     map[string]any{"name": declaration.Name, "args": map[string]any{}},
+					"functionCall":     map[string]any{"name": declaration.Name, "args": args},
 					"thoughtSignature": signature,
 				}}
 			}

@@ -53,8 +53,8 @@ export function mcpFixture(auditPath, transport, protocolMode = 'dual') {
         const complete = modern ? { resultType: 'complete' } : {};
         switch (method) {
         case 'server/discover':
-            if (!tokenCase || !modern) {
-                response.error = { code: -32601, message: 'server/discover requires the modern replay-token fixture' };
+            if (!modern) {
+                response.error = { code: -32601, message: 'server/discover requires the modern MCP protocol' };
                 break;
             }
             response.result = {

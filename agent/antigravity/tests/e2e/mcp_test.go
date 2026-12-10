@@ -66,6 +66,99 @@ func TestAntigravityNativeMCPMatrix(t *testing.T) {
 	}
 }
 
+func TestAntigravityLazyMCPApproval(t *testing.T) {
+	mcpe2e.RequireOptIn(t, "ANTIGRAVITY_E2E", "SDK_REAL_AGENT_E2E")
+	cli, _ := mcpe2e.RequireCLI(t, "ANTIGRAVITY_E2E_CLI", "ANTIGRAVITY_MCP_E2E_VERSION")
+	for _, choice := range []agent.PermissionOptionKind{agent.PermissionAllow, agent.PermissionReject} {
+		t.Run(string(choice), func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+			defer cancel()
+			root, cwd := t.TempDir(), t.TempDir()
+			provider, env := startAntigravityMCPProvider(t, ctx, cli, root)
+			fixture := mcpe2e.StartAntigravityFixture(t, filepath.Join(root, "fixture"), string(mcp.TransportHTTP), mcpe2e.MCPModern)
+			session, err := provider.Open(ctx, agent.OpenOptions{
+				Cwd: cwd, ProcessEnv: env, PermissionPreset: agent.PermissionPresetManualReview,
+				MCPServers: []mcp.Server{fixture.Server},
+			})
+			require.NoError(t, err)
+			t.Cleanup(func() { _ = session.Close(context.Background()) })
+			probeAntigravityMCPApproval(t, ctx, session, fixture, choice)
+			require.NoError(t, session.Close(ctx))
+		})
+	}
+}
+
+func probeAntigravityMCPApproval(t *testing.T, ctx context.Context, session agent.Session, fixture *mcpe2e.Fixture, choice agent.PermissionOptionKind) {
+	t.Helper()
+	stream, err := session.Events()
+	require.NoError(t, err)
+	receipt, err := session.StartOrSteer(ctx, agent.Input{
+		Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "Call the fixture MCP tool once."}}},
+	})
+	require.NoError(t, err)
+	require.Equal(t, new(true), receipt.Acceptance.Sent)
+	var toolID string
+	var result *agent.ToolResultPayload
+	answered := false
+	for {
+		event, err := stream.Next(ctx)
+		require.NoError(t, err)
+		require.Equal(t, session.ID(), event.SessionID)
+		switch payload := event.Payload.(type) {
+		case agent.ToolCallPayload:
+			require.Equal(t, "call_mcp_tool", payload.ToolName)
+			require.Equal(t, agent.ToolProvider("mcp:fixture"), payload.Provider)
+			if toolID != "" {
+				require.Equal(t, toolID, payload.ID)
+			}
+			require.NotEmpty(t, payload.ID)
+			toolID = payload.ID
+		case agent.InteractionRequestedPayload:
+			require.False(t, answered)
+			require.Equal(t, toolID, payload.Request.ToolCallID)
+			require.NotEmpty(t, toolID)
+			require.NoFileExists(t, fixture.Audit)
+			for _, option := range payload.Request.Options {
+				if option.Kind == choice && option.Scope == agent.PermissionScopeOnce {
+					answer, err := session.Answer(ctx, payload.Interaction, agent.PermissionAnswer{
+						Outcome: agent.PermissionSelected, OptionID: option.OptionID,
+					})
+					require.NoError(t, err)
+					require.Equal(t, new(true), answer.Acceptance.Sent)
+					answered = true
+					break
+				}
+			}
+			require.True(t, answered, "permission menu omitted the selected option")
+		case agent.ToolResultPayload:
+			require.True(t, answered)
+			require.Nil(t, result)
+			require.Equal(t, toolID, payload.ID)
+			require.Equal(t, "call_mcp_tool", payload.ToolName)
+			require.Equal(t, agent.ToolProvider("mcp:fixture"), payload.Provider)
+			result = &payload
+		case agent.SessionErrorPayload:
+			t.Fatalf("Antigravity native MCP approval failed: %s (%s)", payload.Message, payload.Reason)
+		case agent.StateUpdatePayload:
+			if payload.State == nil || *payload.State != agent.StateIdle {
+				continue
+			}
+			require.Nil(t, payload.Error)
+			require.Equal(t, "end_turn", payload.StopReason)
+			require.NotNil(t, result)
+			if choice == agent.PermissionAllow {
+				require.Equal(t, "completed", result.Status)
+				audit := fixture.ReadAntigravityAudit(t)
+				audit.Evidence.RequireModern(t, string(mcp.TransportHTTP), audit.Evidence.Marker)
+			} else {
+				require.Contains(t, []string{"declined", "failed"}, result.Status)
+				require.NoFileExists(t, fixture.Audit)
+			}
+			return
+		}
+	}
+}
+
 func startAntigravityMCPProvider(t *testing.T, ctx context.Context, cli, root string) (*agentantigravity.Core, map[string]string) {
 	t.Helper()
 	model := mcpe2e.StartGeminiModel(t, "controlled-mcp-probe")
@@ -130,8 +223,9 @@ func probeAntigravityMCP(t *testing.T, ctx context.Context, session agent.Sessio
 		case agent.MessageChunk:
 			appendAntigravityText(&text, payload.Content)
 		case agent.ToolResultPayload:
-			if payload.ToolName == "mcp_fixture_replay_token" && payload.Provider == agent.ToolProviderMCP &&
-				payload.Status == "completed" {
+			lazy := payload.ToolName == "call_mcp_tool" && payload.Provider == agent.ToolProvider("mcp:fixture")
+			eager := payload.ToolName == "mcp_fixture_replay_token" && payload.Provider == agent.ToolProviderMCP
+			if (lazy || eager) && payload.Status == "completed" {
 				toolResult = true
 			}
 		case agent.SessionErrorPayload:

@@ -18,13 +18,15 @@ import (
 // registrations, reservations and attachment release fences; native membership
 // and original request authority remain with Session and the request registry.
 type sessionOwnership struct {
-	client         *Client
-	owners         map[string]*Session
-	attachments    map[string]*sessionAttachment
-	reservations   int
-	operations     map[string]int
-	lateStartSlots int
-	lateStarts     map[ID]struct{}
+	client             *Client
+	owners             map[string]*Session
+	attachments        map[string]*sessionAttachment
+	reservations       int
+	operations         map[string]int
+	lateStartSlots     int
+	lateStarts         map[ID]struct{}
+	lateFenceSlots     int
+	lateReleaseReplies map[ID]lateReleaseTarget
 }
 
 func (o *sessionOwnership) ownerLocked(id string) *Session { return o.owners[id] }
@@ -103,8 +105,7 @@ func startedThreadID(raw json.RawMessage) (string, error) {
 
 func (o *sessionOwnership) rememberLateStartLocked(id ID) {
 	if o.lateStartSlots >= o.client.limits.Subscriptions {
-		// Only unanswered starts can be evicted. In-flight release and
-		// uncertain-identity fences must survive capacity pressure.
+		// Only unanswered starts can be evicted. Running releases keep their slot.
 		var oldest ID
 		for candidate := range o.lateStarts {
 			if !oldest.Valid() || candidate.number < oldest.number {
@@ -135,34 +136,63 @@ func (o *sessionOwnership) settleLateStartLocked(requestID ID, result json.RawMe
 		return false
 	}
 	id, err := startedThreadID(result)
-	if err != nil || o.owners[id] != nil || o.operations[id] > 0 || o.busyLocked(id) {
+	if err != nil || o.owners[id] != nil || o.operations[id] > 0 || o.busyLocked(id) || o.lateFenceSlots >= max(2, c.limits.Subscriptions) {
 		o.lateStartSlots--
 		return true
 	}
 	if o.attachments == nil {
 		o.attachments = make(map[string]*sessionAttachment)
 	}
-	o.attachments[id] = &sessionAttachment{releasing: true, lateStart: true}
+	attachment := &sessionAttachment{releasing: true, lateStart: true}
+	o.attachments[id] = attachment
+	o.lateFenceSlots++
 	deadline := time.Now().Add(c.limits.ShutdownTimeout)
-	c.workers.Go(func() { o.releaseLateStart(id, deadline) })
+	c.workers.Go(func() { o.releaseLateStart(lateReleaseTarget{threadID: id, attachment: attachment}, deadline) })
 	return true
 }
 
-func (o *sessionOwnership) releaseLateStart(id string, deadline time.Time) {
+type lateReleaseTarget struct {
+	threadID   string
+	attachment *sessionAttachment
+}
+
+func (o *sessionOwnership) releaseLateStart(target lateReleaseTarget, deadline time.Time) {
 	ctx, cancel := context.WithDeadline(context.Background(), deadline)
 	defer cancel()
-	_ = o.releaseAttachment(ctx, id, true)
+	_ = o.releaseAttachment(ctx, target.threadID, &target)
+}
+
+func (o *sessionOwnership) rememberLateReleaseLocked(id ID, target lateReleaseTarget) {
+	if o.lateReleaseReplies == nil {
+		o.lateReleaseReplies = make(map[ID]lateReleaseTarget)
+	}
+	o.lateReleaseReplies[id] = target
+}
+
+func (o *sessionOwnership) settleLateReleaseLocked(id ID, result json.RawMessage) bool {
+	target, ok := o.lateReleaseReplies[id]
+	if !ok {
+		return false
+	}
+	delete(o.lateReleaseReplies, id)
+	var response types.ThreadUnsubscribeResponse
+	if o.attachments[target.threadID] == target.attachment && json.Unmarshal(result, &response) == nil && unsubscribeConfirmed(response.Status) {
+		delete(o.attachments, target.threadID)
+		o.lateFenceSlots--
+	}
+	return true
 }
 
 func (o *sessionOwnership) clearLateStartsLocked() {
 	o.lateStartSlots -= len(o.lateStarts)
 	clear(o.lateStarts)
+	clear(o.lateReleaseReplies)
 	for id, attachment := range o.attachments {
 		if attachment.lateStart {
 			delete(o.attachments, id)
-			o.lateStartSlots--
 		}
 	}
+	o.lateFenceSlots = 0
 }
 
 // bindLocked registers identity before the reader processes the next record.
@@ -353,7 +383,7 @@ func (o *sessionOwnership) release(s *Session) sessionCleanup {
 	c.mu.Unlock()
 	for _, id := range release {
 		ctx, cancel := context.WithTimeout(context.Background(), c.limits.ShutdownTimeout)
-		err := o.releaseAttachment(ctx, id, false)
+		err := o.releaseAttachment(ctx, id, nil)
 		cancel()
 		if err == nil {
 			rootDetached = rootDetached || id == s.root
@@ -368,30 +398,36 @@ func (o *sessionOwnership) release(s *Session) sessionCleanup {
 	return cleanup
 }
 
-func (o *sessionOwnership) releaseAttachment(ctx context.Context, id string, lateStart bool) error {
+func (o *sessionOwnership) releaseAttachment(ctx context.Context, id string, target *lateReleaseTarget) error {
 	c := o.client
 	err := ErrInputClosed
 	if !c.streamsInputHalfClosed() {
 		var response types.ThreadUnsubscribeResponse
 		err = c.callWithOptions(ctx, "thread/unsubscribe", types.ThreadUnsubscribeParams{ThreadID: id}, &response, callOptions{
-			lateRelease: lateStart,
+			lateRelease: target,
 		})
-		if err == nil && response.Status != types.ThreadUnsubscribeStatusUnsubscribed && response.Status != types.ThreadUnsubscribeStatusNotLoaded && response.Status != types.ThreadUnsubscribeStatusNotSubscribed {
+		if err == nil && !unsubscribeConfirmed(response.Status) {
 			err = errors.New("codex: unknown unsubscribe result")
 		}
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if target != nil {
+		o.lateStartSlots--
+		if o.attachments[id] != target.attachment {
+			return err
+		}
+	}
 	if attachment := o.attachments[id]; attachment != nil {
 		var call *CallError
 		notSent := errors.Is(err, ErrInputClosed)
 		if errors.As(err, &call) {
 			notSent = call.Dispatch == NotSent
 		}
-		if err == nil || c.terminalClosed || (lateStart && notSent) {
+		if err == nil || c.terminalClosed || (target != nil && notSent) {
 			delete(o.attachments, id)
 			if attachment.lateStart {
-				o.lateStartSlots--
+				o.lateFenceSlots--
 			}
 		} else {
 			attachment.releasing = false
@@ -403,6 +439,12 @@ func (o *sessionOwnership) releaseAttachment(ctx context.Context, id string, lat
 		}
 	}
 	return err
+}
+
+func unsubscribeConfirmed(status types.ThreadUnsubscribeStatus) bool {
+	return status == types.ThreadUnsubscribeStatusUnsubscribed ||
+		status == types.ThreadUnsubscribeStatusNotLoaded ||
+		status == types.ThreadUnsubscribeStatusNotSubscribed
 }
 
 // busyLocked covers both active observers and release tombstones.

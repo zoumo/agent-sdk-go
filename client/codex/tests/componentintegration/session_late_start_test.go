@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"sync"
@@ -58,7 +59,12 @@ func newLateStartPeerWithWriter(t *testing.T, limits codex.Limits, wrap func(io.
 					return
 				}
 			} else if frame.Method != "initialized" {
-				frames <- frame
+				select {
+				case frames <- frame:
+				default:
+					peerDone <- errors.New("synthetic peer received too many unread frames")
+					return
+				}
 			}
 		}
 		peerDone <- scan.Err()
@@ -76,7 +82,12 @@ func newLateStartPeerWithWriter(t *testing.T, limits codex.Limits, wrap func(io.
 		Reader: sdkReader, Writer: writer,
 	})
 	require.NoError(t, err)
-	t.Cleanup(func() { _ = client.Close() })
+	t.Cleanup(func() {
+		err := client.Close()
+		if wrap == nil {
+			assert.NoError(t, err)
+		}
+	})
 	return lateStartPeer{client: client, frames: frames, writer: peerWriter}
 }
 
@@ -472,12 +483,58 @@ func TestSharedOpenLateStartReleaseFailureKeepsIdentityFenced(t *testing.T) {
 				_, err := peer.client.UnsubscribeThread(t.Context(), types.ThreadUnsubscribeParams{ThreadID: "late"})
 				callError(t, err, codex.NotSent, codex.ErrOwnershipConflict)
 				another := peer.cancelOpen(t)
-				peer.result(t, another.ID, syntheticThreadStartResult("over-background-budget"))
-				require.Empty(t, peer.frames, "a full background budget neither retries nor admits another cleanup")
+				peer.result(t, another.ID, syntheticThreadStartResult("different"))
+				cleanup := peer.next(t, "thread/unsubscribe")
+				require.JSONEq(t, `{"threadId":"different"}`, string(cleanup.Params))
+				peer.result(t, cleanup.ID, `{"status":"unsubscribed"}`)
+				colliding := peer.cancelOpen(t)
+				peer.result(t, colliding.ID, syntheticThreadStartResult("late"))
+				require.Empty(t, peer.frames, "the original uncertain identity remains protected")
 				peer.startSession(t, "unrelated")
 			})
 		})
 	}
+}
+
+func TestSharedOpenLateReleaseConfirmationFreesOnlyMatchingFence(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		peer := newLateStartPeer(t, codex.Limits{Subscriptions: 1, PendingCalls: 1, ShutdownTimeout: time.Second})
+		timeOutRelease := func(threadID string) lateStartFrame {
+			start := peer.cancelOpen(t)
+			peer.result(t, start.ID, syntheticThreadStartResult(threadID))
+			release := peer.next(t, "thread/unsubscribe")
+			require.JSONEq(t, fmt.Sprintf(`{"threadId":%q}`, threadID), string(release.Params))
+			time.Sleep(time.Second)
+			synctest.Wait()
+			return release
+		}
+		first := timeOutRelease("first")
+		second := timeOutRelease("second")
+		peer.result(t, second.ID, `{"status":"pending"}`)
+		noFenceCapacity := peer.cancelOpen(t)
+		peer.result(t, noFenceCapacity.ID, syntheticThreadStartResult("skipped"))
+		require.Empty(t, peer.frames, "cleanup cannot start unless it can retain an unconfirmed fence")
+		session, err := codex.Open(t.Context(), codex.SessionOptions{
+			Client: peer.client, Resume: &types.ThreadResumeParams{ThreadID: "first"},
+		})
+		require.Nil(t, session)
+		callError(t, err, codex.NotSent, codex.ErrOwnershipConflict)
+
+		peer.result(t, first.ID, `{"status":"unsubscribed"}`)
+		peer.result(t, second.ID, `{"status":"unsubscribed"}`)
+		_, err = peer.client.UnsubscribeThread(t.Context(), types.ThreadUnsubscribeParams{ThreadID: "second"})
+		callError(t, err, codex.NotSent, codex.ErrOwnershipConflict)
+		third := peer.cancelOpen(t)
+		peer.result(t, third.ID, syntheticThreadStartResult("third"))
+		cleanup := peer.next(t, "thread/unsubscribe")
+		require.JSONEq(t, `{"threadId":"third"}`, string(cleanup.Params))
+		peer.result(t, cleanup.ID, `{"status":"notLoaded"}`)
+		peer.startSession(t, "first")
+		peer.result(t, first.ID, `{"status":"unsubscribed"}`)
+		_, err = peer.client.UnsubscribeThread(t.Context(), types.ThreadUnsubscribeParams{ThreadID: "first"})
+		callError(t, err, codex.NotSent, codex.ErrOwnershipConflict)
+		require.Empty(t, peer.frames, "duplicate completion cannot clear a new owner")
+	})
 }
 
 func TestSharedOpenNotSentDoesNotReserveLateCleanup(t *testing.T) {

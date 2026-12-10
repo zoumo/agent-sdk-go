@@ -239,7 +239,7 @@ type callOptions struct {
 	owner        *Session
 	trace        *types.W3cTraceContext
 	sharedStart  bool
-	lateRelease  bool
+	lateRelease  *lateReleaseTarget
 }
 
 func (c *Client) callWithOptions(ctx context.Context, method string, params, result any, options callOptions) error {
@@ -265,8 +265,9 @@ func (c *Client) callWithOptions(ctx context.Context, method string, params, res
 			return fail(ID{}, NotSent, err)
 		}
 	}
+	lateRelease := options.lateRelease != nil
 	c.mu.Lock()
-	for options.lateRelease && !c.closing && !c.terminalClosed && !c.streamsInputHalfClosed() &&
+	for lateRelease && !c.closing && !c.terminalClosed && !c.streamsInputHalfClosed() &&
 		c.nextID < math.MaxInt64 && (c.lateRelease != nil || len(c.lateReleaseQueue) != 0) {
 		if c.lateReleaseReady == nil {
 			c.lateReleaseReady = make(chan struct{})
@@ -285,7 +286,7 @@ func (c *Client) callWithOptions(ctx context.Context, method string, params, res
 		c.mu.Unlock()
 		return fail(ID{}, NotSent, err)
 	}
-	if options.lateRelease && (c.closing || c.terminalClosed) {
+	if lateRelease && (c.closing || c.terminalClosed) {
 		c.mu.Unlock()
 		return fail(ID{}, NotSent, ErrClosed)
 	}
@@ -301,7 +302,7 @@ func (c *Client) callWithOptions(ctx context.Context, method string, params, res
 		c.mu.Unlock()
 		return fail(ID{}, NotSent, fmt.Errorf("%w: not initialized", ErrProtocol))
 	}
-	if (!options.lateRelease && len(c.pending) >= c.limits.PendingCalls) || c.nextID == math.MaxInt64 {
+	if (!lateRelease && len(c.pending) >= c.limits.PendingCalls) || c.nextID == math.MaxInt64 {
 		c.mu.Unlock()
 		return fail(ID{}, NotSent, ErrLimit)
 	}
@@ -327,13 +328,13 @@ func (c *Client) callWithOptions(ctx context.Context, method string, params, res
 	}
 	p := &pendingCall{id: id, method: method, done: make(chan struct{}), accept: options.accept, owner: options.owner}
 	target := c.queue
-	if options.lateRelease {
+	if lateRelease {
 		target = c.lateReleaseQueue
 	}
-	detachedWrite := options.sharedStart || options.lateRelease
+	detachedWrite := options.sharedStart || lateRelease
 	select {
 	case target <- outbound{frame: frame, call: p, ctx: ctx, detachedWrite: detachedWrite}:
-		if options.lateRelease {
+		if lateRelease {
 			c.lateRelease = p
 		} else {
 			c.pending[id] = p
@@ -353,8 +354,14 @@ func (c *Client) callWithOptions(ctx context.Context, method string, params, res
 			dispatch := NotSent
 			if p.started {
 				dispatch = OutcomeUnknown
-				if options.sharedStart && !c.closing && !c.terminalClosed {
-					c.ownership.rememberLateStartLocked(id)
+				if !c.closing && !c.terminalClosed {
+					if options.sharedStart {
+						c.ownership.rememberLateStartLocked(id)
+					}
+					if lateRelease {
+						// The reader can match a late reply as soon as the pending slot is freed.
+						c.ownership.rememberLateReleaseLocked(id, *options.lateRelease)
+					}
 				}
 			}
 			c.finishLocked(p, nil, fail(id, dispatch, ctx.Err()))

@@ -15,7 +15,8 @@ import (
 // are rejected. Incoming and outgoing frame limits bound JSON payload bytes, excluding
 // stdio delimiters and WebSocket frame headers.
 // Late shared Open cleanup has one separate outbound slot and one pending call slot.
-// Its tracking, cleanup work and uncertain fences share a separate budget of Subscriptions entries.
+// Unanswered starts and running cleanups share a budget of Subscriptions entries.
+// Cleanup fences have a separate budget of max(2, Subscriptions) entries.
 type Limits struct {
 	QuarantineRecords   int
 	QuarantineBytes     int

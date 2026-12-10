@@ -153,7 +153,7 @@ func (c *Client) routeFrame(raw []byte) error {
 		p = c.lateRelease
 	}
 	if p == nil {
-		if !c.ownership.settleLateStartLocked(id, result) {
+		if !c.ownership.settleLateStartLocked(id, result) && !c.ownership.settleLateReleaseLocked(id, result) {
 			c.diag.UnmatchedResponses = saturatingAdd(c.diag.UnmatchedResponses, 1)
 		}
 		return nil

@@ -16,7 +16,7 @@ func CLI(t *testing.T, executableEnv string) (string, string) {
 	t.Helper()
 	expected := os.Getenv("PI_E2E_VERSION")
 	if expected == "" {
-		expected = "1.6.0"
+		expected = "1.9.0"
 	}
 	return CLIAtVersion(t, executableEnv, expected), expected
 }

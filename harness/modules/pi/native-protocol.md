@@ -54,7 +54,7 @@ Pi 1.6.0 与 1.8.0 的会话目录按以下顺序选择。统一适配器不提�
 
 ## 扩展加载
 
-统一 adapter 的 SDK Session 扩展要求 Pi 版本按 SemVer 优先级不低于 `1.6.0`，不设上限。版本检查通过后，仍须确认本次加载的扩展已就绪。会话级 MCP 另须确认注册未失败。最低版本要求不代表未验证的较新版本已兼容。[Replay 扩展来源](../../adr/0007-sdk-replay-package-ownership.md#driver-与共享扩展)
+统一 adapter 的 SDK Session 扩展要求 Pi 版本按 SemVer 优先级不低于 `1.9.0`，不设上限。版本检查通过后，仍须确认本次加载的扩展已就绪。会话级 MCP 另须确认注册未失败。最低版本要求不代表未验证的较新版本已兼容。[Replay 扩展来源](../../adr/0007-sdk-replay-package-ownership.md#driver-与共享扩展)
 
 原生 `client/pi.Options.NoExtensions` 对应 `--no-extensions`。该参数关闭用户和项目扩展的发现，并省略默认内置扩展。`ExtensionPaths` 对应 `-e`，在关闭发现时仍可显式加载扩展。
 

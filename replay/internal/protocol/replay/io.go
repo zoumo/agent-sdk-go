@@ -7,16 +7,23 @@ import (
 	"os"
 	"sync"
 	"syscall"
+	"time"
 
 	"github.com/zoumo/agent-sdk-go/replay/internal/protocol/recording"
 )
+
+// ProtocolFiles selects which files the caller has already made nonblocking.
+type ProtocolFiles struct {
+	In, Out                 *os.File
+	PreserveIn, PreserveOut bool
+}
 
 // Run owns duplicate protocol descriptors and the optional progress descriptor.
 // Nonblocking descriptors register with Go's poller: closing them interrupts
 // idle reads AND backpressured writes, including inherited process stdio.
 // No reader/writer goroutine can outlive this call.
-func Run(ctx context.Context, document *recording.Document, limits recording.Limits, handshakes string, input, output *os.File, progressFD int) (err error) {
-	if ctx == nil || document == nil || input == nil || output == nil {
+func Run(ctx context.Context, document *recording.Document, limits recording.Limits, handshakes string, files ProtocolFiles, progressFD int) (err error) {
+	if ctx == nil || document == nil || files.In == nil || files.Out == nil {
 		return errors.New("context, document and protocol files required")
 	}
 	// Acquire the inherited descriptor before creating any new descriptors.
@@ -33,12 +40,12 @@ func Run(ctx context.Context, document *recording.Document, limits recording.Lim
 		progress = &ownedFile{File: os.NewFile(uintptr(progressFD), "mock-progress")}
 		defer func() { err = errors.Join(err, progress.Close()) }()
 	}
-	in, err := duplicatePollFile(input)
+	in, err := duplicatePollFile(files.In, files.PreserveIn)
 	if err != nil {
 		return err
 	}
 	defer func() { err = errors.Join(err, in.Close()) }()
-	out, err := duplicatePollFile(output)
+	out, err := duplicatePollFile(files.Out, files.PreserveOut)
 	if err != nil {
 		return err
 	}
@@ -101,7 +108,7 @@ func (f *ownedFile) Close() error {
 	return f.err
 }
 
-func duplicatePollFile(source *os.File) (*ownedFile, error) {
+func duplicatePollFile(source *os.File, preserve bool) (*ownedFile, error) {
 	raw, err := source.SyscallConn()
 	if err != nil {
 		return nil, err
@@ -113,9 +120,17 @@ func duplicatePollFile(source *os.File) (*ownedFile, error) {
 		return nil, err
 	}
 	syscall.CloseOnExec(fd)
-	if err := syscall.SetNonblock(fd, true); err != nil {
-		_ = syscall.Close(fd)
-		return nil, err
+	if !preserve {
+		if err := syscall.SetNonblock(fd, true); err != nil {
+			_ = syscall.Close(fd)
+			return nil, err
+		}
 	}
-	return &ownedFile{File: os.NewFile(uintptr(fd), source.Name()+" (mock)")}, nil
+	file := os.NewFile(uintptr(fd), source.Name()+" (mock)")
+	if preserve {
+		if err := file.SetDeadline(time.Time{}); err != nil {
+			return nil, errors.Join(err, file.Close())
+		}
+	}
+	return &ownedFile{File: file}, nil
 }

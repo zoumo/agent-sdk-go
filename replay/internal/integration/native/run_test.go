@@ -56,7 +56,7 @@ func TestMain(m *testing.M) {
 						document, err = recording.Read(source, o.Provider, recording.Limits{})
 						err = errors.Join(err, source.Close())
 						if err == nil {
-							err = replay.Run(ctx, document, recording.Limits{}, "", os.Stdin, os.Stdout, -1)
+							err = replay.Run(ctx, document, recording.Limits{}, "", replay.ProtocolFiles{In: os.Stdin, Out: os.Stdout}, -1)
 						}
 					}
 				}

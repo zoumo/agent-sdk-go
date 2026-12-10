@@ -83,7 +83,7 @@ func TestRunUnblocksEveryTransportWait(t *testing.T) {
 			}
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Millisecond)
 			defer cancel()
-			err := replay.Run(ctx, document, recording.Limits{}, "", in, out, progressFD)
+			err := replay.Run(ctx, document, recording.Limits{}, "", replay.ProtocolFiles{In: in, Out: out}, progressFD)
 			require.ErrorIs(t, err, context.DeadlineExceeded)
 		})
 	}
@@ -99,7 +99,9 @@ func TestRunProgressClosesBeforeInputEOF(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
 	result := make(chan error, 1)
-	go func() { result <- replay.Run(ctx, document, recording.Limits{}, "", in, out, fd) }()
+	go func() {
+		result <- replay.Run(ctx, document, recording.Limits{}, "", replay.ProtocolFiles{In: in, Out: out}, fd)
+	}()
 	require.NoError(t, progress.SetReadDeadline(time.Now().Add(time.Second)))
 	marker, err := io.ReadAll(progress)
 	require.NoError(t, err)
@@ -123,11 +125,12 @@ func TestRunTransportFailureAndCancellation(t *testing.T) {
 	require.NoError(t, client.Close())
 	require.NoError(t, server.Close())
 	document := syntheticReplayDocument(t, "codex", "<{}")
-	err := replay.Run(context.Background(), document, recording.Limits{}, "", in, out, -1)
+	files := replay.ProtocolFiles{In: in, Out: out}
+	err := replay.Run(context.Background(), document, recording.Limits{}, "", files, -1)
 	require.Error(t, err)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	err = replay.Run(ctx, document, recording.Limits{}, "", in, out, -1)
+	err = replay.Run(ctx, document, recording.Limits{}, "", files, -1)
 	require.ErrorIs(t, err, context.Canceled)
 }
 
@@ -143,7 +146,7 @@ func TestRunRejectsMissingProgressBeforeAllocatingProtocolFDs(t *testing.T) {
 	require.NoError(t, syscall.Close(missing))
 	// These free descriptor numbers would be reused by Run's input/output
 	// duplicates. A missing inherited fd must fail before those allocations.
-	err = replay.Run(context.Background(), syntheticReplayDocument(t, "codex", "<{}"), recording.Limits{}, "", in, out, missing)
+	err = replay.Run(context.Background(), syntheticReplayDocument(t, "codex", "<{}"), recording.Limits{}, "", replay.ProtocolFiles{In: in, Out: out}, missing)
 	require.Error(t, err)
 	require.NoError(t, out.Close())
 	data, err := io.ReadAll(server)

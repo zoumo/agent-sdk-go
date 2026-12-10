@@ -1,0 +1,22 @@
+client/codex/client.go
+  h_23989114018fcb 242,268,270,289,305,331,334,337,357-364
+client/codex/options.go
+  h_23989114018fcb 18-19
+client/codex/session_ownership.go
+  h_23989114018fcb 21-29,108,139,146-148,150,154-159,162-183,189,195,386,401,407,409,415-420,427,430,444-449
+client/codex/tests/componentintegration/session_late_start_test.go
+  h_23989114018fcb 8,62-67,85-90,486-492,499-539
+client/codex/wire.go
+  h_23989114018fcb 156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "630d7121647ecf930459726056c734efed6578a9",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

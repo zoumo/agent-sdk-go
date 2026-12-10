@@ -205,10 +205,12 @@ Provider-specific mapping and precedence rules:
 
 - **Codex**: see [Codex MCP options](../client/codex/README.md#thread-mcp-servers).
 - **Claude**: see [Claude MCP options](../client/claude/README.md#external-mcp-servers).
-- **Pi (`agent/pi`)**: Pi 1.6.0 connects to stdio and Streamable HTTP servers
-  and exposes their tools directly to the model. HTTP authentication accepts
-  literal headers, file-backed values, or environment variables available to the
-  Pi process. Pi also reads its user MCP file and trusted project MCP file; a
+- **Pi (`agent/pi`)**: Session MCP configuration requires the
+  [SDK Session extension](../harness/modules/pi/native-protocol.md#扩展加载).
+  The adapter registers stdio and Streamable HTTP servers with direct tool
+  exposure. HTTP authentication accepts literal headers, file-backed values, or
+  environment variables available to the Pi process. Pi also reads its user MCP
+  file and trusted project MCP file; a
   server from either file takes precedence over a same-name registration. Pi
   treats hyphens (`-`) and underscores (`_`) as equivalent in server names, and
   the adapter rejects duplicate registrations under this rule. If a discovered

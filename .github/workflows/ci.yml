@@ -27,8 +27,8 @@ env:
 
 jobs:
   source:
-    name: ubuntu-24.04 / source quality and build
-    runs-on: ubuntu-24.04
+    name: ubuntu-26.04 / source quality and build
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:
       - name: Check out complete imported history
@@ -37,7 +37,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Install pinned mise and tools
-        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: '2026.5.3'
       - name: Download Go dependencies
@@ -71,28 +71,28 @@ jobs:
         run: mise run --skip-tools build
 
   sdk-normal:
-    name: ubuntu-24.04 / sdk / normal
+    name: ubuntu-26.04 / sdk / normal
     uses: ./.github/workflows/offline-product-tests.yml
     with:
       product: sdk
       mode: normal
 
   replay-normal:
-    name: ubuntu-24.04 / replay / normal
+    name: ubuntu-26.04 / replay / normal
     uses: ./.github/workflows/offline-product-tests.yml
     with:
       product: replay
       mode: normal
 
   sdk-race:
-    name: ubuntu-24.04 / sdk / race
+    name: ubuntu-26.04 / sdk / race
     uses: ./.github/workflows/offline-product-tests.yml
     with:
       product: sdk
       mode: race
 
   replay-race:
-    name: ubuntu-24.04 / replay / race
+    name: ubuntu-26.04 / replay / race
     uses: ./.github/workflows/offline-product-tests.yml
     with:
       product: replay
@@ -102,7 +102,7 @@ jobs:
     name: ubuntu-24.04 / checks
     if: always()
     needs: [source, sdk-normal, replay-normal]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 2
     steps:
       - name: Require successful source and normal test jobs
@@ -119,7 +119,7 @@ jobs:
     name: ubuntu-24.04 / race
     if: always()
     needs: [sdk-race, replay-race]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 2
     steps:
       - name: Require successful race test jobs
@@ -135,7 +135,7 @@ jobs:
     # Same-repository PR heads are published module revisions; merge SHAs and
     # fork-only commits are not assumed retrievable from this repository.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     env:
       MISE_DISABLE_TOOLS: golangci-lint
@@ -148,7 +148,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - name: Install pinned mise and tools
-        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: '2026.5.3'
           install_args: go
@@ -183,7 +183,7 @@ jobs:
     # Tag protection requires the separate check below on an actual main SHA.
     if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [checks, race, consumer]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 2
     permissions:
       checks: write

@@ -14,15 +14,20 @@ import (
 
 func CLI(t *testing.T, executableEnv string) (string, string) {
 	t.Helper()
-	executable := os.Getenv(executableEnv)
-	if executable == "" {
-		t.Skipf("set %s to the absolute Pi executable for this loopback check", executableEnv)
-	}
-	require.True(t, filepath.IsAbs(executable))
 	expected := os.Getenv("PI_E2E_VERSION")
 	if expected == "" {
 		expected = "1.6.0"
 	}
+	return CLIAtVersion(t, executableEnv, expected), expected
+}
+
+func CLIAtVersion(t *testing.T, executableEnv, expected string) string {
+	t.Helper()
+	executable := os.Getenv(executableEnv)
+	if executable == "" {
+		t.Skipf("set %s to the absolute Pi executable for this loopback check", executableEnv)
+	}
+	require.True(t, filepath.IsAbs(executable), "%s must be an absolute path", executableEnv)
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
 	output, err := exec.CommandContext(ctx, executable, "--version").Output()
@@ -30,5 +35,5 @@ func CLI(t *testing.T, executableEnv string) (string, string) {
 	version := strings.TrimSpace(string(output))
 	require.Equal(t, expected, version)
 	t.Logf("Pi %s local loopback", version)
-	return executable, version
+	return executable
 }

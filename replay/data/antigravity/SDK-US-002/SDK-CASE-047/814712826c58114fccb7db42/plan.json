@@ -1,0 +1,74 @@
+{
+  "args": [
+    "acp",
+    "--stdio",
+    "--disable-telemetry"
+  ],
+  "behavior": {
+    "case": "tools.call-external-mcp",
+    "variant": "streamable-http",
+    "provider": "antigravity",
+    "legacyCase": "SDK-CASE-047",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+  },
+  "case": {
+    "id": "SDK-CASE-047",
+    "outOfScope": [
+      "仅配置验证或会话打开",
+      "其他 MCP 传输的结果",
+      "应用内动态工具与权限审批"
+    ],
+    "scope": "通过 OpenOptions.MCPServers 配置受控 Streamable HTTP 服务。观察匹配的工具调用、工具结果和任务完成。",
+    "storyId": "SDK-US-002"
+  },
+  "caseId": "SDK-CASE-047",
+  "cliSHA256": "c3d7830aea80434d3be632b5a8a11e47bb3f765856c2aa010bc4f9f775eebac2",
+  "cliVersion": "1.5.28",
+  "driverProfile": "mcp-streamable-http",
+  "historyBindings": [],
+  "model": "gemini-3.8-flash",
+  "modelBackend": "loopback",
+  "project": "/replay/workspace",
+  "prompts": [
+    "Call the external MCP tool replay_token exactly once and reply with its returned token. Use no other tools."
+  ],
+  "provider": "antigravity",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-047",
+      "outOfScope": [
+        "仅配置验证或会话打开",
+        "其他 MCP 传输的结果",
+        "应用内动态工具与权限审批"
+      ],
+      "scope": "通过 OpenOptions.MCPServers 配置受控 Streamable HTTP 服务。观察匹配的工具调用、工具结果和任务完成。",
+      "storyId": "SDK-US-002"
+    },
+    "caseId": "SDK-CASE-047",
+    "configuration": {},
+    "driverProfile": "mcp-streamable-http",
+    "files": {},
+    "mode": "live-selected-path",
+    "parameters": {
+      "mcpTool": "replay_token",
+      "mcpTransport": "http"
+    },
+    "prompts": [
+      "Call the external MCP tool replay_token exactly once and reply with its returned token. Use no other tools."
+    ],
+    "provider": "antigravity",
+    "reason": "Antigravity 的 OpenOptions.MCPServers 支持带 URL 的 Streamable HTTP 服务。 本 case 缺少已验证并采用的官方录制。",
+    "recordingConnections": [
+      "main"
+    ],
+    "requiredRequests": [],
+    "storyId": "SDK-US-002"
+  },
+  "sourcePlanSHA256": "95ea272cdd75fc44781b3e8d6f71cc0e600cf167b623fb7a48db4292527dc3ad",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-002",
+  "storyId": "SDK-US-002"
+}

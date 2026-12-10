@@ -184,11 +184,11 @@ func TestCapabilitiesAndPermissionPresets(t *testing.T) {
 			coreCaps, err := core.Start(ctx)
 			require.NoError(t, err)
 			assert.Empty(t, launches)
-			assertCapabilities(t, coreCaps, true)
+			assertCapabilities(t, coreCaps, true, true)
 			coreCaps.Permissions.Presets.AutoReview = false
 			again, err := core.Start(ctx)
 			require.NoError(t, err)
-			assertCapabilities(t, again, true)
+			assertCapabilities(t, again, true, true)
 
 			opened := make([]agent.Session, 0, 2)
 			for _, resume := range []bool{false, true} {
@@ -226,7 +226,7 @@ func TestCapabilitiesAndPermissionPresets(t *testing.T) {
 				t.Cleanup(func() { require.NoError(t, session.Close(context.Background())) })
 				opened = append(opened, session)
 				assert.Equal(t, sessionID, session.ID())
-				assertCapabilities(t, session.Capabilities(), tc.auto)
+				assertCapabilities(t, session.Capabilities(), tc.auto, false)
 				session.Capabilities().Prompt.Image = false
 				assert.True(t, session.Capabilities().Supports(agent.CapabilityPromptImage))
 				assert.Equal(t, agent.EffectiveTools{Elicitation: true}, session.EffectiveTools())
@@ -256,10 +256,10 @@ func implements[T any](value any) bool {
 	return ok
 }
 
-func assertCapabilities(t *testing.T, c agent.Capabilities, auto bool) {
+func assertCapabilities(t *testing.T, c agent.Capabilities, auto, audio bool) {
 	t.Helper()
 	for capability, want := range map[agent.Capability]bool{
-		agent.CapabilityPromptImage: true, agent.CapabilityPromptAudio: false,
+		agent.CapabilityPromptImage: true, agent.CapabilityPromptAudio: audio,
 		agent.CapabilityPromptResource: true, agent.CapabilityPromptResourceLink: true,
 		agent.CapabilityPermissionApprovalRequest:  true,
 		agent.CapabilityPermissionPresetFullAccess: true, agent.CapabilityPermissionPresetManualReview: true,

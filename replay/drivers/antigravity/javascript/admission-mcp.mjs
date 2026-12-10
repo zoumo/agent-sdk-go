@@ -5,8 +5,7 @@ import { createInterface } from 'node:readline';
 import { isDeepStrictEqual } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 import { mcpFixture } from './mcp-fixture.mjs';
-
-const tool = 'mcp_fixture_replay_token';
+import { fixtureCall, fixtureTool } from './mcp.mjs';
 
 function check(condition, description) {
     if (!condition) throw new Error(description);
@@ -91,11 +90,12 @@ export async function runAdmissionMCP(peer, sessionId, prompt, replay, fixture, 
     const turn = await peer.prompt(sessionId, prompt, {
         decision: 'allow_once',
         checkPermission(call) {
-            check(call.name === tool && call.toolCallId === started, 'permission did not identify the fixture tool');
+            check(fixtureCall(call, 'replay_token', {}) && call.toolCallId === started,
+                'permission did not identify the fixture tool');
         },
         onToolUpdate(update) {
             if (update.sessionUpdate === 'tool_call') {
-                check(!started && update.toolCallId && update.name === tool, 'expected one fixture tool call');
+                check(!started && update.toolCallId && fixtureTool(update, 'replay_token'), 'expected one fixture tool call');
                 started = update.toolCallId;
             } else if (update.status === 'completed') {
                 check(started && update.toolCallId === started && !toolResult, 'unexpected completed fixture tool');
@@ -108,6 +108,7 @@ export async function runAdmissionMCP(peer, sessionId, prompt, replay, fixture, 
     });
     check(turn.tools.size === 1 && toolResult, 'fixture execution omitted its tool call or result');
     const actual = turn.tools.get(started);
+    check(fixtureCall(actual, 'replay_token', {}), 'ACP result did not identify the fixture call');
     const receipt = JSON.parse(actual.rawOutput);
     const { request, marker, transport, evidence } = receipt;
     const modern = evidence !== undefined;

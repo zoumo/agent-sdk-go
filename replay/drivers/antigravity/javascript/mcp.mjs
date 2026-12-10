@@ -2,9 +2,22 @@ import { constants, copyFileSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 
-const toolName = 'mcp_fixture_read_marker';
 const marker = 'saffron 327';
 const nonce = 'orchid-7';
+
+export function fixtureTool(update, name) {
+    return update?.name === 'mcp_fixture_' + name || update?.name === 'call_mcp_tool';
+}
+
+export function fixtureCall(update, name, args) {
+    if (!fixtureTool(update, name)) return false;
+    const input = update.rawInput ?? update.args ?? {};
+    if (update.name === 'call_mcp_tool') {
+        return input.ServerName === 'fixture' && input.ToolName === name && isDeepStrictEqual(input.Arguments, args);
+    }
+    const { toolSummary, ...actual } = input;
+    return isDeepStrictEqual(actual, args);
+}
 
 export const mcpProfiles = {
     'SDK-CASE-007': 'fixture-tools',
@@ -38,21 +51,21 @@ export async function runApplicationMCP(peer, id, plan, runtime, fixture, report
         decision: 'allow_once',
         onPermission: ({ id: requestId, params, choice }) => {
             const call = params.toolCall;
-            check(params.sessionId === id && call?.name === toolName && call.toolCallId
-                && call.rawInput?.nonce === nonce, 'permission does not identify the root MCP fixture call');
+            check(params.sessionId === id && fixtureCall(call, 'read_marker', { nonce }) && call.toolCallId,
+                'permission does not identify the root MCP fixture call');
             check(runtime.replay || !existsSync(fixture.auditPath), 'MCP call reached the application before approval');
             report.approval = { requestId, sessionId: params.sessionId, toolCallId: call.toolCallId, optionId: choice.optionId };
         },
         onText: (text, tools) => {
-            if ([...tools.values()].some(tool => tool.name === toolName && tool.status === 'completed')) {
+            if ([...tools.values()].some(tool => fixtureCall(tool, 'read_marker', { nonce }) && tool.status === 'completed')) {
                 textAfterResult += text;
             }
         },
     });
     check(turn.tools.size === 1, 'expected exactly one ACP tool call');
     const [toolId, tool] = turn.tools.entries().next().value;
-    check(typeof toolId === 'string' && toolId !== '' && tool.name === toolName
-        && tool.status === 'completed' && tool.rawInput?.nonce === nonce, 'ACP MCP fixture call did not complete');
+    check(typeof toolId === 'string' && toolId !== '' && fixtureCall(tool, 'read_marker', { nonce })
+        && tool.status === 'completed', 'ACP MCP fixture call did not complete');
     check((!approvalRequired || report.approval) && (!report.approval || report.approval.toolCallId === toolId),
         'missing or mismatched root MCP approval');
     const receipt = JSON.parse(tool.rawOutput);
@@ -70,7 +83,9 @@ export async function runApplicationMCP(peer, id, plan, runtime, fixture, report
         const audit = JSON.parse(readFileSync(fixture.auditPath, 'utf8'));
         const { jsonrpc, id: mcpId, method, params } = audit.request;
         const { name, arguments: args, _meta: meta } = params;
-        const response = { jsonrpc: '2.0', id: request.id, result: { content: [content] } };
+        const modern = meta?.['io.modelcontextprotocol/protocolVersion'] === '2026-07-28';
+        const response = { jsonrpc: '2.0', id: request.id,
+            result: { ...(modern && { resultType: 'complete' }), content: [content] } };
         check(isDeepStrictEqual({ jsonrpc, id: mcpId, method, params: { name, arguments: args } }, request)
             && isDeepStrictEqual(audit.response, response), 'MCP fixture exchange does not match the ACP tool result');
         if (approvalRequired) {

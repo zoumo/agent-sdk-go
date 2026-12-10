@@ -22,7 +22,7 @@ generated: { by: "codex/gpt-6", at: "2026-12-01T16:57:50Z" }
 
 ## 协议来源与版本
 
-- CLI 基线为 macOS 上的 `agy acp 1.5.20`。本地进程通过 stdio 交换逐行 JSON-RPC 2.0 消息。`initialize` 请求 ACP 协议版本 1，响应版本不同则关闭连接。其他 CLI 版本、操作系统与 ACP v2 未纳入此基线。[^cli-acp]
+- CLI 验收基线为 macOS 上的 `agy acp 1.5.28`。本地进程通过 stdio 交换逐行 JSON-RPC 2.0 消息。`initialize` 请求 ACP 协议版本 1，响应版本不同则关闭连接。SDK 不按 CLI 版本字符串启用可选能力。保留早期录制作为回归材料，其他操作系统与 ACP v2 未纳入此基线。[^cli-acp]
 - Go 绑定固定为 `github.com/ironpark/acp-go@v0.8.0`，采用 MIT 许可。带注解的 tag 对象 `c7eddc9a3dc4a994d6e6c26d1b0dde806777ecac` 指向提交 `535ca04c6854a1640e47f5713b997d77a25471dd`。绑定类型只在原生客户端内部使用。[^binding]
 - ACP v1 schema 使用 `1.35.0`，修订为 `6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a`。[^schema]
 
@@ -65,7 +65,11 @@ SDK 不修改 `~/.gemini/antigravity-cli/settings.json`、`~/.gemini/config/*` �
 | `session/request_permission` | 连接使用原请求 ID 回答。统一层只公开 `allow_once`、`reject_once` 对应的选项，并允许取消请求。 |
 | `elicitation/create` | 客户端声明表单能力后可以接收表单，并以原请求 ID 回答。统一表单接受字符串、布尔值、数字和字符串数组。URL elicitation 未接入。 |
 
+Core 报告适配器可处理音频的能力。Open 和 Resume 后，只有 `initialize` 响应声明 `agentCapabilities.promptCapabilities.audio` 的 Session 才接受音频。未声明或为 `false` 时，统一适配器以 `content_block_unsupported` 拒绝该输入，不发送 `session/prompt`。音频使用 ACP `audio`。PDF 和视频作为 `EmbeddedResource` 发送实际的 MIME 类型和内容。`embeddedContext` 不保证模型能读取任意 MIME，也不改变传输限制。
+
 资源链接作为文本引用进入模型上下文。CLI 不自动获取链接正文，统一适配器拒绝含 icons 的链接。省略 `clientCapabilities.elicitation.form` 时，CLI 仍可调用 `ask_question`，并将提问降级成文本。因此统一适配器拒绝显式关闭内置提问。原生缺少可用的本地工具限制映射，统一适配器拒绝开启该限制。
+
+缺失 Session 的原生拒绝保留为错误原因。SDK 不因原生错误码变化而重试或创建替代 Session。
 
 统一适配器提供 `ConfigController` 和[主会话历史读取](../agent/design.md#读取主会话消息)。统一子 Agent 观察、`ReplayCore`、`Injector` 和 `Archiver` 未接入。
 
@@ -73,6 +77,8 @@ SDK 不修改 `~/.gemini/antigravity-cli/settings.json`、`~/.gemini/config/*` �
 
 - `initialize` 优先读取 ACP 的 `loadSession` 和 `sessionCapabilities`。相应字段缺失时接受 `load_session` 和 `session_capabilities`。保留 `agentCapabilities._meta.antigravity` 下的扩展能力。
 - 保留 Session 响应的 `models` 及工具更新的 `name`、`args`。统一工具投影优先使用 `rawInput`，缺失时回退到 `args`。
+- 按需加载的 MCP 调用保留原生工具名 `call_mcp_tool`。原生输入确认 `ServerName` 和 `ToolName` 时，统一工具来源为 `mcp:<ServerName>`。
+- `_meta.antigravity.autoReview` 声明 CLI 可在工具调用或审批请求上提供逐次自动审查结果或转人工的原因。SDK 不将这些细节映射为统一事件字段。这一声明不表示当前 Session 可选 `auto`，也不改变[权限预设](../agent/design.md#权限预设)。
 - 在类型分派前保留原始 JSON-RPC 帧。原生客户端的 `Raw` 提供完整帧，包含未知字段。可读取身份与类型的未知更新继续交付。统一适配器将原始帧附在事件的 `native` 字段上。[统一事件信封](../agent/events.md#事件信封)
 
 ## 升级验收

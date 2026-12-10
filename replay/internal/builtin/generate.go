@@ -13,9 +13,11 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strings"
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 	"github.com/zoumo/agent-sdk-go/replay/internal/corpus"
@@ -65,7 +67,8 @@ func Generate(o GenerateOptions) error {
 		if d.IsDir() {
 			return nil
 		}
-		if filepath.Ext(name) != ".json" {
+		media := path.Dir(name) == "bindings/antigravity-media" && !strings.HasPrefix(path.Base(name), ".")
+		if path.Ext(name) != ".json" && !media {
 			return nil
 		}
 		p, e := corpus.Regular(c.Scenarios, name)

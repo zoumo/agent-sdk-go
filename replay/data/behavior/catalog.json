@@ -176,6 +176,34 @@
           ]
         },
         {
+          "variant": "pdf",
+          "legacyCase": "SDK-CASE-063",
+          "preconditions": "准备正文中含独立标记的 PDF。文件名和提示词省略标记",
+          "steps": [
+            "打开会话，将 PDF 作为包含字节的 EmbeddedResource 提交",
+            "观察无工具的回复，核对 PDF 标记并关闭会话"
+          ],
+          "publicPath": [
+            "agent.Core.Open",
+            "agent.Session.StartOrSteer",
+            "agent.Session.Events"
+          ]
+        },
+        {
+          "variant": "video",
+          "legacyCase": "SDK-CASE-064",
+          "preconditions": "准备带独立颜色顺序的视频。文件名和提示词省略颜色",
+          "steps": [
+            "打开会话，将视频作为包含字节的 EmbeddedResource 提交",
+            "观察无工具的回复，核对画面顺序并关闭会话"
+          ],
+          "publicPath": [
+            "agent.Core.Open",
+            "agent.Session.StartOrSteer",
+            "agent.Session.Events"
+          ]
+        },
+        {
           "variant": "resource-link",
           "legacyCase": "SDK-CASE-053",
           "preconditions": "准备回环资源服务和独立媒体标记。链接、描述、文件名和提示词省略标记",

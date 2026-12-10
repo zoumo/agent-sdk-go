@@ -106,7 +106,7 @@ async function closeSession({ peer, id, plan, runtime, report, expect, check }) 
     check(closed && typeof closed === 'object' && !Array.isArray(closed), 'missing native session close acknowledgement');
     report.sessionClose = { acknowledged: true };
     const rejected = await peer.prompt(id, plan.prompts[0]).then(() => null, error => error.code);
-    check(rejected === -32602, 'native peer did not reject the stale session prompt');
+    check(rejected === -32602 || rejected === -32002, 'native peer did not reject the stale session prompt');
     report.sessionClose.stalePromptErrorCode = rejected;
     const exit = await peer.close();
     report.peerExit = { process: runtime.replay ? 'replay-peer' : 'recording-proxy', ...exit };

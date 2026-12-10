@@ -213,7 +213,7 @@ func antigravityCloseSession(ctx context.Context, w antigravityWorkflow) error {
 	}
 	_, err := w.client.Prompt(ctx, w.session.ID(), []native.ContentBlock{{Type: "text", Text: w.prompts[0]}}, native.PromptOptions{})
 	var rejection *native.RPCError
-	if !errors.As(err, &rejection) || rejection.Code != -32602 {
+	if !errors.As(err, &rejection) || (rejection.Code != -32602 && rejection.Code != -32002) {
 		return errors.New("antigravity: native peer did not reject the stale session prompt")
 	}
 	if err := w.close(); err != nil {

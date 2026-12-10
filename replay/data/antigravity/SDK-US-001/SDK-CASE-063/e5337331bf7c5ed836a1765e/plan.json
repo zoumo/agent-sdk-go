@@ -1,0 +1,82 @@
+{
+  "args": [
+    "acp",
+    "--stdio",
+    "--disable-telemetry"
+  ],
+  "behavior": {
+    "case": "conversation.read-attachment",
+    "variant": "pdf",
+    "provider": "antigravity",
+    "legacyCase": "SDK-CASE-063",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+  },
+  "case": {
+    "id": "SDK-CASE-063",
+    "outOfScope": [
+      "本地文件与资源链接读取"
+    ],
+    "scope": "以内联媒体块提交 PDF，不使用工具，核对字节与回复。",
+    "storyId": "SDK-US-001"
+  },
+  "caseId": "SDK-CASE-063",
+  "cliSHA256": "c3d7830aea80434d3be632b5a8a11e47bb3f765856c2aa010bc4f9f775eebac2",
+  "cliVersion": "1.5.28",
+  "driverProfile": "structured-input",
+  "historyBindings": [],
+  "model": "gemini-3.1-pro",
+  "modelBackend": "loopback",
+  "project": "/replay/workspace",
+  "prompts": [
+    "Read the capitalized words and digits from the PDF. Reply with that text only. Do not use tools."
+  ],
+  "provider": "antigravity",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {
+      "antigravityExpectedText": "MARBLE TULIP 4826"
+    },
+    "case": {
+      "id": "SDK-CASE-063",
+      "outOfScope": [
+        "本地文件与资源链接读取"
+      ],
+      "scope": "以内联媒体块提交 PDF，不使用工具，核对字节与回复。",
+      "storyId": "SDK-US-001"
+    },
+    "caseId": "SDK-CASE-063",
+    "configuration": {},
+    "driverProfile": "structured-input",
+    "files": {},
+    "mode": "live-selected-path",
+    "parameters": {
+      "antigravityMedia": {
+        "file": "text.pdf",
+        "mimeType": "application/pdf",
+        "sha256": "76822c74862c4a2d758e3da2944474b906548e7e0236494a2b07477b4b0ce98c"
+      },
+      "antigravityPromptAttachments": [
+        {
+          "resource": {
+            "blob": "JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCAzODAgMjEwXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA1IDAgUiA+PiA+PiAvQ29udGVudHMgNCAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0xlbmd0aCA0OSA+PgpzdHJlYW0KQlQgL0YxIDI4IFRmIDQ4IDE1NSBUZCAoTUFSQkxFIFRVTElQIDQ4MjYpIFRqIEVUCmVuZHN0cmVhbQplbmRvYmoKNSAwIG9iago8PCAvVHlwZSAvRm9udCAvU3VidHlwZSAvVHlwZTEgL0Jhc2VGb250IC9IZWx2ZXRpY2EgPj4KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDU4IDAwMDAwIG4gCjAwMDAwMDAxMTUgMDAwMDAgbiAKMDAwMDAwMDI0MSAwMDAwMCBuIAowMDAwMDAwMzM5IDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgNiAvUm9vdCAxIDAgUiA+PgpzdGFydHhyZWYKNDA5CiUlRU9GCg==",
+            "mimeType": "application/pdf",
+            "uri": "fixture://attachment/text.pdf"
+          },
+          "type": "resource"
+        }
+      ]
+    },
+    "prompts": [
+      "Read the capitalized words and digits from the PDF. Reply with that text only. Do not use tools."
+    ],
+    "provider": "antigravity",
+    "reason": "ACP 以内联 Blob 提交 PDF，不使用资源链接。",
+    "requiredRequests": [],
+    "storyId": "SDK-US-001"
+  },
+  "sourcePlanSHA256": "9fa1e2f85a088dc7b6dd27bec0cbe09a35ed515284e355d3eea045dcb2bd251d",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-001",
+  "storyId": "SDK-US-001"
+}

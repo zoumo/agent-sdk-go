@@ -166,6 +166,12 @@ func load(catalog fs.FS, selection Selection, historical bool) (tool.Object, err
 		requests = append(requests, tool.Obj(binding["requests"])[tool.Str(name)])
 	}
 	execution := merge(core["execution"], binding["execution"])
+	parameters = merge(parameters, binding["parameters"])
+	if selection.Provider == "antigravity" {
+		if err := bindAntigravityMedia(catalog, parameters); err != nil {
+			return nil, err
+		}
+	}
 	scenario := tool.Object{
 		"provider":         selection.Provider,
 		"storyId":          story["id"],
@@ -177,7 +183,7 @@ func load(catalog fs.FS, selection Selection, historical bool) (tool.Object, err
 		"files":            merge(tool.Obj(core["setup"])["files"], binding["files"]),
 		"answers":          merge(expect["answers"], binding["answers"]),
 		"configuration":    tool.Obj(binding["configuration"]),
-		"parameters":       merge(parameters, binding["parameters"]),
+		"parameters":       parameters,
 		"requiredRequests": requests,
 		"case": tool.Object{
 			"id":         selection.Case,

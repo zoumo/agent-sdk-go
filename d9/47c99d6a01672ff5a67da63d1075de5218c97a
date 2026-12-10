@@ -1,0 +1,26 @@
+agent/antigravity/events.go
+  h_23989114018fcb 153
+agent/antigravity/session.go
+  h_23989114018fcb 26-34,57-65,326,336-337,349,353,358,365,367-370,372
+agent/antigravity/session_test.go
+  h_23989114018fcb 321,401,438-528,850,856-863,865
+client/antigravity/acp_v1.go
+  h_23989114018fcb 87,95
+client/antigravity/operations.go
+  h_23989114018fcb 215-221
+client/antigravity/transport.go
+  h_23989114018fcb 208,566-568
+client/antigravity/types.go
+  h_23989114018fcb 247-258
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d947c99d6a01672ff5a67da63d1075de5218c97a",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

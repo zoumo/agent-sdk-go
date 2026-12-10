@@ -17,6 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaytest"
 	"github.com/zoumo/agent-sdk-go/tests/replay/e2e/fixturetest"
 )
 
@@ -252,10 +253,7 @@ func TestMockPreservesExistingReportsAndConsumerFiles(t *testing.T) {
 
 func TestMockConsumptionNotificationBeforeEOF(t *testing.T) {
 	root := mockCapture(t)
-	r, w, err := os.Pipe()
-	require.NoError(t, err)
-	defer r.Close()
-	defer w.Close()
+	r, w := testutil.ProgressPipe(t)
 	cmd, _ := preparedMockCommand(t, root, "--progress-fd", "3")
 	cmd.ExtraFiles = []*os.File{w}
 	in, err := cmd.StdinPipe()

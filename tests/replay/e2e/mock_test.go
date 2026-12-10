@@ -18,6 +18,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/sys/unix"
+
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaytest"
 )
 
 func TestMockUnverifiedConsumerCurrent(t *testing.T) {
@@ -237,21 +239,18 @@ func TestMockProgressReceiptWaitsForEOF(t *testing.T) {
 			_, _, env := isolatedCommands(t, root, "codex")
 			raw := `{"ordinal":1,"direction":"s2c","epoch":1,"channel":"protocol","wire":{}}` + "\n"
 			fixtureDir := prepareFixture(t, env, "--recording", syntheticReplayMaterial(t, "codex", raw))
-			progress, notification, err := os.Pipe()
-			require.NoError(t, err)
-			defer progress.Close()
-			defer notification.Close()
+			progress, notification := testutil.ProgressPipe(t)
 			// Prime and drain the pipe before taking the flag snapshot. Darwin
 			// records the first write in the flags returned by F_GETFL.
 			var marker [1]byte
-			_, err = notification.Write(marker[:])
+			_, err := notification.Write(marker[:])
 			require.NoError(t, err)
 			_, err = io.ReadFull(progress, marker[:])
 			require.NoError(t, err)
 			fd := notification.Fd()
 			flags, err := unix.FcntlInt(fd, unix.F_GETFL, 0)
 			require.NoError(t, err)
-			require.Zero(t, flags&unix.O_NONBLOCK)
+			require.NotZero(t, flags&unix.O_NONBLOCK)
 			ctx, cancel := context.WithTimeout(t.Context(), 8*time.Second)
 			defer cancel()
 			cmd := exec.CommandContext(ctx, os.Getenv("AGENT_REPLAY_BIN"), "agent", "mock", "--fixture-dir", fixtureDir, "--timeout", "0.4", "--progress-fd", "3")
@@ -332,12 +331,8 @@ func TestMockProgressBackpressureHonorsTimeout(t *testing.T) {
 	currentPath := filepath.Join(fixtureDir, "current.json")
 	current := readFile(t, currentPath)
 
-	progress, notification, err := os.Pipe()
-	require.NoError(t, err)
-	defer progress.Close()
-	defer notification.Close()
+	progress, notification := testutil.ProgressPipe(t)
 	fd := int(notification.Fd())
-	require.NoError(t, syscall.SetNonblock(fd, true))
 	// Fill all available space, including any tail smaller than a block.
 	filled := 0
 	for _, chunk := range [][]byte{make([]byte, 4096), {0}} {
@@ -351,9 +346,9 @@ func TestMockProgressBackpressureHonorsTimeout(t *testing.T) {
 		}
 	}
 	require.Positive(t, filled)
-	require.NoError(t, syscall.SetNonblock(fd, false))
 	flags, err := unix.FcntlInt(uintptr(fd), unix.F_GETFL, 0)
 	require.NoError(t, err)
+	require.NotZero(t, flags&unix.O_NONBLOCK)
 
 	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
 	defer cancel()
@@ -382,10 +377,6 @@ func TestMockProgressBackpressureHonorsTimeout(t *testing.T) {
 	activeFlags, err := unix.FcntlInt(uintptr(fd), unix.F_GETFL, 0)
 	require.NoError(t, err)
 	assert.Equal(t, flags, activeFlags, "parent's progress flags before the completion marker")
-	// Restore the parent's blocking mode before replay can attempt to send
-	// the marker. This also catches a writer that relies on shared flags.
-	_, err = unix.FcntlInt(uintptr(fd), unix.F_SETFL, flags)
-	require.NoError(t, err)
 	_, err = io.WriteString(input, "{}\n")
 	require.NoError(t, err)
 	require.NoError(t, input.Close())

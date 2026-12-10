@@ -52,7 +52,6 @@ type nativeSession struct {
 	epoch              int64
 	inputCount, onTime int
 	inputLag           []int64
-	outputDone         chan struct{}
 	inputDone          chan struct{}
 	wire               *nativeWire
 	seq                int
@@ -80,7 +79,6 @@ func (s *nativeSession) received(text string) bool {
 	if s.inputCount == ir*(warm+hold) {
 		close(s.inputDone)
 		go func() {
-			<-s.outputDone
 			b, err := json.Marshal(obj{"received": s.inputCount, "onTime": s.onTime, "scheduleP99": score(s.inputLag)})
 			demand(err)
 			p := filepath.Join(os.Getenv("LOAD_DIR"), s.id+".peer")
@@ -92,7 +90,6 @@ func (s *nativeSession) received(text string) bool {
 }
 
 func (s *nativeSession) output(provider string) {
-	defer close(s.outputDone)
 	fr := num("LOAD_FR")
 	total := (num("LOAD_HOLD") + num("LOAD_WARM")) * fr
 	turn := "work-" + s.id
@@ -149,7 +146,7 @@ func nativePeer(provider string) error {
 	w := new(nativeWire)
 	sessions := make(map[string]*nativeSession)
 	newSession := func(id string) *nativeSession {
-		s := &nativeSession{id: id, wire: w, inputDone: make(chan struct{}), outputDone: make(chan struct{})}
+		s := &nativeSession{id: id, wire: w, inputDone: make(chan struct{})}
 		sessions[id] = s
 		return s
 	}

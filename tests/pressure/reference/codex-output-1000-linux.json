@@ -1,0 +1,84 @@
+{
+  "workflow_run": "https://github.com/zoumo/agent-sdk-go/actions/runs/48539357142",
+  "head": "69aaa89abca43069bb73396433fd8fb6ab6c93c6",
+  "runner": "ubuntu-24.04 x86_64",
+  "runner_cpus": 4,
+  "cpu_model": "AMD EPYC 9V74",
+  "go_version": "1.27.4",
+  "per_session_target": {
+    "inputs_per_second": 1,
+    "complete_outputs_per_second": 1000
+  },
+  "warmup_seconds": 10,
+  "steady_seconds": 120,
+  "rounds": [
+    {
+      "number": 1,
+      "passed": false,
+      "sessions": [
+        {
+          "session": "codex-1",
+          "steady_outputs": 91122,
+          "steady_outputs_per_second": 759.35,
+          "receipt_p99_ms": 12.469107,
+          "complete_output_p99_ms": 4.169001,
+          "schedule_to_peer_p99_ms": null,
+          "complete_outputs_at_close": 103613,
+          "previews_at_close": 414456,
+          "backlog_growth": 20788.5,
+          "expected_outputs_at_close": 130000,
+          "eof": true,
+          "first_error": "peer evidence absent"
+        },
+        {
+          "session": "codex-2",
+          "steady_outputs": 91315,
+          "steady_outputs_per_second": 760.958,
+          "receipt_p99_ms": 13.998573,
+          "complete_output_p99_ms": 4.170527,
+          "schedule_to_peer_p99_ms": null,
+          "complete_outputs_at_close": 103835,
+          "previews_at_close": 415342,
+          "backlog_growth": 20316.0,
+          "expected_outputs_at_close": 130000,
+          "eof": true,
+          "first_error": "peer evidence absent"
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "passed": false,
+      "sessions": [
+        {
+          "session": "codex-1",
+          "steady_outputs": 90457,
+          "steady_outputs_per_second": 753.808,
+          "receipt_p99_ms": 19.821639,
+          "complete_output_p99_ms": 4.197465,
+          "schedule_to_peer_p99_ms": null,
+          "complete_outputs_at_close": 102976,
+          "previews_at_close": 411908,
+          "backlog_growth": 21130.5,
+          "expected_outputs_at_close": 130000,
+          "eof": true,
+          "first_error": "peer evidence absent"
+        },
+        {
+          "session": "codex-2",
+          "steady_outputs": 90407,
+          "steady_outputs_per_second": 753.392,
+          "receipt_p99_ms": 13.388093,
+          "complete_output_p99_ms": 4.202707,
+          "schedule_to_peer_p99_ms": null,
+          "complete_outputs_at_close": 102869,
+          "previews_at_close": 411480,
+          "backlog_growth": 21206.5,
+          "expected_outputs_at_close": 130000,
+          "eof": true,
+          "first_error": "peer evidence absent"
+        }
+      ]
+    }
+  ]
+}

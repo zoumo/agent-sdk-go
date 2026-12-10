@@ -44,7 +44,7 @@ class WorkflowCoverage(unittest.TestCase):
         for name in ("PI_E2E_CLI", "AGENT_SDK_TEST_PI_CLI"):
             self.assertIn(f"\n  {name}: ''\n", offline)
         jobs = self.workflow_jobs()
-        self.assertCountEqual(jobs, ["source", "sdk-normal", "replay-normal", "sdk-race", "replay-race",
+        self.assertCountEqual(jobs, ["pressure", "source", "sdk-normal", "replay-normal", "sdk-race", "replay-race",
                                      "checks", "race", "consumer", "release-readiness"])
         for name in ("source", "consumer"):
             with self.subTest(job=name):
@@ -62,6 +62,17 @@ class WorkflowCoverage(unittest.TestCase):
         self.assertIn('head_sha="$GITHUB_SHA"', ready)
         for job in ("checks", "race", "consumer"):
             self.assertIn(f"${{{{ needs.{job}.result }}}}", ready)
+
+    def test_pressure_runs_independent_linux_jobs_for_all_providers(self):
+        caller = self.workflow_jobs()["pressure"]
+        self.assertIn("uses: ./.github/workflows/sdk-pressure.yml", caller)
+        self.assertIn("candidate_output: ${{ inputs.pressure_codex_output || '' }}", caller)
+        job = self.workflow_jobs("sdk-pressure")["baseline"]
+        self.assertIn("runs-on: ubuntu-24.04\n", job)
+        self.assertIn("fail-fast: false\n", job)
+        self.assertIn("""'["codex"]' || '["codex","claude","antigravity","pi"]'""", job)
+        self.assertIn("python3 tests/pressure/run.py", job)
+        self.assertNotIn("continue-on-error:", job)
 
     def test_source_job_verifies_ancestry_quality_and_build(self):
         config = (REPO / "mise.toml").read_text()

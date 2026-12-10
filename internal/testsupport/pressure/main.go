@@ -421,6 +421,9 @@ func run(provider, dir, report string, ir, fr, warm, hold int) (result error) {
 				Received, OnTime               int
 				ScheduleP99, OutputScheduleP99 float64
 			}
+			// A missing measurement must remain distinguishable from zero lag.
+			peer.Received, peer.OnTime = -1, -1
+			peer.ScheduleP99, peer.OutputScheduleP99 = -1, -1
 			if json.Unmarshal(b, &peer) != nil {
 				r.Bad++
 				if r.First == "" {

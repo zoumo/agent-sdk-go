@@ -1,0 +1,14 @@
+internal/testsupport/pressure/stream/main.go
+  h_23989114018fcb 1-458
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e58849858f3063c17a84b2f38941c67b3d3d4d00",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -24,6 +24,7 @@ const (
 )
 
 type pendingInteraction struct {
+	requested     agent.Event
 	ref           agent.InteractionRef
 	kind          agent.InteractionKind
 	requestID     string
@@ -226,6 +227,15 @@ func claudeFormRequestedSchema(input claude.AskUserQuestionInput) map[string]any
 	}
 }
 
+func copyInteractionRequested(event agent.Event) agent.Event {
+	copied := eventenvelope.CopyInteractionRequested(event)
+	payload := copied.Payload.(agent.InteractionRequestedPayload)
+	if questions, ok := payload.Request.RequestedSchema["x-claude-questions"].([]claude.Question); ok {
+		payload.Request.RequestedSchema["x-claude-questions"] = cloneClaudeQuestions(questions)
+	}
+	return copied
+}
+
 func cloneClaudeQuestions(questions []claude.Question) []claude.Question {
 	cloned := slices.Clone(questions)
 	for i := range cloned {
@@ -355,16 +365,42 @@ func (s *session) registerInteraction(
 		s.mu.Unlock()
 		return nil, requestErr
 	}
+	interaction.requested = requestedEvent
 	s.interactions[interaction.ref] = interaction
 	s.interactionRefs[interaction.requestID] = interaction.ref
 	if interaction.elicitation.id != "" {
 		delete(s.completedURLs, interaction.elicitation)
 	}
 	s.mu.Unlock()
+	requestedEvent = copyInteractionRequested(requestedEvent)
 	if stateEvent == nil {
 		return []agent.Event{requestedEvent}, nil
 	}
 	return []agent.Event{*stateEvent, requestedEvent}, nil
+}
+
+func (s *session) PendingInteractions() ([]agent.Event, error) {
+	s.mu.Lock()
+	if s.closed {
+		s.mu.Unlock()
+		return nil, adapterError(agent.ErrorClosed, agent.ErrorReasonSessionClosed, "session is closed", nil)
+	}
+	var pending []*pendingInteraction
+	for _, interaction := range s.interactions {
+		state := interaction.slot.State()
+		if (state == interactionledger.Pending || state == interactionledger.Answering) && interaction.request.Context().Err() == nil {
+			pending = append(pending, interaction)
+		}
+	}
+	s.mu.Unlock()
+	sort.Slice(pending, func(left, right int) bool {
+		return pending[left].sequence < pending[right].sequence
+	})
+	var events []agent.Event
+	for _, interaction := range pending {
+		events = append(events, copyInteractionRequested(interaction.requested))
+	}
+	return events, nil
 }
 
 func (s *session) Answer(

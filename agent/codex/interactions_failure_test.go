@@ -30,7 +30,8 @@ func TestDefiniteNotSentLeavesInteractionRetryable(t *testing.T) {
 	submitInteractionTurn(t, ctx, session)
 	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
 	require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
-	requested := nextInteractionRequested(t, ctx, stream)
+	published := nextEvent(t, ctx, stream)
+	requested := published.Payload.(agent.InteractionRequestedPayload)
 
 	canceled, stop := context.WithCancel(ctx)
 	stop()
@@ -50,6 +51,7 @@ func TestDefiniteNotSentLeavesInteractionRetryable(t *testing.T) {
 	var answerErr *codex.AnswerError
 	require.ErrorAs(t, err, &answerErr)
 	assert.Equal(t, codex.NotSent, answerErr.Dispatch)
+	require.Equal(t, published, onlyPendingInteraction(t, session))
 
 	// A confirmed unsent answer neither closes the interaction nor inserts a
 	// terminal event ahead of the caller's explicit retry.
@@ -106,7 +108,8 @@ func TestOutcomeUnknownConsumesInteractionAuthority(t *testing.T) {
 	submitInteractionTurn(t, ctx, session)
 	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
 	require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
-	requested := nextInteractionRequested(t, ctx, stream)
+	published := nextEvent(t, ctx, stream)
+	requested := published.Payload.(agent.InteractionRequestedPayload)
 
 	type answerResult struct {
 		receipt agent.InteractionReceipt
@@ -121,6 +124,11 @@ func TestOutcomeUnknownConsumesInteractionAuthority(t *testing.T) {
 		result <- answerResult{receipt: receipt, err: answerErr}
 	}()
 	awaitSignal(t, writer.entered, "answer write")
+	require.Equal(t, published, onlyPendingInteraction(t, session))
+	_, err := session.Answer(ctx, requested.Interaction, agent.PermissionAnswer{
+		Outcome: agent.PermissionSelected, OptionID: "allow-once",
+	})
+	require.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
 	awaitSignal(t, gate.entered, "native resolution")
 	gate.releaseOnce()
 
@@ -140,6 +148,7 @@ func TestOutcomeUnknownConsumesInteractionAuthority(t *testing.T) {
 	var answerErr *codex.AnswerError
 	require.ErrorAs(t, answered.err, &answerErr)
 	assert.Equal(t, codex.OutcomeUnknown, answerErr.Dispatch)
+	require.Empty(t, pendingInteractionEvents(t, session))
 
 	closed := nextInteractionClosed(t, ctx, stream)
 	assert.Equal(t, requested.Interaction, closed.Interaction)
@@ -160,7 +169,7 @@ func TestOutcomeUnknownConsumesInteractionAuthority(t *testing.T) {
 
 	writer.releaseOnce()
 	require.NoError(t, session.Close(ctx))
-	_, err := stream.Next(ctx)
+	_, err = stream.Next(ctx)
 	require.ErrorIs(t, err, io.EOF)
 }
 

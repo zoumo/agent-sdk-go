@@ -18,10 +18,11 @@ import (
 )
 
 var (
-	_ agent.Session          = (*session)(nil)
-	_ agent.Injector         = (*session)(nil)
-	_ agent.Archiver         = (*session)(nil)
-	_ agent.ConfigController = (*session)(nil)
+	_ agent.PendingInteractionReader = (*session)(nil)
+	_ agent.Session                  = (*session)(nil)
+	_ agent.Injector                 = (*session)(nil)
+	_ agent.Archiver                 = (*session)(nil)
+	_ agent.ConfigController         = (*session)(nil)
 )
 
 type session struct {

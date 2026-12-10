@@ -52,7 +52,8 @@ func TestClaudeNotSentAnswerRollsBackAndRetriesSameReference(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, agent.StateRunning, nextStateValue(t, ctx, stream))
 	require.Equal(t, agent.StateRequiresAction, nextStateValue(t, ctx, stream))
-	requested := nextClaudeInteractionRequested(t, ctx, stream)
+	published := nextEvent(t, ctx, stream)
+	requested := published.Payload.(agent.InteractionRequestedPayload)
 
 	answer := agent.PermissionAnswer{
 		Outcome:  agent.PermissionSelected,
@@ -66,6 +67,7 @@ func TestClaudeNotSentAnswerRollsBackAndRetriesSameReference(t *testing.T) {
 	requireAgentErrorReason(t, err, "answer_failed")
 	require.NotNil(t, receipt.Acceptance.Sent)
 	assert.False(t, *receipt.Acceptance.Sent)
+	require.Equal(t, published, onlyPendingInteraction(t, session))
 
 	retried, err := session.Answer(ctx, requested.Interaction, answer)
 	require.NoError(t, err)
@@ -80,6 +82,10 @@ func TestClaudeNotSentAnswerRollsBackAndRetriesSameReference(t *testing.T) {
 	require.NotNil(t, keepOpen.Acceptance.Sent)
 	assert.True(t, *keepOpen.Acceptance.Sent)
 	require.NoError(t, session.Close(ctx))
+	pending, err := session.(agent.PendingInteractionReader).PendingInteractions()
+	requireAgentErrorReason(t, err, agent.ErrorReasonSessionClosed)
+	require.Equal(t, agent.ErrorClosed, agent.CodeOf(err))
+	require.Empty(t, pending)
 	closed := nextClaudeInteractionClosed(t, ctx, stream)
 	assert.Equal(t, requested.Interaction, closed.Interaction)
 	assert.Equal(t, agent.InteractionAnswered, closed.Outcome)
@@ -326,7 +332,8 @@ func TestClaudeCloseWaitsForInFlightAnswerSettlement(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, agent.StateRunning, nextStateValue(t, ctx, stream))
 	require.Equal(t, agent.StateRequiresAction, nextStateValue(t, ctx, stream))
-	requested := nextClaudeInteractionRequested(t, ctx, stream)
+	published := nextEvent(t, ctx, stream)
+	requested := published.Payload.(agent.InteractionRequestedPayload)
 
 	type answerResult struct {
 		receipt agent.InteractionReceipt
@@ -346,6 +353,11 @@ func TestClaudeCloseWaitsForInFlightAnswerSettlement(t *testing.T) {
 	case <-time.After(100 * time.Millisecond):
 	}
 	waitClaudeTestSignal(t, ctx, writeGate.activated, "permission answer write")
+	require.Equal(t, published, onlyPendingInteraction(t, session))
+	_, err = session.Answer(ctx, requested.Interaction, agent.PermissionAnswer{
+		Outcome: agent.PermissionSelected, OptionID: "allow-once",
+	})
+	require.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
 
 	closeDone := make(chan error, 1)
 	go func() {

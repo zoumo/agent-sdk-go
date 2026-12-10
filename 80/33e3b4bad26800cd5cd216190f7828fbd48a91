@@ -1,0 +1,26 @@
+internal/antigravitycontrol/cancel.go
+  h_23989114018fcb 1-29
+client/antigravity/transport.go
+  h_23989114018fcb 20,210,569
+  h_23989114018fcb 19
+client/antigravity/acp_v1.go
+  h_23989114018fcb 17,89,97
+  h_23989114018fcb 16
+agent/antigravity/session.go
+  h_23989114018fcb 15,60,327,350-353
+scripts/check-boundaries.sh
+  h_23989114018fcb 157-158
+client/antigravity/operations.go
+  h_23989114018fcb 215
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8033e3b4bad26800cd5cd216190f7828fbd48a91",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

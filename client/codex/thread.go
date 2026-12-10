@@ -49,10 +49,3 @@ func (c *Client) UnsubscribeThread(ctx context.Context, p types.ThreadUnsubscrib
 	}
 	return r, err
 }
-
-// Only resource owners use this dispatch after reserving the release fence.
-func (c *Client) unsubscribeThread(ctx context.Context, p types.ThreadUnsubscribeParams) (types.ThreadUnsubscribeResponse, error) {
-	var r types.ThreadUnsubscribeResponse
-	err := c.Call(ctx, "thread/unsubscribe", p, &r)
-	return r, err
-}

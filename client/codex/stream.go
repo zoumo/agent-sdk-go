@@ -34,6 +34,7 @@ func NewStreams(ctx context.Context, options StreamOptions, transport StreamTran
 	c := newClient(limits)
 	frames := newStreamFrameTransport(transport.Reader, transport.Writer, transport.Stderr, transport.Wait, limits.MaxFrameBytes)
 	c.transport = frames
+	//nolint:contextcheck // The connection reader and its cleanup outlive initialization.
 	c.workers.Go(func() { defer close(c.readDone); c.readLoop() })
 	c.workers.Go(c.writeLoop)
 	if frames.StderrReader() != nil {

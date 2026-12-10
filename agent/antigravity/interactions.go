@@ -65,14 +65,13 @@ func (s *session) projectForm(request *native.ElicitationRequest, raw json.RawMe
 func (s *session) registerInteraction(entry *interaction, request agent.InteractionRequest, raw json.RawMessage) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.closed || s.interruptWrite != nil {
+	if s.closed || s.interrupting {
 		entry.cancel()
 		return nil
 	}
 	if s.workID == "" && s.writing != nil && s.writing.write.Started() {
 		// A request can arrive before the transport wakes the prompt writer.
 		s.workID = s.writing.id
-		s.markPromptSentLocked(s.writing.id)
 	}
 	if s.workID == "" {
 		entry.cancel()
@@ -291,11 +290,11 @@ func (s *session) expireInteractions(reason string) error {
 func (s *session) expireInteractionsLocked(reason string) error {
 	var expired []*interaction
 	for ref, entry := range s.interactions {
-		if entry.workID == s.workID && s.interruptWrite == nil {
+		if entry.workID == s.workID && !s.interrupting {
 			continue
 		}
 		if entry.slot.State() == interactionledger.Answering {
-			if s.interruptWrite == nil || !entry.withdrawAnswer() {
+			if !s.interrupting || !entry.withdrawAnswer() {
 				continue
 			}
 			entry.slot.CompleteTerminal(agent.InteractionExpired, reason)

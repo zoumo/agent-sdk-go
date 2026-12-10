@@ -94,7 +94,7 @@ func (p *acpV1) cancel(ctx context.Context, id string) (<-chan error, error) {
 	if err != nil {
 		return nil, err
 	}
-	call.cancelWrite = antigravitycontrol.CancelWriteFromContext(ctx)
+	call.sessionID = id
 	completed := make(chan error, 1)
 	go func() {
 		defer close(completed)
@@ -193,11 +193,15 @@ func (p *acpV1) prompt(ctx context.Context, id string, blocks []ContentBlock, op
 		return response, err
 	}
 	call.observationID = options.ObservationID
+	call.sessionID = id
 	requestCtx, cancel := context.WithCancel(p.lifetime)
 	defer cancel()
 	call.promptWrite = write
 	call.cancelPrompt = cancel
-	call.promptWriteAttempt = antigravitycontrol.PromptWriteAttemptFromContext(ctx)
+	call.promptState = antigravitycontrol.PromptWriteStateFromContext(ctx)
+	if call.promptState == nil {
+		call.promptState = &antigravitycontrol.PromptWriteState{}
+	}
 	params := &schema.PromptRequest{
 		SessionID: schema.SessionID(id),
 		Prompt:    prompt,

@@ -14,7 +14,6 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"sync/atomic"
 
 	acp "github.com/ironpark/acp-go"
 
@@ -198,19 +197,19 @@ func (r *replyWrite) complete(err error) {
 }
 
 type wireCall struct {
-	method             string
-	id                 string
-	ready              chan struct{}
-	claimed            bool
-	abandoned          bool
-	sent               bool
-	response           json.RawMessage
-	observationID      string
-	promptWrite        *PromptWrite
-	cancelPrompt       context.CancelFunc
-	promptWriteAttempt *atomic.Bool
-	cancelWrite        *antigravitycontrol.CancelWrite
-	load               *loadObservation
+	method        string
+	id            string
+	ready         chan struct{}
+	claimed       bool
+	abandoned     bool
+	sent          bool
+	response      json.RawMessage
+	observationID string
+	sessionID     string
+	promptWrite   *PromptWrite
+	cancelPrompt  context.CancelFunc
+	promptState   *antigravitycontrol.PromptWriteState
+	load          *loadObservation
 }
 
 const (
@@ -567,9 +566,6 @@ func (t *wireTransport) WriteMessage(ctx context.Context, frame jsontext.Value) 
 		return nil
 	}
 	call.claimed = true
-	if call.cancelWrite != nil {
-		call.cancelWrite.MarkStarted()
-	}
 	if call.load != nil {
 		t.activeLoad = call.load
 	}
@@ -585,7 +581,7 @@ func (t *wireTransport) WriteMessage(ctx context.Context, frame jsontext.Value) 
 	if err != nil {
 		err = t.fail(ErrProtocol)
 	} else {
-		err = t.write(ctx, encoded, call.promptWriteAttempt)
+		err = t.write(ctx, encoded, call)
 	}
 	call.sent = err == nil
 	close(call.ready)
@@ -658,18 +654,36 @@ func outboundToken(msg *envelope) (string, error) {
 	return token, err
 }
 
-func (t *wireTransport) write(ctx context.Context, frame jsontext.Value, attempted *atomic.Bool) error {
+func (t *wireTransport) write(ctx context.Context, frame jsontext.Value, call *wireCall) error {
 	if len(frame) > t.limits.MaxFrameBytes {
 		return t.fail(ErrFrameTooLarge)
 	}
 	if cause := context.Cause(t.ctx); cause != nil { //nolint:contextcheck // Inspects transport lifetime cause, not a new context.
 		return cause
 	}
-	if attempted != nil {
-		attempted.Store(true)
+	if call != nil && (call.promptState != nil || call.method == sessionCancelMethod) {
+		t.recordPromptControlAttempt(call)
 	}
 	if err := t.wire.WriteMessage(ctx, frame); err != nil {
 		return t.fail(fmt.Errorf("%w: writing frame", ErrDisconnected))
 	}
 	return nil
+}
+
+func (t *wireTransport) recordPromptControlAttempt(call *wireCall) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	for _, other := range t.outByID {
+		if other == call || other.sessionID != call.sessionID || other.response != nil ||
+			other.promptState == nil || !other.promptState.Attempted() {
+			continue
+		}
+		other.promptState.MarkAmbiguous()
+		if call.promptState != nil {
+			call.promptState.MarkAmbiguous()
+		}
+	}
+	if call.promptState != nil {
+		call.promptState.MarkAttempted()
+	}
 }

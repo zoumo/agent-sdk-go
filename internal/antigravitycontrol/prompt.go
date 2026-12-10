@@ -5,13 +5,34 @@ import (
 	"sync/atomic"
 )
 
-type promptWriteAttemptKey struct{}
+type promptWriteStateKey struct{}
 
-func WithPromptWriteAttempt(ctx context.Context, attempted *atomic.Bool) context.Context {
-	return context.WithValue(ctx, promptWriteAttemptKey{}, attempted)
+type PromptWriteState struct {
+	attempted atomic.Bool
+	ambiguous atomic.Bool
 }
 
-func PromptWriteAttemptFromContext(ctx context.Context) *atomic.Bool {
-	attempted, _ := ctx.Value(promptWriteAttemptKey{}).(*atomic.Bool)
-	return attempted
+func (s *PromptWriteState) Attempted() bool {
+	return s.attempted.Load()
+}
+
+func (s *PromptWriteState) MarkAttempted() {
+	s.attempted.Store(true)
+}
+
+func (s *PromptWriteState) Ambiguous() bool {
+	return s.ambiguous.Load()
+}
+
+func (s *PromptWriteState) MarkAmbiguous() {
+	s.ambiguous.Store(true)
+}
+
+func WithPromptWriteState(ctx context.Context, state *PromptWriteState) context.Context {
+	return context.WithValue(ctx, promptWriteStateKey{}, state)
+}
+
+func PromptWriteStateFromContext(ctx context.Context) *PromptWriteState {
+	state, _ := ctx.Value(promptWriteStateKey{}).(*PromptWriteState)
+	return state
 }

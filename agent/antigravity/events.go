@@ -13,6 +13,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	native "github.com/zoumo/agent-sdk-go/client/antigravity"
+	"github.com/zoumo/agent-sdk-go/internal/antigravitycontrol"
 )
 
 func (s *session) publish(payload agent.Payload) error {
@@ -145,34 +146,17 @@ func (s *session) projectUsage(raw json.RawMessage) error {
 
 func (s *session) projectPrompt(completion *native.PromptCompletion, raw json.RawMessage) error {
 	s.mu.Lock()
-	prompt, tracked := s.prompts[completion.ID]
-	if tracked {
-		if completion.Response.Sent && !prompt.sent {
-			s.markPromptSentLocked(completion.ID)
-		}
-		if write := s.interruptWrite; write != nil && write.Started() {
-			prompt.interrupted = true
-		}
-		delete(s.prompts, completion.ID)
-	}
+	prompt := s.prompts[completion.ID]
+	delete(s.prompts, completion.ID)
 	idle := len(s.prompts) == 0
-	if writing := s.writing; writing != nil {
-		if pending := s.prompts[writing.id]; pending != nil && !pending.sent {
-			if writing.writeAttempted.Load() {
-				if tracked && prompt.sent {
-					prompt.overlapped = true
-					pending.overlapped = true
-				}
-			} else {
-				idle = len(s.prompts) == 1
-			}
-		}
+	if writing := s.writing; len(s.prompts) == 1 && writing != nil && s.prompts[writing.id] != nil {
+		idle = !writing.state.Attempted()
 	}
 	if idle {
 		s.workID = ""
 	}
 	s.mu.Unlock()
-	if !tracked {
+	if prompt == nil {
 		return s.unmapped(raw)
 	}
 
@@ -188,22 +172,26 @@ func (s *session) projectPrompt(completion *native.PromptCompletion, raw json.Ra
 		}
 	}
 
-	var events []agent.Event
-	if turn := promptTurn(completion, prompt); turn != nil {
-		event, err := s.event("", agent.UsageUpdatePayload{Turn: turn})
-		if err != nil {
-			return err
-		}
-		events = append(events, event)
-	}
-
+	turn := promptTurn(completion, prompt)
 	if !idle {
 		if observed != nil {
 			return s.publish(agent.SessionErrorPayload{Message: observed.Message, Reason: "prompt_failed"})
 		}
 		// An earlier prompt can finish while a steered prompt is still active.
 		// Its completion has no unified state transition.
+		if turn != nil {
+			return s.publish(agent.UsageUpdatePayload{Turn: turn})
+		}
 		return s.unmapped(raw)
+	}
+
+	var events []agent.Event
+	if turn != nil {
+		event, err := s.event("", agent.UsageUpdatePayload{Turn: turn})
+		if err != nil {
+			return err
+		}
+		events = append(events, event)
 	}
 
 	clear(s.tools)
@@ -224,8 +212,8 @@ func (s *session) projectPrompt(completion *native.PromptCompletion, raw json.Ra
 	return s.stream.Publish(events)
 }
 
-func promptTurn(completion *native.PromptCompletion, prompt *promptState) *agent.TurnUsagePayload {
-	if completion.Err != nil || !prompt.sent || prompt.overlapped || prompt.interrupted {
+func promptTurn(completion *native.PromptCompletion, prompt *antigravitycontrol.PromptWriteState) *agent.TurnUsagePayload {
+	if completion.Err != nil || !completion.Response.Sent || prompt.Ambiguous() {
 		return nil
 	}
 	switch completion.Response.StopReason {

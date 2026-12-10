@@ -1,0 +1,57 @@
+{
+  "behavior": {
+    "case": "decision.approve-mcp-tool",
+    "variant": "root",
+    "provider": "antigravity",
+    "legacyCase": "SDK-CASE-039",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+  },
+  "case": {
+    "id": "SDK-CASE-039",
+    "outOfScope": [
+      "持久授权"
+    ],
+    "scope": "确认 root Thread 的一次默认 MCP 工具审批、原始请求 ID 及工具结果。",
+    "storyId": "SDK-US-003"
+  },
+  "caseId": "SDK-CASE-039",
+  "driverProfile": "mcp-tool-approval",
+  "model": "gemini-3.8-flash",
+  "prompts": [
+    "Call the MCP fixture server's read_marker tool exactly once with nonce orchid-7. Wait for the tool to finish. Its response is a JSON receipt with a marker field. Remember the marker and copy only its text, with no quotes or trailing punctuation. Use no other tools.",
+    "What marker text did the MCP fixture tool return in the last turn? Copy only that text, with no quotes or trailing punctuation. Use no tools."
+  ],
+  "provider": "antigravity",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-039",
+      "outOfScope": [
+        "持久授权"
+      ],
+      "scope": "确认 root Thread 的一次默认 MCP 工具审批、原始请求 ID 及工具结果。",
+      "storyId": "SDK-US-003"
+    },
+    "caseId": "SDK-CASE-039",
+    "configuration": {},
+    "driverProfile": "mcp-tool-approval",
+    "files": {},
+    "mode": "live-selected-path",
+    "parameters": {
+      "approvalThread": "root"
+    },
+    "prompts": [
+      "Call the MCP fixture server's read_marker tool exactly once with nonce orchid-7. Wait for the tool to finish. Its response is a JSON receipt with a marker field. Remember the marker and copy only its text, with no quotes or trailing punctuation. Use no other tools.",
+      "What marker text did the MCP fixture tool return in the last turn? Copy only that text, with no quotes or trailing punctuation. Use no tools."
+    ],
+    "provider": "antigravity",
+    "reason": "",
+    "requiredRequests": [
+      "session/request_permission"
+    ],
+    "storyId": "SDK-US-003"
+  },
+  "story": "SDK-US-003",
+  "storyId": "SDK-US-003"
+}

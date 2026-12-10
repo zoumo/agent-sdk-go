@@ -12,6 +12,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent/internal/eventstream"
 	"github.com/zoumo/agent-sdk-go/agent/internal/interactionledger"
 	native "github.com/zoumo/agent-sdk-go/client/antigravity"
+	"github.com/zoumo/agent-sdk-go/internal/antigravitycontrol"
 )
 
 type session struct {
@@ -29,7 +30,7 @@ type session struct {
 	writing      *pendingPrompt
 	interrupting bool
 	workID       string
-	prompts      map[string]*promptState
+	prompts      map[string]*antigravitycontrol.PromptWriteState
 	interactions map[agent.InteractionRef]*interaction
 
 	// Only the observation goroutine projects message and tool identity.
@@ -41,15 +42,10 @@ type session struct {
 	tools       map[string]toolIdentity
 }
 
-type promptState struct {
-	sent        bool
-	overlapped  bool
-	interrupted bool
-}
-
 type pendingPrompt struct {
 	id      string
 	write   native.PromptWrite
+	state   antigravitycontrol.PromptWriteState
 	written chan error
 }
 
@@ -62,7 +58,7 @@ var (
 func newSession(core *Core, client *native.Client, id string, caps agent.Capabilities) *session {
 	s := &session{
 		client: client, envelope: eventenvelope.Envelope{SessionID: id}, caps: caps,
-		ledger: interactionledger.New("antigravity-"), prompts: make(map[string]*promptState),
+		ledger: interactionledger.New("antigravity-"), prompts: make(map[string]*antigravitycontrol.PromptWriteState),
 		interactions: make(map[agent.InteractionRef]*interaction), tools: make(map[string]toolIdentity),
 	}
 	if process, ok := client.LocalProcess(); ok {
@@ -184,7 +180,7 @@ func (s *session) StartOrSteer(ctx context.Context, input agent.Input) (agent.In
 		return notApplied, nil
 	}
 	s.writing = pending
-	s.prompts[pending.id] = &promptState{}
+	s.prompts[pending.id] = &pending.state
 	s.mu.Unlock()
 
 	// The native client transfers admitted prompts to its lifetime. The call
@@ -223,17 +219,15 @@ func (s *session) StartOrSteer(ctx context.Context, input agent.Input) (agent.In
 }
 
 func (s *session) prompt(ctx context.Context, pending *pendingPrompt, blocks []native.ContentBlock) {
+	ctx = antigravitycontrol.WithPromptWriteState(ctx, &pending.state)
 	response, err := s.client.Prompt(ctx, s.ID(), blocks, native.PromptOptions{
 		Write:         &pending.write,
 		ObservationID: pending.id,
 		OnSent: func() {
 			s.mu.Lock()
 			s.writing = nil
-			if prompt, outstanding := s.prompts[pending.id]; outstanding {
-				s.markPromptSentLocked(pending.id)
-				if prompt.sent && s.workID == "" {
-					s.workID = pending.id
-				}
+			if s.prompts[pending.id] != nil && s.workID == "" {
+				s.workID = pending.id
 			}
 			s.mu.Unlock()
 			pending.written <- nil
@@ -244,25 +238,13 @@ func (s *session) prompt(ctx context.Context, pending *pendingPrompt, blocks []n
 	}
 	s.mu.Lock()
 	if s.writing == pending {
+		if len(response.Raw) == 0 {
+			delete(s.prompts, pending.id)
+		}
 		s.writing = nil
-		delete(s.prompts, pending.id)
 		pending.written <- operationError("prompt", false, err)
 	}
 	s.mu.Unlock()
-}
-
-func (s *session) markPromptSentLocked(id string) {
-	prompt := s.prompts[id]
-	if prompt == nil {
-		return
-	}
-	prompt.sent = true
-	for otherID, other := range s.prompts {
-		if otherID != id && other.sent {
-			prompt.overlapped = true
-			other.overlapped = true
-		}
-	}
 }
 
 func promptContent(input agent.Input) ([]native.ContentBlock, error) {
@@ -324,11 +306,6 @@ func (s *session) Interrupt(ctx context.Context, _ agent.InterruptOptions) (agen
 		}
 	}
 	s.interrupting = true
-	for _, prompt := range s.prompts {
-		if prompt.sent {
-			prompt.interrupted = true
-		}
-	}
 	eventErr := s.expireInteractionsLocked("work_interrupted")
 	s.mu.Unlock()
 

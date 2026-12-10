@@ -14,6 +14,8 @@ import (
 // Limits are per connection. Zero values select DefaultLimits. Negative values
 // are rejected. Incoming and outgoing frame limits bound JSON payload bytes, excluding
 // stdio delimiters and WebSocket frame headers.
+// Late shared Open cleanup has one separate outbound slot and one pending call slot.
+// Its tracking, cleanup work and uncertain fences share a separate budget of Subscriptions entries.
 type Limits struct {
 	QuarantineRecords   int
 	QuarantineBytes     int

@@ -1,0 +1,24 @@
+.github/workflows/ci.yml
+  h_23989114018fcb 36-39,41,118,122,127,129-132
+.github/workflows/sdk-pressure.yml
+  h_23989114018fcb 7,16-18,23,30,34,38-39,41-43,45-55,57,59,64
+client/codex/scripts/test_ci_checks.py
+  h_23989114018fcb 47-48,68-72,74,76-94,174
+tests/pressure/README.md
+  h_23989114018fcb 13-15,25
+tests/pressure/ci-2c4g.json
+  h_23989114018fcb 1-6
+tests/pressure/run.py
+  h_23989114018fcb 68,75-76,87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1ca037e04702400ccbb3d29f48cc82cfd249fa2a",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

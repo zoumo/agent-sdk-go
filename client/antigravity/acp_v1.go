@@ -13,6 +13,8 @@ import (
 	acp "github.com/ironpark/acp-go"
 	"github.com/ironpark/acp-go/acp1"
 	schema "github.com/ironpark/acp-go/schema/v1"
+
+	"github.com/zoumo/agent-sdk-go/internal/antigravitycontrol"
 )
 
 type acpV1 struct {
@@ -92,6 +94,7 @@ func (p *acpV1) cancel(ctx context.Context, id string) (<-chan error, error) {
 	if err != nil {
 		return nil, err
 	}
+	call.sessionID = id
 	completed := make(chan error, 1)
 	go func() {
 		defer close(completed)
@@ -190,10 +193,15 @@ func (p *acpV1) prompt(ctx context.Context, id string, blocks []ContentBlock, op
 		return response, err
 	}
 	call.observationID = options.ObservationID
+	call.sessionID = id
 	requestCtx, cancel := context.WithCancel(p.lifetime)
 	defer cancel()
 	call.promptWrite = write
 	call.cancelPrompt = cancel
+	call.promptState = antigravitycontrol.PromptWriteStateFromContext(ctx)
+	if call.promptState == nil {
+		call.promptState = &antigravitycontrol.PromptWriteState{}
+	}
 	params := &schema.PromptRequest{
 		SessionID: schema.SessionID(id),
 		Prompt:    prompt,

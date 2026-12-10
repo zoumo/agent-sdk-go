@@ -51,6 +51,10 @@ rules = [
      'schema-3 and schema-4 switch readers must remain removed'),
 ]
 rules = [(scope, re.compile(pattern), description) for scope, pattern, description in rules]
+native_acp_import = re.compile(
+    r'(?m)^[ \t]*(?:import[ \t]+)?native[ \t]+"github\.com/zoumo/agent-sdk-go/client/antigravity"[ \t]*$'
+)
+non_native_disconnect = re.compile(r'(?<!\bnative\.)\bErrDisconnected\b')
 failed = False
 
 def scan_error(error):
@@ -89,9 +93,13 @@ try:
                     if (relative not in {'client/pi/session.go', 'client/antigravity/operations.go'}
                             and not relative.startswith(('client/codex/types/', 'client/claude/types/', 'agent/'))):
                         scopes.add('connection')
-            for scope, expression, description in rules:
+            for scope, pattern, description in rules:
                 if scope not in scopes:
                     continue
+                expression = pattern
+                if (scope == 'legacy-disconnect' and relative.startswith('agent/antigravity/')
+                        and native_acp_import.search(text)):
+                    expression = non_native_disconnect
                 matches = []
                 if expression.flags & re.DOTALL:
                     match = expression.search(text)

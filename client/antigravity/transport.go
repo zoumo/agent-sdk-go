@@ -16,6 +16,8 @@ import (
 	"sync"
 
 	acp "github.com/ironpark/acp-go"
+
+	"github.com/zoumo/agent-sdk-go/internal/antigravitycontrol"
 )
 
 // Transport exchanges complete JSON-RPC frames without delimiters. Connect
@@ -203,8 +205,10 @@ type wireCall struct {
 	sent          bool
 	response      json.RawMessage
 	observationID string
+	sessionID     string
 	promptWrite   *PromptWrite
 	cancelPrompt  context.CancelFunc
+	promptState   *antigravitycontrol.PromptWriteState
 	load          *loadObservation
 }
 
@@ -533,7 +537,7 @@ func (t *wireTransport) WriteMessage(ctx context.Context, frame jsontext.Value) 
 			}
 		}
 		if msg.Method != "" {
-			return t.write(ctx, frame)
+			return t.write(ctx, frame, nil)
 		}
 		return t.writeReply(ctx, frame, msg)
 	}
@@ -577,7 +581,7 @@ func (t *wireTransport) WriteMessage(ctx context.Context, frame jsontext.Value) 
 	if err != nil {
 		err = t.fail(ErrProtocol)
 	} else {
-		err = t.write(ctx, encoded)
+		err = t.write(ctx, encoded, call)
 	}
 	call.sent = err == nil
 	close(call.ready)
@@ -596,7 +600,7 @@ func (t *wireTransport) writeReply(ctx context.Context, frame jsontext.Value, ms
 	t.mu.Unlock()
 
 	if request == nil {
-		return t.write(ctx, frame)
+		return t.write(ctx, frame, nil)
 	}
 	replacement := request.reply.claim()
 	if replacement != nil && len(msg.Error) == 0 {
@@ -607,7 +611,7 @@ func (t *wireTransport) writeReply(ctx context.Context, frame jsontext.Value, ms
 		}
 	}
 	if err == nil {
-		err = t.write(ctx, frame)
+		err = t.write(ctx, frame, nil)
 	}
 
 	t.mu.Lock()
@@ -650,15 +654,36 @@ func outboundToken(msg *envelope) (string, error) {
 	return token, err
 }
 
-func (t *wireTransport) write(ctx context.Context, frame jsontext.Value) error {
+func (t *wireTransport) write(ctx context.Context, frame jsontext.Value, call *wireCall) error {
 	if len(frame) > t.limits.MaxFrameBytes {
 		return t.fail(ErrFrameTooLarge)
 	}
 	if cause := context.Cause(t.ctx); cause != nil { //nolint:contextcheck // Inspects transport lifetime cause, not a new context.
 		return cause
 	}
+	if call != nil && (call.promptState != nil || call.method == sessionCancelMethod) {
+		t.recordPromptControlAttempt(call)
+	}
 	if err := t.wire.WriteMessage(ctx, frame); err != nil {
 		return t.fail(fmt.Errorf("%w: writing frame", ErrDisconnected))
 	}
 	return nil
+}
+
+func (t *wireTransport) recordPromptControlAttempt(call *wireCall) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	for _, other := range t.outByID {
+		if other == call || other.sessionID != call.sessionID || other.response != nil ||
+			other.promptState == nil || !other.promptState.Attempted() {
+			continue
+		}
+		other.promptState.MarkAmbiguous()
+		if call.promptState != nil {
+			call.promptState.MarkAmbiguous()
+		}
+	}
+	if call.promptState != nil {
+		call.promptState.MarkAttempted()
+	}
 }

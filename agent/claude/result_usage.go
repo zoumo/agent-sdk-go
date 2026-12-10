@@ -57,11 +57,15 @@ func (s *session) rejectForegroundWrite(id string, uncertain bool) {
 func (s *session) markInterruptWrite(target string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.closed || s.activeSubmit != target {
+	if s.closed {
 		return
 	}
-	if index := s.foreground.indexOf(target); index >= 0 {
-		s.foreground.pending[index].interrupted = true
+	index := s.foreground.indexOf(target)
+	if index < 0 {
+		return
+	}
+	s.foreground.pending[index].interrupted = true
+	if s.activeSubmit == target {
 		s.discardContextSampleLocked()
 	}
 }

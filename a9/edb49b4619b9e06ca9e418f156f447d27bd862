@@ -1,0 +1,16 @@
+tests/pressure/reference/README.md
+  h_23989114018fcb 1-7
+tests/pressure/reference/rounds.jsonl
+  h_23989114018fcb 1-133
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a9edb49b4619b9e06ca9e418f156f447d27bd862",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

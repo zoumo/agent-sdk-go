@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      pressure_codex_output:
+        description: Optional candidate output/s per Codex Session at one input/s
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -26,6 +31,11 @@ env:
   MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
 
 jobs:
+  pressure:
+    uses: ./.github/workflows/sdk-pressure.yml
+    with:
+      candidate_output: ${{ inputs.pressure_codex_output || '' }}
+
   source:
     name: ubuntu-24.04 / source quality and build
     runs-on: ubuntu-24.04

@@ -1,27 +1,25 @@
 name: SDK pressure
 
 on:
-  pull_request:
-  push:
-    branches: [main]
-  workflow_dispatch:
+  workflow_call:
+    inputs:
+      candidate_output:
+        description: Optional Codex low-input output rate to test in place of the baseline sweep
+        type: string
+        default: ''
 
 permissions:
   contents: read
 
-concurrency:
-  group: sdk-pressure-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   baseline:
-    name: macOS / ${{ matrix.provider }} / pressure
-    runs-on: macos-15
+    name: Ubuntu / ${{ matrix.provider }} / pressure
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        provider: [codex, claude, antigravity, pi]
+        provider: ${{ fromJSON(inputs.candidate_output != '' && '["codex"]' || '["codex","claude","antigravity","pi"]') }}
     env:
       MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
     steps:
@@ -33,11 +31,19 @@ jobs:
           version: '2026.5.3'
           install_args: go
       - name: Run two full confirmations for each load
+        shell: bash
+        env:
+          CANDIDATE_OUTPUT: ${{ inputs.candidate_output }}
         run: |
           uname -sm
-          sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+          lscpu
+          free -h
           export PATH="$(mise where go)/bin:$PATH"
-          python3 tests/pressure/run.py --provider ${{ matrix.provider }} --artifacts "$RUNNER_TEMP/pressure"
+          args=()
+          if [[ -n "$CANDIDATE_OUTPUT" ]]; then
+            args+=(--scenario output --candidate-output "$CANDIDATE_OUTPUT")
+          fi
+          python3 tests/pressure/run.py "${args[@]}" --provider ${{ matrix.provider }} --artifacts "$RUNNER_TEMP/pressure"
       - name: Preserve per-Session measurements and driver logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -1,0 +1,18 @@
+agent/antigravity/events.go
+  h_23989114018fcb 150
+agent/antigravity/session_test.go
+  h_23989114018fcb 429-430,435-436,515-526,536-538,541-545,548,554
+client/antigravity/types.go
+  h_23989114018fcb 355
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bddd7a46d3c4c908140c538892513fe38f9cbf06",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -238,15 +238,16 @@ the full JSON schema and record fields.
 
 ## Hosted gates
 
-CI runs on Ubuntu 24.04 for pushes to `main`, PRs, and manual runs. SDK and
-Replay report independently per mode. Required checks are `ubuntu-24.04 / checks`
-(source + both normal jobs) and `ubuntu-24.04 / race` (both race jobs); fork PRs
+CI runs on Ubuntu 26.04 for pushes to `main`, PRs, and manual runs. SDK and
+Replay report independently per mode. The branch ruleset still requires the
+check names `ubuntu-24.04 / checks` for source and normal jobs and
+`ubuntu-24.04 / race` for race jobs. Both checks run on Ubuntu 26.04. Fork PRs
 run all five validation jobs and skip the SDK external consumer.
 
 | Job | Coverage and trigger | Timing artifact |
 |---|---|---|
 | Source quality and build | Ancestry, module/whitespace checks, `fmt:check`, `lint`, `validate-harness`, `quality`, `build`, TypeSpec contract & examples | |
-| SDK normal / race | `sdk:test` in normal or race mode (includes fixed-recording gate; uploads `simulation-{checks,race}-ubuntu-24.04`) | `sdk-{checks,race}-test-timings` |
+| SDK normal / race | `sdk:test` in normal or race mode (includes fixed-recording gate; uploads `simulation-{checks,race}-ubuntu-26.04`) | `sdk-{checks,race}-test-timings` |
 | Replay normal / race | `replay:test` in normal or race mode | `replay-{checks,race}-test-timings` |
 | SDK external consumer | Pushed head SHA on same-repo PRs, pushes, and manual runs | `sdk-consumer-test-timings` |
 | Replay package | Source + installed candidate (sealed recordings with Codex, Claude, Pi drivers) on `main`, PRs, manual runs, and 4-target tag releases | `replay-<target>-test-timings` |

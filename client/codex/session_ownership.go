@@ -18,13 +18,13 @@ import (
 // registrations, reservations and attachment release fences; native membership
 // and original request authority remain with Session and the request registry.
 type sessionOwnership struct {
-	client                  *Client
-	owners                  map[string]*Session
-	attachments             map[string]*sessionAttachment
-	reservations            int
-	operations              map[string]int
-	sharedStartReservations int
-	lateStarts              map[ID]struct{}
+	client         *Client
+	owners         map[string]*Session
+	attachments    map[string]*sessionAttachment
+	reservations   int
+	operations     map[string]int
+	lateStartSlots int
+	lateStarts     map[ID]struct{}
 }
 
 func (o *sessionOwnership) ownerLocked(id string) *Session { return o.owners[id] }
@@ -38,7 +38,6 @@ func (o *sessionOwnership) open(ctx context.Context, s *Session, options Session
 	c := o.client
 	c.mu.Lock()
 	var err error
-	var sharedStart *sharedStartReservation
 	switch {
 	case c.cause != nil:
 		err = c.cause
@@ -50,9 +49,6 @@ func (o *sessionOwnership) open(ctx context.Context, s *Session, options Session
 		}
 	default:
 		o.reservations++
-		if !s.owned {
-			sharedStart = &sharedStartReservation{}
-		}
 	}
 	c.mu.Unlock()
 	if err == nil {
@@ -66,12 +62,9 @@ func (o *sessionOwnership) open(ctx context.Context, s *Session, options Session
 				if s.root == "" {
 					o.reservations--
 				}
-				if sharedStart != nil && sharedStart.reserved {
-					o.sharedStartReservations--
-				}
 			}()
 			err = c.callWithOptions(ctx, "thread/start", options.Thread, nil, callOptions{
-				sharedStart: sharedStart,
+				sharedStart: !s.owned,
 				accept: func(raw json.RawMessage) error {
 					id, err := startedThreadID(raw)
 					if err != nil {
@@ -108,12 +101,8 @@ func startedThreadID(raw json.RawMessage) (string, error) {
 	return response.Thread.ID, nil
 }
 
-type sharedStartReservation struct {
-	reserved bool
-}
-
-func (o *sessionOwnership) reserveSharedStartLocked(reservation *sharedStartReservation) bool {
-	if o.sharedStartReservations >= o.client.limits.Subscriptions {
+func (o *sessionOwnership) rememberLateStartLocked(id ID) {
+	if o.lateStartSlots >= o.client.limits.Subscriptions {
 		// Only unanswered starts can be evicted. In-flight release and
 		// uncertain-identity fences must survive capacity pressure.
 		var oldest ID
@@ -122,19 +111,13 @@ func (o *sessionOwnership) reserveSharedStartLocked(reservation *sharedStartRese
 				oldest = candidate
 			}
 		}
-		if !oldest.Valid() {
-			return false
+		if !oldest.Valid() || oldest.number > id.number {
+			return
 		}
 		delete(o.lateStarts, oldest)
-		o.sharedStartReservations--
+	} else {
+		o.lateStartSlots++
 	}
-	o.sharedStartReservations++
-	reservation.reserved = true
-	return true
-}
-
-func (o *sessionOwnership) rememberLateStartLocked(id ID, reservation *sharedStartReservation) {
-	reservation.reserved = false
 	if o.lateStarts == nil {
 		o.lateStarts = make(map[ID]struct{})
 	}
@@ -148,12 +131,12 @@ func (o *sessionOwnership) settleLateStartLocked(requestID ID, result json.RawMe
 	delete(o.lateStarts, requestID)
 	c := o.client
 	if c.closing || c.terminalClosed {
-		o.sharedStartReservations--
+		o.lateStartSlots--
 		return false
 	}
 	id, err := startedThreadID(result)
 	if err != nil || o.owners[id] != nil || o.operations[id] > 0 || o.busyLocked(id) {
-		o.sharedStartReservations--
+		o.lateStartSlots--
 		return true
 	}
 	if o.attachments == nil {
@@ -172,12 +155,12 @@ func (o *sessionOwnership) releaseLateStart(id string, deadline time.Time) {
 }
 
 func (o *sessionOwnership) clearLateStartsLocked() {
-	o.sharedStartReservations -= len(o.lateStarts)
+	o.lateStartSlots -= len(o.lateStarts)
 	clear(o.lateStarts)
 	for id, attachment := range o.attachments {
 		if attachment.lateStart {
 			delete(o.attachments, id)
-			o.sharedStartReservations--
+			o.lateStartSlots--
 		}
 	}
 }
@@ -408,7 +391,7 @@ func (o *sessionOwnership) releaseAttachment(ctx context.Context, id string, lat
 		if err == nil || c.terminalClosed || (lateStart && notSent) {
 			delete(o.attachments, id)
 			if attachment.lateStart {
-				o.sharedStartReservations--
+				o.lateStartSlots--
 			}
 		} else {
 			attachment.releasing = false

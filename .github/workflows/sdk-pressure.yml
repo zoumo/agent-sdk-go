@@ -4,7 +4,7 @@ on:
   workflow_call:
     inputs:
       candidate_output:
-        description: Optional Codex low-input output rate to test in place of the baseline sweep
+        description: Optional Codex low-input output rate for a separate candidate job
         type: string
         default: ''
 
@@ -13,42 +13,54 @@ permissions:
 
 jobs:
   baseline:
-    name: Ubuntu / ${{ matrix.provider }} / pressure
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    name: Ubuntu / ${{ matrix.provider }} / ${{ matrix.scenario }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         provider: ${{ fromJSON(inputs.candidate_output != '' && '["codex"]' || '["codex","claude","antigravity","pi"]') }}
+        scenario: ${{ fromJSON(inputs.candidate_output != '' && '["output"]' || '["output","input","mixed10","mixed50","ratio"]') }}
     env:
       MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: '2026.5.3'
           install_args: go
-      - name: Run two full confirmations for each load
+      - name: Run two full confirmations for the load
         shell: bash
         env:
           CANDIDATE_OUTPUT: ${{ inputs.candidate_output }}
+          PROVIDER: ${{ matrix.provider }}
+          SCENARIO: ${{ matrix.scenario }}
         run: |
-          uname -sm
-          lscpu
-          free -h
-          export PATH="$(mise where go)/bin:$PATH"
+          go_root="$(mise where go)"
+          export PATH="$go_root/bin:$PATH"
+          mkdir -p "$RUNNER_TEMP/pressure"
           docker pull ubuntu:24.04
-          args=(--ci-2c4g)
+          {
+            printf 'RUNNER_IMAGE_OS=%s\nRUNNER_IMAGE_VERSION=%s\nSDK_COMMIT=%s\n' \
+              "${ImageOS:-}" "${ImageVersion:-}" "$(git rev-parse HEAD)"
+            uname -smr
+            lscpu
+            free -h
+            go version
+            docker version
+            docker image inspect --format '{{json .RepoDigests}}' ubuntu:24.04
+          } | tee "$RUNNER_TEMP/pressure/environment.txt"
+          args=(--ci-2c4g --scenario "$SCENARIO")
           if [[ -n "$CANDIDATE_OUTPUT" ]]; then
-            args+=(--scenario output --candidate-output "$CANDIDATE_OUTPUT")
+            args+=(--candidate-output "$CANDIDATE_OUTPUT")
           fi
-          python3 tests/pressure/run.py "${args[@]}" --provider ${{ matrix.provider }} --artifacts "$RUNNER_TEMP/pressure"
+          python3 tests/pressure/run.py "${args[@]}" --provider "$PROVIDER" --artifacts "$RUNNER_TEMP/pressure"
       - name: Preserve per-Session measurements and driver logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: pressure-${{ matrix.provider }}
+          name: pressure-${{ matrix.provider }}-${{ matrix.scenario }}${{ inputs.candidate_output != '' && '-candidate' || '' }}
           path: ${{ runner.temp }}/pressure
           if-no-files-found: error

@@ -245,10 +245,12 @@ func (s *session) prompt(ctx context.Context, pending *pendingPrompt, blocks []n
 	}
 	s.mu.Lock()
 	if s.writing == pending {
-		s.writing = nil
 		if len(response.Raw) == 0 {
 			delete(s.prompts, pending.id)
+		} else {
+			s.markPromptSentLocked(pending.id)
 		}
+		s.writing = nil
 		pending.written <- operationError("prompt", false, err)
 	}
 	s.mu.Unlock()

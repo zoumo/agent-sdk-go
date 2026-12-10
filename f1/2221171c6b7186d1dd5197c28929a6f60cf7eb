@@ -1,0 +1,18 @@
+agent/claude/event_isolation_test.go
+  h_23989114018fcb 30-31
+agent/claude/interrupt_usage_integration_test.go
+  h_23989114018fcb 5,55,59,65,109,134,149-223,258-263
+agent/claude/result_usage.go
+  h_23989114018fcb 15-20,34-40,46,60-64,156,158,161-168,171,174
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f12221171c6b7186d1dd5197c28929a6f60cf7eb",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

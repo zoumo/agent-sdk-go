@@ -10,7 +10,9 @@ mise exec -- python3 tests/pressure/run.py --provider codex --artifacts /tmp/pre
 
 The program launches the actual public SDK adapter against synthetic native protocol peers. Codex shares one stdio peer between its two Sessions. The other adapters launch a peer per Session. Every input and complete output includes the Session identity and sequence, and the reader checks the bodies and preview order. Each Session must reach at least 98% of both scheduled rates in the steady window and deliver the full sequences by shutdown. Receipt and scheduled-input-to-peer p99 must each stay below 5 ms. Complete-output p99 must stay below 10 ms. Codex and Claude stamp the encoded fact at the write boundary. Pi and Antigravity stamp the body before encoding. The driver also checks backlog growth, session close and public EOF.
 
-The PR workflow runs each adapter on its own GitHub-hosted Ubuntu 24.04 x86-64 runner. See the per-round driver log and `sessions.json` in the job artifacts. Historical numbers in `reference/` were measured on a shared M5 Pro. Runner hardware, toolchain and driver overhead affect capacity. The source-built CI driver uses compact peer summaries and public read counts. The historical Codex and Claude harness also recorded individual native frames and internal publication timestamps.
+The PR workflow calibrates one output-heavy rate per adapter on its own GitHub-hosted Ubuntu 24.04 x86-64 runner. At one input/s, the candidate rates are 900 complete outputs/s for Codex, 200 for Claude, 300 for Antigravity and 2,500 for Pi. Each job builds the driver before measurement and runs both Sessions in a network-isolated Docker container with a shared 2-vCPU quota, 4 GiB of memory and no swap. The container checks its effective cgroup settings before starting. The two input p99 limits are 10 ms and the complete-output p99 limit is 20 ms. See `sessions.json`, `driver.log` and `cgroup.txt` in the job artifacts. The two extra input metrics split scheduled delay at the start of submission preparation. They do not change the end-to-end gate.
+
+Historical numbers in `reference/` were measured on a shared M5 Pro. Runner hardware, toolchain and driver overhead affect capacity. The source-built CI driver uses compact peer summaries and public read counts. The historical Codex and Claude harness also recorded individual native frames and internal publication timestamps.
 
 To test a candidate without changing the committed rate, select the output-heavy scenario and set its candidate rate.
 
@@ -18,4 +20,4 @@ To test a candidate without changing the committed rate, select the output-heavy
 mise exec -- python3 tests/pressure/run.py --provider codex --scenario output --candidate-output 1000 --artifacts /tmp/pressure-codex-1000
 ```
 
-To run that candidate on the same Linux runner as PR checks, dispatch **SDK checks** for the branch and set `pressure_codex_output` to `1000`. An ordinary pull request always uses the committed rates for all four adapters.
+To run that candidate on the same Linux runner and resource profile as PR checks, dispatch **SDK checks** for the branch and set `pressure_codex_output` to `1000`. Use `--ci-2c4g` with Docker to run the same resource profile locally.

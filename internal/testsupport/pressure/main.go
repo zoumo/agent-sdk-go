@@ -65,6 +65,7 @@ type data struct {
 	Received, Previews, Facts, Messages, Bad, InputsOnTime, FactsOnTime         int
 	First                                                                       string
 	ReceiptP99MS, ScheduleToPeerP99MS, CompleteOutputP99MS, OutputScheduleP99MS float64
+	ScheduleToSubmitP99MS, SubmitToPeerP99MS                                    float64
 	EOF                                                                         bool
 	FactBacklogAtSecond                                                         []int
 }
@@ -94,7 +95,7 @@ func peer() {
 	var mu sync.Mutex
 	send := func(x obj) { mu.Lock(); defer mu.Unlock(); demand(enc.Encode(x)) }
 	state := data{Session: id}
-	var inLag []int64
+	var inLag, submitLag []int64
 	var active bool
 	done := make(chan struct{})
 	var epoch int64
@@ -175,11 +176,12 @@ func peer() {
 				active = true
 			} else {
 				i := state.Received
-				_, e := parseBody(text, id, "i", i, 4096)
+				stamp, e := parseBody(text, id, "i", i, 4096)
 				demand(e)
 				now := time.Now().UnixNano()
 				if i >= warm*ir {
 					inLag = append(inLag, now-epoch-int64(i)*1e9/int64(ir))
+					submitLag = append(submitLag, now-stamp)
 					if now < epoch+int64(warm+hold)*1e9 {
 						state.InputsOnTime++
 					}
@@ -204,7 +206,7 @@ func peer() {
 			if state.Received == (warm+hold)*ir {
 				go func() {
 					<-done
-					summary := obj{"received": (warm + hold) * ir, "onTime": state.InputsOnTime, "scheduleP99": score(inLag), "outputScheduleP99": score(factLag)}
+					summary := obj{"received": (warm + hold) * ir, "onTime": state.InputsOnTime, "scheduleP99": score(inLag), "submitP99": score(submitLag), "outputScheduleP99": score(factLag)}
 					b, e := json.Marshal(summary)
 					demand(e)
 					p := filepath.Join(os.Getenv("LOAD_DIR"), id+".peer")
@@ -218,7 +220,7 @@ func peer() {
 	}
 }
 
-func run(provider, dir, report string, ir, fr, warm, hold int) (result error) {
+func run(provider, dir, report string, ir, fr, warm, hold int, inputP99, outputP99 float64) (result error) {
 	exe, err := os.Executable()
 	if err != nil {
 		return err
@@ -282,7 +284,7 @@ func run(provider, dir, report string, ir, fr, warm, hold int) (result error) {
 			id := s.ID()
 			r.Session = id
 			stream := streams[j]
-			var lag, receipt []int64
+			var lag, receipt, scheduleToSubmit []int64
 			done := make(chan struct{})
 			readDone := make(chan struct{})
 			go func() {
@@ -384,10 +386,12 @@ func run(provider, dir, report string, ir, fr, warm, hold int) (result error) {
 			}
 			sendErr := submit(strconv.FormatInt(epoch, 10))
 			for i := 0; sendErr == nil && i < (warm+hold)*ir; i++ {
-				waitNS(epoch + int64(i)*1e9/int64(ir))
+				due := epoch + int64(i)*1e9/int64(ir)
+				waitNS(due)
 				before := time.Now()
-				sendErr = submit(body(id, "i", i, 4096, 0))
+				sendErr = submit(body(id, "i", i, 4096, before.UnixNano()))
 				if i >= warm*ir {
+					scheduleToSubmit = append(scheduleToSubmit, before.UnixNano()-due)
 					receipt = append(receipt, time.Since(before).Nanoseconds())
 				}
 			}
@@ -418,12 +422,12 @@ func run(provider, dir, report string, ir, fr, warm, hold int) (result error) {
 				fmt.Fprintln(os.Stderr, id, "submit", r.First)
 			}
 			var peer struct {
-				Received, OnTime               int
-				ScheduleP99, OutputScheduleP99 float64
+				Received, OnTime                          int
+				ScheduleP99, SubmitP99, OutputScheduleP99 float64
 			}
 			// A missing measurement must remain distinguishable from zero lag.
 			peer.Received, peer.OnTime = -1, -1
-			peer.ScheduleP99, peer.OutputScheduleP99 = -1, -1
+			peer.ScheduleP99, peer.SubmitP99, peer.OutputScheduleP99 = -1, -1, -1
 			if json.Unmarshal(b, &peer) != nil {
 				r.Bad++
 				if r.First == "" {
@@ -433,6 +437,8 @@ func run(provider, dir, report string, ir, fr, warm, hold int) (result error) {
 			r.Received = peer.Received
 			r.InputsOnTime = peer.OnTime
 			r.ScheduleToPeerP99MS = peer.ScheduleP99
+			r.ScheduleToSubmitP99MS = score(scheduleToSubmit)
+			r.SubmitToPeerP99MS = peer.SubmitP99
 			r.OutputScheduleP99MS = peer.OutputScheduleP99
 			r.CompleteOutputP99MS = score(lag)
 			r.ReceiptP99MS = score(receipt)
@@ -451,7 +457,7 @@ func run(provider, dir, report string, ir, fr, warm, hold int) (result error) {
 		return err
 	}
 	for _, r := range out {
-		if len(r.FactBacklogAtSecond) != hold || backlogGrowth(r.FactBacklogAtSecond) > math.Max(2, 0.005*float64(fr*hold)) || r.ReceiptP99MS < 0 || r.ScheduleToPeerP99MS < 0 || r.CompleteOutputP99MS < 0 || !r.EOF || r.Bad > 0 || r.Received != (warm+hold)*ir || r.Facts != (warm+hold)*fr || r.Previews != r.Facts*4 || r.InputsOnTime*100 < 98*ir*hold || r.FactsOnTime*100 < 98*fr*hold || r.ReceiptP99MS >= 5 || r.ScheduleToPeerP99MS >= 5 || r.CompleteOutputP99MS >= 10 {
+		if len(r.FactBacklogAtSecond) != hold || backlogGrowth(r.FactBacklogAtSecond) > math.Max(2, 0.005*float64(fr*hold)) || r.ReceiptP99MS < 0 || r.ScheduleToPeerP99MS < 0 || r.CompleteOutputP99MS < 0 || !r.EOF || r.Bad > 0 || r.Received != (warm+hold)*ir || r.Facts != (warm+hold)*fr || r.Previews != r.Facts*4 || r.InputsOnTime*100 < 98*ir*hold || r.FactsOnTime*100 < 98*fr*hold || r.ReceiptP99MS >= inputP99 || r.ScheduleToPeerP99MS >= inputP99 || r.CompleteOutputP99MS >= outputP99 {
 			return fmt.Errorf("%s did not satisfy the fixed load, latency or integrity gates", r.Session)
 		}
 	}
@@ -477,25 +483,27 @@ func main() {
 	output := flag.Int("output", 0, "scheduled complete outputs per Session per second")
 	warmup := flag.Int("warmup", 10, "warmup seconds")
 	hold := flag.Int("hold", 120, "steady seconds")
+	inputP99 := flag.Int("input-p99-ms", 5, "strict input receipt and schedule-to-peer p99 limit")
+	outputP99 := flag.Int("output-p99-ms", 10, "strict complete output p99 limit")
 	report := flag.String("report", "", "per-Session JSON report path")
 	flag.Parse()
-	if (*provider != "antigravity" && *provider != "pi" && *provider != "codex" && *provider != "claude") || *input <= 0 || *output <= 0 || *hold < 1 || *warmup < 0 || *report == "" {
+	if (*provider != "antigravity" && *provider != "pi" && *provider != "codex" && *provider != "claude") || *input <= 0 || *output <= 0 || *hold < 1 || *warmup < 0 || *inputP99 <= 0 || *outputP99 <= 0 || *report == "" {
 		flag.Usage()
 		os.Exit(2)
 	}
-	if err := execute(*provider, *report, *input, *output, *warmup, *hold); err != nil {
+	if err := execute(*provider, *report, *input, *output, *warmup, *hold, float64(*inputP99), float64(*outputP99)); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 }
 
-func execute(provider, report string, input, output, warmup, hold int) error {
+func execute(provider, report string, input, output, warmup, hold int, inputP99, outputP99 float64) error {
 	dir, err := os.MkdirTemp("", "sdk-pressure-*")
 	if err != nil {
 		return err
 	}
 	defer os.RemoveAll(dir)
-	return run(provider, dir, report, input, output, warmup, hold)
+	return run(provider, dir, report, input, output, warmup, hold, inputP99, outputP99)
 }
 
 func backlogGrowth(points []int) float64 {

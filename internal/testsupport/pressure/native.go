@@ -48,13 +48,13 @@ func (w *nativeWire) send(frame obj, claude, fact bool) {
 }
 
 type nativeSession struct {
-	id                 string
-	epoch              int64
-	inputCount, onTime int
-	inputLag           []int64
-	inputDone          chan struct{}
-	wire               *nativeWire
-	seq                int
+	id                  string
+	epoch               int64
+	inputCount, onTime  int
+	inputLag, submitLag []int64
+	inputDone           chan struct{}
+	wire                *nativeWire
+	seq                 int
 }
 
 func (s *nativeSession) received(text string) bool {
@@ -66,11 +66,12 @@ func (s *nativeSession) received(text string) bool {
 	}
 	i := s.inputCount
 	now := time.Now().UnixNano()
-	_, err := parseBody(text, s.id, "i", i, 4096)
+	stamp, err := parseBody(text, s.id, "i", i, 4096)
 	demand(err)
 	ir, warm, hold := num("LOAD_IR"), num("LOAD_WARM"), num("LOAD_HOLD")
 	if i >= ir*warm {
 		s.inputLag = append(s.inputLag, now-s.epoch-int64(i)*1e9/int64(ir))
+		s.submitLag = append(s.submitLag, now-stamp)
 		if now < s.epoch+int64(warm+hold)*1e9 {
 			s.onTime++
 		}
@@ -79,7 +80,7 @@ func (s *nativeSession) received(text string) bool {
 	if s.inputCount == ir*(warm+hold) {
 		close(s.inputDone)
 		go func() {
-			b, err := json.Marshal(obj{"received": s.inputCount, "onTime": s.onTime, "scheduleP99": score(s.inputLag)})
+			b, err := json.Marshal(obj{"received": s.inputCount, "onTime": s.onTime, "scheduleP99": score(s.inputLag), "submitP99": score(s.submitLag)})
 			demand(err)
 			p := filepath.Join(os.Getenv("LOAD_DIR"), s.id+".peer")
 			demand(os.WriteFile(p+".tmp", b, 0o600))

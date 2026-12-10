@@ -39,7 +39,8 @@ jobs:
           lscpu
           free -h
           export PATH="$(mise where go)/bin:$PATH"
-          args=()
+          docker pull ubuntu:24.04
+          args=(--ci-2c4g)
           if [[ -n "$CANDIDATE_OUTPUT" ]]; then
             args+=(--scenario output --candidate-output "$CANDIDATE_OUTPUT")
           fi

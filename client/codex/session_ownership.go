@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"iter"
 	"maps"
+	"time"
 
 	"github.com/zoumo/agent-sdk-go/client/codex/types"
 )
@@ -17,11 +18,13 @@ import (
 // registrations, reservations and attachment release fences; native membership
 // and original request authority remain with Session and the request registry.
 type sessionOwnership struct {
-	client       *Client
-	owners       map[string]*Session
-	attachments  map[string]*sessionAttachment
-	reservations int
-	operations   map[string]int
+	client                  *Client
+	owners                  map[string]*Session
+	attachments             map[string]*sessionAttachment
+	reservations            int
+	operations              map[string]int
+	sharedStartReservations int
+	lateStarts              map[ID]struct{}
 }
 
 func (o *sessionOwnership) ownerLocked(id string) *Session { return o.owners[id] }
@@ -35,6 +38,7 @@ func (o *sessionOwnership) open(ctx context.Context, s *Session, options Session
 	c := o.client
 	c.mu.Lock()
 	var err error
+	var sharedStart *sharedStartReservation
 	switch {
 	case c.cause != nil:
 		err = c.cause
@@ -46,6 +50,9 @@ func (o *sessionOwnership) open(ctx context.Context, s *Session, options Session
 		}
 	default:
 		o.reservations++
+		if !s.owned {
+			sharedStart = &sharedStartReservation{}
+		}
 	}
 	c.mu.Unlock()
 	if err == nil {
@@ -59,22 +66,25 @@ func (o *sessionOwnership) open(ctx context.Context, s *Session, options Session
 				if s.root == "" {
 					o.reservations--
 				}
+				if sharedStart != nil && sharedStart.reserved {
+					o.sharedStartReservations--
+				}
 			}()
-			err = c.callAccept(ctx, "thread/start", options.Thread, nil, false, func(raw json.RawMessage) error {
-				var r types.ThreadStartResponse
-				if err := json.Unmarshal(raw, &r); err != nil {
-					return err
-				}
-				if r.Thread.ID == "" {
-					return ErrProtocol
-				}
-				if err := o.bindLocked(s, r.Thread.ID); err != nil {
-					return err
-				}
-				o.reservations--
-				o.attachments[r.Thread.ID].managed = true
-				s.startRaw = append(json.RawMessage(nil), raw...)
-				return nil
+			err = c.callWithOptions(ctx, "thread/start", options.Thread, nil, callOptions{
+				sharedStart: sharedStart,
+				accept: func(raw json.RawMessage) error {
+					id, err := startedThreadID(raw)
+					if err != nil {
+						return err
+					}
+					if err := o.bindLocked(s, id); err != nil {
+						return err
+					}
+					o.reservations--
+					o.attachments[id].managed = true
+					s.startRaw = append(json.RawMessage(nil), raw...)
+					return nil
+				},
 			})
 		}
 	}
@@ -85,6 +95,91 @@ func (o *sessionOwnership) open(ctx context.Context, s *Session, options Session
 		}
 	}
 	return err
+}
+
+func startedThreadID(raw json.RawMessage) (string, error) {
+	var response types.ThreadStartResponse
+	if err := json.Unmarshal(raw, &response); err != nil {
+		return "", err
+	}
+	if response.Thread.ID == "" {
+		return "", ErrProtocol
+	}
+	return response.Thread.ID, nil
+}
+
+type sharedStartReservation struct {
+	reserved bool
+}
+
+func (o *sessionOwnership) reserveSharedStartLocked(reservation *sharedStartReservation) bool {
+	if o.sharedStartReservations >= o.client.limits.Subscriptions {
+		// Only unanswered starts can be evicted. In-flight release and
+		// uncertain-identity fences must survive capacity pressure.
+		var oldest ID
+		for candidate := range o.lateStarts {
+			if !oldest.Valid() || candidate.number < oldest.number {
+				oldest = candidate
+			}
+		}
+		if !oldest.Valid() {
+			return false
+		}
+		delete(o.lateStarts, oldest)
+		o.sharedStartReservations--
+	}
+	o.sharedStartReservations++
+	reservation.reserved = true
+	return true
+}
+
+func (o *sessionOwnership) rememberLateStartLocked(id ID, reservation *sharedStartReservation) {
+	reservation.reserved = false
+	if o.lateStarts == nil {
+		o.lateStarts = make(map[ID]struct{})
+	}
+	o.lateStarts[id] = struct{}{}
+}
+
+func (o *sessionOwnership) settleLateStartLocked(requestID ID, result json.RawMessage) bool {
+	if _, ok := o.lateStarts[requestID]; !ok {
+		return false
+	}
+	delete(o.lateStarts, requestID)
+	c := o.client
+	if c.closing || c.terminalClosed {
+		o.sharedStartReservations--
+		return false
+	}
+	id, err := startedThreadID(result)
+	if err != nil || o.owners[id] != nil || o.operations[id] > 0 || o.busyLocked(id) {
+		o.sharedStartReservations--
+		return true
+	}
+	if o.attachments == nil {
+		o.attachments = make(map[string]*sessionAttachment)
+	}
+	o.attachments[id] = &sessionAttachment{releasing: true, lateStart: true}
+	deadline := time.Now().Add(c.limits.ShutdownTimeout)
+	c.workers.Go(func() { o.releaseLateStart(id, deadline) })
+	return true
+}
+
+func (o *sessionOwnership) releaseLateStart(id string, deadline time.Time) {
+	ctx, cancel := context.WithDeadline(context.Background(), deadline)
+	defer cancel()
+	_ = o.releaseAttachment(ctx, id, true)
+}
+
+func (o *sessionOwnership) clearLateStartsLocked() {
+	o.sharedStartReservations -= len(o.lateStarts)
+	clear(o.lateStarts)
+	for id, attachment := range o.attachments {
+		if attachment.lateStart {
+			delete(o.attachments, id)
+			o.sharedStartReservations--
+		}
+	}
 }
 
 // bindLocked registers identity before the reader processes the next record.
@@ -211,6 +306,7 @@ type sessionAttachment struct {
 	releasing       bool
 	uncertain       error
 	inputHalfClosed bool
+	lateStart       bool
 }
 
 func (o *sessionOwnership) retainLocked(s *Session, id string) bool {
@@ -273,35 +369,14 @@ func (o *sessionOwnership) release(s *Session) sessionCleanup {
 	}
 	c.mu.Unlock()
 	for _, id := range release {
-		if c.streamsInputHalfClosed() {
-			unconfirmed = true
-			c.mu.Lock()
-			o.retainInputHalfClosedFenceLocked(id)
-			c.mu.Unlock()
-			continue
-		}
 		ctx, cancel := context.WithTimeout(context.Background(), c.limits.ShutdownTimeout)
-		r, err := c.unsubscribeThread(ctx, types.ThreadUnsubscribeParams{ThreadID: id})
+		err := o.releaseAttachment(ctx, id, false)
 		cancel()
-		if err == nil && r.Status != types.ThreadUnsubscribeStatusUnsubscribed && r.Status != types.ThreadUnsubscribeStatusNotLoaded && r.Status != types.ThreadUnsubscribeStatusNotSubscribed {
-			err = errors.New("codex: unknown unsubscribe result")
-		}
 		if err == nil {
 			rootDetached = rootDetached || id == s.root
 		} else {
 			unconfirmed = true
 		}
-		c.mu.Lock()
-		if err == nil || c.cause != nil {
-			delete(o.attachments, id)
-		} else if c.transport.StreamInput() != nil && errors.Is(err, ErrInputClosed) {
-			o.retainInputHalfClosedFenceLocked(id)
-		} else {
-			a := o.attachments[id]
-			a.releasing = false
-			a.uncertain = err
-		}
-		c.mu.Unlock()
 		if !errors.Is(err, ErrInputClosed) {
 			cleanup.err = errors.Join(cleanup.err, err)
 		}
@@ -310,13 +385,41 @@ func (o *sessionOwnership) release(s *Session) sessionCleanup {
 	return cleanup
 }
 
-func (o *sessionOwnership) retainInputHalfClosedFenceLocked(id string) {
-	a := o.attachments[id]
-	if a == nil {
-		return
+func (o *sessionOwnership) releaseAttachment(ctx context.Context, id string, lateStart bool) error {
+	c := o.client
+	err := ErrInputClosed
+	if !c.streamsInputHalfClosed() {
+		var response types.ThreadUnsubscribeResponse
+		err = c.callWithOptions(ctx, "thread/unsubscribe", types.ThreadUnsubscribeParams{ThreadID: id}, &response, callOptions{
+			lateRelease: lateStart,
+		})
+		if err == nil && response.Status != types.ThreadUnsubscribeStatusUnsubscribed && response.Status != types.ThreadUnsubscribeStatusNotLoaded && response.Status != types.ThreadUnsubscribeStatusNotSubscribed {
+			err = errors.New("codex: unknown unsubscribe result")
+		}
 	}
-	a.releasing = false
-	a.inputHalfClosed = true
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if attachment := o.attachments[id]; attachment != nil {
+		var call *CallError
+		notSent := errors.Is(err, ErrInputClosed)
+		if errors.As(err, &call) {
+			notSent = call.Dispatch == NotSent
+		}
+		if err == nil || c.terminalClosed || (lateStart && notSent) {
+			delete(o.attachments, id)
+			if attachment.lateStart {
+				o.sharedStartReservations--
+			}
+		} else {
+			attachment.releasing = false
+			if c.transport.StreamInput() != nil && errors.Is(err, ErrInputClosed) {
+				attachment.inputHalfClosed = true
+			} else {
+				attachment.uncertain = err
+			}
+		}
+	}
+	return err
 }
 
 // busyLocked covers both active observers and release tombstones.

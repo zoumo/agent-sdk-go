@@ -1,0 +1,75 @@
+{
+  "input_per_session_per_second": 1,
+  "complete_outputs_per_session_per_second": 1000,
+  "warmup_seconds": 10,
+  "steady_seconds": 120,
+  "same_driver_as_historical_codex_sweep": true,
+  "rounds": [
+    {
+      "passed": false,
+      "rows": [
+        {
+          "p99ms": [
+            10.8,
+            2.249,
+            3.061
+          ],
+          "output_hz": 1000.0084250007723,
+          "input_hz": 1.0000000916666751,
+          "eof": true,
+          "pending": 0,
+          "backlog_delta": 0.0
+        },
+        {
+          "p99ms": [
+            6.482,
+            2.214,
+            3.059
+          ],
+          "output_hz": 1000.0000916666751,
+          "input_hz": 1.0000000916666751,
+          "eof": true,
+          "pending": 0,
+          "backlog_delta": 0.0
+        }
+      ],
+      "status": "load_failure",
+      "reason": "tail_latency",
+      "round": 1,
+      "other_go_tests_observed": true
+    },
+    {
+      "passed": false,
+      "rows": [
+        {
+          "p99ms": [
+            10.599,
+            9.943999999999999,
+            4.184
+          ],
+          "output_hz": 1000.00010000001,
+          "input_hz": 1.00000010000001,
+          "eof": true,
+          "pending": 0,
+          "backlog_delta": 0.0
+        },
+        {
+          "p99ms": [
+            10.495000000000001,
+            5.1209999999999996,
+            4.163
+          ],
+          "output_hz": 1000.00010000001,
+          "input_hz": 1.00000010000001,
+          "eof": true,
+          "pending": 0,
+          "backlog_delta": 0.0
+        }
+      ],
+      "status": "load_failure",
+      "reason": "tail_latency",
+      "round": 2,
+      "other_go_tests_observed": true
+    }
+  ]
+}

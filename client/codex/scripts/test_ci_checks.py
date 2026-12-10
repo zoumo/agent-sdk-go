@@ -48,7 +48,7 @@ class WorkflowCoverage(unittest.TestCase):
                                      "checks", "race", "consumer", "release-readiness"])
         for name in ("source", "consumer"):
             with self.subTest(job=name):
-                self.assertIn("    runs-on: ubuntu-24.04\n", jobs[name])
+                self.assertIn("    runs-on: ubuntu-26.04\n", jobs[name])
                 self.assertNotIn("\n    needs:", jobs[name])
                 self.assertNotIn("continue-on-error:", jobs[name])
         self.assertEqual([name for name, job in jobs.items() if "\n    permissions:" in job],
@@ -100,7 +100,7 @@ class WorkflowCoverage(unittest.TestCase):
                 self.assertEqual(
                     jobs[name].strip().splitlines(),
                     [
-                        f"name: ubuntu-24.04 / {product_name} / {mode}",
+                        f"name: ubuntu-26.04 / {product_name} / {mode}",
                         "    uses: ./.github/workflows/offline-product-tests.yml",
                         "    with:",
                         f"      product: {product_name}",
@@ -114,7 +114,7 @@ class WorkflowCoverage(unittest.TestCase):
         jobs = self.workflow_jobs("offline-product-tests")
         self.assertEqual(list(jobs), ["test"])
         job = jobs["test"]
-        self.assertIn("runs-on: ubuntu-24.04\n", job)
+        self.assertIn("runs-on: ubuntu-26.04\n", job)
         self.assertNotRegex(job, r"(?m)^    (if|strategy|continue-on-error):")
         self.assertIn("AGENT_SDK_TEST_MODE: ${{ inputs.mode }}\n", job)
         self.assertIn("CI_TEST_PRODUCT: ${{ inputs.product }}\n", job)
@@ -139,7 +139,7 @@ class WorkflowCoverage(unittest.TestCase):
         self.assertRegex(
             job, r"(?s)- name: Preserve simulation coverage and diagnostics\n"
                  r"        if: always\(\) && inputs\.product == 'sdk'\n.*?"
-                 r"          name: simulation-\$\{\{ env\.CI_TEST_ARTIFACT_SCOPE \}\}-ubuntu-24\.04\n"
+                 r"          name: simulation-\$\{\{ env\.CI_TEST_ARTIFACT_SCOPE \}\}-ubuntu-26\.04\n"
                  r"          path: \.artifacts/simulation/gates/",
         )
 

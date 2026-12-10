@@ -352,6 +352,7 @@ type SessionUpdate struct {
 }
 
 // PromptCompletion is an observed response to a prompt with an ObservationID.
+// The matching peer response proves Response.Sent even before the local write returns.
 type PromptCompletion struct {
 	ID       string
 	Response PromptResponse

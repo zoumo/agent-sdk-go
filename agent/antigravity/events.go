@@ -147,7 +147,7 @@ func (s *session) projectPrompt(completion *native.PromptCompletion, raw json.Ra
 	s.mu.Lock()
 	prompt, tracked := s.prompts[completion.ID]
 	if tracked {
-		if completion.Err == nil && !prompt.sent {
+		if completion.Response.Sent && !prompt.sent {
 			s.markPromptSentLocked(completion.ID)
 		}
 		if write := s.interruptWrite; write.started() && completion.ID == write.promptID {

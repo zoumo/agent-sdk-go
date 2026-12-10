@@ -426,12 +426,14 @@ func TestOlderPromptCompletesWhileSteerIsQueued(t *testing.T) {
 
 func TestPromptUsageAcrossWriteConfirmation(t *testing.T) {
 	for _, scenario := range []struct {
-		name                           string
-		early, overlap, stop, withdraw bool
+		name                                   string
+		early, overlap, reject, stop, withdraw bool
 	}{
 		{name: "after write confirmation"},
 		{name: "before write confirmation", early: true},
 		{name: "overlapped before write confirmation", early: true, overlap: true},
+		{name: "steer rejected before write confirmation", early: true, overlap: true, reject: true},
+		{name: "steer rejected after write confirmation", overlap: true, reject: true},
 		{name: "queued interrupt before write confirmation", early: true, stop: true},
 		{name: "sent interrupt after write confirmation", stop: true},
 		{name: "withdrawn interrupt before write confirmation", early: true, withdraw: true},
@@ -510,7 +512,18 @@ func TestPromptUsageAcrossWriteConfirmation(t *testing.T) {
 					"stopReason": "end_turn",
 					"usage":      map[string]any{"totalTokens": 100},
 				}
-				peer.reply(t, request, result)
+				if scenario.reject {
+					peer.send(t, map[string]any{
+						"jsonrpc": "2.0",
+						"id":      request.ID,
+						"error":   map[string]any{"code": -32000, "message": "steer rejected"},
+					})
+					failed := nextEvent(t, ctx, stream, agent.EventSessionError).Payload.(agent.SessionErrorPayload)
+					assert.Equal(t, "steer rejected", failed.Message)
+					assert.Equal(t, "prompt_failed", failed.Reason)
+				} else {
+					peer.reply(t, request, result)
+				}
 				var turn *agent.TurnUsagePayload
 				if !scenario.overlap && (!scenario.stop || scenario.early) {
 					usage := nextEvent(t, ctx, stream, agent.EventSessionUsageUpdate)
@@ -520,17 +533,25 @@ func TestPromptUsageAcrossWriteConfirmation(t *testing.T) {
 					assert.Equal(t, agent.UsageCoverageNative, turn.Coverage)
 				}
 				if scenario.overlap {
-					nextEvent(t, ctx, stream, agent.EventSessionUnsupportedNativeEvent)
+					if !scenario.reject {
+						nextEvent(t, ctx, stream, agent.EventSessionUnsupportedNativeEvent)
+					}
 					peer.reply(t, first, result)
 				}
-				nextEvent(t, ctx, stream, agent.EventSessionStateUpdate)
+				idle := nextEvent(t, ctx, stream, agent.EventSessionStateUpdate).Payload.(agent.StateUpdatePayload)
+				require.NotNil(t, idle.State)
+				assert.Equal(t, agent.StateIdle, *idle.State)
+				assert.Equal(t, "end_turn", idle.StopReason)
+				assert.Nil(t, idle.Error)
 
 				if scenario.early {
+					require.Empty(t, submitted)
 					releaseWrite()
 					accepted = <-submitted
 					require.NoError(t, accepted.err)
 				}
 				assert.Equal(t, agent.InputAppliedBestEffort, accepted.receipt.Result)
+				assert.Equal(t, new(true), accepted.receipt.Acceptance.Sent)
 				if turn != nil {
 					assert.Equal(t, accepted.receipt.Submission, turn.TurnID)
 				}

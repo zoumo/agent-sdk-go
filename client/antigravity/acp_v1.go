@@ -13,6 +13,8 @@ import (
 	acp "github.com/ironpark/acp-go"
 	"github.com/ironpark/acp-go/acp1"
 	schema "github.com/ironpark/acp-go/schema/v1"
+
+	"github.com/zoumo/agent-sdk-go/internal/antigravitycontrol"
 )
 
 type acpV1 struct {
@@ -84,7 +86,7 @@ func (p *acpV1) callWithLoad(ctx context.Context, method string, params any, rec
 
 const sessionCancelMethod = schema.AgentMethodsSessionCancel
 
-func (p *acpV1) cancel(ctx context.Context, id string, write *CancelWrite) (<-chan error, error) {
+func (p *acpV1) cancel(ctx context.Context, id string) (<-chan error, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -92,7 +94,7 @@ func (p *acpV1) cancel(ctx context.Context, id string, write *CancelWrite) (<-ch
 	if err != nil {
 		return nil, err
 	}
-	call.cancelWrite = write
+	call.cancelWrite = antigravitycontrol.CancelWriteFromContext(ctx)
 	completed := make(chan error, 1)
 	go func() {
 		defer close(completed)

@@ -16,6 +16,8 @@ import (
 	"sync"
 
 	acp "github.com/ironpark/acp-go"
+
+	"github.com/zoumo/agent-sdk-go/internal/antigravitycontrol"
 )
 
 // Transport exchanges complete JSON-RPC frames without delimiters. Connect
@@ -205,7 +207,7 @@ type wireCall struct {
 	observationID string
 	promptWrite   *PromptWrite
 	cancelPrompt  context.CancelFunc
-	cancelWrite   *CancelWrite
+	cancelWrite   *antigravitycontrol.CancelWrite
 	load          *loadObservation
 }
 
@@ -564,7 +566,7 @@ func (t *wireTransport) WriteMessage(ctx context.Context, frame jsontext.Value) 
 	}
 	call.claimed = true
 	if call.cancelWrite != nil {
-		call.cancelWrite.started.Store(true)
+		call.cancelWrite.MarkStarted()
 	}
 	if call.load != nil {
 		t.activeLoad = call.load

@@ -12,6 +12,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent/internal/eventstream"
 	"github.com/zoumo/agent-sdk-go/agent/internal/interactionledger"
 	native "github.com/zoumo/agent-sdk-go/client/antigravity"
+	"github.com/zoumo/agent-sdk-go/internal/antigravitycontrol"
 )
 
 type session struct {
@@ -56,7 +57,7 @@ type pendingPrompt struct {
 
 type interruptWrite struct {
 	promptID string
-	write    native.CancelWrite
+	write    antigravitycontrol.CancelWrite
 }
 
 func (w *interruptWrite) started() bool {
@@ -323,7 +324,7 @@ func (s *session) Interrupt(ctx context.Context, _ agent.InterruptOptions) (agen
 		s.mu.Unlock()
 		return agent.InterruptReceipt{Target: target}, err
 	}
-	var cancelWrite *native.CancelWrite
+	var cancelWrite *antigravitycontrol.CancelWrite
 	if pending := s.writing; pending != nil {
 		if target == "" {
 			target = pending.id
@@ -346,7 +347,10 @@ func (s *session) Interrupt(ctx context.Context, _ agent.InterruptOptions) (agen
 	eventErr := s.expireInteractionsLocked("work_interrupted")
 	s.mu.Unlock()
 
-	completed, err := s.client.CancelSessionWithWrite(ctx, s.ID(), cancelWrite)
+	if cancelWrite != nil {
+		ctx = antigravitycontrol.WithCancelWrite(ctx, cancelWrite)
+	}
+	completed, err := s.client.CancelSessionWithCompletion(ctx, s.ID())
 	if completed != nil {
 		go func() {
 			for range completed {

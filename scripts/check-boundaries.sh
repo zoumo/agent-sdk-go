@@ -154,6 +154,8 @@ for adapter in codex claude pi antigravity; do
           github.com/zoumo/agent-sdk-go/internal/claudecontrol|\
           github.com/zoumo/agent-sdk-go/internal/claudestorage)
             test "$adapter" = claude ;;
+          github.com/zoumo/agent-sdk-go/internal/antigravitycontrol)
+            test "$adapter" = antigravity ;;
           *)
             echo "unexpected agent/$adapter dependency: $dependency" >&2
             exit 1

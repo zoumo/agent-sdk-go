@@ -15,7 +15,7 @@ on:
       runner:
         description: Runner label for the platform
         type: string
-        default: ubuntu-24.04
+        default: ubuntu-26.04
 
 permissions:
   contents: read
@@ -37,7 +37,7 @@ env:
 jobs:
   package:
     name: Replay distribution / ${{ inputs.target || 'linux-amd64' }}
-    runs-on: ${{ inputs.runner || 'ubuntu-24.04' }}
+    runs-on: ${{ inputs.runner || 'ubuntu-26.04' }}
     env:
       SDK_TEST_TIMING_DIR: .artifacts/test-timing/replay-package
     steps:
@@ -46,7 +46,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Install pinned mise and tools
-        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: '2026.5.3'
           install_args: go

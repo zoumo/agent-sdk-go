@@ -433,19 +433,24 @@ func (f *Fixture) RecordAgent(ctx context.Context, options RecordAgentOptions, s
 }
 
 // MockAgent replays the current recording through caller-owned streams.
+// On Linux and macOS, the caller must set O_NONBLOCK on any anonymous pipe
+// passed as Streams.In or Streams.Out before calling MockAgent and keep it set
+// until MockAgent returns. MockAgent rejects blocking anonymous pipes before
+// replay and leaves their status flags unchanged.
 func (f *Fixture) MockAgent(ctx context.Context, options MockAgentOptions, streams Streams) (*MockAgentResult, error) {
 	fixtureDir := ""
 	if f != nil {
 		fixtureDir = f.FixtureDir
 	}
 	result, err := application.Mock(ctx, application.MockOptions{
-		FixtureDir:  fixtureDir,
-		Connection:  options.Connection,
-		ExecutionID: options.ExecutionID,
-		Timeout:     options.Timeout,
-		ResultFD:    -1,
-		ProgressFD:  -1,
-		NativeArgs:  slices.Clone(options.NativeArgs),
+		FixtureDir:    fixtureDir,
+		Connection:    options.Connection,
+		ExecutionID:   options.ExecutionID,
+		Timeout:       options.Timeout,
+		ResultFD:      -1,
+		ProgressFD:    -1,
+		NativeArgs:    slices.Clone(options.NativeArgs),
+		BorrowedFiles: true,
 	}, application.Streams{
 		In:  streams.In,
 		Out: streams.Out,

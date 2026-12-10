@@ -128,6 +128,7 @@ func NewRemote(ctx context.Context, options RemoteOptions) (*Client, error) {
 	frames := newWebsocketFrameTransport(conn, limits.MaxFrameBytes)
 	c.transport = frames
 	c.workers.Add(2)
+	//nolint:contextcheck // The connection reader and its cleanup outlive initialization.
 	go func() { defer c.workers.Done(); defer close(c.readDone); c.readLoop() }()
 	go func() { defer c.workers.Done(); c.writeLoop() }()
 	go c.cleanup()

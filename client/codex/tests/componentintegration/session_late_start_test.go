@@ -1,0 +1,405 @@
+package componentintegration
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/zoumo/agent-sdk-go/client/codex"
+	"github.com/zoumo/agent-sdk-go/client/codex/types"
+)
+
+type lateStartFrame struct {
+	ID     codex.ID
+	Method string
+	Params json.RawMessage
+}
+
+type lateStartPeer struct {
+	client *codex.Client
+	frames <-chan lateStartFrame
+	writer io.Writer
+}
+
+func newLateStartPeer(t *testing.T, limits codex.Limits) lateStartPeer {
+	t.Helper()
+	sdkReader, peerWriter := io.Pipe()
+	peerReader, sdkWriter := io.Pipe()
+	frames := make(chan lateStartFrame, 8)
+	peerDone := make(chan error, 1)
+	go func() {
+		defer peerWriter.Close()
+		defer peerReader.Close()
+		scan := bufio.NewScanner(peerReader)
+		for scan.Scan() {
+			var frame lateStartFrame
+			if err := json.Unmarshal(scan.Bytes(), &frame); err != nil {
+				peerDone <- err
+				return
+			}
+			if frame.Method == "initialize" {
+				if _, err := fmt.Fprintf(peerWriter, "{\"id\":%s,\"result\":{\"userAgent\":\"synthetic\",\"codexHome\":\"/synthetic\",\"platformFamily\":\"unix\",\"platformOs\":\"linux\"}}\n", frame.ID); err != nil {
+					peerDone <- err
+					return
+				}
+			} else if frame.Method != "initialized" {
+				frames <- frame
+			}
+		}
+		peerDone <- scan.Err()
+	}()
+	t.Cleanup(func() {
+		_ = sdkWriter.Close()
+		_ = sdkReader.Close()
+		assert.NoError(t, <-peerDone)
+	})
+	client, err := codex.NewStreams(t.Context(), codex.StreamOptions{Limits: limits}, codex.StreamTransport{
+		Reader: sdkReader, Writer: sdkWriter,
+	})
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, client.Close()) })
+	return lateStartPeer{client: client, frames: frames, writer: peerWriter}
+}
+
+func (peer lateStartPeer) next(t *testing.T, method string) lateStartFrame {
+	t.Helper()
+	synctest.Wait()
+	select {
+	case frame := <-peer.frames:
+		require.Equal(t, method, frame.Method)
+		return frame
+	default:
+		require.FailNow(t, "no frame from client", "expected %s", method)
+		return lateStartFrame{}
+	}
+}
+
+func (peer lateStartPeer) send(t *testing.T, line string) {
+	t.Helper()
+	_, err := fmt.Fprintln(peer.writer, line)
+	require.NoError(t, err)
+	synctest.Wait()
+}
+
+func (peer lateStartPeer) result(t *testing.T, id codex.ID, result string) {
+	t.Helper()
+	peer.send(t, fmt.Sprintf(`{"id":%s,"result":%s}`, id, result))
+}
+
+func syntheticThreadStartResult(id string) string {
+	return fmt.Sprintf(`{"thread":{"id":%q,"sessionId":"synthetic-session","cliVersion":"0.160.1","createdAt":1,"updatedAt":1,"cwd":"/synthetic","ephemeral":true,"modelProvider":"mock","preview":"","projectId":null,"source":"appServer","status":{"type":"idle"},"turns":[]},"approvalPolicy":"never","approvalsReviewer":"user","cwd":"/synthetic","model":"fake","modelProvider":"mock","sandbox":{"type":"readOnly"}}`, id)
+}
+
+type lateStartOpen struct {
+	session *codex.Session
+	err     error
+}
+
+func (peer lateStartPeer) open(ctx context.Context) <-chan lateStartOpen {
+	result := make(chan lateStartOpen, 1)
+	go func() {
+		session, err := codex.Open(ctx, codex.SessionOptions{Client: peer.client})
+		result <- lateStartOpen{session: session, err: err}
+	}()
+	return result
+}
+
+func (peer lateStartPeer) cancelOpen(t *testing.T) lateStartFrame {
+	t.Helper()
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	opening := peer.open(ctx)
+	start := peer.next(t, "thread/start")
+	cancel()
+	synctest.Wait()
+	select {
+	case got := <-opening:
+		require.Nil(t, got.session)
+		callError(t, got.err, codex.OutcomeUnknown, context.Canceled)
+		var call *codex.CallError
+		require.ErrorAs(t, got.err, &call)
+		require.Equal(t, start.ID, call.ID)
+	default:
+		require.FailNow(t, "canceled Open did not return before peer replied")
+	}
+	return start
+}
+
+func (peer lateStartPeer) startSession(t *testing.T, id string) *codex.Session {
+	t.Helper()
+	opening := peer.open(t.Context())
+	start := peer.next(t, "thread/start")
+	peer.result(t, start.ID, syntheticThreadStartResult(id))
+	got := <-opening
+	require.NoError(t, got.err)
+	t.Cleanup(func() {
+		assert.NoError(t, peer.client.Close())
+		assert.NoError(t, got.session.Abort())
+	})
+	require.Equal(t, id, got.session.ThreadID())
+	return got.session
+}
+
+func (peer lateStartPeer) list(t *testing.T) {
+	t.Helper()
+	done := make(chan error, 1)
+	go func() {
+		_, err := peer.client.ListThreads(t.Context(), types.ThreadListParams{})
+		done <- err
+	}()
+	frame := peer.next(t, "thread/list")
+	peer.result(t, frame.ID, `{"data":[],"nextCursor":null,"backwardsCursor":null}`)
+	require.NoError(t, <-done)
+}
+
+func TestSharedOpenCleansUpLateStartWithoutBlockingOtherCalls(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		peer := newLateStartPeer(t, codex.Limits{PendingCalls: 2, ShutdownTimeout: time.Second})
+		active := peer.startSession(t, "active")
+
+		ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
+		defer cancel()
+		opening := peer.open(ctx)
+		start := peer.next(t, "thread/start")
+		time.Sleep(50 * time.Millisecond)
+		synctest.Wait()
+		select {
+		case got := <-opening:
+			require.Nil(t, got.session)
+			var call *codex.CallError
+			require.ErrorAs(t, got.err, &call)
+			assert.Equal(t, start.ID, call.ID)
+			assert.Equal(t, "thread/start", call.Method)
+			assert.Equal(t, codex.OutcomeUnknown, call.Dispatch)
+			assert.ErrorIs(t, got.err, context.DeadlineExceeded)
+		default:
+			require.FailNow(t, "Open must return on its deadline before any late reply")
+		}
+
+		peer.send(t, `{"method":"thread/started","params":{"thread":{"id":"late"}}}`)
+		require.Empty(t, peer.frames, "a notification is not a correlated start response")
+		peer.result(t, start.ID, syntheticThreadStartResult("late"))
+		cleanup := peer.next(t, "thread/unsubscribe")
+		require.JSONEq(t, `{"threadId":"late"}`, string(cleanup.Params))
+		require.NotEqual(t, start.ID, cleanup.ID)
+		_, err := peer.client.UnsubscribeThread(t.Context(), types.ThreadUnsubscribeParams{ThreadID: "late"})
+		callError(t, err, codex.NotSent, codex.ErrOwnershipConflict)
+		peer.list(t)
+		peer.send(t, `{"method":"future/update","params":{"threadId":"active"}}`)
+		event, err := active.Receive(t.Context())
+		require.NoError(t, err)
+		require.Equal(t, "active", event.Source.ThreadID)
+		peer.result(t, cleanup.ID, `{"status":"unsubscribed"}`)
+		peer.result(t, start.ID, syntheticThreadStartResult("late"))
+		require.Empty(t, peer.frames, "the canceled start permits at most one cleanup call")
+		peer.startSession(t, "late")
+		require.NoError(t, peer.client.Err())
+		require.NoError(t, active.Err())
+	})
+}
+
+func TestSharedOpenDoesNotCleanUpLateStartWithoutReleaseAuthority(t *testing.T) {
+	for _, scenario := range []string{"RPC error", "invalid result", "active session", "active observer", "native operation"} {
+		t.Run(scenario, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				peer := newLateStartPeer(t, codex.Limits{})
+				start := peer.cancelOpen(t)
+				switch scenario {
+				case "RPC error":
+					peer.send(t, fmt.Sprintf(`{"id":%s,"error":{"code":-32603,"message":"start did not complete"}}`, start.ID))
+				case "invalid result":
+					peer.result(t, start.ID, `{}`)
+				case "active session":
+					active := peer.startSession(t, "in-use")
+					peer.result(t, start.ID, syntheticThreadStartResult(active.ThreadID()))
+				case "active observer":
+					active := peer.startSession(t, "main")
+					peer.send(t, `{"method":"thread/started","params":{"thread":{"id":"child","parentThreadId":"main"}}}`)
+					received, err := active.Receive(t.Context())
+					require.NoError(t, err)
+					require.NotNil(t, received.Observation)
+					require.Equal(t, "child", received.Observation.ThreadID)
+					require.Equal(t, "member-confirmed", received.Observation.Reason)
+					peer.result(t, start.ID, syntheticThreadStartResult("child"))
+				case "native operation":
+					done := make(chan error, 1)
+					go func() {
+						_, err := peer.client.UnsubscribeThread(t.Context(), types.ThreadUnsubscribeParams{ThreadID: "in-use"})
+						done <- err
+					}()
+					operation := peer.next(t, "thread/unsubscribe")
+					peer.result(t, start.ID, syntheticThreadStartResult("in-use"))
+					peer.result(t, operation.ID, `{"status":"unsubscribed"}`)
+					require.NoError(t, <-done)
+				}
+				require.Empty(t, peer.frames)
+				peer.list(t)
+				switch scenario {
+				case "RPC error", "invalid result":
+					peer.result(t, start.ID, syntheticThreadStartResult("late"))
+					require.Empty(t, peer.frames, "the first response settles the correlation")
+				}
+			})
+		})
+	}
+}
+
+func TestSharedOpenRetainsLateStartBeyondShutdownTimeout(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		peer := newLateStartPeer(t, codex.Limits{Subscriptions: 1, PendingCalls: 1, ShutdownTimeout: time.Second})
+		start := peer.cancelOpen(t)
+		peer.list(t)
+		time.Sleep(5 * time.Second)
+		peer.result(t, start.ID, syntheticThreadStartResult("late"))
+		cleanup := peer.next(t, "thread/unsubscribe")
+		require.JSONEq(t, `{"threadId":"late"}`, string(cleanup.Params))
+		peer.result(t, cleanup.ID, `{"status":"unsubscribed"}`)
+		peer.startSession(t, "late")
+	})
+}
+
+func TestSharedOpenEvictsOldestUnansweredStartAtCapacity(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		peer := newLateStartPeer(t, codex.Limits{Subscriptions: 2, PendingCalls: 1})
+		oldest := peer.cancelOpen(t)
+		second := peer.cancelOpen(t)
+		latest := peer.cancelOpen(t)
+		peer.result(t, oldest.ID, syntheticThreadStartResult("evicted"))
+		require.Empty(t, peer.frames)
+		for _, start := range []lateStartFrame{second, latest} {
+			peer.result(t, start.ID, syntheticThreadStartResult("retained"))
+			cleanup := peer.next(t, "thread/unsubscribe")
+			require.JSONEq(t, `{"threadId":"retained"}`, string(cleanup.Params))
+			peer.result(t, cleanup.ID, `{"status":"unsubscribed"}`)
+		}
+		peer.list(t)
+	})
+}
+
+func TestSharedOpenLateStartWaitsForPendingCallCapacity(t *testing.T) {
+	for _, scenario := range []string{"capacity becomes free", "cleanup expires before dispatch", "client closes while waiting"} {
+		t.Run(scenario, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				peer := newLateStartPeer(t, codex.Limits{Subscriptions: 1, PendingCalls: 1, ShutdownTimeout: time.Second})
+				start := peer.cancelOpen(t)
+				done := make(chan error, 1)
+				go func() {
+					_, err := peer.client.ListThreads(t.Context(), types.ThreadListParams{})
+					done <- err
+				}()
+				inFlight := peer.next(t, "thread/list")
+				peer.result(t, start.ID, syntheticThreadStartResult("late"))
+				require.Empty(t, peer.frames, "cleanup must respect the active RPC's pending slot")
+				_, err := peer.client.UnsubscribeThread(t.Context(), types.ThreadUnsubscribeParams{ThreadID: "late"})
+				callError(t, err, codex.NotSent, codex.ErrOwnershipConflict)
+				if scenario == "client closes while waiting" {
+					before := time.Now()
+					require.NoError(t, peer.client.Close())
+					require.Equal(t, before, time.Now())
+					require.ErrorIs(t, <-done, codex.ErrClosed)
+					require.Empty(t, peer.frames)
+					return
+				}
+				if scenario == "cleanup expires before dispatch" {
+					time.Sleep(time.Second)
+					synctest.Wait()
+				}
+				peer.result(t, inFlight.ID, `{"data":[],"nextCursor":null,"backwardsCursor":null}`)
+				require.NoError(t, <-done)
+				if scenario == "capacity becomes free" {
+					cleanup := peer.next(t, "thread/unsubscribe")
+					require.JSONEq(t, `{"threadId":"late"}`, string(cleanup.Params))
+					peer.result(t, cleanup.ID, `{"status":"unsubscribed"}`)
+				}
+				require.Empty(t, peer.frames)
+				peer.startSession(t, "late")
+			})
+		})
+	}
+}
+
+func TestSharedOpenLateStartReleaseFailureKeepsIdentityFenced(t *testing.T) {
+	for _, scenario := range []string{"release deadline", "unknown status", "RPC error"} {
+		t.Run(scenario, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				peer := newLateStartPeer(t, codex.Limits{Subscriptions: 1, PendingCalls: 1, ShutdownTimeout: time.Second})
+				start := peer.cancelOpen(t)
+				peer.result(t, start.ID, syntheticThreadStartResult("late"))
+				release := peer.next(t, "thread/unsubscribe")
+				require.JSONEq(t, `{"threadId":"late"}`, string(release.Params))
+				switch scenario {
+				case "release deadline":
+					time.Sleep(time.Second - time.Nanosecond)
+					synctest.Wait()
+					_, err := peer.client.ListThreads(t.Context(), types.ThreadListParams{})
+					callError(t, err, codex.NotSent, codex.ErrLimit)
+					time.Sleep(time.Nanosecond)
+					synctest.Wait()
+				case "unknown status":
+					peer.result(t, release.ID, `{"status":"pending"}`)
+				case "RPC error":
+					peer.send(t, fmt.Sprintf(`{"id":%s,"error":{"code":-32603,"message":"release failed"}}`, release.ID))
+				}
+				_, err := peer.client.UnsubscribeThread(t.Context(), types.ThreadUnsubscribeParams{ThreadID: "late"})
+				callError(t, err, codex.NotSent, codex.ErrOwnershipConflict)
+				_, err = codex.Open(t.Context(), codex.SessionOptions{Client: peer.client})
+				require.ErrorIs(t, err, codex.ErrLimit, "retained fences count against the late-start budget")
+				require.Empty(t, peer.frames, "uncertain release does not retry")
+				peer.list(t)
+			})
+		})
+	}
+}
+
+func TestSharedOpenNotSentDoesNotReserveLateCleanup(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		peer := newLateStartPeer(t, codex.Limits{Subscriptions: 1, PendingCalls: 1})
+		ctx, cancel := context.WithCancel(t.Context())
+		cancel()
+		session, err := codex.Open(ctx, codex.SessionOptions{Client: peer.client})
+		require.Nil(t, session)
+		require.ErrorIs(t, err, context.Canceled)
+		require.Empty(t, peer.frames)
+		done := make(chan error, 1)
+		go func() {
+			_, err := peer.client.ListThreads(t.Context(), types.ThreadListParams{})
+			done <- err
+		}()
+		inFlight := peer.next(t, "thread/list")
+		session, err = codex.Open(t.Context(), codex.SessionOptions{Client: peer.client})
+		require.Nil(t, session)
+		callError(t, err, codex.NotSent, codex.ErrLimit)
+		require.Empty(t, peer.frames)
+		peer.result(t, inFlight.ID, `{"data":[],"nextCursor":null,"backwardsCursor":null}`)
+		require.NoError(t, <-done)
+		peer.startSession(t, "after-not-sent")
+	})
+}
+
+func TestSharedOpenLateStartCleanupStopsWithClientClose(t *testing.T) {
+	for _, replied := range []bool{false, true} {
+		t.Run(fmt.Sprintf("start replied %t", replied), func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				peer := newLateStartPeer(t, codex.Limits{ShutdownTimeout: time.Second})
+				start := peer.cancelOpen(t)
+				if replied {
+					peer.result(t, start.ID, syntheticThreadStartResult("late"))
+					peer.next(t, "thread/unsubscribe")
+				}
+				before := time.Now()
+				require.NoError(t, peer.client.Close())
+				require.NoError(t, peer.client.Close())
+				require.Equal(t, before, time.Now(), "Close need not wait for correlation or release deadlines")
+				require.Empty(t, peer.frames)
+			})
+		})
+	}
+}

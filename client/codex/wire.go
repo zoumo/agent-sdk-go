@@ -150,7 +150,9 @@ func (c *Client) routeFrame(raw []byte) error {
 	defer c.mu.Unlock()
 	p, ok := c.pending[id]
 	if !ok {
-		c.diag.UnmatchedResponses = saturatingAdd(c.diag.UnmatchedResponses, 1)
+		if !c.ownership.settleLateStartLocked(id, result) {
+			c.diag.UnmatchedResponses = saturatingAdd(c.diag.UnmatchedResponses, 1)
+		}
 		return nil
 	}
 	// Responses to queued-but-unwritten IDs cannot settle a future request.

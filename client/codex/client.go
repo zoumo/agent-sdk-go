@@ -52,6 +52,7 @@ type Client struct {
 	transport          connectionTransport
 	queue              chan outbound
 	pending            map[ID]*pendingCall
+	callCapacity       chan struct{}
 	reverse            map[ID]*requestState
 	requestHistory     map[requestKey]*requestState
 	ownership          sessionOwnership
@@ -100,6 +101,7 @@ func NewStdio(ctx context.Context, options StdioOptions) (*Client, error) {
 	c := newClient(limits)
 	c.transport = transport
 	c.workers.Add(3)
+	//nolint:contextcheck // The connection reader and its cleanup outlive initialization.
 	go func() { defer c.workers.Done(); defer close(c.readDone); c.readLoop() }()
 	go func() { defer c.workers.Done(); c.writeLoop() }()
 	go func() { defer c.workers.Done(); c.drainStderr() }()
@@ -212,11 +214,7 @@ func (c *Client) Call(ctx context.Context, method string, params, result any) er
 }
 
 func (c *Client) call(ctx context.Context, method string, params, result any, initializing bool) error {
-	return c.callAccept(ctx, method, params, result, initializing, nil)
-}
-
-func (c *Client) callAccept(ctx context.Context, method string, params, result any, initializing bool, accept func(json.RawMessage) error) error {
-	return c.callOwned(ctx, method, params, result, initializing, accept, nil)
+	return c.callOwned(ctx, method, params, result, initializing, nil, nil)
 }
 
 func (c *Client) callOwned(ctx context.Context, method string, params, result any, initializing bool, accept func(json.RawMessage) error, owner *Session) error {
@@ -224,6 +222,21 @@ func (c *Client) callOwned(ctx context.Context, method string, params, result an
 }
 
 func (c *Client) callOwnedWithTrace(ctx context.Context, method string, params, result any, initializing bool, accept func(json.RawMessage) error, owner *Session, trace *types.W3cTraceContext) error {
+	return c.callWithOptions(ctx, method, params, result, callOptions{
+		initializing: initializing, accept: accept, owner: owner, trace: trace,
+	})
+}
+
+type callOptions struct {
+	initializing bool
+	accept       func(json.RawMessage) error
+	owner        *Session
+	trace        *types.W3cTraceContext
+	sharedStart  *sharedStartReservation
+	lateRelease  bool
+}
+
+func (c *Client) callWithOptions(ctx context.Context, method string, params, result any, options callOptions) error {
 	fail := func(id ID, dispatch DispatchState, err error) error {
 		return &CallError{Method: method, ID: id, Dispatch: dispatch, Cause: err}
 	}
@@ -235,7 +248,7 @@ func (c *Client) callOwnedWithTrace(ctx context.Context, method string, params, 
 	if err := ctx.Err(); err != nil {
 		return fail(ID{}, NotSent, err)
 	}
-	if method == "" || (!initializing && (method == "initialize" || method == "initialized")) {
+	if method == "" || (!options.initializing && (method == "initialize" || method == "initialized")) {
 		return fail(ID{}, NotSent, fmt.Errorf("%w: reserved or empty method", ErrProtocol))
 	}
 	var raw json.RawMessage
@@ -247,20 +260,38 @@ func (c *Client) callOwnedWithTrace(ctx context.Context, method string, params, 
 		}
 	}
 	c.mu.Lock()
+	for options.lateRelease && !c.closing && !c.terminalClosed && !c.streamsInputHalfClosed() &&
+		c.nextID < math.MaxInt64 && (len(c.pending) >= c.limits.PendingCalls || len(c.queue) == cap(c.queue)) {
+		if c.callCapacity == nil {
+			c.callCapacity = make(chan struct{})
+		}
+		capacity := c.callCapacity
+		c.mu.Unlock()
+		select {
+		case <-ctx.Done():
+			return fail(ID{}, NotSent, ctx.Err())
+		case <-capacity:
+		}
+		c.mu.Lock()
+	}
 	if c.cause != nil {
 		err := c.cause
 		c.mu.Unlock()
 		return fail(ID{}, NotSent, err)
 	}
+	if options.lateRelease && (c.closing || c.terminalClosed) {
+		c.mu.Unlock()
+		return fail(ID{}, NotSent, ErrClosed)
+	}
 	if c.streamsInputHalfClosed() {
 		c.mu.Unlock()
 		return fail(ID{}, NotSent, ErrInputClosed)
 	}
-	if owner != nil && owner.closed {
+	if options.owner != nil && options.owner.closed {
 		c.mu.Unlock()
 		return fail(ID{}, NotSent, ErrClosed)
 	}
-	if !initializing && !c.ready {
+	if !options.initializing && !c.ready {
 		c.mu.Unlock()
 		return fail(ID{}, NotSent, fmt.Errorf("%w: not initialized", ErrProtocol))
 	}
@@ -275,7 +306,7 @@ func (c *Client) callOwnedWithTrace(ctx context.Context, method string, params, 
 		Method string                 `json:"method"`
 		Params json.RawMessage        `json:"params,omitempty"`
 		Trace  *types.W3cTraceContext `json:"trace,omitempty"`
-	}{id, method, raw, trace})
+	}{id, method, raw, options.trace})
 	if err != nil {
 		c.mu.Unlock()
 		return fail(id, NotSent, err)
@@ -288,7 +319,11 @@ func (c *Client) callOwnedWithTrace(ctx context.Context, method string, params, 
 		c.mu.Unlock()
 		return fail(id, NotSent, err)
 	}
-	p := &pendingCall{id: id, method: method, ctx: ctx, done: make(chan struct{}), accept: accept, owner: owner}
+	if options.sharedStart != nil && (len(c.queue) == cap(c.queue) || !c.ownership.reserveSharedStartLocked(options.sharedStart)) {
+		c.mu.Unlock()
+		return fail(id, NotSent, ErrLimit)
+	}
+	p := &pendingCall{id: id, method: method, ctx: ctx, done: make(chan struct{}), accept: options.accept, owner: options.owner}
 	c.pending[id] = p
 	select {
 	case c.queue <- outbound{frame: frame, call: p, ctx: ctx}:
@@ -304,19 +339,19 @@ func (c *Client) callOwnedWithTrace(ctx context.Context, method string, params, 
 		c.mu.Lock()
 		writing := false
 		if !p.finished {
-			writing = p.writing
-			delete(c.pending, id)
+			writing = p.writing && !options.lateRelease
 			dispatch := NotSent
 			if p.started {
 				dispatch = OutcomeUnknown
+				if options.sharedStart != nil && !p.writing && !c.closing && !c.terminalClosed {
+					c.ownership.rememberLateStartLocked(id, options.sharedStart)
+				}
 			}
-			p.err = fail(id, dispatch, ctx.Err())
-			p.finished = true
-			close(p.done)
+			c.finishLocked(p, nil, fail(id, dispatch, ctx.Err()))
 		}
 		c.mu.Unlock()
-		// A canceled blocked write cannot retain an unbounded writer or later send
-		// bytes after a caller was told it was not sent. Other active calls fail too.
+		// Caller cancellation breaks a blocked write unless it is internal
+		// cleanup. Cleanup leaves the writer's own deadline in force.
 		if writing {
 			c.fail(ctx.Err())
 		}
@@ -367,6 +402,7 @@ func (c *Client) writeLoop() {
 			return
 		case m := <-c.queue:
 			c.mu.Lock()
+			c.signalCallCapacityLocked()
 			if c.cause != nil {
 				c.mu.Unlock()
 				return
@@ -455,10 +491,18 @@ func (c *Client) finishLocked(p *pendingCall, result json.RawMessage, err error)
 		return
 	}
 	delete(c.pending, p.id)
+	c.signalCallCapacityLocked()
 	p.result = result
 	p.err = err
 	p.finished = true
 	close(p.done)
+}
+
+func (c *Client) signalCallCapacityLocked() {
+	if c.callCapacity != nil {
+		close(c.callCapacity)
+		c.callCapacity = nil
+	}
 }
 
 func (c *Client) fail(cause error) {
@@ -481,6 +525,8 @@ func (c *Client) terminate(cause error, abort bool) {
 	}
 	c.cause = cause
 	c.terminalClosed = true
+	c.signalCallCapacityLocked()
+	c.ownership.clearLateStartsLocked()
 	for _, p := range c.pending {
 		state := NotSent
 		if p.started {
@@ -592,6 +638,8 @@ func (c *Client) completeStream() {
 	}
 	c.terminalClosed = true
 	c.cause = nil
+	c.signalCallCapacityLocked()
+	c.ownership.clearLateStartsLocked()
 	for session := range c.ownership.sessionsLocked() {
 		session.finishLocked(nil)
 	}

@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      pressure_codex_output:
+        description: Optional candidate output/s per Codex Session at one input/s
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -26,6 +31,15 @@ env:
   MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
 
 jobs:
+  pressure:
+    uses: ./.github/workflows/sdk-pressure.yml
+
+  pressure-candidate:
+    if: github.event_name == 'workflow_dispatch' && inputs.pressure_codex_output != ''
+    uses: ./.github/workflows/sdk-pressure.yml
+    with:
+      candidate_output: ${{ inputs.pressure_codex_output }}
+
   source:
     name: ubuntu-26.04 / source quality and build
     runs-on: ubuntu-26.04
@@ -101,19 +115,21 @@ jobs:
   checks:
     name: ubuntu-24.04 / checks
     if: always()
-    needs: [source, sdk-normal, replay-normal]
+    needs: [source, sdk-normal, replay-normal, pressure]
     runs-on: ubuntu-26.04
     timeout-minutes: 2
     steps:
-      - name: Require successful source and normal test jobs
+      - name: Require successful source, normal test and pressure jobs
         env:
           SOURCE_RESULT: ${{ needs.source.result }}
           SDK_RESULT: ${{ needs.sdk-normal.result }}
           REPLAY_RESULT: ${{ needs.replay-normal.result }}
+          PRESSURE_RESULT: ${{ needs.pressure.result }}
         run: |
-          printf 'Source quality and build: %s\nSDK normal: %s\nReplay normal: %s\n' \
-            "$SOURCE_RESULT" "$SDK_RESULT" "$REPLAY_RESULT"
-          [[ "$SOURCE_RESULT" == success && "$SDK_RESULT" == success && "$REPLAY_RESULT" == success ]]
+          printf 'Source quality and build: %s\nSDK normal: %s\nReplay normal: %s\nSDK pressure: %s\n' \
+            "$SOURCE_RESULT" "$SDK_RESULT" "$REPLAY_RESULT" "$PRESSURE_RESULT"
+          [[ "$SOURCE_RESULT" == success && "$SDK_RESULT" == success &&
+             "$REPLAY_RESULT" == success && "$PRESSURE_RESULT" == success ]]
 
   race:
     name: ubuntu-24.04 / race

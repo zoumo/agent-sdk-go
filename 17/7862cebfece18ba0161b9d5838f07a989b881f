@@ -1,0 +1,22 @@
+agent/claude/interrupt_usage_integration_test.go
+  h_23989114018fcb 1-191
+agent/claude/result_usage.go
+  h_23989114018fcb 47-55
+agent/claude/session.go
+  h_23989114018fcb 17,321-326
+client/claude/client.go
+  h_23989114018fcb 26,524-526
+internal/claudecontrol/interrupt.go
+  h_23989114018fcb 1-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "177862cebfece18ba0161b9d5838f07a989b881f",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

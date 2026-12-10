@@ -14,6 +14,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent/internal/telemetry"
 	"github.com/zoumo/agent-sdk-go/client/claude"
 	claudetypes "github.com/zoumo/agent-sdk-go/client/claude/types"
+	"github.com/zoumo/agent-sdk-go/internal/claudecontrol"
 	"github.com/zoumo/agent-sdk-go/internal/queue"
 )
 
@@ -313,13 +314,15 @@ func (s *session) Interrupt(
 		)
 	}
 	target := s.activeSubmit
-	if target != "" {
-		s.foreground.interrupted = true
-		s.discardContextSampleLocked()
-	}
 	s.mu.Unlock()
 	if target == "" {
 		return agent.InterruptReceipt{Result: agent.InterruptNoActiveWork}, nil
+	}
+	if ctx != nil {
+		ctx = claudecontrol.WithInterruptWriteAdmission(ctx, func() error {
+			s.markInterruptWrite(target)
+			return nil
+		})
 	}
 	if err := s.native.Interrupt(ctx, claude.InterruptOptions{}); err != nil {
 		return agent.InterruptReceipt{}, nativeOperationError("interrupt", err)

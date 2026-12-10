@@ -23,6 +23,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/zoumo/agent-sdk-go/client/claude/types"
+	"github.com/zoumo/agent-sdk-go/internal/claudecontrol"
 	"github.com/zoumo/agent-sdk-go/internal/queue"
 	"github.com/zoumo/agent-sdk-go/mcp"
 	"github.com/zoumo/agent-sdk-go/processenv"
@@ -520,7 +521,9 @@ func (c *interaction) SessionID() (string, bool) {
 // later results remain available through Receive. If cancellation or disconnect
 // occurs after writing, the outcome may be unknown. Nothing is resent or restored.
 func (c *interaction) Interrupt(ctx context.Context) error {
-	_, err := c.control(ctx, "interrupt", map[string]any{"subtype": "interrupt"})
+	const subtype = "interrupt"
+	_, err := c.controlWithAdmission(ctx, subtype, map[string]string{"subtype": subtype}, false, nil,
+		claudecontrol.InterruptWriteAdmission(ctx))
 	return err
 }
 

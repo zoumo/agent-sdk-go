@@ -12,8 +12,12 @@ import (
 )
 
 type foregroundUsage struct {
-	pending     []string
-	ambiguous   bool
+	pending   []foregroundSubmission
+	ambiguous bool
+}
+
+type foregroundSubmission struct {
+	id          string
 	interrupted bool
 }
 
@@ -27,13 +31,19 @@ func (f *foregroundUsage) add(id string) {
 		f.ambiguous = true
 		return
 	}
-	f.pending = append(f.pending, id)
+	f.pending = append(f.pending, foregroundSubmission{id: id})
+}
+
+func (f *foregroundUsage) indexOf(id string) int {
+	return slices.IndexFunc(f.pending, func(submission foregroundSubmission) bool {
+		return submission.id == id
+	})
 }
 
 func (s *session) rejectForegroundWrite(id string, uncertain bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	index := slices.Index(s.foreground.pending, id)
+	index := s.foreground.indexOf(id)
 	if index < 0 {
 		return
 	}
@@ -47,8 +57,11 @@ func (s *session) rejectForegroundWrite(id string, uncertain bool) {
 func (s *session) markInterruptWrite(target string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if !s.closed && s.activeSubmit == target && slices.Contains(s.foreground.pending, target) {
-		s.foreground.interrupted = true
+	if s.closed || s.activeSubmit != target {
+		return
+	}
+	if index := s.foreground.indexOf(target); index >= 0 {
+		s.foreground.pending[index].interrupted = true
 		s.discardContextSampleLocked()
 	}
 }
@@ -140,19 +153,25 @@ func (s *session) settleForegroundUsage(userMessageID *string, rawIDs json.RawMe
 			}
 			return ""
 		}
-		ids = turn.pending[:1]
+		ids = []string{turn.pending[0].id}
 	}
-	if len(ids) > len(turn.pending) || !slices.Equal(turn.pending[:len(ids)], ids) {
+	if len(ids) > len(turn.pending) {
 		return ""
+	}
+	var interrupted bool
+	for index, id := range ids {
+		submission := turn.pending[index]
+		if submission.id != id {
+			return ""
+		}
+		interrupted = interrupted || submission.interrupted
 	}
 	s.requestContextSampleLocked()
-	id := ids[0]
 	turn.pending = slices.Delete(turn.pending, 0, len(ids))
-	if turn.interrupted {
-		turn.interrupted = len(turn.pending) != 0
+	if interrupted {
 		return ""
 	}
-	return id
+	return ids[0]
 }
 
 func (s *session) cumulativeUsage(fields map[string]json.RawMessage) *agent.TotalsPayload {

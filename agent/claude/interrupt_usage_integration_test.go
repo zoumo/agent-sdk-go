@@ -2,6 +2,7 @@ package agentclaude_test
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -51,17 +52,17 @@ func TestClaudeUnsentInterruptPreservesTurnUsageAndSampling(t *testing.T) {
 				}
 
 				peer.reply(sample.RequestID, `{"totalTokens":8}`)
-				assert.Equal(t, new(int64(8)), nextClaudeUsage(t, ctx, stream).Context.UsedTokens)
+				assertInterruptContextUsage(t, nextClaudeUsage(t, ctx, stream), 8)
 				sendInterruptUsageResult(peer, session.ID(), input.Submission)
 				assertInterruptUsage(t, nextClaudeUsage(t, ctx, stream), input.Submission)
 				peer.reply(expectContextSummary(t, peer).RequestID, `{"totalTokens":14}`)
-				assert.Equal(t, new(int64(14)), nextClaudeUsage(t, ctx, stream).Context.UsedTokens)
+				assertInterruptContextUsage(t, nextClaudeUsage(t, ctx, stream), 14)
 			})
 		})
 	}
 }
 
-func TestClaudeInterruptWriteSuppressesOriginalTurnBeforeControlResponse(t *testing.T) {
+func TestClaudeInterruptWriteAdmissionSuppressesOriginalTurnBeforeControlResponse(t *testing.T) {
 	for _, response := range []string{"acknowledged", "rejected", "unknown"} {
 		t.Run(response, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
@@ -105,7 +106,7 @@ func TestClaudeInterruptWriteSuppressesOriginalTurnBeforeControlResponse(t *test
 					assert.Empty(t, outcome.receipt)
 				}
 				peer.reply(expectContextSummary(t, peer).RequestID, `{"totalTokens":14}`)
-				assert.Equal(t, new(int64(14)), nextClaudeUsage(t, ctx, stream).Context.UsedTokens)
+				assertInterruptContextUsage(t, nextClaudeUsage(t, ctx, stream), 14)
 			})
 		})
 	}
@@ -130,7 +131,7 @@ func TestClaudeLateInterruptWriteDoesNotInvalidateSettledTurnOrNextTurn(t *testi
 		request := peer.expectControl("interrupt")
 		peer.reply(sample.RequestID, `{"totalTokens":8}`)
 		peer.reply(expectContextSummary(t, peer).RequestID, `{"totalTokens":14}`)
-		assert.Equal(t, new(int64(14)), nextClaudeUsage(t, ctx, stream).Context.UsedTokens)
+		assertInterruptContextUsage(t, nextClaudeUsage(t, ctx, stream), 14)
 		peer.send(`{"type":"system","subtype":"session_state_changed","session_id":%q,"state":"idle"}`, session.ID())
 		require.Equal(t, agent.StateIdle, nextStateValue(t, ctx, stream))
 
@@ -143,6 +144,81 @@ func TestClaudeLateInterruptWriteDoesNotInvalidateSettledTurnOrNextTurn(t *testi
 		assertInterruptUsage(t, nextClaudeUsage(t, ctx, stream), later.Submission)
 		peer.reply(expectContextSummary(t, peer).RequestID, `{}`)
 	})
+}
+
+func TestClaudeInterruptWriteAdmissionPreservesIndependentlySettledSteerUsage(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+		defer cancel()
+		peer, session, stream := openContextPeer(t, ctx)
+		sample := expectContextSummary(t, peer)
+		first := submitContextInput(t, ctx, peer, session)
+		steer := submitContextInput(t, ctx, peer, session)
+
+		interrupted := interruptClaudeAsync(ctx, session)
+		request := peer.expectControl("interrupt")
+		sendInterruptUsageResult(peer, session.ID(), first.Submission)
+		assertInterruptUsage(t, nextClaudeUsage(t, ctx, stream), "")
+		sendInterruptUsageResult(peer, session.ID(), steer.Submission)
+		assertInterruptUsage(t, nextClaudeUsage(t, ctx, stream), steer.Submission)
+		peer.reply(request.RequestID, `{}`)
+		outcome := <-interrupted
+		require.NoError(t, outcome.err)
+		assert.Equal(t, agent.InterruptReceipt{Target: first.Submission, Result: agent.InterruptAcknowledged}, outcome.receipt)
+		peer.reply(sample.RequestID, `{}`)
+		peer.reply(expectContextSummary(t, peer).RequestID, `{}`)
+	})
+}
+
+func TestClaudeInterruptWriteAdmissionScopesMatchedBatch(t *testing.T) {
+	for _, batch := range []bool{false, true} {
+		name := "independent results after mismatch"
+		if batch {
+			name = "matched batch contains interrupted submission"
+		}
+		t.Run(name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+				defer cancel()
+				peer, session, stream := openContextPeer(t, ctx)
+				sample := expectContextSummary(t, peer)
+				first := submitContextInput(t, ctx, peer, session)
+				peer.send(`{"type":"system","subtype":"session_state_changed","session_id":%q,"state":"idle"}`, session.ID())
+				require.Equal(t, agent.StateIdle, nextStateValue(t, ctx, stream))
+				second := submitContextInput(t, ctx, peer, session)
+
+				var interrupts [2]struct {
+					requestID string
+					result    <-chan claudeInterruptOutcome
+				}
+				for index := range interrupts {
+					interrupts[index].result = interruptClaudeAsync(ctx, session)
+					interrupts[index].requestID = peer.expectControl("interrupt").RequestID
+				}
+				const pairResult = `{"type":"result","subtype":"success","session_id":%q,"uuid":%q,"user_message_uuids":[%q,%q],
+					"usage":{"input_tokens":10,"output_tokens":4,"cache_read_input_tokens":0,"cache_creation_input_tokens":0},
+					"modelUsage":{"main":{"inputTokens":10,"outputTokens":4,"cacheReadInputTokens":0,"cacheCreationInputTokens":0}}}`
+				sendContextFrame(peer, pairResult, session.ID(), "unmatched-result", first.Submission, "unmatched-submission")
+				assertInterruptUsage(t, nextClaudeUsage(t, ctx, stream), "")
+				if batch {
+					sendContextFrame(peer, pairResult, session.ID(), "matched-result", first.Submission, second.Submission)
+				} else {
+					sendInterruptUsageResult(peer, session.ID(), first.Submission)
+					assertInterruptUsage(t, nextClaudeUsage(t, ctx, stream), first.Submission)
+					sendInterruptUsageResult(peer, session.ID(), second.Submission)
+				}
+				assertInterruptUsage(t, nextClaudeUsage(t, ctx, stream), "")
+				for _, interrupt := range slices.Backward(interrupts[:]) {
+					peer.reply(interrupt.requestID, `{}`)
+					outcome := <-interrupt.result
+					require.NoError(t, outcome.err)
+					assert.Equal(t, agent.InterruptReceipt{Target: second.Submission, Result: agent.InterruptAcknowledged}, outcome.receipt)
+				}
+				peer.reply(sample.RequestID, `{}`)
+				peer.reply(expectContextSummary(t, peer).RequestID, `{}`)
+			})
+		})
+	}
 }
 
 type claudeInterruptOutcome struct {
@@ -177,6 +253,12 @@ func sendInterruptUsageResult(peer *dynamicToolsPeer, sessionID, submission stri
 		"usage":{"input_tokens":10,"output_tokens":4,"cache_read_input_tokens":0,"cache_creation_input_tokens":0},
 		"modelUsage":{"main":{"inputTokens":10,"outputTokens":4,"cacheReadInputTokens":0,"cacheCreationInputTokens":0}}}`,
 		sessionID, submission, submission)
+}
+
+func assertInterruptContextUsage(t *testing.T, usage agent.UsageUpdatePayload, total int64) {
+	t.Helper()
+	require.NotNil(t, usage.Context)
+	assert.Equal(t, &total, usage.Context.UsedTokens)
 }
 
 func assertInterruptUsage(t *testing.T, usage agent.UsageUpdatePayload, submission string) {

@@ -34,6 +34,56 @@ func TestOfficialPiSessionUpgrade(t *testing.T) {
 	}
 }
 
+func TestOfficialPiSessionExtensionMinimum(t *testing.T) {
+	for _, target := range []struct {
+		version, executableEnv string
+		wantUnsupported        bool
+	}{
+		{"1.8.0", "PI_E2E_LEGACY_1_8_CLI", true},
+		{"1.9.0", "AGENT_SDK_TEST_PI_CLI", false},
+	} {
+		t.Run(target.version, func(t *testing.T) {
+			executable := pie2e.CLIAtVersion(t, target.executableEnv, target.version)
+			root, home := t.TempDir(), t.TempDir()
+			t.Setenv("TMPDIR", root)
+			ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+			defer cancel()
+			core := agentpi.New(agentpi.Config{
+				CLIPath: executable, DisableContextSampling: true,
+				Args: []string{"--offline", "--no-extensions", "--no-mcp", "--no-skills", "--no-context-files", "--no-prompt-templates", "--no-approve"},
+				Env: processenv.Complete([]string{
+					"PATH=" + os.Getenv("PATH"), "HOME=" + home, "PI_CODING_AGENT_DIR=" + home,
+					"PI_CODING_AGENT_SESSION_DIR=" + t.TempDir(),
+				}),
+			})
+			_, err := core.Start(ctx)
+			require.NoError(t, err)
+			t.Cleanup(func() { require.NoError(t, core.Stop(context.Background())) })
+			session, err := core.Open(ctx, agent.OpenOptions{
+				Cwd: t.TempDir(), ShellEnv: map[string]string{"SDK_PI_PROBE_SHELL": "minimum-version"},
+			})
+			if session != nil {
+				t.Cleanup(func() { _ = session.Close(context.Background()) })
+			}
+			if target.wantUnsupported {
+				require.Nil(t, session)
+				var failure *agent.Error
+				require.ErrorAs(t, err, &failure)
+				require.Equal(t, agent.ErrorUnsupported, failure.Code)
+				require.Equal(t, "pi_session_extension_unavailable", failure.Reason)
+				require.Contains(t, failure.Message, "requires Pi >= 1.9.0")
+			} else {
+				require.NoError(t, err)
+				require.NotNil(t, session)
+				require.True(t, session.Capabilities().Supports(agent.CapabilityInjectEnvShell))
+				assertPiExtensionCount(t, root, 1)
+				require.NoError(t, session.Close(ctx))
+			}
+			assertPiExtensionCount(t, root, 0)
+		})
+	}
+}
+
 func testSessionUpgrade(t *testing.T, legacy, current string) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)

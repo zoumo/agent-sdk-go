@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"sync"
+	"sync/atomic"
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/agent/internal/eventenvelope"
@@ -49,9 +50,10 @@ type promptState struct {
 }
 
 type pendingPrompt struct {
-	id      string
-	write   native.PromptWrite
-	written chan error
+	id             string
+	write          native.PromptWrite
+	writeAttempted atomic.Bool
+	written        chan error
 }
 
 var (
@@ -224,6 +226,7 @@ func (s *session) StartOrSteer(ctx context.Context, input agent.Input) (agent.In
 }
 
 func (s *session) prompt(ctx context.Context, pending *pendingPrompt, blocks []native.ContentBlock) {
+	ctx = antigravitycontrol.WithPromptWriteAttempt(ctx, &pending.writeAttempted)
 	response, err := s.client.Prompt(ctx, s.ID(), blocks, native.PromptOptions{
 		Write:         &pending.write,
 		ObservationID: pending.id,
@@ -247,6 +250,13 @@ func (s *session) prompt(ctx context.Context, pending *pendingPrompt, blocks []n
 	if s.writing == pending {
 		if len(response.Raw) == 0 {
 			delete(s.prompts, pending.id)
+			if pending.writeAttempted.Load() {
+				for _, prompt := range s.prompts {
+					if prompt.sent {
+						prompt.overlapped = true
+					}
+				}
+			}
 		} else {
 			s.markPromptSentLocked(pending.id)
 		}

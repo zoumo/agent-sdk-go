@@ -5,8 +5,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net"
+	"strings"
 	"sync"
 	"testing"
 	"testing/synctest"
@@ -37,32 +39,39 @@ func (w *failAfterPromptFrame) Write(data []byte) (int, error) {
 	return written, err
 }
 
+type promptWriteFailureCase struct {
+	name    string
+	failOn  int
+	matched bool
+	err     error
+}
+
 func TestObservedPromptCompletionAfterLocalWriteFailure(t *testing.T) {
-	for _, scenario := range []struct {
-		name    string
-		failOn  int
-		matched bool
-	}{
-		{name: "matched single prompt", failOn: 1, matched: true},
-		{name: "matched overlapping prompts", failOn: 2, matched: true},
-		{name: "unmatched steer", failOn: 2},
+	for _, scenario := range []promptWriteFailureCase{
+		{name: "matched single prompt", failOn: 1, matched: true, err: native.ErrDisconnected},
+		{name: "matched overlapping prompts", failOn: 2, matched: true, err: native.ErrDisconnected},
+		{name: "unmatched steer", failOn: 2, err: native.ErrDisconnected},
+		{name: "unmatched steer with concurrent protocol failure", failOn: 2, err: native.ErrProtocol},
+		{name: "steer rejected by local frame limit", failOn: 2, err: native.ErrFrameTooLarge},
 	} {
 		t.Run(scenario.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
-				testObservedPromptCompletionAfterLocalWriteFailure(t, scenario.failOn, scenario.matched)
+				testObservedPromptCompletionAfterLocalWriteFailure(t, scenario)
 			})
 		})
 	}
 }
 
-func testObservedPromptCompletionAfterLocalWriteFailure(t *testing.T, failOn int, matched bool) {
+func testObservedPromptCompletionAfterLocalWriteFailure(t *testing.T, scenario promptWriteFailureCase) {
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
 	local, peer := net.Pipe()
 	defer peer.Close()
 	require.NoError(t, peer.SetDeadline(time.Now().Add(10*time.Second)))
 	fail := make(chan struct{})
-	client, err := native.Attach(&failAfterPromptFrame{Conn: local, fail: fail, remaining: failOn}, local, native.ConnectionOptions{})
+	const frameLimit = 512
+	client, err := native.Attach(&failAfterPromptFrame{Conn: local, fail: fail, remaining: scenario.failOn}, local,
+		native.ConnectionOptions{Limits: native.Limits{MaxFrameBytes: frameLimit}})
 	require.NoError(t, err)
 	session := newSession(New(Config{}), client, "synthetic-session", agent.Capabilities{})
 	defer func() {
@@ -79,7 +88,7 @@ func testObservedPromptCompletionAfterLocalWriteFailure(t *testing.T, failOn int
 		err     error
 	}
 	reader := bufio.NewReader(peer)
-	submit := func(text string) (<-chan submission, json.RawMessage) {
+	submit := func(text string) <-chan submission {
 		submitted := make(chan submission, 1)
 		go func() {
 			receipt, err := session.StartOrSteer(ctx, agent.Input{
@@ -87,6 +96,9 @@ func testObservedPromptCompletionAfterLocalWriteFailure(t *testing.T, failOn int
 			})
 			submitted <- submission{receipt, err}
 		}()
+		return submitted
+	}
+	readPromptID := func() json.RawMessage {
 		var request struct {
 			ID     json.RawMessage `json:"id"`
 			Method string          `json:"method"`
@@ -95,7 +107,7 @@ func testObservedPromptCompletionAfterLocalWriteFailure(t *testing.T, failOn int
 		require.NoError(t, err)
 		require.NoError(t, json.Unmarshal(requestFrame, &request))
 		require.Equal(t, "session/prompt", request.Method)
-		return submitted, request.ID
+		return request.ID
 	}
 	reply := func(id json.RawMessage) native.Event {
 		require.NoError(t, json.NewEncoder(peer).Encode(map[string]any{
@@ -112,27 +124,43 @@ func testObservedPromptCompletionAfterLocalWriteFailure(t *testing.T, failOn int
 
 	var firstID json.RawMessage
 	var firstReceipt agent.InputReceipt
-	if failOn == 2 {
-		accepted, id := submit("first")
+	if scenario.failOn == 2 {
+		accepted := submit("first")
+		firstID = readPromptID()
 		first := <-accepted
 		require.NoError(t, first.err)
 		assert.Equal(t, new(true), first.receipt.Acceptance.Sent)
-		firstReceipt, firstID = first.receipt, id
+		firstReceipt = first.receipt
 	}
-	submitted, failedID := submit("failing prompt")
+	var submitted <-chan submission
+	var failedID json.RawMessage
+	locallyRejected := errors.Is(scenario.err, native.ErrFrameTooLarge)
+	if !locallyRejected {
+		submitted = submit("failing prompt")
+		failedID = readPromptID()
+	}
 	var completions []native.Event
 	if firstID != nil {
 		first := reply(firstID)
 		require.Equal(t, firstReceipt.Submission, first.Prompt.ID)
 		completions = append(completions, first)
 	}
-	if matched {
+	if scenario.matched {
 		completions = append(completions, reply(failedID))
 	}
 
+	if errors.Is(scenario.err, native.ErrProtocol) {
+		_, err := io.WriteString(peer, "{\n")
+		require.NoError(t, err)
+		synctest.Wait()
+		require.ErrorIs(t, client.Err(), native.ErrProtocol)
+	}
+	if locallyRejected {
+		submitted = submit(strings.Repeat("x", frameLimit))
+	}
 	failWrite()
 	result := <-submitted
-	require.ErrorIs(t, result.err, native.ErrDisconnected)
+	require.ErrorIs(t, result.err, scenario.err)
 	assert.Equal(t, agent.InputNotApplied, result.receipt.Result)
 	assert.Equal(t, new(false), result.receipt.Acceptance.Sent)
 	assert.Empty(t, result.receipt.Submission)
@@ -140,17 +168,20 @@ func testObservedPromptCompletionAfterLocalWriteFailure(t *testing.T, failOn int
 	for _, completion := range completions {
 		require.NoError(t, session.project(completion))
 	}
-	event, err := stream.Next(ctx)
-	require.NoError(t, err)
-	if len(completions) == 2 {
-		require.Equal(t, agent.EventSessionUnsupportedNativeEvent, event.Type())
-		assert.Equal(t, completions[0].Raw, event.Payload.(agent.UnsupportedNativeEventPayload).Raw)
-	} else {
+	switch {
+	case scenario.failOn == 1 || locallyRejected:
+		event, err := stream.Next(ctx)
+		require.NoError(t, err)
 		require.Equal(t, agent.EventSessionUsageUpdate, event.Type())
 		turn := event.Payload.(agent.UsageUpdatePayload).Turn
 		require.NotNil(t, turn)
 		assert.Equal(t, completions[0].Prompt.ID, turn.TurnID)
 		assert.Equal(t, int64(100), turn.TotalTokens)
+	case scenario.matched:
+		event, err := stream.Next(ctx)
+		require.NoError(t, err)
+		require.Equal(t, agent.EventSessionUnsupportedNativeEvent, event.Type())
+		assert.Equal(t, completions[0].Raw, event.Payload.(agent.UnsupportedNativeEventPayload).Raw)
 	}
 	state, err := stream.Next(ctx)
 	require.NoError(t, err)

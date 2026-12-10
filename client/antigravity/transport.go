@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	acp "github.com/ironpark/acp-go"
 
@@ -197,18 +198,19 @@ func (r *replyWrite) complete(err error) {
 }
 
 type wireCall struct {
-	method        string
-	id            string
-	ready         chan struct{}
-	claimed       bool
-	abandoned     bool
-	sent          bool
-	response      json.RawMessage
-	observationID string
-	promptWrite   *PromptWrite
-	cancelPrompt  context.CancelFunc
-	cancelWrite   *antigravitycontrol.CancelWrite
-	load          *loadObservation
+	method             string
+	id                 string
+	ready              chan struct{}
+	claimed            bool
+	abandoned          bool
+	sent               bool
+	response           json.RawMessage
+	observationID      string
+	promptWrite        *PromptWrite
+	cancelPrompt       context.CancelFunc
+	promptWriteAttempt *atomic.Bool
+	cancelWrite        *antigravitycontrol.CancelWrite
+	load               *loadObservation
 }
 
 const (
@@ -536,7 +538,7 @@ func (t *wireTransport) WriteMessage(ctx context.Context, frame jsontext.Value) 
 			}
 		}
 		if msg.Method != "" {
-			return t.write(ctx, frame)
+			return t.write(ctx, frame, nil)
 		}
 		return t.writeReply(ctx, frame, msg)
 	}
@@ -583,7 +585,7 @@ func (t *wireTransport) WriteMessage(ctx context.Context, frame jsontext.Value) 
 	if err != nil {
 		err = t.fail(ErrProtocol)
 	} else {
-		err = t.write(ctx, encoded)
+		err = t.write(ctx, encoded, call.promptWriteAttempt)
 	}
 	call.sent = err == nil
 	close(call.ready)
@@ -602,7 +604,7 @@ func (t *wireTransport) writeReply(ctx context.Context, frame jsontext.Value, ms
 	t.mu.Unlock()
 
 	if request == nil {
-		return t.write(ctx, frame)
+		return t.write(ctx, frame, nil)
 	}
 	replacement := request.reply.claim()
 	if replacement != nil && len(msg.Error) == 0 {
@@ -613,7 +615,7 @@ func (t *wireTransport) writeReply(ctx context.Context, frame jsontext.Value, ms
 		}
 	}
 	if err == nil {
-		err = t.write(ctx, frame)
+		err = t.write(ctx, frame, nil)
 	}
 
 	t.mu.Lock()
@@ -656,12 +658,15 @@ func outboundToken(msg *envelope) (string, error) {
 	return token, err
 }
 
-func (t *wireTransport) write(ctx context.Context, frame jsontext.Value) error {
+func (t *wireTransport) write(ctx context.Context, frame jsontext.Value, attempted *atomic.Bool) error {
 	if len(frame) > t.limits.MaxFrameBytes {
 		return t.fail(ErrFrameTooLarge)
 	}
 	if cause := context.Cause(t.ctx); cause != nil { //nolint:contextcheck // Inspects transport lifetime cause, not a new context.
 		return cause
+	}
+	if attempted != nil {
+		attempted.Store(true)
 	}
 	if err := t.wire.WriteMessage(ctx, frame); err != nil {
 		return t.fail(fmt.Errorf("%w: writing frame", ErrDisconnected))

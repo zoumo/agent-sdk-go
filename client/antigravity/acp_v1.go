@@ -197,6 +197,7 @@ func (p *acpV1) prompt(ctx context.Context, id string, blocks []ContentBlock, op
 	defer cancel()
 	call.promptWrite = write
 	call.cancelPrompt = cancel
+	call.promptWriteAttempt = antigravitycontrol.PromptWriteAttemptFromContext(ctx)
 	params := &schema.PromptRequest{
 		SessionID: schema.SessionID(id),
 		Prompt:    prompt,

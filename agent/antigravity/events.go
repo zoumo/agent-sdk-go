@@ -158,7 +158,7 @@ func (s *session) projectPrompt(completion *native.PromptCompletion, raw json.Ra
 	idle := len(s.prompts) == 0
 	if writing := s.writing; writing != nil {
 		if pending := s.prompts[writing.id]; pending != nil && !pending.sent {
-			if writing.write.Started() {
+			if writing.writeAttempted.Load() {
 				if tracked && prompt.sent {
 					prompt.overlapped = true
 					pending.overlapped = true

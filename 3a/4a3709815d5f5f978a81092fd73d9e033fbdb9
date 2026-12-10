@@ -1,0 +1,14 @@
+client/codex/scripts/test_ci_checks.py
+  h_23989114018fcb 51,92,106,131
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3a4a3709815d5f5f978a81092fd73d9e033fbdb9",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

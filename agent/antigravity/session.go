@@ -246,7 +246,9 @@ func (s *session) prompt(ctx context.Context, pending *pendingPrompt, blocks []n
 	s.mu.Lock()
 	if s.writing == pending {
 		s.writing = nil
-		delete(s.prompts, pending.id)
+		if len(response.Raw) == 0 {
+			delete(s.prompts, pending.id)
+		}
 		pending.written <- operationError("prompt", false, err)
 	}
 	s.mu.Unlock()

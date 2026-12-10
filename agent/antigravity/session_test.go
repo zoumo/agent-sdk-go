@@ -310,6 +310,110 @@ func TestSteeredPromptUsageIsNotAttributed(t *testing.T) {
 	nextEvent(t, ctx, stream, agent.EventSessionStateUpdate)
 }
 
+func TestPromptUsageAcrossWriteConfirmation(t *testing.T) {
+	for _, scenario := range []struct {
+		name                 string
+		early, overlap, stop bool
+	}{
+		{name: "after write confirmation"},
+		{name: "before write confirmation", early: true},
+		{name: "overlapped before write confirmation", early: true, overlap: true},
+		{name: "interrupted before write confirmation", early: true, stop: true},
+	} {
+		t.Run(scenario.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				blockAt := int32(1)
+				if scenario.overlap {
+					blockAt++
+				}
+				_, s, peer, writer, ctx := openBlockedWriterSession(t, &blockedSessionWriter{
+					match: `"method":"session/prompt"`, blockAt: blockAt, afterFrame: true,
+				})
+				releaseWrite := sync.OnceFunc(func() { close(writer.release) })
+				defer releaseWrite()
+				stream, err := s.Events()
+				require.NoError(t, err)
+
+				var first frame
+				if scenario.overlap {
+					_, err := s.StartOrSteer(ctx, textInput("first"))
+					require.NoError(t, err)
+					first = peer.next(t, ctx, "session/prompt")
+				}
+				type submission struct {
+					receipt agent.InputReceipt
+					err     error
+				}
+				submitted := make(chan submission, 1)
+				go func() {
+					receipt, err := s.StartOrSteer(ctx, textInput("usage"))
+					submitted <- submission{receipt, err}
+				}()
+				request := peer.next(t, ctx, "session/prompt")
+				select {
+				case <-writer.entered:
+				case <-ctx.Done():
+					require.NoError(t, ctx.Err(), "prompt did not reach the write gate")
+				}
+
+				var interruptDone chan error
+				if scenario.stop {
+					interruptDone = make(chan error, 1)
+					go func() {
+						_, err := s.Interrupt(ctx, agent.InterruptOptions{})
+						interruptDone <- err
+					}()
+					synctest.Wait()
+					require.Empty(t, interruptDone)
+				}
+
+				var accepted submission
+				if scenario.early {
+					require.Empty(t, submitted)
+				} else {
+					releaseWrite()
+					accepted = <-submitted
+					require.NoError(t, accepted.err)
+				}
+				result := map[string]any{
+					"stopReason": "end_turn",
+					"usage":      map[string]any{"totalTokens": 100},
+				}
+				peer.reply(t, request, result)
+				var turn *agent.TurnUsagePayload
+				if !scenario.overlap && !scenario.stop {
+					usage := nextEvent(t, ctx, stream, agent.EventSessionUsageUpdate)
+					turn = usage.Payload.(agent.UsageUpdatePayload).Turn
+					require.NotNil(t, turn)
+					assert.Equal(t, int64(100), turn.TotalTokens)
+					assert.Equal(t, agent.UsageCoverageNative, turn.Coverage)
+				}
+				if scenario.overlap {
+					nextEvent(t, ctx, stream, agent.EventSessionUnsupportedNativeEvent)
+					peer.reply(t, first, result)
+				}
+				nextEvent(t, ctx, stream, agent.EventSessionStateUpdate)
+
+				if scenario.early {
+					releaseWrite()
+					accepted = <-submitted
+					require.NoError(t, accepted.err)
+				}
+				assert.Equal(t, agent.InputAppliedBestEffort, accepted.receipt.Result)
+				if turn != nil {
+					assert.Equal(t, accepted.receipt.Submission, turn.TurnID)
+				}
+				if interruptDone != nil {
+					peer.next(t, ctx, "session/cancel")
+					require.NoError(t, <-interruptDone)
+				}
+				peer.update(t, map[string]any{"sessionUpdate": "future_after_completion"})
+				nextEvent(t, ctx, stream, agent.EventSessionUnsupportedNativeEvent)
+			})
+		})
+	}
+}
+
 func TestInterruptedPromptUsageIsNotAttributed(t *testing.T) {
 	s, p, ctx := runningSession(t)
 	stream, err := s.Events()
@@ -580,23 +684,43 @@ func TestInterruptCancelsPendingInteractions(t *testing.T) {
 
 type blockedSessionWriter struct {
 	net.Conn
-	match   string
-	blockAt int32
-	writes  atomic.Int32
-	entered chan struct{}
-	release chan struct{}
-	closed  chan struct{}
-	once    sync.Once
+	match            string
+	blockAt          int32
+	afterFrame       bool
+	blockOnNextWrite bool
+	writes           atomic.Int32
+	entered          chan struct{}
+	release          chan struct{}
+	closed           chan struct{}
+	once             sync.Once
 }
 
 func (w *blockedSessionWriter) Write(data []byte) (int, error) {
+	block := w.blockOnNextWrite
+	w.blockOnNextWrite = false
 	if bytes.Contains(data, []byte(w.match)) && w.writes.Add(1) == w.blockAt {
-		close(w.entered)
-		select {
-		case <-w.release:
-		case <-w.closed:
-			return 0, net.ErrClosed
+		block = !w.afterFrame || bytes.HasSuffix(data, []byte{'\n'})
+		w.blockOnNextWrite = !block
+	}
+	if !block {
+		return w.Conn.Write(data)
+	}
+	var written int
+	if w.afterFrame {
+		var err error
+		written, err = w.Conn.Write(data)
+		if err != nil {
+			return written, err
 		}
+	}
+	close(w.entered)
+	select {
+	case <-w.release:
+	case <-w.closed:
+		return written, net.ErrClosed
+	}
+	if w.afterFrame {
+		return written, nil
 	}
 	return w.Conn.Write(data)
 }
@@ -608,16 +732,21 @@ func (w *blockedSessionWriter) Close() error {
 
 func blockedWriterSession(t *testing.T, match string, blockAt int32) (*adapter.Core, agent.Session, *peer, *blockedSessionWriter, context.Context) {
 	t.Helper()
+	return openBlockedWriterSession(t, &blockedSessionWriter{match: match, blockAt: blockAt})
+}
+
+func openBlockedWriterSession(t *testing.T, writer *blockedSessionWriter) (*adapter.Core, agent.Session, *peer, *blockedSessionWriter, context.Context) {
+	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	t.Cleanup(cancel)
 	local, remote := net.Pipe()
 	t.Cleanup(func() { _ = remote.Close() })
-	w := &blockedSessionWriter{
-		Conn: local, match: match, blockAt: blockAt,
-		entered: make(chan struct{}), release: make(chan struct{}), closed: make(chan struct{}),
-	}
+	writer.Conn = local
+	writer.entered = make(chan struct{})
+	writer.release = make(chan struct{})
+	writer.closed = make(chan struct{})
 	core := adapter.New(adapter.Config{ClientFactory: func(_ context.Context, opts native.ProcessOptions) (*native.Client, error) {
-		return native.Attach(w, local, opts.ConnectionOptions)
+		return native.Attach(writer, local, opts.ConnectionOptions)
 	}})
 	peer := startPeer(remote, false)
 	_, err := core.Start(ctx)
@@ -628,7 +757,7 @@ func blockedWriterSession(t *testing.T, match string, blockAt int32) (*adapter.C
 	t.Cleanup(func() { _ = s.Close(context.Background()) })
 	peer.next(t, ctx, "initialize")
 	peer.next(t, ctx, "session/new")
-	return core, s, peer, w, ctx
+	return core, s, peer, writer, ctx
 }
 
 func TestInterruptedWriteHoldsNewWorkUntilSettled(t *testing.T) {

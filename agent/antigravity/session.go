@@ -325,9 +325,7 @@ func (s *session) Interrupt(ctx context.Context, _ agent.InterruptOptions) (agen
 	}
 	s.interrupting = true
 	for _, prompt := range s.prompts {
-		if prompt.sent {
-			prompt.interrupted = true
-		}
+		prompt.interrupted = true
 	}
 	eventErr := s.expireInteractionsLocked("work_interrupted")
 	s.mu.Unlock()

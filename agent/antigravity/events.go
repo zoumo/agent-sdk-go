@@ -147,6 +147,9 @@ func (s *session) projectPrompt(completion *native.PromptCompletion, raw json.Ra
 	s.mu.Lock()
 	prompt, tracked := s.prompts[completion.ID]
 	if tracked {
+		if completion.Err == nil && !prompt.sent {
+			s.markPromptSentLocked(completion.ID)
+		}
 		delete(s.prompts, completion.ID)
 	}
 	idle := len(s.prompts) == 0

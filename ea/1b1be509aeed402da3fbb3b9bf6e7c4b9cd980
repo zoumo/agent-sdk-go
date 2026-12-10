@@ -1,0 +1,26 @@
+agent/antigravity/multimodal_test.go
+  h_23989114018fcb 124
+agent/antigravity/tests/e2e/mcp_test.go
+  h_23989114018fcb 122-123,125-131
+harness/modules/agent/design.md
+  h_23989114018fcb 91
+replay/behavior_test.go
+  h_23989114018fcb 85-86,93-94
+tests/replay/build/test_story_evidence.py
+  h_23989114018fcb 35-36,40,93,98,101,103-104,106-108,111-116,265
+tests/simulation/coverage_test.go
+  h_23989114018fcb 49
+tests/simulation/driver/antigravity_content_and_forms.go
+  h_23989114018fcb 98
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ea1b1be509aeed402da3fbb3b9bf6e7c4b9cd980",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

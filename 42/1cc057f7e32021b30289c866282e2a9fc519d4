@@ -1,0 +1,22 @@
+client/codex/scripts/test_ci_checks.py
+  h_23989114018fcb 47,66-76
+internal/testsupport/pressure/main.go
+  h_23989114018fcb 424-426
+internal/testsupport/pressure/native.go
+  h_23989114018fcb 149
+tests/pressure/reference/README.md
+  h_23989114018fcb 8-9
+tests/pressure/reference/codex-output-1000-linux.json
+  h_23989114018fcb 1-84
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "421cc057f7e32021b30289c866282e2a9fc519d4",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

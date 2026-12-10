@@ -177,6 +177,24 @@ func TestRemovedTestifyCLISurfaceGateCatchesRegressions(t *testing.T) {
 			want: "bridge byte-copy",
 		},
 		{
+			name: "bridge disconnect error",
+			file: "internal/testsupport/mocktest/library.go",
+			body: "package mocktest\n\nvar ErrDisconnected error\n",
+			want: "the retired bridge disconnect error",
+		},
+		{
+			name: "unqualified disconnect error beside native client reference",
+			file: "agent/antigravity/session_test.go",
+			body: "package antigravity\n\nimport native \"github.com/zoumo/agent-sdk-go/client/antigravity\"\n\nvar ErrDisconnected = native.ErrDisconnected\n",
+			want: "the retired bridge disconnect error",
+		},
+		{
+			name: "disconnect error with unrelated native import",
+			file: "agent/antigravity/session_test.go",
+			body: "package antigravity\n\nimport native \"example.com/legacy\"\n\nvar disconnect = native.ErrDisconnected\n",
+			want: "the retired bridge disconnect error",
+		},
+		{
 			name: "schema comparison",
 			file: "tests/simulation/session.go",
 			body: "package main\n\nfunc badSchema() bool { return schemaVersion == 3 }\n",
@@ -252,6 +270,8 @@ func TestRemovedTestifyCLISurfaceGatePreservesExclusions(t *testing.T) {
 		writeGateFixture(t, root, name, "package types\n\ntype Message struct { PID int `json:\"pid\"` }\n")
 	}
 	writeGateFixture(t, root, "client/pi/session.go", "package pi\n\ntype response struct { Command string `json:\"command\"` }\n")
+	writeGateFixture(t, root, "agent/antigravity/session_test.go",
+		"package antigravity\n\nimport native \"github.com/zoumo/agent-sdk-go/client/antigravity\"\n\nvar disconnect = native.ErrDisconnected\n")
 	writeGateFixture(t, root, "tests/fixture_test.go", "package tests\n\nvar receipt = \"receipt.json\"\n")
 	writeGateFixture(t, root, "docs/README.md", "A wrapper for unrelated tools.\n")
 	writeGateFixture(t, root, "scripts/binary", "\x00AGENT_SDK_TESTIFY_BIN\n")

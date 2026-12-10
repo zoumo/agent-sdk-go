@@ -1,0 +1,16 @@
+agent/antigravity/prompt_completion_test.go
+  h_23989114018fcb 1-107
+agent/antigravity/session.go
+  h_23989114018fcb 249-251
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "02aea6435305026fbf8637c57b83510f4d595a01",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

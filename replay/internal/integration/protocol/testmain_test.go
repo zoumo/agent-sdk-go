@@ -46,7 +46,7 @@ func TestMain(m *testing.M) {
 						if len(os.Args) == 4 && os.Args[3] == "progress" {
 							progressFD = 3
 						}
-						err = replay.Run(ctx, document, options.Limits, options.Handshakes, os.Stdin, os.Stdout, progressFD)
+						err = replay.Run(ctx, document, options.Limits, options.Handshakes, replay.ProtocolFiles{In: os.Stdin, Out: os.Stdout}, progressFD)
 					}
 				}
 			}

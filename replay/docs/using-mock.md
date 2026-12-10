@@ -89,6 +89,14 @@ func progressPipe() (reader, writer *os.File, err error) {
 - 启动 CLI 时，将 `writer` 追加到 `cmd.ExtraFiles`。若此前没有额外文件，传入 `--progress-fd 3`。否则传入 `3` 加上 `writer` 在 `ExtraFiles` 中的下标。`Start` 成功后可以关闭父进程的 `writer`，继续从 `reader` 读通知。
 - 嵌入调用时，将 `writer.Fd()` 返回的编号通过 `--progress-fd` 交给 `replay/cli.Execute`，保持 `writer` 打开到调用返回。调用方负责关闭写端，期间可从另一 goroutine 读取通知。直接使用 Go 流入口 `Fixture.StartMockAgent` 时，使用 `MockRun.FullConsumption()`。
 
+### MockAgent 的匿名管道
+
+在 Linux 和 macOS 上，如果把匿名管道交给 `Fixture.MockAgent` 的 `Streams.In` 或 `Streams.Out`，必须在调用前设置该端的 `O_NONBLOCK`，并保持到 `MockAgent` 返回。Replay 不修改这些端点的状态标志，也不关闭调用方的文件。等待管道输入或输出时，取消上下文可结束等待。
+
+如果此前传入阻塞管道，升级后需要调整调用方，否则 `MockAgent` 会在开始回放前报错。对 `os.Pipe` 返回的端点，可通过 `file.SyscallConn()` 的 `Control` 回调调用 `unix.SetNonblock(int(fd), true)`，并检查两处错误。不要在设置后调用可能让文件恢复阻塞模式的 `file.Fd()`。
+
+此变更不影响独立 `agent-replay agent mock` 的标准输入和输出，也不影响 `Fixture.StartMockAgent`。
+
 ## 持久结果
 
 1. 检查 SDK 的业务断言。

@@ -21,6 +21,8 @@ Replay 录制原生 Agent 协议，并用录制回放协议，供 SDK 测试使�
 准备 fixture、启动、半关闭与收尾顺序见[Go 库回放合同](../harness/modules/replay/mock.md#启动-handle)。
 从仓库根目录运行 `go run ./replay/examples/execution-report FIXTURE_DIR EXECUTION_ID`，可查看已有执行及各连接的状态。[示例源码](examples/execution-report/main.go)
 
+如果通过 `Fixture.MockAgent` 回放 executable fixture，Linux 和 macOS 上的匿名输入、输出管道须由调用方设置并保持 `O_NONBLOCK`。[管道设置与兼容性](docs/using-mock.md#mockagent-的匿名管道)
+
 ## 安装 CLI
 
 将 `SDK_TAG` 设为项目使用的 SDK 发布 tag。将 Go 的安装目录加入 `PATH`。

@@ -44,6 +44,15 @@ func (s *session) rejectForegroundWrite(id string, uncertain bool) {
 	}
 }
 
+func (s *session) markInterruptWrite(target string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.closed && s.activeSubmit == target && slices.Contains(s.foreground.pending, target) {
+		s.foreground.interrupted = true
+		s.discardContextSampleLocked()
+	}
+}
+
 func (s *session) isMainUsageFrame(received claude.Received) bool {
 	event := received.Event
 	return event != nil &&

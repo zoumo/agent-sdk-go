@@ -84,7 +84,7 @@ async function withPeer(runtime, command, capabilities, run) {
 
 async function withSession(runtime, command, model, resume, run, { mcpServers = [], systemPrompt, beforeOpen } = {}) {
     const cwd = runtime.replay ? runtime.recordedWorkspace : runtime.workspace;
-    return withPeer(runtime, command, { elicitation: { form: {} } }, async peer => {
+    return withPeer(runtime, command, { elicitation: { form: {} } }, async (peer, hello) => {
         // Recording binds the workspace to the active execution as the peer starts.
         beforeOpen?.();
         const metadata = systemPrompt ? { _meta: { antigravity: { systemPrompt: { append: systemPrompt } } } } : {};
@@ -97,7 +97,7 @@ async function withSession(runtime, command, model, resume, run, { mcpServers = 
             const configured = await peer.request('session/set_config_option', { sessionId: id, configId: 'model', value: model });
             check(configured.configOptions?.some(option => option.id === 'model' && option.currentValue === model), 'peer did not select the requested model');
         }
-        return await run(peer, id, attached);
+        return await run(peer, id, attached, hello);
     });
 }
 
@@ -199,9 +199,9 @@ async function flow(plan, runtime, report) {
     const servers = plan.caseId === 'SDK-CASE-040'
         ? [{ name: 'fixture', command: 'node', args: [join(cwd, 'approval-fixture.mjs')], env: [] }]
         : [];
-    const sessionId = await withSession(runtime, runtime.peer, plan.model, '', async (peer, id) => {
+    const sessionId = await withSession(runtime, runtime.peer, plan.model, '', async (peer, id, _attached, hello) => {
         if (Object.hasOwn(contentAndFormProfiles, plan.caseId)) {
-            await runContentAndForms(peer, id, plan, report);
+            await runContentAndForms(peer, id, plan, report, hello);
             return id;
         }
         const workflow = workflowCases[plan.caseId];

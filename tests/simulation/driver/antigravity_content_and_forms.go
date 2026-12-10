@@ -1,6 +1,8 @@
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"slices"
@@ -13,8 +15,12 @@ import (
 type antigravityContentAndForms struct {
 	Files      map[string]string
 	Parameters struct {
-		Attachments            []agent.ContentBlock `json:"antigravityPromptAttachments"`
-		QuestionCount          int                  `json:"questionCount"`
+		Attachments []agent.ContentBlock `json:"antigravityPromptAttachments"`
+		Media       struct {
+			MIMEType string `json:"mimeType"`
+			SHA256   string `json:"sha256"`
+		} `json:"antigravityMedia"`
+		QuestionCount          int `json:"questionCount"`
 		Effort                 string
 		TargetEffort           string
 		MarkerContent          string
@@ -61,9 +67,37 @@ func (s antigravityContentAndForms) expectedTurns(caseID string) ([]string, erro
 			return nil, errors.New("invalid Antigravity form answers")
 		}
 		return []string{strings.Join(s.Answers.Form, "|")}, nil
+	case "SDK-CASE-052":
+		return s.mediaTurn("audio/wav")
+	case "SDK-CASE-063":
+		return s.mediaTurn("application/pdf")
+	case "SDK-CASE-064":
+		return s.mediaTurn("video/mp4")
 	default:
 		return nil, errors.New("unsupported Antigravity case")
 	}
+}
+
+func (s antigravityContentAndForms) mediaTurn(mimeType string) ([]string, error) {
+	if len(s.Parameters.Attachments) != 1 || s.Answers.Text == "" || s.Parameters.Media.MIMEType != mimeType {
+		return nil, errors.New("invalid Antigravity media plan")
+	}
+	block := s.Parameters.Attachments[0]
+	var encoded string
+	switch {
+	case mimeType == "audio/wav" && block.Audio != nil && block.Audio.MIMEType == mimeType:
+		encoded = block.Audio.Data
+	case mimeType != "audio/wav" && block.EmbeddedResource != nil:
+		resource := block.EmbeddedResource.Resource
+		if resource.MIMEType != nil && *resource.MIMEType == mimeType && resource.Blob != nil {
+			encoded = *resource.Blob
+		}
+	}
+	data, err := base64.StdEncoding.Strict().DecodeString(encoded)
+	if err != nil || len(data) == 0 || fmt.Sprintf("%x", sha256.Sum256(data)) != s.Parameters.Media.SHA256 {
+		return nil, errors.New("Antigravity media digest or MIME differs from fixture")
+	}
+	return []string{s.Answers.Text}, nil
 }
 
 func antigravityFreeTextAnswer(schema map[string]any, answers []string) (agent.FormAnswer, error) {

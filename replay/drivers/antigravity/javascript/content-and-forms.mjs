@@ -1,15 +1,29 @@
+import { createHash } from 'node:crypto';
+
 export const contentAndFormProfiles = {
     'SDK-CASE-002': 'structured-input',
     'SDK-CASE-003': 'structured-input',
     'SDK-CASE-004': 'structured-input',
     'SDK-CASE-014': 'questions',
     'SDK-CASE-015': 'questions',
+    'SDK-CASE-052': 'audio-input',
+    'SDK-CASE-063': 'structured-input',
+    'SDK-CASE-064': 'structured-input',
 };
 
 const attachmentTypes = {
     'SDK-CASE-002': ['image'],
     'SDK-CASE-003': ['resource'],
     'SDK-CASE-004': ['image', 'text'],
+    'SDK-CASE-052': ['audio'],
+    'SDK-CASE-063': ['resource'],
+    'SDK-CASE-064': ['resource'],
+};
+
+const mediaMIMETypes = {
+    'SDK-CASE-052': 'audio/wav',
+    'SDK-CASE-063': 'application/pdf',
+    'SDK-CASE-064': 'video/mp4',
 };
 
 function check(condition, description) {
@@ -37,12 +51,30 @@ function answerForm(params, answers, report) {
     return fields;
 }
 
-export async function runContentAndForms(peer, id, plan, report) {
+function inspectMedia(caseId, media, block, hello) {
+    const expectedMIME = mediaMIMETypes[caseId];
+    const audio = block.type === 'audio';
+    if (audio) {
+        check(hello.agentCapabilities?.promptCapabilities?.audio === true, 'peer did not advertise audio input');
+    }
+    const body = audio ? block : block.resource;
+    const encoded = audio ? body?.data : body?.blob;
+    check(media?.mimeType === expectedMIME && body?.mimeType === expectedMIME
+        && typeof encoded === 'string' && (audio || body.text === undefined), 'invalid inline Antigravity media');
+    const bytes = Buffer.from(encoded, 'base64');
+    const sha256 = createHash('sha256').update(bytes).digest('hex');
+    check(bytes.length > 0 && bytes.toString('base64') === encoded && sha256 === media.sha256,
+        'Antigravity media digest differs from fixture');
+    return { mimeType: body.mimeType, byteCount: bytes.length, sha256 };
+}
+
+export async function runContentAndForms(peer, id, plan, report, hello) {
     const { answers, parameters } = plan.scenario;
     const [text] = plan.prompts;
     let expected;
     let turn;
-    if (plan.driverProfile === 'structured-input') {
+    const structured = plan.driverProfile !== 'questions';
+    if (structured) {
         const attachments = parameters.antigravityPromptAttachments;
         // A frozen 004 plan can still contain its original document block.
         const types = plan.caseId === 'SDK-CASE-004' && attachments?.[1]?.type === 'resource'
@@ -51,6 +83,10 @@ export async function runContentAndForms(peer, id, plan, report) {
         check(Array.isArray(attachments) && attachments.length === types.length
             && attachments.every((block, index) => block.type === types[index])
             && typeof expected === 'string' && expected !== '', 'invalid Antigravity structured input');
+        if (Object.hasOwn(mediaMIMETypes, plan.caseId)) {
+            check(!text.includes(expected), 'Antigravity media prompt discloses the expected content');
+            report.promptMedia = inspectMedia(plan.caseId, parameters.antigravityMedia, attachments[0], hello);
+        }
         const prompt = [{ type: 'text', text }, ...attachments];
         report.promptBlockTypes = prompt.map(block => block.type);
         turn = await peer.prompt(id, prompt);
@@ -65,7 +101,7 @@ export async function runContentAndForms(peer, id, plan, report) {
     const response = { stopReason: turn.stopReason, text: turn.text };
     report.turns.push(response);
     let observed = turn.text;
-    if (plan.driverProfile === 'structured-input') {
+    if (structured) {
         check(turn.tools.size === 0, 'structured input used a tool');
     } else {
         check(turn.answered, 'native form request missing');

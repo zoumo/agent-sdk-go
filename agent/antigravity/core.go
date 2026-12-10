@@ -45,12 +45,12 @@ func New(config Config) *Core {
 	if config.ClientFactory == nil {
 		config.ClientFactory = native.Start
 	}
-	return &Core{config: config, leases: corelease.New[struct{}, *session](capabilities(true), nil, nil)}
+	return &Core{config: config, leases: corelease.New[struct{}, *session](capabilities(true, true), nil, nil)}
 }
 
-func capabilities(autoReview bool) agent.Capabilities {
+func capabilities(autoReview, audio bool) agent.Capabilities {
 	return agent.Capabilities{
-		Prompt: &agent.PromptCapabilities{Image: true, Resource: true, ResourceLink: true},
+		Prompt: &agent.PromptCapabilities{Image: true, Audio: audio, Resource: true, ResourceLink: true},
 		Permissions: &agent.PermissionCapabilities{
 			ApprovalRequest: true,
 			Presets: &agent.PermissionPresetCapabilities{
@@ -178,13 +178,11 @@ func (c *Core) openNative(
 	ctx context.Context, client *native.Client, options native.SessionOptions, resumeID *string,
 	preset agent.PermissionPreset,
 ) (*session, error) {
-	if _, err := c.initialize(ctx, client); err != nil {
+	initialized, err := c.initialize(ctx, client)
+	if err != nil {
 		return nil, err
 	}
-	var (
-		attached native.SessionResponse
-		err      error
-	)
+	var attached native.SessionResponse
 	if resumeID == nil {
 		attached, err = client.NewSession(ctx, options)
 	} else {
@@ -214,7 +212,8 @@ func (c *Core) openNative(
 		}
 	}
 
-	return newSession(c, client, attached.SessionID, capabilities(autoReview)), nil //nolint:contextcheck // Exit observation runs for the Session lifetime.
+	caps := capabilities(autoReview, initialized.AgentCapabilities.Prompt.Audio)
+	return newSession(c, client, attached.SessionID, caps), nil //nolint:contextcheck // Exit observation runs for the Session lifetime.
 }
 
 func (s *session) configure(ctx context.Context, config agent.SessionConfig) error {

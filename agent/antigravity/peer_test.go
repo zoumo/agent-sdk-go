@@ -35,6 +35,10 @@ type peer struct {
 }
 
 func startPeer(conn net.Conn, auto bool) *peer {
+	return startNegotiatingPeer(conn, auto, nil)
+}
+
+func startNegotiatingPeer(conn net.Conn, auto bool, promptCapabilities map[string]bool) *peer {
 	p := &peer{conn: conn, in: make(chan frame, 64), done: make(chan struct{})}
 	go func() {
 		defer close(p.done)
@@ -51,7 +55,11 @@ func startPeer(conn net.Conn, auto bool) *peer {
 			var result any
 			switch f.Method {
 			case "initialize":
-				result = map[string]any{"protocolVersion": 1, "agentCapabilities": map[string]bool{"loadSession": true}}
+				capabilities := map[string]any{"loadSession": true}
+				if promptCapabilities != nil {
+					capabilities["promptCapabilities"] = promptCapabilities
+				}
+				result = map[string]any{"protocolVersion": 1, "agentCapabilities": capabilities}
 			case "session/new", "session/resume":
 				modes := []map[string]string{{"id": "default", "name": "Default"}}
 				if auto {
@@ -139,6 +147,11 @@ func newProvider(t *testing.T, auto bool) (*adapter.Core, <-chan launched, conte
 
 func newConfiguredProvider(t *testing.T, auto bool, config adapter.Config) (*adapter.Core, <-chan launched, context.Context) {
 	t.Helper()
+	return newNegotiatingProvider(t, auto, config, nil)
+}
+
+func newNegotiatingProvider(t *testing.T, auto bool, config adapter.Config, promptCapabilities map[string]bool) (*adapter.Core, <-chan launched, context.Context) {
+	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	t.Cleanup(cancel)
 	launches := make(chan launched, 16)
@@ -147,7 +160,7 @@ func newConfiguredProvider(t *testing.T, auto bool, config adapter.Config) (*ada
 		if err := remote.SetDeadline(time.Now().Add(10 * time.Second)); err != nil {
 			return nil, errors.Join(err, local.Close(), remote.Close())
 		}
-		p := startPeer(remote, auto)
+		p := startNegotiatingPeer(remote, auto, promptCapabilities)
 		launches <- launched{opts, p}
 		return native.Attach(local, local, opts.ConnectionOptions)
 	}

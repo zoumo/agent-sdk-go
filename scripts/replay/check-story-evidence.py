@@ -21,7 +21,7 @@ STORY_CATEGORIES = {
 }
 
 CASE_STORIES = {
-    'SDK-US-001': [1, 2, 3, 4, 5, 37, 38, 44, 48, 50, 52, 53],
+    'SDK-US-001': [1, 2, 3, 4, 5, 37, 38, 44, 48, 50, 52, 53, 63, 64],
     'SDK-US-002': [6, 7, 46, 47, 54, 55],
     'SDK-US-003': [8, 9, 10, 11, 12, 39, 40, 41, 57, 62],
     'SDK-US-004': [13, 14, 15, 42, 49],
@@ -34,7 +34,7 @@ ADMISSION_CASES = {f'SDK-CASE-{n:03}' for n in (1, 5, 6, 8, 9, 10, 11, 21, 22, 2
 NEW_ADMISSION = {f'SDK-CASE-{n:03}' for n in range(43, 48)}
 CAPABILITY_BACKLOG = {f'SDK-CASE-{n:03}' for n in range(48, 62)}
 RECORDING_CONTRACT_CASES = NEW_ADMISSION | CAPABILITY_BACKLOG
-BEHAVIOR_ONLY_CASES = {'SDK-CASE-062'}
+BEHAVIOR_ONLY_CASES = {'SDK-CASE-062', 'SDK-CASE-063', 'SDK-CASE-064'}
 CASE_ROW = re.compile(r'^\| (SDK-CASE-\d{3}) \| (.+) \|$', re.M)
 
 

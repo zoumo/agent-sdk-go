@@ -30,7 +30,7 @@ func newMockCommand(streams IO) *cobra.Command {
 	f.StringVar(&o.Connection, "connection", "main", "Declared connection ID")
 	f.Float64Var(&seconds, "timeout", 0, "Seconds; zero uses material/fixture defaults")
 	f.IntVar(&o.ResultFD, "result-fd", -1, "Inherited execution result notification descriptor (>=3)")
-	f.IntVar(&o.ProgressFD, "progress-fd", -1, "Inherited full-consumption notification descriptor (>=3)")
+	f.IntVar(&o.ProgressFD, "progress-fd", -1, "Inherited full-consumption notification descriptor (>=3); anonymous pipe write end must stay O_NONBLOCK")
 	f.BoolVarP(&help, "help", "h", false, "Help for mock")
 	c.RunE = func(c *cobra.Command, args []string) error {
 		o.PeerArgs = nil

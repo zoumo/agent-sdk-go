@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaytest"
 	"github.com/zoumo/agent-sdk-go/replay/internal/lifecycle"
 	"github.com/zoumo/agent-sdk-go/replay/internal/mock"
 	"github.com/zoumo/agent-sdk-go/replay/internal/protocol/recording"
@@ -37,9 +38,7 @@ func checkMockFinalizeFailure(t *testing.T, fault string) {
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = input.Close(); _ = writer.Close() })
 	require.NoError(t, writer.SetWriteDeadline(time.Now().Add(5*time.Second)))
-	progress, notification, err := os.Pipe()
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = progress.Close(); _ = notification.Close() })
+	progress, notification := testutil.ProgressPipe(t)
 	require.NoError(t, progress.SetReadDeadline(time.Now().Add(5*time.Second)))
 	output, err := os.CreateTemp(root, "output")
 	require.NoError(t, err)

@@ -11,6 +11,8 @@ import (
 	"syscall"
 	"time"
 
+	"golang.org/x/sys/unix"
+
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 	"github.com/zoumo/agent-sdk-go/replay/internal/corpus"
 	"github.com/zoumo/agent-sdk-go/replay/internal/history"
@@ -52,11 +54,10 @@ func Run(ctx context.Context, prepared Prepared, input, output *os.File) (*Resul
 func replayConnection(ctx context.Context, prepared Prepared, run lifecycle.MockContext, input, output *os.File) (err error) {
 	var notification *os.File
 	if prepared.ProgressFD >= 3 {
-		fd, e := syscall.Dup(prepared.ProgressFD)
+		fd, e := unix.FcntlInt(uintptr(prepared.ProgressFD), unix.F_DUPFD_CLOEXEC, 0)
 		if e != nil {
 			return e
 		}
-		syscall.CloseOnExec(fd)
 		notification = os.NewFile(uintptr(fd), "consumption-notification")
 		defer notification.Close()
 	}
@@ -76,15 +77,20 @@ func replayConnection(ctx context.Context, prepared Prepared, run lifecycle.Mock
 	}
 	outcome.receipt["provider"] = prepared.Agent
 	outcome.bind(manifest, document)
+	cancellableProgress, progressErr := validateProgress(notification)
+	if progressErr != nil {
+		outcome.recordReplay(false, lifecycle.ClassifyFailure(lifecycle.FailureClassTransport, progressErr))
+		return nil
+	}
 	ctx, cancel := context.WithTimeout(ctx, replayTimeout(prepared.Agent, prepared.Timeout, document.Timeout))
 	defer cancel()
-	consumed, replayErr := mockProtocolNotifying(ctx, document, notification, input, output)
+	consumed, replayErr := mockProtocolNotifying(ctx, document, notification, cancellableProgress, input, output)
 	outcome.recordReplay(consumed, replayErr)
 	outcome.recordHistory(history.Check(run.OverlayRoot(), run.Execution().HistoryFiles))
 	return nil
 }
 
-func mockProtocolNotifying(ctx context.Context, document *recording.Document, notification, input, output *os.File) (bool, error) {
+func mockProtocolNotifying(ctx context.Context, document *recording.Document, notification *os.File, cancellableProgress bool, input, output *os.File) (bool, error) {
 	r, w, err := os.Pipe()
 	if err != nil {
 		return false, err
@@ -113,8 +119,7 @@ func mockProtocolNotifying(ctx context.Context, document *recording.Document, no
 			e = nil
 		}
 		if consumed && notification != nil {
-			_, writeErr := notification.Write(marker[:])
-			e = errors.Join(e, writeErr)
+			e = errors.Join(e, writeProgress(ctx, notification, cancellableProgress, marker[:]))
 		}
 		done <- progressResult{consumed, e}
 	}()

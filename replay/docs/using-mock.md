@@ -51,6 +51,44 @@ tags: [replay, fixture, testing]
 
 launcher 和 `connection.args` 在 Replay 选项后加 `--`，供 SDK 在末尾追加原生启动参数。添加 `--result-fd` 等 Replay 选项时，使用 `connection.command` 并在 `connection.args` 的 `--` 前插入选项。
 
+### 使用完整消费通知
+
+`--progress-fd` 接收一个可写描述符，编号须至少为 `3`。Replay 在完整消费录制后、等待协议输入 EOF 前写一个字节 `1`。省略该选项时，Replay 仍执行严格回放并写入持久结果，调用方按自己的协议流程关闭输入。
+
+在 Linux 和 macOS 上，CLI 启动器和调用 `replay/cli.Execute` 的 Go 宿主如果传入匿名管道，须在启动 CLI 或调用 `Execute` 前为写端设置 `O_NONBLOCK`，并保持到进程退出或 `Execute` 返回。Replay 不修改调用方的文件状态标志。写端是阻塞匿名管道时，Replay 在开始协议回放前报 `--progress-fd anonymous pipe write end must have O_NONBLOCK set by the caller`，进程退出码为 `1`。非阻塞匿名管道写满时，通知等待受回放超时和取消约束。命名 FIFO、普通文件和其他描述符继续使用原有写入语义。
+
+若 Go 启动器原来把 `os.Pipe()` 的写端直接传给 `ExtraFiles`，先取一个带 `CLOEXEC` 的副本，再设置非阻塞并用 `os.NewFile` 包装。这样 `os/exec` 取出 FD 时会保留非阻塞模式。
+
+```go
+import (
+	"os"
+
+	"golang.org/x/sys/unix"
+)
+
+func progressPipe() (reader, writer *os.File, err error) {
+	reader, original, err := os.Pipe()
+	if err != nil {
+		return nil, nil, err
+	}
+	defer original.Close()
+	fd, err := unix.FcntlInt(original.Fd(), unix.F_DUPFD_CLOEXEC, 0)
+	if err != nil {
+		reader.Close()
+		return nil, nil, err
+	}
+	if err := unix.SetNonblock(fd, true); err != nil {
+		unix.Close(fd)
+		reader.Close()
+		return nil, nil, err
+	}
+	return reader, os.NewFile(uintptr(fd), "replay-progress"), nil
+}
+```
+
+- 启动 CLI 时，将 `writer` 追加到 `cmd.ExtraFiles`。若此前没有额外文件，传入 `--progress-fd 3`。否则传入 `3` 加上 `writer` 在 `ExtraFiles` 中的下标。`Start` 成功后可以关闭父进程的 `writer`，继续从 `reader` 读通知。
+- 嵌入调用时，将 `writer.Fd()` 返回的编号通过 `--progress-fd` 交给 `replay/cli.Execute`，保持 `writer` 打开到调用返回。调用方负责关闭写端，期间可从另一 goroutine 读取通知。直接使用 Go 流入口 `Fixture.StartMockAgent` 时，使用 `MockRun.FullConsumption()`。
+
 ## 持久结果
 
 1. 检查 SDK 的业务断言。

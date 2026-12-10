@@ -11,7 +11,10 @@ import (
 	"strings"
 	"testing"
 
+	"golang.org/x/sys/unix"
+
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaytest"
+	"github.com/zoumo/agent-sdk-go/replay/cli"
 )
 
 const conformanceRequest = `{"id":1,"method":"conformance","unknown":9007199254740993}` + "\n"
@@ -35,6 +38,20 @@ func TestMain(m *testing.M) {
 			os.Exit(0)
 		case "conformance-driver":
 			os.Exit(conformanceDriver(os.Args[2:]))
+		case "conformance-embedded-replay":
+			const progressFD = 3
+			before, err := unix.FcntlInt(progressFD, unix.F_GETFL, 0)
+			if err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(2)
+			}
+			code := cli.Execute(context.Background(), os.Args[2:], os.Stdin, os.Stdout, os.Stderr)
+			after, err := unix.FcntlInt(progressFD, unix.F_GETFL, 0)
+			if err != nil || before != after {
+				fmt.Fprintf(os.Stderr, "embedded caller lost progress descriptor or flags: %#x -> %#x, %v\n", before, after, err)
+				os.Exit(2)
+			}
+			os.Exit(code)
 		}
 	}
 	cleanup, err := testutil.PrepareBinary()

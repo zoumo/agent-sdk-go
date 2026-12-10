@@ -162,7 +162,7 @@ func (s *session) observe() {
 
 func (s *session) StartOrSteer(ctx context.Context, input agent.Input) (agent.InputReceipt, error) {
 	notApplied := agent.InputReceipt{Result: agent.InputNotApplied, Acceptance: agent.Acceptance{Sent: new(false)}}
-	blocks, err := promptContent(input)
+	blocks, err := promptContent(input, s.caps.Supports(agent.CapabilityPromptAudio))
 	if err != nil {
 		return notApplied, err
 	}
@@ -247,14 +247,14 @@ func (s *session) prompt(ctx context.Context, pending *pendingPrompt, blocks []n
 	s.mu.Unlock()
 }
 
-func promptContent(input agent.Input) ([]native.ContentBlock, error) {
+func promptContent(input agent.Input, audio bool) ([]native.ContentBlock, error) {
 	if err := input.Validate(); err != nil {
 		return nil, err
 	}
 	blocks := make([]native.ContentBlock, 0, len(input.Content))
 	for _, block := range input.Content {
 		switch {
-		case block.Audio != nil:
+		case block.Audio != nil && !audio:
 			return nil, unsupported(agent.ErrorReasonContentBlockUnsupported, "Antigravity does not support audio input")
 		case block.ResourceLink != nil && len(block.ResourceLink.Icons) != 0:
 			return nil, unsupported(agent.ErrorReasonContentBlockUnsupported, "Antigravity ACP resource links do not support icons")

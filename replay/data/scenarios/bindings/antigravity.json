@@ -543,12 +543,20 @@
     },
     "SDK-CASE-052": {
       "execution": {
-        "mode": "unsupported",
-        "reason": "Antigravity 当前 ACP adapter 不接收音频块。"
+        "mode": "live-selected-path",
+        "reason": "ACP 握手声明音频能力后，以标准 Audio 块提交 WAV。"
       },
       "files": {},
       "requests": {},
-      "answers": {},
+      "inputs": [
+        "Transcribe only the two words and the three digits you hear in the audio. Reply with the words followed by the digits together. Do not use tools."
+      ],
+      "answers": {
+        "antigravityExpectedText": "violet cactus 753"
+      },
+      "parameters": {
+        "antigravityMedia": {"file": "voice-marker.wav", "mimeType": "audio/wav"}
+      },
       "configuration": {},
       "progressBarrier": null,
       "recordingConnections": [
@@ -874,6 +882,30 @@
       "execution": {
         "mode": "unsupported",
         "reason": "本场景要求 Codex 原生普通命令审批取消及轮次中断。"
+      }
+    },
+    "SDK-CASE-063": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "ACP 以内联 Blob 提交 PDF，不使用资源链接。"
+      },
+      "answers": {
+        "antigravityExpectedText": "MARBLE TULIP 4826"
+      },
+      "parameters": {
+        "antigravityMedia": {"file": "text.pdf", "mimeType": "application/pdf"}
+      }
+    },
+    "SDK-CASE-064": {
+      "execution": {
+        "mode": "live-selected-path",
+        "reason": "ACP 以内联 Blob 提交视频，不使用资源链接。"
+      },
+      "answers": {
+        "antigravityExpectedText": "yellow then blue"
+      },
+      "parameters": {
+        "antigravityMedia": {"file": "color-sequence.mp4", "mimeType": "video/mp4"}
       }
     }
   }

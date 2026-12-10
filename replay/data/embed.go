@@ -7,7 +7,7 @@ import (
 	"io/fs"
 )
 
-//go:embed scenarios/*.json scenarios/bindings/*.json
+//go:embed scenarios/*.json scenarios/bindings/*.json scenarios/bindings/antigravity-media
 var scenarios embed.FS
 
 //go:embed behavior/*.json

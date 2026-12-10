@@ -256,6 +256,10 @@ func observeAntigravityTurn(out io.Writer, caseID string, turn int) error {
 			return writeAntigravityChecks(out, "open-instruction")
 		}
 		return writeAntigravityChecks(out, "same-session", "resume-instruction")
+	case "SDK-CASE-052":
+		return writeAntigravityChecks(out, "native-content", "content-result", "audio-scope")
+	case "SDK-CASE-063", "SDK-CASE-064":
+		return writeAntigravityChecks(out, "native-content", "content-result")
 	}
 	return nil
 }
@@ -303,6 +307,18 @@ func antigravityTurn(
 	scenario antigravityContentAndForms, onProgress func() error, root string,
 ) error {
 	input := antigravityInput(prompt)
+	if scenario.Parameters.Media.MIMEType != "" {
+		if strings.Contains(prompt, expected) {
+			return errors.New("antigravity: media prompt discloses the expected content")
+		}
+		capability := agent.CapabilityPromptResource
+		if caseID == "SDK-CASE-052" {
+			capability = agent.CapabilityPromptAudio
+		}
+		if !session.Capabilities().Supports(capability) {
+			return fmt.Errorf("antigravity: Session did not report capability %s", capability)
+		}
+	}
 	input.Content = append(input.Content, scenario.Parameters.Attachments...)
 	if err := startAntigravityTurn(ctx, session, input); err != nil {
 		return err

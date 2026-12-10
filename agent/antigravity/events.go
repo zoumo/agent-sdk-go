@@ -156,9 +156,16 @@ func (s *session) projectPrompt(completion *native.PromptCompletion, raw json.Ra
 		delete(s.prompts, completion.ID)
 	}
 	idle := len(s.prompts) == 0
-	if !idle && len(s.prompts) == 1 && s.writing != nil {
-		if pending := s.prompts[s.writing.id]; pending != nil && !pending.sent {
-			idle = true
+	if writing := s.writing; writing != nil {
+		if pending := s.prompts[writing.id]; pending != nil && !pending.sent {
+			if writing.write.Started() {
+				if tracked && prompt.sent {
+					prompt.overlapped = true
+					pending.overlapped = true
+				}
+			} else {
+				idle = len(s.prompts) == 1
+			}
 		}
 	}
 	if idle {

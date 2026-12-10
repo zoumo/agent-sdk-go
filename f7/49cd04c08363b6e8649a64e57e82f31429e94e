@@ -1,0 +1,27 @@
+client/codex/wire.go
+  h_23989114018fcb 153-155
+client/codex/stream.go
+  h_23989114018fcb 37
+client/codex/remote.go
+  h_23989114018fcb 131
+client/codex/client.go
+  h_23989114018fcb 104,217,225-239,251,282-285,290,294,309,326,342,346-348,350,353-354,529,642
+  h_23989114018fcb 55,263-276,322-325,405,494,501-507,528,641
+client/codex/tests/componentintegration/session_late_start_test.go
+  h_23989114018fcb 1-261,276,281,283-284,293-301,327-405
+  h_23989114018fcb 262-275,277-280,282,285-292,302-326
+client/codex/session_ownership.go
+  h_23989114018fcb 10,21-27,41,53-55,69-70,72-87,100-116,132,134-139,141-184,309,373,388-398,400-402,408-420,422
+  h_23989114018fcb 117-131,133,140,399,403-407
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f749cd04c08363b6e8649a64e57e82f31429e94e",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

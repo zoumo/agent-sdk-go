@@ -1,0 +1,18 @@
+agent/pi/tests/e2e/session_upgrade_test.go
+  h_23989114018fcb 1-125
+client/pi/tests/e2e/queue_modes_test.go
+  h_23989114018fcb 39
+internal/testsupport/pi/e2e/cli.go
+  h_23989114018fcb 21-30,38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "319d71dedddb334e7b29e16fbfb3a33f12b2e400",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

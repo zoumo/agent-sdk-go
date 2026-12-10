@@ -1,0 +1,28 @@
+agent/antigravity/events.go
+  h_23989114018fcb 246-249,255,317-326
+agent/antigravity/mcp_test.go
+  h_23989114018fcb 1-50
+agent/antigravity/tests/e2e/mcp_test.go
+  h_23989114018fcb 69-161,226-228
+internal/testsupport/mcpe2e/model_antigravity.go
+  h_23989114018fcb 127-134,137
+replay/drivers/antigravity/javascript/admission-mcp.mjs
+  h_23989114018fcb 8,93-94,98,111
+replay/drivers/antigravity/javascript/mcp-fixture.mjs
+  h_23989114018fcb 56-57
+replay/drivers/antigravity/javascript/mcp.mjs
+  h_23989114018fcb 8-21,54-55,60,67-68,86-88
+tests/simulation/driver/antigravity_mcp.go
+  h_23989114018fcb 128,131,134,156-163,165,168,179
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "43a39fd7981a40a101a498d94263528c10058779",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

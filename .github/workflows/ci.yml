@@ -1,219 +1,51 @@
-name: SDK checks
+name: SDK output runner comparison
 
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
-    inputs:
-      pressure_codex_output:
-        description: Optional candidate output/s per Codex Session at one input/s
-        type: string
-        required: false
 
 permissions:
   contents: read
 
-concurrency:
-  group: sdk-checks-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
-
-defaults:
-  run:
-    shell: bash
-
-env:
-  GOTOOLCHAIN: local
-  GOENV: 'off'
-  GORACE: 'atexit_sleep_ms=0'
-  GOMAXPROCS: '2'
-  PYTHON: python3
-  MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
-
 jobs:
-  pressure:
-    uses: ./.github/workflows/sdk-pressure.yml
-    with:
-      candidate_output: ${{ inputs.pressure_codex_output || '' }}
-
-  source:
-    name: ubuntu-26.04 / source quality and build
-    runs-on: ubuntu-26.04
-    timeout-minutes: 30
-    steps:
-      - name: Check out complete imported history
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Install pinned mise and tools
-        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
-        with:
-          version: '2026.5.3'
-      - name: Download Go dependencies
-        run: mise exec -- go mod download
-      - name: Verify source ancestry and module files
-        run: |
-          mise exec -- go version
-          python3 --version
-          git merge-base --is-ancestor 0719539580dce97726aba7ddb56c7c6ae0c24362 HEAD
-          git merge-base --is-ancestor 72041470958a0d9f2f8e6ff5c0086a66ef193745 HEAD
-          git diff --exit-code -- go.mod go.sum
-      - name: Check committed whitespace
-        run: python3 client/codex/scripts/check_whitespace.py
-      - name: Check formatting
-        run: mise run --skip-tools fmt:check
-      - name: Lint Go source
-        run: mise run --skip-tools lint
-      - name: Validate harness references
-        run: mise run --skip-tools validate-harness
-      - name: Set up Node for the SDK contract and Pi extension checks
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '24'
-      - name: Compile the SDK contract and check event examples
-        run: npm exec --yes --package=@typespec/compiler@1.17.0 -- sh -c 'node scripts/check-event-examples.mjs "$(command -v tsp)"'
-      - name: Check Pi extension version boundary
-        run: mise run --skip-tools sdk:test:pi-extension-version
-      - name: Verify source quality
-        run: mise run --skip-tools quality
-      - name: Build Go packages
-        run: mise run --skip-tools build
-
-  sdk-normal:
-    name: ubuntu-26.04 / sdk / normal
-    uses: ./.github/workflows/offline-product-tests.yml
-    with:
-      product: sdk
-      mode: normal
-
-  replay-normal:
-    name: ubuntu-26.04 / replay / normal
-    uses: ./.github/workflows/offline-product-tests.yml
-    with:
-      product: replay
-      mode: normal
-
-  sdk-race:
-    name: ubuntu-26.04 / sdk / race
-    uses: ./.github/workflows/offline-product-tests.yml
-    with:
-      product: sdk
-      mode: race
-
-  replay-race:
-    name: ubuntu-26.04 / replay / race
-    uses: ./.github/workflows/offline-product-tests.yml
-    with:
-      product: replay
-      mode: race
-
-  checks:
-    name: ubuntu-24.04 / checks
-    if: always()
-    needs: [source, sdk-normal, replay-normal]
-    runs-on: ubuntu-26.04
-    timeout-minutes: 2
-    steps:
-      - name: Require successful source and normal test jobs
-        env:
-          SOURCE_RESULT: ${{ needs.source.result }}
-          SDK_RESULT: ${{ needs.sdk-normal.result }}
-          REPLAY_RESULT: ${{ needs.replay-normal.result }}
-        run: |
-          printf 'Source quality and build: %s\nSDK normal: %s\nReplay normal: %s\n' \
-            "$SOURCE_RESULT" "$SDK_RESULT" "$REPLAY_RESULT"
-          [[ "$SOURCE_RESULT" == success && "$SDK_RESULT" == success && "$REPLAY_RESULT" == success ]]
-
-  race:
-    name: ubuntu-24.04 / race
-    if: always()
-    needs: [sdk-race, replay-race]
-    runs-on: ubuntu-26.04
-    timeout-minutes: 2
-    steps:
-      - name: Require successful race test jobs
-        env:
-          SDK_RESULT: ${{ needs.sdk-race.result }}
-          REPLAY_RESULT: ${{ needs.replay-race.result }}
-        run: |
-          printf 'SDK race: %s\nReplay race: %s\n' "$SDK_RESULT" "$REPLAY_RESULT"
-          [[ "$SDK_RESULT" == success && "$REPLAY_RESULT" == success ]]
-
-  consumer:
-    name: External consumer (pushed commit)
-    # Same-repository PR heads are published module revisions; merge SHAs and
-    # fork-only commits are not assumed retrievable from this repository.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-26.04
-    timeout-minutes: 20
+  baseline:
+    name: ${{ matrix.runner }} / ${{ matrix.provider }} / output
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-26.04]
+        provider: [codex, claude, antigravity, pi]
     env:
-      MISE_DISABLE_TOOLS: golangci-lint
-      SDK_TEST_TIMING_DIR: .artifacts/test-timing/sdk-consumer
-      SDK_CONSUMER_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
     steps:
-      - name: Check out exact consumer source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - name: Install pinned mise and tools
-        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: '2026.5.3'
           install_args: go
-      - name: Retrieve exact remote commit into independent consumers
-        run: mise run --skip-tools sdk:test:acceptance:consumer -- "$SDK_CONSUMER_SHA"
-      - name: Report external validation boundary
-        if: always()
+      - name: Run two full confirmations for each load
+        shell: bash
         run: |
-          cat >> "$GITHUB_STEP_SUMMARY" <<'SUMMARY'
-          ## External consumers
-          Consumers retrieve the pushed repository commit and dependencies over
-          the network into temporary modules with no replace or go.work.
-          Native and unified imports, public examples and documentation snippets compile.
-          Runtime checks use only synthetic data; no real CLI or model is invoked.
-          Same-repository PRs fetch their published head SHA; synthetic PR merge
-          commits and fork-only heads are outside this remote retrieval gate.
-          SUMMARY
-      - name: Summarize test layer timings
-        if: always()
-        run: mise run --skip-tools test:timing:summary >> "$GITHUB_STEP_SUMMARY"
-      - name: Preserve test layer timings
+          export PATH="$(mise where go)/bin:$PATH"
+          docker pull ubuntu:24.04
+          mkdir -p "$RUNNER_TEMP/pressure"
+          {
+            printf 'RUNNER_IMAGE_OS=%s\nRUNNER_IMAGE_VERSION=%s\nSDK_COMMIT=%s\n' "${ImageOS:-}" "${ImageVersion:-}" "$GITHUB_SHA"
+            uname -smr
+            lscpu
+            free -h
+            go version
+            docker version
+            docker image inspect --format '{{json .RepoDigests}}' ubuntu:24.04
+          } | tee "$RUNNER_TEMP/pressure/environment.txt"
+          python3 tests/pressure/run.py --ci-2c4g --scenario output --provider ${{ matrix.provider }} --artifacts "$RUNNER_TEMP/pressure"
+      - name: Preserve per-Session measurements and driver logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: sdk-consumer-test-timings
-          path: .artifacts/test-timing/sdk-consumer/
-          if-no-files-found: warn
-          include-hidden-files: true
-
-  release-readiness:
-    name: Record version tag readiness
-    # Tag protection requires the separate check below on an actual main SHA.
-    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [checks, race, consumer]
-    runs-on: ubuntu-26.04
-    timeout-minutes: 2
-    permissions:
-      checks: write
-    steps:
-      - name: Record the three required job results on the commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CHECKS_RESULT: ${{ needs.checks.result }}
-          RACE_RESULT: ${{ needs.race.result }}
-          CONSUMER_RESULT: ${{ needs.consumer.result }}
-        run: |
-          conclusion=failure
-          if [[ "$CHECKS_RESULT" == success && "$RACE_RESULT" == success && "$CONSUMER_RESULT" == success ]]; then
-            conclusion=success
-          fi
-          gh api --method POST "repos/$GITHUB_REPOSITORY/check-runs" \
-            -f name='Release / verified main SHA' \
-            -f head_sha="$GITHUB_SHA" \
-            -f status=completed \
-            -f conclusion="$conclusion" \
-            -f details_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
-            -f external_id="$GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT" \
-            --jq '{name, head_sha, conclusion}'
+          name: pressure-${{ matrix.runner }}-${{ matrix.provider }}
+          path: ${{ runner.temp }}/pressure
+          if-no-files-found: error

@@ -27,7 +27,8 @@ func TestChildFramesDoNotSettleMainUsage(t *testing.T) {
 		},
 	} {
 		t.Run(childFrame.name, func(t *testing.T) {
-			s := &session{id: "main", foreground: foregroundUsage{pending: []string{"foreground"}}}
+			s := &session{id: "main"}
+			s.foreground.add("foreground")
 			frames := []string{
 				`{"type":"stream_event","session_id":"main","parent_tool_use_id":null,"event":{"type":"message_start","message":{"id":"main-response","model":"main-model"}}}`,
 				childFrame.raw,

@@ -205,6 +205,7 @@ type wireCall struct {
 	observationID string
 	promptWrite   *PromptWrite
 	cancelPrompt  context.CancelFunc
+	cancelWrite   *CancelWrite
 	load          *loadObservation
 }
 
@@ -562,6 +563,9 @@ func (t *wireTransport) WriteMessage(ctx context.Context, frame jsontext.Value) 
 		return nil
 	}
 	call.claimed = true
+	if call.cancelWrite != nil {
+		call.cancelWrite.started.Store(true)
+	}
 	if call.load != nil {
 		t.activeLoad = call.load
 	}

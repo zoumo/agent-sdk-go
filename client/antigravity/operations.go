@@ -212,7 +212,13 @@ func (c *Client) CancelSession(ctx context.Context, id string) error {
 // When the caller context ends during a write, it returns ErrCancelOutcomeUnknown
 // and a channel that yields the eventual write result once, then closes.
 func (c *Client) CancelSessionWithCompletion(ctx context.Context, id string) (<-chan error, error) {
-	return c.protocol.cancel(ctx, id)
+	return c.protocol.cancel(ctx, id, nil)
+}
+
+// CancelSessionWithWrite behaves like CancelSessionWithCompletion and also
+// makes write admission observable through write, if non-nil.
+func (c *Client) CancelSessionWithWrite(ctx context.Context, id string, write *CancelWrite) (<-chan error, error) {
+	return c.protocol.cancel(ctx, id, write)
 }
 
 // Prompt runs a turn or steers an active turn. The caller context controls

@@ -318,7 +318,7 @@ func TestPromptUsageAcrossWriteConfirmation(t *testing.T) {
 		{name: "after write confirmation"},
 		{name: "before write confirmation", early: true},
 		{name: "overlapped before write confirmation", early: true, overlap: true},
-		{name: "unsettled interrupt before write confirmation", early: true, stop: true},
+		{name: "queued interrupt before write confirmation", early: true, stop: true},
 		{name: "sent interrupt after write confirmation", stop: true},
 		{name: "withdrawn interrupt before write confirmation", early: true, withdraw: true},
 		{name: "withdrawn interrupt after write confirmation", withdraw: true},
@@ -398,7 +398,7 @@ func TestPromptUsageAcrossWriteConfirmation(t *testing.T) {
 				}
 				peer.reply(t, request, result)
 				var turn *agent.TurnUsagePayload
-				if !scenario.overlap && !scenario.stop {
+				if !scenario.overlap && (!scenario.stop || scenario.early) {
 					usage := nextEvent(t, ctx, stream, agent.EventSessionUsageUpdate)
 					turn = usage.Payload.(agent.UsageUpdatePayload).Turn
 					require.NotNil(t, turn)
@@ -430,6 +430,97 @@ func TestPromptUsageAcrossWriteConfirmation(t *testing.T) {
 					synctest.Wait()
 					assert.Empty(t, peer.in)
 				}
+			})
+		})
+	}
+}
+
+func TestPromptUsageWhileInterruptWriteSettles(t *testing.T) {
+	for _, scenario := range []struct {
+		name    string
+		claimed bool
+	}{
+		{name: "response while interrupt is queued and later withdrawn"},
+		{name: "response while interrupt is being written", claimed: true},
+	} {
+		t.Run(scenario.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				promptWriter := &blockedSessionWriter{match: `"method":"session/prompt"`, blockAt: 1, afterFrame: true}
+				method := "session/set_config_option"
+				if scenario.claimed {
+					method = "session/cancel"
+				}
+				gate := &blockedSessionWriter{match: `"method":"` + method + `"`, blockAt: 1}
+				_, session, peer, _, ctx := openBlockedWriterSession(t, promptWriter, gate)
+				releasePrompt := sync.OnceFunc(func() { close(promptWriter.release) })
+				releaseGate := sync.OnceFunc(func() { close(gate.release) })
+				defer releasePrompt()
+				defer releaseGate()
+				stream, err := session.Events()
+				require.NoError(t, err)
+
+				type submission struct {
+					receipt agent.InputReceipt
+					err     error
+				}
+				submitted := make(chan submission, 1)
+				go func() {
+					receipt, err := session.StartOrSteer(ctx, textInput("usage"))
+					submitted <- submission{receipt, err}
+				}()
+				prompt := peer.next(t, ctx, "session/prompt")
+				<-promptWriter.entered
+
+				configured := make(chan error, 1)
+				if !scenario.claimed {
+					go func() {
+						_, err := session.(agent.ConfigController).SetConfig(ctx, agent.ConfigChange{
+							ID: agent.ConfigModel, Value: "next",
+						})
+						configured <- err
+					}()
+					synctest.Wait()
+				}
+				interruptCtx, cancelInterrupt := context.WithCancel(ctx)
+				defer cancelInterrupt()
+				interrupted := make(chan error, 1)
+				go func() {
+					_, err := session.Interrupt(interruptCtx, agent.InterruptOptions{})
+					interrupted <- err
+				}()
+				synctest.Wait()
+				require.Empty(t, interrupted)
+				releasePrompt()
+				accepted := <-submitted
+				require.NoError(t, accepted.err)
+				<-gate.entered
+
+				peer.reply(t, prompt, map[string]any{
+					"stopReason": "end_turn", "usage": map[string]any{"totalTokens": 100},
+				})
+				if !scenario.claimed {
+					usage := nextEvent(t, ctx, stream, agent.EventSessionUsageUpdate).Payload.(agent.UsageUpdatePayload)
+					require.NotNil(t, usage.Turn)
+					assert.Equal(t, accepted.receipt.Submission, usage.Turn.TurnID)
+					assert.Equal(t, int64(100), usage.Turn.TotalTokens)
+				}
+				nextEvent(t, ctx, stream, agent.EventSessionStateUpdate)
+				cancelInterrupt()
+				err = <-interrupted
+				require.ErrorIs(t, err, context.Canceled)
+				releaseGate()
+				if scenario.claimed {
+					assert.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(err))
+					peer.next(t, ctx, "session/cancel")
+				} else {
+					assert.NotEqual(t, agent.ErrorOutcomeUnknown, agent.CodeOf(err))
+					peer.reply(t, peer.next(t, ctx, "session/set_config_option"), map[string]any{"configOptions": []any{}})
+					require.NoError(t, <-configured)
+				}
+				peer.update(t, map[string]any{"sessionUpdate": "future_after_completion"})
+				nextEvent(t, ctx, stream, agent.EventSessionUnsupportedNativeEvent)
+				synctest.Wait()
+				assert.Empty(t, peer.in)
 			})
 		})
 	}
@@ -756,18 +847,22 @@ func blockedWriterSession(t *testing.T, match string, blockAt int32) (*adapter.C
 	return openBlockedWriterSession(t, &blockedSessionWriter{match: match, blockAt: blockAt})
 }
 
-func openBlockedWriterSession(t *testing.T, writer *blockedSessionWriter) (*adapter.Core, agent.Session, *peer, *blockedSessionWriter, context.Context) {
+func openBlockedWriterSession(t *testing.T, writer *blockedSessionWriter, additional ...*blockedSessionWriter) (*adapter.Core, agent.Session, *peer, *blockedSessionWriter, context.Context) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	t.Cleanup(cancel)
 	local, remote := net.Pipe()
 	t.Cleanup(func() { _ = remote.Close() })
-	writer.Conn = local
-	writer.entered = make(chan struct{})
-	writer.release = make(chan struct{})
-	writer.closed = make(chan struct{})
+	connection := local
+	for _, gate := range append([]*blockedSessionWriter{writer}, additional...) {
+		gate.Conn = connection
+		gate.entered = make(chan struct{})
+		gate.release = make(chan struct{})
+		gate.closed = make(chan struct{})
+		connection = gate
+	}
 	core := adapter.New(adapter.Config{ClientFactory: func(_ context.Context, opts native.ProcessOptions) (*native.Client, error) {
-		return native.Attach(writer, local, opts.ConnectionOptions)
+		return native.Attach(connection, local, opts.ConnectionOptions)
 	}})
 	peer := startPeer(remote, false)
 	_, err := core.Start(ctx)

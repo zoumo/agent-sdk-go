@@ -23,15 +23,15 @@ type session struct {
 	process  *native.LocalProcess
 	done     chan struct{}
 
-	deliveryErr      error
-	mu               sync.Mutex
-	closed           bool
-	writing          *pendingPrompt
-	interrupting     bool
-	interruptWriteID string
-	workID           string
-	prompts          map[string]*promptState
-	interactions     map[agent.InteractionRef]*interaction
+	deliveryErr    error
+	mu             sync.Mutex
+	closed         bool
+	writing        *pendingPrompt
+	interrupting   bool
+	interruptWrite *interruptWrite
+	workID         string
+	prompts        map[string]*promptState
+	interactions   map[agent.InteractionRef]*interaction
 
 	// Only the observation goroutine projects message and tool identity.
 	messageKind string
@@ -52,6 +52,15 @@ type pendingPrompt struct {
 	id      string
 	write   native.PromptWrite
 	written chan error
+}
+
+type interruptWrite struct {
+	promptID string
+	write    native.CancelWrite
+}
+
+func (w *interruptWrite) started() bool {
+	return w != nil && w.write.Started()
 }
 
 var (
@@ -314,6 +323,7 @@ func (s *session) Interrupt(ctx context.Context, _ agent.InterruptOptions) (agen
 		s.mu.Unlock()
 		return agent.InterruptReceipt{Target: target}, err
 	}
+	var cancelWrite *native.CancelWrite
 	if pending := s.writing; pending != nil {
 		if target == "" {
 			target = pending.id
@@ -323,7 +333,8 @@ func (s *session) Interrupt(ctx context.Context, _ agent.InterruptOptions) (agen
 			delete(s.prompts, pending.id)
 			pending.written <- native.ErrPromptWithdrawn
 		} else {
-			s.interruptWriteID = pending.id
+			s.interruptWrite = &interruptWrite{promptID: pending.id}
+			cancelWrite = &s.interruptWrite.write
 		}
 	}
 	s.interrupting = true
@@ -335,28 +346,30 @@ func (s *session) Interrupt(ctx context.Context, _ agent.InterruptOptions) (agen
 	eventErr := s.expireInteractionsLocked("work_interrupted")
 	s.mu.Unlock()
 
-	completed, err := s.client.CancelSessionWithCompletion(ctx, s.ID())
+	completed, err := s.client.CancelSessionWithWrite(ctx, s.ID(), cancelWrite)
 	if completed != nil {
 		go func() {
 			for range completed {
-				s.finishInterrupt(true)
+				s.finishInterrupt()
 			}
 		}()
 		return agent.InterruptReceipt{Target: target}, operationError("interrupt", true, err)
 	}
-	s.finishInterrupt(err == nil)
+	s.finishInterrupt()
 	if err != nil {
 		return agent.InterruptReceipt{Target: target}, operationError("interrupt", false, err)
 	}
 	return agent.InterruptReceipt{Target: target, Result: agent.InterruptAcknowledged}, eventErr
 }
 
-func (s *session) finishInterrupt(mayHaveSent bool) {
+func (s *session) finishInterrupt() {
 	s.mu.Lock()
-	if prompt := s.prompts[s.interruptWriteID]; prompt != nil && mayHaveSent {
-		prompt.interrupted = true
+	if write := s.interruptWrite; write.started() {
+		if prompt := s.prompts[write.promptID]; prompt != nil {
+			prompt.interrupted = true
+		}
 	}
-	s.interruptWriteID = ""
+	s.interruptWrite = nil
 	s.interrupting = false
 	s.mu.Unlock()
 }

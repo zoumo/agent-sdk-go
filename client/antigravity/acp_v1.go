@@ -84,7 +84,7 @@ func (p *acpV1) callWithLoad(ctx context.Context, method string, params any, rec
 
 const sessionCancelMethod = schema.AgentMethodsSessionCancel
 
-func (p *acpV1) cancel(ctx context.Context, id string) (<-chan error, error) {
+func (p *acpV1) cancel(ctx context.Context, id string, write *CancelWrite) (<-chan error, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -92,6 +92,7 @@ func (p *acpV1) cancel(ctx context.Context, id string) (<-chan error, error) {
 	if err != nil {
 		return nil, err
 	}
+	call.cancelWrite = write
 	completed := make(chan error, 1)
 	go func() {
 		defer close(completed)

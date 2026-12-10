@@ -244,6 +244,18 @@ func (w *PromptWrite) Started() bool {
 	return w.state.Load() == promptClaimed
 }
 
+// CancelWrite observes one cancellation notification's write admission.
+// Its zero value is ready to use. Use a fresh value for each cancellation.
+type CancelWrite struct {
+	started atomic.Bool
+}
+
+// Started reports whether the writer claimed the cancellation notification,
+// not whether its bytes were sent.
+func (w *CancelWrite) Started() bool {
+	return w.started.Load()
+}
+
 // PromptResponse reports native completion and whether the request was
 // written. Inspect Sent even when Prompt returns an error.
 type PromptResponse struct {

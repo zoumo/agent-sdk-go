@@ -572,11 +572,14 @@ func TestPromptUsageAcrossWriteConfirmation(t *testing.T) {
 
 func TestPromptUsageWhileInterruptWriteSettles(t *testing.T) {
 	for _, scenario := range []struct {
-		name    string
-		claimed bool
+		name                          string
+		confirmed, claimed, withdrawn bool
 	}{
 		{name: "response while interrupt is queued and later withdrawn"},
 		{name: "response while interrupt is being written", claimed: true},
+		{name: "confirmed prompt response while interrupt is queued", confirmed: true},
+		{name: "confirmed prompt response after interrupt withdrawal", confirmed: true, withdrawn: true},
+		{name: "confirmed prompt response while interrupt is being written", confirmed: true, claimed: true},
 	} {
 		t.Run(scenario.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
@@ -605,6 +608,12 @@ func TestPromptUsageWhileInterruptWriteSettles(t *testing.T) {
 				}()
 				prompt := peer.next(t, ctx, "session/prompt")
 				<-promptWriter.entered
+				var accepted submission
+				if scenario.confirmed {
+					releasePrompt()
+					accepted = <-submitted
+					require.NoError(t, accepted.err)
+				}
 
 				configured := make(chan error, 1)
 				if !scenario.claimed {
@@ -614,7 +623,11 @@ func TestPromptUsageWhileInterruptWriteSettles(t *testing.T) {
 						})
 						configured <- err
 					}()
-					synctest.Wait()
+					if scenario.confirmed {
+						<-gate.entered
+					} else {
+						synctest.Wait()
+					}
 				}
 				interruptCtx, cancelInterrupt := context.WithCancel(ctx)
 				defer cancelInterrupt()
@@ -625,10 +638,19 @@ func TestPromptUsageWhileInterruptWriteSettles(t *testing.T) {
 				}()
 				synctest.Wait()
 				require.Empty(t, interrupted)
-				releasePrompt()
-				accepted := <-submitted
-				require.NoError(t, accepted.err)
+				if !scenario.confirmed {
+					releasePrompt()
+					accepted = <-submitted
+					require.NoError(t, accepted.err)
+				}
+				assert.Equal(t, new(true), accepted.receipt.Acceptance.Sent)
 				<-gate.entered
+				if scenario.withdrawn {
+					cancelInterrupt()
+					err = <-interrupted
+					require.ErrorIs(t, err, context.Canceled)
+					assert.NotEqual(t, agent.ErrorOutcomeUnknown, agent.CodeOf(err))
+				}
 
 				peer.reply(t, prompt, map[string]any{
 					"stopReason": "end_turn", "usage": map[string]any{"totalTokens": 100},
@@ -640,9 +662,11 @@ func TestPromptUsageWhileInterruptWriteSettles(t *testing.T) {
 					assert.Equal(t, int64(100), usage.Turn.TotalTokens)
 				}
 				nextEvent(t, ctx, stream, agent.EventSessionStateUpdate)
-				cancelInterrupt()
-				err = <-interrupted
-				require.ErrorIs(t, err, context.Canceled)
+				if !scenario.withdrawn {
+					cancelInterrupt()
+					err = <-interrupted
+					require.ErrorIs(t, err, context.Canceled)
+				}
 				releaseGate()
 				if scenario.claimed {
 					assert.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(err))

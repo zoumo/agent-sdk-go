@@ -150,7 +150,7 @@ func (s *session) projectPrompt(completion *native.PromptCompletion, raw json.Ra
 		if completion.Response.Sent && !prompt.sent {
 			s.markPromptSentLocked(completion.ID)
 		}
-		if write := s.interruptWrite; write.started() && completion.ID == write.promptID {
+		if write := s.interruptWrite; write != nil && write.Started() {
 			prompt.interrupted = true
 		}
 		delete(s.prompts, completion.ID)

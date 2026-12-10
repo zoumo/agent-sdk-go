@@ -28,8 +28,7 @@ type session struct {
 	mu             sync.Mutex
 	closed         bool
 	writing        *pendingPrompt
-	interrupting   bool
-	interruptWrite *interruptWrite
+	interruptWrite *antigravitycontrol.CancelWrite
 	workID         string
 	prompts        map[string]*promptState
 	interactions   map[agent.InteractionRef]*interaction
@@ -53,15 +52,6 @@ type pendingPrompt struct {
 	id      string
 	write   native.PromptWrite
 	written chan error
-}
-
-type interruptWrite struct {
-	promptID string
-	write    antigravitycontrol.CancelWrite
-}
-
-func (w *interruptWrite) started() bool {
-	return w != nil && w.write.Started()
 }
 
 var (
@@ -190,7 +180,7 @@ func (s *session) StartOrSteer(ctx context.Context, input agent.Input) (agent.In
 	case s.closed:
 		s.mu.Unlock()
 		return notApplied, closedError()
-	case s.writing != nil || s.interrupting:
+	case s.writing != nil || s.interruptWrite != nil:
 		s.mu.Unlock()
 		return notApplied, nil
 	}
@@ -310,10 +300,10 @@ func (s *session) Interrupt(ctx context.Context, _ agent.InterruptOptions) (agen
 	case s.closed:
 		s.mu.Unlock()
 		return agent.InterruptReceipt{}, closedError()
-	case target == "" && s.writing == nil && !s.interrupting:
+	case target == "" && s.writing == nil && s.interruptWrite == nil:
 		s.mu.Unlock()
 		return agent.InterruptReceipt{Result: agent.InterruptNoActiveWork}, nil
-	case s.interrupting:
+	case s.interruptWrite != nil:
 		s.mu.Unlock()
 		return agent.InterruptReceipt{Target: target}, &agent.Error{
 			Code: agent.ErrorFailedPrecondition, Reason: "session_write_in_progress",
@@ -324,7 +314,6 @@ func (s *session) Interrupt(ctx context.Context, _ agent.InterruptOptions) (agen
 		s.mu.Unlock()
 		return agent.InterruptReceipt{Target: target}, err
 	}
-	var cancelWrite *antigravitycontrol.CancelWrite
 	if pending := s.writing; pending != nil {
 		if target == "" {
 			target = pending.id
@@ -333,23 +322,14 @@ func (s *session) Interrupt(ctx context.Context, _ agent.InterruptOptions) (agen
 			s.writing = nil
 			delete(s.prompts, pending.id)
 			pending.written <- native.ErrPromptWithdrawn
-		} else {
-			s.interruptWrite = &interruptWrite{promptID: pending.id}
-			cancelWrite = &s.interruptWrite.write
 		}
 	}
-	s.interrupting = true
-	for _, prompt := range s.prompts {
-		if prompt.sent {
-			prompt.interrupted = true
-		}
-	}
+	cancelWrite := &antigravitycontrol.CancelWrite{}
+	s.interruptWrite = cancelWrite
 	eventErr := s.expireInteractionsLocked("work_interrupted")
 	s.mu.Unlock()
 
-	if cancelWrite != nil {
-		ctx = antigravitycontrol.WithCancelWrite(ctx, cancelWrite)
-	}
+	ctx = antigravitycontrol.WithCancelWrite(ctx, cancelWrite)
 	completed, err := s.client.CancelSessionWithCompletion(ctx, s.ID())
 	if completed != nil {
 		go func() {
@@ -368,13 +348,12 @@ func (s *session) Interrupt(ctx context.Context, _ agent.InterruptOptions) (agen
 
 func (s *session) finishInterrupt() {
 	s.mu.Lock()
-	if write := s.interruptWrite; write.started() {
-		if prompt := s.prompts[write.promptID]; prompt != nil {
+	if s.interruptWrite.Started() {
+		for _, prompt := range s.prompts {
 			prompt.interrupted = true
 		}
 	}
 	s.interruptWrite = nil
-	s.interrupting = false
 	s.mu.Unlock()
 }
 

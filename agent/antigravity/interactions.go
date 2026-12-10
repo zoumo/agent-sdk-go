@@ -65,7 +65,7 @@ func (s *session) projectForm(request *native.ElicitationRequest, raw json.RawMe
 func (s *session) registerInteraction(entry *interaction, request agent.InteractionRequest, raw json.RawMessage) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.closed || s.interrupting {
+	if s.closed || s.interruptWrite != nil {
 		entry.cancel()
 		return nil
 	}
@@ -291,11 +291,11 @@ func (s *session) expireInteractions(reason string) error {
 func (s *session) expireInteractionsLocked(reason string) error {
 	var expired []*interaction
 	for ref, entry := range s.interactions {
-		if entry.workID == s.workID && !s.interrupting {
+		if entry.workID == s.workID && s.interruptWrite == nil {
 			continue
 		}
 		if entry.slot.State() == interactionledger.Answering {
-			if !s.interrupting || !entry.withdrawAnswer() {
+			if s.interruptWrite == nil || !entry.withdrawAnswer() {
 				continue
 			}
 			entry.slot.CompleteTerminal(agent.InteractionExpired, reason)

@@ -1,0 +1,14 @@
+.github/workflows/ci.yml
+  h_23989114018fcb 1,10-18,20,22,25,29-30,32-45,49-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d31031acec7c287a0e965b3196c4bd623d69f29c",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

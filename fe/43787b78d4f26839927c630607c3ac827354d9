@@ -1,0 +1,30 @@
+agent/README.md
+  h_23989114018fcb 208-213
+agent/pi/extension.go
+  h_23989114018fcb 98
+agent/pi/extensions/session.test.mjs
+  h_23989114018fcb 34-41,45-48,66-67,87
+agent/pi/extensions/session.ts
+  h_23989114018fcb 31,121
+agent/pi/tests/e2e/session_upgrade_test.go
+  h_23989114018fcb 37-86
+client/pi/README.md
+  h_23989114018fcb 38-44
+docs/testing.md
+  h_23989114018fcb 161,166,170-185
+harness/modules/pi/native-protocol.md
+  h_23989114018fcb 57
+internal/testsupport/pi/e2e/cli.go
+  h_23989114018fcb 19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fe43787b78d4f26839927c630607c3ac827354d9",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

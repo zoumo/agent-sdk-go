@@ -5,7 +5,7 @@
     "version": 1,
     "transport": "stdio-jsonl"
   },
-  "proxyVersion": "v0.2.1-0.20261210181359-6ac691caca9a",
+  "proxyVersion": "v0.2.1-0.20261210191543-e8a7ba6d7d19",
   "captureStatus": "complete",
   "native": {
     "executable": "agy",
@@ -19,8 +19,8 @@
     "version": "1.5.28"
   },
   "files": {
-    "raw.jsonl": "3f60e5700c1ee89a1db40fa36b4a7b49cffcbf626b0f4236b73bc88d43f2461f",
+    "raw.jsonl": "d91e636fe0569cf837be1d336210dcad83aab79fd1bf3d249273865054cc2ffa",
     "stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "transport.json": "6b5cc83c38b6d9471cf7bde39f3f1f6bc8aaf2321a3f7b19568dbde7b28a0147"
+    "transport.json": "d0f0304a7eb284796bbf96146bda2de5d0436dfc4f87d144e37cc96fb5f67b10"
   }
 }

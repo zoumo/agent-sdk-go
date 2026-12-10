@@ -2611,10 +2611,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "744e5f92292d18a9c0ae93d1a012a6be93b586c28bdb49400ce0f1db0cf7acf3",
+      "adoptionSHA256": "75ba6f5a40f9c600dd2e3d9273a80ff700c83cb88e0764fefb8be0cca3cfedc1",
       "caseId": "SDK-CASE-031",
-      "materialSHA256": "df529f26f4fc2c468a77c79a2a75880b7f3ec51f79ba280a52853e748011c688",
-      "materials": "antigravity/SDK-US-007/SDK-CASE-031/fccb6e5f5886cd6192e3da74",
+      "materialSHA256": "8063564514a4b166c77e4f0a55d3ea35a0bc9e7b83bc985aedae46b6ae2bd551",
+      "materials": "antigravity/SDK-US-007/SDK-CASE-031/f3cb969b7ac2d97dbf3ff04a",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -2623,7 +2623,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-10T19:12:53.709677Z"
+        "qualifiedAt": "2026-12-02T20:34:29.589662Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-007",
@@ -3209,13 +3209,24 @@
       "verificationReason": "Pi RPC 统一输入缺少音频块。"
     },
     {
-      "adoption": "missing",
+      "adoption": "admitted",
+      "adoptionSHA256": "b8be8795486f561a12f94bb44d0e938edb820428a57c8a897b283ffb0b2f7adb",
       "caseId": "SDK-CASE-052",
+      "materialSHA256": "e6d73e3dc07bc8da890d6209237250e8e4c2ea1bd41f0eeeb6c339a0dc773fe7",
+      "materials": "antigravity/SDK-US-001/SDK-CASE-052/8fd3dff3133b3e331b14d038",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
       "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-10T19:19:24.875247Z"
+      },
       "requirement": "optional",
       "storyId": "SDK-US-001",
-      "verification": "unsupported",
-      "verificationReason": "Antigravity 当前 ACP adapter 不接收音频块。"
+      "verification": "passed"
     },
     {
       "adoption": "missing",
@@ -3740,6 +3751,100 @@
       "storyId": "SDK-US-003",
       "verification": "unsupported",
       "verificationReason": "本场景要求 Codex 普通命令审批。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-063",
+      "provider": "codex",
+      "requirement": "optional",
+      "storyId": "SDK-US-001",
+      "verification": "unverified",
+      "verificationReason": "未验证本用例。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-063",
+      "provider": "claude",
+      "requirement": "optional",
+      "storyId": "SDK-US-001",
+      "verification": "unverified",
+      "verificationReason": "未验证本用例。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-063",
+      "provider": "pi",
+      "requirement": "optional",
+      "storyId": "SDK-US-001",
+      "verification": "unverified",
+      "verificationReason": "未验证本用例。"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "894f00d6af9aa60c14e1b6ef9fcc6a4df1e53c17a90cfa08ffad58f8bc6d0dce",
+      "caseId": "SDK-CASE-063",
+      "materialSHA256": "62e5681efa2b7767d9f83760900ebf4ecbbb652aa41bd575bb956ab7edd65e72",
+      "materials": "antigravity/SDK-US-001/SDK-CASE-063/e5337331bf7c5ed836a1765e",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-10T19:19:27.644932Z"
+      },
+      "requirement": "optional",
+      "storyId": "SDK-US-001",
+      "verification": "passed"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-064",
+      "provider": "codex",
+      "requirement": "optional",
+      "storyId": "SDK-US-001",
+      "verification": "unverified",
+      "verificationReason": "未验证本用例。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-064",
+      "provider": "claude",
+      "requirement": "optional",
+      "storyId": "SDK-US-001",
+      "verification": "unverified",
+      "verificationReason": "未验证本用例。"
+    },
+    {
+      "adoption": "missing",
+      "caseId": "SDK-CASE-064",
+      "provider": "pi",
+      "requirement": "optional",
+      "storyId": "SDK-US-001",
+      "verification": "unverified",
+      "verificationReason": "未验证本用例。"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "20de3377fa59d0a48f594101b3fa60d28856fb8ae75ab3b86ad1bff95f34683a",
+      "caseId": "SDK-CASE-064",
+      "materialSHA256": "3b68908e737e67431762a64abdc4795d6bc95bec7e79024c151b6398e67e3fe5",
+      "materials": "antigravity/SDK-US-001/SDK-CASE-064/98abdd2011d8c465ead79e85",
+      "officialSDK": {
+        "package": "agent-client-protocol",
+        "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
+        "version": "1.35.0"
+      },
+      "provider": "antigravity",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-10T19:19:29.717194Z"
+      },
+      "requirement": "optional",
+      "storyId": "SDK-US-001",
+      "verification": "passed"
     }
   ],
   "version": 1

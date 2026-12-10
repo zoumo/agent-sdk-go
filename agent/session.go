@@ -53,6 +53,16 @@ type Session interface {
 	Err() error
 }
 
+// PendingInteractionReader is an optional Session capability for reading the
+// current attachment's interaction requests.
+type PendingInteractionReader interface {
+	// PendingInteractions returns independent copies of the original request
+	// events. An in-flight answer remains visible while it might be retried.
+	// An empty result reports no pending interactions. A closed attachment
+	// returns ErrorClosed. Answer still checks whether it can admit a reply.
+	PendingInteractions() ([]Event, error)
+}
+
 // Acceptance records three independent stages of native acceptance.
 type Acceptance struct {
 	Sent           *bool

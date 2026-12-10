@@ -119,7 +119,11 @@ func TestClaudePermissionAnswerOutcomes(t *testing.T) {
 				agent.StateRequiresAction,
 				requiresAction.Time,
 			)
-			requested := nextClaudeInteractionRequested(t, ctx, stream)
+			snapshot := onlyPendingInteraction(t, session)
+			published := nextEvent(t, ctx, stream)
+			require.Equal(t, agent.EventInteractionRequested, snapshot.Type())
+			require.Equal(t, published, snapshot)
+			requested := snapshot.Payload.(agent.InteractionRequestedPayload)
 			assert.Equal(t, agent.InteractionPermission, requested.Request.Kind)
 			assert.Equal(t, test.toolUseID, requested.Request.ToolCallID)
 			assert.Equal(t, "Read file", requested.Request.Title)
@@ -133,6 +137,15 @@ func TestClaudePermissionAnswerOutcomes(t *testing.T) {
 			text := requested.Request.Content[0].Text
 			require.NotNil(t, text)
 			assert.Contains(t, text.Text, `"file_path":"a.txt"`)
+			text.Text = "changed"
+			requested.Request.Options[0].Name = "changed"
+			snapshot.Meta["claude"].(map[string]any)["subtype"] = "changed"
+			fresh := onlyPendingInteraction(t, session)
+			require.Equal(t, published, fresh)
+			request := fresh.Payload.(agent.InteractionRequestedPayload).Request
+			assert.Equal(t, "Allow once", request.Options[0].Name)
+			assert.Contains(t, request.Content[0].Text.Text, `"file_path":"a.txt"`)
+			assert.Equal(t, "can_use_tool", fresh.Meta["claude"].(map[string]any)["subtype"])
 
 			answer := agent.PermissionAnswer{Outcome: agent.PermissionCancelled}
 			if test.selectedKind != "" {
@@ -149,6 +162,7 @@ func TestClaudePermissionAnswerOutcomes(t *testing.T) {
 			assert.Equal(t, requested.Interaction, receipt.Interaction)
 			require.NotNil(t, receipt.Acceptance.Sent)
 			assert.True(t, *receipt.Acceptance.Sent)
+			require.Empty(t, pendingInteractionEvents(t, session))
 
 			closed := nextClaudeInteractionClosed(t, ctx, stream)
 			assert.Equal(t, requested.Interaction, closed.Interaction)
@@ -392,6 +406,8 @@ func TestClaudeInteractionRefsAreSessionScopedAndOpaque(t *testing.T) {
 	require.Equal(t, agent.StateRunning, nextStateValue(t, ctx, secondStream))
 	require.Equal(t, agent.StateRequiresAction, nextStateValue(t, ctx, secondStream))
 	secondRequested := nextClaudeInteractionRequested(t, ctx, secondStream)
+	require.Equal(t, secondRequested, onlyPendingInteraction(t, second).Payload)
+	require.Equal(t, requested, onlyPendingInteraction(t, first).Payload)
 	assert.NotEmpty(t, secondRequested.Interaction)
 
 	answer := agent.PermissionAnswer{
@@ -501,7 +517,11 @@ func TestClaudeFormAnswerOutcomes(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, agent.StateRunning, nextStateValue(t, ctx, stream))
 			require.Equal(t, agent.StateRequiresAction, nextStateValue(t, ctx, stream))
-			requested := nextClaudeInteractionRequested(t, ctx, stream)
+			snapshot := onlyPendingInteraction(t, session)
+			published := nextEvent(t, ctx, stream)
+			require.Equal(t, agent.EventInteractionRequested, published.Type())
+			require.Equal(t, published, snapshot)
+			requested := snapshot.Payload.(agent.InteractionRequestedPayload)
 			assert.Equal(t, agent.InteractionForm, requested.Request.Kind)
 			assert.Equal(t, "Answer native Claude questions", requested.Request.Message)
 			requestedProperties, ok := requested.Request.RequestedSchema["properties"].(map[string]any)
@@ -524,6 +544,13 @@ func TestClaudeFormAnswerOutcomes(t *testing.T) {
 				require.True(t, ok)
 				questions[0].Question = "Choose an output format"
 				questions[0].Options[0].Label = "JSON format"
+				alternatives[0].(map[string]any)["type"] = "changed"
+				require.Equal(t, published, onlyPendingInteraction(t, session))
+				publishedQuestion := published.Payload.(agent.InteractionRequestedPayload).
+					Request.RequestedSchema["x-claude-questions"].([]claude.Question)
+				publishedQuestion[0].Options[0].Label = "live consumer edit"
+				pending := onlyPendingInteraction(t, session).Payload.(agent.InteractionRequestedPayload)
+				require.Equal(t, "json", pending.Request.RequestedSchema["x-claude-questions"].([]claude.Question)[0].Options[0].Label)
 			}
 			receipt, err := session.Answer(ctx, requested.Interaction, test.answer)
 			require.NoError(t, err)
@@ -1049,4 +1076,20 @@ func nextClaudeStateUpdate(
 	payload, ok := event.Payload.(agent.StateUpdatePayload)
 	require.True(t, ok)
 	return payload
+}
+
+func pendingInteractionEvents(t *testing.T, session agent.Session) []agent.Event {
+	t.Helper()
+	reader, ok := session.(agent.PendingInteractionReader)
+	require.True(t, ok)
+	events, err := reader.PendingInteractions()
+	require.NoError(t, err)
+	return events
+}
+
+func onlyPendingInteraction(t *testing.T, session agent.Session) agent.Event {
+	t.Helper()
+	events := pendingInteractionEvents(t, session)
+	require.Len(t, events, 1)
+	return events[0]
 }

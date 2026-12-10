@@ -12,7 +12,7 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-CI_OUTPUT_RATES = {'codex': 900, 'claude': 200, 'antigravity': 300, 'pi': 2500}
+CI_OUTPUT_RATES = {'codex': 500, 'claude': 200, 'antigravity': 300, 'pi': 2500}
 
 LIMITED_DRIVER = """
 set -eu

@@ -95,7 +95,7 @@ func (s antigravityContentAndForms) mediaTurn(mimeType string) ([]string, error)
 	}
 	data, err := base64.StdEncoding.Strict().DecodeString(encoded)
 	if err != nil || len(data) == 0 || fmt.Sprintf("%x", sha256.Sum256(data)) != s.Parameters.Media.SHA256 {
-		return nil, errors.New("Antigravity media digest or MIME differs from fixture")
+		return nil, errors.New("media digest or MIME differs from Antigravity fixture")
 	}
 	return []string{s.Answers.Text}, nil
 }

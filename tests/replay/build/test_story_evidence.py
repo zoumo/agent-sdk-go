@@ -32,12 +32,12 @@ class StoryEvidenceTests(unittest.TestCase):
 
     def test_catalog_classifies_admission_and_preserves_legacy_ids(self):
         cases = self.cases()
-        self.assertEqual(62, len(cases))
-        self.assertEqual({f'SDK-CASE-{n:03}' for n in range(1, 63)}, {case['id'] for case in cases})
+        self.assertEqual(64, len(cases))
+        self.assertEqual({f'SDK-CASE-{n:03}' for n in range(1, 65)}, {case['id'] for case in cases})
         admission = {1, 5, 6, 8, 9, 10, 11, 21, 22, 23, 27, 30, 31, 43, 44, 45, 46, 47}
         actual = gate.admission_cases(cases)
         self.assertEqual({f'SDK-CASE-{n:03}' for n in admission}, {case['id'] for case in actual})
-        self.assertEqual(44, sum(case['tier'] == 'capability' for case in cases))
+        self.assertEqual(46, sum(case['tier'] == 'capability' for case in cases))
         self.assertEqual(
             {'config': 5, 'tools': 3, 'prompt': 2, 'approval': 4, 'history': 1, 'lifecycle': 3},
             Counter(case['category'] for case in actual),
@@ -90,22 +90,30 @@ class StoryEvidenceTests(unittest.TestCase):
             self.assertEqual(transport, by_id[number]['parameters']['mcpTransport'])
             self.assertEqual({'tool-call', 'tool-result', 'execution-result'}, set(by_id[number]['expect']['checks']))
 
-    def test_capability_backlog_matches_provider_bindings_without_material(self):
+    def test_capability_material_status_matches_provider_bindings(self):
         cases = self.cases()
         providers = gate.read_bindings(REPLAY / 'data/scenarios')
         rows = {(row['provider'], row['caseId']): row
                 for row in json.loads((REPLAY / 'data/index.json').read_text())['cases']}
+        antigravity_media = {'SDK-CASE-052', 'SDK-CASE-063', 'SDK-CASE-064'}
         for case in cases:
             case_id = case['id']
-            if case_id not in gate.CAPABILITY_BACKLOG:
+            if case_id not in gate.CAPABILITY_BACKLOG | antigravity_media:
                 continue
-            with self.subTest(case=case_id):
-                self.assertEqual('capability', case['tier'])
+            self.assertEqual('capability', case['tier'])
+            if case_id in gate.CAPABILITY_BACKLOG:
                 self.assertEqual('planned', case['implementation'])
-                for provider, document in providers.items():
-                    mode = document['cases'][case_id]['execution']['mode']
+            for provider, document in providers.items():
+                with self.subTest(case=case_id, provider=provider):
+                    mode = document['cases'][case_id].get('execution', case['execution'])['mode']
                     row = rows[provider, case_id]
                     self.assertEqual('optional', row['requirement'])
+                    if provider == 'antigravity' and case_id in antigravity_media:
+                        self.assertEqual('live-selected-path', mode)
+                        self.assertEqual('admitted', row['adoption'])
+                        self.assertEqual('passed', row['verification'])
+                        self.assertTrue(row['materials'])
+                        continue
                     self.assertEqual('missing', row['adoption'])
                     self.assertNotIn('materials', row)
                     verification = 'unsupported' if mode == 'unsupported' else 'unverified'
@@ -254,7 +262,7 @@ class StoryEvidenceTests(unittest.TestCase):
     def test_current_simulation_catalog_passes_without_historical_corpus(self):
         result = subprocess.run([sys.executable, str(CHECKER)], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('8 stories, 62 cases, 18 admission', result.stdout)
+        self.assertIn('8 stories, 64 cases, 18 admission', result.stdout)
 
     def test_public_gate_rejects_synthetic_route_and_unexplained_unavailability(self):
         with tempfile.TemporaryDirectory() as temporary:

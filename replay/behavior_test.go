@@ -82,14 +82,16 @@ func TestBehaviorCatalog(t *testing.T) {
 			}
 		}
 	}
-	assert.Len(t, legacy, 62)
-	assert.Len(t, cases, 76)
+	assert.Len(t, legacy, 64)
+	assert.Len(t, cases, 78)
 	for id, keys := range map[string][]replay.BehaviorRef{
 		"SDK-CASE-027": {{Case: "config.select-effort-at-open"}, {Case: "config.switch-effort-between-turns"}},
 		"SDK-CASE-031": {{Case: "session.close-and-release"}, {Case: "session.stop-core"}},
 		"SDK-CASE-045": {{Case: "config.append-system-instruction-at-open"}, {Case: "config.replace-system-instruction-at-resume"}},
 		"SDK-CASE-046": {{Case: "tools.call-external-mcp", Variant: "stdio"}},
 		"SDK-CASE-047": {{Case: "tools.call-external-mcp", Variant: "streamable-http"}},
+		"SDK-CASE-063": {{Case: "conversation.read-attachment", Variant: "pdf"}},
+		"SDK-CASE-064": {{Case: "conversation.read-attachment", Variant: "video"}},
 	} {
 		assert.Equal(t, keys, legacy[id], "%s", id)
 	}

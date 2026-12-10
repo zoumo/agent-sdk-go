@@ -121,7 +121,7 @@ func TestOversizedMultimodalPromptKeepsNativeFrameLimit(t *testing.T) {
 		mediaResource("fixture://large.pdf", "application/pdf", strings.Repeat("YWFh", 256)),
 		mediaResource("fixture://large.mp4", "video/mp4", strings.Repeat("YWFh", 256)),
 	} {
-		mimeType := ""
+		var mimeType string
 		if block.Audio != nil {
 			mimeType = block.Audio.MIMEType
 		} else {

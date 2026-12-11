@@ -1,0 +1,24 @@
+agent/codex/session.go
+  h_23989114018fcb 412-416
+agent/claude/interactions.go
+  h_23989114018fcb 28,391,424
+agent/claude/session.go
+  h_23989114018fcb 427-431
+agent/codex/interactions.go
+  h_23989114018fcb 25,535,562
+agent/internal/eventstream/eventstream.go
+  h_23989114018fcb 73-100,108-110,112,114-119,121,123,126
+agent/internal/eventstream/replay_test.go
+  h_23989114018fcb 8,33-145
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "71e9da92982e4b15038069bab0f8b43673ad6202",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

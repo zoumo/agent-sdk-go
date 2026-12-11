@@ -878,7 +878,7 @@ func TestStartupFailureReleasesUnconsumedNativeQueue(t *testing.T) {
 	managers := func() int {
 		stacks := make([]byte, 1<<20)
 		n := runtime.Stack(stacks, true)
-		return bytes.Count(stacks[:n], []byte("github.com/zoumo/golib/channx.(*ChannX).process("))
+		return bytes.Count(stacks[:n], []byte("github.com/zoumo/channx.(*ChannX[...]).run("))
 	}
 	before := managers()
 	for range 3 {

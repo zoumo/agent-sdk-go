@@ -12,7 +12,7 @@ require (
 	github.com/spf13/pflag v1.1.0
 	github.com/stretchr/testify v1.12.1
 	github.com/yuin/goldmark v1.8.7
-	github.com/zoumo/golib v0.2.3-0.20260206090047-84bfad8eef0a
+	github.com/zoumo/channx v0.0.0-20261211231229-99a4974d65e8
 	go.opentelemetry.io/otel v1.47.0
 	go.opentelemetry.io/otel/metric v1.47.0
 	go.opentelemetry.io/otel/sdk v1.47.0

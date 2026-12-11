@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	chanx "github.com/zoumo/golib/channx"
+	chanx "github.com/zoumo/channx"
 )
 
 var (
@@ -50,7 +50,7 @@ type command[T any] struct {
 // underlying ChannX. Callers must Close and drain, or Abort, when finished.
 type Queue[T any] struct {
 	mu        sync.Mutex
-	ch        *chanx.ChannX
+	ch        *chanx.ChannX[[]Item[T]]
 	commands  chan command[T]
 	ownerDone chan struct{}
 	token     chan struct{}
@@ -68,7 +68,7 @@ func (q *Queue[T]) initLocked() {
 	if q.ch != nil {
 		return
 	}
-	q.ch = chanx.New(chanx.MaxBufferSize(0), chanx.InChanSize(0), chanx.OutChanSzie(0))
+	q.ch = chanx.New[[]Item[T]]()
 	q.commands = make(chan command[T])
 	q.ownerDone = make(chan struct{})
 	q.token = make(chan struct{}, 1)
@@ -180,7 +180,7 @@ func (q *Queue[T]) Pop(ctx context.Context) (T, error) {
 			if !ok {
 				return zero, q.terminal()
 			}
-			q.pending = raw.([]Item[T])
+			q.pending = raw
 		}
 	}
 	q.mu.Lock()
@@ -261,7 +261,7 @@ func (q *Queue[T]) AbortAndCount(cause error) (int, error) {
 		clear(q.pending)
 		q.pending = nil
 		for raw := range q.ch.Out() {
-			clear(raw.([]Item[T]))
+			clear(raw)
 		}
 		<-q.ownerDone
 		q.mu.Lock()

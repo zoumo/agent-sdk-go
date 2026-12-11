@@ -838,8 +838,8 @@ func TestNativeResolutionCancelsPendingInteraction(t *testing.T) {
 	secondNative, secondStillRegistered := agentcodex.ObservePendingNativeRequestForTest(t, session, second.Interaction)
 	require.Len(t, pendingInteractionEvents(t, session), 2)
 
-	// Hold the first answer before authorization so its resolution parks
-	// the adapter observer while the native client resolves the second.
+	// Hold the first answer before authorization while the native client
+	// resolves both requests.
 	gate := newAnswerDeadlineGate(ctx)
 	defer gate.release()
 	answerDone := make(chan error, 1)
@@ -866,18 +866,30 @@ func TestNativeResolutionCancelsPendingInteraction(t *testing.T) {
 	case <-ctx.Done():
 		require.FailNow(t, "first answer did not settle")
 	}
-	closed := nextInteractionClosed(t, ctx, stream)
-	assert.Equal(t, requested.Interaction, closed.Interaction)
-	assert.Equal(t, agent.InteractionCancelled, closed.Outcome)
-	assert.Equal(t, "native_resolved", closed.Reason)
-	secondClosed := nextInteractionClosed(t, ctx, stream)
-	assert.Equal(t, second.Interaction, secondClosed.Interaction)
-	assert.Equal(t, agent.InteractionCancelled, secondClosed.Outcome)
-	assert.Equal(t, "native_resolved", secondClosed.Reason)
-	state := nextStatePayload(t, ctx, stream)
-	require.NotNil(t, state.State)
-	assert.Equal(t, agent.StateRequiresAction, state.PreviousState)
-	assert.Equal(t, agent.StateRunning, *state.State)
+	// Answer and the native observer can publish settlements concurrently.
+	assert.ElementsMatch(t, []agent.Payload{
+		agent.InteractionClosedPayload{
+			Interaction: requested.Interaction,
+			Outcome:     agent.InteractionCancelled,
+			Reason:      "native_resolved",
+		},
+		agent.InteractionClosedPayload{
+			Interaction: second.Interaction,
+			Outcome:     agent.InteractionCancelled,
+			Reason:      "native_resolved",
+		},
+		agent.StateUpdatePayload{
+			PreviousState: agent.StateRequiresAction,
+			State:         new(agent.StateRunning),
+		},
+	}, []agent.Payload{
+		nextEvent(t, ctx, stream).Payload,
+		nextEvent(t, ctx, stream).Payload,
+		nextEvent(t, ctx, stream).Payload,
+	})
+	require.NoError(t, session.Close(ctx))
+	_, err = stream.Next(ctx)
+	require.ErrorIs(t, err, io.EOF)
 }
 
 func TestApprovalBeforeStartResponseClaimsTurn(t *testing.T) {

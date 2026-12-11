@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"strings"
+	"sync"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -26,6 +27,119 @@ func replayMarker() agent.Event {
 	return agent.Event{
 		EventID: "00000000-0000-4000-8000-000000000002", SessionID: "saved", Time: time.Unix(1, 0).UTC(),
 		Payload: agent.ReplayCompletedPayload{Verification: "test boundary"},
+	}
+}
+
+func TestInteractionAdmissionKeepsRequestAheadOfAnswerClosure(t *testing.T) {
+	for _, mode := range []string{"live", "replay"} {
+		t.Run(mode, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				ctx := context.Background()
+				request := interactionRequest()
+				ref := request.Payload.(agent.InteractionRequestedPayload).Interaction
+				closed := agent.Event{
+					EventID:   "00000000-0000-4000-8000-000000000004",
+					SessionID: request.SessionID,
+					Time:      request.Time,
+					Payload:   agent.InteractionClosedPayload{Interaction: ref, Outcome: agent.InteractionCancelled},
+				}
+				var registry sync.Mutex
+				var admitted agent.InteractionRef
+				readPending := func() agent.InteractionRef {
+					registry.Lock()
+					defer registry.Unlock()
+					return admitted
+				}
+				before, admit := make(chan struct{}), make(chan struct{})
+				after, release := make(chan struct{}), make(chan struct{})
+				stream := eventstream.New(eventstream.Hooks{
+					PreparePublication: func(events []agent.Event) func() {
+						if events[0].Type() != agent.EventInteractionRequested {
+							return nil
+						}
+						close(before)
+						<-admit
+						return func() {
+							close(after)
+							<-release
+						}
+					},
+				})
+				if mode == "replay" {
+					stream.EnableReplay(agent.HistorySource{}, func(context.Context, func(agent.Event) error) (agent.Event, error) {
+						return replayMarker(), nil
+					})
+				}
+				reader, err := stream.Claim()
+				require.NoError(t, err)
+				published := make(chan error, 1)
+				go func() {
+					published <- stream.PublishInteractionBatch([]agent.Event{request}, &registry, func(ref agent.InteractionRef) {
+						admitted = ref
+					})
+				}()
+				<-before
+				require.Empty(t, readPending())
+				close(admit)
+				<-after
+				require.Equal(t, ref, readPending())
+				// Simulate an answer publishing settlement while the observer
+				// is still blocked in the request's telemetry callback.
+				require.NoError(t, stream.Publish([]agent.Event{closed}))
+				if mode == "replay" {
+					event, err := reader.Next(ctx)
+					require.NoError(t, err)
+					require.Equal(t, replayMarker(), event)
+				}
+				for _, want := range []agent.Event{request, closed} {
+					event, err := reader.Next(ctx)
+					require.NoError(t, err)
+					require.Equal(t, want, event)
+				}
+				close(release)
+				require.NoError(t, <-published)
+				stream.ObservationEnded(nil)
+				<-stream.Done()
+				assertTerminal(t, reader, nil)
+			})
+		})
+	}
+}
+
+func TestInteractionAdmissionExcludesRejectedReplayBatch(t *testing.T) {
+	ctx := context.Background()
+	stream := eventstream.New(eventstream.Hooks{})
+	stream.EnableReplay(agent.HistorySource{}, func(context.Context, func(agent.Event) error) (agent.Event, error) {
+		return replayMarker(), nil
+	})
+	request := interactionRequest()
+	request.Meta = map[string]any{"oversized": strings.Repeat("a", 16<<20)}
+	require.NoError(t, stream.PublishInteractionBatch([]agent.Event{request}, new(sync.Mutex), func(agent.InteractionRef) {
+		t.Fatal("rejected request became answerable")
+	}))
+	reader, err := stream.Claim()
+	require.NoError(t, err)
+	_, err = reader.Next(ctx)
+	assertAgentReason(t, err, agent.ErrorUnavailable, agent.ErrorReasonReplayBufferOverflow)
+	stream.ObservationEnded(nil)
+	<-stream.Done()
+}
+
+func interactionRequest() agent.Event {
+	return agent.Event{
+		EventID:   "00000000-0000-4000-8000-000000000003",
+		SessionID: "saved",
+		Time:      time.Unix(1, 0).UTC(),
+		Payload: agent.InteractionRequestedPayload{
+			Interaction: "request",
+			Request: agent.InteractionRequest{
+				Kind:       agent.InteractionPermission,
+				ToolCallID: "tool",
+				Options: []agent.PermissionOption{
+					{OptionID: "allow", Name: "Allow", Kind: agent.PermissionAllow, Scope: agent.PermissionScopeOnce},
+				},
+			},
+		},
 	}
 }
 

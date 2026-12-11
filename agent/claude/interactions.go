@@ -25,6 +25,7 @@ const (
 
 type pendingInteraction struct {
 	requested     agent.Event
+	admitted      bool // Protected by session.mu.
 	ref           agent.InteractionRef
 	kind          agent.InteractionKind
 	requestID     string
@@ -387,7 +388,7 @@ func (s *session) PendingInteractions() ([]agent.Event, error) {
 	}
 	var pending []*pendingInteraction
 	for _, interaction := range s.interactions {
-		if interaction.slot.MayReturnToPending() && interaction.request.Handle().CanRetry() {
+		if interaction.admitted && interaction.slot.MayReturnToPending() && interaction.request.Handle().CanRetry() {
 			pending = append(pending, interaction)
 		}
 	}
@@ -420,7 +421,7 @@ func (s *session) Answer(
 		)
 	}
 	interaction := s.interactions[ref]
-	if interaction == nil {
+	if interaction == nil || !interaction.admitted {
 		s.mu.Unlock()
 		return agent.InteractionReceipt{}, adapterError(
 			agent.ErrorInvalidArgument,

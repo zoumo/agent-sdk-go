@@ -1,0 +1,31 @@
+docs/architecture.md
+  s_7ac6df7cb8c32a::t_f157881cb84842 45,62
+go.mod
+  s_7ac6df7cb8c32a::t_f157881cb84842 15
+internal/queue/queue.go
+  s_7ac6df7cb8c32a::t_f157881cb84842 13,53,71,183,264
+client/claude/client_test.go
+  s_7ac6df7cb8c32a::t_f157881cb84842 881
+agent/claude/resume_cleanup_test.go
+  s_7ac6df7cb8c32a::t_f157881cb84842 96
+scripts/check-boundaries.sh
+  s_7ac6df7cb8c32a::t_f157881cb84842 71,206-209,216,240-241
+go.sum
+  s_7ac6df7cb8c32a::t_0f9bdfc69cfcc1 33-34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "123acf76f84d5b8219696edb23b8b2ed19a74308",
+  "prompts": {},
+  "sessions": {
+    "s_7ac6df7cb8c32a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26764-ec36-71d0-9b1a-e8555cb0d5d1",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

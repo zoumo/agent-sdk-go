@@ -1,0 +1,19 @@
+internal/queue/queue.go
+  s_7ac6df7cb8c32a::t_5ba134fc692c27 126-127,131-139,141,143,155
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "49962e207cb7353524318a9ba281b97a3a24959f",
+  "prompts": {},
+  "sessions": {
+    "s_7ac6df7cb8c32a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26764-ec36-71d0-9b1a-e8555cb0d5d1",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

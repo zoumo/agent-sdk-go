@@ -1,0 +1,24 @@
+internal/queue/queue_test.go
+  s_7ac6df7cb8c32a::t_d4078e761eff88 421-484
+agent/tests/perf/matrix.py
+  s_7ac6df7cb8c32a::t_8d58877f2f0671 73-74
+  s_7ac6df7cb8c32a::t_60443e814f285f 75-76
+internal/queue/queue.go
+  s_7ac6df7cb8c32a::t_8d58877f2f0671 43-45,103-105,185-186,208,211
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "56bdab74cb650e35ba50a31b37f269f839ddf47e",
+  "prompts": {},
+  "sessions": {
+    "s_7ac6df7cb8c32a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26764-ec36-71d0-9b1a-e8555cb0d5d1",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

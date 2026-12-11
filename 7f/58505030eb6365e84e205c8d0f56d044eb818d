@@ -1,0 +1,36 @@
+agent/codex/interactions_failure_test.go
+  h_23989114018fcb 34-35,38-50,52-53,66,88-110,147-148,163,325-341,343-358
+client/claude/permissions.go
+  h_23989114018fcb 135-149
+agent/internal/interactionledger/interactionledger.go
+  h_23989114018fcb 76-82
+agent/claude/interaction_failures_integration_test.go
+  h_23989114018fcb 56-57,64-77,79-80,86,101-103,142,149,151,165-167,191-195,231-233,310-317,328-334,382-383,403,409-425,428,431-443,572-582,584-604,611-615
+  h_23989114018fcb 583,605-610
+agent/codex/interactions_test.go
+  h_23989114018fcb 43-44,47-60,63-64,106-108,781-795,797-811,817,821,831-846,852-862,867-870
+  h_23989114018fcb 796,830
+client/codex/requests.go
+  h_23989114018fcb 148-162
+agent/internal/eventenvelope/interaction_test.go
+  h_23989114018fcb 1-211
+agent/codex/interactions.go
+  h_23989114018fcb 534
+agent/claude/interactions.go
+  h_23989114018fcb 390
+agent/codex/interaction_routing_internal_test.go
+  h_23989114018fcb 4,8-11,48-64
+agent/internal/interactionledger/slot_test.go
+  h_23989114018fcb 19,22,27,32,85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7f58505030eb6365e84e205c8d0f56d044eb818d",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

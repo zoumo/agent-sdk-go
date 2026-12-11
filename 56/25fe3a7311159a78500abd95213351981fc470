@@ -1,0 +1,16 @@
+agent/claude/tests/e2e/mcp_test.go
+  h_23989114018fcb 42-45,88,129,131,140-159,161-163,176
+internal/testsupport/mcpe2e/model_claude.go
+  h_23989114018fcb 13,28,48,138,142,155
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5625fe3a7311159a78500abd95213351981fc470",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

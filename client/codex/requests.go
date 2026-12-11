@@ -396,8 +396,8 @@ func (c *Client) requestOwnerLocked(thread string) *Session {
 		return nil
 	}
 	var owner *Session
-	for s := range c.ownership.sessionsLocked() {
-		if !s.closed && s.member(thread) {
+	for s := range c.ownership.observersLocked(thread) {
+		if !s.closed {
 			if owner != nil {
 				return nil
 			}

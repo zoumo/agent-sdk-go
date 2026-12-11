@@ -105,13 +105,7 @@ func (c *Client) routeFrame(raw []byte) error {
 			}
 			return c.receiveRequest(id, method, f["params"], raw)
 		}
-		c.mu.Lock()
-		c.diag.Notifications = saturatingAdd(c.diag.Notifications, 1)
-		if method == "serverRequest/resolved" {
-			c.resolveRequestLocked(f["params"])
-		}
-		c.publishLocked(method, f["params"], raw)
-		c.mu.Unlock()
+		c.publish(method, f["params"], raw)
 		return nil
 	}
 	if !hasID || hasResult == hasError {

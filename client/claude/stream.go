@@ -23,8 +23,8 @@ type StreamTransport struct {
 	Wait   func(context.Context) error
 }
 
-// NativeArgs returns the exact native Claude argument vector Open and
-// OpenStreams use for options. It performs no executable lookup or process
+// NativeArgs returns the native Claude argument vector for a caller-launched
+// peer used with OpenStreams. It performs no executable lookup or process
 // start. Call PrepareMCP first if options contain MCP file sources.
 func NativeArgs(options SessionOptions) ([]string, error) {
 	if hasMCPFileSources(options.MCPServers) {
@@ -105,7 +105,7 @@ func openStreamInteraction(ctx context.Context, options Options, session *Sessio
 		}
 	}
 	c.start() //nolint:contextcheck // Control responder loop runs for the client lifetime, not Attach ctx.
-	if err := c.startup(ctx); err != nil {
+	if err := c.startup(ctx, nil); err != nil {
 		return nil, err
 	}
 	return c, nil

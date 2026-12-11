@@ -15,7 +15,10 @@ import (
 
 const MinimumCLIVersion = "2.1.293"
 
-var minimumCLIVersion = semver.MustParse(MinimumCLIVersion)
+var (
+	minimumCLIVersion       = semver.MustParse(MinimumCLIVersion)
+	initializeMCPCLIVersion = semver.MustParse("2.1.341")
+)
 
 type CLIVersionError struct {
 	Version string
@@ -47,10 +50,14 @@ func CheckCLIVersion(ctx context.Context, options Options) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return checkCLIVersion(ctx, options, env)
+	version, err := checkCLIVersion(ctx, options, env)
+	if err != nil {
+		return "", err
+	}
+	return version.String(), nil
 }
 
-func checkCLIVersion(ctx context.Context, options Options, env []string) (string, error) {
+func checkCLIVersion(ctx context.Context, options Options, env []string) (*semver.Version, error) {
 	queryCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 	cliPath := options.CLIPath
@@ -65,16 +72,12 @@ func checkCLIVersion(ctx context.Context, options Options, env []string) (string
 	prepareProcess(command)
 	command.Cancel = func() error { return terminateProcess(command, true) }
 	if err := command.Run(); err != nil {
-		return "", &Error{Op: "version", Err: errors.Join(err, queryCtx.Err())}
+		return nil, &Error{Op: "version", Err: errors.Join(err, queryCtx.Err())}
 	}
 	if output.truncated {
-		return "", &CLIVersionError{Minimum: MinimumCLIVersion}
+		return nil, &CLIVersionError{Minimum: MinimumCLIVersion}
 	}
-	version, err := parseCLIVersion(string(output.data))
-	if err != nil {
-		return "", err
-	}
-	return version.String(), nil
+	return parseCLIVersion(string(output.data))
 }
 
 func parseCLIVersion(output string) (*semver.Version, error) {

@@ -103,6 +103,20 @@ type SDKMCPRequest struct {
 	Message    json.RawMessage
 }
 
+type nativeMCPConfigs map[string]map[string]any
+
+func nativeMCPServerConfigs(servers []mcp.Server) (nativeMCPConfigs, error) {
+	configs := make(nativeMCPConfigs, len(servers))
+	for _, server := range servers {
+		config, err := nativeMCPServerConfig(server)
+		if err != nil {
+			return nil, err
+		}
+		configs[server.Name] = config
+	}
+	return configs, nil
+}
+
 func nativeMCPServerConfig(server mcp.Server) (map[string]any, error) {
 	config := map[string]any{"type": string(server.Transport)}
 	switch server.Transport {

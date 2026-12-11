@@ -1,0 +1,20 @@
+harness/log.md
+  h_23989114018fcb 3-6
+harness/modules/agent/core.tsp
+  h_23989114018fcb 467-473
+harness/modules/agent/design.md
+  h_23989114018fcb 6,125,151-158,199
+harness/modules/agent/provider-matrix.md
+  h_23989114018fcb 6,100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ef842d0b55fb410611bc731415f84a64e0b56dd2",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -73,6 +73,13 @@ func (s *Slot) State() State {
 	return s.state
 }
 
+// MayReturnToPending reports whether the adapter still has a pending or
+// unsettled answer. The caller must also check native retryability.
+func (s *Slot) MayReturnToPending() bool {
+	state := s.State()
+	return state == Pending || state == Answering
+}
+
 // Claim admits one answer. It succeeds only while the interaction is pending.
 func (s *Slot) Claim() bool {
 	s.mu.Lock()

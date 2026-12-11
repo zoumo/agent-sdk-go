@@ -531,8 +531,7 @@ func (s *session) PendingInteractions() ([]agent.Event, error) {
 	}
 	var events []agent.Event
 	for _, interaction := range sortedInteractions(s.interactions) {
-		state := interaction.slot.State()
-		if (state == interactionledger.Pending || state == interactionledger.Answering) && interactionStillLive(interaction) {
+		if interaction.slot.MayReturnToPending() && interaction.request.Handle().CanRetry() {
 			events = append(events, interaction.requested)
 		}
 	}

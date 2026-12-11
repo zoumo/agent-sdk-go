@@ -387,8 +387,7 @@ func (s *session) PendingInteractions() ([]agent.Event, error) {
 	}
 	var pending []*pendingInteraction
 	for _, interaction := range s.interactions {
-		state := interaction.slot.State()
-		if (state == interactionledger.Pending || state == interactionledger.Answering) && interaction.request.Context().Err() == nil {
+		if interaction.slot.MayReturnToPending() && interaction.request.Handle().CanRetry() {
 			pending = append(pending, interaction)
 		}
 	}

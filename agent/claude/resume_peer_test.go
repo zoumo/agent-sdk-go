@@ -56,6 +56,7 @@ type claudeResumePeerScenario struct {
 	StatusIgnore       bool       `json:"statusIgnore,omitempty"`
 	AfterStatus        []string   `json:"afterStatus,omitempty"`
 	AfterStatusDelays  []int      `json:"afterStatusDelays,omitempty"`
+	OnEOF              []string   `json:"onEof,omitempty"`
 }
 
 type claudeResumePeerObservation struct {
@@ -404,6 +405,11 @@ func runClaudeResumePeer(scenarioPath string, args []string) int {
 		}
 		if err != nil {
 			break
+		}
+	}
+	for _, frame := range scenario.OnEOF {
+		if emit(frame) != nil {
+			return 68
 		}
 	}
 	writeClaudeResumeObservation(scenario.ObservationPath, observation)

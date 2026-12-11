@@ -88,9 +88,6 @@ func parseQueryTranscript(ctx context.Context, data []byte, session string, o Se
 				return nil, bad("unsupported", "unrecognized relocated entry shape")
 			}
 			continue
-		case "api-request-shape", "api-request-blob", "api-request", "cost-state":
-			// Native request/cost bookkeeping is not a conversation-chain entry.
-			continue
 		default:
 			if transcriptMetadata(*kind) {
 				continue

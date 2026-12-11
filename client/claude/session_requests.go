@@ -91,5 +91,8 @@ func (s *Session) acceptRequest(e Event, p *PermissionRequest) error {
 	if s.closed {
 		return ErrClosed
 	}
+	if s.admissionStopped {
+		return nil
+	}
 	return s.deliver([]Received{s.admission.request(e, p)}, nil)
 }

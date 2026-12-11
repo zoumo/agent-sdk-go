@@ -329,6 +329,9 @@ func (p *Core) openNativeSession(
 		native, err = claude.OpenStreams(ctx, prepared, stream.Transport)
 	}
 	if err != nil {
+		if errors.Is(err, claude.ErrResumeRejected) {
+			return nil, resumeRejectedError()
+		}
 		return nil, permissionOpenError(err)
 	}
 	if stream != nil && stream.Started != nil {
@@ -339,6 +342,9 @@ func (p *Core) openNativeSession(
 		err := permissions.confirm(checkContext, native)
 		cancel()
 		if err != nil {
+			if errors.Is(err, claude.ErrResumeRejected) || errors.Is(native.Err(), claude.ErrResumeRejected) {
+				return nil, abortResumeAfterFailure(native, resumeRejectedError())
+			}
 			return nil, abortAfterOpenFailure(native, err)
 		}
 	}
@@ -351,6 +357,8 @@ func (p *Core) openNativeSession(
 		err = native.ProbeIdentity(initContext)
 		if err == nil {
 			buffered, target, err = waitForResumeIdentity(initContext, native, resume.target)
+		} else if errors.Is(err, claude.ErrResumeRejected) {
+			err = resumeRejectedError()
 		} else {
 			code, reason := agent.ErrorUnavailable, ErrorReasonResumeIdentityWaitFailed
 			if errors.Is(err, claude.ErrProtocol) {
@@ -361,10 +369,7 @@ func (p *Core) openNativeSession(
 		cancelInit()
 	}
 	if err != nil {
-		if closeErr := native.Abort(); closeErr != nil {
-			err = errors.Join(err, adapterError(agent.ErrorUnavailable, agent.ErrorReasonForOperation("close", agent.ErrorReasonSuffixFailed), "Claude resume cleanup reported a native failure", nil))
-		}
-		return nil, err
+		return nil, abortResumeAfterFailure(native, err)
 	}
 	if resume != nil {
 		if err := resume.target.verifyPostcheck(ctx); err != nil {

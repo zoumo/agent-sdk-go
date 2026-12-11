@@ -1,0 +1,26 @@
+replay/drivers/claude/typescript/package-lock.json
+  h_23989114018fcb 18,35-37,41,44-51,60-62,74-76,88-90,105-107,122-124,139-141,156-158,170-172
+replay/drivers/claude/typescript/package.json
+  h_23989114018fcb 20
+replay/drivers/claude/typescript/src/sdk.ts
+  h_23989114018fcb 10
+replay/drivers/claude/typescript/test/history.test.mjs
+  h_23989114018fcb 128
+replay/drivers/claude/typescript/test/interactions.test.mjs
+  h_23989114018fcb 95
+replay/internal/corpus/sdk_identity.go
+  h_23989114018fcb 11,38
+replay/internal/corpus/sdk_identity_test.go
+  h_23989114018fcb 20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "df973e097e46c0ce60b086b69693d5f5b54dbd04",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

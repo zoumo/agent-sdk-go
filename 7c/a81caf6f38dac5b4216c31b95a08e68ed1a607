@@ -1,0 +1,14 @@
+agent/codex/interactions_test.go
+  h_23989114018fcb 360-361,389
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7ca81caf6f38dac5b4216c31b95a08e68ed1a607",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

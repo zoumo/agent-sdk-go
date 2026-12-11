@@ -70,6 +70,9 @@ type Session struct {
 	outputSettled bool
 	outputErr     error
 	cause         error
+
+	admissionStopped bool
+	writesLostSeen   bool
 }
 
 // Open starts one owned native process and completes startup. SessionID assigns
@@ -129,7 +132,7 @@ func newSession(o Options) (*Session, error) {
 func (s *Session) confirmClaimedRoot(sessionID string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.closed {
+	if s.closed || s.admissionStopped {
 		return ErrClosed
 	}
 	for _, record := range s.admission.claimRoot(sessionID) {
@@ -239,7 +242,8 @@ func (s *Session) Close() error {
 	return nil
 }
 
-// BeginClose stops admission and starts native shutdown without waiting for cleanup.
+// BeginClose stops normal admission and starts native shutdown without waiting
+// for cleanup. A shutdown diagnostic can still arrive before stdout drains.
 func (s *Session) BeginClose() {
 	s.beginClose(true)
 }
@@ -290,6 +294,12 @@ func (s *Session) settleOutputLocked() {
 	}
 }
 
+func (s *Session) stopAdmission() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.admissionStopped = true
+}
+
 func (s *Session) finish(cause error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -320,8 +330,44 @@ func (s *Session) accept(e Event) error {
 	if s.closed {
 		return ErrClosed
 	}
+	if s.admissionStopped {
+		return nil
+	}
 	records, err := s.admission.event(e)
 	return s.deliver(records, err)
+}
+
+func (s *Session) acceptWritesLost(event Event) error {
+	if event.IsReplay != nil && *event.IsReplay {
+		return nil
+	}
+	fields := struct {
+		Type                 string   `json:"type"`
+		Subtype              string   `json:"subtype"`
+		SessionID            string   `json:"session_id"`
+		Lost                 []string `json:"lost"`
+		ErrorCode            string   `json:"error_code"`
+		TranscriptSessionIDs []string `json:"transcript_session_ids,omitempty"`
+	}{}
+	if json.Unmarshal(event.Raw, &fields) != nil || fields.SessionID == "" ||
+		len(fields.Lost) == 0 || fields.ErrorCode == "" {
+		return nil
+	}
+	raw, err := json.Marshal(fields)
+	if err != nil {
+		return err
+	}
+	sanitized, err := parseEvent(raw)
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed || s.writesLostSeen {
+		return nil
+	}
+	s.writesLostSeen = true
+	return s.deliver([]Received{{Kind: ReceivedNative, Event: &sanitized, Raw: sanitized.Raw, Origin: "live"}}, nil)
 }
 
 // deliver commits one frame's records while mu is held. A terminal admission

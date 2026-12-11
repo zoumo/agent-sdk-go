@@ -4,6 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
+	"os"
+	"path/filepath"
 	"strconv"
 	"testing"
 	"time"
@@ -74,6 +77,96 @@ func TestProviderResumeConfirmsReadOnlyStatus(t *testing.T) {
 	require.NoError(t, session.Close(ctx))
 	observation := readOpenPeerObservation(t, peer.Observation)
 	assert.Empty(t, observation.UserFrames)
+}
+
+func TestProviderResumeDistinguishesNativeRefusalFromMissingTranscript(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	cwd, config := t.TempDir(), newResumeConfigDir(t)
+	transcript := writeResumeTranscript(t, config, resumeProjectKey(t, cwd), claudeResumePeerSessionID, cwd)
+	envPath := filepath.Join(t.TempDir(), "environment.json")
+	peer := newClaudeResumePeer(t, claudeResumePeerScenario{
+		CWD:             cwd,
+		VersionOutput:   "2.1.341 (Claude Code)\n",
+		SessionEnvPath:  envPath,
+		EnvironmentKeys: []string{"CLAUDE_CODE_STARTUP_FAILURE_RESULTS"},
+		Frames: []string{
+			`{"type":"result","subtype":"error_during_execution","is_error":true,"startup_failure_reason":"org_config_refused","errors":["PRIVATE_REFUSAL_DETAIL"],"session_id":"other"}`,
+		},
+		ExitAfterFrames: new(1),
+	})
+	provider := newResumeProvider(t, peer.CLIPath, peer.Env, config, time.Second)
+	options := agent.ResumeOptions{SessionID: claudeResumePeerSessionID, OpenOptions: agent.OpenOptions{Cwd: cwd}}
+	session, err := provider.Resume(ctx, options)
+	require.Error(t, err)
+	require.Nil(t, session)
+	var detail *agent.Error
+	require.ErrorAs(t, err, &detail)
+	require.Equal(t, agent.ErrorNativeRejected, detail.Code)
+	require.Equal(t, agent.ErrorReasonForCode("resume", agent.ErrorNativeRejected), detail.Reason)
+	require.NotContains(t, err.Error(), "PRIVATE_REFUSAL_DETAIL")
+	var native *claude.Error
+	require.NotErrorAs(t, err, &native)
+	env, err := os.ReadFile(envPath)
+	require.NoError(t, err)
+	require.JSONEq(t, `{"CLAUDE_CODE_STARTUP_FAILURE_RESULTS":"1"}`, string(env))
+
+	require.NoError(t, os.Remove(transcript))
+	session, err = provider.Resume(ctx, options)
+	require.Error(t, err)
+	require.Nil(t, session)
+	require.ErrorAs(t, err, &detail)
+	require.Equal(t, agent.ErrorFailedPrecondition, detail.Code)
+	require.Equal(t, "resume_preflight_missing", detail.Reason)
+}
+
+func TestProviderResumeDrainsSanitizedWritesLostAfterSuccess(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	cwd, config := t.TempDir(), newResumeConfigDir(t)
+	writeResumeTranscript(t, config, resumeProjectKey(t, cwd), claudeResumePeerSessionID, cwd)
+	writesLost := `{"type":"system","subtype":"session_writes_lost","session_id":"__SESSION_ID__","lost":["transcript","global_config"],` +
+		`"error_code":"ENOSPC","transcript_session_ids":["__SESSION_ID__","prior"],"error":"PRIVATE_DETAIL","path":"/private/config"}`
+	peer := newClaudeResumePeer(t, claudeResumePeerScenario{
+		CWD:           cwd,
+		VersionOutput: "2.1.341 (Claude Code)\n",
+		AfterStatus: []string{
+			`{"type":"system","subtype":"init","session_id":"__SESSION_ID__","cwd":"__CWD__","claude_code_version":"2.1.341"}`,
+			`{"type":"result","subtype":"success","session_id":"__SESSION_ID__","total_cost_usd":0.075357,"modelUsage":{"main":{"inputTokens":4927,"outputTokens":1266,"cacheReadInputTokens":38144,"cacheCreationInputTokens":0}}}`,
+		},
+		OnEOF: []string{
+			`{"type":"keep_alive"}`,
+			`{"type":"system","subtype":"init","session_id":"ordinary-output-after-close","cwd":"__CWD__"}`,
+			writesLost,
+			`{"type":"keep_alive"}`,
+			writesLost,
+		},
+	})
+	provider := newResumeProvider(t, peer.CLIPath, peer.Env, config, time.Second)
+	session, err := provider.Resume(ctx, agent.ResumeOptions{SessionID: claudeResumePeerSessionID, OpenOptions: agent.OpenOptions{Cwd: cwd}})
+	require.NoError(t, err)
+	closeSessionOnCleanup(t, session)
+	stream, err := session.Events()
+	require.NoError(t, err)
+	requireStartupForwardingGap(t, ctx, stream)
+	completed := nextEvent(t, ctx, stream)
+	usage, ok := completed.Payload.(agent.UsageUpdatePayload)
+	require.True(t, ok, "expected usage for the successful result")
+	require.NotNil(t, usage.Totals)
+	require.Equal(t, agent.UsageScopeSession, usage.Totals.Scope)
+	require.Equal(t, new(int64(44337)), usage.Totals.TotalTokens)
+	require.Equal(t, &agent.UsageCost{Amount: "0.075357", Currency: "USD"}, usage.Totals.Cost)
+
+	require.NoError(t, session.Close(ctx))
+	require.NoError(t, session.Err())
+	diagnostic := nextEvent(t, ctx, stream)
+	require.Equal(t, claudeResumePeerSessionID, diagnostic.SessionID)
+	payload, ok := diagnostic.Payload.(agent.UnsupportedNativeEventPayload)
+	require.True(t, ok, "expected one independent shutdown diagnostic")
+	require.JSONEq(t, fmt.Sprintf(`{"type":"system","subtype":"session_writes_lost","session_id":%q,"lost":["transcript","global_config"],`+
+		`"error_code":"ENOSPC","transcript_session_ids":[%q,"prior"]}`, claudeResumePeerSessionID, claudeResumePeerSessionID), string(payload.Raw))
+	_, err = stream.Next(ctx)
+	require.ErrorIs(t, err, io.EOF)
 }
 
 func TestProviderResumeRejectsInvalidStatus(t *testing.T) {

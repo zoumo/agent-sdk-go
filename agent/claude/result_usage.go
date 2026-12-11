@@ -181,10 +181,12 @@ func (s *session) settleForegroundUsage(userMessageID *string, rawIDs json.RawMe
 func (s *session) cumulativeUsage(fields map[string]json.RawMessage) *agent.TotalsPayload {
 	scope := agent.UsageScopeAttachment
 	if s.resume != nil {
-		if s.usageVersion != claude.MinimumCLIVersion {
+		switch s.usageVersion {
+		case claude.MinimumCLIVersion, "2.1.341":
+			scope = agent.UsageScopeSession
+		default:
 			return nil
 		}
-		scope = agent.UsageScopeSession
 	}
 	var models map[string]json.RawMessage
 	_ = json.Unmarshal(fields["modelUsage"], &models)

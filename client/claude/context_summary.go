@@ -19,7 +19,7 @@ func (s *Session) ObserveContextSummary(ctx context.Context, sample claudecontro
 		}
 		s.mu.Lock()
 		defer s.mu.Unlock()
-		if !s.closed {
+		if !s.closed && !s.admissionStopped {
 			_ = s.deliver([]Received{{
 				Kind:   claudecontrol.ContextSummaryObserved,
 				Raw:    raw,

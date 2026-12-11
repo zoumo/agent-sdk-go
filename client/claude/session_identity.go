@@ -33,7 +33,9 @@ func (s *Session) ProbeIdentity(ctx context.Context) error {
 	var result SessionIdentityResult
 	if err != nil {
 		result.Err = errors.New("native get_status query failed")
-		if errors.Is(err, ErrProtocol) {
+		if errors.Is(err, ErrResumeRejected) {
+			result.Err = ErrResumeRejected
+		} else if errors.Is(err, ErrProtocol) {
 			result.Err = fmt.Errorf("%w: invalid get_status response", ErrProtocol)
 		} else if ctx.Err() != nil {
 			result.Err = ctx.Err()
@@ -43,7 +45,7 @@ func (s *Session) ProbeIdentity(ctx context.Context) error {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.closed {
+	if s.closed || s.admissionStopped {
 		if result.Err != nil {
 			return result.Err
 		}

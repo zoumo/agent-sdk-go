@@ -1,0 +1,33 @@
+client/antigravity/transport_test.go
+  s_b2500811bf3751::t_d5fff377d3bfe7 356-374,376-378,380-396,398-406,408-414,416-440
+  s_b2500811bf3751::t_3920a172069b11 375,379,397,407,415
+client/antigravity/update_bench_test.go
+  s_b2500811bf3751::t_fb4dd3742a2c1c 14
+  s_b2500811bf3751::t_2edebd4460f5e8 1-13,15-36
+client/antigravity/acp_v1.go
+  s_b2500811bf3751::t_3b838568f401e7 335
+agent/antigravity/update_test.go
+  s_b2500811bf3751::t_f16eca595cf2f0 1-41
+client/antigravity/transport.go
+  s_b2500811bf3751::t_3b838568f401e7 411-418
+agent/antigravity/events.go
+  s_b2500811bf3751::t_3b838568f401e7 7,57-72,81-82,88,283-284,294
+agent/antigravity/update_bench_test.go
+  s_b2500811bf3751::t_778801844542d5 1-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "51f298596e9ca2df852132409db2febc1096f5a4",
+  "prompts": {},
+  "sessions": {
+    "s_b2500811bf3751": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26765-1656-7d83-9958-c935106303ee",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

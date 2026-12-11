@@ -16,14 +16,7 @@ func validateProgress(notification *os.File) (bool, error) {
 	}
 	// os.NewFile preserves the inherited mode, so Fd does not reset it.
 	fd := notification.Fd()
-	var stat unix.Stat_t
-	if err := unix.Fstat(int(fd), &stat); err != nil {
-		return false, fmt.Errorf("inspect --progress-fd: %w", err)
-	}
-	if stat.Mode&unix.S_IFMT != unix.S_IFIFO {
-		return false, nil
-	}
-	anonymous, err := isAnonymousProgressPipe(fd, stat)
+	anonymous, err := isAnonymousPipe(fd)
 	if err != nil {
 		return false, fmt.Errorf("inspect --progress-fd pipe: %w", err)
 	}

@@ -92,7 +92,7 @@ func replayInProcess(t *testing.T, provider, source, input string, settings ...r
 	}
 	read := make(chan outputResult, 1)
 	go func() { data, err := io.ReadAll(outR); read <- outputResult{data, err} }()
-	err = replay.Run(ctx, document, options.Limits, options.Handshakes, inR, outW, -1)
+	err = replay.Run(ctx, document, options.Limits, options.Handshakes, replay.ProtocolFiles{In: inR, Out: outW}, -1)
 	_ = inR.Close()
 	_ = outW.Close()
 	var output outputResult

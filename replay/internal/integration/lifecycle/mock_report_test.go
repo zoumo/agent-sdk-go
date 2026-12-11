@@ -60,7 +60,7 @@ func checkMockFinalizeFailure(t *testing.T, fault string) {
 			FixtureDir: dir, Connection: "main", Agent: "codex", Artifact: *material,
 			NativeArgs: []string{"app-server", "--listen", "stdio://"}, Timeout: 5 * time.Second,
 			ProgressFD: int(notification.Fd()),
-		}, input, output)
+		}, input, output, false)
 		done <- outcome{result, runErr}
 	}()
 	for _, frame := range document.Frames {

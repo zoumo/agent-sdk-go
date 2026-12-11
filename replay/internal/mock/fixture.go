@@ -2,10 +2,10 @@ package mock
 
 import (
 	"context"
-	"os"
 
 	"github.com/zoumo/agent-sdk-go/replay/internal/corpus"
 	"github.com/zoumo/agent-sdk-go/replay/internal/lifecycle"
+	"github.com/zoumo/agent-sdk-go/replay/internal/protocol/replay"
 )
 
 // ValidateMaterial verifies every declared replay phase before an execution is
@@ -21,12 +21,11 @@ func ValidateMaterial(material corpus.Material, agent string) error {
 
 type mockReplayPolicy struct {
 	prepared Prepared
-	input    *os.File
-	output   *os.File
+	files    replay.ProtocolFiles
 }
 
 func (p mockReplayPolicy) Replay(ctx context.Context, run lifecycle.MockContext) error {
 	// Every replay and history path is rooted in the fixture or its execution
 	// overlay. Avoid process-wide chdir so concurrent library calls stay isolated.
-	return replayConnection(ctx, p.prepared, run, p.input, p.output)
+	return replayConnection(ctx, p.prepared, run, p.files)
 }

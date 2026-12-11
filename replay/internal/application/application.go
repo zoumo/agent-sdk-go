@@ -37,14 +37,15 @@ type RecordOptions struct {
 }
 
 type MockOptions struct {
-	FixtureDir  string
-	Connection  string
-	ExecutionID string
-	Timeout     time.Duration
-	ResultFD    int
-	ProgressFD  int
-	NativeArgs  []string
-	PeerArgs    []string // CLI arguments after --, used only for stdio admission.
+	FixtureDir    string
+	Connection    string
+	ExecutionID   string
+	Timeout       time.Duration
+	ResultFD      int
+	ProgressFD    int
+	NativeArgs    []string
+	PeerArgs      []string // CLI arguments after --, used only for stdio admission.
+	BorrowedFiles bool
 }
 
 type PrepareOptions struct {
@@ -218,7 +219,7 @@ func Mock(ctx context.Context, o MockOptions, streams Streams) (*MockResult, err
 	if err != nil {
 		return nil, err
 	}
-	return mock.Run(ctx, prepared, streams.In, streams.Out)
+	return mock.Run(ctx, prepared, streams.In, streams.Out, o.BorrowedFiles)
 }
 
 func validateResultFD(fd int) error {

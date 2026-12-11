@@ -38,7 +38,19 @@ type Prepared struct {
 type Result = lifecycle.MockResult
 
 // Run replays the current recording in one prepared-fixture execution.
-func Run(ctx context.Context, prepared Prepared, input, output *os.File) (*Result, error) {
+func Run(ctx context.Context, prepared Prepared, input, output *os.File, borrowedFiles bool) (*Result, error) {
+	files := replay.ProtocolFiles{In: input, Out: output}
+	if borrowedFiles {
+		var err error
+		files.PreserveIn, err = validateBorrowedPipe(input, "Streams.In")
+		if err != nil {
+			return nil, err
+		}
+		files.PreserveOut, err = validateBorrowedPipe(output, "Streams.Out")
+		if err != nil {
+			return nil, err
+		}
+	}
 	return lifecycle.RunMock(ctx, lifecycle.MockRequest{
 		FixtureDir:  prepared.FixtureDir,
 		Connection:  prepared.Connection,
@@ -48,10 +60,10 @@ func Run(ctx context.Context, prepared Prepared, input, output *os.File) (*Resul
 		ProgressFD:  prepared.ProgressFD,
 		ResultFD:    prepared.ResultFD,
 		Artifact:    prepared.Artifact,
-	}, mockReplayPolicy{prepared: prepared, input: input, output: output})
+	}, mockReplayPolicy{prepared: prepared, files: files})
 }
 
-func replayConnection(ctx context.Context, prepared Prepared, run lifecycle.MockContext, input, output *os.File) (err error) {
+func replayConnection(ctx context.Context, prepared Prepared, run lifecycle.MockContext, files replay.ProtocolFiles) (err error) {
 	var notification *os.File
 	if prepared.ProgressFD >= 3 {
 		fd, e := unix.FcntlInt(uintptr(prepared.ProgressFD), unix.F_DUPFD_CLOEXEC, 0)
@@ -84,13 +96,13 @@ func replayConnection(ctx context.Context, prepared Prepared, run lifecycle.Mock
 	}
 	ctx, cancel := context.WithTimeout(ctx, replayTimeout(prepared.Agent, prepared.Timeout, document.Timeout))
 	defer cancel()
-	consumed, replayErr := mockProtocolNotifying(ctx, document, notification, cancellableProgress, input, output)
+	consumed, replayErr := mockProtocolNotifying(ctx, document, notification, cancellableProgress, files)
 	outcome.recordReplay(consumed, replayErr)
 	outcome.recordHistory(history.Check(run.OverlayRoot(), run.Execution().HistoryFiles))
 	return nil
 }
 
-func mockProtocolNotifying(ctx context.Context, document *recording.Document, notification *os.File, cancellableProgress bool, input, output *os.File) (bool, error) {
+func mockProtocolNotifying(ctx context.Context, document *recording.Document, notification *os.File, cancellableProgress bool, files replay.ProtocolFiles) (bool, error) {
 	r, w, err := os.Pipe()
 	if err != nil {
 		return false, err
@@ -123,7 +135,7 @@ func mockProtocolNotifying(ctx context.Context, document *recording.Document, no
 		}
 		done <- progressResult{consumed, e}
 	}()
-	err = replay.Run(ctx, document, recording.Limits{}, "", input, output, fd)
+	err = replay.Run(ctx, document, recording.Limits{}, "", files, fd)
 	progress := <-done
 	return progress.consumed, errors.Join(err, progress.err, r.Close())
 }

@@ -1,0 +1,27 @@
+client/claude/types/stream_message.go
+  s_4237b6b515189a::t_4554a5bfa13ea2 1-33,42-87,89-103,127
+  s_4237b6b515189a::t_aa101a664fb571 34-41,88,104-126
+client/claude/types/events.go
+  s_4237b6b515189a::t_4554a5bfa13ea2 214-220
+client/claude/types/parse_bench_test.go
+  s_4237b6b515189a::t_e1c3c37699c310 1-27
+client/claude/types/stream_message_test.go
+  s_4237b6b515189a::t_aa101a664fb571 24-65
+  s_4237b6b515189a::t_4196c96e8fa82b 1-23,66-80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e424b93343f9956fdade904f8e82ee7d3e0986b1",
+  "prompts": {},
+  "sessions": {
+    "s_4237b6b515189a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26765-01b4-7041-8f4f-ecaca8b68a61",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

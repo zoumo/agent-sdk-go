@@ -70,6 +70,34 @@ func (s *Stream) Claim() (agent.EventStream, error) {
 }
 
 func (s *Stream) Publish(events []agent.Event) error {
+	return s.publish(events, nil, nil)
+}
+
+// PublishInteractionBatch synchronizes request admission with an adapter's
+// interaction registry. markAdmitted runs with mu held after the batch is
+// accepted. Telemetry runs outside that critical section.
+func (s *Stream) PublishInteractionBatch(
+	events []agent.Event,
+	mu *sync.Mutex,
+	markAdmitted func(agent.InteractionRef),
+) error {
+	var refs []agent.InteractionRef
+	for _, event := range events {
+		if request, ok := event.Payload.(agent.InteractionRequestedPayload); ok {
+			refs = append(refs, request.Interaction)
+		}
+	}
+	if len(refs) == 0 {
+		return s.Publish(events)
+	}
+	return s.publish(events, mu, func() {
+		for _, ref := range refs {
+			markAdmitted(ref)
+		}
+	})
+}
+
+func (s *Stream) publish(events []agent.Event, mu *sync.Mutex, markAdmitted func()) error {
 	if len(events) == 0 {
 		return nil
 	}
@@ -77,16 +105,25 @@ func (s *Stream) Publish(events []agent.Event) error {
 	if s.hooks.PreparePublication != nil {
 		recordPublication = s.hooks.PreparePublication(events)
 	}
-	staged, accepted := s.stageReplayLive(events)
-	if !staged {
-		if err := s.push(events); err != nil {
-			return err
-		}
+	if mu != nil {
+		mu.Lock()
 	}
-	if (!staged || accepted) && recordPublication != nil {
+	staged, accepted := s.stageReplayLive(events)
+	var err error
+	if !staged {
+		err = s.push(events)
+		accepted = err == nil
+	}
+	if mu != nil {
+		if accepted {
+			markAdmitted()
+		}
+		mu.Unlock()
+	}
+	if accepted && recordPublication != nil {
 		recordPublication()
 	}
-	return nil
+	return err
 }
 
 func (s *Stream) push(events []agent.Event) error {

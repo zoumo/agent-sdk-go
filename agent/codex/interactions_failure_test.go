@@ -30,14 +30,27 @@ func TestDefiniteNotSentLeavesInteractionRetryable(t *testing.T) {
 	submitInteractionTurn(t, ctx, session)
 	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
 	require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
-	requested := nextInteractionRequested(t, ctx, stream)
+	published := nextEvent(t, ctx, stream)
+	requested, ok := published.Payload.(agent.InteractionRequestedPayload)
+	require.True(t, ok)
 
 	canceled, stop := context.WithCancel(ctx)
+	defer stop()
+	gate := newAnswerDeadlineGate(canceled)
+	defer gate.release()
+	answer := agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "allow-once"}
+	result := make(chan agent.InteractionReceipt, 1)
+	failure := make(chan error, 1)
+	go func() {
+		receipt, answerErr := session.Answer(gate, requested.Interaction, answer)
+		result <- receipt
+		failure <- answerErr
+	}()
+	awaitSignal(t, gate.entered, "pre-write answer")
+	assert.Equal(t, published, onlyPendingInteraction(t, session))
 	stop()
-	receipt, err := session.Answer(canceled, requested.Interaction, agent.PermissionAnswer{
-		Outcome:  agent.PermissionSelected,
-		OptionID: "allow-once",
-	})
+	gate.release()
+	receipt, err := <-result, <-failure
 	require.Error(t, err)
 	assert.Equal(t, agent.ErrorUnavailable, agent.CodeOf(err))
 	assert.Equal(t, "answer_failed", errorReason(t, err))
@@ -50,6 +63,7 @@ func TestDefiniteNotSentLeavesInteractionRetryable(t *testing.T) {
 	var answerErr *codex.AnswerError
 	require.ErrorAs(t, err, &answerErr)
 	assert.Equal(t, codex.NotSent, answerErr.Dispatch)
+	assert.Equal(t, published, onlyPendingInteraction(t, session))
 
 	// A confirmed unsent answer neither closes the interaction nor inserts a
 	// terminal event ahead of the caller's explicit retry.
@@ -69,6 +83,29 @@ func TestDefiniteNotSentLeavesInteractionRetryable(t *testing.T) {
 	assert.Equal(t, "session_closed", closed.Reason)
 	_, err = stream.Next(ctx)
 	require.ErrorIs(t, err, io.EOF)
+}
+
+// The native response derives its timeout after the adapter claims the slot.
+type answerDeadlineGate struct {
+	context.Context
+	entered, resume   chan struct{}
+	once, releaseOnce sync.Once
+}
+
+func newAnswerDeadlineGate(ctx context.Context) *answerDeadlineGate {
+	return &answerDeadlineGate{Context: ctx, entered: make(chan struct{}), resume: make(chan struct{})}
+}
+
+func (g *answerDeadlineGate) Deadline() (time.Time, bool) {
+	g.once.Do(func() {
+		close(g.entered)
+		<-g.resume
+	})
+	return g.Context.Deadline()
+}
+
+func (g *answerDeadlineGate) release() {
+	g.releaseOnce.Do(func() { close(g.resume) })
 }
 
 func TestOutcomeUnknownConsumesInteractionAuthority(t *testing.T) {
@@ -106,7 +143,9 @@ func TestOutcomeUnknownConsumesInteractionAuthority(t *testing.T) {
 	submitInteractionTurn(t, ctx, session)
 	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
 	require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
-	requested := nextInteractionRequested(t, ctx, stream)
+	published := nextEvent(t, ctx, stream)
+	requested, ok := published.Payload.(agent.InteractionRequestedPayload)
+	require.True(t, ok)
 
 	type answerResult struct {
 		receipt agent.InteractionReceipt
@@ -121,6 +160,11 @@ func TestOutcomeUnknownConsumesInteractionAuthority(t *testing.T) {
 		result <- answerResult{receipt: receipt, err: answerErr}
 	}()
 	awaitSignal(t, writer.entered, "answer write")
+	assert.Empty(t, pendingInteractionEvents(t, session), "write authorization consumes retryability")
+	_, err := session.Answer(ctx, requested.Interaction, agent.PermissionAnswer{
+		Outcome: agent.PermissionSelected, OptionID: "allow-once",
+	})
+	require.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
 	awaitSignal(t, gate.entered, "native resolution")
 	gate.releaseOnce()
 
@@ -140,6 +184,7 @@ func TestOutcomeUnknownConsumesInteractionAuthority(t *testing.T) {
 	var answerErr *codex.AnswerError
 	require.ErrorAs(t, answered.err, &answerErr)
 	assert.Equal(t, codex.OutcomeUnknown, answerErr.Dispatch)
+	require.Empty(t, pendingInteractionEvents(t, session))
 
 	closed := nextInteractionClosed(t, ctx, stream)
 	assert.Equal(t, requested.Interaction, closed.Interaction)
@@ -160,7 +205,7 @@ func TestOutcomeUnknownConsumesInteractionAuthority(t *testing.T) {
 
 	writer.releaseOnce()
 	require.NoError(t, session.Close(ctx))
-	_, err := stream.Next(ctx)
+	_, err = stream.Next(ctx)
 	require.ErrorIs(t, err, io.EOF)
 }
 
@@ -277,8 +322,40 @@ func TestSessionCloseReportsStableInFlightAnswerOutcome(t *testing.T) {
 	}()
 	awaitSignal(t, writer.entered, "answer write")
 
+	reader, ok := session.(agent.PendingInteractionReader)
+	require.True(t, ok)
+	startQueries := make(chan struct{})
+	type pendingSample struct {
+		events []agent.Event
+		err    error
+	}
+	samples := make(chan pendingSample, 64)
+	for range 2 {
+		go func() {
+			<-startQueries
+			for range 32 {
+				events, err := reader.PendingInteractions()
+				samples <- pendingSample{events, err}
+			}
+		}()
+	}
 	closedSession := make(chan error, 1)
-	go func() { closedSession <- session.Close(ctx) }()
+	go func() {
+		<-startQueries
+		closedSession <- session.Close(ctx)
+	}()
+	close(startQueries)
+	for range cap(samples) {
+		select {
+		case sample := <-samples:
+			assert.Empty(t, sample.events)
+			if sample.err != nil {
+				assert.Equal(t, agent.ErrorClosed, agent.CodeOf(sample.err))
+			}
+		case <-ctx.Done():
+			require.FailNow(t, "concurrent pending queries did not settle")
+		}
+	}
 
 	var answerErr error
 	select {

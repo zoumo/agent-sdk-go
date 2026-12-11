@@ -21,6 +21,8 @@ import (
 const permissionCancel = "cancel"
 
 type pendingInteraction struct {
+	requested  agent.Event
+	admitted   bool // Protected by session.mu.
 	ref        agent.InteractionRef
 	kind       agent.InteractionKind
 	method     string
@@ -479,11 +481,13 @@ func (s *session) registerInteraction(
 		return nil, requestErr
 	}
 
+	interaction.requested = requestedEvent
 	s.interactions[interaction.ref] = interaction
 	if interaction.requestKey != "" {
 		s.requestRefs[interaction.requestKey] = interaction.ref
 	}
 	s.mu.Unlock()
+	requestedEvent = eventenvelope.CopyInteractionRequested(requestedEvent)
 	if stateEvent == nil {
 		return []agent.Event{requestedEvent}, nil
 	}
@@ -520,6 +524,25 @@ func (s *session) unsupportedRequest(
 	return []agent.Event{event}, nil
 }
 
+func (s *session) PendingInteractions() ([]agent.Event, error) {
+	s.mu.Lock()
+	if s.closed {
+		s.mu.Unlock()
+		return nil, adapterError(agent.ErrorClosed, agent.ErrorReasonSessionClosed, "session is closed", nil)
+	}
+	var events []agent.Event
+	for _, interaction := range sortedInteractions(s.interactions) {
+		if interaction.admitted && interaction.slot.MayReturnToPending() && interaction.request.Handle().CanRetry() {
+			events = append(events, interaction.requested)
+		}
+	}
+	s.mu.Unlock()
+	for index, event := range events {
+		events[index] = eventenvelope.CopyInteractionRequested(event)
+	}
+	return events, nil
+}
+
 func (s *session) answerInteraction(
 	ctx context.Context,
 	ref agent.InteractionRef,
@@ -536,7 +559,7 @@ func (s *session) answerInteraction(
 		)
 	}
 	interaction := s.interactions[ref]
-	if interaction == nil {
+	if interaction == nil || !interaction.admitted {
 		s.mu.Unlock()
 		return agent.InteractionReceipt{}, adapterError(
 			agent.ErrorInvalidArgument,

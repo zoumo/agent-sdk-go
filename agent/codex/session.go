@@ -18,10 +18,11 @@ import (
 )
 
 var (
-	_ agent.Session          = (*session)(nil)
-	_ agent.Injector         = (*session)(nil)
-	_ agent.Archiver         = (*session)(nil)
-	_ agent.ConfigController = (*session)(nil)
+	_ agent.PendingInteractionReader = (*session)(nil)
+	_ agent.Session                  = (*session)(nil)
+	_ agent.Injector                 = (*session)(nil)
+	_ agent.Archiver                 = (*session)(nil)
+	_ agent.ConfigController         = (*session)(nil)
 )
 
 type session struct {
@@ -408,7 +409,11 @@ func (s *session) receiveUntilTerminal() (error, bool) {
 }
 
 func (s *session) pushEvents(events []agent.Event) error {
-	return s.stream.Publish(events)
+	return s.stream.PublishInteractionBatch(events, &s.mu, func(ref agent.InteractionRef) {
+		if interaction := s.interactions[ref]; interaction != nil {
+			interaction.admitted = true
+		}
+	})
 }
 
 func (s *session) closeForOperations() []*pendingInteraction {

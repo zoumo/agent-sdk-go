@@ -132,6 +132,21 @@ func (p *PermissionRequest) Context() context.Context {
 	return ctx
 }
 
+// CanRetry reports whether the request is live and no response write has
+// been authorized. It does not reserve an answer or imply that no attempt
+// is already in progress.
+func (p *PermissionRequest) CanRetry() bool {
+	if p == nil || p.state == nil {
+		return false
+	}
+	s := p.state
+	c := s.owner
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return !c.closing && !c.stopped && s.ctx.Err() == nil &&
+		(s.status == permissionPending || s.status == permissionAnswering)
+}
+
 // Answer reserves the sole response attempt. Invalid/unsupported input and
 // cancellation before write authorization return NotSent and retain live native
 // authority. An authorized write with an unknown outcome is never retried.

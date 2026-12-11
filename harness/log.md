@@ -2,6 +2,8 @@
 
 ## 2026-12-11
 
+* [统一 Session](modules/agent/design.md#查询待答交互)、[Core 合同](modules/agent/core.tsp)和[Provider 能力矩阵](modules/agent/provider-matrix.md#b-组可选接口)新增可选只读接口 `PendingInteractionReader`，支持在当前附着查询待答交互的原请求事件副本，首批覆盖 Codex 与 Claude。
+
 * [Claude 原生协议](modules/claude/native-protocol.md#兼容性)和[统一适配器](modules/claude/design.md#身份确认)将启动门槛提高到稳定版 2.1.341，保留 2.1.293 作为会话历史、关系和回放基线。
 
 * [Claude 外部 MCP 配置](modules/client/session.md#interface-claude-external-mcp)和[真实 IncomingRequest](modules/client/session.md#interface-真实-incomingrequest)记录 initialize 的 MCP 声明传输、`mcp_servers_applied` 的采用确认边界，以及产品路径不使用 `--mcp-config` 且无 argv 回退。

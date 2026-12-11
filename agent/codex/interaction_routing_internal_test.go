@@ -1,9 +1,14 @@
 package agentcodex
 
 import (
+	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/agent/internal/interactionledger"
 )
 
 func TestConfirmedInteractionThreadRequiresSessionTree(t *testing.T) {
@@ -38,5 +43,22 @@ func TestConfirmedInteractionThreadRequiresSessionTree(t *testing.T) {
 			got := confirmedInteractionThread("root", test.threadID, parentThread)
 			assert.Equal(t, test.want, got)
 		})
+	}
+}
+
+// ObservePendingNativeRequestForTest distinguishes native invalidation from
+// removal by the adapter observer.
+func ObservePendingNativeRequestForTest(t *testing.T, sessionValue agent.Session, ref agent.InteractionRef) (context.Context, func() bool) {
+	t.Helper()
+	s, ok := sessionValue.(*session)
+	require.True(t, ok)
+	s.mu.Lock()
+	interaction := s.interactions[ref]
+	s.mu.Unlock()
+	require.NotNil(t, interaction)
+	return interaction.request.Context(), func() bool {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		return s.interactions[ref] == interaction && interaction.slot.State() == interactionledger.Pending
 	}
 }

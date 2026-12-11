@@ -145,6 +145,21 @@ func (h AnswerHandle) Err() error {
 	return h.state.terminal
 }
 
+// CanRetry reports whether the request is live and no response write has
+// been authorized. It does not reserve an answer or imply that no attempt
+// is already in progress.
+func (h AnswerHandle) CanRetry() bool {
+	if h.state == nil {
+		return false
+	}
+	r := h.state
+	c := r.client
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return r.terminal == nil && c.cause == nil && r.ctx.Err() == nil &&
+		(r.attempt == nil || !r.attempt.started)
+}
+
 // Cancel abandons an unanswered handle locally. It sends no response or cancel
 // notification. Call Reject with a caller-chosen RPC error to respond instead.
 func (h AnswerHandle) Cancel() error {

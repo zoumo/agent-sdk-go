@@ -52,20 +52,38 @@ func TestClaudeNotSentAnswerRollsBackAndRetriesSameReference(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, agent.StateRunning, nextStateValue(t, ctx, stream))
 	require.Equal(t, agent.StateRequiresAction, nextStateValue(t, ctx, stream))
-	requested := nextClaudeInteractionRequested(t, ctx, stream)
+	published := nextEvent(t, ctx, stream)
+	requested, ok := published.Payload.(agent.InteractionRequestedPayload)
+	require.True(t, ok)
 
 	answer := agent.PermissionAnswer{
 		Outcome:  agent.PermissionSelected,
 		OptionID: "allow-once",
 	}
 	notSentContext, cancelNotSent := context.WithCancel(ctx)
+	defer cancelNotSent()
+	gate := &claudeAnswerAdmissionGate{
+		Context: notSentContext, entered: make(chan struct{}), releaseCh: make(chan struct{}),
+	}
+	defer gate.release()
+	result := make(chan agent.InteractionReceipt, 1)
+	failure := make(chan error, 1)
+	go func() {
+		receipt, answerErr := session.Answer(gate, requested.Interaction, answer)
+		result <- receipt
+		failure <- answerErr
+	}()
+	waitClaudeTestSignal(t, ctx, gate.entered, "pre-write answer")
+	assert.Equal(t, published, onlyPendingInteraction(t, session))
 	cancelNotSent()
-	receipt, err := session.Answer(notSentContext, requested.Interaction, answer)
+	gate.release()
+	receipt, err := <-result, <-failure
 	require.Error(t, err)
 	assert.Equal(t, agent.ErrorUnavailable, agent.CodeOf(err))
 	requireAgentErrorReason(t, err, "answer_failed")
 	require.NotNil(t, receipt.Acceptance.Sent)
 	assert.False(t, *receipt.Acceptance.Sent)
+	assert.Equal(t, published, onlyPendingInteraction(t, session))
 
 	retried, err := session.Answer(ctx, requested.Interaction, answer)
 	require.NoError(t, err)
@@ -80,6 +98,12 @@ func TestClaudeNotSentAnswerRollsBackAndRetriesSameReference(t *testing.T) {
 	require.NotNil(t, keepOpen.Acceptance.Sent)
 	assert.True(t, *keepOpen.Acceptance.Sent)
 	require.NoError(t, session.Close(ctx))
+	reader, ok := session.(agent.PendingInteractionReader)
+	require.True(t, ok)
+	pending, err := reader.PendingInteractions()
+	requireAgentErrorReason(t, err, agent.ErrorReasonSessionClosed)
+	require.Equal(t, agent.ErrorClosed, agent.CodeOf(err))
+	require.Empty(t, pending)
 	closed := nextClaudeInteractionClosed(t, ctx, stream)
 	assert.Equal(t, requested.Interaction, closed.Interaction)
 	assert.Equal(t, agent.InteractionAnswered, closed.Outcome)
@@ -115,14 +139,16 @@ func TestClaudeNotSentWithCanceledNativeRequestConsumesAuthority(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	cwd := t.TempDir()
-	readGate := newClaudeTestReadGate(`"request_id":"permission-native-cancel"`)
+	readGate := newClaudeTestReadGate(`"request_id":"permission-second"`)
 	defer readGate.release()
 	frames := []string{
 		claudeSessionInitFrame(t, "native-not-sent-cancel", cwd),
 		claudeStartOrSteerFrame(t, "run"),
 		claudeStateFrame("native-not-sent-cancel", "running", "2026-11-11T09:05:00Z"),
 		claudePermissionRequestFrame("permission-native-cancel", "Read", "read-tool", `{"file_path":"a.txt"}`),
+		claudePermissionRequestFrame("permission-second", "Read", "read-second", `{"file_path":"b.txt"}`),
 		`<{"type":"control_cancel_request","request_id":"permission-native-cancel"}`,
+		`<{"type":"control_cancel_request","request_id":"permission-second"}`,
 		claudeSubmissionFrame(t, 2, "keep-open"),
 	}
 	session, stream := openClaudeInteractionSessionWithHook(t, ctx, cwd, "passed", agent.ToolOptions{},
@@ -136,6 +162,9 @@ func TestClaudeNotSentWithCanceledNativeRequestConsumesAuthority(t *testing.T) {
 	require.Equal(t, agent.StateRunning, nextStateValue(t, ctx, stream))
 	require.Equal(t, agent.StateRequiresAction, nextStateValue(t, ctx, stream))
 	requested := nextClaudeInteractionRequested(t, ctx, stream)
+	second := nextClaudeInteractionRequested(t, ctx, stream)
+	secondNativeContext, secondSnapshot := agentclaude.ObserveInteractionForTest(session, second.Interaction)
+	require.Len(t, pendingInteractionEvents(t, session), 2)
 	nativeContext, snapshot := agentclaude.ObserveInteractionForTest(session, requested.Interaction)
 	require.NoError(t, nativeContext.Err())
 	answer := agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "allow-once"}
@@ -159,6 +188,11 @@ func TestClaudeNotSentWithCanceledNativeRequestConsumesAuthority(t *testing.T) {
 	waitClaudeTestSignal(t, ctx, nativeContext.Done(), "native request cancellation")
 	require.ErrorIs(t, context.Cause(nativeContext), claude.ErrPermissionCancelled)
 	require.NoError(t, gate.Context.Err(), "the Answer caller context must remain live")
+	waitClaudeTestSignal(t, ctx, secondNativeContext.Done(), "second native request cancellation")
+	state, live = secondSnapshot()
+	require.Equal(t, "pending", state)
+	require.True(t, live, "the observer must still be blocked settling the first interaction")
+	assert.Empty(t, pendingInteractionEvents(t, session), "hide native cancellations before adapter settlement")
 	// Cancellation cannot publish closure until the admitted reply has settled.
 	wait, cancelWait := context.WithTimeout(ctx, 50*time.Millisecond)
 	_, err = stream.Next(wait)
@@ -194,6 +228,9 @@ func TestClaudeNotSentWithCanceledNativeRequestConsumesAuthority(t *testing.T) {
 	assert.Equal(t, requested.Interaction, closed.Interaction)
 	assert.Equal(t, agent.InteractionCancelled, closed.Outcome)
 	assert.Equal(t, "native_request_ended", closed.Reason)
+	secondClosed := nextClaudeInteractionClosed(t, ctx, stream)
+	assert.Equal(t, second.Interaction, secondClosed.Interaction)
+	assert.Equal(t, agent.InteractionCancelled, secondClosed.Outcome)
 	retry, err := session.Answer(ctx, requested.Interaction, answer)
 	require.Error(t, err)
 	assert.Equal(t, agent.ErrorInvalidArgument, agent.CodeOf(err))
@@ -270,6 +307,14 @@ func TestClaudeOutcomeUnknownSettlesFailedAndRemovesAuthority(t *testing.T) {
 	assert.Equal(t, requested.Interaction, closed.Interaction)
 	assert.Equal(t, agent.InteractionFailed, closed.Outcome)
 	assert.Equal(t, "answer_outcome_unknown", closed.Reason)
+	reader, ok := session.(agent.PendingInteractionReader)
+	require.True(t, ok)
+	pending, pendingErr := reader.PendingInteractions()
+	assert.Empty(t, pending)
+	// Observation may already have marked the failed Session closed.
+	if pendingErr != nil {
+		assert.Equal(t, agent.ErrorClosed, agent.CodeOf(pendingErr))
+	}
 
 	_, err = session.Answer(ctx, requested.Interaction, agent.PermissionAnswer{
 		Outcome:  agent.PermissionSelected,
@@ -280,6 +325,13 @@ func TestClaudeOutcomeUnknownSettlesFailedAndRemovesAuthority(t *testing.T) {
 		[]agent.ErrorCode{agent.ErrorInvalidArgument, agent.ErrorClosed},
 		agent.CodeOf(err),
 	)
+
+	_, err = stream.Next(ctx)
+	requireAgentErrorReason(t, err, agent.ErrorReasonSessionTerminated)
+	pending, err = reader.PendingInteractions()
+	assert.Equal(t, agent.ErrorClosed, agent.CodeOf(err))
+	requireAgentErrorReason(t, err, agent.ErrorReasonSessionClosed)
+	assert.Empty(t, pending)
 }
 
 func TestClaudeCloseWaitsForInFlightAnswerSettlement(t *testing.T) {
@@ -326,7 +378,9 @@ func TestClaudeCloseWaitsForInFlightAnswerSettlement(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, agent.StateRunning, nextStateValue(t, ctx, stream))
 	require.Equal(t, agent.StateRequiresAction, nextStateValue(t, ctx, stream))
-	requested := nextClaudeInteractionRequested(t, ctx, stream)
+	published := nextEvent(t, ctx, stream)
+	requested, ok := published.Payload.(agent.InteractionRequestedPayload)
+	require.True(t, ok)
 
 	type answerResult struct {
 		receipt agent.InteractionReceipt
@@ -346,11 +400,47 @@ func TestClaudeCloseWaitsForInFlightAnswerSettlement(t *testing.T) {
 	case <-time.After(100 * time.Millisecond):
 	}
 	waitClaudeTestSignal(t, ctx, writeGate.activated, "permission answer write")
+	assert.Empty(t, pendingInteractionEvents(t, session), "write authorization consumes retryability")
+	_, err = session.Answer(ctx, requested.Interaction, agent.PermissionAnswer{
+		Outcome: agent.PermissionSelected, OptionID: "allow-once",
+	})
+	require.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
 
+	reader, ok := session.(agent.PendingInteractionReader)
+	require.True(t, ok)
+	startQueries := make(chan struct{})
+	type pendingSample struct {
+		events []agent.Event
+		err    error
+	}
+	samples := make(chan pendingSample, 64)
+	for range 2 {
+		go func() {
+			<-startQueries
+			for range 32 {
+				events, err := reader.PendingInteractions()
+				samples <- pendingSample{events, err}
+			}
+		}()
+	}
 	closeDone := make(chan error, 1)
 	go func() {
+		<-startQueries
 		closeDone <- session.Close(ctx)
 	}()
+	close(startQueries)
+	for range cap(samples) {
+		select {
+		case sample := <-samples:
+			assert.Empty(t, sample.events)
+			if sample.err != nil {
+				assert.Equal(t, agent.ErrorClosed, agent.CodeOf(sample.err))
+			}
+		case <-ctx.Done():
+			require.FailNow(t, "concurrent pending queries did not settle")
+		}
+	}
+
 	select {
 	case closeErr := <-closeDone:
 		require.FailNow(t, "session Close returned before the in-flight answer settled", "%v", closeErr)
@@ -477,6 +567,50 @@ func TestClaudeNativeStateChangeWaitsForInFlightAnswerSettlement(t *testing.T) {
 	require.NoError(t, session.Close(ctx))
 	_, err = stream.Next(ctx)
 	require.ErrorIs(t, err, io.EOF)
+}
+
+func TestClaudePendingInteractionsFollowRegistrationOrder(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	cwd := t.TempDir()
+	frames := []string{
+		claudeSessionInitFrame(t, "native-pending-order", cwd),
+		claudeStartOrSteerFrame(t, "run"),
+		claudeStateFrame("native-pending-order", "running", "2026-11-11T09:40:00Z"),
+		claudePermissionRequestFrame("z-first", "Read", "read-first", `{"file_path":"first.txt"}`),
+		claudePermissionRequestFrame("a-second", "Read", "read-second", `{"file_path":"second.txt"}`),
+		`>{"type":"control_response","response":{"subtype":"success","request_id":"z-first","response":{"behavior":"allow","updatedInput":{"file_path":"first.txt"}}}}`,
+		`>{"type":"control_response","response":{"subtype":"success","request_id":"a-second","response":{"behavior":"allow","updatedInput":{"file_path":"second.txt"}}}}`,
+		claudeSubmissionFrame(t, 2, "keep-open"),
+	}
+	session, stream := openClaudeInteractionSession(t, ctx, cwd, "passed", agent.ToolOptions{}, frames...)
+	_, err := session.StartOrSteer(ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "run"}}}})
+	require.NoError(t, err)
+	require.Equal(t, agent.StateRunning, nextStateValue(t, ctx, stream))
+	require.Equal(t, agent.StateRequiresAction, nextStateValue(t, ctx, stream))
+	first := nextEvent(t, ctx, stream)
+	second := nextEvent(t, ctx, stream)
+	require.Equal(t, agent.EventInteractionRequested, second.Type())
+	requested, ok := first.Payload.(agent.InteractionRequestedPayload)
+	require.True(t, ok)
+	for range 8 {
+		assert.Equal(t, []agent.Event{first, second}, pendingInteractionEvents(t, session))
+	}
+	_, err = session.Answer(ctx, requested.Interaction, agent.PermissionAnswer{
+		Outcome: agent.PermissionSelected, OptionID: "allow-once",
+	})
+	require.NoError(t, err)
+	assert.Equal(t, []agent.Event{second}, pendingInteractionEvents(t, session))
+
+	remaining, ok := second.Payload.(agent.InteractionRequestedPayload)
+	require.True(t, ok)
+	_, err = session.Answer(ctx, remaining.Interaction, agent.PermissionAnswer{
+		Outcome: agent.PermissionSelected, OptionID: "allow-once",
+	})
+	require.NoError(t, err)
+	_, err = session.StartOrSteer(ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "keep-open"}}}})
+	require.NoError(t, err)
+	require.NoError(t, session.Close(ctx))
 }
 
 func TestClaudeMultipleInteractionsCloseInRegistrationOrder(t *testing.T) {

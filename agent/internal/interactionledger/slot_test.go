@@ -16,16 +16,20 @@ import (
 func TestSlotAdmitsOneAnswerAndReopensOnlyAfterNotSent(t *testing.T) {
 	var slot interactionledger.Slot
 
+	assert.True(t, slot.MayReturnToPending())
 	require.True(t, slot.Claim())
 	assert.Equal(t, interactionledger.Answering, slot.State())
+	assert.True(t, slot.MayReturnToPending())
 	assert.False(t, slot.Claim())
 
 	require.True(t, slot.ReleaseNotSent())
 	assert.Equal(t, interactionledger.Pending, slot.State())
+	assert.True(t, slot.MayReturnToPending())
 	require.True(t, slot.Claim())
 	assert.Equal(t, interactionledger.Answering, slot.State())
 	require.True(t, slot.CompleteSent(agent.InteractionAnswered))
 	assert.Equal(t, interactionledger.Sent, slot.State())
+	assert.False(t, slot.MayReturnToPending())
 	assert.False(t, slot.Claim())
 	assert.False(t, slot.ReleaseNotSent())
 }
@@ -78,6 +82,7 @@ func TestSlotSettlementPrecedence(t *testing.T) {
 
 			assert.Equal(t, test.wantOutcome, result.Outcome)
 			assert.Equal(t, test.wantReason, result.Reason)
+			assert.False(t, slot.MayReturnToPending())
 		})
 	}
 }

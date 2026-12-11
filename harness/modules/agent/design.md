@@ -3,7 +3,7 @@ type: Module Design
 title: 统一 Agent 的 Core 与 Session
 description: 定义 Core 与 Session 的生命周期、权限预设、输入回执、回答权及与宿主的边界。
 status: stable
-generated: { by: "codex/gpt-6", at: "2026-12-01T16:57:50Z" }
+generated: { by: "antigravity/gemini-4-neon", at: "2026-12-11T05:27:00Z" }
 ---
 
 # 统一 Agent 的 Core 与 Session
@@ -122,7 +122,7 @@ Session 身份在 `Open` 或 `Resume` 返回前确认，此后在本次附着期
 
 ## 能力接口
 
-`Start` 报告 Core 的基础能力；Session 给出本次打开后实际可用的能力快照和 `EffectiveTools`。能力按 `prompt`、`permissions`、`elicitation`、`tools`、`injectEnv`、`workspace`、`trace` 七域表达，Session 快照只能收窄 Core 快照。调用方通过可选的归档、标题设置、配置或上下文注入操作访问相应能力。缺失的能力或本次原生环境不支持的操作须明确报告。完整的能力分工和 Provider 取值见[Provider 能力矩阵](provider-matrix.md)。
+`Start` 报告 Core 的基础能力；Session 给出本次打开后实际可用的能力快照和 `EffectiveTools`。能力按 `prompt`、`permissions`、`elicitation`、`tools`、`injectEnv`、`workspace`、`trace` 七域表达，Session 快照只能收窄 Core 快照。调用方通过可选的归档、标题设置、配置、上下文注入或待答交互查询操作访问相应能力。缺失的能力或本次原生环境不支持的操作须明确报告。完整的能力分工和 Provider 取值见[Provider 能力矩阵](provider-matrix.md)。
 
 支持 `SetConfig` 的 Session 每次只接收一个 `model` 或 `effort` 更新和一个非空值。重复请求仍须独立派发。回执只表明原生是否接受；调用方需要多项顺序更新时须自行串行提交。Codex 使用 thread settings，须具备相应实验能力。Claude 使用 `set_model` 或在读取当前设置后仅更新 effort 对应项。Pi 的模型更新须有明确 provider；effort 更新后还核对 Pi 报告的实际 thinking level。Antigravity 使用 [ACP 配置选项](session-options.md#模型与-effort)。
 
@@ -147,6 +147,14 @@ Codex 将调用映射为 `thread/name/set`，用本次附着的 thread ID 填写
 关闭开始后拒绝新写入。原生方法明确不存在时返回 `unsupported`，其他原生拒绝返回 `native_rejected`。派发后无法确认结果时返回 `outcome_unknown`。SDK 不自动重发，并保留下层错误及派发证据供调用方检查。
 
 成功仅表示原生确认请求，不表示已回读标题。原生端可以规范化名称。`session.info_update` 继续报告已观察到的原生事实。SDK 不根据改名响应合成事件。调用方需要按顺序更新标题时自行串行提交。
+
+### 查询待答交互
+
+`PendingInteractionReader.PendingInteractions` 是可选的只读 Session 接口，查询当前附着内仍可回答的交互请求。适配器接到原生请求后，先在本次附着的交互账本中登记原生回答入口和标准化请求事件，再发布 `session.interaction_requested`；查询与 `Answer` 共用同一份内存状态。
+
+查询按登记顺序返回原 `session.interaction_requested` 事件的独立副本，保留原事件 ID、时间、条目关联、`InteractionRef`、标准化请求、`blocking` 及元数据。修改返回值不影响内部状态或后续查询与回答；接口不对外暴露原生回答句柄。
+
+无待答请求时返回空列表；附着显式关闭或观察终止后返回 `closed`。查询排除已结算、原生已取消或解析、已知不可重试以及已接受但等待原生完成的 URL 请求。一次在途回答仅在原生写授权开始前仍可能回退重试时保持可见；原生写授权一旦启动，即使底层写入尚未返回，也不再作为待答项返回。查询结果只属于当前附着，新的附着不继承旧请求。回答资格仍由 `Answer` 串行作最终校验。当前由 Codex 与 Claude 适配器实现。
 
 ### 恢复并读取历史
 
@@ -188,4 +196,5 @@ SDK 保证单 Session 交付和原生回答权。MASS 把观察绑定到本次�
 | 打开或清理尚未结束时调用 Stop | 当前 Core 拒绝停止。清理完成后可再次停止；重复停止返回同一释放结果。 |
 | 两次输入同时提交 | 已在途写入继续，另一次不写原生帧并报告 `not_applied`。 |
 | 重复或跨附着回答同一请求 | 至多一个回答获准进入原生提交；旧引用和新引用不能互换。 |
+| 查询当前附着的待答交互 | 返回与实时流一致的原请求事件独立副本，按登记顺序排列；原生写授权开始、结算或取消后不再返回，附着关闭后返回 `closed`。 |
 | 关闭前已有事件等待消费 | 已取得的流保留原顺序并可排空，关闭结果与原生工作是否完成分别报告。[事件流与终止](events.md#session-附着关闭与原因稳定性) |

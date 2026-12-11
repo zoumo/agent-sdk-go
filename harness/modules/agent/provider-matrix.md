@@ -3,7 +3,7 @@ type: Capability Matrix
 title: Provider 能力矩阵
 description: 汇总统一 Agent 四组能力边界及 Codex、Claude、Pi、Antigravity 的能力取值。
 status: stable
-generated: { by: "codex/gpt-6", at: "2026-12-01T16:57:50Z" }
+generated: { by: "antigravity/gemini-4-neon", at: "2026-12-11T05:27:00Z" }
 ---
 
 # Provider 能力矩阵
@@ -97,6 +97,7 @@ Pi 的 `ToolOptions.Elicitation` 有录制兼容特例：省略时不挂载合�
 | `Injector` | ✓ | ✓ | 条件（`Config.EnableInject` 且 Session 扩展通过检查） | ✗ |
 | `Archiver` | ✓ | ✗ | ✗ | ✗ |
 | `TitleSetter` | ✓（目标服务器须支持 `thread/name/set`） | ✓（目标 CLI 须支持 [`rename_session`](../claude/native-protocol.md#主会话重命名)） | ✓（目标 Pi 须支持 [`set_session_name`](../pi/native-protocol.md#设置会话标题)） | ✗ |
+| `PendingInteractionReader` | ✓ | ✓ | ✗ | ✗ |
 
 ### C 组会话选项
 

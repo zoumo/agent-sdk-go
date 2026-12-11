@@ -32,13 +32,36 @@ func TestPermissionAnswerPreservesAuthorityUntilNativeClose(t *testing.T) {
 	frames = append(frames, codexCloseFrames(94, "root-a")...)
 	session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
 
+	require.Empty(t, pendingInteractionEvents(t, session))
 	submitInteractionTurn(t, ctx, session)
 	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
 	require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
-	requested := nextInteractionRequested(t, ctx, stream)
+	snapshot := onlyPendingInteraction(t, session)
+	published := nextEvent(t, ctx, stream)
+	require.Equal(t, agent.EventInteractionRequested, snapshot.Type())
+	require.Equal(t, published, snapshot)
+	mutate := func(event agent.Event) {
+		payload, ok := event.Payload.(agent.InteractionRequestedPayload)
+		require.True(t, ok)
+		require.Len(t, payload.Request.Options, 2)
+		payload.Request.Options[0].OptionID = "changed"
+		meta, ok := event.Meta["codex"].(map[string]any)
+		require.True(t, ok)
+		raw, ok := meta["raw"].(json.RawMessage)
+		require.True(t, ok)
+		require.NotEmpty(t, raw)
+		raw[0] = ' '
+		meta["requestId"] = "changed"
+	}
+	requested, ok := snapshot.Payload.(agent.InteractionRequestedPayload)
+	require.True(t, ok)
 	assert.Equal(t, agent.InteractionPermission, requested.Request.Kind)
 	assert.Equal(t, "cmd-1", requested.Request.ToolCallID)
-	require.Len(t, requested.Request.Options, 2)
+	mutate(snapshot)
+	fresh := onlyPendingInteraction(t, session)
+	require.Equal(t, published, fresh)
+	mutate(published)
+	assert.Equal(t, fresh, onlyPendingInteraction(t, session), "live event mutations must not affect the registry")
 
 	_, err := session.Answer(ctx, requested.Interaction, agent.FormAnswer{
 		Outcome: agent.FormAccept,
@@ -70,6 +93,7 @@ func TestPermissionAnswerPreservesAuthorityUntilNativeClose(t *testing.T) {
 	assert.True(t, *receipt.Acceptance.Sent)
 	assert.Nil(t, receipt.Acceptance.NativeAccepted)
 	assert.Nil(t, receipt.Acceptance.NativeRecorded)
+	require.Empty(t, pendingInteractionEvents(t, session))
 
 	_, err = session.Answer(ctx, requested.Interaction, agent.PermissionAnswer{
 		Outcome:  agent.PermissionSelected,
@@ -79,6 +103,12 @@ func TestPermissionAnswerPreservesAuthorityUntilNativeClose(t *testing.T) {
 	assert.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
 
 	require.NoError(t, session.Close(ctx))
+	reader, ok := session.(agent.PendingInteractionReader)
+	require.True(t, ok)
+	pending, err := reader.PendingInteractions()
+	require.Equal(t, agent.ErrorClosed, agent.CodeOf(err))
+	require.Equal(t, agent.ErrorReasonSessionClosed, errorReason(t, err))
+	require.Empty(t, pending)
 	closed := nextInteractionClosed(t, ctx, stream)
 	assert.Equal(t, requested.Interaction, closed.Interaction)
 	assert.Equal(t, agent.InteractionAnswered, closed.Outcome)
@@ -327,7 +357,8 @@ func TestChildInteractionsRetainOriginalAuthority(t *testing.T) {
 				`<{"method":"turn/completed","params":{"threadId":"root-a","turn":{"id":"turn-a","items":[],"status":"completed","startedAt":1700000200,"completedAt":1700000201}}}`,
 			)
 			frames = append(frames, codexCloseFrames(94, "root-a")...)
-			session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
+			// This case verifies a completed answer write before native resolution.
+			session, stream, releaseResolution := openSessionWithGatedFrame(t, ctx, frames, "serverRequest/resolved")
 
 			submitInteractionTurn(t, ctx, session)
 			require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
@@ -355,6 +386,7 @@ func TestChildInteractionsRetainOriginalAuthority(t *testing.T) {
 			require.NotNil(t, receipt.Acceptance.Sent)
 			assert.True(t, *receipt.Acceptance.Sent)
 
+			releaseResolution()
 			closed := nextInteractionClosed(t, ctx, stream)
 			assert.Equal(t, requested.Interaction, closed.Interaction)
 			assert.Equal(t, agent.InteractionAnswered, closed.Outcome)
@@ -454,7 +486,11 @@ func TestNonblockingFormDoesNotRequireAction(t *testing.T) {
 
 	submitInteractionTurn(t, ctx, session)
 	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
-	requested := nextInteractionRequested(t, ctx, stream)
+	published := nextEvent(t, ctx, stream)
+	snapshot := onlyPendingInteraction(t, session)
+	require.Equal(t, agent.EventInteractionRequested, published.Type())
+	require.Equal(t, published, snapshot)
+	requested := snapshot.Payload.(agent.InteractionRequestedPayload)
 	assert.False(t, requested.Blocking)
 	assert.Equal(t, agent.InteractionForm, requested.Request.Kind)
 	assert.Equal(t, "object", requested.Request.RequestedSchema["type"])
@@ -471,6 +507,14 @@ func TestNonblockingFormDoesNotRequireAction(t *testing.T) {
 	answerProperties, ok := answers["properties"].(map[string]any)
 	require.True(t, ok)
 	assert.Contains(t, answerProperties, "choice")
+	delete(answerProperties, "choice")
+	requested.Request.RequestedSchema["required"].([]any)[0] = "changed"
+	fresh := onlyPendingInteraction(t, session)
+	require.Equal(t, published, fresh)
+	schema := fresh.Payload.(agent.InteractionRequestedPayload).Request.RequestedSchema
+	assert.Equal(t, []any{"answers"}, schema["required"])
+	freshAnswers := schema["properties"].(map[string]any)["answers"].(map[string]any)
+	assert.Contains(t, freshAnswers["properties"], "choice")
 
 	receipt, err := session.Answer(ctx, requested.Interaction, agent.FormAnswer{
 		Outcome: agent.FormAccept,
@@ -489,6 +533,7 @@ func TestNonblockingFormDoesNotRequireAction(t *testing.T) {
 	assert.Equal(t, agent.InteractionAnswered, closed.Outcome)
 	assert.Equal(t, "turn_completed", closed.Reason)
 	require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
+	require.Empty(t, pendingInteractionEvents(t, session))
 }
 
 func TestFormAnswerValidationAndUnsupportedOutcomes(t *testing.T) {
@@ -735,14 +780,53 @@ func TestInteractionClosesFromNativeLifecycle(t *testing.T) {
 	}
 }
 
+func TestPendingInteractionsFollowRegistrationOrder(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	frames := interactionSessionFrames(
+		commandApprovalRequest("z-first"),
+		commandApprovalRequest("a-second"),
+		`>{"id":"z-first","result":{"decision":"accept"}}`,
+		`>{"id":"a-second","result":{"decision":"accept"}}`,
+	)
+	frames = append(frames, codexCloseFrames(94, "root-a")...)
+	session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
+
+	submitInteractionTurn(t, ctx, session)
+	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+	require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
+	first := nextEvent(t, ctx, stream)
+	require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
+	second := nextEvent(t, ctx, stream)
+	remaining, ok := second.Payload.(agent.InteractionRequestedPayload)
+	require.True(t, ok)
+	requested, ok := first.Payload.(agent.InteractionRequestedPayload)
+	require.True(t, ok)
+	for range 8 {
+		assert.Equal(t, []agent.Event{first, second}, pendingInteractionEvents(t, session))
+	}
+	_, err := session.Answer(ctx, requested.Interaction, agent.PermissionAnswer{
+		Outcome: agent.PermissionSelected, OptionID: "allow-once",
+	})
+	require.NoError(t, err)
+	assert.Equal(t, []agent.Event{second}, pendingInteractionEvents(t, session))
+	_, err = session.Answer(ctx, remaining.Interaction, agent.PermissionAnswer{
+		Outcome: agent.PermissionSelected, OptionID: "allow-once",
+	})
+	require.NoError(t, err)
+	require.NoError(t, session.Close(ctx))
+}
+
 func TestNativeResolutionCancelsPendingInteraction(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	frames := interactionSessionFrames(
 		commandApprovalRequest("approval-1"),
+		commandApprovalRequest("approval-2"),
 		`>{"id":94,"method":"thread/settings/update","params":{"threadId":"root-a","model":"synthetic-model-2"}}`,
 		`<{"id":94,"result":{}}`,
 		`<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":"approval-1"}}`,
+		`<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":"approval-2"}}`,
 	)
 	frames = append(frames, codexCloseFrames(95, "root-a")...)
 	session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
@@ -751,20 +835,63 @@ func TestNativeResolutionCancelsPendingInteraction(t *testing.T) {
 	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
 	require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
 	requested := nextInteractionRequested(t, ctx, stream)
+	require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
+	second := nextInteractionRequested(t, ctx, stream)
+	secondNative, secondStillRegistered := agentcodex.ObservePendingNativeRequestForTest(t, session, second.Interaction)
+	require.Len(t, pendingInteractionEvents(t, session), 2)
 
+	// Hold the first answer before authorization while the native client
+	// resolves both requests.
+	gate := newAnswerDeadlineGate(ctx)
+	defer gate.release()
+	answerDone := make(chan error, 1)
+	go func() {
+		_, err := session.Answer(gate, requested.Interaction, agent.PermissionAnswer{
+			Outcome: agent.PermissionSelected, OptionID: "allow-once",
+		})
+		answerDone <- err
+	}()
+	awaitSignal(t, gate.entered, "first answer admission")
 	_, err := session.SetConfig(ctx, agent.ConfigChange{
 		ID:    agent.ConfigModel,
 		Value: "synthetic-model-2",
 	})
 	require.NoError(t, err)
-	closed := nextInteractionClosed(t, ctx, stream)
-	assert.Equal(t, requested.Interaction, closed.Interaction)
-	assert.Equal(t, agent.InteractionCancelled, closed.Outcome)
-	assert.Equal(t, "native_resolved", closed.Reason)
-	state := nextStatePayload(t, ctx, stream)
-	require.NotNil(t, state.State)
-	assert.Equal(t, agent.StateRequiresAction, state.PreviousState)
-	assert.Equal(t, agent.StateRunning, *state.State)
+	awaitSignal(t, secondNative.Done(), "second native resolution")
+	require.True(t, secondStillRegistered(), "the second resolution has not reached the adapter")
+	assert.Empty(t, pendingInteractionEvents(t, session), "native resolution hides requests before adapter settlement")
+
+	gate.release()
+	select {
+	case err := <-answerDone:
+		assert.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
+	case <-ctx.Done():
+		require.FailNow(t, "first answer did not settle")
+	}
+	// Answer and the native observer can publish settlements concurrently.
+	assert.ElementsMatch(t, []agent.Payload{
+		agent.InteractionClosedPayload{
+			Interaction: requested.Interaction,
+			Outcome:     agent.InteractionCancelled,
+			Reason:      "native_resolved",
+		},
+		agent.InteractionClosedPayload{
+			Interaction: second.Interaction,
+			Outcome:     agent.InteractionCancelled,
+			Reason:      "native_resolved",
+		},
+		agent.StateUpdatePayload{
+			PreviousState: agent.StateRequiresAction,
+			State:         new(agent.StateRunning),
+		},
+	}, []agent.Payload{
+		nextEvent(t, ctx, stream).Payload,
+		nextEvent(t, ctx, stream).Payload,
+		nextEvent(t, ctx, stream).Payload,
+	})
+	require.NoError(t, session.Close(ctx))
+	_, err = stream.Next(ctx)
+	require.ErrorIs(t, err, io.EOF)
 }
 
 func TestApprovalBeforeStartResponseClaimsTurn(t *testing.T) {
@@ -992,6 +1119,7 @@ func TestInteractionRefsAreSessionScopedAndOpaque(t *testing.T) {
 	)
 	framesB = append(framesB, codexCloseFrames(93, "root-b")...)
 	sessionB, _ := openInteractionSession(t, ctx, framesB, agent.ToolOptions{})
+	require.Empty(t, pendingInteractionEvents(t, sessionB))
 
 	_, err := sessionB.Answer(ctx, requested.Interaction, agent.PermissionAnswer{
 		Outcome:  agent.PermissionSelected,
@@ -1319,4 +1447,20 @@ func TestOfferedApprovalOptionsRoundTripNativeDecision(t *testing.T) {
 			}
 		}
 	}
+}
+
+func pendingInteractionEvents(t *testing.T, session agent.Session) []agent.Event {
+	t.Helper()
+	reader, ok := session.(agent.PendingInteractionReader)
+	require.True(t, ok)
+	events, err := reader.PendingInteractions()
+	require.NoError(t, err)
+	return events
+}
+
+func onlyPendingInteraction(t *testing.T, session agent.Session) agent.Event {
+	t.Helper()
+	events := pendingInteractionEvents(t, session)
+	require.Len(t, events, 1)
+	return events[0]
 }

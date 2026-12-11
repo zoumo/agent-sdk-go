@@ -211,6 +211,13 @@ type ControlCancelRequest struct {
 // ParseEvent decodes one complete JSON frame, excluding its newline. It retains
 // unknown data in Raw and does not perform transport or permission processing.
 func ParseEvent(frame []byte) (Event, error) {
+	if event, ok := parseStreamingOrMessage(frame); ok {
+		return event, nil
+	}
+	return parseGeneralEvent(frame)
+}
+
+func parseGeneralEvent(frame []byte) (Event, error) {
 	var event Event
 	type eventWire Event
 	if !utf8.Valid(frame) {

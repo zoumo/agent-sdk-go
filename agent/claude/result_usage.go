@@ -182,7 +182,8 @@ func (s *session) cumulativeUsage(fields map[string]json.RawMessage) *agent.Tota
 	scope := agent.UsageScopeAttachment
 	if s.resume != nil {
 		switch s.usageVersion {
-		case claude.MinimumCLIVersion, "2.1.341":
+		// Session-wide usage was measured for these native versions.
+		case "2.1.293", "2.1.341":
 			scope = agent.UsageScopeSession
 		default:
 			return nil

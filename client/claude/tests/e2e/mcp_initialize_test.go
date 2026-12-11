@@ -4,13 +4,17 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/http/httputil"
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -21,6 +25,161 @@ import (
 	"github.com/zoumo/agent-sdk-go/mcp"
 	"github.com/zoumo/agent-sdk-go/processenv"
 )
+
+func TestNativeSDKMCPInitializeLive(t *testing.T) {
+	mcpe2e.RequireOptIn(t, "CLAUDE_E2E", "SDK_REAL_AGENT_E2E")
+	cli, version := mcpe2e.RequireCLI(t, "CLAUDE_E2E_CLI", "CLAUDE_MCP_E2E_VERSION")
+	require.Equal(t, "2.1.341", version)
+	for _, operation := range []string{"open", "resume"} {
+		t.Run(operation, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+			defer cancel()
+			model := mcpe2e.StartClaudeModel(t, "controlled-mcp-probe")
+			cwd := t.TempDir()
+			options := claude.SessionOptions{
+				CLIPath: cli, WorkDir: cwd, Model: model.Model, ClaimSession: true,
+				Env:             processenv.Complete(mcpe2e.ClaudeEnv(t, model.Endpoint, model.Model)),
+				StrictMCPConfig: true,
+				SDKMCPServers:   []string{"fixture"},
+			}
+			if operation == "resume" {
+				bootstrapOptions := options
+				bootstrapOptions.SDKMCPServers = nil
+				bootstrap, err := claude.Open(ctx, bootstrapOptions)
+				require.NoError(t, err)
+				t.Cleanup(func() { _ = bootstrap.Abort() })
+				result, _ := runNativeMCPTurn(t, ctx, bootstrap, "MCP_BOOTSTRAP")
+				options.ClaimSession, options.ResumeID = false, result.SessionID
+				require.NotEmpty(t, options.ResumeID)
+				require.NoError(t, bootstrap.Close())
+			}
+			nativeArgs, err := claude.NativeArgs(options)
+			require.NoError(t, err)
+			require.Contains(t, nativeArgs, "--await-initialize")
+			for _, arg := range nativeArgs {
+				require.False(t, strings.HasPrefix(arg, "--mcp-config"), "SDK-hosted MCP must not use argv: %s", arg)
+			}
+
+			var random [16]byte
+			_, err = rand.Read(random[:])
+			require.NoError(t, err)
+			marker := "REPLAY_MCP_" + hex.EncodeToString(random[:])
+			methods := &sdkMCPMethods{}
+			options.HandleSDKMCP = func(ctx context.Context, request claude.IncomingRequest) error {
+				return replySDKMCPFixture(ctx, request, marker, methods)
+			}
+			session, err := claude.Open(ctx, options)
+			require.NoError(t, err)
+			t.Cleanup(func() { _ = session.Abort() })
+
+			result, init := runNativeMCPTurn(t, ctx, session, "Call the fixture MCP tool once.")
+			var status []struct{ Name, Status string }
+			require.NoError(t, json.Unmarshal(init.MCPServers, &status))
+			require.Len(t, status, 1)
+			require.Equal(t, "fixture", status[0].Name)
+			require.Equal(t, "connected", status[0].Status)
+			require.Contains(t, init.Tools, "mcp__fixture__replay_token")
+			require.Contains(t, string(result.Raw), marker)
+			require.Equal(t, 1, methods.calls())
+			require.Contains(t, methods.seen(), "initialize")
+			require.Contains(t, methods.seen(), "tools/list")
+			require.Contains(t, methods.seen(), "tools/call")
+			if operation == "resume" {
+				require.Equal(t, options.ResumeID, init.SessionID)
+				require.Equal(t, options.ResumeID, result.SessionID)
+			}
+			require.NoError(t, session.Close())
+			require.NoError(t, session.Err())
+		})
+	}
+}
+
+type sdkMCPMethods struct {
+	mu      sync.Mutex
+	methods []string
+	call    int
+}
+
+func (m *sdkMCPMethods) add(method string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.methods = append(m.methods, method)
+	if method == "tools/call" {
+		m.call++
+	}
+}
+
+func (m *sdkMCPMethods) seen() []string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return append([]string(nil), m.methods...)
+}
+
+func (m *sdkMCPMethods) calls() int {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.call
+}
+
+func replySDKMCPFixture(ctx context.Context, incoming claude.IncomingRequest, marker string, methods *sdkMCPMethods) error {
+	request, err := incoming.MCPRequest()
+	if err != nil {
+		return err
+	}
+	if request.ServerName != "fixture" {
+		return errors.New("unexpected SDK MCP server name")
+	}
+	var rpc struct {
+		JSONRPC string          `json:"jsonrpc"`
+		Method  string          `json:"method"`
+		ID      json.RawMessage `json:"id"`
+		Params  struct {
+			Name string `json:"name"`
+		} `json:"params"`
+	}
+	if err := json.Unmarshal(request.Message, &rpc); err != nil {
+		return err
+	}
+	if rpc.JSONRPC != "2.0" {
+		return errors.New("SDK MCP request is not JSON-RPC 2.0")
+	}
+	methods.add(rpc.Method)
+	response := struct {
+		JSONRPC string          `json:"jsonrpc"`
+		ID      json.RawMessage `json:"id,omitempty"`
+		Result  any             `json:"result"`
+	}{JSONRPC: "2.0", ID: rpc.ID}
+	switch rpc.Method {
+	case "initialize":
+		response.Result = map[string]any{
+			"protocolVersion": "2025-11-25",
+			"capabilities":    map[string]any{"tools": map[string]any{"listChanged": false}},
+			"serverInfo":      map[string]string{"name": "fixture", "version": "1.0.0"},
+		}
+	case "notifications/initialized":
+		response.Result = struct{}{}
+	case "tools/list":
+		response.Result = map[string]any{"tools": []map[string]any{{
+			"name": "replay_token", "description": "Return the synthetic replay marker.",
+			"inputSchema": map[string]any{"type": "object", "properties": map[string]any{}},
+		}}}
+	case "tools/call":
+		if rpc.Params.Name != "replay_token" {
+			return errors.New("SDK MCP fixture received an unexpected tool")
+		}
+		response.Result = map[string]any{
+			"content": []map[string]string{{"type": "text", "text": marker}},
+			"isError": false,
+		}
+	default:
+		return errors.New("SDK MCP fixture received an unexpected method")
+	}
+	payload, err := json.Marshal(response)
+	if err != nil {
+		return err
+	}
+	return incoming.ReplyMCP(ctx, payload)
+}
 
 func TestNativeExternalMCPInitializeLive(t *testing.T) {
 	mcpe2e.RequireOptIn(t, "CLAUDE_E2E", "SDK_REAL_AGENT_E2E")

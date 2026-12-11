@@ -8,7 +8,8 @@ upstream versions because each feature cites the release where its contract was
 verified:
 
 - **Core wire & type cross-check**: Python SDK `f93e29cc` (CLI target `2.1.302`) and TypeScript SDK `0.3.302`.
-- **Minimum CLI (`>= 2.1.293`), child relationships, startup permissions & MCP elicitation**: TypeScript SDK `0.3.293` / CLI `2.1.293`.
+- **Launch floor (`>= 2.1.341`)**: stable Claude Code CLI checked before `Open`, `Resume` or attachment startup.
+- **Historical child relationships, startup permissions & MCP elicitation**: TypeScript SDK `0.3.293` / CLI `2.1.293`; retained for saved-session data and replay, not as a launch floor.
 - **Context-only input (`shouldQuery`)**: TypeScript SDK `0.3.258`.
 - **Local saved-history adaptation**: MIT-licensed Python SDK `0.2.174` (`0e89b298`).
 

@@ -466,7 +466,7 @@ func run(provider, dir, report string, ir, fr, warm, hold int, inputP99, outputP
 
 func main() {
 	if len(os.Args) == 2 && os.Args[1] == "--version" {
-		fmt.Println("2.1.293 (Claude Code)")
+		fmt.Println("2.1.341 (Claude Code)")
 		return
 	}
 

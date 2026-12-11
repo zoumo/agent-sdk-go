@@ -25,7 +25,9 @@ type StreamTransport struct {
 
 // NativeArgs returns the native Claude argument vector for a caller-launched
 // peer used with OpenStreams. It performs no executable lookup or process
-// start. Call PrepareMCP first if options contain MCP file sources.
+// start and never includes MCP declarations in argv. Call PrepareMCP first if
+// options contain MCP file sources; OpenStreams sends those declarations during
+// initialization.
 func NativeArgs(options SessionOptions) ([]string, error) {
 	if hasMCPFileSources(options.MCPServers) {
 		return nil, fmt.Errorf("%w: prepare MCP file sources before building native arguments", ErrInvalidInput)
@@ -86,6 +88,10 @@ func openStreamInteraction(ctx context.Context, options Options, session *Sessio
 	if sameStreamEndpoint(transport.Reader, transport.Writer) {
 		return nil, &Error{Op: "stream", Err: fmt.Errorf("%w: stream reader and writer must differ", ErrInvalidInput)}
 	}
+	initializeMCPServers, err := mcpInitializationConfigs(options)
+	if err != nil {
+		return nil, &Error{Op: "arguments", Err: err}
+	}
 	if _, err := interactionArgs(options); err != nil {
 		return nil, &Error{Op: "arguments", Err: err}
 	}
@@ -105,7 +111,7 @@ func openStreamInteraction(ctx context.Context, options Options, session *Sessio
 		}
 	}
 	c.start() //nolint:contextcheck // Control responder loop runs for the client lifetime, not Attach ctx.
-	if err := c.startup(ctx, nil); err != nil {
+	if err := c.startup(ctx, initializeMCPServers); err != nil {
 		return nil, err
 	}
 	return c, nil

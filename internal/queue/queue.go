@@ -123,26 +123,24 @@ func (q *Queue[T]) Pop(ctx context.Context) (T, error) {
 		return zero, err
 	}
 	q.initLocked()
-	q.mu.Unlock()
+	// Take the token without dropping mu when possible. In particular, a
+	// reader consuming the rest of a batch needs no additional lock.
 	select {
-	case <-ctx.Done():
-		return zero, ctx.Err()
-	case <-q.abort:
-		return zero, q.terminal()
 	case <-q.token:
+	default:
+		q.mu.Unlock()
+		select {
+		case <-ctx.Done():
+			return zero, ctx.Err()
+		case <-q.abort:
+			return zero, q.terminal()
+		case <-q.token:
+		}
+		q.mu.Lock()
 	}
 	defer func() { q.token <- struct{}{} }()
-	// Check before receiving an envelope; repeat under the lock before removing
-	// an item, since cancellation or abort may race with the channel receive.
-	if err := ctx.Err(); err != nil {
-		return zero, err
-	}
-	select {
-	case <-q.abort:
-		return zero, q.terminal()
-	default:
-	}
 	if len(q.pending) == 0 {
+		q.mu.Unlock()
 		select {
 		case <-ctx.Done():
 			return zero, ctx.Err()
@@ -154,8 +152,8 @@ func (q *Queue[T]) Pop(ctx context.Context) (T, error) {
 			}
 			q.pending = raw
 		}
+		q.mu.Lock()
 	}
-	q.mu.Lock()
 	defer q.mu.Unlock()
 	if err := ctx.Err(); err != nil {
 		return zero, err

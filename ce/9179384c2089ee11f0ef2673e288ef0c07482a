@@ -1,0 +1,28 @@
+client/claude/README.md
+  h_23989114018fcb 165-167
+client/claude/client.go
+  h_23989114018fcb 331,335,339-348,350-355,358,406,412-413,445,450-453,455-458,470-484,495,1328-1330,1332-1333
+client/claude/client_test.go
+  h_23989114018fcb 80-84,109,112-116,125-129
+client/claude/mcp.go
+  h_23989114018fcb 106-119
+client/claude/mcp_config_test.go
+  h_23989114018fcb 8,165-292
+client/claude/stream.go
+  h_23989114018fcb 26-27,108
+client/claude/tests/e2e/mcp_initialize_test.go
+  h_23989114018fcb 1-149
+client/claude/version.go
+  h_23989114018fcb 18-21,53-57,60,75,78,80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ce9179384c2089ee11f0ef2673e288ef0c07482a",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

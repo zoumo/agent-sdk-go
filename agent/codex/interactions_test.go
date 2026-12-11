@@ -357,7 +357,8 @@ func TestChildInteractionsRetainOriginalAuthority(t *testing.T) {
 				`<{"method":"turn/completed","params":{"threadId":"root-a","turn":{"id":"turn-a","items":[],"status":"completed","startedAt":1700000200,"completedAt":1700000201}}}`,
 			)
 			frames = append(frames, codexCloseFrames(94, "root-a")...)
-			session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
+			// This case verifies a completed answer write before native resolution.
+			session, stream, releaseResolution := openSessionWithGatedFrame(t, ctx, frames, "serverRequest/resolved")
 
 			submitInteractionTurn(t, ctx, session)
 			require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
@@ -385,6 +386,7 @@ func TestChildInteractionsRetainOriginalAuthority(t *testing.T) {
 			require.NotNil(t, receipt.Acceptance.Sent)
 			assert.True(t, *receipt.Acceptance.Sent)
 
+			releaseResolution()
 			closed := nextInteractionClosed(t, ctx, stream)
 			assert.Equal(t, requested.Interaction, closed.Interaction)
 			assert.Equal(t, agent.InteractionAnswered, closed.Outcome)

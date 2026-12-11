@@ -1,0 +1,41 @@
+scripts/check-boundaries.sh
+  s_ce6e12e3c13686::t_98ab1c13cc3191 157-158
+agent/pi/session.go
+  s_ce6e12e3c13686::t_fdb585c9dc5e1c 141
+  s_ce6e12e3c13686::t_98ab1c13cc3191 14,129-130,132,140
+agent/pi/events.go
+  s_ce6e12e3c13686::t_98ab1c13cc3191 12,17,24
+client/pi/frame_test.go
+  s_ce6e12e3c13686::t_bc4058da1388f5 1-32,34-74,76-101
+  s_ce6e12e3c13686::t_fdb585c9dc5e1c 33,75
+agent/pi/core.go
+  s_ce6e12e3c13686::t_98ab1c13cc3191 52,233
+agent/pi/process_test.go
+  s_ce6e12e3c13686::t_7ec125d364727d 114
+  s_ce6e12e3c13686::t_b5af5869434501 5-6,9,63-113,115-119
+client/pi/session.go
+  s_ce6e12e3c13686::t_fdb585c9dc5e1c 27,82-89,122,288,301,311
+  s_ce6e12e3c13686::t_98ab1c13cc3191 16,123-127,282-285,289-292,294-300,302-304,310,312-315,317,323-337
+  s_ce6e12e3c13686::t_bc4058da1388f5 26,293
+  s_ce6e12e3c13686::t_8c38900e8be433 286
+internal/pirpc/fields.go
+  s_ce6e12e3c13686::t_98ab1c13cc3191 1-51
+agent/pi/tests/pipeer/peer.go
+  s_ce6e12e3c13686::t_50646745873674 176-186
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "17a04f17db07ccd7b5baf4da8c21961359710c0f",
+  "prompts": {},
+  "sessions": {
+    "s_ce6e12e3c13686": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26765-0b69-7401-b9f5-5fa8ea40a0b9",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -102,10 +102,14 @@ func runFixture(mode string) {
 	case "init_disconnect":
 		fmt.Fprint(os.Stderr, "startup disconnected")
 		return
-	case "init_error":
+	case "init_error", "init_error_echo":
 		fixtureEmit(map[string]any{"type": "unexpected-before-initialize"})
 		fmt.Fprint(os.Stderr, "initialize rejected")
-		fixtureEmit(map[string]any{"type": "control_response", "response": map[string]any{"subtype": "error", "request_id": init["request_id"], "error": "fixture refused initialization"}})
+		message := "fixture refused initialization"
+		if mode == "init_error_echo" {
+			message = string(line)
+		}
+		fixtureEmit(map[string]any{"type": "control_response", "response": map[string]any{"subtype": "error", "request_id": init["request_id"], "error": message}})
 		io.Copy(io.Discard, reader)
 		return
 	case "init_wrong":
@@ -114,7 +118,11 @@ func runFixture(mode string) {
 		io.Copy(io.Discard, reader)
 		return
 	}
-	fixtureEmit(map[string]any{"type": "control_response", "response": map[string]any{"subtype": "success", "request_id": init["request_id"], "response": map[string]any{"commands": []any{}}}})
+	initResponse := map[string]any{"commands": []any{}}
+	if ack := os.Getenv("CLAUDE_GO_FIXTURE_MCP_ACK"); ack != "" {
+		initResponse["mcp_servers_applied"] = json.RawMessage(ack)
+	}
+	fixtureEmit(map[string]any{"type": "control_response", "response": map[string]any{"subtype": "success", "request_id": init["request_id"], "response": initResponse}})
 	if slices.Contains(os.Args[1:], "--await-claim") {
 		if err := runClaimHandshake(reader, mode); err != nil {
 			fmt.Fprintln(os.Stderr, err)

@@ -5,6 +5,7 @@ package claude
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -159,6 +160,130 @@ func TestExternalMCPMergesWithSDKMCPServers(t *testing.T) {
 	}
 	require.Len(t, configs, 1)
 	require.JSONEq(t, `{"mcpServers":{"fixture":{"type":"sdk","name":"fixture"},"remote":{"type":"http","url":"https://example.invalid/mcp"}}}`, configs[0])
+}
+
+func TestExternalMCPInitializeTransport(t *testing.T) {
+	const token = "synthetic-header-transport-check"
+	for _, operation := range []string{"open", "resume"} {
+		t.Run(operation, func(t *testing.T) {
+			options := fixtureOptions(t, "echo")
+			capture := filepath.Join(options.WorkDir, "mcp-capture.json")
+			options.Env = options.Env.WithOverrides(
+				"CLAUDE_GO_FIXTURE_VERSION=2.1.341 (Claude Code)",
+				"CLAUDE_GO_FIXTURE_MCP_ACK=true",
+				"CLAUDE_GO_CAPTURE="+capture,
+			)
+			options.StrictMCPConfig = true
+			options.SDKMCPServers = []string{"host"}
+			options.MCPServers = []mcp.Server{
+				{Name: "local", Transport: mcp.TransportStdio, Command: "fixture", Args: []string{"--stdio"}},
+				{
+					Name: "remote", Transport: mcp.TransportHTTP, URL: "https://example.invalid/mcp",
+					Headers: []mcp.NamedValue{mcp.Literal("Authorization", "Bearer "+token)},
+				},
+			}
+			if operation == "resume" {
+				options.ResumeID = "previous-session"
+			}
+			session, err := Open(t.Context(), SessionOptions(options))
+			require.NoError(t, err)
+			t.Cleanup(func() { _ = session.Abort() })
+			data, err := os.ReadFile(capture)
+			require.NoError(t, err)
+			var captured struct {
+				Argv []string
+				Init struct {
+					Type    string
+					Request struct {
+						Subtype       string
+						MCPServers    json.RawMessage
+						SDKMCPServers []string
+					}
+				}
+			}
+			require.NoError(t, json.Unmarshal(data, &captured))
+			for _, arg := range captured.Argv {
+				if strings.Contains(arg, token) {
+					t.Fatal("the MCP credential appeared in argv")
+				}
+			}
+			require.Contains(t, captured.Argv, "--await-initialize")
+			require.Contains(t, captured.Argv, "--strict-mcp-config")
+			require.Contains(t, captured.Argv, `--mcp-config={"mcpServers":{"host":{"name":"host","type":"sdk"}}}`)
+			if operation == "resume" {
+				require.Contains(t, captured.Argv, "--resume=previous-session")
+			}
+			require.Equal(t, "control_request", captured.Init.Type)
+			require.Equal(t, "initialize", captured.Init.Request.Subtype)
+			require.Empty(t, captured.Init.Request.SDKMCPServers)
+			require.JSONEq(t, `{"local":{"type":"stdio","command":"fixture","args":["--stdio"]},"remote":{"type":"http","url":"https://example.invalid/mcp","headers":{"Authorization":"Bearer [redacted]"}}}`, strings.ReplaceAll(string(captured.Init.Request.MCPServers), token, "[redacted]"))
+			require.NoError(t, session.Close())
+			for {
+				received, err := session.Receive(t.Context())
+				if err != nil {
+					require.ErrorIs(t, err, io.EOF)
+					break
+				}
+				if strings.Contains(string(received.Raw), token) {
+					t.Fatal("the MCP credential appeared in a received event")
+				}
+			}
+		})
+	}
+}
+
+func TestExternalMCPInitializeRequiresAcknowledgment(t *testing.T) {
+	for _, example := range []struct{ name, ack string }{
+		{"missing", ""}, {"false", "false"}, {"null", "null"}, {"not a boolean", `"true"`},
+	} {
+		t.Run(example.name, func(t *testing.T) {
+			options := fixtureOptions(t, "echo")
+			capture := filepath.Join(options.WorkDir, "mcp-capture.json")
+			options.Env = options.Env.WithOverrides(
+				"CLAUDE_GO_FIXTURE_VERSION=2.1.341 (Claude Code)",
+				"CLAUDE_GO_FIXTURE_MCP_ACK="+example.ack,
+				"CLAUDE_GO_CAPTURE="+capture,
+			)
+			options.MCPServers = []mcp.Server{{Name: "fixture", Transport: mcp.TransportStdio, Command: "fixture"}}
+			session, err := Open(t.Context(), SessionOptions(options))
+			if session != nil {
+				t.Cleanup(func() { _ = session.Abort() })
+			}
+			require.Nil(t, session)
+			require.ErrorIs(t, err, ErrProtocol)
+			require.ErrorContains(t, err, "mcp_servers_applied")
+			data, err := os.ReadFile(capture)
+			require.NoError(t, err)
+			var captured struct{ Argv []string }
+			require.NoError(t, json.Unmarshal(data, &captured))
+			require.Contains(t, captured.Argv, "--await-initialize")
+			require.NotContains(t, strings.Join(captured.Argv, "\n"), "--mcp-config")
+		})
+	}
+}
+
+func TestExternalMCPInitializeRejectsWithoutExposingConfig(t *testing.T) {
+	const token = "synthetic-rejected-mcp-credential"
+	options := fixtureOptions(t, "init_error_echo")
+	options.Env = options.Env.WithOverrides("CLAUDE_GO_FIXTURE_VERSION=2.1.341 (Claude Code)")
+	options.MCPServers = []mcp.Server{
+		{
+			Name: "fixture", Transport: mcp.TransportHTTP, URL: "https://example.invalid/mcp",
+			Headers: []mcp.NamedValue{mcp.Literal("Authorization", "Bearer "+token)},
+		},
+	}
+	session, err := Open(t.Context(), SessionOptions(options))
+	if session != nil {
+		t.Cleanup(func() { _ = session.Abort() })
+	}
+	require.Nil(t, session)
+	var rejected *ControlError
+	require.ErrorAs(t, err, &rejected)
+	if strings.Contains(err.Error(), token) {
+		t.Fatal("the MCP credential appeared in the startup error")
+	}
+	require.Empty(t, rejected.Raw)
+	require.Equal(t, "initialize", rejected.Subtype)
 }
 
 func TestExternalMCPRejectsInvalidConfigurationBeforeLaunch(t *testing.T) {

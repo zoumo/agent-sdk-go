@@ -328,18 +328,31 @@ func openInteraction(ctx context.Context, options Options, session *Session) (*i
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	args, err := interactionArgs(options)
-	if err != nil {
-		return nil, &Error{Op: "arguments", Err: err}
-	}
-	if err := ctx.Err(); err != nil {
-		return nil, err
-	}
 	env, err := options.launchEnvironment()
 	if err != nil {
 		return nil, err
 	}
-	if _, err := checkCLIVersion(ctx, options, env); err != nil {
+	version, err := checkCLIVersion(ctx, options, env)
+	if err != nil {
+		return nil, err
+	}
+	argvOptions := options
+	var initializeMCPServers nativeMCPConfigs
+	if len(options.MCPServers) > 0 && !version.LessThan(initializeMCPCLIVersion) {
+		initializeMCPServers, err = nativeMCPServerConfigs(options.MCPServers)
+		if err != nil {
+			return nil, &Error{Op: "arguments", Err: err}
+		}
+		argvOptions.MCPServers = nil
+	}
+	args, err := interactionArgs(argvOptions)
+	if err != nil {
+		return nil, &Error{Op: "arguments", Err: err}
+	}
+	if len(initializeMCPServers) > 0 {
+		args = append(args, "--await-initialize")
+	}
+	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 	cmd := exec.CommandContext(context.WithoutCancel(ctx), options.CLIPath, args...)
@@ -387,14 +400,14 @@ func openInteraction(ctx context.Context, options Options, session *Session) (*i
 		}
 	}
 	c.start() //nolint:contextcheck // Control responder loop runs for the client lifetime, not Start ctx.
-	if err := c.startup(ctx); err != nil {
+	if err := c.startup(ctx, initializeMCPServers); err != nil {
 		return nil, err
 	}
 	return c, nil
 }
 
-func (c *interaction) startup(ctx context.Context) error {
-	if err := c.initialize(ctx); err != nil {
+func (c *interaction) startup(ctx context.Context, mcpServers nativeMCPConfigs) error {
+	if err := c.initialize(ctx, mcpServers); err != nil {
 		return err
 	}
 	if c.opts.ClaimSession {
@@ -426,16 +439,20 @@ func (c *interaction) start() {
 	go c.ownLifecycle(terminateProcess)
 }
 
-func (c *interaction) initialize(ctx context.Context) error {
+func (c *interaction) initialize(ctx context.Context, mcpServers nativeMCPConfigs) error {
 	initCtx, cancel := context.WithTimeout(ctx, c.opts.InitializeTimeout)
 	defer cancel()
 	forward := true
 	initialize := struct {
-		Subtype       string          `json:"subtype"`
-		Hooks         json.RawMessage `json:"hooks,omitempty"`
-		SDKMCPServers []string        `json:"sdkMcpServers,omitempty"`
+		Subtype       string           `json:"subtype"`
+		Hooks         json.RawMessage  `json:"hooks,omitempty"`
+		SDKMCPServers []string         `json:"sdkMcpServers,omitempty"`
+		MCPServers    nativeMCPConfigs `json:"mcpServers,omitempty"`
 		types.InitializeOptions
-	}{Subtype: "initialize", InitializeOptions: types.InitializeOptions{ForwardSubagentText: &forward}}
+	}{
+		Subtype: "initialize", MCPServers: mcpServers,
+		InitializeOptions: types.InitializeOptions{ForwardSubagentText: &forward},
+	}
 	if c.opts.Initialize != nil {
 		initialize.InitializeOptions = *c.opts.Initialize
 	}
@@ -447,6 +464,21 @@ func (c *interaction) initialize(ctx context.Context) error {
 		initialize.SDKMCPServers = c.opts.SDKMCPServers
 	}
 	raw, err := c.control(initCtx, "initialize", initialize)
+	var response map[string]json.RawMessage
+	if err == nil && json.Unmarshal(raw, &response) != nil {
+		response = nil
+	}
+	if len(initialize.MCPServers) > 0 {
+		if rejected, ok := errors.AsType[*ControlError](err); ok {
+			err = &ControlError{RequestID: rejected.RequestID, Subtype: rejected.Subtype, Message: "Claude rejected initialization with external MCP configuration"}
+		}
+		if err == nil {
+			var applied bool
+			if json.Unmarshal(response["mcp_servers_applied"], &applied) != nil || !applied {
+				err = fmt.Errorf("%w: Claude did not confirm external MCP configuration (mcp_servers_applied)", ErrProtocol)
+			}
+		}
+	}
 	if err != nil {
 		c.mu.Lock()
 		if !c.closing {
@@ -456,10 +488,8 @@ func (c *interaction) initialize(ctx context.Context) error {
 		c.cleanupFailedStartup()
 		return c.startupError("initialize", err)
 	}
-	var response map[string]json.RawMessage
 	var mode PermissionMode
-	if json.Unmarshal(raw, &response) == nil &&
-		json.Unmarshal(response["current_permission_mode"], &mode) == nil && mode.Valid() {
+	if json.Unmarshal(response["current_permission_mode"], &mode) == nil && mode.Valid() {
 		c.initialPermissionMode = mode
 	}
 	select {
@@ -1256,16 +1286,12 @@ func interactionArgs(options Options) ([]string, error) {
 		args = append(args, "--model="+options.Model)
 	}
 	if len(options.SDKMCPServers) > 0 || len(options.MCPServers) > 0 {
-		servers := map[string]any{}
-		for _, name := range options.SDKMCPServers {
-			servers[name] = map[string]string{"type": "sdk", "name": name}
+		servers, err := nativeMCPServerConfigs(options.MCPServers)
+		if err != nil {
+			return nil, err
 		}
-		for _, server := range options.MCPServers {
-			config, err := nativeMCPServerConfig(server)
-			if err != nil {
-				return nil, err
-			}
-			servers[server.Name] = config
+		for _, name := range options.SDKMCPServers {
+			servers[name] = map[string]any{"type": "sdk", "name": name}
 		}
 		config, err := json.Marshal(map[string]any{"mcpServers": servers})
 		if err != nil {

@@ -408,8 +408,14 @@ func (t *wireTransport) admit(frame jsontext.Value, msg envelope, promptID strin
 	t.inByToken[token] = incoming
 	// ACP middleware receives method and params, without the envelope or ID.
 	// Use a local method token to link it to the exact frame even when two
-	// concurrent requests have identical params. Middleware restores the method.
-	msg.Method = token
+	// concurrent requests have identical params. Middleware restores both fields
+	// from incoming. Keep the ID for cancellation and the original frame size
+	// for accounting, regardless of how small this local message is.
+	if !request && len(msg.Result) == 0 && len(msg.Error) == 0 {
+		// Tokens consist only of the fixed local prefix and decimal digits.
+		return jsontext.Value(`{"jsonrpc":"2.0","method":"` + token + `"}`), nil
+	}
+	msg.Method, msg.Params = token, nil
 	tagged, err := jsonv2.Marshal(&msg)
 	if err != nil {
 		return nil, ErrProtocol

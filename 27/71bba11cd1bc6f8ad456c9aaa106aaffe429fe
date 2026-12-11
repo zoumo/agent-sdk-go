@@ -1,0 +1,112 @@
+agent/README.md
+  h_23989114018fcb 80
+agent/claude/dynamic_tools_integration_test.go
+  h_23989114018fcb 404-408,416-419
+agent/claude/inject.go
+  h_23989114018fcb 31,70
+agent/claude/inject_internal_test.go
+  h_23989114018fcb 46,49
+agent/claude/inject_test.go
+  h_23989114018fcb 56,62
+agent/claude/interactions_integration_test.go
+  h_23989114018fcb 975
+agent/claude/provider_integration_test.go
+  h_23989114018fcb 26
+agent/claude/provider_internal_test.go
+  h_23989114018fcb 363-364
+agent/claude/provider_mcp_integration_test.go
+  h_23989114018fcb 6,28-31,34,75,83-84,89,97-100,107,110,159-161,194-197,199-201,207,213,253,359-367
+agent/claude/result_usage.go
+  h_23989114018fcb 185-186
+agent/claude/resume_peer_test.go
+  h_23989114018fcb 67,130,188,216,230,232-243
+agent/tests/session_config_peer_test.go
+  h_23989114018fcb 21
+client/claude/README.md
+  h_23989114018fcb 17,133,165-166,168
+client/claude/client.go
+  h_23989114018fcb 56-57,60,340,344-346,467,1321
+client/claude/docs/type-sources.md
+  h_23989114018fcb 11-12
+client/claude/examples/remote-execution-offline/main.go
+  h_23989114018fcb 83-84,96-98,106-107,122-123,132,144
+client/claude/examples/remote-execution-offline/main_test.go
+  h_23989114018fcb 29-30
+client/claude/initialize_options_test.go
+  h_23989114018fcb 21-25,28
+client/claude/mcp.go
+  h_23989114018fcb 108-121
+client/claude/mcp_config_test.go
+  h_23989114018fcb 6,9,16,21,24-58,68-70,73,82,92-94,99,120-128,130-132,134-135,138,144-146,174,183-250,252-256,308,318,541
+client/claude/session_admission.go
+  h_23989114018fcb 120,253
+client/claude/session_native_regression_test.go
+  h_23989114018fcb 479-481,490
+client/claude/stream.go
+  h_23989114018fcb 28-30,91-94,114
+client/claude/tests/e2e/mcp_initialize_test.go
+  h_23989114018fcb 7,9,16-17,29-183
+client/claude/tests/e2e/subagent_relationship_test.go
+  h_23989114018fcb 19,69
+client/claude/tests/simulation/admission_native.go
+  h_23989114018fcb 58-65,68-69,74-82,123-128,170-171,208-210
+client/claude/tests/simulation/admission_resume.go
+  h_23989114018fcb 26-28,51-53,60-62,196-198,205-207,209
+client/claude/tests/simulation/mcp_filter.go
+  h_23989114018fcb 10-13,38-39
+client/claude/tests/simulation/mcp_filter_unix.go
+  h_23989114018fcb 12-13
+client/claude/tests/simulation/mcp_filter_unix_test.go
+  h_23989114018fcb 46-50,56,62-66
+client/claude/types/options.go
+  h_23989114018fcb 82-83,86
+client/claude/version.go
+  h_23989114018fcb 16-24,27-29,93-96,102,104-105,110-117
+client/claude/version_test.go
+  h_23989114018fcb 20-21,24-27,30-32,57-59,62-63,100,112-130
+docs/testing.md
+  h_23989114018fcb 157,159
+internal/testsupport/nativepeer/session.go
+  h_23989114018fcb 19
+internal/testsupport/pressure/main.go
+  h_23989114018fcb 469
+replay/internal/protocol/native_claude.go
+  h_23989114018fcb 8-9
+replay/internal/protocol/native_test.go
+  h_23989114018fcb 33
+replay/internal/protocol/replay/adapter.go
+  h_23989114018fcb 19,28
+replay/internal/protocol/replay/claude.go
+  h_23989114018fcb 9-19,35-54,112-117
+replay/internal/protocol/replay/claude_mcp.go
+  h_23989114018fcb 1-213
+replay/internal/protocol/replay/claude_mcp_test.go
+  h_23989114018fcb 1-75
+replay/internal/protocol/replay/claude_resume.go
+  h_23989114018fcb 32,46
+replay/internal/protocol/replay/claude_resume_test.go
+  h_23989114018fcb 75
+replay/internal/protocol/replay/io.go
+  h_23989114018fcb 91
+replay/internal/protocol/replay/replay.go
+  h_23989114018fcb 21
+replay/internal/protocol/replay/replay_test.go
+  h_23989114018fcb 240
+scripts/test-sdk-system-integration.py
+  h_23989114018fcb 41
+scripts/test-sdk.sh
+  h_23989114018fcb 111
+tests/simulation/driver/claude_core_stop.go
+  h_23989114018fcb 104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2771bba11cd1bc6f8ad456c9aaa106aaffe429fe",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

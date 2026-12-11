@@ -28,7 +28,7 @@ func (s *session) Inject(ctx context.Context, input agent.Input) (receipt agent.
 		s.mu.Unlock()
 		return receipt, adapterError(
 			agent.ErrorUnsupported, agent.ErrorReasonForCode("inject", agent.ErrorUnsupported),
-			"Claude inject requires a confirmed stable CLI version >= "+claude.MinimumCLIVersion, nil,
+			"Claude inject requires a confirmed stable CLI version >= "+claude.MinimumSessionDataVersion, nil,
 		)
 	}
 	if s.submitting || s.injecting || s.submitUnknown {
@@ -67,5 +67,5 @@ func (s *session) Inject(ctx context.Context, input agent.Input) (receipt agent.
 }
 
 func supportsInject(version string) bool {
-	return claude.ValidateCLIVersion(version) == nil
+	return claude.SupportsSessionDataVersion(version)
 }

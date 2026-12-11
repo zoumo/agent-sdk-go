@@ -234,6 +234,19 @@ func resumePostcheckError(reason, message string, cause error) error {
 	)
 }
 
+func resumeRejectedError() error {
+	return adapterError(agent.ErrorNativeRejected,
+		agent.ErrorReasonForCode("resume", agent.ErrorNativeRejected),
+		"Claude refused to resume the saved session", nil)
+}
+
+func abortResumeAfterFailure(native *claude.Session, cause error) error {
+	if closeErr := native.Abort(); closeErr != nil && !errors.Is(closeErr, claude.ErrResumeRejected) {
+		return errors.Join(cause, adapterError(agent.ErrorUnavailable, agent.ErrorReasonForOperation("close", agent.ErrorReasonSuffixFailed), "Claude resume cleanup reported a native failure", nil))
+	}
+	return cause
+}
+
 func regularTranscriptInfo(configDir, path string) (os.FileInfo, string, error) {
 	if !filepath.IsAbs(configDir) || !filepath.IsAbs(path) {
 		return nil, "", errors.New("absolute config and transcript paths required")
@@ -295,6 +308,9 @@ func waitForResumeIdentity(
 	for {
 		received, err := native.Receive(ctx)
 		if err != nil {
+			if errors.Is(err, claude.ErrResumeRejected) {
+				return nil, nil, resumeRejectedError()
+			}
 			reason := ErrorReasonResumeIdentityWaitFailed
 			message := "wait for Claude resume identity"
 			if ctx.Err() != nil {
@@ -312,6 +328,9 @@ func waitForResumeIdentity(
 		if received.Identity != nil {
 			identity := received.Identity
 			if identity.Err != nil {
+				if errors.Is(identity.Err, claude.ErrResumeRejected) {
+					return nil, nil, resumeRejectedError()
+				}
 				code, reason := agent.ErrorUnavailable, ErrorReasonResumeIdentityWaitFailed
 				if errors.Is(identity.Err, claude.ErrProtocol) {
 					code, reason = agent.ErrorNativeRejected, ErrorReasonResumeIdentityMismatch

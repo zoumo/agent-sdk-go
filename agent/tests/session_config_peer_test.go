@@ -18,7 +18,7 @@ func TestMain(m *testing.M) { nativepeer.TestMain(m, agentExecutionPeer) }
 
 func agentExecutionPeer(provider, scenario string) (err error) {
 	if provider == "claude" && len(os.Args) == 2 && os.Args[1] == "--version" {
-		_, err := fmt.Fprintln(os.Stdout, "2.1.293 (Claude Code)")
+		_, err := fmt.Fprintln(os.Stdout, "2.1.341 (Claude Code)")
 		return err
 	}
 	if scenario != agentExecutionSuccess &&

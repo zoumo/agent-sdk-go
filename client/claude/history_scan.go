@@ -35,6 +35,8 @@ func transcriptMetadata(kind string) bool {
 	switch kind {
 	case "summary", "file-history-snapshot", "queue-operation", "last-prompt", "custom-title", "tag", "agent-name", "agent-color", "pr-link", "saved_hook_context", "atis-latch", "mode":
 		return true
+	case "api-request-shape", "api-request-blob", "api-request", "api-request-route", "cost-state", "tools-used":
+		return true
 	}
 	return false
 }

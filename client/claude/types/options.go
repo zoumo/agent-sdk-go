@@ -79,10 +79,11 @@ type Options struct {
 	// SystemPromptSnapshot sets the native launch policy before Claude opens
 	// saved session state. Nil omits --system-prompt-snapshot.
 	SystemPromptSnapshot *bool
-	// SDKMCPServers names application-hosted native SDK MCP servers.
+	// SDKMCPServers names application-hosted native SDK MCP servers. The SDK
+	// declares them in initialize.mcpServers; no MCP declaration enters argv.
 	SDKMCPServers []string
 	// MCPServers declares shared mcp.Server values for stdio, HTTP or SSE. The
-	// SDK copies these values when opening the Session.
+	// SDK copies these values and sends them in initialize.mcpServers.
 	MCPServers []mcp.Server
 	// StrictMCPConfig adds --strict-mcp-config, asking the CLI to ignore MCP
 	// servers from other settings, only when true.

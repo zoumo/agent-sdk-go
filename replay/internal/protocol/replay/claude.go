@@ -6,7 +6,17 @@ import (
 	"github.com/zoumo/agent-sdk-go/replay/internal/protocol/rawjson"
 )
 
-type claudeAdapter struct{ requests }
+type claudeAdapter struct {
+	requests
+	compatibility      *claudeMCPCompatibility
+	initializationKey  id
+	initializationACK  bool
+	initializationSeen bool
+}
+
+func newClaudeAdapter(compatibility *claudeMCPCompatibility) *claudeAdapter {
+	return &claudeAdapter{requests: newRequests(), compatibility: compatibility}
+}
 
 func control(value rawjson.Value) (string, rawjson.Value, error) {
 	kind := stringMember(value, "type")
@@ -22,6 +32,26 @@ func control(value rawjson.Value) (string, rawjson.Value, error) {
 }
 
 func (a *claudeAdapter) client(expected, actual rawjson.Value) (bool, error) {
+	if a.compatibility != nil && stringMember(expected, "type") == "control_request" &&
+		stringMember(member(expected, "request"), "subtype") == "initialize" {
+		projected, applied, external, err := a.compatibility.projectInitialization(expected, actual)
+		if err != nil {
+			return false, err
+		}
+		if applied {
+			key, err := identity(member(expected, "request_id"), true)
+			if err != nil {
+				return false, err
+			}
+			if a.initializationSeen {
+				return false, errors.New("duplicate projected Claude initialization")
+			}
+			a.initializationSeen = true
+			a.initializationKey = key
+			a.initializationACK = external
+			actual = projected
+		}
+	}
 	kind, recordedID, err := control(expected)
 	if err != nil {
 		return false, err
@@ -79,7 +109,12 @@ func (a *claudeAdapter) server(expected rawjson.Value) (rawjson.Value, error) {
 		var live rawjson.Value
 		live, err = a.response(key)
 		if err == nil {
-			return expected.Replace([]string{"response", "request_id"}, live)
+			expected, err = expected.Replace([]string{"response", "request_id"}, live)
+			if err == nil && a.initializationACK && key == a.initializationKey {
+				a.initializationACK = false
+				expected, err = withMCPAppliedAck(expected)
+			}
+			return expected, err
 		}
 	case "control_cancel_request":
 		err = a.answer(key)

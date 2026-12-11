@@ -3,6 +3,7 @@ package agentclaude_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -24,10 +25,13 @@ func TestProviderOpenPassesFinalMCPListToClaudeOptions(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	cwd := t.TempDir()
-	frames := append([]string(nil), mockClaudeInit...)
+	frames := mockClaudeInitWithMCP(`{
+		"local": {"type":"stdio","command":"fixture-mcp","args":["--stdio","literal value"],"env":{"LOCAL_TOKEN":"${LOCAL_TOKEN}"}},
+		"remote": {"type":"http","url":"https://example.invalid/mcp","headers":{"Authorization":"Bearer ${REMOTE_TOKEN}","X-Workspace":"synthetic"}}
+	}`)
 	frames = append(frames,
 		`<{"type":"system","subtype":"init","session_id":"mcp-open","cwd":`+
-			jsonString(t, cwd)+`,"claude_code_version":"2.1.293"}`,
+			jsonString(t, cwd)+`,"claude_code_version":"2.1.341"}`,
 	)
 	peerSession := prepareClaudePeer(t, "passed", frames...)
 	var observed []claude.SessionOptions
@@ -68,7 +72,7 @@ func TestProviderOpenPassesFinalMCPListToClaudeOptions(t *testing.T) {
 		Cwd:        cwd,
 		MCPServers: servers,
 	})
-	require.NoError(t, err)
+	require.NoErrorf(t, err, "native cause: %+v", errors.Unwrap(err))
 	closeSessionOnCleanup(t, session)
 
 	require.Len(t, observed, 1)
@@ -76,29 +80,13 @@ func TestProviderOpenPassesFinalMCPListToClaudeOptions(t *testing.T) {
 	assert.Empty(t, observed[0].SDKMCPServers)
 	argv, err := claude.NativeArgs(observed[0])
 	require.NoError(t, err)
-	require.JSONEq(t, `{
-		"mcpServers": {
-			"local": {
-				"type": "stdio",
-				"command": "fixture-mcp",
-				"args": ["--stdio", "literal value"],
-				"env": {"LOCAL_TOKEN": "${LOCAL_TOKEN}"}
-			},
-			"remote": {
-				"type": "http",
-				"url": "https://example.invalid/mcp",
-				"headers": {
-					"Authorization": "Bearer ${REMOTE_TOKEN}",
-					"X-Workspace": "synthetic"
-				}
-			}
-		}
-	}`, claudeMCPConfig(t, argv))
+	assert.Contains(t, argv, "--await-initialize")
+	assert.NotContains(t, strings.Join(argv, "\n"), "--mcp-config")
 	assert.NotContains(t, argv, "--strict-mcp-config")
 	assert.NotContains(t, strings.Join(argv, "\n"), `"type":"sse"`)
 	assert.NotContains(t, strings.Join(argv, "\n"), `"type":"sdk"`)
 
-	before := claudeMCPConfig(t, argv)
+	before := observed[0].MCPServers
 	servers[0].Command = "mutated"
 	args[0] = "--mutated"
 	*envValues[0].Value = "mutated"
@@ -106,17 +94,20 @@ func TestProviderOpenPassesFinalMCPListToClaudeOptions(t *testing.T) {
 	servers[1].Name = "mutated"
 	after, err := claude.NativeArgs(observed[0])
 	require.NoError(t, err)
-	require.JSONEq(t, before, claudeMCPConfig(t, after))
+	require.Equal(t, before, observed[0].MCPServers)
+	require.Equal(t, "fixture-mcp", before[0].Command)
+	require.Equal(t, "Bearer ${REMOTE_TOKEN}", *before[1].Headers[0].Value)
+	require.NotContains(t, strings.Join(after, "\n"), "--mcp-config")
 }
 
 func TestProviderResumeRepassesProvidedMCPList(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	cwd := t.TempDir()
-	openFrames := append([]string(nil), mockClaudeInit...)
+	openFrames := mockClaudeInitWithMCP(`{"open-only":{"type":"stdio","command":"fixture-mcp"}}`)
 	openFrames = append(openFrames,
 		`<{"type":"system","subtype":"init","session_id":"mcp-open","cwd":`+
-			jsonString(t, cwd)+`,"claude_code_version":"2.1.293"}`,
+			jsonString(t, cwd)+`,"claude_code_version":"2.1.341"}`,
 	)
 	openPeer := prepareClaudePeer(t, "passed", openFrames...)
 	var observed []claude.SessionOptions
@@ -165,9 +156,9 @@ func TestProviderResumeRepassesProvidedMCPList(t *testing.T) {
 	require.Len(t, observed, 1)
 	openArgv, err := claude.NativeArgs(observed[0])
 	require.NoError(t, err)
-	require.JSONEq(t, `{"mcpServers":{"open-only":{
-		"type":"stdio","command":"fixture-mcp"
-	}}}`, claudeMCPConfig(t, openArgv))
+	require.Contains(t, openArgv, "--await-initialize")
+	require.NotContains(t, strings.Join(openArgv, "\n"), "--mcp-config")
+	require.Equal(t, "open-only", observed[0].MCPServers[0].Name)
 
 	_, err = resumeProvider.Start(ctx)
 	require.NoError(t, err)
@@ -200,25 +191,26 @@ func TestProviderResumeRepassesProvidedMCPList(t *testing.T) {
 	})
 	require.NoError(t, err)
 	closeSessionOnCleanup(t, second)
-	config := claudeMCPConfig(t, readClaudeArgv(t, resumeArgv))
+	argv := readClaudeArgv(t, resumeArgv)
+	require.Contains(t, argv, "--await-initialize")
+	require.NotContains(t, strings.Join(argv, "\n"), "--mcp-config")
+	config := string(readOpenPeerObservation(t, resumePeer.Observation).MCPServers)
 	require.NotContains(t, config, "Bearer resumed")
-	var parsed struct {
-		Servers map[string]json.RawMessage `json:"mcpServers"`
-	}
-	require.NoError(t, json.Unmarshal([]byte(config), &parsed))
-	require.Len(t, parsed.Servers, 2)
+	var servers map[string]json.RawMessage
+	require.NoError(t, json.Unmarshal([]byte(config), &servers))
+	require.Len(t, servers, 2)
 	require.JSONEq(t, `{
 		"type":"stdio",
 		"command":"fixture-mcp",
 		"args":["--stdio","literal"],
 		"env":{"LOCAL_TOKEN":"${LOCAL_TOKEN}"}
-	}`, string(parsed.Servers["resume-local"]))
+	}`, string(servers["resume-local"]))
 	var remote struct {
 		Type    string            `json:"type"`
 		URL     string            `json:"url"`
 		Headers map[string]string `json:"headers"`
 	}
-	require.NoError(t, json.Unmarshal(parsed.Servers["resume-only"], &remote))
+	require.NoError(t, json.Unmarshal(servers["resume-only"], &remote))
 	assert.Equal(t, "http", remote.Type)
 	assert.Equal(t, "https://example.invalid/resume", remote.URL)
 	require.Len(t, remote.Headers, 1)
@@ -258,6 +250,7 @@ func TestProviderOpenOmitsMCPConfigForEmptyFinalList(t *testing.T) {
 	require.Len(t, observed, 1)
 	argv, err := claude.NativeArgs(observed[0])
 	require.NoError(t, err)
+	assert.NotContains(t, argv, "--await-initialize")
 	for _, arg := range argv {
 		assert.False(t, strings.HasPrefix(arg, "--mcp-config"))
 	}
@@ -363,14 +356,13 @@ func TestProviderRejectsUnsupportedAndInvalidMCPBeforeLaunch(t *testing.T) {
 	}
 }
 
-func claudeMCPConfig(t *testing.T, argv []string) string {
-	t.Helper()
-	var found []string
-	for _, arg := range argv {
-		if config, ok := strings.CutPrefix(arg, "--mcp-config="); ok {
-			found = append(found, config)
-		}
-	}
-	require.Len(t, found, 1)
-	return found[0]
+func mockClaudeInitWithMCP(servers string) []string {
+	frames := append([]string(nil), mockClaudeInit...)
+	frames[0] = strings.Replace(
+		frames[0],
+		`"forwardSubagentText":true`,
+		`"mcpServers":`+servers+`,"forwardSubagentText":true`,
+		1,
+	)
+	return frames
 }

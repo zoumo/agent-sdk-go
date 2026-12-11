@@ -56,6 +56,7 @@ type claudeResumePeerScenario struct {
 	StatusIgnore       bool       `json:"statusIgnore,omitempty"`
 	AfterStatus        []string   `json:"afterStatus,omitempty"`
 	AfterStatusDelays  []int      `json:"afterStatusDelays,omitempty"`
+	OnEOF              []string   `json:"onEof,omitempty"`
 }
 
 type claudeResumePeerObservation struct {
@@ -63,6 +64,7 @@ type claudeResumePeerObservation struct {
 	Hooks                json.RawMessage   `json:"hooks"`
 	ForwardSubagentText  *bool             `json:"forwardSubagentText,omitempty"`
 	SystemPromptSnapshot *bool             `json:"systemPromptSnapshot,omitempty"`
+	MCPServers           json.RawMessage   `json:"mcpServers,omitempty"`
 	Responses            []json.RawMessage `json:"responses"`
 	UserFrames           []json.RawMessage `json:"userFrames"`
 	SessionID            string            `json:"sessionId"`
@@ -125,7 +127,7 @@ func runClaudeResumePeer(scenarioPath string, args []string) int {
 		}
 		output := scenario.VersionOutput
 		if output == "" {
-			output = "2.1.293 (Claude Code)\n"
+			output = "2.1.341 (Claude Code)\n"
 		}
 		_, _ = fmt.Fprint(os.Stdout, output)
 		return 0
@@ -183,6 +185,7 @@ func runClaudeResumePeer(scenarioPath string, args []string) int {
 			Hooks                json.RawMessage `json:"hooks"`
 			ForwardSubagentText  *bool           `json:"forwardSubagentText"`
 			SystemPromptSnapshot *bool           `json:"systemPromptSnapshot"`
+			MCPServers           json.RawMessage `json:"mcpServers"`
 		} `json:"request"`
 	}
 	if json.Unmarshal(initialize, &request) != nil || request.RequestID == "" {
@@ -210,6 +213,7 @@ func runClaudeResumePeer(scenarioPath string, args []string) int {
 		Hooks:                append(json.RawMessage(nil), request.Request.Hooks...),
 		ForwardSubagentText:  request.Request.ForwardSubagentText,
 		SystemPromptSnapshot: request.Request.SystemPromptSnapshot,
+		MCPServers:           append(json.RawMessage(nil), request.Request.MCPServers...),
 		SessionID:            scenario.SessionID,
 	}
 	writeClaudeResumeObservation(scenario.ObservationPath, observation)
@@ -223,9 +227,20 @@ func runClaudeResumePeer(scenarioPath string, args []string) int {
 	if scenario.InitialMode != nil {
 		mode = *scenario.InitialMode
 	}
-	responseBody := "{}"
+	responseFields := map[string]any{}
 	if mode != "" {
-		responseBody = fmt.Sprintf(`{"current_permission_mode":%q}`, mode)
+		responseFields["current_permission_mode"] = mode
+	}
+	if len(request.Request.MCPServers) > 0 {
+		responseFields["mcp_servers_applied"] = true
+	}
+	responseBody := "{}"
+	if len(responseFields) > 0 {
+		body, err := json.Marshal(responseFields)
+		if err != nil {
+			return 76
+		}
+		responseBody = string(body)
 	}
 	if scenario.InitializeBody != "" {
 		responseBody = scenario.InitializeBody
@@ -404,6 +419,11 @@ func runClaudeResumePeer(scenarioPath string, args []string) int {
 		}
 		if err != nil {
 			break
+		}
+	}
+	for _, frame := range scenario.OnEOF {
+		if emit(frame) != nil {
+			return 68
 		}
 	}
 	writeClaudeResumeObservation(scenario.ObservationPath, observation)

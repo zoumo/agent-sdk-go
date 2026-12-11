@@ -401,7 +401,11 @@ func (p *dynamicToolsPeer) initialize() {
 	p.t.Helper()
 	init := p.expectControl("initialize")
 	var manifest struct {
-		Servers   []string `json:"sdkMcpServers"`
+		Servers    []string `json:"sdkMcpServers"`
+		MCPServers map[string]struct {
+			Type string `json:"type"`
+			Name string `json:"name"`
+		} `json:"mcpServers"`
 		Manifests map[string]struct {
 			ToolsListResult json.RawMessage `json:"toolsListResult"`
 		} `json:"sdkMcpServerManifests"`
@@ -409,6 +413,10 @@ func (p *dynamicToolsPeer) initialize() {
 	}
 	require.NoError(p.t, json.Unmarshal(init.Request, &manifest))
 	require.Equal(p.t, []string{"sdk_dynamic"}, manifest.Servers)
+	require.Equal(p.t, map[string]struct {
+		Type string `json:"type"`
+		Name string `json:"name"`
+	}{"sdk_dynamic": {Type: "sdk", Name: "sdk_dynamic"}}, manifest.MCPServers)
 	assert.JSONEq(p.t, dynamicReadList, string(manifest.Manifests["sdk_dynamic"].ToolsListResult))
 	assert.True(p.t, manifest.ForwardSubagentText)
 	p.mcp("mcp-init", "initialize", "0", `{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"claude-code","version":"2.1.293"}}`)

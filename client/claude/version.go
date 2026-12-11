@@ -13,9 +13,21 @@ import (
 	"github.com/zoumo/agent-sdk-go/internal/queue"
 )
 
-const MinimumCLIVersion = "2.1.293"
+const (
+	// MinimumCLIVersion is the oldest stable native CLI accepted for Open,
+	// Resume and attachment startup.
+	MinimumCLIVersion = "2.1.341"
+	// MinimumSessionDataVersion is the oldest native version whose saved
+	// session relationships and usage evidence remain supported. It is not a
+	// launch floor.
+	MinimumSessionDataVersion = "2.1.293"
+)
 
-var minimumCLIVersion = semver.MustParse(MinimumCLIVersion)
+var (
+	minimumCLIVersion              = semver.MustParse(MinimumCLIVersion)
+	minimumSessionDataVersion      = semver.MustParse(MinimumSessionDataVersion)
+	minimumSessionDataVersionLabel = minimumSessionDataVersion.String()
+)
 
 type CLIVersionError struct {
 	Version string
@@ -47,10 +59,14 @@ func CheckCLIVersion(ctx context.Context, options Options) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return checkCLIVersion(ctx, options, env)
+	version, err := checkCLIVersion(ctx, options, env)
+	if err != nil {
+		return "", err
+	}
+	return version.String(), nil
 }
 
-func checkCLIVersion(ctx context.Context, options Options, env []string) (string, error) {
+func checkCLIVersion(ctx context.Context, options Options, env []string) (*semver.Version, error) {
 	queryCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 	cliPath := options.CLIPath
@@ -65,30 +81,38 @@ func checkCLIVersion(ctx context.Context, options Options, env []string) (string
 	prepareProcess(command)
 	command.Cancel = func() error { return terminateProcess(command, true) }
 	if err := command.Run(); err != nil {
-		return "", &Error{Op: "version", Err: errors.Join(err, queryCtx.Err())}
+		return nil, &Error{Op: "version", Err: errors.Join(err, queryCtx.Err())}
 	}
 	if output.truncated {
-		return "", &CLIVersionError{Minimum: MinimumCLIVersion}
+		return nil, &CLIVersionError{Minimum: MinimumCLIVersion}
 	}
-	version, err := parseCLIVersion(string(output.data))
-	if err != nil {
-		return "", err
-	}
-	return version.String(), nil
+	return parseCLIVersion(string(output.data))
 }
 
 func parseCLIVersion(output string) (*semver.Version, error) {
+	return parseCLIVersionAtLeast(output, minimumCLIVersion)
+}
+
+func parseCLIVersionAtLeast(output string, minimum *semver.Version) (*semver.Version, error) {
 	value := strings.TrimSpace(output)
 	value = strings.TrimSuffix(value, " (Claude Code)")
 	value = strings.TrimPrefix(value, "v")
 	version, err := semver.StrictNewVersion(value)
 	if err != nil {
-		return nil, &CLIVersionError{Minimum: MinimumCLIVersion}
+		return nil, &CLIVersionError{Minimum: minimum.String()}
 	}
-	if version.Prerelease() != "" || version.LessThan(minimumCLIVersion) {
-		return nil, &CLIVersionError{Version: version.String(), Minimum: MinimumCLIVersion}
+	if version.Prerelease() != "" || version.LessThan(minimum) {
+		return nil, &CLIVersionError{Version: version.String(), Minimum: minimum.String()}
 	}
 	return version, nil
+}
+
+// SupportsSessionDataVersion reports whether version is stable and within the
+// native versions whose saved session relationships and usage evidence are
+// supported. Launch startup still requires MinimumCLIVersion.
+func SupportsSessionDataVersion(version string) bool {
+	_, err := parseCLIVersionAtLeast(version, minimumSessionDataVersion)
+	return err == nil
 }
 
 type versionOutput struct {

@@ -816,7 +816,7 @@ func TestClaudeMetadataTailLineBoundary(t *testing.T) {
 }
 
 func TestClaudeNonMessageRequestMetadata(t *testing.T) {
-	for _, kind := range []string{"api-request-shape", "api-request-blob", "api-request", "cost-state"} {
+	for _, kind := range []string{"api-request-shape", "api-request-blob", "api-request", "api-request-route", "cost-state", "tools-used"} {
 		t.Run(kind, func(t *testing.T) {
 			// Artificial non-message record: no uuid/parentUuid and no real request data.
 			metadata := fmt.Sprintf(`{"type":%q,"synthetic":{"future":9007199254740993,"nullable":null}}`, kind)
@@ -847,7 +847,7 @@ func TestClaudeNonMessageRequestMetadata(t *testing.T) {
 }
 
 func TestClaudeRequestMetadataGuards(t *testing.T) {
-	for _, kind := range []string{"api-request-shape", "api-request-blob", "api-request", "cost-state"} {
+	for _, kind := range []string{"api-request-shape", "api-request-blob", "api-request", "api-request-route", "cost-state", "tools-used"} {
 		t.Run(kind, func(t *testing.T) {
 			for _, tc := range []struct {
 				name, extra, want string

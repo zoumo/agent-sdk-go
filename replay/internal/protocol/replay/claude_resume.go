@@ -29,7 +29,7 @@ type claudeResumeAdapter struct {
 
 var claudeReplayUUID = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 
-func newClaudeResumeAdapter(p ClaudeResumeProjection) (adapter, error) {
+func newClaudeResumeAdapter(p ClaudeResumeProjection, compatibility *claudeMCPCompatibility) (adapter, error) {
 	if !filepath.IsAbs(p.RecordedCWD) || filepath.Clean(p.RecordedCWD) != p.RecordedCWD ||
 		!filepath.IsAbs(p.Workspace) || filepath.Clean(p.Workspace) != p.Workspace || !claudeReplayUUID.MatchString(p.SessionID) {
 		return nil, errors.New("claude: resume projection has invalid sealed identity or workspace")
@@ -43,7 +43,7 @@ func newClaudeResumeAdapter(p ClaudeResumeProjection) (adapter, error) {
 		return nil, err
 	}
 	return &claudeResumeAdapter{
-		claudeAdapter: &claudeAdapter{requests: newRequests()},
+		claudeAdapter: newClaudeAdapter(compatibility),
 		projection:    p, workspace: workspace,
 	}, nil
 }

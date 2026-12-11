@@ -101,7 +101,7 @@ func claudeCorePeer(in io.Reader, out io.Writer, log string, version bool) (err 
 		if _, err := fmt.Fprintln(audit, "version"); err != nil {
 			return err
 		}
-		_, err := fmt.Fprintln(out, "2.1.293 (Claude Code)")
+		_, err := fmt.Fprintln(out, "2.1.341 (Claude Code)")
 		return err
 	}
 	if _, err := fmt.Fprintln(audit, "launch"); err != nil {

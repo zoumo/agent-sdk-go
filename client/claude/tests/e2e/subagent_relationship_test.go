@@ -16,7 +16,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
-func TestNativeSubagentRelationship293(t *testing.T) {
+func TestNativeSubagentRelationship341(t *testing.T) {
 	cliPath, model, env := claudetest.AssignedSessionLiveEnvironment(t)
 	env = slices.DeleteFunc(env, func(value string) bool { return value == "CLAUDE_CODE_SIMPLE=1" })
 	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
@@ -66,7 +66,7 @@ func TestNativeSubagentRelationship293(t *testing.T) {
 			continue
 		}
 		if event.System != nil && event.Subtype == "init" {
-			require.Equal(t, "2.1.293", event.System.ClaudeCodeVersion)
+			require.Equal(t, "2.1.341", event.System.ClaudeCodeVersion)
 			t.Logf("native tools=%v", event.System.Tools)
 			require.True(t, slices.Contains(event.System.Tools, "Agent") || slices.Contains(event.System.Tools, "Task"))
 		}

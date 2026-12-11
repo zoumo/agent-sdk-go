@@ -77,7 +77,7 @@ Read each adapter's setup and capabilities in its package documentation:
 
 - **Claude identity and resume**: unified `Open` returns the native session ID
   from `claim_session` before the first input and requires a stable Claude CLI
-  at version `2.1.293` or newer. When constructing `agentclaude.Core`, provide
+  at version `2.1.341` or newer. When constructing `agentclaude.Core`, provide
   an absolute `ConfigDir` and ensure the native CLI uses the same config tree;
   pass the saved Session ID and an absolute `Cwd` to `Core.Resume`. On resume
   failure, triage across the four stages—version check, preflight, read-only

@@ -16,7 +16,7 @@ import (
 
 func TestMain(m *testing.M, peer func(provider, scenario string) error) {
 	if len(os.Args) == 2 && os.Args[1] == "--version" {
-		_, _ = fmt.Fprintln(os.Stdout, "2.1.293 (Claude Code)")
+		_, _ = fmt.Fprintln(os.Stdout, "2.1.341 (Claude Code)")
 		os.Exit(0)
 	}
 	if provider := os.Getenv("SDK_INTEGRATION_PEER"); provider != "" {

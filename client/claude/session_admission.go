@@ -117,7 +117,7 @@ func (a *liveAdmission) event(e Event) ([]Received, error) {
 	if e.System != nil && e.Subtype == "init" && rootFrame && e.SessionID == a.root {
 		a.nativeVersion = e.System.ClaudeCodeVersion
 		if !a.supportedVersion() {
-			observations = append(observations, liveObservation("relationship-version-unverified", "minimum-native-version:"+MinimumCLIVersion, SubagentIdentity{SessionID: a.root}, nil))
+			observations = append(observations, liveObservation("relationship-version-unverified", "minimum-native-version:"+minimumSessionDataVersionLabel, SubagentIdentity{SessionID: a.root}, nil))
 		}
 	}
 	source := SubagentIdentity{SessionID: e.SessionID}
@@ -250,7 +250,7 @@ func (a *liveAdmission) event(e Event) ([]Received, error) {
 }
 
 func (a *liveAdmission) supportedVersion() bool {
-	return ValidateCLIVersion(a.nativeVersion) == nil
+	return SupportsSessionDataVersion(a.nativeVersion)
 }
 
 func (a *liveAdmission) confirmRoot(sessionID string) []Received {

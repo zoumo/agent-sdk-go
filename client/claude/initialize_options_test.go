@@ -18,14 +18,14 @@ func TestExplicitNativeInitializationPreservesOmissionAndAgents(t *testing.T) {
 		options *types.InitializeOptions
 		want    string
 	}{
-		{"default", nil, `{"subtype":"initialize","hooks":null,"forwardSubagentText":true}`},
-		{"omitted", &types.InitializeOptions{}, `{"subtype":"initialize","hooks":null}`},
-		{"agents", &types.InitializeOptions{Agents: json.RawMessage(`{"reader":{"prompt":"read fixture","background":false}}`)}, `{"subtype":"initialize","hooks":null,"agents":{"reader":{"prompt":"read fixture","background":false}}}`},
-		{"system prompt with hooks omitted", &types.InitializeOptions{SystemPrompt: []string{""}, OmitHooks: true}, `{"subtype":"initialize","systemPrompt":[""]}`},
-		{"explicit hooks with omission enabled", &types.InitializeOptions{Hooks: json.RawMessage(`null`), OmitHooks: true}, `{"subtype":"initialize","hooks":null}`},
+		{"default", nil, `{"subtype":"initialize","hooks":null,"forwardSubagentText":true,"mcpServers":{"fixture":{"type":"sdk","name":"fixture"},"live":{"type":"sdk","name":"live"}}}`},
+		{"omitted", &types.InitializeOptions{}, `{"subtype":"initialize","hooks":null,"mcpServers":{"fixture":{"type":"sdk","name":"fixture"},"live":{"type":"sdk","name":"live"}}}`},
+		{"agents", &types.InitializeOptions{Agents: json.RawMessage(`{"reader":{"prompt":"read fixture","background":false}}`)}, `{"subtype":"initialize","hooks":null,"agents":{"reader":{"prompt":"read fixture","background":false}},"mcpServers":{"fixture":{"type":"sdk","name":"fixture"},"live":{"type":"sdk","name":"live"}}}`},
+		{"system prompt with hooks omitted", &types.InitializeOptions{SystemPrompt: []string{""}, OmitHooks: true}, `{"subtype":"initialize","systemPrompt":[""],"mcpServers":{"fixture":{"type":"sdk","name":"fixture"},"live":{"type":"sdk","name":"live"}}}`},
+		{"explicit hooks with omission enabled", &types.InitializeOptions{Hooks: json.RawMessage(`null`), OmitHooks: true}, `{"subtype":"initialize","hooks":null,"mcpServers":{"fixture":{"type":"sdk","name":"fixture"},"live":{"type":"sdk","name":"live"}}}`},
 		{"SDK MCP manifest", &types.InitializeOptions{OmitHooks: true, SDKMCPServerManifests: map[string]types.SDKMCPServerManifest{
 			"fixture": {InitializeResult: json.RawMessage(`{"protocolVersion":"2025-11-25","future":9007199254740993}`)},
-		}}, `{"subtype":"initialize","sdkMcpServers":["fixture","live"],"sdkMcpServerManifests":{"fixture":{"initializeResult":{"protocolVersion":"2025-11-25","future":9007199254740993}}}}`},
+		}}, `{"subtype":"initialize","sdkMcpServers":["fixture","live"],"sdkMcpServerManifests":{"fixture":{"initializeResult":{"protocolVersion":"2025-11-25","future":9007199254740993}}},"mcpServers":{"fixture":{"type":"sdk","name":"fixture"},"live":{"type":"sdk","name":"live"}}}`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			opts := fixtureOptions(t, "echo")

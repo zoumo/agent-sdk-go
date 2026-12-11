@@ -17,18 +17,19 @@ func TestParseCLIVersionRequiresMinimumStableRelease(t *testing.T) {
 		version string
 		valid   bool
 	}{
-		{"2.1.293 (Claude Code)\n", "2.1.293", true},
-		{"v2.1.294 (Claude Code)\n", "2.1.294", true},
+		{"2.1.341 (Claude Code)\n", "2.1.341", true},
+		{"v2.1.342 (Claude Code)\n", "2.1.342", true},
 		{"2.2.0 (Claude Code)\n", "2.2.0", true},
 		{"3.0.0 (Claude Code)\n", "3.0.0", true},
-		{"2.1.293+build.7 (Claude Code)\n", "2.1.293+build.7", true},
-		{"2.1.292 (Claude Code)\n", "2.1.292", false},
-		{"2.1.0 (Claude Code)\n", "2.1.0", false},
+		{"2.1.341+build.7 (Claude Code)\n", "2.1.341+build.7", true},
+		{"2.1.340 (Claude Code)\n", "2.1.340", false},
+		{"2.1.293 (Claude Code)\n", "2.1.293", false},
+		{"2.1.341-beta (Claude Code)\n", "2.1.341-beta", false},
 		{"2.1.293-beta (Claude Code)\n", "2.1.293-beta", false},
 		{"2.2.0-beta (Claude Code)\n", "2.2.0-beta", false},
-		{"2.1.293.1 (Claude Code)\n", "", false},
-		{"2.1.293 (Claude Code)\n2.1.294 (Claude Code)\n", "", false},
-		{"prefix 2.1.293 (Claude Code)\n", "", false},
+		{"2.1.341.1 (Claude Code)\n", "", false},
+		{"2.1.341 (Claude Code)\n2.1.342 (Claude Code)\n", "", false},
+		{"prefix 2.1.341 (Claude Code)\n", "", false},
 		{"Claude Code\n", "", false},
 		{"", "", false},
 	} {
@@ -53,12 +54,13 @@ func TestNativeOpenRejectsCLIWithoutMinimumVersion(t *testing.T) {
 	for _, test := range []struct {
 		name, version string
 	}{
-		{"old", "2.1.292 (Claude Code)"},
-		{"prerelease", "2.1.293-beta (Claude Code)"},
+		{"old", "2.1.340 (Claude Code)"},
+		{"historical", "2.1.293 (Claude Code)"},
+		{"prerelease", "2.1.341-beta (Claude Code)"},
 		{"unconfirmed", "Claude Code"},
 		{"empty", " \n"},
-		{"ambiguous", "2.1.293 (Claude Code)\n2.1.294 (Claude Code)"},
-		{"oversized", "2.1.293 (Claude Code)" + strings.Repeat(" ", 4<<10)},
+		{"ambiguous", "2.1.341 (Claude Code)\n2.1.342 (Claude Code)"},
+		{"oversized", "2.1.341 (Claude Code)" + strings.Repeat(" ", 4<<10)},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			options := fixtureOptions(t, "echo")
@@ -95,7 +97,7 @@ func TestCheckCLIVersionRejectsInvalidContext(t *testing.T) {
 }
 
 func TestNativeOpenAcceptsSupportedCLIVersions(t *testing.T) {
-	for _, version := range []string{"2.1.293", "2.1.294", "2.2.0", "3.0.0"} {
+	for _, version := range []string{"2.1.341", "2.1.342", "2.2.0", "3.0.0"} {
 		t.Run(version, func(t *testing.T) {
 			options := fixtureOptions(t, "echo")
 			options.Env = options.Env.WithOverrides("CLAUDE_GO_FIXTURE_VERSION=" + version + " (Claude Code)")
@@ -103,6 +105,25 @@ func TestNativeOpenAcceptsSupportedCLIVersions(t *testing.T) {
 			require.NoError(t, err)
 			t.Cleanup(func() { _ = session.Close() })
 			require.NoError(t, session.Close())
+		})
+	}
+}
+
+func TestSupportsSessionDataVersionUsesHistoricalFloor(t *testing.T) {
+	for _, test := range []struct {
+		version string
+		want    bool
+	}{
+		{"2.1.341 (Claude Code)", true},
+		{"2.1.293 (Claude Code)", true},
+		{"2.1.293", true},
+		{"2.1.292", false},
+		{"2.1.293-beta", false},
+		{"Claude Code", false},
+		{"", false},
+	} {
+		t.Run(test.version, func(t *testing.T) {
+			require.Equal(t, test.want, SupportsSessionDataVersion(test.version))
 		})
 	}
 }

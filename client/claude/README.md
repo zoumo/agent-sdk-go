@@ -14,7 +14,7 @@ go run ./client/claude/examples/subagents-offline
 
 For live CLI examples, run `go run ./client/claude/examples/observe-turn /path/to/claude 'Say hello'` or `go run ./client/claude/examples/deny-request /path/to/claude 'List the files using Bash'`.
 
-To use a real Claude CLI, install a stable version **2.1.293** or newer, configure its account, and set `CLIPath` and `WorkDir` to absolute paths. Running the program below may execute model work; when `decide` or `promptUser` is nil, incoming permission or `AskUserQuestion` requests exit and release the Session (pass handlers in interactive apps so each request is answered once).
+To use a real Claude CLI, install a stable version **2.1.341** or newer, configure its account, and set `CLIPath` and `WorkDir` to absolute paths. Running the program below may execute model work; when `decide` or `promptUser` is nil, incoming permission or `AskUserQuestion` requests exit and release the Session (pass handlers in interactive apps so each request is answered once).
 
 ```go
 package main
@@ -130,7 +130,7 @@ func answerQuestions(
 
 ## Compatibility
 
-This local stdio client requires a stable Claude Code CLI **>= 2.1.293** (verified via `--version` before open) and follows official TypeScript SDK **0.3.293** declarations for child relationships. It covers narrow input, permission/question, MCP elicitation, model/thinking/effort, external/SDK MCP, and local-history APIs—not hook callbacks, agent-definition registration, remote CLI transports, or generic raw writes. [Protocol sources](docs/type-sources.md) · [Native protocol design](../../harness/modules/claude/native-protocol.md) · [Offline checks](../../docs/testing.md) · [NOTICE](NOTICE) · [LICENSE](LICENSE)
+This local stdio client requires a stable Claude Code CLI **>= 2.1.341** (verified via `--version` before open) and retains official TypeScript SDK **0.3.293** declarations as the historical child-relationship and saved-session profile. It covers narrow input, permission/question, MCP elicitation, model/thinking/effort, external/SDK MCP, and local-history APIs—not hook callbacks, agent-definition registration, remote CLI transports, or generic raw writes. [Protocol sources](docs/type-sources.md) · [Native protocol design](../../harness/modules/claude/native-protocol.md) · [Offline checks](../../docs/testing.md) · [NOTICE](NOTICE) · [LICENSE](LICENSE)
 
 ## Actual permission and question requests
 
@@ -162,10 +162,10 @@ Use `claude.SessionQueryScope{ConfigDir, ProjectDir}` to query `ConfigDir/projec
 `SessionOptions.MCPServers []mcp.Server` declares native stdio, HTTP, or SSE servers for one Session. See [Unified Agent external MCP](../../agent/README.md#external-mcp-servers) for the shared `mcp.Server` model, `MCPFiles`, and file-backed value rules.
 
 - **Transports & naming**: stdio accepts `Command`, `Args`, `Env`, `EnvFrom`; HTTP and SSE accept `URL`, `Headers`, `HeadersFrom`. Names must contain no `.` and be unique across `MCPServers` and `SDKMCPServers`.
-- **Local launch.** On Claude Code 2.1.341 or later, `Open` passes external declarations on stdin in `initialize.mcpServers`, including when resuming. If Claude does not return `mcp_servers_applied: true`, `Open` fails without retrying through argv. This acknowledgment confirms configuration, not server connectivity.
-- **Legacy and caller-launched peers.** Older supported CLIs, `NativeArgs`, and `OpenStreams` retain `--mcp-config` for external declarations. For caller-launched peers, use `PrepareMCP` and launch the peer with the returned `Env` and the arguments from `NativeArgs`.
+- **Initialization transport.** `Open`, `Resume`, and `OpenStreams` pass external and SDK-hosted declarations on stdin in `initialize.mcpServers`; SDK-hosted entries use `{"type":"sdk","name":...}`. `NativeArgs` never carries MCP declarations. External declarations also require `mcp_servers_applied: true`; a missing or false acknowledgment fails without retrying through argv. This acknowledgment confirms configuration, not server connectivity.
+- **Historical replay.** Recorded `2.1.293` materials may contain the old argv `--mcp-config` form. Replay and acceptance tooling read that form only to reconstruct the recorded fixture; the product CLI floor stays at `2.1.341`, and no product path emits or falls back to argv MCP configuration. For caller-launched peers, use `PrepareMCP` and launch the peer with the returned `Env` and the arguments from `NativeArgs`.
 - **Environment and strictness.** Explicit values support `${VAR}` and `${VAR:-default}`. The SDK passes nonempty file-backed values in the Claude process environment and uses variable references in the configuration. File-backed values cannot contain `${`. `StrictMCPConfig` adds `--strict-mcp-config` to ignore ambient settings.
-- **Application SDK MCP servers (`SDKMCPServers`)**: forwards `type:sdk` declarations; native `mcp_message` controls arrive on `Receive` via `MCPRequest()` / `ReplyMCP(ctx, response)` (separate from `Approve`/`Deny`/permission `Answer`).
+- **Application SDK MCP servers (`SDKMCPServers`)**: declares `type:sdk` entries in `initialize.mcpServers`; native `mcp_message` controls arrive on `Receive` via `MCPRequest()` / `ReplyMCP(ctx, response)` (separate from `Approve`/`Deny`/permission `Answer`).
 - **Remote execution profile**: combine `Tools: []string{""}`, `MCPServers`, and `StrictMCPConfig: true` (still requires OS/container sandboxing for hard isolation). [Claude external MCP contract](../../harness/modules/client/session.md#interface-claude-external-mcp)
 
 ## Message JSON and offline examples

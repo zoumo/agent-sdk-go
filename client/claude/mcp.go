@@ -105,6 +105,20 @@ type SDKMCPRequest struct {
 
 type nativeMCPConfigs map[string]map[string]any
 
+func mcpInitializationConfigs(options Options) (nativeMCPConfigs, error) {
+	if len(options.MCPServers) == 0 && len(options.SDKMCPServers) == 0 {
+		return nil, nil
+	}
+	configs, err := nativeMCPServerConfigs(options.MCPServers)
+	if err != nil {
+		return nil, err
+	}
+	for _, name := range options.SDKMCPServers {
+		configs[name] = map[string]any{"type": "sdk", "name": name}
+	}
+	return configs, nil
+}
+
 func nativeMCPServerConfigs(servers []mcp.Server) (nativeMCPConfigs, error) {
 	configs := make(nativeMCPConfigs, len(servers))
 	for _, server := range servers {

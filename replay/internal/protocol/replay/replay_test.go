@@ -237,7 +237,7 @@ func TestTransportLimitsAndCompletionErrors(t *testing.T) {
 	d := synthetic(t, "codex", `<{}`)
 	err := play(context.Background(), d, recording.Limits{}, "", strings.NewReader(""), shortOutput{}, nil)
 	require.ErrorIs(t, err, io.ErrShortWrite)
-	_, err = newAdapter("another-agent")
+	_, err = newAdapter("another-agent", nil)
 	require.ErrorContains(t, err, "unsupported native protocol")
 	err = play(context.Background(), d, recording.Limits{}, "", strings.NewReader(""), io.Discard, func() error { return io.ErrClosedPipe })
 	require.ErrorIs(t, err, io.ErrClosedPipe)

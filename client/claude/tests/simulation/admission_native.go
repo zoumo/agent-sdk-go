@@ -55,12 +55,29 @@ func checkAdmissionArgs(phase admissionPhase) error {
 		return errors.New("official Claude initialize differs from the selected phase instruction")
 	}
 	if phase.mcp != nil {
-		got, err := admissionArgument(goArgs, "--mcp-config")
-		if err != nil || !sameJSON([]byte(got), phase.mcp.nativeConfig) {
+		if admissionHasArgument(goArgs, "--mcp-config") {
+			return errors.New("the Go external MCP options still use the historical argv transport")
+		}
+		if !admissionHasArgument(goArgs, "--await-initialize") {
+			return errors.New("the Go external MCP options do not wait for initialization")
+		}
+		if len(phase.options.MCPServers) != 1 || phase.options.MCPServers[0].Name != admissionMCPServer ||
+			string(phase.options.MCPServers[0].Transport) != phase.mcp.transport {
 			return errors.New("the Go external MCP options differ from the recorded native configuration")
 		}
+	} else if admissionHasArgument(goArgs, "--mcp-config") {
+		return errors.New("the Go Claude options unexpectedly include an MCP argv declaration")
 	}
 	return nil
+}
+
+func admissionHasArgument(args []string, name string) bool {
+	for _, arg := range args {
+		if arg == name || strings.HasPrefix(arg, name+"=") {
+			return true
+		}
+	}
+	return false
 }
 
 func admissionNativeArgs(dir string) ([]string, error) {
@@ -103,12 +120,12 @@ func admissionArgument(args []string, name string) (string, error) {
 }
 
 type admissionTool struct {
-	nativeConfig json.RawMessage
-	name         string
-	marker       string
-	callID       string
-	sessionID    string
-	returned     bool
+	transport string
+	name      string
+	marker    string
+	callID    string
+	sessionID string
+	returned  bool
 }
 
 func admissionMCPPhase(phase admissionPhase, plan admissionPlan) (admissionPhase, error) {
@@ -150,6 +167,8 @@ func admissionMCPPhase(phase admissionPhase, plan admissionPlan) (admissionPhase
 		receipt.Evidence.CallProtocolVersion != "2026-07-28") {
 		return phase, errors.New("claude MCP service receipt is not a modern protocol call")
 	}
+	// Historical recordings carried external MCP configuration in argv. Read it
+	// only to rebuild the isolated fixture; the product path never emits it.
 	args, err := admissionNativeArgs(phase.captureDir)
 	if err != nil {
 		return phase, err
@@ -186,9 +205,9 @@ func admissionMCPPhase(phase admissionPhase, plan admissionPlan) (admissionPhase
 		Name: admissionMCPServer, Transport: transport, Command: native.Command, Args: native.Args, URL: native.URL,
 	}}
 	phase.mcp = &admissionTool{
-		nativeConfig: json.RawMessage(rawConfig),
-		name:         "mcp__" + admissionMCPServer + "__" + receipt.Tool,
-		marker:       receipt.Marker,
+		transport: string(transport),
+		name:      "mcp__" + admissionMCPServer + "__" + receipt.Tool,
+		marker:    receipt.Marker,
 	}
 	return phase, nil
 }

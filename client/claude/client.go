@@ -53,10 +53,11 @@ type Options struct {
 	// SystemPromptSnapshot sets the native launch policy before Claude opens
 	// saved session state. Nil omits --system-prompt-snapshot.
 	SystemPromptSnapshot *bool
-	// SDKMCPServers names application-hosted native SDK MCP servers.
+	// SDKMCPServers names application-hosted native SDK MCP servers. The SDK
+	// declares them in initialize.mcpServers; no MCP declaration enters argv.
 	SDKMCPServers []string
 	// MCPServers declares shared mcp.Server values for stdio, HTTP or SSE. The
-	// SDK copies these values when opening the Session.
+	// SDK copies these values and sends them in initialize.mcpServers.
 	MCPServers []mcp.Server
 	// MCPFiles provides relative files for external MCP value sources.
 	MCPFiles fs.FS
@@ -336,21 +337,13 @@ func openInteraction(ctx context.Context, options Options, session *Session) (*i
 	if err != nil {
 		return nil, err
 	}
-	argvOptions := options
-	var initializeMCPServers nativeMCPConfigs
-	if len(options.MCPServers) > 0 && !version.LessThan(initializeMCPCLIVersion) {
-		initializeMCPServers, err = nativeMCPServerConfigs(options.MCPServers)
-		if err != nil {
-			return nil, &Error{Op: "arguments", Err: err}
-		}
-		argvOptions.MCPServers = nil
-	}
-	args, err := interactionArgs(argvOptions)
+	initializeMCPServers, err := mcpInitializationConfigs(options)
 	if err != nil {
 		return nil, &Error{Op: "arguments", Err: err}
 	}
-	if len(initializeMCPServers) > 0 {
-		args = append(args, "--await-initialize")
+	args, err := interactionArgs(options)
+	if err != nil {
+		return nil, &Error{Op: "arguments", Err: err}
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -471,7 +464,7 @@ func (c *interaction) initialize(ctx context.Context, mcpServers nativeMCPConfig
 	if err == nil && json.Unmarshal(raw, &response) != nil {
 		response = nil
 	}
-	if len(initialize.MCPServers) > 0 {
+	if len(c.opts.MCPServers) > 0 {
 		if rejected, ok := errors.AsType[*ControlError](err); ok {
 			err = &ControlError{RequestID: rejected.RequestID, Subtype: rejected.Subtype, Message: "Claude rejected initialization with external MCP configuration"}
 		}
@@ -1325,18 +1318,7 @@ func interactionArgs(options Options) ([]string, error) {
 		args = append(args, "--model="+options.Model)
 	}
 	if len(options.SDKMCPServers) > 0 || len(options.MCPServers) > 0 {
-		servers, err := nativeMCPServerConfigs(options.MCPServers)
-		if err != nil {
-			return nil, err
-		}
-		for _, name := range options.SDKMCPServers {
-			servers[name] = map[string]any{"type": "sdk", "name": name}
-		}
-		config, err := json.Marshal(map[string]any{"mcpServers": servers})
-		if err != nil {
-			return nil, err
-		}
-		args = append(args, "--mcp-config="+string(config))
+		args = append(args, "--await-initialize")
 	}
 	if options.StrictMCPConfig {
 		args = append(args, "--strict-mcp-config")

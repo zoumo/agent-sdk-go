@@ -30,6 +30,7 @@ func TestNativeArgumentContract(t *testing.T) {
 		{"codex", []string{"app-server", "--enable", "other_feature"}, false},
 		{"claude", []string{"--output-format", "stream-json", "--input-format=stream-json", "--permission-prompt-tool", "stdio", "--verbose", "--include-partial-messages", "--model=x", "--resume=y"}, true},
 		{"claude", []string{"--output-format", "stream-json", "--input-format=stream-json", "--permission-prompt-tool", "stdio", "--verbose", "--include-partial-messages", "--model=x", "--await-claim"}, true},
+		{"claude", []string{"--output-format", "stream-json", "--input-format=stream-json", "--permission-prompt-tool", "stdio", "--await-initialize", "--strict-mcp-config"}, true},
 		{"claude", []string{"--verbose", "--verbose"}, false},
 		{"claude", []string{"--await-claim", "--await-claim"}, false},
 		{"claude", []string{"--await-claim=true"}, false},

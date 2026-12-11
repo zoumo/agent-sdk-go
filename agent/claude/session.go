@@ -424,7 +424,11 @@ func (s *session) receiveUntilTerminal() (cause, deliveryErr error) {
 }
 
 func (s *session) pushEvents(events []agent.Event) error {
-	return s.stream.Publish(events)
+	return s.stream.PublishInteractionBatch(events, &s.mu, func(ref agent.InteractionRef) {
+		if interaction := s.interactions[ref]; interaction != nil {
+			interaction.admitted = true
+		}
+	})
 }
 
 func (s *session) updateState(state agent.SessionState) *agent.SessionState {

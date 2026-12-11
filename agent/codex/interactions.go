@@ -22,6 +22,7 @@ const permissionCancel = "cancel"
 
 type pendingInteraction struct {
 	requested  agent.Event
+	admitted   bool // Protected by session.mu.
 	ref        agent.InteractionRef
 	kind       agent.InteractionKind
 	method     string
@@ -531,7 +532,7 @@ func (s *session) PendingInteractions() ([]agent.Event, error) {
 	}
 	var events []agent.Event
 	for _, interaction := range sortedInteractions(s.interactions) {
-		if interaction.slot.MayReturnToPending() && interaction.request.Handle().CanRetry() {
+		if interaction.admitted && interaction.slot.MayReturnToPending() && interaction.request.Handle().CanRetry() {
 			events = append(events, interaction.requested)
 		}
 	}
@@ -558,7 +559,7 @@ func (s *session) answerInteraction(
 		)
 	}
 	interaction := s.interactions[ref]
-	if interaction == nil {
+	if interaction == nil || !interaction.admitted {
 		s.mu.Unlock()
 		return agent.InteractionReceipt{}, adapterError(
 			agent.ErrorInvalidArgument,

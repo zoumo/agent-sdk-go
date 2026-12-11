@@ -1,0 +1,378 @@
+agent/README.md
+  h_23989114018fcb 80,208-213
+agent/antigravity/core.go
+  h_23989114018fcb 48,51,53,181-182,185,215-216
+agent/antigravity/core_test.go
+  h_23989114018fcb 187,191,229,259,262
+agent/antigravity/events.go
+  h_23989114018fcb 246-249,255,317-326
+agent/antigravity/mcp_test.go
+  h_23989114018fcb 1-50
+agent/antigravity/multimodal_test.go
+  h_23989114018fcb 1-169
+agent/antigravity/peer_test.go
+  h_23989114018fcb 38-41,58-62,149-153,163
+agent/antigravity/session.go
+  h_23989114018fcb 165,250,257
+agent/antigravity/tests/e2e/mcp_test.go
+  h_23989114018fcb 69-162,227-229
+agent/claude/core.go
+  h_23989114018fcb 332-334,345-347,360-361,372
+agent/claude/dynamic_tools_integration_test.go
+  h_23989114018fcb 404-408,416-419
+agent/claude/events.go
+  h_23989114018fcb 98-99
+agent/claude/inject.go
+  h_23989114018fcb 31,70
+agent/claude/inject_internal_test.go
+  h_23989114018fcb 46,49
+agent/claude/inject_test.go
+  h_23989114018fcb 56,62
+agent/claude/interactions_integration_test.go
+  h_23989114018fcb 1002
+agent/claude/provider_integration_test.go
+  h_23989114018fcb 26
+agent/claude/provider_internal_test.go
+  h_23989114018fcb 363-364
+agent/claude/provider_mcp_integration_test.go
+  h_23989114018fcb 6,28-31,34,75,83-84,89,97-100,107,110,159-161,194-197,199-201,207,213,253,359-367
+agent/claude/result_usage.go
+  h_23989114018fcb 184-188
+agent/claude/resume.go
+  h_23989114018fcb 237-249,311-313,331-333
+agent/claude/resume_peer_test.go
+  h_23989114018fcb 59,67,130,188,216,230,232-243,424-428
+agent/claude/resume_status_test.go
+  h_23989114018fcb 7-9,82-171
+agent/claude/session_internal_test.go
+  h_23989114018fcb 532-535
+agent/pi/extension.go
+  h_23989114018fcb 98
+agent/pi/extensions/session.test.mjs
+  h_23989114018fcb 34-41,45-48,66-67,87
+agent/pi/extensions/session.ts
+  h_23989114018fcb 31,121
+agent/pi/tests/e2e/session_upgrade_test.go
+  h_23989114018fcb 1-175
+agent/tests/session_config_peer_test.go
+  h_23989114018fcb 21
+client/antigravity/README.md
+  h_23989114018fcb 3
+client/claude/README.md
+  h_23989114018fcb 17,133,165-168
+client/claude/client.go
+  h_23989114018fcb 56-57,60,332,336,340-348,351-353,399,405-406,438,443-446,448-451,463-477,488,627,649-653,864-873,921-942,1321
+client/claude/client_test.go
+  h_23989114018fcb 80-84,109,112-116,125-129
+client/claude/context_summary.go
+  h_23989114018fcb 22
+client/claude/docs/type-sources.md
+  h_23989114018fcb 11-12
+client/claude/errors.go
+  h_23989114018fcb 30
+client/claude/examples/remote-execution-offline/main.go
+  h_23989114018fcb 83-84,96-98,106-107,122-123,132,144
+client/claude/examples/remote-execution-offline/main_test.go
+  h_23989114018fcb 29-30
+client/claude/history_scan.go
+  h_23989114018fcb 38-39
+client/claude/initialize_options_test.go
+  h_23989114018fcb 21-25,28
+client/claude/mcp.go
+  h_23989114018fcb 106-133
+client/claude/mcp_config_test.go
+  h_23989114018fcb 6,9-10,16,21,24-58,68-70,73,82,92-94,99,120-128,130-132,134-135,138,144-146,174,183-250,252-382,384-385,541
+client/claude/receive_test.go
+  h_23989114018fcb 43-68
+client/claude/session.go
+  h_23989114018fcb 73-75,135,245-246,297-302,333-335,340-372
+client/claude/session_admission.go
+  h_23989114018fcb 120,253
+client/claude/session_discovery.go
+  h_23989114018fcb 132
+client/claude/session_identity.go
+  h_23989114018fcb 36-38,48
+client/claude/session_native_regression_test.go
+  h_23989114018fcb 479-481,490
+client/claude/session_requests.go
+  h_23989114018fcb 94-96
+client/claude/stream.go
+  h_23989114018fcb 26-30,91-94,114
+client/claude/subagent_history_parse.go
+  h_23989114018fcb 64
+client/claude/tests/e2e/mcp_initialize_test.go
+  h_23989114018fcb 1-308
+client/claude/tests/e2e/subagent_relationship_test.go
+  h_23989114018fcb 19,69
+client/claude/tests/independent_history_test.go
+  h_23989114018fcb 819,850
+client/claude/tests/simulation/admission_native.go
+  h_23989114018fcb 58-65,68-69,74-82,123-128,170-171,208-210
+client/claude/tests/simulation/admission_resume.go
+  h_23989114018fcb 26-28,51-53,60-62,196-198,205-207,209
+client/claude/tests/simulation/mcp_filter.go
+  h_23989114018fcb 10-13,38-39
+client/claude/tests/simulation/mcp_filter_unix.go
+  h_23989114018fcb 12-13
+client/claude/tests/simulation/mcp_filter_unix_test.go
+  h_23989114018fcb 46-50,56,62-66
+client/claude/types/options.go
+  h_23989114018fcb 82-83,86
+client/claude/version.go
+  h_23989114018fcb 16-24,26-30,62-66,69,84,87,89,93-96,102,104-105,110-117
+client/claude/version_test.go
+  h_23989114018fcb 20-21,24-27,30-32,57-59,62-63,100,112-130
+client/pi/README.md
+  h_23989114018fcb 38-44
+client/pi/tests/e2e/queue_modes_test.go
+  h_23989114018fcb 39
+docs/testing.md
+  h_23989114018fcb 157,159,161,166,170-185
+harness/log.md
+  h_23989114018fcb 7-10
+harness/modules/agent/design.md
+  h_23989114018fcb 91
+harness/modules/agent/provider-matrix.md
+  h_23989114018fcb 71
+harness/modules/agent/session-options.md
+  h_23989114018fcb 92
+harness/modules/antigravity/native-protocol.md
+  h_23989114018fcb 25,68-69,72-73,80-81
+harness/modules/claude/design.md
+  h_23989114018fcb 32,38,59
+harness/modules/claude/native-protocol.md
+  h_23989114018fcb 22,38-39
+harness/modules/client/session.md
+  h_23989114018fcb 291-301,415
+harness/modules/pi/native-protocol.md
+  h_23989114018fcb 57
+internal/testsupport/mcpe2e/model_antigravity.go
+  h_23989114018fcb 127-134,137
+internal/testsupport/nativepeer/session.go
+  h_23989114018fcb 19
+internal/testsupport/pi/e2e/cli.go
+  h_23989114018fcb 16-24,30,38
+internal/testsupport/pressure/main.go
+  h_23989114018fcb 469
+replay/behavior_test.go
+  h_23989114018fcb 85-86,93-94
+replay/data/antigravity/SDK-US-001/SDK-CASE-052/8fd3dff3133b3e331b14d038/manifest.json
+  h_23989114018fcb 1-39
+replay/data/antigravity/SDK-US-001/SDK-CASE-052/8fd3dff3133b3e331b14d038/material.json
+  h_23989114018fcb 1-16
+replay/data/antigravity/SDK-US-001/SDK-CASE-052/8fd3dff3133b3e331b14d038/official-origin.json
+  h_23989114018fcb 1-12
+replay/data/antigravity/SDK-US-001/SDK-CASE-052/8fd3dff3133b3e331b14d038/origin/main.json
+  h_23989114018fcb 1-10
+replay/data/antigravity/SDK-US-001/SDK-CASE-052/8fd3dff3133b3e331b14d038/plan.json
+  h_23989114018fcb 1-84
+replay/data/antigravity/SDK-US-001/SDK-CASE-052/8fd3dff3133b3e331b14d038/raw/manifest.json
+  h_23989114018fcb 1-26
+replay/data/antigravity/SDK-US-001/SDK-CASE-052/8fd3dff3133b3e331b14d038/raw/raw.jsonl
+  h_23989114018fcb 1-18
+replay/data/antigravity/SDK-US-001/SDK-CASE-052/8fd3dff3133b3e331b14d038/raw/transport.json
+  h_23989114018fcb 1-15
+replay/data/antigravity/SDK-US-001/SDK-CASE-052/8fd3dff3133b3e331b14d038/report.json
+  h_23989114018fcb 1-11
+replay/data/antigravity/SDK-US-001/SDK-CASE-052/8fd3dff3133b3e331b14d038/source-plan.json
+  h_23989114018fcb 1-71
+replay/data/antigravity/SDK-US-001/SDK-CASE-063/e5337331bf7c5ed836a1765e/manifest.json
+  h_23989114018fcb 1-39
+replay/data/antigravity/SDK-US-001/SDK-CASE-063/e5337331bf7c5ed836a1765e/material.json
+  h_23989114018fcb 1-16
+replay/data/antigravity/SDK-US-001/SDK-CASE-063/e5337331bf7c5ed836a1765e/official-origin.json
+  h_23989114018fcb 1-12
+replay/data/antigravity/SDK-US-001/SDK-CASE-063/e5337331bf7c5ed836a1765e/origin/main.json
+  h_23989114018fcb 1-10
+replay/data/antigravity/SDK-US-001/SDK-CASE-063/e5337331bf7c5ed836a1765e/plan.json
+  h_23989114018fcb 1-82
+replay/data/antigravity/SDK-US-001/SDK-CASE-063/e5337331bf7c5ed836a1765e/raw/manifest.json
+  h_23989114018fcb 1-26
+replay/data/antigravity/SDK-US-001/SDK-CASE-063/e5337331bf7c5ed836a1765e/raw/raw.jsonl
+  h_23989114018fcb 1-18
+replay/data/antigravity/SDK-US-001/SDK-CASE-063/e5337331bf7c5ed836a1765e/raw/transport.json
+  h_23989114018fcb 1-15
+replay/data/antigravity/SDK-US-001/SDK-CASE-063/e5337331bf7c5ed836a1765e/report.json
+  h_23989114018fcb 1-11
+replay/data/antigravity/SDK-US-001/SDK-CASE-063/e5337331bf7c5ed836a1765e/source-plan.json
+  h_23989114018fcb 1-69
+replay/data/antigravity/SDK-US-001/SDK-CASE-064/98abdd2011d8c465ead79e85/manifest.json
+  h_23989114018fcb 1-39
+replay/data/antigravity/SDK-US-001/SDK-CASE-064/98abdd2011d8c465ead79e85/material.json
+  h_23989114018fcb 1-16
+replay/data/antigravity/SDK-US-001/SDK-CASE-064/98abdd2011d8c465ead79e85/official-origin.json
+  h_23989114018fcb 1-12
+replay/data/antigravity/SDK-US-001/SDK-CASE-064/98abdd2011d8c465ead79e85/origin/main.json
+  h_23989114018fcb 1-10
+replay/data/antigravity/SDK-US-001/SDK-CASE-064/98abdd2011d8c465ead79e85/plan.json
+  h_23989114018fcb 1-82
+replay/data/antigravity/SDK-US-001/SDK-CASE-064/98abdd2011d8c465ead79e85/raw/manifest.json
+  h_23989114018fcb 1-26
+replay/data/antigravity/SDK-US-001/SDK-CASE-064/98abdd2011d8c465ead79e85/raw/raw.jsonl
+  h_23989114018fcb 1-18
+replay/data/antigravity/SDK-US-001/SDK-CASE-064/98abdd2011d8c465ead79e85/raw/transport.json
+  h_23989114018fcb 1-15
+replay/data/antigravity/SDK-US-001/SDK-CASE-064/98abdd2011d8c465ead79e85/report.json
+  h_23989114018fcb 1-11
+replay/data/antigravity/SDK-US-001/SDK-CASE-064/98abdd2011d8c465ead79e85/source-plan.json
+  h_23989114018fcb 1-69
+replay/data/antigravity/SDK-US-002/SDK-CASE-046/7e3cdac6d280f5b1f81358f0/manifest.json
+  h_23989114018fcb 1-39
+replay/data/antigravity/SDK-US-002/SDK-CASE-046/7e3cdac6d280f5b1f81358f0/material.json
+  h_23989114018fcb 1-16
+replay/data/antigravity/SDK-US-002/SDK-CASE-046/7e3cdac6d280f5b1f81358f0/official-origin.json
+  h_23989114018fcb 1-12
+replay/data/antigravity/SDK-US-002/SDK-CASE-046/7e3cdac6d280f5b1f81358f0/origin/main.json
+  h_23989114018fcb 1-10
+replay/data/antigravity/SDK-US-002/SDK-CASE-046/7e3cdac6d280f5b1f81358f0/plan.json
+  h_23989114018fcb 1-74
+replay/data/antigravity/SDK-US-002/SDK-CASE-046/7e3cdac6d280f5b1f81358f0/raw/manifest.json
+  h_23989114018fcb 1-26
+replay/data/antigravity/SDK-US-002/SDK-CASE-046/7e3cdac6d280f5b1f81358f0/raw/raw.jsonl
+  h_23989114018fcb 1-23
+replay/data/antigravity/SDK-US-002/SDK-CASE-046/7e3cdac6d280f5b1f81358f0/raw/transport.json
+  h_23989114018fcb 1-15
+replay/data/antigravity/SDK-US-002/SDK-CASE-046/7e3cdac6d280f5b1f81358f0/report.json
+  h_23989114018fcb 1-11
+replay/data/antigravity/SDK-US-002/SDK-CASE-046/7e3cdac6d280f5b1f81358f0/source-plan.json
+  h_23989114018fcb 1-61
+replay/data/antigravity/SDK-US-002/SDK-CASE-047/814712826c58114fccb7db42/manifest.json
+  h_23989114018fcb 1-39
+replay/data/antigravity/SDK-US-002/SDK-CASE-047/814712826c58114fccb7db42/material.json
+  h_23989114018fcb 1-16
+replay/data/antigravity/SDK-US-002/SDK-CASE-047/814712826c58114fccb7db42/official-origin.json
+  h_23989114018fcb 1-12
+replay/data/antigravity/SDK-US-002/SDK-CASE-047/814712826c58114fccb7db42/origin/main.json
+  h_23989114018fcb 1-10
+replay/data/antigravity/SDK-US-002/SDK-CASE-047/814712826c58114fccb7db42/plan.json
+  h_23989114018fcb 1-74
+replay/data/antigravity/SDK-US-002/SDK-CASE-047/814712826c58114fccb7db42/raw/manifest.json
+  h_23989114018fcb 1-26
+replay/data/antigravity/SDK-US-002/SDK-CASE-047/814712826c58114fccb7db42/raw/raw.jsonl
+  h_23989114018fcb 1-24
+replay/data/antigravity/SDK-US-002/SDK-CASE-047/814712826c58114fccb7db42/raw/transport.json
+  h_23989114018fcb 1-15
+replay/data/antigravity/SDK-US-002/SDK-CASE-047/814712826c58114fccb7db42/report.json
+  h_23989114018fcb 1-11
+replay/data/antigravity/SDK-US-002/SDK-CASE-047/814712826c58114fccb7db42/source-plan.json
+  h_23989114018fcb 1-61
+replay/data/antigravity/SDK-US-003/SDK-CASE-039/e8a44f46b9fd15c6e9c32609/manifest.json
+  h_23989114018fcb 1-39
+replay/data/antigravity/SDK-US-003/SDK-CASE-039/e8a44f46b9fd15c6e9c32609/material.json
+  h_23989114018fcb 1-16
+replay/data/antigravity/SDK-US-003/SDK-CASE-039/e8a44f46b9fd15c6e9c32609/official-origin.json
+  h_23989114018fcb 1-12
+replay/data/antigravity/SDK-US-003/SDK-CASE-039/e8a44f46b9fd15c6e9c32609/origin/main.json
+  h_23989114018fcb 1-10
+replay/data/antigravity/SDK-US-003/SDK-CASE-039/e8a44f46b9fd15c6e9c32609/plan.json
+  h_23989114018fcb 1-70
+replay/data/antigravity/SDK-US-003/SDK-CASE-039/e8a44f46b9fd15c6e9c32609/raw/manifest.json
+  h_23989114018fcb 1-26
+replay/data/antigravity/SDK-US-003/SDK-CASE-039/e8a44f46b9fd15c6e9c32609/raw/raw.jsonl
+  h_23989114018fcb 1-26
+replay/data/antigravity/SDK-US-003/SDK-CASE-039/e8a44f46b9fd15c6e9c32609/raw/transport.json
+  h_23989114018fcb 1-15
+replay/data/antigravity/SDK-US-003/SDK-CASE-039/e8a44f46b9fd15c6e9c32609/report.json
+  h_23989114018fcb 1-11
+replay/data/antigravity/SDK-US-003/SDK-CASE-039/e8a44f46b9fd15c6e9c32609/source-plan.json
+  h_23989114018fcb 1-57
+replay/data/behavior/catalog.json
+  h_23989114018fcb 178-205
+replay/data/builtin/manifest.json
+  h_23989114018fcb 3,5,7,16-22,27,669,672-673,682,796,799-800,809,817,820-821,830,881-883,885-891,893-896,899,1011-1052,2095-2116,3249-3270,4221-4242,4271-4272,4370-4371,4474-4475,4581-4582,4697-4698,4793,4890,4987,5086,5185,5291,5389,5487,5592,5700,5809,5905,6004,6103,6200,6302,6397,6473-6474,6476-6482,6484,6486,6490,6499,6507-6514,6524-6525,6528,6566,6593,6693,6796-6797,6899,6984-6985,6987-6993,6995,6997,7001,7010,7018-7025,7037-7038,7041,7081,7091-7092,7094-7100,7102,7104,7108,7117,7125-7132,7144-7145,7148,7188,7194-7540,7561-7562,7672-7673,7780-7781,7888-7889,7997,8115,8229,8342,8455,8568,8681,8793,8911,9026,9145,9268,9399,9525,9660,9769,9883,9995,10105,10216,10338,10452,10587,10693,10800,10919,11064,11238,11355-11356,11466-11467,11578,11683,11807-11808,11932,12056,12169,12280-12281,12389-12390,12497-12498,12605-12606,12715,12823,12932,13047,13162,13274,13380,13498,13616,13731,13850,13994,14137,14279,14422,14551,14659,14774,14885,14994,15106,15218,15347,15453,15568,15683,15801,15939,16096,16213-16214,16323-16324,16434,16540,16650,16774,16885,17004-17005,17116,17239,17353,17466,17576-17577,17682-17683,17786-17787,17891,18004,18129,18254,18378,18502,18632,18759,18864,18974,19082,19188,19301,19403,19511,19615,19720-19721,19843-19844,19967,20086-20087,20206,20327,20458
+replay/data/embed.go
+  h_23989114018fcb 10
+replay/data/index.json
+  h_23989114018fcb 2434,2436-2437,2446,2993,2995-2996,3005,3013,3015-3016,3025,3032,3034,3036,3041,3043,3045,3050,3052,3054,3059,3061,3063,3068,3070,3072,3077,3079,3081,3086,3088,3090,3095,3097,3099,3104,3106,3108,3113,3115,3117,3122,3124,3126,3131,3133,3135,3140,3142,3144,3149,3151,3153,3158,3160,3162,3167,3169,3171,3176,3178,3180,3185,3187,3189,3194,3196,3198,3203,3205,3207,3212-3213,3215-3226,3228-3229,3232,3234,3236,3241,3243,3245,3250,3252,3254,3259,3261,3263,3268,3270,3272,3277,3279,3281,3286,3288,3290,3295,3297,3299,3304,3306,3308,3313,3315,3317,3322,3324,3326,3331,3333,3335,3340,3342,3344,3349,3351,3353,3358,3360,3362,3367,3369,3371,3376,3378,3380,3385,3387,3389,3394,3396,3398,3403,3405,3407,3412,3414,3416,3421,3423,3425,3430,3432,3434,3439,3441,3443,3448,3450,3452,3457,3459,3461,3466,3468,3470,3475,3477,3479,3484,3486,3488,3493,3495,3497,3502,3504,3506,3511,3513,3515,3520,3522,3524,3529,3531,3533,3538,3540,3542,3547,3549,3551,3556,3560,3562,3565,3569,3571,3574,3578,3580,3583,3587,3589,3592,3596,3598,3601,3605,3607,3610,3614,3616,3619,3623,3625,3628,3632,3634,3637,3641,3643,3646,3650,3652,3655,3659,3661,3664,3668,3670,3673,3677,3679,3682,3686,3688,3691,3695,3697,3700,3704,3706,3729,3733,3735,3738,3742,3744,3747,3751,3753-3847
+replay/data/scenarios/SDK-US-001.json
+  h_23989114018fcb 787-862
+replay/data/scenarios/bindings/antigravity-media/.gitattributes
+  h_23989114018fcb 1
+replay/data/scenarios/bindings/antigravity.json
+  h_23989114018fcb 546-547,551-559,886-909
+replay/data/scenarios/bindings/claude.json
+  h_23989114018fcb 715-717
+replay/data/scenarios/bindings/codex.json
+  h_23989114018fcb 746-748
+replay/data/scenarios/bindings/pi.json
+  h_23989114018fcb 736-738
+replay/docs/behavior-catalog.md
+  h_23989114018fcb 5,30-31,265-304
+replay/drivers/README.md
+  h_23989114018fcb 146-147
+replay/drivers/antigravity/javascript/admission-mcp.mjs
+  h_23989114018fcb 8,93-94,98,111
+replay/drivers/antigravity/javascript/cli.mjs
+  h_23989114018fcb 87,100,202,204
+replay/drivers/antigravity/javascript/content-and-forms.mjs
+  h_23989114018fcb 1-2,9-11,18-26,54-71,76-77,86-89,104
+replay/drivers/antigravity/javascript/mcp-fixture.mjs
+  h_23989114018fcb 56-57
+replay/drivers/antigravity/javascript/mcp.mjs
+  h_23989114018fcb 8-21,54-55,60,67-68,86-88
+replay/drivers/antigravity/javascript/workflow-cases.mjs
+  h_23989114018fcb 109
+replay/internal/builtin/generate.go
+  h_23989114018fcb 16,20,70-71
+replay/internal/catalog/antigravity_media.go
+  h_23989114018fcb 1-41
+replay/internal/catalog/antigravity_media_test.go
+  h_23989114018fcb 1-42
+replay/internal/catalog/catalog.go
+  h_23989114018fcb 169-174,186
+replay/internal/corpus/sdk_identity.go
+  h_23989114018fcb 26-27
+replay/internal/protocol/native_claude.go
+  h_23989114018fcb 8-9
+replay/internal/protocol/native_test.go
+  h_23989114018fcb 33
+replay/internal/protocol/replay/adapter.go
+  h_23989114018fcb 19,28
+replay/internal/protocol/replay/claude.go
+  h_23989114018fcb 9-19,35-54,112-117
+replay/internal/protocol/replay/claude_mcp.go
+  h_23989114018fcb 1-213
+replay/internal/protocol/replay/claude_mcp_test.go
+  h_23989114018fcb 1-75
+replay/internal/protocol/replay/claude_resume.go
+  h_23989114018fcb 32,46
+replay/internal/protocol/replay/claude_resume_test.go
+  h_23989114018fcb 75
+replay/internal/protocol/replay/io.go
+  h_23989114018fcb 91
+replay/internal/protocol/replay/replay.go
+  h_23989114018fcb 21
+replay/internal/protocol/replay/replay_test.go
+  h_23989114018fcb 240
+scripts/replay/check-story-evidence.py
+  h_23989114018fcb 24,37
+scripts/test-sdk-system-integration.py
+  h_23989114018fcb 41
+scripts/test-sdk.sh
+  h_23989114018fcb 111
+tests/replay/build/test_story_evidence.py
+  h_23989114018fcb 35-36,40,93,98,101,103-104,106-108,111-116,265
+tests/simulation/coverage_test.go
+  h_23989114018fcb 49
+tests/simulation/driver/antigravity.go
+  h_23989114018fcb 259-262,310-321
+tests/simulation/driver/antigravity_content_and_forms.go
+  h_23989114018fcb 4-5,18-23,70-75,81-102
+tests/simulation/driver/antigravity_mcp.go
+  h_23989114018fcb 128,131,134,156-163,165,168,179
+tests/simulation/driver/antigravity_workflows.go
+  h_23989114018fcb 216
+tests/simulation/driver/claude_core_stop.go
+  h_23989114018fcb 104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c76f8513d26cdd0786a1e84809ce7669009b44f2",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

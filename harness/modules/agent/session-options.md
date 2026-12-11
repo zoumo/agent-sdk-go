@@ -89,7 +89,7 @@ Core 接收调用方已经合成的最终列表。宿主同时使用默认项与
 - SDK 只用当前附着的实时原生请求执行 handler，每个原生请求最多执行一次。历史记录和普通通知只供观察。handler 的 context 随原生请求失效或附着关闭取消。SDK 丢弃迟到结果。原生写入结果未知时沿用原生错误语义。
 - handler 在调用方进程中运行，独立于 `Session.Events()` 消费。handler 负责参数值校验、业务授权和副作用管理。无参工具接收空 JSON 对象。首版结果是一段 UTF-8 文本。Go handler 返回 error 时，SDK 把返回的文本作为工具失败说明。文本为空时使用通用说明，模型无法读取 Go error 的内容。
 
-- Claude 通过每次附着专用的 SDK MCP server 发布本次注册的工具。原生审批继续走原有路径。 [Claude 映射](../claude/design.md#会话级-dynamictools)
+- Claude 通过每次附着专用的 SDK MCP server 发布本次注册的工具；server 声明随 initialize 的 `mcpServers` 传输，启动参数不含 MCP 声明。原生审批继续走原有路径。 [Claude 映射](../claude/design.md#会话级-dynamictools)
 - Codex 在启用 `experimentalApi` 的连接上支持注册。创建时通过 `thread/start.dynamicTools` 发布 `sdk_dynamic` 命名空间。恢复和恢复并回放使用原生保存的定义。调用方须重传一致的定义以绑定本次的 handler。更改定义须创建新 thread。SDK 无法在恢复前核对已保存的定义。
 - Codex 只为绑定工具的 thread 执行对应 handler。观察子 thread 不授予父 thread 的 handler。原生 `item/tool/call` 请求必须带有 `sdk_dynamic` 命名空间。SDK 使用原始回答句柄返回 `contentItems` 和 `success`。命名空间内未绑定的工具收到失败结果。 [Codex 原生请求示例](https://github.com/openai/codex/blob/092d3acd6bec3e3a14bdc7e7a2810ab628ab759d/codex-rs/app-server/tests/suite/v2/dynamic_tools.rs#L342)
 - 其他适配器的能力声明为 `false` 或省略。调用方可使用 provider 支持的外部 MCP 接入。Pi 使用统一选项 `MCPServers`。Antigravity CLI 可通过 ACP 会话的 `mcpServers` 接入。

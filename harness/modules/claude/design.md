@@ -29,13 +29,13 @@ Claude 在本地 Session 上提供 [本地子进程生命周期](../agent/design
 
 每次打开或恢复使用本次的 Go 工具集合。集合非空时，适配器启动一个名为 `sdk_dynamic` 的 `type:sdk` server，并在启动前安装原生回调。显式外部 MCP 列表使用同名项时，适配器在启动前返回 `invalid_argument`。权限模式和审批仍由原生端处理。[统一注册规则](../agent/session-options.md#会话级-dynamictools) · [Claude 自定义工具](https://code.claude.com/docs/en/agent-sdk/custom-tools)
 
-适配器随原生 `initialize` 提交工具清单，也应答实时 `initialize`、`notifications/initialized` 和 `tools/list`。claim 路径同时提交 `sdk_mcp_servers`。原生端可以在原生 `initialize` 已返回后才发出实时 `tools/list`。工具清单已提交表示原生端可发现工具，实际发现须核对原生交互。[原生 SDK MCP](native-protocol.md#sdk-mcp-控制请求)
+适配器随原生 `initialize` 提交工具清单和 `mcpServers` 声明，也应答实时 `initialize`、`notifications/initialized` 和 `tools/list`。claim 路径同时提交 `sdk_mcp_servers` 名称。原生端可以在原生 `initialize` 已返回后才发出实时 `tools/list`。工具清单已提交表示原生端可发现工具，实际发现须核对原生交互。[原生 SDK MCP](native-protocol.md#sdk-mcp-控制请求) · [MCP 初始化传输](../client/session.md#interface-claude-external-mcp)
 
 适配器持有本进程上 `sdk_dynamic` 的原始回答句柄，通过 `ReplyMCP` 返回内层 JSON-RPC 响应。未知工具返回 JSON-RPC `-32602`。handler 的成功和业务失败都返回一个 `text` content block，业务失败设置 `isError: true`。重复的原生控制请求 ID 按原生协议错误处理，handler 最多执行一次。
 
 ## 身份确认
 
-新建 Session 在首次业务输入前通过原生 claim 确认工作目录并取得 ID。新建和恢复均用本次 CLI 路径与有效进程环境检查版本，要求稳定版 2.1.293 或更高。统一恢复须提供目标 Session ID 和绝对工作目录。启动、恢复预检、回放和子会话发现都以本次有效进程环境为准。非空 `CLAUDE_CONFIG_DIR` 选择原生配置目录，相对路径以 Session 工作目录为基准。变量未设置或为空时，使用有效 `HOME` 下的 `.claude`。完整环境不再查询宿主环境，也不回退到其他目录。[独立历史查询](../client/history-query.md)仍使用调用方显式指定的绝对范围。
+新建 Session 在首次业务输入前通过原生 claim 确认工作目录并取得 ID。新建和恢复均用本次 CLI 路径与有效进程环境检查版本，要求稳定版 2.1.341 或更高，即使未配置外部 MCP。保存的 2.1.293 会话数据仍可由合格 CLI 恢复；2.1.293 仅用于历史关系、用量和回放，不是可启动的 CLI 版本。统一恢复须提供目标 Session ID 和绝对工作目录。启动、恢复预检、回放和子会话发现都以本次有效进程环境为准。非空 `CLAUDE_CONFIG_DIR` 选择原生配置目录，相对路径以 Session 工作目录为基准。变量未设置或为空时，使用有效 `HOME` 下的 `.claude`。完整环境不再查询宿主环境，也不回退到其他目录。[独立历史查询](../client/history-query.md)仍使用调用方显式指定的绝对范围。
 
 1. **启动前预检。** 在选中的配置目录和工作目录查询保存的 metadata。须有完整 coverage、目标 ID、同一工作目录和配置树内的普通 transcript 文件。保存其绝对路径和平台文件身份。此时只确认保存材料。保留调用方的 hooks，不注册或应答私有恢复 hook。
 2. **核对实时身份。** initialize 后在同一连接使用只读 `get_status`。只有原请求的有效响应才能确认 ID 和 cwd，结果按原生 Receive FIFO 顺序交付。已有 non-replay live init 须与目标一致；匹配的 init 可以重复出现，每次刷新观察元数据，保留原有交付、关系和回答权限。回放或身份矛盾的 init 在返回前导致拒绝，在返回后通过 `Done` 和 `Err` 终止附着。[只读探针与投影规则](../client/session.md#claude-status-identity-probe)
@@ -56,7 +56,7 @@ Claude 在本地 Session 上提供 [本地子进程生命周期](../agent/design
 | init 交错 | 早到、迟到及重复 init 均核对 ID/cwd；匹配的重复 init 刷新能力元数据，回放或身份矛盾失败。status 先确认后，迟到的匹配 init 同样可刷新。 |
 | 私有数据 | 账户/配置等非身份 status 行不得出现在统一事件、Meta、错误或日志。 |
 | 恢复后漂移 | 身份确认后 transcript 被替换、Path 或文件身份变化、coverage 不完整或 cwd 变化时，以 `native_rejected` 关闭进程且不返回 Session。 |
-| 版本门禁 | 版本查询无法执行时返回 `unavailable`，结果不是稳定 CLI >= 2.1.293 时返回 `unsupported`；新建和恢复均在启动 Session 进程前失败。 |
+| 版本门禁 | 版本查询无法执行时返回 `unavailable`，结果不是稳定 CLI >= 2.1.341 时返回 `unsupported`；新建和恢复均在启动 Session 进程前失败。历史 2.1.293 会话数据由合格 CLI 恢复，不降低启动门槛。 |
 | 调用方 Hooks | 原样保留调用方 hooks JSON，不追加 SDK 私有 matcher；原生可选 SessionStartProbe 的独立合同不变。 |
 
 ## 恢复并读取保留的主链

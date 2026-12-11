@@ -40,6 +40,32 @@ func (s *controlInteractionSuite) TestReceiveConcreteEventsAndNativeJSON() {
 	}
 }
 
+func (s *controlInteractionSuite) TestKeepAliveDoesNotConfirmIdentityOrDisplaceUnknownFrames() {
+	t := s.T()
+	client := s.openFixture(t, "tree", func(options *Options) {
+		options.Subagents.MaxUnresolvedEvents = 1
+	})
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	send(t, client, `{"type":"unknown","session_id":"unknown-session"}`)
+	for range 24 {
+		send(t, client, `{"type":"keep_alive","session_id":"not-identity","startup_mark":"test"}`)
+	}
+	require.NoError(t, client.Interrupt(ctx))
+	_, confirmed := client.session.SessionID()
+	require.False(t, confirmed)
+	snapshot := client.session.Unattributed()
+	require.Zero(t, snapshot.Dropped)
+	require.Len(t, snapshot.Records, 1)
+	require.Equal(t, "unknown", snapshot.Records[0].Event.Type)
+
+	send(t, client, creationInit)
+	require.Equal(t, "s", sessionNative(t, client.session).Event.SessionID)
+	require.NoError(t, client.Close())
+	_, err := client.session.Receive(ctx)
+	require.ErrorIs(t, err, io.EOF)
+}
+
 func (s *controlInteractionSuite) TestReceiveInvalidWaitDoesNotConsumeStartup() {
 	t := s.T()
 	c := s.openFixture(t, "tree")

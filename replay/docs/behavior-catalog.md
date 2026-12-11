@@ -2,7 +2,7 @@
 
 <!-- 由 agent-replay catalog 生成。 -->
 
-- 合同版本 `1.0.0`，目录 SHA-256 `fb568866d7539a99ac7b7eaeaced75d775d300db54f50b3651d2f237d41db393`
+- 合同版本 `1.0.0`，目录 SHA-256 `c35150de9054501ae1aa18106d0981b34eb28b25601299b2dae717dd8462f972`
 - [发布准入清单](../data/behavior/admission-v1.1.json) `1.1.0`，SHA-256 `8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3`
 
 查阅 [provider 覆盖视图和仿真报告](../README.md#查找行为与材料)。
@@ -27,6 +27,8 @@
 | 提交附件并使用其中的内容 | `conversation.read-attachment` | `image` | 能力 | [断言](#case-conversation.read-attachment--image) |
 | 提交附件并使用其中的内容 | `conversation.read-attachment` | `document` | 能力 | [断言](#case-conversation.read-attachment--document) |
 | 提交附件并使用其中的内容 | `conversation.read-attachment` | `audio` | 能力 | [断言](#case-conversation.read-attachment--audio) |
+| 提交附件并使用其中的内容 | `conversation.read-attachment` | `pdf` | 能力 | [断言](#case-conversation.read-attachment--pdf) |
+| 提交附件并使用其中的内容 | `conversation.read-attachment` | `video` | 能力 | [断言](#case-conversation.read-attachment--video) |
 | 提交附件并使用其中的内容 | `conversation.read-attachment` | `resource-link` | 能力 | [断言](#case-conversation.read-attachment--resource-link) |
 | 按一次提交中的文本指令处理附件 | `conversation.follow-mixed-input` | `text-image` | 能力 | [断言](#case-conversation.follow-mixed-input--text-image) |
 | 按一次提交中的文本指令处理附件 | `conversation.follow-mixed-input` | `text-image-document` | 能力 | [断言](#case-conversation.follow-mixed-input--text-image-document) |
@@ -257,6 +259,46 @@
 2. 等待结果并关闭。
 
 - `audio-scope`。原生证据记录受支持的 MIME 和完整音轨，执行没有使用工具。
+- `content-result`。结果包含只存在于附件内容中的标记。
+- `native-content`。同一次原生请求携带对应类型的附件内容。
+
+<a id="case-conversation.read-attachment--pdf"></a>
+
+### `conversation.read-attachment[pdf]`
+
+提交附件并使用其中的内容。历史来源 `SDK-CASE-063`。
+
+**前置条件**
+
+准备正文中含独立标记的 PDF。文件名和提示词省略标记。
+
+**公开入口**
+
+`agent.Core.Open`、`agent.Session.StartOrSteer`、`agent.Session.Events`
+
+1. 打开会话，将 PDF 作为包含字节的 EmbeddedResource 提交。
+2. 观察无工具的回复，核对 PDF 标记并关闭会话。
+
+- `content-result`。结果包含只存在于附件内容中的标记。
+- `native-content`。同一次原生请求携带对应类型的附件内容。
+
+<a id="case-conversation.read-attachment--video"></a>
+
+### `conversation.read-attachment[video]`
+
+提交附件并使用其中的内容。历史来源 `SDK-CASE-064`。
+
+**前置条件**
+
+准备带独立颜色顺序的视频。文件名和提示词省略颜色。
+
+**公开入口**
+
+`agent.Core.Open`、`agent.Session.StartOrSteer`、`agent.Session.Events`
+
+1. 打开会话，将视频作为包含字节的 EmbeddedResource 提交。
+2. 观察无工具的回复，核对画面顺序并关闭会话。
+
 - `content-result`。结果包含只存在于附件内容中的标记。
 - `native-content`。同一次原生请求携带对应类型的附件内容。
 

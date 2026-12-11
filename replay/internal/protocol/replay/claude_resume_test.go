@@ -72,7 +72,7 @@ func bindResumeStatusRequest(t *testing.T) adapter {
 	t.Helper()
 	a, err := newClaudeResumeAdapter(ClaudeResumeProjection{
 		RecordedCWD: recordedCWD, Workspace: workspaceCWD, SessionID: resumeSessionID,
-	})
+	}, nil)
 	require.NoError(t, err)
 	_, err = a.client(
 		claudeResumeJSON(t, `{"type":"control_request","request_id":"recorded","request":{"subtype":"get_status"}}`),

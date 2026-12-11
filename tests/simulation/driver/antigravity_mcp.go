@@ -125,10 +125,13 @@ func (s *mcpScenario) turn(ctx context.Context, session agent.Session, stream ag
 	var mcpRequest json.RawMessage
 	var mcpEvidence json.RawMessage
 	var approvalOption string
+	var toolName string
 	marker := antigravityMCPMarker
 	name := antigravityMCPTool
+	fixtureTool := "read_marker"
 	if s.transport != "" {
 		name = "mcp_fixture_replay_token"
+		fixtureTool = "replay_token"
 	}
 	for {
 		event, err := stream.Next(ctx)
@@ -150,12 +153,19 @@ func (s *mcpScenario) turn(ctx context.Context, session agent.Session, stream ag
 			}
 		case agent.ToolCallPayload:
 			input, _ := payload.RawInput.(map[string]any)
-			if !first || mcpRequest != nil || payload.ToolName != name || payload.ID == "" ||
+			identityMatches := payload.ToolName == name
+			if payload.ToolName == "call_mcp_tool" {
+				identityMatches = payload.Provider == agent.ToolProvider("mcp:fixture") &&
+					input["ServerName"] == "fixture" && input["ToolName"] == fixtureTool
+				input, _ = input["Arguments"].(map[string]any)
+				identityMatches = identityMatches && input != nil
+			}
+			if !first || mcpRequest != nil || !identityMatches || payload.ID == "" ||
 				event.ItemID != payload.ID || !s.matchesCall(input) ||
-				(toolID != "" && (payload.ID != toolID || payload.Provider != provider)) {
+				(toolID != "" && (payload.ID != toolID || payload.ToolName != toolName || payload.Provider != provider)) {
 				return errors.New("antigravity MCP: unexpected tool call")
 			}
-			toolID, provider = payload.ID, payload.Provider
+			toolID, toolName, provider = payload.ID, payload.ToolName, payload.Provider
 		case agent.InteractionRequestedPayload:
 			if !first || toolID == "" || approvalOption != "" || mcpRequest != nil || payload.Request.ToolCallID != toolID {
 				return errors.New("antigravity MCP: permission does not identify the pending root tool call")
@@ -166,7 +176,7 @@ func (s *mcpScenario) turn(ctx context.Context, session agent.Session, stream ag
 			}
 		case agent.ToolResultPayload:
 			if !first || toolID == "" || mcpRequest != nil || payload.ID != toolID || event.ItemID != toolID ||
-				payload.ToolName != name || payload.Provider != provider || payload.Status != "completed" {
+				payload.ToolName != toolName || payload.Provider != provider || payload.Status != "completed" {
 				return errors.New("antigravity MCP: unexpected tool result")
 			}
 			mcpRequest, marker, mcpEvidence, err = s.toolReceipt(payload)

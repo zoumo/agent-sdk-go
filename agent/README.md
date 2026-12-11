@@ -77,7 +77,7 @@ Read each adapter's setup and capabilities in its package documentation:
 
 - **Claude identity and resume**: unified `Open` returns the native session ID
   from `claim_session` before the first input and requires a stable Claude CLI
-  at version `2.1.293` or newer. When constructing `agentclaude.Core`, provide
+  at version `2.1.341` or newer. When constructing `agentclaude.Core`, provide
   an absolute `ConfigDir` and ensure the native CLI uses the same config tree;
   pass the saved Session ID and an absolute `Cwd` to `Core.Resume`. On resume
   failure, triage across the four stages—version check, preflight, read-only
@@ -205,10 +205,12 @@ Provider-specific mapping and precedence rules:
 
 - **Codex**: see [Codex MCP options](../client/codex/README.md#thread-mcp-servers).
 - **Claude**: see [Claude MCP options](../client/claude/README.md#external-mcp-servers).
-- **Pi (`agent/pi`)**: Pi 1.6.0 connects to stdio and Streamable HTTP servers
-  and exposes their tools directly to the model. HTTP authentication accepts
-  literal headers, file-backed values, or environment variables available to the
-  Pi process. Pi also reads its user MCP file and trusted project MCP file; a
+- **Pi (`agent/pi`)**: Session MCP configuration requires the
+  [SDK Session extension](../harness/modules/pi/native-protocol.md#扩展加载).
+  The adapter registers stdio and Streamable HTTP servers with direct tool
+  exposure. HTTP authentication accepts literal headers, file-backed values, or
+  environment variables available to the Pi process. Pi also reads its user MCP
+  file and trusted project MCP file; a
   server from either file takes precedence over a same-name registration. Pi
   treats hyphens (`-`) and underscores (`_`) as equivalent in server names, and
   the adapter rejects duplicate registrations under this rule. If a discovered

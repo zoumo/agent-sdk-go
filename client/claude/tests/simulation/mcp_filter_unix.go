@@ -9,8 +9,8 @@ import (
 	"syscall"
 )
 
-// RunMCPFilter validates the SDK's synthetic declaration and replaces the shim
-// process with the prepared native mock launcher.
+// RunMCPFilter validates any historical SDK synthetic declaration and replaces
+// the shim process with the prepared native mock launcher.
 func RunMCPFilter(target string, args []string) error {
 	if !filepath.IsAbs(target) {
 		return errors.New("MCP filter launcher must be absolute")

@@ -43,15 +43,25 @@ func TestRecordedContinuationWithStartupMCP(t *testing.T) {
 }
 
 func TestMCPSessionShimFiltersOnlySyntheticConfig(t *testing.T) {
+	unchanged := []string{"--output-format", "stream-json", "--verbose", "--await-initialize"}
+	filtered, err := FilterMCPConfig(unchanged)
+	require.NoError(t, err)
+	require.Equal(t, unchanged, filtered)
+
 	args := []string{
 		"--output-format", "stream-json",
 		`--mcp-config={"mcpServers":{"fixture":{"type":"sdk","name":"fixture"}}}`,
 		"--verbose",
 	}
-	filtered, err := FilterMCPConfig(args)
+	filtered, err = FilterMCPConfig(args)
 	require.NoError(t, err)
 	require.Equal(t, []string{"--output-format", "stream-json", "--verbose"}, filtered)
 
 	_, err = FilterMCPConfig([]string{`--mcp-config={"mcpServers":{"fixture":{"type":"stdio","name":"fixture"}}}`})
 	require.ErrorContains(t, err, "not the SDK synthetic declaration")
+	_, err = FilterMCPConfig([]string{
+		`--mcp-config={"mcpServers":{"fixture":{"type":"sdk","name":"fixture"}}}`,
+		`--mcp-config={"mcpServers":{"fixture":{"type":"sdk","name":"fixture"}}}`,
+	})
+	require.ErrorContains(t, err, "count exceeds one")
 }

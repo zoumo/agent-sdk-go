@@ -23,8 +23,9 @@ import (
 const AdmissionResumePeerEnv = "SDK_SIMULATION_CLAUDE_RESUME_PEER"
 
 type admissionResumePeer struct {
-	Fixture, ExecutionID, SessionID, Version, Completion string
-	Workspace, Config, AppendInstruction                 string
+	Fixture, ExecutionID, SessionID, Completion string
+	RecordedVersion, ProbeVersion               string
+	Workspace, Config, AppendInstruction        string
 }
 
 func runAdmissionResume(
@@ -47,14 +48,18 @@ func runAdmissionResume(
 	if strings.TrimSpace(manifest.Native.Version) == "" || strings.ContainsAny(manifest.Native.Version, "\r\n") {
 		return errors.New("recorded Claude resume omits its native launch version")
 	}
+	if !claude.SupportsSessionDataVersion(manifest.Native.Version) {
+		return fmt.Errorf("recorded Claude resume version %q is outside supported session data versions", manifest.Native.Version)
+	}
 	executable, err := os.Executable()
 	if err != nil {
 		return err
 	}
 	peer := admissionResumePeer{
 		Fixture: fixture, ExecutionID: opened.executionID, SessionID: opened.sessionID,
-		Version: manifest.Native.Version, Completion: filepath.Join(root, "claude-resume-consumed"),
-		Workspace: opened.host.Workspace, Config: opened.host.Config,
+		RecordedVersion: manifest.Native.Version, ProbeVersion: claude.MinimumCLIVersion,
+		Completion: filepath.Join(root, "claude-resume-consumed"),
+		Workspace:  opened.host.Workspace, Config: opened.host.Config,
 		AppendInstruction: phase.options.AppendSystemPrompt,
 	}
 	encoded, err := json.Marshal(peer)
@@ -188,15 +193,20 @@ func checkAdmissionResumeEvents(ctx context.Context, stream agent.EventStream, s
 }
 
 // RunAdmissionResumePeer bridges normal Claude process SDK I/O into one
-// in-process Replay probe. Its version is the sealed native version and no
+// in-process Replay probe. Recorded session frames keep their sealed native
+// version, while the probe advertises the oldest supported CLI so Replay
+// exercises the production launch gate against historical session data. No
 // actual Claude binary or service is started.
 func RunAdmissionResumePeer(ctx context.Context, value string, args []string, stdin, stdout, stderr *os.File) (err error) {
 	var peer admissionResumePeer
 	if err := json.Unmarshal([]byte(value), &peer); err != nil {
 		return err
 	}
+	if !claude.SupportsSessionDataVersion(peer.RecordedVersion) {
+		return fmt.Errorf("claude: Replay resume recorded version %q is unsupported", peer.RecordedVersion)
+	}
 	if len(args) == 1 && args[0] == "--version" {
-		_, err := fmt.Fprintln(stdout, peer.Version)
+		_, err := fmt.Fprintln(stdout, peer.ProbeVersion)
 		return err
 	}
 	cwd, err := os.Getwd()

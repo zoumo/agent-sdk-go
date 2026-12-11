@@ -243,20 +243,20 @@ func (s *session) projectTool(update *native.SessionUpdate) (string, agent.Paylo
 	if id == "" {
 		return "", nil
 	}
+	rawInput := update.RawInput
+	if len(rawInput) == 0 {
+		rawInput = update.Args
+	}
 	identity, known := s.tools[id]
 	if !known {
 		if update.Kind == "tool_call_update" && update.Name == "" {
 			return "", nil
 		}
-		identity = toolIdentity{update.Name, toolProvider(update.Name), toolKind(update.ToolKind), update.Title}
+		identity = toolIdentity{update.Name, toolProvider(update.Name, rawInput), toolKind(update.ToolKind), update.Title}
 		if identity.name == "" {
 			identity.name = update.Kind
 		}
 		s.tools[id] = identity
-	}
-	rawInput := update.RawInput
-	if len(rawInput) == 0 {
-		rawInput = update.Args
 	}
 	input := dynamicValue(rawInput)
 	output := dynamicValue(update.RawOutput)
@@ -314,7 +314,16 @@ func toolKind(kind string) agent.ToolKind {
 	}
 }
 
-func toolProvider(name string) agent.ToolProvider {
+func toolProvider(name string, rawInput json.RawMessage) agent.ToolProvider {
+	if name == "call_mcp_tool" {
+		var args struct {
+			ServerName string
+			ToolName   string
+		}
+		if json.Unmarshal(rawInput, &args) == nil && args.ServerName != "" && args.ToolName != "" {
+			return agent.ToolProvider("mcp:" + args.ServerName)
+		}
+	}
 	suffix, ok := strings.CutPrefix(name, "mcp__")
 	if !ok {
 		return agent.ToolProviderAgent

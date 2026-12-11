@@ -61,7 +61,7 @@ func (q *childQuery) parse(data []byte, path, agent string, chain bool) ([]Sessi
 		switch *kind {
 		case "user", "assistant", "progress", "system", "attachment":
 		default:
-			if transcriptMetadata(*kind) || *kind == "api-request-shape" || *kind == "api-request-blob" || *kind == "api-request" || *kind == "cost-state" {
+			if transcriptMetadata(*kind) {
 				continue
 			}
 			return nil, bad("unsupported", "unknown entry type")

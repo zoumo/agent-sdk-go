@@ -733,6 +733,8 @@
         "mode": "unsupported",
         "reason": "本场景要求 Codex 原生普通命令审批取消及轮次中断。"
       }
-    }
+    },
+    "SDK-CASE-063": {},
+    "SDK-CASE-064": {}
   }
 }

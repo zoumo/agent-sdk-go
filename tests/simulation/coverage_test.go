@@ -46,7 +46,7 @@ func TestAdmissionMatrixMatchesSharedPolicy(t *testing.T) {
 	// Legacy callers still see the original catalog and its historical IDs.
 	legacy, err := replay.CaseCatalog()
 	require.NoError(t, err)
-	require.Len(t, legacy, 62)
+	require.Len(t, legacy, 64)
 }
 
 func TestCoverageSeparatesAdmissionAndCapabilityResults(t *testing.T) {

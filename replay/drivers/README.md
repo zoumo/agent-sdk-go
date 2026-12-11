@@ -143,7 +143,8 @@ agent-replay prepare --agent antigravity --case SDK-CASE-001 --fixture-dir /abso
 agent-replay official verify --fixture-dir /absolute/new-acp-fixture
 ```
 
-真实录制使用 `agy` 1.5.20，传入 `-- acp --stdio --disable-telemetry`。
+真实录制使用目标版本的 `agy`，传入 `-- acp --stdio --disable-telemetry`。核对
+`agy --version` 和 ACP `agentInfo.version`，保留旧材料的原始录制版本。
 在 `prepare` 时通过环境变量提供 `GEMINI_API_KEY`，并用 `--model` 选择原生模型。
 CLI 通过隔离的 HOME 访问 ACP 状态。driver 通过 `authenticate` 选择
 `gemini-api-key`，然后创建或恢复会话。内置材料来自真实 agy CLI。录制时，

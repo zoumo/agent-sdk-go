@@ -68,7 +68,7 @@ D 组由矩阵记录，不进入 `Capabilities`：进程模型、steer 回执精
 | 能力路径 | Codex | Claude | Pi | Antigravity |
 | --- | --- | --- | --- | --- |
 | `prompt.image` | ✓ / ✓ | ✓ / ✓ | ✓ / ✓ | ✓ / ✓ |
-| `prompt.audio` | ✓ / ✓ | ✗ | ✗ | ✗ |
+| `prompt.audio` | ✓ / ✓ | ✗ | ✗ | ✓ / ACP `promptCapabilities.audio` 声明为 `true` 时 |
 | `prompt.resource` | ✗ | ✓ / ✓ | ✗ | ✓ / ✓ |
 | `prompt.resourceLink` | ✓ / ✓ | ✓ / ✓ | ✗ | ✓ / ✓（文本引用，拒绝含 icons 的链接） |
 | `permissions.approvalRequest` | ✓ / ✓ | ✓ / ✓ | ✓ / 配置原生 `ToolApproval` 时 | ✓ / ✓ |

@@ -53,10 +53,11 @@ type Options struct {
 	// SystemPromptSnapshot sets the native launch policy before Claude opens
 	// saved session state. Nil omits --system-prompt-snapshot.
 	SystemPromptSnapshot *bool
-	// SDKMCPServers names application-hosted native SDK MCP servers.
+	// SDKMCPServers names application-hosted native SDK MCP servers. The SDK
+	// declares them in initialize.mcpServers; no MCP declaration enters argv.
 	SDKMCPServers []string
 	// MCPServers declares shared mcp.Server values for stdio, HTTP or SSE. The
-	// SDK copies these values when opening the Session.
+	// SDK copies these values and sends them in initialize.mcpServers.
 	MCPServers []mcp.Server
 	// MCPFiles provides relative files for external MCP value sources.
 	MCPFiles fs.FS
@@ -328,6 +329,18 @@ func openInteraction(ctx context.Context, options Options, session *Session) (*i
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	env, err := options.launchEnvironment()
+	if err != nil {
+		return nil, err
+	}
+	version, err := checkCLIVersion(ctx, options, env)
+	if err != nil {
+		return nil, err
+	}
+	initializeMCPServers, err := mcpInitializationConfigs(options)
+	if err != nil {
+		return nil, &Error{Op: "arguments", Err: err}
+	}
 	args, err := interactionArgs(options)
 	if err != nil {
 		return nil, &Error{Op: "arguments", Err: err}
@@ -335,12 +348,8 @@ func openInteraction(ctx context.Context, options Options, session *Session) (*i
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	env, err := options.launchEnvironment()
-	if err != nil {
-		return nil, err
-	}
-	if _, err := checkCLIVersion(ctx, options, env); err != nil {
-		return nil, err
+	if options.ResumeID != "" && version.String() == "2.1.341" {
+		env = append(env, "CLAUDE_CODE_STARTUP_FAILURE_RESULTS=1")
 	}
 	cmd := exec.CommandContext(context.WithoutCancel(ctx), options.CLIPath, args...)
 	cmd.Dir, cmd.Env = options.WorkDir, env
@@ -387,14 +396,14 @@ func openInteraction(ctx context.Context, options Options, session *Session) (*i
 		}
 	}
 	c.start() //nolint:contextcheck // Control responder loop runs for the client lifetime, not Start ctx.
-	if err := c.startup(ctx); err != nil {
+	if err := c.startup(ctx, initializeMCPServers); err != nil {
 		return nil, err
 	}
 	return c, nil
 }
 
-func (c *interaction) startup(ctx context.Context) error {
-	if err := c.initialize(ctx); err != nil {
+func (c *interaction) startup(ctx context.Context, mcpServers nativeMCPConfigs) error {
+	if err := c.initialize(ctx, mcpServers); err != nil {
 		return err
 	}
 	if c.opts.ClaimSession {
@@ -426,16 +435,20 @@ func (c *interaction) start() {
 	go c.ownLifecycle(terminateProcess)
 }
 
-func (c *interaction) initialize(ctx context.Context) error {
+func (c *interaction) initialize(ctx context.Context, mcpServers nativeMCPConfigs) error {
 	initCtx, cancel := context.WithTimeout(ctx, c.opts.InitializeTimeout)
 	defer cancel()
 	forward := true
 	initialize := struct {
-		Subtype       string          `json:"subtype"`
-		Hooks         json.RawMessage `json:"hooks,omitempty"`
-		SDKMCPServers []string        `json:"sdkMcpServers,omitempty"`
+		Subtype       string           `json:"subtype"`
+		Hooks         json.RawMessage  `json:"hooks,omitempty"`
+		SDKMCPServers []string         `json:"sdkMcpServers,omitempty"`
+		MCPServers    nativeMCPConfigs `json:"mcpServers,omitempty"`
 		types.InitializeOptions
-	}{Subtype: "initialize", InitializeOptions: types.InitializeOptions{ForwardSubagentText: &forward}}
+	}{
+		Subtype: "initialize", MCPServers: mcpServers,
+		InitializeOptions: types.InitializeOptions{ForwardSubagentText: &forward},
+	}
 	if c.opts.Initialize != nil {
 		initialize.InitializeOptions = *c.opts.Initialize
 	}
@@ -447,6 +460,21 @@ func (c *interaction) initialize(ctx context.Context) error {
 		initialize.SDKMCPServers = c.opts.SDKMCPServers
 	}
 	raw, err := c.control(initCtx, "initialize", initialize)
+	var response map[string]json.RawMessage
+	if err == nil && json.Unmarshal(raw, &response) != nil {
+		response = nil
+	}
+	if len(c.opts.MCPServers) > 0 {
+		if rejected, ok := errors.AsType[*ControlError](err); ok {
+			err = &ControlError{RequestID: rejected.RequestID, Subtype: rejected.Subtype, Message: "Claude rejected initialization with external MCP configuration"}
+		}
+		if err == nil {
+			var applied bool
+			if json.Unmarshal(response["mcp_servers_applied"], &applied) != nil || !applied {
+				err = fmt.Errorf("%w: Claude did not confirm external MCP configuration (mcp_servers_applied)", ErrProtocol)
+			}
+		}
+	}
 	if err != nil {
 		c.mu.Lock()
 		if !c.closing {
@@ -456,10 +484,8 @@ func (c *interaction) initialize(ctx context.Context) error {
 		c.cleanupFailedStartup()
 		return c.startupError("initialize", err)
 	}
-	var response map[string]json.RawMessage
 	var mode PermissionMode
-	if json.Unmarshal(raw, &response) == nil &&
-		json.Unmarshal(response["current_permission_mode"], &mode) == nil && mode.Valid() {
+	if json.Unmarshal(response["current_permission_mode"], &mode) == nil && mode.Valid() {
 		c.initialPermissionMode = mode
 	}
 	select {
@@ -598,7 +624,7 @@ func (c *interaction) fail(err error) {
 
 func (c *interaction) failLocked(err error) {
 	if err != nil {
-		if c.terminal == nil || errors.Is(c.terminal, ErrUnexpectedEOF) {
+		if c.terminal == nil || errors.Is(c.terminal, ErrUnexpectedEOF) || errors.Is(err, ErrResumeRejected) {
 			c.terminal = err
 		} else if (errors.Is(err, ErrProtocol) && !errors.Is(c.terminal, ErrProtocol)) ||
 			(errors.Is(err, ErrResourceLimit) && !errors.Is(c.terminal, ErrResourceLimit)) ||
@@ -620,7 +646,11 @@ func (c *interaction) failLocked(err error) {
 		delete(c.permissions, id)
 	}
 	if c.session != nil {
-		c.session.finish(err)
+		if c.closing && err == nil {
+			c.session.stopAdmission()
+		} else {
+			c.session.finish(err)
+		}
 	}
 	c.stopOnce.Do(func() { close(c.done); close(c.stop) })
 }
@@ -831,6 +861,16 @@ func (c *interaction) controlWithAdmission(ctx context.Context, subtype string, 
 }
 
 func (c *interaction) route(event Event) error {
+	if event.Type == "keep_alive" {
+		return nil
+	}
+	if event.Type == "system" && event.Subtype == "session_writes_lost" {
+		return c.session.acceptWritesLost(event)
+	}
+	if c.opts.ResumeID != "" && isResumeStartupRejection(event) {
+		c.fail(&Error{Op: "resume", Err: ErrResumeRejected})
+		return nil
+	}
 	if event.Type == "control_response" {
 		reply := event.Response.Response
 		if reply.RequestID == "" || (reply.Subtype != "success" && reply.Subtype != "error") {
@@ -876,6 +916,28 @@ func (c *interaction) route(event Event) error {
 		c.claimMu.Unlock()
 	}
 	return c.routeNative(event)
+}
+
+func isResumeStartupRejection(event Event) bool {
+	if event.Result == nil || event.Subtype != "error_during_execution" || !event.Result.IsError ||
+		(event.AgentID != nil && *event.AgentID != "") ||
+		(event.ParentToolUseID != nil && *event.ParentToolUseID != "") ||
+		(event.IsReplay != nil && *event.IsReplay) {
+		return false
+	}
+	var startup struct {
+		Reason string `json:"startup_failure_reason"`
+	}
+	if json.Unmarshal(event.Raw, &startup) != nil {
+		return false
+	}
+	switch startup.Reason {
+	case "resume_target_not_found", "session_held_by_background", "worktree_resume_refused",
+		"org_config_refused", "org_pin_mismatch", "org_signin_ended", "gateway_access_denied":
+		return true
+	default:
+		return false
+	}
 }
 
 // routeNative processes native control authority and admits Session records.
@@ -1256,22 +1318,7 @@ func interactionArgs(options Options) ([]string, error) {
 		args = append(args, "--model="+options.Model)
 	}
 	if len(options.SDKMCPServers) > 0 || len(options.MCPServers) > 0 {
-		servers := map[string]any{}
-		for _, name := range options.SDKMCPServers {
-			servers[name] = map[string]string{"type": "sdk", "name": name}
-		}
-		for _, server := range options.MCPServers {
-			config, err := nativeMCPServerConfig(server)
-			if err != nil {
-				return nil, err
-			}
-			servers[server.Name] = config
-		}
-		config, err := json.Marshal(map[string]any{"mcpServers": servers})
-		if err != nil {
-			return nil, err
-		}
-		args = append(args, "--mcp-config="+string(config))
+		args = append(args, "--await-initialize")
 	}
 	if options.StrictMCPConfig {
 		args = append(args, "--strict-mcp-config")

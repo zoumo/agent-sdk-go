@@ -95,7 +95,7 @@ func (e *sessionExtension) check(ctx context.Context, native *pi.Session) error 
 		}
 	}
 	if !ready || !inject {
-		return unsupported("pi_session_extension_unavailable", "Pi SDK session extension did not initialize (requires Pi >= 1.6.0)")
+		return unsupported("pi_session_extension_unavailable", "Pi SDK session extension did not initialize (requires Pi >= 1.9.0)")
 	}
 	return nil
 }

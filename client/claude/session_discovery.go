@@ -129,7 +129,7 @@ func (s *Session) ListSubagents(ctx context.Context, q SubagentQuery) (SubagentP
 	}
 	p.Coverage.Limits = q
 	s.mu.Lock()
-	id, closed := s.admission.sessionID(), s.closed
+	id, closed := s.admission.sessionID(), s.closed || s.admissionStopped
 	s.mu.Unlock()
 	p.Coverage.SessionID = id
 	if closed {

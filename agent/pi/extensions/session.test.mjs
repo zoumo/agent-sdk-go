@@ -31,17 +31,21 @@ for (const [version, expected] of [
 	["0.99.99", false],
 	["1.5.99", false],
 	["1.6.0-rc.1", false],
-	["1.6.0", true],
-	["1.6.0+07.build", true],
-	["1.6.10", true],
-	["1.8.0", true],
+	["1.6.0", false],
+	["1.6.0+07.build", false],
+	["1.6.10", false],
+	["1.8.0", false],
+	["1.9.0-rc.1", false],
+	["1.9.0", true],
+	["1.9.0+07.build", true],
+	["1.9.1", true],
 	["1.10.0", true],
 	["2.0.0-rc.1", true],
 	["10.0.0", true],
-	["1.8", false],
-	["1.08.0", false],
-	["1.8.0-rc.01", false],
-	["1.8.0+", false],
+	["1.9", false],
+	["1.09.0", false],
+	["1.10.0-rc.01", false],
+	["1.9.0+", false],
 	["latest", false],
 ]) {
 	test(`Pi version ${version} ${expected ? "registers ready" : "is rejected"}`, async () => {
@@ -59,15 +63,8 @@ for (const [version, expected] of [
 				registered.push(name);
 			},
 		};
-		if (expected) {
-			initialize(pi);
-			assert.deepEqual(registered, ["agent-sdk-session-ready"]);
-		} else {
-			assert.throws(() => initialize(pi), {
-				message: `The SDK session extension requires Pi >= 1.6.0, got ${JSON.stringify(version)}`,
-			});
-			assert.deepEqual(registered, []);
-		}
+		initialize(pi);
+		assert.deepEqual(registered, expected ? ["agent-sdk-session-ready"] : []);
 	});
 }
 
@@ -87,7 +84,7 @@ test("MCP registrations preserve the modern protocol and resolved credentials", 
 	];
 	writeFileSync(join(directory, "session.json"), JSON.stringify({ mcpServers }));
 	const url = new URL(extension);
-	url.searchParams.set("version", "1.8.0");
+	url.searchParams.set("version", "1.9.0");
 	url.searchParams.set("mcp", "modern");
 	const { default: initialize } = await import(url);
 	const registered = [];

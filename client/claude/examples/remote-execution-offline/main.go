@@ -80,7 +80,8 @@ func run(output io.Writer) error {
 		return err
 	}
 	var captured struct {
-		Argv []string `json:"argv"`
+		Argv       []string        `json:"argv"`
+		MCPServers json.RawMessage `json:"mcpServers"`
 	}
 	if err := json.Unmarshal(data, &captured); err != nil {
 		return err
@@ -92,6 +93,9 @@ func run(output io.Writer) error {
 	if _, err := fmt.Fprintf(output, "argv=%s\n", argv); err != nil {
 		return err
 	}
+	if _, err := fmt.Fprintf(output, "mcpServers=%s\n", captured.MCPServers); err != nil {
+		return err
+	}
 	if _, err := fmt.Fprintln(output, "boundary=EndConversation may remain when MCP tools are present; --tools does not deny MCP tools"); err != nil {
 		return err
 	}
@@ -99,7 +103,8 @@ func run(output io.Writer) error {
 	return err
 }
 
-// peer records the exact argv used by the SDK and completes only initialize.
+// peer records the exact argv and initialization MCP declaration used by the
+// SDK, then completes only initialize.
 func peer() error {
 	if len(os.Args) == 2 && os.Args[1] == "--version" {
 		_, err := fmt.Fprintln(os.Stdout, claude.MinimumCLIVersion+" (Claude Code)")
@@ -114,7 +119,8 @@ func peer() error {
 		Type      string `json:"type"`
 		RequestID string `json:"request_id"`
 		Request   struct {
-			Subtype string `json:"subtype"`
+			Subtype    string          `json:"subtype"`
+			MCPServers json.RawMessage `json:"mcpServers"`
 		} `json:"request"`
 	}
 	if err := json.Unmarshal(line, &initialize); err != nil {
@@ -123,7 +129,7 @@ func peer() error {
 	if initialize.Type != "control_request" || initialize.Request.Subtype != "initialize" || initialize.RequestID == "" {
 		return errors.New("expected initialize control request")
 	}
-	data, err := json.Marshal(map[string]any{"argv": os.Args[1:]})
+	data, err := json.Marshal(map[string]any{"argv": os.Args[1:], "mcpServers": initialize.Request.MCPServers})
 	if err != nil {
 		return err
 	}
@@ -135,7 +141,7 @@ func peer() error {
 		"response": map[string]any{
 			"subtype":    "success",
 			"request_id": initialize.RequestID,
-			"response":   map[string]any{},
+			"response":   map[string]any{"mcp_servers_applied": true},
 		},
 	}); err != nil {
 		return err

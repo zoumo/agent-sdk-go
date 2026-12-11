@@ -784,6 +784,82 @@
       "recording": {
         "preparation": "在模型可访问的受控 HTTP(S) 地址提供图片。每次使用独立 URL 和图片内标记。关联访问记录并保存响应字节哈希，录制后收尾服务。"
       }
+    },
+    {
+      "id": "SDK-CASE-063",
+      "storyId": "SDK-US-001",
+      "tier": "capability",
+      "category": "prompt",
+      "goal": "提交内联 PDF 并读取其中的标记",
+      "required": false,
+      "implementation": "implemented",
+      "name": "simulation-063",
+      "execution": {
+        "mode": "planned",
+        "reason": "此 provider 尚无内联 PDF 录制路径。"
+      },
+      "setup": {"files": {}},
+      "inputs": {
+        "input-1": "Read the capitalized words and digits from the PDF. Reply with that text only. Do not use tools."
+      },
+      "steps": [
+        {"op": "session.open"},
+        {"op": "input.submit", "input": "input-1"},
+        {"op": "event.wait", "event": "execution.result", "onMissing": "untriggered"},
+        {"op": "session.close"}
+      ],
+      "expect": {
+        "requests": [],
+        "missingEvidence": "untriggered",
+        "scope": "以内联媒体块提交 PDF，不使用工具，核对字节与回复。",
+        "outOfScope": ["本地文件与资源链接读取"]
+      },
+      "limits": {
+        "inputs": 1,
+        "activitySeconds": 120,
+        "transportSeconds": 30,
+        "protocolBytes": 16777216,
+        "stderrBytes": 1048576
+      },
+      "driverProfile": "structured-input"
+    },
+    {
+      "id": "SDK-CASE-064",
+      "storyId": "SDK-US-001",
+      "tier": "capability",
+      "category": "prompt",
+      "goal": "提交内联视频并取得画面出现顺序",
+      "required": false,
+      "implementation": "implemented",
+      "name": "simulation-064",
+      "execution": {
+        "mode": "planned",
+        "reason": "此 provider 尚无内联视频录制路径。"
+      },
+      "setup": {"files": {}},
+      "inputs": {
+        "input-1": "Name the first and second full-screen colors in this video in their original order. Use the format <color> then <color>. Do not use tools."
+      },
+      "steps": [
+        {"op": "session.open"},
+        {"op": "input.submit", "input": "input-1"},
+        {"op": "event.wait", "event": "execution.result", "onMissing": "untriggered"},
+        {"op": "session.close"}
+      ],
+      "expect": {
+        "requests": [],
+        "missingEvidence": "untriggered",
+        "scope": "以内联媒体块提交视频，不使用工具，核对字节与颜色顺序。",
+        "outOfScope": ["本地文件与资源链接读取"]
+      },
+      "limits": {
+        "inputs": 1,
+        "activitySeconds": 120,
+        "transportSeconds": 30,
+        "protocolBytes": 16777216,
+        "stderrBytes": 1048576
+      },
+      "driverProfile": "structured-input"
     }
   ]
 }

@@ -154,18 +154,34 @@ CODEX_E2E_WEBSOCKET=1 CODEX_E2E_CLI=/absolute/path/to/codex \
 | `codex interactions` | `CODEX_E2E_INTERACTIONS=1`, `CODEX_E2E_CLI` | User interactions and interrupt during model work. |
 | `codex websocket` | `CODEX_E2E_WEBSOCKET=1`, `CODEX_E2E_CLI`, Unix process groups | Authentication, reconnect, lifecycle, and model turns with process/network cleanup checks. |
 | `claude initialization` | `CLAUDE_E2E=1`, `CLAUDE_E2E_CLI` | Startup and shutdown without a model turn. |
-| `claude assigned-session`, `claude unified-open`, `claude subagent-relationship` | `CLAUDE_E2E=1`, `SDK_REAL_AGENT_E2E=1`, `CLAUDE_E2E_CLI`, `CLAUDE_E2E_MODEL` | Assigned native session identity, unified Open before input, or child identity/membership on Claude 2.1.293 (sends model input). |
+| `claude assigned-session`, `claude unified-open`, `claude subagent-relationship` | `CLAUDE_E2E=1`, `SDK_REAL_AGENT_E2E=1`, `CLAUDE_E2E_CLI`, `CLAUDE_E2E_MODEL` | Assigned native session identity, unified Open before input, or child identity/membership on Claude 2.1.341 (sends model input). |
 | `claude resume` | `CLAUDE_E2E=1`, `SDK_REAL_AGENT_E2E=1`, `CLAUDE_RESUME_E2E_CLI`, `CLAUDE_RESUME_E2E_CONFIG_DIR`, `CLAUDE_RESUME_E2E_CWD`, `CLAUDE_RESUME_E2E_SESSION_ID` | Promptless resume of a caller-owned saved session using an isolated CLI (hooks/tools disabled; no credentials or model input). |
-| `claude mcp` | `CLAUDE_E2E=1`, `SDK_REAL_AGENT_E2E=1`, `CLAUDE_E2E_CLI`, `CLAUDE_MCP_E2E_VERSION` | Installed Claude Code MCP calls against a controlled loopback model and fixture: pure-modern and dual-protocol fixtures × stdio/Streamable HTTP × Open/Resume (8 cells); checks the fixture's first method, protocol versions, and tool result. |
+| `claude mcp` | `CLAUDE_E2E=1`, `SDK_REAL_AGENT_E2E=1`, `CLAUDE_E2E_CLI`, `CLAUDE_MCP_E2E_VERSION` | Installed Claude Code MCP calls against a controlled loopback model and fixture: external pure-modern and dual-protocol fixtures × stdio/Streamable HTTP × Open/Resume, plus SDK-hosted `initialize`/`tools/list`/`tools/call` over `mcp_message` on Open and Resume; checks the fixture's first method, protocol versions, argv exclusion, and tool result. |
 | `antigravity mcp` | `ANTIGRAVITY_E2E=1`, `SDK_REAL_AGENT_E2E=1`, `ANTIGRAVITY_E2E_CLI`, `ANTIGRAVITY_MCP_E2E_VERSION` | Installed Antigravity ACP MCP calls against a controlled loopback Gemini model and fixture: pure-modern and dual-protocol fixtures × stdio/Streamable HTTP × Open/Resume (8 cells); checks the fixture's first method, protocol versions, and tool result. |
-| `pi queue-modes`, `pi silent-inject` | `PI_E2E_CLI`, `PI_E2E_VERSION` | Installed Pi and a controlled loopback model. `queue-modes` also checks concurrent `prompt` on 1.8.0. |
+| `pi queue-modes`, `pi silent-inject` | `PI_E2E_CLI`, `PI_E2E_VERSION` | Installed Pi and a controlled loopback model. `queue-modes` also checks concurrent `prompt` on 1.8.0 and 1.9.0. |
 | `pi interactions`, `pi mcp`, `pi environment` | `AGENT_SDK_TEST_PI_CLI`, `PI_E2E_VERSION` | Installed Pi and controlled local endpoints. `environment` checks exact Resume and `ResumeWithReplay`. |
 | `pi process-exit` | `AGENT_SDK_TEST_PI_CLI`, `PI_E2E_VERSION`, macOS or Linux | Kills one verified test child and checks Session exit and release. A second Pi Session completes a loopback turn, and a new process resumes the original Session ID. |
 
 For each Pi run, set `PI_E2E_VERSION` to the exact expected CLI version. If
-omitted, it defaults to 1.6.0. This checks the test target, not the SDK's
+omitted, it defaults to 1.9.0. This checks the test target, not the SDK's
 runtime minimum. To check the extension's version boundary without starting Pi,
 run `mise run sdk:test:pi-extension-version` with Node.js 22.15 or newer.
+
+On macOS or Linux, check the live extension minimum and saved Session upgrades
+with three installed Pi CLIs and a loopback model:
+
+```sh
+AGENT_SDK_TEST_PI_CLI=/absolute/path/to/pi-1.9.0 \
+PI_E2E_LEGACY_1_6_CLI=/absolute/path/to/pi-1.6.0 \
+PI_E2E_LEGACY_1_8_CLI=/absolute/path/to/pi-1.8.0 \
+  mise exec -- go test -v -count=1 ./agent/pi/tests/e2e \
+  -run '^TestOfficialPiSession(ExtensionMinimum|Upgrade)$'
+```
+
+The minimum check rejects 1.8.0 when the Session needs the extension and
+checks cleanup. The upgrade check saves a Session without the extension using
+each older CLI, then resumes, replays, and continues the same Session with
+1.9.0. Neither check calls a real model provider.
 
 The `claude mcp` and `antigravity mcp` scenarios require the exact CLI version in
 `CLAUDE_MCP_E2E_VERSION` or `ANTIGRAVITY_MCP_E2E_VERSION`. They run the installed

@@ -95,6 +95,8 @@ func (s *session) convertEvent(received claude.Received) ([]agent.Event, error) 
 		events, err = s.commandsChangedEvent(received)
 	case event.Type == "system" && event.Subtype == "elicitation_complete":
 		events, err = s.completeElicitation(received)
+	case event.Type == "system" && event.Subtype == "session_writes_lost":
+		return s.unsupportedNativeEvent(received, event.Type, event.Subtype, map[string]any{})
 	case event.Result != nil:
 		events, err = s.resultEvent(received)
 	case event.Cancel != nil:

@@ -7,8 +7,10 @@ import (
 	"strings"
 )
 
-// FilterMCPConfig removes one SDK-generated synthetic MCP declaration before
-// the native mock process sees its startup arguments.
+// FilterMCPConfig removes at most one historical SDK-generated synthetic MCP
+// declaration before the native mock process sees its startup arguments. The
+// current SDK sends MCP declarations during initialization, so a zero count is
+// the normal product behavior; historical recordings may still carry one.
 func FilterMCPConfig(args []string) ([]string, error) {
 	filtered := make([]string, 0, len(args))
 	seen := 0
@@ -33,8 +35,8 @@ func FilterMCPConfig(args []string) ([]string, error) {
 			filtered = append(filtered, arg)
 		}
 	}
-	if seen != 1 {
-		return nil, errors.New("synthetic MCP config argument count is not one")
+	if seen > 1 {
+		return nil, errors.New("synthetic MCP config argument count exceeds one")
 	}
 	return filtered, nil
 }

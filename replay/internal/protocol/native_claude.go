@@ -5,6 +5,8 @@ var claudeNativeArguments = nativeArgumentSpec{
 		"--verbose":                  true,
 		"--include-partial-messages": true,
 		"--await-claim":              true,
+		"--await-initialize":         true,
+		"--strict-mcp-config":        true,
 	},
 	values: map[string]string{
 		"--output-format":          "stream-json",

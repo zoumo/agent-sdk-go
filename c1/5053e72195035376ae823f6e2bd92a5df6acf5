@@ -1,0 +1,22 @@
+harness/log.md
+  h_23989114018fcb 3-8
+harness/modules/agent/session-options.md
+  h_23989114018fcb 92
+harness/modules/claude/design.md
+  h_23989114018fcb 32,38,59
+harness/modules/claude/native-protocol.md
+  h_23989114018fcb 22,38-39
+harness/modules/client/session.md
+  h_23989114018fcb 291-301,415
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c15053e72195035376ae823f6e2bd92a5df6acf5",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

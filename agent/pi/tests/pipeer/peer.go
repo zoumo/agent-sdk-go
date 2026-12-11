@@ -173,6 +173,17 @@ func Serve() {
 			}
 			switch req.Message {
 			case "hello":
+			case "retain frames":
+				active = false
+				events = append(events[:2],
+					`{"type":"message_update","assistantMessageEvent":{"type":"text_delta","delta":"first "}}`,
+					`{"type":"message_update","assistantMessageEvent":{"type":"text_delta","delta":"second"}}`,
+					`{"type":"message_update","assistantMessageEvent":{"type":"text_delta","delta":42}}`,
+				)
+				for _, fill := range []string{"a", "b", "c"} {
+					events = append(events, `{"type":"tool_execution_end","toolCallId":"`+fill+`","toolName":"read","result":{ "future":1e2, "text":"`+strings.Repeat(fill, 8192)+`" }}`)
+				}
+				events = append(events, `{"type":"agent_settled","aborted":false}`)
 			case "think and answer":
 				active = false
 				events = append(events[:2],

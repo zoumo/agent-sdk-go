@@ -11,6 +11,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent/internal/interactionledger"
 	"github.com/zoumo/agent-sdk-go/agent/internal/telemetry"
 	"github.com/zoumo/agent-sdk-go/client/pi"
+	"github.com/zoumo/agent-sdk-go/internal/pirpc"
 	"github.com/zoumo/agent-sdk-go/internal/uuidv4"
 	"github.com/zoumo/agent-sdk-go/processenv"
 )
@@ -125,8 +126,10 @@ func (s *session) Close(ctx context.Context) error {
 }
 
 func (s *session) observe() {
+	var reader pirpc.Reader
+	ctx := reader.Context(context.Background())
 	for {
-		event, err := s.native.Receive(context.Background())
+		event, err := s.native.Receive(ctx)
 		if err != nil {
 			if errors.Is(err, io.EOF) {
 				err = nil
@@ -134,7 +137,8 @@ func (s *session) observe() {
 			s.finishObservation(operationError("receive", err), nil)
 			return
 		}
-		events, err := s.project(event)
+		events, err := s.project(event, reader.Fields)
+		reader.Fields = nil // Do not retain the last body while waiting for the next frame.
 		if err == nil {
 			err = s.stream.Publish(events)
 		}

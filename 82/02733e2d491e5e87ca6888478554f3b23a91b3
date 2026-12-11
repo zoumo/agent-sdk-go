@@ -1,0 +1,52 @@
+agent/claude/core.go
+  h_23989114018fcb 332-334,345-347,360-361,372
+agent/claude/events.go
+  h_23989114018fcb 98-99
+agent/claude/result_usage.go
+  h_23989114018fcb 184-187
+agent/claude/resume.go
+  h_23989114018fcb 237-249,311-313,331-333
+agent/claude/resume_peer_test.go
+  h_23989114018fcb 59,410-414
+agent/claude/resume_status_test.go
+  h_23989114018fcb 7-9,82-171
+agent/claude/session_internal_test.go
+  h_23989114018fcb 532-535
+client/claude/client.go
+  h_23989114018fcb 358-360,634,656-660,871-880,928-949
+client/claude/client_test.go
+  h_23989114018fcb 80-84
+client/claude/context_summary.go
+  h_23989114018fcb 22
+client/claude/errors.go
+  h_23989114018fcb 30
+client/claude/history_scan.go
+  h_23989114018fcb 38-39
+client/claude/mcp_config_test.go
+  h_23989114018fcb 194-196,216-218
+client/claude/receive_test.go
+  h_23989114018fcb 43-68
+client/claude/session.go
+  h_23989114018fcb 73-75,135,245-246,297-302,333-335,340-372
+client/claude/session_discovery.go
+  h_23989114018fcb 132
+client/claude/session_identity.go
+  h_23989114018fcb 36-38,48
+client/claude/session_requests.go
+  h_23989114018fcb 94-96
+client/claude/subagent_history_parse.go
+  h_23989114018fcb 64
+client/claude/tests/independent_history_test.go
+  h_23989114018fcb 819,850
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8202733e2d491e5e87ca6888478554f3b23a91b3",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

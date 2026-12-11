@@ -464,6 +464,13 @@ interface TitleSetter {
   setTitle(title: NonEmptyString): void | OperationError;
 }
 
+interface PendingInteractionReader {
+  /** 返回当前附着仍可回答的原 session.interaction_requested 事件独立副本，按登记顺序排列。
+   * 无待答项返回空列表，附着关闭后返回 closed。在途回答仅在原生写授权前仍可能回退重试时可见；
+   * 写授权开始、已结算、原生取消、不可重试及已接受等待完成的 URL 请求均不再返回。 */
+  pendingInteractions(): Event[] | OperationError;
+}
+
 model ActionReceipt {
   acceptance: Acceptance;
 }

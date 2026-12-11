@@ -1,5 +1,9 @@
 # SDK harness 更新记录
 
+## 2026-12-11
+
+* [统一 Session](modules/agent/design.md#查询待答交互)、[Core 合同](modules/agent/core.tsp)和[Provider 能力矩阵](modules/agent/provider-matrix.md#b-组可选接口)新增可选只读接口 `PendingInteractionReader`，支持在当前附着查询待答交互的原请求事件副本，首批覆盖 Codex 与 Claude。
+
 ## 2026-12-10
 
 * [本地子进程生命周期](modules/agent/design.md#本地子进程生命周期)明确历史回放中断和实时事件交付失败各自的释放结果。

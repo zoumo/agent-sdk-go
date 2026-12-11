@@ -14,6 +14,7 @@ mise exec -- python3 "$driver" "$out/candidate" --build HEAD
 mise exec -- python3 "$driver" "$out/base" --round codex joint 40 calibration
 mise exec -- python3 "$driver" "$out/base" --round codex drain 40 drain
 mise exec -- python3 "$driver" "$out/base" --round codex sdk 4 baseline
+mise exec -- python3 agent/tests/perf/assess "$out/base"
 SESSION_RECOMPUTE="$out/base/baseline" mise exec -- go test -count=1 -run '^TestRecompute$' ./agent/tests/perf
 ```
 
@@ -77,8 +78,12 @@ use identical checks. No recorded model traffic is involved.
 ## Evidence
 
 `request.json` records admission and `process.jsonl` records CPU seconds,
-RSS, process topology and competing tests. Check `summary.json` even if
-the process exited successfully. A competing test, abnormal memory pressure
+RSS, process topology and competing tests. The round-level `summary.json` applies the
+98% gate. Run `assess` on the whole build directory for the final verdict.
+It requires 100% of the joint calibration inputs and validated results by
+cutoff. It marks SDK rounds above the highest such calibration at matching
+rates and durations invalid. Keep all failed attempts, including the raw
+round-level verdicts. A competing test, abnormal memory pressure
 or steady background median above five cores invalidates the measurement.
 Retain invalid evidence and allow at most two further attempts.
 `report.json` includes per-Session counts, one-second backlog samples and

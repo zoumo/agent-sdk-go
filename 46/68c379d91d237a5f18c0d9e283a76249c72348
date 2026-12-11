@@ -1,0 +1,21 @@
+agent/tests/perf/README.md
+  s_9aec3e72ed01a5::t_a466f1488e23c0 17,81-86
+agent/tests/perf/assess
+  s_9aec3e72ed01a5::t_a466f1488e23c0 1-60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4668c379d91d237a5f18c0d9e283a76249c72348",
+  "prompts": {},
+  "sessions": {
+    "s_9aec3e72ed01a5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26744-3af5-7ee1-86c0-6f81b215fb67",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

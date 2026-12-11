@@ -191,8 +191,9 @@ func TestExternalMCPInitializeTransport(t *testing.T) {
 			data, err := os.ReadFile(capture)
 			require.NoError(t, err)
 			var captured struct {
-				Argv []string
-				Init struct {
+				Argv                  []string
+				StartupFailureResults string
+				Init                  struct {
 					Type    string
 					Request struct {
 						Subtype       string
@@ -212,6 +213,9 @@ func TestExternalMCPInitializeTransport(t *testing.T) {
 			require.Contains(t, captured.Argv, `--mcp-config={"mcpServers":{"host":{"name":"host","type":"sdk"}}}`)
 			if operation == "resume" {
 				require.Contains(t, captured.Argv, "--resume=previous-session")
+				require.Equal(t, "1", captured.StartupFailureResults)
+			} else {
+				require.Empty(t, captured.StartupFailureResults)
 			}
 			require.Equal(t, "control_request", captured.Init.Type)
 			require.Equal(t, "initialize", captured.Init.Request.Subtype)

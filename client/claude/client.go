@@ -355,6 +355,9 @@ func openInteraction(ctx context.Context, options Options, session *Session) (*i
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	if options.ResumeID != "" && version.String() == "2.1.341" {
+		env = append(env, "CLAUDE_CODE_STARTUP_FAILURE_RESULTS=1")
+	}
 	cmd := exec.CommandContext(context.WithoutCancel(ctx), options.CLIPath, args...)
 	cmd.Dir, cmd.Env = options.WorkDir, env
 	prepareProcess(cmd)
@@ -628,7 +631,7 @@ func (c *interaction) fail(err error) {
 
 func (c *interaction) failLocked(err error) {
 	if err != nil {
-		if c.terminal == nil || errors.Is(c.terminal, ErrUnexpectedEOF) {
+		if c.terminal == nil || errors.Is(c.terminal, ErrUnexpectedEOF) || errors.Is(err, ErrResumeRejected) {
 			c.terminal = err
 		} else if (errors.Is(err, ErrProtocol) && !errors.Is(c.terminal, ErrProtocol)) ||
 			(errors.Is(err, ErrResourceLimit) && !errors.Is(c.terminal, ErrResourceLimit)) ||
@@ -650,7 +653,11 @@ func (c *interaction) failLocked(err error) {
 		delete(c.permissions, id)
 	}
 	if c.session != nil {
-		c.session.finish(err)
+		if c.closing && err == nil {
+			c.session.stopAdmission()
+		} else {
+			c.session.finish(err)
+		}
 	}
 	c.stopOnce.Do(func() { close(c.done); close(c.stop) })
 }
@@ -861,6 +868,16 @@ func (c *interaction) controlWithAdmission(ctx context.Context, subtype string, 
 }
 
 func (c *interaction) route(event Event) error {
+	if event.Type == "keep_alive" {
+		return nil
+	}
+	if event.Type == "system" && event.Subtype == "session_writes_lost" {
+		return c.session.acceptWritesLost(event)
+	}
+	if c.opts.ResumeID != "" && isResumeStartupRejection(event) {
+		c.fail(&Error{Op: "resume", Err: ErrResumeRejected})
+		return nil
+	}
 	if event.Type == "control_response" {
 		reply := event.Response.Response
 		if reply.RequestID == "" || (reply.Subtype != "success" && reply.Subtype != "error") {
@@ -906,6 +923,28 @@ func (c *interaction) route(event Event) error {
 		c.claimMu.Unlock()
 	}
 	return c.routeNative(event)
+}
+
+func isResumeStartupRejection(event Event) bool {
+	if event.Result == nil || event.Subtype != "error_during_execution" || !event.Result.IsError ||
+		(event.AgentID != nil && *event.AgentID != "") ||
+		(event.ParentToolUseID != nil && *event.ParentToolUseID != "") ||
+		(event.IsReplay != nil && *event.IsReplay) {
+		return false
+	}
+	var startup struct {
+		Reason string `json:"startup_failure_reason"`
+	}
+	if json.Unmarshal(event.Raw, &startup) != nil {
+		return false
+	}
+	switch startup.Reason {
+	case "resume_target_not_found", "session_held_by_background", "worktree_resume_refused",
+		"org_config_refused", "org_pin_mismatch", "org_signin_ended", "gateway_access_denied":
+		return true
+	default:
+		return false
+	}
 }
 
 // routeNative processes native control authority and admits Session records.

@@ -27,6 +27,7 @@ var (
 	ErrPermissionWriteFailed    = errors.New("claude: permission response attempt failed")
 	ErrPermissionCancelled      = errors.New("claude: permission request canceled")
 	ErrPermissionStale          = errors.New("claude: permission handle belongs to another connection epoch")
+	ErrResumeRejected           = errors.New("claude: native startup refused the requested resume")
 )
 
 // DispatchState distinguishes a local rejection from a possibly written answer.

@@ -77,7 +77,11 @@ func runFixture(mode string) {
 				mcpEnv = append(mcpEnv, entry)
 			}
 		}
-		data, err := json.Marshal(map[string]any{"argv": os.Args[1:], "init": init, "cwd": cwd, "home": os.Getenv("HOME"), "pid": os.Getpid(), "mcpEnv": mcpEnv})
+		data, err := json.Marshal(map[string]any{
+			"argv": os.Args[1:], "init": init, "cwd": cwd, "home": os.Getenv("HOME"),
+			"pid": os.Getpid(), "mcpEnv": mcpEnv,
+			"startupFailureResults": os.Getenv("CLAUDE_CODE_STARTUP_FAILURE_RESULTS"),
+		})
 		if err != nil {
 			os.Exit(8)
 		}

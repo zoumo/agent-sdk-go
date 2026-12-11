@@ -529,8 +529,10 @@ func TestResultUsageFiltersCountAndCostIndependently(t *testing.T) {
 			}
 		})
 	}
-	unverified := &session{id: "native-session", resume: &resumeTarget{}}
-	assert.Empty(t, convertUsageResult(t, unverified, `{"type":"result","subtype":"success","total_cost_usd":1}`))
+	for _, version := range []string{"", "2.1.340", "2.1.342", "2.1.341+other"} {
+		unverified := &session{id: "native-session", resume: &resumeTarget{}, usageVersion: version}
+		assert.Empty(t, convertUsageResult(t, unverified, `{"type":"result","subtype":"success","total_cost_usd":1}`))
+	}
 }
 
 func convertUsageResult(t *testing.T, session *session, raw string) []agent.Event {

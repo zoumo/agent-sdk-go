@@ -1,0 +1,48 @@
+replay/README.md
+  h_23989114018fcb 24-25
+replay/docs/using-mock.md
+  h_23989114018fcb 92-99
+replay/internal/application/application.go
+  h_23989114018fcb 40-48,222
+replay/internal/integration/lifecycle/mock_report_test.go
+  h_23989114018fcb 63
+replay/internal/integration/native/run_test.go
+  h_23989114018fcb 59
+replay/internal/integration/protocol/replay_process_test.go
+  h_23989114018fcb 95
+replay/internal/integration/protocol/replay_transport_test.go
+  h_23989114018fcb 86,102-104,128-129,133,149
+replay/internal/integration/protocol/testmain_test.go
+  h_23989114018fcb 49
+replay/internal/mock/files.go
+  h_23989114018fcb 1-43
+replay/internal/mock/files_darwin.go
+  h_23989114018fcb 5
+replay/internal/mock/files_linux.go
+  h_23989114018fcb 5
+replay/internal/mock/files_other.go
+  h_23989114018fcb 7
+replay/internal/mock/fixture.go
+  h_23989114018fcb 8,24,30
+replay/internal/mock/mock.go
+  h_23989114018fcb 41-53,63,66,99,105,138
+replay/internal/mock/progress.go
+  h_23989114018fcb 19
+replay/internal/protocol/replay/io.go
+  h_23989114018fcb 10,15-20,25-26,43,48,111,123-133,135
+replay/library.go
+  h_23989114018fcb 436-439,446-453
+tests/replay/build/library_mock_pipes_test.go
+  h_23989114018fcb 1-182
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6238fbc99ea4be3f96959d9631ef552818d32bac",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

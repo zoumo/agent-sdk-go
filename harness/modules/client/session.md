@@ -288,6 +288,17 @@ stdio cwd、env header 和 bearer token 环境变量字段。`StrictMCPConfig` �
 CLI 传递 `--strict-mcp-config`，但其企业策略兼容性、同名优先级和 ambient
 覆盖属于原生 CLI 行为。
 
+`Open`、`Resume` 和 `OpenStreams` 在 initialize 的 `mcpServers` 字段发送外部
+和 SDK 宿主声明；SDK 宿主项使用 `{"type":"sdk","name":"<name>"}`。存在 MCP
+声明时，启动参数加入 `--await-initialize`。外部声明要求 initialize 响应返回
+`mcp_servers_applied: true`；缺失或 false 时打开失败，不回退到 argv。该确认
+表示原生 CLI 采用了本次启动配置，不表示 server 已连通或工具已发现。产品路径
+不生成 `--mcp-config`；`NativeArgs` 不携带 MCP 声明，`OpenStreams` 在 initialize
+中发送声明，调用方自行启动 peer 时须按同一初始化协议提供声明。
+
+历史 2.1.293 录制可能包含 `--mcp-config` 参数。只有回放和验收工具读取该历史
+形式以重建固定材料；原始录制不改写。
+
 这些是原生 Claude 能力。统一 Agent 层只采用 stdio 与 Streamable HTTP，不暴露
 旧式 SSE 或 `StrictMCPConfig`；其 Runtime/Session 合成规则见
 [统一 Agent MCP 配置](../agent/design.md#打开与恢复配置)。
@@ -401,7 +412,7 @@ Context 在原生取消、已回答或交互终止时失效；回答前由同一
 
 Claude 的 `Options/SessionOptions.Effort` 是创建时逐字传递的原生 `--effort`，空值省略；创建字段与运行时 `EffortChange` 分开，两者都不转换成思考预算。
 
-Claude 的 `SDKMCPServers []string` 只声明由应用处理的原生 SDK MCP server 名称。实际 `mcp_message` 只有在 server 已声明时通过同一个 Receive FIFO 交付为 IncomingRequest；`MCPRequest()` 返回原生 server_name/message 的分离副本，`ReplyMCP(ctx, json.RawMessage)` 通过原始控制句柄回答 JSON-RPC。回复保留原 ID 和未知字段；notifications 仍确认外层 control 请求。它不授予工具审批权限，也不能使用 Approve/Deny/问答 Answer 代替。取消、单次回答、Close 和 OutcomeUnknown 沿用该原生连接的控制权威；未声明或其他不支持的控制请求仍明确拒绝。SDK 不添加公开的通用回调 API 或内部 MCP 服务实现；下节的 Claude 私有 `SessionStart` 身份探针只由本包应答，不进入该公开面。
+Claude 的 `SDKMCPServers []string` 只声明由应用处理的原生 SDK MCP server 名称。声明随 initialize 的 `mcpServers` 发送，使用 `{"type":"sdk","name":"<name>"}`；启动参数不包含这些声明，外部 MCP 的 `mcp_servers_applied` 确认也不适用于 SDK 宿主 server。实际 `mcp_message` 只有在 server 已声明时通过同一个 Receive FIFO 交付为 IncomingRequest；`MCPRequest()` 返回原生 server_name/message 的分离副本，`ReplyMCP(ctx, json.RawMessage)` 通过原始控制句柄回答 JSON-RPC。回复保留原 ID 和未知字段；notifications 仍确认外层 control 请求。它不授予工具审批权限，也不能使用 Approve/Deny/问答 Answer 代替。取消、单次回答、Close 和 OutcomeUnknown 沿用该原生连接的控制权威；未声明或其他不支持的控制请求仍明确拒绝。SDK 不添加公开的通用回调 API 或内部 MCP 服务实现；下节的 Claude 私有 `SessionStart` 身份探针只由本包应答，不进入该公开面。
 
 <a id="claude-status-identity-probe"></a>
 

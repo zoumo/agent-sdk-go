@@ -10,6 +10,8 @@ import (
 	"github.com/zoumo/agent-sdk-go/client/codex/types"
 )
 
+var _ []types.Turn = types.ThreadTurnsListResponse{}.Data
+
 func TestTurnOutputSchemaArbitraryJSON(t *testing.T) {
 	// outputSchema is an annotation-only JSON schema node in the official pin;
 	// it accepts arbitrary JSON rather than an invented typed schema object.
@@ -82,7 +84,7 @@ func TestThreadTurnsListKeepsFlatTurnCompatibility(t *testing.T) {
 			raw := `{"data":[{"id":"native-turn","items":[],"status":"completed"` + test.fields + `}],"nextCursor":null}`
 			var page types.ThreadTurnsListResponse
 			schemaRoundTrip(t, &page, raw)
-			var turns []types.Turn = page.Data
+			turns := page.Data
 			require.Len(t, turns, 1)
 			assert.Equal(t, "native-turn", turns[0].ID)
 			assert.Equal(t, test.clientTurnID, turns[0].ClientTurnID)

@@ -174,9 +174,8 @@ func (s *session) compensate(ctx context.Context, client *codex.Client, response
 				return recoveryOverlap{}, err
 			}
 		}
-		if turn.ID == s.checkpoint.current {
-			overlap.turns[turn.ID] = s.checkpoint.facts
-		}
+		s.checkpoint.advance(turn.ID)
+		overlap.turns[turn.ID] = s.checkpoint.facts
 	}
 	return overlap, nil
 }

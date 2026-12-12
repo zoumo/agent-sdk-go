@@ -2,10 +2,12 @@ package agentcodex
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -14,6 +16,157 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 )
+
+func TestHandoffBufferedTurns(t *testing.T) {
+	for _, snapshot := range []string{"idle", "completed", "active"} {
+		t.Run(snapshot, func(t *testing.T) {
+			withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
+				first, next := &test.peers[0], &test.peers[1]
+				first.notifyLifecycle(t, startT3)
+				require.Equal(t, agent.EventSessionStateUpdate, test.nextEvent(t).Type())
+				require.NoError(t, first.replies.Close())
+				synctest.Wait()
+				next.notifyLifecycle(t, endT3)
+				for _, turn := range []string{"T4", "T3", "T4"} {
+					next.notifyItem(t, "1", turn, "completed", checkpointMessage(turn))
+				}
+				if snapshot == "completed" {
+					next.notifyLifecycle(t, strings.ReplaceAll(endT3, "T3", "T4"))
+				}
+				history := checkpointTurn("T4") + `,` + checkpointTurn("T3")
+				if snapshot == "active" {
+					next.resumeActive(t, `{"data":[{"id":"T5","status":"inProgress","items":[]},`+history+`]}`)
+				} else {
+					next.resumePage(t, `{"data":[`+history+`]}`)
+				}
+				test.expect(t, "T4", "T4", agent.EventAgentMessage)
+				test.expect(t, "T3", "T3", agent.EventAgentMessage)
+				if snapshot != "active" {
+					require.Equal(t, "T4", test.session.(*session).checkpoint.current)
+					idle := test.nextEvent(t)
+					require.Equal(t, "T4", idle.Meta["codex"].(map[string]any)["turnId"])
+					require.Equal(t, new(agent.StateIdle), idle.Payload.(agent.StateUpdatePayload).State)
+					if snapshot == "completed" {
+						require.Equal(t, "completed", idle.Payload.(agent.StateUpdatePayload).StopReason)
+					}
+				} else {
+					require.Equal(t, "T5", test.session.(*session).checkpoint.current)
+				}
+				next.notifyLifecycle(t, `{"method":"thread/name/updated","params":{"threadId":"1","threadName":"marker"}}`)
+				require.Equal(t, agent.EventSessionInfoUpdate, test.nextEvent(t).Type())
+				receipt, err := test.session.Interrupt(t.Context(), agent.InterruptOptions{})
+				require.NoError(t, err)
+				if snapshot == "active" {
+					require.Equal(t, "T5", receipt.Target)
+				} else {
+					require.Equal(t, agent.InterruptNoActiveWork, receipt.Result)
+				}
+			})
+		})
+	}
+}
+
+func TestHandoffBlockedReply(t *testing.T) {
+	for _, scenario := range []string{"writes", "deadline", "disconnect", "close"} {
+		t.Run(scenario, func(t *testing.T) {
+			withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
+				first, next := &test.peers[0], &test.peers[1]
+				defer func() {
+					_ = test.session.Close(t.Context())
+					for {
+						if _, err := test.stream.Next(t.Context()); err != nil {
+							return
+						}
+					}
+				}()
+				next.holdPage = make(chan struct{})
+				release := sync.OnceFunc(func() { close(next.holdPage) })
+				defer release()
+				opened := test.session.(*session)
+				calls := make(chan struct{}, 2)
+				opened.dynamicTools = map[string]dynamicToolHandler{"lookup": func(context.Context, json.RawMessage) (string, error) {
+					calls <- struct{}{}
+					return "ok", nil
+				}}
+				first.notifyLifecycle(t, startT3)
+				require.Equal(t, agent.EventSessionStateUpdate, test.nextEvent(t).Type())
+				start := time.Now()
+				require.NoError(t, first.replies.Close())
+				next.resumeActive(t, `{"data":[{"id":"T4","status":"inProgress","items":[]}],"nextCursor":"older"}`)
+				page := next.page(t, "older")
+				time.Sleep(29 * time.Second)
+				const approval = `{"id":"ask","method":"item/commandExecution/requestApproval","params":{"threadId":"1","turnId":"T4","itemId":"cmd","startedAtMs":1700000200000,"command":"echo hello","cwd":"/test","availableDecisions":["accept","decline"]}}`
+				if scenario == "writes" {
+					next.notifyLifecycle(t, approval)
+					next.notifyLifecycle(t, `{"id":"tool","method":"item/tool/call","params":{"threadId":"1","turnId":"T4","callId":"lookup-1","namespace":"sdk_dynamic","tool":"lookup","arguments":{}}}`)
+				}
+				next.notifyLifecycle(t, strings.NewReplacer(`"ask"`, `"stale"`, `"T4"`, `"T2"`).Replace(approval))
+				next.respond(page, `"result":{"data":[`+checkpointTurn("T3")+`]}`)
+				synctest.Wait()
+				require.True(t, opened.reconciling)
+				switch scenario {
+				case "writes":
+					require.Equal(t, agent.EventSessionStateUpdate, test.nextEvent(t).Type())
+					ref := test.nextEvent(t).Payload.(agent.InteractionRequestedPayload).Interaction
+					pending, err := opened.PendingInteractions()
+					require.NoError(t, err)
+					require.Empty(t, pending)
+					require.Len(t, calls, 1)
+					ctx, cancel := context.WithTimeout(t.Context(), time.Millisecond)
+					defer cancel()
+					require.Equal(t, agent.ErrorUnavailable, agent.CodeOf(opened.SetTitle(ctx, "blocked")))
+					config, err := opened.SetConfig(ctx, agent.ConfigChange{ID: agent.ConfigModel, Value: "test"})
+					require.Equal(t, agent.ErrorUnavailable, agent.CodeOf(err))
+					require.Equal(t, new(false), config.Acceptance.Sent)
+					for _, action := range []func(context.Context) (agent.ActionReceipt, error){opened.Archive, opened.Unarchive} {
+						receipt, err := action(ctx)
+						require.Equal(t, agent.ErrorUnavailable, agent.CodeOf(err))
+						require.Equal(t, new(false), receipt.Acceptance.Sent)
+					}
+					answer := agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "allow-once"}
+					receipt, err := opened.Answer(ctx, ref, answer)
+					require.Equal(t, agent.ErrorUnavailable, agent.CodeOf(err))
+					require.Equal(t, new(false), receipt.Acceptance.Sent)
+					release()
+					synctest.Wait()
+					pending, err = opened.PendingInteractions()
+					require.NoError(t, err)
+					require.Len(t, pending, 1)
+					require.Equal(t, ref, pending[0].Payload.(agent.InteractionRequestedPayload).Interaction)
+					_, err = opened.Answer(ctx, ref, answer)
+					require.NoError(t, err)
+					synctest.Wait()
+					require.Len(t, next.answers, 3)
+					var ids []string
+					for range 3 {
+						ids = append(ids, string((<-next.answers).ID))
+					}
+					require.ElementsMatch(t, []string{`"stale"`, `"tool"`, `"ask"`}, ids)
+				case "close":
+					closed := make(chan error, 1)
+					go func() { closed <- opened.Close(t.Context()) }()
+					synctest.Wait()
+					release()
+					require.NoError(t, <-closed)
+					require.NoError(t, opened.Wait(t.Context()))
+				default:
+					if scenario == "disconnect" {
+						require.NoError(t, next.replies.Close())
+						release()
+						synctest.Wait()
+						require.Len(t, test.peers[2].resumes, 1)
+					}
+					time.Sleep(time.Second)
+					ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+					defer cancel()
+					require.ErrorIs(t, opened.Wait(ctx), context.DeadlineExceeded)
+					require.NoError(t, ctx.Err())
+					require.Equal(t, 30*time.Second, time.Since(start))
+				}
+			})
+		})
+	}
+}
 
 const (
 	startT3    = `{"method":"turn/started","params":{"threadId":"1","turn":{"id":"T3","items":[],"status":"inProgress"}}}`

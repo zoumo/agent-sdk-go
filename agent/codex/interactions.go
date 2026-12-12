@@ -502,11 +502,7 @@ func (s *session) unsupportedRequest(
 	request := received.Request
 	rejected := false
 	if request != nil {
-		ctx := request.Context()
-		if ctx == nil {
-			ctx = context.Background()
-		}
-		rejected = request.Handle().Reject(ctx, &codex.RPCError{
+		rejected = request.Handle().Reject(request.Context(), &codex.RPCError{
 			Code:    -32602,
 			Message: "Unsupported by the unified agent adapter",
 		}) == nil
@@ -530,7 +526,7 @@ func (s *session) PendingInteractions() ([]agent.Event, error) {
 		s.mu.Unlock()
 		return nil, adapterError(agent.ErrorClosed, agent.ErrorReasonSessionClosed, "session is closed", nil)
 	}
-	if s.disconnectedLocked() {
+	if s.recoveringLocked() {
 		s.mu.Unlock()
 		return nil, nil
 	}
@@ -562,7 +558,7 @@ func (s *session) answerInteraction(
 			nil,
 		)
 	}
-	if s.disconnectedLocked() {
+	if s.recoveringLocked() {
 		s.mu.Unlock()
 		return agent.InteractionReceipt{Interaction: ref, Acceptance: configNotSent()}, recoveringError()
 	}

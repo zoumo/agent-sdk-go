@@ -83,6 +83,9 @@ func newSession(
 			invalidated = created.closeForOperations()
 		},
 		CloseNative: func() error {
+			if created.native == nil {
+				return nil
+			}
 			return nativeOperationError("close", created.native.Close())
 		},
 		FinalCause: func() error {
@@ -92,7 +95,7 @@ func newSession(
 			return sessionTerminationError(created.native.Err())
 		},
 		CloseEvents: func(end eventstream.End) []agent.Event {
-			if created.handoffErr != nil {
+			if created.handoffErr != nil && created.native != nil {
 				// The observer cannot drain its native queue. Discard it
 				// while preserving the prefix in the unified stream.
 				_ = created.native.Abort()
@@ -165,7 +168,7 @@ func (s *session) StartOrSteer(
 			nil,
 		)
 	}
-	if s.reconciling || s.disconnectedLocked() {
+	if s.recoveringLocked() {
 		s.mu.Unlock()
 		return codexInputNotApplied(false), recoveringError()
 	}
@@ -323,7 +326,7 @@ func (s *session) Interrupt(
 			nil,
 		)
 	}
-	if s.reconciling || s.disconnectedLocked() {
+	if s.recoveringLocked() {
 		s.mu.Unlock()
 		return agent.InterruptReceipt{}, recoveringError()
 	}
@@ -394,24 +397,16 @@ func (s *session) currentNative() (*codex.Session, error) {
 			nil,
 		)
 	}
-	if s.disconnectedLocked() {
+	if s.recoveringLocked() {
 		return nil, recoveringError()
 	}
 	return s.native, nil
 }
 
 func (s *session) observe() {
-	err, interrupted := s.receiveUntilTerminal()
+	err, interrupted := s.receiveUntilTerminal(false)
 	for !interrupted && s.client != nil && s.client.Err() != nil {
-		if err = s.recoverAttachment(); err != nil {
-			s.mu.Lock()
-			if s.closed && errors.Is(err, context.Canceled) {
-				err = nil
-			}
-			s.mu.Unlock()
-			break
-		}
-		err, interrupted = s.receiveUntilTerminal()
+		err, interrupted = s.receiveUntilTerminal(true)
 	}
 	cause := sessionTerminationError(err)
 	if interrupted {
@@ -424,9 +419,22 @@ func (s *session) observe() {
 	s.stream.ObservationEnded(cause)
 }
 
-func (s *session) receiveUntilTerminal() (error, bool) {
+func (s *session) receiveUntilTerminal(recovering bool) (error, bool) {
 	ctx, stop := context.WithCancelCause(context.Background())
 	defer stop(nil)
+	deliver := func(received codex.Received) error {
+		return s.deliverReceived(received, stop)
+	}
+	if recovering {
+		if err := s.recoverAttachment(deliver); err != nil {
+			s.mu.Lock()
+			if s.closed && errors.Is(err, context.Canceled) {
+				err = nil
+			}
+			s.mu.Unlock()
+			return err, true
+		}
+	}
 	for {
 		received, err := s.native.Receive(ctx)
 		if cause := context.Cause(ctx); cause != nil {
@@ -438,31 +446,24 @@ func (s *session) receiveUntilTerminal() (error, bool) {
 			}
 			return err, false
 		}
-		buffered := s.overlap.turns
-		var events []agent.Event
-		if !s.superseded(received) && !s.dispatchDynamicTool(received, stop) {
-			events, err = s.convertReceived(received)
-			if err != nil {
-				return err, true
-			}
-		}
-		if err := s.publishObserved(received.Source, events, buffered); err != nil {
-			return adapterError(
-				agent.ErrorUnavailable,
-				agent.ErrorReasonEventDeliveryFailed,
-				"deliver unified Codex event",
-				err,
-			), true
-		}
-		if s.overlap.remaining > 0 {
-			s.overlap.remaining--
-			if s.overlap.remaining == 0 {
-				if err := s.finishHandoff(); err != nil {
-					return err, true
-				}
-			}
+		if err := deliver(received); err != nil {
+			return err, true
 		}
 	}
+}
+
+func (s *session) deliverReceived(received codex.Received, stop context.CancelCauseFunc) error {
+	if s.superseded(received) || s.dispatchDynamicTool(received, stop) {
+		return nil
+	}
+	events, err := s.convertReceived(received)
+	if err != nil {
+		return err
+	}
+	if err := s.publishObserved(received.Source, events, s.overlap.turns); err != nil {
+		return adapterError(agent.ErrorUnavailable, agent.ErrorReasonEventDeliveryFailed, "deliver unified Codex event", err)
+	}
+	return nil
 }
 
 func (s *session) pushEvents(events []agent.Event) error {

@@ -29,6 +29,7 @@ type recoveryRequest struct {
 }
 
 type recoveryPeer struct {
+	holdPage   chan struct{}
 	unanswered chan recoveryRequest
 	holdAnswer chan struct{}
 	answers    chan recoveryRequest
@@ -75,6 +76,9 @@ func (peer *recoveryPeer) dial(ctx context.Context) (*codex.Client, error) {
 				peer.resumes <- request
 			case "thread/turns/list":
 				peer.pages <- request
+				if peer.holdPage != nil {
+					<-peer.holdPage
+				}
 			case "turn/start":
 				peer.inputs <- request
 				if peer.holdAnswer != nil {

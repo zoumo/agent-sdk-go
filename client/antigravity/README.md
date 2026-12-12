@@ -2,7 +2,7 @@
 
 The CLI identifies itself as Antigravity ACP Server and negotiates ACP protocol version 1 over stdio JSON-RPC, with one session per subprocess. The SDK negotiates optional capabilities with the peer. Older recordings remain regression inputs. Validation covers ACP v1 on macOS. [Native protocol](../../harness/modules/antigravity/native-protocol.md) · [Antigravity ACP documentation](https://antigravity.google/docs/ide/extensions/acp)
 
-Antigravity CLI `agy acp` 1.5.30 passed targeted validation on macOS arm64, alongside 1.5.28. With a loopback model, both versions passed ACP v1 initialization, Open and Resume, main history reads, image and audio prompts, embedded PDF and video, and the eight-cell MCP matrix. A Session created in 1.5.28 also resumed with the same ID in 1.5.30.
+The macOS arm64 ACP v1 validation baseline is Antigravity CLI `agy acp` 1.5.30. With a loopback model, 1.5.30 and 1.5.28 both passed ACP v1 initialization, Open and Resume, main history reads, image and audio prompts, embedded PDF and video, and the eight-cell MCP matrix. A Session created in 1.5.28 also resumed with the same ID in 1.5.30.
 
 In 1.5.30, the CLI applies saved `allow`, `deny`, and `ask` rules before the SDK receives any permission request. A saved allow can complete the tool call directly, a saved deny yields a failed tool result without executing the action, and a saved ask exposes an interaction the caller can answer. The HTTP MCP default User-Agent is `antigravity-client/1.5.30`. The probe observed configured User-Agent headers on MCP discovery, tool listing, and tool calls. [Antigravity CLI 1.5.30 release](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.30)
 

@@ -17,6 +17,16 @@ import (
 )
 
 func TestCoreWaitIncludesListenerRelease(t *testing.T) {
+	t.Run("success", func(t *testing.T) {
+		testCoreWaitIncludesListenerRelease(t, nil)
+	})
+	t.Run("daemon failure", func(t *testing.T) {
+		testCoreWaitIncludesListenerRelease(t, errors.New("failed to remove daemon socket"))
+	})
+}
+
+func testCoreWaitIncludesListenerRelease(t *testing.T, releaseErr error) {
+	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
 	core := New(Config{Connect: Endpoint("ws://127.0.0.1")})
@@ -30,9 +40,10 @@ func TestCoreWaitIncludesListenerRelease(t *testing.T) {
 	child := &listenerProcess{
 		cmd: cmd, exited: make(chan struct{}), released: make(chan struct{}),
 		private: filepath.Join(t.TempDir(), "socket"),
-		daemon: func() {
+		daemon: func() error {
 			close(cleaning)
 			<-finish
+			return releaseErr
 		},
 	}
 	go func() {
@@ -56,12 +67,12 @@ func TestCoreWaitIncludesListenerRelease(t *testing.T) {
 	close(finish)
 	select {
 	case err := <-stopped:
-		require.NoError(t, err)
+		require.ErrorIs(t, err, releaseErr)
 	case <-ctx.Done():
 		t.Fatal(ctx.Err())
 	}
-	require.NoError(t, core.Wait(probe))
-	require.NoError(t, process.WaitRelease(probe))
+	require.ErrorIs(t, core.Wait(probe), releaseErr)
+	require.ErrorIs(t, process.WaitRelease(probe), releaseErr)
 }
 
 func TestProviderStartFailurePreservesPublicClassification(t *testing.T) {

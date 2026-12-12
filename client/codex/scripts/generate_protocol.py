@@ -138,29 +138,7 @@ def distribute_union_properties(node):
     return {key: value for key, value in node.items() if key not in ('type', 'properties', 'required', 'oneOf')} | {'oneOf': branches}
 
 
-definitions = copy.deepcopy(snapshot['definitions'])
-page_turn = definitions['v2/ThreadTurnsListTurn']
-page_turn['properties'].pop('metadata')
-page_items = definitions['v2/ThreadTurnsListResponse']['properties']['data']['items']
-if page_turn != definitions['v2/Turn'] or page_items != {'$ref': '#/definitions/v2/ThreadTurnsListTurn'}:
-    raise ValueError('ThreadTurnsListResponse no longer contains flat Turn entries')
-page_items['$ref'] = '#/definitions/v2/Turn'
-for schema, variant, member in (
-    ('AgentMessageModeration', None, 'promptWellbeingResults'),
-    ('DynamicToolNamespaceTool', 'FunctionDynamicToolNamespaceTool', 'outputSchema'),
-    ('DynamicToolSpec', 'FunctionDynamicToolSpec', 'outputSchema'),
-    ('ThreadItem', 'ImageGenerationThreadItem', 'imageMetadata'),
-    ('ThreadResumeParams', None, 'useSearchMcp'),
-    ('ThreadStartParams', None, 'useSearchMcp'),
-    ('Turn', None, 'clientTurnId'),
-):
-    node = definitions['v2/' + schema]
-    if variant is not None:
-        node = next(branch for branch in node['oneOf'] if branch.get('title') == variant)
-    if member in node.get('required', []):
-        raise ValueError(f'{schema}.{member} is no longer optional')
-    del node['properties'][member]
-bindings = definition_closure(snapshot['roots'], definitions.__getitem__)
+bindings = definition_closure(snapshot['roots'], snapshot['definitions'].__getitem__)
 schemas = {ident(k.split('/')[-1]): distribute_union_properties(v) for k, v in bindings.items()}
 queue = list(schemas)
 output = []
@@ -188,7 +166,7 @@ def type_of(node, hint):
     if typ == 'integer':
         return {'uint': 'uint64', 'uint64': 'uint64', 'uint32': 'uint32', 'uint16': 'uint16', 'uint8': 'uint8', 'int32': 'int32'}.get(node.get('format'), 'int64')
     if typ == 'number':
-        return 'float64'
+        return 'json.Number'
     if typ == 'array':
         return '[]' + type_of(node.get('items', True), hint + 'Item')
     if typ == 'object' and 'properties' not in node:
@@ -391,8 +369,10 @@ def sample(node, full=False):
         return sample(dict(node, type=typ[0]), full)
     if typ == 'string':
         return 'synthetic-value'
-    if typ in ('integer', 'number'):
+    if typ == 'integer':
         return 7
+    if typ == 'number':
+        return 7.0 if full else 7
     if typ == 'boolean':
         return False
     if typ == 'array':

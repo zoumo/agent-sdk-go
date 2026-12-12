@@ -202,8 +202,8 @@ func (s *historyScan) itemPages(ctx context.Context, turn ct.Optional[string], p
 	}
 }
 
-func settledHistoryTurn(t ct.Turn) bool {
-	return t.ID != "" && (t.Status == ct.TurnStatusCompleted || t.Status == ct.TurnStatusFailed || t.Status == ct.TurnStatusInterrupted)
+func settledHistoryTurn(id string, status ct.TurnStatus) bool {
+	return id != "" && (status == ct.TurnStatusCompleted || status == ct.TurnStatusFailed || status == ct.TurnStatusInterrupted)
 }
 
 func (s *historyScan) turnPages(ctx context.Context) error {
@@ -224,7 +224,7 @@ func (s *historyScan) turnPages(ctx context.Context) error {
 		putCursor(meta, "turnCursor", cursor)
 		putCursor(meta, "nextTurnCursor", page.NextCursor)
 		for _, t := range page.Data {
-			if !settledHistoryTurn(t) || t.ItemsView.ValueOr("") != ct.TurnItemsViewFull {
+			if !settledHistoryTurn(t.ID, t.Status) || t.ItemsView.ValueOr("") != ct.TurnItemsViewFull {
 				return errors.New("unsettled Codex turn or incomplete history view")
 			}
 			if err := s.itemPages(ctx, ct.Some(t.ID), meta, nil); err != nil {
@@ -254,7 +254,7 @@ func (s *historyScan) legacy(ctx context.Context) error {
 		return err
 	}
 	for _, t := range r.Thread.Turns {
-		if !settledHistoryTurn(t) || t.ItemsView.ValueOr(ct.TurnItemsViewFull) != ct.TurnItemsViewFull {
+		if !settledHistoryTurn(t.ID, t.Status) || t.ItemsView.ValueOr(ct.TurnItemsViewFull) != ct.TurnItemsViewFull {
 			return errors.New("unsettled or incomplete legacy Codex turn")
 		}
 		for _, item := range t.Items {

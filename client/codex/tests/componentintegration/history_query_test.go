@@ -40,7 +40,7 @@ func queryContext(t *testing.T) context.Context {
 // Query responses deliberately contain non-chronological/repeated IDs. The SDK
 // must neither impose an ordering nor interpret them as completed live events.
 const (
-	queryTurn   = `{"id":"z","status":"inProgress","items":[],"itemsView":"summary","error":null,"future":9007199254740993}`
+	queryTurn   = `{"id":"z","clientTurnId":"client-z","status":"inProgress","items":[],"itemsView":"summary","error":null,"metadata":{"data":[],"nextCursor":"facts/next"},"future":9007199254740993}`
 	queryThread = `{"id":"native-thread-42","sessionId":"native-session-7","cliVersion":"0.162.1","createdAt":3,"updatedAt":2,"cwd":"/server/only","ephemeral":false,"modelProvider":"mock","preview":"preview only","projectId":null,"source":{"type":"futureSource","x":1},"status":{"type":"futureStatus","x":null},"turns":[],"futureReadState":{"unread":true},"future":{"large":9007199254740993}}`
 )
 
@@ -111,6 +111,11 @@ func testQueryPages(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, turns.Data, 3)
 	assert.Equal(t, []string{"z", "a", "z"}, []string{turns.Data[0].ID, turns.Data[1].ID, turns.Data[2].ID})
+	assert.Equal(t, types.Some("client-z"), turns.Data[0].ClientTurnID)
+	metadata, ok := turns.Data[0].Metadata.Get()
+	require.True(t, ok)
+	assert.Equal(t, types.Some("facts/next"), metadata.NextCursor)
+	assert.False(t, turns.Data[1].Metadata.IsSet())
 	assert.Equal(t, "9007199254740993", string(turns.Data[0].UnknownFields["future"]))
 	tail, err := f.c.ListThreadTurns(ctx, types.ThreadTurnsListParams{ThreadID: "native-thread-42", Cursor: turns.NextCursor})
 	require.NoError(t, err)

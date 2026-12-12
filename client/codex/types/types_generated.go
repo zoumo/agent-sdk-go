@@ -851,8 +851,9 @@ func (v *AgentMessageInputContent) UnmarshalJSON(data []byte) error {
 }
 
 type AgentMessageModeration struct {
-	Display   Optional[AgentMessageDisplay] `json:"display" protocol:"nullable"`
-	Moderated bool                          `json:"moderated" protocol:"required"`
+	Display                Optional[AgentMessageDisplay]     `json:"display" protocol:"nullable"`
+	Moderated              bool                              `json:"moderated" protocol:"required"`
+	PromptWellbeingResults Optional[[]PromptWellbeingResult] `json:"promptWellbeingResults" protocol:"nullable"`
 	// UnknownFields preserves unrecognized members for forward-compatible round trips.
 	UnknownFields map[string]json.RawMessage `json:"-"`
 }
@@ -2352,6 +2353,18 @@ const (
 	PersonalityPragmatic Personality = "pragmatic"
 )
 
+// Wellbeing results for a single scored input item.
+type PromptWellbeingResult struct {
+	InputItemID string                 `json:"inputItemId" protocol:"required"`
+	Labels      []string               `json:"labels" protocol:"required"`
+	Scores      map[string]json.Number `json:"scores" protocol:"required"`
+	// UnknownFields preserves unrecognized members for forward-compatible round trips.
+	UnknownFields map[string]json.RawMessage `json:"-"`
+}
+
+func (v PromptWellbeingResult) MarshalJSON() ([]byte, error)     { return marshalObject(v) }
+func (v *PromptWellbeingResult) UnmarshalJSON(data []byte) error { return unmarshalObject(data, v) }
+
 // A non-empty reasoning effort value advertised by the model.
 type ReasoningEffort = string
 
@@ -3678,6 +3691,20 @@ type ThreadListResponse struct {
 func (v ThreadListResponse) MarshalJSON() ([]byte, error)     { return marshalObject(v) }
 func (v *ThreadListResponse) UnmarshalJSON(data []byte) error { return unmarshalObject(data, v) }
 
+type ThreadMetadataEntry struct {
+	// Rollout ordinal of the originating item or completion event.
+	FirstSeenOrdinal int64                    `json:"firstSeenOrdinal" protocol:"required"`
+	Record           ThreadTurnMetadataRecord `json:"record" protocol:"required"`
+	// Original history item for disclosure. Null for facts captured at turn completion.
+	SourceItemID Optional[string] `json:"sourceItemId" protocol:"nullable"`
+	TurnID       string           `json:"turnId" protocol:"required"`
+	// UnknownFields preserves unrecognized members for forward-compatible round trips.
+	UnknownFields map[string]json.RawMessage `json:"-"`
+}
+
+func (v ThreadMetadataEntry) MarshalJSON() ([]byte, error)     { return marshalObject(v) }
+func (v *ThreadMetadataEntry) UnmarshalJSON(data []byte) error { return unmarshalObject(data, v) }
+
 type ThreadReadParams struct {
 	// When true, include turns and their items from rollout history. Full-history hydration is deprecated for paginated threads; prefer a metadata-only read and page with `thread/turns/list` and `thread/items/list`.
 	IncludeTurns Optional[bool] `json:"includeTurns" protocol:""`
@@ -3762,6 +3789,8 @@ type ThreadResumeParams struct {
 	Sandbox               Optional[SandboxMode]       `json:"sandbox" protocol:"nullable"`
 	ServiceTier           Optional[string]            `json:"serviceTier" protocol:"nullable"`
 	ThreadID              string                      `json:"threadId" protocol:"required"`
+	// Select MCP with true or native web search with false. If Apps is unavailable or managed settings require standalone search, Core uses native routing, including its existing hosted fallback. Omit to use existing routing.
+	UseSearchMCP Optional[bool] `json:"useSearchMcp" protocol:"nullable"`
 	// UnknownFields preserves unrecognized members for forward-compatible round trips.
 	UnknownFields map[string]json.RawMessage `json:"-"`
 }
@@ -4016,6 +4045,8 @@ type ThreadStartParams struct {
 	SessionStartSource      Optional[ThreadStartSource]        `json:"sessionStartSource" protocol:"nullable"`
 	// Optional client-supplied analytics source classification for this thread.
 	ThreadSource Optional[ThreadSource] `json:"threadSource" protocol:"nullable"`
+	// Select MCP with true or native web search with false. If Apps is unavailable or managed settings require standalone search, Core uses native routing, including its existing hosted fallback. Omit to use existing routing.
+	UseSearchMCP Optional[bool] `json:"useSearchMcp" protocol:"nullable"`
 	// UnknownFields preserves unrecognized members for forward-compatible round trips.
 	UnknownFields map[string]json.RawMessage `json:"-"`
 }
@@ -4126,6 +4157,95 @@ func (v *ThreadStatus) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+// A page of facts. Multiple entries can refer to the same original item.
+type ThreadTurnMetadataPage struct {
+	Data []ThreadMetadataEntry `json:"data" protocol:"required"`
+	// Continue with `thread/metadata/list` in the same scope. Null marks the end.
+	NextCursor Optional[string] `json:"nextCursor" protocol:"nullable"`
+	// UnknownFields preserves unrecognized members for forward-compatible round trips.
+	UnknownFields map[string]json.RawMessage `json:"-"`
+}
+
+func (v ThreadTurnMetadataPage) MarshalJSON() ([]byte, error)     { return marshalObject(v) }
+func (v *ThreadTurnMetadataPage) UnmarshalJSON(data []byte) error { return unmarshalObject(data, v) }
+
+// ThreadTurnMetadataRecord contains exactly one typed variant or Unknown.
+type ThreadTurnMetadataRecord struct {
+	Steer            *SteerThreadTurnMetadataRecord
+	SteerInlineImage *SteerInlineImageThreadTurnMetadataRecord
+	Attachment       *AttachmentThreadTurnMetadataRecord
+	WebSearch        *WebSearchThreadTurnMetadataRecord
+	// Unknown preserves an unrecognized future variant as raw JSON.
+	Unknown json.RawMessage
+}
+
+func (v ThreadTurnMetadataRecord) MarshalJSON() ([]byte, error) {
+	return marshalUnion(v.Unknown, v.Steer, v.SteerInlineImage, v.Attachment, v.WebSearch)
+}
+func (v *ThreadTurnMetadataRecord) UnmarshalJSON(data []byte) error {
+	var out ThreadTurnMetadataRecord
+	kind, tag, fields, err := inspectUnion(data)
+	if err != nil {
+		return err
+	}
+	_, _, _ = kind, tag, fields
+	if kind != "object" {
+		return fmt.Errorf("protocol: invalid JSON kind for ThreadTurnMetadataRecord")
+	}
+	if kind == "object" && tag == "steer" {
+		var value SteerThreadTurnMetadataRecord
+		if err := json.Unmarshal(data, &value); err != nil {
+			return err
+		}
+		out.Steer = &value
+		*v = out
+		return nil
+	}
+	if kind == "object" && tag == "steerInlineImage" {
+		var value SteerInlineImageThreadTurnMetadataRecord
+		if err := json.Unmarshal(data, &value); err != nil {
+			return err
+		}
+		out.SteerInlineImage = &value
+		*v = out
+		return nil
+	}
+	if kind == "object" && tag == "attachment" {
+		var value AttachmentThreadTurnMetadataRecord
+		if err := json.Unmarshal(data, &value); err != nil {
+			return err
+		}
+		out.Attachment = &value
+		*v = out
+		return nil
+	}
+	if kind == "object" && tag == "webSearch" {
+		var value WebSearchThreadTurnMetadataRecord
+		if err := json.Unmarshal(data, &value); err != nil {
+			return err
+		}
+		out.WebSearch = &value
+		*v = out
+		return nil
+	}
+	if kind == "object" && tag == "" {
+		return fmt.Errorf("protocol: missing union type discriminator")
+	}
+	out.Unknown = append(json.RawMessage(nil), data...)
+	*v = out
+	return nil
+}
+
+type ThreadTurnSearchLink struct {
+	Title Optional[string] `json:"title" protocol:"nullable"`
+	URL   string           `json:"url" protocol:"required"`
+	// UnknownFields preserves unrecognized members for forward-compatible round trips.
+	UnknownFields map[string]json.RawMessage `json:"-"`
+}
+
+func (v ThreadTurnSearchLink) MarshalJSON() ([]byte, error)     { return marshalObject(v) }
+func (v *ThreadTurnSearchLink) UnmarshalJSON(data []byte) error { return unmarshalObject(data, v) }
+
 type ThreadTurnsListParams struct {
 	// Opaque cursor to pass to the next call to continue after the last turn.
 	Cursor Optional[string] `json:"cursor" protocol:"nullable"`
@@ -4145,8 +4265,8 @@ func (v *ThreadTurnsListParams) UnmarshalJSON(data []byte) error { return unmars
 
 type ThreadTurnsListResponse struct {
 	// Opaque cursor to pass as `cursor` when reversing `sortDirection`. This is only populated when the page contains at least one turn. Use it with the opposite `sortDirection` to include the anchor turn again and catch updates to that turn.
-	BackwardsCursor Optional[string] `json:"backwardsCursor" protocol:"nullable"`
-	Data            []Turn           `json:"data" protocol:"required"`
+	BackwardsCursor Optional[string]      `json:"backwardsCursor" protocol:"nullable"`
+	Data            []ThreadTurnsListTurn `json:"data" protocol:"required"`
 	// Opaque cursor to pass to the next call to continue after the last turn. if None, there are no more turns to return.
 	NextCursor Optional[string] `json:"nextCursor" protocol:"nullable"`
 	// UnknownFields preserves unrecognized members for forward-compatible round trips.
@@ -4155,6 +4275,35 @@ type ThreadTurnsListResponse struct {
 
 func (v ThreadTurnsListResponse) MarshalJSON() ([]byte, error)     { return marshalObject(v) }
 func (v *ThreadTurnsListResponse) UnmarshalJSON(data []byte) error { return unmarshalObject(data, v) }
+
+type ThreadTurnsListTurn struct {
+	// Opaque identifier supplied by the caller when starting this turn, if any.
+	ClientTurnID Optional[string] `json:"clientTurnId" protocol:"nullable"`
+	// Unix timestamp (in seconds) when the turn completed.
+	CompletedAt Optional[int64] `json:"completedAt" protocol:"nullable"`
+	// Duration between turn start and completion in milliseconds, if known.
+	DurationMs Optional[int64] `json:"durationMs" protocol:"nullable"`
+	// Error associated with a failed or interrupted turn.
+	Error Optional[TurnError] `json:"error" protocol:"nullable"`
+	// Identifier for this turn. Codex-generated turn IDs are UUIDv7.
+	ID string `json:"id" protocol:"required"`
+	// Thread items currently included in this turn payload.
+	Items []ThreadItem `json:"items" protocol:"required"`
+	// Describes how much of `items` has been loaded for this turn.
+	ItemsView Optional[TurnItemsView] `json:"itemsView" protocol:""`
+	// First page of metadata for this turn. Null means metadata is unavailable. An empty page with no continuation means extraction found no records. Continue via `thread/metadata/list` with this turn ID and the page's cursor.
+	Metadata Optional[ThreadTurnMetadataPage] `json:"metadata" protocol:"nullable"`
+	// ID of the first turn in the chain of work that led to this turn. Pass this as `rootTurnId` when starting work on behalf of this turn. May be null in older history or a `review/start` response.
+	RootTurnID Optional[string] `json:"rootTurnId" protocol:"nullable"`
+	// Unix timestamp (in seconds) when the turn started.
+	StartedAt Optional[int64] `json:"startedAt" protocol:"nullable"`
+	Status    TurnStatus      `json:"status" protocol:"required"`
+	// UnknownFields preserves unrecognized members for forward-compatible round trips.
+	UnknownFields map[string]json.RawMessage `json:"-"`
+}
+
+func (v ThreadTurnsListTurn) MarshalJSON() ([]byte, error)     { return marshalObject(v) }
+func (v *ThreadTurnsListTurn) UnmarshalJSON(data []byte) error { return unmarshalObject(data, v) }
 
 type ThreadUnarchiveParams struct {
 	ThreadID string `json:"threadId" protocol:"required"`
@@ -4255,6 +4404,8 @@ const (
 )
 
 type Turn struct {
+	// Opaque identifier supplied by the caller when starting this turn, if any.
+	ClientTurnID Optional[string] `json:"clientTurnId" protocol:"nullable"`
 	// Unix timestamp (in seconds) when the turn completed.
 	CompletedAt Optional[int64] `json:"completedAt" protocol:"nullable"`
 	// Duration between turn start and completion in milliseconds, if known.
@@ -5158,10 +5309,12 @@ func (v *InputAudioDynamicToolCallOutputContentItem) UnmarshalJSON(data []byte) 
 }
 
 type FunctionDynamicToolNamespaceTool struct {
-	DeferLoading Optional[bool]                       `json:"deferLoading" protocol:""`
-	Description  string                               `json:"description" protocol:"required"`
-	InputSchema  json.RawMessage                      `json:"inputSchema" protocol:"required,nullable"`
-	Name         string                               `json:"name" protocol:"required"`
+	DeferLoading Optional[bool]  `json:"deferLoading" protocol:""`
+	Description  string          `json:"description" protocol:"required"`
+	InputSchema  json.RawMessage `json:"inputSchema" protocol:"required,nullable"`
+	Name         string          `json:"name" protocol:"required"`
+	// JSON Schema for the `structuredContent` payload. Supply this for tools that return `structuredContent` on success and `errorMessage` on failure in Code Mode.
+	OutputSchema Optional[json.RawMessage]            `json:"outputSchema" protocol:"nullable"`
 	Type         FunctionDynamicToolNamespaceToolType `json:"type" protocol:"required,const=function"`
 	// UnknownFields preserves unrecognized members for forward-compatible round trips.
 	UnknownFields map[string]json.RawMessage `json:"-"`
@@ -5173,10 +5326,12 @@ func (v *FunctionDynamicToolNamespaceTool) UnmarshalJSON(data []byte) error {
 }
 
 type FunctionDynamicToolSpec struct {
-	DeferLoading Optional[bool]              `json:"deferLoading" protocol:""`
-	Description  string                      `json:"description" protocol:"required"`
-	InputSchema  json.RawMessage             `json:"inputSchema" protocol:"required,nullable"`
-	Name         string                      `json:"name" protocol:"required"`
+	DeferLoading Optional[bool]  `json:"deferLoading" protocol:""`
+	Description  string          `json:"description" protocol:"required"`
+	InputSchema  json.RawMessage `json:"inputSchema" protocol:"required,nullable"`
+	Name         string          `json:"name" protocol:"required"`
+	// JSON Schema for the `structuredContent` payload. Supply this for tools that return `structuredContent` on success and `errorMessage` on failure in Code Mode.
+	OutputSchema Optional[json.RawMessage]   `json:"outputSchema" protocol:"nullable"`
 	Type         FunctionDynamicToolSpecType `json:"type" protocol:"required,const=function"`
 	// UnknownFields preserves unrecognized members for forward-compatible round trips.
 	UnknownFields map[string]json.RawMessage `json:"-"`
@@ -6209,6 +6364,8 @@ type ImageGenerationThreadItem struct {
 	// Image generation identifier for the generated image, when provided by the image backend.
 	GenerationID Optional[string] `json:"generationId" protocol:"nullable"`
 	ID           string           `json:"id" protocol:"required"`
+	// Per-image metadata selected by the backend for the receiving surface.
+	ImageMetadata Optional[map[string]json.RawMessage] `json:"imageMetadata" protocol:""`
 	// Observed file inputs for a completed generation, absent on older items.
 	InputImages   Optional[[]ImageGenerationInputImage] `json:"inputImages" protocol:""`
 	Result        Optional[string]                      `json:"result" protocol:""`
@@ -6326,6 +6483,67 @@ type ActiveThreadStatus struct {
 
 func (v ActiveThreadStatus) MarshalJSON() ([]byte, error)     { return marshalObject(v) }
 func (v *ActiveThreadStatus) UnmarshalJSON(data []byte) error { return unmarshalObject(data, v) }
+
+type SteerThreadTurnMetadataRecord struct {
+	// Original message ID supplied by the client, only at content index zero.
+	ClientID     Optional[string]                  `json:"clientId" protocol:"nullable"`
+	ContentIndex uint32                            `json:"contentIndex" protocol:"required"`
+	Input        UserInput                         `json:"input" protocol:"required"`
+	Type         SteerThreadTurnMetadataRecordType `json:"type" protocol:"required,const=steer"`
+	// UnknownFields preserves unrecognized members for forward-compatible round trips.
+	UnknownFields map[string]json.RawMessage `json:"-"`
+}
+
+func (v SteerThreadTurnMetadataRecord) MarshalJSON() ([]byte, error) { return marshalObject(v) }
+func (v *SteerThreadTurnMetadataRecord) UnmarshalJSON(data []byte) error {
+	return unmarshalObject(data, v)
+}
+
+// Read the original steering input at this index for preview bytes.
+type SteerInlineImageThreadTurnMetadataRecord struct {
+	// Original message ID supplied by the client, only at content index zero.
+	ClientID     Optional[string]                             `json:"clientId" protocol:"nullable"`
+	ContentIndex uint32                                       `json:"contentIndex" protocol:"required"`
+	Type         SteerInlineImageThreadTurnMetadataRecordType `json:"type" protocol:"required,const=steerInlineImage"`
+	// UnknownFields preserves unrecognized members for forward-compatible round trips.
+	UnknownFields map[string]json.RawMessage `json:"-"`
+}
+
+func (v SteerInlineImageThreadTurnMetadataRecord) MarshalJSON() ([]byte, error) {
+	return marshalObject(v)
+}
+func (v *SteerInlineImageThreadTurnMetadataRecord) UnmarshalJSON(data []byte) error {
+	return unmarshalObject(data, v)
+}
+
+type AttachmentThreadTurnMetadataRecord struct {
+	Path LegacyAppPathString                    `json:"path" protocol:"required"`
+	Type AttachmentThreadTurnMetadataRecordType `json:"type" protocol:"required,const=attachment"`
+	// UnknownFields preserves unrecognized members for forward-compatible round trips.
+	UnknownFields map[string]json.RawMessage `json:"-"`
+}
+
+func (v AttachmentThreadTurnMetadataRecord) MarshalJSON() ([]byte, error) { return marshalObject(v) }
+func (v *AttachmentThreadTurnMetadataRecord) UnmarshalJSON(data []byte) error {
+	return unmarshalObject(data, v)
+}
+
+// Search occurrences and result links can span multiple entries for the same item.
+type WebSearchThreadTurnMetadataRecord struct {
+	Links   []ThreadTurnSearchLink `json:"links" protocol:"required"`
+	Queries []string               `json:"queries" protocol:"required"`
+	// The search action's singular query, carried only on the item's first record.
+	Query     Optional[string]                      `json:"query" protocol:"nullable"`
+	Type      WebSearchThreadTurnMetadataRecordType `json:"type" protocol:"required,const=webSearch"`
+	ViewedURL Optional[string]                      `json:"viewedUrl" protocol:"nullable"`
+	// UnknownFields preserves unrecognized members for forward-compatible round trips.
+	UnknownFields map[string]json.RawMessage `json:"-"`
+}
+
+func (v WebSearchThreadTurnMetadataRecord) MarshalJSON() ([]byte, error) { return marshalObject(v) }
+func (v *WebSearchThreadTurnMetadataRecord) UnmarshalJSON(data []byte) error {
+	return unmarshalObject(data, v)
+}
 
 // Explicitly marked unread, including when the thread has no turns.
 type ThreadStartThreadUnreadPosition struct {
@@ -7245,6 +7463,30 @@ type ActiveThreadStatusType string
 
 const (
 	ActiveThreadStatusTypeActive ActiveThreadStatusType = "active"
+)
+
+type SteerThreadTurnMetadataRecordType string
+
+const (
+	SteerThreadTurnMetadataRecordTypeSteer SteerThreadTurnMetadataRecordType = "steer"
+)
+
+type SteerInlineImageThreadTurnMetadataRecordType string
+
+const (
+	SteerInlineImageThreadTurnMetadataRecordTypeSteerInlineImage SteerInlineImageThreadTurnMetadataRecordType = "steerInlineImage"
+)
+
+type AttachmentThreadTurnMetadataRecordType string
+
+const (
+	AttachmentThreadTurnMetadataRecordTypeAttachment AttachmentThreadTurnMetadataRecordType = "attachment"
+)
+
+type WebSearchThreadTurnMetadataRecordType string
+
+const (
+	WebSearchThreadTurnMetadataRecordTypeWebSearch WebSearchThreadTurnMetadataRecordType = "webSearch"
 )
 
 type ThreadStartThreadUnreadPositionType string

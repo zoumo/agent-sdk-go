@@ -176,11 +176,13 @@ func TestResumeWithReplayChangedAnchorKeepsUpperBound(t *testing.T) {
 	const prefix = `{"turnId":"earlier","item":{"id":"reply","type":"agentMessage","text":"prefix"}}`
 	const later = `{"turnId":"t","item":{"id":"later","type":"agentMessage","text":"later"}}`
 	const withEvidence = `{"turnId":"t","future":9007199254740992,"item":{"id":"reply","type":"agentMessage","text":"saved"}}`
+	const withScore = `{"turnId":"t","item":{"id":"reply","type":"agentMessage","text":"saved","moderation":{"moderated":false,"promptWellbeingResults":[{"inputItemId":"input","labels":["label"],"scores":{"label":1.0}}]}}}`
 	for _, tc := range []struct {
 		name, anchor, changed string
 		withPrefix            bool
 	}{
 		{"message", savedMessage, strings.Replace(savedMessage, "saved", "changed", 1), false},
+		{"score literal", withScore, strings.Replace(withScore, "1.0", "1", 1), false},
 		{"native evidence after prefix", withEvidence, strings.Replace(withEvidence, "9007199254740992", "9007199254740993", 1), true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -307,20 +309,52 @@ func TestResumeWithReplayMissingCursorAndLegacy(t *testing.T) {
 			for range 2 {
 				if mode == "legacy" {
 					want = "ordered_legacy_second_read"
-					thread := strings.Replace(p.thread, `"turns": []`, `"turns":[{"id":"t","status":"completed","items":[{"id":"reply","type":"agentMessage","text":"saved"}]}]`, 1)
+					thread := strings.Replace(p.thread, `"turns": []`, `"turns":[{"id":"t","clientTurnId":"client","status":"completed","items":[{"id":"reply","type":"agentMessage","text":"saved"}]}]`, 1)
 					p.rpc("thread/read", strings.Replace(readParams, "false", "true", 1), `{"thread":`+thread+`}`)
 				} else {
-					p.rpc("thread/turns/list", turnParams, historyPage("null", historyTurn))
+					turn := strings.Replace(historyTurn, `"id":"t"`, `"id":"t","clientTurnId":"client","metadata":{"data":[],"nextCursor":null}`, 1)
+					p.rpc("thread/turns/list", turnParams, historyPage("null", turn))
 					p.rpc("thread/items/list", turnItemsParams, historyPage("null", savedMessage))
 				}
 			}
 			p.metadata()
 			ctx, s := p.open(t)
 			var ids []string
-			result, err := historytest.Read(ctx, s, func(_ context.Context, r agent.Event) error { ids = append(ids, r.Replay.NativeRecordID); return nil })
+			result, err := historytest.Read(ctx, s, func(_ context.Context, record agent.Event) error {
+				assert.Equal(t, "t", record.Replay.NativeParentID)
+				ids = append(ids, record.Replay.NativeRecordID)
+				return nil
+			})
 			require.NoError(t, err)
 			assert.Equal(t, []string{"reply"}, ids)
 			assert.Equal(t, want, result.Verification)
+		})
+	}
+}
+
+func TestResumeWithReplayTurnPageDrift(t *testing.T) {
+	const turn = `{"id":"t","clientTurnId":"client","items":[],"itemsView":"full","status":"completed","metadata":{"data":[
+		{"turnId":"t","firstSeenOrdinal":1,"record":{"type":"steerInlineImage","contentIndex":0,"future":9007199254740993}}
+	],"nextCursor":null}}`
+	for _, change := range []struct{ name, original, changed string }{
+		{"client ID", `"client"`, `"another"`},
+		{"metadata", `"contentIndex":0`, `"contentIndex":1`},
+		{"unknown member", `9007199254740993`, `9007199254740992`},
+	} {
+		t.Run(change.name, func(t *testing.T) {
+			peer := attachedHistoryPeer("paginated", "")
+			for _, entry := range []string{turn, strings.Replace(turn, change.original, change.changed, 1)} {
+				peer.rpc("thread/turns/list", turnParams, historyPage("null", entry))
+				peer.rpc("thread/items/list", turnItemsParams, historyPage("null", savedMessage))
+			}
+			ctx, session := peer.open(t)
+			var ids []string
+			_, err := historytest.Read(ctx, session, func(_ context.Context, record agent.Event) error {
+				ids = append(ids, record.Replay.NativeRecordID)
+				return nil
+			})
+			require.ErrorContains(t, err, "ordered Codex history changed")
+			assert.Equal(t, []string{"reply"}, ids)
 		})
 	}
 }

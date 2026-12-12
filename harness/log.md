@@ -12,7 +12,7 @@
 
 * [Codex 原生连接](modules/codex/native-protocol.md#原生连接入口)增加通过绝对路径连接已有 Unix socket 的 `NewUnix`，网络入口改为 `NewWebSocket`。明确两种 WebSocket 传输的认证边界、构造取消、单次连接的终止与[验收条件](modules/codex/native-protocol.md#原生连接验收)。
 
-* [Codex 原生协议](modules/codex/native-protocol.md)固定到 0.177.3，保留 `[]Turn` 分页接口并记录新增原生字段的兼容方式。
+* [Codex 原生协议](modules/codex/native-protocol.md#兼容性)固定到 0.177.3，分页条目改用 `ThreadTurnsListTurn`，明确新增具名字段的可空性和 `UnknownFields` 重名时的编码错误。
 
 * [统一 Agent](modules/agent/design.md#connection-归属与代次)明确四种适配器的连接归属、代次和进程退出影响。[Core 与 Session 合同](modules/agent/core.tsp)统一用 `wait()` 观察终态，移除统一 Session 的 `done()` 与 `err()`，同步[事件排空](modules/agent/events.md#session-附着关闭与原因稳定性)、[Claude 身份核对](modules/claude/design.md#身份确认)和[Antigravity 退出证据](modules/antigravity/native-protocol.md#session-进程证据)。
 

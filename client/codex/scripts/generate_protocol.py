@@ -145,6 +145,21 @@ page_items = definitions['v2/ThreadTurnsListResponse']['properties']['data']['it
 if page_turn != definitions['v2/Turn'] or page_items != {'$ref': '#/definitions/v2/ThreadTurnsListTurn'}:
     raise ValueError('ThreadTurnsListResponse no longer contains flat Turn entries')
 page_items['$ref'] = '#/definitions/v2/Turn'
+for schema, variant, member in (
+    ('AgentMessageModeration', None, 'promptWellbeingResults'),
+    ('DynamicToolNamespaceTool', 'FunctionDynamicToolNamespaceTool', 'outputSchema'),
+    ('DynamicToolSpec', 'FunctionDynamicToolSpec', 'outputSchema'),
+    ('ThreadItem', 'ImageGenerationThreadItem', 'imageMetadata'),
+    ('ThreadResumeParams', None, 'useSearchMcp'),
+    ('ThreadStartParams', None, 'useSearchMcp'),
+    ('Turn', None, 'clientTurnId'),
+):
+    node = definitions['v2/' + schema]
+    if variant is not None:
+        node = next(branch for branch in node['oneOf'] if branch.get('title') == variant)
+    if member in node.get('required', []):
+        raise ValueError(f'{schema}.{member} is no longer optional')
+    del node['properties'][member]
 bindings = definition_closure(snapshot['roots'], definitions.__getitem__)
 schemas = {ident(k.split('/')[-1]): distribute_union_properties(v) for k, v in bindings.items()}
 queue = list(schemas)

@@ -19,7 +19,7 @@ status: stable
 
 0.177.3 标识生成输入。真实运行结果以对应执行报告为准，固定录制保留各自的采集版本。SDK 按方法与场景说明支持范围，未声明连续的 CLI 或 app-server 版本区间。注册表也包含导出包省略的方法。判断某项操作能否使用，需要分别确认 SDK 是否提供类型或工作流、连接是否启用所需实验能力，以及目标服务器是否接受请求。
 
-`ThreadTurnsListResponse.Data` 继续使用 `[]Turn`。上游平铺的分页条目可携带实验性 `metadata`，SDK 将其保留在 `Turn.UnknownFields`。`Turn.ClientTurnID` 保留缺省、空值或原生值，现有操作继续用 `Turn.ID` 关联。
+`ThreadTurnsListResponse.Data` 继续使用 `[]Turn`，现有操作仍按 `Turn.ID` 关联。0.177.3 在现有对象中新增的可选成员保留原有 `UnknownFields` 访问和转发方式，包括 `clientTurnId`、分页 `metadata`、启动与恢复的 `useSearchMcp`、动态工具的 `outputSchema`、`promptWellbeingResults` 和 `imageMetadata`。
 
 ## 初始化实验 API
 

@@ -11,6 +11,7 @@ license: Apache-2.0
 
 ## 统一 Agent
 
+* [Codex Session 独立恢复](modules/agent/design.md#codex-session-独立恢复) - 定义首次尝试后的独立期限、排队、[原生重新附着](modules/codex/native-protocol.md#统一层重新附着)、拒写、回答权与工具副作用隔离及[验收条件](modules/agent/design.md#独立恢复验收)。
 * [Codex 共享连接恢复](modules/agent/design.md#codex-共享连接恢复) - 定义 Core 的恢复期限、退避、代次交接、独立就绪、在途结算与[验收条件](modules/agent/design.md#共享连接恢复验收)。
 * [统一 Agent 的 Core 与 Session](modules/agent/design.md) - 定义四种适配器的[连接归属与代次](modules/agent/design.md#connection-归属与代次)、[等待与终态](modules/agent/design.md#等待与终态)、显式历史回放、权限预设、输入回执、回答权及与宿主的边界。
 * [统一 Session 配置与提交追踪](modules/agent/session-options.md) - 定义打开、恢复和更新 Session 时的配置合成、原生映射、回执与提交追踪。

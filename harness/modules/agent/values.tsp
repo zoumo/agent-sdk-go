@@ -93,7 +93,8 @@ union ContentBlock {
   },
 }
 
-/** An opaque reference bound to one request in its originating live Session. */
+/** An opaque reference bound to one live request on one attachment.
+ * A replacement attachment issues a fresh reference even for a reused native request ID. */
 scalar InteractionRef extends NonEmptyString;
 
 union PermissionOption {

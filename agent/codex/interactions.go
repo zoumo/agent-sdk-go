@@ -530,6 +530,10 @@ func (s *session) PendingInteractions() ([]agent.Event, error) {
 		s.mu.Unlock()
 		return nil, adapterError(agent.ErrorClosed, agent.ErrorReasonSessionClosed, "session is closed", nil)
 	}
+	if s.disconnectedLocked() {
+		s.mu.Unlock()
+		return nil, nil
+	}
 	var events []agent.Event
 	for _, interaction := range sortedInteractions(s.interactions) {
 		if interaction.admitted && interaction.slot.MayReturnToPending() && interaction.request.Handle().CanRetry() {
@@ -557,6 +561,10 @@ func (s *session) answerInteraction(
 			"session is closed",
 			nil,
 		)
+	}
+	if s.disconnectedLocked() {
+		s.mu.Unlock()
+		return agent.InteractionReceipt{Interaction: ref, Acceptance: configNotSent()}, recoveringError()
 	}
 	interaction := s.interactions[ref]
 	if interaction == nil || !interaction.admitted {

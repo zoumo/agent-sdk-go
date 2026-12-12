@@ -2,11 +2,11 @@ package agent
 
 import "context"
 
-// Session owns one native main-session attachment, its interaction authority,
-// and native resources whose lifetime ends with the session.
+// Session owns a stable main-session identity, one event stream and the current
+// native attachment. Replacing the attachment invalidates its interaction authority.
 type Session interface {
 	// ID is the nonempty native main-session identity fixed before Open or
-	// Resume returns. It remains unchanged for the attachment's lifetime.
+	// Resume returns. It remains unchanged for the session's lifetime.
 	ID() string
 
 	Capabilities() Capabilities

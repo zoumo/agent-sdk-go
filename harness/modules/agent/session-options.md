@@ -82,7 +82,7 @@ Core 接收调用方已经合成的最终列表。宿主同时使用默认项与
 
 ## 会话级 DynamicTools
 
-`OpenOptions.DynamicTools` 是本次附着的完整注册集合。省略或传入空列表表示本次没有 Go 工具绑定。调用方在恢复时重新提供工具和 handler，运行中的注册集合固定。SDK 复制工具定义与 schema 字节。已有外部 MCP 服务仍通过 `MCPServers` 配置。[Core 合同](core.tsp)
+`OpenOptions.DynamicTools` 是本次 Session 的完整注册集合。省略或传入空列表表示本次没有 Go 工具绑定。调用方在显式恢复时重新提供工具和 handler，运行中的注册集合固定。[Codex 自动恢复](design.md#codex-session-独立恢复)保留原绑定和跨附着的派发证据。SDK 复制工具定义与 schema 字节。已有外部 MCP 服务仍通过 `MCPServers` 配置。[Core 合同](core.tsp)
 
 - `Name`、`Description` 和 `InputSchema` 沿用 MCP 的含义。名称区分大小写，长度为 1 到 64，只接受 ASCII 字母、数字、下划线和连字符。名称须在列表内唯一。说明须含非空白字符，说明和 schema 须为有效 UTF-8。schema 的根必须是 JSON 对象且含 `"type":"object"`。SDK 保留 schema 的 JSON 内容。缺失 handler 或校验失败时，在原生操作前返回 `invalid_argument`。[MCP 工具定义](https://modelcontextprotocol.io/specification/2025-11-25/server/tools)
 - `tools.dynamicTools` 表示本次附着具备 Go 工具注册机制。省略或传入空列表不改变能力值。模型是否发现工具须由原生交互确认。合法的非空注册是强约束，适配器不支持时在启动原生操作前返回 `unsupported`。[Provider 能力矩阵](provider-matrix.md)

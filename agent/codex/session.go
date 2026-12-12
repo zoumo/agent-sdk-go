@@ -27,10 +27,14 @@ var (
 )
 
 type session struct {
-	provider *Core
-	native   *codex.Session
-	tools    agent.EffectiveTools
-	stream   *eventstream.Stream
+	provider       *Core
+	id             string
+	native         *codex.Session
+	client         *codex.Client
+	recovery       *recoveryPlan
+	cancelRecovery context.CancelFunc
+	tools          agent.EffectiveTools
+	stream         *eventstream.Stream
 
 	mu       sync.Mutex
 	closed   bool
@@ -47,7 +51,8 @@ type session struct {
 	toolIdentities map[toolIdentityKey]toolIdentity
 	dynamicTools   map[string]dynamicToolHandler
 	dynamicCalls   map[codex.AnswerHandle]struct{} // Owned by the observer.
-	handoffErr     error                           // Published before ObservationEnded.
+	executed       map[toolExecution]struct{}
+	handoffErr     error // Published before ObservationEnded.
 }
 
 func newSession(
@@ -59,6 +64,7 @@ func newSession(
 ) *session {
 	created := &session{
 		provider:          provider,
+		id:                native.ThreadID(),
 		native:            native,
 		tools:             tools,
 		interactions:      make(map[agent.InteractionRef]*pendingInteraction),
@@ -74,14 +80,19 @@ func newSession(
 			invalidated = created.closeForOperations()
 		},
 		CloseNative: func() error {
-			return nativeOperationError("close", native.Close())
+			return nativeOperationError("close", created.native.Close())
 		},
-		FinalCause: func() error { return sessionTerminationError(native.Err()) },
+		FinalCause: func() error {
+			if created.recovery != nil {
+				return nil
+			}
+			return sessionTerminationError(created.native.Err())
+		},
 		CloseEvents: func(end eventstream.End) []agent.Event {
 			if created.handoffErr != nil {
 				// The observer cannot drain its native queue. Discard it
 				// while preserving the prefix in the unified stream.
-				_ = native.Abort()
+				_ = created.native.Abort()
 			}
 			created.toolIdentities = nil
 			reason := "session_ended"
@@ -114,7 +125,7 @@ func (s *session) start() {
 	go s.observe()
 }
 
-func (s *session) ID() string { return s.native.ThreadID() }
+func (s *session) ID() string { return s.id }
 
 func (s *session) Capabilities() agent.Capabilities {
 	capabilities := providerCapabilities(s.provider.experimentalAPI)
@@ -151,6 +162,11 @@ func (s *session) StartOrSteer(
 			nil,
 		)
 	}
+	if s.disconnectedLocked() {
+		s.mu.Unlock()
+		return codexInputNotApplied(false), recoveringError()
+	}
+	native := s.native
 	before, admitted := s.mainTurn.beginSubmit()
 	if !admitted {
 		s.mu.Unlock()
@@ -170,11 +186,13 @@ func (s *session) StartOrSteer(
 		}
 		ctx = codex.WithTraceContext(ctx, carrier)
 	}
-	submission, submitErr := s.native.Submit(ctx, nativeInput)
+	submission, submitErr := native.Submit(ctx, nativeInput)
 
 	s.mu.Lock()
 	if submitErr != nil {
-		s.mainTurn.failSubmit(before, submitOutcomeUnknown(submitErr))
+		if native == s.native {
+			s.mainTurn.failSubmit(before, submitOutcomeUnknown(submitErr))
+		}
 		s.mu.Unlock()
 		if codexTurnInputNotApplied(submitErr) {
 			return codexInputNotApplied(true), nil
@@ -183,7 +201,9 @@ func (s *session) StartOrSteer(
 	}
 	turnID := submission.Response.Turn.ID
 	if turnID == "" {
-		s.mainTurn.failSubmit(before, true)
+		if native == s.native {
+			s.mainTurn.failSubmit(before, true)
+		}
 		s.mu.Unlock()
 		return agent.InputReceipt{}, adapterError(
 			agent.ErrorOutcomeUnknown,
@@ -192,13 +212,15 @@ func (s *session) StartOrSteer(
 			nil,
 		)
 	}
-	result := s.mainTurn.acceptSubmit(before, turnID)
+	if native == s.native {
+		s.mainTurn.acceptSubmit(turnID)
+	}
 	s.mu.Unlock()
 
 	sent, accepted := true, true
 	return agent.InputReceipt{
 		Submission: turnID,
-		Result:     result,
+		Result:     before.result(turnID),
 		Acceptance: agent.Acceptance{
 			Sent:           &sent,
 			NativeAccepted: &accepted,
@@ -298,12 +320,17 @@ func (s *session) Interrupt(
 			nil,
 		)
 	}
+	if s.disconnectedLocked() {
+		s.mu.Unlock()
+		return agent.InterruptReceipt{}, recoveringError()
+	}
+	native := s.native
 	target := s.mainTurn.activeTurnID()
 	s.mu.Unlock()
 	if target == "" {
 		return agent.InterruptReceipt{Result: agent.InterruptNoActiveWork}, nil
 	}
-	if err := s.native.Interrupt(ctx, codex.InterruptOptions{TurnID: target}); err != nil {
+	if err := native.Interrupt(ctx, codex.InterruptOptions{TurnID: target}); err != nil {
 		return agent.InterruptReceipt{}, nativeOperationError("interrupt", err)
 	}
 	return agent.InterruptReceipt{
@@ -313,10 +340,11 @@ func (s *session) Interrupt(
 }
 
 func (s *session) Archive(ctx context.Context) (agent.ActionReceipt, error) {
-	if err := s.requireOpen(); err != nil {
-		return agent.ActionReceipt{}, err
+	native, err := s.currentNative()
+	if err != nil {
+		return agent.ActionReceipt{Acceptance: configNotSent()}, err
 	}
-	if _, err := s.native.Archive(ctx); err != nil {
+	if _, err := native.Archive(ctx); err != nil {
 		return agent.ActionReceipt{}, nativeOperationError("archive", err)
 	}
 	sent, accepted := true, true
@@ -327,10 +355,11 @@ func (s *session) Archive(ctx context.Context) (agent.ActionReceipt, error) {
 }
 
 func (s *session) Unarchive(ctx context.Context) (agent.ActionReceipt, error) {
-	if err := s.requireOpen(); err != nil {
-		return agent.ActionReceipt{}, err
+	native, err := s.currentNative()
+	if err != nil {
+		return agent.ActionReceipt{Acceptance: configNotSent()}, err
 	}
-	if _, err := s.native.Unarchive(ctx); err != nil {
+	if _, err := native.Unarchive(ctx); err != nil {
 		return agent.ActionReceipt{}, nativeOperationError("unarchive", err)
 	}
 	sent, accepted := true, true
@@ -351,27 +380,42 @@ func (s *session) Wait(ctx context.Context) error {
 	return corelease.Wait(ctx, s.stream.Done(), s.stream.Err)
 }
 
-func (s *session) requireOpen() error {
+func (s *session) currentNative() (*codex.Session, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.closed {
-		return adapterError(
+		return nil, adapterError(
 			agent.ErrorClosed,
 			agent.ErrorReasonSessionClosed,
 			"session is closed",
 			nil,
 		)
 	}
-	return nil
+	if s.disconnectedLocked() {
+		return nil, recoveringError()
+	}
+	return s.native, nil
 }
 
 func (s *session) observe() {
 	err, interrupted := s.receiveUntilTerminal()
+	for !interrupted && s.client != nil && s.client.Err() != nil {
+		if err = s.recoverAttachment(); err != nil {
+			s.mu.Lock()
+			if s.closed && errors.Is(err, context.Canceled) {
+				err = nil
+			}
+			s.mu.Unlock()
+			break
+		}
+		err, interrupted = s.receiveUntilTerminal()
+	}
 	cause := sessionTerminationError(err)
 	if interrupted {
 		s.handoffErr = cause
 	}
 	s.dynamicCalls = nil
+	s.executed = nil
 	s.stream.ObservationEnded(cause)
 }
 
@@ -419,6 +463,9 @@ func (s *session) closeForOperations() []*pendingInteraction {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.closed = true
+	if s.cancelRecovery != nil {
+		s.cancelRecovery()
+	}
 	return s.clearInteractionsLocked()
 }
 

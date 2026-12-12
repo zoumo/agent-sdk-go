@@ -140,20 +140,27 @@ model HistorySource {
   native: JsonObject;
 }
 
-/** 句柄绑定一次附着、它的原生资源和交互权限。 */
+/** 句柄绑定固定的主会话身份和唯一事件流。
+ * Codex Unix 和 WebSocket 断开时独立替换原生附着。首次排队不计时，
+ * 从实际开始恢复起独享 30 秒，退避、补偿和再次等待连接均不重置期限。
+ * 恢复期间有效业务写立即返回 unavailable / session_recovering，
+ * 有接受证据的回执给出 sent=false。已派发且结果未知的操作不重发。
+ * 单个 Session 到期或身份、权限核对失败只终止本 Session。 */
 interface Session<Stream = EventStream> {
   id(): NonEmptyString;
   capabilities(): Capabilities;
   effectiveTools(): EffectiveTools;
 
-  /** 唯一消费者只能成功取流一次。显式关闭开始后拒绝新取流。 */
+  /** 唯一消费者只能成功取流一次。自动恢复保留原流和已接纳事件顺序。
+   * 显式关闭开始后拒绝新取流。 */
   events(): Stream | OperationError;
 
   /** 先校验并复制整条输入，再尝试提交。可接受当前工作时尝试加入，
    * 否则交给原生端启动或调度。每个 Session 同时只接纳一次输入写入。 */
   startOrSteer(input: Input): InputReceipt | ReceiptFailure<FailedInputReceipt>;
 
-  /** 使用当前附着、工作和未结算的原生请求校验回答，每个请求至多提交一次。 */
+  /** 使用当前附着、工作和未结算的原生请求校验回答，每个请求至多提交一次。
+   * 替换附着后旧引用失效。重发的实时请求分配新的引用，不自动重发旧回答。 */
   answer(interaction: InteractionRef, answer: Answer):
     | InteractionReceipt
     | ReceiptFailure<FailedInteractionReceipt>;
@@ -161,18 +168,19 @@ interface Session<Stream = EventStream> {
   /** 向本 Session 已识别的目标提交中断。该调用没有跨适配器的配置参数。 */
   interrupt(): InterruptReceipt | ReceiptFailure<FailedInterruptReceipt>;
 
-  /** 释放本附着的资源并拒绝新操作。重复调用返回同一清理结果。
+  /** 取消本 Session 的恢复，释放当前附着的资源并拒绝新操作。重复调用返回同一清理结果。
    * 普通实时流可以排空已接纳的事件。完成标记前关闭会终止回放。 */
   close(): void | OperationError;
 
-  /** 解除对 Core 的占用后报告 Session 终态，无须等待消费者排空事件。
+  /** 替换附着期间继续等待。解除对 Core 的占用后报告 Session 终态，无须等待消费者排空事件。
    * 并发和重复等待得到同一结果。正常终止返回 void，异常终止保留首次原因。
    * 取消只结束本次等待，不触发关闭。 */
   wait(): void | OperationError;
 }
 
 interface EventStream {
-  /** 由一名消费者顺序等待。返回 void 表示正常排空。异常排空后重复读取返回
+  /** 由一名消费者顺序等待。自动恢复期间没有事件时继续等待。
+   * 返回 void 表示正常排空。异常排空后重复读取返回
    * 稳定终止原因。单次等待取消只结束该次读取，不关闭流或中断工作。 */
   next(): Event | void | OperationError;
 }
@@ -323,7 +331,8 @@ model DynamicToolInputSchema is JsonObject {
   type: "object";
 }
 
-/** 本次附着的进程内调用权限。语言绑定提供原生请求的取消信号。 */
+/** 本次 Session 的进程内调用权限。语言绑定提供原生请求的取消信号。
+ * Codex 自动恢复保留已派发工具的证据，同一 Turn 和调用 ID 不重复执行。 */
 interface DynamicToolHandler {
   invoke(arguments: JsonObject): DynamicToolResult;
 }
@@ -515,7 +524,7 @@ interface TitleSetter {
 
 interface PendingInteractionReader {
   /** 返回当前附着仍可回答的原 session.interaction_requested 事件独立副本，按登记顺序排列。
-   * 无待答项返回空列表，附着关闭后返回 closed。在途回答仅在原生写授权前仍可能回退重试时可见；
+   * 无待答项或正在恢复时返回空列表，Session 关闭后返回 closed。在途回答仅在原生写授权前仍可能回退重试时可见；
    * 写授权开始、已结算、原生取消、不可重试及已接受等待完成的 URL 请求均不再返回。 */
   pendingInteractions(): Event[] | OperationError;
 }

@@ -60,6 +60,10 @@ type dynamicToolCall struct {
 	Arguments json.RawMessage `json:"arguments"`
 }
 
+type toolExecution struct {
+	turn, call string
+}
+
 func (s *session) dispatchDynamicTool(received codex.Received, stop context.CancelCauseFunc) bool {
 	request := received.Request
 	if received.Kind != codex.ReceivedRequest || received.Origin != "live" || request == nil ||
@@ -93,6 +97,16 @@ func (s *session) dispatchDynamicTool(received codex.Received, stop context.Canc
 	default:
 		handler = s.dynamicTools[call.Tool]
 	}
+	if handler != nil && s.recovery != nil {
+		key := toolExecution{turn: call.TurnID, call: call.CallID}
+		if s.executed == nil {
+			s.executed = make(map[toolExecution]struct{})
+		}
+		if _, duplicate := s.executed[key]; duplicate {
+			handler = nil
+		}
+		s.executed[key] = struct{}{}
+	}
 	go s.runDynamicTool(ctx, handle, call.Arguments, handler, stop)
 	return true
 }
@@ -104,7 +118,7 @@ func (s *session) runDynamicTool(
 	handler dynamicToolHandler,
 	stop context.CancelCauseFunc,
 ) {
-	if s.requireOpen() != nil || ctx.Err() != nil {
+	if _, err := s.currentNative(); err != nil || ctx.Err() != nil {
 		return
 	}
 	success := false

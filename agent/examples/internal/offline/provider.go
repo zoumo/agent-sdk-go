@@ -278,7 +278,7 @@ func (s *exampleSession) Interrupt(
 	context.Context,
 	agent.InterruptOptions,
 ) (agent.InterruptReceipt, error) {
-	return agent.InterruptReceipt{Result: agent.InterruptNoActiveWork}, nil
+	return agent.InterruptReceipt{Result: agent.InterruptNoActiveWork, Acceptance: agent.Acceptance{Sent: new(false)}}, nil
 }
 
 func (s *exampleSession) Close(context.Context) error {

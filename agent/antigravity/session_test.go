@@ -154,6 +154,7 @@ func TestPromptEventsKeepWireOrder(t *testing.T) {
 	interrupt, err := s.Interrupt(ctx, agent.InterruptOptions{})
 	require.NoError(t, err)
 	assert.Equal(t, agent.InterruptNoActiveWork, interrupt.Result)
+	assert.Equal(t, agent.Acceptance{Sent: new(false)}, interrupt.Acceptance)
 	assert.Empty(t, p.in)
 }
 
@@ -1067,8 +1068,10 @@ func testInterruptedWriteHoldsNewWorkUntilSettled(t *testing.T) {
 	interruptCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	result := make(chan error, 1)
+	receipts := make(chan agent.InterruptReceipt, 1)
 	go func() {
-		_, err := s.Interrupt(interruptCtx, agent.InterruptOptions{})
+		receipt, err := s.Interrupt(interruptCtx, agent.InterruptOptions{})
+		receipts <- receipt
 		result <- err
 	}()
 	select {
@@ -1092,6 +1095,12 @@ func testInterruptedWriteHoldsNewWorkUntilSettled(t *testing.T) {
 	case <-ctx.Done():
 		require.NoError(t, ctx.Err(), "interrupt did not return")
 	}
+	unknown := <-receipts
+	assert.NotEmpty(t, unknown.Target)
+	assert.Equal(t, agent.Acceptance{}, unknown.Acceptance)
+	repeated, err := s.Interrupt(ctx, agent.InterruptOptions{})
+	require.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
+	assert.Equal(t, agent.InterruptReceipt{Target: unknown.Target, Acceptance: agent.Acceptance{Sent: new(false)}}, repeated)
 	blocked, err := s.StartOrSteer(ctx, textInput("too early"))
 	require.NoError(t, err)
 	assert.Equal(t, agent.InputNotApplied, blocked.Result)
@@ -1198,7 +1207,7 @@ func TestInterruptWithdrawsQueuedSteer(t *testing.T) {
 		peer.reply(t, config, map[string]any{"configOptions": []any{}})
 		require.NoError(t, <-configErr)
 		require.NoError(t, <-interruptErr)
-		assert.Equal(t, agent.InterruptReceipt{Target: first.Submission, Result: agent.InterruptAcknowledged}, <-interruptResult)
+		assert.Equal(t, agent.InterruptReceipt{Target: first.Submission, Result: agent.InterruptAcknowledged, Acceptance: agent.Acceptance{Sent: new(true)}}, <-interruptResult)
 
 		next, err := s.StartOrSteer(ctx, textInput("after cancel"))
 		require.NoError(t, err)

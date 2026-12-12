@@ -210,7 +210,7 @@ func TestStartOrSteerInterruptTargetsSubmissionAfterRunningState(t *testing.T) {
 	require.Equal(t, agent.StateIdle, nextStateValue(t, ctx, stream))
 	noWork, err := session.Interrupt(ctx, agent.InterruptOptions{})
 	require.NoError(t, err)
-	assert.Equal(t, agent.InterruptReceipt{Result: agent.InterruptNoActiveWork}, noWork)
+	assert.Equal(t, agent.InterruptReceipt{Result: agent.InterruptNoActiveWork, Acceptance: agent.Acceptance{Sent: new(false)}}, noWork)
 
 	require.NoError(t, session.Close(ctx))
 	_, err = stream.Next(ctx)

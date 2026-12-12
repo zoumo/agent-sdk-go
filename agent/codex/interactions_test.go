@@ -1004,7 +1004,7 @@ func TestApprovalWithoutSubmissionIsRejected(t *testing.T) {
 	assert.Equal(t, true, eventCodexMeta(t, gap)["requestRejected"])
 	interrupted, err := session.Interrupt(ctx, agent.InterruptOptions{})
 	require.NoError(t, err)
-	assert.Equal(t, agent.InterruptReceipt{Result: agent.InterruptNoActiveWork}, interrupted)
+	assert.Equal(t, agent.InterruptReceipt{Result: agent.InterruptNoActiveWork, Acceptance: agent.Acceptance{Sent: new(false)}}, interrupted)
 	require.NoError(t, session.Close(ctx))
 	_, err = stream.Next(ctx)
 	require.ErrorIs(t, err, io.EOF)
@@ -1159,11 +1159,17 @@ func TestControlOperationsReturnNativeAcceptance(t *testing.T) {
 
 	noWork, err := session.Interrupt(ctx, agent.InterruptOptions{})
 	require.NoError(t, err)
-	assert.Equal(t, agent.InterruptReceipt{Result: agent.InterruptNoActiveWork}, noWork)
+	assert.Equal(t, agent.InterruptReceipt{Result: agent.InterruptNoActiveWork, Acceptance: agent.Acceptance{Sent: new(false)}}, noWork)
 
 	submitInteractionTurn(t, ctx, session)
+	canceled, stop := context.WithCancel(ctx)
+	stop()
+	unsent, err := session.Interrupt(canceled, agent.InterruptOptions{})
+	require.ErrorIs(t, err, context.Canceled)
+	assert.Equal(t, agent.InterruptReceipt{Target: "turn-a", Acceptance: agent.Acceptance{Sent: new(false)}}, unsent)
 	interrupted, err := session.Interrupt(ctx, agent.InterruptOptions{})
 	require.NoError(t, err)
+	assertAccepted(t, interrupted.Acceptance)
 	assert.Equal(t, "turn-a", interrupted.Target)
 	assert.Equal(t, agent.InterruptAcknowledged, interrupted.Result)
 
@@ -1189,8 +1195,9 @@ func TestControlOperationsReturnNativeAcceptance(t *testing.T) {
 	assert.Equal(t, agent.ErrorInvalidArgument, agent.CodeOf(err))
 
 	require.NoError(t, session.Close(ctx))
-	_, err = session.Interrupt(ctx, agent.InterruptOptions{})
+	closed, err := session.Interrupt(ctx, agent.InterruptOptions{})
 	require.Error(t, err)
+	assert.Equal(t, agent.Acceptance{Sent: new(false)}, closed.Acceptance)
 	assert.Equal(t, agent.ErrorClosed, agent.CodeOf(err))
 	_, err = session.Archive(ctx)
 	require.Error(t, err)

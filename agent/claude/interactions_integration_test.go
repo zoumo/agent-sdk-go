@@ -892,7 +892,7 @@ func TestClaudeInterruptTargetsActiveSubmissionAndClearsOnIdle(t *testing.T) {
 	require.Equal(t, agent.StateIdle, nextStateValue(t, ctx, stream))
 	noWork, err := session.Interrupt(ctx, agent.InterruptOptions{})
 	require.NoError(t, err)
-	assert.Equal(t, agent.InterruptReceipt{Result: agent.InterruptNoActiveWork}, noWork)
+	assert.Equal(t, agent.InterruptReceipt{Result: agent.InterruptNoActiveWork, Acceptance: agent.Acceptance{Sent: new(false)}}, noWork)
 
 	require.NoError(t, session.Close(ctx))
 	_, err = stream.Next(ctx)
@@ -925,9 +925,10 @@ func TestClaudeInterruptAfterWriteReportsUnknownOutcome(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, agent.StateRunning, nextStateValue(t, ctx, stream))
 
-	_, err = session.Interrupt(ctx, agent.InterruptOptions{})
+	receipt, err := session.Interrupt(ctx, agent.InterruptOptions{})
 	require.Error(t, err)
 	assert.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(err))
+	assert.Equal(t, agent.Acceptance{Sent: new(true)}, receipt.Acceptance)
 
 	_ = session.Wait(ctx)
 	require.NoError(t, ctx.Err())

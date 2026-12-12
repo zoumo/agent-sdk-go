@@ -384,7 +384,7 @@ func testStartOrSteerAfterTerminalEvent(t *testing.T, terminalFrame, stopReason 
 	// The peer expects unsubscribe next. An interrupt would fail replay.
 	receipt, err := session.Interrupt(ctx, agent.InterruptOptions{})
 	require.NoError(t, err)
-	assert.Equal(t, agent.InterruptReceipt{Result: agent.InterruptNoActiveWork}, receipt)
+	assert.Equal(t, agent.InterruptReceipt{Result: agent.InterruptNoActiveWork, Acceptance: agent.Acceptance{Sent: new(false)}}, receipt)
 }
 
 func TestStartOrSteerMissingTurnIdentityIsOutcomeUnknown(t *testing.T) {

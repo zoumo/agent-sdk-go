@@ -64,6 +64,7 @@ type Error struct {
 	Stderr         string
 	ExitCode       *int
 	OutcomeUnknown bool
+	Written        bool
 }
 
 func (e *Error) Error() string {

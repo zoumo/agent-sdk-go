@@ -44,6 +44,7 @@ type CallError struct {
 	Method   string
 	ID       ID
 	Dispatch DispatchState
+	Written  bool
 	Cause    error
 }
 

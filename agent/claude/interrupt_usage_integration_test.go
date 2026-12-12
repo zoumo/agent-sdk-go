@@ -46,7 +46,7 @@ func TestClaudeUnsentInterruptPreservesTurnUsageAndSampling(t *testing.T) {
 				outcome := <-interrupted
 				require.ErrorIs(t, outcome.err, context.Canceled)
 				assert.NotEqual(t, agent.ErrorOutcomeUnknown, agent.CodeOf(outcome.err))
-				assert.Empty(t, outcome.receipt)
+				assert.Equal(t, agent.InterruptReceipt{Target: input.Submission, Acceptance: agent.Acceptance{Sent: new(false)}}, outcome.receipt)
 				if releaseWriter != nil {
 					releaseWriter()
 				}
@@ -91,19 +91,19 @@ func TestClaudeInterruptWriteAdmissionSuppressesOriginalTurnBeforeControlRespons
 					peer.reply(request.RequestID, `{}`)
 					outcome := <-interrupted
 					require.NoError(t, outcome.err)
-					assert.Equal(t, agent.InterruptReceipt{Target: input.Submission, Result: agent.InterruptAcknowledged}, outcome.receipt)
+					assert.Equal(t, acknowledgedInterrupt(input.Submission), outcome.receipt)
 				case "rejected":
 					peer.send(`{"type":"control_response","response":{"subtype":"error","request_id":%q,"error":"rejected"}}`, request.RequestID)
 					outcome := <-interrupted
 					require.Error(t, outcome.err)
 					assert.Equal(t, agent.ErrorNativeRejected, agent.CodeOf(outcome.err))
-					assert.Empty(t, outcome.receipt)
+					assert.Equal(t, agent.InterruptReceipt{Target: input.Submission, Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(false)}}, outcome.receipt)
 				case "unknown":
 					stopInterrupt()
 					outcome := <-interrupted
 					require.ErrorIs(t, outcome.err, context.Canceled)
 					assert.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(outcome.err))
-					assert.Empty(t, outcome.receipt)
+					assert.Equal(t, agent.InterruptReceipt{Target: input.Submission, Acceptance: agent.Acceptance{Sent: new(true)}}, outcome.receipt)
 				}
 				peer.reply(expectContextSummary(t, peer).RequestID, `{"totalTokens":14}`)
 				assertInterruptContextUsage(t, nextClaudeUsage(t, ctx, stream), 14)
@@ -139,7 +139,7 @@ func TestClaudeLateInterruptWriteDoesNotInvalidateSettledTurnOrNextTurn(t *testi
 		peer.reply(request.RequestID, `{}`)
 		outcome := <-interrupted
 		require.NoError(t, outcome.err)
-		assert.Equal(t, agent.InterruptReceipt{Target: first.Submission, Result: agent.InterruptAcknowledged}, outcome.receipt)
+		assert.Equal(t, acknowledgedInterrupt(first.Submission), outcome.receipt)
 		sendInterruptUsageResult(peer, session.ID(), later.Submission)
 		assertInterruptUsage(t, nextClaudeUsage(t, ctx, stream), later.Submission)
 		peer.reply(expectContextSummary(t, peer).RequestID, `{}`)
@@ -176,7 +176,7 @@ func TestClaudeInterruptWriteAdmissionAfterIdleStillMarksPendingTurn(t *testing.
 		peer.reply(request.RequestID, `{}`)
 		outcome := <-interrupted
 		require.NoError(t, outcome.err)
-		assert.Equal(t, agent.InterruptReceipt{Target: first.Submission, Result: agent.InterruptAcknowledged}, outcome.receipt)
+		assert.Equal(t, acknowledgedInterrupt(first.Submission), outcome.receipt)
 		peer.reply(afterFirst.RequestID, `{}`)
 		peer.reply(expectContextSummary(t, peer).RequestID, `{"totalTokens":14}`)
 		assertInterruptContextUsage(t, nextClaudeUsage(t, ctx, stream), 14)
@@ -201,7 +201,7 @@ func TestClaudeInterruptWriteAdmissionPreservesIndependentlySettledSteerUsage(t 
 		peer.reply(request.RequestID, `{}`)
 		outcome := <-interrupted
 		require.NoError(t, outcome.err)
-		assert.Equal(t, agent.InterruptReceipt{Target: first.Submission, Result: agent.InterruptAcknowledged}, outcome.receipt)
+		assert.Equal(t, acknowledgedInterrupt(first.Submission), outcome.receipt)
 		peer.reply(sample.RequestID, `{}`)
 		peer.reply(expectContextSummary(t, peer).RequestID, `{}`)
 	})
@@ -249,12 +249,19 @@ func TestClaudeInterruptWriteAdmissionScopesMatchedBatch(t *testing.T) {
 					peer.reply(interrupt.requestID, `{}`)
 					outcome := <-interrupt.result
 					require.NoError(t, outcome.err)
-					assert.Equal(t, agent.InterruptReceipt{Target: second.Submission, Result: agent.InterruptAcknowledged}, outcome.receipt)
+					assert.Equal(t, acknowledgedInterrupt(second.Submission), outcome.receipt)
 				}
 				peer.reply(sample.RequestID, `{}`)
 				peer.reply(expectContextSummary(t, peer).RequestID, `{}`)
 			})
 		})
+	}
+}
+
+func acknowledgedInterrupt(target string) agent.InterruptReceipt {
+	return agent.InterruptReceipt{
+		Target: target, Result: agent.InterruptAcknowledged,
+		Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(true)},
 	}
 }
 

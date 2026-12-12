@@ -56,15 +56,15 @@ func DefaultLimits() Limits {
 	}
 }
 
-func (l Limits) normalized() (Limits, error) {
+func (limits Limits) normalized() (Limits, error) {
 	d := DefaultLimits()
 	ints := []struct {
 		v   *int
 		def int
-	}{{&l.QuarantineRecords, d.QuarantineRecords}, {&l.QuarantineBytes, d.QuarantineBytes}, {&l.MaxFrameBytes, d.MaxFrameBytes}, {&l.OutboundQueue, d.OutboundQueue}, {&l.PendingCalls, d.PendingCalls}, {&l.Subscriptions, d.Subscriptions}, {&l.EventQueue, d.EventQueue}, {&l.DiagnosticBytes, d.DiagnosticBytes}, {&l.ActiveRequests, d.ActiveRequests}, {&l.RequestIdentities, d.RequestIdentities}, {&l.RequestQueue, d.RequestQueue}}
+	}{{&limits.QuarantineRecords, d.QuarantineRecords}, {&limits.QuarantineBytes, d.QuarantineBytes}, {&limits.MaxFrameBytes, d.MaxFrameBytes}, {&limits.OutboundQueue, d.OutboundQueue}, {&limits.PendingCalls, d.PendingCalls}, {&limits.Subscriptions, d.Subscriptions}, {&limits.EventQueue, d.EventQueue}, {&limits.DiagnosticBytes, d.DiagnosticBytes}, {&limits.ActiveRequests, d.ActiveRequests}, {&limits.RequestIdentities, d.RequestIdentities}, {&limits.RequestQueue, d.RequestQueue}}
 	for _, x := range ints {
 		if *x.v < 0 {
-			return l, errors.New("codex: limits must be nonnegative")
+			return limits, errors.New("codex: limits must be nonnegative")
 		}
 		if *x.v == 0 {
 			*x.v = x.def
@@ -73,16 +73,16 @@ func (l Limits) normalized() (Limits, error) {
 	ds := []struct {
 		v   *time.Duration
 		def time.Duration
-	}{{&l.QuarantineRetention, d.QuarantineRetention}, {&l.CallTimeout, d.CallTimeout}, {&l.WriteTimeout, d.WriteTimeout}, {&l.ShutdownTimeout, d.ShutdownTimeout}, {&l.RequestTimeout, d.RequestTimeout}}
+	}{{&limits.QuarantineRetention, d.QuarantineRetention}, {&limits.CallTimeout, d.CallTimeout}, {&limits.WriteTimeout, d.WriteTimeout}, {&limits.ShutdownTimeout, d.ShutdownTimeout}, {&limits.RequestTimeout, d.RequestTimeout}}
 	for _, x := range ds {
 		if *x.v < 0 {
-			return l, errors.New("codex: timeouts must be nonnegative")
+			return limits, errors.New("codex: timeouts must be nonnegative")
 		}
 		if *x.v == 0 {
 			*x.v = x.def
 		}
 	}
-	return l, nil
+	return limits, nil
 }
 
 // StdioOptions explicitly selects the child and its initialization. No shell is

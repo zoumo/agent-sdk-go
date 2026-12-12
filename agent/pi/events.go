@@ -9,39 +9,19 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/agent/internal/eventenvelope"
 	"github.com/zoumo/agent-sdk-go/client/pi"
+	"github.com/zoumo/agent-sdk-go/internal/pirpc"
 )
 
 // project runs on the single native reader. Each supported frame yields its
 // events in wire order; unmapped frames retain the complete original object.
-func (s *session) project(native pi.Event) ([]agent.Event, error) {
-	var f struct {
-		Aborted bool `json:"aborted"`
-		Message struct {
-			Role         string          `json:"role"`
-			Content      json.RawMessage `json:"content"`
-			Timestamp    int64           `json:"timestamp"`
-			StopReason   string          `json:"stopReason"`
-			ErrorMessage string          `json:"errorMessage"`
-		} `json:"message"`
-		Update struct {
-			Type         string `json:"type"`
-			Delta        string `json:"delta"`
-			ContentIndex int    `json:"contentIndex"`
-		} `json:"assistantMessageEvent"`
-		ToolCallID string          `json:"toolCallId"`
-		ToolName   string          `json:"toolName"`
-		Args       json.RawMessage `json:"args"`
-		Result     json.RawMessage `json:"result"`
-		IsError    bool            `json:"isError"`
-		DurationMs *float64        `json:"durationMs"`
-	}
+func (s *session) project(native pi.Event, f *pirpc.Fields) ([]agent.Event, error) {
 	envelope := eventenvelope.Envelope{SessionID: s.ID()}
 	var occurred time.Time
 	var item string
 	var nativeRequestID string
 	var payloads []agent.Payload
 	fallback := agent.UnsupportedNativeEventPayload{AgentType: "pi", Raw: native.Raw}
-	if native.Type == "extension_ui_request" || json.Unmarshal(native.Raw, &f) == nil {
+	if native.Type == "extension_ui_request" || f != nil {
 		switch native.Type {
 		case "extension_ui_request":
 			var err error

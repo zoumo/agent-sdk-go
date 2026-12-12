@@ -154,6 +154,8 @@ for adapter in codex claude pi antigravity; do
           github.com/zoumo/agent-sdk-go/internal/claudecontrol|\
           github.com/zoumo/agent-sdk-go/internal/claudestorage)
             test "$adapter" = claude ;;
+          github.com/zoumo/agent-sdk-go/internal/pirpc)
+            test "$adapter" = pi ;;
           github.com/zoumo/agent-sdk-go/internal/antigravitycontrol)
             test "$adapter" = antigravity ;;
           *)

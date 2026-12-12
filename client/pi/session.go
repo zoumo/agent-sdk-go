@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/zoumo/agent-sdk-go/internal/pirpc"
 	"github.com/zoumo/agent-sdk-go/internal/queue"
 )
 
@@ -22,7 +23,8 @@ type Session struct {
 	input       io.WriteCloser
 	output      io.ReadCloser
 	process     *process
-	events      queue.Queue[Event]
+	events      queue.Queue[queuedEvent]
+	decodeEvent bool
 	writeToken  chan struct{}
 	done        chan struct{}
 	outputDone  chan struct{}
@@ -77,13 +79,14 @@ func attach(ctx context.Context, input io.WriteCloser, output io.ReadCloser, exp
 		return nil, errors.New("pi: both protocol streams are required")
 	}
 	s := &Session{
-		input:      input,
-		output:     output,
-		process:    proc,
-		done:       make(chan struct{}),
-		outputDone: make(chan struct{}),
-		writeToken: make(chan struct{}, 1),
-		pending:    make(map[string]chan response),
+		input:       input,
+		decodeEvent: pirpc.FromContext(ctx) != nil,
+		output:      output,
+		process:     proc,
+		done:        make(chan struct{}),
+		outputDone:  make(chan struct{}),
+		writeToken:  make(chan struct{}, 1),
+		pending:     make(map[string]chan response),
 	}
 	s.writeToken <- struct{}{}
 	go s.read()
@@ -116,7 +119,12 @@ func (s *Session) Receive(ctx context.Context) (Event, error) {
 		s.settleOutputLocked()
 		s.mu.Unlock()
 	}
-	return event, err
+	if s.decodeEvent {
+		if r := pirpc.FromContext(ctx); r != nil {
+			r.Fields = event.fields
+		}
+	}
+	return event.Event, err
 }
 
 // BeginClose stops admission and sends stdin EOF for an explicit shutdown.
@@ -271,24 +279,62 @@ func splitRecord(data []byte, atEOF bool) (int, []byte, error) {
 	return 0, nil, nil
 }
 
+type queuedEvent struct {
+	Event
+	fields *pirpc.Fields
+}
+
 func (s *Session) deliver(line []byte) error {
+	if s.decodeEvent {
+		// The adapter and the envelope share one decode on well-typed frames.
+		// A field of another frame kind may legally have an unrelated type.
+		// Retry with the original, narrower schemas to preserve that distinction.
+		var frame struct {
+			Type string
+			pirpc.Fields
+			record
+		}
+		if json.Unmarshal(line, &frame) == nil {
+			if frame.Type == "response" {
+				return s.respond(line, frame.record)
+			}
+			frame.record = record{} // Drop unrelated response fields before queuing.
+			return s.enqueue(line, frame.Type, &frame.Fields)
+		}
+	}
 	var envelope struct{ Type string }
 	if err := json.Unmarshal(line, &envelope); err != nil {
 		return fmt.Errorf("pi: invalid RPC record: %w", err)
 	}
-	if envelope.Type == "" {
-		return errors.New("pi: RPC record missing type")
-	}
 	if envelope.Type != "response" {
-		if envelope.Type == "extension_error" {
-			s.recordStartupMCPError(line)
+		var fields *pirpc.Fields
+		if s.decodeEvent {
+			fields = new(pirpc.Fields)
+			if json.Unmarshal(line, fields) != nil {
+				fields = nil
+			}
 		}
-		return s.events.Push(Event{Type: envelope.Type, Raw: bytes.Clone(line)}, int64(len(line)))
+		return s.enqueue(line, envelope.Type, fields)
 	}
 	var r record
 	if err := json.Unmarshal(line, &r); err != nil {
 		return fmt.Errorf("pi: invalid RPC response: %w", err)
 	}
+	return s.respond(line, r)
+}
+
+func (s *Session) enqueue(line []byte, kind string, fields *pirpc.Fields) error {
+	if kind == "" {
+		return errors.New("pi: RPC record missing type")
+	}
+	if kind == "extension_error" {
+		s.recordStartupMCPError(line)
+	}
+	event := queuedEvent{Event: Event{Type: kind, Raw: bytes.Clone(line)}, fields: fields}
+	return s.events.Push(event, int64(len(line)))
+}
+
+func (s *Session) respond(line []byte, r record) error {
 	if r.ID == "" || r.Command == "" || r.Success == nil {
 		return errors.New("pi: malformed RPC response envelope")
 	}

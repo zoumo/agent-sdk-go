@@ -6,9 +6,46 @@ import (
 	"github.com/zoumo/agent-sdk-go/client/codex/types"
 )
 
-// publishLocked routes native notifications to the owning Sessions.
-func (c *Client) publishLocked(method string, params json.RawMessage, raw []byte) {
-	c.publishSessionsLocked(method, params, raw)
+// The sole reader commits notifications in wire order. Only a concurrent
+// Open can introduce a new observer while decoding. A newly bound Session
+// must never inherit an in-flight frame, even when it reuses a thread ID.
+func (c *Client) publish(method string, params json.RawMessage, raw []byte) {
+	c.mu.Lock()
+	generation := c.ownership.generation
+	var prepared *types.Event
+	var identity types.EventIdentity
+	if method == "item/agentMessage/delta" || method == "item/completed" {
+		c.mu.Unlock()
+		event := decodeEvent(method, params)
+		prepared = &event
+		identity = notificationIdentity(event)
+		c.mu.Lock()
+	} else {
+		identity = treeIdentity(params)
+	}
+	defer c.mu.Unlock()
+	c.diag.Notifications = saturatingAdd(c.diag.Notifications, 1)
+	if method == "serverRequest/resolved" {
+		c.resolveRequestLocked(params)
+	}
+	c.publishSessionsLocked(method, params, raw, identity, prepared, generation)
+}
+
+// The generated decoders validate unique keys and Unicode. Additional
+// fields may contain competing direct or nested identities. Keep the
+// original conflict checks for those, unknown items and decode errors.
+func notificationIdentity(event types.Event) types.EventIdentity {
+	switch n := event.Data.(type) {
+	case *types.AgentMessageDeltaNotification:
+		if len(n.UnknownFields) == 0 {
+			return types.EventIdentity{ThreadID: n.ThreadID, TurnID: n.TurnID, ItemID: n.ItemID}
+		}
+	case *types.ItemCompletedNotification:
+		if len(n.UnknownFields) == 0 && n.Item.CommandExecution != nil {
+			return types.EventIdentity{ThreadID: n.ThreadID, TurnID: n.TurnID, ItemID: n.Item.CommandExecution.ID}
+		}
+	}
+	return treeIdentity(event.Params)
 }
 
 func treeIdentity(params json.RawMessage) types.EventIdentity {

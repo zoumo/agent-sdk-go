@@ -134,29 +134,31 @@ func (s *Session) applyCompletionRoutingLocked(routing completionRouting, sender
 	}
 }
 
-func (c *Client) publishSessionsLocked(method string, params json.RawMessage, raw []byte) {
-	identity := treeIdentity(params)
+func (c *Client) publishSessionsLocked(method string, params json.RawMessage, raw []byte, identity types.EventIdentity, prepared *types.Event, generation uint64) {
 	child, parents := nativeThreadParents(method, params)
+	// Establish membership before looking up the new child's observers.
+	// Earlier unattributed frames are never replayed.
+	for _, parent := range parents {
+		for s := range c.ownership.observersLocked(parent) {
+			s.addMemberLocked(child, method)
+		}
+	}
 	accepted := false
-	for s := range c.ownership.sessionsLocked() {
-		if s.closed {
+	for s := range c.ownership.observersLocked(identity.ThreadID) {
+		if s.closed || s.generation > generation {
 			continue
 		}
-		// Parent evidence may establish new membership. Never retain or replay an
-		// earlier quarantined event to wait for this evidence.
-		for _, parent := range parents {
-			if s.member(parent) {
-				s.addMemberLocked(child, method)
-			}
-		}
-		if s.closed || !s.member(identity.ThreadID) {
-			continue
+		// Decode independently for each additional observer. Receive may
+		// mutate the first event as soon as it is enqueued.
+		event := prepared
+		if event == nil || accepted {
+			decoded := decodeEvent(method, params)
+			event = &decoded
 		}
 		accepted = true
-		event := decodeEvent(method, params)
 		event.Raw = append(json.RawMessage(nil), raw...)
-		routing := snapshotCompletionRouting(event, identity)
-		s.acceptLocked(Received{Kind: ReceivedEvent, Event: &event, Raw: event.Raw, Params: event.Params, Source: identity, Origin: "live"})
+		routing := snapshotCompletionRouting(*event, identity)
+		s.acceptLocked(Received{Kind: ReceivedEvent, Event: event, Raw: event.Raw, Params: event.Params, Source: identity, Origin: "live"})
 		for _, parent := range parents {
 			s.parentLocked(child, parent, method)
 		}

@@ -19,6 +19,7 @@ import (
 // and original request authority remain with Session and the request registry.
 type sessionOwnership struct {
 	client             *Client
+	generation         uint64
 	owners             map[string]*Session
 	attachments        map[string]*sessionAttachment
 	reservations       int
@@ -33,6 +34,16 @@ func (o *sessionOwnership) ownerLocked(id string) *Session { return o.owners[id]
 
 // Callers iterate under Client.mu without receiving a mutable registry.
 func (o *sessionOwnership) sessionsLocked() iter.Seq[*Session] { return maps.Values(o.owners) }
+
+// Every confirmed member retains the attachment until Session cleanup.
+// Closed observers may still be present while release is in progress.
+func (o *sessionOwnership) observersLocked(id string) iter.Seq[*Session] {
+	var observers map[*Session]struct{}
+	if a := o.attachments[id]; a != nil {
+		observers = a.observers
+	}
+	return maps.Keys(observers)
+}
 
 // open admits a Session under Client.mu. Resume already knows its identity.
 // Start reserves capacity until its response supplies an identity.
@@ -213,6 +224,8 @@ func (o *sessionOwnership) bindLocked(s *Session, id string) error {
 		return ErrOwnershipConflict
 	}
 	s.members[id] = struct{}{}
+	o.generation++
+	s.generation = o.generation
 	s.root = id
 	o.owners[id] = s
 	return nil

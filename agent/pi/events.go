@@ -147,7 +147,12 @@ func (s *session) project(native pi.Event, f *pirpc.Fields) ([]agent.Event, erro
 		case agent.UserMessage, agent.AgentMessage, agent.AgentThinking, agent.ToolCallPayload, agent.ToolResultPayload:
 			payloadItem = rand.Text()
 		}
-		if native.Type == "tool_execution_start" || native.Type == "tool_execution_end" || native.Type == "extension_ui_request" {
+		switch native.Type {
+		case "message_update":
+			if f != nil && f.Update.ContentIndex >= 0 {
+				piMeta["blockIndex"] = f.Update.ContentIndex
+			}
+		case "tool_execution_start", "tool_execution_end", "extension_ui_request":
 			if item != "" {
 				piMeta["toolCallId"] = item
 			}

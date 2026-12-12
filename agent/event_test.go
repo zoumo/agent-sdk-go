@@ -326,6 +326,10 @@ func TestEventValidationRejectsInvalidEnvelopeAndPayloadFacts(t *testing.T) {
 			event: validEvent("", validMessage),
 		},
 		{
+			name:  "session payload with an item ID",
+			event: validEvent("item-1", agent.SessionErrorPayload{Message: "error"}),
+		},
+		{
 			name:  "invalid message content",
 			event: validEvent("item-1", invalidMessage),
 		},
@@ -1091,6 +1095,11 @@ func TestEventJSONRejectsInvalidToolIdentity(t *testing.T) {
 		call   string
 		result string
 	}{
+		{
+			name:   "legacy id",
+			call:   `{"id":"tool-1","kind":"read","toolName":"Read","provider":"agent","rawInput":null}`,
+			result: `{"id":"tool-1","kind":"read","toolName":"Read","provider":"agent","status":"completed"}`,
+		},
 		{
 			name:   "missing tool name",
 			call:   `{"toolCallId":"tool-1","kind":"read","provider":"agent","rawInput":null}`,

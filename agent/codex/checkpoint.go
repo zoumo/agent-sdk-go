@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
+	"maps"
 	"slices"
 
 	"github.com/zoumo/agent-sdk-go/agent"
@@ -106,9 +107,7 @@ func (s *session) publishObserved(source ct.EventIdentity, events []agent.Event)
 		checkpoint.advance(source.TurnID, s.overlap.delivered)
 		seen = checkpoint.facts
 	}
-	for fact, digest := range changes {
-		seen[fact] = digest
-	}
+	maps.Copy(seen, changes)
 	return nil
 }
 

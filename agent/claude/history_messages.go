@@ -97,10 +97,12 @@ func (tools retainedTools) deliver(ctx context.Context, m claude.SessionMessage,
 				if err != nil {
 					return err
 				}
+				if known {
+					native["blockIndex"] = index
+				}
 				if known && response != "" {
 					key := claudeBlockKey{parent: parent, response: response, index: index}
 					record.ItemID = key.itemID()
-					native["blockIndex"] = index
 				} else {
 					record.ItemID = eventenvelope.Coordinate("retained", parent, m.UUID, strconv.Itoa(ordinal))
 				}

@@ -1,0 +1,43 @@
+agent/codex/checkpoint.go
+  s_2f605306ba4709::t_393b0f141e791d 27-30,72-75,200,205-210
+agent/codex/events.go
+  s_2f605306ba4709::t_191f438728a811 454-458,478-482
+agent/codex/inject.go
+  s_2f605306ba4709::t_b87ae4313f88bc 34
+agent/codex/recovery_handoff_internal_test.go
+  s_2f605306ba4709::t_620f79182019e5 1-200
+agent/codex/session.go
+  s_2f605306ba4709::t_ee7046cb0b9627 38,168,326,441-447,457-464
+agent/codex/session_recovery.go
+  s_2f605306ba4709::t_c34a113cb727dd 200,261,281-282,287-291,293-294,304-306,309-345
+agent/codex/session_recovery_internal_test.go
+  s_2f605306ba4709::t_dc4b5daf2ac4a8 32,87-90,92-94
+agent/codex/tools.go
+  s_2f605306ba4709::t_b5bac69290009c 42,76
+client/codex/session.go
+  s_2f605306ba4709::t_50e467516f6abb 84,94,255,258-271,283,287,294
+client/codex/session_ownership.go
+  s_2f605306ba4709::t_c51d1d5806e07c 13,247,258-262,310,318,320,366,404-405
+client/codex/stream.go
+  s_2f605306ba4709::t_12839fd38ab2c1 15-22
+docs/architecture.md
+  s_2f605306ba4709::t_0de09b970e7fe3 53,60-61
+internal/codexbridge/bridge.go
+  s_2f605306ba4709::t_5d27d035436579 17-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4d4de78665cd7b03b337408518013d8f4594e911",
+  "prompts": {},
+  "sessions": {
+    "s_2f605306ba4709": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a14-a6fb-7901-9852-0fca4b81cc10",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

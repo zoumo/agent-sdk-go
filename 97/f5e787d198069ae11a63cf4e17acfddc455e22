@@ -1,0 +1,31 @@
+harness/index.md
+  s_b96bbda8d97121::t_9fa061a8ebe071 14
+harness/log.md
+  s_b96bbda8d97121::t_48bd7ff141341a 7-8
+harness/modules/agent/core.tsp
+  s_b96bbda8d97121::t_6abe6bac47fa35 23-26,121-124
+harness/modules/agent/design.md
+  s_b96bbda8d97121::t_627b9c5971904b 29,31-56,97,223-226
+harness/modules/agent/events.md
+  s_b96bbda8d97121::t_953c48186c622e 42,140
+harness/modules/antigravity/native-protocol.md
+  s_b96bbda8d97121::t_52b0b9f6c24a49 46,48
+harness/modules/claude/design.md
+  s_b96bbda8d97121::t_662cdf241401e7 41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "97f5e787d198069ae11a63cf4e17acfddc455e22",
+  "prompts": {},
+  "sessions": {
+    "s_b96bbda8d97121": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a16-2538-77c2-afa6-ef863831c896",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

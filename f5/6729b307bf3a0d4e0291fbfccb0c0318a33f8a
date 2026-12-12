@@ -1,0 +1,23 @@
+harness/index.md
+  s_a4039e933c88f1::t_7b49979b71a722 32
+harness/log.md
+  s_a4039e933c88f1::t_aafabb4e3022cc 5-6
+harness/modules/codex/native-protocol.md
+  s_a4039e933c88f1::t_9dd2fe410199da 4,24-51,54-66,70,76-87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f56729b307bf3a0d4e0291fbfccb0c0318a33f8a",
+  "prompts": {},
+  "sessions": {
+    "s_a4039e933c88f1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a15-f2db-7bc2-83f2-066ea6150a1f",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

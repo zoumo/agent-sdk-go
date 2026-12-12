@@ -3,6 +3,7 @@ package types
 
 import (
 	"encoding/json"
+	"encoding/json/jsontext"
 	"errors"
 	"reflect"
 	"slices"
@@ -14,8 +15,12 @@ import (
 // unmarshalExact decodes only exact native member names. Unknown casing remains
 // in the caller's original Raw, and cannot overwrite a known typed field.
 func unmarshalExact(data []byte, dst any, omit ...string) error {
-	if err := strictjson.Validate(data); err != nil {
-		return err
+	// Validate unique names and Unicode without allocating decoder tokens.
+	// Keep the original diagnostics on malformed input.
+	if !jsontext.Value(data).IsValid() {
+		if err := strictjson.Validate(data); err != nil {
+			return err
+		}
 	}
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(data, &fields); err != nil {

@@ -2,6 +2,8 @@
 
 ## 2026-12-12
 
+* [Codex Session 独立恢复](modules/agent/design.md#codex-session-独立恢复)明确首次执行后独享 30 秒、优先调度、重试和关闭边界。同步[原生重新附着](modules/codex/native-protocol.md#统一层重新附着)、[原流续读](modules/agent/events.md#session-附着关闭与原因稳定性)、[操作回执](modules/agent/core.tsp)、[回答引用](modules/agent/values.tsp)和[动态工具](modules/agent/session-options.md)的跨代次规则。
+
 * [Codex 共享连接恢复](modules/agent/design.md#codex-共享连接恢复)与[Core 接口](modules/agent/core.tsp)明确 120 秒期限、重试间隔、代次隔离、就绪和停止条件，衔接[原生断线结算](modules/codex/native-protocol.md#断线与关停)，补充双传输重启与可控时钟验收。
 
 * [Codex Core 配置](modules/agent/design.md#codex-连接配置)和[构造参数](modules/agent/core.tsp)统一使用 `Connection` 选择三种[原生来源](modules/codex/native-protocol.md#原生连接入口)，将[协议流注入](modules/replay/mock.md#codex-流注入)限定在测试与仿真，并明确外部服务归属和验收条件。

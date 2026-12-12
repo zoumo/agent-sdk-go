@@ -12,11 +12,12 @@ import (
 var _ agent.TitleSetter = (*session)(nil)
 
 func (s *session) SetTitle(ctx context.Context, title string) error {
-	if err := s.requireOpen(); err != nil {
+	native, err := s.currentNative()
+	if err != nil {
 		return err
 	}
 	const operation = "set_title"
-	err := s.native.SetName(ctx, title)
+	err = native.SetName(ctx, title)
 	var callErr *codex.CallError
 	if errors.As(err, &callErr) && callErr.Dispatch == codex.Responded {
 		var rpcErr *codex.RPCError

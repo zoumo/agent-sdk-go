@@ -40,6 +40,7 @@ type Core struct {
 	leases          *corelease.Core[*codex.Client, *session]
 	process         atomic.Pointer[localProcess]
 	threadIDs       *sync.Map
+	recoveries      recoveryQueue
 }
 
 // New constructs a Codex Core. No process or connection is created until
@@ -324,7 +325,11 @@ func (p *Core) attachSession(
 		}
 		request.Client = client
 		request.ShellEnv = maps.Clone(options.ShellEnv)
-		native, err := openWithThreadFeatures(ctx, options.Cwd, options.Tools.DisableSubagents, request)
+		resolved, err := resolveThreadFeatures(ctx, options.Cwd, options.Tools.DisableSubagents, request)
+		if err != nil {
+			return nil, nativeOperationError(operation, err)
+		}
+		native, err := codex.Open(ctx, resolved)
 		if err != nil {
 			if errors.Is(err, codex.ErrAttachmentOutputLost) {
 				handoffErr = codex.ErrAttachmentOutputLost
@@ -352,6 +357,10 @@ func (p *Core) attachSession(
 				"Codex did not confirm the requested approval and sandbox settings", nil)
 		}
 		created := newSession(p, native, tools, dynamicTools, process) //nolint:contextcheck // Session teardown runs on session lifetime, not open ctx.
+		if p.threadIDs != nil {
+			created.client = client
+			created.recovery = recoveryOptions(resolved, native)
+		}
 		if history != nil {
 			stage = preparingReplay
 			if err := history.afterResume(ctx, created); err != nil {

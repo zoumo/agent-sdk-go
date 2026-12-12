@@ -57,6 +57,12 @@ stdio 以换行分隔 JSON 信封。两种 WebSocket 传输均关闭压缩，每
 
 构造要求非空且未取消的 context。对 Unix 和网络 WebSocket，调用方期限和 `Limits.CallTimeout` 中先到者约束从拨号到写完 `initialized` 的整个过程，升级和初始化不分别重置期限。握手阻塞或响应畸形时仍须响应取消和超时，错误保留 `context.Canceled` 或 `context.DeadlineExceeded`。成功返回后，取消构造 context 不关闭 Client。后续 RPC 使用各自的 context。
 
+## 统一层重新附着
+
+[统一 Session 自动恢复](../agent/design.md#codex-session-独立恢复)在新 Client 上创建原生 Session。`thread/resume` 使用原 `threadId`、`cwd`、权限及已解析的线程配置。恢复不重新读取宿主的 MCP 文件，不再次注入开发者消息，不发送 `turn/start`。原生 Session 在响应到达前已登记请求与通知，保存的 turns 和实时 `Receive` 分开交付。
+
+请求通过 `excludeTurns` 省略完整 thread 历史，并用 `initialTurnsPage` 请求按降序排列、包含完整 Item 的近期页面。核对 `thread.status` 和页面中的 `inProgress` Turn。响应未提供分页时可核对返回的 `thread.turns`。活动状态缺少可识别的工作目标或状态暂不一致时，不向调用方开放写入。原生 `Client`、`Session` 和回答句柄保持单连接归属。
+
 ## 断线与关停
 
 [统一 Core 的共享连接恢复](../agent/design.md#codex-共享连接恢复)在原生 Client 之外执行。每次尝试都使用独立的传输、初始化和请求登记。握手拒绝保留 HTTP 状态码和 `ErrRemoteTransport` 分类，供上层区分认证、权限与暂时不可用。旧 Client 的查询、通知和关闭只作用于自身。

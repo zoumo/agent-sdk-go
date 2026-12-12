@@ -41,12 +41,15 @@ func (m *mainTurnOwnership) failSubmit(before submitSnapshot, unknown bool) {
 	}
 }
 
-func (m *mainTurnOwnership) acceptSubmit(before submitSnapshot, turnID string) agent.InputResult {
+func (m *mainTurnOwnership) acceptSubmit(turnID string) {
 	m.submitting = false
 	// Idle or completion can arrive before the response to this submission.
 	if m.lastFinished != turnID && m.idleTurn != turnID {
 		m.activeTurn = turnID
 	}
+}
+
+func (before submitSnapshot) result(turnID string) agent.InputResult {
 	if before.activeTurn == turnID {
 		return agent.InputAppliedCurrentWork
 	}

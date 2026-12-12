@@ -1,0 +1,339 @@
+package agentcodex
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"strconv"
+	"strings"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/client/codex"
+	"github.com/zoumo/agent-sdk-go/internal/codexbridge"
+)
+
+type recoveryRequest struct {
+	ID     json.RawMessage
+	Method string
+	Params struct{ ThreadID string }
+}
+
+type recoveryPeer struct {
+	holdAnswer chan struct{}
+	answers    chan recoveryRequest
+	prefix     string
+	inputs     chan recoveryRequest
+	resumes    chan recoveryRequest
+	replies    *io.PipeWriter
+}
+
+func recoveryResult(id string) string {
+	return fmt.Sprintf(`{"thread":{"id":%q,"sessionId":"tree","cliVersion":"synthetic","createdAt":1,"updatedAt":1,"cwd":"/test","ephemeral":false,"modelProvider":"synthetic","preview":"","projectId":null,"source":"appServer","status":{"type":"idle"},"turns":[]},"approvalPolicy":"never","approvalsReviewer":"user","cwd":"/test","model":"synthetic","modelProvider":"synthetic","sandbox":{"type":"dangerFullAccess"}}`, id)
+}
+
+func (peer *recoveryPeer) respond(request recoveryRequest, body string) {
+	_, _ = fmt.Fprintf(peer.replies, "{\"id\":%s,%s}\n", request.ID, body)
+}
+
+func (peer *recoveryPeer) dial(ctx context.Context) (*codex.Client, error) {
+	output, replies := io.Pipe()
+	requests, input := io.Pipe()
+	peer.replies = replies
+	peer.inputs = make(chan recoveryRequest, 4)
+	peer.answers = make(chan recoveryRequest, 4)
+	peer.resumes = make(chan recoveryRequest, 16)
+	go func() {
+		defer requests.Close()
+		defer replies.Close()
+		decoder := json.NewDecoder(requests)
+		count := 0
+		for {
+			var request recoveryRequest
+			if decoder.Decode(&request) != nil {
+				return
+			}
+			switch request.Method {
+			case "initialize":
+				peer.respond(request, `"result":{"userAgent":"test","codexHome":"/test","platformFamily":"unix","platformOs":"linux"}`)
+			case "thread/start":
+				count++
+				peer.respond(request, `"result":`+recoveryResult(peer.prefix+strconv.Itoa(count)))
+			case "thread/resume":
+				peer.resumes <- request
+			case "turn/start":
+				peer.inputs <- request
+				if peer.holdAnswer != nil {
+					peer.respond(request, `"result":{"turn":{"id":"active","items":[],"status":"inProgress"}}`)
+					<-peer.holdAnswer
+				}
+			case "":
+				peer.answers <- request
+			case "thread/unsubscribe":
+				peer.respond(request, `"result":{"status":"unsubscribed"}`)
+			case "thread/name/set":
+				peer.respond(request, `"result":{}`)
+			}
+		}
+	}()
+	open := codexbridge.NewClient.(func(context.Context, codex.StdioOptions, codexbridge.Transport) (*codex.Client, error))
+	return open(ctx, codex.StdioOptions{}, codexbridge.Transport{Reader: output, Writer: input})
+}
+
+func TestSessionRecoveryAnswerInFlight(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx := t.Context()
+		core := New(Config{Connection: codex.UnixOptions{}})
+		first := recoveryPeer{holdAnswer: make(chan struct{})}
+		defer close(first.holdAnswer)
+		var next recoveryPeer
+		core.dial = func(ctx context.Context) (*codex.Client, error) {
+			if first.replies == nil {
+				return first.dial(ctx)
+			}
+			return next.dial(ctx)
+		}
+		_, err := core.Start(ctx)
+		require.NoError(t, err)
+		defer core.Stop(ctx)
+		opened, err := core.Open(ctx, agent.OpenOptions{Cwd: "/test", Tools: agent.ToolOptions{DisableSubagents: true}})
+		require.NoError(t, err)
+		defer opened.Close(ctx)
+		stream, err := opened.Events()
+		require.NoError(t, err)
+		_, err = opened.StartOrSteer(ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "run"}}}})
+		require.NoError(t, err)
+		const approval = `{"id":"same","method":"item/commandExecution/requestApproval","params":{"threadId":"1","turnId":"active","itemId":"cmd","startedAtMs":1700000200000,"command":"echo hello","cwd":"/test","availableDecisions":["accept","decline"]}}` + "\n"
+		pending := func() agent.InteractionRef {
+			t.Helper()
+			synctest.Wait()
+			events, err := opened.(agent.PendingInteractionReader).PendingInteractions()
+			require.NoError(t, err)
+			require.Len(t, events, 1)
+			return events[0].Payload.(agent.InteractionRequestedPayload).Interaction
+		}
+		_, err = io.WriteString(first.replies, approval)
+		require.NoError(t, err)
+		old := pending()
+		answer := agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "allow-once"}
+		result := make(chan error, 1)
+		go func() {
+			_, err := opened.Answer(ctx, old, answer)
+			result <- err
+		}()
+		synctest.Wait()
+		require.Empty(t, result)
+		require.NoError(t, first.replies.Close())
+		require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(<-result))
+		synctest.Wait()
+		require.Len(t, next.resumes, 1)
+		resumed := strings.Replace(recoveryResult("1"), `"type":"idle"`, `"type":"active","activeFlags":[]`, 1)
+		resumed = strings.Replace(resumed, `"turns":[]`, `"turns":[{"id":"active","items":[],"status":"inProgress"}]`, 1)
+		next.respond(<-next.resumes, `"result":`+resumed)
+		_, err = io.WriteString(next.replies, approval)
+		require.NoError(t, err)
+		fresh := pending()
+		require.NotEqual(t, old, fresh)
+		require.Empty(t, next.answers)
+		for {
+			event, err := stream.Next(ctx)
+			require.NoError(t, err)
+			if closed, ok := event.Payload.(agent.InteractionClosedPayload); ok {
+				require.Equal(t, old, closed.Interaction)
+				require.Equal(t, agent.ErrorReasonAnswerOutcomeUnknown, closed.Reason)
+				break
+			}
+		}
+		_, err = opened.Answer(ctx, fresh, answer)
+		require.NoError(t, err)
+		synctest.Wait()
+		require.Len(t, next.answers, 1)
+		require.NoError(t, opened.Close(ctx))
+		for {
+			event, err := stream.Next(ctx)
+			if err != nil {
+				require.ErrorIs(t, err, io.EOF)
+				break
+			}
+			if closed, ok := event.Payload.(agent.InteractionClosedPayload); ok {
+				require.Equal(t, fresh, closed.Interaction)
+				require.Equal(t, agent.InteractionAnswered, closed.Outcome)
+			}
+		}
+	})
+}
+
+func TestSessionRecoveryPermanentFailure(t *testing.T) {
+	for name, body := range map[string]string{
+		"archived":    `"error":{"code":-32001,"message":"thread archived"}`,
+		"cwd":         `"result":` + strings.Replace(recoveryResult("1"), "/test", "/other", 1),
+		"permissions": `"result":` + strings.Replace(recoveryResult("1"), "never", "on-request", 1),
+		"session":     `"result":` + strings.Replace(recoveryResult("1"), "tree", "other", 1),
+	} {
+		t.Run(name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				ctx := t.Context()
+				core := New(Config{Connection: codex.WebSocketOptions{}})
+				var first, next recoveryPeer
+				core.dial = func(ctx context.Context) (*codex.Client, error) {
+					if first.replies == nil {
+						return first.dial(ctx)
+					}
+					return next.dial(ctx)
+				}
+				_, err := core.Start(ctx)
+				require.NoError(t, err)
+				defer core.Stop(ctx)
+				open := agent.OpenOptions{Cwd: "/test", Tools: agent.ToolOptions{DisableSubagents: true}}
+				opened, err := core.Open(ctx, open)
+				require.NoError(t, err)
+				defer opened.Close(ctx)
+				stream, err := opened.Events()
+				require.NoError(t, err)
+				inputResult := make(chan error, 1)
+				go func() {
+					_, err := opened.StartOrSteer(ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "once"}}}})
+					inputResult <- err
+				}()
+				synctest.Wait()
+				require.Len(t, first.inputs, 1)
+				start := time.Now()
+				require.NoError(t, first.replies.Close())
+				require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(<-inputResult))
+				synctest.Wait()
+				require.Len(t, next.resumes, 1)
+				resume := <-next.resumes
+				next.respond(resume, body)
+				terminal := opened.Wait(ctx)
+				require.Error(t, terminal)
+				require.Zero(t, time.Since(start))
+				_, err = stream.Next(ctx)
+				require.Same(t, terminal, err)
+				next.respond(resume, `"result":`+recoveryResult("1"))
+				synctest.Wait()
+				require.Same(t, terminal, opened.Wait(ctx))
+				require.Empty(t, next.inputs)
+				require.Empty(t, next.resumes)
+				fresh, err := core.Open(ctx, open)
+				require.NoError(t, err)
+				require.NoError(t, fresh.Close(ctx))
+			})
+		})
+	}
+}
+
+func TestSessionRecoveryIndependentDeadlines(t *testing.T) {
+	for name, options := range map[string]ConnectionOptions{"unix": codex.UnixOptions{}, "websocket": codex.WebSocketOptions{}} {
+		t.Run(name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				ctx := t.Context()
+				core := New(Config{Connection: options})
+				var first, next recoveryPeer
+				next.prefix = "new-"
+				core.dial = func(ctx context.Context) (*codex.Client, error) {
+					if first.replies == nil {
+						return first.dial(ctx)
+					}
+					time.Sleep(119 * time.Second)
+					return next.dial(ctx)
+				}
+				_, err := core.Start(ctx)
+				require.NoError(t, err)
+				defer core.Stop(ctx)
+				sessions := map[string]agent.Session{}
+				defer func() {
+					for _, opened := range sessions {
+						_ = opened.Close(ctx)
+					}
+				}()
+				open := agent.OpenOptions{Cwd: "/test", Tools: agent.ToolOptions{DisableSubagents: true}}
+				for range 4 {
+					opened, err := core.Open(ctx, open)
+					require.NoError(t, err)
+					sessions[opened.ID()] = opened
+				}
+				_, err = io.WriteString(first.replies, `{"method":"thread/status/changed","params":{"threadId":"3","status":{"type":"active","activeFlags":[]}}}`+"\n")
+				require.NoError(t, err)
+				synctest.Wait()
+				start := time.Now()
+				require.NoError(t, first.replies.Close())
+				time.Sleep(119 * time.Second)
+				synctest.Wait()
+				require.Len(t, next.resumes, 2)
+				attemptA, attemptC := <-next.resumes, <-next.resumes
+				if attemptA.Params.ThreadID == "3" {
+					attemptA, attemptC = attemptC, attemptA
+				}
+				require.Equal(t, "3", attemptC.Params.ThreadID)
+				opened, err := core.Open(ctx, open)
+				require.NoError(t, err)
+				require.NoError(t, opened.Close(ctx))
+				time.Sleep(5 * time.Second)
+				next.respond(attemptA, `"error":{"code":-32602,"message":"thread is closing"}`)
+				synctest.Wait()
+				require.Len(t, next.resumes, 1)
+				attemptB := <-next.resumes
+				require.NotEqual(t, attemptA.Params.ThreadID, attemptB.Params.ThreadID)
+				next.respond(attemptC, `"result":`+recoveryResult("wrong"))
+				require.ErrorIs(t, sessions["3"].Wait(ctx), codex.ErrProtocol)
+				terminal := sessions[attemptA.Params.ThreadID].Wait(ctx)
+				require.ErrorIs(t, terminal, context.DeadlineExceeded)
+				require.Equal(t, 149*time.Second, time.Since(start))
+				time.Sleep(4 * time.Second)
+				next.respond(attemptB, `"result":`+recoveryResult(attemptB.Params.ThreadID))
+				synctest.Wait()
+				require.NoError(t, sessions[attemptB.Params.ThreadID].(agent.TitleSetter).SetTitle(ctx, "B"))
+				require.Len(t, next.resumes, 1)
+				attemptD := <-next.resumes
+				next.respond(attemptD, `"result":`+recoveryResult(attemptD.Params.ThreadID))
+				synctest.Wait()
+				require.NoError(t, sessions[attemptD.Params.ThreadID].(agent.TitleSetter).SetTitle(ctx, "D"))
+				require.Equal(t, 153*time.Second, time.Since(start))
+				require.Same(t, terminal, sessions[attemptA.Params.ThreadID].Wait(ctx))
+			})
+		})
+	}
+}
+
+func TestSessionRecoveryRepeatDisconnect(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx := t.Context()
+		core := New(Config{Connection: codex.UnixOptions{}})
+		var peers [3]recoveryPeer
+		count := 0
+		core.dial = func(ctx context.Context) (*codex.Client, error) {
+			count++
+			if count == 3 {
+				time.Sleep(15 * time.Second)
+			}
+			return peers[count-1].dial(ctx)
+		}
+		_, err := core.Start(ctx)
+		require.NoError(t, err)
+		defer core.Stop(ctx)
+		open := agent.OpenOptions{Cwd: "/test", Tools: agent.ToolOptions{DisableSubagents: true}}
+		opened, err := core.Open(ctx, open)
+		require.NoError(t, err)
+		defer opened.Close(ctx)
+		start := time.Now()
+		require.NoError(t, peers[0].replies.Close())
+		synctest.Wait()
+		require.Len(t, peers[1].resumes, 1)
+		time.Sleep(20 * time.Second)
+		require.NoError(t, peers[1].replies.Close())
+		require.ErrorIs(t, opened.Wait(ctx), context.DeadlineExceeded)
+		require.Equal(t, 30*time.Second, time.Since(start))
+		time.Sleep(5 * time.Second)
+		synctest.Wait()
+		assert.Empty(t, peers[2].resumes)
+		fresh, err := core.Open(ctx, open)
+		require.NoError(t, err)
+		require.NoError(t, fresh.Close(ctx))
+	})
+}

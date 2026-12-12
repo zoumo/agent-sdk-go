@@ -1,0 +1,19 @@
+client/codex/types/turn_test.go
+  s_bd747f808007d1::t_bb279bfa37e0bb 13-14,87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9473c4d5304809723133f4b672234c93adc3d7c3",
+  "prompts": {},
+  "sessions": {
+    "s_bd747f808007d1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26954-0abf-7730-9a56-0d0788665f87",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

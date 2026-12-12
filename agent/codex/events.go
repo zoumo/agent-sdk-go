@@ -62,7 +62,7 @@ func (s *session) convertEvent(received codex.Received) ([]agent.Event, error) {
 			return s.unsupportedNativeEvent(received, "", event.Method, "")
 		}
 	}
-	if event.Method == "item/completed" && s.overlap.turns[received.Source.TurnID] != nil {
+	if event.Method == "item/completed" && s.overlap.turns[received.Source.TurnID] {
 		return s.itemCompleted(received)
 	}
 	if mainTurnScopedNotification(event.Method) &&
@@ -208,6 +208,9 @@ func (s *session) turnStarted(received codex.Received) ([]agent.Event, error) {
 	}
 	s.state = new(running)
 	s.mu.Unlock()
+	if s.overlap.runningTurn == data.Turn.ID && previous == running {
+		return nil, nil
+	}
 
 	payload := agent.StateUpdatePayload{
 		PreviousState: previous,

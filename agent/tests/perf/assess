@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""Apply the independent, full-volume calibration gate to one matrix build."""
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+
+def read(path):
+    return json.loads(path.read_text())
+
+
+def assess(folder):
+    manifest = read(folder / "build.json")
+    if manifest["race"]:
+        raise ValueError("race runs are diagnostic only")
+    if hashlib.sha256((folder / "perf.test").read_bytes()).hexdigest() != manifest["binary"]:
+        raise ValueError("unexpected matrix binary")
+
+    rounds = {}
+    ceilings = {}
+    for path in sorted(folder.glob("*/summary.json")):
+        summary = read(path)
+        plan = summary["config"]
+        key = tuple(plan[k] for k in ("Provider", "Input", "Output", "Warm", "Hold"))
+        n = plan["Sessions"]
+        row = dict(mode=plan["Mode"], sessions=n, status=summary["status"],
+                   reasons=summary["reasons"] + summary.get("failures", []))
+        if "Subscriptions" in plan:
+            row["subscriptions"] = plan["Subscriptions"]
+            if row["status"] == "pass":
+                row["status"] = "diagnostic"
+        rounds[path.parent.name] = (key, row)
+        if row["mode"] != "joint" or row["status"] != "pass":
+            continue
+        # A generator must deliver all planned work by cutoff, even though
+        # the SDK rate gate itself allows up to 2% to finish during drain.
+        report = read(path.parent / "report.json")
+        sessions = report["Results"]
+        if len(sessions) != n or any(report[k] != v for k, v in plan.items()):
+            raise ValueError(f"inconsistent calibration evidence in {path.parent}")
+        row["late"] = {
+            field: sum(r[field]["Planned"] - r[field]["OnTime"] for r in sessions)
+            for field in ("Input", "Output")
+        }
+        if any(row["late"].values()):
+            row.update(status="invalid", reasons=["calibration_shortfall"])
+        else:
+            ceilings[key] = max(ceilings.get(key, 0), n)
+
+    for key, row in rounds.values():
+        row["provider"] = key[0]
+        row["calibrated_through"] = ceilings.get(key, 0)
+        if row["mode"] == "sdk" and row["sessions"] > row["calibrated_through"]:
+            row["status"] = "invalid"
+            row["reasons"].append("insufficient_calibration")
+    return {label: row for label, (_, row) in rounds.items()}
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folder", type=Path)
+    print(json.dumps(assess(parser.parse_args().folder), indent=2))

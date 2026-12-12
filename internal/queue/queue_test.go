@@ -358,11 +358,6 @@ func (s *QueueSuite) TestStorageReleasesReferences() {
 	assert.Nil(t, q.pending)
 	assert.Equal(t, Stats{Closed: true}, q.Stats())
 	select {
-	case <-q.ownerDone:
-	default:
-		t.Fatal("owner still running after abort")
-	}
-	select {
 	case _, ok := <-q.ch.Out():
 		assert.False(t, ok)
 	default:
@@ -396,11 +391,6 @@ func (s *QueueSuite) TestAbortBurstAndConcurrentLifecycle() {
 		}
 		assert.Equal(t, Stats{Closed: true}, q.Stats())
 		select {
-		case <-q.ownerDone:
-		default:
-			t.Fatal("owner still running")
-		}
-		select {
 		case _, ok := <-q.ch.Out():
 			assert.False(t, ok)
 		default:
@@ -427,4 +417,68 @@ func (s *QueueSuite) TestCancellationAtAdmissionKeepsValue() {
 		assert.Zero(t, q.Stats().Items)
 		require.NoError(t, q.Abort(nil))
 	}
+}
+
+// Every accepted batch must be accounted for even when Abort races with
+// producers, the draining reader, and a normal Close.
+func TestAbortRacingAdmission(t *testing.T) {
+	const producers, width = 8, 129
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	var q Queue[int]
+	t.Cleanup(func() { _ = q.Abort(nil) })
+	batch := make([]Item[int], width)
+	for i := range batch {
+		batch[i] = Item[int]{Value: i, Bytes: 1}
+	}
+	require.NoError(t, q.PushBatch(batch))
+	start := make(chan struct{})
+	results := make(chan error, producers)
+	closed := make(chan error, 1)
+	for range producers {
+		go func() {
+			<-start
+			results <- q.PushBatch(batch)
+		}()
+	}
+	terminal := errors.New("stop")
+	go func() {
+		<-start
+		closed <- q.Close(terminal)
+	}()
+	type read struct {
+		count int
+		err   error
+	}
+	drained := make(chan read, 1)
+	go func() {
+		<-start
+		for i := 0; ; i++ {
+			v, err := q.Pop(ctx)
+			if err != nil {
+				drained <- read{i, err}
+				return
+			}
+			if v != i%width {
+				drained <- read{i, errors.New("out of order")}
+				return
+			}
+		}
+	}()
+	close(start)
+	discarded, err := q.AbortAndCount(terminal)
+	require.NoError(t, err)
+	require.NoError(t, <-closed)
+	accepted := width
+	for range producers {
+		if err := <-results; err == nil {
+			accepted += width
+		} else {
+			require.ErrorIs(t, err, ErrClosed)
+		}
+	}
+	got := <-drained
+	require.ErrorIs(t, got.err, terminal)
+	require.Equal(t, accepted, got.count+discarded)
+	require.Equal(t, Stats{Closed: true}, q.Stats())
 }

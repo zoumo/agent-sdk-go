@@ -353,3 +353,88 @@ func TestPromptCancelsWhileQueuedBehindBlockedWrite(t *testing.T) {
 		require.NoError(t, await(t, ctx, first).err)
 	})
 }
+
+func TestUpdatePromptErrorWireOrder(t *testing.T) {
+	c, peer, ctx := attachPeer(t, ConnectionOptions{})
+	prompt := async(func() (PromptResponse, error) {
+		return c.Prompt(ctx, testSession, []ContentBlock{{Type: "text", Text: "start"}}, PromptOptions{ObservationID: "first"})
+	})
+	req := peer.read("session/prompt")
+	before := peer.raw(`{ "jsonrpc":"2.0","method":"session/update","extra":true,"params":{"sessionId":"test-session","update":{"sessionUpdate":"agent_message_chunk","content":{ "type":"text", "text":"a\u0026b" }}} }`)
+	failure := peer.raw(fmt.Sprintf(`{"jsonrpc":"2.0","id":%s,"error":{"code":-32001,"message":"busy"}}`, req.ID))
+	after := peer.notify(`{"sessionId":"test-session","update":{"sessionUpdate":"future_event","future":42}}`)
+	got := await(t, ctx, prompt)
+	var rpcErr *RPCError
+	require.ErrorAs(t, got.err, &rpcErr)
+	assert.Equal(t, -32001, rpcErr.Code)
+	require.Equal(t, failure, string(got.result.Raw))
+	clear(got.result.Raw)
+	for i, raw := range []string{before, failure, after} {
+		ev, err := c.Receive(ctx)
+		require.NoError(t, err)
+		assert.Equal(t, raw, string(ev.Raw))
+		switch i {
+		case 0:
+			require.NotNil(t, ev.Update)
+			assert.Equal(t, `{ "type":"text", "text":"a\u0026b" }`, string(ev.Update.Content)) //nolint:testifylint // Preserve exact wire escapes and whitespace.
+			clear(ev.Update.Content)
+			assert.Contains(t, string(ev.Update.Payload), `"text":"a\u0026b"`)
+			clear(ev.Update.Payload)
+			assert.Equal(t, raw, string(ev.Update.Raw))
+		case 1:
+			require.NotNil(t, ev.Prompt)
+			assert.Equal(t, "first", ev.Prompt.ID)
+			require.ErrorAs(t, ev.Prompt.Err, &rpcErr)
+			assert.Equal(t, "busy", rpcErr.Message)
+		case 2:
+			require.NotNil(t, ev.Update)
+			assert.Equal(t, "future_event", ev.Update.Kind)
+		}
+	}
+}
+
+func TestUpdateByteBudget(t *testing.T) {
+	raw := `{ "jsonrpc":"2.0", "method":"session/update", "extra":42, "params":{"sessionId":"test-session","update":{"sessionUpdate":"future"}} }`
+	for _, delta := range []int{0, -1} {
+		t.Run(fmt.Sprintf("delta=%d", delta), func(t *testing.T) {
+			c, peer, ctx := attachPeer(t, ConnectionOptions{Limits: Limits{MaxPendingBytes: 2*len(raw) + delta}})
+			peer.raw(raw)
+			peer.raw(raw)
+			if delta == 0 {
+				for range 2 {
+					ev, err := c.Receive(ctx)
+					require.NoError(t, err)
+					assert.Equal(t, raw, string(ev.Raw))
+				}
+				return
+			}
+			await(t, ctx, c.Done())
+			require.ErrorIs(t, c.Err(), ErrInboundOverflow)
+			ev, err := c.Receive(ctx)
+			require.NoError(t, err)
+			assert.Equal(t, raw, string(ev.Raw))
+			_, err = c.Receive(ctx)
+			require.ErrorIs(t, err, ErrInboundOverflow)
+			assert.Empty(t, c.transport.inByToken)
+			assert.Empty(t, c.transport.inByID)
+			assert.Zero(t, c.eventBudget)
+		})
+	}
+}
+
+func TestInvalidSessionUpdate(t *testing.T) {
+	for name, params := range map[string]string{
+		"missing session": `{"update":{"sessionUpdate":"future"}}`,
+		"missing kind":    `{"sessionId":"a","update":{}}`,
+		"wrong type":      `{"sessionId":"a","update":{"sessionUpdate":"tool_call","title":42}}`,
+		"duplicate":       `{"sessionId":"a","update":{"sessionUpdate":"future","sessionUpdate":"other"}}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			c, peer, ctx := attachPeer(t, ConnectionOptions{})
+			peer.notify(params)
+			_, err := c.Receive(ctx)
+			require.ErrorIs(t, err, ErrProtocol)
+			await(t, ctx, c.Done())
+		})
+	}
+}

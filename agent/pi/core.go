@@ -49,6 +49,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent/internal/historyreader"
 	"github.com/zoumo/agent-sdk-go/agent/internal/telemetry"
 	"github.com/zoumo/agent-sdk-go/client/pi"
+	"github.com/zoumo/agent-sdk-go/internal/pirpc"
 	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
@@ -229,7 +230,7 @@ func (p *Core) attach(ctx context.Context, options agent.OpenOptions, piOptions 
 		if len(mcpServers) != 0 {
 			launch.ExtensionPaths = append(launch.ExtensionPaths, "builtin:mcp", "builtin:codemode", "builtin:tool-search")
 		}
-		native, err := pi.Open(ctx, launch)
+		native, err := pi.Open(new(pirpc.Reader).Context(ctx), launch)
 		if err != nil {
 			return nil, operationError(string(op), errors.Join(err, extension.remove()))
 		}

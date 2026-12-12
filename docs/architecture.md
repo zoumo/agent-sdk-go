@@ -42,7 +42,7 @@ and [Session module design](../harness/modules/client/session.md).
   are test-only; the host owns provider setup, sampling, and export.
 - Keep third-party primitives behind narrow internal boundaries: `internal/uuidv4`
   is the sole production importer of `github.com/google/uuid`, and `internal/queue`
-  is the sole production importer of `github.com/zoumo/golib/channx` (no other
+  is the sole production importer of `github.com/zoumo/channx` (no
   `golib/*` package may enter SDK production builds).
 
 The table below summarizes the allowed layers. [`scripts/check-boundaries.sh`](../scripts/check-boundaries.sh)
@@ -59,7 +59,7 @@ is the enforced source of truth for exact package import allowlists.
 | `agent` | Adapter-neutral unified contract, options, errors, `Tracer` | `mcp`, `internal/tracecontext` |
 | `agent/{codex,claude,pi,antigravity}` | Provider adapters for `agent` | `agent`, `mcp`, `processenv`, own `client/<provider>` (and `types`), `agent/internal/*`, `internal/{queue,uuidv4}`, OTel `trace`/`metric` APIs |
 | `agent/internal/*` | Shared adapter mechanics (`corelease`, `eventstream`, `eventenvelope`, `historyreader`, `interactionledger`, `submissiontrace`, `telemetry`) | `agent` plus narrow per-package primitives (`internal/queue` for `eventstream`, `internal/uuidv4` for `eventenvelope`/`interactionledger`, OTel APIs for `telemetry`); never native SDKs or adapters |
-| `internal/{queue,tracecontext,uuidv4}` | Concurrent FIFO ([delivery](../harness/modules/client/session.md#delivery-event-delivery)), W3C carrier check, UUIDv4 | `golib/channx` (`queue`), `google/uuid` (`uuidv4`), none (`tracecontext`) |
+| `internal/{queue,tracecontext,uuidv4}` | Concurrent FIFO ([delivery](../harness/modules/client/session.md#delivery-event-delivery)), W3C carrier check, UUIDv4 | `github.com/zoumo/channx` (`queue`), `google/uuid` (`uuidv4`), none (`tracecontext`) |
 | `internal/testsupport/mocktest`, `tests/simulation` | Test-only Replay bridge and SDK simulation host | Public `replay` package only (never `replay/*` or `internal/replay/*`); excluded from SDK production |
 
 Testing and source placement follow the [testing standards](testing-standards.md)

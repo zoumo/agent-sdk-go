@@ -83,6 +83,7 @@ type Session struct {
 	resumeRaw         json.RawMessage
 	client            *Client
 	root              string
+	generation        uint64
 	owned             bool
 	queue             queue.Queue[Received]
 	done              <-chan struct{}

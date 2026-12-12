@@ -166,8 +166,30 @@ func TestPromptWellbeingResults(t *testing.T) {
 	require.True(t, ok)
 	require.Len(t, results, 1)
 	assert.Equal(t, "input", results[0].InputItemID)
+	assert.Equal(t, json.Number("0.5"), results[0].Scores["label"])
 	assert.Equal(t, "null", string(results[0].UnknownFields["future"]))
 	assert.Empty(t, moderation.UnknownFields)
+}
+
+func TestPromptWellbeingScores(t *testing.T) {
+	const prefix = `{"inputItemId":"input","labels":["label"],"scores":{"label":`
+	for _, literal := range []string{`1.0`, `0.1234567890123456789`, `-1.20E+03`, `9007199254740993`} {
+		t.Run(literal, func(t *testing.T) {
+			schemaRoundTrip(t, new(types.PromptWellbeingResult), prefix+literal+`}}`)
+		})
+	}
+	for _, invalid := range []string{`"1.0"`, `null`, `true`, `[]`, `{}`} {
+		t.Run(invalid, func(t *testing.T) {
+			err := json.Unmarshal([]byte(prefix+invalid+`}}`), new(types.PromptWellbeingResult))
+			assert.ErrorContains(t, err, "scores")
+		})
+	}
+	for _, invalid := range []json.Number{"", `"1.0"`, "null", "NaN"} {
+		t.Run("marshal["+invalid.String()+"]", func(t *testing.T) {
+			_, err := json.Marshal(types.PromptWellbeingResult{Scores: map[string]json.Number{"label": invalid}})
+			assert.ErrorContains(t, err, "scores")
+		})
+	}
 }
 
 func TestImageMetadata(t *testing.T) {

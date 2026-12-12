@@ -166,7 +166,7 @@ def type_of(node, hint):
     if typ == 'integer':
         return {'uint': 'uint64', 'uint64': 'uint64', 'uint32': 'uint32', 'uint16': 'uint16', 'uint8': 'uint8', 'int32': 'int32'}.get(node.get('format'), 'int64')
     if typ == 'number':
-        return 'float64'
+        return 'json.Number'
     if typ == 'array':
         return '[]' + type_of(node.get('items', True), hint + 'Item')
     if typ == 'object' and 'properties' not in node:
@@ -369,8 +369,10 @@ def sample(node, full=False):
         return sample(dict(node, type=typ[0]), full)
     if typ == 'string':
         return 'synthetic-value'
-    if typ in ('integer', 'number'):
+    if typ == 'integer':
         return 7
+    if typ == 'number':
+        return 7.0 if full else 7
     if typ == 'boolean':
         return False
     if typ == 'array':

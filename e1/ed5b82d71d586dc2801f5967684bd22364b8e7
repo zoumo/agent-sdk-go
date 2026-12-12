@@ -1,0 +1,21 @@
+README.md
+  s_319697dedf075a::t_1787196a337203 44-49
+harness/modules/client/session.md
+  s_319697dedf075a::t_29aa69e296bd48 324-327
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e1ed5b82d71d586dc2801f5967684bd22364b8e7",
+  "prompts": {},
+  "sessions": {
+    "s_319697dedf075a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26b68-8a1e-7b91-9f35-72a9685067d8",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

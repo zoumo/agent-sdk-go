@@ -18,15 +18,15 @@ import (
 )
 
 func (s *session) publish(payload agent.Payload) error {
-	event, err := s.event("", payload)
+	event, err := s.event(payload)
 	if err != nil {
 		return err
 	}
 	return s.stream.Publish([]agent.Event{event})
 }
 
-func (s *session) event(item string, payload agent.Payload) (agent.Event, error) {
-	return s.envelope.Event(item, payload, time.Time{}, nil)
+func (s *session) event(payload agent.Payload) (agent.Event, error) {
+	return s.envelope.Event("", payload, time.Time{}, nil)
 }
 
 func (s *session) unmapped(raw json.RawMessage) error {
@@ -208,7 +208,7 @@ func (s *session) projectPrompt(completion *native.PromptCompletion, raw json.Ra
 
 	var events []agent.Event
 	if turn != nil {
-		event, err := s.event("", agent.UsageUpdatePayload{Turn: turn})
+		event, err := s.event(agent.UsageUpdatePayload{Turn: turn})
 		if err != nil {
 			return err
 		}
@@ -220,7 +220,7 @@ func (s *session) projectPrompt(completion *native.PromptCompletion, raw json.Ra
 	if err := s.expireInteractions("work_ended"); err != nil {
 		return err
 	}
-	event, err := s.event("", agent.StateUpdatePayload{
+	event, err := s.event(agent.StateUpdatePayload{
 		PreviousState: agent.StateUnknown,
 		State:         new(agent.StateIdle),
 		StopReason:    completion.Response.StopReason,

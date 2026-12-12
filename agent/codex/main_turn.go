@@ -11,6 +11,7 @@ type mainTurnOwnership struct {
 	workEpoch     uint64
 
 	activeTurn   string
+	resumedTurn  string
 	startedTurn  string
 	idleTurn     string
 	lastFinished string
@@ -70,6 +71,11 @@ func (m *mainTurnOwnership) endInject() {
 
 func (m *mainTurnOwnership) activeTurnID() string {
 	return m.activeTurn
+}
+
+func (m *mainTurnOwnership) repeatsRecoveredRunning(previous, next agent.SessionState) bool {
+	return m.resumedTurn != "" && m.resumedTurn == m.activeTurn &&
+		previous == agent.StateRunning && next == agent.StateRunning
 }
 
 func (m *mainTurnOwnership) noteWorkEvidence() {

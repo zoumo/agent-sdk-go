@@ -206,11 +206,12 @@ func (s *session) turnStarted(received codex.Received) ([]agent.Event, error) {
 	if s.blockingInteractionsLocked() != 0 {
 		running = agent.StateRequiresAction
 	}
-	s.state = new(running)
-	s.mu.Unlock()
-	if s.overlap.runningTurn == data.Turn.ID && previous == running {
+	if s.mainTurn.repeatsRecoveredRunning(previous, running) {
+		s.mu.Unlock()
 		return nil, nil
 	}
+	s.state = new(running)
+	s.mu.Unlock()
 
 	payload := agent.StateUpdatePayload{
 		PreviousState: previous,
@@ -321,6 +322,10 @@ func (s *session) threadStatusChanged(received codex.Received) ([]agent.Event, e
 		s.blockingInteractionsLocked() != 0 {
 		requiresAction := agent.StateRequiresAction
 		state = &requiresAction
+	}
+	if state != nil && s.mainTurn.repeatsRecoveredRunning(previous, *state) {
+		s.mu.Unlock()
+		return nil, nil
 	}
 	var interactions []*pendingInteraction
 	idleObserved := state != nil && *state == agent.StateIdle

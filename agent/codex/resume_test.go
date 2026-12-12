@@ -75,7 +75,7 @@ func TestResumeDoesNotReplaySavedHistoryAndNativeClientUsesSameConnection(t *tes
 
 	interrupt, err := session.Interrupt(ctx, agent.InterruptOptions{})
 	require.NoError(t, err)
-	assert.Equal(t, agent.InterruptReceipt{Result: agent.InterruptNoActiveWork}, interrupt)
+	assert.Equal(t, agent.InterruptReceipt{Result: agent.InterruptNoActiveWork, Acceptance: agent.Acceptance{Sent: new(false)}}, interrupt)
 	require.NoError(t, session.Close(ctx))
 	_, err = stream.Next(ctx)
 	require.ErrorIs(t, err, io.EOF)

@@ -307,10 +307,11 @@ func (s *session) Interrupt(
 ) (receipt agent.InterruptReceipt, err error) {
 	ctx, observation := s.provider.telemetry.Begin(ctx, telemetry.Interrupt)
 	defer func() { observation.End(string(receipt.Result), err) }()
+	receipt.Acceptance.Sent = new(false)
 	s.mu.Lock()
 	if s.closed {
 		s.mu.Unlock()
-		return agent.InterruptReceipt{}, adapterError(
+		return receipt, adapterError(
 			agent.ErrorClosed,
 			agent.ErrorReasonSessionClosed,
 			"session is closed",
@@ -319,22 +320,31 @@ func (s *session) Interrupt(
 	}
 	target := s.activeSubmit
 	s.mu.Unlock()
+	receipt.Target = target
 	if target == "" {
-		return agent.InterruptReceipt{Result: agent.InterruptNoActiveWork}, nil
+		receipt.Result = agent.InterruptNoActiveWork
+		return receipt, nil
 	}
 	if ctx != nil {
 		ctx = claudecontrol.WithInterruptWriteAdmission(ctx, func() error {
+			receipt.Acceptance.Sent = nil
 			s.markInterruptWrite(target)
 			return nil
 		})
 	}
 	if err := s.native.Interrupt(ctx, claude.InterruptOptions{}); err != nil {
-		return agent.InterruptReceipt{}, nativeOperationError("interrupt", err)
+		if receipt.Acceptance.Sent == nil {
+			if failure, ok := errors.AsType[*claude.Error](err); ok && failure.Written {
+				receipt.Acceptance.Sent = new(true)
+			} else if _, rejected := errors.AsType[*claude.ControlError](err); rejected {
+				receipt.Acceptance = agent.Acceptance{Sent: new(true), NativeAccepted: new(false)}
+			}
+		}
+		return receipt, nativeOperationError("interrupt", err)
 	}
-	return agent.InterruptReceipt{
-		Target: target,
-		Result: agent.InterruptAcknowledged,
-	}, nil
+	receipt.Result = agent.InterruptAcknowledged
+	receipt.Acceptance = configAccepted()
+	return receipt, nil
 }
 
 func (s *session) Close(ctx context.Context) error {

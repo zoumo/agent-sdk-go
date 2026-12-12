@@ -729,7 +729,7 @@ func (c *interaction) writeFrame(ctx context.Context, encode func() ([]byte, err
 		err = ErrInputClosed
 	}
 	if err != nil {
-		e := &Error{Op: "write", Err: err, OutcomeUnknown: true}
+		e := &Error{Op: "write", Err: err, OutcomeUnknown: true, Written: written == len(frame)}
 		if !errors.Is(err, ErrInputClosed) {
 			c.fail(e)
 		}
@@ -761,7 +761,7 @@ func (c *interaction) writeCancelableFrame(ctx context.Context, frame []byte) (i
 	written, err := c.outboundWriter().Write(frame)
 	if !stopCancel() {
 		<-canceled
-		return written, &Error{Op: "write", Err: ctx.Err(), OutcomeUnknown: true}, true
+		return written, &Error{Op: "write", Err: ctx.Err(), OutcomeUnknown: true, Written: written == len(frame)}, true
 	}
 	return written, err, false
 }
@@ -856,9 +856,9 @@ func (c *interaction) controlWithAdmission(ctx context.Context, subtype string, 
 	case reply := <-waiter.reply:
 		return reply.data, reply.err
 	case <-ctx.Done():
-		return nil, &Error{Op: subtype, Err: ctx.Err(), OutcomeUnknown: true}
+		return nil, &Error{Op: subtype, Err: ctx.Err(), OutcomeUnknown: true, Written: true}
 	case <-c.done:
-		return nil, &Error{Op: subtype, Err: c.operationError(), OutcomeUnknown: true}
+		return nil, &Error{Op: subtype, Err: c.operationError(), OutcomeUnknown: true, Written: true}
 	}
 }
 

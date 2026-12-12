@@ -202,6 +202,7 @@ type wireCall struct {
 	ready         chan struct{}
 	claimed       bool
 	abandoned     bool
+	attempted     bool
 	sent          bool
 	response      json.RawMessage
 	observationID string
@@ -669,6 +670,7 @@ func (t *wireTransport) write(ctx context.Context, frame jsontext.Value, call *w
 	}
 	if call != nil && (call.promptState != nil || call.method == sessionCancelMethod) {
 		t.recordPromptControlAttempt(call)
+		call.attempted = true
 	}
 	if err := t.wire.WriteMessage(ctx, frame); err != nil {
 		return t.fail(fmt.Errorf("%w: writing frame", ErrDisconnected))

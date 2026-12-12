@@ -316,10 +316,11 @@ func (s *session) Interrupt(
 ) (receipt agent.InterruptReceipt, err error) {
 	ctx, observation := s.provider.telemetry.Begin(ctx, telemetry.Interrupt)
 	defer func() { observation.End(string(receipt.Result), err) }()
+	receipt.Acceptance.Sent = new(false)
 	s.mu.Lock()
 	if s.closed {
 		s.mu.Unlock()
-		return agent.InterruptReceipt{}, adapterError(
+		return receipt, adapterError(
 			agent.ErrorClosed,
 			agent.ErrorReasonSessionClosed,
 			"session is closed",
@@ -328,21 +329,32 @@ func (s *session) Interrupt(
 	}
 	if s.recoveringLocked() {
 		s.mu.Unlock()
-		return agent.InterruptReceipt{}, recoveringError()
+		return receipt, recoveringError()
 	}
 	native := s.native
-	target := s.mainTurn.activeTurnID()
+	receipt.Target = s.mainTurn.activeTurnID()
 	s.mu.Unlock()
-	if target == "" {
-		return agent.InterruptReceipt{Result: agent.InterruptNoActiveWork}, nil
+	if receipt.Target == "" {
+		receipt.Result = agent.InterruptNoActiveWork
+		return receipt, nil
 	}
-	if err := native.Interrupt(ctx, codex.InterruptOptions{TurnID: target}); err != nil {
-		return agent.InterruptReceipt{}, nativeOperationError("interrupt", err)
+	if err := native.Interrupt(ctx, codex.InterruptOptions{TurnID: receipt.Target}); err != nil {
+		if failure, ok := errors.AsType[*codex.CallError](err); ok {
+			switch failure.Dispatch {
+			case codex.Responded:
+				receipt.Acceptance = configAcceptance(err)
+			case codex.OutcomeUnknown:
+				receipt.Acceptance.Sent = nil
+				if failure.Written {
+					receipt.Acceptance.Sent = new(true)
+				}
+			}
+		}
+		return receipt, nativeOperationError("interrupt", err)
 	}
-	return agent.InterruptReceipt{
-		Target: target,
-		Result: agent.InterruptAcknowledged,
-	}, nil
+	receipt.Result = agent.InterruptAcknowledged
+	receipt.Acceptance = configAccepted()
+	return receipt, nil
 }
 
 func (s *session) Archive(ctx context.Context) (agent.ActionReceipt, error) {

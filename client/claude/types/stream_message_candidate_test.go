@@ -9,6 +9,15 @@ import (
 	jsonv2 "encoding/json/v2"
 )
 
+// Keep this experiment out of production. It reduced parse allocations and
+// multi-session delivery latency, but single-session input p99 regressed.
+func parseCandidate(frame []byte) (Event, error) {
+	if event, ok := parseStreamingOrMessage(frame); ok {
+		return event, nil
+	}
+	return ParseEvent(frame)
+}
+
 // Record the original bounds while decoding nested views. The previous token
 // may end before a colon or comma. Each public Raw needs its own writable copy.
 type located[T any] struct {

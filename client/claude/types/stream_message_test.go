@@ -17,8 +17,23 @@ const (
 )
 
 func TestStreamAndMessageRawOwnership(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		parse func([]byte) (Event, error)
+	}{
+		{"public", ParseEvent},
+		{"candidate", parseCandidate},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			checkRawOwnership(t, tc.parse)
+		})
+	}
+}
+
+func checkRawOwnership(t *testing.T, parse func([]byte) (Event, error)) {
+	t.Helper()
 	frame := []byte(deltaFrame)
-	event, err := ParseEvent(frame)
+	event, err := parse(frame)
 	require.NoError(t, err)
 	clear(frame)
 	require.True(t, bytes.Equal([]byte(deltaFrame), event.Raw))
@@ -31,7 +46,7 @@ func TestStreamAndMessageRawOwnership(t *testing.T) {
 	require.True(t, bytes.Equal([]byte(`{"type":"text_delta","text":"\uD83D\uDE00"}`), event.Stream.Delta.Delta))
 
 	frame = []byte(messageFrame)
-	event, err = ParseEvent(frame)
+	event, err = parse(frame)
 	require.NoError(t, err)
 	clear(frame)
 	require.True(t, bytes.Equal([]byte(messageFrame), event.Raw))
@@ -72,8 +87,8 @@ func FuzzParseEvent(f *testing.F) {
 		f.Add([]byte(frame))
 	}
 	f.Fuzz(func(t *testing.T, frame []byte) {
-		want, wantErr := parseGeneralEvent(bytes.Clone(frame))
-		got, err := ParseEvent(frame)
+		want, wantErr := ParseEvent(bytes.Clone(frame))
+		got, err := parseCandidate(frame)
 		require.Equal(t, wantErr, err)
 		require.Equal(t, want, got)
 	})

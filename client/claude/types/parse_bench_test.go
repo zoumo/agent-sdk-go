@@ -8,6 +8,14 @@ import (
 )
 
 func BenchmarkParseEvent(b *testing.B) {
+	benchmarkParser(b, ParseEvent)
+}
+
+func BenchmarkParseCandidate(b *testing.B) {
+	benchmarkParser(b, parseCandidate)
+}
+
+func benchmarkParser(b *testing.B, parse func([]byte) (Event, error)) {
 	const envelope = `,"session_id":"00000000-0000-4000-8000-000000000001","uuid":"20000000-0000-4000-8000-000000000001"}`
 	for _, tc := range []struct{ name, frame string }{
 		{"Delta", `{"event":{"delta":{"text":"` + strings.Repeat("a", 2048) + `","type":"text_delta"},"index":0,"type":"content_block_delta"},"type":"stream_event"` + envelope},
@@ -18,7 +26,7 @@ func BenchmarkParseEvent(b *testing.B) {
 			frame := []byte(tc.frame)
 			b.ReportAllocs()
 			for b.Loop() {
-				if _, err := ParseEvent(frame); err != nil {
+				if _, err := parse(frame); err != nil {
 					b.Fatal(err)
 				}
 			}

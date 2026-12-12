@@ -1,4 +1,4 @@
-package agentcodex
+package listener
 
 import (
 	"context"
@@ -27,7 +27,7 @@ func procEndpoint(addr *net.TCPAddr) string {
 	return result.String()
 }
 
-func ownsSocket(ctx context.Context, pid int, conn net.Conn) bool {
+func OwnsSocket(ctx context.Context, pid int, conn net.Conn) bool {
 	if socket, ok := conn.(*net.UnixConn); ok {
 		raw, err := socket.SyscallConn()
 		if err != nil {

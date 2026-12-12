@@ -22,11 +22,15 @@ Core 在构造时固定调用方提供的配置和基础能力。后续修改传
 
 四个适配器的 `Config.Launch` 均可省略。[启动声明](core.tsp) 的 `Executable` 缺省时按适配器使用 `codex`、`claude`、`pi` 或 `agy`。零值与空声明均使用 stdio。`New` 固定启动参数、工作目录和进程环境声明，`Start` 在启动或拨号前返回来源配置错误。Claude、Pi 和 Antigravity 只支持托管 stdio，每个 Session 独占进程。`Args` 在其协议参数前传入，`Dir` 缺省使用 Session 工作目录，`ProcessEnv` 覆盖 `Env`。验收须分别观察默认及显式程序、参数、目录和环境。
 
+Claude、Pi 和 Antigravity 在 `Start` 静态校验环境声明，引用文件的内容由实际操作读取。Claude 用实际启动目录解析相对 `CLAUDE_CONFIG_DIR` 并核对恢复项目。Pi 的启动、恢复、历史查询和回放来源使用同一个有效目录。
+
 ### Codex 连接配置
 
 [CodexCoreConfig](core.tsp) 的 `Launch` 和 `Connect` 互斥。`New` 固定来源、初始化声明和限制，复制初始化扩展，克隆 TLS 配置和根证书池。`Initialize`、`Limits`、`Tracer`、`TracerProvider` 和 `MeterProvider` 独立于来源。基础工具能力与[原生入口](../codex/native-protocol.md#原生连接入口)实际初始化的 `experimentalApi` 一致。仿真使用[仓内流注入](../replay/mock.md#codex-流注入)。
 
 `Launch` 的进程归 Core。缺省参数为 `app-server`。空 `Listen` 使用 stdio。非空时接受绝对路径 Unix URI 或带显式端口的回环 `ws://IP:PORT`，SDK 生成一次 `--listen`，拒绝调用方传入 `--listen`、`--stdio` 和 WS 认证参数。首次连接在调用期限内等待就绪，握手前核实监听者属于自有进程组。启动失败、取消、终止及停止时回收自有资源。连接恢复仅限进程存活期间，退出后终止 Core，不重启或接管替代服务。`LocalProcess` 保留进程退出和资源释放结果。
+
+`Launch.Listen` 在启动前执行原生远端帧限制校验。仅首次连接可轮询等待就绪，重连失败交由共享连接退避。Unix 监听先使用私有路径，初始化成功后在声明地址发布 socket 或符号链接，不覆盖已有条目。验收包括绑定后立即退出、发布时地址被占用、停止前路径被替换，以及停止后同址再次启动。
 
 `Connect` 只接受 `URL` 和 `TLSConfig`。`Endpoint` 保留空地址的外连意图。Unix 必须使用绝对路径，明文 WS 限回环，WSS 默认验证系统信任链，可指定私有根证书。拒绝空地址、用户信息、查询、片段、非 WSS 的 TLS 配置和跳过验证。握手不发送 Authorization，不提供自定义 Header 或凭据刷新。停止 Core 时仅关闭连接。
 

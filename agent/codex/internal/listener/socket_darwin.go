@@ -1,4 +1,4 @@
-package agentcodex
+package listener
 
 import (
 	"bytes"
@@ -11,7 +11,7 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-func ownsSocket(ctx context.Context, pid int, conn net.Conn) bool {
+func OwnsSocket(ctx context.Context, pid int, conn net.Conn) bool {
 	if socket, ok := conn.(*net.UnixConn); ok {
 		raw, err := socket.SyscallConn()
 		if err != nil {

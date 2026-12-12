@@ -22,9 +22,6 @@ func TestInvalidProcessEnvironmentAcrossProviders(t *testing.T) {
 	cwd := t.TempDir()
 	notExecutable := filepath.Join(cwd, "not-executable")
 	env := processenv.Declaration{EnvFrom: []processenv.ImportSource{{FileRef: &processenv.FileRef{Path: "relative.env"}}}}
-	open := agent.OpenOptions{Cwd: cwd}
-	resume := agent.ResumeOptions{SessionID: agentExecutionSessionID, OpenOptions: open}
-	history := agent.MainHistoryOptions{Cwd: cwd, SessionID: resume.SessionID}
 	check := func(t *testing.T, err error) {
 		t.Helper()
 		require.Equal(t, agent.ErrorInvalidArgument, agent.CodeOf(err))
@@ -54,17 +51,8 @@ func TestInvalidProcessEnvironmentAcrossProviders(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := tc.core.Start(ctx)
-			require.NoError(t, err)
-			t.Cleanup(func() { require.NoError(t, tc.core.Stop(ctx)) })
-
-			_, err = tc.core.Open(ctx, open)
 			check(t, err)
-			_, err = tc.core.Resume(ctx, resume)
-			check(t, err)
-			if reader, ok := tc.core.(agent.HistoryReader); ok {
-				_, err = reader.ReadMainHistory(ctx, history)
-				check(t, err)
-			}
+			require.NoError(t, tc.core.Stop(ctx))
 		})
 	}
 }

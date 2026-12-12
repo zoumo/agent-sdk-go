@@ -8,7 +8,7 @@ import (
 
 func init() {
 	codexbridge.LaunchArgs = func(args []string, limits any) ([]string, error) {
-		_, err := limits.(Limits).normalized()
+		_, err := limits.(Limits).normalizedRemote()
 		return withModernMCPArgs(args), err
 	}
 }

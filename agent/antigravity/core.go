@@ -57,7 +57,10 @@ func New(config Config) *Core {
 	if config.ClientFactory == nil {
 		config.ClientFactory = native.Start
 	}
-	return &Core{config: config, leases: corelease.New[struct{}, *session](capabilities(true, true), nil, nil)}
+	leases := corelease.New[struct{}, *session](capabilities(true, true), func(context.Context) (struct{}, error) {
+		return struct{}{}, operationError("start", false, launch.Env.Validate())
+	}, nil)
+	return &Core{config: config, leases: leases}
 }
 
 func capabilities(autoReview, audio bool) agent.Capabilities {

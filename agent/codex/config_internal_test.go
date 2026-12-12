@@ -5,7 +5,9 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/json"
+	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -15,6 +17,15 @@ import (
 	codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
 	"github.com/zoumo/agent-sdk-go/processenv"
 )
+
+func TestLaunchListenerReconnectReturnsDialFailure(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+	defer cancel()
+	child := listenerProcess{exited: make(chan struct{})}
+	_, err := child.dial(ctx, "unix", filepath.Join(t.TempDir(), "missing"), false)
+	require.Error(t, err)
+	require.NoError(t, ctx.Err())
+}
 
 func TestConfigInvalidEndpoint(t *testing.T) {
 	for _, config := range []Config{

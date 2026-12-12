@@ -460,7 +460,7 @@ func (s *session) deliverReceived(received codex.Received, stop context.CancelCa
 	if err != nil {
 		return err
 	}
-	if err := s.publishObserved(received.Source, events, s.overlap.turns); err != nil {
+	if err := s.publishObserved(received.Source, events); err != nil {
 		return adapterError(agent.ErrorUnavailable, agent.ErrorReasonEventDeliveryFailed, "deliver unified Codex event", err)
 	}
 	return nil

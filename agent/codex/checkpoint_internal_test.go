@@ -26,6 +26,11 @@ type checkpointRun struct {
 
 func withCheckpoint(t *testing.T, run func(*testing.T, *checkpointRun)) {
 	t.Helper()
+	withCheckpointCwd(t, "/test", run)
+}
+
+func withCheckpointCwd(t *testing.T, cwd string, run func(*testing.T, *checkpointRun)) {
+	t.Helper()
 	synctest.Test(t, func(t *testing.T) {
 		ctx := t.Context()
 		test := &checkpointRun{core: New(Config{Connect: Endpoint("ws://127.0.0.1")})}
@@ -38,13 +43,42 @@ func withCheckpoint(t *testing.T, run func(*testing.T, *checkpointRun)) {
 		_, err := test.core.Start(ctx)
 		require.NoError(t, err)
 		defer test.core.Stop(ctx)
-		test.session, err = test.core.Open(ctx, agent.OpenOptions{Cwd: "/test", Tools: agent.ToolOptions{DisableSubagents: true}})
+		test.session, err = test.core.Open(ctx, agent.OpenOptions{Cwd: cwd, Tools: agent.ToolOptions{DisableSubagents: true}})
 		require.NoError(t, err)
-		defer test.session.Close(ctx)
 		test.stream, err = test.session.Events()
 		require.NoError(t, err)
+		defer func() {
+			_ = test.session.Close(ctx)
+			for {
+				if _, err := test.stream.Next(ctx); err != nil {
+					return
+				}
+			}
+		}()
 		run(t, test)
 	})
+}
+
+func TestSessionRecoveryConfirmedDirectory(t *testing.T) {
+	withCheckpointCwd(t, "/test/.", func(t *testing.T, test *checkpointRun) {
+		first, next := &test.peers[0], &test.peers[1]
+		require.NoError(t, first.replies.Close())
+		synctest.Wait()
+		require.Len(t, next.resumes, 1)
+		request := <-next.resumes
+		next.respond(request, `"result":`+recoveryResult("1"))
+		synctest.Wait()
+		require.NoError(t, test.session.(agent.TitleSetter).SetTitle(t.Context(), "recovered"))
+		require.Equal(t, "/test", request.Params.Cwd)
+	})
+}
+
+func (queue *recoveryQueue) checkSlots(t *testing.T, running int, background bool) {
+	t.Helper()
+	queue.mu.Lock()
+	defer queue.mu.Unlock()
+	require.Equal(t, running, queue.running)
+	require.Equal(t, background, queue.background)
 }
 
 func checkpointMessage(id string) string {
@@ -209,6 +243,7 @@ func TestCheckpointPagingFailure(t *testing.T) {
 				case "retry":
 					next.respond(request, `"error":{"code":-32001,"message":"busy"}`)
 					synctest.Wait()
+					test.core.recoveries.checkSlots(t, 0, false)
 					time.Sleep(time.Second)
 					next.resumePage(t, `{"data":[`+checkpointTurn("T3", checkpointMessage("missed"))+`]}`)
 					test.expect(t, "T3", "missed", agent.EventAgentMessage)

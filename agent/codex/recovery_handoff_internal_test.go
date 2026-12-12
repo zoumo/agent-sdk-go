@@ -71,14 +71,6 @@ func TestHandoffBlockedReply(t *testing.T) {
 		t.Run(scenario, func(t *testing.T) {
 			withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
 				first, next := &test.peers[0], &test.peers[1]
-				defer func() {
-					_ = test.session.Close(t.Context())
-					for {
-						if _, err := test.stream.Next(t.Context()); err != nil {
-							return
-						}
-					}
-				}()
 				next.holdPage = make(chan struct{})
 				release := sync.OnceFunc(func() { close(next.holdPage) })
 				defer release()
@@ -104,6 +96,7 @@ func TestHandoffBlockedReply(t *testing.T) {
 				next.respond(page, `"result":{"data":[`+checkpointTurn("T3")+`]}`)
 				synctest.Wait()
 				require.True(t, opened.reconciling)
+				test.core.recoveries.checkSlots(t, 1, false)
 				switch scenario {
 				case "writes":
 					require.Equal(t, agent.EventSessionStateUpdate, test.nextEvent(t).Type())
@@ -174,6 +167,104 @@ func TestHandoffBlockedReply(t *testing.T) {
 					require.NoError(t, ctx.Err())
 					require.Equal(t, 30*time.Second, time.Since(start))
 				}
+				synctest.Wait()
+				test.core.recoveries.checkSlots(t, 0, false)
+			})
+		})
+	}
+}
+
+func TestCheckpointFailedHandoff(t *testing.T) {
+	for _, scenario := range []string{"pruned", "repeated"} {
+		t.Run(scenario, func(t *testing.T) {
+			withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
+				first, next, last := &test.peers[0], &test.peers[1], &test.peers[2]
+				next.holdPage = make(chan struct{})
+				release := sync.OnceFunc(func() { close(next.holdPage) })
+				defer release()
+				first.notifyItem(t, "1", "T3", "completed", checkpointMessage("original"))
+				test.expect(t, "T3", "original", agent.EventAgentMessage)
+				require.NoError(t, first.replies.Close())
+				next.resumeActive(t, `{"data":[{"id":"T5","status":"inProgress","items":[]},`+checkpointTurn("T4", checkpointMessage("four"))+`],"nextCursor":"older"}`)
+				page := next.page(t, "older")
+				next.notifyItem(t, "1", "T5", "completed", checkpointMessage("live"))
+				next.notifyLifecycle(t, `{"id":"stale","method":"item/commandExecution/requestApproval","params":{"threadId":"1","turnId":"T2","itemId":"cmd","startedAtMs":1700000200000,"command":"echo hello","cwd":"/test","availableDecisions":["accept","decline"]}}`)
+				anchor := checkpointTurn("T3", checkpointMessage("original"), checkpointMessage("three"))
+				next.respond(page, `"result":{"data":[`+anchor+`]}`)
+				synctest.Wait()
+				test.expect(t, "T3", "three", agent.EventAgentMessage)
+				test.expect(t, "T4", "four", agent.EventAgentMessage)
+				test.expect(t, "T5", "live", agent.EventAgentMessage)
+				require.True(t, test.session.(*session).reconciling)
+				test.core.recoveries.checkSlots(t, 1, true)
+				require.NoError(t, next.replies.Close())
+				synctest.Wait()
+				release()
+				history := []string{checkpointTurn("T6", checkpointMessage("six"))}
+				if scenario == "repeated" {
+					history = append(history, checkpointTurn("T5", checkpointMessage("live"), checkpointMessage("missing")), checkpointTurn("T4", checkpointMessage("four")))
+				}
+				last.resumePage(t, `{"data":[`+strings.Join(append(history, anchor), ",")+`],"nextCursor":null}`)
+				last.notifyLifecycle(t, `{"method":"thread/name/updated","params":{"threadId":"1","threadName":"marker"}}`)
+				var items []string
+				for {
+					event := test.nextEvent(t)
+					if event.Type() == agent.EventSessionInfoUpdate {
+						break
+					}
+					if event.Type() == agent.EventAgentMessage {
+						items = append(items, event.Meta["codex"].(map[string]any)["turnId"].(string)+"/"+event.ItemID)
+					}
+				}
+				if scenario == "repeated" {
+					require.Equal(t, []string{"T5/missing", "T6/six"}, items)
+				} else {
+					require.Equal(t, []string{"T6/six"}, items)
+				}
+				test.core.recoveries.checkSlots(t, 0, false)
+			})
+		})
+	}
+}
+
+func TestSessionRecoveryRunningHandoff(t *testing.T) {
+	for _, scenario := range []string{"snapshot", "before-resume", "during-page"} {
+		t.Run(scenario, func(t *testing.T) {
+			withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
+				first, next := &test.peers[0], &test.peers[1]
+				if scenario == "during-page" {
+					first.notifyItem(t, "1", "T2", "completed", checkpointMessage("anchor"))
+					test.expect(t, "T2", "anchor", agent.EventAgentMessage)
+				}
+				first.notifyLifecycle(t, idleStatus)
+				require.Equal(t, new(agent.StateIdle), test.nextEvent(t).Payload.(agent.StateUpdatePayload).State)
+				require.NoError(t, first.replies.Close())
+				synctest.Wait()
+				if scenario == "before-resume" {
+					next.notifyLifecycle(t, startT3)
+				}
+				next.resumeActive(t, `{"data":[{"id":"T3","status":"inProgress","items":[]}],"nextCursor":"older"}`)
+				if scenario == "during-page" {
+					request := next.page(t, "older")
+					next.notifyLifecycle(t, startT3)
+					next.respond(request, `"result":{"data":[`+checkpointTurn("T2")+`]}`)
+				}
+				next.notifyLifecycle(t, endT3)
+				next.notifyLifecycle(t, `{"method":"thread/name/updated","params":{"threadId":"1","threadName":"marker"}}`)
+				var updates []agent.Event
+				for event := test.nextEvent(t); event.Type() != agent.EventSessionInfoUpdate; event = test.nextEvent(t) {
+					updates = append(updates, event)
+				}
+				require.Len(t, updates, 2)
+				running, completed := updates[0], updates[1]
+				require.Equal(t, "T3", running.Meta["codex"].(map[string]any)["turnId"])
+				state := running.Payload.(agent.StateUpdatePayload)
+				require.Equal(t, agent.StateIdle, state.PreviousState)
+				require.Equal(t, new(agent.StateRunning), state.State)
+				state = completed.Payload.(agent.StateUpdatePayload)
+				require.Equal(t, agent.StateRunning, state.PreviousState)
+				require.Equal(t, new(agent.StateIdle), state.State)
+				require.Equal(t, "completed", state.StopReason)
 			})
 		})
 	}
@@ -284,14 +375,6 @@ func TestSessionRecoveryWorkHandoff(t *testing.T) {
 	for name, frame := range map[string]string{"early-idle": "", "completed": endT3, "idle": idleStatus} {
 		t.Run(name, func(t *testing.T) {
 			withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
-				defer func() {
-					_ = test.session.Close(t.Context())
-					for {
-						if _, err := test.stream.Next(t.Context()); err != nil {
-							return
-						}
-					}
-				}()
 				first, next := &test.peers[0], &test.peers[1]
 				first.notifyItem(t, "1", "T2", "completed", checkpointMessage("anchor"))
 				test.expect(t, "T2", "anchor", agent.EventAgentMessage)

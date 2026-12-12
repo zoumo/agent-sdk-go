@@ -26,14 +26,24 @@ type turnCheckpoint struct {
 type recoveryOverlap struct {
 	beforeResume int
 	idleFrom     *agent.SessionState
+	runningTurn  string
 	remaining    int
-	turns        map[string]turnFacts
+	candidate    turnCheckpoint
+	delivered    map[string]turnFacts
+	turns        map[string]bool
 }
 
-func (checkpoint *turnCheckpoint) advance(turn string) {
-	if checkpoint.current != turn {
-		checkpoint.previous, checkpoint.current = checkpoint.current, turn
+func (checkpoint *turnCheckpoint) advance(turn string, delivered map[string]turnFacts) {
+	if checkpoint.current == turn {
+		return
+	}
+	checkpoint.previous, checkpoint.current = checkpoint.current, turn
+	checkpoint.facts = delivered[turn]
+	if checkpoint.facts == nil {
 		checkpoint.facts = make(turnFacts)
+		if delivered != nil {
+			delivered[turn] = checkpoint.facts
+		}
 	}
 }
 
@@ -46,12 +56,15 @@ func completeFact(event agent.Event) itemFact {
 	return itemFact{}
 }
 
-func (s *session) publishObserved(source ct.EventIdentity, events []agent.Event, buffered map[string]turnFacts) error {
+func (s *session) publishObserved(source ct.EventIdentity, events []agent.Event) error {
 	if s.recovery == nil || source.TurnID == "" || source.ThreadID != "" && source.ThreadID != s.id {
 		return s.pushEvents(events)
 	}
 	checkpoint := &s.checkpoint
-	seen := buffered[source.TurnID]
+	if s.overlap.delivered != nil {
+		checkpoint = &s.overlap.candidate
+	}
+	seen := s.overlap.delivered[source.TurnID]
 	if source.TurnID == checkpoint.current {
 		seen = checkpoint.facts
 	}
@@ -68,12 +81,12 @@ func (s *session) publishObserved(source ct.EventIdentity, events []agent.Event,
 	if accepted, err := s.stream.TryPublishInteractionBatch(filtered, &s.mu, s.markAdmitted); err != nil || !accepted {
 		return err
 	}
-	if seen == nil {
+	if source.TurnID != checkpoint.current && !s.overlap.turns[source.TurnID] {
 		switch filtered[0].Type() {
 		case agent.EventSessionUnsupportedNativeEvent, agent.EventSessionError:
 			return nil
 		}
-		checkpoint.advance(source.TurnID)
+		checkpoint.advance(source.TurnID, s.overlap.delivered)
 		seen = checkpoint.facts
 	}
 	for _, event := range filtered {
@@ -143,41 +156,41 @@ func (s *session) recoveryTurns(ctx context.Context, client *codex.Client, respo
 	}
 }
 
-func (s *session) compensate(ctx context.Context, client *codex.Client, response ct.ThreadResumeResponse) (recoveryOverlap, error) {
+func (s *session) compensate(ctx context.Context, client *codex.Client, response ct.ThreadResumeResponse) error {
 	turns, err := s.recoveryTurns(ctx, client, response)
 	if err != nil || len(turns) == 0 {
-		return recoveryOverlap{}, err
+		return err
 	}
-	overlap := recoveryOverlap{turns: make(map[string]turnFacts, len(turns))}
+	s.overlap.turns = make(map[string]bool, len(turns))
 	projector := &session{id: s.id}
 	for _, turn := range turns {
 		if err := ctx.Err(); err != nil {
-			return recoveryOverlap{}, err
+			return err
 		}
 		if err := client.Err(); err != nil {
-			return recoveryOverlap{}, err
+			return err
 		}
+		s.overlap.candidate.advance(turn.ID, s.overlap.delivered)
+		s.overlap.turns[turn.ID] = true
 		for _, item := range turn.Items {
 			if err := ctx.Err(); err != nil {
-				return recoveryOverlap{}, err
+				return err
 			}
 			if err := client.Err(); err != nil {
-				return recoveryOverlap{}, err
+				return err
 			}
 			_, id := threadItemIdentity(item)
 			source := ct.EventIdentity{ThreadID: s.id, TurnID: turn.ID, ItemID: id}
 			events, err := projector.retainedItem(source, item, turn)
 			if err != nil {
-				return recoveryOverlap{}, err
+				return err
 			}
-			if err := s.publishObserved(source, events, nil); err != nil {
-				return recoveryOverlap{}, err
+			if err := s.publishObserved(source, events); err != nil {
+				return err
 			}
 		}
-		s.checkpoint.advance(turn.ID)
-		overlap.turns[turn.ID] = s.checkpoint.facts
 	}
-	return overlap, nil
+	return nil
 }
 
 func (s *session) retainedItem(source ct.EventIdentity, item ct.ThreadItem, turn retainedTurn) ([]agent.Event, error) {

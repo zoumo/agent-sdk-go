@@ -24,8 +24,8 @@ type recoveryRequest struct {
 	ID     json.RawMessage
 	Method string
 	Params struct {
-		ThreadID, Cursor, SortDirection, ItemsView string
-		InitialTurnsPage                           struct{ SortDirection, ItemsView string }
+		ThreadID, Cursor, SortDirection, ItemsView, Cwd string
+		InitialTurnsPage                                struct{ SortDirection, ItemsView string }
 	}
 }
 
@@ -193,6 +193,7 @@ func TestSessionRecoveryPermanentFailure(t *testing.T) {
 	for name, body := range map[string]string{
 		"archived":    `"error":{"code":-32001,"message":"thread archived"}`,
 		"cwd":         `"result":` + strings.Replace(recoveryResult("1"), "/test", "/other", 1),
+		"changed":     `"result":` + strings.ReplaceAll(recoveryResult("1"), "/test", "/other"),
 		"permissions": `"result":` + strings.Replace(recoveryResult("1"), "never", "on-request", 1),
 		"session":     `"result":` + strings.Replace(recoveryResult("1"), "tree", "other", 1),
 	} {

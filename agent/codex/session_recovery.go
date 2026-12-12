@@ -91,16 +91,18 @@ func recoveryOptions(options codex.SessionOptions, native *codex.Session) *recov
 	if options.Resume != nil {
 		plan.params = *options.Resume
 		response, _ := native.ResumeResponse()
+		plan.params.Cwd = ct.Some(response.Cwd)
 		plan.thread, plan.policy, plan.reviewer = response.Thread, response.ApprovalPolicy, response.ApprovalsReviewer
 		plan.sandbox, plan.profile = response.Sandbox, response.ActivePermissionProfile
 	} else {
 		start := options.Thread
 		plan.params = ct.ThreadResumeParams{
-			ThreadID: native.ThreadID(), Cwd: start.Cwd, Config: start.Config,
+			ThreadID: native.ThreadID(), Config: start.Config,
 			ApprovalPolicy: start.ApprovalPolicy, ApprovalsReviewer: start.ApprovalsReviewer,
 			Permissions: start.Permissions, Sandbox: start.Sandbox, DeveloperInstructions: start.DeveloperInstructions,
 		}
 		response, _ := native.StartResponse()
+		plan.params.Cwd = ct.Some(response.Cwd)
 		plan.thread, plan.policy, plan.reviewer = response.Thread, response.ApprovalPolicy, response.ApprovalsReviewer
 		plan.sandbox, plan.profile = response.Sandbox, response.ActivePermissionProfile
 	}
@@ -195,12 +197,14 @@ func (s *session) recoverAttachment(deliver func(codex.Received) error) error {
 	}
 	ctx, stop := context.WithTimeout(ctx, 30*time.Second)
 	defer stop()
+	delivered := map[string]turnFacts{s.checkpoint.current: s.checkpoint.facts}
 	for delay := time.Second; ; {
+		s.overlap = recoveryOverlap{candidate: s.checkpoint, delivered: delivered}
 		discard, attemptErr := s.reattach(ctx, client)
-		s.provider.recoveries.release(idle)
 		if attemptErr == nil {
 			attemptErr = s.finishHandoff(ctx, deliver)
 			if attemptErr == nil {
+				s.provider.recoveries.release(idle)
 				return nil
 			}
 			discard = s.native
@@ -209,12 +213,13 @@ func (s *session) recoverAttachment(deliver func(codex.Received) error) error {
 				s.native = nil
 			}
 			s.mu.Unlock()
-			s.overlap = recoveryOverlap{}
 			attemptErr = errors.Join(attemptErr, s.expireAttachment())
 		}
+		s.overlap = recoveryOverlap{}
 		if discard != nil {
 			attemptErr = errors.Join(attemptErr, codexbridge.Discard(ctx, discard))
 		}
+		s.provider.recoveries.release(idle)
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
@@ -285,9 +290,8 @@ func (s *session) reattach(ctx context.Context, client *codex.Client) (*codex.Se
 	}
 	response, _ := native.ResumeResponse()
 	work, err := s.recovery.verify(response)
-	var overlap recoveryOverlap
 	if err == nil {
-		overlap, err = s.compensate(ctx, client, response)
+		err = s.compensate(ctx, client, response)
 	}
 	s.mu.Lock()
 	deadline, _ := ctx.Deadline()
@@ -299,21 +303,24 @@ func (s *session) reattach(ctx context.Context, client *codex.Client) (*codex.Se
 	case client.Err() != nil:
 		err = client.Err()
 	case err == nil:
+		overlap := &s.overlap
 		overlap.beforeResume, overlap.remaining = codexbridge.PendingEvents(native)
 		s.reconciling = true
 		s.native, s.client = native, client
 		if work.activeTurn != "" {
+			if s.state != nil && *s.state == agent.StateIdle {
+				overlap.runningTurn = work.activeTurn
+			}
 			s.state = new(agent.StateRunning)
 		} else if s.state != nil && *s.state != agent.StateIdle {
 			overlap.idleFrom = s.state
 			work.idleTurn = s.mainTurn.activeTurn
-			if overlap.turns[s.checkpoint.current] != nil {
-				work.idleTurn = s.checkpoint.current
+			if overlap.turns[overlap.candidate.current] {
+				work.idleTurn = overlap.candidate.current
 			}
 		} else {
 			s.state = new(agent.StateIdle)
 		}
-		s.overlap = overlap
 		s.mainTurn = work
 		clear(s.toolIdentities)
 		s.parentMu.Lock()
@@ -350,6 +357,11 @@ func (s *session) finishHandoff(ctx context.Context, deliver func(codex.Received
 	native := s.native
 	abort := context.AfterFunc(ctx, func() { _ = codexbridge.Discard(ctx, native) })
 	defer abort()
+	if turn := s.overlap.runningTurn; turn != "" {
+		if err := s.publishHandoffState(turn, agent.StateIdle, agent.StateRunning); err != nil {
+			return err
+		}
+	}
 	for {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -384,6 +396,7 @@ func (s *session) finishHandoff(ctx context.Context, deliver func(codex.Received
 	if err := s.client.Err(); err != nil {
 		return err
 	}
+	s.checkpoint = s.overlap.candidate
 	s.overlap = recoveryOverlap{}
 	s.reconciling = false
 	s.cancelRecovery = nil
@@ -400,10 +413,15 @@ func (s *session) publishHandoffIdle() error {
 	s.state = new(agent.StateIdle)
 	turn := s.mainTurn.idleTurn
 	s.mu.Unlock()
-	event, err := s.newEvent(codex.Received{Source: ct.EventIdentity{ThreadID: s.id, TurnID: turn}},
-		"thread/resume", "", agent.StateUpdatePayload{PreviousState: *previous, State: new(agent.StateIdle)}, time.Now().UTC(), nil)
+	return s.publishHandoffState(turn, *previous, agent.StateIdle)
+}
+
+func (s *session) publishHandoffState(turn string, previous, next agent.SessionState) error {
+	source := ct.EventIdentity{ThreadID: s.id, TurnID: turn}
+	event, err := s.newEvent(codex.Received{Source: source},
+		"thread/resume", "", agent.StateUpdatePayload{PreviousState: previous, State: new(next)}, time.Now().UTC(), nil)
 	if err != nil {
 		return err
 	}
-	return s.pushEvents([]agent.Event{event})
+	return s.publishObserved(source, []agent.Event{event})
 }

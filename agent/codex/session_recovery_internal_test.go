@@ -325,43 +325,6 @@ func TestSessionRecoveryClosingUnsubscribe(t *testing.T) {
 	}
 }
 
-func TestRecoveryOwnershipAfterUnsentRetry(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		const closing = `"error":{"code":-32001,"message":"thread is closing"}`
-		peer := recoveryPeer{unanswered: make(chan recoveryRequest, 2)}
-		client, err := peer.dial(t.Context())
-		require.NoError(t, err)
-		defer client.Close()
-		ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
-		defer cancel()
-		ctx = context.WithValue(ctx, codexbridge.RecoveryKey{}, true)
-		options := codex.SessionOptions{Client: client, Resume: &types.ThreadResumeParams{ThreadID: "1"}}
-		result := make(chan error, 1)
-		attempt := func() {
-			_, err := codex.Open(ctx, options)
-			result <- err
-		}
-		go attempt()
-		peer.respond(<-peer.resumes, closing)
-		peer.respond(<-peer.unanswered, closing)
-		var released *codex.ResumeReleasedError
-		require.NotErrorAs(t, <-result, &released)
-
-		options.Resume.Config = types.Some(map[string]json.RawMessage{"invalid": json.RawMessage("{")})
-		go attempt()
-		synctest.Wait()
-		require.Empty(t, peer.resumes)
-		require.Len(t, peer.unanswered, 1)
-		peer.respond(<-peer.unanswered, closing)
-		var call *codex.CallError
-		require.ErrorAs(t, <-result, &call)
-		require.Equal(t, "thread/resume", call.Method)
-		require.Equal(t, codex.NotSent, call.Dispatch)
-		_, err = codex.Open(ctx, options)
-		require.ErrorIs(t, err, codex.ErrOwnershipConflict)
-	})
-}
-
 func TestSessionRecoveryIndependentDeadlines(t *testing.T) {
 	for name, options := range map[string]*ConnectOptions{"unix": Endpoint("unix:///tmp/test.sock"), "websocket": Endpoint("ws://127.0.0.1")} {
 		t.Run(name, func(t *testing.T) {

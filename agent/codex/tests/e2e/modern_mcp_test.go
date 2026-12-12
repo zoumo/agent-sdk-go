@@ -35,7 +35,7 @@ func TestCodexModernMCP(t *testing.T) {
 	version.Env = []string{"HOME=" + t.TempDir(), "PATH=" + os.Getenv("PATH")}
 	output, err := version.Output()
 	require.NoError(t, err)
-	require.Regexp(t, `^codex(?:-cli)? 0\.174\.0$`, strings.TrimSpace(string(output)))
+	require.Regexp(t, `^codex(?:-cli)? 0\.177\.3$`, strings.TrimSpace(string(output)))
 
 	for _, transport := range []mcp.Transport{mcp.TransportStdio, mcp.TransportHTTP} {
 		t.Run(string(transport), func(t *testing.T) {
@@ -104,6 +104,7 @@ stream_max_retries = 0
 	start := func() *agentcodex.Core {
 		core := agentcodex.New(agentcodex.Config{Stdio: codex.StdioOptions{
 			Executable: cli,
+			Args:       []string{"app-server", "--listen", "stdio://"},
 			Dir:        cwd,
 			Env:        processenv.Complete([]string{"HOME=" + home, "CODEX_HOME=" + home, "PATH=" + os.Getenv("PATH")}),
 		}})
@@ -196,7 +197,7 @@ func runControlledTurn(t *testing.T, ctx context.Context, session agent.Session,
 				sawReply = sawReply || block.Text != nil && block.Text.Text == reply
 			}
 		case agent.ToolResultPayload:
-			require.Equal(t, agent.ToolProviderMCP, payload.Provider)
+			require.Equal(t, agent.ToolProvider("mcp:wire_probe"), payload.Provider)
 			require.Equal(t, probeTool, payload.ToolName)
 			require.Equal(t, "completed", payload.Status)
 			require.NotEmpty(t, toolResult, "the seed turn must not call a tool")

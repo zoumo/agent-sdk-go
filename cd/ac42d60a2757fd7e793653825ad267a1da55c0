@@ -1,0 +1,55 @@
+agent/README.md
+  s_758704fb86bb66::t_8783c8a5298c6c 3-20
+agent/claude/core.go
+  s_758704fb86bb66::t_cef3be262407fd 101-104,197-200,341-342,344,346,544-546,548
+agent/claude/provider_lifecycle_test.go
+  s_758704fb86bb66::t_2ab1363c953bb5 7,73-75,209-241,270-272
+agent/claude/resume.go
+  s_758704fb86bb66::t_e602835c3c9e71 109,114,251-253,255
+agent/claude/resume_integration_test.go
+  s_758704fb86bb66::t_fb81aba268b57a 407-410
+agent/claude/resume_status_test.go
+  s_758704fb86bb66::t_8bc3f0ffc34f2a 108-111,125-127,216-219
+agent/codex/core.go
+  s_758704fb86bb66::t_cdd0fa79e3938d 191-194,261-264,313,355,358-363,373-374,416
+agent/codex/history_test.go
+  s_758704fb86bb66::t_690a308d4ed120 464-466
+agent/codex/resume_cleanup_test.go
+  s_758704fb86bb66::t_cddfc55ed9fd65 80-82
+agent/codex/resume_test.go
+  s_758704fb86bb66::t_86ae82c68d253d 108-111,164-167
+agent/codex/session_config_test.go
+  s_758704fb86bb66::t_7add081d477421 298-300
+agent/errors.go
+  s_758704fb86bb66::t_37627806baaf3c 20-28
+agent/internal/corelease/corelease.go
+  s_758704fb86bb66::t_c6b5f6d1a6a846 8,17-23
+client/claude/lifecycle_unix_test.go
+  s_758704fb86bb66::t_40760e94c84bc7 57,59-60
+client/claude/session.go
+  s_758704fb86bb66::t_f2043a313da3ae 82-88,99,103,105,108-127,303-308
+client/codex/session.go
+  s_758704fb86bb66::t_d18bdb72c66db3 283-287,289
+harness/log.md
+  s_758704fb86bb66::t_a8f3bd270edc4b 5
+harness/modules/agent/core.tsp
+  s_758704fb86bb66::t_21f02fd620df00 49,53,67,556-560
+harness/modules/agent/design.md
+  s_758704fb86bb66::t_ef5529ea954f95 51-58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cdac42d60a2757fd7e793653825ad267a1da55c0",
+  "prompts": {},
+  "sessions": {
+    "s_758704fb86bb66": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a71-40c5-7e01-95bb-a6b667695c3d",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

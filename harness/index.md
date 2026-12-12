@@ -11,7 +11,7 @@ license: Apache-2.0
 
 ## 统一 Agent
 
-* [统一 Agent 的 Core 与 Session](modules/agent/design.md) - 定义 Core 与 Session 的生命周期、显式历史回放、权限预设、输入回执、回答权及与宿主的边界。
+* [统一 Agent 的 Core 与 Session](modules/agent/design.md) - 定义四种适配器的[连接归属与代次](modules/agent/design.md#connection-归属与代次)、[等待与终态](modules/agent/design.md#等待与终态)、显式历史回放、权限预设、输入回执、回答权及与宿主的边界。
 * [统一 Session 配置与提交追踪](modules/agent/session-options.md) - 定义打开、恢复和更新 Session 时的配置合成、原生映射、回执与提交追踪。
 * [Provider 能力矩阵](modules/agent/provider-matrix.md) - 汇总统一 Agent 四组能力边界及 Codex、Claude、Pi、Antigravity 的能力取值。
 * [统一事件](modules/agent/events.md) - 定义单 Session 实时流、历史回放流的交付、终止、事件身份、内容与工具语义。

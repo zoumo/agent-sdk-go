@@ -1,0 +1,19 @@
+client/antigravity/README.md
+  s_ff11ed5a726f99::t_74d7724574a32a 3-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c15cd17dc5bbc6e7b6d9d0807601fdf6cbf48f19",
+  "prompts": {},
+  "sessions": {
+    "s_ff11ed5a726f99": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26966-2b21-72c3-ad00-0878fccd6e87",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

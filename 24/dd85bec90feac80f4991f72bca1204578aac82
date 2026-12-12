@@ -1,0 +1,59 @@
+agent/codex/core.go
+  s_5aad41055793f9::t_311803c221e039 43,328-332,360-363
+agent/codex/dynamic_tools.go
+  s_5aad41055793f9::t_fc4bb5ce6c73c1 63-66,100-109,121
+agent/codex/inject.go
+  s_5aad41055793f9::t_bcd53d49a76ba1 34-38,48,50-52
+agent/codex/interactions.go
+  s_5aad41055793f9::t_8589c0c235822a 533-536,565-568
+agent/codex/main_turn.go
+  s_5aad41055793f9::t_22cc57255b69dc 44,50-52
+agent/codex/session.go
+  s_5aad41055793f9::t_49c3e001547354 30-37,54-55,67,83-89,95,128,165-169,189,193-195,204-206,215-217,223,323-327,333,343-345,347,358-360,362,383,387,394-397,402-412,418,466-468
+agent/codex/session_config.go
+  s_5aad41055793f9::t_e9656551c202ee 30-31,37,39
+agent/codex/session_recovery.go
+  s_5aad41055793f9::t_660c48675c9702 1-293
+agent/codex/session_recovery_internal_test.go
+  s_5aad41055793f9::t_75629ad1627ca3 1-339
+agent/codex/session_recovery_test.go
+  s_5aad41055793f9::t_6fdbdfda71fb15 1-202
+agent/codex/thread_features.go
+  s_5aad41055793f9::t_46cbc9157d46d5 16-21,27,36
+agent/codex/title.go
+  s_5aad41055793f9::t_17aa4c57c134fd 15-16,20
+agent/session.go
+  s_5aad41055793f9::t_694752c09fe6c8 5-6,9
+harness/index.md
+  s_5aad41055793f9::t_689380bcc56236 14
+harness/log.md
+  s_5aad41055793f9::t_15207869cd7832 5-6
+harness/modules/agent/core.tsp
+  s_5aad41055793f9::t_d65037a8217370 143-148,154-155,162-163,171,175,182-183,334-335,527
+harness/modules/agent/design.md
+  s_5aad41055793f9::t_7410e1d2a0425d 15,77-97,112
+harness/modules/agent/events.md
+  s_5aad41055793f9::t_736655aa81213c 11,35-36
+harness/modules/agent/session-options.md
+  s_5aad41055793f9::t_747fee0cfe9a94 85
+harness/modules/agent/values.tsp
+  s_5aad41055793f9::t_2e7cd93262d7e3 96-97
+harness/modules/codex/native-protocol.md
+  s_5aad41055793f9::t_482517d428bd05 60-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "24dd85bec90feac80f4991f72bca1204578aac82",
+  "prompts": {},
+  "sessions": {
+    "s_5aad41055793f9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a41-cede-7462-ace0-61e728da8ea1",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

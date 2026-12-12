@@ -126,7 +126,7 @@ func (test *checkpointRun) expect(t *testing.T, turn, id string, kind agent.Even
 	require.NoError(t, err)
 	require.Equal(t, kind, event.Type())
 	require.Equal(t, "1", event.SessionID)
-	require.Equal(t, id, event.ItemID)
+	require.Equal(t, id, event.Meta["codex"].(map[string]any)["itemId"].(string))
 	require.Nil(t, event.Replay)
 	require.Equal(t, turn, event.Meta["codex"].(map[string]any)["turnId"])
 }
@@ -156,13 +156,38 @@ func TestCheckpointMerge(t *testing.T) {
 			`,"clientTurnId":"client-4","metadata":{"data":[],"nextCursor":"records"}}`
 		next.respond(next.page(t, "older"), `"result":{"data":[`+older+`],"nextCursor":"last"}`)
 		next.respond(next.page(t, "last"), `"result":{"data":[`+checkpointTurn("T3", command("a", "completed"), command("b", "completed"), checkpointMessage("answer"), command("c", "completed"))+`]}`)
+		test.expect(t, "T3", "a", agent.EventAgentToolCall)
 		test.expect(t, "T3", "a", agent.EventAgentToolResult)
+		test.expect(t, "T3", "b", agent.EventAgentToolCall)
 		test.expect(t, "T3", "answer", agent.EventAgentMessage)
 		test.expect(t, "T3", "c", agent.EventAgentToolCall)
 		test.expect(t, "T3", "c", agent.EventAgentToolResult)
 		test.expect(t, "T4", "overlap", agent.EventAgentMessage)
 		test.expect(t, "T5", "new", agent.EventAgentMessage)
 		test.expect(t, "T5", "live", agent.EventAgentMessage)
+	})
+}
+
+func TestCheckpointChangedItem(t *testing.T) {
+	withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
+		first, next := &test.peers[0], &test.peers[1]
+		first.notifyItem(t, "1", "T3", "completed", checkpointMessage("same"))
+		original := test.nextEvent(t)
+		require.NoError(t, first.replies.Close())
+		const corrected = `{"type":"agentMessage","id":"same","text":"corrected"}`
+		next.resumePage(t, `{"data":[`+checkpointTurn("T3", corrected)+`]}`)
+		next.notifyItem(t, "1", "T3", "completed", corrected)
+		next.notifyItem(t, "1", "T3", "completed", checkpointMessage("same"))
+		next.notifyItem(t, "1", "T4", "completed", checkpointMessage("same"))
+		update := test.nextEvent(t)
+		require.Equal(t, original.ItemID, update.ItemID)
+		require.NotEqual(t, original.EventID, update.EventID)
+		require.Equal(t, "corrected", update.Payload.(agent.AgentMessage).Content[0].Text.Text)
+		reverted := test.nextEvent(t)
+		require.Equal(t, original.Payload, reverted.Payload)
+		require.Equal(t, original.ItemID, reverted.ItemID)
+		require.NotEqual(t, original.EventID, reverted.EventID)
+		require.NotEqual(t, original.ItemID, test.nextEvent(t).ItemID)
 	})
 }
 
@@ -304,7 +329,7 @@ func TestRecoveryBuffer(t *testing.T) {
 				event, err := stream.Next(ctx)
 				require.NoError(t, err)
 				require.Equal(t, other.ID(), event.SessionID)
-				require.Equal(t, "m0", event.ItemID)
+				require.Equal(t, "m0", event.Meta["codex"].(map[string]any)["itemId"].(string))
 				require.NoError(t, other.Close(ctx))
 				drained := 0
 				switch scenario {

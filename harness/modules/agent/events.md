@@ -8,7 +8,7 @@ generated: { by: "codex/gpt-6", at: "2026-12-01T16:57:50Z" }
 
 # 统一实时事件
 
-每个 Session 通过唯一事件流交付原生观察。调用方从同一条流接收事件，按事件类型解释其 payload，按条目身份关联消息增量、完整内容和工具结果。[事件信封与各 payload 的 TypeSpec](events.tsp) · [内容与交互类型](values.tsp) · [各事件与内容块的完整示例](event-examples.tsp)
+每个 Session 通过唯一事件流交付原生观察。调用方从同一条流接收事件，按事件类型解释其 payload，按业务标识关联消息增量、完整内容和工具结果。[事件信封与各 payload 的 TypeSpec](events.tsp) · [内容与交互类型](values.tsp) · [各事件与内容块的完整示例](event-examples.tsp)
 
 ## 事件流与统一事件
 
@@ -32,21 +32,21 @@ generated: { by: "codex/gpt-6", at: "2026-12-01T16:57:50Z" }
 
 ### Codex 历史补偿和实时合并
 
-远程 Codex 的每个 Session 在进程内保留主 thread 当前和前一个 Turn ID、当前 Turn 已交付给统一流的完整内容身份。原生收到通知或读到一页历史不能单独证明交接成功。实时预览可定位 Turn，不能替代完整消息、思考或工具结果。只有成功交付或核对完该 Turn 后才推进断点。子 thread 有独立来源，不能改变主断点。
+远程 Codex 的每个 Session 在进程内保留主 thread 当前和前一个 Turn ID、当前 Turn 已交付给统一流的完整条目及其最近一次 payload 摘要。原生收到通知或读到一页历史不能单独证明交接成功。实时预览可定位 Turn，不能替代完整消息、思考或工具结果。只有成功交付或核对完该 Turn 后才推进断点。子 thread 有独立来源，不能改变主断点。
 
 按[恢复历史边界](../codex/native-protocol.md#恢复历史边界)降序定位后，以 Turn 时间正序、Turn 内原生 Item 顺序补偿。
 
 | 定位结果 | 补偿范围 |
 | --- | --- |
-| 当前 Turn 存在 | 保留当前 Turn 缺少的完整事实，随后交付更新的 Turn。 |
+| 当前 Turn 存在 | 补齐当前 Turn 缺少或内容变化的完整事实，随后交付更新的 Turn。 |
 | 只有前一个 Turn | 排除前一个及更早的 Turn。例如原断点为 T2、T3，保留 T1、T2、T4、T5 时从 T4 开始。 |
 | 两者都不存在或没有断点 | 仍核对身份、权限和当前工作，直接从本次附着的实时观察继续。 |
 
-下游可以按 `sessionId`、`_meta.codex.turnId`、`itemId` 和 `type` 识别主 thread 的完整事实。工具调用和结果共用 Item ID，各自核对。`_meta.codex.method` 记录 `thread/resume` 或 `thread/turns/list`，相应 `raw` 为保存的 Item。每次交付有独立的 `eventId`。历史内容沿用实时业务事件，不设置 `replay`，不插入完成标记，不执行工具、不产生回答权。进行中的工具只补调用。进行中 Turn 的消息和思考缺少完成时间时可能仍在生成，等待完整通知。
+补偿与实时重叠时，逐条比较[条目身份](#事件信封)和最近交付的完整 payload。相同内容可以跳过，状态、输入、输出或正文有变化时交付整条更正。时间、交付身份与来源元数据不参与比较。工具调用与结果各自核对。`_meta.codex.method` 记录 `thread/resume` 或 `thread/turns/list`，相应 `raw` 为保存的 Item。每次交付有独立的 `eventId`。历史内容沿用实时业务事件，不设置 `replay`，不插入完成标记，不执行工具、不产生回答权。进行中的工具只补调用。进行中 Turn 的消息和思考缺少完成时间时可能仍在生成，等待完整通知。
 
 候选附着在 Resume 响应前即按 Session 和连接代次独立暂存实时事件，不设条数或字节上限。慢分页叠加高输出会增加内存峰值。先交付历史，再按接收顺序读取实时队列，并核对暂存期间重叠的完整事实。关闭、取消、候选失败或再断线时释放未交接的候选队列与核对数据，保留统一流已接纳的前缀供排空。已交接的附着沿正常关闭规则排空。显式回放仍遵循[历史回放流](#历史回放流)限制。
 
-暂存的 `item/completed` 属于已核对的补偿范围时，即使对应 Turn 已结束或另一个 Turn 正在运行，仍交付历史中缺少的完整事实。较早 Turn 的补充内容不得回退断点或改变当前工作归属。
+暂存的 `item/completed` 属于已核对的补偿范围时，即使对应 Turn 已结束或另一个 Turn 正在运行，仍交付历史中缺少或内容变化的完整事实。较早 Turn 的补充内容不得回退断点或改变当前工作归属。
 
 原生端可能没有保存断线期间的增量或完整 Item，历史也可能在读取时变化。允许缺口和少量重复，不保证恰好一次。断点不跨 SDK 进程保存。
 
@@ -69,12 +69,23 @@ generated: { by: "codex/gpt-6", at: "2026-12-01T16:57:50Z" }
 
 | 字段 | 含义 |
 | --- | --- |
-| `eventId` | 创建事件时分配一次的 UUID。消费者不能用它排序或分页。 |
+| `eventId` | 每次新交付独立分配随机 UUID，重试写入同一次交付时复用。消费者不能用它排序或分页。 |
 | `sessionId` | 本次附着已确认的原生主 Session 身份。 |
 | `time` | 优先使用原生观察时间。原生未提供时，由适配器在创建事件时赋予 UTC 时间。 |
 | `itemId` | 消息、思考、工具调用及其分块使用的不透明条目标识。会话级事件不虚构条目。 |
 | `type`、`payload` | 每个事件类型唯一对应一个 payload 分支。 |
 | `_meta` | 可选 JSON 对象，承载已确认的原生来源、父子关系或诊断数据，须排除凭据及恢复材料。 |
+
+`(sessionId, type, itemId)` 唯一确定一条记录。收到同一记录的新 `eventId` 时按交付顺序整条替换，不合并字段。每个分块拥有独立 `itemId`。类型单独参与判定，不编码进 ID。消费者不得解析 ID。业务标识可在不同来源或 Turn 重用，展示分组由客户端决定。只有当前 Session 的有效 `InteractionRef` 可用于回答。取舍见 [ADR 0008](../../adr/0008-event-identity.md)。
+
+适配器将可证实的原生坐标放在 `_meta` 对应 Agent 的命名空间。实时、补偿与显式回放只有在证据充分时才共用条目。
+
+| Agent | 完整条目的证据 |
+| --- | --- |
+| Codex | 主线程按 Turn 与原生 Item 的无歧义组合定位。子线程另含来源 thread。 |
+| Claude | [response、block 和父级](../claude/item-identity.md)或工具调用 ID。历史缺少 block 坐标时按记录 UUID 和块序号隔离。实时用户聚合与历史逐块内容分开。 |
+| Pi | 历史按 entry 定位，逐块交付时加入 block 序号。实时独立分配随机身份，重开不会复用计数。 |
+| Antigravity | 仅在本次附着内为已关联的工具更新保留同一随机条目。无跨回放身份保证。 |
 
 原生实时帧由协议层和录制处理。`replay.native` 承载历史记录的来源。
 
@@ -82,7 +93,7 @@ generated: { by: "codex/gpt-6", at: "2026-12-01T16:57:50Z" }
 
 ### 事件与 payload
 
-消息或思考的 `*_chunk` 携带需要追加的内容。完整事件可以直接到达，也可以替换同一条目已有预览。分块与完整内容使用同一条目和消息身份。流结束不能将残留预览升级为完整内容。Claude 还按原生 block 粒度区分同一 response 中的多条消息或思考。[Claude 实时条目](../claude/item-identity.md)
+消息或思考的 `*_chunk` 携带需要追加的内容。完整事件可以直接到达，也可以按 `payload.messageId` 替换关联预览。流结束不能将残留预览升级为完整内容。Claude 还按原生 block 粒度区分同一 response 中的多条消息或思考。[Claude 实时条目](../claude/item-identity.md)
 
 `session.state_update` 的 `state` 表达可证明的 `idle`、`running`、`requires_action`，未知时为 `null`。`previousState` 是必填字符串，取值为 `idle`、`running`、`requires_action` 或 `unknown`。适配器无法确认前态时使用 `unknown`，此时消费者无法据此确认发生过状态转换。输入接纳、消息增量、工具结果和已答复交互本身都不能证明工作已经开始或结束。信息、用量、可用命令或配置选项只有在原生观察能提供对应字段时才发布。请求与关闭事件关联到同一 `InteractionRef`，实际回答仍须由原 Session 校验。[交互与回答权限](design.md#交互与回答权限)
 
@@ -98,7 +109,7 @@ generated: { by: "codex/gpt-6", at: "2026-12-01T16:57:50Z" }
 
 ### 工具身份、Provider 与 Kind
 
-一次调用或结果的 `id` 关联相应工具条目。`provider` 与 `toolName` 共同标识工具；`kind` 只描述动作类别，供显示、统计和粗粒度路由使用。消费者不能据 `kind` 决定授权。
+调用、分块和结果使用 `payload.toolCallId` 保留原生调用标识。相关审批使用相同的 `request.toolCallId`。`provider` 与 `toolName` 共同标识工具；`kind` 只描述动作类别，供显示、统计和粗粒度路由使用。消费者不能据 `kind` 决定授权。
 
 `toolName` 必须非空。按以下顺序取值：优先使用原生显式工具名，其次采用有一一对应关系的原生枚举映射，最后保留原生 item 类型的原始拼写。工具结果保留已确认的调用身份与分类。消费者不应根据命令字符串、patch、参数或输出重新分类。
 
@@ -113,7 +124,7 @@ generated: { by: "codex/gpt-6", at: "2026-12-01T16:57:50Z" }
 
 #### 工具分块例外
 
-`agent.tool_call_chunk` 的 payload 只有 `id` 和有序的 `content`。它可以早于完整工具身份到达。调用方用 `id` 关联后续事件，保留增量但不猜测工具名、provider 或 kind。
+`agent.tool_call_chunk` 的 payload 只有 `toolCallId` 和有序的 `content`。它可以早于完整工具身份到达。调用方用 `toolCallId` 关联后续事件，保留增量但不猜测工具名、provider 或 kind。
 
 #### 工具状态边界
 
@@ -121,7 +132,7 @@ generated: { by: "codex/gpt-6", at: "2026-12-01T16:57:50Z" }
 
 #### JSON schema 与兼容性
 
-完整调用和结果都要求非空 `toolName`、合法 `provider` 和 `kind`。缺失或为 null 的身份字段、未知的 kind、空 server 后缀和旧的 `name` 成员均被拒绝。调用与结果使用相同的 `itemId`，各自有独立的 `eventId`。准确字段和可选性见[事件合同](events.tsp)。
+完整调用和结果都要求非空 `toolName`、合法 `provider` 和 `kind`。缺失或为 null 的身份字段、未知的 kind、空 server 后缀和旧的 `name` 成员均被拒绝。调用与结果可以使用相同的 `itemId`，各自有独立的 `eventId`。准确字段和可选性见[事件合同](events.tsp)。
 
 #### Provider 映射
 

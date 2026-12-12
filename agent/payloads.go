@@ -48,7 +48,7 @@ type Truncation struct {
 //
 //nolint:recvcheck // JSON decoding mutates payloads; reads and encoding accept values.
 type ToolCallPayload struct {
-	ID                  string         `json:"id"`
+	ToolCallID          string         `json:"toolCallId"`
 	Kind                ToolKind       `json:"kind"`
 	ToolName            string         `json:"toolName"`
 	Provider            ToolProvider   `json:"provider"`
@@ -75,7 +75,7 @@ func (p *ToolCallPayload) UnmarshalJSON(data []byte) error {
 	if err := requireJSONMemberPresence(data, "rawInput"); err != nil {
 		return err
 	}
-	if err := requireJSONMembers(data, "kind", "toolName", "provider"); err != nil {
+	if err := requireJSONMembers(data, "toolCallId", "kind", "toolName", "provider"); err != nil {
 		return err
 	}
 	type payload ToolCallPayload
@@ -100,7 +100,7 @@ func (p *ToolCallPayload) UnmarshalJSON(data []byte) error {
 //
 //nolint:recvcheck // JSON decoding mutates payloads; reads and encoding accept values.
 type ToolResultPayload struct {
-	ID                  string         `json:"id"`
+	ToolCallID          string         `json:"toolCallId"`
 	Kind                ToolKind       `json:"kind"`
 	ToolName            string         `json:"toolName"`
 	Provider            ToolProvider   `json:"provider"`
@@ -124,7 +124,7 @@ func (p ToolResultPayload) MarshalJSON() ([]byte, error) {
 }
 
 func (p *ToolResultPayload) UnmarshalJSON(data []byte) error {
-	if err := requireJSONMembers(data, "kind", "toolName", "provider"); err != nil {
+	if err := requireJSONMembers(data, "toolCallId", "kind", "toolName", "provider"); err != nil {
 		return err
 	}
 	type payload ToolResultPayload
@@ -149,8 +149,8 @@ func (p *ToolResultPayload) UnmarshalJSON(data []byte) error {
 // ToolChunkPayload is partial tool input. It intentionally carries only the
 // call ID and content because a chunk may precede the complete tool identity.
 type ToolChunkPayload struct {
-	ID      string         `json:"id"`
-	Content []ContentBlock `json:"content"`
+	ToolCallID string         `json:"toolCallId"`
+	Content    []ContentBlock `json:"content"`
 }
 
 func (ToolChunkPayload) eventType() EventType { return EventAgentToolCallChunk }

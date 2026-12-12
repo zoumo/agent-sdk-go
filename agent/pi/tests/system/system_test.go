@@ -68,10 +68,12 @@ func TestExactResumeAndCloseDrain(t *testing.T) {
 	_, err = s.StartOrSteer(ctx, in)
 	require.NoError(t, err)
 	require.NoError(t, s.Close(ctx))
+	items := make(map[agent.EventType]string)
 	for _, want := range []agent.EventType{agent.EventSessionStateUpdate, agent.EventSessionUnsupportedNativeEvent, agent.EventAgentMessageChunk, agent.EventAgentMessage, agent.EventAgentToolCall, agent.EventAgentToolResult, agent.EventSessionUnsupportedNativeEvent} {
 		ev, err := stream.Next(ctx)
 		require.NoError(t, err)
 		assert.Equal(t, want, ev.Type())
+		items[want] = ev.ItemID
 	}
 	_, err = stream.Next(ctx)
 	require.ErrorIs(t, err, io.EOF)
@@ -79,7 +81,19 @@ func TestExactResumeAndCloseDrain(t *testing.T) {
 	resumed, err := core.Resume(ctx, opts)
 	require.NoError(t, err)
 	assert.Equal(t, s.ID(), resumed.ID())
+	stream, err = resumed.Events()
+	require.NoError(t, err)
+	_, err = resumed.StartOrSteer(ctx, in)
+	require.NoError(t, err)
 	require.NoError(t, resumed.Close(ctx))
+	for _, kind := range []agent.EventType{agent.EventSessionStateUpdate, agent.EventSessionUnsupportedNativeEvent, agent.EventAgentMessageChunk, agent.EventAgentMessage, agent.EventAgentToolCall, agent.EventAgentToolResult} {
+		event, err := stream.Next(ctx)
+		require.NoError(t, err)
+		require.Equal(t, kind, event.Type())
+		if items[kind] != "" {
+			assert.NotEqual(t, items[kind], event.ItemID)
+		}
+	}
 	require.NoError(t, core.Stop(ctx))
 }
 
@@ -157,10 +171,12 @@ func TestPiSessionLifecycle(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, agent.EventAgentMessageChunk, ev.Type())
 			chunkID := ev.ItemID
+			messageID := ev.Payload.(agent.MessageChunk).MessageID
 			ev, err = stream.Next(ctx)
 			require.NoError(t, err)
 			assert.Equal(t, agent.EventAgentMessage, ev.Type())
-			assert.Equal(t, chunkID, ev.ItemID)
+			assert.NotEqual(t, chunkID, ev.ItemID)
+			assert.Equal(t, messageID, ev.Payload.(agent.AgentMessage).MessageID)
 			ev, err = stream.Next(ctx)
 			require.NoError(t, err)
 			assert.Equal(t, agent.EventAgentToolCall, ev.Type())

@@ -76,7 +76,7 @@ func TestCodexCoreSharedProcessRetainsFinalOutput(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, agent.EventAgentMessage, event.Type())
 		assert.Equal(t, session.ID(), event.SessionID)
-		assert.Equal(t, "final-"+session.ID(), event.ItemID)
+		assert.Equal(t, "final-"+session.ID(), event.Meta["codex"].(map[string]any)["itemId"].(string))
 		_, err = streams[index].Next(ctx)
 		require.Error(t, err)
 		assert.Same(t, session.Wait(ctx), err)
@@ -140,7 +140,7 @@ func TestCodexCoreProcessReleaseRetainsSessionHandoffFailure(t *testing.T) {
 
 			prefix, err := stream.Next(ctx)
 			require.NoError(t, err)
-			assert.Equal(t, "prefix-"+session.ID(), prefix.ItemID)
+			assert.Equal(t, "prefix-"+session.ID(), prefix.Meta["codex"].(map[string]any)["itemId"].(string))
 			_, streamErr := stream.Next(ctx)
 			var decodeErr *agent.Error
 			require.ErrorAs(t, streamErr, &decodeErr)

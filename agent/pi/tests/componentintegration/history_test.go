@@ -122,7 +122,7 @@ func TestResumeWithReplayActiveBranch(t *testing.T) {
 	assert.JSONEq(t, `{"type":"compaction","id":"compact","parentId":"r","summary":"Could not read x.","firstKeptEntryId":"a","tokensBefore":80}`, string(controls[2]))
 	wantIDs := []string{"u", "a", "a", "a", "r", "selected"}
 	wantParents := []string{"system", "u", "u", "u", "a", "compact"}
-	wantItems := []string{"u", "a:0", "a:1", "c", "c", "pending"}
+	wantItems := []string{"u", "a:0", "a:1", "a:2", "r", "selected:0"}
 	wantTypes := []agent.EventType{agent.EventUserMessage, agent.EventAgentThinking, agent.EventAgentMessage, agent.EventAgentToolCall, agent.EventAgentToolResult, agent.EventAgentToolCall}
 	require.Len(t, records, len(wantIDs))
 	for i, r := range records {

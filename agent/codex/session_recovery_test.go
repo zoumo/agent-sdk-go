@@ -192,7 +192,7 @@ func testSessionRecoveryLiveAuthority(t *testing.T, checkpoint bool) {
 					event, err := stream.Next(ctx)
 					require.NoError(t, err)
 					require.Equal(t, kind, event.Type())
-					require.Equal(t, "saved", event.ItemID)
+					require.Equal(t, "saved", event.Meta["codex"].(map[string]any)["itemId"].(string))
 					require.Equal(t, "thread/resume", event.Meta["codex"].(map[string]any)["method"])
 				}
 			}

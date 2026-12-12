@@ -266,7 +266,7 @@ func finishInteraction(t *testing.T, ctx context.Context, stream agent.EventStre
 			require.Nil(t, payload.Error)
 			if payload.State != nil && *payload.State == agent.StateIdle {
 				require.True(t, closed)
-				require.NotEmpty(t, result.ID)
+				require.NotEmpty(t, result.ToolCallID)
 				return result
 			}
 		}

@@ -68,6 +68,12 @@ _Avoid_: 观察身份、跨协议统一 Turn
 
 ### 事件与观察证据
 
+**Delivery identity（交付身份）** 指一次统一事件的 `eventId`。同一次交付重试写入沿用原值。
+
+**Item identity（条目身份）** 由 `sessionId`、`type` 和不透明的 `itemId` 共同确定，标识可以整条更新的记录。每个分块独立成条。
+
+**Business correlation（业务关联）** 通过 `messageId` 关联消息或思考，通过 `toolCallId` 关联工具输入、调用、结果及相关审批。原生坐标提供来源证据，当前 `InteractionRef` 才能用于回答。见[事件合同](harness/modules/agent/events.md#事件信封)。
+
 **Connection reception（连接接收）**: 连接取得一条原生记录的事实，此时记录所属的 Session 可能尚未确定。
 _Avoid_: Session 接收（仅确认连接取得记录时）
 
@@ -112,7 +118,7 @@ _Avoid_: 原生工具名、审批类别
 **Tool status（工具状态）**: 工具 call 或 result 上由 provider 原生生命周期投影得到的状态，不用于推断工具身份，也不统一跨 provider 成功语义。
 _Avoid_: 工具类别、Session 状态、执行结果
 
-**Tool chunk（工具调用分块）**: 与工具调用 ID 关联的部分原生输入分块（`{id, content}`），不单独承载完整工具身份，且可能早于完整 call 出现。
+**Tool chunk（工具调用分块）**: 与工具调用 ID 关联的部分原生输入分块（`{toolCallId, content}`），不单独承载完整工具身份，且可能早于完整 call 出现。
 _Avoid_: 完整工具调用、工具结果
 
 ### 子 Agent 输出

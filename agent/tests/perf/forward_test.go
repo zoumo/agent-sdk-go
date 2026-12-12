@@ -94,7 +94,7 @@ func (f *frame) event(l *lane) (agent.Event, error) {
 		e.Payload = agent.MessageChunk{Content: blocks(preview)}
 	}
 	if body != "" {
-		e.Payload = agent.ToolResultPayload{Status: "completed", Content: blocks(body)}
+		e.Payload = agent.ToolResultPayload{ToolCallID: e.ItemID, Status: "completed", Content: blocks(body)}
 	}
 	return e, nil
 }

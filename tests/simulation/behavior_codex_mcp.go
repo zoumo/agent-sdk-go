@@ -59,12 +59,12 @@ func readMCPAssertions(events io.Reader, executionID string) ([]replay.BehaviorA
 		}
 		switch payload := event.Payload.(type) {
 		case agent.ToolCallPayload:
-			if call == "" && payload.ID != "" && payload.Provider == "mcp:admission_fixture" && payload.ToolName == "replay_token" {
-				call = payload.ID
+			if call == "" && payload.ToolCallID != "" && payload.Provider == "mcp:admission_fixture" && payload.ToolName == "replay_token" {
+				call = payload.ToolCallID
 				observe("tool-call", event.EventID)
 			}
 		case agent.ToolResultPayload:
-			if call == "" || token != "" || payload.ID != call || payload.Provider != "mcp:admission_fixture" ||
+			if call == "" || token != "" || payload.ToolCallID != call || payload.Provider != "mcp:admission_fixture" ||
 				payload.ToolName != "replay_token" || payload.Status != "completed" || payload.RawOutput == nil {
 				continue
 			}

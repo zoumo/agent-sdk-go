@@ -35,7 +35,7 @@ func TestMCPToolIdentityFollowsNativeCall(t *testing.T) {
 		})
 		call := nextEvent(t, ctx, stream, agent.EventAgentToolCall)
 		projected := call.Payload.(agent.ToolCallPayload)
-		assert.Equal(t, toolID, call.ItemID)
+		assert.Equal(t, toolID, projected.ToolCallID)
 		assert.Equal(t, testCase.name, projected.ToolName)
 		assert.Equal(t, testCase.provider, projected.Provider)
 		if testCase.args != nil {
@@ -43,7 +43,8 @@ func TestMCPToolIdentityFollowsNativeCall(t *testing.T) {
 		}
 		result := nextEvent(t, ctx, stream, agent.EventAgentToolResult)
 		completed := result.Payload.(agent.ToolResultPayload)
-		assert.Equal(t, toolID, result.ItemID)
+		assert.Equal(t, toolID, completed.ToolCallID)
+		assert.Equal(t, call.ItemID, result.ItemID)
 		assert.Equal(t, projected.ToolName, completed.ToolName)
 		assert.Equal(t, projected.Provider, completed.Provider)
 	}

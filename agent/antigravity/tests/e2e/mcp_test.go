@@ -109,10 +109,10 @@ func probeAntigravityMCPApproval(t *testing.T, ctx context.Context, session agen
 			require.Equal(t, "call_mcp_tool", payload.ToolName)
 			require.Equal(t, agent.ToolProvider("mcp:fixture"), payload.Provider)
 			if toolID != "" {
-				require.Equal(t, toolID, payload.ID)
+				require.Equal(t, toolID, payload.ToolCallID)
 			}
-			require.NotEmpty(t, payload.ID)
-			toolID = payload.ID
+			require.NotEmpty(t, payload.ToolCallID)
+			toolID = payload.ToolCallID
 		case agent.InteractionRequestedPayload:
 			require.False(t, answered)
 			require.Equal(t, toolID, payload.Request.ToolCallID)
@@ -134,7 +134,7 @@ func probeAntigravityMCPApproval(t *testing.T, ctx context.Context, session agen
 		case agent.ToolResultPayload:
 			require.True(t, answered)
 			require.Nil(t, result)
-			require.Equal(t, toolID, payload.ID)
+			require.Equal(t, toolID, payload.ToolCallID)
 			require.Equal(t, "call_mcp_tool", payload.ToolName)
 			require.Equal(t, agent.ToolProvider("mcp:fixture"), payload.Provider)
 			result = &payload

@@ -19,7 +19,7 @@
 //
 // Tool calls and results use the Codex-specific ToolName, Provider and Kind
 // mappings, result-copy rule and native status projection defined in
-// harness/modules/agent/events.md#工具身份provider-与-kind. Tool chunks remain {id, content}.
+// harness/modules/agent/events.md#工具身份provider-与-kind. Tool chunks remain {toolCallId, content}.
 //
 // Command, file-change and MCP tool approvals stay bound to their native request
 // and may select only an option offered by that request. Additional sandbox

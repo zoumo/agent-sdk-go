@@ -37,7 +37,9 @@
 // attachment. Text input, the base AdditionalSystemPrompt and base MCP servers
 // are universal baseline and are not declared as optional capabilities.
 //
-// Event payloads form a closed live union with stable session and item identity.
+// EventID identifies a delivery. A new delivery for the same SessionID, Type
+// and ItemID replaces the whole record. Each chunk has its own ItemID.
+// MessageID and ToolCallID correlate content within its native scope.
 // Adapters preserve native order, time, raw evidence, and explicit capability
 // gaps. They do not invent cross-provider equivalence.
 //
@@ -46,11 +48,11 @@
 // form the identity; Kind is an ACP-derived action category, not a permission
 // decision or proof that tools from different providers behave equivalently. A
 // result copies the provider, tool name and kind observed on its call.
-// ToolChunkPayload is deliberately only {id, content} because a chunk can
+// ToolChunkPayload is deliberately only {toolCallId, content} because a chunk can
 // arrive before the complete tool identity.
 //
 // Tool status remains a native-specific lifecycle projection. Tool call and
-// result JSON requires kind, toolName and provider and has no scope field. This
+// result JSON requires toolCallId, kind, toolName and provider and has no scope field. This
 // unreleased schema is intentionally breaking: strict decoding rejects the
 // legacy name member and old arbitrary kind strings, with no compatibility
 // alias. The accepted provider forms, kind boundaries, provider mappings and

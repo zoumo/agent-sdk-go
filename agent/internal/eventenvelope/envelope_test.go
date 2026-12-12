@@ -35,6 +35,12 @@ func TestEnvelopeBuildsValidEventsWithStableIdentityAndFallbackTime(t *testing.T
 	require.NoError(t, first.Validate())
 }
 
+func TestItemCoordinatesSeparateNativeScopes(t *testing.T) {
+	assert.NotEqual(t, Coordinate("", "a:b", "c"), Coordinate("", "a", "b:c"))
+	assert.NotEqual(t, Coordinate("parent:child", "0"), Coordinate("parent", "child", "0"))
+	assert.NotEqual(t, Coordinate("%3A", "0"), Coordinate(":", "0"))
+}
+
 func TestEnvelopePreservesNativeEventTime(t *testing.T) {
 	running := agent.StateRunning
 	occurred := time.Date(2026, 11, 10, 9, 30, 0, 123, time.FixedZone("native", 8*60*60))

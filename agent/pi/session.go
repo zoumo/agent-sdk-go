@@ -39,11 +39,9 @@ type session struct {
 	state          agent.SessionState
 	usage          *usageSampler
 	releaseErr     error
-	// Only the single native event reader accesses messageID and messageCount.
-	messageID    string
-	messageCount uint64
-	stopReason   string
-	runError     *agent.ObservedError
+	messageID      string
+	stopReason     string
+	runError       *agent.ObservedError
 }
 
 func newSession(core *Core, native *pi.Session, tools agent.EffectiveTools, extension *sessionExtension) *session {

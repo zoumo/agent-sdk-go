@@ -46,11 +46,11 @@ scalar ExampleBytes extends Base64Data {
     },
     #{
       sessionId: "s1",
-      itemId: "tool_1",
+      itemId: "item_1",
       type: "agent.tool_call",
       time: utcDateTime.fromISO("2026-10-16T10:00:05Z"),
       payload: #{
-        id: "tool_1",
+        toolCallId: "tool_1",
         kind: ToolKind.read,
         toolName: "Read",
         provider: "agent",
@@ -62,11 +62,11 @@ scalar ExampleBytes extends Base64Data {
     },
     #{
       sessionId: "s1",
-      itemId: "tool_1",
+      itemId: "item_1",
       type: "agent.tool_result",
       time: utcDateTime.fromISO("2026-10-16T10:00:07Z"),
       payload: #{
-        id: "tool_1",
+        toolCallId: "tool_1",
         kind: ToolKind.read,
         toolName: "Read",
         provider: "agent",
@@ -82,7 +82,7 @@ scalar ExampleBytes extends Base64Data {
     },
     #{
       sessionId: "s1",
-      itemId: "msg_1",
+      itemId: "chunk_msg_1",
       type: "agent.message_chunk",
       time: utcDateTime.fromISO("2026-10-16T10:00:09Z"),
       payload: #{
@@ -93,7 +93,7 @@ scalar ExampleBytes extends Base64Data {
     },
     #{
       sessionId: "s1",
-      itemId: "thought_1",
+      itemId: "chunk_thought_1",
       type: "agent.thinking_chunk",
       time: utcDateTime.fromISO("2026-10-16T10:00:03Z"),
       payload: #{
@@ -104,11 +104,11 @@ scalar ExampleBytes extends Base64Data {
     },
     #{
       sessionId: "s1",
-      itemId: "tool_1",
+      itemId: "chunk_tool_1",
       type: "agent.tool_call_chunk",
       time: utcDateTime.fromISO("2026-10-16T10:00:06Z"),
       payload: #{
-        id: "tool_1",
+        toolCallId: "tool_1",
         content: #[#{ type: "text", text: "# Project\n" }],
       },
       eventId: "c89c43a2-5f95-48da-b992-40515585c108",

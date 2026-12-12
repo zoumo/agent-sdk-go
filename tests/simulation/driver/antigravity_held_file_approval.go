@@ -38,10 +38,10 @@ func antigravityHeldFileApprovalTurn(ctx context.Context, session agent.Session,
 			input, _ := payload.RawInput.(map[string]any)
 			path, _ := input["Path"].(string)
 			if payload.ToolName != "read_file" || payload.Kind != agent.ToolKindRead || payload.Provider != agent.ToolProviderAgent ||
-				payload.ID == "" || (callID != "" && payload.ID != callID) || !antigravityPathMatches(path, target) {
+				payload.ToolCallID == "" || (callID != "" && payload.ToolCallID != callID) || !antigravityPathMatches(path, target) {
 				return errors.New("antigravity: unexpected native file read")
 			}
-			callID = payload.ID
+			callID = payload.ToolCallID
 		case agent.InteractionRequestedPayload:
 			if approval != nil || callID == "" || payload.Interaction == "" || !payload.Blocking ||
 				payload.Request.Kind != agent.InteractionPermission || payload.Request.ToolCallID != callID {
@@ -66,7 +66,7 @@ func antigravityHeldFileApprovalTurn(ctx context.Context, session agent.Session,
 				return err
 			}
 		case agent.ToolResultPayload:
-			if !controlAccepted || readComplete || payload.ID != callID || payload.ToolName != "read_file" ||
+			if !controlAccepted || readComplete || payload.ToolCallID != callID || payload.ToolName != "read_file" ||
 				payload.Status != "completed" || payload.RawOutput == nil {
 				return errors.New("antigravity: the original file read did not complete after the answer")
 			}

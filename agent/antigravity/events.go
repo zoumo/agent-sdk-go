@@ -113,7 +113,11 @@ func (s *session) projectUpdate(update *native.SessionUpdate, raw json.RawMessag
 		}
 	}
 	if payload != nil {
-		event, err := s.event(item, payload)
+		nativeMeta := map[string]any{"sessionUpdate": update.Kind}
+		if update.ToolCallID != "" {
+			nativeMeta["toolCallId"] = update.ToolCallID
+		}
+		event, err := s.envelope.Event(item, payload, time.Time{}, map[string]any{"antigravity": nativeMeta})
 		if err == nil {
 			return s.stream.Publish([]agent.Event{event})
 		}
@@ -249,6 +253,7 @@ func promptTurn(completion *native.PromptCompletion, prompt *antigravitycontrol.
 }
 
 type toolIdentity struct {
+	item     string
 	name     string
 	provider agent.ToolProvider
 	kind     agent.ToolKind
@@ -269,7 +274,7 @@ func (s *session) projectTool(update *native.SessionUpdate) (string, agent.Paylo
 		if update.Kind == "tool_call_update" && update.Name == "" {
 			return "", nil
 		}
-		identity = toolIdentity{update.Name, toolProvider(update.Name, rawInput), toolKind(update.ToolKind), update.Title}
+		identity = toolIdentity{rand.Text(), update.Name, toolProvider(update.Name, rawInput), toolKind(update.ToolKind), update.Title}
 		if identity.name == "" {
 			identity.name = update.Kind
 		}
@@ -303,8 +308,8 @@ func (s *session) projectTool(update *native.SessionUpdate) (string, agent.Paylo
 	switch status {
 	case "completed", "failed", "declined":
 		delete(s.tools, id)
-		return id, agent.ToolResultPayload{
-			ID: id, Kind: identity.kind, ToolName: identity.name, Provider: identity.provider,
+		return identity.item, agent.ToolResultPayload{
+			ToolCallID: id, Kind: identity.kind, ToolName: identity.name, Provider: identity.provider,
 			Title: title, Status: status, RawInput: input, RawOutput: output, Content: content,
 		}
 	case "", "pending", "in_progress":
@@ -315,8 +320,8 @@ func (s *session) projectTool(update *native.SessionUpdate) (string, agent.Paylo
 	if input != nil {
 		callInput = *input
 	}
-	return id, agent.ToolCallPayload{
-		ID: id, Kind: identity.kind, ToolName: identity.name, Provider: identity.provider,
+	return identity.item, agent.ToolCallPayload{
+		ToolCallID: id, Kind: identity.kind, ToolName: identity.name, Provider: identity.provider,
 		Title: title, Status: status, RawInput: callInput, RawOutput: output, Content: content,
 	}
 }

@@ -10,6 +10,8 @@ import (
 	"github.com/zoumo/agent-sdk-go/client/codex/types"
 )
 
+var _ []types.Turn = types.ThreadTurnsListResponse{}.Data
+
 func TestTurnOutputSchemaArbitraryJSON(t *testing.T) {
 	// outputSchema is an annotation-only JSON schema node in the official pin;
 	// it accepts arbitrary JSON rather than an invented typed schema object.
@@ -62,4 +64,42 @@ func TestTurnNotificationRequiredNativeFields(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestThreadTurnsListKeepsFlatTurnCompatibility(t *testing.T) {
+	for _, test := range []struct {
+		name, fields, clientTurnID, metadata string
+	}{
+		{name: "older turn"},
+		{name: "null fields", fields: `,"clientTurnId":null,"metadata":null`, clientTurnID: `null`, metadata: `null`},
+		{
+			name:         "turn with metadata",
+			fields:       `,"clientTurnId":"client-turn","metadata":{"data":[],"nextCursor":null}`,
+			metadata:     `{"data":[],"nextCursor":null}`,
+			clientTurnID: `"client-turn"`,
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			raw := `{"data":[{"id":"native-turn","items":[],"status":"completed"` + test.fields + `}],"nextCursor":null}`
+			var page types.ThreadTurnsListResponse
+			schemaRoundTrip(t, &page, raw)
+			turns := page.Data
+			require.Len(t, turns, 1)
+			assert.Equal(t, "native-turn", turns[0].ID)
+			assert.Equal(t, test.clientTurnID, string(turns[0].UnknownFields["clientTurnId"]))
+			assert.Equal(t, test.metadata, string(turns[0].UnknownFields["metadata"]))
+		})
+	}
+}
+
+func TestResultExtensionsStayInUnknownFields(t *testing.T) {
+	var moderation types.AgentMessageModeration
+	schemaRoundTrip(t, &moderation, `{"moderated":false,"promptWellbeingResults":[]}`)
+	assert.JSONEq(t, `[]`, string(moderation.UnknownFields["promptWellbeingResults"]))
+
+	var item types.ThreadItem
+	const metadata = `{"future":9007199254740993}`
+	schemaRoundTrip(t, &item, `{"type":"imageGeneration","id":"image","status":"completed","fileId":"saved-image","imageMetadata":`+metadata+`}`)
+	require.NotNil(t, item.ImageGeneration)
+	assert.JSONEq(t, metadata, string(item.ImageGeneration.UnknownFields["imageMetadata"]))
 }

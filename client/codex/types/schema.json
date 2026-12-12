@@ -1,9 +1,9 @@
 {
   "source": {
     "repository": "https://github.com/openai/codex",
-    "commit": "3d86e43b075adeba2193ec5c22ac92f55afd82e6",
+    "commit": "58a34cdec07973026e933ce8ee6d436df11d22b9",
     "path": "codex-rs/app-server-protocol/schema/precomputed/app-server-exports-experimental.json.zst",
-    "blob": "b0f666b8926c6e11cab2c4805981132d469286fc"
+    "blob": "b4ff66200f08ec4125a2c384505ba110d38dd1a3"
   },
   "roots": [
     "InitializeParams",
@@ -1509,6 +1509,15 @@
         },
         "moderated": {
           "type": "boolean"
+        },
+        "promptWellbeingResults": {
+          "items": {
+            "$ref": "#/definitions/v2/PromptWellbeingResult"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
         }
       },
       "required": [
@@ -1561,7 +1570,7 @@
       ]
     },
     "v2/ApprovalsReviewer": {
-      "description": "Configures who approval requests are routed to for review. Examples include sandbox escapes, blocked network access, MCP approval prompts, and ARC escalations. Defaults to `user`. `auto_review` uses a carefully prompted subagent to gather relevant context and apply a risk-based decision framework before approving or denying the request. The legacy value `guardian_subagent` is accepted for compatibility.",
+      "description": "Configures who approval requests are routed to for review. Examples include sandbox escapes, blocked network access, MCP approval prompts, and ARC escalations. Eligible OpenAI sessions default to `auto_review`. `user` requests manual review. `auto_review` uses a carefully prompted subagent to gather relevant context and apply a risk-based decision framework before approving or denying the request. The legacy value `guardian_subagent` is accepted for compatibility.",
       "enum": [
         "user",
         "auto_review",
@@ -2350,6 +2359,9 @@
             "name": {
               "type": "string"
             },
+            "outputSchema": {
+              "description": "JSON Schema for the `structuredContent` payload. Supply this for tools that return `structuredContent` on success and `errorMessage` on failure in Code Mode."
+            },
             "type": {
               "enum": [
                 "function"
@@ -2382,6 +2394,9 @@
             "inputSchema": true,
             "name": {
               "type": "string"
+            },
+            "outputSchema": {
+              "description": "JSON Schema for the `structuredContent` payload. Supply this for tools that return `structuredContent` on success and `errorMessage` on failure in Code Mode."
             },
             "type": {
               "enum": [
@@ -2920,10 +2935,10 @@
       ]
     },
     "v2/ImageGenerationInputImage": {
-      "description": "A local image file successfully read for this exact image-generation request.",
+      "description": "An image file read for this request, with the path as it appears on the source computer.",
       "properties": {
         "path": {
-          "$ref": "#/definitions/v2/AbsolutePathBuf"
+          "$ref": "#/definitions/v2/LegacyAppPathString"
         },
         "sha256": {
           "description": "Lowercase SHA-256 of the file bytes read before image normalization.",
@@ -3423,6 +3438,33 @@
         "pragmatic"
       ],
       "type": "string"
+    },
+    "v2/PromptWellbeingResult": {
+      "description": "Wellbeing results for a single scored input item.",
+      "properties": {
+        "inputItemId": {
+          "type": "string"
+        },
+        "labels": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "scores": {
+          "additionalProperties": {
+            "format": "double",
+            "type": "number"
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "inputItemId",
+        "labels",
+        "scores"
+      ],
+      "type": "object"
     },
     "v2/ReasoningEffort": {
       "description": "A non-empty reasoning effort value advertised by the model.",
@@ -4876,7 +4918,7 @@
         },
         "environments": {
           "default": null,
-          "description": "Current environments for a loaded thread, in priority order, primary first. `null` means the thread is not loaded or the server does not expose its selection. An empty list means no environments are selected. This does not report connection status.",
+          "description": "Current environments for a loaded thread. Only a sole selection is the default. `null` means the thread is not loaded or the server does not expose its selection. An empty list means no environments are selected. This does not report connection status.",
           "items": {
             "$ref": "#/definitions/v2/ThreadEnvironment"
           },
@@ -5981,8 +6023,13 @@
             "id": {
               "type": "string"
             },
+            "imageMetadata": {
+              "additionalProperties": true,
+              "description": "Per-image metadata selected by the backend for the receiving surface.",
+              "type": "object"
+            },
             "inputImages": {
-              "description": "Observed local inputs for a completed generation, absent on older items.",
+              "description": "Observed file inputs for a completed generation, absent on older items.",
               "items": {
                 "$ref": "#/definitions/v2/ImageGenerationInputImage"
               },
@@ -6518,6 +6565,34 @@
       "title": "ThreadListResponse",
       "type": "object"
     },
+    "v2/ThreadMetadataEntry": {
+      "properties": {
+        "firstSeenOrdinal": {
+          "description": "Rollout ordinal of the originating item or completion event.",
+          "format": "int64",
+          "type": "integer"
+        },
+        "record": {
+          "$ref": "#/definitions/v2/ThreadTurnMetadataRecord"
+        },
+        "sourceItemId": {
+          "description": "Original history item for disclosure. Null for facts captured at turn completion.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "turnId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "firstSeenOrdinal",
+        "record",
+        "turnId"
+      ],
+      "type": "object"
+    },
     "v2/ThreadReadParams": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "properties": {
@@ -6759,6 +6834,13 @@
         },
         "threadId": {
           "type": "string"
+        },
+        "useSearchMcp": {
+          "description": "Select MCP with true or native web search with false. If Apps is unavailable or managed settings require standalone search, Core uses native routing, including its existing hosted fallback. Omit to use existing routing.",
+          "type": [
+            "boolean",
+            "null"
+          ]
         }
       },
       "required": [
@@ -7028,7 +7110,7 @@
         },
         "environments": {
           "default": null,
-          "description": "Environments configured for future turns, in priority order, primary first. `null` means the server does not expose the selection; [] means none are selected.",
+          "description": "Environments configured for future turns. Only a sole selection is the default. `null` means the server does not expose the selection; [] means none are selected.",
           "items": {
             "$ref": "#/definitions/v2/ThreadEnvironment"
           },
@@ -7370,7 +7452,7 @@
           ]
         },
         "environments": {
-          "description": "Optional sticky environments for this thread.\n\nOmitted selects the default environment when environment access is enabled. Empty disables environment access for turns that do not provide a turn override. Non-empty selects the first environment as the current turn environment.",
+          "description": "Optional sticky environments for this thread.\n\nOmitted selects the default environment when environment access is enabled. Empty disables environment access for turns that do not provide a turn override. Only a sole selection is the default.",
           "items": {
             "$ref": "#/definitions/v2/TurnEnvironmentParams"
           },
@@ -7517,6 +7599,13 @@
             }
           ],
           "description": "Optional client-supplied analytics source classification for this thread."
+        },
+        "useSearchMcp": {
+          "description": "Select MCP with true or native web search with false. If Apps is unavailable or managed settings require standalone search, Core uses native routing, including its existing hosted fallback. Omit to use existing routing.",
+          "type": [
+            "boolean",
+            "null"
+          ]
         }
       },
       "title": "ThreadStartParams",
@@ -7712,6 +7801,176 @@
         }
       ]
     },
+    "v2/ThreadTurnMetadataPage": {
+      "description": "A page of facts. Multiple entries can refer to the same original item.",
+      "properties": {
+        "data": {
+          "items": {
+            "$ref": "#/definitions/v2/ThreadMetadataEntry"
+          },
+          "type": "array"
+        },
+        "nextCursor": {
+          "description": "Continue with `thread/metadata/list` in the same scope. Null marks the end.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "data"
+      ],
+      "type": "object"
+    },
+    "v2/ThreadTurnMetadataRecord": {
+      "oneOf": [
+        {
+          "properties": {
+            "clientId": {
+              "description": "Original message ID supplied by the client, only at content index zero.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "contentIndex": {
+              "format": "uint32",
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "input": {
+              "$ref": "#/definitions/v2/UserInput"
+            },
+            "type": {
+              "enum": [
+                "steer"
+              ],
+              "title": "SteerThreadTurnMetadataRecordType",
+              "type": "string"
+            }
+          },
+          "required": [
+            "contentIndex",
+            "input",
+            "type"
+          ],
+          "title": "SteerThreadTurnMetadataRecord",
+          "type": "object"
+        },
+        {
+          "description": "Read the original steering input at this index for preview bytes.",
+          "properties": {
+            "clientId": {
+              "description": "Original message ID supplied by the client, only at content index zero.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "contentIndex": {
+              "format": "uint32",
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "type": {
+              "enum": [
+                "steerInlineImage"
+              ],
+              "title": "SteerInlineImageThreadTurnMetadataRecordType",
+              "type": "string"
+            }
+          },
+          "required": [
+            "contentIndex",
+            "type"
+          ],
+          "title": "SteerInlineImageThreadTurnMetadataRecord",
+          "type": "object"
+        },
+        {
+          "properties": {
+            "path": {
+              "$ref": "#/definitions/v2/LegacyAppPathString"
+            },
+            "type": {
+              "enum": [
+                "attachment"
+              ],
+              "title": "AttachmentThreadTurnMetadataRecordType",
+              "type": "string"
+            }
+          },
+          "required": [
+            "path",
+            "type"
+          ],
+          "title": "AttachmentThreadTurnMetadataRecord",
+          "type": "object"
+        },
+        {
+          "description": "Search occurrences and result links can span multiple entries for the same item.",
+          "properties": {
+            "links": {
+              "items": {
+                "$ref": "#/definitions/v2/ThreadTurnSearchLink"
+              },
+              "type": "array"
+            },
+            "queries": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "query": {
+              "description": "The search action's singular query, carried only on the item's first record.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": {
+              "enum": [
+                "webSearch"
+              ],
+              "title": "WebSearchThreadTurnMetadataRecordType",
+              "type": "string"
+            },
+            "viewedUrl": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "links",
+            "queries",
+            "type"
+          ],
+          "title": "WebSearchThreadTurnMetadataRecord",
+          "type": "object"
+        }
+      ]
+    },
+    "v2/ThreadTurnSearchLink": {
+      "properties": {
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "type": "object"
+    },
     "v2/ThreadTurnsListParams": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "properties": {
@@ -7731,7 +7990,7 @@
               "type": "null"
             }
           ],
-          "description": "How much item detail to include for each returned turn; defaults to summary."
+          "description": "How much item detail to include for each returned turn; defaults to summary. With experimental API enabled, summary turns can also carry saved metadata."
         },
         "limit": {
           "description": "Optional turn page size.",
@@ -7775,7 +8034,7 @@
         },
         "data": {
           "items": {
-            "$ref": "#/definitions/v2/Turn"
+            "$ref": "#/definitions/v2/ThreadTurnsListTurn"
           },
           "type": "array"
         },
@@ -7791,6 +8050,99 @@
         "data"
       ],
       "title": "ThreadTurnsListResponse",
+      "type": "object"
+    },
+    "v2/ThreadTurnsListTurn": {
+      "properties": {
+        "clientTurnId": {
+          "description": "Opaque identifier supplied by the caller when starting this turn, if any.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "completedAt": {
+          "description": "Unix timestamp (in seconds) when the turn completed.",
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "durationMs": {
+          "description": "Duration between turn start and completion in milliseconds, if known.",
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/v2/TurnError"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Error associated with a failed or interrupted turn."
+        },
+        "id": {
+          "description": "Identifier for this turn. Codex-generated turn IDs are UUIDv7.",
+          "type": "string"
+        },
+        "items": {
+          "description": "Thread items currently included in this turn payload.",
+          "items": {
+            "$ref": "#/definitions/v2/ThreadItem"
+          },
+          "type": "array"
+        },
+        "itemsView": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/v2/TurnItemsView"
+            }
+          ],
+          "default": "full",
+          "description": "Describes how much of `items` has been loaded for this turn."
+        },
+        "metadata": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/v2/ThreadTurnMetadataPage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "First page of metadata for this turn. Null means metadata is unavailable. An empty page with no continuation means extraction found no records. Continue via `thread/metadata/list` with this turn ID and the page's cursor."
+        },
+        "rootTurnId": {
+          "description": "ID of the first turn in the chain of work that led to this turn. Pass this as `rootTurnId` when starting work on behalf of this turn. May be null in older history or a `review/start` response.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "startedAt": {
+          "description": "Unix timestamp (in seconds) when the turn started.",
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "status": {
+          "$ref": "#/definitions/v2/TurnStatus"
+        }
+      },
+      "required": [
+        "id",
+        "items",
+        "status"
+      ],
       "type": "object"
     },
     "v2/ThreadUnarchiveParams": {
@@ -7904,6 +8256,13 @@
     },
     "v2/Turn": {
       "properties": {
+        "clientTurnId": {
+          "description": "Opaque identifier supplied by the caller when starting this turn, if any.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "completedAt": {
           "description": "Unix timestamp (in seconds) when the turn completed.",
           "format": "int64",
@@ -8113,7 +8472,7 @@
           "additionalProperties": {
             "$ref": "#/definitions/v2/AdditionalContextEntry"
           },
-          "description": "Optional client-provided context fragments keyed by an opaque source identifier.",
+          "description": "Client-provided context fragments keyed by an opaque source identifier. Omit this field or pass `null` to keep the current set. Pass a map to replace the set when the input is delivered, or `{}` to clear it. Clearing the set leaves previously recorded messages in the conversation history.",
           "type": [
             "object",
             "null"
@@ -8198,7 +8557,7 @@
           "description": "Override the reasoning effort for this turn and subsequent turns."
         },
         "environments": {
-          "description": "Optional environments for this turn and subsequent turns.\n\nOmitted uses the thread sticky environments. Empty disables environment access for this turn. Non-empty selects the first environment as the current turn environment for this turn.",
+          "description": "Optional environments for this turn and subsequent turns.\n\nOmitted uses the thread sticky environments. Empty disables environment access for this turn. Only a sole selection is the default.",
           "items": {
             "$ref": "#/definitions/v2/TurnEnvironmentParams"
           },

@@ -14,8 +14,8 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-PIN = '3d86e43b075adeba2193ec5c22ac92f55afd82e6'
-BLOB = 'b0f666b8926c6e11cab2c4805981132d469286fc'
+PIN = '58a34cdec07973026e933ce8ee6d436df11d22b9'
+BLOB = 'b4ff66200f08ec4125a2c384505ba110d38dd1a3'
 SOURCE = 'codex-rs/app-server-protocol/schema/precomputed/app-server-exports-experimental.json.zst'
 ROOTS = ['InitializeParams', 'InitializeResponse', 'v2/ThreadStartParams',
          'v2/ThreadStartResponse', 'v2/ThreadReadParams', 'v2/ThreadReadResponse',
@@ -43,6 +43,30 @@ ROOTS = ['InitializeParams', 'InitializeResponse', 'v2/ThreadStartParams',
          'v2/ThreadSettingsUpdatedNotification',
          'v2/ThreadListParams', 'v2/ThreadListResponse']
 SNAPSHOT = ROOT / 'types/schema.json'
+
+
+def definition_closure(roots, lookup):
+    selected = {}
+
+    def visit(node):
+        if isinstance(node, dict):
+            ref = node.get('$ref')
+            if ref:
+                key = ref.removeprefix('#/definitions/')
+                if key not in selected:
+                    selected[key] = lookup(key)
+                    visit(selected[key])
+            for value in node.values():
+                visit(value)
+        elif isinstance(node, list):
+            for value in node:
+                visit(value)
+
+    for root in roots:
+        visit({'$ref': '#/definitions/' + root})
+    return dict(sorted(selected.items()))
+
+
 if len(sys.argv) > 1:
     raw = pathlib.Path(sys.argv[1]).read_bytes()
     digest = hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest()
@@ -52,28 +76,15 @@ if len(sys.argv) > 1:
     import subprocess
     archive = json.loads(subprocess.check_output(['zstd', '-dc', sys.argv[1]]))
     full = json.loads(archive['json_schema']['codex_app_server_protocol.schemas.json'])
-    selected = {}
-    def visit(node):
-        if isinstance(node, dict):
-            ref = node.get('$ref')
-            if ref:
-                key = ref.removeprefix('#/definitions/')
-                if key not in selected:
-                    value = full['definitions']
-                    for part in key.split('/'):
-                        value = value[part]
-                    selected[key] = value
-                    visit(value)
-            for value in node.values():
-                visit(value)
-        elif isinstance(node, list):
-            for value in node:
-                visit(value)
-    for root in ROOTS:
-        visit({'$ref': '#/definitions/' + root})
+    def lookup(key):
+        value = full['definitions']
+        for part in key.split('/'):
+            value = value[part]
+        return value
+
     snapshot = {'source': {'repository': 'https://github.com/openai/codex',
                            'commit': PIN, 'path': SOURCE, 'blob': BLOB},
-                'roots': ROOTS, 'definitions': dict(sorted(selected.items()))}
+                'roots': ROOTS, 'definitions': definition_closure(ROOTS, lookup)}
     SNAPSHOT.write_text(json.dumps(snapshot, indent=2, ensure_ascii=False) + '\n')
 else:
     snapshot = json.loads(SNAPSHOT.read_text())
@@ -127,7 +138,30 @@ def distribute_union_properties(node):
     return {key: value for key, value in node.items() if key not in ('type', 'properties', 'required', 'oneOf')} | {'oneOf': branches}
 
 
-schemas = {ident(k.split('/')[-1]): distribute_union_properties(v) for k, v in snapshot['definitions'].items()}
+definitions = copy.deepcopy(snapshot['definitions'])
+page_turn = definitions['v2/ThreadTurnsListTurn']
+page_turn['properties'].pop('metadata')
+page_items = definitions['v2/ThreadTurnsListResponse']['properties']['data']['items']
+if page_turn != definitions['v2/Turn'] or page_items != {'$ref': '#/definitions/v2/ThreadTurnsListTurn'}:
+    raise ValueError('ThreadTurnsListResponse no longer contains flat Turn entries')
+page_items['$ref'] = '#/definitions/v2/Turn'
+for schema, variant, member in (
+    ('AgentMessageModeration', None, 'promptWellbeingResults'),
+    ('DynamicToolNamespaceTool', 'FunctionDynamicToolNamespaceTool', 'outputSchema'),
+    ('DynamicToolSpec', 'FunctionDynamicToolSpec', 'outputSchema'),
+    ('ThreadItem', 'ImageGenerationThreadItem', 'imageMetadata'),
+    ('ThreadResumeParams', None, 'useSearchMcp'),
+    ('ThreadStartParams', None, 'useSearchMcp'),
+    ('Turn', None, 'clientTurnId'),
+):
+    node = definitions['v2/' + schema]
+    if variant is not None:
+        node = next(branch for branch in node['oneOf'] if branch.get('title') == variant)
+    if member in node.get('required', []):
+        raise ValueError(f'{schema}.{member} is no longer optional')
+    del node['properties'][member]
+bindings = definition_closure(snapshot['roots'], definitions.__getitem__)
+schemas = {ident(k.split('/')[-1]): distribute_union_properties(v) for k, v in bindings.items()}
 queue = list(schemas)
 output = []
 

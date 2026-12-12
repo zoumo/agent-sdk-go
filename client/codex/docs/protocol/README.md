@@ -7,7 +7,7 @@ The [canonical compatibility record](../../README.md#compatibility) distinguishe
 implementation from test evidence. Its machine-readable matrix is
 [capabilities.json](capabilities.json). All source records in
 [sources.json](sources.json) point to the same immutable official Codex revision,
-`3d86e43b075adeba2193ec5c22ac92f55afd82e6` (workspace version `0.172.0`).
+`58a34cdec07973026e933ce8ee6d436df11d22b9` (workspace version `0.177.3`).
 
 ## What was inspected
 
@@ -36,9 +36,12 @@ server-runtime availability guarantee.
 
 [types/schema.json](../../types/schema.json) holds the definition closure
 selected by [generate_protocol.py](../../scripts/generate_protocol.py), which
-verifies the pinned `0.172.0` experimental archive's Git blob and extracts
+verifies the pinned `0.177.3` experimental archive's Git blob and extracts
 `json_schema["codex_app_server_protocol.schemas.json"]` before generating Go
-bindings and synthetic round-trip tests. Exact paths, Git blob IDs, and raw-byte
+bindings and synthetic round-trip tests. The snapshot retains the upstream
+definitions. The binding generator uses `[]Turn` for the flat history entries.
+New members of existing objects listed in the compatibility notes retain their
+`UnknownFields` representation. Exact paths, Git blob IDs, and raw-byte
 SHA-256 digests are recorded in [sources.json](sources.json). The stable schema
 is kept as an inspected source only.
 
@@ -66,10 +69,10 @@ and is emitted as top-level `trace` on `turn/start` envelopes via
 
 ## Server request resolution
 
-The [request registry](https://github.com/openai/codex/blob/3d86e43b075adeba2193ec5c22ac92f55afd82e6/codex-rs/app-server-protocol/src/protocol/common.rs#L1930)
+The [request registry](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/app-server-protocol/src/protocol/common.rs#L1971)
 includes command, file, and permission approvals, user input, and the deprecated
 `applyPatchApproval` and `execCommandApproval` requests. The
-[`serverRequest/resolved` notification](https://github.com/openai/codex/blob/3d86e43b075adeba2193ec5c22ac92f55afd82e6/codex-rs/app-server-protocol/src/protocol/v2/notification.rs#L74)
+[`serverRequest/resolved` notification](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/app-server-protocol/src/protocol/v2/notification.rs#L74)
 carries `threadId` and `requestId`. The pinned registry defines no generic
 client request to cancel a pending server request.
 
@@ -79,29 +82,45 @@ The App Server accepts one JSON envelope per WebSocket text message and rejects
 binary frames. The SDK checks server masking and canonical frame lengths
 according to [RFC 6455 sections 5.1–5.2](https://www.rfc-editor.org/rfc/rfc6455#section-5.1).
 The server rejects browser `Origin` headers and checks authorization at upgrade.
-[WebSocket transport](https://github.com/openai/codex/blob/3d86e43b075adeba2193ec5c22ac92f55afd82e6/codex-rs/app-server-transport/src/transport/websocket.rs)
-· [Upgrade authorization](https://github.com/openai/codex/blob/3d86e43b075adeba2193ec5c22ac92f55afd82e6/codex-rs/websocket-auth/src/lib.rs#L288)
+[WebSocket transport](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/app-server-transport/src/transport/websocket.rs)
+· [Upgrade authorization](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/websocket-auth/src/lib.rs#L288)
 
 ## Thread and history source evidence
 
 The thread processor fills `daybreakProgramPropagationEnrolled` from the live
 thread. Stored metadata has no enrollment value. The SDK accepts this field's
 transition from absent or null to a boolean during a cold resume.
-[Thread schema](https://github.com/openai/codex/blob/3d86e43b075adeba2193ec5c22ac92f55afd82e6/codex-rs/app-server-protocol/src/protocol/v2/thread.rs)
-· [Loaded thread metadata](https://github.com/openai/codex/blob/3d86e43b075adeba2193ec5c22ac92f55afd82e6/codex-rs/app-server/src/request_processors.rs#L629)
-· [Stored thread metadata](https://github.com/openai/codex/blob/3d86e43b075adeba2193ec5c22ac92f55afd82e6/codex-rs/app-server/src/request_processors/thread_summary.rs#L311)
+[Thread schema](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/app-server-protocol/src/protocol/v2/thread.rs)
+· [Loaded thread metadata](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/app-server/src/request_processors.rs#L639)
+· [Stored thread metadata](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/app-server/src/request_processors/thread_summary.rs)
 
 `turn/start` and `turn/steer` are distinct requests. `thread/settings/update`
 returns an acknowledgement. Observe `thread/settings/updated` for native
 configuration facts. Stored descendants can be queried using either
 `DirectChildrenOf` or `DescendantsOf`. Warm resume can resend pending requests,
 and live child auto-attach is best effort.
-[Turn parameters](https://github.com/openai/codex/blob/3d86e43b075adeba2193ec5c22ac92f55afd82e6/codex-rs/app-server-protocol/src/protocol/v2/turn.rs)
-· [Turn processor](https://github.com/openai/codex/blob/3d86e43b075adeba2193ec5c22ac92f55afd82e6/codex-rs/app-server/src/request_processors/turn_processor.rs)
-· [Thread processor](https://github.com/openai/codex/blob/3d86e43b075adeba2193ec5c22ac92f55afd82e6/codex-rs/app-server/src/request_processors/thread_processor.rs)
-· [Thread lifecycle](https://github.com/openai/codex/blob/3d86e43b075adeba2193ec5c22ac92f55afd82e6/codex-rs/app-server/src/request_processors/thread_lifecycle.rs)
+[Turn parameters](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/app-server-protocol/src/protocol/v2/turn.rs)
+· [Turn processor](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/app-server/src/request_processors/turn_processor.rs)
+· [Thread processor](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/app-server/src/request_processors/thread_processor.rs)
+· [Thread lifecycle](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/app-server/src/request_processors/thread_lifecycle.rs)
 
-## Changes since 0.162.1
+## Changes since 0.172.0
+
+The registry adds five client requests and `thread/sample/textDelta`. The
+inventory marks those methods unsupported. SDK workflows correlate turns by
+`Turn.ID`. The added fields remain raw in `UnknownFields`, preserving existing
+callers' ability to send or round-trip them.
+
+- `useSearchMcp` on thread start and resume.
+- `outputSchema` on standalone and namespaced dynamic functions.
+- `clientTurnId` on turns and `metadata` on flat `thread/turns/list` entries.
+- `promptWellbeingResults` on agent message moderation and `imageMetadata` on image generation items.
+
+Dynamic tool requests can advertise `supportedResultFormat`. The SDK continues
+to answer with the existing `contentItems` and `success` shape. Both `0.172.0`
+and `0.177.3` accept that answer in the controlled loopback scenario.
+
+## Changes from 0.162.1 to 0.172.0
 
 The source registry gained 19 client requests and 3 server notifications, and
 removed the experimental `currentTime/read` server request. The new entries

@@ -37,6 +37,20 @@ type Payload interface {
 	eventType() EventType
 }
 
+type WorkStatus string
+
+const (
+	WorkActive   WorkStatus = "active"
+	WorkInactive WorkStatus = "inactive"
+	WorkTerminal WorkStatus = "terminal"
+)
+
+type WorkEvidence struct {
+	ID     string     `json:"id,omitempty"`
+	Child  bool       `json:"child,omitempty"`
+	Status WorkStatus `json:"status,omitempty"`
+}
+
 // Event is one adapter-neutral event. EventID identifies this event once;
 // it is not an order or a persistent history cursor.
 //
@@ -46,6 +60,7 @@ type Event struct {
 	SessionID string
 	Time      time.Time
 	ItemID    string
+	Work      *WorkEvidence
 	Payload   Payload
 	Meta      map[string]any
 	Replay    *ReplaySource
@@ -81,6 +96,17 @@ func (e Event) Validate() error {
 	}
 	if err := validatePayload(payload); err != nil {
 		return err
+	}
+	if work := e.Work; work != nil {
+		switch work.Status {
+		case "", WorkActive, WorkInactive, WorkTerminal:
+		default:
+			return invalidArgument("invalid_work_status", "unknown work status")
+		}
+		if e.Replay != nil || (work.Status != "" && (work.Child || e.Type() != EventSessionStateUpdate)) ||
+			(work.ID == "" && work.Status != WorkInactive) {
+			return invalidArgument("invalid_work_evidence", "work evidence does not match the event")
+		}
 	}
 	requiresItem := payloadRequiresItem(payload)
 	if requiresItem && e.ItemID == "" {

@@ -3,6 +3,7 @@ package agentcodex_test
 import (
 	"context"
 	"io"
+	"strings"
 	"testing"
 	"time"
 
@@ -10,8 +11,29 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/client/codex"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/mocktest"
 )
+
+func TestStartOrSteerRejectsOversizedFrameBeforeWrite(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	frames := append([]string(nil), mockCodexInit...)
+	frames = append(frames,
+		`>{"id":92,"method":"thread/start","params":{"cwd":"/synthetic"}}`,
+		`<{"id":92,"result":`+codexThreadStartResult("root-a")+`}`,
+		`>{"id":94,"method":"turn/start","params":{"input":[{"text":"retry","type":"text"}],"threadId":"root-a"}}`,
+		`<{"id":94,"result":{"turn":{"id":"turn-a","items":[],"status":"inProgress"}}}`,
+	)
+	frames = append(frames, codexCloseFrames(95, "root-a")...)
+	session := openStartOrSteerSession(t, ctx, frames...)
+	receipt, err := session.StartOrSteer(ctx, textInput(strings.Repeat("<", codex.DefaultLimits().MaxFrameBytes/6+1)))
+	require.ErrorIs(t, err, codex.ErrFrameTooLarge)
+	assert.Equal(t, agent.InputReceipt{Result: agent.InputNotApplied, Acceptance: agent.Acceptance{Sent: new(false)}}, receipt)
+	retry, err := session.StartOrSteer(ctx, textInput("retry"))
+	require.NoError(t, err)
+	assert.Equal(t, agent.InputAppliedNewWork, retry.Result)
+}
 
 func TestStartOrSteerStartsNewWorkWhenIdle(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -368,8 +390,16 @@ func testStartOrSteerAfterTerminalEvent(t *testing.T, terminalFrame, stopReason 
 		receipt, err := session.StartOrSteer(ctx, textInput("first"))
 		done <- result{receipt: receipt, err: err}
 	}()
-	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
-	terminal := nextStatePayload(t, ctx, stream)
+	running := nextEvent(t, ctx, stream)
+	require.Equal(t, new(agent.StateRunning), payloadOf[agent.StateUpdatePayload](t, running).State)
+	assert.Equal(t, &agent.WorkEvidence{ID: "turn-a", Status: agent.WorkActive}, running.Work)
+	idle := nextEvent(t, ctx, stream)
+	status := agent.WorkInactive
+	if stopReason == "completed" {
+		status = agent.WorkTerminal
+	}
+	assert.Equal(t, &agent.WorkEvidence{ID: "turn-a", Status: status}, idle.Work)
+	terminal := payloadOf[agent.StateUpdatePayload](t, idle)
 	require.Equal(t, new(agent.StateIdle), terminal.State)
 	assert.Equal(t, stopReason, terminal.StopReason)
 	awaitSignal(t, gate.entered, "turn/start response")
@@ -377,7 +407,7 @@ func testStartOrSteerAfterTerminalEvent(t *testing.T, terminalFrame, stopReason 
 	started := <-done
 	require.NoError(t, started.err)
 	assert.Equal(t, agent.InputReceipt{
-		Result: agent.InputAppliedNewWork, Submission: "turn-a",
+		Result: agent.InputAppliedNewWork, Submission: "turn-a", WorkID: "turn-a",
 		Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(true)},
 	}, started.receipt)
 

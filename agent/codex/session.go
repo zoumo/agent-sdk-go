@@ -155,13 +155,13 @@ func (s *session) StartOrSteer(
 	defer func() { observation.End(receipt, err) }()
 	nativeInput, err := encodeInput(input)
 	if err != nil {
-		return agent.InputReceipt{}, err
+		return codexInputNotApplied(false), err
 	}
 
 	s.mu.Lock()
 	if s.closed {
 		s.mu.Unlock()
-		return agent.InputReceipt{}, adapterError(
+		return codexInputNotApplied(false), adapterError(
 			agent.ErrorClosed,
 			agent.ErrorReasonSessionClosed,
 			"session is closed",
@@ -203,7 +203,7 @@ func (s *session) StartOrSteer(
 		if codexTurnInputNotApplied(submitErr) {
 			return codexInputNotApplied(true), nil
 		}
-		return agent.InputReceipt{}, nativeOperationError("start_or_steer", submitErr)
+		return failedInputReceipt(submitErr), nativeOperationError("start_or_steer", submitErr)
 	}
 	turnID := submission.Response.Turn.ID
 	if turnID == "" {
@@ -211,7 +211,7 @@ func (s *session) StartOrSteer(
 			s.mainTurn.failSubmit(before, true)
 		}
 		s.mu.Unlock()
-		return agent.InputReceipt{}, adapterError(
+		return agent.InputReceipt{Acceptance: agent.Acceptance{Sent: new(true)}}, adapterError(
 			agent.ErrorOutcomeUnknown,
 			ErrorReasonStartOrSteerIdentityMissing,
 			"Codex accepted the input without returning a turn identity",
@@ -226,12 +226,34 @@ func (s *session) StartOrSteer(
 	sent, accepted := true, true
 	return agent.InputReceipt{
 		Submission: turnID,
+		WorkID:     turnID,
 		Result:     before.result(turnID),
 		Acceptance: agent.Acceptance{
 			Sent:           &sent,
 			NativeAccepted: &accepted,
 		},
 	}, nil
+}
+
+func failedInputReceipt(err error) agent.InputReceipt {
+	if failure, ok := errors.AsType[*codex.CallError](err); ok {
+		switch failure.Dispatch {
+		case codex.NotSent:
+			return codexInputNotApplied(false)
+		case codex.Responded:
+			if _, rejected := errors.AsType[*codex.RPCError](err); rejected {
+				return codexInputNotApplied(true)
+			}
+			return agent.InputReceipt{Acceptance: agent.Acceptance{Sent: new(true)}}
+		case codex.OutcomeUnknown:
+			if failure.Written {
+				return agent.InputReceipt{Acceptance: agent.Acceptance{Sent: new(true)}}
+			}
+		}
+	} else if errors.Is(err, codex.ErrInvalidInput) {
+		return codexInputNotApplied(false)
+	}
+	return agent.InputReceipt{}
 }
 
 func codexInputNotApplied(sent bool) agent.InputReceipt {

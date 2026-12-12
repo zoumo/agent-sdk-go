@@ -426,5 +426,10 @@ func (s *session) publishHandoffState(turn string, previous, next agent.SessionS
 	if err != nil {
 		return err
 	}
+	status := agent.WorkActive
+	if next == agent.StateIdle {
+		status = agent.WorkInactive
+	}
+	event.Work = &agent.WorkEvidence{ID: turn, Status: status}
 	return s.publishObserved(source, []agent.Event{event})
 }

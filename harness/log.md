@@ -2,6 +2,8 @@
 
 ## 2026-12-12
 
+* [Codex 共享连接恢复](modules/agent/design.md#codex-共享连接恢复)与[Core 接口](modules/agent/core.tsp)明确 120 秒期限、重试间隔、代次隔离、就绪和停止条件，衔接[原生断线结算](modules/codex/native-protocol.md#断线与关停)，补充双传输重启与可控时钟验收。
+
 * [Codex Core 配置](modules/agent/design.md#codex-连接配置)和[构造参数](modules/agent/core.tsp)统一使用 `Connection` 选择三种[原生来源](modules/codex/native-protocol.md#原生连接入口)，将[协议流注入](modules/replay/mock.md#codex-流注入)限定在测试与仿真，并明确外部服务归属和验收条件。
 
 * [Codex 原生连接](modules/codex/native-protocol.md#原生连接入口)增加通过绝对路径连接已有 Unix socket 的 `NewUnix`，网络入口改为 `NewWebSocket`。明确两种 WebSocket 传输的认证边界、构造取消、单次连接的终止与[验收条件](modules/codex/native-protocol.md#原生连接验收)。

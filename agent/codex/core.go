@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"maps"
+	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/agent/internal/corelease"
@@ -37,6 +39,7 @@ type Core struct {
 	experimentalAPI bool
 	leases          *corelease.Core[*codex.Client, *session]
 	process         atomic.Pointer[localProcess]
+	threadIDs       *sync.Map
 }
 
 // New constructs a Codex Core. No process or connection is created until
@@ -51,6 +54,18 @@ func New(config Config) *Core {
 		experimentalAPI: experimentalAPI,
 	}
 	core.dial = core.connect
+	var recovery *corelease.Recovery[*session]
+	switch connection.(type) {
+	case codex.UnixOptions, codex.WebSocketOptions:
+		core.threadIDs = new(sync.Map)
+		recovery = &corelease.Recovery[*session]{
+			Timeout: 120 * time.Second,
+			Retry:   retryConnection,
+			Discard: func(stale *session) error {
+				return adapterError(agent.ErrorUnavailable, "attachment_lost", "Codex disconnected before attachment handoff", stale.native.Abort())
+			},
+		}
+	}
 	core.leases = corelease.NewShared[*codex.Client, *session](
 		providerCapabilities(experimentalAPI),
 		core.acquireClient,
@@ -60,8 +75,22 @@ func New(config Config) *Core {
 				return adapterError(agent.ErrorUnavailable, agent.ErrorReasonCoreTerminated, "Codex connection terminated", client.Err())
 			}
 		},
+		recovery,
 	)
 	return core
+}
+
+func retryConnection(err error) bool {
+	if rejection, ok := errors.AsType[*codex.RPCError](err); ok {
+		return rejection.Code != -32601 && rejection.Code != -32602
+	}
+	if handshake, ok := errors.AsType[interface {
+		error
+		HTTPStatusCode() int
+	}](err); ok {
+		return handshake.HTTPStatusCode() != 401 && handshake.HTTPStatusCode() != 403
+	}
+	return agent.CodeOf(err) != agent.ErrorInvalidArgument && !errors.Is(err, codex.ErrInvalidInput) && !errors.Is(err, codex.ErrUnsupportedConfiguration)
 }
 
 // Start acquires the single native connection owned by this Core.
@@ -256,23 +285,38 @@ func (p *Core) attachSession(
 	if resuming {
 		operation = "resume"
 	}
-	client, err := p.leases.Resource()
-	if err != nil {
-		return nil, err
-	}
-	process := p.process.Load()
-	if process != nil && !process.beginAttachment(client.Done()) {
-		cause := client.Err()
-		if cause == nil {
-			cause = codex.ErrClosed
-		}
-		return nil, nativeOperationError(operation, cause)
-	}
+	var process *localProcess
 	var handoffErr error
+	var reservedID string
+	reserveID := func(id string) error {
+		if _, taken := p.threadIDs.LoadOrStore(id, struct{}{}); taken {
+			if resuming {
+				return nativeOperationError(operation, &codex.CallError{Method: "thread/resume", Dispatch: codex.NotSent, Cause: codex.ErrOwnershipConflict})
+			}
+			return nativeOperationError(operation, codex.ErrOwnershipConflict)
+		}
+		reservedID = id
+		return nil
+	}
 	created, err := p.leases.Open(ctx, func(
 		ctx context.Context,
 		client *codex.Client,
 	) (_ *session, err error) {
+		if owner := p.process.Load(); owner != nil {
+			if !owner.beginAttachment(client.Done()) {
+				cause := client.Err()
+				if cause == nil {
+					cause = codex.ErrClosed
+				}
+				return nil, nativeOperationError(operation, cause)
+			}
+			process = owner
+		}
+		if p.threadIDs != nil && resuming {
+			if err := reserveID(request.Resume.ThreadID); err != nil {
+				return nil, err
+			}
+		}
 		if history != nil {
 			if err := history.beforeResume(ctx, client, request.Resume.ThreadID, options.Cwd); err != nil {
 				return nil, err
@@ -298,6 +342,11 @@ func (p *Core) attachSession(
 				err = attachmentError(stage, err, cleanupErr)
 			}
 		}()
+		if p.threadIDs != nil && !resuming {
+			if err := reserveID(native.ThreadID()); err != nil {
+				return nil, err
+			}
+		}
 		if options.PermissionPreset != "" && !permissions.confirmed(native, resuming) {
 			return nil, adapterError(agent.ErrorNativeRejected, ErrorReasonPermissionPresetMismatch,
 				"Codex did not confirm the requested approval and sandbox settings", nil)
@@ -318,6 +367,9 @@ func (p *Core) attachSession(
 		return created, nil
 	})
 	if err != nil {
+		if reservedID != "" {
+			p.threadIDs.Delete(reservedID)
+		}
 		if process != nil {
 			process.finishAttachment(handoffErr)
 		}
@@ -493,6 +545,9 @@ func (p *Core) validateOpenOptions(options agent.OpenOptions) error {
 }
 
 func (p *Core) sessionClosed(session *session) {
+	if p.threadIDs != nil {
+		p.threadIDs.Delete(session.ID())
+	}
 	p.leases.SessionClosed(session)
 }
 

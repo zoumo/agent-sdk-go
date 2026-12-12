@@ -26,6 +26,15 @@ type websocketEndpoint struct {
 	requireLoopback bool
 }
 
+type handshakeError int
+
+func (status handshakeError) Error() string {
+	return fmt.Sprintf("%s: handshake HTTP status %d", ErrRemoteTransport, status)
+}
+
+func (status handshakeError) HTTPStatusCode() int { return int(status) }
+func (status handshakeError) Unwrap() error       { return ErrRemoteTransport }
+
 func NewUnix(ctx context.Context, options UnixOptions) (*Client, error) {
 	if !filepath.IsAbs(options.Path) || strings.ContainsRune(options.Path, 0) {
 		return nil, errors.New("codex: absolute Unix socket path required")
@@ -151,7 +160,7 @@ func (endpoint websocketEndpoint) connect(ctx context.Context, limits Limits, in
 			return nil, fmt.Errorf("%w: dial: %w", ErrRemoteTransport, cause)
 		}
 		if response != nil {
-			return nil, fmt.Errorf("%w: handshake HTTP status %d", ErrRemoteTransport, response.StatusCode)
+			return nil, handshakeError(response.StatusCode)
 		}
 		return nil, fmt.Errorf("%w: dial or TLS handshake failed", ErrRemoteTransport)
 	}

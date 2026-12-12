@@ -23,6 +23,49 @@ type fakeSession struct {
 	id int
 }
 
+func TestCoreReconnectDiscardsLateOpen(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
+	defer cancel()
+	stale := errors.New("stale attachment")
+	var discarded *fakeSession
+	lease := corelease.NewShared(agent.Capabilities{},
+		func(context.Context) (chan struct{}, error) { return make(chan struct{}), nil },
+		func(_ context.Context, resource chan struct{}) error {
+			close(resource)
+			return nil
+		},
+		func(resource chan struct{}) (<-chan struct{}, func() error) {
+			return resource, func() error { return stale }
+		},
+		&corelease.Recovery[*fakeSession]{
+			Timeout: time.Second,
+			Retry:   func(error) bool { return false },
+			Discard: func(session *fakeSession) error {
+				discarded = session
+				return stale
+			},
+		})
+	_, _, err := lease.Start(ctx)
+	require.NoError(t, err)
+	late := &fakeSession{id: 1}
+	opened, err := lease.Open(ctx, func(ctx context.Context, original chan struct{}) (*fakeSession, error) {
+		close(original)
+		next, generation, err := lease.AwaitResource(ctx)
+		require.NoError(t, err)
+		assert.NotEqual(t, original, next)
+		assert.EqualValues(t, 2, generation)
+		_, err = lease.Stop(ctx)
+		require.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
+		return late, nil
+	})
+	require.ErrorIs(t, err, stale)
+	assert.Nil(t, opened)
+	assert.Same(t, late, discarded)
+	_, err = lease.Stop(ctx)
+	require.NoError(t, err)
+	require.NoError(t, lease.Wait(ctx))
+}
+
 func TestCoreWaitPreservesReleaseFailureAndConnectionIsolation(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
 	defer cancel()

@@ -12,6 +12,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/client/codex"
 	ct "github.com/zoumo/agent-sdk-go/client/codex/types"
+	"github.com/zoumo/agent-sdk-go/internal/codexbridge"
 )
 
 type recoveryQueue struct {
@@ -263,6 +264,10 @@ func (s *session) reattach(ctx context.Context, client *codex.Client) (*codex.Se
 	}
 	response, _ := native.ResumeResponse()
 	work, err := s.recovery.verify(response)
+	var overlap recoveryOverlap
+	if err == nil {
+		overlap, err = s.compensate(ctx, client, response)
+	}
 	s.mu.Lock()
 	deadline, _ := ctx.Deadline()
 	switch {
@@ -273,6 +278,10 @@ func (s *session) reattach(ctx context.Context, client *codex.Client) (*codex.Se
 	case client.Err() != nil:
 		err = client.Err()
 	case err == nil:
+		if pending := codexbridge.PendingEvents(native); pending > 0 {
+			overlap.remaining = pending
+			s.overlap = overlap
+		}
 		s.native, s.client = native, client
 		s.cancelRecovery = nil
 		s.mainTurn = work

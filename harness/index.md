@@ -11,6 +11,7 @@ license: Apache-2.0
 
 ## 统一 Agent
 
+* [Codex 历史补偿和实时合并](modules/agent/events.md#codex-历史补偿和实时合并) - 定义两个 Turn 断点、内容身份、重叠与缺口、暂存释放和[分页边界](modules/codex/native-protocol.md#恢复历史边界)。[验收条件](modules/agent/design.md#历史补偿验收)
 * [Codex Session 独立恢复](modules/agent/design.md#codex-session-独立恢复) - 定义首次尝试后的独立期限、排队、[原生重新附着](modules/codex/native-protocol.md#统一层重新附着)、拒写、回答权与工具副作用隔离及[验收条件](modules/agent/design.md#独立恢复验收)。
 * [Codex 共享连接恢复](modules/agent/design.md#codex-共享连接恢复) - 定义 Core 的恢复期限、退避、代次交接、独立就绪、在途结算与[验收条件](modules/agent/design.md#共享连接恢复验收)。
 * [统一 Agent 的 Core 与 Session](modules/agent/design.md) - 定义四种适配器的[连接归属与代次](modules/agent/design.md#connection-归属与代次)、[等待与终态](modules/agent/design.md#等待与终态)、显式历史回放、权限预设、输入回执、回答权及与宿主的边界。

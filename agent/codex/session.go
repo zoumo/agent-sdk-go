@@ -32,6 +32,8 @@ type session struct {
 	native         *codex.Session
 	client         *codex.Client
 	recovery       *recoveryPlan
+	checkpoint     turnCheckpoint
+	overlap        recoveryOverlap
 	cancelRecovery context.CancelFunc
 	tools          agent.EffectiveTools
 	stream         *eventstream.Stream
@@ -416,6 +418,8 @@ func (s *session) observe() {
 	}
 	s.dynamicCalls = nil
 	s.executed = nil
+	s.overlap = recoveryOverlap{}
+	s.checkpoint = turnCheckpoint{}
 	s.stream.ObservationEnded(cause)
 }
 
@@ -433,6 +437,7 @@ func (s *session) receiveUntilTerminal() (error, bool) {
 			}
 			return err, false
 		}
+		buffered := s.overlap.next()
 		if s.dispatchDynamicTool(received, stop) {
 			continue
 		}
@@ -440,7 +445,7 @@ func (s *session) receiveUntilTerminal() (error, bool) {
 		if convertErr != nil {
 			return convertErr, true
 		}
-		if err := s.pushEvents(events); err != nil {
+		if err := s.publishObserved(received.Source, events, buffered); err != nil {
 			return adapterError(
 				agent.ErrorUnavailable,
 				agent.ErrorReasonEventDeliveryFailed,
@@ -452,11 +457,13 @@ func (s *session) receiveUntilTerminal() (error, bool) {
 }
 
 func (s *session) pushEvents(events []agent.Event) error {
-	return s.stream.PublishInteractionBatch(events, &s.mu, func(ref agent.InteractionRef) {
-		if interaction := s.interactions[ref]; interaction != nil {
-			interaction.admitted = true
-		}
-	})
+	return s.stream.PublishInteractionBatch(events, &s.mu, s.markAdmitted)
+}
+
+func (s *session) markAdmitted(ref agent.InteractionRef) {
+	if interaction := s.interactions[ref]; interaction != nil {
+		interaction.admitted = true
+	}
 }
 
 func (s *session) closeForOperations() []*pendingInteraction {

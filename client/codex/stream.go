@@ -10,7 +10,10 @@ import (
 	"github.com/zoumo/agent-sdk-go/internal/codexbridge"
 )
 
-func init() { codexbridge.NewClient = newStreams }
+func init() {
+	codexbridge.NewClient = newStreams
+	codexbridge.PendingEvents = func(session any) int { return session.(*Session).queue.Stats().Items }
+}
 
 func newStreams(ctx context.Context, options StdioOptions, transport codexbridge.Transport) (*Client, error) {
 	if ctx == nil {

@@ -70,7 +70,8 @@ func (s *Stream) Claim() (agent.EventStream, error) {
 }
 
 func (s *Stream) Publish(events []agent.Event) error {
-	return s.publish(events, nil, nil)
+	_, err := s.publish(events, nil, nil)
+	return err
 }
 
 // PublishInteractionBatch synchronizes request admission with an adapter's
@@ -81,6 +82,15 @@ func (s *Stream) PublishInteractionBatch(
 	mu *sync.Mutex,
 	markAdmitted func(agent.InteractionRef),
 ) error {
+	_, err := s.TryPublishInteractionBatch(events, mu, markAdmitted)
+	return err
+}
+
+func (s *Stream) TryPublishInteractionBatch(
+	events []agent.Event,
+	mu *sync.Mutex,
+	markAdmitted func(agent.InteractionRef),
+) (bool, error) {
 	var refs []agent.InteractionRef
 	for _, event := range events {
 		if request, ok := event.Payload.(agent.InteractionRequestedPayload); ok {
@@ -88,7 +98,7 @@ func (s *Stream) PublishInteractionBatch(
 		}
 	}
 	if len(refs) == 0 {
-		return s.Publish(events)
+		return s.publish(events, nil, nil)
 	}
 	return s.publish(events, mu, func() {
 		for _, ref := range refs {
@@ -97,9 +107,9 @@ func (s *Stream) PublishInteractionBatch(
 	})
 }
 
-func (s *Stream) publish(events []agent.Event, mu *sync.Mutex, markAdmitted func()) error {
+func (s *Stream) publish(events []agent.Event, mu *sync.Mutex, markAdmitted func()) (bool, error) {
 	if len(events) == 0 {
-		return nil
+		return true, nil
 	}
 	var recordPublication func()
 	if s.hooks.PreparePublication != nil {
@@ -123,7 +133,7 @@ func (s *Stream) publish(events []agent.Event, mu *sync.Mutex, markAdmitted func
 	if accepted && recordPublication != nil {
 		recordPublication()
 	}
-	return err
+	return accepted, err
 }
 
 func (s *Stream) push(events []agent.Event) error {

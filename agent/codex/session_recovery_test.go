@@ -26,6 +26,15 @@ type heldResume struct {
 }
 
 func TestSessionRecoveryLiveAuthority(t *testing.T) {
+	testSessionRecoveryLiveAuthority(t, false)
+}
+
+func TestCheckpointLiveAuthority(t *testing.T) {
+	testSessionRecoveryLiveAuthority(t, true)
+}
+
+func testSessionRecoveryLiveAuthority(t *testing.T, checkpoint bool) {
+	t.Helper()
 	for _, network := range []string{"unix", "tcp"} {
 		t.Run(network, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
@@ -166,11 +175,33 @@ func TestSessionRecoveryLiveAuthority(t *testing.T) {
 			require.ErrorIs(t, opened.Wait(wait), context.DeadlineExceeded)
 			result := strings.Replace(codexThreadStartResult("root-a"), `{"type": "idle"}`, `{"type":"active","activeFlags":[]}`, 1)
 			result = strings.Replace(result, `"thread":`, `"initialTurnsPage":{"data":[{"id":"turn-a","items":[],"status":"inProgress"}]},"thread":`, 1)
-			for _, frame := range []string{approval, tool, fmt.Sprintf(`{"id":%s,"result":%s}`, held.id, result)} {
+			frames := []string{approval, tool}
+			if checkpoint {
+				const retained = `{"id":"saved","type":"dynamicToolCall","namespace":"sdk_dynamic","tool":"lookup","arguments":{},"status":"completed","contentItems":[],"success":true}`
+				const preview = `{"id":"msg","type":"agentMessage","text":"incomplete"}`
+				result = strings.Replace(result, `"items":[]`, `"itemsView":"full","items":[`+retained+`,`+preview+`]`, 1)
+				frames = append(frames, `{"method":"item/completed","params":{"threadId":"root-a","turnId":"turn-a","completedAtMs":1234,"item":{"type":"agentMessage","id":"msg","text":"complete"}}}`)
+			}
+			for _, frame := range append(frames, fmt.Sprintf(`{"id":%s,"result":%s}`, held.id, result)) {
 				require.NoError(t, held.conn.Write(ctx, websocket.MessageText, []byte(frame)))
+			}
+			if checkpoint {
+				for _, kind := range []agent.EventType{agent.EventAgentToolCall, agent.EventAgentToolResult} {
+					event, err := stream.Next(ctx)
+					require.NoError(t, err)
+					require.Equal(t, kind, event.Type())
+					require.Equal(t, "saved", event.ItemID)
+					require.Equal(t, "thread/resume", event.Meta["codex"].(map[string]any)["method"])
+				}
 			}
 			require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
 			fresh := nextInteractionRequested(t, ctx, stream).Interaction
+			if checkpoint {
+				event, err := stream.Next(ctx)
+				require.NoError(t, err)
+				require.Equal(t, agent.EventAgentMessage, event.Type())
+				require.Equal(t, "complete", event.Payload.(agent.AgentMessage).Content[0].Text.Text)
+			}
 			require.NotEqual(t, old, fresh)
 			require.Equal(t, "root-a", opened.ID())
 			_, err = opened.Answer(ctx, old, answer)

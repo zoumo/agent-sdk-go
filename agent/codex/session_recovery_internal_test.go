@@ -22,7 +22,10 @@ import (
 type recoveryRequest struct {
 	ID     json.RawMessage
 	Method string
-	Params struct{ ThreadID string }
+	Params struct {
+		ThreadID, Cursor, SortDirection, ItemsView string
+		InitialTurnsPage                           struct{ SortDirection, ItemsView string }
+	}
 }
 
 type recoveryPeer struct {
@@ -31,6 +34,7 @@ type recoveryPeer struct {
 	prefix     string
 	inputs     chan recoveryRequest
 	resumes    chan recoveryRequest
+	pages      chan recoveryRequest
 	replies    *io.PipeWriter
 }
 
@@ -49,6 +53,7 @@ func (peer *recoveryPeer) dial(ctx context.Context) (*codex.Client, error) {
 	peer.inputs = make(chan recoveryRequest, 4)
 	peer.answers = make(chan recoveryRequest, 4)
 	peer.resumes = make(chan recoveryRequest, 16)
+	peer.pages = make(chan recoveryRequest, 16)
 	go func() {
 		defer requests.Close()
 		defer replies.Close()
@@ -67,6 +72,8 @@ func (peer *recoveryPeer) dial(ctx context.Context) (*codex.Client, error) {
 				peer.respond(request, `"result":`+recoveryResult(peer.prefix+strconv.Itoa(count)))
 			case "thread/resume":
 				peer.resumes <- request
+			case "thread/turns/list":
+				peer.pages <- request
 			case "turn/start":
 				peer.inputs <- request
 				if peer.holdAnswer != nil {

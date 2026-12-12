@@ -157,7 +157,12 @@ model SessionEvent<Type extends string, Payload, Envelope extends {} = {}> {
   /** A session notification may carry a proven item association. */
   itemId?: NonEmptyString;
 
-  /** Optional adapter diagnostics. Credentials and recovery material must be excluded. */
+  /**
+   * Codex main-thread recovery uses sessionId, _meta.codex.turnId, itemId and type
+   * to correlate complete facts across attachments. A retained Item carries
+   * codex.method (thread/resume or thread/turns/list) and codex.raw, with no
+   * explicit replay marker. Credentials and recovery material must be excluded.
+   */
   _meta?: JsonObject;
 }
 

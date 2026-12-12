@@ -1,0 +1,19 @@
+client/codex/options.go
+  s_492ca7687a90ea::t_1b3aab5220073b 59,64,67,76,79,85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9b834750537ba68b256f027d515dda23d7c9438c",
+  "prompts": {},
+  "sessions": {
+    "s_492ca7687a90ea": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26ac9-c835-7822-87b7-f4e2a94a3a1c",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

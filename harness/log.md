@@ -2,6 +2,8 @@
 
 ## 2026-12-12
 
+* [Codex 历史补偿和实时合并](modules/agent/events.md#codex-历史补偿和实时合并)明确按 Turn、Item 和事实类型核对的范围、候选附着的暂存与释放、下游可识别的[事件身份](modules/agent/events.tsp)和允许的缺口。补充[恢复历史边界](modules/codex/native-protocol.md#恢复历史边界)及[验收条件](modules/agent/design.md#历史补偿验收)。
+
 * [Codex Session 独立恢复](modules/agent/design.md#codex-session-独立恢复)明确首次执行后独享 30 秒、优先调度、重试和关闭边界。同步[原生重新附着](modules/codex/native-protocol.md#统一层重新附着)、[原流续读](modules/agent/events.md#session-附着关闭与原因稳定性)、[操作回执](modules/agent/core.tsp)、[回答引用](modules/agent/values.tsp)和[动态工具](modules/agent/session-options.md)的跨代次规则。
 
 * [Codex 共享连接恢复](modules/agent/design.md#codex-共享连接恢复)与[Core 接口](modules/agent/core.tsp)明确 120 秒期限、重试间隔、代次隔离、就绪和停止条件，衔接[原生断线结算](modules/codex/native-protocol.md#断线与关停)，补充双传输重启与可控时钟验收。

@@ -63,6 +63,12 @@ stdio 以换行分隔 JSON 信封。两种 WebSocket 传输均关闭压缩，每
 
 请求通过 `excludeTurns` 省略完整 thread 历史，并用 `initialTurnsPage` 请求按降序排列、包含完整 Item 的近期页面。核对 `thread.status` 和页面中的 `inProgress` Turn。响应未提供分页时可核对返回的 `thread.turns`。活动状态缺少可识别的工作目标或状态暂不一致时，不向调用方开放写入。原生 `Client`、`Session` 和回答句柄保持单连接归属。
 
+### 恢复历史边界
+
+从 `thread/resume.initialTurnsPage.data` 的最新 Turn 向前找[断点](../agent/events.md#codex-历史补偿和实时合并)。只把 `nextCursor` 原样传给同一 Client、同一 thread 的 `thread/turns/list`，保持 `sortDirection: desc` 和 `itemsView: full`。不翻转游标、不从查询时的新页首重新定位，不设固定页数。找到断点即停止。未找到时，显式 `nextCursor: null` 表示已耗尽。缺字段、空串、循环游标、重复或空 Turn ID、明确不完整的 Item 视图均不能证明断点不存在，按该 Session 的协议错误结算。暂时忙或连接中断按原期限重试，重新取得边界。
+
+没有 `initialTurnsPage` 时只使用响应中按时间正序给出的 `thread.turns`，不扩大读取范围。旧格式可省略 `itemsView`。没有可用历史时只能继续实时观察。该边界覆盖主 thread 返回的 Item，不保证持久化、跨页原子快照、子 thread 历史或被截断的输出。
+
 ## 断线与关停
 
 [统一 Core 的共享连接恢复](../agent/design.md#codex-共享连接恢复)在原生 Client 之外执行。每次尝试都使用独立的传输、初始化和请求登记。握手拒绝保留 HTTP 状态码和 `ErrRemoteTransport` 分类，供上层区分认证、权限与暂时不可用。旧 Client 的查询、通知和关闭只作用于自身。

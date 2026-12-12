@@ -13,3 +13,5 @@ type Transport struct {
 }
 
 var NewClient, NewCore any
+
+var PendingEvents func(session any) int

@@ -67,7 +67,7 @@ func TestHandoffBufferedTurns(t *testing.T) {
 }
 
 func TestHandoffBlockedReply(t *testing.T) {
-	for _, scenario := range []string{"writes", "deadline", "disconnect", "close"} {
+	for _, scenario := range []string{"writes", "deadline", "disconnect", "disconnect-after-handoff", "close"} {
 		t.Run(scenario, func(t *testing.T) {
 			withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
 				first, next := &test.peers[0], &test.peers[1]
@@ -149,15 +149,26 @@ func TestHandoffBlockedReply(t *testing.T) {
 					release()
 					require.NoError(t, <-closed)
 					require.NoError(t, opened.Wait(t.Context()))
-				default:
-					if scenario == "disconnect" {
-						require.NoError(t, next.replies.Close())
+				case "disconnect", "disconnect-after-handoff":
+					if scenario == "disconnect-after-handoff" {
 						release()
 						synctest.Wait()
-						require.Len(t, test.peers[2].resumes, 1)
+						require.False(t, opened.reconciling)
+						require.Len(t, next.answers, 1)
+						start = time.Now()
 					}
-					time.Sleep(time.Second)
-					ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+					client := opened.client
+					require.NoError(t, next.replies.Close())
+					synctest.Wait()
+					require.Error(t, client.Err())
+					if scenario == "disconnect" {
+						release()
+						synctest.Wait()
+					}
+					require.Len(t, test.peers[2].resumes, 1)
+					fallthrough
+				case "deadline":
+					ctx, cancel := context.WithDeadline(t.Context(), start.Add(31*time.Second))
 					defer cancel()
 					require.ErrorIs(t, opened.Wait(ctx), context.DeadlineExceeded)
 					require.NoError(t, ctx.Err())

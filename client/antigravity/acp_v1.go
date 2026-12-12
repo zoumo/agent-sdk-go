@@ -7,7 +7,6 @@ import (
 	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
-	"slices"
 	"strconv"
 
 	acp "github.com/ironpark/acp-go"
@@ -333,7 +332,7 @@ type rawFrame struct {
 func withRawFrame(ctx context.Context, frame *inboundFrame) context.Context {
 	return context.WithValue(ctx, rawFrameKey{}, rawFrame{
 		message: frame.raw,
-		params:  slices.Clone(frame.params),
+		params:  frame.params, // Owned by the envelope decoder. Both handlers only read it.
 		reply:   frame.reply,
 	})
 }

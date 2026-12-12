@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/rand"
 	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"math"
 	"slices"
@@ -53,6 +54,22 @@ func (s *session) project(event native.Event) error {
 	}
 }
 
+// projectedBlock decodes plain text once. Every other shape, including
+// annotations and extensions, goes through the full ContentBlock codec.
+type projectedBlock struct{ agent.ContentBlock }
+
+func (b *projectedBlock) UnmarshalJSON(data []byte) error {
+	var text struct {
+		Type string  `json:"type"`
+		Text *string `json:"text"`
+	}
+	if err := jsonv2.Unmarshal(data, &text, jsonv2.RejectUnknownMembers(true)); err == nil && text.Type == "text" && text.Text != nil {
+		b.ContentBlock = agent.ContentBlock{Text: &agent.ContentBlockText{Text: *text.Text}}
+		return b.Validate()
+	}
+	return b.ContentBlock.UnmarshalJSON(data)
+}
+
 func (s *session) projectUpdate(update *native.SessionUpdate, raw json.RawMessage) error {
 	if s.messageKind != update.Kind {
 		s.messageKind = ""
@@ -61,14 +78,14 @@ func (s *session) projectUpdate(update *native.SessionUpdate, raw json.RawMessag
 	var item string
 	switch update.Kind {
 	case "agent_message_chunk", "agent_thought_chunk":
-		var block agent.ContentBlock
-		if err := json.Unmarshal(update.Content, &block); err == nil {
+		var block projectedBlock
+		if err := block.UnmarshalJSON(update.Content); err == nil {
 			if s.messageKind == "" {
 				s.messageID = rand.Text()
 				s.messageKind = update.Kind
 			}
 			item = s.messageID
-			message := agent.MessagePayload{MessageID: item, Content: []agent.ContentBlock{block}}
+			message := agent.MessagePayload{MessageID: item, Content: []agent.ContentBlock{block.ContentBlock}}
 			if update.Kind == "agent_message_chunk" {
 				payload = agent.MessageChunk(message)
 			} else {
@@ -263,8 +280,8 @@ func (s *session) projectTool(update *native.SessionUpdate) (string, agent.Paylo
 	var details struct {
 		Error   json.RawMessage `json:"error"`
 		Content []struct {
-			Type    string             `json:"type"`
-			Content agent.ContentBlock `json:"content"`
+			Type    string         `json:"type"`
+			Content projectedBlock `json:"content"`
 		} `json:"content"`
 	}
 	var content []agent.ContentBlock
@@ -274,7 +291,7 @@ func (s *session) projectTool(update *native.SessionUpdate) (string, agent.Paylo
 		}
 		for _, block := range details.Content {
 			if block.Type == "content" && block.Content.Validate() == nil {
-				content = append(content, block.Content)
+				content = append(content, block.Content.ContentBlock)
 			}
 		}
 	}

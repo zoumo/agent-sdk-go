@@ -16,7 +16,6 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentcodex "github.com/zoumo/agent-sdk-go/agent/codex"
-	"github.com/zoumo/agent-sdk-go/client/codex"
 	"github.com/zoumo/agent-sdk-go/client/codex/types"
 	"github.com/zoumo/agent-sdk-go/mcp"
 	"github.com/zoumo/agent-sdk-go/processenv"
@@ -102,12 +101,9 @@ stream_max_retries = 0
 `, model.URL+"/v1")
 	require.NoError(t, os.WriteFile(filepath.Join(home, "config.toml"), []byte(config), 0o600))
 	start := func() *agentcodex.Core {
-		core := agentcodex.New(agentcodex.Config{Stdio: codex.StdioOptions{
-			Executable: cli,
-			Args:       []string{"app-server", "--listen", "stdio://"},
-			Dir:        cwd,
-			Env:        processenv.Complete([]string{"HOME=" + home, "CODEX_HOME=" + home, "PATH=" + os.Getenv("PATH")}),
-		}})
+		core := agentcodex.New(agentcodex.Config{
+			Launch: &agentcodex.LaunchOptions{Executable: cli, Args: []string{"app-server"}, Dir: cwd, Env: processenv.Complete([]string{"HOME=" + home, "CODEX_HOME=" + home, "PATH=" + os.Getenv("PATH")})},
+		})
 		_, err := core.Start(ctx)
 		require.NoError(t, err)
 		t.Cleanup(func() {

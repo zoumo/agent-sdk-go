@@ -5,8 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"maps"
-	"slices"
+	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/agent/internal/corelease"
@@ -32,39 +33,77 @@ const (
 
 // Core owns one Codex app-server connection shared by all of its sessions.
 type Core struct {
-	config          codex.StdioOptions
+	config          codex.ConnectionOptions
+	child           *codex.StdioOptions
+	configErr       error
 	telemetry       telemetry.Telemetry
-	streams         streamFactory
+	dial            func(context.Context) (*codex.Client, error)
 	experimentalAPI bool
 	leases          *corelease.Core[*codex.Client, *session]
 	process         atomic.Pointer[localProcess]
+	threadIDs       *sync.Map
+	recoveries      recoveryQueue
 }
-
-type streamStart struct {
-	Transport codex.StreamTransport
-	Started   func(*codex.Client)
-}
-
-type streamFactory func(context.Context) (streamStart, error)
 
 // New constructs a Codex Core. No process or connection is created until
 // Start succeeds.
 func New(config Config) *Core {
-	stdio := cloneStdioOptions(config.Stdio)
-	stdio.Initialize = codex.WithDefaultInitializeCapabilities(stdio.Initialize)
-	capabilities, _ := stdio.Initialize.Capabilities.Get()
+	config.Initialize = cloneInitialize(config.Initialize)
+	connection, child, configErr := freezeConnection(config)
+	capabilities, _ := config.Initialize.Capabilities.Get()
 	experimentalAPI := capabilities.ExperimentalAPI.ValueOr(false)
 	core := &Core{
-		config:          stdio,
+		config:          connection,
+		child:           child,
+		configErr:       configErr,
 		telemetry:       telemetry.New("codex", config.TracerProvider, config.MeterProvider, config.Tracer),
 		experimentalAPI: experimentalAPI,
 	}
-	core.leases = corelease.New[*codex.Client, *session](
+	core.dial = core.connect
+	if child != nil {
+		core.dial = core.connectListener
+	}
+	var recovery *corelease.Recovery[*codex.Client, *session]
+	switch connection.(type) {
+	case codex.UnixOptions, codex.WebSocketOptions:
+		core.threadIDs = new(sync.Map)
+		recovery = &corelease.Recovery[*codex.Client, *session]{
+			Timeout:        120 * time.Second,
+			Retry:          retryConnection,
+			CloseCandidate: (*codex.Client).Close,
+			Discard: func(stale *session) error {
+				return adapterError(agent.ErrorUnavailable, "attachment_lost", "Codex disconnected before attachment handoff", stale.native.Abort())
+			},
+		}
+	}
+	core.leases = corelease.NewShared[*codex.Client, *session](
 		providerCapabilities(experimentalAPI),
 		core.acquireClient,
 		core.releaseClient,
+		func(client *codex.Client) (<-chan struct{}, func() error) {
+			return client.Done(), func() error {
+				return adapterError(agent.ErrorUnavailable, agent.ErrorReasonCoreTerminated, "Codex connection terminated", client.Err())
+			}
+		},
+		recovery,
 	)
 	return core
+}
+
+func retryConnection(err error) bool {
+	if errors.Is(err, errListenerExited) {
+		return false
+	}
+	if rejection, ok := errors.AsType[*codex.RPCError](err); ok {
+		return rejection.Code != -32601 && rejection.Code != -32602
+	}
+	if handshake, ok := errors.AsType[interface {
+		error
+		HTTPStatusCode() int
+	}](err); ok {
+		return handshake.HTTPStatusCode() != 401 && handshake.HTTPStatusCode() != 403
+	}
+	return agent.CodeOf(err) != agent.ErrorInvalidArgument && !errors.Is(err, codex.ErrInvalidInput) && !errors.Is(err, codex.ErrUnsupportedConfiguration)
 }
 
 // Start acquires the single native connection owned by this Core.
@@ -75,28 +114,28 @@ func (p *Core) Start(ctx context.Context) (agent.Capabilities, error) {
 	return capabilities, err
 }
 
-func (p *Core) acquireClient(ctx context.Context) (*codex.Client, error) {
-	var client *codex.Client
-	var err error
-	if p.streams == nil {
-		client, err = codex.NewStdio(ctx, p.config)
-	} else {
-		var stream streamStart
-		stream, err = p.streams(ctx)
-		if err == nil {
-			client, err = codex.NewStreams(ctx, codex.StreamOptions{
-				Args:       slices.Clone(p.config.Args),
-				Env:        p.config.Env.Entries(),
-				Dir:        p.config.Dir,
-				Initialize: p.config.Initialize,
-				Limits:     p.config.Limits,
-			}, stream.Transport)
-		}
-		if err == nil && stream.Started != nil {
-			stream.Started(client)
-		}
+func (p *Core) connect(ctx context.Context) (*codex.Client, error) {
+	switch options := p.config.(type) {
+	case codex.StdioOptions:
+		return codex.NewStdio(ctx, options)
+	case codex.UnixOptions:
+		return codex.NewUnix(ctx, options)
+	case codex.WebSocketOptions:
+		return codex.NewWebSocket(ctx, options)
+	default:
+		return nil, adapterError(agent.ErrorInvalidArgument, ErrorReasonCoreStartFailed, "Codex connection is required", nil)
 	}
+}
+
+func (p *Core) acquireClient(ctx context.Context) (*codex.Client, error) {
+	if p.configErr != nil {
+		return nil, p.configErr
+	}
+	client, err := p.dial(ctx)
 	if err != nil {
+		if agent.CodeOf(err) == agent.ErrorInvalidArgument {
+			return nil, err
+		}
 		if validation, ok := errors.AsType[*processenv.ValidationError](err); ok {
 			return nil, adapterError(agent.ErrorInvalidArgument, agent.ErrorReasonEnvironmentInvalid, validation.Error(), err)
 		}
@@ -123,10 +162,11 @@ func (p *Core) Stop(ctx context.Context) error {
 }
 
 func (p *Core) releaseClient(_ context.Context, client *codex.Client) error {
-	if err := client.Close(); err != nil {
-		return nativeOperationError("stop_core", err)
+	if owner := p.process.Load(); owner != nil && owner.listener != nil {
+		owner.listener.expected.Store(true)
+		return nativeOperationError("stop_core", errors.Join(client.Close(), owner.listener.stop()))
 	}
-	return nil
+	return nativeOperationError("stop_core", client.Close())
 }
 
 // Open creates a native main session after the Core has started.
@@ -262,23 +302,38 @@ func (p *Core) attachSession(
 	if resuming {
 		operation = "resume"
 	}
-	client, err := p.leases.Resource()
-	if err != nil {
-		return nil, err
-	}
-	process := p.process.Load()
-	if process != nil && !process.beginAttachment(client.Done()) {
-		cause := client.Err()
-		if cause == nil {
-			cause = codex.ErrClosed
-		}
-		return nil, nativeOperationError(operation, cause)
-	}
+	var process *localProcess
 	var handoffErr error
+	var reservedID string
+	reserveID := func(id string) error {
+		if _, taken := p.threadIDs.LoadOrStore(id, struct{}{}); taken {
+			if resuming {
+				return nativeOperationError(operation, &codex.CallError{Method: "thread/resume", Dispatch: codex.NotSent, Cause: codex.ErrOwnershipConflict})
+			}
+			return nativeOperationError(operation, codex.ErrOwnershipConflict)
+		}
+		reservedID = id
+		return nil
+	}
 	created, err := p.leases.Open(ctx, func(
 		ctx context.Context,
 		client *codex.Client,
 	) (_ *session, err error) {
+		if owner := p.process.Load(); owner != nil {
+			if !owner.beginAttachment(client.Done()) {
+				cause := client.Err()
+				if cause == nil {
+					cause = codex.ErrClosed
+				}
+				return nil, nativeOperationError(operation, cause)
+			}
+			process = owner
+		}
+		if p.threadIDs != nil && resuming {
+			if err := reserveID(request.Resume.ThreadID); err != nil {
+				return nil, err
+			}
+		}
 		if history != nil {
 			if err := history.beforeResume(ctx, client, request.Resume.ThreadID, options.Cwd); err != nil {
 				return nil, err
@@ -286,7 +341,11 @@ func (p *Core) attachSession(
 		}
 		request.Client = client
 		request.ShellEnv = maps.Clone(options.ShellEnv)
-		native, err := openWithThreadFeatures(ctx, options.Cwd, options.Tools.DisableSubagents, request)
+		resolved, err := resolveThreadFeatures(ctx, options.Cwd, options.Tools.DisableSubagents, request)
+		if err != nil {
+			return nil, nativeOperationError(operation, err)
+		}
+		native, err := codex.Open(ctx, resolved)
 		if err != nil {
 			if errors.Is(err, codex.ErrAttachmentOutputLost) {
 				handoffErr = codex.ErrAttachmentOutputLost
@@ -304,11 +363,20 @@ func (p *Core) attachSession(
 				err = attachmentError(stage, err, cleanupErr)
 			}
 		}()
+		if p.threadIDs != nil && !resuming {
+			if err := reserveID(native.ThreadID()); err != nil {
+				return nil, err
+			}
+		}
 		if options.PermissionPreset != "" && !permissions.confirmed(native, resuming) {
 			return nil, adapterError(agent.ErrorNativeRejected, ErrorReasonPermissionPresetMismatch,
 				"Codex did not confirm the requested approval and sandbox settings", nil)
 		}
 		created := newSession(p, native, tools, dynamicTools, process) //nolint:contextcheck // Session teardown runs on session lifetime, not open ctx.
+		if p.threadIDs != nil {
+			created.client = client
+			created.recovery = recoveryOptions(resolved, native)
+		}
 		if history != nil {
 			stage = preparingReplay
 			if err := history.afterResume(ctx, created); err != nil {
@@ -324,6 +392,9 @@ func (p *Core) attachSession(
 		return created, nil
 	})
 	if err != nil {
+		if reservedID != "" {
+			p.threadIDs.Delete(reservedID)
+		}
 		if process != nil {
 			process.finishAttachment(handoffErr)
 		}
@@ -499,5 +570,10 @@ func (p *Core) validateOpenOptions(options agent.OpenOptions) error {
 }
 
 func (p *Core) sessionClosed(session *session) {
+	if p.threadIDs != nil {
+		p.threadIDs.Delete(session.ID())
+	}
 	p.leases.SessionClosed(session)
 }
+
+func (p *Core) Wait(ctx context.Context) error { return p.leases.Wait(ctx) }

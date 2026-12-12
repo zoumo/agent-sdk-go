@@ -2,27 +2,67 @@ import "./events.tsp";
 
 namespace AgentSDK;
 
+/** 进程内启动声明。四种适配器均可省略，默认使用各自的程序和 stdio。 */
+model LaunchOptions {
+  executable?: string;
+  args?: string[];
+  dir?: string;
+  env?: unknown;
+}
+
+model CodexLaunchOptions extends LaunchOptions {
+  /** 空值走 stdio，非空值只接受 Unix 绝对地址或回环 ws IP 和端口。 */
+  listen?: string;
+}
+
+model CodexConnectOptions {
+  url: NonEmptyString;
+  tlsConfig?: unknown;
+}
+
+/** launch 与 connect 互斥。两者均省略时使用默认启动声明。
+ * Unix 和 WebSocket 首次初始化后自动恢复，托管进程退出终止 Core。
+ * 追踪、指标和原生选项由语言绑定提供，不作为协议字段发送。 */
+model CodexCoreConfig {
+  launch?: CodexLaunchOptions;
+  connect?: CodexConnectOptions;
+  initialize?: unknown;
+  limits?: unknown;
+  tracer?: unknown;
+  tracerProvider?: unknown;
+  meterProvider?: unknown;
+}
+
 /**
  * 下列 interface 表示对活对象的操作。open、resume 和 events 返回调用权限，
  * 其类型分别是 Session 和 EventStream。相同的原生 sessionId 不能代替该权限。
  * 操作参数及回执均为逻辑值；等待、取消、文件访问和原生错误由语言绑定承载。
  */
 interface Core {
-  /** 首次成功后固定基础能力。重复调用返回同一能力快照的副本。 */
+  /** 首次失败直接返回，允许重试。首次成功后固定基础能力。
+   * 恢复中重复调用只返回能力副本，不启动另一轮重连，也不证明就绪。 */
   start(): Capabilities | OperationError;
 
-  /** 要求 Core 已启动。在确认新建主会话的原生身份后返回。 */
+  /** 要求 Core 就绪。在确认新建主会话的原生身份后返回。
+   * 连接恢复中立即返回 unavailable / core_recovering，未发送。
+   * 可能已发送但无确认时保留 outcome_unknown，禁止自动重发。 */
   open(options: OpenOptions): Session | OperationError;
 
-  /** 定向恢复指定的原生主会话。历史记录不能作为当前附着的实时事件。 */
+  /** 定向恢复指定的原生主会话。历史记录不能作为当前附着的实时事件。
+   * 断线结算同 open。新代次就绪后可独立恢复其他身份，已登记身份仍互斥。 */
   resume(options: ResumeOptions): Session | OperationError;
 
   /** 仍有使用 Core 资源的操作或存活的 Session 时拒绝。接纳停止后只释放一次资源，
-   * 缓存清理结果，随后 Core 处于终态，包括释放失败的情况。 */
+   * 取消连接恢复并丢弃迟到结果。缓存清理结果，随后 Core 处于终态，包括释放失败的情况。 */
   stop(): void | OperationError;
+
+  /** 可并发、重复等待 Core 终止。正常停止返回 void，异常终止保留首次原因。
+   * 取消只结束本次等待。重连中继续等待，永久失败或超期返回 unavailable / core_terminated。
+   * 单个 Session 结束不会使健康的 Core 终止。 */
+  wait(): void | OperationError;
 }
 
-/** 可选的恢复能力。成功后调用方拥有本次附着。 */
+/** 可选的恢复能力。成功后调用方拥有本次附着。连接恢复期间与 resume 同样拒绝。 */
 interface ReplayCore {
   resumeWithReplay(options: ResumeOptions): ReplaySession | OperationError;
 }
@@ -89,20 +129,27 @@ model HistorySource {
   native: JsonObject;
 }
 
-/** 句柄绑定一次附着、它的原生资源和交互权限。 */
+/** 句柄绑定固定的主会话身份和唯一事件流。
+ * Codex Unix 和 WebSocket 断开时独立替换原生附着。首次排队不计时，
+ * 从实际开始恢复起独享 30 秒，退避、补偿和再次等待连接均不重置期限。
+ * 恢复期间有效业务写立即返回 unavailable / session_recovering，
+ * 有接受证据的回执给出 sent=false。已派发且结果未知的操作不重发。
+ * 单个 Session 到期或身份、权限核对失败只终止本 Session。 */
 interface Session<Stream = EventStream> {
   id(): NonEmptyString;
   capabilities(): Capabilities;
   effectiveTools(): EffectiveTools;
 
-  /** 唯一消费者只能成功取流一次。显式关闭开始后拒绝新取流。 */
+  /** 唯一消费者只能成功取流一次。自动恢复保留原流和已接纳事件顺序。
+   * 显式关闭开始后拒绝新取流。 */
   events(): Stream | OperationError;
 
   /** 先校验并复制整条输入，再尝试提交。可接受当前工作时尝试加入，
    * 否则交给原生端启动或调度。每个 Session 同时只接纳一次输入写入。 */
   startOrSteer(input: Input): InputReceipt | ReceiptFailure<FailedInputReceipt>;
 
-  /** 使用当前附着、工作和未结算的原生请求校验回答，每个请求至多提交一次。 */
+  /** 使用当前附着、工作和未结算的原生请求校验回答，每个请求至多提交一次。
+   * 替换附着后旧引用失效。重发的实时请求分配新的引用，不自动重发旧回答。 */
   answer(interaction: InteractionRef, answer: Answer):
     | InteractionReceipt
     | ReceiptFailure<FailedInteractionReceipt>;
@@ -110,20 +157,19 @@ interface Session<Stream = EventStream> {
   /** 向本 Session 已识别的目标提交中断。该调用没有跨适配器的配置参数。 */
   interrupt(): InterruptReceipt | ReceiptFailure<FailedInterruptReceipt>;
 
-  /** 释放本附着的资源并拒绝新操作。重复调用返回同一清理结果。
+  /** 取消本 Session 的恢复，释放当前附着的资源并拒绝新操作。重复调用返回同一清理结果。
    * 普通实时流可以排空已接纳的事件。完成标记前关闭会终止回放。 */
   close(): void | OperationError;
 
-  /** 异步终止信号。原生观察结束、资源清理完成并释放 Session 后就绪。 */
-  done(): void;
-
-  /** 读终止原因。done 就绪后结果稳定，正常终止返回 null。
-   * 等待 done 之前读到 null 不能证明终止成功。 */
-  err(): OperationError | null;
+  /** 替换附着期间继续等待。解除对 Core 的占用后报告 Session 终态，无须等待消费者排空事件。
+   * 并发和重复等待得到同一结果。正常终止返回 void，异常终止保留首次原因。
+   * 取消只结束本次等待，不触发关闭。 */
+  wait(): void | OperationError;
 }
 
 interface EventStream {
-  /** 由一名消费者顺序等待。返回 void 表示正常排空。异常排空后重复读取返回
+  /** 由一名消费者顺序等待。自动恢复期间没有事件时继续等待。
+   * 返回 void 表示正常排空。异常排空后重复读取返回
    * 稳定终止原因。单次等待取消只结束该次读取，不关闭流或中断工作。 */
   next(): Event | void | OperationError;
 }
@@ -274,7 +320,8 @@ model DynamicToolInputSchema is JsonObject {
   type: "object";
 }
 
-/** 本次附着的进程内调用权限。语言绑定提供原生请求的取消信号。 */
+/** 本次 Session 的进程内调用权限。语言绑定提供原生请求的取消信号。
+ * Codex 自动恢复保留已派发工具的证据，同一 Turn 和调用 ID 不重复执行。 */
 interface DynamicToolHandler {
   invoke(arguments: JsonObject): DynamicToolResult;
 }
@@ -466,7 +513,7 @@ interface TitleSetter {
 
 interface PendingInteractionReader {
   /** 返回当前附着仍可回答的原 session.interaction_requested 事件独立副本，按登记顺序排列。
-   * 无待答项返回空列表，附着关闭后返回 closed。在途回答仅在原生写授权前仍可能回退重试时可见；
+   * 无待答项或正在恢复时返回空列表，Session 关闭后返回 closed。在途回答仅在原生写授权前仍可能回退重试时可见；
    * 写授权开始、已结算、原生取消、不可重试及已接受等待完成的 URL 请求均不再返回。 */
   pendingInteractions(): Event[] | OperationError;
 }

@@ -45,7 +45,7 @@ func remoteRequests(path string) ([]remoteRPC, map[string]json.RawMessage, error
 	return requests, responses, nil
 }
 
-// AcceptRemoteClose runs NewRemote against the runner-owned offline WebSocket service.
+// AcceptRemoteClose runs NewWebSocket against the runner-owned offline WebSocket service.
 // The runner independently verifies both peer receipts and service cleanup. These are SDK simulation results, not native remote E2E.
 // The caller verifies the case provenance before invoking this adapter.
 func AcceptRemoteClose(ctx context.Context, root, mainEndpoint, mainToken, probeEndpoint, probeToken string) (err error) {
@@ -69,7 +69,7 @@ func AcceptRemoteClose(ctx context.Context, root, mainEndpoint, mainToken, probe
 		if err := json.Unmarshal(rpc.Params, &init); err != nil {
 			return nil, err
 		}
-		return codex.NewRemote(ctx, codex.RemoteOptions{URL: endpoint, BearerToken: token, Initialize: init})
+		return codex.NewWebSocket(ctx, codex.WebSocketOptions{URL: endpoint, BearerToken: token, Initialize: init})
 	}
 	check := func(value any, wanted json.RawMessage) error {
 		encoded, err := json.Marshal(value)

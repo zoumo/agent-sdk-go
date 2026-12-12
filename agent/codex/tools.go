@@ -39,12 +39,8 @@ type toolIdentity struct {
 func (s *session) toolCall(
 	received codex.Received,
 	startedAtMs int64,
-	item codextypes.ThreadItem,
+	tool unifiedToolItem,
 ) ([]agent.Event, error) {
-	tool, known := unifiedCodexTool(item)
-	if !known {
-		return s.itemGap(received, item)
-	}
 	if tool.id == "" {
 		return nil, invalidNativeEvent(received.Event.Method)
 	}
@@ -77,12 +73,8 @@ func (s *session) toolCall(
 func (s *session) toolResult(
 	received codex.Received,
 	completedAtMs int64,
-	item codextypes.ThreadItem,
+	tool unifiedToolItem,
 ) ([]agent.Event, error) {
-	tool, known := unifiedCodexTool(item)
-	if !known {
-		return s.itemGap(received, item)
-	}
 	if tool.id == "" {
 		return nil, invalidNativeEvent(received.Event.Method)
 	}

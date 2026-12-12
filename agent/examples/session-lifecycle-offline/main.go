@@ -114,7 +114,7 @@ func run() error {
 		fmt.Printf("%s stop=ok\n", providerName)
 	}
 
-	var _ agent.Core = agentcodex.New(agentcodex.Config{})
+	var _ agent.Core = (*agentcodex.Core)(nil)
 	var _ agent.Core = agentclaude.New(agentclaude.Config{})
 	fmt.Println("codex and claude adapters implement agent.Core")
 	return nil

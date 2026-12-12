@@ -1,10 +1,8 @@
 package codex
 
 import (
-	"context"
 	"crypto/tls"
 	"errors"
-	"io"
 	"time"
 
 	"github.com/zoumo/agent-sdk-go/client/codex/types"
@@ -58,15 +56,15 @@ func DefaultLimits() Limits {
 	}
 }
 
-func (l Limits) normalized() (Limits, error) {
+func (limits Limits) normalized() (Limits, error) {
 	d := DefaultLimits()
 	ints := []struct {
 		v   *int
 		def int
-	}{{&l.QuarantineRecords, d.QuarantineRecords}, {&l.QuarantineBytes, d.QuarantineBytes}, {&l.MaxFrameBytes, d.MaxFrameBytes}, {&l.OutboundQueue, d.OutboundQueue}, {&l.PendingCalls, d.PendingCalls}, {&l.Subscriptions, d.Subscriptions}, {&l.EventQueue, d.EventQueue}, {&l.DiagnosticBytes, d.DiagnosticBytes}, {&l.ActiveRequests, d.ActiveRequests}, {&l.RequestIdentities, d.RequestIdentities}, {&l.RequestQueue, d.RequestQueue}}
+	}{{&limits.QuarantineRecords, d.QuarantineRecords}, {&limits.QuarantineBytes, d.QuarantineBytes}, {&limits.MaxFrameBytes, d.MaxFrameBytes}, {&limits.OutboundQueue, d.OutboundQueue}, {&limits.PendingCalls, d.PendingCalls}, {&limits.Subscriptions, d.Subscriptions}, {&limits.EventQueue, d.EventQueue}, {&limits.DiagnosticBytes, d.DiagnosticBytes}, {&limits.ActiveRequests, d.ActiveRequests}, {&limits.RequestIdentities, d.RequestIdentities}, {&limits.RequestQueue, d.RequestQueue}}
 	for _, x := range ints {
 		if *x.v < 0 {
-			return l, errors.New("codex: limits must be nonnegative")
+			return limits, errors.New("codex: limits must be nonnegative")
 		}
 		if *x.v == 0 {
 			*x.v = x.def
@@ -75,16 +73,16 @@ func (l Limits) normalized() (Limits, error) {
 	ds := []struct {
 		v   *time.Duration
 		def time.Duration
-	}{{&l.QuarantineRetention, d.QuarantineRetention}, {&l.CallTimeout, d.CallTimeout}, {&l.WriteTimeout, d.WriteTimeout}, {&l.ShutdownTimeout, d.ShutdownTimeout}, {&l.RequestTimeout, d.RequestTimeout}}
+	}{{&limits.QuarantineRetention, d.QuarantineRetention}, {&limits.CallTimeout, d.CallTimeout}, {&limits.WriteTimeout, d.WriteTimeout}, {&limits.ShutdownTimeout, d.ShutdownTimeout}, {&limits.RequestTimeout, d.RequestTimeout}}
 	for _, x := range ds {
 		if *x.v < 0 {
-			return l, errors.New("codex: timeouts must be nonnegative")
+			return limits, errors.New("codex: timeouts must be nonnegative")
 		}
 		if *x.v == 0 {
 			*x.v = x.def
 		}
 	}
-	return l, nil
+	return limits, nil
 }
 
 // StdioOptions explicitly selects the child and its initialization. No shell is
@@ -99,27 +97,7 @@ type StdioOptions struct {
 	Limits     Limits
 }
 
-// StreamOptions configures a process-free app-server connection. Args is the
-// validated native startup declaration, not an executable argv. Env is a
-// complete environment snapshot; Dir is the logical protocol working directory.
-type StreamOptions struct {
-	Args       []string
-	Env        []string
-	Dir        string
-	Initialize types.InitializeParams
-	Limits     Limits
-}
-
-// StreamTransport supplies already-open directional protocol streams. Reader
-// carries peer-to-SDK bytes and Writer carries SDK-to-peer bytes. Stderr is
-// optional diagnostics. Wait is the authoritative peer result when present;
-// nil is valid only when reader EOF alone is authoritative.
-type StreamTransport struct {
-	Reader io.ReadCloser
-	Writer io.WriteCloser
-	Stderr io.ReadCloser
-	Wait   func(context.Context) error
-}
+type ConnectionOptions interface{ codexConnection() }
 
 // DiagnosticSnapshot never contains the child's raw stderr or wire payloads.
 // Tail is a bounded sequence of redaction markers. The uint64 counters saturate.
@@ -137,14 +115,20 @@ type DiagnosticSnapshot struct {
 	RequestIdentitiesLimit int
 }
 
-// RemoteOptions selects one explicitly authenticated WebSocket endpoint. URL
+type UnixOptions struct {
+	Path       string
+	Initialize types.InitializeParams
+	Limits     Limits
+}
+
+// WebSocketOptions selects one optionally authenticated WebSocket endpoint. URL
 // must use ws or wss and contain no user info, query, or fragment. BearerToken
-// must be supplied explicitly; it is sent only in the Authorization header.
+// is optional and when set is sent only in the Authorization header.
 // TLSConfig is cloned and certificate verification cannot be disabled. Set
 // RootCAs to explicitly trust a private certificate authority. Do not mutate
 // referenced certificate/configuration data concurrently with construction.
 // No HTTP redirects, environment proxies, reconnects, or token refresh occur.
-type RemoteOptions struct {
+type WebSocketOptions struct {
 	URL         string
 	BearerToken string
 	Initialize  types.InitializeParams
@@ -154,3 +138,7 @@ type RemoteOptions struct {
 	// expose the bearer token and all protocol data; prefer wss instead.
 	AllowInsecureWS bool
 }
+
+func (StdioOptions) codexConnection()     {}
+func (UnixOptions) codexConnection()      {}
+func (WebSocketOptions) codexConnection() {}

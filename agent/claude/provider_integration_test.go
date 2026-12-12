@@ -72,12 +72,9 @@ func TestOpenConfirmsInitAndCloseKeepsProviderHealthy(t *testing.T) {
 	assert.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
 
 	require.NoError(t, session.Close(ctx))
-	select {
-	case <-session.Done():
-	case <-ctx.Done():
-		require.NoError(t, ctx.Err())
-	}
-	assert.NoError(t, session.Err())
+	_ = session.Wait(ctx)
+	require.NoError(t, ctx.Err())
+	assert.NoError(t, session.Wait(ctx))
 	_, err = stream.Next(ctx)
 	require.ErrorIs(t, err, io.EOF)
 	require.NoError(t, session.Close(ctx))
@@ -122,11 +119,9 @@ func TestClosingOneSessionKeepsOtherSessionAndProviderHealthy(t *testing.T) {
 	stream, err := second.Events()
 	require.NoError(t, err)
 	require.NoError(t, first.Close(ctx))
-	select {
-	case <-second.Done():
-		require.Fail(t, "closing one session terminated another")
-	default:
-	}
+	probe, cancelProbe := context.WithCancel(t.Context())
+	cancelProbe()
+	require.ErrorIs(t, second.Wait(probe), context.Canceled)
 
 	event, err := stream.Next(ctx)
 	require.NoError(t, err)

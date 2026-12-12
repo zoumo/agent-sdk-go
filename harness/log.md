@@ -1,8 +1,26 @@
 # SDK harness 更新记录
 
+## 2026-12-13
+
+* [四适配器启动声明](modules/agent/design.md#启动声明)和[进程内配置](modules/agent/core.tsp)区分 Launch 与 Connect，明确托管监听、重连归属和[可选原生认证](modules/codex/native-protocol.md#原生连接入口)。
+
 ## 2026-12-12
 
+* [Codex Session 交接](modules/agent/design.md#codex-session-独立恢复)明确计时、拒写与新回答权的生效边界，补充[跨 Turn 暂存完整事实](modules/agent/events.md#codex-历史补偿和实时合并)的交付规则。
+
+* [Codex 历史补偿和实时合并](modules/agent/events.md#codex-历史补偿和实时合并)明确按 Turn、Item 和事实类型核对的范围、候选附着的暂存与释放、下游可识别的[事件身份](modules/agent/events.tsp)和允许的缺口。补充[恢复历史边界](modules/codex/native-protocol.md#恢复历史边界)及[验收条件](modules/agent/design.md#历史补偿验收)。
+
+* [Codex Session 独立恢复](modules/agent/design.md#codex-session-独立恢复)明确首次执行后独享 30 秒、优先调度、重试和关闭边界。同步[原生重新附着](modules/codex/native-protocol.md#统一层重新附着)、[原流续读](modules/agent/events.md#session-附着关闭与原因稳定性)、[操作回执](modules/agent/core.tsp)、[回答引用](modules/agent/values.tsp)和[动态工具](modules/agent/session-options.md)的跨代次规则。
+
+* [Codex 共享连接恢复](modules/agent/design.md#codex-共享连接恢复)与[Core 接口](modules/agent/core.tsp)明确 120 秒期限、重试间隔、代次隔离、就绪和停止条件，衔接[原生断线结算](modules/codex/native-protocol.md#断线与关停)，补充双传输重启与可控时钟验收。
+
+* [Codex Core 配置](modules/agent/design.md#codex-连接配置)和[构造参数](modules/agent/core.tsp)统一使用 `Connection` 选择三种[原生来源](modules/codex/native-protocol.md#原生连接入口)，将[协议流注入](modules/replay/mock.md#codex-流注入)限定在测试与仿真，并明确外部服务归属和验收条件。
+
+* [Codex 原生连接](modules/codex/native-protocol.md#原生连接入口)增加通过绝对路径连接已有 Unix socket 的 `NewUnix`，网络入口改为 `NewWebSocket`。明确两种 WebSocket 传输的认证边界、构造取消、单次连接的终止与[验收条件](modules/codex/native-protocol.md#原生连接验收)。
+
 * [Codex 原生协议](modules/codex/native-protocol.md#兼容性)固定到 0.177.3，分页条目改用 `ThreadTurnsListTurn`，明确新增具名字段的可空性和 `UnknownFields` 重名时的编码错误。
+
+* [统一 Agent](modules/agent/design.md#connection-归属与代次)明确四种适配器的连接归属、代次和进程退出影响。[Core 与 Session 合同](modules/agent/core.tsp)统一用 `wait()` 观察终态，移除统一 Session 的 `done()` 与 `err()`，同步[事件排空](modules/agent/events.md#session-附着关闭与原因稳定性)、[Claude 身份核对](modules/claude/design.md#身份确认)和[Antigravity 退出证据](modules/antigravity/native-protocol.md#session-进程证据)。
 
 ## 2026-12-11
 

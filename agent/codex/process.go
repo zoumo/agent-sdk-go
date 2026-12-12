@@ -5,11 +5,13 @@ import (
 	"sync"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/agent/internal/corelease"
 	"github.com/zoumo/agent-sdk-go/client/codex"
 )
 
 type localProcess struct {
-	native *codex.LocalProcess
+	native   *codex.LocalProcess
+	listener *listenerProcess
 
 	mu          sync.Mutex
 	attachments int
@@ -28,12 +30,22 @@ func (p *Core) LocalProcess() (agent.LocalProcess, bool) {
 }
 
 func (p *localProcess) WaitExit(ctx context.Context) (agent.ProcessExit, error) {
+	if p.listener != nil {
+		if err := corelease.Wait(ctx, p.listener.exited, func() error { return nil }); err != nil {
+			return agent.ProcessExit{}, err
+		}
+		return p.listener.exit, nil
+	}
 	exit, err := p.native.WaitExit(ctx)
 	return agent.ProcessExit{Expected: exit.Expected, WaitErr: exit.WaitErr}, err
 }
 
 func (p *localProcess) WaitRelease(ctx context.Context) error {
-	if err := p.native.WaitRelease(ctx); err != nil {
+	if p.listener != nil {
+		if err := corelease.Wait(ctx, p.listener.released, func() error { return p.listener.releaseErr }); err != nil {
+			return err
+		}
+	} else if err := p.native.WaitRelease(ctx); err != nil {
 		return err
 	}
 	p.mu.Lock()

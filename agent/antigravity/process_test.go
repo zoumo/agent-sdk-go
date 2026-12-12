@@ -40,7 +40,7 @@ while IFS= read -r line; do
 	printf '{"jsonrpc":"2.0","id":%s,"result":%s}\n' "$index" "$result"
 done
 `), 0o700))
-	core := adapter.New(adapter.Config{Command: command})
+	core := adapter.New(adapter.Config{Launch: &adapter.LaunchOptions{Executable: command}})
 	_, err := core.Start(ctx)
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, core.Stop(context.Background())) })
@@ -59,12 +59,8 @@ done
 	healthyProcess := antigravityLocalProcess(t, healthy)
 
 	require.NoError(t, findAntigravityTestProcess(t, targetPIDFile).Kill())
-	select {
-	case <-target.Done():
-		require.Error(t, target.Err())
-	case <-ctx.Done():
-		t.Fatal("target session did not stop")
-	}
+	require.Error(t, target.Wait(ctx))
+	require.NoError(t, ctx.Err())
 	targetProcess := antigravityLocalProcess(t, target)
 	exit, err := targetProcess.WaitExit(ctx)
 	require.NoError(t, err)
@@ -81,11 +77,8 @@ done
 	stop()
 	_, err = healthyProcess.WaitExit(noWait)
 	require.ErrorIs(t, err, context.Canceled)
-	select {
-	case <-healthy.Done():
-		t.Fatal("untargeted session stopped")
-	default:
-	}
+	require.ErrorIs(t, healthy.Wait(noWait), context.Canceled)
+	require.ErrorIs(t, core.Wait(noWait), context.Canceled)
 	events, err := healthy.Events()
 	require.NoError(t, err)
 	input := agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "probe"}}}}
@@ -122,7 +115,7 @@ printf '%s\n' \
 exec 1>&-
 while IFS= read -r line; do :; done
 `), 0o700))
-	core := adapter.New(adapter.Config{Command: command})
+	core := adapter.New(adapter.Config{Launch: &adapter.LaunchOptions{Executable: command}})
 	_, err := core.Start(ctx)
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, core.Stop(context.Background())) })
@@ -148,11 +141,9 @@ while IFS= read -r line; do :; done
 	require.ErrorIs(t, err, context.Canceled)
 	require.ErrorIs(t, process.WaitRelease(noWait), context.Canceled)
 	require.Error(t, core.Stop(ctx), "EOF must not release the Session lease")
-	select {
-	case <-session.Done():
-		t.Fatal("EOF published Done while Core still owned the Session")
-	case <-time.After(50 * time.Millisecond):
-	}
+	waitCtx, cancelWait := context.WithTimeout(t.Context(), 50*time.Millisecond)
+	defer cancelWait()
+	require.ErrorIs(t, session.Wait(waitCtx), context.DeadlineExceeded)
 	closed := make(chan error, 2)
 	for range cap(closed) {
 		go func() { closed <- session.Close(ctx) }()
@@ -165,11 +156,9 @@ while IFS= read -r line; do :; done
 			t.Fatal("concurrent Close did not complete after EOF")
 		}
 	}
-	select {
-	case <-session.Done():
-	default:
-		t.Fatal("Close returned before Done")
-	}
+	probe, cancelProbe := context.WithCancel(t.Context())
+	cancelProbe()
+	require.NotErrorIs(t, session.Wait(probe), context.Canceled)
 	require.NoError(t, core.Stop(ctx))
 	exit, err := process.WaitExit(ctx)
 	require.NoError(t, err)
@@ -233,7 +222,7 @@ printf '%s\n' '{"jsonrpc":"2.0","id":2,"result":{"sessionId":"attached"}}'
 while IFS= read -r line; do :; done
 ` + tc.afterEOF + "\n"
 			require.NoError(t, os.WriteFile(command, []byte(script), 0o700))
-			core := adapter.New(adapter.Config{Command: command})
+			core := adapter.New(adapter.Config{Launch: &adapter.LaunchOptions{Executable: command}})
 			_, err := core.Start(ctx)
 			require.NoError(t, err)
 			session, err := core.Open(ctx, agent.OpenOptions{Cwd: t.TempDir()})
@@ -245,13 +234,10 @@ while IFS= read -r line; do :; done
 			if tc.expected {
 				require.ErrorIs(t, session.Close(ctx), tc.closeErr)
 			}
-			select {
-			case <-session.Done():
-			case <-ctx.Done():
-				t.Fatal("Session did not complete")
-			}
-			require.NoError(t, core.Stop(ctx), "Done must follow Core lease release")
-			assert.ErrorIs(t, session.Err(), tc.streamErr)
+			_ = session.Wait(ctx)
+			require.NoError(t, ctx.Err())
+			require.NoError(t, core.Stop(ctx), "Wait must follow Core lease release")
+			assert.ErrorIs(t, session.Wait(ctx), tc.streamErr)
 			exit, err := process.WaitExit(ctx)
 			require.NoError(t, err)
 			assert.Equal(t, tc.expected, exit.Expected)
@@ -267,10 +253,10 @@ while IFS= read -r line; do :; done
 			_, err = events.Next(ctx)
 			if tc.streamErr == nil {
 				assert.ErrorIs(t, err, io.EOF)
-				assert.NoError(t, session.Err())
+				assert.NoError(t, session.Wait(ctx))
 			} else {
 				assert.ErrorIs(t, err, tc.streamErr)
-				assert.Same(t, err, session.Err())
+				assert.Same(t, err, session.Wait(ctx))
 			}
 		})
 	}

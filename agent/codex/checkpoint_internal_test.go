@@ -1,0 +1,342 @@
+package agentcodex
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"runtime"
+	"strings"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/client/codex"
+)
+
+type checkpointRun struct {
+	core    *Core
+	session agent.Session
+	stream  agent.EventStream
+	peers   [3]recoveryPeer
+}
+
+func withCheckpoint(t *testing.T, run func(*testing.T, *checkpointRun)) {
+	t.Helper()
+	withCheckpointCwd(t, "/test", run)
+}
+
+func withCheckpointCwd(t *testing.T, cwd string, run func(*testing.T, *checkpointRun)) {
+	t.Helper()
+	synctest.Test(t, func(t *testing.T) {
+		ctx := t.Context()
+		test := &checkpointRun{core: New(Config{Connect: Endpoint("ws://127.0.0.1")})}
+		generation := 0
+		test.core.dial = func(ctx context.Context) (*codex.Client, error) {
+			peer := &test.peers[generation]
+			generation++
+			return peer.dial(ctx)
+		}
+		_, err := test.core.Start(ctx)
+		require.NoError(t, err)
+		defer test.core.Stop(ctx)
+		test.session, err = test.core.Open(ctx, agent.OpenOptions{Cwd: cwd, Tools: agent.ToolOptions{DisableSubagents: true}})
+		require.NoError(t, err)
+		test.stream, err = test.session.Events()
+		require.NoError(t, err)
+		defer func() {
+			_ = test.session.Close(ctx)
+			for {
+				if _, err := test.stream.Next(ctx); err != nil {
+					return
+				}
+			}
+		}()
+		run(t, test)
+	})
+}
+
+func TestSessionRecoveryConfirmedDirectory(t *testing.T) {
+	withCheckpointCwd(t, "/test/.", func(t *testing.T, test *checkpointRun) {
+		first, next := &test.peers[0], &test.peers[1]
+		require.NoError(t, first.replies.Close())
+		synctest.Wait()
+		require.Len(t, next.resumes, 1)
+		request := <-next.resumes
+		next.respond(request, `"result":`+recoveryResult("1"))
+		synctest.Wait()
+		require.NoError(t, test.session.(agent.TitleSetter).SetTitle(t.Context(), "recovered"))
+		require.Equal(t, "/test", request.Params.Cwd)
+	})
+}
+
+func (queue *recoveryQueue) checkSlots(t *testing.T, running int, background bool) {
+	t.Helper()
+	queue.mu.Lock()
+	defer queue.mu.Unlock()
+	require.Equal(t, running, queue.running)
+	require.Equal(t, background, queue.background)
+}
+
+func checkpointMessage(id string) string {
+	return fmt.Sprintf(`{"type":"agentMessage","id":%q,"text":%q}`, id, id)
+}
+
+func checkpointTurn(id string, items ...string) string {
+	return fmt.Sprintf(`{"id":%q,"itemsView":"full","status":"completed","items":[%s]}`, id, strings.Join(items, ","))
+}
+
+func (peer *recoveryPeer) notifyItem(t *testing.T, thread, turn, method, item string) {
+	t.Helper()
+	_, err := fmt.Fprintf(peer.replies, `{"method":"item/%s","params":{"threadId":%q,"turnId":%q,"%sAtMs":1234,"item":%s}}`+"\n", method, thread, turn, method, item)
+	require.NoError(t, err)
+}
+
+func (peer *recoveryPeer) resumePage(t *testing.T, page string) {
+	t.Helper()
+	synctest.Wait()
+	require.Len(t, peer.resumes, 1)
+	request := <-peer.resumes
+	require.Equal(t, "desc", request.Params.InitialTurnsPage.SortDirection)
+	require.Equal(t, "full", request.Params.InitialTurnsPage.ItemsView)
+	peer.respond(request, `"result":`+strings.Replace(recoveryResult(request.Params.ThreadID), `"thread":`, `"initialTurnsPage":`+page+`,"thread":`, 1))
+	synctest.Wait()
+}
+
+func (peer *recoveryPeer) page(t *testing.T, cursor string) recoveryRequest {
+	t.Helper()
+	synctest.Wait()
+	require.Len(t, peer.pages, 1)
+	request := <-peer.pages
+	require.Equal(t, "1", request.Params.ThreadID)
+	require.Equal(t, cursor, request.Params.Cursor)
+	require.Equal(t, "full", request.Params.ItemsView)
+	require.Equal(t, "desc", request.Params.SortDirection)
+	return request
+}
+
+func (test *checkpointRun) expect(t *testing.T, turn, id string, kind agent.EventType) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+	defer cancel()
+	event, err := test.stream.Next(ctx)
+	require.NoError(t, err)
+	require.Equal(t, kind, event.Type())
+	require.Equal(t, "1", event.SessionID)
+	require.Equal(t, id, event.ItemID)
+	require.Nil(t, event.Replay)
+	require.Equal(t, turn, event.Meta["codex"].(map[string]any)["turnId"])
+}
+
+func TestCheckpointMerge(t *testing.T) {
+	withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
+		first, next := &test.peers[0], &test.peers[1]
+		command := func(id, status string) string {
+			return fmt.Sprintf(`{"type":"commandExecution","id":%q,"command":"echo","cwd":"/test","commandActions":[],"status":%q}`, id, status)
+		}
+		for _, id := range []string{"a", "b"} {
+			first.notifyItem(t, "1", "T3", "started", command(id, "inProgress"))
+			test.expect(t, "T3", id, agent.EventAgentToolCall)
+		}
+		first.notifyItem(t, "1", "T3", "completed", command("b", "completed"))
+		test.expect(t, "T3", "b", agent.EventAgentToolResult)
+		_, err := io.WriteString(first.replies, `{"method":"item/agentMessage/delta","params":{"threadId":"1","turnId":"T3","itemId":"answer","delta":"ans"}}`+"\n")
+		require.NoError(t, err)
+		test.expect(t, "T3", "answer", agent.EventAgentMessageChunk)
+		require.NoError(t, first.replies.Close())
+		synctest.Wait()
+		next.notifyItem(t, "1", "T4", "completed", checkpointMessage("overlap"))
+		next.resumePage(t, `{"data":[`+checkpointTurn("T5", checkpointMessage("new"))+`],"nextCursor":"older"}`)
+		next.notifyItem(t, "1", "T5", "completed", checkpointMessage("new"))
+		next.notifyItem(t, "1", "T5", "completed", checkpointMessage("live"))
+		older := strings.TrimSuffix(checkpointTurn("T4", checkpointMessage("overlap")), "}") +
+			`,"clientTurnId":"client-4","metadata":{"data":[],"nextCursor":"records"}}`
+		next.respond(next.page(t, "older"), `"result":{"data":[`+older+`],"nextCursor":"last"}`)
+		next.respond(next.page(t, "last"), `"result":{"data":[`+checkpointTurn("T3", command("a", "completed"), command("b", "completed"), checkpointMessage("answer"), command("c", "completed"))+`]}`)
+		test.expect(t, "T3", "a", agent.EventAgentToolResult)
+		test.expect(t, "T3", "answer", agent.EventAgentMessage)
+		test.expect(t, "T3", "c", agent.EventAgentToolCall)
+		test.expect(t, "T3", "c", agent.EventAgentToolResult)
+		test.expect(t, "T4", "overlap", agent.EventAgentMessage)
+		test.expect(t, "T5", "new", agent.EventAgentMessage)
+		test.expect(t, "T5", "live", agent.EventAgentMessage)
+	})
+}
+
+func TestCheckpointMissingTurn(t *testing.T) {
+	for _, anchor := range []string{"T2", "T1"} {
+		t.Run(anchor, func(t *testing.T) {
+			withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
+				first, next := &test.peers[0], &test.peers[1]
+				for _, turn := range []string{"T2", "T3"} {
+					first.notifyItem(t, "1", turn, "completed", checkpointMessage("same"))
+					test.expect(t, turn, "same", agent.EventAgentMessage)
+				}
+				require.NoError(t, first.replies.Close())
+				next.resumePage(t, `{"data":[`+checkpointTurn("T5", checkpointMessage("five"))+`,`+checkpointTurn("T4", checkpointMessage("four"))+`,`+checkpointTurn(anchor, checkpointMessage("excluded"))+`],"nextCursor":null}`)
+				next.notifyItem(t, "1", "T5", "completed", checkpointMessage("live"))
+				if anchor == "T2" {
+					test.expect(t, "T4", "four", agent.EventAgentMessage)
+					test.expect(t, "T5", "five", agent.EventAgentMessage)
+				}
+				test.expect(t, "T5", "live", agent.EventAgentMessage)
+			})
+		})
+	}
+}
+
+func TestCheckpointResumeBoundary(t *testing.T) {
+	for _, scenario := range []string{"legacy", "absent", "summary", "no-checkpoint"} {
+		t.Run(scenario, func(t *testing.T) {
+			withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
+				first, next := &test.peers[0], &test.peers[1]
+				if scenario != "no-checkpoint" {
+					first.notifyItem(t, "1", "T3", "completed", checkpointMessage("old"))
+					test.expect(t, "T3", "old", agent.EventAgentMessage)
+				}
+				require.NoError(t, first.replies.Close())
+				synctest.Wait()
+				require.Len(t, next.resumes, 1)
+				response := recoveryResult("1")
+				switch scenario {
+				case "summary":
+					next.resumePage(t, `{"data":[{"id":"T3","items":[],"itemsView":"summary","status":"completed"}]}`)
+					require.Equal(t, agent.ErrorUnavailable, agent.CodeOf(test.session.Wait(t.Context())))
+					return
+				case "legacy":
+					turns := checkpointTurn("T3", checkpointMessage("old"), checkpointMessage("missed")) + "," + checkpointTurn("T4", checkpointMessage("later"))
+					response = strings.Replace(response, `"turns":[]`, `"turns":[`+turns+`]`, 1)
+				case "no-checkpoint":
+					response = strings.Replace(response, `"thread":`, `"initialTurnsPage":{"data":[`+checkpointTurn("T4", checkpointMessage("skip"))+`],"nextCursor":"unused"},"thread":`, 1)
+				}
+				next.respond(<-next.resumes, `"result":`+response)
+				next.notifyItem(t, "1", "T4", "completed", checkpointMessage("live"))
+				if scenario == "legacy" {
+					test.expect(t, "T3", "missed", agent.EventAgentMessage)
+					test.expect(t, "T4", "later", agent.EventAgentMessage)
+				}
+				test.expect(t, "T4", "live", agent.EventAgentMessage)
+				require.Empty(t, next.pages)
+			})
+		})
+	}
+}
+
+func TestCheckpointPagingFailure(t *testing.T) {
+	for _, scenario := range []string{"missing", "cycle", "retry", "deadline"} {
+		t.Run(scenario, func(t *testing.T) {
+			withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
+				first, next := &test.peers[0], &test.peers[1]
+				first.notifyItem(t, "1", "T3", "completed", checkpointMessage("old"))
+				test.expect(t, "T3", "old", agent.EventAgentMessage)
+				start := time.Now()
+				require.NoError(t, first.replies.Close())
+				next.resumePage(t, `{"data":[],"nextCursor":"older"}`)
+				request := next.page(t, "older")
+				switch scenario {
+				case "deadline":
+					require.ErrorIs(t, test.session.Wait(t.Context()), context.DeadlineExceeded)
+					require.Equal(t, 30*time.Second, time.Since(start))
+				case "retry":
+					next.respond(request, `"error":{"code":-32001,"message":"busy"}`)
+					synctest.Wait()
+					test.core.recoveries.checkSlots(t, 0, false)
+					time.Sleep(time.Second)
+					next.resumePage(t, `{"data":[`+checkpointTurn("T3", checkpointMessage("missed"))+`]}`)
+					test.expect(t, "T3", "missed", agent.EventAgentMessage)
+				default:
+					body := `"result":{"data":[]`
+					if scenario == "cycle" {
+						body += `,"nextCursor":"older"`
+					}
+					next.respond(request, body+`}`)
+					err := test.session.Wait(t.Context())
+					require.Equal(t, agent.ErrorUnavailable, agent.CodeOf(err))
+					require.ErrorContains(t, errors.Unwrap(err), "history")
+				}
+			})
+		})
+	}
+}
+
+func TestRecoveryBuffer(t *testing.T) {
+	for _, scenario := range []string{"count", "bytes", "close", "disconnect"} {
+		t.Run(scenario, func(t *testing.T) {
+			withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
+				ctx := t.Context()
+				first, next := &test.peers[0], &test.peers[1]
+				next.prefix = "other-"
+				first.notifyItem(t, "1", "T3", "completed", checkpointMessage("old"))
+				synctest.Wait()
+				require.NoError(t, first.replies.Close())
+				next.resumePage(t, `{"data":[],"nextCursor":"older"}`)
+				request := next.page(t, "older")
+				count, size := 1030, 1
+				if scenario == "bytes" || scenario == "close" {
+					count, size = 68, 256<<10
+				}
+				text := strings.Repeat("x", size)
+				var stats runtime.MemStats
+				var peak uint64
+				sample := func() {
+					runtime.ReadMemStats(&stats)
+					peak = max(peak, stats.HeapAlloc)
+				}
+				sample()
+				base := stats.HeapAlloc
+				for index := range count {
+					item := fmt.Sprintf(`{"type":"agentMessage","id":"m%d","text":%q}`, index, text)
+					next.notifyItem(t, "1", "T3", "completed", item)
+					if index%16 == 0 {
+						sample()
+					}
+				}
+				synctest.Wait()
+				sample()
+				other, err := test.core.Open(ctx, agent.OpenOptions{Cwd: "/test", Tools: agent.ToolOptions{DisableSubagents: true}})
+				require.NoError(t, err)
+				stream, err := other.Events()
+				require.NoError(t, err)
+				next.notifyItem(t, other.ID(), "T3", "completed", checkpointMessage("m0"))
+				event, err := stream.Next(ctx)
+				require.NoError(t, err)
+				require.Equal(t, other.ID(), event.SessionID)
+				require.Equal(t, "m0", event.ItemID)
+				require.NoError(t, other.Close(ctx))
+				drained := 0
+				switch scenario {
+				case "close":
+					require.NoError(t, test.session.Close(ctx))
+					test.expect(t, "T3", "old", agent.EventAgentMessage)
+				case "disconnect":
+					require.NoError(t, next.replies.Close())
+					fresh := &test.peers[2]
+					fresh.resumePage(t, `{"data":[`+checkpointTurn("T3", checkpointMessage("fresh"))+`]}`)
+					test.expect(t, "T3", "old", agent.EventAgentMessage)
+					test.expect(t, "T3", "fresh", agent.EventAgentMessage)
+				default:
+					next.respond(request, `"result":{"data":[`+checkpointTurn("T3", checkpointMessage("history"))+`]}`)
+					synctest.Wait()
+					sample()
+					test.expect(t, "T3", "old", agent.EventAgentMessage)
+					test.expect(t, "T3", "history", agent.EventAgentMessage)
+					for index := range count {
+						test.expect(t, "T3", fmt.Sprintf("m%d", index), agent.EventAgentMessage)
+						drained++
+					}
+				}
+				require.NoError(t, test.session.Close(ctx))
+				require.NoError(t, test.session.Wait(ctx))
+				_, err = test.stream.Next(ctx)
+				require.ErrorIs(t, err, io.EOF)
+				synctest.Wait()
+				runtime.GC()
+				runtime.ReadMemStats(&stats)
+				t.Logf("events=%d textBytes=%d drained=%d process HeapAlloc bytes base=%d sampledPeak=%d afterCloseGC=%d", count, count*size, drained, base, peak, stats.HeapAlloc)
+			})
+		})
+	}
+}

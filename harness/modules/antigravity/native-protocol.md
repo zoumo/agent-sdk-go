@@ -31,6 +31,8 @@ generated: { by: "codex/gpt-6", at: "2026-12-01T16:57:50Z" }
 
 ## 进程与连接
 
+统一适配器按[启动声明](../agent/design.md#启动声明)选择程序、参数、工作目录与环境。启动前缀参数位于 `acp` 之前。
+
 统一适配器每次 `Open` 或 `Resume` 启动独立的 `agy acp` 进程。原生 `Start` 拥有子进程，`Attach` 拥有字节流，`Connect` 拥有调用方提供的分帧传输。每个客户端最多附着一个 Session。发送附着请求后若结果无法确认，也不得复用客户端绑定另一 Session。关闭时释放连接并回收其拥有的子进程。
 
 SDK 不修改 `~/.gemini/antigravity-cli/settings.json`、`~/.gemini/config/*` 或工作区 `.agents/*`，也不传入 `--agent`。会话配置通过启动参数、子进程环境和 ACP 请求表达。额外目录可通过原生 `additionalDirectories` 或启动参数 `--add-dir` 提供。统一适配器使用请求字段。macOS 基线中，加入目录增加工作区可见性和读取范围。启用 `--sandbox` 时，shell 写入仍受沙箱限制。
@@ -43,9 +45,9 @@ SDK 不修改 `~/.gemini/antigravity-cli/settings.json`、`~/.gemini/config/*` �
 
 单独的 stdout EOF 会结束 ACP 事件流。子进程仍可存活，调用方可随后显式 `Close`。收到无效 ACP 帧等连接故障时，SDK 主动关闭 stdin 并限时回收子进程，保留故障原因。
 
-拥有子进程的统一 Session 在原生清理结算且进程退出已确认后归还 Core 占用，然后关闭 `Done`。强制终止失败或等待超时时，`Close` 和 `WaitRelease` 返回已记录的清理错误。Core 仍保留该 Session 的占用，直到收到确切的退出结果。晚到的退出结果可解除占用，先前的清理错误仍可读取。外部传输的 Session 在完成连接清理后归还 Core 占用。
+拥有子进程的统一 Session 在原生清理结算且进程退出已确认后归还 Core 占用，随后 `Session.Wait` 报告终态。强制终止失败或等待超时时，`Close` 和 `WaitRelease` 返回已记录的清理错误。Core 仍保留该 Session 的占用，直到收到确切的退出结果。晚到的退出结果可解除占用，先前的清理错误仍可读取。外部传输的 Session 在完成连接清理后归还 Core 占用。
 
-`WaitExit` 只在进程等待取得退出状态时返回退出结果。等待未取得退出状态时，`WaitExit` 和 `WaitRelease` 均返回错误。SDK 在接纳显式关闭时先登记意图，再关闭 stdin。子进程自然退出或在关闭宽限期内退出时，`Close` 保留原生退出诊断，即使调用方等到 `Done` 后才关闭。SDK 超时强制终止子进程时，`Close` 报告清理结果，`WaitExit` 保留终止诊断。SDK 在子进程退出后继续排空 stdout。排空超时会使 `WaitRelease` 失败。
+`WaitExit` 只在进程等待取得退出状态时返回退出结果。等待未取得退出状态时，`WaitExit` 和 `WaitRelease` 均返回错误。SDK 在接纳显式关闭时先登记意图，再关闭 stdin。子进程自然退出或在关闭宽限期内退出时，`Close` 保留原生退出诊断，即使调用方等到 `Session.Wait` 确认终止后才关闭。SDK 超时强制终止子进程时，`Close` 报告清理结果，`WaitExit` 保留终止诊断。SDK 在子进程退出后继续排空 stdout。排空超时会使 `WaitRelease` 失败。
 
 原生 `WaitRelease` 成功要求子进程已回收、管道已关闭，且 `Receive` 已取走全部接纳的事件。统一适配器通过原有观察循环完成该交付，并结束统一事件流。调用方无需先消费统一事件。输出未完整交付时，`WaitRelease` 不返回成功。
 
@@ -53,7 +55,7 @@ SDK 不修改 `~/.gemini/antigravity-cli/settings.json`、`~/.gemini/config/*` �
 
 原生 `ProcessOptions.Env` 遵循[进程环境声明](../client/design.md#process-environment-declarations)。可执行文件的定位不属于子进程环境，调用方可用绝对 `Command` 路径指定二进制。
 
-统一适配器在构造 Core 时复制 `Config.Env`，按[统一 Session 配置](../agent/session-options.md#进程环境与-shell-环境)合成本次环境。`GeminiDir` 仍映射为原生 `--gemini-dir`。打开、恢复、原生列表查询和历史读取均由使用所选启动配置的 ACP 进程执行。SDK 不直接读会话目录，也不在选定来源缺失目标时改用宿主环境或其他来源重试。
+统一适配器在构造 Core 时复制 `Config.Launch.Env`，按[统一 Session 配置](../agent/session-options.md#进程环境与-shell-环境)合成本次环境。`GeminiDir` 仍映射为原生 `--gemini-dir`。打开、恢复、原生列表查询和历史读取均由使用所选启动配置的 ACP 进程执行。SDK 不直接读会话目录，也不在选定来源缺失目标时改用宿主环境或其他来源重试。
 
 ## 原生操作与统一能力边界
 

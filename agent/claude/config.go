@@ -14,12 +14,16 @@ import (
 	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
-// Config fixes the local Claude CLI process and its initialization. Session
-// working directories and resume identities come from the unified operation.
+// LaunchOptions selects the local Claude CLI and its environment.
+type LaunchOptions struct {
+	Executable string
+	Args       []string
+	Dir        string
+	Env        processenv.Declaration
+}
+
 type Config struct {
-	CLIPath string
-	// Env configures the child process before the operation's ProcessEnv.
-	Env processenv.Declaration
+	Launch *LaunchOptions
 	// Tracer optionally creates a local span for each admitted StartOrSteer.
 	Tracer agent.Tracer
 	// TracerProvider and MeterProvider default to the host's OpenTelemetry providers.
@@ -38,7 +42,13 @@ type Config struct {
 
 func cloneConfig(config Config) Config {
 	cloned := config
-	cloned.Env = config.Env.Clone()
+	launch := LaunchOptions{}
+	if config.Launch != nil {
+		launch = *config.Launch
+		launch.Args = slices.Clone(launch.Args)
+		launch.Env = launch.Env.Clone()
+	}
+	cloned.Launch = &launch
 	cloned.Subagents.History = slices.Clone(config.Subagents.History)
 	if config.Initialize != nil {
 		initialize := *config.Initialize

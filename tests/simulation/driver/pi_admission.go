@@ -99,7 +99,8 @@ func acceptPiAdmission(ctx context.Context, root, fixtureDir, workspace string, 
 		})
 	}
 	core := agentpi.New(agentpi.Config{
-		CLIPath: exe, Args: peerArgs, Env: processenv.Declaration{}.WithOverrides("PI_CODING_AGENT_SESSION_DIR=" + sessionDir), DisableContextSampling: true,
+		Launch:                 &agentpi.LaunchOptions{Executable: exe, Args: peerArgs, Env: processenv.Declaration{}.WithOverrides("PI_CODING_AGENT_SESSION_DIR=" + sessionDir)},
+		DisableContextSampling: true,
 	})
 	flow := piAdmissionFlow{ctx: ctx, core: core, plan: plan, root: root, dir: sessionDir, output: json.NewEncoder(out)}
 	return "", flow.run(workspace)
@@ -240,15 +241,13 @@ func (f piAdmissionFlow) close(session agent.Session, stream agent.EventStream) 
 	if err := session.Close(f.ctx); err != nil {
 		return err
 	}
-	select {
-	case <-session.Done():
-	default:
-		return errors.New("pi: session is still active after Close")
+	if err := session.Wait(f.ctx); err != nil {
+		return err
 	}
 	for {
 		_, err := stream.Next(f.ctx)
 		if errors.Is(err, io.EOF) {
-			return errors.Join(session.Err(), f.output.Encode(map[string]any{"type": "session.closed", "sessionID": session.ID()}))
+			return f.output.Encode(map[string]any{"type": "session.closed", "sessionID": session.ID()})
 		}
 		if err != nil {
 			return err

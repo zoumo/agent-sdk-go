@@ -62,6 +62,9 @@ func (s *session) convertEvent(received codex.Received) ([]agent.Event, error) {
 			return s.unsupportedNativeEvent(received, "", event.Method, "")
 		}
 	}
+	if event.Method == "item/completed" && s.overlap.turns[received.Source.TurnID] {
+		return s.itemCompleted(received)
+	}
 	if mainTurnScopedNotification(event.Method) &&
 		!s.acceptsMainTurnContent(received.Source.TurnID) {
 		return s.notificationGap(
@@ -203,6 +206,10 @@ func (s *session) turnStarted(received codex.Received) ([]agent.Event, error) {
 	if s.blockingInteractionsLocked() != 0 {
 		running = agent.StateRequiresAction
 	}
+	if s.mainTurn.repeatsRecoveredRunning(previous, running) {
+		s.mu.Unlock()
+		return nil, nil
+	}
 	s.state = new(running)
 	s.mu.Unlock()
 
@@ -315,6 +322,10 @@ func (s *session) threadStatusChanged(received codex.Received) ([]agent.Event, e
 		s.blockingInteractionsLocked() != 0 {
 		requiresAction := agent.StateRequiresAction
 		state = &requiresAction
+	}
+	if state != nil && s.mainTurn.repeatsRecoveredRunning(previous, *state) {
+		s.mu.Unlock()
+		return nil, nil
 	}
 	var interactions []*pendingInteraction
 	idleObserved := state != nil && *state == agent.StateIdle
@@ -451,7 +462,11 @@ func (s *session) itemStarted(received codex.Received) ([]agent.Event, error) {
 		item.Plan != nil:
 		return nil, nil
 	default:
-		return s.toolCall(received, data.StartedAtMs, data.Item)
+		tool, known := unifiedCodexTool(item)
+		if !known {
+			return s.itemGap(received, item)
+		}
+		return s.toolCall(received, data.StartedAtMs, tool)
 	}
 }
 
@@ -471,7 +486,11 @@ func (s *session) itemCompleted(received codex.Received) ([]agent.Event, error) 
 	case item.Plan != nil:
 		return nil, nil
 	default:
-		return s.toolResult(received, data.CompletedAtMs, data.Item)
+		tool, known := unifiedCodexTool(item)
+		if !known {
+			return s.itemGap(received, item)
+		}
+		return s.toolResult(received, data.CompletedAtMs, tool)
 	}
 }
 

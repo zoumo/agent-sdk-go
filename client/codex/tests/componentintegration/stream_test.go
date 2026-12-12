@@ -15,6 +15,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/client/codex"
 	"github.com/zoumo/agent-sdk-go/client/codex/types"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/codexstream"
 )
 
 type streamPeer struct {
@@ -23,7 +24,7 @@ type streamPeer struct {
 	writeEvents chan struct{}
 	wait        chan error
 	waitStarted chan struct{}
-	transport   codex.StreamTransport
+	transport   codexstream.Transport
 }
 
 func newStreamPeer() *streamPeer {
@@ -36,7 +37,7 @@ func newStreamPeer() *streamPeer {
 		wait:        make(chan error, 1),
 		waitStarted: make(chan struct{}),
 	}
-	peer.transport = codex.StreamTransport{
+	peer.transport = codexstream.Transport{
 		Reader: sdkInput,
 		Writer: &observedWriteCloser{WriteCloser: sdkOutput, started: peer.writeEvents},
 		Wait:   peer.waitForResult,
@@ -65,7 +66,7 @@ func TestStreamClientCompletesAfterInputHalfClose(t *testing.T) {
 		peerDone <- serveCodexStream(peer, true)
 	}()
 
-	client, err := codex.NewStreams(t.Context(), codex.StreamOptions{
+	client, err := codexstream.NewClient(t.Context(), codexstream.Options{
 		Args:       []string{"app-server", "--listen", "stdio://"},
 		Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "stream-test", Version: "1"}},
 	}, peer.transport)
@@ -100,7 +101,7 @@ func TestStreamClientCloseInputPreservesCloseError(t *testing.T) {
 		peerDone <- serveCodexStream(peer, true)
 	}()
 
-	client, err := codex.NewStreams(t.Context(), codex.StreamOptions{
+	client, err := codexstream.NewClient(t.Context(), codexstream.Options{
 		Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "stream-test", Version: "1"}},
 	}, peer.transport)
 	require.NoError(t, err)
@@ -162,7 +163,7 @@ func TestStreamSessionCloseToleratesCompletedInputHalfClose(t *testing.T) {
 	}()
 	peer.wait <- nil
 
-	client, err := codex.NewStreams(t.Context(), codex.StreamOptions{
+	client, err := codexstream.NewClient(t.Context(), codexstream.Options{
 		Args:       []string{"app-server", "--listen", "stdio://"},
 		Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "stream-test", Version: "1"}},
 	}, peer.transport)
@@ -202,7 +203,7 @@ func TestStreamClientRejectsUnexpectedPeerEOF(t *testing.T) {
 		peerDone <- serveCodexHandshake(peer)
 	}()
 
-	client, err := codex.NewStreams(t.Context(), codex.StreamOptions{
+	client, err := codexstream.NewClient(t.Context(), codexstream.Options{
 		Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "stream-test", Version: "1"}},
 	}, peer.transport)
 	require.NoError(t, err)
@@ -244,7 +245,7 @@ func TestStreamClientRejectsUnterminatedPeerFrame(t *testing.T) {
 				peerDone <- peer.writer.Close()
 			}()
 
-			client, err := codex.NewStreams(t.Context(), codex.StreamOptions{
+			client, err := codexstream.NewClient(t.Context(), codexstream.Options{
 				Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "stream-test", Version: "1"}},
 			}, peer.transport)
 			require.NoError(t, err)
@@ -276,7 +277,7 @@ func TestStreamClientWaitFailureReplacesUnexpectedPeerEOF(t *testing.T) {
 		peerDone <- serveCodexHandshake(peer)
 	}()
 
-	client, err := codex.NewStreams(t.Context(), codex.StreamOptions{
+	client, err := codexstream.NewClient(t.Context(), codexstream.Options{
 		Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "stream-test", Version: "1"}},
 	}, peer.transport)
 	require.NoError(t, err)
@@ -299,7 +300,7 @@ func TestStreamClientPreservesPeerWaitFailure(t *testing.T) {
 	go func() {
 		peerDone <- serveCodexStream(peer, true)
 	}()
-	client, err := codex.NewStreams(t.Context(), codex.StreamOptions{
+	client, err := codexstream.NewClient(t.Context(), codexstream.Options{
 		Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "stream-test", Version: "1"}},
 	}, peer.transport)
 	require.NoError(t, err)
@@ -323,7 +324,7 @@ func TestStreamClientClosePreservesPeerWaitFailure(t *testing.T) {
 	go func() {
 		peerDone <- serveCodexStream(peer, true)
 	}()
-	client, err := codex.NewStreams(t.Context(), codex.StreamOptions{
+	client, err := codexstream.NewClient(t.Context(), codexstream.Options{
 		Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "stream-test", Version: "1"}},
 	}, peer.transport)
 	require.NoError(t, err)
@@ -368,7 +369,7 @@ func TestStreamClientHalfCloseInterruptsBlockedWrite(t *testing.T) {
 		peerDone <- nil
 	}()
 
-	client, err := codex.NewStreams(context.Background(), codex.StreamOptions{
+	client, err := codexstream.NewClient(context.Background(), codexstream.Options{
 		Limits:     codex.Limits{WriteTimeout: time.Minute},
 		Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "stream-test", Version: "1"}},
 	}, peer.transport)
@@ -427,7 +428,7 @@ func TestStreamClientShortWriteTerminatesWithoutRetry(t *testing.T) {
 		peerDone <- peer.writer.Close()
 	}()
 
-	client, err := codex.NewStreams(t.Context(), codex.StreamOptions{
+	client, err := codexstream.NewClient(t.Context(), codexstream.Options{
 		Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "stream-test", Version: "1"}},
 	}, peer.transport)
 	require.NoError(t, err)
@@ -450,7 +451,7 @@ func TestStreamClientCloseIsBoundedWhilePeerWaits(t *testing.T) {
 	peer := newStreamPeer()
 	peerDone := make(chan error, 1)
 	go func() { peerDone <- serveCodexHandshake(peer) }()
-	client, err := codex.NewStreams(t.Context(), codex.StreamOptions{
+	client, err := codexstream.NewClient(t.Context(), codexstream.Options{
 		Limits:     codex.Limits{ShutdownTimeout: 50 * time.Millisecond},
 		Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "stream-test", Version: "1"}},
 	}, peer.transport)
@@ -577,7 +578,7 @@ func TestStreamClientShutdownDeadlineStartsAtHalfClose(t *testing.T) {
 		return peer.waitForResult(ctx)
 	}
 	const shutdownTimeout = 100 * time.Millisecond
-	client, err := codex.NewStreams(t.Context(), codex.StreamOptions{
+	client, err := codexstream.NewClient(t.Context(), codexstream.Options{
 		Limits:     codex.Limits{ShutdownTimeout: shutdownTimeout},
 		Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "stream-test", Version: "1"}},
 	}, peer.transport)

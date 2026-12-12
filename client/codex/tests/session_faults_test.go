@@ -14,6 +14,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/internal/testsupport"
 	codextest "github.com/zoumo/agent-sdk-go/internal/testsupport/codex"
 	recording "github.com/zoumo/agent-sdk-go/internal/testsupport/codex/replay"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/codexstream"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/mocktest"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaycheck"
 )
@@ -129,9 +130,9 @@ func TestFaultClosePendingRequest(t *testing.T) {
 func openEmbeddedCodex(t *testing.T, fixture *mocktest.Session, init ct.InitializeParams) (*codex.Client, *mocktest.Run) {
 	t.Helper()
 	run := replaycheck.Start(t, fixture, nil)
-	client, err := codex.NewStreams(testsupport.Deadline(t), codex.StreamOptions{
+	client, err := codexstream.NewClient(testsupport.Deadline(t), codexstream.Options{
 		Args: run.Start.NativeArgs, Env: run.Environment(), Dir: run.Start.ProtocolCwd, Initialize: init,
-	}, codex.StreamTransport{Reader: run.Reader, Writer: run.Writer, Stderr: run.Stderr, Wait: run.WaitError})
+	}, codexstream.Transport{Reader: run.Reader, Writer: run.Writer, Stderr: run.Stderr, Wait: run.WaitError})
 	require.NoError(t, err)
 	done := run.CloseInputWhenComplete(client.CloseInput)
 	t.Cleanup(func() {

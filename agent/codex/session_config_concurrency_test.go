@@ -15,7 +15,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentcodex "github.com/zoumo/agent-sdk-go/agent/codex"
-	"github.com/zoumo/agent-sdk-go/client/codex"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/codexstream"
 )
 
 func TestSetConfigConcurrentCallsSettleTheirOwnChanges(t *testing.T) {
@@ -205,7 +205,7 @@ func openCodexConfigConcurrencyPeer(t *testing.T, ctx context.Context, hold bool
 		}
 		peerDone <- scanner.Err()
 	}()
-	provider := agentcodex.NewWithStream(agentcodex.Config{}, codex.StreamTransport{Reader: reader, Writer: writer}, nil)
+	provider := codexstream.NewCore(agentcodex.Config{}, codexstream.Transport{Reader: reader, Writer: writer}, nil)
 	t.Cleanup(func() {
 		_ = provider.Stop(context.Background())
 		_ = writer.Close()

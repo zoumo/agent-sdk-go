@@ -18,7 +18,6 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentcodex "github.com/zoumo/agent-sdk-go/agent/codex"
-	"github.com/zoumo/agent-sdk-go/client/codex"
 	codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
 	"github.com/zoumo/agent-sdk-go/processenv"
 )
@@ -87,7 +86,7 @@ func TestTerminalNativeRequestFailureClosesPendingInteraction(t *testing.T) {
 	var classified *agent.Error
 	require.ErrorAs(t, err, &classified)
 	assert.Equal(t, agent.ErrorReasonSessionTerminated, classified.Reason)
-	require.Equal(t, err, session.Err())
+	require.Equal(t, err, session.Wait(ctx))
 	assert.NoError(t, session.Close(ctx))
 }
 
@@ -108,14 +107,12 @@ func openProtocolInteractionSession(
 	environment = append(environment, codexProtocolPeerMode+"="+mode)
 	signalPath := filepath.Join(t.TempDir(), "protocol-peer.signal")
 	environment = append(environment, "AGENT_CODEX_PROTOCOL_SIGNAL="+signalPath)
-	provider := agentcodex.New(agentcodex.Config{Stdio: codex.StdioOptions{
-		Executable: executable,
-		Args:       []string{"-test.run=^TestAgentCodexProtocolPeer$"},
-		Env:        processenv.Complete(environment),
+	provider := agentcodex.New(agentcodex.Config{
+		Launch: &agentcodex.LaunchOptions{Executable: executable, Args: []string{"-test.run=^TestAgentCodexProtocolPeer$"}, Env: processenv.Complete(environment)},
 		Initialize: codextypes.InitializeParams{
 			ClientInfo: codextypes.ClientInfo{Name: "agent-codex-protocol-test", Version: "1"},
 		},
-	}})
+	})
 	t.Cleanup(func() { assert.NoError(t, provider.Stop(context.Background())) })
 	_, err = provider.Start(ctx)
 	require.NoError(t, err)

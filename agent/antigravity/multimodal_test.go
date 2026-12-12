@@ -142,13 +142,10 @@ func TestOversizedMultimodalPromptKeepsNativeFrameLimit(t *testing.T) {
 			receipt, err := session.StartOrSteer(ctx, agent.Input{Content: []agent.ContentBlock{block}})
 			requireUnsentMedia(t, receipt, err, agent.ErrorResourceExhausted)
 			require.ErrorIs(t, err, native.ErrFrameTooLarge)
-			select {
-			case <-session.Done():
-			case <-ctx.Done():
-				t.Fatal("oversized media did not close the native transport")
-			}
+			_ = session.Wait(ctx)
+			require.NoError(t, ctx.Err())
 			require.Empty(t, peer.in)
-			assert.ErrorIs(t, session.Err(), native.ErrFrameTooLarge)
+			assert.ErrorIs(t, session.Wait(ctx), native.ErrFrameTooLarge)
 		})
 	}
 }

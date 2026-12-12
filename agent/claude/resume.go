@@ -1,6 +1,7 @@
 package agentclaude
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"os"
@@ -31,7 +32,12 @@ func (p *Core) prepareResume(
 	options agent.ResumeOptions,
 	env []string,
 ) (*resumeAttempt, error) {
-	configDir, err := claudestorage.ResolveConfigDir(options.Cwd, env)
+	workDir, err := filepath.Abs(cmp.Or(p.config.Launch.Dir, options.Cwd))
+	if err != nil {
+		return nil, nativeOperationError("resume", err)
+	}
+	options.Cwd = workDir
+	configDir, err := claudestorage.ResolveConfigDir(workDir, env)
 	if err != nil {
 		return nil, adapterError(
 			agent.ErrorFailedPrecondition,
@@ -40,7 +46,7 @@ func (p *Core) prepareResume(
 			err,
 		)
 	}
-	if err := p.requireResumeVersion(ctx, options.Cwd, env); err != nil {
+	if err := p.requireResumeVersion(ctx, workDir, env); err != nil {
 		return nil, err
 	}
 	target, err := preflightResume(ctx, options, configDir)
@@ -51,11 +57,11 @@ func (p *Core) prepareResume(
 }
 
 func (p *Core) requireResumeVersion(ctx context.Context, cwd string, env []string) error {
-	cliPath := p.config.CLIPath
+	cliPath := p.config.Launch.Executable
 	if cliPath == "" {
 		cliPath = "claude"
 	}
-	_, err := claude.CheckCLIVersion(ctx, claude.Options{CLIPath: cliPath, WorkDir: cwd, Env: processenv.Complete(env)})
+	_, err := claude.CheckCLIVersion(ctx, claude.Options{CLIPath: cliPath, Args: p.config.Launch.Args, WorkDir: cwd, Env: processenv.Complete(env)})
 	if err == nil {
 		return nil
 	}

@@ -11,7 +11,6 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentcodex "github.com/zoumo/agent-sdk-go/agent/codex"
-	"github.com/zoumo/agent-sdk-go/client/codex"
 )
 
 func main() {
@@ -40,7 +39,7 @@ func run(mode string) (err error) {
 	}
 	observed := make(chan struct{})
 	core := agentcodex.New(agentcodex.Config{
-		Stdio:         codex.StdioOptions{Executable: executable, Args: []string{"--synthetic-peer", mode}},
+		Launch:        &agentcodex.LaunchOptions{Executable: executable, Args: []string{"--synthetic-peer", mode}},
 		MeterProvider: observationMeter{observed: observed},
 	})
 	if _, err := core.Start(ctx); err != nil {

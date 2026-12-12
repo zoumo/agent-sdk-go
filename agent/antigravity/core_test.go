@@ -72,11 +72,9 @@ func TestAntigravityAttachedSessionHasNoLocalProcess(t *testing.T) {
 	require.False(t, ok)
 	require.Nil(t, process)
 	require.NoError(t, session.Close(ctx))
-	select {
-	case <-session.Done():
-	default:
-		t.Fatal("Close returned before Done")
-	}
+	probe, cancelProbe := context.WithCancel(t.Context())
+	cancelProbe()
+	require.NotErrorIs(t, session.Wait(probe), context.Canceled)
 	require.NoError(t, core.Stop(ctx))
 }
 

@@ -38,14 +38,12 @@ func TestSessionExtensionCleanup(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 			defer cancel()
 			config := agentpi.Config{
-				CLIPath:                exe,
-				Args:                   []string{"-test.run=^TestPiSessionExtensionPeer$", "--"},
-				Env:                    processenv.Declaration{}.WithOverrides("SDK_PI_PROBE_OUTCOME="+outcome, "SDK_PI_PROBE_PROCESS=core", "PI_CODING_AGENT_DIR="+t.TempDir()),
+				Launch:                 &agentpi.LaunchOptions{Executable: exe, Args: []string{"-test.run=^TestPiSessionExtensionPeer$", "--"}, Env: processenv.Declaration{}.WithOverrides("SDK_PI_PROBE_OUTCOME="+outcome, "SDK_PI_PROBE_PROCESS=core", "PI_CODING_AGENT_DIR="+t.TempDir())},
 				EnableInject:           outcome == "combined",
 				DisableContextSampling: true,
 			}
 			if outcome == "process-start-failure" {
-				config.CLIPath = filepath.Join(root, "missing-executable")
+				config.Launch.Executable = filepath.Join(root, "missing-executable")
 			}
 			core := agentpi.New(config)
 			capabilities, err := core.Start(ctx)
@@ -95,12 +93,8 @@ func TestSessionExtensionCleanup(t *testing.T) {
 					require.Len(t, files, 1)
 					require.NoError(t, s.Close(ctx))
 				} else {
-					select {
-					case <-ctx.Done():
-						t.Fatal(ctx.Err())
-					case <-s.Done():
-					}
-					require.Error(t, s.Err())
+					require.Error(t, s.Wait(ctx))
+					require.NoError(t, ctx.Err())
 				}
 			}
 			files, err := filepath.Glob(filepath.Join(root, "agent-sdk-pi-*"))
@@ -126,12 +120,11 @@ func TestPiSessionMCPModernRegistration(t *testing.T) {
 			sessionDir := filepath.Join(root, "sessions")
 			require.NoError(t, os.Mkdir(sessionDir, 0o700))
 			core := agentpi.New(agentpi.Config{
-				CLIPath: exe, Args: []string{"-test.run=^TestPiSessionExtensionPeer$", "--"},
-				Env: processenv.Declaration{}.WithOverrides(
+				Launch: &agentpi.LaunchOptions{Executable: exe, Args: []string{"-test.run=^TestPiSessionExtensionPeer$", "--"}, Env: processenv.Declaration{}.WithOverrides(
 					"SDK_PI_PROBE_OUTCOME=mcp-modern-"+mode, "SDK_PI_PROBE_PROCESS=core",
 					"SDK_PI_PROBE_RECEIPT="+receipt, "PI_CODING_AGENT_DIR="+t.TempDir(),
 					"PI_CODING_AGENT_SESSION_DIR="+sessionDir,
-				),
+				)},
 				DisableContextSampling: true,
 			})
 			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
@@ -187,7 +180,7 @@ func TestPiSessionMCPModernRegistration(t *testing.T) {
 }
 
 func TestRestrictedSessionRejectsShellEnv(t *testing.T) {
-	core := agentpi.New(agentpi.Config{CLIPath: filepath.Join(t.TempDir(), "unreachable")})
+	core := agentpi.New(agentpi.Config{Launch: &agentpi.LaunchOptions{Executable: filepath.Join(t.TempDir(), "unreachable")}})
 	ctx := t.Context()
 	_, err := core.Start(ctx)
 	require.NoError(t, err)

@@ -19,6 +19,8 @@ Claude adapter 将一个原生 Claude Session 暴露为一个 `agent.Session`。
 
 ## Session 进程证据
 
+Claude 的[启动声明](../agent/design.md#启动声明)同时用于版本检查和交互进程，启动前缀参数位于 `--version` 或协议参数之前。
+
 Claude 在本地 Session 上提供 [本地子进程生命周期](../agent/design.md#本地子进程生命周期)。每个 Session 只记录自己的显式 `Close`，Core 不提供共享进程句柄。故障清理不登记显式关闭意图。通过 `OpenStreams` 建立的 Session 不提供本地进程证据。
 
 原生 `WaitExit` 由唯一的 `cmd.Wait` 发布。原生 `WaitRelease` 成功前须完成进程和 I/O 清理，以及原生 FIFO 排空。末次清理信号遇到目标已不存在并非错误。其他信号错误保留为释放失败。`Close` 本身不等待读取 FIFO。`Abort` 放弃尚未交付的已接纳记录时，释放结果报告错误。
@@ -38,7 +40,7 @@ Claude 在本地 Session 上提供 [本地子进程生命周期](../agent/design
 新建 Session 在首次业务输入前通过原生 claim 确认工作目录并取得 ID。新建和恢复均用本次 CLI 路径与有效进程环境检查版本，要求稳定版 2.1.341 或更高，即使未配置外部 MCP。保存的 2.1.293 会话数据仍可由合格 CLI 恢复；2.1.293 仅用于历史关系、用量和回放，不是可启动的 CLI 版本。统一恢复须提供目标 Session ID 和绝对工作目录。启动、恢复预检、回放和子会话发现都以本次有效进程环境为准。非空 `CLAUDE_CONFIG_DIR` 选择原生配置目录，相对路径以 Session 工作目录为基准。变量未设置或为空时，使用有效 `HOME` 下的 `.claude`。完整环境不再查询宿主环境，也不回退到其他目录。[独立历史查询](../client/history-query.md)仍使用调用方显式指定的绝对范围。
 
 1. **启动前预检。** 在选中的配置目录和工作目录查询保存的 metadata。须有完整 coverage、目标 ID、同一工作目录和配置树内的普通 transcript 文件。保存其绝对路径和平台文件身份。此时只确认保存材料。保留调用方的 hooks，不注册或应答私有恢复 hook。
-2. **核对实时身份。** initialize 后在同一连接使用只读 `get_status`。只有原请求的有效响应才能确认 ID 和 cwd，结果按原生 Receive FIFO 顺序交付。已有 non-replay live init 须与目标一致；匹配的 init 可以重复出现，每次刷新观察元数据，保留原有交付、关系和回答权限。回放或身份矛盾的 init 在返回前导致拒绝，在返回后通过 `Done` 和 `Err` 终止附着。[只读探针与投影规则](../client/session.md#claude-status-identity-probe)
+2. **核对实时身份。** initialize 后在同一连接使用只读 `get_status`。只有原请求的有效响应才能确认 ID 和 cwd，结果按原生 Receive FIFO 顺序交付。已有 non-replay live init 须与目标一致，匹配的 init 可以重复出现，每次刷新观察元数据，保留原有交付、关系和回答权限。回放或身份矛盾的 init 在返回前导致拒绝，在返回后终止附着，由 `Session.Wait` 报告原因。[只读探针与投影规则](../client/session.md#claude-status-identity-probe)
 3. **返回前复核。** 在同一配置范围重新查询 metadata，核对完整 coverage、目标 ID、目录、transcript 绝对路径和平台文件身份。允许正常追加和时间戳变化。复核失败关闭本次进程；清理失败保留为附加原因，主错误类别保持稳定。恢复失败不创建替代 Session、不重试或重发输入。旧附着的回答权不随恢复转移。
 
 已选定范围的 metadata 预检失败返回 `agent.Error`，其错误链中的 `ResumePreflightError.Source` 给出本次实际选中的 `id`、`cwd` 和 `configDir`，以及已知的候选 `path`。仅当配置根和工作目录有效，且初始查找确认 `projects`、对应项目或目标 transcript 缺失时，`agent.Error.Reason` 才为 `resume_preflight_missing`。配置根缺失、工作目录无效、权限错误、不支持的文件布局、读取中观察到的变更及身份错误都不证明材料缺失。调用方读取该原因和来源，不另行查找目录。

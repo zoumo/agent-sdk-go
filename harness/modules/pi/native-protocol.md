@@ -27,6 +27,8 @@ Pi 的外部 MCP 和 Go 工具注册能力见 [Provider 能力矩阵](../agent/p
 
 ## Session 进程证据
 
+统一 Pi 使用[启动声明](../agent/design.md#启动声明)选择程序，启动前缀参数在 `--mode rpc` 之前传入。
+
 原生 `Open` 和统一适配器的 Open、Resume 各拥有本次启动的 Pi RPC 子进程。恢复相同 Session ID 时，新旧进程的证据互不影响。原生 `Attach` 仅接管外部流，不提供进程证据。
 
 原生 `LocalProcess` 按[本地子进程生命周期](../agent/design.md#本地子进程生命周期)提供 `WaitExit` 和 `WaitRelease`。已接纳的显式关闭决定 `Expected`，读取失败后的清理不计为显式关闭。临时提示文件清理失败属于释放结果，不改写进程退出结果。
@@ -35,7 +37,7 @@ Pi 的外部 MCP 和 Go 工具注册能力见 [Provider 能力矩阵](../agent/p
 
 ## 进程环境与历史目录
 
-原生 `Options.Env` 和统一适配器的 `Config.Env` 遵循[进程环境声明](../client/design.md#process-environment-declarations)。统一适配器最后叠加本次 `ProcessEnv`，包括显式空值。每次操作取一份有效环境快照。精确恢复用这份快照查找文件并启动 Pi。`ReadMainHistory` 使用同一目录规则，不启动进程。
+原生 `Options.Env` 和统一适配器的 `Config.Launch.Env` 遵循[进程环境声明](../client/design.md#process-environment-declarations)。统一适配器最后叠加本次 `ProcessEnv`，包括显式空值。每次操作取一份有效环境快照。精确恢复用这份快照查找文件并启动 Pi。`ReadMainHistory` 使用同一目录规则，不启动进程。
 
 `Command` 未设置时使用 `pi`。当 `Command` 只有名称时，SDK 只在有效 `PATH` 的绝对目录中查找，不回查宿主 `PATH`。先解析声明再传入快照不会改变查找结果。
 

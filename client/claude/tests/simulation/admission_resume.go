@@ -69,9 +69,10 @@ func runAdmissionResume(
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	var core agent.Core = agentclaude.New(agentclaude.Config{
-		CLIPath: executable, Initialize: &init, DisableContextSampling: true,
-		ChildDetailPolicy: phase.options.ChildDetailPolicy,
-		Env:               processenv.Complete(append(opened.host.Env, AdmissionResumePeerEnv+"="+string(encoded))),
+		Launch:                 &agentclaude.LaunchOptions{Executable: executable, Env: processenv.Complete(append(opened.host.Env, AdmissionResumePeerEnv+"="+string(encoded)))},
+		Initialize:             &init,
+		DisableContextSampling: true,
+		ChildDetailPolicy:      phase.options.ChildDetailPolicy,
 	})
 	if _, err := core.Start(ctx); err != nil {
 		return err
@@ -124,6 +125,10 @@ func runAdmissionResume(
 }
 
 func waitAdmissionResumeConsumption(ctx context.Context, session agent.Session, path, executionID string) error {
+	watch, cancel := context.WithCancel(ctx)
+	defer cancel()
+	ended := make(chan error, 1)
+	go func() { ended <- session.Wait(watch) }()
 	ticker := time.NewTicker(10 * time.Millisecond)
 	defer ticker.Stop()
 	for {
@@ -140,8 +145,8 @@ func waitAdmissionResumeConsumption(ctx context.Context, session agent.Session, 
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
-		case <-session.Done():
-			return errors.Join(errors.New("resumed Claude session closed before strict consumption"), session.Err())
+		case cause := <-ended:
+			return errors.Join(errors.New("resumed Claude session closed before strict consumption"), cause)
 		case <-ticker.C:
 		}
 	}

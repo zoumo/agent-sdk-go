@@ -6,6 +6,7 @@ package corelease
 import (
 	"context"
 	"sync"
+	"sync/atomic"
 
 	"github.com/zoumo/agent-sdk-go/agent"
 )
@@ -15,6 +16,8 @@ type state uint8
 const (
 	stateNew state = iota
 	stateStarted
+	stateRecovering
+	stateFailed
 	stateStopped
 )
 
@@ -31,6 +34,14 @@ type Core[R any, I comparable] struct {
 	opening      int
 	sessions     map[I]struct{}
 	stopErr      error
+	generation   atomic.Uint64
+	shared       *Connection
+	observe      func(R) (<-chan struct{}, func() error)
+	recovery     *Recovery[R, I]
+	cancel       context.CancelFunc
+	recovered    chan struct{}
+	done         chan struct{}
+	cause        error
 }
 
 // New constructs Core lease tracking. Acquire and release callbacks run while
@@ -43,6 +54,7 @@ func New[R any, I comparable](
 ) *Core[R, I] {
 	return &Core[R, I]{
 		capabilities: capabilities.Clone(),
+		done:         make(chan struct{}),
 		acquire:      acquire,
 		release:      release,
 	}
@@ -54,11 +66,12 @@ func New[R any, I comparable](
 func (l *Core[R, I]) Start(ctx context.Context) (agent.Capabilities, bool, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	l.checkShared()
 
 	switch l.state {
-	case stateStarted:
+	case stateStarted, stateRecovering:
 		return l.capabilities.Clone(), true, nil
-	case stateStopped:
+	case stateFailed, stateStopped:
 		return agent.Capabilities{}, false, coreStoppedError()
 	}
 
@@ -74,6 +87,9 @@ func (l *Core[R, I]) Start(ctx context.Context) (agent.Capabilities, bool, error
 	}
 	l.resource = resource
 	l.state = stateStarted
+	if l.observe != nil {
+		l.bindShared(l.observe(resource))
+	}
 	return l.capabilities.Clone(), false, nil
 }
 
@@ -84,7 +100,7 @@ func (l *Core[R, I]) Open(
 	ctx context.Context,
 	open func(context.Context, R) (I, error),
 ) (I, error) {
-	resource, err := l.reserve()
+	resource, connection, err := l.reserve()
 	if err != nil {
 		var zero I
 		return zero, err
@@ -94,6 +110,14 @@ func (l *Core[R, I]) Open(
 
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if err == nil && l.recovery != nil {
+		l.checkShared()
+		if l.state != stateStarted || connection != l.shared {
+			l.mu.Unlock()
+			err = l.recovery.Discard(identity)
+			l.mu.Lock()
+		}
+	}
 	l.opening--
 	if err != nil {
 		var zero I
@@ -109,7 +133,7 @@ func (l *Core[R, I]) Open(
 // Use reserves a started Core for an operation that returns no live Session.
 // The reservation includes any cleanup done by use.
 func (l *Core[R, I]) Use(ctx context.Context, use func(context.Context, R) error) error {
-	resource, err := l.reserve()
+	resource, _, err := l.reserve()
 	if err != nil {
 		return err
 	}
@@ -121,19 +145,14 @@ func (l *Core[R, I]) Use(ctx context.Context, use func(context.Context, R) error
 	return use(ctx, resource)
 }
 
-func (l *Core[R, I]) reserve() (R, error) {
+func (l *Core[R, I]) reserve() (R, *Connection, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	switch l.state {
-	case stateStopped:
-		var zero R
-		return zero, coreStoppedError()
-	case stateNew:
-		var zero R
-		return zero, coreNotStartedError()
+	resource, err := l.resourceLocked()
+	if err == nil {
+		l.opening++
 	}
-	l.opening++
-	return l.resource, nil
+	return resource, l.shared, err
 }
 
 // Resource returns the active Core resource. It never creates a new
@@ -141,11 +160,19 @@ func (l *Core[R, I]) reserve() (R, error) {
 func (l *Core[R, I]) Resource() (R, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	return l.resourceLocked()
+}
+
+func (l *Core[R, I]) resourceLocked() (R, error) {
+	l.checkShared()
 
 	switch l.state {
 	case stateStarted:
 		return l.resource, nil
-	case stateStopped:
+	case stateRecovering:
+		var zero R
+		return zero, &agent.Error{Code: agent.ErrorUnavailable, Reason: "core_recovering", Message: "core reconnecting, operation not sent"}
+	case stateFailed, stateStopped:
 		var zero R
 		return zero, coreStoppedError()
 	default:
@@ -170,21 +197,41 @@ func (l *Core[R, I]) Stop(ctx context.Context) (bool, error) {
 
 	switch l.state {
 	case stateStopped:
+		l.mu.Unlock()
+		<-l.done
+		l.mu.Lock()
 		return true, l.stopErr
 	case stateNew:
 		l.state = stateStopped
+		close(l.done)
 		return false, nil
 	}
 	if l.opening != 0 || len(l.sessions) != 0 {
 		return false, coreHasOpenSessionsError()
 	}
 
+	if l.recovery == nil {
+		l.checkShared()
+	}
+	failed := l.state == stateFailed
 	l.state = stateStopped
+	if l.cancel != nil {
+		l.cancel()
+		recovered := l.recovered
+		l.mu.Unlock()
+		<-recovered
+		l.mu.Lock()
+	}
 	if l.release != nil {
 		l.stopErr = l.release(ctx, l.resource)
 	}
+	if !failed {
+		l.cause = l.stopErr
+		close(l.done)
+	}
 	var zero R
 	l.resource = zero
+	l.shared = nil
 	return false, l.stopErr
 }
 

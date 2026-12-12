@@ -2,6 +2,7 @@
 package codex_test
 
 import (
+	"context"
 	"encoding/json"
 	"reflect"
 	"testing"
@@ -12,6 +13,23 @@ import (
 	codex "github.com/zoumo/agent-sdk-go/client/codex"
 	"github.com/zoumo/agent-sdk-go/client/codex/types"
 )
+
+func TestUnixOptionsBeforeDial(t *testing.T) {
+	for name, path := range map[string]string{
+		"empty": "", "relative": "relative.sock", "abstract": "@abstract", "nul": "/bad\x00path",
+	} {
+		t.Run(name, func(t *testing.T) {
+			client, err := codex.NewUnix(t.Context(), codex.UnixOptions{Path: path})
+			assert.Nil(t, client)
+			assert.ErrorContains(t, err, "absolute Unix socket path")
+		})
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	client, err := codex.NewUnix(ctx, codex.UnixOptions{Path: "/cancelled.sock"})
+	assert.Nil(t, client)
+	assert.ErrorIs(t, err, context.Canceled)
+}
 
 func TestPublicAPIConfiguration(t *testing.T) {
 	opts := codex.StdioOptions{Initialize: types.InitializeParams{

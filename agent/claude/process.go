@@ -31,12 +31,12 @@ func (p localProcess) WaitRelease(ctx context.Context) error {
 		return queue.ErrNilContext
 	}
 	select {
-	case <-p.session.Done():
+	case <-p.session.stream.Done():
 		return p.session.releaseErr
 	default:
 	}
 	select {
-	case <-p.session.Done():
+	case <-p.session.stream.Done():
 		return p.session.releaseErr
 	case <-ctx.Done():
 		return ctx.Err()

@@ -1,7 +1,7 @@
 ---
 type: Module Design
 title: Codex 原生协议
-description: 定义 app-server schema 的来源、可重复生成的范围及逐方法的兼容边界。
+description: 定义 app-server schema 的来源、生成与兼容范围，以及 stdio、Unix 和 WebSocket 连接的初始化、断线与资源归属。
 status: stable
 ---
 
@@ -23,17 +23,83 @@ status: stable
 
 启动与恢复参数提供 `UseSearchMCP`。独立和命名空间内的动态函数以 `OutputSchema` 接受任意 JSON。消息审核结果提供 `PromptWellbeingResults`。以上具名字段均区分缺省、显式 null 和有效值。图像生成条目的 `ImageMetadata` 可缺省，存在时必须为对象。`UnknownFields` 只保留当前对象未识别的成员。编码时其中任何键与已知成员重名均报错，即使具名字段缺省。未知联合变体仍由 `Unknown` 保留。
 
+## 原生连接入口
+
+调用方按资源归属选择入口。三个构造函数均接收 `context.Context` 和对应的选项，返回 `(*Client, error)`。每个成功返回的 Client 只代表一次完成初始化的连接。多个原生 Session 可以共享它，也共同承受该连接的断开。
+
+| 入口 | 调用方提供 | SDK 拥有的资源 |
+| --- | --- | --- |
+| `NewStdio(ctx, StdioOptions)` | 必填的 `Executable`、启动参数 `Args`、工作目录 `Dir` 和[进程环境](../client/design.md#process-environment-declarations) `Env` | 直接启动的 app-server 子进程及其标准流。SDK 不通过 shell 启动，不替调用方查找账号或凭据。 |
+| `NewUnix(ctx, UnixOptions)` | 已有监听器的文件系统绝对路径 `Path` | 这次拨号获得的 Unix 连接。监听器、socket 文件和服务进程归对端。 |
+| `NewWebSocket(ctx, WebSocketOptions)` | `URL` 和可选的 `BearerToken`、`TLSConfig`、`AllowInsecureWS` | 这次建立的 TCP 连接及其 TLS 和 WebSocket 状态。服务进程归对端。 |
+
+三组选项都包含 `Initialize` 和 `Limits`。限制按连接生效，零值选用 `DefaultLimits`，负值在启动或拨号前拒绝。[统一 Core](../agent/design.md#codex-连接配置)按启动和连接声明选择原生入口。生产包不导出 `NewStreams`、`StreamOptions` 或 `StreamTransport`。[仿真和测试的流注入](../replay/mock.md#codex-流注入)复用原生协议处理。
+
+### Unix 路径与网络认证
+
+`NewUnix` 直接拨号到 `Path` 指定的 Unix socket。空路径、相对路径、含 NUL 的路径和抽象 socket 名称在拨号前拒绝。路径中的空格、`?` 和 `#` 都是文件名字符。SDK 不从环境推导路径，不创建目录或监听器，不删除失效的 socket 文件。目标缺失、拒绝连接或无权访问时返回拨号失败，不回退到 TCP 或新进程。
+
+Unix 连接上的 HTTP Upgrade 请求目标为 `/`，主机为 `localhost`。该主机只用于 HTTP 握手，连接始终指向指定的 Unix 路径。SDK 不发送 `Authorization`，调用方负责选择可信的 socket，访问权限由本地系统和对端控制。
+
+`NewWebSocket` 要求有主机的 `ws` 或 `wss` URL，保留请求路径，拒绝用户信息、查询串和片段。未提供 token 时不发送 Authorization。调用方显式提供有效的 bearer token 时，SDK 仅通过升级请求的 `Authorization: Bearer <token>` 发送。URL 原文和解码后的路径均不得包含该 token。SDK 不自动获取或刷新 token。
+
+明文 `ws` 默认只接受 `localhost` 或回环 IP，并在发送凭据前检查实际连接的对端 IP。显式设置 `AllowInsecureWS` 才能将明文凭据和协议内容发往非回环地址。`wss` 至少使用 TLS 1.2，校验证书链与服务器身份。SDK 克隆调用方提供的 TLS 配置及根证书池，允许私有根证书，拒绝 `InsecureSkipVerify`。
+
+### 升级和消息边界
+
+两种 WebSocket 连接都不使用环境代理，不跟随重定向，即使目标同源也不发第二次升级请求。只有合法的 HTTP 101 响应完成升级。握手拒绝可报告 HTTP 状态码。拨号、TLS 或升级失败可用 `errors.Is(err, ErrRemoteTransport)` 识别，传输诊断不回显凭据、原始 URL、socket 路径或对端响应正文。初始化后收到的原生 RPC 错误保留对端业务数据，调用方应按敏感数据处理。
+
+stdio 以换行分隔 JSON 信封。两种 WebSocket 传输均关闭压缩，每条完整文本消息携带一个 JSON 信封，不追加换行，不做批处理。分片重组后按整条消息检查 `MaxFrameBytes`，只计算有效载荷字节。控制帧由传输层处理，不产生业务事件。二进制消息、带掩码的服务端帧和非规范长度编码导致 `ErrProtocol`。接收超限时连接终止，错误同时匹配 `ErrFrameTooLarge` 和 `ErrProtocol`。
+
 ## 初始化实验 API
 
-`NewStdio`、`NewStreams`、`NewRemote` 和统一 Codex Core 对连接使用同一初始化规则。SDK 在 `initialize` 中补齐省略的 `capabilities.experimentalApi` 为 `true`，并保留显式 `false` 与其他握手字段。该值适用于连接上的全部 thread 和实验 API。会话级工具注册仍由调用方在打开或恢复时指定。 [会话级 DynamicTools](../agent/session-options.md#会话级-dynamictools)
+1. 传输建立后，SDK 发送一次 `initialize`，使用调用方的 `Initialize`。省略 `capabilities.experimentalApi` 时补为 `true`，显式 `false` 和其他握手字段保持原值。该值适用于连接上的全部 thread 和实验 API。[会话级工具](../agent/session-options.md#会话级-dynamictools)仍在打开或恢复时指定。
+2. SDK 收到并解码对应的成功响应，保存本次 `ServerInfo()` 的快照，再写出无请求 ID 的 `initialized` 通知。写出完成且没有已知终止原因时才返回 Client。升级成功本身不足以接受业务调用。
+3. 构造失败返回空 Client 和错误。已取得的资源按所属传输清理，调用方无需关闭半初始化对象。初始化 RPC 被拒绝时保留 RPC 错误，不能把拒绝解释成连接已就绪。
+
+构造要求非空且未取消的 context。对 Unix 和网络 WebSocket，调用方期限和 `Limits.CallTimeout` 中先到者约束从拨号到写完 `initialized` 的整个过程，升级和初始化不分别重置期限。握手阻塞或响应畸形时仍须响应取消和超时，错误保留 `context.Canceled` 或 `context.DeadlineExceeded`。成功返回后，取消构造 context 不关闭 Client。后续 RPC 使用各自的 context。
+
+## 统一层重新附着
+
+[统一 Session 自动恢复](../agent/design.md#codex-session-独立恢复)在新 Client 上创建原生 Session。`thread/resume` 使用原 `threadId`、`cwd`、权限及已解析的线程配置。恢复不重新读取宿主的 MCP 文件，不再次注入开发者消息，不发送 `turn/start`。原生 Session 在响应到达前已登记请求与通知，保存的 turns 和实时 `Receive` 分开交付。
+
+请求通过 `excludeTurns` 省略完整 thread 历史，并用 `initialTurnsPage` 请求按降序排列、包含完整 Item 的近期页面。核对 `thread.status` 和页面中的 `inProgress` Turn。响应未提供分页时可核对返回的 `thread.turns`。活动状态缺少可识别的工作目标或状态暂不一致时，不向调用方开放写入。原生 `Client`、`Session` 和回答句柄保持单连接归属。
+
+### 恢复历史边界
+
+从 `thread/resume.initialTurnsPage.data` 的最新 Turn 向前找[断点](../agent/events.md#codex-历史补偿和实时合并)。只把 `nextCursor` 原样传给同一 Client、同一 thread 的 `thread/turns/list`，保持 `sortDirection: desc` 和 `itemsView: full`。不翻转游标、不从查询时的新页首重新定位，不设固定页数。找到断点即停止。未找到时，显式 `nextCursor: null` 表示已耗尽。缺字段、空串、循环游标、重复或空 Turn ID、明确不完整的 Item 视图均不能证明断点不存在，按该 Session 的协议错误结算。暂时忙或连接中断按原期限重试，重新取得边界。
+
+没有 `initialTurnsPage` 时只使用响应中按时间正序给出的 `thread.turns`，不扩大读取范围。旧格式可省略 `itemsView`。没有可用历史时只能继续实时观察。该边界覆盖主 thread 返回的 Item，不保证持久化、跨页原子快照、子 thread 历史或被截断的输出。
+
+## 断线与关停
+
+[统一 Core 的共享连接恢复](../agent/design.md#codex-共享连接恢复)在原生 Client 之外执行。每次尝试都使用独立的传输、初始化和请求登记。握手拒绝保留 HTTP 状态码和 `ErrRemoteTransport` 分类，供上层区分认证、权限与暂时不可用。旧 Client 的查询、通知和关闭只作用于自身。
+
+`Done()` 关闭表示原生连接已终止，`Err()` 给出终止原因。主动 `Close()` 先于故障被接纳时，终止原因为 `ErrClosed`。故障已发生时，之后的关闭保留原原因。`Close()` 可重复调用，等待连接清理并返回清理结果。即使清理成功，也要通过 `Err()` 判断此前是否发生过故障。
+
+终止时结算该连接的在途 RPC 和反向请求。尚未开始发送的调用以 `CallError.Dispatch == NotSent` 结束。已开始发送但尚无响应的调用按 `OutcomeUnknown` 处理，断线不能证明服务端未执行或已停止。旧回答句柄只属于原连接。原生 Client 不重新拨号、不重新附着 thread、不重发请求或回答。需要继续时，上层必须构造新 Client、重新初始化，并在重试可能产生副作用的操作前核对原结果。
+
+关闭单个原生 Session 不关闭其他 Session 共享的 Client。关闭 Unix 或网络 Client 只释放本次连接，不向服务发送停机请求，也不访问 `/daemon/shutdown`。关闭 stdio Client 时先关闭子进程输入，在 `ShutdownTimeout` 内等待退出，宽限期结束仍在运行时终止所拥有的子进程。期限内未能确认回收时报告 `ErrShutdownTimeout`。
 
 ## 本地 app-server 的退出与释放
 
-`NewStdio` 启动并拥有一个 app-server。原生 Client 和使用该 Client 的统一 Codex Core 通过 `LocalProcess` 提供同一进程的证据，即使 Core 从未打开 Session。Core 成功启动后可取得证据，停止后仍可读取结果。`NewStreams` 和 `NewRemote` 不拥有子进程，不提供此证据。
+原生层只有 `NewStdio` 提供 `LocalProcess`。统一 Core 自行管理 `Launch.Listen` 的进程证据。原生 Client 和使用该 Client 的统一 Codex Core 提供同一进程的证据，即使 Core 从未打开 Session。Core 成功启动后可取得证据，停止后仍可读取结果。
 
 `WaitExit` 返回进程所有者唯一一次 `Wait` 的结果。进程所有者先接纳主动关闭、后记录退出时，`Expected` 为 `true`。零退出码不代表主动关闭。关闭单条 Session 不登记关闭共享进程的意图。打开或清理中的 Session 仍会阻止 `Core.Stop`。输出 EOF 与事件流终止不证明进程已退出。
 
 `WaitRelease` 返回共享连接的清理结果。成功表示 SDK 已回收共享连接的句柄，并已把连接接纳的输出交给各 Session 的事件路径。各 Session 仍通过自己的流完成观察和交付。此结果不替代 `Session.Close` 或 `Core.Stop`。[本地子进程生命周期](../agent/design.md#本地子进程生命周期)定义重复读取及取消语义。
+
+## 原生连接验收
+
+使用公开入口和受控对端分别验证以下场景。对端须观察到 `initialize`、对应响应、`initialized` 和至少一次成功的后续 RPC。离线合成对端的结果与真实 app-server 互通证据分开记录。
+
+| 场景 | 可观察结果 |
+| --- | --- |
+| stdio 子进程 | 核对启动声明和换行封包。分别观察主动关闭与意外退出，独立读取退出与释放结果。 |
+| Unix 监听器 | 在 macOS 和 Linux 上使用真实 Unix listener。含空格和 `#` 的路径能完成升级，无 bearer 头。关闭后对端观察到断开，原文件仍在，同一监听器可接纳下一次独立构造。 |
+| 非法地址与认证 | 区分无效路径与缺失 socket。检查 URL、token、明文回环限制、私有根证书、证书校验失败和 TLS 配置隔离。拒绝时不得向其他目标转发凭据。 |
+| 构造中止 | 分别注入升级拒绝、重定向、阻塞、畸形升级、初始化失败和取消。检查错误分类、期限与资源释放。成功后取消构造 context，已有连接仍能完成 RPC。 |
+| 消息与终止 | 对比边界大小与超限消息，检查非法帧前的合法消息仍可交付。打断排队和已开始写出的调用，核对派发证据、原生终止原因、重复关闭和对端实际收到的请求次数。 |
 
 ## 升级验收
 

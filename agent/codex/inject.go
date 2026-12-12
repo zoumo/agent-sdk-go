@@ -31,6 +31,11 @@ func (s *session) Inject(ctx context.Context, input agent.Input) (receipt agent.
 			agent.ErrorClosed, agent.ErrorReasonSessionClosed, "session is closed", nil,
 		)
 	}
+	if s.recoveringLocked() {
+		s.mu.Unlock()
+		return receipt, recoveringError()
+	}
+	native := s.native
 	if !s.mainTurn.beginInject() {
 		s.mu.Unlock()
 		return receipt, adapterError(
@@ -40,9 +45,11 @@ func (s *session) Inject(ctx context.Context, input agent.Input) (receipt agent.
 	}
 	s.mu.Unlock()
 
-	injectErr := s.native.Inject(ctx, []json.RawMessage{item})
+	injectErr := native.Inject(ctx, []json.RawMessage{item})
 	s.mu.Lock()
-	s.mainTurn.endInject()
+	if native == s.native {
+		s.mainTurn.endInject()
+	}
 	s.mu.Unlock()
 	if injectErr != nil {
 		receipt.Acceptance = configAcceptance(injectErr)

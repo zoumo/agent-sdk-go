@@ -20,8 +20,7 @@ import (
 func TestConfigIsCopiedAndNativeOptionsTargetResume(t *testing.T) {
 	forward := true
 	config := Config{
-		CLIPath: "claude-fixture",
-		Env:     processenv.Complete(nil),
+		Launch: &LaunchOptions{Executable: "claude-fixture", Env: processenv.Complete(nil)},
 		Initialize: &claudetypes.InitializeOptions{
 			Hooks:               json.RawMessage(`{"hook":"fixed"}`),
 			Agents:              json.RawMessage(`{"agent":"fixed"}`),
@@ -34,14 +33,14 @@ func TestConfigIsCopiedAndNativeOptionsTargetResume(t *testing.T) {
 	}
 	provider := New(config)
 
-	config.Env = config.Env.WithOverrides("MUTATED=1")
+	config.Launch.Env = config.Launch.Env.WithOverrides("MUTATED=1")
 	forward = false
 	config.Initialize.Hooks[1] = 'X'
 	config.Initialize.Agents[1] = 'X'
 	config.Subagents.History[0].TaskID = "mutated"
 
-	assert.NotNil(t, provider.config.Env.Entries())
-	assert.Empty(t, provider.config.Env.Entries())
+	assert.NotNil(t, provider.config.Launch.Env.Entries())
+	assert.Empty(t, provider.config.Launch.Env.Entries())
 	require.NotNil(t, provider.config.Initialize)
 	require.NotNil(t, provider.config.Initialize.ForwardSubagentText)
 	assert.True(t, *provider.config.Initialize.ForwardSubagentText)
@@ -64,11 +63,11 @@ func TestConfigIsCopiedAndNativeOptionsTargetResume(t *testing.T) {
 
 func TestZeroEnvironmentInherits(t *testing.T) {
 	provider := New(Config{})
-	assert.True(t, provider.config.Env.Empty())
+	assert.True(t, provider.config.Launch.Env.Empty())
 }
 
 func TestReplaySessionIdentityGenerationFailureDoesNotLaunch(t *testing.T) {
-	provider := New(Config{CLIPath: "/nonexistent"})
+	provider := New(Config{Launch: &LaunchOptions{Executable: "/nonexistent"}})
 	provider.streams = func(context.Context, claude.SessionOptions) (streamOpen, error) {
 		return streamOpen{}, errors.New("injected transport must not be used")
 	}

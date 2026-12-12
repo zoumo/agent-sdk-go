@@ -378,7 +378,7 @@ func (r *Run) Wait(ctx context.Context) (*replay.MockAgentResult, error) {
 	return result, err
 }
 
-// WaitError adapts Wait to codex.StreamTransport.Wait.
+// WaitError adapts Wait to codexstream.Transport.Wait.
 func (r *Run) WaitError(ctx context.Context) error {
 	_, err := r.Wait(ctx)
 	return err

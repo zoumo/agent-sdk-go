@@ -40,6 +40,7 @@ type Limits = types.Limits
 //nolint:recvcheck // Canonical configuration API uses value and pointer receivers.
 type Options struct {
 	CLIPath string
+	Args    []string
 	WorkDir string
 	Model   string
 	// Effort passes the native creation-only --effort value literally. Empty omits it.
@@ -203,6 +204,7 @@ func (o *Options) defaults() error {
 		o.Initialize = &frozen
 	}
 	o.SDKMCPServers = append([]string(nil), o.SDKMCPServers...)
+	o.Args = slices.Clone(o.Args)
 	o.Tools = slices.Clone(o.Tools)
 	if o.CLIPath == "" {
 		o.CLIPath = "claude"
@@ -351,7 +353,7 @@ func openInteraction(ctx context.Context, options Options, session *Session) (*i
 	if options.ResumeID != "" && version.String() == "2.1.341" {
 		env = append(env, "CLAUDE_CODE_STARTUP_FAILURE_RESULTS=1")
 	}
-	cmd := exec.CommandContext(context.WithoutCancel(ctx), options.CLIPath, args...)
+	cmd := exec.CommandContext(context.WithoutCancel(ctx), options.CLIPath, slices.Concat(options.Args, args)...)
 	cmd.Dir, cmd.Env = options.WorkDir, env
 	prepareProcess(cmd)
 	// Own all pipe ends ourselves: exec.Cmd.Wait must not close stdout before the

@@ -141,7 +141,9 @@ func TestClaudeContextSummaryOnResumeKeepsPartialCumulativeEvidence(t *testing.T
 	defer cancel()
 	cwd, configDir := t.TempDir(), newResumeConfigDir(t)
 	versionPeer := newClaudeResumePeer(t, claudeResumePeerScenario{CWD: cwd})
-	config := agentclaude.Config{CLIPath: versionPeer.CLIPath, Env: processenv.Complete(withClaudeConfigDir(versionPeer.Env, configDir))}
+	config := agentclaude.Config{
+		Launch: &agentclaude.LaunchOptions{Executable: versionPeer.CLIPath, Env: processenv.Complete(withClaudeConfigDir(versionPeer.Env, configDir))},
+	}
 	history := strings.NewReplacer("SID", claudeResumePeerSessionID, `"CWD"`, jsonString(t, cwd)).Replace(retainedRoot + "\n")
 	writeResumeSource(t, configDir, resumeProjectKey(t, cwd), claudeResumePeerSessionID, history)
 	peer := newDynamicToolsPeer(t, ctx)

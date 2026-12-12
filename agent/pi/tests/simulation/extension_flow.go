@@ -32,8 +32,10 @@ func RunExtensionFlow(ctx context.Context, options ExtensionFlow, output io.Writ
 		return fmt.Errorf("unsupported Pi extension case %q", options.Case)
 	}
 	piCore := agentpi.New(agentpi.Config{
-		CLIPath: options.Command, Args: options.Args, Env: processenv.Declaration{}.WithOverrides(options.Env...), Provider: "controlled",
-		EnableInject: injecting, DisableContextSampling: true,
+		Launch:                 &agentpi.LaunchOptions{Executable: options.Command, Args: options.Args, Env: processenv.Declaration{}.WithOverrides(options.Env...)},
+		Provider:               "controlled",
+		EnableInject:           injecting,
+		DisableContextSampling: true,
 	})
 	var core agent.Core = piCore
 	if _, err := core.Start(ctx); err != nil {
@@ -57,7 +59,7 @@ func RunExtensionFlow(ctx context.Context, options ExtensionFlow, output io.Writ
 	defer func() {
 		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 		defer cancel()
-		err = errors.Join(err, session.Close(cleanup), session.Err())
+		err = errors.Join(err, session.Close(cleanup), session.Wait(cleanup))
 	}()
 	stream, err := session.Events()
 	if err != nil {
@@ -73,17 +75,21 @@ func RunExtensionFlow(ctx context.Context, options ExtensionFlow, output io.Writ
 		return err
 	}
 	if beforeClose != nil {
-		if err := beforeClose(ctx, session.Done()); err != nil {
+		watch, cancel := context.WithCancel(ctx)
+		defer cancel()
+		go func() {
+			_ = session.Wait(watch)
+			cancel()
+		}()
+		if err := beforeClose(ctx, watch.Done()); err != nil {
 			return err
 		}
 	}
 	if err := session.Close(ctx); err != nil {
 		return err
 	}
-	select {
-	case <-session.Done():
-	default:
-		return errors.New("unified Pi session did not terminate on close")
+	if err := session.Wait(ctx); err != nil {
+		return err
 	}
 	for {
 		event, err := flow.next()

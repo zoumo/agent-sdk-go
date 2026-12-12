@@ -42,12 +42,13 @@ printf '%s\n' "$$" >> "$SDK_PI_PROBE_LAUNCHES"
 exec "$cli" --offline --no-extensions --no-mcp --no-skills --no-context-files --no-prompt-templates --no-approve "$@"
 `), 0o700))
 	core := agentpi.New(agentpi.Config{
-		CLIPath: launcher, Args: []string{cli}, Provider: "localexit", DisableContextSampling: true,
-		Env: processenv.Complete([]string{
+		Launch: &agentpi.LaunchOptions{Executable: launcher, Args: []string{cli}, Env: processenv.Complete([]string{
 			"PATH=" + os.Getenv("PATH"), "HOME=" + root,
 			"PI_CODING_AGENT_DIR=" + configDir, "PI_CODING_AGENT_SESSION_DIR=" + sessionDir,
 			"SDK_PI_PROBE_LAUNCHES=" + filepath.Join(root, "launches"),
-		}),
+		})},
+		Provider:               "localexit",
+		DisableContextSampling: true,
 	})
 	_, err := core.Start(ctx)
 	require.NoError(t, err)
@@ -89,12 +90,9 @@ exec "$cli" --offline --no-extensions --no-mcp --no-skills --no-context-files --
 	require.True(t, ok)
 	require.Equal(t, syscall.SIGKILL, status.Signal())
 	require.NoError(t, firstProcess.WaitRelease(ctx))
-	select {
-	case <-first.Done():
-	case <-ctx.Done():
-		t.Fatal(ctx.Err())
-	}
-	require.Error(t, first.Err())
+	_ = first.Wait(ctx)
+	require.NoError(t, ctx.Err())
+	require.Error(t, first.Wait(ctx))
 	require.ErrorIs(t, syscall.Kill(firstPID, 0), syscall.ESRCH)
 
 	wait, stopWaiting := context.WithTimeout(ctx, 15*time.Millisecond)

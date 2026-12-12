@@ -35,7 +35,7 @@ func (p localProcess) WaitRelease(ctx context.Context) error {
 	if err := s.process.WaitRelease(ctx); err != nil {
 		return err
 	}
-	return waitForSessionResult(ctx, s.Done())
+	return waitForSessionResult(ctx, s.done)
 }
 
 func waitForSessionResult(ctx context.Context, done <-chan struct{}) error {

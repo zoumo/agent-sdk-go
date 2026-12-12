@@ -36,7 +36,10 @@ func TestUnifiedResumeIdentityWithoutInput(t *testing.T) {
 	require.NotNil(t, before.Info)
 	fileBefore, err := os.Stat(before.Info.Path)
 	require.NoError(t, err)
-	provider := agentclaude.New(agentclaude.Config{CLIPath: cli, Env: processenv.Complete(append(os.Environ(), "CLAUDE_CONFIG_DIR="+config)), InitializeTimeout: 10 * time.Second})
+	provider := agentclaude.New(agentclaude.Config{
+		Launch:            &agentclaude.LaunchOptions{Executable: cli, Env: processenv.Complete(append(os.Environ(), "CLAUDE_CONFIG_DIR="+config))},
+		InitializeTimeout: 10 * time.Second,
+	})
 	_, err = provider.Start(ctx)
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, provider.Stop(context.Background())) })
@@ -45,7 +48,7 @@ func TestUnifiedResumeIdentityWithoutInput(t *testing.T) {
 	t.Cleanup(func() { require.NoError(t, session.Close(context.Background())) })
 	require.Equal(t, id, session.ID())
 	require.NoError(t, session.Close(ctx))
-	require.NoError(t, session.Err())
+	require.NoError(t, session.Wait(ctx))
 	after, err := claude.GetSessionInfo(ctx, id, options)
 	require.NoError(t, err)
 	require.NotNil(t, after.Info)

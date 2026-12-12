@@ -17,7 +17,6 @@ import (
 	agentantigravity "github.com/zoumo/agent-sdk-go/agent/antigravity"
 	agentclaude "github.com/zoumo/agent-sdk-go/agent/claude"
 	agentcodex "github.com/zoumo/agent-sdk-go/agent/codex"
-	"github.com/zoumo/agent-sdk-go/client/codex"
 	codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
 	"github.com/zoumo/agent-sdk-go/processenv"
 )
@@ -393,26 +392,23 @@ func newAgentExecutionProvider(
 		t.Setenv("SDK_INTEGRATION_PEER", providerName)
 		t.Setenv("SDK_INTEGRATION", scenario)
 		t.Setenv("GORACE", "atexit_sleep_ms=0")
-		return agentantigravity.New(agentantigravity.Config{Command: executable})
+		return agentantigravity.New(agentantigravity.Config{Launch: &agentantigravity.LaunchOptions{Executable: executable}})
 	case "codex":
-		return agentcodex.New(agentcodex.Config{Stdio: codex.StdioOptions{
-			Executable: executable,
-			Env:        processenv.Complete(env),
-			Dir:        t.TempDir(),
+		return agentcodex.New(agentcodex.Config{
+			Launch: &agentcodex.LaunchOptions{Executable: executable, Env: processenv.Complete(env), Dir: t.TempDir()},
 			Initialize: codextypes.InitializeParams{
 				ClientInfo: codextypes.ClientInfo{
 					Name:    "agent-session-config-integration",
 					Version: "synthetic",
 				},
 			},
-		}})
+		})
 	case "claude":
 		if configDir != "" {
 			env = append(env, "CLAUDE_CONFIG_DIR="+configDir)
 		}
 		return agentclaude.New(agentclaude.Config{
-			CLIPath:                executable,
-			Env:                    processenv.Complete(env),
+			Launch:                 &agentclaude.LaunchOptions{Executable: executable, Env: processenv.Complete(env)},
 			InitializeTimeout:      10 * time.Second,
 			ShutdownTimeout:        5 * time.Second,
 			DisableContextSampling: true,
@@ -468,29 +464,24 @@ func closeAgentExecutionSession(
 ) {
 	t.Helper()
 	if expectPeerExit {
-		select {
-		case <-session.Done():
-		case <-time.After(5 * time.Second):
-			t.Error("session did not terminate after the native peer exit")
-		}
+		waitCtx, cancelWait := context.WithTimeout(context.WithoutCancel(t.Context()), 5*time.Second)
+		defer cancelWait()
+		assert.Equal(t, agent.ErrorUnavailable, agent.CodeOf(session.Wait(waitCtx)))
 	}
 	err := session.Close(context.Background())
+	probe, cancelProbe := context.WithCancel(t.Context())
+	cancelProbe()
+	cause := session.Wait(probe)
 	if expectPeerExit {
-		require.Error(t, session.Err())
-		assert.Equal(t, agent.ErrorUnavailable, agent.CodeOf(session.Err()))
+		assert.Equal(t, agent.ErrorUnavailable, agent.CodeOf(cause))
 	} else {
-		assert.NoError(t, session.Err())
+		assert.NoError(t, cause)
 	}
 	if wantCloseError {
 		assert.Error(t, err)
 		assert.Equal(t, agent.ErrorUnavailable, agent.CodeOf(err))
 	} else {
 		assert.NoError(t, err)
-	}
-	select {
-	case <-session.Done():
-	default:
-		t.Error("session did not terminate after close")
 	}
 }
 

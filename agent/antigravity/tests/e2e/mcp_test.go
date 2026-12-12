@@ -165,8 +165,10 @@ func startAntigravityMCPProvider(t *testing.T, ctx context.Context, cli, root st
 	model := mcpe2e.StartGeminiModel(t, "controlled-mcp-probe")
 	env := mcpe2e.AntigravityEnv(t, model.Endpoint)
 	provider := agentantigravity.New(agentantigravity.Config{
-		Command: cli, AuthMethod: "gemini-api-key", DisableTelemetry: true,
-		GeminiDir: filepath.Join(root, "gemini"),
+		Launch:           &agentantigravity.LaunchOptions{Executable: cli},
+		AuthMethod:       "gemini-api-key",
+		DisableTelemetry: true,
+		GeminiDir:        filepath.Join(root, "gemini"),
 	})
 	_, err := provider.Start(ctx)
 	require.NoError(t, err)

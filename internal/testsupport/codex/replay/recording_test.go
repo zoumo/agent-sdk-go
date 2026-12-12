@@ -16,6 +16,7 @@ import (
 
 	codex "github.com/zoumo/agent-sdk-go/client/codex"
 	"github.com/zoumo/agent-sdk-go/client/codex/types"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/codexstream"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/mocktest"
 	"github.com/zoumo/agent-sdk-go/replay"
 )
@@ -189,9 +190,9 @@ func replayClient(t *testing.T, ctx context.Context, frames []Frame, handshakes 
 	run, err := fixture.NewRun(ctx, mocktest.RunOptions{})
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = run.CloseSDK() })
-	client, err := codex.NewStreams(ctx, codex.StreamOptions{
+	client, err := codexstream.NewClient(ctx, codexstream.Options{
 		Args: run.Start.NativeArgs, Env: run.Environment(), Dir: run.Start.ProtocolCwd, Initialize: initialize,
-	}, codex.StreamTransport{Reader: run.Reader, Writer: run.Writer, Stderr: run.Stderr, Wait: run.WaitError})
+	}, codexstream.Transport{Reader: run.Reader, Writer: run.Writer, Stderr: run.Stderr, Wait: run.WaitError})
 	if err != nil {
 		_ = run.Abort()
 	}

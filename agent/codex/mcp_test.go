@@ -15,7 +15,6 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentcodex "github.com/zoumo/agent-sdk-go/agent/codex"
-	"github.com/zoumo/agent-sdk-go/client/codex"
 	codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
 	"github.com/zoumo/agent-sdk-go/mcp"
 	"github.com/zoumo/agent-sdk-go/processenv"
@@ -230,15 +229,12 @@ func newCodexMCPProtocolPeerProvider(t *testing.T, gateDir string) *agentcodex.C
 		codexProtocolPeerMode+"=mcp-snapshot",
 		codexMCPPeerGateDir+"="+gateDir,
 	)
-	return agentcodex.New(agentcodex.Config{Stdio: codex.StdioOptions{
-		Executable: executable,
-		Args:       []string{"-test.run=^TestAgentCodexProtocolPeer$"},
-		Env:        processenv.Complete(environment),
-		Dir:        gateDir,
+	return agentcodex.New(agentcodex.Config{
+		Launch: &agentcodex.LaunchOptions{Executable: executable, Args: []string{"-test.run=^TestAgentCodexProtocolPeer$"}, Env: processenv.Complete(environment), Dir: gateDir},
 		Initialize: codextypes.InitializeParams{
 			ClientInfo: codextypes.ClientInfo{Name: "agent-codex-mcp-test", Version: "1"},
 		},
-	}})
+	})
 }
 
 func codexMCPTestServers(phase string) []mcp.Server {

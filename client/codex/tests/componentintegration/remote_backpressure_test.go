@@ -139,7 +139,7 @@ func openBlockedRemote(t *testing.T, limits codex.Limits, resolveID string) *blo
 			}
 		}
 	}))
-	options := codex.RemoteOptions{BearerToken: "synthetic-block-token", Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "backpressure-test", Version: "1"}}, Limits: limits}
+	options := codex.WebSocketOptions{BearerToken: "synthetic-block-token", Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "backpressure-test", Version: "1"}}, Limits: limits}
 	options.Limits.MaxFrameBytes = 32 << 20
 	if remoteVariant(t) == "wss" {
 		server.StartTLS()
@@ -151,7 +151,7 @@ func openBlockedRemote(t *testing.T, limits codex.Limits, resolveID string) *blo
 	}
 	options.URL = "ws" + strings.TrimPrefix(server.URL, "http")
 	var err error
-	p.client, err = codex.NewRemote(context.Background(), options)
+	p.client, err = codex.NewWebSocket(context.Background(), options)
 	if err != nil {
 		server.Close()
 		require.FailNow(t, fmt.Sprint(err))
@@ -350,7 +350,7 @@ func TestRemoteCloseLeavesListenerAvailable(t *testing.T) {
 					}
 				}
 			}))
-			options := codex.RemoteOptions{BearerToken: "synthetic-reconnect-token", Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "independent-connections", Version: "1"}}}
+			options := codex.WebSocketOptions{BearerToken: "synthetic-reconnect-token", Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "independent-connections", Version: "1"}}}
 			if transport == "wss" {
 				server.StartTLS()
 				roots := x509.NewCertPool()
@@ -362,7 +362,7 @@ func TestRemoteCloseLeavesListenerAvailable(t *testing.T) {
 			defer server.Close()
 			options.URL = "ws" + strings.TrimPrefix(server.URL, "http")
 			for range 2 {
-				c, err := codex.NewRemote(context.Background(), options)
+				c, err := codex.NewWebSocket(context.Background(), options)
 				require.NoError(t, err)
 				process, ok := c.LocalProcess()
 				require.False(t, ok)

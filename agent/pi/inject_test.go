@@ -43,8 +43,9 @@ func TestPiInjectorReceipts(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 			defer cancel()
 			core := agentpi.New(agentpi.Config{
-				CLIPath: executable, Args: []string{"-test.run=^TestPiInjectPeer$", "--"},
-				Env: processenv.Declaration{}.WithOverrides("SDK_PI_INJECT_PEER=" + tc.name), EnableInject: true, DisableContextSampling: true,
+				Launch:                 &agentpi.LaunchOptions{Executable: executable, Args: []string{"-test.run=^TestPiInjectPeer$", "--"}, Env: processenv.Declaration{}.WithOverrides("SDK_PI_INJECT_PEER=" + tc.name)},
+				EnableInject:           true,
+				DisableContextSampling: true,
 			})
 			_, err := core.Start(ctx)
 			require.NoError(t, err)

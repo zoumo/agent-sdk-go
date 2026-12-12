@@ -239,7 +239,7 @@ func TestSessionConvertsCodexEventSurfaceInNativeOrder(t *testing.T) {
 	assert.Contains(t, rawCodexEvent(t, events[22]), `"rootTurnId":"root-turn"`)
 	assert.Contains(t, rawCodexEvent(t, events[13]), `"big":9007199254740993`)
 	require.NoError(t, session.Close(ctx))
-	require.NoError(t, session.Err())
+	require.NoError(t, session.Wait(ctx))
 	assertPublishedCodexEvents(t, ctx, reader, wantTypes)
 	require.Len(t, recorder.Ended(), 9) // Four operation spans and five diagnostic spans.
 	var diagnosticAttrs [][]attribute.KeyValue

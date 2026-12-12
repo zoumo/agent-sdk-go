@@ -1,5 +1,55 @@
 # Unified Agent
 
+## Launch and connect
+
+`Config{}` and an empty `Launch` use the default executable and stdio. Move
+Claude and Pi `CLIPath` or Antigravity `Command` to `Launch.Executable` and
+move startup arguments and environment to `Launch.Args` and `Launch.Env`.
+These adapters launch one child per session. `Dir` overrides the process working
+directory, which otherwise defaults to the session directory.
+
+Replace Codex `Config.Connection` with one of these choices. Move `Initialize`
+and `Limits` onto `Config` alongside tracing and metrics.
+
+```go
+local := agentcodex.New(agentcodex.Config{})
+owned := agentcodex.New(agentcodex.Config{
+    Launch: &agentcodex.LaunchOptions{Listen: "unix:///tmp/codex.sock"},
+})
+socket := agentcodex.New(agentcodex.Config{
+    Connect: agentcodex.Endpoint("unix:///run/codex/app.sock"),
+})
+remote := agentcodex.New(agentcodex.Config{
+    Connect: &agentcodex.ConnectOptions{
+        URL: "wss://app.example.org/codex", TLSConfig: &tls.Config{RootCAs: roots},
+    },
+})
+```
+
+`New` snapshots configuration. `Start` rejects dual sources, empty external
+URLs and transport arguments such as `--listen`, `--stdio` or `--ws-auth`.
+`Launch` owns the shared child. Its arguments default to `app-server`.
+`Listen` selects a Unix socket or loopback WS IP and port. The SDK checks
+process group ownership before the handshake using Unix peer credentials,
+macOS `/usr/sbin/lsof` or Linux `/proc`. Keep wrappers in the same group.
+Use a private directory for Unix sockets. Process exit terminates the Core.
+
+`Connect` leaves the existing service running. Use an absolute Unix URI,
+loopback WS such as `ws://127.0.0.1:4500`, or verified WSS. Omit user info,
+query and fragment. No authorization header is sent. For explicit bearer
+authentication use the [native client](../client/codex/README.md).
+
+After the first successful `Start`, Unix and WebSocket Cores reconnect automatically
+for up to 120 seconds per outage. Initial startup failure returns immediately.
+During recovery, `Wait` stays pending and new opens and resumes fail immediately
+with `unavailable` (`core_recovering`). A repeated `Start` only returns capabilities.
+Acquire `NativeClient()` for each read-only query. The previous pointer stays
+bound to the disconnected client. Check any `outcome_unknown` against server
+state before retrying. The SDK never replays a pending write. See the
+[Core recovery contract](../harness/modules/agent/design.md#codex-共享连接恢复).
+
+## Session lifecycle
+
 Unified `Core.Open` and `Core.Resume` default to `fullAccess`. For manual or
 automatic review with Codex or Claude, set `PermissionPreset` to `manualReview`
 or `autoReview` on each call. Pi accepts only the `fullAccess` preset.
@@ -36,6 +86,16 @@ Run each offline example from the repository root.
 7. Call `Session.Close` to release each session, then call `Core.Stop`.
    `Core.Stop` rejects the call while a session is open or an open or resume
    operation is in progress.
+
+Use `Session.Wait(ctx)` in place of `Session.Done()` and `Session.Err()`.
+`Core.Wait(ctx)` observes the Core independently. Concurrent and repeated waits
+return the same terminal cause, or nil on normal shutdown. Canceling the context
+ends only that wait. A completed wait leaves accepted events available to the
+stream reader. Use `LocalProcess.WaitExit` and `WaitRelease` for process evidence.
+
+An unexpected local Codex server exit ends its Core and attached sessions.
+Claude, Pi and Antigravity sessions own separate connections. A child exit ends
+only the affected session, and the Core stays available until stopped.
 
 ## Resume with replay
 

@@ -30,7 +30,7 @@ func TestProviderResumeUsesOneStorageDirectory(t *testing.T) {
 		t.Run(mode, func(t *testing.T) {
 			for _, selection := range []string{
 				"child home", "empty override", "base environment", "session overlay", "relative environment",
-				"missing projects", "missing project", "missing transcript", "missing config", "unknown home",
+				"relative launch", "missing projects", "missing project", "missing transcript", "missing config", "unknown home",
 			} {
 				t.Run(selection, func(t *testing.T) {
 					testResumeStorageDirectory(t, mode, selection, ambient)
@@ -59,6 +59,7 @@ func testResumeStorageDirectory(t *testing.T, mode, selection, ambient string) {
 	selected, reason := defaultConfig, ""
 	wantEnv := map[string]string{"HOME": childHome}
 	project := resumeProjectKey(t, cwd)
+	var launchDir string
 	switch selection {
 	case "empty override":
 		base = append(base, "CLAUDE_CONFIG_DIR="+ambient)
@@ -73,9 +74,12 @@ func testResumeStorageDirectory(t *testing.T, mode, selection, ambient string) {
 		overlay["CLAUDE_CONFIG_DIR"] = custom
 		selected = custom
 		wantEnv["CLAUDE_CONFIG_DIR"] = custom
-	case "relative environment":
+	case "relative environment", "relative launch":
 		overlay["CLAUDE_CONFIG_DIR"] = "native-config"
 		selected = filepath.Join(cwd, "native-config")
+		if selection == "relative launch" {
+			launchDir = cwd
+		}
 		wantEnv["CLAUDE_CONFIG_DIR"] = "native-config"
 	case "missing projects":
 		require.NoError(t, os.Mkdir(defaultConfig, 0o700))
@@ -109,9 +113,19 @@ func testResumeStorageDirectory(t *testing.T, mode, selection, ambient string) {
 	if reason == "" {
 		transcript = writeSource(selected, "selected history")
 	}
-	provider := newResumeProvider(t, peer.CLIPath, base, "", 3*time.Second)
+	provider := agentclaude.New(agentclaude.Config{
+		Launch:                 &agentclaude.LaunchOptions{Executable: peer.CLIPath, Env: processenv.Complete(base), Dir: launchDir},
+		InitializeTimeout:      3 * time.Second,
+		DisableContextSampling: true,
+	})
+	_, err = provider.Start(ctx)
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, provider.Stop(context.Background())) })
 	options := agent.ResumeOptions{
 		SessionID: claudeResumePeerSessionID, OpenOptions: agent.OpenOptions{Cwd: cwd, ProcessEnv: overlay},
+	}
+	if launchDir != "" {
+		options.Cwd = t.TempDir()
 	}
 	var session agent.Session
 	var replay agent.ReplaySession
@@ -836,7 +850,7 @@ func TestProviderResumeLateEvidenceTerminatesReturnedSession(t *testing.T) {
 				}
 			})
 			waitSessionDone(t, session)
-			assert.Equal(t, agent.ErrorNativeRejected, agent.CodeOf(session.Err()))
+			assert.Equal(t, agent.ErrorNativeRejected, agent.CodeOf(session.Wait(ctx)))
 		})
 	}
 }
@@ -912,7 +926,6 @@ func TestProviderResumeAcceptsRepeatedMatchingInitAndFollowUpInput(t *testing.T)
 	require.NoError(t, err)
 	require.NotEmpty(t, receipt.Submission)
 	requireSessionAlive(t, session, 250*time.Millisecond)
-	require.NoError(t, session.Err())
 
 	require.NoError(t, session.Close(ctx))
 	observation := readOpenPeerObservation(t, peer.Observation)
@@ -948,8 +961,7 @@ func newResumeProviderWithHooks(
 		env = withClaudeConfigDir(env, configDir)
 	}
 	config := agentclaude.Config{
-		CLIPath:                cliPath,
-		Env:                    processenv.Complete(env),
+		Launch:                 &agentclaude.LaunchOptions{Executable: cliPath, Env: processenv.Complete(env)},
 		InitializeTimeout:      timeout,
 		DisableContextSampling: true,
 	}
@@ -1079,18 +1091,15 @@ func resumeFrame(t *testing.T, value any) string {
 
 func requireSessionAlive(t *testing.T, session agent.Session, duration time.Duration) {
 	t.Helper()
-	select {
-	case <-session.Done():
-		require.Fail(t, "session terminated unexpectedly", "error: %v", session.Err())
-	case <-time.After(duration):
-	}
+	waitCtx, cancelWait := context.WithTimeout(t.Context(), duration)
+	defer cancelWait()
+	require.ErrorIs(t, session.Wait(waitCtx), context.DeadlineExceeded)
 }
 
 func waitSessionDone(t *testing.T, session agent.Session) {
 	t.Helper()
-	select {
-	case <-session.Done():
-	case <-time.After(3 * time.Second):
-		require.Fail(t, "session did not terminate")
-	}
+	waitCtx, cancelWait := context.WithTimeout(t.Context(), 3*time.Second)
+	defer cancelWait()
+	_ = session.Wait(waitCtx)
+	require.NoError(t, waitCtx.Err())
 }

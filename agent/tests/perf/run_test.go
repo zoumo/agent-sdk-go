@@ -254,17 +254,20 @@ func startSDK(t *testing.T, ctx context.Context, r trial, lanes []*lane, readers
 	var core agent.Core
 	switch p.Provider {
 	case "codex":
-		core = agentcodex.New(agentcodex.Config{Stdio: codex.StdioOptions{
-			Executable: exe, Dir: p.Dir,
-			Env:    processenv.Complete(append(env, "SESSION_PEER="+p.Env(0))),
+		core = agentcodex.New(agentcodex.Config{
+			Launch: &agentcodex.LaunchOptions{Executable: exe, Dir: p.Dir, Env: processenv.Complete(append(env, "SESSION_PEER="+p.Env(0)))},
 			Limits: codex.Limits{Subscriptions: r.Subscriptions},
-		}})
+		})
 	case "claude":
-		core = agentclaude.New(agentclaude.Config{CLIPath: exe, DisableContextSampling: true, Initialize: &claudetypes.InitializeOptions{ForwardSubagentText: new(false)}, Env: processenv.Complete(env)})
+		core = agentclaude.New(agentclaude.Config{
+			Launch:                 &agentclaude.LaunchOptions{Executable: exe, Env: processenv.Complete(env)},
+			DisableContextSampling: true,
+			Initialize:             &claudetypes.InitializeOptions{ForwardSubagentText: new(false)},
+		})
 	case "pi":
-		core = agentpi.New(agentpi.Config{CLIPath: exe})
+		core = agentpi.New(agentpi.Config{Launch: &agentpi.LaunchOptions{Executable: exe}})
 	case "antigravity":
-		core = ag.New(ag.Config{Command: exe})
+		core = ag.New(ag.Config{Launch: &ag.LaunchOptions{Executable: exe}})
 	default:
 		t.Fatal("unknown adapter")
 	}

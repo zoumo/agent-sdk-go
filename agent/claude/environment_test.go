@@ -49,7 +49,7 @@ func TestEnvironmentProcessEnvComposesWithoutMutatingCaller(t *testing.T) {
 			if tc.base != nil {
 				env = processenv.Complete(tc.base)
 			}
-			provider := newTestClaudeProviderWithObserver(t, agentclaude.Config{Env: env}, func(options claude.SessionOptions) { observed = options.Env.Entries() }, prepareClaudePeer(t, "passed", frames...))
+			provider := newTestClaudeProviderWithObserver(t, agentclaude.Config{Launch: &agentclaude.LaunchOptions{Env: env}}, func(options claude.SessionOptions) { observed = options.Env.Entries() }, prepareClaudePeer(t, "passed", frames...))
 			t.Cleanup(func() { assert.NoError(t, provider.Stop(context.Background())) })
 			caps, err := provider.Start(ctx)
 			require.NoError(t, err)
@@ -115,7 +115,7 @@ func TestEnvironmentEnablesNativeSessionStateEvents(t *testing.T) {
 			if tc.base != nil {
 				env = processenv.Complete(tc.base)
 			}
-			provider := newTestClaudeProviderWithObserver(t, agentclaude.Config{Env: env}, func(options claude.SessionOptions) { observed = options.Env.Entries() }, prepareClaudePeer(t, "passed", frames...))
+			provider := newTestClaudeProviderWithObserver(t, agentclaude.Config{Launch: &agentclaude.LaunchOptions{Env: env}}, func(options claude.SessionOptions) { observed = options.Env.Entries() }, prepareClaudePeer(t, "passed", frames...))
 			t.Cleanup(func() { assert.NoError(t, provider.Stop(context.Background())) })
 			_, err := provider.Start(ctx)
 			require.NoError(t, err)
@@ -138,7 +138,7 @@ func TestEnvironmentEnablesNativeSessionStateEvents(t *testing.T) {
 }
 
 func TestEnvironmentShellEnvRejectedBeforeClaudeLaunch(t *testing.T) {
-	provider := agentclaude.New(agentclaude.Config{CLIPath: "/does-not-exist"})
+	provider := agentclaude.New(agentclaude.Config{Launch: &agentclaude.LaunchOptions{Executable: "/does-not-exist"}})
 	options := agent.OpenOptions{Cwd: t.TempDir(), ShellEnv: map[string]string{"TOKEN": "secret-shell-value"}}
 	_, err := provider.Open(context.Background(), options)
 	require.Error(t, err)
@@ -190,7 +190,9 @@ func TestEnvironmentResumeVersionAndLaunchShareEffectiveEnvironment(t *testing.T
 			env.EnvFrom = []processenv.ImportSource{{FileRef: &processenv.FileRef{Path: source}}}
 			env.Env = []processenv.NamedValue{processenv.Literal("AGENT_ENV_TOKEN", "declared")}
 			provider := agentclaude.New(agentclaude.Config{
-				CLIPath: peer.CLIPath, Env: env, InitializeTimeout: 3 * time.Second, DisableContextSampling: true,
+				Launch:                 &agentclaude.LaunchOptions{Executable: peer.CLIPath, Env: env},
+				InitializeTimeout:      3 * time.Second,
+				DisableContextSampling: true,
 			})
 			_, err := provider.Start(ctx)
 			require.NoError(t, err)
@@ -218,7 +220,9 @@ func TestEnvironmentDiscoveryUsesEffectiveProcessEnvironment(t *testing.T) {
 	frames = append(frames, `<{"type":"system","subtype":"init","session_id":"`+claudeResumePeerSessionID+`","cwd":`+jsonString(t, cwd)+`,"claude_code_version":"2.1.293"}`)
 	peer := prepareClaudePeer(t, "passed", frames...)
 	var native *claude.Session
-	provider := agentclaude.NewWithStream(agentclaude.Config{Env: processenv.Complete([]string{"CLAUDE_CONFIG_DIR=" + baseDir})}, func(ctx context.Context, options claude.SessionOptions) (agentclaude.TestStreamOpen, error) {
+	provider := agentclaude.NewWithStream(agentclaude.Config{
+		Launch: &agentclaude.LaunchOptions{Env: processenv.Complete([]string{"CLAUDE_CONFIG_DIR=" + baseDir})},
+	}, func(ctx context.Context, options claude.SessionOptions) (agentclaude.TestStreamOpen, error) {
 		args, err := agentclaude.TestifyNativeArgs(options)
 		if err != nil {
 			return agentclaude.TestStreamOpen{}, err
@@ -275,7 +279,7 @@ func TestEnvironmentDiscoveryUsesEffectiveProcessEnvironment(t *testing.T) {
 }
 
 func TestEnvironmentInvalidProcessEnvRejectedBeforeLaunch(t *testing.T) {
-	provider := agentclaude.New(agentclaude.Config{CLIPath: "/does-not-exist"})
+	provider := agentclaude.New(agentclaude.Config{Launch: &agentclaude.LaunchOptions{Executable: "/does-not-exist"}})
 	for _, env := range []map[string]string{{"Path": "secret-env-value", "PATH": "other-secret"}, {"TOKEN": "secret-env-value\x00"}} {
 		options := agent.OpenOptions{Cwd: t.TempDir(), ProcessEnv: env}
 		_, err := provider.Open(context.Background(), options)

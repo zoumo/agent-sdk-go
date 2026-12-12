@@ -60,6 +60,10 @@ type dynamicToolCall struct {
 	Arguments json.RawMessage `json:"arguments"`
 }
 
+type toolExecution struct {
+	turn, call string
+}
+
 func (s *session) dispatchDynamicTool(received codex.Received, stop context.CancelCauseFunc) bool {
 	request := received.Request
 	if received.Kind != codex.ReceivedRequest || received.Origin != "live" || request == nil ||
@@ -93,18 +97,32 @@ func (s *session) dispatchDynamicTool(received codex.Received, stop context.Canc
 	default:
 		handler = s.dynamicTools[call.Tool]
 	}
-	go s.runDynamicTool(ctx, handle, call.Arguments, handler, stop)
+	if handler != nil && s.recovery != nil {
+		key := toolExecution{turn: call.TurnID, call: call.CallID}
+		if s.executed == nil {
+			s.executed = make(map[toolExecution]struct{})
+		}
+		if _, duplicate := s.executed[key]; duplicate {
+			handler = nil
+		}
+		s.executed[key] = struct{}{}
+	}
+	go s.runDynamicTool(ctx, s.native, handle, call.Arguments, handler, stop)
 	return true
 }
 
 func (s *session) runDynamicTool(
 	ctx context.Context,
+	native *codex.Session,
 	handle codex.AnswerHandle,
 	arguments json.RawMessage,
 	handler dynamicToolHandler,
 	stop context.CancelCauseFunc,
 ) {
-	if s.requireOpen() != nil || ctx.Err() != nil {
+	s.mu.Lock()
+	stale := s.closed || s.native != native || s.disconnectedLocked()
+	s.mu.Unlock()
+	if stale || ctx.Err() != nil {
 		return
 	}
 	success := false
@@ -135,6 +153,10 @@ func (s *session) runDynamicTool(
 	if err := handle.Answer(ctx, response); err != nil && ctx.Err() == nil {
 		// A live handle after an answer error leaves the turn waiting. End the
 		// attachment with the native error rather than retrying the handler.
-		stop(nativeOperationError("answer_dynamic_tool", err))
+		s.mu.Lock()
+		if s.native == native && !s.disconnectedLocked() {
+			stop(nativeOperationError("answer_dynamic_tool", err))
+		}
+		s.mu.Unlock()
 	}
 }

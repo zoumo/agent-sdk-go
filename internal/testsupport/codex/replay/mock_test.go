@@ -12,6 +12,7 @@ import (
 	codex "github.com/zoumo/agent-sdk-go/client/codex"
 	"github.com/zoumo/agent-sdk-go/client/codex/types"
 	recording "github.com/zoumo/agent-sdk-go/internal/testsupport/codex/replay"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/codexstream"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/mocktest"
 	"github.com/zoumo/agent-sdk-go/replay"
 )
@@ -174,14 +175,14 @@ func (s *GoMockSuite) startSDK(sc mockScenarioDefinition, wantStatus string) (*c
 	s.T().Cleanup(cancel)
 	run, err := session.NewRun(ctx, mocktest.RunOptions{})
 	s.Require().NoError(err)
-	c, err := codex.NewStreams(ctx, codex.StreamOptions{
+	c, err := codexstream.NewClient(ctx, codexstream.Options{
 		Args: run.Start.NativeArgs,
 		Env:  run.Environment(),
 		Dir:  run.Start.ProtocolCwd,
 		Initialize: types.InitializeParams{
 			ClientInfo: types.ClientInfo{Name: "mock-consumer", Version: "1"},
 		},
-	}, codex.StreamTransport{
+	}, codexstream.Transport{
 		Reader: run.Reader,
 		Writer: run.Writer,
 		Stderr: run.Stderr,

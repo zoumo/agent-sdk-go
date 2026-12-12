@@ -17,9 +17,9 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentcodex "github.com/zoumo/agent-sdk-go/agent/codex"
-	"github.com/zoumo/agent-sdk-go/client/codex"
 	"github.com/zoumo/agent-sdk-go/client/codex/types"
 	recording "github.com/zoumo/agent-sdk-go/internal/testsupport/codex/replay"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/codexstream"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/mocktest"
 	"github.com/zoumo/agent-sdk-go/mcp"
 	"github.com/zoumo/agent-sdk-go/processenv"
@@ -125,12 +125,10 @@ func AcceptAdmission(ctx context.Context, mock *mocktest.Session, root, raw stri
 	}
 	writer := &admissionWriter{WriteCloser: run.Writer}
 	var waits atomic.Int32
-	core := agentcodex.NewWithStream(agentcodex.Config{Stdio: codex.StdioOptions{
-		Args:       run.Start.NativeArgs,
-		Env:        processenv.Complete(run.Environment()),
-		Dir:        run.Start.ProtocolCwd,
+	core := codexstream.NewCore(agentcodex.Config{
+		Launch:     &agentcodex.LaunchOptions{Env: processenv.Complete(run.Environment()), Dir: run.Start.ProtocolCwd},
 		Initialize: init.Params,
-	}}, codex.StreamTransport{
+	}, codexstream.Transport{
 		Reader: run.Reader,
 		Writer: writer,
 		Stderr: run.Stderr,
@@ -379,10 +377,8 @@ func checkAdmissionHistory(ctx context.Context, core *agentcodex.Core, thread st
 }
 
 func checkAdmissionStop(ctx context.Context, core *agentcodex.Core, session agent.Session, stream agent.EventStream, options agent.OpenOptions, writer *admissionWriter, waits *atomic.Int32, out *json.Encoder) error {
-	select {
-	case <-session.Done():
-	case <-ctx.Done():
-		return ctx.Err()
+	if err := session.Wait(ctx); err != nil {
+		return err
 	}
 	for {
 		_, err := stream.Next(ctx)

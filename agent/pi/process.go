@@ -30,7 +30,7 @@ func (p localProcess) WaitRelease(ctx context.Context) error {
 	if ctx == nil {
 		return queue.ErrNilContext
 	}
-	if err := waitReleaseSignal(ctx, p.session.Done()); err != nil {
+	if err := waitReleaseSignal(ctx, p.session.stream.Done()); err != nil {
 		return err
 	}
 	if p.session.usage != nil {

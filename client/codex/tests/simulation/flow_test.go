@@ -18,6 +18,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/client/codex/types"
 	recording "github.com/zoumo/agent-sdk-go/internal/testsupport/codex/replay"
 	fixturedata "github.com/zoumo/agent-sdk-go/internal/testsupport/codex/testdata"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/codexstream"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/mocktest"
 )
 
@@ -148,7 +149,7 @@ func TestFinishStreamClosesInputWithoutSendingUnrecordedUnsubscribe(t *testing.T
 	var initialize struct{ Params types.InitializeParams }
 	frames := rootPrefix(t)
 	require.NoError(t, json.Unmarshal(frames[0].Wire, &initialize))
-	client, err := codex.NewStreams(ctx, codex.StreamOptions{Initialize: initialize.Params}, codex.StreamTransport{
+	client, err := codexstream.NewClient(ctx, codexstream.Options{Initialize: initialize.Params}, codexstream.Transport{
 		Reader: run.Reader, Writer: run.Writer, Stderr: run.Stderr, Wait: run.WaitError,
 	})
 	require.NoError(t, err)

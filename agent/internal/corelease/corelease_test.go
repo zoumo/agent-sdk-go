@@ -23,6 +23,79 @@ type fakeSession struct {
 	id int
 }
 
+func TestCoreReconnectDiscardsLateOpen(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
+	defer cancel()
+	stale := errors.New("stale attachment")
+	var discarded *fakeSession
+	lease := corelease.NewShared(agent.Capabilities{},
+		func(context.Context) (chan struct{}, error) { return make(chan struct{}), nil },
+		func(_ context.Context, resource chan struct{}) error {
+			close(resource)
+			return nil
+		},
+		func(resource chan struct{}) (<-chan struct{}, func() error) {
+			return resource, func() error { return stale }
+		},
+		&corelease.Recovery[chan struct{}, *fakeSession]{
+			Timeout: time.Second,
+			Retry:   func(error) bool { return false },
+			CloseCandidate: func(resource chan struct{}) error {
+				close(resource)
+				return nil
+			},
+			Discard: func(session *fakeSession) error {
+				discarded = session
+				return stale
+			},
+		})
+	_, _, err := lease.Start(ctx)
+	require.NoError(t, err)
+	late := &fakeSession{id: 1}
+	opened, err := lease.Open(ctx, func(ctx context.Context, original chan struct{}) (*fakeSession, error) {
+		close(original)
+		next, generation, err := lease.AwaitResource(ctx)
+		require.NoError(t, err)
+		assert.NotEqual(t, original, next)
+		assert.EqualValues(t, 2, generation)
+		_, err = lease.Stop(ctx)
+		require.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
+		return late, nil
+	})
+	require.ErrorIs(t, err, stale)
+	assert.Nil(t, opened)
+	assert.Same(t, late, discarded)
+	_, err = lease.Stop(ctx)
+	require.NoError(t, err)
+	require.NoError(t, lease.Wait(ctx))
+}
+
+func TestCoreWaitPreservesReleaseFailureAndConnectionIsolation(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
+	defer cancel()
+	failure := errors.New("release failed")
+	lease := corelease.New[struct{}, string](agent.Capabilities{}, nil, func(context.Context, struct{}) error { return failure })
+	probe, cancelProbe := context.WithCancel(ctx)
+	cancelProbe()
+	require.ErrorIs(t, lease.Wait(probe), context.Canceled)
+	_, _, err := lease.Start(ctx)
+	require.NoError(t, err)
+	first, second := make(chan struct{}), make(chan struct{})
+	previous := lease.NewConnection(first, func() error { return failure })
+	current := lease.NewConnection(second, func() error { return nil })
+	require.Greater(t, current.Generation, previous.Generation)
+	close(first)
+	require.Same(t, failure, previous.Wait(ctx))
+	require.ErrorIs(t, current.Wait(probe), context.Canceled)
+	close(second)
+	require.NoError(t, current.Wait(ctx))
+	require.ErrorIs(t, lease.Wait(probe), context.Canceled)
+	_, err = lease.Stop(ctx)
+	require.Same(t, failure, err)
+	require.Same(t, failure, lease.Wait(ctx))
+	require.Same(t, failure, lease.Wait(probe))
+}
+
 func TestStartAcquiresOnceAndReturnsCapabilityCopies(t *testing.T) {
 	var acquireCalls, releaseCalls atomic.Int32
 	resource := &fakeResource{id: 1}

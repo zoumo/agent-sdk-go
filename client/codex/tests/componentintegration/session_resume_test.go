@@ -3,16 +3,19 @@ package componentintegration
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/client/codex"
 	"github.com/zoumo/agent-sdk-go/client/codex/types"
+	"github.com/zoumo/agent-sdk-go/internal/codexbridge"
 	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
@@ -298,4 +301,41 @@ func TestSessionResumeFailedDetachRetainsOwnershipFence(t *testing.T) {
 	require.ErrorIs(t, err, codex.ErrOwnershipConflict)
 	assertMethods(t, f, "initialize", "initialized", "thread/resume", "thread/unsubscribe")
 	require.NoError(t, f.c.Call(context.Background(), "echo", json.RawMessage(`{}`), nil))
+}
+
+func TestRecoveryOwnershipAfterUnsentRetry(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		peer := newLateStartPeer(t, codex.Limits{})
+		rejectClosing := func(method string) {
+			t.Helper()
+			frame := peer.next(t, method)
+			peer.send(t, fmt.Sprintf(`{"id":%s,"error":{"code":-32001,"message":"thread is closing"}}`, frame.ID))
+		}
+		ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+		defer cancel()
+		ctx = context.WithValue(ctx, codexbridge.RecoveryKey{}, true)
+		options := codex.SessionOptions{Client: peer.client, Resume: &types.ThreadResumeParams{ThreadID: "1"}}
+		result := make(chan error, 1)
+		attempt := func() {
+			_, err := codex.Open(ctx, options)
+			result <- err
+		}
+		go attempt()
+		rejectClosing("thread/resume")
+		rejectClosing("thread/unsubscribe")
+		var released *codex.ResumeReleasedError
+		require.NotErrorAs(t, <-result, &released)
+
+		options.Resume.Config = types.Some(map[string]json.RawMessage{"invalid": json.RawMessage("{")})
+		go attempt()
+		rejectClosing("thread/unsubscribe")
+		require.Empty(t, peer.frames)
+		var call *codex.CallError
+		require.ErrorAs(t, <-result, &call)
+		require.Equal(t, "thread/resume", call.Method)
+		require.Equal(t, codex.NotSent, call.Dispatch)
+		_, err := codex.Open(ctx, options)
+		require.ErrorIs(t, err, codex.ErrOwnershipConflict)
+		require.Empty(t, peer.frames)
+	})
 }

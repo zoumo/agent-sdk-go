@@ -39,8 +39,9 @@ func TestLifecycleTelemetry(t *testing.T) {
 	transcript := writeResumeTranscript(t, configDir, resumeProjectKey(t, cwd), claudeResumePeerSessionID, cwd)
 	peer := newClaudeResumePeer(t, claudeResumePeerScenario{CWD: cwd, TranscriptPath: transcript})
 	provider := agentclaude.New(agentclaude.Config{
-		CLIPath: peer.CLIPath, Env: processenv.Complete(withClaudeConfigDir(peer.Env, configDir)),
-		TracerProvider: traces, MeterProvider: meters,
+		Launch:            &agentclaude.LaunchOptions{Executable: peer.CLIPath, Env: processenv.Complete(withClaudeConfigDir(peer.Env, configDir))},
+		TracerProvider:    traces,
+		MeterProvider:     meters,
 		InitializeTimeout: 3 * time.Second,
 	})
 	t.Cleanup(func() { _ = provider.Stop(context.Background()) })
@@ -220,11 +221,8 @@ func TestInputControlTelemetry(t *testing.T) {
 	require.Equal(t, 1, succeeded)
 	_, err = session.Interrupt(ctx, agent.InterruptOptions{})
 	require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(err))
-	select {
-	case <-session.Done():
-	case <-ctx.Done():
-		require.NoError(t, ctx.Err())
-	}
+	_ = session.Wait(ctx)
+	require.NoError(t, ctx.Err())
 	require.NoError(t, provider.Stop(ctx))
 
 	want := map[[2]string]uint64{

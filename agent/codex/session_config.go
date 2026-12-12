@@ -27,16 +27,16 @@ func (s *session) SetConfig(
 	if err := change.Validate(); err != nil {
 		return receipt, err
 	}
-	if err := s.requireOpen(); err != nil {
+	native, err := s.currentNative()
+	if err != nil {
 		return receipt, err
 	}
 
-	var err error
 	switch change.ID {
 	case agent.ConfigModel:
-		_, err = s.native.SetModel(ctx, change.Value)
+		_, err = native.SetModel(ctx, change.Value)
 	case agent.ConfigEffort:
-		_, err = s.native.SetThinking(ctx, codex.ThinkingChange{
+		_, err = native.SetThinking(ctx, codex.ThinkingChange{
 			Effort: codextypes.Some[codextypes.ReasoningEffort](change.Value),
 		})
 	default:

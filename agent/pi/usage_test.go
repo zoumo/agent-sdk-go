@@ -204,15 +204,15 @@ func newUsageFixture(t *testing.T, script usagePeerScript, resume, disable bool)
 	logPath := filepath.Join(t.TempDir(), "commands.log")
 	holdPath := filepath.Join(t.TempDir(), "release")
 	core := agentpi.New(agentpi.Config{
-		CLIPath: exe, Args: []string{"-test.run=^TestPiUsagePeer$", "--"},
-		Env: processenv.Declaration{}.WithOverrides(
+		Launch: &agentpi.LaunchOptions{Executable: exe, Args: []string{"-test.run=^TestPiUsagePeer$", "--"}, Env: processenv.Declaration{}.WithOverrides(
 			"SDK_PI_USAGE_PEER=1",
 			"SDK_PI_USAGE_SCRIPT="+scriptPath,
 			"SDK_PI_USAGE_LOG="+logPath,
 			"SDK_PI_USAGE_HOLD="+holdPath,
 			"PI_CODING_AGENT_SESSION_DIR="+dir,
-		),
-		Provider: "magpie", DisableContextSampling: disable,
+		)},
+		Provider:               "magpie",
+		DisableContextSampling: disable,
 	})
 	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 	t.Cleanup(cancel)

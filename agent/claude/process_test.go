@@ -32,7 +32,8 @@ func TestClaudeLocalProcessIsScopedToSessionAndPreservesOutput(t *testing.T) {
 		},
 	})
 	provider := agentclaude.New(agentclaude.Config{
-		CLIPath: peer.CLIPath, Env: processenv.Complete(peer.Env), DisableContextSampling: true,
+		Launch:                 &agentclaude.LaunchOptions{Executable: peer.CLIPath, Env: processenv.Complete(peer.Env)},
+		DisableContextSampling: true,
 	})
 	_, err := provider.Start(ctx)
 	require.NoError(t, err)
@@ -50,11 +51,8 @@ func TestClaudeLocalProcessIsScopedToSessionAndPreservesOutput(t *testing.T) {
 	require.Error(t, err)
 	_, err = failed.StartOrSteer(ctx, claudeTextInput("exit"))
 	require.NoError(t, err)
-	select {
-	case <-failed.Done():
-	case <-ctx.Done():
-		require.NoError(t, ctx.Err())
-	}
+	_ = failed.Wait(ctx)
+	require.NoError(t, ctx.Err())
 
 	failedProcess := requireClaudeLocalProcess(t, failed)
 	exit, err := failedProcess.WaitExit(ctx)
@@ -70,8 +68,8 @@ func TestClaudeLocalProcessIsScopedToSessionAndPreservesOutput(t *testing.T) {
 		event, readErr := stream.Next(ctx)
 		if readErr != nil {
 			require.NoError(t, ctx.Err())
-			require.Error(t, failed.Err())
-			require.ErrorIs(t, readErr, failed.Err())
+			require.Error(t, failed.Wait(ctx))
+			require.ErrorIs(t, readErr, failed.Wait(ctx))
 			break
 		}
 		if message, ok := event.Payload.(agent.AgentMessage); ok {
@@ -90,9 +88,12 @@ func TestClaudeLocalProcessIsScopedToSessionAndPreservesOutput(t *testing.T) {
 	healthyProcess := requireClaudeLocalProcess(t, healthy)
 	canceled, stop := context.WithCancel(ctx)
 	stop()
+	require.ErrorIs(t, provider.Wait(canceled), context.Canceled)
+	require.ErrorIs(t, healthy.Wait(canceled), context.Canceled)
 	_, err = healthyProcess.WaitExit(canceled)
 	require.ErrorIs(t, err, context.Canceled)
 	require.NoError(t, healthy.Close(ctx))
+	require.NoError(t, healthy.Wait(canceled))
 	healthyExit, err := healthyProcess.WaitExit(canceled)
 	require.NoError(t, err)
 	require.True(t, healthyExit.Expected)
@@ -116,8 +117,9 @@ func checkClaudeExitDuringReplay(t *testing.T, forward bool) {
 	defer cancel()
 	f := newHistoryFixture(t, retainedRoot)
 	provider := agentclaude.New(agentclaude.Config{
-		CLIPath: f.peer.CLIPath, Env: processenv.Complete(withClaudeConfigDir(f.peer.Env, f.config)),
-		DisableContextSampling: true, Initialize: &claudetypes.InitializeOptions{ForwardSubagentText: &forward},
+		Launch:                 &agentclaude.LaunchOptions{Executable: f.peer.CLIPath, Env: processenv.Complete(withClaudeConfigDir(f.peer.Env, f.config))},
+		DisableContextSampling: true,
+		Initialize:             &claudetypes.InitializeOptions{ForwardSubagentText: &forward},
 	})
 	_, err := provider.Start(ctx)
 	require.NoError(t, err)
@@ -146,14 +148,11 @@ func checkClaudeExitDuringReplay(t *testing.T, forward bool) {
 	require.NoError(t, err)
 	require.False(t, exit.Expected)
 	require.Error(t, exit.WaitErr)
-	select {
-	case <-session.Done():
-	case <-ctx.Done():
-		t.Fatal("session did not settle after the replay subprocess exited")
-	}
+	_ = session.Wait(ctx)
+	require.NoError(t, ctx.Err())
 	_, err = stream.Next(ctx)
 	require.Error(t, err)
-	require.ErrorIs(t, err, session.Err())
+	require.ErrorIs(t, err, session.Wait(ctx))
 	require.NoError(t, process.WaitRelease(ctx))
 }
 

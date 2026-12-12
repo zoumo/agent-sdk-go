@@ -1,6 +1,17 @@
 package codex
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/zoumo/agent-sdk-go/internal/codexbridge"
+)
+
+func init() {
+	codexbridge.LaunchArgs = func(args []string, limits any) ([]string, error) {
+		_, err := limits.(Limits).normalizedRemote()
+		return withModernMCPArgs(args), err
+	}
+}
 
 const modernMCPFeature = "mcp_2026_07_28"
 

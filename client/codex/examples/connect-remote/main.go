@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/zoumo/agent-sdk-go/client/codex"
@@ -21,14 +22,11 @@ func main() {
 
 func run() error {
 	if len(os.Args) != 2 {
-		return errors.New("usage: connect-remote wss://host/path (optional token in CODEX_BEARER_TOKEN)")
+		return errors.New("usage: connect-remote /absolute/socket/path or wss://host/path (URL requires CODEX_BEARER_TOKEN)")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
-	client, err := codex.NewRemote(ctx, codex.RemoteOptions{
-		URL: os.Args[1], BearerToken: os.Getenv("CODEX_BEARER_TOKEN"),
-		Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "connect-remote", Version: "1"}},
-	})
+	client, err := connect(ctx, os.Args[1])
 	if err != nil {
 		return err
 	}
@@ -39,4 +37,14 @@ func run() error {
 	}
 	fmt.Println(started.Thread.ID)
 	return nil
+}
+
+func connect(ctx context.Context, endpoint string) (*codex.Client, error) {
+	initialize := types.InitializeParams{ClientInfo: types.ClientInfo{Name: "connect-remote", Version: "1"}}
+	if filepath.IsAbs(endpoint) {
+		return codex.NewUnix(ctx, codex.UnixOptions{Path: endpoint, Initialize: initialize})
+	}
+	return codex.NewWebSocket(ctx, codex.WebSocketOptions{
+		URL: endpoint, BearerToken: os.Getenv("CODEX_BEARER_TOKEN"), Initialize: initialize,
+	})
 }

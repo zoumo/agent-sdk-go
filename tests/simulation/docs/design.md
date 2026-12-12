@@ -63,7 +63,10 @@ availability.
    started run.
 3. Construct the provider stream session with the execution overlay, complete
    replacement environment and validated native arguments from `run.Start`:
-   - Codex: `codex.NewStreams`, taking its protocol directory from `ProtocolCwd`.
+   - Codex uses `codexstream.NewClient` for native flows and `codexstream.NewCore`
+     for unified admission. Both use `ProtocolCwd`, validate `NativeArgs`, and
+     run the native `initialize` and `initialized` exchange before business RPCs.
+     Only the internal test host can supply directional streams. No process is launched.
    - Claude: `claude.OpenStreams`, using `Workspace` and the execution's
      configuration scope.
    - Pi: `pi.Attach`, attaching the directional RPC protocol streams directly
@@ -73,7 +76,7 @@ availability.
    logs. Explicitly join any additional declared connection to the same
    execution ID.
    [Bridge](../../../internal/testsupport/mocktest/library.go) ·
-   [Codex streams](../../../client/codex/stream.go) ·
+   [Codex streams](../../../internal/testsupport/codexstream/stream.go) ·
    [Claude streams](../../../client/claude/stream.go) ·
    [Pi streams](../../../client/pi/session.go)
 4. Consume output while watching `FullConsumption()` and `Done()`. When Replay
@@ -89,7 +92,7 @@ availability.
 
 ### Library integration acceptance
 
-- Run through the public SDK stream APIs for Codex, Claude, and Pi using the
+- Run through the internal Codex stream adapter and public Claude and Pi APIs using the
   linked Replay library in-process. The dependency gate excludes Replay from
   production packages.
 - Read the [execution report](../../../harness/modules/replay/mock.md#executionreport)
@@ -194,7 +197,7 @@ library, prepares and opens fixtures, creates directional streams and exposes
 typed evidence. It contains no protocol matcher, imports no native SDK and
 does not depend on `os/exec`.
 
-Native tests use `codex.NewStreams`, `claude.OpenStreams`, and `pi.Attach`.
+Native tests use `codexstream.NewClient`, `claude.OpenStreams`, and `pi.Attach`.
 Synthetic capture input remains SDK-owned and is passed to library prepare.
 Existing synthetic protocol peers remain valid for non-replay contract tests
 but are not simulation evidence.

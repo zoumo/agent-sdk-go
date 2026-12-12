@@ -1,6 +1,7 @@
 package agentclaude
 
 import (
+	"cmp"
 	"maps"
 	"slices"
 	"strings"
@@ -13,7 +14,7 @@ func (p *Core) effectiveProcessEnvironment(cwd string, overlay map[string]string
 	for _, key := range slices.Sorted(maps.Keys(overlay)) {
 		entries = append(entries, key+"="+overlay[key])
 	}
-	snapshot, err := p.config.Env.WithOverrides(entries...).ResolveForDir(cwd)
+	snapshot, err := p.config.Launch.Env.WithOverrides(entries...).ResolveForDir(cmp.Or(p.config.Launch.Dir, cwd))
 	if err != nil {
 		return nil, nativeOperationError("resolve_environment", err)
 	}

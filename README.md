@@ -41,9 +41,12 @@ declaration := processenv.Declaration{
 
 Import `github.com/zoumo/agent-sdk-go/processenv`. Use `claude.Options.Env`,
 `pi.Options.Env`, or `antigravity.ProcessOptions.Env` for the other native
-clients. For unified adapters, set `codex.Config.Stdio.Env` or the Claude,
-Pi, or Antigravity `Config.Env` field. Leave it unset to inherit the host
-environment without overrides.
+clients.
+
+For all four [unified adapters](agent/README.md#launch-and-connect), move
+the process environment declaration to `Config.Launch.Env`. Leave `Env` unset
+to inherit the host environment. Codex `Config.Connect` attaches to an
+existing app-server and cannot change its environment.
 
 If your application also needs to inspect the environment, call
 `declaration.ResolveForDir(workDir)` to resolve once. Use `Snapshot.LookupEnv`

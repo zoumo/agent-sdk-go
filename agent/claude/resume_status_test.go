@@ -158,7 +158,7 @@ func TestProviderResumeDrainsSanitizedWritesLostAfterSuccess(t *testing.T) {
 	require.Equal(t, &agent.UsageCost{Amount: "0.075357", Currency: "USD"}, usage.Totals.Cost)
 
 	require.NoError(t, session.Close(ctx))
-	require.NoError(t, session.Err())
+	require.NoError(t, session.Wait(ctx))
 	diagnostic := nextEvent(t, ctx, stream)
 	require.Equal(t, claudeResumePeerSessionID, diagnostic.SessionID)
 	payload, ok := diagnostic.Payload.(agent.UnsupportedNativeEventPayload)

@@ -114,9 +114,11 @@ func TestInteractionAdmissionExcludesRejectedReplayBatch(t *testing.T) {
 	})
 	request := interactionRequest()
 	request.Meta = map[string]any{"oversized": strings.Repeat("a", 16<<20)}
-	require.NoError(t, stream.PublishInteractionBatch([]agent.Event{request}, new(sync.Mutex), func(agent.InteractionRef) {
+	accepted, err := stream.TryPublishInteractionBatch([]agent.Event{request}, new(sync.Mutex), func(agent.InteractionRef) {
 		t.Fatal("rejected request became answerable")
-	}))
+	})
+	require.NoError(t, err)
+	require.False(t, accepted)
 	reader, err := stream.Claim()
 	require.NoError(t, err)
 	_, err = reader.Next(ctx)

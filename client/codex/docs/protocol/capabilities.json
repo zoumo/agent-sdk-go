@@ -6184,7 +6184,7 @@
       "support": "supported",
       "source_path": "codex-rs/app-server-transport/src/transport/websocket.rs",
       "source_line": 431,
-      "description": "NewRemote opens WS/WSS with explicit bearer-header authentication, verified TLS and fresh initialize/initialized. Exactly one JSON envelope per complete text message; no JSONL delimiter or batch. URL credentials/query/fragment, redirects, disabled TLS verification and ambient proxies are rejected/unused; non-loopback plaintext requires opt-in. Finite payload bounds and no reconnect/replay.",
+      "description": "NewWebSocket opens WS/WSS with explicit bearer-header authentication, verified TLS and fresh initialize/initialized. Exactly one JSON envelope per complete text message; no JSONL delimiter or batch. URL credentials/query/fragment, redirects, disabled TLS verification and ambient proxies are rejected/unused; non-loopback plaintext requires opt-in. Finite payload bounds and no reconnect/replay.",
       "checks": [
         "client/codex/tests/componentintegration/remote_security_test.go"
       ]
@@ -6232,10 +6232,13 @@
     },
     {
       "name": "unix-websocket-control-socket",
-      "support": "unsupported",
+      "support": "supported",
       "source_path": "codex-rs/app-server-transport/src/transport/unix_socket.rs",
       "source_line": 123,
-      "description": "Official local control socket accepts WebSocket upgrades, not a raw JSONL stream."
+      "description": "NewUnix upgrades an existing absolute Unix socket path to WebSocket and completes initialize/initialized. Close releases only the connection.",
+      "checks": [
+        "client/codex/tests/componentintegration/unix_test.go"
+      ]
     },
     {
       "name": "managed-daemon-shutdown",

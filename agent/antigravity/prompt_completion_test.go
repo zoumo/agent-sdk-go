@@ -117,7 +117,7 @@ func TestPromptUsageAdmittedBeforeLaterWrite(t *testing.T) {
 				session := newSession(New(Config{}), client, "synthetic-session", agent.Capabilities{})
 				defer func() {
 					session.stream.ObservationEnded(nil)
-					<-session.Done()
+					_ = session.Wait(context.Background())
 				}()
 				releaseWrite := sync.OnceFunc(func() { close(release) })
 				defer releaseWrite()
@@ -227,7 +227,7 @@ func testObservedPromptCompletionAfterLocalWriteFailure(t *testing.T, scenario p
 	session := newSession(New(Config{}), client, "synthetic-session", agent.Capabilities{})
 	defer func() {
 		session.stream.ObservationEnded(nil)
-		<-session.Done()
+		_ = session.Wait(context.Background())
 	}()
 	failWrite := sync.OnceFunc(func() { close(fail) })
 	defer failWrite()

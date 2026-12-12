@@ -1,0 +1,21 @@
+agent/codex/session_recovery_internal_test.go
+  s_319697dedf075a::t_4e78bf28a79616 19,251-363
+client/codex/session_ownership.go
+  s_319697dedf075a::t_f36a6c5d6b722e 10,54-57,59-67,84,252,273,277-284,299-307,371
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5ecdcb31f82b30de8fd24119b7d9148ff2d09412",
+  "prompts": {},
+  "sessions": {
+    "s_319697dedf075a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26b68-8a1e-7b91-9f35-72a9685067d8",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

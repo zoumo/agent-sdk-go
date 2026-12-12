@@ -39,8 +39,9 @@ selected by [generate_protocol.py](../../scripts/generate_protocol.py), which
 verifies the pinned `0.177.3` experimental archive's Git blob and extracts
 `json_schema["codex_app_server_protocol.schemas.json"]` before generating Go
 bindings and synthetic round-trip tests. The snapshot retains the upstream
-definitions. The binding generator uses `[]Turn` for the flat history entries
-and retains `metadata` in each entry's `UnknownFields`. Exact paths, Git blob IDs, and raw-byte
+definitions. The binding generator uses `[]Turn` for the flat history entries.
+New members of existing objects listed in the compatibility notes retain their
+`UnknownFields` representation. Exact paths, Git blob IDs, and raw-byte
 SHA-256 digests are recorded in [sources.json](sources.json). The stable schema
 is kept as an inspected source only.
 
@@ -106,9 +107,14 @@ and live child auto-attach is best effort.
 ## Changes since 0.172.0
 
 The registry adds five client requests and `thread/sample/textDelta`. The
-inventory marks those methods unsupported. `Turn.ClientTurnID` preserves the
-optional upstream value. SDK workflows still correlate turns by `Turn.ID`.
-`thread/turns/list` can include experimental metadata on its flat turn entries.
+inventory marks those methods unsupported. SDK workflows correlate turns by
+`Turn.ID`. The added fields remain raw in `UnknownFields`, preserving existing
+callers' ability to send or round-trip them.
+
+- `useSearchMcp` on thread start and resume.
+- `outputSchema` on standalone and namespaced dynamic functions.
+- `clientTurnId` on turns and `metadata` on flat `thread/turns/list` entries.
+- `promptWellbeingResults` on agent message moderation and `imageMetadata` on image generation items.
 
 Dynamic tool requests can advertise `supportedResultFormat`. The SDK continues
 to answer with the existing `contentItems` and `success` shape. Both `0.172.0`

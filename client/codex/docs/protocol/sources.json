@@ -490,7 +490,7 @@
       "selection": "Transitive definition closure of the 50 exact roots listed in types/schema.json: initialization, thread start/read/resume/archive/unarchive/unsubscribe/name set/inject_items and turns/items pagination, turn start/interrupt, six turn/item/error notifications, command/file/permissions approvals, tool user input, two legacy approvals, serverRequest/resolved, thread/settings/update parameters/response, thread/settings/updated, and thread/list parameters/response.",
       "generator": "scripts/generate_protocol.py",
       "output": "types/types_generated.go",
-      "modifications": "Definitions are extracted unchanged from the upstream archive. Go bindings preserve unknown values and explicit optionality. The generator represents flat thread/turns/list entries as the existing Turn type and preserves metadata as an unknown field.",
+      "modifications": "Definitions are extracted unchanged from the upstream archive. Go bindings preserve unknown values and explicit optionality. The generator represents flat thread/turns/list entries as the existing Turn type and retains the newly added members listed in the compatibility notes in UnknownFields.",
       "snapshot_sha256": "19733ac09317e0514e7cd38b461124dd00ed95a6e7537a879b93d5894f565b97",
       "test_output": "types/schema_generated_test.go",
       "refresh_command": "python3 scripts/generate_protocol.py \"$CODEX_SOURCE/codex-rs/app-server-protocol/schema/precomputed/app-server-exports-experimental.json.zst\""

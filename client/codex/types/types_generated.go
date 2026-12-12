@@ -851,9 +851,8 @@ func (v *AgentMessageInputContent) UnmarshalJSON(data []byte) error {
 }
 
 type AgentMessageModeration struct {
-	Display                Optional[AgentMessageDisplay]     `json:"display" protocol:"nullable"`
-	Moderated              bool                              `json:"moderated" protocol:"required"`
-	PromptWellbeingResults Optional[[]PromptWellbeingResult] `json:"promptWellbeingResults" protocol:"nullable"`
+	Display   Optional[AgentMessageDisplay] `json:"display" protocol:"nullable"`
+	Moderated bool                          `json:"moderated" protocol:"required"`
 	// UnknownFields preserves unrecognized members for forward-compatible round trips.
 	UnknownFields map[string]json.RawMessage `json:"-"`
 }
@@ -2353,18 +2352,6 @@ const (
 	PersonalityPragmatic Personality = "pragmatic"
 )
 
-// Wellbeing results for a single scored input item.
-type PromptWellbeingResult struct {
-	InputItemID string             `json:"inputItemId" protocol:"required"`
-	Labels      []string           `json:"labels" protocol:"required"`
-	Scores      map[string]float64 `json:"scores" protocol:"required"`
-	// UnknownFields preserves unrecognized members for forward-compatible round trips.
-	UnknownFields map[string]json.RawMessage `json:"-"`
-}
-
-func (v PromptWellbeingResult) MarshalJSON() ([]byte, error)     { return marshalObject(v) }
-func (v *PromptWellbeingResult) UnmarshalJSON(data []byte) error { return unmarshalObject(data, v) }
-
 // A non-empty reasoning effort value advertised by the model.
 type ReasoningEffort = string
 
@@ -3775,8 +3762,6 @@ type ThreadResumeParams struct {
 	Sandbox               Optional[SandboxMode]       `json:"sandbox" protocol:"nullable"`
 	ServiceTier           Optional[string]            `json:"serviceTier" protocol:"nullable"`
 	ThreadID              string                      `json:"threadId" protocol:"required"`
-	// Select MCP with true or native web search with false. If Apps is unavailable or managed settings require standalone search, Core uses native routing, including its existing hosted fallback. Omit to use existing routing.
-	UseSearchMCP Optional[bool] `json:"useSearchMcp" protocol:"nullable"`
 	// UnknownFields preserves unrecognized members for forward-compatible round trips.
 	UnknownFields map[string]json.RawMessage `json:"-"`
 }
@@ -4031,8 +4016,6 @@ type ThreadStartParams struct {
 	SessionStartSource      Optional[ThreadStartSource]        `json:"sessionStartSource" protocol:"nullable"`
 	// Optional client-supplied analytics source classification for this thread.
 	ThreadSource Optional[ThreadSource] `json:"threadSource" protocol:"nullable"`
-	// Select MCP with true or native web search with false. If Apps is unavailable or managed settings require standalone search, Core uses native routing, including its existing hosted fallback. Omit to use existing routing.
-	UseSearchMCP Optional[bool] `json:"useSearchMcp" protocol:"nullable"`
 	// UnknownFields preserves unrecognized members for forward-compatible round trips.
 	UnknownFields map[string]json.RawMessage `json:"-"`
 }
@@ -4272,8 +4255,6 @@ const (
 )
 
 type Turn struct {
-	// Opaque identifier supplied by the caller when starting this turn, if any.
-	ClientTurnID Optional[string] `json:"clientTurnId" protocol:"nullable"`
 	// Unix timestamp (in seconds) when the turn completed.
 	CompletedAt Optional[int64] `json:"completedAt" protocol:"nullable"`
 	// Duration between turn start and completion in milliseconds, if known.
@@ -5177,12 +5158,10 @@ func (v *InputAudioDynamicToolCallOutputContentItem) UnmarshalJSON(data []byte) 
 }
 
 type FunctionDynamicToolNamespaceTool struct {
-	DeferLoading Optional[bool]  `json:"deferLoading" protocol:""`
-	Description  string          `json:"description" protocol:"required"`
-	InputSchema  json.RawMessage `json:"inputSchema" protocol:"required,nullable"`
-	Name         string          `json:"name" protocol:"required"`
-	// JSON Schema for the `structuredContent` payload. Supply this for tools that return `structuredContent` on success and `errorMessage` on failure in Code Mode.
-	OutputSchema Optional[json.RawMessage]            `json:"outputSchema" protocol:"nullable"`
+	DeferLoading Optional[bool]                       `json:"deferLoading" protocol:""`
+	Description  string                               `json:"description" protocol:"required"`
+	InputSchema  json.RawMessage                      `json:"inputSchema" protocol:"required,nullable"`
+	Name         string                               `json:"name" protocol:"required"`
 	Type         FunctionDynamicToolNamespaceToolType `json:"type" protocol:"required,const=function"`
 	// UnknownFields preserves unrecognized members for forward-compatible round trips.
 	UnknownFields map[string]json.RawMessage `json:"-"`
@@ -5194,12 +5173,10 @@ func (v *FunctionDynamicToolNamespaceTool) UnmarshalJSON(data []byte) error {
 }
 
 type FunctionDynamicToolSpec struct {
-	DeferLoading Optional[bool]  `json:"deferLoading" protocol:""`
-	Description  string          `json:"description" protocol:"required"`
-	InputSchema  json.RawMessage `json:"inputSchema" protocol:"required,nullable"`
-	Name         string          `json:"name" protocol:"required"`
-	// JSON Schema for the `structuredContent` payload. Supply this for tools that return `structuredContent` on success and `errorMessage` on failure in Code Mode.
-	OutputSchema Optional[json.RawMessage]   `json:"outputSchema" protocol:"nullable"`
+	DeferLoading Optional[bool]              `json:"deferLoading" protocol:""`
+	Description  string                      `json:"description" protocol:"required"`
+	InputSchema  json.RawMessage             `json:"inputSchema" protocol:"required,nullable"`
+	Name         string                      `json:"name" protocol:"required"`
 	Type         FunctionDynamicToolSpecType `json:"type" protocol:"required,const=function"`
 	// UnknownFields preserves unrecognized members for forward-compatible round trips.
 	UnknownFields map[string]json.RawMessage `json:"-"`
@@ -6232,8 +6209,6 @@ type ImageGenerationThreadItem struct {
 	// Image generation identifier for the generated image, when provided by the image backend.
 	GenerationID Optional[string] `json:"generationId" protocol:"nullable"`
 	ID           string           `json:"id" protocol:"required"`
-	// Per-image metadata selected by the backend for the receiving surface.
-	ImageMetadata Optional[map[string]json.RawMessage] `json:"imageMetadata" protocol:""`
 	// Observed file inputs for a completed generation, absent on older items.
 	InputImages   Optional[[]ImageGenerationInputImage] `json:"inputImages" protocol:""`
 	Result        Optional[string]                      `json:"result" protocol:""`

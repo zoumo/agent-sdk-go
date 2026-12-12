@@ -310,6 +310,9 @@ func (s *session) reattach(ctx context.Context, client *codex.Client) (*codex.Se
 		if work.activeTurn != "" {
 			if s.state != nil && *s.state == agent.StateIdle {
 				overlap.runningTurn = work.activeTurn
+				work.resumedTurn = work.activeTurn
+			} else if s.state != nil && *s.state == agent.StateRunning && s.mainTurn.activeTurn == work.activeTurn {
+				work.resumedTurn = work.activeTurn
 			}
 			s.state = new(agent.StateRunning)
 		} else if s.state != nil && *s.state != agent.StateIdle {

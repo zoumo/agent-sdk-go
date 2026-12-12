@@ -228,11 +228,24 @@ func TestCheckpointFailedHandoff(t *testing.T) {
 }
 
 func TestSessionRecoveryRunningHandoff(t *testing.T) {
-	for _, scenario := range []string{"snapshot", "before-resume", "during-page"} {
-		t.Run(scenario, func(t *testing.T) {
+	for _, scenario := range []struct {
+		name   string
+		before []string
+		paging []string
+		after  []string
+	}{
+		{name: "snapshot"},
+		{name: "before-resume", before: []string{startT3}},
+		{name: "during-page", paging: []string{startT3}},
+		{name: "active-during-page", paging: []string{activeStatus}},
+		{name: "active-and-start-during-page", paging: []string{activeStatus, startT3}},
+		{name: "after-handoff", paging: []string{}, after: []string{startT3}},
+		{name: "active-after-handoff", after: []string{startT3, activeStatus}},
+	} {
+		t.Run(scenario.name, func(t *testing.T) {
 			withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
 				first, next := &test.peers[0], &test.peers[1]
-				if scenario == "during-page" {
+				if scenario.paging != nil {
 					first.notifyItem(t, "1", "T2", "completed", checkpointMessage("anchor"))
 					test.expect(t, "T2", "anchor", agent.EventAgentMessage)
 				}
@@ -240,14 +253,20 @@ func TestSessionRecoveryRunningHandoff(t *testing.T) {
 				require.Equal(t, new(agent.StateIdle), test.nextEvent(t).Payload.(agent.StateUpdatePayload).State)
 				require.NoError(t, first.replies.Close())
 				synctest.Wait()
-				if scenario == "before-resume" {
-					next.notifyLifecycle(t, startT3)
+				for _, frame := range scenario.before {
+					next.notifyLifecycle(t, frame)
 				}
 				next.resumeActive(t, `{"data":[{"id":"T3","status":"inProgress","items":[]}],"nextCursor":"older"}`)
-				if scenario == "during-page" {
+				if scenario.paging != nil {
 					request := next.page(t, "older")
-					next.notifyLifecycle(t, startT3)
+					for _, frame := range scenario.paging {
+						next.notifyLifecycle(t, frame)
+					}
 					next.respond(request, `"result":{"data":[`+checkpointTurn("T2")+`]}`)
+					synctest.Wait()
+				}
+				for _, frame := range scenario.after {
+					next.notifyLifecycle(t, frame)
 				}
 				next.notifyLifecycle(t, endT3)
 				next.notifyLifecycle(t, `{"method":"thread/name/updated","params":{"threadId":"1","threadName":"marker"}}`)
@@ -270,10 +289,42 @@ func TestSessionRecoveryRunningHandoff(t *testing.T) {
 	}
 }
 
+func TestSessionRecoveryRunningTransitions(t *testing.T) {
+	withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
+		first, middle, next := &test.peers[0], &test.peers[1], &test.peers[2]
+		first.notifyLifecycle(t, idleStatus)
+		require.Equal(t, new(agent.StateIdle), test.nextEvent(t).Payload.(agent.StateUpdatePayload).State)
+		require.NoError(t, first.replies.Close())
+		const activePage = `{"data":[{"id":"T3","status":"inProgress","items":[]}]}`
+		middle.resumeActive(t, activePage)
+		require.NoError(t, middle.replies.Close())
+		next.resumeActive(t, activePage)
+		next.notifyLifecycle(t, activeStatus)
+		next.notifyLifecycle(t, startT3)
+		next.notifyLifecycle(t, strings.Replace(activeStatus, `[]`, `["waitingOnApproval"]`, 1))
+		next.notifyLifecycle(t, activeStatus)
+		next.notifyLifecycle(t, endT3)
+		go func() {
+			next.respond(<-next.inputs, `"result":{"turn":{"id":"T4","items":[],"status":"inProgress"}}`)
+		}()
+		_, err := test.session.StartOrSteer(t.Context(), agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "next"}}}})
+		require.NoError(t, err)
+		next.notifyLifecycle(t, activeStatus)
+		next.notifyLifecycle(t, strings.Replace(startT3, "T3", "T4", 1))
+		for _, want := range []agent.SessionState{agent.StateRunning, agent.StateRequiresAction, agent.StateRunning, agent.StateIdle, agent.StateRunning} {
+			require.Equal(t, &want, test.nextEvent(t).Payload.(agent.StateUpdatePayload).State)
+		}
+		started := test.nextEvent(t)
+		require.Equal(t, "T4", started.Meta["codex"].(map[string]any)["turnId"])
+		require.Equal(t, new(agent.StateRunning), started.Payload.(agent.StateUpdatePayload).State)
+	})
+}
+
 const (
-	startT3    = `{"method":"turn/started","params":{"threadId":"1","turn":{"id":"T3","items":[],"status":"inProgress"}}}`
-	endT3      = `{"method":"turn/completed","params":{"threadId":"1","turn":{"id":"T3","items":[],"status":"completed"}}}`
-	idleStatus = `{"method":"thread/status/changed","params":{"threadId":"1","status":{"type":"idle"}}}`
+	startT3      = `{"method":"turn/started","params":{"threadId":"1","turn":{"id":"T3","items":[],"status":"inProgress"}}}`
+	endT3        = `{"method":"turn/completed","params":{"threadId":"1","turn":{"id":"T3","items":[],"status":"completed"}}}`
+	idleStatus   = `{"method":"thread/status/changed","params":{"threadId":"1","status":{"type":"idle"}}}`
+	activeStatus = `{"method":"thread/status/changed","params":{"threadId":"1","status":{"type":"active","activeFlags":[]}}}`
 )
 
 func (peer *recoveryPeer) notifyLifecycle(t *testing.T, frame string) {

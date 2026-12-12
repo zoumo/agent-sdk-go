@@ -1,0 +1,41 @@
+client/codex/README.md
+  s_a4039e933c88f1::t_c68d4ea3b0f4da 9,149,161,163,165-169
+client/codex/docs/protocol/capabilities.json
+  s_a4039e933c88f1::t_c70082a94a70ea 6186,6234,6237-6240
+client/codex/examples/connect-remote/main.go
+  s_a4039e933c88f1::t_76823663b21bae 9,25,29,41-50
+client/codex/options.go
+  s_a4039e933c88f1::t_bd0ddf038b8a20 140-146,153
+client/codex/public_api_test.go
+  s_a4039e933c88f1::t_20400a127830c4 5,17-33
+client/codex/remote.go
+  s_a4039e933c88f1::t_9eace8c99d3c58 12,17-18,21-37,40-41,69-91,109-111,116,132,135,166
+client/codex/tests/componentintegration/remote_backpressure_test.go
+  s_a4039e933c88f1::t_0af22e6c9af71e 142,154,353,365
+client/codex/tests/componentintegration/remote_contract_test.go
+  s_a4039e933c88f1::t_b05dc71f5a3f69 41,155
+client/codex/tests/componentintegration/remote_security_test.go
+  s_a4039e933c88f1::t_bf807144561ba8 46-47,84-103,107,134,149,155,214,235,237,256,258-265,268-275,283-284,292-293,299-300,306,355,383,442,496,571,631,653,688,766
+client/codex/tests/componentintegration/unix_test.go
+  s_a4039e933c88f1::t_1efcc4f2aa95ec 1-142
+client/codex/tests/e2e/websocket_lifecycle_test.go
+  s_a4039e933c88f1::t_96feb4ad230139 156,173
+client/codex/tests/simulation/remote_acceptance.go
+  s_a4039e933c88f1::t_b9e71ed0c8881a 48,72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8e7c08ee2202fb3a069dd80dec1115d0aaf6a7f1",
+  "prompts": {},
+  "sessions": {
+    "s_a4039e933c88f1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a15-f2db-7bc2-83f2-066ea6150a1f",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+agent/claude/trace_test.go
+  s_8852f4d10288af::t_6e32bee0c77c0c 204
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "48659ab22233f7804da7be114c1944e6593dacfb",
+  "prompts": {},
+  "sessions": {
+    "s_8852f4d10288af": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26caf-4472-7a73-8876-f12344aa5f7d",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

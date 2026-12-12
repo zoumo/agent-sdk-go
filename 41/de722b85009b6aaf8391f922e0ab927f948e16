@@ -1,0 +1,44 @@
+agent/codex/session_recovery_internal_test.go
+  s_319697dedf075a::t_0cc1c5cf0e7e87 26-27,195
+agent/codex/session_recovery.go
+  s_319697dedf075a::t_94459b198ff2a2 94,100,105,200,202,207,218,222,294,306,313,318-319,364,399
+  s_319697dedf075a::t_1f6b214f306db5 420-421,426
+  s_319697dedf075a::t_3e0a174f58a4bb 311-312,360-363,416-419,422
+agent/codex/recovery_handoff_internal_test.go
+  s_319697dedf075a::t_6dddc281aab7e3 254-259
+  s_319697dedf075a::t_f5555b88da74ca 99,171,199,224
+  s_319697dedf075a::t_054fb04bdeefb8 208-218,220-222
+  s_319697dedf075a::t_fc940e42dcf87c 231-232,235-238,243-250,253,264
+  s_319697dedf075a::t_654062a9e26e82 170,172-198,200-207,219,223,225-230,233-234,239-242,251-252,260-263,265-267
+agent/codex/checkpoint_internal_test.go
+  s_319697dedf075a::t_0cc1c5cf0e7e87 29-32,46,62-72
+  s_319697dedf075a::t_2c69040c7a6a6d 50-57
+  s_319697dedf075a::t_a3f07aa76f6851 28,74,76-83,246
+  s_319697dedf075a::t_86fb38e135a6a2 73
+  s_319697dedf075a::t_1e748615c2e03d 75
+agent/codex/checkpoint.go
+  s_319697dedf075a::t_75febcb0165d05 31-33,36,46,59,64-67,84,89,159,162,164,168,171,173-174,177,180,186,188-189,193
+  s_319697dedf075a::t_3e0a174f58a4bb 29
+  s_319697dedf075a::t_1f6b214f306db5 37-42,44-45
+agent/codex/events.go
+  s_319697dedf075a::t_75febcb0165d05 65
+  s_319697dedf075a::t_3e0a174f58a4bb 211-213
+agent/codex/session.go
+  s_319697dedf075a::t_75febcb0165d05 463
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "41de722b85009b6aaf8391f922e0ab927f948e16",
+  "prompts": {},
+  "sessions": {
+    "s_319697dedf075a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26b68-8a1e-7b91-9f35-72a9685067d8",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

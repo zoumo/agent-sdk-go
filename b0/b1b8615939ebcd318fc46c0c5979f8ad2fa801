@@ -1,0 +1,163 @@
+agent/README.md
+  s_53b2213b74cbe9::t_6073ea04d23676 115-133
+agent/capabilities.go
+  s_01f59a224d47de::t_790ec821c0805b 31,86,90,140-141
+agent/capabilities_test.go
+  s_01f59a224d47de::t_fa4ee5e08c9270 122-129,203,269,282,392
+agent/claude/core.go
+  s_ac941cc7208801::t_eb5a4993a19fa4 261-263,416,460-466
+agent/claude/dynamic_tools.go
+  s_53b2213b74cbe9::t_f5396cf942f381 1-200
+agent/claude/dynamic_tools_integration_test.go
+  s_ac941cc7208801::t_7cc3e24e30e0fe 1-515
+agent/claude/error_reasons.go
+  s_ac941cc7208801::t_024bf589ebdadc 11
+agent/claude/provider_mcp_integration_test.go
+  s_ac941cc7208801::t_dd2a3e4c8b8527 73-74
+agent/codex/config_internal_test.go
+  s_ac941cc7208801::t_d3f83ce0ba8497 113,126-138
+agent/codex/core.go
+  s_ac941cc7208801::t_634d7b565833d5 29-33,47-49,51-53,56,142,149-150,160,171,186,232,239,254,283,311,331-332,342,345,357,403-411
+agent/codex/dynamic_tools.go
+  s_03da66400566a0::t_f09bba93deb9d1 1-142
+agent/codex/dynamic_tools_integration_test.go
+  s_03da66400566a0::t_46a814f55eb7e6 1-382
+agent/codex/features_test.go
+  s_01f59a224d47de::t_69e80e7e0b9b71 5,87-102,109
+agent/codex/mcp_test.go
+  s_ac941cc7208801::t_4b905442995a2d 188-204
+agent/codex/permissions_test.go
+  s_01f59a224d47de::t_fb1e0fa01c8b30 35,150,201
+agent/codex/protocol_interactions_test.go
+  s_ac941cc7208801::t_eb93f0f432b3e4 159-160
+agent/codex/provider_lifecycle_test.go
+  s_ac941cc7208801::t_b8dbc0fb789f00 6,349,389-425
+agent/codex/session.go
+  s_01f59a224d47de::t_a34f11212eb7f2 46-47,54,65,106,357-359,363-364,366-369,376-378
+agent/codex/session_config_concurrency_test.go
+  s_01f59a224d47de::t_17184ac43cd666 167-168
+agent/codex/thread_features.go
+  s_53b2213b74cbe9::t_c6e4e7b0fccea5 1-104
+agent/codex/thread_features_test.go
+  s_53b2213b74cbe9::t_1b473fe7c420c1 1-165
+agent/dynamic_tools.go
+  s_03da66400566a0::t_6b6f5ce1bdc558 1-60
+agent/dynamic_tools_test.go
+  s_01f59a224d47de::t_97431c32452433 1-61
+agent/error_reasons.go
+  s_53b2213b74cbe9::t_d5b871315b81ec 10,46
+agent/examples/session-replay-offline/peer.go
+  s_01f59a224d47de::t_49b8d953e40750 110-111
+agent/options.go
+  s_53b2213b74cbe9::t_1725f3d4361f24 37-39,90-92
+agent/pi/core.go
+  s_ac941cc7208801::t_cf87f1694e6d71 308-309
+agent/pi/core_test.go
+  s_ac941cc7208801::t_70b371ae42d2e7 5,38,55-79
+agent/session_config_surface_test.go
+  s_53b2213b74cbe9::t_25c64e43c1e35a 108,111
+agent/tests/session_config_peer_test.go
+  s_e692d7570f4f96::t_c5d32b9c03eb04 99-105
+client/claude/client.go
+  s_ac941cc7208801::t_a76efd2bead4ce 756-759,764-766
+client/claude/permissions.go
+  s_e692d7570f4f96::t_0fc48bc80d05e7 474,484-499
+client/codex/README.md
+  s_ac941cc7208801::t_ec3bd8b3852707 9-13
+client/codex/client.go
+  s_43666f09359a45::t_220693ab6446f9 115-125,127
+client/codex/session_policy.go
+  s_01f59a224d47de::t_8957e4082a32f0 31-46
+client/codex/tests/componentintegration/client_contract_test.go
+  s_ac941cc7208801::t_f4e662460f45af 229-238,241
+client/codex/tests/componentintegration/initialize_capabilities_test.go
+  s_01f59a224d47de::t_3fb21ee105223c 1-99
+client/codex/tests/componentintegration/mock_cli_test.go
+  s_01f59a224d47de::t_f809bb3911d211 52
+client/codex/tests/componentintegration/remote_contract_test.go
+  s_01f59a224d47de::t_37a449657b33a5 43,155
+client/codex/tests/simulation/flow_test.go
+  s_53b2213b74cbe9::t_420aacb37759f8 121
+client/tests/componentintegration/replay/sdk_eof_test.go
+  s_ac941cc7208801::t_06b55bd15d2e31 39
+harness/acceptance/validation-cases.md
+  s_53b2213b74cbe9::t_78a85295f6f646 140-143
+harness/log.md
+  s_ac941cc7208801::t_6ae26baf057b0c 3-8
+harness/modules/agent/core.tsp
+  s_43666f09359a45::t_8f04beeb9f383b 124-125,187-190,202-226
+harness/modules/agent/provider-matrix.md
+  s_43666f09359a45::t_e5254140c0a513 36,66,93,145
+harness/modules/agent/session-options.md
+  s_ac941cc7208801::t_061d161925deeb 45-58,83-90
+harness/modules/claude/design.md
+  s_ac941cc7208801::t_e754a2049e2641 20-27
+harness/modules/claude/native-protocol.md
+  s_43666f09359a45::t_d7cb8ac9384871 26-31
+harness/modules/codex/native-protocol.md
+  s_53b2213b74cbe9::t_e21540599d7c3f 22-25
+harness/modules/pi/native-protocol.md
+  s_ac941cc7208801::t_05534fe7954a0e 26-27
+internal/testsupport/codex/replay/mock_test.go
+  s_01f59a224d47de::t_2cb505267e87a6 48,83
+internal/testsupport/codex/replay/root_test.go
+  s_01f59a224d47de::t_ae035109f8a52d 44
+internal/testsupport/codex/testdata/integration/lifecycle.jsonl
+  s_01f59a224d47de::t_52add4d0a53144 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b0b1b8615939ebcd318fc46c0c5979f8ad2fa801",
+  "prompts": {},
+  "sessions": {
+    "s_01f59a224d47de": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2321c-8e53-7eb0-bae1-3fa060d7a847",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_03da66400566a0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a232a8-8a70-7a00-837b-61c6f0c2be7b",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_43666f09359a45": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2567c-4c96-7c03-bafa-1d77d8583478",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_53b2213b74cbe9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24779-2bae-7ee2-8b2c-d10f96fabe8f",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_ac941cc7208801": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25ab5-8e9f-77f3-b683-cd6c0e7d8680",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_e692d7570f4f96": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2384d-18c0-7250-9d3c-4d2772f788a0",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

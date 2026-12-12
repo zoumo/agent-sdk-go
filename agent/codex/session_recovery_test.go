@@ -92,7 +92,7 @@ func testSessionRecoveryLiveAuthority(t *testing.T, checkpoint bool) {
 						continue
 					case "thread/unsubscribe":
 						result = `{"status":"unsubscribed"}`
-					case "turn/interrupt":
+					case "turn/interrupt", "synthetic/resume-write-barrier":
 						result = `{}`
 					case "":
 						switch string(frame.ID) {
@@ -204,6 +204,19 @@ func testSessionRecoveryLiveAuthority(t *testing.T, checkpoint bool) {
 			}
 			require.NotEqual(t, old, fresh)
 			require.Equal(t, "root-a", opened.ID())
+			ticker := time.NewTicker(time.Millisecond)
+			defer ticker.Stop()
+			pending := pendingInteractionEvents(t, opened)
+			for len(pending) == 0 {
+				select {
+				case <-ctx.Done():
+					t.Fatalf("waiting for recovered approval %v: %v", fresh, ctx.Err())
+				case <-ticker.C:
+					pending = pendingInteractionEvents(t, opened)
+				}
+			}
+			require.Len(t, pending, 1)
+			require.Equal(t, fresh, pending[0].Payload.(agent.InteractionRequestedPayload).Interaction)
 			_, err = opened.Answer(ctx, old, answer)
 			require.Equal(t, agent.ErrorInvalidArgument, agent.CodeOf(err))
 			_, err = opened.Answer(ctx, fresh, answer)
@@ -218,6 +231,9 @@ func testSessionRecoveryLiveAuthority(t *testing.T, checkpoint bool) {
 			require.NoError(t, err)
 			require.Equal(t, "turn-a", receipt.Target)
 			drop()
+			client, err := core.NativeClient()
+			require.NoError(t, err)
+			require.NoError(t, client.Call(ctx, "synthetic/resume-write-barrier", nil, nil))
 			require.NoError(t, opened.Close(ctx))
 			require.NoError(t, opened.Wait(ctx))
 			require.Equal(t, fresh, nextInteractionClosed(t, ctx, stream).Interaction)

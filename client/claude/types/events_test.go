@@ -81,6 +81,21 @@ func TestParseOtherEventViews(t *testing.T) {
 	}
 }
 
+func TestParseEventStrictDiagnostics(t *testing.T) {
+	for _, tc := range []struct {
+		name, frame, want string
+	}{
+		{"escaped duplicate in unknown field", `{"type":"future","data":[{"key":1,"k\u0065y":2}]}`, "protocol: duplicate JSON object member"},
+		{"unpaired surrogate in unknown field", `{"type":"future","data":"\ud800"}`, "protocol: unpaired Unicode surrogate in JSON"},
+		{"second value", `{"type":"future"} null`, "protocol: invalid JSON"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := types.ParseEvent([]byte(tc.frame))
+			require.EqualError(t, err, tc.want)
+		})
+	}
+}
+
 func TestParseEventRejectsMalformedExistingShapes(t *testing.T) {
 	for _, frame := range []string{
 		"\xff", `{`, `{}`, `{"type":1}`,

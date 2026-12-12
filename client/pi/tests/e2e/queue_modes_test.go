@@ -36,7 +36,7 @@ func TestOfficialPiQueueModes(t *testing.T) {
 			testQueueMode(t, executable, test.mode, test.batch)
 		})
 	}
-	if version == "1.8.0" || version == "1.9.0" {
+	if version == "1.8.0" || version == "1.9.0" || version == "1.10.0" {
 		t.Run("concurrent-prompt", func(t *testing.T) {
 			testConcurrentPrompt(t, executable)
 		})

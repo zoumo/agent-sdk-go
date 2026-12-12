@@ -34,6 +34,12 @@ func TestOfficialPiSessionUpgrade(t *testing.T) {
 	}
 }
 
+func TestOfficialPiSessionUpgradeFrom19(t *testing.T) {
+	legacy := pie2e.CLIAtVersion(t, "PI_E2E_LEGACY_1_9_CLI", "1.9.0")
+	current := pie2e.CLIAtVersion(t, "AGENT_SDK_TEST_PI_CLI", "1.10.0")
+	testSessionUpgrade(t, legacy, current)
+}
+
 func TestOfficialPiSessionExtensionMinimum(t *testing.T) {
 	for _, target := range []struct {
 		version, executableEnv string
@@ -171,5 +177,5 @@ func testSessionUpgrade(t *testing.T, legacy, current string) {
 	expectNoModelCall(t, calls)
 	require.NoError(t, replayed.Close(ctx))
 	require.NoError(t, upgraded.Stop(ctx))
-	t.Logf("Pi 1.9.0 resumed, replayed, and continued Session %s from the older CLI", saved.ID())
+	t.Logf("Resumed, replayed, and continued Session %s from the older Pi CLI", saved.ID())
 }

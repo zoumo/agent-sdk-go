@@ -108,7 +108,7 @@ func openProtocolInteractionSession(
 	environment = append(environment, codexProtocolPeerMode+"="+mode)
 	signalPath := filepath.Join(t.TempDir(), "protocol-peer.signal")
 	environment = append(environment, "AGENT_CODEX_PROTOCOL_SIGNAL="+signalPath)
-	provider := agentcodex.New(agentcodex.Config{Stdio: codex.StdioOptions{
+	provider := agentcodex.New(agentcodex.Config{Connection: codex.StdioOptions{
 		Executable: executable,
 		Args:       []string{"-test.run=^TestAgentCodexProtocolPeer$"},
 		Env:        processenv.Complete(environment),

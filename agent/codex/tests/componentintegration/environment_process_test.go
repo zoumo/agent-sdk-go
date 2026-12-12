@@ -42,7 +42,7 @@ func TestEnvironmentProviderProcessReplacementSemantics(t *testing.T) {
 			if tc.env != nil {
 				env = processenv.Complete(tc.env)
 			}
-			provider := agentcodex.New(agentcodex.Config{Stdio: codex.StdioOptions{Executable: cliPath, Env: env}})
+			provider := agentcodex.New(agentcodex.Config{Connection: codex.StdioOptions{Executable: cliPath, Env: env}})
 			_, err := provider.Start(ctx)
 			require.Error(t, err)
 			require.NoError(t, provider.Stop(context.Background()))

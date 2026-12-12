@@ -72,7 +72,7 @@ Claude/ACP/CLI 的来源、版本与回归报告归原生 SDK 来源文档维护
 公开四个不同作用域，不建立自动等价：
 
 1. Core 进程环境继续使用具体 adapter 配置：
-    `agent/codex.Config.Stdio.Env` 与 `agent/claude.Config.Env`。继承和完整环境的
+    [Codex `Config.Connection`](../modules/agent/design.md#codex-连接配置) 所选 `StdioOptions.Env` 与 `agent/claude.Config.Env`。继承和完整环境的
     当前合同见[进程环境声明](../modules/client/design.md#process-environment-declarations)。
 2. 统一 `OpenOptions.ShellEnv map[string]string` 只表示 Session 级、
     additive、set-only 的 shell 环境覆盖。Codex 映射到 thread config

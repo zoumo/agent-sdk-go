@@ -34,11 +34,11 @@ func TestInvalidProcessEnvironmentAcrossProviders(t *testing.T) {
 		require.Equal(t, "file_system_required", validation.Reason)
 	}
 	t.Run("codex", func(t *testing.T) {
-		core := agentcodex.New(agentcodex.Config{Stdio: codex.StdioOptions{Executable: notExecutable, Env: env}})
+		core := agentcodex.New(agentcodex.Config{Connection: codex.StdioOptions{Executable: notExecutable, Env: env}})
 		_, err := core.Start(ctx)
 		check(t, err)
 
-		unavailable := agentcodex.New(agentcodex.Config{Stdio: codex.StdioOptions{Executable: notExecutable}})
+		unavailable := agentcodex.New(agentcodex.Config{Connection: codex.StdioOptions{Executable: notExecutable}})
 		_, err = unavailable.Start(ctx)
 		require.Equal(t, agent.ErrorUnavailable, agent.CodeOf(err))
 	})

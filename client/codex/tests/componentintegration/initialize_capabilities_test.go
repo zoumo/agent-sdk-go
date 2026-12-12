@@ -12,6 +12,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/client/codex"
 	"github.com/zoumo/agent-sdk-go/client/codex/types"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/codexstream"
 )
 
 func TestInitializeWireDefaultsPreserveCapabilitiesAcrossTransports(t *testing.T) {
@@ -83,7 +84,7 @@ func streamInitializeParams(t *testing.T, options types.InitializeParams) json.R
 		_, _ = io.Copy(io.Discard, reader)
 		_ = peerOutput.Close()
 	}()
-	client, err := codex.NewStreams(ctx, codex.StreamOptions{Initialize: options}, codex.StreamTransport{Reader: sdkInput, Writer: sdkOutput})
+	client, err := codexstream.NewClient(ctx, codexstream.Options{Initialize: options}, codexstream.Transport{Reader: sdkInput, Writer: sdkOutput})
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = client.Close() })
 	select {

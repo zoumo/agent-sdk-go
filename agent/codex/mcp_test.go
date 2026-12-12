@@ -230,7 +230,7 @@ func newCodexMCPProtocolPeerProvider(t *testing.T, gateDir string) *agentcodex.C
 		codexProtocolPeerMode+"=mcp-snapshot",
 		codexMCPPeerGateDir+"="+gateDir,
 	)
-	return agentcodex.New(agentcodex.Config{Stdio: codex.StdioOptions{
+	return agentcodex.New(agentcodex.Config{Connection: codex.StdioOptions{
 		Executable: executable,
 		Args:       []string{"-test.run=^TestAgentCodexProtocolPeer$"},
 		Env:        processenv.Complete(environment),

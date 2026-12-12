@@ -15,6 +15,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/client/codex"
 	codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/codexstream"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/mocktest"
 	"github.com/zoumo/agent-sdk-go/replay"
 )
@@ -193,14 +194,14 @@ func openMockClient(t *testing.T, ctx context.Context, peerSession *mocktest.Ses
 	t.Helper()
 	run, err := peerSession.NewRun(ctx, mocktest.RunOptions{})
 	require.NoError(t, err)
-	client, err := codex.NewStreams(ctx, codex.StreamOptions{
+	client, err := codexstream.NewClient(ctx, codexstream.Options{
 		Args: run.Start.NativeArgs,
 		Env:  run.Environment(),
 		Dir:  run.Start.ProtocolCwd,
 		Initialize: codextypes.InitializeParams{
 			ClientInfo: codextypes.ClientInfo{Name: "consumer", Version: "1"},
 		},
-	}, codex.StreamTransport{
+	}, codexstream.Transport{
 		Reader: run.Reader,
 		Writer: run.Writer,
 		Stderr: run.Stderr,

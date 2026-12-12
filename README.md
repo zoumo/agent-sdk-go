@@ -41,7 +41,8 @@ declaration := processenv.Declaration{
 
 Import `github.com/zoumo/agent-sdk-go/processenv`. Use `claude.Options.Env`,
 `pi.Options.Env`, or `antigravity.ProcessOptions.Env` for the other native
-clients. For unified adapters, set `codex.Config.Stdio.Env` or the Claude,
+clients. For unified adapters, set `codex.StdioOptions.Env` on the
+[Codex connection](agent/README.md#codex-connections) or the Claude,
 Pi, or Antigravity `Config.Env` field. Leave it unset to inherit the host
 environment without overrides.
 

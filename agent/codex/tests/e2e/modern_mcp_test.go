@@ -102,7 +102,7 @@ stream_max_retries = 0
 `, model.URL+"/v1")
 	require.NoError(t, os.WriteFile(filepath.Join(home, "config.toml"), []byte(config), 0o600))
 	start := func() *agentcodex.Core {
-		core := agentcodex.New(agentcodex.Config{Stdio: codex.StdioOptions{
+		core := agentcodex.New(agentcodex.Config{Connection: codex.StdioOptions{
 			Executable: cli,
 			Dir:        cwd,
 			Env:        processenv.Complete([]string{"HOME=" + home, "CODEX_HOME=" + home, "PATH=" + os.Getenv("PATH")}),

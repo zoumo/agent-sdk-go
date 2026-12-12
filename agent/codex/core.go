@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"maps"
-	"slices"
 	"sync/atomic"
 
 	"github.com/zoumo/agent-sdk-go/agent"
@@ -32,33 +31,26 @@ const (
 
 // Core owns one Codex app-server connection shared by all of its sessions.
 type Core struct {
-	config          codex.StdioOptions
+	config          ConnectionOptions
 	telemetry       telemetry.Telemetry
-	streams         streamFactory
+	dial            func(context.Context) (*codex.Client, error)
 	experimentalAPI bool
 	leases          *corelease.Core[*codex.Client, *session]
 	process         atomic.Pointer[localProcess]
 }
 
-type streamStart struct {
-	Transport codex.StreamTransport
-	Started   func(*codex.Client)
-}
-
-type streamFactory func(context.Context) (streamStart, error)
-
 // New constructs a Codex Core. No process or connection is created until
 // Start succeeds.
 func New(config Config) *Core {
-	stdio := cloneStdioOptions(config.Stdio)
-	stdio.Initialize = codex.WithDefaultInitializeCapabilities(stdio.Initialize)
-	capabilities, _ := stdio.Initialize.Capabilities.Get()
+	connection, initialize := freezeConnection(config.Connection)
+	capabilities, _ := initialize.Capabilities.Get()
 	experimentalAPI := capabilities.ExperimentalAPI.ValueOr(false)
 	core := &Core{
-		config:          stdio,
+		config:          connection,
 		telemetry:       telemetry.New("codex", config.TracerProvider, config.MeterProvider, config.Tracer),
 		experimentalAPI: experimentalAPI,
 	}
+	core.dial = core.connect
 	core.leases = corelease.NewShared[*codex.Client, *session](
 		providerCapabilities(experimentalAPI),
 		core.acquireClient,
@@ -80,28 +72,25 @@ func (p *Core) Start(ctx context.Context) (agent.Capabilities, error) {
 	return capabilities, err
 }
 
-func (p *Core) acquireClient(ctx context.Context) (*codex.Client, error) {
-	var client *codex.Client
-	var err error
-	if p.streams == nil {
-		client, err = codex.NewStdio(ctx, p.config)
-	} else {
-		var stream streamStart
-		stream, err = p.streams(ctx)
-		if err == nil {
-			client, err = codex.NewStreams(ctx, codex.StreamOptions{
-				Args:       slices.Clone(p.config.Args),
-				Env:        p.config.Env.Entries(),
-				Dir:        p.config.Dir,
-				Initialize: p.config.Initialize,
-				Limits:     p.config.Limits,
-			}, stream.Transport)
-		}
-		if err == nil && stream.Started != nil {
-			stream.Started(client)
-		}
+func (p *Core) connect(ctx context.Context) (*codex.Client, error) {
+	switch options := p.config.(type) {
+	case codex.StdioOptions:
+		return codex.NewStdio(ctx, options)
+	case codex.UnixOptions:
+		return codex.NewUnix(ctx, options)
+	case codex.WebSocketOptions:
+		return codex.NewWebSocket(ctx, options)
+	default:
+		return nil, adapterError(agent.ErrorInvalidArgument, ErrorReasonCoreStartFailed, "Codex connection is required", nil)
 	}
+}
+
+func (p *Core) acquireClient(ctx context.Context) (*codex.Client, error) {
+	client, err := p.dial(ctx)
 	if err != nil {
+		if agent.CodeOf(err) == agent.ErrorInvalidArgument {
+			return nil, err
+		}
 		if validation, ok := errors.AsType[*processenv.ValidationError](err); ok {
 			return nil, adapterError(agent.ErrorInvalidArgument, agent.ErrorReasonEnvironmentInvalid, validation.Error(), err)
 		}

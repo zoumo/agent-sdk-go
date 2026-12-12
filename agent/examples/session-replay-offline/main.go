@@ -40,7 +40,7 @@ func run(mode string) (err error) {
 	}
 	observed := make(chan struct{})
 	core := agentcodex.New(agentcodex.Config{
-		Stdio:         codex.StdioOptions{Executable: executable, Args: []string{"--synthetic-peer", mode}},
+		Connection:    codex.StdioOptions{Executable: executable, Args: []string{"--synthetic-peer", mode}},
 		MeterProvider: observationMeter{observed: observed},
 	})
 	if _, err := core.Start(ctx); err != nil {

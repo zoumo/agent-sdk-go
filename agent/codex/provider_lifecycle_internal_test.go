@@ -9,13 +9,14 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/client/codex"
 )
 
 func TestProviderStartFailurePreservesPublicClassification(t *testing.T) {
 	acquireFailure := errors.New("synthetic stream acquisition failure")
 	provider := New(Config{})
-	provider.streams = func(context.Context) (streamStart, error) {
-		return streamStart{}, acquireFailure
+	provider.dial = func(context.Context) (*codex.Client, error) {
+		return nil, acquireFailure
 	}
 
 	_, err := provider.Start(context.Background())

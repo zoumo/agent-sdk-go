@@ -281,7 +281,7 @@ func startOwnedCodexCore(t *testing.T, ctx context.Context) *agentcodex.Core {
 		"CODEX_CORE_EXIT_TEST_PEER=1",
 		"GORACE=atexit_sleep_ms=0",
 	)
-	provider := agentcodex.New(agentcodex.Config{Stdio: codex.StdioOptions{
+	provider := agentcodex.New(agentcodex.Config{Connection: codex.StdioOptions{
 		Executable: executable,
 		Args:       []string{"-test.run=^TestOwnedCodexCoreExitPeer$"},
 		Env:        env,

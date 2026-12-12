@@ -15,6 +15,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/client/codex"
 	"github.com/zoumo/agent-sdk-go/client/codex/types"
 	recording "github.com/zoumo/agent-sdk-go/internal/testsupport/codex/replay"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/codexstream"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/mocktest"
 )
 
@@ -559,12 +560,12 @@ func openStreamSessionWithWriter(
 		sender.WriteCloser = writer
 		writer = sender
 	}
-	client, err := codex.NewStreams(ctx, codex.StreamOptions{
+	client, err := codexstream.NewClient(ctx, codexstream.Options{
 		Args:       append([]string(nil), run.Start.NativeArgs...),
 		Env:        environment(run.Start.Env),
 		Dir:        run.Start.ProtocolCwd,
 		Initialize: initialize,
-	}, codex.StreamTransport{
+	}, codexstream.Transport{
 		Reader: run.Reader,
 		Writer: writer,
 		Stderr: run.Stderr,

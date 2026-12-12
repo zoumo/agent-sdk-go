@@ -18,6 +18,7 @@ import (
 	agentcodex "github.com/zoumo/agent-sdk-go/agent/codex"
 	"github.com/zoumo/agent-sdk-go/client/codex"
 	codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/codexstream"
 )
 
 func TestSetTitleWritesAndReadsOwnOpenedAndResumedThread(t *testing.T) {
@@ -206,7 +207,7 @@ func startTitlePeer(t *testing.T, ctx context.Context) (*agentcodex.Core, <-chan
 		defer output.Close()
 		peerDone <- serveTitlePeer(input, output, writes)
 	}()
-	provider := agentcodex.NewWithStream(agentcodex.Config{}, codex.StreamTransport{Reader: reader, Writer: writer}, nil)
+	provider := codexstream.NewCore(agentcodex.Config{}, codexstream.Transport{Reader: reader, Writer: writer}, nil)
 	t.Cleanup(func() {
 		stopCtx, stop := context.WithTimeout(context.Background(), 5*time.Second)
 		defer stop()

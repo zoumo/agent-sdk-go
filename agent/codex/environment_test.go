@@ -54,7 +54,7 @@ func TestEnvironmentShellEnvMapsOpenAndResume(t *testing.T) {
 }
 
 func TestEnvironmentProcessEnvRejectedBeforeProviderSideEffects(t *testing.T) {
-	provider := agentcodex.New(agentcodex.Config{Stdio: codex.StdioOptions{Executable: "/does-not-exist"}})
+	provider := agentcodex.New(agentcodex.Config{Connection: codex.StdioOptions{Executable: "/does-not-exist"}})
 	options := agent.OpenOptions{Cwd: t.TempDir(), ProcessEnv: map[string]string{"TOKEN": "secret-process-value"}}
 	_, err := provider.Open(context.Background(), options)
 	assert.Equal(t, agent.ErrorUnsupported, agent.CodeOf(err))

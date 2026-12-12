@@ -2,6 +2,45 @@ import "./events.tsp";
 
 namespace AgentSDK;
 
+/** 进程内构造参数。追踪、指标和原生选项对象由语言绑定提供，不作为协议字段发送。 */
+model CodexCoreConfig {
+  connection: CodexConnectionOptions;
+  tracer?: unknown;
+  tracerProvider?: unknown;
+  meterProvider?: unknown;
+}
+
+/** 分支名表示原生选项类型，每个 Core 只选一个来源。 */
+union CodexConnectionOptions {
+  stdio: CodexStdioOptions,
+  unix: CodexUnixOptions,
+  webSocket: CodexWebSocketOptions,
+}
+
+model CodexNativeOptions {
+  initialize?: unknown;
+  limits?: unknown;
+}
+
+model CodexStdioOptions extends CodexNativeOptions {
+  executable: NonEmptyString;
+  args?: string[];
+  dir?: string;
+  env?: unknown;
+}
+
+model CodexUnixOptions extends CodexNativeOptions {
+  /** 已有文件系统 socket 的绝对路径。 */
+  path: NonEmptyString;
+}
+
+model CodexWebSocketOptions extends CodexNativeOptions {
+  url: NonEmptyString;
+  bearerToken: NonEmptyString;
+  tlsConfig?: unknown;
+  allowInsecureWS?: boolean;
+}
+
 /**
  * 下列 interface 表示对活对象的操作。open、resume 和 events 返回调用权限，
  * 其类型分别是 Session 和 EventStream。相同的原生 sessionId 不能代替该权限。

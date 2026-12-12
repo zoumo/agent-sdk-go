@@ -2,6 +2,8 @@
 
 ## 2026-12-12
 
+* [Codex Core 配置](modules/agent/design.md#codex-连接配置)和[构造参数](modules/agent/core.tsp)统一使用 `Connection` 选择三种[原生来源](modules/codex/native-protocol.md#原生连接入口)，将[协议流注入](modules/replay/mock.md#codex-流注入)限定在测试与仿真，并明确外部服务归属和验收条件。
+
 * [Codex 原生连接](modules/codex/native-protocol.md#原生连接入口)增加通过绝对路径连接已有 Unix socket 的 `NewUnix`，网络入口改为 `NewWebSocket`。明确两种 WebSocket 传输的认证边界、构造取消、单次连接的终止与[验收条件](modules/codex/native-protocol.md#原生连接验收)。
 
 * [Codex 原生协议](modules/codex/native-protocol.md)固定到 0.177.3，保留 `[]Turn` 分页接口并记录新增原生字段的兼容方式。

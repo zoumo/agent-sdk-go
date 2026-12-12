@@ -6,7 +6,7 @@ Use `github.com/zoumo/agent-sdk-go/client/codex` to start or connect to a Codex 
 
 Use the [unified Codex adapter](../../agent/codex/doc.go) for the shared live session API, or `agentcodex.Core.NativeClient()` for same-connection read-only native queries from a unified Core.
 
-`NewStdio`, `NewStreams`, and `NewRemote` enable `experimentalApi` in the
+`NewStdio`, `NewStreams`, `NewUnix`, and `NewWebSocket` enable `experimentalApi` in the
 connection handshake by default. To disable it, set
 `Initialize.Capabilities` with `ExperimentalAPI: types.Some(false)`.
 [Native initialization contract](../../harness/modules/codex/native-protocol.md#初始化实验-api)
@@ -146,7 +146,7 @@ Conflicts with raw `Config` paths fail with `ErrInvalidInput` before RPC. `Tools
 are contacted with the `2026-07-28` protocol first. It appends the flag after
 the caller's arguments without changing `config.toml`. If the caller already
 selects the feature with `--enable`, `--disable`, `-c`, or `--config`, that
-explicit native choice is preserved. `NewStreams`, `NewRemote`, and a
+explicit native choice is preserved. `NewStreams`, `NewUnix`, `NewWebSocket`, and a
 caller-provided `Client` do not own the app-server process; their process owner
 must enable the feature.
 
@@ -158,11 +158,15 @@ must enable the feature.
 - **Thread name**: `Session.SetName(ctx, name)` sends `thread/name/set` for the attached main thread. Success confirms RPC acceptance, not the observed name. Inspect `CallError` for dispatch evidence and `RPCError` for a native rejection. [Title contract](../../harness/modules/agent/design.md#设置原生标题)
 - **Archive and unarchive**: `Session.Archive(ctx)` and `Session.Unarchive(ctx)` act on the Session's fixed main thread. Success confirms RPC acceptance only (observe `thread/archived` / `thread/unarchived`); archiving is not transcript deletion, and unarchive restores stored state without resuming execution. [Archive contract](../../harness/modules/client/session.md#归档与恢复)
 
-## Connect to an existing remote app-server
+## Connect to an existing app-server
 
-Use `codex.NewRemote(ctx, codex.RemoteOptions{URL, BearerToken, Initialize})` with an explicit WS/WSS endpoint and caller-supplied bearer token, then pass `Client` to `codex.Open`. Authentication uses `Authorization: Bearer <token>` only (URL userinfo, query strings, fragments, redirects, and ambient HTTP proxies are rejected). WSS verifies certificates and hostnames (`TLSConfig` for private CAs; `InsecureSkipVerify` is rejected; TLS >= 1.2); plain `ws://` is restricted to loopback unless `AllowInsecureWS: true`.
+Use `codex.NewUnix(ctx, codex.UnixOptions{Path: socketPath, Initialize: initParams})` with the absolute path of an existing Unix socket. The SDK upgrades to WebSocket at `/` over that socket without sending a bearer token. The server owns the listener and socket file. To start an ephemeral thread, run `go run ./client/codex/examples/connect-remote /absolute/path/to/app.sock`.
 
-Each WebSocket text message carries one JSON envelope. There is no automatic reconnect or request replay; `Close` releases only the socket, and `ErrRemoteTransport` sanitizes transport diagnostics. Run `go run ./client/codex/examples/connect-remote wss://host/path` (with optional `CODEX_BEARER_TOKEN`) to start an ephemeral remote thread. [Transport provenance](docs/protocol/README.md#remote-transport-and-authentication)
+Use `codex.NewWebSocket(ctx, codex.WebSocketOptions{URL, BearerToken, Initialize})` with an explicit WS/WSS endpoint and caller-supplied bearer token, then pass `Client` to `codex.Open`. Authentication uses `Authorization: Bearer <token>` only (URL userinfo, query strings, fragments, redirects, and ambient HTTP proxies are rejected). WSS verifies certificates and hostnames (`TLSConfig` for private CAs; `InsecureSkipVerify` is rejected; TLS >= 1.2); plain `ws://` is restricted to loopback unless `AllowInsecureWS: true`.
+
+For a network endpoint, set `CODEX_BEARER_TOKEN` and run `go run ./client/codex/examples/connect-remote wss://host/path`.
+
+Both constructors complete `initialize` and `initialized` before returning. Each WebSocket text message carries one JSON envelope. The native client never reconnects or replays requests. `Close` releases only the connection. `ErrRemoteTransport` sanitizes transport diagnostics. [Transport provenance](docs/protocol/README.md#remote-transport-and-authentication)
 
 ## Native values, errors and limits
 

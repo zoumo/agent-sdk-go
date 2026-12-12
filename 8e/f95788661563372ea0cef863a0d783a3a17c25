@@ -1,0 +1,23 @@
+agent/claude/start_or_steer_test.go
+  s_9a57b6a5d3c748::t_f7c64c07ad625a 16,19-31
+  s_9a57b6a5d3c748::t_4918a215c4f802 32
+agent/codex/start_or_steer_test.go
+  s_9a57b6a5d3c748::t_f7c64c07ad625a 6,14,18-36
+  s_9a57b6a5d3c748::t_10174b554d4f53 37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8ef95788661563372ea0cef863a0d783a3a17c25",
+  "prompts": {},
+  "sessions": {
+    "s_9a57b6a5d3c748": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26c70-7454-70d2-a0d9-8dc9f570198b",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/agent/internal/corelease"
 	"github.com/zoumo/agent-sdk-go/client/codex"
 )
 
@@ -30,12 +31,10 @@ func (p *Core) LocalProcess() (agent.LocalProcess, bool) {
 
 func (p *localProcess) WaitExit(ctx context.Context) (agent.ProcessExit, error) {
 	if p.listener != nil {
-		select {
-		case <-p.listener.exited:
-			return p.listener.exit, nil
-		case <-ctx.Done():
-			return agent.ProcessExit{}, ctx.Err()
+		if err := corelease.Wait(ctx, p.listener.exited, func() error { return nil }); err != nil {
+			return agent.ProcessExit{}, err
 		}
+		return p.listener.exit, nil
 	}
 	exit, err := p.native.WaitExit(ctx)
 	return agent.ProcessExit{Expected: exit.Expected, WaitErr: exit.WaitErr}, err
@@ -43,10 +42,8 @@ func (p *localProcess) WaitExit(ctx context.Context) (agent.ProcessExit, error) 
 
 func (p *localProcess) WaitRelease(ctx context.Context) error {
 	if p.listener != nil {
-		select {
-		case <-p.listener.released:
-		case <-ctx.Done():
-			return ctx.Err()
+		if err := corelease.Wait(ctx, p.listener.released, func() error { return p.listener.releaseErr }); err != nil {
+			return err
 		}
 	} else if err := p.native.WaitRelease(ctx); err != nil {
 		return err

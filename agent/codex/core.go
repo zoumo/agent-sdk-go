@@ -63,13 +63,14 @@ func New(config Config) *Core {
 	if child != nil {
 		core.dial = core.connectListener
 	}
-	var recovery *corelease.Recovery[*session]
+	var recovery *corelease.Recovery[*codex.Client, *session]
 	switch connection.(type) {
 	case codex.UnixOptions, codex.WebSocketOptions:
 		core.threadIDs = new(sync.Map)
-		recovery = &corelease.Recovery[*session]{
-			Timeout: 120 * time.Second,
-			Retry:   retryConnection,
+		recovery = &corelease.Recovery[*codex.Client, *session]{
+			Timeout:        120 * time.Second,
+			Retry:          retryConnection,
+			CloseCandidate: (*codex.Client).Close,
 			Discard: func(stale *session) error {
 				return adapterError(agent.ErrorUnavailable, "attachment_lost", "Codex disconnected before attachment handoff", stale.native.Abort())
 			},
@@ -156,19 +157,16 @@ func (p *Core) acquireClient(ctx context.Context) (*codex.Client, error) {
 func (p *Core) Stop(ctx context.Context) error {
 	ctx, observation := p.telemetry.Begin(ctx, telemetry.Stop)
 	reused, err := p.leases.Stop(ctx)
-	if owner := p.process.Load(); owner != nil && owner.listener != nil && err == nil {
-		owner.listener.expected.Store(true)
-		owner.listener.stop()
-	}
 	observation.EndLifecycle(reused, err)
 	return err
 }
 
 func (p *Core) releaseClient(_ context.Context, client *codex.Client) error {
-	if err := client.Close(); err != nil {
-		return nativeOperationError("stop_core", err)
+	if owner := p.process.Load(); owner != nil && owner.listener != nil {
+		owner.listener.expected.Store(true)
+		return nativeOperationError("stop_core", errors.Join(client.Close(), owner.listener.stop()))
 	}
-	return nil
+	return nativeOperationError("stop_core", client.Close())
 }
 
 // Open creates a native main session after the Core has started.

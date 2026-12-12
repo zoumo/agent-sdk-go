@@ -39,10 +39,11 @@ func (lease *Core[R, I]) Wait(ctx context.Context) error {
 	return Wait(ctx, lease.done, func() error { return lease.cause })
 }
 
-type Recovery[I comparable] struct {
-	Timeout time.Duration
-	Retry   func(error) bool
-	Discard func(I) error
+type Recovery[R any, I comparable] struct {
+	Timeout        time.Duration
+	Retry          func(error) bool
+	CloseCandidate func(R) error
+	Discard        func(I) error
 }
 
 func NewShared[R any, I comparable](
@@ -50,7 +51,7 @@ func NewShared[R any, I comparable](
 	acquire func(context.Context) (R, error),
 	release func(context.Context, R) error,
 	observe func(R) (<-chan struct{}, func() error),
-	recovery *Recovery[I],
+	recovery *Recovery[R, I],
 ) *Core[R, I] {
 	lease := New[R, I](capabilities, acquire, release)
 	lease.observe = observe
@@ -120,7 +121,7 @@ func (lease *Core[R, I]) reconnect(ctx context.Context, cancel context.CancelFun
 				}
 			}
 			lease.mu.Unlock()
-			_ = lease.release(context.WithoutCancel(ctx), resource)
+			_ = lease.recovery.CloseCandidate(resource)
 		}
 		lastErr = err
 		if ctx.Err() != nil || !time.Now().Before(deadline) || !lease.recovery.Retry(err) {

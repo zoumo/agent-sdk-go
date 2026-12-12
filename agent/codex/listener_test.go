@@ -165,6 +165,61 @@ func TestLaunchListenerLifecycle(t *testing.T) {
 	}
 }
 
+func TestLaunchListenerReleaseFailure(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root can unlink the socket in a read-only directory")
+	}
+	for _, mode := range []string{"stop", "exit"} {
+		t.Run(mode, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+			defer cancel()
+			config := listenerConfig(t, "unix", "serve")
+			core := agentcodex.New(config)
+			t.Cleanup(func() { _ = core.Stop(context.Background()) })
+			_, err := core.Start(ctx)
+			require.NoError(t, err)
+			process, ok := core.LocalProcess()
+			require.True(t, ok)
+			dir := config.Launch.Dir
+			require.NoError(t, os.Chmod(dir, 0o500))
+			defer func() { require.NoError(t, os.Chmod(dir, 0o700)) }()
+			var terminal error
+			if mode == "exit" {
+				client, err := core.NativeClient()
+				require.NoError(t, err)
+				require.Error(t, client.Call(ctx, "synthetic/exit", nil, nil))
+				terminal = core.Wait(ctx)
+				var failure *agent.Error
+				require.ErrorAs(t, terminal, &failure)
+				require.Equal(t, agent.ErrorUnavailable, failure.Code)
+				require.Equal(t, agent.ErrorReasonCoreTerminated, failure.Reason)
+			}
+			stop := core.Stop(ctx)
+			require.ErrorIs(t, stop, os.ErrPermission)
+			exit, err := process.WaitExit(ctx)
+			require.NoError(t, err)
+			if mode == "stop" {
+				terminal = stop
+				require.True(t, exit.Expected)
+			} else {
+				require.False(t, exit.Expected)
+			}
+			release := process.WaitRelease(ctx)
+			require.ErrorIs(t, release, os.ErrPermission)
+			require.FileExists(t, filepath.Join(dir, "peer.sock"))
+			require.Same(t, stop, core.Stop(ctx))
+			_, err = core.Start(ctx)
+			require.Equal(t, agent.ErrorClosed, agent.CodeOf(err))
+			cancel()
+			require.Same(t, terminal, core.Wait(ctx))
+			require.Same(t, release, process.WaitRelease(ctx))
+			repeated, err := process.WaitExit(ctx)
+			require.NoError(t, err)
+			require.Equal(t, exit, repeated)
+		})
+	}
+}
+
 func TestLaunchListenerReconnectAndExit(t *testing.T) {
 	for _, network := range []string{"unix", "tcp"} {
 		t.Run(network, func(t *testing.T) {

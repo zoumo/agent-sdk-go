@@ -19,17 +19,19 @@ import (
 )
 
 type listenerProcess struct {
-	cmd      *exec.Cmd
-	exited   chan struct{}
-	released chan struct{}
-	expected atomic.Bool
-	exit     agent.ProcessExit
-	socket   string
-	private  string
-	alias    string
-	file     os.FileInfo
-	daemon   func()
-	stopping sync.Once
+	cmd         *exec.Cmd
+	exited      chan struct{}
+	released    chan struct{}
+	expected    atomic.Bool
+	exit        agent.ProcessExit
+	releaseErr  error
+	socket      string
+	private     string
+	alias       string
+	file        os.FileInfo
+	privateFile os.FileInfo
+	daemon      func()
+	stopping    sync.Once
 }
 
 func (p *Core) launchListener(ctx context.Context) (*listenerProcess, error) {
@@ -72,15 +74,12 @@ func (p *Core) launchListener(ctx context.Context) (*listenerProcess, error) {
 		if len(child.private) >= listener.SocketPathLimit {
 			tmp, err := os.MkdirTemp("/tmp", ".codex-")
 			if err != nil {
-				_ = os.Remove(dir)
-				return nil, err
+				return nil, errors.Join(err, os.Remove(dir))
 			}
 			alias := child.private
 			child.private = filepath.Join(tmp, "codex.sock")
 			if err := os.Symlink(child.private, alias); err != nil {
-				_ = os.Remove(dir)
-				child.cleanupSocket()
-				return nil, err
+				return nil, errors.Join(err, os.Remove(dir), child.cleanupSocket())
 			}
 			child.alias = alias
 		}
@@ -97,12 +96,10 @@ func (p *Core) launchListener(ctx context.Context) (*listenerProcess, error) {
 		}
 	}
 	if err := ctx.Err(); err != nil {
-		child.cleanupSocket()
-		return nil, err
+		return nil, errors.Join(err, child.cleanupSocket())
 	}
 	if err := cmd.Start(); err != nil {
-		child.cleanupSocket()
-		return nil, err
+		return nil, errors.Join(err, child.cleanupSocket())
 	}
 	go func() {
 		waitErr := cmd.Wait()
@@ -120,6 +117,7 @@ func (child *listenerProcess) publishSocket() error {
 	if info.Mode()&(os.ModeSocket|os.ModeSymlink) == 0 {
 		return errors.New("codex: listener path is not a socket")
 	}
+	child.privateFile = info
 	source := child.private
 	if child.alias != "" {
 		source = child.alias
@@ -135,33 +133,51 @@ func (child *listenerProcess) publishSocket() error {
 	return nil
 }
 
-func (child *listenerProcess) cleanupSocket() {
-	if child.private == "" {
-		return
-	}
-	if child.file != nil {
-		if info, err := os.Lstat(child.socket); err == nil && os.SameFile(info, child.file) {
-			_ = os.Remove(child.socket)
+func removeListenerPath(path string, owned os.FileInfo) error {
+	if owned != nil {
+		current, err := os.Lstat(path)
+		if errors.Is(err, os.ErrNotExist) {
+			return nil
 		}
+		if err != nil {
+			return err
+		}
+		if !os.SameFile(owned, current) {
+			return nil
+		}
+	}
+	err := os.Remove(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	return err
+}
+
+func (child *listenerProcess) cleanupSocket() error {
+	if child.private == "" {
+		return nil
+	}
+	var err error
+	if child.file != nil {
+		err = removeListenerPath(child.socket, child.file)
 	}
 	if child.daemon != nil {
 		child.daemon()
 	}
 	if child.alias != "" {
-		_ = os.Remove(child.alias)
-		_ = os.Remove(filepath.Dir(child.alias))
+		err = errors.Join(err, removeListenerPath(child.alias, child.file), removeListenerPath(filepath.Dir(child.alias), nil))
 	}
-	_ = os.Remove(child.private)
-	_ = os.Remove(filepath.Dir(child.private))
+	return errors.Join(err, removeListenerPath(child.private, child.privateFile), removeListenerPath(filepath.Dir(child.private), nil))
 }
 
-func (child *listenerProcess) stop() {
+func (child *listenerProcess) stop() error {
 	child.stopping.Do(func() {
 		listener.KillGroup(child.cmd.Process.Pid)
 		<-child.exited
-		child.cleanupSocket()
+		child.releaseErr = child.cleanupSocket()
 		close(child.released)
 	})
+	return child.releaseErr
 }
 
 func (child *listenerProcess) dial(ctx context.Context, network, address string, initial bool) (net.Conn, error) {
@@ -237,17 +253,16 @@ func (p *Core) connectListener(ctx context.Context) (*codex.Client, error) {
 			_ = client.Close()
 		}
 		if initial {
-			child.stop()
+			err = errors.Join(err, child.stop())
 		}
 		return nil, err
 	}
 	if initial {
 		p.process.Store(owner)
 		go func() {
-			if p.leases.Wait(context.WithoutCancel(ctx)) == nil {
-				child.expected.Store(true)
+			if p.leases.Wait(context.WithoutCancel(ctx)) != nil {
+				_ = child.stop()
 			}
-			child.stop()
 		}()
 	}
 	go func() {

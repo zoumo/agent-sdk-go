@@ -1,0 +1,21 @@
+agent/antigravity/interactions.go
+  s_3d77a7a7a3c76f::t_fe9a77b2da858a 275
+agent/antigravity/events.go
+  s_3d77a7a7a3c76f::t_fe9a77b2da858a 21,28-29,211,223
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a2447abd4302aaab67704397ff1c21f0b403fc0a",
+  "prompts": {},
+  "sessions": {
+    "s_3d77a7a7a3c76f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26bec-45e3-72b1-a56e-215716eb8323",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

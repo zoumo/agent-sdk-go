@@ -1,0 +1,57 @@
+client/codex/session_ownership.go
+  s_903a71e5a1d6a3::t_4cdca39ec62bfe 13,247,258-262
+  s_903a71e5a1d6a3::t_a433d0865ae7fd 310,318,320,366,404-405
+agent/codex/recovery_handoff_internal_test.go
+  s_903a71e5a1d6a3::t_54b5b2afa591fa 1-6,8-18,21-58,60-65,68-86,89-96,99-100,104-106,108,112-119,122,131-142,144-145,150-191,193-200
+  s_903a71e5a1d6a3::t_0721cb2ef81f0b 107
+  s_903a71e5a1d6a3::t_0bd0125fd0eca0 123-130
+  s_903a71e5a1d6a3::t_a3a7c0d1ef4c98 7,19-20,59,66-67,143,192
+  s_903a71e5a1d6a3::t_322ce99038bbf3 87-88,109-111,120-121,146-149
+  s_903a71e5a1d6a3::t_27f1a0d532bcbc 97-98,101-103
+agent/codex/session.go
+  s_903a71e5a1d6a3::t_27f1a0d532bcbc 457-463
+  s_903a71e5a1d6a3::t_0721cb2ef81f0b 38,441-447
+  s_903a71e5a1d6a3::t_9fb9f6deb95604 168,326
+  s_903a71e5a1d6a3::t_6bf9ef1811d479 464
+internal/codexbridge/bridge.go
+  s_903a71e5a1d6a3::t_4cdca39ec62bfe 17-18
+  s_903a71e5a1d6a3::t_a3a7c0d1ef4c98 19-22
+agent/codex/session_recovery.go
+  s_903a71e5a1d6a3::t_4cdca39ec62bfe 200,261
+  s_903a71e5a1d6a3::t_0721cb2ef81f0b 281-282,287-291,293-294,304-306,309-345
+agent/codex/inject.go
+  s_903a71e5a1d6a3::t_9fb9f6deb95604 34
+client/codex/stream.go
+  s_903a71e5a1d6a3::t_4cdca39ec62bfe 15-22
+agent/codex/events.go
+  s_903a71e5a1d6a3::t_b81146749145d2 454-458,478-482
+agent/codex/tools.go
+  s_903a71e5a1d6a3::t_b81146749145d2 42,76
+agent/codex/checkpoint.go
+  s_903a71e5a1d6a3::t_b81146749145d2 72-75,200,205-210
+  s_903a71e5a1d6a3::t_0721cb2ef81f0b 27-28
+  s_903a71e5a1d6a3::t_b0c8ce9e4928f5 29-30
+agent/codex/session_recovery_internal_test.go
+  s_903a71e5a1d6a3::t_54b5b2afa591fa 32,87-90,92-94
+docs/architecture.md
+  s_903a71e5a1d6a3::t_b81146749145d2 53,60-61
+client/codex/session.go
+  s_903a71e5a1d6a3::t_4cdca39ec62bfe 84,94,259-261,263-266,268-271,283,287
+  s_903a71e5a1d6a3::t_a433d0865ae7fd 255,258,262,267,294
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3cf24c1e5824629860f15ce812ede9c87986909d",
+  "prompts": {},
+  "sessions": {
+    "s_903a71e5a1d6a3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a61-40c7-7b42-b664-172a604c8966",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

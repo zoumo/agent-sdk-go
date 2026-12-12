@@ -1,0 +1,67 @@
+agent/codex/core.go
+  s_726c7e710916d6::t_7e4bf4cb00565b 191-194,261-264
+  s_726c7e710916d6::t_71e93ccba2c20f 359,362
+  s_726c7e710916d6::t_01d2aa4c5e74ca 313,355,358,360-361,363,373-374,416
+harness/modules/agent/design.md
+  s_726c7e710916d6::t_0cde28b74fe99c 51-58
+agent/errors.go
+  s_726c7e710916d6::t_a9469273ad3987 20-28
+client/codex/session.go
+  s_726c7e710916d6::t_01d2aa4c5e74ca 283-287,289
+harness/log.md
+  s_726c7e710916d6::t_0cde28b74fe99c 5
+agent/claude/resume.go
+  s_726c7e710916d6::t_01d2aa4c5e74ca 109,114,253
+  s_726c7e710916d6::t_7e4bf4cb00565b 251-252,255
+agent/claude/provider_lifecycle_test.go
+  s_726c7e710916d6::t_0cde28b74fe99c 73-75,230
+  s_726c7e710916d6::t_7e4bf4cb00565b 7,213-214
+  s_726c7e710916d6::t_516ebcdf86a5c4 209-212,215-229,231-241
+  s_726c7e710916d6::t_71e93ccba2c20f 270-272
+agent/codex/resume_test.go
+  s_726c7e710916d6::t_516ebcdf86a5c4 108-111,164-167
+agent/codex/resume_cleanup_test.go
+  s_726c7e710916d6::t_516ebcdf86a5c4 80-82
+agent/codex/history_test.go
+  s_726c7e710916d6::t_516ebcdf86a5c4 464-466
+agent/README.md
+  s_726c7e710916d6::t_0cde28b74fe99c 3-20
+agent/internal/corelease/corelease.go
+  s_726c7e710916d6::t_7e4bf4cb00565b 8,17-19,21
+  s_726c7e710916d6::t_a9469273ad3987 20,22-23
+client/claude/session.go
+  s_726c7e710916d6::t_a9469273ad3987 82-84,86-88,99,103,105,108-115,117,125-127,307
+  s_726c7e710916d6::t_71e93ccba2c20f 118-122,124
+  s_726c7e710916d6::t_7e4bf4cb00565b 85,116,123,303-306
+  s_726c7e710916d6::t_001ec7a7f0219b 308
+agent/claude/core.go
+  s_726c7e710916d6::t_7e4bf4cb00565b 101-104,197-200,544-545,548
+  s_726c7e710916d6::t_01d2aa4c5e74ca 341-342,344,346,546
+agent/codex/session_config_test.go
+  s_726c7e710916d6::t_0cde28b74fe99c 298-300
+agent/claude/resume_integration_test.go
+  s_726c7e710916d6::t_516ebcdf86a5c4 407-410
+client/claude/lifecycle_unix_test.go
+  s_726c7e710916d6::t_0cde28b74fe99c 57,59-60
+agent/claude/resume_status_test.go
+  s_726c7e710916d6::t_516ebcdf86a5c4 108-111,125-127,216-219
+harness/modules/agent/core.tsp
+  s_726c7e710916d6::t_0cde28b74fe99c 49,53,67,556-559
+  s_726c7e710916d6::t_290edb7e622d7b 560
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f4c06c03c9f9026b9e8f655c766f467a95cc7c84",
+  "prompts": {},
+  "sessions": {
+    "s_726c7e710916d6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26c4f-4c0f-7752-88c5-358202ead174",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

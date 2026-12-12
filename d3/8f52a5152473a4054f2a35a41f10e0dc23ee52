@@ -1,0 +1,23 @@
+client/claude/types/parse_bench_test.go
+  s_76fc20476e6585::t_b6358c11f71c05 1-35
+client/claude/types/stream_message_candidate_test.go
+  s_76fc20476e6585::t_9f144d0bcdea17 1-136
+client/claude/types/stream_message_test.go
+  s_76fc20476e6585::t_7e0e23a340a5cd 1-95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d38f52a5152473a4054f2a35a41f10e0dc23ee52",
+  "prompts": {},
+  "sessions": {
+    "s_76fc20476e6585": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26704-f186-7d10-9e7f-35c80ce6621e",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -15,6 +15,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/client/codex"
 	"github.com/zoumo/agent-sdk-go/client/codex/types"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/codexstream"
 )
 
 const traceParent = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
@@ -64,7 +65,7 @@ func newTracePeer(t *testing.T) (*codex.Client, <-chan map[string]json.RawMessag
 		peer.wait <- err
 		finished <- err
 	}()
-	client, err := codex.NewStreams(t.Context(), codex.StreamOptions{
+	client, err := codexstream.NewClient(t.Context(), codexstream.Options{
 		Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "trace-test", Version: "1"}},
 	}, peer.transport)
 	require.NoError(t, err)

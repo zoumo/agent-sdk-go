@@ -254,7 +254,7 @@ func startSDK(t *testing.T, ctx context.Context, r trial, lanes []*lane, readers
 	var core agent.Core
 	switch p.Provider {
 	case "codex":
-		core = agentcodex.New(agentcodex.Config{Stdio: codex.StdioOptions{
+		core = agentcodex.New(agentcodex.Config{Connection: codex.StdioOptions{
 			Executable: exe, Dir: p.Dir,
 			Env:    processenv.Complete(append(env, "SESSION_PEER="+p.Env(0))),
 			Limits: codex.Limits{Subscriptions: r.Subscriptions},

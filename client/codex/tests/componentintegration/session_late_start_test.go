@@ -18,6 +18,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/client/codex"
 	"github.com/zoumo/agent-sdk-go/client/codex/types"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/codexstream"
 )
 
 type lateStartFrame struct {
@@ -78,7 +79,7 @@ func newLateStartPeerWithWriter(t *testing.T, limits codex.Limits, wrap func(io.
 	if wrap != nil {
 		writer = wrap(writer)
 	}
-	client, err := codex.NewStreams(t.Context(), codex.StreamOptions{Limits: limits}, codex.StreamTransport{
+	client, err := codexstream.NewClient(t.Context(), codexstream.Options{Limits: limits}, codexstream.Transport{
 		Reader: sdkReader, Writer: writer,
 	})
 	require.NoError(t, err)

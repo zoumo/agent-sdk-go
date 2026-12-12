@@ -87,6 +87,14 @@ mock 不支持的分支或协议明确失败，不搜索其他 material、不猜
 并支持并发和重复关闭。`Stderr` 由调用方保有，可以传 `io.Discard`。诊断写入须及时
 返回，以免阻塞清理。
 
+## Codex 流注入
+
+只有仓内测试和仿真宿主通过 `internal/testsupport/codexstream` 构造 `NewClient` 或 `NewCore`。生产 SDK 不依赖测试支持包或 Replay。注入只替换连接的取得方式，不选择可执行文件、不拨号、不修改宿主环境，也不产生 `LocalProcess`。`NewCore` 用 stdio 声明携带仿真参数，初始化成功后才能把原生 Client 交给半关闭协调器。
+
+`Reader` 接收对端输出，`Writer` 发送 SDK 输入，两端必填且独立。`Stderr` 只接收诊断。SDK 校验启动声明和限制，通过原生分帧、`initialize` 请求、`initialized` 通知、请求关联和事件解码完成交互。启动前失败由宿主收回尚未移交的端点。已接管的端点由 Client 关闭。提供 `Wait` 时以对端结算结果判定失败，只有输出 EOF 本身具有终态权威时才可省略它。
+
+验收使用严格对端核对初始化顺序、真实双向帧、Session 业务结果和完整消费后的半关闭。覆盖无效参数、缺少端点、异常 EOF、对端等待失败及最后一批输出排空。合成对端只证明协议路径，固定录制的准入仍按[共同验收](../../acceptance/validation-cases.md)执行。
+
 ## 启动 handle
 
 用 Go `Prepare` 创建 `embedded` fixture。重用已有的 `embedded` fixture 时，调用
@@ -99,7 +107,7 @@ mock 不支持的分支或协议明确失败，不搜索其他 material、不猜
    用首次启动返回的 `ExecutionID` 显式加入，并沿用同一 fixture、current material、超时和
    对应连接的原生参数。已有打开的 execution 时，留空会返回 busy。
 2. 启动 SDK 前读取 `run.Start`。用其中的实际 execution overlay 初始化 SDK。把 `Env` 作为
-   完整替换环境，保持宿主进程的 cwd 和全局环境。Codex `NewStreams` 的 `Dir` 取
+   完整替换环境，保持宿主进程的 cwd 和全局环境。Codex [流注入](#codex-流注入)的 `Dir` 取
    `ProtocolCwd`，Claude `OpenStreams` 的 `WorkDir` 取 `Workspace`。把 `NativeArgs`
    映射为 SDK 的类型化选项，启动前拒绝未知、重复或不支持的参数。
 3. 启动 SDK 并持续读取 mock 输出。在独立 goroutine 中同时等待 `FullConsumption()` 和

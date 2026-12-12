@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/client/codex/types"
+	"github.com/zoumo/agent-sdk-go/internal/codexbridge"
 )
 
 func TestFailedResumeDiscardsEarlyNotifications(t *testing.T) {
@@ -66,7 +67,7 @@ func TestFailedResumeDiscardsEarlyNotifications(t *testing.T) {
 			peerDone <- scanner.Err()
 		}()
 		var err error
-		client, err = NewStreams(context.Background(), StreamOptions{}, StreamTransport{
+		client, err = newStreams(context.Background(), StdioOptions{}, codexbridge.Transport{
 			Reader: sdkReader, Writer: sdkWriter,
 		})
 		require.NoError(t, err)
@@ -166,7 +167,7 @@ func TestResumeReleaseProofRequiresKnownOutcomeAndDetach(t *testing.T) {
 				limits.CallTimeout = time.Second
 				limits.ShutdownTimeout = time.Second
 				var err error
-				client, err = NewStreams(t.Context(), StreamOptions{Limits: limits}, StreamTransport{
+				client, err = newStreams(t.Context(), StdioOptions{Limits: limits}, codexbridge.Transport{
 					Reader: sdkReader, Writer: sdkWriter,
 				})
 				require.NoError(t, err)

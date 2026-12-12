@@ -20,7 +20,7 @@ import (
 
 const modernMCPLaunchArgsEnv = "AGENT_CODEX_MODERN_MCP_LAUNCH_ARGS"
 
-func TestProviderLaunchesAppServerWithModernMCP(t *testing.T) {
+func TestStdioConfigLaunchesAppServerWithModernMCP(t *testing.T) {
 	for _, test := range []struct {
 		name    string
 		resume  bool
@@ -127,7 +127,7 @@ func newModernMCPLaunchProvider(t *testing.T, argsFile, mode string, extra []str
 		modernMCPLaunchArgsEnv+"="+argsFile,
 	)
 	args := append([]string{"-test.run=^TestAgentCodexProtocolPeer$", "app-server"}, extra...)
-	return agentcodex.New(agentcodex.Config{Stdio: codex.StdioOptions{
+	return agentcodex.New(agentcodex.Config{Connection: codex.StdioOptions{
 		Executable: executable,
 		Args:       args,
 		Env:        processenv.Complete(environment),

@@ -31,7 +31,7 @@ status: stable
 | `NewUnix(ctx, UnixOptions)` | 已有监听器的文件系统绝对路径 `Path` | 这次拨号获得的 Unix 连接。监听器、socket 文件和服务进程归对端。 |
 | `NewWebSocket(ctx, WebSocketOptions)` | `URL`、`BearerToken`，以及可选的 `TLSConfig` 和 `AllowInsecureWS` | 这次建立的 TCP 连接及其 TLS 和 WebSocket 状态。服务进程归对端。 |
 
-三组选项都包含 `Initialize` 和 `Limits`。限制按连接生效，零值选用 `DefaultLimits`，负值在启动或拨号前拒绝。仿真和测试可以注入已打开的协议流，仍须经过完整初始化和协议处理，不取得本地进程所有权。
+三组选项都包含 `Initialize` 和 `Limits`。限制按连接生效，零值选用 `DefaultLimits`，负值在启动或拨号前拒绝。它们也是[统一 Core](../agent/design.md#codex-连接配置)可选的全部来源。生产包不导出 `NewStreams`、`StreamOptions` 或 `StreamTransport`。[仿真和测试的流注入](../replay/mock.md#codex-流注入)复用原生协议处理。
 
 ### Unix 路径与网络认证
 

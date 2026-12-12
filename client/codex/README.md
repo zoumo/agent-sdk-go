@@ -6,7 +6,7 @@ Use `github.com/zoumo/agent-sdk-go/client/codex` to start or connect to a Codex 
 
 Use the [unified Codex adapter](../../agent/codex/doc.go) for the shared live session API, or `agentcodex.Core.NativeClient()` for same-connection read-only native queries from a unified Core.
 
-`NewStdio`, `NewStreams`, `NewUnix`, and `NewWebSocket` enable `experimentalApi` in the
+`NewStdio`, `NewUnix`, and `NewWebSocket` enable `experimentalApi` in the
 connection handshake by default. To disable it, set
 `Initialize.Capabilities` with `ExperimentalAPI: types.Some(false)`.
 [Native initialization contract](../../harness/modules/codex/native-protocol.md#初始化实验-api)
@@ -146,7 +146,7 @@ Conflicts with raw `Config` paths fail with `ErrInvalidInput` before RPC. `Tools
 are contacted with the `2026-07-28` protocol first. It appends the flag after
 the caller's arguments without changing `config.toml`. If the caller already
 selects the feature with `--enable`, `--disable`, `-c`, or `--config`, that
-explicit native choice is preserved. `NewStreams`, `NewUnix`, `NewWebSocket`, and a
+explicit native choice is preserved. `NewUnix`, `NewWebSocket`, and a
 caller-provided `Client` do not own the app-server process; their process owner
 must enable the feature.
 

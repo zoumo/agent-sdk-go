@@ -15,7 +15,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentcodex "github.com/zoumo/agent-sdk-go/agent/codex"
-	"github.com/zoumo/agent-sdk-go/client/codex"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/codexstream"
 )
 
 func TestResumeWithReplayStartsEnumerationOnFirstNext(t *testing.T) {
@@ -24,7 +24,7 @@ func TestResumeWithReplayStartsEnumerationOnFirstNext(t *testing.T) {
 		defer cancel()
 		sdkInput, peerOutput := io.Pipe()
 		peerInput, sdkOutput := io.Pipe()
-		core := agentcodex.NewWithStream(agentcodex.Config{}, codex.StreamTransport{Reader: sdkInput, Writer: sdkOutput}, nil)
+		core := codexstream.NewCore(agentcodex.Config{}, codexstream.Transport{Reader: sdkInput, Writer: sdkOutput}, nil)
 		const lastMessage = `{"turnId":"t","item":{"id":"last","type":"agentMessage","text":"last saved reply"}}`
 		resume := strings.Replace(codexThreadStartResult("saved"), `"thread": {`, `"itemsBackwardsCursor":"bound","thread":{"historyMode":"paginated",`, 1)
 		var metadata struct {

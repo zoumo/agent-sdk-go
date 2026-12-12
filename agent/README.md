@@ -1,5 +1,32 @@
 # Unified Agent
 
+## Codex connections
+
+Import `agent/codex` as `agentcodex` and `client/codex` as `codex`. Move the
+previous `Config.Stdio` value to `Config.Connection`. Choose one source per Core.
+
+```go
+local := agentcodex.New(agentcodex.Config{Connection: codex.StdioOptions{
+    Executable: "/opt/bin/codex", Args: []string{"app-server"},
+}})
+socket := agentcodex.New(agentcodex.Config{Connection: codex.UnixOptions{
+    Path: "/run/codex/app.sock",
+}})
+remote := agentcodex.New(agentcodex.Config{Connection: codex.WebSocketOptions{
+    URL: "wss://app.example.org/codex", BearerToken: token,
+}})
+```
+
+`New` snapshots the options. `Start` requires a connection and performs native
+initialization. Set `Initialize` and `Limits` on the selected source. Keep
+`Tracer`, `TracerProvider`, and `MeterProvider` on `agentcodex.Config`.
+Only stdio starts a child and accepts a process environment. Supply an absolute
+Unix socket path or an authenticated WebSocket URL for an existing server.
+Stopping the Core leaves that server running. See the [native client](../client/codex/README.md)
+for connection requirements. Stream injection is internal to tests and simulation.
+
+## Session lifecycle
+
 Unified `Core.Open` and `Core.Resume` default to `fullAccess`. For manual or
 automatic review with Codex or Claude, set `PermissionPreset` to `manualReview`
 or `autoReview` on each call. Pi accepts only the `fullAccess` preset.

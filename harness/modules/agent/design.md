@@ -18,6 +18,16 @@ Core 持有 Agent 级配置、基础能力和共享资源。Session 持有一次
 
 Core 在构造时固定调用方提供的配置和基础能力。后续修改传入的配置或返回的能力集合不影响已经建立的 Core。调用方决定外部 MCP 服务列表、文件读取范围和进程环境。宿主负责追踪的采样与导出。adapter 提供标准提交追踪，也接受可选的兼容 tracer。[单次输入的 trace](session-options.md#单次输入的-trace)
 
+### Codex 连接配置
+
+Go 调用方通过 `agentcodex.New(Config)` 构造 Core。[CodexCoreConfig](core.tsp) 的 `Connection` 必须是 `client/codex` 的 `StdioOptions`、`UnixOptions` 或 `WebSocketOptions`。封闭的 `ConnectionOptions` 接受这三种值及其非空指针。分支名只标识进程内选项类型。调用方把原先 `Config.Stdio` 的值移到 `Config.Connection`，保留 `Tracer`、`TracerProvider` 和 `MeterProvider`。没有旧字段、独立传输构造函数或公开的流注入选项。
+
+`New` 固定来源、初始化声明和限制，复制可变的启动参数、环境声明和初始化扩展，克隆 TLS 配置和根证书池。调用方遵守原生 TLS 配置内部引用的生命周期要求。构造时不启动进程或拨号。`Start` 对缺失、空指针或未知来源返回 `invalid_argument`，不选择默认来源。每种有效来源只调用[对应原生入口](../codex/native-protocol.md#原生连接入口)，不跨来源回退。基础工具能力与该入口实际初始化的 `experimentalApi` 一致。
+
+只有 stdio 能设置 app-server 进程环境和取得 `LocalProcess`。Unix 与 WebSocket 连接已有服务，`Stop` 只关闭本 Core 的连接。Session 的 `Cwd` 和 shell 环境仍按每次打开或恢复的声明处理。仿真使用[仓内流注入](../replay/mock.md#codex-流注入)，不增加生产分支。
+
+验收时分别用受控子进程、真实 Unix listener 和回环 WebSocket 启动 Core、打开和关闭 Session、停止 Core。验证本地进程归属，两个外部 listener 均能继续服务新的 Core。另测缺失来源、构造后修改声明、禁用实验能力和追踪指标配置。
+
 ### Core 接口
 
 | 操作 | 接纳条件与完成依据 |

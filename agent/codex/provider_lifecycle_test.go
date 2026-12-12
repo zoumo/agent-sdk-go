@@ -15,6 +15,7 @@ import (
 	agentcodex "github.com/zoumo/agent-sdk-go/agent/codex"
 	"github.com/zoumo/agent-sdk-go/client/codex"
 	codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/codexstream"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/mocktest"
 	"github.com/zoumo/agent-sdk-go/processenv"
 )
@@ -279,7 +280,7 @@ func newTestProviderWithWrappers(
 		writer = wrappers.writer(writer)
 	}
 	var completion <-chan error
-	config := agentcodex.Config{Stdio: codex.StdioOptions{
+	config := agentcodex.Config{Connection: codex.StdioOptions{
 		Args:       run.Start.NativeArgs,
 		Env:        processenv.Complete(run.Environment()),
 		Dir:        run.Start.ProtocolCwd,
@@ -288,7 +289,7 @@ func newTestProviderWithWrappers(
 	if wrappers.configure != nil {
 		wrappers.configure(&config)
 	}
-	provider := agentcodex.NewWithStream(config, codex.StreamTransport{
+	provider := codexstream.NewCore(config, codexstream.Transport{
 		Reader: reader,
 		Writer: writer,
 		Stderr: run.Stderr,

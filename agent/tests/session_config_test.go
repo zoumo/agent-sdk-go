@@ -395,7 +395,7 @@ func newAgentExecutionProvider(
 		t.Setenv("GORACE", "atexit_sleep_ms=0")
 		return agentantigravity.New(agentantigravity.Config{Command: executable})
 	case "codex":
-		return agentcodex.New(agentcodex.Config{Stdio: codex.StdioOptions{
+		return agentcodex.New(agentcodex.Config{Connection: codex.StdioOptions{
 			Executable: executable,
 			Env:        processenv.Complete(env),
 			Dir:        t.TempDir(),

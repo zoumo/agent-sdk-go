@@ -12,10 +12,10 @@ import (
 	"github.com/zoumo/agent-sdk-go/client/codex/types"
 )
 
-// Config fixes the explicitly selected Codex app-server process and its native
-// initialization. The provider owns exactly one connection created from it.
+type ConnectionOptions = codex.ConnectionOptions
+
 type Config struct {
-	Stdio codex.StdioOptions
+	Connection ConnectionOptions
 	// Tracer optionally creates a local span for each admitted StartOrSteer.
 	Tracer agent.Tracer
 
@@ -24,21 +24,52 @@ type Config struct {
 	MeterProvider  metric.MeterProvider
 }
 
-func cloneStdioOptions(value codex.StdioOptions) codex.StdioOptions {
-	cloned := value
-	cloned.Args = slices.Clone(value.Args)
-	cloned.Env = value.Env.Clone()
-	cloned.Initialize.ClientInfo.UnknownFields = cloneRawMessages(
-		value.Initialize.ClientInfo.UnknownFields,
-	)
-	cloned.Initialize.UnknownFields = cloneRawMessages(value.Initialize.UnknownFields)
-	if capabilities, ok := value.Initialize.Capabilities.Get(); ok {
+func freezeConnection(source ConnectionOptions) (ConnectionOptions, types.InitializeParams) {
+	switch options := source.(type) {
+	case *codex.StdioOptions:
+		if options != nil {
+			return freezeConnection(*options)
+		}
+	case *codex.UnixOptions:
+		if options != nil {
+			return freezeConnection(*options)
+		}
+	case *codex.WebSocketOptions:
+		if options != nil {
+			return freezeConnection(*options)
+		}
+	case codex.StdioOptions:
+		options.Args = slices.Clone(options.Args)
+		options.Env = options.Env.Clone()
+		options.Initialize = cloneInitialize(options.Initialize)
+		return options, options.Initialize
+	case codex.UnixOptions:
+		options.Initialize = cloneInitialize(options.Initialize)
+		return options, options.Initialize
+	case codex.WebSocketOptions:
+		if options.TLSConfig != nil {
+			options.TLSConfig = options.TLSConfig.Clone()
+			if roots := options.TLSConfig.RootCAs; roots != nil {
+				options.TLSConfig.RootCAs = roots.Clone()
+			}
+		}
+		options.Initialize = cloneInitialize(options.Initialize)
+		return options, options.Initialize
+	}
+	return nil, types.InitializeParams{}
+}
+
+func cloneInitialize(value types.InitializeParams) types.InitializeParams {
+	cloned := codex.WithDefaultInitializeCapabilities(value)
+	cloned.ClientInfo.UnknownFields = cloneRawMessages(value.ClientInfo.UnknownFields)
+	cloned.UnknownFields = cloneRawMessages(value.UnknownFields)
+	if capabilities, ok := cloned.Capabilities.Get(); ok {
 		capabilities.UnknownFields = cloneRawMessages(capabilities.UnknownFields)
 		capabilities.Extensions = cloneOptionalRawMessages(capabilities.Extensions)
 		capabilities.OptOutNotificationMethods = cloneOptionalStrings(
 			capabilities.OptOutNotificationMethods,
 		)
-		cloned.Initialize.Capabilities = types.Some(capabilities)
+		cloned.Capabilities = types.Some(capabilities)
 	}
 	return cloned
 }

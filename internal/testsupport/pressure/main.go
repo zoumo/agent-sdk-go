@@ -228,7 +228,7 @@ func run(provider, dir, report string, ir, fr, warm, hold int, inputP99, outputP
 	var c agent.Core
 	switch provider {
 	case "codex":
-		c = agentcodex.New(agentcodex.Config{Stdio: codex.StdioOptions{Executable: exe, Dir: dir, Env: processenv.Complete([]string{"PRESSURE_NATIVE=codex", "HOME=" + dir, "LOAD_DIR=" + dir, "LOAD_IR=" + strconv.Itoa(ir), "LOAD_FR=" + strconv.Itoa(fr), "LOAD_WARM=" + strconv.Itoa(warm), "LOAD_HOLD=" + strconv.Itoa(hold)})}})
+		c = agentcodex.New(agentcodex.Config{Connection: codex.StdioOptions{Executable: exe, Dir: dir, Env: processenv.Complete([]string{"PRESSURE_NATIVE=codex", "HOME=" + dir, "LOAD_DIR=" + dir, "LOAD_IR=" + strconv.Itoa(ir), "LOAD_FR=" + strconv.Itoa(fr), "LOAD_WARM=" + strconv.Itoa(warm), "LOAD_HOLD=" + strconv.Itoa(hold)})}})
 	case "claude":
 		c = agentclaude.New(agentclaude.Config{CLIPath: exe, DisableContextSampling: true, Initialize: &claudetypes.InitializeOptions{ForwardSubagentText: new(false)}, Env: processenv.Complete([]string{"PRESSURE_NATIVE=claude", "HOME=" + dir})})
 	case "pi":

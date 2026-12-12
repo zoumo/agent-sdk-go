@@ -6,12 +6,13 @@ import (
 	"fmt"
 	"reflect"
 	"strings"
+
+	"github.com/zoumo/agent-sdk-go/internal/codexbridge"
 )
 
-// NewStreams connects the native Codex client to caller-provided directional
-// streams. It performs the same initialize exchange as NewStdio without
-// resolving or starting an executable.
-func NewStreams(ctx context.Context, options StreamOptions, transport StreamTransport) (*Client, error) {
+func init() { codexbridge.NewClient = newStreams }
+
+func newStreams(ctx context.Context, options StdioOptions, transport codexbridge.Transport) (*Client, error) {
 	if ctx == nil {
 		return nil, errors.New("codex: nil context")
 	}

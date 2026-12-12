@@ -8,10 +8,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/client/claude"
-	"github.com/zoumo/agent-sdk-go/client/codex"
 	ct "github.com/zoumo/agent-sdk-go/client/codex/types"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport"
 	transcript "github.com/zoumo/agent-sdk-go/internal/testsupport/claude/replay"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/codexstream"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/mocktest"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaycheck"
 	"github.com/zoumo/agent-sdk-go/processenv"
@@ -55,10 +55,10 @@ func checkReplayFinalResult(t *testing.T, provider string) {
 			var sdkErr func() error
 			var sdkDone <-chan struct{}
 			if provider == "codex" {
-				client, err := codex.NewStreams(testsupport.Deadline(t), codex.StreamOptions{
+				client, err := codexstream.NewClient(testsupport.Deadline(t), codexstream.Options{
 					Args: run.Start.NativeArgs, Dir: run.Start.ProtocolCwd, Env: run.Environment(),
 					Initialize: ct.InitializeParams{ClientInfo: ct.ClientInfo{Name: "integration", Version: "1"}},
-				}, codex.StreamTransport{Reader: run.Reader, Writer: run.Writer, Stderr: run.Stderr, Wait: run.WaitError})
+				}, codexstream.Transport{Reader: run.Reader, Writer: run.Writer, Stderr: run.Stderr, Wait: run.WaitError})
 				require.NoError(t, err)
 				closeInput, closeSDK, sdkErr = client.CloseInput, client.Close, client.Err
 				sdkDone = client.Done()

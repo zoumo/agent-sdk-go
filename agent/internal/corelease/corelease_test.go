@@ -37,9 +37,13 @@ func TestCoreReconnectDiscardsLateOpen(t *testing.T) {
 		func(resource chan struct{}) (<-chan struct{}, func() error) {
 			return resource, func() error { return stale }
 		},
-		&corelease.Recovery[*fakeSession]{
+		&corelease.Recovery[chan struct{}, *fakeSession]{
 			Timeout: time.Second,
 			Retry:   func(error) bool { return false },
+			CloseCandidate: func(resource chan struct{}) error {
+				close(resource)
+				return nil
+			},
 			Discard: func(session *fakeSession) error {
 				discarded = session
 				return stale

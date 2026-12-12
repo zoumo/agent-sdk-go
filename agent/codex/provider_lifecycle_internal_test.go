@@ -3,14 +3,66 @@ package agentcodex
 import (
 	"context"
 	"errors"
+	"os/exec"
+	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/agent/codex/internal/listener"
 	"github.com/zoumo/agent-sdk-go/client/codex"
 )
+
+func TestCoreWaitIncludesListenerRelease(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	core := New(Config{Connect: Endpoint("ws://127.0.0.1")})
+	core.dial = reconnectClient
+	_, err := core.Start(ctx)
+	require.NoError(t, err)
+	cmd := exec.CommandContext(ctx, "/bin/sleep", "30")
+	require.NoError(t, listener.PrepareGroup(cmd))
+	require.NoError(t, cmd.Start())
+	cleaning, finish := make(chan struct{}), make(chan struct{})
+	child := &listenerProcess{
+		cmd: cmd, exited: make(chan struct{}), released: make(chan struct{}),
+		private: filepath.Join(t.TempDir(), "socket"),
+		daemon: func() {
+			close(cleaning)
+			<-finish
+		},
+	}
+	go func() {
+		_ = cmd.Wait()
+		close(child.exited)
+	}()
+	process := &localProcess{listener: child}
+	core.process.Store(process)
+	stopped := make(chan error, 1)
+	go func() { stopped <- core.Stop(ctx) }()
+	select {
+	case <-cleaning:
+	case <-ctx.Done():
+		close(finish)
+		t.Fatal(ctx.Err())
+	}
+	probe, abandon := context.WithCancel(ctx)
+	abandon()
+	assert.ErrorIs(t, core.Wait(probe), context.Canceled)
+	assert.ErrorIs(t, process.WaitRelease(probe), context.Canceled)
+	close(finish)
+	select {
+	case err := <-stopped:
+		require.NoError(t, err)
+	case <-ctx.Done():
+		t.Fatal(ctx.Err())
+	}
+	require.NoError(t, core.Wait(probe))
+	require.NoError(t, process.WaitRelease(probe))
+}
 
 func TestProviderStartFailurePreservesPublicClassification(t *testing.T) {
 	acquireFailure := errors.New("synthetic stream acquisition failure")

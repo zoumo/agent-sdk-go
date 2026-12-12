@@ -37,7 +37,7 @@ type Core[R any, I comparable] struct {
 	generation   atomic.Uint64
 	shared       *Connection
 	observe      func(R) (<-chan struct{}, func() error)
-	recovery     *Recovery[I]
+	recovery     *Recovery[R, I]
 	cancel       context.CancelFunc
 	recovered    chan struct{}
 	done         chan struct{}

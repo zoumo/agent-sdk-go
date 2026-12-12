@@ -2,7 +2,7 @@
 
 ## 2026-12-12
 
-* [Codex 原生协议](modules/codex/native-protocol.md)固定到 0.177.3，保留 `[]Turn` 分页接口并记录新增原生字段的兼容方式。
+* [Codex 原生协议](modules/codex/native-protocol.md#兼容性)固定到 0.177.3，分页条目改用 `ThreadTurnsListTurn`，明确新增具名字段的可空性和 `UnknownFields` 重名时的编码错误。
 
 ## 2026-12-11
 

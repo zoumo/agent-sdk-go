@@ -17,7 +17,10 @@ type optionalState interface {
 	IsNull() bool
 }
 
-var rawMessageType = reflect.TypeFor[json.RawMessage]()
+var (
+	rawMessageType = reflect.TypeFor[json.RawMessage]()
+	numberType     = reflect.TypeFor[json.Number]()
+)
 
 func fieldFlags(field reflect.StructField) (required, nullable bool, constant string) {
 	for flag := range strings.SplitSeq(field.Tag.Get("protocol"), ",") {
@@ -209,6 +212,9 @@ func validateJSONType(data []byte, typ reflect.Type) error {
 	if bytes.Equal(data, []byte("null")) {
 		return fmt.Errorf("unexpected null for %s", typ)
 	}
+	if typ == numberType && data[0] == '"' {
+		return errors.New("expected JSON number, got string")
+	}
 	switch typ.Kind() {
 	case reflect.Slice, reflect.Array:
 		var items []json.RawMessage
@@ -314,6 +320,9 @@ func validateGoJSONValue(value reflect.Value) error {
 	}
 	switch value.Kind() {
 	case reflect.String:
+		if value.Type() == numberType && value.Len() == 0 {
+			return errors.New("empty JSON number")
+		}
 		if !utf8.ValidString(value.String()) {
 			return errors.New("invalid UTF-8 string")
 		}

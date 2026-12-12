@@ -38,10 +38,9 @@ server-runtime availability guarantee.
 selected by [generate_protocol.py](../../scripts/generate_protocol.py), which
 verifies the pinned `0.177.3` experimental archive's Git blob and extracts
 `json_schema["codex_app_server_protocol.schemas.json"]` before generating Go
-bindings and synthetic round-trip tests. The snapshot retains the upstream
-definitions. The binding generator uses `[]Turn` for the flat history entries.
-New members of existing objects listed in the compatibility notes retain their
-`UnknownFields` representation. Exact paths, Git blob IDs, and raw-byte
+bindings and synthetic round-trip tests. The generator follows the snapshot's
+references directly, including the flat `ThreadTurnsListTurn` entries and
+their metadata records. Exact paths, Git blob IDs, and raw-byte
 SHA-256 digests are recorded in [sources.json](sources.json). The stable schema
 is kept as an inspected source only.
 
@@ -108,13 +107,16 @@ and live child auto-attach is best effort.
 
 The registry adds five client requests and `thread/sample/textDelta`. The
 inventory marks those methods unsupported. SDK workflows correlate turns by
-`Turn.ID`. The added fields remain raw in `UnknownFields`, preserving existing
-callers' ability to send or round-trip them.
+the native `id` in both `Turn` and `ThreadTurnsListTurn`.
 
-- `useSearchMcp` on thread start and resume.
-- `outputSchema` on standalone and namespaced dynamic functions.
-- `clientTurnId` on turns and `metadata` on flat `thread/turns/list` entries.
-- `promptWellbeingResults` on agent message moderation and `imageMetadata` on image generation items.
+All 195 selected definitions match the 0.177.3 experimental aggregate. The
+stable aggregate omits `ThreadSettingsUpdateParams` and
+`ThreadSettingsUpdateResponse` and differs on 14 other selected definitions.
+In particular, only the experimental export includes `useSearchMcp` on
+`thread/start` and `thread/resume` and `metadata` on `thread/turns/list`
+entries. Both exports include `clientTurnId`, dynamic function `outputSchema`,
+`promptWellbeingResults` and `imageMetadata`. These fields have named Go
+bindings. See [Migrating from v0.3.0](../../README.md#migrating-from-v030).
 
 Dynamic tool requests can advertise `supportedResultFormat`. The SDK continues
 to answer with the existing `contentItems` and `success` shape. Both `0.172.0`

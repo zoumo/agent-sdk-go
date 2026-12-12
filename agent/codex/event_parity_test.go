@@ -587,10 +587,13 @@ func TestSessionPreservesChildEvidenceAndLineage(t *testing.T) {
 
 	root := nextEvent(t, ctx, stream)
 	require.Equal(t, message.Type(), root.Type())
+	assert.Equal(t, &agent.WorkEvidence{ID: "turn-a", Child: true}, message.Work)
+	assert.Equal(t, &agent.WorkEvidence{ID: "turn-a"}, root.Work)
 	assert.Equal(t, message.Payload.(agent.AgentMessage).MessageID, root.Payload.(agent.AgentMessage).MessageID)
 	assert.NotEqual(t, message.ItemID, root.ItemID)
 
 	childTurnCompleted := nextEvent(t, ctx, stream)
+	assert.Equal(t, &agent.WorkEvidence{ID: "turn-a", Child: true}, childTurnCompleted.Work)
 	assert.Equal(t, agent.EventSessionUnsupportedNativeEvent, childTurnCompleted.Type())
 	assert.Equal(t, "root-a", childTurnCompleted.SessionID)
 	assert.Equal(t, "child-a", eventCodexMeta(t, childTurnCompleted)["sourceThreadId"])
@@ -612,7 +615,14 @@ func TestSessionPreservesChildEvidenceAndLineage(t *testing.T) {
 	assert.Equal(t, "outside", observationMeta["threadId"])
 	assert.Equal(t, "communication-target-outside-confirmed-scope", observationMeta["observationReason"])
 
-	idle := nextStatePayload(t, ctx, stream)
+	completed := nextEvent(t, ctx, stream)
+	assert.Equal(t, &agent.WorkEvidence{ID: "turn-a", Status: agent.WorkTerminal}, completed.Work)
+	encoded, err := json.Marshal(completed)
+	require.NoError(t, err)
+	var decoded agent.Event
+	require.NoError(t, json.Unmarshal(encoded, &decoded))
+	assert.Equal(t, completed.Work, decoded.Work)
+	idle := payloadOf[agent.StateUpdatePayload](t, completed)
 	require.NotNil(t, idle.State)
 	assert.Equal(t, agent.StateIdle, *idle.State)
 	assert.Equal(t, "completed", idle.StopReason)

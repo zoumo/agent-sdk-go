@@ -93,6 +93,7 @@ const (
 // started or completed.
 type InputReceipt struct {
 	Submission string
+	WorkID     string
 	Result     InputResult
 	Acceptance Acceptance
 }

@@ -179,8 +179,9 @@ func TestInputControlTelemetry(t *testing.T) {
 	require.NoError(t, err)
 	require.Eventually(t, func() bool { return agentclaude.InjectSupportedForTest(session) }, time.Second, time.Millisecond)
 
-	_, err = session.StartOrSteer(ctx, agent.Input{})
+	rejected, err := session.StartOrSteer(ctx, agent.Input{})
 	require.Error(t, err)
+	assert.Equal(t, agent.InputReceipt{Result: agent.InputNotApplied, Acceptance: agent.Acceptance{Sent: new(false)}}, rejected)
 	_, err = session.(agent.Injector).Inject(ctx, claudeTextInput("context"))
 	require.NoError(t, err)
 	noWork, err := session.Interrupt(ctx, agent.InterruptOptions{})

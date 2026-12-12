@@ -416,6 +416,7 @@ alias InputResult = AppliedInputResult | "not_applied";
 union InputReceipt {
   applied: {
     submission: NonEmptyString,
+    workId?: NonEmptyString,
     result: AppliedInputResult,
     acceptance: Acceptance,
   },

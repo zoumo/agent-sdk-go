@@ -138,6 +138,12 @@ model ReplayCompletedPayload {
   meta?: JsonObject;
 }
 
+model WorkEvidence {
+  id?: NonEmptyString;
+  child?: boolean;
+  status?: "active" | "inactive" | "terminal";
+}
+
 model SessionEvent<Type extends string, Payload, Envelope extends {} = {}> {
   ...Envelope;
 
@@ -147,6 +153,8 @@ model SessionEvent<Type extends string, Payload, Envelope extends {} = {}> {
 
   /** The confirmed native main Session ID, including on events about child work. */
   sessionId: NonEmptyString;
+
+  work?: WorkEvidence;
 
   /** Native observation time when available, otherwise the adapter observation time. */
   time: utcDateTime;

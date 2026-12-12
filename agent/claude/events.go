@@ -1082,6 +1082,9 @@ func (s *session) stateEvent(received claude.Received) ([]agent.Event, error) {
 	if err != nil {
 		return nil, err
 	}
+	if state == agent.StateIdle {
+		unified.Work = &agent.WorkEvidence{Status: agent.WorkInactive}
+	}
 	return append(closed, unified), nil
 }
 

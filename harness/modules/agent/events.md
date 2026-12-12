@@ -97,6 +97,10 @@ generated: { by: "codex/gpt-6", at: "2026-12-01T16:57:50Z" }
 
 `session.state_update` 的 `state` 表达可证明的 `idle`、`running`、`requires_action`，未知时为 `null`。`previousState` 是必填字符串，取值为 `idle`、`running`、`requires_action` 或 `unknown`。适配器无法确认前态时使用 `unknown`，此时消费者无法据此确认发生过状态转换。输入接纳、消息增量、工具结果和已答复交互本身都不能证明工作已经开始或结束。信息、用量、可用命令或配置选项只有在原生观察能提供对应字段时才发布。请求与关闭事件关联到同一 `InteractionRef`，实际回答仍须由原 Session 校验。[交互与回答权限](design.md#交互与回答权限)
 
+实时信封可携带 `work`。`work.id` 在当前 Session 内关联工作、输入回执的 `workId` 和中断目标。`child=true` 表示子线程，即使 ID 相同也不能关联根工作。显式回放不携带工作证据。缺少 `work` 或 `status` 时不改变工作状态。
+
+仅根工作状态事件提供 `work.status`。Codex 开始或恢复活跃工作时报告 `active`，确认 Turn 完成时报告 `terminal`，两者都带 ID。线程空闲和恢复到空闲时报告 `inactive`，尽可能带上刚失活的 ID。Claude 主会话空闲时报告无 ID 的 `inactive`。`inactive` 撤销对应中断目标，无 ID 时作用于当前目标，不能据此认定工作已完成。迟到的终态只结算匹配的工作，子线程和交互结算产生的状态变化不能替代根工作终态。
+
 ### 用量更新
 
 `session.usage_update` 只携带发生更新的 `context`、`turn`、`totals` 块，至少一块存在。省略一块表示该事件未更新它，不表示清空或归零。三块不可互相推导。

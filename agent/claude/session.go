@@ -174,16 +174,16 @@ func (s *session) StartOrSteer(
 	defer func() { observation.End(receipt, err) }()
 	content, err := promptContent(input)
 	if err != nil {
-		return agent.InputReceipt{}, err
+		return claudeInputNotApplied(), err
 	}
 	if ctx == nil {
-		return agent.InputReceipt{}, nativeOperationError("start_or_steer", queue.ErrNilContext)
+		return claudeInputNotApplied(), nativeOperationError("start_or_steer", queue.ErrNilContext)
 	}
 
 	s.mu.Lock()
 	if s.closed {
 		s.mu.Unlock()
-		return agent.InputReceipt{}, adapterError(
+		return claudeInputNotApplied(), adapterError(
 			agent.ErrorClosed,
 			agent.ErrorReasonSessionClosed,
 			"session is closed",
@@ -203,7 +203,7 @@ func (s *session) StartOrSteer(
 
 	submissionID, err := s.newSubmissionID(stateVersion)
 	if err != nil {
-		return agent.InputReceipt{}, err
+		return claudeInputNotApplied(), err
 	}
 	s.mu.Lock()
 	s.foreground.add(submissionID)
@@ -234,7 +234,15 @@ func (s *session) StartOrSteer(
 		mapped := nativeOperationError("start_or_steer", submitErr)
 		s.rejectForegroundWrite(submissionID, agent.CodeOf(mapped) == agent.ErrorOutcomeUnknown)
 		s.finishInputWrite(agent.CodeOf(mapped) == agent.ErrorOutcomeUnknown, stateVersion)
-		return agent.InputReceipt{}, mapped
+		if dispatch, ok := errors.AsType[*claude.DispatchError](submitErr); ok {
+			if dispatch.State == claude.NotSent {
+				return claudeInputNotApplied(), mapped
+			}
+			if failure, ok := errors.AsType[*claude.Error](dispatch.Err); ok && failure.Written {
+				receipt.Acceptance.Sent = new(true)
+			}
+		}
+		return receipt, mapped
 	}
 	if !nativeSubmission.Written {
 		s.rejectForegroundWrite(submissionID, true)

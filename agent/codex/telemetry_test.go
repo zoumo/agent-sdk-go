@@ -197,8 +197,9 @@ func TestInputControlTelemetry(t *testing.T) {
 	stream, err := session.Events()
 	require.NoError(t, err)
 
-	_, err = session.StartOrSteer(ctx, agent.Input{})
+	rejected, err := session.StartOrSteer(ctx, agent.Input{})
 	require.Error(t, err)
+	assert.Equal(t, agent.InputReceipt{Result: agent.InputNotApplied, Acceptance: agent.Acceptance{Sent: new(false)}}, rejected)
 	_, err = session.(agent.Injector).Inject(ctx, textInput("context"))
 	require.NoError(t, err)
 	noWork, err := session.Interrupt(ctx, agent.InterruptOptions{})

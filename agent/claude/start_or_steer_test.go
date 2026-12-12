@@ -13,7 +13,26 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentclaude "github.com/zoumo/agent-sdk-go/agent/claude"
+	"github.com/zoumo/agent-sdk-go/client/claude"
 )
+
+func TestStartOrSteerRejectsOversizedFrameBeforeWrite(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	cwd := t.TempDir()
+	session, stream := openClaudeInteractionSession(t, ctx, cwd, "passed", agent.ToolOptions{},
+		claudeSessionInitFrame(t, "native-start", cwd), claudeSubmissionFrame(t, 2, "retry"),
+		claudeStateFrame("native-start", "idle", "2026-11-09T10:00:01Z"))
+	receipt, err := session.StartOrSteer(ctx, claudeTextInput(strings.Repeat("<", 1<<20)))
+	require.ErrorIs(t, err, claude.ErrResourceLimit)
+	assert.Equal(t, agent.InputReceipt{Result: agent.InputNotApplied, Acceptance: agent.Acceptance{Sent: new(false)}}, receipt)
+	retry, err := session.StartOrSteer(ctx, claudeTextInput("retry"))
+	require.NoError(t, err)
+	assert.Equal(t, agent.InputAppliedBestEffort, retry.Result)
+	idle := nextEvent(t, ctx, stream)
+	assert.Equal(t, new(agent.StateIdle), idle.Payload.(agent.StateUpdatePayload).State)
+	assert.Equal(t, &agent.WorkEvidence{Status: agent.WorkInactive}, idle.Work)
+}
 
 func TestStartOrSteerWritesBestEffortWhenIdle(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)

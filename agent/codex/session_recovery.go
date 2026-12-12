@@ -170,7 +170,11 @@ func (s *session) disconnectedLocked() bool {
 	}
 }
 
-func (s *session) recoverAttachment() error {
+func (s *session) recoveringLocked() bool {
+	return s.reconciling || s.disconnectedLocked()
+}
+
+func (s *session) recoverAttachment(deliver func(codex.Received) error) error {
 	s.mu.Lock()
 	if s.closed {
 		s.mu.Unlock()
@@ -181,10 +185,8 @@ func (s *session) recoverAttachment() error {
 	s.cancelRecovery = cancel
 	idle := s.mainTurn.activeTurn == "" && !s.mainTurn.inputBlocked() && len(s.interactions) == 0 &&
 		(s.state == nil && s.recovery.thread.Status.Idle != nil || s.state != nil && *s.state == agent.StateIdle)
-	pending := s.clearInteractionsLocked()
 	s.mu.Unlock()
-	s.dynamicCalls = nil
-	if err := s.pushEvents(s.closedInteractionEvents(pending, agent.InteractionExpired, agent.ErrorReasonNativeRequestEnded, time.Now().UTC())); err != nil {
+	if err := s.expireAttachment(); err != nil {
 		return err
 	}
 	client, err := s.provider.recoveryClient(ctx, idle)
@@ -196,11 +198,22 @@ func (s *session) recoverAttachment() error {
 	for delay := time.Second; ; {
 		discard, attemptErr := s.reattach(ctx, client)
 		s.provider.recoveries.release(idle)
+		if attemptErr == nil {
+			attemptErr = s.finishHandoff(ctx, deliver)
+			if attemptErr == nil {
+				return nil
+			}
+			discard = s.native
+			s.mu.Lock()
+			if !s.closed {
+				s.native = nil
+			}
+			s.mu.Unlock()
+			s.overlap = recoveryOverlap{}
+			attemptErr = errors.Join(attemptErr, s.expireAttachment())
+		}
 		if discard != nil {
 			attemptErr = errors.Join(attemptErr, codexbridge.Discard(ctx, discard))
-		}
-		if attemptErr == nil {
-			return nil
 		}
 		if ctx.Err() != nil {
 			return ctx.Err()
@@ -222,6 +235,14 @@ func (s *session) recoverAttachment() error {
 			return err
 		}
 	}
+}
+
+func (s *session) expireAttachment() error {
+	s.mu.Lock()
+	pending := s.clearInteractionsLocked()
+	s.mu.Unlock()
+	s.dynamicCalls = nil
+	return s.pushEvents(s.closedInteractionEvents(pending, agent.InteractionExpired, agent.ErrorReasonNativeRequestEnded, time.Now().UTC()))
 }
 
 func (p *Core) recoveryClient(ctx context.Context, idle bool) (*codex.Client, error) {
@@ -281,12 +302,14 @@ func (s *session) reattach(ctx context.Context, client *codex.Client) (*codex.Se
 		overlap.beforeResume, overlap.remaining = codexbridge.PendingEvents(native)
 		s.reconciling = true
 		s.native, s.client = native, client
-		s.cancelRecovery = nil
 		if work.activeTurn != "" {
 			s.state = new(agent.StateRunning)
 		} else if s.state != nil && *s.state != agent.StateIdle {
 			overlap.idleFrom = s.state
 			work.idleTurn = s.mainTurn.activeTurn
+			if overlap.turns[s.checkpoint.current] != nil {
+				work.idleTurn = s.checkpoint.current
+			}
 		} else {
 			s.state = new(agent.StateIdle)
 		}
@@ -300,9 +323,6 @@ func (s *session) reattach(ctx context.Context, client *codex.Client) (*codex.Se
 	s.mu.Unlock()
 	if err != nil {
 		return native, err
-	}
-	if s.overlap.remaining == 0 {
-		return nil, s.finishHandoff()
 	}
 	return nil, nil
 }
@@ -319,16 +339,60 @@ func (s *session) superseded(received codex.Received) bool {
 	case "thread/status/changed", "turn/started":
 		return true
 	case "turn/completed":
-		return s.overlap.idleFrom == nil
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		return s.overlap.idleFrom == nil || received.Source.TurnID != s.mainTurn.idleTurn
 	}
 	return false
 }
 
-func (s *session) finishHandoff() error {
+func (s *session) finishHandoff(ctx context.Context, deliver func(codex.Received) error) error {
+	native := s.native
+	abort := context.AfterFunc(ctx, func() { _ = codexbridge.Discard(ctx, native) })
+	defer abort()
+	for {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if err := s.client.Err(); err != nil {
+			return err
+		}
+		if s.overlap.remaining == 0 {
+			break
+		}
+		received, err := native.Receive(ctx)
+		if err != nil {
+			return err
+		}
+		if err := deliver(received); err != nil {
+			return err
+		}
+		s.overlap.remaining--
+	}
+	if err := s.publishHandoffIdle(); err != nil {
+		return err
+	}
 	s.mu.Lock()
-	previous := s.overlap.idleFrom
+	defer s.mu.Unlock()
+	if s.closed {
+		return context.Canceled
+	}
+	deadline, _ := ctx.Deadline()
+	if !time.Now().Before(deadline) || !abort() {
+		return context.DeadlineExceeded
+	}
+	if err := s.client.Err(); err != nil {
+		return err
+	}
 	s.overlap = recoveryOverlap{}
 	s.reconciling = false
+	s.cancelRecovery = nil
+	return nil
+}
+
+func (s *session) publishHandoffIdle() error {
+	s.mu.Lock()
+	previous := s.overlap.idleFrom
 	if previous == nil || s.state != previous || s.closed {
 		s.mu.Unlock()
 		return nil

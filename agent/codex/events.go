@@ -62,6 +62,9 @@ func (s *session) convertEvent(received codex.Received) ([]agent.Event, error) {
 			return s.unsupportedNativeEvent(received, "", event.Method, "")
 		}
 	}
+	if event.Method == "item/completed" && s.overlap.turns[received.Source.TurnID] != nil {
+		return s.itemCompleted(received)
+	}
 	if mainTurnScopedNotification(event.Method) &&
 		!s.acceptsMainTurnContent(received.Source.TurnID) {
 		return s.notificationGap(

@@ -107,18 +107,22 @@ func (s *session) dispatchDynamicTool(received codex.Received, stop context.Canc
 		}
 		s.executed[key] = struct{}{}
 	}
-	go s.runDynamicTool(ctx, handle, call.Arguments, handler, stop)
+	go s.runDynamicTool(ctx, s.native, handle, call.Arguments, handler, stop)
 	return true
 }
 
 func (s *session) runDynamicTool(
 	ctx context.Context,
+	native *codex.Session,
 	handle codex.AnswerHandle,
 	arguments json.RawMessage,
 	handler dynamicToolHandler,
 	stop context.CancelCauseFunc,
 ) {
-	if _, err := s.currentNative(); err != nil || ctx.Err() != nil {
+	s.mu.Lock()
+	stale := s.closed || s.native != native || s.disconnectedLocked()
+	s.mu.Unlock()
+	if stale || ctx.Err() != nil {
 		return
 	}
 	success := false
@@ -149,6 +153,10 @@ func (s *session) runDynamicTool(
 	if err := handle.Answer(ctx, response); err != nil && ctx.Err() == nil {
 		// A live handle after an answer error leaves the turn waiting. End the
 		// attachment with the native error rather than retrying the handler.
-		stop(nativeOperationError("answer_dynamic_tool", err))
+		s.mu.Lock()
+		if s.native == native && !s.disconnectedLocked() {
+			stop(nativeOperationError("answer_dynamic_tool", err))
+		}
+		s.mu.Unlock()
 	}
 }

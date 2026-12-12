@@ -1,5 +1,9 @@
 # SDK harness 更新记录
 
+## 2026-12-12
+
+* [Codex 原生协议](modules/codex/native-protocol.md)固定到 0.177.3，保留 `[]Turn` 分页接口并记录新增原生字段的兼容方式。
+
 ## 2026-12-11
 
 * [统一 Session](modules/agent/design.md#查询待答交互)、[Core 合同](modules/agent/core.tsp)和[Provider 能力矩阵](modules/agent/provider-matrix.md#b-组可选接口)新增可选只读接口 `PendingInteractionReader`，支持在当前附着查询待答交互的原请求事件副本，首批覆盖 Codex 与 Claude。

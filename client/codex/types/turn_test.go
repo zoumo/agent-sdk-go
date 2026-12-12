@@ -63,3 +63,30 @@ func TestTurnNotificationRequiredNativeFields(t *testing.T) {
 		})
 	}
 }
+
+func TestThreadTurnsListKeepsFlatTurnCompatibility(t *testing.T) {
+	for _, test := range []struct {
+		name, fields, metadata string
+		clientTurnID           types.Optional[string]
+	}{
+		{name: "older turn"},
+		{name: "null fields", fields: `,"clientTurnId":null,"metadata":null`, metadata: `null`, clientTurnID: types.Null[string]()},
+		{
+			name:         "turn with metadata",
+			fields:       `,"clientTurnId":"client-turn","metadata":{"data":[],"nextCursor":null}`,
+			metadata:     `{"data":[],"nextCursor":null}`,
+			clientTurnID: types.Some("client-turn"),
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			raw := `{"data":[{"id":"native-turn","items":[],"status":"completed"` + test.fields + `}],"nextCursor":null}`
+			var page types.ThreadTurnsListResponse
+			schemaRoundTrip(t, &page, raw)
+			var turns []types.Turn = page.Data
+			require.Len(t, turns, 1)
+			assert.Equal(t, "native-turn", turns[0].ID)
+			assert.Equal(t, test.clientTurnID, turns[0].ClientTurnID)
+			assert.Equal(t, test.metadata, string(turns[0].UnknownFields["metadata"]))
+		})
+	}
+}

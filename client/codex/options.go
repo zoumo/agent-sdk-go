@@ -137,14 +137,20 @@ type DiagnosticSnapshot struct {
 	RequestIdentitiesLimit int
 }
 
-// RemoteOptions selects one explicitly authenticated WebSocket endpoint. URL
+type UnixOptions struct {
+	Path       string
+	Initialize types.InitializeParams
+	Limits     Limits
+}
+
+// WebSocketOptions selects one explicitly authenticated WebSocket endpoint. URL
 // must use ws or wss and contain no user info, query, or fragment. BearerToken
 // must be supplied explicitly; it is sent only in the Authorization header.
 // TLSConfig is cloned and certificate verification cannot be disabled. Set
 // RootCAs to explicitly trust a private certificate authority. Do not mutate
 // referenced certificate/configuration data concurrently with construction.
 // No HTTP redirects, environment proxies, reconnects, or token refresh occur.
-type RemoteOptions struct {
+type WebSocketOptions struct {
 	URL         string
 	BearerToken string
 	Initialize  types.InitializeParams

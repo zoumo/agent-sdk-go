@@ -2,6 +2,8 @@
 
 ## 2026-12-12
 
+* [Codex 原生连接](modules/codex/native-protocol.md#原生连接入口)增加通过绝对路径连接已有 Unix socket 的 `NewUnix`，网络入口改为 `NewWebSocket`。明确两种 WebSocket 传输的认证边界、构造取消、单次连接的终止与[验收条件](modules/codex/native-protocol.md#原生连接验收)。
+
 * [Codex 原生协议](modules/codex/native-protocol.md)固定到 0.177.3，保留 `[]Turn` 分页接口并记录新增原生字段的兼容方式。
 
 ## 2026-12-11

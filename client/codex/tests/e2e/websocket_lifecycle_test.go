@@ -153,7 +153,7 @@ func (s *WebSocketLifecycleHistorySuite) TestLifecycle() {
 		time.Sleep(50 * time.Millisecond)
 	}
 	badCtx, badCancel := context.WithTimeout(ctx, 5*time.Second)
-	bad, badErr := codex.NewRemote(badCtx, codex.RemoteOptions{URL: endpoint, BearerToken: "invalid-ticket03-token", Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "sdk-e2e-websocket-rejected", Version: "1"}}})
+	bad, badErr := codex.NewWebSocket(badCtx, codex.WebSocketOptions{URL: endpoint, BearerToken: "invalid-ticket03-token", Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "sdk-e2e-websocket-rejected", Version: "1"}}})
 	badCancel()
 	if bad != nil {
 		_ = bad.Close()
@@ -170,7 +170,7 @@ func (s *WebSocketLifecycleHistorySuite) TestLifecycle() {
 	open := func() *codex.Client {
 		initCtx, stop := context.WithTimeout(ctx, 60*time.Second)
 		defer stop()
-		c, err := codex.NewRemote(initCtx, codex.RemoteOptions{
+		c, err := codex.NewWebSocket(initCtx, codex.WebSocketOptions{
 			URL: endpoint, BearerToken: token,
 			Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "sdk-e2e-websocket", Version: "1"}},
 		})

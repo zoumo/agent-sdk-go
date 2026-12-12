@@ -9,30 +9,36 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"path/filepath"
 	"strings"
 	"sync"
 
 	"github.com/coder/websocket"
+
+	"github.com/zoumo/agent-sdk-go/client/codex/types"
 )
 
-// NewRemote opens exactly one WS/WSS connection, completes initialize, and
+type websocketEndpoint struct {
+	url             string
+	unixPath        string
+	header          http.Header
+	tlsConfig       *tls.Config
+	requireLoopback bool
+}
+
+func NewUnix(ctx context.Context, options UnixOptions) (*Client, error) {
+	if !filepath.IsAbs(options.Path) || strings.ContainsRune(options.Path, 0) {
+		return nil, errors.New("codex: absolute Unix socket path required")
+	}
+	endpoint := websocketEndpoint{url: "ws://localhost/", unixPath: options.Path}
+	return endpoint.connect(ctx, options.Limits, options.Initialize)
+}
+
+// NewWebSocket opens exactly one WS/WSS connection, completes initialize, and
 // writes initialized before returning. Context and CallTimeout bound the whole
 // construction. Cancellation after construction does not close the client.
-// Reconnecting requires a new explicit NewRemote call and initialization.
-func NewRemote(ctx context.Context, options RemoteOptions) (*Client, error) {
-	if ctx == nil {
-		return nil, errors.New("codex: nil context")
-	}
-	if err := ctx.Err(); err != nil {
-		return nil, err
-	}
-	limits, err := options.Limits.normalized()
-	if err != nil {
-		return nil, err
-	}
-	if int64(limits.MaxFrameBytes) == math.MaxInt64 {
-		return nil, errors.New("codex: remote frame limit is too large")
-	}
+// Reconnecting requires a new explicit NewWebSocket call and initialization.
+func NewWebSocket(ctx context.Context, options WebSocketOptions) (*Client, error) {
 	u, err := url.Parse(options.URL)
 	// Never quote a URL or a parser error: either may contain credentials.
 	if err != nil || u == nil || (u.Scheme != "ws" && u.Scheme != "wss") || u.Hostname() == "" || u.Opaque != "" || u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || strings.Contains(options.URL, "#") {
@@ -60,6 +66,29 @@ func NewRemote(ctx context.Context, options RemoteOptions) (*Client, error) {
 			config.RootCAs = config.RootCAs.Clone()
 		}
 	}
+	endpoint := websocketEndpoint{
+		url:             u.String(),
+		header:          http.Header{"Authorization": {"Bearer " + options.BearerToken}},
+		tlsConfig:       config,
+		requireLoopback: u.Scheme == "ws" && !options.AllowInsecureWS,
+	}
+	return endpoint.connect(ctx, options.Limits, options.Initialize)
+}
+
+func (endpoint websocketEndpoint) connect(ctx context.Context, limits Limits, initialize types.InitializeParams) (*Client, error) {
+	if ctx == nil {
+		return nil, errors.New("codex: nil context")
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	limits, err := limits.normalized()
+	if err != nil {
+		return nil, err
+	}
+	if int64(limits.MaxFrameBytes) == math.MaxInt64 {
+		return nil, errors.New("codex: remote frame limit is too large")
+	}
 	ctx, cancel := context.WithTimeout(ctx, limits.CallTimeout)
 	defer cancel()
 	// No ambient proxy or default-client mutation. Redirects are refused even
@@ -77,11 +106,14 @@ func NewRemote(ctx context.Context, options RemoteOptions) (*Client, error) {
 	}
 	defer stopWatchingDial()
 	dialContext := func(dialCtx context.Context, network, address string) (net.Conn, error) {
+		if endpoint.unixPath != "" {
+			network, address = "unix", endpoint.unixPath
+		}
 		conn, err := dialer.DialContext(dialCtx, network, address)
 		if err != nil {
 			return nil, err
 		}
-		if u.Scheme == "ws" && !options.AllowInsecureWS {
+		if endpoint.requireLoopback {
 			address, ok := conn.RemoteAddr().(*net.TCPAddr)
 			if !ok || !address.IP.IsLoopback() {
 				_ = conn.Close()
@@ -97,10 +129,10 @@ func NewRemote(ctx context.Context, options RemoteOptions) (*Client, error) {
 		dialMu.Unlock()
 		return conn, nil
 	}
-	transport := &http.Transport{DialContext: dialContext, TLSClientConfig: config, TLSHandshakeTimeout: limits.CallTimeout, ResponseHeaderTimeout: limits.CallTimeout, MaxResponseHeaderBytes: 64 << 10}
+	transport := &http.Transport{DialContext: dialContext, TLSClientConfig: endpoint.tlsConfig, TLSHandshakeTimeout: limits.CallTimeout, ResponseHeaderTimeout: limits.CallTimeout, MaxResponseHeaderBytes: 64 << 10}
 	defer transport.CloseIdleConnections()
 	client := &http.Client{Transport: remoteRoundTripper{transport}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	conn, response, err := websocket.Dial(ctx, u.String(), &websocket.DialOptions{HTTPClient: client, HTTPHeader: http.Header{"Authorization": {"Bearer " + options.BearerToken}}, CompressionMode: websocket.CompressionDisabled}) //nolint:bodyclose // websocket.Dial owns the handshake body.
+	conn, response, err := websocket.Dial(ctx, endpoint.url, &websocket.DialOptions{HTTPClient: client, HTTPHeader: endpoint.header, CompressionMode: websocket.CompressionDisabled}) //nolint:bodyclose // websocket.Dial owns the handshake body.
 	stopWatchingDial()
 	if err == nil && ctx.Err() != nil {
 		_ = conn.CloseNow()
@@ -131,7 +163,7 @@ func NewRemote(ctx context.Context, options RemoteOptions) (*Client, error) {
 	c.workers.Go(func() { defer close(c.readDone); c.readLoop() })
 	c.workers.Go(c.writeLoop)
 	go c.cleanup()
-	return c.initialize(ctx, options.Initialize)
+	return c.initialize(ctx, initialize)
 }
 
 func validBearer(s string) bool {

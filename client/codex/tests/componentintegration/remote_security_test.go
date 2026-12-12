@@ -43,8 +43,8 @@ type securityEnvelope struct {
 	Method string          `json:"method"`
 }
 
-func securityOptions(endpoint string) codex.RemoteOptions {
-	return codex.RemoteOptions{
+func securityOptions(endpoint string) codex.WebSocketOptions {
+	return codex.WebSocketOptions{
 		URL: endpoint, BearerToken: securityToken,
 		Initialize: types.InitializeParams{ClientInfo: types.ClientInfo{Name: "security-test", Version: "1"}},
 		Limits:     codex.Limits{CallTimeout: 2 * time.Second, WriteTimeout: time.Second, ShutdownTimeout: time.Second},
@@ -81,11 +81,30 @@ func securityResponse(id json.RawMessage, result string) []byte {
 
 // securityServer performs a native initialize handshake, then runs the supplied
 // independent wire script. Every handler has a finite lifetime even on failure.
-func securityServer(t *testing.T, secure bool, script func(context.Context, *websocket.Conn, *http.Request) error) (*httptest.Server, codex.RemoteOptions) {
+func securityServer(t *testing.T, secure bool, script func(context.Context, *websocket.Conn, *http.Request) error) (*httptest.Server, codex.WebSocketOptions) {
+	t.Helper()
+	s := httptest.NewUnstartedServer(securityHandler(t, script))
+	s.Config.ErrorLog = log.New(io.Discard, "", 0)
+	var config *tls.Config
+	if secure {
+		s.StartTLS()
+		roots := x509.NewCertPool()
+		roots.AddCert(s.Certificate())
+		config = &tls.Config{RootCAs: roots}
+	} else {
+		s.Start()
+	}
+	t.Cleanup(s.Close)
+	options := securityOptions(securityEndpoint(s))
+	options.TLSConfig = config
+	return s, options
+}
+
+func securityHandler(t *testing.T, script func(context.Context, *websocket.Conn, *http.Request) error) http.Handler {
 	reportPeerError := collectTransportPeerErrors(t)
 
 	t.Helper()
-	s := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 		defer cancel()
 		ws, err := websocket.Accept(w, r, &websocket.AcceptOptions{CompressionMode: websocket.CompressionDisabled})
@@ -112,21 +131,7 @@ func securityServer(t *testing.T, secure bool, script func(context.Context, *web
 		if err != nil {
 			reportPeerError("independent peer: %v", err)
 		}
-	}))
-	s.Config.ErrorLog = log.New(io.Discard, "", 0)
-	var config *tls.Config
-	if secure {
-		s.StartTLS()
-		roots := x509.NewCertPool()
-		roots.AddCert(s.Certificate())
-		config = &tls.Config{RootCAs: roots}
-	} else {
-		s.Start()
-	}
-	t.Cleanup(s.Close)
-	options := securityOptions(securityEndpoint(s))
-	options.TLSConfig = config
-	return s, options
+	})
 }
 
 func securityEcho(ctx context.Context, ws *websocket.Conn, _ *http.Request) error {
@@ -141,13 +146,13 @@ func securityEcho(ctx context.Context, ws *websocket.Conn, _ *http.Request) erro
 	}
 }
 
-func securityOpen(t *testing.T, options codex.RemoteOptions) *codex.Client {
+func securityOpen(t *testing.T, options codex.WebSocketOptions) *codex.Client {
 	reportPeerError := collectTransportPeerErrors(t)
 
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	c, err := codex.NewRemote(ctx, options)
+	c, err := codex.NewWebSocket(ctx, options)
 	require.NoError(t, err)
 	t.Cleanup(func() {
 		{
@@ -206,7 +211,7 @@ func TestRemoteSecurityTLSVerificationAndConfigIsolation(t *testing.T) {
 	s, options := securityServer(t, true, securityEcho)
 	untrusted := options
 	untrusted.TLSConfig = nil
-	if c, err := codex.NewRemote(context.Background(), untrusted); err == nil || c != nil {
+	if c, err := codex.NewWebSocket(context.Background(), untrusted); err == nil || c != nil {
 		if c != nil {
 			_ = c.Close()
 		}
@@ -227,9 +232,9 @@ func TestRemoteSecurityTLSVerificationAndConfigIsolation(t *testing.T) {
 		err := c.Call(context.Background(), "synthetic/echo", nil, nil)
 		require.NoError(t, err)
 	}
-	assert.Equal(t, before, config, "NewRemote mutated caller-owned TLS configuration")
+	assert.Equal(t, before, config, "NewWebSocket mutated caller-owned TLS configuration")
 	assert.Same(t, roots, config.RootCAs)
-	assert.True(t, roots.Equal(beforeRoots), "NewRemote mutated caller-owned root pool")
+	assert.True(t, roots.Equal(beforeRoots), "NewWebSocket mutated caller-owned root pool")
 }
 
 func TestRemoteSecurityRejectsInvalidInputBeforeDial(t *testing.T) {
@@ -248,26 +253,26 @@ func TestRemoteSecurityRejectsInvalidInputBeforeDial(t *testing.T) {
 	base := securityOptions(securityEndpoint(s))
 	cases := []struct {
 		name   string
-		change func(*codex.RemoteOptions)
+		change func(*codex.WebSocketOptions)
 	}{
-		{"missing-url", func(o *codex.RemoteOptions) { o.URL = "" }},
-		{"http-scheme", func(o *codex.RemoteOptions) { o.URL = s.URL }},
-		{"missing-host", func(o *codex.RemoteOptions) { o.URL = "ws:///app-server" }},
-		{"opaque-url", func(o *codex.RemoteOptions) { o.URL = "ws:opaque" }},
-		{"bad-escape", func(o *codex.RemoteOptions) { o.URL += "/%xx" }},
-		{"bad-port", func(o *codex.RemoteOptions) { o.URL = "ws://127.0.0.1:bad" }},
-		{"nonloopback-plaintext", func(o *codex.RemoteOptions) { o.URL = strings.Replace(o.URL, "127.0.0.1", "0.0.0.0", 1) }},
-		{"userinfo", func(o *codex.RemoteOptions) {
+		{"missing-url", func(o *codex.WebSocketOptions) { o.URL = "" }},
+		{"http-scheme", func(o *codex.WebSocketOptions) { o.URL = s.URL }},
+		{"missing-host", func(o *codex.WebSocketOptions) { o.URL = "ws:///app-server" }},
+		{"opaque-url", func(o *codex.WebSocketOptions) { o.URL = "ws:opaque" }},
+		{"bad-escape", func(o *codex.WebSocketOptions) { o.URL += "/%xx" }},
+		{"bad-port", func(o *codex.WebSocketOptions) { o.URL = "ws://127.0.0.1:bad" }},
+		{"nonloopback-plaintext", func(o *codex.WebSocketOptions) { o.URL = strings.Replace(o.URL, "127.0.0.1", "0.0.0.0", 1) }},
+		{"userinfo", func(o *codex.WebSocketOptions) {
 			o.URL = strings.Replace(o.URL, "://", "://"+url.UserPassword("synthetic-user", securityToken).String()+"@", 1)
 		}},
-		{"query", func(o *codex.RemoteOptions) { o.URL += "?token=" + url.QueryEscape(securityToken) }},
-		{"empty-query", func(o *codex.RemoteOptions) { o.URL += "?" }},
-		{"fragment", func(o *codex.RemoteOptions) { o.URL += "#" + securityToken }},
-		{"empty-fragment", func(o *codex.RemoteOptions) { o.URL += "#" }},
-		{"token-path", func(o *codex.RemoteOptions) { o.URL += "/" + securityToken }},
-		{"escaped-token-path", func(o *codex.RemoteOptions) { o.URL += "/" + url.PathEscape(securityToken) }},
-		{"skip-tls-verification-ws", func(o *codex.RemoteOptions) { o.TLSConfig = &tls.Config{InsecureSkipVerify: true} }},
-		{"skip-tls-verification-wss", func(o *codex.RemoteOptions) {
+		{"query", func(o *codex.WebSocketOptions) { o.URL += "?token=" + url.QueryEscape(securityToken) }},
+		{"empty-query", func(o *codex.WebSocketOptions) { o.URL += "?" }},
+		{"fragment", func(o *codex.WebSocketOptions) { o.URL += "#" + securityToken }},
+		{"empty-fragment", func(o *codex.WebSocketOptions) { o.URL += "#" }},
+		{"token-path", func(o *codex.WebSocketOptions) { o.URL += "/" + securityToken }},
+		{"escaped-token-path", func(o *codex.WebSocketOptions) { o.URL += "/" + url.PathEscape(securityToken) }},
+		{"skip-tls-verification-ws", func(o *codex.WebSocketOptions) { o.TLSConfig = &tls.Config{InsecureSkipVerify: true} }},
+		{"skip-tls-verification-wss", func(o *codex.WebSocketOptions) {
 			o.URL = strings.Replace(o.URL, "ws:", "wss:", 1)
 			o.TLSConfig = &tls.Config{InsecureSkipVerify: true}
 		}},
@@ -275,8 +280,8 @@ func TestRemoteSecurityRejectsInvalidInputBeforeDial(t *testing.T) {
 	if strconv.IntSize == 64 {
 		cases = append(cases, struct {
 			name   string
-			change func(*codex.RemoteOptions)
-		}{"overflowing-frame-limit", func(o *codex.RemoteOptions) {
+			change func(*codex.WebSocketOptions)
+		}{"overflowing-frame-limit", func(o *codex.WebSocketOptions) {
 			large := int64(math.MaxInt64)
 			o.Limits.MaxFrameBytes = int(large)
 		}})
@@ -284,21 +289,21 @@ func TestRemoteSecurityRejectsInvalidInputBeforeDial(t *testing.T) {
 	for _, token := range []string{"", "=", "===", "hello world", "abc\r\nInjected: true", "abc\t", "abc:def", "abc=def", "synthetic-é", "Bearer value"} {
 		cases = append(cases, struct {
 			name   string
-			change func(*codex.RemoteOptions)
-		}{fmt.Sprintf("invalid-token-%q", token), func(o *codex.RemoteOptions) { o.BearerToken = token }})
+			change func(*codex.WebSocketOptions)
+		}{fmt.Sprintf("invalid-token-%q", token), func(o *codex.WebSocketOptions) { o.BearerToken = token }})
 	}
 	// Every configurable bound rejects negatives before a socket is opened.
 	for _, field := range []string{"MaxFrameBytes", "OutboundQueue", "PendingCalls", "Subscriptions", "EventQueue", "DiagnosticBytes", "ActiveRequests", "RequestQueue", "RequestTimeout", "CallTimeout", "WriteTimeout", "ShutdownTimeout"} {
 		cases = append(cases, struct {
 			name   string
-			change func(*codex.RemoteOptions)
-		}{"negative-" + field, func(o *codex.RemoteOptions) { reflect.ValueOf(&o.Limits).Elem().FieldByName(field).SetInt(-1) }})
+			change func(*codex.WebSocketOptions)
+		}{"negative-" + field, func(o *codex.WebSocketOptions) { reflect.ValueOf(&o.Limits).Elem().FieldByName(field).SetInt(-1) }})
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			options := base
 			tc.change(&options)
-			c, err := codex.NewRemote(context.Background(), options)
+			c, err := codex.NewWebSocket(context.Background(), options)
 			if c != nil {
 				_ = c.Close()
 				require.FailNow(t, "invalid options created a client")
@@ -347,7 +352,7 @@ func TestRemoteSecurityRedirectsNeverForwardCredentials(t *testing.T) {
 					w.WriteHeader(status)
 				}))
 				t.Cleanup(source.Close)
-				c, err := codex.NewRemote(context.Background(), securityOptions(securityEndpoint(source)))
+				c, err := codex.NewWebSocket(context.Background(), securityOptions(securityEndpoint(source)))
 				if c != nil {
 					_ = c.Close()
 					require.FailNow(t, "redirect unexpectedly created a client")
@@ -375,7 +380,7 @@ func TestRemoteSecurityReflectedHandshakeErrorsAreSafe(t *testing.T) {
 				_, _ = io.WriteString(w, reflected)
 			}))
 			t.Cleanup(s.Close)
-			c, err := codex.NewRemote(context.Background(), securityOptions(securityEndpoint(s)))
+			c, err := codex.NewWebSocket(context.Background(), securityOptions(securityEndpoint(s)))
 			if c != nil {
 				_ = c.Close()
 				require.FailNow(t, "invalid handshake accepted")
@@ -434,7 +439,7 @@ func TestRemoteNativeRPCErrorsPreservePeerData(t *testing.T) {
 					respond := func(ctx context.Context, ws *websocket.Conn, id json.RawMessage) error {
 						return ws.Write(ctx, websocket.MessageText, fmt.Appendf(nil, `{"id":%s,"error":%s}`, id, rpcJSON))
 					}
-					var options codex.RemoteOptions
+					var options codex.WebSocketOptions
 					if phase == "call" {
 						_, options = securityServer(t, secure, func(ctx context.Context, ws *websocket.Conn, r *http.Request) error {
 							envelope, err := securityRead(ctx, ws)
@@ -488,7 +493,7 @@ func TestRemoteNativeRPCErrorsPreservePeerData(t *testing.T) {
 						c = securityOpen(t, options)
 						err = c.Call(context.Background(), "synthetic/reflected-error", nil, nil)
 					} else {
-						c, err = codex.NewRemote(context.Background(), options)
+						c, err = codex.NewWebSocket(context.Background(), options)
 						if c != nil {
 							_ = c.Close()
 							require.FailNow(t, "failed initialize unexpectedly produced a client")
@@ -563,7 +568,7 @@ func TestRemoteSecurityConstructionContext(t *testing.T) {
 		expired, stop := context.WithDeadline(context.Background(), time.Now().Add(-time.Second))
 		defer stop()
 		for _, ctx := range []context.Context{nil, canceled, expired} {
-			c, err := codex.NewRemote(ctx, securityOptions(securityEndpoint(s)))
+			c, err := codex.NewWebSocket(ctx, securityOptions(securityEndpoint(s)))
 			require.False(t, c != nil || err == nil, "invalid construction context accepted")
 			require.False(t, ctx != nil && !errors.Is(err, ctx.Err()), "context cause lost: %v", err)
 		}
@@ -623,7 +628,7 @@ func TestRemoteSecurityConstructionContext(t *testing.T) {
 					}()
 				}
 				start := time.Now()
-				c, err := codex.NewRemote(ctx, options)
+				c, err := codex.NewWebSocket(ctx, options)
 				if c != nil {
 					_ = c.Close()
 					require.FailNow(t, "stalled construction succeeded")
@@ -645,7 +650,7 @@ func TestRemoteSecurityConstructionContext(t *testing.T) {
 	t.Run("cancel-after-construction", func(t *testing.T) {
 		_, options := securityServer(t, false, securityEcho)
 		ctx, cancel := context.WithCancel(context.Background())
-		c, err := codex.NewRemote(ctx, options)
+		c, err := codex.NewWebSocket(ctx, options)
 		cancel()
 		require.NoError(t, err)
 		t.Cleanup(func() { _ = c.Close() })
@@ -680,7 +685,7 @@ func TestRemoteSecurityStalledTLSHandshakeIsBounded(t *testing.T) {
 	options := securityOptions("wss://" + listener.Addr().String())
 	options.Limits.CallTimeout = 150 * time.Millisecond
 	start := time.Now()
-	c, err := codex.NewRemote(context.Background(), options)
+	c, err := codex.NewWebSocket(context.Background(), options)
 	require.False(t, c != nil || err == nil || time.Since(start) > 2*time.Second, "stalled TLS was not bounded: %v", err)
 	securityNoSecret(t, err)
 	require.ErrorIs(t, err, codex.ErrRemoteTransport, "unexpected TLS timeout classification: %v", err)
@@ -758,7 +763,7 @@ func TestRemoteSecurityMalformedUpgradeBodyCannotOutliveConstruction(t *testing.
 					}()
 				}
 				start := time.Now()
-				c, err := codex.NewRemote(ctx, options)
+				c, err := codex.NewWebSocket(ctx, options)
 				if c != nil {
 					_ = c.Close()
 					require.FailNow(t, "malformed upgrade was accepted")

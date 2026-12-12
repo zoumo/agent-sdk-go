@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/zoumo/agent-sdk-go/client/codex/types"
+	"github.com/zoumo/agent-sdk-go/internal/codexbridge"
 )
 
 // sessionOwnership coordinates all uses of native thread identities on one
@@ -243,6 +244,7 @@ func (o *sessionOwnership) resume(ctx context.Context, s *Session, params types.
 		}
 		o.attachments[s.root].managed = true
 		s.resumeRaw = append(json.RawMessage(nil), raw...)
+		s.beforeResume = s.queue.Stats().Items
 		return nil
 	}, s)
 	if err != nil {
@@ -253,7 +255,11 @@ func (o *sessionOwnership) resume(ctx context.Context, s *Session, params types.
 		}
 		c.mu.Unlock()
 		// Open will not return this Session, so no caller can drain its events.
-		discarded, cleanup := s.abort() //nolint:contextcheck // Abort cleanup must outlive a canceled open/resume ctx.
+		wait := context.WithoutCancel(ctx)
+		if ctx.Value(codexbridge.RecoveryKey{}) == true {
+			wait = ctx
+		}
+		discarded, cleanup := s.abort(wait)
 		if _, local := c.LocalProcess(); local && discarded > 0 {
 			err = errors.Join(err, ErrAttachmentOutputLost)
 		}
@@ -301,7 +307,7 @@ type sessionCleanup struct {
 
 // close stops admission before cleanup and leaves a fence on uncertain release.
 // Session.cleanupOnce serializes callers, without blocking the reader on I/O.
-func (o *sessionOwnership) close(s *Session) sessionCleanup {
+func (o *sessionOwnership) close(ctx context.Context, s *Session) sessionCleanup {
 	c := o.client
 	c.mu.Lock()
 	s.finishLocked(nil)
@@ -309,9 +315,9 @@ func (o *sessionOwnership) close(s *Session) sessionCleanup {
 	var cleanup sessionCleanup
 	if s.owned {
 		cleanup.err = c.Close()
-		_ = o.release(s)
+		_ = o.release(ctx, s)
 	} else {
-		cleanup = o.release(s)
+		cleanup = o.release(ctx, s)
 	}
 	c.mu.Lock()
 	if o.owners[s.root] == s && (cleanup.err == nil || c.cause != nil) {
@@ -357,7 +363,7 @@ func (o *sessionOwnership) retainLocked(s *Session, id string) bool {
 // release removes this observer and releases only physical
 // attachments no remaining Session needs. Failed or impossible release keeps a
 // fence; neither a new owner nor a new observer can silently reuse it.
-func (o *sessionOwnership) release(s *Session) sessionCleanup {
+func (o *sessionOwnership) release(ctx context.Context, s *Session) sessionCleanup {
 	c := o.client
 	c.mu.Lock()
 	var release []string
@@ -395,8 +401,8 @@ func (o *sessionOwnership) release(s *Session) sessionCleanup {
 	}
 	c.mu.Unlock()
 	for _, id := range release {
-		ctx, cancel := context.WithTimeout(context.Background(), c.limits.ShutdownTimeout)
-		err := o.releaseAttachment(ctx, id, nil)
+		releaseCtx, cancel := context.WithTimeout(ctx, c.limits.ShutdownTimeout)
+		err := o.releaseAttachment(releaseCtx, id, nil)
 		cancel()
 		if err == nil {
 			rootDetached = rootDetached || id == s.root

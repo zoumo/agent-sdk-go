@@ -24,19 +24,10 @@ type turnCheckpoint struct {
 }
 
 type recoveryOverlap struct {
-	remaining int
-	turns     map[string]turnFacts
-}
-
-func (overlap *recoveryOverlap) next() map[string]turnFacts {
-	turns := overlap.turns
-	if overlap.remaining > 0 {
-		overlap.remaining--
-		if overlap.remaining == 0 {
-			overlap.turns = nil
-		}
-	}
-	return turns
+	beforeResume int
+	idleFrom     *agent.SessionState
+	remaining    int
+	turns        map[string]turnFacts
 }
 
 func (checkpoint *turnCheckpoint) advance(turn string) {
@@ -77,10 +68,11 @@ func (s *session) publishObserved(source ct.EventIdentity, events []agent.Event,
 	if accepted, err := s.stream.TryPublishInteractionBatch(filtered, &s.mu, s.markAdmitted); err != nil || !accepted {
 		return err
 	}
-	if seen == nil && filtered[0].Type() == agent.EventSessionUnsupportedNativeEvent {
-		return nil
-	}
 	if seen == nil {
+		switch filtered[0].Type() {
+		case agent.EventSessionUnsupportedNativeEvent, agent.EventSessionError:
+			return nil
+		}
 		checkpoint.advance(source.TurnID)
 		seen = checkpoint.facts
 	}
@@ -205,12 +197,17 @@ func (s *session) retainedItem(source ct.EventIdentity, item ct.ThreadItem, turn
 	if tool, known := unifiedCodexTool(item); known {
 		var call []agent.Event
 		if item.FunctionCallOutput == nil {
-			call, err = s.toolCall(received, timing.Started, item)
+			call, err = s.toolCall(received, timing.Started, tool)
 		}
 		if err != nil || tool.resultStatus == "in_progress" {
 			return call, err
 		}
-		result, err := s.toolResult(received, timing.Completed, item)
+		if turn.Status == ct.TurnStatusInProgress && timing.Completed == 0 {
+			if item.ImageView != nil || item.Sleep != nil || item.WebSearch != nil && tool.rawOutput == nil || tool.resultStatus == "unknown" {
+				return call, nil
+			}
+		}
+		result, err := s.toolResult(received, timing.Completed, tool)
 		return append(call, result...), err
 	}
 	if turn.Status == ct.TurnStatusInProgress && timing.Completed == 0 && (item.AgentMessage != nil || item.Reasoning != nil) {

@@ -197,7 +197,7 @@ func (s *session) recoverAttachment() error {
 		discard, attemptErr := s.reattach(ctx, client)
 		s.provider.recoveries.release(idle)
 		if discard != nil {
-			attemptErr = errors.Join(attemptErr, discard.Abort())
+			attemptErr = errors.Join(attemptErr, codexbridge.Discard(ctx, discard))
 		}
 		if attemptErr == nil {
 			return nil
@@ -258,7 +258,7 @@ func (s *session) reattach(ctx context.Context, client *codex.Client) (*codex.Se
 	if client.ServerInfo().CodexHome != s.recovery.home {
 		return nil, errors.New("codex: recovery home changed")
 	}
-	native, err := codex.Open(ctx, codex.SessionOptions{Client: client, Resume: &s.recovery.params})
+	native, err := codex.Open(context.WithValue(ctx, codexbridge.RecoveryKey{}, true), codex.SessionOptions{Client: client, Resume: &s.recovery.params})
 	if err != nil {
 		return nil, err
 	}
@@ -278,17 +278,20 @@ func (s *session) reattach(ctx context.Context, client *codex.Client) (*codex.Se
 	case client.Err() != nil:
 		err = client.Err()
 	case err == nil:
-		if pending := codexbridge.PendingEvents(native); pending > 0 {
-			overlap.remaining = pending
-			s.overlap = overlap
-		}
+		overlap.beforeResume, overlap.remaining = codexbridge.PendingEvents(native)
+		s.reconciling = true
 		s.native, s.client = native, client
 		s.cancelRecovery = nil
-		s.mainTurn = work
-		s.state = new(agent.StateIdle)
 		if work.activeTurn != "" {
 			s.state = new(agent.StateRunning)
+		} else if s.state != nil && *s.state != agent.StateIdle {
+			overlap.idleFrom = s.state
+			work.idleTurn = s.mainTurn.activeTurn
+		} else {
+			s.state = new(agent.StateIdle)
 		}
+		s.overlap = overlap
+		s.mainTurn = work
 		clear(s.toolIdentities)
 		s.parentMu.Lock()
 		clear(s.parents)
@@ -298,5 +301,45 @@ func (s *session) reattach(ctx context.Context, client *codex.Client) (*codex.Se
 	if err != nil {
 		return native, err
 	}
+	if s.overlap.remaining == 0 {
+		return nil, s.finishHandoff()
+	}
 	return nil, nil
+}
+
+func (s *session) superseded(received codex.Received) bool {
+	if s.overlap.beforeResume == 0 {
+		return false
+	}
+	s.overlap.beforeResume--
+	if received.Event == nil || received.Source.ThreadID != s.id {
+		return false
+	}
+	switch received.Event.Method {
+	case "thread/status/changed", "turn/started":
+		return true
+	case "turn/completed":
+		return s.overlap.idleFrom == nil
+	}
+	return false
+}
+
+func (s *session) finishHandoff() error {
+	s.mu.Lock()
+	previous := s.overlap.idleFrom
+	s.overlap = recoveryOverlap{}
+	s.reconciling = false
+	if previous == nil || s.state != previous || s.closed {
+		s.mu.Unlock()
+		return nil
+	}
+	s.state = new(agent.StateIdle)
+	turn := s.mainTurn.idleTurn
+	s.mu.Unlock()
+	event, err := s.newEvent(codex.Received{Source: ct.EventIdentity{ThreadID: s.id, TurnID: turn}},
+		"thread/resume", "", agent.StateUpdatePayload{PreviousState: *previous, State: new(agent.StateIdle)}, time.Now().UTC(), nil)
+	if err != nil {
+		return err
+	}
+	return s.pushEvents([]agent.Event{event})
 }

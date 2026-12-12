@@ -188,7 +188,10 @@ func (p *Core) OpenWithPermissions(
 	permissions Permissions,
 ) (_ agent.Session, err error) {
 	ctx, observation := p.telemetry.Begin(ctx, telemetry.Open)
-	defer func() { observation.End("", err) }()
+	defer func() {
+		err = corelease.OpenError(err)
+		observation.End("", err)
+	}()
 	if err := options.Validate(); err != nil {
 		return nil, err
 	}
@@ -255,7 +258,10 @@ func (p *Core) resume(
 	history *replayAttachment,
 ) (_ *session, err error) {
 	ctx, observation := p.telemetry.Begin(ctx, telemetry.Resume)
-	defer func() { observation.End("", err) }()
+	defer func() {
+		err = corelease.OpenError(err)
+		observation.End("", err)
+	}()
 	if err := options.Validate(); err != nil {
 		return nil, err
 	}
@@ -304,6 +310,7 @@ func (p *Core) attachSession(
 	}
 	var process *localProcess
 	var handoffErr error
+	released := true
 	var reservedID string
 	reserveID := func(id string) error {
 		if _, taken := p.threadIDs.LoadOrStore(id, struct{}{}); taken {
@@ -345,8 +352,15 @@ func (p *Core) attachSession(
 		if err != nil {
 			return nil, nativeOperationError(operation, err)
 		}
+		released = false
 		native, err := codex.Open(ctx, resolved)
 		if err != nil {
+			_, released = errors.AsType[*codex.ResumeReleasedError](err)
+			if call, ok := errors.AsType[*codex.CallError](err); ok && (call.Method == "thread/start" || call.Method == "thread/resume") {
+				_, rejected := errors.AsType[*codex.RPCError](call.Cause)
+				released = released || call.Dispatch == codex.NotSent ||
+					(!resuming && call.Method == "thread/start" && call.Dispatch == codex.Responded && rejected)
+			}
 			if errors.Is(err, codex.ErrAttachmentOutputLost) {
 				handoffErr = codex.ErrAttachmentOutputLost
 			}
@@ -356,7 +370,8 @@ func (p *Core) attachSession(
 		stage := checkingPermissions
 		defer func() { //nolint:contextcheck // Native cleanup must outlive the operation context.
 			if err != nil {
-				discarded, cleanupErr := native.AbortAndCount()
+				discarded, confirmed, cleanupErr := native.AbortWithRelease()
+				released = confirmed
 				if discarded > 0 {
 					handoffErr = codex.ErrAttachmentOutputLost
 				}
@@ -398,7 +413,7 @@ func (p *Core) attachSession(
 		if process != nil {
 			process.finishAttachment(handoffErr)
 		}
-		return nil, err
+		return nil, &agent.OpenFailure{Cause: err, Released: released}
 	}
 	created.start() //nolint:contextcheck // Observation loop runs for the session lifetime, not the open call.
 	return created, nil

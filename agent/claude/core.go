@@ -98,7 +98,10 @@ func (p *Core) OpenWithPermissions(
 	permissions Permissions,
 ) (_ agent.Session, err error) {
 	ctx, observation := p.telemetry.Begin(ctx, telemetry.Open)
-	defer func() { observation.End("", err) }()
+	defer func() {
+		err = corelease.OpenError(err)
+		observation.End("", err)
+	}()
 	if err := options.Validate(); err != nil {
 		return nil, err
 	}
@@ -191,7 +194,10 @@ func (p *Core) resume(
 	history *replayAttachment,
 ) (_ *session, err error) {
 	ctx, observation := p.telemetry.Begin(ctx, telemetry.Resume)
-	defer func() { observation.End("", err) }()
+	defer func() {
+		err = corelease.OpenError(err)
+		observation.End("", err)
+	}()
 	if err := options.Validate(); err != nil {
 		return nil, err
 	}
@@ -332,10 +338,12 @@ func (p *Core) openNativeSession(
 		native, err = claude.OpenStreams(ctx, prepared, stream.Transport)
 	}
 	if err != nil {
+		_, released := errors.AsType[*claude.OpenReleasedError](err)
+		cause := permissionOpenError(err)
 		if errors.Is(err, claude.ErrResumeRejected) {
-			return nil, resumeRejectedError()
+			cause = resumeRejectedError()
 		}
-		return nil, permissionOpenError(err)
+		return nil, &agent.OpenFailure{Cause: cause, Released: released}
 	}
 	if stream != nil && stream.Started != nil {
 		stream.Started(native)
@@ -533,11 +541,11 @@ func (b *initBuffer) add(received claude.Received) error {
 
 func abortAfterOpenFailure(native *claude.Session, cause error) error {
 	// No caller will receive this Session to drain the native queue.
-	closeErr := native.Abort()
-	if closeErr == nil {
-		return cause
+	released, closeErr := native.AbortWithRelease()
+	if closeErr != nil {
+		cause = errors.Join(cause, nativeOperationError("close", closeErr))
 	}
-	return errors.Join(cause, nativeOperationError("close", closeErr))
+	return &agent.OpenFailure{Cause: cause, Released: released}
 }
 
 func sameDirectory(left, right string) bool {

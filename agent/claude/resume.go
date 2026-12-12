@@ -106,11 +106,12 @@ func preflightResume(
 	)
 	if result.MissingPath != "" {
 		source.Path = result.MissingPath
-		return nil, fail(
+		cause := fail(
 			ErrorReasonResumePreflightMissing,
 			"Claude saved session was not found",
 			err,
 		)
+		return nil, &agent.OpenFailure{Cause: cause, Released: true, RecoveryMaterialMissing: true}
 	}
 	if result.Info != nil {
 		source.Path = result.Info.Path
@@ -247,10 +248,11 @@ func resumeRejectedError() error {
 }
 
 func abortResumeAfterFailure(native *claude.Session, cause error) error {
-	if closeErr := native.Abort(); closeErr != nil && !errors.Is(closeErr, claude.ErrResumeRejected) {
-		return errors.Join(cause, adapterError(agent.ErrorUnavailable, agent.ErrorReasonForOperation("close", agent.ErrorReasonSuffixFailed), "Claude resume cleanup reported a native failure", nil))
+	released, closeErr := native.AbortWithRelease()
+	if closeErr != nil && !errors.Is(closeErr, claude.ErrResumeRejected) {
+		cause = errors.Join(cause, adapterError(agent.ErrorUnavailable, agent.ErrorReasonForOperation("close", agent.ErrorReasonSuffixFailed), "Claude resume cleanup reported a native failure", nil))
 	}
-	return cause
+	return &agent.OpenFailure{Cause: cause, Released: released}
 }
 
 func regularTranscriptInfo(configDir, path string) (os.FileInfo, string, error) {

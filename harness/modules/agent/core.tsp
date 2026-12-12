@@ -46,11 +46,11 @@ interface Core {
   /** 要求 Core 就绪。在确认新建主会话的原生身份后返回。
    * 连接恢复中立即返回 unavailable / core_recovering，未发送。
    * 可能已发送但无确认时保留 outcome_unknown，禁止自动重发。 */
-  open(options: OpenOptions): Session | OperationError;
+  open(options: OpenOptions): Session | OpenFailure;
 
   /** 定向恢复指定的原生主会话。历史记录不能作为当前附着的实时事件。
    * 断线结算同 open。新代次就绪后可独立恢复其他身份，已登记身份仍互斥。 */
-  resume(options: ResumeOptions): Session | OperationError;
+  resume(options: ResumeOptions): Session | OpenFailure;
 
   /** 仍有使用 Core 资源的操作或存活的 Session 时拒绝。接纳停止后只释放一次资源，
    * 取消连接恢复并丢弃迟到结果。缓存清理结果，随后 Core 处于终态，包括释放失败的情况。 */
@@ -64,7 +64,7 @@ interface Core {
 
 /** 可选的恢复能力。成功后调用方拥有本次附着。连接恢复期间与 resume 同样拒绝。 */
 interface ReplayCore {
-  resumeWithReplay(options: ResumeOptions): ReplaySession | OperationError;
+  resumeWithReplay(options: ResumeOptions): ReplaySession | OpenFailure;
 }
 
 /** 可选接口。只返回本次附着或运行拥有的本地进程。 */
@@ -552,4 +552,9 @@ model OperationError {
   reason?: string;
   message: string;
   cause?: NativeCause;
+}
+
+model OpenFailure extends OperationError {
+  released?: boolean;
+  recoveryMaterialMissing?: boolean;
 }

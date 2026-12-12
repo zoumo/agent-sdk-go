@@ -133,10 +133,11 @@ func adaptersAndNativeOptions() ([]agent.Core, antigravity.ProcessOptions, claud
     claudeOptions := claude.SessionOptions{CLIPath: "/unused/claude"}
     piOptions := pi.Options{Command: "/unused/pi"}
     return []agent.Core{
-        agentantigravity.New(agentantigravity.Config{Command: antigravityOptions.Command}),
-        agentcodex.New(agentcodex.Config{Connection: codexStdio}),
-        agentclaude.New(agentclaude.Config{CLIPath: claudeOptions.CLIPath}),
-        agentpi.New(agentpi.Config{CLIPath: piOptions.Command}),
+        agentantigravity.New(agentantigravity.Config{Launch: &agentantigravity.LaunchOptions{Executable: antigravityOptions.Command}}),
+        agentcodex.New(agentcodex.Config{Launch: &agentcodex.LaunchOptions{Executable: codexStdio.Executable}}),
+        agentcodex.New(agentcodex.Config{Connect: agentcodex.Endpoint("unix:///tmp/codex.sock")}),
+        agentclaude.New(agentclaude.Config{Launch: &agentclaude.LaunchOptions{Executable: claudeOptions.CLIPath}}),
+        agentpi.New(agentpi.Config{Launch: &agentpi.LaunchOptions{Executable: piOptions.Command}}),
     }, antigravityOptions, claudeOptions, codex.SessionOptions{Stdio: &codexStdio}, piOptions
 }
 GO

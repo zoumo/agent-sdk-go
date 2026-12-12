@@ -35,7 +35,7 @@ func belongsToGroup(peer, leader int) bool {
 	return peer > 0 && err == nil && group == leader
 }
 
-func DaemonCleanup(private string) func() {
+func DaemonCleanup(private string) func() error {
 	target, err := os.Readlink(private)
 	if err != nil {
 		return nil
@@ -52,27 +52,26 @@ func DaemonCleanup(private string) func() {
 	if target != filepath.Join(tmp, fmt.Sprintf("codex-daemon-%d/%x", os.Getuid(), key)) {
 		return nil
 	}
-	return cleanupWhenUnlocked(target)
+	return cleanupWhenUnlocked(target, target+".lock")
 }
 
-func cleanupWhenUnlocked(target string) func() {
+func cleanupWhenUnlocked(target, lock string) func() error {
 	socket, err := os.Lstat(target)
 	if err != nil || socket.Mode()&os.ModeSocket == 0 {
 		return nil
 	}
-	lock := target + ".lock"
 	info, err := os.Lstat(lock)
 	if err != nil || !info.Mode().IsRegular() || info.Size() != 0 {
 		return nil
 	}
-	return func() {
+	return func() error {
 		handle, err := os.Open(lock)
 		if err != nil {
-			return
+			return nil
 		}
 		defer handle.Close()
 		if current, err := handle.Stat(); err != nil || !os.SameFile(info, current) {
-			return
+			return nil
 		}
 		deadline := time.Now().Add(500 * time.Millisecond)
 		for {
@@ -81,15 +80,26 @@ func cleanupWhenUnlocked(target string) func() {
 				break
 			}
 			if !errors.Is(err, unix.EWOULDBLOCK) || time.Now().After(deadline) {
-				return
+				return nil
 			}
 			time.Sleep(10 * time.Millisecond)
 		}
 		if current, err := os.Lstat(target); err != nil || current.Mode()&os.ModeSocket == 0 || !os.SameFile(socket, current) {
-			return
+			return nil
 		}
-		if current, err := os.Lstat(lock); err == nil && os.SameFile(info, current) && os.Remove(target) == nil {
-			_ = os.Remove(lock)
+		if current, err := os.Lstat(lock); err != nil || !os.SameFile(info, current) {
+			return nil
 		}
+		if err := os.Remove(target); err != nil {
+			if errors.Is(err, os.ErrNotExist) {
+				return nil
+			}
+			return err
+		}
+		err = os.Remove(lock)
+		if errors.Is(err, os.ErrNotExist) {
+			return nil
+		}
+		return err
 	}
 }

@@ -20,4 +20,4 @@ func PrepareGroup(*exec.Cmd) error {
 }
 func KillGroup(int)                                  {}
 func OwnsSocket(context.Context, int, net.Conn) bool { return false }
-func DaemonCleanup(string) func()                    { return nil }
+func DaemonCleanup(string) func() error              { return nil }

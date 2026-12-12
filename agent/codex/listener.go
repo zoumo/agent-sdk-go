@@ -30,7 +30,7 @@ type listenerProcess struct {
 	alias       string
 	file        os.FileInfo
 	privateFile os.FileInfo
-	daemon      func()
+	daemon      func() error
 	stopping    sync.Once
 }
 
@@ -162,7 +162,7 @@ func (child *listenerProcess) cleanupSocket() error {
 		err = removeListenerPath(child.socket, child.file)
 	}
 	if child.daemon != nil {
-		child.daemon()
+		err = errors.Join(err, child.daemon())
 	}
 	if child.alias != "" {
 		err = errors.Join(err, removeListenerPath(child.alias, child.file), removeListenerPath(filepath.Dir(child.alias), nil))

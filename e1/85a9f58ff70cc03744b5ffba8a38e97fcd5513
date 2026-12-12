@@ -1,0 +1,25 @@
+agent/codex/tests/e2e/README.md
+  s_e80489b72e4bfe::t_9f24e515e4827d 4
+agent/codex/tests/e2e/mcp_peer_test.go
+  s_e80489b72e4bfe::t_5239ea47f8e715 82-83
+agent/codex/tests/e2e/modern_mcp_test.go
+  s_e80489b72e4bfe::t_71acee0641494a 38,107,200
+agent/codex/tests/e2e/peer_wire_test.go
+  s_e80489b72e4bfe::t_e2033a23306b92 37-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e185a9f58ff70cc03744b5ffba8a38e97fcd5513",
+  "prompts": {},
+  "sessions": {
+    "s_e80489b72e4bfe": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a08-99a6-72a1-a800-4e431528519a",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

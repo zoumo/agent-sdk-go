@@ -67,7 +67,7 @@ Codex 的 `ShellEnv` 进入 `shell_environment_policy.set`。与调用方原生�
 
 Pi 的进程环境、操作级覆盖与历史目录规则见 [Pi 原生协议](../pi/native-protocol.md#进程环境与历史目录)。
 
-Antigravity 在新建、恢复和读取主会话历史时解析 Core 的 `Config.Env`，再按排序后的键应用本次 `ProcessEnv`。继承和替换规则见 [ACP 进程环境](../antigravity/native-protocol.md#进程环境)。非空 `ShellEnv` 在启动前返回 `unsupported`。
+Antigravity 在新建、恢复和读取主会话历史时解析 Core 的 `Config.Launch.Env`，再按排序后的键应用本次 `ProcessEnv`。继承和替换规则见 [ACP 进程环境](../antigravity/native-protocol.md#进程环境)。非空 `ShellEnv` 在启动前返回 `unsupported`。
 
 ## 外部 MCP 服务
 

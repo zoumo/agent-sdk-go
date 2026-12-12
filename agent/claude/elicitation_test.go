@@ -218,7 +218,7 @@ func TestClaudeElicitationSessionClose(t *testing.T) {
 		`{"type":"system","subtype":"session_state_changed","session_id":"__SESSION_ID__","state":"running"}`,
 		strings.TrimPrefix(claudeElicitationFrame(`,"mode":"url","url":"https://example.test"`), "<"),
 	}})
-	provider := agentclaude.New(agentclaude.Config{CLIPath: peer.CLIPath, Env: processenv.Complete(peer.Env)})
+	provider := agentclaude.New(agentclaude.Config{Launch: &agentclaude.LaunchOptions{Executable: peer.CLIPath, Env: processenv.Complete(peer.Env)}})
 	_, err := provider.Start(ctx)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = provider.Stop(context.Background()) })

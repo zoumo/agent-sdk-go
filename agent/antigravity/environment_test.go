@@ -80,7 +80,7 @@ exec "$SDK_AGY_TEST_BINARY" -test.run='^TestEnvironmentACPPeer$' -- "$@"
 		processenv.Literal("SDK_AGY_TEST_EMPTY", "declared"),
 	}
 	core := adapter.New(adapter.Config{
-		Command: command, GeminiDir: root, Env: env,
+		Launch: &adapter.LaunchOptions{Executable: command, Env: env}, GeminiDir: root,
 	})
 	coreEnv[len(coreEnv)-1] = "SDK_AGY_TEST_ISOLATED=0"
 	_, err = core.Start(ctx)

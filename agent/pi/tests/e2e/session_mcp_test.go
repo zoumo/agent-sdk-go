@@ -84,9 +84,8 @@ func TestOfficialPiSessionMCP(t *testing.T) {
 		require.NoError(t, os.WriteFile(path, data, 0o600))
 	}
 	core := agentpi.New(agentpi.Config{
-		CLIPath: cli, Provider: "magpie",
-		Args: []string{"--offline", "--no-skills", "--no-context-files", "--no-prompt-templates", "--approve"},
-		Env:  processenv.Declaration{}.WithOverrides("HOME="+home, "PI_CODING_AGENT_DIR="+agentDir, "PI_CODING_AGENT_SESSION_DIR="+sessionDir),
+		Launch:   &agentpi.LaunchOptions{Executable: cli, Args: []string{"--offline", "--no-skills", "--no-context-files", "--no-prompt-templates", "--approve"}, Env: processenv.Declaration{}.WithOverrides("HOME="+home, "PI_CODING_AGENT_DIR="+agentDir, "PI_CODING_AGENT_SESSION_DIR="+sessionDir)},
+		Provider: "magpie",
 	})
 	_, err = core.Start(ctx)
 	require.NoError(t, err)
@@ -225,9 +224,8 @@ func TestOfficialPiMCPProtocolMatrix(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(agentDir, "models.json"), models, 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(agentDir, "auth.json"), []byte("{}"), 0o600))
 	core := agentpi.New(agentpi.Config{
-		CLIPath: cli, Provider: "magpie",
-		Args: []string{"--offline", "--no-skills", "--no-context-files", "--no-prompt-templates", "--approve"},
-		Env:  processenv.Declaration{}.WithOverrides("HOME="+home, "PI_CODING_AGENT_DIR="+agentDir, "PI_CODING_AGENT_SESSION_DIR="+sessionDir),
+		Launch:   &agentpi.LaunchOptions{Executable: cli, Args: []string{"--offline", "--no-skills", "--no-context-files", "--no-prompt-templates", "--approve"}, Env: processenv.Declaration{}.WithOverrides("HOME="+home, "PI_CODING_AGENT_DIR="+agentDir, "PI_CODING_AGENT_SESSION_DIR="+sessionDir)},
+		Provider: "magpie",
 	})
 	_, err = core.Start(ctx)
 	require.NoError(t, err)

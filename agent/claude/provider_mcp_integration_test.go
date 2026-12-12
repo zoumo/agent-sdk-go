@@ -134,8 +134,7 @@ func TestProviderResumeRepassesProvidedMCPList(t *testing.T) {
 		ArgvPath: resumeArgv,
 	})
 	resumeProvider := agentclaude.New(agentclaude.Config{
-		CLIPath: resumePeer.CLIPath,
-		Env:     processenv.Complete(withClaudeConfigDir(resumePeer.Env, configDir)),
+		Launch: &agentclaude.LaunchOptions{Executable: resumePeer.CLIPath, Env: processenv.Complete(withClaudeConfigDir(resumePeer.Env, configDir))},
 	})
 	t.Cleanup(func() {
 		require.NoError(t, resumeProvider.Stop(context.Background()))

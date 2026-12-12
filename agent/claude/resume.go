@@ -1,6 +1,7 @@
 package agentclaude
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"os"
@@ -51,11 +52,11 @@ func (p *Core) prepareResume(
 }
 
 func (p *Core) requireResumeVersion(ctx context.Context, cwd string, env []string) error {
-	cliPath := p.config.CLIPath
+	cliPath := p.config.Launch.Executable
 	if cliPath == "" {
 		cliPath = "claude"
 	}
-	_, err := claude.CheckCLIVersion(ctx, claude.Options{CLIPath: cliPath, WorkDir: cwd, Env: processenv.Complete(env)})
+	_, err := claude.CheckCLIVersion(ctx, claude.Options{CLIPath: cliPath, Args: p.config.Launch.Args, WorkDir: cmp.Or(p.config.Launch.Dir, cwd), Env: processenv.Complete(env)})
 	if err == nil {
 		return nil
 	}

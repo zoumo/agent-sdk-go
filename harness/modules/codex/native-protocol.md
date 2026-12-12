@@ -31,9 +31,9 @@ status: stable
 | --- | --- | --- |
 | `NewStdio(ctx, StdioOptions)` | 必填的 `Executable`、启动参数 `Args`、工作目录 `Dir` 和[进程环境](../client/design.md#process-environment-declarations) `Env` | 直接启动的 app-server 子进程及其标准流。SDK 不通过 shell 启动，不替调用方查找账号或凭据。 |
 | `NewUnix(ctx, UnixOptions)` | 已有监听器的文件系统绝对路径 `Path` | 这次拨号获得的 Unix 连接。监听器、socket 文件和服务进程归对端。 |
-| `NewWebSocket(ctx, WebSocketOptions)` | `URL`、`BearerToken`，以及可选的 `TLSConfig` 和 `AllowInsecureWS` | 这次建立的 TCP 连接及其 TLS 和 WebSocket 状态。服务进程归对端。 |
+| `NewWebSocket(ctx, WebSocketOptions)` | `URL` 和可选的 `BearerToken`、`TLSConfig`、`AllowInsecureWS` | 这次建立的 TCP 连接及其 TLS 和 WebSocket 状态。服务进程归对端。 |
 
-三组选项都包含 `Initialize` 和 `Limits`。限制按连接生效，零值选用 `DefaultLimits`，负值在启动或拨号前拒绝。它们也是[统一 Core](../agent/design.md#codex-连接配置)可选的全部来源。生产包不导出 `NewStreams`、`StreamOptions` 或 `StreamTransport`。[仿真和测试的流注入](../replay/mock.md#codex-流注入)复用原生协议处理。
+三组选项都包含 `Initialize` 和 `Limits`。限制按连接生效，零值选用 `DefaultLimits`，负值在启动或拨号前拒绝。[统一 Core](../agent/design.md#codex-连接配置)按启动和连接声明选择原生入口。生产包不导出 `NewStreams`、`StreamOptions` 或 `StreamTransport`。[仿真和测试的流注入](../replay/mock.md#codex-流注入)复用原生协议处理。
 
 ### Unix 路径与网络认证
 
@@ -41,7 +41,7 @@ status: stable
 
 Unix 连接上的 HTTP Upgrade 请求目标为 `/`，主机为 `localhost`。该主机只用于 HTTP 握手，连接始终指向指定的 Unix 路径。SDK 不发送 `Authorization`，调用方负责选择可信的 socket，访问权限由本地系统和对端控制。
 
-`NewWebSocket` 要求有主机的 `ws` 或 `wss` URL，保留请求路径，拒绝用户信息、查询串和片段。调用方显式提供有效的 bearer token，SDK 仅通过升级请求的 `Authorization: Bearer <token>` 发送。URL 原文和解码后的路径均不得包含该 token。SDK 不自动获取或刷新 token。
+`NewWebSocket` 要求有主机的 `ws` 或 `wss` URL，保留请求路径，拒绝用户信息、查询串和片段。未提供 token 时不发送 Authorization。调用方显式提供有效的 bearer token 时，SDK 仅通过升级请求的 `Authorization: Bearer <token>` 发送。URL 原文和解码后的路径均不得包含该 token。SDK 不自动获取或刷新 token。
 
 明文 `ws` 默认只接受 `localhost` 或回环 IP，并在发送凭据前检查实际连接的对端 IP。显式设置 `AllowInsecureWS` 才能将明文凭据和协议内容发往非回环地址。`wss` 至少使用 TLS 1.2，校验证书链与服务器身份。SDK 克隆调用方提供的 TLS 配置及根证书池，允许私有根证书，拒绝 `InsecureSkipVerify`。
 
@@ -83,7 +83,7 @@ stdio 以换行分隔 JSON 信封。两种 WebSocket 传输均关闭压缩，每
 
 ## 本地 app-server 的退出与释放
 
-只有 `NewStdio` 提供 `LocalProcess`。原生 Client 和使用该 Client 的统一 Codex Core 提供同一进程的证据，即使 Core 从未打开 Session。Core 成功启动后可取得证据，停止后仍可读取结果。
+原生层只有 `NewStdio` 提供 `LocalProcess`。统一 Core 自行管理 `Launch.Listen` 的进程证据。原生 Client 和使用该 Client 的统一 Codex Core 提供同一进程的证据，即使 Core 从未打开 Session。Core 成功启动后可取得证据，停止后仍可读取结果。
 
 `WaitExit` 返回进程所有者唯一一次 `Wait` 的结果。进程所有者先接纳主动关闭、后记录退出时，`Expected` 为 `true`。零退出码不代表主动关闭。关闭单条 Session 不登记关闭共享进程的意图。打开或清理中的 Session 仍会阻止 `Core.Stop`。输出 EOF 与事件流终止不证明进程已退出。
 

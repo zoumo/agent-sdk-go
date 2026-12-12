@@ -947,8 +947,7 @@ func newResumeProviderWithHooks(
 		env = withClaudeConfigDir(env, configDir)
 	}
 	config := agentclaude.Config{
-		CLIPath:                cliPath,
-		Env:                    processenv.Complete(env),
+		Launch:                 &agentclaude.LaunchOptions{Executable: cliPath, Env: processenv.Complete(env)},
 		InitializeTimeout:      timeout,
 		DisableContextSampling: true,
 	}

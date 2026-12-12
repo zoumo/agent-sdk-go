@@ -92,8 +92,8 @@ func TestPiNativeEnvironmentSelectsLaunchAndHistory(t *testing.T) {
 				processenv.Literal("SDK_PI_DECLARED_ONLY", "declared"),
 			}
 			core := agentpi.New(agentpi.Config{
-				CLIPath: exe, Args: []string{"-test.run=^TestPiRPCPeer$", "--"},
-				Env: declaration, DisableContextSampling: true,
+				Launch:                 &agentpi.LaunchOptions{Executable: exe, Args: []string{"-test.run=^TestPiRPCPeer$", "--"}, Env: declaration},
+				DisableContextSampling: true,
 			})
 			ctx := t.Context()
 			_, err = core.Start(ctx)

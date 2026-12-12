@@ -286,7 +286,7 @@ func TestRemoteSecurityRejectsInvalidInputBeforeDial(t *testing.T) {
 			o.Limits.MaxFrameBytes = int(large)
 		}})
 	}
-	for _, token := range []string{"", "=", "===", "hello world", "abc\r\nInjected: true", "abc\t", "abc:def", "abc=def", "synthetic-é", "Bearer value"} {
+	for _, token := range []string{"=", "===", "hello world", "abc\r\nInjected: true", "abc\t", "abc:def", "abc=def", "synthetic-é", "Bearer value"} {
 		cases = append(cases, struct {
 			name   string
 			change func(*codex.WebSocketOptions)

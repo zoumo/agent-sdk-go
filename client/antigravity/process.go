@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -20,6 +21,7 @@ const shutdownGrace = 2 * time.Second
 type ProcessOptions struct {
 	ConnectionOptions
 	Command                    string
+	Args                       []string
 	Cwd                        string
 	Env                        processenv.Declaration
 	Sandbox                    bool
@@ -206,7 +208,7 @@ func (o ProcessOptions) command(ctx context.Context) (*exec.Cmd, error) {
 	if command == "" {
 		command = "agy"
 	}
-	args := []string{"acp"}
+	args := append(slices.Clone(o.Args), "acp")
 	if o.Sandbox {
 		args = append(args, "--sandbox")
 	}

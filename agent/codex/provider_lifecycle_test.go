@@ -280,12 +280,11 @@ func newTestProviderWithWrappers(
 		writer = wrappers.writer(writer)
 	}
 	var completion <-chan error
-	config := agentcodex.Config{Connection: codex.StdioOptions{
-		Args:       run.Start.NativeArgs,
-		Env:        processenv.Complete(run.Environment()),
-		Dir:        run.Start.ProtocolCwd,
+	config := agentcodex.Config{
+		Launch:     &agentcodex.LaunchOptions{Env: processenv.Complete(run.Environment()), Dir: run.Start.ProtocolCwd},
 		Initialize: initialize,
-	}, Tracer: wrappers.tracer}
+		Tracer:     wrappers.tracer,
+	}
 	if wrappers.configure != nil {
 		wrappers.configure(&config)
 	}

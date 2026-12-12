@@ -18,15 +18,19 @@ Core 持有 Agent 级配置、基础能力和共享资源。Session 持有固定
 
 Core 在构造时固定调用方提供的配置和基础能力。后续修改传入的配置或返回的能力集合不影响已经建立的 Core。调用方决定外部 MCP 服务列表、文件读取范围和进程环境。宿主负责追踪的采样与导出。adapter 提供标准提交追踪，也接受可选的兼容 tracer。[单次输入的 trace](session-options.md#单次输入的-trace)
 
+### 启动声明
+
+四个适配器的 `Config.Launch` 均可省略。[启动声明](core.tsp) 的 `Executable` 缺省时按适配器使用 `codex`、`claude`、`pi` 或 `agy`。零值与空声明均使用 stdio。`New` 固定启动参数、工作目录和进程环境声明，`Start` 在启动或拨号前返回来源配置错误。Claude、Pi 和 Antigravity 只支持托管 stdio，每个 Session 独占进程。`Args` 在其协议参数前传入，`Dir` 缺省使用 Session 工作目录，`ProcessEnv` 覆盖 `Env`。验收须分别观察默认及显式程序、参数、目录和环境。
+
 ### Codex 连接配置
 
-Go 调用方通过 `agentcodex.New(Config)` 构造 Core。[CodexCoreConfig](core.tsp) 的 `Connection` 必须是 `client/codex` 的 `StdioOptions`、`UnixOptions` 或 `WebSocketOptions`。封闭的 `ConnectionOptions` 接受这三种值及其非空指针。分支名只标识进程内选项类型。调用方把原先 `Config.Stdio` 的值移到 `Config.Connection`，保留 `Tracer`、`TracerProvider` 和 `MeterProvider`。没有旧字段、独立传输构造函数或公开的流注入选项。
+[CodexCoreConfig](core.tsp) 的 `Launch` 和 `Connect` 互斥。`New` 固定来源、初始化声明和限制，复制初始化扩展，克隆 TLS 配置和根证书池。`Initialize`、`Limits`、`Tracer`、`TracerProvider` 和 `MeterProvider` 独立于来源。基础工具能力与[原生入口](../codex/native-protocol.md#原生连接入口)实际初始化的 `experimentalApi` 一致。仿真使用[仓内流注入](../replay/mock.md#codex-流注入)。
 
-`New` 固定来源、初始化声明和限制，复制可变的启动参数、环境声明和初始化扩展，克隆 TLS 配置和根证书池。调用方遵守原生 TLS 配置内部引用的生命周期要求。构造时不启动进程或拨号。`Start` 对缺失、空指针或未知来源返回 `invalid_argument`，不选择默认来源。每种有效来源只调用[对应原生入口](../codex/native-protocol.md#原生连接入口)，不跨来源回退。基础工具能力与该入口实际初始化的 `experimentalApi` 一致。
+`Launch` 的进程归 Core。缺省参数为 `app-server`。空 `Listen` 使用 stdio。非空时接受绝对路径 Unix URI 或带显式端口的回环 `ws://IP:PORT`，SDK 生成一次 `--listen`，拒绝调用方传入 `--listen`、`--stdio` 和 WS 认证参数。首次连接在调用期限内等待就绪，握手前核实监听者属于自有进程组。启动失败、取消、终止及停止时回收自有资源。连接恢复仅限进程存活期间，退出后终止 Core，不重启或接管替代服务。`LocalProcess` 保留进程退出和资源释放结果。
 
-只有 stdio 能设置 app-server 进程环境和取得 `LocalProcess`。Unix 与 WebSocket 连接已有服务，`Stop` 只关闭本 Core 的连接。Session 的 `Cwd` 和 shell 环境仍按每次打开或恢复的声明处理。仿真使用[仓内流注入](../replay/mock.md#codex-流注入)，不增加生产分支。
+`Connect` 只接受 `URL` 和 `TLSConfig`。`Endpoint` 保留空地址的外连意图。Unix 必须使用绝对路径，明文 WS 限回环，WSS 默认验证系统信任链，可指定私有根证书。拒绝空地址、用户信息、查询、片段、非 WSS 的 TLS 配置和跳过验证。握手不发送 Authorization，不提供自定义 Header 或凭据刷新。停止 Core 时仅关闭连接。
 
-验收时分别用受控子进程、真实 Unix listener 和回环 WebSocket 启动 Core、打开和关闭 Session、停止 Core。验证本地进程归属，两个外部 listener 均能继续服务新的 Core。另测缺失来源、构造后修改声明、禁用实验能力和追踪指标配置。
+验收覆盖双填、非法地址、冲突参数在副作用前返回 `invalid_argument`，以及快照隔离、延迟就绪、地址占用、握手拒绝、初始化失败、取消、断线重连和进程退出。用 Unix、回环 WS 和 WSS 对端验证初始化、Session 打开与关闭、私有 CA 和外部服务可复用性。
 
 ### Core 接口
 

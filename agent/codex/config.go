@@ -1,8 +1,14 @@
 package agentcodex
 
 import (
+	"cmp"
+	"crypto/tls"
 	"encoding/json"
+	"net"
+	"net/url"
 	"slices"
+	"strconv"
+	"strings"
 
 	"go.opentelemetry.io/otel/metric"
 	"go.opentelemetry.io/otel/trace"
@@ -10,12 +16,29 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/client/codex"
 	"github.com/zoumo/agent-sdk-go/client/codex/types"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
-type ConnectionOptions = codex.ConnectionOptions
+type LaunchOptions struct {
+	Executable string
+	Args       []string
+	Env        processenv.Declaration
+	Dir        string
+	Listen     string
+}
+
+type ConnectOptions struct {
+	URL       string
+	TLSConfig *tls.Config
+}
+
+func Endpoint(address string) *ConnectOptions { return &ConnectOptions{URL: address} }
 
 type Config struct {
-	Connection ConnectionOptions
+	Launch     *LaunchOptions
+	Connect    *ConnectOptions
+	Initialize types.InitializeParams
+	Limits     codex.Limits
 	// Tracer optionally creates a local span for each admitted StartOrSteer.
 	Tracer agent.Tracer
 
@@ -24,39 +47,80 @@ type Config struct {
 	MeterProvider  metric.MeterProvider
 }
 
-func freezeConnection(source ConnectionOptions) (ConnectionOptions, types.InitializeParams) {
-	switch options := source.(type) {
-	case *codex.StdioOptions:
-		if options != nil {
-			return freezeConnection(*options)
+func freezeConnection(config Config) (codex.ConnectionOptions, *codex.StdioOptions, error) {
+	invalid := func(message string) (codex.ConnectionOptions, *codex.StdioOptions, error) {
+		return nil, nil, adapterError(agent.ErrorInvalidArgument, ErrorReasonCoreStartFailed, message, nil)
+	}
+	if config.Connect != nil && config.Launch != nil {
+		return invalid("Launch and Connect are mutually exclusive")
+	}
+	var child *codex.StdioOptions
+	endpoint := config.Connect
+	if endpoint == nil {
+		launch := LaunchOptions{}
+		if config.Launch != nil {
+			launch = *config.Launch
 		}
-	case *codex.UnixOptions:
-		if options != nil {
-			return freezeConnection(*options)
+		args := slices.Clone(launch.Args)
+		for _, arg := range args {
+			flag, _, _ := strings.Cut(arg, "=")
+			if flag == "--listen" || flag == "--stdio" || strings.HasPrefix(flag, "--ws-") {
+				return invalid("transport flags are reserved for Launch.Listen")
+			}
 		}
-	case *codex.WebSocketOptions:
-		if options != nil {
-			return freezeConnection(*options)
+		if len(args) == 0 {
+			args = []string{"app-server"}
 		}
-	case codex.StdioOptions:
-		options.Args = slices.Clone(options.Args)
-		options.Env = options.Env.Clone()
-		options.Initialize = cloneInitialize(options.Initialize)
-		return options, options.Initialize
-	case codex.UnixOptions:
-		options.Initialize = cloneInitialize(options.Initialize)
-		return options, options.Initialize
-	case codex.WebSocketOptions:
-		if options.TLSConfig != nil {
-			options.TLSConfig = options.TLSConfig.Clone()
+		child = &codex.StdioOptions{Executable: cmp.Or(launch.Executable, "codex"), Args: args, Env: launch.Env.Clone(), Dir: launch.Dir, Initialize: config.Initialize, Limits: config.Limits}
+		if launch.Listen == "" {
+			return *child, nil, nil
+		}
+		if !slices.Contains(args, "app-server") {
+			args = append(args, "app-server")
+		}
+		args = append(args, "--listen", launch.Listen)
+		child.Args = args
+		endpoint = Endpoint(launch.Listen)
+	}
+	parsed, err := url.Parse(endpoint.URL)
+	if err != nil || parsed.User != nil || parsed.Opaque != "" || strings.ContainsAny(endpoint.URL, "?#") || strings.ContainsRune(parsed.Path, 0) {
+		return invalid("invalid Codex endpoint")
+	}
+	if endpoint.TLSConfig != nil && (parsed.Scheme != "wss" || endpoint.TLSConfig.InsecureSkipVerify) {
+		return invalid("TLS requires verified wss")
+	}
+	switch parsed.Scheme {
+	case "unix":
+		if parsed.Host != "" || !strings.HasPrefix(endpoint.URL, "unix:///") || !strings.HasPrefix(parsed.Path, "/") || parsed.Path == "/" {
+			return invalid("absolute Unix socket path required")
+		}
+		return codex.UnixOptions{Path: parsed.Path, Initialize: config.Initialize, Limits: config.Limits}, child, nil
+	case "ws", "wss":
+		host := parsed.Hostname()
+		ip := net.ParseIP(host)
+		if host == "" || strings.HasSuffix(parsed.Host, ":") || (parsed.Scheme == "ws" && !ip.IsLoopback() && !strings.EqualFold(host, "localhost")) {
+			return invalid("invalid WebSocket host or non-loopback ws")
+		}
+		if parsed.Port() != "" {
+			port, err := strconv.ParseUint(parsed.Port(), 10, 16)
+			if err != nil || port == 0 {
+				return invalid("invalid WebSocket port")
+			}
+		}
+		if child != nil && (parsed.Scheme != "ws" || !ip.IsLoopback() || parsed.Port() == "" || parsed.Path != "") {
+			return invalid("Listen requires ws://loopback-IP:port")
+		}
+		options := codex.WebSocketOptions{URL: endpoint.URL, Initialize: config.Initialize, Limits: config.Limits}
+		if endpoint.TLSConfig != nil {
+			options.TLSConfig = endpoint.TLSConfig.Clone()
 			if roots := options.TLSConfig.RootCAs; roots != nil {
 				options.TLSConfig.RootCAs = roots.Clone()
 			}
 		}
-		options.Initialize = cloneInitialize(options.Initialize)
-		return options, options.Initialize
+		return options, child, nil
+	default:
+		return invalid("expected unix, ws or wss endpoint")
 	}
-	return nil, types.InitializeParams{}
 }
 
 func cloneInitialize(value types.InitializeParams) types.InitializeParams {

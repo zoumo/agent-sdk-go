@@ -55,12 +55,11 @@ func TestOfficialPiSessionExtensionMinimum(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 			defer cancel()
 			core := agentpi.New(agentpi.Config{
-				CLIPath: executable, DisableContextSampling: true,
-				Args: []string{"--offline", "--no-extensions", "--no-mcp", "--no-skills", "--no-context-files", "--no-prompt-templates", "--no-approve"},
-				Env: processenv.Complete([]string{
+				Launch: &agentpi.LaunchOptions{Executable: executable, Args: []string{"--offline", "--no-extensions", "--no-mcp", "--no-skills", "--no-context-files", "--no-prompt-templates", "--no-approve"}, Env: processenv.Complete([]string{
 					"PATH=" + os.Getenv("PATH"), "HOME=" + home, "PI_CODING_AGENT_DIR=" + home,
 					"PI_CODING_AGENT_SESSION_DIR=" + t.TempDir(),
-				}),
+				})},
+				DisableContextSampling: true,
 			})
 			_, err := core.Start(ctx)
 			require.NoError(t, err)
@@ -104,12 +103,13 @@ func testSessionUpgrade(t *testing.T, legacy, current string) {
 	require.NoError(t, os.WriteFile(filepath.Join(configDir, "models.json"), []byte(models), 0o600))
 	startCore := func(executable string, enableInject bool) *agentpi.Core {
 		core := agentpi.New(agentpi.Config{
-			CLIPath: executable, Provider: provider, DisableContextSampling: true, EnableInject: enableInject,
-			Args: []string{"--offline", "--no-extensions", "--no-mcp", "--no-skills", "--no-context-files", "--no-prompt-templates", "--no-approve"},
-			Env: processenv.Complete([]string{
+			Launch: &agentpi.LaunchOptions{Executable: executable, Args: []string{"--offline", "--no-extensions", "--no-mcp", "--no-skills", "--no-context-files", "--no-prompt-templates", "--no-approve"}, Env: processenv.Complete([]string{
 				"PATH=" + os.Getenv("PATH"), "HOME=" + configDir,
 				"PI_CODING_AGENT_DIR=" + configDir, "PI_CODING_AGENT_SESSION_DIR=" + sessionDir,
-			}),
+			})},
+			Provider:               provider,
+			DisableContextSampling: true,
+			EnableInject:           enableInject,
 		})
 		_, err := core.Start(ctx)
 		require.NoError(t, err)

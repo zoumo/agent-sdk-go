@@ -31,6 +31,8 @@ generated: { by: "codex/gpt-6", at: "2026-12-01T16:57:50Z" }
 
 ## 进程与连接
 
+统一适配器按[启动声明](../agent/design.md#启动声明)选择程序、参数、工作目录与环境。启动前缀参数位于 `acp` 之前。
+
 统一适配器每次 `Open` 或 `Resume` 启动独立的 `agy acp` 进程。原生 `Start` 拥有子进程，`Attach` 拥有字节流，`Connect` 拥有调用方提供的分帧传输。每个客户端最多附着一个 Session。发送附着请求后若结果无法确认，也不得复用客户端绑定另一 Session。关闭时释放连接并回收其拥有的子进程。
 
 SDK 不修改 `~/.gemini/antigravity-cli/settings.json`、`~/.gemini/config/*` 或工作区 `.agents/*`，也不传入 `--agent`。会话配置通过启动参数、子进程环境和 ACP 请求表达。额外目录可通过原生 `additionalDirectories` 或启动参数 `--add-dir` 提供。统一适配器使用请求字段。macOS 基线中，加入目录增加工作区可见性和读取范围。启用 `--sandbox` 时，shell 写入仍受沙箱限制。
@@ -53,7 +55,7 @@ SDK 不修改 `~/.gemini/antigravity-cli/settings.json`、`~/.gemini/config/*` �
 
 原生 `ProcessOptions.Env` 遵循[进程环境声明](../client/design.md#process-environment-declarations)。可执行文件的定位不属于子进程环境，调用方可用绝对 `Command` 路径指定二进制。
 
-统一适配器在构造 Core 时复制 `Config.Env`，按[统一 Session 配置](../agent/session-options.md#进程环境与-shell-环境)合成本次环境。`GeminiDir` 仍映射为原生 `--gemini-dir`。打开、恢复、原生列表查询和历史读取均由使用所选启动配置的 ACP 进程执行。SDK 不直接读会话目录，也不在选定来源缺失目标时改用宿主环境或其他来源重试。
+统一适配器在构造 Core 时复制 `Config.Launch.Env`，按[统一 Session 配置](../agent/session-options.md#进程环境与-shell-环境)合成本次环境。`GeminiDir` 仍映射为原生 `--gemini-dir`。打开、恢复、原生列表查询和历史读取均由使用所选启动配置的 ACP 进程执行。SDK 不直接读会话目录，也不在选定来源缺失目标时改用宿主环境或其他来源重试。
 
 ## 原生操作与统一能力边界
 

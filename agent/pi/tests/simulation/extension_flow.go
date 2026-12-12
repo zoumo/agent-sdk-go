@@ -32,8 +32,10 @@ func RunExtensionFlow(ctx context.Context, options ExtensionFlow, output io.Writ
 		return fmt.Errorf("unsupported Pi extension case %q", options.Case)
 	}
 	piCore := agentpi.New(agentpi.Config{
-		CLIPath: options.Command, Args: options.Args, Env: processenv.Declaration{}.WithOverrides(options.Env...), Provider: "controlled",
-		EnableInject: injecting, DisableContextSampling: true,
+		Launch:                 &agentpi.LaunchOptions{Executable: options.Command, Args: options.Args, Env: processenv.Declaration{}.WithOverrides(options.Env...)},
+		Provider:               "controlled",
+		EnableInject:           injecting,
+		DisableContextSampling: true,
 	})
 	var core agent.Core = piCore
 	if _, err := core.Start(ctx); err != nil {

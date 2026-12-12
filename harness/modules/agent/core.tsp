@@ -2,46 +2,35 @@ import "./events.tsp";
 
 namespace AgentSDK;
 
-/** 进程内构造参数。追踪、指标和原生选项对象由语言绑定提供，不作为协议字段发送。 */
-model CodexCoreConfig {
-  connection: CodexConnectionOptions;
-  tracer?: unknown;
-  tracerProvider?: unknown;
-  meterProvider?: unknown;
-}
-
-/** 分支名表示原生选项类型，每个 Core 只选一个来源。
- * unix 和 webSocket 首次启动成功后自动恢复，stdio 退出结束 Core。
- * 断线起 120 秒内立即重连，失败后依次等待 1、2、4、8 秒，此后间隔 8 秒。
- * 建连与初始化共用该期限，重试不重置期限。初始化完成即独立就绪。 */
-union CodexConnectionOptions {
-  stdio: CodexStdioOptions,
-  unix: CodexUnixOptions,
-  webSocket: CodexWebSocketOptions,
-}
-
-model CodexNativeOptions {
-  initialize?: unknown;
-  limits?: unknown;
-}
-
-model CodexStdioOptions extends CodexNativeOptions {
-  executable: NonEmptyString;
+/** 进程内启动声明。四种适配器均可省略，默认使用各自的程序和 stdio。 */
+model LaunchOptions {
+  executable?: string;
   args?: string[];
   dir?: string;
   env?: unknown;
 }
 
-model CodexUnixOptions extends CodexNativeOptions {
-  /** 已有文件系统 socket 的绝对路径。 */
-  path: NonEmptyString;
+model CodexLaunchOptions extends LaunchOptions {
+  /** 空值走 stdio，非空值只接受 Unix 绝对地址或回环 ws IP 和端口。 */
+  listen?: string;
 }
 
-model CodexWebSocketOptions extends CodexNativeOptions {
+model CodexConnectOptions {
   url: NonEmptyString;
-  bearerToken: NonEmptyString;
   tlsConfig?: unknown;
-  allowInsecureWS?: boolean;
+}
+
+/** launch 与 connect 互斥。两者均省略时使用默认启动声明。
+ * Unix 和 WebSocket 首次初始化后自动恢复，托管进程退出终止 Core。
+ * 追踪、指标和原生选项由语言绑定提供，不作为协议字段发送。 */
+model CodexCoreConfig {
+  launch?: CodexLaunchOptions;
+  connect?: CodexConnectOptions;
+  initialize?: unknown;
+  limits?: unknown;
+  tracer?: unknown;
+  tracerProvider?: unknown;
+  meterProvider?: unknown;
 }
 
 /**

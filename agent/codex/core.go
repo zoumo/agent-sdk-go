@@ -33,7 +33,9 @@ const (
 
 // Core owns one Codex app-server connection shared by all of its sessions.
 type Core struct {
-	config          ConnectionOptions
+	config          codex.ConnectionOptions
+	child           *codex.StdioOptions
+	configErr       error
 	telemetry       telemetry.Telemetry
 	dial            func(context.Context) (*codex.Client, error)
 	experimentalAPI bool
@@ -46,15 +48,21 @@ type Core struct {
 // New constructs a Codex Core. No process or connection is created until
 // Start succeeds.
 func New(config Config) *Core {
-	connection, initialize := freezeConnection(config.Connection)
-	capabilities, _ := initialize.Capabilities.Get()
+	config.Initialize = cloneInitialize(config.Initialize)
+	connection, child, configErr := freezeConnection(config)
+	capabilities, _ := config.Initialize.Capabilities.Get()
 	experimentalAPI := capabilities.ExperimentalAPI.ValueOr(false)
 	core := &Core{
 		config:          connection,
+		child:           child,
+		configErr:       configErr,
 		telemetry:       telemetry.New("codex", config.TracerProvider, config.MeterProvider, config.Tracer),
 		experimentalAPI: experimentalAPI,
 	}
 	core.dial = core.connect
+	if child != nil {
+		core.dial = core.connectListener
+	}
 	var recovery *corelease.Recovery[*session]
 	switch connection.(type) {
 	case codex.UnixOptions, codex.WebSocketOptions:
@@ -82,6 +90,9 @@ func New(config Config) *Core {
 }
 
 func retryConnection(err error) bool {
+	if errors.Is(err, errListenerExited) {
+		return false
+	}
 	if rejection, ok := errors.AsType[*codex.RPCError](err); ok {
 		return rejection.Code != -32601 && rejection.Code != -32602
 	}
@@ -116,6 +127,9 @@ func (p *Core) connect(ctx context.Context) (*codex.Client, error) {
 }
 
 func (p *Core) acquireClient(ctx context.Context) (*codex.Client, error) {
+	if p.configErr != nil {
+		return nil, p.configErr
+	}
 	client, err := p.dial(ctx)
 	if err != nil {
 		if agent.CodeOf(err) == agent.ErrorInvalidArgument {
@@ -142,6 +156,10 @@ func (p *Core) acquireClient(ctx context.Context) (*codex.Client, error) {
 func (p *Core) Stop(ctx context.Context) error {
 	ctx, observation := p.telemetry.Begin(ctx, telemetry.Stop)
 	reused, err := p.leases.Stop(ctx)
+	if owner := p.process.Load(); owner != nil && owner.listener != nil && err == nil {
+		owner.listener.expected.Store(true)
+		owner.listener.stop()
+	}
 	observation.EndLifecycle(reused, err)
 	return err
 }

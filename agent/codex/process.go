@@ -9,7 +9,8 @@ import (
 )
 
 type localProcess struct {
-	native *codex.LocalProcess
+	native   *codex.LocalProcess
+	listener *listenerProcess
 
 	mu          sync.Mutex
 	attachments int
@@ -28,12 +29,26 @@ func (p *Core) LocalProcess() (agent.LocalProcess, bool) {
 }
 
 func (p *localProcess) WaitExit(ctx context.Context) (agent.ProcessExit, error) {
+	if p.listener != nil {
+		select {
+		case <-p.listener.exited:
+			return p.listener.exit, nil
+		case <-ctx.Done():
+			return agent.ProcessExit{}, ctx.Err()
+		}
+	}
 	exit, err := p.native.WaitExit(ctx)
 	return agent.ProcessExit{Expected: exit.Expected, WaitErr: exit.WaitErr}, err
 }
 
 func (p *localProcess) WaitRelease(ctx context.Context) error {
-	if err := p.native.WaitRelease(ctx); err != nil {
+	if p.listener != nil {
+		select {
+		case <-p.listener.released:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	} else if err := p.native.WaitRelease(ctx); err != nil {
 		return err
 	}
 	p.mu.Lock()

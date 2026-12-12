@@ -225,7 +225,7 @@ must enable the feature.
 
 Use `codex.NewUnix(ctx, codex.UnixOptions{Path: socketPath, Initialize: initParams})` with the absolute path of an existing Unix socket. The SDK upgrades to WebSocket at `/` over that socket without sending a bearer token. The server owns the listener and socket file. To start an ephemeral thread, run `go run ./client/codex/examples/connect-remote /absolute/path/to/app.sock`.
 
-Use `codex.NewWebSocket(ctx, codex.WebSocketOptions{URL, BearerToken, Initialize})` with an explicit WS/WSS endpoint and caller-supplied bearer token, then pass `Client` to `codex.Open`. Authentication uses `Authorization: Bearer <token>` only (URL userinfo, query strings, fragments, redirects, and ambient HTTP proxies are rejected). WSS verifies certificates and hostnames (`TLSConfig` for private CAs; `InsecureSkipVerify` is rejected; TLS >= 1.2); plain `ws://` is restricted to loopback unless `AllowInsecureWS: true`.
+Use `codex.NewWebSocket(ctx, codex.WebSocketOptions{URL, BearerToken, Initialize})` with an explicit WS/WSS endpoint and optional caller-supplied bearer token, then pass `Client` to `codex.Open`. An empty token omits the Authorization header. Explicit authentication uses `Authorization: Bearer <token>` only (URL userinfo, query strings, fragments, redirects, and ambient HTTP proxies are rejected). WSS verifies certificates and hostnames (`TLSConfig` for private CAs; `InsecureSkipVerify` is rejected; TLS >= 1.2); plain `ws://` is restricted to loopback unless `AllowInsecureWS: true`.
 
 For a network endpoint, set `CODEX_BEARER_TOKEN` and run `go run ./client/codex/examples/connect-remote wss://host/path`.
 

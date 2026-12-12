@@ -41,8 +41,8 @@ shift
 exec "$cli" --offline --no-skills --no-context-files --no-prompt-templates "$@"
 `), 0o700))
 	core := agentpi.New(agentpi.Config{
-		CLIPath: launcher, Args: []string{cli}, Provider: "probe",
-		Env: processenv.Declaration{}.WithOverrides("HOME="+t.TempDir(), "PI_CODING_AGENT_DIR="+agentDir, "PI_CODING_AGENT_SESSION_DIR="+t.TempDir()),
+		Launch:   &agentpi.LaunchOptions{Executable: launcher, Args: []string{cli}, Env: processenv.Declaration{}.WithOverrides("HOME="+t.TempDir(), "PI_CODING_AGENT_DIR="+agentDir, "PI_CODING_AGENT_SESSION_DIR="+t.TempDir())},
+		Provider: "probe",
 	})
 	_, err := core.Start(ctx)
 	require.NoError(t, err)

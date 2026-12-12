@@ -24,7 +24,6 @@ import (
 	agentcodex "github.com/zoumo/agent-sdk-go/agent/codex"
 	pi "github.com/zoumo/agent-sdk-go/agent/pi"
 	claudetypes "github.com/zoumo/agent-sdk-go/client/claude/types"
-	"github.com/zoumo/agent-sdk-go/client/codex"
 	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
@@ -228,13 +227,19 @@ func run(provider, dir, report string, ir, fr, warm, hold int, inputP99, outputP
 	var c agent.Core
 	switch provider {
 	case "codex":
-		c = agentcodex.New(agentcodex.Config{Connection: codex.StdioOptions{Executable: exe, Dir: dir, Env: processenv.Complete([]string{"PRESSURE_NATIVE=codex", "HOME=" + dir, "LOAD_DIR=" + dir, "LOAD_IR=" + strconv.Itoa(ir), "LOAD_FR=" + strconv.Itoa(fr), "LOAD_WARM=" + strconv.Itoa(warm), "LOAD_HOLD=" + strconv.Itoa(hold)})}})
+		c = agentcodex.New(agentcodex.Config{
+			Launch: &agentcodex.LaunchOptions{Executable: exe, Dir: dir, Env: processenv.Complete([]string{"PRESSURE_NATIVE=codex", "HOME=" + dir, "LOAD_DIR=" + dir, "LOAD_IR=" + strconv.Itoa(ir), "LOAD_FR=" + strconv.Itoa(fr), "LOAD_WARM=" + strconv.Itoa(warm), "LOAD_HOLD=" + strconv.Itoa(hold)})},
+		})
 	case "claude":
-		c = agentclaude.New(agentclaude.Config{CLIPath: exe, DisableContextSampling: true, Initialize: &claudetypes.InitializeOptions{ForwardSubagentText: new(false)}, Env: processenv.Complete([]string{"PRESSURE_NATIVE=claude", "HOME=" + dir})})
+		c = agentclaude.New(agentclaude.Config{
+			Launch:                 &agentclaude.LaunchOptions{Executable: exe, Env: processenv.Complete([]string{"PRESSURE_NATIVE=claude", "HOME=" + dir})},
+			DisableContextSampling: true,
+			Initialize:             &claudetypes.InitializeOptions{ForwardSubagentText: new(false)},
+		})
 	case "pi":
-		c = pi.New(pi.Config{CLIPath: exe})
+		c = pi.New(pi.Config{Launch: &pi.LaunchOptions{Executable: exe}})
 	default:
-		c = ag.New(ag.Config{Command: exe})
+		c = ag.New(ag.Config{Launch: &ag.LaunchOptions{Executable: exe}})
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(warm+hold+30)*time.Second)
 	defer cancel()

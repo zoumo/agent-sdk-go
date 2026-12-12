@@ -249,10 +249,9 @@ func startTitlePeer(t *testing.T, mode string, enableInject bool) (context.Conte
 	saved := filepath.Join(dir, "synthetic.jsonl")
 	launches := filepath.Join(t.TempDir(), "launches")
 	core := New(Config{
-		CLIPath: executable, Args: []string{"-test.run=^TestPiTitlePeer$", "--"},
+		Launch:                 &LaunchOptions{Executable: executable, Args: []string{"-test.run=^TestPiTitlePeer$", "--"}, Env: processenv.Declaration{}.WithOverrides("SDK_PI_TITLE_PEER="+mode, "SDK_PI_TITLE_FILE="+saved, "SDK_PI_TITLE_LAUNCHES="+launches, "PI_CODING_AGENT_SESSION_DIR="+dir)},
 		EnableInject:           enableInject,
 		DisableContextSampling: true,
-		Env:                    processenv.Declaration{}.WithOverrides("SDK_PI_TITLE_PEER="+mode, "SDK_PI_TITLE_FILE="+saved, "SDK_PI_TITLE_LAUNCHES="+launches, "PI_CODING_AGENT_SESSION_DIR="+dir),
 	})
 	_, err = core.Start(ctx)
 	require.NoError(t, err)

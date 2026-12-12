@@ -72,7 +72,7 @@ Claude/ACP/CLI 的来源、版本与回归报告归原生 SDK 来源文档维护
 公开四个不同作用域，不建立自动等价：
 
 1. Core 进程环境继续使用具体 adapter 配置：
-    [Codex `Config.Connection`](../modules/agent/design.md#codex-连接配置) 所选 `StdioOptions.Env` 与 `agent/claude.Config.Env`。继承和完整环境的
+    [Codex `Config.Launch.Env`](../modules/agent/design.md#codex-连接配置) 与 `agent/claude.Config.Launch.Env`。继承和完整环境的
     当前合同见[进程环境声明](../modules/client/design.md#process-environment-declarations)。
 2. 统一 `OpenOptions.ShellEnv map[string]string` 只表示 Session 级、
     additive、set-only 的 shell 环境覆盖。Codex 映射到 thread config
@@ -162,7 +162,7 @@ transport 上的输入结果；实际 transport 写入失败或挂起遵循正�
 - Codex `Resume` 对仍 loaded 或运行中的 thread 可能忽略 config override；SDK
   只把 `ShellEnv` 作为请求传递，不证明其已热更新。需要确定 shell 环境时必须
   新建 thread，而不是依赖运行中恢复。
-- Claude 的 Core `Config.Env` 基底不同时仍需要不同 Core；同一基底上
+- Claude 的 Core `Config.Launch.Env` 基底不同时仍需要不同 Core；同一基底上
   的 Session 差异可以由各自 `ProcessEnv` 表达，不能用统一 `ShellEnv` 冒充。
 - 同一 Claude Core 的多个 Session 可以用不同 `ProcessEnv`，因为每个
   Session 自有 CLI 进程；该覆盖会影响 CLI 及其子进程。
@@ -172,7 +172,7 @@ transport 上的输入结果；实际 transport 写入失败或挂起遵循正�
   提交，active turn 继续使用原 trace；后续 turn 模型/工具工作仍属于 turn
   建立时的 trace。这是原生 Agent 行为，不是 SDK 合同；SDK 不补造或重定向
   provider span。
-- Claude 可在启动时通过 `Config.Env` 或该 Session 的 `ProcessEnv` 提供固定
+- Claude 可在启动时通过 `Config.Launch.Env` 或该 Session 的 `ProcessEnv` 提供固定
   trace，也可用 `WithTraceContext` 让 SDK 为每条 prompt 尝试切换 settings
   env。后写入的 env 可能作用于更早已排队但尚未取走的 prompt，也可能被当前
   turn 的后续新工具或新建子进程读取；已经启动的进程不保证更新。上述现象属于

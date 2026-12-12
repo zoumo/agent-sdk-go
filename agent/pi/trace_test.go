@@ -62,9 +62,7 @@ func TestPiSubmissionTraceIsLocal(t *testing.T) {
 			spans := tracetest.NewSpanRecorder()
 			reader := sdkmetric.NewManualReader()
 			config := agentpi.Config{
-				CLIPath:                exe,
-				Args:                   []string{"-test.run=^TestPiRPCPeer$", "--"},
-				Env:                    processenv.Declaration{}.WithOverrides("SDK_PI_PEER=1"),
+				Launch:                 &agentpi.LaunchOptions{Executable: exe, Args: []string{"-test.run=^TestPiRPCPeer$", "--"}, Env: processenv.Declaration{}.WithOverrides("SDK_PI_PEER=1")},
 				TracerProvider:         sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(spans)),
 				MeterProvider:          sdkmetric.NewMeterProvider(sdkmetric.WithReader(reader)),
 				DisableContextSampling: true,

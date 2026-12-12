@@ -32,6 +32,7 @@
 package agentpi
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"maps"
@@ -53,13 +54,16 @@ import (
 	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
-// Config selects the Pi executable and its environment.
+// LaunchOptions selects the Pi executable and its environment.
+type LaunchOptions struct {
+	Executable string
+	Args       []string
+	Dir        string
+	Env        processenv.Declaration
+}
+
 type Config struct {
-	CLIPath string
-	// Args are launcher arguments, such as a CLI script when launching Node.js.
-	Args []string
-	// Env configures the child process before the operation's ProcessEnv.
-	Env processenv.Declaration
+	Launch *LaunchOptions
 	// Provider qualifies the initial model when one is supplied and is required
 	// for runtime model changes.
 	Provider string
@@ -87,8 +91,13 @@ var _ agent.Core = (*Core)(nil)
 
 // New prepares a Core without starting Pi.
 func New(config Config) *Core {
-	config.Args = slices.Clone(config.Args)
-	config.Env = config.Env.Clone()
+	launch := LaunchOptions{}
+	if config.Launch != nil {
+		launch = *config.Launch
+		launch.Args = slices.Clone(launch.Args)
+		launch.Env = launch.Env.Clone()
+	}
+	config.Launch = &launch
 	return &Core{
 		config:    config,
 		telemetry: telemetry.New("pi", config.TracerProvider, config.MeterProvider, config.Tracer),
@@ -215,8 +224,8 @@ func (p *Core) attach(ctx context.Context, options agent.OpenOptions, piOptions 
 			}
 		}()
 		launch := pi.Options{
-			Command: p.config.CLIPath, Args: p.config.Args, Env: p.processEnvironment(options.ProcessEnv),
-			Cwd: options.Cwd, Provider: provider, ResumeID: resumeID,
+			Command: p.config.Launch.Executable, Args: p.config.Launch.Args, Env: p.processEnvironment(options.ProcessEnv),
+			Cwd: cmp.Or(p.config.Launch.Dir, options.Cwd), Provider: provider, ResumeID: resumeID,
 			Model: options.Config.Model, ThinkingLevel: options.Config.Effort,
 			NoTools: options.Tools.RestrictLocal, AdditionalSystemPrompt: options.AdditionalSystemPrompt,
 		}
@@ -277,7 +286,7 @@ func (p *Core) processEnvironment(overlay map[string]string) processenv.Declarat
 	for _, key := range slices.Sorted(maps.Keys(overlay)) {
 		env = append(env, key+"="+overlay[key])
 	}
-	return p.config.Env.WithOverrides(env...)
+	return p.config.Launch.Env.WithOverrides(env...)
 }
 
 func (p *Core) claim(id string) bool {

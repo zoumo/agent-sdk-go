@@ -19,6 +19,8 @@ Claude adapter 将一个原生 Claude Session 暴露为一个 `agent.Session`。
 
 ## Session 进程证据
 
+Claude 的[启动声明](../agent/design.md#启动声明)同时用于版本检查和交互进程，启动前缀参数位于 `--version` 或协议参数之前。
+
 Claude 在本地 Session 上提供 [本地子进程生命周期](../agent/design.md#本地子进程生命周期)。每个 Session 只记录自己的显式 `Close`，Core 不提供共享进程句柄。故障清理不登记显式关闭意图。通过 `OpenStreams` 建立的 Session 不提供本地进程证据。
 
 原生 `WaitExit` 由唯一的 `cmd.Wait` 发布。原生 `WaitRelease` 成功前须完成进程和 I/O 清理，以及原生 FIFO 排空。末次清理信号遇到目标已不存在并非错误。其他信号错误保留为释放失败。`Close` 本身不等待读取 FIFO。`Abort` 放弃尚未交付的已接纳记录时，释放结果报告错误。

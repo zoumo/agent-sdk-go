@@ -1,0 +1,21 @@
+agent/claude/open_before_input_test.go
+  s_b96bbda8d97121::t_c142d1f67aff24 120-121
+agent/tests/session_config_test.go
+  s_b96bbda8d97121::t_e03d424d3ec1e7 471,473,476-478,480,482
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a0f21fcfec1f7440d90607e5cfd78392ba33f18d",
+  "prompts": {},
+  "sessions": {
+    "s_b96bbda8d97121": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a16-2538-77c2-afa6-ef863831c896",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

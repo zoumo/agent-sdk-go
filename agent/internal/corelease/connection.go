@@ -2,6 +2,7 @@ package corelease
 
 import (
 	"context"
+	"time"
 
 	"github.com/zoumo/agent-sdk-go/agent"
 )
@@ -38,14 +39,22 @@ func (lease *Core[R, I]) Wait(ctx context.Context) error {
 	return Wait(ctx, lease.done, func() error { return lease.cause })
 }
 
+type Recovery[I comparable] struct {
+	Timeout time.Duration
+	Retry   func(error) bool
+	Discard func(I) error
+}
+
 func NewShared[R any, I comparable](
 	capabilities agent.Capabilities,
 	acquire func(context.Context) (R, error),
 	release func(context.Context, R) error,
 	observe func(R) (<-chan struct{}, func() error),
+	recovery *Recovery[I],
 ) *Core[R, I] {
 	lease := New[R, I](capabilities, acquire, release)
 	lease.observe = observe
+	lease.recovery = recovery
 	return lease
 }
 
@@ -72,9 +81,91 @@ func (lease *Core[R, I]) checkShared() {
 	}
 	select {
 	case <-lease.shared.done:
+		if lease.recovery != nil {
+			lease.state = stateRecovering
+			ctx, cancel := context.WithTimeout(context.Background(), lease.recovery.Timeout)
+			lease.cancel = cancel
+			lease.recovered = make(chan struct{})
+			go lease.reconnect(ctx, cancel, lease.recovered)
+			return
+		}
 		lease.state = stateFailed
 		lease.cause = lease.shared.cause()
 		close(lease.done)
 	default:
+	}
+}
+
+func (lease *Core[R, I]) reconnect(ctx context.Context, cancel context.CancelFunc, recovered chan struct{}) {
+	defer close(recovered)
+	defer cancel()
+	deadline, _ := ctx.Deadline()
+	var lastErr error
+	for delay := time.Second; ctx.Err() == nil && time.Now().Before(deadline); delay = min(2*delay, 8*time.Second) {
+		resource, err := lease.acquire(ctx)
+		if err == nil {
+			done, cause := lease.observe(resource)
+			lease.mu.Lock()
+			select {
+			case <-done:
+				err = cause()
+			default:
+				if lease.state == stateRecovering && time.Now().Before(deadline) {
+					lease.resource = resource
+					lease.state = stateStarted
+					lease.cancel = nil
+					lease.bindShared(done, cause)
+					lease.mu.Unlock()
+					return
+				}
+			}
+			lease.mu.Unlock()
+			_ = lease.release(context.WithoutCancel(ctx), resource)
+		}
+		lastErr = err
+		if ctx.Err() != nil || !time.Now().Before(deadline) || !lease.recovery.Retry(err) {
+			break
+		}
+		select {
+		case <-ctx.Done():
+		case <-time.After(delay):
+		}
+	}
+	lease.mu.Lock()
+	defer lease.mu.Unlock()
+	if lease.state == stateRecovering {
+		if !time.Now().Before(deadline) {
+			lastErr = context.DeadlineExceeded
+		}
+		lease.cancel = nil
+		lease.state = stateFailed
+		lease.cause = &agent.Error{Code: agent.ErrorUnavailable, Reason: agent.ErrorReasonCoreTerminated, Message: "shared connection recovery failed", Cause: lastErr}
+		close(lease.done)
+	}
+}
+
+func (lease *Core[R, I]) AwaitResource(ctx context.Context) (R, uint64, error) {
+	for {
+		lease.mu.Lock()
+		resource, err := lease.resourceLocked()
+		if lease.state != stateRecovering {
+			if lease.cause != nil {
+				err = lease.cause
+			}
+			var generation uint64
+			if lease.shared != nil {
+				generation = lease.shared.Generation
+			}
+			lease.mu.Unlock()
+			return resource, generation, err
+		}
+		recovered := lease.recovered
+		lease.mu.Unlock()
+		select {
+		case <-recovered:
+		case <-ctx.Done():
+			var zero R
+			return zero, 0, ctx.Err()
+		}
 	}
 }

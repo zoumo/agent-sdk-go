@@ -25,6 +25,15 @@ Unix socket path or an authenticated WebSocket URL for an existing server.
 Stopping the Core leaves that server running. See the [native client](../client/codex/README.md)
 for connection requirements. Stream injection is internal to tests and simulation.
 
+After the first successful `Start`, Unix and WebSocket Cores reconnect automatically
+for up to 120 seconds per outage. Initial startup failure returns immediately.
+During recovery, `Wait` stays pending and new opens and resumes fail immediately
+with `unavailable` (`core_recovering`). A repeated `Start` only returns capabilities.
+Acquire `NativeClient()` for each read-only query. The previous pointer stays
+bound to the disconnected client. Check any `outcome_unknown` against server
+state before retrying. The SDK never replays a pending write. See the
+[Core recovery contract](../harness/modules/agent/design.md#codex-共享连接恢复).
+
 ## Session lifecycle
 
 Unified `Core.Open` and `Core.Resume` default to `fullAccess`. For manual or

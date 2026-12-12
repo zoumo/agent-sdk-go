@@ -10,7 +10,10 @@ model CodexCoreConfig {
   meterProvider?: unknown;
 }
 
-/** 分支名表示原生选项类型，每个 Core 只选一个来源。 */
+/** 分支名表示原生选项类型，每个 Core 只选一个来源。
+ * unix 和 webSocket 首次启动成功后自动恢复，stdio 退出结束 Core。
+ * 断线起 120 秒内立即重连，失败后依次等待 1、2、4、8 秒，此后间隔 8 秒。
+ * 建连与初始化共用该期限，重试不重置期限。初始化完成即独立就绪。 */
 union CodexConnectionOptions {
   stdio: CodexStdioOptions,
   unix: CodexUnixOptions,
@@ -47,25 +50,30 @@ model CodexWebSocketOptions extends CodexNativeOptions {
  * 操作参数及回执均为逻辑值；等待、取消、文件访问和原生错误由语言绑定承载。
  */
 interface Core {
-  /** 首次成功后固定基础能力。重复调用返回同一能力快照的副本。 */
+  /** 首次失败直接返回，允许重试。首次成功后固定基础能力。
+   * 恢复中重复调用只返回能力副本，不启动另一轮重连，也不证明就绪。 */
   start(): Capabilities | OperationError;
 
-  /** 要求 Core 已启动。在确认新建主会话的原生身份后返回。 */
+  /** 要求 Core 就绪。在确认新建主会话的原生身份后返回。
+   * 连接恢复中立即返回 unavailable / core_recovering，未发送。
+   * 可能已发送但无确认时保留 outcome_unknown，禁止自动重发。 */
   open(options: OpenOptions): Session | OperationError;
 
-  /** 定向恢复指定的原生主会话。历史记录不能作为当前附着的实时事件。 */
+  /** 定向恢复指定的原生主会话。历史记录不能作为当前附着的实时事件。
+   * 断线结算同 open。新代次就绪后可独立恢复其他身份，已登记身份仍互斥。 */
   resume(options: ResumeOptions): Session | OperationError;
 
   /** 仍有使用 Core 资源的操作或存活的 Session 时拒绝。接纳停止后只释放一次资源，
-   * 缓存清理结果，随后 Core 处于终态，包括释放失败的情况。 */
+   * 取消连接恢复并丢弃迟到结果。缓存清理结果，随后 Core 处于终态，包括释放失败的情况。 */
   stop(): void | OperationError;
 
   /** 可并发、重复等待 Core 终止。正常停止返回 void，异常终止保留首次原因。
-   * 取消只结束本次等待。单个 Session 结束不会使健康的 Core 终止。 */
+   * 取消只结束本次等待。重连中继续等待，永久失败或超期返回 unavailable / core_terminated。
+   * 单个 Session 结束不会使健康的 Core 终止。 */
   wait(): void | OperationError;
 }
 
-/** 可选的恢复能力。成功后调用方拥有本次附着。 */
+/** 可选的恢复能力。成功后调用方拥有本次附着。连接恢复期间与 resume 同样拒绝。 */
 interface ReplayCore {
   resumeWithReplay(options: ResumeOptions): ReplaySession | OperationError;
 }

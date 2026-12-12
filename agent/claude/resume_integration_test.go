@@ -404,6 +404,10 @@ func TestProviderResumeRejectsMetadataBeforeSessionLaunch(t *testing.T) {
 			var native *agent.Error
 			require.ErrorAs(t, err, &native)
 			assert.Equal(t, tt.missing, native.Reason == agentclaude.ErrorReasonResumePreflightMissing)
+			var failure *agent.OpenFailure
+			require.ErrorAs(t, err, &failure)
+			assert.True(t, failure.Released)
+			assert.Equal(t, tt.missing, failure.RecoveryMaterialMissing)
 			var preflight *agentclaude.ResumePreflightError
 			require.ErrorAs(t, err, &preflight)
 			assert.Equal(t, configDir, preflight.Source.ConfigDir)

@@ -105,6 +105,10 @@ func TestProviderResumeDistinguishesNativeRefusalFromMissingTranscript(t *testin
 	require.Equal(t, agent.ErrorNativeRejected, detail.Code)
 	require.Equal(t, agent.ErrorReasonForCode("resume", agent.ErrorNativeRejected), detail.Reason)
 	require.NotContains(t, err.Error(), "PRIVATE_REFUSAL_DETAIL")
+	var failure *agent.OpenFailure
+	require.ErrorAs(t, err, &failure)
+	assert.True(t, failure.Released)
+	assert.False(t, failure.RecoveryMaterialMissing)
 	var native *claude.Error
 	require.NotErrorAs(t, err, &native)
 	env, err := os.ReadFile(envPath)
@@ -118,6 +122,9 @@ func TestProviderResumeDistinguishesNativeRefusalFromMissingTranscript(t *testin
 	require.ErrorAs(t, err, &detail)
 	require.Equal(t, agent.ErrorFailedPrecondition, detail.Code)
 	require.Equal(t, "resume_preflight_missing", detail.Reason)
+	require.ErrorAs(t, err, &failure)
+	assert.True(t, failure.Released)
+	assert.True(t, failure.RecoveryMaterialMissing)
 }
 
 func TestProviderResumeDrainsSanitizedWritesLostAfterSuccess(t *testing.T) {
@@ -206,6 +213,10 @@ func TestProviderResumeRejectsInvalidStatus(t *testing.T) {
 			require.Error(t, err)
 			assert.Nil(t, session)
 			assert.Equal(t, code, agent.CodeOf(err))
+			var failure *agent.OpenFailure
+			require.ErrorAs(t, err, &failure)
+			assert.True(t, failure.Released)
+			assert.False(t, failure.RecoveryMaterialMissing)
 		})
 	}
 }

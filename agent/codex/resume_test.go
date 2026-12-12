@@ -105,6 +105,10 @@ func TestResumeReleaseProofReachesAgentAndAllowsSameIDRetry(t *testing.T) {
 	require.Nil(t, session)
 	var released *codex.ResumeReleasedError
 	require.ErrorAs(t, err, &released)
+	var failure *agent.OpenFailure
+	require.ErrorAs(t, err, &failure)
+	assert.True(t, failure.Released)
+	assert.False(t, failure.RecoveryMaterialMissing)
 	var classified *agent.Error
 	require.ErrorAs(t, err, &classified)
 	assert.Equal(t, agent.ErrorNativeRejected, classified.Code)
@@ -157,6 +161,10 @@ func TestResumeReleaseProofNotDerivedFromResponded(t *testing.T) {
 			assert.Nil(t, session)
 			var released *codex.ResumeReleasedError
 			assert.NotErrorAs(t, err, &released)
+			var failure *agent.OpenFailure
+			require.ErrorAs(t, err, &failure)
+			assert.False(t, failure.Released)
+			assert.False(t, failure.RecoveryMaterialMissing)
 			var call *codex.CallError
 			require.ErrorAs(t, err, &call)
 			assert.Equal(t, "thread/resume", call.Method)

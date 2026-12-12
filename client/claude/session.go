@@ -79,7 +79,13 @@ type Session struct {
 // the main identity before input; ClaimSession obtains it from claim_session.
 // Otherwise received evidence establishes it. The context bounds startup, not
 // Session lifetime.
-func Open(ctx context.Context, options SessionOptions) (*Session, error) {
+func Open(ctx context.Context, options SessionOptions) (_ *Session, err error) {
+	var session *Session
+	defer func() {
+		if err != nil && (session == nil || session.client == nil || session.client.processReleased()) {
+			err = &OpenReleasedError{cause: err}
+		}
+	}()
 	if ctx == nil {
 		return nil, queue.ErrNilContext
 	}
@@ -90,16 +96,35 @@ func Open(ctx context.Context, options SessionOptions) (*Session, error) {
 	if err := o.defaults(); err != nil {
 		return nil, err
 	}
-	s, err := newSession(o)
+	session, err = newSession(o)
 	if err != nil {
 		return nil, err
 	}
-	_, err = openInteraction(ctx, o, s)
+	_, err = openInteraction(ctx, o, session)
 	if err != nil {
-		_ = s.fifo.Abort(err)
+		_ = session.fifo.Abort(err)
 		return nil, err
 	}
-	return s, nil
+	return session, nil
+}
+
+type OpenReleasedError struct{ cause error }
+
+func (failure *OpenReleasedError) Error() string { return failure.cause.Error() }
+func (failure *OpenReleasedError) Unwrap() error { return failure.cause }
+
+func (c *interaction) processReleased() bool {
+	select {
+	case <-c.processDone:
+	default:
+		return false
+	}
+	select {
+	case <-c.cleaned:
+		return c.cleanupErr == nil && c.processEvidenceErr == nil
+	default:
+		return false
+	}
 }
 
 func newSession(o Options) (*Session, error) {
@@ -273,6 +298,12 @@ func (s *Session) CloseInput() error {
 		return ErrClosed
 	}
 	return c.CloseInput()
+}
+
+func (s *Session) AbortWithRelease() (bool, error) {
+	err := s.Abort()
+	process, owned := s.LocalProcess()
+	return owned && process.client.processReleased(), err
 }
 
 func (s *Session) Abort() error {

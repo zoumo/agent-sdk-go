@@ -280,8 +280,13 @@ func (s *Session) Abort() error {
 
 // AbortAndCount performs Abort and reports how many accepted events this call discarded.
 func (s *Session) AbortAndCount() (int, error) {
+	discarded, _, err := s.AbortWithRelease()
+	return discarded, err
+}
+
+func (s *Session) AbortWithRelease() (int, bool, error) {
 	discarded, cleanup := s.abort(context.Background())
-	return discarded, cleanup.err
+	return discarded, cleanup.releaseConfirmed, cleanup.err
 }
 
 func (s *Session) abort(ctx context.Context) (int, sessionCleanup) {

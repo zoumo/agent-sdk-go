@@ -17,6 +17,15 @@ const (
 	ErrorClosed             ErrorCode = "closed"
 )
 
+type OpenFailure struct {
+	Cause                   error
+	Released                bool
+	RecoveryMaterialMissing bool
+}
+
+func (failure *OpenFailure) Error() string { return failure.Cause.Error() }
+func (failure *OpenFailure) Unwrap() error { return failure.Cause }
+
 // Error carries a stable classification while retaining the native cause.
 // Message is suitable for callers and must not contain credentials or
 // recovery material.

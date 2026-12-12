@@ -5,9 +5,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strconv"
 	"time"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/agent/internal/eventenvelope"
 	"github.com/zoumo/agent-sdk-go/agent/internal/historyreader"
 	"github.com/zoumo/agent-sdk-go/client/claude"
 )
@@ -52,6 +54,7 @@ func (tools retainedTools) deliver(ctx context.Context, m claude.SessionMessage,
 		}
 	}
 	frameIndex, coordinate := retainedCoordinate(envelope, "apiBlockIndex")
+	parent := rawString(envelope, "parent_tool_use_id")
 	projectEvidence := "unavailable"
 	if _, ok := envelope["cwd"]; ok {
 		projectEvidence = "matched"
@@ -62,6 +65,14 @@ func (tools retainedTools) deliver(ctx context.Context, m claude.SessionMessage,
 		}
 		record := historyreader.Record{NativeRecordID: m.UUID, ItemID: blockItemID(m.UUID, ordinal)}
 		record.Meta = map[string]any{"atomic": false, "nativeProjectEvidence": projectEvidence, "timeSource": "import_observation"}
+		native := map[string]any{"uuid": m.UUID, "ordinal": ordinal}
+		record.Meta["claude"] = native
+		if parent != "" {
+			native["parentToolUseId"] = parent
+		}
+		if response != "" {
+			native["responseId"] = response
+		}
 		if m.ParentUUID != nil {
 			record.NativeParentID = *m.ParentUUID
 		}
@@ -87,9 +98,11 @@ func (tools retainedTools) deliver(ctx context.Context, m claude.SessionMessage,
 					return err
 				}
 				if known && response != "" {
-					key := claudeBlockKey{response: response, index: index}
+					key := claudeBlockKey{parent: parent, response: response, index: index}
 					record.ItemID = key.itemID()
-					record.Meta["claude"] = key.meta()
+					native["blockIndex"] = index
+				} else {
+					record.ItemID = eventenvelope.Coordinate("retained", parent, m.UUID, strconv.Itoa(ordinal))
 				}
 			}
 			payload, err := retainedText(m.Type, record.ItemID, block)
@@ -101,17 +114,19 @@ func (tools retainedTools) deliver(ctx context.Context, m claude.SessionMessage,
 			}
 			record.Payload = payload
 		case "tool_use":
-			p, err := tools.call(m.Type, block)
+			p, err := tools.call(m.Type, parent, block)
 			if err != nil {
 				return err
 			}
-			record.ItemID, record.Payload = p.ID, p
+			native["toolUseId"] = p.ToolCallID
+			record.ItemID, record.Payload = toolItemID(parent, p.ToolCallID), p
 		case "tool_result":
-			p, err := tools.result(m.Type, block)
+			p, err := tools.result(m.Type, parent, block)
 			if err != nil {
 				return err
 			}
-			record.ItemID, record.Payload = p.ID, p
+			native["toolUseId"] = p.ToolCallID
+			record.ItemID, record.Payload = toolItemID(parent, p.ToolCallID), p
 		default:
 			return errors.New("claude: unsupported retained content block")
 		}
@@ -183,11 +198,11 @@ func retainedIndex(block map[string]json.RawMessage, base int, frame claudeCoord
 	return index, known, nil
 }
 
-func (tools retainedTools) call(role string, block map[string]json.RawMessage) (agent.ToolCallPayload, error) {
+func (tools retainedTools) call(role, parent string, block map[string]json.RawMessage) (agent.ToolCallPayload, error) {
 	var p agent.ToolCallPayload
 	id, name := rawString(block, "id"), rawString(block, "name")
 	raw, present := block["input"]
-	_, exists := tools[id]
+	_, exists := tools[toolItemID(parent, id)]
 	if role != "assistant" || id == "" || name == "" || !present || exists {
 		return p, errors.New("claude: invalid or duplicate retained tool call")
 	}
@@ -196,17 +211,17 @@ func (tools retainedTools) call(role string, block map[string]json.RawMessage) (
 		return p, err
 	}
 	identity := identifyClaudeTool(name)
-	tools[id] = retainedTool{identity: identity}
+	tools[toolItemID(parent, id)] = retainedTool{identity: identity}
 	return agent.ToolCallPayload{
-		ID: id, ToolName: name, Kind: identity.kind, Provider: identity.provider,
+		ToolCallID: id, ToolName: name, Kind: identity.kind, Provider: identity.provider,
 		RawInput: input, Status: "unknown",
 	}, nil
 }
 
-func (tools retainedTools) result(role string, block map[string]json.RawMessage) (agent.ToolResultPayload, error) {
+func (tools retainedTools) result(role, parent string, block map[string]json.RawMessage) (agent.ToolResultPayload, error) {
 	var p agent.ToolResultPayload
 	id := rawString(block, "tool_use_id")
-	call, exists := tools[id]
+	call, exists := tools[toolItemID(parent, id)]
 	if role != "user" || !exists || call.completed {
 		return p, errors.New("claude: missing call or duplicate retained tool result")
 	}
@@ -225,7 +240,7 @@ func (tools retainedTools) result(role string, block map[string]json.RawMessage)
 	}
 	output := &agent.ToolOutput{Availability: "unavailable", Completeness: "unknown"}
 	p = agent.ToolResultPayload{
-		ID: id, ToolName: call.identity.toolName, Kind: call.identity.kind, Provider: call.identity.provider,
+		ToolCallID: id, ToolName: call.identity.toolName, Kind: call.identity.kind, Provider: call.identity.provider,
 		Content: content, Output: output, Status: "completed",
 	}
 	if isError {
@@ -248,7 +263,7 @@ func (tools retainedTools) result(role string, block map[string]json.RawMessage)
 		}
 	}
 	call.completed = true
-	tools[id] = call
+	tools[toolItemID(parent, id)] = call
 	return p, nil
 }
 

@@ -130,17 +130,17 @@ func antigravityFiles(ctx context.Context, w antigravityWorkflow) error {
 		case agent.MessageChunk:
 			appendAntigravityText(&text, payload.Content)
 		case agent.ToolCallPayload:
-			if payload.ID == "" || event.ItemID != payload.ID {
+			if payload.ToolCallID == "" || event.ItemID == "" {
 				return errors.New("antigravity: invalid file tool call identity or status")
 			}
 			input, _ := payload.RawInput.(map[string]any)
 			switch {
 			case payload.ToolName == "read_file" && payload.Kind == agent.ToolKindRead && input["Path"] == readPath &&
 				fileToolInProgress(readID, readDone, payload):
-				readID = payload.ID
-			case readDone && payload.ID != readID && payload.ToolName == "write_file" && payload.Kind == agent.ToolKindEdit &&
+				readID = payload.ToolCallID
+			case readDone && payload.ToolCallID != readID && payload.ToolName == "write_file" && payload.Kind == agent.ToolKindEdit &&
 				input["Path"] == writePath && input["Content"] == contents && fileToolInProgress(writeID, writeDone, payload):
-				writeID = payload.ID
+				writeID = payload.ToolCallID
 			default:
 				return errors.New("antigravity: unexpected file tool call")
 			}
@@ -148,13 +148,13 @@ func antigravityFiles(ctx context.Context, w antigravityWorkflow) error {
 				return err
 			}
 		case agent.ToolResultPayload:
-			if payload.ID == "" || event.ItemID != payload.ID || payload.Status != "completed" {
+			if payload.ToolCallID == "" || event.ItemID == "" || payload.Status != "completed" {
 				return errors.New("antigravity: file tool result missing or incomplete")
 			}
 			switch {
-			case payload.ID == readID && payload.ToolName == "read_file" && !readDone && strings.Contains(fileToolText(payload.RawOutput), marker):
+			case payload.ToolCallID == readID && payload.ToolName == "read_file" && !readDone && strings.Contains(fileToolText(payload.RawOutput), marker):
 				readDone = true
-			case payload.ID == writeID && payload.ToolName == "write_file" && answered && !writeDone:
+			case payload.ToolCallID == writeID && payload.ToolName == "write_file" && answered && !writeDone:
 				writeDone = true
 			default:
 				return errors.New("antigravity: unexpected file tool result")
@@ -193,7 +193,7 @@ func fileToolInProgress(id string, done bool, call agent.ToolCallPayload) bool {
 	if id == "" {
 		return call.Status == "in_progress"
 	}
-	return id == call.ID && !done && (call.Status == "pending" || call.Status == "in_progress")
+	return id == call.ToolCallID && !done && (call.Status == "pending" || call.Status == "in_progress")
 }
 
 func fileToolText(output *any) string {

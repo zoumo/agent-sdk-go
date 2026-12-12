@@ -1,6 +1,7 @@
 package agentpi
 
 import (
+	"crypto/rand"
 	"encoding/json"
 	"strconv"
 	"strings"
@@ -52,8 +53,7 @@ func (s *session) project(native pi.Event, f *pirpc.Fields) ([]agent.Event, erro
 				}
 			}
 		case "message_start":
-			s.messageCount++
-			s.messageID = "message-" + strconv.FormatUint(s.messageCount, 10)
+			s.messageID = rand.Text()
 			// Pi's start frame can have empty content. Preserve it natively.
 		case "message_update":
 			item = s.messageID
@@ -70,8 +70,7 @@ func (s *session) project(native pi.Event, f *pirpc.Fields) ([]agent.Event, erro
 		case "message_end":
 			item = s.messageID
 			if item == "" {
-				s.messageCount++
-				item = "message-" + strconv.FormatUint(s.messageCount, 10)
+				item = rand.Text()
 			}
 			s.messageID = ""
 			if f.Message.Timestamp > 0 {
@@ -126,14 +125,14 @@ func (s *session) project(native pi.Event, f *pirpc.Fields) ([]agent.Event, erro
 			}
 			item = f.ToolCallID
 			if native.Type == "tool_execution_start" && f.Args != nil {
-				payloads = append(payloads, agent.ToolCallPayload{ID: item, Kind: kind, ToolName: f.ToolName, Provider: provider, RawInput: f.Args, Status: "in_progress"})
+				payloads = append(payloads, agent.ToolCallPayload{ToolCallID: item, Kind: kind, ToolName: f.ToolName, Provider: provider, RawInput: f.Args, Status: "in_progress"})
 			} else if native.Type == "tool_execution_end" && f.Result != nil {
 				var raw any = f.Result
 				status := "completed"
 				if f.IsError {
 					status = "failed"
 				}
-				payloads = append(payloads, agent.ToolResultPayload{ID: item, Kind: kind, ToolName: f.ToolName, Provider: provider, RawOutput: &raw, DurationMs: f.DurationMs, Status: status})
+				payloads = append(payloads, agent.ToolResultPayload{ToolCallID: item, Kind: kind, ToolName: f.ToolName, Provider: provider, RawOutput: &raw, DurationMs: f.DurationMs, Status: status})
 			}
 		}
 	}
@@ -142,14 +141,17 @@ func (s *session) project(native pi.Event, f *pirpc.Fields) ([]agent.Event, erro
 	}
 	events := make([]agent.Event, 0, len(payloads))
 	for _, payload := range payloads {
-		payloadItem := item
-		switch message := payload.(type) {
-		case agent.AgentMessage:
-			payloadItem = message.MessageID
-		case agent.AgentThinking:
-			payloadItem = message.MessageID
-		}
+		var payloadItem string
 		piMeta := map[string]any{"nativeType": native.Type}
+		switch payload.(type) {
+		case agent.UserMessage, agent.AgentMessage, agent.AgentThinking, agent.ToolCallPayload, agent.ToolResultPayload:
+			payloadItem = rand.Text()
+		}
+		if native.Type == "tool_execution_start" || native.Type == "tool_execution_end" || native.Type == "extension_ui_request" {
+			if item != "" {
+				piMeta["toolCallId"] = item
+			}
+		}
 		if nativeRequestID != "" {
 			piMeta["nativeRequestId"] = nativeRequestID
 		}

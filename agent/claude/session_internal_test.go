@@ -184,7 +184,7 @@ func TestUserMessageTextBlocksRemainOneContentArray(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, events, 1)
 	assert.Equal(t, agent.EventUserMessage, events[0].Type())
-	assert.Equal(t, "user-message", events[0].ItemID)
+	assert.Equal(t, "user-message", events[0].Payload.(agent.UserMessage).MessageID)
 	assert.Equal(t, agent.UserMessage{
 		MessageID: "user-message",
 		Content: []agent.ContentBlock{

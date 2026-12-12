@@ -460,15 +460,15 @@ func admissionMCP(plan admissionPlan, raw json.RawMessage) (*mcp.Server, string,
 type admissionMCPObservation struct{ call, token string }
 
 func (o *admissionMCPObservation) started(payload agent.ToolCallPayload) error {
-	if o.call != "" || payload.ID == "" || payload.Provider != "mcp:"+admissionMCPServer || payload.ToolName != admissionMCPTool {
+	if o.call != "" || payload.ToolCallID == "" || payload.Provider != "mcp:"+admissionMCPServer || payload.ToolName != admissionMCPTool {
 		return errors.New("unmatched or repeated MCP call")
 	}
-	o.call = payload.ID
+	o.call = payload.ToolCallID
 	return nil
 }
 
 func (o *admissionMCPObservation) completed(payload agent.ToolResultPayload) error {
-	if o.call == "" || o.call != payload.ID || payload.Provider != "mcp:"+admissionMCPServer ||
+	if o.call == "" || o.call != payload.ToolCallID || payload.Provider != "mcp:"+admissionMCPServer ||
 		payload.ToolName != admissionMCPTool || payload.Status != "completed" || payload.RawOutput == nil || o.token != "" {
 		return errors.New("missing or unsuccessful matching MCP result")
 	}

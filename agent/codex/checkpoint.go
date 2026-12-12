@@ -2,6 +2,7 @@ package agentcodex
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"slices"
@@ -16,7 +17,7 @@ type itemFact struct {
 	kind agent.EventType
 }
 
-type turnFacts map[itemFact]bool
+type turnFacts map[itemFact][sha256.Size]byte
 
 type turnCheckpoint struct {
 	current, previous string
@@ -69,9 +70,25 @@ func (s *session) publishObserved(source ct.EventIdentity, events []agent.Event)
 		seen = checkpoint.facts
 	}
 	filtered := events[:0]
+	var changes turnFacts
 	for _, event := range events {
-		if seen[completeFact(event)] {
-			continue
+		if fact := completeFact(event); fact.item != "" {
+			content, err := json.Marshal(event.Payload)
+			if err != nil {
+				return err
+			}
+			digest := sha256.Sum256(content)
+			previous, ok := changes[fact]
+			if !ok {
+				previous, ok = seen[fact]
+			}
+			if ok && previous == digest {
+				continue
+			}
+			if changes == nil {
+				changes = make(turnFacts)
+			}
+			changes[fact] = digest
 		}
 		filtered = append(filtered, event)
 	}
@@ -89,10 +106,8 @@ func (s *session) publishObserved(source ct.EventIdentity, events []agent.Event)
 		checkpoint.advance(source.TurnID, s.overlap.delivered)
 		seen = checkpoint.facts
 	}
-	for _, event := range filtered {
-		if fact := completeFact(event); fact.item != "" {
-			seen[fact] = true
-		}
+	for fact, digest := range changes {
+		seen[fact] = digest
 	}
 	return nil
 }

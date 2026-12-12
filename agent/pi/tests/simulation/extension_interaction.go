@@ -95,14 +95,14 @@ func (f extensionFlow) waitForInteraction(expected extensionInteraction) (agent.
 				return "", "", errors.New("pi: settled before requesting an interaction")
 			}
 		case agent.ToolCallPayload:
-			if callID != "" || payload.ID != event.ItemID || !expected.matchesTool(payload) {
+			if callID != "" || event.ItemID == "" || !expected.matchesTool(payload) {
 				return "", "", fmt.Errorf("unexpected Pi tool call %q", payload.ToolName)
 			}
-			callID = payload.ID
+			callID = payload.ToolCallID
 		case agent.InteractionRequestedPayload:
 			metadata, _ := event.Meta["pi"].(map[string]any)
 			nativeID, _ := metadata["nativeRequestId"].(string)
-			if !running || !requiresAction || callID == "" || event.ItemID != callID || nativeID == "" ||
+			if !running || !requiresAction || callID == "" || event.ItemID != "" || metadata["toolCallId"] != callID || nativeID == "" ||
 				!payload.Blocking || payload.Interaction == "" || !expected.matchesRequest(payload.Request, callID) {
 				return "", "", errors.New("pi: interaction did not match the live tool call")
 			}
@@ -242,7 +242,7 @@ func (f extensionFlow) finishInteraction(ref agent.InteractionRef, toolID string
 			}
 			closed = true
 		case agent.ToolResultPayload:
-			if toolResult || payload.ID != toolID || event.ItemID != toolID || !expected.matchesResult(payload) {
+			if toolResult || payload.ToolCallID != toolID || event.ItemID == "" || !expected.matchesResult(payload) {
 				return fmt.Errorf("unexpected Pi tool result for %q", payload.ToolName)
 			}
 			toolResult = true

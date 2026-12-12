@@ -143,8 +143,8 @@ func wantLive(ctx context.Context, stream agent.EventStream, item string) error 
 	if err != nil {
 		return err
 	}
-	if event.Replay != nil || event.Type() != agent.EventAgentMessageChunk || event.ItemID != item {
-		return fmt.Errorf("want live item %q, got %s %q", item, event.Type(), event.ItemID)
+	if event.Replay != nil || event.Type() != agent.EventAgentMessageChunk || event.Payload.(agent.MessageChunk).MessageID != item {
+		return fmt.Errorf("want live message %q, got %s %v", item, event.Type(), event.Payload)
 	}
 	return nil
 }

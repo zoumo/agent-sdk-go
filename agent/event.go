@@ -82,7 +82,8 @@ func (e Event) Validate() error {
 	if err := validatePayload(payload); err != nil {
 		return err
 	}
-	if payloadRequiresItem(payload) && e.ItemID == "" {
+	requiresItem := payloadRequiresItem(payload)
+	if requiresItem && e.ItemID == "" {
 		return invalidArgument("missing_item_id", "event payload requires an item ID")
 	}
 	if e.Replay != nil {
@@ -97,6 +98,9 @@ func (e Event) Validate() error {
 	}
 	if e.Type() == EventReplayCompleted && e.ItemID != "" {
 		return invalidArgument("invalid_replay_completion", "replay completion cannot identify a content item")
+	}
+	if !requiresItem && e.ItemID != "" {
+		return invalidArgument("unexpected_item_id", "session event cannot identify a content item")
 	}
 	if err := validateJSONValue(e.Meta); err != nil {
 		return invalidArgument("invalid_meta", "event metadata is not JSON encodable")

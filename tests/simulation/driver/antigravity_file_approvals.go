@@ -49,7 +49,7 @@ func (a *antigravityFileApproval) observe(payload agent.Payload) error {
 	switch event := payload.(type) {
 	case agent.ToolCallPayload:
 		if event.ToolName != "write_file" || event.Kind != agent.ToolKindEdit || event.Provider != agent.ToolProviderAgent ||
-			event.ID == "" || (a.callID != "" && event.ID != a.callID) {
+			event.ToolCallID == "" || (a.callID != "" && event.ToolCallID != a.callID) {
 			return errors.New("antigravity: unexpected tool call during file approval")
 		}
 		input, _ := event.RawInput.(map[string]any)
@@ -60,14 +60,14 @@ func (a *antigravityFileApproval) observe(payload agent.Payload) error {
 		if !antigravityPathMatches(path, a.target) || input["Content"] != a.content || input["Overwrite"] != false {
 			return errors.New("antigravity: file tool did not request the expected target and bytes")
 		}
-		a.callID = event.ID
+		a.callID = event.ToolCallID
 	case agent.InteractionRequestedPayload:
 		if a.requested || a.callID == "" || event.Interaction == "" || event.Request.Kind != agent.InteractionPermission || event.Request.ToolCallID != a.callID {
 			return errors.New("antigravity: file approval does not reference the original native call")
 		}
 		a.requested = true
 	case agent.ToolResultPayload:
-		if !a.requested || a.terminal || event.ID != a.callID || event.ToolName != "write_file" {
+		if !a.requested || a.terminal || event.ToolCallID != a.callID || event.ToolName != "write_file" {
 			return errors.New("antigravity: file result does not reference the approved or rejected tool call")
 		}
 		if !a.resultMatchesDecision(event) {

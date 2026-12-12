@@ -39,15 +39,15 @@ func antigravityCommandTurn(ctx context.Context, w antigravityWorkflow, decision
 			input, _ := payload.RawInput.(map[string]any)
 			requested, _ := input["CommandLine"].(string)
 			if payload.Kind != agent.ToolKindExecute || payload.ToolName != "run_command" ||
-				payload.ID == "" || event.ItemID != payload.ID || result != nil ||
-				(callID != "" && (callID != payload.ID || command != requested)) {
+				payload.ToolCallID == "" || event.ItemID == "" || result != nil ||
+				(callID != "" && (callID != payload.ToolCallID || command != requested)) {
 				return errors.New("antigravity: unexpected command tool call")
 			}
 			if w.commandMarker != "" && requested != antigravityApprovalCommand ||
 				w.commandMarker == "" && !strings.Contains(requested, target) {
 				return errors.New("antigravity: native tool did not request the expected command")
 			}
-			callID, command = payload.ID, requested
+			callID, command = payload.ToolCallID, requested
 		case agent.InteractionRequestedPayload:
 			if request != "" || callID == "" || payload.Request.ToolCallID != callID ||
 				!payload.Blocking || payload.Request.Kind != agent.InteractionPermission || payload.Interaction == "" {
@@ -63,7 +63,7 @@ func antigravityCommandTurn(ctx context.Context, w antigravityWorkflow, decision
 				return err
 			}
 		case agent.ToolResultPayload:
-			if request == "" || result != nil || payload.ID != callID || event.ItemID != callID ||
+			if request == "" || result != nil || payload.ToolCallID != callID || event.ItemID == "" ||
 				payload.ToolName != "run_command" || payload.Kind != agent.ToolKindExecute {
 				return errors.New("antigravity: terminal tool result does not refer to the approved or denied command")
 			}

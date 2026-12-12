@@ -1,6 +1,7 @@
 package agentcodex
 
 import (
+	"crypto/rand"
 	"encoding/json"
 	"strconv"
 	"time"
@@ -435,7 +436,7 @@ func (s *session) toolOutputDelta(received codex.Received) ([]agent.Event, error
 		received.Event.Method,
 		data.ItemID,
 		agent.ToolChunkPayload{
-			ID: data.ItemID,
+			ToolCallID: data.ItemID,
 			Content: []agent.ContentBlock{
 				{Text: &agent.ContentBlockText{Text: data.Delta}},
 			},
@@ -785,12 +786,29 @@ func (s *session) newEvent(
 		}
 		codexMeta[key] = value
 	}
+	if itemID != "" {
+		if received.Source.ItemID == "" {
+			codexMeta["itemId"] = itemID
+		}
+		child := received.Source.ThreadID
+		if child == sessionID {
+			child = ""
+		}
+		itemID = codexItemID(child, received.Source.TurnID, itemID)
+	}
 	return (eventenvelope.Envelope{SessionID: sessionID}).Event(
 		itemID,
 		payload,
 		eventTime,
 		map[string]any{"codex": codexMeta},
 	)
+}
+
+func codexItemID(child, turn, item string) string {
+	if turn == "" {
+		return rand.Text()
+	}
+	return eventenvelope.Coordinate(child, turn, item)
 }
 
 func optionalSeconds(value codextypes.Optional[int64]) time.Time {

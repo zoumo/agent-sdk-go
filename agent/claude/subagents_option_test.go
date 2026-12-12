@@ -108,7 +108,7 @@ func assertClaudeSubagentHistory(t *testing.T, ctx context.Context, session agen
 	if _, replays := session.(agent.ReplaySession); replays {
 		var retainedCall bool
 		_, err := historytest.Drain(ctx, stream, func(_ context.Context, event agent.Event) error {
-			if call, ok := event.Payload.(agent.ToolCallPayload); ok && event.ItemID == "old-call" {
+			if call, ok := event.Payload.(agent.ToolCallPayload); ok && call.ToolCallID == "old-call" {
 				retainedCall = true
 				assert.Equal(t, "Agent", call.ToolName)
 			}

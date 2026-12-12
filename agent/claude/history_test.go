@@ -80,7 +80,7 @@ func TestClaudeRetainedMainChain(t *testing.T) {
 	assert.Equal(t, false, result.Meta["atomic"])
 	assert.Equal(t, 3, result.Meta["queries"])
 	require.Len(t, records, 7)
-	wantItems := []string{"summary:0", "response:2", "response:5", "call", "call", "result:1", "legacy:0"}
+	wantItems := []string{"summary:0", "response:2", "response:5", "call", "call", "result:1", "retained::legacy:0"}
 	wantTypes := []agent.EventType{agent.EventUserMessage, agent.EventAgentThinking, agent.EventAgentMessage, agent.EventAgentToolCall, agent.EventAgentToolResult, agent.EventUserMessage, agent.EventAgentMessage}
 	for i, r := range records {
 		assert.Equal(t, wantItems[i], r.ItemID)
@@ -100,7 +100,7 @@ func TestClaudeRetainedMainChain(t *testing.T) {
 	assert.Equal(t, "summary", records[1].Replay.NativeParentID)
 	assert.Equal(t, "2026-05-01T12:34:56.123Z", records[1].Time.Format(time.RFC3339Nano))
 	assert.Contains(t, string(records[1].Replay.Native), `"extra":9007199254740993`)
-	assert.Equal(t, map[string]any{"responseId": "response", "blockIndex": 5}, records[2].Meta["claude"])
+	assert.Equal(t, map[string]any{"responseId": "response", "blockIndex": 5, "uuid": "answer", "ordinal": 3}, records[2].Meta["claude"])
 	call := records[3].Payload.(agent.ToolCallPayload)
 	assert.Equal(t, "unknown", call.Status)
 	assert.Equal(t, agent.ToolProvider("mcp:store"), call.Provider)
@@ -259,7 +259,7 @@ func TestClaudeRetainedToolOutputPresence(t *testing.T) {
 	results := map[string]agent.ToolResultPayload{}
 	_, err := historytest.Read(t.Context(), s, func(_ context.Context, r agent.Event) error {
 		if p, ok := r.Payload.(agent.ToolResultPayload); ok {
-			results[p.ID] = p
+			results[p.ToolCallID] = p
 		}
 		return nil
 	})
@@ -314,15 +314,15 @@ func TestClaudeRetainedConsumerBackpressure(t *testing.T) {
 	defer cancel()
 	go func() {
 		_, err := historytest.Read(ctx, s, func(ctx context.Context, r agent.Event) error {
-			switch r.ItemID {
-			case "root:0":
+			switch r.Replay.NativeRecordID {
+			case "root":
 				close(entered)
 				select {
 				case <-release:
 				case <-ctx.Done():
 					return ctx.Err()
 				}
-			case "next:0":
+			case "next":
 				select {
 				case <-release:
 				default:

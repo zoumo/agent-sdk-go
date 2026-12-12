@@ -93,7 +93,7 @@ func TestClaudeLiveStreamPreservesBlockIdentityAndToolLifecycle(t *testing.T) {
 
 	thinkingChunk := nextEvent(t, ctx, stream)
 	assert.Equal(t, agent.EventAgentThinkingChunk, thinkingChunk.Type())
-	assert.Equal(t, "response-1:0", thinkingChunk.ItemID)
+	assert.NotEqual(t, "response-1:0", thinkingChunk.ItemID)
 	assert.Equal(t, agent.ThinkingChunk{
 		MessageID: "response-1:0",
 		Content:   []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "Let me inspect."}}},
@@ -112,7 +112,7 @@ func TestClaudeLiveStreamPreservesBlockIdentityAndToolLifecycle(t *testing.T) {
 
 	messageChunk := nextEvent(t, ctx, stream)
 	assert.Equal(t, agent.EventAgentMessageChunk, messageChunk.Type())
-	assert.Equal(t, "response-1:1", messageChunk.ItemID)
+	assert.NotEqual(t, "response-1:1", messageChunk.ItemID)
 	assert.Equal(t, agent.MessageChunk{
 		MessageID: "response-1:1",
 		Content:   []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "I will read the file."}}},
@@ -131,18 +131,19 @@ func TestClaudeLiveStreamPreservesBlockIdentityAndToolLifecycle(t *testing.T) {
 
 	toolChunkOne := nextEvent(t, ctx, stream)
 	assert.Equal(t, agent.EventAgentToolCallChunk, toolChunkOne.Type())
-	assert.Equal(t, "tool-1", toolChunkOne.ItemID)
+	assert.NotEqual(t, "tool-1", toolChunkOne.ItemID)
 	assert.Equal(t, agent.ToolChunkPayload{
-		ID:      "tool-1",
-		Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: `{"path":"a.txt"`}}},
+		ToolCallID: "tool-1",
+		Content:    []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: `{"path":"a.txt"`}}},
 	}, toolChunkOne.Payload)
 	assertBlockMeta(t, toolChunkOne, "response-1", 2)
 
 	toolChunkTwo := nextEvent(t, ctx, stream)
 	assert.Equal(t, agent.EventAgentToolCallChunk, toolChunkTwo.Type())
+	assert.NotEqual(t, toolChunkOne.ItemID, toolChunkTwo.ItemID)
 	assert.Equal(t, agent.ToolChunkPayload{
-		ID:      "tool-1",
-		Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: `,"precise":9007199254740993}`}}},
+		ToolCallID: "tool-1",
+		Content:    []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: `,"precise":9007199254740993}`}}},
 	}, toolChunkTwo.Payload)
 
 	toolCall := nextEvent(t, ctx, stream)
@@ -151,7 +152,7 @@ func TestClaudeLiveStreamPreservesBlockIdentityAndToolLifecycle(t *testing.T) {
 	assert.Equal(t, time.Date(2026, 11, 7, 13, 0, 3, 0, time.UTC), toolCall.Time)
 	callPayload, ok := toolCall.Payload.(agent.ToolCallPayload)
 	require.True(t, ok)
-	assert.Equal(t, "tool-1", callPayload.ID)
+	assert.Equal(t, "tool-1", callPayload.ToolCallID)
 	assert.Equal(t, agent.ToolKindRead, callPayload.Kind)
 	assert.Equal(t, "Read", callPayload.ToolName)
 	assert.Equal(t, agent.ToolProviderAgent, callPayload.Provider)
@@ -168,7 +169,7 @@ func TestClaudeLiveStreamPreservesBlockIdentityAndToolLifecycle(t *testing.T) {
 	assert.Equal(t, time.Date(2026, 11, 7, 13, 0, 4, 0, time.UTC), toolResult.Time)
 	resultPayload, ok := toolResult.Payload.(agent.ToolResultPayload)
 	require.True(t, ok)
-	assert.Equal(t, "tool-1", resultPayload.ID)
+	assert.Equal(t, "tool-1", resultPayload.ToolCallID)
 	assert.Equal(t, agent.ToolKindRead, resultPayload.Kind)
 	assert.Equal(t, "Read", resultPayload.ToolName)
 	assert.Equal(t, agent.ToolProviderAgent, resultPayload.Provider)
@@ -361,7 +362,7 @@ func TestClaudeToolIdentityMapping(t *testing.T) {
 		assert.Equal(t, id, event.ItemID)
 		call, ok := event.Payload.(agent.ToolCallPayload)
 		require.True(t, ok)
-		assert.Equal(t, id, call.ID)
+		assert.Equal(t, id, call.ToolCallID)
 		assert.Equal(t, test.kind, call.Kind)
 		assert.Equal(t, test.name, call.ToolName)
 		assert.Equal(t, test.provider, call.Provider)
@@ -376,7 +377,7 @@ func TestClaudeToolIdentityMapping(t *testing.T) {
 		assert.Equal(t, id, event.ItemID)
 		result, ok := event.Payload.(agent.ToolResultPayload)
 		require.True(t, ok)
-		assert.Equal(t, id, result.ID)
+		assert.Equal(t, id, result.ToolCallID)
 		assert.Equal(t, test.kind, result.Kind)
 		assert.Equal(t, test.name, result.ToolName)
 		assert.Equal(t, test.provider, result.Provider)
@@ -499,7 +500,7 @@ func TestClaudeUserTextPreservesNativeMessageIdentity(t *testing.T) {
 
 	message := nextEvent(t, ctx, stream)
 	assert.Equal(t, agent.EventUserMessage, message.Type())
-	assert.Equal(t, "user-message", message.ItemID)
+	assert.Equal(t, "user-message", message.Payload.(agent.UserMessage).MessageID)
 	assert.Equal(t, time.Date(2026, 11, 7, 13, 9, 0, 0, time.UTC), message.Time)
 	assert.Equal(t, agent.UserMessage{
 		MessageID: "user-message",
@@ -577,6 +578,7 @@ func TestClaudeAssistantFrameDeduplicationIsResponseScoped(t *testing.T) {
 		`<{"type":"stream_event","session_id":"native-dedupe","parent_tool_use_id":null,"event":{"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}}`,
 		frame,
 		frame,
+		strings.Replace(frame, `"once"`, `"corrected"`, 1),
 		`<{"type":"stream_event","session_id":"native-dedupe","parent_tool_use_id":null,"event":{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"late"}}}`,
 		`<{"type":"stream_event","session_id":"native-dedupe","parent_tool_use_id":null,"event":{"type":"message_start","message":{"id":"response-new"}}}`,
 		`<{"type":"stream_event","session_id":"native-dedupe","parent_tool_use_id":null,"event":{"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}}`,
@@ -595,6 +597,10 @@ func TestClaudeAssistantFrameDeduplicationIsResponseScoped(t *testing.T) {
 	require.NoError(t, err)
 
 	first := nextEvent(t, ctx, stream)
+	updated := nextEvent(t, ctx, stream)
+	require.Equal(t, first.ItemID, updated.ItemID)
+	assert.NotEqual(t, first.EventID, updated.EventID)
+	assert.Equal(t, "corrected", updated.Payload.(agent.AgentMessage).Content[0].Text.Text)
 	second := nextEvent(t, ctx, stream)
 	assert.Equal(t, agent.EventAgentMessage, first.Type())
 	assert.Equal(t, agent.EventAgentMessage, second.Type())

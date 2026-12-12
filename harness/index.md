@@ -56,6 +56,8 @@ license: Apache-2.0
 * [ADR 0006](adr/0006-structured-prompt-content.md) - 记录结构化 Prompt 的内容块、原生输入映射和资源链接的默认行为。
 * [ADR 0007](adr/0007-sdk-replay-package-ownership.md) - 规定 SDK、Replay 和测试的归属，以及新 provider 的接入顺序。
 
+* [ADR 0008](adr/0008-event-identity.md) - 区分事件交付、可修订条目、业务关联和原生回答权。
+
 ## 维护记录
 
 * [更新记录](log.md) - 按日期查阅文档变更。

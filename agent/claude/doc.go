@@ -30,18 +30,18 @@
 // user_message_mixed_content_unsupported gap and emits no partial events. A
 // valid tool result containing non-text blocks emits
 // session.unsupported_native_event. Malformed user text and tool result blocks
-// emit session.error. Assistant frame UUIDs are deduplicated only within their
-// active response. Response-scoped block and UUID state is released when the
+// emit session.error. Identical completed blocks are suppressed within their
+// active response. Response-scoped block state is released when the
 // next response starts. An aborted assistant frame is reported rather than
 // presented as complete content.
-// Message, response, block, and tool identities remain in event item IDs and
+// Message and tool associations remain in payloads. Native coordinates stay in
 // Meta. MCP elicitations accept form and URL answers. Tools.Elicitation controls
 // the AskUserQuestion tool independently.
 //
 // Tool calls and results preserve the exact native tool_use.name, including the
 // complete mcp__... name. Their Claude-specific Provider and Kind mappings,
 // result-copy rule and status projection are defined in
-// harness/modules/agent/events.md#工具身份provider-与-kind. Tool chunks remain {id, content}.
+// harness/modules/agent/events.md#工具身份provider-与-kind. Tool chunks remain {toolCallId, content}.
 //
 // StartOrSteer accepts ordered text, image, and supported document blocks.
 // See harness/adr/0006-structured-prompt-content.md for the resource and link mappings.

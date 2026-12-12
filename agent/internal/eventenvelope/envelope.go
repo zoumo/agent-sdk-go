@@ -2,6 +2,9 @@
 package eventenvelope
 
 import (
+	"crypto/rand"
+	"net/url"
+	"strings"
 	"time"
 
 	"github.com/zoumo/agent-sdk-go/agent"
@@ -12,6 +15,13 @@ import (
 // envelopes without interpreting adapter-specific metadata.
 type Envelope struct {
 	SessionID string
+}
+
+func Coordinate(parts ...string) string {
+	for index, part := range parts {
+		parts[index] = url.QueryEscape(part)
+	}
+	return strings.Join(parts, ":")
 }
 
 func PreviousState(state *agent.SessionState) agent.SessionState {
@@ -61,6 +71,13 @@ func (e Envelope) build(
 		occurred = time.Now().UTC()
 	}
 
+	switch payload.(type) {
+	case agent.MessageChunk, agent.ThinkingChunk, agent.ToolChunkPayload:
+		itemID = rand.Text()
+	case agent.UserMessage, agent.AgentMessage, agent.AgentThinking, agent.ToolCallPayload, agent.ToolResultPayload:
+	default:
+		itemID = ""
+	}
 	event := agent.Event{
 		EventID:   eventID,
 		SessionID: e.SessionID,

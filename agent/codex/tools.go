@@ -27,6 +27,7 @@ type unifiedToolItem struct {
 
 type toolIdentityKey struct {
 	threadID string
+	turnID   string
 	itemID   string
 }
 
@@ -49,7 +50,7 @@ func (s *session) toolCall(
 		received.Event.Method,
 		tool.id,
 		agent.ToolCallPayload{
-			ID:         tool.id,
+			ToolCallID: tool.id,
 			Kind:       tool.kind,
 			ToolName:   tool.name,
 			Provider:   tool.provider,
@@ -66,7 +67,7 @@ func (s *session) toolCall(
 	if err != nil {
 		return nil, err
 	}
-	s.rememberToolIdentity(received.Source.ThreadID, tool)
+	s.rememberToolIdentity(received.Source, tool)
 	return []agent.Event{event}, nil
 }
 
@@ -78,7 +79,7 @@ func (s *session) toolResult(
 	if tool.id == "" {
 		return nil, invalidNativeEvent(received.Event.Method)
 	}
-	key := toolIdentityKey{threadID: received.Source.ThreadID, itemID: tool.id}
+	key := toolIdentityKey{threadID: received.Source.ThreadID, turnID: received.Source.TurnID, itemID: tool.id}
 	identity, remembered := s.lookupToolIdentity(key)
 	if remembered {
 		tool.kind = identity.kind
@@ -99,7 +100,7 @@ func (s *session) toolResult(
 		received.Event.Method,
 		tool.id,
 		agent.ToolResultPayload{
-			ID:         tool.id,
+			ToolCallID: tool.id,
 			Kind:       tool.kind,
 			ToolName:   tool.name,
 			Provider:   tool.provider,
@@ -124,11 +125,11 @@ func (s *session) toolResult(
 	return []agent.Event{event}, nil
 }
 
-func (s *session) rememberToolIdentity(threadID string, tool unifiedToolItem) {
+func (s *session) rememberToolIdentity(source codextypes.EventIdentity, tool unifiedToolItem) {
 	if s.toolIdentities == nil {
 		s.toolIdentities = make(map[toolIdentityKey]toolIdentity)
 	}
-	s.toolIdentities[toolIdentityKey{threadID: threadID, itemID: tool.id}] = toolIdentity{
+	s.toolIdentities[toolIdentityKey{threadID: source.ThreadID, turnID: source.TurnID, itemID: tool.id}] = toolIdentity{
 		kind:     tool.kind,
 		toolName: tool.name,
 		provider: tool.provider,

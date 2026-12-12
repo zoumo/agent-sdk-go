@@ -38,6 +38,8 @@ func TestCodexDynamicToolsOpenAndLiveTurn(t *testing.T) {
 		`<{"method":"serverRequest/resolved","params":{"threadId":"dynamic-thread","requestId":"live-request"}}`,
 		`<{"method":"item/completed","params":{"threadId":"dynamic-thread","turnId":"live-turn","completedAtMs":1700000200510,"item":{"type":"dynamicToolCall","id":"call-tool","arguments":{"n":9007199254740993},"namespace":"sdk_dynamic","contentItems":[{"type":"inputText","text":"found"}],"durationMs":11,"status":"completed","success":true,"tool":"lookup"}}}`,
 	)
+	completed := p.frames[len(p.frames)-1]
+	p.frames = append(p.frames, completed, strings.Replace(completed, `"found"`, `"corrected"`, 1))
 	p.sendToolCall("1", thread, turn, "lookup", `{"n":1}`)
 	p.expectToolResult("1", "lookup denied", false)
 	p.sendToolCall("2", thread, turn, "lookup", `{"n":2}`)
@@ -89,9 +91,15 @@ func TestCodexDynamicToolsOpenAndLiveTurn(t *testing.T) {
 	call := nextCodexDynamicEvent(t, ctx, stream, agent.EventAgentToolCall)
 	result := nextCodexDynamicEvent(t, ctx, stream, agent.EventAgentToolResult)
 	assert.Equal(t, call.ItemID, result.ItemID)
-	assert.Equal(t, call.Payload.(agent.ToolCallPayload).ID, result.Payload.(agent.ToolResultPayload).ID)
+	assert.Equal(t, call.Payload.(agent.ToolCallPayload).ToolCallID, result.Payload.(agent.ToolResultPayload).ToolCallID)
+	duplicate := nextCodexDynamicEvent(t, ctx, stream, agent.EventAgentToolResult)
+	update := nextCodexDynamicEvent(t, ctx, stream, agent.EventAgentToolResult)
+	assert.Equal(t, result.Payload, duplicate.Payload)
+	assert.NotEqual(t, result.EventID, duplicate.EventID)
+	assert.Equal(t, result.ItemID, update.ItemID)
+	assert.NotEqual(t, result.Payload, update.Payload)
 	message := nextCodexDynamicEvent(t, ctx, stream, agent.EventAgentMessageChunk)
-	assert.Equal(t, "after", message.ItemID)
+	assert.Equal(t, "after", message.Meta["codex"].(map[string]any)["itemId"].(string))
 	assert.Equal(t, []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "after tool result"}}}, message.Payload.(agent.MessageChunk).Content)
 	waitForCodexCompletedTurn(t, ctx, stream)
 	require.NoError(t, session.Close(ctx))
@@ -147,7 +155,7 @@ func TestCodexDynamicToolsResumeRebindsNativeDefinitions(t *testing.T) {
 		}
 		stream, err := session.Events()
 		require.NoError(t, err)
-		assert.Equal(t, "continued", nextCodexDynamicEvent(t, ctx, stream, agent.EventAgentMessageChunk).ItemID)
+		assert.Equal(t, "continued", nextCodexDynamicEvent(t, ctx, stream, agent.EventAgentMessageChunk).Meta["codex"].(map[string]any)["itemId"].(string))
 		if output != "" {
 			waitForToolSignal(t, ctx, bound)
 		}
@@ -186,6 +194,9 @@ func TestCodexDynamicToolsResumeWithReplayOnlyExecutesLiveRequest(t *testing.T) 
 	require.Len(t, records, 2)
 	assert.Equal(t, agent.EventAgentToolCall, records[0].Type())
 	assert.Equal(t, agent.EventAgentToolResult, records[1].Type())
+	assert.Equal(t, records[0].ItemID, records[1].ItemID)
+	assert.NotEqual(t, records[0].EventID, records[1].EventID)
+	assert.Equal(t, "old-call", records[1].Payload.(agent.ToolResultPayload).ToolCallID)
 	assert.Zero(t, calls.Load())
 
 	_, err = session.StartOrSteer(ctx, textInput("lookup"))
@@ -336,7 +347,7 @@ func TestCodexDynamicToolsCancelAndIsolateThreadsOnSharedConnection(t *testing.T
 	require.NoError(t, err)
 	rightEvents, err := right.Events()
 	require.NoError(t, err)
-	assert.Equal(t, "continued", nextCodexDynamicEvent(t, ctx, rightEvents, agent.EventAgentMessageChunk).ItemID)
+	assert.Equal(t, "continued", nextCodexDynamicEvent(t, ctx, rightEvents, agent.EventAgentMessageChunk).Meta["codex"].(map[string]any)["itemId"].(string))
 	waitForToolSignal(t, ctx, nativeCanceled)
 	waitForToolSignal(t, ctx, beforeClose)
 	require.NoError(t, left.Close(ctx))

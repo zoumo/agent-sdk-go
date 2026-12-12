@@ -141,13 +141,13 @@ func toolInput(call agent.ToolCallPayload, expected map[string]string) bool {
 
 func (t *piTurn) matched(index int, tool string, provider agent.ToolProvider, status string) bool {
 	call, result := t.calls[index], t.results[index]
-	return call.ID != "" && result.ID == call.ID && call.Provider == provider && result.Provider == provider &&
+	return call.ToolCallID != "" && result.ToolCallID == call.ToolCallID && call.Provider == provider && result.Provider == provider &&
 		call.ToolName == tool && result.ToolName == tool && result.Status == status
 }
 
 func (t *piTurn) files(content string) error {
 	if len(t.calls) != 2 || len(t.results) != 2 || !t.matched(0, "read", agent.ToolProviderAgent, "completed") ||
-		!t.matched(1, "write", agent.ToolProviderAgent, "completed") || t.calls[0].ID == t.calls[1].ID ||
+		!t.matched(1, "write", agent.ToolProviderAgent, "completed") || t.calls[0].ToolCallID == t.calls[1].ToolCallID ||
 		!toolInput(t.calls[0], map[string]string{"path": "numbers.txt"}) ||
 		!toolInput(t.calls[1], map[string]string{"path": "summary.txt", "content": content}) ||
 		strings.TrimSpace(piToolResultText(t.results[0])) != "7\n11" ||
@@ -188,7 +188,7 @@ func (f piAdmissionFlow) observeMCP(turn piTurn, prompt, reply, code string) err
 	if code == "047" {
 		transport = "streamable-http"
 	}
-	if err := piproof.Record(f.output, "tool-call", transport+" extension configuration and external tool call "+turn.calls[0].ID); err != nil {
+	if err := piproof.Record(f.output, "tool-call", transport+" extension configuration and external tool call "+turn.calls[0].ToolCallID); err != nil {
 		return err
 	}
 	token := strings.TrimSpace(piToolResultText(turn.results[0]))

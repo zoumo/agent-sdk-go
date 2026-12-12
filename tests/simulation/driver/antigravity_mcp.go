@@ -160,12 +160,12 @@ func (s *mcpScenario) turn(ctx context.Context, session agent.Session, stream ag
 				input, _ = input["Arguments"].(map[string]any)
 				identityMatches = identityMatches && input != nil
 			}
-			if !first || mcpRequest != nil || !identityMatches || payload.ID == "" ||
-				event.ItemID != payload.ID || !s.matchesCall(input) ||
-				(toolID != "" && (payload.ID != toolID || payload.ToolName != toolName || payload.Provider != provider)) {
+			if !first || mcpRequest != nil || !identityMatches || payload.ToolCallID == "" ||
+				event.ItemID == "" || !s.matchesCall(input) ||
+				(toolID != "" && (payload.ToolCallID != toolID || payload.ToolName != toolName || payload.Provider != provider)) {
 				return errors.New("antigravity MCP: unexpected tool call")
 			}
-			toolID, toolName, provider = payload.ID, payload.ToolName, payload.Provider
+			toolID, toolName, provider = payload.ToolCallID, payload.ToolName, payload.Provider
 		case agent.InteractionRequestedPayload:
 			if !first || toolID == "" || approvalOption != "" || mcpRequest != nil || payload.Request.ToolCallID != toolID {
 				return errors.New("antigravity MCP: permission does not identify the pending root tool call")
@@ -175,7 +175,7 @@ func (s *mcpScenario) turn(ctx context.Context, session agent.Session, stream ag
 				return err
 			}
 		case agent.ToolResultPayload:
-			if !first || toolID == "" || mcpRequest != nil || payload.ID != toolID || event.ItemID != toolID ||
+			if !first || toolID == "" || mcpRequest != nil || payload.ToolCallID != toolID || event.ItemID == "" ||
 				payload.ToolName != toolName || payload.Provider != provider || payload.Status != "completed" {
 				return errors.New("antigravity MCP: unexpected tool result")
 			}

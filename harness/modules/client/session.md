@@ -321,9 +321,10 @@ CLI 传递 `--strict-mcp-config`，但其企业策略兼容性、同名优先级
 carrier 编码、调用顺序和 best-effort 边界，不伪造这些原生结果。
 
 本地进程遵循[进程环境声明](design.md#process-environment-declarations)的继承、覆盖和完整环境规则。
-`Env` 可含认证秘密，SDK 不记录其值。Codex `StreamOptions.Env` 和 Claude `OpenStreams`
-只接收调用方已知的有效环境，不向外部进程注入变量。Claude `OpenStreams` 拒绝未解析的声明，
-未提供时使用空环境而不继承宿主变量。
+`Env` 可含认证秘密，SDK 不记录其值。
+Codex [连接已有 app-server](../codex/native-protocol.md#原生连接入口) 时不向其注入环境变量。
+Claude `OpenStreams` 通过 `SessionOptions.Env` 接收调用方已知的有效环境，不向外部进程注入变量。
+它拒绝未解析的声明，未提供时使用空环境而不继承宿主变量。
 
 Codex app-server 是一个共享进程，其 `Env` 对所有 Session 相同；Session
 `ShellEnv` 才能在共享 app-server 上为不同 thread 提供 shell 级覆盖。Claude

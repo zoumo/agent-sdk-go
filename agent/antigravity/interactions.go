@@ -272,7 +272,7 @@ func (s *session) interactionClosed(entry *interaction, reason string) (agent.Ev
 	result := entry.slot.Resolve(
 		interactionledger.Result{Outcome: agent.InteractionExpired, Reason: reason}, "answer_sent",
 	)
-	return s.event("", agent.InteractionClosedPayload{
+	return s.event(agent.InteractionClosedPayload{
 		Interaction: entry.ref, Outcome: result.Outcome, Reason: result.Reason,
 	})
 }

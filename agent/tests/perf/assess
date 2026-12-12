@@ -27,6 +27,10 @@ def assess(folder):
         n = plan["Sessions"]
         row = dict(mode=plan["Mode"], sessions=n, status=summary["status"],
                    reasons=summary["reasons"] + summary.get("failures", []))
+        if "Subscriptions" in plan:
+            row["subscriptions"] = plan["Subscriptions"]
+            if row["status"] == "pass":
+                row["status"] = "diagnostic"
         rounds[path.parent.name] = (key, row)
         if row["mode"] != "joint" or row["status"] != "pass":
             continue

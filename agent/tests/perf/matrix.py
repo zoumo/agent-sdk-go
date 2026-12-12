@@ -224,7 +224,7 @@ def resources(path, p, samples, pid, peers):
     return data
 
 
-def run(folder, provider, mode, n, label, short, wait):
+def run(folder, provider, mode, n, label, short, wait, subscriptions=0):
     deadline=time.monotonic()+wait
     path = folder / label
     path.mkdir()
@@ -232,6 +232,8 @@ def run(folder, provider, mode, n, label, short, wait):
     peers = 1 if provider=="codex" else n
     warm,hold = (4,12) if short else (6,25)
     p = dict(Provider=provider, Input=ir, Output=fr, Sessions=n, Mode=mode, Dir=str(path), Warm=warm, Hold=hold)
+    if subscriptions:
+        p["Subscriptions"] = subscriptions
     estimate, reasons = admit(p, peers)
     while reasons and set(reasons)<={"memory_pressure","overlap"} and time.monotonic()<deadline:
         time.sleep(5)
@@ -287,9 +289,14 @@ def main():
     parser.add_argument("--build",metavar="REF")
     parser.add_argument("--race",action="store_true")
     parser.add_argument("--wait", type=int,default=60)
+    parser.add_argument("--codex-subscriptions", type=int, choices=[40], default=0,
+                        help="diagnostic Codex SDK rounds only (omit for the native default)")
     parser.add_argument("--short",action="store_true")
     parser.add_argument("--round",nargs=4,action="append",metavar=("ADAPTER","MODE","N","LABEL"))
     args=parser.parse_args()
+    if args.codex_subscriptions and (not args.round or any(
+            (a, m) != ("codex", "sdk") for a, m, _, _ in args.round)):
+        parser.error("--codex-subscriptions requires only codex sdk rounds")
     folder=args.folder.resolve()
     if args.build:
         build(folder,args.build,args.race)
@@ -302,7 +309,7 @@ def main():
         for adapter,mode,count,label in args.round or []:
             if mode not in ("sdk","joint","drain") or not 1<=int(count)<=1000 or Path(label).name!=label:
                 parser.error("invalid round")
-            row=run(folder,adapter,mode,int(count),label,args.short,args.wait)
+            row=run(folder,adapter,mode,int(count),label,args.short,args.wait,args.codex_subscriptions)
             ok &= row["status"] in ("pass","diagnostic")
     return 0 if ok else 1
 

@@ -50,6 +50,22 @@ estimate includes per-frame overhead even though this runner stores only
 the final timestamps. Rejection is an unmeasured target. Record the
 largest passing joint calibration separately.
 
+The Codex matrix limit of 40 permits testing the native subscription
+limit. The SDK defaults to 32 subscriptions. Run the same load with and
+without a test-only override in separate rounds. The override applies
+only to Codex SDK rounds and leaves all matrix guards in place.
+
+```sh
+mise exec -- python3 "$driver" "$out/candidate" --short --round codex sdk 40 native
+mise exec -- python3 "$driver" "$out/candidate" --short --codex-subscriptions 40 --round codex sdk 40 raised
+mise exec -- python3 agent/tests/perf/assess "$out/candidate"
+```
+
+The raised round records `Subscriptions` in its request and summary.
+Assessment marks any calibrated pass with that override as diagnostic.
+A failure to open a Session can occur before the timed workload begins.
+Check `run.log` for the SDK error when there is no report.
+
 ## What the modes measure
 
 * `joint` replaces the SDK with a small bidirectional JSON forwarder. It

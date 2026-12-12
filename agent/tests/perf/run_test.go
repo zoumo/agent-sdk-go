@@ -245,7 +245,8 @@ func (l *lane) work(ctx context.Context, epoch int64) error {
 	}
 }
 
-func startSDK(t *testing.T, ctx context.Context, p load.Plan, lanes []*lane, readers *sync.WaitGroup) func() error {
+func startSDK(t *testing.T, ctx context.Context, r trial, lanes []*lane, readers *sync.WaitGroup) func() error {
+	p := r.Plan
 	t.Helper()
 	exe, err := os.Executable()
 	require.NoError(t, err)
@@ -253,7 +254,11 @@ func startSDK(t *testing.T, ctx context.Context, p load.Plan, lanes []*lane, rea
 	var core agent.Core
 	switch p.Provider {
 	case "codex":
-		core = agentcodex.New(agentcodex.Config{Stdio: codex.StdioOptions{Executable: exe, Dir: p.Dir, Env: processenv.Complete(append(env, "SESSION_PEER="+p.Env(0)))}})
+		core = agentcodex.New(agentcodex.Config{Stdio: codex.StdioOptions{
+			Executable: exe, Dir: p.Dir,
+			Env:    processenv.Complete(append(env, "SESSION_PEER="+p.Env(0))),
+			Limits: codex.Limits{Subscriptions: r.Subscriptions},
+		}})
 	case "claude":
 		core = agentclaude.New(agentclaude.Config{CLIPath: exe, DisableContextSampling: true, Initialize: &claudetypes.InitializeOptions{ForwardSubagentText: new(false)}, Env: processenv.Complete(env)})
 	case "pi":
@@ -301,10 +306,11 @@ func startSDK(t *testing.T, ctx context.Context, p load.Plan, lanes []*lane, rea
 
 type trial struct {
 	load.Plan
-	Mode    string
-	Epoch   int64
-	Results []result
-	Errors  []string
+	Mode          string
+	Subscriptions int `json:",omitempty"`
+	Epoch         int64
+	Results       []result
+	Errors        []string
 }
 
 func save(t *testing.T, path string, x any) {
@@ -339,7 +345,7 @@ func TestMatrix(t *testing.T) {
 				l.publish(e)
 			}
 		})
-		stop = startSDK(t, ctx, p, lanes, &readers)
+		stop = startSDK(t, ctx, r, lanes, &readers)
 	} else {
 		stop = startForwarder(t, ctx, p, lanes, &readers, r.Mode)
 	}

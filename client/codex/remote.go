@@ -16,6 +16,7 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/zoumo/agent-sdk-go/client/codex/types"
+	"github.com/zoumo/agent-sdk-go/internal/codexbridge"
 )
 
 type websocketEndpoint struct {
@@ -53,11 +54,15 @@ func NewWebSocket(ctx context.Context, options WebSocketOptions) (*Client, error
 	if err != nil || u == nil || (u.Scheme != "ws" && u.Scheme != "wss") || u.Hostname() == "" || u.Opaque != "" || u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || strings.Contains(options.URL, "#") {
 		return nil, errors.New("codex: remote URL requires ws/wss and no user info, query, or fragment")
 	}
-	if !validBearer(options.BearerToken) {
-		return nil, errors.New("codex: explicit valid bearer token is required")
-	}
-	if strings.Contains(options.URL, options.BearerToken) || strings.Contains(u.Path, options.BearerToken) {
-		return nil, errors.New("codex: bearer token must not appear in remote URL")
+	var header http.Header
+	if options.BearerToken != "" {
+		if !validBearer(options.BearerToken) {
+			return nil, errors.New("codex: explicit valid bearer token is required")
+		}
+		if strings.Contains(options.URL, options.BearerToken) || strings.Contains(u.Path, options.BearerToken) {
+			return nil, errors.New("codex: bearer token must not appear in remote URL")
+		}
+		header = http.Header{"Authorization": {"Bearer " + options.BearerToken}}
 	}
 	if u.Scheme == "ws" && !options.AllowInsecureWS && !loopbackHost(u.Hostname()) {
 		return nil, errors.New("codex: non-loopback ws requires AllowInsecureWS; prefer wss")
@@ -77,7 +82,7 @@ func NewWebSocket(ctx context.Context, options WebSocketOptions) (*Client, error
 	}
 	endpoint := websocketEndpoint{
 		url:             u.String(),
-		header:          http.Header{"Authorization": {"Bearer " + options.BearerToken}},
+		header:          header,
 		tlsConfig:       config,
 		requireLoopback: u.Scheme == "ws" && !options.AllowInsecureWS,
 	}
@@ -103,6 +108,12 @@ func (endpoint websocketEndpoint) connect(ctx context.Context, limits Limits, in
 	// No ambient proxy or default-client mutation. Redirects are refused even
 	// on the same origin, before a second Authorization header can be sent.
 	dialer := &net.Dialer{Timeout: limits.CallTimeout}
+	dial := dialer.DialContext
+	if owned, ok := ctx.Value(codexbridge.DialKey{}).(codexbridge.Dial); ok {
+		dial = func(_ context.Context, network, address string) (net.Conn, error) {
+			return owned(ctx, network, address)
+		}
+	}
 	var dialMu sync.Mutex
 	var stopDialWatchers []func() bool
 	stopWatchingDial := func() {
@@ -118,7 +129,7 @@ func (endpoint websocketEndpoint) connect(ctx context.Context, limits Limits, in
 		if endpoint.unixPath != "" {
 			network, address = "unix", endpoint.unixPath
 		}
-		conn, err := dialer.DialContext(dialCtx, network, address)
+		conn, err := dial(dialCtx, network, address)
 		if err != nil {
 			return nil, err
 		}

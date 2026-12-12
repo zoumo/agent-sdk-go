@@ -24,8 +24,7 @@ func TestPiProcessExitKeepsSiblingAndCoreAvailable(t *testing.T) {
 	executable, err := os.Executable()
 	require.NoError(t, err)
 	core := agentpi.New(agentpi.Config{
-		CLIPath: executable, Args: []string{"-test.run=^TestPiRPCPeer$", "--"},
-		Env:                    processenv.Declaration{}.WithOverrides("SDK_PI_PEER=1", "GORACE=atexit_sleep_ms=0"),
+		Launch:                 &agentpi.LaunchOptions{Executable: executable, Args: []string{"-test.run=^TestPiRPCPeer$", "--"}, Env: processenv.Declaration{}.WithOverrides("SDK_PI_PEER=1", "GORACE=atexit_sleep_ms=0")},
 		DisableContextSampling: true,
 	})
 	_, err = core.Start(ctx)
@@ -70,8 +69,7 @@ func TestPiUnifiedProcessReleasePreservesCleanupFailure(t *testing.T) {
 	executable, err := os.Executable()
 	require.NoError(t, err)
 	core := agentpi.New(agentpi.Config{
-		CLIPath: executable, Args: []string{"-test.run=^TestPiRPCPeer$", "--"},
-		Env:                    processenv.Declaration{}.WithOverrides("SDK_PI_PEER=1", "GORACE=atexit_sleep_ms=0"),
+		Launch:                 &agentpi.LaunchOptions{Executable: executable, Args: []string{"-test.run=^TestPiRPCPeer$", "--"}, Env: processenv.Declaration{}.WithOverrides("SDK_PI_PEER=1", "GORACE=atexit_sleep_ms=0")},
 		DisableContextSampling: true,
 	})
 	_, err = core.Start(ctx)
@@ -110,8 +108,7 @@ func TestPiFrameLifetime(t *testing.T) {
 	executable, err := os.Executable()
 	require.NoError(t, err)
 	core := agentpi.New(agentpi.Config{
-		CLIPath: executable, Args: []string{"-test.run=^TestPiRPCPeer$", "--"},
-		Env:                    processenv.Declaration{}.WithOverrides("SDK_PI_PEER=1", "GORACE=atexit_sleep_ms=0"),
+		Launch:                 &agentpi.LaunchOptions{Executable: executable, Args: []string{"-test.run=^TestPiRPCPeer$", "--"}, Env: processenv.Declaration{}.WithOverrides("SDK_PI_PEER=1", "GORACE=atexit_sleep_ms=0")},
 		DisableContextSampling: true,
 	})
 	_, err = core.Start(ctx)

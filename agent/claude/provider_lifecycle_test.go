@@ -20,9 +20,7 @@ func TestProviderLifecycleIsIdempotentAndTerminal(t *testing.T) {
 	ctx := context.Background()
 	streamCalls := 0
 	provider := agentclaude.NewWithStream(
-		agentclaude.Config{
-			CLIPath: filepath.Join(t.TempDir(), "missing-claude"),
-		},
+		agentclaude.Config{Launch: &agentclaude.LaunchOptions{Executable: filepath.Join(t.TempDir(), "missing-claude")}},
 		func(context.Context, claude.SessionOptions) (agentclaude.TestStreamOpen, error) {
 			streamCalls++
 			return agentclaude.TestStreamOpen{}, nil

@@ -17,7 +17,6 @@ import (
 	agentantigravity "github.com/zoumo/agent-sdk-go/agent/antigravity"
 	agentclaude "github.com/zoumo/agent-sdk-go/agent/claude"
 	agentcodex "github.com/zoumo/agent-sdk-go/agent/codex"
-	"github.com/zoumo/agent-sdk-go/client/codex"
 	codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
 	"github.com/zoumo/agent-sdk-go/processenv"
 )
@@ -393,26 +392,23 @@ func newAgentExecutionProvider(
 		t.Setenv("SDK_INTEGRATION_PEER", providerName)
 		t.Setenv("SDK_INTEGRATION", scenario)
 		t.Setenv("GORACE", "atexit_sleep_ms=0")
-		return agentantigravity.New(agentantigravity.Config{Command: executable})
+		return agentantigravity.New(agentantigravity.Config{Launch: &agentantigravity.LaunchOptions{Executable: executable}})
 	case "codex":
-		return agentcodex.New(agentcodex.Config{Connection: codex.StdioOptions{
-			Executable: executable,
-			Env:        processenv.Complete(env),
-			Dir:        t.TempDir(),
+		return agentcodex.New(agentcodex.Config{
+			Launch: &agentcodex.LaunchOptions{Executable: executable, Env: processenv.Complete(env), Dir: t.TempDir()},
 			Initialize: codextypes.InitializeParams{
 				ClientInfo: codextypes.ClientInfo{
 					Name:    "agent-session-config-integration",
 					Version: "synthetic",
 				},
 			},
-		}})
+		})
 	case "claude":
 		if configDir != "" {
 			env = append(env, "CLAUDE_CONFIG_DIR="+configDir)
 		}
 		return agentclaude.New(agentclaude.Config{
-			CLIPath:                executable,
-			Env:                    processenv.Complete(env),
+			Launch:                 &agentclaude.LaunchOptions{Executable: executable, Env: processenv.Complete(env)},
 			InitializeTimeout:      10 * time.Second,
 			ShutdownTimeout:        5 * time.Second,
 			DisableContextSampling: true,

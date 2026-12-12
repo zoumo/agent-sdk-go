@@ -1,6 +1,7 @@
 package agentclaude
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"os"
@@ -440,8 +441,8 @@ func (p *Core) nativeOptions(
 ) claude.Options {
 	config := p.config
 	options := claude.Options{
-		CLIPath:            config.CLIPath,
-		WorkDir:            workDir,
+		CLIPath: config.Launch.Executable,
+		WorkDir: cmp.Or(config.Launch.Dir, workDir), Args: config.Launch.Args,
 		MCPServers:         mcpServers,
 		ReceiveElicitation: true,
 		Model:              sessionConfig.Model,
@@ -450,7 +451,7 @@ func (p *Core) nativeOptions(
 		ResumeID:           resumeID,
 		ChildDetailPolicy:  config.ChildDetailPolicy,
 		Subagents:          config.Subagents,
-		Env:                config.Env,
+		Env:                config.Launch.Env,
 		InitializeTimeout:  config.InitializeTimeout,
 		ShutdownTimeout:    config.ShutdownTimeout,
 		Limits:             config.Limits,

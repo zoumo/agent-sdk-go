@@ -15,7 +15,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	agentcodex "github.com/zoumo/agent-sdk-go/agent/codex"
-	"github.com/zoumo/agent-sdk-go/client/codex"
 	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
@@ -42,7 +41,7 @@ func TestEnvironmentProviderProcessReplacementSemantics(t *testing.T) {
 			if tc.env != nil {
 				env = processenv.Complete(tc.env)
 			}
-			provider := agentcodex.New(agentcodex.Config{Connection: codex.StdioOptions{Executable: cliPath, Env: env}})
+			provider := agentcodex.New(agentcodex.Config{Launch: &agentcodex.LaunchOptions{Executable: cliPath, Env: env}})
 			_, err := provider.Start(ctx)
 			require.Error(t, err)
 			require.NoError(t, provider.Stop(context.Background()))

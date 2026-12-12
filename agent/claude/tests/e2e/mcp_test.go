@@ -71,7 +71,7 @@ func startClaudeMCPProvider(t *testing.T, ctx context.Context, cli string) (*age
 	t.Helper()
 	model := mcpe2e.StartClaudeModel(t, "controlled-mcp-probe")
 	provider := agentclaude.New(agentclaude.Config{
-		CLIPath: cli, Env: processenv.Complete(mcpe2e.ClaudeEnv(t, model.Endpoint, model.Model)),
+		Launch: &agentclaude.LaunchOptions{Executable: cli, Env: processenv.Complete(mcpe2e.ClaudeEnv(t, model.Endpoint, model.Model))},
 	})
 	_, err := provider.Start(ctx)
 	require.NoError(t, err)

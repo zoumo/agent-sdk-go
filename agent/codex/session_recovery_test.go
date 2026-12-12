@@ -17,7 +17,6 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentcodex "github.com/zoumo/agent-sdk-go/agent/codex"
-	"github.com/zoumo/agent-sdk-go/client/codex"
 )
 
 type heldResume struct {
@@ -116,11 +115,11 @@ func testSessionRecoveryLiveAuthority(t *testing.T, checkpoint bool) {
 				address = filepath.Join(t.TempDir(), "recover.sock")
 			}
 			server := reconnectListener(t, network, address, peer)
-			var options agentcodex.ConnectionOptions = codex.UnixOptions{Path: server.Addr}
+			options := agentcodex.Endpoint("unix://" + server.Addr)
 			if network == "tcp" {
-				options = codex.WebSocketOptions{URL: "ws://" + server.Addr, BearerToken: "synthetic-recovery"}
+				options = agentcodex.Endpoint("ws://" + server.Addr)
 			}
-			core := agentcodex.New(agentcodex.Config{Connection: options})
+			core := agentcodex.New(agentcodex.Config{Connect: options})
 			defer core.Stop(ctx)
 			_, err := core.Start(ctx)
 			require.NoError(t, err)

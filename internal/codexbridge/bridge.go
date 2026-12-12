@@ -3,6 +3,7 @@ package codexbridge
 import (
 	"context"
 	"io"
+	"net"
 )
 
 type Transport struct {
@@ -15,6 +16,13 @@ type Transport struct {
 var NewClient, NewCore any
 
 type RecoveryKey struct{}
+
+type (
+	DialKey struct{}
+	Dial    func(context.Context, string, string) (net.Conn, error)
+)
+
+var LaunchArgs func([]string, any) ([]string, error)
 
 var (
 	PendingEvents func(session any) (beforeResume, pending int)

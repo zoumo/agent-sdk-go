@@ -281,11 +281,9 @@ func startOwnedCodexCore(t *testing.T, ctx context.Context) *agentcodex.Core {
 		"CODEX_CORE_EXIT_TEST_PEER=1",
 		"GORACE=atexit_sleep_ms=0",
 	)
-	provider := agentcodex.New(agentcodex.Config{Connection: codex.StdioOptions{
-		Executable: executable,
-		Args:       []string{"-test.run=^TestOwnedCodexCoreExitPeer$"},
-		Env:        env,
-	}})
+	provider := agentcodex.New(agentcodex.Config{
+		Launch: &agentcodex.LaunchOptions{Executable: executable, Args: []string{"-test.run=^TestOwnedCodexCoreExitPeer$"}, Env: env},
+	})
 	t.Cleanup(func() { _ = provider.Stop(context.Background()) })
 	process, ok := provider.LocalProcess()
 	require.False(t, ok)

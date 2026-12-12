@@ -33,10 +33,10 @@ func reconnectClient(ctx context.Context) (*codex.Client, error) {
 }
 
 func TestCoreReconnectDeadline(t *testing.T) {
-	for name, options := range map[string]ConnectionOptions{"unix": codex.UnixOptions{}, "websocket": codex.WebSocketOptions{}} {
+	for name, options := range map[string]*ConnectOptions{"unix": Endpoint("unix:///tmp/test.sock"), "websocket": Endpoint("ws://127.0.0.1")} {
 		t.Run(name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
-				core := New(Config{Connection: options})
+				core := New(Config{Connect: options})
 				var attempts []time.Duration
 				start := time.Now()
 				core.dial = func(ctx context.Context) (*codex.Client, error) {
@@ -96,7 +96,7 @@ func TestCoreReconnectCancellation(t *testing.T) {
 	for _, mode := range []string{"stop", "deadline", "permanent", "backoff"} {
 		t.Run(mode, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
-				core := New(Config{Connection: codex.UnixOptions{}})
+				core := New(Config{Connect: Endpoint("unix:///tmp/test.sock")})
 				attempts := 0
 				var late *codex.Client
 				core.dial = func(ctx context.Context) (*codex.Client, error) {
@@ -150,7 +150,7 @@ func TestCoreReconnectCancellation(t *testing.T) {
 
 func TestCoreReconnectReadyBeforeAttachments(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		core := New(Config{Connection: codex.WebSocketOptions{}})
+		core := New(Config{Connect: Endpoint("ws://127.0.0.1")})
 		attempts := 0
 		core.dial = func(ctx context.Context) (*codex.Client, error) {
 			attempts++

@@ -28,7 +28,7 @@ func withCheckpoint(t *testing.T, run func(*testing.T, *checkpointRun)) {
 	t.Helper()
 	synctest.Test(t, func(t *testing.T) {
 		ctx := t.Context()
-		test := &checkpointRun{core: New(Config{Connection: codex.WebSocketOptions{}})}
+		test := &checkpointRun{core: New(Config{Connect: Endpoint("ws://127.0.0.1")})}
 		generation := 0
 		test.core.dial = func(ctx context.Context) (*codex.Client, error) {
 			peer := &test.peers[generation]

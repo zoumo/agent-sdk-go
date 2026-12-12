@@ -1,29 +1,43 @@
 # Unified Agent
 
-## Codex connections
+## Launch and connect
 
-Import `agent/codex` as `agentcodex` and `client/codex` as `codex`. Move the
-previous `Config.Stdio` value to `Config.Connection`. Choose one source per Core.
+`Config{}` and an empty `Launch` use the default executable and stdio. Move
+Claude and Pi `CLIPath` or Antigravity `Command` to `Launch.Executable` and
+move startup arguments and environment to `Launch.Args` and `Launch.Env`.
+These adapters launch one child per session. `Dir` overrides the process working
+directory, which otherwise defaults to the session directory.
+
+Replace Codex `Config.Connection` with one of these choices. Move `Initialize`
+and `Limits` onto `Config` alongside tracing and metrics.
 
 ```go
-local := agentcodex.New(agentcodex.Config{Connection: codex.StdioOptions{
-    Executable: "/opt/bin/codex", Args: []string{"app-server"},
-}})
-socket := agentcodex.New(agentcodex.Config{Connection: codex.UnixOptions{
-    Path: "/run/codex/app.sock",
-}})
-remote := agentcodex.New(agentcodex.Config{Connection: codex.WebSocketOptions{
-    URL: "wss://app.example.org/codex", BearerToken: token,
-}})
+local := agentcodex.New(agentcodex.Config{})
+owned := agentcodex.New(agentcodex.Config{
+    Launch: &agentcodex.LaunchOptions{Listen: "unix:///tmp/codex.sock"},
+})
+socket := agentcodex.New(agentcodex.Config{
+    Connect: agentcodex.Endpoint("unix:///run/codex/app.sock"),
+})
+remote := agentcodex.New(agentcodex.Config{
+    Connect: &agentcodex.ConnectOptions{
+        URL: "wss://app.example.org/codex", TLSConfig: &tls.Config{RootCAs: roots},
+    },
+})
 ```
 
-`New` snapshots the options. `Start` requires a connection and performs native
-initialization. Set `Initialize` and `Limits` on the selected source. Keep
-`Tracer`, `TracerProvider`, and `MeterProvider` on `agentcodex.Config`.
-Only stdio starts a child and accepts a process environment. Supply an absolute
-Unix socket path or an authenticated WebSocket URL for an existing server.
-Stopping the Core leaves that server running. See the [native client](../client/codex/README.md)
-for connection requirements. Stream injection is internal to tests and simulation.
+`New` snapshots configuration. `Start` rejects dual sources, empty external
+URLs and transport arguments such as `--listen`, `--stdio` or `--ws-auth`.
+`Launch` owns the shared child. Its arguments default to `app-server`.
+`Listen` selects a Unix socket or loopback WS IP and port. The SDK checks
+process group ownership before the handshake using Unix peer credentials,
+macOS `/usr/sbin/lsof` or Linux `/proc`. Keep wrappers in the same group.
+Use a private directory for Unix sockets. Process exit terminates the Core.
+
+`Connect` leaves the existing service running. Use an absolute Unix URI,
+loopback WS such as `ws://127.0.0.1:4500`, or verified WSS. Omit user info,
+query and fragment. No authorization header is sent. For explicit bearer
+authentication use the [native client](../client/codex/README.md).
 
 After the first successful `Start`, Unix and WebSocket Cores reconnect automatically
 for up to 120 seconds per outage. Initial startup failure returns immediately.

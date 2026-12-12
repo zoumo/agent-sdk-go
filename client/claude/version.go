@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
+	"slices"
 	"strings"
 	"time"
 
@@ -74,7 +75,7 @@ func checkCLIVersion(ctx context.Context, options Options, env []string) (*semve
 		cliPath = "claude"
 	}
 	var output versionOutput
-	command := exec.CommandContext(queryCtx, cliPath, "--version")
+	command := exec.CommandContext(queryCtx, cliPath, append(slices.Clone(options.Args), "--version")...)
 	command.Dir, command.Env = options.WorkDir, env
 	command.Stdout = &output
 	command.WaitDelay = time.Second

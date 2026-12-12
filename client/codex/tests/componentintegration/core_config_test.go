@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -16,11 +17,11 @@ import (
 )
 
 func TestCoreConfigUnixAndWebSocket(t *testing.T) {
-	for _, network := range []string{"unix", "websocket"} {
+	for _, network := range []string{"unix", "websocket", "wss"} {
 		t.Run(network, func(t *testing.T) {
 			peer := func(ctx context.Context, conn *websocket.Conn, request *http.Request) error {
-				if network == "websocket" && request.Header.Get("Authorization") != "Bearer "+securityToken {
-					return errors.New("missing WebSocket authorization")
+				if len(request.Header.Values("Authorization")) != 0 {
+					return errors.New("unexpected authorization")
 				}
 				for {
 					frame, err := securityRead(ctx, conn)
@@ -47,16 +48,21 @@ func TestCoreConfigUnixAndWebSocket(t *testing.T) {
 					}
 				}
 			}
-			var connection agentcodex.ConnectionOptions
+			var connection *agentcodex.ConnectOptions
 			if network == "unix" {
-				connection = unixPeer(t, securityHandler(t, peer))
+				connection = agentcodex.Endpoint((&url.URL{Scheme: "unix", Path: unixPeer(t, securityHandler(t, peer)).Path}).String())
 			} else {
-				_, connection = securityServer(t, true, peer)
+				_, remote := securityServer(t, network == "wss", peer)
+				connection = &agentcodex.ConnectOptions{URL: remote.URL, TLSConfig: remote.TLSConfig}
+				if network == "wss" {
+					_, err := agentcodex.New(agentcodex.Config{Connect: agentcodex.Endpoint(remote.URL)}).Start(t.Context())
+					require.Error(t, err)
+				}
 			}
 			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 			defer cancel()
 			for range 2 {
-				core := agentcodex.New(agentcodex.Config{Connection: connection})
+				core := agentcodex.New(agentcodex.Config{Connect: connection})
 				_, err := core.Start(ctx)
 				require.NoError(t, err)
 				_, owned := core.LocalProcess()

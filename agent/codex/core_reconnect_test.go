@@ -106,11 +106,11 @@ func TestCoreReconnectListenerRestart(t *testing.T) {
 				address = filepath.Join(t.TempDir(), "restart.sock")
 			}
 			server := reconnectListener(t, network, address, peer)
-			var options agentcodex.ConnectionOptions = codex.UnixOptions{Path: server.Addr}
+			options := agentcodex.Endpoint("unix://" + server.Addr)
 			if network == "tcp" {
-				options = codex.WebSocketOptions{URL: "ws://" + server.Addr, BearerToken: "synthetic-token"}
+				options = agentcodex.Endpoint("ws://" + server.Addr)
 			}
-			core := agentcodex.New(agentcodex.Config{Connection: options})
+			core := agentcodex.New(agentcodex.Config{Connect: options})
 			defer core.Stop(ctx)
 			_, err := core.Start(ctx)
 			require.NoError(t, err)

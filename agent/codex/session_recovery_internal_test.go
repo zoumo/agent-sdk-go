@@ -108,7 +108,7 @@ func (peer *recoveryPeer) dial(ctx context.Context) (*codex.Client, error) {
 func TestSessionRecoveryAnswerInFlight(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		ctx := t.Context()
-		core := New(Config{Connection: codex.UnixOptions{}})
+		core := New(Config{Connect: Endpoint("unix:///tmp/test.sock")})
 		first := recoveryPeer{holdAnswer: make(chan struct{})}
 		defer close(first.holdAnswer)
 		var next recoveryPeer
@@ -198,7 +198,7 @@ func TestSessionRecoveryPermanentFailure(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				ctx := t.Context()
-				core := New(Config{Connection: codex.WebSocketOptions{}})
+				core := New(Config{Connect: Endpoint("ws://127.0.0.1")})
 				var first, next recoveryPeer
 				core.dial = func(ctx context.Context) (*codex.Client, error) {
 					if first.replies == nil {
@@ -248,11 +248,11 @@ func TestSessionRecoveryPermanentFailure(t *testing.T) {
 }
 
 func TestSessionRecoveryIndependentDeadlines(t *testing.T) {
-	for name, options := range map[string]ConnectionOptions{"unix": codex.UnixOptions{}, "websocket": codex.WebSocketOptions{}} {
+	for name, options := range map[string]*ConnectOptions{"unix": Endpoint("unix:///tmp/test.sock"), "websocket": Endpoint("ws://127.0.0.1")} {
 		t.Run(name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				ctx := t.Context()
-				core := New(Config{Connection: options})
+				core := New(Config{Connect: options})
 				var first, next recoveryPeer
 				next.prefix = "new-"
 				core.dial = func(ctx context.Context) (*codex.Client, error) {
@@ -323,7 +323,7 @@ func TestSessionRecoveryIndependentDeadlines(t *testing.T) {
 func TestSessionRecoveryRepeatDisconnect(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		ctx := t.Context()
-		core := New(Config{Connection: codex.UnixOptions{}})
+		core := New(Config{Connect: Endpoint("unix:///tmp/test.sock")})
 		var peers [3]recoveryPeer
 		count := 0
 		core.dial = func(ctx context.Context) (*codex.Client, error) {

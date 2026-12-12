@@ -40,7 +40,7 @@ while IFS= read -r line; do
 	printf '{"jsonrpc":"2.0","id":%s,"result":%s}\n' "$index" "$result"
 done
 `), 0o700))
-	core := adapter.New(adapter.Config{Command: command})
+	core := adapter.New(adapter.Config{Launch: &adapter.LaunchOptions{Executable: command}})
 	_, err := core.Start(ctx)
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, core.Stop(context.Background())) })
@@ -115,7 +115,7 @@ printf '%s\n' \
 exec 1>&-
 while IFS= read -r line; do :; done
 `), 0o700))
-	core := adapter.New(adapter.Config{Command: command})
+	core := adapter.New(adapter.Config{Launch: &adapter.LaunchOptions{Executable: command}})
 	_, err := core.Start(ctx)
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, core.Stop(context.Background())) })
@@ -222,7 +222,7 @@ printf '%s\n' '{"jsonrpc":"2.0","id":2,"result":{"sessionId":"attached"}}'
 while IFS= read -r line; do :; done
 ` + tc.afterEOF + "\n"
 			require.NoError(t, os.WriteFile(command, []byte(script), 0o700))
-			core := adapter.New(adapter.Config{Command: command})
+			core := adapter.New(adapter.Config{Launch: &adapter.LaunchOptions{Executable: command}})
 			_, err := core.Start(ctx)
 			require.NoError(t, err)
 			session, err := core.Open(ctx, agent.OpenOptions{Cwd: t.TempDir()})

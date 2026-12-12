@@ -36,7 +36,10 @@ func TestOpenClaimsNativeIdentityBeforeAnyUserInput(t *testing.T) {
 					`{"type":"system","subtype":"session_state_changed","session_id":"__SESSION_ID__","state":"idle"}`,
 				},
 			})
-			provider := agentclaude.New(agentclaude.Config{CLIPath: peer.CLIPath, Env: processenv.Complete(peer.Env), DisableContextSampling: true})
+			provider := agentclaude.New(agentclaude.Config{
+				Launch:                 &agentclaude.LaunchOptions{Executable: peer.CLIPath, Env: processenv.Complete(peer.Env)},
+				DisableContextSampling: true,
+			})
 			_, err := provider.Start(ctx)
 			require.NoError(t, err)
 			t.Cleanup(func() { _ = provider.Stop(context.Background()) })
@@ -141,7 +144,7 @@ func TestClaimedSessionRejectsLaterNativeIdentityConflicts(t *testing.T) {
 			defer cancel()
 			cwd := t.TempDir()
 			peer := newClaudeResumePeer(t, claudeResumePeerScenario{CWD: cwd, WaitForUser: true, Frames: test.frames})
-			provider := agentclaude.New(agentclaude.Config{CLIPath: peer.CLIPath, Env: processenv.Complete(peer.Env)})
+			provider := agentclaude.New(agentclaude.Config{Launch: &agentclaude.LaunchOptions{Executable: peer.CLIPath, Env: processenv.Complete(peer.Env)}})
 			_, err := provider.Start(ctx)
 			require.NoError(t, err)
 			t.Cleanup(func() { _ = provider.Stop(context.Background()) })
@@ -197,7 +200,10 @@ func TestClaimedSessionAcceptsRepeatedMatchingInit(t *testing.T) {
 			},
 		},
 	})
-	provider := agentclaude.New(agentclaude.Config{CLIPath: peer.CLIPath, Env: processenv.Complete(peer.Env), DisableContextSampling: true})
+	provider := agentclaude.New(agentclaude.Config{
+		Launch:                 &agentclaude.LaunchOptions{Executable: peer.CLIPath, Env: processenv.Complete(peer.Env)},
+		DisableContextSampling: true,
+	})
 	_, err := provider.Start(ctx)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = provider.Stop(context.Background()) })
@@ -273,7 +279,10 @@ func TestAssignedSessionAcceptsCanonicalInitCwd(t *testing.T) {
 		CWD: cwd, WaitForUser: true,
 		Frames: []string{`{"type":"system","subtype":"init","session_id":"__SESSION_ID__","cwd":"__CWD__","claude_code_version":"2.1.293","slash_commands":["help"]}`},
 	})
-	provider := agentclaude.New(agentclaude.Config{CLIPath: peer.CLIPath, Env: processenv.Complete(peer.Env), DisableContextSampling: true})
+	provider := agentclaude.New(agentclaude.Config{
+		Launch:                 &agentclaude.LaunchOptions{Executable: peer.CLIPath, Env: processenv.Complete(peer.Env)},
+		DisableContextSampling: true,
+	})
 	_, err := provider.Start(ctx)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = provider.Stop(context.Background()) })
@@ -304,7 +313,10 @@ func TestAssignedSessionRoutesEarlyMessagesAndOriginalRequestWithoutInit(t *test
 			strings.TrimPrefix(claudePermissionRequestFrame("early-permission", "Read", "early-read", `{"file_path":"a.txt"}`), "<"),
 		},
 	})
-	provider := agentclaude.New(agentclaude.Config{CLIPath: peer.CLIPath, Env: processenv.Complete(peer.Env), DisableContextSampling: true})
+	provider := agentclaude.New(agentclaude.Config{
+		Launch:                 &agentclaude.LaunchOptions{Executable: peer.CLIPath, Env: processenv.Complete(peer.Env)},
+		DisableContextSampling: true,
+	})
 	_, err := provider.Start(ctx)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = provider.Stop(context.Background()) })
@@ -400,7 +412,8 @@ func TestAssignedSessionForwardingCoverageFlowsThroughUnifiedEvents(t *testing.T
 				},
 			})
 			core := agentclaude.New(agentclaude.Config{
-				CLIPath: peer.CLIPath, Env: processenv.Complete(peer.Env), Initialize: test.initialize,
+				Launch:     &agentclaude.LaunchOptions{Executable: peer.CLIPath, Env: processenv.Complete(peer.Env)},
+				Initialize: test.initialize,
 				Subagents: claude.SubagentOptions{History: []claude.SubagentHistory{
 					{SessionID: claudeResumePeerSessionID, TaskID: "parent"},
 					{SessionID: claudeResumePeerSessionID, TaskID: "child", ParentTaskID: "parent"},
@@ -449,8 +462,9 @@ func TestOpenInitializeFailureReleasesProvider(t *testing.T) {
 			}
 			peer := newClaudeResumePeer(t, scenario)
 			provider := agentclaude.New(agentclaude.Config{
-				CLIPath: peer.CLIPath, Env: processenv.Complete(peer.Env), InitializeTimeout: timeout,
-				ShutdownTimeout: 300 * time.Millisecond,
+				Launch:            &agentclaude.LaunchOptions{Executable: peer.CLIPath, Env: processenv.Complete(peer.Env)},
+				InitializeTimeout: timeout,
+				ShutdownTimeout:   300 * time.Millisecond,
 			})
 			_, err := provider.Start(ctx)
 			require.NoError(t, err)

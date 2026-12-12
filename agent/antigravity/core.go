@@ -2,6 +2,7 @@
 package antigravity
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"slices"
@@ -17,11 +18,16 @@ import (
 // ownership of the client to the adapter on success.
 type ClientFactory func(context.Context, native.ProcessOptions) (*native.Client, error)
 
-// Config holds provider-specific startup settings for ACP processes.
+// LaunchOptions holds provider-specific startup settings for ACP processes.
+type LaunchOptions struct {
+	Executable string
+	Args       []string
+	Dir        string
+	Env        processenv.Declaration
+}
+
 type Config struct {
-	Command string
-	// Env configures the child process before the operation's ProcessEnv.
-	Env processenv.Declaration
+	Launch *LaunchOptions
 	// AuthMethod optionally selects an advertised ACP authentication method.
 	// Credentials are supplied by the native process environment or configuration.
 	AuthMethod       string
@@ -41,7 +47,13 @@ var _ agent.Core = (*Core)(nil)
 
 // New creates a Core. Start freezes capabilities without launching the CLI.
 func New(config Config) *Core {
-	config.Env = config.Env.Clone()
+	launch := LaunchOptions{}
+	if config.Launch != nil {
+		launch = *config.Launch
+		launch.Args = slices.Clone(launch.Args)
+		launch.Env = launch.Env.Clone()
+	}
+	config.Launch = &launch
 	if config.ClientFactory == nil {
 		config.ClientFactory = native.Start
 	}
@@ -139,8 +151,10 @@ func (c *Core) open(ctx context.Context, opts agent.OpenOptions, resumeID *strin
 }
 
 func (c *Core) startClient(ctx context.Context, opts native.ProcessOptions, overlay map[string]string) (*native.Client, error) {
-	opts.Command = c.config.Command
-	snapshot, err := c.config.Env.WithOverrides(processEnv(overlay)...).ResolveForDir(opts.Cwd)
+	opts.Command = c.config.Launch.Executable
+	opts.Args = c.config.Launch.Args
+	opts.Cwd = cmp.Or(c.config.Launch.Dir, opts.Cwd)
+	snapshot, err := c.config.Launch.Env.WithOverrides(processEnv(overlay)...).ResolveForDir(opts.Cwd)
 	if err != nil {
 		return nil, operationError("start", false, fmt.Errorf("antigravity: process environment: %w", err))
 	}

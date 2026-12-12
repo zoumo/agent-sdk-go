@@ -13,7 +13,6 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentcodex "github.com/zoumo/agent-sdk-go/agent/codex"
-	"github.com/zoumo/agent-sdk-go/client/codex"
 	codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
 	"github.com/zoumo/agent-sdk-go/processenv"
 )
@@ -32,7 +31,7 @@ func TestStdioConfigLaunchesAppServerWithModernMCP(t *testing.T) {
 			// A fresh provider process here exercises cold recovery.
 			name:    "resume cold process caller arguments",
 			resume:  true,
-			extra:   []string{"--listen", "stdio://", "-c", "features.multi_agent=true"},
+			extra:   []string{"-c", "features.multi_agent=true"},
 			enabled: true,
 		},
 		{
@@ -127,14 +126,12 @@ func newModernMCPLaunchProvider(t *testing.T, argsFile, mode string, extra []str
 		modernMCPLaunchArgsEnv+"="+argsFile,
 	)
 	args := append([]string{"-test.run=^TestAgentCodexProtocolPeer$", "app-server"}, extra...)
-	return agentcodex.New(agentcodex.Config{Connection: codex.StdioOptions{
-		Executable: executable,
-		Args:       args,
-		Env:        processenv.Complete(environment),
+	return agentcodex.New(agentcodex.Config{
+		Launch: &agentcodex.LaunchOptions{Executable: executable, Args: args, Env: processenv.Complete(environment)},
 		Initialize: codextypes.InitializeParams{
 			ClientInfo: codextypes.ClientInfo{Name: "agent-codex-modern-mcp", Version: "1"},
 		},
-	}})
+	})
 }
 
 func readModernMCPLaunchArgs(t *testing.T, path string) []string {

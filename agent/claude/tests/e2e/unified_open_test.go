@@ -18,7 +18,7 @@ func TestUnifiedOpenBeforeInput(t *testing.T) {
 	cliPath, model, env := claudetest.AssignedSessionLiveEnvironment(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
-	provider := agentclaude.New(agentclaude.Config{CLIPath: cliPath, Env: processenv.Complete(env)})
+	provider := agentclaude.New(agentclaude.Config{Launch: &agentclaude.LaunchOptions{Executable: cliPath, Env: processenv.Complete(env)}})
 	_, err := provider.Start(ctx)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = provider.Stop(context.Background()) })

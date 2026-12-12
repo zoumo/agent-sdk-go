@@ -51,8 +51,9 @@ func testSilentInject(t *testing.T, executable, mode string) {
 	require.NoError(t, err)
 	require.NoError(t, os.WriteFile(filepath.Join(configDir, "models.json"), config, 0o600))
 	core := agentpi.New(agentpi.Config{
-		CLIPath: executable, Provider: "localinject", EnableInject: true,
-		Env: processenv.Declaration{}.WithOverrides("PI_OFFLINE=1", "HOME="+configDir, "PI_CODING_AGENT_DIR="+configDir, "PI_CODING_AGENT_SESSION_DIR="+sessionDir, "NO_PROXY=127.0.0.1"),
+		Launch:       &agentpi.LaunchOptions{Executable: executable, Env: processenv.Declaration{}.WithOverrides("PI_OFFLINE=1", "HOME="+configDir, "PI_CODING_AGENT_DIR="+configDir, "PI_CODING_AGENT_SESSION_DIR="+sessionDir, "NO_PROXY=127.0.0.1")},
+		Provider:     "localinject",
+		EnableInject: true,
 	})
 	_, err = core.Start(ctx)
 	require.NoError(t, err)

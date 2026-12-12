@@ -32,7 +32,8 @@ func TestClaudeLocalProcessIsScopedToSessionAndPreservesOutput(t *testing.T) {
 		},
 	})
 	provider := agentclaude.New(agentclaude.Config{
-		CLIPath: peer.CLIPath, Env: processenv.Complete(peer.Env), DisableContextSampling: true,
+		Launch:                 &agentclaude.LaunchOptions{Executable: peer.CLIPath, Env: processenv.Complete(peer.Env)},
+		DisableContextSampling: true,
 	})
 	_, err := provider.Start(ctx)
 	require.NoError(t, err)
@@ -116,8 +117,9 @@ func checkClaudeExitDuringReplay(t *testing.T, forward bool) {
 	defer cancel()
 	f := newHistoryFixture(t, retainedRoot)
 	provider := agentclaude.New(agentclaude.Config{
-		CLIPath: f.peer.CLIPath, Env: processenv.Complete(withClaudeConfigDir(f.peer.Env, f.config)),
-		DisableContextSampling: true, Initialize: &claudetypes.InitializeOptions{ForwardSubagentText: &forward},
+		Launch:                 &agentclaude.LaunchOptions{Executable: f.peer.CLIPath, Env: processenv.Complete(withClaudeConfigDir(f.peer.Env, f.config))},
+		DisableContextSampling: true,
+		Initialize:             &claudetypes.InitializeOptions{ForwardSubagentText: &forward},
 	})
 	_, err := provider.Start(ctx)
 	require.NoError(t, err)

@@ -44,7 +44,7 @@ func TestEnvironmentProviderProcessReplacementSemantics(t *testing.T) {
 			if tc.env != nil {
 				env = processenv.Complete(tc.env)
 			}
-			provider := agentclaude.New(agentclaude.Config{CLIPath: cliPath, Env: env})
+			provider := agentclaude.New(agentclaude.Config{Launch: &agentclaude.LaunchOptions{Executable: cliPath, Env: env}})
 			_, err := provider.Start(ctx)
 			require.NoError(t, err)
 			_, err = provider.Open(ctx, agent.OpenOptions{Cwd: t.TempDir()})

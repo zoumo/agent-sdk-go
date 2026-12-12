@@ -25,7 +25,10 @@ func TestClaudeTitleOnClaimAndResume(t *testing.T) {
 	cwd, configDir := t.TempDir(), newResumeConfigDir(t)
 	id := claudeResumePeerSessionID
 	probe := newClaudeResumePeer(t, claudeResumePeerScenario{CWD: cwd})
-	config := agentclaude.Config{CLIPath: probe.CLIPath, Env: processenv.Complete(withClaudeConfigDir(probe.Env, configDir)), DisableContextSampling: true}
+	config := agentclaude.Config{
+		Launch:                 &agentclaude.LaunchOptions{Executable: probe.CLIPath, Env: processenv.Complete(withClaudeConfigDir(probe.Env, configDir))},
+		DisableContextSampling: true,
+	}
 	options := claude.SessionInfoOptions{Scope: claude.SessionQueryScope{ConfigDir: configDir, ProjectDir: cwd}}
 
 	created, opening := openTitlePeer(t, ctx, config, cwd, "claim")

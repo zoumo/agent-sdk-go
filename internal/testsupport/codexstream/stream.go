@@ -33,9 +33,6 @@ func NewClient(ctx context.Context, options Options, transport Transport) (*code
 }
 
 func NewCore(config agentcodex.Config, transport Transport, started func(*codex.Client)) *agentcodex.Core {
-	if config.Connection == nil {
-		config.Connection = codex.StdioOptions{}
-	}
 	return newCore(config, func(ctx context.Context, options codex.StdioOptions) (*codex.Client, error) {
 		client, err := openClient(ctx, options, transport)
 		if err == nil && started != nil {

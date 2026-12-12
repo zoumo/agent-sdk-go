@@ -110,7 +110,7 @@ func (s *session) admitInterrupt() (string, error) {
 	case target == "":
 		return "", nil
 	case s.submission.interrupting:
-		return "", &agent.Error{Code: agent.ErrorFailedPrecondition, Reason: "interrupt_in_progress", Message: "Pi interrupt is already in progress"}
+		return target, &agent.Error{Code: agent.ErrorFailedPrecondition, Reason: "interrupt_in_progress", Message: "Pi interrupt is already in progress"}
 	}
 	s.submission.interrupting = true
 	return target, nil

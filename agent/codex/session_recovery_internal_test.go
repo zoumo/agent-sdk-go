@@ -30,15 +30,16 @@ type recoveryRequest struct {
 }
 
 type recoveryPeer struct {
-	holdPage   chan struct{}
-	unanswered chan recoveryRequest
-	holdAnswer chan struct{}
-	answers    chan recoveryRequest
-	prefix     string
-	inputs     chan recoveryRequest
-	resumes    chan recoveryRequest
-	pages      chan recoveryRequest
-	replies    *io.PipeWriter
+	holdInterrupt bool
+	holdPage      chan struct{}
+	unanswered    chan recoveryRequest
+	holdAnswer    chan struct{}
+	answers       chan recoveryRequest
+	prefix        string
+	inputs        chan recoveryRequest
+	resumes       chan recoveryRequest
+	pages         chan recoveryRequest
+	replies       *io.PipeWriter
 }
 
 func recoveryResult(id string) string {
@@ -96,7 +97,9 @@ func (peer *recoveryPeer) dial(ctx context.Context) (*codex.Client, error) {
 				peer.respond(request, `"result":{"status":"unsubscribed"}`)
 			case "turn/interrupt":
 				peer.inputs <- request
-				peer.respond(request, `"result":{}`)
+				if !peer.holdInterrupt {
+					peer.respond(request, `"result":{}`)
+				}
 			case "thread/name/set":
 				peer.respond(request, `"result":{}`)
 			}
@@ -104,6 +107,44 @@ func (peer *recoveryPeer) dial(ctx context.Context) (*codex.Client, error) {
 	}()
 	open := codexbridge.NewClient.(func(context.Context, codex.StdioOptions, codexbridge.Transport) (*codex.Client, error))
 	return open(ctx, codex.StdioOptions{}, codexbridge.Transport{Reader: output, Writer: input})
+}
+
+func TestInterruptDispatchBeforeRecovery(t *testing.T) {
+	withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
+		peer := &test.peers[0]
+		peer.holdInterrupt = true
+		peer.notifyLifecycle(t, startT3)
+		require.Equal(t, agent.EventSessionStateUpdate, test.nextEvent(t).Type())
+		type outcome struct {
+			receipt agent.InterruptReceipt
+			err     error
+		}
+		results := make(chan outcome, 1)
+		for _, rejected := range []bool{true, false} {
+			go func() {
+				receipt, err := test.session.Interrupt(t.Context(), agent.InterruptOptions{})
+				results <- outcome{receipt, err}
+			}()
+			synctest.Wait()
+			require.Len(t, peer.inputs, 1)
+			request := <-peer.inputs
+			require.Equal(t, "turn/interrupt", request.Method)
+			want := agent.InterruptReceipt{Target: "T3", Acceptance: agent.Acceptance{Sent: new(true)}}
+			code := agent.ErrorOutcomeUnknown
+			if rejected {
+				peer.respond(request, `"error":{"code":-32602,"message":"refused"}`)
+				want.Acceptance.NativeAccepted = new(false)
+				code = agent.ErrorNativeRejected
+			} else {
+				require.NoError(t, peer.replies.Close())
+			}
+			got := <-results
+			require.Equal(t, code, agent.CodeOf(got.err))
+			require.Equal(t, want, got.receipt)
+		}
+		synctest.Wait()
+		require.Empty(t, test.peers[1].inputs)
+	})
 }
 
 func TestSessionRecoveryAnswerInFlight(t *testing.T) {

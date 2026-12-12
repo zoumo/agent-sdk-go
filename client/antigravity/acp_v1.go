@@ -108,6 +108,8 @@ func (p *acpV1) cancel(ctx context.Context, id string) (<-chan error, error) {
 		sent, _ := p.wire.finish(token, call, err)
 		if sent {
 			completed <- nil
+		} else if call.attempted {
+			completed <- errors.Join(ErrCancelOutcomeUnknown, p.result(ctx, err, nil, nil))
 		} else {
 			completed <- p.result(ctx, err, nil, nil)
 		}

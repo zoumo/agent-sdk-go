@@ -118,6 +118,7 @@ const (
 // InterruptReceipt identifies the target work known to the session and the
 // control acknowledgement observed for the interrupt.
 type InterruptReceipt struct {
-	Target string
-	Result InterruptResult
+	Target     string
+	Result     InterruptResult
+	Acceptance Acceptance
 }

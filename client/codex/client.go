@@ -25,6 +25,7 @@ type pendingCall struct {
 	method   string
 	started  bool
 	writing  bool
+	written  bool
 	done     chan struct{}
 	result   json.RawMessage
 	err      error
@@ -493,6 +494,7 @@ func (c *Client) writeLoop() {
 		}
 		if m.call != nil {
 			m.call.writing = false
+			m.call.written = err == nil
 			if errors.Is(err, ErrInputClosed) {
 				dispatch := NotSent
 				if m.call.started {
@@ -523,6 +525,9 @@ func (c *Client) finishLocked(p *pendingCall, result json.RawMessage, err error)
 		delete(c.pending, p.id)
 	}
 	p.result = result
+	if failure, ok := errors.AsType[*CallError](err); ok {
+		failure.Written = p.written
+	}
 	p.err = err
 	p.finished = true
 	close(p.done)

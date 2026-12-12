@@ -448,16 +448,19 @@ union InterruptReceipt {
   acknowledged: {
     target: NonEmptyString,
     result: "control_acknowledged",
+    acceptance: Acceptance,
   },
   noActiveWork: {
     target: "",
     result: "no_active_work",
+    acceptance: Acceptance,
   },
 }
 
 model FailedInterruptReceipt {
   target?: NonEmptyString;
   result?: "control_acknowledged" | "no_active_work";
+  acceptance: Acceptance;
 }
 
 /** 以下接口均是可选的 Session 能力。未提供时，调用方不得假定操作成功。 */

@@ -2,6 +2,7 @@
 
 ## 2026-12-13
 
+* [中断回执](modules/agent/design.md#中断回执)在成功与失败时均保留控制发送证据。[ADR 0009](adr/0009-interrupt-acceptance.md)
 * [四适配器启动声明](modules/agent/design.md#启动声明)和[进程内配置](modules/agent/core.tsp)区分 Launch 与 Connect，明确托管监听、重连归属和[可选原生认证](modules/codex/native-protocol.md#原生连接入口)。
 
 ## 2026-12-12

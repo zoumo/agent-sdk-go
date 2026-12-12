@@ -109,6 +109,69 @@ The source/schema target is Codex **0.177.3** at `58a34cdec07973026e933ce8ee6d43
 
 Raw `Call`/types support is not workflow support: steering/work queues, thread administration (delete/rename/compact), hooks/plugins, MCP server discovery or management, realtime, credential management, and durable recovery are out of scope. Run the [offline checks](../../docs/testing.md#run-the-offline-checks) for your SDK revision; see the [fixed recording index](../../replay/data/index.json) and [opt-in CLI checks](../../docs/testing.md#opt-in-real-cli-checks) for live evidence boundaries.
 
+### Migrating from v0.3.0
+
+`Client.ListThreadTurns` now returns `ThreadTurnsListResponse.Data` as
+`[]types.ThreadTurnsListTurn`. Assigning it to `[]types.Turn` or passing an
+entry to a function taking `types.Turn` will fail to compile. Change page
+consumers to accept the new type. Ordinary turn notifications and
+`Thread.Turns` still use `types.Turn`. Use `ID` to correlate both shapes.
+`ClientTurnID` is optional and can differ from the server's ID.
+
+```go
+func printPage(page types.ThreadTurnsListResponse) {
+	for _, entry := range page.Data {
+		fmt.Println(entry.ID, entry.ClientTurnID.ValueOr(""))
+		if facts, ok := entry.Metadata.Get(); ok {
+			fmt.Println(len(facts.Data), facts.NextCursor.ValueOr(""))
+		}
+	}
+}
+```
+
+Remove the following wire keys from `UnknownFields` on the indicated objects.
+Encoding a known key there fails with `UnknownFields duplicates known member`
+even when the named field is unset. Continue forwarding other extensions in
+`UnknownFields` and unrecognized union variants in `Unknown`.
+
+| Wire key | Go field | Value inside `types.Optional` |
+| --- | --- | --- |
+| `clientTurnId` | `Turn.ClientTurnID`, `ThreadTurnsListTurn.ClientTurnID` | `string` |
+| `metadata` | `ThreadTurnsListTurn.Metadata` | `types.ThreadTurnMetadataPage` |
+| `useSearchMcp` | `ThreadStartParams.UseSearchMCP`, `ThreadResumeParams.UseSearchMCP` | `bool` |
+| `outputSchema` | `FunctionDynamicToolSpec.OutputSchema`, `FunctionDynamicToolNamespaceTool.OutputSchema` | `json.RawMessage` |
+| `promptWellbeingResults` | `AgentMessageModeration.PromptWellbeingResults` | `[]types.PromptWellbeingResult` |
+| `imageMetadata` | `ImageGenerationThreadItem.ImageMetadata` | `map[string]json.RawMessage` |
+
+Leave a field unset to omit it. Use `types.Some` for a value and `types.Null`
+for explicit null. `ImageMetadata` accepts an object or omission only.
+Dynamic function output schemas accept any JSON value. Keep large integers
+in raw JSON to preserve their digits.
+
+```go
+func startParams() types.ThreadStartParams {
+	tool := types.FunctionDynamicToolSpec{
+		Name: "lookup", Description: "Look up a record",
+		InputSchema:  json.RawMessage(`{"type":"object"}`),
+		OutputSchema: types.Some(json.RawMessage(`{"const":9007199254740993}`)),
+	}
+	return types.ThreadStartParams{
+		UseSearchMCP: types.Some(false),
+		DynamicTools: types.Some([]types.DynamicToolSpec{{Function: &tool}}),
+	}
+}
+
+func resumeParams(threadID string) types.ThreadResumeParams {
+	return types.ThreadResumeParams{ThreadID: threadID, UseSearchMCP: types.Null[bool]()}
+}
+```
+
+In 0.177.3, `metadata` and `useSearchMcp` appear only in the experimental
+export. The SDK defaults `capabilities.experimentalApi` to true and respects
+explicit false. Check the target server's capabilities before using these
+fields. The schema pin, recorded CLI versions and live checks describe
+separate evidence for each method and transport.
+
 ## Configuration, features and tools
 
 Creation uses `SessionOptions.Thread` (`types.ThreadStartParams`). Dynamic `Session.SetModel` and `Session.SetThinking` require `InitializeCapabilities{ExperimentalAPI: types.Some(true)}`; `ConfigurationReceipt` reports RPC acceptance only—observe `types.ThreadSettingsUpdatedNotification` for native settings facts.

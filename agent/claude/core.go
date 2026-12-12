@@ -53,7 +53,9 @@ func New(config Config) *Core {
 	}
 	core.leases = corelease.New[struct{}, *session](
 		providerCapabilities(),
-		nil,
+		func(context.Context) (struct{}, error) {
+			return struct{}{}, nativeOperationError("start", core.config.Launch.Env.Validate())
+		},
 		nil,
 	)
 	return core

@@ -89,6 +89,14 @@ func NewWebSocket(ctx context.Context, options WebSocketOptions) (*Client, error
 	return endpoint.connect(ctx, options.Limits, options.Initialize)
 }
 
+func (limits Limits) normalizedRemote() (Limits, error) {
+	limits, err := limits.normalized()
+	if err == nil && int64(limits.MaxFrameBytes) == math.MaxInt64 {
+		return Limits{}, errors.New("codex: remote frame limit is too large")
+	}
+	return limits, err
+}
+
 func (endpoint websocketEndpoint) connect(ctx context.Context, limits Limits, initialize types.InitializeParams) (*Client, error) {
 	if ctx == nil {
 		return nil, errors.New("codex: nil context")
@@ -96,12 +104,9 @@ func (endpoint websocketEndpoint) connect(ctx context.Context, limits Limits, in
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	limits, err := limits.normalized()
+	limits, err := limits.normalizedRemote()
 	if err != nil {
 		return nil, err
-	}
-	if int64(limits.MaxFrameBytes) == math.MaxInt64 {
-		return nil, errors.New("codex: remote frame limit is too large")
 	}
 	ctx, cancel := context.WithTimeout(ctx, limits.CallTimeout)
 	defer cancel()

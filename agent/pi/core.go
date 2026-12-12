@@ -101,8 +101,10 @@ func New(config Config) *Core {
 	return &Core{
 		config:    config,
 		telemetry: telemetry.New("pi", config.TracerProvider, config.MeterProvider, config.Tracer),
-		leases:    corelease.New[struct{}, *session](coreCapabilities(), nil, nil),
-		owners:    make(map[string]bool),
+		leases: corelease.New[struct{}, *session](coreCapabilities(), func(context.Context) (struct{}, error) {
+			return struct{}{}, operationError("start", launch.Env.Validate())
+		}, nil),
+		owners: make(map[string]bool),
 	}
 }
 

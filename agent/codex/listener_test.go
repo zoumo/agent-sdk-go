@@ -3,13 +3,16 @@ package agentcodex_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"math"
 	"net"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -18,6 +21,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/agent/codex"
+	"github.com/zoumo/agent-sdk-go/client/codex"
 	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
@@ -44,9 +48,20 @@ func TestLaunchListenerPeer(t *testing.T) {
 	if endpoint.Scheme == "unix" {
 		network, address = "unix", endpoint.Path
 	}
+	if mode == "symlink" {
+		target := filepath.Join(filepath.Dir(filepath.Dir(address)), "daemon.sock")
+		require.NoError(t, os.Symlink(target, address))
+		address = target
+	}
+	if mode == "contended" {
+		require.NoError(t, os.WriteFile("peer.sock", []byte("another owner"), 0o600))
+	}
 	time.Sleep(60 * time.Millisecond)
 	listener, err := (&net.ListenConfig{}).Listen(t.Context(), network, address)
 	require.NoError(t, err)
+	if mode == "bound-exit" {
+		os.Exit(3)
+	}
 	server := http.Server{ReadHeaderTimeout: time.Second, Handler: http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		if request.Header.Get("Authorization") != "" || mode == "reject" {
 			writer.WriteHeader(http.StatusForbidden)
@@ -180,7 +195,7 @@ func TestLaunchListenerReconnectAndExit(t *testing.T) {
 }
 
 func TestLaunchListenerFailure(t *testing.T) {
-	for _, mode := range []string{"exit", "stall", "reject", "invalid"} {
+	for _, mode := range []string{"exit", "bound-exit", "stall", "reject", "invalid"} {
 		t.Run(mode, func(t *testing.T) {
 			config := listenerConfig(t, "unix", mode)
 			core := agentcodex.New(config)
@@ -193,9 +208,23 @@ func TestLaunchListenerFailure(t *testing.T) {
 			require.Error(t, err)
 			require.FileExists(t, filepath.Join(config.Launch.Dir, "started"))
 			require.NoFileExists(t, filepath.Join(config.Launch.Dir, "peer.sock"))
+			entries, err := os.ReadDir(config.Launch.Dir)
+			require.NoError(t, err)
+			require.Len(t, entries, 1)
 			require.NoError(t, core.Stop(t.Context()))
 		})
 	}
+}
+
+func TestLaunchListenerInvalidFrameLimit(t *testing.T) {
+	config := listenerConfig(t, "unix", "serve")
+	config.Limits = codex.Limits{MaxFrameBytes: math.MaxInt}
+	if int64(config.Limits.MaxFrameBytes) != math.MaxInt64 {
+		t.Skip("requires 64-bit int")
+	}
+	config.Launch.Executable = filepath.Join(config.Launch.Dir, "absent")
+	_, err := agentcodex.New(config).Start(t.Context())
+	require.ErrorContains(t, errors.Unwrap(err), "remote frame limit is too large")
 }
 
 func TestLaunchListenerPreservesReplacement(t *testing.T) {
@@ -215,4 +244,57 @@ func TestLaunchListenerPreservesReplacement(t *testing.T) {
 	conn, err := (&net.Dialer{}).DialContext(ctx, "unix", path)
 	require.NoError(t, err)
 	require.NoError(t, conn.Close())
+}
+
+func TestLaunchListenerUnixPublication(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	config := listenerConfig(t, "unix", "contended")
+	path := filepath.Join(config.Launch.Dir, "peer.sock")
+	_, err := agentcodex.New(config).Start(ctx)
+	require.ErrorIs(t, err, os.ErrExist)
+	content, err := os.ReadFile(path)
+	require.NoError(t, err)
+	require.Equal(t, "another owner", string(content))
+	require.NoError(t, os.Remove(path))
+
+	for range 2 {
+		config.Launch.Env = processenv.Declaration{}.WithOverrides("SDK_LISTENER_TEST=symlink")
+		core := agentcodex.New(config)
+		t.Cleanup(func() { _ = core.Stop(context.Background()) })
+		_, err := core.Start(ctx)
+		require.NoError(t, err)
+		target, err := os.Readlink(path)
+		require.NoError(t, err)
+		require.NoError(t, core.Stop(ctx))
+		_, err = os.Lstat(path)
+		require.ErrorIs(t, err, os.ErrNotExist)
+		require.NoError(t, os.Remove(target))
+	}
+}
+
+func TestLaunchListenerLongUnixPath(t *testing.T) {
+	config := listenerConfig(t, "unix", "serve")
+	root := config.Launch.Dir
+	dir := filepath.Join(root, strings.Repeat("a", 88-len(root)))
+	require.NoError(t, os.Mkdir(dir, 0o700))
+	path := filepath.Join(dir, "peer.sock")
+	config.Launch.Listen = "unix://" + path
+	core := agentcodex.New(config)
+	t.Cleanup(func() { _ = core.Stop(context.Background()) })
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	_, err := core.Start(ctx)
+	require.NoError(t, err)
+	target, err := os.Readlink(path)
+	require.NoError(t, err)
+	require.True(t, filepath.IsAbs(target))
+	conn, err := (&net.Dialer{}).DialContext(ctx, "unix", path)
+	require.NoError(t, err)
+	require.NoError(t, conn.Close())
+	require.NoError(t, core.Stop(ctx))
+	require.NoDirExists(t, filepath.Dir(target))
+	entries, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	require.Empty(t, entries)
 }

@@ -1,6 +1,7 @@
 package agentpi
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -26,7 +27,7 @@ func (p *Core) ReadMainHistory(ctx context.Context, opts agent.MainHistoryOption
 		}}).Validate(); err != nil {
 			return err
 		}
-		native := pi.Options{Cwd: opts.Cwd, Env: p.processEnvironment(opts.ProcessEnv)}
+		native := pi.Options{Cwd: cmp.Or(p.config.Launch.Dir, opts.Cwd), Env: p.processEnvironment(opts.ProcessEnv)}
 		scope, err := native.HistoryScope()
 		if err != nil {
 			return operationError("read_history", err)
@@ -102,7 +103,7 @@ func (p *Core) ResumeWithReplay(ctx context.Context, options agent.ResumeOptions
 	native, err := json.Marshal(struct {
 		SessionID string `json:"sessionId"`
 		Cwd       string `json:"cwd"`
-	}{options.SessionID, options.Cwd})
+	}{options.SessionID, cmp.Or(p.config.Launch.Dir, options.Cwd)})
 	if err != nil {
 		return nil, err
 	}

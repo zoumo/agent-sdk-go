@@ -91,18 +91,23 @@ func TestPiNativeEnvironmentSelectsLaunchAndHistory(t *testing.T) {
 				processenv.Literal("SDK_PI_VALUE", "declared"),
 				processenv.Literal("SDK_PI_DECLARED_ONLY", "declared"),
 			}
+			var launchDir string
+			requestDir := cwd
+			if replace {
+				launchDir, requestDir = cwd, t.TempDir()
+			}
 			core := agentpi.New(agentpi.Config{
-				Launch:                 &agentpi.LaunchOptions{Executable: exe, Args: []string{"-test.run=^TestPiRPCPeer$", "--"}, Env: declaration},
+				Launch:                 &agentpi.LaunchOptions{Executable: exe, Args: []string{"-test.run=^TestPiRPCPeer$", "--"}, Env: declaration, Dir: launchDir},
 				DisableContextSampling: true,
 			})
 			ctx := t.Context()
 			_, err = core.Start(ctx)
 			require.NoError(t, err)
 			t.Cleanup(func() { assert.NoError(t, core.Stop(context.Background())) })
-			options := agent.OpenOptions{Cwd: cwd, ProcessEnv: map[string]string{
+			options := agent.OpenOptions{Cwd: requestDir, ProcessEnv: map[string]string{
 				hostKey: selectedHome, "PI_CODING_AGENT_SESSION_DIR": "", "SDK_PI_VALUE": "operation",
 			}}
-			historyOptions := agent.MainHistoryOptions{Cwd: cwd, SessionID: id, ProcessEnv: options.ProcessEnv}
+			historyOptions := agent.MainHistoryOptions{Cwd: requestDir, SessionID: id, ProcessEnv: options.ProcessEnv}
 			history, err := core.ReadMainHistory(ctx, historyOptions)
 			require.NoError(t, err)
 			assert.Equal(t, id, history.SessionID)

@@ -78,7 +78,6 @@ func freezeConnection(config Config) (codex.ConnectionOptions, *codex.StdioOptio
 		if !slices.Contains(args, "app-server") {
 			args = append(args, "app-server")
 		}
-		args = append(args, "--listen", launch.Listen)
 		child.Args = args
 		endpoint = Endpoint(launch.Listen)
 	}

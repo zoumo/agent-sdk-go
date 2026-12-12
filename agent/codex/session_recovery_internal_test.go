@@ -29,6 +29,7 @@ type recoveryRequest struct {
 }
 
 type recoveryPeer struct {
+	unanswered chan recoveryRequest
 	holdAnswer chan struct{}
 	answers    chan recoveryRequest
 	prefix     string
@@ -83,7 +84,14 @@ func (peer *recoveryPeer) dial(ctx context.Context) (*codex.Client, error) {
 			case "":
 				peer.answers <- request
 			case "thread/unsubscribe":
+				if peer.unanswered != nil {
+					peer.unanswered <- request
+					continue
+				}
 				peer.respond(request, `"result":{"status":"unsubscribed"}`)
+			case "turn/interrupt":
+				peer.inputs <- request
+				peer.respond(request, `"result":{}`)
 			case "thread/name/set":
 				peer.respond(request, `"result":{}`)
 			}

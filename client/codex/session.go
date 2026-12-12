@@ -81,6 +81,7 @@ type (
 type Session struct {
 	startRaw          json.RawMessage
 	resumeRaw         json.RawMessage
+	beforeResume      int
 	client            *Client
 	root              string
 	generation        uint64
@@ -90,6 +91,7 @@ type Session struct {
 	closed            bool
 	cause             error
 	cleanupOnce       sync.Once
+	cleanupDone       chan struct{}
 	cleanupResult     sessionCleanup
 	cancel            context.CancelFunc
 	members           map[string]struct{}
@@ -250,12 +252,23 @@ func (s *Session) finishLocked(cause error) {
 // waits for a consumer. Shared physical attachments detach only after their
 // last Session observer releases them.
 func (s *Session) Close() error {
-	return s.cleanup().err
+	return s.cleanup(context.Background()).err
 }
 
-func (s *Session) cleanup() sessionCleanup {
-	s.cleanupOnce.Do(func() { s.cleanupResult = s.client.ownership.close(s) })
-	return s.cleanupResult
+func (s *Session) cleanup(ctx context.Context) sessionCleanup {
+	s.cleanupOnce.Do(func() {
+		s.cleanupDone = make(chan struct{})
+		go func() {
+			s.cleanupResult = s.client.ownership.close(context.WithoutCancel(ctx), s)
+			close(s.cleanupDone)
+		}()
+	})
+	select {
+	case <-s.cleanupDone:
+		return s.cleanupResult
+	case <-ctx.Done():
+		return sessionCleanup{err: ctx.Err()}
+	}
 }
 
 // Abort explicitly abandons consumption, releases the unread FIFO and performs
@@ -267,18 +280,18 @@ func (s *Session) Abort() error {
 
 // AbortAndCount performs Abort and reports how many accepted events this call discarded.
 func (s *Session) AbortAndCount() (int, error) {
-	discarded, cleanup := s.abort()
+	discarded, cleanup := s.abort(context.Background())
 	return discarded, cleanup.err
 }
 
-func (s *Session) abort() (int, sessionCleanup) {
+func (s *Session) abort(ctx context.Context) (int, sessionCleanup) {
 	c := s.client
 	c.mu.Lock()
 	s.finishLocked(nil)
 	cause := s.cause
 	c.mu.Unlock()
 	discarded, _ := s.queue.AbortAndCount(cause)
-	return discarded, s.cleanup()
+	return discarded, s.cleanup(ctx)
 }
 
 // Unattributed returns the shared connection's bounded diagnostic snapshot,

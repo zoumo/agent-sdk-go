@@ -35,6 +35,7 @@ type session struct {
 	checkpoint     turnCheckpoint
 	overlap        recoveryOverlap
 	cancelRecovery context.CancelFunc
+	reconciling    bool
 	tools          agent.EffectiveTools
 	stream         *eventstream.Stream
 
@@ -164,7 +165,7 @@ func (s *session) StartOrSteer(
 			nil,
 		)
 	}
-	if s.disconnectedLocked() {
+	if s.reconciling || s.disconnectedLocked() {
 		s.mu.Unlock()
 		return codexInputNotApplied(false), recoveringError()
 	}
@@ -322,7 +323,7 @@ func (s *session) Interrupt(
 			nil,
 		)
 	}
-	if s.disconnectedLocked() {
+	if s.reconciling || s.disconnectedLocked() {
 		s.mu.Unlock()
 		return agent.InterruptReceipt{}, recoveringError()
 	}
@@ -437,13 +438,13 @@ func (s *session) receiveUntilTerminal() (error, bool) {
 			}
 			return err, false
 		}
-		buffered := s.overlap.next()
-		if s.dispatchDynamicTool(received, stop) {
-			continue
-		}
-		events, convertErr := s.convertReceived(received)
-		if convertErr != nil {
-			return convertErr, true
+		buffered := s.overlap.turns
+		var events []agent.Event
+		if !s.superseded(received) && !s.dispatchDynamicTool(received, stop) {
+			events, err = s.convertReceived(received)
+			if err != nil {
+				return err, true
+			}
 		}
 		if err := s.publishObserved(received.Source, events, buffered); err != nil {
 			return adapterError(
@@ -452,6 +453,14 @@ func (s *session) receiveUntilTerminal() (error, bool) {
 				"deliver unified Codex event",
 				err,
 			), true
+		}
+		if s.overlap.remaining > 0 {
+			s.overlap.remaining--
+			if s.overlap.remaining == 0 {
+				if err := s.finishHandoff(); err != nil {
+					return err, true
+				}
+			}
 		}
 	}
 }

@@ -14,4 +14,9 @@ type Transport struct {
 
 var NewClient, NewCore any
 
-var PendingEvents func(session any) int
+type RecoveryKey struct{}
+
+var (
+	PendingEvents func(session any) (beforeResume, pending int)
+	Discard       func(context.Context, any) error
+)

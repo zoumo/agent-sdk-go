@@ -451,7 +451,11 @@ func (s *session) itemStarted(received codex.Received) ([]agent.Event, error) {
 		item.Plan != nil:
 		return nil, nil
 	default:
-		return s.toolCall(received, data.StartedAtMs, data.Item)
+		tool, known := unifiedCodexTool(item)
+		if !known {
+			return s.itemGap(received, item)
+		}
+		return s.toolCall(received, data.StartedAtMs, tool)
 	}
 }
 
@@ -471,7 +475,11 @@ func (s *session) itemCompleted(received codex.Received) ([]agent.Event, error) 
 	case item.Plan != nil:
 		return nil, nil
 	default:
-		return s.toolResult(received, data.CompletedAtMs, data.Item)
+		tool, known := unifiedCodexTool(item)
+		if !known {
+			return s.itemGap(received, item)
+		}
+		return s.toolResult(received, data.CompletedAtMs, tool)
 	}
 }
 

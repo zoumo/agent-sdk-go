@@ -31,7 +31,7 @@ func (s *session) Inject(ctx context.Context, input agent.Input) (receipt agent.
 			agent.ErrorClosed, agent.ErrorReasonSessionClosed, "session is closed", nil,
 		)
 	}
-	if s.disconnectedLocked() {
+	if s.reconciling || s.disconnectedLocked() {
 		s.mu.Unlock()
 		return receipt, recoveringError()
 	}

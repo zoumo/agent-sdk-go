@@ -12,7 +12,14 @@ import (
 
 func init() {
 	codexbridge.NewClient = newStreams
-	codexbridge.PendingEvents = func(session any) int { return session.(*Session).queue.Stats().Items }
+	codexbridge.PendingEvents = func(session any) (int, int) {
+		native := session.(*Session)
+		return native.beforeResume, native.queue.Stats().Items
+	}
+	codexbridge.Discard = func(ctx context.Context, session any) error {
+		_, cleanup := session.(*Session).abort(ctx)
+		return cleanup.err
+	}
 }
 
 func newStreams(ctx context.Context, options StdioOptions, transport codexbridge.Transport) (*Client, error) {

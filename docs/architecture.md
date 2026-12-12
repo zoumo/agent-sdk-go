@@ -50,14 +50,15 @@ is the enforced source of truth for exact package import allowlists.
 
 | Layer / package | Role | Allowed non-stdlib production dependencies |
 |---|---|---|
-| `client/{codex,claude,pi,antigravity}` | Native protocol clients, codecs, transport, lifecycle | Own `types` (Codex/Claude), `client/internal/*`, `internal/queue`, `processenv`; Codex and Claude also use `mcp` and `internal/tracecontext` (no `agent`, no cross-provider imports) |
+| `client/{codex,claude,pi,antigravity}` | Native protocol clients, codecs, transport, lifecycle | Own `types` (Codex/Claude), `client/internal/*`, `internal/queue`, `processenv`; Codex and Claude also use `mcp` and `internal/tracecontext`, Codex alone uses `internal/codexbridge` (no `agent`, no cross-provider imports) |
 | `client/{codex,claude}/types` | Native wire types and strict codecs | `client/internal/strictjson`; Claude `types` also uses `mcp` |
 | `mcp` | Shared MCP configuration and validation | `processenv` |
 | `processenv` | Shared process environment declaration, named-value resolution, and snapshot | None (standard library only) |
 | `client/internal/strictjson` | Strict JSON validation | None (standard library only) |
 | `client/internal/lineage` | Confirmed relationship facts ([contract](../harness/modules/client/child-observation.md#lineage-shared-relationship-rules)) | Standard library only (no native SDKs or answer authority) |
 | `agent` | Adapter-neutral unified contract, options, errors, `Tracer` | `mcp`, `internal/tracecontext` |
-| `agent/{codex,claude,pi,antigravity}` | Provider adapters for `agent` | `agent`, `mcp`, `processenv`, own `client/<provider>` (and `types`), `agent/internal/*`, `internal/{queue,uuidv4}`, OTel `trace`/`metric` APIs |
+| `agent/{codex,claude,pi,antigravity}` | Provider adapters for `agent` | `agent`, `mcp`, `processenv`, own `client/<provider>` (and `types`), `agent/internal/*`, `internal/{queue,uuidv4}`, OTel `trace`/`metric` APIs, `internal/codexbridge` (Codex only) |
+| `internal/codexbridge` | Internal Codex stream injection and recovery coordination | Standard library only |
 | `agent/internal/*` | Shared adapter mechanics (`corelease`, `eventstream`, `eventenvelope`, `historyreader`, `interactionledger`, `submissiontrace`, `telemetry`) | `agent` plus narrow per-package primitives (`internal/queue` for `eventstream`, `internal/uuidv4` for `eventenvelope`/`interactionledger`, OTel APIs for `telemetry`); never native SDKs or adapters |
 | `internal/{queue,tracecontext,uuidv4}` | Concurrent FIFO ([delivery](../harness/modules/client/session.md#delivery-event-delivery)), W3C carrier check, UUIDv4 | `github.com/zoumo/channx` (`queue`), `google/uuid` (`uuidv4`), none (`tracecontext`) |
 | `internal/testsupport/mocktest`, `tests/simulation` | Test-only Replay bridge and SDK simulation host | Public `replay` package only (never `replay/*` or `internal/replay/*`); excluded from SDK production |

@@ -117,11 +117,8 @@ func TestOpenClaimsNativeIdentityBeforeAnyUserInput(t *testing.T) {
 				assert.Empty(t, observation.UserFrames)
 			}
 			assert.Equal(t, initialID, session.ID())
-			{
-				probe, cancelProbe := context.WithCancel(t.Context())
-				cancelProbe()
-				assert.ErrorIs(t, session.Wait(probe), context.Canceled)
-			}
+			assert.NoError(t, session.Wait(ctx))
+			assert.NoError(t, provider.Wait(ctx))
 		})
 	}
 }

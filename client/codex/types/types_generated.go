@@ -2355,9 +2355,9 @@ const (
 
 // Wellbeing results for a single scored input item.
 type PromptWellbeingResult struct {
-	InputItemID string             `json:"inputItemId" protocol:"required"`
-	Labels      []string           `json:"labels" protocol:"required"`
-	Scores      map[string]float64 `json:"scores" protocol:"required"`
+	InputItemID string                 `json:"inputItemId" protocol:"required"`
+	Labels      []string               `json:"labels" protocol:"required"`
+	Scores      map[string]json.Number `json:"scores" protocol:"required"`
 	// UnknownFields preserves unrecognized members for forward-compatible round trips.
 	UnknownFields map[string]json.RawMessage `json:"-"`
 }

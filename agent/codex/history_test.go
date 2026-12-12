@@ -176,11 +176,13 @@ func TestResumeWithReplayChangedAnchorKeepsUpperBound(t *testing.T) {
 	const prefix = `{"turnId":"earlier","item":{"id":"reply","type":"agentMessage","text":"prefix"}}`
 	const later = `{"turnId":"t","item":{"id":"later","type":"agentMessage","text":"later"}}`
 	const withEvidence = `{"turnId":"t","future":9007199254740992,"item":{"id":"reply","type":"agentMessage","text":"saved"}}`
+	const withScore = `{"turnId":"t","item":{"id":"reply","type":"agentMessage","text":"saved","moderation":{"moderated":false,"promptWellbeingResults":[{"inputItemId":"input","labels":["label"],"scores":{"label":1.0}}]}}}`
 	for _, tc := range []struct {
 		name, anchor, changed string
 		withPrefix            bool
 	}{
 		{"message", savedMessage, strings.Replace(savedMessage, "saved", "changed", 1), false},
+		{"score literal", withScore, strings.Replace(withScore, "1.0", "1", 1), false},
 		{"native evidence after prefix", withEvidence, strings.Replace(withEvidence, "9007199254740992", "9007199254740993", 1), true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

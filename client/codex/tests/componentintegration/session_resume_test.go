@@ -72,24 +72,68 @@ func TestNativeSessionPermissionParamsOnStartAndResume(t *testing.T) {
 	}
 }
 
-func TestNativeSessionSendsExtensionsFromUnknownFields(t *testing.T) {
+func TestNativeSessionSearchMCPOnStartAndResume(t *testing.T) {
+	for _, test := range []struct {
+		name  string
+		value types.Optional[bool]
+		want  string
+	}{
+		{name: "omitted"},
+		{name: "false", value: types.Some(false), want: "false"},
+		{name: "true", value: types.Some(true), want: "true"},
+		{name: "null", value: types.Null[bool](), want: "null"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			start := startFake(t, "normal", codex.Limits{})
+			started, err := codex.Open(t.Context(), codex.SessionOptions{
+				Client: start.c,
+				Thread: types.ThreadStartParams{UseSearchMCP: test.value},
+			})
+			require.NoError(t, err)
+			t.Cleanup(func() { _ = started.Close() })
+			want := map[string]json.RawMessage{}
+			if test.want != "" {
+				want["useSearchMcp"] = json.RawMessage(test.want)
+			}
+			var params map[string]json.RawMessage
+			require.NoError(t, json.Unmarshal(requireFrame(t, start, "thread/start").Params, &params))
+			require.Equal(t, want, params)
+
+			resume := startFake(t, "resume-normal", codex.Limits{})
+			resumed, err := codex.Open(t.Context(), codex.SessionOptions{
+				Client: resume.c,
+				Resume: &types.ThreadResumeParams{ThreadID: resumedNativeID, UseSearchMCP: test.value},
+			})
+			require.NoError(t, err)
+			t.Cleanup(func() { _ = resumed.Close() })
+			want["threadId"], err = json.Marshal(resumedNativeID)
+			require.NoError(t, err)
+			var resumedParams map[string]json.RawMessage
+			require.NoError(t, json.Unmarshal(requireFrame(t, resume, "thread/resume").Params, &resumedParams))
+			require.Equal(t, want, resumedParams)
+		})
+	}
+}
+
+func TestNativeSessionDynamicToolOutputSchemas(t *testing.T) {
 	const outputSchema = `{"type":"object","const":9007199254740993}`
 	dynamicTools := types.Some([]types.DynamicToolSpec{
 		{Function: &types.FunctionDynamicToolSpec{
 			Name: "standalone", Description: "Standalone", InputSchema: json.RawMessage(`{}`),
-			UnknownFields: map[string]json.RawMessage{"outputSchema": json.RawMessage(outputSchema)},
+			OutputSchema: types.Some(json.RawMessage(outputSchema)),
 		}},
 		{Namespace: &types.NamespaceDynamicToolSpec{
 			Name: "group", Description: "Group", Tools: []types.DynamicToolNamespaceTool{
 				{Function: &types.FunctionDynamicToolNamespaceTool{
 					Name: "nested", Description: "Nested", InputSchema: json.RawMessage(`{}`),
-					UnknownFields: map[string]json.RawMessage{"outputSchema": json.RawMessage(`null`)},
+					OutputSchema: types.Null[json.RawMessage](),
 				}},
 			},
 		}},
 	})
 	const startJSON = `{
 		"useSearchMcp":false,
+		"future":9007199254740993,
 		"dynamicTools":[
 			{"type":"function","name":"standalone","description":"Standalone","inputSchema":{},"outputSchema":` + outputSchema + `},
 			{"type":"namespace","name":"group","description":"Group","tools":[
@@ -98,36 +142,21 @@ func TestNativeSessionSendsExtensionsFromUnknownFields(t *testing.T) {
 		]
 	}`
 
-	t.Run("start", func(t *testing.T) {
-		peer := startFake(t, "normal", codex.Limits{})
-		session, err := codex.Open(t.Context(), codex.SessionOptions{
-			Client: peer.c,
-			Thread: types.ThreadStartParams{
-				DynamicTools:  dynamicTools,
-				UnknownFields: map[string]json.RawMessage{"useSearchMcp": json.RawMessage(`false`)},
-			},
-		})
-		require.NoError(t, err)
-		t.Cleanup(func() { _ = session.Close() })
-		params := string(requireFrame(t, peer, "thread/start").Params)
-		require.JSONEq(t, startJSON, params)
-		require.Contains(t, params, outputSchema)
+	peer := startFake(t, "normal", codex.Limits{})
+	session, err := codex.Open(t.Context(), codex.SessionOptions{
+		Client: peer.c,
+		Thread: types.ThreadStartParams{
+			DynamicTools:  dynamicTools,
+			UseSearchMCP:  types.Some(false),
+			UnknownFields: map[string]json.RawMessage{"future": json.RawMessage(`9007199254740993`)},
+		},
 	})
-	t.Run("resume", func(t *testing.T) {
-		peer := startFake(t, "resume-normal", codex.Limits{})
-		session, err := codex.Open(t.Context(), codex.SessionOptions{
-			Client: peer.c,
-			Resume: &types.ThreadResumeParams{
-				ThreadID:      resumedNativeID,
-				UnknownFields: map[string]json.RawMessage{"useSearchMcp": json.RawMessage(`null`)},
-			},
-		})
-		require.NoError(t, err)
-		t.Cleanup(func() { _ = session.Close() })
-		expected, err := json.Marshal(map[string]any{"threadId": resumedNativeID, "useSearchMcp": nil})
-		require.NoError(t, err)
-		require.JSONEq(t, string(expected), string(requireFrame(t, peer, "thread/resume").Params))
-	})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = session.Close() })
+	params := string(requireFrame(t, peer, "thread/start").Params)
+	require.JSONEq(t, startJSON, params)
+	require.Contains(t, params, outputSchema)
+	require.Contains(t, params, `"future":9007199254740993`)
 }
 
 func TestSessionResumePreservesIdentityLiveOrderAndSeparateResponse(t *testing.T) {

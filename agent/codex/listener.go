@@ -26,6 +26,7 @@ type listenerProcess struct {
 	exit     agent.ProcessExit
 	socket   string
 	private  string
+	alias    string
 	file     os.FileInfo
 	daemon   func()
 	stopping sync.Once
@@ -67,14 +68,22 @@ func (p *Core) launchListener(ctx context.Context) (*listenerProcess, error) {
 		if err != nil {
 			return nil, err
 		}
-		if len(filepath.Join(dir, "codex.sock")) >= listener.SocketPathLimit {
-			_ = os.Remove(dir)
-			dir, err = os.MkdirTemp("/tmp", ".codex-")
+		child.private = filepath.Join(dir, "codex.sock")
+		if len(child.private) >= listener.SocketPathLimit {
+			tmp, err := os.MkdirTemp("/tmp", ".codex-")
 			if err != nil {
+				_ = os.Remove(dir)
 				return nil, err
 			}
+			alias := child.private
+			child.private = filepath.Join(tmp, "codex.sock")
+			if err := os.Symlink(child.private, alias); err != nil {
+				_ = os.Remove(dir)
+				child.cleanupSocket()
+				return nil, err
+			}
+			child.alias = alias
 		}
-		child.private = filepath.Join(dir, "codex.sock")
 		cmd.Args = append(cmd.Args, "--listen", "unix://"+child.private)
 	case codex.WebSocketOptions:
 		cmd.Args = append(cmd.Args, "--listen", endpoint.URL)
@@ -111,7 +120,15 @@ func (child *listenerProcess) publishSocket() error {
 	if info.Mode()&(os.ModeSocket|os.ModeSymlink) == 0 {
 		return errors.New("codex: listener path is not a socket")
 	}
-	if err := listener.Publish(child.private, child.socket); err != nil {
+	source := child.private
+	if child.alias != "" {
+		source = child.alias
+		info, err = os.Lstat(source)
+		if err != nil {
+			return err
+		}
+	}
+	if err := listener.Publish(source, child.socket); err != nil {
 		return err
 	}
 	child.file = info
@@ -129,6 +146,10 @@ func (child *listenerProcess) cleanupSocket() {
 	}
 	if child.daemon != nil {
 		child.daemon()
+	}
+	if child.alias != "" {
+		_ = os.Remove(child.alias)
+		_ = os.Remove(filepath.Dir(child.alias))
 	}
 	_ = os.Remove(child.private)
 	_ = os.Remove(filepath.Dir(child.private))

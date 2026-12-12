@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -270,4 +271,30 @@ func TestLaunchListenerUnixPublication(t *testing.T) {
 		require.ErrorIs(t, err, os.ErrNotExist)
 		require.NoError(t, os.Remove(target))
 	}
+}
+
+func TestLaunchListenerLongUnixPath(t *testing.T) {
+	config := listenerConfig(t, "unix", "serve")
+	root := config.Launch.Dir
+	dir := filepath.Join(root, strings.Repeat("a", 88-len(root)))
+	require.NoError(t, os.Mkdir(dir, 0o700))
+	path := filepath.Join(dir, "peer.sock")
+	config.Launch.Listen = "unix://" + path
+	core := agentcodex.New(config)
+	t.Cleanup(func() { _ = core.Stop(context.Background()) })
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	_, err := core.Start(ctx)
+	require.NoError(t, err)
+	target, err := os.Readlink(path)
+	require.NoError(t, err)
+	require.True(t, filepath.IsAbs(target))
+	conn, err := (&net.Dialer{}).DialContext(ctx, "unix", path)
+	require.NoError(t, err)
+	require.NoError(t, conn.Close())
+	require.NoError(t, core.Stop(ctx))
+	require.NoDirExists(t, filepath.Dir(target))
+	entries, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	require.Empty(t, entries)
 }

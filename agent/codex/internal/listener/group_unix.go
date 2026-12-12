@@ -4,11 +4,13 @@ package listener
 
 import (
 	"crypto/sha256"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"syscall"
+	"time"
 
 	"golang.org/x/sys/unix"
 )
@@ -50,6 +52,10 @@ func DaemonCleanup(private string) func() {
 	if target != filepath.Join(tmp, fmt.Sprintf("codex-daemon-%d/%x", os.Getuid(), key)) {
 		return nil
 	}
+	return cleanupWhenUnlocked(target)
+}
+
+func cleanupWhenUnlocked(target string) func() {
 	socket, err := os.Lstat(target)
 	if err != nil || socket.Mode()&os.ModeSocket == 0 {
 		return nil
@@ -65,10 +71,21 @@ func DaemonCleanup(private string) func() {
 			return
 		}
 		defer handle.Close()
-		if current, err := handle.Stat(); err != nil || !os.SameFile(info, current) || unix.Flock(int(handle.Fd()), unix.LOCK_EX|unix.LOCK_NB) != nil {
+		if current, err := handle.Stat(); err != nil || !os.SameFile(info, current) {
 			return
 		}
-		if current, err := os.Lstat(target); err != nil || !os.SameFile(socket, current) {
+		deadline := time.Now().Add(500 * time.Millisecond)
+		for {
+			err := unix.Flock(int(handle.Fd()), unix.LOCK_EX|unix.LOCK_NB)
+			if err == nil {
+				break
+			}
+			if !errors.Is(err, unix.EWOULDBLOCK) || time.Now().After(deadline) {
+				return
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		if current, err := os.Lstat(target); err != nil || current.Mode()&os.ModeSocket == 0 || !os.SameFile(socket, current) {
 			return
 		}
 		if current, err := os.Lstat(lock); err == nil && os.SameFile(info, current) && os.Remove(target) == nil {

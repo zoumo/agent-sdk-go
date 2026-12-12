@@ -1,0 +1,55 @@
+agent/antigravity/core.go
+  s_492ca7687a90ea::t_84d689e14110f8 60-63
+agent/claude/core.go
+  s_492ca7687a90ea::t_47a16bed5cf4ea 56-58
+agent/claude/resume.go
+  s_492ca7687a90ea::t_49c22eb3c003af 35-40,49,64
+agent/claude/resume_integration_test.go
+  s_492ca7687a90ea::t_0dffedfa4a6a8b 33,62,77,80-82,116-123,127-129
+agent/codex/config_internal_test.go
+  s_492ca7687a90ea::t_0cd1be2c5f3a1e 8,10,21-29
+agent/codex/internal/listener/group_unix.go
+  s_492ca7687a90ea::t_0a0b04b485c901 3,6-9,11,13,18-24,29,37-95
+agent/codex/internal/listener/group_unix_test.go
+  s_492ca7687a90ea::t_b5781a84a09bd1 1-63
+agent/codex/internal/listener/socket_darwin.go
+  s_492ca7687a90ea::t_e62d10860297b9 1,14
+agent/codex/internal/listener/socket_linux.go
+  s_492ca7687a90ea::t_8135f32ce80795 1,30
+agent/codex/internal/listener/socket_other.go
+  s_492ca7687a90ea::t_7e310410560a22 3,12-18,21-23
+agent/codex/listener.go
+  s_492ca7687a90ea::t_57bb81862c265d 10,16,28-29,31,42,55-57,60-62,67-87,89,100,104,115-157,160,162,167-170,179,185-187,220-229,236-238
+agent/codex/listener_test.go
+  s_492ca7687a90ea::t_03ce84ca92d5eb 6,8,15,24,51-58,62-64,198,211-213,219-229,248-300
+agent/pi/core.go
+  s_492ca7687a90ea::t_d835d21fbc7d0b 104-107
+agent/pi/environment_test.go
+  s_492ca7687a90ea::t_44a404dafc601f 94-98,100,107,110
+agent/pi/history.go
+  s_492ca7687a90ea::t_140163b1c80228 4,30,106
+agent/tests/environment_test.go
+  s_492ca7687a90ea::t_bf3cd0d64ce0be 55
+client/codex/modern_mcp.go
+  s_492ca7687a90ea::t_815e67b92527f2 11
+client/codex/remote.go
+  s_492ca7687a90ea::t_4259537a319877 92-99,107
+harness/modules/agent/design.md
+  s_492ca7687a90ea::t_f5c19f3a18e0ab 25-26,33-34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7fbfada409b8ac5f941c100f17c54972b66681a5",
+  "prompts": {},
+  "sessions": {
+    "s_492ca7687a90ea": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26ac9-c835-7822-87b7-f4e2a94a3a1c",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

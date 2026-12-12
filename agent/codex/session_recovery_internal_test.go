@@ -16,6 +16,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/client/codex"
+	"github.com/zoumo/agent-sdk-go/client/codex/types"
 	"github.com/zoumo/agent-sdk-go/internal/codexbridge"
 )
 
@@ -245,6 +246,119 @@ func TestSessionRecoveryPermanentFailure(t *testing.T) {
 			})
 		})
 	}
+}
+
+func TestSessionRecoveryClosingUnsubscribe(t *testing.T) {
+	const closing = `"error":{"code":-32001,"message":"thread is closing"}`
+	for scenario, failure := range map[string]string{
+		"recovers":            closing,
+		"deadline":            closing,
+		"close in backoff":    closing,
+		"other code":          `"error":{"code":-32603,"message":"thread is closing"}`,
+		"permanent rejection": `"error":{"code":-32001,"message":"permission denied while closing"}`,
+		"unknown outcome":     "",
+	} {
+		t.Run(scenario, func(t *testing.T) {
+			withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
+				ctx := t.Context()
+				first, next := &test.peers[0], &test.peers[1]
+				next.unanswered = make(chan recoveryRequest, 2)
+				start := time.Now()
+				require.NoError(t, first.replies.Close())
+				synctest.Wait()
+				require.Len(t, next.resumes, 1)
+				next.respond(<-next.resumes, closing)
+				synctest.Wait()
+				require.Len(t, next.unanswered, 1)
+				cleanup := <-next.unanswered
+				require.Equal(t, test.session.ID(), cleanup.Params.ThreadID)
+				if failure == "" {
+					time.Sleep(codex.DefaultLimits().ShutdownTimeout)
+					synctest.Wait()
+					next.respond(cleanup, closing)
+				} else {
+					next.respond(cleanup, failure)
+				}
+				synctest.Wait()
+				client, err := test.core.NativeClient()
+				require.NoError(t, err)
+				options := codex.SessionOptions{Client: client, Resume: &types.ThreadResumeParams{ThreadID: test.session.ID()}}
+				other, cancel := context.WithTimeout(ctx, time.Second)
+				defer cancel()
+				for _, caller := range []context.Context{ctx, context.WithValue(other, codexbridge.RecoveryKey{}, true)} {
+					_, err = codex.Open(caller, options)
+					require.ErrorIs(t, err, codex.ErrOwnershipConflict)
+				}
+				require.Empty(t, next.resumes)
+				if scenario == "close in backoff" {
+					require.NoError(t, test.session.Close(ctx))
+					time.Sleep(time.Second)
+					synctest.Wait()
+					require.Empty(t, next.resumes)
+					_, err = codex.Open(ctx, options)
+					require.ErrorIs(t, err, codex.ErrOwnershipConflict)
+					return
+				}
+				time.Sleep(time.Second)
+				synctest.Wait()
+				if failure != closing {
+					require.Error(t, test.session.Wait(ctx))
+					require.Empty(t, next.resumes)
+					return
+				}
+				require.Len(t, next.resumes, 1)
+				retry := <-next.resumes
+				require.Equal(t, test.session.ID(), retry.Params.ThreadID)
+				if scenario == "deadline" {
+					require.ErrorIs(t, test.session.Wait(ctx), context.DeadlineExceeded)
+					require.Equal(t, 30*time.Second, time.Since(start))
+					return
+				}
+				next.unanswered = nil
+				next.respond(retry, `"result":`+recoveryResult(test.session.ID()))
+				synctest.Wait()
+				require.NoError(t, test.session.(agent.TitleSetter).SetTitle(ctx, "recovered"))
+				require.NoError(t, test.session.Close(ctx))
+			})
+		})
+	}
+}
+
+func TestRecoveryOwnershipAfterUnsentRetry(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		const closing = `"error":{"code":-32001,"message":"thread is closing"}`
+		peer := recoveryPeer{unanswered: make(chan recoveryRequest, 2)}
+		client, err := peer.dial(t.Context())
+		require.NoError(t, err)
+		defer client.Close()
+		ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+		defer cancel()
+		ctx = context.WithValue(ctx, codexbridge.RecoveryKey{}, true)
+		options := codex.SessionOptions{Client: client, Resume: &types.ThreadResumeParams{ThreadID: "1"}}
+		result := make(chan error, 1)
+		attempt := func() {
+			_, err := codex.Open(ctx, options)
+			result <- err
+		}
+		go attempt()
+		peer.respond(<-peer.resumes, closing)
+		peer.respond(<-peer.unanswered, closing)
+		var released *codex.ResumeReleasedError
+		require.NotErrorAs(t, <-result, &released)
+
+		options.Resume.Config = types.Some(map[string]json.RawMessage{"invalid": json.RawMessage("{")})
+		go attempt()
+		synctest.Wait()
+		require.Empty(t, peer.resumes)
+		require.Len(t, peer.unanswered, 1)
+		peer.respond(<-peer.unanswered, closing)
+		var call *codex.CallError
+		require.ErrorAs(t, <-result, &call)
+		require.Equal(t, "thread/resume", call.Method)
+		require.Equal(t, codex.NotSent, call.Dispatch)
+		_, err = codex.Open(ctx, options)
+		require.ErrorIs(t, err, codex.ErrOwnershipConflict)
+	})
 }
 
 func TestSessionRecoveryIndependentDeadlines(t *testing.T) {

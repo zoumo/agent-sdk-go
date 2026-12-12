@@ -87,7 +87,7 @@ func TestTerminalNativeRequestFailureClosesPendingInteraction(t *testing.T) {
 	var classified *agent.Error
 	require.ErrorAs(t, err, &classified)
 	assert.Equal(t, agent.ErrorReasonSessionTerminated, classified.Reason)
-	require.Equal(t, err, session.Err())
+	require.Equal(t, err, session.Wait(ctx))
 	assert.NoError(t, session.Close(ctx))
 }
 

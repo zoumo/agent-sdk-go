@@ -50,11 +50,9 @@ func TestSessionSubmitsTextAndDeliversMinimalOrderedEvents(t *testing.T) {
 	cancelWait()
 	_, err = stream.Next(canceled)
 	require.ErrorIs(t, err, context.Canceled)
-	select {
-	case <-session.Done():
-		require.Fail(t, "canceling one event wait terminated the session")
-	default:
-	}
+	probe, cancelProbe := context.WithCancel(t.Context())
+	cancelProbe()
+	require.ErrorIs(t, session.Wait(probe), context.Canceled)
 
 	receipt, err := session.StartOrSteer(ctx, agent.Input{
 		Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "hello"}}},

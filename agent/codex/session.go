@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/agent/internal/corelease"
 	"github.com/zoumo/agent-sdk-go/agent/internal/eventstream"
 	"github.com/zoumo/agent-sdk-go/agent/internal/interactionledger"
 	"github.com/zoumo/agent-sdk-go/agent/internal/telemetry"
@@ -346,10 +347,8 @@ func (s *session) Close(ctx context.Context) error {
 	return err
 }
 
-func (s *session) Done() <-chan struct{} { return s.stream.Done() }
-
-func (s *session) Err() error {
-	return s.stream.Err()
+func (s *session) Wait(ctx context.Context) error {
+	return corelease.Wait(ctx, s.stream.Done(), s.stream.Err)
 }
 
 func (s *session) requireOpen() error {

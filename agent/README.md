@@ -37,6 +37,16 @@ Run each offline example from the repository root.
    `Core.Stop` rejects the call while a session is open or an open or resume
    operation is in progress.
 
+Use `Session.Wait(ctx)` in place of `Session.Done()` and `Session.Err()`.
+`Core.Wait(ctx)` observes the Core independently. Concurrent and repeated waits
+return the same terminal cause, or nil on normal shutdown. Canceling the context
+ends only that wait. A completed wait leaves accepted events available to the
+stream reader. Use `LocalProcess.WaitExit` and `WaitRelease` for process evidence.
+
+An unexpected local Codex server exit ends its Core and attached sessions.
+Claude, Pi and Antigravity sessions own separate connections. A child exit ends
+only the affected session, and the Core stays available until stopped.
+
 ## Resume with replay
 
 To import retained content on an attached session, check `core.(agent.ReplayCore)`

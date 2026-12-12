@@ -548,3 +548,5 @@ func sameDirectory(left, right string) bool {
 	}
 	return os.SameFile(leftInfo, rightInfo)
 }
+
+func (p *Core) Wait(ctx context.Context) error { return p.leases.Wait(ctx) }

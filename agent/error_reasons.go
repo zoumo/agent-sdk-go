@@ -51,6 +51,7 @@ const (
 	ErrorReasonEnvironmentInvalid                = "environment_invalid"
 	ErrorReasonCoreHasOpenSessions               = "core_has_open_sessions"
 	ErrorReasonCoreNotStarted                    = "core_not_started"
+	ErrorReasonCoreTerminated                    = "core_terminated"
 	ErrorReasonCoreStopped                       = "core_stopped"
 )
 

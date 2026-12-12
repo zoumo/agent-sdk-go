@@ -117,7 +117,11 @@ func TestOpenClaimsNativeIdentityBeforeAnyUserInput(t *testing.T) {
 				assert.Empty(t, observation.UserFrames)
 			}
 			assert.Equal(t, initialID, session.ID())
-			assert.NoError(t, session.Err())
+			{
+				probe, cancelProbe := context.WithCancel(t.Context())
+				cancelProbe()
+				assert.ErrorIs(t, session.Wait(probe), context.Canceled)
+			}
 		})
 	}
 }
@@ -153,14 +157,11 @@ func TestClaimedSessionRejectsLaterNativeIdentityConflicts(t *testing.T) {
 			requireStartupForwardingGap(t, ctx, stream)
 			_, err = session.StartOrSteer(ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "trigger"}}}})
 			require.NoError(t, err)
-			select {
-			case <-session.Done():
-			case <-ctx.Done():
-				t.Fatal("identity conflict did not terminate the session")
-			}
+			_ = session.Wait(ctx)
+			require.NoError(t, ctx.Err())
 			assert.Equal(t, initialID, session.ID())
 			var classified *agent.Error
-			require.ErrorAs(t, session.Err(), &classified)
+			require.ErrorAs(t, session.Wait(ctx), &classified)
 			assert.Equal(t, agent.ErrorNativeRejected, classified.Code)
 			assert.Equal(t, test.reason, classified.Reason)
 			for {
@@ -214,12 +215,20 @@ func TestClaimedSessionAcceptsRepeatedMatchingInit(t *testing.T) {
 	_, err = session.StartOrSteer(ctx, claudeTextInput("first"))
 	require.NoError(t, err)
 	requireClaudeTurn(t, ctx, stream, initialID, []agent.AvailableCommand{{Name: "help"}}, "first answer")
-	require.NoError(t, session.Err())
+	{
+		probe, cancelProbe := context.WithCancel(t.Context())
+		cancelProbe()
+		require.ErrorIs(t, session.Wait(probe), context.Canceled)
+	}
 
 	_, err = session.StartOrSteer(ctx, claudeTextInput("second"))
 	require.NoError(t, err)
 	requireClaudeTurn(t, ctx, stream, initialID, []agent.AvailableCommand{{Name: "help"}, {Name: "review"}}, "second answer")
-	require.NoError(t, session.Err())
+	{
+		probe, cancelProbe := context.WithCancel(t.Context())
+		cancelProbe()
+		require.ErrorIs(t, session.Wait(probe), context.Canceled)
+	}
 	require.Equal(t, initialID, session.ID())
 	require.Len(t, readOpenPeerObservation(t, peer.Observation).UserFrames, 2)
 	require.NoError(t, session.Close(ctx))

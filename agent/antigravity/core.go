@@ -229,3 +229,5 @@ func (s *session) configure(ctx context.Context, config agent.SessionConfig) err
 	}
 	return nil
 }
+
+func (c *Core) Wait(ctx context.Context) error { return c.leases.Wait(ctx) }

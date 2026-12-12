@@ -59,10 +59,8 @@ func TestSessionReportsNativeErrorAndFailedTurnWithoutTerminating(t *testing.T) 
 		StopReason:    "failed",
 		Error:         &agent.ObservedError{Message: "native failure"},
 	}, event.Payload)
-	select {
-	case <-session.Done():
-		require.Fail(t, "a failed turn terminated the whole session")
-	default:
-	}
+	probe, cancelProbe := context.WithCancel(t.Context())
+	cancelProbe()
+	require.ErrorIs(t, session.Wait(probe), context.Canceled)
 	require.NoError(t, session.Close(ctx))
 }

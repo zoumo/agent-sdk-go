@@ -124,6 +124,10 @@ func runAdmissionResume(
 }
 
 func waitAdmissionResumeConsumption(ctx context.Context, session agent.Session, path, executionID string) error {
+	watch, cancel := context.WithCancel(ctx)
+	defer cancel()
+	ended := make(chan error, 1)
+	go func() { ended <- session.Wait(watch) }()
 	ticker := time.NewTicker(10 * time.Millisecond)
 	defer ticker.Stop()
 	for {
@@ -140,8 +144,8 @@ func waitAdmissionResumeConsumption(ctx context.Context, session agent.Session, 
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
-		case <-session.Done():
-			return errors.Join(errors.New("resumed Claude session closed before strict consumption"), session.Err())
+		case cause := <-ended:
+			return errors.Join(errors.New("resumed Claude session closed before strict consumption"), cause)
 		case <-ticker.C:
 		}
 	}

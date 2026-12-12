@@ -6,6 +6,7 @@ package corelease
 import (
 	"context"
 	"sync"
+	"sync/atomic"
 
 	"github.com/zoumo/agent-sdk-go/agent"
 )
@@ -15,6 +16,7 @@ type state uint8
 const (
 	stateNew state = iota
 	stateStarted
+	stateFailed
 	stateStopped
 )
 
@@ -31,6 +33,11 @@ type Core[R any, I comparable] struct {
 	opening      int
 	sessions     map[I]struct{}
 	stopErr      error
+	generation   atomic.Uint64
+	shared       *Connection
+	observe      func(R) (<-chan struct{}, func() error)
+	done         chan struct{}
+	cause        error
 }
 
 // New constructs Core lease tracking. Acquire and release callbacks run while
@@ -43,6 +50,7 @@ func New[R any, I comparable](
 ) *Core[R, I] {
 	return &Core[R, I]{
 		capabilities: capabilities.Clone(),
+		done:         make(chan struct{}),
 		acquire:      acquire,
 		release:      release,
 	}
@@ -54,11 +62,12 @@ func New[R any, I comparable](
 func (l *Core[R, I]) Start(ctx context.Context) (agent.Capabilities, bool, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	l.checkShared()
 
 	switch l.state {
 	case stateStarted:
 		return l.capabilities.Clone(), true, nil
-	case stateStopped:
+	case stateFailed, stateStopped:
 		return agent.Capabilities{}, false, coreStoppedError()
 	}
 
@@ -74,6 +83,9 @@ func (l *Core[R, I]) Start(ctx context.Context) (agent.Capabilities, bool, error
 	}
 	l.resource = resource
 	l.state = stateStarted
+	if l.observe != nil {
+		l.bindShared(l.observe(resource))
+	}
 	return l.capabilities.Clone(), false, nil
 }
 
@@ -124,8 +136,9 @@ func (l *Core[R, I]) Use(ctx context.Context, use func(context.Context, R) error
 func (l *Core[R, I]) reserve() (R, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	l.checkShared()
 	switch l.state {
-	case stateStopped:
+	case stateFailed, stateStopped:
 		var zero R
 		return zero, coreStoppedError()
 	case stateNew:
@@ -141,11 +154,12 @@ func (l *Core[R, I]) reserve() (R, error) {
 func (l *Core[R, I]) Resource() (R, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	l.checkShared()
 
 	switch l.state {
 	case stateStarted:
 		return l.resource, nil
-	case stateStopped:
+	case stateFailed, stateStopped:
 		var zero R
 		return zero, coreStoppedError()
 	default:
@@ -173,18 +187,26 @@ func (l *Core[R, I]) Stop(ctx context.Context) (bool, error) {
 		return true, l.stopErr
 	case stateNew:
 		l.state = stateStopped
+		close(l.done)
 		return false, nil
 	}
 	if l.opening != 0 || len(l.sessions) != 0 {
 		return false, coreHasOpenSessionsError()
 	}
 
+	l.checkShared()
+	failed := l.state == stateFailed
 	l.state = stateStopped
 	if l.release != nil {
 		l.stopErr = l.release(ctx, l.resource)
 	}
+	if !failed {
+		l.cause = l.stopErr
+		close(l.done)
+	}
 	var zero R
 	l.resource = zero
+	l.shared = nil
 	return false, l.stopErr
 }
 

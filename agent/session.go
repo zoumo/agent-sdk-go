@@ -47,10 +47,7 @@ type Session interface {
 	// for external consumers, and returns the same cleanup result when repeated.
 	Close(ctx context.Context) error
 
-	// Done closes when session interaction terminates. Err retains the first
-	// stable termination cause.
-	Done() <-chan struct{}
-	Err() error
+	Wait(ctx context.Context) error
 }
 
 // PendingInteractionReader is an optional Session capability for reading the

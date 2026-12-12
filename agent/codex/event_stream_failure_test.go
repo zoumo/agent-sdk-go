@@ -31,24 +31,19 @@ func TestEventStreamFailureIsStableAndTerminatesSession(t *testing.T) {
 	session, err := provider.Open(ctx, agent.OpenOptions{Cwd: "/synthetic"})
 	require.NoError(t, err)
 	closeSessionOnCleanup(t, session)
-	select {
-	case <-session.Done():
-	case <-ctx.Done():
-		require.NoError(t, ctx.Err())
-	}
+	_ = session.Wait(ctx)
+	require.NoError(t, ctx.Err())
 	stream, err := session.Events()
 	require.NoError(t, err)
 
 	_, firstErr := stream.Next(ctx)
 	require.Error(t, firstErr)
 	assert.Equal(t, agent.ErrorUnavailable, agent.CodeOf(firstErr))
-	assert.Equal(t, agent.ErrorUnavailable, agent.CodeOf(session.Err()))
-	assert.Equal(t, session.Err().Error(), firstErr.Error())
-	select {
-	case <-session.Done():
-	default:
-		require.Fail(t, "event conversion failure did not terminate the session")
-	}
+	assert.Equal(t, agent.ErrorUnavailable, agent.CodeOf(session.Wait(ctx)))
+	assert.Equal(t, session.Wait(ctx).Error(), firstErr.Error())
+	probe, cancelProbe := context.WithCancel(t.Context())
+	cancelProbe()
+	require.NotErrorIs(t, session.Wait(probe), context.Canceled)
 
 	_, secondErr := stream.Next(ctx)
 	require.Error(t, secondErr)

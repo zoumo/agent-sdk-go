@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/agent/internal/corelease"
 	"github.com/zoumo/agent-sdk-go/agent/internal/eventenvelope"
 	"github.com/zoumo/agent-sdk-go/agent/internal/eventstream"
 	"github.com/zoumo/agent-sdk-go/agent/internal/interactionledger"
@@ -16,13 +17,14 @@ import (
 )
 
 type session struct {
-	client   *native.Client
-	envelope eventenvelope.Envelope
-	stream   *eventstream.Stream
-	caps     agent.Capabilities
-	ledger   *interactionledger.Ledger
-	process  *native.LocalProcess
-	done     chan struct{}
+	connection *corelease.Connection
+	client     *native.Client
+	envelope   eventenvelope.Envelope
+	stream     *eventstream.Stream
+	caps       agent.Capabilities
+	ledger     *interactionledger.Ledger
+	process    *native.LocalProcess
+	done       chan struct{}
 
 	deliveryErr  error
 	mu           sync.Mutex
@@ -105,6 +107,11 @@ func newSession(core *Core, client *native.Client, id string, caps agent.Capabil
 			}()
 		},
 	})
+	done := s.stream.Done()
+	if s.process != nil {
+		done = s.done
+	}
+	s.connection = core.leases.NewConnection(done, s.stream.Err)
 	return s
 }
 
@@ -114,13 +121,7 @@ func (*session) EffectiveTools() agent.EffectiveTools {
 	return agent.EffectiveTools{Elicitation: true}
 }
 func (s *session) Events() (agent.EventStream, error) { return s.stream.Claim() }
-func (s *session) Done() <-chan struct{} {
-	if s.process != nil {
-		return s.done
-	}
-	return s.stream.Done()
-}
-func (s *session) Err() error { return s.stream.Err() }
+func (s *session) Wait(ctx context.Context) error     { return s.connection.Wait(ctx) }
 
 func (s *session) Close(ctx context.Context) error {
 	_, err := s.stream.Close(ctx)

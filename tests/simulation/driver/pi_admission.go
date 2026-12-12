@@ -240,15 +240,13 @@ func (f piAdmissionFlow) close(session agent.Session, stream agent.EventStream) 
 	if err := session.Close(f.ctx); err != nil {
 		return err
 	}
-	select {
-	case <-session.Done():
-	default:
-		return errors.New("pi: session is still active after Close")
+	if err := session.Wait(f.ctx); err != nil {
+		return err
 	}
 	for {
 		_, err := stream.Next(f.ctx)
 		if errors.Is(err, io.EOF) {
-			return errors.Join(session.Err(), f.output.Encode(map[string]any{"type": "session.closed", "sessionID": session.ID()}))
+			return f.output.Encode(map[string]any{"type": "session.closed", "sessionID": session.ID()})
 		}
 		if err != nil {
 			return err

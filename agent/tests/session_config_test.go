@@ -468,18 +468,17 @@ func closeAgentExecutionSession(
 ) {
 	t.Helper()
 	if expectPeerExit {
-		select {
-		case <-session.Done():
-		case <-time.After(5 * time.Second):
-			t.Error("session did not terminate after the native peer exit")
-		}
+		waitCtx, cancelWait := context.WithTimeout(t.Context(), 5*time.Second)
+		defer cancelWait()
+		_ = session.Wait(waitCtx)
+		require.NoError(t, waitCtx.Err())
 	}
 	err := session.Close(context.Background())
 	if expectPeerExit {
-		require.Error(t, session.Err())
-		assert.Equal(t, agent.ErrorUnavailable, agent.CodeOf(session.Err()))
+		require.Error(t, session.Wait(t.Context()))
+		assert.Equal(t, agent.ErrorUnavailable, agent.CodeOf(session.Wait(t.Context())))
 	} else {
-		assert.NoError(t, session.Err())
+		assert.NoError(t, session.Wait(t.Context()))
 	}
 	if wantCloseError {
 		assert.Error(t, err)
@@ -487,11 +486,9 @@ func closeAgentExecutionSession(
 	} else {
 		assert.NoError(t, err)
 	}
-	select {
-	case <-session.Done():
-	default:
-		t.Error("session did not terminate after close")
-	}
+	probe, cancelProbe := context.WithCancel(t.Context())
+	cancelProbe()
+	require.NotErrorIs(t, session.Wait(probe), context.Canceled)
 }
 
 func awaitAgentExecutionIdle(

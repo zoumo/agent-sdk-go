@@ -17,12 +17,13 @@ type exampleProvider struct {
 	mu       sync.Mutex
 	started  bool
 	stopped  bool
+	done     chan struct{}
 	sessions map[string]*exampleSession
 }
 
 // NewCore creates an in-memory provider that emits a scripted turn.
 func NewCore(name string) agent.Core {
-	return &exampleProvider{name: name, sessions: make(map[string]*exampleSession)}
+	return &exampleProvider{name: name, done: make(chan struct{}), sessions: make(map[string]*exampleSession)}
 }
 
 func (p *exampleProvider) Start(context.Context) (agent.Capabilities, error) {
@@ -58,7 +59,10 @@ func (p *exampleProvider) Resume(
 func (p *exampleProvider) Stop(context.Context) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.stopped = true
+	if !p.stopped {
+		p.stopped = true
+		close(p.done)
+	}
 	return nil
 }
 
@@ -285,9 +289,23 @@ func (s *exampleSession) Close(context.Context) error {
 	return nil
 }
 
-func (s *exampleSession) Done() <-chan struct{} { return s.done }
+func (s *exampleSession) Wait(ctx context.Context) error { return wait(ctx, s.done) }
 
-func (s *exampleSession) Err() error { return nil }
+func (p *exampleProvider) Wait(ctx context.Context) error { return wait(ctx, p.done) }
+
+func wait(ctx context.Context, done <-chan struct{}) error {
+	select {
+	case <-done:
+		return nil
+	default:
+	}
+	select {
+	case <-done:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
 
 type exampleStream struct {
 	session *exampleSession

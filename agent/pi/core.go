@@ -345,3 +345,5 @@ func makeSessionExtensionConfig(options agent.OpenOptions, piOptions SessionOpti
 func unsupported(reason, msg string) error {
 	return &agent.Error{Code: agent.ErrorUnsupported, Reason: reason, Message: msg}
 }
+
+func (p *Core) Wait(ctx context.Context) error { return p.leases.Wait(ctx) }

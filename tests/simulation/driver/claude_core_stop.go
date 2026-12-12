@@ -55,10 +55,8 @@ func verifyClaudeCoreStop(ctx context.Context, root string, observations io.Writ
 	if err := session.Close(ctx); err != nil {
 		return err
 	}
-	select {
-	case <-session.Done():
-	case <-ctx.Done():
-		return ctx.Err()
+	if err := session.Wait(ctx); err != nil {
+		return err
 	}
 	if err := core.Stop(ctx); err != nil {
 		return err

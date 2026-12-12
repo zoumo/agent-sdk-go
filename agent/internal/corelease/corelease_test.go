@@ -23,6 +23,32 @@ type fakeSession struct {
 	id int
 }
 
+func TestCoreWaitPreservesReleaseFailureAndConnectionIsolation(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
+	defer cancel()
+	failure := errors.New("release failed")
+	lease := corelease.New[struct{}, string](agent.Capabilities{}, nil, func(context.Context, struct{}) error { return failure })
+	probe, cancelProbe := context.WithCancel(ctx)
+	cancelProbe()
+	require.ErrorIs(t, lease.Wait(probe), context.Canceled)
+	_, _, err := lease.Start(ctx)
+	require.NoError(t, err)
+	first, second := make(chan struct{}), make(chan struct{})
+	previous := lease.NewConnection(first, func() error { return failure })
+	current := lease.NewConnection(second, func() error { return nil })
+	require.Greater(t, current.Generation, previous.Generation)
+	close(first)
+	require.Same(t, failure, previous.Wait(ctx))
+	require.ErrorIs(t, current.Wait(probe), context.Canceled)
+	close(second)
+	require.NoError(t, current.Wait(ctx))
+	require.ErrorIs(t, lease.Wait(probe), context.Canceled)
+	_, err = lease.Stop(ctx)
+	require.Same(t, failure, err)
+	require.Same(t, failure, lease.Wait(ctx))
+	require.Same(t, failure, lease.Wait(probe))
+}
+
 func TestStartAcquiresOnceAndReturnsCapabilityCopies(t *testing.T) {
 	var acquireCalls, releaseCalls atomic.Int32
 	resource := &fakeResource{id: 1}

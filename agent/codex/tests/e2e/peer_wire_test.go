@@ -34,7 +34,10 @@ func TestCodexMCPFixtureWire(t *testing.T) {
 					require.Contains(t, handshake, `"error"`)
 					require.Contains(t, exchange("tools/call", `{"name":"`+probeTool+`","arguments":{"phase":"legacy"}}`), `"error"`)
 				}
-				require.Contains(t, exchange("server/discover", `{`+meta+`}`), `"supportedVersions":["2026-07-28"]`)
+				discovery := exchange("server/discover", `{`+meta+`}`)
+				require.Contains(t, discovery, `"supportedVersions":["2026-07-28"]`)
+				require.Contains(t, discovery, `"ttlMs":0`)
+				require.Contains(t, discovery, `"cacheScope":"private"`)
 				require.Contains(t, exchange("tools/list", `{`+meta+`}`), probeTool)
 				require.Contains(t, exchange("tools/call", `{`+meta+`,"name":"`+probeTool+`","arguments":{"phase":"probe"}}`), resultPrefix+"probe")
 				wire := readMCPRequests(t, journal)

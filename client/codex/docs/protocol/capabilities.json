@@ -1388,7 +1388,7 @@
       "kind": "client_request",
       "method": "thread/turns/list",
       "support": "supported",
-      "scope": "Client.ListThreadTurns returns one native saved-content page as []Turn. Opaque cursors, summary/full distinction, native backend rejection and experimental metadata in Turn.UnknownFields remain visible. See docs/history-query.md.",
+      "scope": "Client.ListThreadTurns returns one saved-content page with []ThreadTurnsListTurn entries. Each entry exposes its native ID, optional clientTurnId and experimental metadata. Opaque cursors, summary/full views, unknown members and native backend errors remain visible.",
       "source_variant": "ThreadTurnsList",
       "source_path": "codex-rs/app-server-protocol/src/protocol/common.rs",
       "source_line": 950,
@@ -1405,6 +1405,7 @@
         "$ref": "#/definitions/v2/ThreadTurnsListParams"
       },
       "checks": [
+        "client/codex/types/turn_test.go",
         "client/codex/tests/componentintegration/history_query_test.go"
       ]
     },

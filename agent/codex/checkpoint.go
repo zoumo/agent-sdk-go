@@ -142,7 +142,11 @@ func (s *session) recoveryTurns(ctx context.Context, client *codex.Client, respo
 		if err != nil {
 			return nil, err
 		}
-		page.Data, page.NextCursor = next.Data, next.NextCursor
+		page.NextCursor = next.NextCursor
+		page.Data = make([]ct.Turn, len(next.Data))
+		for index, entry := range next.Data {
+			page.Data[index] = ct.Turn{ID: entry.ID, Status: entry.Status, Items: entry.Items, ItemsView: entry.ItemsView}
+		}
 		method = "thread/turns/list"
 	}
 }

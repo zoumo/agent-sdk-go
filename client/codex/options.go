@@ -99,10 +99,6 @@ type StdioOptions struct {
 
 type ConnectionOptions interface{ codexConnection() }
 
-func (StdioOptions) codexConnection()     {}
-func (UnixOptions) codexConnection()      {}
-func (WebSocketOptions) codexConnection() {}
-
 // DiagnosticSnapshot never contains the child's raw stderr or wire payloads.
 // Tail is a bounded sequence of redaction markers. The uint64 counters saturate.
 type DiagnosticSnapshot struct {
@@ -142,3 +138,7 @@ type WebSocketOptions struct {
 	// expose the bearer token and all protocol data; prefer wss instead.
 	AllowInsecureWS bool
 }
+
+func (StdioOptions) codexConnection()     {}
+func (UnixOptions) codexConnection()      {}
+func (WebSocketOptions) codexConnection() {}

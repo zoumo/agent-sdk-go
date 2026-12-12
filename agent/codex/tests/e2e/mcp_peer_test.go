@@ -79,6 +79,8 @@ func (peer mcpPeer) reply(request mcpRequest, httpTransport, legacyStdioInitiali
 	case modern && request.Method == "server/discover":
 		result["supportedVersions"] = []string{modernVersion}
 		result["capabilities"] = capabilities
+		result["ttlMs"] = 0
+		result["cacheScope"] = "private"
 	case legacy && request.Method == "initialize":
 		result["protocolVersion"] = legacyVersion
 		result["capabilities"] = capabilities

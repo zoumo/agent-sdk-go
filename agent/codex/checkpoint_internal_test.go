@@ -118,7 +118,9 @@ func TestCheckpointMerge(t *testing.T) {
 		next.resumePage(t, `{"data":[`+checkpointTurn("T5", checkpointMessage("new"))+`],"nextCursor":"older"}`)
 		next.notifyItem(t, "1", "T5", "completed", checkpointMessage("new"))
 		next.notifyItem(t, "1", "T5", "completed", checkpointMessage("live"))
-		next.respond(next.page(t, "older"), `"result":{"data":[`+checkpointTurn("T4", checkpointMessage("overlap"))+`],"nextCursor":"last"}`)
+		older := strings.TrimSuffix(checkpointTurn("T4", checkpointMessage("overlap")), "}") +
+			`,"clientTurnId":"client-4","metadata":{"data":[],"nextCursor":"records"}}`
+		next.respond(next.page(t, "older"), `"result":{"data":[`+older+`],"nextCursor":"last"}`)
 		next.respond(next.page(t, "last"), `"result":{"data":[`+checkpointTurn("T3", command("a", "completed"), command("b", "completed"), checkpointMessage("answer"), command("c", "completed"))+`]}`)
 		test.expect(t, "T3", "a", agent.EventAgentToolResult)
 		test.expect(t, "T3", "answer", agent.EventAgentMessage)
@@ -251,7 +253,7 @@ func TestRecoveryBuffer(t *testing.T) {
 				sample()
 				base := stats.HeapAlloc
 				for index := range count {
-					item := fmt.Sprintf(`{"type":"agentMessage","id":"m%d","text":"%s"}`, index, text)
+					item := fmt.Sprintf(`{"type":"agentMessage","id":"m%d","text":%q}`, index, text)
 					next.notifyItem(t, "1", "T3", "completed", item)
 					if index%16 == 0 {
 						sample()

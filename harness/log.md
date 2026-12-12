@@ -6,6 +6,8 @@
 
 * [Codex 原生协议](modules/codex/native-protocol.md)固定到 0.177.3，保留 `[]Turn` 分页接口并记录新增原生字段的兼容方式。
 
+* [统一 Agent](modules/agent/design.md#connection-归属与代次)明确四种适配器的连接归属、代次和进程退出影响。[Core 与 Session 合同](modules/agent/core.tsp)统一用 `wait()` 观察终态，移除统一 Session 的 `done()` 与 `err()`，同步[事件排空](modules/agent/events.md#session-附着关闭与原因稳定性)、[Claude 身份核对](modules/claude/design.md#身份确认)和[Antigravity 退出证据](modules/antigravity/native-protocol.md#session-进程证据)。
+
 ## 2026-12-11
 
 * [统一 Session](modules/agent/design.md#查询待答交互)、[Core 合同](modules/agent/core.tsp)和[Provider 能力矩阵](modules/agent/provider-matrix.md#b-组可选接口)新增可选只读接口 `PendingInteractionReader`，支持在当前附着查询待答交互的原请求事件副本，首批覆盖 Codex 与 Claude。

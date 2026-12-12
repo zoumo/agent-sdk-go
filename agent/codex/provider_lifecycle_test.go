@@ -109,12 +109,9 @@ func TestProviderOpenHasOneEventStreamAndCloseKeepsProviderHealthy(t *testing.T)
 	assert.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
 
 	require.NoError(t, session.Close(ctx))
-	select {
-	case <-session.Done():
-	case <-ctx.Done():
-		require.NoError(t, ctx.Err())
-	}
-	assert.NoError(t, session.Err())
+	_ = session.Wait(ctx)
+	require.NoError(t, ctx.Err())
+	assert.NoError(t, session.Wait(ctx))
 	_, err = stream.Next(ctx)
 	require.ErrorIs(t, err, io.EOF)
 	require.NoError(t, session.Close(ctx))
@@ -172,11 +169,8 @@ func TestNaturalTerminationReleasesProviderLeaseAndKeepsEventsDrainable(t *testi
 	require.NoError(t, err)
 	session, err := provider.Open(ctx, agent.OpenOptions{Cwd: "/synthetic"})
 	require.NoError(t, err)
-	select {
-	case <-session.Done():
-	case <-ctx.Done():
-		require.NoError(t, ctx.Err())
-	}
+	_ = session.Wait(ctx)
+	require.NoError(t, ctx.Err())
 
 	require.NoError(t, provider.Stop(ctx))
 	stream, err := session.Events()
@@ -187,7 +181,7 @@ func TestNaturalTerminationReleasesProviderLeaseAndKeepsEventsDrainable(t *testi
 	_, err = stream.Next(ctx)
 	require.Error(t, err)
 	assert.Equal(t, agent.ErrorUnavailable, agent.CodeOf(err))
-	assert.Same(t, session.Err(), err)
+	assert.Same(t, session.Wait(ctx), err)
 
 	require.NoError(t, session.Close(ctx))
 }

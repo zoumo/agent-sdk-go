@@ -202,11 +202,9 @@ func TestEventWaitCancellationDoesNotConsumeOrClose(t *testing.T) {
 	stop()
 	_, err = stream.Next(canceled)
 	require.ErrorIs(t, err, context.Canceled)
-	select {
-	case <-session.Done():
-		require.Fail(t, "canceling Next terminated the session")
-	default:
-	}
+	probe, cancelProbe := context.WithCancel(t.Context())
+	cancelProbe()
+	require.ErrorIs(t, session.Wait(probe), context.Canceled)
 
 	event, err := stream.Next(ctx)
 	require.NoError(t, err)
@@ -246,12 +244,12 @@ func TestCloseDrainsAcceptedEarlyEventThenReturnsEOF(t *testing.T) {
 	assert.Equal(t, "drained-message:0", event.ItemID)
 	_, err = stream.Next(ctx)
 	require.ErrorIs(t, err, io.EOF)
-	require.NoError(t, session.Err())
+	require.NoError(t, session.Wait(ctx))
 	_, err = session.Events()
 	assert.Equal(t, agent.ErrorClosed, agent.CodeOf(err))
 }
 
-func TestUnexpectedDisconnectTerminatesDoneErrAndStream(t *testing.T) {
+func TestUnexpectedDisconnectSettlesWaitAndStream(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	cwd := t.TempDir()
@@ -276,12 +274,9 @@ func TestUnexpectedDisconnectTerminatesDoneErrAndStream(t *testing.T) {
 	_, _ = session.StartOrSteer(ctx, agent.Input{
 		Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "disconnect"}}},
 	})
-	select {
-	case <-session.Done():
-	case <-ctx.Done():
-		require.NoError(t, ctx.Err())
-	}
-	assert.Equal(t, agent.ErrorUnavailable, agent.CodeOf(session.Err()))
+	_ = session.Wait(ctx)
+	require.NoError(t, ctx.Err())
+	assert.Equal(t, agent.ErrorUnavailable, agent.CodeOf(session.Wait(ctx)))
 	stream, err := session.Events()
 	require.NoError(t, err)
 	_, err = stream.Next(ctx)
@@ -310,11 +305,8 @@ func TestNaturalTerminationReleasesProviderLeaseAndKeepsEventsDrainable(t *testi
 	_, _ = session.StartOrSteer(ctx, agent.Input{
 		Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "disconnect"}}},
 	})
-	select {
-	case <-session.Done():
-	case <-ctx.Done():
-		require.NoError(t, ctx.Err())
-	}
+	_ = session.Wait(ctx)
+	require.NoError(t, ctx.Err())
 
 	require.NoError(t, provider.Stop(ctx))
 	stream, err := session.Events()
@@ -325,7 +317,7 @@ func TestNaturalTerminationReleasesProviderLeaseAndKeepsEventsDrainable(t *testi
 	_, err = stream.Next(ctx)
 	require.Error(t, err)
 	assert.Equal(t, agent.ErrorUnavailable, agent.CodeOf(err))
-	assert.Same(t, session.Err(), err)
+	assert.Same(t, session.Wait(ctx), err)
 }
 
 func TestAnswerRejectsUnknownRefAndInterruptHasNoActiveWork(t *testing.T) {

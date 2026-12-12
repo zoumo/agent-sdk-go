@@ -227,18 +227,13 @@ func antigravityCloseSession(ctx context.Context, w antigravityWorkflow) error {
 	if _, err := w.stream.Next(ctx); !errors.Is(err, io.EOF) {
 		return errors.New("antigravity: closed session event stream did not reach EOF")
 	}
-	select {
-	case <-w.session.Done():
-	default:
-		return errors.New("antigravity: Go session did not finish closing")
+	if err := w.session.Wait(ctx); err != nil {
+		return err
 	}
 	select {
 	case <-w.client.Done():
 	default:
 		return errors.New("antigravity: closed session still owns a native client")
-	}
-	if err := w.session.Err(); err != nil {
-		return err
 	}
 	if err := w.stop(w.session.ID()); err != nil {
 		return err

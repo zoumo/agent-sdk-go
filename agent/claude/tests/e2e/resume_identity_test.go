@@ -45,7 +45,7 @@ func TestUnifiedResumeIdentityWithoutInput(t *testing.T) {
 	t.Cleanup(func() { require.NoError(t, session.Close(context.Background())) })
 	require.Equal(t, id, session.ID())
 	require.NoError(t, session.Close(ctx))
-	require.NoError(t, session.Err())
+	require.NoError(t, session.Wait(ctx))
 	after, err := claude.GetSessionInfo(ctx, id, options)
 	require.NoError(t, err)
 	require.NotNil(t, after.Info)

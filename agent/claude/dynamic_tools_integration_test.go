@@ -201,12 +201,8 @@ func TestClaudeDynamicToolsCancellationAndDuplicate(t *testing.T) {
 	case <-ctx.Done():
 		t.Fatal(ctx.Err())
 	}
-	select {
-	case <-session.Done():
-		require.Error(t, session.Err())
-	case <-ctx.Done():
-		t.Fatal(ctx.Err())
-	}
+	require.Error(t, session.Wait(ctx))
+	require.NoError(t, ctx.Err())
 	assert.Empty(t, started)
 }
 

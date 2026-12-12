@@ -95,12 +95,8 @@ func TestSessionExtensionCleanup(t *testing.T) {
 					require.Len(t, files, 1)
 					require.NoError(t, s.Close(ctx))
 				} else {
-					select {
-					case <-ctx.Done():
-						t.Fatal(ctx.Err())
-					case <-s.Done():
-					}
-					require.Error(t, s.Err())
+					require.Error(t, s.Wait(ctx))
+					require.NoError(t, ctx.Err())
 				}
 			}
 			files, err := filepath.Glob(filepath.Join(root, "agent-sdk-pi-*"))

@@ -20,6 +20,10 @@ interface Core {
   /** 仍有使用 Core 资源的操作或存活的 Session 时拒绝。接纳停止后只释放一次资源，
    * 缓存清理结果，随后 Core 处于终态，包括释放失败的情况。 */
   stop(): void | OperationError;
+
+  /** 可并发、重复等待 Core 终止。正常停止返回 void，异常终止保留首次原因。
+   * 取消只结束本次等待。单个 Session 结束不会使健康的 Core 终止。 */
+  wait(): void | OperationError;
 }
 
 /** 可选的恢复能力。成功后调用方拥有本次附着。 */
@@ -114,12 +118,10 @@ interface Session<Stream = EventStream> {
    * 普通实时流可以排空已接纳的事件。完成标记前关闭会终止回放。 */
   close(): void | OperationError;
 
-  /** 异步终止信号。原生观察结束、资源清理完成并释放 Session 后就绪。 */
-  done(): void;
-
-  /** 读终止原因。done 就绪后结果稳定，正常终止返回 null。
-   * 等待 done 之前读到 null 不能证明终止成功。 */
-  err(): OperationError | null;
+  /** 解除对 Core 的占用后报告 Session 终态，无须等待消费者排空事件。
+   * 并发和重复等待得到同一结果。正常终止返回 void，异常终止保留首次原因。
+   * 取消只结束本次等待，不触发关闭。 */
+  wait(): void | OperationError;
 }
 
 interface EventStream {

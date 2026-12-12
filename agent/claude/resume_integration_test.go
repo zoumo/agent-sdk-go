@@ -836,7 +836,7 @@ func TestProviderResumeLateEvidenceTerminatesReturnedSession(t *testing.T) {
 				}
 			})
 			waitSessionDone(t, session)
-			assert.Equal(t, agent.ErrorNativeRejected, agent.CodeOf(session.Err()))
+			assert.Equal(t, agent.ErrorNativeRejected, agent.CodeOf(session.Wait(ctx)))
 		})
 	}
 }
@@ -912,7 +912,6 @@ func TestProviderResumeAcceptsRepeatedMatchingInitAndFollowUpInput(t *testing.T)
 	require.NoError(t, err)
 	require.NotEmpty(t, receipt.Submission)
 	requireSessionAlive(t, session, 250*time.Millisecond)
-	require.NoError(t, session.Err())
 
 	require.NoError(t, session.Close(ctx))
 	observation := readOpenPeerObservation(t, peer.Observation)
@@ -1079,18 +1078,15 @@ func resumeFrame(t *testing.T, value any) string {
 
 func requireSessionAlive(t *testing.T, session agent.Session, duration time.Duration) {
 	t.Helper()
-	select {
-	case <-session.Done():
-		require.Fail(t, "session terminated unexpectedly", "error: %v", session.Err())
-	case <-time.After(duration):
-	}
+	waitCtx, cancelWait := context.WithTimeout(t.Context(), duration)
+	defer cancelWait()
+	require.ErrorIs(t, session.Wait(waitCtx), context.DeadlineExceeded)
 }
 
 func waitSessionDone(t *testing.T, session agent.Session) {
 	t.Helper()
-	select {
-	case <-session.Done():
-	case <-time.After(3 * time.Second):
-		require.Fail(t, "session did not terminate")
-	}
+	waitCtx, cancelWait := context.WithTimeout(t.Context(), 3*time.Second)
+	defer cancelWait()
+	_ = session.Wait(waitCtx)
+	require.NoError(t, waitCtx.Err())
 }

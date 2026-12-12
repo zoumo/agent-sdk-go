@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/agent/internal/corelease"
 	"github.com/zoumo/agent-sdk-go/agent/internal/eventstream"
 	"github.com/zoumo/agent-sdk-go/agent/internal/interactionledger"
 	"github.com/zoumo/agent-sdk-go/agent/internal/telemetry"
@@ -27,6 +28,7 @@ var (
 )
 
 type session struct {
+	connection *corelease.Connection
 	provider   *Core
 	native     *claude.Session
 	id         string
@@ -139,6 +141,7 @@ func newSession(
 			err,
 		)
 	}
+	created.connection = provider.leases.NewConnection(created.stream.Done(), created.stream.Err)
 	return created, nil
 }
 
@@ -341,11 +344,7 @@ func (s *session) Close(ctx context.Context) error {
 	return err
 }
 
-func (s *session) Done() <-chan struct{} { return s.stream.Done() }
-
-func (s *session) Err() error {
-	return s.stream.Err()
-}
+func (s *session) Wait(ctx context.Context) error { return s.connection.Wait(ctx) }
 
 func (s *session) closeForOperations() []*pendingInteraction {
 	s.mu.Lock()

@@ -40,6 +40,10 @@ func Serve() {
 		}
 	}
 	thinking := "off"
+	sessionID := os.Getenv("SDK_PI_PEER_SESSION_ID")
+	if sessionID == "" {
+		sessionID = "01-test"
+	}
 	if os.Getenv("SDK_PI_CHECK_OPTIONS") == "1" {
 		for flag, want := range map[string]string{
 			"--provider": "magpie",
@@ -89,7 +93,7 @@ func Serve() {
 		var events []string
 		switch req.Type {
 		case "get_state":
-			resp["data"] = map[string]any{"sessionId": "01-test", "isStreaming": active, "thinkingLevel": thinking}
+			resp["data"] = map[string]any{"sessionId": sessionID, "isStreaming": active, "thinkingLevel": thinking}
 		case "get_commands":
 			index := slices.Index(os.Args, "-e")
 			if index < 0 || index+1 >= len(os.Args) {
@@ -172,6 +176,8 @@ func Serve() {
 				`{"type":"future_event","future":{"priority":7,"values":[1,true,null]}}`,
 			}
 			switch req.Message {
+			case "exit peer":
+				os.Exit(42)
 			case "hello":
 			case "retain frames":
 				active = false

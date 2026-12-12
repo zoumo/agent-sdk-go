@@ -59,10 +59,15 @@ func New(config Config) *Core {
 		telemetry:       telemetry.New("codex", config.TracerProvider, config.MeterProvider, config.Tracer),
 		experimentalAPI: experimentalAPI,
 	}
-	core.leases = corelease.New[*codex.Client, *session](
+	core.leases = corelease.NewShared[*codex.Client, *session](
 		providerCapabilities(experimentalAPI),
 		core.acquireClient,
 		core.releaseClient,
+		func(client *codex.Client) (<-chan struct{}, func() error) {
+			return client.Done(), func() error {
+				return adapterError(agent.ErrorUnavailable, agent.ErrorReasonCoreTerminated, "Codex connection terminated", client.Err())
+			}
+		},
 	)
 	return core
 }
@@ -501,3 +506,5 @@ func (p *Core) validateOpenOptions(options agent.OpenOptions) error {
 func (p *Core) sessionClosed(session *session) {
 	p.leases.SessionClosed(session)
 }
+
+func (p *Core) Wait(ctx context.Context) error { return p.leases.Wait(ctx) }

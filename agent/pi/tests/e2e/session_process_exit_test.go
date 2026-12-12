@@ -89,12 +89,9 @@ exec "$cli" --offline --no-extensions --no-mcp --no-skills --no-context-files --
 	require.True(t, ok)
 	require.Equal(t, syscall.SIGKILL, status.Signal())
 	require.NoError(t, firstProcess.WaitRelease(ctx))
-	select {
-	case <-first.Done():
-	case <-ctx.Done():
-		t.Fatal(ctx.Err())
-	}
-	require.Error(t, first.Err())
+	_ = first.Wait(ctx)
+	require.NoError(t, ctx.Err())
+	require.Error(t, first.Wait(ctx))
 	require.ErrorIs(t, syscall.Kill(firstPID, 0), syscall.ESRCH)
 
 	wait, stopWaiting := context.WithTimeout(ctx, 15*time.Millisecond)

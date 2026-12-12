@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/agent/internal/corelease"
 	"github.com/zoumo/agent-sdk-go/agent/internal/eventstream"
 	"github.com/zoumo/agent-sdk-go/agent/internal/interactionledger"
 	"github.com/zoumo/agent-sdk-go/agent/internal/telemetry"
@@ -23,6 +24,7 @@ var (
 )
 
 type session struct {
+	connection     *corelease.Connection
 	core           *Core
 	native         *pi.Session
 	stream         *eventstream.Stream
@@ -81,6 +83,7 @@ func newSession(core *Core, native *pi.Session, tools agent.EffectiveTools, exte
 		},
 		PreparePublication: core.telemetry.PreparePublication,
 	})
+	s.connection = core.leases.NewConnection(s.stream.Done(), s.stream.Err)
 	return s
 }
 
@@ -114,8 +117,7 @@ func (s *session) Capabilities() agent.Capabilities {
 }
 func (s *session) EffectiveTools() agent.EffectiveTools { return s.tools }
 func (s *session) Events() (agent.EventStream, error)   { return s.stream.Claim() }
-func (s *session) Done() <-chan struct{}                { return s.stream.Done() }
-func (s *session) Err() error                           { return s.stream.Err() }
+func (s *session) Wait(ctx context.Context) error       { return s.connection.Wait(ctx) }
 
 func (s *session) Close(ctx context.Context) error {
 	ctx, observation := s.core.telemetry.Begin(ctx, telemetry.Close)

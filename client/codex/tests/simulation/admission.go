@@ -379,10 +379,8 @@ func checkAdmissionHistory(ctx context.Context, core *agentcodex.Core, thread st
 }
 
 func checkAdmissionStop(ctx context.Context, core *agentcodex.Core, session agent.Session, stream agent.EventStream, options agent.OpenOptions, writer *admissionWriter, waits *atomic.Int32, out *json.Encoder) error {
-	select {
-	case <-session.Done():
-	case <-ctx.Done():
-		return ctx.Err()
+	if err := session.Wait(ctx); err != nil {
+		return err
 	}
 	for {
 		_, err := stream.Next(ctx)

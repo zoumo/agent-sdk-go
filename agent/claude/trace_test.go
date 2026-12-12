@@ -254,7 +254,11 @@ func TestTracePromptSyntheticBestEffortAndRapidInputs(t *testing.T) {
 				assert.Equal(t, agent.InputAppliedBestEffort, receipt.Result)
 				require.NotNil(t, receipt.Acceptance.Sent)
 				assert.True(t, *receipt.Acceptance.Sent)
-				require.NoError(t, session.Err())
+				{
+					probe, cancelProbe := context.WithCancel(t.Context())
+					cancelProbe()
+					require.ErrorIs(t, session.Wait(probe), context.Canceled)
+				}
 			}
 			require.NoError(t, session.Close(ctx))
 		})

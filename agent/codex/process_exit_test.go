@@ -41,6 +41,16 @@ func TestCodexCoreSharedProcessRetainsFinalOutput(t *testing.T) {
 		streams = append(streams, stream)
 	}
 	require.Error(t, provider.Stop(ctx), "open sessions must still prevent Core stop")
+	probe, cancelProbe := context.WithCancel(ctx)
+	cancelProbe()
+	require.ErrorIs(t, provider.Wait(probe), context.Canceled)
+	require.ErrorIs(t, first.Wait(probe), context.Canceled)
+	coreResults := make(chan error, 2)
+	sessionResults := make(chan error, 2)
+	for range 2 {
+		go func() { coreResults <- provider.Wait(ctx) }()
+		go func() { sessionResults <- first.Wait(ctx) }()
+	}
 
 	client, err := provider.NativeClient()
 	require.NoError(t, err)
@@ -50,13 +60,18 @@ func TestCodexCoreSharedProcessRetainsFinalOutput(t *testing.T) {
 	assert.False(t, exit.Expected, "rejected Stop must not mark exit expected")
 	assert.NoError(t, exit.WaitErr)
 	require.NoError(t, process.WaitRelease(ctx))
+	var failure *agent.Error
+	require.ErrorAs(t, provider.Wait(ctx), &failure)
+	require.Equal(t, agent.ErrorReasonCoreTerminated, failure.Reason)
+	for range 2 {
+		require.Same(t, failure, <-coreResults)
+		require.Same(t, first.Wait(ctx), <-sessionResults)
+	}
 	require.NoError(t, provider.Stop(ctx), "release includes Session handoff and lease removal")
+	require.Same(t, failure, provider.Wait(probe))
 	for index, session := range []agent.Session{first, second} {
-		select {
-		case <-session.Done():
-		case <-ctx.Done():
-			require.FailNow(t, "shared process exit did not settle the Session")
-		}
+		_ = session.Wait(ctx)
+		require.NoError(t, ctx.Err())
 		event, err := streams[index].Next(ctx)
 		require.NoError(t, err)
 		assert.Equal(t, agent.EventAgentMessage, event.Type())
@@ -64,7 +79,7 @@ func TestCodexCoreSharedProcessRetainsFinalOutput(t *testing.T) {
 		assert.Equal(t, "final-"+session.ID(), event.ItemID)
 		_, err = streams[index].Next(ctx)
 		require.Error(t, err)
-		assert.Same(t, session.Err(), err)
+		assert.Same(t, session.Wait(ctx), err)
 	}
 	late, ok := provider.LocalProcess()
 	require.True(t, ok)
@@ -107,11 +122,8 @@ func TestCodexCoreProcessReleaseRetainsSessionHandoffFailure(t *testing.T) {
 			if test.closeFirst {
 				// The malformed event ends observation while the process remains
 				// alive. Closing the already-failed Session must keep its evidence.
-				select {
-				case <-session.Done():
-				case <-ctx.Done():
-					require.FailNow(t, "Session did not settle")
-				}
+				_ = session.Wait(ctx)
+				require.NoError(t, ctx.Err())
 				require.NoError(t, session.Close(ctx))
 				waitCtx, cancelWait := context.WithCancel(ctx)
 				cancelWait()
@@ -133,7 +145,7 @@ func TestCodexCoreProcessReleaseRetainsSessionHandoffFailure(t *testing.T) {
 			var decodeErr *agent.Error
 			require.ErrorAs(t, streamErr, &decodeErr)
 			assert.Equal(t, agentcodex.ErrorReasonEventDecodeFailed, decodeErr.Reason)
-			assert.Same(t, streamErr, session.Err())
+			assert.Same(t, streamErr, session.Wait(ctx))
 			assert.ErrorIs(t, releaseErr, streamErr)
 			late, ok := provider.LocalProcess()
 			require.True(t, ok)
@@ -251,6 +263,7 @@ func TestCodexCoreStopMarksProcessExitExpected(t *testing.T) {
 	defer cancel()
 	provider := startOwnedCodexCore(t, ctx)
 	require.NoError(t, provider.Stop(ctx))
+	require.NoError(t, provider.Wait(ctx))
 	process, ok := provider.LocalProcess()
 	require.True(t, ok)
 	exit, err := process.WaitExit(ctx)

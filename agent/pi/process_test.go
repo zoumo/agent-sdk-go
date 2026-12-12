@@ -18,6 +18,49 @@ import (
 	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
+func TestPiProcessExitKeepsSiblingAndCoreAvailable(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 8*time.Second)
+	defer cancel()
+	executable, err := os.Executable()
+	require.NoError(t, err)
+	core := agentpi.New(agentpi.Config{
+		CLIPath: executable, Args: []string{"-test.run=^TestPiRPCPeer$", "--"},
+		Env:                    processenv.Declaration{}.WithOverrides("SDK_PI_PEER=1", "GORACE=atexit_sleep_ms=0"),
+		DisableContextSampling: true,
+	})
+	_, err = core.Start(ctx)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = core.Stop(context.Background()) })
+	open := func(id string) agent.Session {
+		session, err := core.Open(ctx, agent.OpenOptions{Cwd: t.TempDir(), ProcessEnv: map[string]string{"SDK_PI_PEER_SESSION_ID": id}})
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = session.Close(context.Background()) })
+		return session
+	}
+	failed, healthy := open("failed"), open("healthy")
+	process, ok := failed.(agent.LocalProcessOwner).LocalProcess()
+	require.True(t, ok)
+	_, err = failed.StartOrSteer(ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "exit peer"}}}})
+	require.Error(t, err)
+	cause := failed.Wait(ctx)
+	require.Error(t, cause)
+	require.Same(t, cause, failed.Wait(ctx))
+	exit, err := process.WaitExit(ctx)
+	require.NoError(t, err)
+	require.False(t, exit.Expected)
+	require.NoError(t, process.WaitRelease(ctx))
+	probe, cancelProbe := context.WithCancel(ctx)
+	cancelProbe()
+	require.ErrorIs(t, healthy.Wait(probe), context.Canceled)
+	_, err = healthy.StartOrSteer(ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "hello"}}}})
+	require.NoError(t, err)
+	require.NoError(t, healthy.Close(ctx))
+	require.NoError(t, healthy.Wait(ctx))
+	require.ErrorIs(t, core.Wait(probe), context.Canceled)
+	require.NoError(t, core.Stop(ctx))
+	require.NoError(t, core.Wait(ctx))
+}
+
 func TestPiUnifiedProcessReleasePreservesCleanupFailure(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 8*time.Second)
 	defer cancel()

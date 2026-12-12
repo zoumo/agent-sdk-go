@@ -28,4 +28,6 @@ type Core interface {
 	// once, caches the release result, and prevents later Start, Open, or Resume.
 	// Repeating Stop returns the same cached result.
 	Stop(ctx context.Context) error
+
+	Wait(ctx context.Context) error
 }

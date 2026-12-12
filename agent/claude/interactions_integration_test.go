@@ -846,7 +846,7 @@ func TestClaudeNativeCancelAndSessionCloseInvalidateInteraction(t *testing.T) {
 			_, err = stream.Next(ctx)
 			if test.closeFirst {
 				assert.Equal(t, agent.ErrorUnavailable, agent.CodeOf(err))
-				assert.Same(t, session.Err(), err)
+				assert.Same(t, session.Wait(ctx), err)
 				requireAgentErrorReason(t, err, agent.ErrorReasonSessionTerminated)
 			} else {
 				require.ErrorIs(t, err, io.EOF)
@@ -929,11 +929,8 @@ func TestClaudeInterruptAfterWriteReportsUnknownOutcome(t *testing.T) {
 	require.Error(t, err)
 	assert.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(err))
 
-	select {
-	case <-session.Done():
-	case <-ctx.Done():
-		require.NoError(t, ctx.Err())
-	}
+	_ = session.Wait(ctx)
+	require.NoError(t, ctx.Err())
 }
 
 func openClaudeInteractionSession(

@@ -71,11 +71,11 @@ func (contractSession) Close(context.Context) error {
 	return nil
 }
 
-func (contractSession) Done() <-chan struct{} {
+func (contractProvider) Wait(context.Context) error {
 	return nil
 }
 
-func (contractSession) Err() error {
+func (contractSession) Wait(context.Context) error {
 	return nil
 }
 
@@ -100,6 +100,18 @@ type contractStream struct{}
 
 func (contractStream) Next(context.Context) (agent.Event, error) {
 	return agent.Event{}, nil
+}
+
+func TestWaitLifecycleContract(t *testing.T) {
+	for _, contract := range []reflect.Type{reflect.TypeFor[agent.Core](), reflect.TypeFor[agent.Session]()} {
+		method, ok := contract.MethodByName("Wait")
+		require.True(t, ok)
+		assert.Equal(t, reflect.TypeFor[func(context.Context) error](), method.Type)
+		for _, legacy := range []string{"Done", "Err"} {
+			_, exists := contract.MethodByName(legacy)
+			assert.False(t, exists)
+		}
+	}
 }
 
 func TestPublicContractsCanBeImplementedByConsumers(t *testing.T) {

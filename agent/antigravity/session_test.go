@@ -886,7 +886,7 @@ func TestSteerInterruptAndClose(t *testing.T) {
 	assert.Equal(t, agent.InteractionExpired, closed.Outcome)
 	_, err = stream.Next(ctx)
 	require.ErrorIs(t, err, io.EOF)
-	assert.NoError(t, s.Err())
+	assert.NoError(t, s.Wait(ctx))
 	_, err = s.Answer(ctx, pending.Interaction, agent.FormAnswer{Outcome: agent.FormCancel})
 	assert.Equal(t, agent.ErrorClosed, agent.CodeOf(err))
 }

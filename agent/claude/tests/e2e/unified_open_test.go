@@ -115,7 +115,7 @@ func TestUnifiedOpenBeforeInput(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, agent.InterruptReceipt{Result: agent.InterruptNoActiveWork}, interrupt)
 	require.NoError(t, session.Close(ctx))
-	require.NoError(t, session.Err())
+	require.NoError(t, session.Wait(ctx))
 	require.Equal(t, initialID, session.ID())
 	require.NoError(t, provider.Stop(ctx))
 	t.Log("one unified input produced matching init, assistant, success result and native running/idle; Interrupt reported no active work; Close and Stop succeeded")

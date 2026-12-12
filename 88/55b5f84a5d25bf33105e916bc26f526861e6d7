@@ -1,0 +1,20 @@
+client/codex/tests/componentintegration/session_resume_test.go
+  s_319697dedf075a::t_8b8cc11bcd526f 6,11,18,305-340
+  s_319697dedf075a::t_e1ac023eb8054b 341
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8855b5f84a5d25bf33105e916bc26f526861e6d7",
+  "prompts": {},
+  "sessions": {
+    "s_319697dedf075a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26b68-8a1e-7b91-9f35-72a9685067d8",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

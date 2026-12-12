@@ -68,7 +68,7 @@ while IFS= read -r dependency; do
     github.com/zoumo/agent-sdk-go/mcp|\
     github.com/zoumo/agent-sdk-go/agent/internal/eventstream|\
     github.com/zoumo/agent-sdk-go/internal/queue|\
-    github.com/zoumo/golib/channx) ;;
+    github.com/zoumo/channx) ;;
     *)
       echo "unexpected agent/internal/eventstream dependency: $dependency" >&2
       exit 1
@@ -203,17 +203,17 @@ if [[ "$uuid_importers" != "$module/internal/uuidv4" ]]; then
   echo "internal/uuidv4 must be the sole production importer of google/uuid" >&2
   exit 1
 fi
-# The generic FIFO must directly reuse the reviewed ChannX package.
-queue_imports=$(go list -f '{{range .Imports}}{{println .}}{{end}}' ./internal/queue)
-if ! [[ "$queue_imports" == *github.com/zoumo/golib/channx* ]]; then
-  echo "internal/queue must directly import golib/channx" >&2
+# Like UUIDs, ChannX must have exactly one direct production importer.
+channx_importers=$(go list -f '{{range .Imports}}{{if eq . "github.com/zoumo/channx"}}{{$.ImportPath}}{{end}}{{end}}' ./... | sed '/^$/d')
+if [[ "$channx_importers" != "$module/internal/queue" ]]; then
+  echo "internal/queue must be the sole production importer of github.com/zoumo/channx" >&2
   exit 1
 fi
 # No additional non-standard queue dependency may enter through it.
 queue_dependencies=$(go list -deps -f '{{if not .Standard}}{{.ImportPath}}{{end}}' ./internal/queue | sed '/^$/d')
 while IFS= read -r dependency; do
   case "$dependency" in
-    github.com/zoumo/agent-sdk-go/internal/queue|github.com/zoumo/golib/channx) ;;
+    github.com/zoumo/agent-sdk-go/internal/queue|github.com/zoumo/channx) ;;
     *) echo "unexpected shared queue dependency: $dependency" >&2; exit 1 ;;
   esac
 done <<< "$queue_dependencies"
@@ -237,9 +237,8 @@ while IFS= read -r dependency; do
       github.com/stretchr/*|go.opentelemetry.io/otel/sdk*|go.opentelemetry.io/otel/exporters*)
       echo "SDK production packages must not depend on test or replay tooling: $dependency" >&2
       exit 1 ;;
-    github.com/zoumo/golib/channx) ;;
-    github.com/zoumo/golib/*)
-      echo "SDK runtime may use only reviewed golib/channx: $dependency" >&2
+    github.com/zoumo/golib|github.com/zoumo/golib/*|github.com/zoumo/channx/*)
+      echo "SDK runtime may use only reviewed github.com/zoumo/channx: $dependency" >&2
       exit 1 ;;
   esac
 done <<< "$sdk_dependencies"

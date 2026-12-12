@@ -93,5 +93,5 @@ func resumeQueueWorkers(t *testing.T) int {
 	t.Helper()
 	var stacks bytes.Buffer
 	require.NoError(t, pprof.Lookup("goroutine").WriteTo(&stacks, 2))
-	return bytes.Count(stacks.Bytes(), []byte("channx.(*ChannX).process("))
+	return bytes.Count(stacks.Bytes(), []byte("github.com/zoumo/channx.(*ChannX[...]).run("))
 }

@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	chanx "github.com/zoumo/golib/channx"
+	chanx "github.com/zoumo/channx"
 )
 
 var (
@@ -37,25 +37,17 @@ type Stats struct {
 	Closed    bool
 }
 
-type command[T any] struct {
-	items []Item[T]
-	close bool
-	ack   chan struct{}
-}
-
 // Queue is a dynamically growing event FIFO whose zero value is ready for use.
 // It must not be copied after first use. Growth is limited by available memory;
 // delivery is not persistent. Admission is serialized, and Pop calls share one
-// cancellable consumer token. Only the owner goroutine writes to or closes the
-// underlying ChannX. Callers must Close and drain, or Abort, when finished.
+// cancellable consumer token. The mutex serializes sends and Close,
+// so no sender can race with closing the ChannX input.
+// Callers must Close and drain, or Abort, when finished.
 type Queue[T any] struct {
 	mu        sync.Mutex
-	ch        *chanx.ChannX
-	commands  chan command[T]
-	ownerDone chan struct{}
+	ch        *chanx.ChannX[[]Item[T]]
 	token     chan struct{}
 	abort     chan struct{}
-	aborted   chan struct{}
 	abortOnce sync.Once
 	pending   []Item[T] // only the current envelope; protected by token
 	items     int
@@ -68,30 +60,10 @@ func (q *Queue[T]) initLocked() {
 	if q.ch != nil {
 		return
 	}
-	q.ch = chanx.New(chanx.MaxBufferSize(0), chanx.InChanSize(0), chanx.OutChanSzie(0))
-	q.commands = make(chan command[T])
-	q.ownerDone = make(chan struct{})
+	q.ch = chanx.New[[]Item[T]]()
 	q.token = make(chan struct{}, 1)
 	q.token <- struct{}{}
 	q.abort = make(chan struct{})
-	q.aborted = make(chan struct{})
-	go q.own()
-}
-
-// own is the sole writer and lifecycle owner of ChannX. Its command channel is
-// an unbuffered rendezvous, not another event backlog. It never takes q.mu.
-func (q *Queue[T]) own() {
-	defer close(q.ownerDone)
-	for {
-		cmd := <-q.commands
-		if cmd.close {
-			q.ch.Close()
-			close(cmd.ack)
-			return
-		}
-		q.ch.In() <- cmd.items
-		close(cmd.ack)
-	}
 }
 
 // Push admits one value without waiting for an event consumer.
@@ -128,9 +100,9 @@ func (q *Queue[T]) PushBatch(items []Item[T]) error {
 	accepted := append([]Item[T](nil), items...)
 	q.items += len(accepted)
 	q.bytes = total
-	ack := make(chan struct{})
-	q.commands <- command[T]{items: accepted, ack: ack}
-	<-ack
+	// The unbounded ring can accept input without an active reader. Pop
+	// must acquire mu to expose the item and update the same counters.
+	q.ch.In() <- accepted
 	return nil
 }
 
@@ -151,26 +123,24 @@ func (q *Queue[T]) Pop(ctx context.Context) (T, error) {
 		return zero, err
 	}
 	q.initLocked()
-	q.mu.Unlock()
+	// Take the token without dropping mu when possible. In particular, a
+	// reader consuming the rest of a batch needs no additional lock.
 	select {
-	case <-ctx.Done():
-		return zero, ctx.Err()
-	case <-q.abort:
-		return zero, q.terminal()
 	case <-q.token:
+	default:
+		q.mu.Unlock()
+		select {
+		case <-ctx.Done():
+			return zero, ctx.Err()
+		case <-q.abort:
+			return zero, q.terminal()
+		case <-q.token:
+		}
+		q.mu.Lock()
 	}
 	defer func() { q.token <- struct{}{} }()
-	// Check before receiving an envelope; repeat under the lock before removing
-	// an item, since cancellation or abort may race with the channel receive.
-	if err := ctx.Err(); err != nil {
-		return zero, err
-	}
-	select {
-	case <-q.abort:
-		return zero, q.terminal()
-	default:
-	}
 	if len(q.pending) == 0 {
+		q.mu.Unlock()
 		select {
 		case <-ctx.Done():
 			return zero, ctx.Err()
@@ -180,10 +150,10 @@ func (q *Queue[T]) Pop(ctx context.Context) (T, error) {
 			if !ok {
 				return zero, q.terminal()
 			}
-			q.pending = raw.([]Item[T])
+			q.pending = raw
 		}
+		q.mu.Lock()
 	}
-	q.mu.Lock()
 	defer q.mu.Unlock()
 	if err := ctx.Err(); err != nil {
 		return zero, err
@@ -210,8 +180,8 @@ func (q *Queue[T]) terminal() error {
 	return q.cause
 }
 
-// Close rejects further admission and requests the owner to close ChannX after
-// all acknowledged pushes. It does not wait for consumer drain. The first cause
+// Close rejects further admission and closes the input after all acknowledged
+// pushes. It does not wait for consumer drain. The first cause
 // is preserved; a nil cause becomes io.EOF. Drain or Abort to release resources.
 func (q *Queue[T]) Close(cause error) error {
 	if q == nil {
@@ -233,12 +203,10 @@ func (q *Queue[T]) closeLocked(cause error) {
 		cause = io.EOF
 	}
 	q.cause = cause
-	ack := make(chan struct{})
-	q.commands <- command[T]{close: true, ack: ack}
-	<-ack
+	q.ch.Close()
 }
 
-// Abort wakes waiting Pops, closes admission through the owner, and discards
+// Abort wakes waiting Pops, closes admission, and discards
 // pending envelopes until ChannX terminates. It is O(backlog), independent of an
 // external consumer, and preserves an earlier Close's cause.
 func (q *Queue[T]) Abort(cause error) error {
@@ -261,18 +229,15 @@ func (q *Queue[T]) AbortAndCount(cause error) (int, error) {
 		clear(q.pending)
 		q.pending = nil
 		for raw := range q.ch.Out() {
-			clear(raw.([]Item[T]))
+			clear(raw)
 		}
-		<-q.ownerDone
 		q.mu.Lock()
 		discarded = q.items
 		q.items = 0
 		q.bytes = 0
 		q.mu.Unlock()
 		q.token <- struct{}{}
-		close(q.aborted)
 	})
-	<-q.aborted
 	return discarded, nil
 }
 

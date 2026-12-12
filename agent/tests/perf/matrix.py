@@ -70,7 +70,10 @@ def build(folder, ref, race):
             shutil.copytree(ROOT / d, src / d)
         queue = src / "internal/queue/queue.go"
         # Under q.mu, after acceptance, before Pop may expose any event.
-        replace(queue, "\t<-ack\n\treturn nil\n}", """\t<-ack
+        admission = "\tq.ch.In() <- accepted"
+        if admission not in queue.read_text():
+            admission = "\t<-ack"  # SDKs with a separate admission goroutine
+        replace(queue, admission + "\n\treturn nil\n}", admission + """
         if PerfAccepted != nil { for _, item := range accepted { PerfAccepted(item.Value) } }
         return nil
 }

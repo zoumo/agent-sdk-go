@@ -194,7 +194,7 @@ func (s *session) turnStarted(received codex.Received) ([]agent.Event, error) {
 		s.mu.Unlock()
 		return nil, nil
 	}
-	if !s.mainTurn.observeStarted(data.Turn.ID) {
+	if !s.mainTurn.observeStarted(data.Turn.ID, data.Turn.StartedAt.ValueOr(0)) {
 		s.mu.Unlock()
 		return s.notificationGap(
 			received,
@@ -241,7 +241,7 @@ func (s *session) turnCompleted(received codex.Received) ([]agent.Event, error) 
 	at := optionalSeconds(data.Turn.CompletedAt)
 
 	s.mu.Lock()
-	if !s.mainTurn.observeCompleted(data.Turn.ID) {
+	if !s.mainTurn.observeCompleted(data.Turn.ID, data.Turn.StartedAt.ValueOr(0)) {
 		s.mu.Unlock()
 		return s.notificationGap(
 			received,

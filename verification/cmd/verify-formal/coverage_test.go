@@ -135,6 +135,8 @@ func TestFormalResults(test *testing.T) {
 				last := args[len(args)-1]
 				switch tool {
 				case "java":
+					require.True(test, filepath.IsAbs(dir))
+					require.Contains(test, args, "-Djava.io.tmpdir="+dir)
 					if scenario.fault == tool {
 						return result{status: "pass"}
 					}

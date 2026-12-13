@@ -1,0 +1,19 @@
+scripts/check-boundaries.sh
+  s_07f6044f5f34b3::t_0b77d3a57c89d8 79,147,350-351
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ecb4c0158c4e8d88a64c1e76a3050c624cce4d75",
+  "prompts": {},
+  "sessions": {
+    "s_07f6044f5f34b3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26d13-4ec2-7ad3-a3d3-7c9675ae10c4",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

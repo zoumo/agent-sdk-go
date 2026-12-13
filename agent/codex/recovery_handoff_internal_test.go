@@ -45,7 +45,7 @@ func TestHandoffBufferedTurns(t *testing.T) {
 					require.Equal(t, "T4", test.session.(*session).checkpoint.current)
 					idle := test.nextEvent(t)
 					require.Equal(t, "T4", idle.Meta["codex"].(map[string]any)["turnId"])
-					require.Equal(t, new(agent.StateIdle), idle.Payload.(agent.StateUpdatePayload).State)
+					require.Equal(t, agent.StateIdle, idle.Payload.(agent.StateUpdatePayload).State)
 					if snapshot == "completed" {
 						require.Equal(t, "completed", idle.Payload.(agent.StateUpdatePayload).StopReason)
 					}
@@ -250,7 +250,7 @@ func TestSessionRecoveryRunningHandoff(t *testing.T) {
 					test.expect(t, "T2", "anchor", agent.EventAgentMessage)
 				}
 				first.notifyLifecycle(t, idleStatus)
-				require.Equal(t, new(agent.StateIdle), test.nextEvent(t).Payload.(agent.StateUpdatePayload).State)
+				require.Equal(t, agent.StateIdle, test.nextEvent(t).Payload.(agent.StateUpdatePayload).State)
 				require.NoError(t, first.replies.Close())
 				synctest.Wait()
 				for _, frame := range scenario.before {
@@ -279,10 +279,10 @@ func TestSessionRecoveryRunningHandoff(t *testing.T) {
 				require.Equal(t, "T3", running.Meta["codex"].(map[string]any)["turnId"])
 				state := running.Payload.(agent.StateUpdatePayload)
 				require.Equal(t, agent.StateIdle, state.PreviousState)
-				require.Equal(t, new(agent.StateRunning), state.State)
+				require.Equal(t, agent.StateRunning, state.State)
 				state = completed.Payload.(agent.StateUpdatePayload)
 				require.Equal(t, agent.StateRunning, state.PreviousState)
-				require.Equal(t, new(agent.StateIdle), state.State)
+				require.Equal(t, agent.StateIdle, state.State)
 				require.Equal(t, "completed", state.StopReason)
 			})
 		})
@@ -293,7 +293,7 @@ func TestSessionRecoveryRunningTransitions(t *testing.T) {
 	withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
 		first, middle, next := &test.peers[0], &test.peers[1], &test.peers[2]
 		first.notifyLifecycle(t, idleStatus)
-		require.Equal(t, new(agent.StateIdle), test.nextEvent(t).Payload.(agent.StateUpdatePayload).State)
+		require.Equal(t, agent.StateIdle, test.nextEvent(t).Payload.(agent.StateUpdatePayload).State)
 		require.NoError(t, first.replies.Close())
 		const activePage = `{"data":[{"id":"T3","status":"inProgress","items":[]}]}`
 		middle.resumeActive(t, activePage)
@@ -316,7 +316,7 @@ func TestSessionRecoveryRunningTransitions(t *testing.T) {
 		}
 		started := test.nextEvent(t)
 		require.Equal(t, "T4", started.Meta["codex"].(map[string]any)["turnId"])
-		require.Equal(t, new(agent.StateRunning), started.Payload.(agent.StateUpdatePayload).State)
+		require.Equal(t, agent.StateRunning, started.Payload.(agent.StateUpdatePayload).State)
 	})
 }
 
@@ -362,7 +362,7 @@ func TestCheckpointStaleDiagnostic(t *testing.T) {
 		require.NoError(t, first.replies.Close())
 		next.resumePage(t, `{"data":[`+checkpointTurn("T3", checkpointMessage("missing"))+`,`+checkpointTurn("T2")+`]}`)
 		test.expect(t, "T3", "missing", agent.EventAgentMessage)
-		require.Equal(t, new(agent.StateIdle), test.nextEvent(t).Payload.(agent.StateUpdatePayload).State)
+		require.Equal(t, agent.StateIdle, test.nextEvent(t).Payload.(agent.StateUpdatePayload).State)
 	})
 }
 
@@ -411,7 +411,7 @@ func TestSessionRecoveryIdleHandoff(t *testing.T) {
 				require.Equal(t, agent.EventSessionStateUpdate, event.Type())
 				state := event.Payload.(agent.StateUpdatePayload)
 				require.Equal(t, agent.StateRunning, state.PreviousState)
-				require.Equal(t, new(agent.StateIdle), state.State)
+				require.Equal(t, agent.StateIdle, state.State)
 				if frame == endT3 {
 					require.Equal(t, "completed", state.StopReason)
 				}

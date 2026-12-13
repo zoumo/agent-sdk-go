@@ -74,12 +74,11 @@ func TestPermissionStateEventDoesNotAliasSession(t *testing.T) {
 	require.Len(t, events, 2)
 	payload, ok := events[0].Payload.(agent.StateUpdatePayload)
 	require.True(t, ok)
-	require.NotNil(t, payload.State)
 	assert.Equal(t, agent.StateRunning, payload.PreviousState)
-	*payload.State = agent.StateIdle
+	payload.State = agent.StateIdle
 	assert.Equal(t, agent.StateRequiresAction, *s.state)
 	previous, _ := s.updateState(agent.StateRunning)
 	require.NotNil(t, previous)
 	assert.Equal(t, agent.StateRequiresAction, *previous)
-	assert.Equal(t, agent.StateIdle, *payload.State)
+	assert.Equal(t, agent.StateIdle, payload.State)
 }

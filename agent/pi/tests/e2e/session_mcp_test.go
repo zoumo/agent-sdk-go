@@ -319,7 +319,7 @@ func runMCPProbe(t *testing.T, ctx context.Context, session agent.Session, strea
 			require.Contains(t, string(raw), want)
 			seen = true
 		case agent.StateUpdatePayload:
-			if payload.State != nil && *payload.State == agent.StateIdle {
+			if payload.State == agent.StateIdle {
 				require.Nil(t, payload.Error)
 				require.True(t, seen, "no MCP tool result for %s", target)
 				return

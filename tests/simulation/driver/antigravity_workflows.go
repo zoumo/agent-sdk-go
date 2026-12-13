@@ -91,7 +91,7 @@ func antigravitySteer(ctx context.Context, w antigravityWorkflow) error {
 				return writeAntigravityChecks(w.out, "progress-before-send", "complete-native-write")
 			}
 		case agent.StateUpdatePayload:
-			if payload.State != nil && *payload.State == agent.StateIdle {
+			if payload.State == agent.StateIdle {
 				return errors.New("antigravity: first turn ended before prompt progress")
 			}
 		}
@@ -172,7 +172,7 @@ func antigravityFiles(ctx context.Context, w antigravityWorkflow) error {
 			}
 			answered = true
 		case agent.StateUpdatePayload:
-			if payload.State == nil || *payload.State != agent.StateIdle {
+			if payload.State != agent.StateIdle {
 				continue
 			}
 			if payload.Error != nil || payload.StopReason != "end_turn" || !readDone || !writeDone || strings.TrimSpace(text.String()) != marker {

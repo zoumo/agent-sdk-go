@@ -75,7 +75,7 @@ func (s *session) convertEvent(received codex.Received) ([]agent.Event, error) {
 		return s.itemCompleted(received)
 	}
 	if rejectCommand || mainTurnScopedNotification(event.Method) &&
-		!s.acceptsMainTurnContent(source.TurnID) && !(continuation && s.pendingCommand(commandKey)) {
+		!s.acceptsMainTurnContent(source.TurnID) && (!continuation || !s.pendingCommand(commandKey)) {
 		return s.notificationGap(
 			received,
 			"stale_native_turn",
@@ -251,11 +251,12 @@ func (s *session) turnStarted(received codex.Received) ([]agent.Event, error) {
 		return nil, nil
 	}
 	s.state = new(running)
+	status := s.background.Snapshot(running)
 	s.mu.Unlock()
 
 	payload := agent.StateUpdatePayload{
 		PreviousState: previous,
-		State:         &running,
+		SessionStatus: status,
 	}
 	event, err := s.newEvent(
 		received,
@@ -291,10 +292,14 @@ func (s *session) turnCompleted(received codex.Received) ([]agent.Event, error) 
 	previous := eventenvelope.PreviousState(s.state)
 	interactions := s.takeTurnInteractionsLocked(data.Turn.ID)
 	nextState := agent.StateIdle
+	if s.mainTurn.inputAwaitingEvidence() || s.mainTurn.activeTurnID() != "" {
+		nextState = agent.StateRunning
+	}
 	if s.blockingInteractionsLocked() != 0 {
 		nextState = agent.StateRequiresAction
 	}
 	s.state = new(nextState)
+	status := s.background.Snapshot(nextState)
 	s.mu.Unlock()
 
 	events := s.closedInteractionEvents(
@@ -309,7 +314,7 @@ func (s *session) turnCompleted(received codex.Received) ([]agent.Event, error) 
 	}
 	payload := agent.StateUpdatePayload{
 		PreviousState: previous,
-		State:         &nextState,
+		SessionStatus: status,
 		StopReason:    string(data.Turn.Status),
 		Error:         observed,
 	}
@@ -372,6 +377,12 @@ func (s *session) threadStatusChanged(received codex.Received) ([]agent.Event, e
 	var interactions []*pendingInteraction
 	idleObserved := state != nil && *state == agent.StateIdle
 	var inactive *agent.WorkEvidence
+	if idleObserved && s.mainTurn.awaitingStart() {
+		// Thread status carries no turn ID. It cannot settle an accepted
+		// submission whose own start or completion has yet to be observed.
+		s.mu.Unlock()
+		return nil, nil
+	}
 	if idleObserved {
 		inactive = &agent.WorkEvidence{ID: s.mainTurn.activeTurnID(), Status: agent.WorkInactive}
 		s.mainTurn.observeIdle()
@@ -384,6 +395,7 @@ func (s *session) threadStatusChanged(received codex.Received) ([]agent.Event, e
 		interactions = s.takeAllInteractionsLocked()
 	}
 	s.state = cloneState(state)
+	status := s.background.Snapshot(eventenvelope.PreviousState(state))
 	s.mu.Unlock()
 	outcome := agent.InteractionCancelled
 	reason := "thread_unavailable"
@@ -403,7 +415,7 @@ func (s *session) threadStatusChanged(received codex.Received) ([]agent.Event, e
 		"",
 		agent.StateUpdatePayload{
 			PreviousState: previous,
-			State:         state,
+			SessionStatus: status,
 			StopReason:    stopReason,
 		},
 		time.Now().UTC(),

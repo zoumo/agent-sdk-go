@@ -187,7 +187,7 @@ func TestEventTypeIsDerivedFromEveryPayloadBranch(t *testing.T) {
 			name: "state update",
 			payload: agent.StateUpdatePayload{
 				PreviousState: initialState,
-				State:         &running,
+				SessionStatus: agent.SessionStatus{State: running, Background: []agent.BackgroundWork{}},
 			},
 			want: agent.EventSessionStateUpdate,
 		},
@@ -392,7 +392,7 @@ func TestEventValidationRejectsInvalidEnvelopeAndPayloadFacts(t *testing.T) {
 		{
 			name: "invalid observed state",
 			event: validEvent("", agent.StateUpdatePayload{
-				State: &invalidState,
+				SessionStatus: agent.SessionStatus{State: invalidState, Background: []agent.BackgroundWork{}},
 			}),
 		},
 		{
@@ -504,8 +504,7 @@ func TestEventJSONAcceptsExtensionFields(t *testing.T) {
 	payload, ok := event.Payload.(agent.StateUpdatePayload)
 	require.True(t, ok)
 	assert.Equal(t, "session-1", event.SessionID)
-	require.NotNil(t, payload.State)
-	assert.Equal(t, agent.StateRunning, *payload.State)
+	assert.Equal(t, agent.StateRunning, payload.State)
 	assert.Equal(t, agent.StateIdle, payload.PreviousState)
 }
 
@@ -619,11 +618,6 @@ func TestEventJSONRejectsMissingOrNullRequiredPayloadFields(t *testing.T) {
 			payload:   `{"state":"running","previousState":"pending"}`,
 		},
 		{
-			name:      "state update unknown is limited to previous state",
-			eventType: agent.EventSessionStateUpdate,
-			payload:   `{"state":"unknown","previousState":"idle"}`,
-		},
-		{
 			name:      "usage update empty payload",
 			eventType: agent.EventSessionUsageUpdate,
 			payload:   `{}`,
@@ -717,8 +711,9 @@ func TestEventJSONAllowsExplicitNullRequiredDynamicMembers(t *testing.T) {
 			payload:   `{"state":null,"previousState":"unknown"}`,
 			check: func(t *testing.T, payload agent.Payload) {
 				state := payload.(agent.StateUpdatePayload)
-				assert.Nil(t, state.State)
+				assert.Equal(t, agent.StateUnknown, state.State)
 				assert.Equal(t, agent.StateUnknown, state.PreviousState)
+				assert.Equal(t, []agent.BackgroundWork{}, state.Background)
 			},
 		},
 		{
@@ -952,7 +947,7 @@ func TestEventJSONRoundTripsEveryPayloadBranch(t *testing.T) {
 		},
 		{
 			name:  "state update",
-			value: agent.StateUpdatePayload{State: &running, PreviousState: agent.StateUnknown},
+			value: agent.StateUpdatePayload{SessionStatus: agent.SessionStatus{State: running, Background: []agent.BackgroundWork{}}, PreviousState: agent.StateUnknown},
 		},
 		{
 			name:  "session error",
@@ -1035,13 +1030,13 @@ func TestEventJSONRoundTripsEveryPayloadBranch(t *testing.T) {
 }
 
 func TestStateUpdateEventDefaultsPreviousStateOnMarshal(t *testing.T) {
-	event := validEvent("", agent.StateUpdatePayload{State: new(agent.StateRunning)})
+	event := validEvent("", agent.StateUpdatePayload{SessionStatus: agent.SessionStatus{State: agent.StateRunning, Background: []agent.BackgroundWork{}}})
 	encoded, err := json.Marshal(event)
 	require.NoError(t, err)
 	var decoded agent.Event
 	require.NoError(t, json.Unmarshal(encoded, &decoded))
 	assert.Equal(t, agent.StateUpdatePayload{
-		State: new(agent.StateRunning), PreviousState: agent.StateUnknown,
+		SessionStatus: agent.SessionStatus{State: agent.StateRunning, Background: []agent.BackgroundWork{}}, PreviousState: agent.StateUnknown,
 	}, decoded.Payload)
 }
 

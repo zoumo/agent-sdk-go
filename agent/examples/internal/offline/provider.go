@@ -133,7 +133,7 @@ func newExampleSession(
 					{Text: &agent.ContentBlockText{Text: "Offline reply for " + provider}},
 				},
 			}),
-			exampleEvent(id, 5, "", agent.StateUpdatePayload{PreviousState: agent.StateUnknown, State: &idle}),
+			exampleEvent(id, 5, "", agent.StateUpdatePayload{PreviousState: agent.StateUnknown, SessionStatus: agent.SessionStatus{State: idle, Background: []agent.BackgroundWork{}}}),
 		},
 	}
 }
@@ -272,6 +272,14 @@ func (s *exampleSession) Answer(
 		Interaction: interaction,
 		Acceptance:  agent.Acceptance{Sent: &sent},
 	}, nil
+}
+
+func (*exampleSession) Status() agent.SessionStatus {
+	return agent.SessionStatus{State: agent.StateIdle, Background: []agent.BackgroundWork{}}
+}
+
+func (*exampleSession) CancelBackground(context.Context, *agent.BackgroundCancel) error {
+	return &agent.Error{Code: agent.ErrorUnsupported, Message: "background cancellation is unavailable"}
 }
 
 func (s *exampleSession) Interrupt(

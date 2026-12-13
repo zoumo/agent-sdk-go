@@ -177,10 +177,10 @@ type ObservedError struct {
 
 //nolint:recvcheck // JSON decoding mutates a payload; encoding accepts values.
 type StateUpdatePayload struct {
-	PreviousState SessionState   `json:"previousState"`
-	State         *SessionState  `json:"state"`
-	StopReason    string         `json:"stopReason,omitempty"`
-	Error         *ObservedError `json:"error,omitempty"`
+	PreviousState SessionState `json:"previousState"`
+	SessionStatus
+	StopReason string         `json:"stopReason,omitempty"`
+	Error      *ObservedError `json:"error,omitempty"`
 }
 
 func (StateUpdatePayload) eventType() EventType { return EventSessionStateUpdate }

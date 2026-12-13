@@ -185,16 +185,26 @@ func unmarshalPayload(eventType EventType, data []byte) (Payload, error) {
 	}
 }
 
-type stateUpdateJSON StateUpdatePayload
+type stateUpdateJSON struct {
+	PreviousState SessionState     `json:"previousState"`
+	State         *SessionState    `json:"state"`
+	Background    []BackgroundWork `json:"background"`
+	StopReason    string           `json:"stopReason,omitempty"`
+	Error         *ObservedError   `json:"error,omitempty"`
+}
 
 func (p StateUpdatePayload) MarshalJSON() ([]byte, error) {
+	p.SessionStatus = p.SessionStatus.Clone()
 	if p.PreviousState == "" {
 		p.PreviousState = StateUnknown
 	}
 	if err := validatePayload(p); err != nil {
 		return nil, err
 	}
-	return json.Marshal(stateUpdateJSON(p))
+	return json.Marshal(stateUpdateJSON{
+		PreviousState: p.PreviousState, State: &p.State, Background: p.Background,
+		StopReason: p.StopReason, Error: p.Error,
+	})
 }
 
 func (p *StateUpdatePayload) UnmarshalJSON(data []byte) error {
@@ -208,7 +218,16 @@ func (p *StateUpdatePayload) UnmarshalJSON(data []byte) error {
 	if wire.PreviousState == "" {
 		return invalidArgument("invalid_previous_session_state", "previousState requires a non-empty state")
 	}
-	decoded := StateUpdatePayload(wire)
+	decoded := StateUpdatePayload{
+		PreviousState: wire.PreviousState, StopReason: wire.StopReason, Error: wire.Error,
+		SessionStatus: SessionStatus{State: StateUnknown, Background: wire.Background},
+	}
+	if wire.State != nil {
+		decoded.State = *wire.State
+	}
+	if decoded.Background == nil {
+		decoded.Background = []BackgroundWork{}
+	}
 	if err := validatePayload(decoded); err != nil {
 		return err
 	}

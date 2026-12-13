@@ -12,6 +12,7 @@ type mainTurnOwnership struct {
 	injecting     bool
 	submitUnknown bool
 	workEpoch     uint64
+	submitEpoch   uint64
 
 	activeTurn    string
 	interrupt     *interrupt.Attempt
@@ -29,6 +30,17 @@ type submitSnapshot struct {
 	workEpoch  uint64
 }
 
+func (m *mainTurnOwnership) awaitingStart() bool {
+	if m.activeTurn != "" {
+		return m.startedTurn != m.activeTurn && m.resumedTurn != m.activeTurn
+	}
+	return m.inputAwaitingEvidence() || m.submitUnknown
+}
+
+func (m *mainTurnOwnership) inputAwaitingEvidence() bool {
+	return m.submitting && m.submitEpoch == m.workEpoch
+}
+
 func (m *mainTurnOwnership) inputBlocked() bool {
 	return m.submitting || m.injecting || m.submitUnknown
 }
@@ -38,6 +50,7 @@ func (m *mainTurnOwnership) beginSubmit() (submitSnapshot, bool) {
 		return submitSnapshot{}, false
 	}
 	m.submitting = true
+	m.submitEpoch = m.workEpoch
 	m.reusePending = m.activeTurn == "" && m.lastFinished != ""
 	return submitSnapshot{activeTurn: m.activeTurn, workEpoch: m.workEpoch}, true
 }
@@ -139,6 +152,7 @@ func (m *mainTurnOwnership) observeCompleted(turnID string, startedAt int64) boo
 	if turnID == "" || (!m.matchesWork(turnID) && !m.newerSubmission(turnID, startedAt)) {
 		return false
 	}
+	settledEarlier := m.idleTurn == turnID && m.activeTurn != turnID
 	if m.activeTurn == turnID {
 		if turnID == m.lastFinished && startedAt > 0 && startedAt == m.finishedStart && m.activeStart > startedAt {
 			return false
@@ -156,7 +170,9 @@ func (m *mainTurnOwnership) observeCompleted(turnID string, startedAt int64) boo
 	}
 	m.lastFinished = turnID
 	m.finishedStart = startedAt
-	m.noteWorkEvidence()
+	if !settledEarlier || !m.inputBlocked() {
+		m.noteWorkEvidence()
+	}
 	return true
 }
 

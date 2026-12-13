@@ -220,7 +220,7 @@ func (f piAdmissionFlow) sendActive(session agent.Session, stream agent.EventStr
 		case agent.EventSessionError:
 			return errors.New("pi: failed before active input was sent")
 		}
-		if state, ok := event.Payload.(agent.StateUpdatePayload); ok && state.State != nil && *state.State == agent.StateIdle {
+		if state, ok := event.Payload.(agent.StateUpdatePayload); ok && state.State == agent.StateIdle {
 			return errors.New("pi: settled before active input progress")
 		}
 	}

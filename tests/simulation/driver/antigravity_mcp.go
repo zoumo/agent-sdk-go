@@ -184,7 +184,7 @@ func (s *mcpScenario) turn(ctx context.Context, session agent.Session, stream ag
 				return err
 			}
 		case agent.StateUpdatePayload:
-			if payload.State == nil || *payload.State != agent.StateIdle {
+			if payload.State != agent.StateIdle {
 				continue
 			}
 			answer := strings.TrimSpace(resultText.String())

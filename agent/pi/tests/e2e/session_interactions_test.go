@@ -229,9 +229,9 @@ func beginInteraction(t *testing.T, ctx context.Context, session agent.Session, 
 		switch payload := event.Payload.(type) {
 		case agent.StateUpdatePayload:
 			require.Nil(t, payload.Error)
-			if payload.State != nil {
-				require.NotEqual(t, agent.StateIdle, *payload.State, "session settled before interaction request")
-				requiresAction = requiresAction || *payload.State == agent.StateRequiresAction
+			if payload.State != agent.StateUnknown {
+				require.NotEqual(t, agent.StateIdle, payload.State, "session settled before interaction request")
+				requiresAction = requiresAction || payload.State == agent.StateRequiresAction
 			}
 		case agent.InteractionRequestedPayload:
 			require.True(t, requiresAction)
@@ -264,7 +264,7 @@ func finishInteraction(t *testing.T, ctx context.Context, stream agent.EventStre
 			result = payload
 		case agent.StateUpdatePayload:
 			require.Nil(t, payload.Error)
-			if payload.State != nil && *payload.State == agent.StateIdle {
+			if payload.State == agent.StateIdle {
 				require.True(t, closed)
 				require.NotEmpty(t, result.ToolCallID)
 				return result

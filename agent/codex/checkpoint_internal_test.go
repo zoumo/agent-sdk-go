@@ -153,7 +153,7 @@ func TestCrossTurnCommandExecution(t *testing.T) {
 				first.notifyItem(t, "1", "T3", "started", `{"type":"fileChange","id":"edit","changes":[],"status":"inProgress"}`)
 				test.expect(t, "T3", "edit", agent.EventAgentToolCall)
 				first.notifyLifecycle(t, idleStatus)
-				require.Equal(t, new(agent.StateIdle), test.nextEvent(t).Payload.(agent.StateUpdatePayload).State)
+				require.Equal(t, agent.StateIdle, test.nextEvent(t).Payload.(agent.StateUpdatePayload).State)
 				first.notifyLifecycle(t, endT3)
 				require.Equal(t, &agent.WorkEvidence{ID: "T3", Status: agent.WorkTerminal}, test.nextEvent(t).Work)
 				if scenario.name == "new turn" {
@@ -209,7 +209,7 @@ func TestCrossTurnCommandExecution(t *testing.T) {
 					next := &test.peers[1]
 					next.resumePage(t, `{"data":[`+checkpointTurn("T4", checkpointMessage("seen"), checkpointMessage("missing"))+`]}`)
 					test.expect(t, "T4", "missing", agent.EventAgentMessage)
-					require.Equal(t, new(agent.StateIdle), test.nextEvent(t).Payload.(agent.StateUpdatePayload).State)
+					require.Equal(t, agent.StateIdle, test.nextEvent(t).Payload.(agent.StateUpdatePayload).State)
 				}
 			})
 		})
@@ -229,7 +229,7 @@ func TestCrossTurnCommandRecovery(t *testing.T) {
 				first.notifyItem(t, "1", "T3", "started", running)
 				call := test.nextEvent(t)
 				first.notifyLifecycle(t, idleStatus)
-				require.Equal(t, new(agent.StateIdle), test.nextEvent(t).Payload.(agent.StateUpdatePayload).State)
+				require.Equal(t, agent.StateIdle, test.nextEvent(t).Payload.(agent.StateUpdatePayload).State)
 				first.notifyLifecycle(t, endT3)
 				require.Equal(t, agent.WorkTerminal, test.nextEvent(t).Work.Status)
 				for _, turn := range []string{"T4", "T5"} {
@@ -243,7 +243,7 @@ func TestCrossTurnCommandRecovery(t *testing.T) {
 					first.notifyItem(t, "1", turn, "completed", checkpointMessage(turn))
 					test.expect(t, turn, turn, agent.EventAgentMessage)
 					first.notifyLifecycle(t, idleStatus)
-					require.Equal(t, new(agent.StateIdle), test.nextEvent(t).Payload.(agent.StateUpdatePayload).State)
+					require.Equal(t, agent.StateIdle, test.nextEvent(t).Payload.(agent.StateUpdatePayload).State)
 					first.notifyLifecycle(t, strings.ReplaceAll(endT3, "T3", turn))
 					require.Equal(t, &agent.WorkEvidence{ID: turn, Status: agent.WorkTerminal}, test.nextEvent(t).Work)
 				}

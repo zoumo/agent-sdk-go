@@ -1,0 +1,55 @@
+agent/codex/checkpoint.go
+  s_559162a70ca45b::t_c0126736132b6e 61-62,64,105,212,232
+agent/codex/checkpoint_internal_test.go
+  s_559162a70ca45b::t_0efb49081f7ab7 29,32,46-47,64,136,138-147,160-166,169,186-199
+agent/codex/event_parity_test.go
+  s_559162a70ca45b::t_5b6a8ceb8bb339 6-7,101,109-110,112,115,121,134-147,164,168,170,181,194,206,211-213,215,232,236-237,241-243,247,251-260,267-269,272-273,275,283,292-293,295-296,298-306,475-478,481-482,486-608,610-616,655,657-662,760-761
+agent/codex/event_stream_failure_test.go
+  s_559162a70ca45b::t_f432638ba3085d 17,22,40-43
+agent/codex/events.go
+  s_559162a70ca45b::t_c85ffcec73d628 15-26,239,295,526,529-532,538-540,550,552,711-714,718,736-739,813-824
+agent/codex/formal_interactionledger_test.go
+  s_559162a70ca45b::t_fff74f1d818556 19-20,50,134,143,151,210,212-213,220-252
+agent/codex/interactions.go
+  s_559162a70ca45b::t_37d583a898e56e 520-523,1003
+agent/codex/interactions_failure_test.go
+  s_559162a70ca45b::t_7be76fb7640fc2 114,118,190-204,208,519
+agent/codex/interactions_test.go
+  s_559162a70ca45b::t_a0629fa230c91c 285-287,289,497-498,879-901,918,1356-1366,1373,1393,1406
+agent/codex/mcp_elicitation_test.go
+  s_559162a70ca45b::t_12a720b7804c16 189-191,193,247-249
+agent/codex/process_exit_test.go
+  s_559162a70ca45b::t_e4fa9fd0b9f7a7 144-146
+agent/codex/provider_lifecycle_test.go
+  s_559162a70ca45b::t_4aae0386e951f1 182-184
+agent/codex/session.go
+  s_559162a70ca45b::t_3529901f237140 495-501,518,520-523,526-529,531
+agent/codex/session_config_test.go
+  s_559162a70ca45b::t_fdd75673ccdf3f 590-592
+agent/codex/session_recovery.go
+  s_559162a70ca45b::t_c5ff347ede7a80 437
+agent/codex/session_recovery_test.go
+  s_559162a70ca45b::t_429a3d10595812 140-142,200,205-207
+agent/codex/state_isolation_test.go
+  s_559162a70ca45b::t_c58805d8649107 61
+harness/adr/0002-no-provider-neutral-plan.md
+  s_559162a70ca45b::t_f19ff8d99c10db 58-60
+harness/modules/agent/events.md
+  s_559162a70ca45b::t_17e25255300fe0 45,90,173
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b3efc809a578145f5b7f697570d5c79e3cce5216",
+  "prompts": {},
+  "sessions": {
+    "s_559162a70ca45b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2707d-a9b3-7861-9d6a-a93f280a8dd4",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

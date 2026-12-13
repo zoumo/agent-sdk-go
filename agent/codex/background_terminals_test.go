@@ -224,12 +224,14 @@ func TestBackgroundTerminalResumeRefreshesWithoutRestoringAuthority(t *testing.T
 }
 
 func TestBackgroundTerminalReconnectReconcilesIdleSnapshot(t *testing.T) {
-	for _, firstList := range []string{"empty", "timeout", "partial", "unsupported", "older version"} {
+	for _, firstList := range []string{"empty", "unchanged", "timeout", "partial", "unsupported", "older version", "terminal notification", "buffered terminal notification"} {
 		t.Run(firstList, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				ctx := t.Context()
 				const version = "codex-cli/0.177.3 (test)"
 				const terminal = `{"processId":"old","itemId":"cmd","command":"sleep 10","cwd":"/test"}`
+				const other = `{"processId":"stale","itemId":"other","command":"sleep 20","cwd":"/test"}`
+				const completed = `{"type":"commandExecution","id":"cmd","command":"sleep 10","cwd":"/test","commandActions":[],"status":"completed","exitCode":0}`
 				first := &recoveryPeer{userAgent: version, terminals: make(chan recoveryRequest, 4)}
 				next := &recoveryPeer{userAgent: version, terminals: make(chan recoveryRequest, 4)}
 				if firstList == "older version" {
@@ -263,20 +265,37 @@ func TestBackgroundTerminalReconnectReconcilesIdleSnapshot(t *testing.T) {
 				first.notifyLifecycle(t, endT3)
 				first.respond(list(first, ""), `"result":{"data":[`+terminal+`]}`)
 				synctest.Wait()
-				require.Equal(t, agent.StateIdle, opened.Status().State)
-				require.Len(t, opened.Status().Background, 1)
+				before := opened.Status()
+				require.Equal(t, agent.StateIdle, before.State)
+				require.Len(t, before.Background, 1)
+				require.Nil(t, before.Background[0].Cancel)
 
 				time.Sleep(terminalPollInterval)
 				list(first, "") // Disconnect with an old attachment's list still in flight.
 				require.NoError(t, first.replies.Close())
 				synctest.Wait()
 				require.Len(t, next.resumes, 1)
+				require.Equal(t, agent.StateUnknown, opened.Status().State)
+				require.Equal(t, before.Background, opened.Status().Background)
+				reconciledAt := time.Now()
+				if firstList == "buffered terminal notification" {
+					next.notifyItem(t, "1", "T3", "completed", completed)
+				}
 				next.respond(<-next.resumes, `"result":`+recoveryResult("1"))
 				synctest.Wait()
+				if firstList != "older version" && firstList != "buffered terminal notification" {
+					require.Equal(t, before, opened.Status(), "initial list is still pending")
+				}
 
-				reconciledAt := time.Now()
 				switch firstList {
 				case "empty":
+					next.respond(list(next, ""), `"result":{"data":[]}`)
+				case "unchanged":
+					next.respond(list(next, ""), `"result":{"data":[`+terminal+`]}`)
+					synctest.Wait()
+					require.Equal(t, before, opened.Status())
+					time.Sleep(terminalPollInterval)
+					reconciledAt = time.Now()
 					next.respond(list(next, ""), `"result":{"data":[]}`)
 				case "timeout":
 					timedOut := list(next, "")
@@ -285,21 +304,31 @@ func TestBackgroundTerminalReconnectReconcilesIdleSnapshot(t *testing.T) {
 					require.Empty(t, next.terminals)
 					time.Sleep(terminalPollInterval)
 					retry := list(next, "")
-					next.respond(timedOut, `"result":{"data":[`+terminal+`]}`)
+					next.respond(timedOut, `"result":{"data":[`+other+`]}`)
 					synctest.Wait()
-					require.Empty(t, opened.Status().Background)
+					require.Equal(t, before, opened.Status())
 					reconciledAt = time.Now()
 					next.respond(retry, `"result":{"data":[]}`)
 				case "partial":
-					next.respond(list(next, ""), `"result":{"data":[`+terminal+`],"nextCursor":"page-two"}`)
+					next.respond(list(next, ""), `"result":{"data":[`+other+`],"nextCursor":"page-two"}`)
 					next.respond(list(next, "page-two"), `"error":{"code":-32603,"message":"page unavailable"}`)
 					synctest.Wait()
-					require.Empty(t, opened.Status().Background)
+					require.Equal(t, before, opened.Status())
 					time.Sleep(terminalPollInterval)
 					reconciledAt = time.Now()
 					next.respond(list(next, ""), `"result":{"data":[]}`)
 				case "unsupported":
 					next.respond(list(next, ""), `"error":{"code":-32601,"message":"method not found"}`)
+				case "terminal notification":
+					inFlight := list(next, "")
+					next.notifyItem(t, "1", "T3", "completed", completed)
+					synctest.Wait()
+					require.Empty(t, opened.Status().Background)
+					next.respond(inFlight, `"result":{"data":[`+terminal+`]}`)
+					next.respond(list(next, ""), `"result":{"data":[]}`)
+				case "buffered terminal notification":
+					require.Empty(t, opened.Status().Background)
+					next.respond(list(next, ""), `"result":{"data":[`+terminal+`]}`)
 				}
 				synctest.Wait()
 				time.Sleep(3 * terminalPollInterval)

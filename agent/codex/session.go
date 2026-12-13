@@ -32,6 +32,7 @@ var (
 type session struct {
 	background     sessionstatus.Background // Guarded by mu.
 	terminalOrder  sync.Mutex
+	terminals      []codextypes.ThreadBackgroundTerminal // Last confirmed list, guarded by terminalOrder.
 	provider       *Core
 	id             string
 	native         *codex.Session
@@ -48,9 +49,6 @@ type session struct {
 	closed   bool
 	mainTurn mainTurnOwnership
 	state    *agent.SessionState
-
-	// Guarded by mu. An invalidated terminal list still needs a refresh.
-	terminalResetPending bool
 
 	interactions      map[agent.InteractionRef]*pendingInteraction
 	requestRefs       map[string]agent.InteractionRef
@@ -520,6 +518,7 @@ func (s *session) receiveUntilTerminal(recovering bool) (error, bool) {
 		return s.observeTerminalEdge(feed, received)
 	}
 	if recovering {
+		feed = &terminalFeed{wake: make(chan struct{}, 1), settled: make(map[string]bool)}
 		if err := s.recoverAttachment(deliver); err != nil {
 			s.mu.Lock()
 			if s.closed && errors.Is(err, context.Canceled) {
@@ -531,7 +530,11 @@ func (s *session) receiveUntilTerminal(recovering bool) (error, bool) {
 	}
 	native := s.native
 	if native.ShouldProbeBackgroundTerminals() {
-		feed = &terminalFeed{wake: make(chan struct{}, 1), settled: make(map[string]bool)}
+		if feed == nil {
+			feed = &terminalFeed{wake: make(chan struct{}, 1), settled: make(map[string]bool)}
+		} else if err := s.removeSettledTerminals(feed.settled); err != nil {
+			return err, true
+		}
 		_, resumed := native.ResumeResponse()
 		if resumed {
 			feed.refresh()
@@ -548,6 +551,7 @@ func (s *session) receiveUntilTerminal(recovering bool) (error, bool) {
 			<-pollerDone
 		}()
 	} else if recovering {
+		feed = nil
 		if err := s.publishTerminals(nil); err != nil {
 			return err, true
 		}

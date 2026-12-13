@@ -21,7 +21,6 @@ type terminalFeed struct {
 	sequence uint64
 	disabled bool
 	settled  map[string]bool
-	listed   []ct.ThreadBackgroundTerminal
 }
 
 func (f *terminalFeed) refresh() {
@@ -55,15 +54,23 @@ func (s *session) observeTerminalEdge(f *terminalFeed, received codex.Received) 
 			f.settled[itemID] = true
 		}
 		f.refresh()
-		before := len(f.listed)
-		f.listed = slices.DeleteFunc(f.listed, func(entry ct.ThreadBackgroundTerminal) bool {
-			return entry.ItemID == itemID
-		})
-		if len(f.listed) != before {
-			return s.publishTerminals(f.listed)
-		}
+		return s.removeSettledTerminals(f.settled)
 	}
 	return nil
+}
+
+// Buffered completions seen during handoff are applied once recovery succeeds.
+func (s *session) removeSettledTerminals(settled map[string]bool) error {
+	if len(settled) == 0 || len(s.terminals) == 0 {
+		return nil
+	}
+	remaining := slices.DeleteFunc(slices.Clone(s.terminals), func(entry ct.ThreadBackgroundTerminal) bool {
+		return settled[entry.ItemID]
+	})
+	if len(remaining) == len(s.terminals) {
+		return nil
+	}
+	return s.publishTerminals(remaining)
 }
 
 func (s *session) pollTerminals(ctx context.Context, native *codex.Session, feed *terminalFeed, awaitingSnapshot bool) error {
@@ -98,7 +105,7 @@ func (s *session) pollTerminals(ctx context.Context, native *codex.Session, feed
 			s.terminalOrder.Lock()
 			feed.disabled = true
 			feed.settled = nil
-			err := s.publishTerminals(feed.listed)
+			err := s.publishTerminals(nil)
 			s.terminalOrder.Unlock()
 			return err
 		}
@@ -112,7 +119,6 @@ func (s *session) pollTerminals(ctx context.Context, native *codex.Session, feed
 				return feed.settled[terminal.ItemID]
 			})
 			maps.DeleteFunc(feed.settled, func(itemID string, _ bool) bool { return !current[itemID] })
-			feed.listed = found
 			awaitingSnapshot = false
 			err = s.publishTerminals(found)
 			if err != nil {
@@ -120,7 +126,7 @@ func (s *session) pollTerminals(ctx context.Context, native *codex.Session, feed
 				return err
 			}
 		}
-		pending := awaitingSnapshot || len(feed.listed) != 0
+		pending := awaitingSnapshot || len(s.terminals) != 0
 		if !pending {
 			for key := range s.toolIdentities {
 				if s.pendingCommand(key) {
@@ -138,8 +144,7 @@ func (s *session) pollTerminals(ctx context.Context, native *codex.Session, feed
 }
 
 // publishTerminals runs on the same serialized publication path as foreground
-// observations. After recovery, an empty snapshot can still be a change
-// from the last attachment's published list.
+// observations. It also retains the native item IDs for terminal notifications.
 func (s *session) publishTerminals(terminals []ct.ThreadBackgroundTerminal) error {
 	work := make([]agent.BackgroundWork, 0, len(terminals))
 	for _, terminal := range terminals {
@@ -153,21 +158,13 @@ func (s *session) publishTerminals(terminals []ct.ThreadBackgroundTerminal) erro
 		s.mu.Unlock()
 		return nil
 	}
-	state := s.foregroundStateLocked()
-	payload, err := s.background.Update(s.background.Revision(), state, work)
-	if err != nil {
-		s.mu.Unlock()
-		return err
-	}
-	if s.terminalResetPending {
-		if payload == nil {
-			payload = &agent.StateUpdatePayload{PreviousState: state, SessionStatus: s.background.Snapshot(state)}
-		}
-		s.terminalResetPending = false
+	payload, err := s.background.Update(s.background.Revision(), s.foregroundStateLocked(), work)
+	if err == nil {
+		s.terminals = terminals
 	}
 	s.mu.Unlock()
-	if payload == nil {
-		return nil
+	if err != nil || payload == nil {
+		return err
 	}
 	event, err := s.newEvent(codex.Received{}, "thread/backgroundTerminals/list", "", *payload, time.Now().UTC(), nil)
 	if err != nil {

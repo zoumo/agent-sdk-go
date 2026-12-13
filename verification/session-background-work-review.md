@@ -35,3 +35,19 @@
 | Interrupt | 轮询和后台终态只读前台状态。恢复后的 Turn 确认、同 Turn 的 Attempt 保留、有效 Idle 失活和回执结算路径相同。 |
 
 四项清单只更新已复核的三个文件摘要与复核点。模型、上界、重放、故障判据沿用原定义。后台轮询、交接期通知时序和原生服务兼容性仍在这些模型的范围之外。
+
+## Claude 写入返回前的有效 Idle
+
+本轮复核点为 `24cf3c473848636357b4ba6b706ca5318ecdb3ee`。从上一复核点 `8b4cc822` 检查 Claude Session、输入准入和观察路径的历史。旧清单运行 `verify:formal` 时，CoreLease 通过 TLC、Lean 和 9 条 Go 重放，其余四项仅因 `agent/claude/session.go` 摘要变化停止。
+
+在 `5caa9fa9` 上扩展 `TestFormalInputClaudeEvidence/IdleFirst` 后，连续三次观察到原生 Idle 事件先交付，随后 `Status()` 和后台通知仍报告 Running。修复在持有 `session.mu` 时记录本次提交的准入版本，让两个快照入口沿用写入结算的有效 Idle 判定。Go 重放检查两处均报告 Idle、后台任务仍可见、后台通知无工作结算、在途写入仍独占，以及结算后新提交可派发并报告 Running。`TestFormalInputClaudeDuplicateIdle` 检查重复 Idle 后新提交仍报告 Running。
+
+| 场景 | 本轮核实的模型边界 |
+|---|---|
+| CoreLease | 资源接管、使用、丢弃与释放路径的摘要一致，保留原复核点。 |
+| EventStream | 状态 payload 使用已有 Idle 枚举值，仍通过同一批次入口发布。模型从已生成的批次开始，前台快照值由 IdleFirst 的 Go 重放核对。 |
+| Input | 读状态复用版本判定。在途标记、派发、重复 Idle 守卫及迟到回执结算走原路径。模型覆盖准入与结算，写出返回前的状态快照由 Go 重放核对。 |
+| InteractionLedger | 状态读取仍在 Session 锁内，后台通知没有可答引用。交互领取、准入和 Slot 结算走原路径。 |
+| Interrupt | 有效 Idle 继续通过 `updateStateLocked` 撤销目标与 Attempt。状态读取只影响快照，控制写入与共享结算走原路径。 |
+
+四项清单更新复核点及 Claude Session 的源码摘要。模型、上界与故障判据沿用原定义。

@@ -161,8 +161,8 @@ func (l *lane) consume(e agent.Event, at int64) {
 	if l.x.Previews != 4*(i+1) {
 		l.fail("fact order")
 	}
-	if l.Native() && e.ItemID != l.Item(l.n, i) {
-		l.fail("item order: " + e.ItemID)
+	if l.Native() && e.Payload.(agent.ToolResultPayload).ToolCallID != l.Item(l.n, i) {
+		l.fail("tool call order: " + e.Payload.(agent.ToolResultPayload).ToolCallID)
 	}
 	stamp, err := l.Verify(text, l.n, "f", i)
 	if err != nil {

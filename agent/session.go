@@ -93,6 +93,7 @@ const (
 // started or completed.
 type InputReceipt struct {
 	Submission string
+	WorkID     string
 	Result     InputResult
 	Acceptance Acceptance
 }
@@ -104,8 +105,9 @@ type InteractionReceipt struct {
 	Acceptance  Acceptance
 }
 
-// InterruptOptions is reserved for adapter-neutral interrupt options.
-type InterruptOptions struct{}
+type InterruptOptions struct {
+	OncePerTarget bool
+}
 
 // InterruptResult describes the native control outcome of an interrupt.
 type InterruptResult string
@@ -118,6 +120,7 @@ const (
 // InterruptReceipt identifies the target work known to the session and the
 // control acknowledgement observed for the interrupt.
 type InterruptReceipt struct {
-	Target string
-	Result InterruptResult
+	Target     string
+	Result     InterruptResult
+	Acceptance Acceptance
 }

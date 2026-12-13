@@ -77,6 +77,9 @@ func TestResumeAbortsAttachmentWhenInstructionsFail(test *testing.T) {
 			assert.Equal(test, agent.ErrorNativeRejected, agent.CodeOf(err))
 			var released *codex.ResumeReleasedError
 			assert.NotErrorAs(test, err, &released)
+			var failure *agent.OpenFailure
+			require.ErrorAs(test, err, &failure)
+			assert.Equal(test, scenario.cleanupEvidence == "", failure.Released)
 			var injection *codex.CallError
 			require.ErrorAs(test, err, &injection)
 			assert.Equal(test, "thread/inject_items", injection.Method)

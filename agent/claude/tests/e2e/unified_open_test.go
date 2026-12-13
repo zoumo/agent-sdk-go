@@ -113,7 +113,7 @@ func TestUnifiedOpenBeforeInput(t *testing.T) {
 	}
 	interrupt, err := session.Interrupt(ctx, agent.InterruptOptions{})
 	require.NoError(t, err)
-	require.Equal(t, agent.InterruptReceipt{Result: agent.InterruptNoActiveWork}, interrupt)
+	require.Equal(t, agent.InterruptReceipt{Result: agent.InterruptNoActiveWork, Acceptance: agent.Acceptance{Sent: new(false)}}, interrupt)
 	require.NoError(t, session.Close(ctx))
 	require.NoError(t, session.Wait(ctx))
 	require.Equal(t, initialID, session.ID())

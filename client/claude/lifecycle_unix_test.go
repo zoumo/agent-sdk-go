@@ -54,8 +54,10 @@ func (s *processLifecycleSuite) TestInitializationTimeoutReapsChild() {
 	opts.InitializeTimeout = 150 * time.Millisecond
 	capture := filepath.Join(opts.WorkDir, "pid.json")
 	opts.Env = opts.Env.WithOverrides("CLAUDE_GO_CAPTURE=" + capture)
-	_, err := openTestInteraction(context.Background(), opts)
+	_, err := Open(context.Background(), SessionOptions(opts))
 	require.ErrorIsf(t, err, context.DeadlineExceeded, "Open = %v", err)
+	var released *OpenReleasedError
+	require.ErrorAs(t, err, &released)
 	data, err := os.ReadFile(capture)
 	require.NoError(t, err)
 	var process struct{ PID int }

@@ -103,7 +103,7 @@ func TestSettledStateEventDoesNotAliasSession(t *testing.T) {
 			previous := agent.StateRequiresAction
 			s := &session{state: &previous}
 			if activeTurn != "" {
-				require.True(t, s.mainTurn.observeStarted(activeTurn))
+				require.True(t, s.mainTurn.observeStarted(activeTurn, 0))
 			}
 			payload := s.interactionsSettledLocked()
 			require.NotNil(t, payload)

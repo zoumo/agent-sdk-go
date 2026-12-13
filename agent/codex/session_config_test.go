@@ -295,6 +295,9 @@ func TestOpenPreservesNativeSessionConfigRejection(t *testing.T) {
 	require.Error(t, err)
 	assert.Nil(t, session)
 	assert.Equal(t, agent.ErrorNativeRejected, agent.CodeOf(err))
+	var failure *agent.OpenFailure
+	require.ErrorAs(t, err, &failure)
+	assert.True(t, failure.Released)
 }
 
 func TestSetConfigMapsIDsToCodexNativeOperations(t *testing.T) {

@@ -140,12 +140,12 @@ func TestEventTypeIsDerivedFromEveryPayloadBranch(t *testing.T) {
 			name:   "tool call",
 			itemID: "tool-1",
 			payload: agent.ToolCallPayload{
-				ID:       "tool-1",
-				Kind:     agent.ToolKindExecute,
-				ToolName: "exec_command",
-				Provider: agent.ToolProviderAgent,
-				Status:   "in_progress",
-				RawInput: map[string]any{"command": "go test"},
+				ToolCallID: "tool-1",
+				Kind:       agent.ToolKindExecute,
+				ToolName:   "exec_command",
+				Provider:   agent.ToolProviderAgent,
+				Status:     "in_progress",
+				RawInput:   map[string]any{"command": "go test"},
 			},
 			want: agent.EventAgentToolCall,
 		},
@@ -153,12 +153,12 @@ func TestEventTypeIsDerivedFromEveryPayloadBranch(t *testing.T) {
 			name:   "tool result",
 			itemID: "tool-1",
 			payload: agent.ToolResultPayload{
-				ID:        "tool-1",
-				Kind:      agent.ToolKindExecute,
-				ToolName:  "exec_command",
-				Provider:  agent.ToolProviderAgent,
-				Status:    "completed",
-				RawOutput: ptr[any]("ok"),
+				ToolCallID: "tool-1",
+				Kind:       agent.ToolKindExecute,
+				ToolName:   "exec_command",
+				Provider:   agent.ToolProviderAgent,
+				Status:     "completed",
+				RawOutput:  ptr[any]("ok"),
 			},
 			want: agent.EventAgentToolResult,
 		},
@@ -178,8 +178,8 @@ func TestEventTypeIsDerivedFromEveryPayloadBranch(t *testing.T) {
 			name:   "tool chunk",
 			itemID: "tool-2",
 			payload: agent.ToolChunkPayload{
-				ID:      "tool-2",
-				Content: textContent("chunk"),
+				ToolCallID: "tool-2",
+				Content:    textContent("chunk"),
 			},
 			want: agent.EventAgentToolCallChunk,
 		},
@@ -326,6 +326,10 @@ func TestEventValidationRejectsInvalidEnvelopeAndPayloadFacts(t *testing.T) {
 			event: validEvent("", validMessage),
 		},
 		{
+			name:  "session payload with an item ID",
+			event: validEvent("item-1", agent.SessionErrorPayload{Message: "error"}),
+		},
+		{
 			name:  "invalid message content",
 			event: validEvent("item-1", invalidMessage),
 		},
@@ -345,28 +349,28 @@ func TestEventValidationRejectsInvalidEnvelopeAndPayloadFacts(t *testing.T) {
 		{
 			name: "tool result without status",
 			event: validEvent("tool-1", agent.ToolResultPayload{
-				ID:       "tool-1",
-				Kind:     agent.ToolKindExecute,
-				ToolName: "exec_command",
-				Provider: agent.ToolProviderAgent,
-				RawInput: ptr[any](map[string]any{}),
+				ToolCallID: "tool-1",
+				Kind:       agent.ToolKindExecute,
+				ToolName:   "exec_command",
+				Provider:   agent.ToolProviderAgent,
+				RawInput:   ptr[any](map[string]any{}),
 			}),
 		},
 		{
 			name: "tool call with unsupported status",
 			event: validEvent("tool-1", agent.ToolCallPayload{
-				ID:       "tool-1",
-				Kind:     agent.ToolKindExecute,
-				ToolName: "exec_command",
-				Provider: agent.ToolProviderAgent,
-				RawInput: map[string]any{},
-				Status:   "running",
+				ToolCallID: "tool-1",
+				Kind:       agent.ToolKindExecute,
+				ToolName:   "exec_command",
+				Provider:   agent.ToolProviderAgent,
+				RawInput:   map[string]any{},
+				Status:     "running",
 			}),
 		},
 		{
 			name: "tool call with NaN duration",
 			event: validEvent("tool-1", agent.ToolCallPayload{
-				ID:         "tool-1",
+				ToolCallID: "tool-1",
 				Kind:       agent.ToolKindExecute,
 				ToolName:   "exec_command",
 				Provider:   agent.ToolProviderAgent,
@@ -377,7 +381,7 @@ func TestEventValidationRejectsInvalidEnvelopeAndPayloadFacts(t *testing.T) {
 		{
 			name: "tool call with infinite duration",
 			event: validEvent("tool-1", agent.ToolCallPayload{
-				ID:         "tool-1",
+				ToolCallID: "tool-1",
 				Kind:       agent.ToolKindExecute,
 				ToolName:   "exec_command",
 				Provider:   agent.ToolProviderAgent,
@@ -521,7 +525,7 @@ func TestEventJSONRejectsUnknownOrMismatchedPayloadType(t *testing.T) {
 				"itemId":"item-1",
 				"type":"agent.message",
 				"payload":{
-					"id":"tool-1",
+					"toolCallId":"tool-1",
 					"kind":"execute",
 					"toolName":"exec_command",
 					"provider":"agent",
@@ -645,7 +649,7 @@ func TestEventJSONRejectsMissingOrNullRequiredPayloadFields(t *testing.T) {
 			name:      "tool call missing raw input",
 			eventType: agent.EventAgentToolCall,
 			itemID:    "tool-1",
-			payload:   `{"id":"tool-1","kind":"execute","toolName":"exec_command","provider":"agent"}`,
+			payload:   `{"toolCallId":"tool-1","kind":"execute","toolName":"exec_command","provider":"agent"}`,
 		},
 	}
 
@@ -684,7 +688,7 @@ func TestEventJSONAllowsExplicitNullRequiredDynamicMembers(t *testing.T) {
 			eventType: agent.EventAgentToolCall,
 			itemID:    "tool-1",
 			payload: `{
-				"id":"tool-1",
+				"toolCallId":"tool-1",
 				"kind":"execute",
 				"toolName":"exec_command",
 				"provider":"agent",
@@ -720,13 +724,13 @@ func TestToolPayloadJSONPreservesExplicitNullAndEmptyContent(t *testing.T) {
 		{
 			name: "tool call",
 			payload: agent.ToolCallPayload{
-				ID:        "tool-1",
-				Kind:      agent.ToolKindExecute,
-				ToolName:  "exec_command",
-				Provider:  agent.ToolProviderAgent,
-				RawInput:  nil,
-				RawOutput: &null,
-				Content:   explicitEmpty,
+				ToolCallID: "tool-1",
+				Kind:       agent.ToolKindExecute,
+				ToolName:   "exec_command",
+				Provider:   agent.ToolProviderAgent,
+				RawInput:   nil,
+				RawOutput:  &null,
+				Content:    explicitEmpty,
 			},
 			check: func(t *testing.T, payload agent.Payload) {
 				call := payload.(agent.ToolCallPayload)
@@ -739,14 +743,14 @@ func TestToolPayloadJSONPreservesExplicitNullAndEmptyContent(t *testing.T) {
 		{
 			name: "tool result",
 			payload: agent.ToolResultPayload{
-				ID:        "tool-1",
-				Kind:      agent.ToolKindExecute,
-				ToolName:  "exec_command",
-				Provider:  agent.ToolProviderAgent,
-				Status:    "completed",
-				RawInput:  &null,
-				RawOutput: &null,
-				Content:   explicitEmpty,
+				ToolCallID: "tool-1",
+				Kind:       agent.ToolKindExecute,
+				ToolName:   "exec_command",
+				Provider:   agent.ToolProviderAgent,
+				Status:     "completed",
+				RawInput:   &null,
+				RawOutput:  &null,
+				Content:    explicitEmpty,
 			},
 			check: func(t *testing.T, payload agent.Payload) {
 				result := payload.(agent.ToolResultPayload)
@@ -807,24 +811,24 @@ func TestToolPayloadContentAcceptsEveryContentBlock(t *testing.T) {
 		{
 			name: "tool call",
 			value: agent.ToolCallPayload{
-				ID:       "tool-1",
-				Kind:     agent.ToolKindRead,
-				ToolName: "read_file",
-				Provider: agent.ToolProviderAgent,
-				RawInput: map[string]any{"precise": json.Number("9007199254740993")},
-				Content:  content,
-				Status:   "in_progress",
+				ToolCallID: "tool-1",
+				Kind:       agent.ToolKindRead,
+				ToolName:   "read_file",
+				Provider:   agent.ToolProviderAgent,
+				RawInput:   map[string]any{"precise": json.Number("9007199254740993")},
+				Content:    content,
+				Status:     "in_progress",
 			},
 		},
 		{
 			name: "tool result",
 			value: agent.ToolResultPayload{
-				ID:       "tool-1",
-				Kind:     agent.ToolKindRead,
-				ToolName: "read_file",
-				Provider: agent.ToolProviderAgent,
-				Content:  content,
-				Status:   "completed",
+				ToolCallID: "tool-1",
+				Kind:       agent.ToolKindRead,
+				ToolName:   "read_file",
+				Provider:   agent.ToolProviderAgent,
+				Content:    content,
+				Status:     "completed",
 			},
 		},
 	}
@@ -870,27 +874,27 @@ func TestEventJSONRoundTripsEveryPayloadBranch(t *testing.T) {
 			name:   "tool call",
 			itemID: "tool-1",
 			value: agent.ToolCallPayload{
-				ID:       "tool-1",
-				Kind:     agent.ToolKindExecute,
-				ToolName: "exec_command",
-				Provider: agent.ToolProviderAgent,
-				RawInput: map[string]any{"command": "go test"},
-				Content:  textContent("running"),
-				Status:   "in_progress",
+				ToolCallID: "tool-1",
+				Kind:       agent.ToolKindExecute,
+				ToolName:   "exec_command",
+				Provider:   agent.ToolProviderAgent,
+				RawInput:   map[string]any{"command": "go test"},
+				Content:    textContent("running"),
+				Status:     "in_progress",
 			},
 		},
 		{
 			name:   "tool result",
 			itemID: "tool-1",
 			value: agent.ToolResultPayload{
-				ID:        "tool-1",
-				Kind:      agent.ToolKindExecute,
-				ToolName:  "exec_command",
-				Provider:  agent.ToolProviderAgent,
-				RawInput:  ptr[any](map[string]any{"command": "go test"}),
-				RawOutput: ptr[any]("ok"),
-				Content:   textContent("done"),
-				Status:    "completed",
+				ToolCallID: "tool-1",
+				Kind:       agent.ToolKindExecute,
+				ToolName:   "exec_command",
+				Provider:   agent.ToolProviderAgent,
+				RawInput:   ptr[any](map[string]any{"command": "go test"}),
+				RawOutput:  ptr[any]("ok"),
+				Content:    textContent("done"),
+				Status:     "completed",
 			},
 		},
 		{
@@ -906,7 +910,7 @@ func TestEventJSONRoundTripsEveryPayloadBranch(t *testing.T) {
 		{
 			name:   "tool chunk",
 			itemID: "tool-2",
-			value:  agent.ToolChunkPayload{ID: "tool-2", Content: textContent("chunk")},
+			value:  agent.ToolChunkPayload{ToolCallID: "tool-2", Content: textContent("chunk")},
 		},
 		{
 			name:  "state update",
@@ -1006,20 +1010,20 @@ func TestStateUpdateEventDefaultsPreviousStateOnMarshal(t *testing.T) {
 func TestToolIdentityJSONContract(t *testing.T) {
 	provider := agent.ToolProvider("mcp:filesystem:prod")
 	call := validEvent("tool-1", agent.ToolCallPayload{
-		ID:       "tool-1",
-		Kind:     agent.ToolKindRead,
-		ToolName: "mcp__filesystem__read_file",
-		Provider: provider,
-		RawInput: map[string]any{"path": "a.txt"},
-		Status:   "in_progress",
+		ToolCallID: "tool-1",
+		Kind:       agent.ToolKindRead,
+		ToolName:   "mcp__filesystem__read_file",
+		Provider:   provider,
+		RawInput:   map[string]any{"path": "a.txt"},
+		Status:     "in_progress",
 	})
 	result := validEvent("tool-1", agent.ToolResultPayload{
-		ID:        "tool-1",
-		Kind:      agent.ToolKindRead,
-		ToolName:  "mcp__filesystem__read_file",
-		Provider:  provider,
-		RawOutput: ptr[any]("contents"),
-		Status:    "completed",
+		ToolCallID: "tool-1",
+		Kind:       agent.ToolKindRead,
+		ToolName:   "mcp__filesystem__read_file",
+		Provider:   provider,
+		RawOutput:  ptr[any]("contents"),
+		Status:     "completed",
 	})
 
 	for _, event := range []agent.Event{call, result} {
@@ -1038,6 +1042,8 @@ func TestToolIdentityJSONContract(t *testing.T) {
 		)
 		assert.JSONEq(t, `"mcp:filesystem:prod"`, string(envelope.Payload["provider"]))
 		assert.NotContains(t, envelope.Payload, "name")
+		assert.NotContains(t, envelope.Payload, "id")
+		assert.JSONEq(t, `"tool-1"`, string(envelope.Payload["toolCallId"]))
 
 		var decoded agent.Event
 		require.NoError(t, json.Unmarshal(encoded, &decoded))
@@ -1053,8 +1059,8 @@ func TestToolIdentityJSONContract(t *testing.T) {
 	}
 
 	chunk := validEvent("tool-1", agent.ToolChunkPayload{
-		ID:      "tool-1",
-		Content: textContent(`{"path"`),
+		ToolCallID: "tool-1",
+		Content:    textContent(`{"path"`),
 	})
 	encoded, err := json.Marshal(chunk)
 	require.NoError(t, err)
@@ -1063,7 +1069,7 @@ func TestToolIdentityJSONContract(t *testing.T) {
 	}
 	require.NoError(t, json.Unmarshal(encoded, &envelope))
 	require.Len(t, envelope.Payload, 2)
-	assert.Contains(t, envelope.Payload, "id")
+	assert.Contains(t, envelope.Payload, "toolCallId")
 	assert.Contains(t, envelope.Payload, "content")
 
 	var decodedChunk agent.Event
@@ -1072,7 +1078,7 @@ func TestToolIdentityJSONContract(t *testing.T) {
 		agent.EventAgentToolCallChunk,
 		"tool-1",
 		`{
-			"id":"tool-1",
+			"toolCallId":"tool-1",
 			"content":[{"type":"text","text":"chunk"}],
 			"kind":"read",
 			"toolName":"Read",
@@ -1090,69 +1096,74 @@ func TestEventJSONRejectsInvalidToolIdentity(t *testing.T) {
 		result string
 	}{
 		{
+			name:   "legacy id",
+			call:   `{"id":"tool-1","kind":"read","toolName":"Read","provider":"agent","rawInput":null}`,
+			result: `{"id":"tool-1","kind":"read","toolName":"Read","provider":"agent","status":"completed"}`,
+		},
+		{
 			name:   "missing tool name",
-			call:   `{"id":"tool-1","kind":"read","provider":"agent","rawInput":null}`,
-			result: `{"id":"tool-1","kind":"read","provider":"agent","status":"completed"}`,
+			call:   `{"toolCallId":"tool-1","kind":"read","provider":"agent","rawInput":null}`,
+			result: `{"toolCallId":"tool-1","kind":"read","provider":"agent","status":"completed"}`,
 		},
 		{
 			name:   "null tool name",
-			call:   `{"id":"tool-1","kind":"read","toolName":null,"provider":"agent","rawInput":null}`,
-			result: `{"id":"tool-1","kind":"read","toolName":null,"provider":"agent","status":"completed"}`,
+			call:   `{"toolCallId":"tool-1","kind":"read","toolName":null,"provider":"agent","rawInput":null}`,
+			result: `{"toolCallId":"tool-1","kind":"read","toolName":null,"provider":"agent","status":"completed"}`,
 		},
 		{
 			name:   "empty tool name",
-			call:   `{"id":"tool-1","kind":"read","toolName":"","provider":"agent","rawInput":null}`,
-			result: `{"id":"tool-1","kind":"read","toolName":"","provider":"agent","status":"completed"}`,
+			call:   `{"toolCallId":"tool-1","kind":"read","toolName":"","provider":"agent","rawInput":null}`,
+			result: `{"toolCallId":"tool-1","kind":"read","toolName":"","provider":"agent","status":"completed"}`,
 		},
 		{
 			name:   "missing provider",
-			call:   `{"id":"tool-1","kind":"read","toolName":"Read","rawInput":null}`,
-			result: `{"id":"tool-1","kind":"read","toolName":"Read","status":"completed"}`,
+			call:   `{"toolCallId":"tool-1","kind":"read","toolName":"Read","rawInput":null}`,
+			result: `{"toolCallId":"tool-1","kind":"read","toolName":"Read","status":"completed"}`,
 		},
 		{
 			name:   "null provider",
-			call:   `{"id":"tool-1","kind":"read","toolName":"Read","provider":null,"rawInput":null}`,
-			result: `{"id":"tool-1","kind":"read","toolName":"Read","provider":null,"status":"completed"}`,
+			call:   `{"toolCallId":"tool-1","kind":"read","toolName":"Read","provider":null,"rawInput":null}`,
+			result: `{"toolCallId":"tool-1","kind":"read","toolName":"Read","provider":null,"status":"completed"}`,
 		},
 		{
 			name:   "empty provider",
-			call:   `{"id":"tool-1","kind":"read","toolName":"Read","provider":"","rawInput":null}`,
-			result: `{"id":"tool-1","kind":"read","toolName":"Read","provider":"","status":"completed"}`,
+			call:   `{"toolCallId":"tool-1","kind":"read","toolName":"Read","provider":"","rawInput":null}`,
+			result: `{"toolCallId":"tool-1","kind":"read","toolName":"Read","provider":"","status":"completed"}`,
 		},
 		{
 			name:   "empty MCP server",
-			call:   `{"id":"tool-1","kind":"read","toolName":"Read","provider":"mcp:","rawInput":null}`,
-			result: `{"id":"tool-1","kind":"read","toolName":"Read","provider":"mcp:","status":"completed"}`,
+			call:   `{"toolCallId":"tool-1","kind":"read","toolName":"Read","provider":"mcp:","rawInput":null}`,
+			result: `{"toolCallId":"tool-1","kind":"read","toolName":"Read","provider":"mcp:","status":"completed"}`,
 		},
 		{
 			name:   "unknown provider",
-			call:   `{"id":"tool-1","kind":"read","toolName":"Read","provider":"plugin","rawInput":null}`,
-			result: `{"id":"tool-1","kind":"read","toolName":"Read","provider":"plugin","status":"completed"}`,
+			call:   `{"toolCallId":"tool-1","kind":"read","toolName":"Read","provider":"plugin","rawInput":null}`,
+			result: `{"toolCallId":"tool-1","kind":"read","toolName":"Read","provider":"plugin","status":"completed"}`,
 		},
 		{
 			name:   "missing kind",
-			call:   `{"id":"tool-1","toolName":"Read","provider":"agent","rawInput":null}`,
-			result: `{"id":"tool-1","toolName":"Read","provider":"agent","status":"completed"}`,
+			call:   `{"toolCallId":"tool-1","toolName":"Read","provider":"agent","rawInput":null}`,
+			result: `{"toolCallId":"tool-1","toolName":"Read","provider":"agent","status":"completed"}`,
 		},
 		{
 			name:   "null kind",
-			call:   `{"id":"tool-1","kind":null,"toolName":"Read","provider":"agent","rawInput":null}`,
-			result: `{"id":"tool-1","kind":null,"toolName":"Read","provider":"agent","status":"completed"}`,
+			call:   `{"toolCallId":"tool-1","kind":null,"toolName":"Read","provider":"agent","rawInput":null}`,
+			result: `{"toolCallId":"tool-1","kind":null,"toolName":"Read","provider":"agent","status":"completed"}`,
 		},
 		{
 			name:   "empty kind",
-			call:   `{"id":"tool-1","kind":"","toolName":"Read","provider":"agent","rawInput":null}`,
-			result: `{"id":"tool-1","kind":"","toolName":"Read","provider":"agent","status":"completed"}`,
+			call:   `{"toolCallId":"tool-1","kind":"","toolName":"Read","provider":"agent","rawInput":null}`,
+			result: `{"toolCallId":"tool-1","kind":"","toolName":"Read","provider":"agent","status":"completed"}`,
 		},
 		{
 			name:   "unknown kind",
-			call:   `{"id":"tool-1","kind":"command","toolName":"Read","provider":"agent","rawInput":null}`,
-			result: `{"id":"tool-1","kind":"command","toolName":"Read","provider":"agent","status":"completed"}`,
+			call:   `{"toolCallId":"tool-1","kind":"command","toolName":"Read","provider":"agent","rawInput":null}`,
+			result: `{"toolCallId":"tool-1","kind":"command","toolName":"Read","provider":"agent","status":"completed"}`,
 		},
 		{
 			name:   "legacy name member",
-			call:   `{"id":"tool-1","kind":"read","toolName":"Read","provider":"agent","name":"Read","rawInput":null}`,
-			result: `{"id":"tool-1","kind":"read","toolName":"Read","provider":"agent","name":"Read","status":"completed"}`,
+			call:   `{"toolCallId":"tool-1","kind":"read","toolName":"Read","provider":"agent","name":"Read","rawInput":null}`,
+			result: `{"toolCallId":"tool-1","kind":"read","toolName":"Read","provider":"agent","name":"Read","status":"completed"}`,
 		},
 	}
 

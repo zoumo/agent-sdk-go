@@ -259,13 +259,17 @@ func TestPermissionPresetsBeforeLaunch(t *testing.T) {
 	}
 }
 
-func TestPiSettledBeforeStartedReply(t *testing.T) {
+func openPiInterruptSession(t *testing.T, abort string) (context.Context, agent.Session) {
+	t.Helper()
 	exe, err := os.Executable()
 	require.NoError(t, err)
 	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
-	defer cancel()
+	t.Cleanup(cancel)
 	core := agentpi.New(agentpi.Config{
-		Launch:                 &agentpi.LaunchOptions{Executable: exe, Args: []string{"-test.run=^TestPiRPCPeer$", "--"}, Env: processenv.Declaration{}.WithOverrides("SDK_PI_PEER=1", "PI_CODING_AGENT_SESSION_DIR="+t.TempDir())},
+		Launch: &agentpi.LaunchOptions{
+			Executable: exe, Args: []string{"-test.run=^TestPiRPCPeer$", "--"},
+			Env: processenv.Declaration{}.WithOverrides("SDK_PI_PEER=1", "SDK_PI_ABORT="+abort, "PI_CODING_AGENT_SESSION_DIR="+t.TempDir()),
+		},
 		DisableContextSampling: true,
 	})
 	_, err = core.Start(ctx)
@@ -274,6 +278,37 @@ func TestPiSettledBeforeStartedReply(t *testing.T) {
 	session, err := core.Open(ctx, agent.OpenOptions{Cwd: t.TempDir()})
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = session.Close(context.Background()) })
+	return ctx, session
+}
+
+func TestPiInterruptFailure(t *testing.T) {
+	for _, scenario := range []struct {
+		name     string
+		code     agent.ErrorCode
+		accepted *bool
+	}{
+		{"reject", agent.ErrorNativeRejected, new(false)},
+		{"disconnect", agent.ErrorOutcomeUnknown, nil},
+	} {
+		t.Run(scenario.name, func(t *testing.T) {
+			ctx, session := openPiInterruptSession(t, scenario.name)
+			unsupported, err := session.Interrupt(ctx, agent.InterruptOptions{OncePerTarget: true})
+			require.Equal(t, agent.ErrorUnsupported, agent.CodeOf(err))
+			require.Equal(t, new(false), unsupported.Acceptance.Sent)
+			input, err := session.StartOrSteer(ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "hello"}}}})
+			require.NoError(t, err)
+			receipt, err := session.Interrupt(ctx, agent.InterruptOptions{})
+			require.Equal(t, scenario.code, agent.CodeOf(err))
+			assert.Equal(t, agent.InterruptReceipt{
+				Target:     input.Submission,
+				Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: scenario.accepted},
+			}, receipt)
+		})
+	}
+}
+
+func TestPiSettledBeforeStartedReply(t *testing.T) {
+	ctx, session := openPiInterruptSession(t, "")
 	stream, err := session.Events()
 	require.NoError(t, err)
 
@@ -310,14 +345,21 @@ func TestPiSettledBeforeStartedReply(t *testing.T) {
 	stopped, err := session.Interrupt(ctx, agent.InterruptOptions{})
 	require.NoError(t, err)
 	assert.Equal(t, agent.InterruptNoActiveWork, stopped.Result)
+	assert.Equal(t, agent.Acceptance{Sent: new(false)}, stopped.Acceptance)
 	assert.Empty(t, stopped.Target)
 
 	next, err := session.StartOrSteer(ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "hello"}}}})
 	require.NoError(t, err)
 	require.Equal(t, agent.InputAppliedNewWork, next.Result)
 	assert.NotEqual(t, got.receipt.Submission, next.Submission)
+	canceled, stop := context.WithCancel(ctx)
+	stop()
+	unsent, err := session.Interrupt(canceled, agent.InterruptOptions{})
+	require.ErrorIs(t, err, context.Canceled)
+	assert.Equal(t, agent.InterruptReceipt{Target: next.Submission, Acceptance: agent.Acceptance{Sent: new(false)}}, unsent)
 	stopped, err = session.Interrupt(ctx, agent.InterruptOptions{})
 	require.NoError(t, err)
+	assert.Equal(t, agent.Acceptance{Sent: new(true), NativeAccepted: new(true)}, stopped.Acceptance)
 	assert.Equal(t, agent.InterruptAcknowledged, stopped.Result)
 	assert.Equal(t, next.Submission, stopped.Target)
 }

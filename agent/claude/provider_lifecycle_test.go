@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -69,6 +70,9 @@ func TestProviderRequiresStartBeforeOpen(t *testing.T) {
 	_, err := provider.Open(context.Background(), agent.OpenOptions{Cwd: t.TempDir()})
 	require.Error(t, err)
 	assert.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
+	var failure *agent.OpenFailure
+	require.ErrorAs(t, err, &failure)
+	assert.True(t, failure.Released)
 }
 
 func TestProviderStopRejectsInFlightOpen(t *testing.T) {
@@ -202,6 +206,39 @@ func TestProviderStopRejectsInFlightResume(t *testing.T) {
 	require.NoError(t, provider.Stop(ctx))
 }
 
+func TestOpenFailureConfirmsStartupRelease(t *testing.T) {
+	for _, operation := range []string{"open", "resume", "replay"} {
+		t.Run(operation, func(t *testing.T) {
+			cwd, config := t.TempDir(), newResumeConfigDir(t)
+			source := strings.NewReplacer("SID", claudeResumePeerSessionID, `"CWD"`, resumeFrame(t, cwd)).Replace(retainedRoot)
+			writeResumeSource(t, config, resumeProjectKey(t, cwd), claudeResumePeerSessionID, source+"\n")
+			peer := newClaudeResumePeer(t, claudeResumePeerScenario{CWD: cwd, InitializeDelay: 3000})
+			provider := newResumeProvider(t, peer.CLIPath, peer.Env, config, 250*time.Millisecond)
+			options := agent.ResumeOptions{SessionID: claudeResumePeerSessionID, OpenOptions: agent.OpenOptions{Cwd: cwd}}
+			var session agent.Session
+			var err error
+			switch operation {
+			case "open":
+				session, err = provider.Open(t.Context(), options.OpenOptions)
+			case "resume":
+				session, err = provider.Resume(t.Context(), options)
+			case "replay":
+				session, err = provider.ResumeWithReplay(t.Context(), options)
+			}
+			require.Nil(t, session)
+			require.ErrorIs(t, err, context.DeadlineExceeded)
+			assert.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(err))
+			var failure *agent.OpenFailure
+			require.ErrorAs(t, err, &failure)
+			assert.True(t, failure.Released)
+			assert.False(t, failure.RecoveryMaterialMissing)
+			var native *claude.Error
+			require.ErrorAs(t, err, &native)
+			assert.Equal(t, "initialize", native.Op)
+		})
+	}
+}
+
 func TestOpenFailureSettlesLifecycleAndProviderCanOpenAgain(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -230,6 +267,9 @@ func TestOpenFailureSettlesLifecycleAndProviderCanOpenAgain(t *testing.T) {
 	var classified *agent.Error
 	require.ErrorAs(t, err, &classified)
 	assert.Equal(t, agent.ErrorReasonForCode("open", agent.ErrorNativeRejected), classified.Reason)
+	var failure *agent.OpenFailure
+	require.ErrorAs(t, err, &failure)
+	assert.False(t, failure.Released, "external streams provide no process teardown evidence")
 
 	session, err = provider.Open(ctx, agent.OpenOptions{Cwd: cwd})
 	require.NoError(t, err)

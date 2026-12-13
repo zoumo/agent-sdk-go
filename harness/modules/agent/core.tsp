@@ -46,11 +46,11 @@ interface Core {
   /** 要求 Core 就绪。在确认新建主会话的原生身份后返回。
    * 连接恢复中立即返回 unavailable / core_recovering，未发送。
    * 可能已发送但无确认时保留 outcome_unknown，禁止自动重发。 */
-  open(options: OpenOptions): Session | OperationError;
+  open(options: OpenOptions): Session | OpenFailure;
 
   /** 定向恢复指定的原生主会话。历史记录不能作为当前附着的实时事件。
    * 断线结算同 open。新代次就绪后可独立恢复其他身份，已登记身份仍互斥。 */
-  resume(options: ResumeOptions): Session | OperationError;
+  resume(options: ResumeOptions): Session | OpenFailure;
 
   /** 仍有使用 Core 资源的操作或存活的 Session 时拒绝。接纳停止后只释放一次资源，
    * 取消连接恢复并丢弃迟到结果。缓存清理结果，随后 Core 处于终态，包括释放失败的情况。 */
@@ -64,7 +64,7 @@ interface Core {
 
 /** 可选的恢复能力。成功后调用方拥有本次附着。连接恢复期间与 resume 同样拒绝。 */
 interface ReplayCore {
-  resumeWithReplay(options: ResumeOptions): ReplaySession | OperationError;
+  resumeWithReplay(options: ResumeOptions): ReplaySession | OpenFailure;
 }
 
 /** 可选接口。只返回本次附着或运行拥有的本地进程。 */
@@ -154,8 +154,7 @@ interface Session<Stream = EventStream> {
     | InteractionReceipt
     | ReceiptFailure<FailedInteractionReceipt>;
 
-  /** 向本 Session 已识别的目标提交中断。该调用没有跨适配器的配置参数。 */
-  interrupt(): InterruptReceipt | ReceiptFailure<FailedInterruptReceipt>;
+  interrupt(options?: InterruptOptions): InterruptReceipt | ReceiptFailure<FailedInterruptReceipt>;
 
   /** 取消本 Session 的恢复，释放当前附着的资源并拒绝新操作。重复调用返回同一清理结果。
    * 普通实时流可以排空已接纳的事件。完成标记前关闭会终止回放。 */
@@ -416,6 +415,8 @@ alias InputResult = AppliedInputResult | "not_applied";
 union InputReceipt {
   applied: {
     submission: NonEmptyString,
+    /** 当前中断目标。同一工作上的追加沿用目标，Claude 写入结算时无目标则省略。 */
+    workId?: NonEmptyString,
     result: AppliedInputResult,
     acceptance: Acceptance,
   },
@@ -444,20 +445,27 @@ model FailedInteractionReceipt {
   acceptance: Acceptance;
 }
 
+model InterruptOptions {
+  oncePerTarget?: boolean = false;
+}
+
 union InterruptReceipt {
   acknowledged: {
     target: NonEmptyString,
     result: "control_acknowledged",
+    acceptance: Acceptance,
   },
   noActiveWork: {
     target: "",
     result: "no_active_work",
+    acceptance: Acceptance,
   },
 }
 
 model FailedInterruptReceipt {
   target?: NonEmptyString;
   result?: "control_acknowledged" | "no_active_work";
+  acceptance: Acceptance;
 }
 
 /** 以下接口均是可选的 Session 能力。未提供时，调用方不得假定操作成功。 */
@@ -549,4 +557,9 @@ model OperationError {
   reason?: string;
   message: string;
   cause?: NativeCause;
+}
+
+model OpenFailure extends OperationError {
+  released?: boolean;
+  recoveryMaterialMissing?: boolean;
 }

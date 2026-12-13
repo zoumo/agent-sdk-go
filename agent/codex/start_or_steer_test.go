@@ -3,6 +3,7 @@ package agentcodex_test
 import (
 	"context"
 	"io"
+	"strings"
 	"testing"
 	"time"
 
@@ -10,8 +11,93 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/client/codex"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/mocktest"
 )
+
+func TestInterruptReusedTurnAfterCompletion(t *testing.T) {
+	const response = `<{"id":95,"result":{"turn":{"id":"turn-a","items":[],"status":"inProgress"}}}`
+	const started = `<{"method":"turn/started","params":{"threadId":"root-a","turn":{"id":"turn-a","items":[],"status":"inProgress","startedAt":1700000202}}}`
+	const completed = `<{"method":"turn/completed","params":{"threadId":"root-a","turn":{"id":"turn-a","items":[],"status":"completed","startedAt":1700000202,"completedAt":1700000203}}}`
+	for _, test := range []struct {
+		name   string
+		frames []string
+		ended  bool
+	}{
+		{"response first", []string{response, started}, false},
+		{"started first", []string{started, response}, false},
+		{"completed before response", []string{started, completed, response}, true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+			defer cancel()
+			frames := interactionSessionFrames(
+				`>{"id":94,"method":"turn/interrupt","params":{"threadId":"root-a","turnId":"turn-a"}}`,
+				`<{"id":94,"result":{}}`,
+				`<{"method":"turn/completed","params":{"threadId":"root-a","turn":{"id":"turn-a","items":[],"status":"completed","startedAt":1700000200,"completedAt":1700000201}}}`,
+				`>{"id":95,"method":"turn/start","params":{"input":[{"text":"run","type":"text"}],"threadId":"root-a"}}`,
+			)
+			frames = append(frames, test.frames...)
+			closeID := 96
+			if !test.ended {
+				frames = append(frames,
+					`>{"id":96,"method":"turn/interrupt","params":{"threadId":"root-a","turnId":"turn-a"}}`,
+					`<{"id":96,"result":{}}`,
+				)
+				closeID++
+			}
+			frames = append(frames, codexCloseFrames(closeID, "root-a")...)
+			session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
+			submitInteractionTurn(t, ctx, session)
+			require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+			options := agent.InterruptOptions{OncePerTarget: true}
+			first, err := session.Interrupt(ctx, options)
+			require.NoError(t, err)
+			require.Equal(t, agent.InterruptAcknowledged, first.Result)
+			require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
+			input, err := session.StartOrSteer(ctx, textInput("run"))
+			require.NoError(t, err)
+			require.Equal(t, agent.InputAppliedNewWork, input.Result)
+			require.Equal(t, "turn-a", input.WorkID)
+			require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+			if test.ended {
+				require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
+			}
+			second, err := session.Interrupt(ctx, options)
+			require.NoError(t, err)
+			if test.ended {
+				require.Equal(t, agent.InterruptNoActiveWork, second.Result)
+			} else {
+				require.Equal(t, agent.InterruptAcknowledged, second.Result)
+				require.Equal(t, input.WorkID, second.Target)
+			}
+			repeated, err := session.Interrupt(ctx, options)
+			require.NoError(t, err)
+			require.Equal(t, second, repeated)
+			require.NoError(t, session.Close(ctx))
+		})
+	}
+}
+
+func TestStartOrSteerRejectsOversizedFrameBeforeWrite(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	frames := append([]string(nil), mockCodexInit...)
+	frames = append(frames,
+		`>{"id":92,"method":"thread/start","params":{"cwd":"/synthetic"}}`,
+		`<{"id":92,"result":`+codexThreadStartResult("root-a")+`}`,
+		`>{"id":94,"method":"turn/start","params":{"input":[{"text":"retry","type":"text"}],"threadId":"root-a"}}`,
+		`<{"id":94,"result":{"turn":{"id":"turn-a","items":[],"status":"inProgress"}}}`,
+	)
+	frames = append(frames, codexCloseFrames(95, "root-a")...)
+	session := openStartOrSteerSession(t, ctx, frames...)
+	receipt, err := session.StartOrSteer(ctx, textInput(strings.Repeat("<", codex.DefaultLimits().MaxFrameBytes/6+1)))
+	require.ErrorIs(t, err, codex.ErrFrameTooLarge)
+	assert.Equal(t, agent.InputReceipt{Result: agent.InputNotApplied, Acceptance: agent.Acceptance{Sent: new(false)}}, receipt)
+	retry, err := session.StartOrSteer(ctx, textInput("retry"))
+	require.NoError(t, err)
+	assert.Equal(t, agent.InputAppliedNewWork, retry.Result)
+}
 
 func TestStartOrSteerStartsNewWorkWhenIdle(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -368,8 +454,16 @@ func testStartOrSteerAfterTerminalEvent(t *testing.T, terminalFrame, stopReason 
 		receipt, err := session.StartOrSteer(ctx, textInput("first"))
 		done <- result{receipt: receipt, err: err}
 	}()
-	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
-	terminal := nextStatePayload(t, ctx, stream)
+	running := nextEvent(t, ctx, stream)
+	require.Equal(t, new(agent.StateRunning), payloadOf[agent.StateUpdatePayload](t, running).State)
+	assert.Equal(t, &agent.WorkEvidence{ID: "turn-a", Status: agent.WorkActive}, running.Work)
+	idle := nextEvent(t, ctx, stream)
+	status := agent.WorkInactive
+	if stopReason == "completed" {
+		status = agent.WorkTerminal
+	}
+	assert.Equal(t, &agent.WorkEvidence{ID: "turn-a", Status: status}, idle.Work)
+	terminal := payloadOf[agent.StateUpdatePayload](t, idle)
 	require.Equal(t, new(agent.StateIdle), terminal.State)
 	assert.Equal(t, stopReason, terminal.StopReason)
 	awaitSignal(t, gate.entered, "turn/start response")
@@ -377,14 +471,14 @@ func testStartOrSteerAfterTerminalEvent(t *testing.T, terminalFrame, stopReason 
 	started := <-done
 	require.NoError(t, started.err)
 	assert.Equal(t, agent.InputReceipt{
-		Result: agent.InputAppliedNewWork, Submission: "turn-a",
+		Result: agent.InputAppliedNewWork, Submission: "turn-a", WorkID: "turn-a",
 		Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(true)},
 	}, started.receipt)
 
 	// The peer expects unsubscribe next. An interrupt would fail replay.
 	receipt, err := session.Interrupt(ctx, agent.InterruptOptions{})
 	require.NoError(t, err)
-	assert.Equal(t, agent.InterruptReceipt{Result: agent.InterruptNoActiveWork}, receipt)
+	assert.Equal(t, agent.InterruptReceipt{Result: agent.InterruptNoActiveWork, Acceptance: agent.Acceptance{Sent: new(false)}}, receipt)
 }
 
 func TestStartOrSteerMissingTurnIdentityIsOutcomeUnknown(t *testing.T) {

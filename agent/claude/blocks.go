@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/agent/internal/eventenvelope"
 )
 
 const maxClaudeLiveState = 4096
@@ -209,14 +210,21 @@ func (s *session) blockIndexForTool(parent, response, toolID string) (int, bool)
 }
 
 func blockItemID(response string, index int) string {
-	return response + ":" + strconv.Itoa(index)
+	return eventenvelope.Coordinate(response, strconv.Itoa(index))
 }
 
 func (key claudeBlockKey) itemID() string {
 	if key.parent == "" {
 		return blockItemID(key.response, key.index)
 	}
-	return key.parent + ":" + blockItemID(key.response, key.index)
+	return eventenvelope.Coordinate(key.parent, key.response, strconv.Itoa(key.index))
+}
+
+func toolItemID(parent, id string) string {
+	if parent == "" {
+		return eventenvelope.Coordinate(id)
+	}
+	return eventenvelope.Coordinate(parent, id)
 }
 
 func (key claudeBlockKey) meta() map[string]any {

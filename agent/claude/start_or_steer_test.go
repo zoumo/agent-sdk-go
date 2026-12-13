@@ -13,7 +13,26 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentclaude "github.com/zoumo/agent-sdk-go/agent/claude"
+	"github.com/zoumo/agent-sdk-go/client/claude"
 )
+
+func TestStartOrSteerRejectsOversizedFrameBeforeWrite(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	cwd := t.TempDir()
+	session, stream := openClaudeInteractionSession(t, ctx, cwd, "passed", agent.ToolOptions{},
+		claudeSessionInitFrame(t, "native-start", cwd), claudeSubmissionFrame(t, 2, "retry"),
+		claudeStateFrame("native-start", "idle", "2026-11-09T10:00:01Z"))
+	receipt, err := session.StartOrSteer(ctx, claudeTextInput(strings.Repeat("<", 1<<20)))
+	require.ErrorIs(t, err, claude.ErrResourceLimit)
+	assert.Equal(t, agent.InputReceipt{Result: agent.InputNotApplied, Acceptance: agent.Acceptance{Sent: new(false)}}, receipt)
+	retry, err := session.StartOrSteer(ctx, claudeTextInput("retry"))
+	require.NoError(t, err)
+	assert.Equal(t, agent.InputAppliedBestEffort, retry.Result)
+	idle := nextEvent(t, ctx, stream)
+	assert.Equal(t, new(agent.StateIdle), idle.Payload.(agent.StateUpdatePayload).State)
+	assert.Equal(t, &agent.WorkEvidence{ID: retry.WorkID, Status: agent.WorkInactive}, idle.Work)
+}
 
 func TestStartOrSteerWritesBestEffortWhenIdle(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -210,7 +229,7 @@ func TestStartOrSteerInterruptTargetsSubmissionAfterRunningState(t *testing.T) {
 	require.Equal(t, agent.StateIdle, nextStateValue(t, ctx, stream))
 	noWork, err := session.Interrupt(ctx, agent.InterruptOptions{})
 	require.NoError(t, err)
-	assert.Equal(t, agent.InterruptReceipt{Result: agent.InterruptNoActiveWork}, noWork)
+	assert.Equal(t, agent.InterruptReceipt{Result: agent.InterruptNoActiveWork, Acceptance: agent.Acceptance{Sent: new(false)}}, noWork)
 
 	require.NoError(t, session.Close(ctx))
 	_, err = stream.Next(ctx)
@@ -249,13 +268,17 @@ func TestStartOrSteerPreservesExistingInterruptTarget(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, agent.InputAppliedBestEffort, second.Result)
 	require.NotEqual(t, first.Submission, second.Submission)
+	require.Equal(t, first.Submission, first.WorkID)
+	require.Equal(t, first.WorkID, second.WorkID)
 
 	receipt, err := session.Interrupt(ctx, agent.InterruptOptions{})
 	require.NoError(t, err)
 	assert.Equal(t, first.Submission, receipt.Target)
 	assert.Equal(t, agent.InterruptAcknowledged, receipt.Result)
 
-	require.Equal(t, agent.StateIdle, nextStateValue(t, ctx, stream))
+	idle := nextEvent(t, ctx, stream)
+	require.Equal(t, new(agent.StateIdle), idle.Payload.(agent.StateUpdatePayload).State)
+	require.Equal(t, &agent.WorkEvidence{ID: receipt.Target, Status: agent.WorkInactive}, idle.Work)
 	require.NoError(t, session.Close(ctx))
 	_, err = stream.Next(ctx)
 	require.ErrorIs(t, err, io.EOF)

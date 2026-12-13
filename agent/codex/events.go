@@ -1,6 +1,7 @@
 package agentcodex
 
 import (
+	"crypto/rand"
 	"encoding/json"
 	"strconv"
 	"time"
@@ -193,7 +194,7 @@ func (s *session) turnStarted(received codex.Received) ([]agent.Event, error) {
 		s.mu.Unlock()
 		return nil, nil
 	}
-	if !s.mainTurn.observeStarted(data.Turn.ID) {
+	if !s.mainTurn.observeStarted(data.Turn.ID, data.Turn.StartedAt.ValueOr(0)) {
 		s.mu.Unlock()
 		return s.notificationGap(
 			received,
@@ -228,6 +229,7 @@ func (s *session) turnStarted(received codex.Received) ([]agent.Event, error) {
 	if err != nil {
 		return nil, err
 	}
+	event.Work = &agent.WorkEvidence{ID: data.Turn.ID, Status: agent.WorkActive}
 	return []agent.Event{event}, nil
 }
 
@@ -239,7 +241,7 @@ func (s *session) turnCompleted(received codex.Received) ([]agent.Event, error) 
 	at := optionalSeconds(data.Turn.CompletedAt)
 
 	s.mu.Lock()
-	if !s.mainTurn.observeCompleted(data.Turn.ID) {
+	if !s.mainTurn.observeCompleted(data.Turn.ID, data.Turn.StartedAt.ValueOr(0)) {
 		s.mu.Unlock()
 		return s.notificationGap(
 			received,
@@ -283,6 +285,7 @@ func (s *session) turnCompleted(received codex.Received) ([]agent.Event, error) 
 	if err != nil {
 		return nil, err
 	}
+	stateEvent.Work = &agent.WorkEvidence{ID: data.Turn.ID, Status: agent.WorkTerminal}
 	return append(events, stateEvent), nil
 }
 
@@ -329,7 +332,9 @@ func (s *session) threadStatusChanged(received codex.Received) ([]agent.Event, e
 	}
 	var interactions []*pendingInteraction
 	idleObserved := state != nil && *state == agent.StateIdle
+	var inactive *agent.WorkEvidence
 	if idleObserved {
+		inactive = &agent.WorkEvidence{ID: s.mainTurn.activeTurnID(), Status: agent.WorkInactive}
 		s.mainTurn.observeIdle()
 		interactions = s.takeIdleTurnInteractionsLocked(rootThreadID)
 		if s.blockingInteractionsLocked() != 0 {
@@ -367,6 +372,9 @@ func (s *session) threadStatusChanged(received codex.Received) ([]agent.Event, e
 	)
 	if err != nil {
 		return nil, err
+	}
+	if inactive != nil {
+		event.Work = inactive
 	}
 	return append(events, event), nil
 }
@@ -435,7 +443,7 @@ func (s *session) toolOutputDelta(received codex.Received) ([]agent.Event, error
 		received.Event.Method,
 		data.ItemID,
 		agent.ToolChunkPayload{
-			ID: data.ItemID,
+			ToolCallID: data.ItemID,
 			Content: []agent.ContentBlock{
 				{Text: &agent.ContentBlockText{Text: data.Delta}},
 			},
@@ -785,12 +793,36 @@ func (s *session) newEvent(
 		}
 		codexMeta[key] = value
 	}
-	return (eventenvelope.Envelope{SessionID: sessionID}).Event(
+	if itemID != "" {
+		if received.Source.ItemID == "" {
+			codexMeta["itemId"] = itemID
+		}
+		child := received.Source.ThreadID
+		if child == sessionID {
+			child = ""
+		}
+		itemID = codexItemID(child, received.Source.TurnID, itemID)
+	}
+	event, err := (eventenvelope.Envelope{SessionID: sessionID}).Event(
 		itemID,
 		payload,
 		eventTime,
 		map[string]any{"codex": codexMeta},
 	)
+	if err == nil && received.Source.TurnID != "" {
+		event.Work = &agent.WorkEvidence{
+			ID:    received.Source.TurnID,
+			Child: received.Source.ThreadID != "" && received.Source.ThreadID != sessionID,
+		}
+	}
+	return event, err
+}
+
+func codexItemID(child, turn, item string) string {
+	if turn == "" {
+		return rand.Text()
+	}
+	return eventenvelope.Coordinate(child, turn, item)
 }
 
 func optionalSeconds(value codextypes.Optional[int64]) time.Time {

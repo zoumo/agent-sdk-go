@@ -54,9 +54,7 @@ func (s *session) rejectForegroundWrite(id string, uncertain bool) {
 	}
 }
 
-func (s *session) markInterruptWrite(target string) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+func (s *session) markInterruptWriteLocked(target string) {
 	if s.closed {
 		return
 	}

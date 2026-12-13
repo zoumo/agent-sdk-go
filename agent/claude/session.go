@@ -12,6 +12,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent/internal/corelease"
 	"github.com/zoumo/agent-sdk-go/agent/internal/eventstream"
 	"github.com/zoumo/agent-sdk-go/agent/internal/interactionledger"
+	"github.com/zoumo/agent-sdk-go/agent/internal/interrupt"
 	"github.com/zoumo/agent-sdk-go/agent/internal/telemetry"
 	"github.com/zoumo/agent-sdk-go/client/claude"
 	claudetypes "github.com/zoumo/agent-sdk-go/client/claude/types"
@@ -43,6 +44,7 @@ type session struct {
 	submitUnknown     bool
 	workActive        bool
 	activeSubmit      string
+	interrupt         *interrupt.Attempt
 	state             *agent.SessionState
 	stateVersion      uint64
 	interactions      map[agent.InteractionRef]*pendingInteraction
@@ -174,16 +176,16 @@ func (s *session) StartOrSteer(
 	defer func() { observation.End(receipt, err) }()
 	content, err := promptContent(input)
 	if err != nil {
-		return agent.InputReceipt{}, err
+		return claudeInputNotApplied(), err
 	}
 	if ctx == nil {
-		return agent.InputReceipt{}, nativeOperationError("start_or_steer", queue.ErrNilContext)
+		return claudeInputNotApplied(), nativeOperationError("start_or_steer", queue.ErrNilContext)
 	}
 
 	s.mu.Lock()
 	if s.closed {
 		s.mu.Unlock()
-		return agent.InputReceipt{}, adapterError(
+		return claudeInputNotApplied(), adapterError(
 			agent.ErrorClosed,
 			agent.ErrorReasonSessionClosed,
 			"session is closed",
@@ -203,7 +205,7 @@ func (s *session) StartOrSteer(
 
 	submissionID, err := s.newSubmissionID(stateVersion)
 	if err != nil {
-		return agent.InputReceipt{}, err
+		return claudeInputNotApplied(), err
 	}
 	s.mu.Lock()
 	s.foreground.add(submissionID)
@@ -234,7 +236,15 @@ func (s *session) StartOrSteer(
 		mapped := nativeOperationError("start_or_steer", submitErr)
 		s.rejectForegroundWrite(submissionID, agent.CodeOf(mapped) == agent.ErrorOutcomeUnknown)
 		s.finishInputWrite(agent.CodeOf(mapped) == agent.ErrorOutcomeUnknown, stateVersion)
-		return agent.InputReceipt{}, mapped
+		if dispatch, ok := errors.AsType[*claude.DispatchError](submitErr); ok {
+			if dispatch.State == claude.NotSent {
+				return claudeInputNotApplied(), mapped
+			}
+			if failure, ok := errors.AsType[*claude.Error](dispatch.Err); ok && failure.Written {
+				receipt.Acceptance.Sent = new(true)
+			}
+		}
+		return receipt, mapped
 	}
 	if !nativeSubmission.Written {
 		s.rejectForegroundWrite(submissionID, true)
@@ -255,11 +265,13 @@ func (s *session) StartOrSteer(
 		}
 		s.workActive = true
 	}
+	target := s.activeSubmit
 	s.mu.Unlock()
 
 	sent := true
 	return agent.InputReceipt{
 		Submission: submissionID,
+		WorkID:     target,
 		Result:     agent.InputAppliedBestEffort,
 		Acceptance: agent.Acceptance{Sent: &sent},
 	}, nil
@@ -303,38 +315,64 @@ func (s *session) inputWriteMayBeActiveLocked(stateVersion uint64) bool {
 
 func (s *session) Interrupt(
 	ctx context.Context,
-	_ agent.InterruptOptions,
+	options agent.InterruptOptions,
 ) (receipt agent.InterruptReceipt, err error) {
 	ctx, observation := s.provider.telemetry.Begin(ctx, telemetry.Interrupt)
 	defer func() { observation.End(string(receipt.Result), err) }()
+	receipt.Acceptance.Sent = new(false)
 	s.mu.Lock()
+	once := options.OncePerTarget && ctx != nil
+	target := s.activeSubmit
+	if previous := s.interrupt; once && previous.Reusable() {
+		s.mu.Unlock()
+		return previous.Wait(ctx, target)
+	}
 	if s.closed {
 		s.mu.Unlock()
-		return agent.InterruptReceipt{}, adapterError(
+		return receipt, adapterError(
 			agent.ErrorClosed,
 			agent.ErrorReasonSessionClosed,
 			"session is closed",
 			nil,
 		)
 	}
-	target := s.activeSubmit
-	s.mu.Unlock()
+	receipt.Target = target
 	if target == "" {
-		return agent.InterruptReceipt{Result: agent.InterruptNoActiveWork}, nil
+		s.mu.Unlock()
+		receipt.Result = agent.InterruptNoActiveWork
+		return receipt, nil
 	}
+	if once {
+		attempt := interrupt.Begin()
+		s.interrupt = attempt
+		defer func() { attempt.Finish(receipt, err) }()
+	}
+	s.mu.Unlock()
 	if ctx != nil {
 		ctx = claudecontrol.WithInterruptWriteAdmission(ctx, func() error {
-			s.markInterruptWrite(target)
+			s.mu.Lock()
+			defer s.mu.Unlock()
+			if options.OncePerTarget && (s.closed || s.activeSubmit != target) {
+				return &agent.Error{Code: agent.ErrorFailedPrecondition, Message: "interrupt target retired"}
+			}
+			receipt.Acceptance.Sent = nil
+			s.markInterruptWriteLocked(target)
 			return nil
 		})
 	}
 	if err := s.native.Interrupt(ctx, claude.InterruptOptions{}); err != nil {
-		return agent.InterruptReceipt{}, nativeOperationError("interrupt", err)
+		if receipt.Acceptance.Sent == nil {
+			if failure, ok := errors.AsType[*claude.Error](err); ok && failure.Written {
+				receipt.Acceptance.Sent = new(true)
+			} else if _, rejected := errors.AsType[*claude.ControlError](err); rejected {
+				receipt.Acceptance = agent.Acceptance{Sent: new(true), NativeAccepted: new(false)}
+			}
+		}
+		return receipt, nativeOperationError("interrupt", err)
 	}
-	return agent.InterruptReceipt{
-		Target: target,
-		Result: agent.InterruptAcknowledged,
-	}, nil
+	receipt.Result = agent.InterruptAcknowledged
+	receipt.Acceptance = configAccepted()
+	return receipt, nil
 }
 
 func (s *session) Close(ctx context.Context) error {
@@ -430,22 +468,25 @@ func (s *session) pushEvents(events []agent.Event) error {
 	})
 }
 
-func (s *session) updateState(state agent.SessionState) *agent.SessionState {
+func (s *session) updateState(state agent.SessionState) (*agent.SessionState, string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	previous := s.state
 	next := state
 	s.state = &next
 	s.workActive = next != agent.StateIdle
+	var cleared string
 	if next == agent.StateIdle {
 		s.submitUnknown = false
+		cleared = s.activeSubmit
 		s.activeSubmit = ""
+		s.interrupt = nil
 		if s.foreground.ambiguous {
 			s.foreground = foregroundUsage{}
 		}
 	}
 	s.stateVersion++
-	return previous
+	return previous, cleared
 }
 
 func (s *session) markUnknownState() *agent.SessionState {

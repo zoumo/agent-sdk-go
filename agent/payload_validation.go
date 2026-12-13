@@ -20,11 +20,11 @@ func validatePayload(payload Payload) error {
 	case ThinkingChunk:
 		return validateMessagePayload(MessagePayload(value))
 	case ToolCallPayload:
-		if value.ID == "" ||
+		if value.ToolCallID == "" ||
 			!validToolIdentity(value.Kind, value.ToolName, value.Provider) {
 			return invalidArgument(
 				"invalid_tool_call",
-				"tool call requires ID, kind, toolName, and provider",
+				"tool call requires toolCallId, kind, toolName, and provider",
 			)
 		}
 		if err := validateToolDetails(
@@ -38,12 +38,12 @@ func validatePayload(payload Payload) error {
 			return err
 		}
 	case ToolResultPayload:
-		if value.ID == "" ||
+		if value.ToolCallID == "" ||
 			!validToolIdentity(value.Kind, value.ToolName, value.Provider) ||
 			value.Status == "" {
 			return invalidArgument(
 				"invalid_tool_result",
-				"tool result requires ID, kind, toolName, provider, and status",
+				"tool result requires toolCallId, kind, toolName, provider, and status",
 			)
 		}
 		if err := validateOptionalJSON(value.RawInput); err != nil {
@@ -60,8 +60,8 @@ func validatePayload(payload Payload) error {
 			return err
 		}
 	case ToolChunkPayload:
-		if value.ID == "" || len(value.Content) == 0 {
-			return invalidArgument("invalid_tool_chunk", "tool chunk requires ID and content")
+		if value.ToolCallID == "" || len(value.Content) == 0 {
+			return invalidArgument("invalid_tool_chunk", "tool chunk requires toolCallId and content")
 		}
 		if err := validateOptionalContent(value.Content); err != nil {
 			return err

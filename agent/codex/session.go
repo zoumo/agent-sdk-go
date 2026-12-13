@@ -13,6 +13,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent/internal/corelease"
 	"github.com/zoumo/agent-sdk-go/agent/internal/eventstream"
 	"github.com/zoumo/agent-sdk-go/agent/internal/interactionledger"
+	"github.com/zoumo/agent-sdk-go/agent/internal/interrupt"
 	"github.com/zoumo/agent-sdk-go/agent/internal/telemetry"
 	"github.com/zoumo/agent-sdk-go/client/codex"
 	codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
@@ -155,13 +156,13 @@ func (s *session) StartOrSteer(
 	defer func() { observation.End(receipt, err) }()
 	nativeInput, err := encodeInput(input)
 	if err != nil {
-		return agent.InputReceipt{}, err
+		return codexInputNotApplied(false), err
 	}
 
 	s.mu.Lock()
 	if s.closed {
 		s.mu.Unlock()
-		return agent.InputReceipt{}, adapterError(
+		return codexInputNotApplied(false), adapterError(
 			agent.ErrorClosed,
 			agent.ErrorReasonSessionClosed,
 			"session is closed",
@@ -203,7 +204,7 @@ func (s *session) StartOrSteer(
 		if codexTurnInputNotApplied(submitErr) {
 			return codexInputNotApplied(true), nil
 		}
-		return agent.InputReceipt{}, nativeOperationError("start_or_steer", submitErr)
+		return failedInputReceipt(submitErr), nativeOperationError("start_or_steer", submitErr)
 	}
 	turnID := submission.Response.Turn.ID
 	if turnID == "" {
@@ -211,7 +212,7 @@ func (s *session) StartOrSteer(
 			s.mainTurn.failSubmit(before, true)
 		}
 		s.mu.Unlock()
-		return agent.InputReceipt{}, adapterError(
+		return agent.InputReceipt{Acceptance: agent.Acceptance{Sent: new(true)}}, adapterError(
 			agent.ErrorOutcomeUnknown,
 			ErrorReasonStartOrSteerIdentityMissing,
 			"Codex accepted the input without returning a turn identity",
@@ -219,19 +220,41 @@ func (s *session) StartOrSteer(
 		)
 	}
 	if native == s.native {
-		s.mainTurn.acceptSubmit(turnID)
+		s.mainTurn.acceptSubmit(turnID, submission.Response.Turn.Status == codextypes.TurnStatusInProgress)
 	}
 	s.mu.Unlock()
 
 	sent, accepted := true, true
 	return agent.InputReceipt{
 		Submission: turnID,
+		WorkID:     turnID,
 		Result:     before.result(turnID),
 		Acceptance: agent.Acceptance{
 			Sent:           &sent,
 			NativeAccepted: &accepted,
 		},
 	}, nil
+}
+
+func failedInputReceipt(err error) agent.InputReceipt {
+	if failure, ok := errors.AsType[*codex.CallError](err); ok {
+		switch failure.Dispatch {
+		case codex.NotSent:
+			return codexInputNotApplied(false)
+		case codex.Responded:
+			if _, rejected := errors.AsType[*codex.RPCError](err); rejected {
+				return codexInputNotApplied(true)
+			}
+			return agent.InputReceipt{Acceptance: agent.Acceptance{Sent: new(true)}}
+		case codex.OutcomeUnknown:
+			if failure.Written {
+				return agent.InputReceipt{Acceptance: agent.Acceptance{Sent: new(true)}}
+			}
+		}
+	} else if errors.Is(err, codex.ErrInvalidInput) {
+		return codexInputNotApplied(false)
+	}
+	return agent.InputReceipt{}
 }
 
 func codexInputNotApplied(sent bool) agent.InputReceipt {
@@ -312,14 +335,21 @@ func (s *session) Answer(
 
 func (s *session) Interrupt(
 	ctx context.Context,
-	_ agent.InterruptOptions,
+	options agent.InterruptOptions,
 ) (receipt agent.InterruptReceipt, err error) {
 	ctx, observation := s.provider.telemetry.Begin(ctx, telemetry.Interrupt)
 	defer func() { observation.End(string(receipt.Result), err) }()
+	receipt.Acceptance.Sent = new(false)
 	s.mu.Lock()
+	once := options.OncePerTarget && ctx != nil
+	if previous := s.mainTurn.interrupt; once && previous.Reusable() {
+		target := s.mainTurn.activeTurnID()
+		s.mu.Unlock()
+		return previous.Wait(ctx, target)
+	}
 	if s.closed {
 		s.mu.Unlock()
-		return agent.InterruptReceipt{}, adapterError(
+		return receipt, adapterError(
 			agent.ErrorClosed,
 			agent.ErrorReasonSessionClosed,
 			"session is closed",
@@ -328,21 +358,38 @@ func (s *session) Interrupt(
 	}
 	if s.recoveringLocked() {
 		s.mu.Unlock()
-		return agent.InterruptReceipt{}, recoveringError()
+		return receipt, recoveringError()
 	}
 	native := s.native
-	target := s.mainTurn.activeTurnID()
+	receipt.Target = s.mainTurn.activeTurnID()
+	if receipt.Target == "" {
+		s.mu.Unlock()
+		receipt.Result = agent.InterruptNoActiveWork
+		return receipt, nil
+	}
+	if once {
+		attempt := interrupt.Begin()
+		s.mainTurn.interrupt = attempt
+		defer func() { attempt.Finish(receipt, err) }()
+	}
 	s.mu.Unlock()
-	if target == "" {
-		return agent.InterruptReceipt{Result: agent.InterruptNoActiveWork}, nil
+	if err := native.Interrupt(ctx, codex.InterruptOptions{TurnID: receipt.Target}); err != nil {
+		if failure, ok := errors.AsType[*codex.CallError](err); ok {
+			switch failure.Dispatch {
+			case codex.Responded:
+				receipt.Acceptance = configAcceptance(err)
+			case codex.OutcomeUnknown:
+				receipt.Acceptance.Sent = nil
+				if failure.Written {
+					receipt.Acceptance.Sent = new(true)
+				}
+			}
+		}
+		return receipt, nativeOperationError("interrupt", err)
 	}
-	if err := native.Interrupt(ctx, codex.InterruptOptions{TurnID: target}); err != nil {
-		return agent.InterruptReceipt{}, nativeOperationError("interrupt", err)
-	}
-	return agent.InterruptReceipt{
-		Target: target,
-		Result: agent.InterruptAcknowledged,
-	}, nil
+	receipt.Result = agent.InterruptAcknowledged
+	receipt.Acceptance = configAccepted()
+	return receipt, nil
 }
 
 func (s *session) Archive(ctx context.Context) (agent.ActionReceipt, error) {

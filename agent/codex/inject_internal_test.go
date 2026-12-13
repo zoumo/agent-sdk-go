@@ -32,9 +32,9 @@ func TestInjectDoesNotWriteDuringOverlappingOrUnknownInput(t *testing.T) {
 
 func TestInjectInFlightDoesNotAdmitQueryOrEstablishTurnOwnership(t *testing.T) {
 	session := &session{provider: New(Config{})}
-	require.True(t, session.mainTurn.observeStarted("previous"))
+	require.True(t, session.mainTurn.observeStarted("previous", 0))
 	session.mainTurn.observeIdle()
-	require.True(t, session.mainTurn.observeCompleted("previous"))
+	require.True(t, session.mainTurn.observeCompleted("previous", 0))
 	require.True(t, session.mainTurn.beginInject())
 	receipt, err := session.StartOrSteer(context.Background(), agent.Input{
 		Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "query"}}},

@@ -49,8 +49,21 @@ func (m *historyMessage) deliver(ctx context.Context, e *pi.Entry, calls history
 		}
 		occurred = &t
 	}
-	emit := func(item string, payload agent.Payload) error {
+	emit := func(index int, payload agent.Payload) error {
+		item := e.ID
+		native := map[string]any{"entryId": e.ID}
+		if index >= 0 {
+			item = blockID(e.ID, index)
+			native["blockIndex"] = index
+		}
+		switch tool := payload.(type) {
+		case agent.ToolCallPayload:
+			native["toolCallId"] = tool.ToolCallID
+		case agent.ToolResultPayload:
+			native["toolCallId"] = tool.ToolCallID
+		}
 		r := historyreader.Record{NativeRecordID: e.ID, ItemID: item, Payload: payload, Native: bytes.Clone(e.Raw)}
+		r.Meta = map[string]any{"pi": native}
 		if e.ParentID != nil {
 			r.NativeParentID = *e.ParentID
 		}
@@ -66,13 +79,13 @@ func (m *historyMessage) deliver(ctx context.Context, e *pi.Entry, calls history
 			if err := json.Unmarshal(m.Content, &text); err != nil {
 				return err
 			}
-			return emit(e.ID, agent.UserMessage{MessageID: e.ID, Content: textContent(text)})
+			return emit(-1, agent.UserMessage{MessageID: e.ID, Content: textContent(text)})
 		}
 		blocks, err := retainedContent(m.Content)
 		if err != nil || len(blocks) == 0 {
 			return fmt.Errorf("pi: invalid retained user content at %q", e.ID)
 		}
-		return emit(e.ID, agent.UserMessage{MessageID: e.ID, Content: blocks})
+		return emit(-1, agent.UserMessage{MessageID: e.ID, Content: blocks})
 	case "assistant":
 		var blocks []historyBlock
 		if err := json.Unmarshal(m.Content, &blocks); err != nil || len(blocks) == 0 {
@@ -91,11 +104,11 @@ func (m *historyMessage) deliver(ctx context.Context, e *pi.Entry, calls history
 				if err != nil {
 					return err
 				}
-				id, payload = call.ID, call
+				payload = call
 			default:
 				return fmt.Errorf("pi: unsupported retained assistant block %q at %q", b.Type, id)
 			}
-			if err := emit(id, payload); err != nil {
+			if err := emit(i, payload); err != nil {
 				return err
 			}
 		}
@@ -105,7 +118,7 @@ func (m *historyMessage) deliver(ctx context.Context, e *pi.Entry, calls history
 		if err != nil {
 			return err
 		}
-		return emit(result.ID, result)
+		return emit(-1, result)
 	default:
 		return fmt.Errorf("pi: unsupported retained message role %q at %q", m.Role, e.ID)
 	}
@@ -137,7 +150,7 @@ func (calls historyCalls) record(b historyBlock) (agent.ToolCallPayload, error) 
 		return agent.ToolCallPayload{}, fmt.Errorf("pi: invalid retained tool call %q (%q)", b.ID, b.Name)
 	}
 	calls[b.ID] = b.Name
-	return agent.ToolCallPayload{ID: b.ID, ToolName: b.Name, Kind: kind, Provider: provider, RawInput: b.Arguments, Status: "unknown"}, nil
+	return agent.ToolCallPayload{ToolCallID: b.ID, ToolName: b.Name, Kind: kind, Provider: provider, RawInput: b.Arguments, Status: "unknown"}, nil
 }
 
 func (calls historyCalls) result(m *historyMessage) (agent.ToolResultPayload, error) {
@@ -147,7 +160,7 @@ func (calls historyCalls) result(m *historyMessage) (agent.ToolResultPayload, er
 	calls[m.ToolCallID] = ""
 	kind, provider, _ := piToolIdentity(m.ToolName)
 	result := agent.ToolResultPayload{
-		ID: m.ToolCallID, ToolName: m.ToolName, Kind: kind, Provider: provider, DurationMs: m.DurationMs, Status: "completed",
+		ToolCallID: m.ToolCallID, ToolName: m.ToolName, Kind: kind, Provider: provider, DurationMs: m.DurationMs, Status: "completed",
 	}
 	if *m.IsError {
 		result.Status = "failed"

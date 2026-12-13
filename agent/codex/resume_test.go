@@ -75,7 +75,7 @@ func TestResumeDoesNotReplaySavedHistoryAndNativeClientUsesSameConnection(t *tes
 
 	interrupt, err := session.Interrupt(ctx, agent.InterruptOptions{})
 	require.NoError(t, err)
-	assert.Equal(t, agent.InterruptReceipt{Result: agent.InterruptNoActiveWork}, interrupt)
+	assert.Equal(t, agent.InterruptReceipt{Result: agent.InterruptNoActiveWork, Acceptance: agent.Acceptance{Sent: new(false)}}, interrupt)
 	require.NoError(t, session.Close(ctx))
 	_, err = stream.Next(ctx)
 	require.ErrorIs(t, err, io.EOF)
@@ -105,6 +105,10 @@ func TestResumeReleaseProofReachesAgentAndAllowsSameIDRetry(t *testing.T) {
 	require.Nil(t, session)
 	var released *codex.ResumeReleasedError
 	require.ErrorAs(t, err, &released)
+	var failure *agent.OpenFailure
+	require.ErrorAs(t, err, &failure)
+	assert.True(t, failure.Released)
+	assert.False(t, failure.RecoveryMaterialMissing)
 	var classified *agent.Error
 	require.ErrorAs(t, err, &classified)
 	assert.Equal(t, agent.ErrorNativeRejected, classified.Code)
@@ -157,6 +161,10 @@ func TestResumeReleaseProofNotDerivedFromResponded(t *testing.T) {
 			assert.Nil(t, session)
 			var released *codex.ResumeReleasedError
 			assert.NotErrorAs(t, err, &released)
+			var failure *agent.OpenFailure
+			require.ErrorAs(t, err, &failure)
+			assert.False(t, failure.Released)
+			assert.False(t, failure.RecoveryMaterialMissing)
 			var call *codex.CallError
 			require.ErrorAs(t, err, &call)
 			assert.Equal(t, "thread/resume", call.Method)

@@ -46,7 +46,7 @@ func TestClaudeUnsentInterruptPreservesTurnUsageAndSampling(t *testing.T) {
 				outcome := <-interrupted
 				require.ErrorIs(t, outcome.err, context.Canceled)
 				assert.NotEqual(t, agent.ErrorOutcomeUnknown, agent.CodeOf(outcome.err))
-				assert.Empty(t, outcome.receipt)
+				assert.Equal(t, agent.InterruptReceipt{Target: input.Submission, Acceptance: agent.Acceptance{Sent: new(false)}}, outcome.receipt)
 				if releaseWriter != nil {
 					releaseWriter()
 				}
@@ -91,19 +91,19 @@ func TestClaudeInterruptWriteAdmissionSuppressesOriginalTurnBeforeControlRespons
 					peer.reply(request.RequestID, `{}`)
 					outcome := <-interrupted
 					require.NoError(t, outcome.err)
-					assert.Equal(t, agent.InterruptReceipt{Target: input.Submission, Result: agent.InterruptAcknowledged}, outcome.receipt)
+					assert.Equal(t, acknowledgedInterrupt(input.Submission), outcome.receipt)
 				case "rejected":
 					peer.send(`{"type":"control_response","response":{"subtype":"error","request_id":%q,"error":"rejected"}}`, request.RequestID)
 					outcome := <-interrupted
 					require.Error(t, outcome.err)
 					assert.Equal(t, agent.ErrorNativeRejected, agent.CodeOf(outcome.err))
-					assert.Empty(t, outcome.receipt)
+					assert.Equal(t, agent.InterruptReceipt{Target: input.Submission, Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(false)}}, outcome.receipt)
 				case "unknown":
 					stopInterrupt()
 					outcome := <-interrupted
 					require.ErrorIs(t, outcome.err, context.Canceled)
 					assert.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(outcome.err))
-					assert.Empty(t, outcome.receipt)
+					assert.Equal(t, agent.InterruptReceipt{Target: input.Submission, Acceptance: agent.Acceptance{Sent: new(true)}}, outcome.receipt)
 				}
 				peer.reply(expectContextSummary(t, peer).RequestID, `{"totalTokens":14}`)
 				assertInterruptContextUsage(t, nextClaudeUsage(t, ctx, stream), 14)
@@ -139,7 +139,7 @@ func TestClaudeLateInterruptWriteDoesNotInvalidateSettledTurnOrNextTurn(t *testi
 		peer.reply(request.RequestID, `{}`)
 		outcome := <-interrupted
 		require.NoError(t, outcome.err)
-		assert.Equal(t, agent.InterruptReceipt{Target: first.Submission, Result: agent.InterruptAcknowledged}, outcome.receipt)
+		assert.Equal(t, acknowledgedInterrupt(first.Submission), outcome.receipt)
 		sendInterruptUsageResult(peer, session.ID(), later.Submission)
 		assertInterruptUsage(t, nextClaudeUsage(t, ctx, stream), later.Submission)
 		peer.reply(expectContextSummary(t, peer).RequestID, `{}`)
@@ -176,7 +176,7 @@ func TestClaudeInterruptWriteAdmissionAfterIdleStillMarksPendingTurn(t *testing.
 		peer.reply(request.RequestID, `{}`)
 		outcome := <-interrupted
 		require.NoError(t, outcome.err)
-		assert.Equal(t, agent.InterruptReceipt{Target: first.Submission, Result: agent.InterruptAcknowledged}, outcome.receipt)
+		assert.Equal(t, acknowledgedInterrupt(first.Submission), outcome.receipt)
 		peer.reply(afterFirst.RequestID, `{}`)
 		peer.reply(expectContextSummary(t, peer).RequestID, `{"totalTokens":14}`)
 		assertInterruptContextUsage(t, nextClaudeUsage(t, ctx, stream), 14)
@@ -201,7 +201,7 @@ func TestClaudeInterruptWriteAdmissionPreservesIndependentlySettledSteerUsage(t 
 		peer.reply(request.RequestID, `{}`)
 		outcome := <-interrupted
 		require.NoError(t, outcome.err)
-		assert.Equal(t, agent.InterruptReceipt{Target: first.Submission, Result: agent.InterruptAcknowledged}, outcome.receipt)
+		assert.Equal(t, acknowledgedInterrupt(first.Submission), outcome.receipt)
 		peer.reply(sample.RequestID, `{}`)
 		peer.reply(expectContextSummary(t, peer).RequestID, `{}`)
 	})
@@ -249,12 +249,19 @@ func TestClaudeInterruptWriteAdmissionScopesMatchedBatch(t *testing.T) {
 					peer.reply(interrupt.requestID, `{}`)
 					outcome := <-interrupt.result
 					require.NoError(t, outcome.err)
-					assert.Equal(t, agent.InterruptReceipt{Target: second.Submission, Result: agent.InterruptAcknowledged}, outcome.receipt)
+					assert.Equal(t, acknowledgedInterrupt(second.Submission), outcome.receipt)
 				}
 				peer.reply(sample.RequestID, `{}`)
 				peer.reply(expectContextSummary(t, peer).RequestID, `{}`)
 			})
 		})
+	}
+}
+
+func acknowledgedInterrupt(target string) agent.InterruptReceipt {
+	return agent.InterruptReceipt{
+		Target: target, Result: agent.InterruptAcknowledged,
+		Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(true)},
 	}
 }
 
@@ -264,12 +271,82 @@ type claudeInterruptOutcome struct {
 }
 
 func interruptClaudeAsync(ctx context.Context, session agent.Session) <-chan claudeInterruptOutcome {
+	return interruptWithOptions(ctx, session, agent.InterruptOptions{})
+}
+
+func interruptWithOptions(ctx context.Context, session agent.Session, options agent.InterruptOptions) <-chan claudeInterruptOutcome {
 	outcome := make(chan claudeInterruptOutcome, 1)
 	go func() {
-		receipt, err := session.Interrupt(ctx, agent.InterruptOptions{})
+		receipt, err := session.Interrupt(ctx, options)
 		outcome <- claudeInterruptOutcome{receipt, err}
 	}()
 	return outcome
+}
+
+func TestClaudeInterruptOncePerTarget(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+		defer cancel()
+		peer, session, stream := openContextPeer(t, ctx)
+		peer.reply(expectContextSummary(t, peer).RequestID, `{}`)
+		first := submitContextInput(t, ctx, peer, session)
+		options := agent.InterruptOptions{OncePerTarget: true}
+		old := interruptWithOptions(ctx, session, options)
+		request := peer.expectControl("interrupt")
+		joined := interruptWithOptions(ctx, session, options)
+		synctest.Wait()
+		require.Empty(t, joined)
+		peer.send(`{"type":"system","subtype":"session_state_changed","session_id":%q,"state":"idle"}`, session.ID())
+		require.Equal(t, agent.StateIdle, nextStateValue(t, ctx, stream))
+		second := submitContextInput(t, ctx, peer, session)
+		control, stop := context.WithCancel(ctx)
+		defer stop()
+		current := interruptWithOptions(control, session, options)
+		peer.expectControl("interrupt")
+		synctest.Wait()
+		stop()
+		unknown := <-current
+		require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(unknown.err))
+		require.Equal(t, second.Submission, unknown.receipt.Target)
+		require.Equal(t, new(true), unknown.receipt.Acceptance.Sent)
+		*unknown.receipt.Acceptance.Sent = false
+		var invalid context.Context
+		invalidReceipt, err := session.Interrupt(invalid, options)
+		require.Error(t, err)
+		require.Equal(t, new(false), invalidReceipt.Acceptance.Sent)
+		peer.reply(request.RequestID, `{}`)
+		for _, result := range []claudeInterruptOutcome{<-old, <-joined} {
+			require.NoError(t, result.err)
+			require.Equal(t, acknowledgedInterrupt(first.Submission), result.receipt)
+		}
+		repeated, err := session.Interrupt(ctx, options)
+		require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(err))
+		require.Equal(t, second.Submission, repeated.Target)
+		require.Equal(t, new(true), repeated.Acceptance.Sent)
+		independent := interruptClaudeAsync(ctx, session)
+		peer.reply(peer.expectControl("interrupt").RequestID, `{}`)
+		require.NoError(t, (<-independent).err)
+	})
+}
+
+func TestClaudeInterruptOnceRetiredBeforeWrite(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+		defer cancel()
+		peer, session, stream := openContextPeer(t, ctx)
+		peer.reply(expectContextSummary(t, peer).RequestID, `{}`)
+		first := submitContextInput(t, ctx, peer, session)
+		release := holdClaudeWriter(t, ctx, peer, session)
+		pending := interruptWithOptions(ctx, session, agent.InterruptOptions{OncePerTarget: true})
+		synctest.Wait()
+		peer.send(`{"type":"system","subtype":"session_state_changed","session_id":%q,"state":"idle"}`, session.ID())
+		require.Equal(t, agent.StateIdle, nextStateValue(t, ctx, stream))
+		release()
+		result := <-pending
+		require.Error(t, result.err)
+		require.Equal(t, first.Submission, result.receipt.Target)
+		require.Equal(t, new(false), result.receipt.Acceptance.Sent)
+	})
 }
 
 func holdClaudeWriter(t *testing.T, ctx context.Context, peer *dynamicToolsPeer, session agent.Session) func() {

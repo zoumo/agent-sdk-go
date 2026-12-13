@@ -87,7 +87,7 @@ func TestSessionSubmitsTextAndDeliversMinimalOrderedEvents(t *testing.T) {
 	assert.Contains(t, rawCodexEvent(t, events[0]), `"future":true`)
 
 	assert.Equal(t, agent.EventAgentMessageChunk, events[1].Type())
-	assert.Equal(t, "item-a", events[1].ItemID)
+	assert.NotEqual(t, events[2].ItemID, events[1].ItemID)
 	assert.Equal(t, agent.MessageChunk{
 		MessageID: "item-a",
 		Content:   []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "hello"}}},
@@ -95,7 +95,7 @@ func TestSessionSubmitsTextAndDeliversMinimalOrderedEvents(t *testing.T) {
 	assert.Contains(t, rawCodexEvent(t, events[1]), `"future":null`)
 
 	assert.Equal(t, agent.EventAgentMessage, events[2].Type())
-	assert.Equal(t, "item-a", events[2].ItemID)
+	assert.Equal(t, "item-a", events[2].Meta["codex"].(map[string]any)["itemId"])
 	assert.Equal(t, agent.AgentMessage{
 		MessageID: "item-a",
 		Content:   []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "hello"}}},

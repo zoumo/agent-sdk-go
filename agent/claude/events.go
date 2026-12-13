@@ -2,6 +2,7 @@ package agentclaude
 
 import (
 	"bytes"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"strconv"
@@ -341,7 +342,7 @@ func (s *session) streamDelta(
 			received,
 			block.toolUseID,
 			agent.ToolChunkPayload{
-				ID: block.toolUseID,
+				ToolCallID: block.toolUseID,
 				Content: []agent.ContentBlock{
 					{Text: &agent.ContentBlockText{Text: frame.Delta.PartialJSON}},
 				},
@@ -476,19 +477,7 @@ func (s *session) assistantEvent(received claude.Received) ([]agent.Event, error
 				events = append(events, gapEvents...)
 				continue
 			}
-			if state.completed {
-				if state.completedText != text {
-					gapEvents, gapErr := s.gap(
-						received,
-						"assistant_block_reopened",
-						"Claude assistant block changed after its complete content was delivered",
-						map[string]any{"blockType": kind},
-					)
-					if gapErr != nil {
-						return nil, gapErr
-					}
-					events = append(events, gapEvents...)
-				}
+			if state.completed && state.completedText == text {
 				continue
 			}
 			if text == "" {
@@ -608,7 +597,8 @@ func (s *session) assistantToolUse(
 			nil,
 		)
 	}
-	if _, observed := s.toolCall(toolID); observed {
+	item := toolItemID(parent, toolID)
+	if _, observed := s.toolCall(item); observed {
 		return nil, nil
 	}
 	input, err := decodeJSON(block["input"])
@@ -627,13 +617,13 @@ func (s *session) assistantToolUse(
 	identity := identifyClaudeTool(toolName)
 	event, eventErr := s.newEvent(
 		received,
-		toolID,
+		item,
 		agent.ToolCallPayload{
-			ID:       toolID,
-			Kind:     identity.kind,
-			ToolName: identity.toolName,
-			Provider: identity.provider,
-			RawInput: input,
+			ToolCallID: toolID,
+			Kind:       identity.kind,
+			ToolName:   identity.toolName,
+			Provider:   identity.provider,
+			RawInput:   input,
 		},
 		nativeEventTime(received.Raw),
 		meta,
@@ -641,7 +631,7 @@ func (s *session) assistantToolUse(
 	if eventErr != nil {
 		return nil, eventErr
 	}
-	if observeErr := s.observeToolCall(toolID, identity); observeErr != nil {
+	if observeErr := s.observeToolCall(item, identity); observeErr != nil {
 		return nil, observeErr
 	}
 	return []agent.Event{event}, nil
@@ -828,9 +818,13 @@ func (s *session) userMessageEvent(
 			nil,
 		)
 	}
+	item := eventenvelope.Coordinate("live", claudeParent(received), messageID)
+	if len(message.Content.Blocks) > len(content) {
+		item = rand.Text()
+	}
 	event, err := s.newEvent(
 		received,
-		messageID,
+		item,
 		agent.UserMessage{
 			MessageID: messageID,
 			Content:   content,
@@ -927,7 +921,8 @@ func (s *session) toolResultEvent(
 			nil,
 		)
 	}
-	call, ok := s.toolCall(block.ToolUseID)
+	item := toolItemID(claudeParent(received), block.ToolUseID)
+	call, ok := s.toolCall(item)
 	if !ok {
 		return s.gap(
 			received,
@@ -995,16 +990,16 @@ func (s *session) toolResultEvent(
 	}
 	event, eventErr := s.newEvent(
 		received,
-		block.ToolUseID,
+		item,
 		agent.ToolResultPayload{
-			ID:        block.ToolUseID,
-			Kind:      call.identity.kind,
-			ToolName:  call.identity.toolName,
-			Provider:  call.identity.provider,
-			RawOutput: pointer,
-			Content:   content,
-			Output:    output,
-			Status:    status,
+			ToolCallID: block.ToolUseID,
+			Kind:       call.identity.kind,
+			ToolName:   call.identity.toolName,
+			Provider:   call.identity.provider,
+			RawOutput:  pointer,
+			Content:    content,
+			Output:     output,
+			Status:     status,
 		},
 		nativeEventTime(received.Raw),
 		map[string]any{
@@ -1015,7 +1010,7 @@ func (s *session) toolResultEvent(
 	if eventErr != nil {
 		return nil, eventErr
 	}
-	s.forgetToolCall(block.ToolUseID)
+	s.forgetToolCall(item)
 	return []agent.Event{event}, nil
 }
 
@@ -1072,7 +1067,7 @@ func (s *session) stateEvent(received claude.Received) ([]agent.Event, error) {
 	if err != nil {
 		return nil, err
 	}
-	previous := s.updateState(state)
+	previous, cleared := s.updateState(state)
 	next := state
 	unified, err := s.newEvent(
 		received,
@@ -1086,6 +1081,9 @@ func (s *session) stateEvent(received claude.Received) ([]agent.Event, error) {
 	)
 	if err != nil {
 		return nil, err
+	}
+	if state == agent.StateIdle {
+		unified.Work = &agent.WorkEvidence{ID: cleared, Status: agent.WorkInactive}
 	}
 	return append(closed, unified), nil
 }

@@ -138,6 +138,13 @@ model ReplayCompletedPayload {
   meta?: JsonObject;
 }
 
+model WorkEvidence {
+  /** inactive 关联实际撤销的中断目标，未撤销目标时可省略。 */
+  id?: NonEmptyString;
+  child?: boolean;
+  status?: "active" | "inactive" | "terminal";
+}
+
 model SessionEvent<Type extends string, Payload, Envelope extends {} = {}> {
   ...Envelope;
 
@@ -148,18 +155,16 @@ model SessionEvent<Type extends string, Payload, Envelope extends {} = {}> {
   /** The confirmed native main Session ID, including on events about child work. */
   sessionId: NonEmptyString;
 
+  work?: WorkEvidence;
+
   /** Native observation time when available, otherwise the adapter observation time. */
   time: utcDateTime;
 
   type: Type;
   payload: Payload;
 
-  /** A session notification may carry a proven item association. */
-  itemId?: NonEmptyString;
-
   /**
-   * Codex main-thread recovery uses sessionId, _meta.codex.turnId, itemId and type
-   * to correlate complete facts across attachments. A retained Item carries
+   * Native coordinates are diagnostic evidence. A retained Codex Item carries
    * codex.method (thread/resume or thread/turns/list) and codex.raw, with no
    * explicit replay marker. Credentials and recovery material must be excluded.
    */
@@ -171,6 +176,7 @@ model ItemEvent<
   Payload,
   Envelope extends {} = {}
 > extends SessionEvent<Type, Payload, Envelope> {
+  /** Opaque within (sessionId, type). Each chunk has its own itemId. */
   itemId: NonEmptyString;
 }
 
@@ -210,7 +216,7 @@ enum ToolStatus {
 }
 
 model ToolFields {
-  id: NonEmptyString;
+  toolCallId: NonEmptyString;
   toolName: NonEmptyString;
   provider: ToolProvider;
   kind: ToolKind;
@@ -239,7 +245,7 @@ model ToolCallPayload extends ToolFields {
   status?: ToolStatus;
 }
 
-/** The result retains the original call's id, provider, toolName and kind. */
+/** The result retains the original call's toolCallId, provider, toolName and kind. */
 model ToolResultPayload extends ToolFields {
   /** Omission and explicit null carry different information. */
   rawInput?: JsonValue;
@@ -248,7 +254,7 @@ model ToolResultPayload extends ToolFields {
 }
 
 model ToolChunkPayload {
-  id: NonEmptyString;
+  toolCallId: NonEmptyString;
 
   @minItems(1)
   content: ContentBlock[];

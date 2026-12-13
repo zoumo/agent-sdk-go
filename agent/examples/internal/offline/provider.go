@@ -4,12 +4,12 @@ package offline
 import (
 	"context"
 	"errors"
-	"fmt"
 	"io"
 	"sync"
 	"time"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/agent/internal/eventenvelope"
 )
 
 type exampleProvider struct {
@@ -278,7 +278,7 @@ func (s *exampleSession) Interrupt(
 	context.Context,
 	agent.InterruptOptions,
 ) (agent.InterruptReceipt, error) {
-	return agent.InterruptReceipt{Result: agent.InterruptNoActiveWork}, nil
+	return agent.InterruptReceipt{Result: agent.InterruptNoActiveWork, Acceptance: agent.Acceptance{Sent: new(false)}}, nil
 }
 
 func (s *exampleSession) Close(context.Context) error {
@@ -328,11 +328,9 @@ func exampleEvent(
 	itemID string,
 	payload agent.Payload,
 ) agent.Event {
-	return agent.Event{
-		EventID:   fmt.Sprintf("00000000-0000-4000-8000-%012d", sequence),
-		SessionID: sessionID,
-		Time:      time.Date(2026, 11, 8, 0, 0, sequence, 0, time.UTC),
-		ItemID:    itemID,
-		Payload:   payload,
+	event, err := (eventenvelope.Envelope{SessionID: sessionID}).Event(itemID, payload, time.Date(2026, 11, 8, 0, 0, sequence, 0, time.UTC), nil)
+	if err != nil {
+		panic(err)
 	}
+	return event
 }

@@ -101,14 +101,15 @@ func TestPromptEventsKeepWireOrder(t *testing.T) {
 	first := nextEvent(t, ctx, stream, agent.EventAgentMessageChunk)
 	firstPayload := first.Payload.(agent.MessageChunk)
 	assert.Equal(t, "one", firstPayload.Content[0].Text.Text)
-	assert.Equal(t, first.ItemID, firstPayload.MessageID)
+	assert.NotEqual(t, first.ItemID, firstPayload.MessageID)
 	encoded, err := json.Marshal(first)
 	require.NoError(t, err)
 	var decoded agent.Event
 	require.NoError(t, json.Unmarshal(encoded, &decoded))
 	assert.Equal(t, first.Payload, decoded.Payload)
 	second := nextEvent(t, ctx, stream, agent.EventAgentMessageChunk)
-	assert.Equal(t, first.ItemID, second.ItemID)
+	assert.NotEqual(t, first.ItemID, second.ItemID)
+	assert.Equal(t, firstPayload.MessageID, second.Payload.(agent.MessageChunk).MessageID)
 	thought := nextEvent(t, ctx, stream, agent.EventAgentThinkingChunk)
 	assert.NotEqual(t, first.ItemID, thought.ItemID)
 	assert.Equal(t, "thinking", thought.Payload.(agent.ThinkingChunk).Content[0].Text.Text)
@@ -154,6 +155,7 @@ func TestPromptEventsKeepWireOrder(t *testing.T) {
 	interrupt, err := s.Interrupt(ctx, agent.InterruptOptions{})
 	require.NoError(t, err)
 	assert.Equal(t, agent.InterruptNoActiveWork, interrupt.Result)
+	assert.Equal(t, agent.Acceptance{Sent: new(false)}, interrupt.Acceptance)
 	assert.Empty(t, p.in)
 }
 
@@ -830,6 +832,9 @@ func TestPermissionAndFormAreAnswerableOnlyOnceByTheirAttachment(t *testing.T) {
 
 func TestSteerInterruptAndClose(t *testing.T) {
 	s, p, ctx := runningSession(t)
+	unsupported, err := s.Interrupt(ctx, agent.InterruptOptions{OncePerTarget: true})
+	require.Equal(t, agent.ErrorUnsupported, agent.CodeOf(err))
+	require.Equal(t, new(false), unsupported.Acceptance.Sent)
 	stream, err := s.Events()
 	require.NoError(t, err)
 
@@ -1067,8 +1072,10 @@ func testInterruptedWriteHoldsNewWorkUntilSettled(t *testing.T) {
 	interruptCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	result := make(chan error, 1)
+	receipts := make(chan agent.InterruptReceipt, 1)
 	go func() {
-		_, err := s.Interrupt(interruptCtx, agent.InterruptOptions{})
+		receipt, err := s.Interrupt(interruptCtx, agent.InterruptOptions{})
+		receipts <- receipt
 		result <- err
 	}()
 	select {
@@ -1092,6 +1099,12 @@ func testInterruptedWriteHoldsNewWorkUntilSettled(t *testing.T) {
 	case <-ctx.Done():
 		require.NoError(t, ctx.Err(), "interrupt did not return")
 	}
+	unknown := <-receipts
+	assert.NotEmpty(t, unknown.Target)
+	assert.Equal(t, agent.Acceptance{}, unknown.Acceptance)
+	repeated, err := s.Interrupt(ctx, agent.InterruptOptions{})
+	require.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
+	assert.Equal(t, agent.InterruptReceipt{Target: unknown.Target, Acceptance: agent.Acceptance{Sent: new(false)}}, repeated)
 	blocked, err := s.StartOrSteer(ctx, textInput("too early"))
 	require.NoError(t, err)
 	assert.Equal(t, agent.InputNotApplied, blocked.Result)
@@ -1198,7 +1211,7 @@ func TestInterruptWithdrawsQueuedSteer(t *testing.T) {
 		peer.reply(t, config, map[string]any{"configOptions": []any{}})
 		require.NoError(t, <-configErr)
 		require.NoError(t, <-interruptErr)
-		assert.Equal(t, agent.InterruptReceipt{Target: first.Submission, Result: agent.InterruptAcknowledged}, <-interruptResult)
+		assert.Equal(t, agent.InterruptReceipt{Target: first.Submission, Result: agent.InterruptAcknowledged, Acceptance: agent.Acceptance{Sent: new(true)}}, <-interruptResult)
 
 		next, err := s.StartOrSteer(ctx, textInput("after cancel"))
 		require.NoError(t, err)

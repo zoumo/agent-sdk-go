@@ -216,8 +216,15 @@ func Serve() {
 			if !active {
 				os.Exit(23)
 			}
-			active = false
-			_, _ = os.Stdout.WriteString(`{"type":"agent_settled","aborted":true}` + "\n")
+			switch os.Getenv("SDK_PI_ABORT") {
+			case "reject":
+				resp["success"], resp["error"] = false, "abort refused"
+			case "disconnect":
+				os.Exit(42)
+			default:
+				active = false
+				_, _ = os.Stdout.WriteString(`{"type":"agent_settled","aborted":true}` + "\n")
+			}
 		default:
 			os.Exit(24)
 		}

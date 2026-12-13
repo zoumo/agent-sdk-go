@@ -1,5 +1,23 @@
 # Unified Agent
 
+## Failed session opens
+
+When Claude or Codex returns an error without a session from `Open`, `Resume`
+or `ResumeWithReplay`, inspect the error before mapping it to another API.
+
+```go
+failure, ok := errors.AsType[*agent.OpenFailure](err)
+released := ok && failure.Released
+missing := ok && failure.RecoveryMaterialMissing
+```
+
+Only `released` confirms that this attempt has no remaining attachment or
+owned child. Keep unresolved ownership pending when evidence is absent.
+Check `agent.CodeOf(err)` separately. An unknown operation outcome can coexist
+with confirmed cleanup and must not trigger automatic retry. Only `missing`
+proves absent recovery material. `errors.Is` and `errors.As` still reach
+the original causes. See the [opening contract](../harness/modules/agent/design.md#打开失败的证据).
+
 ## Launch and connect
 
 `Config{}` and an empty `Launch` use the default executable and stdio. Move

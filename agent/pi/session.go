@@ -39,11 +39,9 @@ type session struct {
 	state          agent.SessionState
 	usage          *usageSampler
 	releaseErr     error
-	// Only the single native event reader accesses messageID and messageCount.
-	messageID    string
-	messageCount uint64
-	stopReason   string
-	runError     *agent.ObservedError
+	messageID      string
+	stopReason     string
+	runError       *agent.ObservedError
 }
 
 func newSession(core *Core, native *pi.Session, tools agent.EffectiveTools, extension *sessionExtension) *session {
@@ -193,21 +191,29 @@ func (s *session) StartOrSteer(ctx context.Context, input agent.Input) (receipt 
 	return s.finishPrompt(result.Disposition, sendErr)
 }
 
-func (s *session) Interrupt(ctx context.Context, _ agent.InterruptOptions) (receipt agent.InterruptReceipt, err error) {
+func (s *session) Interrupt(ctx context.Context, options agent.InterruptOptions) (receipt agent.InterruptReceipt, err error) {
 	ctx, observation := s.core.telemetry.Begin(ctx, telemetry.Interrupt)
 	defer func() { observation.End(string(receipt.Result), err) }()
-	target, err := s.admitInterrupt()
+	receipt.Acceptance.Sent = new(false)
+	if options.OncePerTarget {
+		return receipt, &agent.Error{Code: agent.ErrorUnsupported, Message: "Pi does not support once-per-target interrupts"}
+	}
+	receipt.Target, err = s.admitInterrupt()
 	if err != nil {
 		return receipt, err
 	}
-	if target == "" {
-		return agent.InterruptReceipt{Result: agent.InterruptNoActiveWork}, nil
+	if receipt.Target == "" {
+		receipt.Result = agent.InterruptNoActiveWork
+		return receipt, nil
 	}
 	defer s.finishInterrupt()
 	if err := s.native.Abort(ctx); err != nil {
+		receipt.Acceptance = commandAcceptance(err)
 		return receipt, operationError("interrupt", err)
 	}
-	return agent.InterruptReceipt{Result: agent.InterruptAcknowledged, Target: target}, nil
+	receipt.Result = agent.InterruptAcknowledged
+	receipt.Acceptance = agent.Acceptance{Sent: new(true), NativeAccepted: new(true)}
+	return receipt, nil
 }
 
 func (s *session) SetConfig(ctx context.Context, change agent.ConfigChange) (agent.ConfigReceipt, error) {

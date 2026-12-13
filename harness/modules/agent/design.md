@@ -3,7 +3,7 @@ type: Module Design
 title: 统一 Agent 的 Core 与 Session
 description: 定义 Core 与 Session 的生命周期、权限预设、输入回执、回答权及与宿主的边界。
 status: stable
-generated: { by: "antigravity/gemini-4-neon", at: "2026-12-11T05:27:00Z" }
+generated: { by: "codex/gpt-6", at: "2026-12-13T01:09:00Z" }
 ---
 
 # 统一 Agent 的 Core 与 Session
@@ -47,6 +47,14 @@ Claude、Pi 和 Antigravity 在 `Start` 静态校验环境声明，引用文件�
 | `Wait` | 等待 Core 终止。正常停止返回成功，异常终止返回稳定原因。可在启动前开始等待。 |
 
 `Start` 与 `Stop` 对共享资源的获取和释放串行生效。打开或恢复失败时，须先清理已取得的原生资源，再解除该操作对 Core 停止的约束。成功时，先登记 Session，再允许观察任务归还占用。即使子进程在初始化后立即退出，也能结清这次登记。关闭一个 Session 不停止其他 Session。
+
+### 打开失败的证据
+
+`Open`、`Resume`、`ResumeWithReplay` 失败且未返回 Session 时，调用方从 [OpenFailure](core.tsp) 分别判断本次资源归属和恢复材料。字段缺失或为假均表示未证实。保留原有错误分类、原因和可追溯的错误链。`released` 只确认本次尝试未取得资源或已完成清理，不证明原生操作结果、已交付所有输出或重试安全。返回 Session 后仍按该对象的关闭、输出和进程合同验收。
+
+* Claude 和 Codex 在原生附着前拒绝请求时，确认本次没有附着责任。Claude 已启动子进程时须确认进程退出、清理成功并处置未交付的队列。初始化超时可以同时返回 `outcome_unknown` 和 `released = true`。清理超时或退出证据不足时不得确认。
+* Codex 共享连接上，`thread/resume` 拒绝须同时确认解绑和本地所有权释放。拒绝、响应解码失败、断线或未知解绑状态本身均不足为证。取得附着后因权限、历史核验或指令注入失败，须核对实际清理结果。验收时分别检查已解绑后可同 ID 再次恢复、解绑未确认时仍保留原有保护。
+* `recoveryMaterialMissing` 仅在恢复预检证实目标材料缺失时成立。Claude 查询不完整、材料损坏、身份冲突和原生拒绝均不能用作缺失证据。未提供证据的适配器保留未知。
 
 ### Connection 归属与代次
 
@@ -108,6 +116,7 @@ Unix 和 WebSocket 断开时，每个已登记的 Session 保留原对象、ID�
 #### 历史补偿验收
 
 1. 用受控协议对端交错两个工具的开始与完成、消息增量和多页降序历史。在恢复响应之前和分页期间发出实时通知。核对同一 Item 的调用、结果各自补齐，完整消息不被预览遮蔽，历史按正序先交付，实时重叠不重复派发工具。
+   同一条目先交付原文，再补偿更正内容并重收相同通知。核对只交付一次更正，恢复原文时再次交付。让不同 Turn 和子 thread 复用同一原生 Item ID，核对记录互不覆盖。
 2. 分别保留当前断点、只保留前一个、移除两个。核对排除前一个 Turn、没有锚点时只续实时、缺失或循环游标与明确耗尽的区别、临时失败重试和分页超时。重新断开不得延长未完成恢复的期限。
 3. 暂停历史响应，分别积压超过 1,024 条和超过 16 MiB 的实时内容。同时让另一 Session 完成操作并读取事件。核对条数、顺序、跨 Session 隔离、中途关闭、再断线后的旧代次释放和已接纳前缀排空。记录采样口径、内存峰值和排空结果。单独回归显式回放的两个限制。
 
@@ -162,11 +171,32 @@ Session 身份在 `Open` 或 `Resume` 返回前确认，此后在本次附着期
 
 同一 Session 只接纳一次进行中的输入写入。`StartOrSteer` 让原生端决定输入可并入活动工作、启动新工作，还是由原生端调度。遇到并发写入时返回 `not_applied` 与空提交引用，输入仍属调用方。派发结果未知时返回 `outcome_unknown`，在重新取得原生状态证据前拒绝后续输入。统一层不排队等候空闲或自动重试。
 
-`Interrupt` 对本 Session 有依据的工作目标发送控制请求。无目标时返回 `no_active_work`，原生接受控制后返回 `control_acknowledged`。工作是否最终结束由后续原生观察确认。`Close` 停止新操作并释放当前附着的资源。调用方用 `Wait` 读取稳定的终止原因，仍可排空已接纳的事件。业务工作是否成功与附着如何结束分别判断。[关闭与流终止](events.md#session-附着关闭与原因稳定性)
+`Close` 停止新操作并释放当前附着的资源。调用方用 `Wait` 读取稳定的终止原因，仍可排空已接纳的事件。业务工作是否成功与附着如何结束分别判断。[关闭与流终止](events.md#session-附着关闭与原因稳定性)
+
+### 中断回执
+
+`Interrupt` 只向当前 Session 已识别的工作发送控制。成功和失败都返回[回执](core.tsp)，保留本次选定的 `Target` 和控制请求自身的 `Acceptance`。未确认的结果留空，未观察的阶段省略（Go 为 nil）。四种协议均未证明控制已被持久记录，`NativeRecorded` 留空。`control_acknowledged` 不保证工作停止或工具副作用撤销，工作结局由后续原生观察确认。[ADR 0009](../../adr/0009-interrupt-acceptance.md)
+
+| 验收场景 | 结果与证据 |
+| --- | --- |
+| 无活跃工作 | `no_active_work`，目标为空，`Sent=false` |
+| 恢复中、已关闭、派发前取消或拒绝的新控制 | 返回错误，`Sent=false`，原生接纳未知 |
+| 已尝试写入，未确认完整写出 | `outcome_unknown`，`Sent` 和原生接纳均未知 |
+| 完整写出后断线或等待取消，没有响应 | `outcome_unknown`，`Sent=true`，原生接纳未知，不自动重发 |
+| Codex `turn/interrupt`、Claude `interrupt`、Pi `abort` 收到明确响应 | `Sent=true`。确认时 `control_acknowledged` 且 `NativeAccepted=true`，明确拒绝时返回错误且 `NativeAccepted=false` |
+| Antigravity `session/cancel` 通知完整写出 | `control_acknowledged`，`Sent=true`，原生接纳未知 |
+
+默认每次中断独立派发。Codex 和 Claude 支持 `oncePerTarget=true`。Session 在选定当前工作时同时登记本次控制。同一目标上的并发调用共享在途结果，后续启用该选项的调用复用原回执及错误，包括明确拒绝和结果未知。仅 `Sent=false` 允许下一次调用重试。单独取消等待不会中断共享请求，等待者在结算前返回 `outcome_unknown`，发送证据未知。默认调用独立于这组请求。Pi 和 Antigravity 收到该选项为 true 时返回 `unsupported` 和 `Sent=false`。
+
+恢复或关闭会阻止新派发。若最后的工作未观察到失活，启用复用时仍可读取该控制的原有证据，包括写失败导致连接关闭的情况。
+
+验收时应覆盖输入回执前的审批、同轮追加和恢复到同一 Codex Turn，均保留同一目标的控制证据。工作失活、终止或被替换后，旧控制的迟到响应只结算原调用，后续工作即使重用标识也独立派发。Claude 在控制获准写入前若发现选定工作已失活，启用该选项的中断返回错误及 `Sent=false`。
+
+Antigravity 即使在本地撤回尚未写出的排队 prompt，仍尽可能发送取消通知。撤回只决定该输入的回执。调用方在取消写入中途结束等待时，异步结算期间拒绝并发中断，后续完成不改写已返回的回执。
 
 ### 回执
 
-`Sent`、`NativeAccepted`、`NativeRecorded` 分别报告写出、原生接纳和原生记录三种观察。缺省表示未知，显式 false 表示有否定证据。提交引用仅标识这次输入。
+`Sent`、`NativeAccepted`、`NativeRecorded` 分别报告写出、原生接纳和原生记录三种观察。缺省表示未知，显式 false 表示有否定证据。提交引用仅标识这次输入。Codex 已确认的工作另外提供 `workId`，用于匹配[实时工作证据](events.md)和中断目标。Claude 尽力提交成功时，`workId` 取写入结算时的 SDK 中断目标。同轮追加沿用该目标，目标已撤销时省略。该关联不证明原生接纳或执行。两者在写出前因帧超限等原因明确拒绝输入时，保留错误并返回 `not_applied`、`Sent=false`，原生接纳与记录未知。已尝试写入但未确认写完时 `Sent` 保持未知。
 
 | 输入结果 | 足以给出该结果的观察 |
 | --- | --- |
@@ -180,7 +210,7 @@ Session 身份在 `Open` 或 `Resume` 返回前确认，此后在本次附着期
 - **Codex** 使用原生 `turn/start`。比较响应的 turn 身份与先前已确认的活动 turn，分别报告并入或新建。明确拒绝并入时保留拒绝证据；响应缺少工作身份或派发结果未知时，报告 `outcome_unknown`。
 - **Claude** 使用 `priority="next"` 和 `shouldQuery=true` 提交用户输入。成功写出报告 `applied_best_effort` 与 `Sent=true`。适配器可保留这次提交作为交互归属与中断的候选，直到原生 idle 清除它。
 - **Pi** 按原生命令响应判定。`started` 表示已启动新工作；`queued` 或 `handled` 证明原生已接纳命令，但具体消费工作仍未知，报告 `applied_best_effort`。未知 disposition 返回 `outcome_unknown`。
-- **Antigravity** 使用 `session/prompt`。帧完整写出后报告 `applied_best_effort` 与 `Sent=true`，原生回复通过事件交付。写出后可在同一 Session 提交后续 prompt，即使前一个 prompt 仍在执行。`Interrupt` 即使在本地撤回了尚未写出的排队 prompt，仍会尽可能发送 `session/cancel` 通知，具体取消动作由底层 Agent 处理；`control_acknowledged` 以 `session/cancel` 通知完整写出为依据。
+- **Antigravity** 使用 `session/prompt`。帧完整写出后报告 `applied_best_effort` 与 `Sent=true`，原生回复通过事件交付。写出后可在同一 Session 提交后续 prompt，即使前一个 prompt 仍在执行。撤回与取消见[中断回执](#中断回执)。
 
 输入必须是有序且非空的内容块数组。每个块恰好选择 `text`、`image`、`audio`、内嵌 `resource` 或 `resource_link` 中的一种。内嵌资源恰有文本或 Base64 正文之一。适配器在写入前检查整个输入；有任何块不能表达时报告失败。Codex 可表达文本、图片、音频和受支持的链接，Claude 可表达文本、图片、纯文本或 PDF 文档以及受支持的链接。两者拒绝带 annotations 的块。两者对省略 MIME 类型的资源链接均保留其 URI 字面文本。Pi 接纳一个可选的起始文本块及其后的内嵌图片。Antigravity 接纳文本、图片、内嵌资源和无 icons 的资源链接，以文本引用表达链接。Antigravity 仅在 `initialize` 响应的 `promptCapabilities.audio` 为 `true` 时接纳音频。[原生协议](../antigravity/native-protocol.md#原生操作与统一能力边界) · [内容块合同](values.tsp)
 

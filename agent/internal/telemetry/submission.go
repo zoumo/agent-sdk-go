@@ -67,7 +67,11 @@ func (s *Submission) End(receipt agent.InputReceipt, err error) {
 	if s.legacy != nil {
 		s.legacy.End(err)
 	}
-	s.observation.End(string(receipt.Result), err)
+	var outcome string
+	if err == nil {
+		outcome = string(receipt.Result)
+	}
+	s.observation.End(outcome, err)
 }
 
 // The agent carrier has already validated the field layout. Reading its fields

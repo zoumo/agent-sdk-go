@@ -137,16 +137,16 @@ func TestSessionConvertsCodexEventSurfaceInNativeOrder(t *testing.T) {
 		Content:   []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "summary"}}},
 	}, events[3].Payload)
 	assert.Equal(t, agent.ToolChunkPayload{
-		ID:      "cmd",
-		Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "out"}}},
+		ToolCallID: "cmd",
+		Content:    []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "out"}}},
 	}, events[6].Payload)
 	assert.Equal(t, agent.ToolChunkPayload{
-		ID:      "file",
-		Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "patch"}}},
+		ToolCallID: "file",
+		Content:    []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "patch"}}},
 	}, events[7].Payload)
 
 	call := payloadOf[agent.ToolCallPayload](t, events[8])
-	assert.Equal(t, "cmd", call.ID)
+	assert.Equal(t, "cmd", call.ToolCallID)
 	assert.Equal(t, agent.ToolKindExecute, call.Kind)
 	assert.Equal(t, "commandExecution", call.ToolName)
 	assert.Equal(t, agent.ToolProviderAgent, call.Provider)
@@ -217,7 +217,8 @@ func TestSessionConvertsCodexEventSurfaceInNativeOrder(t *testing.T) {
 		AgentType: "codex",
 		Raw:       json.RawMessage(`{"method":"item/started","params":{"threadId":"root-a","turnId":"turn-a","startedAtMs":1700000100800,"item":{"type":"futureTool","id":"future","payload":7}}}`),
 	}, events[18].Payload)
-	assert.Equal(t, "future", events[18].ItemID)
+	assert.Empty(t, events[18].ItemID)
+	assert.Equal(t, "future", eventCodexMeta(t, events[18])["itemId"])
 	assert.Equal(t, agent.UnsupportedNativeEventPayload{
 		AgentType: "codex",
 		Raw:       json.RawMessage(`{"method":"future/notification","params":{"threadId":"root-a"}}`),
@@ -227,7 +228,8 @@ func TestSessionConvertsCodexEventSurfaceInNativeOrder(t *testing.T) {
 		Raw:       json.RawMessage(`{"method":"item/completed","params":{"threadId":"root-a","turnId":"turn-a","completedAtMs":1700000100900,"item":{"type":"userMessage","id":"image-input","content":[{"type":"text","text":"partial"},{"type":"image","url":"https://example.test/image"}]}}}`),
 	}, events[20].Payload)
 	assert.NotContains(t, eventCodexMeta(t, events[20]), "raw")
-	assert.Equal(t, "image-input", events[20].ItemID)
+	assert.Empty(t, events[20].ItemID)
+	assert.Equal(t, "image-input", eventCodexMeta(t, events[20])["itemId"])
 	assert.Equal(t, "native_error", sessionErrorReason(t, events[21]))
 
 	idle := agent.StateIdle
@@ -515,10 +517,11 @@ func TestSessionPreservesChildEvidenceAndLineage(t *testing.T) {
 		`<{"id":93,"result":{"turn":{"id":"turn-a","items":[],"status":"inProgress"}}}`,
 		codexTurnStartedFrame,
 		`<{"method":"thread/started","params":{"thread":{"id":"child-a","parentThreadId":"root-a","future":{"big":9007199254740993}}}}`,
-		`<{"method":"turn/started","params":{"threadId":"child-a","turn":{"id":"child-turn","items":[],"status":"inProgress","startedAt":1700000101}}}`,
-		`<{"method":"item/agentMessage/delta","params":{"threadId":"child-a","turnId":"child-turn","itemId":"child-message","delta":"child "}}`,
-		`<{"method":"item/completed","params":{"threadId":"child-a","turnId":"child-turn","completedAtMs":1700000101200,"item":{"type":"agentMessage","id":"child-message","text":"child complete","phase":"final_answer"}}}`,
-		`<{"method":"turn/completed","params":{"threadId":"child-a","turn":{"id":"child-turn","items":[],"status":"completed","startedAt":1700000101,"completedAt":1700000102}}}`,
+		`<{"method":"turn/started","params":{"threadId":"child-a","turn":{"id":"turn-a","items":[],"status":"inProgress","startedAt":1700000101}}}`,
+		`<{"method":"item/agentMessage/delta","params":{"threadId":"child-a","turnId":"turn-a","itemId":"child-message","delta":"child "}}`,
+		`<{"method":"item/completed","params":{"threadId":"child-a","turnId":"turn-a","completedAtMs":1700000101200,"item":{"type":"agentMessage","id":"child-message","text":"child complete","phase":"final_answer"}}}`,
+		`<{"method":"item/completed","params":{"threadId":"root-a","turnId":"turn-a","completedAtMs":1700000101201,"item":{"type":"agentMessage","id":"child-message","text":"root complete"}}}`,
+		`<{"method":"turn/completed","params":{"threadId":"child-a","turn":{"id":"turn-a","items":[],"status":"completed","startedAt":1700000101,"completedAt":1700000102}}}`,
 		`<{"method":"item/completed","params":{"threadId":"root-a","turnId":"turn-a","completedAtMs":1700000101300,"item":{"type":"collabAgentToolCall","id":"collab-root","agentsStates":{},"receiverThreadIds":["outside"],"senderThreadId":"root-a","status":"completed","tool":"sendInput"}}}`,
 		`<{"method":"turn/completed","params":{"threadId":"root-a","turn":{"id":"turn-a","items":[],"status":"completed","startedAt":1700000100,"completedAt":1700000102}}}`,
 	)
@@ -557,13 +560,13 @@ func TestSessionPreservesChildEvidenceAndLineage(t *testing.T) {
 	assert.Equal(t, "root-a", eventCodexMeta(t, childTurnStarted)["parentThreadId"])
 	assert.Equal(t, agent.UnsupportedNativeEventPayload{
 		AgentType: "codex",
-		Raw:       json.RawMessage(`{"method":"turn/started","params":{"threadId":"child-a","turn":{"id":"child-turn","items":[],"status":"inProgress","startedAt":1700000101}}}`),
+		Raw:       json.RawMessage(`{"method":"turn/started","params":{"threadId":"child-a","turn":{"id":"turn-a","items":[],"status":"inProgress","startedAt":1700000101}}}`),
 	}, childTurnStarted.Payload)
 
 	chunk := nextEvent(t, ctx, stream)
 	assert.Equal(t, agent.EventAgentMessageChunk, chunk.Type())
 	assert.Equal(t, "root-a", chunk.SessionID)
-	assert.Equal(t, "child-message", chunk.ItemID)
+	assert.Equal(t, "child-message", chunk.Payload.(agent.MessageChunk).MessageID)
 	assert.Equal(t, "child-a", eventCodexMeta(t, chunk)["sourceThreadId"])
 	assert.Equal(t, "root-a", eventCodexMeta(t, chunk)["parentThreadId"])
 	assert.Equal(t, agent.MessageChunk{
@@ -582,18 +585,26 @@ func TestSessionPreservesChildEvidenceAndLineage(t *testing.T) {
 		Phase:     "final_answer",
 	}, message.Payload)
 
+	root := nextEvent(t, ctx, stream)
+	require.Equal(t, message.Type(), root.Type())
+	assert.Equal(t, &agent.WorkEvidence{ID: "turn-a", Child: true}, message.Work)
+	assert.Equal(t, &agent.WorkEvidence{ID: "turn-a"}, root.Work)
+	assert.Equal(t, message.Payload.(agent.AgentMessage).MessageID, root.Payload.(agent.AgentMessage).MessageID)
+	assert.NotEqual(t, message.ItemID, root.ItemID)
+
 	childTurnCompleted := nextEvent(t, ctx, stream)
+	assert.Equal(t, &agent.WorkEvidence{ID: "turn-a", Child: true}, childTurnCompleted.Work)
 	assert.Equal(t, agent.EventSessionUnsupportedNativeEvent, childTurnCompleted.Type())
 	assert.Equal(t, "root-a", childTurnCompleted.SessionID)
 	assert.Equal(t, "child-a", eventCodexMeta(t, childTurnCompleted)["sourceThreadId"])
 	assert.Equal(t, "root-a", eventCodexMeta(t, childTurnCompleted)["parentThreadId"])
 	assert.Equal(t, agent.UnsupportedNativeEventPayload{
 		AgentType: "codex",
-		Raw:       json.RawMessage(`{"method":"turn/completed","params":{"threadId":"child-a","turn":{"id":"child-turn","items":[],"status":"completed","startedAt":1700000101,"completedAt":1700000102}}}`),
+		Raw:       json.RawMessage(`{"method":"turn/completed","params":{"threadId":"child-a","turn":{"id":"turn-a","items":[],"status":"completed","startedAt":1700000101,"completedAt":1700000102}}}`),
 	}, childTurnCompleted.Payload)
 
 	collaboration := payloadOf[agent.ToolResultPayload](t, nextEvent(t, ctx, stream))
-	assert.Equal(t, "collab-root", collaboration.ID)
+	assert.Equal(t, "collab-root", collaboration.ToolCallID)
 	assert.Equal(t, agent.ToolKindOther, collaboration.Kind)
 	assert.Equal(t, "sendInput", collaboration.ToolName)
 
@@ -604,7 +615,14 @@ func TestSessionPreservesChildEvidenceAndLineage(t *testing.T) {
 	assert.Equal(t, "outside", observationMeta["threadId"])
 	assert.Equal(t, "communication-target-outside-confirmed-scope", observationMeta["observationReason"])
 
-	idle := nextStatePayload(t, ctx, stream)
+	completed := nextEvent(t, ctx, stream)
+	assert.Equal(t, &agent.WorkEvidence{ID: "turn-a", Status: agent.WorkTerminal}, completed.Work)
+	encoded, err := json.Marshal(completed)
+	require.NoError(t, err)
+	var decoded agent.Event
+	require.NoError(t, json.Unmarshal(encoded, &decoded))
+	assert.Equal(t, completed.Work, decoded.Work)
+	idle := payloadOf[agent.StateUpdatePayload](t, completed)
 	require.NotNil(t, idle.State)
 	assert.Equal(t, agent.StateIdle, *idle.State)
 	assert.Equal(t, "completed", idle.StopReason)

@@ -275,36 +275,39 @@ func promptContent(input agent.Input, audio bool) ([]native.ContentBlock, error)
 	return blocks, nil
 }
 
-func (s *session) Interrupt(ctx context.Context, _ agent.InterruptOptions) (agent.InterruptReceipt, error) {
+func (s *session) Interrupt(ctx context.Context, options agent.InterruptOptions) (agent.InterruptReceipt, error) {
+	if options.OncePerTarget {
+		return agent.InterruptReceipt{Acceptance: agent.Acceptance{Sent: new(false)}},
+			&agent.Error{Code: agent.ErrorUnsupported, Message: "Antigravity does not support once-per-target interrupts"}
+	}
 	s.mu.Lock()
-	target := s.workID
+	receipt := agent.InterruptReceipt{Target: s.workID, Acceptance: agent.Acceptance{Sent: new(false)}}
+	if receipt.Target == "" && s.writing != nil {
+		receipt.Target = s.writing.id
+	}
 	switch {
 	case s.closed:
 		s.mu.Unlock()
-		return agent.InterruptReceipt{}, closedError()
-	case target == "" && s.writing == nil && !s.interrupting:
+		return receipt, closedError()
+	case receipt.Target == "" && !s.interrupting:
 		s.mu.Unlock()
-		return agent.InterruptReceipt{Result: agent.InterruptNoActiveWork}, nil
+		receipt.Result = agent.InterruptNoActiveWork
+		return receipt, nil
 	case s.interrupting:
 		s.mu.Unlock()
-		return agent.InterruptReceipt{Target: target}, &agent.Error{
+		return receipt, &agent.Error{
 			Code: agent.ErrorFailedPrecondition, Reason: "session_write_in_progress",
 			Message: "an Antigravity prompt or interrupt write is in progress",
 		}
 	}
 	if err := ctx.Err(); err != nil {
 		s.mu.Unlock()
-		return agent.InterruptReceipt{Target: target}, err
+		return receipt, err
 	}
-	if pending := s.writing; pending != nil {
-		if target == "" {
-			target = pending.id
-		}
-		if pending.write.Withdraw() {
-			s.writing = nil
-			delete(s.prompts, pending.id)
-			pending.written <- native.ErrPromptWithdrawn
-		}
+	if pending := s.writing; pending != nil && pending.write.Withdraw() {
+		s.writing = nil
+		delete(s.prompts, pending.id)
+		pending.written <- native.ErrPromptWithdrawn
 	}
 	s.interrupting = true
 	eventErr := s.expireInteractionsLocked("work_interrupted")
@@ -317,13 +320,20 @@ func (s *session) Interrupt(ctx context.Context, _ agent.InterruptOptions) (agen
 				s.finishInterrupt()
 			}
 		}()
-		return agent.InterruptReceipt{Target: target}, operationError("interrupt", true, err)
+		receipt.Acceptance.Sent = nil
+		return receipt, operationError("interrupt", true, err)
 	}
 	s.finishInterrupt()
 	if err != nil {
-		return agent.InterruptReceipt{Target: target}, operationError("interrupt", false, err)
+		unknown := errors.Is(err, native.ErrCancelOutcomeUnknown)
+		if unknown {
+			receipt.Acceptance.Sent = nil
+		}
+		return receipt, operationError("interrupt", unknown, err)
 	}
-	return agent.InterruptReceipt{Target: target, Result: agent.InterruptAcknowledged}, eventErr
+	receipt.Result = agent.InterruptAcknowledged
+	receipt.Acceptance.Sent = new(true)
+	return receipt, eventErr
 }
 
 func (s *session) finishInterrupt() {

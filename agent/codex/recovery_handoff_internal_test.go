@@ -213,7 +213,7 @@ func TestCheckpointFailedHandoff(t *testing.T) {
 						break
 					}
 					if event.Type() == agent.EventAgentMessage {
-						items = append(items, event.Meta["codex"].(map[string]any)["turnId"].(string)+"/"+event.ItemID)
+						items = append(items, event.Meta["codex"].(map[string]any)["turnId"].(string)+"/"+event.Meta["codex"].(map[string]any)["itemId"].(string))
 					}
 				}
 				if scenario == "repeated" {

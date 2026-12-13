@@ -43,13 +43,14 @@ func (s *historyScan) deliver(ctx context.Context, entry ct.ThreadItemEntry, pag
 	meta := map[string]any{"atomic": false, "scope": agent.HistoryMainSession, "nativeHome": s.source.NativeHome, "timeSource": timeSource}
 	emit := func(p agent.Payload) error {
 		m := maps.Clone(meta)
+		m["codex"] = map[string]any{"turnId": entry.TurnID, "itemId": id}
 		m["pagination"] = maps.Clone(pagination)
 		var t *time.Time
 		if timestamp != nil {
 			t = new(*timestamp)
 		}
 		return s.consume(ctx, historyreader.Record{
-			NativeRecordID: id, NativeParentID: entry.TurnID, ItemID: id,
+			NativeRecordID: id, NativeParentID: entry.TurnID, ItemID: codexItemID("", entry.TurnID, id),
 			Native: bytes.Clone(raw), Time: t, Meta: m, Payload: p,
 		})
 	}
@@ -140,7 +141,7 @@ func emitHistoryTool(item ct.ThreadItem, fields map[string]any, emit func(agent.
 		coverage.Availability = "provided"
 	}
 	call := agent.ToolCallPayload{
-		ID: tool.id, Kind: tool.kind, ToolName: name, Provider: tool.provider,
+		ToolCallID: tool.id, Kind: tool.kind, ToolName: name, Provider: tool.provider,
 		RawInput: input, RawOutput: output, Output: new(coverage),
 		ExitCode: tool.exitCode, DurationMs: tool.durationMs, Status: status,
 	}
@@ -148,7 +149,7 @@ func emitHistoryTool(item ct.ThreadItem, fields map[string]any, emit func(agent.
 		return emit(call)
 	}
 	// Make result values independent before handing the call to user code.
-	result := agent.ToolResultPayload{ID: tool.id, Kind: tool.kind, ToolName: name, Provider: tool.provider, Output: &coverage, Status: status}
+	result := agent.ToolResultPayload{ToolCallID: tool.id, Kind: tool.kind, ToolName: name, Provider: tool.provider, Output: &coverage, Status: status}
 	if tool.exitCode != nil {
 		result.ExitCode = new(*tool.exitCode)
 	}

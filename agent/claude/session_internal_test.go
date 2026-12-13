@@ -16,15 +16,19 @@ import (
 
 func TestUnknownStateClearsPreviousStateAndRemainsActive(t *testing.T) {
 	session := &session{}
-	assert.Nil(t, session.updateState(agent.StateRequiresAction))
+	previous, cleared := session.updateState(agent.StateRequiresAction)
+	assert.Nil(t, previous)
+	assert.Empty(t, cleared)
 
-	previous := session.markUnknownState()
+	previous = session.markUnknownState()
 	require.NotNil(t, previous)
 	assert.Equal(t, agent.StateRequiresAction, *previous)
 	assert.True(t, session.workActive)
 	assert.Nil(t, session.state)
 
-	assert.Nil(t, session.updateState(agent.StateIdle))
+	previous, cleared = session.updateState(agent.StateIdle)
+	assert.Nil(t, previous)
+	assert.Empty(t, cleared)
 	assert.False(t, session.workActive)
 }
 
@@ -184,7 +188,7 @@ func TestUserMessageTextBlocksRemainOneContentArray(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, events, 1)
 	assert.Equal(t, agent.EventUserMessage, events[0].Type())
-	assert.Equal(t, "user-message", events[0].ItemID)
+	assert.Equal(t, "user-message", events[0].Payload.(agent.UserMessage).MessageID)
 	assert.Equal(t, agent.UserMessage{
 		MessageID: "user-message",
 		Content: []agent.ContentBlock{

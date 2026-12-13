@@ -201,7 +201,7 @@ func TestTraceNilContextDoesNotAdmitOrPoisonSession(t *testing.T) {
 	require.ErrorAs(t, err, &agentErr)
 	assert.Equal(t, agent.ErrorReasonForOperation("start_or_steer", agent.ErrorReasonSuffixFailed), agentErr.Reason)
 	assert.ErrorIs(t, err, queue.ErrNilContext)
-	assert.Nil(t, receipt.Acceptance.Sent)
+	assert.Equal(t, agent.Acceptance{Sent: new(false)}, receipt.Acceptance)
 	assert.Zero(t, recorder.starts, "an unadmitted call must not create a span")
 
 	receipt, err = session.StartOrSteer(ctx, claudeTextInput("after nil"))

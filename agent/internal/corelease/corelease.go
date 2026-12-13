@@ -5,6 +5,7 @@ package corelease
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"sync/atomic"
 
@@ -12,6 +13,13 @@ import (
 )
 
 type state uint8
+
+func OpenError(err error) error {
+	if _, recorded := errors.AsType[*agent.OpenFailure](err); err == nil || recorded {
+		return err
+	}
+	return &agent.OpenFailure{Cause: err, Released: true}
+}
 
 const (
 	stateNew state = iota

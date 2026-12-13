@@ -145,6 +145,9 @@ func TestInterruptDispatchBeforeRecovery(t *testing.T) {
 		synctest.Wait()
 		next := &test.peers[1]
 		require.Empty(t, next.inputs)
+		pending, err := test.session.Interrupt(t.Context(), agent.InterruptOptions{OncePerTarget: true})
+		require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(err))
+		require.Equal(t, "T3", pending.Target)
 		next.resumeActive(t, `{"data":[{"id":"T3","status":"inProgress","items":[]}]}`)
 		repeated, err := test.session.Interrupt(t.Context(), agent.InterruptOptions{OncePerTarget: true})
 		require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(err))

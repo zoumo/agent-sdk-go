@@ -341,6 +341,12 @@ func (s *session) Interrupt(
 	defer func() { observation.End(string(receipt.Result), err) }()
 	receipt.Acceptance.Sent = new(false)
 	s.mu.Lock()
+	once := options.OncePerTarget && ctx != nil
+	if previous := s.mainTurn.interrupt; once && previous.Reusable() {
+		target := s.mainTurn.activeTurnID()
+		s.mu.Unlock()
+		return previous.Wait(ctx, target)
+	}
 	if s.closed {
 		s.mu.Unlock()
 		return receipt, adapterError(
@@ -361,12 +367,9 @@ func (s *session) Interrupt(
 		receipt.Result = agent.InterruptNoActiveWork
 		return receipt, nil
 	}
-	if options.OncePerTarget && ctx != nil {
-		attempt, owner := interrupt.Begin(&s.mainTurn.interrupt)
-		if !owner {
-			s.mu.Unlock()
-			return attempt.Wait(ctx, receipt.Target)
-		}
+	if once {
+		attempt := interrupt.Begin()
+		s.mainTurn.interrupt = attempt
 		defer func() { attempt.Finish(receipt, err) }()
 	}
 	s.mu.Unlock()

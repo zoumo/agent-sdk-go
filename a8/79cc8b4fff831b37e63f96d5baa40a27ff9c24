@@ -1,0 +1,33 @@
+verification/interrupt/manifest.toml
+  s_575800095082bb::t_17f8aeca11072b 25,202
+verification/interrupt/README.md
+  s_575800095082bb::t_17f8aeca11072b 63,66-68
+  s_5f4dd5a23cc17e::t_af9e3d68265970 69
+agent/codex/formal_interrupt_test.go
+  s_575800095082bb::t_80940ba5846d58 8,245-254,263-273,275,287
+  s_575800095082bb::t_17f8aeca11072b 255-262,274,276-286,288-298
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a879cc8b4fff831b37e63f96d5baa40a27ff9c24",
+  "prompts": {},
+  "sessions": {
+    "s_575800095082bb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26f02-1956-7fd3-9a54-677f6e3f87df",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_5f4dd5a23cc17e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26d76-3ca0-7883-a3d2-9650f32526f3",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

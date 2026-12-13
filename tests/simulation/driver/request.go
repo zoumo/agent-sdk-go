@@ -40,6 +40,7 @@ func runRequest(path string, credentials io.Reader) error {
 		return err
 	}
 	var plan struct {
+		AgentType     string `json:"agentType"`
 		Provider      string
 		CaseID        string `json:"caseId"`
 		DriverProfile string
@@ -56,6 +57,9 @@ func runRequest(path string, credentials io.Reader) error {
 	}
 	if err := json.Unmarshal(b, &plan); err != nil {
 		return err
+	}
+	if plan.DriverProfile == "consumer" && plan.Provider == "" {
+		plan.Provider = plan.AgentType
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

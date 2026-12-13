@@ -311,8 +311,9 @@ func validateSource(session *preparedSession, requested sourceSelection) error {
 	}
 	switch {
 	case requested.Recording != "":
-		// An explicitly supplied export can retain its official recording origin.
-		if source.Kind != "recording" || (source.Provenance != "external" && source.Provenance != "official") {
+		// An explicitly supplied export retains its recording origin.
+		if source.Kind != "recording" ||
+			(source.Provenance != "external" && source.Provenance != "official" && source.Provenance != "consumer") {
 			return errors.New("recording prepare did not produce a supported recording source")
 		}
 		if hash, err := digestPath(sourcePath); err != nil || hash != source.SHA256 {

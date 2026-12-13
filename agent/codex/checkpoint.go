@@ -58,9 +58,10 @@ func completeFact(event agent.Event) itemFact {
 	return itemFact{}
 }
 
-func (s *session) publishObserved(source ct.EventIdentity, raw json.RawMessage, events []agent.Event) error {
+func (s *session) publishObserved(received codex.Received, events []agent.Event) error {
+	source := received.Source
 	if s.recovery == nil || source.TurnID == "" || source.ThreadID != "" && source.ThreadID != s.id {
-		batch, err := s.nativeEvents.Batch(raw, events)
+		batch, err := s.observedBatch(received, events)
 		if err != nil {
 			return err
 		}
@@ -101,7 +102,7 @@ func (s *session) publishObserved(source ct.EventIdentity, raw json.RawMessage, 
 		}
 		filtered = append(filtered, event)
 	}
-	batch, err := s.nativeEvents.Batch(raw, filtered)
+	batch, err := s.observedBatch(received, filtered)
 	if err != nil {
 		return err
 	}
@@ -208,7 +209,7 @@ func (s *session) compensate(ctx context.Context, client *codex.Client, response
 			if err != nil {
 				return err
 			}
-			if err := s.publishObserved(source, nil, events); err != nil {
+			if err := s.publishObserved(codex.Received{Source: source}, events); err != nil {
 				return err
 			}
 		}
@@ -228,7 +229,7 @@ func (s *session) retainedItem(source ct.EventIdentity, item ct.ThreadItem, turn
 	if err := json.Unmarshal(raw, &timing); err != nil {
 		return nil, err
 	}
-	received := codex.Received{Source: source, Raw: raw, Event: &ct.Event{Method: turn.method}}
+	received := codex.Received{Source: source, Event: &ct.Event{Method: turn.method}}
 	if tool, known := unifiedCodexTool(item); known {
 		var call []agent.Event
 		if item.FunctionCallOutput == nil {

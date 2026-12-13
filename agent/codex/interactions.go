@@ -517,6 +517,10 @@ func (s *session) unsupportedRequest(
 	if err != nil {
 		return nil, err
 	}
+	switch reason {
+	case "native_request_unsupported", "invalid_native_request", "permission_option_unsupported":
+		return []agent.Event{s.nativeGap(received, "", requestMethod(received), reason), event}, nil
+	}
 	return []agent.Event{event}, nil
 }
 
@@ -996,9 +1000,7 @@ func (s *session) pushInteractionSettlement(
 }
 
 func interactionCloseMeta(interaction *pendingInteraction) map[string]any {
-	meta := map[string]any{
-		"request": interaction.request.Raw(),
-	}
+	meta := make(map[string]any, 1)
 	if encoded, err := json.Marshal(interaction.request.ID()); err == nil {
 		meta["requestId"] = json.RawMessage(encoded)
 	}

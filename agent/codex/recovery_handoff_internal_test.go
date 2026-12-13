@@ -312,7 +312,7 @@ func TestSessionRecoveryRunningTransitions(t *testing.T) {
 		next.notifyLifecycle(t, activeStatus)
 		next.notifyLifecycle(t, strings.Replace(startT3, "T3", "T4", 1))
 		for _, want := range []agent.SessionState{agent.StateRunning, agent.StateRequiresAction, agent.StateRunning, agent.StateIdle, agent.StateRunning} {
-			require.Equal(t, &want, test.nextEvent(t).Payload.(agent.StateUpdatePayload).State)
+			require.Equal(t, want, test.nextEvent(t).Payload.(agent.StateUpdatePayload).State)
 		}
 		started := test.nextEvent(t)
 		require.Equal(t, "T4", started.Meta["codex"].(map[string]any)["turnId"])
@@ -451,7 +451,12 @@ func TestSessionRecoveryWorkHandoff(t *testing.T) {
 					synctest.Wait()
 					receipt, err := test.session.Interrupt(t.Context(), agent.InterruptOptions{})
 					require.NoError(t, err)
-					require.Equal(t, "T3", receipt.Target)
+					require.Equal(t, agent.InterruptReceipt{
+						Result: agent.InterruptAcknowledged, Target: "T3",
+						Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(true)},
+					}, receipt)
+					require.Len(t, next.inputs, 1)
+					require.Equal(t, "turn/interrupt", (<-next.inputs).Method)
 					return
 				}
 				test.expect(t, "T3", "0", agent.EventAgentMessage)
@@ -464,7 +469,8 @@ func TestSessionRecoveryWorkHandoff(t *testing.T) {
 				synctest.Wait()
 				receipt, err = test.session.Interrupt(t.Context(), agent.InterruptOptions{})
 				require.NoError(t, err)
-				require.Equal(t, agent.InterruptNoActiveWork, receipt.Result)
+				require.Equal(t, agent.InterruptReceipt{Result: agent.InterruptNoActiveWork, Acceptance: agent.Acceptance{Sent: new(false)}}, receipt)
+				require.Equal(t, agent.StateIdle, test.session.Status().State)
 				require.Empty(t, next.inputs)
 			})
 		})

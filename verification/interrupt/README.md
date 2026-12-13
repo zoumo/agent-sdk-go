@@ -60,7 +60,11 @@ mise exec -- go test -race -count=10 -run '^TestFormalInterrupt' ./agent/codex .
 | T1 | 将未知当作未发 | `DispatchOnce` 违反，同代出现第二帧 |
 | T2 | 等待者取消共享请求 | `WaiterIsolation` 违反，无对端响应时另一个等待者提前返回 |
 | T3 | 仅按 ID 复用 | `GenerationIsolation` 违反，新工作缺少控制帧 |
-| T4 | 旧回执覆盖当前缓存 | `GenerationIsolation` 违反，当前请求仍在途或已拒绝时，后续读取都错误地取得旧成功 |
+| T4 | 旧回执覆盖当前缓存 | `GenerationIsolation` 违反，新请求已登记但尚未获准写入时，再次读取取得旧成功 |
 | T5 | 永久保存明确未发 | `RetryUnsent` 违反，重试缺少控制帧 |
+
+T4 绑定 `TestFormalInterruptCodexRegisteredReplacement`，重放最短九步 `Register → Authorize → Receive → Retire → Replace → Register → Respond → Finish → Read`。两代 Turn 都叫 `T3`。适配器登记新请求并释放 `session.mu` 后，[原生客户端](../../client/codex/client.go) 在 `callWithOptions` 中用 `context.WithTimeout` 读取 `Deadline`，测试在此暂停。对端只收到第一帧，确认旧请求后再调用 `Interrupt`。仅当此时仍只有一帧且再次调用返回完整旧成功回执、无错误时，才计为 T4 命中。
+
+原版的再次调用应等待新请求。解除屏障后，对端收到编号不同的第二帧并拒绝它，两个调用取得相同拒绝回执和同一错误对象。另保留 `PendingReplacement` 和 `Replacement` 两条较长路径，分别在第二帧已收到、第二次请求已结算后确认旧请求。
 
 `existing` 选择原有中断、输入和相关控制用例，匹配顶层名称并保留子测试。原测试通过 overlay 隐藏新增文件，选择器排除所有 `TestFormal`。T3 在 `TestInterruptReusedTurnAfterCompletion/response_first` 中漏掉第二帧，严格对端在清理时报告 `failed`。T5 在 `TestControlOperationsReturnNativeAcceptance` 中把预取消错误返回给正常重试。对照 `interrupt/summary.tsv`、`T*-tlc.log`、`T*-existing.log` 和 `T*-replay.log` 核实实验增量。`M0-restored.log` 记录撤销覆盖后的原版复验。变体结果仅说明故障注入的检出能力。

@@ -186,9 +186,11 @@ def codex(peer, cwd, stop):
     check(not list_terminals(8), "native list cleared")
 
 
-def claude_initialize(peer):
-    peer.send({"type": "control_request", "request_id": "initialize",
-               "request": {"subtype": "initialize", "hooks": {}}})
+def claude_initialize(peer, forward_children=False):
+    request = {"subtype": "initialize", "hooks": {}}
+    if forward_children:
+        request["forwardSubagentText"] = True
+    peer.send({"type": "control_request", "request_id": "initialize", "request": request})
     ack = peer.until(lambda frame: frame.get("type") == "control_response"
                      and frame.get("response", {}).get("request_id") == "initialize")
     check(ack["response"]["subtype"] == "success", "Claude initialize acknowledged")
@@ -252,31 +254,48 @@ def claude_bash_idle(peer):
     check(final.get("subtype") == "success" and not final.get("is_error"), "automatic continuation settled")
 
 
-def claude_stop(peer, tool):
-    claude_initialize(peer)
-    if tool == "Bash":
-        start = ("Start two Bash tools in parallel with run_in_background=true. "
-                 "A: description BG06-A, exact command sleep 45. "
-                 "B: description BG06-B, exact command sleep 55.")
+def claude_stop(peer, tool, gate=None, record=False):
+    child = tool == "Agent"
+    claude_initialize(peer, forward_children=child)
+    if child:
+        command_a, command_b = (f"python3 {gate}/hold.py {label}" for label in ("A", "B"))
+        prompt = ("Launch two Agent tools in parallel with run_in_background=true, generic general-purpose "
+                  "subagent and model inherited. Description BG06-A and BG06-B respectively. "
+                  f"Tell A to run exactly `{command_a}` with Bash, and B exactly `{command_b}` "
+                  "with Bash. Each runs the command once in the foreground and returns its output. "
+                  "The parent must then start its own foreground Bash with description BG06-FG and "
+                  "exact command sleep 10 without background. After foreground Bash succeeds reply "
+                  "BG06_FOREGROUND_OK. Do not poll, stop or wait for the subagents.")
     else:
-        start = ("Launch two general-purpose Agent tools in parallel with run_in_background=true "
-                 "and the model inherited. Descriptions BG06-A and BG06-B respectively. "
-                 "Instruct A to use Bash to run the exact command sleep 45, and B sleep 55, "
-                 "in the foreground of their own subagents before replying. "
-                 "If a child Bash returns an error, ask the child to retry the same command once.")
+        prompt = ("Start two Bash tools in parallel with run_in_background=true. "
+                  "A: description BG06-A, exact command sleep 45. "
+                  "B: description BG06-B, exact command sleep 55. After both tools return, "
+                  "Use foreground Bash with description BG06-FG and exact command sleep 10. "
+                  "After it succeeds, reply BG06_FOREGROUND_OK. Do not poll or stop either background task.")
     follow = ("Use foreground Bash with description BG06-FG and exact command sleep 10. "
               "After it succeeds, reply BG06_FOREGROUND_OK.")
-    claude_prompt(peer, start + " After both tools return, " + follow
-                  + " Do not poll or stop either background task.")
+    claude_prompt(peer, prompt)
+    permitted = {"sleep 10", "sleep 45", "sleep 55"}
+    if child:
+        permitted = {"sleep 10", command_a, command_b}
     ids = {}
     tasks = {}
     outcomes = {}
     members = set()
     sent = acknowledged = foreground_started = foreground_output = foreground_done = isolated = retried = False
     expected_task = "local_bash" if tool == "Bash" else "local_agent"
+    released = False
     while not (acknowledged and isolated and foreground_done and outcomes.get("BG06-B") and not members):
         frame = peer.receive()
         subtype = frame.get("subtype")
+        if frame.get("type") == "control_request" and frame.get("request", {}).get("subtype") == "can_use_tool":
+            request = frame["request"]
+            fields = request.get("input", {})
+            allowed = request.get("tool_name") == "Bash" and fields.get("command") in permitted
+            permission = ({"behavior": "allow", "updatedInput": fields}
+                          if allowed else {"behavior": "deny", "message": "Outside fixture tools"})
+            peer.send({"type": "control_response", "response": {"subtype": "success",
+                       "request_id": frame["request_id"], "response": permission}})
         if frame.get("type") == "assistant" and not frame.get("parent_tool_use_id"):
             for block in frame["message"]["content"]:
                 if block.get("type") == "tool_use":
@@ -324,6 +343,9 @@ def claude_stop(peer, tool):
         if frame.get("type") == "result" and foreground_output and not foreground_done:
             foreground_done = frame.get("subtype") == "success" and not frame.get("is_error")
             check(foreground_done, "foreground produced output and completed after stop")
+        if child and record and foreground_done and isolated and not released:
+            (gate / "release").touch(exist_ok=False)
+            released = True
         if foreground_started and len(tasks) == 2 and set(tasks.values()) <= members and not sent:
             check(len(set(tasks.values())) == 2, "A and B have distinct native identities")
             peer.send({"type": "control_request", "request_id": "stop-A",
@@ -332,14 +354,73 @@ def claude_stop(peer, tool):
     print("B remained listed after A stopped and native list later cleared", flush=True)
 
 
+def pi_bash(peer, os_evidence):
+    for request, shell in (
+        ("ordinary", "/bin/sleep 3"),
+        ("detached", "/bin/sleep 17.0606 </dev/null >/dev/null 2>&1 &"),
+    ):
+        prompt = (f"Use the bash tool once with the exact command `{shell}`. "
+                  "When the tool returns, reply BG06_PI_OK. Do not run any other commands.")
+        peer.send({"id": request, "type": "prompt", "message": prompt, "streamingBehavior": "steer"})
+        acknowledged = False
+        tool_id = ""
+        finished = False
+        while True:
+            frame = peer.receive()
+            event = frame.get("type")
+            if event == "response" and frame.get("id") == request:
+                acknowledged = frame.get("success") is True
+                check(acknowledged, f"{request} prompt acknowledged")
+            if event == "tool_execution_start":
+                check(not tool_id and frame["toolName"] == "bash" and frame["args"]["command"] == shell,
+                      f"exact {request} Bash call")
+                tool_id = frame["toolCallId"]
+            if event == "tool_execution_end" and tool_id and frame["toolCallId"] == tool_id:
+                check(not frame.get("isError"), f"{request} Bash returned")
+                finished = True
+            if event == "agent_settled":
+                check(acknowledged and finished and not frame.get("aborted"),
+                      f"{request} tool result precedes agent_settled")
+                if os_evidence and request == "detached":
+                    observe_pi_detached(os_evidence)
+                break
+
+
+def observe_pi_detached(evidence):
+    # The unique fixture command has bounded lifetime. OS facts are written
+    # directly to a separate file and never sent to Replay.
+    def process_rows():
+        rows = subprocess.check_output(["ps", "-axo", "pid=,ppid=,command="], text=True)
+        return [tuple(map(int, line.split(maxsplit=2)[:2])) for line in rows.splitlines()
+                if len(line.split(maxsplit=2)) == 3
+                and line.split(maxsplit=2)[2] == "/bin/sleep 17.0606"]
+
+    with evidence.open("x") as out:
+        now = time.monotonic()
+        rows = process_rows()
+        print(json.dumps({"observation": "at-agent-settled", "processes": rows}), file=out, flush=True)
+        check(len(rows) == 1 and rows[0][1] == 1, "detached process was reparented and alive after agent_settled")
+        pid = rows[0][0]
+        while rows and time.monotonic() - now < 22:
+            time.sleep(0.25)
+            rows = [row for row in process_rows() if row[0] == pid]
+        print(json.dumps({"observation": "after-natural-exit", "pid": pid,
+                          "remaining": rows, "elapsedSeconds": time.monotonic() - now}), file=out, flush=True)
+        check(not rows, "detached process exited naturally")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("scenario", choices=("codex-cross-turn", "codex-terminal-stop", "claude-bash-idle",
-                                                   "claude-bash-stop", "claude-agent-stop"))
+                                                   "claude-bash-stop", "claude-agent-stop", "pi-bash"))
     parser.add_argument("route", type=Path)
     parser.add_argument("evidence", type=Path)
     parser.add_argument("native", nargs="*")
+    parser.add_argument("--gate-dir", type=Path)
+    parser.add_argument("--os-evidence", type=Path)
     args = parser.parse_args()
+    if args.scenario == "claude-agent-stop" and (not args.gate_dir or not args.gate_dir.is_absolute()):
+        parser.error("claude-agent-stop requires an absolute --gate-dir shared by record and mock")
     route = json.loads(args.route.read_text())
     [connection] = route["connections"]
     command = [connection["command"], *connection["args"]]
@@ -355,10 +436,31 @@ def main():
             if args.scenario == "claude-bash-idle":
                 native += ["--tools", "Bash", "--allowedTools", "Bash(sleep 22)"]
             else:
-                tools = "Bash,Agent" if args.scenario == "claude-agent-stop" else "Bash"
-                native += ["--tools", tools, "--allowedTools", "Bash(sleep 10)", "Bash(sleep 45)", "Bash(sleep 55)"]
                 if args.scenario == "claude-agent-stop":
-                    native += ["Agent", "--forward-subagent-text"]
+                    args.gate_dir.mkdir(mode=0o700)
+                    (args.gate_dir / "hold.py").write_text(
+                        "from pathlib import Path\n"
+                        "import sys, time\n"
+                        "gate = Path(__file__).with_name('release')\n"
+                        "for _ in range(320):\n"
+                        "    if gate.is_file():\n"
+                        "        print('BG06_CHILD_' + sys.argv[1])\n"
+                        "        break\n"
+                        "    time.sleep(0.25)\n"
+                        "else:\n"
+                        "    sys.exit('fixture gate timed out')\n"
+                    )
+                    native += ["--tools", "Bash,Agent", "--allowedTools", "Bash(sleep 10)",
+                               f"Bash(python3 {args.gate_dir}/hold.py A)",
+                               f"Bash(python3 {args.gate_dir}/hold.py B)", "Agent"]
+                else:
+                    native += ["--tools", "Bash", "--allowedTools",
+                               "Bash(sleep 10)", "Bash(sleep 45)", "Bash(sleep 55)"]
+        elif args.scenario == "pi-bash":
+            if not args.os_evidence:
+                parser.error("pi-bash recording requires a separate --os-evidence file")
+            native = [args.native[0], "--", "--mode", "rpc", "--provider", "worker-fixture", "--model", "group/worker",
+                      "--no-session", "--no-extensions", "--no-skills", "--no-context-files", "--no-prompt-templates"]
         else:
             native = [args.native[0], "--", "app-server", "-c", 'model_provider="magpie"']
     elif route["action"] == "mock" and not args.native:
@@ -376,10 +478,13 @@ def main():
                                  start_new_session=True, pass_fds=(receipt.fileno(),))
         try:
             peer = Peer(child)
-            if args.scenario == "claude-bash-idle":
+            if args.scenario == "pi-bash":
+                pi_bash(peer, args.os_evidence if route["action"] == "record" else None)
+            elif args.scenario == "claude-bash-idle":
                 claude_bash_idle(peer)
             elif is_claude:
-                claude_stop(peer, "Bash" if args.scenario == "claude-bash-stop" else "Agent")
+                claude_stop(peer, "Bash" if args.scenario == "claude-bash-stop" else "Agent",
+                            args.gate_dir, route["action"] == "record")
             else:
                 codex(peer, route["protocolCwd"], args.scenario == "codex-terminal-stop")
             peer.finish()

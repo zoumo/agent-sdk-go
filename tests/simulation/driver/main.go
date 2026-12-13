@@ -145,9 +145,12 @@ func accept(ctx context.Context, provider, root, raw string, peer driverPeer, mo
 	case "antigravity":
 		err = acceptAntigravity(ctx, root, mock, out)
 	case "pi":
-		if plan.DriverProfile == "continuation" {
+		switch {
+		case plan.DriverProfile == "continuation":
 			err = pisim.AcceptContinuation(ctx, mock, root, out)
-		} else {
+		case plan.DriverProfile == "consumer" && plan.CaseID == "pi-bash":
+			err = pisim.AcceptBash(ctx, mock, out)
+		default:
 			err = pisim.AcceptBase(ctx, mock, root, out)
 		}
 	default:

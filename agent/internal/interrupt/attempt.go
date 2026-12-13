@@ -12,20 +12,21 @@ type Attempt struct {
 	err     error
 }
 
-func Begin(slot **Attempt) (*Attempt, bool) {
-	if previous := *slot; previous != nil {
-		select {
-		case <-previous.done:
-			if sent := previous.receipt.Acceptance.Sent; sent != nil && !*sent {
-				break
-			}
-			return previous, false
-		default:
-			return previous, false
-		}
+func (attempt *Attempt) Reusable() bool {
+	if attempt == nil {
+		return false
 	}
-	*slot = &Attempt{done: make(chan struct{})}
-	return *slot, true
+	select {
+	case <-attempt.done:
+		sent := attempt.receipt.Acceptance.Sent
+		return sent == nil || *sent
+	default:
+		return true
+	}
+}
+
+func Begin() *Attempt {
+	return &Attempt{done: make(chan struct{})}
 }
 
 func (attempt *Attempt) Finish(receipt agent.InterruptReceipt, err error) {

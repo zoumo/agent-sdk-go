@@ -180,13 +180,15 @@ Session 身份在 `Open` 或 `Resume` 返回前确认，此后在本次附着期
 | 验收场景 | 结果与证据 |
 | --- | --- |
 | 无活跃工作 | `no_active_work`，目标为空，`Sent=false` |
-| 恢复中、已关闭、派发前取消或拒绝 | 返回错误，`Sent=false`，原生接纳未知 |
+| 恢复中、已关闭、派发前取消或拒绝的新控制 | 返回错误，`Sent=false`，原生接纳未知 |
 | 已尝试写入，未确认完整写出 | `outcome_unknown`，`Sent` 和原生接纳均未知 |
 | 完整写出后断线或等待取消，没有响应 | `outcome_unknown`，`Sent=true`，原生接纳未知，不自动重发 |
 | Codex `turn/interrupt`、Claude `interrupt`、Pi `abort` 收到明确响应 | `Sent=true`。确认时 `control_acknowledged` 且 `NativeAccepted=true`，明确拒绝时返回错误且 `NativeAccepted=false` |
 | Antigravity `session/cancel` 通知完整写出 | `control_acknowledged`，`Sent=true`，原生接纳未知 |
 
 默认每次中断独立派发。Codex 和 Claude 支持 `oncePerTarget=true`。Session 在选定当前工作时同时登记本次控制。同一目标上的并发调用共享在途结果，后续启用该选项的调用复用原回执及错误，包括明确拒绝和结果未知。仅 `Sent=false` 允许下一次调用重试。单独取消等待不会中断共享请求，等待者在结算前返回 `outcome_unknown`，发送证据未知。默认调用独立于这组请求。Pi 和 Antigravity 收到该选项为 true 时返回 `unsupported` 和 `Sent=false`。
+
+恢复或关闭会阻止新派发。若最后的工作未观察到失活，启用复用时仍可读取该控制的原有证据，包括写失败导致连接关闭的情况。
 
 验收时应覆盖输入回执前的审批、同轮追加和恢复到同一 Codex Turn，均保留同一目标的控制证据。工作失活、终止或被替换后，旧控制的迟到响应只结算原调用，后续工作即使重用标识也独立派发。Claude 在控制获准写入前若发现选定工作已失活，启用该选项的中断返回错误及 `Sent=false`。
 

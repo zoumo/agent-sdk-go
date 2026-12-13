@@ -1177,6 +1177,10 @@ func TestControlOperationsReturnNativeAcceptance(t *testing.T) {
 	assertAccepted(t, interrupted.Acceptance)
 	assert.Equal(t, "turn-a", interrupted.Target)
 	assert.Equal(t, agent.InterruptAcknowledged, interrupted.Result)
+	var invalid context.Context
+	invalidReceipt, err := session.Interrupt(invalid, options)
+	require.Error(t, err)
+	require.Equal(t, new(false), invalidReceipt.Acceptance.Sent)
 
 	archived, err := session.Archive(ctx)
 	require.NoError(t, err)
@@ -1200,6 +1204,9 @@ func TestControlOperationsReturnNativeAcceptance(t *testing.T) {
 	assert.Equal(t, agent.ErrorInvalidArgument, agent.CodeOf(err))
 
 	require.NoError(t, session.Close(ctx))
+	previous, err := session.Interrupt(ctx, options)
+	require.NoError(t, err)
+	require.Equal(t, interrupted, previous)
 	closed, err := session.Interrupt(ctx, agent.InterruptOptions{})
 	require.Error(t, err)
 	assert.Equal(t, agent.Acceptance{Sent: new(false)}, closed.Acceptance)

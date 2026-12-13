@@ -310,6 +310,10 @@ func TestClaudeInterruptOncePerTarget(t *testing.T) {
 		require.Equal(t, second.Submission, unknown.receipt.Target)
 		require.Equal(t, new(true), unknown.receipt.Acceptance.Sent)
 		*unknown.receipt.Acceptance.Sent = false
+		var invalid context.Context
+		invalidReceipt, err := session.Interrupt(invalid, options)
+		require.Error(t, err)
+		require.Equal(t, new(false), invalidReceipt.Acceptance.Sent)
 		peer.reply(request.RequestID, `{}`)
 		for _, result := range []claudeInterruptOutcome{<-old, <-joined} {
 			require.NoError(t, result.err)

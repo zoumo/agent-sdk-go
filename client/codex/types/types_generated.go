@@ -3170,6 +3170,76 @@ type ThreadArchiveResponse struct {
 func (v ThreadArchiveResponse) MarshalJSON() ([]byte, error)     { return marshalObject(v) }
 func (v *ThreadArchiveResponse) UnmarshalJSON(data []byte) error { return unmarshalObject(data, v) }
 
+type ThreadBackgroundTerminal struct {
+	Command    string                `json:"command" protocol:"required"`
+	CpuPercent Optional[json.Number] `json:"cpuPercent" protocol:"nullable"`
+	Cwd        LegacyAppPathString   `json:"cwd" protocol:"required"`
+	ItemID     string                `json:"itemId" protocol:"required"`
+	OSPid      Optional[uint32]      `json:"osPid" protocol:"nullable"`
+	ProcessID  string                `json:"processId" protocol:"required"`
+	RssKb      Optional[uint64]      `json:"rssKb" protocol:"nullable"`
+	// UnknownFields preserves unrecognized members for forward-compatible round trips.
+	UnknownFields map[string]json.RawMessage `json:"-"`
+}
+
+func (v ThreadBackgroundTerminal) MarshalJSON() ([]byte, error)     { return marshalObject(v) }
+func (v *ThreadBackgroundTerminal) UnmarshalJSON(data []byte) error { return unmarshalObject(data, v) }
+
+type ThreadBackgroundTerminalsListParams struct {
+	// Opaque pagination cursor returned by a previous call.
+	Cursor Optional[string] `json:"cursor" protocol:"nullable"`
+	// Optional page size.
+	Limit    Optional[uint32] `json:"limit" protocol:"nullable"`
+	ThreadID string           `json:"threadId" protocol:"required"`
+	// UnknownFields preserves unrecognized members for forward-compatible round trips.
+	UnknownFields map[string]json.RawMessage `json:"-"`
+}
+
+func (v ThreadBackgroundTerminalsListParams) MarshalJSON() ([]byte, error) { return marshalObject(v) }
+func (v *ThreadBackgroundTerminalsListParams) UnmarshalJSON(data []byte) error {
+	return unmarshalObject(data, v)
+}
+
+type ThreadBackgroundTerminalsListResponse struct {
+	Data []ThreadBackgroundTerminal `json:"data" protocol:"required"`
+	// Opaque cursor to pass to the next call to continue after the last item. If None, there are no more items to return.
+	NextCursor Optional[string] `json:"nextCursor" protocol:"nullable"`
+	// UnknownFields preserves unrecognized members for forward-compatible round trips.
+	UnknownFields map[string]json.RawMessage `json:"-"`
+}
+
+func (v ThreadBackgroundTerminalsListResponse) MarshalJSON() ([]byte, error) { return marshalObject(v) }
+func (v *ThreadBackgroundTerminalsListResponse) UnmarshalJSON(data []byte) error {
+	return unmarshalObject(data, v)
+}
+
+type ThreadBackgroundTerminalsTerminateParams struct {
+	ProcessID string `json:"processId" protocol:"required"`
+	ThreadID  string `json:"threadId" protocol:"required"`
+	// UnknownFields preserves unrecognized members for forward-compatible round trips.
+	UnknownFields map[string]json.RawMessage `json:"-"`
+}
+
+func (v ThreadBackgroundTerminalsTerminateParams) MarshalJSON() ([]byte, error) {
+	return marshalObject(v)
+}
+func (v *ThreadBackgroundTerminalsTerminateParams) UnmarshalJSON(data []byte) error {
+	return unmarshalObject(data, v)
+}
+
+type ThreadBackgroundTerminalsTerminateResponse struct {
+	Terminated bool `json:"terminated" protocol:"required"`
+	// UnknownFields preserves unrecognized members for forward-compatible round trips.
+	UnknownFields map[string]json.RawMessage `json:"-"`
+}
+
+func (v ThreadBackgroundTerminalsTerminateResponse) MarshalJSON() ([]byte, error) {
+	return marshalObject(v)
+}
+func (v *ThreadBackgroundTerminalsTerminateResponse) UnmarshalJSON(data []byte) error {
+	return unmarshalObject(data, v)
+}
+
 // An environment selected by a loaded thread, independent of connection status.
 type ThreadEnvironment struct {
 	Cwd                   LegacyAppPathString   `json:"cwd" protocol:"required"`

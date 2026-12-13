@@ -26,6 +26,10 @@
     "v2/ThreadUnarchiveResponse",
     "v2/ThreadSetNameParams",
     "v2/ThreadSetNameResponse",
+    "v2/ThreadBackgroundTerminalsListParams",
+    "v2/ThreadBackgroundTerminalsListResponse",
+    "v2/ThreadBackgroundTerminalsTerminateParams",
+    "v2/ThreadBackgroundTerminalsTerminateResponse",
     "v2/ThreadInjectItemsParams",
     "v2/ThreadInjectItemsResponse",
     "v2/TurnStartParams",
@@ -5147,6 +5151,134 @@
     "v2/ThreadArchiveResponse": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "ThreadArchiveResponse",
+      "type": "object"
+    },
+    "v2/ThreadBackgroundTerminal": {
+      "properties": {
+        "command": {
+          "type": "string"
+        },
+        "cpuPercent": {
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "cwd": {
+          "$ref": "#/definitions/v2/LegacyAppPathString"
+        },
+        "itemId": {
+          "type": "string"
+        },
+        "osPid": {
+          "format": "uint32",
+          "minimum": 0.0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "processId": {
+          "type": "string"
+        },
+        "rssKb": {
+          "format": "uint64",
+          "minimum": 0.0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "command",
+        "cwd",
+        "itemId",
+        "processId"
+      ],
+      "type": "object"
+    },
+    "v2/ThreadBackgroundTerminalsListParams": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "cursor": {
+          "description": "Opaque pagination cursor returned by a previous call.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "limit": {
+          "description": "Optional page size.",
+          "format": "uint32",
+          "minimum": 0.0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "threadId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "threadId"
+      ],
+      "title": "ThreadBackgroundTerminalsListParams",
+      "type": "object"
+    },
+    "v2/ThreadBackgroundTerminalsListResponse": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "data": {
+          "items": {
+            "$ref": "#/definitions/v2/ThreadBackgroundTerminal"
+          },
+          "type": "array"
+        },
+        "nextCursor": {
+          "description": "Opaque cursor to pass to the next call to continue after the last item. If None, there are no more items to return.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "data"
+      ],
+      "title": "ThreadBackgroundTerminalsListResponse",
+      "type": "object"
+    },
+    "v2/ThreadBackgroundTerminalsTerminateParams": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "processId": {
+          "type": "string"
+        },
+        "threadId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "processId",
+        "threadId"
+      ],
+      "title": "ThreadBackgroundTerminalsTerminateParams",
+      "type": "object"
+    },
+    "v2/ThreadBackgroundTerminalsTerminateResponse": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "terminated": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "terminated"
+      ],
+      "title": "ThreadBackgroundTerminalsTerminateResponse",
       "type": "object"
     },
     "v2/ThreadEnvironment": {

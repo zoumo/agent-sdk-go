@@ -31,6 +31,7 @@ var (
 
 type session struct {
 	background     sessionstatus.Background // Guarded by mu.
+	terminalOrder  sync.Mutex
 	provider       *Core
 	id             string
 	native         *codex.Session
@@ -451,6 +452,8 @@ func (s *session) foregroundStateLocked() agent.SessionState {
 }
 
 func (*session) CancelBackground(context.Context, *agent.BackgroundCancel) error {
+	// Codex can recycle a process ID between observation and dispatch. The
+	// native terminate request cannot compare the observed item ID.
 	return sessionstatus.UnsupportedCancel()
 }
 
@@ -501,8 +504,17 @@ func (s *session) observe() {
 func (s *session) receiveUntilTerminal(recovering bool) (error, bool) {
 	ctx, stop := context.WithCancelCause(context.Background())
 	defer stop(nil)
+	var feed *terminalFeed
 	deliver := func(received codex.Received) error {
-		return s.deliverReceived(received, stop)
+		if feed == nil {
+			return s.deliverReceived(received, stop)
+		}
+		s.terminalOrder.Lock()
+		defer s.terminalOrder.Unlock()
+		if err := s.deliverReceived(received, stop); err != nil {
+			return err
+		}
+		return s.observeTerminalEdge(feed, received)
 	}
 	if recovering {
 		if err := s.recoverAttachment(deliver); err != nil {
@@ -514,8 +526,26 @@ func (s *session) receiveUntilTerminal(recovering bool) (error, bool) {
 			return err, true
 		}
 	}
+	native := s.native
+	if native.ShouldProbeBackgroundTerminals() {
+		feed = &terminalFeed{wake: make(chan struct{}, 1), settled: make(map[string]bool)}
+		if _, resumed := native.ResumeResponse(); resumed {
+			feed.refresh()
+		}
+		pollerDone := make(chan struct{})
+		go func() {
+			defer close(pollerDone)
+			if err := s.pollTerminals(ctx, native, feed); err != nil {
+				stop(err)
+			}
+		}()
+		defer func() {
+			stop(nil)
+			<-pollerDone
+		}()
+	}
 	for {
-		received, err := s.native.Receive(ctx)
+		received, err := native.Receive(ctx)
 		if cause := context.Cause(ctx); cause != nil {
 			return cause, true
 		}

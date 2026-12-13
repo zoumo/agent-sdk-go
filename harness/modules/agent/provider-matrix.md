@@ -131,7 +131,7 @@ MCP 名称与字段级差异：
 
 ### D 组原生与架构边界
 
-后台发现的原生证据门槛见 [ADR 0011](../../adr/0011-native-background-discovery.md)。定向取消按工作实例验证，发布条件见 [ADR 0012](../../adr/0012-background-cancel-capability.md)。
+后台发现的原生证据门槛见 [ADR 0011](../../adr/0011-native-background-discovery.md)。定向取消按工作实例验证，发布条件见 [ADR 0012](../../adr/0012-background-cancel-capability.md)。 Codex 使用实验 API [发现 Terminal](../codex/native-protocol.md#后台-terminal)。原生标识可复用，统一快照省略取消对象。
 
 | 维度 | Codex | Claude | Pi | Antigravity |
 | --- | --- | --- | --- | --- |

@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 from textwrap import dedent
 
@@ -128,6 +129,15 @@ class WorkflowCoverage(unittest.TestCase):
             self.assertNotRegex(selected[0], r"(?m)^ *if:")
         self.assertIn("TLA2TOOLS: ${{ runner.temp }}/formal/tla2tools.jar", job)
         self.assertIn("LEAN_SYSROOT: ${{ runner.temp }}/formal/lean", job)
+        tasks = tomllib.loads((REPO / "mise.toml").read_text())["tasks"]
+        self.assertEqual(tasks["verify:formal"]["run"], "go run ./verification/cmd/verify-formal")
+        self.assertEqual(tasks["verify:formal:mutations"]["run"],
+                         "go run ./verification/cmd/verify-formal mutations")
+        for path in (REPO / "mise-tasks/verify/formal").iterdir():
+            self.assertIn(f'exec go run ./verification/cmd/verify-formal -case {path.name} "$@"',
+                          path.read_text().splitlines())
+            self.assertNotIn("python", path.read_text().lower())
+        self.assertNotIn("python", (REPO / "verification/install.sh").read_text().lower())
 
     def test_product_checks_call_the_offline_workflow_independently(self):
         jobs = self.workflow_jobs()
@@ -203,10 +213,16 @@ class WorkflowCoverage(unittest.TestCase):
             for variable, dependency in dependencies.items():
                 self.assertIn(f"          {variable}: ${{{{ needs.{dependency}.result }}}}\n", job)
             (script,) = re.findall(r"(?m)^        run: \|\n((?:          [^\n]*\n)+)", job)
-            for results in product(statuses, repeat=len(dependencies)):
+            missing = [tuple(None if variable == absent else "success" for variable in dependencies)
+                       for absent in dependencies]
+            for results in [*product(statuses, repeat=len(dependencies)), *missing]:
                 with self.subTest(job=name, results=results):
                     environment = dict(os.environ)
-                    environment.update(zip(dependencies, results))
+                    for variable, status in zip(dependencies, results):
+                        if status is None:
+                            environment.pop(variable, None)
+                        else:
+                            environment[variable] = status
                     result = subprocess.run(["bash", "-e", "-o", "pipefail", "-c", dedent(script)],
                                             env=environment, capture_output=True, text=True)
                     self.assertEqual(result.returncode == 0, all(status == "success" for status in results),

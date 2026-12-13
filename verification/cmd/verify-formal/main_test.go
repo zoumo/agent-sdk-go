@@ -131,7 +131,7 @@ func TestLeanAudit(test *testing.T) {
 	const reports = "'Lease.safe' depends on axioms: [propext]\n'Lease.witnesses' does not depend on any axioms\n"
 	const marker = "Axiom audit passed\n"
 	assert.Equal(test, "pass", spec.classifyLean(result{status: "pass", text: reports + marker}).status)
-	for _, text := range []string{"", reports, marker, strings.Replace(reports, "safe", "other", 1) + marker} {
+	for _, text := range []string{"", reports, marker, reports + marker + marker, reports + reports + marker, strings.Replace(reports, "safe", "other", 1) + marker} {
 		assert.Equal(test, "incomplete", spec.classifyLean(result{status: "pass", text: text}).status)
 	}
 }
@@ -165,6 +165,8 @@ func TestGoVerdicts(test *testing.T) {
 		{"skip", result{text: `{"Action":"skip"}`}, "not-covered"},
 		{"no tests", result{}, "not-covered"},
 		{"no completion", result{text: start}, "not-covered"},
+		{"duplicate", result{text: start + pass}, "invalid-result"},
+		{"wrong package", result{text: strings.ReplaceAll(pass, "pkg", "other")}, "not-covered"},
 		{"build", result{text: `{"Action":"build-fail"}`, code: 1}, "compile-error"},
 		{"timeout", result{text: "panic: test timed out", code: 1}, "timeout"},
 		{"race", result{text: "DATA RACE", code: 1}, "tool-error"},

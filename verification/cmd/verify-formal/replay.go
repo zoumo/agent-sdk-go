@@ -63,7 +63,7 @@ func (spec manifest) classifyGo(out result, suite string, change mutation, expec
 		sig = change.Existing
 	}
 	tests, finished, names := testSet{}, testSet{}, testSet{}
-	packages := testSet{}
+	packages, started := testSet{}, testSet{}
 	var output strings.Builder
 	var failed, matched bool
 	replay := regexp.MustCompile(spec.Replay)
@@ -72,20 +72,31 @@ func (spec manifest) classifyGo(out result, suite string, change mutation, expec
 		if err := json.Unmarshal([]byte(line), &event); err != nil {
 			return "tool-error", nil
 		}
+		pkg := strings.TrimPrefix(event.Package, "github.com/zoumo/agent-sdk-go/")
 		key := event.Package + "/" + event.Test
 		switch event.Action {
 		case "skip":
 			return "not-covered", nil
 		case "run":
+			if tests[key] || event.Test == "" || event.Package == "" {
+				return "invalid-result", nil
+			}
 			if suite == "existing" && replay.MatchString(event.Test) {
 				return "unexpected-replay", nil
 			}
 			tests[key] = true
 			names[event.Test] = true
+			started[pkg] = true
 		case "fail", "pass":
 			if event.Test == "" {
-				packages[event.Package] = true
+				if packages[pkg] || pkg == "" {
+					return "invalid-result", nil
+				}
+				packages[pkg] = true
 			} else {
+				if !tests[key] || finished[key] {
+					return "invalid-result", nil
+				}
 				finished[key] = true
 			}
 			if event.Action == "fail" {
@@ -98,9 +109,14 @@ func (spec manifest) classifyGo(out result, suite string, change mutation, expec
 			}
 		}
 	}
-	if len(tests) == 0 || !maps.Equal(tests, finished) || len(packages) != len(spec.Packages) ||
+	if len(tests) == 0 || !maps.Equal(tests, finished) || !maps.Equal(started, packages) || len(packages) != len(spec.Packages) ||
 		(expected != nil && !maps.Equal(tests, expected)) {
 		return "not-covered", tests
+	}
+	for _, pkg := range spec.Packages {
+		if !packages[pkg] {
+			return "not-covered", tests
+		}
 	}
 	if suite != "existing" {
 		for _, name := range spec.Tests {
@@ -133,7 +149,7 @@ func (check *runner) goTest(suite string, change mutation, expected testSet) (re
 		name = "M0"
 	}
 	name += "-" + suite
-	args := []string{"go", "test", "-json", "-count=1", "-timeout=30s"}
+	args := []string{"go", "test", "-buildvcs=true", "-json", "-count=1", "-timeout=30s"}
 	switch suite {
 	case "existing":
 		if check.Existing != "" {
@@ -156,7 +172,7 @@ func (check *runner) goTest(suite string, change mutation, expected testSet) (re
 	for _, pkg := range check.Packages {
 		args = append(args, "./"+pkg)
 	}
-	out := execute(".", 150*time.Second, args...)
+	out := check.invoke(".", 150*time.Second, args...)
 	status, tests := check.classifyGo(out, suite, change, expected)
 	out.status = status
 	return check.record(name, out), tests

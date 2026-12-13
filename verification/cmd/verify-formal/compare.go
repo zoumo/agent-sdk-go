@@ -22,10 +22,6 @@ func (check *runner) compare(changes []mutation, withModel bool) error {
 	counts := map[string]int{}
 	var extra []string
 	var failures []error
-	lean := "not-covered"
-	if len(check.Lean) > 0 {
-		lean = "witness"
-	}
 	for _, change := range changes {
 		prior, _ := check.goTest("existing", change, existing)
 		current, _ := check.goTest("replay", change, replay)
@@ -37,6 +33,13 @@ func (check *runner) compare(changes []mutation, withModel bool) error {
 			continue
 		}
 		model := check.tlc(change)
+		lean := "not-covered"
+		if check.audited[check.witness(change.ID)] {
+			lean = "witness"
+			counts["lean"]++
+		} else if len(check.Lean) > 0 {
+			failures = append(failures, fmt.Errorf("%s: missing audited Lean witness", change.ID))
+		}
 		if model.status != "caught" {
 			failures = append(failures, fmt.Errorf("%s: TLC %s, expected %s", change.ID, model.status, change.Rule))
 		}
@@ -63,8 +66,8 @@ func (check *runner) compare(changes []mutation, withModel bool) error {
 		for _, tool := range []string{"existing", "replay", "tlc"} {
 			fmt.Fprintf(check.report, "%s %d/%d ", tool, counts[tool], len(changes))
 		}
-		if lean == "witness" {
-			fmt.Fprintf(check.report, "Lean %d/%d supplied witnesses", len(changes), len(changes))
+		if len(check.Lean) > 0 {
+			fmt.Fprintf(check.report, "Lean %d/%d supplied witnesses", counts["lean"], len(changes))
 		}
 		fmt.Fprintf(check.report, "\nIncremental findings %d/%d %s\n", len(extra), len(changes), strings.Join(extra, " "))
 	}

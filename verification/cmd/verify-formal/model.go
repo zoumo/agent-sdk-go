@@ -109,7 +109,7 @@ func (check *runner) tlc(change mutation) result {
 			status = "tool-error"
 			break
 		}
-		out := execute(check.temp, time.Minute, "java", "-XX:+UseParallelGC", "-cp", check.jar,
+		out := check.invoke(check.temp, time.Minute, "java", "-XX:+UseParallelGC", "-cp", check.jar,
 			"tlc2.TLC", "-workers", "1", "-fp", "0", check.Module)
 		log.WriteString(out.text)
 		verdict, detail := classifyTLC(out, expected)
@@ -150,7 +150,7 @@ func (check *runner) audit() error {
 	lean := filepath.Join(root, "bin", "lean")
 	start := time.Now()
 	version := strings.TrimPrefix(strings.TrimSpace(string(pin)), "leanprover/lean4:v")
-	out := execute(check.temp, 30*time.Second, lean, "--version")
+	out := check.invoke(check.temp, 30*time.Second, lean, "--version")
 	if out.code == 0 && !strings.HasPrefix(out.text, "Lean (version "+version+",") {
 		out.status = "tool-error"
 		out.text += "expected Lean " + version + "\n"
@@ -162,34 +162,39 @@ func (check *runner) audit() error {
 		if out.status != "pass" {
 			break
 		}
-		step := execute(check.temp, 5*time.Minute, args...)
+		step := check.invoke(check.temp, 5*time.Minute, args...)
+		if step.status == "pass" && args[len(args)-1] == "Audit.lean" {
+			step = check.classifyLean(step)
+		}
 		out.text += step.text
 		out.status = step.status
 		if step.code == 1 {
 			out.status = "compile-error"
 		}
 	}
-	if out.status == "pass" {
-		out = check.classifyLean(out)
-	}
 	out.seconds = fmt.Sprintf("%.3f", time.Since(start).Seconds())
 	if recorded := check.record("lean", out); recorded.status != "pass" {
 		return fmt.Errorf("proof audit %s, see lean.log", recorded.status)
+	}
+	check.audited = make(map[string]bool)
+	for _, target := range check.Lean {
+		check.audited[target] = true
 	}
 	fmt.Fprint(check.report, out.text)
 	return nil
 }
 
 func (spec manifest) classifyLean(out result) result {
-	if !strings.Contains(out.text, "Axiom audit passed") {
+	if len(regexp.MustCompile(`(?m)^Axiom audit passed$`).FindAllStringIndex(out.text, 2)) != 1 {
 		out.status = "incomplete"
-		out.text += "missing successful axiom audit\n"
+		out.text += "missing or duplicate successful axiom audit\n"
 	}
 	for _, target := range spec.Lean {
-		if !strings.Contains(out.text, "'"+spec.Module+"."+target+"' depends on axioms:") &&
-			!strings.Contains(out.text, "'"+spec.Module+"."+target+"' does not depend on any axioms") {
+		name := regexp.QuoteMeta(spec.Module + "." + target)
+		report := regexp.MustCompile(`(?m)^'` + name + `' (does not depend on any axioms|depends on axioms: \[[^]\n]+\])$`)
+		if len(report.FindAllStringIndex(out.text, 2)) != 1 {
 			out.status = "incomplete"
-			out.text += "missing axiom report for " + target + "\n"
+			out.text += "missing or duplicate axiom report for " + target + "\n"
 		}
 	}
 	return out

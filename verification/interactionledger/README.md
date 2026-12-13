@@ -1,6 +1,6 @@
 # 复查交互回答权和结算顺序
 
-按[统一指南](../README.md)准备工具。在有 Git 提交的干净 SDK 工作树中执行。两个适配器的合成对端会核对嵌入式 Replay 的构建身份，定向任务沿用 SDK 离线测试的 `-buildvcs=true`。
+按[统一指南](../README.md)准备工具。在有 Git 提交的干净 SDK 工作树中执行。两个适配器的合成对端会核对嵌入式 Replay 的构建身份，共享编排器沿用 SDK 离线测试的 `-buildvcs=true`。
 
 ```sh
 mise run verify:formal:interactionledger

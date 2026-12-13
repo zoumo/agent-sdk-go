@@ -1,0 +1,37 @@
+agent/claude/formal_interactionledger_test.go
+  s_5f4dd5a23cc17e::t_c129f282415aea 1-100
+agent/codex/formal_interactionledger_test.go
+  s_5f4dd5a23cc17e::t_6541a622235600 1-222
+agent/internal/interactionledger/formal_interactionledger_test.go
+  s_5f4dd5a23cc17e::t_79eba5ef589a9f 1-62
+mise-tasks/verify/formal/interactionledger
+  s_5f4dd5a23cc17e::t_1e746d52c25380 1-4
+verification/interactionledger/Audit.lean
+  s_5f4dd5a23cc17e::t_b0d1a49b5f5ce1 1-60
+verification/interactionledger/InteractionLedger.cfg
+  s_5f4dd5a23cc17e::t_9cc9c00f405364 1-4
+verification/interactionledger/InteractionLedger.lean
+  s_5f4dd5a23cc17e::t_485299b09a099c 1-140
+verification/interactionledger/InteractionLedger.tla
+  s_5f4dd5a23cc17e::t_3b73b55246c8e2 1-191
+verification/interactionledger/README.md
+  s_5f4dd5a23cc17e::t_b746e3c3107ab3 1-57
+verification/interactionledger/manifest.toml
+  s_5f4dd5a23cc17e::t_30a13eab9e72f0 1-154
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "60a77d80638e72d8594e11924ff4148264c97b2a",
+  "prompts": {},
+  "sessions": {
+    "s_5f4dd5a23cc17e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26d76-3ca0-7883-a3d2-9650f32526f3",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

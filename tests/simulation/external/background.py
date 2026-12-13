@@ -258,9 +258,11 @@ def claude_stop(peer, tool):
                  "A: description BG06-A, exact command sleep 45. "
                  "B: description BG06-B, exact command sleep 55.")
     else:
-        start = ("Start two general-purpose Agent tools in parallel with run_in_background=true. "
-                 "A: description BG06-A, prompt 'Wait by running Bash sleep 45 before replying'. "
-                 "B: description BG06-B, prompt 'Wait by running Bash sleep 55 before replying'.")
+        start = ("Launch two general-purpose Agent tools in parallel with run_in_background=true "
+                 "and the model inherited. Descriptions BG06-A and BG06-B respectively. "
+                 "Instruct A to use Bash to run the exact command sleep 45, and B sleep 55, "
+                 "in the foreground of their own subagents before replying. "
+                 "If a child Bash returns an error, ask the child to retry the same command once.")
     follow = ("Use foreground Bash with description BG06-FG and exact command sleep 10. "
               "After it succeeds, reply BG06_FOREGROUND_OK.")
     claude_prompt(peer, start + " After both tools return, " + follow
@@ -355,7 +357,7 @@ def main():
                 tools = "Bash,Agent" if args.scenario == "claude-agent-stop" else "Bash"
                 native += ["--tools", tools, "--allowedTools", "Bash(sleep 10)", "Bash(sleep 45)", "Bash(sleep 55)"]
                 if args.scenario == "claude-agent-stop":
-                    native += ["Agent"]
+                    native += ["Agent", "--forward-subagent-text"]
         else:
             native = [args.native[0], "--", "app-server", "-c", 'model_provider="magpie"']
     elif route["action"] == "mock" and not args.native:

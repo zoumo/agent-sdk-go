@@ -1,0 +1,78 @@
+id = "corelease"
+commit = "a0728c2607967bffff2cf0718b6a35394fc316ef"
+directories = ["agent/internal/corelease"]
+files = ["agent/codex/core.go"]
+module = "CoreLease"
+rules = ["NoEarlyStop", "NoLiveStop", "ReleaseOnce", "Terminal"]
+witnesses = [
+  "NeverReleased", "NeverRetriedDiscard", "NeverRepeatedError", "NeverRefusedUse",
+  "NeverRefusedSession", "NeverReconnected", "NeverDiscardedCandidate",
+]
+lean = ["preserved", "allTraces", "refuseBusy", "admitIdle", "terminal", "witnesses"]
+packages = ["agent/internal/corelease"]
+replay_files = ["agent/internal/corelease/lifecycle_test.go"]
+replay = "^TestCoreLease"
+tests = [
+  "TestCoreLeasePending/TwoOpens",
+  "TestCoreLeasePending/Open",
+  "TestCoreLeasePending/Use",
+  "TestCoreLeaseRegistered",
+  "TestCoreLeaseReleaseOnce/Success",
+  "TestCoreLeaseReleaseOnce/Failure",
+  "TestCoreLeaseRecovery/DuringReconnect",
+  "TestCoreLeaseRecovery/AfterReconnect",
+  "TestCoreLeaseRecovery/LateCandidate",
+]
+
+[sources]
+"agent/codex/core.go" = "703ec07af80ea637ba096faface2a100accb5e61b3400d236c918bc2e22fd8d6"
+"agent/internal/corelease/connection.go" = "9a30d2885148ba629a980ddecb08baaaa1b2ccbab95d4471b454879e2b3e7dc1"
+"agent/internal/corelease/corelease.go" = "361cd0ac5e72df7bf124b5b82a92d80f7c5d8d6bfd85e1c24f87d3b31bf20f96"
+
+[[mutations]]
+id = "M1"
+rule = "NoEarlyStop"
+source = "agent/internal/corelease/corelease.go"
+edits = [
+  ["\n\tl.opening--\n\tif err != nil", "\n\tif err != nil"],
+  ["if err == nil && l.recovery != nil {", "l.opening--\n\tif err == nil && l.recovery != nil {"],
+]
+replay = { test = "TestCoreLeaseRecovery/DuringReconnect", pattern = "busy Stop=<nil> releases=1" }
+
+[[mutations]]
+id = "M2"
+rule = "NoEarlyStop"
+source = "agent/internal/corelease/corelease.go"
+edits = [["\n\tl.opening--\n\tif err != nil", "\n\tl.opening = 0\n\tif err != nil"]]
+replay = { test = "TestCoreLeasePending/TwoOpens", pattern = "busy Stop=<nil> releases=1" }
+
+[[mutations]]
+id = "M3"
+rule = "NoEarlyStop"
+source = "agent/internal/corelease/corelease.go"
+edits = [["l.opening != 0 || len(l.sessions) != 0", "len(l.sessions) != 0"]]
+replay = { test = "TestCoreLeasePending/Open", pattern = "busy Stop=<nil> releases=1" }
+existing = { test = "TestStopRejectsInFlightOpenWithoutRelease", pattern = "An error is expected but got nil" }
+
+[[mutations]]
+id = "M4"
+rule = "NoLiveStop"
+source = "agent/internal/corelease/corelease.go"
+edits = [["l.opening != 0 || len(l.sessions) != 0", "l.opening != 0"]]
+replay = { test = "TestCoreLeaseRegistered", pattern = "busy Stop=<nil> releases=1" }
+existing = { test = "TestOpenRegistersSessionsUntilEachIdentityCloses", pattern = "An error is expected but got nil" }
+
+[[mutations]]
+id = "M5"
+rule = "ReleaseOnce"
+source = "agent/internal/corelease/corelease.go"
+edits = [["return true, l.stopErr", "if l.release != nil { _ = l.release(ctx, l.resource) }\n\t\treturn true, l.stopErr"]]
+replay = { test = "TestCoreLeaseReleaseOnce/Success", pattern = "repeated Stop reused=true releases=2" }
+existing = { test = "TestSuccessfulStopIsTerminalAndReleasesOnce", pattern = 'expected: 1\s+actual\s+: 2' }
+
+[[mutations]]
+id = "M6"
+rule = "Terminal"
+source = "agent/internal/corelease/connection.go"
+edits = [["lease.state == stateRecovering && time.Now().Before(deadline)", "time.Now().Before(deadline)"]]
+replay = { test = "TestCoreLeaseRecovery/LateCandidate", pattern = "after Stop Resource=<nil> rejected=0 opened=true" }

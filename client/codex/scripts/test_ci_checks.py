@@ -113,14 +113,21 @@ class WorkflowCoverage(unittest.TestCase):
                          ["fmt:check", "lint", "validate-harness", "sdk:test:pi-extension-version",
                           "quality", "build"])
 
-    def test_formal_job_always_runs_corelease_verification(self):
+    def test_formal_job_always_runs_all_models(self):
         job = self.workflow_jobs()["formal"]
         self.assertNotRegex(job, r"(?m)^    if:")
+        self.assertNotIn("continue-on-error:", job)
+        self.assertNotIn("python", job.lower())
+        self.assertEqual(re.findall(r"run: mise run --skip-tools (.+)", job), ["verify:formal"])
         steps = job.split("\n      - ")[1:]
-        command = "        run: mise run --skip-tools verify:corelease"
-        verification = [step for step in steps if command in step.splitlines()]
-        self.assertEqual(len(verification), 1)
-        self.assertNotRegex(verification[0], r"(?m)^ *if:")
+        for command in ('          bash verification/install.sh "$RUNNER_TEMP/formal"',
+                        "        run: mise exec -- go test -count=1 ./verification/...",
+                        "        run: mise run --skip-tools verify:formal"):
+            selected = [step for step in steps if command in step.splitlines()]
+            self.assertEqual(len(selected), 1, command)
+            self.assertNotRegex(selected[0], r"(?m)^ *if:")
+        self.assertIn("TLA2TOOLS: ${{ runner.temp }}/formal/tla2tools.jar", job)
+        self.assertIn("LEAN_SYSROOT: ${{ runner.temp }}/formal/lean", job)
 
     def test_product_checks_call_the_offline_workflow_independently(self):
         jobs = self.workflow_jobs()

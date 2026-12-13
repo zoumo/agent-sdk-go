@@ -2,6 +2,9 @@
 set -euo pipefail
 
 destination=${1:?Choose a new directory outside the checkout}
+tlc_checksum=$(<"$(dirname "$0")/tla2tools.sha256")
+pin=$(<"$(dirname "$0")/lean-toolchain")
+version=${pin##*:v}
 mkdir "$destination"
 cd "$destination"
 case "$(uname -sm)" in
@@ -19,11 +22,11 @@ case "$(uname -sm)" in
     checksum=60b45c76003a4561fb66d7ec2003569006d255d2860179445e56d3e2a029090e ;;
   *) echo "Unsupported Lean platform" >&2; exit 1 ;;
 esac
-archive="lean-4.34.1-$platform"
+archive="lean-$version-$platform"
 curl -fsSL --retry 3 -o tla2tools.jar https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar
-curl -fsSL --retry 3 -o lean.zip "https://github.com/leanprover/lean4/releases/download/v4.34.1/$archive.zip"
+curl -fsSL --retry 3 -o lean.zip "https://github.com/leanprover/lean4/releases/download/v$version/$archive.zip"
 shasum -a 256 -c <<EOF
-936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88  tla2tools.jar
+$tlc_checksum  tla2tools.jar
 $checksum  lean.zip
 EOF
 unzip -q lean.zip

@@ -14,7 +14,9 @@ sources:
 
 # Test execution guide
 
-Run commands from the repository root with mise 2026.5.3+ and Python 3.11+.
+Run commands from the repository root with mise 2026.5.3+. General quality
+and test scripts use Python 3.11+. [Formal verification](#run-formal-verification)
+runs independently with Go, Java, TLC and Lean.
 Prepare the pinned Go toolchain, linter, and module cache while online ([Tool versions](../mise.toml)):
 
 ```sh
@@ -59,25 +61,22 @@ generation and protocol inventory, builtin material consistency, and `go vet`).
 `mise run lint` defaults to `.artifacts/golangci-lint` in the current checkout.
 Set `GOLANGCI_LINT_CACHE` to an absolute path to override it.
 
-### Check CoreLease stop safety
+### Run formal verification
 
-With Java 17+, `curl`, `shasum` and `unzip`, prepare the pinned TLC and Lean
-releases once while online. Choose a new directory outside the checkout.
+Follow the [tool setup](../verification/README.md#工具准备) to prepare Java 17+,
+TLC and Lean once, then run the checks offline.
 
 ```sh
-tools="$HOME/.cache/corelease-tools"
-mkdir -p "$(dirname "$tools")"
-bash verification/corelease/install.sh "$tools"
-export TLA2TOOLS="$tools/tla2tools.jar" LEAN_SYSROOT="$tools/lean"
-mise run verify:corelease
-mise run verify:corelease -- mutations
+mise exec -- go test -count=1 ./verification/...
+mise run verify:formal
+mise run verify:formal:corelease
+mise run verify:formal:mutations
 ```
 
-The first task runs the bounded model, proof audit, component replays and
-reviewed source comparison offline. The second adds six fault controls.
-In a new shell, set `tools` and repeat the `export` line to reuse the installation.
-Both tasks print an external evidence directory. See the [CoreLease skill](../.agents/skills/verify-corelease/SKILL.md)
-for assumptions, counterexamples and the review procedure after a source change.
+The shared task checks bounded models, proof audits, Go replays and reviewed
+source snapshots. Use the case task to isolate [CoreLease stop safety](../verification/corelease/README.md).
+Mutation comparisons run separately. See the [verification guide](../verification/README.md)
+for evidence, failure interpretation and source review.
 
 ### Place a new offline Go test
 
@@ -286,14 +285,14 @@ the full JSON schema and record fields.
 
 CI runs on Ubuntu 26.04 for pushes to `main`, PRs, and manual runs. SDK and
 Replay report independently per mode. The branch ruleset still requires the
-check names `ubuntu-24.04 / checks` for source, normal, pressure and CoreLease
+check names `ubuntu-24.04 / checks` for source, normal, pressure and SDK
 formal jobs and `ubuntu-24.04 / race` for race jobs. Both checks run on Ubuntu
 26.04. Fork PRs run these gates and skip the SDK external consumer.
 
 | Job | Coverage and trigger | Timing artifact |
 |---|---|---|
 | Source quality and build | Ancestry, module/whitespace checks, `fmt:check`, `lint`, `validate-harness`, `quality`, `build`, TypeSpec contract & examples | |
-| CoreLease formal | `verify:corelease` on every SDK checks run | `corelease-results` |
+| SDK formal verification | Go runner tests and `verify:formal` on every SDK checks run | `formal-results` |
 | SDK normal / race | `sdk:test` in normal or race mode (includes fixed-recording gate; uploads `simulation-{checks,race}-ubuntu-26.04`) | `sdk-{checks,race}-test-timings` |
 | Replay normal / race | `replay:test` in normal or race mode | `replay-{checks,race}-test-timings` |
 | SDK external consumer | Pushed head SHA on same-repo PRs, pushes, and manual runs | `sdk-consumer-test-timings` |

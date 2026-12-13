@@ -85,7 +85,7 @@ jobs:
         run: mise run --skip-tools build
 
   formal:
-    name: ubuntu-26.04 / CoreLease formal
+    name: ubuntu-26.04 / SDK formal verification
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     env:
@@ -101,19 +101,24 @@ jobs:
       - name: Prepare Go dependencies, TLC and Lean
         run: |
           mise exec -- go mod download
-          bash verification/corelease/install.sh "$RUNNER_TEMP/formal"
-      - name: Check stop safety, replay and source alignment
+          bash verification/install.sh "$RUNNER_TEMP/formal"
+      - name: Test the verification runner
+        env:
+          GOPROXY: 'off'
+          GOWORK: 'off'
+        run: mise exec -- go test -count=1 ./verification/...
+      - name: Check models, proofs, replay and source alignment
         env:
           TLA2TOOLS: ${{ runner.temp }}/formal/tla2tools.jar
           LEAN_SYSROOT: ${{ runner.temp }}/formal/lean
-          CORELEASE_RESULTS: ${{ runner.temp }}/corelease-results
-        run: mise run --skip-tools verify:corelease
+          FORMAL_RESULTS: ${{ runner.temp }}/formal-results
+        run: mise run --skip-tools verify:formal
       - name: Preserve formal evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: corelease-results
-          path: ${{ runner.temp }}/corelease-results
+          name: formal-results
+          path: ${{ runner.temp }}/formal-results
           if-no-files-found: error
 
   sdk-normal:
@@ -159,7 +164,7 @@ jobs:
           PRESSURE_RESULT: ${{ needs.pressure.result }}
           FORMAL_RESULT: ${{ needs.formal.result }}
         run: |
-          printf 'Source quality and build: %s\nSDK normal: %s\nReplay normal: %s\nSDK pressure: %s\nCoreLease formal: %s\n' \
+          printf 'Source quality and build: %s\nSDK normal: %s\nReplay normal: %s\nSDK pressure: %s\nSDK formal verification: %s\n' \
             "$SOURCE_RESULT" "$SDK_RESULT" "$REPLAY_RESULT" "$PRESSURE_RESULT" "$FORMAL_RESULT"
           [[ "$SOURCE_RESULT" == success && "$SDK_RESULT" == success &&
              "$REPLAY_RESULT" == success && "$PRESSURE_RESULT" == success &&

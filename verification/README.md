@@ -1,0 +1,56 @@
+# SDK 形式化验证
+
+从仓库根目录运行，使用 [mise 固定的 Go](../mise.toml)、Git、Java 17+、TLC 和需要证明的场景所用的 Lean。准备及运行均无需 Python、Agent、技能文件或模型服务。当前必验场景为 [CoreLease 停止安全性](corelease/README.md)。
+
+## 工具准备
+
+在线准备一次，使用 Bash、`curl`、`shasum` 和 `unzip`，选择仓库外尚不存在的目录。支持 Linux 和 macOS 的 x86_64、arm64。
+
+```sh
+mise install go
+mise exec -- go mod download
+tools="$HOME/.cache/sdk-formal"
+mkdir -p "$(dirname "$tools")"
+bash verification/install.sh "$tools"
+export TLA2TOOLS="$tools/tla2tools.jar" LEAN_SYSROOT="$tools/lean"
+```
+
+[安装器](install.sh)下载 TLC 和 [指定版本的 Lean](lean-toolchain)，核对 [TLC SHA-256](tla2tools.sha256) 和对应平台的 Lean 压缩包摘要后解压。后续在新终端设置 `tools` 并重复 `export` 即可。离线运行使用本地 Go 模块缓存，每次复查 TLC 摘要和 Lean 版本。只验证 Go 时可省略 Java、TLC 和 Lean。
+
+## 运行
+
+| 命令 | 检查范围 |
+|---|---|
+| `mise exec -- go test -count=1 ./verification/...` | 编排器的单元测试 |
+| `mise run verify:formal` | 全部场景的源码、TLC、声明的 Lean 审计和 Go 重放，CI 使用此入口 |
+| `mise run verify:formal:corelease` | 单跑 CoreLease |
+| `mise run verify:formal:mutations` | 全部场景的正常检查、故障对照和恢复复验 |
+| `mise run verify:formal:corelease -- mutations` | 单跑 CoreLease 的完整对照 |
+| `mise run verify:formal:corelease -- go-only M1` | 仅用 Go 比较原版和 M1，最后重跑原版 |
+
+## 证据与判读
+
+每次打印 `Evidence` 目录。`FORMAL_RESULTS` 可指定仓库外的新目录，父目录须已存在。复跑时换新路径或取消该变量。`run.log` 记录 Git 提交与工作区、工具版本、分项耗时、结果和路径。各场景在 `<ID>/` 保留以下证据。
+
+* `M0-tlc.log` 包含原版搜索和每个可达性检查的原始输出。搜索须正常结束、不同状态数为正且队列清空。可达检查额外断言目标不会发生，要求 TLC 以指定性质的实际违反路径结束。
+* `lean.log` 记录独立编译、定理类型与传递公理审计。Lean 见证在同一轮审计中整体计时，证明编译失败不能算命中。
+* `M0-replay.log` 是禁用测试缓存的 Go JSON 输出。故障对照另跑 `M0-existing.log`，用临时 Go overlay 隐藏新增重放。每个变体都从原文件创建覆盖，分别与两组原版测试集合核对。`M0-restored.log` 在无覆盖时复验两组并集。
+* `go.tsv` 汇总 Go 对照和耗时。完整对照的 `summary.tsv` 另列目标性质、TLC 结果与耗时、Lean 见证。按变体编号查看 `*-existing.log`、`*-replay.log` 和 `*-tlc.log`。单线程广度优先搜索记录首个反例，只计指定性质。`caught` 要求路径或指定失败测试及输出匹配，`missed` 表示检查完成但未发现故障。只有原版通过、原测试漏检、TLC 和重放均命中才计入增量。
+
+跳过、缺项、超时、编译或工具错误、未完成搜索和非预期失败一律阻塞。原版失败时先对照真实锁边界复现，保留证据。注入故障的检出率只描述对应版本和检查范围。
+
+## 维护复核点
+
+1. 先保留旧清单执行验证。`directories` 枚举各目录直属的非测试 Go 文件，`files` 补充单个文件。对比当前文件集合和 SHA-256，包括未提交改动。`commit` 只用于追溯，浅克隆也能复验。内容相同不能证明模型与实现等价。
+2. 从复核提交起查阅 `git log --full-history -p -M`、未提交差异、设计和调用方。追踪范围外的新增写入、移动和适配器回调。若 squash 后原提交不可用，查找清单一致的落地提交并记录依据。
+3. 无关改动记录理由。模型漂移时更新映射、正反例与重放。契约调整先核对独立判据，记录旧承诺、新承诺和依据。真实缺陷保留路径和影响。无法判断时保留原复核点并阻塞。
+4. 确认产品提交后人工更新清单的覆盖范围、`sources` 和 `commit`，复跑正常入口及故障对照。验证命令不会刷新摘要。
+
+## 新增场景
+
+参考 [CoreLease 清单](corelease/manifest.toml) 和[定向任务](../mise-tasks/verify/formal/corelease)。[Go 编排器](cmd/verify-formal)读取 `verification/` 下除 `cmd` 外每个子目录的 `manifest.toml`，目录名须等于小写场景 ID。另建可执行的 `mise-tasks/verify/formal/<ID>`，仅替换 `-case` 参数。总入口自动发现，定向入口只验证指定目录。
+
+1. 在场景 README 记录契约出处、锁与回调边界、假设、上界、反例和复查步骤。填入复核点和检查清单。
+2. `module` 对应同名 `.tla` 和 `.cfg`。配置采用 `CONSTANT Mutation = 0 INIT Init NEXT Next INVARIANT` 后接 `rules`，`witnesses` 逐个声明可达性反断言。需要证明时增加同名 `.lean` 和 `Audit.lean`，列出 `lean` 目标。审计须检查目标类型和传递公理、逐项 `#print axioms`，成功后输出 `Axiom audit passed`。
+3. `packages`、`replay_files` 填仓库相对路径。`replay` 选择新增 Go 测试，`tests` 列出必须命中的完整测试名。可用 `existing` 正则限定原测试，默认运行包内全部原测试。
+4. `mutations` 按字母加从 1 开始的编号排列，数字对应模型的 `Mutation`。每项声明 `rule`、`source`、唯一匹配的替换对 `edits` 以及重放的失败测试和输出正则。原测试有已核实的命中信号时填写对应 `existing`。对照每条性质的正例和负例，检查复验结果和原始日志。

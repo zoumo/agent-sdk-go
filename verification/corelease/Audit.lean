@@ -59,3 +59,4 @@ run_cmd do
     for dependency in ← collectAxioms name do
       unless [``propext, ``Classical.choice, ``Quot.sound].contains dependency do
         throwError "{name} depends on forbidden axiom {dependency}"
+  IO.println "Axiom audit passed"

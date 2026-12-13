@@ -7,10 +7,15 @@ golangci-lint = "2.15.0"
 [env]
 GOTOOLCHAIN = "local"
 
-[tasks."verify:corelease"]
-description = "Check CoreLease stop safety offline (optional: mutations)"
+[tasks."verify:formal"]
+description = "Verify all formal models and Go replays offline"
 env = { GOPROXY = "off", GOWORK = "off", GOENV = "off" }
-run = "python3 -B verification/corelease/verify.py"
+run = "go run ./verification/cmd/verify-formal"
+
+[tasks."verify:formal:mutations"]
+description = "Compare all formal fault controls with existing tests and Go replays"
+env = { GOPROXY = "off", GOWORK = "off", GOENV = "off" }
+run = "go run ./verification/cmd/verify-formal mutations"
 
 [tasks."sdk:test:component"]
 description = "Run SDK component tests offline"

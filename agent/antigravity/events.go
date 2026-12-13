@@ -17,14 +17,6 @@ import (
 	"github.com/zoumo/agent-sdk-go/internal/antigravitycontrol"
 )
 
-func (s *session) publishNativePayload(raw json.RawMessage, payload agent.Payload) error {
-	event, err := s.event(payload)
-	if err != nil {
-		return s.unmapped(raw)
-	}
-	return s.publishNative(raw, []agent.Event{event})
-}
-
 func (s *session) event(payload agent.Payload) (agent.Event, error) {
 	return s.envelope.Event("", payload, time.Time{}, nil)
 }
@@ -192,9 +184,9 @@ func (s *session) projectUsage(raw, payloadJSON json.RawMessage) error {
 			}
 		}
 	}
-	if raw, ok := usage["cost"]; ok {
+	if costRaw, ok := usage["cost"]; ok {
 		var cost agent.UsageCost
-		if json.Unmarshal(raw, &cost) == nil && validUsageCost(cost) {
+		if json.Unmarshal(costRaw, &cost) == nil && validUsageCost(cost) {
 			payload.Totals = &agent.TotalsPayload{
 				Scope:    agent.UsageScopeSession,
 				Coverage: agent.UsageCoverageNative,

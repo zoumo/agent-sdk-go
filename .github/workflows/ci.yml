@@ -84,6 +84,38 @@ jobs:
       - name: Build Go packages
         run: mise run --skip-tools build
 
+  formal:
+    name: ubuntu-26.04 / CoreLease formal
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    env:
+      MISE_DISABLE_TOOLS: golangci-lint
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca
+        with:
+          version: '2026.5.3'
+          install_args: go
+      - name: Prepare Go dependencies, TLC and Lean
+        run: |
+          mise exec -- go mod download
+          bash verification/corelease/install.sh "$RUNNER_TEMP/formal"
+      - name: Check stop safety, replay and source alignment
+        env:
+          TLA2TOOLS: ${{ runner.temp }}/formal/tla2tools.jar
+          LEAN_SYSROOT: ${{ runner.temp }}/formal/lean
+          CORELEASE_RESULTS: ${{ runner.temp }}/corelease-results
+        run: mise run --skip-tools verify:corelease
+      - name: Preserve formal evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: corelease-results
+          path: ${{ runner.temp }}/corelease-results
+          if-no-files-found: error
+
   sdk-normal:
     name: ubuntu-26.04 / sdk / normal
     uses: ./.github/workflows/offline-product-tests.yml
@@ -115,21 +147,23 @@ jobs:
   checks:
     name: ubuntu-24.04 / checks
     if: always()
-    needs: [source, sdk-normal, replay-normal, pressure]
+    needs: [source, sdk-normal, replay-normal, pressure, formal]
     runs-on: ubuntu-26.04
     timeout-minutes: 2
     steps:
-      - name: Require successful source, normal test and pressure jobs
+      - name: Require successful source, normal test, pressure and formal jobs
         env:
           SOURCE_RESULT: ${{ needs.source.result }}
           SDK_RESULT: ${{ needs.sdk-normal.result }}
           REPLAY_RESULT: ${{ needs.replay-normal.result }}
           PRESSURE_RESULT: ${{ needs.pressure.result }}
+          FORMAL_RESULT: ${{ needs.formal.result }}
         run: |
-          printf 'Source quality and build: %s\nSDK normal: %s\nReplay normal: %s\nSDK pressure: %s\n' \
-            "$SOURCE_RESULT" "$SDK_RESULT" "$REPLAY_RESULT" "$PRESSURE_RESULT"
+          printf 'Source quality and build: %s\nSDK normal: %s\nReplay normal: %s\nSDK pressure: %s\nCoreLease formal: %s\n' \
+            "$SOURCE_RESULT" "$SDK_RESULT" "$REPLAY_RESULT" "$PRESSURE_RESULT" "$FORMAL_RESULT"
           [[ "$SOURCE_RESULT" == success && "$SDK_RESULT" == success &&
-             "$REPLAY_RESULT" == success && "$PRESSURE_RESULT" == success ]]
+             "$REPLAY_RESULT" == success && "$PRESSURE_RESULT" == success &&
+             "$FORMAL_RESULT" == success ]]
 
   race:
     name: ubuntu-24.04 / race

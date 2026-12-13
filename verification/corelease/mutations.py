@@ -38,6 +38,11 @@ REPLAY_FAILURE = {
     "M5": ("TestCoreLeaseReleaseOnce/Success", "repeated Stop reused=true releases=2"),
     "M6": ("TestCoreLeaseRecovery/LateCandidate", "after Stop Resource=<nil> rejected=0 opened=true"),
 }
+REQUIRED_REPLAYS = {name for name, _ in REPLAY_FAILURE.values()} | {
+    "TestCoreLeasePending/Use",
+    "TestCoreLeaseRecovery/AfterReconnect",
+    "TestCoreLeaseReleaseOnce/Failure",
+}
 EXISTING_FAILURE = {
     "M3": ("TestStopRejectsInFlightOpenWithoutRelease", "An error is expected but got nil"),
     "M4": ("TestOpenRegistersSessionsUntilEachIdentityCloses", "An error is expected but got nil"),
@@ -75,7 +80,7 @@ def classify(result, case, suite, expected_tests):
             return "not-covered"
     elif case == "M0":
         expected_tests[suite] = tests
-        if suite == "replay" and not all(name in tests for name, _ in REPLAY_FAILURE.values()):
+        if suite == "replay" and not REQUIRED_REPLAYS <= tests:
             return "not-covered"
     elif tests != expected_tests[suite]:
         return "not-covered"

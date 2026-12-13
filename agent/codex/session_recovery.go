@@ -253,8 +253,8 @@ func (s *session) recoverAttachment(deliver func(codex.Received) error) error {
 
 func (s *session) expireAttachment() error {
 	s.mu.Lock()
-	s.terminalResetPending = s.terminalResetPending || len(s.background.Snapshot(agent.StateUnknown).Background) != 0
-	s.background.Invalidate()
+	// Terminal observations are read-only. Keep the last confirmed list until
+	// the replacement attachment can reconcile it.
 	pending := s.clearInteractionsLocked()
 	s.mu.Unlock()
 	s.dynamicCalls = nil

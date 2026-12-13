@@ -25,6 +25,9 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 	if err := json.Unmarshal(data, &plan); err != nil {
 		return err
 	}
+	if plan.CaseID == "antigravity-async-command" {
+		return acceptAntigravityAsync(ctx, mock, plan.Project, out)
+	}
 	want := map[string][]string{
 		"SDK-CASE-008": {""},
 		"SDK-CASE-009": {""},

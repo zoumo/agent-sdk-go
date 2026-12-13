@@ -355,20 +355,21 @@ def claude_stop(peer, tool, gate=None, record=False):
 
 
 def pi_bash(peer, os_evidence):
-    for request, shell in (
+    for ordinal, (request, shell) in enumerate((
         ("ordinary", "/bin/sleep 3"),
         ("detached", "/bin/sleep 17.0606 </dev/null >/dev/null 2>&1 &"),
-    ):
+    ), start=1):
+        request_id = str(ordinal)
         prompt = (f"Use the bash tool once with the exact command `{shell}`. "
                   "When the tool returns, reply BG06_PI_OK. Do not run any other commands.")
-        peer.send({"id": request, "type": "prompt", "message": prompt, "streamingBehavior": "steer"})
+        peer.send({"id": request_id, "type": "prompt", "message": prompt, "streamingBehavior": "steer"})
         acknowledged = False
         tool_id = ""
         finished = False
         while True:
             frame = peer.receive()
             event = frame.get("type")
-            if event == "response" and frame.get("id") == request:
+            if event == "response" and frame.get("id") == request_id:
                 acknowledged = frame.get("success") is True
                 check(acknowledged, f"{request} prompt acknowledged")
             if event == "tool_execution_start":
@@ -409,15 +410,71 @@ def observe_pi_detached(evidence):
         check(not rows, "detached process exited naturally")
 
 
+def antigravity_async(peer, cwd):
+    def rpc(request, method, **params):
+        peer.send({"jsonrpc": "2.0", "id": request, "method": method, "params": params})
+
+    rpc(1, "initialize", protocolVersion=1, clientCapabilities={},
+        clientInfo={"name": "background-fixture", "version": "1"})
+    init = peer.response(1)
+    check(init.get("protocolVersion") == 1 and init.get("agentInfo", {}).get("version") == "1.5.27",
+          "Antigravity 1.5.27 ACP v1")
+    rpc(2, "authenticate", methodId="gemini-api-key")
+    peer.response(2)
+    rpc(3, "session/new", cwd=cwd, mcpServers=[])
+    session = peer.response(3)["sessionId"]
+    prompt = ("Only run the exact command `sleep 24` once via run_command with WaitMsBeforeAsync=1000 "
+              "and NotificationTimeoutSeconds=5. Immediately respond STARTED after it returns control. "
+              "Do not wait, poll or run other commands. If later notified of completion reply DONE only.")
+    rpc(4, "session/prompt", sessionId=session, prompt=[{"type": "text", "text": prompt}])
+
+    tool_id = ""
+    output_before_completion = completed = allowed = False
+    while True:
+        frame = peer.receive()
+        params = frame.get("params", {})
+        method = frame.get("method")
+        if frame.get("id") == 4 and not method:
+            check(completed and output_before_completion and frame.get("result", {}).get("stopReason") == "end_turn",
+                  "async output preceded tool completion and tool completion preceded end_turn")
+            return
+        if method == "session/request_permission":
+            tool = params["toolCall"]
+            args = tool.get("rawInput") or tool["args"]
+            choice = next((x for x in params["options"] if x["kind"] == "allow_once"), None)
+            check(not allowed and choice is not None and tool.get("name") == "run_command"
+                  and args["CommandLine"] == "sleep 24" and args["WaitMsBeforeAsync"] == 1000
+                  and args["NotificationTimeoutSeconds"] == 5, "only the bounded async sleep was approved")
+            peer.send({"jsonrpc": "2.0", "id": frame["id"], "result": {"outcome":
+                       {"outcome": "selected", "optionId": choice["optionId"]}}})
+            allowed = True
+        if method != "session/update" or params.get("sessionId") != session:
+            continue
+        update = params["update"]
+        kind = update["sessionUpdate"]
+        if kind == "tool_call":
+            tool = update.get("rawInput") or update.get("args", {})
+            check(not tool_id and update.get("kind") == "execute" and tool.get("CommandLine") == "sleep 24",
+                  "one native async command started")
+            tool_id = update["toolCallId"]
+        if kind == "agent_message_chunk" and tool_id and not completed:
+            output_before_completion |= bool(update.get("content", {}).get("text", "").strip())
+        if kind == "tool_call_update" and tool_id and update.get("toolCallId") == tool_id:
+            if update.get("status") in ("completed", "failed"):
+                check(update["status"] == "completed", "same async command completed")
+                completed = True
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("scenario", choices=("codex-cross-turn", "codex-terminal-stop", "claude-bash-idle",
-                                                   "claude-bash-stop", "claude-agent-stop", "pi-bash"))
+                                                   "claude-bash-stop", "claude-agent-stop", "pi-bash", "antigravity-async"))
     parser.add_argument("route", type=Path)
     parser.add_argument("evidence", type=Path)
     parser.add_argument("native", nargs="*")
     parser.add_argument("--gate-dir", type=Path)
     parser.add_argument("--os-evidence", type=Path)
+    parser.add_argument("--settings", type=Path)
     args = parser.parse_args()
     if args.scenario == "claude-agent-stop" and (not args.gate_dir or not args.gate_dir.is_absolute()):
         parser.error("claude-agent-stop requires an absolute --gate-dir shared by record and mock")
@@ -461,6 +518,11 @@ def main():
                 parser.error("pi-bash recording requires a separate --os-evidence file")
             native = [args.native[0], "--", "--mode", "rpc", "--provider", "worker-fixture", "--model", "group/worker",
                       "--no-session", "--no-extensions", "--no-skills", "--no-context-files", "--no-prompt-templates"]
+        elif args.scenario == "antigravity-async":
+            if not args.settings or not args.settings.is_file():
+                parser.error("antigravity-async requires the Magpie settings file")
+            native = [args.native[0], "--", "--settings", str(args.settings), "--model", "magpie/group/worker",
+                      "acp", "--stdio", "--disable-telemetry"]
         else:
             native = [args.native[0], "--", "app-server", "-c", 'model_provider="magpie"']
     elif route["action"] == "mock" and not args.native:
@@ -478,7 +540,9 @@ def main():
                                  start_new_session=True, pass_fds=(receipt.fileno(),))
         try:
             peer = Peer(child)
-            if args.scenario == "pi-bash":
+            if args.scenario == "antigravity-async":
+                antigravity_async(peer, route["protocolCwd"])
+            elif args.scenario == "pi-bash":
                 pi_bash(peer, args.os_evidence if route["action"] == "record" else None)
             elif args.scenario == "claude-bash-idle":
                 claude_bash_idle(peer)

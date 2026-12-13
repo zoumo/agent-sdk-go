@@ -1,0 +1,26 @@
+mise-tasks/verify/formal/interactionledger
+  s_2e6590ebeab04a::t_7106f8096d0565 3
+  s_2e6590ebeab04a::t_4e3a3f4d5514d1 1-2,4
+agent/internal/interactionledger/formal_interactionledger_test.go
+  s_2e6590ebeab04a::t_0a6462c94c879f 1-62
+agent/codex/formal_interactionledger_test.go
+  s_2e6590ebeab04a::t_0a6462c94c879f 1-143
+agent/claude/formal_interactionledger_test.go
+  s_2e6590ebeab04a::t_4e3a3f4d5514d1 1-93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4696dfe91eec3a24f96d1161452caa5e8980cc19",
+  "prompts": {},
+  "sessions": {
+    "s_2e6590ebeab04a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26ee1-29aa-70f0-893c-5f8161541227",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

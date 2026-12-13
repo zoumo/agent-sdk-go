@@ -324,6 +324,9 @@ func (s *session) reattach(ctx context.Context, client *codex.Client) (*codex.Se
 		} else {
 			s.state = new(agent.StateIdle)
 		}
+		if work.activeTurn != "" && work.activeTurn == s.mainTurn.activeTurn {
+			work.interrupt = s.mainTurn.interrupt
+		}
 		s.mainTurn = work
 		clear(s.toolIdentities)
 		s.parentMu.Lock()

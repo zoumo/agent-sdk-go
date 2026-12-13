@@ -275,7 +275,11 @@ func promptContent(input agent.Input, audio bool) ([]native.ContentBlock, error)
 	return blocks, nil
 }
 
-func (s *session) Interrupt(ctx context.Context, _ agent.InterruptOptions) (agent.InterruptReceipt, error) {
+func (s *session) Interrupt(ctx context.Context, options agent.InterruptOptions) (agent.InterruptReceipt, error) {
+	if options.OncePerTarget {
+		return agent.InterruptReceipt{Acceptance: agent.Acceptance{Sent: new(false)}},
+			&agent.Error{Code: agent.ErrorUnsupported, Message: "Antigravity does not support once-per-target interrupts"}
+	}
 	s.mu.Lock()
 	receipt := agent.InterruptReceipt{Target: s.workID, Acceptance: agent.Acceptance{Sent: new(false)}}
 	if receipt.Target == "" && s.writing != nil {

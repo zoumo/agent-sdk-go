@@ -292,6 +292,9 @@ func TestPiInterruptFailure(t *testing.T) {
 	} {
 		t.Run(scenario.name, func(t *testing.T) {
 			ctx, session := openPiInterruptSession(t, scenario.name)
+			unsupported, err := session.Interrupt(ctx, agent.InterruptOptions{OncePerTarget: true})
+			require.Equal(t, agent.ErrorUnsupported, agent.CodeOf(err))
+			require.Equal(t, new(false), unsupported.Acceptance.Sent)
 			input, err := session.StartOrSteer(ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "hello"}}}})
 			require.NoError(t, err)
 			receipt, err := session.Interrupt(ctx, agent.InterruptOptions{})

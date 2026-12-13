@@ -12,6 +12,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent/internal/corelease"
 	"github.com/zoumo/agent-sdk-go/agent/internal/eventstream"
 	"github.com/zoumo/agent-sdk-go/agent/internal/interactionledger"
+	"github.com/zoumo/agent-sdk-go/agent/internal/interrupt"
 	"github.com/zoumo/agent-sdk-go/agent/internal/telemetry"
 	"github.com/zoumo/agent-sdk-go/client/claude"
 	claudetypes "github.com/zoumo/agent-sdk-go/client/claude/types"
@@ -43,6 +44,7 @@ type session struct {
 	submitUnknown     bool
 	workActive        bool
 	activeSubmit      string
+	interrupt         *interrupt.Attempt
 	state             *agent.SessionState
 	stateVersion      uint64
 	interactions      map[agent.InteractionRef]*pendingInteraction
@@ -313,7 +315,7 @@ func (s *session) inputWriteMayBeActiveLocked(stateVersion uint64) bool {
 
 func (s *session) Interrupt(
 	ctx context.Context,
-	_ agent.InterruptOptions,
+	options agent.InterruptOptions,
 ) (receipt agent.InterruptReceipt, err error) {
 	ctx, observation := s.provider.telemetry.Begin(ctx, telemetry.Interrupt)
 	defer func() { observation.End(string(receipt.Result), err) }()
@@ -329,16 +331,30 @@ func (s *session) Interrupt(
 		)
 	}
 	target := s.activeSubmit
-	s.mu.Unlock()
 	receipt.Target = target
 	if target == "" {
+		s.mu.Unlock()
 		receipt.Result = agent.InterruptNoActiveWork
 		return receipt, nil
 	}
+	if options.OncePerTarget && ctx != nil {
+		attempt, owner := interrupt.Begin(&s.interrupt)
+		if !owner {
+			s.mu.Unlock()
+			return attempt.Wait(ctx, target)
+		}
+		defer func() { attempt.Finish(receipt, err) }()
+	}
+	s.mu.Unlock()
 	if ctx != nil {
 		ctx = claudecontrol.WithInterruptWriteAdmission(ctx, func() error {
+			s.mu.Lock()
+			defer s.mu.Unlock()
+			if options.OncePerTarget && (s.closed || s.activeSubmit != target) {
+				return &agent.Error{Code: agent.ErrorFailedPrecondition, Message: "interrupt target retired"}
+			}
 			receipt.Acceptance.Sent = nil
-			s.markInterruptWrite(target)
+			s.markInterruptWriteLocked(target)
 			return nil
 		})
 	}
@@ -462,6 +478,7 @@ func (s *session) updateState(state agent.SessionState) (*agent.SessionState, st
 		s.submitUnknown = false
 		cleared = s.activeSubmit
 		s.activeSubmit = ""
+		s.interrupt = nil
 		if s.foreground.ambiguous {
 			s.foreground = foregroundUsage{}
 		}

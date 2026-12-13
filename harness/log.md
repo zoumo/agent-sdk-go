@@ -2,6 +2,8 @@
 
 ## 2026-12-13
 
+* [中断回执](modules/agent/design.md#中断回执)增加 Codex 和 Claude 的[按目标复用选项](modules/agent/core.tsp)。
+
 * [工作事件](modules/agent/events.md)区分根工作、子线程、失活与终态。[输入回执](modules/agent/design.md)保留工作关联与写前拒绝证据。
 
 * [打开失败的证据](modules/agent/design.md#打开失败的证据)与 [OpenFailure](modules/agent/core.tsp) 分别表达本次附着释放和恢复材料缺失。

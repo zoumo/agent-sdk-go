@@ -63,7 +63,7 @@ func acceptAntigravityAsync(ctx context.Context, mock *mocktest.Session, cwd str
 			if err := json.Unmarshal(input, &command); err != nil || command.CommandLine != "sleep 24" ||
 				command.WaitMsBeforeAsync != 1000 || command.NotificationTimeoutSeconds != 5 ||
 				permission.ToolCall.ToolCallID != toolID {
-				return errors.New("Antigravity requested permission for a different command")
+				return errors.New("unexpected Antigravity permission request for a different command")
 			}
 			if err := permission.AllowOnce(); err != nil {
 				return err
@@ -76,7 +76,7 @@ func acceptAntigravityAsync(ctx context.Context, mock *mocktest.Session, cwd str
 			switch update.Kind {
 			case "tool_call":
 				if toolID != "" || update.Name != "run_command" || update.ToolKind != "execute" {
-					return errors.New("Antigravity delivered an unexpected tool call")
+					return errors.New("unexpected Antigravity tool call")
 				}
 				toolID = update.ToolCallID
 			case "agent_message_chunk":
@@ -94,7 +94,7 @@ func acceptAntigravityAsync(ctx context.Context, mock *mocktest.Session, cwd str
 				return err
 			}
 			if end.ID != "async-command" || end.Err != nil || end.Response.StopReason != "end_turn" || !earlyOutput || !completed {
-				return errors.New("Antigravity did not deliver output, command completion and prompt completion in order")
+				return errors.New("expected Antigravity output, command completion and prompt completion in order")
 			}
 			return json.NewEncoder(out).Encode(map[string]any{
 				"toolCallId": toolID, "outputBeforeToolCompletion": earlyOutput, "toolCompleted": completed,

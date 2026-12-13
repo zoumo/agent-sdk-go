@@ -14,15 +14,16 @@ type mainTurnOwnership struct {
 	workEpoch     uint64
 	submitEpoch   uint64
 
-	activeTurn    string
-	interrupt     *interrupt.Attempt
-	resumedTurn   string
-	startedTurn   string
-	activeStart   int64
-	idleTurn      string
-	lastFinished  string
-	finishedStart int64
-	reusePending  bool
+	activeTurn             string
+	interrupt              *interrupt.Attempt
+	confirmedByResume      bool
+	suppressResumedRunning bool
+	startedTurn            string
+	activeStart            int64
+	idleTurn               string
+	lastFinished           string
+	finishedStart          int64
+	reusePending           bool
 }
 
 type submitSnapshot struct {
@@ -32,7 +33,7 @@ type submitSnapshot struct {
 
 func (m *mainTurnOwnership) awaitingStart() bool {
 	if m.activeTurn != "" {
-		return m.startedTurn != m.activeTurn && m.resumedTurn != m.activeTurn
+		return m.startedTurn != m.activeTurn && !m.confirmedByResume
 	}
 	return m.inputAwaitingEvidence() || m.submitUnknown
 }
@@ -101,11 +102,13 @@ func (m *mainTurnOwnership) setActiveTurn(turnID string) {
 		m.interrupt = nil
 		m.activeTurn = turnID
 		m.activeStart = 0
+		m.confirmedByResume = false
+		m.suppressResumedRunning = false
 	}
 }
 
 func (m *mainTurnOwnership) repeatsRecoveredRunning(previous, next agent.SessionState) bool {
-	return m.resumedTurn != "" && m.resumedTurn == m.activeTurn &&
+	return m.suppressResumedRunning &&
 		previous == agent.StateRunning && next == agent.StateRunning
 }
 

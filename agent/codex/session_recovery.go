@@ -318,11 +318,14 @@ func (s *session) reattach(ctx context.Context, client *codex.Client) (*codex.Se
 		s.reconciling = true
 		s.native, s.client = native, client
 		if work.activeTurn != "" {
+			// The resume snapshot confirms the turn independently of whether
+			// we already published a Running transition for it.
+			work.confirmedByResume = true
 			if s.state != nil && *s.state == agent.StateIdle {
 				overlap.runningTurn = work.activeTurn
-				work.resumedTurn = work.activeTurn
+				work.suppressResumedRunning = true
 			} else if s.state != nil && *s.state == agent.StateRunning && s.mainTurn.activeTurn == work.activeTurn {
-				work.resumedTurn = work.activeTurn
+				work.suppressResumedRunning = true
 			}
 			s.state = new(agent.StateRunning)
 		} else if s.state != nil && *s.state != agent.StateIdle {

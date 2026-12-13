@@ -1,0 +1,24 @@
+agent/internal/eventstream/formal_eventstream_test.go
+  h_23989114018fcb 1-385
+mise-tasks/verify/formal/eventstream
+  h_23989114018fcb 1-3
+verification/eventstream/EventStream.cfg
+  h_23989114018fcb 1-4
+verification/eventstream/EventStream.tla
+  h_23989114018fcb 1-166
+verification/eventstream/README.md
+  h_23989114018fcb 1-49
+verification/eventstream/manifest.toml
+  h_23989114018fcb 1-105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ab1406e51571a282b2428928d6f090ebf788149d",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

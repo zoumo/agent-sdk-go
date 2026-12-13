@@ -1,0 +1,26 @@
+tests/simulation/driver/main.go
+  s_e9d25ac66e1afa::t_fffeb5e61d3808 148-149,151-153
+agent/claude/tests/e2e/background_test.go
+  s_e9d25ac66e1afa::t_2278f12a86f75f 1-78,80-130
+  s_e9d25ac66e1afa::t_718082c478570f 79
+client/pi/tests/simulation/bash.go
+  s_e9d25ac66e1afa::t_fffeb5e61d3808 1-89
+tests/simulation/external/background.py
+  s_e9d25ac66e1afa::t_5c02d1568f065e 189-193,257-268,270-274,277-280,287,291-298,346-348,357-411,415,419-420,422-423,440-463,481-483,486-487
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a668f6fb16f28c71935362c814dcee5b36b4d237",
+  "prompts": {},
+  "sessions": {
+    "s_e9d25ac66e1afa": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2709c-8e3e-78a1-9279-4116cf8f1a5f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

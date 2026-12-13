@@ -388,6 +388,10 @@ func TestPiMessageEndMetadataIsolation(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, want, event.Type())
 	}
+	expanded, err := stream.Next(ctx)
+	require.NoError(t, err)
+	require.Equal(t, agent.NativeEventExpanded, expanded.Payload.(agent.NativeEventPayload).Reason)
+	require.NotNil(t, expanded.Native)
 	thinking, err := stream.Next(ctx)
 	require.NoError(t, err)
 	require.Equal(t, agent.EventAgentThinking, thinking.Type())

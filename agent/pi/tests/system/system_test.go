@@ -226,8 +226,8 @@ func TestPiSessionLifecycle(t *testing.T) {
 			require.NoError(t, err)
 			for _, eventType := range []agent.EventType{
 				agent.EventSessionStateUpdate, agent.EventSessionNativeEvent,
-				agent.EventSessionNativeEvent, agent.EventSessionError,
-				agent.EventSessionNativeEvent, agent.EventSessionStateUpdate,
+				agent.EventSessionError, agent.EventSessionNativeEvent,
+				agent.EventSessionStateUpdate,
 			} {
 				ev, err = stream.Next(ctx)
 				require.NoError(t, err)

@@ -131,6 +131,8 @@ MCP 名称与字段级差异：
 
 ### D 组原生与架构边界
 
+后台发现的原生证据门槛见 [ADR 0011](../../adr/0011-native-background-discovery.md)。定向取消按工作实例验证，发布条件见 [ADR 0012](../../adr/0012-background-cancel-capability.md)。
+
 | 维度 | Codex | Claude | Pi | Antigravity |
 | --- | --- | --- | --- | --- |
 | 进程模型 | 同一 Core 的 Session 共享 app-server 连接；用 thread 隔离工作 | 每个 Session 独占一个 CLI 进程 | 每个 Session 独占一个原生 RPC 进程 | 每个 Session 独占一个 `agy acp` 进程 |

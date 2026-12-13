@@ -101,6 +101,8 @@ generated: { by: "codex/gpt-6", at: "2026-12-01T16:57:50Z" }
 
 仅根工作状态事件提供 `work.status`。Codex 开始或恢复活跃工作时报告 `active`，确认 Turn 完成时报告 `terminal`，两者都带 ID。线程空闲和恢复到空闲时报告 `inactive`，尽可能带上刚失活的 ID。Claude 主会话空闲时报告 `inactive`，携带本次实际撤销的中断目标 ID，没有目标时省略。`inactive` 不能证明工作已完成。迟到的失活和终态只撤销匹配的目标，无 ID 的空闲不能撤销仅由新回执确认的目标。子线程和交互结算产生的状态变化不能替代根工作终态。
 
+前台状态与已知后台工作共用实时快照的决策见 [ADR 0010](../../adr/0010-session-status-snapshot.md)。
+
 ### 用量更新
 
 `session.usage_update` 只携带发生更新的 `context`、`turn`、`totals` 块，至少一块存在。省略一块表示该事件未更新它，不表示清空或归零。三块不可互相推导。

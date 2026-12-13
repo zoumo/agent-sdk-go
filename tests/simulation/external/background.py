@@ -195,7 +195,8 @@ def claude_initialize(peer):
 
 
 def claude_prompt(peer, prompt):
-    peer.send({"type": "user", "message": {"role": "user", "content": prompt}})
+    peer.send({"type": "user", "session_id": "", "parent_tool_use_id": None,
+               "message": {"role": "user", "content": prompt}})
 
 
 def claude_bash_idle(peer):

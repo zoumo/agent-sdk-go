@@ -1,0 +1,21 @@
+agent/claude/inject_test.go
+  s_758704fb86bb66::t_90a5ebb00707da 56,63-66
+agent/claude/trace_test.go
+  s_758704fb86bb66::t_cdb0b3335d08eb 204
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fd52d941effb8395a5175b58fd8e45766bd8125e",
+  "prompts": {},
+  "sessions": {
+    "s_758704fb86bb66": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a71-40c5-7e01-95bb-a6b667695c3d",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

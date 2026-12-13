@@ -23,6 +23,7 @@ import (
 type usagePeerScript struct {
 	Stats        []usagePeerStats  `json:"stats"`
 	PromptEvents []json.RawMessage `json:"promptEvents"`
+	PromptTail   []json.RawMessage `json:"promptTail"`
 }
 
 type usagePeerStats struct {
@@ -119,6 +120,14 @@ func serveUsagePeer() {
 			for _, event := range script.PromptEvents {
 				if err := writer.Event(event); err != nil {
 					os.Exit(48)
+				}
+			}
+			if len(script.PromptTail) > 0 && !waitUsagePeerFile(holdPath) {
+				os.Exit(55)
+			}
+			for _, event := range script.PromptTail {
+				if err := writer.Event(event); err != nil {
+					os.Exit(56)
 				}
 			}
 		}

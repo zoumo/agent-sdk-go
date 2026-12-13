@@ -3,7 +3,7 @@ type: Module Design
 title: 统一 Agent 的 Core 与 Session
 description: 定义 Core 与 Session 的生命周期、权限预设、输入回执、回答权及与宿主的边界。
 status: stable
-generated: { by: "antigravity/gemini-4-neon", at: "2026-12-11T05:27:00Z" }
+generated: { by: "codex/gpt-6", at: "2026-12-13T01:09:00Z" }
 ---
 
 # 统一 Agent 的 Core 与 Session
@@ -185,6 +185,10 @@ Session 身份在 `Open` 或 `Resume` 返回前确认，此后在本次附着期
 | 完整写出后断线或等待取消，没有响应 | `outcome_unknown`，`Sent=true`，原生接纳未知，不自动重发 |
 | Codex `turn/interrupt`、Claude `interrupt`、Pi `abort` 收到明确响应 | `Sent=true`。确认时 `control_acknowledged` 且 `NativeAccepted=true`，明确拒绝时返回错误且 `NativeAccepted=false` |
 | Antigravity `session/cancel` 通知完整写出 | `control_acknowledged`，`Sent=true`，原生接纳未知 |
+
+默认每次中断独立派发。Codex 和 Claude 支持 `oncePerTarget=true`。Session 在选定当前工作时同时登记本次控制。同一目标上的并发调用共享在途结果，后续启用该选项的调用复用原回执及错误，包括明确拒绝和结果未知。仅 `Sent=false` 允许下一次调用重试。单独取消等待不会中断共享请求，等待者在结算前返回 `outcome_unknown`，发送证据未知。默认调用独立于这组请求。Pi 和 Antigravity 收到该选项为 true 时返回 `unsupported` 和 `Sent=false`。
+
+验收时应覆盖输入回执前的审批、同轮追加和恢复到同一 Codex Turn，均保留同一目标的控制证据。工作失活、终止或被替换后，旧控制的迟到响应只结算原调用，后续工作即使重用标识也独立派发。Claude 在控制获准写入前若发现选定工作已失活，启用该选项的中断返回错误及 `Sent=false`。
 
 Antigravity 即使在本地撤回尚未写出的排队 prompt，仍尽可能发送取消通知。撤回只决定该输入的回执。调用方在取消写入中途结束等待时，异步结算期间拒绝并发中断，后续完成不改写已返回的回执。
 

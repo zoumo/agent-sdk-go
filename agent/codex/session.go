@@ -13,6 +13,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent/internal/corelease"
 	"github.com/zoumo/agent-sdk-go/agent/internal/eventstream"
 	"github.com/zoumo/agent-sdk-go/agent/internal/interactionledger"
+	"github.com/zoumo/agent-sdk-go/agent/internal/interrupt"
 	"github.com/zoumo/agent-sdk-go/agent/internal/telemetry"
 	"github.com/zoumo/agent-sdk-go/client/codex"
 	codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
@@ -334,7 +335,7 @@ func (s *session) Answer(
 
 func (s *session) Interrupt(
 	ctx context.Context,
-	_ agent.InterruptOptions,
+	options agent.InterruptOptions,
 ) (receipt agent.InterruptReceipt, err error) {
 	ctx, observation := s.provider.telemetry.Begin(ctx, telemetry.Interrupt)
 	defer func() { observation.End(string(receipt.Result), err) }()
@@ -355,11 +356,20 @@ func (s *session) Interrupt(
 	}
 	native := s.native
 	receipt.Target = s.mainTurn.activeTurnID()
-	s.mu.Unlock()
 	if receipt.Target == "" {
+		s.mu.Unlock()
 		receipt.Result = agent.InterruptNoActiveWork
 		return receipt, nil
 	}
+	if options.OncePerTarget && ctx != nil {
+		attempt, owner := interrupt.Begin(&s.mainTurn.interrupt)
+		if !owner {
+			s.mu.Unlock()
+			return attempt.Wait(ctx, receipt.Target)
+		}
+		defer func() { attempt.Finish(receipt, err) }()
+	}
+	s.mu.Unlock()
 	if err := native.Interrupt(ctx, codex.InterruptOptions{TurnID: receipt.Target}); err != nil {
 		if failure, ok := errors.AsType[*codex.CallError](err); ok {
 			switch failure.Dispatch {

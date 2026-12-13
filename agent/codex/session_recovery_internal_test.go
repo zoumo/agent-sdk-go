@@ -122,7 +122,7 @@ func TestInterruptDispatchBeforeRecovery(t *testing.T) {
 		results := make(chan outcome, 1)
 		for _, rejected := range []bool{true, false} {
 			go func() {
-				receipt, err := test.session.Interrupt(t.Context(), agent.InterruptOptions{})
+				receipt, err := test.session.Interrupt(t.Context(), agent.InterruptOptions{OncePerTarget: !rejected})
 				results <- outcome{receipt, err}
 			}()
 			synctest.Wait()
@@ -143,7 +143,14 @@ func TestInterruptDispatchBeforeRecovery(t *testing.T) {
 			require.Equal(t, want, got.receipt)
 		}
 		synctest.Wait()
-		require.Empty(t, test.peers[1].inputs)
+		next := &test.peers[1]
+		require.Empty(t, next.inputs)
+		next.resumeActive(t, `{"data":[{"id":"T3","status":"inProgress","items":[]}]}`)
+		repeated, err := test.session.Interrupt(t.Context(), agent.InterruptOptions{OncePerTarget: true})
+		require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(err))
+		require.Equal(t, "T3", repeated.Target)
+		require.Equal(t, new(true), repeated.Acceptance.Sent)
+		require.Empty(t, next.inputs)
 	})
 }
 

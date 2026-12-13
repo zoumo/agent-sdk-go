@@ -1,6 +1,9 @@
 package agentcodex
 
-import "github.com/zoumo/agent-sdk-go/agent"
+import (
+	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/agent/internal/interrupt"
+)
 
 // mainTurnOwnership is protected by session.mu so a turn transition and the
 // corresponding interaction registration or settlement can happen together.
@@ -11,6 +14,7 @@ type mainTurnOwnership struct {
 	workEpoch     uint64
 
 	activeTurn   string
+	interrupt    *interrupt.Attempt
 	resumedTurn  string
 	startedTurn  string
 	idleTurn     string
@@ -46,7 +50,7 @@ func (m *mainTurnOwnership) acceptSubmit(turnID string) {
 	m.submitting = false
 	// Idle or completion can arrive before the response to this submission.
 	if m.lastFinished != turnID && m.idleTurn != turnID {
-		m.activeTurn = turnID
+		m.setActiveTurn(turnID)
 	}
 }
 
@@ -71,6 +75,13 @@ func (m *mainTurnOwnership) endInject() {
 
 func (m *mainTurnOwnership) activeTurnID() string {
 	return m.activeTurn
+}
+
+func (m *mainTurnOwnership) setActiveTurn(turnID string) {
+	if m.activeTurn != turnID {
+		m.interrupt = nil
+		m.activeTurn = turnID
+	}
 }
 
 func (m *mainTurnOwnership) repeatsRecoveredRunning(previous, next agent.SessionState) bool {
@@ -104,7 +115,7 @@ func (m *mainTurnOwnership) observeStarted(turnID string) bool {
 		m.idleTurn == turnID || m.lastFinished == turnID {
 		return false
 	}
-	m.activeTurn = turnID
+	m.setActiveTurn(turnID)
 	m.startedTurn = turnID
 	m.idleTurn = ""
 	m.noteWorkEvidence()
@@ -116,7 +127,7 @@ func (m *mainTurnOwnership) observeCompleted(turnID string) bool {
 		return false
 	}
 	if m.activeTurn == turnID {
-		m.activeTurn = ""
+		m.setActiveTurn("")
 	}
 	if m.startedTurn == turnID {
 		m.startedTurn = ""
@@ -133,7 +144,7 @@ func (m *mainTurnOwnership) observeIdle() {
 	if m.activeTurn != "" {
 		m.idleTurn = m.activeTurn
 	}
-	m.activeTurn = ""
+	m.setActiveTurn("")
 	m.startedTurn = ""
 	if !m.submitting {
 		m.noteWorkEvidence()
@@ -145,7 +156,7 @@ func (m *mainTurnOwnership) acceptRequest(turnID string) bool {
 		return false
 	}
 	if m.canClaimPendingTurn(turnID) {
-		m.activeTurn = turnID
+		m.setActiveTurn(turnID)
 		m.noteWorkEvidence()
 		return true
 	}

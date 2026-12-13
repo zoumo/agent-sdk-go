@@ -105,8 +105,9 @@ type InteractionReceipt struct {
 	Acceptance  Acceptance
 }
 
-// InterruptOptions is reserved for adapter-neutral interrupt options.
-type InterruptOptions struct{}
+type InterruptOptions struct {
+	OncePerTarget bool
+}
 
 // InterruptResult describes the native control outcome of an interrupt.
 type InterruptResult string

@@ -154,8 +154,7 @@ interface Session<Stream = EventStream> {
     | InteractionReceipt
     | ReceiptFailure<FailedInteractionReceipt>;
 
-  /** 向本 Session 已识别的目标提交中断。该调用没有跨适配器的配置参数。 */
-  interrupt(): InterruptReceipt | ReceiptFailure<FailedInterruptReceipt>;
+  interrupt(options?: InterruptOptions): InterruptReceipt | ReceiptFailure<FailedInterruptReceipt>;
 
   /** 取消本 Session 的恢复，释放当前附着的资源并拒绝新操作。重复调用返回同一清理结果。
    * 普通实时流可以排空已接纳的事件。完成标记前关闭会终止回放。 */
@@ -444,6 +443,10 @@ model InteractionReceipt {
 model FailedInteractionReceipt {
   interaction?: InteractionRef;
   acceptance: Acceptance;
+}
+
+model InterruptOptions {
+  oncePerTarget?: boolean = false;
 }
 
 union InterruptReceipt {

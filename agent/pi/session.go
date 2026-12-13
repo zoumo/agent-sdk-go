@@ -191,10 +191,13 @@ func (s *session) StartOrSteer(ctx context.Context, input agent.Input) (receipt 
 	return s.finishPrompt(result.Disposition, sendErr)
 }
 
-func (s *session) Interrupt(ctx context.Context, _ agent.InterruptOptions) (receipt agent.InterruptReceipt, err error) {
+func (s *session) Interrupt(ctx context.Context, options agent.InterruptOptions) (receipt agent.InterruptReceipt, err error) {
 	ctx, observation := s.core.telemetry.Begin(ctx, telemetry.Interrupt)
 	defer func() { observation.End(string(receipt.Result), err) }()
 	receipt.Acceptance.Sent = new(false)
+	if options.OncePerTarget {
+		return receipt, &agent.Error{Code: agent.ErrorUnsupported, Message: "Pi does not support once-per-target interrupts"}
+	}
 	receipt.Target, err = s.admitInterrupt()
 	if err != nil {
 		return receipt, err

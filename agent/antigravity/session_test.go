@@ -832,6 +832,9 @@ func TestPermissionAndFormAreAnswerableOnlyOnceByTheirAttachment(t *testing.T) {
 
 func TestSteerInterruptAndClose(t *testing.T) {
 	s, p, ctx := runningSession(t)
+	unsupported, err := s.Interrupt(ctx, agent.InterruptOptions{OncePerTarget: true})
+	require.Equal(t, agent.ErrorUnsupported, agent.CodeOf(err))
+	require.Equal(t, new(false), unsupported.Acceptance.Sent)
 	stream, err := s.Events()
 	require.NoError(t, err)
 

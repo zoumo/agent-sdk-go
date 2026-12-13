@@ -18,7 +18,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/agent/internal/eventenvelope"
+	"github.com/zoumo/agent-sdk-go/agent/internal/eventstream"
 	native "github.com/zoumo/agent-sdk-go/client/antigravity"
+	"github.com/zoumo/agent-sdk-go/internal/antigravitycontrol"
 )
 
 type pauseAfterFrame struct {
@@ -172,9 +175,13 @@ func TestPromptUsageAdmittedBeforeLaterWrite(t *testing.T) {
 				}
 
 				require.NoError(t, session.project(firstCompleted))
+				if !scenario.steer {
+					assertExpandedCompletion(t, ctx, stream, firstCompleted.Raw)
+				}
 				assertPromptTurn(t, ctx, stream, firstCompleted.Prompt.ID, 31)
 				if scenario.steer {
 					require.NoError(t, session.project(secondCompleted))
+					assertExpandedCompletion(t, ctx, stream, secondCompleted.Raw)
 					assertPromptTurn(t, ctx, stream, secondCompleted.Prompt.ID, 47)
 				}
 				event, err := stream.Next(ctx)
@@ -283,6 +290,7 @@ func testObservedPromptCompletionAfterLocalWriteFailure(t *testing.T, scenario p
 	}
 	switch {
 	case scenario.failOn == 1 || locallyRejected:
+		assertExpandedCompletion(t, ctx, stream, completions[0].Raw)
 		assertPromptTurn(t, ctx, stream, completions[0].Prompt.ID, 100)
 	case scenario.matched:
 		event, err := stream.Next(ctx)
@@ -296,4 +304,35 @@ func testObservedPromptCompletionAfterLocalWriteFailure(t *testing.T, scenario p
 	idle := state.Payload.(agent.StateUpdatePayload)
 	assert.Equal(t, new(agent.StateIdle), idle.State)
 	assert.Equal(t, "end_turn", idle.StopReason)
+}
+
+func assertExpandedCompletion(t *testing.T, ctx context.Context, stream agent.EventStream, raw json.RawMessage) {
+	t.Helper()
+	event, err := stream.Next(ctx)
+	require.NoError(t, err)
+	require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventExpanded}, event.Payload)
+	require.NotNil(t, event.Native)
+	assert.Equal(t, raw, event.Native.Raw)
+}
+
+func TestSyntheticPromptCompletionHasNoNativeSource(t *testing.T) {
+	const promptID = "local-prompt"
+	envelope := eventenvelope.Envelope{SessionID: "synthetic-session"}
+	s := session{
+		envelope: envelope, nativeEvents: eventenvelope.NativeSource{Envelope: envelope, AgentType: "antigravity"},
+		prompts: map[string]*antigravitycontrol.PromptWriteState{promptID: {}},
+		stream:  eventstream.New(eventstream.Hooks{}),
+	}
+	t.Cleanup(func() { s.stream.ObservationEnded(nil); <-s.stream.Done() })
+	stream, err := s.Events()
+	require.NoError(t, err)
+
+	require.NoError(t, s.project(native.Event{Prompt: &native.PromptCompletion{
+		ID: promptID, Err: native.ErrDisconnected,
+	}}))
+	event, err := stream.Next(t.Context())
+	require.NoError(t, err)
+	require.Equal(t, agent.EventSessionStateUpdate, event.Type())
+	require.Nil(t, event.Native)
+	require.Equal(t, new(agent.StateIdle), event.Payload.(agent.StateUpdatePayload).State)
 }

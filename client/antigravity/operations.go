@@ -7,10 +7,19 @@ import (
 	"path/filepath"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/zoumo/agent-sdk-go/internal/antigravitycontrol"
 )
 
 // Initialize negotiates ACP v1 and returns the advertised capabilities.
 func (c *Client) Initialize(ctx context.Context, info *Implementation) (InitializeResponse, error) {
+	if nativeEvents, configured := antigravitycontrol.SessionObservationFromContext(ctx); configured {
+		mode := observeBusiness
+		if nativeEvents {
+			mode = observeNative
+		}
+		c.transport.observation.Store(mode)
+	}
 	var response InitializeResponse
 	if err := c.protocol.initialize(ctx, info, &response); err != nil {
 		return response, err

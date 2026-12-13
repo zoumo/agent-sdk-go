@@ -1,0 +1,60 @@
+agent/codex/background_terminals_test.go
+  s_0370762adce67c::t_bdc5cd6b301458 5-7,104,109-117,120-121,124-126,132-135,137
+  s_0370762adce67c::t_2610f42f1111d2 19-20,22-26,28-29,42,47,64,67,97,105,108,118-119,122-123,127-131,136,140,175-188,190-213
+  s_0370762adce67c::t_5b1cd94abd7c0a 96
+  s_0370762adce67c::t_932f8ad5abdb96 27,158,189
+  s_0370762adce67c::t_3a0836c3911e1e 1-4,8-18,21,30-41,43-46,48-63,65-66,68-95,98-103,106-107,138-139,141-157,159-174,214
+client/codex/scripts/generate_protocol.py
+  s_0370762adce67c::t_cf9520a262c4a7 29-30
+client/codex/types/schema.json
+  s_0370762adce67c::t_cf9520a262c4a7 29-32,5156-5283
+client/codex/background_terminals.go
+  s_0370762adce67c::t_afd9957cc003bc 6-7,21-40,93-94
+  s_0370762adce67c::t_9fca0e21237fa3 1-5,8-20,41-92,95-98
+client/codex/types/types_generated.go
+  s_0370762adce67c::t_9fca0e21237fa3 3174,3176-3180,3184-3185,3189,3191-3193,3197,3199-3201,3205,3210,3212-3214,3218,3221-3227,3236-3242
+  s_0370762adce67c::t_cf9520a262c4a7 3173,3175,3181-3183,3186-3188,3190,3194-3196,3198,3202-3204,3206-3209,3211,3215-3217,3219-3220,3228-3234
+  s_0370762adce67c::t_f991b3d16ec570 3235
+client/codex/background_terminals_test.go
+  s_0370762adce67c::t_5b1cd94abd7c0a 1-44
+agent/codex/background_terminals.go
+  s_0370762adce67c::t_afd9957cc003bc 24,91,94-100,118,215,217,220,244
+  s_0370762adce67c::t_5b1cd94abd7c0a 150,152-158,237,239-241,248-269
+  s_0370762adce67c::t_ef4f17af526284 1-23,25-29,33-40,42-55,59-90,92-93,101-117,119-149,151,159-214,216,218-219,221-236,238,242-243,245-247,270
+  s_0370762adce67c::t_2610f42f1111d2 30-32,41,56-58
+  s_0370762adce67c::t_2520ba6d44eddb 271
+client/codex/types/schema_generated_test.go
+  s_0370762adce67c::t_cf9520a262c4a7 317-326
+agent/codex/session_recovery.go
+  s_0370762adce67c::t_ef4f17af526284 257-258
+agent/codex/session.go
+  s_0370762adce67c::t_2610f42f1111d2 505-507
+  s_0370762adce67c::t_ef4f17af526284 33-47,503,508-513,525,530,544,589
+  s_0370762adce67c::t_afd9957cc003bc 526-529,531-542
+agent/codex/session_recovery_internal_test.go
+  s_0370762adce67c::t_1f5391f46901af 27-28,33-34,75-85
+client/codex/docs/protocol/capabilities.json
+  s_0370762adce67c::t_bad3435af4e079 945-946,958-962,967-968,980-984
+client/codex/docs/protocol/sources.json
+  s_0370762adce67c::t_f8c596f3cd9374 494
+harness/modules/agent/provider-matrix.md
+  s_0370762adce67c::t_10cdc18a920e7b 134
+harness/modules/codex/native-protocol.md
+  s_0370762adce67c::t_067bb20fd79605 62-71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4eef621fd48129b185bec4a40b18a425a1e7452e",
+  "prompts": {},
+  "sessions": {
+    "s_0370762adce67c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2708f-e954-7a32-8ea9-7935e56be732",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

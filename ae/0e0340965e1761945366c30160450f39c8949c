@@ -1,0 +1,21 @@
+tests/simulation/external/README.md
+  s_e9d25ac66e1afa::t_fb25768e2d5c24 14-16,20-21,30-34,47-53,64-70
+tests/simulation/external/background.py
+  s_e9d25ac66e1afa::t_2fe8c461f8b0d8 358-361,365,421
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ae0e0340965e1761945366c30160450f39c8949c",
+  "prompts": {},
+  "sessions": {
+    "s_e9d25ac66e1afa": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2709c-8e3e-78a1-9279-4116cf8f1a5f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

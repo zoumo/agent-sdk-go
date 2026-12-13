@@ -1125,7 +1125,7 @@ func (s *session) commandsChangedEvent(
 		"",
 		agent.AvailableCommandsUpdatePayload{AvailableCommands: commands},
 		nativeEventTime(received.Raw),
-		map[string]any{"commands": append(json.RawMessage(nil), received.Event.Raw...)},
+		nil,
 	)
 	if err != nil {
 		return nil, err
@@ -1225,26 +1225,9 @@ func (s *session) unsupportedNativeEvent(
 	nativeSubtype string,
 	extras map[string]any,
 ) ([]agent.Event, error) {
-	raw := received.Event.Raw
-	if len(raw) == 0 {
-		raw = received.Raw
-	}
 	extras["nativeType"] = nativeType
 	extras["nativeSubtype"] = nativeSubtype
-	event, err := s.newEvent(
-		received,
-		"",
-		agent.UnsupportedNativeEventPayload{
-			AgentType: "claude",
-			Raw:       append(json.RawMessage(nil), raw...),
-		},
-		nativeEventTime(received.Raw),
-		extras,
-	)
-	if err != nil {
-		return nil, err
-	}
-	return []agent.Event{event}, nil
+	return []agent.Event{eventenvelope.NativeGap(nativeEventTime(received.Raw), claudeEventMeta(received, extras))}, nil
 }
 
 func (s *session) gap(
@@ -1273,24 +1256,24 @@ func (s *session) newEvent(
 	eventTime time.Time,
 	extras map[string]any,
 ) (agent.Event, error) {
-	raw := received.Raw
+	return (eventenvelope.Envelope{SessionID: s.ID()}).Event(
+		itemID, payload, eventTime, claudeEventMeta(received, extras),
+	)
+}
+
+func claudeEventMeta(received claude.Received, extras map[string]any) map[string]any {
 	eventType := ""
 	subtype := ""
 	if received.Event != nil {
-		raw = received.Event.Raw
 		eventType = received.Event.Type
 		subtype = received.Event.Subtype
 	}
 	if received.Request != nil {
 		eventType = "control_request"
 		subtype = received.Request.Method()
-		raw = received.Request.Raw()
 	}
 
 	claudeMeta := map[string]any{}
-	if _, unsupported := payload.(agent.UnsupportedNativeEventPayload); !unsupported && len(raw) != 0 {
-		claudeMeta["raw"] = append(json.RawMessage(nil), raw...)
-	}
 	if eventType != "" {
 		claudeMeta["type"] = eventType
 	}
@@ -1325,12 +1308,7 @@ func (s *session) newEvent(
 		}
 	}
 
-	return (eventenvelope.Envelope{SessionID: s.ID()}).Event(
-		itemID,
-		payload,
-		eventTime,
-		map[string]any{"claude": claudeMeta},
-	)
+	return map[string]any{"claude": claudeMeta}
 }
 
 func nativeEventTime(raw json.RawMessage) time.Time {

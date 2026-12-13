@@ -158,8 +158,8 @@ func TestPiTitleSettlesInFlightWithoutResend(t *testing.T) {
 			go func() { result <- setter.SetTitle(requestCtx, titleInput) }()
 			event, err := stream.Next(ctx)
 			require.NoError(t, err)
-			received, ok := event.Payload.(agent.UnsupportedNativeEventPayload)
-			require.True(t, ok)
+			received := event.Native
+			require.NotNil(t, received)
 			assert.JSONEq(t, `{"type":"fixture_title_received"}`, string(received.Raw))
 			cause := io.ErrClosedPipe
 			if mode == "cancel" {

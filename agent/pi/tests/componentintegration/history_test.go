@@ -165,7 +165,7 @@ func TestResumeWithReplayActiveBranch(t *testing.T) {
 	assert.Equal(t, agent.InputAppliedNewWork, receipt.Result)
 	// The first live event belongs to the new prompt. Its reply comes from the
 	// same process that handled get_entries and checked the exact --session.
-	for _, want := range []agent.EventType{agent.EventSessionStateUpdate, agent.EventSessionUnsupportedNativeEvent, agent.EventAgentMessage, agent.EventSessionStateUpdate} {
+	for _, want := range []agent.EventType{agent.EventSessionStateUpdate, agent.EventSessionNativeEvent, agent.EventAgentMessage, agent.EventSessionStateUpdate} {
 		event, err := events.Next(f.ctx)
 		require.NoError(t, err)
 		require.Equal(t, want, event.Type())

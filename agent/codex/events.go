@@ -689,26 +689,10 @@ func (s *session) unsupportedNativeEvent(
 	nativeType string,
 	nativeSubtype string,
 ) ([]agent.Event, error) {
-	method := requestMethod(received)
-	raw := received.Raw
-	if len(raw) == 0 && received.Event != nil {
-		raw = received.Event.Raw
-	}
-	event, err := s.newEvent(
-		received,
-		method,
-		itemID,
-		agent.UnsupportedNativeEventPayload{
-			AgentType: "codex",
-			Raw:       append(json.RawMessage(nil), raw...),
-		},
-		time.Now().UTC(),
-		map[string]any{"nativeType": nativeType, "nativeSubtype": nativeSubtype},
-	)
-	if err != nil {
-		return nil, err
-	}
-	return []agent.Event{event}, nil
+	meta := s.eventMeta(received, requestMethod(received), map[string]any{
+		"nativeType": nativeType, "nativeSubtype": nativeSubtype, "itemId": itemID,
+	})
+	return []agent.Event{eventenvelope.NativeGap(time.Time{}, map[string]any{"codex": meta})}, nil
 }
 
 func (s *session) notificationGap(
@@ -754,19 +738,38 @@ func (s *session) newEvent(
 	eventTime time.Time,
 	extras map[string]any,
 ) (agent.Event, error) {
+	codexMeta := s.eventMeta(received, method, extras)
+	sessionID := s.ID()
+	if itemID != "" {
+		if received.Source.ItemID == "" {
+			codexMeta["itemId"] = itemID
+		}
+		child := received.Source.ThreadID
+		if child == sessionID {
+			child = ""
+		}
+		itemID = codexItemID(child, received.Source.TurnID, itemID)
+	}
+	event, err := (eventenvelope.Envelope{SessionID: sessionID}).Event(
+		itemID,
+		payload,
+		eventTime,
+		map[string]any{"codex": codexMeta},
+	)
+	if err == nil && received.Source.TurnID != "" {
+		event.Work = &agent.WorkEvidence{
+			ID:    received.Source.TurnID,
+			Child: received.Source.ThreadID != "" && received.Source.ThreadID != sessionID,
+		}
+	}
+	return event, err
+}
+
+func (s *session) eventMeta(received codex.Received, method string, extras map[string]any) map[string]any {
 	if method == "" {
 		method = requestMethod(received)
 	}
-	raw := received.Raw
-	if len(raw) == 0 && received.Event != nil {
-		raw = received.Event.Raw
-	}
-	codexMeta := map[string]any{
-		"method": method,
-	}
-	if _, unsupported := payload.(agent.UnsupportedNativeEventPayload); !unsupported {
-		codexMeta["raw"] = append(json.RawMessage(nil), raw...)
-	}
+	codexMeta := map[string]any{"method": method}
 	sessionID := s.ID()
 	if received.Source.ThreadID != "" && received.Source.ThreadID != sessionID {
 		codexMeta["sourceThreadId"] = received.Source.ThreadID
@@ -793,29 +796,7 @@ func (s *session) newEvent(
 		}
 		codexMeta[key] = value
 	}
-	if itemID != "" {
-		if received.Source.ItemID == "" {
-			codexMeta["itemId"] = itemID
-		}
-		child := received.Source.ThreadID
-		if child == sessionID {
-			child = ""
-		}
-		itemID = codexItemID(child, received.Source.TurnID, itemID)
-	}
-	event, err := (eventenvelope.Envelope{SessionID: sessionID}).Event(
-		itemID,
-		payload,
-		eventTime,
-		map[string]any{"codex": codexMeta},
-	)
-	if err == nil && received.Source.TurnID != "" {
-		event.Work = &agent.WorkEvidence{
-			ID:    received.Source.TurnID,
-			Child: received.Source.ThreadID != "" && received.Source.ThreadID != sessionID,
-		}
-	}
-	return event, err
+	return codexMeta
 }
 
 func codexItemID(child, turn, item string) string {

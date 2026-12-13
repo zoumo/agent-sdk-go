@@ -43,7 +43,7 @@ func (e Envelope) Event(
 
 // ReplayEvent builds and validates a retained content envelope.
 func (e Envelope) ReplayEvent(itemID string, payload agent.Payload, occurred time.Time, meta map[string]any, source agent.ReplaySource) (agent.Event, error) {
-	return e.build(uuidv4.New, itemID, payload, occurred, meta, &source)
+	return e.build(uuidv4.New, itemID, payload, occurred, meta, &source, nil)
 }
 
 func (e Envelope) event(
@@ -53,11 +53,11 @@ func (e Envelope) event(
 	occurred time.Time,
 	meta map[string]any,
 ) (agent.Event, error) {
-	return e.build(newID, itemID, payload, occurred, meta, nil)
+	return e.build(newID, itemID, payload, occurred, meta, nil, nil)
 }
 
 func (e Envelope) build(
-	newID func() (string, error), itemID string, payload agent.Payload, occurred time.Time, meta map[string]any, replay *agent.ReplaySource,
+	newID func() (string, error), itemID string, payload agent.Payload, occurred time.Time, meta map[string]any, replay *agent.ReplaySource, native *agent.NativeEvent,
 ) (agent.Event, error) {
 	eventID, err := newID()
 	if err != nil {
@@ -86,6 +86,7 @@ func (e Envelope) build(
 		Payload:   payload,
 		Meta:      meta,
 		Replay:    replay,
+		Native:    native,
 	}
 	if err := event.Validate(); err != nil {
 		return agent.Event{}, envelopeError(

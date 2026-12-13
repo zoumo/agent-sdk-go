@@ -1,5 +1,12 @@
 # Unified Agent
 
+Read `Event.Native` while consuming the single session event stream to inspect
+the original provider JSON. An event of type `session.native_event` carries the
+original object on its own. Set `OpenOptions.DisableNativeEvents` to `true` on
+Open or Resume to consume just the unified projection.
+See the [native event contract](../harness/modules/agent/events.md#原生事件).
+
+
 ## Failed session opens
 
 When Claude or Codex returns an error without a session from `Open`, `Resume`

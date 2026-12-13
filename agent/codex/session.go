@@ -11,6 +11,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/agent/internal/corelease"
+	"github.com/zoumo/agent-sdk-go/agent/internal/eventenvelope"
 	"github.com/zoumo/agent-sdk-go/agent/internal/eventstream"
 	"github.com/zoumo/agent-sdk-go/agent/internal/interactionledger"
 	"github.com/zoumo/agent-sdk-go/agent/internal/interrupt"
@@ -39,6 +40,7 @@ type session struct {
 	reconciling    bool
 	tools          agent.EffectiveTools
 	stream         *eventstream.Stream
+	nativeEvents   eventenvelope.NativeSource
 
 	mu       sync.Mutex
 	closed   bool
@@ -65,10 +67,15 @@ func newSession(
 	tools agent.EffectiveTools,
 	dynamicTools map[string]dynamicToolHandler,
 	process *localProcess,
+	disableNativeEvents bool,
 ) *session {
 	created := &session{
-		provider:          provider,
-		id:                native.ThreadID(),
+		provider: provider,
+		id:       native.ThreadID(),
+		nativeEvents: eventenvelope.NativeSource{
+			Envelope:  eventenvelope.Envelope{SessionID: native.ThreadID()},
+			AgentType: "codex", Disabled: disableNativeEvents, ReportGap: provider.telemetry.RecordMappingGap,
+		},
 		native:            native,
 		tools:             tools,
 		interactions:      make(map[agent.InteractionRef]*pendingInteraction),
@@ -500,14 +507,19 @@ func (s *session) receiveUntilTerminal(recovering bool) (error, bool) {
 }
 
 func (s *session) deliverReceived(received codex.Received, stop context.CancelCauseFunc) error {
-	if s.superseded(received) || s.dispatchDynamicTool(received, stop) {
-		return nil
+	var events []agent.Event
+	if !s.superseded(received) && !s.dispatchDynamicTool(received, stop) {
+		var err error
+		events, err = s.convertReceived(received)
+		if err != nil {
+			return err
+		}
 	}
-	events, err := s.convertReceived(received)
-	if err != nil {
-		return err
+	var raw json.RawMessage
+	if received.Kind == codex.ReceivedEvent || received.Kind == codex.ReceivedRequest {
+		raw = received.Raw
 	}
-	if err := s.publishObserved(received.Source, events); err != nil {
+	if err := s.publishObserved(received.Source, raw, events); err != nil {
 		return adapterError(agent.ErrorUnavailable, agent.ErrorReasonEventDeliveryFailed, "deliver unified Codex event", err)
 	}
 	return nil

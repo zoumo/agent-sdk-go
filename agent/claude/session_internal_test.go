@@ -327,11 +327,10 @@ func TestToolResultNonTextContentIsUnsupported(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.Len(t, events, 1)
-	assert.Equal(t, agent.EventSessionUnsupportedNativeEvent, events[0].Type())
-	payload, ok := events[0].Payload.(agent.UnsupportedNativeEventPayload)
+	assert.Equal(t, agent.EventSessionNativeEvent, events[0].Type())
+	payload, ok := events[0].Payload.(agent.NativeEventPayload)
 	require.True(t, ok)
-	assert.Equal(t, "claude", payload.AgentType)
-	assert.JSONEq(t, string(raw), string(payload.Raw))
+	assert.Equal(t, agent.NativeEventUnsupported, payload.Reason)
 	meta := requireClaudeEventMeta(t, events[0])
 	assert.Equal(t, "tool-1", meta["toolUseId"])
 	assert.Equal(t, "user", meta["nativeType"])
@@ -452,9 +451,7 @@ func TestMixedUserContentReportsUnsupportedBlockWithoutDroppingText(t *testing.T
 	require.NoError(t, err)
 	require.Len(t, events, 2)
 	assert.Equal(t, agent.EventUserMessage, events[0].Type())
-	assert.Equal(t, agent.UnsupportedNativeEventPayload{
-		AgentType: "claude", Raw: raw,
-	}, events[1].Payload)
+	assert.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventUnsupported}, events[1].Payload)
 	meta := requireClaudeEventMeta(t, events[1])
 	assert.Equal(t, "image", meta["blockType"])
 }
@@ -785,9 +782,7 @@ func TestSemanticSystemNotificationBecomesUnsupportedNativeEvent(t *testing.T) {
 			})
 			require.NoError(t, err)
 			require.Len(t, events, 1)
-			assert.Equal(t, agent.UnsupportedNativeEventPayload{
-				AgentType: "claude", Raw: raw,
-			}, events[0].Payload)
+			assert.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventUnsupported}, events[0].Payload)
 			meta := requireClaudeEventMeta(t, events[0])
 			assert.Equal(t, subtype, meta["subtype"])
 			assert.NotContains(t, meta, "raw")

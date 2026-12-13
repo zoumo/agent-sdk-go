@@ -35,6 +35,10 @@ func TestPermissionAnswerPreservesAuthorityUntilNativeClose(t *testing.T) {
 	require.Empty(t, pendingInteractionEvents(t, session))
 	submitInteractionTurn(t, ctx, session)
 	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+	source := nextEvent(t, ctx, stream)
+	require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventExpanded}, source.Payload)
+	require.NotNil(t, source.Native)
+	require.Contains(t, string(source.Native.Raw), "approval-1")
 	require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
 	snapshot := onlyPendingInteraction(t, session)
 	published := nextEvent(t, ctx, stream)
@@ -47,10 +51,7 @@ func TestPermissionAnswerPreservesAuthorityUntilNativeClose(t *testing.T) {
 		payload.Request.Options[0].OptionID = "changed"
 		meta, ok := event.Meta["codex"].(map[string]any)
 		require.True(t, ok)
-		raw, ok := meta["raw"].(json.RawMessage)
-		require.True(t, ok)
-		require.NotEmpty(t, raw)
-		raw[0] = ' '
+		require.NotContains(t, meta, "raw")
 		meta["requestId"] = "changed"
 	}
 	requested, ok := snapshot.Payload.(agent.InteractionRequestedPayload)
@@ -364,12 +365,12 @@ func TestChildInteractionsRetainOriginalAuthority(t *testing.T) {
 			require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
 
 			child := nextEvent(t, ctx, stream)
-			require.Equal(t, agent.EventSessionUnsupportedNativeEvent, child.Type())
+			require.Equal(t, agent.EventSessionNativeEvent, child.Type())
 			assert.Equal(t, "child-a", eventCodexMeta(t, child)["sourceThreadId"])
-			assert.Equal(t, agent.UnsupportedNativeEventPayload{
+			assert.Equal(t, &agent.NativeEvent{
 				AgentType: "codex",
 				Raw:       json.RawMessage(`{"method":"thread/started","params":{"thread":{"id":"child-a","parentThreadId":"root-a"}}}`),
-			}, child.Payload)
+			}, child.Native)
 
 			require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
 			requestEvent := nextEvent(t, ctx, stream)
@@ -437,11 +438,11 @@ func TestChildBlockingInteractionSurvivesRootSettlement(t *testing.T) {
 			require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
 
 			child := nextEvent(t, ctx, stream)
-			require.Equal(t, agent.EventSessionUnsupportedNativeEvent, child.Type())
-			assert.Equal(t, agent.UnsupportedNativeEventPayload{
+			require.Equal(t, agent.EventSessionNativeEvent, child.Type())
+			assert.Equal(t, &agent.NativeEvent{
 				AgentType: "codex",
 				Raw:       json.RawMessage(`{"method":"thread/started","params":{"thread":{"id":"child-a","parentThreadId":"root-a"}}}`),
-			}, child.Payload)
+			}, child.Native)
 
 			require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
 			requested := nextInteractionRequested(t, ctx, stream)

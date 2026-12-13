@@ -197,12 +197,9 @@ func TestEventTypeIsDerivedFromEveryPayloadBranch(t *testing.T) {
 			want:    agent.EventSessionError,
 		},
 		{
-			name: "unsupported native event",
-			payload: agent.UnsupportedNativeEventPayload{
-				AgentType: "codex",
-				Raw:       json.RawMessage(`{"method":"item/completed","params":{"unknown":[null,9007199254740993]}}`),
-			},
-			want: agent.EventSessionUnsupportedNativeEvent,
+			name:    "unsupported native event",
+			payload: agent.NativeEventPayload{Reason: agent.NativeEventUnsupported},
+			want:    agent.EventSessionNativeEvent,
 		},
 		{
 			name:    "info update",
@@ -263,6 +260,9 @@ func TestEventTypeIsDerivedFromEveryPayloadBranch(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			event := validEvent(tt.itemID, tt.payload)
+			if event.Type() == agent.EventSessionNativeEvent {
+				event.Native = &agent.NativeEvent{AgentType: "codex", Raw: json.RawMessage(`{}`)}
+			}
 
 			assert.Equal(t, tt.want, event.Type())
 			require.NoError(t, event.Validate())
@@ -401,11 +401,11 @@ func TestEventValidationRejectsInvalidEnvelopeAndPayloadFacts(t *testing.T) {
 		},
 		{
 			name:  "unsupported native event missing agent type",
-			event: validEvent("", agent.UnsupportedNativeEventPayload{Raw: json.RawMessage(`{}`)}),
+			event: nativeEnvelopeForTest(agent.NativeEventUnsupported, &agent.NativeEvent{Raw: json.RawMessage(`{}`)}),
 		},
 		{
 			name:  "unsupported native event requires a JSON object",
-			event: validEvent("", agent.UnsupportedNativeEventPayload{AgentType: "codex", Raw: json.RawMessage(`null`)}),
+			event: nativeEnvelopeForTest(agent.NativeEventUnsupported, &agent.NativeEvent{AgentType: "codex", Raw: json.RawMessage(`null`)}),
 		},
 		{
 			name:  "empty info update",
@@ -842,6 +842,7 @@ func TestToolPayloadContentAcceptsEveryContentBlock(t *testing.T) {
 			var decoded agent.Event
 			require.NoError(t, json.Unmarshal(encoded, &decoded))
 			assert.Equal(t, original.Payload, decoded.Payload)
+			assert.Equal(t, original.Native, decoded.Native)
 		})
 	}
 }
@@ -921,10 +922,8 @@ func TestEventJSONRoundTripsEveryPayloadBranch(t *testing.T) {
 			value: agent.SessionErrorPayload{Message: "failed", Reason: "native"},
 		},
 		{
-			name: "unsupported native event",
-			value: agent.UnsupportedNativeEventPayload{
-				AgentType: "claude", Raw: json.RawMessage(`{"type":"system","subtype":"future_event"}`),
-			},
+			name:  "unsupported native event",
+			value: agent.NativeEventPayload{Reason: agent.NativeEventUnsupported},
 		},
 		{
 			name:  "info update",
@@ -985,6 +984,9 @@ func TestEventJSONRoundTripsEveryPayloadBranch(t *testing.T) {
 	for _, tc := range payloads {
 		t.Run(tc.name, func(t *testing.T) {
 			original := validEvent(tc.itemID, tc.value)
+			if original.Type() == agent.EventSessionNativeEvent {
+				original.Native = &agent.NativeEvent{AgentType: "claude", Raw: json.RawMessage(`{"type":"system","subtype":"future_event"}`)}
+			}
 			encoded, err := json.Marshal(original)
 			require.NoError(t, err)
 
@@ -992,6 +994,7 @@ func TestEventJSONRoundTripsEveryPayloadBranch(t *testing.T) {
 			require.NoError(t, json.Unmarshal(encoded, &decoded))
 			assert.Equal(t, original.Type(), decoded.Type())
 			assert.Equal(t, original.Payload, decoded.Payload)
+			assert.Equal(t, original.Native, decoded.Native)
 		})
 	}
 }

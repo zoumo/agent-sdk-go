@@ -66,43 +66,31 @@ func New(provider string, traces trace.TracerProvider, meters metric.MeterProvid
 	}
 }
 
-type publishedEvent struct {
-	eventType   string
-	unsupported []attribute.KeyValue
-}
-
-// PreparePublication captures telemetry fields before the consumer can read
-// the events. The returned callback records them after the stream accepts the batch.
+// PreparePublication captures event types before the consumer can read the batch.
 func (t Telemetry) PreparePublication(events []agent.Event) func() {
-	snapshot := make([]publishedEvent, len(events))
+	if t.published == nil {
+		return nil
+	}
+	types := make([]agent.EventType, len(events))
 	for i, event := range events {
-		if t.published != nil {
-			snapshot[i].eventType = string(event.Type())
-		}
-		if payload, ok := event.Payload.(agent.UnsupportedNativeEventPayload); ok && t.tracer != nil {
-			snapshot[i].unsupported = t.unsupportedEventAttributes(event, payload.AgentType)
-		}
+		types[i] = event.Type()
 	}
 	return func() {
 		ctx := context.Background()
-		for _, event := range snapshot {
-			if t.published != nil {
-				t.published.Add(ctx, 1, metric.WithAttributes(
-					t.provider,
-					attribute.String("event.type", event.eventType),
-				))
-			}
-			if event.unsupported != nil {
-				_, span := t.tracer.Start(ctx, "agent.unsupported_native_event", trace.WithAttributes(event.unsupported...))
-				span.End()
-			}
+		for _, kind := range types {
+			t.published.Add(ctx, 1, metric.WithAttributes(t.provider, attribute.String("event.type", string(kind))))
 		}
 	}
 }
 
-func (t Telemetry) unsupportedEventAttributes(event agent.Event, agentType string) []attribute.KeyValue {
-	attrs := []attribute.KeyValue{t.provider, attribute.String("session.id", event.SessionID)}
-	meta, _ := event.Meta[agentType].(map[string]any)
+// RecordMappingGap records one projection gap per input, independent of
+// whether the stream publishes its native evidence.
+func (t Telemetry) RecordMappingGap(sessionID string, metadata map[string]any) {
+	if t.tracer == nil {
+		return
+	}
+	attrs := []attribute.KeyValue{t.provider, attribute.String("session.id", sessionID)}
+	meta, _ := metadata[t.provider.Value.AsString()].(map[string]any)
 	if method, _ := meta["method"].(string); method != "" {
 		attrs = append(attrs, attribute.String("native.method", method))
 	}
@@ -112,7 +100,8 @@ func (t Telemetry) unsupportedEventAttributes(event agent.Event, agentType strin
 	if subtype, _ := meta["nativeSubtype"].(string); subtype != "" {
 		attrs = append(attrs, attribute.String("native.subtype", subtype))
 	}
-	return attrs
+	_, span := t.tracer.Start(context.Background(), "agent.unsupported_native_event", trace.WithAttributes(attrs...))
+	span.End()
 }
 
 type Observation struct {

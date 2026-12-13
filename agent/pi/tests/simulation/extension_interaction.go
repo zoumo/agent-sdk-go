@@ -188,9 +188,9 @@ func (f extensionFlow) controlDuringApproval() error {
 			}
 			continue
 		}
-		native, ok := event.Payload.(agent.UnsupportedNativeEventPayload)
+		native := event.Native
 		var thinking struct{ Type, Level string }
-		if !ok || native.AgentType != "pi" || json.Unmarshal(native.Raw, &thinking) != nil ||
+		if native == nil || native.AgentType != "pi" || json.Unmarshal(native.Raw, &thinking) != nil ||
 			thinking.Type != "thinking_level_changed" || thinking.Level != "low" {
 			return errors.New("pi: native thinking-level event is missing or invalid")
 		}

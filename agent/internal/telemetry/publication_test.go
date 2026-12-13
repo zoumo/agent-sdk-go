@@ -56,13 +56,14 @@ func TestPublicationSnapshotsDeliveredEvent(t *testing.T) {
 
 	event := agent.Event{
 		SessionID: "session-1",
-		Payload:   agent.UnsupportedNativeEventPayload{AgentType: "codex"},
+		Payload:   agent.NativeEventPayload{Reason: agent.NativeEventUnsupported},
 		Meta: map[string]any{"codex": map[string]any{
 			"method":        "original method",
 			"nativeType":    "original type",
 			"nativeSubtype": "original subtype",
 		}},
 	}
+	instruments.RecordMappingGap(event.SessionID, event.Meta)
 	require.NoError(t, stream.Publish([]agent.Event{event}))
 	stream.ObservationEnded(nil)
 	<-stream.Done()

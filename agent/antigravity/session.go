@@ -17,14 +17,15 @@ import (
 )
 
 type session struct {
-	connection *corelease.Connection
-	client     *native.Client
-	envelope   eventenvelope.Envelope
-	stream     *eventstream.Stream
-	caps       agent.Capabilities
-	ledger     *interactionledger.Ledger
-	process    *native.LocalProcess
-	done       chan struct{}
+	connection   *corelease.Connection
+	client       *native.Client
+	envelope     eventenvelope.Envelope
+	stream       *eventstream.Stream
+	nativeEvents eventenvelope.NativeSource
+	caps         agent.Capabilities
+	ledger       *interactionledger.Ledger
+	process      *native.LocalProcess
+	done         chan struct{}
 
 	deliveryErr  error
 	mu           sync.Mutex
@@ -57,11 +58,15 @@ var (
 	_ agent.LocalProcessOwner = (*session)(nil)
 )
 
-func newSession(core *Core, client *native.Client, id string, caps agent.Capabilities) *session {
+func newSession(core *Core, client *native.Client, id string, caps agent.Capabilities, disableNativeEvents bool) *session {
 	s := &session{
 		client: client, envelope: eventenvelope.Envelope{SessionID: id}, caps: caps,
 		ledger: interactionledger.New("antigravity-"), prompts: make(map[string]*antigravitycontrol.PromptWriteState),
 		interactions: make(map[agent.InteractionRef]*interaction), tools: make(map[string]toolIdentity),
+	}
+	s.nativeEvents = eventenvelope.NativeSource{
+		Envelope: s.envelope, AgentType: "antigravity", Disabled: disableNativeEvents,
+		ReportGap: core.telemetry.RecordMappingGap,
 	}
 	if process, ok := client.LocalProcess(); ok {
 		s.process = process
@@ -88,8 +93,9 @@ func newSession(core *Core, client *native.Client, id string, caps agent.Capabil
 			closeErr = operationError("close", false, client.Close())
 			return closeErr
 		},
-		FinalCause:  func() error { return closeErr },
-		CloseEvents: s.closeInteractionEvents,
+		FinalCause:         func() error { return closeErr },
+		PreparePublication: core.telemetry.PreparePublication,
+		CloseEvents:        s.closeInteractionEvents,
 		Release: func() {
 			if s.process == nil {
 				core.leases.SessionClosed(s)

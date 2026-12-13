@@ -21,7 +21,7 @@ func (s *session) project(native pi.Event, f *pirpc.Fields) ([]agent.Event, erro
 	var item string
 	var nativeRequestID string
 	var payloads []agent.Payload
-	fallback := agent.UnsupportedNativeEventPayload{AgentType: "pi", Raw: native.Raw}
+	fallback := agent.NativeEventPayload{Reason: agent.NativeEventUnsupported}
 	if native.Type == "extension_ui_request" || f != nil {
 		switch native.Type {
 		case "extension_ui_request":
@@ -161,13 +161,17 @@ func (s *session) project(native pi.Event, f *pirpc.Fields) ([]agent.Event, erro
 			piMeta["nativeRequestId"] = nativeRequestID
 		}
 		meta := map[string]any{"pi": piMeta}
+		if _, gap := payload.(agent.NativeEventPayload); gap {
+			events = append(events, eventenvelope.NativeGap(occurred, meta))
+			continue
+		}
 		event, err := envelope.Event(payloadItem, payload, occurred, meta)
 		if err != nil {
 			return nil, err
 		}
 		events = append(events, event)
 	}
-	return events, nil
+	return s.nativeEvents.Batch(native.Raw, events)
 }
 
 func compactionSucceeded(result json.RawMessage) bool {

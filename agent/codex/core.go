@@ -387,7 +387,7 @@ func (p *Core) attachSession(
 			return nil, adapterError(agent.ErrorNativeRejected, ErrorReasonPermissionPresetMismatch,
 				"Codex did not confirm the requested approval and sandbox settings", nil)
 		}
-		created := newSession(p, native, tools, dynamicTools, process) //nolint:contextcheck // Session teardown runs on session lifetime, not open ctx.
+		created := newSession(p, native, tools, dynamicTools, process, options.DisableNativeEvents) //nolint:contextcheck // Session teardown runs on session lifetime, not open ctx.
 		if p.threadIDs != nil {
 			created.client = client
 			created.recovery = recoveryOptions(resolved, native)

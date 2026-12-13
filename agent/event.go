@@ -1,34 +1,36 @@
 package agent
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"reflect"
 	"time"
+	"unicode/utf8"
 )
 
 // EventType identifies the single payload branch carried by an Event.
 type EventType string
 
 const (
-	EventUserMessage                   EventType = "user.message"
-	EventAgentMessage                  EventType = "agent.message"
-	EventAgentThinking                 EventType = "agent.thinking"
-	EventAgentToolCall                 EventType = "agent.tool_call"
-	EventAgentToolResult               EventType = "agent.tool_result"
-	EventAgentMessageChunk             EventType = "agent.message_chunk"
-	EventAgentThinkingChunk            EventType = "agent.thinking_chunk"
-	EventAgentToolCallChunk            EventType = "agent.tool_call_chunk"
-	EventSessionStateUpdate            EventType = "session.state_update"
-	EventSessionError                  EventType = "session.error"
-	EventSessionUnsupportedNativeEvent EventType = "session.unsupported_native_event"
-	EventSessionInfoUpdate             EventType = "session.info_update"
-	EventSessionConfigOptionUpdate     EventType = "session.config_option_update"
-	EventSessionCommandsUpdate         EventType = "session.available_commands_update"
-	EventSessionUsageUpdate            EventType = "session.usage_update"
-	EventInteractionRequested          EventType = "session.interaction_requested"
-	EventInteractionClosed             EventType = "session.interaction_closed"
-	EventReplayCompleted               EventType = "session.replay_completed"
+	EventUserMessage               EventType = "user.message"
+	EventAgentMessage              EventType = "agent.message"
+	EventAgentThinking             EventType = "agent.thinking"
+	EventAgentToolCall             EventType = "agent.tool_call"
+	EventAgentToolResult           EventType = "agent.tool_result"
+	EventAgentMessageChunk         EventType = "agent.message_chunk"
+	EventAgentThinkingChunk        EventType = "agent.thinking_chunk"
+	EventAgentToolCallChunk        EventType = "agent.tool_call_chunk"
+	EventSessionStateUpdate        EventType = "session.state_update"
+	EventSessionError              EventType = "session.error"
+	EventSessionNativeEvent        EventType = "session.native_event"
+	EventSessionInfoUpdate         EventType = "session.info_update"
+	EventSessionConfigOptionUpdate EventType = "session.config_option_update"
+	EventSessionCommandsUpdate     EventType = "session.available_commands_update"
+	EventSessionUsageUpdate        EventType = "session.usage_update"
+	EventInteractionRequested      EventType = "session.interaction_requested"
+	EventInteractionClosed         EventType = "session.interaction_closed"
+	EventReplayCompleted           EventType = "session.replay_completed"
 )
 
 // Payload is a closed event-payload union. Its unexported method prevents
@@ -64,6 +66,24 @@ type Event struct {
 	Payload   Payload
 	Meta      map[string]any
 	Replay    *ReplaySource
+	Native    *NativeEvent
+}
+
+// NativeEvent carries the original JSON object received by the adapter.
+type NativeEvent struct {
+	AgentType string          `json:"agentType"`
+	Raw       json.RawMessage `json:"raw"`
+}
+
+func (n NativeEvent) Validate() error {
+	if n.AgentType == "" {
+		return invalidArgument("missing_event_agent_type", "native event agent type is required")
+	}
+	raw := bytes.TrimSpace(n.Raw)
+	if len(raw) == 0 || raw[0] != '{' || !utf8.Valid(raw) || !json.Valid(raw) {
+		return invalidArgument("invalid_native_event", "native event raw must be a JSON object")
+	}
+	return nil
 }
 
 // Type returns the payload's fixed event type. It is empty when no payload is
@@ -96,6 +116,22 @@ func (e Event) Validate() error {
 	}
 	if err := validatePayload(payload); err != nil {
 		return err
+	}
+	if e.Type() == EventSessionNativeEvent {
+		if e.Native == nil {
+			return invalidArgument("missing_native_event", "standalone native event requires a native object")
+		}
+		if e.Work != nil {
+			return invalidArgument("invalid_work_evidence", "standalone native event cannot carry work evidence")
+		}
+	}
+	if e.Native != nil {
+		if e.Replay != nil || e.Type() == EventReplayCompleted {
+			return invalidArgument("invalid_native_replay", "replay events cannot carry live native evidence")
+		}
+		if err := e.Native.Validate(); err != nil {
+			return err
+		}
 	}
 	if work := e.Work; work != nil {
 		switch work.Status {

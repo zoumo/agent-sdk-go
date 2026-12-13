@@ -1,0 +1,77 @@
+package agent_test
+
+import (
+	"encoding/json"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/zoumo/agent-sdk-go/agent"
+)
+
+func nativeEnvelopeForTest(reason agent.NativeEventReason, native *agent.NativeEvent) agent.Event {
+	event := validEvent("", agent.NativeEventPayload{Reason: reason})
+	event.Native = native
+	return event
+}
+
+func TestNativeEventJSON(t *testing.T) {
+	raw := json.RawMessage(`{"unknown":[null,9007199254740993]}`)
+	native := &agent.NativeEvent{AgentType: "codex", Raw: raw}
+	business := validEvent("", agent.SessionErrorPayload{Message: "example"})
+	business.Native = native
+	events := []agent.Event{
+		business,
+		nativeEnvelopeForTest(agent.NativeEventConsumed, native),
+		nativeEnvelopeForTest(agent.NativeEventUnsupported, native),
+		nativeEnvelopeForTest(agent.NativeEventExpanded, native),
+	}
+	for _, original := range events {
+		wire, err := json.Marshal(original)
+		require.NoError(t, err)
+		var decoded agent.Event
+		require.NoError(t, json.Unmarshal(wire, &decoded))
+		assert.Equal(t, original.Payload, decoded.Payload)
+		require.NotNil(t, decoded.Native)
+		for i := range wire {
+			wire[i] = ' '
+		}
+		assert.Equal(t, *native, *decoded.Native)
+	}
+}
+
+func TestNativeEventRejectsMalformedUTF8(t *testing.T) {
+	event := nativeEnvelopeForTest(agent.NativeEventConsumed, &agent.NativeEvent{
+		AgentType: "codex",
+		Raw:       json.RawMessage("{\"key\":\"\xff\"}"),
+	})
+	require.Error(t, event.Validate())
+}
+
+func TestNativeEventJSONRejectsInvalidCombinations(t *testing.T) {
+	const base = `{"eventId":"33b46a9a-bbd5-4e4b-8947-cf1c599b9883","time":"2026-12-14T00:00:00Z","sessionId":"s1",`
+	const native = `"native":{"agentType":"codex","raw":{"future":null}}`
+	const standalone = `"type":"session.native_event","payload":{"reason":"unsupported"}`
+	for name, suffix := range map[string]string{
+		"old type":        `"type":"session.unsupported_native_event","payload":{"agentType":"codex","raw":{}}`,
+		"missing reason":  `"type":"session.native_event","payload":{},` + native,
+		"unknown reason":  `"type":"session.native_event","payload":{"reason":"future"},` + native,
+		"extra payload":   `"type":"session.native_event","payload":{"reason":"consumed","agentType":"codex"},` + native,
+		"missing native":  standalone,
+		"null native":     standalone + `,"native":null`,
+		"extra native":    standalone + `,"native":{"agentType":"codex","raw":{},"future":true}`,
+		"null raw":        standalone + `,"native":{"agentType":"codex","raw":null}`,
+		"array raw":       standalone + `,"native":{"agentType":"codex","raw":[]}`,
+		"missing type":    standalone + `,"native":{"raw":{}}`,
+		"item":            standalone + `,"itemId":"item",` + native,
+		"work":            standalone + `,"work":{"id":"turn"},` + native,
+		"replay":          standalone + `,"replay":{"nativeRecordId":"old","native":{}},` + native,
+		"replay boundary": `"type":"session.replay_completed","payload":{"verification":"caller_acknowledged"},` + native,
+	} {
+		t.Run(name, func(t *testing.T) {
+			var decoded agent.Event
+			require.Error(t, json.Unmarshal([]byte(base+suffix+"}"), &decoded))
+		})
+	}
+}

@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 
 	"github.com/zoumo/agent-sdk-go/client/pi"
@@ -30,7 +29,7 @@ func AcceptBash(ctx context.Context, mock *mocktest.Session, observations io.Wri
 
 	output := json.NewEncoder(observations)
 	for _, command := range []string{"/bin/sleep 3", "/bin/sleep 17.0606 </dev/null >/dev/null 2>&1 &"} {
-		prompt := fmt.Sprintf("Use the bash tool once with the exact command `%s`. When the tool returns, reply BG06_PI_OK. Do not run any other commands.", command)
+		prompt := "Use the bash tool once with the exact command `" + command + "`. When the tool returns, reply BG06_PI_OK. Do not run any other commands."
 		if _, err := session.Prompt(ctx, prompt, nil, "steer"); err != nil {
 			return err
 		}
@@ -71,17 +70,17 @@ func expectBashSettlement(ctx context.Context, session *pi.Session, command stri
 		switch event.Type {
 		case "tool_execution_start":
 			if toolID != "" || native.ToolName != "bash" || native.Args.Command != command || native.ToolCallID == "" {
-				return "", errors.New("Pi issued a different Bash call")
+				return "", errors.New("unexpected Pi Bash call")
 			}
 			toolID = native.ToolCallID
 		case "tool_execution_end":
 			if toolID == "" || native.ToolCallID != toolID || native.IsError || returned {
-				return "", errors.New("Pi did not return a successful result for the original Bash call")
+				return "", errors.New("missing successful Pi result for the original Bash call")
 			}
 			returned = true
 		case "agent_settled":
 			if !returned || native.Aborted {
-				return "", errors.New("Pi settled before the Bash result")
+				return "", errors.New("received Pi settlement before the Bash result")
 			}
 			return toolID, nil
 		}

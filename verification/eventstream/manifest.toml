@@ -1,5 +1,5 @@
 id = "eventstream"
-commit = "539ee5e01473ececab46d3ab2057f32a587915bd"
+commit = "8b4cc822cbb8f31dddf58723e73f4813d3004bea"
 directories = ["agent/internal/eventstream", "internal/queue", "agent/internal/historyreader"]
 files = [
   "agent/internal/eventenvelope/envelope.go", "agent/event.go", "agent/event_json.go",
@@ -58,15 +58,15 @@ tests = [
 "agent/claude/history.go" = "95a9bdf1502e24ca81d51da3b15e7cb387e0e7a9c316a3ee8e15919d52018d0b"
 "agent/claude/session.go" = "3599f5a28a13449f6ac4e0fd0b057031a0f7cb10d97d83bdbe1e3037319741e1"
 "agent/codex/history.go" = "6774de90be6b2beb1946d5e7d9eb9cc4bfbbcb3112cabbfcbcf0b96063e15e6b"
-"agent/codex/session.go" = "ef23db063d323b06518a937618d2811ccda7abb4d84e09e59cdd846de5c0e1fc"
+"agent/codex/session.go" = "1717bbcdf1e7ac1ab4eaa2b6a7b480cbf042c36a5a3385c1053fb74f440de30e"
 "agent/pi/core.go" = "a71783b2289002ffdb4f5e55bd63c69aa56236ccbec701d91902d57294ef69e5"
 "agent/pi/session.go" = "696c8e048d1c800eaf87994b65954bad50fa9baff8dd844c52647c1d4007f376"
 "agent/claude/background.go" = "6989253df9d2fbb8549960085be65fd7ce4f9c88845a03f7ab4ad95796ca3022"
 "agent/claude/events.go" = "0aa253df2754b5ee33f5179f36818ab8124124bb63d6041794ca9a0149c9cee7"
-"agent/codex/background_terminals.go" = "12bd2070c9e5f36a190aacbae487587cbbd42fefbec078be30f24f491858a533"
+"agent/codex/background_terminals.go" = "563ed3799d7127ebebd1415a8da1b526ea0541f7270b7566799fff751e677a71"
 "agent/codex/checkpoint.go" = "92c1d61af2e2ffca3c5c22606557bd019cd5b2d31058177039434fb57f9e6428"
 "agent/codex/events.go" = "1cc54965bc6fc1dd667e644e098647255157a95313c7b375181c0a37b324e612"
-"agent/codex/session_recovery.go" = "3af24e2ac519e3d28c761d6224e3ee464f8e73ba0a15eea0ad254b80ead03b4e"
+"agent/codex/session_recovery.go" = "586c0c1f0dbb74c6944f26df7d889f6848e27ad3647badebb6e1b86dc5457df6"
 "agent/internal/sessionstatus/background.go" = "1b50d4dee5bc2376ed40b14e5bc14f4d2caa91554f01c71cade82e62d8441410"
 "agent/pi/events.go" = "c6c7c2bf69f79922a83a5271eb6fe8b6d54e60e6a261a59843900408d4873333"
 "agent/status.go" = "435918b8bcdb4ff3639cb66f7699f8b49b55eee22e61bd00290a00f1b55432e4"

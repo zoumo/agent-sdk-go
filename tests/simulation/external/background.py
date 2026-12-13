@@ -355,10 +355,14 @@ def claude_stop(peer, tool, gate=None, record=False):
 
 
 def pi_bash(peer, os_evidence):
+    peer.send({"id": "1", "type": "get_state"})
+    state = peer.until(lambda frame: frame.get("type") == "response" and frame.get("id") == "1")
+    check(state.get("success") and state.get("data", {}).get("model", {}).get("id") == "group/worker",
+          "Pi reported the group/worker model through the fixture route")
     for ordinal, (request, shell) in enumerate((
         ("ordinary", "/bin/sleep 3"),
         ("detached", "/bin/sleep 17.0606 </dev/null >/dev/null 2>&1 &"),
-    ), start=1):
+    ), start=2):
         request_id = str(ordinal)
         prompt = (f"Use the bash tool once with the exact command `{shell}`. "
                   "When the tool returns, reply BG06_PI_OK. Do not run any other commands.")
@@ -414,7 +418,7 @@ def antigravity_async(peer, cwd):
     def rpc(request, method, **params):
         peer.send({"jsonrpc": "2.0", "id": request, "method": method, "params": params})
 
-    rpc(1, "initialize", protocolVersion=1, clientCapabilities={},
+    rpc(1, "initialize", protocolVersion=1,
         clientInfo={"name": "background-fixture", "version": "1"})
     init = peer.response(1)
     check(init.get("protocolVersion") == 1 and init.get("agentInfo", {}).get("version") == "1.5.27",

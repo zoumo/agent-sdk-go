@@ -1,5 +1,5 @@
 id = "input"
-commit = "1384d225fd769185ca1248d46de6c417167b39a0"
+commit = "539ee5e01473ececab46d3ab2057f32a587915bd"
 directories = ["agent/claude", "agent/codex"]
 files = [
   "agent/input.go", "agent/inject.go", "agent/session.go", "agent/errors.go",
@@ -14,7 +14,7 @@ rules = ["Exclusive", "UnknownBlocked", "Available", "InjectPreservesTarget"]
 witnesses = [
   "NeverSS", "NeverSI", "NeverIS", "NeverII", "NeverStartedFirst", "NeverStartedLater",
   "NeverIdleRecovery", "NeverRunningBlock", "NeverUnknownInject", "NeverRejected",
-  "NeverNotSent", "NeverPreserved",
+  "NeverNotSent", "NeverPreserved", "NeverClaudeStaleIdle", "NeverCodexStaleIdle",
 ]
 packages = ["agent/codex", "agent/claude"]
 replay_files = ["agent/codex/formal_input_test.go", "agent/claude/formal_input_test.go"]
@@ -27,12 +27,13 @@ tests = [
   "TestFormalInputCodexEvidence/ActiveUnknown", "TestFormalInputClaudeOverlap",
   "TestFormalInputClaudeEvidence/RunningFirst", "TestFormalInputClaudeEvidence/UnknownFirst",
   "TestFormalInputClaudeEvidence/IdleFirst", "TestFormalInputClaudeEvidence/InjectUnknown",
+  "TestFormalInputClaudeDuplicateIdle", "TestFormalInputCodexUnscopedIdle",
 ]
 
 [sources]
 "agent/input.go" = "60aa61cfe79e448d90918004327e571c18d174268068a96b676fabb2c8dba2aa"
 "agent/inject.go" = "0b638cf12163d695b27b559046b3d8da35c30b89a1d05086916a1d470ba11207"
-"agent/session.go" = "679ac19b9859b99b92ccf75cf3e81066d51b43acf0d96af53deb097c53ab7dcc"
+"agent/session.go" = "ae58531b2671ac191944f5997a0a8ea257ba8b01bba4b20baea11f61ad0485ac"
 "agent/errors.go" = "53efbe794f8e49c63e98e8b78ab37095bc8e4944fbc8c6bd524aa3edf85829ee"
 "agent/internal/telemetry/submission.go" = "cddf399755b0743e31219d9acaf3f9544ed870f0c706a40adabd7c7788373f3f"
 "agent/internal/submissiontrace/trace.go" = "70bbd390cf7e77b1dbad21a057a7913d7af0f2aaa38e81cf07e89dbf320da8f8"
@@ -46,47 +47,47 @@ tests = [
 "agent/claude/environment.go" = "dbd5ebad62615338086c1c1582cc7d7b896365f47baae13acc063f7b5bfc492a"
 "agent/claude/error_reasons.go" = "a40404babe360585e1bb379788b2ef1a6748bec8d23db032717d6477b88523c8"
 "agent/claude/errors.go" = "cba7e1a92b5b69840eba48b2d3b2a7f397dd8ac7406ed39122e04f5d4e23a453"
-"agent/claude/events.go" = "35872c3d6c30259efe8f7124a74614b4996909125fb42fff6d4c4caa9b12c360"
+"agent/claude/events.go" = "0aa253df2754b5ee33f5179f36818ab8124124bb63d6041794ca9a0149c9cee7"
 "agent/claude/history.go" = "95a9bdf1502e24ca81d51da3b15e7cb387e0e7a9c316a3ee8e15919d52018d0b"
 "agent/claude/history_messages.go" = "4863fa0c61a470112361c96258f089d87d89d83a9e94060af6f9646164cbfa75"
 "agent/claude/inject.go" = "e45f5ed9af54d8d5bc37e267c2863e3ab16d70d005e05c77c9615ca6cd914616"
 "agent/claude/input.go" = "79ab427e718b93aec4ba266a4067bb3d07530cfc7733ff4dc1d223221541f991"
-"agent/claude/interactions.go" = "6de2076c774ac084a0ca98c780ea63df200fe123fc30bf3c704921d2d27e8ffa"
+"agent/claude/interactions.go" = "ad9c51a39320d2b136db6811e109cadc571c0eaf5c4a17facfed13ad58e9ee8e"
 "agent/claude/mcp.go" = "c71eb6c70a74709f74115119620c3ebe3ac5dfeb90c396276eae69529430f0a0"
 "agent/claude/permissions.go" = "95a1e4f97fb088a35ea343c220c3bf28c61ccb695ac66e6abfc6d66563c7fc1b"
 "agent/claude/process.go" = "f528aed8b436b5211cd15c9bfc67c3f3a4cb93bfc47c36454497ee11b7a6af1f"
 "agent/claude/result_usage.go" = "2db9b0801e7ba825e4dde329e19ba34a4bf587cac7d57f7e64f4096d5da1d472"
 "agent/claude/resume.go" = "387c3908b3744d3476eca8e43a9cd3ca217effe2c498a71e93857cb5162f8d20"
-"agent/claude/session.go" = "07276f61e09d8329d9737a79cb6aa348210c2bc1e6bd38d15b22cae635cb3006"
+"agent/claude/session.go" = "3599f5a28a13449f6ac4e0fd0b057031a0f7cb10d97d83bdbe1e3037319741e1"
 "agent/claude/session_config.go" = "171f1c090422581db0f655421c3d3a4fd88f16d5cf7584cc8eeaa78109ddeae9"
 "agent/claude/title.go" = "86c6594f51fd034c9be31b91ecd096baaa333307295d2625bf16f88d2e44b54d"
 "agent/claude/tool_identity.go" = "0914aea3f0513a170d06f950158223ad0d99dcde949ce9cf7d5a224034297840"
 "agent/codex/bridge.go" = "a34e5978216de5f43a13c86801d231e4ecc5364d7f789623689857cedda195da"
-"agent/codex/checkpoint.go" = "9aa9305ebca524d7bb2c6070a1b3043112a77a17fcc3985ccd6b1729bbffc15b"
+"agent/codex/checkpoint.go" = "92c1d61af2e2ffca3c5c22606557bd019cd5b2d31058177039434fb57f9e6428"
 "agent/codex/config.go" = "c770b2414c85d481f4ba925399f811cb9c869a9ae041b55f2d377f26ce9bd929"
 "agent/codex/core.go" = "703ec07af80ea637ba096faface2a100accb5e61b3400d236c918bc2e22fd8d6"
 "agent/codex/doc.go" = "b56e827ef918156c4f8787fad9eabe8caab9c3dc7e7e82bfaebb452928d7ef76"
 "agent/codex/dynamic_tools.go" = "e427ab716f5cf2321eac656cbe79c00b75cfcd3668cad18f967ee5df5297be31"
 "agent/codex/error_reasons.go" = "6573a1b79441539c008e8a2ffda24df3e4130527d493efd769c212570ec39050"
 "agent/codex/errors.go" = "26a3ba24560ef07aa4c974821e8c84993850bcf1f2b14097e7e82dba8777be8f"
-"agent/codex/events.go" = "446014ad6f3d95b1bfd9ba530f77304f095335818b3b5f16b64d6fb27acca867"
+"agent/codex/events.go" = "1cc54965bc6fc1dd667e644e098647255157a95313c7b375181c0a37b324e612"
 "agent/codex/history.go" = "6774de90be6b2beb1946d5e7d9eb9cc4bfbbcb3112cabbfcbcf0b96063e15e6b"
 "agent/codex/history_items.go" = "68f1cc2747d12cf9cab3642d7cc280f2ba9eedf38bc085ae61d8278d1f933860"
 "agent/codex/history_pages.go" = "eb8023f3923c9fcec09d5cdf651c56f3aefdad63dc3f47a45afc593a2f945762"
 "agent/codex/inject.go" = "72e70d3d2ab8b40aae8e2234c6f30f98661705d8eb58a02e91536b6da5b5af4d"
 "agent/codex/input.go" = "a9a55f9c14343d9ab168934907476831df0c6b7f4610e389ccb2c3c749f1f656"
-"agent/codex/interactions.go" = "e75d6bb1896f8b20442d57c99008fa67fcdd9e412e6192059bb74942df4df7fb"
+"agent/codex/interactions.go" = "758273ca86888ac4295fabb44a6057b1a54be5d6329f7168103dfe47033e328d"
 "agent/codex/listener.go" = "8d2b8bcd55aa07745b519dee639a97cff04ab354b52fc7c78819d3a594ee5d8d"
-"agent/codex/main_turn.go" = "0d6e4b97647f51683e890abe5c408be80b05d73e7314005e9480292927b2a6b3"
+"agent/codex/main_turn.go" = "4828cb3106aee3585bc14a9c29c66551326de10cbca3bac12b2c83b9b646261a"
 "agent/codex/mcp_elicitation.go" = "4e655b5405daa6628b6da9963d3168daff8edb44a226c27f172f034d2872fe03"
 "agent/codex/permissions.go" = "2847b51d95f30f4524fbba5bbefe0262b1794507c0dc3d649b7420677251964c"
 "agent/codex/process.go" = "5a0209ead0516c9ab4cb92e7aa405172ef530763b7824cb9a8023064bd53a766"
-"agent/codex/session.go" = "039e0673ca0b3c0eb6384d0f40170493c76c08c28c4ed8a04a3f4116b25be764"
+"agent/codex/session.go" = "ef23db063d323b06518a937618d2811ccda7abb4d84e09e59cdd846de5c0e1fc"
 "agent/codex/session_config.go" = "2afb4019884540097bdec8cf94b06e791cea3c268161938c3705c9b6de5bbd18"
-"agent/codex/session_recovery.go" = "ad612b71c816a4621d9024ef98e9953c9d8544ddbaf779201926bdaee8773805"
+"agent/codex/session_recovery.go" = "3af24e2ac519e3d28c761d6224e3ee464f8e73ba0a15eea0ad254b80ead03b4e"
 "agent/codex/thread_features.go" = "219f29dae3dcc834437755f5cbbbed3b68e9b62fc4ef1ff5b2065064378c0067"
 "agent/codex/title.go" = "729e5c4c84b5ea631888871d4801a4cbde68bec363ad70918fdb42257f8c0cdb"
-"agent/codex/tools.go" = "ca74db683c21350a4bbc36e037fc083d00dd5ddfce72e0c8f9ad19d9289dd4a9"
+"agent/codex/tools.go" = "89783aeb5570c871622e475e44cd6e58b6a6e70883e23e7fbfa6ae78321e3732"
 "client/claude/client.go" = "34154483de4eb11baccf2e0a19a99658a120ef04a8a7b12300156d331cb364d5"
 "client/claude/errors.go" = "9f46837eb105d1c807dfdc3d9f9cf6faf1f716dcc53121d465849340caf992aa"
 "client/claude/session.go" = "8848a6451039a0960523d81870236aead9c047f87404fc4f7ba9bf95edb4cbec"
@@ -97,6 +98,8 @@ tests = [
 "client/codex/frame_transport.go" = "a6656e466f2882aa9e8f47e4743928464ed8ff876420258148b2aa8162f91aad"
 "client/codex/session.go" = "235f97a2acbf81c0b01a7ad26d302567cafc0f6879e97b5eb1d5bbce180d5ecf"
 "client/codex/session_inject.go" = "5d304f134033dce0683450aabdf99ac57a2fd41805237fe0a9bbbff38c719c15"
+"agent/claude/background.go" = "6989253df9d2fbb8549960085be65fd7ce4f9c88845a03f7ab4ad95796ca3022"
+"agent/codex/background_terminals.go" = "12bd2070c9e5f36a190aacbae487587cbbd42fefbec078be30f24f491858a533"
 
 [[mutations]]
 id = "I1"
@@ -134,3 +137,18 @@ source = "agent/claude/session.go"
 edits = [["if outcomeUnknown && s.inputWriteMayBeActiveLocked(stateVersion) {", "if outcomeUnknown && s.inputWriteMayBeActiveLocked(stateVersion) && (s.stateVersion == stateVersion || s.state == nil || *s.state != agent.StateRunning) {"]]
 existing = { test = "TestUnknownWriteRemainsLatchedAfterRunningState", pattern = "Should be true" }
 replay = { test = "TestFormalInputClaudeEvidence/RunningFirst", pattern = "content=blocked uuid=[0-9a-f-]+" }
+
+[[mutations]]
+id = "I6"
+rule = "UnknownBlocked"
+source = "agent/claude/interactions.go"
+edits = [['''s.closed || (state == agent.StateIdle && s.state != nil && *s.state == agent.StateIdle &&
+			(s.submitting || s.foreground.indexOf(s.activeSubmit) >= 0) && s.interrupt == nil)''', 's.closed']]
+replay = { test = "TestFormalInputClaudeDuplicateIdle", pattern = "content=blocked uuid=[0-9a-f-]+" }
+
+[[mutations]]
+id = "I7"
+rule = "UnknownBlocked"
+source = "agent/codex/events.go"
+edits = [['if idleObserved && s.mainTurn.awaitingStart() {', 'if idleObserved && s.mainTurn.awaitingStart() && !s.mainTurn.submitUnknown {']]
+replay = { test = "TestFormalInputCodexUnscopedIdle", pattern = "method=turn/start .*Text:blocked" }

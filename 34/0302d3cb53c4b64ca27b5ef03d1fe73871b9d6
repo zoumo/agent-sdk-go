@@ -1,0 +1,19 @@
+agent/codex/formal_interactionledger_test.go
+  s_b9a463a5b17d5a::t_a53c91618e5324 140-147
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "340302d3cb53c4b64ca27b5ef03d1fe73871b9d6",
+  "prompts": {},
+  "sessions": {
+    "s_b9a463a5b17d5a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a270dc-c06f-75c0-b1b7-54a809aa2da5",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

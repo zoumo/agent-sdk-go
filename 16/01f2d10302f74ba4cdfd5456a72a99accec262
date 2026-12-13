@@ -1,0 +1,19 @@
+tests/simulation/session.go
+  s_e9d25ac66e1afa::t_1eb219468a360a 314-316
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1601f2d10302f74ba4cdfd5456a72a99accec262",
+  "prompts": {},
+  "sessions": {
+    "s_e9d25ac66e1afa": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2709c-8e3e-78a1-9279-4116cf8f1a5f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

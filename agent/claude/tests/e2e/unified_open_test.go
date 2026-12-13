@@ -93,12 +93,11 @@ func TestUnifiedOpenBeforeInput(t *testing.T) {
 		if payload, ok := event.Payload.(agent.StateUpdatePayload); ok {
 			require.Equal(t, "system", nativeType)
 			require.Equal(t, "session_state_changed", nativeSubtype)
-			require.NotNil(t, payload.State)
-			t.Logf("native session_state_changed: state=%s", *payload.State)
-			if *payload.State == agent.StateRunning {
+			t.Logf("native session_state_changed: state=%s", payload.State)
+			if payload.State == agent.StateRunning {
 				seenRunning = true
 			}
-			if *payload.State == agent.StateIdle && seenResult {
+			if payload.State == agent.StateIdle && seenResult {
 				require.True(t, seenRunning, "turn completed without a native running notification")
 				break
 			}

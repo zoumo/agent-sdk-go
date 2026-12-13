@@ -3,6 +3,7 @@ package agentcodex
 import (
 	"context"
 	"errors"
+	"maps"
 	"reflect"
 	"slices"
 	"strings"
@@ -198,6 +199,14 @@ func (s *session) recoverAttachment(deliver func(codex.Received) error) error {
 	ctx, stop := context.WithTimeout(ctx, 30*time.Second)
 	defer stop()
 	delivered := map[string]turnFacts{s.checkpoint.current: s.checkpoint.facts}
+	if s.carriedCommands == nil {
+		s.carriedCommands = make(map[toolIdentityKey]bool)
+	}
+	for key := range s.toolIdentities {
+		if s.pendingCommand(key) {
+			s.carriedCommands[key] = false
+		}
+	}
 	for delay := time.Second; ; {
 		s.overlap = recoveryOverlap{candidate: s.checkpoint, delivered: delivered}
 		discard, attemptErr := s.reattach(ctx, client)
@@ -244,6 +253,8 @@ func (s *session) recoverAttachment(deliver func(codex.Received) error) error {
 
 func (s *session) expireAttachment() error {
 	s.mu.Lock()
+	// Terminal observations are read-only. Keep the last confirmed list until
+	// the replacement attachment can reconcile it.
 	pending := s.clearInteractionsLocked()
 	s.mu.Unlock()
 	s.dynamicCalls = nil
@@ -308,11 +319,14 @@ func (s *session) reattach(ctx context.Context, client *codex.Client) (*codex.Se
 		s.reconciling = true
 		s.native, s.client = native, client
 		if work.activeTurn != "" {
+			// The resume snapshot confirms the turn independently of whether
+			// we already published a Running transition for it.
+			work.confirmedByResume = true
 			if s.state != nil && *s.state == agent.StateIdle {
 				overlap.runningTurn = work.activeTurn
-				work.resumedTurn = work.activeTurn
+				work.suppressResumedRunning = true
 			} else if s.state != nil && *s.state == agent.StateRunning && s.mainTurn.activeTurn == work.activeTurn {
-				work.resumedTurn = work.activeTurn
+				work.suppressResumedRunning = true
 			}
 			s.state = new(agent.StateRunning)
 		} else if s.state != nil && *s.state != agent.StateIdle {
@@ -328,7 +342,7 @@ func (s *session) reattach(ctx context.Context, client *codex.Client) (*codex.Se
 			work.interrupt = s.mainTurn.interrupt
 		}
 		s.mainTurn = work
-		clear(s.toolIdentities)
+		maps.DeleteFunc(s.toolIdentities, func(key toolIdentityKey, _ toolIdentity) bool { return !s.pendingCommand(key) })
 		s.parentMu.Lock()
 		clear(s.parents)
 		s.parentMu.Unlock()
@@ -423,9 +437,12 @@ func (s *session) publishHandoffIdle() error {
 }
 
 func (s *session) publishHandoffState(turn string, previous, next agent.SessionState) error {
+	s.mu.Lock()
+	statusSnapshot := s.background.Snapshot(next)
+	s.mu.Unlock()
 	source := ct.EventIdentity{ThreadID: s.id, TurnID: turn}
 	event, err := s.newEvent(codex.Received{Source: source},
-		"thread/resume", "", agent.StateUpdatePayload{PreviousState: previous, State: new(next)}, time.Now().UTC(), nil)
+		"thread/resume", "", agent.StateUpdatePayload{PreviousState: previous, SessionStatus: statusSnapshot}, time.Now().UTC(), nil)
 	if err != nil {
 		return err
 	}

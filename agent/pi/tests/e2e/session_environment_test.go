@@ -189,7 +189,7 @@ func runEnvironmentProbe(t *testing.T, ctx context.Context, session agent.Sessio
 			require.Contains(t, string(raw), "shell-"+label+"|only-"+label+"|inherited|configured")
 			toolOK = true
 		case agent.StateUpdatePayload:
-			if payload.State != nil && *payload.State == agent.StateIdle {
+			if payload.State == agent.StateIdle {
 				require.Nil(t, payload.Error)
 				require.True(t, toolOK)
 				return

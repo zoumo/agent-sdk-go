@@ -1,5 +1,9 @@
 # SDK harness 更新记录
 
+## 2026-12-14
+
+* 确定[实时状态快照](adr/0010-session-status-snapshot.md)、[原生后台发现](adr/0011-native-background-discovery.md)和[定向取消](adr/0012-background-cancel-capability.md)的架构决策。
+
 ## 2026-12-13
 
 * [中断回执](modules/agent/design.md#中断回执)增加 Codex 和 Claude 的[按目标复用选项](modules/agent/core.tsp)。

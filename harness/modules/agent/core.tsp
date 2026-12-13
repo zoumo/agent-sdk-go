@@ -140,6 +140,12 @@ interface Session<Stream = EventStream> {
   capabilities(): Capabilities;
   effectiveTools(): EffectiveTools;
 
+  /** 读当前附着的内存快照，无需取流。 */
+  status(): SessionStatus;
+
+  /** 按当前附着授权提交单项停止。接纳回执不代表工作已经结束。 */
+  cancelBackground(cancel: BackgroundCancel): void | OperationError;
+
   /** 唯一消费者只能成功取流一次。自动恢复保留原流和已接纳事件顺序。
    * 显式关闭开始后拒绝新取流。 */
   events(): Stream | OperationError;

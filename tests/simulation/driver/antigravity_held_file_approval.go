@@ -76,7 +76,7 @@ func antigravityHeldFileApprovalTurn(ctx context.Context, session agent.Session,
 			}
 			readComplete = true
 		case agent.StateUpdatePayload:
-			if payload.State == nil || *payload.State != agent.StateIdle {
+			if payload.State != agent.StateIdle {
 				continue
 			}
 			if !readComplete || payload.StopReason != "end_turn" || payload.Error != nil {

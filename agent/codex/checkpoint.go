@@ -60,7 +60,7 @@ func completeFact(event agent.Event) itemFact {
 
 func (s *session) publishObserved(source ct.EventIdentity, events []agent.Event) error {
 	if s.recovery == nil || source.TurnID == "" || source.ThreadID != "" && source.ThreadID != s.id {
-		return s.pushEvents(events)
+		return s.publishObservedBatch(source, events)
 	}
 	checkpoint := &s.checkpoint
 	if s.overlap.delivered != nil {
@@ -94,15 +94,23 @@ func (s *session) publishObserved(source ct.EventIdentity, events []agent.Event)
 		filtered = append(filtered, event)
 	}
 	if len(filtered) == 0 {
+		s.recordObservedCommand(source, events)
 		return nil
 	}
 	if accepted, err := s.stream.TryPublishInteractionBatch(filtered, &s.mu, s.markAdmitted); err != nil || !accepted {
 		return err
 	}
+	s.recordObservedCommand(source, filtered)
 	if source.TurnID != checkpoint.current && !s.overlap.turns[source.TurnID] {
 		switch filtered[0].Type() {
 		case agent.EventSessionUnsupportedNativeEvent, agent.EventSessionError:
 			return nil
+		case agent.EventAgentToolCallChunk, agent.EventAgentToolResult:
+			key := toolIdentityKey{threadID: source.ThreadID, turnID: source.TurnID, itemID: source.ItemID}
+			_, carried := s.carriedCommands[key]
+			if carried || !s.acceptsMainTurnContent(source.TurnID) {
+				return nil
+			}
 		}
 		checkpoint.advance(source.TurnID, s.overlap.delivered)
 		seen = checkpoint.facts
@@ -111,9 +119,44 @@ func (s *session) publishObserved(source ct.EventIdentity, events []agent.Event)
 	return nil
 }
 
+func (s *session) publishObservedBatch(source ct.EventIdentity, events []agent.Event) error {
+	accepted, err := s.stream.TryPublishInteractionBatch(events, &s.mu, s.markAdmitted)
+	if err == nil && accepted {
+		s.recordObservedCommand(source, events)
+	}
+	return err
+}
+
+func (s *session) recordObservedCommand(source ct.EventIdentity, events []agent.Event) {
+	if source.ThreadID != s.id || source.TurnID == "" || source.ItemID == "" {
+		return
+	}
+	key := toolIdentityKey{threadID: source.ThreadID, turnID: source.TurnID, itemID: source.ItemID}
+	for _, event := range events {
+		switch payload := event.Payload.(type) {
+		case agent.ToolCallPayload:
+			if payload.Kind == agent.ToolKindExecute && payload.ToolCallID == key.itemID && payload.Status == "in_progress" && !s.pendingCommand(key) {
+				s.rememberToolIdentity(key, toolIdentity{kind: payload.Kind, toolName: payload.ToolName, provider: payload.Provider})
+			}
+		case agent.ToolResultPayload:
+			if payload.Kind != agent.ToolKindExecute || payload.ToolCallID != key.itemID || !s.pendingCommand(key) {
+				continue
+			}
+			switch payload.Status {
+			case "completed", "failed", "declined":
+				s.forgetToolIdentity(key)
+				if _, carried := s.carriedCommands[key]; carried {
+					s.carriedCommands[key] = true
+				}
+			}
+		}
+	}
+}
+
 type retainedTurn struct {
 	ct.Turn
-	method string
+	method       string
+	commandsOnly bool
 }
 
 func (s *session) recoveryTurns(ctx context.Context, client *codex.Client, response ct.ThreadResumeResponse) ([]retainedTurn, error) {
@@ -128,7 +171,14 @@ func (s *session) recoveryTurns(ctx context.Context, client *codex.Client, respo
 	cursors := historyCursorSet{}
 	seen := make(map[string]bool)
 	method := "thread/resume"
-	var turns []retainedTurn
+	pendingTurns := make(map[string]bool)
+	for key := range s.toolIdentities {
+		if s.pendingCommand(key) {
+			pendingTurns[key.turnID] = true
+		}
+	}
+	var turns, pending []retainedTurn
+	foundBoundary := false
 	for {
 		for _, turn := range page.Data {
 			if err := ctx.Err(); err != nil {
@@ -138,18 +188,29 @@ func (s *session) recoveryTurns(ctx context.Context, client *codex.Client, respo
 				return nil, errors.New("invalid Codex recovery turn or incomplete item view")
 			}
 			seen[turn.ID] = true
-			if turn.ID == s.checkpoint.previous {
-				slices.Reverse(turns)
-				return turns, nil
+			if pendingTurns[turn.ID] {
+				pending = append(pending, retainedTurn{Turn: turn, method: method, commandsOnly: true})
+				delete(pendingTurns, turn.ID)
 			}
-			turns = append(turns, retainedTurn{turn, method})
-			if turn.ID == s.checkpoint.current {
-				slices.Reverse(turns)
-				return turns, nil
+			if !foundBoundary && turn.ID != s.checkpoint.previous {
+				turns = append(turns, retainedTurn{Turn: turn, method: method})
+			}
+			foundBoundary = foundBoundary || turn.ID == s.checkpoint.current || turn.ID == s.checkpoint.previous
+			if foundBoundary && len(pendingTurns) == 0 {
+				break
 			}
 		}
-		if !paged || page.NextCursor.IsNull() {
-			return nil, nil
+		if foundBoundary && len(pendingTurns) == 0 || !paged || page.NextCursor.IsNull() {
+			if !foundBoundary {
+				turns = nil
+			}
+			for _, turn := range turns {
+				delete(seen, turn.ID)
+			}
+			pending = slices.DeleteFunc(pending, func(turn retainedTurn) bool { return !seen[turn.ID] })
+			turns = append(turns, pending...)
+			slices.Reverse(turns)
+			return turns, nil
 		}
 		cursor, err := cursors.advance(page.NextCursor)
 		if err != nil {
@@ -184,8 +245,10 @@ func (s *session) compensate(ctx context.Context, client *codex.Client, response
 		if err := client.Err(); err != nil {
 			return err
 		}
-		s.overlap.candidate.advance(turn.ID, s.overlap.delivered)
-		s.overlap.turns[turn.ID] = true
+		if !turn.commandsOnly {
+			s.overlap.candidate.advance(turn.ID, s.overlap.delivered)
+			s.overlap.turns[turn.ID] = true
+		}
 		for _, item := range turn.Items {
 			if err := ctx.Err(); err != nil {
 				return err
@@ -195,11 +258,26 @@ func (s *session) compensate(ctx context.Context, client *codex.Client, response
 			}
 			_, id := threadItemIdentity(item)
 			source := ct.EventIdentity{ThreadID: s.id, TurnID: turn.ID, ItemID: id}
-			events, err := projector.retainedItem(source, item, turn)
+			projection := projector
+			key := toolIdentityKey{threadID: source.ThreadID, turnID: source.TurnID, itemID: source.ItemID}
+			observedCommand := item.CommandExecution != nil && s.pendingCommand(key)
+			if turn.commandsOnly && (!observedCommand || !commandFinished(item.CommandExecution.Status)) {
+				continue
+			}
+			if observedCommand {
+				projection = s
+			}
+			events, err := projection.retainedItem(source, item, turn)
 			if err != nil {
 				return err
 			}
-			if err := s.publishObserved(source, events); err != nil {
+			if turn.commandsOnly {
+				// These results belong to turns older than the recovery window.
+				err = s.publishObservedBatch(source, events)
+			} else {
+				err = s.publishObserved(source, events)
+			}
+			if err != nil {
 				return err
 			}
 		}
@@ -222,7 +300,7 @@ func (s *session) retainedItem(source ct.EventIdentity, item ct.ThreadItem, turn
 	received := codex.Received{Source: source, Raw: raw, Event: &ct.Event{Method: turn.method}}
 	if tool, known := unifiedCodexTool(item); known {
 		var call []agent.Event
-		if item.FunctionCallOutput == nil {
+		if !turn.commandsOnly && item.FunctionCallOutput == nil {
 			call, err = s.toolCall(received, timing.Started, tool)
 		}
 		if err != nil || tool.resultStatus == "in_progress" {

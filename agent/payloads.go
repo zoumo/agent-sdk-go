@@ -72,6 +72,9 @@ func (p ToolCallPayload) MarshalJSON() ([]byte, error) {
 }
 
 func (p *ToolCallPayload) UnmarshalJSON(data []byte) error {
+	if err := rejectJSONMembers(data, "name"); err != nil {
+		return err
+	}
 	if err := requireJSONMemberPresence(data, "rawInput"); err != nil {
 		return err
 	}
@@ -80,7 +83,7 @@ func (p *ToolCallPayload) UnmarshalJSON(data []byte) error {
 	}
 	type payload ToolCallPayload
 	var decoded payload
-	if err := decodeStrictJSON(data, &decoded); err != nil {
+	if err := decodeSingleJSON(data, &decoded); err != nil {
 		return err
 	}
 	rawOutput, err := optionalDynamicJSONMember(data, "rawOutput")
@@ -124,12 +127,15 @@ func (p ToolResultPayload) MarshalJSON() ([]byte, error) {
 }
 
 func (p *ToolResultPayload) UnmarshalJSON(data []byte) error {
+	if err := rejectJSONMembers(data, "name"); err != nil {
+		return err
+	}
 	if err := requireJSONMembers(data, "toolCallId", "kind", "toolName", "provider"); err != nil {
 		return err
 	}
 	type payload ToolResultPayload
 	var decoded payload
-	if err := decodeStrictJSON(data, &decoded); err != nil {
+	if err := decodeSingleJSON(data, &decoded); err != nil {
 		return err
 	}
 	rawInput, err := optionalDynamicJSONMember(data, "rawInput")
@@ -171,10 +177,10 @@ type ObservedError struct {
 
 //nolint:recvcheck // JSON decoding mutates a payload; encoding accepts values.
 type StateUpdatePayload struct {
-	PreviousState SessionState   `json:"previousState"`
-	State         *SessionState  `json:"state"`
-	StopReason    string         `json:"stopReason,omitempty"`
-	Error         *ObservedError `json:"error,omitempty"`
+	PreviousState SessionState `json:"previousState"`
+	SessionStatus
+	StopReason string         `json:"stopReason,omitempty"`
+	Error      *ObservedError `json:"error,omitempty"`
 }
 
 func (StateUpdatePayload) eventType() EventType { return EventSessionStateUpdate }

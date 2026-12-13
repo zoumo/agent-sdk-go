@@ -131,6 +131,169 @@ func (test *checkpointRun) expect(t *testing.T, turn, id string, kind agent.Even
 	require.Equal(t, turn, event.Meta["codex"].(map[string]any)["turnId"])
 }
 
+func TestCrossTurnCommandExecution(t *testing.T) {
+	const started = `{"type":"commandExecution","id":"cmd","source":"unifiedExecStartup","command":"run","cwd":"/test","commandActions":[],"status":"inProgress"}`
+	const delta = `{"method":"item/commandExecution/outputDelta","params":{"threadId":"1","turnId":"T3","itemId":"cmd","delta":"out"}}`
+	for _, scenario := range []struct {
+		name     string
+		status   string
+		exitCode int32
+	}{
+		{"idle", "completed", 0},
+		{"new turn", "failed", 7},
+	} {
+		t.Run(scenario.name, func(t *testing.T) {
+			withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
+				first := &test.peers[0]
+				first.notifyLifecycle(t, startT3)
+				require.Equal(t, agent.WorkActive, test.nextEvent(t).Work.Status)
+				first.notifyItem(t, "1", "T3", "started", started)
+				call := test.nextEvent(t)
+				require.Equal(t, "exec_command", call.Payload.(agent.ToolCallPayload).ToolName)
+				first.notifyItem(t, "1", "T3", "started", `{"type":"fileChange","id":"edit","changes":[],"status":"inProgress"}`)
+				test.expect(t, "T3", "edit", agent.EventAgentToolCall)
+				first.notifyLifecycle(t, idleStatus)
+				require.Equal(t, agent.StateIdle, test.nextEvent(t).Payload.(agent.StateUpdatePayload).State)
+				first.notifyLifecycle(t, endT3)
+				require.Equal(t, &agent.WorkEvidence{ID: "T3", Status: agent.WorkTerminal}, test.nextEvent(t).Work)
+				if scenario.name == "new turn" {
+					go func() {
+						first.respond(<-first.inputs, `"result":{"turn":{"id":"T4","items":[],"status":"inProgress"}}`)
+					}()
+					_, err := test.session.StartOrSteer(t.Context(), agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "next"}}}})
+					require.NoError(t, err)
+					first.notifyLifecycle(t, strings.ReplaceAll(startT3, "T3", "T4"))
+					require.Equal(t, &agent.WorkEvidence{ID: "T4", Status: agent.WorkActive}, test.nextEvent(t).Work)
+					first.notifyItem(t, "1", "T4", "completed", checkpointMessage("seen"))
+					test.expect(t, "T4", "seen", agent.EventAgentMessage)
+				}
+				expectStale := func() {
+					t.Helper()
+					require.Equal(t, "stale_native_turn", test.nextEvent(t).Payload.(agent.SessionErrorPayload).Reason)
+				}
+				for _, frame := range []string{
+					strings.ReplaceAll(delta, "T3", "T2"),
+					strings.ReplaceAll(delta, "cmd", "unknown"),
+					strings.ReplaceAll(delta, "cmd", "edit"),
+					strings.ReplaceAll(delta, "commandExecution", "fileChange"),
+					strings.ReplaceAll(delta, "commandExecution/outputDelta", "agentMessage/delta"),
+				} {
+					first.notifyLifecycle(t, frame)
+					expectStale()
+				}
+				first.notifyItem(t, "1", "T3", "completed", `{"type":"fileChange","id":"cmd","changes":[],"status":"completed"}`)
+				expectStale()
+				first.notifyLifecycle(t, delta)
+				chunk := test.nextEvent(t)
+				require.Equal(t, agent.EventAgentToolCallChunk, chunk.Type(), "%+v", chunk.Payload)
+				require.Equal(t, &agent.WorkEvidence{ID: "T3"}, chunk.Work)
+				content := []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "out"}}}
+				require.Equal(t, agent.ToolChunkPayload{ToolCallID: "cmd", Content: content}, chunk.Payload)
+				result := fmt.Sprintf(`{"type":"commandExecution","id":"cmd","command":"run","cwd":"/test","commandActions":[],"status":%q,"exitCode":%d,"aggregatedOutput":"out"}`, scenario.status, scenario.exitCode)
+				first.notifyItem(t, "1", "T3", "completed", result)
+				event := test.nextEvent(t)
+				require.Equal(t, call.ItemID, event.ItemID)
+				require.Equal(t, &agent.WorkEvidence{ID: "T3"}, event.Work)
+				payload := event.Payload.(agent.ToolResultPayload)
+				require.Equal(t, "cmd", payload.ToolCallID)
+				require.Equal(t, "exec_command", payload.ToolName)
+				require.Equal(t, scenario.status, payload.Status)
+				require.Equal(t, &scenario.exitCode, payload.ExitCode)
+				require.Equal(t, content, payload.Content)
+				first.notifyItem(t, "1", "T3", "completed", result)
+				expectStale()
+				first.notifyLifecycle(t, delta)
+				expectStale()
+				if scenario.name == "new turn" {
+					require.NoError(t, first.replies.Close())
+					next := &test.peers[1]
+					next.resumePage(t, `{"data":[`+checkpointTurn("T4", checkpointMessage("seen"), checkpointMessage("missing"))+`]}`)
+					test.expect(t, "T4", "missing", agent.EventAgentMessage)
+					require.Equal(t, agent.StateIdle, test.nextEvent(t).Payload.(agent.StateUpdatePayload).State)
+				}
+			})
+		})
+	}
+}
+
+func TestCrossTurnCommandRecovery(t *testing.T) {
+	const running = `{"type":"commandExecution","id":"cmd","source":"unifiedExecStartup","command":"run","cwd":"/test","commandActions":[],"status":"inProgress"}`
+	const finished = `{"type":"commandExecution","id":"cmd","command":"run","cwd":"/test","commandActions":[],"status":"failed","exitCode":7,"aggregatedOutput":"out"}`
+	const delta = `{"method":"item/commandExecution/outputDelta","params":{"threadId":"1","turnId":"T3","itemId":"cmd","delta":"out"}}`
+	for _, scenario := range []string{"retained result", "buffered result", "live result"} {
+		t.Run(scenario, func(t *testing.T) {
+			withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
+				first, next, again := &test.peers[0], &test.peers[1], &test.peers[2]
+				first.notifyLifecycle(t, startT3)
+				require.Equal(t, agent.WorkActive, test.nextEvent(t).Work.Status)
+				first.notifyItem(t, "1", "T3", "started", running)
+				call := test.nextEvent(t)
+				first.notifyLifecycle(t, idleStatus)
+				require.Equal(t, agent.StateIdle, test.nextEvent(t).Payload.(agent.StateUpdatePayload).State)
+				first.notifyLifecycle(t, endT3)
+				require.Equal(t, agent.WorkTerminal, test.nextEvent(t).Work.Status)
+				for _, turn := range []string{"T4", "T5"} {
+					go func() {
+						first.respond(<-first.inputs, fmt.Sprintf(`"result":{"turn":{"id":%q,"items":[],"status":"inProgress"}}`, turn))
+					}()
+					_, err := test.session.StartOrSteer(t.Context(), agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "next"}}}})
+					require.NoError(t, err)
+					first.notifyLifecycle(t, strings.ReplaceAll(startT3, "T3", turn))
+					require.Equal(t, &agent.WorkEvidence{ID: turn, Status: agent.WorkActive}, test.nextEvent(t).Work)
+					first.notifyItem(t, "1", turn, "completed", checkpointMessage(turn))
+					test.expect(t, turn, turn, agent.EventAgentMessage)
+					first.notifyLifecycle(t, idleStatus)
+					require.Equal(t, agent.StateIdle, test.nextEvent(t).Payload.(agent.StateUpdatePayload).State)
+					first.notifyLifecycle(t, strings.ReplaceAll(endT3, "T3", turn))
+					require.Equal(t, &agent.WorkEvidence{ID: turn, Status: agent.WorkTerminal}, test.nextEvent(t).Work)
+				}
+
+				require.NoError(t, first.replies.Close())
+				next.resumePage(t, `{"data":[`+checkpointTurn("T5", checkpointMessage("T5"))+`],"nextCursor":"older"}`)
+				next.respond(next.page(t, "older"), `"result":{"data":[`+checkpointTurn("T4", checkpointMessage("skip4"))+`],"nextCursor":"oldest"}`)
+				request := next.page(t, "oldest")
+				item := running
+				switch scenario {
+				case "retained result":
+					item = finished
+					next.notifyItem(t, "1", "T3", "completed", finished)
+					next.notifyLifecycle(t, delta)
+				case "buffered result":
+					next.notifyLifecycle(t, delta)
+					next.notifyItem(t, "1", "T3", "completed", finished)
+				}
+				next.respond(request, `"result":{"data":[`+checkpointTurn("T3", checkpointMessage("skip3"), item)+`],"nextCursor":"unused"}`)
+				synctest.Wait()
+				require.Empty(t, next.pages)
+				if scenario == "live result" {
+					next.notifyLifecycle(t, delta)
+					next.notifyItem(t, "1", "T3", "completed", finished)
+				}
+				if scenario != "retained result" {
+					test.expect(t, "T3", "cmd", agent.EventAgentToolCallChunk)
+				}
+				result := test.nextEvent(t)
+				require.Equal(t, call.ItemID, result.ItemID)
+				require.Equal(t, &agent.WorkEvidence{ID: "T3"}, result.Work)
+				payload := result.Payload.(agent.ToolResultPayload)
+				require.Equal(t, "exec_command", payload.ToolName)
+				require.Equal(t, "failed", payload.Status)
+				require.Equal(t, new(int32(7)), payload.ExitCode)
+				require.Equal(t, "out", payload.Content[0].Text.Text)
+
+				next.notifyItem(t, "1", "T3", "started", running)
+				require.Equal(t, "stale_native_turn", test.nextEvent(t).Payload.(agent.SessionErrorPayload).Reason)
+				next.notifyItem(t, "1", "T3", "completed", finished)
+				require.Equal(t, "stale_native_turn", test.nextEvent(t).Payload.(agent.SessionErrorPayload).Reason)
+				require.NoError(t, next.replies.Close())
+				again.resumePage(t, `{"data":[`+checkpointTurn("T5", checkpointMessage("T5"), checkpointMessage("missing"))+`],"nextCursor":"unused"}`)
+				test.expect(t, "T5", "missing", agent.EventAgentMessage)
+				require.Empty(t, again.pages)
+			})
+		})
+	}
+}
+
 func TestCheckpointMerge(t *testing.T) {
 	withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
 		first, next := &test.peers[0], &test.peers[1]

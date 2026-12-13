@@ -70,8 +70,8 @@ func validatePayload(payload Payload) error {
 		if previous := value.PreviousState; previous != "" && previous != StateUnknown && !validSessionState(previous) {
 			return invalidArgument("invalid_previous_session_state", "previousState value is not supported")
 		}
-		if value.State != nil && !validSessionState(*value.State) {
-			return invalidArgument("invalid_session_state", "state value is not supported")
+		if err := value.SessionStatus.validate(); err != nil {
+			return err
 		}
 		if value.Error != nil {
 			if value.Error.Code != nil {
@@ -392,7 +392,7 @@ func validateConfigOption(option ConfigOption) error {
 
 func validSessionState(state SessionState) bool {
 	switch state {
-	case StateIdle, StateRunning, StateRequiresAction:
+	case StateIdle, StateRunning, StateRequiresAction, StateUnknown:
 		return true
 	default:
 		return false

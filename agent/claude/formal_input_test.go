@@ -234,6 +234,18 @@ func TestFormalInputClaudeEvidence(t *testing.T) {
 					peer.state(t, ctx, agent.StateRunning)
 				case "IdleFirst":
 					peer.state(t, ctx, agent.StateIdle)
+					assert.Equal(t, agent.StateIdle, peer.Status().State, "status while the write is in flight")
+					peer.peer.send(`{"type":"system","subtype":"background_tasks_changed","session_id":%q,"tasks":[{"task_id":"a","task_type":"local_bash"}]}`, peer.ID())
+					event, err := peer.stream.Next(ctx)
+					require.NoError(t, err)
+					payload, ok := event.Payload.(agent.StateUpdatePayload)
+					require.True(t, ok, "expected background state update, got %T", event.Payload)
+					assert.Equal(t, agent.StateIdle, payload.State, "background update while the write is in flight")
+					assert.Equal(t, agent.StateIdle, payload.PreviousState)
+					assert.Nil(t, event.Work)
+					require.Len(t, payload.Background, 1)
+					assert.Equal(t, "a", payload.Background[0].TerminalID)
+					assert.Equal(t, payload.SessionStatus, peer.Status())
 					peer.refused(t, ctx)
 				}
 				peer.release <- claude.ErrInputClosed
@@ -249,8 +261,30 @@ func TestFormalInputClaudeEvidence(t *testing.T) {
 					peer.state(t, ctx, agent.StateIdle)
 				}
 				next, id := peer.begin(t, ctx, false)
+				if order == "IdleFirst" {
+					assert.Equal(t, agent.StateRunning, peer.Status().State, "new write after Idle")
+				}
 				peer.success(t, next, id)
 			})
 		})
 	}
+}
+
+func TestFormalInputClaudeDuplicateIdle(t *testing.T) {
+	withFormalInputPeer(t, func(t *testing.T, ctx context.Context, peer *formalInputPeer) {
+		peer.state(t, ctx, agent.StateIdle)
+		done, _ := peer.begin(t, ctx, false)
+		peer.peer.send(`{"type":"system","subtype":"session_state_changed","session_id":%q,"state":"idle"}`, peer.ID())
+		synctest.Wait()
+		assert.Equal(t, agent.StateRunning, peer.Status().State, "duplicate Idle during a new write")
+		peer.release <- claude.ErrInputClosed
+		got := peer.finish(t, done)
+		require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(got.err))
+		require.Equal(t, agent.InputReceipt{Acceptance: agent.Acceptance{Sent: new(true)}}, got.InputReceipt)
+		peer.refused(t, ctx)
+		peer.state(t, ctx, agent.StateRunning)
+		peer.state(t, ctx, agent.StateIdle)
+		next, id := peer.begin(t, ctx, false)
+		peer.success(t, next, id)
+	})
 }

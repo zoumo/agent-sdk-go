@@ -281,12 +281,6 @@ func interactionsBySequence(a, b *interaction) int {
 	return cmp.Compare(a.sequence, b.sequence)
 }
 
-func (s *session) expireInteractions(reason string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.expireInteractionsLocked(reason)
-}
-
 func (s *session) expireInteractionsLocked(reason string) error {
 	var expired []*interaction
 	for ref, entry := range s.interactions {

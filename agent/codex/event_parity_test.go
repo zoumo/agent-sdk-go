@@ -235,7 +235,7 @@ func TestSessionConvertsCodexEventSurfaceInNativeOrder(t *testing.T) {
 	idle := agent.StateIdle
 	assert.Equal(t, agent.StateUpdatePayload{
 		PreviousState: agent.StateRunning,
-		State:         &idle,
+		SessionStatus: agent.SessionStatus{State: idle, Background: []agent.BackgroundWork{}},
 		StopReason:    "completed",
 	}, events[22].Payload)
 	assert.Contains(t, rawCodexEvent(t, events[22]), `"rootTurnId":"root-turn"`)
@@ -340,14 +340,14 @@ func TestThreadStatusChangeExpiresInteractions(t *testing.T) {
 	requiresAction := agent.StateRequiresAction
 	assert.Equal(t, agent.StateUpdatePayload{
 		PreviousState: agent.StateRunning,
-		State:         &requiresAction,
+		SessionStatus: agent.SessionStatus{State: requiresAction, Background: []agent.BackgroundWork{}},
 	}, active.Payload)
 	idle := nextEvent(t, ctx, stream)
 	require.Equal(t, agent.EventSessionStateUpdate, idle.Type())
 	idleState := agent.StateIdle
 	assert.Equal(t, agent.StateUpdatePayload{
 		PreviousState: requiresAction,
-		State:         &idleState,
+		SessionStatus: agent.SessionStatus{State: idleState, Background: []agent.BackgroundWork{}},
 	}, idle.Payload)
 }
 
@@ -382,16 +382,13 @@ func TestThreadIdleBeforeTurnCompletionPreservesTerminalFact(t *testing.T) {
 	require.NoError(t, err)
 
 	running := nextStatePayload(t, ctx, stream)
-	require.NotNil(t, running.State)
-	assert.Equal(t, agent.StateRunning, *running.State)
+	assert.Equal(t, agent.StateRunning, running.State)
 	idleFromStatus := nextStatePayload(t, ctx, stream)
-	require.NotNil(t, idleFromStatus.State)
-	assert.Equal(t, agent.StateIdle, *idleFromStatus.State)
+	assert.Equal(t, agent.StateIdle, idleFromStatus.State)
 
 	completed := nextStatePayload(t, ctx, stream)
-	require.NotNil(t, completed.State)
 	assert.Equal(t, agent.StateIdle, completed.PreviousState)
-	assert.Equal(t, agent.StateIdle, *completed.State)
+	assert.Equal(t, agent.StateIdle, completed.State)
 	assert.Equal(t, "completed", completed.StopReason)
 }
 
@@ -435,8 +432,7 @@ func TestSessionRejectsUnrelatedTurnAfterIdleObservation(t *testing.T) {
 		assert.Equal(t, "stale_native_turn", sessionErrorReason(t, gap))
 	}
 	completed := nextStatePayload(t, ctx, stream)
-	require.NotNil(t, completed.State)
-	assert.Equal(t, agent.StateIdle, *completed.State)
+	assert.Equal(t, agent.StateIdle, completed.State)
 	assert.Equal(t, "completed", completed.StopReason)
 }
 
@@ -501,8 +497,7 @@ func TestSessionRejectsStaleMainTurnEvents(t *testing.T) {
 		assert.Equal(t, "root-a", gap.SessionID)
 	}
 	completed := nextStatePayload(t, ctx, stream)
-	require.NotNil(t, completed.State)
-	assert.Equal(t, agent.StateIdle, *completed.State)
+	assert.Equal(t, agent.StateIdle, completed.State)
 	assert.Equal(t, "completed", completed.StopReason)
 }
 
@@ -623,8 +618,7 @@ func TestSessionPreservesChildEvidenceAndLineage(t *testing.T) {
 	require.NoError(t, json.Unmarshal(encoded, &decoded))
 	assert.Equal(t, completed.Work, decoded.Work)
 	idle := payloadOf[agent.StateUpdatePayload](t, completed)
-	require.NotNil(t, idle.State)
-	assert.Equal(t, agent.StateIdle, *idle.State)
+	assert.Equal(t, agent.StateIdle, idle.State)
 	assert.Equal(t, "completed", idle.StopReason)
 }
 

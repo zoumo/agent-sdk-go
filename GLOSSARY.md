@@ -45,8 +45,17 @@ _Avoid_: 任务完成、执行成功（仅有提交结果时）
 **Start or steer（启动或并入输入）**: 统一输入操作：把输入交给原生 Session，由适配器按原生语义开始新工作、并入当前工作或返回未应用；不排队、不等待空闲、不持久化输入，也不自动重试。
 _Avoid_: Submit、Steer（指统一输入操作时）、排队提交、等待空闲后发送
 
-**Completion（执行结果）**: 原生会话中一次执行的结果或完成边界，范围仅限该次执行，不包含对全部子任务、后台工作或连接状态的判断。
+**Completion（执行结果）** 指原生会话中一次执行的结果或完成边界。前台是否已空闲、后台工作是否已终止、附着是否仍有效，各自依赖相应的观测证据。
 _Avoid_: 全部结束、Session 结束、全局空闲
+
+**Foreground Idle（前台空闲，`StateIdle`）** 表示当前附着的前台处于空闲状态。Session 此时可以仍有已知后台工作，宿主需另行判断是否可回收。见[实时状态快照](harness/adr/0010-session-status-snapshot.md)。
+_Avoid_: Completion、全部工作结束、可回收
+
+**Background work（后台工作）** 指原生端明确报告在后台运行或等待，且 SDK 能关联到具体实例的进程、工具工作或子会话。完结一次前台执行本身不会移除该实例。见[原生后台发现](harness/adr/0011-native-background-discovery.md)。
+_Avoid_: 任意跨 Turn 工作、全部子任务、所有存活进程
+
+**Child session association（子会话关联）** 由原生证据建立，描述子会话与父级或观察范围的关系。独立后台执行须由原生另行证明，结束后台工作也不会抹除已观察到的关联。见[子 Agent 观察](harness/modules/client/child-observation.md)。
+_Avoid_: 后台执行、控制权、创建事实（仅确认关联时）
 
 **Context inject（上下文注入）**: 通过可选 `Injector.Inject` 追加用户上下文且不请求新的模型响应；原生何时消费与接受回执分开表达，不创建平台输入队列。见[仅注入上下文](harness/modules/agent/design.md#context-inject)。
 _Avoid_: Prompt、Start or steer、排队输入、system prompt 更新

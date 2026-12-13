@@ -1,5 +1,5 @@
 id = "eventstream"
-commit = "1384d225fd769185ca1248d46de6c417167b39a0"
+commit = "24cf3c473848636357b4ba6b706ca5318ecdb3ee"
 directories = ["agent/internal/eventstream", "internal/queue", "agent/internal/historyreader"]
 files = [
   "agent/internal/eventenvelope/envelope.go", "agent/event.go", "agent/event_json.go",
@@ -7,6 +7,15 @@ files = [
   "agent/json_value.go", "agent/payloads.go", "agent/payload_json.go", "agent/payload_validation.go",
   "agent/claude/history.go", "agent/claude/session.go", "agent/codex/history.go",
   "agent/codex/session.go", "agent/pi/core.go", "agent/pi/session.go",
+  "agent/status.go",
+  "agent/internal/sessionstatus/background.go",
+  "agent/codex/checkpoint.go",
+  "agent/codex/session_recovery.go",
+  "agent/codex/background_terminals.go",
+  "agent/codex/events.go",
+  "agent/claude/background.go",
+  "agent/claude/events.go",
+  "agent/pi/events.go",
 ]
 module = "EventStream"
 rules = ["OrderedPrefix", "FirstError", "Capacity"]
@@ -37,21 +46,30 @@ tests = [
 "agent/internal/historyreader/reader.go" = "e2a9e8e2b79b62f02742940487798697e6fd44f4844412af3bf6d0be13fdbc53"
 "agent/internal/eventenvelope/envelope.go" = "8906ac8198ab84a05a42ee7387b852d6cbbe5f4ea224c9a4e51b7814745b7737"
 "agent/event.go" = "c887f50926079431313b6c0a67299b8ae0b93ae75f69e4bf10db5c56f6de71cb"
-"agent/event_json.go" = "7133de12bfc4016341a6d577518ff3a5218ced0b6b953438c2c8fd9f0a163ef1"
+"agent/event_json.go" = "8dd0c8a587a61457b09496f22a81ed9e5b81a0210096484af77d21310c110102"
 "agent/error_reasons.go" = "5c9d0e9e9049ad7b7840ad8baac18ff32c69d6b4086951e903998f9bede44dde"
 "agent/errors.go" = "53efbe794f8e49c63e98e8b78ab37095bc8e4944fbc8c6bd524aa3edf85829ee"
 "agent/history.go" = "f03b40ea9daaab289832436110ae24eb9542b81b0302499c364e0291209bc90e"
-"agent/content.go" = "8d4fe29861618c277e4b31531bb0f51d3995ebfa0f4b1c1ddb092c8d5e450911"
+"agent/content.go" = "fabe829902771db62d8eb8d9c0a514d4ec8f41409df9f15722c74164d8ef6196"
 "agent/json_value.go" = "82b507e786943b3acf56ad9a0c82d10e52fc1d1deb8abf54c89a28806b78ccda"
-"agent/payloads.go" = "c0fa9a20ff0c053296f4d6677bbb95d63583b6da627aee00b10a90e9dbb27ff6"
-"agent/payload_json.go" = "62efa7a227f2c7abb342f2583a7d141d65d9bf741fc9c922f82801bc6523d4bd"
-"agent/payload_validation.go" = "7ca33e74dbc5da139a35bf122ee08fa835cbc696fcac0005af30d790bdbef5a6"
+"agent/payloads.go" = "fcabceedca4d82e97198242b71de8daa67e3f28b07e2ee1147509a4340932f2d"
+"agent/payload_json.go" = "35a2a1f7dad713d3da901e4fa54bc631544474ad76fa8d603cbbfe768a00ae95"
+"agent/payload_validation.go" = "3328c108aa6170a5903bc5cd5f649cc0ade461da180d820aae974221258c0076"
 "agent/claude/history.go" = "95a9bdf1502e24ca81d51da3b15e7cb387e0e7a9c316a3ee8e15919d52018d0b"
-"agent/claude/session.go" = "07276f61e09d8329d9737a79cb6aa348210c2bc1e6bd38d15b22cae635cb3006"
+"agent/claude/session.go" = "0a6848363af1f5e896855f86ce0019486303414e287a28a70645b163921e82bc"
 "agent/codex/history.go" = "6774de90be6b2beb1946d5e7d9eb9cc4bfbbcb3112cabbfcbcf0b96063e15e6b"
-"agent/codex/session.go" = "039e0673ca0b3c0eb6384d0f40170493c76c08c28c4ed8a04a3f4116b25be764"
+"agent/codex/session.go" = "1717bbcdf1e7ac1ab4eaa2b6a7b480cbf042c36a5a3385c1053fb74f440de30e"
 "agent/pi/core.go" = "a71783b2289002ffdb4f5e55bd63c69aa56236ccbec701d91902d57294ef69e5"
-"agent/pi/session.go" = "d048f9b4b571167f0440b00b0deaec1b305ca6c071a7eaebc13e4de8f33c1f2a"
+"agent/pi/session.go" = "696c8e048d1c800eaf87994b65954bad50fa9baff8dd844c52647c1d4007f376"
+"agent/claude/background.go" = "6989253df9d2fbb8549960085be65fd7ce4f9c88845a03f7ab4ad95796ca3022"
+"agent/claude/events.go" = "0aa253df2754b5ee33f5179f36818ab8124124bb63d6041794ca9a0149c9cee7"
+"agent/codex/background_terminals.go" = "563ed3799d7127ebebd1415a8da1b526ea0541f7270b7566799fff751e677a71"
+"agent/codex/checkpoint.go" = "92c1d61af2e2ffca3c5c22606557bd019cd5b2d31058177039434fb57f9e6428"
+"agent/codex/events.go" = "1cc54965bc6fc1dd667e644e098647255157a95313c7b375181c0a37b324e612"
+"agent/codex/session_recovery.go" = "586c0c1f0dbb74c6944f26df7d889f6848e27ad3647badebb6e1b86dc5457df6"
+"agent/internal/sessionstatus/background.go" = "1b50d4dee5bc2376ed40b14e5bc14f4d2caa91554f01c71cade82e62d8441410"
+"agent/pi/events.go" = "c6c7c2bf69f79922a83a5271eb6fe8b6d54e60e6a261a59843900408d4873333"
+"agent/status.go" = "435918b8bcdb4ff3639cb66f7699f8b49b55eee22e61bd00290a00f1b55432e4"
 
 [[mutations]]
 id = "E1"

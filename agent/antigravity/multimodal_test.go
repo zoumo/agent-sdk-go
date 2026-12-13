@@ -97,7 +97,7 @@ func TestMultimodalPromptNegotiation(t *testing.T) {
 						"code": -32602, "message": "model does not support this attachment",
 					}})
 					failed := nextEvent(t, ctx, stream, agent.EventSessionStateUpdate).Payload.(agent.StateUpdatePayload)
-					assert.Equal(t, new(agent.StateIdle), failed.State)
+					assert.Equal(t, agent.StateIdle, failed.State)
 					require.NotNil(t, failed.Error)
 					assert.Equal(t, json.Number("-32602"), failed.Error.Code)
 					assert.Equal(t, "model does not support this attachment", failed.Error.Message)

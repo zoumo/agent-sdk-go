@@ -208,6 +208,7 @@ func acceptFlow(ctx context.Context, mock *mocktest.Session, path string, policy
 	terminals, inputs := 0, 0
 	var firstTurn string
 	var progress bool
+	var listedProcesses []types.ThreadBackgroundTerminal
 	for i := startAt + 1; i < len(frames); i++ {
 		frame, m := frames[i], messages[i]
 		if frame.Direction == "s2c" {
@@ -342,6 +343,32 @@ func acceptFlow(ctx context.Context, mock *mocktest.Session, path string, policy
 			var response json.RawMessage
 			callErr = c.Call(ctx, m.Method, m.Params, &response)
 			result = response
+		case "thread/backgroundTerminals/list":
+			var p types.ThreadBackgroundTerminalsListParams
+			if err := json.Unmarshal(m.Params, &p); err != nil {
+				return err
+			}
+			if p.ThreadID != s.ThreadID() {
+				return errors.New("foreign terminal list thread")
+			}
+			var page types.ThreadBackgroundTerminalsListResponse
+			callErr = c.Call(ctx, m.Method, p, &page)
+			listedProcesses = page.Data
+			result = page
+		case "thread/backgroundTerminals/terminate":
+			var p types.ThreadBackgroundTerminalsTerminateParams
+			if err := json.Unmarshal(m.Params, &p); err != nil {
+				return err
+			}
+			listed := slices.ContainsFunc(listedProcesses, func(entry types.ThreadBackgroundTerminal) bool {
+				return entry.ProcessID == p.ProcessID
+			})
+			if p.ThreadID != s.ThreadID() || !listed {
+				return errors.New("stop target did not come from the current thread's native list")
+			}
+			var stopped bool
+			stopped, callErr = s.TerminateBackgroundTerminal(ctx, p.ProcessID)
+			result = types.ThreadBackgroundTerminalsTerminateResponse{Terminated: stopped}
 		case "thread/name/set":
 			var params struct {
 				ThreadID string `json:"threadId"`

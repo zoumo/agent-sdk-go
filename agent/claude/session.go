@@ -10,9 +10,11 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/agent/internal/corelease"
+	"github.com/zoumo/agent-sdk-go/agent/internal/eventenvelope"
 	"github.com/zoumo/agent-sdk-go/agent/internal/eventstream"
 	"github.com/zoumo/agent-sdk-go/agent/internal/interactionledger"
 	"github.com/zoumo/agent-sdk-go/agent/internal/interrupt"
+	"github.com/zoumo/agent-sdk-go/agent/internal/sessionstatus"
 	"github.com/zoumo/agent-sdk-go/agent/internal/telemetry"
 	"github.com/zoumo/agent-sdk-go/client/claude"
 	claudetypes "github.com/zoumo/agent-sdk-go/client/claude/types"
@@ -29,17 +31,22 @@ var (
 )
 
 type session struct {
-	connection *corelease.Connection
-	provider   *Core
-	native     *claude.Session
-	id         string
-	tools      agent.EffectiveTools
-	stream     *eventstream.Stream
-	releaseErr error
+	background      sessionstatus.Background // Guarded by mu.
+	tasks           map[string]claudeTask
+	retiredTaskRuns map[claudeTaskRun]bool
+	stopTaskVersion string
+	connection      *corelease.Connection
+	provider        *Core
+	native          *claude.Session
+	id              string
+	tools           agent.EffectiveTools
+	stream          *eventstream.Stream
+	releaseErr      error
 
 	mu                sync.Mutex
 	closed            bool
 	submitting        bool
+	submittingVersion uint64
 	injecting         bool
 	submitUnknown     bool
 	workActive        bool
@@ -197,6 +204,7 @@ func (s *session) StartOrSteer(
 		return claudeInputNotApplied(), nil
 	}
 	stateVersion := s.stateVersion
+	s.submittingVersion = stateVersion
 	s.submitting = true
 	s.mu.Unlock()
 
@@ -375,6 +383,33 @@ func (s *session) Interrupt(
 	return receipt, nil
 }
 
+func (s *session) Status() agent.SessionStatus {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.background.Snapshot(s.foregroundStateLocked())
+}
+
+func (s *session) foregroundStateLocked() agent.SessionState {
+	if s.closed {
+		return agent.StateUnknown
+	}
+	state := eventenvelope.PreviousState(s.state)
+	if state == agent.StateUnknown && s.stateVersion != 0 {
+		return state
+	}
+	if state == agent.StateRequiresAction {
+		return state
+	}
+	if s.submitUnknown && state != agent.StateRunning {
+		return agent.StateUnknown
+	}
+	// A valid Idle observed during the write already settled the foreground.
+	if s.activeSubmit != "" || (s.submitting && s.inputWriteMayBeActiveLocked(s.submittingVersion)) {
+		return agent.StateRunning
+	}
+	return state
+}
+
 func (s *session) Close(ctx context.Context) error {
 	ctx, observation := s.provider.telemetry.Begin(ctx, telemetry.Close)
 	reused, err := s.stream.Close(ctx)
@@ -388,6 +423,9 @@ func (s *session) closeForOperations() []*pendingInteraction {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.closed = true
+	s.background.Invalidate()
+	s.tasks = nil
+	s.retiredTaskRuns = nil
 	s.discardContextSampleLocked()
 	if s.contextSampling.cancel != nil {
 		s.contextSampling.cancel()
@@ -468,9 +506,7 @@ func (s *session) pushEvents(events []agent.Event) error {
 	})
 }
 
-func (s *session) updateState(state agent.SessionState) (*agent.SessionState, string) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+func (s *session) updateStateLocked(state agent.SessionState) (*agent.SessionState, string) {
 	previous := s.state
 	next := state
 	s.state = &next

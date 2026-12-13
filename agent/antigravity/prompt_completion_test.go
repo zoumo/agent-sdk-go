@@ -180,7 +180,7 @@ func TestPromptUsageAdmittedBeforeLaterWrite(t *testing.T) {
 				event, err := stream.Next(ctx)
 				require.NoError(t, err)
 				require.Equal(t, agent.EventSessionStateUpdate, event.Type())
-				assert.Equal(t, new(agent.StateIdle), event.Payload.(agent.StateUpdatePayload).State)
+				assert.Equal(t, agent.StateIdle, event.Payload.(agent.StateUpdatePayload).State)
 				if !scenario.confirmed {
 					releaseWrite()
 					confirmWrite()
@@ -294,6 +294,6 @@ func testObservedPromptCompletionAfterLocalWriteFailure(t *testing.T, scenario p
 	require.NoError(t, err)
 	require.Equal(t, agent.EventSessionStateUpdate, state.Type())
 	idle := state.Payload.(agent.StateUpdatePayload)
-	assert.Equal(t, new(agent.StateIdle), idle.State)
+	assert.Equal(t, agent.StateIdle, idle.State)
 	assert.Equal(t, "end_turn", idle.StopReason)
 }

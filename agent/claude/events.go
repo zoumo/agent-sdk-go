@@ -73,6 +73,9 @@ func (s *session) convertEvent(received claude.Received) ([]agent.Event, error) 
 		if event.System != nil {
 			s.mu.Lock()
 			s.injectSupported = supportsInject(event.System.ClaudeCodeVersion)
+			if s.isMainUsageFrame(received) {
+				s.stopTaskVersion = event.System.ClaudeCodeVersion
+			}
 			s.mu.Unlock()
 			if s.isMainUsageFrame(received) {
 				s.usageVersion = event.System.ClaudeCodeVersion
@@ -88,6 +91,11 @@ func (s *session) convertEvent(received claude.Received) ([]agent.Event, error) 
 		events, err = s.assistantEvent(received)
 	case event.Type == "user":
 		events, err = s.userEvent(received)
+	case event.Type == "system" && isBackgroundTaskEvent(event.Subtype):
+		events, err = s.backgroundEvent(received)
+		if err == nil && len(events) == 0 && event.Subtype != "background_tasks_changed" {
+			events, err = s.unsupportedNativeEvent(received, event.Type, event.Subtype, map[string]any{})
+		}
 	case event.Type == "system" && event.Subtype == "session_state_changed" && s.isMainUsageFrame(received):
 		events, err = s.stateEvent(received)
 	case event.Type == "system" && event.Subtype == "compact_boundary" && s.isMainUsageFrame(received):
@@ -1055,8 +1063,11 @@ func (s *session) stateEvent(received claude.Received) ([]agent.Event, error) {
 		)
 	}
 
+	payload, settled, cleared := s.applyStateObservation(state)
+	if payload == nil {
+		return nil, nil
+	}
 	at := nativeEventTime(received.Raw)
-	settled := s.settleInteractionsForState(state)
 	closed, err := s.closedInteractionEvents(
 		settled,
 		agent.InteractionExpired,
@@ -1067,15 +1078,10 @@ func (s *session) stateEvent(received claude.Received) ([]agent.Event, error) {
 	if err != nil {
 		return nil, err
 	}
-	previous, cleared := s.updateState(state)
-	next := state
 	unified, err := s.newEvent(
 		received,
 		"",
-		agent.StateUpdatePayload{
-			PreviousState: eventenvelope.PreviousState(previous),
-			State:         &next,
-		},
+		*payload,
 		at,
 		map[string]any{"nativeState": *event.System.State},
 	)

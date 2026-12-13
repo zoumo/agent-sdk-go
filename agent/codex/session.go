@@ -11,9 +11,11 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/agent/internal/corelease"
+	"github.com/zoumo/agent-sdk-go/agent/internal/eventenvelope"
 	"github.com/zoumo/agent-sdk-go/agent/internal/eventstream"
 	"github.com/zoumo/agent-sdk-go/agent/internal/interactionledger"
 	"github.com/zoumo/agent-sdk-go/agent/internal/interrupt"
+	"github.com/zoumo/agent-sdk-go/agent/internal/sessionstatus"
 	"github.com/zoumo/agent-sdk-go/agent/internal/telemetry"
 	"github.com/zoumo/agent-sdk-go/client/codex"
 	codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
@@ -28,6 +30,9 @@ var (
 )
 
 type session struct {
+	background     sessionstatus.Background // Guarded by mu.
+	terminalOrder  sync.Mutex
+	terminals      []codextypes.ThreadBackgroundTerminal // Last confirmed list, guarded by terminalOrder.
 	provider       *Core
 	id             string
 	native         *codex.Session
@@ -52,11 +57,12 @@ type session struct {
 	parentMu sync.RWMutex
 	parents  map[string]string
 
-	toolIdentities map[toolIdentityKey]toolIdentity
-	dynamicTools   map[string]dynamicToolHandler
-	dynamicCalls   map[codex.AnswerHandle]struct{} // Owned by the observer.
-	executed       map[toolExecution]struct{}
-	handoffErr     error // Published before ObservationEnded.
+	toolIdentities  map[toolIdentityKey]toolIdentity
+	carriedCommands map[toolIdentityKey]bool // Commands known at disconnect. True after their result was delivered.
+	dynamicTools    map[string]dynamicToolHandler
+	dynamicCalls    map[codex.AnswerHandle]struct{} // Owned by the observer.
+	executed        map[toolExecution]struct{}
+	handoffErr      error // Published before ObservationEnded.
 }
 
 func newSession(
@@ -102,6 +108,7 @@ func newSession(
 				_ = created.native.Abort()
 			}
 			created.toolIdentities = nil
+			created.carriedCommands = nil
 			reason := "session_ended"
 			if end.Explicit {
 				reason = agent.ErrorReasonSessionClosed
@@ -422,6 +429,35 @@ func (s *session) Unarchive(ctx context.Context) (agent.ActionReceipt, error) {
 	}}, nil
 }
 
+func (s *session) Status() agent.SessionStatus {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.background.Snapshot(s.foregroundStateLocked())
+}
+
+func (s *session) foregroundStateLocked() agent.SessionState {
+	if s.closed || s.recoveringLocked() {
+		return agent.StateUnknown
+	}
+	state := eventenvelope.PreviousState(s.state)
+	if state == agent.StateRequiresAction {
+		return state
+	}
+	if s.mainTurn.submitUnknown && state != agent.StateRunning {
+		return agent.StateUnknown
+	}
+	if s.mainTurn.inputAwaitingEvidence() || s.mainTurn.activeTurnID() != "" {
+		return agent.StateRunning
+	}
+	return state
+}
+
+func (*session) CancelBackground(context.Context, *agent.BackgroundCancel) error {
+	// Codex can recycle a process ID between observation and dispatch. The
+	// native terminate request cannot compare the observed item ID.
+	return sessionstatus.UnsupportedCancel()
+}
+
 func (s *session) Close(ctx context.Context) error {
 	ctx, observation := s.provider.telemetry.Begin(ctx, telemetry.Close)
 	reused, err := s.stream.Close(ctx)
@@ -469,10 +505,20 @@ func (s *session) observe() {
 func (s *session) receiveUntilTerminal(recovering bool) (error, bool) {
 	ctx, stop := context.WithCancelCause(context.Background())
 	defer stop(nil)
+	var feed *terminalFeed
 	deliver := func(received codex.Received) error {
-		return s.deliverReceived(received, stop)
+		if feed == nil {
+			return s.deliverReceived(received, stop)
+		}
+		s.terminalOrder.Lock()
+		defer s.terminalOrder.Unlock()
+		if err := s.deliverReceived(received, stop); err != nil {
+			return err
+		}
+		return s.observeTerminalEdge(feed, received)
 	}
 	if recovering {
+		feed = &terminalFeed{wake: make(chan struct{}, 1), settled: make(map[string]bool)}
 		if err := s.recoverAttachment(deliver); err != nil {
 			s.mu.Lock()
 			if s.closed && errors.Is(err, context.Canceled) {
@@ -482,8 +528,36 @@ func (s *session) receiveUntilTerminal(recovering bool) (error, bool) {
 			return err, true
 		}
 	}
+	native := s.native
+	if native.ShouldProbeBackgroundTerminals() {
+		if feed == nil {
+			feed = &terminalFeed{wake: make(chan struct{}, 1), settled: make(map[string]bool)}
+		} else if err := s.removeSettledTerminals(feed.settled); err != nil {
+			return err, true
+		}
+		_, resumed := native.ResumeResponse()
+		if resumed {
+			feed.refresh()
+		}
+		pollerDone := make(chan struct{})
+		go func() {
+			defer close(pollerDone)
+			if err := s.pollTerminals(ctx, native, feed, resumed); err != nil {
+				stop(err)
+			}
+		}()
+		defer func() {
+			stop(nil)
+			<-pollerDone
+		}()
+	} else if recovering {
+		feed = nil
+		if err := s.publishTerminals(nil); err != nil {
+			return err, true
+		}
+	}
 	for {
-		received, err := s.native.Receive(ctx)
+		received, err := native.Receive(ctx)
 		if cause := context.Cause(ctx); cause != nil {
 			return cause, true
 		}
@@ -527,6 +601,7 @@ func (s *session) closeForOperations() []*pendingInteraction {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.closed = true
+	s.background.Invalidate()
 	if s.cancelRecovery != nil {
 		s.cancelRecovery()
 	}

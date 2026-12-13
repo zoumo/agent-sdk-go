@@ -394,8 +394,7 @@ func TestChildInteractionsRetainOriginalAuthority(t *testing.T) {
 			require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
 
 			idle := nextStatePayload(t, ctx, stream)
-			require.NotNil(t, idle.State)
-			assert.Equal(t, agent.StateIdle, *idle.State)
+			assert.Equal(t, agent.StateIdle, idle.State)
 		})
 	}
 }
@@ -449,9 +448,8 @@ func TestChildBlockingInteractionSurvivesRootSettlement(t *testing.T) {
 
 			settled := nextStatePayload(t, ctx, stream)
 			requiresAction := agent.StateRequiresAction
-			require.NotNil(t, settled.State)
 			assert.Equal(t, requiresAction, settled.PreviousState)
-			assert.Equal(t, requiresAction, *settled.State)
+			assert.Equal(t, requiresAction, settled.State)
 			assert.Equal(t, test.stopReason, settled.StopReason)
 
 			receipt, err := session.Answer(ctx, requested.Interaction, agent.FormAnswer{
@@ -772,8 +770,7 @@ func TestInteractionClosesFromNativeLifecycle(t *testing.T) {
 			assert.Equal(t, test.wantReason, closed.Reason)
 			if test.hasState {
 				payload := nextStatePayload(t, ctx, stream)
-				require.NotNil(t, payload.State)
-				assert.Equal(t, test.wantState, *payload.State)
+				assert.Equal(t, test.wantState, payload.State)
 				assert.Equal(t, agent.StateRequiresAction, payload.PreviousState)
 			}
 		})
@@ -882,7 +879,7 @@ func TestNativeResolutionCancelsPendingInteraction(t *testing.T) {
 		},
 		agent.StateUpdatePayload{
 			PreviousState: agent.StateRequiresAction,
-			State:         new(agent.StateRunning),
+			SessionStatus: agent.SessionStatus{State: agent.StateRunning, Background: []agent.BackgroundWork{}},
 		},
 	}, []agent.Payload{
 		nextEvent(t, ctx, stream).Payload,
@@ -948,7 +945,7 @@ func TestApprovalBeforeStartResponseClaimsTurn(t *testing.T) {
 	assert.Equal(t, "native_resolved", closed.Reason)
 	state := nextStatePayload(t, ctx, stream)
 	assert.Equal(t, agent.StateRequiresAction, state.PreviousState)
-	assert.Equal(t, new(agent.StateRunning), state.State)
+	assert.Equal(t, agent.StateRunning, state.State)
 
 	_, err = session.Answer(ctx, request.Interaction, answer)
 	require.Equal(t, agent.ErrorReasonInvalidInteractionRef, errorReason(t, err))
@@ -1321,8 +1318,7 @@ func submitInteractionTurn(t *testing.T, ctx context.Context, session agent.Sess
 func nextState(t *testing.T, ctx context.Context, stream agent.EventStream) agent.SessionState {
 	t.Helper()
 	payload := nextStatePayload(t, ctx, stream)
-	require.NotNil(t, payload.State)
-	return *payload.State
+	return payload.State
 }
 
 func nextStatePayload(

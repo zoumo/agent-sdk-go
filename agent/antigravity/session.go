@@ -12,11 +12,13 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent/internal/eventenvelope"
 	"github.com/zoumo/agent-sdk-go/agent/internal/eventstream"
 	"github.com/zoumo/agent-sdk-go/agent/internal/interactionledger"
+	"github.com/zoumo/agent-sdk-go/agent/internal/sessionstatus"
 	native "github.com/zoumo/agent-sdk-go/client/antigravity"
 	"github.com/zoumo/agent-sdk-go/internal/antigravitycontrol"
 )
 
 type session struct {
+	background sessionstatus.Background // Guarded by mu.
 	connection *corelease.Connection
 	client     *native.Client
 	envelope   eventenvelope.Envelope
@@ -29,6 +31,7 @@ type session struct {
 	deliveryErr  error
 	mu           sync.Mutex
 	closed       bool
+	state        agent.SessionState
 	writing      *pendingPrompt
 	interrupting bool
 	workID       string
@@ -75,6 +78,7 @@ func newSession(core *Core, client *native.Client, id string, caps agent.Capabil
 		BeginClose: func(end eventstream.End) {
 			s.mu.Lock()
 			s.closed = true
+			s.background.Invalidate()
 			s.mu.Unlock()
 			if end.Explicit && s.process != nil {
 				closeProcess = true
@@ -122,6 +126,34 @@ func (*session) EffectiveTools() agent.EffectiveTools {
 }
 func (s *session) Events() (agent.EventStream, error) { return s.stream.Claim() }
 func (s *session) Wait(ctx context.Context) error     { return s.connection.Wait(ctx) }
+
+func (s *session) Status() agent.SessionStatus {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.background.Snapshot(s.foregroundStateLocked())
+}
+
+func (s *session) foregroundStateLocked() agent.SessionState {
+	if s.closed {
+		return agent.StateUnknown
+	}
+	for _, entry := range s.interactions {
+		if entry.workID == s.workID && s.workID != "" {
+			return agent.StateRequiresAction
+		}
+	}
+	if s.workID != "" || len(s.prompts) != 0 && (s.writing == nil || len(s.prompts) > 1 || s.writing.state.Attempted()) {
+		return agent.StateRunning
+	}
+	if s.state == "" {
+		return agent.StateUnknown
+	}
+	return s.state
+}
+
+func (*session) CancelBackground(context.Context, *agent.BackgroundCancel) error {
+	return sessionstatus.UnsupportedCancel()
+}
 
 func (s *session) Close(ctx context.Context) error {
 	_, err := s.stream.Close(ctx)

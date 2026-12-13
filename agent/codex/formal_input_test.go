@@ -96,7 +96,17 @@ func withFormalInputPeer(t *testing.T, run func(*testing.T, context.Context, *fo
 		}()
 		peer.Session, err = core.Open(ctx, agent.OpenOptions{Cwd: "/synthetic"})
 		require.NoError(t, err)
-		defer func() { assert.NoError(t, peer.Close(ctx)) }()
+		defer func() {
+			assert.NoError(t, peer.Close(ctx))
+			if peer.stream != nil {
+				for {
+					if _, err := peer.stream.Next(ctx); err != nil {
+						assert.ErrorIs(t, err, io.EOF)
+						break
+					}
+				}
+			}
+		}()
 		peer.stream, err = peer.Events()
 		require.NoError(t, err)
 		run(t, ctx, peer)
@@ -162,6 +172,11 @@ func (peer *formalInputPeer) finish(t *testing.T, result <-chan formalInputResul
 
 func (peer *formalInputPeer) refused(t *testing.T, ctx context.Context) {
 	t.Helper()
+	ctx, cancel := context.WithCancel(ctx)
+	defer func() {
+		cancel()
+		synctest.Wait()
+	}()
 	for _, inject := range []bool{false, true} {
 		got := peer.finish(t, peer.write(ctx, inject, "blocked"))
 		want := agent.InputReceipt{Acceptance: agent.Acceptance{Sent: new(false)}}
@@ -332,5 +347,27 @@ func TestFormalInputCodexRecovery(t *testing.T) {
 		require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(got.err))
 		require.Equal(t, agent.Acceptance{Sent: new(true)}, got.Acceptance)
 		peer.submit(t, ctx, "A", agent.InputAppliedNewWork)
+	})
+}
+
+func TestFormalInputCodexUnscopedIdle(t *testing.T) {
+	withFormalInputPeer(t, func(t *testing.T, ctx context.Context, peer *formalInputPeer) {
+		writeCtx, cancel := context.WithCancel(ctx)
+		defer cancel()
+		done := peer.write(writeCtx, false, "uncertain")
+		peer.request(t, "turn/start", "uncertain")
+		cancel()
+		got := peer.finish(t, done)
+		require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(got.err))
+		require.Equal(t, agent.InputReceipt{Acceptance: agent.Acceptance{Sent: new(true)}}, got.InputReceipt)
+		_, err := fmt.Fprintf(peer.output,
+			"{\"method\":\"thread/status/changed\",\"params\":{\"threadId\":%q,\"status\":{\"type\":\"idle\"}}}\n", peer.ID())
+		require.NoError(t, err)
+		synctest.Wait()
+		peer.refused(t, ctx)
+		_, err = fmt.Fprintln(peer.output, codexTurnStartedFrame[1:])
+		require.NoError(t, err)
+		require.Equal(t, agent.StateRunning, nextState(t, ctx, peer.stream))
+		peer.submit(t, ctx, "turn-a", agent.InputAppliedCurrentWork)
 	})
 }

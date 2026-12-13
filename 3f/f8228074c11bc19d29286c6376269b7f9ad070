@@ -1,0 +1,21 @@
+scripts/check-boundaries.sh
+  s_01c776e3df7f27::t_3f0e3c746bb151 79,148
+docs/architecture.md
+  s_01c776e3df7f27::t_3f0e3c746bb151 63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3ff8228074c11bc19d29286c6376269b7f9ad070",
+  "prompts": {},
+  "sessions": {
+    "s_01c776e3df7f27": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a270ab-7949-7871-97e4-f1cdd96f75ed",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

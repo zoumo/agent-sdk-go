@@ -24,12 +24,14 @@ type recoveryRequest struct {
 	ID     json.RawMessage
 	Method string
 	Params struct {
-		ThreadID, Cursor, SortDirection, ItemsView, Cwd string
-		InitialTurnsPage                                struct{ SortDirection, ItemsView string }
+		ThreadID, Cursor, SortDirection, ItemsView, Cwd, ProcessID string
+		InitialTurnsPage                                           struct{ SortDirection, ItemsView string }
 	}
 }
 
 type recoveryPeer struct {
+	userAgent     string
+	terminals     chan recoveryRequest
 	holdInterrupt bool
 	holdPage      chan struct{}
 	unanswered    chan recoveryRequest
@@ -70,7 +72,17 @@ func (peer *recoveryPeer) dial(ctx context.Context) (*codex.Client, error) {
 			}
 			switch request.Method {
 			case "initialize":
-				peer.respond(request, `"result":{"userAgent":"test","codexHome":"/test","platformFamily":"unix","platformOs":"linux"}`)
+				userAgent := peer.userAgent
+				if userAgent == "" {
+					userAgent = "test"
+				}
+				peer.respond(request, fmt.Sprintf(`"result":{"userAgent":%q,"codexHome":"/test","platformFamily":"unix","platformOs":"linux"}`, userAgent))
+			case "thread/backgroundTerminals/list", "thread/backgroundTerminals/terminate":
+				if peer.terminals != nil {
+					peer.terminals <- request
+				} else {
+					peer.respond(request, `"error":{"code":-32601,"message":"method not found"}`)
+				}
 			case "thread/start":
 				count++
 				peer.respond(request, `"result":`+recoveryResult(peer.prefix+strconv.Itoa(count)))

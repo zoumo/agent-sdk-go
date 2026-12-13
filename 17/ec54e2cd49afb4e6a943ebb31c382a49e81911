@@ -1,0 +1,19 @@
+agent/claude/inject_test.go
+  s_8852f4d10288af::t_29ac5d01e56175 56,63-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "17ec54e2cd49afb4e6a943ebb31c382a49e81911",
+  "prompts": {},
+  "sessions": {
+    "s_8852f4d10288af": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26caf-4472-7a73-8876-f12344aa5f7d",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

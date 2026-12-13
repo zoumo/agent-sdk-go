@@ -1,0 +1,154 @@
+id = "interactionledger"
+commit = "1384d225fd769185ca1248d46de6c417167b39a0"
+directories = ["agent/internal/interactionledger", "agent/codex", "agent/claude"]
+files = [
+  "agent/interaction.go", "agent/payloads.go", "agent/internal/eventstream/eventstream.go", "internal/uuidv4/uuid.go",
+  "client/codex/client.go", "client/codex/errors.go", "client/codex/frame_transport.go",
+  "client/codex/requests.go", "client/codex/session.go", "client/codex/session_observation.go",
+  "client/codex/session_ownership.go", "client/codex/session_requests.go", "client/codex/wire.go",
+  "client/claude/client.go", "client/claude/errors.go", "client/claude/permissions.go",
+  "client/claude/session.go", "client/claude/session_admission.go", "client/claude/session_requests.go",
+]
+module = "InteractionLedger"
+rules = ["Exclusive", "UnknownConsumed", "NoReopen", "StableResult", "Isolation", "Delivery", "Settlement"]
+witnesses = ["NoContention", "NoRetry", "NoEarly", "NoRemoved", "NoClose", "NoNeighbour", "NoLate"]
+lean = [
+  "preserved", "allTraces", "exclusive", "unknownConsumed", "stable", "isolated",
+  "witnessA1", "witnessA2", "witnessA3", "witnessA4", "witnessA5",
+]
+packages = ["agent/internal/interactionledger", "agent/codex", "agent/claude"]
+replay_files = [
+  "agent/internal/interactionledger/formal_interactionledger_test.go",
+  "agent/codex/formal_interactionledger_test.go",
+  "agent/claude/formal_interactionledger_test.go",
+]
+existing = '^Test(Slot|DefiniteNotSent|OutcomeUnknownConsumes|AnswerInFlight|SessionCloseReportsStable|PreAnswerLifecycle|MultipleInteractions|PendingInteractionCloses|PermissionAnswerPreserves|ConcurrentAnswers|NativeResolutionCancels|Claude(NotSent|OutcomeUnknown|CloseWaitsForInFlight|NativeStateChangeWaits|PendingInteractions|MultipleInteractions|ConcurrentAnswers|NativeCancelAndSessionClose))'
+replay = '^TestFormalInteractionLedger'
+tests = [
+  "TestFormalInteractionLedgerUnknown",
+  "TestFormalInteractionLedgerLateRelease",
+  "TestFormalInteractionLedgerContended",
+  "TestFormalInteractionLedgerRepeat",
+  "TestFormalInteractionLedgerCodexRetry",
+  "TestFormalInteractionLedgerCodexUnknown",
+  "TestFormalInteractionLedgerCodexRemoved",
+  "TestFormalInteractionLedgerClaudeIsolation",
+]
+
+[[mutations]]
+id = "A1"
+rule = "UnknownConsumed"
+source = "agent/internal/interactionledger/interactionledger.go"
+edits = [
+  ["s.hasTerminal = true\n\ts.state = Settled", "s.hasTerminal = true\n\ts.state = Settled\n\tif reason == \"answer_outcome_unknown\" { s.state = Pending }"],
+]
+existing = { test = "TestSlotTerminalResultConsumesRetryAuthority", pattern = 'Should be false' }
+replay = { test = "TestFormalInteractionLedgerUnknown", pattern = 'admitted after unknown dispatch' }
+
+[[mutations]]
+id = "A2"
+rule = "NoReopen"
+source = "agent/internal/interactionledger/interactionledger.go"
+edits = [
+  ["if s.state != Answering {\n\t\treturn false\n\t}\n\ts.state = Pending", "if s.state != Answering && !s.resolved {\n\t\treturn false\n\t}\n\ts.state = Pending"],
+]
+replay = { test = "TestFormalInteractionLedgerLateRelease", pattern = 'late non-delivery reopened resolved slot' }
+
+[[mutations]]
+id = "A3"
+rule = "Exclusive"
+source = "agent/internal/interactionledger/interactionledger.go"
+edits = [["if s.state != Pending {", "if s.state != Pending && s.state != Answering {"]]
+existing = { test = "TestSlotAdmitsOneAnswerAndReopensOnlyAfterNotSent", pattern = 'Should be false' }
+replay = { test = "TestFormalInteractionLedgerContended", pattern = 'two overlapping admissions' }
+
+[[mutations]]
+id = "A4"
+rule = "StableResult"
+source = "agent/internal/interactionledger/interactionledger.go"
+edits = [["if s.resolved {\n\t\t\tresult := s.result\n\t\t\ts.mu.Unlock()\n\t\t\treturn result\n\t\t}", ""]]
+existing = { test = "TestSlotConcurrentResolutionIsStable", pattern = 'turn_completed' }
+replay = { test = "TestFormalInteractionLedgerRepeat", pattern = 'second Resolve replaced first result' }
+
+[[mutations]]
+id = "A5"
+rule = "Isolation"
+source = "agent/claude/interactions.go"
+edits = [
+  ["s.deleteInteractionLocked(interaction)\n\ts.mu.Unlock()\n\treturn s.closedInteractionEvents(\n\t\t[]*pendingInteraction{interaction},", "var cancelled []*pendingInteraction\n\tfor _, pending := range s.interactions {\n\t\ts.deleteInteractionLocked(pending)\n\t\tcancelled = append(cancelled, pending)\n\t}\n\ts.mu.Unlock()\n\treturn s.closedInteractionEvents(\n\t\tcancelled,"],
+]
+existing = { test = "TestClaudeNotSentWithCanceledNativeRequestConsumesAuthority", pattern = 'the observer must still be blocked settling the first interaction|Expected error with "EOF" in chain but got nil' }
+replay = { test = "TestFormalInteractionLedgerClaudeIsolation", pattern = 'native cancel revoked a different request: peer received=0 closures=2 .*Reason:native_cancel' }
+
+[sources]
+"agent/internal/eventstream/eventstream.go" = "d482bbdad14c45386bdce181d48eab3056ad71d6f3135c4b567dca221d9e6dd0"
+"internal/uuidv4/uuid.go" = "8603e5c1a78a7000e8a5f14379c56794c202e62b7906b6fb7ec3366454d9a50e"
+"agent/claude/blocks.go" = "b1d60bc9f4e205b895471751418c7f929e7a94119139ff3534d18eb9ac7a263f"
+"agent/claude/config.go" = "53c2d498151403d771797c9829ca5dc80d6eefc85cf71b1f5e70a739ebed8ab0"
+"agent/claude/context_sampling.go" = "cc3559371995ede005fea6baa241e8255604b99be417044dea4ba582893fd69b"
+"agent/claude/core.go" = "f68943df9eef580769f1b62583fcee8c6edbacb5fbce4618a423902e39401369"
+"agent/claude/doc.go" = "aa576910f426b8e0067e2dcae55bfa6e245b0e05a92f22c8ed250633d0289f08"
+"agent/claude/dynamic_tools.go" = "7c47d87f3b25f9ab8874bb7e17f16a36f6b41c5cca7b7ecff972f9f4f76e6d0e"
+"agent/claude/elicitation.go" = "25b277c763035cdb7018da7ed22ae15c827ba400a9700ce98b4dccbbd1300a61"
+"agent/claude/environment.go" = "dbd5ebad62615338086c1c1582cc7d7b896365f47baae13acc063f7b5bfc492a"
+"agent/claude/error_reasons.go" = "a40404babe360585e1bb379788b2ef1a6748bec8d23db032717d6477b88523c8"
+"agent/claude/errors.go" = "cba7e1a92b5b69840eba48b2d3b2a7f397dd8ac7406ed39122e04f5d4e23a453"
+"agent/claude/events.go" = "35872c3d6c30259efe8f7124a74614b4996909125fb42fff6d4c4caa9b12c360"
+"agent/claude/history.go" = "95a9bdf1502e24ca81d51da3b15e7cb387e0e7a9c316a3ee8e15919d52018d0b"
+"agent/claude/history_messages.go" = "4863fa0c61a470112361c96258f089d87d89d83a9e94060af6f9646164cbfa75"
+"agent/claude/inject.go" = "e45f5ed9af54d8d5bc37e267c2863e3ab16d70d005e05c77c9615ca6cd914616"
+"agent/claude/input.go" = "79ab427e718b93aec4ba266a4067bb3d07530cfc7733ff4dc1d223221541f991"
+"agent/claude/interactions.go" = "6de2076c774ac084a0ca98c780ea63df200fe123fc30bf3c704921d2d27e8ffa"
+"agent/claude/mcp.go" = "c71eb6c70a74709f74115119620c3ebe3ac5dfeb90c396276eae69529430f0a0"
+"agent/claude/permissions.go" = "95a1e4f97fb088a35ea343c220c3bf28c61ccb695ac66e6abfc6d66563c7fc1b"
+"agent/claude/process.go" = "f528aed8b436b5211cd15c9bfc67c3f3a4cb93bfc47c36454497ee11b7a6af1f"
+"agent/claude/result_usage.go" = "2db9b0801e7ba825e4dde329e19ba34a4bf587cac7d57f7e64f4096d5da1d472"
+"agent/claude/resume.go" = "387c3908b3744d3476eca8e43a9cd3ca217effe2c498a71e93857cb5162f8d20"
+"agent/claude/session.go" = "07276f61e09d8329d9737a79cb6aa348210c2bc1e6bd38d15b22cae635cb3006"
+"agent/claude/session_config.go" = "171f1c090422581db0f655421c3d3a4fd88f16d5cf7584cc8eeaa78109ddeae9"
+"agent/claude/title.go" = "86c6594f51fd034c9be31b91ecd096baaa333307295d2625bf16f88d2e44b54d"
+"agent/claude/tool_identity.go" = "0914aea3f0513a170d06f950158223ad0d99dcde949ce9cf7d5a224034297840"
+"agent/codex/bridge.go" = "a34e5978216de5f43a13c86801d231e4ecc5364d7f789623689857cedda195da"
+"agent/codex/checkpoint.go" = "9aa9305ebca524d7bb2c6070a1b3043112a77a17fcc3985ccd6b1729bbffc15b"
+"agent/codex/config.go" = "c770b2414c85d481f4ba925399f811cb9c869a9ae041b55f2d377f26ce9bd929"
+"agent/codex/core.go" = "703ec07af80ea637ba096faface2a100accb5e61b3400d236c918bc2e22fd8d6"
+"agent/codex/doc.go" = "b56e827ef918156c4f8787fad9eabe8caab9c3dc7e7e82bfaebb452928d7ef76"
+"agent/codex/dynamic_tools.go" = "e427ab716f5cf2321eac656cbe79c00b75cfcd3668cad18f967ee5df5297be31"
+"agent/codex/error_reasons.go" = "6573a1b79441539c008e8a2ffda24df3e4130527d493efd769c212570ec39050"
+"agent/codex/errors.go" = "26a3ba24560ef07aa4c974821e8c84993850bcf1f2b14097e7e82dba8777be8f"
+"agent/codex/events.go" = "446014ad6f3d95b1bfd9ba530f77304f095335818b3b5f16b64d6fb27acca867"
+"agent/codex/history.go" = "6774de90be6b2beb1946d5e7d9eb9cc4bfbbcb3112cabbfcbcf0b96063e15e6b"
+"agent/codex/history_items.go" = "68f1cc2747d12cf9cab3642d7cc280f2ba9eedf38bc085ae61d8278d1f933860"
+"agent/codex/history_pages.go" = "eb8023f3923c9fcec09d5cdf651c56f3aefdad63dc3f47a45afc593a2f945762"
+"agent/codex/inject.go" = "72e70d3d2ab8b40aae8e2234c6f30f98661705d8eb58a02e91536b6da5b5af4d"
+"agent/codex/input.go" = "a9a55f9c14343d9ab168934907476831df0c6b7f4610e389ccb2c3c749f1f656"
+"agent/codex/interactions.go" = "e75d6bb1896f8b20442d57c99008fa67fcdd9e412e6192059bb74942df4df7fb"
+"agent/codex/listener.go" = "8d2b8bcd55aa07745b519dee639a97cff04ab354b52fc7c78819d3a594ee5d8d"
+"agent/codex/main_turn.go" = "0d6e4b97647f51683e890abe5c408be80b05d73e7314005e9480292927b2a6b3"
+"agent/codex/mcp_elicitation.go" = "4e655b5405daa6628b6da9963d3168daff8edb44a226c27f172f034d2872fe03"
+"agent/codex/permissions.go" = "2847b51d95f30f4524fbba5bbefe0262b1794507c0dc3d649b7420677251964c"
+"agent/codex/process.go" = "5a0209ead0516c9ab4cb92e7aa405172ef530763b7824cb9a8023064bd53a766"
+"agent/codex/session.go" = "039e0673ca0b3c0eb6384d0f40170493c76c08c28c4ed8a04a3f4116b25be764"
+"agent/codex/session_config.go" = "2afb4019884540097bdec8cf94b06e791cea3c268161938c3705c9b6de5bbd18"
+"agent/codex/session_recovery.go" = "ad612b71c816a4621d9024ef98e9953c9d8544ddbaf779201926bdaee8773805"
+"agent/codex/thread_features.go" = "219f29dae3dcc834437755f5cbbbed3b68e9b62fc4ef1ff5b2065064378c0067"
+"agent/codex/title.go" = "729e5c4c84b5ea631888871d4801a4cbde68bec363ad70918fdb42257f8c0cdb"
+"agent/codex/tools.go" = "ca74db683c21350a4bbc36e037fc083d00dd5ddfce72e0c8f9ad19d9289dd4a9"
+"agent/interaction.go" = "f81994e1cb76f670d60c1f99e8e1b70c2d46cffb9dadb67c8810622f323af310"
+"agent/internal/interactionledger/interactionledger.go" = "90a549584a09c2b4c6a90faf50e2d232f6b690420e5802f1a0f4441aa9510d55"
+"agent/payloads.go" = "c0fa9a20ff0c053296f4d6677bbb95d63583b6da627aee00b10a90e9dbb27ff6"
+"client/claude/client.go" = "34154483de4eb11baccf2e0a19a99658a120ef04a8a7b12300156d331cb364d5"
+"client/claude/errors.go" = "9f46837eb105d1c807dfdc3d9f9cf6faf1f716dcc53121d465849340caf992aa"
+"client/claude/permissions.go" = "365808ab5d9b2a27bc9c2d50952e804faee1e7abf246ed1479cbb5a2d1ec6606"
+"client/claude/session.go" = "8848a6451039a0960523d81870236aead9c047f87404fc4f7ba9bf95edb4cbec"
+"client/claude/session_admission.go" = "7c04a1eb8462485015f810ee9bef468168cd31564c0895289f64a061041d8341"
+"client/claude/session_requests.go" = "e92a316047be73ecb65ba9cef55f11a970e8a82923502c21ec821f86dc48ef41"
+"client/codex/client.go" = "47067297fef78e12e1641b8424f4fdf9a7b20762bf7104ed1e75838228edb845"
+"client/codex/errors.go" = "a457a17243186c058527e80b895df26856e14b656d4340ab822e6e4c7d3e0b2e"
+"client/codex/frame_transport.go" = "a6656e466f2882aa9e8f47e4743928464ed8ff876420258148b2aa8162f91aad"
+"client/codex/requests.go" = "7203f1e6a2f854d54b767c166f5663363a4cf2a384d82fb3406624f7bf26abbc"
+"client/codex/session.go" = "235f97a2acbf81c0b01a7ad26d302567cafc0f6879e97b5eb1d5bbce180d5ecf"
+"client/codex/session_observation.go" = "f9b9496fa8869eb9f820f298764beef594ec831e48c970df7e727aa4d75a2ff5"
+"client/codex/session_ownership.go" = "e36da32d8eb368893e170d5c83389ecf5bd79cc4fb08e90ca040ccb87901f74d"
+"client/codex/session_requests.go" = "c40dc54b9234f07ebf91e4087b14f367fab63b39195656fc390e1f50c2f174db"
+"client/codex/wire.go" = "351d10649708b3d42918a3a4e0658034277b1dc8eb771fa15d5ee2240d8f9935"

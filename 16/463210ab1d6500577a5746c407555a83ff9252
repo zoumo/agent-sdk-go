@@ -1,0 +1,35 @@
+agent/claude/formal_interrupt_test.go
+  s_2e6590ebeab04a::t_b21d8470ebb095 1-152
+agent/codex/formal_interrupt_test.go
+  s_2e6590ebeab04a::t_5d181a91404658 1-309
+mise-tasks/verify/formal/interrupt
+  s_2e6590ebeab04a::t_48f97754903086 1-4
+verification/interrupt/Audit.lean
+  s_2e6590ebeab04a::t_5c471d829ab04f 1-82
+verification/interrupt/Interrupt.cfg
+  s_2e6590ebeab04a::t_d710f0cca2b837 1-4
+verification/interrupt/Interrupt.lean
+  s_2e6590ebeab04a::t_9c62fca3f5950d 1-196
+verification/interrupt/Interrupt.tla
+  s_2e6590ebeab04a::t_670486c218b244 1-211
+verification/interrupt/README.md
+  s_2e6590ebeab04a::t_41a17de31e3622 1-66
+verification/interrupt/manifest.toml
+  s_2e6590ebeab04a::t_a4a1fe2895ca69 1-209
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "16463210ab1d6500577a5746c407555a83ff9252",
+  "prompts": {},
+  "sessions": {
+    "s_2e6590ebeab04a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26ee1-29aa-70f0-893c-5f8161541227",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

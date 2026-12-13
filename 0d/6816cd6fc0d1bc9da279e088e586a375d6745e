@@ -1,0 +1,33 @@
+.github/workflows/ci.yml
+  s_5f4dd5a23cc17e::t_f3aab230b74ade 87-118,150,154,160,162-163,165-166
+verification/corelease/mutations.py
+  s_5f4dd5a23cc17e::t_9fe4380aeb3daa 41-45,83
+verification/corelease/verify.py
+  s_5f4dd5a23cc17e::t_75f37a33a9c0ab 41,48-55,61-66,94-96,123,126
+  s_5f4dd5a23cc17e::t_dd9ea553e6a8c3 1-40,42-47,56-60,67-93,97-122,124-125,127-132
+.agents/skills/verify-corelease/SKILL.md
+  s_5f4dd5a23cc17e::t_e8f1b4cc784bad 1-72
+mise.toml
+  s_5f4dd5a23cc17e::t_f3aab230b74ade 10-14
+docs/testing.md
+  s_5f4dd5a23cc17e::t_e8f1b4cc784bad 62-77,80-81,289-291,296
+  s_5f4dd5a23cc17e::t_9fe4380aeb3daa 78-79
+verification/corelease/install.sh
+  s_5f4dd5a23cc17e::t_f3aab230b74ade 1-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0d6816cd6fc0d1bc9da279e088e586a375d6745e",
+  "prompts": {},
+  "sessions": {
+    "s_5f4dd5a23cc17e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26d76-3ca0-7883-a3d2-9650f32526f3",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

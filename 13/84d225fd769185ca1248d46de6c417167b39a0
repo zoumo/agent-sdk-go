@@ -1,0 +1,76 @@
+verification/cmd/verify-formal/replay.go
+  s_1bd57d471795be::t_ce9169745ae824 14,130
+  s_1bd57d471795be::t_f61d37e22cd009 1-13,15-129,131-163
+verification/corelease/README.md
+  s_1bd57d471795be::t_48d67d40b9c74b 3,6-7,10,14,23-25,40,45,54
+.agents/skills/verify-formal/SKILL.md
+  s_1bd57d471795be::t_48d67d40b9c74b 1-17
+verification/tla2tools.sha256
+  s_5f4dd5a23cc17e::t_0bf56dbaa40f06 1
+verification/install.sh
+  s_1bd57d471795be::t_35e2f8ca003ebb 6-7,25,27
+  s_5f4dd5a23cc17e::t_0bf56dbaa40f06 5,29
+verification/cmd/verify-formal/model.go
+  s_1bd57d471795be::t_998e6362092f5e 1-13,15-50,52-90,92-129,133-135,137-172,174-176,178-180,196
+  s_1bd57d471795be::t_ce9169745ae824 14,51,91,130-132,136,173,177,181-195
+verification/cmd/verify-formal/main_test.go
+  s_1bd57d471795be::t_614dfbbd95b06a 38,48-60
+  s_1bd57d471795be::t_48d67d40b9c74b 67-70
+  s_1bd57d471795be::t_73e7055e56a8ec 1-37,39-47,61-66,71-178
+verification/corelease/Audit.lean
+  s_1bd57d471795be::t_ce9169745ae824 62
+.github/workflows/ci.yml
+  s_1bd57d471795be::t_614dfbbd95b06a 106-108
+  s_5f4dd5a23cc17e::t_0bf56dbaa40f06 88,104-105,109-110,114-115,120-121,167
+mise.toml
+  s_5f4dd5a23cc17e::t_0bf56dbaa40f06 10-11,13-18
+client/codex/scripts/test_ci_checks.py
+  s_1bd57d471795be::t_614dfbbd95b06a 121,123-130
+  s_5f4dd5a23cc17e::t_0bf56dbaa40f06 116,119-120
+mise-tasks/verify/formal/corelease
+  s_1bd57d471795be::t_ce9169745ae824 2-3
+verification/cmd/verify-formal/manifest.go
+  s_1bd57d471795be::t_3a99da7efd6a8a 1-70,75-208
+  s_1bd57d471795be::t_614dfbbd95b06a 71-74
+docs/testing.md
+  s_1bd57d471795be::t_e976dcfee0b983 17-19,64,66-67,70-73,76-79,288,295
+verification/corelease/manifest.toml
+  s_1bd57d471795be::t_35e2f8ca003ebb 1-78
+verification/cmd/verify-formal/compare.go
+  s_1bd57d471795be::t_cd012f60ee6dec 1-11,13-19,21-72
+  s_1bd57d471795be::t_ce9169745ae824 12,20
+verification/README.md
+  s_1bd57d471795be::t_e976dcfee0b983 1-56
+verification/cmd/verify-formal/main.go
+  s_1bd57d471795be::t_614dfbbd95b06a 12-13,96-104
+  s_1bd57d471795be::t_cd012f60ee6dec 165
+  s_1bd57d471795be::t_309e08825e55b1 1-11,14-51,53-55,57-94,105-128,130-164,166-200,202-206,210-214
+  s_1bd57d471795be::t_ce9169745ae824 52,56,95,129,201,207-209
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1384d225fd769185ca1248d46de6c417167b39a0",
+  "prompts": {},
+  "sessions": {
+    "s_1bd57d471795be": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26ed3-fb73-76e2-9002-f2940e156f6d",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_5f4dd5a23cc17e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26d76-3ca0-7883-a3d2-9650f32526f3",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_0bf56dbaa40f06": 3
+  }
+}

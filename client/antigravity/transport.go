@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	acp "github.com/ironpark/acp-go"
 
@@ -157,12 +158,13 @@ type envelope struct {
 }
 
 type inboundFrame struct {
-	raw      json.RawMessage
-	params   jsontext.Value
-	method   string
-	reply    *replyWrite
-	promptID string
-	handled  bool
+	raw          json.RawMessage
+	params       jsontext.Value
+	method       string
+	reply        *replyWrite
+	promptID     string
+	requestReady chan struct{}
+	handled      bool
 }
 
 type replyWrite struct {
@@ -217,8 +219,14 @@ const (
 	localMethod         = "antigravity.local/"
 	localPromptToken    = "antigravity.local.call"
 	localPromptResponse = "antigravity.local/prompt-response"
+	localObservation    = "antigravity.local/observation"
 	cancelRequestMethod = "$/cancel_request"
 	maxPendingCancels   = 2
+)
+
+const (
+	observeBusiness uint32 = iota + 1
+	observeNative
 )
 
 type wireTransport struct {
@@ -228,8 +236,11 @@ type wireTransport struct {
 	stop          context.CancelCauseFunc
 	closeEndpoint func(error) error
 
-	// Only the binding read loop accesses deferredResponse.
-	deferredResponse jsontext.Value
+	observation atomic.Uint32
+
+	// Only the binding read loop accesses these dispatch barriers.
+	deferredFrame jsontext.Value
+	requestReady  <-chan struct{}
 
 	shutdownOnce sync.Once
 	closeErr     error
@@ -295,9 +306,21 @@ func rpcID(id jsontext.Value) (string, error) {
 }
 
 func (t *wireTransport) ReadMessage(ctx context.Context) (jsontext.Value, error) {
-	if t.deferredResponse != nil {
-		frame := t.deferredResponse
-		t.deferredResponse = nil
+	if t.requestReady != nil {
+		// The binding dispatches requests concurrently. Wait only for
+		// admission into Receive, before reading another peer frame.
+		select {
+		case <-t.requestReady:
+			t.requestReady = nil
+		case <-ctx.Done():
+			return nil, context.Cause(ctx)
+		case <-t.ctx.Done():
+			return nil, context.Cause(t.ctx) //nolint:contextcheck // Inspect the transport lifetime cause.
+		}
+	}
+	if t.deferredFrame != nil {
+		frame := t.deferredFrame
+		t.deferredFrame = nil
 		return frame, nil
 	}
 	frame, err := t.wire.ReadMessage(ctx)
@@ -333,6 +356,9 @@ func (t *wireTransport) ReadMessage(ctx context.Context) (jsontext.Value, error)
 		return nil, t.fail(ErrProtocol)
 	}
 	if msg.Method == cancelRequestMethod && len(msg.ID) == 0 {
+		if t.observation.Load() == observeNative {
+			return t.observeBeforeDispatch(frame, localObservation, "")
+		}
 		return frame, nil
 	}
 	if msg.Method != "" {
@@ -352,6 +378,7 @@ func (t *wireTransport) ReadMessage(ctx context.Context) (jsontext.Value, error)
 		return nil, t.fail(ErrProtocol)
 	}
 	var observationID string
+	matched := false
 	t.mu.Lock()
 	if call := t.outByID[id]; call != nil && call.response == nil {
 		if call.load != nil {
@@ -365,20 +392,28 @@ func (t *wireTransport) ReadMessage(ctx context.Context) (jsontext.Value, error)
 			t.mu.Unlock()
 			return nil, t.fail(ErrInboundOverflow)
 		}
+		matched = true
 		call.response = frame.Clone()
 		observationID = call.observationID
 	}
 	t.mu.Unlock()
 	if observationID == "" {
+		if !matched && t.observation.Load() == observeNative {
+			return t.observeBeforeDispatch(frame, localObservation, "")
+		}
 		return frame, nil
 	}
 	// The binding dispatches notifications in order but delivers RPC results
 	// on the caller goroutine. Put this response in both paths.
-	tagged, err := t.admit(frame, envelope{Version: "2.0", Method: localPromptResponse}, observationID)
+	return t.observeBeforeDispatch(frame, localPromptResponse, observationID)
+}
+
+func (t *wireTransport) observeBeforeDispatch(frame jsontext.Value, method, promptID string) (jsontext.Value, error) {
+	tagged, err := t.admit(frame, envelope{Version: "2.0", Method: method}, promptID)
 	if err != nil {
 		return nil, t.fail(err)
 	}
-	t.deferredResponse = frame
+	t.deferredFrame = frame
 	return tagged, nil
 }
 
@@ -405,6 +440,10 @@ func (t *wireTransport) admit(frame jsontext.Value, msg envelope, promptID strin
 	if request {
 		incoming.reply = &replyWrite{done: make(chan struct{})}
 		t.inByID[id] = token
+		if t.observation.Load() != 0 {
+			incoming.requestReady = make(chan struct{})
+			t.requestReady = incoming.requestReady
+		}
 	}
 	t.inByToken[token] = incoming
 	// ACP middleware receives method and params, without the envelope or ID.

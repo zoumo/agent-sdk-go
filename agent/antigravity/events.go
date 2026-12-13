@@ -20,7 +20,7 @@ import (
 func (s *session) publishNativePayload(raw json.RawMessage, payload agent.Payload) error {
 	event, err := s.event(payload)
 	if err != nil {
-		return err
+		return s.unmapped(raw)
 	}
 	return s.publishNative(raw, []agent.Event{event})
 }
@@ -56,7 +56,29 @@ func (s *session) project(event native.Event) error {
 		}
 		return s.projectUpdate(event.Update, raw)
 	default:
-		return s.unmapped(raw)
+		// Untyped extensions may still identify a different session.
+		var frame struct {
+			Method string `json:"method"`
+			Params struct {
+				SessionID json.RawMessage `json:"sessionId"`
+			} `json:"params"`
+		}
+		if raw == nil {
+			return nil
+		}
+		// Extensions can have non-object params. Keep their method even
+		// when the params have no readable session ID.
+		_ = json.Unmarshal(raw, &frame)
+		var id string
+		if json.Unmarshal(frame.Params.SessionID, &id) == nil && id != "" && id != s.ID() {
+			return nil
+		}
+		switch frame.Method {
+		case "", "$/cancel_request", "auth/status_update", "elicitation/complete":
+			return s.publishNative(raw, nil)
+		default:
+			return s.unmapped(raw)
+		}
 	}
 }
 
@@ -82,6 +104,7 @@ func (s *session) projectUpdate(update *native.SessionUpdate, raw json.RawMessag
 	}
 	var payload agent.Payload
 	var item string
+	var partial bool
 	switch update.Kind {
 	case "agent_message_chunk", "agent_thought_chunk":
 		var block projectedBlock
@@ -99,7 +122,12 @@ func (s *session) projectUpdate(update *native.SessionUpdate, raw json.RawMessag
 			}
 		}
 	case "tool_call", "tool_call_update":
-		item, payload = s.projectTool(update)
+		item, payload, partial = s.projectTool(update)
+		if payload == nil && !partial {
+			return s.publishNative(raw, nil)
+		}
+	case "user_message_chunk":
+		return s.publishNative(raw, nil)
 	case "usage_update":
 		return s.projectUsage(raw, update.Payload)
 	case "config_option_update":
@@ -125,7 +153,11 @@ func (s *session) projectUpdate(update *native.SessionUpdate, raw json.RawMessag
 		}
 		event, err := s.envelope.Event(item, payload, time.Time{}, map[string]any{"antigravity": nativeMeta})
 		if err == nil {
-			return s.publishNative(raw, []agent.Event{event})
+			events := []agent.Event{event}
+			if partial {
+				events = append(events, eventenvelope.NativeGap(time.Time{}, nil))
+			}
+			return s.publishNative(raw, events)
 		}
 	}
 	return s.unmapped(raw)
@@ -137,15 +169,20 @@ func (s *session) projectUsage(raw, payloadJSON json.RawMessage) error {
 		return s.unmapped(raw)
 	}
 	var payload agent.UsageUpdatePayload
+	var gap bool
 	if usedRaw, ok := usage["used"]; ok {
-		if used, valid := nonnegativeInt64(usedRaw); valid && (used > 0 || s.contextSeen) {
+		if used, valid := nonnegativeInt64(usedRaw); !valid {
+			gap = true
+		} else if used > 0 || s.contextSeen {
 			context := &agent.ContextUsagePayload{
 				State:      agent.ContextUsageAvailable,
 				ObservedAt: time.Now().UTC(),
 				UsedTokens: &used,
 			}
 			if windowRaw, ok := usage["size"]; ok {
-				if window, valid := nonnegativeInt64(windowRaw); valid && window > 0 {
+				if window, valid := nonnegativeInt64(windowRaw); !valid {
+					gap = true
+				} else if window > 0 {
 					context.WindowTokens = &window
 				}
 			}
@@ -163,17 +200,31 @@ func (s *session) projectUsage(raw, payloadJSON json.RawMessage) error {
 				Coverage: agent.UsageCoverageNative,
 				Cost:     &cost,
 			}
+		} else {
+			gap = true
 		}
 	}
-	if payload.Context == nil && payload.Totals == nil {
-		return s.publishNative(raw, nil)
+	var events []agent.Event
+	if gap {
+		events = append(events, eventenvelope.NativeGap(time.Time{}, nil))
 	}
-	return s.publishNativePayload(raw, payload)
+	if payload.Context != nil || payload.Totals != nil {
+		event, err := s.event(payload)
+		if err != nil {
+			return s.unmapped(raw)
+		}
+		events = append(events, event)
+	}
+	return s.publishNative(raw, events)
 }
 
 func (s *session) projectPrompt(completion *native.PromptCompletion, raw json.RawMessage) error {
 	s.mu.Lock()
+	defer s.mu.Unlock()
 	prompt := s.prompts[completion.ID]
+	if prompt == nil {
+		return s.publishNative(raw, nil)
+	}
 	delete(s.prompts, completion.ID)
 	idle := len(s.prompts) == 0
 	if writing := s.writing; len(s.prompts) == 1 && writing != nil && s.prompts[writing.id] != nil {
@@ -182,11 +233,8 @@ func (s *session) projectPrompt(completion *native.PromptCompletion, raw json.Ra
 	if idle {
 		s.workID = ""
 	}
-	s.mu.Unlock()
-	if prompt == nil {
-		return s.unmapped(raw)
-	}
 
+	var events []agent.Event
 	var observed *agent.ObservedError
 	if completion.Err != nil {
 		var rejection *native.RPCError
@@ -197,65 +245,64 @@ func (s *session) projectPrompt(completion *native.PromptCompletion, raw json.Ra
 				observed.Message = rejection.Message
 			}
 		}
-	}
-
-	turn := promptTurn(completion, prompt)
-	if !idle {
-		if observed != nil {
-			return s.publishNativePayload(raw, agent.SessionErrorPayload{Message: observed.Message, Reason: "prompt_failed"})
+		if errors.Is(completion.Err, native.ErrProtocol) {
+			events = append(events, eventenvelope.NativeGap(time.Time{}, nil))
 		}
-		// An earlier prompt can finish while a steered prompt is still active.
-		// Its completion has no unified state transition.
-		if turn != nil {
-			return s.publishNativePayload(raw, agent.UsageUpdatePayload{Turn: turn})
-		}
-		return s.unmapped(raw)
 	}
-
-	var events []agent.Event
+	if idle {
+		clear(s.tools)
+		s.messageKind = ""
+		events = s.expireInteractionEventsLocked(events, "work_ended")
+	}
+	var payloads []agent.Payload
+	turn, gap := promptTurn(completion, prompt)
+	if gap {
+		events = append(events, eventenvelope.NativeGap(time.Time{}, nil))
+	}
 	if turn != nil {
-		event, err := s.event(agent.UsageUpdatePayload{Turn: turn})
+		payloads = append(payloads, agent.UsageUpdatePayload{Turn: turn})
+	}
+	if idle {
+		payloads = append(payloads, agent.StateUpdatePayload{
+			PreviousState: agent.StateUnknown,
+			State:         new(agent.StateIdle),
+			StopReason:    completion.Response.StopReason,
+			Error:         observed,
+		})
+	} else if observed != nil {
+		payloads = append(payloads, agent.SessionErrorPayload{Message: observed.Message, Reason: "prompt_failed"})
+	}
+	for _, payload := range payloads {
+		event, err := s.event(payload)
 		if err != nil {
-			return err
+			events = append(events, eventenvelope.NativeGap(time.Time{}, nil))
+			continue
 		}
 		events = append(events, event)
 	}
-
-	clear(s.tools)
-	s.messageKind = ""
-	if err := s.expireInteractions("work_ended"); err != nil {
-		return err
-	}
-	event, err := s.event(agent.StateUpdatePayload{
-		PreviousState: agent.StateUnknown,
-		State:         new(agent.StateIdle),
-		StopReason:    completion.Response.StopReason,
-		Error:         observed,
-	})
-	if err != nil {
-		return err
-	}
-	events = append(events, event)
 	return s.publishNative(raw, events)
 }
 
-func promptTurn(completion *native.PromptCompletion, prompt *antigravitycontrol.PromptWriteState) *agent.TurnUsagePayload {
+func promptTurn(completion *native.PromptCompletion, prompt *antigravitycontrol.PromptWriteState) (*agent.TurnUsagePayload, bool) {
 	if completion.Err != nil || !completion.Response.Sent || prompt.Ambiguous() {
-		return nil
+		return nil, false
 	}
 	switch completion.Response.StopReason {
 	case "cancelled", "canceled": //nolint:misspell // ACP uses the double-l spelling.
-		return nil
+		return nil, false
 	}
 	usage := completion.Response.Usage
-	if usage == nil || !usage.HasTotalTokens() || usage.TotalTokens > math.MaxInt64 {
-		return nil
+	if usage == nil || !usage.HasTotalTokens() {
+		return nil, false
+	}
+	if usage.TotalTokens > math.MaxInt64 {
+		return nil, true
 	}
 	return &agent.TurnUsagePayload{
 		TurnID:      completion.ID,
 		TotalTokens: int64(usage.TotalTokens),
 		Coverage:    agent.UsageCoverageNative,
-	}
+	}, false
 }
 
 type toolIdentity struct {
@@ -266,10 +313,21 @@ type toolIdentity struct {
 	title    string
 }
 
-func (s *session) projectTool(update *native.SessionUpdate) (string, agent.Payload) {
+// toolContentBlock leaves an invalid block empty so its siblings can be decoded.
+type toolContentBlock struct{ agent.ContentBlock }
+
+func (b *toolContentBlock) UnmarshalJSON(raw []byte) error {
+	var block projectedBlock
+	if block.UnmarshalJSON(raw) == nil {
+		b.ContentBlock = block.ContentBlock
+	}
+	return nil
+}
+
+func (s *session) projectTool(update *native.SessionUpdate) (string, agent.Payload, bool) {
 	id := update.ToolCallID
 	if id == "" {
-		return "", nil
+		return "", nil, true
 	}
 	rawInput := update.RawInput
 	if len(rawInput) == 0 {
@@ -278,7 +336,7 @@ func (s *session) projectTool(update *native.SessionUpdate) (string, agent.Paylo
 	identity, known := s.tools[id]
 	if !known {
 		if update.Kind == "tool_call_update" && update.Name == "" {
-			return "", nil
+			return "", nil, false
 		}
 		identity = toolIdentity{rand.Text(), update.Name, toolProvider(update.Name, rawInput), toolKind(update.ToolKind), update.Title}
 		if identity.name == "" {
@@ -291,20 +349,21 @@ func (s *session) projectTool(update *native.SessionUpdate) (string, agent.Paylo
 	var details struct {
 		Error   json.RawMessage `json:"error"`
 		Content []struct {
-			Type    string         `json:"type"`
-			Content projectedBlock `json:"content"`
+			Type    string           `json:"type"`
+			Content toolContentBlock `json:"content"`
 		} `json:"content"`
 	}
 	var content []agent.ContentBlock
-	if json.Unmarshal(update.Payload, &details) == nil {
-		if output == nil {
-			output = dynamicValue(details.Error)
+	partial := json.Unmarshal(update.Payload, &details) != nil
+	if output == nil {
+		output = dynamicValue(details.Error)
+	}
+	for _, block := range details.Content {
+		if block.Type != "content" || block.Content.Validate() != nil {
+			partial = true
+			continue
 		}
-		for _, block := range details.Content {
-			if block.Type == "content" && block.Content.Validate() == nil {
-				content = append(content, block.Content.ContentBlock)
-			}
-		}
+		content = append(content, block.Content.ContentBlock)
 	}
 	title := update.Title
 	if title == "" {
@@ -317,7 +376,7 @@ func (s *session) projectTool(update *native.SessionUpdate) (string, agent.Paylo
 		return identity.item, agent.ToolResultPayload{
 			ToolCallID: id, Kind: identity.kind, ToolName: identity.name, Provider: identity.provider,
 			Title: title, Status: status, RawInput: input, RawOutput: output, Content: content,
-		}
+		}, partial
 	case "", "pending", "in_progress":
 	default:
 		status = "unknown"
@@ -329,7 +388,7 @@ func (s *session) projectTool(update *native.SessionUpdate) (string, agent.Paylo
 	return identity.item, agent.ToolCallPayload{
 		ToolCallID: id, Kind: identity.kind, ToolName: identity.name, Provider: identity.provider,
 		Title: title, Status: status, RawInput: callInput, RawOutput: output, Content: content,
-	}
+	}, partial
 }
 
 func toolKind(kind string) agent.ToolKind {

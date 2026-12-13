@@ -174,6 +174,7 @@ func TestUsageUpdateKeepsValidBlocksWithInvalidPeers(t *testing.T) {
 		"size":          100,
 		"cost":          map[string]any{"amount": -1, "currency": "USD"},
 	})
+	nextNativeEvent(t, ctx, stream, agent.NativeEventUnsupported)
 	first := nextEvent(t, ctx, stream, agent.EventSessionUsageUpdate)
 	payload := first.Payload.(agent.UsageUpdatePayload)
 	require.NotNil(t, payload.Context)
@@ -187,6 +188,7 @@ func TestUsageUpdateKeepsValidBlocksWithInvalidPeers(t *testing.T) {
 		"size":          0,
 		"cost":          map[string]any{"amount": 0, "currency": "USD"},
 	})
+	nextNativeEvent(t, ctx, stream, agent.NativeEventUnsupported)
 	second := nextEvent(t, ctx, stream, agent.EventSessionUsageUpdate)
 	payload = second.Payload.(agent.UsageUpdatePayload)
 	assert.Nil(t, payload.Context)
@@ -208,6 +210,7 @@ func TestContextUsageFiltersPlaceholderAndInvalidWindow(t *testing.T) {
 		"sessionUpdate": "agent_message_chunk",
 		"content":       map[string]any{"type": "text", "text": "after placeholder"},
 	})
+	nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
 	chunk := nextEvent(t, ctx, stream, agent.EventAgentMessageChunk)
 	assert.Equal(t, "after placeholder", chunk.Payload.(agent.MessageChunk).Content[0].Text.Text)
 
@@ -229,7 +232,8 @@ func TestContextUsageFiltersPlaceholderAndInvalidWindow(t *testing.T) {
 
 	p.update(t, map[string]any{"sessionUpdate": "usage_update"})
 	p.update(t, map[string]any{"sessionUpdate": "future_extension", "value": 1})
-	nextEvent(t, ctx, stream, agent.EventSessionNativeEvent)
+	nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
+	nextNativeEvent(t, ctx, stream, agent.NativeEventUnsupported)
 }
 
 func TestPromptTurnAttribution(t *testing.T) {
@@ -237,6 +241,7 @@ func TestPromptTurnAttribution(t *testing.T) {
 		name   string
 		result map[string]any
 		want   *int64
+		gap    bool
 	}{
 		{
 			name: "ordinary",
@@ -256,6 +261,7 @@ func TestPromptTurnAttribution(t *testing.T) {
 		},
 		{
 			name:   "overflow",
+			gap:    true,
 			result: map[string]any{"stopReason": "end_turn", "usage": map[string]any{"totalTokens": uint64(1) << 63}},
 		},
 		{
@@ -275,7 +281,11 @@ func TestPromptTurnAttribution(t *testing.T) {
 			request := p.next(t, ctx, "session/prompt")
 			p.reply(t, request, tc.result)
 
+			if tc.gap {
+				nextNativeEvent(t, ctx, stream, agent.NativeEventUnsupported)
+			}
 			if tc.want != nil {
+				nextNativeEvent(t, ctx, stream, agent.NativeEventExpanded)
 				usage := nextEvent(t, ctx, stream, agent.EventSessionUsageUpdate)
 				payload := usage.Payload.(agent.UsageUpdatePayload)
 				assert.Nil(t, payload.Context)
@@ -407,6 +417,7 @@ func TestOlderPromptCompletesWhileSteerIsQueued(t *testing.T) {
 			"stopReason": "end_turn",
 			"usage":      map[string]any{"totalTokens": 100},
 		})
+		nextNativeEvent(t, ctx, stream, agent.NativeEventExpanded)
 		usage := nextEvent(t, ctx, stream, agent.EventSessionUsageUpdate).Payload.(agent.UsageUpdatePayload)
 		require.NotNil(t, usage.Turn)
 		assert.Equal(t, firstReceipt.Submission, usage.Turn.TurnID)
@@ -532,6 +543,7 @@ func TestPromptUsageAcrossWriteConfirmation(t *testing.T) {
 				}
 				var turn *agent.TurnUsagePayload
 				if !scenario.overlap && (!scenario.stop || scenario.early) {
+					nextNativeEvent(t, ctx, stream, agent.NativeEventExpanded)
 					usage := nextEvent(t, ctx, stream, agent.EventSessionUsageUpdate)
 					turn = usage.Payload.(agent.UsageUpdatePayload).Turn
 					require.NotNil(t, turn)
@@ -662,6 +674,7 @@ func TestPromptUsageWhileInterruptWriteSettles(t *testing.T) {
 					"stopReason": "end_turn", "usage": map[string]any{"totalTokens": 100},
 				})
 				if !scenario.claimed {
+					nextNativeEvent(t, ctx, stream, agent.NativeEventExpanded)
 					usage := nextEvent(t, ctx, stream, agent.EventSessionUsageUpdate).Payload.(agent.UsageUpdatePayload)
 					require.NotNil(t, usage.Turn)
 					assert.Equal(t, accepted.receipt.Submission, usage.Turn.TurnID)
@@ -723,11 +736,14 @@ func TestDuplicatePromptSettlementDoesNotRepublishTurn(t *testing.T) {
 		"usage":      map[string]any{"totalTokens": 30740},
 	}
 	p.reply(t, request, result)
+	first := nextNativeEvent(t, ctx, stream, agent.NativeEventExpanded)
 	nextEvent(t, ctx, stream, agent.EventSessionUsageUpdate)
 	nextEvent(t, ctx, stream, agent.EventSessionStateUpdate)
 
 	p.reply(t, request, result)
 	p.update(t, map[string]any{"sessionUpdate": "usage_update", "used": 1, "size": 10})
+	duplicate := nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
+	require.Equal(t, first.Native.Raw, duplicate.Native.Raw)
 	usage := nextEvent(t, ctx, stream, agent.EventSessionUsageUpdate)
 	assert.Equal(t, int64(1), *usage.Payload.(agent.UsageUpdatePayload).Context.UsedTokens)
 }
@@ -1127,6 +1143,7 @@ func testInterruptedWriteHoldsNewWorkUntilSettled(t *testing.T) {
 	assert.Equal(t, 1, cancels)
 	assert.JSONEq(t, `{"action":"cancel"}`, replies[`"form"`])
 	assert.JSONEq(t, `{"action":"cancel"}`, replies[`"late-form"`])
+	nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
 	synctest.Wait()
 	next, err := s.StartOrSteer(ctx, textInput("after the cancel write"))
 	require.NoError(t, err)

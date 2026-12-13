@@ -18,35 +18,45 @@ func BenchmarkACPProjectUpdate(b *testing.B) {
 	for _, tc := range []struct {
 		name, format string
 		size         int
+		kind         agent.EventType
 	}{
-		{"chunk", `{"sessionUpdate":"agent_message_chunk","content":{"text":"%s","type":"text"}}`, 2048},
-		{"result", `{"sessionUpdate":"tool_call","toolCallId":"read1","title":"read","kind":"read","status":"completed","content":[{"type":"content","content":{"text":"%s","type":"text"}}]}`, 8192},
+		{"chunk", `{"sessionUpdate":"agent_message_chunk","content":{"text":"%s","type":"text"}}`, 2048, agent.EventAgentMessageChunk},
+		{"result", `{"sessionUpdate":"tool_call","toolCallId":"read1","title":"read","kind":"read","status":"completed","content":[{"type":"content","content":{"text":"%s","type":"text"}}]}`, 8192, agent.EventAgentToolResult},
 	} {
-		b.Run(tc.name, func(b *testing.B) {
-			envelope := eventenvelope.Envelope{SessionID: "test-session"}
-			s := session{envelope: envelope, nativeEvents: eventenvelope.NativeSource{Envelope: envelope, AgentType: "antigravity"}, tools: make(map[string]toolIdentity), stream: eventstream.New(eventstream.Hooks{})}
-			b.Cleanup(func() { s.stream.ObservationEnded(nil); <-s.stream.Done() })
-			r, err := s.Events()
-			require.NoError(b, err)
-			raw := json.RawMessage(fmt.Sprintf(tc.format, strings.Repeat("a", tc.size)))
-			u := native.SessionUpdate{Payload: raw}
-			require.NoError(b, json.Unmarshal(raw, &u))
-			ctx := b.Context()
-			b.ReportAllocs()
-			for b.Loop() {
-				if err := s.projectUpdate(&u, raw); err != nil {
-					b.Fatal(err)
-				}
-				ev, err := r.Next(ctx)
-				if err != nil {
-					b.Fatal(err)
-				}
-				switch ev.Payload.(type) {
-				case agent.MessageChunk, agent.ToolResultPayload:
-				default:
-					b.Fatalf("unexpected payload %T", ev.Payload)
-				}
-			}
+		raw := json.RawMessage(fmt.Sprintf(tc.format, strings.Repeat("a", tc.size)))
+		update := native.SessionUpdate{Payload: raw}
+		require.NoError(b, json.Unmarshal(raw, &update))
+		b.Run(tc.name+"/native_enabled", func(b *testing.B) {
+			benchmarkACPUpdate(b, &update, raw, tc.kind, false)
+		})
+		b.Run(tc.name+"/native_disabled", func(b *testing.B) {
+			benchmarkACPUpdate(b, &update, raw, tc.kind, true)
 		})
 	}
+}
+
+func benchmarkACPUpdate(b *testing.B, update *native.SessionUpdate, raw json.RawMessage, kind agent.EventType, disabled bool) {
+	envelope := eventenvelope.Envelope{SessionID: "test-session"}
+	s := session{
+		envelope: envelope, nativeEvents: eventenvelope.NativeSource{Envelope: envelope, AgentType: "antigravity", Disabled: disabled},
+		tools: make(map[string]toolIdentity), stream: eventstream.New(eventstream.Hooks{}),
+	}
+	b.Cleanup(func() { s.stream.ObservationEnded(nil); <-s.stream.Done() })
+	r, err := s.Events()
+	require.NoError(b, err)
+	ctx := b.Context()
+	b.ReportAllocs()
+	for b.Loop() {
+		if err := s.projectUpdate(update, raw); err != nil {
+			b.Fatal(err)
+		}
+		ev, err := r.Next(ctx)
+		if err != nil {
+			b.Fatal(err)
+		}
+		if ev.Type() != kind || (ev.Native == nil) != disabled {
+			b.Fatalf("unexpected event %s with native=%t", ev.Type(), ev.Native != nil)
+		}
+	}
+	b.ReportMetric(1, "events/op")
 }

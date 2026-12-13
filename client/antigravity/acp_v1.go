@@ -292,7 +292,19 @@ func (h *v1Client) middleware() acp.Middleware {
 					return nil, acp.InvalidRequest("")
 				}
 				frame.handled = true
-				return next(withRawFrame(ctx, frame), frame.method, frame.params)
+				result, err := next(withRawFrame(ctx, frame), frame.method, frame.params)
+				if frame.requestReady != nil {
+					select {
+					case <-frame.requestReady:
+						// The validated request was already delivered by its handler.
+					default:
+						// Keep the input even when protocol dispatch rejects it.
+						if publishErr := h.publishRequest(frame, Event{}); publishErr != nil {
+							return nil, publishErr
+						}
+					}
+				}
+				return result, err
 			}
 		},
 		Notification: func(next acp.NotificationHandler) acp.NotificationHandler {
@@ -310,6 +322,9 @@ func (h *v1Client) middleware() acp.Middleware {
 				if frame.promptID != "" {
 					return h.publishPromptCompletion(ctx, frame)
 				}
+				if frame.method == localObservation {
+					return h.client.publish(Event{Raw: frame.raw}, len(frame.raw))
+				}
 				ctx = withRawFrame(ctx, frame)
 				err := next(ctx, frame.method, frame.params)
 				if frame.method != schema.ClientMethodsSessionUpdate {
@@ -325,18 +340,16 @@ func (h *v1Client) middleware() acp.Middleware {
 	}
 }
 
-type rawFrame struct {
-	message json.RawMessage
-	params  json.RawMessage
-	reply   *replyWrite
+func withRawFrame(ctx context.Context, frame *inboundFrame) context.Context {
+	return context.WithValue(ctx, rawFrameKey{}, frame)
 }
 
-func withRawFrame(ctx context.Context, frame *inboundFrame) context.Context {
-	return context.WithValue(ctx, rawFrameKey{}, rawFrame{
-		message: frame.raw,
-		params:  frame.params, // Owned by the envelope decoder. Both handlers only read it.
-		reply:   frame.reply,
-	})
+func (h *v1Client) publishRequest(frame *inboundFrame, event Event) error {
+	if frame.requestReady != nil {
+		defer close(frame.requestReady)
+	}
+	event.Raw = frame.raw
+	return h.client.publish(event, len(frame.raw))
 }
 
 func (h *v1Client) SessionUpdate(ctx context.Context, _ *acp1.SessionNotification) error {
@@ -353,12 +366,12 @@ func (h *v1Client) publishPromptCompletion(ctx context.Context, frame *inboundFr
 }
 
 func (h *v1Client) publishUpdate(ctx context.Context) error {
-	frame := ctx.Value(rawFrameKey{}).(rawFrame)
-	update, err := decodeSessionUpdate(frame.message, frame.params)
+	frame := ctx.Value(rawFrameKey{}).(*inboundFrame)
+	update, err := decodeSessionUpdate(frame.raw, frame.params)
 	if err != nil {
 		return h.client.transport.fail(err)
 	}
-	return h.client.publish(Event{Raw: frame.message, Update: &update}, len(frame.message))
+	return h.client.publish(Event{Raw: frame.raw, Update: &update}, len(frame.raw))
 }
 
 func decodeSessionUpdate(raw, payload json.RawMessage) (SessionUpdate, error) {
@@ -376,12 +389,12 @@ func decodeSessionUpdate(raw, payload json.RawMessage) (SessionUpdate, error) {
 }
 
 func (h *v1Client) RequestPermission(ctx context.Context, native *acp1.RequestPermissionRequest) (*acp1.RequestPermissionResponse, error) {
-	frame := ctx.Value(rawFrameKey{}).(rawFrame)
+	frame := ctx.Value(rawFrameKey{}).(*inboundFrame)
 	var request PermissionRequest
 	if json.Unmarshal(frame.params, &request) != nil {
 		return nil, acp.InvalidParams("")
 	}
-	request.SessionID, request.Raw = string(native.SessionID), frame.message
+	request.SessionID, request.Raw = string(native.SessionID), frame.raw
 	request.ToolCall.SessionID = request.SessionID
 	request.answer = newAnswer[string](ctx, h.client.transport.ctx, frame.reply)
 	request.allowed = make(map[string]bool, len(request.Options))
@@ -392,7 +405,7 @@ func (h *v1Client) RequestPermission(ctx context.Context, native *acp1.RequestPe
 			request.byKind[option.Kind] = option.ID
 		}
 	}
-	if err := h.client.publish(Event{Raw: frame.message, Permission: &request}, len(frame.message)); err != nil {
+	if err := h.publishRequest(frame, Event{Permission: &request}); err != nil {
 		return nil, err
 	}
 	choice, err := request.answer.wait()
@@ -410,14 +423,14 @@ type v1ElicitationClient struct{ *v1Client }
 var _ acp1.ElicitationHandler = (*v1ElicitationClient)(nil)
 
 func (h *v1ElicitationClient) CreateElicitation(ctx context.Context, _ *acp1.CreateElicitationRequest) (*acp1.CreateElicitationResponse, error) {
-	frame := ctx.Value(rawFrameKey{}).(rawFrame)
+	frame := ctx.Value(rawFrameKey{}).(*inboundFrame)
 	var request ElicitationRequest
 	if json.Unmarshal(frame.params, &request) != nil || request.Mode != "form" {
 		return nil, acp.InvalidParams("unsupported elicitation")
 	}
-	request.Raw = frame.message
+	request.Raw = frame.raw
 	request.answer = newAnswer[json.RawMessage](ctx, h.client.transport.ctx, frame.reply)
-	if err := h.client.publish(Event{Raw: frame.message, Elicitation: &request}, len(frame.message)); err != nil {
+	if err := h.publishRequest(frame, Event{Elicitation: &request}); err != nil {
 		return nil, err
 	}
 	reply, err := request.answer.wait()

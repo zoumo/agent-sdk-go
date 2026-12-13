@@ -206,3 +206,11 @@ func nextEvent(t *testing.T, ctx context.Context, stream agent.EventStream, want
 	require.NoError(t, event.Validate())
 	return event
 }
+
+func nextNativeEvent(t *testing.T, ctx context.Context, stream agent.EventStream, reason agent.NativeEventReason) agent.Event {
+	t.Helper()
+	event := nextEvent(t, ctx, stream, agent.EventSessionNativeEvent)
+	require.Equal(t, agent.NativeEventPayload{Reason: reason}, event.Payload)
+	require.Equal(t, "antigravity", event.Native.AgentType)
+	return event
+}

@@ -11,6 +11,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent/internal/corelease"
 	"github.com/zoumo/agent-sdk-go/agent/internal/telemetry"
 	native "github.com/zoumo/agent-sdk-go/client/antigravity"
+	"github.com/zoumo/agent-sdk-go/internal/antigravitycontrol"
 	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
@@ -197,7 +198,7 @@ func (c *Core) openNative(
 	ctx context.Context, client *native.Client, options native.SessionOptions, resumeID *string,
 	preset agent.PermissionPreset, disableNativeEvents bool,
 ) (*session, error) {
-	initialized, err := c.initialize(ctx, client)
+	initialized, err := c.initialize(antigravitycontrol.WithSessionObservation(ctx, !disableNativeEvents), client)
 	if err != nil {
 		return nil, err
 	}

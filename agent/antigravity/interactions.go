@@ -6,8 +6,10 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
+	"time"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/agent/internal/eventenvelope"
 	"github.com/zoumo/agent-sdk-go/agent/internal/eventstream"
 	"github.com/zoumo/agent-sdk-go/agent/internal/interactionledger"
 	native "github.com/zoumo/agent-sdk-go/client/antigravity"
@@ -82,16 +84,21 @@ func (s *session) registerInteraction(entry *interaction, request agent.Interact
 	}
 	if s.workID == "" {
 		entry.cancel()
-		return s.unmapped(raw)
+		return s.publishNative(raw, nil)
 	}
 	ref, sequence, err := s.ledger.Allocate()
 	if err != nil {
 		entry.cancel()
-		return err
+		return s.unmapped(raw)
 	}
 	entry.ref, entry.sequence, entry.workID = ref, sequence, s.workID
+	event, err := s.event(agent.InteractionRequestedPayload{Interaction: ref, Request: request, Blocking: true})
+	if err != nil {
+		entry.cancel()
+		return s.unmapped(raw)
+	}
 	s.interactions[ref] = entry
-	return s.publishNativePayload(raw, agent.InteractionRequestedPayload{Interaction: ref, Request: request, Blocking: true})
+	return s.publishNative(raw, []agent.Event{event})
 }
 
 func (entry *interaction) cancel() {
@@ -288,13 +295,7 @@ func interactionsBySequence(a, b *interaction) int {
 	return cmp.Compare(a.sequence, b.sequence)
 }
 
-func (s *session) expireInteractions(reason string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.expireInteractionsLocked(reason)
-}
-
-func (s *session) expireInteractionsLocked(reason string) error {
+func (s *session) expireInteractionEventsLocked(events []agent.Event, reason string) []agent.Event {
 	var expired []*interaction
 	for ref, entry := range s.interactions {
 		if entry.workID == s.workID && !s.interrupting {
@@ -318,13 +319,12 @@ func (s *session) expireInteractionsLocked(reason string) error {
 	for _, entry := range expired {
 		event, err := s.interactionClosed(entry, reason)
 		if err != nil {
-			return err
+			events = append(events, eventenvelope.NativeGap(time.Time{}, nil))
+			continue
 		}
-		if err := s.stream.Publish([]agent.Event{event}); err != nil {
-			return err
-		}
+		events = append(events, event)
 	}
-	return nil
+	return events
 }
 
 func (s *session) closeInteractionEvents(end eventstream.End) []agent.Event {

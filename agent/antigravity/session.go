@@ -316,7 +316,7 @@ func (s *session) Interrupt(ctx context.Context, options agent.InterruptOptions)
 		pending.written <- native.ErrPromptWithdrawn
 	}
 	s.interrupting = true
-	eventErr := s.expireInteractionsLocked("work_interrupted")
+	eventErr := s.publishNative(nil, s.expireInteractionEventsLocked(nil, "work_interrupted"))
 	s.mu.Unlock()
 
 	completed, err := s.client.CancelSessionWithCompletion(ctx, s.ID())

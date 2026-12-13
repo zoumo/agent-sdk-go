@@ -1,0 +1,35 @@
+agent/claude/formal_input_test.go
+  s_22035b1dc863d5::t_fd515dba9ad917 257-274
+agent/codex/formal_input_test.go
+  s_22035b1dc863d5::t_b36e3b4b603c2b 99-109,175-179,352-373
+verification/eventstream/manifest.toml
+  s_22035b1dc863d5::t_686968b0eacad2 2,10-18,49,53,55-57,59,61,63-72
+verification/input/Input.tla
+  s_22035b1dc863d5::t_5e1b0348f0c0f2 67-68,78-89,135,189-192
+verification/input/README.md
+  s_22035b1dc863d5::t_ca83180dca86b9 18,33,37,55-56,60
+verification/input/manifest.toml
+  s_22035b1dc863d5::t_8b7b41b064e770 2,17,30,36,50,55,61,66,73,79,81,85,87,90,101-102,140-154
+verification/interactionledger/manifest.toml
+  s_22035b1dc863d5::t_040a9e011efe3e 2,11-14,100,105,111,116,123,129,131,135,137,140,143,159-164
+verification/interrupt/manifest.toml
+  s_22035b1dc863d5::t_a2c2901c7b580a 2,43,48,54,59,66,72,74,78,80,83,86,165-168
+verification/session-background-work-review.md
+  s_22035b1dc863d5::t_58e1d5d91dbcc8 1-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "59cc8c69f371bd98e98060b6648ad267fa433da4",
+  "prompts": {},
+  "sessions": {
+    "s_22035b1dc863d5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26f5d-73ac-70b2-9004-453bfd4cff21",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

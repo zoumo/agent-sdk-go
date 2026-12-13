@@ -1,5 +1,5 @@
 id = "eventstream"
-commit = "8b4cc822cbb8f31dddf58723e73f4813d3004bea"
+commit = "24cf3c473848636357b4ba6b706ca5318ecdb3ee"
 directories = ["agent/internal/eventstream", "internal/queue", "agent/internal/historyreader"]
 files = [
   "agent/internal/eventenvelope/envelope.go", "agent/event.go", "agent/event_json.go",
@@ -56,7 +56,7 @@ tests = [
 "agent/payload_json.go" = "35a2a1f7dad713d3da901e4fa54bc631544474ad76fa8d603cbbfe768a00ae95"
 "agent/payload_validation.go" = "3328c108aa6170a5903bc5cd5f649cc0ade461da180d820aae974221258c0076"
 "agent/claude/history.go" = "95a9bdf1502e24ca81d51da3b15e7cb387e0e7a9c316a3ee8e15919d52018d0b"
-"agent/claude/session.go" = "3599f5a28a13449f6ac4e0fd0b057031a0f7cb10d97d83bdbe1e3037319741e1"
+"agent/claude/session.go" = "0a6848363af1f5e896855f86ce0019486303414e287a28a70645b163921e82bc"
 "agent/codex/history.go" = "6774de90be6b2beb1946d5e7d9eb9cc4bfbbcb3112cabbfcbcf0b96063e15e6b"
 "agent/codex/session.go" = "1717bbcdf1e7ac1ab4eaa2b6a7b480cbf042c36a5a3385c1053fb74f440de30e"
 "agent/pi/core.go" = "a71783b2289002ffdb4f5e55bd63c69aa56236ccbec701d91902d57294ef69e5"

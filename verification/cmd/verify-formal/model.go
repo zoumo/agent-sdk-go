@@ -109,8 +109,8 @@ func (check *runner) tlc(change mutation) result {
 			status = "tool-error"
 			break
 		}
-		out := check.invoke(check.temp, time.Minute, "java", "-XX:+UseParallelGC", "-cp", check.jar,
-			"tlc2.TLC", "-workers", "1", "-fp", "0", check.Module)
+		out := check.invoke(check.temp, time.Minute, "java", "-Djava.io.tmpdir="+check.temp,
+			"-XX:+UseParallelGC", "-cp", check.jar, "tlc2.TLC", "-workers", "1", "-fp", "0", check.Module)
 		log.WriteString(out.text)
 		verdict, detail := classifyTLC(out, expected)
 		status = verdict

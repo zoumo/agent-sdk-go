@@ -7,6 +7,11 @@ golangci-lint = "2.15.0"
 [env]
 GOTOOLCHAIN = "local"
 
+[tasks."verify:corelease"]
+description = "Check CoreLease stop safety offline (optional: mutations)"
+env = { GOPROXY = "off", GOWORK = "off", GOENV = "off" }
+run = "python3 -B verification/corelease/verify.py"
+
 [tasks."sdk:test:component"]
 description = "Run SDK component tests offline"
 run = "bash scripts/test-sdk.sh component"

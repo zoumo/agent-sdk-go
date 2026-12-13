@@ -59,6 +59,26 @@ generation and protocol inventory, builtin material consistency, and `go vet`).
 `mise run lint` defaults to `.artifacts/golangci-lint` in the current checkout.
 Set `GOLANGCI_LINT_CACHE` to an absolute path to override it.
 
+### Check CoreLease stop safety
+
+With Java 17+, `curl`, `shasum` and `unzip`, prepare the pinned TLC and Lean
+releases once while online. Choose a new directory outside the checkout.
+
+```sh
+tools="$HOME/.cache/corelease-tools"
+mkdir -p "$(dirname "$tools")"
+bash verification/corelease/install.sh "$tools"
+export TLA2TOOLS="$tools/tla2tools.jar" LEAN_SYSROOT="$tools/lean"
+mise run verify:corelease
+mise run verify:corelease -- mutations
+```
+
+The first task runs the bounded model, proof audit, component replays and
+reviewed source comparison offline. The second adds six fault controls.
+In a new shell, set `tools` and repeat the `export` line to reuse the installation.
+Both tasks print an external evidence directory. See the [CoreLease skill](../.agents/skills/verify-corelease/SKILL.md)
+for assumptions, counterexamples and the review procedure after a source change.
+
 ### Place a new offline Go test
 
 Choose the package matching the test's main assertion: provider `tests/componentintegration/`
@@ -266,13 +286,14 @@ the full JSON schema and record fields.
 
 CI runs on Ubuntu 26.04 for pushes to `main`, PRs, and manual runs. SDK and
 Replay report independently per mode. The branch ruleset still requires the
-check names `ubuntu-24.04 / checks` for source and normal jobs and
-`ubuntu-24.04 / race` for race jobs. Both checks run on Ubuntu 26.04. Fork PRs
-run all five validation jobs and skip the SDK external consumer.
+check names `ubuntu-24.04 / checks` for source, normal, pressure and CoreLease
+formal jobs and `ubuntu-24.04 / race` for race jobs. Both checks run on Ubuntu
+26.04. Fork PRs run these gates and skip the SDK external consumer.
 
 | Job | Coverage and trigger | Timing artifact |
 |---|---|---|
 | Source quality and build | Ancestry, module/whitespace checks, `fmt:check`, `lint`, `validate-harness`, `quality`, `build`, TypeSpec contract & examples | |
+| CoreLease formal | `verify:corelease` on every SDK checks run | `corelease-results` |
 | SDK normal / race | `sdk:test` in normal or race mode (includes fixed-recording gate; uploads `simulation-{checks,race}-ubuntu-26.04`) | `sdk-{checks,race}-test-timings` |
 | Replay normal / race | `replay:test` in normal or race mode | `replay-{checks,race}-test-timings` |
 | SDK external consumer | Pushed head SHA on same-repo PRs, pushes, and manual runs | `sdk-consumer-test-timings` |

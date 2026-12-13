@@ -68,7 +68,7 @@ func (s *session) toolCall(
 		return nil, err
 	}
 	key := toolIdentityKey{threadID: received.Source.ThreadID, turnID: received.Source.TurnID, itemID: tool.id}
-	if !(key.threadID == s.id && tool.kind == agent.ToolKindExecute) && !s.pendingCommand(key) {
+	if (key.threadID != s.id || tool.kind != agent.ToolKindExecute) && !s.pendingCommand(key) {
 		s.rememberToolIdentity(key, toolIdentity{kind: tool.kind, toolName: tool.name, provider: tool.provider})
 	}
 	return []agent.Event{event}, nil

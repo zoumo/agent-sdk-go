@@ -384,7 +384,7 @@ func antigravityTurn(
 		case agent.ToolResultPayload:
 			toolStatus = payload.Status
 		case agent.StateUpdatePayload:
-			if payload.State == nil || *payload.State != agent.StateIdle {
+			if payload.State != agent.StateIdle {
 				continue
 			}
 			if payload.Error != nil {

@@ -11,9 +11,11 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/agent/internal/corelease"
+	"github.com/zoumo/agent-sdk-go/agent/internal/eventenvelope"
 	"github.com/zoumo/agent-sdk-go/agent/internal/eventstream"
 	"github.com/zoumo/agent-sdk-go/agent/internal/interactionledger"
 	"github.com/zoumo/agent-sdk-go/agent/internal/interrupt"
+	"github.com/zoumo/agent-sdk-go/agent/internal/sessionstatus"
 	"github.com/zoumo/agent-sdk-go/agent/internal/telemetry"
 	"github.com/zoumo/agent-sdk-go/client/codex"
 	codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
@@ -28,6 +30,7 @@ var (
 )
 
 type session struct {
+	background     sessionstatus.Background // Guarded by mu.
 	provider       *Core
 	id             string
 	native         *codex.Session
@@ -424,6 +427,33 @@ func (s *session) Unarchive(ctx context.Context) (agent.ActionReceipt, error) {
 	}}, nil
 }
 
+func (s *session) Status() agent.SessionStatus {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.background.Snapshot(s.foregroundStateLocked())
+}
+
+func (s *session) foregroundStateLocked() agent.SessionState {
+	if s.closed || s.recoveringLocked() {
+		return agent.StateUnknown
+	}
+	state := eventenvelope.PreviousState(s.state)
+	if state == agent.StateRequiresAction {
+		return state
+	}
+	if s.mainTurn.submitUnknown && state != agent.StateRunning {
+		return agent.StateUnknown
+	}
+	if s.mainTurn.inputAwaitingEvidence() || s.mainTurn.activeTurnID() != "" {
+		return agent.StateRunning
+	}
+	return state
+}
+
+func (*session) CancelBackground(context.Context, *agent.BackgroundCancel) error {
+	return sessionstatus.UnsupportedCancel()
+}
+
 func (s *session) Close(ctx context.Context) error {
 	ctx, observation := s.provider.telemetry.Begin(ctx, telemetry.Close)
 	reused, err := s.stream.Close(ctx)
@@ -529,6 +559,7 @@ func (s *session) closeForOperations() []*pendingInteraction {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.closed = true
+	s.background.Invalidate()
 	if s.cancelRecovery != nil {
 		s.cancelRecovery()
 	}

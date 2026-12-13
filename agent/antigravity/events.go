@@ -167,7 +167,12 @@ func (s *session) projectUsage(raw json.RawMessage) error {
 
 func (s *session) projectPrompt(completion *native.PromptCompletion, raw json.RawMessage) error {
 	s.mu.Lock()
+	defer s.mu.Unlock()
 	prompt := s.prompts[completion.ID]
+	if prompt == nil {
+		return s.unmapped(raw)
+	}
+	previous := s.foregroundStateLocked()
 	delete(s.prompts, completion.ID)
 	idle := len(s.prompts) == 0
 	if writing := s.writing; len(s.prompts) == 1 && writing != nil && s.prompts[writing.id] != nil {
@@ -175,10 +180,6 @@ func (s *session) projectPrompt(completion *native.PromptCompletion, raw json.Ra
 	}
 	if idle {
 		s.workID = ""
-	}
-	s.mu.Unlock()
-	if prompt == nil {
-		return s.unmapped(raw)
 	}
 
 	var observed *agent.ObservedError
@@ -217,12 +218,13 @@ func (s *session) projectPrompt(completion *native.PromptCompletion, raw json.Ra
 
 	clear(s.tools)
 	s.messageKind = ""
-	if err := s.expireInteractions("work_ended"); err != nil {
+	if err := s.expireInteractionsLocked("work_ended"); err != nil {
 		return err
 	}
+	s.state = agent.StateIdle
 	event, err := s.event(agent.StateUpdatePayload{
-		PreviousState: agent.StateUnknown,
-		State:         new(agent.StateIdle),
+		PreviousState: previous,
+		SessionStatus: s.background.Snapshot(s.foregroundStateLocked()),
 		StopReason:    completion.Response.StopReason,
 		Error:         observed,
 	})

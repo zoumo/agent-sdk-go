@@ -278,17 +278,47 @@ enum SessionState {
   requiresAction: "requires_action",
 }
 
-union PreviousSessionState {
+union ForegroundSessionState {
   SessionState,
   "unknown",
 }
 
-model StateUpdate {
+alias PreviousSessionState = ForegroundSessionState;
+
+/** Opaque object issued by the live attachment. */
+alias BackgroundCancel = JsonObject;
+
+model BackgroundWorkFields {
+  title: string;
+  cancel?: BackgroundCancel;
+}
+
+union BackgroundWork {
+  terminal: {
+    ...BackgroundWorkFields;
+    type: "terminal";
+    terminalId: NonEmptyString;
+  },
+  toolCall: {
+    ...BackgroundWorkFields;
+    type: "tool_call";
+    toolCallId: NonEmptyString;
+  },
+  subagent: {
+    ...BackgroundWorkFields;
+    type: "subagent";
+    sessionId: NonEmptyString;
+  },
+}
+
+model SessionStatus {
+  state: ForegroundSessionState;
+  background: BackgroundWork[];
+}
+
+model StateUpdate extends SessionStatus {
   /** "unknown" means the adapter could not establish the previous state. */
   previousState: PreviousSessionState;
-
-  /** null denotes an unknown current state. */
-  state: SessionState | null;
   stopReason?: string;
   error?: {
     code?: string | numeric;

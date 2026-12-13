@@ -101,7 +101,7 @@ func bootstrapClaudeSession(t *testing.T, ctx context.Context, provider *agentcl
 			}
 			t.Fatalf("Claude bootstrap failed: %s (%s)", payload.Message, payload.Reason)
 		case agent.StateUpdatePayload:
-			if payload.State != nil && *payload.State == agent.StateIdle {
+			if payload.State == agent.StateIdle {
 				require.Nil(t, payload.Error)
 				sessionID := session.ID()
 				require.NotEmpty(t, sessionID)
@@ -142,7 +142,7 @@ func probeClaudeMCP(t *testing.T, ctx context.Context, session agent.Session, fi
 			}
 			t.Fatalf("Claude native MCP probe failed: %s (%s)", payload.Message, payload.Reason)
 		case agent.StateUpdatePayload:
-			if payload.State == nil || *payload.State != agent.StateIdle {
+			if payload.State != agent.StateIdle {
 				continue
 			}
 			require.Nil(t, payload.Error)

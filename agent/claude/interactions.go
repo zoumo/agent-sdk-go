@@ -337,7 +337,7 @@ func (s *session) registerInteraction(
 			"",
 			agent.StateUpdatePayload{
 				PreviousState: previous,
-				State:         new(requiresAction),
+				SessionStatus: s.background.Snapshot(requiresAction),
 			},
 			interaction.startedAt,
 			map[string]any{"nativeState": string(agent.StateRequiresAction)},
@@ -826,35 +826,43 @@ func (s *session) interactionClosedEvent(
 	)
 }
 
-func (s *session) settleInteractionsForState(
-	state agent.SessionState,
-) []*pendingInteraction {
-	if state == agent.StateRequiresAction {
-		return nil
-	}
+func (s *session) applyStateObservation(state agent.SessionState) (*agent.StateUpdatePayload, []*pendingInteraction, string) {
 	for {
 		s.mu.Lock()
-		var answering <-chan struct{}
-		for _, interaction := range s.interactions {
-			if interaction.urlAnswerDone != nil {
-				answering = interaction.urlAnswerDone
-				break
-			}
-		}
-		if answering != nil {
+		if s.closed || (state == agent.StateIdle && s.state != nil && *s.state == agent.StateIdle &&
+			(s.submitting || s.foreground.indexOf(s.activeSubmit) >= 0) && s.interrupt == nil) {
+			// A duplicate, unscoped Idle cannot settle a newly admitted input.
 			s.mu.Unlock()
-			<-answering
-			continue
+			return nil, nil, ""
 		}
-		settled := make([]*pendingInteraction, 0, len(s.interactions))
-		for _, interaction := range s.interactions {
-			if !interaction.acceptedURL {
-				s.deleteInteractionLocked(interaction)
-				settled = append(settled, interaction)
+		var settled []*pendingInteraction
+		if state != agent.StateRequiresAction {
+			var answering <-chan struct{}
+			for _, interaction := range s.interactions {
+				if interaction.urlAnswerDone != nil {
+					answering = interaction.urlAnswerDone
+					break
+				}
 			}
+			if answering != nil {
+				s.mu.Unlock()
+				<-answering
+				continue
+			}
+			for _, interaction := range s.interactions {
+				if !interaction.acceptedURL {
+					s.deleteInteractionLocked(interaction)
+					settled = append(settled, interaction)
+				}
+			}
+		}
+		previous, cleared := s.updateStateLocked(state)
+		payload := &agent.StateUpdatePayload{
+			PreviousState: eventenvelope.PreviousState(previous),
+			SessionStatus: s.background.Snapshot(state),
 		}
 		s.mu.Unlock()
-		return settled
+		return payload, settled, cleared
 	}
 }
 

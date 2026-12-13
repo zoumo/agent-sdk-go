@@ -1055,8 +1055,11 @@ func (s *session) stateEvent(received claude.Received) ([]agent.Event, error) {
 		)
 	}
 
+	payload, settled, cleared := s.applyStateObservation(state)
+	if payload == nil {
+		return nil, nil
+	}
 	at := nativeEventTime(received.Raw)
-	settled := s.settleInteractionsForState(state)
 	closed, err := s.closedInteractionEvents(
 		settled,
 		agent.InteractionExpired,
@@ -1067,15 +1070,10 @@ func (s *session) stateEvent(received claude.Received) ([]agent.Event, error) {
 	if err != nil {
 		return nil, err
 	}
-	previous, cleared := s.updateState(state)
-	next := state
 	unified, err := s.newEvent(
 		received,
 		"",
-		agent.StateUpdatePayload{
-			PreviousState: eventenvelope.PreviousState(previous),
-			State:         &next,
-		},
+		*payload,
 		at,
 		map[string]any{"nativeState": *event.System.State},
 	)

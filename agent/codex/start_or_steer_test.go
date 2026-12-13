@@ -455,7 +455,7 @@ func testStartOrSteerAfterTerminalEvent(t *testing.T, terminalFrame, stopReason 
 		done <- result{receipt: receipt, err: err}
 	}()
 	running := nextEvent(t, ctx, stream)
-	require.Equal(t, new(agent.StateRunning), payloadOf[agent.StateUpdatePayload](t, running).State)
+	require.Equal(t, agent.StateRunning, payloadOf[agent.StateUpdatePayload](t, running).State)
 	assert.Equal(t, &agent.WorkEvidence{ID: "turn-a", Status: agent.WorkActive}, running.Work)
 	idle := nextEvent(t, ctx, stream)
 	status := agent.WorkInactive
@@ -464,7 +464,7 @@ func testStartOrSteerAfterTerminalEvent(t *testing.T, terminalFrame, stopReason 
 	}
 	assert.Equal(t, &agent.WorkEvidence{ID: "turn-a", Status: status}, idle.Work)
 	terminal := payloadOf[agent.StateUpdatePayload](t, idle)
-	require.Equal(t, new(agent.StateIdle), terminal.State)
+	require.Equal(t, agent.StateIdle, terminal.State)
 	assert.Equal(t, stopReason, terminal.StopReason)
 	awaitSignal(t, gate.entered, "turn/start response")
 	gate.releaseOnce()

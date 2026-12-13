@@ -89,7 +89,7 @@ func run() error {
 				fmt.Printf("%s event=%s text=%q\n",
 					providerName, event.Type(), messageText(payload.Content))
 			case agent.StateUpdatePayload:
-				idle = payload.State != nil && *payload.State == agent.StateIdle
+				idle = payload.State == agent.StateIdle
 			}
 		}
 		if err := session.Close(ctx); err != nil {

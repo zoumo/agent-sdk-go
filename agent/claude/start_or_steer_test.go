@@ -30,7 +30,7 @@ func TestStartOrSteerRejectsOversizedFrameBeforeWrite(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, agent.InputAppliedBestEffort, retry.Result)
 	idle := nextEvent(t, ctx, stream)
-	assert.Equal(t, new(agent.StateIdle), idle.Payload.(agent.StateUpdatePayload).State)
+	assert.Equal(t, agent.StateIdle, idle.Payload.(agent.StateUpdatePayload).State)
 	assert.Equal(t, &agent.WorkEvidence{ID: retry.WorkID, Status: agent.WorkInactive}, idle.Work)
 }
 
@@ -277,7 +277,7 @@ func TestStartOrSteerPreservesExistingInterruptTarget(t *testing.T) {
 	assert.Equal(t, agent.InterruptAcknowledged, receipt.Result)
 
 	idle := nextEvent(t, ctx, stream)
-	require.Equal(t, new(agent.StateIdle), idle.Payload.(agent.StateUpdatePayload).State)
+	require.Equal(t, agent.StateIdle, idle.Payload.(agent.StateUpdatePayload).State)
 	require.Equal(t, &agent.WorkEvidence{ID: receipt.Target, Status: agent.WorkInactive}, idle.Work)
 	require.NoError(t, session.Close(ctx))
 	_, err = stream.Next(ctx)

@@ -452,7 +452,7 @@ func (s *session) registerInteraction(
 			"",
 			agent.StateUpdatePayload{
 				PreviousState: previous,
-				State:         &requiresAction,
+				SessionStatus: s.background.Snapshot(requiresAction),
 			},
 			interaction.startedAt,
 			nil,
@@ -1012,13 +1012,13 @@ func (s *session) interactionsSettledLocked() *agent.StateUpdatePayload {
 	}
 	previous := *s.state
 	next := agent.StateIdle
-	if s.mainTurn.activeTurnID() != "" {
+	if s.mainTurn.activeTurnID() != "" || s.mainTurn.inputAwaitingEvidence() {
 		next = agent.StateRunning
 	}
 	s.state = new(next)
 	return &agent.StateUpdatePayload{
 		PreviousState: previous,
-		State:         &next,
+		SessionStatus: s.background.Snapshot(next),
 	}
 }
 

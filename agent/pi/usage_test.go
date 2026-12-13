@@ -251,7 +251,7 @@ func (f usageFixture) nextIdle(t *testing.T) {
 		event, err := f.stream.Next(f.ctx)
 		require.NoError(t, err)
 		state, ok := event.Payload.(agent.StateUpdatePayload)
-		if ok && state.State != nil && *state.State == agent.StateIdle {
+		if ok && state.State == agent.StateIdle {
 			return
 		}
 	}
@@ -643,7 +643,7 @@ func TestPiUsageSamplingCanStayDisabled(t *testing.T) {
 	for {
 		event, err := f.stream.Next(f.ctx)
 		require.NoError(t, err)
-		if state, ok := event.Payload.(agent.StateUpdatePayload); ok && state.State != nil && *state.State == agent.StateIdle {
+		if state, ok := event.Payload.(agent.StateUpdatePayload); ok && state.State == agent.StateIdle {
 			break
 		}
 		_, isUsage := event.Payload.(agent.UsageUpdatePayload)

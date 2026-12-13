@@ -176,9 +176,9 @@ func checkAdmissionResumeEvents(ctx context.Context, stream agent.EventStream, s
 				}
 			}
 		case agent.StateUpdatePayload:
-			if payload.State != nil {
-				running = running || *payload.State == agent.StateRunning
-				idleAfterReply = idleAfterReply || (running && reply.Len() != 0 && *payload.State == agent.StateIdle)
+			if payload.State != agent.StateUnknown {
+				running = running || payload.State == agent.StateRunning
+				idleAfterReply = idleAfterReply || (running && reply.Len() != 0 && payload.State == agent.StateIdle)
 			}
 		}
 		if err := out.Encode(struct {

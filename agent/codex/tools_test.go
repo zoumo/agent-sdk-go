@@ -106,8 +106,7 @@ func TestSessionConvertsSupportedCodexToolVariants(t *testing.T) {
 	}
 
 	idle := nextStatePayload(t, ctx, stream)
-	require.NotNil(t, idle.State)
-	assert.Equal(t, agent.StateIdle, *idle.State)
+	assert.Equal(t, agent.StateIdle, idle.State)
 	assert.Equal(t, "completed", idle.StopReason)
 }
 

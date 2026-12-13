@@ -202,7 +202,7 @@ func runControlledTurn(t *testing.T, ctx context.Context, session agent.Session,
 			require.Contains(t, string(output), toolResult)
 			sawToolResult = true
 		case agent.StateUpdatePayload:
-			if payload.State != nil && *payload.State == agent.StateIdle && payload.StopReason != "" {
+			if payload.State == agent.StateIdle && payload.StopReason != "" {
 				require.Nil(t, payload.Error)
 				require.Equal(t, string(types.TurnStatusCompleted), payload.StopReason)
 				require.True(t, sawReply, "turn did not complete with the controlled assistant reply")

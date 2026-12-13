@@ -100,7 +100,7 @@ func (f piAdmissionFlow) turn(session agent.Session, stream agent.EventStream, p
 		case agent.SessionErrorPayload:
 			return "", fmt.Errorf("pi: execution reported %s", payload.Reason)
 		case agent.StateUpdatePayload:
-			if payload.State != nil && *payload.State == agent.StateIdle {
+			if payload.State == agent.StateIdle {
 				if payload.Error != nil || payload.StopReason != "stop" || strings.TrimSpace(reply) == "" {
 					return "", errors.New("pi: task did not complete with an assistant reply")
 				}

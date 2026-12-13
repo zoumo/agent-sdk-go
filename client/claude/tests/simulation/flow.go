@@ -382,6 +382,7 @@ func acceptFlow(
 			submitted++
 		case "control_request":
 			var request struct {
+				TaskID            string `json:"task_id"`
 				Subtype           string
 				Mode              claude.PermissionMode
 				Model             *string
@@ -482,6 +483,8 @@ func acceptFlow(
 				receipt, e = s.SetPermissionMode(ctx, request.Mode)
 			case "interrupt":
 				e = s.Interrupt(ctx, claude.InterruptOptions{})
+			case "stop_task":
+				e = s.StopTask(ctx, request.TaskID, nil)
 			default:
 				return fmt.Errorf("unsupported control %s", request.Subtype)
 			}
@@ -506,6 +509,12 @@ func acceptFlow(
 			}
 			if e != nil {
 				return e
+			}
+			if request.Subtype == "stop_task" {
+				if expected.Response.Subtype != "success" {
+					return errors.New("stop_task acknowledgement missing")
+				}
+				continue
 			}
 			if request.Subtype != "interrupt" && (!receipt.Accepted || !sameJSON(receipt.Requested, recordedRequest)) {
 				return errors.New("configuration request/acknowledgement differs")

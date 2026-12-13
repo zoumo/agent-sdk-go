@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -527,7 +528,7 @@ func TestPiUsageCompactionNullStaysUnknown(t *testing.T) {
 		PromptEvents: []json.RawMessage{json.RawMessage(compaction)},
 	}
 	for _, disable := range []bool{false, true} {
-		t.Run(fmt.Sprint(disable), func(t *testing.T) {
+		t.Run(strconv.FormatBool(disable), func(t *testing.T) {
 			f := openUsageFixture(t, script, false, false, agent.OpenOptions{DisableNativeEvents: disable})
 			next := func() (agent.Event, agent.UsageUpdatePayload) {
 				t.Helper()

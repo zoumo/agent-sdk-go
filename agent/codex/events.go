@@ -63,11 +63,19 @@ func (s *session) convertEvent(received codex.Received) ([]agent.Event, error) {
 			return s.unsupportedNativeEvent(received, "", event.Method, "")
 		}
 	}
-	if event.Method == "item/completed" && s.overlap.turns[received.Source.TurnID] {
+	source := received.Source
+	commandKey := toolIdentityKey{threadID: source.ThreadID, turnID: source.TurnID, itemID: source.ItemID}
+	continuation := isCommandContinuation(received)
+	settled, carried := s.carriedCommands[commandKey]
+	if settled && continuation && s.overlap.delivered != nil {
+		return nil, nil
+	}
+	rejectCommand := carried && (settled || !continuation) && mainTurnScopedNotification(event.Method)
+	if !rejectCommand && event.Method == "item/completed" && s.overlap.turns[received.Source.TurnID] {
 		return s.itemCompleted(received)
 	}
-	if mainTurnScopedNotification(event.Method) &&
-		!s.acceptsMainTurnContent(received.Source.TurnID) {
+	if rejectCommand || mainTurnScopedNotification(event.Method) &&
+		!s.acceptsMainTurnContent(source.TurnID) && !(continuation && s.pendingCommand(commandKey)) {
 		return s.notificationGap(
 			received,
 			"stale_native_turn",
@@ -113,6 +121,37 @@ func (s *session) convertEvent(received codex.Received) ([]agent.Event, error) {
 	default:
 		return s.unsupportedNativeEvent(received, "", event.Method, "")
 	}
+}
+
+func isCommandContinuation(received codex.Received) bool {
+	source := received.Source
+	if source.ThreadID == "" || source.TurnID == "" || source.ItemID == "" {
+		return false
+	}
+	switch received.Event.Method {
+	case "item/commandExecution/outputDelta":
+		return true
+	case "item/completed":
+		data, ok := received.Event.Data.(*codextypes.ItemCompletedNotification)
+		return ok && data.Item.CommandExecution != nil && data.Item.CommandExecution.ID == source.ItemID &&
+			commandFinished(data.Item.CommandExecution.Status)
+	default:
+		return false
+	}
+}
+
+func commandFinished(status codextypes.CommandExecutionStatus) bool {
+	switch status {
+	case codextypes.CommandExecutionStatusCompleted, codextypes.CommandExecutionStatusFailed, codextypes.CommandExecutionStatusDeclined:
+		return true
+	default:
+		return false
+	}
+}
+
+func (s *session) pendingCommand(key toolIdentityKey) bool {
+	identity, ok := s.lookupToolIdentity(key)
+	return ok && key.threadID == s.id && identity.kind == agent.ToolKindExecute
 }
 
 func mainTurnScopedNotification(method string) bool {

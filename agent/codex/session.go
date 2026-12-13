@@ -52,11 +52,12 @@ type session struct {
 	parentMu sync.RWMutex
 	parents  map[string]string
 
-	toolIdentities map[toolIdentityKey]toolIdentity
-	dynamicTools   map[string]dynamicToolHandler
-	dynamicCalls   map[codex.AnswerHandle]struct{} // Owned by the observer.
-	executed       map[toolExecution]struct{}
-	handoffErr     error // Published before ObservationEnded.
+	toolIdentities  map[toolIdentityKey]toolIdentity
+	carriedCommands map[toolIdentityKey]bool // Commands known at disconnect. True after their result was delivered.
+	dynamicTools    map[string]dynamicToolHandler
+	dynamicCalls    map[codex.AnswerHandle]struct{} // Owned by the observer.
+	executed        map[toolExecution]struct{}
+	handoffErr      error // Published before ObservationEnded.
 }
 
 func newSession(
@@ -102,6 +103,7 @@ func newSession(
 				_ = created.native.Abort()
 			}
 			created.toolIdentities = nil
+			created.carriedCommands = nil
 			reason := "session_ended"
 			if end.Explicit {
 				reason = agent.ErrorReasonSessionClosed

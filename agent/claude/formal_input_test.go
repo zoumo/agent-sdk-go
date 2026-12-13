@@ -254,3 +254,21 @@ func TestFormalInputClaudeEvidence(t *testing.T) {
 		})
 	}
 }
+
+func TestFormalInputClaudeDuplicateIdle(t *testing.T) {
+	withFormalInputPeer(t, func(t *testing.T, ctx context.Context, peer *formalInputPeer) {
+		peer.state(t, ctx, agent.StateIdle)
+		done, _ := peer.begin(t, ctx, false)
+		peer.peer.send(`{"type":"system","subtype":"session_state_changed","session_id":%q,"state":"idle"}`, peer.ID())
+		synctest.Wait()
+		peer.release <- claude.ErrInputClosed
+		got := peer.finish(t, done)
+		require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(got.err))
+		require.Equal(t, agent.InputReceipt{Acceptance: agent.Acceptance{Sent: new(true)}}, got.InputReceipt)
+		peer.refused(t, ctx)
+		peer.state(t, ctx, agent.StateRunning)
+		peer.state(t, ctx, agent.StateIdle)
+		next, id := peer.begin(t, ctx, false)
+		peer.success(t, next, id)
+	})
+}

@@ -1,0 +1,25 @@
+verification/corelease/Audit.lean
+  s_5f4dd5a23cc17e::t_04d944aac146a8 1-61
+verification/corelease/CoreLease.lean
+  s_5f4dd5a23cc17e::t_71d9b55a15f606 1-151
+verification/corelease/check-lean.sh
+  s_5f4dd5a23cc17e::t_38551781a5d142 1-18
+verification/corelease/lean-toolchain
+  s_5f4dd5a23cc17e::t_19feb1f90c2ed1 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fa23e417a525d6b8dfec61352f24919c2b2d420c",
+  "prompts": {},
+  "sessions": {
+    "s_5f4dd5a23cc17e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26d76-3ca0-7883-a3d2-9650f32526f3",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

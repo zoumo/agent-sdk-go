@@ -1,0 +1,21 @@
+client/pi/tests/simulation/bash.go
+  s_806f13083055f8::t_371981127a3482 32,73,78,83
+tests/simulation/driver/antigravity_async.go
+  s_806f13083055f8::t_b7825db21780d8 66,79,97
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0f8b8558953acd0bbcc9089fd7fab2dba4c173a2",
+  "prompts": {},
+  "sessions": {
+    "s_806f13083055f8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a270c4-7864-7242-89ce-3def7117d26c",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

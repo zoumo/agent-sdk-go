@@ -1,6 +1,16 @@
 # SDK 形式化验证
 
-从仓库根目录运行，使用 [mise 固定的 Go](../mise.toml)、Git、Java 17+、TLC 和需要证明的场景所用的 Lean。准备及运行均无需 Python、Agent、技能文件或模型服务。当前必验场景为 [CoreLease 停止安全性](corelease/README.md)。
+从仓库根目录运行，使用 [mise 固定的 Go](../mise.toml)、Git、Java 17+、TLC 和需要证明的场景所用的 Lean。准备及运行均无需 Python、Agent、技能文件或模型服务。
+
+[最低覆盖清单](cmd/verify-formal/manifest.go)中的每个场景都要核对源码、运行 TLC 和 Go 重放。以下三项还要逐个审计 Lean 定理与变异见证。
+
+| 场景 | 检查目标 | Lean 变异见证 |
+|---|---|---|
+| [corelease](corelease/README.md) | 停止与资源释放 | `witnesses` 合并证明 M1–M6 |
+| [interactionledger](interactionledger/README.md) | 回答权和结算 | `witnessA1`–`witnessA5` |
+| [interrupt](interrupt/README.md) | 中断复用和迟到响应 | `witnessT1`–`witnessT5` |
+| [input](input/README.md) | 输入准入 | 无 |
+| [eventstream](eventstream/README.md) | 历史回放与实时流交接 | 无 |
 
 ## 工具准备
 
@@ -19,11 +29,13 @@ export TLA2TOOLS="$tools/tla2tools.jar" LEAN_SYSROOT="$tools/lean"
 
 ## 运行
 
+在已有提交且 `git status --short` 为空的工作树中运行总入口和变异对照。`interactionledger` 重放及它和 `interrupt` 的原测试会校验内嵌 Replay 的构建身份。共享编排器对每次 `go test` 都传入 `-buildvcs=true`，包括链接工作树。源码复核仍读取当前工作区，可在提交前检查漂移。
+
 | 命令 | 检查范围 |
 |---|---|
 | `mise exec -- go test -count=1 ./verification/...` | 编排器的单元测试 |
 | `mise run verify:formal` | 全部场景的源码、TLC、声明的 Lean 审计和 Go 重放，CI 使用此入口 |
-| `mise run verify:formal:corelease` | 单跑 CoreLease |
+| `mise run verify:formal:<ID>` | 将 `<ID>` 换成上表任一场景，例如 `mise run verify:formal:input`。只核对选定项，不能替代 CI 总入口 |
 | `mise run verify:formal:mutations` | 全部场景的正常检查、故障对照和恢复复验 |
 | `mise run verify:formal:corelease -- mutations` | 单跑 CoreLease 的完整对照 |
 | `mise run verify:formal:corelease -- go-only M1` | 仅用 Go 比较原版和 M1，最后重跑原版 |
@@ -33,7 +45,7 @@ export TLA2TOOLS="$tools/tla2tools.jar" LEAN_SYSROOT="$tools/lean"
 每次打印 `Evidence` 目录。`FORMAL_RESULTS` 可指定仓库外的新目录，父目录须已存在。复跑时换新路径或取消该变量。`run.log` 记录 Git 提交与工作区、工具版本、分项耗时、结果和路径。各场景在 `<ID>/` 保留以下证据。
 
 * `M0-tlc.log` 包含原版搜索和每个可达性检查的原始输出。搜索须正常结束、不同状态数为正且队列清空。可达检查额外断言目标不会发生，要求 TLC 以指定性质的实际违反路径结束。
-* `lean.log` 记录独立编译、定理类型与传递公理审计。Lean 见证在同一轮审计中整体计时，证明编译失败不能算命中。
+* `lean.log` 记录独立编译、定理类型与传递公理审计。Lean 见证在同一轮审计中整体计时。只有本轮审计通过且对应目标有唯一的公理报告时才记为 `witness`，证明编译失败不能算命中。
 * `M0-replay.log` 是禁用测试缓存的 Go JSON 输出。故障对照另跑 `M0-existing.log`，用临时 Go overlay 隐藏新增重放。每个变体都从原文件创建覆盖，分别与两组原版测试集合核对。`M0-restored.log` 在无覆盖时复验两组并集。
 * `go.tsv` 汇总 Go 对照和耗时。完整对照的 `summary.tsv` 另列目标性质、TLC 结果与耗时、Lean 见证。按变体编号查看 `*-existing.log`、`*-replay.log` 和 `*-tlc.log`。单线程广度优先搜索记录首个反例，只计指定性质。`caught` 要求路径或指定失败测试及输出匹配，`missed` 表示检查完成但未发现故障。只有原版通过、原测试漏检、TLC 和重放均命中才计入增量。
 
@@ -48,9 +60,9 @@ export TLA2TOOLS="$tools/tla2tools.jar" LEAN_SYSROOT="$tools/lean"
 
 ## 新增场景
 
-参考 [CoreLease 清单](corelease/manifest.toml) 和[定向任务](../mise-tasks/verify/formal/corelease)。[Go 编排器](cmd/verify-formal)读取 `verification/` 下除 `cmd` 外每个子目录的 `manifest.toml`，目录名须等于小写场景 ID。另建可执行的 `mise-tasks/verify/formal/<ID>`，仅替换 `-case` 参数。总入口自动发现，定向入口只验证指定目录。
+在 [requiredCases](cmd/verify-formal/manifest.go) 登记 ID，值为必审 Lean 目标列表，无 Lean 时填 `nil`。同步更新上表和 [覆盖测试](cmd/verify-formal/coverage_test.go) 的预期 ID。参考 [CoreLease 清单](corelease/manifest.toml) 和[定向任务](../mise-tasks/verify/formal/corelease)，创建 `verification/<ID>/manifest.toml` 和可执行的 `mise-tasks/verify/formal/<ID>`，定向任务只替换 `-case` 参数。总入口检查 `verification/` 下除 `cmd` 外每个子目录，登记项、目录名和清单 ID 必须一一对应。无需修改 CI 或新增技能。
 
 1. 在场景 README 记录契约出处、锁与回调边界、假设、上界、反例和复查步骤。填入复核点和检查清单。
-2. `module` 对应同名 `.tla` 和 `.cfg`。配置采用 `CONSTANT Mutation = 0 INIT Init NEXT Next INVARIANT` 后接 `rules`，`witnesses` 逐个声明可达性反断言。需要证明时增加同名 `.lean` 和 `Audit.lean`，列出 `lean` 目标。审计须检查目标类型和传递公理、逐项 `#print axioms`，成功后输出 `Axiom audit passed`。
+2. `module` 对应同名 `.tla` 和 `.cfg`。配置采用 `CONSTANT Mutation = 0 INIT Init NEXT Next INVARIANT` 后接 `rules`，`witnesses` 逐个声明可达性反断言。需要证明时增加同名 `.lean` 和 `Audit.lean`，列出 `lean` 目标。每个变体提供 `witness<变体 ID>`。审计须检查目标类型和传递公理、逐项 `#print axioms`，成功后输出 `Axiom audit passed`。
 3. `packages`、`replay_files` 填仓库相对路径。`replay` 选择新增 Go 测试，`tests` 列出必须命中的完整测试名。可用 `existing` 正则限定原测试，默认运行包内全部原测试。
 4. `mutations` 按字母加从 1 开始的编号排列，数字对应模型的 `Mutation`。每项声明 `rule`、`source`、唯一匹配的替换对 `edits` 以及重放的失败测试和输出正则。原测试有已核实的命中信号时填写对应 `existing`。对照每条性质的正例和负例，检查复验结果和原始日志。

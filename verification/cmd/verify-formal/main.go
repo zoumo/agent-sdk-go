@@ -104,11 +104,21 @@ func run(selected, mode string) error {
 			}
 		}
 	}
+	return verifyCases(cases, dir, report, mode, execute)
+}
+
+type commandRunner func(string, time.Duration, ...string) result
+
+func verifyCases(cases []manifest, dir string, report io.Writer, mode string, invoke commandRunner) error {
 	var failures []error
 	for _, spec := range cases {
 		fmt.Fprintf(report, "\n[%s]\n", spec.ID)
-		check := runner{manifest: spec, output: filepath.Join(dir, spec.ID), report: report}
-		if err := check.verify(mode); err != nil {
+		check := runner{manifest: spec, output: filepath.Join(dir, spec.ID), report: report, invoke: invoke, results: map[string]string{}}
+		err := check.verify(mode)
+		if err == nil {
+			err = check.complete(mode)
+		}
+		if err != nil {
 			fmt.Fprintln(report, err)
 			failures = append(failures, fmt.Errorf("%s: %w", spec.ID, err))
 		} else {
@@ -120,10 +130,29 @@ func run(selected, mode string) error {
 
 type runner struct {
 	manifest
-	output string
-	report io.Writer
-	temp   string
-	jar    string
+	output  string
+	report  io.Writer
+	temp    string
+	jar     string
+	invoke  commandRunner
+	results map[string]string
+	audited map[string]bool
+}
+
+func (check *runner) complete(mode string) error {
+	required := []string{"sources", "M0-replay"}
+	if !strings.HasPrefix(mode, "go-only ") {
+		required = append(required, "M0-tlc")
+		if len(check.Lean) > 0 || len(requiredCases[check.ID]) > 0 {
+			required = append(required, "lean")
+		}
+	}
+	for _, name := range required {
+		if status := check.results[name]; status != "pass" {
+			return fmt.Errorf("missing successful %s result, got %q", name, status)
+		}
+	}
+	return nil
 }
 
 func (check *runner) verify(mode string) error {
@@ -139,6 +168,7 @@ func (check *runner) verify(mode string) error {
 	if err := check.review(); err != nil {
 		return err
 	}
+	check.results["sources"] = "pass"
 	fmt.Fprintln(check.report, "Reviewed sources match", check.Commit)
 	if id, ok := strings.CutPrefix(mode, "go-only "); ok {
 		for _, change := range check.Mutations {
@@ -151,8 +181,8 @@ func (check *runner) verify(mode string) error {
 	if err := check.prepareModel(); err != nil {
 		return err
 	}
-	if result := check.tlc(mutation{}); result.status != "pass" {
-		return fmt.Errorf("M0-tlc %s, see M0-tlc.log", result.status)
+	if model := check.tlc(mutation{}); model.status != "pass" {
+		return fmt.Errorf("M0-tlc %s, see M0-tlc.log", model.status)
 	}
 	if len(check.Lean) != 0 {
 		if err := check.audit(); err != nil {
@@ -162,9 +192,9 @@ func (check *runner) verify(mode string) error {
 	if mode == "mutations" {
 		return check.compare(check.Mutations, true)
 	}
-	result, _ := check.goTest("replay", mutation{}, nil)
-	if result.status != "pass" {
-		return fmt.Errorf("M0-replay %s, see M0-replay.log", result.status)
+	replay, _ := check.goTest("replay", mutation{}, nil)
+	if replay.status != "pass" {
+		return fmt.Errorf("M0-replay %s, see M0-replay.log", replay.status)
 	}
 	return nil
 }
@@ -199,10 +229,15 @@ func execute(dir string, timeout time.Duration, args ...string) result {
 }
 
 func (check *runner) record(name string, out result) result {
+	if _, recorded := check.results[name]; recorded {
+		out.status = "duplicate-result"
+		return out
+	}
 	if err := os.WriteFile(filepath.Join(check.output, name+".log"), []byte(out.text), 0o600); err != nil {
 		fmt.Fprintln(check.report, err)
 		out.status = "tool-error"
 	}
+	check.results[name] = out.status
 	fmt.Fprintf(check.report, "%s %s %ss\n", name, out.status, out.seconds)
 	if name == "M0-replay" && out.status == "pass" {
 		fmt.Fprintf(check.report, "%d required Go replays passed\n", len(check.Tests))

@@ -4,7 +4,7 @@
 
 ## 复查
 
-按[统一入口](../README.md)准备工具，在 SDK 根目录运行。原测试使用内嵌 Replay 校验构建身份，故变异对照需要干净的提交。定向任务显式使用 `-buildvcs=true`，链接工作树也会写入 Go 构建信息。
+按[统一入口](../README.md)准备工具，在 SDK 根目录运行。原测试使用内嵌 Replay 校验构建身份，故变异对照需要干净的提交。共享编排器显式使用 `-buildvcs=true`，链接工作树也会写入 Go 构建信息。
 
 ```sh
 mise run verify:formal:interrupt

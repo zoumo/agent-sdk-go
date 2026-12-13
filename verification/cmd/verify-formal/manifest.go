@@ -26,7 +26,7 @@ type manifest struct {
 	Module      string
 	Rules       []string
 	Witnesses   []string
-	Lean        []string
+	Lean        []string `toml:"lean,omitempty"`
 	Packages    []string
 	ReplayFiles []string `toml:"replay_files"`
 	Existing    string
@@ -49,19 +49,39 @@ type signature struct {
 	Pattern string
 }
 
+var requiredCases = map[string][]string{
+	"corelease": {"preserved", "allTraces", "refuseBusy", "admitIdle", "terminal", "witnesses"},
+	"interactionledger": {
+		"preserved", "allTraces", "exclusive", "unknownConsumed", "stable", "isolated",
+		"witnessA1", "witnessA2", "witnessA3", "witnessA4", "witnessA5",
+	},
+	"input": nil,
+	"interrupt": {
+		"allTraces", "dispatchOnce", "waiterIsolation", "freshWork", "lateFinish", "retryUnsent",
+		"witnessT1", "witnessT2", "witnessT3", "witnessT4", "witnessT5",
+	},
+	"eventstream": nil,
+}
+
 func discover(selected string) ([]manifest, error) {
+	if _, ok := requiredCases[selected]; selected != "" && !ok {
+		return nil, fmt.Errorf("unknown case %q", selected)
+	}
 	entries, err := os.ReadDir("verification")
 	if err != nil {
 		return nil, err
 	}
 	var cases []manifest
-	foundCore := false
+	missing := maps.Clone(requiredCases)
 	for _, entry := range entries {
 		id := entry.Name()
 		if !entry.IsDir() || id == "cmd" || (selected != "" && selected != id) {
 			continue
 		}
 		path := filepath.Join("verification", id, "manifest.toml")
+		if _, ok := requiredCases[id]; !ok {
+			return nil, fmt.Errorf("unregistered case %q", id)
+		}
 		data, err := os.ReadFile(path)
 		if err != nil {
 			return nil, err
@@ -77,14 +97,13 @@ func discover(selected string) ([]manifest, error) {
 		if err := spec.validate(id); err != nil {
 			return nil, fmt.Errorf("%s: %w", path, err)
 		}
-		foundCore = foundCore || id == "corelease"
+		delete(missing, id)
 		cases = append(cases, spec)
 	}
-	if selected == "" && !foundCore {
-		return nil, errors.New("missing required case corelease")
-	}
-	if len(cases) == 0 {
-		return nil, fmt.Errorf("unknown case %q", selected)
+	for _, id := range slices.Sorted(maps.Keys(missing)) {
+		if selected == "" || selected == id {
+			return nil, fmt.Errorf("missing required case %s", id)
+		}
 	}
 	return cases, nil
 }
@@ -99,10 +118,15 @@ func (spec manifest) validate(id string) error {
 	if !regexp.MustCompile(`^[A-Za-z]\w*$`).MatchString(spec.Module) || len(spec.Mutations) == 0 {
 		return errors.New("missing model module or mutation controls")
 	}
-	if id == "corelease" && (len(spec.Rules) != 4 || len(spec.Witnesses) != 7 || len(spec.Lean) != 6 ||
+	for _, target := range requiredCases[id] {
+		if !slices.Contains(spec.Lean, target) {
+			return fmt.Errorf("missing required Lean targets including %s", target)
+		}
+	}
+	if id == "corelease" && (len(spec.Rules) != 4 || len(spec.Witnesses) != 7 ||
 		len(spec.Tests) != 9 || len(spec.Mutations) != 6 || !slices.Contains(spec.Directories, "agent/internal/corelease") ||
 		!slices.Contains(spec.Files, "agent/codex/core.go")) {
-		return errors.New("require 4 rules, 7 witnesses, 6 Lean targets, 9 replays, 6 mutations and CoreLease/Codex sources")
+		return errors.New("require 4 rules, 7 witnesses, 9 replay tests, 6 mutations and CoreLease/Codex sources")
 	}
 	for key, values := range map[string][]string{
 		"rules": spec.Rules, "witnesses": spec.Witnesses, "lean": spec.Lean,
@@ -142,6 +166,9 @@ func (spec manifest) validate(id string) error {
 		}
 	}
 	for index, change := range spec.Mutations {
+		if len(spec.Lean) > 0 && !slices.Contains(spec.Lean, spec.witness(change.ID)) {
+			return fmt.Errorf("%s: missing Lean witness %s", change.ID, spec.witness(change.ID))
+		}
 		if !regexp.MustCompile(`^[A-Z][1-9]\d*$`).MatchString(change.ID) || change.ID[1:] != strconv.Itoa(index+1) ||
 			!slices.Contains(spec.Rules, change.Rule) || spec.Sources[change.Source] == "" || len(change.Edits) == 0 {
 			return fmt.Errorf("invalid mutation %d (%s), review ID, rule, source and edits", index+1, change.ID)
@@ -165,6 +192,13 @@ func (spec manifest) validate(id string) error {
 		}
 	}
 	return nil
+}
+
+func (spec manifest) witness(id string) string {
+	if spec.ID == "corelease" && len(id) == 2 && id[0] == 'M' && id[1] >= '1' && id[1] <= '6' {
+		return "witnesses"
+	}
+	return "witness" + id
 }
 
 func (spec manifest) review() error {

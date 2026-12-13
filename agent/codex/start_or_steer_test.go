@@ -15,6 +15,70 @@ import (
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/mocktest"
 )
 
+func TestInterruptReusedTurnAfterCompletion(t *testing.T) {
+	const response = `<{"id":95,"result":{"turn":{"id":"turn-a","items":[],"status":"inProgress"}}}`
+	const started = `<{"method":"turn/started","params":{"threadId":"root-a","turn":{"id":"turn-a","items":[],"status":"inProgress","startedAt":1700000202}}}`
+	const completed = `<{"method":"turn/completed","params":{"threadId":"root-a","turn":{"id":"turn-a","items":[],"status":"completed","startedAt":1700000202,"completedAt":1700000203}}}`
+	for _, test := range []struct {
+		name   string
+		frames []string
+		ended  bool
+	}{
+		{"response first", []string{response, started}, false},
+		{"started first", []string{started, response}, false},
+		{"completed before response", []string{started, completed, response}, true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+			defer cancel()
+			frames := interactionSessionFrames(
+				`>{"id":94,"method":"turn/interrupt","params":{"threadId":"root-a","turnId":"turn-a"}}`,
+				`<{"id":94,"result":{}}`,
+				`<{"method":"turn/completed","params":{"threadId":"root-a","turn":{"id":"turn-a","items":[],"status":"completed","startedAt":1700000200,"completedAt":1700000201}}}`,
+				`>{"id":95,"method":"turn/start","params":{"input":[{"text":"run","type":"text"}],"threadId":"root-a"}}`,
+			)
+			frames = append(frames, test.frames...)
+			closeID := 96
+			if !test.ended {
+				frames = append(frames,
+					`>{"id":96,"method":"turn/interrupt","params":{"threadId":"root-a","turnId":"turn-a"}}`,
+					`<{"id":96,"result":{}}`,
+				)
+				closeID++
+			}
+			frames = append(frames, codexCloseFrames(closeID, "root-a")...)
+			session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
+			submitInteractionTurn(t, ctx, session)
+			require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+			options := agent.InterruptOptions{OncePerTarget: true}
+			first, err := session.Interrupt(ctx, options)
+			require.NoError(t, err)
+			require.Equal(t, agent.InterruptAcknowledged, first.Result)
+			require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
+			input, err := session.StartOrSteer(ctx, textInput("run"))
+			require.NoError(t, err)
+			require.Equal(t, agent.InputAppliedNewWork, input.Result)
+			require.Equal(t, "turn-a", input.WorkID)
+			require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+			if test.ended {
+				require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
+			}
+			second, err := session.Interrupt(ctx, options)
+			require.NoError(t, err)
+			if test.ended {
+				require.Equal(t, agent.InterruptNoActiveWork, second.Result)
+			} else {
+				require.Equal(t, agent.InterruptAcknowledged, second.Result)
+				require.Equal(t, input.WorkID, second.Target)
+			}
+			repeated, err := session.Interrupt(ctx, options)
+			require.NoError(t, err)
+			require.Equal(t, second, repeated)
+			require.NoError(t, session.Close(ctx))
+		})
+	}
+}
+
 func TestStartOrSteerRejectsOversizedFrameBeforeWrite(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()

@@ -13,12 +13,15 @@ type mainTurnOwnership struct {
 	submitUnknown bool
 	workEpoch     uint64
 
-	activeTurn   string
-	interrupt    *interrupt.Attempt
-	resumedTurn  string
-	startedTurn  string
-	idleTurn     string
-	lastFinished string
+	activeTurn    string
+	interrupt     *interrupt.Attempt
+	resumedTurn   string
+	startedTurn   string
+	activeStart   int64
+	idleTurn      string
+	lastFinished  string
+	finishedStart int64
+	reusePending  bool
 }
 
 type submitSnapshot struct {
@@ -35,23 +38,26 @@ func (m *mainTurnOwnership) beginSubmit() (submitSnapshot, bool) {
 		return submitSnapshot{}, false
 	}
 	m.submitting = true
+	m.reusePending = m.activeTurn == "" && m.lastFinished != ""
 	return submitSnapshot{activeTurn: m.activeTurn, workEpoch: m.workEpoch}, true
 }
 
 func (m *mainTurnOwnership) failSubmit(before submitSnapshot, unknown bool) {
 	m.submitting = false
+	m.reusePending = false
 	// A late write failure cannot invalidate newer native work evidence.
 	if unknown && m.workEpoch == before.workEpoch {
 		m.submitUnknown = true
 	}
 }
 
-func (m *mainTurnOwnership) acceptSubmit(turnID string) {
+func (m *mainTurnOwnership) acceptSubmit(turnID string, running bool) {
 	m.submitting = false
 	// Idle or completion can arrive before the response to this submission.
-	if m.lastFinished != turnID && m.idleTurn != turnID {
+	if m.idleTurn != turnID && (m.lastFinished != turnID || (m.reusePending && running)) {
 		m.setActiveTurn(turnID)
 	}
+	m.reusePending = false
 }
 
 func (before submitSnapshot) result(turnID string) agent.InputResult {
@@ -81,6 +87,7 @@ func (m *mainTurnOwnership) setActiveTurn(turnID string) {
 	if m.activeTurn != turnID {
 		m.interrupt = nil
 		m.activeTurn = turnID
+		m.activeStart = 0
 	}
 }
 
@@ -91,6 +98,7 @@ func (m *mainTurnOwnership) repeatsRecoveredRunning(previous, next agent.Session
 
 func (m *mainTurnOwnership) noteWorkEvidence() {
 	m.workEpoch++
+	m.reusePending = false
 	m.submitUnknown = false
 }
 
@@ -110,23 +118,34 @@ func (m *mainTurnOwnership) acceptsContent(turnID string) bool {
 		(m.activeTurn == "" && m.idleTurn == "" && m.lastFinished == ""))
 }
 
-func (m *mainTurnOwnership) observeStarted(turnID string) bool {
-	if !m.acceptsContent(turnID) || m.startedTurn == turnID ||
-		m.idleTurn == turnID || m.lastFinished == turnID {
+func (m *mainTurnOwnership) newerSubmission(turnID string, startedAt int64) bool {
+	return m.reusePending && turnID == m.lastFinished && m.finishedStart > 0 && startedAt > m.finishedStart
+}
+
+func (m *mainTurnOwnership) observeStarted(turnID string, startedAt int64) bool {
+	if m.startedTurn == turnID || m.idleTurn == turnID ||
+		(!m.acceptsContent(turnID) && !m.newerSubmission(turnID, startedAt)) {
 		return false
 	}
 	m.setActiveTurn(turnID)
 	m.startedTurn = turnID
+	m.activeStart = startedAt
 	m.idleTurn = ""
 	m.noteWorkEvidence()
 	return true
 }
 
-func (m *mainTurnOwnership) observeCompleted(turnID string) bool {
-	if turnID == "" || !m.matchesWork(turnID) {
+func (m *mainTurnOwnership) observeCompleted(turnID string, startedAt int64) bool {
+	if turnID == "" || (!m.matchesWork(turnID) && !m.newerSubmission(turnID, startedAt)) {
 		return false
 	}
 	if m.activeTurn == turnID {
+		if startedAt > 0 && startedAt < m.activeStart {
+			return false
+		}
+		if startedAt == 0 {
+			startedAt = m.activeStart
+		}
 		m.setActiveTurn("")
 	}
 	if m.startedTurn == turnID {
@@ -136,6 +155,7 @@ func (m *mainTurnOwnership) observeCompleted(turnID string) bool {
 		m.idleTurn = ""
 	}
 	m.lastFinished = turnID
+	m.finishedStart = startedAt
 	m.noteWorkEvidence()
 	return true
 }
@@ -160,5 +180,5 @@ func (m *mainTurnOwnership) acceptRequest(turnID string) bool {
 		m.noteWorkEvidence()
 		return true
 	}
-	return m.activeTurn == turnID && m.lastFinished != turnID
+	return m.activeTurn == turnID
 }

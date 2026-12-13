@@ -24,6 +24,49 @@ func setUnknownTestSubmit(t *testing.T, work *mainTurnOwnership) {
 	work.failSubmit(before, true)
 }
 
+func TestFinishedTurnNeedsNewWorkEvidence(t *testing.T) {
+	for _, outcome := range []string{"rejected", "unknown", "terminal", "early completion"} {
+		t.Run(outcome, func(t *testing.T) {
+			var work mainTurnOwnership
+			beginTestSubmit(t, &work)
+			require.True(t, work.observeStarted("turn-a", 10))
+			require.True(t, work.observeCompleted("turn-a", 10))
+			work.acceptSubmit("turn-a", true)
+			require.Empty(t, work.activeTurnID())
+			before := beginTestSubmit(t, &work)
+			assert.False(t, work.observeStarted("turn-a", 10))
+			assert.False(t, work.observeCompleted("turn-a", 10))
+			assert.False(t, work.acceptRequest("turn-a"))
+			assert.False(t, work.acceptsContent("turn-a"))
+			switch outcome {
+			case "rejected", "unknown":
+				work.failSubmit(before, outcome == "unknown")
+			case "terminal":
+				work.acceptSubmit("turn-a", false)
+			case "early completion":
+				require.True(t, work.observeCompleted("turn-a", 20))
+				work.acceptSubmit("turn-a", true)
+			}
+			assert.Empty(t, work.activeTurnID())
+			assert.False(t, work.observeStarted("turn-a", 30))
+			assert.False(t, work.acceptRequest("turn-a"))
+		})
+	}
+}
+
+func TestNewerTurnSurvivesStaleCompletion(t *testing.T) {
+	var work mainTurnOwnership
+	require.True(t, work.observeStarted("turn-a", 10))
+	require.True(t, work.observeCompleted("turn-a", 0))
+	beginTestSubmit(t, &work)
+	require.True(t, work.observeStarted("turn-a", 20))
+	require.False(t, work.observeCompleted("turn-a", 10))
+	require.True(t, work.acceptRequest("turn-a"))
+	require.True(t, work.observeCompleted("turn-a", 20))
+	work.acceptSubmit("turn-a", true)
+	assert.Empty(t, work.activeTurnID())
+}
+
 func TestUnknownWriteKeepsWorkUnsettled(t *testing.T) {
 	var work mainTurnOwnership
 	setUnknownTestSubmit(t, &work)
@@ -34,7 +77,7 @@ func TestUnknownWriteKeepsWorkUnsettled(t *testing.T) {
 func TestWriteFailureDoesNotRearmAfterTurnEvidence(t *testing.T) {
 	var work mainTurnOwnership
 	before := beginTestSubmit(t, &work)
-	require.True(t, work.observeStarted("turn-a"))
+	require.True(t, work.observeStarted("turn-a", 0))
 	work.failSubmit(before, true)
 	_, admitted := work.beginSubmit()
 	assert.True(t, admitted)
@@ -43,7 +86,7 @@ func TestWriteFailureDoesNotRearmAfterTurnEvidence(t *testing.T) {
 func TestNativeEvidenceClearsUnknownWrite(t *testing.T) {
 	var work mainTurnOwnership
 	setUnknownTestSubmit(t, &work)
-	require.True(t, work.observeStarted("turn-a"))
+	require.True(t, work.observeStarted("turn-a", 0))
 	_, admitted := work.beginSubmit()
 	assert.True(t, admitted)
 }

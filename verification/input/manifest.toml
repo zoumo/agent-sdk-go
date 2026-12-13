@@ -1,5 +1,5 @@
 id = "input"
-commit = "539ee5e01473ececab46d3ab2057f32a587915bd"
+commit = "8b4cc822cbb8f31dddf58723e73f4813d3004bea"
 directories = ["agent/claude", "agent/codex"]
 files = [
   "agent/input.go", "agent/inject.go", "agent/session.go", "agent/errors.go",
@@ -82,9 +82,9 @@ tests = [
 "agent/codex/mcp_elicitation.go" = "4e655b5405daa6628b6da9963d3168daff8edb44a226c27f172f034d2872fe03"
 "agent/codex/permissions.go" = "2847b51d95f30f4524fbba5bbefe0262b1794507c0dc3d649b7420677251964c"
 "agent/codex/process.go" = "5a0209ead0516c9ab4cb92e7aa405172ef530763b7824cb9a8023064bd53a766"
-"agent/codex/session.go" = "ef23db063d323b06518a937618d2811ccda7abb4d84e09e59cdd846de5c0e1fc"
+"agent/codex/session.go" = "1717bbcdf1e7ac1ab4eaa2b6a7b480cbf042c36a5a3385c1053fb74f440de30e"
 "agent/codex/session_config.go" = "2afb4019884540097bdec8cf94b06e791cea3c268161938c3705c9b6de5bbd18"
-"agent/codex/session_recovery.go" = "3af24e2ac519e3d28c761d6224e3ee464f8e73ba0a15eea0ad254b80ead03b4e"
+"agent/codex/session_recovery.go" = "586c0c1f0dbb74c6944f26df7d889f6848e27ad3647badebb6e1b86dc5457df6"
 "agent/codex/thread_features.go" = "219f29dae3dcc834437755f5cbbbed3b68e9b62fc4ef1ff5b2065064378c0067"
 "agent/codex/title.go" = "729e5c4c84b5ea631888871d4801a4cbde68bec363ad70918fdb42257f8c0cdb"
 "agent/codex/tools.go" = "89783aeb5570c871622e475e44cd6e58b6a6e70883e23e7fbfa6ae78321e3732"
@@ -99,7 +99,7 @@ tests = [
 "client/codex/session.go" = "235f97a2acbf81c0b01a7ad26d302567cafc0f6879e97b5eb1d5bbce180d5ecf"
 "client/codex/session_inject.go" = "5d304f134033dce0683450aabdf99ac57a2fd41805237fe0a9bbbff38c719c15"
 "agent/claude/background.go" = "6989253df9d2fbb8549960085be65fd7ce4f9c88845a03f7ab4ad95796ca3022"
-"agent/codex/background_terminals.go" = "12bd2070c9e5f36a190aacbae487587cbbd42fefbec078be30f24f491858a533"
+"agent/codex/background_terminals.go" = "563ed3799d7127ebebd1415a8da1b526ea0541f7270b7566799fff751e677a71"
 
 [[mutations]]
 id = "I1"

@@ -19,3 +19,19 @@
 首轮在 `52e8f9a3` 复现 `TestSessionRecoveryWorkHandoff/idle`。恢复响应已确认活动 T3，翻页补偿期间收到的较新 Idle 未通过 `awaitingStart`，恢复结束后仍向 T3 发送 `turn/interrupt`。同轮 `TestSessionRecoveryRunningTransitions` 还以指针比较新版的状态值。两条失败都重复出现三次。
 
 产品修复 `8c384394` 及集成 `539ee5e0` 在 `reattach` 确认活动 Turn 时设置 `confirmedByResume`，取消目标随有效 Idle 清理。重复 Running 的发布抑制仍由独立标记负责。两标记随 Turn 身份变更清除。恢复响应前已入队的 Idle 仍由 `superseded` 丢弃。Interrupt 模型的 `link` 组仍验证同 Turn 恢复后的共享回执，交接中有效 Idle 撤销目标由产品的 `TestSessionRecoveryWorkHandoff` 核对，其中 `early-idle` 验证被更新快照覆盖的 Idle 仍保留 T3。Input 模型从没有恢复快照的同一附着开始，新增的无身份 Idle 反例仍适用。
+
+## Codex 重连后的后台 Terminal 复核
+
+本轮复核点为 `8b4cc822cbb8f31dddf58723e73f4813d3004bea`。从 `539ee5e0` 核对三个受影响文件的完整历史，包含 `0108e598`、`06881763`、`829eb30f` 和 `8b4cc822`。旧清单运行 `verify:formal` 时，CoreLease 通过 TLC、Lean 和 9 条 Go 重放，其余四项均因 `background_terminals.go`、`session.go`、`session_recovery.go` 的源码摘要变化在模型搜索前停止。
+
+`receiveUntilTerminal` 先停止并等候旧轮询结束，再执行恢复交接。新轮询在交接后启动，查询在 `terminalOrder` 锁外，结果只在该锁内且序号仍匹配时替换后台列表。已知 Terminal 只携带观察数据，断线时保留。完整列表、终态通知或明确无列表能力可清除旧条目。交接期命令完成先记入 `settled`，待 `finishHandoff` 解除恢复状态后应用。超时和分页失败保留旧观察。已有 `TestBackgroundTerminalReconnectReconcilesIdleSnapshot` 从公开状态和事件流验证这些分支。
+
+| 场景 | 本轮核实的模型边界 |
+|---|---|
+| CoreLease | 变更位于 Session 观察循环和交接。资源接管、使用、丢弃和释放路径及清单摘要一致，保留原复核点。 |
+| EventStream | 终态移除和权威列表可以多产生一条状态事件。仍在原来序列化的观察路径调用 `pushEvents` 并交给同一批次发布入口，暂存、编码计量、重放交接和封流规则相同。模型从接到的批次开始，后台列表的新鲜度和前台快照选取由适配器测试覆盖。 |
+| Input | `publishTerminals` 只读取 `foregroundStateLocked`，更新后台列表并生成同态快照。有效工作证据、在途占用和未知回执的结算路径相同。 |
+| InteractionLedger | 后台快照经同一批次入口发布，状态事件不含可答引用。断线过期仍在 Session 锁内取走交互，锁外结算和发布。交互领取、准入与 Slot 生命周期相同。 |
+| Interrupt | 轮询和后台终态只读前台状态。恢复后的 Turn 确认、同 Turn 的 Attempt 保留、有效 Idle 失活和回执结算路径相同。 |
+
+四项清单只更新已复核的三个文件摘要与复核点。模型、上界、重放、故障判据沿用原定义。后台轮询、交接期通知时序和原生服务兼容性仍在这些模型的范围之外。

@@ -14,11 +14,12 @@ import (
 func TestEventStreamFailureIsStableAndTerminatesSession(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
+	const invalid = `<{"method":"item/agentMessage/delta","params":{"threadId":"root-a","turnId":"turn-a","itemId":"item-a"}}`
 	frames := append([]string(nil), mockCodexInit...)
 	frames = append(frames,
 		`>{"id":92,"method":"thread/start","params":{"cwd":"/synthetic"}}`,
 		`<{"id":92,"result":`+codexThreadStartResult("root-a")+`}`,
-		`<{"method":"item/agentMessage/delta","params":{"threadId":"root-a","turnId":"turn-a","itemId":"item-a"}}`,
+		invalid,
 		`>{"id":93,"method":"thread/unsubscribe","params":{"threadId":"root-a"}}`,
 		`<{"id":93,"result":{"status":"unsubscribed"}}`,
 	)
@@ -35,6 +36,10 @@ func TestEventStreamFailureIsStableAndTerminatesSession(t *testing.T) {
 	require.NoError(t, ctx.Err())
 	stream, err := session.Events()
 	require.NoError(t, err)
+
+	source := nextEvent(t, ctx, stream)
+	require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventUnsupported}, source.Payload)
+	requireCodexRaw(t, source, invalid)
 
 	_, firstErr := stream.Next(ctx)
 	require.Error(t, firstErr)

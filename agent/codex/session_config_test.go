@@ -587,6 +587,9 @@ func TestSettingsNotificationRemainsUnsupportedWithoutSyntheticSnapshot(t *testi
 	stream, err := session.Events()
 	require.NoError(t, err)
 
+	source := nextEvent(t, ctx, stream)
+	require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventUnsupported}, source.Payload)
+	require.NotNil(t, source.Native)
 	event, err := stream.Next(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, agent.EventSessionError, event.Type())

@@ -111,10 +111,11 @@ func (g *answerDeadlineGate) release() {
 func TestOutcomeUnknownConsumesInteractionAuthority(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
+	const resolved = `<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":"approval-1"}}`
 	frames := interactionSessionFrames(
 		commandApprovalRequest("approval-1"),
 		`>{"id":"approval-1","result":{"decision":"accept"}}`,
-		`<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":"approval-1"}}`,
+		resolved,
 	)
 	frames = append(frames, codexCloseFrames(94, "root-a")...)
 
@@ -186,11 +187,25 @@ func TestOutcomeUnknownConsumesInteractionAuthority(t *testing.T) {
 	assert.Equal(t, codex.OutcomeUnknown, answerErr.Dispatch)
 	require.Empty(t, pendingInteractionEvents(t, session))
 
-	closed := nextInteractionClosed(t, ctx, stream)
+	var business []agent.Event
+	var native []agent.Event
+	for range 3 {
+		event := nextEvent(t, ctx, stream)
+		if event.Type() == agent.EventSessionNativeEvent {
+			native = append(native, event)
+		} else {
+			business = append(business, event)
+		}
+	}
+	require.Len(t, native, 1)
+	require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, native[0].Payload)
+	requireCodexRaw(t, native[0], resolved)
+	require.Len(t, business, 2)
+	closed := payloadOf[agent.InteractionClosedPayload](t, business[0])
 	assert.Equal(t, requested.Interaction, closed.Interaction)
 	assert.Equal(t, agent.InteractionFailed, closed.Outcome)
 	assert.Equal(t, "answer_outcome_unknown", closed.Reason)
-	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+	require.Equal(t, new(agent.StateRunning), payloadOf[agent.StateUpdatePayload](t, business[1]).State)
 
 	// The interaction was removed before the native write completed. No second
 	// answer may acquire authority, or invent a Sent observation.
@@ -501,7 +516,7 @@ func TestMultipleInteractionsCloseInRegistrationOrder(t *testing.T) {
 	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
 	var requested []agent.InteractionRequestedPayload
 	for len(requested) != 3 {
-		event := nextEvent(t, ctx, stream)
+		event := nextBusinessEvent(t, ctx, stream)
 		switch payload := event.Payload.(type) {
 		case agent.StateUpdatePayload:
 			continue

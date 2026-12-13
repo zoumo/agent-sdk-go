@@ -141,6 +141,9 @@ func TestCodexCoreProcessReleaseRetainsSessionHandoffFailure(t *testing.T) {
 			prefix, err := stream.Next(ctx)
 			require.NoError(t, err)
 			assert.Equal(t, "prefix-"+session.ID(), prefix.Meta["codex"].(map[string]any)["itemId"].(string))
+			source := nextEvent(t, ctx, stream)
+			require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventUnsupported}, source.Payload)
+			require.NotNil(t, source.Native)
 			_, streamErr := stream.Next(ctx)
 			var decodeErr *agent.Error
 			require.ErrorAs(t, streamErr, &decodeErr)

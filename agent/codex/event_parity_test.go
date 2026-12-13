@@ -3,6 +3,8 @@ package agentcodex_test
 import (
 	"context"
 	"encoding/json"
+	"io"
+	"strings"
 	"testing"
 	"time"
 
@@ -96,6 +98,7 @@ func TestSessionConvertsCodexEventSurfaceInNativeOrder(t *testing.T) {
 		agent.EventAgentThinkingChunk,
 		agent.EventAgentThinkingChunk,
 		agent.EventSessionNativeEvent,
+		agent.EventSessionNativeEvent,
 		agent.EventAgentToolCallChunk,
 		agent.EventAgentToolCallChunk,
 		agent.EventAgentToolCall,
@@ -103,14 +106,19 @@ func TestSessionConvertsCodexEventSurfaceInNativeOrder(t *testing.T) {
 		agent.EventAgentToolCall,
 		agent.EventAgentToolResult,
 		agent.EventAgentThinking,
+		agent.EventSessionNativeEvent,
+		agent.EventSessionNativeEvent,
 		agent.EventAgentMessage,
+		agent.EventSessionNativeEvent,
 		agent.EventSessionInfoUpdate,
 		agent.EventSessionUsageUpdate,
+		agent.EventSessionNativeEvent,
 		agent.EventSessionError,
 		agent.EventSessionNativeEvent,
 		agent.EventSessionNativeEvent,
 		agent.EventSessionNativeEvent,
 		agent.EventSessionNativeEvent,
+		agent.EventUserMessage,
 		agent.EventSessionError,
 		agent.EventSessionStateUpdate,
 	}
@@ -122,6 +130,20 @@ func TestSessionConvertsCodexEventSurfaceInNativeOrder(t *testing.T) {
 		require.Equal(t, wantType, event.Type())
 		events = append(events, event)
 	}
+
+	var rawInputs, observed []string
+	for _, frame := range frames {
+		if strings.HasPrefix(frame, `<{"method":`) {
+			rawInputs = append(rawInputs, frame[1:])
+		}
+	}
+	for _, event := range events {
+		if event.Native != nil {
+			observed = append(observed, string(event.Native.Raw))
+		}
+		assert.NotContains(t, eventCodexMeta(t, event), "raw")
+	}
+	require.Equal(t, rawInputs, observed)
 
 	assert.Equal(t, agent.UserMessage{
 		MessageID: "user",
@@ -139,13 +161,13 @@ func TestSessionConvertsCodexEventSurfaceInNativeOrder(t *testing.T) {
 	assert.Equal(t, agent.ToolChunkPayload{
 		ToolCallID: "cmd",
 		Content:    []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "out"}}},
-	}, events[6].Payload)
+	}, events[7].Payload)
 	assert.Equal(t, agent.ToolChunkPayload{
 		ToolCallID: "file",
 		Content:    []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "patch"}}},
-	}, events[7].Payload)
+	}, events[8].Payload)
 
-	call := payloadOf[agent.ToolCallPayload](t, events[8])
+	call := payloadOf[agent.ToolCallPayload](t, events[9])
 	assert.Equal(t, "cmd", call.ToolCallID)
 	assert.Equal(t, agent.ToolKindExecute, call.Kind)
 	assert.Equal(t, "commandExecution", call.ToolName)
@@ -156,7 +178,7 @@ func TestSessionConvertsCodexEventSurfaceInNativeOrder(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, "echo hello", rawInput["command"])
 
-	result := payloadOf[agent.ToolResultPayload](t, events[9])
+	result := payloadOf[agent.ToolResultPayload](t, events[10])
 	assert.Equal(t, "completed", result.Status)
 	require.NotNil(t, result.ExitCode)
 	assert.Equal(t, int32(0), *result.ExitCode)
@@ -169,7 +191,7 @@ func TestSessionConvertsCodexEventSurfaceInNativeOrder(t *testing.T) {
 	require.NotNil(t, result.RawOutput)
 	assert.Equal(t, "hello\n", *result.RawOutput)
 
-	fileResult := payloadOf[agent.ToolResultPayload](t, events[11])
+	fileResult := payloadOf[agent.ToolResultPayload](t, events[12])
 	assert.Equal(t, agent.ToolKindEdit, fileResult.Kind)
 	assert.Equal(t, "fileChange", fileResult.ToolName)
 	assert.Equal(t, agent.ToolProviderAgent, fileResult.Provider)
@@ -181,16 +203,16 @@ func TestSessionConvertsCodexEventSurfaceInNativeOrder(t *testing.T) {
 			{Text: &agent.ContentBlockText{Text: "think-1"}},
 			{Text: &agent.ContentBlockText{Text: "think-2"}},
 		},
-	}, events[12].Payload)
+	}, events[13].Payload)
 	assert.Equal(t, agent.AgentMessage{
 		MessageID: "agent",
 		Content:   []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "answer complete"}}},
 		Phase:     "final_answer",
-	}, events[13].Payload)
-	assert.Equal(t, agent.InfoUpdatePayload{Title: new("Synthetic title")}, events[14].Payload)
-	usage := payloadOf[agent.UsageUpdatePayload](t, events[15])
+	}, events[16].Payload)
+	assert.Equal(t, agent.InfoUpdatePayload{Title: new("Synthetic title")}, events[18].Payload)
+	usage := payloadOf[agent.UsageUpdatePayload](t, events[19])
 	require.NotNil(t, usage.Context)
-	assert.Equal(t, events[15].Time, usage.Context.ObservedAt)
+	assert.Equal(t, events[19].Time, usage.Context.ObservedAt)
 	assert.Equal(t, agent.ContextUsageAvailable, usage.Context.State)
 	assert.Equal(t, int64(15), *usage.Context.UsedTokens)
 	assert.Nil(t, usage.Context.WindowTokens)
@@ -207,43 +229,50 @@ func TestSessionConvertsCodexEventSurfaceInNativeOrder(t *testing.T) {
 	}, events[5].Native)
 	assert.Equal(t, "item/reasoning/summaryPartAdded", eventCodexMeta(t, events[5])["nativeType"])
 	assert.Empty(t, eventCodexMeta(t, events[5])["nativeSubtype"])
-	assert.Equal(t, "config_options_unsupported", sessionErrorReason(t, events[16]))
+	assert.Equal(t, "config_options_unsupported", sessionErrorReason(t, events[21]))
 	assert.Equal(t, &agent.NativeEvent{
 		AgentType: "codex",
 		Raw:       json.RawMessage(`{"method":"thread/archived","params":{"threadId":"root-a","future":null}}`),
-	}, events[17].Native)
-	assert.Equal(t, "thread/archived", eventCodexMeta(t, events[17])["nativeType"])
+	}, events[22].Native)
+	assert.Equal(t, "thread/archived", eventCodexMeta(t, events[22])["nativeType"])
 	assert.Equal(t, &agent.NativeEvent{
 		AgentType: "codex",
 		Raw:       json.RawMessage(`{"method":"item/started","params":{"threadId":"root-a","turnId":"turn-a","startedAtMs":1700000100800,"item":{"type":"futureTool","id":"future","payload":7}}}`),
-	}, events[18].Native)
-	assert.Empty(t, events[18].ItemID)
-	assert.Equal(t, "future", eventCodexMeta(t, events[18])["itemId"])
+	}, events[23].Native)
+	assert.Empty(t, events[23].ItemID)
+	assert.Equal(t, "future", eventCodexMeta(t, events[23])["itemId"])
 	assert.Equal(t, &agent.NativeEvent{
 		AgentType: "codex",
 		Raw:       json.RawMessage(`{"method":"future/notification","params":{"threadId":"root-a"}}`),
-	}, events[19].Native)
+	}, events[24].Native)
 	assert.Equal(t, &agent.NativeEvent{
 		AgentType: "codex",
 		Raw:       json.RawMessage(`{"method":"item/completed","params":{"threadId":"root-a","turnId":"turn-a","completedAtMs":1700000100900,"item":{"type":"userMessage","id":"image-input","content":[{"type":"text","text":"partial"},{"type":"image","url":"https://example.test/image"}]}}}`),
-	}, events[20].Native)
-	assert.NotContains(t, eventCodexMeta(t, events[20]), "raw")
-	assert.Empty(t, events[20].ItemID)
-	assert.Equal(t, "image-input", eventCodexMeta(t, events[20])["itemId"])
-	assert.Equal(t, "native_error", sessionErrorReason(t, events[21]))
+	}, events[25].Native)
+	assert.NotContains(t, eventCodexMeta(t, events[25]), "raw")
+	assert.Empty(t, events[25].ItemID)
+	assert.Equal(t, "image-input", eventCodexMeta(t, events[25])["itemId"])
+	assert.Nil(t, events[26].Native)
+	assert.Equal(t, agent.UserMessage{
+		MessageID: "image-input",
+		Content:   []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "partial"}}},
+	}, events[26].Payload)
+	assert.Equal(t, "native_error", sessionErrorReason(t, events[27]))
 
 	idle := agent.StateIdle
 	assert.Equal(t, agent.StateUpdatePayload{
 		PreviousState: agent.StateRunning,
 		State:         &idle,
 		StopReason:    "completed",
-	}, events[22].Payload)
-	assert.Contains(t, rawCodexEvent(t, events[22]), `"rootTurnId":"root-turn"`)
-	assert.Contains(t, rawCodexEvent(t, events[13]), `"big":9007199254740993`)
+	}, events[28].Payload)
+	assert.Contains(t, rawCodexEvent(t, events[28]), `"rootTurnId":"root-turn"`)
+	assert.Contains(t, rawCodexEvent(t, events[16]), `"big":9007199254740993`)
 	require.NoError(t, session.Close(ctx))
 	require.NoError(t, session.Wait(ctx))
+	_, err = stream.Next(ctx)
+	require.ErrorIs(t, err, io.EOF)
 	assertPublishedCodexEvents(t, ctx, reader, wantTypes)
-	require.Len(t, recorder.Ended(), 9) // Four operation spans and five diagnostic spans.
+	require.Len(t, recorder.Ended(), 10) // Four operation spans and six diagnostic spans.
 	var diagnosticAttrs [][]attribute.KeyValue
 	for _, span := range recorder.Ended() {
 		if span.Name() == "agent.unsupported_native_event" {
@@ -251,7 +280,7 @@ func TestSessionConvertsCodexEventSurfaceInNativeOrder(t *testing.T) {
 			diagnosticAttrs = append(diagnosticAttrs, span.Attributes())
 		}
 	}
-	require.Len(t, diagnosticAttrs, 5)
+	require.Len(t, diagnosticAttrs, 6)
 	for _, attrs := range diagnosticAttrs {
 		assert.Contains(t, attrs, attribute.String("provider", "codex"))
 		assert.Contains(t, attrs, attribute.String("session.id", session.ID()))
@@ -260,18 +289,21 @@ func TestSessionConvertsCodexEventSurfaceInNativeOrder(t *testing.T) {
 	assert.Contains(t, diagnosticAttrs[0], attribute.String("native.method", "item/reasoning/summaryPartAdded"))
 	assert.Contains(t, diagnosticAttrs[0], attribute.String("native.type", "item/reasoning/summaryPartAdded"))
 	assert.Len(t, diagnosticAttrs[1], 4)
-	assert.Contains(t, diagnosticAttrs[1], attribute.String("native.method", "thread/archived"))
-	assert.Contains(t, diagnosticAttrs[1], attribute.String("native.type", "thread/archived"))
+	assert.Contains(t, diagnosticAttrs[1], attribute.String("native.method", "thread/settings/updated"))
+	assert.Contains(t, diagnosticAttrs[1], attribute.String("native.type", "thread/settings/updated"))
 	assert.Len(t, diagnosticAttrs[2], 4)
-	assert.Contains(t, diagnosticAttrs[2], attribute.String("native.method", "item/started"))
-	assert.Contains(t, diagnosticAttrs[2], attribute.String("native.type", "futureTool"))
+	assert.Contains(t, diagnosticAttrs[2], attribute.String("native.method", "thread/archived"))
+	assert.Contains(t, diagnosticAttrs[2], attribute.String("native.type", "thread/archived"))
 	assert.Len(t, diagnosticAttrs[3], 4)
-	assert.Contains(t, diagnosticAttrs[3], attribute.String("native.method", "future/notification"))
-	assert.Contains(t, diagnosticAttrs[3], attribute.String("native.type", "future/notification"))
-	assert.Len(t, diagnosticAttrs[4], 5)
-	assert.Contains(t, diagnosticAttrs[4], attribute.String("native.method", "item/completed"))
-	assert.Contains(t, diagnosticAttrs[4], attribute.String("native.type", "userMessage"))
-	assert.Contains(t, diagnosticAttrs[4], attribute.String("native.subtype", "image"))
+	assert.Contains(t, diagnosticAttrs[3], attribute.String("native.method", "item/started"))
+	assert.Contains(t, diagnosticAttrs[3], attribute.String("native.type", "futureTool"))
+	assert.Len(t, diagnosticAttrs[4], 4)
+	assert.Contains(t, diagnosticAttrs[4], attribute.String("native.method", "future/notification"))
+	assert.Contains(t, diagnosticAttrs[4], attribute.String("native.type", "future/notification"))
+	assert.Len(t, diagnosticAttrs[5], 5)
+	assert.Contains(t, diagnosticAttrs[5], attribute.String("native.method", "item/completed"))
+	assert.Contains(t, diagnosticAttrs[5], attribute.String("native.type", "userMessage"))
+	assert.Contains(t, diagnosticAttrs[5], attribute.String("native.subtype", "image"))
 }
 
 func assertPublishedCodexEvents(t *testing.T, ctx context.Context, reader *sdkmetric.ManualReader, wantTypes []agent.EventType) {
@@ -440,30 +472,148 @@ func TestSessionRejectsUnrelatedTurnAfterIdleObservation(t *testing.T) {
 	assert.Equal(t, "completed", completed.StopReason)
 }
 
-func TestSessionDeliversNativePlanNotifications(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
+func TestSessionDeliversNativePlansAndApprovalBatches(t *testing.T) {
+	const planDelta = `<{"method":"item/plan/delta","params":{"threadId":"root-a","turnId":"turn-a","itemId":"plan-item","delta":"draft"}}`
+	const messageDelta = `<{"method":"item/agentMessage/delta","params":{"threadId":"root-a","turnId":"turn-a","itemId":"message","delta":"hello"}}`
+	const completed = `<{"method":"turn/completed","params":{"threadId":"root-a","turn":{"id":"turn-a","rootTurnId":"root-turn","items":[],"status":"completed","startedAt":1700000300,"completedAt":1700000302}}}`
 	planFrames := []string{
 		`<{"method":"item/started","params":{"threadId":"root-a","turnId":"turn-a","startedAtMs":1700000300100,"item":{"type":"plan","id":"plan-item","text":"not authoritative yet"}}}`,
-		`<{"method":"item/plan/delta","params":{"threadId":"root-a","turnId":"turn-a","itemId":"plan-item","delta":"draft"}}`,
+		planDelta,
+		planDelta,
 		`<{"method":"item/completed","params":{"threadId":"root-a","turnId":"turn-a","completedAtMs":1700000300200,"item":{"type":"plan","id":"plan-item","text":"authoritative plan text"}}}`,
 		`<{"method":"turn/plan/updated","params":{"threadId":"root-a","turnId":"turn-a","explanation":"working","plan":[{"step":"inspect","status":"completed"},{"step":"change","status":"inProgress"}]}}`,
 	}
-	frames := interactionSessionFrames(append(planFrames,
-		`<{"method":"turn/completed","params":{"threadId":"root-a","turn":{"id":"turn-a","items":[],"status":"completed","startedAt":1700000300,"completedAt":1700000302}}}`,
-	)...)
-	frames = append(frames, codexCloseFrames(94, "root-a")...)
-	session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
-
-	submitInteractionTurn(t, ctx, session)
-	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
-	for _, frame := range planFrames {
-		event := nextEvent(t, ctx, stream)
-		assert.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, event.Payload)
-		require.NotNil(t, event.Native)
-		assert.JSONEq(t, frame[1:], string(event.Native.Raw))
+	resolutions := []string{
+		`<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":"expire-1"}}`,
+		`<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":"expire-2"}}`,
 	}
-	require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
+	approvals := []string{commandApprovalRequest("answer"), commandApprovalRequest("expire-1"), commandApprovalRequest("expire-2")}
+	for _, entry := range []string{"open", "resume"} {
+		for _, option := range []struct {
+			name    string
+			disable *bool
+		}{{"default", nil}, {"false", new(false)}, {"true", new(true)}} {
+			t.Run(entry+"/"+option.name, func(t *testing.T) {
+				ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+				defer cancel()
+				options := agent.OpenOptions{Cwd: "/synthetic"}
+				if option.disable != nil {
+					options.DisableNativeEvents = *option.disable
+				}
+				frames := interactionSessionFrames(planFrames...)
+				if entry == "resume" {
+					frames[len(mockCodexInit)] = `>{"id":92,"method":"thread/resume","params":{"cwd":"/synthetic","excludeTurns":true,"threadId":"root-a"}}`
+					frames[len(mockCodexInit)+1] = `<{"id":92,"result":` + codexThreadResumeResult("root-a") + `}`
+				}
+				frames = append(frames, messageDelta)
+				frames = append(frames, approvals...)
+				frames = append(frames, `>{"id":"answer","result":{"decision":"accept"}}`, completed)
+				frames = append(frames, resolutions...)
+				frames = append(frames, codexCloseFrames(94, "root-a")...)
+
+				provider := newTestProvider(t, prepareCodexPeer(t, frames...))
+				t.Cleanup(func() { assert.NoError(t, provider.Stop(context.Background())) })
+				_, err := provider.Start(ctx)
+				require.NoError(t, err)
+				var session agent.Session
+				if entry == "resume" {
+					session, err = provider.Resume(ctx, agent.ResumeOptions{SessionID: "root-a", OpenOptions: options})
+				} else {
+					session, err = provider.Open(ctx, options)
+				}
+				require.NoError(t, err)
+				closeSessionOnCleanup(t, session)
+				stream, err := session.Events()
+				require.NoError(t, err)
+				submitInteractionTurn(t, ctx, session)
+
+				business := func(frame string) agent.Event {
+					event := nextEvent(t, ctx, stream)
+					if frame != "" && !options.DisableNativeEvents {
+						requireCodexRaw(t, event, frame)
+					} else {
+						require.Nil(t, event.Native)
+					}
+					require.NotContains(t, eventCodexMeta(t, event), "raw")
+					require.NotContains(t, eventCodexMeta(t, event), "request")
+					return event
+				}
+				source := func(frame string, reason agent.NativeEventReason) agent.Event {
+					event := nextEvent(t, ctx, stream)
+					require.Equal(t, agent.NativeEventPayload{Reason: reason}, event.Payload)
+					requireCodexRaw(t, event, frame)
+					require.Empty(t, event.ItemID)
+					require.Nil(t, event.Work)
+					require.Nil(t, event.Replay)
+					return event
+				}
+				started := business(codexTurnStartedFrame)
+				require.Equal(t, &agent.WorkEvidence{ID: "turn-a", Status: agent.WorkActive}, started.Work)
+				require.Equal(t, new(agent.StateRunning), payloadOf[agent.StateUpdatePayload](t, started).State)
+				if !options.DisableNativeEvents {
+					for _, frame := range planFrames {
+						event := source(frame, agent.NativeEventConsumed)
+						require.Equal(t, "turn-a", eventCodexMeta(t, event)["turnId"])
+						if frame == planDelta {
+							require.Equal(t, "plan-item", eventCodexMeta(t, event)["itemId"])
+						}
+					}
+				}
+				delta := business(messageDelta)
+				require.Equal(t, "hello", payloadOf[agent.MessageChunk](t, delta).Content[0].Text.Text)
+				var refs []agent.InteractionRef
+				for _, frame := range approvals {
+					if !options.DisableNativeEvents {
+						event := source(frame, agent.NativeEventExpanded)
+						require.Equal(t, "turn-a", eventCodexMeta(t, event)["turnId"])
+						require.Equal(t, "cmd-1", eventCodexMeta(t, event)["itemId"])
+					}
+					require.Equal(t, new(agent.StateRequiresAction), payloadOf[agent.StateUpdatePayload](t, business("")).State)
+					request := payloadOf[agent.InteractionRequestedPayload](t, business(""))
+					require.Equal(t, "cmd-1", request.Request.ToolCallID)
+					refs = append(refs, request.Interaction)
+				}
+				require.Len(t, pendingInteractionEvents(t, session), len(refs))
+				receipt, err := session.Answer(ctx, refs[0], agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "allow-once"})
+				require.NoError(t, err)
+				require.Equal(t, refs[0], receipt.Interaction)
+				require.Equal(t, new(true), receipt.Acceptance.Sent)
+
+				if !options.DisableNativeEvents {
+					event := source(completed, agent.NativeEventExpanded)
+					require.Equal(t, "root-turn", eventCodexMeta(t, event)["rootTurnId"])
+				}
+				for i, ref := range refs {
+					closed := payloadOf[agent.InteractionClosedPayload](t, business(""))
+					require.Equal(t, ref, closed.Interaction)
+					outcome := agent.InteractionExpired
+					if i == 0 {
+						outcome = agent.InteractionAnswered
+					}
+					require.Equal(t, outcome, closed.Outcome)
+				}
+				terminal := business("")
+				require.Equal(t, &agent.WorkEvidence{ID: "turn-a", Status: agent.WorkTerminal}, terminal.Work)
+				require.Equal(t, new(agent.StateIdle), payloadOf[agent.StateUpdatePayload](t, terminal).State)
+				require.Empty(t, pendingInteractionEvents(t, session))
+				if !options.DisableNativeEvents {
+					for _, frame := range resolutions {
+						source(frame, agent.NativeEventConsumed)
+					}
+				}
+				require.NoError(t, session.Close(ctx))
+				_, err = stream.Next(ctx)
+				require.ErrorIs(t, err, io.EOF)
+			})
+		}
+	}
+}
+
+func requireCodexRaw(t *testing.T, event agent.Event, frame string) {
+	t.Helper()
+	require.NotNil(t, event.Native)
+	require.Equal(t, "codex", event.Native.AgentType)
+	require.JSONEq(t, strings.TrimPrefix(frame, "<"), string(event.Native.Raw))
 }
 
 func TestSessionRejectsStaleMainTurnEvents(t *testing.T) {
@@ -502,8 +652,14 @@ func TestSessionRejectsStaleMainTurnEvents(t *testing.T) {
 	require.NoError(t, err)
 
 	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
-	for index := range 5 {
+	for index := range 6 {
 		gap := nextEvent(t, ctx, stream)
+		require.NotNil(t, gap.Native)
+		if index == 3 {
+			require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, gap.Payload)
+			require.Equal(t, "old-turn", eventCodexMeta(t, gap)["turnId"])
+			continue
+		}
 		require.Equalf(t, agent.EventSessionError, gap.Type(), "stale event %d", index)
 		assert.Equal(t, "stale_native_turn", sessionErrorReason(t, gap))
 		assert.Equal(t, "root-a", gap.SessionID)
@@ -601,7 +757,8 @@ func TestSessionPreservesChildEvidenceAndLineage(t *testing.T) {
 	assert.NotEqual(t, message.ItemID, root.ItemID)
 
 	childTurnCompleted := nextEvent(t, ctx, stream)
-	assert.Equal(t, &agent.WorkEvidence{ID: "turn-a", Child: true}, childTurnCompleted.Work)
+	assert.Nil(t, childTurnCompleted.Work)
+	assert.Equal(t, "turn-a", eventCodexMeta(t, childTurnCompleted)["turnId"])
 	assert.Equal(t, agent.EventSessionNativeEvent, childTurnCompleted.Type())
 	assert.Equal(t, "root-a", childTurnCompleted.SessionID)
 	assert.Equal(t, "child-a", eventCodexMeta(t, childTurnCompleted)["sourceThreadId"])

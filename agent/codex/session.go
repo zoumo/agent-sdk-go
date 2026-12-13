@@ -492,6 +492,13 @@ func (s *session) receiveUntilTerminal(recovering bool) (error, bool) {
 	for {
 		received, err := s.native.Receive(ctx)
 		if cause := context.Cause(ctx); cause != nil {
+			if err == nil {
+				// Cancellation raced a successful receive. Keep its evidence
+				// without running business handlers after observation stopped.
+				if publishErr := s.publishObserved(received, nil); publishErr != nil {
+					cause = errors.Join(cause, publishErr)
+				}
+			}
 			return cause, true
 		}
 		if err != nil {
@@ -508,21 +515,20 @@ func (s *session) receiveUntilTerminal(recovering bool) (error, bool) {
 
 func (s *session) deliverReceived(received codex.Received, stop context.CancelCauseFunc) error {
 	var events []agent.Event
+	var conversionErr error
 	if !s.superseded(received) && !s.dispatchDynamicTool(received, stop) {
-		var err error
-		events, err = s.convertReceived(received)
-		if err != nil {
-			return err
+		events, conversionErr = s.convertReceived(received)
+		if conversionErr != nil && received.Raw != nil {
+			method := requestMethod(received)
+			events = append(events, s.nativeGap(received, "", method, ""))
 		}
 	}
-	var raw json.RawMessage
-	if received.Kind == codex.ReceivedEvent || received.Kind == codex.ReceivedRequest {
-		raw = received.Raw
+	if err := s.publishObserved(received, events); err != nil {
+		return errors.Join(conversionErr, adapterError(
+			agent.ErrorUnavailable, agent.ErrorReasonEventDeliveryFailed, "deliver unified Codex event", err,
+		))
 	}
-	if err := s.publishObserved(received.Source, raw, events); err != nil {
-		return adapterError(agent.ErrorUnavailable, agent.ErrorReasonEventDeliveryFailed, "deliver unified Codex event", err)
-	}
-	return nil
+	return conversionErr
 }
 
 func (s *session) pushEvents(events []agent.Event) error {

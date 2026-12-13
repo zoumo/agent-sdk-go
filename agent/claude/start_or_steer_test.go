@@ -31,7 +31,7 @@ func TestStartOrSteerRejectsOversizedFrameBeforeWrite(t *testing.T) {
 	assert.Equal(t, agent.InputAppliedBestEffort, retry.Result)
 	idle := nextEvent(t, ctx, stream)
 	assert.Equal(t, new(agent.StateIdle), idle.Payload.(agent.StateUpdatePayload).State)
-	assert.Equal(t, &agent.WorkEvidence{Status: agent.WorkInactive}, idle.Work)
+	assert.Equal(t, &agent.WorkEvidence{ID: retry.WorkID, Status: agent.WorkInactive}, idle.Work)
 }
 
 func TestStartOrSteerWritesBestEffortWhenIdle(t *testing.T) {
@@ -268,13 +268,17 @@ func TestStartOrSteerPreservesExistingInterruptTarget(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, agent.InputAppliedBestEffort, second.Result)
 	require.NotEqual(t, first.Submission, second.Submission)
+	require.Equal(t, first.Submission, first.WorkID)
+	require.Equal(t, first.WorkID, second.WorkID)
 
 	receipt, err := session.Interrupt(ctx, agent.InterruptOptions{})
 	require.NoError(t, err)
 	assert.Equal(t, first.Submission, receipt.Target)
 	assert.Equal(t, agent.InterruptAcknowledged, receipt.Result)
 
-	require.Equal(t, agent.StateIdle, nextStateValue(t, ctx, stream))
+	idle := nextEvent(t, ctx, stream)
+	require.Equal(t, new(agent.StateIdle), idle.Payload.(agent.StateUpdatePayload).State)
+	require.Equal(t, &agent.WorkEvidence{ID: receipt.Target, Status: agent.WorkInactive}, idle.Work)
 	require.NoError(t, session.Close(ctx))
 	_, err = stream.Next(ctx)
 	require.ErrorIs(t, err, io.EOF)

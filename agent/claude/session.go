@@ -263,11 +263,13 @@ func (s *session) StartOrSteer(
 		}
 		s.workActive = true
 	}
+	target := s.activeSubmit
 	s.mu.Unlock()
 
 	sent := true
 	return agent.InputReceipt{
 		Submission: submissionID,
+		WorkID:     target,
 		Result:     agent.InputAppliedBestEffort,
 		Acceptance: agent.Acceptance{Sent: &sent},
 	}, nil
@@ -448,22 +450,24 @@ func (s *session) pushEvents(events []agent.Event) error {
 	})
 }
 
-func (s *session) updateState(state agent.SessionState) *agent.SessionState {
+func (s *session) updateState(state agent.SessionState) (*agent.SessionState, string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	previous := s.state
 	next := state
 	s.state = &next
 	s.workActive = next != agent.StateIdle
+	var cleared string
 	if next == agent.StateIdle {
 		s.submitUnknown = false
+		cleared = s.activeSubmit
 		s.activeSubmit = ""
 		if s.foreground.ambiguous {
 			s.foreground = foregroundUsage{}
 		}
 	}
 	s.stateVersion++
-	return previous
+	return previous, cleared
 }
 
 func (s *session) markUnknownState() *agent.SessionState {

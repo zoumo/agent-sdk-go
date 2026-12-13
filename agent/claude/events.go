@@ -1067,7 +1067,7 @@ func (s *session) stateEvent(received claude.Received) ([]agent.Event, error) {
 	if err != nil {
 		return nil, err
 	}
-	previous := s.updateState(state)
+	previous, cleared := s.updateState(state)
 	next := state
 	unified, err := s.newEvent(
 		received,
@@ -1083,7 +1083,7 @@ func (s *session) stateEvent(received claude.Received) ([]agent.Event, error) {
 		return nil, err
 	}
 	if state == agent.StateIdle {
-		unified.Work = &agent.WorkEvidence{Status: agent.WorkInactive}
+		unified.Work = &agent.WorkEvidence{ID: cleared, Status: agent.WorkInactive}
 	}
 	return append(closed, unified), nil
 }

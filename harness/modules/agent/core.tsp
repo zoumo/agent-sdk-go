@@ -416,6 +416,7 @@ alias InputResult = AppliedInputResult | "not_applied";
 union InputReceipt {
   applied: {
     submission: NonEmptyString,
+    /** 当前中断目标。同一工作上的追加沿用目标，Claude 写入结算时无目标则省略。 */
     workId?: NonEmptyString,
     result: AppliedInputResult,
     acceptance: Acceptance,

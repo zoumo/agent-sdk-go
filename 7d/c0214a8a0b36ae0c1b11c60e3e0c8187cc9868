@@ -1,0 +1,45 @@
+agent/event_json.go
+  s_755f32fb34d846::t_30d88f3c2b4421 56,102,108,113-117,119,131,137,143,149,155,167,173,179,205,221,237
+agent/codex/title_test.go
+  s_755f32fb34d846::t_30d88f3c2b4421 244
+agent/content.go
+  s_755f32fb34d846::t_30d88f3c2b4421 351,381-383,385,396-398,400,413-415,417,429-431,433,446-448,450,530
+  s_755f32fb34d846::t_1ed42816f3ed0b 12,572-588
+.golangci.yaml
+  s_755f32fb34d846::t_30d88f3c2b4421 13,35-41
+agent/interaction_json.go
+  s_755f32fb34d846::t_30d88f3c2b4421 69
+agent/doc.go
+  s_755f32fb34d846::t_357c8ff6ce3233 58-59
+  s_755f32fb34d846::t_30d88f3c2b4421 55
+  s_755f32fb34d846::t_830ce11d171254 56-57
+agent/event_test.go
+  s_755f32fb34d846::t_30d88f3c2b4421 493-527,556-557,583-586,588
+  s_755f32fb34d846::t_63fc370de31579 587,589-595
+replay/internal/lifecycle/descriptor.go
+  s_755f32fb34d846::t_30d88f3c2b4421 83,348,568
+replay/internal/history/canonical.go
+  s_755f32fb34d846::t_30d88f3c2b4421 51
+replay/internal/corpus/material.go
+  s_755f32fb34d846::t_30d88f3c2b4421 62
+agent/payload_json.go
+  s_755f32fb34d846::t_135380131a87f3 29,81,108,136,175,181,202-217,223,227
+agent/payloads.go
+  s_755f32fb34d846::t_58498884d2e832 75-77,86,130-132,138
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7dc0214a8a0b36ae0c1b11c60e3e0c8187cc9868",
+  "prompts": {},
+  "sessions": {
+    "s_755f32fb34d846": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2707d-da90-7053-9300-84c0b3c37d46",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

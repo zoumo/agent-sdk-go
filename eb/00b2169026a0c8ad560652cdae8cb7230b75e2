@@ -1,0 +1,51 @@
+verification/cmd/verify-formal/manifest.go
+  s_0b9bb7d8817cd5::t_ff1d60701c7de4 52-65,67-69,75,82-84,100,103-106,121-126,169-171,197-202
+  s_0b9bb7d8817cd5::t_5b14714f29c5ec 29,129
+  s_0b9bb7d8817cd5::t_de86aa0dc892b6 203
+verification/cmd/verify-formal/main.go
+  s_0b9bb7d8817cd5::t_5b14714f29c5ec 133-137,184-185,195-197
+  s_0b9bb7d8817cd5::t_e2d106dd3ceced 107-112,116-121,138-155,171,232-235,240
+verification/cmd/verify-formal/compare.go
+  s_0b9bb7d8817cd5::t_e2d106dd3ceced 36-42,69-70
+verification/cmd/verify-formal/replay.go
+  s_0b9bb7d8817cd5::t_ff1d60701c7de4 81-83,93-94,97-99,152
+  s_0b9bb7d8817cd5::t_e2d106dd3ceced 175
+  s_0b9bb7d8817cd5::t_c0aa6858b7ca13 66,75,89,92,95,112,116-119
+  s_0b9bb7d8817cd5::t_a65c85e26ae74b 120
+client/codex/scripts/test_ci_checks.py
+  s_0b9bb7d8817cd5::t_3be5546200024e 12,132-140,216-218,221-225
+verification/cmd/verify-formal/coverage_test.go
+  s_0b9bb7d8817cd5::t_804e953f0fe027 1-119,123-146,148-151,153-160,164-167,169-186,188,190-229
+  s_0b9bb7d8817cd5::t_c0aa6858b7ca13 120-122,161-163,187,189
+  s_0b9bb7d8817cd5::t_5b14714f29c5ec 147,152,168
+verification/README.md
+  s_0b9bb7d8817cd5::t_369023945c5ac0 3-13,32-33,38,48,63,66
+verification/interactionledger/README.md
+  s_0b9bb7d8817cd5::t_369023945c5ac0 3
+verification/interrupt/README.md
+  s_0b9bb7d8817cd5::t_369023945c5ac0 7
+verification/cmd/verify-formal/main_test.go
+  s_0b9bb7d8817cd5::t_874211450f7ee8 134
+  s_0b9bb7d8817cd5::t_c0aa6858b7ca13 168-169
+verification/cmd/verify-formal/model.go
+  s_0b9bb7d8817cd5::t_a1562e43304afa 190,193-195
+  s_0b9bb7d8817cd5::t_e2d106dd3ceced 112,153,165-168,179-181,197
+  s_0b9bb7d8817cd5::t_874211450f7ee8 188
+  s_0b9bb7d8817cd5::t_9b359172348d83 182
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "eb00b2169026a0c8ad560652cdae8cb7230b75e2",
+  "prompts": {},
+  "sessions": {
+    "s_0b9bb7d8817cd5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26ef7-4908-74e0-b696-06909deebfbb",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

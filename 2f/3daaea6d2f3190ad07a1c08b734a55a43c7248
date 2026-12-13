@@ -1,0 +1,29 @@
+agent/codex/checkpoint.go
+  s_22035b1dc863d5::t_5cc44bdc865133 63,97,103,108-113,122-155,158-159,174-181,191-193,195-200,203-213,248-251,261-270,274-280,303
+agent/codex/checkpoint_internal_test.go
+  s_22035b1dc863d5::t_213659a0bed5e6 134-296
+agent/codex/events.go
+  s_22035b1dc863d5::t_0de332c2198eb2 66-74,77-78,126-156
+agent/codex/session.go
+  s_22035b1dc863d5::t_f4b7432b794e24 55-60,106
+agent/codex/session_recovery.go
+  s_22035b1dc863d5::t_285f9e80197b22 6,202-209,340
+agent/codex/tools.go
+  s_22035b1dc863d5::t_8e57d2684f0fa5 70-73,87-91,130,136,140
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2f3daaea6d2f3190ad07a1c08b734a55a43c7248",
+  "prompts": {},
+  "sessions": {
+    "s_22035b1dc863d5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26f5d-73ac-70b2-9004-453bfd4cff21",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

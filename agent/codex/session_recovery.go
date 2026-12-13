@@ -3,6 +3,7 @@ package agentcodex
 import (
 	"context"
 	"errors"
+	"maps"
 	"reflect"
 	"slices"
 	"strings"
@@ -198,6 +199,14 @@ func (s *session) recoverAttachment(deliver func(codex.Received) error) error {
 	ctx, stop := context.WithTimeout(ctx, 30*time.Second)
 	defer stop()
 	delivered := map[string]turnFacts{s.checkpoint.current: s.checkpoint.facts}
+	if s.carriedCommands == nil {
+		s.carriedCommands = make(map[toolIdentityKey]bool)
+	}
+	for key := range s.toolIdentities {
+		if s.pendingCommand(key) {
+			s.carriedCommands[key] = false
+		}
+	}
 	for delay := time.Second; ; {
 		s.overlap = recoveryOverlap{candidate: s.checkpoint, delivered: delivered}
 		discard, attemptErr := s.reattach(ctx, client)
@@ -328,7 +337,7 @@ func (s *session) reattach(ctx context.Context, client *codex.Client) (*codex.Se
 			work.interrupt = s.mainTurn.interrupt
 		}
 		s.mainTurn = work
-		clear(s.toolIdentities)
+		maps.DeleteFunc(s.toolIdentities, func(key toolIdentityKey, _ toolIdentity) bool { return !s.pendingCommand(key) })
 		s.parentMu.Lock()
 		clear(s.parents)
 		s.parentMu.Unlock()

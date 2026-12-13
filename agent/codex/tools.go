@@ -67,7 +67,10 @@ func (s *session) toolCall(
 	if err != nil {
 		return nil, err
 	}
-	s.rememberToolIdentity(received.Source, tool)
+	key := toolIdentityKey{threadID: received.Source.ThreadID, turnID: received.Source.TurnID, itemID: tool.id}
+	if !(key.threadID == s.id && tool.kind == agent.ToolKindExecute) && !s.pendingCommand(key) {
+		s.rememberToolIdentity(key, toolIdentity{kind: tool.kind, toolName: tool.name, provider: tool.provider})
+	}
 	return []agent.Event{event}, nil
 }
 
@@ -81,6 +84,11 @@ func (s *session) toolResult(
 	}
 	key := toolIdentityKey{threadID: received.Source.ThreadID, turnID: received.Source.TurnID, itemID: tool.id}
 	identity, remembered := s.lookupToolIdentity(key)
+	// A different native item type cannot borrow or consume a main-thread command identity.
+	mainThread := key.threadID == s.id
+	if mainThread && (identity.kind == agent.ToolKindExecute) != (tool.kind == agent.ToolKindExecute) {
+		remembered = false
+	}
 	if remembered {
 		tool.kind = identity.kind
 		tool.name = identity.toolName
@@ -119,21 +127,17 @@ func (s *session) toolResult(
 	if err != nil {
 		return nil, err
 	}
-	if remembered {
+	if remembered && (!mainThread || tool.kind != agent.ToolKindExecute) {
 		s.forgetToolIdentity(key)
 	}
 	return []agent.Event{event}, nil
 }
 
-func (s *session) rememberToolIdentity(source codextypes.EventIdentity, tool unifiedToolItem) {
+func (s *session) rememberToolIdentity(key toolIdentityKey, identity toolIdentity) {
 	if s.toolIdentities == nil {
 		s.toolIdentities = make(map[toolIdentityKey]toolIdentity)
 	}
-	s.toolIdentities[toolIdentityKey{threadID: source.ThreadID, turnID: source.TurnID, itemID: tool.id}] = toolIdentity{
-		kind:     tool.kind,
-		toolName: tool.name,
-		provider: tool.provider,
-	}
+	s.toolIdentities[key] = identity
 }
 
 func (s *session) lookupToolIdentity(key toolIdentityKey) (toolIdentity, bool) {

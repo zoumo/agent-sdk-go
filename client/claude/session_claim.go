@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+
+	"github.com/zoumo/agent-sdk-go/internal/claudecontrol"
 )
 
 // maxClaimBufferedBytes bounds startup frames that arrive before claim_session
@@ -79,8 +81,14 @@ func (c *interaction) claim(ctx context.Context) error {
 	c.mu.Unlock()
 	buffered := c.claimBuffered
 	c.claimBuffered, c.claimBufferedBytes = nil, 0
-	for _, event := range buffered {
-		if err := c.routeNative(event); err != nil {
+	for _, frame := range buffered {
+		var err error
+		if frame.consumed {
+			err = c.session.acceptLiveFrame(claudecontrol.LiveConsumed, frame.event)
+		} else {
+			err = c.routeNative(frame.event, c.session.captureLiveFrames)
+		}
+		if err != nil {
 			return err
 		}
 	}
@@ -93,12 +101,17 @@ func (c *interaction) claim(ctx context.Context) error {
 	return nil
 }
 
-func (c *interaction) bufferClaimedFrame(event Event) error {
-	size := len(event.Raw)
+type claimFrame struct {
+	event    Event
+	consumed bool
+}
+
+func (c *interaction) bufferClaimedFrame(frame claimFrame) error {
+	size := len(frame.event.Raw)
 	if size > maxClaimBufferedBytes-c.claimBufferedBytes {
 		return &ResourceLimitError{Resource: "startup frames before session claim", Limit: maxClaimBufferedBytes}
 	}
-	c.claimBuffered = append(c.claimBuffered, event)
+	c.claimBuffered = append(c.claimBuffered, frame)
 	c.claimBufferedBytes += size
 	return nil
 }

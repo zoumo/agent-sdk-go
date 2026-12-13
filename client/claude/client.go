@@ -306,7 +306,7 @@ type interaction struct {
 	sessionStartProbeReplySent          atomic.Bool
 	claiming                            atomic.Bool
 	claimMu                             sync.Mutex
-	claimBuffered                       []Event
+	claimBuffered                       []claimFrame
 	claimBufferedBytes                  int
 }
 
@@ -864,9 +864,9 @@ func (c *interaction) controlWithAdmission(ctx context.Context, subtype string, 
 
 func (c *interaction) route(event Event) error {
 	if event.Type == "keep_alive" {
-		return nil
+		return c.captureConsumed(event)
 	}
-	if event.Type == "system" && event.Subtype == "session_writes_lost" {
+	if event.Type == "system" && event.Subtype == "session_writes_lost" && !c.session.captureLiveFrames {
 		return c.session.acceptWritesLost(event)
 	}
 	if c.opts.ResumeID != "" && isResumeStartupRejection(event) {
@@ -877,6 +877,9 @@ func (c *interaction) route(event Event) error {
 		reply := event.Response.Response
 		if reply.RequestID == "" || (reply.Subtype != "success" && reply.Subtype != "error") {
 			return errors.New("invalid control response")
+		}
+		if err := c.captureConsumed(event); err != nil {
+			return err
 		}
 		c.mu.Lock()
 		waiter, found := c.pending[reply.RequestID]
@@ -900,24 +903,45 @@ func (c *interaction) route(event Event) error {
 	}
 	if event.IsReplay != nil && *event.IsReplay && event.Control != nil &&
 		c.opts.HandleSDKMCP != nil && c.ownsSDKMCPRequest(event.Control) {
-		return nil
+		return c.captureConsumed(event)
 	}
 	if c.claiming.Load() {
 		if event.Control != nil && c.ownsSDKMCPRequest(event.Control) && c.opts.HandleSDKMCP != nil {
-			return c.routeNative(event)
+			if err := c.captureConsumed(event); err != nil {
+				return err
+			}
+			return c.routeNative(event, false)
 		}
 		if event.Cancel != nil {
 			c.cancelSDKMCPDuringClaim(event.Cancel.RequestID)
 		}
 		c.claimMu.Lock()
 		if c.claiming.Load() {
-			err := c.bufferClaimedFrame(event)
+			err := c.bufferClaimedFrame(claimFrame{event: event})
 			c.claimMu.Unlock()
 			return err
 		}
 		c.claimMu.Unlock()
 	}
-	return c.routeNative(event)
+	return c.routeNative(event, c.session.captureLiveFrames)
+}
+
+// Preserve reader order across startup controls that complete before claim
+// fixes the session identity and drains the existing claim buffer.
+func (c *interaction) captureConsumed(event Event) error {
+	if !c.session.captureLiveFrames {
+		return nil
+	}
+	if c.claiming.Load() {
+		c.claimMu.Lock()
+		if c.claiming.Load() {
+			err := c.bufferClaimedFrame(claimFrame{event: event, consumed: true})
+			c.claimMu.Unlock()
+			return err
+		}
+		c.claimMu.Unlock()
+	}
+	return c.session.acceptLiveFrame(claudecontrol.LiveConsumed, event)
 }
 
 func isResumeStartupRejection(event Event) bool {
@@ -943,7 +967,10 @@ func isResumeStartupRejection(event Event) bool {
 }
 
 // routeNative processes native control authority and admits Session records.
-func (c *interaction) routeNative(event Event) error {
+func (c *interaction) routeNative(event Event, capture bool) error {
+	if event.Type == "system" && event.Subtype == "session_writes_lost" {
+		return c.session.acceptWritesLost(event)
+	}
 	if (event.System != nil || event.Result != nil) && event.SessionID != "" {
 		c.mu.Lock()
 		c.sessionID = event.SessionID
@@ -951,7 +978,7 @@ func (c *interaction) routeNative(event Event) error {
 	}
 	if event.Cancel != nil {
 		if err := c.cancelPermission(event.Cancel.RequestID); err != nil {
-			return err
+			return c.captureControlFailure(event, capture, err)
 		}
 	}
 	if event.Control != nil {
@@ -971,7 +998,7 @@ func (c *interaction) routeNative(event Event) error {
 			return c.acceptEvent(event)
 		}
 		if err != nil {
-			return err
+			return c.captureControlFailure(event, capture, err)
 		}
 		if c.ownsSDKMCPRequest(event.Control) && c.opts.HandleSDKMCP != nil {
 			work := incomingControl{
@@ -980,10 +1007,14 @@ func (c *interaction) routeNative(event Event) error {
 			}
 			select {
 			case c.responses <- work:
+				if capture {
+					return c.session.acceptLiveFrame(claudecontrol.LiveConsumed, event)
+				}
+				return nil
 			default:
-				return &ResourceLimitError{Resource: "incoming control queue", Limit: c.opts.Limits.ControlBuffer}
+				err := &ResourceLimitError{Resource: "incoming control queue", Limit: c.opts.Limits.ControlBuffer}
+				return c.captureControlFailure(event, capture, err)
 			}
-			return nil
 		}
 		elicitation := c.opts.ReceiveElicitation && event.Control.Subtype == "elicitation"
 		if c.session != nil && (event.Control.Subtype == "can_use_tool" || elicitation || c.ownsSDKMCPRequest(event.Control)) {
@@ -993,10 +1024,18 @@ func (c *interaction) routeNative(event Event) error {
 		select {
 		case c.responses <- work:
 		default:
-			return &ResourceLimitError{Resource: "incoming control queue", Limit: c.opts.Limits.ControlBuffer}
+			err := &ResourceLimitError{Resource: "incoming control queue", Limit: c.opts.Limits.ControlBuffer}
+			return c.captureControlFailure(event, capture, err)
 		}
 	}
 	return c.acceptEvent(event)
+}
+
+func (c *interaction) captureControlFailure(event Event, capture bool, cause error) error {
+	if capture {
+		return errors.Join(cause, c.session.acceptLiveFrame(claudecontrol.LiveUnmapped, event))
+	}
+	return cause
 }
 
 func (c *interaction) readStdout() {

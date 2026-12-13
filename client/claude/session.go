@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/zoumo/agent-sdk-go/internal/claudecontrol"
 	"github.com/zoumo/agent-sdk-go/internal/queue"
 )
 
@@ -71,8 +72,9 @@ type Session struct {
 	outputErr     error
 	cause         error
 
-	admissionStopped bool
-	writesLostSeen   bool
+	captureLiveFrames bool
+	admissionStopped  bool
+	writesLostSeen    bool
 }
 
 // Open starts one owned native process and completes startup. SessionID assigns
@@ -100,6 +102,7 @@ func Open(ctx context.Context, options SessionOptions) (_ *Session, err error) {
 	if err != nil {
 		return nil, err
 	}
+	session.captureLiveFrames = claudecontrol.CapturesLiveFrames(ctx)
 	_, err = openInteraction(ctx, o, session)
 	if err != nil {
 		_ = session.fifo.Abort(err)
@@ -365,12 +368,56 @@ func (s *Session) accept(e Event) error {
 		return nil
 	}
 	records, err := s.admission.event(e)
+	if s.captureLiveFrames && s.ownsLiveFrame(e) &&
+		(len(records) == 0 || records[0].Kind != ReceivedNative) && err == nil {
+		kind := ReceivedKind(claudecontrol.LiveConsumed)
+		if !isTreeRootEvent(e) && e.RateLimit == nil && e.Reset == nil &&
+			(e.IsReplay == nil || !*e.IsReplay) {
+			kind = claudecontrol.LiveUnmapped
+		}
+		records = append([]Received{liveFrame(kind, e)}, records...)
+	}
 	return s.deliver(records, err)
 }
 
-func (s *Session) acceptWritesLost(event Event) error {
-	if event.IsReplay != nil && *event.IsReplay {
+// ownsLiveFrame is used for observation only. It cannot establish identity or
+// confer control request authority. The process connection covers ID-less frames.
+func (s *Session) ownsLiveFrame(e Event) bool {
+	id := s.admission.sessionID()
+	if id == "" {
+		id = s.requestedID
+	}
+	return e.SessionID == "" || e.SessionID == id
+}
+
+func liveFrame(kind ReceivedKind, e Event) Received {
+	return Received{Kind: kind, Event: &e, Raw: e.Raw, Origin: "live"}
+}
+
+func (s *Session) acceptLiveFrame(kind ReceivedKind, e Event) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.admissionStopped {
 		return nil
+	}
+	return s.acceptLiveFrameLocked(kind, e)
+}
+
+func (s *Session) acceptLiveFrameLocked(kind ReceivedKind, e Event) error {
+	if !s.captureLiveFrames || s.closed || !s.ownsLiveFrame(e) {
+		return nil
+	}
+	return s.deliver([]Received{liveFrame(kind, e)}, nil)
+}
+
+func (s *Session) acceptWritesLost(event Event) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed {
+		return nil
+	}
+	if s.writesLostSeen || event.IsReplay != nil && *event.IsReplay {
+		return s.acceptLiveFrameLocked(claudecontrol.LiveConsumed, event)
 	}
 	fields := struct {
 		Type                 string   `json:"type"`
@@ -382,7 +429,7 @@ func (s *Session) acceptWritesLost(event Event) error {
 	}{}
 	if json.Unmarshal(event.Raw, &fields) != nil || fields.SessionID == "" ||
 		len(fields.Lost) == 0 || fields.ErrorCode == "" {
-		return nil
+		return s.acceptLiveFrameLocked(claudecontrol.LiveUnmapped, event)
 	}
 	raw, err := json.Marshal(fields)
 	if err != nil {
@@ -392,13 +439,12 @@ func (s *Session) acceptWritesLost(event Event) error {
 	if err != nil {
 		return err
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.closed || s.writesLostSeen {
-		return nil
-	}
 	s.writesLostSeen = true
-	return s.deliver([]Received{{Kind: ReceivedNative, Event: &sanitized, Raw: sanitized.Raw, Origin: "live"}}, nil)
+	record := liveFrame(ReceivedNative, sanitized)
+	if s.captureLiveFrames && s.ownsLiveFrame(event) {
+		record.Raw = event.Raw
+	}
+	return s.deliver([]Received{record}, nil)
 }
 
 // deliver commits one frame's records while mu is held. A terminal admission

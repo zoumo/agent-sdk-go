@@ -11,6 +11,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent/internal/corelease"
 	"github.com/zoumo/agent-sdk-go/agent/internal/telemetry"
 	"github.com/zoumo/agent-sdk-go/client/claude"
+	"github.com/zoumo/agent-sdk-go/internal/claudecontrol"
 	"github.com/zoumo/agent-sdk-go/internal/uuidv4"
 	"github.com/zoumo/agent-sdk-go/mcp"
 	"github.com/zoumo/agent-sdk-go/processenv"
@@ -332,10 +333,14 @@ func (p *Core) openNativeSession(
 		}
 	}
 	var native *claude.Session
+	nativeCtx := ctx
+	if !options.DisableNativeEvents {
+		nativeCtx = claudecontrol.CaptureLiveFrames(ctx)
+	}
 	if stream == nil {
-		native, err = claude.Open(ctx, prepared)
+		native, err = claude.Open(nativeCtx, prepared)
 	} else {
-		native, err = claude.OpenStreams(ctx, prepared, stream.Transport)
+		native, err = claude.OpenStreams(nativeCtx, prepared, stream.Transport)
 	}
 	if err != nil {
 		_, released := errors.AsType[*claude.OpenReleasedError](err)

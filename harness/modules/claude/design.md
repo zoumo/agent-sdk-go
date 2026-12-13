@@ -17,6 +17,12 @@ Claude adapter 将一个原生 Claude Session 暴露为一个 `agent.Session`。
 
 恢复后的实时流只交付当前附着的新观察。调用方可通过 `ResumeWithReplay` 消费同一附着的历史，也可在原生层独立查询 transcript。[统一历史读取合同](../agent/design.md) · [原生主链选择](../client/history-query.md)
 
+## 实时原生事件
+
+统一 Open 和 Resume 默认从同一个原生 FIFO 交付原文。每条当前连接收到的会话帧按接收顺序交付一次。控制响应、重放标记、相同内容的重复帧和被业务投影消耗的内容块边界也保留。显式属于其他 Session 的帧不进入此流。身份探针的合成结果、关系诊断和从 transcript 加载的历史使用各自的交付路径。
+
+符合条件的内容按[统一原生事件合同](../agent/events.md)组成批次。缺少坐标等转换缺口通过 `unsupported` 交付原文，原有 `session.error` 保留。工具结果、子代理关联、用量和终止规则沿用原有业务投影。将 `DisableNativeEvents` 设为 true 会关闭原文交付，控制和业务逻辑仍照常运行。
+
 ## Session 进程证据
 
 Claude 的[启动声明](../agent/design.md#启动声明)同时用于版本检查和交互进程，启动前缀参数位于 `--version` 或协议参数之前。
@@ -56,7 +62,7 @@ Claude 在本地 Session 上提供 [本地子进程生命周期](../agent/design
 | 仅 init 或 lifecycle | status 没有有效响应时，单独 init、callback 或 hook lifecycle 都不能完成身份；超时以 `unavailable` 关闭。 |
 | 错误 status | ID/cwd 错误、缺失或重复身份行、重复 JSON 成员、相对 cwd 均以 `native_rejected` 拒绝；无关 request_id 不能完成探针。 |
 | init 交错 | 早到、迟到及重复 init 均核对 ID/cwd；匹配的重复 init 刷新能力元数据，回放或身份矛盾失败。status 先确认后，迟到的匹配 init 同样可刷新。 |
-| 私有数据 | 账户/配置等非身份 status 行不得出现在统一事件、Meta、错误或日志。 |
+| 私有数据 | 账户与配置等 status 行仅随原始控制响应出现在 `Event.Native`。身份投影、业务事件元数据、错误和日志均省略这些行。 |
 | 恢复后漂移 | 身份确认后 transcript 被替换、Path 或文件身份变化、coverage 不完整或 cwd 变化时，以 `native_rejected` 关闭进程且不返回 Session。 |
 | 版本门禁 | 版本查询无法执行时返回 `unavailable`，结果不是稳定 CLI >= 2.1.341 时返回 `unsupported`；新建和恢复均在启动 Session 进程前失败。历史 2.1.293 会话数据由合格 CLI 恢复，不降低启动门槛。 |
 | 调用方 Hooks | 原样保留调用方 hooks JSON，不追加 SDK 私有 matcher；原生可选 SessionStartProbe 的独立合同不变。 |

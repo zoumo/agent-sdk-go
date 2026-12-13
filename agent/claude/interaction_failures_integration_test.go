@@ -591,6 +591,10 @@ func TestClaudePendingInteractionsFollowRegistrationOrder(t *testing.T) {
 	first := nextEvent(t, ctx, stream)
 	second := nextEvent(t, ctx, stream)
 	require.Equal(t, agent.EventInteractionRequested, second.Type())
+	require.Nil(t, first.Native) // The first request expands with a state update.
+	require.NotNil(t, second.Native)
+	// Pending snapshots retain the interaction without re-delivering its frame.
+	first.Native, second.Native = nil, nil
 	requested, ok := first.Payload.(agent.InteractionRequestedPayload)
 	require.True(t, ok)
 	for range 8 {

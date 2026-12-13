@@ -181,7 +181,7 @@ func TestClaudeLiveStreamPreservesBlockIdentityAndToolLifecycle(t *testing.T) {
 	assert.Equal(t, "file contents", rawOutput["stdout"])
 	assert.Equal(t, json.Number("9007199254740993"), rawOutput["precise"])
 
-	diagnostic := nextEvent(t, ctx, stream)
+	diagnostic := nextNativeReason(t, ctx, stream, agent.NativeEventUnsupported)
 	require.Equal(t, agent.EventSessionNativeEvent, diagnostic.Type())
 	assert.Equal(t, &agent.NativeEvent{
 		AgentType: "claude",
@@ -217,7 +217,7 @@ func TestClaudeLiveStreamPreservesBlockIdentityAndToolLifecycle(t *testing.T) {
 		agent.EventAgentToolCallChunk: 2,
 		agent.EventAgentToolCall:      1,
 		agent.EventAgentToolResult:    1,
-		agent.EventSessionNativeEvent: 1,
+		agent.EventSessionNativeEvent: 14,
 		agent.EventSessionUsageUpdate: 1,
 	})
 	require.Len(t, recorder.Ended(), 5) // Four operation spans and one diagnostic span.
@@ -710,6 +710,8 @@ func TestClaudeWrongAssistantBlockTypeBecomesDecodeGapBeforeNativeTermination(t 
 	})
 	require.NoError(t, err)
 
+	native := nextNativeReason(t, ctx, stream, agent.NativeEventUnsupported)
+	require.Contains(t, string(native.Native.Raw), `"uuid":"wrong-type-frame"`)
 	gap := nextEvent(t, ctx, stream)
 	assertGap(t, gap, "assistant_block_content_invalid")
 	meta := requireClaudeMeta(t, gap)
@@ -846,10 +848,39 @@ func TestClaudeInitialAndChangedCommandsPreserveOrder(t *testing.T) {
 
 func nextEvent(t *testing.T, ctx context.Context, stream agent.EventStream) agent.Event {
 	t.Helper()
+	event, err := nextBusiness(ctx, stream)
+	require.NoError(t, err)
+	require.NoError(t, event.Validate())
+	return event
+}
+
+func nextBusiness(ctx context.Context, stream agent.EventStream) (agent.Event, error) {
+	for {
+		event, err := stream.Next(ctx)
+		if err != nil || event.Type() != agent.EventSessionNativeEvent {
+			return event, err
+		}
+	}
+}
+
+func nextRawEvent(t *testing.T, ctx context.Context, stream agent.EventStream) agent.Event {
+	t.Helper()
 	event, err := stream.Next(ctx)
 	require.NoError(t, err)
 	require.NoError(t, event.Validate())
 	return event
+}
+
+func nextNativeReason(t *testing.T, ctx context.Context, stream agent.EventStream, reason agent.NativeEventReason) agent.Event {
+	t.Helper()
+	for {
+		event := nextRawEvent(t, ctx, stream)
+		payload, ok := event.Payload.(agent.NativeEventPayload)
+		require.True(t, ok, "unexpected business event %s", event.Type())
+		if payload.Reason == reason {
+			return event
+		}
+	}
 }
 
 func assertBlockMeta(t *testing.T, event agent.Event, response string, index int) {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"strings"
 	"testing"
 	"time"
 
@@ -64,7 +65,10 @@ func TestStartOrSteerMapsMinimalEventsAndPreservesNativeEvidence(t *testing.T) {
 	assert.True(t, *second.Acceptance.Sent)
 	assert.Nil(t, second.Acceptance.NativeAccepted)
 
-	init := nextEvent(t, ctx, stream)
+	init := nextRawEvent(t, ctx, stream)
+	for init.Native != nil && !strings.Contains(string(init.Native.Raw), `"subtype":"init"`) {
+		init = nextRawEvent(t, ctx, stream)
+	}
 	require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, init.Payload)
 	require.NotNil(t, init.Native)
 	assert.Contains(t, string(init.Native.Raw), `"subtype":"init"`)
@@ -100,7 +104,7 @@ func TestStartOrSteerMapsMinimalEventsAndPreservesNativeEvidence(t *testing.T) {
 	assert.Equal(t, agent.StateRunning, *running.State)
 	assert.Equal(t, time.Date(2026, 11, 7, 12, 34, 57, 0, time.UTC), runningEvent.Time)
 
-	result := nextEvent(t, ctx, stream)
+	result := nextNativeReason(t, ctx, stream, agent.NativeEventConsumed)
 	require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, result.Payload)
 	require.NotNil(t, result.Native)
 	assert.Contains(t, string(result.Native.Raw), `"type":"result"`)
@@ -116,7 +120,7 @@ func TestStartOrSteerMapsMinimalEventsAndPreservesNativeEvidence(t *testing.T) {
 	assert.Equal(t, time.Date(2026, 11, 7, 12, 34, 59, 0, time.UTC), idleEvent.Time)
 
 	require.NoError(t, session.Close(ctx))
-	_, err = stream.Next(ctx)
+	_, err = nextBusiness(ctx, stream)
 	require.ErrorIs(t, err, io.EOF)
 }
 
@@ -142,7 +146,7 @@ func TestResultErrorBecomesSessionError(t *testing.T) {
 	stream, err := session.Events()
 	require.NoError(t, err)
 
-	event, err := stream.Next(ctx)
+	event, err := nextBusiness(ctx, stream)
 	require.NoError(t, err)
 	assert.Equal(t, agent.EventSessionError, event.Type())
 	assert.Equal(t, agent.SessionErrorPayload{
@@ -175,10 +179,10 @@ func TestEnvelopeErrorBecomesSessionError(t *testing.T) {
 	stream, err := session.Events()
 	require.NoError(t, err)
 
-	event, err := stream.Next(ctx)
+	event, err := nextBusiness(ctx, stream)
 	require.NoError(t, err)
 	assert.Equal(t, agent.EventAgentMessage, event.Type())
-	event, err = stream.Next(ctx)
+	event, err = nextBusiness(ctx, stream)
 	require.NoError(t, err)
 	assert.Equal(t, agent.EventSessionError, event.Type())
 	assert.Equal(t, agent.SessionErrorPayload{
@@ -217,7 +221,7 @@ func TestEventWaitCancellationDoesNotConsumeOrClose(t *testing.T) {
 	cancelProbe()
 	require.ErrorIs(t, session.Wait(probe), context.Canceled)
 
-	event, err := stream.Next(ctx)
+	event, err := nextBusiness(ctx, stream)
 	require.NoError(t, err)
 	assert.Equal(t, agent.EventAgentMessage, event.Type())
 	assert.Equal(t, "early-message:0", event.ItemID)
@@ -249,11 +253,11 @@ func TestCloseDrainsAcceptedEarlyEventThenReturnsEOF(t *testing.T) {
 		return agentclaude.InjectSupportedForTest(session)
 	}, 3*time.Second, time.Millisecond)
 	require.NoError(t, session.Close(ctx))
-	event, err := stream.Next(ctx)
+	event, err := nextBusiness(ctx, stream)
 	require.NoError(t, err)
 	assert.Equal(t, agent.EventAgentMessage, event.Type())
 	assert.Equal(t, "drained-message:0", event.ItemID)
-	_, err = stream.Next(ctx)
+	_, err = nextBusiness(ctx, stream)
 	require.ErrorIs(t, err, io.EOF)
 	require.NoError(t, session.Wait(ctx))
 	_, err = session.Events()
@@ -290,7 +294,7 @@ func TestUnexpectedDisconnectSettlesWaitAndStream(t *testing.T) {
 	assert.Equal(t, agent.ErrorUnavailable, agent.CodeOf(session.Wait(ctx)))
 	stream, err := session.Events()
 	require.NoError(t, err)
-	_, err = stream.Next(ctx)
+	_, err = nextBusiness(ctx, stream)
 	assert.Equal(t, agent.ErrorUnavailable, agent.CodeOf(err))
 }
 
@@ -322,10 +326,10 @@ func TestNaturalTerminationReleasesProviderLeaseAndKeepsEventsDrainable(t *testi
 	require.NoError(t, provider.Stop(ctx))
 	stream, err := session.Events()
 	require.NoError(t, err)
-	event, err := stream.Next(ctx)
+	event, err := nextBusiness(ctx, stream)
 	require.NoError(t, err)
 	assert.Equal(t, agent.EventAgentMessage, event.Type())
-	_, err = stream.Next(ctx)
+	_, err = nextBusiness(ctx, stream)
 	require.Error(t, err)
 	assert.Equal(t, agent.ErrorUnavailable, agent.CodeOf(err))
 	assert.Same(t, session.Wait(ctx), err)

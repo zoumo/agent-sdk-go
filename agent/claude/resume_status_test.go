@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -22,7 +23,7 @@ func resumeStatusBody(id, cwd string) string {
 	return fmt.Sprintf(`{"sections":[{"title":"Session","rows":[{"label":"Session ID","value":%q},{"label":"cwd","value":%q}]}]}`, id, cwd)
 }
 
-func TestProviderResumeStatusDiscardsPrivateRows(t *testing.T) {
+func TestProviderResumeStatusPrivateRowsOnlyInNative(t *testing.T) {
 	for _, malformed := range []bool{false, true} {
 		t.Run(strconv.FormatBool(malformed), func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -50,15 +51,21 @@ func TestProviderResumeStatusDiscardsPrivateRows(t *testing.T) {
 			stream, err := session.Events()
 			require.NoError(t, err)
 			require.NoError(t, session.Close(ctx))
+			found := false
 			for {
 				event, err := stream.Next(ctx)
 				if err != nil {
 					break
 				}
-				data, err := json.Marshal(event)
+				if event.Native != nil && strings.Contains(string(event.Native.Raw), "STATUS_PRIVATE_SENTINEL") {
+					found = true
+					assert.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, event.Payload)
+				}
+				data, err := json.Marshal([]any{event.Payload, event.Meta})
 				require.NoError(t, err)
 				assert.NotContains(t, string(data), "STATUS_PRIVATE_SENTINEL")
 			}
+			assert.True(t, found)
 		})
 	}
 }
@@ -127,7 +134,7 @@ func TestProviderResumeDistinguishesNativeRefusalFromMissingTranscript(t *testin
 	assert.True(t, failure.RecoveryMaterialMissing)
 }
 
-func TestProviderResumeDrainsSanitizedWritesLostAfterSuccess(t *testing.T) {
+func TestProviderResumeDrainsEachWritesLostFrameAfterSuccess(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	cwd, config := t.TempDir(), newResumeConfigDir(t)
@@ -166,12 +173,13 @@ func TestProviderResumeDrainsSanitizedWritesLostAfterSuccess(t *testing.T) {
 
 	require.NoError(t, session.Close(ctx))
 	require.NoError(t, session.Wait(ctx))
-	diagnostic := nextEvent(t, ctx, stream)
+	expected := strings.ReplaceAll(writesLost, "__SESSION_ID__", claudeResumePeerSessionID)
+	diagnostic := nextNativeReason(t, ctx, stream, agent.NativeEventUnsupported)
 	require.Equal(t, claudeResumePeerSessionID, diagnostic.SessionID)
-	payload := diagnostic.Native
-	require.NotNil(t, payload, "expected one independent shutdown diagnostic")
-	require.JSONEq(t, fmt.Sprintf(`{"type":"system","subtype":"session_writes_lost","session_id":%q,"lost":["transcript","global_config"],`+
-		`"error_code":"ENOSPC","transcript_session_ids":[%q,"prior"]}`, claudeResumePeerSessionID, claudeResumePeerSessionID), string(payload.Raw))
+	assertClaudeNative(t, diagnostic, expected)
+	repeated := nextRawEvent(t, ctx, stream)
+	require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, repeated.Payload)
+	assertClaudeNative(t, repeated, expected)
 	_, err = stream.Next(ctx)
 	require.ErrorIs(t, err, io.EOF)
 }

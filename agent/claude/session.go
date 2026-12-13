@@ -435,7 +435,20 @@ func (s *session) receiveUntilTerminal() (cause, deliveryErr error) {
 					if gapErr != nil {
 						return gapErr, gapErr
 					}
-					if pushErr := s.pushEvents(events); pushErr != nil {
+					var raw json.RawMessage
+					if !s.nativeEvents.Disabled {
+						// ParseEvent retains Raw only after validating the outer envelope.
+						frame, _ := claude.ParseEvent(decodeErr.Raw)
+						if s.ownsNativeFrame(&frame) {
+							raw = frame.Raw
+						}
+					}
+					events = append(events, eventenvelope.NativeGap(time.Time{}, nil))
+					batch, err := s.nativeEvents.Batch(raw, events)
+					if err != nil {
+						return err, err
+					}
+					if pushErr := s.pushEvents(batch); pushErr != nil {
 						failure := adapterError(
 							agent.ErrorUnavailable,
 							agent.ErrorReasonEventDeliveryFailed,
@@ -449,13 +462,7 @@ func (s *session) receiveUntilTerminal() (cause, deliveryErr error) {
 			}
 			return err, nil
 		}
-		if err := verifyResumeInit(s.resume, received.Event); err != nil {
-			return err, err
-		}
 		events, convertErr := s.projectReceived(received)
-		if convertErr != nil {
-			return convertErr, convertErr
-		}
 		if pushErr := s.pushEvents(events); pushErr != nil {
 			failure := adapterError(
 				agent.ErrorUnavailable,
@@ -465,24 +472,62 @@ func (s *session) receiveUntilTerminal() (cause, deliveryErr error) {
 			)
 			return failure, failure
 		}
+		if convertErr != nil {
+			return convertErr, convertErr
+		}
 	}
 }
 
 func (s *session) projectReceived(received claude.Received) ([]agent.Event, error) {
-	events, err := s.convertReceived(received)
-	if err != nil {
-		return nil, err
-	}
 	var raw json.RawMessage
 	switch received.Kind {
-	case claude.ReceivedNative:
-		if received.Event != nil && (received.Event.IsReplay == nil || !*received.Event.IsReplay) {
+	case claude.ReceivedNative, claudecontrol.LiveConsumed, claudecontrol.LiveUnmapped:
+		if s.ownsNativeFrame(received.Event) {
 			raw = received.Raw
 		}
 	case claude.ReceivedRequest:
-		raw = received.Raw
+		raw = s.ownedNativeObject(received.Raw)
 	}
-	return s.nativeEvents.Batch(raw, events)
+
+	var events []agent.Event
+	var convertErr error
+	if received.Kind == claude.ReceivedNative {
+		convertErr = verifyResumeInit(s.resume, received.Event)
+	}
+	if convertErr == nil {
+		events, convertErr = s.convertReceived(received)
+	}
+	if convertErr != nil {
+		events = append(events, eventenvelope.NativeGap(time.Time{}, claudeEventMeta(received, nil)))
+	}
+	batch, err := s.nativeEvents.Batch(raw, events)
+	if err != nil {
+		return nil, errors.Join(convertErr, err)
+	}
+	return batch, convertErr
+}
+
+func (s *session) ownsNativeFrame(frame *claude.Event) bool {
+	return frame != nil && (frame.SessionID == "" || frame.SessionID == s.ID())
+}
+
+// A request can have native answer authority independently of what its
+// envelope asserts. Require session ownership before attaching its raw JSON.
+func (s *session) ownedNativeObject(raw json.RawMessage) json.RawMessage {
+	if s.nativeEvents.Disabled {
+		return nil
+	}
+	var header map[string]json.RawMessage
+	if json.Unmarshal(raw, &header) != nil {
+		return nil
+	}
+	if value := header["session_id"]; value != nil {
+		var sessionID string
+		if json.Unmarshal(value, &sessionID) != nil || (sessionID != "" && sessionID != s.ID()) {
+			return nil
+		}
+	}
+	return raw
 }
 
 func (s *session) pushEvents(events []agent.Event) error {

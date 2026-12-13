@@ -208,8 +208,8 @@ func TestClaimNormalizesRelativeWorkingDirectory(t *testing.T) {
 
 func TestClaimStartupFrameBufferIsBounded(t *testing.T) {
 	client := newInteraction(Options{ClaimSession: true}, nil)
-	require.NoError(t, client.bufferClaimedFrame(Event{Raw: make(json.RawMessage, maxClaimBufferedBytes)}))
-	assert.ErrorIs(t, client.bufferClaimedFrame(Event{Raw: json.RawMessage(`{}`)}), ErrResourceLimit)
+	require.NoError(t, client.bufferClaimedFrame(claimFrame{event: Event{Raw: make(json.RawMessage, maxClaimBufferedBytes)}}))
+	assert.ErrorIs(t, client.bufferClaimedFrame(claimFrame{event: Event{Raw: json.RawMessage(`{}`)}}), ErrResourceLimit)
 }
 
 func TestClaimCannotBindTerminatedSession(t *testing.T) {

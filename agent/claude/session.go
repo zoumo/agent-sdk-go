@@ -31,14 +31,17 @@ var (
 )
 
 type session struct {
-	background sessionstatus.Background // Guarded by mu.
-	connection *corelease.Connection
-	provider   *Core
-	native     *claude.Session
-	id         string
-	tools      agent.EffectiveTools
-	stream     *eventstream.Stream
-	releaseErr error
+	background      sessionstatus.Background // Guarded by mu.
+	tasks           map[string]claudeTask
+	retiredTaskRuns map[claudeTaskRun]bool
+	stopTaskVersion string
+	connection      *corelease.Connection
+	provider        *Core
+	native          *claude.Session
+	id              string
+	tools           agent.EffectiveTools
+	stream          *eventstream.Stream
+	releaseErr      error
 
 	mu                sync.Mutex
 	closed            bool
@@ -404,10 +407,6 @@ func (s *session) foregroundStateLocked() agent.SessionState {
 	return state
 }
 
-func (*session) CancelBackground(context.Context, *agent.BackgroundCancel) error {
-	return sessionstatus.UnsupportedCancel()
-}
-
 func (s *session) Close(ctx context.Context) error {
 	ctx, observation := s.provider.telemetry.Begin(ctx, telemetry.Close)
 	reused, err := s.stream.Close(ctx)
@@ -422,6 +421,8 @@ func (s *session) closeForOperations() []*pendingInteraction {
 	defer s.mu.Unlock()
 	s.closed = true
 	s.background.Invalidate()
+	s.tasks = nil
+	s.retiredTaskRuns = nil
 	s.discardContextSampleLocked()
 	if s.contextSampling.cancel != nil {
 		s.contextSampling.cancel()

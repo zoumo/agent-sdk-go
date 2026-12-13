@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"sync"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -237,6 +238,60 @@ func TestFormalInterruptCodexReplacement(t *testing.T) {
 		got := <-repeated
 		require.Equal(t, rejected, got.receipt, "late reply replaced current evidence")
 		require.Same(t, first, got.err)
+		require.Len(t, peer.controls, 2)
+	})
+}
+
+type interruptDeadlineGate struct {
+	context.Context
+	pause func()
+}
+
+func (gate interruptDeadlineGate) Deadline() (time.Time, bool) {
+	gate.pause()
+	return gate.Context.Deadline()
+}
+
+func TestFormalInterruptCodexRegisteredReplacement(t *testing.T) {
+	withInterruptPeer(t, func(t *testing.T, ctx context.Context, peer *interruptPeer, session agent.Session) {
+		peer.send(t, startT3)
+		old := requestInterrupt(ctx, session, true)
+		require.Len(t, peer.controls, 1)
+		peer.send(t, endT3)
+		peer.submit(t, ctx, session, nil)
+
+		resume := make(chan struct{})
+		release := sync.OnceFunc(func() { close(resume) })
+		defer release()
+		entered := false
+		gate := interruptDeadlineGate{ctx, sync.OnceFunc(func() {
+			entered = true
+			select {
+			case <-resume:
+			case <-ctx.Done():
+			}
+		})}
+		current := requestInterrupt(gate, session, true)
+		require.True(t, entered)
+		require.Len(t, peer.controls, 1)
+		peer.send(t, `{"id":`+peer.controls[0]+`,"result":{}}`)
+		interruptReply(t, old, codexAcknowledged(), "")
+		repeated := requestInterrupt(ctx, session, true)
+		require.Len(t, peer.controls, 1)
+		require.Empty(t, current)
+		if len(repeated) != 0 {
+			interruptReply(t, repeated, codexAcknowledged(), "")
+			t.Fatal("late acknowledgement reused before replacement dispatch")
+		}
+
+		release()
+		synctest.Wait()
+		require.Len(t, peer.controls, 2)
+		require.NotEqual(t, peer.controls[0], peer.controls[1])
+		peer.send(t, `{"id":`+peer.controls[1]+`,"error":{"code":-32602,"message":"second"}}`)
+		rejected := agent.InterruptReceipt{Target: "T3", Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(false)}}
+		first := interruptReply(t, current, rejected, agent.ErrorNativeRejected)
+		require.Same(t, first, interruptReply(t, repeated, rejected, agent.ErrorNativeRejected))
 		require.Len(t, peer.controls, 2)
 	})
 }

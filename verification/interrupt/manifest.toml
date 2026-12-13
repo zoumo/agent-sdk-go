@@ -22,6 +22,7 @@ replay = "^TestFormalInterrupt"
 tests = [
   "TestFormalInterruptCodexUnconfirmed", "TestFormalInterruptCodexWaiters",
   "TestFormalInterruptCodexRetry", "TestFormalInterruptCodexReplacement",
+  "TestFormalInterruptCodexRegisteredReplacement",
   "TestFormalInterruptCodexApproval", "TestFormalInterruptCodexRecovery", "TestFormalInterruptCodexPendingReplacement",
   "TestFormalInterruptClaudeWaiters", "TestFormalInterruptClaudeReplacement",
   "TestFormalInterruptClaudeRetired", "TestFormalInterruptClaudeUnconfirmed",
@@ -198,7 +199,7 @@ source = "agent/codex/session.go"
 edits = [
   ["attempt.Finish(receipt, err)", "attempt.Finish(receipt, err); s.mu.Lock(); if s.mainTurn.interrupt != nil { s.mainTurn.interrupt = attempt }; s.mu.Unlock()"],
 ]
-replay = { test = "TestFormalInterruptCodexReplacement", pattern = "late reply replaced current evidence" }
+replay = { test = "TestFormalInterruptCodexRegisteredReplacement", pattern = "late acknowledgement reused before replacement dispatch" }
 
 [[mutations]]
 id = "T5"

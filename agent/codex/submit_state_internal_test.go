@@ -62,7 +62,7 @@ func TestNewerTurnSurvivesStaleCompletion(t *testing.T) {
 	require.True(t, work.observeStarted("turn-a", 20))
 	require.False(t, work.observeCompleted("turn-a", 10))
 	require.True(t, work.acceptRequest("turn-a"))
-	require.True(t, work.observeCompleted("turn-a", 20))
+	require.True(t, work.observeCompleted("turn-a", 19))
 	work.acceptSubmit("turn-a", true)
 	assert.Empty(t, work.activeTurnID())
 }

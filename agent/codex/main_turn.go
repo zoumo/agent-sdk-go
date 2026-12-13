@@ -140,7 +140,7 @@ func (m *mainTurnOwnership) observeCompleted(turnID string, startedAt int64) boo
 		return false
 	}
 	if m.activeTurn == turnID {
-		if startedAt > 0 && startedAt < m.activeStart {
+		if turnID == m.lastFinished && startedAt > 0 && startedAt == m.finishedStart && m.activeStart > startedAt {
 			return false
 		}
 		if startedAt == 0 {

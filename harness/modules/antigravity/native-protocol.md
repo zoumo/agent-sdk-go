@@ -78,6 +78,12 @@ Core 报告适配器可处理音频的能力。Open 和 Resume 后，只有 `ini
 
 统一适配器提供 `ConfigController` 和[主会话历史读取](../agent/design.md#读取主会话消息)。统一子 Agent 观察、`ReplayCore`、`Injector` 和 `Archiver` 未接入。
 
+## 前台结算与后台工作
+
+ACP v1 的工具更新与助手文字可在同一个 Prompt 内交错。统一适配器按接收顺序投影这些更新。工具开始、工具结果和文字均不结算前台。最后一个活动 `session/prompt` 由其响应结算后，统一适配器才报告 `idle`。`Interrupt` 继续经 `session/cancel` 发送，写出回执不结算 Prompt。
+
+现有 ACP v1 接口未报告独立后台工作及其控制能力。统一状态查询和状态事件均给出 `background: []`。桌面应用轨迹和宿主进程观察不参与后台发现。定向取消返回 `unsupported`，不发送 ACP 请求或通知。[统一状态与中断合同](../agent/design.md#生命周期与状态)
+
 ## 扩展字段与原始帧
 
 - `initialize` 优先读取 ACP 的 `loadSession` 和 `sessionCapabilities`。相应字段缺失时接受 `load_session` 和 `session_capabilities`。保留 `agentCapabilities._meta.antigravity` 下的扩展能力。

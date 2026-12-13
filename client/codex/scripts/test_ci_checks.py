@@ -44,9 +44,9 @@ class WorkflowCoverage(unittest.TestCase):
         for name in ("PI_E2E_CLI", "AGENT_SDK_TEST_PI_CLI"):
             self.assertIn(f"\n  {name}: ''\n", offline)
         jobs = self.workflow_jobs()
-        self.assertCountEqual(jobs, ["pressure", "pressure-candidate", "source", "sdk-normal", "replay-normal",
+        self.assertCountEqual(jobs, ["pressure", "pressure-candidate", "source", "formal", "sdk-normal", "replay-normal",
                                      "sdk-race", "replay-race", "checks", "race", "consumer", "release-readiness"])
-        for name in ("source", "consumer"):
+        for name in ("source", "formal", "consumer"):
             with self.subTest(job=name):
                 self.assertIn("    runs-on: ubuntu-26.04\n", jobs[name])
                 self.assertNotIn("\n    needs:", jobs[name])
@@ -113,6 +113,15 @@ class WorkflowCoverage(unittest.TestCase):
                          ["fmt:check", "lint", "validate-harness", "sdk:test:pi-extension-version",
                           "quality", "build"])
 
+    def test_formal_job_always_runs_corelease_verification(self):
+        job = self.workflow_jobs()["formal"]
+        self.assertNotRegex(job, r"(?m)^    if:")
+        steps = job.split("\n      - ")[1:]
+        command = "        run: mise run --skip-tools verify:corelease"
+        verification = [step for step in steps if command in step.splitlines()]
+        self.assertEqual(len(verification), 1)
+        self.assertNotRegex(verification[0], r"(?m)^ *if:")
+
     def test_product_checks_call_the_offline_workflow_independently(self):
         jobs = self.workflow_jobs()
         for product_name, mode in product(("sdk", "replay"), ("normal", "race")):
@@ -172,6 +181,7 @@ class WorkflowCoverage(unittest.TestCase):
                 "SDK_RESULT": "sdk-normal",
                 "REPLAY_RESULT": "replay-normal",
                 "PRESSURE_RESULT": "pressure",
+                "FORMAL_RESULT": "formal",
             },
             "race": {"SDK_RESULT": "sdk-race", "REPLAY_RESULT": "replay-race"},
         }

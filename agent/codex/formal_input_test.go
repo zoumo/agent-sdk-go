@@ -1,0 +1,336 @@
+package agentcodex_test
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/zoumo/agent-sdk-go/agent"
+	agentcodex "github.com/zoumo/agent-sdk-go/agent/codex"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/codexstream"
+)
+
+type formalInputRPC struct {
+	ID     json.RawMessage
+	Method string
+	Params struct {
+		ThreadID, TurnID string
+		Input            []struct{ Text string }
+		Items            []struct{ Content []struct{ Text string } }
+	}
+}
+
+type formalInputPeer struct {
+	agent.Session
+	stream agent.EventStream
+	frames chan formalInputRPC
+	output *io.PipeWriter
+}
+
+func (peer *formalInputPeer) serve(ctx context.Context, input *io.PipeReader) error {
+	defer peer.output.Close()
+	defer input.Close()
+	decoder := json.NewDecoder(input)
+	encoder := json.NewEncoder(peer.output)
+	for {
+		var frame formalInputRPC
+		if err := decoder.Decode(&frame); err != nil {
+			return err
+		}
+		var result string
+		switch frame.Method {
+		case "initialize":
+			result = `{"userAgent":"synthetic","codexHome":"/synthetic","platformFamily":"unix","platformOs":"linux"}`
+		case "initialized":
+			continue
+		case "config/read":
+			result = configuredCodexFeature
+		case "thread/start":
+			result = codexThreadStartResult("root-a")
+		case "thread/unsubscribe":
+			result = `{"status":"unsubscribed"}`
+		default:
+			select {
+			case peer.frames <- frame:
+			case <-ctx.Done():
+				return ctx.Err()
+			}
+			continue
+		}
+		if err := encoder.Encode(map[string]json.RawMessage{"id": frame.ID, "result": json.RawMessage(result)}); err != nil {
+			return err
+		}
+	}
+}
+
+func withFormalInputPeer(t *testing.T, run func(*testing.T, context.Context, *formalInputPeer)) {
+	t.Helper()
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+		defer cancel()
+		reader, output := io.Pipe()
+		input, writer := io.Pipe()
+		peer := &formalInputPeer{frames: make(chan formalInputRPC, 8), output: output}
+		done := make(chan error, 1)
+		go func() { done <- peer.serve(ctx, input) }()
+		stop := context.AfterFunc(ctx, func() { reader.Close(); writer.Close() })
+		defer stop()
+		core := codexstream.NewCore(agentcodex.Config{}, codexstream.Transport{Reader: reader, Writer: writer}, nil)
+		_, err := core.Start(ctx)
+		require.NoError(t, err)
+		defer func() {
+			assert.NoError(t, core.Stop(ctx))
+			writer.Close()
+			reader.Close()
+			synctest.Wait()
+			require.Len(t, done, 1)
+			assert.ErrorIs(t, <-done, io.EOF)
+			assert.Empty(t, peer.frames, "unexpected retry or queued input")
+		}()
+		peer.Session, err = core.Open(ctx, agent.OpenOptions{Cwd: "/synthetic"})
+		require.NoError(t, err)
+		defer func() { assert.NoError(t, peer.Close(ctx)) }()
+		peer.stream, err = peer.Events()
+		require.NoError(t, err)
+		run(t, ctx, peer)
+	})
+}
+
+type formalInputResult struct {
+	agent.InputReceipt
+	err error
+}
+
+func (peer *formalInputPeer) write(ctx context.Context, inject bool, text string) <-chan formalInputResult {
+	result := make(chan formalInputResult, 1)
+	go func() {
+		if inject {
+			receipt, err := peer.Session.(agent.Injector).Inject(ctx, textInput(text))
+			result <- formalInputResult{agent.InputReceipt{Acceptance: receipt.Acceptance}, err}
+			return
+		}
+		receipt, err := peer.StartOrSteer(ctx, textInput(text))
+		result <- formalInputResult{receipt, err}
+	}()
+	return result
+}
+
+func (peer *formalInputPeer) request(t *testing.T, method, text string) formalInputRPC {
+	t.Helper()
+	synctest.Wait()
+	require.Len(t, peer.frames, 1, "expected native %s for %s", method, text)
+	frame := <-peer.frames
+	require.Equal(t, method, frame.Method)
+	require.Equal(t, peer.ID(), frame.Params.ThreadID)
+	switch method {
+	case "turn/start":
+		require.Len(t, frame.Params.Input, 1)
+		require.Equal(t, text, frame.Params.Input[0].Text)
+	case "thread/inject_items":
+		require.Len(t, frame.Params.Items, 1)
+		require.Len(t, frame.Params.Items[0].Content, 1)
+		require.Equal(t, text, frame.Params.Items[0].Content[0].Text)
+	case "turn/interrupt":
+		require.Equal(t, text, frame.Params.TurnID)
+	}
+	return frame
+}
+
+func (peer *formalInputPeer) reply(t *testing.T, frame formalInputRPC, body string) {
+	t.Helper()
+	_, err := fmt.Fprintf(peer.output, "{\"id\":%s,%s}\n", frame.ID, body)
+	require.NoError(t, err)
+}
+
+func (peer *formalInputPeer) finish(t *testing.T, result <-chan formalInputResult) formalInputResult {
+	t.Helper()
+	synctest.Wait()
+	if len(peer.frames) != 0 {
+		frame := <-peer.frames
+		require.FailNowf(t, "unexpected native input", "method=%s params=%+v", frame.Method, frame.Params)
+	}
+	require.Len(t, result, 1, "write did not return")
+	return <-result
+}
+
+func (peer *formalInputPeer) refused(t *testing.T, ctx context.Context) {
+	t.Helper()
+	for _, inject := range []bool{false, true} {
+		got := peer.finish(t, peer.write(ctx, inject, "blocked"))
+		want := agent.InputReceipt{Acceptance: agent.Acceptance{Sent: new(false)}}
+		if inject {
+			require.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(got.err))
+		} else {
+			require.NoError(t, got.err)
+			want.Result = agent.InputNotApplied
+		}
+		require.Equal(t, want, got.InputReceipt)
+	}
+}
+
+func (peer *formalInputPeer) submit(t *testing.T, ctx context.Context, turn string, want agent.InputResult) {
+	t.Helper()
+	done := peer.write(ctx, false, "query")
+	synctest.Wait()
+	if len(done) != 0 {
+		got := peer.finish(t, done)
+		require.NoError(t, got.err)
+		require.Equal(t, agent.InputReceipt{Result: agent.InputNotApplied, Acceptance: agent.Acceptance{Sent: new(false)}}, got.InputReceipt)
+		require.FailNow(t, "query refused locally with not_applied and no native frame")
+	}
+	frame := peer.request(t, "turn/start", "query")
+	peer.reply(t, frame, fmt.Sprintf(`"result":{"turn":{"id":%q,"items":[],"status":"inProgress"}}`, turn))
+	got := peer.finish(t, done)
+	require.NoError(t, got.err)
+	require.Equal(t, agent.InputReceipt{
+		Submission: turn, WorkID: turn, Result: want,
+		Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(true)},
+	}, got.InputReceipt)
+}
+
+func TestFormalInputCodexOverlap(t *testing.T) {
+	for _, first := range []string{"Inject", "Submit"} {
+		t.Run(first, func(t *testing.T) {
+			withFormalInputPeer(t, func(t *testing.T, ctx context.Context, peer *formalInputPeer) {
+				inject := first == "Inject"
+				method := "turn/start"
+				if inject {
+					method = "thread/inject_items"
+				}
+				done := peer.write(ctx, inject, "first")
+				frame := peer.request(t, method, "first")
+				peer.refused(t, ctx)
+				if inject {
+					peer.reply(t, frame, `"result":{}`)
+				} else {
+					peer.reply(t, frame, `"result":{"turn":{"id":"A","items":[],"status":"inProgress"}}`)
+				}
+				got := peer.finish(t, done)
+				require.NoError(t, got.err)
+				require.Equal(t, agent.Acceptance{Sent: new(true), NativeAccepted: new(true)}, got.Acceptance)
+				if inject {
+					idle, err := peer.Interrupt(ctx, agent.InterruptOptions{})
+					require.NoError(t, err)
+					require.Equal(t, agent.InterruptReceipt{Result: agent.InterruptNoActiveWork, Acceptance: agent.Acceptance{Sent: new(false)}}, idle)
+				} else {
+					require.Equal(t, agent.InputAppliedNewWork, got.Result)
+					require.Equal(t, "A", got.WorkID)
+				}
+				peer.submit(t, ctx, "B", agent.InputAppliedNewWork)
+			})
+		})
+	}
+}
+
+func TestFormalInputCodexTarget(t *testing.T) {
+	withFormalInputPeer(t, func(t *testing.T, ctx context.Context, peer *formalInputPeer) {
+		peer.submit(t, ctx, "A", agent.InputAppliedNewWork)
+		done := peer.write(ctx, true, "context")
+		peer.reply(t, peer.request(t, "thread/inject_items", "context"), `"result":{}`)
+		got := peer.finish(t, done)
+		require.NoError(t, got.err)
+		require.Equal(t, agent.Acceptance{Sent: new(true), NativeAccepted: new(true)}, got.Acceptance)
+		type interrupted struct {
+			receipt agent.InterruptReceipt
+			err     error
+		}
+		control := make(chan interrupted, 1)
+		go func() {
+			receipt, err := peer.Interrupt(ctx, agent.InterruptOptions{})
+			control <- interrupted{receipt, err}
+		}()
+		synctest.Wait()
+		if len(control) != 0 {
+			local := <-control
+			require.NoError(t, local.err)
+			require.Empty(t, peer.frames)
+			require.FailNowf(t, "expected native turn/interrupt for A", "result=%s target=%q", local.receipt.Result, local.receipt.Target)
+		}
+		peer.reply(t, peer.request(t, "turn/interrupt", "A"), `"result":{}`)
+		synctest.Wait()
+		require.Len(t, control, 1)
+		result := <-control
+		require.NoError(t, result.err)
+		require.Equal(t, agent.InterruptReceipt{
+			Target: "A", Result: agent.InterruptAcknowledged,
+			Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(true)},
+		}, result.receipt)
+	})
+}
+
+func TestFormalInputCodexEvidence(t *testing.T) {
+	for _, order := range []string{"StartedFirst", "UnknownFirst", "ActiveUnknown"} {
+		t.Run(order, func(t *testing.T) {
+			withFormalInputPeer(t, func(t *testing.T, ctx context.Context, peer *formalInputPeer) {
+				if order == "ActiveUnknown" {
+					peer.submit(t, ctx, "turn-a", agent.InputAppliedNewWork)
+				}
+				writeCtx, cancel := context.WithCancel(ctx)
+				defer cancel()
+				done := peer.write(writeCtx, false, "uncertain")
+				peer.request(t, "turn/start", "uncertain")
+				started := func() {
+					_, err := fmt.Fprintln(peer.output, codexTurnStartedFrame[1:])
+					require.NoError(t, err)
+					require.Equal(t, agent.StateRunning, nextState(t, ctx, peer.stream))
+				}
+				if order == "StartedFirst" {
+					started()
+					peer.refused(t, ctx)
+				}
+				cancel()
+				got := peer.finish(t, done)
+				require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(got.err))
+				require.Equal(t, agent.InputReceipt{Acceptance: agent.Acceptance{Sent: new(true)}}, got.InputReceipt)
+				if order != "StartedFirst" {
+					peer.refused(t, ctx)
+					started()
+				}
+				peer.submit(t, ctx, "turn-a", agent.InputAppliedCurrentWork)
+			})
+		})
+	}
+}
+
+func TestFormalInputCodexRecovery(t *testing.T) {
+	withFormalInputPeer(t, func(t *testing.T, ctx context.Context, peer *formalInputPeer) {
+		for _, method := range []string{"turn/start", "thread/inject_items"} {
+			inject := method == "thread/inject_items"
+			canceled, stop := context.WithCancel(ctx)
+			stop()
+			local := peer.finish(t, peer.write(canceled, inject, "not sent"))
+			require.ErrorIs(t, local.err, context.Canceled)
+			require.Equal(t, agent.Acceptance{Sent: new(false)}, local.Acceptance)
+			done := peer.write(ctx, inject, "refused")
+			frame := peer.request(t, method, "refused")
+			peer.reply(t, frame, `"error":{"code":-32602,"message":"no active turn to steer"}`)
+			got := peer.finish(t, done)
+			require.Equal(t, agent.Acceptance{Sent: new(true), NativeAccepted: new(false)}, got.Acceptance)
+			if inject {
+				require.Equal(t, agent.ErrorNativeRejected, agent.CodeOf(got.err))
+			} else {
+				require.NoError(t, got.err)
+				require.Equal(t, agent.InputNotApplied, local.Result)
+				require.Equal(t, agent.InputNotApplied, got.Result)
+				require.Empty(t, local.Submission)
+				require.Empty(t, got.Submission)
+			}
+		}
+		writeCtx, cancel := context.WithCancel(ctx)
+		defer cancel()
+		done := peer.write(writeCtx, true, "uncertain")
+		peer.request(t, "thread/inject_items", "uncertain")
+		cancel()
+		got := peer.finish(t, done)
+		require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(got.err))
+		require.Equal(t, agent.Acceptance{Sent: new(true)}, got.Acceptance)
+		peer.submit(t, ctx, "A", agent.InputAppliedNewWork)
+	})
+}

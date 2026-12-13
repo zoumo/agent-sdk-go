@@ -1,0 +1,105 @@
+id = "eventstream"
+commit = "1384d225fd769185ca1248d46de6c417167b39a0"
+directories = ["agent/internal/eventstream", "internal/queue", "agent/internal/historyreader"]
+files = [
+  "agent/internal/eventenvelope/envelope.go", "agent/event.go", "agent/event_json.go",
+  "agent/error_reasons.go", "agent/errors.go", "agent/history.go", "agent/content.go",
+  "agent/json_value.go", "agent/payloads.go", "agent/payload_json.go", "agent/payload_validation.go",
+  "agent/claude/history.go", "agent/claude/session.go", "agent/codex/history.go",
+  "agent/codex/session.go", "agent/pi/core.go", "agent/pi/session.go",
+]
+module = "EventStream"
+rules = ["OrderedPrefix", "FirstError", "Capacity"]
+witnesses = [
+  "NeverEmpty", "NeverHandoff", "NeverResumed", "NeverTwoErrors",
+  "NeverCountOverflow", "NeverByteOverflow",
+]
+packages = ["agent/internal/eventstream"]
+replay_files = ["agent/internal/eventstream/formal_eventstream_test.go"]
+existing = "^TestReplay"
+replay = "^TestFormalEventStream"
+tests = [
+  "TestFormalEventStreamEmpty", "TestFormalEventStreamEmptyDrain", "TestFormalEventStreamBatch",
+  "TestFormalEventStreamHandoff",
+  "TestFormalEventStreamFirstError", "TestFormalEventStreamFailure/read",
+  "TestFormalEventStreamFailure/convert", "TestFormalEventStreamFailure/cancel",
+  "TestFormalEventStreamFailure/close", "TestFormalEventStreamFailure/observer",
+  "TestFormalEventStreamFailure/overflow", "TestFormalEventStreamCapacity/CountExact",
+  "TestFormalEventStreamCapacity/CountCumulative", "TestFormalEventStreamCapacity/BytesCumulative",
+  "TestFormalEventStreamCapacity/CountOver", "TestFormalEventStreamCapacity/BytesExact",
+  "TestFormalEventStreamCapacity/BytesOver",
+]
+
+[sources]
+"agent/internal/eventstream/eventstream.go" = "d482bbdad14c45386bdce181d48eab3056ad71d6f3135c4b567dca221d9e6dd0"
+"agent/internal/eventstream/replay.go" = "f150c9faac451b5a7789c9aa1314867a9dd93fadb36f2888d550078e31692833"
+"internal/queue/queue.go" = "33ce090eb9369bdb2f131a11faee07f1fb11d7acebb0f9064e986e2e5cd4811d"
+"agent/internal/historyreader/reader.go" = "e2a9e8e2b79b62f02742940487798697e6fd44f4844412af3bf6d0be13fdbc53"
+"agent/internal/eventenvelope/envelope.go" = "8906ac8198ab84a05a42ee7387b852d6cbbe5f4ea224c9a4e51b7814745b7737"
+"agent/event.go" = "c887f50926079431313b6c0a67299b8ae0b93ae75f69e4bf10db5c56f6de71cb"
+"agent/event_json.go" = "7133de12bfc4016341a6d577518ff3a5218ced0b6b953438c2c8fd9f0a163ef1"
+"agent/error_reasons.go" = "5c9d0e9e9049ad7b7840ad8baac18ff32c69d6b4086951e903998f9bede44dde"
+"agent/errors.go" = "53efbe794f8e49c63e98e8b78ab37095bc8e4944fbc8c6bd524aa3edf85829ee"
+"agent/history.go" = "f03b40ea9daaab289832436110ae24eb9542b81b0302499c364e0291209bc90e"
+"agent/content.go" = "8d4fe29861618c277e4b31531bb0f51d3995ebfa0f4b1c1ddb092c8d5e450911"
+"agent/json_value.go" = "82b507e786943b3acf56ad9a0c82d10e52fc1d1deb8abf54c89a28806b78ccda"
+"agent/payloads.go" = "c0fa9a20ff0c053296f4d6677bbb95d63583b6da627aee00b10a90e9dbb27ff6"
+"agent/payload_json.go" = "62efa7a227f2c7abb342f2583a7d141d65d9bf741fc9c922f82801bc6523d4bd"
+"agent/payload_validation.go" = "7ca33e74dbc5da139a35bf122ee08fa835cbc696fcac0005af30d790bdbef5a6"
+"agent/claude/history.go" = "95a9bdf1502e24ca81d51da3b15e7cb387e0e7a9c316a3ee8e15919d52018d0b"
+"agent/claude/session.go" = "07276f61e09d8329d9737a79cb6aa348210c2bc1e6bd38d15b22cae635cb3006"
+"agent/codex/history.go" = "6774de90be6b2beb1946d5e7d9eb9cc4bfbbcb3112cabbfcbcf0b96063e15e6b"
+"agent/codex/session.go" = "039e0673ca0b3c0eb6384d0f40170493c76c08c28c4ed8a04a3f4116b25be764"
+"agent/pi/core.go" = "a71783b2289002ffdb4f5e55bd63c69aa56236ccbec701d91902d57294ef69e5"
+"agent/pi/session.go" = "d048f9b4b571167f0440b00b0deaec1b305ca6c071a7eaebc13e4de8f33c1f2a"
+
+[[mutations]]
+id = "E1"
+rule = "OrderedPrefix"
+source = "agent/internal/eventstream/replay.go"
+edits = [
+  ["if event.Type() != agent.EventReplayCompleted {", """if event.Type() == agent.EventReplayCompleted && len(r.live) > 0 {
+            marker := event
+            event, r.live = r.live[0], r.live[1:]
+            r.awaitingAdvance = false
+            r.read = func(context.Context, func(agent.Event) error) (agent.Event, error) { return marker, nil }
+        } else if event.Type() != agent.EventReplayCompleted {"""],
+]
+replay = { test = "TestFormalEventStreamEmpty", pattern = 'first=agent\.message second=session\.replay_completed/' }
+existing = { test = "TestReplayPreservesLiveOrderAndEventIdentity", pattern = 'expected: agent.Event.*ReplayCompletedPayload[\s\S]*actual\s+: agent.Event.*ItemID:"early"' }
+
+[[mutations]]
+id = "E2"
+rule = "OrderedPrefix"
+source = "agent/internal/eventstream/replay.go"
+edits = [["return event, nil", "if !awaitingAdvance && event.Type() == agent.EventReplayCompleted { return s.events.Pop(ctx) }\n\treturn event, nil"]]
+replay = { test = "TestFormalEventStreamEmpty", pattern = 'first=agent\.message second=agent\.message/live-2' }
+
+[[mutations]]
+id = "E3"
+rule = "OrderedPrefix"
+source = "agent/internal/eventstream/replay.go"
+edits = [["r.live = append(r.live, events...)", "for index := len(events)-1; index >= 0; index-- { r.live = append(r.live, events[index]) }"]]
+replay = { test = "TestFormalEventStreamBatch", pattern = 'expected agent\.message got agent\.message/live-2' }
+
+[[mutations]]
+id = "E4"
+rule = "FirstError"
+source = "agent/internal/eventstream/replay.go"
+edits = [["if r.err != nil {\n\t\treturn\n\t}\n\tif errors.Is(err, io.EOF)", "if errors.Is(err, io.EOF)"]]
+replay = { test = "TestFormalEventStreamFirstError", pattern = "first=observer stopped repeated=closed: session closed during replay" }
+existing = { test = "TestReplayFailureDiscardsEarlyLiveAndKeepsDeliveredPrefix/close", pattern = 'expected: "session_closed"\s+actual\s+: "replay_interrupted"|(?s:chain:.*context canceled)' }
+
+[[mutations]]
+id = "E5"
+rule = "Capacity"
+source = "agent/internal/eventstream/replay.go"
+edits = [["len(events) > replayLiveLimit-len(r.live)", "len(events) >= replayLiveLimit-len(r.live)"]]
+replay = { test = "TestFormalEventStreamCapacity/CountExact", pattern = 'early live events exceeded the replay buffer limit[\s\S]*rejected exact boundary CountExact' }
+
+[[mutations]]
+id = "E6"
+rule = "Capacity"
+source = "agent/internal/eventstream/replay.go"
+edits = [["len(encoded) > replayLiveBytes-r.liveBytes", "len(encoded) >= replayLiveBytes-r.liveBytes"]]
+replay = { test = "TestFormalEventStreamCapacity/BytesExact", pattern = 'early live events exceeded the replay buffer limit[\s\S]*rejected exact boundary BytesExact' }

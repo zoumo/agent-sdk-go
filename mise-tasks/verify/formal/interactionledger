@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+export GOPROXY=off GOWORK=off GOENV=off
+exec go run ./verification/cmd/verify-formal -case interactionledger "$@"

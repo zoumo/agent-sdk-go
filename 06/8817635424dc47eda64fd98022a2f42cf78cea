@@ -1,0 +1,25 @@
+agent/codex/background_terminals.go
+  s_22035b1dc863d5::t_2220720977a734 69-71,101,103,116,123,141-142,156-159,162-171
+agent/codex/background_terminals_test.go
+  s_22035b1dc863d5::t_d6a78342bde600 4,16,225-346
+agent/codex/session.go
+  s_22035b1dc863d5::t_a42f14fe00bc43 52-54,535-536,542,550-553
+agent/codex/session_recovery.go
+  s_22035b1dc863d5::t_9239121668f89a 256
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "068817635424dc47eda64fd98022a2f42cf78cea",
+  "prompts": {},
+  "sessions": {
+    "s_22035b1dc863d5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26f5d-73ac-70b2-9004-453bfd4cff21",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

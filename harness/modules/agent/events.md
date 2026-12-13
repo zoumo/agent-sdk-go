@@ -99,7 +99,7 @@ generated: { by: "codex/gpt-6", at: "2026-12-01T16:57:50Z" }
 
 实时信封可携带 `work`。`work.id` 在当前 Session 内关联工作、输入回执的 `workId` 和中断目标。`child=true` 表示子线程，即使 ID 相同也不能关联根工作。显式回放不携带工作证据。缺少 `work` 或 `status` 时不改变工作状态。
 
-仅根工作状态事件提供 `work.status`。Codex 开始或恢复活跃工作时报告 `active`，确认 Turn 完成时报告 `terminal`，两者都带 ID。线程空闲和恢复到空闲时报告 `inactive`，尽可能带上刚失活的 ID。Claude 主会话空闲时报告无 ID 的 `inactive`。`inactive` 撤销对应中断目标，无 ID 时作用于当前目标，不能据此认定工作已完成。迟到的终态只结算匹配的工作，子线程和交互结算产生的状态变化不能替代根工作终态。
+仅根工作状态事件提供 `work.status`。Codex 开始或恢复活跃工作时报告 `active`，确认 Turn 完成时报告 `terminal`，两者都带 ID。线程空闲和恢复到空闲时报告 `inactive`，尽可能带上刚失活的 ID。Claude 主会话空闲时报告 `inactive`，携带本次实际撤销的中断目标 ID，没有目标时省略。`inactive` 不能证明工作已完成。迟到的失活和终态只撤销匹配的目标，无 ID 的空闲不能撤销仅由新回执确认的目标。子线程和交互结算产生的状态变化不能替代根工作终态。
 
 ### 用量更新
 

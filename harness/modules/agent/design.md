@@ -190,7 +190,7 @@ Antigravity 即使在本地撤回尚未写出的排队 prompt，仍尽可能发�
 
 ### 回执
 
-`Sent`、`NativeAccepted`、`NativeRecorded` 分别报告写出、原生接纳和原生记录三种观察。缺省表示未知，显式 false 表示有否定证据。提交引用仅标识这次输入。Codex 已确认的工作另外提供 `workId`，用于匹配[实时工作证据](events.md)和中断目标。Claude 尽力提交时不推定工作身份。两者在写出前因帧超限等原因明确拒绝输入时，保留错误并返回 `not_applied`、`Sent=false`，原生接纳与记录未知。已尝试写入但未确认写完时 `Sent` 保持未知。
+`Sent`、`NativeAccepted`、`NativeRecorded` 分别报告写出、原生接纳和原生记录三种观察。缺省表示未知，显式 false 表示有否定证据。提交引用仅标识这次输入。Codex 已确认的工作另外提供 `workId`，用于匹配[实时工作证据](events.md)和中断目标。Claude 尽力提交成功时，`workId` 取写入结算时的 SDK 中断目标。同轮追加沿用该目标，目标已撤销时省略。该关联不证明原生接纳或执行。两者在写出前因帧超限等原因明确拒绝输入时，保留错误并返回 `not_applied`、`Sent=false`，原生接纳与记录未知。已尝试写入但未确认写完时 `Sent` 保持未知。
 
 | 输入结果 | 足以给出该结果的观察 |
 | --- | --- |

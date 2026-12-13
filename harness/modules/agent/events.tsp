@@ -139,6 +139,7 @@ model ReplayCompletedPayload {
 }
 
 model WorkEvidence {
+  /** inactive 关联实际撤销的中断目标，未撤销目标时可省略。 */
   id?: NonEmptyString;
   child?: boolean;
   status?: "active" | "inactive" | "terminal";

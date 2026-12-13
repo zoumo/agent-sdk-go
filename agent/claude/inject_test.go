@@ -53,14 +53,17 @@ func TestInjectWritesContextWithoutCreatingInterruptTarget(t *testing.T) {
 }
 
 func TestInjectRejectsUnconfirmedOrOldClaudeVersion(t *testing.T) {
-	for _, version := range []string{"", "2.1.258", "2.1.340", "2.1.341-beta"} {
+	for _, version := range []string{"", "2.1.258", "2.1.292", "2.1.341-beta"} {
 		t.Run(version, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 			defer cancel()
 			cwd := t.TempDir()
 			init := strings.Replace(claudeSessionInitFrame(t, "native-version", cwd),
 				`"claude_code_version":"2.1.341"`, `"claude_code_version":"`+version+`"`, 1)
-			session, _ := openClaudeInteractionSession(t, ctx, cwd, "passed", agent.ToolOptions{}, init)
+			session, stream := openClaudeInteractionSession(t, ctx, cwd, "passed", agent.ToolOptions{}, init)
+			event := nextEvent(t, ctx, stream)
+			require.IsType(t, agent.SessionErrorPayload{}, event.Payload)
+			require.Subset(t, event.Meta["claude"], map[string]any{"observationReason": "relationship-version-unverified"})
 			receipt, err := session.(agent.Injector).Inject(ctx, claudeTextInput("context"))
 			require.Error(t, err)
 			assert.Equal(t, agent.ErrorUnsupported, agent.CodeOf(err))

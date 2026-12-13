@@ -1,0 +1,21 @@
+agent/claude/session.go
+  s_d14cc007d6b9e9::t_cf858f8506797c 49,207,406-407
+agent/claude/formal_input_test.go
+  s_d14cc007d6b9e9::t_a4a5c611450532 237-248,264-266,279
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "24cf3c473848636357b4ba6b706ca5318ecdb3ee",
+  "prompts": {},
+  "sessions": {
+    "s_d14cc007d6b9e9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27151-accf-7181-8579-3c40abb2680b",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

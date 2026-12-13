@@ -143,10 +143,11 @@ func (s *session) observe() {
 			s.finishObservation(operationError("receive", err), nil)
 			return
 		}
-		events, err := s.project(event, reader.Fields)
+		events, projectionErr := s.project(event, reader.Fields)
 		reader.Fields = nil // Do not retain the last body while waiting for the next frame.
+		err = s.stream.Publish(events)
 		if err == nil {
-			err = s.stream.Publish(events)
+			err = projectionErr
 		}
 		if err != nil {
 			deliveryErr := operationError("event_delivery", err)

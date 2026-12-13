@@ -1,6 +1,7 @@
 package agentcodex
 
 import (
+	"context"
 	"errors"
 	"io"
 	"strings"
@@ -12,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/client/codex"
 )
 
 func TestBackgroundTerminalSnapshotAndNativeStop(t *testing.T) {
@@ -219,4 +221,126 @@ func TestBackgroundTerminalResumeRefreshesWithoutRestoringAuthority(t *testing.T
 		require.Equal(t, agent.ErrorUnsupported, agent.CodeOf(session.CancelBackground(ctx, stale)))
 		require.Empty(t, peer.terminals)
 	})
+}
+
+func TestBackgroundTerminalReconnectReconcilesIdleSnapshot(t *testing.T) {
+	for _, firstList := range []string{"empty", "timeout", "partial", "unsupported", "older version"} {
+		t.Run(firstList, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				ctx := t.Context()
+				const version = "codex-cli/0.177.3 (test)"
+				const terminal = `{"processId":"old","itemId":"cmd","command":"sleep 10","cwd":"/test"}`
+				first := &recoveryPeer{userAgent: version, terminals: make(chan recoveryRequest, 4)}
+				next := &recoveryPeer{userAgent: version, terminals: make(chan recoveryRequest, 4)}
+				if firstList == "older version" {
+					next.userAgent = "codex-cli/0.177.2 (test)"
+				}
+				core := New(Config{Connect: Endpoint("unix:///tmp/test.sock")})
+				core.dial = func(ctx context.Context) (*codex.Client, error) {
+					if first.replies == nil {
+						return first.dial(ctx)
+					}
+					return next.dial(ctx)
+				}
+				_, err := core.Start(ctx)
+				require.NoError(t, err)
+				defer core.Stop(ctx)
+				opened, err := core.Open(ctx, agent.OpenOptions{Cwd: "/test", Tools: agent.ToolOptions{DisableSubagents: true}})
+				require.NoError(t, err)
+				defer opened.Close(ctx)
+
+				list := func(peer *recoveryPeer, cursor string) recoveryRequest {
+					t.Helper()
+					synctest.Wait()
+					require.Len(t, peer.terminals, 1)
+					req := <-peer.terminals
+					require.Equal(t, "thread/backgroundTerminals/list", req.Method)
+					require.Equal(t, "1", req.Params.ThreadID)
+					require.Equal(t, cursor, req.Params.Cursor)
+					return req
+				}
+				first.notifyLifecycle(t, startT3)
+				first.notifyLifecycle(t, endT3)
+				first.respond(list(first, ""), `"result":{"data":[`+terminal+`]}`)
+				synctest.Wait()
+				require.Equal(t, agent.StateIdle, opened.Status().State)
+				require.Len(t, opened.Status().Background, 1)
+
+				time.Sleep(terminalPollInterval)
+				list(first, "") // Disconnect with an old attachment's list still in flight.
+				require.NoError(t, first.replies.Close())
+				synctest.Wait()
+				require.Len(t, next.resumes, 1)
+				next.respond(<-next.resumes, `"result":`+recoveryResult("1"))
+				synctest.Wait()
+
+				reconciledAt := time.Now()
+				switch firstList {
+				case "empty":
+					next.respond(list(next, ""), `"result":{"data":[]}`)
+				case "timeout":
+					timedOut := list(next, "")
+					time.Sleep(5 * time.Second)
+					synctest.Wait()
+					require.Empty(t, next.terminals)
+					time.Sleep(terminalPollInterval)
+					retry := list(next, "")
+					next.respond(timedOut, `"result":{"data":[`+terminal+`]}`)
+					synctest.Wait()
+					require.Empty(t, opened.Status().Background)
+					reconciledAt = time.Now()
+					next.respond(retry, `"result":{"data":[]}`)
+				case "partial":
+					next.respond(list(next, ""), `"result":{"data":[`+terminal+`],"nextCursor":"page-two"}`)
+					next.respond(list(next, "page-two"), `"error":{"code":-32603,"message":"page unavailable"}`)
+					synctest.Wait()
+					require.Empty(t, opened.Status().Background)
+					time.Sleep(terminalPollInterval)
+					reconciledAt = time.Now()
+					next.respond(list(next, ""), `"result":{"data":[]}`)
+				case "unsupported":
+					next.respond(list(next, ""), `"error":{"code":-32601,"message":"method not found"}`)
+				}
+				synctest.Wait()
+				time.Sleep(3 * terminalPollInterval)
+				require.Empty(t, next.terminals)
+				require.Equal(t, agent.StateIdle, opened.Status().State)
+				require.Empty(t, opened.Status().Background)
+
+				stream, err := opened.Events()
+				require.NoError(t, err)
+				require.NoError(t, opened.Close(ctx))
+				var sawOld bool
+				var refreshed int
+				for {
+					event, err := stream.Next(ctx)
+					if errors.Is(err, io.EOF) {
+						break
+					}
+					require.NoError(t, err)
+					state, ok := event.Payload.(agent.StateUpdatePayload)
+					if !ok {
+						continue
+					}
+					if len(state.Background) > 0 {
+						require.False(t, sawOld, "old or partial listing must not publish after reconnect")
+						require.Equal(t, "old", state.Background[0].TerminalID)
+						sawOld = true
+						continue
+					}
+					if sawOld {
+						require.False(t, event.Time.Before(reconciledAt), "clear only after reconciliation")
+						require.Equal(t, agent.StateIdle, state.State)
+						require.Equal(t, agent.StateIdle, state.PreviousState)
+						require.Empty(t, state.StopReason)
+						require.Nil(t, state.Error)
+						require.Nil(t, event.Work)
+						refreshed++
+					}
+				}
+				require.True(t, sawOld)
+				require.Equal(t, 1, refreshed, "the stream must report the recovered empty background")
+			})
+		})
+	}
 }

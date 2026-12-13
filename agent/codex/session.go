@@ -49,6 +49,9 @@ type session struct {
 	mainTurn mainTurnOwnership
 	state    *agent.SessionState
 
+	// Guarded by mu. An invalidated terminal list still needs a refresh.
+	terminalResetPending bool
+
 	interactions      map[agent.InteractionRef]*pendingInteraction
 	requestRefs       map[string]agent.InteractionRef
 	interactionLedger *interactionledger.Ledger
@@ -529,13 +532,14 @@ func (s *session) receiveUntilTerminal(recovering bool) (error, bool) {
 	native := s.native
 	if native.ShouldProbeBackgroundTerminals() {
 		feed = &terminalFeed{wake: make(chan struct{}, 1), settled: make(map[string]bool)}
-		if _, resumed := native.ResumeResponse(); resumed {
+		_, resumed := native.ResumeResponse()
+		if resumed {
 			feed.refresh()
 		}
 		pollerDone := make(chan struct{})
 		go func() {
 			defer close(pollerDone)
-			if err := s.pollTerminals(ctx, native, feed); err != nil {
+			if err := s.pollTerminals(ctx, native, feed, resumed); err != nil {
 				stop(err)
 			}
 		}()
@@ -543,6 +547,10 @@ func (s *session) receiveUntilTerminal(recovering bool) (error, bool) {
 			stop(nil)
 			<-pollerDone
 		}()
+	} else if recovering {
+		if err := s.publishTerminals(nil); err != nil {
+			return err, true
+		}
 	}
 	for {
 		received, err := native.Receive(ctx)

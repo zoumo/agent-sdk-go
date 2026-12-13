@@ -1,0 +1,18 @@
+agent/codex/formal_interrupt_test.go
+  h_23989114018fcb 8,245-298
+verification/interrupt/README.md
+  h_23989114018fcb 63,66-69
+verification/interrupt/manifest.toml
+  h_23989114018fcb 25,202
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "abb130a7e279b1d4d8eb1227f7bac109534ca164",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

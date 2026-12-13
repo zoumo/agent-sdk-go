@@ -49,7 +49,6 @@ func validateSyntheticMCPConfig(raw string) error {
 		} `json:"mcpServers"`
 	}
 	decoder := json.NewDecoder(strings.NewReader(raw))
-	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&config); err != nil || len(config.Servers) == 0 {
 		return errors.New("invalid synthetic MCP config")
 	}

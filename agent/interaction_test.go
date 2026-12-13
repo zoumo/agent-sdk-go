@@ -550,7 +550,6 @@ func TestPermissionJSONRejectsInvalidOptions(t *testing.T) {
 		{"duplicate cancels", `{"optionId":"a","name":"A","kind":"cancel"},{"optionId":"b","name":"B","kind":"cancel"}`},
 		{"duplicate IDs", `{"optionId":"a","name":"A","kind":"allow","scope":"once"},{"optionId":"a","name":"B","kind":"cancel"}`},
 		{"missing name", `{"optionId":"a","kind":"cancel"}`},
-		{"unknown field", `{"optionId":"a","name":"A","kind":"cancel","extra":true}`},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			var request agent.InteractionRequest

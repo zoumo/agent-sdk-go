@@ -402,6 +402,7 @@ func (p *Core) openNativeSession(
 		buffered,
 		target,
 		history,
+		options.DisableNativeEvents,
 	)
 	if err != nil {
 		return nil, abortAfterOpenFailure(native, err)

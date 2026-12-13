@@ -44,7 +44,11 @@ func (s *session) projectPermission(request *native.PermissionRequest, raw json.
 		})
 		entry.options[option.ID] = true
 	}
-	if request.SessionID != s.ID() || payload.Validate() != nil {
+	if request.SessionID != s.ID() {
+		entry.cancel()
+		return nil
+	}
+	if payload.Validate() != nil {
 		entry.cancel()
 		return s.unmapped(raw)
 	}
@@ -54,8 +58,11 @@ func (s *session) projectPermission(request *native.PermissionRequest, raw json.
 func (s *session) projectForm(request *native.ElicitationRequest, raw json.RawMessage) error {
 	entry := &interaction{kind: agent.InteractionForm, form: request}
 	payload := agent.InteractionRequest{Kind: entry.kind, Message: request.Message}
-	if request.SessionID != s.ID() ||
-		decodeJSON(request.RequestedSchema, &payload.RequestedSchema) != nil || payload.Validate() != nil {
+	if request.SessionID != s.ID() {
+		entry.cancel()
+		return nil
+	}
+	if decodeJSON(request.RequestedSchema, &payload.RequestedSchema) != nil || payload.Validate() != nil {
 		entry.cancel()
 		return s.unmapped(raw)
 	}
@@ -67,7 +74,7 @@ func (s *session) registerInteraction(entry *interaction, request agent.Interact
 	defer s.mu.Unlock()
 	if s.closed || s.interrupting {
 		entry.cancel()
-		return nil
+		return s.publishNative(raw, nil)
 	}
 	if s.workID == "" && s.writing != nil && s.writing.write.Started() {
 		// A request can arrive before the transport wakes the prompt writer.
@@ -84,7 +91,7 @@ func (s *session) registerInteraction(entry *interaction, request agent.Interact
 	}
 	entry.ref, entry.sequence, entry.workID = ref, sequence, s.workID
 	s.interactions[ref] = entry
-	return s.publish(agent.InteractionRequestedPayload{Interaction: ref, Request: request, Blocking: true})
+	return s.publishNativePayload(raw, agent.InteractionRequestedPayload{Interaction: ref, Request: request, Blocking: true})
 }
 
 func (entry *interaction) cancel() {

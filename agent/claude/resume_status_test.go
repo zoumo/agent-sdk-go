@@ -168,8 +168,8 @@ func TestProviderResumeDrainsSanitizedWritesLostAfterSuccess(t *testing.T) {
 	require.NoError(t, session.Wait(ctx))
 	diagnostic := nextEvent(t, ctx, stream)
 	require.Equal(t, claudeResumePeerSessionID, diagnostic.SessionID)
-	payload, ok := diagnostic.Payload.(agent.UnsupportedNativeEventPayload)
-	require.True(t, ok, "expected one independent shutdown diagnostic")
+	payload := diagnostic.Native
+	require.NotNil(t, payload, "expected one independent shutdown diagnostic")
 	require.JSONEq(t, fmt.Sprintf(`{"type":"system","subtype":"session_writes_lost","session_id":%q,"lost":["transcript","global_config"],`+
 		`"error_code":"ENOSPC","transcript_session_ids":[%q,"prior"]}`, claudeResumePeerSessionID, claudeResumePeerSessionID), string(payload.Raw))
 	_, err = stream.Next(ctx)

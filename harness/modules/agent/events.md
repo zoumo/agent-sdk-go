@@ -174,4 +174,17 @@ SDK 使用动作类别时按工具身份分类。例如 Codex 的 `commandExecut
 
 ### 原生诊断
 
-无法映射的原生实时事件使用 `session.unsupported_native_event` 交付，携带 `agentType` 和完整 JSON 对象 `raw`。未知字段、显式 null 和数值精度均须保留。已知协议分支的内容或身份错误则可用 `session.error` 报告具体原因，例如 Claude 无法确定文本 block 坐标。发布诊断本身不终止流。消费者通过 `Next` 判断流是否排空，通过 [Session.Wait](design.md#等待与终态) 判断 Session 是否终止。
+### 原生事件
+
+[会话选项](session-options.md#原生事件开关)默认开启原生事件。以当前 Session 的原生接收流为边界，每次接收按原始顺序交付一份顶层 `native`，消费方自行决定是否处理。SDK 在业务过滤或去重前识别来源，控制帧、内部消费、未知扩展、迟到帧和重复到达也逐次交付。其他会话输入、SDK 合成记录及独立加载的历史记录不进入该投影。原文包含非空 `agentType` 与 JSON 对象 `raw`。保留未知字段、显式 null 和数值精度，空白和字节布局可变。
+
+| 同源统一输出 | 启用时 |
+| --- | --- |
+| 完整转换为一条 | 统一事件携带 `native` |
+| 完整转换为多条 | 先发 `session.native_event`，原因 `expanded`，随后发统一事件 |
+| 业务过滤或内部消费后为空 | 单发 `session.native_event`，原因 `consumed` |
+| 完全或部分无法映射 | 先发 `session.native_event`，原因 `unsupported`，随后发所有可用统一事件 |
+
+独立事件的 payload 只含 `reason`，信封必须含 `native`，不含 Item、Work 或 Replay。同源统一输出不再附原文。整个批次通过既有的单消费者流原子发布，批次不交错。独立事件不改变工作状态、检查点或交互登记。历史加载证据仍由 `replay.native` 提供。两种开关状态下，适配器的 `_meta` 只保留诊断坐标等扩展信息。
+
+已知协议错误沿用原有错误路径，例如 Claude 无法确定文本 block 坐标时可发布 `session.error`。转换失败时仍保留有效接收的原文。关闭时省略独立事件与业务事件的顶层 `native`，并省去仅为交付原文所需的复制或编码。映射缺口遥测与开关无关，不记录原文、请求正文或凭据。消费者通过 `Next` 判断流是否排空，通过 [Session.Wait](design.md#等待与终态) 判断 Session 是否终止。

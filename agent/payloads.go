@@ -186,14 +186,20 @@ type SessionErrorPayload struct {
 
 func (SessionErrorPayload) eventType() EventType { return EventSessionError }
 
-// UnsupportedNativeEventPayload describes a live native event that the adapter
-// could not map. The adapter can continue publishing subsequent events.
-type UnsupportedNativeEventPayload struct {
-	AgentType string          `json:"agentType"`
-	Raw       json.RawMessage `json:"raw"`
+// NativeEventReason describes why a native event is published on its own.
+type NativeEventReason string
+
+const (
+	NativeEventConsumed    NativeEventReason = "consumed"
+	NativeEventUnsupported NativeEventReason = "unsupported"
+	NativeEventExpanded    NativeEventReason = "expanded"
+)
+
+type NativeEventPayload struct {
+	Reason NativeEventReason `json:"reason"`
 }
 
-func (UnsupportedNativeEventPayload) eventType() EventType { return EventSessionUnsupportedNativeEvent }
+func (NativeEventPayload) eventType() EventType { return EventSessionNativeEvent }
 
 type InfoUpdatePayload struct {
 	Title     *string    `json:"title,omitempty"`

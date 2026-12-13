@@ -89,8 +89,8 @@ func TestPiInjectorReceipts(t *testing.T) {
 				}()
 				event, err := stream.Next(ctx)
 				require.NoError(t, err)
-				raw, ok := event.Payload.(agent.UnsupportedNativeEventPayload)
-				require.True(t, ok)
+				raw := event.Native
+				require.NotNil(t, raw)
 				require.JSONEq(t, `{"type":"fixture_received"}`, string(raw.Raw))
 				busy, err := injector.Inject(ctx, input)
 				require.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
@@ -120,8 +120,8 @@ func TestPiInjectorReceipts(t *testing.T) {
 					assert.Equal(t, "pi_extension_send_message_failed", failure.Reason)
 					event, err = stream.Next(ctx)
 					require.NoError(t, err)
-					native, ok := event.Payload.(agent.UnsupportedNativeEventPayload)
-					require.True(t, ok)
+					native := event.Native
+					require.NotNil(t, native)
 					assert.Contains(t, string(native.Raw), "test append failure")
 				}
 				require.NoError(t, session.Close(ctx))

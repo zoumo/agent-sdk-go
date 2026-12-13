@@ -58,9 +58,13 @@ func completeFact(event agent.Event) itemFact {
 	return itemFact{}
 }
 
-func (s *session) publishObserved(source ct.EventIdentity, events []agent.Event) error {
+func (s *session) publishObserved(source ct.EventIdentity, raw json.RawMessage, events []agent.Event) error {
 	if s.recovery == nil || source.TurnID == "" || source.ThreadID != "" && source.ThreadID != s.id {
-		return s.pushEvents(events)
+		batch, err := s.nativeEvents.Batch(raw, events)
+		if err != nil {
+			return err
+		}
+		return s.pushEvents(batch)
 	}
 	checkpoint := &s.checkpoint
 	if s.overlap.delivered != nil {
@@ -72,6 +76,7 @@ func (s *session) publishObserved(source ct.EventIdentity, events []agent.Event)
 	}
 	filtered := events[:0]
 	var changes turnFacts
+	var firstBusiness agent.EventType
 	for _, event := range events {
 		if fact := completeFact(event); fact.item != "" {
 			content, err := json.Marshal(event.Payload)
@@ -91,17 +96,21 @@ func (s *session) publishObserved(source ct.EventIdentity, events []agent.Event)
 			}
 			changes[fact] = digest
 		}
+		if firstBusiness == "" && event.Type() != agent.EventSessionNativeEvent {
+			firstBusiness = event.Type()
+		}
 		filtered = append(filtered, event)
 	}
-	if len(filtered) == 0 {
-		return nil
+	batch, err := s.nativeEvents.Batch(raw, filtered)
+	if err != nil {
+		return err
 	}
-	if accepted, err := s.stream.TryPublishInteractionBatch(filtered, &s.mu, s.markAdmitted); err != nil || !accepted {
+	if accepted, err := s.stream.TryPublishInteractionBatch(batch, &s.mu, s.markAdmitted); err != nil || !accepted {
 		return err
 	}
 	if source.TurnID != checkpoint.current && !s.overlap.turns[source.TurnID] {
-		switch filtered[0].Type() {
-		case agent.EventSessionUnsupportedNativeEvent, agent.EventSessionError:
+		switch firstBusiness {
+		case "", agent.EventSessionError:
 			return nil
 		}
 		checkpoint.advance(source.TurnID, s.overlap.delivered)
@@ -199,7 +208,7 @@ func (s *session) compensate(ctx context.Context, client *codex.Client, response
 			if err != nil {
 				return err
 			}
-			if err := s.publishObserved(source, events); err != nil {
+			if err := s.publishObserved(source, nil, events); err != nil {
 				return err
 			}
 		}

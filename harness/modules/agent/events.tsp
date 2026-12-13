@@ -14,7 +14,7 @@ namespace EventName {
   alias ToolCallChunk = "agent.tool_call_chunk";
   alias StateUpdate = "session.state_update";
   alias Error = "session.error";
-  alias UnsupportedNativeEvent = "session.unsupported_native_event";
+  alias NativeEvent = "session.native_event";
   alias InfoUpdate = "session.info_update";
   alias ConfigOptionUpdate = "session.config_option_update";
   alias AvailableCommandsUpdate = "session.available_commands_update";
@@ -35,7 +35,7 @@ union EventType {
   EventName.ToolCallChunk,
   EventName.StateUpdate,
   EventName.Error,
-  EventName.UnsupportedNativeEvent,
+  EventName.NativeEvent,
   EventName.InfoUpdate,
   EventName.ConfigOptionUpdate,
   EventName.AvailableCommandsUpdate,
@@ -64,14 +64,7 @@ union Event<Envelope extends {} = {}> {
     },
     Envelope
   >,
-  unsupportedNativeEvent: SessionEvent<
-    EventName.UnsupportedNativeEvent,
-    {
-      agentType: NonEmptyString,
-      raw: JsonObject,
-    },
-    Envelope
-  >,
+  nativeEvent: StandaloneNativeEvent<Envelope>,
   infoUpdate: SessionEvent<EventName.InfoUpdate, InfoUpdate, Envelope>,
   configOptionUpdate: SessionEvent<
     EventName.ConfigOptionUpdate,
@@ -112,7 +105,7 @@ union Event<Envelope extends {} = {}> {
 union ReplayEvent {
   live: Event,
   history: ReplayContentEvent,
-  completed: SessionEvent<"session.replay_completed", ReplayCompletedPayload>,
+  completed: OmitProperties<SessionEvent<"session.replay_completed", ReplayCompletedPayload>, "native">,
 }
 
 model ReplaySource {
@@ -126,11 +119,11 @@ model ReplayEnvelope {
 }
 
 union ReplayContentEvent {
-  userMessage: ItemEvent<EventName.UserMessage, MessagePayload, ReplayEnvelope>,
-  agentMessage: ItemEvent<EventName.AgentMessage, MessagePayload, ReplayEnvelope>,
-  agentThinking: ItemEvent<EventName.AgentThinking, MessagePayload, ReplayEnvelope>,
-  toolCall: ItemEvent<EventName.ToolCall, ToolCallPayload, ReplayEnvelope>,
-  toolResult: ItemEvent<EventName.ToolResult, ToolResultPayload, ReplayEnvelope>,
+  userMessage: OmitProperties<ItemEvent<EventName.UserMessage, MessagePayload, ReplayEnvelope>, "native">,
+  agentMessage: OmitProperties<ItemEvent<EventName.AgentMessage, MessagePayload, ReplayEnvelope>, "native">,
+  agentThinking: OmitProperties<ItemEvent<EventName.AgentThinking, MessagePayload, ReplayEnvelope>, "native">,
+  toolCall: OmitProperties<ItemEvent<EventName.ToolCall, ToolCallPayload, ReplayEnvelope>, "native">,
+  toolResult: OmitProperties<ItemEvent<EventName.ToolResult, ToolResultPayload, ReplayEnvelope>, "native">,
 }
 
 model ReplayCompletedPayload {
@@ -143,6 +136,21 @@ model WorkEvidence {
   id?: NonEmptyString;
   child?: boolean;
   status?: "active" | "inactive" | "terminal";
+}
+
+model NativeEvent {
+  agentType: NonEmptyString;
+  raw: JsonObject;
+}
+
+model NativeEventPayload {
+  reason: "consumed" | "unsupported" | "expanded";
+}
+
+model StandaloneNativeEvent<Envelope extends {} = {}> {
+  ...OmitProperties<SessionEvent<EventName.NativeEvent, NativeEventPayload, Envelope>, "work" | "native">;
+
+  native: NativeEvent;
 }
 
 model SessionEvent<Type extends string, Payload, Envelope extends {} = {}> {
@@ -162,11 +170,12 @@ model SessionEvent<Type extends string, Payload, Envelope extends {} = {}> {
 
   type: Type;
   payload: Payload;
+  native?: NativeEvent;
 
   /**
-   * Native coordinates are diagnostic evidence. A retained Codex Item carries
-   * codex.method (thread/resume or thread/turns/list) and codex.raw, with no
-   * explicit replay marker. Credentials and recovery material must be excluded.
+   * Native coordinates are diagnostic evidence. A retained Codex Item may carry
+   * codex.method (thread/resume or thread/turns/list). Exclude native frames,
+   * credentials and recovery material.
    */
   _meta?: JsonObject;
 }

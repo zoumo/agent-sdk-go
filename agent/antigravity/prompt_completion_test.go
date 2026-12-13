@@ -114,7 +114,7 @@ func TestPromptUsageAdmittedBeforeLaterWrite(t *testing.T) {
 				release := make(chan struct{})
 				client, err := native.Attach(&pauseAfterFrame{Conn: local, release: release, remaining: 2}, local, native.ConnectionOptions{})
 				require.NoError(t, err)
-				session := newSession(New(Config{}), client, "synthetic-session", agent.Capabilities{})
+				session := newSession(New(Config{}), client, "synthetic-session", agent.Capabilities{}, false)
 				defer func() {
 					session.stream.ObservationEnded(nil)
 					_ = session.Wait(context.Background())
@@ -224,7 +224,7 @@ func testObservedPromptCompletionAfterLocalWriteFailure(t *testing.T, scenario p
 	client, err := native.Attach(&pauseAfterFrame{Conn: local, release: fail, err: io.ErrClosedPipe, remaining: scenario.failOn}, local,
 		native.ConnectionOptions{Limits: native.Limits{MaxFrameBytes: frameLimit}})
 	require.NoError(t, err)
-	session := newSession(New(Config{}), client, "synthetic-session", agent.Capabilities{})
+	session := newSession(New(Config{}), client, "synthetic-session", agent.Capabilities{}, false)
 	defer func() {
 		session.stream.ObservationEnded(nil)
 		_ = session.Wait(context.Background())
@@ -287,8 +287,8 @@ func testObservedPromptCompletionAfterLocalWriteFailure(t *testing.T, scenario p
 	case scenario.matched:
 		event, err := stream.Next(ctx)
 		require.NoError(t, err)
-		require.Equal(t, agent.EventSessionUnsupportedNativeEvent, event.Type())
-		assert.Equal(t, completions[0].Raw, event.Payload.(agent.UnsupportedNativeEventPayload).Raw)
+		require.Equal(t, agent.EventSessionNativeEvent, event.Type())
+		assert.Equal(t, completions[0].Raw, event.Native.Raw)
 	}
 	state, err := stream.Next(ctx)
 	require.NoError(t, err)

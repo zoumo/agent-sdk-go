@@ -99,7 +99,7 @@ func TestClaudeContextSummaryDropsLateSamplesWithoutBlockingForeground(t *testin
 	peer.send(`{"type":"system","subtype":"compact_boundary","session_id":%q}`, id)
 	peer.reply(initial.RequestID, `{"totalTokens":999}`)
 	assert.Equal(t, agent.ContextUsageUnknown, nextClaudeUsage(t, ctx, stream).Context.State)
-	assert.IsType(t, agent.UnsupportedNativeEventPayload{}, nextEvent(t, ctx, stream).Payload)
+	assert.IsType(t, agent.NativeEventPayload{}, nextEvent(t, ctx, stream).Payload)
 	compacted := expectContextSummary(t, peer)
 
 	modelChanged := make(chan error, 1)

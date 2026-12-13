@@ -64,6 +64,11 @@ func TestStartOrSteerMapsMinimalEventsAndPreservesNativeEvidence(t *testing.T) {
 	assert.True(t, *second.Acceptance.Sent)
 	assert.Nil(t, second.Acceptance.NativeAccepted)
 
+	init := nextEvent(t, ctx, stream)
+	require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, init.Payload)
+	require.NotNil(t, init.Native)
+	assert.Contains(t, string(init.Native.Raw), `"subtype":"init"`)
+
 	message, err := stream.Next(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, agent.EventAgentMessage, message.Type())
@@ -77,8 +82,9 @@ func TestStartOrSteerMapsMinimalEventsAndPreservesNativeEvidence(t *testing.T) {
 	require.NoError(t, message.Validate())
 
 	claudeMeta := requireClaudeMeta(t, message)
-	raw, ok := claudeMeta["raw"].(json.RawMessage)
-	require.True(t, ok)
+	require.NotContains(t, claudeMeta, "raw")
+	require.NotNil(t, message.Native)
+	raw := message.Native.Raw
 	var native map[string]json.RawMessage
 	require.NoError(t, json.Unmarshal(raw, &native))
 	assert.JSONEq(t, `{"precise":9007199254740993}`, string(native["future"]))
@@ -93,6 +99,11 @@ func TestStartOrSteerMapsMinimalEventsAndPreservesNativeEvidence(t *testing.T) {
 	require.NotNil(t, running.State)
 	assert.Equal(t, agent.StateRunning, *running.State)
 	assert.Equal(t, time.Date(2026, 11, 7, 12, 34, 57, 0, time.UTC), runningEvent.Time)
+
+	result := nextEvent(t, ctx, stream)
+	require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, result.Payload)
+	require.NotNil(t, result.Native)
+	assert.Contains(t, string(result.Native.Raw), `"type":"result"`)
 
 	idleEvent, err := stream.Next(ctx)
 	require.NoError(t, err)

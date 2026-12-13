@@ -16,6 +16,9 @@ import (
 // stay disabled). Adapter-specific creation options belong on the concrete adapter.
 type OpenOptions struct {
 	Cwd string
+	// DisableNativeEvents omits original live native events from the session stream.
+	// The zero value delivers native events alongside the unified projection.
+	DisableNativeEvents bool
 	// PermissionPreset selects the approval and sandbox settings for this
 	// operation. Core.Open and Core.Resume use DefaultPermissionPreset when omitted.
 	PermissionPreset PermissionPreset

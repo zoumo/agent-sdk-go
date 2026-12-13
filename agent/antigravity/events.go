@@ -7,22 +7,22 @@ import (
 	jsonv2 "encoding/json/v2"
 	"errors"
 	"math"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/agent/internal/eventenvelope"
 	native "github.com/zoumo/agent-sdk-go/client/antigravity"
 	"github.com/zoumo/agent-sdk-go/internal/antigravitycontrol"
 )
 
-func (s *session) publish(payload agent.Payload) error {
+func (s *session) publishNativePayload(raw json.RawMessage, payload agent.Payload) error {
 	event, err := s.event(payload)
 	if err != nil {
 		return err
 	}
-	return s.stream.Publish([]agent.Event{event})
+	return s.publishNative(raw, []agent.Event{event})
 }
 
 func (s *session) event(payload agent.Payload) (agent.Event, error) {
@@ -30,9 +30,15 @@ func (s *session) event(payload agent.Payload) (agent.Event, error) {
 }
 
 func (s *session) unmapped(raw json.RawMessage) error {
-	return s.publish(agent.UnsupportedNativeEventPayload{
-		AgentType: "antigravity", Raw: slices.Clone(raw),
-	})
+	return s.publishNative(raw, []agent.Event{eventenvelope.NativeGap(time.Time{}, nil)})
+}
+
+func (s *session) publishNative(raw json.RawMessage, events []agent.Event) error {
+	batch, err := s.nativeEvents.Batch(raw, events)
+	if err != nil {
+		return err
+	}
+	return s.stream.Publish(batch)
 }
 
 func (s *session) project(event native.Event) error {
@@ -46,7 +52,7 @@ func (s *session) project(event native.Event) error {
 		return s.projectForm(event.Elicitation, raw)
 	case event.Update != nil:
 		if event.Update.SessionID != s.ID() {
-			return s.unmapped(raw)
+			return nil
 		}
 		return s.projectUpdate(event.Update, raw)
 	default:
@@ -95,7 +101,7 @@ func (s *session) projectUpdate(update *native.SessionUpdate, raw json.RawMessag
 	case "tool_call", "tool_call_update":
 		item, payload = s.projectTool(update)
 	case "usage_update":
-		return s.projectUsage(update.Payload)
+		return s.projectUsage(raw, update.Payload)
 	case "config_option_update":
 		var config agent.ConfigOptionUpdatePayload
 		if decodeJSON(update.Payload, &config) == nil {
@@ -119,16 +125,16 @@ func (s *session) projectUpdate(update *native.SessionUpdate, raw json.RawMessag
 		}
 		event, err := s.envelope.Event(item, payload, time.Time{}, map[string]any{"antigravity": nativeMeta})
 		if err == nil {
-			return s.stream.Publish([]agent.Event{event})
+			return s.publishNative(raw, []agent.Event{event})
 		}
 	}
 	return s.unmapped(raw)
 }
 
-func (s *session) projectUsage(raw json.RawMessage) error {
+func (s *session) projectUsage(raw, payloadJSON json.RawMessage) error {
 	var usage map[string]json.RawMessage
-	if decodeJSON(raw, &usage) != nil || usage == nil {
-		return nil //nolint:nilerr // A malformed usage block carries no usable observation.
+	if decodeJSON(payloadJSON, &usage) != nil || usage == nil {
+		return s.unmapped(raw)
 	}
 	var payload agent.UsageUpdatePayload
 	if usedRaw, ok := usage["used"]; ok {
@@ -160,9 +166,9 @@ func (s *session) projectUsage(raw json.RawMessage) error {
 		}
 	}
 	if payload.Context == nil && payload.Totals == nil {
-		return nil
+		return s.publishNative(raw, nil)
 	}
-	return s.publish(payload)
+	return s.publishNativePayload(raw, payload)
 }
 
 func (s *session) projectPrompt(completion *native.PromptCompletion, raw json.RawMessage) error {
@@ -196,12 +202,12 @@ func (s *session) projectPrompt(completion *native.PromptCompletion, raw json.Ra
 	turn := promptTurn(completion, prompt)
 	if !idle {
 		if observed != nil {
-			return s.publish(agent.SessionErrorPayload{Message: observed.Message, Reason: "prompt_failed"})
+			return s.publishNativePayload(raw, agent.SessionErrorPayload{Message: observed.Message, Reason: "prompt_failed"})
 		}
 		// An earlier prompt can finish while a steered prompt is still active.
 		// Its completion has no unified state transition.
 		if turn != nil {
-			return s.publish(agent.UsageUpdatePayload{Turn: turn})
+			return s.publishNativePayload(raw, agent.UsageUpdatePayload{Turn: turn})
 		}
 		return s.unmapped(raw)
 	}
@@ -230,7 +236,7 @@ func (s *session) projectPrompt(completion *native.PromptCompletion, raw json.Ra
 		return err
 	}
 	events = append(events, event)
-	return s.stream.Publish(events)
+	return s.publishNative(raw, events)
 }
 
 func promptTurn(completion *native.PromptCompletion, prompt *antigravitycontrol.PromptWriteState) *agent.TurnUsagePayload {

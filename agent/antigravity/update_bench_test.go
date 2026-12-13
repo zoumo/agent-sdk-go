@@ -23,7 +23,8 @@ func BenchmarkACPProjectUpdate(b *testing.B) {
 		{"result", `{"sessionUpdate":"tool_call","toolCallId":"read1","title":"read","kind":"read","status":"completed","content":[{"type":"content","content":{"text":"%s","type":"text"}}]}`, 8192},
 	} {
 		b.Run(tc.name, func(b *testing.B) {
-			s := session{envelope: eventenvelope.Envelope{SessionID: "test-session"}, tools: make(map[string]toolIdentity), stream: eventstream.New(eventstream.Hooks{})}
+			envelope := eventenvelope.Envelope{SessionID: "test-session"}
+			s := session{envelope: envelope, nativeEvents: eventenvelope.NativeSource{Envelope: envelope, AgentType: "antigravity"}, tools: make(map[string]toolIdentity), stream: eventstream.New(eventstream.Hooks{})}
 			b.Cleanup(func() { s.stream.ObservationEnded(nil); <-s.stream.Done() })
 			r, err := s.Events()
 			require.NoError(b, err)

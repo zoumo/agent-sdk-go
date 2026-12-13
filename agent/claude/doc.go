@@ -29,7 +29,7 @@
 // does not produce that mixed shape. The adapter rejects it with a
 // user_message_mixed_content_unsupported gap and emits no partial events. A
 // valid tool result containing non-text blocks emits
-// session.unsupported_native_event. Malformed user text and tool result blocks
+// session.native_event with reason unsupported. Malformed user text and tool result blocks
 // emit session.error. Identical completed blocks are suppressed within their
 // active response. Response-scoped block state is released when the
 // next response starts. An aborted assistant frame is reported rather than

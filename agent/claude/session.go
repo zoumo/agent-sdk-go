@@ -2,6 +2,7 @@ package agentclaude
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"sort"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/agent/internal/corelease"
+	"github.com/zoumo/agent-sdk-go/agent/internal/eventenvelope"
 	"github.com/zoumo/agent-sdk-go/agent/internal/eventstream"
 	"github.com/zoumo/agent-sdk-go/agent/internal/interactionledger"
 	"github.com/zoumo/agent-sdk-go/agent/internal/interrupt"
@@ -29,13 +31,14 @@ var (
 )
 
 type session struct {
-	connection *corelease.Connection
-	provider   *Core
-	native     *claude.Session
-	id         string
-	tools      agent.EffectiveTools
-	stream     *eventstream.Stream
-	releaseErr error
+	connection   *corelease.Connection
+	provider     *Core
+	native       *claude.Session
+	id           string
+	tools        agent.EffectiveTools
+	stream       *eventstream.Stream
+	nativeEvents eventenvelope.NativeSource
+	releaseErr   error
 
 	mu                sync.Mutex
 	closed            bool
@@ -73,6 +76,7 @@ func newSession(
 	buffered []claude.Received,
 	resume *resumeTarget,
 	history *replayAttachment,
+	disableNativeEvents bool,
 ) (*session, error) {
 	if sessionID == "" {
 		return nil, adapterError(
@@ -83,9 +87,13 @@ func newSession(
 		)
 	}
 	created := &session{
-		provider:          provider,
-		native:            native,
-		id:                sessionID,
+		provider: provider,
+		native:   native,
+		id:       sessionID,
+		nativeEvents: eventenvelope.NativeSource{
+			Envelope:  eventenvelope.Envelope{SessionID: sessionID},
+			AgentType: "claude", Disabled: disableNativeEvents, ReportGap: provider.telemetry.RecordMappingGap,
+		},
 		tools:             effectiveTools(tools),
 		interactions:      make(map[agent.InteractionRef]*pendingInteraction),
 		interactionRefs:   make(map[string]agent.InteractionRef),
@@ -129,7 +137,7 @@ func newSession(
 	// Finish conversion before starting a queue the caller must drain.
 	var staged []agent.Event
 	for _, received := range buffered {
-		events, err := created.convertReceived(received)
+		events, err := created.projectReceived(received)
 		if err != nil {
 			return nil, err
 		}
@@ -444,7 +452,7 @@ func (s *session) receiveUntilTerminal() (cause, deliveryErr error) {
 		if err := verifyResumeInit(s.resume, received.Event); err != nil {
 			return err, err
 		}
-		events, convertErr := s.convertReceived(received)
+		events, convertErr := s.projectReceived(received)
 		if convertErr != nil {
 			return convertErr, convertErr
 		}
@@ -458,6 +466,23 @@ func (s *session) receiveUntilTerminal() (cause, deliveryErr error) {
 			return failure, failure
 		}
 	}
+}
+
+func (s *session) projectReceived(received claude.Received) ([]agent.Event, error) {
+	events, err := s.convertReceived(received)
+	if err != nil {
+		return nil, err
+	}
+	var raw json.RawMessage
+	switch received.Kind {
+	case claude.ReceivedNative:
+		if received.Event != nil && (received.Event.IsReplay == nil || !*received.Event.IsReplay) {
+			raw = received.Raw
+		}
+	case claude.ReceivedRequest:
+		raw = received.Raw
+	}
+	return s.nativeEvents.Batch(raw, events)
 }
 
 func (s *session) pushEvents(events []agent.Event) error {

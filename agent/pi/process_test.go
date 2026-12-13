@@ -123,23 +123,23 @@ func TestPiFrameLifetime(t *testing.T) {
 	require.NoError(t, err)
 	_, err = session.StartOrSteer(ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "retain frames"}}}})
 	require.NoError(t, err)
-	next := func() agent.Payload {
+	next := func() agent.Event {
 		t.Helper()
 		event, readErr := stream.Next(ctx)
 		require.NoError(t, readErr)
-		return event.Payload
+		return event
 	}
-	require.IsType(t, agent.StateUpdatePayload{}, next())
-	require.IsType(t, agent.UnsupportedNativeEventPayload{}, next())
-	first, second := next().(agent.MessageChunk), next().(agent.MessageChunk)
-	malformed := next().(agent.UnsupportedNativeEventPayload)
+	require.IsType(t, agent.StateUpdatePayload{}, next().Payload)
+	require.IsType(t, agent.NativeEventPayload{}, next().Payload)
+	first, second := next().Payload.(agent.MessageChunk), next().Payload.(agent.MessageChunk)
+	malformed := next().Native
 	var results []json.RawMessage
 	for range 3 {
-		payload := next().(agent.ToolResultPayload)
+		payload := next().Payload.(agent.ToolResultPayload)
 		require.NotNil(t, payload.RawOutput)
 		results = append(results, (*payload.RawOutput).(json.RawMessage))
 	}
-	require.IsType(t, agent.StateUpdatePayload{}, next())
+	require.IsType(t, agent.StateUpdatePayload{}, next().Payload)
 	require.NoError(t, session.Close(ctx))
 	exit, err := process.WaitExit(ctx)
 	require.NoError(t, err)

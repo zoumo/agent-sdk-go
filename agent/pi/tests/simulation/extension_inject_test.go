@@ -55,7 +55,8 @@ func injectTestEvent(t *testing.T, kind, fact string, timestamp int64) agent.Eve
 	})
 	require.NoError(t, err)
 	return agent.Event{
-		EventID: kind, Payload: agent.UnsupportedNativeEventPayload{AgentType: "pi", Raw: raw},
-		Meta: map[string]any{"pi": map[string]any{"nativeType": kind}},
+		EventID: kind, Payload: agent.NativeEventPayload{Reason: agent.NativeEventUnsupported},
+		Native: &agent.NativeEvent{AgentType: "pi", Raw: raw},
+		Meta:   map[string]any{"pi": map[string]any{"nativeType": kind}},
 	}
 }

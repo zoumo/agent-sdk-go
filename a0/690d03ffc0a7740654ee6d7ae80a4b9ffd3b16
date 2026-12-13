@@ -1,0 +1,23 @@
+tests/simulation/driver/antigravity.go
+  s_e9d25ac66e1afa::t_aee6f02c337a8e 28-30
+tests/simulation/driver/antigravity_async.go
+  s_e9d25ac66e1afa::t_dfacb312f1608b 1-105
+tests/simulation/external/background.py
+  s_e9d25ac66e1afa::t_5ddbf1752ef2f1 358,361-362,365,372,413-467,471,477,521-525,543-545
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a0690d03ffc0a7740654ee6d7ae80a4b9ffd3b16",
+  "prompts": {},
+  "sessions": {
+    "s_e9d25ac66e1afa": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2709c-8e3e-78a1-9279-4116cf8f1a5f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

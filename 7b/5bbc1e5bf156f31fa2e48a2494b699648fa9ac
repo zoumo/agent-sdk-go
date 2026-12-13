@@ -1,0 +1,47 @@
+verification/interrupt/Interrupt.cfg
+  s_a2c6fe014c2fdd::t_cbd8b7a3ae83f6 1-4
+verification/interrupt/Audit.lean
+  s_a2c6fe014c2fdd::t_786b903d32f926 1-82
+verification/interrupt/Interrupt.tla
+  s_a2c6fe014c2fdd::t_b4c06119909f5d 5-6,16,25-27,51,56,60,64,67,70,73,76,79,82,85,88-89,98,104,108-109,114,120,125,130,135,140,145,150,160-163,204
+  s_a2c6fe014c2fdd::t_7a7dde7177a97e 19,31,43,59,71-72,83,107,190,195-196,198,207
+  s_a2c6fe014c2fdd::t_cbd8b7a3ae83f6 1-4,7-15,17-18,20-24,28-30,32-42,44-48,50,52-55,57-58,61-63,65,68-69,74-75,77-78,80-81,84,86-87,90-97,99-103,105-106,110-113,115-119,121-124,126-129,131-134,136-139,141-144,146-149,151-152,155-157,170-175,180,184-189,192-194,197,199-203,205,208-209,211
+  s_a2c6fe014c2fdd::t_e6cd805b12456b 49,66,164-166,169,176-179,181-183,191,206,210
+  s_a2c6fe014c2fdd::t_43fbe1cc086173 153-154,158-159,167-168
+agent/claude/formal_interrupt_test.go
+  s_a2c6fe014c2fdd::t_ec3f71d1d08819 1-4,6-118,121-123,126-152
+  s_a2c6fe014c2fdd::t_ea3b7d4a7f7724 5,119-120,124-125
+verification/interrupt/manifest.toml
+  s_a2c6fe014c2fdd::t_e6cd805b12456b 12,25,192,209
+  s_a2c6fe014c2fdd::t_68a2e23439b7ea 1-11,13-24,26-31,164-174,176,180-191,193-208
+  s_a2c6fe014c2fdd::t_ad38bb0fdf1481 32-163,175,177-179
+verification/interrupt/Interrupt.lean
+  s_a2c6fe014c2fdd::t_786b903d32f926 57,66,185
+  s_a2c6fe014c2fdd::t_a9bdc2be5f5b92 1-56,58-65,67-184,186-196
+agent/codex/formal_interrupt_test.go
+  s_a2c6fe014c2fdd::t_0046774d1e5dfc 1-125,130-243,265-309
+  s_a2c6fe014c2fdd::t_e6cd805b12456b 244-264
+  s_a2c6fe014c2fdd::t_68a2e23439b7ea 126-129
+mise-tasks/verify/formal/interrupt
+  s_a2c6fe014c2fdd::t_ad38bb0fdf1481 3
+  s_a2c6fe014c2fdd::t_68a2e23439b7ea 1-2,4
+verification/interrupt/README.md
+  s_a2c6fe014c2fdd::t_e6cd805b12456b 41,63,66
+  s_a2c6fe014c2fdd::t_f70c9341d44d05 1-40,42-62,64-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7b5bbc1e5bf156f31fa2e48a2494b699648fa9ac",
+  "prompts": {},
+  "sessions": {
+    "s_a2c6fe014c2fdd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26ee1-a916-74d1-ac38-fdc033077104",
+        "model": "group/researcher"
+      },
+      "human_author": null
+    }
+  }
+}

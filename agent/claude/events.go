@@ -50,6 +50,8 @@ func (s *session) convertReceived(received claude.Received) ([]agent.Event, erro
 		return s.convertRequest(received)
 	case claude.ReceivedObservation:
 		return s.observationGap(received)
+	case claudecontrol.LiveUnmapped:
+		return s.unsupportedNativeEvent(received, received.Event.Type, received.Event.Subtype, map[string]any{})
 	case claudecontrol.ContextSummaryObserved:
 		s.observeContextSummary(received)
 		return nil, nil
@@ -212,9 +214,12 @@ func (s *session) streamEvent(received claude.Received) ([]agent.Event, error) {
 	case "content_block_delta":
 		return s.streamDelta(received, parent, &frame)
 	case "content_block_stop":
-		if frame.Index != nil && *frame.Index >= 0 {
-			s.noteBlockStop(parent, *frame.Index)
+		if frame.Index == nil || *frame.Index < 0 {
+			return s.unsupportedNativeEvent(received, frame.Type, "", map[string]any{
+				"reason": "stream_block_coordinate_missing",
+			})
 		}
+		s.noteBlockStop(parent, *frame.Index)
 		return nil, nil
 	case "message_delta", "message_stop":
 		return nil, nil
@@ -1134,14 +1139,12 @@ func (s *session) commandsChangedEvent(
 }
 
 func (s *session) initialCommandsEvent(init claude.Event) ([]agent.Event, error) {
-	if init.System == nil {
-		return nil, nil
-	}
+	received := claude.Received{Kind: claude.ReceivedNative, Event: &init, Raw: init.Raw}
 	commands := make([]agent.AvailableCommand, 0, len(init.System.SlashCommands))
 	for _, name := range init.System.SlashCommands {
 		if name == "" {
 			return s.gap(
-				claude.Received{Event: &init, Raw: init.Raw},
+				received,
 				"available_command_identity_missing",
 				"Claude init available command has no name",
 				nil,
@@ -1150,7 +1153,7 @@ func (s *session) initialCommandsEvent(init claude.Event) ([]agent.Event, error)
 		commands = append(commands, agent.AvailableCommand{Name: name})
 	}
 	event, err := s.newEvent(
-		claude.Received{Event: &init, Raw: init.Raw},
+		received,
 		"",
 		agent.AvailableCommandsUpdatePayload{AvailableCommands: commands},
 		nativeEventTime(init.Raw),
@@ -1246,7 +1249,11 @@ func (s *session) gap(
 	if err != nil {
 		return nil, err
 	}
-	return []agent.Event{event}, nil
+	events := []agent.Event{event}
+	if received.Kind == claude.ReceivedNative || received.Kind == claude.ReceivedRequest {
+		events = append(events, eventenvelope.NativeGap(event.Time, event.Meta))
+	}
+	return events, nil
 }
 
 func (s *session) newEvent(

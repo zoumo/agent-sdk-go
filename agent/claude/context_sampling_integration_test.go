@@ -99,7 +99,7 @@ func TestClaudeContextSummaryDropsLateSamplesWithoutBlockingForeground(t *testin
 	peer.send(`{"type":"system","subtype":"compact_boundary","session_id":%q}`, id)
 	peer.reply(initial.RequestID, `{"totalTokens":999}`)
 	assert.Equal(t, agent.ContextUsageUnknown, nextClaudeUsage(t, ctx, stream).Context.State)
-	assert.IsType(t, agent.NativeEventPayload{}, nextEvent(t, ctx, stream).Payload)
+	assert.IsType(t, agent.NativeEventPayload{}, nextNativeReason(t, ctx, stream, agent.NativeEventUnsupported).Payload)
 	compacted := expectContextSummary(t, peer)
 
 	modelChanged := make(chan error, 1)
@@ -192,6 +192,16 @@ func openContextPeer(t *testing.T, ctx context.Context) (*dynamicToolsPeer, agen
 	stream, err := session.Events()
 	require.NoError(t, err)
 	requireStartupForwardingGap(t, ctx, stream)
+	t.Cleanup(func() {
+		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)
+		defer cancel()
+		_ = session.Close(cleanup)
+		for {
+			if _, err := stream.Next(cleanup); err != nil {
+				return
+			}
+		}
+	})
 	return peer, session, stream
 }
 
@@ -229,5 +239,8 @@ func nextClaudeUsage(t *testing.T, ctx context.Context, stream agent.EventStream
 	event := nextEvent(t, ctx, stream)
 	payload, ok := event.Payload.(agent.UsageUpdatePayload)
 	require.True(t, ok, "expected usage, got %s (%+v)", event.Type(), event.Payload)
+	if payload.Context != nil {
+		require.Nil(t, event.Native)
+	}
 	return payload
 }

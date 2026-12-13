@@ -282,12 +282,16 @@ func TestProviderDoesNotExposeAdditionalSystemPromptOnNativeFailure(t *testing.T
 				if tt.resume {
 					requireStartupForwardingGap(t, ctx, stream)
 				}
-				event, nextErr := stream.Next(ctx)
-				require.NoError(t, nextErr)
-				assert.Equal(t, agent.EventAgentMessage, event.Type())
-				encoded, encodeErr := json.Marshal(event)
-				require.NoError(t, encodeErr)
-				assert.NotContains(t, string(encoded), sentinel)
+				for {
+					event := nextRawEvent(t, ctx, stream)
+					encoded, encodeErr := json.Marshal(event)
+					require.NoError(t, encodeErr)
+					assert.NotContains(t, string(encoded), sentinel)
+					if event.Type() == agent.EventAgentMessage {
+						break
+					}
+					require.Equal(t, agent.EventSessionNativeEvent, event.Type())
+				}
 			}
 			assert.NotContains(t, logs.String(), sentinel)
 		})

@@ -8,6 +8,7 @@ import (
 	"io"
 	"reflect"
 
+	"github.com/zoumo/agent-sdk-go/internal/claudecontrol"
 	"github.com/zoumo/agent-sdk-go/internal/queue"
 	"github.com/zoumo/agent-sdk-go/processenv"
 )
@@ -68,6 +69,7 @@ func OpenStreams(ctx context.Context, options SessionOptions, transport StreamTr
 	if err != nil {
 		return nil, err
 	}
+	s.captureLiveFrames = claudecontrol.CapturesLiveFrames(ctx)
 	if _, err := openStreamInteraction(ctx, o, s, transport); err != nil {
 		_ = s.fifo.Abort(err)
 		return nil, err

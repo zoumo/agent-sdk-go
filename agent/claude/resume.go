@@ -352,8 +352,10 @@ func waitForResumeIdentity(
 			}
 			return buffered.events, target, nil
 		}
-		if err := verifyResumeInit(target, received.Event); err != nil {
-			return nil, nil, err
+		if received.Kind == claude.ReceivedNative {
+			if err := verifyResumeInit(target, received.Event); err != nil {
+				return nil, nil, err
+			}
 		}
 
 		if err := buffered.add(received); err != nil {

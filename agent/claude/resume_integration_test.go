@@ -548,7 +548,7 @@ func TestProviderResumeDropsReplayContent(t *testing.T) {
 	stream, err := session.Events()
 	require.NoError(t, err)
 	requireStartupForwardingGap(t, ctx, stream)
-	event, err := stream.Next(ctx)
+	event, err := nextBusiness(ctx, stream)
 	require.NoError(t, err)
 	assert.Equal(t, agent.EventAgentMessage, event.Type())
 	assert.Equal(t, "live-message:0", event.ItemID)

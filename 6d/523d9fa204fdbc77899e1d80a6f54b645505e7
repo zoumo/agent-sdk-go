@@ -1,0 +1,24 @@
+verification/corelease/tlc.py
+  s_5f4dd5a23cc17e::t_0035028d93856b 1-87
+verification/corelease/CoreLease.cfg
+  s_5f4dd5a23cc17e::t_8f10eb439c8f7e 1-4
+verification/corelease/CoreLease.tla
+  s_5f4dd5a23cc17e::t_2cabb01dc345a5 17,100,102,111,118,123,150
+  s_5f4dd5a23cc17e::t_8f10eb439c8f7e 1-16,18-99,101,103-110,112-117,119-122,124-149,151
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6d523d9fa204fdbc77899e1d80a6f54b645505e7",
+  "prompts": {},
+  "sessions": {
+    "s_5f4dd5a23cc17e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26d76-3ca0-7883-a3d2-9650f32526f3",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+docs/architecture.md
+  s_22035b1dc863d5::t_bb2039738d9ab8 63
+scripts/check-boundaries.sh
+  s_22035b1dc863d5::t_b91c1760694cef 79,148
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1369f0b2a48301659a207b2f012ae52c2580b5c8",
+  "prompts": {},
+  "sessions": {
+    "s_22035b1dc863d5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26f5d-73ac-70b2-9004-453bfd4cff21",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -16,6 +16,8 @@ import (
 	"github.com/zoumo/agent-sdk-go/client/codex"
 )
 
+const ledgerResolution = `<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":"approval-1"}}`
+
 type ledgerAnswerWriter struct {
 	io.WriteCloser
 	received atomic.Int32
@@ -45,7 +47,7 @@ func replayCodexLedger(t *testing.T, resolveBeforeReceipt bool) {
 	frames := interactionSessionFrames(
 		commandApprovalRequest("approval-1"),
 		">"+frame,
-		`<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":"approval-1"}}`,
+		ledgerResolution,
 	)
 	frames = append(frames, codexCloseFrames(94, "root-a")...)
 	var notification *gatedFrameReader
@@ -129,9 +131,7 @@ func replayCodexLedger(t *testing.T, resolveBeforeReceipt bool) {
 		require.Equal(t, new(true), result.receipt.Acceptance.Sent)
 		notification.releaseOnce()
 	}
-	closed := nextInteractionClosed(t, ctx, stream)
-	require.Equal(t, want, closed)
-	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+	requireLedgerSettlement(t, ctx, stream, want, resolveBeforeReceipt)
 	_, err = session.Answer(ctx, ref, answer)
 	require.Equal(t, agent.ErrorInvalidArgument, agent.CodeOf(err))
 	require.Equal(t, "invalid_interaction_ref", errorReason(t, err))
@@ -140,7 +140,7 @@ func replayCodexLedger(t *testing.T, resolveBeforeReceipt bool) {
 	_, err = stream.Next(ctx)
 	require.ErrorIs(t, err, io.EOF)
 	assert.Equal(t, int32(1), peer.received.Load())
-	t.Logf("peer received=%d closures=1 result=%+v", peer.received.Load(), closed)
+	t.Logf("peer received=%d closures=1 result=%+v", peer.received.Load(), want)
 }
 
 func TestFormalInteractionLedgerCodexRemoved(t *testing.T) {
@@ -148,7 +148,7 @@ func TestFormalInteractionLedgerCodexRemoved(t *testing.T) {
 	defer cancel()
 	frames := interactionSessionFrames(
 		commandApprovalRequest("approval-1"),
-		`<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":"approval-1"}}`,
+		ledgerResolution,
 	)
 	frames = append(frames, codexCloseFrames(94, "root-a")...)
 	var notification *gatedFrameReader
@@ -207,16 +207,47 @@ func TestFormalInteractionLedgerCodexRemoved(t *testing.T) {
 	case <-ctx.Done():
 		t.Fatal("non-delivery did not return")
 	}
-	closed := nextInteractionClosed(t, ctx, stream)
-	require.Equal(t, agent.InteractionClosedPayload{
+	want := agent.InteractionClosedPayload{
 		Interaction: ref, Outcome: agent.InteractionCancelled, Reason: "native_resolved",
-	}, closed)
-	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+	}
+	requireLedgerSettlement(t, ctx, stream, want, false)
 	_, err := session.Answer(ctx, ref, answer)
 	require.Equal(t, agent.ErrorInvalidArgument, agent.CodeOf(err))
 	require.NoError(t, session.Close(ctx))
 	_, err = stream.Next(ctx)
 	require.ErrorIs(t, err, io.EOF)
 	assert.Zero(t, peer.received.Load())
-	t.Logf("peer received=%d closures=1 result=%+v", peer.received.Load(), closed)
+	t.Logf("peer received=%d closures=1 result=%+v", peer.received.Load(), want)
+}
+
+// The answer and observer can race to settle an unknown write. A local
+// settlement is one business batch alongside a separate consumed notification.
+// When the observer settles, the notification heads the same business batch.
+func requireLedgerSettlement(
+	t *testing.T,
+	ctx context.Context,
+	stream agent.EventStream,
+	want agent.InteractionClosedPayload,
+	allowLocalSettlement bool,
+) {
+	t.Helper()
+	source, closed, state := nextEvent(t, ctx, stream), nextEvent(t, ctx, stream), nextEvent(t, ctx, stream)
+	if source.Type() != agent.EventSessionNativeEvent {
+		require.True(t, allowLocalSettlement, "the observer must publish the settlement batch")
+		source, closed, state = state, source, closed
+		require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, source.Payload)
+	} else if allowLocalSettlement {
+		require.Contains(t, []agent.NativeEventReason{agent.NativeEventConsumed, agent.NativeEventExpanded},
+			payloadOf[agent.NativeEventPayload](t, source).Reason)
+	} else {
+		require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventExpanded}, source.Payload)
+	}
+	requireCodexRaw(t, source, ledgerResolution)
+	require.Nil(t, closed.Native)
+	require.Nil(t, state.Native)
+	require.Equal(t, want, closed.Payload)
+	require.Equal(t, agent.StateUpdatePayload{
+		PreviousState: agent.StateRequiresAction,
+		State:         new(agent.StateRunning),
+	}, state.Payload)
 }

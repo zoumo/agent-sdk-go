@@ -53,7 +53,7 @@ func (e Event) MarshalJSON() ([]byte, error) {
 
 func (e *Event) UnmarshalJSON(data []byte) error {
 	var wire eventJSONWire
-	if err := decodeStrictJSON(data, &wire); err != nil {
+	if err := decodeSingleJSON(data, &wire); err != nil {
 		return invalidArgument("invalid_event_json", "decode event: "+err.Error())
 	}
 	if len(wire.Payload) == 0 || isJSONNull(wire.Payload) {
@@ -99,19 +99,24 @@ func unmarshalPayload(eventType EventType, data []byte) (Payload, error) {
 		return ThinkingChunk(payload), err
 	case EventAgentToolCall:
 		var payload ToolCallPayload
-		if err := decodeStrictJSON(data, &payload); err != nil {
+		if err := decodeSingleJSON(data, &payload); err != nil {
 			return nil, err
 		}
 		return payload, nil
 	case EventAgentToolResult:
 		var payload ToolResultPayload
-		if err := decodeStrictJSON(data, &payload); err != nil {
+		if err := decodeSingleJSON(data, &payload); err != nil {
 			return nil, err
 		}
 		return payload, nil
 	case EventAgentToolCallChunk:
+		if err := rejectJSONMembers(data, "kind", "toolName", "provider", "title", "phase",
+			"inputRepresentation", "rawInput", "rawOutput", "exitCode", "durationMs", "output", "status",
+		); err != nil {
+			return nil, err
+		}
 		var payload ToolChunkPayload
-		if err := decodeStrictJSON(data, &payload); err != nil {
+		if err := decodeSingleJSON(data, &payload); err != nil {
 			return nil, err
 		}
 		return payload, nil
@@ -123,31 +128,31 @@ func unmarshalPayload(eventType EventType, data []byte) (Payload, error) {
 		return payload, nil
 	case EventSessionError:
 		var payload SessionErrorPayload
-		if err := decodeStrictJSON(data, &payload); err != nil {
+		if err := decodeSingleJSON(data, &payload); err != nil {
 			return nil, err
 		}
 		return payload, nil
 	case EventSessionUnsupportedNativeEvent:
 		var payload UnsupportedNativeEventPayload
-		if err := decodeStrictJSON(data, &payload); err != nil {
+		if err := decodeSingleJSON(data, &payload); err != nil {
 			return nil, err
 		}
 		return payload, nil
 	case EventSessionInfoUpdate:
 		var payload InfoUpdatePayload
-		if err := decodeStrictJSON(data, &payload); err != nil {
+		if err := decodeSingleJSON(data, &payload); err != nil {
 			return nil, err
 		}
 		return payload, nil
 	case EventSessionConfigOptionUpdate:
 		var payload ConfigOptionUpdatePayload
-		if err := decodeStrictJSON(data, &payload); err != nil {
+		if err := decodeSingleJSON(data, &payload); err != nil {
 			return nil, err
 		}
 		return payload, nil
 	case EventSessionCommandsUpdate:
 		var payload AvailableCommandsUpdatePayload
-		if err := decodeStrictJSON(data, &payload); err != nil {
+		if err := decodeSingleJSON(data, &payload); err != nil {
 			return nil, err
 		}
 		return payload, nil
@@ -159,19 +164,19 @@ func unmarshalPayload(eventType EventType, data []byte) (Payload, error) {
 		return payload, nil
 	case EventInteractionRequested:
 		var payload InteractionRequestedPayload
-		if err := decodeStrictJSON(data, &payload); err != nil {
+		if err := decodeSingleJSON(data, &payload); err != nil {
 			return nil, err
 		}
 		return payload, nil
 	case EventInteractionClosed:
 		var payload InteractionClosedPayload
-		if err := decodeStrictJSON(data, &payload); err != nil {
+		if err := decodeSingleJSON(data, &payload); err != nil {
 			return nil, err
 		}
 		return payload, nil
 	case EventReplayCompleted:
 		var payload ReplayCompletedPayload
-		if err := decodeStrictJSON(data, &payload); err != nil {
+		if err := decodeSingleJSON(data, &payload); err != nil {
 			return nil, err
 		}
 		return payload, nil
@@ -197,7 +202,7 @@ func (p *StateUpdatePayload) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	var wire stateUpdateJSON
-	if err := decodeStrictJSON(data, &wire); err != nil {
+	if err := decodeSingleJSON(data, &wire); err != nil {
 		return err
 	}
 	if wire.PreviousState == "" {
@@ -213,7 +218,7 @@ func (p *StateUpdatePayload) UnmarshalJSON(data []byte) error {
 
 func unmarshalMessagePayload(data []byte) (MessagePayload, error) {
 	var payload MessagePayload
-	if err := decodeStrictJSON(data, &payload); err != nil {
+	if err := decodeSingleJSON(data, &payload); err != nil {
 		return MessagePayload{}, err
 	}
 	return payload, nil
@@ -229,7 +234,7 @@ func optionalDynamicJSONMember(data []byte, name string) (*any, error) {
 		return nil, nil
 	}
 	var value any
-	if err := decodeStrictJSON(raw, &value); err != nil {
+	if err := decodeSingleJSON(raw, &value); err != nil {
 		return nil, err
 	}
 	return &value, nil

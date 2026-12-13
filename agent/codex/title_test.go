@@ -2,7 +2,6 @@ package agentcodex_test
 
 import (
 	"bufio"
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -242,11 +241,7 @@ func serveTitlePeer(input io.Reader, output io.Writer, writes chan<- titleWrite)
 		}
 		var params titleWrite
 		if len(frame.Params) != 0 {
-			decoder := json.NewDecoder(bytes.NewReader(frame.Params))
-			if frame.Method == "thread/name/set" {
-				decoder.DisallowUnknownFields()
-			}
-			if err := decoder.Decode(&params); err != nil {
+			if err := json.Unmarshal(frame.Params, &params); err != nil {
 				return err
 			}
 		}

@@ -490,6 +490,41 @@ func TestEventRoundTripsJSONWithPayloadTypeAndMeta(t *testing.T) {
 	require.NoError(t, decoded.Validate())
 }
 
+func TestEventJSONAcceptsExtensionFields(t *testing.T) {
+	var event agent.Event
+	err := json.Unmarshal([]byte(`{
+		"eventId":"01234567-89ab-4cde-8fab-0123456789ab",
+		"sessionId":"session-1",
+		"time":"2026-11-07T09:00:00Z",
+		"type":"session.state_update",
+		"native":{},
+		"payload":{"state":"running","previousState":"idle","extra":true}
+	}`), &event)
+	require.NoError(t, err)
+	payload, ok := event.Payload.(agent.StateUpdatePayload)
+	require.True(t, ok)
+	assert.Equal(t, "session-1", event.SessionID)
+	require.NotNil(t, payload.State)
+	assert.Equal(t, agent.StateRunning, *payload.State)
+	assert.Equal(t, agent.StateIdle, payload.PreviousState)
+}
+
+func TestEventJSONKeepsConfigOptionGroupsWithExtensions(t *testing.T) {
+	payload := `{"configOptions":[{
+		"id":"model","name":"Model","type":"select","currentValue":"example",
+		"options":[{"group":"general","name":"General","extension":true,
+			"options":[{"value":"example","name":"Example","extension":42}]}]
+	}]}`
+	var event agent.Event
+	require.NoError(t, json.Unmarshal(eventJSONForPayload(t, agent.EventSessionConfigOptionUpdate, "", payload), &event))
+	update, ok := event.Payload.(agent.ConfigOptionUpdatePayload)
+	require.True(t, ok)
+	require.Len(t, update.ConfigOptions, 1)
+	assert.Equal(t, []agent.ConfigOptionGroup{
+		{Group: "general", Name: "General", Options: []agent.ConfigOptionValue{{Value: "example", Name: "Example"}}},
+	}, update.ConfigOptions[0].Options)
+}
+
 func TestEventJSONRejectsUnknownOrMismatchedPayloadType(t *testing.T) {
 	tests := []struct {
 		name string
@@ -506,17 +541,6 @@ func TestEventJSONRejectsUnknownOrMismatchedPayloadType(t *testing.T) {
 			}`,
 		},
 		{
-			name: "removed top-level native member",
-			raw: `{
-				"eventId":"01234567-89ab-4cde-8fab-0123456789ab",
-				"sessionId":"session-1",
-				"time":"2026-11-07T09:00:00Z",
-				"type":"session.state_update",
-				"payload":{"state":"running","previousState":"unknown"},
-				"native":{}
-			}`,
-		},
-		{
 			name: "type and payload shape mismatch",
 			raw: `{
 				"eventId":"01234567-89ab-4cde-8fab-0123456789ab",
@@ -529,7 +553,8 @@ func TestEventJSONRejectsUnknownOrMismatchedPayloadType(t *testing.T) {
 					"kind":"execute",
 					"toolName":"exec_command",
 					"provider":"agent",
-					"rawInput":{}
+					"rawInput":{},
+					"extra":true
 				}
 			}`,
 		},
@@ -554,6 +579,19 @@ func TestEventJSONRejectsMissingOrNullRequiredPayloadFields(t *testing.T) {
 			name:      "null payload",
 			eventType: agent.EventSessionStateUpdate,
 			payload:   `null`,
+		},
+		{
+			name:      "state update with invalid known field type and extension",
+			eventType: agent.EventSessionStateUpdate,
+			payload:   `{"state":42,"previousState":"idle","extra":true}`,
+		},
+		{
+			name:      "config option with mixed value and group members",
+			eventType: agent.EventSessionConfigOptionUpdate,
+			payload: `{"configOptions":[{
+				"id":"model","name":"Model","type":"select","currentValue":"example",
+				"options":[{"value":"example","group":"general","name":"General","options":[]}]
+			}]}`,
 		},
 		{
 			name:      "state update missing state",

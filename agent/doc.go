@@ -52,12 +52,11 @@
 // arrive before the complete tool identity.
 //
 // Tool status remains a native-specific lifecycle projection. Tool call and
-// result JSON requires toolCallId, kind, toolName and provider and has no scope field. This
-// unreleased schema is intentionally breaking: strict decoding rejects the
-// legacy name member and old arbitrary kind strings, with no compatibility
-// alias. The accepted provider forms, kind boundaries, provider mappings and
-// exact validation rules are defined by ToolProvider, ToolKind and the
-// event contract in harness/modules/agent/events.md#工具身份provider-与-kind.
+// result JSON requires toolCallId, kind, toolName and provider. Unknown JSON
+// members are ignored. The legacy name member is rejected, and kind must be a
+// supported value. ToolProvider, ToolKind and the event contract
+// in harness/modules/agent/events.md#工具身份provider-与-kind define accepted
+// provider forms, kind boundaries, provider mappings and validation rules.
 //
 // ReplayCore optionally resumes a ReplaySession. Its Events stream delivers
 // retained content, one replay completion event, and live observations in

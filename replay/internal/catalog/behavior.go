@@ -483,7 +483,6 @@ func readBehaviorJSON(source fs.FS, name string, value any) (string, error) {
 		return "", err
 	}
 	decoder := json.NewDecoder(bytes.NewReader(raw))
-	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(value); err != nil {
 		return "", fmt.Errorf("behavior catalog %s: %w", name, err)
 	}

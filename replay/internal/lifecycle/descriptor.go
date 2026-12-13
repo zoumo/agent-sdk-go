@@ -4,7 +4,6 @@
 package lifecycle
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -81,9 +80,7 @@ func (t *ToolIdentity) UnmarshalJSON(data []byte) error {
 		}
 	}
 	var wire toolIdentityWire
-	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&wire); err != nil {
+	if err := json.Unmarshal(data, &wire); err != nil {
 		return err
 	}
 	*t = ToolIdentity{
@@ -348,9 +345,7 @@ func (f Fixture) MarshalJSON() ([]byte, error) {
 
 func (f *Fixture) UnmarshalJSON(data []byte) error {
 	var wire fixtureWire
-	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&wire); err != nil {
+	if err := json.Unmarshal(data, &wire); err != nil {
 		return err
 	}
 	routes := make(map[string]Route, len(wire.Routes))
@@ -570,9 +565,7 @@ func (e Execution) MarshalJSON() ([]byte, error) {
 
 func (e *Execution) UnmarshalJSON(data []byte) error {
 	var wire executionWire
-	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&wire); err != nil {
+	if err := json.Unmarshal(data, &wire); err != nil {
 		return err
 	}
 	*e = Execution{

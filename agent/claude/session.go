@@ -46,6 +46,7 @@ type session struct {
 	mu                sync.Mutex
 	closed            bool
 	submitting        bool
+	submittingVersion uint64
 	injecting         bool
 	submitUnknown     bool
 	workActive        bool
@@ -203,6 +204,7 @@ func (s *session) StartOrSteer(
 		return claudeInputNotApplied(), nil
 	}
 	stateVersion := s.stateVersion
+	s.submittingVersion = stateVersion
 	s.submitting = true
 	s.mu.Unlock()
 
@@ -401,7 +403,8 @@ func (s *session) foregroundStateLocked() agent.SessionState {
 	if s.submitUnknown && state != agent.StateRunning {
 		return agent.StateUnknown
 	}
-	if s.submitting || s.activeSubmit != "" {
+	// A valid Idle observed during the write already settled the foreground.
+	if s.activeSubmit != "" || (s.submitting && s.inputWriteMayBeActiveLocked(s.submittingVersion)) {
 		return agent.StateRunning
 	}
 	return state

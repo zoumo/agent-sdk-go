@@ -1,0 +1,36 @@
+agent/codex/start_or_steer_test.go
+  s_f5794ba289ecf6::t_6c8f278f77b7fc 18-81
+agent/codex/settlement_internal_test.go
+  s_f5794ba289ecf6::t_b504ae7abc609e 106
+agent/codex/submit_state_internal_test.go
+  s_f5794ba289ecf6::t_b504ae7abc609e 80,89
+  s_f5794ba289ecf6::t_7c8ca30fcc1976 27,29-33,48-56
+  s_f5794ba289ecf6::t_6481592d70919c 57-69
+  s_f5794ba289ecf6::t_2da52167b58856 28,34-47
+agent/codex/events.go
+  s_f5794ba289ecf6::t_b504ae7abc609e 197,244
+agent/codex/main_turn.go
+  s_f5794ba289ecf6::t_7c8ca30fcc1976 16-19,21-22,24,54,57,60
+  s_f5794ba289ecf6::t_b504ae7abc609e 23,41,47,101,121-127,138-139,158,183
+  s_f5794ba289ecf6::t_6481592d70919c 20,90,132,143-148
+agent/codex/session.go
+  s_f5794ba289ecf6::t_7c8ca30fcc1976 223
+agent/codex/inject_internal_test.go
+  s_f5794ba289ecf6::t_b504ae7abc609e 35,37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "57801371fbb54dc7647aea13eb0ca3e93d4dcc0b",
+  "prompts": {},
+  "sessions": {
+    "s_f5794ba289ecf6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26d00-b54a-73e3-9d3a-ab50ffa8b3c6",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

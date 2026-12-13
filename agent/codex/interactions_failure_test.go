@@ -111,11 +111,10 @@ func (g *answerDeadlineGate) release() {
 func TestOutcomeUnknownConsumesInteractionAuthority(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	const resolved = `<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":"approval-1"}}`
 	frames := interactionSessionFrames(
 		commandApprovalRequest("approval-1"),
 		`>{"id":"approval-1","result":{"decision":"accept"}}`,
-		resolved,
+		ledgerResolution,
 	)
 	frames = append(frames, codexCloseFrames(94, "root-a")...)
 
@@ -187,25 +186,11 @@ func TestOutcomeUnknownConsumesInteractionAuthority(t *testing.T) {
 	assert.Equal(t, codex.OutcomeUnknown, answerErr.Dispatch)
 	require.Empty(t, pendingInteractionEvents(t, session))
 
-	var business []agent.Event
-	var native []agent.Event
-	for range 3 {
-		event := nextEvent(t, ctx, stream)
-		if event.Type() == agent.EventSessionNativeEvent {
-			native = append(native, event)
-		} else {
-			business = append(business, event)
-		}
-	}
-	require.Len(t, native, 1)
-	require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, native[0].Payload)
-	requireCodexRaw(t, native[0], resolved)
-	require.Len(t, business, 2)
-	closed := payloadOf[agent.InteractionClosedPayload](t, business[0])
-	assert.Equal(t, requested.Interaction, closed.Interaction)
-	assert.Equal(t, agent.InteractionFailed, closed.Outcome)
-	assert.Equal(t, "answer_outcome_unknown", closed.Reason)
-	require.Equal(t, new(agent.StateRunning), payloadOf[agent.StateUpdatePayload](t, business[1]).State)
+	requireLedgerSettlement(t, ctx, stream, agent.InteractionClosedPayload{
+		Interaction: requested.Interaction,
+		Outcome:     agent.InteractionFailed,
+		Reason:      "answer_outcome_unknown",
+	}, true)
 
 	// The interaction was removed before the native write completed. No second
 	// answer may acquire authority, or invent a Sent observation.

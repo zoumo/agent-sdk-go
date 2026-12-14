@@ -16,6 +16,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.opentelemetry.io/otel/trace"
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentpi "github.com/zoumo/agent-sdk-go/agent/pi"
@@ -206,10 +207,10 @@ type usageFixture struct {
 
 func newUsageFixture(t *testing.T, script usagePeerScript, resume, disableSampling bool) usageFixture {
 	t.Helper()
-	return openUsageFixture(t, script, resume, disableSampling, agent.OpenOptions{})
+	return openUsageFixture(t, script, resume, disableSampling, agent.OpenOptions{}, nil)
 }
 
-func openUsageFixture(t *testing.T, script usagePeerScript, resume, disableSampling bool, options agent.OpenOptions) usageFixture {
+func openUsageFixture(t *testing.T, script usagePeerScript, resume, disableSampling bool, options agent.OpenOptions, tracerProvider trace.TracerProvider) usageFixture {
 	t.Helper()
 	exe, err := os.Executable()
 	require.NoError(t, err)
@@ -236,6 +237,7 @@ func openUsageFixture(t *testing.T, script usagePeerScript, resume, disableSampl
 			"PI_CODING_AGENT_SESSION_DIR="+dir,
 		)},
 		Provider:               "magpie",
+		TracerProvider:         tracerProvider,
 		DisableContextSampling: disableSampling,
 	})
 	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
@@ -538,7 +540,7 @@ func TestPiUsageCompactionNullStaysUnknown(t *testing.T) {
 	}
 	for _, disable := range []bool{false, true} {
 		t.Run(strconv.FormatBool(disable), func(t *testing.T) {
-			f := openUsageFixture(t, script, false, false, agent.OpenOptions{DisableNativeEvents: disable})
+			f := openUsageFixture(t, script, false, false, agent.OpenOptions{DisableNativeEvents: disable}, nil)
 			next := func() (agent.Event, agent.UsageUpdatePayload) {
 				t.Helper()
 				ev, err := f.stream.Next(f.ctx)

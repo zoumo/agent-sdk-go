@@ -169,7 +169,7 @@ func Serve() {
 			resp["data"] = map[string]string{"disposition": "started"}
 			events = []string{
 				`{"type":"agent_start"}`, `{"type":"message_start","message":{"role":"assistant","content":[]}}`,
-				`{"type":"message_update","assistantMessageEvent":{"type":"text_delta","delta":"Hi"}}`,
+				`{"type":"message_update","assistantMessageEvent":{"type":"text_delta","contentIndex":0,"delta":"Hi"}}`,
 				`{"type":"message_end","message":{"role":"assistant","content":[{"type":"text","text":"Hi"}],"stopReason":"stop"}}`,
 				`{"type":"tool_execution_start","toolCallId":"t1","toolName":"read","args":{"path":"a"}}`,
 				`{"type":"tool_execution_end","toolCallId":"t1","toolName":"read","result":{"content":[]},"isError":false}`,

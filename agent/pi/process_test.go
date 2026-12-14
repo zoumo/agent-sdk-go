@@ -131,7 +131,10 @@ func TestPiFrameLifetime(t *testing.T) {
 	}
 	require.IsType(t, agent.StateUpdatePayload{}, next().Payload)
 	require.IsType(t, agent.NativeEventPayload{}, next().Payload)
-	first, second := next().Payload.(agent.MessageChunk), next().Payload.(agent.MessageChunk)
+	require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventUnsupported}, next().Payload)
+	first := next().Payload.(agent.MessageChunk)
+	require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventUnsupported}, next().Payload)
+	second := next().Payload.(agent.MessageChunk)
 	malformed := next().Native
 	var results []json.RawMessage
 	for range 3 {

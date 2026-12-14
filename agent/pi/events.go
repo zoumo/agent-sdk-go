@@ -19,6 +19,7 @@ func (s *session) project(native pi.Event, f *pirpc.Fields) ([]agent.Event, erro
 	var occurred time.Time
 	var item string
 	var nativeRequestID string
+	var blockIndex int
 	var payloads []agent.Payload
 	var gap bool
 	var projectionErr error
@@ -53,16 +54,21 @@ func (s *session) project(native pi.Event, f *pirpc.Fields) ([]agent.Event, erro
 		case "message_start":
 			s.messageID = rand.Text()
 		case "message_update":
+			if f.Update.ContentIndex != nil {
+				blockIndex = *f.Update.ContentIndex
+			}
 			switch f.Update.Type {
 			case "text_delta", "thinking_delta":
-				if s.messageID == "" || f.Update.ContentIndex < 0 || f.Update.Delta == nil {
+				if s.messageID == "" || blockIndex < 0 || f.Update.Delta == nil {
 					gap = true
 					break
 				}
+				// Keep the existing block-zero projection when Pi omits the index.
+				gap = f.Update.ContentIndex == nil
 				if *f.Update.Delta == "" {
 					break
 				}
-				item = blockID(s.messageID, f.Update.ContentIndex)
+				item = blockID(s.messageID, blockIndex)
 				content := textContent(*f.Update.Delta)
 				if f.Update.Type == "text_delta" {
 					payloads = append(payloads, agent.MessageChunk{MessageID: item, Content: content})
@@ -153,8 +159,8 @@ func (s *session) project(native pi.Event, f *pirpc.Fields) ([]agent.Event, erro
 		piMeta := map[string]any{"nativeType": native.Type}
 		switch native.Type {
 		case "message_update":
-			if f != nil && f.Update.ContentIndex >= 0 {
-				piMeta["blockIndex"] = f.Update.ContentIndex
+			if f != nil && blockIndex >= 0 {
+				piMeta["blockIndex"] = blockIndex
 			}
 		case "tool_execution_start", "tool_execution_end", "extension_ui_request":
 			if item != "" {

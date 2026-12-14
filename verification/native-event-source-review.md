@@ -1,5 +1,19 @@
 # 原生事件合并后的形式化验证复核
 
+## 第三次发布复审修复
+
+产品复核点为 `418ae6724172fba184c3667337edc78f9e4abb3a`，包含严格解码（`705d7cb9`、`d65f3319`）和 ACP 控制观察接纳（`61a51dea`、`418ae672`）。从上一轮集成点 `5ae4b680` 核对生产文件及调用边界。旧清单运行 `TestFormalResults` 和 `verify:formal` 时，EventStream 和 InteractionLedger 在源码摘要检查处停止。CoreLease、Input 和 Interrupt 通过正常入口。
+
+| 场景 | 源码与模型对应 |
+|---|---|
+| EventStream | 严格字段检查仅进入 `Event.UnmarshalJSON`。投影完成后的整批暂存仍调用 `json.Marshal`，按含 `native.raw` 的完整信封计费。交接顺序、容量和首错判据继续适用。更新 `agent/event_json.go` 和 `agent/content.go` 的摘要。 |
+| InteractionLedger | 共享的 `agent/content.go` 移除了仅供旧 Native 解码使用的辅助函数。交互值解码、回答权领取、派发、回执及关闭发布路径沿用原实现。只更新该文件的摘要。 |
+| CoreLease | ACP 的控制帧分类和积压计数发生在原生客户端。共享租约和已核对的 Codex 登记、丢弃和释放路径沿用原复核点。 |
+| Input | ACP 启动、配置和 Prompt 回执在 ACP 原生客户端内处理。模型覆盖的 Codex 和 Claude 输入写入门、占用和前台工作证据沿用原复核点。 |
+| Interrupt | ACP 请求取消的匹配和去重发生在 ACP 原生客户端。模型覆盖的 Codex 和 Claude 中断目标、Attempt 和结算路径沿用原复核点。 |
+
+ACP 入站分派和事件交付各提供一个额外控制位置，仍按原始帧长度共用各自的字节预算。它们位于 EventStream 的投影后批次和 InteractionLedger 的 Codex、Claude 交互模型之外。[ACP 启动测试](../agent/antigravity/native_startup_test.go)覆盖单槽下更新先于附着回复，[ACP 传输测试](../client/antigravity/transport_test.go)覆盖待答权限匹配取消、配置回执和字节边界。[原生信封测试](../agent/native_event_test.go)覆盖拒绝重复字段及大小写别名，以及 `native.raw` 内部重复成员的保真。五项模型、Lean 目标、重放及故障判据继续适用。
+
 ## 第二轮复审修复
 
 产品复核点为 `a06c57ce47dd32a2c4c57f578c67d995daa52b28`，包含 ACP 启动和未知更新（`a06c57ce`）、Claude 取消结算和时间投影（`9cf81600`）、Pi 增量坐标（`efa31a6d`）。在该提交用旧清单运行 `TestFormalResults` 和 `verify:formal`，EventStream、Input、InteractionLedger、Interrupt 均报告源码漂移。CoreLease 的源码、TLC、Lean 和 Go 重放通过。

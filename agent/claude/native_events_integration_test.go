@@ -240,7 +240,11 @@ func TestClaudeNativeResumeStartupCapacity(t *testing.T) {
 					frames = append(frames, foreign, command)
 					current = append(current, command)
 				}
-				raw := fmt.Sprintf(`{"type":"keep_alive","sequence":%d}`, i)
+				kind := "keep_alive"
+				if count == 257 && i%2 == 0 {
+					kind = "x_extension"
+				}
+				raw := fmt.Sprintf(`{"type":%q,"sequence":%d}`, kind, i)
 				frames = append(frames, raw)
 				current = append(current, raw)
 			}
@@ -278,7 +282,11 @@ func TestClaudeNativeResumeStartupCapacity(t *testing.T) {
 							business = append(business, event.Payload)
 						} else if !disabled {
 							event := nextRawEvent(t, ctx, stream)
-							require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, event.Payload)
+							reason := agent.NativeEventConsumed
+							if strings.Contains(raw, `"x_extension"`) {
+								reason = agent.NativeEventUnsupported
+							}
+							require.Equal(t, agent.NativeEventPayload{Reason: reason}, event.Payload)
 							assertClaudeNative(t, event, raw)
 						}
 					}
@@ -329,6 +337,10 @@ func TestClaudeNativeResumeStartupFailure(t *testing.T) {
 			frames: append(slices.Repeat([]string{keepAlive}, 257), slices.Repeat([]string{
 				`{"type":"system","subtype":"init","session_id":"__SESSION_ID__","cwd":"__CWD__","claude_code_version":"2.1.341"}`,
 			}, 128)...),
+			wantEnabled: agentclaude.ErrorReasonInitializeBufferExhausted, wantDisabled: agentclaude.ErrorReasonInitializeBufferExhausted,
+		},
+		{
+			name: "diagnostic event limit", frames: slices.Repeat([]string{`{"type":"x_extension"}`}, 1025),
 			wantEnabled: agentclaude.ErrorReasonInitializeBufferExhausted, wantDisabled: agentclaude.ErrorReasonInitializeBufferExhausted,
 		},
 		{

@@ -14,22 +14,28 @@ func (s *Session) ObserveContextSummary(ctx context.Context, sample claudecontro
 		"subtype": subtype,
 		"detail":  "summary",
 	}, false, func(event Event) error {
-		s.mu.Lock()
-		defer s.mu.Unlock()
-		if s.closed || s.admissionStopped {
-			return nil
-		}
-		if ctx.Err() != nil {
-			return s.acceptLiveFrameLocked(claudecontrol.LiveConsumed, event)
-		}
 		record := Received{
 			Kind:   claudecontrol.ContextSummaryObserved,
 			Raw:    event.Response.Response.Response,
 			Params: json.RawMessage(strconv.FormatUint(sample.Generation, 10)),
 		}
-		if s.captureLiveFrames && s.ownsLiveFrame(event) {
-			record.Event = &event
-		}
-		return s.deliver([]Received{record}, nil)
+		return s.acceptObservedControl(ctx, event, record, nil)
 	})
+}
+
+// A business observation and its optional original response share one FIFO
+// record. Only the reader admits it, before completing the control waiter.
+func (s *Session) acceptObservedControl(ctx context.Context, event Event, record Received, admit func() bool) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed || s.admissionStopped || !s.ownsLiveFrame(event) {
+		return nil
+	}
+	if ctx.Err() != nil || (admit != nil && !admit()) {
+		return s.acceptLiveFrameLocked(claudecontrol.LiveConsumed, event)
+	}
+	if s.captureLiveFrames {
+		record.Event = &event
+	}
+	return s.deliver([]Received{record}, nil)
 }

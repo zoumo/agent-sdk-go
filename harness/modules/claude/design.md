@@ -23,9 +23,11 @@ Claude adapter 将一个原生 Claude Session 暴露为一个 `agent.Session`。
 
 符合条件的内容按[统一原生事件合同](../agent/events.md)组成批次。缺少坐标等转换缺口通过 `unsupported` 交付原文，原有 `session.error` 保留。工具结果、子代理关联、用量和终止规则沿用原有业务投影。将 `DisableNativeEvents` 设为 true 会关闭原文交付，控制和业务逻辑仍照常运行。未映射帧仍按其类型记录诊断，诊断省略帧正文。
 
-`compact_boundary` 的 `unsupported` 与本次触发的上下文用量失效更新同批交付，`unsupported` 在前。与 `get_context_usage` 关联的成功响应按同源用量更新条数投影。若产生一条更新，原文附在该更新上。若响应过期或无可用样本，只交付 `consumed` 原文。
+`compact_boundary` 的 `unsupported` 与本次触发的上下文用量失效更新同批交付，`unsupported` 在前。启用上下文采样时，关联到当前模型变更的 `set_model` 成功响应生成一条同源的 `unknown` 用量更新。原文开启时附在该更新上，开关关闭时仍交付用量更新。拒绝或取消后失去关联的回复不触发失效。关闭上下文采样时，成功回复只按普通控制回复投影。
 
-恢复身份确认的 Receive 标记入队前，业务和诊断记录最多暂存 128 条，只为原文交付保留的已消费记录最多暂存 1024 条。两者各有 4 MiB 字节上限，共用原生 FIFO 并保持接收顺序。超限以 `initialize_buffer_exhausted` 拒绝恢复。
+`get_context_usage` 的当前成功响应含合法 `totalTokens` 时交付一条同源用量更新，显式 null 表示 `unknown`。无法得到合法读数的当前成功响应产生映射缺口，原文开启时交付 `unsupported`。过期或已失去关联的响应只在原文开启时交付 `consumed`。
+
+恢复身份确认的 Receive 标记入队前，业务记录最多暂存 128 条。只交付原文或报告映射缺口的记录共用另外 1024 条额度。两类记录各有 4 MiB 字节上限，共用原生 FIFO 并保持接收顺序。关闭原文时仍保留有界的缺口诊断。超限以 `initialize_buffer_exhausted` 拒绝恢复。
 
 ## 后台工作
 

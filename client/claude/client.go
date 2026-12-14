@@ -821,12 +821,17 @@ func (c *interaction) controlWithObservation(ctx context.Context, subtype string
 	return c.controlWithAdmission(ctx, subtype, request, fullResponse, observe, nil)
 }
 
-func (c *interaction) controlWithAdmission(ctx context.Context, subtype string, request any, fullResponse bool, observe func(Event) error, authorize func() error) (json.RawMessage, error) {
+func (c *interaction) controlWithAdmission(ctx context.Context, subtype string, request any, fullResponse bool, observeReadOnly func(Event) error, authorize func() error) (json.RawMessage, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 	id := "go_" + strconv.FormatUint(c.nextID.Add(1), 10)
-	waiter := pendingControl{subtype: subtype, fullResponse: fullResponse, reply: make(chan controlReply, 1), observe: observe}
+	waiter := pendingControl{subtype: subtype, fullResponse: fullResponse, reply: make(chan controlReply, 1), observe: observeReadOnly}
+	if admit := claudecontrol.ModelResponseAdmission(ctx); subtype == "set_model" && admit != nil {
+		waiter.observe = func(event Event) error {
+			return c.session.acceptObservedControl(ctx, event, Received{Kind: claudecontrol.ModelChangeAccepted}, admit)
+		}
+	}
 	c.mu.Lock()
 	select {
 	case <-c.done:
@@ -843,7 +848,7 @@ func (c *interaction) controlWithAdmission(ctx context.Context, subtype string, 
 	defer func() { c.mu.Lock(); delete(c.pending, id); c.mu.Unlock() }()
 	if err := c.writeFrame(ctx, func() ([]byte, error) {
 		return json.Marshal(map[string]any{"type": "control_request", "request_id": id, "request": request})
-	}, authorize, observe != nil); err != nil {
+	}, authorize, observeReadOnly != nil); err != nil {
 		return nil, err
 	}
 	// Prefer an already-arrived response when the peer exits immediately after it.

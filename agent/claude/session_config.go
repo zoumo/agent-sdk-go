@@ -3,9 +3,11 @@ package agentclaude
 import (
 	"context"
 	"errors"
+	"sync/atomic"
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/client/claude"
+	"github.com/zoumo/agent-sdk-go/internal/claudecontrol"
 )
 
 func (s *session) SetConfig(
@@ -27,9 +29,17 @@ func (s *session) SetConfig(
 	var err error
 	switch change.ID {
 	case agent.ConfigModel:
-		s.beginModelChange()
+		if ctx != nil && s.beginModelChange() {
+			var settlementClaimed atomic.Bool
+			claimSettlement := func() bool { return settlementClaimed.CompareAndSwap(false, true) }
+			ctx = claudecontrol.WithModelResponseAdmission(ctx, claimSettlement)
+			defer func() {
+				if claimSettlement() {
+					s.endModelChange()
+				}
+			}()
+		}
 		_, err = s.native.SetModel(ctx, claude.ModelChange{Model: &value})
-		s.endModelChange(err == nil)
 	case agent.ConfigEffort:
 		_, err = s.native.SetEffort(ctx, claude.EffortChange{Level: &value})
 	default:

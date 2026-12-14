@@ -100,8 +100,11 @@ func (s *session) observeContextSummary(received claude.Received) ([]agent.Event
 	sample := decodeContextSummary(received.Raw, at)
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if sample == nil || s.closed || s.contextSampling.generation != generation {
+	if s.closed || s.contextSampling.generation != generation {
 		return nil, nil
+	}
+	if sample == nil {
+		return s.unsupportedNativeEvent(received, "control_response", "get_context_usage", map[string]any{})
 	}
 	event, err := s.contextUsageEvent(*sample)
 	if err != nil {
@@ -128,31 +131,37 @@ func (s *session) compactEvent(received claude.Received) ([]agent.Event, error) 
 	return events, nil
 }
 
-func (s *session) beginModelChange() {
+func (s *session) beginModelChange() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.contextSampling.requests != nil {
-		s.contextSampling.modelEdits++
-		s.contextSampling.generation++
-		if s.contextSampling.inFlight {
-			s.contextSampling.pending = true
-		}
+	sampler := &s.contextSampling
+	if sampler.requests == nil || s.closed {
+		return false
 	}
+	sampler.modelEdits++
+	sampler.generation++
+	if sampler.inFlight {
+		sampler.pending = true
+	}
+	return true
 }
 
-func (s *session) endModelChange(accepted bool) {
+func (s *session) endModelChange() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.contextSampling.requests == nil {
-		return
-	}
 	s.contextSampling.modelEdits--
-	if accepted {
-		if usage, err := s.invalidateContextLocked(); err == nil && usage.Payload != nil {
-			_ = s.pushEvents([]agent.Event{usage})
-		}
-	}
 	s.startContextSampleLocked()
+}
+
+func (s *session) observeModelChange() ([]agent.Event, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.contextSampling.modelEdits--
+	usage, err := s.invalidateContextLocked()
+	if err != nil || usage.Payload == nil {
+		return nil, err
+	}
+	return []agent.Event{usage}, nil
 }
 
 // invalidateContextLocked returns the update to the caller that owns the

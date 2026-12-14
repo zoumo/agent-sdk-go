@@ -465,9 +465,9 @@ func (s *Session) acceptWritesLost(event Event) error {
 }
 
 const (
-	maxResumeBusinessEvents = 128
-	maxResumeCaptureEvents  = 1024
-	maxResumeStagedBytes    = 4 << 20 // Per budget.
+	maxResumeBusinessEvents    = 128
+	maxResumeObservationEvents = 1024
+	maxResumeStagedBytes       = 4 << 20 // Per budget.
 )
 
 type resumeBudget struct {
@@ -489,7 +489,7 @@ func (b *resumeBudget) add(size, eventLimit int) error {
 
 type resumeStaging struct {
 	active                bool
-	business, captureOnly resumeBudget
+	business, observation resumeBudget
 }
 
 // deliver commits one frame's records while mu is held. A terminal admission
@@ -506,8 +506,9 @@ func (s *Session) deliver(records []Received, admissionErr error) error {
 			// The adapter awaits identity before draining the FIFO. Bound
 			// both classes on admission without changing their order.
 			budget, eventLimit := &staging.business, maxResumeBusinessEvents
-			if r.Kind == claudecontrol.LiveConsumed {
-				budget, eventLimit = &staging.captureOnly, maxResumeCaptureEvents
+			switch r.Kind {
+			case claudecontrol.LiveConsumed, claudecontrol.LiveUnmapped:
+				budget, eventLimit = &staging.observation, maxResumeObservationEvents
 			}
 			if err := budget.add(size, eventLimit); err != nil {
 				return err

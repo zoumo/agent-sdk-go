@@ -235,14 +235,19 @@ func TestClaudeContextSummaryOnResumeKeepsPartialCumulativeEvidence(t *testing.T
 
 func openContextPeer(t *testing.T, ctx context.Context) (*dynamicToolsPeer, agent.Session, agent.EventStream) {
 	t.Helper()
-	return openContextPeerWithNativeOption(t, ctx, false)
+	return openConfiguredContextPeer(t, ctx, false, agentclaude.Config{})
 }
 
 func openContextPeerWithNativeOption(t *testing.T, ctx context.Context, disableNative bool) (*dynamicToolsPeer, agent.Session, agent.EventStream) {
 	t.Helper()
+	return openConfiguredContextPeer(t, ctx, disableNative, agentclaude.Config{})
+}
+
+func openConfiguredContextPeer(t *testing.T, ctx context.Context, disableNative bool, config agentclaude.Config) (*dynamicToolsPeer, agent.Session, agent.EventStream) {
+	t.Helper()
 	cwd := t.TempDir()
 	peer := newDynamicToolsPeer(t, ctx)
-	core := agentclaude.NewWithStream(agentclaude.Config{}, func(context.Context, claude.SessionOptions) (agentclaude.TestStreamOpen, error) {
+	core := agentclaude.NewWithStream(config, func(context.Context, claude.SessionOptions) (agentclaude.TestStreamOpen, error) {
 		return agentclaude.TestStreamOpen{Transport: peer.transport}, nil
 	})
 	agentclaude.SetSessionIDGeneratorForTest(core, nil)

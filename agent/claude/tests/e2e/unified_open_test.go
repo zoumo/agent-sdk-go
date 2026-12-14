@@ -40,6 +40,7 @@ func TestUnifiedOpenBeforeInput(t *testing.T) {
 	require.True(t, *receipt.Acceptance.Sent)
 	require.Nil(t, receipt.Acceptance.NativeAccepted)
 	seenInit, seenAnswer, seenResult, seenRunning := false, false, false, false
+	seenNativeAssistant := false
 	seenCoverageGap := false
 	for {
 		event, err := stream.Next(ctx)
@@ -72,6 +73,7 @@ func TestUnifiedOpenBeforeInput(t *testing.T) {
 			}
 			require.NoError(t, json.Unmarshal(raw, &native))
 			require.Equal(t, initialID, native.SessionID)
+			seenNativeAssistant = true
 		}
 		if event.Type() == agent.EventAgentMessage {
 			seenAnswer = true
@@ -88,6 +90,7 @@ func TestUnifiedOpenBeforeInput(t *testing.T) {
 			require.False(t, result.IsError)
 			t.Logf("unified result matched session_id=%s subtype=%s is_error=%t", result.SessionID, result.Subtype, result.IsError)
 			require.True(t, seenInit, "successful result arrived without a matching native init")
+			require.True(t, seenNativeAssistant, "successful result arrived without a matching native assistant frame")
 			require.True(t, seenAnswer, "successful result arrived without a matching assistant message")
 			require.True(t, seenCoverageGap, "requested forwarding coverage gap was not delivered")
 			seenResult = true

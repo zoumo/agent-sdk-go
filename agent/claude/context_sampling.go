@@ -104,7 +104,7 @@ func (s *session) observeContextSummary(received claude.Received) ([]agent.Event
 		return nil, nil
 	}
 	if sample == nil {
-		return s.unsupportedNativeEvent(received, "control_response", "get_context_usage", map[string]any{})
+		return s.unsupportedNativeEvent(received, "control_response", "get_context_usage", map[string]any{}), nil
 	}
 	event, err := s.contextUsageEvent(*sample)
 	if err != nil {
@@ -120,11 +120,8 @@ func (s *session) compactEvent(received claude.Received) ([]agent.Event, error) 
 	if err != nil {
 		return nil, err
 	}
-	events, err := s.unsupportedNativeEvent(received, "system", "compact_boundary",
+	events := s.unsupportedNativeEvent(received, "system", "compact_boundary",
 		map[string]any{"eventType": "system", "eventSubtype": "compact_boundary"})
-	if err != nil {
-		return nil, err
-	}
 	if usage.Payload != nil {
 		events = append(events, usage)
 	}

@@ -50,7 +50,7 @@ func (s *session) backgroundEvent(received claude.Received) ([]agent.Event, erro
 		return nil, nil
 	}
 	if e.System == nil {
-		return s.unsupportedNativeEvent(received, e.Type, e.Subtype, map[string]any{})
+		return s.unsupportedNativeEvent(received, e.Type, e.Subtype, map[string]any{}), nil
 	}
 	var frames []claudeTaskFrame
 	present := make(map[string]bool)
@@ -75,7 +75,7 @@ func (s *session) backgroundEvent(received claude.Received) ([]agent.Event, erro
 			Status: n.Status, Background: n.IsBackgrounded,
 		}
 		if item.ID == "" {
-			return s.unsupportedNativeEvent(received, e.Type, e.Subtype, map[string]any{})
+			return s.unsupportedNativeEvent(received, e.Type, e.Subtype, map[string]any{}), nil
 		}
 		if e.Subtype == "task_updated" && len(n.Patch) != 0 {
 			if err := json.Unmarshal(n.Patch, &item); err != nil || item.ID != n.TaskID ||
@@ -92,7 +92,7 @@ func (s *session) backgroundEvent(received claude.Received) ([]agent.Event, erro
 		case "", "local_bash", "local_agent", "local_workflow":
 			continue
 		}
-		events, _ = s.unsupportedNativeEvent(received, e.Type, e.Subtype, map[string]any{})
+		events = s.unsupportedNativeEvent(received, e.Type, e.Subtype, map[string]any{})
 		break
 	}
 

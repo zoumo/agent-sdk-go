@@ -23,7 +23,9 @@ Claude adapter 将一个原生 Claude Session 暴露为一个 `agent.Session`。
 
 符合条件的内容按[统一原生事件合同](../agent/events.md)组成批次。缺少坐标等转换缺口通过 `unsupported` 交付原文，原有 `session.error` 保留。工具结果、子代理关联、用量和终止规则沿用原有业务投影。将 `DisableNativeEvents` 设为 true 会关闭原文交付，控制和业务逻辑仍照常运行。未映射帧仍按其类型记录诊断，诊断省略帧正文。
 
-`compact_boundary` 的 `unsupported` 与本次触发的上下文用量失效更新同批交付，`unsupported` 在前。启用上下文采样时，关联到当前模型变更的 `set_model` 成功响应生成一条同源的 `unknown` 用量更新。原文开启时附在该更新上，开关关闭时仍交付用量更新。拒绝或取消后失去关联的回复不触发失效。关闭上下文采样时，成功回复只按普通控制回复投影。
+原生时间转为 UTC 后超出 RFC3339 年份范围时，使用仍可编码的原始偏移保留同一时刻。原文保留帧中的时间字段。
+
+`compact_boundary` 的 `unsupported` 与本次触发的上下文用量失效更新同批交付，`unsupported` 在前。启用上下文采样时，读取方先领取仍在等待的 `set_model` 成功响应，则调用返回成功，并生成一条同源的 `unknown` 用量更新。原文开启时附在该更新上，开关关闭时仍交付用量更新。调用方因取消先退出等待时，迟到回复只按普通控制回复投影。拒绝不会触发失效。关闭上下文采样时，成功回复只按普通控制回复投影。
 
 `get_context_usage` 的当前成功响应含合法 `totalTokens` 时交付一条同源用量更新，显式 null 表示 `unknown`。无法得到合法读数的当前成功响应产生映射缺口，原文开启时交付 `unsupported`。过期或已失去关联的响应只在原文开启时交付 `consumed`。
 

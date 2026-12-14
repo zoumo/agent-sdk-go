@@ -313,23 +313,6 @@ func notSentAnswerError() error {
 	return &claude.DispatchError{Op: "permission answer", State: claude.NotSent, Err: context.Canceled}
 }
 
-func TestInitBufferRejectsExcessEventsAndBytes(t *testing.T) {
-	t.Run("events", func(t *testing.T) {
-		var buffer initBuffer
-		for range maxInitBufferedEvents {
-			require.NoError(t, buffer.add(claude.Received{}))
-		}
-		err := buffer.add(claude.Received{})
-		assert.Equal(t, agent.ErrorResourceExhausted, agent.CodeOf(err))
-	})
-
-	t.Run("bytes", func(t *testing.T) {
-		var buffer initBuffer
-		err := buffer.add(claude.Received{Raw: make([]byte, maxInitBufferedBytes+1)})
-		assert.Equal(t, agent.ErrorResourceExhausted, agent.CodeOf(err))
-	})
-}
-
 // The pinned embedded bridge validates a reviewed startup declaration, not the
 // complete executable argv. SDK feature and MCP options still reach OpenStreams
 // intact.

@@ -13,18 +13,23 @@ func (s *Session) ObserveContextSummary(ctx context.Context, sample claudecontro
 	_, _ = s.client.controlWithObservation(ctx, subtype, map[string]string{
 		"subtype": subtype,
 		"detail":  "summary",
-	}, false, func(raw json.RawMessage) {
-		if ctx.Err() != nil {
-			return
-		}
+	}, false, func(event Event) error {
 		s.mu.Lock()
 		defer s.mu.Unlock()
-		if !s.closed && !s.admissionStopped {
-			_ = s.deliver([]Received{{
-				Kind:   claudecontrol.ContextSummaryObserved,
-				Raw:    raw,
-				Params: json.RawMessage(strconv.FormatUint(sample.Generation, 10)),
-			}}, nil)
+		if s.closed || s.admissionStopped {
+			return nil
 		}
+		if ctx.Err() != nil {
+			return s.acceptLiveFrameLocked(claudecontrol.LiveConsumed, event)
+		}
+		record := Received{
+			Kind:   claudecontrol.ContextSummaryObserved,
+			Raw:    event.Response.Response.Response,
+			Params: json.RawMessage(strconv.FormatUint(sample.Generation, 10)),
+		}
+		if s.captureLiveFrames && s.ownsLiveFrame(event) {
+			record.Event = &event
+		}
+		return s.deliver([]Received{record}, nil)
 	})
 }

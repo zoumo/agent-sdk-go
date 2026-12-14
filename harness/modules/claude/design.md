@@ -21,7 +21,11 @@ Claude adapter 将一个原生 Claude Session 暴露为一个 `agent.Session`。
 
 统一 Open 和 Resume 默认从同一个原生 FIFO 交付原文。每条当前连接收到的会话帧按接收顺序交付一次。控制响应、重放标记、相同内容的重复帧和被业务投影消耗的内容块边界也保留。显式属于其他 Session 的帧不进入此流。身份探针的合成结果、关系诊断和从 transcript 加载的历史使用各自的交付路径。
 
-符合条件的内容按[统一原生事件合同](../agent/events.md)组成批次。缺少坐标等转换缺口通过 `unsupported` 交付原文，原有 `session.error` 保留。工具结果、子代理关联、用量和终止规则沿用原有业务投影。将 `DisableNativeEvents` 设为 true 会关闭原文交付，控制和业务逻辑仍照常运行。
+符合条件的内容按[统一原生事件合同](../agent/events.md)组成批次。缺少坐标等转换缺口通过 `unsupported` 交付原文，原有 `session.error` 保留。工具结果、子代理关联、用量和终止规则沿用原有业务投影。将 `DisableNativeEvents` 设为 true 会关闭原文交付，控制和业务逻辑仍照常运行。未映射帧仍按其类型记录诊断，诊断省略帧正文。
+
+`compact_boundary` 的 `unsupported` 与本次触发的上下文用量失效更新同批交付，`unsupported` 在前。与 `get_context_usage` 关联的成功响应按同源用量更新条数投影。若产生一条更新，原文附在该更新上。若响应过期或无可用样本，只交付 `consumed` 原文。
+
+恢复身份确认的 Receive 标记入队前，业务和诊断记录最多暂存 128 条，只为原文交付保留的已消费记录最多暂存 1024 条。两者各有 4 MiB 字节上限，共用原生 FIFO 并保持接收顺序。超限以 `initialize_buffer_exhausted` 拒绝恢复。
 
 ## 后台工作
 

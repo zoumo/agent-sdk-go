@@ -3,6 +3,7 @@ package agentclaude_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -15,6 +16,67 @@ import (
 	"github.com/zoumo/agent-sdk-go/client/claude"
 	"github.com/zoumo/agent-sdk-go/processenv"
 )
+
+func TestClaudeNativeCompactionBatch(t *testing.T) {
+	for _, disabled := range []bool{false, true} {
+		t.Run(fmt.Sprintf("disabled=%t", disabled), func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+			defer cancel()
+			peer, session, stream := openContextPeerWithNativeOption(t, ctx, disabled)
+			_ = expectContextSummary(t, peer)
+			raw := fmt.Sprintf(`{"type":"system","subtype":"compact_boundary","session_id":%q,"future":null}`, session.ID())
+			peer.send("%s", raw)
+			if !disabled {
+				for range 3 {
+					consumed := nextRawEvent(t, ctx, stream)
+					require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, consumed.Payload)
+				}
+				event := nextRawEvent(t, ctx, stream)
+				require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventUnsupported}, event.Payload)
+				assertClaudeNative(t, event, raw)
+			}
+			usage := nextRawEvent(t, ctx, stream)
+			require.Nil(t, usage.Native)
+			assert.Equal(t, agent.ContextUsageUnknown, usage.Payload.(agent.UsageUpdatePayload).Context.State)
+			peer.send(`{"type":"system","subtype":"commands_changed","session_id":%q,"commands":[]}`, session.ID())
+			require.Equal(t, agent.EventSessionCommandsUpdate, nextRawEvent(t, ctx, stream).Type())
+		})
+	}
+}
+
+func TestClaudeNativeContextResponseBatch(t *testing.T) {
+	for _, disabled := range []bool{false, true} {
+		t.Run(fmt.Sprintf("disabled=%t", disabled), func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+			defer cancel()
+			peer, session, stream := openContextPeerWithNativeOption(t, ctx, disabled)
+			initial := expectContextSummary(t, peer)
+			if !disabled {
+				// Claim startup responses precede the sampling response.
+				for range 3 {
+					event := nextRawEvent(t, ctx, stream)
+					require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, event.Payload)
+				}
+			}
+			raw := fmt.Sprintf(`{"type":"control_response","response":{"subtype":"success","request_id":%q,"response":{"totalTokens":60,"future":null}}}`, initial.RequestID)
+			peer.send("%s", raw)
+			peer.send("%s", raw)
+			peer.send(`{"type":"system","subtype":"commands_changed","session_id":%q,"commands":[]}`, session.ID())
+			event := nextRawEvent(t, ctx, stream)
+			require.IsType(t, agent.UsageUpdatePayload{}, event.Payload)
+			assert.Equal(t, new(int64(60)), event.Payload.(agent.UsageUpdatePayload).Context.UsedTokens)
+			if disabled {
+				require.Nil(t, event.Native)
+			} else {
+				assertClaudeNative(t, event, raw)
+				duplicate := nextRawEvent(t, ctx, stream)
+				require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, duplicate.Payload)
+				assertClaudeNative(t, duplicate, raw)
+			}
+			require.Equal(t, agent.EventSessionCommandsUpdate, nextRawEvent(t, ctx, stream).Type())
+		})
+	}
+}
 
 func TestClaudeContextSummarySeparatesForegroundAndCumulativeUsage(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
@@ -98,8 +160,8 @@ func TestClaudeContextSummaryDropsLateSamplesWithoutBlockingForeground(t *testin
 	assert.IsType(t, agent.StateUpdatePayload{}, nextEvent(t, ctx, stream).Payload)
 	peer.send(`{"type":"system","subtype":"compact_boundary","session_id":%q}`, id)
 	peer.reply(initial.RequestID, `{"totalTokens":999}`)
-	assert.Equal(t, agent.ContextUsageUnknown, nextClaudeUsage(t, ctx, stream).Context.State)
 	assert.IsType(t, agent.NativeEventPayload{}, nextNativeReason(t, ctx, stream, agent.NativeEventUnsupported).Payload)
+	assert.Equal(t, agent.ContextUsageUnknown, nextClaudeUsage(t, ctx, stream).Context.State)
 	compacted := expectContextSummary(t, peer)
 
 	modelChanged := make(chan error, 1)
@@ -173,6 +235,11 @@ func TestClaudeContextSummaryOnResumeKeepsPartialCumulativeEvidence(t *testing.T
 
 func openContextPeer(t *testing.T, ctx context.Context) (*dynamicToolsPeer, agent.Session, agent.EventStream) {
 	t.Helper()
+	return openContextPeerWithNativeOption(t, ctx, false)
+}
+
+func openContextPeerWithNativeOption(t *testing.T, ctx context.Context, disableNative bool) (*dynamicToolsPeer, agent.Session, agent.EventStream) {
+	t.Helper()
 	cwd := t.TempDir()
 	peer := newDynamicToolsPeer(t, ctx)
 	core := agentclaude.NewWithStream(agentclaude.Config{}, func(context.Context, claude.SessionOptions) (agentclaude.TestStreamOpen, error) {
@@ -182,7 +249,7 @@ func openContextPeer(t *testing.T, ctx context.Context) (*dynamicToolsPeer, agen
 	_, err := core.Start(ctx)
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, core.Stop(context.Background())) })
-	open := attachDynamicTools(ctx, core, "claim", agent.OpenOptions{Cwd: cwd})
+	open := attachDynamicTools(ctx, core, "claim", agent.OpenOptions{Cwd: cwd, DisableNativeEvents: disableNative})
 	peer.reply(peer.expectControl("initialize").RequestID, `{"current_permission_mode":"bypassPermissions"}`)
 	claim := peer.expectControl("claim_session")
 	peer.reply(claim.RequestID, `{"status":"ok","session_id":"`+claudeResumePeerSessionID+`","cwd":`+jsonString(t, cwd)+`}`)
@@ -239,8 +306,5 @@ func nextClaudeUsage(t *testing.T, ctx context.Context, stream agent.EventStream
 	event := nextEvent(t, ctx, stream)
 	payload, ok := event.Payload.(agent.UsageUpdatePayload)
 	require.True(t, ok, "expected usage, got %s (%+v)", event.Type(), event.Payload)
-	if payload.Context != nil {
-		require.Nil(t, event.Native)
-	}
 	return payload
 }

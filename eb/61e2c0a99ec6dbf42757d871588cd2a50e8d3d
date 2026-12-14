@@ -1,0 +1,52 @@
+agent/claude/native_events_integration_test.go
+  s_4961e7ca59b70d::t_febdc564784220 5,7,14-16,19-21,171-237,239-245,247-306,308-311,357,359-366,375-376,378-379,382-388,395-398,407,418,420-422
+  s_4961e7ca59b70d::t_e6f2fe8971b406 238,246,307,312-356,358,367-374,377,380-381,389-394,399-406,408-417,419,423
+agent/claude/context_sampling_integration_test.go
+  s_4961e7ca59b70d::t_febdc564784220 6,20-24,26-51,53-80,252
+  s_4961e7ca59b70d::t_e38ab5306aacf8 25,237-241
+  s_4961e7ca59b70d::t_a897fa31fee0d9 52,164
+agent/claude/context_sampling.go
+  s_4961e7ca59b70d::t_89571955742497 94,98,103-108,110,116-117,120,122-128,151-153,158-160,162,164,166-168,171,174-175
+agent/claude/core.go
+  s_4961e7ca59b70d::t_d89508fc5ddfc8 22,332,341-343,357-359,387-389,526-528,531-537
+agent/claude/events.go
+  s_4961e7ca59b70d::t_200439312e29e1 56
+agent/claude/resume.go
+  s_4961e7ca59b70d::t_9e1d71ffd15eb2 315,353,361
+agent/claude/session.go
+  s_4961e7ca59b70d::t_9f1ae19d3f995b 525-528
+client/claude/client.go
+  s_4961e7ca59b70d::t_1cfb519d115995 262,820,824,887-895,930,974,985,1005,1014,1020,1032,1038-1039
+client/claude/context_summary.go
+  s_4961e7ca59b70d::t_5f280dbc3f68fd 16,19-31,33
+client/claude/session.go
+  s_4961e7ca59b70d::t_52b5e56d3f55ca 75,77,107,160-168,382-383,389-391,406-409,423-424,427,460,467-494,499,501-516,519-521
+client/claude/session_claim.go
+  s_4961e7ca59b70d::t_74083e5d5b5f39 89
+client/claude/session_identity.go
+  s_4961e7ca59b70d::t_d130a254758d4d 61-62,68-74
+client/claude/session_native_regression_test.go
+  s_4961e7ca59b70d::t_6e382b3491ccb4 16-17,25-55
+client/claude/stream.go
+  s_4961e7ca59b70d::t_a91417f2af952f 71
+harness/modules/claude/design.md
+  s_4961e7ca59b70d::t_f4f528ffda2fbc 24-28
+internal/claudecontrol/context.go
+  s_4961e7ca59b70d::t_6ba14f3baff846 9,12,14-16,19-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "eb61e2c0a99ec6dbf42757d871588cd2a50e8d3d",
+  "prompts": {},
+  "sessions": {
+    "s_4961e7ca59b70d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2728e-1ca1-78b0-91fe-6c36046dd1a3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

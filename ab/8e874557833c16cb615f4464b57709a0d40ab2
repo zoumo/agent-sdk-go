@@ -1,0 +1,21 @@
+client/codex/scripts/test_ci_checks.py
+  s_0e94d74d5e93ee::t_c0622ec90c0488 460,463,469
+scripts/test-sdk.sh
+  s_0e94d74d5e93ee::t_b84ae44d541a99 77,106,116
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ab8e874557833c16cb615f4464b57709a0d40ab2",
+  "prompts": {},
+  "sessions": {
+    "s_0e94d74d5e93ee": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a272aa-01cd-74a2-b551-b6ec74104d57",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

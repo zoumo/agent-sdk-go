@@ -17,6 +17,8 @@ import (
 	codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
 )
 
+const ledgerResolution = `<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":"approval-1"}}`
+
 func TestDefiniteNotSentLeavesInteractionRetryable(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -839,4 +841,36 @@ func errorReason(t *testing.T, err error) string {
 	var classified *agent.Error
 	require.ErrorAs(t, err, &classified)
 	return classified.Reason
+}
+
+// The answer and observer can race to settle an unknown write. A local
+// settlement is one business batch alongside a separate consumed notification.
+// When the observer settles, the notification heads the same business batch.
+func requireLedgerSettlement(
+	t *testing.T,
+	ctx context.Context,
+	stream agent.EventStream,
+	want agent.InteractionClosedPayload,
+	allowLocalSettlement bool,
+) {
+	t.Helper()
+	source, closed, state := nextEvent(t, ctx, stream), nextEvent(t, ctx, stream), nextEvent(t, ctx, stream)
+	if source.Type() != agent.EventSessionNativeEvent {
+		require.True(t, allowLocalSettlement, "the observer must publish the settlement batch")
+		source, closed, state = state, source, closed
+		require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, source.Payload)
+	} else if allowLocalSettlement {
+		require.Contains(t, []agent.NativeEventReason{agent.NativeEventConsumed, agent.NativeEventExpanded},
+			payloadOf[agent.NativeEventPayload](t, source).Reason)
+	} else {
+		require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventExpanded}, source.Payload)
+	}
+	requireCodexRaw(t, source, ledgerResolution)
+	require.Nil(t, closed.Native)
+	require.Nil(t, state.Native)
+	require.Equal(t, want, closed.Payload)
+	require.Equal(t, agent.StateUpdatePayload{
+		PreviousState: agent.StateRequiresAction,
+		SessionStatus: agent.SessionStatus{State: agent.StateRunning, Background: []agent.BackgroundWork{}},
+	}, state.Payload)
 }

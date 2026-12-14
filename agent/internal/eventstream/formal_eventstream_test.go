@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/agent/internal/eventenvelope"
 	"github.com/zoumo/agent-sdk-go/agent/internal/eventstream"
 	"github.com/zoumo/agent-sdk-go/agent/internal/historyreader"
 )
@@ -161,6 +162,42 @@ func TestFormalEventStreamBatch(t *testing.T) {
 	stream.expect(t, formalLive(1))
 	stream.expect(t, formalLive(2))
 	stream.ObservationEnded(nil)
+	stream.terminal(t, io.EOF)
+}
+
+func TestFormalEventStreamNativeHandoff(t *testing.T) {
+	source := eventenvelope.NativeSource{
+		Envelope: eventenvelope.Envelope{SessionID: "saved"}, AgentType: "codex",
+	}
+	business := formalLive(1)
+	history := formalHistory(1)
+	stream := openFormalStream(t, func(_ context.Context, emit func(agent.Event) error) (agent.Event, error) {
+		return replayMarker(), emit(history)
+	}, eventstream.Hooks{})
+
+	raw := json.RawMessage(`{"method":"partial"}`)
+	batch, err := source.Batch(raw, []agent.Event{eventenvelope.NativeGap(business.Time, nil), business})
+	require.NoError(t, err)
+	require.Len(t, batch, 2)
+	require.NoError(t, stream.Publish(batch))
+
+	stream.expect(t, history)
+	stream.expect(t, replayMarker())
+	late := formalLive(2)
+	lateRaw := json.RawMessage(`{"method":"complete"}`)
+	liveBatch, err := source.Batch(lateRaw, []agent.Event{late})
+	require.NoError(t, err)
+	require.NoError(t, stream.Publish(liveBatch))
+	stream.ObservationEnded(nil)
+
+	standalone, err := stream.reader.Next(stream.ctx)
+	require.NoError(t, err)
+	require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventUnsupported}, standalone.Payload)
+	require.Equal(t, &agent.NativeEvent{AgentType: "codex", Raw: raw}, standalone.Native)
+	require.Nil(t, standalone.Replay)
+	stream.expect(t, business)
+	late.Native = &agent.NativeEvent{AgentType: "codex", Raw: lateRaw}
+	stream.expect(t, late)
 	stream.terminal(t, io.EOF)
 }
 
@@ -348,8 +385,9 @@ func TestFormalEventStreamCapacity(t *testing.T) {
 			stream := openFormalStream(t, formalEmpty, eventstream.Hooks{})
 			events := append([]agent.Event{formalLive(1)}, formalBatch(test.count-1)...)
 			if test.bytes != 0 {
-				events[1].Meta = map[string]any{"padding": ""}
-				events[1].Meta["padding"] = strings.Repeat("a", test.bytes-formalBytes(t, events))
+				events[1].Native = &agent.NativeEvent{AgentType: "codex", Raw: json.RawMessage(`{"padding":""}`)}
+				padding := strings.Repeat("a", test.bytes-formalBytes(t, events))
+				events[1].Native.Raw = json.RawMessage(`{"padding":"` + padding + `"}`)
 				require.Equal(t, test.bytes, formalBytes(t, events))
 				require.Less(t, len(events), 1024)
 			} else {

@@ -23,6 +23,7 @@ mise run verify:formal:eventstream -- go-only E3
 ## 实现边界
 
 * [replay.go](../../agent/internal/eventstream/replay.go) 的 `EnableReplay` 在任何发布和消费之前完成。`StartOrAdvance` 抽象首次 `Next` 启动读取或后续 `Next` 允许 `emit` 继续。`readReplay` 在锁外读取并通过无缓冲通道传值。`Receive` 后到 `DeliverHistory` 或 `Handoff` 重新持锁之间仍能发生发布、取消、关闭或观察结束。
+* [NativeSource.Batch](../../agent/internal/eventenvelope/native.go) 将原生输入投影为零条、一条或多条交付事件，再交给流。模型中的批次是投影后的批次，每条独立原生事件占一个位置。权重含完整信封的 JSON 字节，包括 `native.raw`。
 * [eventstream.go](../../agent/internal/eventstream/eventstream.go) 的 `publish` 先调用准备钩子。`Stage` 对应 `stageReplayLive` 在 `Stream.mu` 下检查并暂存整批。条数先检查，JSON 大小在同一临界区逐条累计，任一条超限都会终止回放。模型将批内检查合并，Go 单测覆盖最后一条跨限。
 * `Handoff` 在同一临界区将暂存事件推入[实时队列](../../internal/queue/queue.go)、清空暂存并发布完成状态。将成功事件的交付线性化在持锁结算处，锁外记录钩子仍可在 `Next` 返回前暂停。`PublishLive` 按队列接纳顺序建模，`Seal` 代表 `finish` 关闭队列，`Pop` 可继续排空。`WaitLive` 后允许发布与取消竞争。
 * `ReadFailure`、`CancelRead`、`Close`、`ObserveEnd` 和溢出进入 `fail`。`SecondFault` 再触发一次不同的关闭或观察结束，`ReadError` 从实现保留的 `cause` 取值。Go 另核对工作协程退出、`BeginClose` 后观察结束、阻塞读取解除及 `Done`。读取器和钩子须配合取消或返回。
@@ -31,7 +32,7 @@ mise run verify:formal:eventstream -- go-only E3
 
 ## Go 重放与故障对照
 
-[17 条重放](../../agent/internal/eventstream/formal_eventstream_test.go)使用真实 `Stream`、受控历史回调和合成事件。`Handoff` 在第二条历史交付后阻塞标记生成，再在标记记录回调内发布下一条实时事件，核对完整事件和排空结果。`Failure/convert` 将缺少来源证据的记录交给真实 [historyreader.Events](../../agent/internal/historyreader/reader.go)。`Capacity` 按实际 `json.Marshal` 结果填充和复测字节数，单批及跨批达到 1,024 条或 16 MiB，再分别多一条或一个字节。跨限时同时核对整批拒绝、`ReplayDeliveryErr` 和消费者的 `replay_buffer_overflow`。
+[18 条重放](../../agent/internal/eventstream/formal_eventstream_test.go)使用真实 `Stream`、受控历史回调和合成事件。`Handoff` 在第二条历史交付后阻塞标记生成，再在标记记录回调内发布下一条实时事件，核对完整事件和排空结果。`NativeHandoff` 先暂存带部分映射缺口的原生批次，交接后发布原文附着在业务事件上的批次，核对历史来源、完成标记及两批顺序。`Failure/convert` 将缺少来源证据的记录交给真实 [historyreader.Events](../../agent/internal/historyreader/reader.go)。`Capacity` 按实际 `json.Marshal` 结果用 `native.raw` 填充并复测字节数，单批及跨批达到 1,024 条或 16 MiB，再分别多一条或一个字节。跨限时同时核对整批拒绝、`ReplayDeliveryErr` 和消费者的 `replay_buffer_overflow`。
 
 [清单](manifest.toml)将原测试固定为 `^TestReplay`，编译覆盖隐藏新增文件。每个变体单独应用，结果只适用于该选择。对照证据目录中 `eventstream/E*-tlc.log` 的最短路径和 `E*-replay.log` 的消费结果。
 

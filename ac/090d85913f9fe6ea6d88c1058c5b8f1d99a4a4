@@ -1,0 +1,21 @@
+verification/eventstream/manifest.toml
+  s_919935f17a6d30::t_c5c0cf28dae48c 2,58
+verification/native-event-source-review.md
+  s_919935f17a6d30::t_c5c0cf28dae48c 3-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ac090d85913f9fe6ea6d88c1058c5b8f1d99a4a4",
+  "prompts": {},
+  "sessions": {
+    "s_919935f17a6d30": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27398-3c58-7121-8df1-002f83b8d7f0",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -124,6 +124,7 @@ scalar ExampleBytes extends Base64Data {
       payload: #{
         previousState: "unknown",
         state: SessionState.idle,
+        background: #[],
         stopReason: "end_turn",
       },
       eventId: "c89c43a2-5f95-48da-b992-40515585c10a",

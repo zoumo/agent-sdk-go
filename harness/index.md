@@ -57,6 +57,9 @@ license: Apache-2.0
 * [ADR 0007](adr/0007-sdk-replay-package-ownership.md) - 规定 SDK、Replay 和测试的归属，以及新 provider 的接入顺序。
 * [ADR 0008](adr/0008-event-identity.md) - 区分事件交付、可修订条目、业务关联和原生回答权。
 * [ADR 0009](adr/0009-interrupt-acceptance.md) - 说明[中断回执](modules/agent/design.md#中断回执)如何区分写出、原生接纳和工作终态。
+* [ADR 0010](adr/0010-session-status-snapshot.md) - 确定 Session 前台状态与已知后台工作共用实时快照，以及宿主的超时责任。
+* [ADR 0011](adr/0011-native-background-discovery.md) - 确定后台工作的三类引用及原生发现证据。
+* [ADR 0012](adr/0012-background-cancel-capability.md) - 说明后台取消对象的授权边界及停止证据。
 
 ## 维护记录
 

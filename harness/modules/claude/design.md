@@ -23,6 +23,20 @@ Claude adapter 将一个原生 Claude Session 暴露为一个 `agent.Session`。
 
 符合条件的内容按[统一原生事件合同](../agent/events.md)组成批次。缺少坐标等转换缺口通过 `unsupported` 交付原文，原有 `session.error` 保留。工具结果、子代理关联、用量和终止规则沿用原有业务投影。将 `DisableNativeEvents` 设为 true 会关闭原文交付，控制和业务逻辑仍照常运行。
 
+## 后台工作
+
+Claude 的前台状态来自 `session_state_changed`。Idle 使本次前台工作进入 `WorkInactive`，保留原生仍列出的后台工作和前台输入能力。自动续跑使用后续原生 Running。Bash 工具结果只结算启动调用，后台任务的完成由原生任务事件或列表确认。
+
+适配器以当前附着的 `background_tasks_changed.tasks` 数组为完整列表，也接受 `task_started` 或 `task_updated` 的明确后台标记。缺失或 null 的列表不清除工作。`task_id`、`run_id` 和 `tool_use_id` 关联任务、执行实例和工具。列表可以早于开始通知。已知旧实例的通知不结算当前实例，后台标记变化不改变子 Agent 的成员关系。未明确后台化的 Agent 不进入列表。
+
+| Claude 原生任务 | SDK 工作 | 引用 |
+| --- | --- | --- |
+| `local_bash`，含 Bash 与 Monitor | `terminal` | 原生 task ID，非 OS PID |
+| `local_agent` | `subagent` | 子 Agent task ID，非父会话 UUID |
+| `local_workflow` | `tool_call` | 原生 `tool_use_id`，取得关联后才报告 |
+
+Claude CLI 2.1.341 的已识别 Bash 和 Agent 工具调用可携带取消对象。该对象绑定当前附着、原生 task 和 run，写出前复核权限。Monitor、Workflow 和缺少身份或适用版本证据的任务省略取消对象。原生终态、明确撤销后台标记或完整列表移除该项时，工作移出快照。`Interrupt` 继续使用其前台合同。见[原生定向停止](native-protocol.md#后台任务与定向停止)。
+
 ## Session 进程证据
 
 Claude 的[启动声明](../agent/design.md#启动声明)同时用于版本检查和交互进程，启动前缀参数位于 `--version` 或协议参数之前。

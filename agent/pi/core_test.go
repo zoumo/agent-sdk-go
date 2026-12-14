@@ -327,7 +327,7 @@ func TestPiSettledBeforeStartedReply(t *testing.T) {
 		require.NoError(t, err)
 		payload, ok := event.Payload.(agent.StateUpdatePayload)
 		require.True(t, ok)
-		require.Equal(t, &want, payload.State)
+		require.Equal(t, want, payload.State)
 	}
 	busy, err := session.StartOrSteer(ctx, input)
 	require.NoError(t, err)

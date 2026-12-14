@@ -75,7 +75,7 @@ func antigravityCommandTurn(ctx context.Context, w antigravityWorkflow, decision
 		case agent.MessageChunk:
 			appendAntigravityText(&answer, payload.Content)
 		case agent.StateUpdatePayload:
-			if payload.State == nil || *payload.State != agent.StateIdle {
+			if payload.State != agent.StateIdle {
 				continue
 			}
 			text := strings.TrimSpace(answer.String())

@@ -25,6 +25,12 @@ status: stable
 
 Pi 的外部 MCP 和 Go 工具注册能力见 [Provider 能力矩阵](../agent/provider-matrix.md#c-组会话选项)。
 
+## 前台结算与后台工作
+
+统一适配器在收到 `agent_settled` 后报告前台 `idle`。`agent_end` 标记底层运行结束，后续仍可有自动工作。普通 Bash 和启动 detached 进程的 Bash 都按同一规则交付 `tool_execution_end` 中的工具结果，工具返回本身不结算前台。原生 `abort_bash` 只请求中止当前用户 shell 命令。统一 `Interrupt` 仍使用原生 `abort`，回执表示原生接纳，结算由事件确认。
+
+现有 Pi RPC 未提供脱离进程的后台工作声明、独立身份或终态。统一状态查询和状态事件均给出 `background: []`。工具参数和宿主进程观察不参与后台发现。定向取消返回 `unsupported`，不派发原生命令。[统一状态与中断合同](../agent/design.md#生命周期与状态)
+
 ## Session 进程证据
 
 统一 Pi 使用[启动声明](../agent/design.md#启动声明)选择程序，启动前缀参数在 `--mode rpc` 之前传入。

@@ -370,8 +370,7 @@ func TestOlderPromptCompletesBeforeSteerWriteConfirmation(t *testing.T) {
 			require.NoError(t, <-steered)
 			peer.reply(t, steer, result)
 			idle := nextEvent(t, ctx, stream, agent.EventSessionStateUpdate).Payload.(agent.StateUpdatePayload)
-			require.NotNil(t, idle.State)
-			assert.Equal(t, agent.StateIdle, *idle.State)
+			assert.Equal(t, agent.StateIdle, idle.State)
 			peer.update(t, map[string]any{"sessionUpdate": "future_after_completion"})
 			nextEvent(t, ctx, stream, agent.EventSessionNativeEvent)
 		})
@@ -423,8 +422,7 @@ func TestOlderPromptCompletesWhileSteerIsQueued(t *testing.T) {
 		assert.Equal(t, firstReceipt.Submission, usage.Turn.TurnID)
 		assert.Equal(t, int64(100), usage.Turn.TotalTokens)
 		idle := nextEvent(t, ctx, stream, agent.EventSessionStateUpdate).Payload.(agent.StateUpdatePayload)
-		require.NotNil(t, idle.State)
-		assert.Equal(t, agent.StateIdle, *idle.State)
+		assert.Equal(t, agent.StateIdle, idle.State)
 		cancelSteer()
 		result := <-steered
 		require.ErrorIs(t, result.err, context.Canceled)
@@ -557,8 +555,7 @@ func TestPromptUsageAcrossWriteConfirmation(t *testing.T) {
 					peer.reply(t, first, result)
 				}
 				idle := nextEvent(t, ctx, stream, agent.EventSessionStateUpdate).Payload.(agent.StateUpdatePayload)
-				require.NotNil(t, idle.State)
-				assert.Equal(t, agent.StateIdle, *idle.State)
+				assert.Equal(t, agent.StateIdle, idle.State)
 				assert.Equal(t, "end_turn", idle.StopReason)
 				assert.Nil(t, idle.Error)
 
@@ -1553,7 +1550,6 @@ func TestSteeredPromptEmptyRPCErrorMessageUsesFallback(t *testing.T) {
 
 	peer.reply(t, second, map[string]any{"stopReason": "end_turn"})
 	idle := nextEvent(t, ctx, stream, agent.EventSessionStateUpdate).Payload.(agent.StateUpdatePayload)
-	require.NotNil(t, idle.State)
-	assert.Equal(t, agent.StateIdle, *idle.State)
+	assert.Equal(t, agent.StateIdle, idle.State)
 	assert.Equal(t, "end_turn", idle.StopReason)
 }

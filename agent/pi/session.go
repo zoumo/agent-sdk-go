@@ -11,6 +11,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent/internal/eventenvelope"
 	"github.com/zoumo/agent-sdk-go/agent/internal/eventstream"
 	"github.com/zoumo/agent-sdk-go/agent/internal/interactionledger"
+	"github.com/zoumo/agent-sdk-go/agent/internal/sessionstatus"
 	"github.com/zoumo/agent-sdk-go/agent/internal/telemetry"
 	"github.com/zoumo/agent-sdk-go/client/pi"
 	"github.com/zoumo/agent-sdk-go/internal/pirpc"
@@ -25,6 +26,7 @@ var (
 )
 
 type session struct {
+	background     sessionstatus.Background // Guarded by mu.
 	connection     *corelease.Connection
 	core           *Core
 	native         *pi.Session
@@ -72,6 +74,7 @@ func newSession(core *Core, native *pi.Session, tools agent.EffectiveTools, exte
 			s.closeUsageSampling()
 			s.mu.Lock()
 			s.closed = true
+			s.background.Invalidate()
 			s.mu.Unlock()
 		},
 		CloseEvents: s.closeInteractionEvents,
@@ -122,6 +125,32 @@ func (s *session) Capabilities() agent.Capabilities {
 func (s *session) EffectiveTools() agent.EffectiveTools { return s.tools }
 func (s *session) Events() (agent.EventStream, error)   { return s.stream.Claim() }
 func (s *session) Wait(ctx context.Context) error       { return s.connection.Wait(ctx) }
+
+func (s *session) Status() agent.SessionStatus {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.background.Snapshot(s.foregroundStateLocked())
+}
+
+func (s *session) foregroundStateLocked() agent.SessionState {
+	if s.closed {
+		return agent.StateUnknown
+	}
+	if s.state == agent.StateRequiresAction {
+		return s.state
+	}
+	if s.submission.promptUnknown && s.state != agent.StateRunning {
+		return agent.StateUnknown
+	}
+	if s.submission.active != "" || (s.submission.prompt.id != "" && !s.submission.prompt.settled) {
+		return agent.StateRunning
+	}
+	return s.state
+}
+
+func (*session) CancelBackground(context.Context, *agent.BackgroundCancel) error {
+	return sessionstatus.UnsupportedCancel()
+}
 
 func (s *session) Close(ctx context.Context) error {
 	ctx, observation := s.core.telemetry.Begin(ctx, telemetry.Close)

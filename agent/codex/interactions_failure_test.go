@@ -555,7 +555,7 @@ func TestPendingInteractionClosesForTerminalNativeThreadStatus(t *testing.T) {
 	assert.Equal(t, agent.InteractionCancelled, closed.Outcome)
 	assert.Equal(t, "thread_unavailable", closed.Reason)
 	payload := nextStatePayload(t, ctx, stream)
-	assert.Nil(t, payload.State)
+	assert.Equal(t, agent.StateUnknown, payload.State)
 	assert.Equal(t, agent.StateRequiresAction, payload.PreviousState)
 	assert.Equal(t, "systemError", payload.StopReason)
 }

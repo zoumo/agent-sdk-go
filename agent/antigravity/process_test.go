@@ -88,7 +88,7 @@ done
 	for {
 		event, err := events.Next(ctx)
 		require.NoError(t, err)
-		if state, ok := event.Payload.(agent.StateUpdatePayload); ok && state.State != nil && *state.State == agent.StateIdle {
+		if state, ok := event.Payload.(agent.StateUpdatePayload); ok && state.State == agent.StateIdle {
 			assert.Equal(t, "end_turn", state.StopReason)
 			assert.Nil(t, state.Error)
 			break

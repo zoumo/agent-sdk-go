@@ -100,8 +100,7 @@ func TestStartOrSteerMapsMinimalEventsAndPreservesNativeEvidence(t *testing.T) {
 	running, ok := runningEvent.Payload.(agent.StateUpdatePayload)
 	require.True(t, ok)
 	assert.Equal(t, agent.StateUnknown, running.PreviousState)
-	require.NotNil(t, running.State)
-	assert.Equal(t, agent.StateRunning, *running.State)
+	assert.Equal(t, agent.StateRunning, running.State)
 	assert.Equal(t, time.Date(2026, 11, 7, 12, 34, 57, 0, time.UTC), runningEvent.Time)
 
 	result := nextNativeReason(t, ctx, stream, agent.NativeEventConsumed)
@@ -115,8 +114,7 @@ func TestStartOrSteerMapsMinimalEventsAndPreservesNativeEvidence(t *testing.T) {
 	idle, ok := idleEvent.Payload.(agent.StateUpdatePayload)
 	require.True(t, ok)
 	assert.Equal(t, agent.StateRunning, idle.PreviousState)
-	require.NotNil(t, idle.State)
-	assert.Equal(t, agent.StateIdle, *idle.State)
+	assert.Equal(t, agent.StateIdle, idle.State)
 	assert.Equal(t, time.Date(2026, 11, 7, 12, 34, 59, 0, time.UTC), idleEvent.Time)
 
 	require.NoError(t, session.Close(ctx))

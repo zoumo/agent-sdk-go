@@ -47,6 +47,7 @@ type materialManifest struct {
 }
 
 type materialPlan struct {
+	AgentType       string `json:"agentType"`
 	Provider        string `json:"provider"`
 	CaseID          string `json:"caseId"`
 	DriverProfile   string `json:"driverProfile"`
@@ -59,6 +60,13 @@ type materialPlan struct {
 			ChildDetailPolicy string `json:"childDetailPolicy"`
 		} `json:"parameters"`
 	} `json:"scenario"`
+}
+
+// Consumer plans identify the provider with agentType rather than provider.
+func (p *materialPlan) resolveConsumerProvider(provenance string) {
+	if provenance == "consumer" && p.DriverProfile == "consumer" && p.Provider == "" {
+		p.Provider = p.AgentType
+	}
 }
 
 type officialOrigin struct {
@@ -243,6 +251,7 @@ func validateExport(root string, session *preparedSession) (pkg *materialPackage
 	if err := json.Unmarshal(pkg.PlanBytes, &pkg.Plan); err != nil {
 		return nil, fmt.Errorf("exported plan: %w", err)
 	}
+	pkg.Plan.resolveConsumerProvider(pkg.Material.Provenance)
 	if pkg.Plan.Provider != session.AgentType || pkg.Plan.CaseID == "" || pkg.Plan.DriverProfile == "" {
 		return nil, errors.New("exported plan provider/case/profile is incomplete")
 	}
@@ -284,6 +293,7 @@ func validateExport(root string, session *preparedSession) (pkg *materialPackage
 		if err := json.Unmarshal(pkg.SourcePlan, &sourcePlan); err != nil {
 			return nil, fmt.Errorf("source plan: %w", err)
 		}
+		sourcePlan.resolveConsumerProvider(pkg.Material.Provenance)
 		if sourcePlan.Provider != pkg.Plan.Provider || sourcePlan.CaseID != pkg.Plan.CaseID ||
 			sourcePlan.DriverProfile != pkg.Plan.DriverProfile {
 			return nil, errors.New("source and derived plan identities differ")

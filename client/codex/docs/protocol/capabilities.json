@@ -942,8 +942,8 @@
     {
       "kind": "client_request",
       "method": "thread/backgroundTerminals/list",
-      "support": "unsupported",
-      "scope": "No SDK wrapper or receive API; a raw call does not establish method support.",
+      "support": "supported",
+      "scope": "Session-owned experimental listing across complete pages; incomplete or inconsistent pages return an error.",
       "source_variant": "ThreadBackgroundTerminalsList",
       "source_path": "codex-rs/app-server-protocol/src/protocol/common.rs",
       "source_line": 814,
@@ -955,13 +955,17 @@
       "in_experimental_schema": true,
       "experimental_schema_params": {
         "$ref": "#/definitions/v2/ThreadBackgroundTerminalsListParams"
-      }
+      },
+      "checks": [
+        "client/codex/background_terminals_test.go",
+        "agent/codex/background_terminals_test.go"
+      ]
     },
     {
       "kind": "client_request",
       "method": "thread/backgroundTerminals/terminate",
-      "support": "unsupported",
-      "scope": "No SDK wrapper or receive API; a raw call does not establish method support.",
+      "support": "supported",
+      "scope": "Session-owned experimental targeting by a reusable native process ID. Reports native acknowledgement; the request cannot carry a work-instance precondition.",
       "source_variant": "ThreadBackgroundTerminalsTerminate",
       "source_path": "codex-rs/app-server-protocol/src/protocol/common.rs",
       "source_line": 820,
@@ -973,7 +977,11 @@
       "in_experimental_schema": true,
       "experimental_schema_params": {
         "$ref": "#/definitions/v2/ThreadBackgroundTerminalsTerminateParams"
-      }
+      },
+      "checks": [
+        "client/codex/background_terminals_test.go",
+        "agent/codex/background_terminals_test.go"
+      ]
     },
     {
       "kind": "client_request",

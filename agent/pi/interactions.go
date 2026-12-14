@@ -69,7 +69,7 @@ func (s *session) registerUI(native pi.Event) ([]agent.Payload, string, string, 
 		if previous == "" {
 			previous = agent.StateUnknown
 		}
-		payloads = append(payloads, agent.StateUpdatePayload{PreviousState: previous, State: &next})
+		payloads = append(payloads, agent.StateUpdatePayload{PreviousState: previous, SessionStatus: s.background.Snapshot(next)})
 	}
 	payloads = append(payloads, agent.InteractionRequestedPayload{Interaction: ref, Request: request, Blocking: true})
 	return payloads, toolCallID, dialog.ID, false, nil
@@ -241,7 +241,7 @@ func (s *session) settleInteractions(toolCallID, fallbackReason string, expired,
 	if len(pending) != 0 && len(s.interactions) == 0 && resumeRunning && !s.closed && s.state == agent.StateRequiresAction {
 		previous, next := s.state, agent.StateRunning
 		s.state = next
-		transition = &agent.StateUpdatePayload{PreviousState: previous, State: &next}
+		transition = &agent.StateUpdatePayload{PreviousState: previous, SessionStatus: s.background.Snapshot(next)}
 	}
 	s.mu.Unlock()
 	slices.SortFunc(pending, func(a, b *piInteraction) int { return cmp.Compare(a.sequence, b.sequence) })

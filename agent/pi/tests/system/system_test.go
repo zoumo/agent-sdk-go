@@ -202,7 +202,7 @@ func TestPiSessionLifecycle(t *testing.T) {
 			ev, err = stream.Next(ctx)
 			require.NoError(t, err)
 			state := ev.Payload.(agent.StateUpdatePayload)
-			require.Equal(t, agent.StateIdle, *state.State)
+			require.Equal(t, agent.StateIdle, state.State)
 			assert.Equal(t, "aborted", state.StopReason)
 			after, err := session.Interrupt(ctx, agent.InterruptOptions{})
 			require.NoError(t, err)
@@ -220,7 +220,7 @@ func TestPiSessionLifecycle(t *testing.T) {
 				require.Equal(t, eventType, ev.Type())
 			}
 			state = ev.Payload.(agent.StateUpdatePayload)
-			require.Equal(t, agent.StateIdle, *state.State)
+			require.Equal(t, agent.StateIdle, state.State)
 			assert.Equal(t, "stop", state.StopReason)
 			_, err = session.StartOrSteer(ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "fail"}}}})
 			require.NoError(t, err)
@@ -234,7 +234,7 @@ func TestPiSessionLifecycle(t *testing.T) {
 				require.Equal(t, eventType, ev.Type())
 			}
 			state = ev.Payload.(agent.StateUpdatePayload)
-			require.Equal(t, agent.StateIdle, *state.State)
+			require.Equal(t, agent.StateIdle, state.State)
 			assert.Equal(t, "error", state.StopReason)
 			require.NotNil(t, state.Error)
 			assert.Equal(t, "connection lost", state.Error.Message)

@@ -15,7 +15,7 @@ mise run verify:formal:input -- go-only I3
 | 性质 | 调用方和对端应看到的结果 |
 |---|---|
 | `Exclusive` | 第一笔在途时，竞争调用立即返回，本次无新帧。每个调用至多产生一个输入帧。 |
-| `UnknownBlocked` | 提交已写出但结果未知，未取得充分工作证据时，两种新写入都在本地被拒。Claude 只有 `running` 仍须拒绝。 |
+| `UnknownBlocked` | 提交已写出但结果未知，未取得充分工作证据时，两种新写入都在本地被拒。Claude 只有 `running` 仍须拒绝。没有确认该笔工作的重复 Idle 或无 Turn 身份 Idle 也不能解除限制。 |
 | `Available` | 空闲准入、确定未发、原生拒绝、注入未知或充分的新证据之后，下一笔都可以派发。已发后明确拒绝保留 `Sent=true` 和 `NativeAccepted=false`。 |
 | `InjectPreservesTarget` | 没有其他工作事件时，注入后执行 `Interrupt` 仍须指向先前的工作。原本无工作时保持无目标。 |
 
@@ -30,10 +30,11 @@ mise run verify:formal:input -- go-only I3
 | `Admit` | 两端 `session.go` 的 `StartOrSteer` 和 `inject.go` 的 `Inject` 在 `session.mu` 内核对并登记占用，或直接返回本地拒绝。Codex 委托 [main_turn.go](../../agent/codex/main_turn.go) 的 `beginSubmit`、`beginInject`。 |
 | `Dispatch` | 锁外执行跟踪回调和原生调用。Codex 通过 [Submit](../../client/codex/session.go) 或 [Inject](../../client/codex/session_inject.go) 发 RPC。Claude 通过 [Submit](../../client/claude/session.go) 串行写 user 帧。这里选定后续结果，确定未发不追加帧。 |
 | `Notify` | 在第一笔未知提交派发之后、第二次准入之前，独立安排原生通知在回执前或后到达。Codex 的 [turn/started](../../agent/codex/events.go) 通过 `observeStarted`、`noteWorkEvidence` 确认 A。Claude 的 [状态事件](../../agent/claude/events.go) 经 `updateState` 更新版本，可收到 `running`、`idle` 或先后两者。 |
+| `StaleIdle` | Claude 写入在途、上一状态为 Idle 且没有中断时，[applyStateObservation](../../agent/claude/interactions.go) 丢弃重复 Idle。Codex 写入回执未知、无活动 Turn 时，[threadStatusChanged](../../agent/codex/events.go) 依据 `awaitingStart` 丢弃无身份 Idle。模型用通知记录区分是否观察到旧 Idle，准入判据仍从回执和有效通知判断。 |
 | `Settle` | 重新持锁结算。Codex [failSubmit / acceptSubmit](../../agent/codex/session.go) 使用入场快照，迟到的未知不能覆盖新的工作证据。Claude [finishInputWrite](../../agent/claude/session.go) 结合版本和当前状态判断，较新的 `idle` 足以解除限制。注入结算仅解除注入占用。 |
 | `ProbeInterrupt` | 第二笔为已结算的注入时，用公开中断操作观察选定目标。无目标时不应有控制帧。模型取选定目标，Go 同时核对控制帧和中断回执。 |
 
-两次调用均返回且必要的中断观察完成时，`Finished` 才允许终点自环。TLC 开启死锁检查，正常搜索得到 879 个不同状态，队列清空。12 个可达性反断言覆盖四种竞争、Codex 通知的两种顺序、Claude 恢复及 `running` 拒绝、注入未知、原生拒绝、未发后成功和活动目标保留。`M0-tlc.log` 中这些指定反断言的违反路径是可达证据。
+两次调用均返回且必要的中断观察完成时，`Finished` 才允许终点自环。TLC 开启死锁检查，正常搜索得到 893 个不同状态，队列清空。14 个可达性反断言覆盖四种竞争、Codex 通知的两种顺序、Claude 恢复及 `running` 拒绝、注入未知、原生拒绝、未发后成功、活动目标保留和两端忽略旧 Idle 后的拒绝。`M0-tlc.log` 中这些指定反断言的违反路径是可达证据。
 
 只枚举完整写出后未知。Claude user 帧无 RPC 接纳响应，明确拒绝分支仅适用 Codex。模型用 `ok` 合并各成功结果，用帧身份区分提交引用，省略跟踪内容、权限、交互归属、其他生命周期通知和原生层内部排队。模型以一次派发为一步，Go 另查无排队、无重复帧及同轮追加的实际身份。不覆盖关闭、重连、工作 ID 复用、传输故障恢复或无限执行。中断共享另行验证。
 
@@ -51,9 +52,11 @@ mise run verify:formal:input -- go-only I3
 | I3 | 删除 `workEpoch` 比较。先收到 `turn/started` 再返回未知，下一次提交被本地拒绝。 | 5 | 命中 |
 | I4 | Codex 注入结算清空活动工作。提交 A、注入、再中断返回 `no_active_work`。 | 7 | 漏检 |
 | I5 | Claude 写入期间仅更新为 `running` 就放行。未知回执后出现第二个带 UUID 的 user 帧。 | 6 | 命中 |
+| I6 | Claude 写入在途收到重复 Idle，未知回执后出现第二个带 UUID 的 user 帧。 | 6 | 漏检 |
+| I7 | Codex 无活动 Turn 的未知提交被线程 Idle 清除，随后出现第二个 `turn/start`。 | 6 | 漏检 |
 
 [清单](manifest.toml) 的 `existing` 用顶层名称选取 18 项及其子测试，包含 Codex 的 `submit_state_internal_test.go`、`start_or_steer_internal_test.go`、两端 `inject_internal_test.go` 和 Claude 的并发、未知、状态结算测试。编译覆盖隐藏本场景重放，选择器排除全部 `TestFormal`。依赖干净 VCS 构建身份的 Replay 集成测试不在此基线。该对照只描述这 18 项的覆盖，不能外推到整个 SDK 测试集。
 
-对照中 TLC 与 12 条必跑重放分别检出 5/5，既有组件测试检出 2/5，增量为 I1、I2、I4。每条结论均针对注入的故障。复验时从 `Evidence` 目录的 `input/summary.tsv` 查看分母和耗时，按编号对读 `I*-tlc.log`、`I*-existing.log` 与 `I*-replay.log`，确认无覆盖的 `M0-restored.log` 也通过。
+对照中 TLC 与 14 条必跑重放分别对照七个变体。基线仍使用原有的 18 个顶层测试。每条结论均针对注入的故障。复验时从 `Evidence` 目录的 `input/summary.tsv` 查看分母和耗时，按编号对读 `I*-tlc.log`、`I*-existing.log` 与 `I*-replay.log`，确认无覆盖的 `M0-restored.log` 也通过。
 
 源码复核点覆盖两端适配器目录、统一回执、提交跟踪及原生派发相关文件。Codex 恢复时追加开发者指令发生在交付 Session 前，排除在写入竞争之外。维护时按[复核步骤](../README.md#维护复核点)检查清单外的新入口与通知处理，再决定是否调整模型、重放和摘要。

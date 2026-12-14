@@ -217,6 +217,7 @@ func (s *session) projectPrompt(completion *native.PromptCompletion, raw json.Ra
 	if prompt == nil {
 		return s.publishNative(raw, nil)
 	}
+	previous := s.foregroundStateLocked()
 	delete(s.prompts, completion.ID)
 	idle := len(s.prompts) == 0
 	if writing := s.writing; len(s.prompts) == 1 && writing != nil && s.prompts[writing.id] != nil {
@@ -255,9 +256,10 @@ func (s *session) projectPrompt(completion *native.PromptCompletion, raw json.Ra
 		payloads = append(payloads, agent.UsageUpdatePayload{Turn: turn})
 	}
 	if idle {
+		s.state = agent.StateIdle
 		payloads = append(payloads, agent.StateUpdatePayload{
-			PreviousState: agent.StateUnknown,
-			State:         new(agent.StateIdle),
+			PreviousState: previous,
+			SessionStatus: s.background.Snapshot(s.foregroundStateLocked()),
 			StopReason:    completion.Response.StopReason,
 			Error:         observed,
 		})

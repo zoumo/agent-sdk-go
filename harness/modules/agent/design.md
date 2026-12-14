@@ -173,6 +173,12 @@ Session 身份在 `Open` 或 `Resume` 返回前确认，此后在本次附着期
 
 `Close` 停止新操作并释放当前附着的资源。调用方用 `Wait` 读取稳定的终止原因，仍可排空已接纳的事件。业务工作是否成功与附着如何结束分别判断。[关闭与流终止](events.md#session-附着关闭与原因稳定性)
 
+`Status()` 从当前附着读取独立的内存副本，无需领取事件流或调用原生端。已接纳但尚未观察到原生开始的工作会阻止回收。未建立可靠前台状态或断线时可以返回 `unknown`，后台未报告则返回 `[]`。后台列表只接受明确的原生观察。
+
+`CancelBackground` 通过当前附着校验取消对象、工作实例和已注册的控制能力。传回旧事件中的对象不会创建权限。操作成功提交后，工作仍由后续明确终态或权威列表移除。
+
+Session 前台状态与已知后台工作的实时快照设计见 [ADR 0010](../../adr/0010-session-status-snapshot.md)。后台发现与独立取消的设计分别见 [ADR 0011](../../adr/0011-native-background-discovery.md)和 [ADR 0012](../../adr/0012-background-cancel-capability.md)。
+
 ### 中断回执
 
 `Interrupt` 只向当前 Session 已识别的工作发送控制。成功和失败都返回[回执](core.tsp)，保留本次选定的 `Target` 和控制请求自身的 `Acceptance`。未确认的结果留空，未观察的阶段省略（Go 为 nil）。四种协议均未证明控制已被持久记录，`NativeRecorded` 留空。`control_acknowledged` 不保证工作停止或工具副作用撤销，工作结局由后续原生观察确认。[ADR 0009](../../adr/0009-interrupt-acceptance.md)

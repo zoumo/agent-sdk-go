@@ -13,7 +13,7 @@ import (
 
 func TestEnvelopeBuildsValidEventsWithStableIdentityAndFallbackTime(t *testing.T) {
 	running := agent.StateRunning
-	payload := agent.StateUpdatePayload{State: &running}
+	payload := agent.StateUpdatePayload{SessionStatus: agent.SessionStatus{State: running, Background: []agent.BackgroundWork{}}}
 	meta := map[string]any{
 		"provider": map[string]any{"raw": map[string]any{"future": true}},
 	}
@@ -47,7 +47,7 @@ func TestEnvelopePreservesNativeEventTime(t *testing.T) {
 
 	event, err := (Envelope{SessionID: "session-a"}).Event(
 		"",
-		agent.StateUpdatePayload{State: &running},
+		agent.StateUpdatePayload{SessionStatus: agent.SessionStatus{State: running, Background: []agent.BackgroundWork{}}},
 		occurred,
 		nil,
 	)

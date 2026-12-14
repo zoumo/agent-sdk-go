@@ -85,7 +85,7 @@ func TestOpenClaimsNativeIdentityBeforeAnyUserInput(t *testing.T) {
 					case agent.AgentMessage:
 						seenAnswer = true
 					case agent.StateUpdatePayload:
-						if payload.State != nil && *payload.State == agent.StateIdle {
+						if payload.State == agent.StateIdle {
 							require.True(t, seenCommands)
 							require.True(t, seenAnswer)
 							goto completed
@@ -260,7 +260,7 @@ func requireClaudeTurn(
 			require.Equal(t, answer, payload.Content[0].Text.Text)
 			seenAnswer = true
 		case agent.StateUpdatePayload:
-			if payload.State != nil && *payload.State == agent.StateIdle {
+			if payload.State == agent.StateIdle {
 				require.True(t, seenCommands)
 				require.True(t, seenAnswer)
 				return

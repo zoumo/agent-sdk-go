@@ -96,7 +96,7 @@ func testSilentInject(t *testing.T, executable, mode string) {
 		require.NoError(t, err)
 		assert.NotEqual(t, agent.EventAgentMessage, ev.Type())
 		if change, ok := ev.Payload.(agent.StateUpdatePayload); ok {
-			require.NotEqual(t, new(agent.StateRunning), change.State)
+			require.NotEqual(t, agent.StateRunning, change.State)
 		}
 		if hasNativeMessage(ev, idleFact) {
 			break
@@ -330,7 +330,7 @@ func collectUntilIdle(t *testing.T, ctx context.Context, stream agent.EventStrea
 				}
 			}
 		case agent.StateUpdatePayload:
-			if event.State != nil && *event.State == agent.StateIdle {
+			if event.State == agent.StateIdle {
 				result.assistantText = assistant.String()
 				result.stopReason = event.StopReason
 				return result

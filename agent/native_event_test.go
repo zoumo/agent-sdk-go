@@ -21,8 +21,17 @@ func TestNativeEventJSON(t *testing.T) {
 	native := &agent.NativeEvent{AgentType: "codex", Raw: raw}
 	business := validEvent("", agent.SessionErrorPayload{Message: "example"})
 	business.Native = native
+	status := validEvent("", agent.StateUpdatePayload{
+		PreviousState: agent.StateIdle,
+		SessionStatus: agent.SessionStatus{
+			State:      agent.StateIdle,
+			Background: []agent.BackgroundWork{{Type: agent.BackgroundTerminal, TerminalID: "pty-1", Title: "build"}},
+		},
+	})
+	status.Native = native
 	events := []agent.Event{
 		business,
+		status,
 		nativeEnvelopeForTest(agent.NativeEventConsumed, native),
 		nativeEnvelopeForTest(agent.NativeEventUnsupported, native),
 		nativeEnvelopeForTest(agent.NativeEventExpanded, native),

@@ -814,12 +814,10 @@ func TestClaudeNativeCancelAndSessionCloseInvalidateInteraction(t *testing.T) {
 			})
 			require.NoError(t, err)
 			running := nextClaudeStateUpdate(t, ctx, stream)
-			require.NotNil(t, running.State)
-			assert.Equal(t, agent.StateRunning, *running.State)
+			assert.Equal(t, agent.StateRunning, running.State)
 			requiresAction := nextClaudeStateUpdate(t, ctx, stream)
-			require.NotNil(t, requiresAction.State)
 			assert.Equal(t, agent.StateRunning, requiresAction.PreviousState)
-			assert.Equal(t, agent.StateRequiresAction, *requiresAction.State)
+			assert.Equal(t, agent.StateRequiresAction, requiresAction.State)
 			requested := nextClaudeInteractionRequested(t, ctx, stream)
 
 			if test.closeFirst {
@@ -1053,8 +1051,7 @@ func nextStateValue(
 ) agent.SessionState {
 	t.Helper()
 	payload := nextClaudeStateUpdate(t, ctx, stream)
-	require.NotNil(t, payload.State)
-	return *payload.State
+	return payload.State
 }
 
 func nextClaudeStateUpdate(

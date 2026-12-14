@@ -66,7 +66,7 @@ func (r *InteractionRequest) UnmarshalJSON(data []byte) error {
 		URL             string             `json:"url"`
 		RequestedSchema map[string]any     `json:"requestedSchema"`
 	}
-	if err := decodeStrictJSON(data, &wire); err != nil {
+	if err := decodeSingleJSON(data, &wire); err != nil {
 		return invalidArgument("invalid_interaction_json", "decode interaction request: "+err.Error())
 	}
 

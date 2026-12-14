@@ -104,7 +104,7 @@ func TestNativeEventsOpenAndResume(t *testing.T) {
 				usage := checkBusiness(agent.EventSessionUsageUpdate, "").Payload.(agent.UsageUpdatePayload)
 				require.Equal(t, receipt.Submission, usage.Turn.TurnID)
 				require.EqualValues(t, 2, usage.Turn.TotalTokens)
-				require.Equal(t, new(agent.StateIdle), checkBusiness(agent.EventSessionStateUpdate, "").Payload.(agent.StateUpdatePayload).State)
+				require.Equal(t, agent.StateIdle, checkBusiness(agent.EventSessionStateUpdate, "").Payload.(agent.StateUpdatePayload).State)
 				checkIndependent(agent.NativeEventConsumed, done)
 				require.JSONEq(t, `{"action":"cancel"}`, string(p.next(t, ctx, "").Result))
 
@@ -115,7 +115,7 @@ func TestNativeEventsOpenAndResume(t *testing.T) {
 				p.raw(t, malformed)
 				checkIndependent(agent.NativeEventUnsupported, malformed)
 				failed := checkBusiness(agent.EventSessionStateUpdate, "").Payload.(agent.StateUpdatePayload)
-				require.Equal(t, new(agent.StateIdle), failed.State)
+				require.Equal(t, agent.StateIdle, failed.State)
 				require.NotNil(t, failed.Error)
 				require.Equal(t, "Antigravity prompt failed", failed.Error.Message)
 

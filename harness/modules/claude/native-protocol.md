@@ -31,6 +31,12 @@ Claude Code 通过 stdio 交换 stream-json 消息。SDK 手工维护消息、�
 
 Claude 可以裁剪或清理标题。尚无 transcript 时，原生确认并不建立可供查询的历史记录。若需验证持久标题，使用相同主会话 UUID 和明确配置、项目范围调用 `GetSessionInfo`，核对 `CustomTitle`。通知和控制应答不替代独立读回。
 
+## 后台任务与定向停止
+
+适配器默认设置 `CLAUDE_CODE_SDK_READS_SESSION_STATE=1`，保留调用方显式环境设置。已知任务消息包括完整数组 `background_tasks_changed.tasks`、`task_started`、`task_updated.patch` 和 `task_notification`。2.1.341 可先发列表再发开始通知。列表成员可以缺少 `tool_use_id`，之后由同一 task 的开始通知确认。停止时可先收到 `task_updated.patch.status=killed`，随后收到 `task_notification.status=stopped` 及移除任务的列表。
+
+原生 `StopTask` 在当前 stdio 连接上发送 `control_request`，内层为 `{"subtype":"stop_task","task_id":"<原生 task ID>"}`。响应以 `request_id` 关联，成功响应确认原生受理。任务终态由后续或已先到的任务通知独立确认。原生拒绝保留控制错误，明确的不支持响应报告能力缺失。超时或连接丢失沿用原生控制请求的未知结果语义。
+
 ## SDK MCP 控制请求
 
 Claude 在 `control_request` 的 `mcp_message` 中携带 `server_name` 和内层 JSON-RPC `message`。宿主通过原始 `ReplyMCP` 应答。外层 `control_response` 使用原控制请求 ID，`response.mcp_response` 携带内层成功或错误和原 JSON-RPC ID。Claude 也把 `notifications/initialized` 包装为原生请求，宿主用同一外层句柄确认。

@@ -909,8 +909,7 @@ func assertStateUpdate(
 	payload, ok := event.Payload.(agent.StateUpdatePayload)
 	require.True(t, ok)
 	assert.Equal(t, previous, payload.PreviousState)
-	require.NotNil(t, payload.State)
-	assert.Equal(t, state, *payload.State)
+	assert.Equal(t, state, payload.State)
 }
 
 func assertGap(t *testing.T, event agent.Event, reason string) {

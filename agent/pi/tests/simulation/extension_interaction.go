@@ -292,5 +292,5 @@ func (expected extensionInteraction) matchesResult(tool agent.ToolResultPayload)
 }
 
 func inState(payload agent.StateUpdatePayload, state agent.SessionState) bool {
-	return payload.State != nil && *payload.State == state
+	return payload.State != agent.StateUnknown && payload.State == state
 }

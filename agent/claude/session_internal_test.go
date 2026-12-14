@@ -14,6 +14,12 @@ import (
 	"github.com/zoumo/agent-sdk-go/client/claude"
 )
 
+func (s *session) updateState(state agent.SessionState) (*agent.SessionState, string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.updateStateLocked(state)
+}
+
 func TestUnknownStateClearsPreviousStateAndRemainsActive(t *testing.T) {
 	session := &session{}
 	previous, cleared := session.updateState(agent.StateRequiresAction)

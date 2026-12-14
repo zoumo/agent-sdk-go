@@ -248,6 +248,6 @@ func requireLedgerSettlement(
 	require.Equal(t, want, closed.Payload)
 	require.Equal(t, agent.StateUpdatePayload{
 		PreviousState: agent.StateRequiresAction,
-		State:         new(agent.StateRunning),
+		SessionStatus: agent.SessionStatus{State: agent.StateRunning, Background: []agent.BackgroundWork{}},
 	}, state.Payload)
 }

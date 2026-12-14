@@ -64,7 +64,8 @@ Notify ==
     /\ kind[1] = "submit" /\ phase[2] = "ready"
     /\ phase[1] \in {"rpc", "done"} /\ outcome[1] = "unknown"
     /\ evidence' \in IF adapter = "codex" THEN {"started"} ELSE {"running", "idle"}
-    /\ evidence = "none" \/ (evidence = "running" /\ evidence' = "idle")
+    /\ evidence \in {"none", "staleIdle"} \/ (evidence = "running" /\ evidence' = "idle")
+    /\ ~(adapter = "claude" /\ evidence = "staleIdle" /\ evidence' = "idle" /\ phase[1] = "rpc")
     /\ early' = (phase[1] = "rpc")
     /\ version' = version + 1
     /\ blocked' = IF evidence' = "running" THEN blocked ELSE FALSE
@@ -73,6 +74,18 @@ Notify ==
                    [] OTHER -> target
     /\ UNCHANGED <<adapter, kind, phase, busy, snapshot, outcome, frames,
                    receipt, reason, prior, control>>
+
+StaleIdle ==
+    LET ignored == IF adapter = "claude" THEN Mutation # 6 ELSE Mutation # 7
+    IN  /\ kind[1] = "submit" /\ outcome[1] = "unknown"
+        /\ phase[2] = "ready" /\ evidence = "none" /\ target = ""
+        /\ phase[1] = IF adapter = "claude" THEN "rpc" ELSE "done"
+        /\ evidence' = "staleIdle"
+        /\ early' = (phase[1] = "rpc")
+        /\ version' = IF ignored THEN version ELSE version + 1
+        /\ blocked' = IF ignored THEN blocked ELSE FALSE
+        /\ UNCHANGED <<adapter, kind, phase, busy, snapshot, target, outcome,
+                       frames, receipt, reason, prior, control>>
 
 LatchUnknown ==
     IF adapter = "codex" THEN Mutation = 3 \/ version = snapshot
@@ -119,7 +132,7 @@ Finished ==
 
 Next ==
     \/ \E writer \in Writers : Admit(writer) \/ Dispatch(writer) \/ Settle(writer)
-    \/ Notify \/ ProbeInterrupt \/ Finished
+    \/ Notify \/ StaleIdle \/ ProbeInterrupt \/ Finished
 
 Refused ==
     /\ phase[2] = "local"
@@ -173,4 +186,8 @@ NeverRejected == ~(Retried /\ outcome[1] = "rejected" /\ frames = <<1, 2>>)
 NeverNotSent == ~(Retried /\ outcome[1] = "notSent" /\ frames = <<2>>)
 NeverPreserved == ~(outcome[1] = "success" /\ kind[1] = "submit"
                     /\ outcome[2] = "success" /\ control = "A")
+NeverClaudeStaleIdle == ~(adapter = "claude" /\ evidence = "staleIdle" /\ early
+                        /\ reason = "unknown" /\ Refused)
+NeverCodexStaleIdle == ~(adapter = "codex" /\ evidence = "staleIdle" /\ ~early
+                       /\ reason = "unknown" /\ Refused)
 =============================================================================

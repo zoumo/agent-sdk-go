@@ -166,7 +166,7 @@ Claude 保留完整原生 `tool_use.name`。本地工具的 provider 为 `agent`
 
 Pi 对有调用标识的已识别工具保留原生名称。`read` 与 `ls` 属于 `read`，`bash` 与 `powershell` 属于 `execute`，`write` 与 `edit` 属于 `edit`，`find` 与 `grep` 属于 `search`，单题工具 `agent_sdk_ask` 属于 `other`。这些工具的 provider 为 `agent`。Pi 识别的 MCP 工具使用 `mcp` 和 `other`；没有正面来源证据的扩展工具保留原生诊断。
 
-Antigravity 按 `toolCallId` 关联 `tool_call` 与 `tool_call_update`。它优先使用原生 `name`，缺少名称的初始调用使用 `tool_call`。无法关联且缺少名称的更新作为原生诊断交付。适配器使用原生 `kind`，未识别的值映射到 `other`。名称前缀为 `mcp__` 时标为 MCP，只有唯一且非空的 server 与 tool 分隔才使用 `mcp:<server>`。
+Antigravity 按 `toolCallId` 关联 `tool_call` 与 `tool_call_update`。它优先使用原生 `name`，缺少名称的初始调用使用 `tool_call`。无法关联且缺少名称的更新计入映射缺口。开启原生事件时，以 `unsupported` 交付该帧。适配器使用原生 `kind`，未识别的值映射到 `other`。名称前缀为 `mcp__` 时标为 MCP，只有唯一且非空的 server 与 tool 分隔才使用 `mcp:<server>`。
 
 #### 工具分类
 

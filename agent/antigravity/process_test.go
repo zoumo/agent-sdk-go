@@ -81,6 +81,7 @@ done
 	require.ErrorIs(t, core.Wait(noWait), context.Canceled)
 	events, err := healthy.Events()
 	require.NoError(t, err)
+	nextNativeEvent(t, ctx, events, agent.NativeEventConsumed)
 	input := agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "probe"}}}}
 	receipt, err := healthy.StartOrSteer(ctx, input)
 	require.NoError(t, err)
@@ -124,6 +125,7 @@ while IFS= read -r line; do :; done
 	t.Cleanup(func() { assert.NoError(t, session.Close(context.Background())) })
 	events, err := session.Events()
 	require.NoError(t, err)
+	nextNativeEvent(t, ctx, events, agent.NativeEventConsumed)
 	event, err := events.Next(ctx)
 	require.NoError(t, err)
 	message, ok := event.Payload.(agent.MessageChunk)
@@ -231,6 +233,7 @@ while IFS= read -r line; do :; done
 			process := antigravityLocalProcess(t, session)
 			events, err := session.Events()
 			require.NoError(t, err)
+			nextNativeEvent(t, ctx, events, agent.NativeEventConsumed)
 			if tc.expected {
 				require.ErrorIs(t, session.Close(ctx), tc.closeErr)
 			}

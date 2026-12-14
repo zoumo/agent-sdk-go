@@ -47,6 +47,7 @@ func TestMultimodalPromptNegotiation(t *testing.T) {
 					peer.next(t, ctx, method)
 					stream, err := session.Events()
 					require.NoError(t, err)
+					nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
 
 					audio := capability.prompt["audio"]
 					assert.Equal(t, audio, session.Capabilities().Supports(agent.CapabilityPromptAudio))

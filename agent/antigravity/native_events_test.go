@@ -3,6 +3,7 @@ package antigravity_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"testing"
@@ -15,6 +16,7 @@ import (
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	adapter "github.com/zoumo/agent-sdk-go/agent/antigravity"
 	native "github.com/zoumo/agent-sdk-go/client/antigravity"
 )
 
@@ -22,7 +24,15 @@ func TestNativeEventsOpenAndResume(t *testing.T) {
 	for _, attach := range []string{"session/new", "session/resume"} {
 		for _, mode := range []string{"default", "enabled", "disabled"} {
 			t.Run(attach+"/"+mode, func(t *testing.T) {
-				core, launches, ctx := newProvider(t, false)
+				const before = `{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"synthetic-session","update":{"sessionUpdate":"user_message_chunk","content":{"type":"text","text":"before attachment"}}}}`
+				const scopedReply = `{"jsonrpc":"2.0","id":"early-session-reply","result":{"sessionId":"synthetic-session"}}`
+				core, launches, ctx := newNegotiatingProvider(t, false, adapter.Config{}, nil,
+					`{"jsonrpc":"2.0","method":"auth/status_update","params":{"secret":"bootstrap"}}`,
+					`{"jsonrpc":"2.0","id":"unknown-before-attachment","result":{"secret":"bootstrap"}}`,
+					before,
+					`{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"foreign","update":{"sessionUpdate":"user_message_chunk","content":{"type":"text","text":"other session"}}}}`,
+					scopedReply,
+				)
 				_, err := core.Start(ctx)
 				require.NoError(t, err)
 				options := agent.OpenOptions{Cwd: t.TempDir()}
@@ -39,7 +49,7 @@ func TestNativeEventsOpenAndResume(t *testing.T) {
 				t.Cleanup(func() { require.NoError(t, s.Close(ctx)) })
 				p := nextLaunch(t, ctx, launches).peer
 				p.next(t, ctx, "initialize")
-				p.next(t, ctx, attach)
+				attachment := p.next(t, ctx, attach)
 				stream, err := s.Events()
 				require.NoError(t, err)
 
@@ -60,6 +70,15 @@ func TestNativeEventsOpenAndResume(t *testing.T) {
 					if !options.DisableNativeEvents {
 						event := nextNativeEvent(t, ctx, stream, reason)
 						require.Equal(t, raw, string(event.Native.Raw))
+					}
+				}
+
+				attached := fmt.Sprintf(`{"jsonrpc":"2.0","id":%s,"result":{"sessionId":%q,"modes":{"availableModes":[{"id":"default","name":"Default"}]}}}`, attachment.ID, sessionID)
+				p.raw(t, attached)
+				for _, raw := range []string{before, scopedReply, attached, attached} {
+					if !options.DisableNativeEvents {
+						event := nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
+						require.JSONEq(t, raw, string(event.Native.Raw))
 					}
 				}
 
@@ -182,12 +201,16 @@ func TestNativeEventsSessionRoutingAndPermissionGap(t *testing.T) {
 				t.Cleanup(func() { require.NoError(t, s.Close(context.Background())) })
 				p := nextLaunch(t, ctx, launches).peer
 				p.next(t, ctx, "initialize")
-				p.next(t, ctx, attach)
+				attachment := p.next(t, ctx, attach)
 				mode := p.next(t, ctx, "session/set_mode")
 				stream, err := s.Events()
 				require.NoError(t, err)
 				if !disabled {
 					event := nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
+					var reply frame
+					require.NoError(t, json.Unmarshal(event.Native.Raw, &reply))
+					assert.JSONEq(t, string(attachment.ID), string(reply.ID))
+					event = nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
 					assert.JSONEq(t, fmt.Sprintf(`{"jsonrpc":"2.0","id":%s,"result":{}}`, mode.ID), string(event.Native.Raw))
 				}
 
@@ -290,6 +313,18 @@ func TestNativeEventsSessionRoutingAndPermissionGap(t *testing.T) {
 				prompt := p.next(t, ctx, "session/prompt")
 				spansBeforePermission := len(recorder.Ended())
 				assert.Equal(t, 3, spansBeforePermission, "two unknown notices and one malformed config reply")
+				const orphan = `{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"synthetic-session","update":{"sessionUpdate":"tool_call_update","toolCallId":"unknown","status":"completed"}}}`
+				p.raw(t, orphan)
+				p.raw(t, chunk)
+				checkIndependentBefore(agent.EventAgentMessageChunk, observation{agent.NativeEventUnsupported, orphan})
+				spansAfterTool := recorder.Ended()[spansBeforePermission:]
+				if assert.Len(t, spansAfterTool, 1, "one gap for an unassociated tool update") {
+					assert.Equal(t, "agent.unsupported_native_event", spansAfterTool[0].Name())
+					assert.ElementsMatch(t, []attribute.KeyValue{
+						attribute.String("provider", "antigravity"), attribute.String("session.id", sessionID),
+					}, spansAfterTool[0].Attributes())
+				}
+				spansBeforePermission = len(recorder.Ended())
 				const permission = `{"jsonrpc":"2.0","id":"perm","method":"session/request_permission","params":{"sessionId":"synthetic-session","toolCall":{"toolCallId":"read","title":"Read synthetic marker"},"options":[{"optionId":"once","name":"Allow once","kind":"allow_once"},{"optionId":"always","name":"Always allow","kind":"allow_always"},{"optionId":"never","name":"Always reject","kind":"reject_always"}]}}`
 				p.raw(t, permission)
 				event := checkIndependentBefore(agent.EventInteractionRequested, observation{agent.NativeEventUnsupported, permission})
@@ -324,8 +359,17 @@ func TestNativeEventsSessionRoutingAndPermissionGap(t *testing.T) {
 				assert.JSONEq(t, `{"outcome":{"outcome":"selected","optionId":"once"}}`, string(wireAnswer.Result))
 				assert.Nil(t, nextEvent(t, ctx, stream, agent.EventInteractionClosed).Native)
 
-				p.raw(t, fmt.Sprintf(`{"jsonrpc":"2.0","id":%s,"result":{"stopReason":"end_turn"}}`, prompt.ID))
-				nextEvent(t, ctx, stream, agent.EventSessionStateUpdate)
+				foreign := fmt.Sprintf(`{"jsonrpc":"2.0","id":%s,"result":{"sessionId":"foreign","stopReason":"end_turn"}}`, prompt.ID)
+				p.raw(t, foreign)
+				terminal := checkIndependentBefore(agent.EventSessionStateUpdate)
+				assert.Nil(t, terminal.Native)
+				state := terminal.Payload.(agent.StateUpdatePayload)
+				assert.Equal(t, agent.StateIdle, state.State)
+				assert.Equal(t, "end_turn", state.StopReason)
+				assert.Nil(t, state.Error)
+				p.raw(t, foreign)
+				p.raw(t, chunk)
+				checkIndependentBefore(agent.EventAgentMessageChunk)
 				require.NoError(t, s.Close(ctx))
 				_, err = stream.Next(ctx)
 				require.ErrorIs(t, err, io.EOF)

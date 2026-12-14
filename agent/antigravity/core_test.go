@@ -326,6 +326,7 @@ func TestOpenOptionsReachWireAndAgentOutputIsPreserved(t *testing.T) {
 
 	stream, err := session.Events()
 	require.NoError(t, err)
+	nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
 	text := "echo " + apiKey + " and " + secretEnv
 	raw := `{ "jsonrpc":"2.0","method":"session/update","params":{"sessionId":"` + sessionID +
 		`","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"` + text + `"}}} }`

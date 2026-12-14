@@ -13,7 +13,36 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/zoumo/agent-sdk-go/internal/antigravitycontrol"
 )
+
+func TestSessionObservationExcludesUnsolicitedBootstrapNotification(t *testing.T) {
+	for _, name := range []string{"native-client", "business-only", "native-events"} {
+		t.Run(name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				client, peer, ctx := attachPeer(t, ConnectionOptions{})
+				bootstrap := peer.raw(`{"jsonrpc":"2.0","method":"auth/status_update","params":{"marker":"bootstrap"}}`)
+				synctest.Wait()
+				if name != "native-client" {
+					ctx = antigravitycontrol.WithSessionObservation(ctx, name == "native-events")
+				}
+				initialized := async(func() (InitializeResponse, error) { return client.Initialize(ctx, nil) })
+				peer.reply(peer.read("initialize"), `{"protocolVersion":1}`)
+				require.NoError(t, await(t, ctx, initialized).err)
+				update := peer.notify(`{"sessionId":"test-session","update":{"sessionUpdate":"future_event"}}`)
+				event, err := client.Receive(ctx)
+				require.NoError(t, err)
+				if name == "native-client" {
+					require.Equal(t, bootstrap, string(event.Raw))
+					event, err = client.Receive(ctx)
+					require.NoError(t, err)
+				}
+				require.Equal(t, update, string(event.Raw))
+			})
+		})
+	}
+}
 
 func TestInboundLimits(t *testing.T) {
 	for _, tc := range []struct {

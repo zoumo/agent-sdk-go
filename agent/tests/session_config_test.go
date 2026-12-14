@@ -109,7 +109,7 @@ func TestAgentSessionConfigUpdatesActiveWorkAcrossProviders(t *testing.T) {
 		require.NoError(t, err)
 		initialID := session.ID()
 		if providerName == "antigravity" {
-			assertAntigravityOpenConfigReplies(t, ctx, stream, tracePath, initialID)
+			assertAntigravityOpenReplies(t, ctx, stream, tracePath, initialID)
 		}
 
 		submitted, err := session.StartOrSteer(ctx, agent.Input{
@@ -151,7 +151,7 @@ func TestAgentSessionConfigUpdatesActiveWorkAcrossProviders(t *testing.T) {
 	})
 }
 
-func assertAntigravityOpenConfigReplies(
+func assertAntigravityOpenReplies(
 	t *testing.T,
 	ctx context.Context,
 	stream agent.EventStream,
@@ -159,12 +159,13 @@ func assertAntigravityOpenConfigReplies(
 ) {
 	t.Helper()
 	frames := agentExecutionTraceFrames(t, readAgentExecutionTrace(t, tracePath))
-	configs := agentExecutionFramesMatching(frames, func(frame agentExecutionTraceFrame) bool {
-		return frame.Method == "session/set_config_option"
+	replies := agentExecutionFramesMatching(frames, func(frame agentExecutionTraceFrame) bool {
+		return frame.Method == "session/new" || frame.Method == "session/set_config_option"
 	})
-	require.Len(t, configs, 2, "Open sets model, then effort")
-	for _, config := range configs {
-		require.NotEmpty(t, config.frame.ID)
+	require.Len(t, replies, 3, "Open attaches, then sets model and effort")
+	require.Equal(t, "session/new", replies[0].frame.Method)
+	for _, reply := range replies {
+		require.NotEmpty(t, reply.frame.ID)
 		event, err := stream.Next(ctx)
 		require.NoError(t, err)
 		require.Equal(t, agent.EventSessionNativeEvent, event.Type())
@@ -172,7 +173,11 @@ func assertAntigravityOpenConfigReplies(
 		assert.Equal(t, sessionID, event.SessionID)
 		assert.Equal(t, agent.NativeEventConsumed, event.Payload.(agent.NativeEventPayload).Reason)
 		assert.Equal(t, "antigravity", event.Native.AgentType)
-		assert.JSONEq(t, fmt.Sprintf(`{"jsonrpc":"2.0","id":%s,"result":{}}`, config.frame.ID), string(event.Native.Raw))
+		result := "{}"
+		if reply.frame.Method == "session/new" {
+			result = fmt.Sprintf(`{"sessionId":%q,"modes":{"availableModes":[{"id":"default","name":"Default"},{"id":"auto","name":"Auto"}]}}`, sessionID)
+		}
+		assert.JSONEq(t, fmt.Sprintf(`{"jsonrpc":"2.0","id":%s,"result":%s}`, reply.frame.ID, result), string(event.Native.Raw))
 	}
 }
 

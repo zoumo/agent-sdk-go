@@ -79,7 +79,7 @@ func (n NativeEvent) Validate() error {
 	if n.AgentType == "" {
 		return invalidArgument("missing_event_agent_type", "native event agent type is required")
 	}
-	raw := bytes.TrimSpace(n.Raw)
+	raw := bytes.TrimLeft(n.Raw, " \t\r\n")
 	if len(raw) == 0 || raw[0] != '{' || !utf8.Valid(raw) || !json.Valid(raw) {
 		return invalidArgument("invalid_native_event", "native event raw must be a JSON object")
 	}

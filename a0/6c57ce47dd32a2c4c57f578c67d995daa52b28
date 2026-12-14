@@ -1,0 +1,27 @@
+agent/antigravity/core.go
+  s_559162a70ca45b::t_5101f186260968 218-223,239-241,243,252-256
+agent/antigravity/native_startup_test.go
+  s_559162a70ca45b::t_ce07bc87d77894 1-184
+agent/antigravity/session.go
+  s_559162a70ca45b::t_6f1524cb295e50 4,43,203-224,407-411,414,420,436
+client/antigravity/acp_v1.go
+  s_559162a70ca45b::t_9524c9db591ca8 351,376-378,390,392,399,404-406,408-420
+client/antigravity/history.go
+  s_559162a70ca45b::t_c5493ba542e15f 78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a06c57ce47dd32a2c4c57f578c67d995daa52b28",
+  "prompts": {},
+  "sessions": {
+    "s_559162a70ca45b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2707d-a9b3-7861-9d6a-a93f280a8dd4",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

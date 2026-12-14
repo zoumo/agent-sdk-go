@@ -44,6 +44,7 @@ type session struct {
 	reconciling    bool
 	tools          agent.EffectiveTools
 	stream         *eventstream.Stream
+	nativeEvents   eventenvelope.NativeSource
 
 	mu       sync.Mutex
 	closed   bool
@@ -71,10 +72,15 @@ func newSession(
 	tools agent.EffectiveTools,
 	dynamicTools map[string]dynamicToolHandler,
 	process *localProcess,
+	disableNativeEvents bool,
 ) *session {
 	created := &session{
-		provider:          provider,
-		id:                native.ThreadID(),
+		provider: provider,
+		id:       native.ThreadID(),
+		nativeEvents: eventenvelope.NativeSource{
+			Envelope:  eventenvelope.Envelope{SessionID: native.ThreadID()},
+			AgentType: "codex", Disabled: disableNativeEvents, ReportGap: provider.telemetry.RecordMappingGap,
+		},
 		native:            native,
 		tools:             tools,
 		interactions:      make(map[agent.InteractionRef]*pendingInteraction),
@@ -507,15 +513,11 @@ func (s *session) receiveUntilTerminal(recovering bool) (error, bool) {
 	defer stop(nil)
 	var feed *terminalFeed
 	deliver := func(received codex.Received) error {
-		if feed == nil {
-			return s.deliverReceived(received, stop)
+		if feed != nil {
+			s.terminalOrder.Lock()
+			defer s.terminalOrder.Unlock()
 		}
-		s.terminalOrder.Lock()
-		defer s.terminalOrder.Unlock()
-		if err := s.deliverReceived(received, stop); err != nil {
-			return err
-		}
-		return s.observeTerminalEdge(feed, received)
+		return s.deliverReceived(received, stop, feed)
 	}
 	if recovering {
 		feed = &terminalFeed{wake: make(chan struct{}, 1), settled: make(map[string]bool)}
@@ -532,8 +534,14 @@ func (s *session) receiveUntilTerminal(recovering bool) (error, bool) {
 	if native.ShouldProbeBackgroundTerminals() {
 		if feed == nil {
 			feed = &terminalFeed{wake: make(chan struct{}, 1), settled: make(map[string]bool)}
-		} else if err := s.removeSettledTerminals(feed.settled); err != nil {
-			return err, true
+		} else {
+			events, err := s.removeSettledTerminals(feed.settled)
+			if err != nil {
+				return err, true
+			}
+			if err := s.pushEvents(events); err != nil {
+				return err, true
+			}
 		}
 		_, resumed := native.ResumeResponse()
 		if resumed {
@@ -559,6 +567,13 @@ func (s *session) receiveUntilTerminal(recovering bool) (error, bool) {
 	for {
 		received, err := native.Receive(ctx)
 		if cause := context.Cause(ctx); cause != nil {
+			if err == nil {
+				// Cancellation raced a successful receive. Keep its evidence
+				// without running business handlers after observation stopped.
+				if publishErr := s.publishObserved(received, nil); publishErr != nil {
+					cause = errors.Join(cause, publishErr)
+				}
+			}
 			return cause, true
 		}
 		if err != nil {
@@ -573,18 +588,25 @@ func (s *session) receiveUntilTerminal(recovering bool) (error, bool) {
 	}
 }
 
-func (s *session) deliverReceived(received codex.Received, stop context.CancelCauseFunc) error {
-	if s.superseded(received) || s.dispatchDynamicTool(received, stop) {
-		return nil
+func (s *session) deliverReceived(received codex.Received, stop context.CancelCauseFunc, feed *terminalFeed) error {
+	var events []agent.Event
+	var conversionErr error
+	if !s.superseded(received) && !s.dispatchDynamicTool(received, stop) {
+		events, conversionErr = s.convertReceived(received)
 	}
-	events, err := s.convertReceived(received)
-	if err != nil {
-		return err
+	var terminalEvents []agent.Event
+	if conversionErr == nil {
+		terminalEvents, conversionErr = s.observeTerminalEdge(feed, received)
 	}
-	if err := s.publishObserved(received.Source, events); err != nil {
-		return adapterError(agent.ErrorUnavailable, agent.ErrorReasonEventDeliveryFailed, "deliver unified Codex event", err)
+	if conversionErr != nil && received.Raw != nil {
+		events = append(events, s.nativeGap(received, "", requestMethod(received), ""))
 	}
-	return nil
+	if err := s.publishObserved(received, events, terminalEvents...); err != nil {
+		return errors.Join(conversionErr, adapterError(
+			agent.ErrorUnavailable, agent.ErrorReasonEventDeliveryFailed, "deliver unified Codex event", err,
+		))
+	}
+	return conversionErr
 }
 
 func (s *session) pushEvents(events []agent.Event) error {

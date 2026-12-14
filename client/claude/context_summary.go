@@ -13,18 +13,31 @@ func (s *Session) ObserveContextSummary(ctx context.Context, sample claudecontro
 	_, _ = s.client.controlWithObservation(ctx, subtype, map[string]string{
 		"subtype": subtype,
 		"detail":  "summary",
-	}, false, func(raw json.RawMessage) {
-		if ctx.Err() != nil {
-			return
+	}, false, func(event Event) error {
+		record := Received{
+			Kind:   claudecontrol.ContextSummaryObserved,
+			Raw:    event.Response.Response.Response,
+			Params: json.RawMessage(strconv.FormatUint(sample.Generation, 10)),
 		}
-		s.mu.Lock()
-		defer s.mu.Unlock()
-		if !s.closed && !s.admissionStopped {
-			_ = s.deliver([]Received{{
-				Kind:   claudecontrol.ContextSummaryObserved,
-				Raw:    raw,
-				Params: json.RawMessage(strconv.FormatUint(sample.Generation, 10)),
-			}}, nil)
-		}
+		_, err := s.acceptObservedControl(event, record, func() bool { return ctx.Err() == nil })
+		return err
 	})
+}
+
+// A business observation and its optional original response share one FIFO
+// record. Only the reader admits it, before completing the control waiter.
+func (s *Session) acceptObservedControl(event Event, record Received, admit func() bool) (bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed || s.admissionStopped || !s.ownsLiveFrame(event) {
+		return false, nil
+	}
+	if admit != nil && !admit() {
+		return false, s.acceptLiveFrameLocked(claudecontrol.LiveConsumed, event)
+	}
+	if s.captureLiveFrames {
+		record.Event = &event
+	}
+	err := s.deliver([]Received{record}, nil)
+	return err == nil, err
 }

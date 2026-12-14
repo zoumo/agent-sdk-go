@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	acp "github.com/ironpark/acp-go"
 
@@ -33,7 +34,9 @@ type Transport interface {
 // RPC responses, and event delivery. Zero selects defaults of 8 MiB, 128
 // frames, and 32 MiB. MaxPendingFrames also caps outstanding calls.
 // MaxPendingBytes also bounds the message frames retained by LoadSessionHistory.
-// Session cancellation notifications have a separate allowance.
+// Session cancellation notifications have a separate outbound allowance.
+// In session observation, dispatch and event delivery each reserve one extra
+// frame for matched control observations within the same byte budget.
 type Limits struct {
 	MaxFrameBytes    int
 	MaxPendingFrames int
@@ -57,13 +60,29 @@ func (l Limits) defaults() (Limits, error) {
 	return l, nil
 }
 
+type frameClass uint8
+
+const (
+	regularFrame frameClass = iota
+	controlFrame
+	bootstrapFrame
+)
+
+const controlFrameReserve = 1
+
 type budget struct {
-	frames int
-	bytes  int
+	frames   int
+	controls int
+	bytes    int
 }
 
-func (b *budget) add(l Limits, size int) bool {
-	if b.frames >= l.MaxPendingFrames || size > l.MaxPendingBytes-b.bytes {
+func (b *budget) add(l Limits, size int, class frameClass) bool {
+	if size > l.MaxPendingBytes-b.bytes || b.frames >= l.MaxPendingFrames+controlFrameReserve {
+		return false
+	}
+	if class == controlFrame {
+		b.controls++
+	} else if b.frames-b.controls >= l.MaxPendingFrames {
 		return false
 	}
 	b.frames++
@@ -71,7 +90,10 @@ func (b *budget) add(l Limits, size int) bool {
 	return true
 }
 
-func (b *budget) remove(size int) {
+func (b *budget) remove(size int, class frameClass) {
+	if class == controlFrame {
+		b.controls--
+	}
 	b.frames--
 	b.bytes -= size
 }
@@ -157,12 +179,16 @@ type envelope struct {
 }
 
 type inboundFrame struct {
-	raw      json.RawMessage
-	params   jsontext.Value
-	method   string
-	reply    *replyWrite
-	promptID string
-	handled  bool
+	raw           json.RawMessage
+	params        jsontext.Value
+	method        string
+	reply         *replyWrite
+	promptID      string
+	requestReady  chan struct{}
+	beforeSession bool
+	class         frameClass
+	cancelSeen    bool // Guarded by wireTransport.mu.
+	handled       bool
 }
 
 type replyWrite struct {
@@ -214,11 +240,18 @@ type wireCall struct {
 }
 
 const (
-	localMethod         = "antigravity.local/"
-	localPromptToken    = "antigravity.local.call"
-	localPromptResponse = "antigravity.local/prompt-response"
-	cancelRequestMethod = "$/cancel_request"
-	maxPendingCancels   = 2
+	localMethod          = "antigravity.local/"
+	localPromptToken     = "antigravity.local.call"
+	localPromptResponse  = "antigravity.local/prompt-response"
+	localObservation     = "antigravity.local/observation"
+	localInvalidResponse = "antigravity.local/invalid-response"
+	cancelRequestMethod  = "$/cancel_request"
+	maxPendingCancels    = 2
+)
+
+const (
+	observeBusiness uint32 = iota + 1
+	observeNative
 )
 
 type wireTransport struct {
@@ -228,8 +261,12 @@ type wireTransport struct {
 	stop          context.CancelCauseFunc
 	closeEndpoint func(error) error
 
-	// Only the binding read loop accesses deferredResponse.
-	deferredResponse jsontext.Value
+	observation atomic.Uint32
+
+	// Only the binding read loop accesses these dispatch barriers.
+	deferredFrame   jsontext.Value
+	requestReady    <-chan struct{}
+	sessionAttached bool
 
 	shutdownOnce sync.Once
 	closeErr     error
@@ -294,10 +331,30 @@ func rpcID(id jsontext.Value) (string, error) {
 	return "", ErrProtocol
 }
 
+func sessionIDIn(payload jsontext.Value) string {
+	var scope struct {
+		SessionID string `json:"sessionId"`
+	}
+	_ = json.Unmarshal(payload, &scope)
+	return scope.SessionID
+}
+
 func (t *wireTransport) ReadMessage(ctx context.Context) (jsontext.Value, error) {
-	if t.deferredResponse != nil {
-		frame := t.deferredResponse
-		t.deferredResponse = nil
+	if t.requestReady != nil {
+		// The binding dispatches requests concurrently. Wait only for
+		// admission into Receive, before reading another peer frame.
+		select {
+		case <-t.requestReady:
+			t.requestReady = nil
+		case <-ctx.Done():
+			return nil, context.Cause(ctx)
+		case <-t.ctx.Done():
+			return nil, context.Cause(t.ctx) //nolint:contextcheck // Inspect the transport lifetime cause.
+		}
+	}
+	if t.deferredFrame != nil {
+		frame := t.deferredFrame
+		t.deferredFrame = nil
 		return frame, nil
 	}
 	frame, err := t.wire.ReadMessage(ctx)
@@ -333,6 +390,13 @@ func (t *wireTransport) ReadMessage(ctx context.Context) (jsontext.Value, error)
 		return nil, t.fail(ErrProtocol)
 	}
 	if msg.Method == cancelRequestMethod && len(msg.ID) == 0 {
+		if t.observation.Load() == observeNative && (t.sessionAttached || sessionIDIn(msg.Params) != "") {
+			class := regularFrame
+			if t.matchCancellation(msg.Params) {
+				class = controlFrame
+			}
+			return t.observeBeforeDispatch(frame, localObservation, "", class)
+		}
 		return frame, nil
 	}
 	if msg.Method != "" {
@@ -341,7 +405,7 @@ func (t *wireTransport) ReadMessage(ctx context.Context) (jsontext.Value, error)
 		} else if captured {
 			return nil, nil
 		}
-		tagged, err := t.admit(frame, msg, "")
+		tagged, err := t.admit(frame, msg, "", regularFrame)
 		if err != nil {
 			return nil, t.fail(err)
 		}
@@ -351,7 +415,8 @@ func (t *wireTransport) ReadMessage(ctx context.Context) (jsontext.Value, error)
 	if err != nil || (len(msg.Result) == 0) == (len(msg.Error) == 0) {
 		return nil, t.fail(ErrProtocol)
 	}
-	var observationID string
+	var observationID, matchedMethod string
+	observation := t.observation.Load()
 	t.mu.Lock()
 	if call := t.outByID[id]; call != nil && call.response == nil {
 		if call.load != nil {
@@ -361,28 +426,84 @@ func (t *wireTransport) ReadMessage(ctx context.Context) (jsontext.Value, error)
 				return nil, t.fail(err)
 			}
 		}
-		if !t.responses.add(t.limits, len(frame)) {
+		if !t.responses.add(t.limits, len(frame), regularFrame) {
 			t.mu.Unlock()
 			return nil, t.fail(ErrInboundOverflow)
 		}
 		call.response = frame.Clone()
 		observationID = call.observationID
+		matchedMethod = call.method
 	}
 	t.mu.Unlock()
-	if observationID == "" {
-		return frame, nil
+
+	// Observe in receive order and then let the binding settle the original RPC.
+	if observationID != "" {
+		return t.observeBeforeDispatch(frame, localPromptResponse, observationID, controlFrame)
 	}
-	// The binding dispatches notifications in order but delivers RPC results
-	// on the caller goroutine. Put this response in both paths.
-	tagged, err := t.admit(frame, envelope{Version: "2.0", Method: localPromptResponse}, observationID)
+	if (matchedMethod == "session/new" || matchedMethod == "session/resume") && len(msg.Error) == 0 {
+		// The caller validates the attachment before exposing the session.
+		// Mark the boundary on the reader so observations stay in wire order.
+		t.sessionAttached = true
+		if observation == observeNative {
+			return t.observeBeforeDispatch(frame, localObservation, "", controlFrame)
+		}
+	}
+	if observation != 0 {
+		var target any
+		switch matchedMethod {
+		case setSessionConfigMethod:
+			target = &ConfigResponse{}
+		case setSessionModeMethod:
+			target = &Response{}
+		}
+		if target != nil && errors.Is(decodeRPCPayload(frame, msg.Result, msg.Error, target), ErrProtocol) {
+			return t.observeBeforeDispatch(frame, localInvalidResponse, "", controlFrame)
+		}
+		if observation == observeNative && (target != nil || matchedMethod == "") &&
+			(t.sessionAttached || sessionIDIn(msg.Result) != "") {
+			class := regularFrame
+			if target != nil {
+				class = controlFrame
+			}
+			return t.observeBeforeDispatch(frame, localObservation, "", class)
+		}
+	}
+	return frame, nil
+}
+
+// Only the first cancellation of a pending inbound request can use the
+// control allowance. Repeats and unmatched notifications use ordinary slots.
+func (t *wireTransport) matchCancellation(params jsontext.Value) bool {
+	var payload struct {
+		RequestID jsontext.Value `json:"requestId"`
+	}
+	if jsonv2.Unmarshal(params, &payload) != nil {
+		return false
+	}
+	id, err := rpcID(payload.RequestID)
+	if err != nil {
+		return false
+	}
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	request := t.inByToken[t.inByID[id]]
+	if request == nil || request.cancelSeen {
+		return false
+	}
+	request.cancelSeen = true
+	return true
+}
+
+func (t *wireTransport) observeBeforeDispatch(frame jsontext.Value, method, promptID string, class frameClass) (jsontext.Value, error) {
+	tagged, err := t.admit(frame, envelope{Version: "2.0", Method: method}, promptID, class)
 	if err != nil {
 		return nil, t.fail(err)
 	}
-	t.deferredResponse = frame
+	t.deferredFrame = frame
 	return tagged, nil
 }
 
-func (t *wireTransport) admit(frame jsontext.Value, msg envelope, promptID string) (jsontext.Value, error) {
+func (t *wireTransport) admit(frame jsontext.Value, msg envelope, promptID string, class frameClass) (jsontext.Value, error) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	request := len(msg.ID) != 0
@@ -394,17 +515,22 @@ func (t *wireTransport) admit(frame jsontext.Value, msg envelope, promptID strin
 			return nil, ErrProtocol
 		}
 	}
-	if !t.inbound.add(t.limits, len(frame)) {
+	if !t.inbound.add(t.limits, len(frame), class) {
 		return nil, ErrInboundOverflow
 	}
 	t.nextIn++
 	token := localMethod + strconv.FormatUint(t.nextIn, 10)
 	incoming := &inboundFrame{
 		raw: frame.Clone(), params: msg.Params, method: msg.Method, promptID: promptID,
+		beforeSession: !t.sessionAttached, class: class,
 	}
 	if request {
 		incoming.reply = &replyWrite{done: make(chan struct{})}
 		t.inByID[id] = token
+		if t.observation.Load() != 0 {
+			incoming.requestReady = make(chan struct{})
+			t.requestReady = incoming.requestReady
+		}
 	}
 	t.inByToken[token] = incoming
 	// ACP middleware receives method and params, without the envelope or ID.
@@ -432,7 +558,7 @@ func (t *wireTransport) inboundFrame(token string) *inboundFrame {
 
 func (t *wireTransport) releaseInbound(token string) {
 	if frame := t.inByToken[token]; frame != nil {
-		t.inbound.remove(len(frame.raw))
+		t.inbound.remove(len(frame.raw), frame.class)
 		delete(t.inByToken, token)
 	}
 }
@@ -512,7 +638,7 @@ func (t *wireTransport) finish(token string, call *wireCall, bindingErr error) (
 	}
 	t.releaseCall(token, call)
 	if call.response != nil {
-		t.responses.remove(len(call.response))
+		t.responses.remove(len(call.response), regularFrame)
 	}
 	return call.sent, call.response
 }

@@ -6,8 +6,10 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
+	"time"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/agent/internal/eventenvelope"
 	"github.com/zoumo/agent-sdk-go/agent/internal/eventstream"
 	"github.com/zoumo/agent-sdk-go/agent/internal/interactionledger"
 	native "github.com/zoumo/agent-sdk-go/client/antigravity"
@@ -29,6 +31,7 @@ func (s *session) projectPermission(request *native.PermissionRequest, raw json.
 	payload := agent.InteractionRequest{
 		Kind: entry.kind, Title: request.ToolCall.Title, ToolCallID: request.ToolCall.ToolCallID,
 	}
+	partial := false
 	for _, option := range request.Options {
 		var kind agent.PermissionOptionKind
 		switch option.Kind {
@@ -37,6 +40,7 @@ func (s *session) projectPermission(request *native.PermissionRequest, raw json.
 		case "reject_once":
 			kind = agent.PermissionReject
 		default:
+			partial = true
 			continue
 		}
 		payload.Options = append(payload.Options, agent.PermissionOption{
@@ -44,30 +48,41 @@ func (s *session) projectPermission(request *native.PermissionRequest, raw json.
 		})
 		entry.options[option.ID] = true
 	}
-	if request.SessionID != s.ID() || payload.Validate() != nil {
+	if request.SessionID != s.ID() {
+		entry.cancel()
+		return nil
+	}
+	if payload.Validate() != nil {
 		entry.cancel()
 		return s.unmapped(raw)
 	}
-	return s.registerInteraction(entry, payload, raw)
+	return s.registerInteraction(entry, payload, raw, partial)
 }
 
 func (s *session) projectForm(request *native.ElicitationRequest, raw json.RawMessage) error {
 	entry := &interaction{kind: agent.InteractionForm, form: request}
 	payload := agent.InteractionRequest{Kind: entry.kind, Message: request.Message}
-	if request.SessionID != s.ID() ||
-		decodeJSON(request.RequestedSchema, &payload.RequestedSchema) != nil || payload.Validate() != nil {
+	if request.SessionID != s.ID() {
+		entry.cancel()
+		return nil
+	}
+	if decodeJSON(request.RequestedSchema, &payload.RequestedSchema) != nil || payload.Validate() != nil {
 		entry.cancel()
 		return s.unmapped(raw)
 	}
-	return s.registerInteraction(entry, payload, raw)
+	return s.registerInteraction(entry, payload, raw, false)
 }
 
-func (s *session) registerInteraction(entry *interaction, request agent.InteractionRequest, raw json.RawMessage) error {
+func (s *session) registerInteraction(entry *interaction, request agent.InteractionRequest, raw json.RawMessage, partial bool) error {
+	var events []agent.Event
+	if partial {
+		events = append(events, eventenvelope.NativeGap(time.Time{}, nil))
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.closed || s.interrupting {
 		entry.cancel()
-		return nil
+		return s.publishNative(raw, events)
 	}
 	if s.workID == "" && s.writing != nil && s.writing.write.Started() {
 		// A request can arrive before the transport wakes the prompt writer.
@@ -75,16 +90,21 @@ func (s *session) registerInteraction(entry *interaction, request agent.Interact
 	}
 	if s.workID == "" {
 		entry.cancel()
-		return s.unmapped(raw)
+		return s.publishNative(raw, events)
 	}
 	ref, sequence, err := s.ledger.Allocate()
 	if err != nil {
 		entry.cancel()
-		return err
+		return s.unmapped(raw)
 	}
 	entry.ref, entry.sequence, entry.workID = ref, sequence, s.workID
+	event, err := s.event(agent.InteractionRequestedPayload{Interaction: ref, Request: request, Blocking: true})
+	if err != nil {
+		entry.cancel()
+		return s.unmapped(raw)
+	}
 	s.interactions[ref] = entry
-	return s.publish(agent.InteractionRequestedPayload{Interaction: ref, Request: request, Blocking: true})
+	return s.publishNative(raw, append(events, event))
 }
 
 func (entry *interaction) cancel() {
@@ -281,7 +301,7 @@ func interactionsBySequence(a, b *interaction) int {
 	return cmp.Compare(a.sequence, b.sequence)
 }
 
-func (s *session) expireInteractionsLocked(reason string) error {
+func (s *session) expireInteractionEventsLocked(events []agent.Event, reason string) []agent.Event {
 	var expired []*interaction
 	for ref, entry := range s.interactions {
 		if entry.workID == s.workID && !s.interrupting {
@@ -305,13 +325,12 @@ func (s *session) expireInteractionsLocked(reason string) error {
 	for _, entry := range expired {
 		event, err := s.interactionClosed(entry, reason)
 		if err != nil {
-			return err
+			events = append(events, eventenvelope.NativeGap(time.Time{}, nil))
+			continue
 		}
-		if err := s.stream.Publish([]agent.Event{event}); err != nil {
-			return err
-		}
+		events = append(events, event)
 	}
-	return nil
+	return events
 }
 
 func (s *session) closeInteractionEvents(end eventstream.End) []agent.Event {

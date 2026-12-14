@@ -310,7 +310,7 @@ func (u *Usage) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// Event is a native notification or an answerable request from the peer.
+// Event is a native receive from the peer.
 // Raw contains the original JSON-RPC frame.
 type Event struct {
 	Raw         json.RawMessage
@@ -318,6 +318,9 @@ type Event struct {
 	Permission  *PermissionRequest
 	Elicitation *ElicitationRequest
 	Prompt      *PromptCompletion
+
+	// InvalidResponse marks an observed session control reply that failed to decode.
+	InvalidResponse bool
 }
 
 // SessionUpdate includes fields common to the update kinds. Raw holds the

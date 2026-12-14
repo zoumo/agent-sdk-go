@@ -34,9 +34,9 @@ func (f *terminalFeed) refresh() {
 	}
 }
 
-func (s *session) observeTerminalEdge(f *terminalFeed, received codex.Received) error {
+func (s *session) observeTerminalEdge(f *terminalFeed, received codex.Received) ([]agent.Event, error) {
 	if f == nil || received.Event == nil || received.Source.ThreadID != s.id {
-		return nil
+		return nil, nil
 	}
 	switch data := received.Event.Data.(type) {
 	case *ct.TurnCompletedNotification:
@@ -47,7 +47,7 @@ func (s *session) observeTerminalEdge(f *terminalFeed, received codex.Received) 
 		}
 	case *ct.ItemCompletedNotification:
 		if !isCommandContinuation(received) {
-			return nil
+			return nil, nil
 		}
 		itemID := received.Source.ItemID
 		if !f.disabled {
@@ -56,21 +56,21 @@ func (s *session) observeTerminalEdge(f *terminalFeed, received codex.Received) 
 		f.refresh()
 		return s.removeSettledTerminals(f.settled)
 	}
-	return nil
+	return nil, nil
 }
 
 // Buffered completions seen during handoff are applied once recovery succeeds.
-func (s *session) removeSettledTerminals(settled map[string]bool) error {
+func (s *session) removeSettledTerminals(settled map[string]bool) ([]agent.Event, error) {
 	if len(settled) == 0 || len(s.terminals) == 0 {
-		return nil
+		return nil, nil
 	}
 	remaining := slices.DeleteFunc(slices.Clone(s.terminals), func(entry ct.ThreadBackgroundTerminal) bool {
 		return settled[entry.ItemID]
 	})
 	if len(remaining) == len(s.terminals) {
-		return nil
+		return nil, nil
 	}
-	return s.publishTerminals(remaining)
+	return s.terminalEvents(remaining)
 }
 
 func (s *session) pollTerminals(ctx context.Context, native *codex.Session, feed *terminalFeed, awaitingSnapshot bool) error {
@@ -146,6 +146,14 @@ func (s *session) pollTerminals(ctx context.Context, native *codex.Session, feed
 // publishTerminals runs on the same serialized publication path as foreground
 // observations. It also retains the native item IDs for terminal notifications.
 func (s *session) publishTerminals(terminals []ct.ThreadBackgroundTerminal) error {
+	events, err := s.terminalEvents(terminals)
+	if err != nil {
+		return err
+	}
+	return s.pushEvents(events)
+}
+
+func (s *session) terminalEvents(terminals []ct.ThreadBackgroundTerminal) ([]agent.Event, error) {
 	work := make([]agent.BackgroundWork, 0, len(terminals))
 	for _, terminal := range terminals {
 		work = append(work, agent.BackgroundWork{
@@ -156,7 +164,7 @@ func (s *session) publishTerminals(terminals []ct.ThreadBackgroundTerminal) erro
 	s.mu.Lock()
 	if s.closed || s.recoveringLocked() {
 		s.mu.Unlock()
-		return nil
+		return nil, nil
 	}
 	payload, err := s.background.Update(s.background.Revision(), s.foregroundStateLocked(), work)
 	if err == nil {
@@ -164,11 +172,11 @@ func (s *session) publishTerminals(terminals []ct.ThreadBackgroundTerminal) erro
 	}
 	s.mu.Unlock()
 	if err != nil || payload == nil {
-		return err
+		return nil, err
 	}
 	event, err := s.newEvent(codex.Received{}, "thread/backgroundTerminals/list", "", *payload, time.Now().UTC(), nil)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	return s.pushEvents([]agent.Event{event})
+	return []agent.Event{event}, nil
 }

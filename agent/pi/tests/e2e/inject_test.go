@@ -297,7 +297,7 @@ func hasSavedInjection(t *testing.T, ctx context.Context, scope pi.HistoryScope,
 }
 
 func nativeEvent(event agent.Event) string {
-	if payload, ok := event.Payload.(agent.UnsupportedNativeEventPayload); ok {
+	if payload := event.Native; payload != nil {
 		return string(payload.Raw)
 	}
 	return ""

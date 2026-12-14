@@ -8,6 +8,7 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/agent/internal/corelease"
+	"github.com/zoumo/agent-sdk-go/agent/internal/eventenvelope"
 	"github.com/zoumo/agent-sdk-go/agent/internal/eventstream"
 	"github.com/zoumo/agent-sdk-go/agent/internal/interactionledger"
 	"github.com/zoumo/agent-sdk-go/agent/internal/sessionstatus"
@@ -30,6 +31,7 @@ type session struct {
 	core           *Core
 	native         *pi.Session
 	stream         *eventstream.Stream
+	nativeEvents   eventenvelope.NativeSource
 	tools          agent.EffectiveTools
 	shellEnv       bool
 	toolApproval   bool
@@ -46,9 +48,13 @@ type session struct {
 	runError       *agent.ObservedError
 }
 
-func newSession(core *Core, native *pi.Session, tools agent.EffectiveTools, extension *sessionExtension) *session {
+func newSession(core *Core, native *pi.Session, tools agent.EffectiveTools, extension *sessionExtension, disableNativeEvents bool) *session {
 	s := &session{
 		core: core, native: native, tools: tools,
+		nativeEvents: eventenvelope.NativeSource{
+			Envelope:  eventenvelope.Envelope{SessionID: native.ID()},
+			AgentType: "pi", Disabled: disableNativeEvents, ReportGap: core.telemetry.RecordMappingGap,
+		},
 		shellEnv:     extension != nil && extension.shellEnv,
 		toolApproval: extension != nil && extension.toolApproval,
 	}
@@ -166,10 +172,11 @@ func (s *session) observe() {
 			s.finishObservation(operationError("receive", err), nil)
 			return
 		}
-		events, err := s.project(event, reader.Fields)
+		events, projectionErr := s.project(event, reader.Fields)
 		reader.Fields = nil // Do not retain the last body while waiting for the next frame.
+		err = s.stream.Publish(events)
 		if err == nil {
-			err = s.stream.Publish(events)
+			err = projectionErr
 		}
 		if err != nil {
 			deliveryErr := operationError("event_delivery", err)

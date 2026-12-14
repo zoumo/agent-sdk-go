@@ -1,5 +1,5 @@
 id = "corelease"
-commit = "a0728c2607967bffff2cf0718b6a35394fc316ef"
+commit = "5c088ece956198a17f354ccce6c45c26767e66fc"
 directories = ["agent/internal/corelease"]
 files = ["agent/codex/core.go"]
 module = "CoreLease"
@@ -25,7 +25,7 @@ tests = [
 ]
 
 [sources]
-"agent/codex/core.go" = "703ec07af80ea637ba096faface2a100accb5e61b3400d236c918bc2e22fd8d6"
+"agent/codex/core.go" = "82776ede56a6871a7253a657ccbaf906b5fa147064a2fd90127ae4b8aa42614a"
 "agent/internal/corelease/connection.go" = "9a30d2885148ba629a980ddecb08baaaa1b2ccbab95d4471b454879e2b3e7dc1"
 "agent/internal/corelease/corelease.go" = "361cd0ac5e72df7bf124b5b82a92d80f7c5d8d6bfd85e1c24f87d3b31bf20f96"
 

@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -14,6 +16,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.opentelemetry.io/otel/trace"
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentpi "github.com/zoumo/agent-sdk-go/agent/pi"
@@ -74,6 +77,14 @@ func serveUsagePeer() {
 		switch command.Type {
 		case "get_state":
 			response["data"] = map[string]any{"sessionId": "01-test", "isStreaming": false}
+		case "get_commands":
+			index := slices.Index(os.Args, "-e")
+			if index < 0 || index+1 >= len(os.Args) {
+				os.Exit(55)
+			}
+			response["data"] = map[string]any{"commands": []map[string]any{{
+				"name": "agent-sdk-session-ready", "source": "extension", "sourceInfo": map[string]string{"path": os.Args[index+1]},
+			}}}
 		case "get_session_stats":
 			stats := usagePeerStats{Data: json.RawMessage(`{"sessionId":"01-test","tokens":{"total":0}}`)}
 			if statsIndex < len(script.Stats) {
@@ -194,7 +205,12 @@ type usageFixture struct {
 	holdPath string
 }
 
-func newUsageFixture(t *testing.T, script usagePeerScript, resume, disable bool) usageFixture {
+func newUsageFixture(t *testing.T, script usagePeerScript, resume, disableSampling bool) usageFixture {
+	t.Helper()
+	return openUsageFixture(t, script, resume, disableSampling, agent.OpenOptions{}, nil)
+}
+
+func openUsageFixture(t *testing.T, script usagePeerScript, resume, disableSampling bool, options agent.OpenOptions, tracerProvider trace.TracerProvider) usageFixture {
 	t.Helper()
 	exe, err := os.Executable()
 	require.NoError(t, err)
@@ -221,14 +237,15 @@ func newUsageFixture(t *testing.T, script usagePeerScript, resume, disable bool)
 			"PI_CODING_AGENT_SESSION_DIR="+dir,
 		)},
 		Provider:               "magpie",
-		DisableContextSampling: disable,
+		TracerProvider:         tracerProvider,
+		DisableContextSampling: disableSampling,
 	})
 	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 	t.Cleanup(cancel)
 	_, err = core.Start(ctx)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = core.Stop(context.Background()) })
-	options := agent.OpenOptions{Cwd: cwd}
+	options.Cwd = cwd
 	var session agent.Session
 	if resume {
 		session, err = core.Resume(ctx, agent.ResumeOptions{SessionID: "01-test", OpenOptions: options})
@@ -513,36 +530,52 @@ func TestPiUsageReportsUnknownThenReplacesIt(t *testing.T) {
 }
 
 func TestPiUsageCompactionNullStaysUnknown(t *testing.T) {
+	const compaction = `{"type":"compaction_end","reason":"threshold","result":{"summary":"summary","firstKeptEntryId":"x","tokensBefore":8000},"aborted":false,"willRetry":false}`
 	script := usagePeerScript{
 		Stats: []usagePeerStats{
 			{Data: json.RawMessage(`{"sessionId":"01-test","tokens":{"total":4219},"contextUsage":{"tokens":2124,"contextWindow":1048576}}`)},
 			{Data: json.RawMessage(`{"sessionId":"01-test","tokens":{"total":5000},"cost":0.004,"contextUsage":{"tokens":null,"contextWindow":1048576,"percent":null}}`)},
 		},
-		PromptEvents: []json.RawMessage{
-			json.RawMessage(`{"type":"compaction_end","reason":"threshold","result":{"summary":"summary","firstKeptEntryId":"x","tokensBefore":8000},"aborted":false,"willRetry":false}`),
-		},
+		PromptEvents: []json.RawMessage{json.RawMessage(compaction)},
 	}
-	f := newUsageFixture(t, script, false, false)
-	initial := f.nextUsage(t)
-	assert.Equal(t, int64(2124), *initial.Context.UsedTokens)
+	for _, disable := range []bool{false, true} {
+		t.Run(strconv.FormatBool(disable), func(t *testing.T) {
+			f := openUsageFixture(t, script, false, false, agent.OpenOptions{DisableNativeEvents: disable}, nil)
+			next := func() (agent.Event, agent.UsageUpdatePayload) {
+				t.Helper()
+				ev, err := f.stream.Next(f.ctx)
+				require.NoError(t, err)
+				return ev, ev.Payload.(agent.UsageUpdatePayload)
+			}
+			ev, initial := next()
+			assert.Equal(t, int64(2124), *initial.Context.UsedTokens)
+			assert.Nil(t, ev.Native)
 
-	_, err := f.session.StartOrSteer(f.ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "compact"}}}})
-	require.NoError(t, err)
-	for {
-		usage := f.nextUsage(t)
-		if usage.Totals == nil {
-			continue
-		}
-		require.NotNil(t, usage.Context)
-		assert.Equal(t, agent.ContextUsageUnknown, usage.Context.State)
-		assert.Nil(t, usage.Context.UsedTokens)
-		assert.Nil(t, usage.Context.WindowTokens)
-		assert.Nil(t, usage.Context.UsedPercent)
-		require.NotNil(t, usage.Totals.TotalTokens)
-		assert.Equal(t, int64(5000), *usage.Totals.TotalTokens)
-		require.NotNil(t, usage.Totals.Cost)
-		assert.Equal(t, "0.004", usage.Totals.Cost.Amount.String())
-		break
+			_, err := f.session.StartOrSteer(f.ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "compact"}}}})
+			require.NoError(t, err)
+			ev, invalidated := next()
+			require.NotNil(t, invalidated.Context)
+			assert.Equal(t, agent.ContextUsageUnknown, invalidated.Context.State)
+			assert.Nil(t, invalidated.Totals)
+			if disable {
+				assert.Nil(t, ev.Native)
+			} else {
+				assertPiNativeRaw(t, compaction, ev.Native)
+			}
+
+			ev, usage := next()
+			assert.Nil(t, ev.Native)
+			require.NotNil(t, usage.Context)
+			assert.Equal(t, agent.ContextUsageUnknown, usage.Context.State)
+			assert.Nil(t, usage.Context.UsedTokens)
+			assert.Nil(t, usage.Context.WindowTokens)
+			assert.Nil(t, usage.Context.UsedPercent)
+			require.NotNil(t, usage.Totals)
+			require.NotNil(t, usage.Totals.TotalTokens)
+			assert.Equal(t, int64(5000), *usage.Totals.TotalTokens)
+			require.NotNil(t, usage.Totals.Cost)
+			assert.Equal(t, "0.004", usage.Totals.Cost.Amount.String())
+		})
 	}
 }
 

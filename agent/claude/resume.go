@@ -312,7 +312,7 @@ func waitForResumeIdentity(
 	native *claude.Session,
 	target *resumeTarget,
 ) ([]claude.Received, *resumeTarget, error) {
-	var buffered initBuffer
+	var buffered []claude.Received
 	for {
 		received, err := native.Receive(ctx)
 		if err != nil {
@@ -350,15 +350,15 @@ func waitForResumeIdentity(
 			if identity.SessionID != target.sessionID || !sameDirectory(identity.Cwd, target.cwd) {
 				return nil, nil, adapterError(agent.ErrorNativeRejected, ErrorReasonResumeIdentityMismatch, "Claude status identity conflicts with the saved-session target", nil)
 			}
-			return buffered.events, target, nil
+			return buffered, target, nil
 		}
-		if err := verifyResumeInit(target, received.Event); err != nil {
-			return nil, nil, err
+		if received.Kind == claude.ReceivedNative {
+			if err := verifyResumeInit(target, received.Event); err != nil {
+				return nil, nil, err
+			}
 		}
 
-		if err := buffered.add(received); err != nil {
-			return nil, nil, err
-		}
+		buffered = append(buffered, received)
 	}
 }
 

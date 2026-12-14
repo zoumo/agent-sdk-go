@@ -104,7 +104,7 @@ func TestSessionConfigProductionSurfaceRecursivelyExcludesUnsupportedSettings(t 
 	checked := checkAgentProductionPackage(t)
 	for name, want := range map[string][]string{
 		"OpenOptions": {
-			"Cwd", "PermissionPreset", "ProcessEnv", "ShellEnv", "AdditionalSystemPrompt",
+			"Cwd", "DisableNativeEvents", "PermissionPreset", "ProcessEnv", "ShellEnv", "AdditionalSystemPrompt",
 			"AdditionalDirs", "Tools", "DynamicTools", "MCPServers", "MCPFiles", "Config",
 		},
 		"ResumeOptions": {"SessionID", "OpenOptions"},

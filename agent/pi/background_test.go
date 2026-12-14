@@ -65,8 +65,9 @@ func TestBashBackgroundRequiresNativeEvidence(t *testing.T) {
 			output, ok := (*result.RawOutput).(json.RawMessage)
 			require.True(t, ok)
 			assert.JSONEq(t, `{"content":[{"type":"text","text":"done"}]}`, string(output))
-			end := next(agent.EventSessionUnsupportedNativeEvent).Payload.(agent.UnsupportedNativeEventPayload)
-			assert.JSONEq(t, `{"type":"agent_end","messages":[]}`, string(end.Raw))
+			end := next(agent.EventSessionNativeEvent)
+			assert.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, end.Payload)
+			assert.JSONEq(t, `{"type":"agent_end","messages":[]}`, string(end.Native.Raw))
 			assert.Equal(t, running, f.session.Status())
 
 			require.NoError(t, os.WriteFile(f.holdPath, nil, 0o600))

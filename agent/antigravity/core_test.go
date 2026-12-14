@@ -326,6 +326,7 @@ func TestOpenOptionsReachWireAndAgentOutputIsPreserved(t *testing.T) {
 
 	stream, err := session.Events()
 	require.NoError(t, err)
+	nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
 	text := "echo " + apiKey + " and " + secretEnv
 	raw := `{ "jsonrpc":"2.0","method":"session/update","params":{"sessionId":"` + sessionID +
 		`","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"` + text + `"}}} }`
@@ -349,6 +350,8 @@ func TestOpenOptionsReachWireAndAgentOutputIsPreserved(t *testing.T) {
 	assert.Equal(t, "echo "+apiKey, nativeErr.Message)
 	assert.JSONEq(t, `{"echo":"`+secretEnv+`"}`, string(nativeErr.Data))
 	assert.Contains(t, string(nativeErr.Raw), apiKey)
+	configReply := nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
+	assert.Equal(t, string(nativeErr.Raw), string(configReply.Native.Raw))
 
 	_, err = session.StartOrSteer(ctx, textInput("ask for approval"))
 	require.NoError(t, err)

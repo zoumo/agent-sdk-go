@@ -137,6 +137,9 @@ func testSessionRecoveryLiveAuthority(t *testing.T, checkpoint bool) {
 			require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
 			require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
 			old := nextInteractionRequested(t, ctx, stream).Interaction
+			toolEvent := nextEvent(t, ctx, stream)
+			require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, toolEvent.Payload)
+			requireCodexRaw(t, toolEvent, tool)
 			select {
 			case <-executed:
 			case <-ctx.Done():
@@ -194,10 +197,14 @@ func testSessionRecoveryLiveAuthority(t *testing.T, checkpoint bool) {
 					require.Equal(t, kind, event.Type())
 					require.Equal(t, "saved", event.Meta["codex"].(map[string]any)["itemId"].(string))
 					require.Equal(t, "thread/resume", event.Meta["codex"].(map[string]any)["method"])
+					require.Nil(t, event.Native)
 				}
 			}
 			require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
 			fresh := nextInteractionRequested(t, ctx, stream).Interaction
+			toolEvent = nextEvent(t, ctx, stream)
+			require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, toolEvent.Payload)
+			requireCodexRaw(t, toolEvent, tool)
 			if checkpoint {
 				event, err := stream.Next(ctx)
 				require.NoError(t, err)

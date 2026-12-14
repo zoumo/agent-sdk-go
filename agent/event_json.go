@@ -16,6 +16,7 @@ type eventJSON struct {
 	Payload   Payload        `json:"payload"`
 	Meta      map[string]any `json:"_meta,omitempty"`
 	Replay    *ReplaySource  `json:"replay,omitempty"`
+	Native    *NativeEvent   `json:"native,omitempty"`
 }
 
 type eventJSONWire struct {
@@ -28,6 +29,7 @@ type eventJSONWire struct {
 	Payload   json.RawMessage `json:"payload"`
 	Meta      map[string]any  `json:"_meta"`
 	Replay    *ReplaySource   `json:"replay"`
+	Native    json.RawMessage `json:"native"`
 }
 
 func (e Event) MarshalJSON() ([]byte, error) {
@@ -48,6 +50,7 @@ func (e Event) MarshalJSON() ([]byte, error) {
 		Payload:   payload,
 		Meta:      e.Meta,
 		Replay:    e.Replay,
+		Native:    e.Native,
 	})
 }
 
@@ -63,6 +66,16 @@ func (e *Event) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return invalidArgument("invalid_event_payload", err.Error())
 	}
+	var native *NativeEvent
+	if wire.Native != nil {
+		if isJSONNull(wire.Native) {
+			return invalidArgument("invalid_native_event", "native event must be an object")
+		}
+		native = new(NativeEvent)
+		if err := decodeSingleJSON(wire.Native, native); err != nil {
+			return invalidArgument("invalid_native_event", "decode native event: "+err.Error())
+		}
+	}
 	decoded := Event{
 		Work:      wire.Work,
 		EventID:   wire.EventID,
@@ -72,6 +85,7 @@ func (e *Event) UnmarshalJSON(data []byte) error {
 		Payload:   payload,
 		Meta:      wire.Meta,
 		Replay:    wire.Replay,
+		Native:    native,
 	}
 	if err := decoded.Validate(); err != nil {
 		return err
@@ -132,8 +146,8 @@ func unmarshalPayload(eventType EventType, data []byte) (Payload, error) {
 			return nil, err
 		}
 		return payload, nil
-	case EventSessionUnsupportedNativeEvent:
-		var payload UnsupportedNativeEventPayload
+	case EventSessionNativeEvent:
+		var payload NativeEventPayload
 		if err := decodeSingleJSON(data, &payload); err != nil {
 			return nil, err
 		}

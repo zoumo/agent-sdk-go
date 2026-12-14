@@ -281,7 +281,7 @@ func runAdmissionTurn(ctx context.Context, session agent.Session, stream agent.E
 		turn, _ := meta["turnId"].(string)
 		if turn != "" && turn != result.id {
 			switch event.Payload.(type) {
-			case agent.UsageUpdatePayload, agent.UnsupportedNativeEventPayload:
+			case agent.UsageUpdatePayload, agent.NativeEventPayload:
 				// A resumed attachment can receive accounting and startup
 				// notifications tied to a previous turn.
 				continue

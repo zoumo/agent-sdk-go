@@ -35,6 +35,10 @@ func TestPermissionAnswerPreservesAuthorityUntilNativeClose(t *testing.T) {
 	require.Empty(t, pendingInteractionEvents(t, session))
 	submitInteractionTurn(t, ctx, session)
 	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+	source := nextEvent(t, ctx, stream)
+	require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventExpanded}, source.Payload)
+	require.NotNil(t, source.Native)
+	require.Contains(t, string(source.Native.Raw), "approval-1")
 	require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
 	snapshot := onlyPendingInteraction(t, session)
 	published := nextEvent(t, ctx, stream)
@@ -47,10 +51,7 @@ func TestPermissionAnswerPreservesAuthorityUntilNativeClose(t *testing.T) {
 		payload.Request.Options[0].OptionID = "changed"
 		meta, ok := event.Meta["codex"].(map[string]any)
 		require.True(t, ok)
-		raw, ok := meta["raw"].(json.RawMessage)
-		require.True(t, ok)
-		require.NotEmpty(t, raw)
-		raw[0] = ' '
+		require.NotContains(t, meta, "raw")
 		meta["requestId"] = "changed"
 	}
 	requested, ok := snapshot.Payload.(agent.InteractionRequestedPayload)
@@ -281,7 +282,11 @@ func TestPermissionProfileApprovalRejectsNullProfile(t *testing.T) {
 
 	submitInteractionTurn(t, ctx, session)
 	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+	source := nextEvent(t, ctx, stream)
+	require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventUnsupported}, source.Payload)
+	require.NotNil(t, source.Native)
 	gap := nextEvent(t, ctx, stream)
+	require.Nil(t, gap.Native)
 	require.Equal(t, agent.EventSessionError, gap.Type())
 	assert.Equal(t, "invalid_native_request", sessionErrorReason(t, gap))
 	assert.Equal(t, true, eventCodexMeta(t, gap)["requestRejected"])
@@ -364,12 +369,12 @@ func TestChildInteractionsRetainOriginalAuthority(t *testing.T) {
 			require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
 
 			child := nextEvent(t, ctx, stream)
-			require.Equal(t, agent.EventSessionUnsupportedNativeEvent, child.Type())
+			require.Equal(t, agent.EventSessionNativeEvent, child.Type())
 			assert.Equal(t, "child-a", eventCodexMeta(t, child)["sourceThreadId"])
-			assert.Equal(t, agent.UnsupportedNativeEventPayload{
+			assert.Equal(t, &agent.NativeEvent{
 				AgentType: "codex",
 				Raw:       json.RawMessage(`{"method":"thread/started","params":{"thread":{"id":"child-a","parentThreadId":"root-a"}}}`),
-			}, child.Payload)
+			}, child.Native)
 
 			require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
 			requestEvent := nextEvent(t, ctx, stream)
@@ -436,11 +441,11 @@ func TestChildBlockingInteractionSurvivesRootSettlement(t *testing.T) {
 			require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
 
 			child := nextEvent(t, ctx, stream)
-			require.Equal(t, agent.EventSessionUnsupportedNativeEvent, child.Type())
-			assert.Equal(t, agent.UnsupportedNativeEventPayload{
+			require.Equal(t, agent.EventSessionNativeEvent, child.Type())
+			assert.Equal(t, &agent.NativeEvent{
 				AgentType: "codex",
 				Raw:       json.RawMessage(`{"method":"thread/started","params":{"thread":{"id":"child-a","parentThreadId":"root-a"}}}`),
-			}, child.Payload)
+			}, child.Native)
 
 			require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
 			requested := nextInteractionRequested(t, ctx, stream)
@@ -487,6 +492,8 @@ func TestNonblockingFormDoesNotRequireAction(t *testing.T) {
 	published := nextEvent(t, ctx, stream)
 	snapshot := onlyPendingInteraction(t, session)
 	require.Equal(t, agent.EventInteractionRequested, published.Type())
+	requireCodexRaw(t, published, formRequest("form-1", "turn-a", false))
+	published.Native = nil
 	require.Equal(t, published, snapshot)
 	requested := snapshot.Payload.(agent.InteractionRequestedPayload)
 	assert.False(t, requested.Blocking)
@@ -866,6 +873,29 @@ func TestNativeResolutionCancelsPendingInteraction(t *testing.T) {
 		require.FailNow(t, "first answer did not settle")
 	}
 	// Answer and the native observer can publish settlements concurrently.
+	var business []agent.Event
+	var native []string
+	for len(business) < 3 || len(native) < 2 {
+		event := nextEvent(t, ctx, stream)
+		if event.Native != nil {
+			native = append(native, string(event.Native.Raw))
+		}
+		if event.Type() != agent.EventSessionNativeEvent {
+			business = append(business, event)
+		} else if event.Payload == (agent.NativeEventPayload{Reason: agent.NativeEventExpanded}) {
+			closed := nextEvent(t, ctx, stream)
+			require.Equal(t, agent.EventInteractionClosed, closed.Type())
+			require.Nil(t, closed.Native)
+			state := nextEvent(t, ctx, stream)
+			require.Equal(t, agent.EventSessionStateUpdate, state.Type())
+			require.Nil(t, state.Native)
+			business = append(business, closed, state)
+		}
+	}
+	require.Len(t, business, 3)
+	require.Len(t, native, 2)
+	require.JSONEq(t, frames[len(frames)-4][1:], native[0])
+	require.JSONEq(t, frames[len(frames)-3][1:], native[1])
 	assert.ElementsMatch(t, []agent.Payload{
 		agent.InteractionClosedPayload{
 			Interaction: requested.Interaction,
@@ -882,9 +912,7 @@ func TestNativeResolutionCancelsPendingInteraction(t *testing.T) {
 			SessionStatus: agent.SessionStatus{State: agent.StateRunning, Background: []agent.BackgroundWork{}},
 		},
 	}, []agent.Payload{
-		nextEvent(t, ctx, stream).Payload,
-		nextEvent(t, ctx, stream).Payload,
-		nextEvent(t, ctx, stream).Payload,
+		business[0].Payload, business[1].Payload, business[2].Payload,
 	})
 	require.NoError(t, session.Close(ctx))
 	_, err = stream.Next(ctx)
@@ -1321,13 +1349,24 @@ func nextState(t *testing.T, ctx context.Context, stream agent.EventStream) agen
 	return payload.State
 }
 
+// nextBusinessEvent reads the business projection for tests of state and authority.
+func nextBusinessEvent(t *testing.T, ctx context.Context, stream agent.EventStream) agent.Event {
+	t.Helper()
+	for {
+		event := nextEvent(t, ctx, stream)
+		if event.Type() != agent.EventSessionNativeEvent {
+			return event
+		}
+	}
+}
+
 func nextStatePayload(
 	t *testing.T,
 	ctx context.Context,
 	stream agent.EventStream,
 ) agent.StateUpdatePayload {
 	t.Helper()
-	event := nextEvent(t, ctx, stream)
+	event := nextBusinessEvent(t, ctx, stream)
 	require.Equalf(
 		t,
 		agent.EventSessionStateUpdate,
@@ -1347,7 +1386,7 @@ func nextInteractionRequested(
 	stream agent.EventStream,
 ) agent.InteractionRequestedPayload {
 	t.Helper()
-	event := nextEvent(t, ctx, stream)
+	event := nextBusinessEvent(t, ctx, stream)
 	require.Equal(t, agent.EventInteractionRequested, event.Type())
 	payload, ok := event.Payload.(agent.InteractionRequestedPayload)
 	require.True(t, ok)
@@ -1360,7 +1399,7 @@ func nextInteractionClosed(
 	stream agent.EventStream,
 ) agent.InteractionClosedPayload {
 	t.Helper()
-	event := nextEvent(t, ctx, stream)
+	event := nextBusinessEvent(t, ctx, stream)
 	require.Equal(t, agent.EventInteractionClosed, event.Type())
 	payload, ok := event.Payload.(agent.InteractionClosedPayload)
 	require.True(t, ok)

@@ -20,6 +20,10 @@ func CopyInteractionRequested(event agent.Event) agent.Event {
 	payload.Request.RequestedSchema = copyObject(payload.Request.RequestedSchema)
 	event.Payload = payload
 	event.Meta = copyObject(event.Meta)
+	if event.Native != nil {
+		event.Native = new(*event.Native)
+		event.Native.Raw = slices.Clone(event.Native.Raw)
+	}
 	return event
 }
 

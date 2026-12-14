@@ -451,5 +451,5 @@ func (s *session) publishHandoffState(turn string, previous, next agent.SessionS
 		status = agent.WorkInactive
 	}
 	event.Work = &agent.WorkEvidence{ID: turn, Status: status}
-	return s.publishObserved(source, []agent.Event{event})
+	return s.publishObserved(codex.Received{Source: source}, []agent.Event{event})
 }

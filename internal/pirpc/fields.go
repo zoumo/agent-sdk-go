@@ -38,9 +38,9 @@ type Fields struct {
 		ErrorMessage string          `json:"errorMessage"`
 	} `json:"message"`
 	Update struct {
-		Type         string `json:"type"`
-		Delta        string `json:"delta"`
-		ContentIndex int    `json:"contentIndex"`
+		Type         string  `json:"type"`
+		Delta        *string `json:"delta"`
+		ContentIndex *int    `json:"contentIndex"`
 	} `json:"assistantMessageEvent"`
 	ToolCallID string          `json:"toolCallId"`
 	ToolName   string          `json:"toolName"`

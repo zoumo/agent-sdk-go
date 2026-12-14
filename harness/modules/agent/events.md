@@ -42,7 +42,7 @@ generated: { by: "codex/gpt-6", at: "2026-12-01T16:57:50Z" }
 | 只有前一个 Turn | 排除前一个及更早的 Turn。例如原断点为 T2、T3，保留 T1、T2、T4、T5 时从 T4 开始。 |
 | 两者都不存在或没有断点 | 仍核对身份、权限和当前工作，直接从本次附着的实时观察继续。 |
 
-补偿与实时重叠时，逐条比较[条目身份](#事件信封)和最近交付的完整 payload。相同内容可以跳过，状态、输入、输出或正文有变化时交付整条更正。时间、交付身份与来源元数据不参与比较。工具调用与结果各自核对。`_meta.codex.method` 记录 `thread/resume` 或 `thread/turns/list`，相应 `raw` 为保存的 Item。每次交付有独立的 `eventId`。历史内容沿用实时业务事件，不设置 `replay`，不插入完成标记，不执行工具、不产生回答权。进行中的工具只补调用。进行中 Turn 的消息和思考缺少完成时间时可能仍在生成，等待完整通知。
+补偿与实时重叠时，逐条比较[条目身份](#事件信封)和最近交付的完整 payload。相同内容可以跳过，状态、输入、输出或正文有变化时交付整条更正。时间、交付身份与来源元数据不参与比较。工具调用与结果各自核对。因重叠省略的实时业务事实仍交付本次接收的原文。检查点使用批内首个有效业务事件，独立原生事件不参与。`_meta.codex.method` 记录 `thread/resume` 或 `thread/turns/list`，补偿记录没有实时 `native`。每次交付有独立的 `eventId`。历史内容沿用实时业务事件，不设置 `replay`，不插入完成标记，不执行工具、不产生回答权。进行中的工具只补调用。进行中 Turn 的消息和思考缺少完成时间时可能仍在生成，等待完整通知。
 
 候选附着在 Resume 响应前即按 Session 和连接代次独立暂存实时事件，不设条数或字节上限。慢分页叠加高输出会增加内存峰值。先交付历史，再按接收顺序读取实时队列，并核对暂存期间重叠的完整事实。关闭、取消、候选失败或再断线时释放未交接的候选队列与核对数据，保留统一流已接纳的前缀供排空。已交接的附着沿正常关闭规则排空。显式回放仍遵循[历史回放流](#历史回放流)限制。
 
@@ -87,7 +87,7 @@ generated: { by: "codex/gpt-6", at: "2026-12-01T16:57:50Z" }
 | Pi | 历史按 entry 定位，逐块交付时加入 block 序号。实时独立分配随机身份，重开不会复用计数。 |
 | Antigravity | 仅在本次附着内为已关联的工具更新保留同一随机条目。无跨回放身份保证。 |
 
-原生实时帧由协议层和录制处理。`replay.native` 承载历史记录的来源。
+顶层 `native` 承载实时原文。`replay.native` 承载显式历史回放的来源。
 
 同一 Session 按已接纳事件的原生接收顺序交付。不同 Session 没有共同的交付顺序。宿主转发时保留事件身份、时间和内容。宿主可将自己的信封字段作为 `Event<Envelope>` 的类型参数，一次扩展全部实时事件。应用资源名称、历史游标和持久化分类由宿主管理。
 
@@ -101,7 +101,7 @@ generated: { by: "codex/gpt-6", at: "2026-12-01T16:57:50Z" }
 
 仅根工作状态事件提供 `work.status`。Codex 开始或恢复活跃工作时报告 `active`，确认 Turn 完成时报告 `terminal`，两者都带 ID。线程空闲和恢复到空闲时报告 `inactive`，尽可能带上刚失活的 ID。Claude 主会话空闲时报告 `inactive`，携带本次实际撤销的中断目标 ID，没有目标时省略。`inactive` 不能证明工作已完成。迟到的失活和终态只撤销匹配的目标，无 ID 的空闲不能撤销仅由新回执确认的目标。子线程和交互结算产生的状态变化不能替代根工作终态。
 
-后台工作集合变化时，适配器先提交快照，再以同一事件类型按序发布。仅后台变化时，前态和当前前台状态相同，事件省略 `work`、`stopReason` 和 `error`。查询和订阅并用时，消费者可收到积压快照，并用事件触发重新查询。前台状态与已知后台工作共用实时快照的决策见 [ADR 0010](../../adr/0010-session-status-snapshot.md)。
+后台工作集合变化时，适配器先提交快照，再以同一事件类型按序发布。仅后台变化时，前态和当前前台状态相同，事件省略 `work`、`stopReason` 和 `error`。查询和订阅并用时，消费者可收到积压快照，并用事件触发重新查询。来自实时原生帧的后台快照按同源批次交付，与同帧的工具结果共用一份原文。独立查询或恢复后对账生成的快照没有实时原文。前台状态与已知后台工作共用实时快照的决策见 [ADR 0010](../../adr/0010-session-status-snapshot.md)。
 
 ### 用量更新
 
@@ -166,14 +166,27 @@ Claude 保留完整原生 `tool_use.name`。本地工具的 provider 为 `agent`
 
 Pi 对有调用标识的已识别工具保留原生名称。`read` 与 `ls` 属于 `read`，`bash` 与 `powershell` 属于 `execute`，`write` 与 `edit` 属于 `edit`，`find` 与 `grep` 属于 `search`，单题工具 `agent_sdk_ask` 属于 `other`。这些工具的 provider 为 `agent`。Pi 识别的 MCP 工具使用 `mcp` 和 `other`；没有正面来源证据的扩展工具保留原生诊断。
 
-Antigravity 按 `toolCallId` 关联 `tool_call` 与 `tool_call_update`。它优先使用原生 `name`，缺少名称的初始调用使用 `tool_call`。无法关联且缺少名称的更新作为原生诊断交付。适配器使用原生 `kind`，未识别的值映射到 `other`。名称前缀为 `mcp__` 时标为 MCP，只有唯一且非空的 server 与 tool 分隔才使用 `mcp:<server>`。
+Antigravity 按 `toolCallId` 关联 `tool_call` 与 `tool_call_update`。它优先使用原生 `name`，缺少名称的初始调用使用 `tool_call`。无法关联且缺少名称的更新计入映射缺口。开启原生事件时，以 `unsupported` 交付该帧。适配器使用原生 `kind`，未识别的值映射到 `other`。名称前缀为 `mcp__` 时标为 MCP，只有唯一且非空的 server 与 tool 分隔才使用 `mcp:<server>`。
 
 #### 工具分类
 
 SDK 使用动作类别时按工具身份分类。例如 Codex 的 `commandExecution` 固定属于 `execute`，即使具体命令执行读取或搜索；MCP 及动态工具保留 `other`。Claude 的 `WebSearch` 属于 `search`，`Agent` 和 `Task` 属于 `other`。调用方应使用本合同明确的映射。
 
-统一层没有独立的计划事件。Claude 计划相关工具保留为工具调用。Codex 的 plan item、`item/plan/delta`、`turn/plan/updated` 留在原生协议中，也不作为无法映射的诊断发布。
+统一层没有独立的计划事件。Claude 计划相关工具保留为工具调用。Codex 的 plan item、`item/plan/delta` 和 `turn/plan/updated` 通过原因是 `consumed` 的原生事件交付。
 
-### 原生诊断
+### 原生事件
 
-无法映射的原生实时事件使用 `session.unsupported_native_event` 交付，携带 `agentType` 和完整 JSON 对象 `raw`。未知字段、显式 null 和数值精度均须保留。已知协议分支的内容或身份错误则可用 `session.error` 报告具体原因，例如 Claude 无法确定文本 block 坐标。发布诊断本身不终止流。消费者通过 `Next` 判断流是否排空，通过 [Session.Wait](design.md#等待与终态) 判断 Session 是否终止。
+[会话选项](session-options.md#原生事件开关)默认开启原生事件。以当前 Session 的原生接收流为边界，每次接收按原始顺序交付一份顶层 `native`，消费方自行决定是否处理。SDK 在业务过滤或去重前识别来源，控制帧、内部消费、未知扩展、迟到帧和重复到达也逐次交付。其他会话输入、SDK 合成记录及独立加载的历史记录不进入该投影。原文包含非空 `agentType` 与 JSON 对象 `raw`。保留未知字段、显式 null 和数值精度，空白和字节布局可变。
+
+| 同源统一输出 | 启用时 |
+| --- | --- |
+| 完整转换为一条 | 统一事件携带 `native` |
+| 完整转换为多条 | 先发 `session.native_event`，原因 `expanded`，随后发统一事件 |
+| 业务过滤或内部消费后为空 | 单发 `session.native_event`，原因 `consumed` |
+| 完全或部分无法映射 | 先发 `session.native_event`，原因 `unsupported`，随后发所有可用统一事件 |
+
+独立事件的 payload 只含 `reason`，信封必须含 `native`，不含 Item、Work 或 Replay。同源统一输出不再附原文。整个批次通过既有的单消费者流原子发布，批次不交错。独立事件不改变工作状态、检查点或交互登记。历史加载证据仍由 `replay.native` 提供。两种开关状态下，适配器的 `_meta` 只保留诊断坐标等扩展信息。
+
+解码 `native` 和独立事件 payload 时沿用统一事件的 JSON 字段名匹配规则，忽略未知扩展字段。`raw` 以 `json.RawMessage` 承载，保留数组顺序和有效 Unicode。对象的重复成员及成员顺序、孤立 UTF-16 代理项和转义写法不保证原样还原。
+
+已知协议错误沿用原有错误路径，例如 Claude 无法确定文本 block 坐标时可发布 `session.error`。转换失败时仍保留有效接收的原文。关闭时省略独立事件与业务事件的顶层 `native`，并省去仅为交付原文所需的复制或编码。映射缺口遥测与开关无关，不记录原文、请求正文或凭据。消费者通过 `Next` 判断流是否排空，通过 [Session.Wait](design.md#等待与终态) 判断 Session 是否终止。

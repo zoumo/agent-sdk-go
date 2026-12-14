@@ -180,8 +180,8 @@ type injectNativeMessage struct {
 }
 
 func isInjectMessage(event agent.Event) bool {
-	payload, ok := event.Payload.(agent.UnsupportedNativeEventPayload)
-	if !ok || payload.AgentType != "pi" {
+	payload := event.Native
+	if payload == nil || payload.AgentType != "pi" {
 		return false
 	}
 	var frame struct {
@@ -191,12 +191,12 @@ func isInjectMessage(event agent.Event) bool {
 }
 
 func (i *injectAppend) observe(event agent.Event) error {
-	payload, ok := event.Payload.(agent.UnsupportedNativeEventPayload)
+	payload := event.Native
 	var frame struct {
 		Type    string
 		Message injectNativeMessage
 	}
-	if !ok || payload.AgentType != "pi" || json.Unmarshal(payload.Raw, &frame) != nil || frame.Type != nativeEventType(event) {
+	if payload == nil || payload.AgentType != "pi" || json.Unmarshal(payload.Raw, &frame) != nil || frame.Type != nativeEventType(event) {
 		return errors.New("pi: missing native Inject message")
 	}
 	message := frame.Message

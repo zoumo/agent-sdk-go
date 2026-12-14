@@ -1,7 +1,6 @@
 package agent
 
 import (
-	"bytes"
 	"encoding/json"
 	"math"
 	"strconv"
@@ -95,13 +94,11 @@ func validatePayload(payload Payload) error {
 		if value.Message == "" {
 			return invalidArgument("empty_session_error", "session error message is required")
 		}
-	case UnsupportedNativeEventPayload:
-		if value.AgentType == "" {
-			return invalidArgument("missing_event_agent_type", "unsupported native event agent type is required")
-		}
-		raw := bytes.TrimSpace(value.Raw)
-		if len(raw) == 0 || raw[0] != '{' || !json.Valid(raw) {
-			return invalidArgument("invalid_native_event", "unsupported native event raw must be a JSON object")
+	case NativeEventPayload:
+		switch value.Reason {
+		case NativeEventConsumed, NativeEventUnsupported, NativeEventExpanded:
+		default:
+			return invalidArgument("invalid_native_event_reason", "unknown standalone native event reason")
 		}
 	case InfoUpdatePayload:
 		if value.Title == nil && value.UpdatedAt == nil {

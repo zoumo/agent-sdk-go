@@ -26,10 +26,10 @@ type checkpointRun struct {
 
 func withCheckpoint(t *testing.T, run func(*testing.T, *checkpointRun)) {
 	t.Helper()
-	withCheckpointCwd(t, "/test", run)
+	withCheckpointOptions(t, agent.OpenOptions{Cwd: "/test", DisableNativeEvents: true}, run)
 }
 
-func withCheckpointCwd(t *testing.T, cwd string, run func(*testing.T, *checkpointRun)) {
+func withCheckpointOptions(t *testing.T, options agent.OpenOptions, run func(*testing.T, *checkpointRun)) {
 	t.Helper()
 	synctest.Test(t, func(t *testing.T) {
 		ctx := t.Context()
@@ -43,7 +43,8 @@ func withCheckpointCwd(t *testing.T, cwd string, run func(*testing.T, *checkpoin
 		_, err := test.core.Start(ctx)
 		require.NoError(t, err)
 		defer test.core.Stop(ctx)
-		test.session, err = test.core.Open(ctx, agent.OpenOptions{Cwd: cwd, Tools: agent.ToolOptions{DisableSubagents: true}})
+		options.Tools.DisableSubagents = true
+		test.session, err = test.core.Open(ctx, options)
 		require.NoError(t, err)
 		test.stream, err = test.session.Events()
 		require.NoError(t, err)
@@ -60,7 +61,7 @@ func withCheckpointCwd(t *testing.T, cwd string, run func(*testing.T, *checkpoin
 }
 
 func TestSessionRecoveryConfirmedDirectory(t *testing.T) {
-	withCheckpointCwd(t, "/test/.", func(t *testing.T, test *checkpointRun) {
+	withCheckpointOptions(t, agent.OpenOptions{Cwd: "/test/."}, func(t *testing.T, test *checkpointRun) {
 		first, next := &test.peers[0], &test.peers[1]
 		require.NoError(t, first.replies.Close())
 		synctest.Wait()
@@ -295,8 +296,18 @@ func TestCrossTurnCommandRecovery(t *testing.T) {
 }
 
 func TestCheckpointMerge(t *testing.T) {
-	withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
+	withCheckpointOptions(t, agent.OpenOptions{Cwd: "/test"}, func(t *testing.T, test *checkpointRun) {
 		first, next := &test.peers[0], &test.peers[1]
+		const mixed = `{"method":"item/completed","params":{"threadId":"1","turnId":"T3","completedAtMs":1234,"item":{"type":"userMessage","id":"question","content":[{"type":"image","url":"https://example.test/image"},{"type":"text","text":"question"}]}}}`
+		first.notifyLifecycle(t, mixed)
+		source := test.nextEvent(t)
+		require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventUnsupported}, source.Payload)
+		require.JSONEq(t, mixed, string(source.Native.Raw))
+		question := test.nextEvent(t)
+		require.Equal(t, agent.EventUserMessage, question.Type())
+		require.Nil(t, question.Native)
+		synctest.Wait()
+		require.Equal(t, "T3", test.session.(*session).checkpoint.current)
 		command := func(id, status string) string {
 			return fmt.Sprintf(`{"type":"commandExecution","id":%q,"command":"echo","cwd":"/test","commandActions":[],"status":%q}`, id, status)
 		}
@@ -309,8 +320,16 @@ func TestCheckpointMerge(t *testing.T) {
 		_, err := io.WriteString(first.replies, `{"method":"item/agentMessage/delta","params":{"threadId":"1","turnId":"T3","itemId":"answer","delta":"ans"}}`+"\n")
 		require.NoError(t, err)
 		test.expect(t, "T3", "answer", agent.EventAgentMessageChunk)
+		const plan = `{"method":"turn/plan/updated","params":{"threadId":"1","turnId":"future","plan":[]}}`
+		first.notifyLifecycle(t, plan)
+		planEvent := test.nextEvent(t)
+		require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, planEvent.Payload)
+		require.JSONEq(t, plan, string(planEvent.Native.Raw))
+		synctest.Wait()
+		require.Equal(t, "T3", test.session.(*session).checkpoint.current)
 		require.NoError(t, first.replies.Close())
 		synctest.Wait()
+		next.notifyLifecycle(t, idleStatus)
 		next.notifyItem(t, "1", "T4", "completed", checkpointMessage("overlap"))
 		next.resumePage(t, `{"data":[`+checkpointTurn("T5", checkpointMessage("new"))+`],"nextCursor":"older"}`)
 		next.notifyItem(t, "1", "T5", "completed", checkpointMessage("new"))
@@ -327,6 +346,20 @@ func TestCheckpointMerge(t *testing.T) {
 		test.expect(t, "T3", "c", agent.EventAgentToolResult)
 		test.expect(t, "T4", "overlap", agent.EventAgentMessage)
 		test.expect(t, "T5", "new", agent.EventAgentMessage)
+
+		status := test.nextEvent(t)
+		require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, status.Payload)
+		require.JSONEq(t, idleStatus, string(status.Native.Raw))
+		for _, coordinate := range [][2]string{{"T4", "overlap"}, {"T5", "new"}} {
+			event := test.nextEvent(t)
+			require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, event.Payload)
+			require.Nil(t, event.Work)
+			require.Empty(t, event.ItemID)
+			meta := event.Meta["codex"].(map[string]any)
+			require.Equal(t, coordinate[0], meta["turnId"])
+			require.Equal(t, coordinate[1], meta["itemId"])
+			require.JSONEq(t, fmt.Sprintf(`{"method":"item/completed","params":{"threadId":"1","turnId":%q,"completedAtMs":1234,"item":%s}}`, coordinate[0], checkpointMessage(coordinate[1])), string(event.Native.Raw))
+		}
 		test.expect(t, "T5", "live", agent.EventAgentMessage)
 	})
 }

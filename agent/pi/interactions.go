@@ -35,28 +35,28 @@ type piInteraction struct {
 	slot       interactionledger.Slot
 }
 
-func (s *session) registerUI(native pi.Event) ([]agent.Payload, string, string, error) {
+func (s *session) registerUI(native pi.Event) ([]agent.Payload, string, string, bool, error) {
 	dialog, err := native.UIRequest()
 	if err != nil || dialog.TimeoutMS <= 0 || dialog.TimeoutMS > math.MaxInt32 {
-		return nil, "", "", nil
+		return nil, "", "", true, nil
 	}
 	request, toolCallID := s.uiInteraction(dialog)
 	if toolCallID == "" {
-		return nil, "", "", nil
-	}
-	ref, sequence, err := s.interactionIDs.Allocate()
-	if err != nil {
-		return nil, "", "", err
+		return nil, "", "", true, nil
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.closed || s.submission.active == "" {
-		return nil, "", "", nil
+		return nil, toolCallID, dialog.ID, false, nil
 	}
 	for _, pending := range s.interactions {
 		if pending.nativeID == dialog.ID {
-			return nil, "", "", nil
+			return nil, toolCallID, dialog.ID, false, nil
 		}
+	}
+	ref, sequence, err := s.interactionIDs.Allocate()
+	if err != nil {
+		return nil, toolCallID, dialog.ID, true, err
 	}
 	s.interactions[ref] = &piInteraction{
 		ref: ref, sequence: sequence, nativeID: dialog.ID, toolCallID: toolCallID, kind: request.Kind,
@@ -72,7 +72,7 @@ func (s *session) registerUI(native pi.Event) ([]agent.Payload, string, string, 
 		payloads = append(payloads, agent.StateUpdatePayload{PreviousState: previous, SessionStatus: s.background.Snapshot(next)})
 	}
 	payloads = append(payloads, agent.InteractionRequestedPayload{Interaction: ref, Request: request, Blocking: true})
-	return payloads, toolCallID, dialog.ID, nil
+	return payloads, toolCallID, dialog.ID, false, nil
 }
 
 func (s *session) uiInteraction(dialog pi.UIRequest) (agent.InteractionRequest, string) {

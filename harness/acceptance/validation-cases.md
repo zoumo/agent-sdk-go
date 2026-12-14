@@ -301,6 +301,8 @@ User story 表达完整使用目标，使用 `SDK-US-NNN`；验证 case 表达�
 
 统一接口的 Codex `DynamicTools` 验收使用受控原生对端核对 `thread/start.dynamicTools` 的命名空间、反向请求 ID、结果与同一 turn 的后续事件。验证冷恢复、已加载 thread 再附着和 `ResumeWithReplay`。历史、普通通知、无归属请求和未绑定工具的 handler 执行次数为零。验证重复请求、原生取消、关闭后的迟到结果，以及同一连接上两个 thread 的同名工具。分别检查 stdio、已有流和 WebSocket 的 `initialize` 默认值与显式关闭。关闭实验 API 后，非空注册在 `thread/start` 或 `thread/resume` 前返回 `unsupported`。固定的 Codex `SDK-CASE-007` 继续检验原生反向交互，统一接口的合成场景单独报告。
 
+统一 Session 的[原生事件合同](../modules/agent/events.md#原生事件)通过受控对端验收。四个适配器分别在 Open 和 Resume 上比较省略、显式 false 与 true。默认和显式 false 从 `EventStream.Next` 提取原文，按会话原生接收序列核对内容、顺序和条数，覆盖控制输入、未知分支、部分映射、迟到与重复输入。关闭后核对统一业务投影、交互和终态与启用时相同。检查独立事件无业务副作用，连续和并发发布不交错，缓冲区复用不修改已交付数据，映射缺口遥测不随开关变化且不含原文。
+
 ### 子 Agent 与详细交付
 
 | Case | 验证目标与通过边界 | 不包含的承诺 |

@@ -1,6 +1,7 @@
 package antigravity
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -13,7 +14,36 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/zoumo/agent-sdk-go/internal/antigravitycontrol"
 )
+
+func TestSessionObservationExcludesUnsolicitedBootstrapNotification(t *testing.T) {
+	for _, name := range []string{"native-client", "business-only", "native-events"} {
+		t.Run(name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				client, peer, ctx := attachPeer(t, ConnectionOptions{})
+				bootstrap := peer.raw(`{"jsonrpc":"2.0","method":"auth/status_update","params":{"marker":"bootstrap"}}`)
+				synctest.Wait()
+				if name != "native-client" {
+					ctx = antigravitycontrol.WithSessionObservation(ctx, name == "native-events")
+				}
+				initialized := async(func() (InitializeResponse, error) { return client.Initialize(ctx, nil) })
+				peer.reply(peer.read("initialize"), `{"protocolVersion":1}`)
+				require.NoError(t, await(t, ctx, initialized).err)
+				update := peer.notify(`{"sessionId":"test-session","update":{"sessionUpdate":"future_event"}}`)
+				event, err := client.Receive(ctx)
+				require.NoError(t, err)
+				if name == "native-client" {
+					require.Equal(t, bootstrap, string(event.Raw))
+					event, err = client.Receive(ctx)
+					require.NoError(t, err)
+				}
+				require.Equal(t, update, string(event.Raw))
+			})
+		})
+	}
+}
 
 func TestInboundLimits(t *testing.T) {
 	for _, tc := range []struct {
@@ -437,4 +467,144 @@ func TestInvalidSessionUpdate(t *testing.T) {
 			await(t, ctx, c.Done())
 		})
 	}
+}
+
+func TestSessionObservationCancelsQueuedPermission(t *testing.T) {
+	const id = `"pending"`
+	const cancel = `{ "jsonrpc":"2.0","method":"$/cancel_request","params":{"requestId":"pending","extension":9007199254740993,"extra":null} }`
+	params := string(samples(t, "wire2")["session/request_permission"])
+	request := fmt.Sprintf(`{ "jsonrpc":"2.0", "id":%s, "method":"session/request_permission", "params": %s }`, id, params)
+	for _, tc := range []struct {
+		name     string
+		native   bool
+		bytes    int
+		cancel   string
+		overflow bool
+	}{
+		{"business only", false, len(request) + len(cancel), cancel, false},
+		{"native at byte limit", true, len(request) + len(cancel), cancel, false},
+		{"native over byte limit", true, len(request) + len(cancel) - 1, cancel, true},
+		{"unmatched at frame limit", true, len(request) + len(cancel), strings.Replace(cancel, "pending", "missing", 1), true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				limits := Limits{MaxPendingFrames: 1, MaxPendingBytes: tc.bytes}
+				c, peer, ctx := attachObservingPeer(t, tc.native, limits)
+				peer.raw(request)
+				peer.raw(tc.cancel)
+				if tc.overflow {
+					await(t, ctx, c.Done())
+					event, err := c.Receive(ctx)
+					require.NoError(t, err)
+					require.Equal(t, request, string(event.Raw))
+					_, err = c.Receive(ctx)
+					require.ErrorIs(t, err, ErrInboundOverflow)
+					return
+				}
+
+				// Leave both dispatch and delivery slots occupied until the peer
+				// confirms that its original, still-unanswered request was canceled.
+				response := peer.read("")
+				require.Equal(t, id, string(response.ID))
+				require.NotNil(t, response.Error)
+				require.Equal(t, -32800, response.Error.Code)
+
+				event, err := c.Receive(ctx)
+				require.NoError(t, err)
+				require.Equal(t, request, string(event.Raw))
+				require.NotNil(t, event.Permission)
+				require.ErrorIs(t, event.Permission.AllowOnce(), ErrInteractionResolved)
+				require.ErrorIs(t, event.Permission.WaitSent(ctx), ErrInteractionResolved)
+				if tc.native {
+					event, err = c.Receive(ctx)
+					require.NoError(t, err)
+					require.Truef(t, bytes.Equal([]byte(cancel), event.Raw), "unexpected cancel frame %s", event.Raw)
+				}
+				update := peer.notify(`{"sessionId":"test-session","update":{"sessionUpdate":"future_event"}}`)
+				event, err = c.Receive(ctx)
+				require.NoError(t, err)
+				require.Equal(t, update, string(event.Raw))
+			})
+		})
+	}
+}
+
+func TestSessionObservationConfigRepliesWithFullQueue(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		native     bool
+		addControl bool
+	}{
+		{"business overflow with observation off", false, false},
+		{"business overflow with observation on", true, false},
+		{"control reserve exhausted", true, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				c, peer, ctx := attachObservingPeer(t, tc.native, Limits{MaxPendingFrames: 1})
+
+				update := peer.notify(`{"sessionId":"test-session","update":{"sessionUpdate":"future_event"}}`)
+				mode := async(func() (Response, error) { return c.SetSessionMode(ctx, testSession, "default") })
+				modeRaw := peer.reply(peer.read(setSessionModeMethod), `{"extension":{"value":9007199254740993,"null":null}}`)
+				modeReply := await(t, ctx, mode)
+				require.NoError(t, modeReply.err)
+				require.Equal(t, modeRaw, string(modeReply.result.Raw))
+				require.NoError(t, c.Err())
+				event, err := c.Receive(ctx)
+				require.NoError(t, err)
+				require.Equal(t, update, string(event.Raw))
+				if tc.native {
+					event, err = c.Receive(ctx)
+					require.NoError(t, err)
+					require.Equal(t, modeRaw, string(event.Raw))
+				}
+
+				update = peer.notify(`{"sessionId":"test-session","update":{"sessionUpdate":"future_event","sequence":2}}`)
+				config := async(func() (ConfigResponse, error) {
+					return c.SetSessionConfigOption(ctx, testSession, "model", "sample")
+				})
+				configRaw := peer.reply(peer.read(setSessionConfigMethod), `{"configOptions":[],"extension":null}`)
+				configReply := await(t, ctx, config)
+				require.NoError(t, configReply.err)
+				require.Equal(t, configRaw, string(configReply.result.Raw))
+				require.NoError(t, c.Err())
+
+				if tc.addControl {
+					go func() { _, _ = c.SetSessionMode(ctx, testSession, "default") }()
+					peer.reply(peer.read(setSessionModeMethod), `{}`)
+				} else {
+					peer.notify(`{"sessionId":"test-session","update":{"sessionUpdate":"future_event","sequence":3}}`)
+				}
+				await(t, ctx, c.Done())
+				event, err = c.Receive(ctx)
+				require.NoError(t, err)
+				require.Equal(t, update, string(event.Raw))
+				if tc.native {
+					event, err := c.Receive(ctx)
+					require.NoError(t, err)
+					require.Equal(t, configRaw, string(event.Raw))
+				}
+				_, err = c.Receive(ctx)
+				require.ErrorIs(t, err, ErrInboundOverflow)
+			})
+		})
+	}
+}
+
+func attachObservingPeer(t *testing.T, native bool, limits Limits) (*Client, *testPeer, context.Context) {
+	t.Helper()
+	c, peer, ctx := attachPeer(t, ConnectionOptions{Limits: limits})
+	ctx = antigravitycontrol.WithSessionObservation(ctx, native)
+	initialized := async(func() (InitializeResponse, error) { return c.Initialize(ctx, nil) })
+	peer.reply(peer.read("initialize"), `{"protocolVersion":1}`)
+	require.NoError(t, await(t, ctx, initialized).err)
+	attached := async(func() (SessionResponse, error) { return c.NewSession(ctx, SessionOptions{Cwd: "/example"}) })
+	attachRaw := peer.reply(peer.read("session/new"), `{"sessionId":"test-session"}`)
+	require.NoError(t, await(t, ctx, attached).err)
+	if native {
+		event, err := c.Receive(ctx)
+		require.NoError(t, err)
+		require.Equal(t, attachRaw, string(event.Raw))
+	}
+	return c, peer, ctx
 }

@@ -58,8 +58,7 @@ func TestStateEventMutationDoesNotChangeNextTransition(t *testing.T) {
 			var state agent.StateUpdatePayload
 			var interaction agent.InteractionRef
 			for range test.count {
-				event, nextErr := stream.Next(ctx)
-				require.NoError(t, nextErr)
+				event := nextBusinessEvent(t, ctx, stream)
 				if payload, ok := event.Payload.(agent.StateUpdatePayload); ok {
 					state = payload
 				}

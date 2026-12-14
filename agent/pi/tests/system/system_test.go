@@ -69,7 +69,7 @@ func TestExactResumeAndCloseDrain(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, s.Close(ctx))
 	items := make(map[agent.EventType]string)
-	for _, want := range []agent.EventType{agent.EventSessionStateUpdate, agent.EventSessionUnsupportedNativeEvent, agent.EventAgentMessageChunk, agent.EventAgentMessage, agent.EventAgentToolCall, agent.EventAgentToolResult, agent.EventSessionUnsupportedNativeEvent} {
+	for _, want := range []agent.EventType{agent.EventSessionStateUpdate, agent.EventSessionNativeEvent, agent.EventAgentMessageChunk, agent.EventAgentMessage, agent.EventAgentToolCall, agent.EventAgentToolResult, agent.EventSessionNativeEvent} {
 		ev, err := stream.Next(ctx)
 		require.NoError(t, err)
 		assert.Equal(t, want, ev.Type())
@@ -86,7 +86,7 @@ func TestExactResumeAndCloseDrain(t *testing.T) {
 	_, err = resumed.StartOrSteer(ctx, in)
 	require.NoError(t, err)
 	require.NoError(t, resumed.Close(ctx))
-	for _, kind := range []agent.EventType{agent.EventSessionStateUpdate, agent.EventSessionUnsupportedNativeEvent, agent.EventAgentMessageChunk, agent.EventAgentMessage, agent.EventAgentToolCall, agent.EventAgentToolResult} {
+	for _, kind := range []agent.EventType{agent.EventSessionStateUpdate, agent.EventSessionNativeEvent, agent.EventAgentMessageChunk, agent.EventAgentMessage, agent.EventAgentToolCall, agent.EventAgentToolResult} {
 		event, err := stream.Next(ctx)
 		require.NoError(t, err)
 		require.Equal(t, kind, event.Type())
@@ -166,7 +166,7 @@ func TestPiSessionLifecycle(t *testing.T) {
 			assert.Equal(t, agent.EventSessionStateUpdate, ev.Type())
 			ev, err = stream.Next(ctx)
 			require.NoError(t, err)
-			assert.Equal(t, agent.EventSessionUnsupportedNativeEvent, ev.Type()) // message_start
+			assert.Equal(t, agent.EventSessionNativeEvent, ev.Type()) // message_start
 			ev, err = stream.Next(ctx)
 			require.NoError(t, err)
 			assert.Equal(t, agent.EventAgentMessageChunk, ev.Type())
@@ -185,7 +185,7 @@ func TestPiSessionLifecycle(t *testing.T) {
 			assert.Equal(t, agent.EventAgentToolResult, ev.Type())
 			ev, err = stream.Next(ctx)
 			require.NoError(t, err)
-			raw := ev.Payload.(agent.UnsupportedNativeEventPayload)
+			raw := ev.Native
 			assert.Equal(t, "pi", raw.AgentType)
 			assert.JSONEq(t, `{"type":"future_event","future":{"priority":7,"values":[1,true,null]}}`, string(raw.Raw))
 			image := agent.ContentBlock{Image: &agent.ContentBlockImage{Data: "aGk=", MIMEType: "image/png"}}
@@ -212,7 +212,7 @@ func TestPiSessionLifecycle(t *testing.T) {
 			assert.Equal(t, agent.InputAppliedNewWork, continued.Result)
 			assert.NotEqual(t, receipt.Submission, continued.Submission)
 			for _, eventType := range []agent.EventType{
-				agent.EventSessionStateUpdate, agent.EventSessionUnsupportedNativeEvent,
+				agent.EventSessionStateUpdate, agent.EventSessionNativeEvent,
 				agent.EventAgentMessage, agent.EventSessionStateUpdate,
 			} {
 				ev, err = stream.Next(ctx)
@@ -225,9 +225,9 @@ func TestPiSessionLifecycle(t *testing.T) {
 			_, err = session.StartOrSteer(ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "fail"}}}})
 			require.NoError(t, err)
 			for _, eventType := range []agent.EventType{
-				agent.EventSessionStateUpdate, agent.EventSessionUnsupportedNativeEvent,
-				agent.EventSessionUnsupportedNativeEvent, agent.EventSessionError,
-				agent.EventSessionUnsupportedNativeEvent, agent.EventSessionStateUpdate,
+				agent.EventSessionStateUpdate, agent.EventSessionNativeEvent,
+				agent.EventSessionError, agent.EventSessionNativeEvent,
+				agent.EventSessionStateUpdate,
 			} {
 				ev, err = stream.Next(ctx)
 				require.NoError(t, err)

@@ -29,6 +29,7 @@ type claudeResumePeerScenario struct {
 	SessionID          string     `json:"sessionId,omitempty"`
 	CWD                string     `json:"cwd,omitempty"`
 	TranscriptPath     string     `json:"transcriptPath,omitempty"`
+	BeforeClaimReply   []string   `json:"beforeClaimReply,omitempty"`
 	Frames             []string   `json:"frames,omitempty"`
 	FrameDelays        []int      `json:"frameDelays,omitempty"`
 	Mutation           string     `json:"mutation,omitempty"`
@@ -274,6 +275,11 @@ func runClaudeResumePeer(scenarioPath string, args []string) int {
 			request.RequestID == "" ||
 			request.Request.Subtype != "claim_session" {
 			return 76
+		}
+		for _, frame := range scenario.BeforeClaimReply {
+			if _, err := fmt.Fprintln(os.Stdout, frame); err != nil {
+				return 77
+			}
 		}
 		reply := fmt.Sprintf(
 			`{"type":"control_response","response":{"subtype":"success","request_id":%q,"response":{"status":"ok","cwd":%q,"session_id":%q}}}`,

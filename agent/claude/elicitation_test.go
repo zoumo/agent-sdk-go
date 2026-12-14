@@ -139,10 +139,10 @@ func TestClaudeAcceptedURLWaitsForMatchingCompletion(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, new(true), receipt.Acceptance.Sent)
 			for _, unmatched := range frames[1:3] {
-				ev := nextEvent(t, ctx, stream)
-				require.Equal(t, agent.UnsupportedNativeEventPayload{
+				ev := nextNativeReason(t, ctx, stream, agent.NativeEventUnsupported)
+				require.Equal(t, &agent.NativeEvent{
 					AgentType: "claude", Raw: json.RawMessage(unmatched[1:]),
-				}, ev.Payload)
+				}, ev.Native)
 			}
 			if !beforeState {
 				require.Equal(t, agent.StateRunning, nextStateValue(t, ctx, stream))

@@ -50,9 +50,12 @@ func (s *session) convertReceived(received claude.Received) ([]agent.Event, erro
 		return s.convertRequest(received)
 	case claude.ReceivedObservation:
 		return s.observationGap(received)
+	case claudecontrol.LiveUnmapped:
+		return s.unsupportedNativeEvent(received, received.Event.Type, received.Event.Subtype, map[string]any{}), nil
+	case claudecontrol.ModelChangeAccepted:
+		return s.observeModelChange()
 	case claudecontrol.ContextSummaryObserved:
-		s.observeContextSummary(received)
-		return nil, nil
+		return s.observeContextSummary(received)
 	default:
 		return nil, nil
 	}
@@ -93,9 +96,6 @@ func (s *session) convertEvent(received claude.Received) ([]agent.Event, error) 
 		events, err = s.userEvent(received)
 	case event.Type == "system" && isBackgroundTaskEvent(event.Subtype):
 		events, err = s.backgroundEvent(received)
-		if err == nil && len(events) == 0 && event.Subtype != "background_tasks_changed" {
-			events, err = s.unsupportedNativeEvent(received, event.Type, event.Subtype, map[string]any{})
-		}
 	case event.Type == "system" && event.Subtype == "session_state_changed" && s.isMainUsageFrame(received):
 		events, err = s.stateEvent(received)
 	case event.Type == "system" && event.Subtype == "compact_boundary" && s.isMainUsageFrame(received):
@@ -105,7 +105,7 @@ func (s *session) convertEvent(received claude.Received) ([]agent.Event, error) 
 	case event.Type == "system" && event.Subtype == "elicitation_complete":
 		events, err = s.completeElicitation(received)
 	case event.Type == "system" && event.Subtype == "session_writes_lost":
-		return s.unsupportedNativeEvent(received, event.Type, event.Subtype, map[string]any{})
+		return s.unsupportedNativeEvent(received, event.Type, event.Subtype, map[string]any{}), nil
 	case event.Result != nil:
 		events, err = s.resultEvent(received)
 	case event.Cancel != nil:
@@ -113,7 +113,7 @@ func (s *session) convertEvent(received claude.Received) ([]agent.Event, error) 
 	case protocolControlEvent(event):
 		return nil, nil
 	default:
-		events, err = s.unsupportedNativeEvent(
+		events = s.unsupportedNativeEvent(
 			received,
 			event.Type,
 			event.Subtype,
@@ -220,9 +220,12 @@ func (s *session) streamEvent(received claude.Received) ([]agent.Event, error) {
 	case "content_block_delta":
 		return s.streamDelta(received, parent, &frame)
 	case "content_block_stop":
-		if frame.Index != nil && *frame.Index >= 0 {
-			s.noteBlockStop(parent, *frame.Index)
+		if frame.Index == nil || *frame.Index < 0 {
+			return s.unsupportedNativeEvent(received, frame.Type, "", map[string]any{
+				"reason": "stream_block_coordinate_missing",
+			}), nil
 		}
+		s.noteBlockStop(parent, *frame.Index)
 		return nil, nil
 	case "message_delta", "message_stop":
 		return nil, nil
@@ -232,7 +235,7 @@ func (s *session) streamEvent(received claude.Received) ([]agent.Event, error) {
 			frame.Type,
 			"",
 			map[string]any{"streamType": frame.Type},
-		)
+		), nil
 	}
 }
 
@@ -284,7 +287,7 @@ func (s *session) streamDelta(
 			frame.Type,
 			frame.Delta.Type,
 			map[string]any{"deltaType": frame.Delta.Type},
-		)
+		), nil
 	}
 	block, ok, err := s.deltaBlock(key, kind)
 	if err != nil {
@@ -542,15 +545,12 @@ func (s *session) assistantEvent(received claude.Received) ([]agent.Event, error
 			}
 		default:
 			blockType := rawString(block, "type")
-			gapEvents, gapErr := s.unsupportedNativeEvent(
+			gapEvents := s.unsupportedNativeEvent(
 				received,
 				received.Event.Type,
 				blockType,
 				map[string]any{"blockType": blockType},
 			)
-			if gapErr != nil {
-				return nil, gapErr
-			}
 			events = append(events, gapEvents...)
 		}
 	}
@@ -771,15 +771,12 @@ func (s *session) userEvent(received claude.Received) ([]agent.Event, error) {
 			if err := flushText(); err != nil {
 				return nil, err
 			}
-			gapEvents, gapErr := s.unsupportedNativeEvent(
+			gapEvents := s.unsupportedNativeEvent(
 				received,
 				received.Event.Type,
 				block.Type,
 				map[string]any{"blockType": block.Type, "blockIndex": index},
 			)
-			if gapErr != nil {
-				return nil, gapErr
-			}
 			events = append(events, gapEvents...)
 		}
 	}
@@ -947,7 +944,7 @@ func (s *session) toolResultEvent(
 				received.Event.Type,
 				"tool_result",
 				map[string]any{"toolUseId": block.ToolUseID},
-			)
+			), nil
 		}
 		return s.toolResultContentGap(received, block.ToolUseID)
 	}
@@ -1131,7 +1128,7 @@ func (s *session) commandsChangedEvent(
 		"",
 		agent.AvailableCommandsUpdatePayload{AvailableCommands: commands},
 		nativeEventTime(received.Raw),
-		map[string]any{"commands": append(json.RawMessage(nil), received.Event.Raw...)},
+		nil,
 	)
 	if err != nil {
 		return nil, err
@@ -1140,14 +1137,12 @@ func (s *session) commandsChangedEvent(
 }
 
 func (s *session) initialCommandsEvent(init claude.Event) ([]agent.Event, error) {
-	if init.System == nil {
-		return nil, nil
-	}
+	received := claude.Received{Kind: claude.ReceivedNative, Event: &init, Raw: init.Raw}
 	commands := make([]agent.AvailableCommand, 0, len(init.System.SlashCommands))
 	for _, name := range init.System.SlashCommands {
 		if name == "" {
 			return s.gap(
-				claude.Received{Event: &init, Raw: init.Raw},
+				received,
 				"available_command_identity_missing",
 				"Claude init available command has no name",
 				nil,
@@ -1156,7 +1151,7 @@ func (s *session) initialCommandsEvent(init claude.Event) ([]agent.Event, error)
 		commands = append(commands, agent.AvailableCommand{Name: name})
 	}
 	event, err := s.newEvent(
-		claude.Received{Event: &init, Raw: init.Raw},
+		received,
 		"",
 		agent.AvailableCommandsUpdatePayload{AvailableCommands: commands},
 		nativeEventTime(init.Raw),
@@ -1230,27 +1225,10 @@ func (s *session) unsupportedNativeEvent(
 	nativeType string,
 	nativeSubtype string,
 	extras map[string]any,
-) ([]agent.Event, error) {
-	raw := received.Event.Raw
-	if len(raw) == 0 {
-		raw = received.Raw
-	}
+) []agent.Event {
 	extras["nativeType"] = nativeType
 	extras["nativeSubtype"] = nativeSubtype
-	event, err := s.newEvent(
-		received,
-		"",
-		agent.UnsupportedNativeEventPayload{
-			AgentType: "claude",
-			Raw:       append(json.RawMessage(nil), raw...),
-		},
-		nativeEventTime(received.Raw),
-		extras,
-	)
-	if err != nil {
-		return nil, err
-	}
-	return []agent.Event{event}, nil
+	return []agent.Event{eventenvelope.NativeGap(nativeEventTime(received.Raw), claudeEventMeta(received, extras))}
 }
 
 func (s *session) gap(
@@ -1269,7 +1247,11 @@ func (s *session) gap(
 	if err != nil {
 		return nil, err
 	}
-	return []agent.Event{event}, nil
+	events := []agent.Event{event}
+	if received.Kind == claude.ReceivedNative || received.Kind == claude.ReceivedRequest {
+		events = append(events, eventenvelope.NativeGap(event.Time, event.Meta))
+	}
+	return events, nil
 }
 
 func (s *session) newEvent(
@@ -1279,24 +1261,24 @@ func (s *session) newEvent(
 	eventTime time.Time,
 	extras map[string]any,
 ) (agent.Event, error) {
-	raw := received.Raw
+	return (eventenvelope.Envelope{SessionID: s.ID()}).Event(
+		itemID, payload, eventTime, claudeEventMeta(received, extras),
+	)
+}
+
+func claudeEventMeta(received claude.Received, extras map[string]any) map[string]any {
 	eventType := ""
 	subtype := ""
 	if received.Event != nil {
-		raw = received.Event.Raw
 		eventType = received.Event.Type
 		subtype = received.Event.Subtype
 	}
 	if received.Request != nil {
 		eventType = "control_request"
 		subtype = received.Request.Method()
-		raw = received.Request.Raw()
 	}
 
 	claudeMeta := map[string]any{}
-	if _, unsupported := payload.(agent.UnsupportedNativeEventPayload); !unsupported && len(raw) != 0 {
-		claudeMeta["raw"] = append(json.RawMessage(nil), raw...)
-	}
 	if eventType != "" {
 		claudeMeta["type"] = eventType
 	}
@@ -1331,12 +1313,7 @@ func (s *session) newEvent(
 		}
 	}
 
-	return (eventenvelope.Envelope{SessionID: s.ID()}).Event(
-		itemID,
-		payload,
-		eventTime,
-		map[string]any{"claude": claudeMeta},
-	)
+	return map[string]any{"claude": claudeMeta}
 }
 
 func nativeEventTime(raw json.RawMessage) time.Time {
@@ -1348,7 +1325,15 @@ func nativeEventTime(raw json.RawMessage) time.Time {
 		json.Unmarshal(envelope.Timestamp, &value) == nil &&
 		value != "" {
 		if parsed, err := time.Parse(time.RFC3339Nano, value); err == nil {
-			return parsed.UTC()
+			utc := parsed.UTC()
+			if year := utc.Year(); year >= 0 && year <= 9999 {
+				return utc
+			}
+			// Near the RFC3339 year boundary, the original offset can
+			// preserve an instant that UTC cannot encode.
+			if _, err := parsed.MarshalJSON(); err == nil {
+				return parsed
+			}
 		}
 	}
 	return time.Now().UTC()

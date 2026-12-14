@@ -66,7 +66,7 @@ func (s *session) completeElicitation(received claude.Received) ([]agent.Event, 
 		}
 	}
 	return s.unsupportedNativeEvent(received, "system", "elicitation_complete",
-		map[string]any{"eventType": "system", "eventSubtype": "elicitation_complete"})
+		map[string]any{"eventType": "system", "eventSubtype": "elicitation_complete"}), nil
 }
 
 func (s *session) claimElicitationCompletion(key elicitationKey) (*pendingInteraction, bool) {

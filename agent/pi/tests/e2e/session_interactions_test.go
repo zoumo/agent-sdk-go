@@ -189,7 +189,7 @@ func checkControlsWhilePending(t *testing.T, ctx context.Context, session agent.
 		event, err := events.Next(ctx)
 		require.NoError(t, err)
 		require.NotEqual(t, agent.EventInteractionClosed, event.Type())
-		if payload, ok := event.Payload.(agent.UnsupportedNativeEventPayload); ok && strings.Contains(string(payload.Raw), `"type":"thinking_level_changed"`) {
+		if payload := event.Native; payload != nil && strings.Contains(string(payload.Raw), `"type":"thinking_level_changed"`) {
 			require.JSONEq(t, `{"type":"thinking_level_changed","level":"low"}`, string(payload.Raw))
 			break
 		}

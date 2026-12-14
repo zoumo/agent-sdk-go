@@ -14,6 +14,7 @@ func TestBackgroundAsyncToolWaitsForPromptResponse(t *testing.T) {
 	s, p, ctx := runningSession(t)
 	stream, err := s.Events()
 	require.NoError(t, err)
+	nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
 	assert.NotNil(t, s.Status().Background)
 	assert.Empty(t, s.Status().Background)
 
@@ -64,7 +65,12 @@ func TestBackgroundAsyncToolWaitsForPromptResponse(t *testing.T) {
 	assert.Equal(t, running, s.Status())
 
 	p.reply(t, request, map[string]any{"stopReason": "end_turn"})
-	settled := nextEvent(t, ctx, stream, agent.EventSessionStateUpdate).Payload.(agent.StateUpdatePayload)
+	settledEvent := nextEvent(t, ctx, stream, agent.EventSessionStateUpdate)
+	require.NotNil(t, settledEvent.Native)
+	require.Equal(t, "antigravity", settledEvent.Native.AgentType)
+	require.Contains(t, string(settledEvent.Native.Raw), `"stopReason":"end_turn"`)
+	settled := settledEvent.Payload.(agent.StateUpdatePayload)
+	assert.Equal(t, agent.StateRunning, settled.PreviousState)
 	idle := agent.SessionStatus{State: agent.StateIdle, Background: []agent.BackgroundWork{}}
 	assert.Equal(t, idle, settled.SessionStatus)
 	assert.Equal(t, "end_turn", settled.StopReason)

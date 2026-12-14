@@ -17,6 +17,8 @@ import (
 	codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
 )
 
+const ledgerResolution = `<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":"approval-1"}}`
+
 func TestDefiniteNotSentLeavesInteractionRetryable(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -114,7 +116,7 @@ func TestOutcomeUnknownConsumesInteractionAuthority(t *testing.T) {
 	frames := interactionSessionFrames(
 		commandApprovalRequest("approval-1"),
 		`>{"id":"approval-1","result":{"decision":"accept"}}`,
-		`<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":"approval-1"}}`,
+		ledgerResolution,
 	)
 	frames = append(frames, codexCloseFrames(94, "root-a")...)
 
@@ -186,11 +188,11 @@ func TestOutcomeUnknownConsumesInteractionAuthority(t *testing.T) {
 	assert.Equal(t, codex.OutcomeUnknown, answerErr.Dispatch)
 	require.Empty(t, pendingInteractionEvents(t, session))
 
-	closed := nextInteractionClosed(t, ctx, stream)
-	assert.Equal(t, requested.Interaction, closed.Interaction)
-	assert.Equal(t, agent.InteractionFailed, closed.Outcome)
-	assert.Equal(t, "answer_outcome_unknown", closed.Reason)
-	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+	requireLedgerSettlement(t, ctx, stream, ledgerResolution, agent.InteractionClosedPayload{
+		Interaction: requested.Interaction,
+		Outcome:     agent.InteractionFailed,
+		Reason:      "answer_outcome_unknown",
+	}, true)
 
 	// The interaction was removed before the native write completed. No second
 	// answer may acquire authority, or invent a Sent observation.
@@ -501,7 +503,7 @@ func TestMultipleInteractionsCloseInRegistrationOrder(t *testing.T) {
 	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
 	var requested []agent.InteractionRequestedPayload
 	for len(requested) != 3 {
-		event := nextEvent(t, ctx, stream)
+		event := nextBusinessEvent(t, ctx, stream)
 		switch payload := event.Payload.(type) {
 		case agent.StateUpdatePayload:
 			continue
@@ -839,4 +841,37 @@ func errorReason(t *testing.T, err error) string {
 	var classified *agent.Error
 	require.ErrorAs(t, err, &classified)
 	return classified.Reason
+}
+
+// The answer and observer can race to settle an unknown write. A local
+// settlement is one business batch alongside a separate consumed notification.
+// When the observer settles, the notification heads the same business batch.
+func requireLedgerSettlement(
+	t *testing.T,
+	ctx context.Context,
+	stream agent.EventStream,
+	resolutionFrame string,
+	want agent.InteractionClosedPayload,
+	allowLocalSettlement bool,
+) {
+	t.Helper()
+	source, closed, state := nextEvent(t, ctx, stream), nextEvent(t, ctx, stream), nextEvent(t, ctx, stream)
+	if source.Type() != agent.EventSessionNativeEvent {
+		require.True(t, allowLocalSettlement, "the observer must publish the settlement batch")
+		source, closed, state = state, source, closed
+		require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, source.Payload)
+	} else if allowLocalSettlement {
+		require.Contains(t, []agent.NativeEventReason{agent.NativeEventConsumed, agent.NativeEventExpanded},
+			payloadOf[agent.NativeEventPayload](t, source).Reason)
+	} else {
+		require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventExpanded}, source.Payload)
+	}
+	requireCodexRaw(t, source, resolutionFrame)
+	require.Nil(t, closed.Native)
+	require.Nil(t, state.Native)
+	require.Equal(t, want, closed.Payload)
+	require.Equal(t, agent.StateUpdatePayload{
+		PreviousState: agent.StateRequiresAction,
+		SessionStatus: agent.SessionStatus{State: agent.StateRunning, Background: []agent.BackgroundWork{}},
+	}, state.Payload)
 }

@@ -46,8 +46,11 @@ type claudeCancelTarget struct {
 
 func (s *session) backgroundEvent(received claude.Received) ([]agent.Event, error) {
 	e := received.Event
-	if e.System == nil || e.SessionID != s.id || received.Origin != "live" {
+	if e.SessionID != s.id || received.Origin != "live" {
 		return nil, nil
+	}
+	if e.System == nil {
+		return s.unsupportedNativeEvent(received, e.Type, e.Subtype, map[string]any{}), nil
 	}
 	var frames []claudeTaskFrame
 	present := make(map[string]bool)
@@ -72,7 +75,7 @@ func (s *session) backgroundEvent(received claude.Received) ([]agent.Event, erro
 			Status: n.Status, Background: n.IsBackgrounded,
 		}
 		if item.ID == "" {
-			return nil, nil
+			return s.unsupportedNativeEvent(received, e.Type, e.Subtype, map[string]any{}), nil
 		}
 		if e.Subtype == "task_updated" && len(n.Patch) != 0 {
 			if err := json.Unmarshal(n.Patch, &item); err != nil || item.ID != n.TaskID ||
@@ -81,6 +84,16 @@ func (s *session) backgroundEvent(received claude.Received) ([]agent.Event, erro
 			}
 		}
 		frames = append(frames, item)
+	}
+
+	var events []agent.Event
+	for _, frame := range frames {
+		switch frame.Kind {
+		case "", "local_bash", "local_agent", "local_workflow":
+			continue
+		}
+		events = s.unsupportedNativeEvent(received, e.Type, e.Subtype, map[string]any{})
+		break
 	}
 
 	s.mu.Lock()
@@ -105,13 +118,13 @@ func (s *session) backgroundEvent(received claude.Received) ([]agent.Event, erro
 	payload, err := s.publishableBackgroundLocked()
 	s.mu.Unlock()
 	if payload == nil || err != nil {
-		return nil, err
+		return events, err
 	}
 	event, err := s.newEvent(received, "", *payload, nativeEventTime(received.Raw), nil)
 	if err != nil {
 		return nil, err
 	}
-	return []agent.Event{event}, nil
+	return append(events, event), nil
 }
 
 func (s *session) observeTaskLocked(frame claudeTaskFrame, snapshot, started bool) error {

@@ -45,7 +45,7 @@ func replayCodexLedger(t *testing.T, resolveBeforeReceipt bool) {
 	frames := interactionSessionFrames(
 		commandApprovalRequest("approval-1"),
 		">"+frame,
-		`<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":"approval-1"}}`,
+		ledgerResolution,
 	)
 	frames = append(frames, codexCloseFrames(94, "root-a")...)
 	var notification *gatedFrameReader
@@ -129,9 +129,7 @@ func replayCodexLedger(t *testing.T, resolveBeforeReceipt bool) {
 		require.Equal(t, new(true), result.receipt.Acceptance.Sent)
 		notification.releaseOnce()
 	}
-	closed := nextInteractionClosed(t, ctx, stream)
-	require.Equal(t, want, closed)
-	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+	requireLedgerSettlement(t, ctx, stream, ledgerResolution, want, resolveBeforeReceipt)
 	_, err = session.Answer(ctx, ref, answer)
 	require.Equal(t, agent.ErrorInvalidArgument, agent.CodeOf(err))
 	require.Equal(t, "invalid_interaction_ref", errorReason(t, err))
@@ -140,7 +138,7 @@ func replayCodexLedger(t *testing.T, resolveBeforeReceipt bool) {
 	_, err = stream.Next(ctx)
 	require.ErrorIs(t, err, io.EOF)
 	assert.Equal(t, int32(1), peer.received.Load())
-	t.Logf("peer received=%d closures=1 result=%+v", peer.received.Load(), closed)
+	t.Logf("peer received=%d closures=1 result=%+v", peer.received.Load(), want)
 }
 
 func TestFormalInteractionLedgerCodexRemoved(t *testing.T) {
@@ -148,7 +146,7 @@ func TestFormalInteractionLedgerCodexRemoved(t *testing.T) {
 	defer cancel()
 	frames := interactionSessionFrames(
 		commandApprovalRequest("approval-1"),
-		`<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":"approval-1"}}`,
+		ledgerResolution,
 	)
 	frames = append(frames, codexCloseFrames(94, "root-a")...)
 	var notification *gatedFrameReader
@@ -207,16 +205,15 @@ func TestFormalInteractionLedgerCodexRemoved(t *testing.T) {
 	case <-ctx.Done():
 		t.Fatal("non-delivery did not return")
 	}
-	closed := nextInteractionClosed(t, ctx, stream)
-	require.Equal(t, agent.InteractionClosedPayload{
+	want := agent.InteractionClosedPayload{
 		Interaction: ref, Outcome: agent.InteractionCancelled, Reason: "native_resolved",
-	}, closed)
-	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+	}
+	requireLedgerSettlement(t, ctx, stream, ledgerResolution, want, false)
 	_, err := session.Answer(ctx, ref, answer)
 	require.Equal(t, agent.ErrorInvalidArgument, agent.CodeOf(err))
 	require.NoError(t, session.Close(ctx))
 	_, err = stream.Next(ctx)
 	require.ErrorIs(t, err, io.EOF)
 	assert.Zero(t, peer.received.Load())
-	t.Logf("peer received=%d closures=1 result=%+v", peer.received.Load(), closed)
+	t.Logf("peer received=%d closures=1 result=%+v", peer.received.Load(), want)
 }

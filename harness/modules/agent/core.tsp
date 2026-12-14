@@ -284,6 +284,9 @@ model OpenOptions {
 
   permissionPreset?: PermissionPreset = "fullAccess";
 
+  /** 省略或 false 时交付当前 Session 收到的原生事件。 */
+  disableNativeEvents?: boolean = false;
+
   /** 仅作用于 Session 自有的原生进程。 */
   processEnv?: Environment;
 

@@ -14,6 +14,7 @@ func TestMCPToolIdentityFollowsNativeCall(t *testing.T) {
 	session, peer, ctx := runningSession(t)
 	stream, err := session.Events()
 	require.NoError(t, err)
+	nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
 
 	for index, testCase := range []struct {
 		name     string

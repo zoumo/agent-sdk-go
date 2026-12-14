@@ -128,13 +128,31 @@ func TestBackgroundTerminalSnapshotAndNativeStop(t *testing.T) {
 		stream, err := opened.Events()
 		require.NoError(t, err)
 		require.NoError(t, opened.Close(ctx))
-		var reported bool
+		var reported, settledBatch bool
 		for {
 			event, err := stream.Next(ctx)
 			if errors.Is(err, io.EOF) {
 				break
 			}
 			require.NoError(t, err)
+			if event.Native != nil && strings.Contains(string(event.Native.Raw), `"id":"cmd-a"`) &&
+				strings.Contains(string(event.Native.Raw), `"method":"item/completed"`) {
+				require.False(t, settledBatch)
+				require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventExpanded}, event.Payload)
+				result, err := stream.Next(ctx)
+				require.NoError(t, err)
+				require.Equal(t, "cmd-a", result.Payload.(agent.ToolResultPayload).ToolCallID)
+				require.Nil(t, result.Native)
+				snapshot, err := stream.Next(ctx)
+				require.NoError(t, err)
+				require.Nil(t, snapshot.Native)
+				require.Nil(t, snapshot.Work)
+				remaining := snapshot.Payload.(agent.StateUpdatePayload).Background
+				require.Len(t, remaining, 1)
+				require.Equal(t, "native-b", remaining[0].TerminalID)
+				settledBatch = true
+				continue
+			}
 			state, ok := event.Payload.(agent.StateUpdatePayload)
 			if !ok || len(state.Background) != 2 {
 				continue
@@ -142,9 +160,11 @@ func TestBackgroundTerminalSnapshotAndNativeStop(t *testing.T) {
 			assert.Equal(t, agent.StateRunning, state.State)
 			assert.Equal(t, state.State, state.PreviousState)
 			assert.Nil(t, event.Work)
+			assert.Nil(t, event.Native)
 			reported = true
 		}
 		require.True(t, reported)
+		require.True(t, settledBatch)
 	})
 }
 

@@ -15,45 +15,76 @@ import (
 func TestSessionStatusAcceptedTurnIgnoresUnscopedIdle(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
+	const unscopedIdle = `<{"method":"thread/status/changed","params":{"threadId":"root-a","status":{"type":"idle"}}}`
+	const resolved = `<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":"status-approval"}}`
+	const completed = `<{"method":"turn/completed","params":{"threadId":"root-a","turn":{"id":"turn-a","items":[],"status":"completed"}}}`
+	approval := commandApprovalRequest("status-approval")
 	frames := interactionThreadFrames(
 		`>{"id":93,"method":"turn/start","params":{"input":[{"text":"run","type":"text"}],"threadId":"root-a"}}`,
 		`<{"id":93,"result":{"turn":{"id":"turn-a","items":[],"status":"inProgress"}}}`,
-		`<{"method":"thread/status/changed","params":{"threadId":"root-a","status":{"type":"idle"}}}`,
+		unscopedIdle,
 		codexTurnStartedFrame,
-		commandApprovalRequest("status-approval"),
+		approval,
 		`>{"id":"status-approval","result":{"decision":"accept"}}`,
-		`<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":"status-approval"}}`,
-		`<{"method":"turn/completed","params":{"threadId":"root-a","turn":{"id":"turn-a","items":[],"status":"completed"}}}`,
+		resolved,
+		completed,
 	)
 	frames = append(frames, codexCloseFrames(94, "root-a")...)
-	var gate, completion *gatedFrameReader
+	var start, resolution, completion *gatedFrameReader
 	session, stream := openControlledInteractionSession(t, ctx, frames, testStreamWrappers{
 		reader: func(reader io.ReadCloser) io.ReadCloser {
-			gate = newGatedFrameReader(reader, []byte(`"turn/started"`))
-			completion = newGatedFrameReader(gate, []byte(`"turn/completed"`))
+			start = newGatedFrameReader(reader, []byte(`"turn/started"`))
+			resolution = newGatedFrameReader(start, []byte(`"serverRequest/resolved"`))
+			completion = newGatedFrameReader(resolution, []byte(`"turn/completed"`))
 			return completion
 		},
 	})
-	t.Cleanup(gate.releaseOnce)
+	t.Cleanup(start.releaseOnce)
+	t.Cleanup(resolution.releaseOnce)
 	t.Cleanup(completion.releaseOnce)
 	assert.Equal(t, agent.StateUnknown, session.Status().State)
 	submitInteractionTurn(t, ctx, session)
-	awaitSignal(t, gate.entered, "native turn start")
+	awaitSignal(t, start.entered, "native turn start")
 	assert.Equal(t, agent.StateRunning, session.Status().State)
 	assert.Equal(t, []agent.BackgroundWork{}, session.Status().Background)
 	require.Equal(t, agent.ErrorUnsupported, agent.CodeOf(session.CancelBackground(ctx, nil)))
-	gate.releaseOnce()
-	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
-	require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
-	requested := nextInteractionRequested(t, ctx, stream)
+	start.releaseOnce()
+	idle := nextEvent(t, ctx, stream)
+	require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, idle.Payload)
+	requireCodexRaw(t, idle, unscopedIdle)
+	started := nextEvent(t, ctx, stream)
+	require.Equal(t, agent.StateRunning, payloadOf[agent.StateUpdatePayload](t, started).State)
+	requireCodexRaw(t, started, codexTurnStartedFrame)
+	requestEvent := nextEvent(t, ctx, stream)
+	require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventExpanded}, requestEvent.Payload)
+	requireCodexRaw(t, requestEvent, approval)
+	requiresAction := nextEvent(t, ctx, stream)
+	require.Equal(t, agent.StateRequiresAction, payloadOf[agent.StateUpdatePayload](t, requiresAction).State)
+	require.Nil(t, requiresAction.Native)
+	requested := nextEvent(t, ctx, stream)
+	ref := payloadOf[agent.InteractionRequestedPayload](t, requested).Interaction
+	require.Nil(t, requested.Native)
 	assert.Equal(t, agent.StateRequiresAction, session.Status().State)
-	_, err := session.Answer(ctx, requested.Interaction, agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "allow-once"})
+
+	// Let the write receipt settle before delivering the server resolution.
+	receipt, err := session.Answer(ctx, ref, agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "allow-once"})
 	require.NoError(t, err)
-	require.IsType(t, agent.InteractionClosedPayload{}, nextEvent(t, ctx, stream).Payload)
-	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+	require.Equal(t, ref, receipt.Interaction)
+	require.Equal(t, new(true), receipt.Acceptance.Sent)
+	resolution.releaseOnce()
+	requireLedgerSettlement(t, ctx, stream, resolved, agent.InteractionClosedPayload{
+		Interaction: ref,
+		Outcome:     agent.InteractionAnswered,
+		Reason:      "native_resolved",
+	}, false)
+
 	completion.releaseOnce()
-	require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
+	terminal := nextEvent(t, ctx, stream)
+	require.Equal(t, agent.StateIdle, payloadOf[agent.StateUpdatePayload](t, terminal).State)
+	requireCodexRaw(t, terminal, completed)
 	assert.Equal(t, agent.StateIdle, session.Status().State)
 	require.NoError(t, session.Close(ctx))
 	assert.Equal(t, agent.StateUnknown, session.Status().State)
+	_, err = stream.Next(ctx)
+	require.ErrorIs(t, err, io.EOF)
 }

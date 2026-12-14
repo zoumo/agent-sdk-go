@@ -91,76 +91,96 @@ func (s *session) sampleContext(lifetime context.Context, generation uint64) {
 	s.startContextSampleLocked()
 }
 
-func (s *session) observeContextSummary(received claude.Received) {
+func (s *session) observeContextSummary(received claude.Received) ([]agent.Event, error) {
 	at := time.Now().UTC()
 	var generation uint64
 	if json.Unmarshal(received.Params, &generation) != nil {
-		return
+		return nil, nil
 	}
 	sample := decodeContextSummary(received.Raw, at)
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if sample != nil && !s.closed && s.contextSampling.generation == generation {
-		_ = s.publishContextLocked(*sample)
+	if s.closed || s.contextSampling.generation != generation {
+		return nil, nil
 	}
+	if sample == nil {
+		return s.unsupportedNativeEvent(received, "control_response", "get_context_usage", map[string]any{}), nil
+	}
+	event, err := s.contextUsageEvent(*sample)
+	if err != nil {
+		return nil, err
+	}
+	return []agent.Event{event}, nil
 }
 
 func (s *session) compactEvent(received claude.Received) ([]agent.Event, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if err := s.invalidateContextLocked(); err != nil {
+	usage, err := s.invalidateContextLocked()
+	if err != nil {
 		return nil, err
 	}
-	return s.unsupportedNativeEvent(received, "system", "compact_boundary",
+	events := s.unsupportedNativeEvent(received, "system", "compact_boundary",
 		map[string]any{"eventType": "system", "eventSubtype": "compact_boundary"})
+	if usage.Payload != nil {
+		events = append(events, usage)
+	}
+	return events, nil
 }
 
-func (s *session) beginModelChange() {
+func (s *session) beginModelChange() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.contextSampling.requests != nil {
-		s.contextSampling.modelEdits++
-		s.contextSampling.generation++
-		if s.contextSampling.inFlight {
-			s.contextSampling.pending = true
-		}
+	sampler := &s.contextSampling
+	if sampler.requests == nil || s.closed {
+		return false
 	}
+	sampler.modelEdits++
+	sampler.generation++
+	if sampler.inFlight {
+		sampler.pending = true
+	}
+	return true
 }
 
-func (s *session) endModelChange(accepted bool) {
+func (s *session) endModelChange() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.contextSampling.requests == nil {
-		return
-	}
 	s.contextSampling.modelEdits--
-	if accepted {
-		_ = s.invalidateContextLocked()
-	}
 	s.startContextSampleLocked()
 }
 
-func (s *session) invalidateContextLocked() error {
-	if s.contextSampling.requests == nil || s.closed {
-		return nil
+func (s *session) observeModelChange() ([]agent.Event, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.contextSampling.modelEdits--
+	usage, err := s.invalidateContextLocked()
+	if err != nil || usage.Payload == nil {
+		return nil, err
 	}
-	if err := s.publishContextLocked(agent.ContextUsagePayload{
-		State: agent.ContextUsageUnknown, ObservedAt: time.Now().UTC(),
-	}); err != nil {
-		return err
-	}
-	s.requestContextSampleLocked()
-	return nil
+	return []agent.Event{usage}, nil
 }
 
-func (s *session) publishContextLocked(sample agent.ContextUsagePayload) error {
-	event, err := s.newEvent(claude.Received{}, "", agent.UsageUpdatePayload{
+// invalidateContextLocked returns the update to the caller that owns the
+// trigger, so an incoming frame can publish it in that frame's batch.
+func (s *session) invalidateContextLocked() (agent.Event, error) {
+	if s.contextSampling.requests == nil || s.closed {
+		return agent.Event{}, nil
+	}
+	event, err := s.contextUsageEvent(agent.ContextUsagePayload{
+		State: agent.ContextUsageUnknown, ObservedAt: time.Now().UTC(),
+	})
+	if err != nil {
+		return agent.Event{}, err
+	}
+	s.requestContextSampleLocked()
+	return event, nil
+}
+
+func (s *session) contextUsageEvent(sample agent.ContextUsagePayload) (agent.Event, error) {
+	return s.newEvent(claude.Received{}, "", agent.UsageUpdatePayload{
 		Context: &sample,
 	}, sample.ObservedAt, nil)
-	if err != nil {
-		return err
-	}
-	return s.pushEvents([]agent.Event{event})
 }
 
 func decodeContextSummary(raw json.RawMessage, at time.Time) *agent.ContextUsagePayload {

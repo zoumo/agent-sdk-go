@@ -58,9 +58,16 @@ func completeFact(event agent.Event) itemFact {
 	return itemFact{}
 }
 
-func (s *session) publishObserved(source ct.EventIdentity, events []agent.Event) error {
+// Terminal snapshot changes from this receive join the same batch without
+// participating in turn checkpoint selection.
+func (s *session) publishObserved(received codex.Received, events []agent.Event, terminalEvents ...agent.Event) error {
+	source := received.Source
 	if s.recovery == nil || source.TurnID == "" || source.ThreadID != "" && source.ThreadID != s.id {
-		return s.publishObservedBatch(source, events)
+		batch, err := s.observedBatch(received, append(events, terminalEvents...))
+		if err != nil {
+			return err
+		}
+		return s.publishObservedBatch(source, batch)
 	}
 	checkpoint := &s.checkpoint
 	if s.overlap.delivered != nil {
@@ -72,6 +79,7 @@ func (s *session) publishObserved(source ct.EventIdentity, events []agent.Event)
 	}
 	filtered := events[:0]
 	var changes turnFacts
+	var firstBusiness agent.EventType
 	for _, event := range events {
 		if fact := completeFact(event); fact.item != "" {
 			content, err := json.Marshal(event.Payload)
@@ -91,19 +99,25 @@ func (s *session) publishObserved(source ct.EventIdentity, events []agent.Event)
 			}
 			changes[fact] = digest
 		}
+		if firstBusiness == "" && event.Type() != agent.EventSessionNativeEvent {
+			firstBusiness = event.Type()
+		}
 		filtered = append(filtered, event)
 	}
 	if len(filtered) == 0 {
 		s.recordObservedCommand(source, events)
-		return nil
 	}
-	if accepted, err := s.stream.TryPublishInteractionBatch(filtered, &s.mu, s.markAdmitted); err != nil || !accepted {
+	batch, err := s.observedBatch(received, append(filtered, terminalEvents...))
+	if err != nil {
 		return err
 	}
-	s.recordObservedCommand(source, filtered)
+	if accepted, err := s.stream.TryPublishInteractionBatch(batch, &s.mu, s.markAdmitted); err != nil || !accepted {
+		return err
+	}
+	s.recordObservedCommand(source, batch)
 	if source.TurnID != checkpoint.current && !s.overlap.turns[source.TurnID] {
-		switch filtered[0].Type() {
-		case agent.EventSessionUnsupportedNativeEvent, agent.EventSessionError:
+		switch firstBusiness {
+		case "", agent.EventSessionError:
 			return nil
 		case agent.EventAgentToolCallChunk, agent.EventAgentToolResult:
 			key := toolIdentityKey{threadID: source.ThreadID, turnID: source.TurnID, itemID: source.ItemID}
@@ -275,7 +289,7 @@ func (s *session) compensate(ctx context.Context, client *codex.Client, response
 				// These results belong to turns older than the recovery window.
 				err = s.publishObservedBatch(source, events)
 			} else {
-				err = s.publishObserved(source, events)
+				err = s.publishObserved(codex.Received{Source: source}, events)
 			}
 			if err != nil {
 				return err
@@ -297,7 +311,7 @@ func (s *session) retainedItem(source ct.EventIdentity, item ct.ThreadItem, turn
 	if err := json.Unmarshal(raw, &timing); err != nil {
 		return nil, err
 	}
-	received := codex.Received{Source: source, Raw: raw, Event: &ct.Event{Method: turn.method}}
+	received := codex.Received{Source: source, Event: &ct.Event{Method: turn.method}}
 	if tool, known := unifiedCodexTool(item); known {
 		var call []agent.Event
 		if !turn.commandsOnly && item.FunctionCallOutput == nil {

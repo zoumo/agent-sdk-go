@@ -39,6 +39,7 @@ type Client struct {
 type queuedEvent struct {
 	event Event
 	size  int
+	class frameClass
 }
 
 // Connect attaches to a caller-supplied framed endpoint.
@@ -89,7 +90,7 @@ func newClient(transport *wireTransport, options ConnectionOptions, proc *proces
 	lifetime, cancel := context.WithCancel(context.Background())
 	c := &Client{
 		transport: transport, process: proc, lifetime: lifetime,
-		done: make(chan struct{}), events: make(chan queuedEvent, transport.limits.MaxPendingFrames),
+		done: make(chan struct{}), events: make(chan queuedEvent, transport.limits.MaxPendingFrames+controlFrameReserve),
 		eventsDrained: make(chan struct{}),
 	}
 	c.protocol = newACPV1(c, options)
@@ -161,18 +162,23 @@ func (c *Client) BeginClose() {
 // can be answered while further updates are received. After the queue drains,
 // Receive returns the terminal error. Use a single consumer to preserve order.
 func (c *Client) Receive(ctx context.Context) (Event, error) {
-	select {
-	case entry, ok := <-c.events:
-		if !ok {
-			return Event{}, c.Err()
+	for {
+		select {
+		case entry, ok := <-c.events:
+			if !ok {
+				return Event{}, c.Err()
+			}
+			c.eventMu.Lock()
+			c.eventBudget.remove(entry.size, entry.class)
+			c.signalEventsDrained()
+			c.eventMu.Unlock()
+			// The peer can send a notification before Initialize selects session observation.
+			if entry.class != bootstrapFrame || c.transport.observation.Load() == 0 {
+				return entry.event, nil
+			}
+		case <-ctx.Done():
+			return Event{}, ctx.Err()
 		}
-		c.eventMu.Lock()
-		c.eventBudget.remove(entry.size)
-		c.signalEventsDrained()
-		c.eventMu.Unlock()
-		return entry.event, nil
-	case <-ctx.Done():
-		return Event{}, ctx.Err()
 	}
 }
 
@@ -182,13 +188,17 @@ func (c *Client) signalEventsDrained() {
 	}
 }
 
-func (c *Client) publish(event Event, size int) error {
+func (c *Client) publish(event Event, class frameClass) error {
+	if class == bootstrapFrame && c.transport.observation.Load() != 0 {
+		return nil
+	}
+	size := len(event.Raw)
 	c.eventMu.Lock()
-	if !c.eventBudget.add(c.transport.limits, size) {
+	if !c.eventBudget.add(c.transport.limits, size, class) {
 		c.eventMu.Unlock()
 		return c.transport.fail(ErrInboundOverflow)
 	}
-	c.events <- queuedEvent{event: event, size: size}
+	c.events <- queuedEvent{event: event, size: size, class: class}
 	c.eventMu.Unlock()
 	return nil
 }

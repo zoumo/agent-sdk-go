@@ -132,21 +132,7 @@ func (p *acpV1) cancel(ctx context.Context, id string) (<-chan error, error) {
 
 func (p *acpV1) result(ctx context.Context, callErr error, raw json.RawMessage, result any) error {
 	if len(raw) != 0 && ctx.Err() == nil {
-		var msg struct {
-			Result json.RawMessage `json:"result"`
-			Error  *RPCError       `json:"error"`
-		}
-		if err := json.Unmarshal(raw, &msg); err != nil {
-			return ErrProtocol
-		}
-		if msg.Error != nil {
-			msg.Error.Raw = raw
-			return msg.Error
-		}
-		if result != nil && json.Unmarshal(msg.Result, result) != nil {
-			return ErrProtocol
-		}
-		return nil
+		return decodeRPCResult(raw, result)
 	}
 	if err := ctx.Err(); err != nil && context.Cause(p.wire.ctx) == nil { //nolint:contextcheck // Inspects transport lifetime cause, not a new context.
 		return err
@@ -158,6 +144,34 @@ func (p *acpV1) result(ctx context.Context, callErr error, raw json.RawMessage, 
 		return callErr
 	}
 	return ErrProtocol
+}
+
+func decodeRPCResult(raw json.RawMessage, result any) error {
+	var msg struct {
+		Result json.RawMessage `json:"result"`
+		Error  json.RawMessage `json:"error"`
+	}
+	if err := json.Unmarshal(raw, &msg); err != nil {
+		return ErrProtocol
+	}
+	return decodeRPCPayload(raw, msg.Result, msg.Error, result)
+}
+
+func decodeRPCPayload(raw, resultJSON, errorJSON []byte, result any) error {
+	if len(errorJSON) != 0 {
+		var rejection *RPCError
+		if json.Unmarshal(errorJSON, &rejection) != nil {
+			return ErrProtocol
+		}
+		if rejection != nil {
+			rejection.Raw = raw
+			return rejection
+		}
+	}
+	if result != nil && json.Unmarshal(resultJSON, result) != nil {
+		return ErrProtocol
+	}
+	return nil
 }
 
 func (p *acpV1) prompt(ctx context.Context, id string, blocks []ContentBlock, options PromptOptions) (PromptResponse, error) { //nolint:contextcheck // Admitted prompts run on connection lifetime, not the admission ctx.
@@ -292,7 +306,19 @@ func (h *v1Client) middleware() acp.Middleware {
 					return nil, acp.InvalidRequest("")
 				}
 				frame.handled = true
-				return next(withRawFrame(ctx, frame), frame.method, frame.params)
+				result, err := next(withRawFrame(ctx, frame), frame.method, frame.params)
+				if frame.requestReady != nil {
+					select {
+					case <-frame.requestReady:
+						// The validated request was already delivered by its handler.
+					default:
+						// Keep the input even when protocol dispatch rejects it.
+						if publishErr := h.publishRequest(frame, Event{}); publishErr != nil {
+							return nil, publishErr
+						}
+					}
+				}
+				return result, err
 			}
 		},
 		Notification: func(next acp.NotificationHandler) acp.NotificationHandler {
@@ -310,14 +336,19 @@ func (h *v1Client) middleware() acp.Middleware {
 				if frame.promptID != "" {
 					return h.publishPromptCompletion(ctx, frame)
 				}
+				if frame.method == localObservation || frame.method == localInvalidResponse {
+					return h.client.publish(Event{
+						Raw: frame.raw, InvalidResponse: frame.method == localInvalidResponse,
+					}, frame.class)
+				}
 				ctx = withRawFrame(ctx, frame)
 				err := next(ctx, frame.method, frame.params)
 				if frame.method != schema.ClientMethodsSessionUpdate {
-					return h.client.publish(Event{Raw: frame.raw}, len(frame.raw))
+					return h.client.publish(Event{Raw: frame.raw}, frame.notificationClass())
 				}
 				if err != nil && !errors.Is(err, ErrInboundOverflow) && !errors.Is(err, ErrProtocol) {
 					// Future update variants can precede binding support.
-					return h.publishUpdate(ctx)
+					return h.publishUpdate(ctx, false)
 				}
 				return err
 			}
@@ -325,22 +356,31 @@ func (h *v1Client) middleware() acp.Middleware {
 	}
 }
 
-type rawFrame struct {
-	message json.RawMessage
-	params  json.RawMessage
-	reply   *replyWrite
-}
-
 func withRawFrame(ctx context.Context, frame *inboundFrame) context.Context {
-	return context.WithValue(ctx, rawFrameKey{}, rawFrame{
-		message: frame.raw,
-		params:  frame.params, // Owned by the envelope decoder. Both handlers only read it.
-		reply:   frame.reply,
-	})
+	return context.WithValue(ctx, rawFrameKey{}, frame)
 }
 
-func (h *v1Client) SessionUpdate(ctx context.Context, _ *acp1.SessionNotification) error {
-	return h.publishUpdate(ctx)
+func (h *v1Client) publishRequest(frame *inboundFrame, event Event) error {
+	if frame.requestReady != nil {
+		defer close(frame.requestReady)
+	}
+	event.Raw = frame.raw
+	if event.Permission != nil || event.Elicitation != nil {
+		return h.client.publish(event, regularFrame)
+	}
+	return h.client.publish(event, frame.notificationClass())
+}
+
+func (f *inboundFrame) notificationClass() frameClass {
+	if f.beforeSession && sessionIDIn(f.params) == "" {
+		return bootstrapFrame
+	}
+	return regularFrame
+}
+
+func (h *v1Client) SessionUpdate(ctx context.Context, notification *acp1.SessionNotification) error {
+	_, unknown := notification.Update.Variant().(schema.SessionUpdateUnknown)
+	return h.publishUpdate(ctx, unknown && h.client.transport.observation.Load() != 0)
 }
 
 func (h *v1Client) publishPromptCompletion(ctx context.Context, frame *inboundFrame) error {
@@ -349,26 +389,40 @@ func (h *v1Client) publishPromptCompletion(ctx context.Context, frame *inboundFr
 	return h.client.publish(Event{
 		Raw:    frame.raw,
 		Prompt: &PromptCompletion{ID: frame.promptID, Response: response, Err: err},
-	}, len(frame.raw))
+	}, frame.class)
 }
 
-func (h *v1Client) publishUpdate(ctx context.Context) error {
-	frame := ctx.Value(rawFrameKey{}).(rawFrame)
-	update, err := decodeSessionUpdate(frame.message, frame.params)
+func (h *v1Client) publishUpdate(ctx context.Context, opaque bool) error {
+	frame := ctx.Value(rawFrameKey{}).(*inboundFrame)
+	update, err := decodeSessionUpdate(frame.raw, frame.params, opaque)
 	if err != nil {
 		return h.client.transport.fail(err)
 	}
-	return h.client.publish(Event{Raw: frame.message, Update: &update}, len(frame.message))
+	return h.client.publish(Event{Raw: frame.raw, Update: &update}, regularFrame)
 }
 
-func decodeSessionUpdate(raw, payload json.RawMessage) (SessionUpdate, error) {
+func decodeSessionUpdate(raw, payload json.RawMessage, opaque bool) (SessionUpdate, error) {
 	var params struct {
 		SessionID string          `json:"sessionId"`
 		Update    json.RawMessage `json:"update"`
 	}
+	if json.Unmarshal(payload, &params) != nil || params.SessionID == "" {
+		return SessionUpdate{}, ErrProtocol
+	}
 	var update SessionUpdate
-	if json.Unmarshal(payload, &params) != nil || json.Unmarshal(params.Update, &update) != nil ||
-		params.SessionID == "" || update.Kind == "" {
+	if opaque {
+		// Unknown live variants can reuse known field names with different types.
+		var tag struct {
+			Kind string `json:"sessionUpdate"`
+		}
+		if json.Unmarshal(params.Update, &tag) != nil {
+			return SessionUpdate{}, ErrProtocol
+		}
+		update.Kind = tag.Kind
+	} else if json.Unmarshal(params.Update, &update) != nil {
+		return SessionUpdate{}, ErrProtocol
+	}
+	if update.Kind == "" {
 		return SessionUpdate{}, ErrProtocol
 	}
 	update.SessionID, update.Payload, update.Raw = params.SessionID, params.Update, raw
@@ -376,12 +430,12 @@ func decodeSessionUpdate(raw, payload json.RawMessage) (SessionUpdate, error) {
 }
 
 func (h *v1Client) RequestPermission(ctx context.Context, native *acp1.RequestPermissionRequest) (*acp1.RequestPermissionResponse, error) {
-	frame := ctx.Value(rawFrameKey{}).(rawFrame)
+	frame := ctx.Value(rawFrameKey{}).(*inboundFrame)
 	var request PermissionRequest
 	if json.Unmarshal(frame.params, &request) != nil {
 		return nil, acp.InvalidParams("")
 	}
-	request.SessionID, request.Raw = string(native.SessionID), frame.message
+	request.SessionID, request.Raw = string(native.SessionID), frame.raw
 	request.ToolCall.SessionID = request.SessionID
 	request.answer = newAnswer[string](ctx, h.client.transport.ctx, frame.reply)
 	request.allowed = make(map[string]bool, len(request.Options))
@@ -392,7 +446,7 @@ func (h *v1Client) RequestPermission(ctx context.Context, native *acp1.RequestPe
 			request.byKind[option.Kind] = option.ID
 		}
 	}
-	if err := h.client.publish(Event{Raw: frame.message, Permission: &request}, len(frame.message)); err != nil {
+	if err := h.publishRequest(frame, Event{Permission: &request}); err != nil {
 		return nil, err
 	}
 	choice, err := request.answer.wait()
@@ -410,14 +464,14 @@ type v1ElicitationClient struct{ *v1Client }
 var _ acp1.ElicitationHandler = (*v1ElicitationClient)(nil)
 
 func (h *v1ElicitationClient) CreateElicitation(ctx context.Context, _ *acp1.CreateElicitationRequest) (*acp1.CreateElicitationResponse, error) {
-	frame := ctx.Value(rawFrameKey{}).(rawFrame)
+	frame := ctx.Value(rawFrameKey{}).(*inboundFrame)
 	var request ElicitationRequest
 	if json.Unmarshal(frame.params, &request) != nil || request.Mode != "form" {
 		return nil, acp.InvalidParams("unsupported elicitation")
 	}
-	request.Raw = frame.message
+	request.Raw = frame.raw
 	request.answer = newAnswer[json.RawMessage](ctx, h.client.transport.ctx, frame.reply)
-	if err := h.client.publish(Event{Raw: frame.message, Elicitation: &request}, len(frame.message)); err != nil {
+	if err := h.publishRequest(frame, Event{Elicitation: &request}); err != nil {
 		return nil, err
 	}
 	reply, err := request.answer.wait()

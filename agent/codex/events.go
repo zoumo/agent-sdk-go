@@ -12,6 +12,18 @@ import (
 	codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
 )
 
+func (s *session) observedBatch(received codex.Received, events []agent.Event) ([]agent.Event, error) {
+	var raw json.RawMessage
+	if received.Kind == codex.ReceivedEvent || received.Kind == codex.ReceivedRequest {
+		raw = received.Raw
+	}
+	batch, err := s.nativeEvents.Batch(raw, events)
+	if err == nil && len(batch) != 0 && batch[0].Type() == agent.EventSessionNativeEvent && batch[0].Meta == nil {
+		batch[0].Meta = map[string]any{"codex": s.eventMeta(received, "", nil)}
+	}
+	return batch, err
+}
+
 func (s *session) convertReceived(received codex.Received) ([]agent.Event, error) {
 	switch received.Kind {
 	case codex.ReceivedEvent:
@@ -264,7 +276,7 @@ func (s *session) turnStarted(received codex.Received) ([]agent.Event, error) {
 		"",
 		payload,
 		optionalSeconds(data.Turn.StartedAt),
-		turnMeta(data.Turn),
+		nil,
 	)
 	if err != nil {
 		return nil, err
@@ -324,7 +336,7 @@ func (s *session) turnCompleted(received codex.Received) ([]agent.Event, error) 
 		"",
 		payload,
 		at,
-		turnMeta(data.Turn),
+		nil,
 	)
 	if err != nil {
 		return nil, err
@@ -562,13 +574,20 @@ func (s *session) userMessage(
 		return nil, invalidNativeEvent(received.Event.Method)
 	}
 	content := make([]agent.ContentBlock, 0, len(item.Content))
+	var events []agent.Event
 	for _, input := range item.Content {
 		if input.Text == nil || len(input.Unknown) != 0 {
-			return s.unsupportedNativeEvent(received, item.ID, "userMessage", userInputType(input))
+			if len(events) == 0 {
+				events = append(events, s.nativeGap(received, item.ID, "userMessage", userInputType(input)))
+			}
+			continue
 		}
 		content = append(content, agent.ContentBlock{
 			Text: &agent.ContentBlockText{Text: input.Text.Text},
 		})
+	}
+	if len(content) == 0 {
+		return events, nil
 	}
 	event, err := s.newEvent(
 		received,
@@ -579,9 +598,9 @@ func (s *session) userMessage(
 		nil,
 	)
 	if err != nil {
-		return nil, err
+		return events, err
 	}
-	return []agent.Event{event}, nil
+	return append(events, event), nil
 }
 
 func (s *session) agentMessage(
@@ -740,26 +759,14 @@ func (s *session) unsupportedNativeEvent(
 	nativeType string,
 	nativeSubtype string,
 ) ([]agent.Event, error) {
-	method := requestMethod(received)
-	raw := received.Raw
-	if len(raw) == 0 && received.Event != nil {
-		raw = received.Event.Raw
-	}
-	event, err := s.newEvent(
-		received,
-		method,
-		itemID,
-		agent.UnsupportedNativeEventPayload{
-			AgentType: "codex",
-			Raw:       append(json.RawMessage(nil), raw...),
-		},
-		time.Now().UTC(),
-		map[string]any{"nativeType": nativeType, "nativeSubtype": nativeSubtype},
-	)
-	if err != nil {
-		return nil, err
-	}
-	return []agent.Event{event}, nil
+	return []agent.Event{s.nativeGap(received, itemID, nativeType, nativeSubtype)}, nil
+}
+
+func (s *session) nativeGap(received codex.Received, itemID, nativeType, nativeSubtype string) agent.Event {
+	meta := s.eventMeta(received, requestMethod(received), map[string]any{
+		"nativeType": nativeType, "nativeSubtype": nativeSubtype, "itemId": itemID,
+	})
+	return eventenvelope.NativeGap(time.Time{}, map[string]any{"codex": meta})
 }
 
 func (s *session) notificationGap(
@@ -776,6 +783,10 @@ func (s *session) notificationGap(
 	)
 	if err != nil {
 		return nil, err
+	}
+	if reason == "config_options_unsupported" {
+		method := requestMethod(received)
+		return []agent.Event{s.nativeGap(received, "", method, ""), event}, nil
 	}
 	return []agent.Event{event}, nil
 }
@@ -805,45 +816,8 @@ func (s *session) newEvent(
 	eventTime time.Time,
 	extras map[string]any,
 ) (agent.Event, error) {
-	if method == "" {
-		method = requestMethod(received)
-	}
-	raw := received.Raw
-	if len(raw) == 0 && received.Event != nil {
-		raw = received.Event.Raw
-	}
-	codexMeta := map[string]any{
-		"method": method,
-	}
-	if _, unsupported := payload.(agent.UnsupportedNativeEventPayload); !unsupported {
-		codexMeta["raw"] = append(json.RawMessage(nil), raw...)
-	}
+	codexMeta := s.eventMeta(received, method, extras)
 	sessionID := s.ID()
-	if received.Source.ThreadID != "" && received.Source.ThreadID != sessionID {
-		codexMeta["sourceThreadId"] = received.Source.ThreadID
-		if parentThreadID := s.parentThread(received.Source.ThreadID); parentThreadID != "" {
-			codexMeta["parentThreadId"] = parentThreadID
-		}
-	}
-	if received.Source.TurnID != "" {
-		codexMeta["turnId"] = received.Source.TurnID
-	}
-	if received.Source.ItemID != "" {
-		codexMeta["itemId"] = received.Source.ItemID
-	}
-	if received.Request != nil {
-		if encoded, err := json.Marshal(received.Request.ID()); err == nil {
-			codexMeta["requestId"] = json.RawMessage(encoded)
-		}
-	}
-	for key, value := range extras {
-		if _, reserved := codexMeta[key]; reserved {
-			if (key != "turnId" && key != "itemId") || codexMeta[key] != "" {
-				continue
-			}
-		}
-		codexMeta[key] = value
-	}
 	if itemID != "" {
 		if received.Source.ItemID == "" {
 			codexMeta["itemId"] = itemID
@@ -867,6 +841,52 @@ func (s *session) newEvent(
 		}
 	}
 	return event, err
+}
+
+func (s *session) eventMeta(received codex.Received, method string, extras map[string]any) map[string]any {
+	if method == "" {
+		method = requestMethod(received)
+	}
+	codexMeta := map[string]any{"method": method}
+	sessionID := s.ID()
+	if received.Source.ThreadID != "" && received.Source.ThreadID != sessionID {
+		codexMeta["sourceThreadId"] = received.Source.ThreadID
+		if parentThreadID := s.parentThread(received.Source.ThreadID); parentThreadID != "" {
+			codexMeta["parentThreadId"] = parentThreadID
+		}
+	}
+	if received.Source.TurnID != "" {
+		codexMeta["turnId"] = received.Source.TurnID
+	}
+	if received.Source.ItemID != "" {
+		codexMeta["itemId"] = received.Source.ItemID
+	}
+	if received.Event != nil {
+		var rootTurn codextypes.Optional[string]
+		switch data := received.Event.Data.(type) {
+		case *codextypes.TurnStartedNotification:
+			rootTurn = data.Turn.RootTurnID
+		case *codextypes.TurnCompletedNotification:
+			rootTurn = data.Turn.RootTurnID
+		}
+		if root, present := rootTurn.Get(); present {
+			codexMeta["rootTurnId"] = root
+		}
+	}
+	if received.Request != nil {
+		if encoded, err := json.Marshal(received.Request.ID()); err == nil {
+			codexMeta["requestId"] = json.RawMessage(encoded)
+		}
+	}
+	for key, value := range extras {
+		if _, reserved := codexMeta[key]; reserved {
+			if (key != "turnId" && key != "itemId") || codexMeta[key] != "" {
+				continue
+			}
+		}
+		codexMeta[key] = value
+	}
+	return codexMeta
 }
 
 func codexItemID(child, turn, item string) string {
@@ -906,13 +926,6 @@ func cloneState(value *agent.SessionState) *agent.SessionState {
 	}
 	cloned := *value
 	return &cloned
-}
-
-func turnMeta(turn codextypes.Turn) map[string]any {
-	if root, present := turn.RootTurnID.Get(); present {
-		return map[string]any{"rootTurnId": root}
-	}
-	return nil
 }
 
 func toolStatus(value string) string {

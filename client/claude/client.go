@@ -259,7 +259,8 @@ type pendingControl struct {
 	subtype      string
 	fullResponse bool
 	reply        chan controlReply
-	observe      func(json.RawMessage)
+	observe      func(Event) error
+	settleOnRead bool
 }
 
 // interaction owns native subprocess, control and writer mechanics.
@@ -306,7 +307,7 @@ type interaction struct {
 	sessionStartProbeReplySent          atomic.Bool
 	claiming                            atomic.Bool
 	claimMu                             sync.Mutex
-	claimBuffered                       []Event
+	claimBuffered                       []claimFrame
 	claimBufferedBytes                  int
 }
 
@@ -817,16 +818,26 @@ func (c *interaction) controlRequest(ctx context.Context, subtype string, reques
 	return c.controlWithObservation(ctx, subtype, request, fullResponse, nil)
 }
 
-func (c *interaction) controlWithObservation(ctx context.Context, subtype string, request any, fullResponse bool, observe func(json.RawMessage)) (json.RawMessage, error) {
+func (c *interaction) controlWithObservation(ctx context.Context, subtype string, request any, fullResponse bool, observe func(Event) error) (json.RawMessage, error) {
 	return c.controlWithAdmission(ctx, subtype, request, fullResponse, observe, nil)
 }
 
-func (c *interaction) controlWithAdmission(ctx context.Context, subtype string, request any, fullResponse bool, observe func(json.RawMessage), authorize func() error) (json.RawMessage, error) {
+func (c *interaction) controlWithAdmission(ctx context.Context, subtype string, request any, fullResponse bool, observeReadOnly func(Event) error, authorize func() error) (json.RawMessage, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 	id := "go_" + strconv.FormatUint(c.nextID.Add(1), 10)
-	waiter := pendingControl{subtype: subtype, fullResponse: fullResponse, reply: make(chan controlReply, 1), observe: observe}
+	waiter := pendingControl{subtype: subtype, fullResponse: fullResponse, reply: make(chan controlReply, 1), observe: observeReadOnly}
+	if admitted := claudecontrol.ModelResponseAdmitted(ctx); subtype == "set_model" && admitted != nil {
+		waiter.settleOnRead = true
+		waiter.observe = func(event Event) error {
+			accepted, err := c.session.acceptObservedControl(event, Received{Kind: claudecontrol.ModelChangeAccepted}, nil)
+			if accepted {
+				admitted()
+			}
+			return err
+		}
+	}
 	c.mu.Lock()
 	select {
 	case <-c.done:
@@ -843,8 +854,8 @@ func (c *interaction) controlWithAdmission(ctx context.Context, subtype string, 
 	defer func() { c.mu.Lock(); delete(c.pending, id); c.mu.Unlock() }()
 	if err := c.writeFrame(ctx, func() ([]byte, error) {
 		return json.Marshal(map[string]any{"type": "control_request", "request_id": id, "request": request})
-	}, authorize, observe != nil); err != nil {
-		return nil, err
+	}, authorize, observeReadOnly != nil); err != nil {
+		return c.abandonControl(id, waiter, err)
 	}
 	// Prefer an already-arrived response when the peer exits immediately after it.
 	select {
@@ -856,17 +867,38 @@ func (c *interaction) controlWithAdmission(ctx context.Context, subtype string, 
 	case reply := <-waiter.reply:
 		return reply.data, reply.err
 	case <-ctx.Done():
-		return nil, &Error{Op: subtype, Err: ctx.Err(), OutcomeUnknown: true, Written: true}
+		return c.abandonControl(id, waiter, &Error{Op: subtype, Err: ctx.Err(), OutcomeUnknown: true, Written: true})
 	case <-c.done:
-		return nil, &Error{Op: subtype, Err: c.operationError(), OutcomeUnknown: true, Written: true}
+		return c.abandonControl(id, waiter, &Error{Op: subtype, Err: c.operationError(), OutcomeUnknown: true, Written: true})
 	}
+}
+
+func (c *interaction) takePendingControl(id string) (pendingControl, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	waiter, found := c.pending[id]
+	delete(c.pending, id)
+	return waiter, found
+}
+
+func (c *interaction) abandonControl(id string, waiter pendingControl, cause error) (json.RawMessage, error) {
+	if waiter.settleOnRead {
+		// The reader and the departing caller compete for the pending entry.
+		// If the reader took it, the caller uses the same settled response
+		// that drives the model change observation.
+		if _, pending := c.takePendingControl(id); !pending {
+			reply := <-waiter.reply
+			return reply.data, reply.err
+		}
+	}
+	return nil, cause
 }
 
 func (c *interaction) route(event Event) error {
 	if event.Type == "keep_alive" {
-		return nil
+		return c.captureConsumed(event)
 	}
-	if event.Type == "system" && event.Subtype == "session_writes_lost" {
+	if event.Type == "system" && event.Subtype == "session_writes_lost" && !c.session.captureLiveFrames {
 		return c.session.acceptWritesLost(event)
 	}
 	if c.opts.ResumeID != "" && isResumeStartupRejection(event) {
@@ -878,12 +910,21 @@ func (c *interaction) route(event Event) error {
 		if reply.RequestID == "" || (reply.Subtype != "success" && reply.Subtype != "error") {
 			return errors.New("invalid control response")
 		}
-		c.mu.Lock()
-		waiter, found := c.pending[reply.RequestID]
-		if found {
-			delete(c.pending, reply.RequestID)
+		waiter, found := c.takePendingControl(reply.RequestID)
+		// A successful observed reply supplies its raw envelope and business
+		// data in one FIFO record. Other replies are capture-only.
+		var err error
+		if found && reply.Subtype == "success" && waiter.observe != nil {
+			err = waiter.observe(event)
+		} else {
+			err = c.captureConsumed(event)
 		}
-		c.mu.Unlock()
+		if err != nil {
+			if waiter.settleOnRead {
+				waiter.reply <- controlReply{err: &Error{Op: waiter.subtype, Err: err, OutcomeUnknown: true, Written: true}}
+			}
+			return err
+		}
 		if found {
 			result := controlReply{data: reply.Response}
 			if waiter.fullResponse {
@@ -891,8 +932,6 @@ func (c *interaction) route(event Event) error {
 			}
 			if reply.Subtype == "error" {
 				result.err = &ControlError{RequestID: reply.RequestID, Subtype: waiter.subtype, Message: reply.Error, Raw: append(json.RawMessage(nil), event.Raw...)}
-			} else if waiter.observe != nil {
-				waiter.observe(reply.Response)
 			}
 			waiter.reply <- result
 		}
@@ -900,24 +939,45 @@ func (c *interaction) route(event Event) error {
 	}
 	if event.IsReplay != nil && *event.IsReplay && event.Control != nil &&
 		c.opts.HandleSDKMCP != nil && c.ownsSDKMCPRequest(event.Control) {
-		return nil
+		return c.captureConsumed(event)
 	}
 	if c.claiming.Load() {
 		if event.Control != nil && c.ownsSDKMCPRequest(event.Control) && c.opts.HandleSDKMCP != nil {
-			return c.routeNative(event)
+			if err := c.captureConsumed(event); err != nil {
+				return err
+			}
+			return c.routeNative(event, false)
 		}
 		if event.Cancel != nil {
 			c.cancelSDKMCPDuringClaim(event.Cancel.RequestID)
 		}
 		c.claimMu.Lock()
 		if c.claiming.Load() {
-			err := c.bufferClaimedFrame(event)
+			err := c.bufferClaimedFrame(claimFrame{event: event})
 			c.claimMu.Unlock()
 			return err
 		}
 		c.claimMu.Unlock()
 	}
-	return c.routeNative(event)
+	return c.routeNative(event, c.session.observeLiveGaps)
+}
+
+// Preserve reader order across startup controls that complete before claim
+// fixes the session identity and drains the existing claim buffer.
+func (c *interaction) captureConsumed(event Event) error {
+	if !c.session.captureLiveFrames {
+		return nil
+	}
+	if c.claiming.Load() {
+		c.claimMu.Lock()
+		if c.claiming.Load() {
+			err := c.bufferClaimedFrame(claimFrame{event: event, consumed: true})
+			c.claimMu.Unlock()
+			return err
+		}
+		c.claimMu.Unlock()
+	}
+	return c.session.acceptLiveFrame(claudecontrol.LiveConsumed, event)
 }
 
 func isResumeStartupRejection(event Event) bool {
@@ -943,7 +1003,10 @@ func isResumeStartupRejection(event Event) bool {
 }
 
 // routeNative processes native control authority and admits Session records.
-func (c *interaction) routeNative(event Event) error {
+func (c *interaction) routeNative(event Event, project bool) error {
+	if event.Type == "system" && event.Subtype == "session_writes_lost" {
+		return c.session.acceptWritesLost(event)
+	}
 	if (event.System != nil || event.Result != nil) && event.SessionID != "" {
 		c.mu.Lock()
 		c.sessionID = event.SessionID
@@ -951,7 +1014,7 @@ func (c *interaction) routeNative(event Event) error {
 	}
 	if event.Cancel != nil {
 		if err := c.cancelPermission(event.Cancel.RequestID); err != nil {
-			return err
+			return c.captureControlFailure(event, project, err)
 		}
 	}
 	if event.Control != nil {
@@ -971,7 +1034,7 @@ func (c *interaction) routeNative(event Event) error {
 			return c.acceptEvent(event)
 		}
 		if err != nil {
-			return err
+			return c.captureControlFailure(event, project, err)
 		}
 		if c.ownsSDKMCPRequest(event.Control) && c.opts.HandleSDKMCP != nil {
 			work := incomingControl{
@@ -980,10 +1043,14 @@ func (c *interaction) routeNative(event Event) error {
 			}
 			select {
 			case c.responses <- work:
+				if project {
+					return c.session.acceptLiveFrame(claudecontrol.LiveConsumed, event)
+				}
+				return nil
 			default:
-				return &ResourceLimitError{Resource: "incoming control queue", Limit: c.opts.Limits.ControlBuffer}
+				err := &ResourceLimitError{Resource: "incoming control queue", Limit: c.opts.Limits.ControlBuffer}
+				return c.captureControlFailure(event, project, err)
 			}
-			return nil
 		}
 		elicitation := c.opts.ReceiveElicitation && event.Control.Subtype == "elicitation"
 		if c.session != nil && (event.Control.Subtype == "can_use_tool" || elicitation || c.ownsSDKMCPRequest(event.Control)) {
@@ -993,10 +1060,18 @@ func (c *interaction) routeNative(event Event) error {
 		select {
 		case c.responses <- work:
 		default:
-			return &ResourceLimitError{Resource: "incoming control queue", Limit: c.opts.Limits.ControlBuffer}
+			err := &ResourceLimitError{Resource: "incoming control queue", Limit: c.opts.Limits.ControlBuffer}
+			return c.captureControlFailure(event, project, err)
 		}
 	}
 	return c.acceptEvent(event)
+}
+
+func (c *interaction) captureControlFailure(event Event, project bool, cause error) error {
+	if project {
+		return errors.Join(cause, c.session.acceptLiveFrame(claudecontrol.LiveUnmapped, event))
+	}
+	return cause
 }
 
 func (c *interaction) readStdout() {

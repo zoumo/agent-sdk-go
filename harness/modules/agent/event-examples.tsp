@@ -20,6 +20,10 @@ scalar ExampleBytes extends Base64Data {
         content: #[#{ type: "text", text: "请检查 README。" }],
       },
       eventId: "c89c43a2-5f95-48da-b992-40515585c101",
+      native: #{
+        agentType: "codex",
+        raw: #{ method: "item/completed", params: #{ additionalValue: 9007199254740991 } },
+      },
       _meta: #{ labels: #["example"], attempt: 1, preview: true, extra: null },
     },
     #{
@@ -134,9 +138,10 @@ scalar ExampleBytes extends Base64Data {
     },
     #{
       sessionId: "s1",
-      type: "session.unsupported_native_event",
+      type: "session.native_event",
       time: utcDateTime.fromISO("2026-10-16T10:00:00Z"),
-      payload: #{
+      payload: #{ reason: "unsupported" },
+      native: #{
         agentType: "codex",
         raw: #{ method: "hook/completed", params: #{ future: null } },
       },

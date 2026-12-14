@@ -294,7 +294,7 @@ func TestAssignedSessionAcceptsCanonicalInitCwd(t *testing.T) {
 	requireStartupForwardingGap(t, ctx, stream)
 	_, err = session.StartOrSteer(ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "trigger"}}}})
 	require.NoError(t, err)
-	event, err := stream.Next(ctx)
+	event, err := nextBusiness(ctx, stream)
 	require.NoError(t, err)
 	assert.IsType(t, agent.AvailableCommandsUpdatePayload{}, event.Payload)
 	require.NoError(t, session.Close(ctx))
@@ -326,7 +326,7 @@ func TestAssignedSessionRoutesEarlyMessagesAndOriginalRequestWithoutInit(t *test
 	stream, err := session.Events()
 	require.NoError(t, err)
 	requireStartupForwardingGap(t, ctx, stream)
-	early, err := stream.Next(ctx)
+	early, err := nextBusiness(ctx, stream)
 	require.NoError(t, err)
 	assert.Equal(t, session.ID(), early.SessionID)
 	assert.Equal(t, "early:0", early.ItemID)
@@ -434,7 +434,7 @@ func TestAssignedSessionForwardingCoverageFlowsThroughUnifiedEvents(t *testing.T
 			if test.requested {
 				requireStartupForwardingGap(t, ctx, stream)
 			}
-			event, err := stream.Next(ctx)
+			event, err := nextBusiness(ctx, stream)
 			require.NoError(t, err)
 			require.Equal(t, session.ID(), event.SessionID)
 			require.IsType(t, agent.AvailableCommandsUpdatePayload{}, event.Payload)

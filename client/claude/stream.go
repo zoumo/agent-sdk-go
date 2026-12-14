@@ -68,6 +68,7 @@ func OpenStreams(ctx context.Context, options SessionOptions, transport StreamTr
 	if err != nil {
 		return nil, err
 	}
+	s.configureLiveProjection(ctx)
 	if _, err := openStreamInteraction(ctx, o, s, transport); err != nil {
 		_ = s.fifo.Abort(err)
 		return nil, err

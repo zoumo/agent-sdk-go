@@ -260,7 +260,7 @@ func (p *Core) attach(ctx context.Context, options agent.OpenOptions, piOptions 
 		// newSession derives EffectiveTools.Elicitation from the verified extension.
 		s := newSession(p, native, agent.EffectiveTools{
 			RestrictLocal: options.Tools.RestrictLocal,
-		}, extension)
+		}, extension, options.DisableNativeEvents)
 		if history != nil {
 			s.stream.EnableReplay(*history, historyreader.Events(s.ID(), s.readHistory))
 		}

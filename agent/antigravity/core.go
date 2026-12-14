@@ -9,7 +9,9 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/agent/internal/corelease"
+	"github.com/zoumo/agent-sdk-go/agent/internal/telemetry"
 	native "github.com/zoumo/agent-sdk-go/client/antigravity"
+	"github.com/zoumo/agent-sdk-go/internal/antigravitycontrol"
 	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
@@ -39,8 +41,9 @@ type Config struct {
 
 // Core owns the lifecycle of independent ACP attachments.
 type Core struct {
-	config Config
-	leases *corelease.Core[struct{}, *session]
+	config    Config
+	telemetry telemetry.Telemetry
+	leases    *corelease.Core[struct{}, *session]
 }
 
 var _ agent.Core = (*Core)(nil)
@@ -60,7 +63,7 @@ func New(config Config) *Core {
 	leases := corelease.New[struct{}, *session](capabilities(true, true), func(context.Context) (struct{}, error) {
 		return struct{}{}, operationError("start", false, launch.Env.Validate())
 	}, nil)
-	return &Core{config: config, leases: leases}
+	return &Core{config: config, leases: leases, telemetry: telemetry.New("antigravity", nil, nil, nil)}
 }
 
 func capabilities(autoReview, audio bool) agent.Capabilities {
@@ -142,7 +145,7 @@ func (c *Core) open(ctx context.Context, opts agent.OpenOptions, resumeID *strin
 		AdditionalSystemPrompt: opts.AdditionalSystemPrompt,
 		MCPServers:             servers,
 	}
-	session, err := c.openNative(ctx, client, options, resumeID, preset)
+	session, err := c.openNative(ctx, client, options, resumeID, preset, opts.DisableNativeEvents)
 	if err == nil {
 		err = session.configure(ctx, opts.Config)
 	}
@@ -193,9 +196,9 @@ func (c *Core) initialize(ctx context.Context, client *native.Client) (native.In
 
 func (c *Core) openNative(
 	ctx context.Context, client *native.Client, options native.SessionOptions, resumeID *string,
-	preset agent.PermissionPreset,
+	preset agent.PermissionPreset, disableNativeEvents bool,
 ) (*session, error) {
-	initialized, err := c.initialize(ctx, client)
+	initialized, err := c.initialize(antigravitycontrol.WithSessionObservation(ctx, !disableNativeEvents), client)
 	if err != nil {
 		return nil, err
 	}
@@ -212,6 +215,12 @@ func (c *Core) openNative(
 	autoReview := attached.Modes != nil && slices.ContainsFunc(attached.Modes.AvailableModes, func(mode native.Mode) bool {
 		return mode.ID == "auto"
 	})
+	caps := capabilities(autoReview, initialized.AgentCapabilities.Prompt.Audio)
+	session := newSession(c, client, attached.SessionID, caps, disableNativeEvents) //nolint:contextcheck // Exit observation runs for the Session lifetime.
+	if err := session.observeStartupReply(ctx, attached.Raw); err != nil {
+		return nil, err
+	}
+
 	mode := ""
 	switch preset {
 	case agent.PermissionPresetManualReview:
@@ -227,10 +236,11 @@ func (c *Core) openNative(
 		if err != nil {
 			return nil, operationError("set_mode", response.Sent, err)
 		}
+		if err := session.observeStartupReply(ctx, response.Raw); err != nil {
+			return nil, err
+		}
 	}
-
-	caps := capabilities(autoReview, initialized.AgentCapabilities.Prompt.Audio)
-	return newSession(c, client, attached.SessionID, caps), nil //nolint:contextcheck // Exit observation runs for the Session lifetime.
+	return session, nil
 }
 
 func (s *session) configure(ctx context.Context, config agent.SessionConfig) error {
@@ -239,7 +249,11 @@ func (s *session) configure(ctx context.Context, config agent.SessionConfig) err
 		{ID: agent.ConfigEffort, Value: config.Effort},
 	} {
 		if change.Value != "" {
-			if _, err := s.SetConfig(ctx, change); err != nil {
+			_, raw, err := s.setConfig(ctx, change)
+			if err != nil {
+				return err
+			}
+			if err := s.observeStartupReply(ctx, raw); err != nil {
 				return err
 			}
 		}

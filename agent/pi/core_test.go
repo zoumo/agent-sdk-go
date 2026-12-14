@@ -383,11 +383,15 @@ func TestPiMessageEndMetadataIsolation(t *testing.T) {
 	require.NoError(t, err)
 	_, err = session.StartOrSteer(ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "think and answer"}}}})
 	require.NoError(t, err)
-	for _, want := range []agent.EventType{agent.EventSessionStateUpdate, agent.EventSessionUnsupportedNativeEvent} {
+	for _, want := range []agent.EventType{agent.EventSessionStateUpdate, agent.EventSessionNativeEvent} {
 		event, err := stream.Next(ctx)
 		require.NoError(t, err)
 		require.Equal(t, want, event.Type())
 	}
+	expanded, err := stream.Next(ctx)
+	require.NoError(t, err)
+	require.Equal(t, agent.NativeEventExpanded, expanded.Payload.(agent.NativeEventPayload).Reason)
+	require.NotNil(t, expanded.Native)
 	thinking, err := stream.Next(ctx)
 	require.NoError(t, err)
 	require.Equal(t, agent.EventAgentThinking, thinking.Type())

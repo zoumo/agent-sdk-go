@@ -2,7 +2,6 @@ package agentcodex_test
 
 import (
 	"context"
-	"encoding/json"
 	"io"
 	"testing"
 	"time"
@@ -210,7 +209,7 @@ func rawCodexEvent(t *testing.T, event agent.Event) string {
 	t.Helper()
 	codexMeta, ok := event.Meta["codex"].(map[string]any)
 	require.True(t, ok)
-	raw, ok := codexMeta["raw"].(json.RawMessage)
-	require.True(t, ok)
-	return string(raw)
+	require.NotContains(t, codexMeta, "raw")
+	require.NotNil(t, event.Native)
+	return string(event.Native.Raw)
 }

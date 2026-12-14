@@ -3,6 +3,7 @@ package agent_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -107,6 +108,9 @@ func TestAgentSessionConfigUpdatesActiveWorkAcrossProviders(t *testing.T) {
 		stream, err := session.Events()
 		require.NoError(t, err)
 		initialID := session.ID()
+		if providerName == "antigravity" {
+			assertAntigravityOpenReplies(t, ctx, stream, tracePath, initialID)
+		}
 
 		submitted, err := session.StartOrSteer(ctx, agent.Input{
 			Content: []agent.ContentBlock{
@@ -116,11 +120,16 @@ func TestAgentSessionConfigUpdatesActiveWorkAcrossProviders(t *testing.T) {
 		require.NoError(t, err)
 		assert.NotEmpty(t, submitted.Submission)
 		if providerName == "antigravity" {
-			// ACP has no explicit running notification. This synthetic chunk
-			// is emitted while the peer still holds the prompt open.
+			// ACP has no explicit running notification. The peer holds the prompt
+			// open after this chunk until it receives the active configuration request.
 			event, err := stream.Next(ctx)
 			require.NoError(t, err)
 			require.Equal(t, agent.EventAgentMessageChunk, event.Type())
+			assert.Equal(t, initialID, event.SessionID)
+			chunk := event.Payload.(agent.MessageChunk)
+			require.Len(t, chunk.Content, 1)
+			require.NotNil(t, chunk.Content[0].Text)
+			assert.Equal(t, "work in progress", chunk.Content[0].Text.Text)
 		} else {
 			awaitAgentExecutionState(t, ctx, stream, agent.StateRunning)
 		}
@@ -140,6 +149,36 @@ func TestAgentSessionConfigUpdatesActiveWorkAcrossProviders(t *testing.T) {
 		assertAgentExecutionActiveConfigTrace(t, providerName, tracePath)
 		require.NoError(t, session.Close(ctx))
 	})
+}
+
+func assertAntigravityOpenReplies(
+	t *testing.T,
+	ctx context.Context,
+	stream agent.EventStream,
+	tracePath, sessionID string,
+) {
+	t.Helper()
+	frames := agentExecutionTraceFrames(t, readAgentExecutionTrace(t, tracePath))
+	replies := agentExecutionFramesMatching(frames, func(frame agentExecutionTraceFrame) bool {
+		return frame.Method == "session/new" || frame.Method == "session/set_config_option"
+	})
+	require.Len(t, replies, 3, "Open attaches, then sets model and effort")
+	require.Equal(t, "session/new", replies[0].frame.Method)
+	for _, reply := range replies {
+		require.NotEmpty(t, reply.frame.ID)
+		event, err := stream.Next(ctx)
+		require.NoError(t, err)
+		require.Equal(t, agent.EventSessionNativeEvent, event.Type())
+		require.NoError(t, event.Validate())
+		assert.Equal(t, sessionID, event.SessionID)
+		assert.Equal(t, agent.NativeEventConsumed, event.Payload.(agent.NativeEventPayload).Reason)
+		assert.Equal(t, "antigravity", event.Native.AgentType)
+		result := "{}"
+		if reply.frame.Method == "session/new" {
+			result = fmt.Sprintf(`{"sessionId":%q,"modes":{"availableModes":[{"id":"default","name":"Default"},{"id":"auto","name":"Auto"}]}}`, sessionID)
+		}
+		assert.JSONEq(t, fmt.Sprintf(`{"jsonrpc":"2.0","id":%s,"result":%s}`, reply.frame.ID, result), string(event.Native.Raw))
+	}
 }
 
 func TestAgentSessionConfigResumeAcrossProviders(t *testing.T) {
@@ -525,6 +564,7 @@ type agentExecutionTraceEntry struct {
 }
 
 type agentExecutionTraceFrame struct {
+	ID      json.RawMessage `json:"id"`
 	Method  string          `json:"method"`
 	Type    string          `json:"type"`
 	Params  json.RawMessage `json:"params"`

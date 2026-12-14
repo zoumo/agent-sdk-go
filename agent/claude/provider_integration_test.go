@@ -75,7 +75,7 @@ func TestOpenConfirmsInitAndCloseKeepsProviderHealthy(t *testing.T) {
 	_ = session.Wait(ctx)
 	require.NoError(t, ctx.Err())
 	assert.NoError(t, session.Wait(ctx))
-	_, err = stream.Next(ctx)
+	_, err = nextBusiness(ctx, stream)
 	require.ErrorIs(t, err, io.EOF)
 	require.NoError(t, session.Close(ctx))
 
@@ -123,7 +123,7 @@ func TestClosingOneSessionKeepsOtherSessionAndProviderHealthy(t *testing.T) {
 	cancelProbe()
 	require.ErrorIs(t, second.Wait(probe), context.Canceled)
 
-	event, err := stream.Next(ctx)
+	event, err := nextBusiness(ctx, stream)
 	require.NoError(t, err)
 	assert.Equal(t, agent.EventAgentMessage, event.Type())
 	assert.Equal(t, "second-message:0", event.ItemID)

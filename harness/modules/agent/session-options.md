@@ -10,6 +10,11 @@ description: 定义打开、恢复和更新 Session 时的配置合成、原生�
 
 调用方在每次打开或恢复主会话时提供完整选项。Core 校验并复制本次配置；恢复使用原生 Session 的身份，选项本身不授予历史读取、事件消费或交互回答权限。[选项与回执类型](core.tsp) · [Provider 能力矩阵](provider-matrix.md) · [创建、恢复与权限预设](design.md#打开与恢复配置)
 
+## 原生事件开关
+
+`OpenOptions.DisableNativeEvents` 在 Open、Resume 和 ResumeWithReplay 时确定。省略或传入 `false` 时交付当前会话的原生接收事件。传入 `true` 时仅保留统一业务投影。会话在运行期间沿用本次附着的设置。投影、顺序和诊断见[原生事件合同](events.md#原生事件)。
+
+
 ## 本地工具与追加指令
 
 | 选项 | Codex | Claude | Pi | Antigravity |

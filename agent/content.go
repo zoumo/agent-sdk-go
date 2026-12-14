@@ -528,7 +528,10 @@ func annotationsFromJSON(annotations *annotationsJSON) *Annotations {
 }
 
 func decodeSingleJSON(data []byte, target any) error {
-	decoder := json.NewDecoder(bytes.NewReader(data))
+	return decodeJSONValue(json.NewDecoder(bytes.NewReader(data)), target)
+}
+
+func decodeJSONValue(decoder *json.Decoder, target any) error {
 	decoder.UseNumber()
 	if err := decoder.Decode(target); err != nil {
 		return err

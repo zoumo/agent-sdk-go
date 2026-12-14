@@ -37,8 +37,9 @@ type Client struct {
 }
 
 type queuedEvent struct {
-	event Event
-	size  int
+	event     Event
+	size      int
+	bootstrap bool
 }
 
 // Connect attaches to a caller-supplied framed endpoint.
@@ -161,18 +162,23 @@ func (c *Client) BeginClose() {
 // can be answered while further updates are received. After the queue drains,
 // Receive returns the terminal error. Use a single consumer to preserve order.
 func (c *Client) Receive(ctx context.Context) (Event, error) {
-	select {
-	case entry, ok := <-c.events:
-		if !ok {
-			return Event{}, c.Err()
+	for {
+		select {
+		case entry, ok := <-c.events:
+			if !ok {
+				return Event{}, c.Err()
+			}
+			c.eventMu.Lock()
+			c.eventBudget.remove(entry.size)
+			c.signalEventsDrained()
+			c.eventMu.Unlock()
+			// The peer can send a notification before Initialize selects session observation.
+			if !entry.bootstrap || c.transport.observation.Load() == 0 {
+				return entry.event, nil
+			}
+		case <-ctx.Done():
+			return Event{}, ctx.Err()
 		}
-		c.eventMu.Lock()
-		c.eventBudget.remove(entry.size)
-		c.signalEventsDrained()
-		c.eventMu.Unlock()
-		return entry.event, nil
-	case <-ctx.Done():
-		return Event{}, ctx.Err()
 	}
 }
 
@@ -182,13 +188,17 @@ func (c *Client) signalEventsDrained() {
 	}
 }
 
-func (c *Client) publish(event Event, size int) error {
+func (c *Client) publish(event Event, bootstrap bool) error {
+	if bootstrap && c.transport.observation.Load() != 0 {
+		return nil
+	}
+	size := len(event.Raw)
 	c.eventMu.Lock()
 	if !c.eventBudget.add(c.transport.limits, size) {
 		c.eventMu.Unlock()
 		return c.transport.fail(ErrInboundOverflow)
 	}
-	c.events <- queuedEvent{event: event, size: size}
+	c.events <- queuedEvent{event: event, size: size, bootstrap: bootstrap}
 	c.eventMu.Unlock()
 	return nil
 }

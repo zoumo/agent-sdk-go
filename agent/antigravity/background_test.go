@@ -14,6 +14,7 @@ func TestBackgroundAsyncToolWaitsForPromptResponse(t *testing.T) {
 	s, p, ctx := runningSession(t)
 	stream, err := s.Events()
 	require.NoError(t, err)
+	nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
 	assert.NotNil(t, s.Status().Background)
 	assert.Empty(t, s.Status().Background)
 

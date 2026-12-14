@@ -158,13 +158,14 @@ type envelope struct {
 }
 
 type inboundFrame struct {
-	raw          json.RawMessage
-	params       jsontext.Value
-	method       string
-	reply        *replyWrite
-	promptID     string
-	requestReady chan struct{}
-	handled      bool
+	raw           json.RawMessage
+	params        jsontext.Value
+	method        string
+	reply         *replyWrite
+	promptID      string
+	requestReady  chan struct{}
+	beforeSession bool
+	handled       bool
 }
 
 type replyWrite struct {
@@ -240,8 +241,9 @@ type wireTransport struct {
 	observation atomic.Uint32
 
 	// Only the binding read loop accesses these dispatch barriers.
-	deferredFrame jsontext.Value
-	requestReady  <-chan struct{}
+	deferredFrame   jsontext.Value
+	requestReady    <-chan struct{}
+	sessionAttached bool
 
 	shutdownOnce sync.Once
 	closeErr     error
@@ -306,6 +308,14 @@ func rpcID(id jsontext.Value) (string, error) {
 	return "", ErrProtocol
 }
 
+func sessionIDIn(payload jsontext.Value) string {
+	var scope struct {
+		SessionID string `json:"sessionId"`
+	}
+	_ = json.Unmarshal(payload, &scope)
+	return scope.SessionID
+}
+
 func (t *wireTransport) ReadMessage(ctx context.Context) (jsontext.Value, error) {
 	if t.requestReady != nil {
 		// The binding dispatches requests concurrently. Wait only for
@@ -357,7 +367,7 @@ func (t *wireTransport) ReadMessage(ctx context.Context) (jsontext.Value, error)
 		return nil, t.fail(ErrProtocol)
 	}
 	if msg.Method == cancelRequestMethod && len(msg.ID) == 0 {
-		if t.observation.Load() == observeNative {
+		if t.observation.Load() == observeNative && (t.sessionAttached || sessionIDIn(msg.Params) != "") {
 			return t.observeBeforeDispatch(frame, localObservation, "")
 		}
 		return frame, nil
@@ -403,6 +413,14 @@ func (t *wireTransport) ReadMessage(ctx context.Context) (jsontext.Value, error)
 	if observationID != "" {
 		return t.observeBeforeDispatch(frame, localPromptResponse, observationID)
 	}
+	if (matchedMethod == "session/new" || matchedMethod == "session/resume") && len(msg.Error) == 0 {
+		// The caller validates the attachment before exposing the session.
+		// Mark the boundary on the reader so observations stay in wire order.
+		t.sessionAttached = true
+		if observation == observeNative {
+			return t.observeBeforeDispatch(frame, localObservation, "")
+		}
+	}
 	if observation != 0 {
 		var target any
 		switch matchedMethod {
@@ -414,7 +432,8 @@ func (t *wireTransport) ReadMessage(ctx context.Context) (jsontext.Value, error)
 		if target != nil && errors.Is(decodeRPCPayload(frame, msg.Result, msg.Error, target), ErrProtocol) {
 			return t.observeBeforeDispatch(frame, localInvalidResponse, "")
 		}
-		if observation == observeNative && (target != nil || matchedMethod == "") {
+		if observation == observeNative && (target != nil || matchedMethod == "") &&
+			(t.sessionAttached || sessionIDIn(msg.Result) != "") {
 			return t.observeBeforeDispatch(frame, localObservation, "")
 		}
 	}
@@ -449,6 +468,7 @@ func (t *wireTransport) admit(frame jsontext.Value, msg envelope, promptID strin
 	token := localMethod + strconv.FormatUint(t.nextIn, 10)
 	incoming := &inboundFrame{
 		raw: frame.Clone(), params: msg.Params, method: msg.Method, promptID: promptID,
+		beforeSession: !t.sessionAttached,
 	}
 	if request {
 		incoming.reply = &replyWrite{done: make(chan struct{})}

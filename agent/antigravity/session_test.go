@@ -24,6 +24,7 @@ func TestPromptEventsKeepWireOrder(t *testing.T) {
 	s, p, ctx := runningSession(t)
 	stream, err := s.Events()
 	require.NoError(t, err)
+	nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
 	_, err = s.Events()
 	assert.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
 
@@ -167,6 +168,7 @@ func TestUsageUpdateKeepsValidBlocksWithInvalidPeers(t *testing.T) {
 	s, p, ctx := runningSession(t)
 	stream, err := s.Events()
 	require.NoError(t, err)
+	nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
 
 	p.update(t, map[string]any{
 		"sessionUpdate": "usage_update",
@@ -204,6 +206,7 @@ func TestContextUsageFiltersPlaceholderAndInvalidWindow(t *testing.T) {
 	s, p, ctx := runningSession(t)
 	stream, err := s.Events()
 	require.NoError(t, err)
+	nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
 
 	p.update(t, map[string]any{"sessionUpdate": "usage_update", "used": 0, "size": 1048576})
 	p.update(t, map[string]any{
@@ -276,6 +279,7 @@ func TestPromptTurnAttribution(t *testing.T) {
 			s, p, ctx := runningSession(t)
 			stream, err := s.Events()
 			require.NoError(t, err)
+			nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
 			receipt, err := s.StartOrSteer(ctx, textInput("usage"))
 			require.NoError(t, err)
 			request := p.next(t, ctx, "session/prompt")
@@ -305,6 +309,7 @@ func TestSteeredPromptUsageIsNotAttributed(t *testing.T) {
 	s, p, ctx := runningSession(t)
 	stream, err := s.Events()
 	require.NoError(t, err)
+	nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
 
 	_, err = s.StartOrSteer(ctx, textInput("first"))
 	require.NoError(t, err)
@@ -337,6 +342,7 @@ func TestOlderPromptCompletesBeforeSteerWriteConfirmation(t *testing.T) {
 			defer releaseWrite()
 			stream, err := session.Events()
 			require.NoError(t, err)
+			nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
 
 			_, err = session.StartOrSteer(ctx, textInput("first"))
 			require.NoError(t, err)
@@ -386,6 +392,7 @@ func TestOlderPromptCompletesWhileSteerIsQueued(t *testing.T) {
 		defer releaseWrite()
 		stream, err := session.Events()
 		require.NoError(t, err)
+		nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
 
 		firstReceipt, err := session.StartOrSteer(ctx, textInput("first"))
 		require.NoError(t, err)
@@ -468,6 +475,7 @@ func TestPromptUsageAcrossWriteConfirmation(t *testing.T) {
 				defer releaseWrite()
 				stream, err := s.Events()
 				require.NoError(t, err)
+				nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
 
 				var first frame
 				if scenario.overlap {
@@ -612,6 +620,7 @@ func TestPromptUsageWhileInterruptWriteSettles(t *testing.T) {
 				defer releaseGate()
 				stream, err := session.Events()
 				require.NoError(t, err)
+				nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
 
 				type submission struct {
 					receipt agent.InputReceipt
@@ -707,6 +716,7 @@ func TestInterruptedPromptUsageIsNotAttributed(t *testing.T) {
 	s, p, ctx := runningSession(t)
 	stream, err := s.Events()
 	require.NoError(t, err)
+	nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
 
 	_, err = s.StartOrSteer(ctx, textInput("interrupt"))
 	require.NoError(t, err)
@@ -726,6 +736,7 @@ func TestDuplicatePromptSettlementDoesNotRepublishTurn(t *testing.T) {
 	s, p, ctx := runningSession(t)
 	stream, err := s.Events()
 	require.NoError(t, err)
+	nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
 
 	_, err = s.StartOrSteer(ctx, textInput("once"))
 	require.NoError(t, err)
@@ -752,6 +763,7 @@ func TestPermissionAndFormAreAnswerableOnlyOnceByTheirAttachment(t *testing.T) {
 	other, _, _ := runningSession(t)
 	stream, err := s.Events()
 	require.NoError(t, err)
+	nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
 	_, err = s.StartOrSteer(ctx, textInput("questions"))
 	require.NoError(t, err)
 	prompt := p.next(t, ctx, "session/prompt")
@@ -857,6 +869,7 @@ func TestSteerInterruptAndClose(t *testing.T) {
 	require.Equal(t, new(false), unsupported.Acceptance.Sent)
 	stream, err := s.Events()
 	require.NoError(t, err)
+	nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
 
 	promptCtx, cancel := context.WithCancel(ctx)
 	first, err := s.StartOrSteer(agent.WithTraceContext(promptCtx, agent.TraceContext{Traceparent: "malformed"}), textInput("initial"))
@@ -920,6 +933,7 @@ func TestInterruptCancelsPendingInteractions(t *testing.T) {
 	s, p, ctx := runningSession(t)
 	stream, err := s.Events()
 	require.NoError(t, err)
+	nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
 	input, err := s.StartOrSteer(ctx, textInput("ask questions"))
 	require.NoError(t, err)
 	prompt := p.next(t, ctx, "session/prompt")
@@ -1068,6 +1082,7 @@ func testInterruptedWriteHoldsNewWorkUntilSettled(t *testing.T) {
 	_, s, peer, writer, ctx := blockedWriterSession(t, `"method":"session/cancel"`, 1)
 	stream, err := s.Events()
 	require.NoError(t, err)
+	nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
 	t.Cleanup(func() {
 		assert.NoError(t, s.Close(context.Background()))
 		for {
@@ -1234,6 +1249,7 @@ func TestInterruptWithdrawsQueuedSteer(t *testing.T) {
 		stream, err := s.Events()
 		require.NoError(t, err)
 		nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
+		nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
 		require.NoError(t, <-interruptErr)
 		assert.Equal(t, agent.InterruptReceipt{Target: first.Submission, Result: agent.InterruptAcknowledged, Acceptance: agent.Acceptance{Sent: new(true)}}, <-interruptResult)
 
@@ -1269,6 +1285,7 @@ func TestInterruptSettlesSubmittedAnswersAtTheWriteBoundary(t *testing.T) {
 				_, session, peer, writer, ctx := blockedWriterSession(t, scenario.match, 1)
 				stream, err := session.Events()
 				require.NoError(t, err)
+				nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
 				t.Cleanup(func() {
 					assert.NoError(t, session.Close(context.Background()))
 					for {
@@ -1481,6 +1498,7 @@ func TestStartOrSteerCancelsQueuedAndBlockedWrites(t *testing.T) {
 			stream, err := s.Events()
 			require.NoError(t, err)
 			nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
+			nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
 			synctest.Wait()
 			assert.Empty(t, peer.in)
 		})
@@ -1541,6 +1559,7 @@ func TestSteeredPromptEmptyRPCErrorMessageUsesFallback(t *testing.T) {
 	s, peer, ctx := runningSession(t)
 	stream, err := s.Events()
 	require.NoError(t, err)
+	nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
 
 	_, err = s.StartOrSteer(ctx, textInput("first"))
 	require.NoError(t, err)

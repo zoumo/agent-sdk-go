@@ -38,7 +38,7 @@ func startPeer(conn net.Conn, auto bool) *peer {
 	return startNegotiatingPeer(conn, auto, nil)
 }
 
-func startNegotiatingPeer(conn net.Conn, auto bool, promptCapabilities map[string]bool) *peer {
+func startNegotiatingPeer(conn net.Conn, auto bool, promptCapabilities map[string]bool, beforeAttachment ...string) *peer {
 	p := &peer{conn: conn, in: make(chan frame, 64), done: make(chan struct{})}
 	go func() {
 		defer close(p.done)
@@ -61,6 +61,11 @@ func startNegotiatingPeer(conn net.Conn, auto bool, promptCapabilities map[strin
 				}
 				result = map[string]any{"protocolVersion": 1, "agentCapabilities": capabilities}
 			case "session/new", "session/resume":
+				for _, raw := range beforeAttachment {
+					if p.write(json.RawMessage(raw)) != nil {
+						return
+					}
+				}
 				modes := []map[string]string{{"id": "default", "name": "Default"}}
 				if auto {
 					modes = append(modes, map[string]string{"id": "auto", "name": "Auto"})
@@ -150,7 +155,7 @@ func newConfiguredProvider(t *testing.T, auto bool, config adapter.Config) (*ada
 	return newNegotiatingProvider(t, auto, config, nil)
 }
 
-func newNegotiatingProvider(t *testing.T, auto bool, config adapter.Config, promptCapabilities map[string]bool) (*adapter.Core, <-chan launched, context.Context) {
+func newNegotiatingProvider(t *testing.T, auto bool, config adapter.Config, promptCapabilities map[string]bool, beforeAttachment ...string) (*adapter.Core, <-chan launched, context.Context) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	t.Cleanup(cancel)
@@ -160,7 +165,7 @@ func newNegotiatingProvider(t *testing.T, auto bool, config adapter.Config, prom
 		if err := remote.SetDeadline(time.Now().Add(10 * time.Second)); err != nil {
 			return nil, errors.Join(err, local.Close(), remote.Close())
 		}
-		p := startNegotiatingPeer(remote, auto, promptCapabilities)
+		p := startNegotiatingPeer(remote, auto, promptCapabilities, beforeAttachment...)
 		launches <- launched{opts, p}
 		return native.Attach(local, local, opts.ConnectionOptions)
 	}

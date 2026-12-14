@@ -339,12 +339,12 @@ func (h *v1Client) middleware() acp.Middleware {
 				if frame.method == localObservation || frame.method == localInvalidResponse {
 					return h.client.publish(Event{
 						Raw: frame.raw, InvalidResponse: frame.method == localInvalidResponse,
-					}, len(frame.raw))
+					}, false)
 				}
 				ctx = withRawFrame(ctx, frame)
 				err := next(ctx, frame.method, frame.params)
 				if frame.method != schema.ClientMethodsSessionUpdate {
-					return h.client.publish(Event{Raw: frame.raw}, len(frame.raw))
+					return h.client.publish(Event{Raw: frame.raw}, frame.unscopedBeforeAttachment())
 				}
 				if err != nil && !errors.Is(err, ErrInboundOverflow) && !errors.Is(err, ErrProtocol) {
 					// Future update variants can precede binding support.
@@ -365,7 +365,12 @@ func (h *v1Client) publishRequest(frame *inboundFrame, event Event) error {
 		defer close(frame.requestReady)
 	}
 	event.Raw = frame.raw
-	return h.client.publish(event, len(frame.raw))
+	bootstrap := event.Permission == nil && event.Elicitation == nil && frame.unscopedBeforeAttachment()
+	return h.client.publish(event, bootstrap)
+}
+
+func (f *inboundFrame) unscopedBeforeAttachment() bool {
+	return f.beforeSession && sessionIDIn(f.params) == ""
 }
 
 func (h *v1Client) SessionUpdate(ctx context.Context, _ *acp1.SessionNotification) error {
@@ -378,7 +383,7 @@ func (h *v1Client) publishPromptCompletion(ctx context.Context, frame *inboundFr
 	return h.client.publish(Event{
 		Raw:    frame.raw,
 		Prompt: &PromptCompletion{ID: frame.promptID, Response: response, Err: err},
-	}, len(frame.raw))
+	}, false)
 }
 
 func (h *v1Client) publishUpdate(ctx context.Context) error {
@@ -387,7 +392,7 @@ func (h *v1Client) publishUpdate(ctx context.Context) error {
 	if err != nil {
 		return h.client.transport.fail(err)
 	}
-	return h.client.publish(Event{Raw: frame.raw, Update: &update}, len(frame.raw))
+	return h.client.publish(Event{Raw: frame.raw, Update: &update}, false)
 }
 
 func decodeSessionUpdate(raw, payload json.RawMessage) (SessionUpdate, error) {

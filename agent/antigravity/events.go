@@ -36,8 +36,6 @@ func (s *session) publishNative(raw json.RawMessage, events []agent.Event) error
 func (s *session) project(event native.Event) error {
 	raw := event.Raw
 	switch {
-	case event.Prompt != nil:
-		return s.projectPrompt(event.Prompt, raw)
 	case event.Permission != nil:
 		return s.projectPermission(event.Permission, raw)
 	case event.Elicitation != nil:
@@ -48,10 +46,7 @@ func (s *session) project(event native.Event) error {
 		}
 		return s.projectUpdate(event.Update, raw)
 	default:
-		if raw == nil {
-			return nil
-		}
-		// Unknown messages and replies can still identify another session.
+		// Unknown messages and matched or unmatched replies can identify another session.
 		// Non-object params or results carry no readable session ID.
 		type scope struct {
 			SessionID string `json:"sessionId"`
@@ -67,6 +62,14 @@ func (s *session) project(event native.Event) error {
 			id = frame.Result.SessionID
 		}
 		if id != "" && id != s.ID() {
+			raw = nil
+		}
+		if event.Prompt != nil {
+			// A matched reply still settles its prompt even if its raw frame
+			// belongs to another session.
+			return s.projectPrompt(event.Prompt, raw)
+		}
+		if raw == nil {
 			return nil
 		}
 		if event.InvalidResponse {
@@ -122,9 +125,6 @@ func (s *session) projectUpdate(update *native.SessionUpdate, raw json.RawMessag
 		}
 	case "tool_call", "tool_call_update":
 		item, payload, partial = s.projectTool(update)
-		if payload == nil && !partial {
-			return s.publishNative(raw, nil)
-		}
 	case "user_message_chunk":
 		return s.publishNative(raw, nil)
 	case "usage_update":
@@ -337,7 +337,7 @@ func (s *session) projectTool(update *native.SessionUpdate) (string, agent.Paylo
 	identity, known := s.tools[id]
 	if !known {
 		if update.Kind == "tool_call_update" && update.Name == "" {
-			return "", nil, false
+			return "", nil, true
 		}
 		identity = toolIdentity{rand.Text(), update.Name, toolProvider(update.Name, rawInput), toolKind(update.ToolKind), update.Title}
 		if identity.name == "" {

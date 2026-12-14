@@ -1,5 +1,21 @@
 # 原生事件合并后的形式化验证复核
 
+## 第二轮复审修复
+
+产品复核点为 `a06c57ce47dd32a2c4c57f578c67d995daa52b28`，包含 ACP 启动和未知更新（`a06c57ce`）、Claude 取消结算和时间投影（`9cf81600`）、Pi 增量坐标（`efa31a6d`）。在该提交用旧清单运行 `TestFormalResults` 和 `verify:formal`，EventStream、Input、InteractionLedger、Interrupt 均报告源码漂移。CoreLease 的源码、TLC、Lean 和 Go 重放通过。
+
+| 场景 | 本轮源码与模型对应 |
+|---|---|
+| CoreLease | 模型跟踪共享租约和 Codex Core 的登记、丢弃及释放。ACP 在 `leases.Open` 的打开回调内分段读取启动回复，失败仍由该回调关闭客户端。正常的观察循环仍在成功登记后启动。共享租约和 Codex 接入点沿用原复核点。 |
+| EventStream | Claude 读循环先从待答表领取回复，再把成功的模型变更观察写入原生 FIFO，最后给调用方送回结算。调用方先移除待答项时，迟到的回复仅按普通控制回复处理。观察成功入队时，适配器仍在同一批内发布 `unknown` 用量及可选原文。原生时间转为 UTC 后越过 RFC3339 年界时，使用可编码的原偏移保留同一时刻。Pi 从解码中区分显式 `0` 与缺失或 `null`，后两种仍交付块 0 的增量，开启原文时以 `unsupported` 开头。模型从已投影批次开始，`Stage` 仍计整批条数和完整 JSON 字节，`Handoff` 和首错判据继续适用。清单补列 Pi 的坐标字段定义和 Claude 的 elicitation 缺口分支。 |
+| Input | `settleOnRead` 只为带回调的 `set_model` 启用。该回调和用量失效只改采样状态，沿观察分支跳过前台状态投影。输入写入门、占用与未知回执，以及解除占用所需的 Idle / Running 证据仍对应原动作。 |
+| InteractionLedger | Claude 的 elicitation 完成通知仍按服务器和请求 ID 匹配已登记的交互，再沿原路径发布关闭。兜底分支把原有缺口信封直接返回给流，去掉恒为 nil 的错误值。模型回执的待答表是出站控制请求表，原生权限登记及统一 Slot 的领取、锁外派发、结算和关闭发布权沿原路径。 |
+| Interrupt | 中断请求从同一个原生待答表取回对应回执。`settleOnRead` 对中断为 false，写入门的目标复查、Attempt 登记和等待取消走原路径。读循环仍按请求 ID 领取回执，模型变更观察与时间兜底均不提供前台工作证据。 |
+
+ACP 的启动前缀逐次在现有原生帧和字节预算内接纳。适配器读到并投影当前匹配回复后才派发下一项启动 RPC。显式关闭原文时跳过该启动读取步骤。未知实时更新保留帧与会话身份，仅解析其类型标签，已知更新和独立历史读取沿用原解码。ACP 的启动预算与解析位于这五项模型的覆盖范围外，由[受控启动测试](../agent/antigravity/native_startup_test.go)核对。
+
+[Claude 回执与取消测试](../agent/claude/sampling_native_integration_test.go)在双开关下覆盖读循环先结算、调用方先退出，以及取消已触发但读循环先拿到待答项。[Claude Open 和 Resume 测试](../agent/claude/native_events_integration_test.go)覆盖年界原文与后续帧。[Pi 增量测试](../agent/pi/native_events_test.go)核对文本和思考增量的显式零值、缺失、null、后继帧和缺口计数。现有模型、Lean 目标和 Go 重放继续核对各自性质。适配器测试覆盖模型之前的解析和投影。Claude 的真实 CLI 助手帧断言纳入编译检查，运行结果留待单独验收。MASS 订阅和持久化由跨仓验收覆盖。
+
 ## 发布复审修复
 
 本轮产品复核点为 `c809535dfde471d6ce61417d1368c9426d3cd5f1`，包含 ACP 会话归属与缺口修复 `c151969c`、Claude 诊断预算与采样顺序修复 `c809535d`、原生对象校验修复 `0a61ca4e`。以旧清单运行 `TestFormalResults` 和正常入口，EventStream、Input、InteractionLedger、Interrupt 在源码检查处报告漂移，CoreLease 的源码、TLC、Lean 和重放均通过。

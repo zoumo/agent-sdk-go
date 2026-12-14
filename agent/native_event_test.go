@@ -1,7 +1,9 @@
 package agent_test
 
 import (
+	"bytes"
 	"encoding/json"
+	"io"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -17,7 +19,7 @@ func nativeEnvelopeForTest(reason agent.NativeEventReason, native *agent.NativeE
 }
 
 func TestNativeEventJSON(t *testing.T) {
-	raw := json.RawMessage(`{"reason":null,"reason":9007199254740993,"Reason":"future","native":{"raw":{},"raw":"\uD800"}}`)
+	raw := json.RawMessage(`{"future":[null,9007199254740993,{"text":"原文\uD83D\uDE80"}]}`)
 	native := &agent.NativeEvent{AgentType: "codex", Raw: raw}
 	business := validEvent("", agent.SessionErrorPayload{Message: "example"})
 	business.Native = native
@@ -46,7 +48,12 @@ func TestNativeEventJSON(t *testing.T) {
 		for i := range wire {
 			wire[i] = ' '
 		}
-		assert.Equal(t, *native, *decoded.Native)
+		assert.Equal(t, native.AgentType, decoded.Native.AgentType)
+		decoder := json.NewDecoder(bytes.NewReader(decoded.Native.Raw))
+		decoder.UseNumber()
+		var fields map[string]any
+		require.NoError(t, decoder.Decode(&fields))
+		assert.Equal(t, []any{nil, json.Number("9007199254740993"), map[string]any{"text": "原文🚀"}}, fields["future"])
 	}
 }
 
@@ -97,10 +104,10 @@ func TestNativeEventJSONRejectsInvalidCombinations(t *testing.T) {
 		"old type":        `"type":"session.unsupported_native_event","payload":{"agentType":"codex","raw":{}}`,
 		"missing reason":  `"type":"session.native_event","payload":{},` + native,
 		"unknown reason":  `"type":"session.native_event","payload":{"reason":"future"},` + native,
-		"extra payload":   `"type":"session.native_event","payload":{"reason":"consumed","agentType":"codex"},` + native,
 		"missing native":  standalone,
 		"null native":     standalone + `,"native":null`,
-		"extra native":    standalone + `,"native":{"agentType":"codex","raw":{},"future":true}`,
+		"array native":    standalone + `,"native":[]`,
+		"missing raw":     standalone + `,"native":{"agentType":"codex"}`,
 		"null raw":        standalone + `,"native":{"agentType":"codex","raw":null}`,
 		"array raw":       standalone + `,"native":{"agentType":"codex","raw":[]}`,
 		"missing type":    standalone + `,"native":{"raw":{}}`,
@@ -108,26 +115,29 @@ func TestNativeEventJSONRejectsInvalidCombinations(t *testing.T) {
 		"work":            standalone + `,"work":{"id":"turn"},` + native,
 		"replay":          standalone + `,"replay":{"nativeRecordId":"old","native":{}},` + native,
 		"replay boundary": `"type":"session.replay_completed","payload":{"verification":"caller_acknowledged"},` + native,
-
-		"duplicate reason":         `"type":"session.native_event","payload":{"reason":"consumed","reason":"unsupported"},` + native,
-		"escaped duplicate reason": `"type":"session.native_event","payload":{"reason":"consumed","\u0072eason":"unsupported"},` + native,
-		"reason alias":             `"type":"session.native_event","payload":{"Reason":"consumed"},` + native,
-		"reason with alias":        `"type":"session.native_event","payload":{"reason":"consumed","REASON":"expanded"},` + native,
-		"duplicate native":         standalone + `,"native":null,` + native,
-		"native alias":             standalone + `,"Native":{"agentType":"codex","raw":{}}`,
-		"native with alias":        standalone + `,"Native":null,` + native,
-		"duplicate agentType":      standalone + `,"native":{"agentType":"pi","agentType":"codex","raw":{}}`,
-		"agentType alias":          standalone + `,"native":{"AgentType":"codex","raw":{}}`,
-		"duplicate raw":            standalone + `,"native":{"agentType":"codex","raw":null,"raw":{}}`,
-		"raw alias":                standalone + `,"native":{"agentType":"codex","RAW":{}}`,
-		"raw with alias":           standalone + `,"native":{"agentType":"codex","raw":{},"Raw":{}}`,
-		"native alias on business": `"type":"session.error","payload":{"message":"example"},"NATIVE":{"agentType":"codex","raw":{}}`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			var decoded agent.Event
 			require.Error(t, json.Unmarshal([]byte(base+suffix+"}"), &decoded))
 		})
 	}
+}
+
+func TestNativeEventJSONContinuesToNextBusinessEvent(t *testing.T) {
+	const base = `{"eventId":"33b46a9a-bbd5-4e4b-8947-cf1c599b9883","time":"2026-12-14T00:00:00Z","sessionId":"s1",`
+	wire := []byte(base + `"type":"session.native_event","payload":{"Reason":"consumed","future":true},` +
+		`"Native":{"AgentType":"codex","future":true,"RAW":{"key":1,"key":2,"text":"\uD800"}}}` +
+		base + `"type":"session.error","payload":{"message":"next"}}`)
+	decoder := json.NewDecoder(bytes.NewReader(wire))
+	var event agent.Event
+	require.NoError(t, decoder.Decode(&event))
+	assert.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, event.Payload)
+	require.NotNil(t, event.Native)
+	assert.Equal(t, "codex", event.Native.AgentType)
+	require.NoError(t, decoder.Decode(&event))
+	assert.Equal(t, agent.SessionErrorPayload{Message: "next"}, event.Payload)
+	assert.Nil(t, event.Native)
+	require.ErrorIs(t, decoder.Decode(&event), io.EOF)
 }
 
 func TestNativeEventJSONPreservesBusinessPayloadDecoding(t *testing.T) {

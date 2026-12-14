@@ -191,9 +191,14 @@ func (c *Client) CloseSession(ctx context.Context, id string) (Response, error) 
 	return response, err
 }
 
+const (
+	setSessionModeMethod   = "session/set_mode"
+	setSessionConfigMethod = "session/set_config_option"
+)
+
 func (c *Client) SetSessionMode(ctx context.Context, id, modeID string) (Response, error) {
 	var response Response
-	err := c.protocol.call(ctx, "session/set_mode", struct {
+	err := c.protocol.call(ctx, setSessionModeMethod, struct {
 		SessionID string `json:"sessionId"`
 		ModeID    string `json:"modeId"`
 	}{id, modeID}, &response, &response)
@@ -203,7 +208,7 @@ func (c *Client) SetSessionMode(ctx context.Context, id, modeID string) (Respons
 // SetSessionConfigOption writes a native select option value.
 func (c *Client) SetSessionConfigOption(ctx context.Context, id, configID, value string) (ConfigResponse, error) {
 	var response ConfigResponse
-	err := c.protocol.call(ctx, "session/set_config_option", struct {
+	err := c.protocol.call(ctx, setSessionConfigMethod, struct {
 		SessionID string `json:"sessionId"`
 		ConfigID  string `json:"configId"`
 		Value     string `json:"value"`

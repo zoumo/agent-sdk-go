@@ -67,7 +67,7 @@ SDK 不修改 `~/.gemini/antigravity-cli/settings.json`、`~/.gemini/config/*` �
 | `LoadSessionHistory` | 记录请求与响应之间的用户和助手更新，按线序返回。反向请求使读取失败。消息帧总字节数受 `MaxPendingBytes` 限制。 |
 | `session/prompt`、`session/cancel` | 前一个 prompt 尚未返回时可继续提交。已接纳的 prompt 由连接管理，提交 context 取消不会隐式发送 `session/cancel`。`Interrupt` 即使在本地撤回了尚未写出的排队 prompt，仍会尽可能向对端发送 `session/cancel`，由底层 Agent 决定具体取消行为。统一输入回执只报告写出，最终 `stopReason` 从原生响应观察。 |
 | `session/set_mode`、`session/set_config_option` | 模式来自附着响应。配置选项保留原生 ID 与字面值，按原生响应报告接受或拒绝。 |
-| `session/request_permission` | 连接使用原请求 ID 回答。统一层只公开 `allow_once`、`reject_once` 对应的选项，并允许取消请求。 |
+| `session/request_permission` | 连接使用原请求 ID 回答。统一层只公开 `allow_once`、`reject_once` 对应的选项，并允许取消请求。包含其他选项时报告映射缺口。开启原生事件时，先交付一条 `unsupported`，随后交付仍可回答的审批。 |
 | `elicitation/create` | 客户端声明表单能力后可以接收表单，并以原请求 ID 回答。统一表单接受字符串、布尔值、数字和字符串数组。URL elicitation 未接入。 |
 
 Core 报告适配器可处理音频的能力。Open 和 Resume 后，只有 `initialize` 响应声明 `agentCapabilities.promptCapabilities.audio` 的 Session 才接受音频。未声明或为 `false` 时，统一适配器以 `content_block_unsupported` 拒绝该输入，不发送 `session/prompt`。音频使用 ACP `audio`。PDF 和视频作为 `EmbeddedResource` 发送实际的 MIME 类型和内容。`embeddedContext` 不保证模型能读取任意 MIME，也不改变传输限制。
@@ -90,7 +90,7 @@ ACP v1 的工具更新与助手文字可在同一个 Prompt 内交错。统一�
 - 保留 Session 响应的 `models` 及工具更新的 `name`、`args`。统一工具投影优先使用 `rawInput`，缺失时回退到 `args`。
 - 按需加载的 MCP 调用保留原生工具名 `call_mcp_tool`。原生输入确认 `ServerName` 和 `ToolName` 时，统一工具来源为 `mcp:<ServerName>`。
 - `_meta.antigravity.autoReview` 声明 CLI 可在工具调用或审批请求上提供逐次自动审查结果或转人工的原因。SDK 不将这些细节映射为统一事件字段。这一声明不表示当前 Session 可选 `auto`，也不改变[权限预设](../agent/design.md#权限预设)。
-- 在类型分派前保留原始 JSON-RPC 帧。原生客户端的 `Raw` 提供完整帧，包含未知字段。可读取身份与类型的未知更新继续交付。统一适配器按[原生事件合同](../agent/events.md#原生事件)投影当前会话的更新、反向请求、控制通知与 Prompt 响应。反向请求按接收顺序进入流，原有回答继续独立结算。重复或迟到的响应保留原文，已结算的业务事件只发布一次。
+- 在类型分派前保留原始 JSON-RPC 帧。原生客户端的 `Raw` 提供完整帧，包含未知字段。可读取身份与类型的未知更新继续交付。统一适配器按[原生事件合同](../agent/events.md#原生事件)投影当前会话的更新、反向请求、控制通知、模式和配置回复及 Prompt 响应。没有类型分支的请求和通知按 `params.sessionId` 核对会话，回复按 `result.sessionId` 核对。反向请求与控制回复按接收顺序进入流，原有请求及回答继续独立结算。重复或迟到的响应保留原文，已结算的业务事件只发布一次。
 - 最后一个已发起的 Prompt 结束时，按交互过期、Turn 用量、Idle 状态的顺序发布同批事件。原生响应只交付一份。SDK 本地中断或关闭所产生的交互结算没有原生响应来源。
 
 ## 升级验收

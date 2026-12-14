@@ -216,12 +216,13 @@ type wireCall struct {
 }
 
 const (
-	localMethod         = "antigravity.local/"
-	localPromptToken    = "antigravity.local.call"
-	localPromptResponse = "antigravity.local/prompt-response"
-	localObservation    = "antigravity.local/observation"
-	cancelRequestMethod = "$/cancel_request"
-	maxPendingCancels   = 2
+	localMethod          = "antigravity.local/"
+	localPromptToken     = "antigravity.local.call"
+	localPromptResponse  = "antigravity.local/prompt-response"
+	localObservation     = "antigravity.local/observation"
+	localInvalidResponse = "antigravity.local/invalid-response"
+	cancelRequestMethod  = "$/cancel_request"
+	maxPendingCancels    = 2
 )
 
 const (
@@ -377,8 +378,8 @@ func (t *wireTransport) ReadMessage(ctx context.Context) (jsontext.Value, error)
 	if err != nil || (len(msg.Result) == 0) == (len(msg.Error) == 0) {
 		return nil, t.fail(ErrProtocol)
 	}
-	var observationID string
-	matched := false
+	var observationID, matchedMethod string
+	observation := t.observation.Load()
 	t.mu.Lock()
 	if call := t.outByID[id]; call != nil && call.response == nil {
 		if call.load != nil {
@@ -392,20 +393,32 @@ func (t *wireTransport) ReadMessage(ctx context.Context) (jsontext.Value, error)
 			t.mu.Unlock()
 			return nil, t.fail(ErrInboundOverflow)
 		}
-		matched = true
 		call.response = frame.Clone()
 		observationID = call.observationID
+		matchedMethod = call.method
 	}
 	t.mu.Unlock()
-	if observationID == "" {
-		if !matched && t.observation.Load() == observeNative {
+
+	// Observe in receive order and then let the binding settle the original RPC.
+	if observationID != "" {
+		return t.observeBeforeDispatch(frame, localPromptResponse, observationID)
+	}
+	if observation != 0 {
+		var target any
+		switch matchedMethod {
+		case setSessionConfigMethod:
+			target = &ConfigResponse{}
+		case setSessionModeMethod:
+			target = &Response{}
+		}
+		if target != nil && errors.Is(decodeRPCPayload(frame, msg.Result, msg.Error, target), ErrProtocol) {
+			return t.observeBeforeDispatch(frame, localInvalidResponse, "")
+		}
+		if observation == observeNative && (target != nil || matchedMethod == "") {
 			return t.observeBeforeDispatch(frame, localObservation, "")
 		}
-		return frame, nil
 	}
-	// The binding dispatches notifications in order but delivers RPC results
-	// on the caller goroutine. Put this response in both paths.
-	return t.observeBeforeDispatch(frame, localPromptResponse, observationID)
+	return frame, nil
 }
 
 func (t *wireTransport) observeBeforeDispatch(frame jsontext.Value, method, promptID string) (jsontext.Value, error) {

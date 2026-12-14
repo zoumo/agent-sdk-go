@@ -31,6 +31,7 @@ func (s *session) projectPermission(request *native.PermissionRequest, raw json.
 	payload := agent.InteractionRequest{
 		Kind: entry.kind, Title: request.ToolCall.Title, ToolCallID: request.ToolCall.ToolCallID,
 	}
+	partial := false
 	for _, option := range request.Options {
 		var kind agent.PermissionOptionKind
 		switch option.Kind {
@@ -39,6 +40,7 @@ func (s *session) projectPermission(request *native.PermissionRequest, raw json.
 		case "reject_once":
 			kind = agent.PermissionReject
 		default:
+			partial = true
 			continue
 		}
 		payload.Options = append(payload.Options, agent.PermissionOption{
@@ -54,7 +56,7 @@ func (s *session) projectPermission(request *native.PermissionRequest, raw json.
 		entry.cancel()
 		return s.unmapped(raw)
 	}
-	return s.registerInteraction(entry, payload, raw)
+	return s.registerInteraction(entry, payload, raw, partial)
 }
 
 func (s *session) projectForm(request *native.ElicitationRequest, raw json.RawMessage) error {
@@ -68,15 +70,19 @@ func (s *session) projectForm(request *native.ElicitationRequest, raw json.RawMe
 		entry.cancel()
 		return s.unmapped(raw)
 	}
-	return s.registerInteraction(entry, payload, raw)
+	return s.registerInteraction(entry, payload, raw, false)
 }
 
-func (s *session) registerInteraction(entry *interaction, request agent.InteractionRequest, raw json.RawMessage) error {
+func (s *session) registerInteraction(entry *interaction, request agent.InteractionRequest, raw json.RawMessage, partial bool) error {
+	var events []agent.Event
+	if partial {
+		events = append(events, eventenvelope.NativeGap(time.Time{}, nil))
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.closed || s.interrupting {
 		entry.cancel()
-		return s.publishNative(raw, nil)
+		return s.publishNative(raw, events)
 	}
 	if s.workID == "" && s.writing != nil && s.writing.write.Started() {
 		// A request can arrive before the transport wakes the prompt writer.
@@ -84,7 +90,7 @@ func (s *session) registerInteraction(entry *interaction, request agent.Interact
 	}
 	if s.workID == "" {
 		entry.cancel()
-		return s.publishNative(raw, nil)
+		return s.publishNative(raw, events)
 	}
 	ref, sequence, err := s.ledger.Allocate()
 	if err != nil {
@@ -98,7 +104,7 @@ func (s *session) registerInteraction(entry *interaction, request agent.Interact
 		return s.unmapped(raw)
 	}
 	s.interactions[ref] = entry
-	return s.publishNative(raw, []agent.Event{event})
+	return s.publishNative(raw, append(events, event))
 }
 
 func (entry *interaction) cancel() {

@@ -432,6 +432,7 @@ func TestOlderPromptCompletesWhileSteerIsQueued(t *testing.T) {
 		releaseWrite()
 		peer.reply(t, peer.next(t, ctx, "session/set_config_option"), map[string]any{"configOptions": []any{}})
 		require.NoError(t, <-configured)
+		nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
 		peer.update(t, map[string]any{"sessionUpdate": "future_after_completion"})
 		nextEvent(t, ctx, stream, agent.EventSessionNativeEvent)
 		synctest.Wait()
@@ -691,6 +692,7 @@ func TestPromptUsageWhileInterruptWriteSettles(t *testing.T) {
 					assert.NotEqual(t, agent.ErrorOutcomeUnknown, agent.CodeOf(err))
 					peer.reply(t, peer.next(t, ctx, "session/set_config_option"), map[string]any{"configOptions": []any{}})
 					require.NoError(t, <-configured)
+					nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
 				}
 				peer.update(t, map[string]any{"sessionUpdate": "future_after_completion"})
 				nextEvent(t, ctx, stream, agent.EventSessionNativeEvent)
@@ -767,6 +769,7 @@ func TestPermissionAndFormAreAnswerableOnlyOnceByTheirAttachment(t *testing.T) {
 	assert.JSONEq(t, `{"outcome":{"outcome":"`+string(agent.PermissionCancelled)+`"}}`, string(frame.Result))
 	permissionParams["sessionId"] = sessionID
 	p.request(t, "perm", "session/request_permission", permissionParams)
+	nextNativeEvent(t, ctx, stream, agent.NativeEventUnsupported)
 	permission := nextEvent(t, ctx, stream, agent.EventInteractionRequested).Payload.(agent.InteractionRequestedPayload)
 	assert.True(t, permission.Blocking)
 	require.Len(t, permission.Request.Options, 2)
@@ -836,6 +839,7 @@ func TestPermissionAndFormAreAnswerableOnlyOnceByTheirAttachment(t *testing.T) {
 	assert.Equal(t, form.Interaction, closed.Interaction)
 
 	p.request(t, "reject", "session/request_permission", permissionParams)
+	nextNativeEvent(t, ctx, stream, agent.NativeEventUnsupported)
 	rejected := nextEvent(t, ctx, stream, agent.EventInteractionRequested).Payload.(agent.InteractionRequestedPayload)
 	_, err = s.Answer(ctx, rejected.Interaction, agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "r"})
 	require.NoError(t, err)
@@ -1227,6 +1231,9 @@ func TestInterruptWithdrawsQueuedSteer(t *testing.T) {
 		peer.next(t, ctx, "session/cancel")
 		peer.reply(t, config, map[string]any{"configOptions": []any{}})
 		require.NoError(t, <-configErr)
+		stream, err := s.Events()
+		require.NoError(t, err)
+		nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
 		require.NoError(t, <-interruptErr)
 		assert.Equal(t, agent.InterruptReceipt{Target: first.Submission, Result: agent.InterruptAcknowledged, Acceptance: agent.Acceptance{Sent: new(true)}}, <-interruptResult)
 
@@ -1347,6 +1354,7 @@ func TestInterruptSettlesSubmittedAnswersAtTheWriteBoundary(t *testing.T) {
 					config := peer.next(t, ctx, "session/set_config_option")
 					peer.reply(t, config, map[string]any{"configOptions": []any{}})
 					require.NoError(t, <-configErr)
+					nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
 				}
 				replies := make(map[string]string)
 				var cancels int
@@ -1470,6 +1478,9 @@ func TestStartOrSteerCancelsQueuedAndBlockedWrites(t *testing.T) {
 			configReq := peer.next(t, ctx, "session/set_config_option")
 			peer.reply(t, configReq, map[string]any{"configOptions": []any{}})
 			require.NoError(t, <-configDone)
+			stream, err := s.Events()
+			require.NoError(t, err)
+			nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
 			synctest.Wait()
 			assert.Empty(t, peer.in)
 		})

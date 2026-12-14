@@ -1,6 +1,7 @@
 package antigravity_test
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"io"
@@ -235,7 +236,8 @@ func TestNativeEventsSessionRoutingAndPermissionGap(t *testing.T) {
 				assert.Equal(t, "marker", marker.Payload.(agent.MessageChunk).Content[0].Text.Text)
 				if !disabled {
 					require.NotNil(t, marker.Native)
-					assert.Equal(t, chunk, string(marker.Native.Raw))
+					assert.Truef(t, bytes.Equal([]byte(chunk), marker.Native.Raw),
+						"marker raw frame differs: want %q, got %q", chunk, marker.Native.Raw)
 				}
 
 				controller := s.(agent.ConfigController)

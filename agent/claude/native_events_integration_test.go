@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -221,7 +222,7 @@ func TestClaudeNativeUnmappedDiagnostics(t *testing.T) {
 
 func TestClaudeNativeResumeStartupCapacity(t *testing.T) {
 	for _, count := range []int{128, 129, 257} {
-		t.Run(fmt.Sprint(count), func(t *testing.T) {
+		t.Run(strconv.Itoa(count), func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 			defer cancel()
 			cwd, config := t.TempDir(), newResumeConfigDir(t)

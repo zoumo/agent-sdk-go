@@ -1,5 +1,11 @@
 # 原生事件合并后的形式化验证复核
 
+## 统一事件解码
+
+从 `418ae672` 到 `84669b936b6df813eaf4aa9a7cdfa60083a041ff`，EventStream 清单内只有 `agent/event_json.go` 变化。旧清单的 `TestFormalResults/selected` 在该文件摘要检查处停止。[原生事件合同](../harness/modules/agent/events.md#原生事件)改为按统一事件规则解码字段，取消重复成员和大小写的专门检查。[信封测试](../agent/native_event_test.go)验证扩展字段、数值精度、数组顺序和有效 Unicode，并检查含重复成员和孤立代理项的原文之后仍能读取业务事件。
+
+变化限于 `Event.UnmarshalJSON` 和载荷解码。实时批次仍由 `Stream.Publish` 交付，[历史交接暂存](../agent/internal/eventstream/replay.go)仍通过 `json.Marshal` 按完整信封计费。顺序、首错和容量判据、模型、重放与变异用例保持不变。
+
 ## 第三次发布复审修复
 
 产品复核点为 `418ae6724172fba184c3667337edc78f9e4abb3a`，包含严格解码（`705d7cb9`、`d65f3319`）和 ACP 控制观察接纳（`61a51dea`、`418ae672`）。从上一轮集成点 `5ae4b680` 核对生产文件及调用边界。旧清单运行 `TestFormalResults` 和 `verify:formal` 时，EventStream 和 InteractionLedger 在源码摘要检查处停止。CoreLease、Input 和 Interrupt 通过正常入口。

@@ -1,5 +1,5 @@
 id = "eventstream"
-commit = "418ae6724172fba184c3667337edc78f9e4abb3a"
+commit = "84669b936b6df813eaf4aa9a7cdfa60083a041ff"
 directories = [
   "agent/internal/eventstream", "internal/queue", "agent/internal/historyreader",
   "agent/internal/eventenvelope",
@@ -55,7 +55,7 @@ tests = [
 "agent/internal/historyreader/reader.go" = "e2a9e8e2b79b62f02742940487798697e6fd44f4844412af3bf6d0be13fdbc53"
 "agent/internal/eventenvelope/envelope.go" = "6838bc41437df0ba6df3c413200ef7330d9bce130b8dc0933932987e6f518b76"
 "agent/event.go" = "5f749ddbdef3cd5dd99589d8403903cda9024ebd5b676fe180650adace480bd3"
-"agent/event_json.go" = "0609a338e9cbc44c63523c0f2fa50a422993db5255f7ffeb8e00c4cb1d7dd85b"
+"agent/event_json.go" = "5a34501e69ea7a126f8a238f7921de71d405611a4e75cf5f4f07dda036f9d000"
 "agent/error_reasons.go" = "5c9d0e9e9049ad7b7840ad8baac18ff32c69d6b4086951e903998f9bede44dde"
 "agent/errors.go" = "53efbe794f8e49c63e98e8b78ab37095bc8e4944fbc8c6bd524aa3edf85829ee"
 "agent/history.go" = "f03b40ea9daaab289832436110ae24eb9542b81b0302499c364e0291209bc90e"

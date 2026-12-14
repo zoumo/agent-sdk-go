@@ -349,6 +349,8 @@ func TestOpenOptionsReachWireAndAgentOutputIsPreserved(t *testing.T) {
 	assert.Equal(t, "echo "+apiKey, nativeErr.Message)
 	assert.JSONEq(t, `{"echo":"`+secretEnv+`"}`, string(nativeErr.Data))
 	assert.Contains(t, string(nativeErr.Raw), apiKey)
+	configReply := nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
+	assert.Equal(t, string(nativeErr.Raw), string(configReply.Native.Raw))
 
 	_, err = session.StartOrSteer(ctx, textInput("ask for approval"))
 	require.NoError(t, err)

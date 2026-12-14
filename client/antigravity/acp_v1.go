@@ -132,21 +132,7 @@ func (p *acpV1) cancel(ctx context.Context, id string) (<-chan error, error) {
 
 func (p *acpV1) result(ctx context.Context, callErr error, raw json.RawMessage, result any) error {
 	if len(raw) != 0 && ctx.Err() == nil {
-		var msg struct {
-			Result json.RawMessage `json:"result"`
-			Error  *RPCError       `json:"error"`
-		}
-		if err := json.Unmarshal(raw, &msg); err != nil {
-			return ErrProtocol
-		}
-		if msg.Error != nil {
-			msg.Error.Raw = raw
-			return msg.Error
-		}
-		if result != nil && json.Unmarshal(msg.Result, result) != nil {
-			return ErrProtocol
-		}
-		return nil
+		return decodeRPCResult(raw, result)
 	}
 	if err := ctx.Err(); err != nil && context.Cause(p.wire.ctx) == nil { //nolint:contextcheck // Inspects transport lifetime cause, not a new context.
 		return err
@@ -158,6 +144,34 @@ func (p *acpV1) result(ctx context.Context, callErr error, raw json.RawMessage, 
 		return callErr
 	}
 	return ErrProtocol
+}
+
+func decodeRPCResult(raw json.RawMessage, result any) error {
+	var msg struct {
+		Result json.RawMessage `json:"result"`
+		Error  json.RawMessage `json:"error"`
+	}
+	if err := json.Unmarshal(raw, &msg); err != nil {
+		return ErrProtocol
+	}
+	return decodeRPCPayload(raw, msg.Result, msg.Error, result)
+}
+
+func decodeRPCPayload(raw, resultJSON, errorJSON []byte, result any) error {
+	if len(errorJSON) != 0 {
+		var rejection *RPCError
+		if json.Unmarshal(errorJSON, &rejection) != nil {
+			return ErrProtocol
+		}
+		if rejection != nil {
+			rejection.Raw = raw
+			return rejection
+		}
+	}
+	if result != nil && json.Unmarshal(resultJSON, result) != nil {
+		return ErrProtocol
+	}
+	return nil
 }
 
 func (p *acpV1) prompt(ctx context.Context, id string, blocks []ContentBlock, options PromptOptions) (PromptResponse, error) { //nolint:contextcheck // Admitted prompts run on connection lifetime, not the admission ctx.
@@ -322,8 +336,10 @@ func (h *v1Client) middleware() acp.Middleware {
 				if frame.promptID != "" {
 					return h.publishPromptCompletion(ctx, frame)
 				}
-				if frame.method == localObservation {
-					return h.client.publish(Event{Raw: frame.raw}, len(frame.raw))
+				if frame.method == localObservation || frame.method == localInvalidResponse {
+					return h.client.publish(Event{
+						Raw: frame.raw, InvalidResponse: frame.method == localInvalidResponse,
+					}, len(frame.raw))
 				}
 				ctx = withRawFrame(ctx, frame)
 				err := next(ctx, frame.method, frame.params)

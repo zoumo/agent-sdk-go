@@ -48,22 +48,29 @@ func (s *session) project(event native.Event) error {
 		}
 		return s.projectUpdate(event.Update, raw)
 	default:
-		// Untyped extensions may still identify a different session.
-		var frame struct {
-			Method string `json:"method"`
-			Params struct {
-				SessionID json.RawMessage `json:"sessionId"`
-			} `json:"params"`
-		}
 		if raw == nil {
 			return nil
 		}
-		// Extensions can have non-object params. Keep their method even
-		// when the params have no readable session ID.
+		// Unknown messages and replies can still identify another session.
+		// Non-object params or results carry no readable session ID.
+		type scope struct {
+			SessionID string `json:"sessionId"`
+		}
+		var frame struct {
+			Method string `json:"method"`
+			Params scope  `json:"params"`
+			Result scope  `json:"result"`
+		}
 		_ = json.Unmarshal(raw, &frame)
-		var id string
-		if json.Unmarshal(frame.Params.SessionID, &id) == nil && id != "" && id != s.ID() {
+		id := frame.Params.SessionID
+		if frame.Method == "" {
+			id = frame.Result.SessionID
+		}
+		if id != "" && id != s.ID() {
 			return nil
+		}
+		if event.InvalidResponse {
+			return s.unmapped(raw)
 		}
 		switch frame.Method {
 		case "", "$/cancel_request", "auth/status_update", "elicitation/complete":

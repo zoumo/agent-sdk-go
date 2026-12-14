@@ -129,7 +129,7 @@ func replayCodexLedger(t *testing.T, resolveBeforeReceipt bool) {
 		require.Equal(t, new(true), result.receipt.Acceptance.Sent)
 		notification.releaseOnce()
 	}
-	requireLedgerSettlement(t, ctx, stream, want, resolveBeforeReceipt)
+	requireLedgerSettlement(t, ctx, stream, ledgerResolution, want, resolveBeforeReceipt)
 	_, err = session.Answer(ctx, ref, answer)
 	require.Equal(t, agent.ErrorInvalidArgument, agent.CodeOf(err))
 	require.Equal(t, "invalid_interaction_ref", errorReason(t, err))
@@ -208,7 +208,7 @@ func TestFormalInteractionLedgerCodexRemoved(t *testing.T) {
 	want := agent.InteractionClosedPayload{
 		Interaction: ref, Outcome: agent.InteractionCancelled, Reason: "native_resolved",
 	}
-	requireLedgerSettlement(t, ctx, stream, want, false)
+	requireLedgerSettlement(t, ctx, stream, ledgerResolution, want, false)
 	_, err := session.Answer(ctx, ref, answer)
 	require.Equal(t, agent.ErrorInvalidArgument, agent.CodeOf(err))
 	require.NoError(t, session.Close(ctx))

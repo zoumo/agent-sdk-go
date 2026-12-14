@@ -188,7 +188,7 @@ func TestOutcomeUnknownConsumesInteractionAuthority(t *testing.T) {
 	assert.Equal(t, codex.OutcomeUnknown, answerErr.Dispatch)
 	require.Empty(t, pendingInteractionEvents(t, session))
 
-	requireLedgerSettlement(t, ctx, stream, agent.InteractionClosedPayload{
+	requireLedgerSettlement(t, ctx, stream, ledgerResolution, agent.InteractionClosedPayload{
 		Interaction: requested.Interaction,
 		Outcome:     agent.InteractionFailed,
 		Reason:      "answer_outcome_unknown",
@@ -850,6 +850,7 @@ func requireLedgerSettlement(
 	t *testing.T,
 	ctx context.Context,
 	stream agent.EventStream,
+	resolutionFrame string,
 	want agent.InteractionClosedPayload,
 	allowLocalSettlement bool,
 ) {
@@ -865,7 +866,7 @@ func requireLedgerSettlement(
 	} else {
 		require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventExpanded}, source.Payload)
 	}
-	requireCodexRaw(t, source, ledgerResolution)
+	requireCodexRaw(t, source, resolutionFrame)
 	require.Nil(t, closed.Native)
 	require.Nil(t, state.Native)
 	require.Equal(t, want, closed.Payload)

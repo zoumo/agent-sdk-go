@@ -522,7 +522,7 @@ func (s *session) projectReceived(received claude.Received) ([]agent.Event, erro
 		if s.ownsNativeFrame(received.Event) {
 			raw = received.Raw
 		}
-	case claudecontrol.ContextSummaryObserved:
+	case claudecontrol.ContextSummaryObserved, claudecontrol.ModelChangeAccepted:
 		if s.ownsNativeFrame(received.Event) {
 			raw = received.Event.Raw
 		}

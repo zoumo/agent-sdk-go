@@ -28,7 +28,8 @@ func TestResumeStagingRejectsExcessEventsAndBytes(t *testing.T) {
 		limit int
 	}{
 		{ReceivedNative, maxResumeBusinessEvents},
-		{claudecontrol.LiveConsumed, maxResumeCaptureEvents},
+		{claudecontrol.LiveConsumed, maxResumeObservationEvents},
+		{claudecontrol.LiveUnmapped, maxResumeObservationEvents},
 	} {
 		t.Run(string(test.kind)+"/events", func(t *testing.T) {
 			s := &Session{resumeStaging: resumeStaging{active: true}}

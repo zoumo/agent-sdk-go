@@ -52,6 +52,8 @@ func (s *session) convertReceived(received claude.Received) ([]agent.Event, erro
 		return s.observationGap(received)
 	case claudecontrol.LiveUnmapped:
 		return s.unsupportedNativeEvent(received, received.Event.Type, received.Event.Subtype, map[string]any{})
+	case claudecontrol.ModelChangeAccepted:
+		return s.observeModelChange()
 	case claudecontrol.ContextSummaryObserved:
 		return s.observeContextSummary(received)
 	default:

@@ -39,6 +39,8 @@ SDK 不修改 `~/.gemini/antigravity-cli/settings.json`、`~/.gemini/config/*` �
 
 传输限制单帧大小、待处理帧数和字节数。默认单帧上限为 8 MiB，每个入站积压上限为 128 帧和 32 MiB，待处理帧数也限制在途 RPC 数量。入站帧超限或积压溢出时关闭连接，`Receive` 先交付已接纳的事件，再返回终止原因。写入通知只在整帧写出后触发。
 
+启用会话观察时，入站分派与事件交付各为匹配的控制帧保留一个额外位置，包括附着成功回复、配置与 Prompt 回复，以及首次匹配仍在途请求的 `$/cancel_request`。所有帧在各自阶段共用原有字节上限，按原始帧大小计费。业务帧仍受原有帧数限制，重复或未匹配的控制观察使用普通位置。事件按接收顺序交付。
+
 ### Session 进程证据
 
 原生客户端在 `Start` 后提供 `LocalProcess`。`Attach` 和 `Connect` 不提供进程证据。统一适配器的 `Open` 和 `Resume` 仅为拥有进程的 Session 提供[本地子进程生命周期](../agent/design.md#本地子进程生命周期)。关闭或终止一个 Session 的进程不会改变同一 Core 中的其他 Session。

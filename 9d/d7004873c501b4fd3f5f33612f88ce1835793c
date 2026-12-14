@@ -1,0 +1,40 @@
+verification/eventstream/manifest.toml
+  s_48d4197ba8d8f1::t_8faf04b961906d 2-6,8,22-25,39,54-56,60,62,64,66,68-76,78,80-91
+verification/native-event-source-review.md
+  s_48d4197ba8d8f1::t_413bba5c59e9d6 1-17
+verification/corelease/manifest.toml
+  s_48d4197ba8d8f1::t_3310a1f9d0a937 2,28
+verification/eventstream/README.md
+  s_48d4197ba8d8f1::t_413bba5c59e9d6 26,35
+verification/input/manifest.toml
+  s_48d4197ba8d8f1::t_08a7492664ce27 2,42-44,50,60-61,66,68,73,79,85,87,91,93,101-102
+verification/interactionledger/manifest.toml
+  s_48d4197ba8d8f1::t_1f1291421f6d6f 2-3,92-94,100,110-111,116,118,123,129,135,137,143-144,147,159-161,165-167
+verification/interactionledger/README.md
+  s_48d4197ba8d8f1::t_413bba5c59e9d6 24-25,43
+agent/codex/interactions_failure_test.go
+  s_48d4197ba8d8f1::t_a5ff68b1312331 20-21,845-875
+  s_48d4197ba8d8f1::t_b238f9cc5b2f4f 876
+verification/README.md
+  s_48d4197ba8d8f1::t_1f8a12b955e123 56-57
+verification/interrupt/manifest.toml
+  s_48d4197ba8d8f1::t_06d84f74eb7135 2,35-37,43,53-54,59,61,66,72,78,80,88-89,108,110,113,123,163,165-166
+agent/internal/eventstream/formal_eventstream_test.go
+  s_48d4197ba8d8f1::t_0efdf2a02411ae 18,168-203,388-390
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9dd7004873c501b4fd3f5f33612f88ce1835793c",
+  "prompts": {},
+  "sessions": {
+    "s_48d4197ba8d8f1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27299-eac5-75d0-8b23-387b20b2f438",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    }
+  }
+}

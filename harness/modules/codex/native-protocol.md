@@ -59,6 +59,16 @@ stdio 以换行分隔 JSON 信封。两种 WebSocket 传输均关闭压缩，每
 
 构造要求非空且未取消的 context。对 Unix 和网络 WebSocket，调用方期限和 `Limits.CallTimeout` 中先到者约束从拨号到写完 `initialized` 的整个过程，升级和初始化不分别重置期限。握手阻塞或响应畸形时仍须响应取消和超时，错误保留 `context.Canceled` 或 `context.DeadlineExceeded`。成功返回后，取消构造 context 不关闭 Client。后续 RPC 使用各自的 context。
 
+## 后台 Terminal
+
+`thread/backgroundTerminals/list` 和 `thread/backgroundTerminals/terminate` 需要启用实验 API。原生 Session 将请求绑定到自己的 `threadId`。列表沿同一附着的 `nextCursor` 拉取完整页链。查询失败、重复游标、空身份、重复进程身份和超限均使整次观察无效。停止请求使用原生 `processId`，响应中的 `terminated` 表示原生停止结果。原生进程身份与 OS PID 分开。SDK 不调用批量清理。
+
+统一适配器在 app-server 标识含可识别的 0.177.3 或更新版本且启用实验 API 时探测。旧版、缺少可识别版本和未启用实验 API 的附着不主动探测。原生方法不存在或实验能力被拒绝时，停止该方法的自动使用。
+
+命令开始或结束、Turn 结束、附着恢复都会触发刷新。每个附着顺序查询，同一时间最多一次分页扫描。已报告的 Terminal 或未结算的本线程命令触发轮询。只有原生列表命中才发布后台 Terminal；明确命令终态或后续完整列表可以移除。晚于查询开始的相关原生事件会使在途结果过期。附着结束使在途观察失效。
+
+Codex 0.177.3 会在工作退出后重新分配 `processId`，而停止请求无法同时校验 `itemId` 或工作代次。即使停止前刷新列表，工作也可能在刷新和请求执行之间结束并被替换。统一快照省略 Codex Terminal 的取消对象，`CancelBackground` 返回 `unsupported`。原生方法保留 `terminated` 的返回值，供直接操作原生协议的调用方使用。子 Thread 需要原生后台声明和独立停止的证据才能发布对应能力。[进程身份分配](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/core/src/unified_exec/process_manager.rs#L442-L466) · [释放身份](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/core/src/unified_exec/mod.rs#L153-L158) · [停止 RPC](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/app-server/src/request_processors/thread_processor.rs#L2757-L2771)
+
 ## 统一层重新附着
 
 [统一 Session 自动恢复](../agent/design.md#codex-session-独立恢复)在新 Client 上创建原生 Session。`thread/resume` 使用原 `threadId`、`cwd`、权限及已解析的线程配置。恢复不重新读取宿主的 MCP 文件，不再次注入开发者消息，不发送 `turn/start`。原生 Session 在响应到达前已登记请求与通知，保存的 turns 和实时 `Receive` 分开交付。

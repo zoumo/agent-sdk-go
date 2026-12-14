@@ -239,7 +239,7 @@ func (s *session) changeState(running, aborted bool) (agent.StateUpdatePayload, 
 		s.runError = nil
 	}
 	s.state = next
-	return agent.StateUpdatePayload{State: &next, PreviousState: previous, StopReason: reason, Error: observedError}, nil
+	return agent.StateUpdatePayload{SessionStatus: s.background.Snapshot(next), PreviousState: previous, StopReason: reason, Error: observedError}, nil
 }
 
 func textContent(text string) []agent.ContentBlock {

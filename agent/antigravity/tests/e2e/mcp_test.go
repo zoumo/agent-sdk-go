@@ -141,7 +141,7 @@ func probeAntigravityMCPApproval(t *testing.T, ctx context.Context, session agen
 		case agent.SessionErrorPayload:
 			t.Fatalf("Antigravity native MCP approval failed: %s (%s)", payload.Message, payload.Reason)
 		case agent.StateUpdatePayload:
-			if payload.State == nil || *payload.State != agent.StateIdle {
+			if payload.State != agent.StateIdle {
 				continue
 			}
 			require.Nil(t, payload.Error)
@@ -193,7 +193,7 @@ func bootstrapAntigravitySession(t *testing.T, ctx context.Context, provider *ag
 		case agent.SessionErrorPayload:
 			t.Fatalf("Antigravity bootstrap failed: %s (%s)", payload.Message, payload.Reason)
 		case agent.StateUpdatePayload:
-			if payload.State != nil && *payload.State == agent.StateIdle {
+			if payload.State == agent.StateIdle {
 				require.Nil(t, payload.Error)
 				require.Equal(t, "end_turn", payload.StopReason)
 				sessionID := session.ID()
@@ -234,7 +234,7 @@ func probeAntigravityMCP(t *testing.T, ctx context.Context, session agent.Sessio
 		case agent.SessionErrorPayload:
 			t.Fatalf("Antigravity native MCP probe failed: %s (%s)", payload.Message, payload.Reason)
 		case agent.StateUpdatePayload:
-			if payload.State == nil || *payload.State != agent.StateIdle {
+			if payload.State != agent.StateIdle {
 				continue
 			}
 			require.Nil(t, payload.Error)

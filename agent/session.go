@@ -9,6 +9,13 @@ type Session interface {
 	// Resume returns. It remains unchanged for the session's lifetime.
 	ID() string
 
+	// Status reads the current attachment without I/O or an event subscription.
+	Status() SessionStatus
+
+	// CancelBackground submits a stop for work authorized by this attachment.
+	// Successful submission alone does not remove work from Status.
+	CancelBackground(ctx context.Context, cancel *BackgroundCancel) error
+
 	Capabilities() Capabilities
 	EffectiveTools() EffectiveTools
 

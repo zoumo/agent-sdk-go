@@ -48,9 +48,7 @@ func CanonicalBindings(root string, plan, manifest tool.Object) ([]Binding, erro
 		return nil, err
 	}
 	var bindings []Binding
-	d := json.NewDecoder(bytes.NewReader(encoded))
-	d.DisallowUnknownFields()
-	if err := d.Decode(&bindings); err != nil {
+	if err := json.Unmarshal(encoded, &bindings); err != nil {
 		return nil, err
 	}
 	if bindings == nil {

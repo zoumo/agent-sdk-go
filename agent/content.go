@@ -9,6 +9,7 @@ import (
 	"math"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 	"unicode/utf8"
 )
@@ -347,7 +348,7 @@ func (i *Input) UnmarshalJSON(data []byte) error {
 	var wire struct {
 		Content []json.RawMessage `json:"content"`
 	}
-	if err := decodeStrictJSON(data, &wire); err != nil {
+	if err := decodeSingleJSON(data, &wire); err != nil {
 		return invalidArgument("invalid_input_json", "decode input: "+err.Error())
 	}
 	content := make([]ContentBlock, len(wire.Content))
@@ -377,8 +378,11 @@ func (b *ContentBlock) UnmarshalJSON(data []byte) error {
 	var decoded ContentBlock
 	switch envelope.Type {
 	case contentTypeText:
+		if err := rejectJSONMembers(data, "image", "data", "mimeType", "uri", "resource", "name", "title", "description", "size", "icons"); err != nil {
+			return err
+		}
 		var wire textBlockJSON
-		if err := decodeStrictJSON(data, &wire); err != nil {
+		if err := decodeSingleJSON(data, &wire); err != nil {
 			return err
 		}
 		if err := requireJSONMembers(data, "text"); err != nil {
@@ -389,8 +393,11 @@ func (b *ContentBlock) UnmarshalJSON(data []byte) error {
 			Annotations: annotationsFromJSON(wire.Annotations),
 		}
 	case contentTypeImage:
+		if err := rejectJSONMembers(data, "image", "text", "resource", "name", "title", "description", "size", "icons"); err != nil {
+			return err
+		}
 		var wire imageBlockJSON
-		if err := decodeStrictJSON(data, &wire); err != nil {
+		if err := decodeSingleJSON(data, &wire); err != nil {
 			return err
 		}
 		if err := requireJSONMembers(data, "data", "mimeType"); err != nil {
@@ -403,8 +410,11 @@ func (b *ContentBlock) UnmarshalJSON(data []byte) error {
 			Annotations: annotationsFromJSON(wire.Annotations),
 		}
 	case contentTypeAudio:
+		if err := rejectJSONMembers(data, "image", "text", "uri", "resource", "name", "title", "description", "size", "icons"); err != nil {
+			return err
+		}
 		var wire audioBlockJSON
-		if err := decodeStrictJSON(data, &wire); err != nil {
+		if err := decodeSingleJSON(data, &wire); err != nil {
 			return err
 		}
 		if err := requireJSONMembers(data, "data", "mimeType"); err != nil {
@@ -416,8 +426,11 @@ func (b *ContentBlock) UnmarshalJSON(data []byte) error {
 			Annotations: annotationsFromJSON(wire.Annotations),
 		}
 	case contentTypeResource:
+		if err := rejectJSONMembers(data, "image", "text", "data", "mimeType", "uri", "name", "title", "description", "size", "icons"); err != nil {
+			return err
+		}
 		var wire embeddedResourceBlockJSON
-		if err := decodeStrictJSON(data, &wire); err != nil {
+		if err := decodeSingleJSON(data, &wire); err != nil {
 			return err
 		}
 		decoded.EmbeddedResource = &ContentBlockEmbeddedResource{
@@ -430,8 +443,11 @@ func (b *ContentBlock) UnmarshalJSON(data []byte) error {
 			Annotations: annotationsFromJSON(wire.Annotations),
 		}
 	case contentTypeResourceLink:
+		if err := rejectJSONMembers(data, "image", "text", "data", "resource"); err != nil {
+			return err
+		}
 		var wire resourceLinkBlockJSON
-		if err := decodeStrictJSON(data, &wire); err != nil {
+		if err := decodeSingleJSON(data, &wire); err != nil {
 			return err
 		}
 		decoded.ResourceLink = &ContentBlockResourceLink{
@@ -511,9 +527,17 @@ func annotationsFromJSON(annotations *annotationsJSON) *Annotations {
 	}
 }
 
+func decodeSingleJSON(data []byte, target any) error {
+	return decodeJSONValue(json.NewDecoder(bytes.NewReader(data)), target)
+}
+
 func decodeStrictJSON(data []byte, target any) error {
 	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
+	decoder.DisallowUnknownFields() //nolint:forbidigo // The Native wrapper and reason payload have closed shapes.
+	return decodeJSONValue(decoder, target)
+}
+
+func decodeJSONValue(decoder *json.Decoder, target any) error {
 	decoder.UseNumber()
 	if err := decoder.Decode(target); err != nil {
 		return err
@@ -549,6 +573,23 @@ func requireJSONMembers(data []byte, names ...string) error {
 		}
 		if isJSONNull(value) {
 			return errors.New("null JSON member " + name)
+		}
+	}
+	return nil
+}
+
+// rejectJSONMembers reserves known fields that belong to another branch or
+// were removed from the contract. Other extension fields remain open.
+func rejectJSONMembers(data []byte, names ...string) error {
+	var members map[string]json.RawMessage
+	if err := json.Unmarshal(data, &members); err != nil {
+		return err
+	}
+	for name := range members {
+		for _, forbidden := range names {
+			if strings.EqualFold(name, forbidden) {
+				return errors.New("unexpected JSON member " + name)
+			}
 		}
 	}
 	return nil

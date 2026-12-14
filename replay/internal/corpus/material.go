@@ -1,7 +1,6 @@
 package corpus
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -59,10 +58,8 @@ type materialWire struct {
 }
 
 func (m *Material) UnmarshalJSON(data []byte) error {
-	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields()
 	var wire materialWire
-	if err := decoder.Decode(&wire); err != nil {
+	if err := json.Unmarshal(data, &wire); err != nil {
 		return err
 	}
 	if wire.FormatVersion != 0 && wire.FormatVersion != 2 && wire.FormatVersion != MaterialFormatVersion {

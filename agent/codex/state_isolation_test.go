@@ -66,11 +66,10 @@ func TestStateEventMutationDoesNotChangeNextTransition(t *testing.T) {
 					interaction = payload.Interaction
 				}
 			}
-			require.NotNil(t, state.State)
-			require.Equal(t, test.state, *state.State)
-			*state.State = agent.StateRequiresAction
+			require.Equal(t, test.state, state.State)
+			state.State = agent.StateRequiresAction
 			if test.state == agent.StateRequiresAction {
-				*state.State = agent.StateRunning
+				state.State = agent.StateRunning
 			}
 			if interaction != "" {
 				_, err = session.Answer(ctx, interaction, agent.PermissionAnswer{
@@ -86,7 +85,7 @@ func TestStateEventMutationDoesNotChangeNextTransition(t *testing.T) {
 				require.NoError(t, nextErr)
 				if next, ok := event.Payload.(agent.StateUpdatePayload); ok {
 					assert.Equal(t, test.state, next.PreviousState)
-					assert.Equal(t, agent.StateIdle, *next.State)
+					assert.Equal(t, agent.StateIdle, next.State)
 					break
 				}
 			}

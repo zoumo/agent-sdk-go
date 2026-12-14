@@ -76,7 +76,7 @@ while IFS= read -r dependency; do
   esac
 done <<< "$eventstream_deps"
 # Transitive allowances do not authorize direct imports of carrier or FIFO internals.
-for shared in corelease eventstream historyreader interrupt; do
+for shared in corelease eventstream historyreader interrupt sessionstatus; do
   shared_imports=$(go list -f '{{range .Imports}}{{println .}}{{end}}' "./agent/internal/$shared")
   while IFS= read -r dependency; do
     case "$dependency" in
@@ -145,6 +145,7 @@ for adapter in codex claude pi antigravity; do
           github.com/zoumo/agent-sdk-go/agent/internal/telemetry|\
           github.com/zoumo/agent-sdk-go/agent/internal/interactionledger|\
           github.com/zoumo/agent-sdk-go/agent/internal/interrupt|\
+          github.com/zoumo/agent-sdk-go/agent/internal/sessionstatus|\
           github.com/zoumo/agent-sdk-go/client/"$adapter"|\
           github.com/zoumo/agent-sdk-go/client/"$adapter"/types|\
           github.com/zoumo/agent-sdk-go/agent/"$adapter"/internal/*|\

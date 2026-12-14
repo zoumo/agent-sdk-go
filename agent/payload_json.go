@@ -26,7 +26,7 @@ func (p *UsageUpdatePayload) UnmarshalJSON(data []byte) error {
 		Turn    json.RawMessage `json:"turn"`
 		Totals  json.RawMessage `json:"totals"`
 	}
-	if err := decodeStrictJSON(data, &wire); err != nil {
+	if err := decodeSingleJSON(data, &wire); err != nil {
 		return invalidArgument("invalid_usage_update", err.Error())
 	}
 	var decoded UsageUpdatePayload
@@ -78,7 +78,7 @@ func (p *ContextUsagePayload) UnmarshalJSON(data []byte) error {
 		UsedPercent  *float64          `json:"usedPercent"`
 		Model        *string           `json:"model"`
 	}
-	if err := decodeStrictJSON(data, &wire); err != nil {
+	if err := decodeSingleJSON(data, &wire); err != nil {
 		return invalidArgument("invalid_context_usage", err.Error())
 	}
 	decoded := ContextUsagePayload{
@@ -105,7 +105,7 @@ func (p *TurnUsagePayload) UnmarshalJSON(data []byte) error {
 		TotalTokens *int64        `json:"totalTokens"`
 		Coverage    UsageCoverage `json:"coverage"`
 	}
-	if err := decodeStrictJSON(data, &wire); err != nil {
+	if err := decodeSingleJSON(data, &wire); err != nil {
 		return invalidArgument("invalid_turn_usage", err.Error())
 	}
 	if wire.TotalTokens == nil {
@@ -133,7 +133,7 @@ func (p *TotalsPayload) UnmarshalJSON(data []byte) error {
 		TotalTokens *int64        `json:"totalTokens"`
 		Cost        *UsageCost    `json:"cost"`
 	}
-	if err := decodeStrictJSON(data, &wire); err != nil {
+	if err := decodeSingleJSON(data, &wire); err != nil {
 		return invalidArgument("invalid_totals_usage", err.Error())
 	}
 	decoded := TotalsPayload{
@@ -172,13 +172,13 @@ func (o *ConfigOption) UnmarshalJSON(data []byte) error {
 		CurrentValue json.RawMessage `json:"currentValue"`
 		Options      json.RawMessage `json:"options"`
 	}
-	if err := decodeStrictJSON(data, &wire); err != nil {
+	if err := decodeSingleJSON(data, &wire); err != nil {
 		return invalidArgument("invalid_config_option_json", err.Error())
 	}
 
 	var currentValue any
 	if wire.CurrentValue != nil {
-		if err := decodeStrictJSON(wire.CurrentValue, &currentValue); err != nil {
+		if err := decodeSingleJSON(wire.CurrentValue, &currentValue); err != nil {
 			return invalidArgument("invalid_config_value", err.Error())
 		}
 	}
@@ -199,16 +199,32 @@ func (o *ConfigOption) UnmarshalJSON(data []byte) error {
 	return validateConfigOption(*o)
 }
 
+func (o *ConfigOptionValue) UnmarshalJSON(data []byte) error {
+	if err := rejectJSONMembers(data, "group", "options"); err != nil {
+		return err
+	}
+	type wire ConfigOptionValue
+	return json.Unmarshal(data, (*wire)(o))
+}
+
+func (o *ConfigOptionGroup) UnmarshalJSON(data []byte) error {
+	if err := rejectJSONMembers(data, "value", "description"); err != nil {
+		return err
+	}
+	type wire ConfigOptionGroup
+	return json.Unmarshal(data, (*wire)(o))
+}
+
 func unmarshalConfigOptions(data json.RawMessage) (any, error) {
 	if len(data) == 0 || bytes.Equal(bytes.TrimSpace(data), []byte("null")) {
 		return nil, nil
 	}
 	var values []ConfigOptionValue
-	if err := decodeStrictJSON(data, &values); err == nil {
+	if err := decodeSingleJSON(data, &values); err == nil {
 		return values, nil
 	}
 	var groups []ConfigOptionGroup
-	if err := decodeStrictJSON(data, &groups); err == nil {
+	if err := decodeSingleJSON(data, &groups); err == nil {
 		return groups, nil
 	}
 	return nil, invalidArgument("invalid_config_options", "config options branch is invalid")

@@ -104,7 +104,7 @@ func TestPiNativeEventStream(t *testing.T) {
 					assert.Equal(t, request.Interaction, closed.Interaction)
 					assert.Equal(t, agent.InteractionCancelled, closed.Outcome)
 					idle := business[13].(agent.StateUpdatePayload)
-					assert.Equal(t, agent.StateIdle, *idle.State)
+					assert.Equal(t, agent.StateIdle, idle.State)
 					assert.Equal(t, "stop", idle.StopReason)
 					if setting == "default" {
 						baseline = business

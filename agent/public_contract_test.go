@@ -60,6 +60,14 @@ func (contractSession) Answer(
 	return agent.InteractionReceipt{}, nil
 }
 
+func (contractSession) Status() agent.SessionStatus {
+	return agent.SessionStatus{State: agent.StateUnknown, Background: []agent.BackgroundWork{}}
+}
+
+func (contractSession) CancelBackground(context.Context, *agent.BackgroundCancel) error {
+	return &agent.Error{Code: agent.ErrorUnsupported, Message: "background cancellation is unavailable"}
+}
+
 func (contractSession) Interrupt(
 	context.Context,
 	agent.InterruptOptions,

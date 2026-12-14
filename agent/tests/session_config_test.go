@@ -495,7 +495,7 @@ func awaitAgentExecutionIdle(
 		event, err := stream.Next(ctx)
 		require.NoError(t, err)
 		payload, ok := event.Payload.(agent.StateUpdatePayload)
-		if ok && payload.State != nil && *payload.State == agent.StateIdle {
+		if ok && payload.State == agent.StateIdle {
 			return
 		}
 	}
@@ -629,10 +629,10 @@ func awaitAgentExecutionState(
 		event, err := stream.Next(ctx)
 		require.NoError(t, err)
 		payload, ok := event.Payload.(agent.StateUpdatePayload)
-		if !ok || payload.State == nil {
+		if !ok || payload.State == agent.StateUnknown {
 			continue
 		}
-		if *payload.State == want {
+		if payload.State == want {
 			return
 		}
 	}

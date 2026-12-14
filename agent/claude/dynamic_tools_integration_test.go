@@ -145,7 +145,7 @@ func runDynamicToolsTurn(t *testing.T, ctx context.Context, session agent.Sessio
 			messageSeen = true
 			assert.Equal(t, "after-tool:0", event.ItemID)
 		case agent.StateUpdatePayload:
-			if payload.State != nil && *payload.State == agent.StateIdle {
+			if payload.State == agent.StateIdle {
 				assert.True(t, messageSeen)
 				return
 			}

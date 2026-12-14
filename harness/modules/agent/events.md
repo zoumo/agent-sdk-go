@@ -187,4 +187,6 @@ SDK 使用动作类别时按工具身份分类。例如 Codex 的 `commandExecut
 
 独立事件的 payload 只含 `reason`，信封必须含 `native`，不含 Item、Work 或 Replay。同源统一输出不再附原文。整个批次通过既有的单消费者流原子发布，批次不交错。独立事件不改变工作状态、检查点或交互登记。历史加载证据仍由 `replay.native` 提供。两种开关状态下，适配器的 `_meta` 只保留诊断坐标等扩展信息。
 
+JSON 解码时，顶层 `native`、其内部的 `agentType` 和 `raw`，以及独立事件 payload 的 `reason` 都按字段名精确匹配。拒绝重复字段和大小写别名。保留 `raw` 对象内部的重复成员及其顺序。
+
 已知协议错误沿用原有错误路径，例如 Claude 无法确定文本 block 坐标时可发布 `session.error`。转换失败时仍保留有效接收的原文。关闭时省略独立事件与业务事件的顶层 `native`，并省去仅为交付原文所需的复制或编码。映射缺口遥测与开关无关，不记录原文、请求正文或凭据。消费者通过 `Next` 判断流是否排空，通过 [Session.Wait](design.md#等待与终态) 判断 Session 是否终止。

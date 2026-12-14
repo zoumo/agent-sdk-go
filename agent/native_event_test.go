@@ -17,7 +17,7 @@ func nativeEnvelopeForTest(reason agent.NativeEventReason, native *agent.NativeE
 }
 
 func TestNativeEventJSON(t *testing.T) {
-	raw := json.RawMessage(`{"unknown":[null,9007199254740993]}`)
+	raw := json.RawMessage(`{"reason":null,"reason":9007199254740993,"Reason":"future","native":{"raw":{},"raw":"\uD800"}}`)
 	native := &agent.NativeEvent{AgentType: "codex", Raw: raw}
 	business := validEvent("", agent.SessionErrorPayload{Message: "example"})
 	business.Native = native
@@ -108,10 +108,33 @@ func TestNativeEventJSONRejectsInvalidCombinations(t *testing.T) {
 		"work":            standalone + `,"work":{"id":"turn"},` + native,
 		"replay":          standalone + `,"replay":{"nativeRecordId":"old","native":{}},` + native,
 		"replay boundary": `"type":"session.replay_completed","payload":{"verification":"caller_acknowledged"},` + native,
+
+		"duplicate reason":         `"type":"session.native_event","payload":{"reason":"consumed","reason":"unsupported"},` + native,
+		"escaped duplicate reason": `"type":"session.native_event","payload":{"reason":"consumed","\u0072eason":"unsupported"},` + native,
+		"reason alias":             `"type":"session.native_event","payload":{"Reason":"consumed"},` + native,
+		"reason with alias":        `"type":"session.native_event","payload":{"reason":"consumed","REASON":"expanded"},` + native,
+		"duplicate native":         standalone + `,"native":null,` + native,
+		"native alias":             standalone + `,"Native":{"agentType":"codex","raw":{}}`,
+		"native with alias":        standalone + `,"Native":null,` + native,
+		"duplicate agentType":      standalone + `,"native":{"agentType":"pi","agentType":"codex","raw":{}}`,
+		"agentType alias":          standalone + `,"native":{"AgentType":"codex","raw":{}}`,
+		"duplicate raw":            standalone + `,"native":{"agentType":"codex","raw":null,"raw":{}}`,
+		"raw alias":                standalone + `,"native":{"agentType":"codex","RAW":{}}`,
+		"raw with alias":           standalone + `,"native":{"agentType":"codex","raw":{},"Raw":{}}`,
+		"native alias on business": `"type":"session.error","payload":{"message":"example"},"NATIVE":{"agentType":"codex","raw":{}}`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			var decoded agent.Event
 			require.Error(t, json.Unmarshal([]byte(base+suffix+"}"), &decoded))
 		})
 	}
+}
+
+func TestNativeEventJSONPreservesBusinessPayloadDecoding(t *testing.T) {
+	wire := []byte(`{"eventId":"33b46a9a-bbd5-4e4b-8947-cf1c599b9883","time":"2026-12-14T00:00:00Z","sessionId":"s1",` +
+		`"type":"session.error","payload":{"message":"example","reason":"first","Reason":"last"},` +
+		`"native":{"agentType":"codex","raw":{}}}`)
+	var decoded agent.Event
+	require.NoError(t, json.Unmarshal(wire, &decoded))
+	assert.Equal(t, agent.SessionErrorPayload{Message: "example", Reason: "last"}, decoded.Payload)
 }

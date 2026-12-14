@@ -1,8 +1,11 @@
 id = "eventstream"
-commit = "24cf3c473848636357b4ba6b706ca5318ecdb3ee"
-directories = ["agent/internal/eventstream", "internal/queue", "agent/internal/historyreader"]
+commit = "70d1cd52d42c1796701d632d419306e87b05a2e2"
+directories = [
+  "agent/internal/eventstream", "internal/queue", "agent/internal/historyreader",
+  "agent/internal/eventenvelope",
+]
 files = [
-  "agent/internal/eventenvelope/envelope.go", "agent/event.go", "agent/event_json.go",
+  "agent/event.go", "agent/event_json.go",
   "agent/error_reasons.go", "agent/errors.go", "agent/history.go", "agent/content.go",
   "agent/json_value.go", "agent/payloads.go", "agent/payload_json.go", "agent/payload_validation.go",
   "agent/claude/history.go", "agent/claude/session.go", "agent/codex/history.go",
@@ -16,6 +19,10 @@ files = [
   "agent/claude/background.go",
   "agent/claude/events.go",
   "agent/pi/events.go",
+  "agent/claude/core.go", "agent/claude/resume.go", "agent/claude/context_sampling.go",
+  "client/claude/client.go", "client/claude/context_summary.go", "client/claude/session.go",
+  "client/claude/session_claim.go", "client/claude/session_identity.go", "client/claude/stream.go",
+  "internal/claudecontrol/context.go",
 ]
 module = "EventStream"
 rules = ["OrderedPrefix", "FirstError", "Capacity"]
@@ -29,7 +36,7 @@ existing = "^TestReplay"
 replay = "^TestFormalEventStream"
 tests = [
   "TestFormalEventStreamEmpty", "TestFormalEventStreamEmptyDrain", "TestFormalEventStreamBatch",
-  "TestFormalEventStreamHandoff",
+  "TestFormalEventStreamHandoff", "TestFormalEventStreamNativeHandoff",
   "TestFormalEventStreamFirstError", "TestFormalEventStreamFailure/read",
   "TestFormalEventStreamFailure/convert", "TestFormalEventStreamFailure/cancel",
   "TestFormalEventStreamFailure/close", "TestFormalEventStreamFailure/observer",
@@ -44,32 +51,44 @@ tests = [
 "agent/internal/eventstream/replay.go" = "f150c9faac451b5a7789c9aa1314867a9dd93fadb36f2888d550078e31692833"
 "internal/queue/queue.go" = "33ce090eb9369bdb2f131a11faee07f1fb11d7acebb0f9064e986e2e5cd4811d"
 "agent/internal/historyreader/reader.go" = "e2a9e8e2b79b62f02742940487798697e6fd44f4844412af3bf6d0be13fdbc53"
-"agent/internal/eventenvelope/envelope.go" = "8906ac8198ab84a05a42ee7387b852d6cbbe5f4ea224c9a4e51b7814745b7737"
-"agent/event.go" = "c887f50926079431313b6c0a67299b8ae0b93ae75f69e4bf10db5c56f6de71cb"
-"agent/event_json.go" = "8dd0c8a587a61457b09496f22a81ed9e5b81a0210096484af77d21310c110102"
+"agent/internal/eventenvelope/envelope.go" = "6838bc41437df0ba6df3c413200ef7330d9bce130b8dc0933932987e6f518b76"
+"agent/event.go" = "5cf78d6d452298cbda9fb9082ff922d8878df73f3878bbd4c4c8d6ccc53a6201"
+"agent/event_json.go" = "2b0830e250462c0c3e37113ac4b82c31c6c1a40a61392ee36e7b11ab8972e889"
 "agent/error_reasons.go" = "5c9d0e9e9049ad7b7840ad8baac18ff32c69d6b4086951e903998f9bede44dde"
 "agent/errors.go" = "53efbe794f8e49c63e98e8b78ab37095bc8e4944fbc8c6bd524aa3edf85829ee"
 "agent/history.go" = "f03b40ea9daaab289832436110ae24eb9542b81b0302499c364e0291209bc90e"
-"agent/content.go" = "fabe829902771db62d8eb8d9c0a514d4ec8f41409df9f15722c74164d8ef6196"
+"agent/content.go" = "462d9c419ae1889f9a3c611fee210fad0f9748ef8f10aaa68145a94fabd4ebd9"
 "agent/json_value.go" = "82b507e786943b3acf56ad9a0c82d10e52fc1d1deb8abf54c89a28806b78ccda"
-"agent/payloads.go" = "fcabceedca4d82e97198242b71de8daa67e3f28b07e2ee1147509a4340932f2d"
+"agent/payloads.go" = "6f595c7356f7756557dc273c0715b409d764cf48bc94cb4d9471ff9daa1471ae"
 "agent/payload_json.go" = "35a2a1f7dad713d3da901e4fa54bc631544474ad76fa8d603cbbfe768a00ae95"
-"agent/payload_validation.go" = "3328c108aa6170a5903bc5cd5f649cc0ade461da180d820aae974221258c0076"
+"agent/payload_validation.go" = "77eade6e9c38d7e80590c03b0b4916d2b33c0d331a51d11deb377a4baee40e2a"
 "agent/claude/history.go" = "95a9bdf1502e24ca81d51da3b15e7cb387e0e7a9c316a3ee8e15919d52018d0b"
-"agent/claude/session.go" = "0a6848363af1f5e896855f86ce0019486303414e287a28a70645b163921e82bc"
+"agent/claude/session.go" = "15b291c03890fd5fe78d24d87986b75cf93fa885c58b55f37cb480104f927558"
 "agent/codex/history.go" = "6774de90be6b2beb1946d5e7d9eb9cc4bfbbcb3112cabbfcbcf0b96063e15e6b"
-"agent/codex/session.go" = "1717bbcdf1e7ac1ab4eaa2b6a7b480cbf042c36a5a3385c1053fb74f440de30e"
-"agent/pi/core.go" = "a71783b2289002ffdb4f5e55bd63c69aa56236ccbec701d91902d57294ef69e5"
-"agent/pi/session.go" = "696c8e048d1c800eaf87994b65954bad50fa9baff8dd844c52647c1d4007f376"
-"agent/claude/background.go" = "6989253df9d2fbb8549960085be65fd7ce4f9c88845a03f7ab4ad95796ca3022"
-"agent/claude/events.go" = "0aa253df2754b5ee33f5179f36818ab8124124bb63d6041794ca9a0149c9cee7"
-"agent/codex/background_terminals.go" = "563ed3799d7127ebebd1415a8da1b526ea0541f7270b7566799fff751e677a71"
-"agent/codex/checkpoint.go" = "92c1d61af2e2ffca3c5c22606557bd019cd5b2d31058177039434fb57f9e6428"
-"agent/codex/events.go" = "1cc54965bc6fc1dd667e644e098647255157a95313c7b375181c0a37b324e612"
-"agent/codex/session_recovery.go" = "586c0c1f0dbb74c6944f26df7d889f6848e27ad3647badebb6e1b86dc5457df6"
+"agent/codex/session.go" = "f5c8af4b0f57426c2ee28221838e8f45dc36ab21f97494de9197651106a2a4a2"
+"agent/pi/core.go" = "17a2cc926829c31e2907f4d9eece96870833c0da8effba8d5d426ce84b70bf56"
+"agent/pi/session.go" = "7182af00562880afa3d561fa674ba4537c8cc8e3d9c5036be44f585f19b679ad"
+"agent/claude/background.go" = "10080996e41ebe53f4aea2e4baa86ecc83cd7cd14eb736f37ff6d11ecfc5c85e"
+"agent/claude/events.go" = "a0d0dcaa3a308fa7fa1ac976f9218686695496031d5c72fb680a17100a48bc8d"
+"agent/codex/background_terminals.go" = "d3fc2e827516a3fbb9eee714e39b952dd9051de31a34cbcf7702508f8c1d1aaf"
+"agent/codex/checkpoint.go" = "54cda14a966b782a7dd46677b822dcd657efedaf7f43ff68b26613c8529f1ce0"
+"agent/codex/events.go" = "38efa3895f268557fbbeccf35a28d10cf7a92da43a492b19b1648337f8a9c297"
+"agent/codex/session_recovery.go" = "11c4013276a265e8668b4145ed04d41d32870145ecbd0e22d27783428eb12614"
 "agent/internal/sessionstatus/background.go" = "1b50d4dee5bc2376ed40b14e5bc14f4d2caa91554f01c71cade82e62d8441410"
-"agent/pi/events.go" = "c6c7c2bf69f79922a83a5271eb6fe8b6d54e60e6a261a59843900408d4873333"
+"agent/pi/events.go" = "5a90daaa971fc1367e43ab61f1cddcec541e7fcd98d0b5d86b935502a68ad00e"
 "agent/status.go" = "435918b8bcdb4ff3639cb66f7699f8b49b55eee22e61bd00290a00f1b55432e4"
+"agent/claude/context_sampling.go" = "688918030ef5bd5d1e900145c78a793443c3c4427448730e2f9ca5cff3cf7172"
+"agent/claude/core.go" = "15cfcfd1148450eaff9eeafe7e2c81ffe8f8af19c05b699055991f0987f34ab6"
+"agent/claude/resume.go" = "cf293ca6c66d9b6d7df442502a3fa8ae57c82ad10ba05c32a2b40cd4dc530959"
+"agent/internal/eventenvelope/interaction.go" = "b71010e935df73f603949195d72b1fb19c60074035c820bc7a84e273641b9b36"
+"agent/internal/eventenvelope/native.go" = "2d9d5c27fed4f8f54b4dab20fded151639bd9d29c350d6663610003349d0cc1b"
+"client/claude/client.go" = "e8be5970cceab246d17c1530779bab00e279cc382807979b77dd92fb356d150a"
+"client/claude/context_summary.go" = "d3917bbc701f82f329110decc5c1f108a93517dc9be780cc72fe64a66126f6b0"
+"client/claude/session.go" = "83652555bf9f2df12432ab4afcfa1943e1a96e06b2b2b2a474ccdbe9f6bab28f"
+"client/claude/session_claim.go" = "c4dc5be8a32c5516d93fcd7c5d8d02856eb430c0da0a0f671896c4462541d26c"
+"client/claude/session_identity.go" = "f38bbec7a3183d4d9bce5bf4163ea9e4027853464de765746e4733d75d80dbd1"
+"client/claude/stream.go" = "a8947729571ddf36ac254673eb6e1fbe5b78ca8f0048f9ab7c9ca3a7d3f2c6a0"
+"internal/claudecontrol/context.go" = "e8b7313f5cf3c9787957d90f414d1ca954c8edd13ffda69de4655837213972df"
 
 [[mutations]]
 id = "E1"

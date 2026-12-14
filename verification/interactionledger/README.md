@@ -21,6 +21,8 @@ mise run verify:formal:interactionledger -- go-only A2
 | `Notify`、`Close` | Codex `resolveInteraction` 处理 `serverRequest/resolved`，Claude `cancelInteraction` 处理 `control_cancel_request`。持锁取走登记。显式关闭经 [BeginClose 和 CloseEvents](../../agent/internal/eventstream/eventstream.go) 取走其余请求。 | `registered` 保留当前登记，`owners` 记录取走请求的结算方。通知只针对主请求，`Isolation` 也检查相邻请求的关闭原因。 |
 | `Publish`、`ComponentResolve`、`Repeat` | 释放 Session 锁后，`Resolve` 在回答未完成时释放 Slot 锁等待，醒来后读取终态、已发结果或调用方的回退值，缓存首次结果。 | `Settlement` 检查发布历史、次数、结果和原因，`StableResult` 用不同回退值重读。直接发布的未知结果也按同一外部事件归并。 |
 
+独立原生事件不含回答引用。`TryPublishInteractionBatch` 仍从同批业务请求提取引用，在接纳成功后标记可答。TLC 的 `Publish` 和 Lean 的 `resolve` 观察统一关闭结果。原文出现的位置与批次内容由 Go 重放核对。
+
 ## 搜索与证明
 
 [TLC](InteractionLedger.tla) 分别搜索 Slot、Codex、Claude。两名回答者各自同时最多执行一次操作。主请求最多两次成功领取，另一次在途争抢和一次事后拒绝可单独观察。适配器还有一条可独立领取一次的相邻请求，成功发送或在移除后未发。最多一次本地校验失败、一次主请求原生通知、一次 Session 关闭和一次主请求重读。Slot 另可在未发并结算后重复一次 `ReleaseNotSent`。省略等待期间的无效轮询，`Publish` 在等待结束后线性化。所有结算方已完成、在途操作已结束且主请求已重读时，已关闭的适配器或独立 Slot 可以通过 `Done` 停止。
@@ -38,7 +40,7 @@ Lean 把两名回答者投影为单个 Slot 的事件序列，`claim`、`sent`�
 | 适配器轨迹 | 实收 | 关闭观察 |
 |---|---:|---|
 | Codex 无效选项、写前撤销、原引用重试、原生确认 | 1 | `answered / native_resolved` |
-| Codex 写入后暂扣返回值，放行原生确认 | 1 | `failed / answer_outcome_unknown` |
+| Codex 写入后暂扣返回值，放行原生确认 | 1 | `failed / answer_outcome_unknown`。观察者取得结算权时，原文位于关闭及状态批次的开头。回答方先结算时，观察者单独交付原文。 |
 | Codex 领取后阻塞写前检查，等公开调用报告引用已移除，再恢复写前检查 | 0 | `cancelled / native_resolved`，迟到的 `NotSent` 不恢复登记 |
 | Claude 取消第一条，回答第二条后关会话 | 1 | 第一条 `cancelled / native_cancel`，第二条 `answered / session_closed` |
 

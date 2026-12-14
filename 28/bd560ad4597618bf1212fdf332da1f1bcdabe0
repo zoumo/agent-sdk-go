@@ -1,0 +1,23 @@
+agent/codex/session_status_test.go
+  s_353812c88b6687::t_e61f909495a59e 18-21,25,27,29-30,33,36-38,42-43,47,51-66,68-70,72-80,82-84,88-89
+agent/codex/formal_interactionledger_test.go
+  s_353812c88b6687::t_e61f909495a59e 132,211
+agent/codex/interactions_failure_test.go
+  s_353812c88b6687::t_e61f909495a59e 191,853,869
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "28bd560ad4597618bf1212fdf332da1f1bcdabe0",
+  "prompts": {},
+  "sessions": {
+    "s_353812c88b6687": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a272b1-f0d1-7592-978d-f81de1b328d3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

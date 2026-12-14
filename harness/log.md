@@ -2,6 +2,8 @@
 
 ## 2026-12-14
 
+* [原生事件](modules/agent/events.md#原生事件)沿用统一事件的字段匹配规则，明确 `raw` 的 JSON 语义保留范围。
+
 * 确定[实时状态快照](adr/0010-session-status-snapshot.md)、[原生后台发现](adr/0011-native-background-discovery.md)和[定向取消](adr/0012-background-cancel-capability.md)的架构决策。
 
 ## 2026-12-13

@@ -1,13 +1,8 @@
 package agent
 
 import (
-	"bytes"
 	"encoding/json"
-	"encoding/json/jsontext"
 	"errors"
-	"fmt"
-	"slices"
-	"strings"
 	"time"
 )
 
@@ -73,16 +68,11 @@ func (e *Event) UnmarshalJSON(data []byte) error {
 	}
 	var native *NativeEvent
 	if wire.Native != nil {
-		// The legacy decoder matches native case-insensitively, so this
-		// also checks envelopes that carry only an alias.
-		if err := checkJSONMemberNames(data, true, "native"); err != nil {
-			return invalidArgument("invalid_native_event", "decode native event: "+err.Error())
-		}
 		if isJSONNull(wire.Native) {
 			return invalidArgument("invalid_native_event", "native event must be an object")
 		}
 		native = new(NativeEvent)
-		if err := decodeNativeJSON(wire.Native, native, "agentType", "raw"); err != nil {
+		if err := decodeSingleJSON(wire.Native, native); err != nil {
 			return invalidArgument("invalid_native_event", "decode native event: "+err.Error())
 		}
 	}
@@ -158,7 +148,7 @@ func unmarshalPayload(eventType EventType, data []byte) (Payload, error) {
 		return payload, nil
 	case EventSessionNativeEvent:
 		var payload NativeEventPayload
-		if err := decodeNativeJSON(data, &payload, "reason"); err != nil {
+		if err := decodeSingleJSON(data, &payload); err != nil {
 			return nil, err
 		}
 		return payload, nil
@@ -207,48 +197,6 @@ func unmarshalPayload(eventType EventType, data []byte) (Payload, error) {
 	default:
 		return nil, errors.New("unsupported event type")
 	}
-}
-
-func decodeNativeJSON(data []byte, target any, names ...string) error {
-	if err := checkJSONMemberNames(data, false, names...); err != nil {
-		return err
-	}
-	return decodeSingleJSON(data, target)
-}
-
-// checkJSONMemberNames checks one object level of the already parsed event.
-// Values such as native.raw and legacy payloads keep their own decoding rules.
-func checkJSONMemberNames(data []byte, allowOtherMembers bool, names ...string) error {
-	decoder := jsontext.NewDecoder(bytes.NewReader(data), jsontext.AllowDuplicateNames(true), jsontext.AllowInvalidUTF8(true))
-	start, err := decoder.ReadToken()
-	if err != nil {
-		return err
-	}
-	if start.Kind() != '{' {
-		return errors.New("JSON object is required")
-	}
-	seen := make(map[string]bool, len(names))
-	for decoder.PeekKind() != '}' {
-		key, err := decoder.ReadToken()
-		if err != nil {
-			return err
-		}
-		name := key.String()
-		if slices.Contains(names, name) {
-			if seen[name] {
-				return fmt.Errorf("duplicate JSON member %q", name)
-			}
-			seen[name] = true
-		} else if !allowOtherMembers || slices.ContainsFunc(names, func(known string) bool {
-			return strings.EqualFold(name, known)
-		}) {
-			return fmt.Errorf("unexpected JSON member %q", name)
-		}
-		if err := decoder.SkipValue(); err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 type stateUpdateJSON struct {

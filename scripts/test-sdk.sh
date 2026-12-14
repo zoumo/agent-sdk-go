@@ -74,7 +74,7 @@ agent_claude_components=(./agent/claude
   TestStableErrorReasons TestConfigIsCopiedAndNativeOptionsTargetResume
   TestZeroEnvironmentInherits TestNativeOptionsDisableQuestionsOnlyWhenRequested
   TestFormAnswersValidatesNativeQuestionShapes TestAnswerTerminalOutcomePreservesTerminalMapping
-  TestInitBufferRejectsExcessEventsAndBytes TestEmbeddedStartupDeclarationKeepsFullSDKFeatureOptions
+  TestEmbeddedStartupDeclarationKeepsFullSDKFeatureOptions
   TestInjectDoesNotWriteDuringOverlappingOrUnknownInput TestInjectInFlightDoesNotAdmitQuery
   TestInjectVersionBoundary TestClaudeInteractionSettlementPrecedence
   TestUnknownStateClearsPreviousStateAndRemainsActive TestStartOrSteerRefusesConcurrentOrUnknownWrite
@@ -103,7 +103,7 @@ agent_codex_components=(./agent/codex
   TestNativeEvidenceClearsUnknownWrite TestWriteOutcomeUnknownClassification
 )
 # The native roots keep their in-process transport/peer tests. These codec,
-# argument and local handle checks belong to components.
+# argument, local handle and staging limit checks belong to components.
 client_claude_components=(./client/claude
   TestChildDetailForwardedMetadataSchema TestChildDetailContextManagementPlaceholder
   TestTraceContextValidate TestCallbackFreeOptionsRoundTrip TestMessageCodecAliases TestPermissionDataAliases
@@ -113,6 +113,7 @@ client_claude_components=(./client/claude
   TestExternalMCPRejectsInvalidConfigurationBeforeLaunch
   TestExternalMCPValidationDoesNotExposeSecretValues TestAppendSystemPromptArguments
   TestDisallowedToolsUseNativeOption TestDisallowedToolsOmittedWhenEmpty
+  TestResumeStagingRejectsExcessEventsAndBytes
 )
 client_codex_components=(./client/codex
   TestLineFrameReadContract TestLineFrameWriteContract TestPublicAPIConfiguration

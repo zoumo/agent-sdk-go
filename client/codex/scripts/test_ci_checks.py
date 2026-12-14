@@ -457,16 +457,16 @@ class OfflineScheduling(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         tests = self.go_tests(commands)
 
-        for path, identity in (
+        for path, *identities in (
             ("./agent/claude", "TestChildFramesDoNotSettleMainUsage"),
             ("./agent/codex", "TestInteractionSettlementWaitsForAdmittedAnswer"),
-            ("./client/claude", "TestTraceContextValidate"),
+            ("./client/claude", "TestTraceContextValidate", "TestResumeStagingRejectsExcessEventsAndBytes"),
             ("./client/codex", "TestLineFrameReadContract"),
         ):
             with self.subTest(package=path):
                 component, integration = [args for args in tests if args[-1] == path]
                 selection = component[component.index("-run") + 1]
-                self.assertIn(identity, selection[2:-2].split("|"))
+                self.assertLessEqual(set(identities), set(selection[2:-2].split("|")))
                 self.assertEqual(integration[integration.index("-skip") + 1], selection)
                 self.assertNotIn("-run", integration)
 

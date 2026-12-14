@@ -58,6 +58,37 @@ func TestNativeEventRejectsMalformedUTF8(t *testing.T) {
 	require.Error(t, event.Validate())
 }
 
+func TestNativeEventValidateRawObject(t *testing.T) {
+	tests := []struct {
+		name  string
+		raw   string
+		valid bool
+	}{
+		{name: "JSON whitespace and unknown fields", raw: " \t\r\n{\"future\":\"\u00a0\"}\n\r\t ", valid: true},
+		{name: "leading non-breaking space", raw: "\u00a0{}"},
+		{name: "trailing non-breaking space", raw: "{}\u00a0"},
+		{name: "whitespace only", raw: " \t\r\n"},
+		{name: "incomplete object", raw: `{"future":`},
+		{name: "array", raw: " [] "},
+		{name: "null", raw: " null "},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			native := &agent.NativeEvent{AgentType: "codex", Raw: json.RawMessage(tt.raw)}
+			event := nativeEnvelopeForTest(agent.NativeEventConsumed, native)
+			validationErr := native.Validate()
+			_, marshalErr := json.Marshal(event)
+			if tt.valid {
+				assert.NoError(t, validationErr)
+				assert.NoError(t, marshalErr)
+				return
+			}
+			assert.Error(t, validationErr)
+			assert.Error(t, marshalErr)
+		})
+	}
+}
+
 func TestNativeEventJSONRejectsInvalidCombinations(t *testing.T) {
 	const base = `{"eventId":"33b46a9a-bbd5-4e4b-8947-cf1c599b9883","time":"2026-12-14T00:00:00Z","sessionId":"s1",`
 	const native = `"native":{"agentType":"codex","raw":{"future":null}}`

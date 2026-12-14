@@ -1,6 +1,7 @@
 package antigravity
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/json"
@@ -39,7 +40,7 @@ type session struct {
 	prompts      map[string]*antigravitycontrol.PromptWriteState
 	interactions map[agent.InteractionRef]*interaction
 
-	// Only the observation goroutine projects message and tool identity.
+	// The startup and lifetime observers project message and tool identity in sequence.
 	messageKind string
 	messageID   string
 	// agy emits a zero context while initializing a prompt. Zero becomes a real
@@ -195,6 +196,28 @@ func (s *session) observe() {
 			s.deliveryErr = operationError("event_delivery", false, err)
 			s.stream.ObservationEnded(s.deliveryErr)
 			return
+		}
+	}
+}
+
+// observeStartupReply projects the ready prefix through the matched reply
+// before issuing another startup RPC. Each prefix fits the existing native
+// budgets, and the finite sequence of startup calls bounds the total prefix.
+// The lifetime observer takes over only after the lease is registered.
+func (s *session) observeStartupReply(ctx context.Context, raw json.RawMessage) error {
+	if s.nativeEvents.Disabled {
+		return nil
+	}
+	for {
+		event, err := s.client.Receive(ctx)
+		if err != nil {
+			return operationError("receive", false, err)
+		}
+		if err := s.project(event); err != nil {
+			return operationError("event_delivery", false, err)
+		}
+		if bytes.Equal(event.Raw, raw) {
+			return ctx.Err()
 		}
 	}
 }
@@ -381,15 +404,20 @@ func (s *session) finishInterrupt() {
 }
 
 func (s *session) SetConfig(ctx context.Context, change agent.ConfigChange) (agent.ConfigReceipt, error) {
+	receipt, _, err := s.setConfig(ctx, change)
+	return receipt, err
+}
+
+func (s *session) setConfig(ctx context.Context, change agent.ConfigChange) (agent.ConfigReceipt, json.RawMessage, error) {
 	receipt := agent.ConfigReceipt{Change: change, Acceptance: agent.Acceptance{Sent: new(false)}}
 	if err := change.Validate(); err != nil {
-		return receipt, err
+		return receipt, nil, err
 	}
 	s.mu.Lock()
 	closed := s.closed
 	s.mu.Unlock()
 	if closed {
-		return receipt, closedError()
+		return receipt, nil, closedError()
 	}
 
 	id := string(change.ID)
@@ -405,5 +433,5 @@ func (s *session) SetConfig(ctx context.Context, change agent.ConfigChange) (age
 	case errors.As(err, &rejection):
 		receipt.Acceptance.NativeAccepted = new(false)
 	}
-	return receipt, operationError("set_config", response.Sent, err)
+	return receipt, response.Raw, operationError("set_config", response.Sent, err)
 }

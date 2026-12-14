@@ -348,7 +348,7 @@ func (h *v1Client) middleware() acp.Middleware {
 				}
 				if err != nil && !errors.Is(err, ErrInboundOverflow) && !errors.Is(err, ErrProtocol) {
 					// Future update variants can precede binding support.
-					return h.publishUpdate(ctx)
+					return h.publishUpdate(ctx, false)
 				}
 				return err
 			}
@@ -373,8 +373,9 @@ func (f *inboundFrame) unscopedBeforeAttachment() bool {
 	return f.beforeSession && sessionIDIn(f.params) == ""
 }
 
-func (h *v1Client) SessionUpdate(ctx context.Context, _ *acp1.SessionNotification) error {
-	return h.publishUpdate(ctx)
+func (h *v1Client) SessionUpdate(ctx context.Context, notification *acp1.SessionNotification) error {
+	_, unknown := notification.Update.Variant().(schema.SessionUpdateUnknown)
+	return h.publishUpdate(ctx, unknown && h.client.transport.observation.Load() != 0)
 }
 
 func (h *v1Client) publishPromptCompletion(ctx context.Context, frame *inboundFrame) error {
@@ -386,23 +387,37 @@ func (h *v1Client) publishPromptCompletion(ctx context.Context, frame *inboundFr
 	}, false)
 }
 
-func (h *v1Client) publishUpdate(ctx context.Context) error {
+func (h *v1Client) publishUpdate(ctx context.Context, opaque bool) error {
 	frame := ctx.Value(rawFrameKey{}).(*inboundFrame)
-	update, err := decodeSessionUpdate(frame.raw, frame.params)
+	update, err := decodeSessionUpdate(frame.raw, frame.params, opaque)
 	if err != nil {
 		return h.client.transport.fail(err)
 	}
 	return h.client.publish(Event{Raw: frame.raw, Update: &update}, false)
 }
 
-func decodeSessionUpdate(raw, payload json.RawMessage) (SessionUpdate, error) {
+func decodeSessionUpdate(raw, payload json.RawMessage, opaque bool) (SessionUpdate, error) {
 	var params struct {
 		SessionID string          `json:"sessionId"`
 		Update    json.RawMessage `json:"update"`
 	}
+	if json.Unmarshal(payload, &params) != nil || params.SessionID == "" {
+		return SessionUpdate{}, ErrProtocol
+	}
 	var update SessionUpdate
-	if json.Unmarshal(payload, &params) != nil || json.Unmarshal(params.Update, &update) != nil ||
-		params.SessionID == "" || update.Kind == "" {
+	if opaque {
+		// Unknown live variants can reuse known field names with different types.
+		var tag struct {
+			Kind string `json:"sessionUpdate"`
+		}
+		if json.Unmarshal(params.Update, &tag) != nil {
+			return SessionUpdate{}, ErrProtocol
+		}
+		update.Kind = tag.Kind
+	} else if json.Unmarshal(params.Update, &update) != nil {
+		return SessionUpdate{}, ErrProtocol
+	}
+	if update.Kind == "" {
 		return SessionUpdate{}, ErrProtocol
 	}
 	update.SessionID, update.Payload, update.Raw = params.SessionID, params.Update, raw

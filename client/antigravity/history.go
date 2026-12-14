@@ -75,7 +75,7 @@ func (t *wireTransport) captureLoadFrame(raw jsontext.Value, msg envelope) (bool
 	// Observe on the wire reader. ACP dispatches notifications and RPC
 	// responses on different goroutines, so a queue drain after the RPC
 	// could miss preceding notifications or include updates after the reply.
-	update, err := decodeSessionUpdate(raw, msg.Params)
+	update, err := decodeSessionUpdate(raw, msg.Params, false)
 	if err != nil {
 		return true, err
 	}

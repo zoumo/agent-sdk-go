@@ -215,6 +215,12 @@ func (c *Core) openNative(
 	autoReview := attached.Modes != nil && slices.ContainsFunc(attached.Modes.AvailableModes, func(mode native.Mode) bool {
 		return mode.ID == "auto"
 	})
+	caps := capabilities(autoReview, initialized.AgentCapabilities.Prompt.Audio)
+	session := newSession(c, client, attached.SessionID, caps, disableNativeEvents) //nolint:contextcheck // Exit observation runs for the Session lifetime.
+	if err := session.observeStartupReply(ctx, attached.Raw); err != nil {
+		return nil, err
+	}
+
 	mode := ""
 	switch preset {
 	case agent.PermissionPresetManualReview:
@@ -230,10 +236,11 @@ func (c *Core) openNative(
 		if err != nil {
 			return nil, operationError("set_mode", response.Sent, err)
 		}
+		if err := session.observeStartupReply(ctx, response.Raw); err != nil {
+			return nil, err
+		}
 	}
-
-	caps := capabilities(autoReview, initialized.AgentCapabilities.Prompt.Audio)
-	return newSession(c, client, attached.SessionID, caps, disableNativeEvents), nil //nolint:contextcheck // Exit observation runs for the Session lifetime.
+	return session, nil
 }
 
 func (s *session) configure(ctx context.Context, config agent.SessionConfig) error {
@@ -242,7 +249,11 @@ func (s *session) configure(ctx context.Context, config agent.SessionConfig) err
 		{ID: agent.ConfigEffort, Value: config.Effort},
 	} {
 		if change.Value != "" {
-			if _, err := s.SetConfig(ctx, change); err != nil {
+			_, raw, err := s.setConfig(ctx, change)
+			if err != nil {
+				return err
+			}
+			if err := s.observeStartupReply(ctx, raw); err != nil {
 				return err
 			}
 		}

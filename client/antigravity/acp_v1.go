@@ -339,12 +339,12 @@ func (h *v1Client) middleware() acp.Middleware {
 				if frame.method == localObservation || frame.method == localInvalidResponse {
 					return h.client.publish(Event{
 						Raw: frame.raw, InvalidResponse: frame.method == localInvalidResponse,
-					}, false)
+					}, frame.class)
 				}
 				ctx = withRawFrame(ctx, frame)
 				err := next(ctx, frame.method, frame.params)
 				if frame.method != schema.ClientMethodsSessionUpdate {
-					return h.client.publish(Event{Raw: frame.raw}, frame.unscopedBeforeAttachment())
+					return h.client.publish(Event{Raw: frame.raw}, frame.notificationClass())
 				}
 				if err != nil && !errors.Is(err, ErrInboundOverflow) && !errors.Is(err, ErrProtocol) {
 					// Future update variants can precede binding support.
@@ -365,12 +365,17 @@ func (h *v1Client) publishRequest(frame *inboundFrame, event Event) error {
 		defer close(frame.requestReady)
 	}
 	event.Raw = frame.raw
-	bootstrap := event.Permission == nil && event.Elicitation == nil && frame.unscopedBeforeAttachment()
-	return h.client.publish(event, bootstrap)
+	if event.Permission != nil || event.Elicitation != nil {
+		return h.client.publish(event, regularFrame)
+	}
+	return h.client.publish(event, frame.notificationClass())
 }
 
-func (f *inboundFrame) unscopedBeforeAttachment() bool {
-	return f.beforeSession && sessionIDIn(f.params) == ""
+func (f *inboundFrame) notificationClass() frameClass {
+	if f.beforeSession && sessionIDIn(f.params) == "" {
+		return bootstrapFrame
+	}
+	return regularFrame
 }
 
 func (h *v1Client) SessionUpdate(ctx context.Context, notification *acp1.SessionNotification) error {
@@ -384,7 +389,7 @@ func (h *v1Client) publishPromptCompletion(ctx context.Context, frame *inboundFr
 	return h.client.publish(Event{
 		Raw:    frame.raw,
 		Prompt: &PromptCompletion{ID: frame.promptID, Response: response, Err: err},
-	}, false)
+	}, frame.class)
 }
 
 func (h *v1Client) publishUpdate(ctx context.Context, opaque bool) error {
@@ -393,7 +398,7 @@ func (h *v1Client) publishUpdate(ctx context.Context, opaque bool) error {
 	if err != nil {
 		return h.client.transport.fail(err)
 	}
-	return h.client.publish(Event{Raw: frame.raw, Update: &update}, false)
+	return h.client.publish(Event{Raw: frame.raw, Update: &update}, regularFrame)
 }
 
 func decodeSessionUpdate(raw, payload json.RawMessage, opaque bool) (SessionUpdate, error) {

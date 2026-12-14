@@ -182,3 +182,48 @@ func TestNativeUnknownUpdateWithObjectName(t *testing.T) {
 		})
 	}
 }
+
+func TestNativeStartupReplyAfterQueuedUpdate(t *testing.T) {
+	const update = `{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"synthetic-session","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"before reply"},"extension":9007199254740993}}}`
+	for _, method := range []string{"session/new", "session/resume"} {
+		for _, disabled := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s/disabled=%t", method, disabled), func(t *testing.T) {
+				core, launches, ctx := newNegotiatingProvider(t, false, adapter.Config{
+					Limits: native.Limits{MaxPendingFrames: 1},
+				}, nil, update)
+				_, err := core.Start(ctx)
+				require.NoError(t, err)
+				opts := agent.OpenOptions{Cwd: t.TempDir(), DisableNativeEvents: disabled}
+				var s agent.Session
+				if method == "session/new" {
+					s, err = core.Open(ctx, opts)
+				} else {
+					s, err = core.Resume(ctx, agent.ResumeOptions{OpenOptions: opts, SessionID: sessionID})
+				}
+				require.NoError(t, err)
+				t.Cleanup(func() { require.NoError(t, s.Close(ctx)) })
+				p := nextLaunch(t, ctx, launches).peer
+				p.next(t, ctx, "initialize")
+				attached := p.next(t, ctx, method)
+				stream, err := s.Events()
+				require.NoError(t, err)
+				chunk := nextEvent(t, ctx, stream, agent.EventAgentMessageChunk)
+				require.Equal(t, "before reply", chunk.Payload.(agent.MessageChunk).Content[0].Text.Text)
+				if disabled {
+					require.Nil(t, chunk.Native)
+				} else {
+					require.NotNil(t, chunk.Native)
+					require.Truef(t, bytes.Equal([]byte(update), chunk.Native.Raw), "unexpected update frame %s", chunk.Native.Raw)
+					reply := fmt.Sprintf(`{"id":%s,"jsonrpc":"2.0","result":{"modes":{"availableModes":[{"id":"default","name":"Default"}]},"sessionId":%q}}`, attached.ID, sessionID)
+					require.Equal(t, reply, string(nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed).Native.Raw))
+				}
+				p.update(t, map[string]any{
+					"sessionUpdate": "agent_message_chunk", "content": map[string]string{"type": "text", "text": "after reply"},
+				})
+				chunk = nextEvent(t, ctx, stream, agent.EventAgentMessageChunk)
+				require.Equal(t, "after reply", chunk.Payload.(agent.MessageChunk).Content[0].Text.Text)
+				require.Equal(t, disabled, chunk.Native == nil)
+			})
+		}
+	}
+}

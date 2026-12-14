@@ -2,6 +2,7 @@ package agentpi_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"strconv"
 	"strings"
@@ -9,6 +10,9 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.opentelemetry.io/otel/attribute"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 
 	"github.com/zoumo/agent-sdk-go/agent"
 )
@@ -59,7 +63,7 @@ func TestPiNativeEventStream(t *testing.T) {
 					if setting != "default" {
 						options.DisableNativeEvents = setting == "true"
 					}
-					f := openUsageFixture(t, script, resume, true, options)
+					f := openUsageFixture(t, script, resume, true, options, nil)
 					_, err := f.session.StartOrSteer(f.ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "project frames"}}}})
 					require.NoError(t, err)
 					next := func(want agent.EventType) agent.Event {
@@ -181,7 +185,7 @@ func TestPiNativeEventBeforeProjectionFailure(t *testing.T) {
 	for _, disable := range []bool{false, true} {
 		t.Run(strconv.FormatBool(disable), func(t *testing.T) {
 			f := openUsageFixture(t, usagePeerScript{PromptEvents: []json.RawMessage{json.RawMessage(bad)}},
-				false, true, agent.OpenOptions{DisableNativeEvents: disable})
+				false, true, agent.OpenOptions{DisableNativeEvents: disable}, nil)
 			_, err := f.session.StartOrSteer(f.ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "invalid tool result"}}}})
 			require.NoError(t, err)
 			if !disable {
@@ -195,6 +199,79 @@ func TestPiNativeEventBeforeProjectionFailure(t *testing.T) {
 			require.ErrorAs(t, err, &failure)
 			assert.Equal(t, agent.ErrorReasonEventInvalid, failure.Reason)
 			assert.ErrorIs(t, f.session.Wait(f.ctx), err)
+		})
+	}
+}
+
+func TestPiNativeDeltaContentIndex(t *testing.T) {
+	for _, kind := range []string{"text", "thinking"} {
+		t.Run(kind, func(t *testing.T) {
+			const start = `{"type":"message_start","message":{"role":"assistant","content":[]}}`
+			var script usagePeerScript
+			script.PromptEvents = append(script.PromptEvents, json.RawMessage(start))
+			coordinates := []string{"", `,"contentIndex":null`, `,"contentIndex":0`}
+			for i, coordinate := range coordinates {
+				raw := fmt.Sprintf(`{"type":"message_update","assistantMessageEvent":{"type":%q,"delta":%q%s}}`, kind+"_delta", strconv.Itoa(i), coordinate)
+				script.PromptEvents = append(script.PromptEvents, json.RawMessage(raw))
+			}
+			for _, disable := range []bool{false, true} {
+				t.Run("disabled="+strconv.FormatBool(disable), func(t *testing.T) {
+					spans := tracetest.NewSpanRecorder()
+					tracer := sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(spans))
+					f := openUsageFixture(t, script, false, true, agent.OpenOptions{DisableNativeEvents: disable}, tracer)
+					_, err := f.session.StartOrSteer(f.ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "project delta coordinates"}}}})
+					require.NoError(t, err)
+					next := func() agent.Event {
+						t.Helper()
+						ev, err := f.stream.Next(f.ctx)
+						require.NoError(t, err)
+						require.NoError(t, ev.Validate())
+						return ev
+					}
+					if !disable {
+						ev := next()
+						require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, ev.Payload)
+						assertPiNativeRaw(t, start, ev.Native)
+					}
+					var ids piNativeTestIDs
+					for i, raw := range script.PromptEvents[1:] {
+						gap := i < 2
+						if gap && !disable {
+							ev := next()
+							require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventUnsupported}, ev.Payload, "frame %s", raw)
+							assertPiNativeRaw(t, string(raw), ev.Native)
+						}
+						ev := next()
+						if gap || disable {
+							assert.Nil(t, ev.Native)
+						} else {
+							assertPiNativeRaw(t, string(raw), ev.Native)
+						}
+						content := []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: strconv.Itoa(i)}}}
+						if kind == "text" {
+							assert.Equal(t, agent.MessageChunk{MessageID: "1:0", Content: content}, ids.normalize(ev.Payload))
+						} else {
+							assert.Equal(t, agent.ThinkingChunk{MessageID: "1:0", Content: content}, ids.normalize(ev.Payload))
+						}
+						assert.Equal(t, 0, ev.Meta["pi"].(map[string]any)["blockIndex"])
+					}
+					require.NoError(t, f.session.Close(f.ctx))
+					_, err = f.stream.Next(f.ctx)
+					require.ErrorIs(t, err, io.EOF)
+					var gaps int
+					for _, span := range spans.Ended() {
+						if span.Name() == "agent.unsupported_native_event" {
+							gaps++
+							assert.ElementsMatch(t, []attribute.KeyValue{
+								attribute.String("provider", "pi"),
+								attribute.String("session.id", f.session.ID()),
+								attribute.String("native.type", "message_update"),
+							}, span.Attributes())
+						}
+					}
+					assert.Equal(t, 2, gaps)
+				})
+			}
 		})
 	}
 }

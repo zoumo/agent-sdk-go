@@ -421,7 +421,7 @@ func (s *Session) acceptLiveFrame(kind ReceivedKind, e Event) error {
 
 func (s *Session) acceptLiveFrameLocked(kind ReceivedKind, e Event) error {
 	if s.closed || !s.ownsLiveFrame(e) ||
-		(!s.captureLiveFrames && !(s.observeLiveGaps && kind == claudecontrol.LiveUnmapped)) {
+		(!s.captureLiveFrames && (!s.observeLiveGaps || kind != claudecontrol.LiveUnmapped)) {
 		return nil
 	}
 	return s.deliver([]Received{s.liveFrame(kind, e)}, nil)

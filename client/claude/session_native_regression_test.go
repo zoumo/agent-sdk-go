@@ -13,12 +13,45 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/zoumo/agent-sdk-go/internal/claudecontrol"
 )
 
 const (
 	nativeChildSnapshot = ` {"type":"assistant","session_id":"s","agent_id":"a","parent_tool_use_id":"spawn","message":{"content":[{"type":"text","text":"child"},{"type":"thinking","thinking":"private","signature":"sig"}],"usage":{"output_tokens":7}},"future":null} `
 	nativeRootTool      = `{"type":"assistant","session_id":"s","message":{"content":[{"type":"tool_use","id":"spawn","name":"Agent","input":{}}]}}`
 )
+
+func TestResumeStagingRejectsExcessEventsAndBytes(t *testing.T) {
+	for _, test := range []struct {
+		kind  ReceivedKind
+		limit int
+	}{
+		{ReceivedNative, maxResumeBusinessEvents},
+		{claudecontrol.LiveConsumed, maxResumeCaptureEvents},
+	} {
+		t.Run(string(test.kind)+"/events", func(t *testing.T) {
+			s := &Session{resumeStaging: resumeStaging{active: true}}
+			t.Cleanup(func() { _ = s.fifo.Abort(nil) })
+			batch := make([]Received, test.limit)
+			for i := range batch {
+				batch[i].Kind = test.kind
+			}
+			require.NoError(t, s.deliver(batch, nil))
+			require.ErrorIs(t, s.deliver(batch[:1], nil), ErrResourceLimit)
+			require.Equal(t, test.limit, s.fifo.Stats().Items)
+		})
+		t.Run(string(test.kind)+"/bytes", func(t *testing.T) {
+			s := &Session{resumeStaging: resumeStaging{active: true}}
+			t.Cleanup(func() { _ = s.fifo.Abort(nil) })
+			received := Received{Kind: test.kind, Raw: make([]byte, maxResumeStagedBytes)}
+			require.NoError(t, s.deliver([]Received{received}, nil))
+			received.Raw = received.Raw[:1]
+			require.ErrorIs(t, s.deliver([]Received{received}, nil), ErrResourceLimit)
+			require.Equal(t, 1, s.fifo.Stats().Items)
+		})
+	}
+}
 
 func TestSessionToolProgressRetainsNativeRetryAndChildAttribution(t *testing.T) {
 	for _, policy := range []ChildDetailPolicy{ChildDetailPreserve, ChildDetailSuppress} {

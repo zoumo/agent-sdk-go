@@ -2,15 +2,23 @@ package agentclaude_test
 
 import (
 	"context"
+	"fmt"
 	"io"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.opentelemetry.io/otel/attribute"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	agentclaude "github.com/zoumo/agent-sdk-go/agent/claude"
+	"github.com/zoumo/agent-sdk-go/client/claude"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 func TestClaudeNativeEventsOpenAndResume(t *testing.T) {
@@ -156,6 +164,259 @@ func TestClaudeNativeEventsOpenAndResume(t *testing.T) {
 					}
 				})
 			}
+		})
+	}
+}
+
+func TestClaudeNativeUnmappedDiagnostics(t *testing.T) {
+	for _, disabled := range []bool{false, true} {
+		t.Run(fmt.Sprintf("disabled=%t", disabled), func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+			defer cancel()
+			cwd := t.TempDir()
+			id := claudeResumePeerSessionID
+			extension := fmt.Sprintf(`{"type":"x_extension","session_id":%q,"token":"PRIVATE_EXTENSION"}`, id)
+			peer := newClaudeResumePeer(t, claudeResumePeerScenario{CWD: cwd, Frames: []string{
+				extension,
+				`{"type":"x_foreign","session_id":"other","token":"PRIVATE_FOREIGN"}`,
+				`{"type":"system","subtype":"init","session_id":"__SESSION_ID__","cwd":"__CWD__","claude_code_version":"2.1.341","slash_commands":["review"]}`,
+			}})
+			spans := tracetest.NewSpanRecorder()
+			core := agentclaude.New(agentclaude.Config{
+				Launch:                 &agentclaude.LaunchOptions{Executable: peer.CLIPath, Env: processenv.Complete(peer.Env)},
+				TracerProvider:         sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(spans)),
+				DisableContextSampling: true,
+			})
+			t.Cleanup(func() { assert.NoError(t, core.Stop(context.Background())) })
+			_, err := core.Start(ctx)
+			require.NoError(t, err)
+			session, err := core.Open(ctx, agent.OpenOptions{Cwd: cwd, DisableNativeEvents: disabled})
+			require.NoError(t, err)
+			closeSessionOnCleanup(t, session)
+			stream, err := session.Events()
+			require.NoError(t, err)
+			requireStartupForwardingGap(t, ctx, stream)
+			if !disabled {
+				assertClaudeNative(t, nextNativeReason(t, ctx, stream, agent.NativeEventUnsupported), extension)
+			}
+			commands := nextRawEvent(t, ctx, stream)
+			require.Equal(t, agent.EventSessionCommandsUpdate, commands.Type())
+			require.Equal(t, disabled, commands.Native == nil)
+			var gaps []sdktrace.ReadOnlySpan
+			for _, span := range spans.Ended() {
+				if span.Name() == "agent.unsupported_native_event" {
+					gaps = append(gaps, span)
+				}
+			}
+			require.Len(t, gaps, 1)
+			assert.ElementsMatch(t, []attribute.KeyValue{
+				attribute.String("provider", "claude"),
+				attribute.String("session.id", id),
+				attribute.String("native.type", "x_extension"),
+			}, gaps[0].Attributes())
+			assert.Empty(t, gaps[0].Events())
+		})
+	}
+}
+
+func TestClaudeNativeResumeStartupCapacity(t *testing.T) {
+	for _, count := range []int{128, 129, 257} {
+		t.Run(fmt.Sprint(count), func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+			defer cancel()
+			cwd, config := t.TempDir(), newResumeConfigDir(t)
+			id := claudeResumePeerSessionID
+			writeResumeTranscript(t, config, resumeProjectKey(t, cwd), id, cwd)
+			const foreign = `{"type":"keep_alive","session_id":"foreign","secret":true}`
+			command := fmt.Sprintf(`{"type":"system","subtype":"init","session_id":%q,"cwd":%q,"claude_code_version":"2.1.341","slash_commands":["review"]}`, id, cwd)
+			var frames, current []string
+			commandIndex := 0
+			if count > 129 {
+				commandIndex = 129
+			}
+			for i := range count {
+				if i == commandIndex {
+					frames = append(frames, foreign, command)
+					current = append(current, command)
+				}
+				raw := fmt.Sprintf(`{"type":"keep_alive","sequence":%d}`, i)
+				frames = append(frames, raw)
+				current = append(current, raw)
+			}
+			after := fmt.Sprintf(`{"type":"system","subtype":"commands_changed","session_id":%q,"commands":[{"name":"final","description":"after status"}]}`, id)
+			var defaultCommands []agent.Payload
+			for _, disabled := range []bool{false, true} {
+				t.Run(fmt.Sprintf("disabled=%t", disabled), func(t *testing.T) {
+					peer := newClaudeResumePeer(t, claudeResumePeerScenario{CWD: cwd, Frames: frames, AfterStatus: []string{after}})
+					core := newResumeProvider(t, peer.CLIPath, peer.Env, config, 3*time.Second)
+					session, err := core.Resume(ctx, agent.ResumeOptions{SessionID: id, OpenOptions: agent.OpenOptions{Cwd: cwd, DisableNativeEvents: disabled}})
+					require.NoError(t, err)
+					closeSessionOnCleanup(t, session)
+					stream, err := session.Events()
+					require.NoError(t, err)
+					requireStartupForwardingGap(t, ctx, stream)
+					if !disabled {
+						for _, raw := range []string{
+							`{"type":"control_response","response":{"subtype":"success","request_id":"go_1","response":{"current_permission_mode":"bypassPermissions"}}}`,
+							`{"type":"control_response","response":{"subtype":"success","request_id":"go_2","response":{"effective":{"sandbox":{"enabled":false}}}}}`,
+						} {
+							event := nextRawEvent(t, ctx, stream)
+							require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, event.Payload)
+							assertClaudeNative(t, event, raw)
+						}
+					}
+					var business []agent.Payload
+					for _, raw := range current {
+						if raw == command {
+							event := nextRawEvent(t, ctx, stream)
+							require.Equal(t, agent.EventSessionCommandsUpdate, event.Type())
+							require.Equal(t, disabled, event.Native == nil)
+							if !disabled {
+								assertClaudeNative(t, event, raw)
+							}
+							business = append(business, event.Payload)
+						} else if !disabled {
+							event := nextRawEvent(t, ctx, stream)
+							require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, event.Payload)
+							assertClaudeNative(t, event, raw)
+						}
+					}
+					if !disabled {
+						event := nextRawEvent(t, ctx, stream)
+						require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, event.Payload)
+						assertClaudeNative(t, event, `{"type":"control_response","response":{"subtype":"success","request_id":"go_3","response":`+resumeStatusBody(id, cwd)+`}}`)
+					}
+					event := nextRawEvent(t, ctx, stream)
+					require.Equal(t, agent.EventSessionCommandsUpdate, event.Type())
+					if disabled {
+						require.Nil(t, event.Native)
+					} else {
+						assertClaudeNative(t, event, after)
+					}
+					business = append(business, event.Payload)
+					require.NoError(t, session.Close(ctx))
+					_, err = stream.Next(ctx)
+					require.ErrorIs(t, err, io.EOF)
+					if disabled {
+						if defaultCommands != nil {
+							assert.Equal(t, defaultCommands, business)
+						}
+					} else {
+						defaultCommands = business
+					}
+				})
+			}
+		})
+	}
+}
+
+func TestClaudeNativeResumeStartupFailure(t *testing.T) {
+	const keepAlive = `{"type":"keep_alive"}`
+	for _, test := range []struct {
+		name         string
+		frames       []string
+		status       string
+		wantEnabled  string
+		wantDisabled string
+	}{
+		{
+			name: "invalid identity", frames: slices.Repeat([]string{keepAlive}, 257), status: `{}`,
+			wantEnabled: agentclaude.ErrorReasonResumeIdentityMismatch, wantDisabled: agentclaude.ErrorReasonResumeIdentityMismatch,
+		},
+		{
+			name: "business event limit",
+			frames: append(slices.Repeat([]string{keepAlive}, 257), slices.Repeat([]string{
+				`{"type":"system","subtype":"init","session_id":"__SESSION_ID__","cwd":"__CWD__","claude_code_version":"2.1.341"}`,
+			}, 128)...),
+			wantEnabled: agentclaude.ErrorReasonInitializeBufferExhausted, wantDisabled: agentclaude.ErrorReasonInitializeBufferExhausted,
+		},
+		{
+			name: "native event limit", frames: slices.Repeat([]string{keepAlive}, 1025),
+			wantEnabled: agentclaude.ErrorReasonInitializeBufferExhausted,
+		},
+		{
+			name: "native byte limit", frames: slices.Repeat([]string{
+				`{"type":"keep_alive","padding":"` + strings.Repeat("a", 1<<20) + `"}`,
+			}, 4),
+			wantEnabled: agentclaude.ErrorReasonInitializeBufferExhausted,
+		},
+	} {
+		for _, disabled := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s/disabled=%t", test.name, disabled), func(t *testing.T) {
+				ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+				defer cancel()
+				cwd, config := t.TempDir(), newResumeConfigDir(t)
+				id := claudeResumePeerSessionID
+				writeResumeTranscript(t, config, resumeProjectKey(t, cwd), id, cwd)
+				peer := newClaudeResumePeer(t, claudeResumePeerScenario{CWD: cwd, Frames: test.frames, StatusResponse: test.status})
+				core := newResumeProvider(t, peer.CLIPath, peer.Env, config, 3*time.Second)
+				session, err := core.Resume(ctx, agent.ResumeOptions{SessionID: id, OpenOptions: agent.OpenOptions{Cwd: cwd, DisableNativeEvents: disabled}})
+				reason := test.wantEnabled
+				if disabled {
+					reason = test.wantDisabled
+				}
+				if reason == "" {
+					require.NoError(t, err)
+					closeSessionOnCleanup(t, session)
+					stream, err := session.Events()
+					require.NoError(t, err)
+					requireStartupForwardingGap(t, ctx, stream)
+					require.NoError(t, session.Close(ctx))
+					_, err = stream.Next(ctx)
+					require.ErrorIs(t, err, io.EOF)
+				} else {
+					require.Nil(t, session)
+					var detail *agent.Error
+					require.ErrorAs(t, err, &detail)
+					require.Equal(t, reason, detail.Reason)
+					var failure *agent.OpenFailure
+					require.ErrorAs(t, err, &failure)
+					require.True(t, failure.Released)
+				}
+			})
+		}
+	}
+}
+
+func TestClaudeNativeResumeStartupCancellation(t *testing.T) {
+	for _, disabled := range []bool{false, true} {
+		t.Run(fmt.Sprintf("disabled=%t", disabled), func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+			defer cancel()
+			cwd, config := t.TempDir(), newResumeConfigDir(t)
+			id := claudeResumePeerSessionID
+			writeResumeTranscript(t, config, resumeProjectKey(t, cwd), id, cwd)
+			version := newClaudeResumePeer(t, claudeResumePeerScenario{CWD: cwd})
+			peer := newDynamicToolsPeer(t, ctx)
+			core := agentclaude.NewWithStream(agentclaude.Config{
+				Launch: &agentclaude.LaunchOptions{Executable: version.CLIPath, Env: processenv.Complete(withClaudeConfigDir(version.Env, config))},
+			}, func(context.Context, claude.SessionOptions) (agentclaude.TestStreamOpen, error) {
+				return agentclaude.TestStreamOpen{Transport: peer.transport}, nil
+			})
+			_, err := core.Start(ctx)
+			require.NoError(t, err)
+			t.Cleanup(func() { assert.NoError(t, core.Stop(context.Background())) })
+			resumeCtx, cancelResume := context.WithCancel(ctx)
+			defer cancelResume()
+			outcome := attachDynamicTools(resumeCtx, core, "resume", agent.OpenOptions{Cwd: cwd, DisableNativeEvents: disabled})
+			peer.reply(peer.expectControl("initialize").RequestID, `{"current_permission_mode":"bypassPermissions"}`)
+			peer.confirmPermissions()
+			peer.expectControl("get_status")
+			for range 257 {
+				peer.send(`{"type":"keep_alive"}`)
+			}
+			cancelResume()
+			select {
+			case result := <-outcome:
+				require.Nil(t, result.session)
+				var detail *agent.Error
+				require.ErrorAs(t, result.err, &detail)
+				require.Equal(t, agentclaude.ErrorReasonResumeIdentityTimeout, detail.Reason)
+				require.Equal(t, agent.ErrorUnavailable, detail.Code)
+			case <-ctx.Done():
+				t.Fatal(ctx.Err())
+			}
+			require.NoError(t, core.Stop(ctx))
 		})
 	}
 }

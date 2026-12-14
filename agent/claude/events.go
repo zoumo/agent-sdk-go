@@ -53,8 +53,7 @@ func (s *session) convertReceived(received claude.Received) ([]agent.Event, erro
 	case claudecontrol.LiveUnmapped:
 		return s.unsupportedNativeEvent(received, received.Event.Type, received.Event.Subtype, map[string]any{})
 	case claudecontrol.ContextSummaryObserved:
-		s.observeContextSummary(received)
-		return nil, nil
+		return s.observeContextSummary(received)
 	default:
 		return nil, nil
 	}

@@ -6,16 +6,19 @@ const (
 	ContextSummaryObserved = "internal_context_summary_observed"
 	LiveConsumed           = "internal_live_consumed"
 	LiveUnmapped           = "internal_live_unmapped"
+	ResumeStaging          = "resume event staging"
 )
 
-type liveFramesKey struct{}
+type liveProjectionKey struct{}
 
-func CaptureLiveFrames(ctx context.Context) context.Context {
-	return context.WithValue(ctx, liveFramesKey{}, true)
+// WithLiveProjection opts into adapter gap records and optional raw delivery.
+func WithLiveProjection(ctx context.Context, capture bool) context.Context {
+	return context.WithValue(ctx, liveProjectionKey{}, capture)
 }
 
-func CapturesLiveFrames(ctx context.Context) bool {
-	return ctx.Value(liveFramesKey{}) == true
+func LiveProjection(ctx context.Context) (observe, capture bool) {
+	capture, enabled := ctx.Value(liveProjectionKey{}).(bool)
+	return enabled, capture
 }
 
 type ContextSummary struct {

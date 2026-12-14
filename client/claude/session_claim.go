@@ -86,7 +86,7 @@ func (c *interaction) claim(ctx context.Context) error {
 		if frame.consumed {
 			err = c.session.acceptLiveFrame(claudecontrol.LiveConsumed, frame.event)
 		} else {
-			err = c.routeNative(frame.event, c.session.captureLiveFrames)
+			err = c.routeNative(frame.event, c.session.observeLiveGaps)
 		}
 		if err != nil {
 			return err

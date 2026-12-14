@@ -58,16 +58,20 @@ func (s *Session) ProbeIdentity(ctx context.Context) error {
 			!sameClaimDirectory(result.Cwd, s.admission.cwd) {
 			result.Err = fmt.Errorf("%w: get_status conflicts with the native session identity", ErrProtocol)
 		} else if known == "" {
-			for _, observation := range s.admission.claimRoot(result.SessionID) {
-				if err := s.fifo.Push(observation, 0); err != nil {
-					return err
-				}
+			if err := s.deliver(s.admission.claimRoot(result.SessionID), nil); err != nil {
+				return err
 			}
 		} else {
 			s.admission.assigned = true
 		}
 	}
-	return s.fifo.Push(Received{Kind: ReceivedIdentity, Identity: &result}, int64(len(result.SessionID)+len(result.Cwd)))
+	if err := s.fifo.Push(Received{Kind: ReceivedIdentity, Identity: &result}, int64(len(result.SessionID)+len(result.Cwd))); err != nil {
+		return err
+	}
+	if result.Err == nil {
+		s.resumeStaging = resumeStaging{}
+	}
+	return nil
 }
 
 func parseStatusIdentity(raw json.RawMessage) SessionIdentityResult {

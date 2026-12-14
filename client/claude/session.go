@@ -72,7 +72,9 @@ type Session struct {
 	outputErr     error
 	cause         error
 
+	observeLiveGaps   bool
 	captureLiveFrames bool
+	resumeStaging     resumeStaging
 	admissionStopped  bool
 	writesLostSeen    bool
 }
@@ -102,7 +104,7 @@ func Open(ctx context.Context, options SessionOptions) (_ *Session, err error) {
 	if err != nil {
 		return nil, err
 	}
-	session.captureLiveFrames = claudecontrol.CapturesLiveFrames(ctx)
+	session.configureLiveProjection(ctx)
 	_, err = openInteraction(ctx, o, session)
 	if err != nil {
 		_ = session.fifo.Abort(err)
@@ -153,6 +155,15 @@ func newSession(o Options) (*Session, error) {
 		_ = s.fifo.Push(liveObservation("forwarding-not-confirmed", "initialize-forwardSubagentText-is-a-request", SubagentIdentity{}, nil), 0)
 	}
 	return s, nil
+}
+
+// configureLiveProjection runs before either transport starts the native reader.
+func (s *Session) configureLiveProjection(ctx context.Context) {
+	s.observeLiveGaps, s.captureLiveFrames = claudecontrol.LiveProjection(ctx)
+	if s.observeLiveGaps && s.requestedID != "" {
+		s.resumeStaging.active = true
+		s.resumeStaging.business.events = s.fifo.Stats().Items
+	}
 }
 
 // confirmClaimedRoot fixes the identity reported by claim_session and commits
@@ -368,14 +379,16 @@ func (s *Session) accept(e Event) error {
 		return nil
 	}
 	records, err := s.admission.event(e)
-	if s.captureLiveFrames && s.ownsLiveFrame(e) &&
-		(len(records) == 0 || records[0].Kind != ReceivedNative) && err == nil {
+	if s.observeLiveGaps && err == nil && s.ownsLiveFrame(e) &&
+		(len(records) == 0 || records[0].Kind != ReceivedNative) {
 		kind := ReceivedKind(claudecontrol.LiveConsumed)
 		if !isTreeRootEvent(e) && e.RateLimit == nil && e.Reset == nil &&
 			(e.IsReplay == nil || !*e.IsReplay) {
 			kind = claudecontrol.LiveUnmapped
 		}
-		records = append([]Received{liveFrame(kind, e)}, records...)
+		if s.captureLiveFrames || kind == claudecontrol.LiveUnmapped {
+			records = append([]Received{s.liveFrame(kind, e)}, records...)
+		}
 	}
 	return s.deliver(records, err)
 }
@@ -390,7 +403,10 @@ func (s *Session) ownsLiveFrame(e Event) bool {
 	return e.SessionID == "" || e.SessionID == id
 }
 
-func liveFrame(kind ReceivedKind, e Event) Received {
+func (s *Session) liveFrame(kind ReceivedKind, e Event) Received {
+	if !s.captureLiveFrames && kind == claudecontrol.LiveUnmapped {
+		e = Event{Type: e.Type, Subtype: e.Subtype, SessionID: e.SessionID}
+	}
 	return Received{Kind: kind, Event: &e, Raw: e.Raw, Origin: "live"}
 }
 
@@ -404,10 +420,11 @@ func (s *Session) acceptLiveFrame(kind ReceivedKind, e Event) error {
 }
 
 func (s *Session) acceptLiveFrameLocked(kind ReceivedKind, e Event) error {
-	if !s.captureLiveFrames || s.closed || !s.ownsLiveFrame(e) {
+	if s.closed || !s.ownsLiveFrame(e) ||
+		(!s.captureLiveFrames && !(s.observeLiveGaps && kind == claudecontrol.LiveUnmapped)) {
 		return nil
 	}
-	return s.deliver([]Received{liveFrame(kind, e)}, nil)
+	return s.deliver([]Received{s.liveFrame(kind, e)}, nil)
 }
 
 func (s *Session) acceptWritesLost(event Event) error {
@@ -440,21 +457,68 @@ func (s *Session) acceptWritesLost(event Event) error {
 		return err
 	}
 	s.writesLostSeen = true
-	record := liveFrame(ReceivedNative, sanitized)
+	record := s.liveFrame(ReceivedNative, sanitized)
 	if s.captureLiveFrames && s.ownsLiveFrame(event) {
 		record.Raw = event.Raw
 	}
 	return s.deliver([]Received{record}, nil)
 }
 
+const (
+	maxResumeBusinessEvents = 128
+	maxResumeCaptureEvents  = 1024
+	maxResumeStagedBytes    = 4 << 20 // Per budget.
+)
+
+type resumeBudget struct {
+	events int
+	bytes  int
+}
+
+func (b *resumeBudget) add(size, eventLimit int) error {
+	if b.events >= eventLimit {
+		return &ResourceLimitError{Resource: claudecontrol.ResumeStaging, Limit: eventLimit}
+	}
+	if size > maxResumeStagedBytes-b.bytes {
+		return &ResourceLimitError{Resource: claudecontrol.ResumeStaging, Limit: maxResumeStagedBytes}
+	}
+	b.events++
+	b.bytes += size
+	return nil
+}
+
+type resumeStaging struct {
+	active                bool
+	business, captureOnly resumeBudget
+}
+
 // deliver commits one frame's records while mu is held. A terminal admission
 // error may accompany an offending native frame that must remain drainable.
 func (s *Session) deliver(records []Received, admissionErr error) error {
 	items := make([]queue.Item[Received], 0, len(records))
+	staging := s.resumeStaging
 	for _, r := range records {
-		items = append(items, queue.Item[Received]{Value: r, Bytes: int64(len(r.Raw))})
+		size := len(r.Raw)
+		if r.Event != nil {
+			size = max(size, len(r.Event.Raw))
+		}
+		if staging.active {
+			// The adapter awaits identity before draining the FIFO. Bound
+			// both classes on admission without changing their order.
+			budget, eventLimit := &staging.business, maxResumeBusinessEvents
+			if r.Kind == claudecontrol.LiveConsumed {
+				budget, eventLimit = &staging.captureOnly, maxResumeCaptureEvents
+			}
+			if err := budget.add(size, eventLimit); err != nil {
+				return err
+			}
+		}
+		items = append(items, queue.Item[Received]{Value: r, Bytes: int64(size)})
 	}
 	err := s.fifo.PushBatch(items)
+	if err == nil {
+		s.resumeStaging = staging
+	}
 	if admissionErr != nil {
 		return admissionErr
 	}

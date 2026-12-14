@@ -1,0 +1,23 @@
+agent/antigravity/native_events_test.go
+  s_559162a70ca45b::t_88153fd9e44717 4,239-240
+agent/claude/native_events_integration_test.go
+  s_559162a70ca45b::t_d966990b6e7faf 8,225
+client/claude/session.go
+  s_559162a70ca45b::t_c33fab11f294b9 424
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "70d1cd52d42c1796701d632d419306e87b05a2e2",
+  "prompts": {},
+  "sessions": {
+    "s_559162a70ca45b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2707d-a9b3-7861-9d6a-a93f280a8dd4",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -531,12 +531,6 @@ func decodeSingleJSON(data []byte, target any) error {
 	return decodeJSONValue(json.NewDecoder(bytes.NewReader(data)), target)
 }
 
-func decodeStrictJSON(data []byte, target any) error {
-	decoder := json.NewDecoder(bytes.NewReader(data))
-	decoder.DisallowUnknownFields() //nolint:forbidigo // The Native wrapper and reason payload have closed shapes.
-	return decodeJSONValue(decoder, target)
-}
-
 func decodeJSONValue(decoder *json.Decoder, target any) error {
 	decoder.UseNumber()
 	if err := decoder.Decode(target); err != nil {

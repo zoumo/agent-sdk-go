@@ -1,0 +1,21 @@
+agent/native_event_test.go
+  s_a27cf2e370a148::t_34c1f60bae8fc2 61-91
+agent/event.go
+  s_a27cf2e370a148::t_8bb1abdeb29c09 82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "210c38002a903e53b9f542e2be2e70589a52b6dd",
+  "prompts": {},
+  "sessions": {
+    "s_a27cf2e370a148": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a272ee-0f6a-7811-b520-0cfcff98f216",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

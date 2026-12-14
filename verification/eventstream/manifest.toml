@@ -1,5 +1,5 @@
 id = "eventstream"
-commit = "c809535dfde471d6ce61417d1368c9426d3cd5f1"
+commit = "a06c57ce47dd32a2c4c57f578c67d995daa52b28"
 directories = [
   "agent/internal/eventstream", "internal/queue", "agent/internal/historyreader",
   "agent/internal/eventenvelope",
@@ -17,11 +17,13 @@ files = [
   "agent/codex/background_terminals.go",
   "agent/codex/events.go",
   "agent/claude/background.go",
+  "agent/claude/elicitation.go",
   "agent/claude/events.go",
   "agent/pi/events.go",
   "agent/claude/core.go", "agent/claude/resume.go", "agent/claude/session_config.go", "agent/claude/context_sampling.go",
   "client/claude/client.go", "client/claude/context_summary.go", "client/claude/session.go",
   "client/claude/session_claim.go", "client/claude/session_config.go", "client/claude/session_identity.go", "client/claude/stream.go",
+  "internal/pirpc/fields.go",
   "internal/claudecontrol/context.go",
 ]
 module = "EventStream"
@@ -68,29 +70,31 @@ tests = [
 "agent/codex/session.go" = "f5c8af4b0f57426c2ee28221838e8f45dc36ab21f97494de9197651106a2a4a2"
 "agent/pi/core.go" = "17a2cc926829c31e2907f4d9eece96870833c0da8effba8d5d426ce84b70bf56"
 "agent/pi/session.go" = "7182af00562880afa3d561fa674ba4537c8cc8e3d9c5036be44f585f19b679ad"
-"agent/claude/background.go" = "10080996e41ebe53f4aea2e4baa86ecc83cd7cd14eb736f37ff6d11ecfc5c85e"
-"agent/claude/events.go" = "cd5053632f1cfa390077eb7276ff2cc1fb9cc60ae931a0ed6a46c0583014ed24"
+"agent/claude/background.go" = "2776197db3f45f88a6c6800eb0ebb2ca62699dccc987ae203c772c4310118d63"
+"agent/claude/elicitation.go" = "8dc52de1062ba5bd5f6fa5a7148eebfe1eb0bfc1b977c1c59b5f2fc089904fdc"
+"agent/claude/events.go" = "95285a8222296afe0a9c686aca084ceef972a435e9faf8f5b5b5e27a23669a00"
 "agent/codex/background_terminals.go" = "d3fc2e827516a3fbb9eee714e39b952dd9051de31a34cbcf7702508f8c1d1aaf"
 "agent/codex/checkpoint.go" = "54cda14a966b782a7dd46677b822dcd657efedaf7f43ff68b26613c8529f1ce0"
 "agent/codex/events.go" = "38efa3895f268557fbbeccf35a28d10cf7a92da43a492b19b1648337f8a9c297"
 "agent/codex/session_recovery.go" = "11c4013276a265e8668b4145ed04d41d32870145ecbd0e22d27783428eb12614"
 "agent/internal/sessionstatus/background.go" = "1b50d4dee5bc2376ed40b14e5bc14f4d2caa91554f01c71cade82e62d8441410"
-"agent/pi/events.go" = "5a90daaa971fc1367e43ab61f1cddcec541e7fcd98d0b5d86b935502a68ad00e"
+"agent/pi/events.go" = "cac10569e36c5e3915a71b9be9b897d4be040ef7494f19376e414da5a278873a"
 "agent/status.go" = "435918b8bcdb4ff3639cb66f7699f8b49b55eee22e61bd00290a00f1b55432e4"
-"agent/claude/context_sampling.go" = "4343570fd7c400690715ed4a0cef3a991a2016f43bd9f6225c63de4352344381"
+"agent/claude/context_sampling.go" = "e838d630953bda6a2db6c9457921bf486789a5249621a211927a348b579c2694"
 "agent/claude/core.go" = "15cfcfd1148450eaff9eeafe7e2c81ffe8f8af19c05b699055991f0987f34ab6"
 "agent/claude/resume.go" = "cf293ca6c66d9b6d7df442502a3fa8ae57c82ad10ba05c32a2b40cd4dc530959"
-"agent/claude/session_config.go" = "6964a43ef5471d4e6742095fd6450cab491e3dd39a2099d96ffaf9e49ac15cbc"
+"agent/claude/session_config.go" = "f7afe4da83202d3d282c4995a41c79f8cfa403c7e6ea4556872f81ce92e017b6"
 "agent/internal/eventenvelope/interaction.go" = "b71010e935df73f603949195d72b1fb19c60074035c820bc7a84e273641b9b36"
 "agent/internal/eventenvelope/native.go" = "2d9d5c27fed4f8f54b4dab20fded151639bd9d29c350d6663610003349d0cc1b"
-"client/claude/client.go" = "157649d6c4957efd3c1712eadf56f7e923f9f54e44dcd1ffe695d3f907702ccc"
-"client/claude/context_summary.go" = "695c6e147895edc6e2d5f578ab5bf17e870d5340ba95723470111be195bee82c"
+"client/claude/client.go" = "066b027002f0f11f623e7e66e2b87f518b5b079912acf9fe621deb92d4ced58b"
+"client/claude/context_summary.go" = "128e672614f146edc4a6a84261464da965178bc0407523f97e9bb625008b9af9"
 "client/claude/session.go" = "91092b4d7300c3609f060d954f76c221a3643216acd5dd788c27dc8305fcd739"
 "client/claude/session_claim.go" = "c4dc5be8a32c5516d93fcd7c5d8d02856eb430c0da0a0f671896c4462541d26c"
 "client/claude/session_config.go" = "41acd097970c860c111997a4ca7ae94f4220758eb375c3f69bcc3435daaffce7"
 "client/claude/session_identity.go" = "f38bbec7a3183d4d9bce5bf4163ea9e4027853464de765746e4733d75d80dbd1"
 "client/claude/stream.go" = "a8947729571ddf36ac254673eb6e1fbe5b78ca8f0048f9ab7c9ca3a7d3f2c6a0"
-"internal/claudecontrol/context.go" = "f3d136b91a99979de21eb89aa0c4a57f5c06d356bdb38f070af5fc7e3d0f615b"
+"internal/pirpc/fields.go" = "04c7680e1fa6170187bc4e18258cd81995a6331236c53efc650e66b2b814a19b"
+"internal/claudecontrol/context.go" = "775b83b7cbe27c746c9b808a3e53479e1bbe4146abeda22add16665f4fd1a6b2"
 
 [[mutations]]
 id = "E1"

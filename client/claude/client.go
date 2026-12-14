@@ -260,6 +260,7 @@ type pendingControl struct {
 	fullResponse bool
 	reply        chan controlReply
 	observe      func(Event) error
+	settleOnRead bool
 }
 
 // interaction owns native subprocess, control and writer mechanics.
@@ -827,9 +828,14 @@ func (c *interaction) controlWithAdmission(ctx context.Context, subtype string, 
 	}
 	id := "go_" + strconv.FormatUint(c.nextID.Add(1), 10)
 	waiter := pendingControl{subtype: subtype, fullResponse: fullResponse, reply: make(chan controlReply, 1), observe: observeReadOnly}
-	if admit := claudecontrol.ModelResponseAdmission(ctx); subtype == "set_model" && admit != nil {
+	if admitted := claudecontrol.ModelResponseAdmitted(ctx); subtype == "set_model" && admitted != nil {
+		waiter.settleOnRead = true
 		waiter.observe = func(event Event) error {
-			return c.session.acceptObservedControl(ctx, event, Received{Kind: claudecontrol.ModelChangeAccepted}, admit)
+			accepted, err := c.session.acceptObservedControl(event, Received{Kind: claudecontrol.ModelChangeAccepted}, nil)
+			if accepted {
+				admitted()
+			}
+			return err
 		}
 	}
 	c.mu.Lock()
@@ -849,7 +855,7 @@ func (c *interaction) controlWithAdmission(ctx context.Context, subtype string, 
 	if err := c.writeFrame(ctx, func() ([]byte, error) {
 		return json.Marshal(map[string]any{"type": "control_request", "request_id": id, "request": request})
 	}, authorize, observeReadOnly != nil); err != nil {
-		return nil, err
+		return c.abandonControl(id, waiter, err)
 	}
 	// Prefer an already-arrived response when the peer exits immediately after it.
 	select {
@@ -861,10 +867,31 @@ func (c *interaction) controlWithAdmission(ctx context.Context, subtype string, 
 	case reply := <-waiter.reply:
 		return reply.data, reply.err
 	case <-ctx.Done():
-		return nil, &Error{Op: subtype, Err: ctx.Err(), OutcomeUnknown: true, Written: true}
+		return c.abandonControl(id, waiter, &Error{Op: subtype, Err: ctx.Err(), OutcomeUnknown: true, Written: true})
 	case <-c.done:
-		return nil, &Error{Op: subtype, Err: c.operationError(), OutcomeUnknown: true, Written: true}
+		return c.abandonControl(id, waiter, &Error{Op: subtype, Err: c.operationError(), OutcomeUnknown: true, Written: true})
 	}
+}
+
+func (c *interaction) takePendingControl(id string) (pendingControl, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	waiter, found := c.pending[id]
+	delete(c.pending, id)
+	return waiter, found
+}
+
+func (c *interaction) abandonControl(id string, waiter pendingControl, cause error) (json.RawMessage, error) {
+	if waiter.settleOnRead {
+		// The reader and the departing caller compete for the pending entry.
+		// If the reader took it, the caller uses the same settled response
+		// that drives the model change observation.
+		if _, pending := c.takePendingControl(id); !pending {
+			reply := <-waiter.reply
+			return reply.data, reply.err
+		}
+	}
+	return nil, cause
 }
 
 func (c *interaction) route(event Event) error {
@@ -883,19 +910,19 @@ func (c *interaction) route(event Event) error {
 		if reply.RequestID == "" || (reply.Subtype != "success" && reply.Subtype != "error") {
 			return errors.New("invalid control response")
 		}
-		c.mu.Lock()
-		waiter, found := c.pending[reply.RequestID]
-		if found {
-			delete(c.pending, reply.RequestID)
-		}
-		c.mu.Unlock()
+		waiter, found := c.takePendingControl(reply.RequestID)
 		// A successful observed reply supplies its raw envelope and business
 		// data in one FIFO record. Other replies are capture-only.
+		var err error
 		if found && reply.Subtype == "success" && waiter.observe != nil {
-			if err := waiter.observe(event); err != nil {
-				return err
+			err = waiter.observe(event)
+		} else {
+			err = c.captureConsumed(event)
+		}
+		if err != nil {
+			if waiter.settleOnRead {
+				waiter.reply <- controlReply{err: &Error{Op: waiter.subtype, Err: err, OutcomeUnknown: true, Written: true}}
 			}
-		} else if err := c.captureConsumed(event); err != nil {
 			return err
 		}
 		if found {

@@ -245,8 +245,14 @@ func openContextPeerWithNativeOption(t *testing.T, ctx context.Context, disableN
 
 func openConfiguredContextPeer(t *testing.T, ctx context.Context, disableNative bool, config agentclaude.Config) (*dynamicToolsPeer, agent.Session, agent.EventStream) {
 	t.Helper()
-	cwd := t.TempDir()
 	peer := newDynamicToolsPeer(t, ctx)
+	session, stream := openContextSession(t, ctx, peer, disableNative, config)
+	return peer, session, stream
+}
+
+func openContextSession(t *testing.T, ctx context.Context, peer *dynamicToolsPeer, disableNative bool, config agentclaude.Config) (agent.Session, agent.EventStream) {
+	t.Helper()
+	cwd := t.TempDir()
 	core := agentclaude.NewWithStream(config, func(context.Context, claude.SessionOptions) (agentclaude.TestStreamOpen, error) {
 		return agentclaude.TestStreamOpen{Transport: peer.transport}, nil
 	})
@@ -274,7 +280,7 @@ func openConfiguredContextPeer(t *testing.T, ctx context.Context, disableNative 
 			}
 		}
 	})
-	return peer, session, stream
+	return session, stream
 }
 
 func expectContextSummary(t *testing.T, peer *dynamicToolsPeer) dynamicPeerFrame {

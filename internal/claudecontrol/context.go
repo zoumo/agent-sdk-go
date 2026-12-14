@@ -26,15 +26,15 @@ type ContextSummary struct {
 	Generation uint64
 }
 
-type modelResponseAdmissionKey struct{}
+type modelResponseAdmittedKey struct{}
 
-// The matching success response can take ownership of settling an adapter
-// model edit. A canceled or failed caller can settle it first.
-func WithModelResponseAdmission(ctx context.Context, admit func() bool) context.Context {
-	return context.WithValue(ctx, modelResponseAdmissionKey{}, admit)
+// WithModelResponseAdmitted settles the request on the reader and reports
+// when the matching success response has queued the model change observation.
+func WithModelResponseAdmitted(ctx context.Context, admitted func()) context.Context {
+	return context.WithValue(ctx, modelResponseAdmittedKey{}, admitted)
 }
 
-func ModelResponseAdmission(ctx context.Context) func() bool {
-	admit, _ := ctx.Value(modelResponseAdmissionKey{}).(func() bool)
-	return admit
+func ModelResponseAdmitted(ctx context.Context) func() {
+	admitted, _ := ctx.Value(modelResponseAdmittedKey{}).(func())
+	return admitted
 }

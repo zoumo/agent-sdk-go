@@ -2,6 +2,7 @@ package agentclaude_test
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"slices"
@@ -50,7 +51,8 @@ func TestClaudeNativeEventsOpenAndResume(t *testing.T) {
 				{`{"type":"stream_event","session_id":"SID","event":{"type":"message_delta","delta":{"stop_reason":"tool_use"}}}`, consumed, nil},
 				{`{"type":"stream_event","session_id":"SID","event":{"type":"message_stop"}}`, consumed, nil},
 				{`{"type":"assistant","session_id":"SID","message":{"id":"response","content":[{"type":"tool_use","id":"tool-1","name":"Read","input":{}},{"type":"tool_use","id":"tool-2","name":"Read","input":{}}]}}`, expanded, []agent.EventType{agent.EventAgentToolCall, agent.EventAgentToolCall}},
-				{`{"type":"x_extension","session_id":"SID","value":9007199254740993,"extension":null}`, unsupported, nil},
+				{`{"type":"x_extension","session_id":"SID","timestamp":"9999-12-31T23:59:59-01:00","value":9007199254740993,"extension":null}`, unsupported, nil},
+				{`{"type":"x_extension","session_id":"SID","timestamp":"0000-01-01T00:00:00+01:00"}`, unsupported, nil},
 				{`{"type":"assistant","session_id":"SID","message":{"id":"response","content":[{"type":"text","text":"answer","apiBlockIndex":0},{"type":"x_content"},{"type":"thinking","thinking":"thought","apiBlockIndex":1},{"type":"x_extra"}]}}`, unsupported, []agent.EventType{agent.EventAgentMessage, agent.EventAgentThinking}},
 				{`{"type":"assistant","session_id":"SID","message":{"id":"response","content":[{"type":"text","text":"answer","apiBlockIndex":0}]}}`, consumed, nil},
 				{`{"type":"assistant","session_id":"SID","message":{"id":"response","content":[{"type":"text","text":"answer","apiBlockIndex":0}]}}`, consumed, nil},
@@ -133,6 +135,18 @@ func TestClaudeNativeEventsOpenAndResume(t *testing.T) {
 							event := nextRawEvent(t, ctx, stream)
 							require.Equal(t, agent.NativeEventPayload{Reason: want.reason}, event.Payload, want.raw)
 							assertClaudeNative(t, event, want.raw)
+							wire, err := json.Marshal(event)
+							require.NoError(t, err, want.raw)
+							var decoded agent.Event
+							require.NoError(t, json.Unmarshal(wire, &decoded))
+							assertClaudeNative(t, decoded, want.raw)
+							if strings.Contains(want.raw, `"type":"x_extension"`) {
+								var native struct {
+									Timestamp time.Time `json:"timestamp"`
+								}
+								require.NoError(t, json.Unmarshal(decoded.Native.Raw, &native))
+								require.True(t, native.Timestamp.Equal(decoded.Time))
+							}
 							require.Empty(t, event.ItemID)
 							require.Nil(t, event.Work)
 							require.Nil(t, event.Replay)

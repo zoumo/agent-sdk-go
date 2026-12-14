@@ -1,8 +1,12 @@
 package agentclaude_test
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"io"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -15,6 +19,136 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentclaude "github.com/zoumo/agent-sdk-go/agent/claude"
 )
+
+func TestClaudeModelReplyAndCancellation(t *testing.T) {
+	for _, disabled := range []bool{false, true} {
+		for _, order := range []string{"reply-first", "caller-canceled-first", "cancel-before-read"} {
+			t.Run(fmt.Sprintf("disableNative=%t/%s", disabled, order), func(t *testing.T) {
+				ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+				defer cancel()
+				changeCtx, cancelChange := context.WithCancel(ctx)
+				defer cancelChange()
+				gate := &modelWaitGate{
+					Context: changeCtx,
+					written: make(chan struct{}),
+					waiting: make(chan struct{}),
+					release: make(chan struct{}),
+					pauseAt: 2,
+				}
+				if order == "cancel-before-read" {
+					gate.pauseAt = 1
+				}
+				release := sync.OnceFunc(func() { close(gate.release) })
+				defer release()
+				peer := newDynamicToolsPeer(t, ctx)
+				peer.transport.Writer = modelGateWriter{WriteCloser: peer.transport.Writer, written: gate.written}
+				session, stream := openContextSession(t, ctx, peer, disabled, agentclaude.Config{})
+				initial := expectContextSummary(t, peer)
+				drainContextStartup(t, ctx, stream, disabled)
+				peer.reply(initial.RequestID, `{"totalTokens":12}`)
+				usage := nextRawEvent(t, ctx, stream)
+				require.Equal(t, new(int64(12)), usage.Payload.(agent.UsageUpdatePayload).Context.UsedTokens)
+
+				type result struct {
+					receipt agent.ConfigReceipt
+					err     error
+				}
+				done := make(chan result, 1)
+				go func() {
+					receipt, err := session.(agent.ConfigController).SetConfig(gate, agent.ConfigChange{ID: agent.ConfigModel, Value: "racing-model"})
+					done <- result{receipt: receipt, err: err}
+				}()
+				awaitResult := func() result {
+					t.Helper()
+					select {
+					case got := <-done:
+						return got
+					case <-ctx.Done():
+						t.Fatal("SetConfig did not settle")
+						return result{}
+					}
+				}
+				change := peer.expectControl("set_model")
+				select {
+				case <-gate.waiting:
+				case <-ctx.Done():
+					t.Fatal("SetConfig did not reach the response wait")
+				}
+				raw := fmt.Sprintf(`{"type":"control_response","response":{"subtype":"success","request_id":%q,"response":{}}}`, change.RequestID)
+				if order != "reply-first" {
+					cancelChange()
+				}
+				if order == "caller-canceled-first" {
+					release()
+					got := awaitResult()
+					require.ErrorIs(t, got.err, context.Canceled)
+					require.Equal(t, agent.Acceptance{Sent: new(true)}, got.receipt.Acceptance)
+				}
+				peer.send("%s", raw)
+				contextCommandMarker(t, peer, session)
+				if order != "caller-canceled-first" {
+					usage := nextRawEvent(t, ctx, stream)
+					require.IsType(t, agent.UsageUpdatePayload{}, usage.Payload)
+					require.Equal(t, agent.ContextUsageUnknown, usage.Payload.(agent.UsageUpdatePayload).Context.State)
+					if disabled {
+						require.Nil(t, usage.Native)
+					} else {
+						assertClaudeNative(t, usage, raw)
+					}
+				} else if !disabled {
+					late := nextRawEvent(t, ctx, stream)
+					require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, late.Payload)
+					assertClaudeNative(t, late, raw)
+				}
+				require.Equal(t, agent.EventSessionCommandsUpdate, nextRawEvent(t, ctx, stream).Type())
+				if order != "caller-canceled-first" {
+					cancelChange()
+					release()
+					got := awaitResult()
+					require.NoError(t, got.err)
+					require.Equal(t, agent.Acceptance{Sent: new(true), NativeAccepted: new(true)}, got.receipt.Acceptance)
+					peer.reply(expectContextSummary(t, peer).RequestID, `{"totalTokens":8}`)
+					usage := nextRawEvent(t, ctx, stream)
+					require.Equal(t, new(int64(8)), usage.Payload.(agent.UsageUpdatePayload).Context.UsedTokens)
+				}
+			})
+		}
+	}
+}
+
+// After the write, context.AfterFunc first consults Done to unregister the
+// write hook. The caller consults it again when entering the response select.
+type modelWaitGate struct {
+	context.Context
+	written, waiting, release chan struct{}
+	calls                     atomic.Int32
+	pauseAt                   int32
+}
+
+func (c *modelWaitGate) Done() <-chan struct{} {
+	select {
+	case <-c.written:
+		if c.calls.Add(1) == c.pauseAt {
+			close(c.waiting)
+			<-c.release
+		}
+	default:
+	}
+	return c.Context.Done()
+}
+
+type modelGateWriter struct {
+	io.WriteCloser
+	written chan struct{}
+}
+
+func (w modelGateWriter) Write(frame []byte) (int, error) {
+	n, err := w.WriteCloser.Write(frame)
+	if err == nil && bytes.Contains(frame, []byte(`"model":"racing-model"`)) {
+		close(w.written)
+	}
+	return n, err
+}
 
 func TestClaudeMalformedContextResponse(t *testing.T) {
 	for _, disabled := range []bool{false, true} {

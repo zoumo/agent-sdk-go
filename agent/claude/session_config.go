@@ -3,7 +3,6 @@ package agentclaude
 import (
 	"context"
 	"errors"
-	"sync/atomic"
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/client/claude"
@@ -30,11 +29,10 @@ func (s *session) SetConfig(
 	switch change.ID {
 	case agent.ConfigModel:
 		if ctx != nil && s.beginModelChange() {
-			var settlementClaimed atomic.Bool
-			claimSettlement := func() bool { return settlementClaimed.CompareAndSwap(false, true) }
-			ctx = claudecontrol.WithModelResponseAdmission(ctx, claimSettlement)
+			var admitted bool
+			ctx = claudecontrol.WithModelResponseAdmitted(ctx, func() { admitted = true })
 			defer func() {
-				if claimSettlement() {
+				if !admitted {
 					s.endModelChange()
 				}
 			}()

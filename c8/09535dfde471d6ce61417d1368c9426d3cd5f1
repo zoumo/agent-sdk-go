@@ -1,0 +1,43 @@
+agent/claude/context_sampling.go
+  s_559162a70ca45b::t_00305b6059b993 103,106-108,134,137-139,141-146,149,156-166
+agent/claude/context_sampling_integration_test.go
+  s_559162a70ca45b::t_afaea0b4fa1c02 238,242-246,250
+agent/claude/events.go
+  s_559162a70ca45b::t_7a5264d1c4b61d 55-56
+agent/claude/native_events_integration_test.go
+  s_559162a70ca45b::t_52a13010733a7b 243-247,285-289,342-345
+agent/claude/sampling_native_integration_test.go
+  s_559162a70ca45b::t_67dd43e3114cae 1-217
+agent/claude/session.go
+  s_559162a70ca45b::t_bb2ebdc68a5e60 525
+agent/claude/session_config.go
+  s_559162a70ca45b::t_c3f85dd90e1655 6,10,32-41
+client/claude/client.go
+  s_559162a70ca45b::t_3ddcaa93c4113e 824,829-834,851
+client/claude/context_summary.go
+  s_559162a70ca45b::t_0b6b7ce657adc4 22,25-41
+client/claude/session.go
+  s_559162a70ca45b::t_4819de915de95b 468-470,492,509-511
+client/claude/session_native_regression_test.go
+  s_559162a70ca45b::t_998f46ff7ca4a2 31-32
+harness/modules/claude/design.md
+  s_559162a70ca45b::t_3ed91047c129ba 26,28-30
+internal/claudecontrol/context.go
+  s_559162a70ca45b::t_8b2bf1f4b7d091 6,28-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c809535dfde471d6ce61417d1368c9426d3cd5f1",
+  "prompts": {},
+  "sessions": {
+    "s_559162a70ca45b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2707d-a9b3-7861-9d6a-a93f280a8dd4",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

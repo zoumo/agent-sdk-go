@@ -85,6 +85,10 @@ Err() error
 
 ### 归档与恢复
 
+Codex `Client.IsThreadArchived` 通过 `thread/read`（`includeTurns=false`）读取指定持久主线程。核对 thread ID、主线程来源和归属后，用初始化返回的 Codex home 下的 `sessions/` 或 `archived_sessions/` 识别状态。缺失、临时线程、子线程、身份冲突和无法识别的路径均返回错误。
+
+`Client.SetThreadArchived` 在同一连接上先查询，状态相同时返回 `false, nil`。协议没有保证重复写入成功，只有状态不同时才按原 ID 派发一次写请求，受已有附着所有权限制。原生确认后返回 `true, nil`。并发外部变更导致的原生拒绝或结果未知如实返回。操作保留 transcript。
+
 Codex `Session.Archive`/`Unarchive` 以固定主身份调用原生
 `thread/archive`/`thread/unarchive`，不接受调用者另选 thread ID。成功仅表示原生
 RPC 接受；`thread/archived`/`thread/unarchived` 是经 `Receive` 交付的独立原生

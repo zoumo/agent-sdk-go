@@ -102,3 +102,16 @@ func TestSessionArchiveUsesResumedMainThread(t *testing.T) {
 	}
 	require.Equal(t, resumedNativeID, params.ThreadID)
 }
+
+func TestArchiveUnattachedThreadLostResponse(t *testing.T) {
+	f := startFake(t, "archive-lost", codex.Limits{})
+	changed, err := f.c.SetThreadArchived(t.Context(), "native-thread-42", true)
+	require.False(t, changed)
+	callError(t, err, codex.OutcomeUnknown, nil)
+	frames := trace(t, f.trace)
+	require.Len(t, frames, 4)
+	require.Equal(t, "thread/read", frames[2].Method)
+	require.JSONEq(t, `{"threadId":"native-thread-42","includeTurns":false}`, string(frames[2].Params))
+	require.Equal(t, "thread/archive", frames[3].Method)
+	require.JSONEq(t, `{"threadId":"native-thread-42"}`, string(frames[3].Params))
+}

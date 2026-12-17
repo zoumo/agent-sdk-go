@@ -41,6 +41,8 @@ func TestPublicAPIConfiguration(t *testing.T) {
 	_ = codex.SessionOptions{ChildDetailPolicy: codex.ChildDetailPreserve}
 	_ = (*codex.Session).Submit
 	_ = (*codex.Session).Receive
+	_ = (*codex.Client).IsThreadArchived
+	_ = (*codex.Client).SetThreadArchived
 	_ = (*codex.Session).Archive
 	_ = (*codex.Session).Unarchive
 	_ = codex.IncomingRequest.Answer

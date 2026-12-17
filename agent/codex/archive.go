@@ -1,0 +1,83 @@
+package agentcodex
+
+import (
+	"context"
+	"errors"
+
+	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/client/codex"
+)
+
+var _ agent.SessionArchiver = (*Core)(nil)
+
+// IsSessionArchived queries a stored Codex main thread without resuming it.
+func (p *Core) IsSessionArchived(ctx context.Context, sessionID string) (bool, error) {
+	client, err := p.leases.Resource()
+	if err != nil {
+		return false, err
+	}
+	archived, err := client.IsThreadArchived(ctx, sessionID)
+	return archived, nativeOperationError("read_archive", err)
+}
+
+// ArchiveSession archives a stored main thread by ID.
+func (p *Core) ArchiveSession(ctx context.Context, sessionID string) (agent.ActionReceipt, error) {
+	return p.setArchived(ctx, sessionID, true)
+}
+
+// UnarchiveSession restores visibility without attaching to the thread.
+func (p *Core) UnarchiveSession(ctx context.Context, sessionID string) (agent.ActionReceipt, error) {
+	return p.setArchived(ctx, sessionID, false)
+}
+
+func (p *Core) setArchived(ctx context.Context, id string, archived bool) (agent.ActionReceipt, error) {
+	client, err := p.leases.Resource()
+	if err != nil {
+		return agent.ActionReceipt{Acceptance: configNotSent()}, err
+	}
+	changed, err := client.SetThreadArchived(ctx, id, archived)
+	if !changed && err == nil {
+		return agent.ActionReceipt{Acceptance: configNotSent()}, nil
+	}
+	if archived {
+		return archiveReceipt("archive", err)
+	}
+	return archiveReceipt("unarchive", err)
+}
+
+func (s *session) Archive(ctx context.Context) (agent.ActionReceipt, error) {
+	native, err := s.currentNative()
+	if err != nil {
+		return agent.ActionReceipt{Acceptance: configNotSent()}, err
+	}
+	_, err = native.Archive(ctx)
+	return archiveReceipt("archive", err)
+}
+
+func (s *session) Unarchive(ctx context.Context) (agent.ActionReceipt, error) {
+	native, err := s.currentNative()
+	if err != nil {
+		return agent.ActionReceipt{Acceptance: configNotSent()}, err
+	}
+	_, err = native.Unarchive(ctx)
+	return archiveReceipt("unarchive", err)
+}
+
+func archiveReceipt(operation string, err error) (agent.ActionReceipt, error) {
+	if err == nil {
+		return agent.ActionReceipt{Acceptance: configAccepted()}, nil
+	}
+	receipt := agent.ActionReceipt{Acceptance: configNotSent()}
+	call, ok := errors.AsType[*codex.CallError](err)
+	if !ok || call.Method == "thread/read" {
+		return receipt, nativeOperationError(operation, err)
+	}
+	receipt.Acceptance = configAcceptance(err)
+	if call.Dispatch == codex.OutcomeUnknown && !call.Written {
+		receipt.Acceptance.Sent = nil
+	}
+	if call.Dispatch == codex.Responded && errors.Is(err, codex.ErrProtocol) {
+		return receipt, adapterError(agent.ErrorOutcomeUnknown, agent.ErrorReasonForCode(operation, agent.ErrorOutcomeUnknown), operation+" result is unknown", err)
+	}
+	return receipt, nativeOperationError(operation, err)
+}

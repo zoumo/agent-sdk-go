@@ -124,6 +124,11 @@ func TestFakeChild(t *testing.T) {
 		case "thread/start":
 			send(m.ID, startResult)
 		case "thread/read":
+			if mode == "archive-lost" {
+				saved := strings.Replace(threadJSON, `"ephemeral":true`, `"ephemeral":false,"path":"/synthetic-home/sessions/saved.jsonl"`, 1)
+				send(m.ID, `{"thread":`+saved+`}`)
+				continue
+			}
 			send(m.ID, `{"thread":`+threadJSON+`}`)
 		case "thread/resume":
 			var params types.ThreadResumeParams
@@ -134,6 +139,9 @@ func TestFakeChild(t *testing.T) {
 		case "thread/unsubscribe":
 			send(m.ID, `{"status":"unsubscribed"}`)
 		case "thread/archive":
+			if mode == "archive-lost" {
+				return
+			}
 			if mode == "archive-reject" {
 				fmt.Fprintf(os.Stdout, "{\"id\":%s,\"error\":{\"code\":-32010,\"message\":\"archive refused\",\"data\":{\"reason\":\"synthetic\"}}}\n", m.ID)
 				continue

@@ -988,28 +988,32 @@ func TestApprovalClaimsUnknownSubmission(t *testing.T) {
 	frames := interactionThreadFrames(
 		`>{"id":93,"method":"turn/start","params":{"input":[{"text":"run","type":"text"}],"threadId":"root-a"}}`,
 		`<{"id":93,"result":{"turn":{"id":"","items":[],"status":"inProgress"}}}`,
+		`>{"id":94,"method":"thread/inject_items","params":{"items":[{"type":"message","role":"user","content":[{"type":"input_text","text":"before approval"}]}],"threadId":"root-a"}}`,
+		`<{"id":94,"result":{}}`,
 		commandApprovalRequest("approval-1"),
 		`>{"id":"approval-1","result":{"decision":"accept"}}`,
-		`>{"id":94,"method":"turn/start","params":{"input":[{"text":"adjust","type":"text"}],"threadId":"root-a"}}`,
-		`<{"id":94,"result":{"turn":{"id":"turn-a","items":[],"status":"inProgress"}}}`,
+		`>{"id":95,"method":"turn/start","params":{"input":[{"text":"adjust","type":"text"}],"threadId":"root-a"}}`,
+		`<{"id":95,"result":{"turn":{"id":"turn-a","items":[],"status":"inProgress"}}}`,
 	)
-	frames = append(frames, codexCloseFrames(95, "root-a")...)
+	frames = append(frames, codexCloseFrames(96, "root-a")...)
 	session, stream, release := openSessionWithGatedFrame(t, ctx, frames, "item/commandExecution/requestApproval")
 
 	_, err := session.StartOrSteer(ctx, textInput("run"))
 	require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(err))
-	blocked, err := session.StartOrSteer(ctx, textInput("before approval"))
+	injected, err := session.(agent.Injector).Inject(ctx, textInput("before approval"))
 	require.NoError(t, err)
-	require.Equal(t, agent.InputNotApplied, blocked.Result)
-	assert.Equal(t, agent.Acceptance{Sent: new(false)}, blocked.Acceptance)
+	assert.Equal(t, agent.Acceptance{Sent: new(true), NativeAccepted: new(true)}, injected.Acceptance)
 
 	release()
 	require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
 	request := nextInteractionRequested(t, ctx, stream)
-	_, err = session.Answer(ctx, request.Interaction, agent.PermissionAnswer{
+	answer := agent.PermissionAnswer{
 		Outcome: agent.PermissionSelected, OptionID: "allow-once",
-	})
+	}
+	_, err = session.Answer(ctx, request.Interaction, answer)
 	require.NoError(t, err)
+	_, err = session.Answer(ctx, request.Interaction, answer)
+	require.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
 	adjusted, err := session.StartOrSteer(ctx, textInput("adjust"))
 	require.NoError(t, err)
 	assert.Equal(t, agent.InputAppliedCurrentWork, adjusted.Result)

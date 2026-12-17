@@ -252,32 +252,37 @@ func TestFormalInputCodexTarget(t *testing.T) {
 		got := peer.finish(t, done)
 		require.NoError(t, got.err)
 		require.Equal(t, agent.Acceptance{Sent: new(true), NativeAccepted: new(true)}, got.Acceptance)
-		type interrupted struct {
-			receipt agent.InterruptReceipt
-			err     error
-		}
-		control := make(chan interrupted, 1)
-		go func() {
-			receipt, err := peer.Interrupt(ctx, agent.InterruptOptions{})
-			control <- interrupted{receipt, err}
-		}()
-		synctest.Wait()
-		if len(control) != 0 {
-			local := <-control
-			require.NoError(t, local.err)
-			require.Empty(t, peer.frames)
-			require.FailNowf(t, "expected native turn/interrupt for A", "result=%s target=%q", local.receipt.Result, local.receipt.Target)
-		}
-		peer.reply(t, peer.request(t, "turn/interrupt", "A"), `"result":{}`)
-		synctest.Wait()
-		require.Len(t, control, 1)
-		result := <-control
-		require.NoError(t, result.err)
-		require.Equal(t, agent.InterruptReceipt{
-			Target: "A", Result: agent.InterruptAcknowledged,
-			Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(true)},
-		}, result.receipt)
+		peer.interrupt(t, ctx, "A")
 	})
+}
+
+func (peer *formalInputPeer) interrupt(t *testing.T, ctx context.Context, target string) {
+	t.Helper()
+	type interrupted struct {
+		receipt agent.InterruptReceipt
+		err     error
+	}
+	control := make(chan interrupted, 1)
+	go func() {
+		receipt, err := peer.Interrupt(ctx, agent.InterruptOptions{})
+		control <- interrupted{receipt, err}
+	}()
+	synctest.Wait()
+	if len(control) != 0 {
+		local := <-control
+		require.NoError(t, local.err)
+		require.Empty(t, peer.frames)
+		require.FailNowf(t, "expected native turn/interrupt for active turn", "result=%s target=%q", local.receipt.Result, local.receipt.Target)
+	}
+	peer.reply(t, peer.request(t, "turn/interrupt", target), `"result":{}`)
+	synctest.Wait()
+	require.Len(t, control, 1)
+	result := <-control
+	require.NoError(t, result.err)
+	require.Equal(t, agent.InterruptReceipt{
+		Target: target, Result: agent.InterruptAcknowledged,
+		Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(true)},
+	}, result.receipt)
 }
 
 func TestFormalInputCodexEvidence(t *testing.T) {
@@ -305,7 +310,6 @@ func TestFormalInputCodexEvidence(t *testing.T) {
 				require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(got.err))
 				require.Equal(t, agent.InputReceipt{Acceptance: agent.Acceptance{Sent: new(true)}}, got.InputReceipt)
 				if order != "StartedFirst" {
-					peer.refused(t, ctx)
 					started()
 				}
 				peer.submit(t, ctx, "turn-a", agent.InputAppliedCurrentWork)
@@ -364,10 +368,43 @@ func TestFormalInputCodexUnscopedIdle(t *testing.T) {
 			"{\"method\":\"thread/status/changed\",\"params\":{\"threadId\":%q,\"status\":{\"type\":\"idle\"}}}\n", peer.ID())
 		require.NoError(t, err)
 		synctest.Wait()
-		peer.refused(t, ctx)
+		require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
+		require.Equal(t, agent.StateIdle, peer.Status().State)
 		_, err = fmt.Fprintln(peer.output, codexTurnStartedFrame[1:])
 		require.NoError(t, err)
 		require.Equal(t, agent.StateRunning, nextState(t, ctx, peer.stream))
 		peer.submit(t, ctx, "turn-a", agent.InputAppliedCurrentWork)
 	})
+}
+
+func TestFormalInputCodexIndependent(t *testing.T) {
+	for _, name := range []string{"Submit", "Inject"} {
+		t.Run(name, func(t *testing.T) {
+			withFormalInputPeer(t, func(t *testing.T, ctx context.Context, peer *formalInputPeer) {
+				wait, cancel := context.WithCancel(ctx)
+				defer cancel()
+				done := peer.write(wait, false, "A")
+				first := peer.request(t, "turn/start", "A")
+				peer.refused(t, ctx)
+				cancel()
+				got := peer.finish(t, done)
+				require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(got.err))
+				require.Equal(t, agent.InputReceipt{Acceptance: agent.Acceptance{Sent: new(true)}}, got.InputReceipt)
+				if name == "Inject" {
+					next := peer.write(ctx, true, "B")
+					peer.reply(t, peer.request(t, "thread/inject_items", "B"), `"result":{}`)
+					result := peer.finish(t, next)
+					require.NoError(t, result.err)
+					require.Equal(t, agent.Acceptance{Sent: new(true), NativeAccepted: new(true)}, result.Acceptance)
+					return
+				}
+				peer.submit(t, ctx, "B", agent.InputAppliedNewWork)
+				peer.reply(t, first, `"result":{"turn":{"id":"turn-a","items":[],"status":"inProgress"}}`)
+				_, err := fmt.Fprintln(peer.output, codexTurnStartedFrame[1:])
+				require.NoError(t, err)
+				synctest.Wait()
+				peer.interrupt(t, ctx, "B")
+			})
+		})
+	}
 }

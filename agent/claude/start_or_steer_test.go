@@ -389,13 +389,13 @@ func TestStartOrSteerUnknownWriteIsNotRetriedOrQueued(t *testing.T) {
 	require.Error(t, err)
 	assert.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(err))
 
-	receipt, secondErr := session.StartOrSteer(ctx, claudeTextInput("must not be queued"))
-	if secondErr != nil {
-		require.Equal(t, agent.ErrorClosed, agent.CodeOf(secondErr))
-	} else {
-		assert.Equal(t, agent.InputNotApplied, receipt.Result)
-		assert.Empty(t, receipt.Submission)
-	}
+	// This peer closes the transport. Wait for the observer to publish the
+	// terminal state before checking the closed-session receipt.
+	require.Error(t, session.Wait(ctx))
+	require.NoError(t, ctx.Err())
+	receipt, secondErr := session.StartOrSteer(ctx, claudeTextInput("after disconnect"))
+	require.Equal(t, agent.ErrorClosed, agent.CodeOf(secondErr))
+	assert.Equal(t, agent.InputReceipt{Result: agent.InputNotApplied, Acceptance: agent.Acceptance{Sent: new(false)}}, receipt)
 }
 
 func claudeFixtureSubmissionID(ordinal uint64) string {

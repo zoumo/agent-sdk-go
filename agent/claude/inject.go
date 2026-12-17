@@ -31,11 +31,11 @@ func (s *session) Inject(ctx context.Context, input agent.Input) (receipt agent.
 			"Claude inject requires a confirmed stable CLI version >= "+claude.MinimumSessionDataVersion, nil,
 		)
 	}
-	if s.submitting || s.injecting || s.submitUnknown {
+	if s.inputBusyLocked() {
 		s.mu.Unlock()
 		return receipt, adapterError(
 			agent.ErrorFailedPrecondition, agent.ErrorReasonForCode("inject", agent.ErrorFailedPrecondition),
-			"another input is in flight or its outcome is unknown", nil,
+			"another input is in flight", nil,
 		)
 	}
 	s.injecting = true

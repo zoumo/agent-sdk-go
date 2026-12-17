@@ -449,9 +449,6 @@ func (s *session) foregroundStateLocked() agent.SessionState {
 	if state == agent.StateRequiresAction {
 		return state
 	}
-	if s.mainTurn.submitUnknown && state != agent.StateRunning {
-		return agent.StateUnknown
-	}
 	if s.mainTurn.inputAwaitingEvidence() || s.mainTurn.activeTurnID() != "" {
 		return agent.StateRunning
 	}

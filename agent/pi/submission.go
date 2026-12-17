@@ -11,11 +11,10 @@ import (
 // submissionState is guarded by session.mu, which also protects session closure
 // and interaction registration against changes to the active work.
 type submissionState struct {
-	prompt        pendingPrompt
-	active        string
-	promptUnknown bool
-	injecting     bool
-	interrupting  bool
+	prompt       pendingPrompt
+	active       string
+	injecting    bool
+	interrupting bool
 }
 
 type pendingPrompt struct {
@@ -24,8 +23,8 @@ type pendingPrompt struct {
 	settled bool
 }
 
-func (state *submissionState) inputBusy() bool {
-	return state.prompt.id != "" || state.injecting || state.promptUnknown
+func (s *session) inputBusyLocked() bool {
+	return s.submission.prompt.id != "" || s.submission.injecting || s.native.PromptWritePending()
 }
 
 func (s *session) admitPrompt(id string) (bool, error) {
@@ -34,7 +33,7 @@ func (s *session) admitPrompt(id string) (bool, error) {
 	if s.closed {
 		return false, closedError()
 	}
-	if s.submission.inputBusy() || s.submission.interrupting {
+	if s.inputBusyLocked() || s.submission.interrupting {
 		return false, nil
 	}
 	s.submission.prompt = pendingPrompt{id: id}
@@ -53,11 +52,7 @@ func (s *session) finishPrompt(disposition string, sendErr error) (agent.InputRe
 		if errors.As(sendErr, &rejected) {
 			receipt.Result = agent.InputNotApplied
 		}
-		err := operationError("start_or_steer", sendErr)
-		if agent.CodeOf(err) == agent.ErrorOutcomeUnknown && !prompt.settled {
-			state.promptUnknown = true
-		}
-		return receipt, err
+		return receipt, operationError("start_or_steer", sendErr)
 	}
 	receipt := agent.InputReceipt{Submission: prompt.id, Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(true)}}
 	switch disposition {
@@ -70,9 +65,6 @@ func (s *session) finishPrompt(disposition string, sendErr error) (agent.InputRe
 		// Pi does not identify which run consumes the input in these replies.
 		receipt.Result = agent.InputAppliedBestEffort
 	default:
-		if !prompt.settled {
-			state.promptUnknown = true
-		}
 		return receipt, &agent.Error{Code: agent.ErrorOutcomeUnknown, Reason: "prompt_disposition_unknown", Message: "Pi returned an unknown prompt disposition"}
 	}
 	return receipt, nil
@@ -84,10 +76,10 @@ func (s *session) admitInjection() error {
 	if s.closed {
 		return closedError()
 	}
-	if s.submission.inputBusy() {
+	if s.inputBusyLocked() {
 		return &agent.Error{
 			Code: agent.ErrorFailedPrecondition, Reason: agent.ErrorReasonForCode("inject", agent.ErrorFailedPrecondition),
-			Message: "another input is in flight or its outcome is unknown",
+			Message: "another input is in flight",
 		}
 	}
 	s.submission.injecting = true
@@ -134,7 +126,6 @@ func (state *submissionState) agentStarted() error {
 		}
 		state.active = id
 	}
-	state.promptUnknown = false
 	return nil
 }
 
@@ -143,5 +134,4 @@ func (state *submissionState) agentSettled() {
 		state.prompt.settled = true
 	}
 	state.active = ""
-	state.promptUnknown = false
 }

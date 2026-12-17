@@ -50,7 +50,6 @@ type session struct {
 	submitting        bool
 	submittingVersion uint64
 	injecting         bool
-	submitUnknown     bool
 	workActive        bool
 	activeSubmit      string
 	interrupt         *interrupt.Attempt
@@ -206,7 +205,7 @@ func (s *session) StartOrSteer(
 			nil,
 		)
 	}
-	if s.submitting || s.injecting || s.submitUnknown {
+	if s.inputBusyLocked() {
 		s.mu.Unlock()
 		return claudeInputNotApplied(), nil
 	}
@@ -314,12 +313,15 @@ func (s *session) newSubmissionID(stateVersion uint64) (string, error) {
 	return submissionID, nil
 }
 
+func (s *session) inputBusyLocked() bool {
+	return s.submitting || s.injecting
+}
+
 func (s *session) finishInputWrite(outcomeUnknown bool, stateVersion uint64) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.submitting = false
 	if outcomeUnknown && s.inputWriteMayBeActiveLocked(stateVersion) {
-		s.submitUnknown = true
 		s.workActive = true
 	}
 }
@@ -406,9 +408,6 @@ func (s *session) foregroundStateLocked() agent.SessionState {
 	}
 	if state == agent.StateRequiresAction {
 		return state
-	}
-	if s.submitUnknown && state != agent.StateRunning {
-		return agent.StateUnknown
 	}
 	// A valid Idle observed during the write already settled the foreground.
 	if s.activeSubmit != "" || (s.submitting && s.inputWriteMayBeActiveLocked(s.submittingVersion)) {
@@ -586,7 +585,6 @@ func (s *session) updateStateLocked(state agent.SessionState) (*agent.SessionSta
 	s.workActive = next != agent.StateIdle
 	var cleared string
 	if next == agent.StateIdle {
-		s.submitUnknown = false
 		cleared = s.activeSubmit
 		s.activeSubmit = ""
 		s.interrupt = nil

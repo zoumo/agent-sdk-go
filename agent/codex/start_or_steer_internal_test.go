@@ -13,7 +13,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/client/codex"
 )
 
-func TestStartOrSteerRefusesLocalConcurrentOrUnknownWrite(t *testing.T) {
+func TestStartOrSteerRefusesLocalConcurrentWrite(t *testing.T) {
 	tests := []struct {
 		name  string
 		setup func(*testing.T, *mainTurnOwnership)
@@ -21,10 +21,6 @@ func TestStartOrSteerRefusesLocalConcurrentOrUnknownWrite(t *testing.T) {
 		{
 			name:  "concurrent write",
 			setup: func(t *testing.T, work *mainTurnOwnership) { beginTestSubmit(t, work) },
-		},
-		{
-			name:  "unknown write",
-			setup: setUnknownTestSubmit,
 		},
 	}
 	for _, test := range tests {

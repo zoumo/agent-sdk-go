@@ -64,6 +64,10 @@ export TLA2TOOLS="$tools/tla2tools.jar" LEAN_SYSROOT="$tools/lean"
 
 复核点 `7d78767e5c8649885d0abfa0c1cc9fd82c146a67` 包含 `114f7489` 的按 ID 归档。对照 `1bc7b4c8` 的源码清单，原 Session 归档操作迁至 [archive.go](../agent/codex/archive.go)，Input、Interrupt 和 InteractionLedger 增列该文件。归档 RPC 沿用原生所有权检查，独立于用户输入、打断和交互回答。显式恢复在 CoreLease 的 Open 回调内完成配置校验、读取和按需解档，附着前失败释放预留，附着后身份冲突走原有 AbortWithRelease。EventStream 的回放基准改用解档返回的主线程，历史枚举和实时批次交接仍在身份核对后进行。[定向用例](../agent/codex/archive_test.go)检查单次输入、拒绝与身份冲突、回放来源和附着清理。五个模型沿用既有判据。
 
+复核点 `098c6f0b1b07d1146b19e5b1de23b498d29b6cdb` 对照上述提交复查了四项模型。`d6f3db6f` 的旧录制适配只作用于仿真对端。`5cdb79d4` 在 [beforeResume](../agent/codex/history.go) 区分普通恢复的明确拒绝和读取超时。两种失败都发生在 [Core 创建 Session](../agent/codex/core.go) 前。显式回放仍在第二次读取和身份核对成功后调用 `EnableReplay`，所以 EventStream 的首错、顺序和容量判据仍适用。输入准入和交互领取都需要已创建的 Session，读取失败不会占用 Input 的提交权或结算 InteractionLedger 的回答。
+
+[解档响应解码](../client/codex/session_archive.go) 在收到回复后对照读前主线程。身份冲突沿用 `Responded` 协议错误，写出证据属于解档请求。该路径不登记中断尝试，也不更新活动 Turn 或发布中断回执，Interrupt 的代次与复用边界仍适用。错误分类与身份校验由[归档回归测试](../agent/codex/archive_test.go)和[读取超时测试](../agent/codex/errors_test.go)覆盖。
+
 ## 新增场景
 
 在 [requiredCases](cmd/verify-formal/manifest.go) 登记 ID，值为必审 Lean 目标列表，无 Lean 时填 `nil`。同步更新上表和 [覆盖测试](cmd/verify-formal/coverage_test.go) 的预期 ID。参考 [CoreLease 清单](corelease/manifest.toml) 和[定向任务](../mise-tasks/verify/formal/corelease)，创建 `verification/<ID>/manifest.toml` 和可执行的 `mise-tasks/verify/formal/<ID>`，定向任务只替换 `-case` 参数。总入口检查 `verification/` 下除 `cmd` 外每个子目录，登记项、目录名和清单 ID 必须一一对应。无需修改 CI 或新增技能。

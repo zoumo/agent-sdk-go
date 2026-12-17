@@ -75,6 +75,16 @@ func TestUnknownWriteKeepsWorkUnsettled(t *testing.T) {
 	assert.True(t, work.submitUnknown)
 }
 
+func TestLateCompletionPreservesUnknownSubmission(t *testing.T) {
+	var work mainTurnOwnership
+	require.True(t, work.observeStarted("old", 1))
+	work.observeIdle()
+	setUnknownTestSubmit(t, &work)
+	require.True(t, work.observeCompleted("old", 1))
+	require.True(t, work.acceptRequest("new"))
+	assert.Equal(t, "new", work.activeTurnID())
+}
+
 func TestWriteFailureDoesNotRearmAfterTurnEvidence(t *testing.T) {
 	var work mainTurnOwnership
 	before := beginTestSubmit(t, &work)

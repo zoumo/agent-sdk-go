@@ -100,6 +100,7 @@ agent_codex_components=(./agent/codex
   TestStartOrSteerRefusesLocalConcurrentWrite TestStartOrSteerClosedSessionRemainsAnError
   TestCodexTurnInputNotAppliedRequiresDefinitiveResponse TestCodexTurnInputNotAppliedRecognizesStructuredTurnError
   TestUnknownWriteKeepsWorkUnsettled TestWriteFailureDoesNotRearmAfterTurnEvidence
+  TestLateCompletionPreservesUnknownSubmission
   TestNativeEvidenceClearsUnknownWrite TestWriteOutcomeUnknownClassification
 )
 # The native roots keep their in-process transport/peer tests. These codec,

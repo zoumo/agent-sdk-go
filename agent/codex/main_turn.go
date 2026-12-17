@@ -174,7 +174,8 @@ func (m *mainTurnOwnership) observeCompleted(turnID string, startedAt int64) boo
 	}
 	m.lastFinished = turnID
 	m.finishedStart = startedAt
-	if !settledEarlier || !m.inputBlocked() {
+	// A completion for the previously idle turn cannot identify a later submission.
+	if !settledEarlier || (!m.inputBlocked() && !m.submitUnknown) {
 		m.noteWorkEvidence()
 	}
 	return true

@@ -58,3 +58,14 @@ func TestNativeOperationErrorPreservesOutcomeAndRejection(t *testing.T) {
 		})
 	}
 }
+
+func TestMetadataReadTimeout(t *testing.T) {
+	err := metadataReadError(&codex.CallError{
+		Method:   "thread/read",
+		Dispatch: codex.OutcomeUnknown,
+		Written:  true,
+		Cause:    context.DeadlineExceeded,
+	})
+	assert.ErrorIs(t, err, context.DeadlineExceeded)
+	assert.Equal(t, agent.ErrorUnavailable, agent.CodeOf(err))
+}

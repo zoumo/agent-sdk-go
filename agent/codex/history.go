@@ -60,11 +60,14 @@ func beforeResume(ctx context.Context, c *codex.Client, sessionID, cwd string, h
 	t, err := threadMetadata(ctx, c, sessionID)
 	if err != nil {
 		// Minimal peers may only implement resume. Replay always needs metadata.
-		if rpc, ok := errors.AsType[*codex.RPCError](err); h == nil && ok && (rpc.Code == -32601 ||
-			rpc.Code == -32600 && strings.HasPrefix(rpc.Message, "Invalid request: unknown variant `thread/read`, expected ")) {
-			return ct.Thread{}, nil
+		if rpc, ok := errors.AsType[*codex.RPCError](err); h == nil && ok {
+			if rpc.Code == -32601 ||
+				rpc.Code == -32600 && strings.HasPrefix(rpc.Message, "Invalid request: unknown variant `thread/read`, expected ") {
+				return ct.Thread{}, nil
+			}
+			return ct.Thread{}, nativeOperationError("resume", err)
 		}
-		return ct.Thread{}, err
+		return ct.Thread{}, metadataReadError(err)
 	}
 	if h != nil {
 		if err := h.verifyThread(t, sessionID, cwd, true); err != nil {
@@ -84,6 +87,10 @@ func beforeResume(ctx context.Context, c *codex.Client, sessionID, cwd string, h
 
 func threadMetadata(ctx context.Context, c *codex.Client, id string) (ct.Thread, error) {
 	resp, err := c.ReadThread(ctx, ct.ThreadReadParams{ThreadID: id, IncludeTurns: ct.Some(false)})
+	return resp.Thread, err
+}
+
+func metadataReadError(err error) error {
 	// A missing read response has no effect on the attachment. Preserve
 	// the cause without misclassifying it as an uncertain resume dispatch.
 	var call *codex.CallError
@@ -91,7 +98,7 @@ func threadMetadata(ctx context.Context, c *codex.Client, id string) (ct.Thread,
 		err = adapterError(agent.ErrorUnavailable, agent.ErrorReasonForOperation("read_history", "failed"),
 			"failed to read Codex thread metadata", call.Cause)
 	}
-	return resp.Thread, err
+	return err
 }
 
 func (h *replayAttachment) verifyThread(t ct.Thread, id, cwd string, before bool) error {
@@ -124,7 +131,7 @@ func (h *replayAttachment) afterResume(ctx context.Context, s *session) error {
 	}
 	after, err := threadMetadata(ctx, h.client, before.ID)
 	if err != nil {
-		return err
+		return metadataReadError(err)
 	}
 	if !sameResumeThread(before, after) || !sameHistoryThread(resp.Thread, after) {
 		return errors.New("resume changed Codex history source")

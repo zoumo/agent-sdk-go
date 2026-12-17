@@ -1,0 +1,27 @@
+agent/codex/archive_stop_test.go
+  s_25d5c7acad7a80::t_4912bab98717a1 1-30,32-96
+  s_25d5c7acad7a80::t_0d9469e7e5806e 31
+agent/codex/archive.go
+  s_25d5c7acad7a80::t_457b3af24b9239 34-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "3aab39ede92d3838b44eae22bd645a7a6ac7b6fa",
+  "prompts": {},
+  "sessions": {
+    "s_25d5c7acad7a80": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a284f6-b22a-7723-98b1-018d22f15e96",
+        "model": "group/super-flora"
+      },
+      "human_author": null
+    }
+  },
+  "trace_turns": {
+    "t_0d9469e7e5806e": 1,
+    "t_457b3af24b9239": 1,
+    "t_4912bab98717a1": 1
+  }
+}

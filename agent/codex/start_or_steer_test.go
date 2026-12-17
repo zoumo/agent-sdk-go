@@ -481,23 +481,23 @@ func TestStartOrSteerMissingTurnIdentityIsOutcomeUnknown(t *testing.T) {
 		`<{"id":92,"result":`+codexThreadStartResult("root-a")+`}`,
 		`>{"id":93,"method":"turn/start","params":{"input":[{"text":"first","type":"text"}],"threadId":"root-a"}}`,
 		`<{"id":93,"result":{"turn":{"id":"","items":[],"status":"inProgress"}}}`,
-		`>{"id":94,"method":"thread/unsubscribe","params":{"threadId":"root-a"}}`,
-		`<{"id":94,"result":{"status":"unsubscribed"}}`,
+		`>{"id":94,"method":"turn/start","params":{"input":[{"text":"next","type":"text"}],"threadId":"root-a"}}`,
+		`<{"id":94,"result":{"turn":{"id":"turn-b","items":[],"status":"inProgress"}}}`,
+		`>{"id":95,"method":"thread/unsubscribe","params":{"threadId":"root-a"}}`,
+		`<{"id":95,"result":{"status":"unsubscribed"}}`,
 	)
 	session := openStartOrSteerSession(t, ctx, frames...)
 
-	_, err := session.StartOrSteer(ctx, textInput("first"))
-	require.Error(t, err)
-	assert.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(err))
+	first, err := session.StartOrSteer(ctx, textInput("first"))
+	require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(err))
+	require.Equal(t, agent.InputReceipt{Acceptance: agent.Acceptance{Sent: new(true)}}, first)
 
-	receipt, err := session.StartOrSteer(ctx, textInput("must not be retried"))
+	receipt, err := session.StartOrSteer(ctx, textInput("next"))
 	require.NoError(t, err)
-	assert.Equal(t, agent.InputNotApplied, receipt.Result)
-	assert.Empty(t, receipt.Submission)
-	require.NotNil(t, receipt.Acceptance.Sent)
-	assert.False(t, *receipt.Acceptance.Sent)
-	assert.Nil(t, receipt.Acceptance.NativeAccepted)
-	assert.Nil(t, receipt.Acceptance.NativeRecorded)
+	assert.Equal(t, agent.InputAppliedNewWork, receipt.Result)
+	assert.Equal(t, "turn-b", receipt.Submission)
+	assert.Equal(t, "turn-b", receipt.WorkID)
+	assertAccepted(t, receipt.Acceptance)
 }
 
 func TestStartOrSteerMissingTurnIdentityAfterStartedAllowsNextInput(t *testing.T) {

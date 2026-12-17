@@ -1,0 +1,61 @@
+client/codex/public_api_test.go
+  s_605b223180f14a::t_0290abebf6b86c 44-45
+agent/codex/archive_test.go
+  s_605b223180f14a::t_86c0d0bb09ac3b 1-3,7,10,13-15,17-19,34,44,59-61,108
+  s_605b223180f14a::t_db1004fef9b00b 4-6,8-9,11-12,16,20-33,35-43,45-58,62-107
+client/codex/README.md
+  s_605b223180f14a::t_0290abebf6b86c 222
+harness/modules/agent/core.tsp
+  s_605b223180f14a::t_0290abebf6b86c 521-527
+client/codex/session_archive.go
+  s_605b223180f14a::t_db1004fef9b00b 7-10,27,41-42,64-67,71-101,106-116
+  s_605b223180f14a::t_140a623485ce39 22-25,37-40,62-63,68-70,102-105,117
+harness/modules/agent/design.md
+  s_605b223180f14a::t_0290abebf6b86c 259-264
+client/codex/tests/componentintegration/client_contract_test.go
+  s_605b223180f14a::t_a7e3df5fd2c57a 127-131,142-144
+agent/capabilities.go
+  s_605b223180f14a::t_db1004fef9b00b 248-250
+  s_605b223180f14a::t_140a623485ce39 245-247,251-252
+harness/log.md
+  s_605b223180f14a::t_0290abebf6b86c 3-6
+client/codex/docs/protocol/capabilities.json
+  s_605b223180f14a::t_0290abebf6b86c 265,841
+agent/codex/archive.go
+  s_605b223180f14a::t_db1004fef9b00b 4-8,14-20,24-25,29-30,33-45,48-54,57-63,66-82
+  s_605b223180f14a::t_f5cff63d768fb8 1-3,9-13,21-23,26-28,31-32,46-47,55-56,64-65,83
+client/codex/tests/componentintegration/session_archive_test.go
+  s_605b223180f14a::t_a7e3df5fd2c57a 107-116
+  s_605b223180f14a::t_8e30e7a008fcb5 105-106,117
+harness/modules/agent/provider-matrix.md
+  s_605b223180f14a::t_0290abebf6b86c 98
+harness/modules/client/session.md
+  s_605b223180f14a::t_0290abebf6b86c 88-91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "114f74895ecf35753ff691c7378be47fede1d6a8",
+  "prompts": {},
+  "sessions": {
+    "s_605b223180f14a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a283b7-2b88-7f93-afe0-ef50c5dae56f",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_000654ebda113d": 1,
+    "t_0290abebf6b86c": 1,
+    "t_140a623485ce39": 1,
+    "t_613ac3ee2d8fcd": 1,
+    "t_86c0d0bb09ac3b": 1,
+    "t_8e30e7a008fcb5": 1,
+    "t_a7e3df5fd2c57a": 1,
+    "t_db1004fef9b00b": 1,
+    "t_f5cff63d768fb8": 1
+  }
+}

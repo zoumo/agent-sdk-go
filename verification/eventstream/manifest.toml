@@ -1,5 +1,5 @@
 id = "eventstream"
-commit = "84669b936b6df813eaf4aa9a7cdfa60083a041ff"
+commit = "7d78767e5c8649885d0abfa0c1cc9fd82c146a67"
 directories = [
   "agent/internal/eventstream", "internal/queue", "agent/internal/historyreader",
   "agent/internal/eventenvelope",
@@ -66,8 +66,8 @@ tests = [
 "agent/payload_validation.go" = "77eade6e9c38d7e80590c03b0b4916d2b33c0d331a51d11deb377a4baee40e2a"
 "agent/claude/history.go" = "95a9bdf1502e24ca81d51da3b15e7cb387e0e7a9c316a3ee8e15919d52018d0b"
 "agent/claude/session.go" = "3d898b6e6f74da750e14e26807a3cf2d7ff379742b27e5526fdcc5a2a01d8ae2"
-"agent/codex/history.go" = "6774de90be6b2beb1946d5e7d9eb9cc4bfbbcb3112cabbfcbcf0b96063e15e6b"
-"agent/codex/session.go" = "f5c8af4b0f57426c2ee28221838e8f45dc36ab21f97494de9197651106a2a4a2"
+"agent/codex/history.go" = "ed9528c0ef2a6a8ba6439a7d625b44e3d20d2edb88a9a07e2eca6730bcde2674"
+"agent/codex/session.go" = "0d2cfc172b5cdf5c0b05518113c91218f59a188cb2177870cf144d5d4afa2b4e"
 "agent/pi/core.go" = "17a2cc926829c31e2907f4d9eece96870833c0da8effba8d5d426ce84b70bf56"
 "agent/pi/session.go" = "7182af00562880afa3d561fa674ba4537c8cc8e3d9c5036be44f585f19b679ad"
 "agent/claude/background.go" = "2776197db3f45f88a6c6800eb0ebb2ca62699dccc987ae203c772c4310118d63"

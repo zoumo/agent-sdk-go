@@ -1,5 +1,5 @@
 id = "interrupt"
-commit = "7d78767e5c8649885d0abfa0c1cc9fd82c146a67"
+commit = "098c6f0b1b07d1146b19e5b1de23b498d29b6cdb"
 directories = [
   "agent/internal/interrupt", "agent/codex", "agent/claude", "internal/claudecontrol",
   "client/codex", "client/claude",
@@ -65,7 +65,7 @@ tests = [
 "agent/codex/error_reasons.go" = "6573a1b79441539c008e8a2ffda24df3e4130527d493efd769c212570ec39050"
 "agent/codex/errors.go" = "26a3ba24560ef07aa4c974821e8c84993850bcf1f2b14097e7e82dba8777be8f"
 "agent/codex/events.go" = "38efa3895f268557fbbeccf35a28d10cf7a92da43a492b19b1648337f8a9c297"
-"agent/codex/history.go" = "ed9528c0ef2a6a8ba6439a7d625b44e3d20d2edb88a9a07e2eca6730bcde2674"
+"agent/codex/history.go" = "24e07a84a52adc8383531bed5dd43f5b75efa6c7be385aebc0b313c2da594e2e"
 "agent/codex/history_items.go" = "68f1cc2747d12cf9cab3642d7cc280f2ba9eedf38bc085ae61d8278d1f933860"
 "agent/codex/history_pages.go" = "97a7a862b187a9d14a37a1e3840c9d87506e931cdff0b58062782d4f562b7af0"
 "agent/codex/inject.go" = "72e70d3d2ab8b40aae8e2234c6f30f98661705d8eb58a02e91536b6da5b5af4d"
@@ -142,7 +142,7 @@ tests = [
 "client/codex/remote.go" = "fce57ed9decf15d6513dcb02908069a4c59810279be5961b03c56cd5c7b81312"
 "client/codex/requests.go" = "7203f1e6a2f854d54b767c166f5663363a4cf2a384d82fb3406624f7bf26abbc"
 "client/codex/session.go" = "235f97a2acbf81c0b01a7ad26d302567cafc0f6879e97b5eb1d5bbce180d5ecf"
-"client/codex/session_archive.go" = "fe1d4a114440517735256ac371545402e28bb2cfeb5f9aacfaa9aad1d307ee48"
+"client/codex/session_archive.go" = "219f8e3a189093f084b91e93e3c2f884e60542ba0193647e4147b95fb7ba6757"
 "client/codex/session_child_detail.go" = "648d054df97842759d810d6facc7f2e21cbf0d8ff66ba488dc721bb087a0af0f"
 "client/codex/session_config.go" = "ebec4a6fba4fa0da17981c80b9c8000d6395c7c6ac7655df2dc9b54ee48c4437"
 "client/codex/session_discovery.go" = "e527efafc2e67b50ad1e0484b472f69b99bd7a4c7f8acf6d4f84704d6f0cba6f"

@@ -68,6 +68,8 @@ export TLA2TOOLS="$tools/tla2tools.jar" LEAN_SYSROOT="$tools/lean"
 
 [解档响应解码](../client/codex/session_archive.go) 在收到回复后对照读前主线程。身份冲突沿用 `Responded` 协议错误，写出证据属于解档请求。该路径不登记中断尝试，也不更新活动 Turn 或发布中断回执，Interrupt 的代次与复用边界仍适用。错误分类与身份校验由[归档回归测试](../agent/codex/archive_test.go)和[读取超时测试](../agent/codex/errors_test.go)覆盖。
 
+复核点 `099f593adac01f2bb64200a558c926158ae7055e` 对照 `098c6f0b` 补查了[历史枚举结束时的元数据核对](../agent/codex/history_pages.go)，并将该文件纳入 EventStream 清单。[元数据读取](../agent/codex/history.go)统一映射回放三次读取的错误。最后一次失败仍由 [readReplay](../agent/internal/eventstream/replay.go) 在锁内记录首错，交付止于已读历史前缀。模型的 `FirstError` 约束重复读取的结果，错误分类、公开消息和底层原因由[拒绝与超时用例](../agent/codex/history_timing_test.go)核对。此次改动只改变读取错误的表示，Input、InteractionLedger 和 Interrupt 的准入与结算沿用原边界。
+
 ## 新增场景
 
 在 [requiredCases](cmd/verify-formal/manifest.go) 登记 ID，值为必审 Lean 目标列表，无 Lean 时填 `nil`。同步更新上表和 [覆盖测试](cmd/verify-formal/coverage_test.go) 的预期 ID。参考 [CoreLease 清单](corelease/manifest.toml) 和[定向任务](../mise-tasks/verify/formal/corelease)，创建 `verification/<ID>/manifest.toml` 和可执行的 `mise-tasks/verify/formal/<ID>`，定向任务只替换 `-case` 参数。总入口检查 `verification/` 下除 `cmd` 外每个子目录，登记项、目录名和清单 ID 必须一一对应。无需修改 CI 或新增技能。

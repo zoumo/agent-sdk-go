@@ -170,6 +170,8 @@ func TestAgentCodexProtocolPeer(t *testing.T) {
 				holdCodexMCPPeerRequest(os.Getenv(codexMCPPeerGateDir), "start", message.Params)
 			}
 			replyProtocolPeer(message.ID, codexThreadStartResult("root-a"))
+		case "thread/read":
+			replyProtocolPeer(message.ID, `{"thread":`+codexThread("root-resume", "")+`}`)
 		case "thread/resume":
 			replyProtocolPeer(message.ID, codexThreadResumeResult("root-resume"))
 		case "turn/start":

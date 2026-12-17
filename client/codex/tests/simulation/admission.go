@@ -117,6 +117,14 @@ func AcceptAdmission(ctx context.Context, mock *mocktest.Session, root, raw stri
 		}
 	}
 
+	var snapshot json.RawMessage
+	if plan.CaseID == "SDK-CASE-044" || plan.CaseID == "SDK-CASE-045" {
+		snapshot, err = legacyResumeSnapshot(frames)
+		if err != nil {
+			return err
+		}
+	}
+
 	run, err := mock.NewRun(ctx, mocktest.RunOptions{
 		NativeArgs: []string{"app-server", "--listen", "stdio://"},
 	})
@@ -124,12 +132,20 @@ func AcceptAdmission(ctx context.Context, mock *mocktest.Session, root, raw stri
 		return err
 	}
 	writer := &admissionWriter{WriteCloser: run.Writer}
+	reader := run.Reader
+	if snapshot != nil {
+		input, replies := io.Pipe()
+		defer input.Close()
+		reader = input
+		writer.replies = replies
+		go forwardRecordedFrames(run.Reader, replies)
+	}
 	var waits atomic.Int32
 	core := codexstream.NewCore(agentcodex.Config{
 		Launch:     &agentcodex.LaunchOptions{Env: processenv.Complete(run.Environment()), Dir: run.Start.ProtocolCwd},
 		Initialize: init.Params,
 	}, codexstream.Transport{
-		Reader: run.Reader,
+		Reader: reader,
 		Writer: writer,
 		Stderr: run.Stderr,
 		Wait: func(ctx context.Context) error {
@@ -205,11 +221,22 @@ func AcceptAdmission(ctx context.Context, mock *mocktest.Session, root, raw stri
 		if err := session.Close(ctx); err != nil {
 			return err
 		}
+		if snapshot != nil {
+			writer.probe.Store(&resumeProbe{id: originalID, thread: snapshot})
+		}
 		resumed, err := core.Resume(ctx, agent.ResumeOptions{SessionID: originalID, OpenOptions: options})
 		if err != nil {
 			return err
 		}
 		session = resumed
+		if snapshot != nil {
+			if writer.probe.Load() != nil {
+				return errors.New("missing pre-resume thread/read")
+			}
+			if err := out.Encode(map[string]any{"method": "thread/read", "threadId": originalID, "provenance": "synthetic", "source": "thread/start"}); err != nil {
+				return err
+			}
+		}
 		if resumed.ID() != originalID {
 			return errors.New("ordinary resume returned a different session")
 		}
@@ -238,7 +265,9 @@ func AcceptAdmission(ctx context.Context, mock *mocktest.Session, root, raw stri
 
 type admissionWriter struct {
 	io.WriteCloser
-	closes atomic.Int32
+	closes  atomic.Int32
+	replies *io.PipeWriter
+	probe   atomic.Pointer[resumeProbe]
 }
 
 func (w *admissionWriter) Close() error {

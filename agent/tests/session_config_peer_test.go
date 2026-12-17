@@ -116,7 +116,7 @@ func agentExecutionPeer(provider, scenario string) (err error) {
 				}); err != nil {
 					return err
 				}
-			case "thread/resume":
+			case "thread/read", "thread/resume":
 				if scenario != agentExecutionResume {
 					return errors.New("non-resume scenario used thread/resume")
 				}

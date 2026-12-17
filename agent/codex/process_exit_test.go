@@ -340,6 +340,8 @@ func TestOwnedCodexCoreExitPeer(t *testing.T) {
 			thread := "thread-" + strconv.Itoa(len(threads)+1)
 			threads = append(threads, thread)
 			result = strings.ReplaceAll(codexThreadStartResult(thread), "\n", "")
+		case "thread/read":
+			result = strings.ReplaceAll(`{"thread":`+codexThread(request.Params.ThreadID, "")+`}`, "\n", "")
 		case "thread/resume":
 			thread := request.Params.ThreadID
 			threads = append(threads, thread)

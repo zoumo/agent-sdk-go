@@ -48,26 +48,58 @@ type replayAttachment struct {
 	cursor ct.Optional[string]
 }
 
-func (h *replayAttachment) beforeResume(ctx context.Context, c *codex.Client, sessionID, cwd string) error {
-	h.client = c
-	home := c.ServerInfo().CodexHome
-	if !filepath.IsAbs(home) {
-		return errors.New("codex: history requires absolute native home")
+func beforeResume(ctx context.Context, c *codex.Client, sessionID, cwd string, h *replayAttachment, requireUnarchived bool) (ct.Thread, error) {
+	if h != nil {
+		h.client = c
+		home := c.ServerInfo().CodexHome
+		if !filepath.IsAbs(home) {
+			return ct.Thread{}, errors.New("codex: history requires absolute native home")
+		}
+		h.source.NativeHome = filepath.Clean(home)
 	}
-	h.source.NativeHome = filepath.Clean(home)
-	t, err := h.metadata(ctx, sessionID)
+	t, err := threadMetadata(ctx, c, sessionID, h != nil)
 	if err != nil {
-		return err
+		// Minimal peers may only implement resume. Replay always needs metadata.
+		if rpc, ok := errors.AsType[*codex.RPCError](err); h == nil && ok && (rpc.Code == -32601 ||
+			rpc.Code == -32600 && strings.HasPrefix(rpc.Message, "Invalid request: unknown variant `thread/read`, expected ")) {
+			return ct.Thread{}, nil
+		}
+		return ct.Thread{}, err
 	}
-	if err := h.verifyThread(t, sessionID, cwd, true); err != nil {
-		return err
+	if h != nil {
+		if err := h.verifyThread(t, sessionID, cwd, true); err != nil {
+			return ct.Thread{}, err
+		}
 	}
-	h.source.Thread = t
-	return nil
+	restored := t
+	if requireUnarchived {
+		var archived bool
+		archived, err = c.ThreadArchivedForResume(sessionID, t)
+		if archived {
+			return ct.Thread{}, adapterError(agent.ErrorFailedPrecondition, agent.ErrorReasonSessionArchived, "Codex session is archived", nil)
+		}
+	} else {
+		restored, err = c.UnarchiveThreadForResume(ctx, sessionID, t)
+	}
+	if err != nil {
+		_, err = archiveReceipt("unarchive", err)
+		return ct.Thread{}, err
+	}
+	if h != nil {
+		h.source.Thread = restored
+	}
+	return restored, nil
 }
 
-func (h *replayAttachment) metadata(ctx context.Context, id string) (ct.Thread, error) {
-	resp, err := h.client.ReadThread(ctx, ct.ThreadReadParams{ThreadID: id, IncludeTurns: ct.Some(false)})
+func threadMetadata(ctx context.Context, c *codex.Client, id string, replay bool) (ct.Thread, error) {
+	resp, err := c.ReadThread(ctx, ct.ThreadReadParams{ThreadID: id, IncludeTurns: ct.Some(false)})
+	if _, rejected := errors.AsType[*codex.RPCError](err); rejected && !replay {
+		return ct.Thread{}, nativeOperationError("resume", err)
+	}
+	return resp.Thread, metadataReadError(err)
+}
+
+func metadataReadError(err error) error {
 	// A missing read response has no effect on the attachment. Preserve
 	// the cause without misclassifying it as an uncertain resume dispatch.
 	var call *codex.CallError
@@ -75,7 +107,7 @@ func (h *replayAttachment) metadata(ctx context.Context, id string) (ct.Thread, 
 		err = adapterError(agent.ErrorUnavailable, agent.ErrorReasonForOperation("read_history", "failed"),
 			"failed to read Codex thread metadata", call.Cause)
 	}
-	return resp.Thread, err
+	return err
 }
 
 func (h *replayAttachment) verifyThread(t ct.Thread, id, cwd string, before bool) error {
@@ -106,7 +138,7 @@ func (h *replayAttachment) afterResume(ctx context.Context, s *session) error {
 	if err := h.verifyThread(resp.Thread, before.ID, before.Cwd, false); err != nil {
 		return err
 	}
-	after, err := h.metadata(ctx, before.ID)
+	after, err := threadMetadata(ctx, h.client, before.ID, true)
 	if err != nil {
 		return err
 	}

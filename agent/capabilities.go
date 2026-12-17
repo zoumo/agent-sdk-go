@@ -242,6 +242,14 @@ type ActionReceipt struct {
 	Acceptance Acceptance
 }
 
+// SessionArchiver manages stored main sessions by ID on a started Core.
+// A successful no-op reports Sent=false and leaves NativeAccepted unset.
+type SessionArchiver interface {
+	IsSessionArchived(ctx context.Context, sessionID string) (bool, error)
+	ArchiveSession(ctx context.Context, sessionID string) (ActionReceipt, error)
+	UnarchiveSession(ctx context.Context, sessionID string) (ActionReceipt, error)
+}
+
 // Archiver is implemented only by sessions that can archive and unarchive
 // their native main session.
 type Archiver interface {

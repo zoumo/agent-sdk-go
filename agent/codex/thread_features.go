@@ -13,19 +13,7 @@ import (
 
 const multiAgentV2 = "features.multi_agent_v2"
 
-func resolveThreadFeatures(ctx context.Context, cwd string, disableSubagents bool, options codex.SessionOptions) (codex.SessionOptions, error) {
-	if ctx == nil {
-		return options, nil
-	}
-	if err := ctx.Err(); err != nil {
-		return codex.SessionOptions{}, err
-	}
-	// Resolve caller input before the first wire request, particularly the
-	// native ShellEnv and MCP validation that Open would otherwise perform.
-	resolved, err := options.ResolveConfig()
-	if err != nil {
-		return codex.SessionOptions{}, err
-	}
+func resolveThreadFeatures(ctx context.Context, cwd string, disableSubagents bool, resolved codex.SessionOptions) codex.SessionOptions {
 	if resolved.Resume != nil {
 		resume := *resolved.Resume
 		resume.Config = withThreadFeatures(ctx, resolved.Client, cwd, disableSubagents, resume.Config)
@@ -33,7 +21,7 @@ func resolveThreadFeatures(ctx context.Context, cwd string, disableSubagents boo
 	} else {
 		resolved.Thread.Config = withThreadFeatures(ctx, resolved.Client, cwd, disableSubagents, resolved.Thread.Config)
 	}
-	return resolved, nil
+	return resolved
 }
 
 func withThreadFeatures(

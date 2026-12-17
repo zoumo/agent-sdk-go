@@ -312,6 +312,9 @@ model OpenOptions {
 
 model ResumeOptions extends OpenOptions {
   sessionId: NonEmptyString;
+
+  /** 自动重连传 true。发现原生会话已归档时拒绝恢复，省略或 false 允许显式解档。 */
+  requireUnarchived?: boolean;
 }
 
 /** 描述字段沿用 MCP。名称在本次注册中区分大小写且唯一。 */
@@ -516,6 +519,13 @@ model FailedConfigReceipt {
   };
 
   acceptance: Acceptance;
+}
+
+/** 已启动的 Core 按持久主会话 ID 管理归档，无需附着。 */
+interface SessionArchiver {
+  isSessionArchived(sessionId: NonEmptyString): boolean | OperationError;
+  archiveSession(sessionId: NonEmptyString): ActionReceipt | ReceiptFailure<ActionReceipt>;
+  unarchiveSession(sessionId: NonEmptyString): ActionReceipt | ReceiptFailure<ActionReceipt>;
 }
 
 interface Archiver {

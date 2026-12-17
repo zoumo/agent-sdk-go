@@ -1,0 +1,73 @@
+verification/interactionledger/manifest.toml
+  s_0f60998ea716a6::t_f03f62c311ac4b 2,115,119,125,127,136,139
+verification/README.md
+  s_0f60998ea716a6::t_f03f62c311ac4b 63-66
+verification/corelease/manifest.toml
+  s_0f60998ea716a6::t_f03f62c311ac4b 2,28
+agent/codex/thread_features_test.go
+  s_0f60998ea716a6::t_f03f62c311ac4b 109,151-153,195-197
+agent/codex/thread_features.go
+  s_0f60998ea716a6::t_f03f62c311ac4b 16,24
+verification/eventstream/manifest.toml
+  s_0f60998ea716a6::t_f03f62c311ac4b 2,69-70
+agent/codex/history_pages.go
+  s_0f60998ea716a6::t_f03f62c311ac4b 42
+harness/log.md
+  s_0f60998ea716a6::t_f03f62c311ac4b 5
+agent/codex/session_recovery_internal_test.go
+  s_0f60998ea716a6::t_f03f62c311ac4b 89-90,259-264
+agent/codex/protocol_interactions_test.go
+  s_0f60998ea716a6::t_f03f62c311ac4b 173-174
+client/codex/docs/protocol/capabilities.json
+  s_0f60998ea716a6::t_f03f62c311ac4b 841
+agent/README.md
+  s_0f60998ea716a6::t_f03f62c311ac4b 96-98
+client/codex/public_api_test.go
+  s_0f60998ea716a6::t_f03f62c311ac4b 46
+agent/codex/process_exit_test.go
+  s_0f60998ea716a6::t_f03f62c311ac4b 343-344
+agent/codex/provider_lifecycle_test.go
+  s_0f60998ea716a6::t_f03f62c311ac4b 390-396,409,414,417-420
+agent/tests/session_config_peer_test.go
+  s_0f60998ea716a6::t_f03f62c311ac4b 119
+harness/modules/agent/design.md
+  s_0f60998ea716a6::t_f03f62c311ac4b 265-268
+verification/input/manifest.toml
+  s_0f60998ea716a6::t_f03f62c311ac4b 2,65,69,75,77,86,89
+verification/interrupt/manifest.toml
+  s_0f60998ea716a6::t_f03f62c311ac4b 2,58,62,68,70,79,82,145
+agent/codex/core.go
+  s_0f60998ea716a6::t_f03f62c311ac4b 344-348,352-353,357-364,396-400
+  s_0f60998ea716a6::t_4f09e3790f903e 401
+harness/modules/client/session.md
+  s_0f60998ea716a6::t_f03f62c311ac4b 92-93
+agent/codex/resume_cleanup_test.go
+  s_0f60998ea716a6::t_f03f62c311ac4b 51,59-65
+agent/codex/archive_test.go
+  s_0f60998ea716a6::t_f03f62c311ac4b 109-214
+agent/codex/history.go
+  s_0f60998ea716a6::t_f03f62c311ac4b 51-60,62-67,69-72,74-82,85-86,125
+client/codex/session_archive.go
+  s_0f60998ea716a6::t_f03f62c311ac4b 80-91,93,95-98,108,111,113,116-145
+agent/codex/history_test.go
+  s_0f60998ea716a6::t_f03f62c311ac4b 51-55,59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "d7e1300a486d5d3655af81c828632bbbe6d3160a",
+  "prompts": {},
+  "sessions": {
+    "s_0f60998ea716a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2833c-ecd6-7682-bd33-de9873759ac6",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_f03f62c311ac4b": 9
+  }
+}

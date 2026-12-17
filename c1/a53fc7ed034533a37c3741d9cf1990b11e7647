@@ -1,0 +1,59 @@
+agent/tests/session_config_peer_test.go
+  s_b9923dea4180fa::t_538a965bd9f3a1 119
+agent/codex/history_pages.go
+  s_b9923dea4180fa::t_9b90931fcdc58a 42
+agent/codex/session_recovery_internal_test.go
+  s_b9923dea4180fa::t_50bc341d6f59f3 89-90
+  s_b9923dea4180fa::t_538a965bd9f3a1 259
+  s_b9923dea4180fa::t_c7f8a38da87505 260-264
+agent/codex/process_exit_test.go
+  s_b9923dea4180fa::t_538a965bd9f3a1 343-344
+agent/codex/provider_lifecycle_test.go
+  s_b9923dea4180fa::t_538a965bd9f3a1 390-396,409,414,417-420
+agent/codex/archive_test.go
+  s_b9923dea4180fa::t_c7f8a38da87505 147,149,153-154
+  s_b9923dea4180fa::t_86f52f9f4ebd1d 109-146,148,150-152,155-196
+agent/codex/protocol_interactions_test.go
+  s_b9923dea4180fa::t_538a965bd9f3a1 173-174
+agent/codex/core.go
+  s_b9923dea4180fa::t_510f6a8a2a12a4 344-348,401
+  s_b9923dea4180fa::t_e36a88a9b6bc64 352-353,357-364,396-400
+agent/codex/thread_features_test.go
+  s_b9923dea4180fa::t_538a965bd9f3a1 109,151-153,195-197
+agent/codex/history.go
+  s_b9923dea4180fa::t_e36a88a9b6bc64 51,56,64,66,70,76,81
+  s_b9923dea4180fa::t_9b90931fcdc58a 52-55,57-60,62-63,65,68-69,71,73-75,77-80,84-85,124
+agent/codex/resume_cleanup_test.go
+  s_b9923dea4180fa::t_e36a88a9b6bc64 60-63
+  s_b9923dea4180fa::t_538a965bd9f3a1 51,59,64-65
+client/codex/session_archive.go
+  s_b9923dea4180fa::t_9b90931fcdc58a 79-82,107-132
+  s_b9923dea4180fa::t_f783afce4d87e0 133
+agent/codex/thread_features.go
+  s_b9923dea4180fa::t_e36a88a9b6bc64 16,24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "c1a53fc7ed034533a37c3741d9cf1990b11e7647",
+  "prompts": {},
+  "sessions": {
+    "s_b9923dea4180fa": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a283c1-12b0-74b2-a901-255e39a2ee8d",
+        "model": "group/super-flora"
+      },
+      "human_author": null
+    }
+  },
+  "trace_turns": {
+    "t_50bc341d6f59f3": 1,
+    "t_510f6a8a2a12a4": 1,
+    "t_538a965bd9f3a1": 1,
+    "t_86f52f9f4ebd1d": 1,
+    "t_9b90931fcdc58a": 1,
+    "t_c7f8a38da87505": 1,
+    "t_e36a88a9b6bc64": 1
+  }
+}

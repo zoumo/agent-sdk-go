@@ -420,7 +420,8 @@ func (s *Session) request(ctx context.Context, command string, fields map[string
 			// admitting the next input, but keep the reply if waiting stops.
 			if command == "prompt" && written != nil {
 				select {
-				case <-written:
+				case writeErr := <-written:
+					_ = writeErr // The reply settles this command. writeFrame handles write failures.
 				case <-ctx.Done():
 				case <-s.done:
 				}

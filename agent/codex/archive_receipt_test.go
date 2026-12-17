@@ -21,14 +21,26 @@ func TestArchiveReceiptDispatch(t *testing.T) {
 			code       agent.ErrorCode
 			acceptance agent.Acceptance
 		}{
-			{"read timeout", "thread/read", codex.OutcomeUnknown, context.DeadlineExceeded,
-				agent.ErrorUnavailable, agent.Acceptance{Sent: new(false)}},
-			{"read rejected", "thread/read", codex.Responded, &codex.RPCError{Code: -32600, Message: "missing thread"},
-				agent.ErrorNativeRejected, agent.Acceptance{Sent: new(false)}},
-			{"write timeout after dispatch", "thread/" + operation, codex.OutcomeUnknown, context.DeadlineExceeded,
-				agent.ErrorOutcomeUnknown, agent.Acceptance{Sent: new(true)}},
-			{"write rejected", "thread/" + operation, codex.Responded, &codex.RPCError{Code: -32010, Message: "refused"},
-				agent.ErrorNativeRejected, agent.Acceptance{Sent: new(true), NativeAccepted: new(false)}},
+			{
+				"read timeout", "thread/read", codex.OutcomeUnknown, context.DeadlineExceeded,
+				agent.ErrorUnavailable,
+				agent.Acceptance{Sent: new(false)},
+			},
+			{
+				"read rejected", "thread/read", codex.Responded, &codex.RPCError{Code: -32600, Message: "missing thread"},
+				agent.ErrorNativeRejected,
+				agent.Acceptance{Sent: new(false)},
+			},
+			{
+				"write timeout after dispatch", "thread/" + operation, codex.OutcomeUnknown, context.DeadlineExceeded,
+				agent.ErrorOutcomeUnknown,
+				agent.Acceptance{Sent: new(true)},
+			},
+			{
+				"write rejected", "thread/" + operation, codex.Responded, &codex.RPCError{Code: -32010, Message: "refused"},
+				agent.ErrorNativeRejected,
+				agent.Acceptance{Sent: new(true), NativeAccepted: new(false)},
+			},
 		} {
 			t.Run(operation+"/"+tc.name, func(t *testing.T) {
 				call := &codex.CallError{Method: tc.method, Dispatch: tc.dispatch, Written: true, Cause: tc.cause}

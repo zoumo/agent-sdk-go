@@ -256,6 +256,18 @@ Antigravity 即使在本地撤回尚未写出的排队 prompt，仍尽可能发�
 
 支持 `SetConfig` 的 Session 每次只接收一个 `model` 或 `effort` 更新和一个非空值。重复请求仍须独立派发。回执只表明原生是否接受；调用方需要多项顺序更新时须自行串行提交。Codex 使用 thread settings，须具备相应实验能力。Claude 使用 `set_model` 或在读取当前设置后仅更新 effort 对应项。Pi 的模型更新须有明确 provider；effort 更新后还核对 Pi 报告的实际 thinking level。Antigravity 使用 [ACP 配置选项](session-options.md#模型与-effort)。
 
+### 按 ID 归档
+
+已启动的 Codex Core 提供可选的 [SessionArchiver](core.tsp)。调用方用主会话 ID 查询归档状态，或在从未附着、已关闭时归档和解档。已附着的 Session 仍通过 `Archiver` 操作固定主身份。两条入口共享[原生归档语义](../client/session.md#归档与恢复)。
+
+按 ID 设置时，每次重新查询。已达目标也成功，回执为 `sent=false` 且省略 `nativeAccepted`。查询失败时同样没有派发写请求，并返回错误。写请求收到明确拒绝时返回 `native_rejected`，保留拒绝证据。写出后丢失响应或解档响应身份错误时返回 `outcome_unknown`，不自动重发。
+
+调用方自动重连时传 `ResumeOptions.requireUnarchived=true`。Codex 的普通恢复、指定权限恢复和回放恢复复用前置读取，确认目标主线程已归档时返回 `failed_precondition/session_archived`，释放本次占用，禁止解档、附着和输入派发。省略该字段或传 `false` 表示显式恢复。
+
+Codex 的显式 `Resume`、`ResumeWithPermissions` 和 `ResumeWithReplay` 在本地配置校验后按原 ID 读取一次主线程元数据。确认已归档时，先调用 [原生解档](../client/session.md#归档与恢复)，再按原 ID 执行一次 `thread/resume`。解档被拒、结果未知或身份冲突时终止。附着后发现所属会话或创建时间改变时按恢复失败规则清理。恢复本身不派发用户输入。后续恢复失败也不自动回写归档状态。
+
+普通恢复遇到对端明确不支持 `thread/read` 或缺少可识别的存储路径时，沿用原生恢复，跳过解档。其他读取失败直接返回。显式回放复用原有前置读取，先核对历史来源，解档后以返回的主线程为基准继续核验。自动重连遇到归档按[独立恢复](#codex-session-独立恢复)规则终止该 Session，禁止自动解档。
+
 ### 本地子进程生命周期
 
 `LocalProcessOwner` 是具体 Session 或 Core 的可选接口。不改动 `Session`、`Core` 或事件流。`LocalProcess()` 只返回该对象拥有的本地子进程句柄。外部传输即使提供完成回调，也不提供本地进程证据。句柄绑定本次进程实例，不能用 PID 或持久 Session ID 替换。

@@ -107,7 +107,7 @@ func TestSessionConfigProductionSurfaceRecursivelyExcludesUnsupportedSettings(t 
 			"Cwd", "DisableNativeEvents", "PermissionPreset", "ProcessEnv", "ShellEnv", "AdditionalSystemPrompt",
 			"AdditionalDirs", "Tools", "DynamicTools", "MCPServers", "MCPFiles", "Config",
 		},
-		"ResumeOptions": {"SessionID", "OpenOptions"},
+		"ResumeOptions": {"SessionID", "RequireUnarchived", "OpenOptions"},
 		"DynamicTool":   {"Name", "Description", "InputSchema", "Handler"},
 		"SessionConfig": {"Model", "Effort"},
 		"ConfigChange":  {"ID", "Value"},

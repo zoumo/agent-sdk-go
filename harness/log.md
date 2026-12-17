@@ -1,6 +1,13 @@
 # SDK harness 更新记录
 
+## 2026-12-18
+
+* [恢复选项](modules/agent/core.tsp)增加 `requireUnarchived`。[自动重连](modules/agent/design.md#按-id-归档)在确认 Codex 原生归档后拒绝附着。
+
 ## 2026-12-17
+
+* [Codex 显式恢复](modules/agent/design.md#按-id-归档)按原 ID 识别并解档主线程，规定回放身份核验与自动重连边界。
+* [按 ID 归档](modules/agent/design.md#按-id-归档)定义 Codex Core 的可选接口、[主线程状态查询](modules/client/session.md#归档与恢复)与重复请求回执。
 
 * [输入回执](modules/agent/design.md#输入操作的-provider-实现)明确 Claude 已写 UUID 和 Codex 迟到审批的归属。[Pi](modules/pi/native-protocol.md#前台结算与后台工作) 明确响应先于写入完成时的返回顺序。
 * [输入准入](modules/agent/design.md#生命周期与状态)按实际写入是否结束决定，允许回执未知后的独立提交和注入。

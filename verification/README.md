@@ -60,6 +60,16 @@ export TLA2TOOLS="$tools/tla2tools.jar" LEAN_SYSROOT="$tools/lean"
 3. 无关改动记录理由。模型漂移时更新映射、正反例与重放。契约调整先核对独立判据，记录旧承诺、新承诺和依据。真实缺陷保留路径和影响。无法判断时保留原复核点并阻塞。
 4. 确认产品提交后人工更新清单的覆盖范围、`sources` 和 `commit`，复跑正常入口及故障对照。验证命令不会刷新摘要。
 
+### Codex 显式恢复与归档复核
+
+复核点 `7d78767e5c8649885d0abfa0c1cc9fd82c146a67` 包含 `114f7489` 的按 ID 归档。对照 `1bc7b4c8` 的源码清单，原 Session 归档操作迁至 [archive.go](../agent/codex/archive.go)，Input、Interrupt 和 InteractionLedger 增列该文件。归档 RPC 沿用原生所有权检查，独立于用户输入、打断和交互回答。显式恢复在 CoreLease 的 Open 回调内完成配置校验、读取和按需解档，附着前失败释放预留，附着后身份冲突走原有 AbortWithRelease。EventStream 的回放基准改用解档返回的主线程，历史枚举和实时批次交接仍在身份核对后进行。[定向用例](../agent/codex/archive_test.go)检查单次输入、拒绝与身份冲突、回放来源和附着清理。五个模型沿用既有判据。
+
+复核点 `098c6f0b1b07d1146b19e5b1de23b498d29b6cdb` 对照上述提交复查了四项模型。`d6f3db6f` 的旧录制适配只作用于仿真对端。`5cdb79d4` 在 [beforeResume](../agent/codex/history.go) 区分普通恢复的明确拒绝和读取超时。两种失败都发生在 [Core 创建 Session](../agent/codex/core.go) 前。显式回放仍在第二次读取和身份核对成功后调用 `EnableReplay`，所以 EventStream 的首错、顺序和容量判据仍适用。输入准入和交互领取都需要已创建的 Session，读取失败不会占用 Input 的提交权或结算 InteractionLedger 的回答。
+
+[解档响应解码](../client/codex/session_archive.go) 在收到回复后对照读前主线程。身份冲突沿用 `Responded` 协议错误，写出证据属于解档请求。该路径不登记中断尝试，也不更新活动 Turn 或发布中断回执，Interrupt 的代次与复用边界仍适用。错误分类与身份校验由[归档回归测试](../agent/codex/archive_test.go)和[读取超时测试](../agent/codex/errors_test.go)覆盖。
+
+复核点 `099f593adac01f2bb64200a558c926158ae7055e` 对照 `098c6f0b` 补查了[历史枚举结束时的元数据核对](../agent/codex/history_pages.go)，并将该文件纳入 EventStream 清单。[元数据读取](../agent/codex/history.go)统一映射回放三次读取的错误。最后一次失败仍由 [readReplay](../agent/internal/eventstream/replay.go) 在锁内记录首错，交付止于已读历史前缀。模型的 `FirstError` 约束重复读取的结果，错误分类、公开消息和底层原因由[拒绝与超时用例](../agent/codex/history_timing_test.go)核对。此次改动只改变读取错误的表示，Input、InteractionLedger 和 Interrupt 的准入与结算沿用原边界。
+
 ## 新增场景
 
 在 [requiredCases](cmd/verify-formal/manifest.go) 登记 ID，值为必审 Lean 目标列表，无 Lean 时填 `nil`。同步更新上表和 [覆盖测试](cmd/verify-formal/coverage_test.go) 的预期 ID。参考 [CoreLease 清单](corelease/manifest.toml) 和[定向任务](../mise-tasks/verify/formal/corelease)，创建 `verification/<ID>/manifest.toml` 和可执行的 `mise-tasks/verify/formal/<ID>`，定向任务只替换 `-case` 参数。总入口检查 `verification/` 下除 `cmd` 外每个子目录，登记项、目录名和清单 ID 必须一一对应。无需修改 CI 或新增技能。
@@ -68,3 +78,9 @@ export TLA2TOOLS="$tools/tla2tools.jar" LEAN_SYSROOT="$tools/lean"
 2. `module` 对应同名 `.tla` 和 `.cfg`。配置采用 `CONSTANT Mutation = 0 INIT Init NEXT Next INVARIANT` 后接 `rules`，`witnesses` 逐个声明可达性反断言。需要证明时增加同名 `.lean` 和 `Audit.lean`，列出 `lean` 目标。每个变体提供 `witness<变体 ID>`。审计须检查目标类型和传递公理、逐项 `#print axioms`，成功后输出 `Axiom audit passed`。
 3. `packages`、`replay_files` 填仓库相对路径。`replay` 选择新增 Go 测试，`tests` 列出必须命中的完整测试名。可用 `existing` 正则限定原测试，默认运行包内全部原测试。
 4. `mutations` 按字母加从 1 开始的编号排列，数字对应模型的 `Mutation`。每项声明 `rule`、`source`、唯一匹配的替换对 `edits` 以及重放的失败测试和输出正则。原测试有已核实的命中信号时填写对应 `existing`。对照每条性质的正例和负例，检查复验结果和原始日志。
+
+复核点 `10e674e608a9e2f7d39a5fb31087ba8201c7ef3f` 对照 CoreLease 的 `7d78767e` 和其余四项的 `099f593a`。[按 ID 归档和解档](../agent/codex/archive.go)从读取元数据到写入返回持有一次 Use 预留。CoreLease 清单增列该适配器，沿用 ReserveUse、UseDone 和 NoEarlyStop。[停止测试](../agent/codex/archive_stop_test.go)分别阻塞读和写的响应，确认两阶段都拒绝 Stop，成功或失败后均释放占用。[回执测试](../agent/codex/archive_receipt_test.go)单独核对读取超时的未发送证据和写出后结果未知的区别。
+
+[自动恢复](../agent/codex/history.go)发现原生已归档时在 Open 回调中返回失败并释放预留，早于附着、启用回放和派发输入。[普通及回放恢复测试](../agent/codex/archive_test.go)覆盖该分支。成功路径仍按原顺序交接历史和实时事件。上述检查不领取输入、交互回答或中断的执行权，EventStream、Input、InteractionLedger 和 Interrupt 沿用原有判据与边界。
+
+复核点 `3d2f6cf243d0a6b3cc44f220333b19b37860929d` 将独立的 `IsSessionArchived` 查询也纳入 CoreLease 的 ReserveUse 和 UseDone。[查询并发测试](../agent/codex/archive_stop_test.go)在读响应交付前调用 Stop，验证拒绝关闭后仍能取得原结果。该查询只读线程元数据，Input、InteractionLedger 和 Interrupt 的状态转换沿用原判据。

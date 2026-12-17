@@ -31,18 +31,20 @@ func (p *Core) UnarchiveSession(ctx context.Context, sessionID string) (agent.Ac
 }
 
 func (p *Core) setArchived(ctx context.Context, id string, archived bool) (agent.ActionReceipt, error) {
-	client, err := p.leases.Resource()
-	if err != nil {
-		return agent.ActionReceipt{Acceptance: configNotSent()}, err
-	}
-	changed, err := client.SetThreadArchived(ctx, id, archived)
-	if !changed && err == nil {
-		return agent.ActionReceipt{Acceptance: configNotSent()}, nil
-	}
-	if archived {
-		return archiveReceipt("archive", err)
-	}
-	return archiveReceipt("unarchive", err)
+	receipt := agent.ActionReceipt{Acceptance: configNotSent()}
+	err := p.leases.Use(ctx, func(ctx context.Context, client *codex.Client) error {
+		changed, err := client.SetThreadArchived(ctx, id, archived)
+		if !changed && err == nil {
+			return nil
+		}
+		operation := "archive"
+		if !archived {
+			operation = "unarchive"
+		}
+		receipt, err = archiveReceipt(operation, err)
+		return err
+	})
+	return receipt, err
 }
 
 func (s *session) Archive(ctx context.Context) (agent.ActionReceipt, error) {

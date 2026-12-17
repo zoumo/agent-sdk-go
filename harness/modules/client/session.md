@@ -89,6 +89,8 @@ Codex `Client.IsThreadArchived` 通过 `thread/read`（`includeTurns=false`）�
 
 `Client.SetThreadArchived` 在同一连接上先查询，状态相同时返回 `false, nil`。协议没有保证重复写入成功，只有状态不同时才按原 ID 派发一次写请求，受已有附着所有权限制。原生确认后返回 `true, nil`。并发外部变更导致的原生拒绝或结果未知如实返回。操作保留 transcript。
 
+`Client.ThreadArchivedForResume` 只用同一连接刚读取的元数据核对目标 ID 和归档路径，路径表明已归档时校验持久主线程。路径未知时返回 false，表示缺少归档证据。
+
 `Client.UnarchiveThreadForResume` 接受目标 ID 和调用方刚在同一连接读取的元数据。ID 冲突立即失败。仅在路径明确属于 `archived_sessions/` 时核对持久主线程并按原 ID 调用一次 `thread/unarchive`，其余路径原样返回元数据。解档结果必须仍是同一主线程，所属会话、创建时间、模型提供方和工作目录须相符，路径仍指向归档目录时失败。调用方使用返回的元数据继续恢复。
 
 Codex `Session.Archive`/`Unarchive` 以固定主身份调用原生

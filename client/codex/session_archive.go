@@ -134,18 +134,32 @@ func (c *Client) archiveLocation(thread types.Thread) (archived, known bool) {
 	return false, false
 }
 
+// ThreadArchivedForResume checks fresh metadata without attaching or changing the thread.
+// An unrecognized path provides no evidence of archival.
+func (c *Client) ThreadArchivedForResume(id string, thread types.Thread) (bool, error) {
+	if thread.ID != id || id == "" {
+		return false, fmt.Errorf("%w: resume thread ID mismatch", ErrProtocol)
+	}
+	archived, _ := c.archiveLocation(thread)
+	if !archived {
+		return false, nil
+	}
+	if err := validateStoredMain(id, thread); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
 // UnarchiveThreadForResume uses metadata just read on this connection to
 // restore an archived main thread before explicit resume. It returns the
 // original metadata when there is no evidence of archival.
 func (c *Client) UnarchiveThreadForResume(ctx context.Context, id string, thread types.Thread) (types.Thread, error) {
-	if thread.ID != id || id == "" {
-		return types.Thread{}, fmt.Errorf("%w: resume thread ID mismatch", ErrProtocol)
-	}
-	if archived, _ := c.archiveLocation(thread); !archived {
-		return thread, nil
-	}
-	if err := validateStoredMain(id, thread); err != nil {
+	archived, err := c.ThreadArchivedForResume(id, thread)
+	if err != nil {
 		return types.Thread{}, err
+	}
+	if !archived {
+		return thread, nil
 	}
 	result, err := c.unarchive(ctx, id, nil, &thread)
 	return result.Thread, err

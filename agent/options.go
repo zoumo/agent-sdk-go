@@ -99,6 +99,8 @@ func (o OpenOptions) Validate() error {
 // ResumeOptions identifies an existing native main session to resume.
 type ResumeOptions struct {
 	SessionID string
+	// RequireUnarchived rejects a known archived native session before attachment.
+	RequireUnarchived bool
 	OpenOptions
 }
 

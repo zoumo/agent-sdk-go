@@ -69,7 +69,19 @@ func archiveReceipt(operation string, err error) (agent.ActionReceipt, error) {
 	}
 	receipt := agent.ActionReceipt{Acceptance: configNotSent()}
 	call, ok := errors.AsType[*codex.CallError](err)
-	if !ok || call.Method == "thread/read" {
+	if !ok {
+		return receipt, nativeOperationError(operation, err)
+	}
+	if call.Method == "thread/read" {
+		// An unknown read outcome still proves the mutation was never sent.
+		if call.Dispatch == codex.OutcomeUnknown {
+			return receipt, adapterError(
+				agent.ErrorUnavailable,
+				agent.ErrorReasonForOperation(operation, agent.ErrorReasonSuffixFailed),
+				operation+" failed to read thread metadata",
+				err,
+			)
+		}
 		return receipt, nativeOperationError(operation, err)
 	}
 	receipt.Acceptance = configAcceptance(err)

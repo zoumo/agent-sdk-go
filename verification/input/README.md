@@ -17,7 +17,7 @@ mise run verify:formal:input -- go-only I3
 | `Exclusive` | 第一笔在途时，竞争调用立即返回，本次无新帧。每个调用至多产生一个输入帧。 |
 | `Independent` | 第一笔提交已写完且返回未知后，第二笔独立提交或注入可以直接派发，即使还没有收到状态更新。 |
 | `Ordered` | Claude 重复 Idle 不得提前结算在途输入。Codex 在 B 已确认后收到迟到的 A 开始通知，中断目标仍然是 B。 |
-| `Available` | 空闲准入、确定未发、原生拒绝、注入未知或充分的新证据之后，下一笔都可以派发。已发后明确拒绝保留 `Sent=true` 和 `NativeAccepted=false`。 |
+| `Available` | 空闲准入、确定未发、原生拒绝、注入未知或充分的新证据之后，下一笔都可以派发。Claude 已写出但结果未知的提交保留原帧 UUID 和未知接纳，注入没有提交引用。已发后明确拒绝保留 `Sent=true` 和 `NativeAccepted=false`。 |
 | `InjectPreservesTarget` | 没有其他工作事件时，注入后执行 `Interrupt` 仍须指向先前的工作。原本无工作时保持无目标。 |
 
 并发写入的本地拒绝都要求 `Sent=false`，原生接纳及记录未知。`StartOrSteer` 返回 `not_applied`、空提交引用和空工作身份，`Inject` 返回 `failed_precondition`。Go 比较完整回执，检查阻塞期间与解除屏障后收到的帧，区分调用方主动写入和自动重发。
@@ -31,7 +31,7 @@ mise run verify:formal:input -- go-only I3
 | `Admit` | 两端 `session.go` 的 `StartOrSteer` 和 `inject.go` 的 `Inject` 在 `session.mu` 内核对并登记占用，或直接返回本地拒绝。Codex 委托 [main_turn.go](../../agent/codex/main_turn.go) 的 `beginSubmit`、`beginInject`。 |
 | `Dispatch` | 锁外执行跟踪回调和原生调用。Codex 通过 [Submit](../../client/codex/session.go) 或 [Inject](../../client/codex/session_inject.go) 发 RPC。Claude 通过 [Submit](../../client/claude/session.go) 串行写 user 帧。这里选定后续结果，确定未发不追加帧。 |
 | `Notify` | 在第一笔未知提交派发之后、第二次准入之前，独立安排原生通知在回执前或后到达。Codex 的 [turn/started](../../agent/codex/events.go) 通过 `observeStarted`、`noteWorkEvidence` 确认 A。Claude 的 [状态事件](../../agent/claude/events.go) 经 `updateState` 更新版本，可收到 `running`、`idle` 或先后两者。 |
-| `IdleObservation` | Claude 写入中收到重复 Idle 时，[applyStateObservation](../../agent/claude/interactions.go) 保留新输入。Codex 未确认接纳时，后续 Idle 可更新状态，已确认目标仍由 `awaitingStart` 保护。 |
+| `IdleObservation` | Claude 写入中收到重复 Idle 时，[applyStateObservation](../../agent/claude/interactions.go) 保留新输入。Codex 未确认接纳时，后续 Idle 可更新状态并保留迟到审批的关联机会，已确认目标仍由 `awaitingStart` 保护。 |
 | `Settle` | 原生调用结束后释放写入权。Codex 保留未知请求关联迟到事件的能力。Claude 保留请求归属和用量歧义，后者不影响下一笔输入。 |
 | `LateStart` | Codex 已确认 B 后收到 A 的开始通知，[observeStarted](../../agent/codex/main_turn.go) 拒绝替换当前目标。 |
 | `ProbeInterrupt` | 第二笔为已结算的注入时，用公开中断操作观察选定目标。无目标时不应有控制帧。模型取选定目标，Go 同时核对控制帧和中断回执。 |

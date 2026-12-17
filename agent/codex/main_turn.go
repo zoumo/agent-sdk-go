@@ -187,13 +187,15 @@ func (m *mainTurnOwnership) observeIdle() {
 	}
 	m.setActiveTurn("")
 	m.startedTurn = ""
-	if !m.submitting {
+	// Thread idle updates the foreground but carries no turn identity
+	// that could resolve an outstanding submission.
+	if !m.submitting && !m.submitUnknown {
 		m.noteWorkEvidence()
 	}
 }
 
 func (m *mainTurnOwnership) acceptRequest(turnID string) bool {
-	if turnID == "" {
+	if turnID == "" || turnID == m.idleTurn {
 		return false
 	}
 	if m.canClaimPendingTurn(turnID) {

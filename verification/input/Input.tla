@@ -102,7 +102,9 @@ Delivered(writer) ==
             [status |-> IF kind[writer] = "submit" THEN "not_applied" ELSE "native_rejected",
              sent |-> TRUE, accepted |-> FALSE, ref |-> ""]
       [] outcome[writer] = "unknown" ->
-            [status |-> "outcome_unknown", sent |-> TRUE, accepted |-> "?", ref |-> ""]
+            [status |-> "outcome_unknown", sent |-> TRUE, accepted |-> "?",
+             ref |-> IF adapter = "claude" /\ kind[writer] = "submit"
+                     THEN <<"first", "second">>[writer] ELSE ""]
       [] OTHER ->
             [status |-> "ok", sent |-> TRUE, accepted |-> IF adapter = "codex" THEN TRUE ELSE "?",
              ref |-> IF kind[writer] = "submit" THEN <<"first", "second">>[writer] ELSE ""]
@@ -164,6 +166,8 @@ Available ==
          /\ outcome[writer] = "unknown" =>
               /\ receipt[writer].status = "outcome_unknown"
               /\ receipt[writer].sent /\ receipt[writer].accepted = "?"
+              /\ receipt[writer].ref = IF adapter = "claude" /\ kind[writer] = "submit"
+                                      THEN <<"first", "second">>[writer] ELSE ""
          /\ outcome[writer] = "notSent" =>
               /\ ~receipt[writer].sent /\ receipt[writer].accepted = "?"
               /\ receipt[writer].ref = ""

@@ -1,6 +1,7 @@
 package agentpi
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -15,8 +16,21 @@ import (
 	"github.com/zoumo/agent-sdk-go/client/pi"
 )
 
+type delayedPromptWriter struct {
+	io.WriteCloser
+	release chan struct{}
+}
+
+func (w delayedPromptWriter) Write(frame []byte) (int, error) {
+	n, err := w.WriteCloser.Write(frame)
+	if bytes.Contains(frame, []byte(`"message":"A"`)) {
+		<-w.release
+	}
+	return n, err
+}
+
 func TestPiIndependentInput(t *testing.T) {
-	for _, name := range []string{"Submit", "Inject", "BlockedWrite"} {
+	for _, name := range []string{"Submit", "Inject", "BlockedWrite", "EarlyReply", "CancelAfterReply"} {
 		t.Run(name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
@@ -44,15 +58,26 @@ func TestPiIndependentInput(t *testing.T) {
 					err     error
 				}
 				var native *pi.Session
+				var writer io.WriteCloser = input
+				early := name == "EarlyReply" || name == "CancelAfterReply"
+				release := make(chan struct{})
+				if early {
+					writer = delayedPromptWriter{input, release}
+				}
 				attached := make(chan error, 1)
 				go func() {
 					var err error
-					native, err = pi.Attach(ctx, input, output, "test")
+					native, err = pi.Attach(ctx, writer, output, "test")
 					attached <- err
 				}()
 				reply(read("get_state", ""), "get_state", `{"sessionId":"test"}`)
 				require.NoError(t, <-attached)
 				defer native.Close()
+				defer func() {
+					if release != nil {
+						close(release)
+					}
+				}()
 				s := &injectSession{&session{core: New(Config{}), native: native, state: agent.StateIdle}}
 				text := func(value string) agent.Input {
 					return agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: value}}}}
@@ -70,6 +95,35 @@ func TestPiIndependentInput(t *testing.T) {
 					first = read("prompt", "A")
 				}
 				synctest.Wait()
+				if early {
+					reply(first, "prompt", `{"disposition":"started"}`)
+					synctest.Wait()
+					require.Empty(t, results, "prompt returned before Write completed")
+					if name == "CancelAfterReply" {
+						stop()
+					} else {
+						close(release)
+						release = nil
+					}
+					got := <-results
+					require.NoError(t, got.err)
+					require.Equal(t, agent.InputAppliedNewWork, got.receipt.Result)
+					if name == "CancelAfterReply" {
+						busy, err := s.StartOrSteer(ctx, text("overlap"))
+						require.NoError(t, err)
+						require.Equal(t, agent.InputNotApplied, busy.Result)
+						require.Equal(t, new(false), busy.Acceptance.Sent)
+						close(release)
+						release = nil
+						synctest.Wait()
+					}
+					go submit(ctx, "B")
+					reply(read("prompt", "B"), "prompt", `{"disposition":"queued"}`)
+					got = <-results
+					require.NoError(t, got.err)
+					require.Equal(t, agent.InputAppliedBestEffort, got.receipt.Result)
+					return
+				}
 				stop()
 				got := <-results
 				require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(got.err))

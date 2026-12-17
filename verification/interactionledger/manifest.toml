@@ -1,5 +1,5 @@
 id = "interactionledger"
-commit = "6ede726beab008a1cfd5f1e0296c93d8dd08c147"
+commit = "4eb2e4d7e9d4f79e88f72f0b1ab1896852ad067c"
 directories = ["agent/internal/interactionledger", "agent/codex", "agent/claude", "agent/internal/eventenvelope"]
 files = [
   "agent/interaction.go", "agent/payloads.go", "agent/internal/eventstream/eventstream.go", "internal/uuidv4/uuid.go",

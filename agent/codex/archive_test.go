@@ -107,6 +107,63 @@ func TestCoreArchiveWithoutAttachmentFailures(t *testing.T) {
 	require.Equal(t, agent.Acceptance{Sent: new(true)}, unknown.Acceptance)
 }
 
+func TestCoreUnarchiveConflictingResponse(t *testing.T) {
+	restored := storedThread("sessions")
+	for _, tc := range []struct{ name, thread string }{
+		{"still archived", storedThread("archived_sessions")},
+		{"child", strings.Replace(restored, `"turns":`, `"parentThreadId":"parent","turns":`, 1)},
+		{"session", strings.Replace(restored, `"sessionId": "synthetic"`, `"sessionId": "other"`, 1)},
+		{"created", strings.Replace(restored, `"createdAt": 1`, `"createdAt": 2`, 1)},
+		{"provider", strings.Replace(restored, `"modelProvider": "synthetic"`, `"modelProvider": "other"`, 1)},
+		{"cwd", strings.Replace(restored, `"cwd": "/synthetic"`, `"cwd": "/other"`, 1)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := historyPeer{frames: append([]string(nil), mockCodexInit...), thread: storedThread("archived_sessions")}
+			p.metadata()
+			p.rpc("thread/unarchive", `{"threadId":"saved"}`, `{"thread":`+tc.thread+`}`)
+			core := newTestProvider(t, prepareCodexPeer(t, p.frames...))
+			t.Cleanup(func() { assert.NoError(t, core.Stop(context.Background())) })
+			_, err := core.Start(t.Context())
+			require.NoError(t, err)
+			receipt, err := core.UnarchiveSession(t.Context(), "saved")
+			require.ErrorIs(t, err, codex.ErrProtocol)
+			require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(err))
+			require.Equal(t, agent.Acceptance{Sent: new(true)}, receipt.Acceptance)
+			var call *codex.CallError
+			require.ErrorAs(t, err, &call)
+			require.Equal(t, "thread/unarchive", call.Method)
+			require.Equal(t, codex.Responded, call.Dispatch)
+		})
+	}
+}
+
+func TestResumeMetadataRejection(t *testing.T) {
+	frames := append([]string(nil), mockCodexInit...)
+	frames = append(frames,
+		`>{"id":12,"method":"thread/read","params":`+readParams+`}`,
+		`<{"id":12,"error":{"code":-32600,"message":"thread not found"}}`,
+	)
+	core := newTestProvider(t, prepareCodexPeer(t, frames...))
+	t.Cleanup(func() { assert.NoError(t, core.Stop(context.Background())) })
+	_, err := core.Start(t.Context())
+	require.NoError(t, err)
+	s, err := core.Resume(t.Context(), agent.ResumeOptions{SessionID: "saved", OpenOptions: agent.OpenOptions{Cwd: "/synthetic"}})
+	require.Nil(t, s)
+	var failure *agent.OpenFailure
+	require.ErrorAs(t, err, &failure)
+	require.True(t, failure.Released)
+	var classified *agent.Error
+	require.ErrorAs(t, err, &classified)
+	require.Equal(t, agent.ErrorNativeRejected, classified.Code)
+	require.Equal(t, "resume_native_rejected", classified.Reason)
+	var call *codex.CallError
+	require.ErrorAs(t, err, &call)
+	require.Equal(t, "thread/read", call.Method)
+	var rpc *codex.RPCError
+	require.ErrorAs(t, err, &rpc)
+	require.EqualValues(t, -32600, rpc.Code)
+}
+
 func TestResumeAutoUnarchiveAndSubmitOnce(t *testing.T) {
 	for _, mode := range []string{"sessions", "archived_sessions", "custom", "unsupported read"} {
 		t.Run(mode, func(t *testing.T) {

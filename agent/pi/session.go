@@ -139,9 +139,6 @@ func (s *session) foregroundStateLocked() agent.SessionState {
 	if s.state == agent.StateRequiresAction {
 		return s.state
 	}
-	if s.submission.promptUnknown && s.state != agent.StateRunning {
-		return agent.StateUnknown
-	}
 	if s.submission.active != "" || (s.submission.prompt.id != "" && !s.submission.prompt.settled) {
 		return agent.StateRunning
 	}

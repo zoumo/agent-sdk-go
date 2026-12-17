@@ -10,7 +10,7 @@ import (
 type mainTurnOwnership struct {
 	submitting    bool
 	injecting     bool
-	submitUnknown bool
+	submitUnknown bool // A late native event may still identify the turn.
 	workEpoch     uint64
 	submitEpoch   uint64
 
@@ -35,7 +35,7 @@ func (m *mainTurnOwnership) awaitingStart() bool {
 	if m.activeTurn != "" {
 		return m.startedTurn != m.activeTurn && !m.confirmedByResume
 	}
-	return m.inputAwaitingEvidence() || m.submitUnknown
+	return m.inputAwaitingEvidence()
 }
 
 func (m *mainTurnOwnership) inputAwaitingEvidence() bool {
@@ -43,7 +43,7 @@ func (m *mainTurnOwnership) inputAwaitingEvidence() bool {
 }
 
 func (m *mainTurnOwnership) inputBlocked() bool {
-	return m.submitting || m.injecting || m.submitUnknown
+	return m.submitting || m.injecting
 }
 
 func (m *mainTurnOwnership) beginSubmit() (submitSnapshot, bool) {
@@ -67,6 +67,7 @@ func (m *mainTurnOwnership) failSubmit(before submitSnapshot, unknown bool) {
 
 func (m *mainTurnOwnership) acceptSubmit(turnID string, running bool) {
 	m.submitting = false
+	m.submitUnknown = false
 	// Idle or completion can arrive before the response to this submission.
 	if m.idleTurn != turnID && (m.lastFinished != turnID || (m.reusePending && running)) {
 		m.setActiveTurn(turnID)

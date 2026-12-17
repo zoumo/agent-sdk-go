@@ -38,7 +38,7 @@ func TestUnknownStateClearsPreviousStateAndRemainsActive(t *testing.T) {
 	assert.False(t, session.workActive)
 }
 
-func TestStartOrSteerRefusesConcurrentOrUnknownWrite(t *testing.T) {
+func TestStartOrSteerRefusesConcurrentWrite(t *testing.T) {
 	tests := []struct {
 		name  string
 		setup func(*session)
@@ -46,10 +46,6 @@ func TestStartOrSteerRefusesConcurrentOrUnknownWrite(t *testing.T) {
 		{
 			name:  "concurrent write",
 			setup: func(s *session) { s.submitting = true },
-		},
-		{
-			name:  "unknown write",
-			setup: func(s *session) { s.submitUnknown = true },
 		},
 	}
 	for _, test := range tests {
@@ -71,28 +67,17 @@ func TestStartOrSteerRefusesConcurrentOrUnknownWrite(t *testing.T) {
 	}
 }
 
-func TestKnownNativeStateClearsUnknownWrite(t *testing.T) {
-	session := &session{submitUnknown: true}
-	session.updateState(agent.StateRunning)
-	assert.True(t, session.submitUnknown)
-
-	session.updateState(agent.StateIdle)
-	assert.False(t, session.submitUnknown)
-
-	session.submitUnknown = true
-	session.markUnknownState()
-	assert.True(t, session.submitUnknown)
-}
-
-func TestUnknownWriteRemainsLatchedAfterRunningState(t *testing.T) {
-	session := &session{}
-	stateVersion := session.stateVersion
-
-	session.updateState(agent.StateRunning)
-	session.finishInputWrite(true, stateVersion)
-
-	assert.True(t, session.submitUnknown)
-	assert.True(t, session.workActive)
+func TestUnknownWritePreservesNativeState(t *testing.T) {
+	for _, state := range []agent.SessionState{agent.StateIdle, agent.StateRunning} {
+		t.Run(string(state), func(t *testing.T) {
+			s := &session{submitting: true}
+			s.updateState(state)
+			s.finishInputWrite(true, 0)
+			assert.False(t, s.inputBusyLocked())
+			assert.Equal(t, state, s.Status().State)
+			assert.Equal(t, state == agent.StateRunning, s.workActive)
+		})
+	}
 }
 
 func TestRelationshipObservationBecomesDiagnosticGap(t *testing.T) {

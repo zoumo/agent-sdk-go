@@ -302,7 +302,7 @@ func TestStartOrSteerReportsNewWorkWhenResponseTurnDiffers(t *testing.T) {
 	assert.Nil(t, later.Acceptance.NativeRecorded)
 }
 
-func TestStartOrSteerUnknownWriteBlocksLaterInputWithoutRetry(t *testing.T) {
+func TestStartOrSteerUnknownWriteAcceptsLateEvidenceWithoutRetry(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	frames := append([]string(nil), mockCodexInit...)
@@ -345,15 +345,6 @@ func TestStartOrSteerUnknownWriteBlocksLaterInputWithoutRetry(t *testing.T) {
 		MessageID: "early",
 		Content:   []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "working"}}},
 	}, event.Payload)
-
-	receipt, err := session.StartOrSteer(ctx, textInput("must not be retried"))
-	require.NoError(t, err)
-	assert.Equal(t, agent.InputReceipt{
-		Result: agent.InputNotApplied, Acceptance: agent.Acceptance{Sent: new(false)},
-	}, receipt)
-	injected, err := session.(agent.Injector).Inject(ctx, textInput("must not be injected"))
-	require.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
-	assert.Equal(t, agent.Acceptance{Sent: new(false)}, injected.Acceptance)
 
 	started.releaseOnce()
 	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))

@@ -40,7 +40,7 @@ func (s *session) Inject(ctx context.Context, input agent.Input) (receipt agent.
 		s.mu.Unlock()
 		return receipt, adapterError(
 			agent.ErrorFailedPrecondition, agent.ErrorReasonForCode("inject", agent.ErrorFailedPrecondition),
-			"another input is in flight or its outcome is unknown", nil,
+			"another input is in flight", nil,
 		)
 	}
 	s.mu.Unlock()

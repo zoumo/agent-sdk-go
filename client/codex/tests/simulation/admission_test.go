@@ -20,15 +20,21 @@ func TestCodexAdmissionRunsAgainstStrictSyntheticPeer(t *testing.T) {
 	token := "REPLAY_MCP_" + strings.Repeat("a", 64)
 	for _, tc := range []struct {
 		id, reply, next, transport string
+		recordedRead               bool
 	}{
 		{id: "031", reply: "Ready"},
 		{id: "043", reply: "quartz", next: "indigo"},
 		{id: "044", reply: "Ready", next: "marble-river-617"},
+		{id: "044", reply: "Ready", next: "marble-river-617", recordedRead: true},
 		{id: "045", reply: "CEDAR_OPEN_045", next: "WILLOW_RESUME_045"},
 		{id: "046", reply: token, transport: "stdio"},
 		{id: "047", reply: token, transport: "http"},
 	} {
-		t.Run(tc.id, func(t *testing.T) {
+		name := tc.id
+		if tc.recordedRead {
+			name += "-recorded-read"
+		}
+		t.Run(name, func(t *testing.T) {
 			frames := admissionFrames{t: t, frames: rootPrefix(t)[:3], id: 102}
 			plan := admissionPlan{CaseID: "SDK-CASE-" + tc.id, Prompts: []string{"first synthetic prompt"}}
 			if tc.next != "" {
@@ -63,6 +69,9 @@ func TestCodexAdmissionRunsAgainstStrictSyntheticPeer(t *testing.T) {
 				frames.rpc("thread/items/list", map[string]any{"threadId": "root", "sortDirection": "asc"}, map[string]any{"data": history})
 			case "044", "045":
 				frames.detach()
+				if tc.recordedRead {
+					frames.read()
+				}
 				frames.attach("thread/resume", resumeParams)
 				frames.turn("turn-2", plan.Prompts[1], tc.next, false)
 				frames.detach()
@@ -79,6 +88,9 @@ func TestCodexAdmissionRunsAgainstStrictSyntheticPeer(t *testing.T) {
 			require.NoError(t, os.WriteFile(filepath.Join(root, "plan.json"), data, 0o600))
 			var business bytes.Buffer
 			require.NoError(t, AcceptAdmission(t.Context(), mock, root, raw, &business))
+			if tc.id == "044" || tc.id == "045" {
+				require.Equal(t, !tc.recordedRead, strings.Contains(business.String(), `"provenance":"synthetic"`))
+			}
 			if tc.id == "031" {
 				require.Contains(t, business.String(), `"coreResourcesReleasedOnce":true`)
 			}

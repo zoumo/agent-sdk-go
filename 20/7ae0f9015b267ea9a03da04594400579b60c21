@@ -1,0 +1,53 @@
+agent/codex/session.go
+  s_6e7d331edf1781::t_77549bf3d943e8 22,215-217
+  s_6e7d331edf1781::t_1f3ddcf88db7f6 211
+  s_6e7d331edf1781::t_b0894081b1a468 210
+agent/codex/inject.go
+  s_6e7d331edf1781::t_b0894081b1a468 49,54
+  s_6e7d331edf1781::t_1f3ddcf88db7f6 50
+  s_6e7d331edf1781::t_77549bf3d943e8 12
+agent/codex/main_turn.go
+  s_6e7d331edf1781::t_b0894081b1a468 13,73,79,128,133,168,187,195,209
+  s_6e7d331edf1781::t_1f3ddcf88db7f6 47,54,190
+  s_6e7d331edf1781::t_94620c89b63cee 48-49,191
+  s_6e7d331edf1781::t_77549bf3d943e8 11-12,14-16,50-53,55,188-189,192-193
+internal/codexbridge/bridge.go
+  s_6e7d331edf1781::t_1f3ddcf88db7f6 33,39-40,45
+  s_6e7d331edf1781::t_77549bf3d943e8 35
+  s_6e7d331edf1781::t_94620c89b63cee 41-44
+  s_6e7d331edf1781::t_b0894081b1a468 31-32,34,36-38
+agent/codex/submit_state_internal_test.go
+  s_6e7d331edf1781::t_77549bf3d943e8 157-164
+  s_6e7d331edf1781::t_b0894081b1a468 75,95,155-156
+  s_6e7d331edf1781::t_4051b8726ee946 165
+client/codex/client.go
+  s_6e7d331edf1781::t_77549bf3d943e8 21
+  s_6e7d331edf1781::t_94620c89b63cee 25-36,379-395,517-519
+  s_6e7d331edf1781::t_1f3ddcf88db7f6 378
+agent/codex/formal_input_test.go
+  s_6e7d331edf1781::t_32c6ec4e4374a6 4,9-10,77-81,84-86,92-94,106,449-450,474-476,525
+  s_6e7d331edf1781::t_77549bf3d943e8 82-83,87-91,107-112,451-473,477-524
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "207ae0f9015b267ea9a03da04594400579b60c21",
+  "prompts": {},
+  "sessions": {
+    "s_6e7d331edf1781": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28332-fbe1-72e3-9adb-f701fddb1f3e",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_1f3ddcf88db7f6": 6,
+    "t_32c6ec4e4374a6": 6,
+    "t_77549bf3d943e8": 6,
+    "t_94620c89b63cee": 6,
+    "t_b0894081b1a468": 6
+  }
+}

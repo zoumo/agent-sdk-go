@@ -990,13 +990,14 @@ func TestApprovalClaimsUnknownSubmission(t *testing.T) {
 		`<{"id":93,"result":{"turn":{"id":"","items":[],"status":"inProgress"}}}`,
 		`>{"id":94,"method":"thread/inject_items","params":{"items":[{"type":"message","role":"user","content":[{"type":"input_text","text":"before approval"}]}],"threadId":"root-a"}}`,
 		`<{"id":94,"result":{}}`,
+		`<{"method":"thread/status/changed","params":{"threadId":"root-a","status":{"type":"idle"}}}`,
 		commandApprovalRequest("approval-1"),
 		`>{"id":"approval-1","result":{"decision":"accept"}}`,
 		`>{"id":95,"method":"turn/start","params":{"input":[{"text":"adjust","type":"text"}],"threadId":"root-a"}}`,
 		`<{"id":95,"result":{"turn":{"id":"turn-a","items":[],"status":"inProgress"}}}`,
 	)
 	frames = append(frames, codexCloseFrames(96, "root-a")...)
-	session, stream, release := openSessionWithGatedFrame(t, ctx, frames, "item/commandExecution/requestApproval")
+	session, stream, release := openSessionWithGatedFrame(t, ctx, frames, "thread/status/changed")
 
 	_, err := session.StartOrSteer(ctx, textInput("run"))
 	require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(err))
@@ -1005,6 +1006,7 @@ func TestApprovalClaimsUnknownSubmission(t *testing.T) {
 	assert.Equal(t, agent.Acceptance{Sent: new(true), NativeAccepted: new(true)}, injected.Acceptance)
 
 	release()
+	require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 	require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
 	request := nextInteractionRequested(t, ctx, stream)
 	answer := agent.PermissionAnswer{

@@ -80,6 +80,8 @@ func TestLateCompletionPreservesUnknownSubmission(t *testing.T) {
 	require.True(t, work.observeStarted("old", 1))
 	work.observeIdle()
 	setUnknownTestSubmit(t, &work)
+	work.observeIdle()
+	require.False(t, work.acceptRequest("old"))
 	require.True(t, work.observeCompleted("old", 1))
 	require.True(t, work.acceptRequest("new"))
 	assert.Equal(t, "new", work.activeTurnID())

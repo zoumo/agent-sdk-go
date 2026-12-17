@@ -1,0 +1,88 @@
+agent/claude/trace_internal_test.go
+  s_a6d1f1927771cb::t_fed99cc1e78271 20,36-37
+agent/claude/interactions.go
+  s_a6d1f1927771cb::t_fed99cc1e78271 832,834
+agent/claude/inject_internal_test.go
+  s_a6d1f1927771cb::t_fed99cc1e78271 13
+harness/adr/0003-unified-start-or-steer.md
+  s_a6d1f1927771cb::t_fed99cc1e78271 60,63-65
+client/pi/session.go
+  s_a6d1f1927771cb::t_fed99cc1e78271 14,37-38,413,448-453,461
+verification/input/Input.cfg
+  s_a6d1f1927771cb::t_fed99cc1e78271 4
+agent/claude/session_internal_test.go
+  s_a6d1f1927771cb::t_fed99cc1e78271 41,70-80
+agent/codex/submit_state_internal_test.go
+  s_a6d1f1927771cb::t_fed99cc1e78271 74-85,93
+agent/claude/session.go
+  s_a6d1f1927771cb::t_fed99cc1e78271 208,316-319
+agent/codex/formal_input_test.go
+  s_a6d1f1927771cb::t_fed99cc1e78271 255,259-287,371-372,379-409
+  s_a6d1f1927771cb::t_257451c1200039 410
+agent/claude/inject.go
+  s_a6d1f1927771cb::t_fed99cc1e78271 34,38
+agent/codex/inject_internal_test.go
+  s_a6d1f1927771cb::t_fed99cc1e78271 13,47-55
+  s_a6d1f1927771cb::t_471e14b7def06f 56
+verification/interactionledger/manifest.toml
+  s_a6d1f1927771cb::t_fed99cc1e78271 2,103,105,111,127,131,135
+harness/modules/agent/design.md
+  s_a6d1f1927771cb::t_fed99cc1e78271 172,227,332
+agent/claude/formal_input_test.go
+  s_a6d1f1927771cb::t_fed99cc1e78271 126-131,135,264-265,289,296-325
+agent/pi/submission.go
+  s_a6d1f1927771cb::t_fed99cc1e78271 14-17,26-27,36,55,79,82
+agent/codex/interactions_test.go
+  s_a6d1f1927771cb::t_fed99cc1e78271 991-992,995-996,998,1003,1005,1010,1012-1013,1015-1016
+verification/input/manifest.toml
+  s_a6d1f1927771cb::t_fed99cc1e78271 2,13,16-18,22,26-27,56,58,64,80,84,88,116,118-120,124,126-128,135,140,142-143,147,149-150,154-157
+agent/claude/start_or_steer_test.go
+  s_a6d1f1927771cb::t_fed99cc1e78271 392-398
+agent/codex/main_turn.go
+  s_a6d1f1927771cb::t_fed99cc1e78271 13,38,46,70,177-178
+agent/codex/start_or_steer_internal_test.go
+  s_a6d1f1927771cb::t_fed99cc1e78271 16
+agent/pi/submission_internal_test.go
+  s_a6d1f1927771cb::t_18ca6d3714b498 1-116
+harness/log.md
+  s_a6d1f1927771cb::t_fed99cc1e78271 3-6
+verification/eventstream/manifest.toml
+  s_a6d1f1927771cb::t_fed99cc1e78271 2,68,70,72
+verification/input/Input.tla
+  s_a6d1f1927771cb::t_fed99cc1e78271 11,14,23,35,39-44,53,62,75,78-95,121,127,137,152-155,184-191,194-201
+agent/codex/trace_internal_test.go
+  s_a6d1f1927771cb::t_fed99cc1e78271 20,36-37
+scripts/test-sdk.sh
+  s_a6d1f1927771cb::t_fed99cc1e78271 78,80-81,96,99-100,103
+harness/modules/pi/native-protocol.md
+  s_a6d1f1927771cb::t_fed99cc1e78271 30-31
+verification/input/README.md
+  s_a6d1f1927771cb::t_fed99cc1e78271 18-19,23,27,34-36,39,47,49,51,53-63
+agent/codex/start_or_steer_test.go
+  s_a6d1f1927771cb::t_fed99cc1e78271 305,484-487,491-493,495,497-500
+verification/interrupt/manifest.toml
+  s_a6d1f1927771cb::t_fed99cc1e78271 2,46,48,54,70,74,78
+agent/codex/inject.go
+  s_a6d1f1927771cb::t_fed99cc1e78271 43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "8c66907920922386417e654787eec312d647ec7e",
+  "prompts": {},
+  "sessions": {
+    "s_a6d1f1927771cb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28331-e103-71a3-8ff7-ecb8395672ef",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_18ca6d3714b498": 4,
+    "t_fed99cc1e78271": 4,
+    "t_ff7f0b82582666": 4
+  }
+}

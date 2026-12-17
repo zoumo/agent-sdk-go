@@ -15,16 +15,29 @@ import (
 
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentcodex "github.com/zoumo/agent-sdk-go/agent/codex"
+	"github.com/zoumo/agent-sdk-go/client/codex"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/codexstream"
 )
 
 func TestResumeWithReplayStartsEnumerationOnFirstNext(t *testing.T) {
+	testReplayEnumeration(t, "success")
+}
+
+func TestResumeWithReplayFinalMetadataFailure(t *testing.T) {
+	for _, mode := range []string{"rejected", "timeout"} {
+		t.Run(mode, func(t *testing.T) { testReplayEnumeration(t, mode) })
+	}
+}
+
+func testReplayEnumeration(t *testing.T, finalRead string) {
+	t.Helper()
 	synctest.Test(t, func(t *testing.T) {
 		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 		defer cancel()
 		sdkInput, peerOutput := io.Pipe()
 		peerInput, sdkOutput := io.Pipe()
-		core := codexstream.NewCore(agentcodex.Config{}, codexstream.Transport{Reader: sdkInput, Writer: sdkOutput}, nil)
+		config := agentcodex.Config{Limits: codex.Limits{CallTimeout: time.Second}}
+		core := codexstream.NewCore(config, codexstream.Transport{Reader: sdkInput, Writer: sdkOutput}, nil)
 		const lastMessage = `{"turnId":"t","item":{"id":"last","type":"agentMessage","text":"last saved reply"}}`
 		resume := strings.Replace(codexThreadStartResult("saved"), `"thread": {`, `"itemsBackwardsCursor":"bound","thread":{"historyMode":"paginated",`, 1)
 		var metadata struct {
@@ -70,6 +83,18 @@ func TestResumeWithReplayStartsEnumerationOnFirstNext(t *testing.T) {
 				case "config/read":
 					result = configuredCodexFeature
 				case "thread/read":
+					if !boundary {
+						switch finalRead {
+						case "timeout":
+							continue
+						case "rejected":
+							if _, err := fmt.Fprintf(peerOutput, `{"id":%s,"error":{"code":-32600,"message":"private history path"}}`+"\n", request.ID); err != nil {
+								peerDone <- err
+								return
+							}
+							continue
+						}
+					}
 					result = `{"thread":` + string(metadata.Thread) + `}`
 				case "thread/resume":
 					result = resume
@@ -161,6 +186,27 @@ func TestResumeWithReplayStartsEnumerationOnFirstNext(t *testing.T) {
 		assert.Equal(t, "last", last.Meta["codex"].(map[string]any)["itemId"].(string))
 		assert.Equal(t, "last saved reply", last.Payload.(agent.AgentMessage).Content[0].Text.Text)
 		completed, err := stream.Next(ctx)
+		if finalRead != "success" {
+			require.Error(t, err)
+			assert.NotContains(t, err.Error(), "private history path")
+			if finalRead == "rejected" {
+				var rpc *codex.RPCError
+				require.ErrorAs(t, err, &rpc)
+				assert.EqualValues(t, -32600, rpc.Code)
+				assert.Equal(t, "private history path", rpc.Message)
+			} else {
+				require.ErrorIs(t, err, context.DeadlineExceeded)
+				require.NoError(t, ctx.Err())
+			}
+			assert.Equal(t, agent.ErrorUnavailable, agent.CodeOf(err))
+			var classified *agent.Error
+			require.ErrorAs(t, err, &classified)
+			assert.Equal(t, "read_historyfailed", classified.Reason)
+			_, again := stream.Next(ctx)
+			assert.Equal(t, err, again)
+			require.NoError(t, session.Close(ctx))
+			return
+		}
 		require.NoError(t, err)
 		require.Equal(t, agent.EventReplayCompleted, completed.Type())
 		live, err := stream.Next(ctx)

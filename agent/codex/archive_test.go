@@ -106,3 +106,109 @@ func TestCoreArchiveWithoutAttachmentFailures(t *testing.T) {
 	require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(err))
 	require.Equal(t, agent.Acceptance{Sent: new(true)}, unknown.Acceptance)
 }
+
+func TestResumeAutoUnarchiveAndSubmitOnce(t *testing.T) {
+	for _, mode := range []string{"sessions", "archived_sessions", "custom", "unsupported read"} {
+		t.Run(mode, func(t *testing.T) {
+			p := historyPeer{frames: append([]string(nil), mockCodexInit...), thread: storedThread(mode)}
+			if mode == "unsupported read" {
+				p.frames = append(p.frames,
+					`>{"id":12,"method":"thread/read","params":`+readParams+`}`,
+					`<{"id":12,"error":{"code":-32601,"message":"Method not found"}}`,
+				)
+			} else {
+				p.metadata()
+			}
+			if mode == "archived_sessions" {
+				p.rpc("thread/unarchive", `{"threadId":"saved"}`, `{"thread":`+storedThread("sessions")+`}`)
+			}
+			p.rpc("thread/resume", `{"threadId":"saved","cwd":"/synthetic","excludeTurns":true}`, codexThreadResumeResult("saved"))
+			p.rpc("turn/start", `{"input":[{"text":"continue","type":"text"}],"threadId":"saved"}`, `{"turn":{"id":"live","items":[],"status":"inProgress"}}`)
+			p.rpc("thread/unsubscribe", `{"threadId":"saved"}`, `{"status":"unsubscribed"}`)
+			ctx := t.Context()
+			core := newTestProvider(t, prepareCodexPeer(t, p.frames...))
+			t.Cleanup(func() { assert.NoError(t, core.Stop(context.Background())) })
+			_, err := core.Start(ctx)
+			require.NoError(t, err)
+			s, err := core.Resume(ctx, agent.ResumeOptions{SessionID: "saved", OpenOptions: agent.OpenOptions{Cwd: "/synthetic"}})
+			require.NoError(t, err)
+			closeSessionOnCleanup(t, s)
+			require.Equal(t, "saved", s.ID())
+			receipt, err := s.StartOrSteer(ctx, textInput("continue"))
+			require.NoError(t, err)
+			require.Equal(t, "live", receipt.Submission)
+			require.NoError(t, s.Close(ctx))
+		})
+	}
+}
+
+func TestResumeAutoUnarchiveFailsBeforeAttachment(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		thread string
+		reply  string
+	}{
+		{"wrong read", codexThread("other", ""), ""},
+		{"rejected", storedThread("archived_sessions"), `"error":{"code":-32001,"message":"unarchive refused"}`},
+		{"still archived", storedThread("archived_sessions"), `"result":{"thread":` + storedThread("archived_sessions") + `}`},
+		{"wrong unarchive", storedThread("archived_sessions"), `"result":{"thread":` + codexThread("other", "") + `}`},
+		{"changed session", storedThread("archived_sessions"), `"result":{"thread":` + strings.Replace(storedThread("sessions"), `"sessionId": "synthetic"`, `"sessionId": "other"`, 1) + `}`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := historyPeer{frames: append([]string(nil), mockCodexInit...), thread: tc.thread}
+			p.metadata()
+			if tc.reply != "" {
+				p.frames = append(p.frames,
+					`>{"id":12,"method":"thread/unarchive","params":{"threadId":"saved"}}`,
+					`<{"id":12,`+tc.reply+`}`,
+				)
+			}
+			ctx := t.Context()
+			core := newTestProvider(t, prepareCodexPeer(t, p.frames...))
+			t.Cleanup(func() { assert.NoError(t, core.Stop(context.Background())) })
+			_, err := core.Start(ctx)
+			require.NoError(t, err)
+			s, err := core.Resume(ctx, agent.ResumeOptions{SessionID: "saved", OpenOptions: agent.OpenOptions{Cwd: "/synthetic"}})
+			require.Nil(t, s)
+			var failure *agent.OpenFailure
+			require.ErrorAs(t, err, &failure)
+			require.True(t, failure.Released)
+			if tc.name == "rejected" {
+				require.Equal(t, agent.ErrorNativeRejected, agent.CodeOf(err))
+			} else {
+				require.ErrorIs(t, err, codex.ErrProtocol)
+			}
+		})
+	}
+}
+
+func TestResumeWithReplayUsesUnarchivedSource(t *testing.T) {
+	p := historyPeer{frames: append([]string(nil), mockCodexInit...), thread: storedThread("archived_sessions")}
+	p.metadata()
+	p.thread = storedThread("sessions")
+	p.rpc("thread/unarchive", `{"threadId":"saved"}`, `{"thread":`+p.thread+`}`)
+	p.resume("")
+	ctx, s := p.open(t)
+	require.Contains(t, string(s.ReplaySource().Native), "/synthetic/sessions/saved.jsonl")
+	require.NoError(t, s.Close(ctx))
+}
+
+func TestResumeAutoUnarchiveReleasesChangedSession(t *testing.T) {
+	p := historyPeer{frames: append([]string(nil), mockCodexInit...), thread: storedThread("archived_sessions")}
+	p.metadata()
+	p.rpc("thread/unarchive", `{"threadId":"saved"}`, `{"thread":`+storedThread("sessions")+`}`)
+	changed := strings.Replace(codexThreadResumeResult("saved"), `"sessionId": "synthetic"`, `"sessionId": "other"`, 1)
+	p.rpc("thread/resume", `{"threadId":"saved","cwd":"/synthetic","excludeTurns":true}`, changed)
+	p.rpc("thread/unsubscribe", `{"threadId":"saved"}`, `{"status":"unsubscribed"}`)
+	ctx := t.Context()
+	core := newTestProvider(t, prepareCodexPeer(t, p.frames...))
+	t.Cleanup(func() { assert.NoError(t, core.Stop(context.Background())) })
+	_, err := core.Start(ctx)
+	require.NoError(t, err)
+	s, err := core.Resume(ctx, agent.ResumeOptions{SessionID: "saved", OpenOptions: agent.OpenOptions{Cwd: "/synthetic"}})
+	require.Nil(t, s)
+	require.ErrorContains(t, err, "resume changed session identity")
+	var failure *agent.OpenFailure
+	require.ErrorAs(t, err, &failure)
+	require.True(t, failure.Released)
+}

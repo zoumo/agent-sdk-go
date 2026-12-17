@@ -93,7 +93,9 @@ Run each offline example from the repository root.
    Call `Core.Start` to initialize it and get its capabilities.
 2. Call `Core.Open` with an absolute `OpenOptions.Cwd`. To restore an existing
    native session, call `Core.Resume` with its saved `SessionID` and the open
-   options. Use the native SDK to read saved content independently.
+   options. Codex checks the saved thread and automatically unarchives it
+   before explicit resume, including replay. Automatic reconnection never
+   unarchives a thread. Use the native SDK to read saved content independently.
 3. Call `Session.Events` once. Assign one consumer to read the event stream
    with `Next` and distribute events to the rest of your application.
 4. Call `Session.StartOrSteer` to submit input. Check the receipt before

@@ -77,10 +77,25 @@ func (c *Client) IsThreadArchived(ctx context.Context, id string) (bool, error) 
 		return false, err
 	}
 	thread := response.Thread
-	if thread.ID != id || thread.SessionID == "" || thread.ParentThreadID.ValueOr("") != "" ||
-		thread.AttachedToThreadID.ValueOr("") != "" || thread.Source.Value == nil || *thread.Source.Value == types.SessionSourceValueUnknown {
-		return false, fmt.Errorf("%w: expected stored main thread", ErrProtocol)
+	if err := validateStoredMain(id, thread); err != nil {
+		return false, err
 	}
+	archived, known := c.archiveLocation(thread)
+	if !known {
+		return false, fmt.Errorf("%w: unknown Codex archive location", ErrProtocol)
+	}
+	return archived, nil
+}
+
+func validateStoredMain(id string, thread types.Thread) error {
+	if thread.ID != id || thread.Ephemeral || thread.SessionID == "" || thread.ParentThreadID.ValueOr("") != "" ||
+		thread.AttachedToThreadID.ValueOr("") != "" || thread.Source.Value == nil || *thread.Source.Value == types.SessionSourceValueUnknown {
+		return fmt.Errorf("%w: expected stored main thread", ErrProtocol)
+	}
+	return nil
+}
+
+func (c *Client) archiveLocation(thread types.Thread) (archived, known bool) {
 	// Paths describe the server's storage, which may be on a different host.
 	server := c.ServerInfo()
 	home, file := server.CodexHome, thread.Path.ValueOr("")
@@ -90,15 +105,44 @@ func (c *Client) IsThreadArchived(ctx context.Context, id string) (bool, error) 
 		file = strings.ReplaceAll(file, `\`, "/")
 		absolute = len(home) >= 3 && home[1:3] == ":/"
 	}
-	if !thread.Ephemeral && absolute && path.Clean(file) == file {
+	if absolute && path.Clean(file) == file {
 		switch {
 		case strings.HasPrefix(file, path.Join(home, "sessions")+"/"):
-			return false, nil
+			return false, true
 		case strings.HasPrefix(file, path.Join(home, "archived_sessions")+"/"):
-			return true, nil
+			return true, true
 		}
 	}
-	return false, fmt.Errorf("%w: unknown Codex archive location", ErrProtocol)
+	return false, false
+}
+
+// UnarchiveThreadForResume uses metadata just read on this connection to
+// restore an archived main thread before explicit resume. It returns the
+// original metadata when there is no evidence of archival.
+func (c *Client) UnarchiveThreadForResume(ctx context.Context, id string, thread types.Thread) (types.Thread, error) {
+	if thread.ID != id || id == "" {
+		return types.Thread{}, fmt.Errorf("%w: resume thread ID mismatch", ErrProtocol)
+	}
+	if archived, _ := c.archiveLocation(thread); !archived {
+		return thread, nil
+	}
+	if err := validateStoredMain(id, thread); err != nil {
+		return types.Thread{}, err
+	}
+	result, err := c.unarchive(ctx, id, nil)
+	if err != nil {
+		return types.Thread{}, err
+	}
+	restored := result.Thread
+	if err := validateStoredMain(id, restored); err != nil {
+		return types.Thread{}, err
+	}
+	archived, _ := c.archiveLocation(restored)
+	if archived || restored.SessionID != thread.SessionID || restored.CreatedAt != thread.CreatedAt ||
+		restored.ModelProvider != thread.ModelProvider || restored.Cwd != thread.Cwd {
+		return types.Thread{}, fmt.Errorf("%w: unarchive changed main thread identity", ErrProtocol)
+	}
+	return restored, nil
 }
 
 // SetThreadArchived checks the current state before changing an unattached

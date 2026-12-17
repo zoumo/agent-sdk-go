@@ -48,26 +48,42 @@ type replayAttachment struct {
 	cursor ct.Optional[string]
 }
 
-func (h *replayAttachment) beforeResume(ctx context.Context, c *codex.Client, sessionID, cwd string) error {
-	h.client = c
-	home := c.ServerInfo().CodexHome
-	if !filepath.IsAbs(home) {
-		return errors.New("codex: history requires absolute native home")
+func beforeResume(ctx context.Context, c *codex.Client, sessionID, cwd string, h *replayAttachment) (ct.Thread, error) {
+	if h != nil {
+		h.client = c
+		home := c.ServerInfo().CodexHome
+		if !filepath.IsAbs(home) {
+			return ct.Thread{}, errors.New("codex: history requires absolute native home")
+		}
+		h.source.NativeHome = filepath.Clean(home)
 	}
-	h.source.NativeHome = filepath.Clean(home)
-	t, err := h.metadata(ctx, sessionID)
+	t, err := threadMetadata(ctx, c, sessionID)
 	if err != nil {
-		return err
+		// Minimal peers may only implement resume. Replay always needs metadata.
+		if rpc, ok := errors.AsType[*codex.RPCError](err); h == nil && ok && (rpc.Code == -32601 ||
+			rpc.Code == -32600 && strings.HasPrefix(rpc.Message, "Invalid request: unknown variant `thread/read`, expected ")) {
+			return ct.Thread{}, nil
+		}
+		return ct.Thread{}, err
 	}
-	if err := h.verifyThread(t, sessionID, cwd, true); err != nil {
-		return err
+	if h != nil {
+		if err := h.verifyThread(t, sessionID, cwd, true); err != nil {
+			return ct.Thread{}, err
+		}
 	}
-	h.source.Thread = t
-	return nil
+	restored, err := c.UnarchiveThreadForResume(ctx, sessionID, t)
+	if err != nil {
+		_, err = archiveReceipt("unarchive", err)
+		return ct.Thread{}, err
+	}
+	if h != nil {
+		h.source.Thread = restored
+	}
+	return restored, nil
 }
 
-func (h *replayAttachment) metadata(ctx context.Context, id string) (ct.Thread, error) {
-	resp, err := h.client.ReadThread(ctx, ct.ThreadReadParams{ThreadID: id, IncludeTurns: ct.Some(false)})
+func threadMetadata(ctx context.Context, c *codex.Client, id string) (ct.Thread, error) {
+	resp, err := c.ReadThread(ctx, ct.ThreadReadParams{ThreadID: id, IncludeTurns: ct.Some(false)})
 	// A missing read response has no effect on the attachment. Preserve
 	// the cause without misclassifying it as an uncertain resume dispatch.
 	var call *codex.CallError
@@ -106,7 +122,7 @@ func (h *replayAttachment) afterResume(ctx context.Context, s *session) error {
 	if err := h.verifyThread(resp.Thread, before.ID, before.Cwd, false); err != nil {
 		return err
 	}
-	after, err := h.metadata(ctx, before.ID)
+	after, err := threadMetadata(ctx, h.client, before.ID)
 	if err != nil {
 		return err
 	}

@@ -48,13 +48,17 @@ func attachedHistoryPeer(mode, cursorField string) *historyPeer {
 	}
 	p := &historyPeer{frames: append([]string(nil), mockCodexInit...), thread: thread}
 	p.metadata()
+	p.resume(cursorField)
+	return p
+}
+
+func (p *historyPeer) resume(cursorField string) {
 	resume := codexThreadStartResult("saved")
 	begin := strings.Index(resume, `"thread":`)
 	end := strings.Index(resume, `"approvalPolicy"`)
-	resume = resume[:begin] + cursorField + `"thread":` + thread + "," + resume[end:]
+	resume = resume[:begin] + cursorField + `"thread":` + p.thread + "," + resume[end:]
 	p.rpc("thread/resume", `{"threadId":"saved","cwd":"/synthetic","excludeTurns":true}`, resume)
 	p.metadata()
-	return p
 }
 
 func (p *historyPeer) metadata() {

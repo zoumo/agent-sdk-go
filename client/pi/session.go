@@ -416,6 +416,15 @@ func (s *Session) request(ctx context.Context, command string, fields map[string
 	for {
 		select {
 		case reply := <-ch:
+			// A prompt response can beat the writer. Finish the write before
+			// admitting the next input, but keep the reply if waiting stops.
+			if command == "prompt" && written != nil {
+				select {
+				case <-written:
+				case <-ctx.Done():
+				case <-s.done:
+				}
+			}
 			return checkResponse(command, reply)
 		case writeErr := <-written:
 			if writeErr != nil {

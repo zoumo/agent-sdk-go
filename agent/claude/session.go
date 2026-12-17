@@ -255,6 +255,7 @@ func (s *session) StartOrSteer(
 				return claudeInputNotApplied(), mapped
 			}
 			if failure, ok := errors.AsType[*claude.Error](dispatch.Err); ok && failure.Written {
+				receipt.Submission = submissionID
 				receipt.Acceptance.Sent = new(true)
 			}
 		}

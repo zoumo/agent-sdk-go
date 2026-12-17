@@ -28,3 +28,18 @@ var (
 	PendingEvents func(session any) (beforeResume, pending int)
 	Discard       func(context.Context, any) error
 )
+
+// InputWrite tracks a single adapter input across an early RPC response.
+// Done is set only when the RPC finishes during WriteFrame.
+type InputWrite struct {
+	Done <-chan struct{}
+}
+
+type InputWriteKey struct{}
+
+func TrackInput(ctx context.Context, write *InputWrite) context.Context {
+	if ctx == nil {
+		return nil
+	}
+	return context.WithValue(ctx, InputWriteKey{}, write)
+}

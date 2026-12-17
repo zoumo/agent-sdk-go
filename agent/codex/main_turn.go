@@ -8,11 +8,12 @@ import (
 // mainTurnOwnership is protected by session.mu so a turn transition and the
 // corresponding interaction registration or settlement can happen together.
 type mainTurnOwnership struct {
-	submitting    bool
-	injecting     bool
-	submitUnknown bool // A late native event may still identify the turn.
-	workEpoch     uint64
-	submitEpoch   uint64
+	submitting     bool
+	injecting      bool
+	unknownSubmits uint64 // Unidentified submissions that may still produce a turn.
+	writeDone      <-chan struct{}
+	workEpoch      uint64
+	submitEpoch    uint64
 
 	activeTurn             string
 	interrupt              *interrupt.Attempt
@@ -43,7 +44,15 @@ func (m *mainTurnOwnership) inputAwaitingEvidence() bool {
 }
 
 func (m *mainTurnOwnership) inputBlocked() bool {
-	return m.submitting || m.injecting
+	if m.submitting || m.injecting {
+		return true
+	}
+	select {
+	case <-m.writeDone:
+		return false
+	default:
+		return m.writeDone != nil
+	}
 }
 
 func (m *mainTurnOwnership) beginSubmit() (submitSnapshot, bool) {
@@ -61,13 +70,13 @@ func (m *mainTurnOwnership) failSubmit(before submitSnapshot, unknown bool) {
 	m.reusePending = false
 	// A late write failure cannot invalidate newer native work evidence.
 	if unknown && m.workEpoch == before.workEpoch {
-		m.submitUnknown = true
+		m.unknownSubmits++
 	}
 }
 
 func (m *mainTurnOwnership) acceptSubmit(turnID string, running bool) {
 	m.submitting = false
-	m.submitUnknown = false
+	m.unknownSubmits = 0
 	// Idle or completion can arrive before the response to this submission.
 	if m.idleTurn != turnID && (m.lastFinished != turnID || (m.reusePending && running)) {
 		m.setActiveTurn(turnID)
@@ -116,12 +125,12 @@ func (m *mainTurnOwnership) repeatsRecoveredRunning(previous, next agent.Session
 func (m *mainTurnOwnership) noteWorkEvidence() {
 	m.workEpoch++
 	m.reusePending = false
-	m.submitUnknown = false
+	m.unknownSubmits = 0
 }
 
 // An outstanding turn/start can identify new work through a notification or request.
 func (m *mainTurnOwnership) canClaimPendingTurn(turnID string) bool {
-	return m.activeTurn == "" && (m.submitting || m.submitUnknown) && m.lastFinished != turnID
+	return m.activeTurn == "" && (m.submitting || m.unknownSubmits > 0) && m.lastFinished != turnID
 }
 
 func (m *mainTurnOwnership) matchesWork(turnID string) bool {
@@ -156,6 +165,7 @@ func (m *mainTurnOwnership) observeCompleted(turnID string, startedAt int64) boo
 	if turnID == "" || (!m.matchesWork(turnID) && !m.newerSubmission(turnID, startedAt)) {
 		return false
 	}
+	unidentified := m.activeTurn == "" && m.idleTurn != turnID && m.unknownSubmits > 0
 	settledEarlier := m.idleTurn == turnID && m.activeTurn != turnID
 	if m.activeTurn == turnID {
 		if turnID == m.lastFinished && startedAt > 0 && startedAt == m.finishedStart && m.activeStart > startedAt {
@@ -174,8 +184,15 @@ func (m *mainTurnOwnership) observeCompleted(turnID string, startedAt int64) boo
 	}
 	m.lastFinished = turnID
 	m.finishedStart = startedAt
+	// A completion can account for one unidentified submission. Do not
+	// advance the evidence epoch of another submission still awaiting its RPC.
+	if unidentified {
+		m.reusePending = false
+		m.unknownSubmits--
+		return true
+	}
 	// A completion for the previously idle turn cannot identify a later submission.
-	if !settledEarlier || (!m.inputBlocked() && !m.submitUnknown) {
+	if !settledEarlier || (!m.inputBlocked() && m.unknownSubmits == 0) {
 		m.noteWorkEvidence()
 	}
 	return true
@@ -189,7 +206,7 @@ func (m *mainTurnOwnership) observeIdle() {
 	m.startedTurn = ""
 	// Thread idle updates the foreground but carries no turn identity
 	// that could resolve an outstanding submission.
-	if !m.submitting && !m.submitUnknown {
+	if !m.submitting && m.unknownSubmits == 0 {
 		m.noteWorkEvidence()
 	}
 }

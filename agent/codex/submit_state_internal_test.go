@@ -72,7 +72,7 @@ func TestUnknownWriteKeepsWorkUnsettled(t *testing.T) {
 	setUnknownTestSubmit(t, &work)
 	_, admitted := work.beginSubmit()
 	assert.True(t, admitted)
-	assert.True(t, work.submitUnknown)
+	assert.Equal(t, uint64(1), work.unknownSubmits)
 }
 
 func TestLateCompletionPreservesUnknownSubmission(t *testing.T) {
@@ -92,7 +92,7 @@ func TestWriteFailureDoesNotRearmAfterTurnEvidence(t *testing.T) {
 	before := beginTestSubmit(t, &work)
 	require.True(t, work.observeStarted("turn-a", 0))
 	work.failSubmit(before, true)
-	assert.False(t, work.submitUnknown)
+	assert.Zero(t, work.unknownSubmits)
 	_, admitted := work.beginSubmit()
 	assert.True(t, admitted)
 }
@@ -151,4 +151,15 @@ func TestWriteOutcomeUnknownClassification(t *testing.T) {
 			assert.Equal(t, test.want, submitOutcomeUnknown(test.err))
 		})
 	}
+}
+
+func TestCompletionConsumesOneUnknownSubmit(t *testing.T) {
+	var work mainTurnOwnership
+	setUnknownTestSubmit(t, &work)
+	setUnknownTestSubmit(t, &work)
+	require.True(t, work.observeCompleted("A", 1))
+	require.False(t, work.observeCompleted("A", 1))
+	require.False(t, work.acceptRequest("A"))
+	require.True(t, work.observeCompleted("B", 2))
+	require.False(t, work.acceptRequest("unrelated"))
 }

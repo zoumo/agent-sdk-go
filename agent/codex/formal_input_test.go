@@ -1,10 +1,13 @@
 package agentcodex_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"io"
+	"strings"
+	"sync"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -72,6 +75,24 @@ func (peer *formalInputPeer) serve(ctx context.Context, input *io.PipeReader) er
 
 func withFormalInputPeer(t *testing.T, run func(*testing.T, context.Context, *formalInputPeer)) {
 	t.Helper()
+	withInputWriter(t, nil, run)
+}
+
+type inputGate struct {
+	io.WriteCloser
+	release chan struct{}
+}
+
+func (g *inputGate) Write(data []byte) (int, error) {
+	n, err := g.WriteCloser.Write(data)
+	if bytes.Contains(data, []byte(`"turn/start"`)) {
+		<-g.release
+	}
+	return n, err
+}
+
+func withInputWriter(t *testing.T, gate *inputGate, run func(*testing.T, context.Context, *formalInputPeer)) {
+	t.Helper()
 	synctest.Test(t, func(t *testing.T) {
 		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 		defer cancel()
@@ -82,7 +103,13 @@ func withFormalInputPeer(t *testing.T, run func(*testing.T, context.Context, *fo
 		go func() { done <- peer.serve(ctx, input) }()
 		stop := context.AfterFunc(ctx, func() { reader.Close(); writer.Close() })
 		defer stop()
-		core := codexstream.NewCore(agentcodex.Config{}, codexstream.Transport{Reader: reader, Writer: writer}, nil)
+		transport := codexstream.Transport{Reader: reader, Writer: writer}
+		if gate != nil {
+			gate.WriteCloser = writer
+			gate.release = make(chan struct{})
+			transport.Writer = gate
+		}
+		core := codexstream.NewCore(agentcodex.Config{}, transport, nil)
 		_, err := core.Start(ctx)
 		require.NoError(t, err)
 		defer func() {
@@ -415,6 +442,83 @@ func TestFormalInputCodexIndependent(t *testing.T) {
 				require.Equal(t, agent.EventSessionError, gap.Type())
 				require.Equal(t, "stale_native_request", sessionErrorReason(t, gap))
 				peer.interrupt(t, ctx, "B")
+			})
+		})
+	}
+}
+
+func TestFormalInputCodexEarlyReply(t *testing.T) {
+	gate := &inputGate{}
+	withInputWriter(t, gate, func(t *testing.T, ctx context.Context, peer *formalInputPeer) {
+		release := sync.OnceFunc(func() { close(gate.release) })
+		defer release()
+		wait, cancel := context.WithCancel(ctx)
+		defer cancel()
+		done := peer.write(wait, false, "A")
+		frame := peer.request(t, "turn/start", "A")
+		peer.reply(t, frame, `"result":{"turn":{"id":"","items":[],"status":"inProgress"}}`)
+		synctest.Wait()
+		cancel()
+		got := peer.finish(t, done)
+		require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(got.err))
+		require.Equal(t, agent.Acceptance{Sent: new(true)}, got.Acceptance)
+		peer.refused(t, ctx)
+		release()
+		synctest.Wait()
+		require.Empty(t, peer.frames)
+		next := peer.write(ctx, true, "context")
+		peer.reply(t, peer.request(t, "thread/inject_items", "context"), `"result":{}`)
+		require.NoError(t, peer.finish(t, next).err)
+		peer.submit(t, ctx, "B", agent.InputAppliedNewWork)
+	})
+}
+
+func TestFormalInputCodexConsecutive(t *testing.T) {
+	for _, order := range []string{"DuringB", "AfterB"} {
+		t.Run(order, func(t *testing.T) {
+			withFormalInputPeer(t, func(t *testing.T, ctx context.Context, peer *formalInputPeer) {
+				completeA := func() {
+					_, err := fmt.Fprintln(peer.output, `{"method":"turn/completed","params":{"threadId":"root-a","turn":{"id":"turn-a","items":[],"status":"completed","startedAt":1700000200,"completedAt":1700000201}}}`)
+					require.NoError(t, err)
+					synctest.Wait()
+					nextState(t, ctx, peer.stream)
+				}
+				for _, text := range []string{"A", "B"} {
+					wait, cancel := context.WithCancel(ctx)
+					done := peer.write(wait, false, text)
+					peer.request(t, "turn/start", text)
+					if text == "B" && order == "DuringB" {
+						completeA()
+					}
+					cancel()
+					got := peer.finish(t, done)
+					require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(got.err))
+					require.Equal(t, agent.Acceptance{Sent: new(true)}, got.Acceptance)
+				}
+				if order == "AfterB" {
+					completeA()
+				}
+				_, err := fmt.Fprintln(peer.output, commandApprovalRequest("late-a")[1:])
+				require.NoError(t, err)
+				synctest.Wait()
+				require.Len(t, peer.frames, 1)
+				require.JSONEq(t, `"late-a"`, string((<-peer.frames).ID))
+				require.Equal(t, "stale_native_request", sessionErrorReason(t, nextBusinessEvent(t, ctx, peer.stream)))
+				_, err = fmt.Fprintln(peer.output, strings.ReplaceAll(commandApprovalRequest("approval-b")[1:], "turn-a", "turn-b"))
+				require.NoError(t, err)
+				synctest.Wait()
+				pending := pendingInteractionEvents(t, peer.Session)
+				require.Len(t, pending, 1, "B approval lost")
+				ref := payloadOf[agent.InteractionRequestedPayload](t, pending[0]).Interaction
+				answer := agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "allow-once"}
+				_, err = peer.Answer(ctx, ref, answer)
+				require.NoError(t, err)
+				synctest.Wait()
+				require.Len(t, peer.frames, 1)
+				require.JSONEq(t, `"approval-b"`, string((<-peer.frames).ID))
+				_, err = peer.Answer(ctx, ref, answer)
+				require.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
+				peer.interrupt(t, ctx, "turn-b")
 			})
 		})
 	}

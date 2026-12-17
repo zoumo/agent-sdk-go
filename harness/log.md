@@ -1,5 +1,9 @@
 # SDK harness 更新记录
 
+## 2026-12-17
+
+* [按 ID 归档](modules/agent/design.md#按-id-归档)定义 Codex Core 的可选接口、[主线程状态查询](modules/client/session.md#归档与恢复)与重复请求回执。
+
 ## 2026-12-14
 
 * [原生事件](modules/agent/events.md#原生事件)沿用统一事件的字段匹配规则，明确 `raw` 的 JSON 语义保留范围。

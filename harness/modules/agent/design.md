@@ -256,6 +256,12 @@ Antigravity 即使在本地撤回尚未写出的排队 prompt，仍尽可能发�
 
 支持 `SetConfig` 的 Session 每次只接收一个 `model` 或 `effort` 更新和一个非空值。重复请求仍须独立派发。回执只表明原生是否接受；调用方需要多项顺序更新时须自行串行提交。Codex 使用 thread settings，须具备相应实验能力。Claude 使用 `set_model` 或在读取当前设置后仅更新 effort 对应项。Pi 的模型更新须有明确 provider；effort 更新后还核对 Pi 报告的实际 thinking level。Antigravity 使用 [ACP 配置选项](session-options.md#模型与-effort)。
 
+### 按 ID 归档
+
+已启动的 Codex Core 提供可选的 [SessionArchiver](core.tsp)。调用方用主会话 ID 查询归档状态，或在从未附着、已关闭时归档和解档。已附着的 Session 仍通过 `Archiver` 操作固定主身份。两条入口共享[原生归档语义](../client/session.md#归档与恢复)。
+
+按 ID 设置时，每次重新查询。已达目标也成功，回执为 `sent=false` 且省略 `nativeAccepted`。查询失败时同样没有派发写请求，并返回错误。写请求收到明确拒绝时返回 `native_rejected`，保留拒绝证据。写出后丢失响应或解档响应身份错误时返回 `outcome_unknown`，不自动重发。
+
 ### 本地子进程生命周期
 
 `LocalProcessOwner` 是具体 Session 或 Core 的可选接口。不改动 `Session`、`Core` 或事件流。`LocalProcess()` 只返回该对象拥有的本地子进程句柄。外部传输即使提供完成回调，也不提供本地进程证据。句柄绑定本次进程实例，不能用 PID 或持久 Session ID 替换。

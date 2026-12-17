@@ -405,36 +405,6 @@ func (s *session) Interrupt(
 	return receipt, nil
 }
 
-func (s *session) Archive(ctx context.Context) (agent.ActionReceipt, error) {
-	native, err := s.currentNative()
-	if err != nil {
-		return agent.ActionReceipt{Acceptance: configNotSent()}, err
-	}
-	if _, err := native.Archive(ctx); err != nil {
-		return agent.ActionReceipt{}, nativeOperationError("archive", err)
-	}
-	sent, accepted := true, true
-	return agent.ActionReceipt{Acceptance: agent.Acceptance{
-		Sent:           &sent,
-		NativeAccepted: &accepted,
-	}}, nil
-}
-
-func (s *session) Unarchive(ctx context.Context) (agent.ActionReceipt, error) {
-	native, err := s.currentNative()
-	if err != nil {
-		return agent.ActionReceipt{Acceptance: configNotSent()}, err
-	}
-	if _, err := native.Unarchive(ctx); err != nil {
-		return agent.ActionReceipt{}, nativeOperationError("unarchive", err)
-	}
-	sent, accepted := true, true
-	return agent.ActionReceipt{Acceptance: agent.Acceptance{
-		Sent:           &sent,
-		NativeAccepted: &accepted,
-	}}, nil
-}
-
 func (s *session) Status() agent.SessionStatus {
 	s.mu.Lock()
 	defer s.mu.Unlock()

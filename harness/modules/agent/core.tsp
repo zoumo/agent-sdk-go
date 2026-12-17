@@ -518,6 +518,13 @@ model FailedConfigReceipt {
   acceptance: Acceptance;
 }
 
+/** 已启动的 Core 按持久主会话 ID 管理归档，无需附着。 */
+interface SessionArchiver {
+  isSessionArchived(sessionId: NonEmptyString): boolean | OperationError;
+  archiveSession(sessionId: NonEmptyString): ActionReceipt | ReceiptFailure<ActionReceipt>;
+  unarchiveSession(sessionId: NonEmptyString): ActionReceipt | ReceiptFailure<ActionReceipt>;
+}
+
 interface Archiver {
   archive(): ActionReceipt | ReceiptFailure<ActionReceipt>;
   unarchive(): ActionReceipt | ReceiptFailure<ActionReceipt>;

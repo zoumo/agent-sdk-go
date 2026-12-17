@@ -13,6 +13,42 @@ import (
 	codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
 )
 
+func TestCoreIsSessionArchivedStop(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	p := historyPeer{frames: append([]string(nil), mockCodexInit...), thread: storedThread("archived_sessions")}
+	p.metadata()
+	var read *gatedFrameReader
+	core := newTestProviderWithWrappers(t, prepareCodexPeer(t, p.frames...), codextypes.InitializeParams{
+		ClientInfo:   codextypes.ClientInfo{Name: "agent-codex-test", Version: "1"},
+		Capabilities: codextypes.Some(codextypes.InitializeCapabilities{ExperimentalAPI: codextypes.Some(true)}),
+	}, testStreamWrappers{
+		reader: func(reader io.ReadCloser) io.ReadCloser {
+			read = newGatedFrameReader(reader, []byte("/synthetic/archived_sessions/"))
+			return read
+		},
+	})
+	t.Cleanup(func() { assert.NoError(t, core.Stop(context.Background())) })
+	_, err := core.Start(ctx)
+	require.NoError(t, err)
+	defer read.releaseOnce()
+
+	done := make(chan struct{})
+	var archived bool
+	go func() {
+		defer close(done)
+		archived, err = core.IsSessionArchived(ctx, "saved")
+	}()
+	awaitSignal(t, read.entered, "thread/read")
+	stopErr := core.Stop(ctx)
+	read.releaseOnce()
+	awaitSignal(t, done, "archive query completion")
+	assert.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(stopErr))
+	assert.NoError(t, err)
+	assert.True(t, archived)
+	require.NoError(t, core.Stop(ctx))
+}
+
 func TestCoreArchiveStop(t *testing.T) {
 	for _, tc := range []struct {
 		method, dir, result, marker string

@@ -12,12 +12,13 @@ var _ agent.SessionArchiver = (*Core)(nil)
 
 // IsSessionArchived queries a stored Codex main thread without resuming it.
 func (p *Core) IsSessionArchived(ctx context.Context, sessionID string) (bool, error) {
-	client, err := p.leases.Resource()
-	if err != nil {
-		return false, err
-	}
-	archived, err := client.IsThreadArchived(ctx, sessionID)
-	return archived, nativeOperationError("read_archive", err)
+	var archived bool
+	err := p.leases.Use(ctx, func(ctx context.Context, client *codex.Client) error {
+		var err error
+		archived, err = client.IsThreadArchived(ctx, sessionID)
+		return nativeOperationError("read_archive", err)
+	})
+	return archived, err
 }
 
 // ArchiveSession archives a stored main thread by ID.

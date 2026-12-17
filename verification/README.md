@@ -78,3 +78,7 @@ export TLA2TOOLS="$tools/tla2tools.jar" LEAN_SYSROOT="$tools/lean"
 2. `module` 对应同名 `.tla` 和 `.cfg`。配置采用 `CONSTANT Mutation = 0 INIT Init NEXT Next INVARIANT` 后接 `rules`，`witnesses` 逐个声明可达性反断言。需要证明时增加同名 `.lean` 和 `Audit.lean`，列出 `lean` 目标。每个变体提供 `witness<变体 ID>`。审计须检查目标类型和传递公理、逐项 `#print axioms`，成功后输出 `Axiom audit passed`。
 3. `packages`、`replay_files` 填仓库相对路径。`replay` 选择新增 Go 测试，`tests` 列出必须命中的完整测试名。可用 `existing` 正则限定原测试，默认运行包内全部原测试。
 4. `mutations` 按字母加从 1 开始的编号排列，数字对应模型的 `Mutation`。每项声明 `rule`、`source`、唯一匹配的替换对 `edits` 以及重放的失败测试和输出正则。原测试有已核实的命中信号时填写对应 `existing`。对照每条性质的正例和负例，检查复验结果和原始日志。
+
+复核点 `10e674e608a9e2f7d39a5fb31087ba8201c7ef3f` 对照 CoreLease 的 `7d78767e` 和其余四项的 `099f593a`。[按 ID 归档和解档](../agent/codex/archive.go)从读取元数据到写入返回持有一次 Use 预留。CoreLease 清单增列该适配器，沿用 ReserveUse、UseDone 和 NoEarlyStop。[停止测试](../agent/codex/archive_stop_test.go)分别阻塞读和写的响应，确认两阶段都拒绝 Stop，成功或失败后均释放占用。[回执测试](../agent/codex/archive_receipt_test.go)单独核对读取超时的未发送证据和写出后结果未知的区别。
+
+[自动恢复](../agent/codex/history.go)发现原生已归档时在 Open 回调中返回失败并释放预留，早于附着、启用回放和派发输入。[普通及回放恢复测试](../agent/codex/archive_test.go)覆盖该分支。成功路径仍按原顺序交接历史和实时事件。上述检查不领取输入、交互回答或中断的执行权，EventStream、Input、InteractionLedger 和 Interrupt 沿用原有判据与边界。

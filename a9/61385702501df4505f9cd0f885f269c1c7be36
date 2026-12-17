@@ -1,0 +1,54 @@
+agent/pi/submission_internal_test.go
+  s_a6d1f1927771cb::t_9d7f5366c52436 4,19-31,33,61-66,70,76-80,98-126
+agent/claude/session.go
+  s_a6d1f1927771cb::t_9d7f5366c52436 258
+verification/interactionledger/manifest.toml
+  s_a6d1f1927771cb::t_9d7f5366c52436 2,111,131
+harness/modules/pi/native-protocol.md
+  s_a6d1f1927771cb::t_9d7f5366c52436 30
+agent/claude/formal_input_test.go
+  s_a6d1f1927771cb::t_9d7f5366c52436 236,259,281,288,307
+verification/input/README.md
+  s_a6d1f1927771cb::t_9d7f5366c52436 20,34
+agent/codex/main_turn.go
+  s_a6d1f1927771cb::t_9d7f5366c52436 190-192,198
+agent/codex/formal_input_test.go
+  s_a6d1f1927771cb::t_9d7f5366c52436 407-417
+verification/eventstream/manifest.toml
+  s_a6d1f1927771cb::t_9d7f5366c52436 2,68
+verification/input/Input.tla
+  s_a6d1f1927771cb::t_9d7f5366c52436 105-107,169-170
+harness/modules/agent/design.md
+  s_a6d1f1927771cb::t_9d7f5366c52436 216-217
+client/pi/session.go
+  s_a6d1f1927771cb::t_9d7f5366c52436 419-427
+harness/log.md
+  s_a6d1f1927771cb::t_9d7f5366c52436 5
+agent/codex/submit_state_internal_test.go
+  s_a6d1f1927771cb::t_9d7f5366c52436 83-84
+verification/interrupt/manifest.toml
+  s_a6d1f1927771cb::t_9d7f5366c52436 2,54,74
+verification/input/manifest.toml
+  s_a6d1f1927771cb::t_9d7f5366c52436 2,64,84
+agent/codex/interactions_test.go
+  s_a6d1f1927771cb::t_9d7f5366c52436 993,1000,1009
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "a961385702501df4505f9cd0f885f269c1c7be36",
+  "prompts": {},
+  "sessions": {
+    "s_a6d1f1927771cb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28331-e103-71a3-8ff7-ecb8395672ef",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_9d7f5366c52436": 10
+  }
+}

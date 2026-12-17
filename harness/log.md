@@ -1,5 +1,9 @@
 # SDK harness 更新记录
 
+## 2026-12-18
+
+* [恢复选项](modules/agent/core.tsp)增加 `requireUnarchived`。[自动重连](modules/agent/design.md#按-id-归档)在确认 Codex 原生归档后拒绝附着。
+
 ## 2026-12-17
 
 * [Codex 显式恢复](modules/agent/design.md#按-id-归档)按原 ID 识别并解档主线程，规定回放身份核验与自动重连边界。

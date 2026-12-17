@@ -218,7 +218,7 @@ func (p *Core) OpenWithPermissions(
 			Permissions:           permissions.ProfileID,
 			Sandbox:               permissions.Sandbox,
 		},
-	}, nil)
+	}, nil, false)
 	if err != nil {
 		return nil, err
 	}
@@ -289,7 +289,7 @@ func (p *Core) resume(
 			Sandbox:               permissions.Sandbox,
 			ThreadID:              options.SessionID,
 		},
-	}, history)
+	}, history, options.RequireUnarchived)
 }
 
 func (p *Core) attachSession(
@@ -299,6 +299,7 @@ func (p *Core) attachSession(
 	tools agent.EffectiveTools,
 	request codex.SessionOptions,
 	history *replayAttachment,
+	requireUnarchived bool,
 ) (*session, error) {
 	dynamicTools := bindDynamicTools(options.DynamicTools)
 	request.MCPServers = mcp.CloneServers(options.MCPServers)
@@ -356,7 +357,7 @@ func (p *Core) attachSession(
 		}
 		var before codextypes.Thread
 		if resuming {
-			before, err = beforeResume(ctx, client, request.Resume.ThreadID, options.Cwd, history)
+			before, err = beforeResume(ctx, client, request.Resume.ThreadID, options.Cwd, history, requireUnarchived)
 			if err != nil {
 				return nil, err
 			}

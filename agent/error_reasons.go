@@ -27,6 +27,7 @@ const (
 	ErrorReasonReplayInterrupted          = "replay_interrupted"
 	ErrorReasonProcessEnvUnsupported      = "process_env_unsupported"
 	ErrorReasonShellEnvUnsupported        = "shell_env_unsupported"
+	ErrorReasonSessionArchived            = "session_archived"
 	ErrorReasonSessionClosed              = "session_closed"
 	ErrorReasonSessionTerminated          = "session_terminated"
 	ErrorReasonTextAnnotationsUnsupported = "text_annotations_unsupported"

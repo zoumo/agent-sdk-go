@@ -43,6 +43,7 @@ func TestPublicAPIConfiguration(t *testing.T) {
 	_ = (*codex.Session).Receive
 	_ = (*codex.Client).IsThreadArchived
 	_ = (*codex.Client).SetThreadArchived
+	_ = (*codex.Client).ThreadArchivedForResume
 	_ = (*codex.Client).UnarchiveThreadForResume
 	_ = (*codex.Session).Archive
 	_ = (*codex.Session).Unarchive

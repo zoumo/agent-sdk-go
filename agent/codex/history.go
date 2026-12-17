@@ -48,7 +48,7 @@ type replayAttachment struct {
 	cursor ct.Optional[string]
 }
 
-func beforeResume(ctx context.Context, c *codex.Client, sessionID, cwd string, h *replayAttachment) (ct.Thread, error) {
+func beforeResume(ctx context.Context, c *codex.Client, sessionID, cwd string, h *replayAttachment, requireUnarchived bool) (ct.Thread, error) {
 	if h != nil {
 		h.client = c
 		home := c.ServerInfo().CodexHome
@@ -71,7 +71,16 @@ func beforeResume(ctx context.Context, c *codex.Client, sessionID, cwd string, h
 			return ct.Thread{}, err
 		}
 	}
-	restored, err := c.UnarchiveThreadForResume(ctx, sessionID, t)
+	restored := t
+	if requireUnarchived {
+		var archived bool
+		archived, err = c.ThreadArchivedForResume(sessionID, t)
+		if archived {
+			return ct.Thread{}, adapterError(agent.ErrorFailedPrecondition, agent.ErrorReasonSessionArchived, "Codex session is archived", nil)
+		}
+	} else {
+		restored, err = c.UnarchiveThreadForResume(ctx, sessionID, t)
+	}
 	if err != nil {
 		_, err = archiveReceipt("unarchive", err)
 		return ct.Thread{}, err

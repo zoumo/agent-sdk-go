@@ -164,6 +164,39 @@ func TestResumeMetadataRejection(t *testing.T) {
 	require.EqualValues(t, -32600, rpc.Code)
 }
 
+func TestResumeRequireUnarchived(t *testing.T) {
+	for _, mode := range []string{"resume", "replay"} {
+		t.Run(mode, func(t *testing.T) {
+			p := historyPeer{frames: append([]string(nil), mockCodexInit...), thread: storedThread("archived_sessions")}
+			p.metadata()
+			core := newTestProvider(t, prepareCodexPeer(t, p.frames...))
+			t.Cleanup(func() { assert.NoError(t, core.Stop(context.Background())) })
+			ctx := t.Context()
+			_, err := core.Start(ctx)
+			require.NoError(t, err)
+			options := agent.ResumeOptions{
+				SessionID:         "saved",
+				RequireUnarchived: true,
+				OpenOptions:       agent.OpenOptions{Cwd: "/synthetic"},
+			}
+			var session agent.Session
+			if mode == "replay" {
+				session, err = core.ResumeWithReplay(ctx, options)
+			} else {
+				session, err = core.Resume(ctx, options)
+			}
+			require.Nil(t, session)
+			var failure *agent.OpenFailure
+			require.ErrorAs(t, err, &failure)
+			require.True(t, failure.Released)
+			var rejected *agent.Error
+			require.ErrorAs(t, err, &rejected)
+			require.Equal(t, agent.ErrorFailedPrecondition, rejected.Code)
+			require.Equal(t, "session_archived", rejected.Reason)
+		})
+	}
+}
+
 func TestResumeAutoUnarchiveAndSubmitOnce(t *testing.T) {
 	for _, mode := range []string{"sessions", "archived_sessions", "custom", "unsupported read"} {
 		t.Run(mode, func(t *testing.T) {

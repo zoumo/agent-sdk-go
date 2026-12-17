@@ -19,6 +19,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent/internal/telemetry"
 	"github.com/zoumo/agent-sdk-go/client/codex"
 	codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
+	"github.com/zoumo/agent-sdk-go/internal/codexbridge"
 )
 
 var (
@@ -206,9 +207,14 @@ func (s *session) StartOrSteer(
 		}
 		ctx = codex.WithTraceContext(ctx, carrier)
 	}
+	var write codexbridge.InputWrite
+	ctx = codexbridge.TrackInput(ctx, &write)
 	submission, submitErr := native.Submit(ctx, nativeInput)
 
 	s.mu.Lock()
+	if native == s.native {
+		s.mainTurn.writeDone = write.Done
+	}
 	if submitErr != nil {
 		if native == s.native {
 			s.mainTurn.failSubmit(before, submitOutcomeUnknown(submitErr))

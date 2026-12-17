@@ -18,20 +18,22 @@ import (
 	"time"
 
 	"github.com/zoumo/agent-sdk-go/client/codex/types"
+	"github.com/zoumo/agent-sdk-go/internal/codexbridge"
 )
 
 type pendingCall struct {
-	id       ID
-	method   string
-	started  bool
-	writing  bool
-	written  bool
-	done     chan struct{}
-	result   json.RawMessage
-	err      error
-	finished bool
-	accept   func(json.RawMessage) error
-	owner    *Session
+	id        ID
+	method    string
+	started   bool
+	writing   bool
+	writeDone chan struct{}
+	written   bool
+	done      chan struct{}
+	result    json.RawMessage
+	err       error
+	finished  bool
+	accept    func(json.RawMessage) error
+	owner     *Session
 }
 type outbound struct {
 	frame         []byte
@@ -373,6 +375,24 @@ func (c *Client) callWithOptions(ctx context.Context, method string, params, res
 			c.fail(ctx.Err())
 		}
 	}
+	// The reader can finish an input RPC before WriteFrame returns.
+	// Keep the response authoritative even if the caller stops waiting.
+	if input, ok := ctx.Value(codexbridge.InputWriteKey{}).(*codexbridge.InputWrite); ok && p.owner != nil {
+		c.mu.Lock()
+		if p.writing {
+			p.writeDone = make(chan struct{})
+			input.Done = p.writeDone
+		}
+		c.mu.Unlock()
+		if input.Done != nil {
+			select {
+			case <-input.Done:
+			case <-ctx.Done():
+			case <-c.done:
+			case <-p.owner.done:
+			}
+		}
+	}
 	if p.err != nil {
 		return p.err
 	}
@@ -494,6 +514,9 @@ func (c *Client) writeLoop() {
 		}
 		if m.call != nil {
 			m.call.writing = false
+			if m.call.writeDone != nil {
+				close(m.call.writeDone)
+			}
 			m.call.written = err == nil
 			if errors.Is(err, ErrInputClosed) {
 				dispatch := NotSent

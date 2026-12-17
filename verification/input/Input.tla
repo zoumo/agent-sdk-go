@@ -8,10 +8,10 @@ Results == <<"success", "notSent", "unknown", "rejected">>
 Local(kind) == [status |-> IF kind = "submit" THEN "not_applied" ELSE "failed_precondition",
                 sent |-> FALSE, accepted |-> "?", ref |-> ""]
 
-VARIABLES adapter, kind, phase, busy, target,
+VARIABLES adapter, kind, phase, busy, target, claims,
           evidence, early, outcome, frames, receipt, reason, prior, control
 
-vars == <<adapter, kind, phase, busy, target,
+vars == <<adapter, kind, phase, busy, target, claims,
           evidence, early, outcome, frames, receipt, reason, prior, control>>
 
 RangeOfFrames == {frames[index] : index \in DOMAIN frames}
@@ -20,7 +20,7 @@ Init ==
     /\ adapter \in {"codex", "claude"}
     /\ \E first, second \in DOMAIN Kinds : kind = <<Kinds[first], Kinds[second]>>
     /\ phase = [writer \in Writers |-> "ready"]
-    /\ busy = FALSE
+    /\ busy = FALSE /\ claims = 0
     /\ target \in {"", "A"}
     /\ evidence = "none" /\ early = FALSE
     /\ outcome = [writer \in Writers |-> "none"]
@@ -30,7 +30,7 @@ Init ==
     /\ prior = "" /\ control = "unobserved"
 
 ExpectedAtCall ==
-    CASE phase[1] \in {"held", "rpc"} -> "overlap"
+    CASE phase[1] \in {"held", "rpc", "writing"} -> "overlap"
       [] kind[1] = "submit" /\ receipt[1].status = "outcome_unknown"
          -> "unknown"
       [] OTHER -> "open"
@@ -50,7 +50,7 @@ Admit(writer) ==
                       ELSE [receipt EXCEPT ![writer] = Local(kind[writer])]
         /\ reason' = IF writer = 2 THEN ExpectedAtCall ELSE reason
         /\ prior' = IF allowed /\ inject THEN target ELSE prior
-        /\ UNCHANGED <<adapter, kind, target, evidence, early, outcome, frames, control>>
+        /\ UNCHANGED <<adapter, kind, target, claims, evidence, early, outcome, frames, control>>
 
 Dispatch(writer) ==
     /\ phase[writer] = "held"
@@ -58,6 +58,8 @@ Dispatch(writer) ==
          /\ adapter = "codex" \/ Results[index] # "rejected"
          /\ outcome' = [outcome EXCEPT ![writer] = Results[index]]
          /\ frames' = IF Results[index] = "notSent" THEN frames ELSE Append(frames, writer)
+    /\ claims' = IF adapter = "codex" /\ kind[writer] = "submit" /\ outcome'[writer] = "unknown"
+                 THEN claims + 1 ELSE claims
     /\ phase' = [phase EXCEPT ![writer] = "rpc"]
     /\ UNCHANGED <<adapter, kind, busy, target,
                    evidence, early, receipt, reason, prior, control>>
@@ -69,6 +71,7 @@ Notify ==
     /\ evidence \in {"none", "staleIdle"} \/ (evidence = "running" /\ evidence' = "idle")
     /\ ~(adapter = "claude" /\ evidence = "staleIdle" /\ evidence' = "idle" /\ phase[1] = "rpc")
     /\ early' = (phase[1] = "rpc")
+    /\ claims' = 0
     /\ target' = CASE evidence' = "started" -> "A"
                    [] evidence' = "idle" -> ""
                    [] OTHER -> target
@@ -82,7 +85,7 @@ IdleObservation ==
     /\ evidence' = IF adapter = "codex" THEN "idle"
                    ELSE IF Mutation = 6 THEN "prematureIdle" ELSE "staleIdle"
     /\ early' = (phase[1] = "rpc")
-    /\ UNCHANGED <<adapter, kind, phase, busy, target, outcome,
+    /\ UNCHANGED <<adapter, kind, phase, busy, target, claims, outcome,
                    frames, receipt, reason, prior, control>>
 
 LateStart ==
@@ -91,7 +94,7 @@ LateStart ==
     /\ evidence = "none"
     /\ evidence' = "late"
     /\ target' = IF Mutation = 7 THEN "A" ELSE target
-    /\ UNCHANGED <<adapter, kind, phase, busy, outcome, early,
+    /\ UNCHANGED <<adapter, kind, phase, busy, claims, outcome, early,
                    frames, receipt, reason, prior, control>>
 
 Delivered(writer) ==
@@ -114,6 +117,7 @@ Settle(writer) ==
         work == IF writer = 1 THEN "A" ELSE "B"
     IN  /\ phase[writer] = "rpc"
         /\ phase' = [phase EXCEPT ![writer] = "done"]
+        /\ claims' = IF submit /\ outcome[writer] = "success" THEN 0 ELSE claims
         /\ busy' = FALSE
         /\ target' = CASE ~submit /\ adapter = "codex" /\ Mutation = 4 -> ""
                        [] submit /\ outcome[writer] = "success" ->
@@ -122,11 +126,40 @@ Settle(writer) ==
         /\ receipt' = [receipt EXCEPT ![writer] = Delivered(writer)]
         /\ UNCHANGED <<adapter, kind, evidence, early, outcome, frames, reason, prior, control>>
 
+EarlyReply ==
+    /\ adapter = "codex" /\ kind[1] = "submit" /\ outcome[1] = "unknown"
+    /\ phase = <<"rpc", "ready">> /\ evidence = "none"
+    /\ receipt' = [receipt EXCEPT ![1] = Delivered(1)]
+    /\ phase' = <<"writing", "ready">>
+    /\ busy' = (Mutation # 9)
+    /\ UNCHANGED <<adapter, kind, target, claims, evidence, early, outcome, frames, reason, prior, control>>
+
+FinishWrite ==
+    /\ phase[1] = "writing"
+    /\ phase' = [phase EXCEPT ![1] = "done"]
+    /\ busy' = FALSE
+    /\ UNCHANGED <<adapter, kind, target, claims, evidence, early, outcome, frames, receipt, reason, prior, control>>
+
+CompleteA ==
+    /\ adapter = "codex" /\ kind = <<"submit", "submit">>
+    /\ outcome = <<"unknown", "unknown">> /\ phase[2] \in {"rpc", "done"}
+    /\ evidence = "none" /\ target = ""
+    /\ evidence' = "completedA" /\ early' = (phase[2] = "rpc")
+    /\ claims' = IF Mutation = 8 THEN 0 ELSE claims - 1
+    /\ UNCHANGED <<adapter, kind, phase, busy, target, outcome, frames, receipt, reason, prior, control>>
+
+ApprovalB ==
+    /\ evidence = "completedA" /\ phase[2] = "done"
+    /\ evidence' = "approvalB"
+    /\ target' = IF claims > 0 THEN "B" ELSE ""
+    /\ claims' = 0
+    /\ UNCHANGED <<adapter, kind, phase, busy, early, outcome, frames, receipt, reason, prior, control>>
+
 ProbeInterrupt ==
     /\ phase[2] = "done" /\ kind[2] = "inject"
     /\ control = "unobserved"
     /\ control' = target
-    /\ UNCHANGED <<adapter, kind, phase, busy, target,
+    /\ UNCHANGED <<adapter, kind, phase, busy, target, claims,
                    evidence, early, outcome, frames, receipt, reason, prior>>
 
 Finished ==
@@ -136,6 +169,7 @@ Finished ==
 
 Next ==
     \/ \E writer \in Writers : Admit(writer) \/ Dispatch(writer) \/ Settle(writer)
+    \/ EarlyReply \/ FinishWrite \/ CompleteA \/ ApprovalB
     \/ Notify \/ IdleObservation \/ LateStart \/ ProbeInterrupt \/ Finished
 
 Refused ==
@@ -153,6 +187,7 @@ Exclusive ==
          /\ phase[2] \in {"local", "done"} => Refused
 Independent == reason = "unknown" => phase[2] # "local"
 Ordered ==
+    /\ evidence = "approvalB" => target = "B"
     /\ evidence # "prematureIdle"
     /\ evidence = "late" => target = "B"
 Available ==
@@ -181,6 +216,10 @@ InjectPreservesTarget == control # "unobserved" => control = prior
 Overlap(first, second) ==
     /\ kind[1] = first /\ kind[2] = second /\ reason = "overlap" /\ Refused
     /\ phase[1] = "rpc" /\ frames = <<1>>
+NeverDuringB == ~(evidence = "approvalB" /\ early /\ target = "B")
+NeverAfterB == ~(evidence = "approvalB" /\ ~early /\ target = "B")
+NeverWritingSubmit == ~(phase[1] = "writing" /\ kind[2] = "submit" /\ Refused)
+NeverWritingInject == ~(phase[1] = "writing" /\ kind[2] = "inject" /\ Refused)
 NeverSS == ~Overlap("submit", "submit")
 NeverSI == ~Overlap("submit", "inject")
 NeverIS == ~Overlap("inject", "submit")

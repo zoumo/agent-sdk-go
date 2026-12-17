@@ -82,3 +82,5 @@ export TLA2TOOLS="$tools/tla2tools.jar" LEAN_SYSROOT="$tools/lean"
 复核点 `10e674e608a9e2f7d39a5fb31087ba8201c7ef3f` 对照 CoreLease 的 `7d78767e` 和其余四项的 `099f593a`。[按 ID 归档和解档](../agent/codex/archive.go)从读取元数据到写入返回持有一次 Use 预留。CoreLease 清单增列该适配器，沿用 ReserveUse、UseDone 和 NoEarlyStop。[停止测试](../agent/codex/archive_stop_test.go)分别阻塞读和写的响应，确认两阶段都拒绝 Stop，成功或失败后均释放占用。[回执测试](../agent/codex/archive_receipt_test.go)单独核对读取超时的未发送证据和写出后结果未知的区别。
 
 [自动恢复](../agent/codex/history.go)发现原生已归档时在 Open 回调中返回失败并释放预留，早于附着、启用回放和派发输入。[普通及回放恢复测试](../agent/codex/archive_test.go)覆盖该分支。成功路径仍按原顺序交接历史和实时事件。上述检查不领取输入、交互回答或中断的执行权，EventStream、Input、InteractionLedger 和 Interrupt 沿用原有判据与边界。
+
+复核点 `3d2f6cf243d0a6b3cc44f220333b19b37860929d` 将独立的 `IsSessionArchived` 查询也纳入 CoreLease 的 ReserveUse 和 UseDone。[查询并发测试](../agent/codex/archive_stop_test.go)在读响应交付前调用 Stop，验证拒绝关闭后仍能取得原结果。该查询只读线程元数据，Input、InteractionLedger 和 Interrupt 的状态转换沿用原判据。

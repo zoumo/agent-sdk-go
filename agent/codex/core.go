@@ -341,17 +341,27 @@ func (p *Core) attachSession(
 				return nil, err
 			}
 		}
-		if history != nil {
-			if err := history.beforeResume(ctx, client, request.Resume.ThreadID, options.Cwd); err != nil {
-				return nil, err
-			}
+		if ctx == nil {
+			return nil, nativeOperationError(operation, codex.ErrInvalidInput)
+		}
+		if err := ctx.Err(); err != nil {
+			return nil, nativeOperationError(operation, err)
 		}
 		request.Client = client
 		request.ShellEnv = maps.Clone(options.ShellEnv)
-		resolved, err := resolveThreadFeatures(ctx, options.Cwd, options.Tools.DisableSubagents, request)
+		// Validate shell and MCP settings before any read or archive mutation.
+		resolved, err := request.ResolveConfig()
 		if err != nil {
 			return nil, nativeOperationError(operation, err)
 		}
+		var before codextypes.Thread
+		if resuming {
+			before, err = beforeResume(ctx, client, request.Resume.ThreadID, options.Cwd, history)
+			if err != nil {
+				return nil, err
+			}
+		}
+		resolved = resolveThreadFeatures(ctx, options.Cwd, options.Tools.DisableSubagents, resolved)
 		released = false
 		native, err := codex.Open(ctx, resolved)
 		if err != nil {
@@ -381,6 +391,12 @@ func (p *Core) attachSession(
 		if p.threadIDs != nil && !resuming {
 			if err := reserveID(native.ThreadID()); err != nil {
 				return nil, err
+			}
+		}
+		if history == nil && before.SessionID != "" {
+			response, ok := native.ResumeResponse()
+			if !ok || response.Thread.SessionID != before.SessionID || response.Thread.CreatedAt != before.CreatedAt {
+				return nil, errors.New("codex: resume changed session identity")
 			}
 		}
 		if options.PermissionPreset != "" && !permissions.confirmed(native, resuming) {

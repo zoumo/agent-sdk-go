@@ -387,6 +387,13 @@ func withDefaultCodexPermissionParams(t *testing.T, data json.RawMessage) json.R
 	return expected
 }
 
+func resumeReadFrames(id int, threadID string) []string {
+	return []string{
+		fmt.Sprintf(`>{"id":%d,"method":"thread/read","params":{"threadId":%q,"includeTurns":false}}`, id, threadID),
+		fmt.Sprintf(`<{"id":%d,"result":{"thread":%s}}`, id, codexThread(threadID, "")),
+	}
+}
+
 // Most synthetic scenarios focus on settings other than the feature default.
 // Give those peers an explicit native value and keep strict matching of the
 // thread requests they already describe.
@@ -399,13 +406,18 @@ func prepareCodexPeerWithConfiguredFeature(
 	t.Helper()
 	expanded := make([]string, 0, len(frames))
 	expandedDelays := make(map[int]time.Duration, len(delays))
+	var previousMethod string
 	for index, frame := range frames {
 		if frame[0] == '>' {
 			var request struct {
 				Method string
-				Params struct{ Cwd string }
+				Params struct{ Cwd, ThreadID string }
 			}
 			require.NoError(t, json.Unmarshal([]byte(frame[1:]), &request))
+			if request.Method == "thread/resume" && previousMethod != "thread/read" && previousMethod != "thread/unarchive" {
+				expanded = append(expanded, resumeReadFrames(20000+index, request.Params.ThreadID)...)
+			}
+			previousMethod = request.Method
 			if request.Method == "thread/start" || request.Method == "thread/resume" {
 				id := 10000 + index
 				expanded = append(expanded,

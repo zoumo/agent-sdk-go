@@ -48,6 +48,7 @@ func TestResumeAbortsAttachmentWhenInstructionsFail(test *testing.T) {
 				followupThread = otherThread
 			}
 			frames := append([]string(nil), mockCodexInit...)
+			frames = append(frames, resumeReadFrames(190, threadID)...)
 			frames = append(frames,
 				codexResumeWithoutSubagentsRequest(test, 92, threadID, prompt),
 				`<{"id":92,"result":`+codexThreadResumeResult(threadID)+`}`,
@@ -55,6 +56,13 @@ func TestResumeAbortsAttachmentWhenInstructionsFail(test *testing.T) {
 				`<{"id":93,"error":{"code":-32602,"message":"synthetic instructions rejection"}}`,
 				`>{"id":94,"method":"thread/unsubscribe","params":{"threadId":"root-resume"}}`,
 				`<{"id":94,`+scenario.unsubscribeReply+`}`,
+			)
+			if scenario.cleanupEvidence != "" {
+				// The retry may read metadata, but ownership still blocks attachment.
+				frames = append(frames, resumeReadFrames(192, threadID)...)
+			}
+			frames = append(frames, resumeReadFrames(191, followupThread)...)
+			frames = append(frames,
 				codexResumeWithoutSubagentsRequest(test, 95, followupThread, ""),
 				`<{"id":95,"result":`+codexThreadResumeResult(followupThread)+`}`,
 			)

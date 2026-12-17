@@ -838,7 +838,7 @@
       "kind": "client_request",
       "method": "thread/unarchive",
       "support": "supported",
-      "scope": "Session.Unarchive sends the fixed main thread ID, preserves the native restored Thread response and unknown fields, and rejects a different returned thread ID as a protocol failure. Success is RPC acceptance; it does not resume or attach execution. thread/unarchived remains a raw notification. Client.SetThreadArchived checks stored state before restoring an unattached main thread and validates the returned thread ID.",
+      "scope": "Session.Unarchive sends the fixed main thread ID, preserves the native restored Thread response and unknown fields, and rejects a different returned thread ID as a protocol failure. Success is RPC acceptance; it does not resume or attach execution. thread/unarchived remains a raw notification. Client.SetThreadArchived checks stored state before restoring an unattached main thread and validates the returned thread ID. Client.UnarchiveThreadForResume uses fresh metadata to restore an archived main thread and checks its identity before explicit resume.",
       "source_variant": "ThreadUnarchive",
       "source_path": "codex-rs/app-server-protocol/src/protocol/common.rs",
       "source_line": 787,

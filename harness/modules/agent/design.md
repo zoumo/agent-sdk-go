@@ -262,6 +262,10 @@ Antigravity 即使在本地撤回尚未写出的排队 prompt，仍尽可能发�
 
 按 ID 设置时，每次重新查询。已达目标也成功，回执为 `sent=false` 且省略 `nativeAccepted`。查询失败时同样没有派发写请求，并返回错误。写请求收到明确拒绝时返回 `native_rejected`，保留拒绝证据。写出后丢失响应或解档响应身份错误时返回 `outcome_unknown`，不自动重发。
 
+Codex 的显式 `Resume`、`ResumeWithPermissions` 和 `ResumeWithReplay` 在本地配置校验后按原 ID 读取一次主线程元数据。确认已归档时，先调用 [原生解档](../client/session.md#归档与恢复)，再按原 ID 执行一次 `thread/resume`。解档被拒、结果未知或身份冲突时终止。附着后发现所属会话或创建时间改变时按恢复失败规则清理。恢复本身不派发用户输入。后续恢复失败也不自动回写归档状态。
+
+普通恢复遇到对端明确不支持 `thread/read` 或缺少可识别的存储路径时，沿用原生恢复，跳过解档。其他读取失败直接返回。显式回放复用原有前置读取，先核对历史来源，解档后以返回的主线程为基准继续核验。自动重连遇到归档按[独立恢复](#codex-session-独立恢复)规则终止该 Session，禁止自动解档。
+
 ### 本地子进程生命周期
 
 `LocalProcessOwner` 是具体 Session 或 Core 的可选接口。不改动 `Session`、`Core` 或事件流。`LocalProcess()` 只返回该对象拥有的本地子进程句柄。外部传输即使提供完成回调，也不提供本地进程证据。句柄绑定本次进程实例，不能用 PID 或持久 Session ID 替换。

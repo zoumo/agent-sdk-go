@@ -106,6 +106,7 @@ func TestCodexThreadFeatureDefaults(t *testing.T) {
 				`<{"id":101,"result":`+codexThreadStartResult("opened")+`}`,
 			)
 			frames = append(frames, codexCloseFrames(102, "opened")...)
+			frames = append(frames, resumeReadFrames(190, "saved")...)
 			frames = append(frames,
 				fmt.Sprintf(`>{"id":103,"method":"config/read","params":{"cwd":%q}}`, tc.cwd),
 				`<{"id":103,`+tc.reply+`}`,
@@ -147,6 +148,9 @@ func TestCodexDisableSubagentsOnOpenAndResumeIsAttachmentScoped(t *testing.T) {
 		`<{"id":101,"result":{"config":{"features":{"multi_agent":true,"multi_agent_v2":{"max_concurrent_threads_per_session":3}}}}}`,
 		`>{"id":102,"method":"thread/start","params":{`+base+`,"config":{"features.multi_agent_v2.enabled":true}}}`,
 		`<{"id":102,"result":`+codexThreadStartResult("default")+`}`,
+	)
+	frames = append(frames, resumeReadFrames(190, "saved")...)
+	frames = append(frames,
 		`>{"id":103,"method":"thread/resume","params":{`+restricted+`,"threadId":"saved","excludeTurns":true}}`,
 		`<{"id":103,"result":`+codexThreadResumeResult("saved")+`}`,
 	)
@@ -188,6 +192,9 @@ func TestCodexDisableSubagentsPreservesNativeRejection(t *testing.T) {
 	frames = append(frames,
 		`>{"id":100,"method":"thread/start","params":{`+base+`}}`,
 		`<{"id":100,`+rejection+`}`,
+	)
+	frames = append(frames, resumeReadFrames(190, "saved")...)
+	frames = append(frames,
 		`>{"id":101,"method":"thread/resume","params":{`+base+`,"threadId":"saved","excludeTurns":true}}`,
 		`<{"id":101,`+rejection+`}`,
 	)

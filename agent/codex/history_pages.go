@@ -39,7 +39,7 @@ func (h *replayAttachment) read(ctx context.Context, consume historyreader.Consu
 			return agent.ReplayCompletedPayload{}, err
 		}
 	}
-	final, err := h.metadata(ctx, h.source.Thread.ID)
+	final, err := threadMetadata(ctx, h.client, h.source.Thread.ID)
 	if err != nil {
 		return agent.ReplayCompletedPayload{}, err
 	}

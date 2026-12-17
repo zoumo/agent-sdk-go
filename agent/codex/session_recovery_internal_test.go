@@ -86,6 +86,8 @@ func (peer *recoveryPeer) dial(ctx context.Context) (*codex.Client, error) {
 			case "thread/start":
 				count++
 				peer.respond(request, `"result":`+recoveryResult(peer.prefix+strconv.Itoa(count)))
+			case "thread/read":
+				peer.respond(request, `"error":{"code":-32601,"message":"method not found"}`)
 			case "thread/resume":
 				peer.resumes <- request
 			case "thread/turns/list":
@@ -254,11 +256,12 @@ func TestSessionRecoveryAnswerInFlight(t *testing.T) {
 
 func TestSessionRecoveryPermanentFailure(t *testing.T) {
 	for name, body := range map[string]string{
-		"archived":    `"error":{"code":-32001,"message":"thread archived"}`,
-		"cwd":         `"result":` + strings.Replace(recoveryResult("1"), "/test", "/other", 1),
-		"changed":     `"result":` + strings.ReplaceAll(recoveryResult("1"), "/test", "/other"),
-		"permissions": `"result":` + strings.Replace(recoveryResult("1"), "never", "on-request", 1),
-		"session":     `"result":` + strings.Replace(recoveryResult("1"), "tree", "other", 1),
+		"archived path": `"result":` + strings.Replace(recoveryResult("1"), `"turns":[]`, `"path":"/test/archived_sessions/1.jsonl","turns":[]`, 1),
+		"archived":      `"error":{"code":-32001,"message":"thread archived"}`,
+		"cwd":           `"result":` + strings.Replace(recoveryResult("1"), "/test", "/other", 1),
+		"changed":       `"result":` + strings.ReplaceAll(recoveryResult("1"), "/test", "/other"),
+		"permissions":   `"result":` + strings.Replace(recoveryResult("1"), "never", "on-request", 1),
+		"session":       `"result":` + strings.Replace(recoveryResult("1"), "tree", "other", 1),
 	} {
 		t.Run(name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {

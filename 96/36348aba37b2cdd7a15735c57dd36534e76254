@@ -1,0 +1,52 @@
+agent/codex/session_events_test.go
+  s_2f61b8b675f0fb::t_3472ed6d548260 83-84,109
+agent/codex/session_recovery_test.go
+  s_2f61b8b675f0fb::t_3472ed6d548260 137,212
+agent/codex/session_status_test.go
+  s_2f61b8b675f0fb::t_3472ed6d548260 15-17,29,33,49,52,57,60,64,67,83
+agent/codex/interactions_test.go
+  s_2f61b8b675f0fb::t_3472ed6d548260 38,41-42,131,174,211,280,365,428,434,480,493-495,528,530-531,595,785,816,835,872,909,918,934,1114,1133,1181,1512
+agent/codex/event_parity_test.go
+  s_2f61b8b675f0fb::t_3472ed6d548260 271,381,424,610,630-631,651-652,671,696,721,742,761,785,878,902,989,1003-1006,1088,1142,1240,1283
+agent/codex/interactions_failure_test.go
+  s_2f61b8b675f0fb::t_3472ed6d548260 33,145,243,309,453,498,546,555,849-858,860,862
+agent/codex/state_isolation_test.go
+  s_2f61b8b675f0fb::t_3472ed6d548260 22,24
+agent/codex/telemetry_test.go
+  s_2f61b8b675f0fb::t_3472ed6d548260 223
+agent/codex/start_or_steer_test.go
+  s_2f61b8b675f0fb::t_3472ed6d548260 52,62,349,391,448,529
+agent/codex/protocol_interactions_test.go
+  s_2f61b8b675f0fb::t_3472ed6d548260 33,71
+agent/codex/formal_interactionledger_test.go
+  s_2f61b8b675f0fb::t_3472ed6d548260 68,165
+agent/codex/formal_input_test.go
+  s_2f61b8b675f0fb::t_3472ed6d548260 353,426,511,572,651,661,916,942,949
+agent/codex/background_terminals_test.go
+  s_2f61b8b675f0fb::t_3472ed6d548260 49,190,197
+agent/codex/mcp_elicitation_test.go
+  s_2f61b8b675f0fb::t_3472ed6d548260 58,151,186,240
+agent/codex/error_event_test.go
+  s_2f61b8b675f0fb::t_3472ed6d548260 57
+agent/codex/tools_test.go
+  s_2f61b8b675f0fb::t_3472ed6d548260 46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "9636348aba37b2cdd7a15735c57dd36534e76254",
+  "prompts": {},
+  "sessions": {
+    "s_2f61b8b675f0fb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28849-102d-7233-8693-c4316f815727",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_3472ed6d548260": 6
+  }
+}

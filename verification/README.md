@@ -84,3 +84,7 @@ export TLA2TOOLS="$tools/tla2tools.jar" LEAN_SYSROOT="$tools/lean"
 [自动恢复](../agent/codex/history.go)发现原生已归档时在 Open 回调中返回失败并释放预留，早于附着、启用回放和派发输入。[普通及回放恢复测试](../agent/codex/archive_test.go)覆盖该分支。成功路径仍按原顺序交接历史和实时事件。上述检查不领取输入、交互回答或中断的执行权，EventStream、Input、InteractionLedger 和 Interrupt 沿用原有判据与边界。
 
 复核点 `3d2f6cf243d0a6b3cc44f220333b19b37860929d` 将独立的 `IsSessionArchived` 查询也纳入 CoreLease 的 ReserveUse 和 UseDone。[查询并发测试](../agent/codex/archive_stop_test.go)在读响应交付前调用 Stop，验证拒绝关闭后仍能取得原结果。该查询只读线程元数据，Input、InteractionLedger 和 Interrupt 的状态转换沿用原判据。
+
+## 2026-12-18 会话状态与中断
+
+复核点 `be397792aada03f6988abf33c9635a2ff91722e9` 删除公共事件、输入和中断回执中的工作身份。Input 与 Interrupt 仍以原生请求帧验证选址、去重和旧响应隔离。回执只比较本次调用结果及接纳证据，T2 对照在等待共享结果时注入错误的取消传播。EventStream 与 InteractionLedger 仍按来源、原生请求及附着范围校验。新增[原生帧测试](../agent/codex/recovery_handoff_internal_test.go)覆盖迟到完成、同 ID 复用及旧附着审批。

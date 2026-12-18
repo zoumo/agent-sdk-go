@@ -213,8 +213,8 @@ Antigravity 即使在本地撤回尚未写出的排队 prompt，仍尽可能发�
 
 ### 输入操作的 provider 实现
 
-- **Codex** 使用原生 `turn/start`。匹配成功响应后报告接纳。明确拒绝并入时保留拒绝证据；响应缺少工作身份或派发结果未知时，报告 `outcome_unknown`。无 Turn ID 的 idle 可更新前台状态，未确定归属的提交仍可由后续原生审批关联。已空闲或已完成的旧 Turn 不能据此重新取得回答权，其他 Turn 的审批也不能取代当前目标。
-- **Claude** 使用 `priority="next"` 和 `shouldQuery=true` 提交用户输入。成功写出报告 `applied` 与 `Sent=true`。完整写出后若结果未知，保留帧 UUID 作为 `submission` 及 `Sent=true`，结果、工作身份和原生接纳仍未知。适配器可保留这次提交作为交互归属与中断的候选，直到原生 idle 清除它。
+- **Codex** 使用原生 `turn/start`。匹配成功响应后报告接纳。明确拒绝并入时保留拒绝证据；响应缺少原生 Turn ID或派发结果未知时，报告 `outcome_unknown`。无 Turn ID 的 idle 可更新前台状态，未确定归属的提交仍可由后续原生审批关联。已空闲或已完成的旧 Turn 不能据此重新取得回答权，其他 Turn 的审批也不能取代当前目标。
+- **Claude** 使用 `priority="next"` 和 `shouldQuery=true` 提交用户输入。成功写出报告 `applied` 与 `Sent=true`。完整写出后若结果未知，保留帧 UUID 作为 `submission` 及 `Sent=true`，结果和原生接纳仍未知。适配器可保留这次提交作为交互归属与中断的候选，直到原生 idle 清除它。
 - **Pi** 按原生命令响应判定。`started` 表示已启动新工作；`queued` 或 `handled` 证明原生已接纳命令，但具体消费工作仍未知，报告 `applied`。未知 disposition 返回 `outcome_unknown`。
 - **Antigravity** 使用 `session/prompt`。帧完整写出后报告 `applied` 与 `Sent=true`，原生回复通过事件交付。写出后可在同一 Session 提交后续 prompt，即使前一个 prompt 仍在执行。撤回与取消见[中断回执](#中断回执)。
 

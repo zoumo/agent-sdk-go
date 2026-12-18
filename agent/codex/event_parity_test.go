@@ -1185,7 +1185,7 @@ func TestSessionPreservesChildEvidenceAndLineage(t *testing.T) {
 	require.Equal(t, message.Type(), root.Type())
 	assert.Equal(t, "turn-a", eventCodexMeta(t, message)["turnId"])
 	assert.Equal(t, "turn-a", eventCodexMeta(t, root)["turnId"])
-	assert.NotContains(t, eventCodexMeta(t, root), "sourceThreadId")
+	assert.Equal(t, root.SessionID, eventCodexMeta(t, root)["sourceThreadId"])
 	assert.Equal(t, message.Payload.(agent.AgentMessage).MessageID, root.Payload.(agent.AgentMessage).MessageID)
 	assert.NotEqual(t, message.ItemID, root.ItemID)
 

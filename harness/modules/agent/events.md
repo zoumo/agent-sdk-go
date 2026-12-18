@@ -109,7 +109,7 @@ generated: { by: "codex/gpt-6", at: "2026-12-01T16:57:50Z" }
 
 `session.state_update` 包含完整的 `SessionStatus`。前台 `state` 取 `idle`、`running`、`requires_action` 或 `unknown`。已知后台工作以 `background` 数组交付，未报告时为 `[]`。旧记录的 `state: null` 和缺失的 `background` 分别解码为 `unknown` 和 `[]`。`previousState` 是必填字符串，取值为 `idle`、`running`、`requires_action` 或 `unknown`。适配器无法确认前态时使用 `unknown`，此时消费者无法据此确认发生过状态转换。输入接纳、消息增量、工具结果和已答复交互本身都不能证明工作已经开始或结束。信息、用量、可用命令或配置选项只有在原生观察能提供对应字段时才发布。请求与关闭事件关联到同一 `InteractionRef`，实际回答仍须由原 Session 校验。[交互与回答权限](design.md#交互与回答权限)
 
-适配器根据原生事件维护根前台状态。子线程通过来源和父级坐标区分。迟到的完成只结算对应的原生请求。
+适配器根据原生事件维护根前台状态。Codex 已知来源时在 `_meta.codex.sourceThreadId` 保留根或子线程 ID，已知父线程时另附 `parentThreadId`。来源缺失时不推断父级。迟到的完成只结算对应的原生请求。
 
 后台工作集合变化时，适配器先提交快照，再以同一事件类型按序发布。仅后台变化时，前态和当前前台状态相同，事件省略 `stopReason` 和 `error`。查询和订阅并用时，消费者可收到积压快照，并用事件触发重新查询。来自实时原生帧的后台快照按同源批次交付，与同帧的工具结果共用一份原文。独立查询或恢复后对账生成的快照没有实时原文。前台状态与已知后台工作共用实时快照的决策见 [ADR 0010](../../adr/0010-session-status-snapshot.md)。
 

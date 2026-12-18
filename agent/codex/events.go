@@ -835,9 +835,10 @@ func (s *session) eventMeta(received codex.Received, method string, extras map[s
 		method = requestMethod(received)
 	}
 	codexMeta := map[string]any{"method": method}
-	sessionID := s.ID()
-	if received.Source.ThreadID != "" && received.Source.ThreadID != sessionID {
+	if received.Source.ThreadID != "" {
 		codexMeta["sourceThreadId"] = received.Source.ThreadID
+	}
+	if received.Source.ThreadID != "" && received.Source.ThreadID != s.ID() {
 		if parentThreadID := s.parentThread(received.Source.ThreadID); parentThreadID != "" {
 			codexMeta["parentThreadId"] = parentThreadID
 		}

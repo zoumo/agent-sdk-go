@@ -60,6 +60,65 @@ func withCheckpointOptions(t *testing.T, options agent.OpenOptions, run func(*te
 	})
 }
 
+func TestChildSettlementPreservesRootStatus(t *testing.T) {
+	const child = `{"method":"thread/started","params":{"thread":{"id":"child-a","parentThreadId":"1"}}}`
+	const request = `{"id":"child-request","method":"item/tool/requestUserInput","params":{"threadId":"child-a","turnId":"turn-a","itemId":"child-form","isBlocking":true,"questions":[{"id":"choice","header":"Choice","question":"Pick one","options":[{"label":"A","description":"Option A"}],"isOther":false,"isSecret":false}]}}`
+	const completed = `{"method":"turn/completed","params":{"threadId":"child-a","turn":{"id":"turn-a","items":[],"status":"completed"}}}`
+	const idle = `{"method":"thread/status/changed","params":{"threadId":"child-a","status":{"type":"idle"}}}`
+	waiting := strings.Replace(activeStatus, "[]", `["waitingOnApproval"]`, 1)
+	for _, test := range []struct {
+		name, initial, change, settlement string
+		want                              agent.SessionState
+	}{
+		{"approval completion", waiting, "", completed, agent.StateRequiresAction},
+		{"approval idle", waiting, "", idle, agent.StateRequiresAction},
+		{"active completion", activeStatus, "", completed, agent.StateRunning},
+		{"active idle", activeStatus, "", idle, agent.StateRunning},
+		{"active refreshed", activeStatus, activeStatus, idle, agent.StateRunning},
+		{"active after request", "", activeStatus, completed, agent.StateRunning},
+		{"approval cleared", waiting, activeStatus, completed, agent.StateRunning},
+		{"approval started", activeStatus, waiting, idle, agent.StateRequiresAction},
+		{"root settled", waiting, idleStatus, completed, agent.StateIdle},
+		{"root completed", waiting, endT3, idle, agent.StateIdle},
+		{"root started", waiting, startT3, idle, agent.StateRunning},
+		{"no root evidence", "", "", completed, agent.StateUnknown},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			withCheckpoint(t, func(t *testing.T, run *checkpointRun) {
+				send := func(frame string) { run.peers[0].notifyLifecycle(t, frame) }
+				state := func() agent.SessionState {
+					return run.nextEvent(t).Payload.(agent.StateUpdatePayload).State
+				}
+				if test.initial != "" {
+					send(test.initial)
+					require.Equal(t, run.session.Status().State, state())
+				}
+				send(child)
+				send(request)
+				pending := run.nextEvent(t).Payload.(agent.InteractionRequestedPayload)
+				require.True(t, pending.Blocking)
+				if test.change != "" {
+					send(test.change)
+					require.Equal(t, agent.StateRequiresAction, state())
+				}
+				send(test.settlement)
+				closed := run.nextEvent(t).Payload.(agent.InteractionClosedPayload)
+				require.Equal(t, pending.Interaction, closed.Interaction)
+				require.Equal(t, agent.InteractionExpired, closed.Outcome)
+				require.Equal(t, test.want, run.session.Status().State)
+				if test.change != "" && test.want != agent.StateRequiresAction {
+					require.Equal(t, test.want, state())
+				}
+				send(idleStatus)
+				update := run.nextEvent(t).Payload.(agent.StateUpdatePayload)
+				require.Equal(t, test.want, update.PreviousState)
+				require.Equal(t, agent.StateIdle, update.State)
+				require.Equal(t, agent.StateIdle, run.session.Status().State)
+			})
+		})
+	}
+}
+
 func TestSessionRecoveryConfirmedDirectory(t *testing.T) {
 	withCheckpointOptions(t, agent.OpenOptions{Cwd: "/test/."}, func(t *testing.T, test *checkpointRun) {
 		first, next := &test.peers[0], &test.peers[1]

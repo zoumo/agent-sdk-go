@@ -1009,12 +1009,13 @@ func interactionCloseMeta(interaction *pendingInteraction) map[string]any {
 
 func (s *session) interactionsSettledLocked() *agent.StateUpdatePayload {
 	if s.state == nil || *s.state != agent.StateRequiresAction ||
-		s.blockingInteractionsLocked() != 0 {
+		s.mainTurn.nativeActive == agent.StateRequiresAction || s.blockingInteractionsLocked() != 0 {
 		return nil
 	}
 	previous := *s.state
 	next := agent.StateIdle
-	if s.mainTurn.activeTurnID() != "" || s.mainTurn.inputAwaitingEvidence() {
+	if s.mainTurn.nativeActive == agent.StateRunning ||
+		s.mainTurn.activeTurnID() != "" || s.mainTurn.inputAwaitingEvidence() {
 		next = agent.StateRunning
 	}
 	s.state = new(next)

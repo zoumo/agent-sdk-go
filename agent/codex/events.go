@@ -256,6 +256,7 @@ func (s *session) turnStarted(received codex.Received) ([]agent.Event, error) {
 		)
 	}
 	previous := eventenvelope.PreviousState(s.state)
+	s.mainTurn.nativeActive = ""
 	running := agent.StateRunning
 	if s.blockingInteractionsLocked() != 0 {
 		running = agent.StateRequiresAction
@@ -303,6 +304,7 @@ func (s *session) turnCompleted(received codex.Received) ([]agent.Event, error) 
 		)
 	}
 	previous := eventenvelope.PreviousState(s.state)
+	s.mainTurn.nativeActive = ""
 	interactions := s.takeThreadInteractionsLocked(s.id, data.Turn.ID, false)
 	nextState := agent.StateIdle
 	if s.mainTurn.inputAwaitingEvidence() || s.mainTurn.activeTurnID() != "" {
@@ -398,14 +400,15 @@ func (s *session) threadStatusChanged(received codex.Received) ([]agent.Event, e
 		return nil, invalidNativeEvent(received.Event.Method)
 	}
 	var state *agent.SessionState
+	var nativeActive agent.SessionState
 	stopReason := ""
 	switch {
 	case data.Status.Active != nil:
-		running := agent.StateRunning
+		nativeActive = agent.StateRunning
 		if len(data.Status.Active.ActiveFlags) != 0 {
-			running = agent.StateRequiresAction
+			nativeActive = agent.StateRequiresAction
 		}
-		state = &running
+		state = &nativeActive
 	case data.Status.Idle != nil:
 		idle := agent.StateIdle
 		state = &idle
@@ -449,6 +452,7 @@ func (s *session) threadStatusChanged(received codex.Received) ([]agent.Event, e
 	} else if state == nil {
 		interactions = s.takeAllInteractionsLocked()
 	}
+	s.mainTurn.nativeActive = nativeActive
 	s.state = cloneState(state)
 	status := s.background.Snapshot(eventenvelope.PreviousState(state))
 	s.mu.Unlock()

@@ -21,6 +21,7 @@ type mainTurnOwnership struct {
 	turnGen     uint64
 
 	activeTurn             string
+	nativeActive           agent.SessionState
 	interrupt              *interrupt.Attempt
 	confirmedByResume      bool
 	suppressResumedRunning bool

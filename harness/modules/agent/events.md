@@ -109,11 +109,9 @@ generated: { by: "codex/gpt-6", at: "2026-12-01T16:57:50Z" }
 
 `session.state_update` 包含完整的 `SessionStatus`。前台 `state` 取 `idle`、`running`、`requires_action` 或 `unknown`。已知后台工作以 `background` 数组交付，未报告时为 `[]`。旧记录的 `state: null` 和缺失的 `background` 分别解码为 `unknown` 和 `[]`。`previousState` 是必填字符串，取值为 `idle`、`running`、`requires_action` 或 `unknown`。适配器无法确认前态时使用 `unknown`，此时消费者无法据此确认发生过状态转换。输入接纳、消息增量、工具结果和已答复交互本身都不能证明工作已经开始或结束。信息、用量、可用命令或配置选项只有在原生观察能提供对应字段时才发布。请求与关闭事件关联到同一 `InteractionRef`，实际回答仍须由原 Session 校验。[交互与回答权限](design.md#交互与回答权限)
 
-实时信封可携带 `work`。`work.id` 在当前 Session 内关联工作、输入回执的 `workId` 和中断目标。`child=true` 表示子线程，即使 ID 相同也不能关联根工作。显式回放不携带工作证据。缺少 `work` 或 `status` 时不改变工作状态。
+适配器根据原生事件维护根前台状态。子线程通过来源和父级坐标区分。迟到的完成只结算对应的原生请求。
 
-仅根工作状态事件提供 `work.status`。Codex 开始或恢复活跃工作时报告 `active`，确认 Turn 完成时报告 `terminal`，两者都带 ID。线程空闲和恢复到空闲时报告 `inactive`，尽可能带上刚失活的 ID。Claude 主会话空闲时报告 `inactive`，携带本次实际撤销的中断目标 ID，没有目标时省略。`inactive` 不能证明工作已完成。迟到的失活和终态只撤销匹配的目标，无 ID 的空闲不能撤销仅由新回执确认的目标。子线程和交互结算产生的状态变化不能替代根工作终态。
-
-后台工作集合变化时，适配器先提交快照，再以同一事件类型按序发布。仅后台变化时，前态和当前前台状态相同，事件省略 `work`、`stopReason` 和 `error`。查询和订阅并用时，消费者可收到积压快照，并用事件触发重新查询。来自实时原生帧的后台快照按同源批次交付，与同帧的工具结果共用一份原文。独立查询或恢复后对账生成的快照没有实时原文。前台状态与已知后台工作共用实时快照的决策见 [ADR 0010](../../adr/0010-session-status-snapshot.md)。
+后台工作集合变化时，适配器先提交快照，再以同一事件类型按序发布。仅后台变化时，前态和当前前台状态相同，事件省略 `stopReason` 和 `error`。查询和订阅并用时，消费者可收到积压快照，并用事件触发重新查询。来自实时原生帧的后台快照按同源批次交付，与同帧的工具结果共用一份原文。独立查询或恢复后对账生成的快照没有实时原文。前台状态与已知后台工作共用实时快照的决策见 [ADR 0010](../../adr/0010-session-status-snapshot.md)。
 
 ### 用量更新
 
@@ -197,7 +195,7 @@ SDK 使用动作类别时按工具身份分类。例如 Codex 的 `commandExecut
 | 业务过滤或内部消费后为空 | 单发 `session.native_event`，原因 `consumed` |
 | 完全或部分无法映射 | 先发 `session.native_event`，原因 `unsupported`，随后发所有可用统一事件 |
 
-独立事件的 payload 只含 `reason`，信封必须含 `native`，不含 Item、Work 或 Replay。同源统一输出不再附原文。整个批次通过既有的单消费者流原子发布，批次不交错。独立事件不改变工作状态、检查点或交互登记。历史加载证据仍由 `replay.native` 提供。两种开关状态下，适配器的 `_meta` 只保留诊断坐标等扩展信息。
+独立事件的 payload 只含 `reason`，信封必须含 `native`，不含 Item 或 Replay。同源统一输出不再附原文。整个批次通过既有的单消费者流原子发布，批次不交错。独立事件不改变工作状态、检查点或交互登记。历史加载证据仍由 `replay.native` 提供。两种开关状态下，适配器的 `_meta` 只保留诊断坐标等扩展信息。
 
 解码 `native` 和独立事件 payload 时沿用统一事件的 JSON 字段名匹配规则，忽略未知扩展字段。`raw` 以 `json.RawMessage` 承载，保留数组顺序和有效 Unicode。对象的重复成员及成员顺序、孤立 UTF-16 代理项和转义写法不保证原样还原。
 

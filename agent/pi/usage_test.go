@@ -372,7 +372,7 @@ func TestPiUsageReportsContextAndSessionTotalsSeparately(t *testing.T) {
 
 	receipt, err := f.session.StartOrSteer(f.ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "usage"}}}})
 	require.NoError(t, err)
-	assert.Equal(t, agent.InputAppliedNewWork, receipt.Result)
+	assert.Equal(t, agent.InputApplied, receipt.Result)
 	settled := f.nextUsage(t)
 	require.NotNil(t, settled.Context)
 	assert.Equal(t, int64(2200), *settled.Context.UsedTokens)
@@ -630,7 +630,7 @@ func TestPiUsageSamplingFailureDoesNotEndSession(t *testing.T) {
 	f := newUsageFixture(t, script, false, false)
 	receipt, err := f.session.StartOrSteer(f.ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "retry"}}}})
 	require.NoError(t, err)
-	assert.Equal(t, agent.InputAppliedNewWork, receipt.Result)
+	assert.Equal(t, agent.InputApplied, receipt.Result)
 	usage := f.nextUsage(t)
 	require.NotNil(t, usage.Context)
 	assert.Equal(t, agent.ContextUsageAvailable, usage.Context.State)

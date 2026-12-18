@@ -958,11 +958,10 @@ func TestApprovalBeforeStartResponseClaimsTurn(t *testing.T) {
 	interrupted, err := session.Interrupt(ctx, options)
 	require.NoError(t, err)
 	assert.Equal(t, agent.InterruptAcknowledged, interrupted.Result)
-	assert.Equal(t, "turn-a", interrupted.Target)
 
 	started := <-done
 	require.NoError(t, started.err)
-	assert.Equal(t, agent.InputAppliedNewWork, started.receipt.Result)
+	assert.Equal(t, agent.InputApplied, started.receipt.Result)
 	assert.Equal(t, "turn-a", started.receipt.Submission)
 	assertAccepted(t, started.receipt.Acceptance)
 	repeated, err := session.Interrupt(ctx, options)
@@ -1019,7 +1018,7 @@ func TestApprovalClaimsUnknownSubmission(t *testing.T) {
 	require.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
 	adjusted, err := session.StartOrSteer(ctx, textInput("adjust"))
 	require.NoError(t, err)
-	assert.Equal(t, agent.InputAppliedCurrentWork, adjusted.Result)
+	assert.Equal(t, agent.InputApplied, adjusted.Result)
 	assert.Equal(t, "turn-a", adjusted.Submission)
 	assertAccepted(t, adjusted.Acceptance)
 }
@@ -1063,7 +1062,6 @@ func TestApprovalBeforeStartedIsAnswerableOnce(t *testing.T) {
 	interrupted, err := session.Interrupt(ctx, agent.InterruptOptions{})
 	require.NoError(t, err)
 	assert.Equal(t, agent.InterruptReceipt{
-		Target:     "turn-a",
 		Result:     agent.InterruptAcknowledged,
 		Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(true)},
 	}, interrupted)
@@ -1229,11 +1227,10 @@ func TestControlOperationsReturnNativeAcceptance(t *testing.T) {
 	options := agent.InterruptOptions{OncePerTarget: true}
 	unsent, err := session.Interrupt(canceled, options)
 	require.ErrorIs(t, err, context.Canceled)
-	assert.Equal(t, agent.InterruptReceipt{Target: "turn-a", Acceptance: agent.Acceptance{Sent: new(false)}}, unsent)
+	assert.Equal(t, agent.InterruptReceipt{Acceptance: agent.Acceptance{Sent: new(false)}}, unsent)
 	interrupted, err := session.Interrupt(ctx, options)
 	require.NoError(t, err)
 	assertAccepted(t, interrupted.Acceptance)
-	assert.Equal(t, "turn-a", interrupted.Target)
 	assert.Equal(t, agent.InterruptAcknowledged, interrupted.Result)
 	var invalid context.Context
 	invalidReceipt, err := session.Interrupt(invalid, options)

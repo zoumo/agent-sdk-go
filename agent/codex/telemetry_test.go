@@ -207,10 +207,10 @@ func TestInputControlTelemetry(t *testing.T) {
 	require.Equal(t, agent.InterruptNoActiveWork, noWork.Result)
 	first, err := session.StartOrSteer(explicitCtx, textInput("first"))
 	require.NoError(t, err)
-	require.Equal(t, agent.InputAppliedNewWork, first.Result)
+	require.Equal(t, agent.InputApplied, first.Result)
 	second, err := session.StartOrSteer(ctx, textInput("adjust"))
 	require.NoError(t, err)
-	require.Equal(t, agent.InputAppliedCurrentWork, second.Result)
+	require.Equal(t, agent.InputApplied, second.Result)
 	badCarrier := agent.WithTraceContext(ctx, agent.TraceContext{Traceparent: "malformed"})
 	blocked, err := session.StartOrSteer(badCarrier, textInput("blocked"))
 	require.NoError(t, err)
@@ -248,8 +248,7 @@ func TestInputControlTelemetry(t *testing.T) {
 
 	want := map[[2]string]uint64{
 		{"start_or_steer", "rejected"}:                1,
-		{"start_or_steer", "applied_new_work"}:        1,
-		{"start_or_steer", "applied_current_work"}:    1,
+		{"start_or_steer", "applied"}:                 2,
 		{"start_or_steer", "not_applied"}:             1,
 		{"start_or_steer", "outcome_unknown"}:         1,
 		{"session.inject", "native_accepted"}:         1,
@@ -273,7 +272,7 @@ func TestInputControlTelemetry(t *testing.T) {
 		}
 		assert.Empty(t, span.Events())
 		counts[[2]string{op.AsString(), outcome.AsString()}]++
-		if outcome.AsString() == "applied_new_work" {
+		if outcome.AsString() == "applied" && counts[[2]string{op.AsString(), outcome.AsString()}] == 1 {
 			assert.Equal(t, explicit.WithTraceState(span.SpanContext().TraceState()), span.Parent())
 			assert.Equal(t, "vendor=parent", span.SpanContext().TraceState().String())
 		} else {

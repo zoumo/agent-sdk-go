@@ -49,17 +49,16 @@ func TestFormalInterruptClaudeWaiters(t *testing.T) {
 		synctest.Wait()
 		require.Empty(t, canceled)
 		cancel()
-		err := claudeInterruptReply(t, canceled, agent.InterruptReceipt{Target: target}, agent.ErrorOutcomeUnknown)
+		err := claudeInterruptReply(t, canceled, agent.InterruptReceipt{}, agent.ErrorOutcomeUnknown)
 		require.ErrorIs(t, err, context.Canceled)
 		require.Empty(t, remaining, "canceling one waiter settled another")
 		require.Empty(t, owner)
 		peer.send(`{"type":"control_response","response":{"subtype":"error","request_id":%q,"error":"denied"}}`, request.RequestID)
-		rejected := agent.InterruptReceipt{Target: target, Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(false)}}
+		rejected := agent.InterruptReceipt{Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(false)}}
 		first := claudeInterruptReply(t, owner, rejected, agent.ErrorNativeRejected)
 		require.Same(t, first, claudeInterruptReply(t, remaining, rejected, agent.ErrorNativeRejected))
 		steer := submitContextInput(t, ctx, peer, session)
 		require.NotEqual(t, target, steer.Submission)
-		require.Equal(t, target, steer.WorkID)
 		repeated := interruptWithOptions(ctx, session, options)
 		require.Same(t, first, claudeInterruptReply(t, repeated, rejected, agent.ErrorNativeRejected))
 	})
@@ -81,7 +80,7 @@ func TestFormalInterruptClaudeReplacement(t *testing.T) {
 		require.NotEqual(t, request.RequestID, second.RequestID)
 		synctest.Wait()
 		stop()
-		unknown := agent.InterruptReceipt{Target: next.Submission, Acceptance: agent.Acceptance{Sent: new(true)}}
+		unknown := agent.InterruptReceipt{Acceptance: agent.Acceptance{Sent: new(true)}}
 		first := claudeInterruptReply(t, current, unknown, agent.ErrorOutcomeUnknown)
 		require.Empty(t, old)
 		peer.reply(request.RequestID, `{}`)
@@ -101,7 +100,7 @@ func TestFormalInterruptClaudeRetired(t *testing.T) {
 		peer.send(`{"type":"system","subtype":"session_state_changed","session_id":%q,"state":"idle"}`, session.ID())
 		require.Equal(t, agent.StateIdle, nextStateValue(t, ctx, stream))
 		release()
-		unsent := agent.InterruptReceipt{Target: target, Acceptance: agent.Acceptance{Sent: new(false)}}
+		unsent := agent.InterruptReceipt{Acceptance: agent.Acceptance{Sent: new(false)}}
 		claudeInterruptReply(t, old, unsent, agent.ErrorFailedPrecondition)
 		none := agent.InterruptReceipt{Result: agent.InterruptNoActiveWork, Acceptance: agent.Acceptance{Sent: new(false)}}
 		claudeInterruptReply(t, interruptWithOptions(ctx, session, options), none, "")
@@ -119,7 +118,7 @@ func TestFormalInterruptClaudeUnconfirmed(t *testing.T) {
 		synctest.Wait()
 		require.Empty(t, pending)
 		stop()
-		unknown := agent.InterruptReceipt{Target: target}
+		unknown := agent.InterruptReceipt{}
 		first := claudeInterruptReply(t, pending, unknown, agent.ErrorOutcomeUnknown)
 		_, err := peer.read.ReadByte()
 		require.ErrorIs(t, err, io.EOF)
@@ -135,7 +134,7 @@ func TestFormalInterruptClaudeRetry(t *testing.T) {
 		stop()
 		receipt, err := session.Interrupt(canceled, options)
 		require.ErrorIs(t, err, context.Canceled)
-		require.Equal(t, agent.InterruptReceipt{Target: target, Acceptance: agent.Acceptance{Sent: new(false)}}, receipt)
+		require.Equal(t, agent.InterruptReceipt{Acceptance: agent.Acceptance{Sent: new(false)}}, receipt)
 		var previous string
 		for _, once := range []bool{true, false, false} {
 			current := interruptWithOptions(ctx, session, agent.InterruptOptions{OncePerTarget: once})

@@ -62,7 +62,6 @@ func TestSessionStatusBackgroundQueue(t *testing.T) {
 		assert.Equal(t, agent.StateIdle, payload.State)
 		assert.Equal(t, agent.StateIdle, payload.PreviousState)
 		assert.Len(t, payload.Background, count)
-		assert.Nil(t, event.Work)
 		assert.Empty(t, payload.StopReason)
 		assert.Nil(t, payload.Error)
 	}

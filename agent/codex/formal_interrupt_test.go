@@ -125,7 +125,7 @@ func interruptReply(t *testing.T, done <-chan interruptResult, expected agent.In
 
 func codexAcknowledged() agent.InterruptReceipt {
 	return agent.InterruptReceipt{
-		Target: "T3", Result: agent.InterruptAcknowledged,
+		Result:     agent.InterruptAcknowledged,
 		Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(true)},
 	}
 }
@@ -134,7 +134,7 @@ func TestFormalInterruptCodexUnconfirmed(t *testing.T) {
 	withInterruptPeer(t, func(t *testing.T, ctx context.Context, peer *interruptPeer, session agent.Session) {
 		peer.send(t, startT3)
 		peer.unconfirmed = true
-		unknown := agent.InterruptReceipt{Target: "T3"}
+		unknown := agent.InterruptReceipt{}
 		first := interruptReply(t, requestInterrupt(ctx, session, true), unknown, agent.ErrorOutcomeUnknown)
 		require.Len(t, peer.controls, 1)
 		peer.unconfirmed = false
@@ -155,12 +155,12 @@ func TestFormalInterruptCodexWaiters(t *testing.T) {
 		require.Len(t, peer.controls, 1)
 		require.Empty(t, canceled)
 		cancel()
-		err := interruptReply(t, canceled, agent.InterruptReceipt{Target: "T3"}, agent.ErrorOutcomeUnknown)
+		err := interruptReply(t, canceled, agent.InterruptReceipt{}, agent.ErrorOutcomeUnknown)
 		require.ErrorIs(t, err, context.Canceled)
 		require.Empty(t, remaining, "canceling one waiter settled another")
 		require.Empty(t, owner)
 		peer.send(t, `{"id":`+peer.controls[0]+`,"error":{"code":-32602,"message":"refused"}}`)
-		rejected := agent.InterruptReceipt{Target: "T3", Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(false)}}
+		rejected := agent.InterruptReceipt{Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(false)}}
 		first := interruptReply(t, owner, rejected, agent.ErrorNativeRejected)
 		require.Same(t, first, interruptReply(t, remaining, rejected, agent.ErrorNativeRejected))
 		require.Same(t, first, interruptReply(t, requestInterrupt(ctx, session, true), rejected, agent.ErrorNativeRejected))
@@ -175,7 +175,7 @@ func TestFormalInterruptCodexRetry(t *testing.T) {
 		stop()
 		receipt, err := session.Interrupt(stopped, agent.InterruptOptions{OncePerTarget: true})
 		require.ErrorIs(t, err, context.Canceled)
-		require.Equal(t, agent.InterruptReceipt{Target: "T3", Acceptance: agent.Acceptance{Sent: new(false)}}, receipt)
+		require.Equal(t, agent.InterruptReceipt{Acceptance: agent.Acceptance{Sent: new(false)}}, receipt)
 		require.Empty(t, peer.controls)
 		retry := requestInterrupt(ctx, session, true)
 		require.Len(t, peer.controls, 1, "explicitly unsent request blocked retry")
@@ -214,7 +214,7 @@ func (peer *interruptPeer) submit(t *testing.T, ctx context.Context, session age
 	require.Len(t, done, 1)
 	got := <-done
 	require.NoError(t, got.err)
-	require.Equal(t, "T3", got.receipt.WorkID)
+	require.Equal(t, "T3", got.receipt.Submission)
 }
 
 func TestFormalInterruptCodexReplacement(t *testing.T) {
@@ -228,7 +228,7 @@ func TestFormalInterruptCodexReplacement(t *testing.T) {
 		require.Len(t, peer.controls, 2, "same ID suppressed new work")
 		require.NotEqual(t, peer.controls[0], peer.controls[1])
 		peer.send(t, `{"id":`+peer.controls[1]+`,"error":{"code":-32602,"message":"second"}}`)
-		rejected := agent.InterruptReceipt{Target: "T3", Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(false)}}
+		rejected := agent.InterruptReceipt{Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(false)}}
 		first := interruptReply(t, current, rejected, agent.ErrorNativeRejected)
 		require.Empty(t, old)
 		peer.send(t, `{"id":`+peer.controls[0]+`,"result":{}}`)
@@ -289,7 +289,7 @@ func TestFormalInterruptCodexRegisteredReplacement(t *testing.T) {
 		require.Len(t, peer.controls, 2)
 		require.NotEqual(t, peer.controls[0], peer.controls[1])
 		peer.send(t, `{"id":`+peer.controls[1]+`,"error":{"code":-32602,"message":"second"}}`)
-		rejected := agent.InterruptReceipt{Target: "T3", Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(false)}}
+		rejected := agent.InterruptReceipt{Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(false)}}
 		first := interruptReply(t, current, rejected, agent.ErrorNativeRejected)
 		require.Same(t, first, interruptReply(t, repeated, rejected, agent.ErrorNativeRejected))
 		require.Len(t, peer.controls, 2)
@@ -310,7 +310,7 @@ func TestFormalInterruptCodexPendingReplacement(t *testing.T) {
 		repeated := requestInterrupt(ctx, session, true)
 		require.Empty(t, repeated, "late reply replaced pending request")
 		peer.send(t, `{"id":`+peer.controls[1]+`,"error":{"code":-32602,"message":"second"}}`)
-		rejected := agent.InterruptReceipt{Target: "T3", Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(false)}}
+		rejected := agent.InterruptReceipt{Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(false)}}
 		first := interruptReply(t, current, rejected, agent.ErrorNativeRejected)
 		require.Same(t, first, interruptReply(t, repeated, rejected, agent.ErrorNativeRejected))
 		require.Len(t, peer.controls, 2)
@@ -348,7 +348,7 @@ func TestFormalInterruptCodexRecovery(t *testing.T) {
 		require.Len(t, peer.inputs, 1)
 		require.Equal(t, "turn/interrupt", (<-peer.inputs).Method)
 		require.NoError(t, peer.replies.Close())
-		unknown := agent.InterruptReceipt{Target: "T3", Acceptance: agent.Acceptance{Sent: new(true)}}
+		unknown := agent.InterruptReceipt{Acceptance: agent.Acceptance{Sent: new(true)}}
 		first := interruptReply(t, owner, unknown, agent.ErrorOutcomeUnknown)
 		require.Same(t, first, interruptReply(t, requestInterrupt(ctx, test.session, true), unknown, agent.ErrorOutcomeUnknown))
 		blocked := agent.InterruptReceipt{Acceptance: agent.Acceptance{Sent: new(false)}}

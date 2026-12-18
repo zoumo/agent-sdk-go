@@ -100,7 +100,7 @@ func TestClaudePermissionAnswerOutcomes(t *testing.T) {
 				Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "run"}}},
 			})
 			require.NoError(t, err)
-			assert.Equal(t, agent.InputAppliedBestEffort, submitted.Result)
+			assert.Equal(t, agent.InputApplied, submitted.Result)
 			assert.NotEmpty(t, submitted.Submission)
 
 			running := nextEvent(t, ctx, stream)
@@ -879,12 +879,11 @@ func TestClaudeInterruptTargetsActiveSubmissionAndClearsOnIdle(t *testing.T) {
 		Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "run"}}},
 	})
 	require.NoError(t, err)
-	require.Equal(t, agent.InputAppliedBestEffort, submitted.Result)
+	require.Equal(t, agent.InputApplied, submitted.Result)
 	require.Equal(t, agent.StateRunning, nextStateValue(t, ctx, stream))
 
 	receipt, err := session.Interrupt(ctx, agent.InterruptOptions{})
 	require.NoError(t, err)
-	assert.Equal(t, submitted.Submission, receipt.Target)
 	assert.Equal(t, agent.InterruptAcknowledged, receipt.Result)
 
 	require.Equal(t, agent.StateIdle, nextStateValue(t, ctx, stream))

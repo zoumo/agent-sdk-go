@@ -181,11 +181,11 @@ Session 前台状态与已知后台工作的实时快照设计见 [ADR 0010](../
 
 ### 中断回执
 
-`Interrupt` 只向当前 Session 已识别的工作发送控制。成功和失败都返回[回执](core.tsp)，保留本次选定的 `Target` 和控制请求自身的 `Acceptance`。未确认的结果留空，未观察的阶段省略（Go 为 nil）。四种协议均未证明控制已被持久记录，`NativeRecorded` 留空。`control_acknowledged` 不保证工作停止或工具副作用撤销，工作结局由后续原生观察确认。[ADR 0009](../../adr/0009-interrupt-acceptance.md)
+`Interrupt` 只向当前 Session 已识别的工作发送控制。成功和失败都返回[回执](core.tsp)，保留控制请求自身的 `Acceptance`。未确认的结果留空，未观察的阶段省略（Go 为 nil）。四种协议均未证明控制已被持久记录，`NativeRecorded` 留空。`control_acknowledged` 不保证工作停止或工具副作用撤销，工作结局由后续原生观察确认。[ADR 0009](../../adr/0009-interrupt-acceptance.md)
 
 | 验收场景 | 结果与证据 |
 | --- | --- |
-| 无活跃工作 | `no_active_work`，目标为空，`Sent=false` |
+| 无活跃工作 | `no_active_work`，`Sent=false` |
 | 恢复中、已关闭、派发前取消或拒绝的新控制 | 返回错误，`Sent=false`，原生接纳未知 |
 | 已尝试写入，未确认完整写出 | `outcome_unknown`，`Sent` 和原生接纳均未知 |
 | 完整写出后断线或等待取消，没有响应 | `outcome_unknown`，`Sent=true`，原生接纳未知，不自动重发 |
@@ -204,21 +204,19 @@ Antigravity 即使在本地撤回尚未写出的排队 prompt，仍尽可能发�
 
 收到与本次输入匹配且符合原生协议的成功回执，即确认原生接纳（`NativeAccepted=true`）。仅能确认写出时报告 `Sent=true`，原生接纳保持未知。SDK 无需等待后续事件或补查历史来确认接纳，执行进展和终态另据原生观察判断。[ADR 0013](../../adr/0013-session-uncertainty.md)
 
-`Sent`、`NativeAccepted`、`NativeRecorded` 分别报告写出、原生接纳和原生记录三种观察。缺省表示未知，显式 false 表示有否定证据。提交引用仅标识这次输入。Codex 已确认的工作另外提供 `workId`，用于匹配[实时工作证据](events.md)和中断目标。Claude 尽力提交成功时，`workId` 取写入结算时的 SDK 中断目标。同轮追加沿用该目标，目标已撤销时省略。该关联不证明原生接纳或执行。两者在写出前因帧超限等原因明确拒绝输入时，保留错误并返回 `not_applied`、`Sent=false`，原生接纳与记录未知。已尝试写入但未确认写完时 `Sent` 保持未知。
+`Sent`、`NativeAccepted`、`NativeRecorded` 分别报告写出、原生接纳和原生记录三种观察。缺省表示未知，显式 false 表示有否定证据。提交引用仅标识这次输入。适配器在写出前因帧超限等原因明确拒绝输入时，保留错误并返回 `not_applied`、`Sent=false`，原生接纳与记录未知。已尝试写入但未确认写完时 `Sent` 保持未知。
 
 | 输入结果 | 足以给出该结果的观察 |
 | --- | --- |
-| `applied_current_work` | 原生接受，返回的工作身份与操作前确认的活动工作一致。 |
-| `applied_new_work` | 原生确认启动，或返回新的工作身份。 |
-| `applied_best_effort` | 输入已写出或交给原生调度，具体由哪次工作消费仍未确定。 |
+| `applied` | 提交成功，原生接纳以独立证据为准。 |
 | `not_applied` | 确认未应用，提交引用为空。本地拒绝仅报告 `Sent=false`；已经发出而被原生明确拒绝时，报告 `Sent=true` 和 `NativeAccepted=false`。 |
 
 ### 输入操作的 provider 实现
 
-- **Codex** 使用原生 `turn/start`。比较响应的 turn 身份与先前已确认的活动 turn，分别报告并入或新建。明确拒绝并入时保留拒绝证据；响应缺少工作身份或派发结果未知时，报告 `outcome_unknown`。无 Turn ID 的 idle 可更新前台状态，未确定归属的提交仍可由后续原生审批关联。已空闲或已完成的旧 Turn 不能据此重新取得回答权，其他 Turn 的审批也不能取代当前目标。
-- **Claude** 使用 `priority="next"` 和 `shouldQuery=true` 提交用户输入。成功写出报告 `applied_best_effort` 与 `Sent=true`。完整写出后若结果未知，保留帧 UUID 作为 `submission` 及 `Sent=true`，结果、工作身份和原生接纳仍未知。适配器可保留这次提交作为交互归属与中断的候选，直到原生 idle 清除它。
-- **Pi** 按原生命令响应判定。`started` 表示已启动新工作；`queued` 或 `handled` 证明原生已接纳命令，但具体消费工作仍未知，报告 `applied_best_effort`。未知 disposition 返回 `outcome_unknown`。
-- **Antigravity** 使用 `session/prompt`。帧完整写出后报告 `applied_best_effort` 与 `Sent=true`，原生回复通过事件交付。写出后可在同一 Session 提交后续 prompt，即使前一个 prompt 仍在执行。撤回与取消见[中断回执](#中断回执)。
+- **Codex** 使用原生 `turn/start`。匹配成功响应后报告接纳。明确拒绝并入时保留拒绝证据；响应缺少工作身份或派发结果未知时，报告 `outcome_unknown`。无 Turn ID 的 idle 可更新前台状态，未确定归属的提交仍可由后续原生审批关联。已空闲或已完成的旧 Turn 不能据此重新取得回答权，其他 Turn 的审批也不能取代当前目标。
+- **Claude** 使用 `priority="next"` 和 `shouldQuery=true` 提交用户输入。成功写出报告 `applied` 与 `Sent=true`。完整写出后若结果未知，保留帧 UUID 作为 `submission` 及 `Sent=true`，结果、工作身份和原生接纳仍未知。适配器可保留这次提交作为交互归属与中断的候选，直到原生 idle 清除它。
+- **Pi** 按原生命令响应判定。`started` 表示已启动新工作；`queued` 或 `handled` 证明原生已接纳命令，但具体消费工作仍未知，报告 `applied`。未知 disposition 返回 `outcome_unknown`。
+- **Antigravity** 使用 `session/prompt`。帧完整写出后报告 `applied` 与 `Sent=true`，原生回复通过事件交付。写出后可在同一 Session 提交后续 prompt，即使前一个 prompt 仍在执行。撤回与取消见[中断回执](#中断回执)。
 
 输入必须是有序且非空的内容块数组。每个块恰好选择 `text`、`image`、`audio`、内嵌 `resource` 或 `resource_link` 中的一种。内嵌资源恰有文本或 Base64 正文之一。适配器在写入前检查整个输入；有任何块不能表达时报告失败。Codex 可表达文本、图片、音频和受支持的链接，Claude 可表达文本、图片、纯文本或 PDF 文档以及受支持的链接。两者拒绝带 annotations 的块。两者对省略 MIME 类型的资源链接均保留其 URI 字面文本。Pi 接纳一个可选的起始文本块及其后的内嵌图片。Antigravity 接纳文本、图片、内嵌资源和无 icons 的资源链接，以文本引用表达链接。Antigravity 仅在 `initialize` 响应的 `promptCapabilities.audio` 为 `true` 时接纳音频。[原生协议](../antigravity/native-protocol.md#原生操作与统一能力边界) · [内容块合同](values.tsp)
 

@@ -111,7 +111,7 @@ func (r *route) request(ctx context.Context, method, text string) (agent.InputRe
 	id := r.x.ID
 	rid := id + "/" + strconv.Itoa(r.index)
 	r.index++
-	receipt := agent.InputReceipt{Result: agent.InputAppliedBestEffort, Submission: rid, Acceptance: agent.Acceptance{Sent: new(true)}}
+	receipt := agent.InputReceipt{Result: agent.InputApplied, Submission: rid, Acceptance: agent.Acceptance{Sent: new(true)}}
 	var request obj
 	switch r.Provider {
 	case "codex":
@@ -153,9 +153,9 @@ func (r *route) request(ctx context.Context, method, text string) (agent.InputRe
 			}
 			receipt.Submission = data.Turn.ID
 			receipt.Acceptance.NativeAccepted = new(true)
-			receipt.Result = agent.InputAppliedCurrentWork
+			receipt.Result = agent.InputApplied
 			if r.index == 2 {
-				receipt.Result = agent.InputAppliedNewWork
+				receipt.Result = agent.InputApplied
 			}
 		case "pi":
 			if !reply.Success || reply.Data.Disposition == "" {

@@ -231,11 +231,11 @@ func (s *session) Interrupt(ctx context.Context, options agent.InterruptOptions)
 	if options.OncePerTarget {
 		return receipt, &agent.Error{Code: agent.ErrorUnsupported, Message: "Pi does not support once-per-target interrupts"}
 	}
-	receipt.Target, err = s.admitInterrupt()
+	target, err := s.admitInterrupt()
 	if err != nil {
 		return receipt, err
 	}
-	if receipt.Target == "" {
+	if target == "" {
 		receipt.Result = agent.InterruptNoActiveWork
 		return receipt, nil
 	}

@@ -148,7 +148,6 @@ func TestClaudeNativeEventsOpenAndResume(t *testing.T) {
 								require.True(t, native.Timestamp.Equal(decoded.Time))
 							}
 							require.Empty(t, event.ItemID)
-							require.Nil(t, event.Work)
 							require.Nil(t, event.Replay)
 						}
 						for _, kind := range want.business {

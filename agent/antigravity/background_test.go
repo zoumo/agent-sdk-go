@@ -18,7 +18,7 @@ func TestBackgroundAsyncToolWaitsForPromptResponse(t *testing.T) {
 	assert.NotNil(t, s.Status().Background)
 	assert.Empty(t, s.Status().Background)
 
-	receipt, err := s.StartOrSteer(ctx, textInput("run a command"))
+	_, err = s.StartOrSteer(ctx, textInput("run a command"))
 	require.NoError(t, err)
 	request := p.next(t, ctx, "session/prompt")
 	running := agent.SessionStatus{State: agent.StateRunning, Background: []agent.BackgroundWork{}}
@@ -59,7 +59,6 @@ func TestBackgroundAsyncToolWaitsForPromptResponse(t *testing.T) {
 	interrupt, err := s.Interrupt(ctx, agent.InterruptOptions{})
 	require.NoError(t, err)
 	assert.Equal(t, agent.InterruptAcknowledged, interrupt.Result)
-	assert.Equal(t, receipt.Submission, interrupt.Target)
 	p.next(t, ctx, "session/cancel")
 	assert.Empty(t, p.in)
 	assert.Equal(t, running, s.Status())

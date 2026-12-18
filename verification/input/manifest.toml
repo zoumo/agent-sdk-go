@@ -24,7 +24,7 @@ witnesses = [
 ]
 packages = ["agent/codex", "agent/claude"]
 replay_files = ["agent/codex/formal_input_test.go", "agent/claude/formal_input_test.go"]
-existing = "^Test(FinishedTurnNeedsNewWorkEvidence|NewerTurnSurvivesStaleCompletion|UnknownWriteKeepsWorkUnsettled|LateCompletionPreservesUnknownSubmission|WriteFailureDoesNotRearmAfterTurnEvidence|NativeEvidenceClearsUnknownWrite|WriteOutcomeUnknownClassification|StartOrSteerRefuses(Local)?ConcurrentWrite|StartOrSteerClosedSessionRemainsAnError|CodexTurnInputNotApplied(RequiresDefinitiveResponse|RecognizesStructuredTurnError)|InjectDoesNotWriteDuringOverlappingInput|InjectInFlightDoesNotAdmitQuery(OrEstablishTurnOwnership)?|InjectVersionBoundary|UnknownWritePreservesNativeState|InjectAfterUnknownSubmitPreservesLateTurn)$"
+existing = "^Test(FinishedTurnNeedsNativeStart|NewerTurnSurvivesStaleCompletion|UnknownWriteKeepsWorkUnsettled|LateCompletionPreservesUnknownSubmission|WriteFailureDoesNotRearmAfterTurnEvidence|NativeEvidenceClearsUnknownWrite|WriteOutcomeUnknownClassification|StartOrSteerRefuses(Local)?ConcurrentWrite|StartOrSteerClosedSessionRemainsAnError|CodexTurnInputNotApplied(RequiresDefinitiveResponse|RecognizesStructuredTurnError)|InjectDoesNotWriteDuringOverlappingInput|InjectInFlightDoesNotAdmitQuery(OrEstablishTurnOwnership)?|InjectVersionBoundary|UnknownWritePreservesNativeState|InjectAfterUnknownSubmitPreservesLateTurn)$"
 replay = "^TestFormalInput"
 tests = [
   "TestFormalInputCodexConsecutive/DuringB", "TestFormalInputCodexConsecutive/AfterB",
@@ -160,7 +160,7 @@ rule = "InjectPreservesTarget"
 source = "agent/codex/main_turn.go"
 edits = [["m.injecting = false", "m.injecting = false\n\tm.setActiveTurn(\"\")"]]
 existing = { test = "TestInjectAfterUnknownSubmitPreservesLateTurn", pattern = "expected: .*late" }
-replay = { test = "TestFormalInputCodexTarget", pattern = 'result=no_active_work target=""' }
+replay = { test = "TestFormalInputCodexTarget", pattern = 'result=no_active_work' }
 
 [[mutations]]
 id = "I5"

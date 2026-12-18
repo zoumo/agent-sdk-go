@@ -527,7 +527,6 @@ func (peer *sharedTurnPeer) interruptTurn(t *testing.T, ctx context.Context, tar
 	got := <-done
 	require.NoError(t, got.err)
 	require.Equal(t, agent.InterruptReceipt{
-		Target:     target,
 		Result:     agent.InterruptAcknowledged,
 		Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(true)},
 	}, got.receipt)
@@ -614,7 +613,6 @@ func TestSessionObservesSharedTurns(t *testing.T) {
 						idle := nextEvent(t, ctx, peer.stream)
 						require.Nil(t, idle.Native)
 						require.Equal(t, agent.StateIdle, payloadOf[agent.StateUpdatePayload](t, idle).State)
-						require.Equal(t, &agent.WorkEvidence{ID: "turn-x", Status: agent.WorkInactive}, idle.Work)
 					} else {
 						peer.send(t, sharedTurnCompleted("root-a", "turn-x", 1700000100, 1700000101))
 						require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
@@ -625,14 +623,14 @@ func TestSessionObservesSharedTurns(t *testing.T) {
 				chunk := nextEvent(t, ctx, peer.stream)
 				require.Nil(t, chunk.Native)
 				require.Equal(t, agent.EventAgentMessageChunk, chunk.Type())
-				require.Equal(t, &agent.WorkEvidence{ID: "turn-y"}, chunk.Work)
+				require.Equal(t, "turn-y", eventCodexMeta(t, chunk)["turnId"])
 				require.Equal(t, "from-y", payloadOf[agent.MessageChunk](t, chunk).Content[0].Text.Text)
 				peer.expectNoActiveWork(t, ctx)
 
 				peer.send(t, sharedTurnStarted("root-a", "turn-y", 1700000201))
 				startedY := nextEvent(t, ctx, peer.stream)
 				require.Nil(t, startedY.Native)
-				require.Equal(t, &agent.WorkEvidence{ID: "turn-y", Status: agent.WorkActive}, startedY.Work)
+				require.Equal(t, "turn-y", eventCodexMeta(t, startedY)["turnId"])
 				require.Equal(t, agent.StateRunning, payloadOf[agent.StateUpdatePayload](t, startedY).State)
 				peer.interruptTurn(t, ctx, "turn-y")
 
@@ -640,7 +638,7 @@ func TestSessionObservesSharedTurns(t *testing.T) {
 					peer.send(t, sharedTurnCompleted("root-a", "turn-x", 1700000100, 1700000202))
 					settledX := nextEvent(t, ctx, peer.stream)
 					require.Nil(t, settledX.Native)
-					require.Equal(t, &agent.WorkEvidence{ID: "turn-x", Status: agent.WorkTerminal}, settledX.Work)
+					require.Equal(t, "turn-x", eventCodexMeta(t, settledX)["turnId"])
 					settledXPayload := payloadOf[agent.StateUpdatePayload](t, settledX)
 					require.Equal(t, agent.StateRunning, settledXPayload.State)
 					require.Equal(t, "completed", settledXPayload.StopReason)
@@ -651,7 +649,7 @@ func TestSessionObservesSharedTurns(t *testing.T) {
 				peer.send(t, sharedTurnCompleted("root-a", "turn-y", 1700000201, 1700000203))
 				settledY := nextEvent(t, ctx, peer.stream)
 				require.Nil(t, settledY.Native)
-				require.Equal(t, &agent.WorkEvidence{ID: "turn-y", Status: agent.WorkTerminal}, settledY.Work)
+				require.Equal(t, "turn-y", eventCodexMeta(t, settledY)["turnId"])
 				payload := payloadOf[agent.StateUpdatePayload](t, settledY)
 				require.Equal(t, agent.StateIdle, payload.State)
 				require.Equal(t, "completed", payload.StopReason)
@@ -762,8 +760,8 @@ func TestSessionObservesSharedTurns(t *testing.T) {
 			synctest.Wait()
 			got := <-submitted
 			require.NoError(t, got.err)
-			require.Equal(t, agent.InputAppliedNewWork, got.receipt.Result)
-			require.Equal(t, "turn-x", got.receipt.WorkID)
+			require.Equal(t, agent.InputApplied, got.receipt.Result)
+			require.Equal(t, "turn-x", got.receipt.Submission)
 			peer.interruptTurn(t, ctx, "turn-x")
 
 			// Stale gen-1 completion cannot end the genuinely reused gen-2 turn.
@@ -901,7 +899,6 @@ func TestSessionObservesSharedTurns(t *testing.T) {
 		acked, err := session.Interrupt(ctx, agent.InterruptOptions{})
 		require.NoError(t, err)
 		require.Equal(t, agent.InterruptAcknowledged, acked.Result)
-		require.Equal(t, "turn-y", acked.Target)
 		require.Equal(t, "turn-y", <-interruptTargets)
 
 		require.NoError(t, conn2.Write(ctx, websocket.MessageText, []byte(sharedTurnCompleted("root-a", "turn-y", 1700000201, 1700000202))))
@@ -980,12 +977,11 @@ func TestSessionDeliversNativePlansAndApprovalBatches(t *testing.T) {
 					require.Equal(t, agent.NativeEventPayload{Reason: reason}, event.Payload)
 					requireCodexRaw(t, event, frame)
 					require.Empty(t, event.ItemID)
-					require.Nil(t, event.Work)
 					require.Nil(t, event.Replay)
 					return event
 				}
 				started := business(codexTurnStartedFrame)
-				require.Equal(t, &agent.WorkEvidence{ID: "turn-a", Status: agent.WorkActive}, started.Work)
+				require.Equal(t, "turn-a", eventCodexMeta(t, started)["turnId"])
 				require.Equal(t, agent.StateRunning, payloadOf[agent.StateUpdatePayload](t, started).State)
 				if !options.DisableNativeEvents {
 					for _, frame := range planFrames {
@@ -1030,7 +1026,7 @@ func TestSessionDeliversNativePlansAndApprovalBatches(t *testing.T) {
 					require.Equal(t, outcome, closed.Outcome)
 				}
 				terminal := business("")
-				require.Equal(t, &agent.WorkEvidence{ID: "turn-a", Status: agent.WorkTerminal}, terminal.Work)
+				require.Equal(t, "turn-a", eventCodexMeta(t, terminal)["turnId"])
 				require.Equal(t, agent.StateIdle, payloadOf[agent.StateUpdatePayload](t, terminal).State)
 				require.Empty(t, pendingInteractionEvents(t, session))
 				if !options.DisableNativeEvents {
@@ -1187,13 +1183,13 @@ func TestSessionPreservesChildEvidenceAndLineage(t *testing.T) {
 
 	root := nextEvent(t, ctx, stream)
 	require.Equal(t, message.Type(), root.Type())
-	assert.Equal(t, &agent.WorkEvidence{ID: "turn-a", Child: true}, message.Work)
-	assert.Equal(t, &agent.WorkEvidence{ID: "turn-a"}, root.Work)
+	assert.Equal(t, "turn-a", eventCodexMeta(t, message)["turnId"])
+	assert.Equal(t, "turn-a", eventCodexMeta(t, root)["turnId"])
+	assert.NotContains(t, eventCodexMeta(t, root), "sourceThreadId")
 	assert.Equal(t, message.Payload.(agent.AgentMessage).MessageID, root.Payload.(agent.AgentMessage).MessageID)
 	assert.NotEqual(t, message.ItemID, root.ItemID)
 
 	childTurnCompleted := nextEvent(t, ctx, stream)
-	assert.Nil(t, childTurnCompleted.Work)
 	assert.Equal(t, "turn-a", eventCodexMeta(t, childTurnCompleted)["turnId"])
 	assert.Equal(t, agent.EventSessionNativeEvent, childTurnCompleted.Type())
 	assert.Equal(t, "root-a", childTurnCompleted.SessionID)
@@ -1217,12 +1213,12 @@ func TestSessionPreservesChildEvidenceAndLineage(t *testing.T) {
 	assert.Equal(t, "communication-target-outside-confirmed-scope", observationMeta["observationReason"])
 
 	completed := nextEvent(t, ctx, stream)
-	assert.Equal(t, &agent.WorkEvidence{ID: "turn-a", Status: agent.WorkTerminal}, completed.Work)
+	assert.Equal(t, "turn-a", eventCodexMeta(t, completed)["turnId"])
 	encoded, err := json.Marshal(completed)
 	require.NoError(t, err)
 	var decoded agent.Event
 	require.NoError(t, json.Unmarshal(encoded, &decoded))
-	assert.Equal(t, completed.Work, decoded.Work)
+	assert.Equal(t, "turn-a", eventCodexMeta(t, decoded)["turnId"])
 	idle := payloadOf[agent.StateUpdatePayload](t, completed)
 	assert.Equal(t, agent.StateIdle, idle.State)
 	assert.Equal(t, "completed", idle.StopReason)

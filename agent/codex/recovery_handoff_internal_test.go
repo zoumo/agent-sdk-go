@@ -57,7 +57,7 @@ func TestHandoffBufferedTurns(t *testing.T) {
 				receipt, err := test.session.Interrupt(t.Context(), agent.InterruptOptions{})
 				require.NoError(t, err)
 				if snapshot == "active" {
-					require.Equal(t, "T5", receipt.Target)
+					require.Equal(t, agent.InterruptAcknowledged, receipt.Result)
 				} else {
 					require.Equal(t, agent.InterruptNoActiveWork, receipt.Result)
 				}
@@ -452,7 +452,7 @@ func TestSessionRecoveryWorkHandoff(t *testing.T) {
 					receipt, err := test.session.Interrupt(t.Context(), agent.InterruptOptions{})
 					require.NoError(t, err)
 					require.Equal(t, agent.InterruptReceipt{
-						Result: agent.InterruptAcknowledged, Target: "T3",
+						Result:     agent.InterruptAcknowledged,
 						Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(true)},
 					}, receipt)
 					require.Len(t, next.inputs, 1)

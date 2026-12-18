@@ -166,7 +166,6 @@ func TestPromptUsageAdmittedBeforeLaterWrite(t *testing.T) {
 						result := <-interrupted
 						require.NoError(t, result.err)
 						assert.Equal(t, agent.InterruptAcknowledged, result.receipt.Result)
-						assert.Equal(t, firstCompleted.Prompt.ID, result.receipt.Target)
 					}
 				}
 				if scenario.confirmed {

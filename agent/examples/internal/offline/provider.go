@@ -223,7 +223,7 @@ func (s *exampleSession) StartOrSteer(
 	if err != nil {
 		return agent.InputReceipt{}, err
 	}
-	receipt.Result = agent.InputAppliedBestEffort
+	receipt.Result = agent.InputApplied
 	return receipt, nil
 }
 

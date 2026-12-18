@@ -221,7 +221,7 @@ func beginInteraction(t *testing.T, ctx context.Context, session agent.Session, 
 	t.Helper()
 	receipt, err := session.StartOrSteer(ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: operation}}}})
 	require.NoError(t, err)
-	require.Equal(t, agent.InputAppliedNewWork, receipt.Result)
+	require.Equal(t, agent.InputApplied, receipt.Result)
 	requiresAction := false
 	for {
 		event, err := stream.Next(ctx)

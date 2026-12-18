@@ -238,7 +238,7 @@ func testSessionRecoveryLiveAuthority(t *testing.T, checkpoint bool) {
 			}
 			receipt, err := opened.Interrupt(ctx, agent.InterruptOptions{})
 			require.NoError(t, err)
-			require.Equal(t, "turn-a", receipt.Target)
+			require.Equal(t, agent.InterruptAcknowledged, receipt.Result)
 			assertAccepted(t, receipt.Acceptance)
 			drop()
 			client, err := core.NativeClient()

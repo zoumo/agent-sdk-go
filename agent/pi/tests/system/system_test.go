@@ -158,7 +158,7 @@ func TestPiSessionLifecycle(t *testing.T) {
 			input := agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "hello"}}}}
 			receipt, err := session.StartOrSteer(ctx, input)
 			require.NoError(t, err)
-			assert.Equal(t, agent.InputAppliedNewWork, receipt.Result)
+			assert.Equal(t, agent.InputApplied, receipt.Result)
 			require.NotEmpty(t, receipt.Submission)
 			assert.True(t, *receipt.Acceptance.NativeAccepted)
 			ev, err := stream.Next(ctx)
@@ -191,14 +191,13 @@ func TestPiSessionLifecycle(t *testing.T) {
 			image := agent.ContentBlock{Image: &agent.ContentBlockImage{Data: "aGk=", MIMEType: "image/png"}}
 			joined, err := session.StartOrSteer(ctx, agent.Input{Content: []agent.ContentBlock{input.Content[0], image}})
 			require.NoError(t, err)
-			assert.Equal(t, agent.InputAppliedBestEffort, joined.Result)
+			assert.Equal(t, agent.InputApplied, joined.Result)
 			handled, err := session.StartOrSteer(ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "/fixture"}}}})
 			require.NoError(t, err)
-			assert.Equal(t, agent.InputAppliedBestEffort, handled.Result)
+			assert.Equal(t, agent.InputApplied, handled.Result)
 			stopped, err := session.Interrupt(ctx, agent.InterruptOptions{})
 			require.NoError(t, err)
 			assert.Equal(t, agent.InterruptAcknowledged, stopped.Result)
-			assert.Equal(t, receipt.Submission, stopped.Target)
 			ev, err = stream.Next(ctx)
 			require.NoError(t, err)
 			state := ev.Payload.(agent.StateUpdatePayload)
@@ -209,7 +208,7 @@ func TestPiSessionLifecycle(t *testing.T) {
 			assert.Equal(t, agent.InterruptNoActiveWork, after.Result)
 			continued, err := session.StartOrSteer(ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "continue"}}}})
 			require.NoError(t, err)
-			assert.Equal(t, agent.InputAppliedNewWork, continued.Result)
+			assert.Equal(t, agent.InputApplied, continued.Result)
 			assert.NotEqual(t, receipt.Submission, continued.Submission)
 			for _, eventType := range []agent.EventType{
 				agent.EventSessionStateUpdate, agent.EventSessionNativeEvent,

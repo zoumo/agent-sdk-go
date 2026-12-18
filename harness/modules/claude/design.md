@@ -33,7 +33,7 @@ Claude adapter 将一个原生 Claude Session 暴露为一个 `agent.Session`。
 
 ## 后台工作
 
-Claude 的前台状态来自 `session_state_changed`。Idle 使本次前台工作进入 `WorkInactive`，保留原生仍列出的后台工作和前台输入能力。自动续跑使用后续原生 Running。Bash 工具结果只结算启动调用，后台任务的完成由原生任务事件或列表确认。
+Claude 的前台状态来自 `session_state_changed`。Idle 清除前台中断目标，保留原生仍列出的后台工作和前台输入能力。自动续跑使用后续原生 Running。Bash 工具结果只结算启动调用，后台任务的完成由原生任务事件或列表确认。
 
 适配器以当前附着的 `background_tasks_changed.tasks` 数组为完整列表，也接受 `task_started` 或 `task_updated` 的明确后台标记。缺失或 null 的列表不清除工作。`task_id`、`run_id` 和 `tool_use_id` 关联任务、执行实例和工具。列表可以早于开始通知。已知旧实例的通知不结算当前实例，后台标记变化不改变子 Agent 的成员关系。未明确后台化的 Agent 不进入列表。
 

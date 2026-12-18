@@ -280,14 +280,12 @@ func (s *session) StartOrSteer(
 		}
 		s.workActive = true
 	}
-	target := s.activeSubmit
 	s.mu.Unlock()
 
 	sent := true
 	return agent.InputReceipt{
 		Submission: submissionID,
-		WorkID:     target,
-		Result:     agent.InputAppliedBestEffort,
+		Result:     agent.InputApplied,
 		Acceptance: agent.Acceptance{Sent: &sent},
 	}, nil
 }
@@ -343,7 +341,7 @@ func (s *session) Interrupt(
 	target := s.activeSubmit
 	if previous := s.interrupt; once && previous.Reusable() {
 		s.mu.Unlock()
-		return previous.Wait(ctx, target)
+		return previous.Wait(ctx)
 	}
 	if s.closed {
 		s.mu.Unlock()
@@ -354,7 +352,6 @@ func (s *session) Interrupt(
 			nil,
 		)
 	}
-	receipt.Target = target
 	if target == "" {
 		s.mu.Unlock()
 		receipt.Result = agent.InterruptNoActiveWork

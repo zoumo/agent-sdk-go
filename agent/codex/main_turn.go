@@ -86,13 +86,6 @@ func (m *mainTurnOwnership) acceptSubmit(before submitSnapshot, turnID string, r
 	}
 }
 
-func (before submitSnapshot) result(turnID string) agent.InputResult {
-	if before.activeTurn == turnID {
-		return agent.InputAppliedCurrentWork
-	}
-	return agent.InputAppliedNewWork
-}
-
 func (m *mainTurnOwnership) beginInject() bool {
 	if m.inputBlocked() {
 		return false
@@ -174,6 +167,9 @@ func (m *mainTurnOwnership) newerGeneration(turnID string, startedAt int64) bool
 }
 
 func (m *mainTurnOwnership) observeStarted(turnID string, startedAt int64) bool {
+	if entry, ok := m.retiredState(turnID); ok && entry.startedAt > 0 && startedAt > 0 && startedAt <= entry.startedAt {
+		return false
+	}
 	if turnID == "" || m.startedTurn == turnID || m.isIdle(turnID) {
 		return false
 	}
@@ -199,7 +195,7 @@ func (m *mainTurnOwnership) observeCompleted(turnID string, startedAt int64) boo
 	if m.activeTurn != "" {
 		switch {
 		case m.activeTurn == turnID:
-			if wasRetired && entry.completed && startedAt > 0 && startedAt == entry.startedAt && m.activeStart > startedAt {
+			if wasRetired && entry.completed && startedAt > 0 && startedAt <= entry.startedAt {
 				return false
 			}
 			if startedAt == 0 {

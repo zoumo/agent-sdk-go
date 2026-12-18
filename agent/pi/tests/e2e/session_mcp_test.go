@@ -304,7 +304,7 @@ func runMCPProbe(t *testing.T, ctx context.Context, session agent.Session, strea
 	t.Helper()
 	receipt, err := session.StartOrSteer(ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "probe " + target}}}})
 	require.NoError(t, err)
-	require.Equal(t, agent.InputAppliedNewWork, receipt.Result)
+	require.Equal(t, agent.InputApplied, receipt.Result)
 	seen := false
 	for {
 		event, err := stream.Next(ctx)

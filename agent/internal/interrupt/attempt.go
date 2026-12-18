@@ -35,12 +35,12 @@ func (attempt *Attempt) Finish(receipt agent.InterruptReceipt, err error) {
 	close(attempt.done)
 }
 
-func (attempt *Attempt) Wait(ctx context.Context, target string) (agent.InterruptReceipt, error) {
+func (attempt *Attempt) Wait(ctx context.Context) (agent.InterruptReceipt, error) {
 	select {
 	case <-attempt.done:
 		return clone(attempt.receipt), attempt.err
 	case <-ctx.Done():
-		return agent.InterruptReceipt{Target: target}, &agent.Error{
+		return agent.InterruptReceipt{}, &agent.Error{
 			Code: agent.ErrorOutcomeUnknown, Message: "interrupt still pending", Cause: ctx.Err(),
 		}
 	}

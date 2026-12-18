@@ -71,7 +71,7 @@ func TestOpenClaimsNativeIdentityBeforeAnyUserInput(t *testing.T) {
 					Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "one input"}}},
 				})
 				require.NoError(t, err)
-				assert.Equal(t, agent.InputAppliedBestEffort, receipt.Result)
+				assert.Equal(t, agent.InputApplied, receipt.Result)
 				assert.Nil(t, receipt.Acceptance.NativeAccepted)
 				seenCommands, seenAnswer := false, false
 				for {

@@ -135,7 +135,7 @@ func (f extensionFlow) prompt(prompt string) error {
 	if err != nil {
 		return fmt.Errorf("submit Pi prompt: %w", err)
 	}
-	if receipt.Submission == "" || receipt.Result != agent.InputAppliedNewWork || !nativeAccepted(receipt.Acceptance) {
+	if receipt.Submission == "" || receipt.Result != agent.InputApplied || !nativeAccepted(receipt.Acceptance) {
 		return fmt.Errorf("pi: prompt did not start work: %s", receipt.Result)
 	}
 	return f.output.Encode(map[string]any{"type": "input.receipt", "receipt": receipt})

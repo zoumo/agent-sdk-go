@@ -135,7 +135,7 @@ func TestTraceStartOrSteerSynthetic(t *testing.T) {
 				assert.ErrorIs(t, err, context.Canceled)
 			} else {
 				require.NoError(t, err)
-				assert.Equal(t, agent.InputAppliedBestEffort, receipt.Result)
+				assert.Equal(t, agent.InputApplied, receipt.Result)
 				assert.NotEmpty(t, receipt.Submission)
 				require.NotNil(t, receipt.Acceptance.Sent)
 				assert.True(t, *receipt.Acceptance.Sent)
@@ -206,7 +206,7 @@ func TestTraceNilContextDoesNotAdmitOrPoisonSession(t *testing.T) {
 
 	receipt, err = session.StartOrSteer(ctx, claudeTextInput("after nil"))
 	require.NoError(t, err)
-	assert.Equal(t, agent.InputAppliedBestEffort, receipt.Result)
+	assert.Equal(t, agent.InputApplied, receipt.Result)
 	require.NotNil(t, receipt.Acceptance.Sent)
 	assert.True(t, *receipt.Acceptance.Sent)
 	assert.Equal(t, 1, recorder.starts)
@@ -251,7 +251,7 @@ func TestTracePromptSyntheticBestEffortAndRapidInputs(t *testing.T) {
 				}
 				receipt, err := session.StartOrSteer(submitCtx, claudeTextInput(fmt.Sprintf("prompt-%d", i)))
 				require.NoError(t, err)
-				assert.Equal(t, agent.InputAppliedBestEffort, receipt.Result)
+				assert.Equal(t, agent.InputApplied, receipt.Result)
 				require.NotNil(t, receipt.Acceptance.Sent)
 				assert.True(t, *receipt.Acceptance.Sent)
 				{

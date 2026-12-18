@@ -339,12 +339,9 @@ func (s *session) reattach(ctx context.Context, client *codex.Client) (*codex.Se
 		} else {
 			s.state = new(agent.StateIdle)
 		}
-		for _, turnID := range []string{s.checkpoint.previous, s.checkpoint.current} {
-			if turnID == "" || turnID == work.activeTurn || turnID == overlap.idleTurn {
-				continue
-			}
-			if entry, ok := s.mainTurn.retiredState(turnID); ok && entry.completed {
-				work.markRetired(turnID, entry.startedAt, true)
+		for turnID, entry := range s.mainTurn.retired {
+			if turnID != work.activeTurn && turnID != overlap.idleTurn {
+				work.markRetired(turnID, entry.startedAt, entry.completed)
 			}
 		}
 		if work.activeTurn != "" && work.activeTurn == s.mainTurn.activeTurn {
@@ -455,10 +452,5 @@ func (s *session) publishHandoffState(turn string, previous, next agent.SessionS
 	if err != nil {
 		return err
 	}
-	status := agent.WorkActive
-	if next == agent.StateIdle {
-		status = agent.WorkInactive
-	}
-	event.Work = &agent.WorkEvidence{ID: turn, Status: status}
 	return s.publishObserved(codex.Received{Source: source}, []agent.Event{event})
 }

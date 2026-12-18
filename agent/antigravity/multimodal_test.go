@@ -89,7 +89,7 @@ func TestMultimodalPromptNegotiation(t *testing.T) {
 
 					receipt, err := session.StartOrSteer(ctx, input)
 					require.NoError(t, err)
-					assert.Equal(t, agent.InputAppliedBestEffort, receipt.Result)
+					assert.Equal(t, agent.InputApplied, receipt.Result)
 					assert.Equal(t, new(true), receipt.Acceptance.Sent)
 					assert.Nil(t, receipt.Acceptance.NativeAccepted)
 					request := peer.next(t, ctx, "session/prompt")

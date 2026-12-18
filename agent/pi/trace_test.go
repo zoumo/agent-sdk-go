@@ -89,7 +89,7 @@ func TestPiSubmissionTraceIsLocal(t *testing.T) {
 				Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "hello"}}},
 			})
 			require.NoError(t, err)
-			require.Equal(t, agent.InputAppliedNewWork, receipt.Result)
+			require.Equal(t, agent.InputApplied, receipt.Result)
 
 			var submissions []sdktrace.ReadOnlySpan
 			for _, span := range spans.Ended() {

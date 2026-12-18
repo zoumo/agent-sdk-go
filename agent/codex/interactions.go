@@ -458,6 +458,9 @@ func (s *session) registerInteraction(
 	}
 
 	interaction.requested = requestedEvent
+	if !s.nativeEvents.Disabled && interaction.received.Raw != nil {
+		interaction.requested.Native = &agent.NativeEvent{AgentType: "codex", Raw: interaction.received.Raw}
+	}
 	s.interactions[interaction.ref] = interaction
 	if interaction.requestKey != "" {
 		s.requestRefs[interaction.requestKey] = interaction.ref

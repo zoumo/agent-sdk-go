@@ -328,11 +328,10 @@ func (s *session) reattach(ctx context.Context, client *codex.Client) (*codex.Se
 		s.reconciling = true
 		s.native, s.client = native, client
 		state, _ := rootStatus(response.Thread.Status)
-		overlap.previous = eventenvelope.PreviousState(s.state)
-		s.state = &state
-		if state != overlap.previous {
-			overlap.snapshot = s.state
+		if state != eventenvelope.PreviousState(s.state) {
+			overlap.previous = s.state
 		}
+		s.state = &state
 		if state == agent.StateIdle {
 			overlap.idleTurn = s.mainTurn.activeTurn
 			if overlap.turns[overlap.candidate.current] {
@@ -418,7 +417,6 @@ func (s *session) finishHandoff(ctx context.Context, deliver func(codex.Received
 		return err
 	}
 	overlap := s.overlap
-	publish := overlap.snapshot != nil && s.state == overlap.snapshot
 	turn := s.mainTurn.activeTurn
 	if overlap.idleTurn != "" {
 		turn = overlap.idleTurn
@@ -429,12 +427,12 @@ func (s *session) finishHandoff(ctx context.Context, deliver func(codex.Received
 	s.cancelRecovery = nil
 	statusSnapshot := s.background.Snapshot(*s.state)
 	s.mu.Unlock()
-	if !publish {
+	if overlap.previous == nil {
 		return nil
 	}
 	source := ct.EventIdentity{ThreadID: s.id, TurnID: turn}
 	event, err := s.newEvent(codex.Received{Source: source},
-		"thread/resume", "", agent.StateUpdatePayload{PreviousState: overlap.previous, SessionStatus: statusSnapshot}, time.Now().UTC(), nil)
+		"thread/resume", "", agent.StateUpdatePayload{PreviousState: *overlap.previous, SessionStatus: statusSnapshot}, time.Now().UTC(), nil)
 	if err != nil {
 		return err
 	}

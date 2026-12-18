@@ -79,9 +79,10 @@ func TestChildSettlementPreservesRootStatus(t *testing.T) {
 		{"approval cleared", waiting, activeStatus, completed, agent.StateRunning},
 		{"approval started", activeStatus, waiting, idle, agent.StateRequiresAction},
 		{"root settled", waiting, idleStatus, completed, agent.StateIdle},
-		{"root completed", waiting, endT3, idle, agent.StateIdle},
-		{"root started", waiting, startT3, idle, agent.StateRunning},
-		{"no root evidence", "", "", completed, agent.StateUnknown},
+		{"root completed", waiting, endT3, idle, agent.StateRequiresAction},
+		{"root started", waiting, startT3, idle, agent.StateRequiresAction},
+		{"start snapshot", "", "", completed, agent.StateIdle},
+		{"unknown root", strings.Replace(idleStatus, "idle", "future", 1), "", completed, agent.StateUnknown},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			withCheckpoint(t, func(t *testing.T, run *checkpointRun) {
@@ -99,16 +100,13 @@ func TestChildSettlementPreservesRootStatus(t *testing.T) {
 				require.True(t, pending.Blocking)
 				if test.change != "" {
 					send(test.change)
-					require.Equal(t, agent.StateRequiresAction, state())
+					require.Equal(t, test.want, state())
 				}
 				send(test.settlement)
 				closed := run.nextEvent(t).Payload.(agent.InteractionClosedPayload)
 				require.Equal(t, pending.Interaction, closed.Interaction)
 				require.Equal(t, agent.InteractionExpired, closed.Outcome)
 				require.Equal(t, test.want, run.session.Status().State)
-				if test.change != "" && test.want != agent.StateRequiresAction {
-					require.Equal(t, test.want, state())
-				}
 				send(idleStatus)
 				update := run.nextEvent(t).Payload.(agent.StateUpdatePayload)
 				require.Equal(t, test.want, update.PreviousState)
@@ -226,6 +224,8 @@ func TestCrossTurnCommandExecution(t *testing.T) {
 					}()
 					_, err := test.session.StartOrSteer(t.Context(), agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "next"}}}})
 					require.NoError(t, err)
+					first.notifyLifecycle(t, activeStatus)
+					require.Equal(t, agent.StateRunning, test.nextEvent(t).Payload.(agent.StateUpdatePayload).State)
 					first.notifyLifecycle(t, strings.ReplaceAll(startT3, "T3", "T4"))
 					require.Equal(t, "T4", checkpointEventMeta(t, test.nextEvent(t))["turnId"])
 					first.notifyItem(t, "1", "T4", "completed", checkpointMessage("seen"))
@@ -305,6 +305,7 @@ func TestReusedTurnRejectsCompletionBeforeStart(t *testing.T) {
 		for _, frame := range []string{
 			strings.Replace(startT3, `"items":[]`, `"startedAt":10,"items":[]`, 1),
 			strings.Replace(endT3, `"items":[]`, `"startedAt":10,"completedAt":11,"items":[]`, 1),
+			activeStatus,
 			strings.Replace(startT3, `"items":[]`, `"startedAt":30,"items":[]`, 1),
 			strings.Replace(endT3, `"items":[]`, `"completedAt":11,"items":[]`, 1),
 		} {

@@ -12,7 +12,9 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent"
 )
 
-func TestSessionStatusAcceptedTurnIgnoresUnscopedIdle(t *testing.T) {
+const codexWaitingFrame = `<{"method":"thread/status/changed","params":{"threadId":"root-a","status":{"type":"active","activeFlags":["waitingOnApproval"]}}}`
+
+func TestSessionStatusFollowsRootNotifications(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
 	const unscopedIdle = `<{"method":"thread/status/changed","params":{"threadId":"root-a","status":{"type":"idle"}}}`
@@ -24,9 +26,11 @@ func TestSessionStatusAcceptedTurnIgnoresUnscopedIdle(t *testing.T) {
 		`<{"id":93,"result":{"turn":{"id":"turn-a","items":[],"status":"inProgress"}}}`,
 		unscopedIdle,
 		codexTurnStartedFrame,
+		codexWaitingFrame,
 		approval,
 		`>{"id":"status-approval","result":{"decision":"accept"}}`,
 		resolved,
+		unscopedIdle,
 		completed,
 	)
 	frames = append(frames, codexCloseFrames(94, "root-a")...)
@@ -42,28 +46,25 @@ func TestSessionStatusAcceptedTurnIgnoresUnscopedIdle(t *testing.T) {
 	t.Cleanup(start.releaseOnce)
 	t.Cleanup(resolution.releaseOnce)
 	t.Cleanup(completion.releaseOnce)
-	assert.Equal(t, agent.StateUnknown, session.Status().State)
+	assert.Equal(t, agent.StateIdle, session.Status().State)
 	submitInteractionTurn(t, ctx, session)
 	awaitSignal(t, start.entered, "native turn start")
-	assert.Equal(t, agent.StateRunning, session.Status().State)
+	assert.Equal(t, agent.StateIdle, session.Status().State)
 	assert.Equal(t, []agent.BackgroundWork{}, session.Status().Background)
 	require.Equal(t, agent.ErrorUnsupported, agent.CodeOf(session.CancelBackground(ctx, nil)))
 	start.releaseOnce()
 	idle := nextEvent(t, ctx, stream)
-	require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, idle.Payload)
+	require.Equal(t, agent.StateIdle, payloadOf[agent.StateUpdatePayload](t, idle).State)
 	requireCodexRaw(t, idle, unscopedIdle)
 	started := nextEvent(t, ctx, stream)
-	require.Equal(t, agent.StateRunning, payloadOf[agent.StateUpdatePayload](t, started).State)
+	require.Equal(t, agent.StateIdle, payloadOf[agent.StateUpdatePayload](t, started).State)
 	requireCodexRaw(t, started, codexTurnStartedFrame)
-	requestEvent := nextEvent(t, ctx, stream)
-	require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventExpanded}, requestEvent.Payload)
-	requireCodexRaw(t, requestEvent, approval)
 	requiresAction := nextEvent(t, ctx, stream)
 	require.Equal(t, agent.StateRequiresAction, payloadOf[agent.StateUpdatePayload](t, requiresAction).State)
-	require.Nil(t, requiresAction.Native)
+	requireCodexRaw(t, requiresAction, codexWaitingFrame)
 	requested := nextEvent(t, ctx, stream)
 	ref := payloadOf[agent.InteractionRequestedPayload](t, requested).Interaction
-	require.Nil(t, requested.Native)
+	requireCodexRaw(t, requested, approval)
 	assert.Equal(t, agent.StateRequiresAction, session.Status().State)
 
 	// Let the write receipt settle before delivering the server resolution.
@@ -79,6 +80,7 @@ func TestSessionStatusAcceptedTurnIgnoresUnscopedIdle(t *testing.T) {
 	}, false)
 
 	completion.releaseOnce()
+	require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 	terminal := nextEvent(t, ctx, stream)
 	require.Equal(t, agent.StateIdle, payloadOf[agent.StateUpdatePayload](t, terminal).State)
 	requireCodexRaw(t, terminal, completed)

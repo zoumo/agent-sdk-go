@@ -236,6 +236,14 @@ func (s *session) acceptsMainTurnContent(turnID string) bool {
 	return s.mainTurn.acceptsContent(turnID)
 }
 
+func (s *session) previousStateLocked() agent.SessionState {
+	if previous := s.overlap.previous; previous != nil {
+		s.overlap.previous = nil
+		return *previous
+	}
+	return eventenvelope.PreviousState(s.state)
+}
+
 func (s *session) turnStarted(received codex.Received) ([]agent.Event, error) {
 	data, ok := received.Event.Data.(*codextypes.TurnStartedNotification)
 	if !ok || data.Turn.ID == "" {
@@ -255,8 +263,8 @@ func (s *session) turnStarted(received codex.Received) ([]agent.Event, error) {
 			"Codex turn start does not belong to the current session work",
 		)
 	}
-	previous := eventenvelope.PreviousState(s.state)
-	status := s.background.Snapshot(previous)
+	previous := s.previousStateLocked()
+	status := s.background.Snapshot(eventenvelope.PreviousState(s.state))
 	s.mu.Unlock()
 
 	payload := agent.StateUpdatePayload{
@@ -293,9 +301,9 @@ func (s *session) turnCompleted(received codex.Received) ([]agent.Event, error) 
 			"Codex turn completion does not belong to the current session work",
 		)
 	}
-	previous := eventenvelope.PreviousState(s.state)
+	previous := s.previousStateLocked()
 	interactions := s.takeThreadInteractionsLocked(s.id, data.Turn.ID, false)
-	status := s.background.Snapshot(previous)
+	status := s.background.Snapshot(eventenvelope.PreviousState(s.state))
 	s.mu.Unlock()
 
 	events := s.closedInteractionEvents(
@@ -373,7 +381,7 @@ func (s *session) threadStatusChanged(received codex.Received) ([]agent.Event, e
 	}
 	state, stopReason := rootStatus(data.Status)
 	s.mu.Lock()
-	previous := eventenvelope.PreviousState(s.state)
+	previous := s.previousStateLocked()
 	var interactions []*pendingInteraction
 	idleObserved := state == agent.StateIdle
 	if idleObserved && !s.mainTurn.awaitingStart() {

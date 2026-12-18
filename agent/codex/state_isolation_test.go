@@ -19,9 +19,9 @@ func TestStateEventMutationDoesNotChangeNextTransition(t *testing.T) {
 		count int
 		state agent.SessionState
 	}{
-		{name: "turn_started", count: 1, state: agent.StateRunning},
+		{name: "turn_started", count: 1, state: agent.StateIdle},
 		{
-			name: "permission", after: []string{commandApprovalRequest("approval-1")},
+			name: "permission", after: []string{codexWaitingFrame, commandApprovalRequest("approval-1")},
 			count: 3, state: agent.StateRequiresAction,
 		},
 		{

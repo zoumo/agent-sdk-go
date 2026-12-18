@@ -27,9 +27,8 @@ type turnCheckpoint struct {
 
 type recoveryOverlap struct {
 	beforeResume int
-	previous     agent.SessionState
+	previous     *agent.SessionState
 	idleTurn     string
-	snapshot     *agent.SessionState
 	remaining    int
 	candidate    turnCheckpoint
 	delivered    map[string]turnFacts

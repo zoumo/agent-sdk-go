@@ -30,8 +30,7 @@ func TestDefiniteNotSentLeavesInteractionRetryable(t *testing.T) {
 	session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
 
 	submitInteractionTurn(t, ctx, session)
-	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
-	require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
+	require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 	published := nextEvent(t, ctx, stream)
 	requested, ok := published.Payload.(agent.InteractionRequestedPayload)
 	require.True(t, ok)
@@ -143,8 +142,7 @@ func TestOutcomeUnknownConsumesInteractionAuthority(t *testing.T) {
 	t.Cleanup(gate.releaseOnce)
 
 	submitInteractionTurn(t, ctx, session)
-	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
-	require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
+	require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 	published := nextEvent(t, ctx, stream)
 	requested, ok := published.Payload.(agent.InteractionRequestedPayload)
 	require.True(t, ok)
@@ -242,8 +240,7 @@ func TestAnswerInFlightWaitsForNativeLifecycleSettlement(t *testing.T) {
 	t.Cleanup(gate.releaseOnce)
 
 	submitInteractionTurn(t, ctx, session)
-	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
-	require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
+	require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 	requested := nextInteractionRequested(t, ctx, stream)
 
 	writer.arm()
@@ -309,8 +306,7 @@ func TestSessionCloseReportsStableInFlightAnswerOutcome(t *testing.T) {
 	t.Cleanup(writer.releaseOnce)
 
 	submitInteractionTurn(t, ctx, session)
-	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
-	require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
+	require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 	requested := nextInteractionRequested(t, ctx, stream)
 
 	writer.arm()
@@ -454,8 +450,7 @@ func TestPreAnswerLifecyclePreservesTerminalMapping(t *testing.T) {
 			)
 
 			submitInteractionTurn(t, ctx, session)
-			require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
-			require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
+			require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 			requested := nextInteractionRequested(t, ctx, stream)
 			if test.syncModel != "" {
 				_, err := session.SetConfig(ctx, agent.ConfigChange{
@@ -500,7 +495,7 @@ func TestMultipleInteractionsCloseInRegistrationOrder(t *testing.T) {
 	)
 
 	submitInteractionTurn(t, ctx, session)
-	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+	require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 	var requested []agent.InteractionRequestedPayload
 	for len(requested) != 3 {
 		event := nextBusinessEvent(t, ctx, stream)
@@ -548,8 +543,7 @@ func TestPendingInteractionClosesForTerminalNativeThreadStatus(t *testing.T) {
 	)
 
 	submitInteractionTurn(t, ctx, session)
-	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
-	require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
+	require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 	requested := nextInteractionRequested(t, ctx, stream)
 
 	closed := nextInteractionClosed(t, ctx, stream)
@@ -558,7 +552,7 @@ func TestPendingInteractionClosesForTerminalNativeThreadStatus(t *testing.T) {
 	assert.Equal(t, "thread_unavailable", closed.Reason)
 	payload := nextStatePayload(t, ctx, stream)
 	assert.Equal(t, agent.StateUnknown, payload.State)
-	assert.Equal(t, agent.StateRequiresAction, payload.PreviousState)
+	assert.Equal(t, agent.StateIdle, payload.PreviousState)
 	assert.Equal(t, "systemError", payload.StopReason)
 }
 
@@ -843,9 +837,6 @@ func errorReason(t *testing.T, err error) string {
 	return classified.Reason
 }
 
-// The answer and observer can race to settle an unknown write. A local
-// settlement is one business batch alongside a separate consumed notification.
-// When the observer settles, the notification heads the same business batch.
 func requireLedgerSettlement(
 	t *testing.T,
 	ctx context.Context,
@@ -855,23 +846,20 @@ func requireLedgerSettlement(
 	allowLocalSettlement bool,
 ) {
 	t.Helper()
-	source, closed, state := nextEvent(t, ctx, stream), nextEvent(t, ctx, stream), nextEvent(t, ctx, stream)
-	if source.Type() != agent.EventSessionNativeEvent {
-		require.True(t, allowLocalSettlement, "the observer must publish the settlement batch")
-		source, closed, state = state, source, closed
+	closed := nextEvent(t, ctx, stream)
+	if closed.Type() == agent.EventSessionNativeEvent {
+		require.True(t, allowLocalSettlement)
+		require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, closed.Payload)
+		requireCodexRaw(t, closed, resolutionFrame)
+		closed = nextEvent(t, ctx, stream)
+		require.Nil(t, closed.Native)
+	} else if closed.Native == nil {
+		require.True(t, allowLocalSettlement)
+		source := nextEvent(t, ctx, stream)
 		require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, source.Payload)
-	} else if allowLocalSettlement {
-		require.Contains(t, []agent.NativeEventReason{agent.NativeEventConsumed, agent.NativeEventExpanded},
-			payloadOf[agent.NativeEventPayload](t, source).Reason)
+		requireCodexRaw(t, source, resolutionFrame)
 	} else {
-		require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventExpanded}, source.Payload)
+		requireCodexRaw(t, closed, resolutionFrame)
 	}
-	requireCodexRaw(t, source, resolutionFrame)
-	require.Nil(t, closed.Native)
-	require.Nil(t, state.Native)
 	require.Equal(t, want, closed.Payload)
-	require.Equal(t, agent.StateUpdatePayload{
-		PreviousState: agent.StateRequiresAction,
-		SessionStatus: agent.SessionStatus{State: agent.StateRunning, Background: []agent.BackgroundWork{}},
-	}, state.Payload)
 }

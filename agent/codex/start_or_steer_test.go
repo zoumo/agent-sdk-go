@@ -448,7 +448,11 @@ func testStartOrSteerAfterTerminalEvent(t *testing.T, terminalFrame, stopReason 
 	require.Equal(t, agent.StateRunning, payloadOf[agent.StateUpdatePayload](t, running).State)
 	assert.Equal(t, "turn-a", eventCodexMeta(t, running)["turnId"])
 	idle := nextEvent(t, ctx, stream)
-	assert.Equal(t, "turn-a", eventCodexMeta(t, idle)["turnId"])
+	if stopReason != "" {
+		assert.Equal(t, "turn-a", eventCodexMeta(t, idle)["turnId"])
+	} else {
+		assert.NotContains(t, eventCodexMeta(t, idle), "turnId")
+	}
 	terminal := payloadOf[agent.StateUpdatePayload](t, idle)
 	require.Equal(t, agent.StateIdle, terminal.State)
 	assert.Equal(t, stopReason, terminal.StopReason)

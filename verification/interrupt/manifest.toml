@@ -1,5 +1,5 @@
 id = "interrupt"
-commit = "7f6c050322482d40c1d245adc920add04250a6fd"
+commit = "9ed6e3ff7a927fc6112967d5ed2e629c64db10e4"
 directories = [
   "agent/internal/interrupt", "agent/codex", "agent/claude", "internal/claudecontrol",
   "client/codex", "client/claude",
@@ -64,15 +64,15 @@ tests = [
 "agent/codex/dynamic_tools.go" = "e427ab716f5cf2321eac656cbe79c00b75cfcd3668cad18f967ee5df5297be31"
 "agent/codex/error_reasons.go" = "6573a1b79441539c008e8a2ffda24df3e4130527d493efd769c212570ec39050"
 "agent/codex/errors.go" = "26a3ba24560ef07aa4c974821e8c84993850bcf1f2b14097e7e82dba8777be8f"
-"agent/codex/events.go" = "99a57a0d92a008e386de13fa049e128e11be1aa6737ca8d2014d9983f7158818"
+"agent/codex/events.go" = "097c7f72af450e1afc693674c6f7283804d0bf16bbb57157c6f448bef926361d"
 "agent/codex/history.go" = "daa0152f95dc02f3f6ba23a6f69f418242e583eab5b76980d7976929972da02c"
 "agent/codex/history_items.go" = "68f1cc2747d12cf9cab3642d7cc280f2ba9eedf38bc085ae61d8278d1f933860"
 "agent/codex/history_pages.go" = "37107622a2aafd12fc27dad68abcefd4e1d84d48caf4ce1c4b6c61fb5585237a"
 "agent/codex/inject.go" = "eeaa90cc8b1811a7faf4d56a1c5e1cc88a121d22332e6b66eb79bf9f332d4675"
 "agent/codex/input.go" = "a9a55f9c14343d9ab168934907476831df0c6b7f4610e389ccb2c3c749f1f656"
-"agent/codex/interactions.go" = "24b04849a854e3e807e704d3150389f397e4be2df6b80675622f79946e3ccba3"
+"agent/codex/interactions.go" = "67226c0480c00d44733c6a1d584473b750eae418483bb34ece76cf1b03be3b73"
 "agent/codex/listener.go" = "8d2b8bcd55aa07745b519dee639a97cff04ab354b52fc7c78819d3a594ee5d8d"
-"agent/codex/main_turn.go" = "6f09127bbef6d8cf59ed9f1c45c7e722e05650d0642353daf738f4798ec5d3e1"
+"agent/codex/main_turn.go" = "dd0225d98afc4640f789f1087a6862bda3351b9eedac62c7faf78cc736885d77"
 "agent/codex/mcp_elicitation.go" = "4e655b5405daa6628b6da9963d3168daff8edb44a226c27f172f034d2872fe03"
 "agent/codex/permissions.go" = "2847b51d95f30f4524fbba5bbefe0262b1794507c0dc3d649b7420677251964c"
 "agent/codex/process.go" = "5a0209ead0516c9ab4cb92e7aa405172ef530763b7824cb9a8023064bd53a766"

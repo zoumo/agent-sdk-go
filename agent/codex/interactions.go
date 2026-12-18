@@ -1048,33 +1048,17 @@ func (s *session) clearInteractionsLocked() []*pendingInteraction {
 	return interactions
 }
 
-func (s *session) takeTurnInteractionsLocked(turnID string) []*pendingInteraction {
+func (s *session) takeThreadInteractionsLocked(threadID, turnID string, includeStandalone bool) []*pendingInteraction {
 	selected := make(map[agent.InteractionRef]*pendingInteraction)
 	for ref, interaction := range s.interactions {
-		if interaction.threadID != s.ID() || interaction.turnID != turnID {
+		if interaction.threadID != threadID || (turnID != "" && interaction.turnID != turnID) {
+			continue
+		}
+		if interaction.turnID == "" && !includeStandalone {
 			continue
 		}
 		selected[ref] = interaction
-		delete(s.interactions, ref)
-		if s.requestRefs[interaction.requestKey] == ref {
-			delete(s.requestRefs, interaction.requestKey)
-		}
-	}
-	return sortedInteractions(selected)
-}
-
-func (s *session) takeIdleTurnInteractionsLocked(threadID string) []*pendingInteraction {
-	selected := make(map[agent.InteractionRef]*pendingInteraction)
-	for ref, interaction := range s.interactions {
-		// Standalone MCP elicitations have no turn to expire at idle.
-		if interaction.threadID != threadID || interaction.turnID == "" {
-			continue
-		}
-		selected[ref] = interaction
-		delete(s.interactions, ref)
-		if s.requestRefs[interaction.requestKey] == ref {
-			delete(s.requestRefs, interaction.requestKey)
-		}
+		s.removeInteractionLocked(interaction)
 	}
 	return sortedInteractions(selected)
 }

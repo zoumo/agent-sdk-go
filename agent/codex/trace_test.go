@@ -225,14 +225,10 @@ func TestPromptTraceConsecutiveCodexSynthetic(t *testing.T) {
 		fmt.Sprintf(`<{"id":%d,"result":{"status":"unsubscribed"}}`, id),
 	)
 	session := openStartOrSteerSession(t, ctx, frames...)
-	for i, call := range calls {
+	for _, call := range calls {
 		receipt, err := session.StartOrSteer(call.ctx, textInput("hello"))
 		require.NoError(t, err)
-		if i == 0 {
-			assert.Equal(t, agent.InputApplied, receipt.Result)
-		} else {
-			assert.Equal(t, agent.InputApplied, receipt.Result)
-		}
+		assert.Equal(t, agent.InputApplied, receipt.Result)
 		assert.Equal(t, "turn-a", receipt.Submission)
 	}
 }

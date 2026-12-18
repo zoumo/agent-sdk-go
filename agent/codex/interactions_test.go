@@ -405,9 +405,56 @@ func TestChildInteractionsRetainOriginalAuthority(t *testing.T) {
 	}
 }
 
+const childForm = `<{"id":"child-request","method":"item/tool/requestUserInput","params":{"threadId":"child-a","turnId":"turn-a","itemId":"child-form","isBlocking":true,"questions":[{"id":"choice","header":"Choice","question":"Pick one","options":[{"label":"A","description":"Option A"}],"isOther":false,"isSecret":false}]}}`
+
+func TestChildSettlementInvalidatesOnlyItsOwnRequest(t *testing.T) {
+	for _, test := range []struct {
+		name, settlement, survivor string
+		outcome                    agent.InteractionOutcome
+	}{
+		{"turn completion", `<{"method":"turn/completed","params":{"threadId":"child-a","turn":{"id":"turn-a","items":[],"status":"completed"}}}`, "root-a", agent.InteractionExpired},
+		{"thread unload", `<{"method":"thread/status/changed","params":{"threadId":"child-a","status":{"type":"notLoaded"}}}`, "child-b", agent.InteractionCancelled},
+		{"thread idle", `<{"method":"thread/status/changed","params":{"threadId":"child-a","status":{"type":"idle"}}}`, "root-a", agent.InteractionExpired},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+			defer cancel()
+			frames := interactionSessionFrames(
+				`<{"method":"thread/started","params":{"thread":{"id":"child-a","parentThreadId":"root-a"}}}`,
+				`<{"method":"thread/started","params":{"thread":{"id":"child-b","parentThreadId":"root-a"}}}`,
+				childForm,
+				strings.NewReplacer("child-a", test.survivor, "child-request", "other-request", "child-form", "other-form").Replace(childForm),
+				test.settlement,
+				`>{"id":"other-request","result":{"answers":{"choice":{"answers":["A"]}}}}`,
+				fmt.Sprintf(`<{"method":"serverRequest/resolved","params":{"threadId":%q,"requestId":"other-request"}}`, test.survivor),
+			)
+			frames = append(frames, codexCloseFrames(94, "root-a")...)
+			session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
+			submitInteractionTurn(t, ctx, session)
+			require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+			require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
+			child := nextInteractionRequested(t, ctx, stream)
+			require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
+			other := nextInteractionRequested(t, ctx, stream)
+			closed := nextInteractionClosed(t, ctx, stream)
+			require.Equal(t, child.Interaction, closed.Interaction)
+			require.Equal(t, test.outcome, closed.Outcome)
+			require.Equal(t, agent.StateRequiresAction, session.Status().State)
+			answer := agent.FormAnswer{Outcome: agent.FormAccept, Content: map[string]any{"answers": map[string]any{"choice": map[string]any{"answers": []any{"A"}}}}}
+			_, err := session.Answer(ctx, child.Interaction, answer)
+			require.Error(t, err)
+			require.Equal(t, agent.ErrorInvalidArgument, agent.CodeOf(err))
+			receipt, err := session.Answer(ctx, other.Interaction, answer)
+			require.NoError(t, err)
+			require.Equal(t, new(true), receipt.Acceptance.Sent)
+			require.Equal(t, other.Interaction, nextInteractionClosed(t, ctx, stream).Interaction)
+			require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+		})
+	}
+}
+
 func TestChildBlockingInteractionSurvivesRootSettlement(t *testing.T) {
 	// A shared turn ID does not let a root lifecycle event settle a child handle.
-	const childForm = `<{"id":"child-request","method":"item/tool/requestUserInput","params":{"threadId":"child-a","turnId":"turn-a","itemId":"child-form","isBlocking":true,"questions":[{"id":"choice","header":"Choice","question":"Pick one","options":[{"label":"A","description":"Option A"}],"isOther":false,"isSecret":false}]}}`
 	tests := []struct {
 		name       string
 		settlement string

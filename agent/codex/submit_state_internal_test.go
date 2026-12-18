@@ -31,14 +31,14 @@ func TestFinishedTurnNeedsNativeStart(t *testing.T) {
 			var work mainTurnOwnership
 			first := beginTestSubmit(t, &work)
 			require.True(t, work.observeStarted("turn-a", 10))
-			require.True(t, work.observeCompleted("turn-a", 10))
+			require.True(t, work.observeCompleted("turn-a", 10, 0))
 			work.acceptSubmit(first, "turn-a", true)
 			require.Empty(t, work.activeTurnID())
 
 			second := beginTestSubmit(t, &work)
 			assert.False(t, work.observeStarted("turn-a", 10))
 			assert.False(t, work.observeStarted("turn-a", 0))
-			assert.False(t, work.observeCompleted("turn-a", 10))
+			assert.False(t, work.observeCompleted("turn-a", 10, 0))
 			assert.False(t, work.acceptRequest("turn-a"))
 			assert.False(t, work.acceptsContent("turn-a"))
 			latestStart := int64(10)
@@ -48,7 +48,7 @@ func TestFinishedTurnNeedsNativeStart(t *testing.T) {
 			case "terminal":
 				work.acceptSubmit(second, "turn-a", false)
 			case "early completion":
-				require.True(t, work.observeCompleted("turn-a", 20))
+				require.True(t, work.observeCompleted("turn-a", 20, 0))
 				work.acceptSubmit(second, "turn-a", true)
 				latestStart = 20
 			}
@@ -66,12 +66,12 @@ func TestFinishedTurnNeedsNativeStart(t *testing.T) {
 func TestNewerTurnSurvivesStaleCompletion(t *testing.T) {
 	var work mainTurnOwnership
 	require.True(t, work.observeStarted("turn-a", 10))
-	require.True(t, work.observeCompleted("turn-a", 0))
+	require.True(t, work.observeCompleted("turn-a", 0, 0))
 	before := beginTestSubmit(t, &work)
 	require.True(t, work.observeStarted("turn-a", 20))
-	require.False(t, work.observeCompleted("turn-a", 10))
+	require.False(t, work.observeCompleted("turn-a", 10, 0))
 	require.True(t, work.acceptRequest("turn-a"))
-	require.True(t, work.observeCompleted("turn-a", 19))
+	require.True(t, work.observeCompleted("turn-a", 19, 0))
 	work.acceptSubmit(before, "turn-a", true)
 	assert.Empty(t, work.activeTurnID())
 }
@@ -104,7 +104,7 @@ func TestLateCompletionPreservesUnknownSubmission(t *testing.T) {
 	setUnknownTestSubmit(t, &work)
 	work.observeIdle()
 	require.False(t, work.acceptRequest("old"))
-	require.True(t, work.observeCompleted("old", 1))
+	require.True(t, work.observeCompleted("old", 1, 0))
 	require.True(t, work.acceptRequest("new"))
 	assert.Equal(t, "new", work.activeTurnID())
 }
@@ -189,10 +189,10 @@ func TestWriteOutcomeUnknownClassification(t *testing.T) {
 func TestFinishedTurnsRejectStaleWithoutBlockingFreshWork(t *testing.T) {
 	var work mainTurnOwnership
 	require.True(t, work.observeStarted("A", 1))
-	require.True(t, work.observeCompleted("A", 1))
-	require.False(t, work.observeCompleted("A", 1))
+	require.True(t, work.observeCompleted("A", 1, 0))
+	require.False(t, work.observeCompleted("A", 1, 0))
 	require.False(t, work.acceptRequest("A"))
-	require.True(t, work.observeCompleted("B", 2))
+	require.True(t, work.observeCompleted("B", 2, 0))
 	require.False(t, work.acceptRequest("B"))
 	// Earlier finished A stays rejected even after B finished.
 	require.False(t, work.acceptRequest("A"))

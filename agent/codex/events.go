@@ -361,8 +361,8 @@ func (s *session) childLifecycle(received codex.Received) ([]agent.Event, error)
 		var data struct {
 			Status codextypes.ThreadStatus `json:"status"`
 		}
-		if json.Unmarshal(received.Event.Params, &data) != nil {
-			return events, nil
+		if err := json.Unmarshal(received.Event.Params, &data); err != nil {
+			return s.unsupportedNativeEvent(received, "", received.Event.Method, "")
 		}
 		switch {
 		case data.Status.NotLoaded != nil, data.Status.SystemError != nil:

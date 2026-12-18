@@ -195,10 +195,8 @@ func (m *mainTurnOwnership) observeCompleted(turnID string, startedAt, completed
 	if m.activeTurn != "" {
 		switch {
 		case m.activeTurn == turnID:
-			if completedAt > 0 && completedAt < m.activeStart {
-				return false
-			}
-			if wasRetired && entry.completed && startedAt > 0 && startedAt <= entry.startedAt {
+			if wasRetired && entry.completed &&
+				((completedAt > 0 && completedAt < m.activeStart) || (startedAt > 0 && startedAt <= entry.startedAt)) {
 				return false
 			}
 			if startedAt == 0 {

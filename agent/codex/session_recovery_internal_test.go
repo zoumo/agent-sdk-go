@@ -30,6 +30,7 @@ type recoveryRequest struct {
 }
 
 type recoveryPeer struct {
+	startStatus   string
 	userAgent     string
 	terminals     chan recoveryRequest
 	holdInterrupt bool
@@ -85,7 +86,11 @@ func (peer *recoveryPeer) dial(ctx context.Context) (*codex.Client, error) {
 				}
 			case "thread/start":
 				count++
-				peer.respond(request, `"result":`+recoveryResult(peer.prefix+strconv.Itoa(count)))
+				result := recoveryResult(peer.prefix + strconv.Itoa(count))
+				if peer.startStatus != "" {
+					result = strings.Replace(result, `{"type":"idle"}`, peer.startStatus, 1)
+				}
+				peer.respond(request, `"result":`+result)
 			case "thread/read":
 				peer.respond(request, `"error":{"code":-32601,"message":"method not found"}`)
 			case "thread/resume":
@@ -121,6 +126,81 @@ func (peer *recoveryPeer) dial(ctx context.Context) (*codex.Client, error) {
 	}()
 	open := codexbridge.NewClient.(func(context.Context, codex.StdioOptions, codexbridge.Transport) (*codex.Client, error))
 	return open(ctx, codex.StdioOptions{}, codexbridge.Transport{Reader: output, Writer: input})
+}
+
+func TestRootSnapshotWithoutTurn(t *testing.T) {
+	for _, entry := range []string{"start", "resume", "reconnect"} {
+		for _, test := range []struct {
+			name, status string
+			want         agent.SessionState
+		}{
+			{"idle", `{"type":"idle"}`, agent.StateIdle},
+			{"active", `{"type":"active","activeFlags":[]}`, agent.StateRunning},
+			{"approval", `{"type":"active","activeFlags":["waitingOnApproval"]}`, agent.StateRequiresAction},
+			{"input", `{"type":"active","activeFlags":["waitingOnUserInput"]}`, agent.StateRequiresAction},
+			{"notLoaded", `{"type":"notLoaded"}`, agent.StateUnknown},
+			{"unknown", `{"type":"future"}`, agent.StateUnknown},
+		} {
+			t.Run(entry+"/"+test.name, func(t *testing.T) {
+				synctest.Test(t, func(t *testing.T) {
+					ctx := t.Context()
+					var first, peer recoveryPeer
+					core := New(Config{Connect: Endpoint("unix:///tmp/test.sock")})
+					core.dial = func(ctx context.Context) (*codex.Client, error) {
+						if entry == "reconnect" && first.replies == nil {
+							return first.dial(ctx)
+						}
+						return peer.dial(ctx)
+					}
+					peer.startStatus = test.status
+					_, err := core.Start(ctx)
+					require.NoError(t, err)
+					defer core.Stop(ctx)
+					opts := agent.OpenOptions{Cwd: "/test", Tools: agent.ToolOptions{DisableSubagents: true}}
+					var opened agent.Session
+					if entry == "resume" {
+						go func() { opened, err = core.Resume(ctx, agent.ResumeOptions{SessionID: "1", OpenOptions: opts}) }()
+					} else {
+						opened, err = core.Open(ctx, opts)
+						require.NoError(t, err)
+						if entry == "reconnect" {
+							require.NoError(t, first.replies.Close())
+							synctest.Wait()
+							require.Equal(t, agent.StateUnknown, opened.Status().State)
+						}
+					}
+					if entry != "start" {
+						synctest.Wait()
+						require.Len(t, peer.resumes, 1)
+						peer.respond(<-peer.resumes, `"result":`+strings.Replace(recoveryResult("1"), `{"type":"idle"}`, test.status, 1))
+						synctest.Wait()
+					}
+					require.NoError(t, err)
+					defer opened.Close(ctx)
+					require.Equal(t, test.want, opened.Status().State)
+					if entry == "reconnect" && test.want == agent.StateUnknown {
+						time.Sleep(time.Second)
+						synctest.Wait()
+						require.Len(t, peer.resumes, 1)
+						return
+					}
+					stream, err := opened.Events()
+					require.NoError(t, err)
+					run := checkpointRun{stream: stream}
+					if entry == "reconnect" && test.want != agent.StateIdle {
+						update := run.nextEvent(t).Payload.(agent.StateUpdatePayload)
+						require.Equal(t, agent.StateIdle, update.PreviousState)
+						require.Equal(t, test.want, update.State)
+					}
+					peer.notifyLifecycle(t, strings.Replace(idleStatus, "idle", "notLoaded", 1))
+					update := run.nextEvent(t).Payload.(agent.StateUpdatePayload)
+					require.Equal(t, test.want, update.PreviousState)
+					require.Equal(t, agent.StateUnknown, update.State)
+					require.Equal(t, update.State, opened.Status().State)
+				})
+			})
+		}
+	}
 }
 
 func TestInterruptDispatchBeforeRecovery(t *testing.T) {

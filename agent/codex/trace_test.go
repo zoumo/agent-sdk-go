@@ -148,7 +148,7 @@ func TestTraceStartOrSteerSynthetic(t *testing.T) {
 				if test.nativeNotApplied {
 					assert.Equal(t, agent.InputNotApplied, receipt.Result)
 				} else {
-					assert.Equal(t, agent.InputAppliedNewWork, receipt.Result)
+					assert.Equal(t, agent.InputApplied, receipt.Result)
 					assert.Equal(t, "turn-a", receipt.Submission)
 				}
 			}
@@ -229,9 +229,9 @@ func TestPromptTraceConsecutiveCodexSynthetic(t *testing.T) {
 		receipt, err := session.StartOrSteer(call.ctx, textInput("hello"))
 		require.NoError(t, err)
 		if i == 0 {
-			assert.Equal(t, agent.InputAppliedNewWork, receipt.Result)
+			assert.Equal(t, agent.InputApplied, receipt.Result)
 		} else {
-			assert.Equal(t, agent.InputAppliedCurrentWork, receipt.Result)
+			assert.Equal(t, agent.InputApplied, receipt.Result)
 		}
 		assert.Equal(t, "turn-a", receipt.Submission)
 	}

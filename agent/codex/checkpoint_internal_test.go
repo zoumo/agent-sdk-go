@@ -147,11 +147,11 @@ func TestCrossTurnCommandExecution(t *testing.T) {
 			withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
 				first := &test.peers[0]
 				first.notifyLifecycle(t, strings.ReplaceAll(startT3, "T3", "T2"))
-				require.Equal(t, agent.WorkActive, test.nextEvent(t).Work.Status)
+				require.Equal(t, "T2", checkpointEventMeta(t, test.nextEvent(t))["turnId"])
 				first.notifyLifecycle(t, strings.ReplaceAll(endT3, "T3", "T2"))
-				require.Equal(t, &agent.WorkEvidence{ID: "T2", Status: agent.WorkTerminal}, test.nextEvent(t).Work)
+				require.Equal(t, "T2", checkpointEventMeta(t, test.nextEvent(t))["turnId"])
 				first.notifyLifecycle(t, startT3)
-				require.Equal(t, agent.WorkActive, test.nextEvent(t).Work.Status)
+				require.Equal(t, "T3", checkpointEventMeta(t, test.nextEvent(t))["turnId"])
 				first.notifyItem(t, "1", "T3", "started", started)
 				call := test.nextEvent(t)
 				require.Equal(t, "exec_command", call.Payload.(agent.ToolCallPayload).ToolName)
@@ -160,7 +160,7 @@ func TestCrossTurnCommandExecution(t *testing.T) {
 				first.notifyLifecycle(t, idleStatus)
 				require.Equal(t, agent.StateIdle, test.nextEvent(t).Payload.(agent.StateUpdatePayload).State)
 				first.notifyLifecycle(t, endT3)
-				require.Equal(t, &agent.WorkEvidence{ID: "T3", Status: agent.WorkTerminal}, test.nextEvent(t).Work)
+				require.Equal(t, "T3", checkpointEventMeta(t, test.nextEvent(t))["turnId"])
 				if scenario.name == "new turn" {
 					go func() {
 						first.respond(<-first.inputs, `"result":{"turn":{"id":"T4","items":[],"status":"inProgress"}}`)
@@ -168,7 +168,7 @@ func TestCrossTurnCommandExecution(t *testing.T) {
 					_, err := test.session.StartOrSteer(t.Context(), agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "next"}}}})
 					require.NoError(t, err)
 					first.notifyLifecycle(t, strings.ReplaceAll(startT3, "T3", "T4"))
-					require.Equal(t, &agent.WorkEvidence{ID: "T4", Status: agent.WorkActive}, test.nextEvent(t).Work)
+					require.Equal(t, "T4", checkpointEventMeta(t, test.nextEvent(t))["turnId"])
 					first.notifyItem(t, "1", "T4", "completed", checkpointMessage("seen"))
 					test.expect(t, "T4", "seen", agent.EventAgentMessage)
 				}
@@ -191,14 +191,14 @@ func TestCrossTurnCommandExecution(t *testing.T) {
 				first.notifyLifecycle(t, delta)
 				chunk := test.nextEvent(t)
 				require.Equal(t, agent.EventAgentToolCallChunk, chunk.Type(), "%+v", chunk.Payload)
-				require.Equal(t, &agent.WorkEvidence{ID: "T3"}, chunk.Work)
+				require.Equal(t, "T3", checkpointEventMeta(t, chunk)["turnId"])
 				content := []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "out"}}}
 				require.Equal(t, agent.ToolChunkPayload{ToolCallID: "cmd", Content: content}, chunk.Payload)
 				result := fmt.Sprintf(`{"type":"commandExecution","id":"cmd","command":"run","cwd":"/test","commandActions":[],"status":%q,"exitCode":%d,"aggregatedOutput":"out"}`, scenario.status, scenario.exitCode)
 				first.notifyItem(t, "1", "T3", "completed", result)
 				event := test.nextEvent(t)
 				require.Equal(t, call.ItemID, event.ItemID)
-				require.Equal(t, &agent.WorkEvidence{ID: "T3"}, event.Work)
+				require.Equal(t, "T3", checkpointEventMeta(t, event)["turnId"])
 				payload := event.Payload.(agent.ToolResultPayload)
 				require.Equal(t, "cmd", payload.ToolCallID)
 				require.Equal(t, "exec_command", payload.ToolName)
@@ -221,6 +221,13 @@ func TestCrossTurnCommandExecution(t *testing.T) {
 	}
 }
 
+func checkpointEventMeta(t *testing.T, event agent.Event) map[string]any {
+	t.Helper()
+	meta, ok := event.Meta["codex"].(map[string]any)
+	require.True(t, ok)
+	return meta
+}
+
 func TestCrossTurnCommandRecovery(t *testing.T) {
 	const running = `{"type":"commandExecution","id":"cmd","source":"unifiedExecStartup","command":"run","cwd":"/test","commandActions":[],"status":"inProgress"}`
 	const finished = `{"type":"commandExecution","id":"cmd","command":"run","cwd":"/test","commandActions":[],"status":"failed","exitCode":7,"aggregatedOutput":"out"}`
@@ -230,13 +237,13 @@ func TestCrossTurnCommandRecovery(t *testing.T) {
 			withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
 				first, next, again := &test.peers[0], &test.peers[1], &test.peers[2]
 				first.notifyLifecycle(t, startT3)
-				require.Equal(t, agent.WorkActive, test.nextEvent(t).Work.Status)
+				require.Equal(t, "T3", checkpointEventMeta(t, test.nextEvent(t))["turnId"])
 				first.notifyItem(t, "1", "T3", "started", running)
 				call := test.nextEvent(t)
 				first.notifyLifecycle(t, idleStatus)
 				require.Equal(t, agent.StateIdle, test.nextEvent(t).Payload.(agent.StateUpdatePayload).State)
 				first.notifyLifecycle(t, endT3)
-				require.Equal(t, agent.WorkTerminal, test.nextEvent(t).Work.Status)
+				require.Equal(t, "T3", checkpointEventMeta(t, test.nextEvent(t))["turnId"])
 				for _, turn := range []string{"T4", "T5"} {
 					go func() {
 						first.respond(<-first.inputs, fmt.Sprintf(`"result":{"turn":{"id":%q,"items":[],"status":"inProgress"}}`, turn))
@@ -244,13 +251,13 @@ func TestCrossTurnCommandRecovery(t *testing.T) {
 					_, err := test.session.StartOrSteer(t.Context(), agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "next"}}}})
 					require.NoError(t, err)
 					first.notifyLifecycle(t, strings.ReplaceAll(startT3, "T3", turn))
-					require.Equal(t, &agent.WorkEvidence{ID: turn, Status: agent.WorkActive}, test.nextEvent(t).Work)
+					require.Equal(t, turn, checkpointEventMeta(t, test.nextEvent(t))["turnId"])
 					first.notifyItem(t, "1", turn, "completed", checkpointMessage(turn))
 					test.expect(t, turn, turn, agent.EventAgentMessage)
 					first.notifyLifecycle(t, idleStatus)
 					require.Equal(t, agent.StateIdle, test.nextEvent(t).Payload.(agent.StateUpdatePayload).State)
 					first.notifyLifecycle(t, strings.ReplaceAll(endT3, "T3", turn))
-					require.Equal(t, &agent.WorkEvidence{ID: turn, Status: agent.WorkTerminal}, test.nextEvent(t).Work)
+					require.Equal(t, turn, checkpointEventMeta(t, test.nextEvent(t))["turnId"])
 				}
 
 				require.NoError(t, first.replies.Close())
@@ -279,7 +286,7 @@ func TestCrossTurnCommandRecovery(t *testing.T) {
 				}
 				result := test.nextEvent(t)
 				require.Equal(t, call.ItemID, result.ItemID)
-				require.Equal(t, &agent.WorkEvidence{ID: "T3"}, result.Work)
+				require.Equal(t, "T3", checkpointEventMeta(t, result)["turnId"])
 				payload := result.Payload.(agent.ToolResultPayload)
 				require.Equal(t, "exec_command", payload.ToolName)
 				require.Equal(t, "failed", payload.Status)
@@ -357,7 +364,6 @@ func TestCheckpointMerge(t *testing.T) {
 		for _, coordinate := range [][2]string{{"T4", "overlap"}, {"T5", "new"}} {
 			event := test.nextEvent(t)
 			require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, event.Payload)
-			require.Nil(t, event.Work)
 			require.Empty(t, event.ItemID)
 			meta := event.Meta["codex"].(map[string]any)
 			require.Equal(t, coordinate[0], meta["turnId"])

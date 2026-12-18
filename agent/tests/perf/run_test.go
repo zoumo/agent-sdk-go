@@ -191,11 +191,11 @@ func (l *lane) send(ctx context.Context, text string, first bool) error {
 		return fmt.Errorf("unsent receipt %s", r.Result)
 	}
 	if l.Native() {
-		want := agent.InputAppliedBestEffort
+		want := agent.InputApplied
 		if l.Provider == "codex" {
-			want = agent.InputAppliedCurrentWork
+			want = agent.InputApplied
 			if first {
-				want = agent.InputAppliedNewWork
+				want = agent.InputApplied
 			}
 			if a.NativeAccepted == nil || !*a.NativeAccepted {
 				return errors.New("native acceptance")

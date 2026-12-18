@@ -509,7 +509,7 @@
     "SDK-CASE-048": {
       "execution": {
         "mode": "live-selected-path",
-        "reason": "Claude 写入 priority=next 用户帧后报告 applied_best_effort。 当前缺少已验证并采用的官方录制。"
+        "reason": "Claude 写入 priority=next 用户帧后报告 applied。 当前缺少已验证并采用的官方录制。"
       },
       "files": {},
       "requests": {},

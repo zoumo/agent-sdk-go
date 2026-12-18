@@ -20,11 +20,11 @@ mise run verify:formal:input -- go-only I3
 | `Available` | 空闲准入、确定未发、原生拒绝、注入未知或充分的新证据之后，下一笔都可以派发。Claude 已写出但结果未知的提交保留原帧 UUID 和未知接纳，注入没有提交引用。已发后明确拒绝保留 `Sent=true` 和 `NativeAccepted=false`。 |
 | `InjectPreservesTarget` | 没有其他工作事件时，注入后执行 `Interrupt` 仍须指向先前的工作。原本无工作时保持无目标。 |
 
-并发写入的本地拒绝都要求 `Sent=false`，原生接纳及记录未知。`StartOrSteer` 返回 `not_applied`、空提交引用和空工作身份，`Inject` 返回 `failed_precondition`。Go 比较完整回执，检查阻塞期间与解除屏障后收到的帧，区分调用方主动写入和自动重发。
+并发写入的本地拒绝都要求 `Sent=false`，原生接纳及记录未知。`StartOrSteer` 返回 `not_applied`和空提交引用，`Inject` 返回 `failed_precondition`。Go 比较完整回执，检查阻塞期间与解除屏障后收到的帧，区分调用方主动写入和自动重发。
 
 ## 模型与实现
 
-[Input.tla](Input.tla) 每次选一个适配器、一个 Session、两个各调用一次的写入方，按第一次取得锁的顺序编号。两人独立选择提交或注入，工作身份限 A、B 及外部共享 Turn Y，初始无目标或已有 A。`busy` 合并在途标志，`finished` 对应实现中的 `retired` 终结记录，不再维护 `unknownSubmits` 认领计数。两次调用的阶段、原生收到的帧序列、实际返回值、通知及中断读数另行记录。`ExpectedAtCall` 从第一次调用的阶段和回执判定第二次调用的契约，独立于上述准入标志。它只记录期望，不限制可选动作。
+[Input.tla](Input.tla) 每次选一个适配器、一个 Session、两个各调用一次的写入方，按第一次取得锁的顺序编号。两人独立选择提交或注入，适配器内部目标限 A、B 及外部共享 Turn Y，初始无目标或已有 A。`busy` 合并在途标志，`finished` 对应实现中的 `retired` 终结记录，不再维护 `unknownSubmits` 认领计数。两次调用的阶段、原生收到的帧序列、实际返回值、通知及中断读数另行记录。`ExpectedAtCall` 从第一次调用的阶段和回执判定第二次调用的契约，独立于上述准入标志。它只记录期望，不限制可选动作。
 
 | 动作 | 生产路径和原子边界 |
 |---|---|

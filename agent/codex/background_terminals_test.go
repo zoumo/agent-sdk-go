@@ -146,7 +146,6 @@ func TestBackgroundTerminalSnapshotAndNativeStop(t *testing.T) {
 				snapshot, err := stream.Next(ctx)
 				require.NoError(t, err)
 				require.Nil(t, snapshot.Native)
-				require.Nil(t, snapshot.Work)
 				remaining := snapshot.Payload.(agent.StateUpdatePayload).Background
 				require.Len(t, remaining, 1)
 				require.Equal(t, "native-b", remaining[0].TerminalID)
@@ -159,7 +158,6 @@ func TestBackgroundTerminalSnapshotAndNativeStop(t *testing.T) {
 			}
 			assert.Equal(t, agent.StateRunning, state.State)
 			assert.Equal(t, state.State, state.PreviousState)
-			assert.Nil(t, event.Work)
 			assert.Nil(t, event.Native)
 			reported = true
 		}
@@ -383,7 +381,6 @@ func TestBackgroundTerminalReconnectReconcilesIdleSnapshot(t *testing.T) {
 						require.Equal(t, agent.StateIdle, state.PreviousState)
 						require.Empty(t, state.StopReason)
 						require.Nil(t, state.Error)
-						require.Nil(t, event.Work)
 						refreshed++
 					}
 				}

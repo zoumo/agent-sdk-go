@@ -7,7 +7,6 @@ import (
 )
 
 type eventJSON struct {
-	Work      *WorkEvidence  `json:"work,omitempty"`
 	EventID   string         `json:"eventId"`
 	SessionID string         `json:"sessionId"`
 	Time      time.Time      `json:"time"`
@@ -20,7 +19,6 @@ type eventJSON struct {
 }
 
 type eventJSONWire struct {
-	Work      *WorkEvidence   `json:"work"`
 	EventID   string          `json:"eventId"`
 	SessionID string          `json:"sessionId"`
 	Time      time.Time       `json:"time"`
@@ -41,7 +39,6 @@ func (e Event) MarshalJSON() ([]byte, error) {
 		return nil, err
 	}
 	return json.Marshal(eventJSON{
-		Work:      e.Work,
 		EventID:   e.EventID,
 		SessionID: e.SessionID,
 		Time:      e.Time,
@@ -77,7 +74,6 @@ func (e *Event) UnmarshalJSON(data []byte) error {
 		}
 	}
 	decoded := Event{
-		Work:      wire.Work,
 		EventID:   wire.EventID,
 		SessionID: wire.SessionID,
 		Time:      wire.Time,

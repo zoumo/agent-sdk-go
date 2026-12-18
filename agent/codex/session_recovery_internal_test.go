@@ -143,7 +143,7 @@ func TestInterruptDispatchBeforeRecovery(t *testing.T) {
 			require.Len(t, peer.inputs, 1)
 			request := <-peer.inputs
 			require.Equal(t, "turn/interrupt", request.Method)
-			want := agent.InterruptReceipt{Target: "T3", Acceptance: agent.Acceptance{Sent: new(true)}}
+			want := agent.InterruptReceipt{Acceptance: agent.Acceptance{Sent: new(true)}}
 			code := agent.ErrorOutcomeUnknown
 			if rejected {
 				peer.respond(request, `"error":{"code":-32602,"message":"refused"}`)
@@ -161,11 +161,10 @@ func TestInterruptDispatchBeforeRecovery(t *testing.T) {
 		require.Empty(t, next.inputs)
 		pending, err := test.session.Interrupt(t.Context(), agent.InterruptOptions{OncePerTarget: true})
 		require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(err))
-		require.Equal(t, "T3", pending.Target)
+		require.Equal(t, new(true), pending.Acceptance.Sent)
 		next.resumeActive(t, `{"data":[{"id":"T3","status":"inProgress","items":[]}]}`)
 		repeated, err := test.session.Interrupt(t.Context(), agent.InterruptOptions{OncePerTarget: true})
 		require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(err))
-		require.Equal(t, "T3", repeated.Target)
 		require.Equal(t, new(true), repeated.Acceptance.Sent)
 		require.Empty(t, next.inputs)
 	})

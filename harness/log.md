@@ -2,6 +2,8 @@
 
 ## 2026-12-18
 
+- Codex 为有原生线程来源的根、子事件统一保留 `sourceThreadId`，便于下游按来源区分相同消息 ID。
+
 * [ADR 0013](adr/0013-session-uncertainty.md) 明确[输入接纳](modules/agent/design.md#回执)和[共享会话的实时观察](modules/agent/events.md#共享会话的实时观察)各自需要的证据。
 * [恢复选项](modules/agent/core.tsp)增加 `requireUnarchived`。[自动重连](modules/agent/design.md#按-id-归档)在确认 Codex 原生归档后拒绝附着。
 

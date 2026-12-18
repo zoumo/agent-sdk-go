@@ -837,12 +837,12 @@
       "adoption": "missing",
       "available": false,
       "caseId": "SDK-CASE-048",
-      "missingReason": "Antigravity 完整写出 session/prompt 后报告 Sent=true 和 applied_best_effort。 当前缺少已验证并采用的官方录制。",
+      "missingReason": "Antigravity 完整写出 session/prompt 后报告 Sent=true 和 applied。 当前缺少已验证并采用的官方录制。",
       "provider": "antigravity",
       "requirement": "optional",
       "storyId": "SDK-US-001",
       "verification": "unverified",
-      "verificationReason": "Antigravity 完整写出 session/prompt 后报告 Sent=true 和 applied_best_effort。 当前缺少已验证并采用的官方录制。"
+      "verificationReason": "Antigravity 完整写出 session/prompt 后报告 Sent=true 和 applied。 当前缺少已验证并采用的官方录制。"
     },
     {
       "adoption": "missing",
@@ -1931,12 +1931,12 @@
       "adoption": "missing",
       "available": false,
       "caseId": "SDK-CASE-048",
-      "missingReason": "Claude 写入 priority=next 用户帧后报告 applied_best_effort。 当前缺少已验证并采用的官方录制。",
+      "missingReason": "Claude 写入 priority=next 用户帧后报告 applied。 当前缺少已验证并采用的官方录制。",
       "provider": "claude",
       "requirement": "optional",
       "storyId": "SDK-US-001",
       "verification": "unverified",
-      "verificationReason": "Claude 写入 priority=next 用户帧后报告 applied_best_effort。 当前缺少已验证并采用的官方录制。"
+      "verificationReason": "Claude 写入 priority=next 用户帧后报告 applied。 当前缺少已验证并采用的官方录制。"
     },
     {
       "adoption": "missing",

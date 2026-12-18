@@ -46,7 +46,7 @@ func TestClaudeUnsentInterruptPreservesTurnUsageAndSampling(t *testing.T) {
 				outcome := <-interrupted
 				require.ErrorIs(t, outcome.err, context.Canceled)
 				assert.NotEqual(t, agent.ErrorOutcomeUnknown, agent.CodeOf(outcome.err))
-				assert.Equal(t, agent.InterruptReceipt{Target: input.Submission, Acceptance: agent.Acceptance{Sent: new(false)}}, outcome.receipt)
+				assert.Equal(t, agent.InterruptReceipt{Acceptance: agent.Acceptance{Sent: new(false)}}, outcome.receipt)
 				if releaseWriter != nil {
 					releaseWriter()
 				}
@@ -97,13 +97,13 @@ func TestClaudeInterruptWriteAdmissionSuppressesOriginalTurnBeforeControlRespons
 					outcome := <-interrupted
 					require.Error(t, outcome.err)
 					assert.Equal(t, agent.ErrorNativeRejected, agent.CodeOf(outcome.err))
-					assert.Equal(t, agent.InterruptReceipt{Target: input.Submission, Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(false)}}, outcome.receipt)
+					assert.Equal(t, agent.InterruptReceipt{Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(false)}}, outcome.receipt)
 				case "unknown":
 					stopInterrupt()
 					outcome := <-interrupted
 					require.ErrorIs(t, outcome.err, context.Canceled)
 					assert.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(outcome.err))
-					assert.Equal(t, agent.InterruptReceipt{Target: input.Submission, Acceptance: agent.Acceptance{Sent: new(true)}}, outcome.receipt)
+					assert.Equal(t, agent.InterruptReceipt{Acceptance: agent.Acceptance{Sent: new(true)}}, outcome.receipt)
 				}
 				peer.reply(expectContextSummary(t, peer).RequestID, `{"totalTokens":14}`)
 				assertInterruptContextUsage(t, nextClaudeUsage(t, ctx, stream), 14)
@@ -258,9 +258,9 @@ func TestClaudeInterruptWriteAdmissionScopesMatchedBatch(t *testing.T) {
 	}
 }
 
-func acknowledgedInterrupt(target string) agent.InterruptReceipt {
+func acknowledgedInterrupt(string) agent.InterruptReceipt {
 	return agent.InterruptReceipt{
-		Target: target, Result: agent.InterruptAcknowledged,
+		Result:     agent.InterruptAcknowledged,
 		Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(true)},
 	}
 }
@@ -298,7 +298,7 @@ func TestClaudeInterruptOncePerTarget(t *testing.T) {
 		require.Empty(t, joined)
 		peer.send(`{"type":"system","subtype":"session_state_changed","session_id":%q,"state":"idle"}`, session.ID())
 		require.Equal(t, agent.StateIdle, nextStateValue(t, ctx, stream))
-		second := submitContextInput(t, ctx, peer, session)
+		submitContextInput(t, ctx, peer, session)
 		control, stop := context.WithCancel(ctx)
 		defer stop()
 		current := interruptWithOptions(control, session, options)
@@ -307,7 +307,6 @@ func TestClaudeInterruptOncePerTarget(t *testing.T) {
 		stop()
 		unknown := <-current
 		require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(unknown.err))
-		require.Equal(t, second.Submission, unknown.receipt.Target)
 		require.Equal(t, new(true), unknown.receipt.Acceptance.Sent)
 		*unknown.receipt.Acceptance.Sent = false
 		var invalid context.Context
@@ -321,7 +320,6 @@ func TestClaudeInterruptOncePerTarget(t *testing.T) {
 		}
 		repeated, err := session.Interrupt(ctx, options)
 		require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(err))
-		require.Equal(t, second.Submission, repeated.Target)
 		require.Equal(t, new(true), repeated.Acceptance.Sent)
 		independent := interruptClaudeAsync(ctx, session)
 		peer.reply(peer.expectControl("interrupt").RequestID, `{}`)
@@ -335,7 +333,7 @@ func TestClaudeInterruptOnceRetiredBeforeWrite(t *testing.T) {
 		defer cancel()
 		peer, session, stream := openContextPeer(t, ctx)
 		peer.reply(expectContextSummary(t, peer).RequestID, `{}`)
-		first := submitContextInput(t, ctx, peer, session)
+		submitContextInput(t, ctx, peer, session)
 		release := holdClaudeWriter(t, ctx, peer, session)
 		pending := interruptWithOptions(ctx, session, agent.InterruptOptions{OncePerTarget: true})
 		synctest.Wait()
@@ -344,7 +342,6 @@ func TestClaudeInterruptOnceRetiredBeforeWrite(t *testing.T) {
 		release()
 		result := <-pending
 		require.Error(t, result.err)
-		require.Equal(t, first.Submission, result.receipt.Target)
 		require.Equal(t, new(false), result.receipt.Acceptance.Sent)
 	})
 }

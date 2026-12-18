@@ -25,7 +25,7 @@ func setUnknownTestSubmit(t *testing.T, work *mainTurnOwnership) {
 	work.failSubmit()
 }
 
-func TestFinishedTurnNeedsNewWorkEvidence(t *testing.T) {
+func TestFinishedTurnNeedsNativeStart(t *testing.T) {
 	for _, outcome := range []string{"rejected", "unknown", "terminal", "early completion"} {
 		t.Run(outcome, func(t *testing.T) {
 			var work mainTurnOwnership
@@ -81,13 +81,11 @@ func TestLateSubmitResponsePreservesNewerExternalTurn(t *testing.T) {
 	before := beginTestSubmit(t, &work)
 	require.True(t, work.observeStarted("B", 2))
 	work.acceptSubmit(before, "A", true)
-	assert.Equal(t, agent.InputAppliedNewWork, before.result("A"))
 	assert.Equal(t, "B", work.activeTurnID())
 
-	// Control: when no newer turn was confirmed during the RPC, a response for a new turn switches target.
+	// Control: when no newer turn was confirmed during the RPC, a response for a new turn selects it.
 	beforeSwitch := beginTestSubmit(t, &work)
 	work.acceptSubmit(beforeSwitch, "C", true)
-	assert.Equal(t, agent.InputAppliedNewWork, beforeSwitch.result("C"))
 	assert.Equal(t, "C", work.activeTurnID())
 }
 

@@ -186,7 +186,7 @@ func (peer *formalInputPeer) success(t *testing.T, done <-chan formalInputResult
 	require.NoError(t, got.err)
 	want := agent.InputReceipt{Acceptance: agent.Acceptance{Sent: new(true)}}
 	if id != "" {
-		want.Submission, want.WorkID, want.Result = id, id, agent.InputAppliedBestEffort
+		want.Submission, want.Result = id, agent.InputApplied
 	}
 	require.Equal(t, want, got.InputReceipt)
 }
@@ -247,7 +247,6 @@ func TestFormalInputClaudeEvidence(t *testing.T) {
 					require.True(t, ok, "expected background state update, got %T", event.Payload)
 					assert.Equal(t, agent.StateIdle, payload.State, "background update while the write is in flight")
 					assert.Equal(t, agent.StateIdle, payload.PreviousState)
-					assert.Nil(t, event.Work)
 					require.Len(t, payload.Background, 1)
 					assert.Equal(t, "a", payload.Background[0].TerminalID)
 					assert.Equal(t, payload.SessionStatus, peer.Status())

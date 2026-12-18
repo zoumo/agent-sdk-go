@@ -107,7 +107,7 @@ func TestPiIndependentInput(t *testing.T) {
 					}
 					got := <-results
 					require.NoError(t, got.err)
-					require.Equal(t, agent.InputAppliedNewWork, got.receipt.Result)
+					require.Equal(t, agent.InputApplied, got.receipt.Result)
 					if name == "CancelAfterReply" {
 						busy, err := s.StartOrSteer(ctx, text("overlap"))
 						require.NoError(t, err)
@@ -121,7 +121,7 @@ func TestPiIndependentInput(t *testing.T) {
 					reply(read("prompt", "B"), "prompt", `{"disposition":"queued"}`)
 					got = <-results
 					require.NoError(t, got.err)
-					require.Equal(t, agent.InputAppliedBestEffort, got.receipt.Result)
+					require.Equal(t, agent.InputApplied, got.receipt.Result)
 					return
 				}
 				stop()
@@ -158,7 +158,7 @@ func TestPiIndependentInput(t *testing.T) {
 					got = <-results
 					reply(first, "prompt", `{"disposition":"queued"}`)
 					synctest.Wait()
-					require.Equal(t, agent.InputAppliedNewWork, got.receipt.Result)
+					require.Equal(t, agent.InputApplied, got.receipt.Result)
 					require.NotEmpty(t, got.receipt.Submission)
 					require.Equal(t, got.receipt.Submission, s.submission.active)
 				}

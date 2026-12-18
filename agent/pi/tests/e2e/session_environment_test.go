@@ -170,7 +170,7 @@ func runEnvironmentProbe(t *testing.T, ctx context.Context, session agent.Sessio
 	t.Helper()
 	receipt, err := session.StartOrSteer(ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "environment probe"}}}})
 	require.NoError(t, err)
-	require.Equal(t, agent.InputAppliedNewWork, receipt.Result)
+	require.Equal(t, agent.InputApplied, receipt.Result)
 	toolOK := false
 	for {
 		ev, err := stream.Next(ctx)

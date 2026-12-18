@@ -281,7 +281,6 @@ func (s *session) turnStarted(received codex.Received) ([]agent.Event, error) {
 	if err != nil {
 		return nil, err
 	}
-	event.Work = &agent.WorkEvidence{ID: data.Turn.ID, Status: agent.WorkActive}
 	return []agent.Event{event}, nil
 }
 
@@ -341,7 +340,6 @@ func (s *session) turnCompleted(received codex.Received) ([]agent.Event, error) 
 	if err != nil {
 		return nil, err
 	}
-	stateEvent.Work = &agent.WorkEvidence{ID: data.Turn.ID, Status: agent.WorkTerminal}
 	return append(events, stateEvent), nil
 }
 
@@ -388,7 +386,6 @@ func (s *session) threadStatusChanged(received codex.Received) ([]agent.Event, e
 	}
 	var interactions []*pendingInteraction
 	idleObserved := state != nil && *state == agent.StateIdle
-	var inactive *agent.WorkEvidence
 	if idleObserved && s.mainTurn.awaitingStart() {
 		// Thread status carries no turn ID. It cannot settle an accepted
 		// submission whose own start or completion has yet to be observed.
@@ -396,7 +393,6 @@ func (s *session) threadStatusChanged(received codex.Received) ([]agent.Event, e
 		return nil, nil
 	}
 	if idleObserved {
-		inactive = &agent.WorkEvidence{ID: s.mainTurn.activeTurnID(), Status: agent.WorkInactive}
 		s.mainTurn.observeIdle()
 		interactions = s.takeIdleTurnInteractionsLocked(rootThreadID)
 		if s.blockingInteractionsLocked() != 0 {
@@ -435,9 +431,6 @@ func (s *session) threadStatusChanged(received codex.Received) ([]agent.Event, e
 	)
 	if err != nil {
 		return nil, err
-	}
-	if inactive != nil {
-		event.Work = inactive
 	}
 	return append(events, event), nil
 }
@@ -834,12 +827,6 @@ func (s *session) newEvent(
 		eventTime,
 		map[string]any{"codex": codexMeta},
 	)
-	if err == nil && received.Source.TurnID != "" {
-		event.Work = &agent.WorkEvidence{
-			ID:    received.Source.TurnID,
-			Child: received.Source.ThreadID != "" && received.Source.ThreadID != sessionID,
-		}
-	}
 	return event, err
 }
 
@@ -848,9 +835,10 @@ func (s *session) eventMeta(received codex.Received, method string, extras map[s
 		method = requestMethod(received)
 	}
 	codexMeta := map[string]any{"method": method}
-	sessionID := s.ID()
-	if received.Source.ThreadID != "" && received.Source.ThreadID != sessionID {
+	if received.Source.ThreadID != "" {
 		codexMeta["sourceThreadId"] = received.Source.ThreadID
+	}
+	if received.Source.ThreadID != "" && received.Source.ThreadID != s.ID() {
 		if parentThreadID := s.parentThread(received.Source.ThreadID); parentThreadID != "" {
 			codexMeta["parentThreadId"] = parentThreadID
 		}

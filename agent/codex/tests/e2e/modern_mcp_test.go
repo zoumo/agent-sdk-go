@@ -181,7 +181,7 @@ func runControlledTurn(t *testing.T, ctx context.Context, session agent.Session,
 	require.NoError(t, err)
 	receipt, err := session.StartOrSteer(ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: prompt}}}})
 	require.NoError(t, err)
-	require.Equal(t, agent.InputAppliedNewWork, receipt.Result)
+	require.Equal(t, agent.InputApplied, receipt.Result)
 	var sawReply, sawToolResult bool
 	for {
 		event, err := stream.Next(ctx)

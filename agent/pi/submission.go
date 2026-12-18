@@ -57,13 +57,12 @@ func (s *session) finishPrompt(disposition string, sendErr error) (agent.InputRe
 	receipt := agent.InputReceipt{Submission: prompt.id, Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(true)}}
 	switch disposition {
 	case "started":
-		receipt.Result = agent.InputAppliedNewWork
+		receipt.Result = agent.InputApplied
 		if !prompt.settled && state.active == "" {
 			state.active = prompt.id
 		}
 	case "queued", "handled":
-		// Pi does not identify which run consumes the input in these replies.
-		receipt.Result = agent.InputAppliedBestEffort
+		receipt.Result = agent.InputApplied
 	default:
 		return receipt, &agent.Error{Code: agent.ErrorOutcomeUnknown, Reason: "prompt_disposition_unknown", Message: "Pi returned an unknown prompt disposition"}
 	}

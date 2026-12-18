@@ -57,7 +57,7 @@ func TestSessionSubmitsTextAndDeliversMinimalOrderedEvents(t *testing.T) {
 		Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "hello"}}},
 	})
 	require.NoError(t, err)
-	assert.Equal(t, agent.InputAppliedNewWork, receipt.Result)
+	assert.Equal(t, agent.InputApplied, receipt.Result)
 	assert.Equal(t, "turn-a", receipt.Submission)
 	require.NotNil(t, receipt.Acceptance.Sent)
 	require.NotNil(t, receipt.Acceptance.NativeAccepted)
@@ -67,7 +67,7 @@ func TestSessionSubmitsTextAndDeliversMinimalOrderedEvents(t *testing.T) {
 		Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "overlap"}}},
 	})
 	require.NoError(t, err)
-	assert.Equal(t, agent.InputAppliedCurrentWork, overlap.Result)
+	assert.Equal(t, agent.InputApplied, overlap.Result)
 	assert.Equal(t, receipt.Submission, overlap.Submission)
 
 	events := make([]agent.Event, 0, 4)

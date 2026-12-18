@@ -17,6 +17,56 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent"
 )
 
+func TestLateCompletionKeepsCurrentCheckpoint(t *testing.T) {
+	withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
+		peer := &test.peers[0]
+		for _, frame := range []string{startT3, idleStatus, strings.ReplaceAll(startT3, "T3", "T4"), endT3} {
+			peer.notifyLifecycle(t, frame)
+			synctest.Wait()
+		}
+		require.Equal(t, agent.StateRunning, test.session.Status().State)
+		require.Equal(t, "T4", test.session.(*session).checkpoint.current)
+	})
+}
+
+func TestReusedNativeTurnRejectsOlderCompletion(t *testing.T) {
+	withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
+		peer := &test.peers[0]
+		frame := func(raw string, started int) {
+			peer.notifyLifecycle(t, strings.Replace(raw, `"items":[]`, fmt.Sprintf(`"startedAt":%d,"items":[]`, started), 1))
+			synctest.Wait()
+		}
+		for _, started := range []int{10, 20} {
+			frame(startT3, started)
+			frame(endT3, started)
+		}
+		frame(startT3, 30)
+		frame(endT3, 10)
+		require.Equal(t, agent.StateRunning, test.session.Status().State)
+		frame(endT3, 30)
+		require.Equal(t, agent.StateIdle, test.session.Status().State)
+	})
+}
+
+func TestRetiredApprovalAfterReattachment(t *testing.T) {
+	withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
+		first, next := &test.peers[0], &test.peers[1]
+		for _, id := range []string{"T1", "T2", "T3"} {
+			first.notifyLifecycle(t, strings.ReplaceAll(startT3, "T3", id))
+			first.notifyLifecycle(t, strings.ReplaceAll(endT3, "T3", id))
+			synctest.Wait()
+		}
+		require.NoError(t, first.replies.Close())
+		next.resumePage(t, `{"data":[`+checkpointTurn("T3")+","+checkpointTurn("T2")+`]}`)
+		next.notifyLifecycle(t, `{"id":"old","method":"item/commandExecution/requestApproval","params":{"threadId":"1","turnId":"T1","itemId":"cmd","startedAtMs":1700000200000,"command":"echo hello","cwd":"/test","availableDecisions":["accept","decline"]}}`)
+		synctest.Wait()
+		pending, err := test.session.(agent.PendingInteractionReader).PendingInteractions()
+		require.NoError(t, err)
+		require.Empty(t, pending)
+		require.Equal(t, agent.StateIdle, test.session.Status().State)
+	})
+}
+
 func TestHandoffBufferedTurns(t *testing.T) {
 	for _, snapshot := range []string{"idle", "completed", "active"} {
 		t.Run(snapshot, func(t *testing.T) {
@@ -57,7 +107,7 @@ func TestHandoffBufferedTurns(t *testing.T) {
 				receipt, err := test.session.Interrupt(t.Context(), agent.InterruptOptions{})
 				require.NoError(t, err)
 				if snapshot == "active" {
-					require.Equal(t, "T5", receipt.Target)
+					require.Equal(t, agent.InterruptAcknowledged, receipt.Result)
 				} else {
 					require.Equal(t, agent.InterruptNoActiveWork, receipt.Result)
 				}
@@ -452,7 +502,7 @@ func TestSessionRecoveryWorkHandoff(t *testing.T) {
 					receipt, err := test.session.Interrupt(t.Context(), agent.InterruptOptions{})
 					require.NoError(t, err)
 					require.Equal(t, agent.InterruptReceipt{
-						Result: agent.InterruptAcknowledged, Target: "T3",
+						Result:     agent.InterruptAcknowledged,
 						Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(true)},
 					}, receipt)
 					require.Len(t, next.inputs, 1)

@@ -117,6 +117,13 @@ func (s *session) publishObserved(received codex.Received, events []agent.Event,
 	}
 	s.recordObservedCommand(source, batch)
 	if source.TurnID != checkpoint.current && !s.overlap.turns[source.TurnID] {
+		s.mu.Lock()
+		active := s.mainTurn.activeTurnID()
+		_, retired := s.mainTurn.retiredState(source.TurnID)
+		s.mu.Unlock()
+		if retired && active != source.TurnID && (active != "" || source.TurnID == checkpoint.previous) {
+			return nil
+		}
 		switch firstBusiness {
 		case "", agent.EventSessionError:
 			return nil

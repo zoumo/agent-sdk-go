@@ -46,7 +46,7 @@ func antigravityInput(text string) agent.Input {
 
 func (w antigravityWorkflow) submit(ctx context.Context, index int) error {
 	receipt, err := w.session.StartOrSteer(ctx, antigravityInput(w.prompts[index]))
-	if err == nil && (receipt.Submission == "" || receipt.Result != agent.InputAppliedBestEffort ||
+	if err == nil && (receipt.Submission == "" || receipt.Result != agent.InputApplied ||
 		receipt.Acceptance.Sent == nil || !*receipt.Acceptance.Sent) {
 		err = errors.New("antigravity: did not confirm the prompt write")
 	}

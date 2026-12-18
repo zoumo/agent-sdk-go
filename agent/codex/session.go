@@ -246,8 +246,7 @@ func (s *session) StartOrSteer(
 	sent, accepted := true, true
 	return agent.InputReceipt{
 		Submission: turnID,
-		WorkID:     turnID,
-		Result:     before.result(turnID),
+		Result:     agent.InputApplied,
 		Acceptance: agent.Acceptance{
 			Sent:           &sent,
 			NativeAccepted: &accepted,
@@ -351,9 +350,8 @@ func (s *session) Interrupt(
 	s.mu.Lock()
 	once := options.OncePerTarget && ctx != nil
 	if previous := s.mainTurn.interrupt; once && previous.Reusable() {
-		target := s.mainTurn.activeTurnID()
 		s.mu.Unlock()
-		return previous.Wait(ctx, target)
+		return previous.Wait(ctx)
 	}
 	if s.closed {
 		s.mu.Unlock()
@@ -369,8 +367,8 @@ func (s *session) Interrupt(
 		return receipt, recoveringError()
 	}
 	native := s.native
-	receipt.Target = s.mainTurn.activeTurnID()
-	if receipt.Target == "" {
+	target := s.mainTurn.activeTurnID()
+	if target == "" {
 		s.mu.Unlock()
 		receipt.Result = agent.InterruptNoActiveWork
 		return receipt, nil
@@ -381,7 +379,7 @@ func (s *session) Interrupt(
 		defer func() { attempt.Finish(receipt, err) }()
 	}
 	s.mu.Unlock()
-	if err := native.Interrupt(ctx, codex.InterruptOptions{TurnID: receipt.Target}); err != nil {
+	if err := native.Interrupt(ctx, codex.InterruptOptions{TurnID: target}); err != nil {
 		if failure, ok := errors.AsType[*codex.CallError](err); ok {
 			switch failure.Dispatch {
 			case codex.Responded:

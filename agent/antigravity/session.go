@@ -275,7 +275,7 @@ func (s *session) StartOrSteer(ctx context.Context, input agent.Input) (agent.In
 		return notApplied, err
 	}
 	return agent.InputReceipt{
-		Submission: pending.id, Result: agent.InputAppliedBestEffort,
+		Submission: pending.id, Result: agent.InputApplied,
 		Acceptance: agent.Acceptance{Sent: new(true)},
 	}, nil
 }
@@ -342,15 +342,16 @@ func (s *session) Interrupt(ctx context.Context, options agent.InterruptOptions)
 			&agent.Error{Code: agent.ErrorUnsupported, Message: "Antigravity does not support once-per-target interrupts"}
 	}
 	s.mu.Lock()
-	receipt := agent.InterruptReceipt{Target: s.workID, Acceptance: agent.Acceptance{Sent: new(false)}}
-	if receipt.Target == "" && s.writing != nil {
-		receipt.Target = s.writing.id
+	receipt := agent.InterruptReceipt{Acceptance: agent.Acceptance{Sent: new(false)}}
+	target := s.workID
+	if target == "" && s.writing != nil {
+		target = s.writing.id
 	}
 	switch {
 	case s.closed:
 		s.mu.Unlock()
 		return receipt, closedError()
-	case receipt.Target == "" && !s.interrupting:
+	case target == "" && !s.interrupting:
 		s.mu.Unlock()
 		receipt.Result = agent.InterruptNoActiveWork
 		return receipt, nil

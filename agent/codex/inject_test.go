@@ -43,12 +43,12 @@ func TestInjectPreservesIdleAndActiveInputRouting(t *testing.T) {
 
 	first, err := session.StartOrSteer(ctx, textInput("first"))
 	require.NoError(t, err)
-	assert.Equal(t, agent.InputAppliedNewWork, first.Result)
+	assert.Equal(t, agent.InputApplied, first.Result)
 	_, err = injector.Inject(ctx, textInput("more"))
 	require.NoError(t, err)
 	second, err := session.StartOrSteer(ctx, textInput("second"))
 	require.NoError(t, err)
-	assert.Equal(t, agent.InputAppliedCurrentWork, second.Result)
+	assert.Equal(t, agent.InputApplied, second.Result)
 	assert.Equal(t, first.Submission, second.Submission)
 }
 
@@ -175,7 +175,7 @@ func TestInjectDoesNotAttributeUnrelatedTurnDuringNativeWrite(t *testing.T) {
 	}()
 	event := nextEvent(t, ctx, stream)
 	assert.Equal(t, agent.EventAgentMessageChunk, event.Type())
-	assert.Equal(t, &agent.WorkEvidence{ID: "unrelated"}, event.Work)
+	assert.Equal(t, "unrelated", eventCodexMeta(t, event)["turnId"])
 	assert.Equal(t, "unrelated", payloadOf[agent.MessageChunk](t, event).Content[0].Text.Text)
 	require.NoError(t, <-injected)
 	interrupted, err := session.Interrupt(ctx, agent.InterruptOptions{})

@@ -3,7 +3,7 @@ package main
 func Example() {
 	main()
 	// Output:
-	// applied_best_effort
+	// applied
 	// Hello from the synthetic ACP peer.
 	// end_turn
 }

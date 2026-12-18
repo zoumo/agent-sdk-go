@@ -28,10 +28,9 @@ func TestStartOrSteerRejectsOversizedFrameBeforeWrite(t *testing.T) {
 	assert.Equal(t, agent.InputReceipt{Result: agent.InputNotApplied, Acceptance: agent.Acceptance{Sent: new(false)}}, receipt)
 	retry, err := session.StartOrSteer(ctx, claudeTextInput("retry"))
 	require.NoError(t, err)
-	assert.Equal(t, agent.InputAppliedBestEffort, retry.Result)
+	assert.Equal(t, agent.InputApplied, retry.Result)
 	idle := nextEvent(t, ctx, stream)
 	assert.Equal(t, agent.StateIdle, idle.Payload.(agent.StateUpdatePayload).State)
-	assert.Equal(t, &agent.WorkEvidence{ID: retry.WorkID, Status: agent.WorkInactive}, idle.Work)
 }
 
 func TestStartOrSteerWritesBestEffortWhenIdle(t *testing.T) {
@@ -55,7 +54,7 @@ func TestStartOrSteerWritesBestEffortWhenIdle(t *testing.T) {
 
 	receipt, err := session.StartOrSteer(ctx, claudeTextInput("nudge"))
 	require.NoError(t, err)
-	assert.Equal(t, agent.InputAppliedBestEffort, receipt.Result)
+	assert.Equal(t, agent.InputApplied, receipt.Result)
 	assert.NotEmpty(t, receipt.Submission)
 	require.NotNil(t, receipt.Acceptance.Sent)
 	assert.True(t, *receipt.Acceptance.Sent)
@@ -149,7 +148,7 @@ func TestInjectAndStartOrSteerSendStructuredInputInOrder(t *testing.T) {
 	assert.Equal(t, agent.InterruptNoActiveWork, interrupted.Result)
 	receipt, err := session.StartOrSteer(ctx, prompt)
 	require.NoError(t, err)
-	assert.Equal(t, agent.InputAppliedBestEffort, receipt.Result)
+	assert.Equal(t, agent.InputApplied, receipt.Result)
 	assert.Equal(t, claudeFixtureSubmissionID(1), receipt.Submission)
 	require.Equal(t, agent.StateRunning, nextStateValue(t, ctx, stream))
 	require.Equal(t, agent.StateIdle, nextStateValue(t, ctx, stream))
@@ -177,12 +176,12 @@ func TestStartOrSteerWritesBestEffortWhileBusy(t *testing.T) {
 
 	first, err := session.StartOrSteer(ctx, claudeTextInput("first"))
 	require.NoError(t, err)
-	require.Equal(t, agent.InputAppliedBestEffort, first.Result)
+	require.Equal(t, agent.InputApplied, first.Result)
 	require.Equal(t, agent.StateRunning, nextStateValue(t, ctx, stream))
 
 	second, err := session.StartOrSteer(ctx, claudeTextInput("second"))
 	require.NoError(t, err)
-	assert.Equal(t, agent.InputAppliedBestEffort, second.Result)
+	assert.Equal(t, agent.InputApplied, second.Result)
 	assert.NotEmpty(t, second.Submission)
 	assert.NotEqual(t, first.Submission, second.Submission)
 	require.NotNil(t, second.Acceptance.Sent)
@@ -216,14 +215,13 @@ func TestStartOrSteerInterruptTargetsSubmissionAfterRunningState(t *testing.T) {
 
 	submitted, err := session.StartOrSteer(ctx, claudeTextInput("nudge"))
 	require.NoError(t, err)
-	require.Equal(t, agent.InputAppliedBestEffort, submitted.Result)
+	require.Equal(t, agent.InputApplied, submitted.Result)
 	require.NotEmpty(t, submitted.Submission)
 	require.Nil(t, submitted.Acceptance.NativeAccepted)
 	require.Equal(t, agent.StateRunning, nextStateValue(t, ctx, stream))
 
 	receipt, err := session.Interrupt(ctx, agent.InterruptOptions{})
 	require.NoError(t, err)
-	assert.Equal(t, submitted.Submission, receipt.Target)
 	assert.Equal(t, agent.InterruptAcknowledged, receipt.Result)
 
 	require.Equal(t, agent.StateIdle, nextStateValue(t, ctx, stream))
@@ -261,24 +259,20 @@ func TestStartOrSteerPreservesExistingInterruptTarget(t *testing.T) {
 
 	first, err := session.StartOrSteer(ctx, claudeTextInput("first"))
 	require.NoError(t, err)
-	require.Equal(t, agent.InputAppliedBestEffort, first.Result)
+	require.Equal(t, agent.InputApplied, first.Result)
 	require.Equal(t, agent.StateRunning, nextStateValue(t, ctx, stream))
 
 	second, err := session.StartOrSteer(ctx, claudeTextInput("second"))
 	require.NoError(t, err)
-	require.Equal(t, agent.InputAppliedBestEffort, second.Result)
+	require.Equal(t, agent.InputApplied, second.Result)
 	require.NotEqual(t, first.Submission, second.Submission)
-	require.Equal(t, first.Submission, first.WorkID)
-	require.Equal(t, first.WorkID, second.WorkID)
 
 	receipt, err := session.Interrupt(ctx, agent.InterruptOptions{})
 	require.NoError(t, err)
-	assert.Equal(t, first.Submission, receipt.Target)
 	assert.Equal(t, agent.InterruptAcknowledged, receipt.Result)
 
 	idle := nextEvent(t, ctx, stream)
 	require.Equal(t, agent.StateIdle, idle.Payload.(agent.StateUpdatePayload).State)
-	require.Equal(t, &agent.WorkEvidence{ID: receipt.Target, Status: agent.WorkInactive}, idle.Work)
 	require.NoError(t, session.Close(ctx))
 	_, err = stream.Next(ctx)
 	require.ErrorIs(t, err, io.EOF)
@@ -312,7 +306,7 @@ func TestStartOrSteerAttributesPermissionBeforeRunningState(t *testing.T) {
 
 	submitted, err := session.StartOrSteer(ctx, claudeTextInput("inspect"))
 	require.NoError(t, err)
-	require.Equal(t, agent.InputAppliedBestEffort, submitted.Result)
+	require.Equal(t, agent.InputApplied, submitted.Result)
 	require.Equal(t, agent.StateRequiresAction, nextStateValue(t, ctx, stream))
 
 	requested := nextClaudeInteractionRequested(t, ctx, stream)

@@ -85,7 +85,7 @@ done
 	input := agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "probe"}}}}
 	receipt, err := healthy.StartOrSteer(ctx, input)
 	require.NoError(t, err)
-	require.Equal(t, agent.InputAppliedBestEffort, receipt.Result)
+	require.Equal(t, agent.InputApplied, receipt.Result)
 	for {
 		event, err := events.Next(ctx)
 		require.NoError(t, err)

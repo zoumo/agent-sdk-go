@@ -637,37 +637,43 @@ func TestFormalInputCodexConsecutive(t *testing.T) {
 	})
 
 	t.Run("LateASuccess", func(t *testing.T) {
-		withFormalInputPeer(t, func(t *testing.T, ctx context.Context, peer *formalInputPeer) {
-			done := peer.write(ctx, false, "A")
-			frameA := peer.request(t, "turn/start", "A")
+		for _, mode := range []string{"AfterACompleted", "ExternalStartedDuringSubmit"} {
+			t.Run(mode, func(t *testing.T) {
+				withFormalInputPeer(t, func(t *testing.T, ctx context.Context, peer *formalInputPeer) {
+					done := peer.write(ctx, false, "A")
+					frameA := peer.request(t, "turn/start", "A")
 
-			// While A's RPC response is delayed, A starts and completes, then shared turn B starts.
-			_, err := fmt.Fprintln(peer.output, codexTurnStartedFrame[1:])
-			require.NoError(t, err)
-			synctest.Wait()
-			require.Equal(t, agent.StateRunning, nextState(t, ctx, peer.stream))
-			_, err = fmt.Fprintln(peer.output, `{"method":"turn/completed","params":{"threadId":"root-a","turn":{"id":"turn-a","items":[],"status":"completed","startedAt":1700000200,"completedAt":1700000201}}}`)
-			require.NoError(t, err)
-			synctest.Wait()
-			require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
+					if mode == "AfterACompleted" {
+						// While A's RPC response is delayed, A starts and completes, then shared turn B starts.
+						_, err := fmt.Fprintln(peer.output, codexTurnStartedFrame[1:])
+						require.NoError(t, err)
+						synctest.Wait()
+						require.Equal(t, agent.StateRunning, nextState(t, ctx, peer.stream))
+						_, err = fmt.Fprintln(peer.output, `{"method":"turn/completed","params":{"threadId":"root-a","turn":{"id":"turn-a","items":[],"status":"completed","startedAt":1700000200,"completedAt":1700000201}}}`)
+						require.NoError(t, err)
+						synctest.Wait()
+						require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
+					}
 
-			_, err = fmt.Fprintln(peer.output, strings.ReplaceAll(codexTurnStartedFrame[1:], "turn-a", "turn-b"))
-			require.NoError(t, err)
-			synctest.Wait()
-			require.Equal(t, agent.StateRunning, nextState(t, ctx, peer.stream))
+					_, err := fmt.Fprintln(peer.output, `{"method":"turn/started","params":{"threadId":"root-a","turn":{"id":"turn-b","items":[],"status":"inProgress","startedAt":2}}}`)
+					require.NoError(t, err)
+					synctest.Wait()
+					require.Equal(t, agent.StateRunning, nextState(t, ctx, peer.stream))
 
-			// Late success response for A settles only A's call; B remains the active target.
-			peer.reply(t, frameA, `"result":{"turn":{"id":"turn-a","items":[],"status":"inProgress"}}`)
-			got := peer.finish(t, done)
-			require.NoError(t, got.err)
-			require.Equal(t, agent.InputReceipt{
-				Submission: "turn-a",
-				WorkID:     "turn-a",
-				Result:     agent.InputAppliedNewWork,
-				Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(true)},
-			}, got.InputReceipt)
-			peer.interrupt(t, ctx, "turn-b")
-		})
+					// Late success response for A settles only A's call; B remains the active target.
+					peer.reply(t, frameA, `"result":{"turn":{"id":"turn-a","items":[],"status":"inProgress"}}`)
+					got := peer.finish(t, done)
+					require.NoError(t, got.err)
+					require.Equal(t, agent.InputReceipt{
+						Submission: "turn-a",
+						WorkID:     "turn-a",
+						Result:     agent.InputAppliedNewWork,
+						Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(true)},
+					}, got.InputReceipt)
+					peer.interrupt(t, ctx, "turn-b")
+				})
+			})
+		}
 	})
 }
 

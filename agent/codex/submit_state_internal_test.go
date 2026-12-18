@@ -29,28 +29,36 @@ func TestFinishedTurnNeedsNewWorkEvidence(t *testing.T) {
 	for _, outcome := range []string{"rejected", "unknown", "terminal", "early completion"} {
 		t.Run(outcome, func(t *testing.T) {
 			var work mainTurnOwnership
-			beginTestSubmit(t, &work)
+			first := beginTestSubmit(t, &work)
 			require.True(t, work.observeStarted("turn-a", 10))
 			require.True(t, work.observeCompleted("turn-a", 10))
-			work.acceptSubmit("turn-a", true)
+			work.acceptSubmit(first, "turn-a", true)
 			require.Empty(t, work.activeTurnID())
-			beginTestSubmit(t, &work)
+
+			second := beginTestSubmit(t, &work)
 			assert.False(t, work.observeStarted("turn-a", 10))
+			assert.False(t, work.observeStarted("turn-a", 0))
 			assert.False(t, work.observeCompleted("turn-a", 10))
 			assert.False(t, work.acceptRequest("turn-a"))
 			assert.False(t, work.acceptsContent("turn-a"))
+			latestStart := int64(10)
 			switch outcome {
 			case "rejected", "unknown":
 				work.failSubmit()
 			case "terminal":
-				work.acceptSubmit("turn-a", false)
+				work.acceptSubmit(second, "turn-a", false)
 			case "early completion":
 				require.True(t, work.observeCompleted("turn-a", 20))
-				work.acceptSubmit("turn-a", true)
+				work.acceptSubmit(second, "turn-a", true)
+				latestStart = 20
 			}
 			assert.Empty(t, work.activeTurnID())
-			assert.False(t, work.observeStarted("turn-a", 30))
+			assert.False(t, work.observeStarted("turn-a", latestStart))
+			assert.False(t, work.observeStarted("turn-a", 0))
 			assert.False(t, work.acceptRequest("turn-a"))
+			// Strictly newer native startedAt is valid new-generation evidence even without a local submit.
+			assert.True(t, work.observeStarted("turn-a", 30))
+			assert.Equal(t, "turn-a", work.activeTurnID())
 		})
 	}
 }
@@ -59,13 +67,28 @@ func TestNewerTurnSurvivesStaleCompletion(t *testing.T) {
 	var work mainTurnOwnership
 	require.True(t, work.observeStarted("turn-a", 10))
 	require.True(t, work.observeCompleted("turn-a", 0))
-	beginTestSubmit(t, &work)
+	before := beginTestSubmit(t, &work)
 	require.True(t, work.observeStarted("turn-a", 20))
 	require.False(t, work.observeCompleted("turn-a", 10))
 	require.True(t, work.acceptRequest("turn-a"))
 	require.True(t, work.observeCompleted("turn-a", 19))
-	work.acceptSubmit("turn-a", true)
+	work.acceptSubmit(before, "turn-a", true)
 	assert.Empty(t, work.activeTurnID())
+}
+
+func TestLateSubmitResponsePreservesNewerExternalTurn(t *testing.T) {
+	var work mainTurnOwnership
+	before := beginTestSubmit(t, &work)
+	require.True(t, work.observeStarted("B", 2))
+	work.acceptSubmit(before, "A", true)
+	assert.Equal(t, agent.InputAppliedNewWork, before.result("A"))
+	assert.Equal(t, "B", work.activeTurnID())
+
+	// Control: when no newer turn was confirmed during the RPC, a response for a new turn switches target.
+	beforeSwitch := beginTestSubmit(t, &work)
+	work.acceptSubmit(beforeSwitch, "C", true)
+	assert.Equal(t, agent.InputAppliedNewWork, beforeSwitch.result("C"))
+	assert.Equal(t, "C", work.activeTurnID())
 }
 
 func TestUnknownWriteKeepsWorkUnsettled(t *testing.T) {

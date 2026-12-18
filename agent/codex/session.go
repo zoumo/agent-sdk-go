@@ -239,7 +239,7 @@ func (s *session) StartOrSteer(
 		)
 	}
 	if native == s.native {
-		s.mainTurn.acceptSubmit(turnID, submission.Response.Turn.Status == codextypes.TurnStatusInProgress)
+		s.mainTurn.acceptSubmit(before, turnID, submission.Response.Turn.Status == codextypes.TurnStatusInProgress)
 	}
 	s.mu.Unlock()
 

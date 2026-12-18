@@ -603,101 +603,63 @@ func sharedTurnApproval(id, threadID, turnID string) string {
 }
 
 func TestSessionObservesSharedTurns(t *testing.T) {
-	t.Run("ZeroInput", func(t *testing.T) {
-		withSharedTurnPeer(t, func(t *testing.T, ctx context.Context, peer *sharedTurnPeer) {
-			peer.send(t, sharedTurnDelta("root-a", "turn-y", "msg-y", "hello from B"))
-			chunk := nextEvent(t, ctx, peer.stream)
-			require.Nil(t, chunk.Native)
-			require.Equal(t, agent.EventAgentMessageChunk, chunk.Type())
-			require.Equal(t, &agent.WorkEvidence{ID: "turn-y"}, chunk.Work)
-			require.Equal(t, "hello from B", payloadOf[agent.MessageChunk](t, chunk).Content[0].Text.Text)
-			peer.expectNoActiveWork(t, ctx)
+	for _, initial := range []string{"ZeroInput", "AfterXIdle", "AfterXCompleted"} {
+		t.Run(initial, func(t *testing.T) {
+			withSharedTurnPeer(t, func(t *testing.T, ctx context.Context, peer *sharedTurnPeer) {
+				if initial != "ZeroInput" {
+					peer.send(t, sharedTurnStarted("root-a", "turn-x", 1700000100))
+					require.Equal(t, agent.StateRunning, nextState(t, ctx, peer.stream))
+					if initial == "AfterXIdle" {
+						peer.send(t, `{"method":"thread/status/changed","params":{"threadId":"root-a","status":{"type":"idle"}}}`)
+						idle := nextEvent(t, ctx, peer.stream)
+						require.Nil(t, idle.Native)
+						require.Equal(t, agent.StateIdle, payloadOf[agent.StateUpdatePayload](t, idle).State)
+						require.Equal(t, &agent.WorkEvidence{ID: "turn-x", Status: agent.WorkInactive}, idle.Work)
+					} else {
+						peer.send(t, sharedTurnCompleted("root-a", "turn-x", 1700000100, 1700000101))
+						require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
+					}
+				}
 
-			peer.send(t, sharedTurnStarted("root-a", "turn-y", 1700000201))
-			started := nextEvent(t, ctx, peer.stream)
-			require.Nil(t, started.Native)
-			require.Equal(t, &agent.WorkEvidence{ID: "turn-y", Status: agent.WorkActive}, started.Work)
-			require.Equal(t, agent.StateRunning, payloadOf[agent.StateUpdatePayload](t, started).State)
-			peer.interruptTurn(t, ctx, "turn-y")
+				peer.send(t, sharedTurnDelta("root-a", "turn-y", "msg-y", "from-y"))
+				chunk := nextEvent(t, ctx, peer.stream)
+				require.Nil(t, chunk.Native)
+				require.Equal(t, agent.EventAgentMessageChunk, chunk.Type())
+				require.Equal(t, &agent.WorkEvidence{ID: "turn-y"}, chunk.Work)
+				require.Equal(t, "from-y", payloadOf[agent.MessageChunk](t, chunk).Content[0].Text.Text)
+				peer.expectNoActiveWork(t, ctx)
 
-			peer.send(t, sharedTurnCompleted("root-a", "turn-y", 1700000201, 1700000202))
-			completed := nextEvent(t, ctx, peer.stream)
-			require.Nil(t, completed.Native)
-			require.Equal(t, &agent.WorkEvidence{ID: "turn-y", Status: agent.WorkTerminal}, completed.Work)
-			payload := payloadOf[agent.StateUpdatePayload](t, completed)
-			require.Equal(t, agent.StateIdle, payload.State)
-			require.Equal(t, "completed", payload.StopReason)
-			peer.expectNoActiveWork(t, ctx)
+				peer.send(t, sharedTurnStarted("root-a", "turn-y", 1700000201))
+				startedY := nextEvent(t, ctx, peer.stream)
+				require.Nil(t, startedY.Native)
+				require.Equal(t, &agent.WorkEvidence{ID: "turn-y", Status: agent.WorkActive}, startedY.Work)
+				require.Equal(t, agent.StateRunning, payloadOf[agent.StateUpdatePayload](t, startedY).State)
+				peer.interruptTurn(t, ctx, "turn-y")
+
+				if initial == "AfterXIdle" {
+					peer.send(t, sharedTurnCompleted("root-a", "turn-x", 1700000100, 1700000202))
+					settledX := nextEvent(t, ctx, peer.stream)
+					require.Nil(t, settledX.Native)
+					require.Equal(t, &agent.WorkEvidence{ID: "turn-x", Status: agent.WorkTerminal}, settledX.Work)
+					settledXPayload := payloadOf[agent.StateUpdatePayload](t, settledX)
+					require.Equal(t, agent.StateRunning, settledXPayload.State)
+					require.Equal(t, "completed", settledXPayload.StopReason)
+					require.Equal(t, agent.StateRunning, peer.Status().State)
+					peer.interruptTurn(t, ctx, "turn-y")
+				}
+
+				peer.send(t, sharedTurnCompleted("root-a", "turn-y", 1700000201, 1700000203))
+				settledY := nextEvent(t, ctx, peer.stream)
+				require.Nil(t, settledY.Native)
+				require.Equal(t, &agent.WorkEvidence{ID: "turn-y", Status: agent.WorkTerminal}, settledY.Work)
+				payload := payloadOf[agent.StateUpdatePayload](t, settledY)
+				require.Equal(t, agent.StateIdle, payload.State)
+				require.Equal(t, "completed", payload.StopReason)
+				require.Equal(t, agent.StateIdle, peer.Status().State)
+				peer.expectNoActiveWork(t, ctx)
+			})
 		})
-	})
-
-	t.Run("AfterXIdle", func(t *testing.T) {
-		withSharedTurnPeer(t, func(t *testing.T, ctx context.Context, peer *sharedTurnPeer) {
-			peer.send(t, sharedTurnStarted("root-a", "turn-x", 1700000100))
-			require.Equal(t, agent.StateRunning, nextState(t, ctx, peer.stream))
-			peer.send(t, `{"method":"thread/status/changed","params":{"threadId":"root-a","status":{"type":"idle"}}}`)
-			idle := nextEvent(t, ctx, peer.stream)
-			require.Nil(t, idle.Native)
-			require.Equal(t, agent.StateIdle, payloadOf[agent.StateUpdatePayload](t, idle).State)
-			require.Equal(t, &agent.WorkEvidence{ID: "turn-x", Status: agent.WorkInactive}, idle.Work)
-
-			peer.send(t, sharedTurnDelta("root-a", "turn-y", "msg-y", "from-y"))
-			chunk := nextEvent(t, ctx, peer.stream)
-			require.Nil(t, chunk.Native)
-			require.Equal(t, agent.EventAgentMessageChunk, chunk.Type())
-			require.Equal(t, &agent.WorkEvidence{ID: "turn-y"}, chunk.Work)
-			require.Equal(t, "from-y", payloadOf[agent.MessageChunk](t, chunk).Content[0].Text.Text)
-			peer.expectNoActiveWork(t, ctx)
-
-			peer.send(t, sharedTurnStarted("root-a", "turn-y", 1700000201))
-			startedY := nextEvent(t, ctx, peer.stream)
-			require.Nil(t, startedY.Native)
-			require.Equal(t, &agent.WorkEvidence{ID: "turn-y", Status: agent.WorkActive}, startedY.Work)
-			require.Equal(t, agent.StateRunning, payloadOf[agent.StateUpdatePayload](t, startedY).State)
-			peer.interruptTurn(t, ctx, "turn-y")
-
-			peer.send(t, sharedTurnCompleted("root-a", "turn-x", 1700000100, 1700000202))
-			settledX := nextEvent(t, ctx, peer.stream)
-			require.Nil(t, settledX.Native)
-			require.Equal(t, &agent.WorkEvidence{ID: "turn-x", Status: agent.WorkTerminal}, settledX.Work)
-			settledXPayload := payloadOf[agent.StateUpdatePayload](t, settledX)
-			require.Equal(t, agent.StateRunning, settledXPayload.State)
-			require.Equal(t, "completed", settledXPayload.StopReason)
-			require.Equal(t, agent.StateRunning, peer.Status().State)
-			peer.interruptTurn(t, ctx, "turn-y")
-
-			peer.send(t, sharedTurnCompleted("root-a", "turn-y", 1700000201, 1700000203))
-			settledY := nextEvent(t, ctx, peer.stream)
-			require.Nil(t, settledY.Native)
-			require.Equal(t, &agent.WorkEvidence{ID: "turn-y", Status: agent.WorkTerminal}, settledY.Work)
-			require.Equal(t, agent.StateIdle, payloadOf[agent.StateUpdatePayload](t, settledY).State)
-			require.Equal(t, agent.StateIdle, peer.Status().State)
-			peer.expectNoActiveWork(t, ctx)
-		})
-	})
-
-	t.Run("AfterXCompleted", func(t *testing.T) {
-		withSharedTurnPeer(t, func(t *testing.T, ctx context.Context, peer *sharedTurnPeer) {
-			peer.send(t, sharedTurnStarted("root-a", "turn-x", 1700000100))
-			require.Equal(t, agent.StateRunning, nextState(t, ctx, peer.stream))
-			peer.send(t, sharedTurnCompleted("root-a", "turn-x", 1700000100, 1700000101))
-			require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
-
-			peer.send(t, sharedTurnDelta("root-a", "turn-y", "msg-y", "after-x"))
-			chunk := nextEvent(t, ctx, peer.stream)
-			require.Nil(t, chunk.Native)
-			require.Equal(t, agent.EventAgentMessageChunk, chunk.Type())
-			require.Equal(t, "after-x", payloadOf[agent.MessageChunk](t, chunk).Content[0].Text.Text)
-			peer.expectNoActiveWork(t, ctx)
-
-			peer.send(t, sharedTurnStarted("root-a", "turn-y", 1700000201))
-			require.Equal(t, agent.StateRunning, nextState(t, ctx, peer.stream))
-			peer.interruptTurn(t, ctx, "turn-y")
-
-			peer.send(t, sharedTurnCompleted("root-a", "turn-y", 1700000201, 1700000202))
-			require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
-		})
-	})
+	}
 
 	t.Run("XYZStaleAndFresh", func(t *testing.T) {
 		withSharedTurnPeer(t, func(t *testing.T, ctx context.Context, peer *sharedTurnPeer) {
@@ -810,6 +772,17 @@ func TestSessionObservesSharedTurns(t *testing.T) {
 			peer.interruptTurn(t, ctx, "turn-x")
 
 			peer.send(t, sharedTurnCompleted("root-a", "turn-x", 1700000200, 1700000201))
+			require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
+			peer.expectNoActiveWork(t, ctx)
+
+			// Without a local submit, same/missing startedAt stays stale while a strictly
+			// newer native startedAt proves a fresh generation on the shared thread.
+			peer.send(t, sharedTurnStarted("root-a", "turn-x", 1700000200))
+			require.Equal(t, "stale_native_turn", sessionErrorReason(t, nextEvent(t, ctx, peer.stream)))
+			peer.send(t, sharedTurnStarted("root-a", "turn-x", 1700000300))
+			require.Equal(t, agent.StateRunning, nextState(t, ctx, peer.stream))
+			peer.interruptTurn(t, ctx, "turn-x")
+			peer.send(t, sharedTurnCompleted("root-a", "turn-x", 1700000300, 1700000301))
 			require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
 			peer.expectNoActiveWork(t, ctx)
 		})

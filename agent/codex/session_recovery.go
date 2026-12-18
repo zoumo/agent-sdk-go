@@ -331,21 +331,22 @@ func (s *session) reattach(ctx context.Context, client *codex.Client) (*codex.Se
 			s.state = new(agent.StateRunning)
 		} else if s.state != nil && *s.state != agent.StateIdle {
 			overlap.idleFrom = s.state
-			idleTurn := s.mainTurn.activeTurn
+			overlap.idleTurn = s.mainTurn.activeTurn
 			if overlap.turns[overlap.candidate.current] {
-				idleTurn = overlap.candidate.current
+				overlap.idleTurn = overlap.candidate.current
 			}
-			work.recordIdle(idleTurn, 0)
+			work.markRetired(overlap.idleTurn, 0, false)
 		} else {
 			s.state = new(agent.StateIdle)
 		}
-		for id, startedAt := range s.mainTurn.finished {
-			if !work.isFinished(id) {
-				work.recordFinished(id, startedAt)
+		for _, turnID := range []string{s.checkpoint.previous, s.checkpoint.current} {
+			if turnID == "" || turnID == work.activeTurn || turnID == overlap.idleTurn {
+				continue
+			}
+			if entry, ok := s.mainTurn.retiredState(turnID); ok && entry.completed {
+				work.markRetired(turnID, entry.startedAt, true)
 			}
 		}
-		delete(work.finished, work.activeTurn)
-		delete(work.finished, work.idleTurn)
 		if work.activeTurn != "" && work.activeTurn == s.mainTurn.activeTurn {
 			work.interrupt = s.mainTurn.interrupt
 		}
@@ -376,7 +377,7 @@ func (s *session) superseded(received codex.Received) bool {
 	case "turn/completed":
 		s.mu.Lock()
 		defer s.mu.Unlock()
-		return s.overlap.idleFrom == nil || received.Source.TurnID != s.mainTurn.idleTurn
+		return s.overlap.idleFrom == nil || received.Source.TurnID != s.overlap.idleTurn
 	}
 	return false
 }
@@ -439,7 +440,7 @@ func (s *session) publishHandoffIdle() error {
 		return nil
 	}
 	s.state = new(agent.StateIdle)
-	turn := s.mainTurn.idleTurn
+	turn := s.overlap.idleTurn
 	s.mu.Unlock()
 	return s.publishHandoffState(turn, *previous, agent.StateIdle)
 }

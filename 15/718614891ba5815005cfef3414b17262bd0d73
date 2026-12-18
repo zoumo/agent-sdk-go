@@ -1,0 +1,26 @@
+agent/codex/checkpoint.go
+  h_23989114018fcb 31
+agent/codex/event_parity_test.go
+  h_23989114018fcb 606-622,624-649,651-660,662,777-787
+agent/codex/formal_input_test.go
+  h_23989114018fcb 640-656,658-661,663-676
+agent/codex/main_turn.go
+  h_23989114018fcb 8-12,21,29,34-35,67-71,78,80-84,114,128,130,132-133,136-138,141-143,146,150-151,153,171-173,184,190,198,202,209-215,219,221,227-248,254,261,276
+agent/codex/session.go
+  h_23989114018fcb 242
+agent/codex/session_recovery.go
+  h_23989114018fcb 334,336,338,342-347,380,443
+agent/codex/submit_state_internal_test.go
+  h_23989114018fcb 32,35,37-38,40,44,49,52-53,56-57,59-61,70,75,79-93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "15718614891ba5815005cfef3414b17262bd0d73",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

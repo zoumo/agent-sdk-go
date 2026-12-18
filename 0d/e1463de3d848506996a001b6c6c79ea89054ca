@@ -1,0 +1,20 @@
+agent/codex/checkpoint.go
+  h_23989114018fcb 30
+agent/codex/events.go
+  h_23989114018fcb 239-243,245,267-268,305,307,385,394
+agent/codex/recovery_handoff_internal_test.go
+  h_23989114018fcb 286-455
+agent/codex/session_recovery.go
+  h_23989114018fcb 331,421-425,430,432,437
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "0de1463de3d848506996a001b6c6c79ea89054ca",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

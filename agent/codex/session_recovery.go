@@ -331,13 +331,21 @@ func (s *session) reattach(ctx context.Context, client *codex.Client) (*codex.Se
 			s.state = new(agent.StateRunning)
 		} else if s.state != nil && *s.state != agent.StateIdle {
 			overlap.idleFrom = s.state
-			work.idleTurn = s.mainTurn.activeTurn
+			idleTurn := s.mainTurn.activeTurn
 			if overlap.turns[overlap.candidate.current] {
-				work.idleTurn = overlap.candidate.current
+				idleTurn = overlap.candidate.current
 			}
+			work.recordIdle(idleTurn, 0)
 		} else {
 			s.state = new(agent.StateIdle)
 		}
+		for id, startedAt := range s.mainTurn.finished {
+			if !work.isFinished(id) {
+				work.recordFinished(id, startedAt)
+			}
+		}
+		delete(work.finished, work.activeTurn)
+		delete(work.finished, work.idleTurn)
 		if work.activeTurn != "" && work.activeTurn == s.mainTurn.activeTurn {
 			work.interrupt = s.mainTurn.interrupt
 		}

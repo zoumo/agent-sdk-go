@@ -6,12 +6,16 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
 
+	"github.com/coder/websocket"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -80,13 +84,29 @@ func withFormalInputPeer(t *testing.T, run func(*testing.T, context.Context, *fo
 
 type inputGate struct {
 	io.WriteCloser
-	release chan struct{}
+	once     bool
+	entered  chan struct{}
+	release  chan struct{}
+	returned chan struct{}
 }
 
 func (g *inputGate) Write(data []byte) (int, error) {
 	n, err := g.WriteCloser.Write(data)
-	if bytes.Contains(data, []byte(`"turn/start"`)) {
+	if bytes.Contains(data, []byte(`"turn/start"`)) && (!g.once || len(g.entered) == 0) {
+		if g.entered != nil {
+			select {
+			case g.entered <- struct{}{}:
+			default:
+			}
+		}
 		<-g.release
+		if g.returned != nil {
+			select {
+			case <-g.returned:
+			default:
+				close(g.returned)
+			}
+		}
 	}
 	return n, err
 }
@@ -107,6 +127,10 @@ func withInputWriter(t *testing.T, gate *inputGate, run func(*testing.T, context
 		if gate != nil {
 			gate.WriteCloser = writer
 			gate.release = make(chan struct{})
+			if gate.once {
+				gate.entered = make(chan struct{}, 1)
+				gate.returned = make(chan struct{})
+			}
 			transport.Writer = gate
 		}
 		core := codexstream.NewCore(agentcodex.Config{}, transport, nil)
@@ -474,10 +498,18 @@ func TestFormalInputCodexEarlyReply(t *testing.T) {
 }
 
 func TestFormalInputCodexConsecutive(t *testing.T) {
-	for _, order := range []string{"DuringB", "AfterB"} {
+	for _, order := range []string{"DuringB", "AfterB", "StartedDuringB", "StartedAfterB"} {
 		t.Run(order, func(t *testing.T) {
 			withFormalInputPeer(t, func(t *testing.T, ctx context.Context, peer *formalInputPeer) {
+				withStarted := strings.HasPrefix(order, "Started")
+				duringB := strings.HasSuffix(order, "DuringB")
 				completeA := func() {
+					if withStarted {
+						_, err := fmt.Fprintln(peer.output, codexTurnStartedFrame[1:])
+						require.NoError(t, err)
+						synctest.Wait()
+						require.Equal(t, agent.StateRunning, nextState(t, ctx, peer.stream))
+					}
 					_, err := fmt.Fprintln(peer.output, `{"method":"turn/completed","params":{"threadId":"root-a","turn":{"id":"turn-a","items":[],"status":"completed","startedAt":1700000200,"completedAt":1700000201}}}`)
 					require.NoError(t, err)
 					synctest.Wait()
@@ -487,7 +519,7 @@ func TestFormalInputCodexConsecutive(t *testing.T) {
 					wait, cancel := context.WithCancel(ctx)
 					done := peer.write(wait, false, text)
 					peer.request(t, "turn/start", text)
-					if text == "B" && order == "DuringB" {
+					if text == "B" && duringB {
 						completeA()
 					}
 					cancel()
@@ -495,7 +527,7 @@ func TestFormalInputCodexConsecutive(t *testing.T) {
 					require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(got.err))
 					require.Equal(t, agent.Acceptance{Sent: new(true)}, got.Acceptance)
 				}
-				if order == "AfterB" {
+				if !duringB {
 					completeA()
 				}
 				_, err := fmt.Fprintln(peer.output, commandApprovalRequest("late-a")[1:])
@@ -519,6 +551,406 @@ func TestFormalInputCodexConsecutive(t *testing.T) {
 				_, err = peer.Answer(ctx, ref, answer)
 				require.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
 				peer.interrupt(t, ctx, "turn-b")
+			})
+		})
+	}
+
+	t.Run("SwappedOrder", func(t *testing.T) {
+		withFormalInputPeer(t, func(t *testing.T, ctx context.Context, peer *formalInputPeer) {
+			for _, text := range []string{"A", "B"} {
+				wait, cancel := context.WithCancel(ctx)
+				done := peer.write(wait, false, text)
+				peer.request(t, "turn/start", text)
+				cancel()
+				got := peer.finish(t, done)
+				require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(got.err))
+				require.Equal(t, agent.Acceptance{Sent: new(true)}, got.Acceptance)
+			}
+			_, err := fmt.Fprintln(peer.output, strings.ReplaceAll(codexTurnStartedFrame[1:], "turn-a", "turn-b"))
+			require.NoError(t, err)
+			synctest.Wait()
+			require.Equal(t, agent.StateRunning, nextState(t, ctx, peer.stream))
+			_, err = fmt.Fprintln(peer.output, `{"method":"turn/completed","params":{"threadId":"root-a","turn":{"id":"turn-b","items":[],"status":"completed","startedAt":1700000200,"completedAt":1700000201}}}`)
+			require.NoError(t, err)
+			synctest.Wait()
+			require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
+
+			_, err = fmt.Fprintln(peer.output, strings.ReplaceAll(commandApprovalRequest("late-b")[1:], "turn-a", "turn-b"))
+			require.NoError(t, err)
+			synctest.Wait()
+			require.Len(t, peer.frames, 1)
+			require.JSONEq(t, `"late-b"`, string((<-peer.frames).ID))
+			require.Equal(t, "stale_native_request", sessionErrorReason(t, nextBusinessEvent(t, ctx, peer.stream)))
+
+			_, err = fmt.Fprintln(peer.output, commandApprovalRequest("approval-a")[1:])
+			require.NoError(t, err)
+			synctest.Wait()
+			pending := pendingInteractionEvents(t, peer.Session)
+			require.Len(t, pending, 1, "A approval lost")
+			ref := payloadOf[agent.InteractionRequestedPayload](t, pending[0]).Interaction
+			answer := agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "allow-once"}
+			_, err = peer.Answer(ctx, ref, answer)
+			require.NoError(t, err)
+			synctest.Wait()
+			require.Len(t, peer.frames, 1)
+			require.JSONEq(t, `"approval-a"`, string((<-peer.frames).ID))
+			_, err = peer.Answer(ctx, ref, answer)
+			require.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
+			peer.interrupt(t, ctx, "turn-a")
+		})
+	})
+
+	t.Run("ApprovalFirst", func(t *testing.T) {
+		withFormalInputPeer(t, func(t *testing.T, ctx context.Context, peer *formalInputPeer) {
+			_, err := fmt.Fprintln(peer.output, strings.ReplaceAll(commandApprovalRequest("approval-b")[1:], "turn-a", "turn-b"))
+			require.NoError(t, err)
+			synctest.Wait()
+			pending := pendingInteractionEvents(t, peer.Session)
+			require.Len(t, pending, 1, "approval before started must be answerable")
+
+			// Conflicting approval and start for another turn cannot steal confirmed B.
+			_, err = fmt.Fprintln(peer.output, commandApprovalRequest("conflict-a")[1:])
+			require.NoError(t, err)
+			synctest.Wait()
+			require.Len(t, peer.frames, 1, "conflicting approval was not rejected")
+			require.JSONEq(t, `"conflict-a"`, string((<-peer.frames).ID))
+
+			_, err = fmt.Fprintln(peer.output, codexTurnStartedFrame[1:])
+			require.NoError(t, err)
+			synctest.Wait()
+
+			ref := payloadOf[agent.InteractionRequestedPayload](t, pending[0]).Interaction
+			answer := agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "allow-once"}
+			_, err = peer.Answer(ctx, ref, answer)
+			require.NoError(t, err)
+			synctest.Wait()
+			require.Len(t, peer.frames, 1)
+			require.JSONEq(t, `"approval-b"`, string((<-peer.frames).ID))
+			_, err = peer.Answer(ctx, ref, answer)
+			require.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
+
+			_, err = fmt.Fprintln(peer.output, strings.ReplaceAll(codexTurnStartedFrame[1:], "turn-a", "turn-b"))
+			require.NoError(t, err)
+			synctest.Wait()
+			peer.interrupt(t, ctx, "turn-b")
+		})
+	})
+
+	t.Run("LateASuccess", func(t *testing.T) {
+		withFormalInputPeer(t, func(t *testing.T, ctx context.Context, peer *formalInputPeer) {
+			done := peer.write(ctx, false, "A")
+			frameA := peer.request(t, "turn/start", "A")
+
+			// While A's RPC response is delayed, A starts and completes, then shared turn B starts.
+			_, err := fmt.Fprintln(peer.output, codexTurnStartedFrame[1:])
+			require.NoError(t, err)
+			synctest.Wait()
+			require.Equal(t, agent.StateRunning, nextState(t, ctx, peer.stream))
+			_, err = fmt.Fprintln(peer.output, `{"method":"turn/completed","params":{"threadId":"root-a","turn":{"id":"turn-a","items":[],"status":"completed","startedAt":1700000200,"completedAt":1700000201}}}`)
+			require.NoError(t, err)
+			synctest.Wait()
+			require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
+
+			_, err = fmt.Fprintln(peer.output, strings.ReplaceAll(codexTurnStartedFrame[1:], "turn-a", "turn-b"))
+			require.NoError(t, err)
+			synctest.Wait()
+			require.Equal(t, agent.StateRunning, nextState(t, ctx, peer.stream))
+
+			// Late success response for A settles only A's call; B remains the active target.
+			peer.reply(t, frameA, `"result":{"turn":{"id":"turn-a","items":[],"status":"inProgress"}}`)
+			got := peer.finish(t, done)
+			require.NoError(t, got.err)
+			require.Equal(t, agent.InputReceipt{
+				Submission: "turn-a",
+				WorkID:     "turn-a",
+				Result:     agent.InputAppliedNewWork,
+				Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(true)},
+			}, got.InputReceipt)
+			peer.interrupt(t, ctx, "turn-b")
+		})
+	})
+}
+
+func TestFormalInputCodexWriteGate(t *testing.T) {
+	for _, op := range []string{"Submit", "Inject"} {
+		for _, timing := range []string{"Held", "Released"} {
+			t.Run(op+"/"+timing, func(t *testing.T) {
+				gate := &inputGate{once: true}
+				withInputWriter(t, gate, func(t *testing.T, ctx context.Context, peer *formalInputPeer) {
+					release := sync.OnceFunc(func() { close(gate.release) })
+					defer func() {
+						release()
+						synctest.Wait()
+					}()
+					a := peer.write(ctx, false, "A")
+					frame := peer.request(t, "turn/start", "A")
+					require.Len(t, gate.entered, 1)
+					if timing == "Released" {
+						release()
+						synctest.Wait()
+					}
+					peer.reply(t, frame, `"result":{"turn":{"id":"","items":[],"status":"inProgress"}}`)
+					synctest.Wait()
+					if timing == "Released" {
+						gotA := peer.finish(t, a)
+						require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(gotA.err))
+						require.Equal(t, new(true), gotA.Acceptance.Sent)
+					} else {
+						require.Empty(t, a, "A waits while WriteFrame is held")
+					}
+					select {
+					case <-gate.returned:
+						require.Equal(t, "Released", timing)
+					default:
+						require.Equal(t, "Held", timing)
+					}
+
+					inject := op == "Inject"
+					b := peer.write(ctx, inject, "B")
+					synctest.Wait()
+					if timing == "Held" {
+						assert.Empty(t, peer.frames)
+						require.Len(t, b, 1, "B must be refused locally while A Write is held")
+						gotB := peer.finish(t, b)
+						assert.Equal(t, new(false), gotB.Acceptance.Sent)
+						if inject {
+							assert.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(gotB.err))
+						} else {
+							assert.NoError(t, gotB.err)
+							assert.Equal(t, agent.InputNotApplied, gotB.Result)
+						}
+						release()
+						gotA := peer.finish(t, a)
+						require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(gotA.err))
+						require.Equal(t, new(true), gotA.Acceptance.Sent)
+						assert.Empty(t, peer.frames)
+						return
+					}
+					method, body := "turn/start", `"result":{"turn":{"id":"turn-b","items":[],"status":"inProgress"}}`
+					if inject {
+						method, body = "thread/inject_items", `"result":{}`
+					}
+					peer.reply(t, peer.request(t, method, "B"), body)
+					gotB := peer.finish(t, b)
+					require.NoError(t, gotB.err)
+					require.Equal(t, agent.Acceptance{Sent: new(true), NativeAccepted: new(true)}, gotB.Acceptance)
+				})
+			})
+		}
+	}
+}
+
+func TestFormalInputCodexReconnect(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	var connections atomic.Int32
+	conn1Started := make(chan *websocket.Conn, 1)
+	resumeReq := make(chan struct {
+		conn *websocket.Conn
+		id   json.RawMessage
+	}, 1)
+	answered := make(chan string, 2)
+	rejected := make(chan string, 2)
+	interrupted := make(chan string, 2)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		conn, err := websocket.Accept(w, r, nil)
+		if err != nil {
+			return
+		}
+		defer conn.CloseNow()
+		num := connections.Add(1)
+		send := func(msg string) error {
+			return conn.Write(ctx, websocket.MessageText, []byte(msg))
+		}
+		for {
+			_, data, err := conn.Read(ctx)
+			if err != nil {
+				return
+			}
+			var frame struct {
+				ID     json.RawMessage
+				Method string
+				Error  json.RawMessage
+				Params struct{ TurnID string }
+			}
+			if json.Unmarshal(data, &frame) != nil {
+				return
+			}
+			var result string
+			switch frame.Method {
+			case "initialize":
+				result = `{"userAgent":"synthetic","codexHome":"/synthetic","platformFamily":"unix","platformOs":"linux"}`
+			case "initialized":
+				continue
+			case "config/read":
+				result = configuredCodexFeature
+			case "thread/start":
+				result = codexThreadStartResult("root-a")
+				if err := send(fmt.Sprintf(`{"id":%s,"result":%s}`, frame.ID, result)); err != nil {
+					return
+				}
+				if num == 1 {
+					_ = send(`{"method":"thread/status/changed","params":{"threadId":"root-a","status":{"type":"idle"}}}`)
+				}
+				continue
+			case "turn/start":
+				if num == 1 {
+					conn1Started <- conn
+					continue
+				}
+				return
+			case "thread/resume":
+				resumeReq <- struct {
+					conn *websocket.Conn
+					id   json.RawMessage
+				}{conn, frame.ID}
+				continue
+			case "turn/interrupt":
+				interrupted <- frame.Params.TurnID
+				result = `{}`
+			case "thread/unsubscribe":
+				result = `{"status":"unsubscribed"}`
+			case "":
+				if len(frame.Error) != 0 {
+					rejected <- string(frame.ID)
+				} else {
+					answered <- string(frame.ID)
+				}
+				continue
+			default:
+				return
+			}
+			if send(fmt.Sprintf(`{"id":%s,"result":%s}`, frame.ID, result)) != nil {
+				return
+			}
+		}
+	}))
+	defer server.Close()
+
+	core := agentcodex.New(agentcodex.Config{Connect: agentcodex.Endpoint("ws" + strings.TrimPrefix(server.URL, "http"))})
+	_, err := core.Start(ctx)
+	require.NoError(t, err)
+	defer func() { assert.NoError(t, core.Stop(context.Background())) }()
+
+	session, err := core.Open(ctx, agent.OpenOptions{Cwd: "/synthetic"})
+	require.NoError(t, err)
+	defer func() { assert.NoError(t, session.Close(context.Background())) }()
+	stream, err := session.Events()
+	require.NoError(t, err)
+	require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
+
+	waitA, cancelA := context.WithCancel(ctx)
+	defer cancelA()
+	doneA := make(chan error, 1)
+	go func() {
+		_, submitErr := session.StartOrSteer(waitA, textInput("A"))
+		doneA <- submitErr
+	}()
+	conn1 := <-conn1Started
+	cancelA()
+	require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(<-doneA))
+
+	// Drop conn1 and hold thread/resume on conn2 to verify recovery refuses input.
+	_ = conn1.CloseNow()
+	held := <-resumeReq
+	refusedSubmit, submitErr := session.StartOrSteer(ctx, textInput("during-recovery"))
+	require.Equal(t, agent.ErrorUnavailable, agent.CodeOf(submitErr))
+	require.Equal(t, new(false), refusedSubmit.Acceptance.Sent)
+	refusedInject, injectErr := session.(agent.Injector).Inject(ctx, textInput("during-recovery"))
+	require.Equal(t, agent.ErrorUnavailable, agent.CodeOf(injectErr))
+	require.Equal(t, new(false), refusedInject.Acceptance.Sent)
+
+	// Resume confirms active turn-b on the new attachment.
+	resumed := strings.Replace(codexThreadStartResult("root-a"), `{"type": "idle"}`, `{"type": "active", "activeFlags": []}`, 1)
+	resumed = strings.Replace(resumed, `"thread":`, `"initialTurnsPage":{"data":[{"id":"turn-b","status":"inProgress","items":[]}]},"thread":`, 1)
+	require.NoError(t, held.conn.Write(ctx, websocket.MessageText, fmt.Appendf(nil, `{"id":%s,"result":%s}`, held.id, resumed)))
+	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+
+	// Conflicting approval for turn-a is rejected; approval for turn-b is answered once.
+	require.NoError(t, held.conn.Write(ctx, websocket.MessageText, []byte(commandApprovalRequest("stale-a")[1:])))
+	require.Equal(t, "stale_native_request", sessionErrorReason(t, nextBusinessEvent(t, ctx, stream)))
+	select {
+	case id := <-rejected:
+		require.JSONEq(t, `"stale-a"`, id)
+	case <-ctx.Done():
+		require.FailNow(t, "stale approval rejection frame missing")
+	}
+
+	require.NoError(t, held.conn.Write(ctx, websocket.MessageText, []byte(strings.ReplaceAll(commandApprovalRequest("approval-b")[1:], "turn-a", "turn-b"))))
+	require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
+	req := nextInteractionRequested(t, ctx, stream)
+	answer := agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "allow-once"}
+	_, err = session.Answer(ctx, req.Interaction, answer)
+	require.NoError(t, err)
+	select {
+	case id := <-answered:
+		require.JSONEq(t, `"approval-b"`, id)
+	case <-ctx.Done():
+		require.FailNow(t, "approval-b response frame missing")
+	}
+	_, err = session.Answer(ctx, req.Interaction, answer)
+	require.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
+
+	receipt, err := session.Interrupt(ctx, agent.InterruptOptions{})
+	require.NoError(t, err)
+	require.Equal(t, agent.InterruptAcknowledged, receipt.Result)
+	require.Equal(t, "turn-b", receipt.Target)
+	select {
+	case target := <-interrupted:
+		require.Equal(t, "turn-b", target)
+	case <-ctx.Done():
+		require.FailNow(t, "interrupt frame missing")
+	}
+}
+
+func TestFormalInputCodexSharedTurn(t *testing.T) {
+	for _, start := range []string{"AfterIdle", "AfterCompleted"} {
+		t.Run(start, func(t *testing.T) {
+			withFormalInputPeer(t, func(t *testing.T, ctx context.Context, peer *formalInputPeer) {
+				_, err := fmt.Fprintln(peer.output, codexTurnStartedFrame[1:])
+				require.NoError(t, err)
+				synctest.Wait()
+				require.Equal(t, agent.StateRunning, nextState(t, ctx, peer.stream))
+				if start == "AfterIdle" {
+					_, err = fmt.Fprintln(peer.output, `{"method":"thread/status/changed","params":{"threadId":"root-a","status":{"type":"idle"}}}`)
+				} else {
+					_, err = fmt.Fprintln(peer.output, `{"method":"turn/completed","params":{"threadId":"root-a","turn":{"id":"turn-a","items":[],"status":"completed","startedAt":1700000200,"completedAt":1700000201}}}`)
+				}
+				require.NoError(t, err)
+				synctest.Wait()
+				require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
+
+				// External client starts turn-y on the same thread; its first delta is
+				// visible immediately without granting interrupt control.
+				_, err = fmt.Fprintln(peer.output, `{"method":"item/agentMessage/delta","params":{"threadId":"root-a","turnId":"turn-y","itemId":"msg-y","delta":"shared"}}`)
+				require.NoError(t, err)
+				synctest.Wait()
+				delta := nextBusinessEvent(t, ctx, peer.stream)
+				require.Equal(t, agent.EventAgentMessageChunk, delta.Type(), "shared turn delta rejected")
+				idleInterrupt, err := peer.Interrupt(ctx, agent.InterruptOptions{})
+				require.NoError(t, err)
+				require.Equal(t, agent.InterruptNoActiveWork, idleInterrupt.Result)
+
+				_, err = fmt.Fprintln(peer.output, strings.ReplaceAll(codexTurnStartedFrame[1:], "turn-a", "turn-y"))
+				require.NoError(t, err)
+				synctest.Wait()
+				started := nextBusinessEvent(t, ctx, peer.stream)
+				require.Equal(t, agent.EventSessionStateUpdate, started.Type(), "shared turn start rejected")
+				require.Equal(t, agent.StateRunning, payloadOf[agent.StateUpdatePayload](t, started).State)
+				peer.interrupt(t, ctx, "turn-y")
+
+				if start == "AfterIdle" {
+					_, err = fmt.Fprintln(peer.output, `{"method":"turn/completed","params":{"threadId":"root-a","turn":{"id":"turn-a","items":[],"status":"completed","startedAt":1700000200,"completedAt":1700000201}}}`)
+					require.NoError(t, err)
+					synctest.Wait()
+					require.Equal(t, agent.StateRunning, nextState(t, ctx, peer.stream))
+					peer.interrupt(t, ctx, "turn-y")
+				}
+
+				_, err = fmt.Fprintln(peer.output, `{"method":"turn/completed","params":{"threadId":"root-a","turn":{"id":"turn-y","items":[],"status":"completed","startedAt":1700000202,"completedAt":1700000203}}}`)
+				require.NoError(t, err)
+				synctest.Wait()
+				require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
 			})
 		})
 	}

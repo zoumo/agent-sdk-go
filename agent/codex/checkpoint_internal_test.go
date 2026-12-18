@@ -146,6 +146,10 @@ func TestCrossTurnCommandExecution(t *testing.T) {
 		t.Run(scenario.name, func(t *testing.T) {
 			withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
 				first := &test.peers[0]
+				first.notifyLifecycle(t, strings.ReplaceAll(startT3, "T3", "T2"))
+				require.Equal(t, agent.WorkActive, test.nextEvent(t).Work.Status)
+				first.notifyLifecycle(t, strings.ReplaceAll(endT3, "T3", "T2"))
+				require.Equal(t, &agent.WorkEvidence{ID: "T2", Status: agent.WorkTerminal}, test.nextEvent(t).Work)
 				first.notifyLifecycle(t, startT3)
 				require.Equal(t, agent.WorkActive, test.nextEvent(t).Work.Status)
 				first.notifyItem(t, "1", "T3", "started", started)

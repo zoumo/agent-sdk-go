@@ -217,7 +217,7 @@ func (s *session) StartOrSteer(
 	}
 	if submitErr != nil {
 		if native == s.native {
-			s.mainTurn.failSubmit(before, submitOutcomeUnknown(submitErr))
+			s.mainTurn.failSubmit()
 		}
 		s.mu.Unlock()
 		if codexTurnInputNotApplied(submitErr) {
@@ -228,7 +228,7 @@ func (s *session) StartOrSteer(
 	turnID := submission.Response.Turn.ID
 	if turnID == "" {
 		if native == s.native {
-			s.mainTurn.failSubmit(before, true)
+			s.mainTurn.failSubmit()
 		}
 		s.mu.Unlock()
 		return agent.InputReceipt{Acceptance: agent.Acceptance{Sent: new(true)}}, adapterError(
@@ -328,17 +328,6 @@ func codexTurnInputNotApplied(err error) bool {
 		}
 	}
 	return false
-}
-
-func submitOutcomeUnknown(err error) bool {
-	if err == nil || errors.Is(err, codex.ErrInvalidInput) {
-		return false
-	}
-	var callErr *codex.CallError
-	if errors.As(err, &callErr) {
-		return callErr.Dispatch == codex.OutcomeUnknown
-	}
-	return true
 }
 
 func (s *session) Answer(

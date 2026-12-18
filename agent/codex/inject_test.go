@@ -174,8 +174,9 @@ func TestInjectDoesNotAttributeUnrelatedTurnDuringNativeWrite(t *testing.T) {
 		injected <- injectErr
 	}()
 	event := nextEvent(t, ctx, stream)
-	assert.Equal(t, agent.EventSessionError, event.Type())
-	assert.Equal(t, "stale_native_turn", sessionErrorReason(t, event))
+	assert.Equal(t, agent.EventAgentMessageChunk, event.Type())
+	assert.Equal(t, &agent.WorkEvidence{ID: "unrelated"}, event.Work)
+	assert.Equal(t, "unrelated", payloadOf[agent.MessageChunk](t, event).Content[0].Text.Text)
 	require.NoError(t, <-injected)
 	interrupted, err := session.Interrupt(ctx, agent.InterruptOptions{})
 	require.NoError(t, err)

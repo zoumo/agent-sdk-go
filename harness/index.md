@@ -60,6 +60,7 @@ license: Apache-2.0
 * [ADR 0010](adr/0010-session-status-snapshot.md) - 确定 Session 前台状态与已知后台工作共用实时快照，以及宿主的超时责任。
 * [ADR 0011](adr/0011-native-background-discovery.md) - 确定后台工作的三类引用及原生发现证据。
 * [ADR 0012](adr/0012-background-cancel-capability.md) - 说明后台取消对象的授权边界及停止证据。
+* [ADR 0013](adr/0013-session-uncertainty.md) - 说明提交结果未知时如何继续运行，以及共享会话中的事件可见性与操作权限。
 
 ## 维护记录
 

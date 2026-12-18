@@ -18,6 +18,18 @@ generated: { by: "codex/gpt-6", at: "2026-12-01T16:57:50Z" }
 
 ![Session 取流时序：首次取流交付早到事件，原生连接终止后从恢复得到的新 Session 取流](assets/session-events-sequence.svg)
 
+### 共享会话的实时观察
+
+原生服务支持多客户端共享同一 Session 时，当前附着收到的有效实时事件按所属 Session 交付。以 Codex 为例，客户端 A 和 B 附着到同一 app-server 的同一主 thread。B 提交输入后，A 的统一事件流应能观察此前未知的 Turn，即使 A 从未提交输入，或已经观察到 `idle`。关闭[原生事件](#原生事件)投影后仍须交付对应的统一事件。
+
+仅凭 Turn ID 陌生、缺少本地提交或前台空闲，无法判定通知过期。其他 thread 的事件不得混入主工作，旧附着的迟到通知和已确认过期的事件不得重启工作。仅凭新 Turn 的出现无法将它关联到结果未知的本地输入，也不能单凭可见的 ID 发起中断或回答审批。[输入回执](design.md#回执) · [中断回执](design.md#中断回执) · [交互与回答权限](design.md#交互与回答权限)
+
+验收覆盖两种初始状态。第一种，A 从未提交输入。第二种，A 的 Turn X 开始后，thread 报告 `idle`。在两种情况下，B 都启动新 Turn Y，A 按以下顺序观察同一条流。
+
+1. Y 的消息增量先到，A 立即读到统一内容增量。此时尚无 Y 开始的证据。
+2. Y 的 `turn/started` 到达，A 观察到 Y 活跃。在有 X 的场景中，X 迟到的 `turn/completed` 只结算 X，前台仍为 Y。
+3. Y 的 `turn/completed` 到达，A 读到 Y 的终态。全程无需 A 追加输入。
+
 ### 历史回放流
 
 对 `ResumeWithReplay` 返回的 Session，首次 `Next` 开始读取已核实的历史。唯一消费者按以下顺序读同一个流。

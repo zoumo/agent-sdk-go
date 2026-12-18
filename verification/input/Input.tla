@@ -127,10 +127,15 @@ Settle(writer) ==
         /\ busy' = FALSE
         /\ target' = CASE ~submit /\ adapter = "codex" /\ Mutation = 4 -> ""
                        [] submit /\ outcome[writer] = "success" ->
-                            IF adapter = "claude" /\ target # "" THEN target ELSE work
+                            IF adapter = "claude" /\ target # "" THEN target
+                            ELSE IF adapter = "codex" /\ writer = 1 /\ evidence = "sharedDuringSubmit" /\ Mutation # 12 THEN target
+                            ELSE work
                        [] OTHER -> target
+        /\ evidence' = IF adapter = "codex" /\ writer = 1 /\ submit /\ outcome[1] = "success" /\ evidence = "sharedDuringSubmit"
+                       THEN IF Mutation = 12 THEN "overwrittenShared" ELSE "sharedKept"
+                       ELSE evidence
         /\ receipt' = [receipt EXCEPT ![writer] = Delivered(writer)]
-        /\ UNCHANGED <<adapter, kind, finished, evidence, early, outcome, frames, reason, prior, control>>
+        /\ UNCHANGED <<adapter, kind, finished, early, outcome, frames, reason, prior, control>>
 
 EarlyReply ==
     /\ adapter = "codex" /\ kind[1] = "submit" /\ outcome[1] = "unknown"
@@ -177,7 +182,9 @@ ExternalStart ==
     /\ kind[2] = "submit" \/ phase[2] = "ready"
     /\ evidence \in {"none", "idle", "completedA", "startedCompletedA"}
     /\ LET blocked == Mutation = 11 /\ (evidence = "idle" \/ "A" \in finished)
+           duringSubmit == phase[1] = "rpc" /\ kind[1] = "submit" /\ outcome[1] = "success" /\ evidence = "none"
        IN  /\ evidence' = CASE blocked -> "sharedRejected"
+                            [] duringSubmit -> "sharedDuringSubmit"
                             [] evidence = "idle" -> "sharedAfterIdle"
                             [] "A" \in finished -> "sharedAfterFinished"
                             [] OTHER -> "sharedFromZero"
@@ -220,6 +227,7 @@ Ordered ==
     /\ evidence \in {"approvalB", "approvalBAfterStart"} => target = "B"
     /\ evidence # "prematureIdle"
     /\ evidence # "sharedRejected"
+    /\ evidence # "overwrittenShared"
     /\ evidence \in {"late", "conflictA"} => target = "B"
 Available ==
     /\ phase[1] # "local"
@@ -255,6 +263,7 @@ NeverConflictApproval == ~(evidence = "conflictA" /\ target = "B")
 NeverSharedFromZero == ~(evidence = "sharedFromZero" /\ target = "Y")
 NeverSharedAfterIdle == ~(evidence = "sharedAfterIdle" /\ target = "Y")
 NeverSharedAfterFinished == ~(evidence = "sharedAfterFinished" /\ target = "Y")
+NeverSharedKept == ~(evidence = "sharedKept" /\ phase[1] = "done" /\ receipt[1].status = "ok" /\ target = "Y")
 NeverWritingSubmit == ~(phase[1] = "writing" /\ kind[2] = "submit" /\ Refused)
 NeverWritingInject == ~(phase[1] = "writing" /\ kind[2] = "inject" /\ Refused)
 NeverSS == ~Overlap("submit", "submit")

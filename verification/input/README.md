@@ -16,7 +16,7 @@ mise run verify:formal:input -- go-only I3
 |---|---|
 | `Exclusive` | 第一笔在途时，竞争调用立即返回，本次无新帧。每个调用至多产生一个输入帧。 |
 | `Independent` | 第一笔提交已写完且返回未知后，第二笔独立提交或注入可以直接派发，即使还没有收到状态更新。 |
-| `Ordered` | Claude 重复 Idle 不得提前结算在途输入。Codex 在 B 已确认后收到迟到的 A 开始或冲突审批，中断目标仍然是 B。两次提交均未知时，A 的开始与完成通知在 B 等待期间或未知回执后到达，仍允许 B 的审批建立中断目标。空闲或前序 Turn 完成后，同 thread 的外部共享 Turn Y 仍可被观察并建立目标。 |
+| `Ordered` | Claude 重复 Idle 不得提前结算在途输入。Codex 在 B 已确认后收到迟到的 A 开始、冲突审批或 A 迟到成功响应，中断目标仍然是 B。两次提交均未知时，A 的开始与完成通知在 B 等待期间或未知回执后到达，仍允许 B 的审批建立中断目标。空闲或前序 Turn 完成后，同 thread 的外部共享 Turn Y 仍可被观察并建立目标。 |
 | `Available` | 空闲准入、确定未发、原生拒绝、注入未知或充分的新证据之后，下一笔都可以派发。Claude 已写出但结果未知的提交保留原帧 UUID 和未知接纳，注入没有提交引用。已发后明确拒绝保留 `Sent=true` 和 `NativeAccepted=false`。 |
 | `InjectPreservesTarget` | 没有其他工作事件时，注入后执行 `Interrupt` 仍须指向先前的工作。原本无工作时保持无目标。 |
 
@@ -24,7 +24,7 @@ mise run verify:formal:input -- go-only I3
 
 ## 模型与实现
 
-[Input.tla](Input.tla) 每次选一个适配器、一个 Session、两个各调用一次的写入方，按第一次取得锁的顺序编号。两人独立选择提交或注入，工作身份限 A、B 及外部共享 Turn Y，初始无目标或已有 A。`busy` 合并在途标志，`finished` 记录当前附着已完成的 Turn 集合，不再维护 `unknownSubmits` 认领计数。两次调用的阶段、原生收到的帧序列、实际返回值、通知及中断读数另行记录。`ExpectedAtCall` 从第一次调用的阶段和回执判定第二次调用的契约，独立于上述准入标志。它只记录期望，不限制可选动作。
+[Input.tla](Input.tla) 每次选一个适配器、一个 Session、两个各调用一次的写入方，按第一次取得锁的顺序编号。两人独立选择提交或注入，工作身份限 A、B 及外部共享 Turn Y，初始无目标或已有 A。`busy` 合并在途标志，`finished` 对应实现中的 `retired` 终结记录，不再维护 `unknownSubmits` 认领计数。两次调用的阶段、原生收到的帧序列、实际返回值、通知及中断读数另行记录。`ExpectedAtCall` 从第一次调用的阶段和回执判定第二次调用的契约，独立于上述准入标志。它只记录期望，不限制可选动作。
 
 | 动作 | 生产路径和原子边界 |
 |---|---|
@@ -32,14 +32,14 @@ mise run verify:formal:input -- go-only I3
 | `Dispatch` | 锁外执行跟踪回调和原生调用。Codex 通过 [Submit](../../client/codex/session.go) 或 [Inject](../../client/codex/session_inject.go) 发 RPC。Claude 通过 [Submit](../../client/claude/session.go) 串行写 user 帧。这里选定后续结果，确定未发不追加帧。 |
 | `Notify`、`StartA` | 在第一笔未知提交派发之后安排原生通知。Claude 的 [状态事件](../../agent/claude/events.go) 经 `updateState` 更新版本，可收到 `running`、`idle` 或先后两者。Codex 的 [turn/started](../../agent/codex/events.go) 通过 `observeStarted` 确认 A，允许在 B 准入前、等待中或返回后到达。 |
 | `IdleObservation` | Claude 写入中收到重复 Idle 时，[applyStateObservation](../../agent/claude/interactions.go) 保留新输入。Codex 未确认接纳时，后续 Idle 可更新状态并保留迟到审批与共享 Turn 的观察机会，已确认目标仍由 `awaitingStart` 保护。 |
-| `Settle` | 原生调用结束后释放写入权。Codex 原生成功立即确认对应调用，迟到响应不复活已空闲或已完成工作。Claude 保留请求归属和用量歧义，后者不影响下一笔输入。 |
+| `Settle` | 原生调用结束后释放写入权。Codex 原生成功立即确认对应调用，迟到响应不复活已空闲或已完成工作，也不覆盖在等待期间已确认的较新外部 Turn。Claude 保留请求归属和用量歧义，后者不影响下一笔输入。 |
 | `EarlyReply`、`FinishWrite` | Codex 收到空 ID 响应后调用方取消等待。原生 [callWithOptions](../../client/codex/client.go) 在锁内登记仍在写入的调用，适配器继续检查 `writeDone` 信号，直至 `writeLoop` 从 `WriteFrame` 返回。 |
-| `CompleteA`、`ApprovalB` | 两次未知提交遇到 A 开始与完成（或直接完成）时，`observeCompleted` 将 A 记入 `finished`；`acceptRequest` 允许未空闲且未完成的实时待答请求先于 `turn/started` 建立目标 B。Go 回放另查交换顺序、审批先到、A 迟到成功、恢复与写未完成对照。 |
+| `CompleteA`、`ApprovalB` | 两次未知提交遇到 A 开始与完成（或直接完成）时，`observeCompleted` 将 A 记入 `retired`；`acceptRequest` 允许未空闲且未完成的实时待答请求先于 `turn/started` 建立目标 B。Go 回放另查交换顺序、审批先到、A 迟到成功、恢复与写未完成对照。 |
 | `LateStart`、`ConflictApproval` | Codex 已确认 B 后收到 A 的迟到开始通知或冲突审批，[observeStarted、acceptRequest](../../agent/codex/main_turn.go) 拒绝替换当前目标 B。 |
-| `ExternalStart` | 无本地提交、空闲或前序 Turn 完成后，同 thread 的外部共享 Turn Y 经 [observeStarted](../../agent/codex/main_turn.go) 建立活跃目标；首个 delta 仅可见不授控制权，由 Go 回放核对。 |
+| `ExternalStart` | 无本地提交、提交等待期间、空闲或前序 Turn 完成后，同 thread 的外部共享 Turn Y 经 [observeStarted](../../agent/codex/main_turn.go) 建立活跃目标；首个 delta 仅可见不授控制权，由 Go 回放核对。 |
 | `ProbeInterrupt` | 第二笔为已结算的注入时，用公开中断操作观察选定目标。无目标时不应有控制帧。模型取选定目标，Go 同时核对控制帧和中断回执。 |
 
-两次调用均返回且必要的中断观察完成时，`Finished` 才允许终点自环。TLC 开启死锁检查，正常搜索得到 1,402 个不同状态，队列清空。27 个可达性反断言覆盖连续未知提交含 `turn/started` 与不含 `turn/started` 的四种完成时序、冲突审批保持 B、零输入/空闲后/完成后的外部共享 Turn Y、写入未返回时的两种竞争、原有四种竞争、通知先后、无通知时的独立提交与注入、迟到开始、各种回执及中断目标保留。`M0-tlc.log` 中这些指定反断言的违反路径是可达证据。
+两次调用均返回且必要的中断观察完成时，`Finished` 才允许终点自环。TLC 开启死锁检查，正常搜索得到 1,432 个不同状态，队列清空。28 个可达性反断言覆盖连续未知提交含 `turn/started` 与不含 `turn/started` 的四种完成时序、冲突审批保持 B、零输入/空闲后/完成后的外部共享 Turn Y、提交等待期间外部 Turn 不被迟到成功响应覆盖、写入未返回时的两种竞争、原有四种竞争、通知先后、无通知时的独立提交与注入、迟到开始、各种回执及中断目标保留。`M0-tlc.log` 中这些指定反断言的违反路径是可达证据。
 
 Codex 额外枚举对端收到完整帧并提前响应、写入尚未返回的情况。Claude user 帧无 RPC 接纳响应，明确拒绝分支仅适用 Codex。模型用 `ok` 合并各成功结果，用帧身份区分提交引用，省略跟踪内容、权限、审批目标以外的交互归属、其他生命周期通知和原生层内部排队。模型以一次派发为一步，Go 另查无排队、无重复帧及同轮追加的实际身份。不覆盖关闭、重连、工作 ID 复用、传输故障恢复或无限执行。中断共享另行验证。
 
@@ -66,6 +66,7 @@ Codex 额外枚举对端收到完整帧并提前响应、写入尚未返回的�
 | I9 | Codex 忽略尚未结束的写入，竞争请求排队。 |
 | I10 | Codex 冲突审批覆盖已确认的活动目标 B。 |
 | I11 | Codex 在空闲或前序 Turn 完成后拒绝同 thread 的外部共享 Turn Y。 |
+| I12 | Codex 在提交等待期间已有外部 Turn 确认后，迟到成功响应覆盖当前目标。 |
 
 [清单](manifest.toml) 的 `existing` 选择两端组件测试，`tests` 列出必跑的 Go 重放。用 `input/summary.tsv` 对照各变体的 TLC、原测试和重放结果，按编号查看对应日志。无覆盖复验见 `M0-restored.log`。检出结果只适用于所选测试及变体。
 

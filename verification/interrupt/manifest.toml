@@ -1,5 +1,5 @@
 id = "interrupt"
-commit = "c123c651f17a3ee8c776c538ccfa727857404b11"
+commit = "15718614891ba5815005cfef3414b17262bd0d73"
 directories = [
   "agent/internal/interrupt", "agent/codex", "agent/claude", "internal/claudecontrol",
   "client/codex", "client/claude",
@@ -57,7 +57,7 @@ tests = [
 "agent/claude/tool_identity.go" = "0914aea3f0513a170d06f950158223ad0d99dcde949ce9cf7d5a224034297840"
 "agent/codex/archive.go" = "f964d0dc5691163c6bf3494f85021cb5588fb1b542173544ea0dbab54d1b35bf"
 "agent/codex/bridge.go" = "a34e5978216de5f43a13c86801d231e4ecc5364d7f789623689857cedda195da"
-"agent/codex/checkpoint.go" = "54cda14a966b782a7dd46677b822dcd657efedaf7f43ff68b26613c8529f1ce0"
+"agent/codex/checkpoint.go" = "205a98a5ba39cf306323cbe26d5846600764c5d560854ad9b08292f52a10a8c5"
 "agent/codex/config.go" = "c770b2414c85d481f4ba925399f811cb9c869a9ae041b55f2d377f26ce9bd929"
 "agent/codex/core.go" = "2c5d2b3821cb1ecc73a143f4ff485b80422aee2097fd0fb8cac8c1aaa35c19e4"
 "agent/codex/doc.go" = "b56e827ef918156c4f8787fad9eabe8caab9c3dc7e7e82bfaebb452928d7ef76"
@@ -72,13 +72,13 @@ tests = [
 "agent/codex/input.go" = "a9a55f9c14343d9ab168934907476831df0c6b7f4610e389ccb2c3c749f1f656"
 "agent/codex/interactions.go" = "4a83718b5bf6752f40f0c69e4c9a123f9da032f1cacbec271154692b3886133a"
 "agent/codex/listener.go" = "8d2b8bcd55aa07745b519dee639a97cff04ab354b52fc7c78819d3a594ee5d8d"
-"agent/codex/main_turn.go" = "006a86c862380a3b8b065743b7a5eee4e4df9ee5fccba4c75df80f22cfb77d99"
+"agent/codex/main_turn.go" = "2b2b49db53dce8e3512e35d0ba08476d228a3d5bc403eeac47e58c302a5eaf7b"
 "agent/codex/mcp_elicitation.go" = "4e655b5405daa6628b6da9963d3168daff8edb44a226c27f172f034d2872fe03"
 "agent/codex/permissions.go" = "2847b51d95f30f4524fbba5bbefe0262b1794507c0dc3d649b7420677251964c"
 "agent/codex/process.go" = "5a0209ead0516c9ab4cb92e7aa405172ef530763b7824cb9a8023064bd53a766"
-"agent/codex/session.go" = "ea4de48d94f8c1202574dee18df6347141a32cca80c057190f5bebc5685b3e1b"
+"agent/codex/session.go" = "d5d2c0c37b88417fbfa26006f73e771af0232fb37264ee7efa21f437473e7879"
 "agent/codex/session_config.go" = "2afb4019884540097bdec8cf94b06e791cea3c268161938c3705c9b6de5bbd18"
-"agent/codex/session_recovery.go" = "13ae439bae4eedc1e979e2a2ac1c0a70d0a757d5ef217ed850c4792fe024b234"
+"agent/codex/session_recovery.go" = "b24c00ad8bc3b5783ffa3d9e71ee15d286339bb2e849da3854aee2b764f4823e"
 "agent/codex/thread_features.go" = "e002fd045a55d03402410ee2bc7320195e3b1cb2fed78dc3e54466e07fd3367c"
 "agent/codex/title.go" = "729e5c4c84b5ea631888871d4801a4cbde68bec363ad70918fdb42257f8c0cdb"
 "agent/codex/tools.go" = "89783aeb5570c871622e475e44cd6e58b6a6e70883e23e7fbfa6ae78321e3732"

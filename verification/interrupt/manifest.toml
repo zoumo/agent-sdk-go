@@ -1,5 +1,5 @@
 id = "interrupt"
-commit = "13cef0a4705fc5145a6f4d40ffd3d836ce64b649"
+commit = "7f6c050322482d40c1d245adc920add04250a6fd"
 directories = [
   "agent/internal/interrupt", "agent/codex", "agent/claude", "internal/claudecontrol",
   "client/codex", "client/claude",
@@ -72,7 +72,7 @@ tests = [
 "agent/codex/input.go" = "a9a55f9c14343d9ab168934907476831df0c6b7f4610e389ccb2c3c749f1f656"
 "agent/codex/interactions.go" = "24b04849a854e3e807e704d3150389f397e4be2df6b80675622f79946e3ccba3"
 "agent/codex/listener.go" = "8d2b8bcd55aa07745b519dee639a97cff04ab354b52fc7c78819d3a594ee5d8d"
-"agent/codex/main_turn.go" = "816556413442f9e689cb5ac1032cfc5fa7c94ff24f26700eb0ccb9489961707b"
+"agent/codex/main_turn.go" = "6f09127bbef6d8cf59ed9f1c45c7e722e05650d0642353daf738f4798ec5d3e1"
 "agent/codex/mcp_elicitation.go" = "4e655b5405daa6628b6da9963d3168daff8edb44a226c27f172f034d2872fe03"
 "agent/codex/permissions.go" = "2847b51d95f30f4524fbba5bbefe0262b1794507c0dc3d649b7420677251964c"
 "agent/codex/process.go" = "5a0209ead0516c9ab4cb92e7aa405172ef530763b7824cb9a8023064bd53a766"

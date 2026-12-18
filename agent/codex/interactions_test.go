@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -1023,23 +1024,49 @@ func TestApprovalClaimsUnknownSubmission(t *testing.T) {
 	assertAccepted(t, adjusted.Acceptance)
 }
 
-func TestApprovalWithoutSubmissionIsRejected(t *testing.T) {
+func TestApprovalBeforeStartedIsAnswerableOnce(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
 	frames := interactionThreadFrames(
 		commandApprovalRequest("approval-1"),
-		`>{"id":"approval-1","error":{"code":-32602,"message":"Unsupported by the unified agent adapter"}}`,
+		`>{"id":"approval-1","result":{"decision":"accept"}}`,
+		`<{"method":"serverRequest/resolved","params":{"threadId":"root-a","requestId":"approval-1"}}`,
+		strings.ReplaceAll(commandApprovalRequest("conflict-b"), "turn-a", "turn-b"),
+		`>{"id":"conflict-b","error":{"code":-32602,"message":"Unsupported by the unified agent adapter"}}`,
+		`>{"id":93,"method":"turn/interrupt","params":{"threadId":"root-a","turnId":"turn-a"}}`,
+		`<{"id":93,"result":{}}`,
 	)
-	frames = append(frames, codexCloseFrames(93, "root-a")...)
+	frames = append(frames, codexCloseFrames(94, "root-a")...)
 	session, stream, release := openSessionWithGatedFrame(t, ctx, frames, "item/commandExecution/requestApproval")
 	release()
+
+	require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
+	request := nextInteractionRequested(t, ctx, stream)
+	answer := agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "allow-once"}
+	answered, err := session.Answer(ctx, request.Interaction, answer)
+	require.NoError(t, err)
+	assert.Equal(t, agent.Acceptance{Sent: new(true)}, answered.Acceptance)
+	_, err = session.Answer(ctx, request.Interaction, answer)
+	require.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
+
+	closed := nextInteractionClosed(t, ctx, stream)
+	assert.Equal(t, request.Interaction, closed.Interaction)
+	assert.Equal(t, agent.InteractionAnswered, closed.Outcome)
+	assert.Equal(t, "native_resolved", closed.Reason)
+	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+
 	gap := nextEvent(t, ctx, stream)
 	require.Equal(t, agent.EventSessionError, gap.Type())
 	assert.Equal(t, "stale_native_request", sessionErrorReason(t, gap))
 	assert.Equal(t, true, eventCodexMeta(t, gap)["requestRejected"])
+
 	interrupted, err := session.Interrupt(ctx, agent.InterruptOptions{})
 	require.NoError(t, err)
-	assert.Equal(t, agent.InterruptReceipt{Result: agent.InterruptNoActiveWork, Acceptance: agent.Acceptance{Sent: new(false)}}, interrupted)
+	assert.Equal(t, agent.InterruptReceipt{
+		Target:     "turn-a",
+		Result:     agent.InterruptAcknowledged,
+		Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(true)},
+	}, interrupted)
 	require.NoError(t, session.Close(ctx))
 	_, err = stream.Next(ctx)
 	require.ErrorIs(t, err, io.EOF)

@@ -41,7 +41,8 @@ func TestInjectInFlightDoesNotAdmitQueryOrEstablishTurnOwnership(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, agent.InputNotApplied, receipt.Result)
 	assert.Equal(t, agent.Acceptance{Sent: new(false)}, receipt.Acceptance)
-	assert.False(t, session.acceptsMainTurnContent("unrelated"))
+	assert.False(t, session.acceptsMainTurnContent("previous"))
+	assert.True(t, session.acceptsMainTurnContent("unrelated"))
 	assert.Empty(t, session.mainTurn.activeTurnID())
 }
 

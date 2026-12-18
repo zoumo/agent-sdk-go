@@ -91,6 +91,17 @@ func newSession(
 		toolIdentities:    make(map[toolIdentityKey]toolIdentity),
 		dynamicTools:      dynamicTools,
 	}
+	if response, ok := native.ResumeResponse(); ok {
+		state, _ := rootStatus(response.Thread.Status)
+		created.state = &state
+		created.overlap.beforeResume, _ = codexbridge.PendingEvents(native)
+		if response.Thread.Status.Active != nil {
+			created.mainTurn, _ = resumedTurn(response)
+		}
+	} else if response, ok := native.StartResponse(); ok {
+		state, _ := rootStatus(response.Thread.Status)
+		created.state = &state
+	}
 	var invalidated []*pendingInteraction
 	created.stream = eventstream.New(eventstream.Hooks{
 		BeginClose: func(eventstream.End) {
@@ -408,14 +419,7 @@ func (s *session) foregroundStateLocked() agent.SessionState {
 	if s.closed || s.recoveringLocked() {
 		return agent.StateUnknown
 	}
-	state := eventenvelope.PreviousState(s.state)
-	if state == agent.StateRequiresAction {
-		return state
-	}
-	if s.mainTurn.inputAwaitingEvidence() || s.mainTurn.activeTurnID() != "" {
-		return agent.StateRunning
-	}
-	return state
+	return eventenvelope.PreviousState(s.state)
 }
 
 func (*session) CancelBackground(context.Context, *agent.BackgroundCancel) error {

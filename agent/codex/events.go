@@ -256,17 +256,7 @@ func (s *session) turnStarted(received codex.Received) ([]agent.Event, error) {
 		)
 	}
 	previous := eventenvelope.PreviousState(s.state)
-	s.mainTurn.nativeActive = ""
-	running := agent.StateRunning
-	if s.blockingInteractionsLocked() != 0 {
-		running = agent.StateRequiresAction
-	}
-	if s.mainTurn.repeatsRecoveredRunning(previous, running) {
-		s.mu.Unlock()
-		return nil, nil
-	}
-	s.state = new(running)
-	status := s.background.Snapshot(running)
+	status := s.background.Snapshot(previous)
 	s.mu.Unlock()
 
 	payload := agent.StateUpdatePayload{
@@ -304,17 +294,8 @@ func (s *session) turnCompleted(received codex.Received) ([]agent.Event, error) 
 		)
 	}
 	previous := eventenvelope.PreviousState(s.state)
-	s.mainTurn.nativeActive = ""
 	interactions := s.takeThreadInteractionsLocked(s.id, data.Turn.ID, false)
-	nextState := agent.StateIdle
-	if s.mainTurn.inputAwaitingEvidence() || s.mainTurn.activeTurnID() != "" {
-		nextState = agent.StateRunning
-	}
-	if s.blockingInteractionsLocked() != 0 {
-		nextState = agent.StateRequiresAction
-	}
-	s.state = new(nextState)
-	status := s.background.Snapshot(nextState)
+	status := s.background.Snapshot(previous)
 	s.mu.Unlock()
 
 	events := s.closedInteractionEvents(
@@ -379,17 +360,8 @@ func (s *session) childLifecycle(received codex.Received) ([]agent.Event, error)
 		s.mu.Unlock()
 		return events, nil
 	}
-	state := s.interactionsSettledLocked()
 	s.mu.Unlock()
-	events = append(events, s.closedInteractionEvents(pending, outcome, reason, at)...)
-	if state != nil {
-		update, err := s.stateUpdateEvent(received, *state, at, turnID)
-		if err != nil {
-			return nil, err
-		}
-		events = append(events, update)
-	}
-	return events, nil
+	return append(events, s.closedInteractionEvents(pending, outcome, reason, at)...), nil
 }
 
 func (s *session) threadStatusChanged(received codex.Received) ([]agent.Event, error) {
@@ -399,62 +371,19 @@ func (s *session) threadStatusChanged(received codex.Received) ([]agent.Event, e
 	if err := json.Unmarshal(received.Event.Params, &data); err != nil {
 		return nil, invalidNativeEvent(received.Event.Method)
 	}
-	var state *agent.SessionState
-	var nativeActive agent.SessionState
-	stopReason := ""
-	switch {
-	case data.Status.Active != nil:
-		nativeActive = agent.StateRunning
-		if len(data.Status.Active.ActiveFlags) != 0 {
-			nativeActive = agent.StateRequiresAction
-		}
-		state = &nativeActive
-	case data.Status.Idle != nil:
-		idle := agent.StateIdle
-		state = &idle
-	case data.Status.NotLoaded != nil:
-		stopReason = "notLoaded"
-	case data.Status.SystemError != nil:
-		stopReason = "systemError"
-	case data.Status.Unknown != nil:
-		stopReason = "unknown"
-	default:
-		return nil, invalidNativeEvent(received.Event.Method)
-	}
-
-	rootThreadID := s.ID()
+	state, stopReason := rootStatus(data.Status)
 	s.mu.Lock()
 	previous := eventenvelope.PreviousState(s.state)
-	if state != nil && *state == agent.StateRunning &&
-		s.blockingInteractionsLocked() != 0 {
-		requiresAction := agent.StateRequiresAction
-		state = &requiresAction
-	}
-	if state != nil && s.mainTurn.repeatsRecoveredRunning(previous, *state) {
-		s.mu.Unlock()
-		return nil, nil
-	}
 	var interactions []*pendingInteraction
-	idleObserved := state != nil && *state == agent.StateIdle
-	if idleObserved && s.mainTurn.awaitingStart() {
-		// Thread status carries no turn ID. It cannot settle an accepted
-		// submission whose own start or completion has yet to be observed.
-		s.mu.Unlock()
-		return nil, nil
-	}
-	if idleObserved {
+	idleObserved := state == agent.StateIdle
+	if idleObserved && !s.mainTurn.awaitingStart() {
 		s.mainTurn.observeIdle()
-		interactions = s.takeThreadInteractionsLocked(rootThreadID, "", false)
-		if s.blockingInteractionsLocked() != 0 {
-			requiresAction := agent.StateRequiresAction
-			state = &requiresAction
-		}
-	} else if state == nil {
+		interactions = s.takeThreadInteractionsLocked(s.id, "", false)
+	} else if state == agent.StateUnknown {
 		interactions = s.takeAllInteractionsLocked()
 	}
-	s.mainTurn.nativeActive = nativeActive
-	s.state = cloneState(state)
-	status := s.background.Snapshot(eventenvelope.PreviousState(state))
+	s.state = &state
+	status := s.background.Snapshot(state)
 	s.mu.Unlock()
 	outcome := agent.InteractionCancelled
 	reason := "thread_unavailable"
@@ -959,12 +888,25 @@ func invalidNativeEvent(method string) error {
 	)
 }
 
-func cloneState(value *agent.SessionState) *agent.SessionState {
-	if value == nil {
-		return nil
+func rootStatus(status codextypes.ThreadStatus) (agent.SessionState, string) {
+	switch {
+	case status.Active != nil:
+		for _, flag := range status.Active.ActiveFlags {
+			switch flag {
+			case codextypes.ThreadActiveFlagWaitingOnApproval, codextypes.ThreadActiveFlagWaitingOnUserInput:
+				return agent.StateRequiresAction, ""
+			}
+		}
+		return agent.StateRunning, ""
+	case status.Idle != nil:
+		return agent.StateIdle, ""
+	case status.NotLoaded != nil:
+		return agent.StateUnknown, "notLoaded"
+	case status.SystemError != nil:
+		return agent.StateUnknown, "systemError"
+	default:
+		return agent.StateUnknown, "unknown"
 	}
-	cloned := *value
-	return &cloned
 }
 
 func toolStatus(value string) string {

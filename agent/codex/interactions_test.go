@@ -426,6 +426,7 @@ func TestChildSettlementInvalidatesOnlyItsOwnRequest(t *testing.T) {
 				strings.NewReplacer("child-a", test.survivor, "child-request", "other-request", "child-form", "other-form").Replace(childForm),
 				test.settlement,
 				`>{"id":"other-request","result":{"answers":{"choice":{"answers":["A"]}}}}`,
+				`<{"method":"serverRequest/resolved","params":{"threadId":"child-a","requestId":"child-request"}}`,
 				fmt.Sprintf(`<{"method":"serverRequest/resolved","params":{"threadId":%q,"requestId":"other-request"}}`, test.survivor),
 			)
 			frames = append(frames, codexCloseFrames(94, "root-a")...)

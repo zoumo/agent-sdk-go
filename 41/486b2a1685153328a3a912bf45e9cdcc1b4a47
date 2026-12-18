@@ -1,0 +1,25 @@
+agent/codex/checkpoint.go
+  s_2f61b8b675f0fb::t_8ac62fa33bbfed 30
+agent/codex/events.go
+  s_2f61b8b675f0fb::t_2ba0ab8fc31c8d 239-243,245,267-268,305,307,385,394
+agent/codex/recovery_handoff_internal_test.go
+  s_2f61b8b675f0fb::t_f2bf580745de17 286-455
+agent/codex/session_recovery.go
+  s_2f61b8b675f0fb::t_78facd516a157b 331,421-425,430,432,437
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "41486b2a1685153328a3a912bf45e9cdcc1b4a47",
+  "prompts": {},
+  "sessions": {
+    "s_2f61b8b675f0fb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28849-102d-7233-8693-c4316f815727",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

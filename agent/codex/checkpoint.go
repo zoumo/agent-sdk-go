@@ -61,7 +61,7 @@ func completeFact(event agent.Event) itemFact {
 
 // Terminal snapshot changes from this receive join the same batch without
 // participating in turn checkpoint selection.
-func (s *session) publishObserved(received codex.Received, events []agent.Event, terminalEvents ...agent.Event) error {
+func (s *session) publishObserved(received codex.Received, events []agent.Event, lateCompletion bool, terminalEvents ...agent.Event) error {
 	source := received.Source
 	if s.recovery == nil || source.TurnID == "" || source.ThreadID != "" && source.ThreadID != s.id {
 		batch, err := s.observedBatch(received, append(events, terminalEvents...))
@@ -121,7 +121,7 @@ func (s *session) publishObserved(received codex.Received, events []agent.Event,
 		active := s.mainTurn.activeTurnID()
 		_, retired := s.mainTurn.retiredState(source.TurnID)
 		s.mu.Unlock()
-		if retired && active != source.TurnID && (active != "" || source.TurnID == checkpoint.previous) {
+		if lateCompletion || retired && active != source.TurnID && (active != "" || source.TurnID == checkpoint.previous) {
 			return nil
 		}
 		switch firstBusiness {
@@ -297,7 +297,7 @@ func (s *session) compensate(ctx context.Context, client *codex.Client, response
 				// These results belong to turns older than the recovery window.
 				err = s.publishObservedBatch(source, events)
 			} else {
-				err = s.publishObserved(codex.Received{Source: source}, events)
+				err = s.publishObserved(codex.Received{Source: source}, events, false)
 			}
 			if err != nil {
 				return err

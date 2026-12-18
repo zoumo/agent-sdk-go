@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "08ac0956ebcba5b5b3983a9aedcac913a380ab11",
+  "sourceRevision": "e26d0a5aad34f455021b8e8d597ae7ce780d61cf",
   "scope": "local technical candidates; public release not authorized",
-  "indexSHA256": "67e7157870188865404cef06e16a38338d6d946052cf96fcd53f12cd2f5224ce",
+  "indexSHA256": "e71b205e84e7590de4139a5d4cf0530cb5c0750ca7dfc00a64b795b00208f439",
   "catalog": {
     "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
     "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
@@ -16,8 +16,8 @@
     "bindings/antigravity-media/color-sequence.mp4": "4fbdd8565ed570bae8cab631926b05cc8f4ae2bf4390889bb43da65bb182d1ef",
     "bindings/antigravity-media/text.pdf": "76822c74862c4a2d758e3da2944474b906548e7e0236494a2b07477b4b0ce98c",
     "bindings/antigravity-media/voice-marker.wav": "7b0d810025c3b0111b9acab97a5c3c03da11c69edd267a694f3433f5dcaf523c",
-    "bindings/antigravity.json": "218407d1817126a218df1c61ab70d2eaf8226e8019a54e11ab816b935dafa5d6",
-    "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71",
+    "bindings/antigravity.json": "861fe53debf32ec060c83c59f82a4315358761aafb3bba6a616152307966cd8f",
+    "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd",
     "bindings/codex.json": "7126d77b4f2344810221d3b2cc3721d750b923ef4fa5dc27fe36d39f57557a60",
     "bindings/pi.json": "9f639d606d2ebaa41b8dd3c551816966b621de95e6ee81a015da60b569dee58a",
     "index.json": "b37c77de991ac96c93fa8bcda5a823eae8d735f14a7b30716aed2c674c7ff698",
@@ -4269,7 +4269,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/antigravity.json": "218407d1817126a218df1c61ab70d2eaf8226e8019a54e11ab816b935dafa5d6"
+        "bindings/antigravity.json": "861fe53debf32ec060c83c59f82a4315358761aafb3bba6a616152307966cd8f"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4368,7 +4368,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/antigravity.json": "218407d1817126a218df1c61ab70d2eaf8226e8019a54e11ab816b935dafa5d6"
+        "bindings/antigravity.json": "861fe53debf32ec060c83c59f82a4315358761aafb3bba6a616152307966cd8f"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4472,7 +4472,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/antigravity.json": "218407d1817126a218df1c61ab70d2eaf8226e8019a54e11ab816b935dafa5d6"
+        "bindings/antigravity.json": "861fe53debf32ec060c83c59f82a4315358761aafb3bba6a616152307966cd8f"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4579,7 +4579,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/antigravity.json": "218407d1817126a218df1c61ab70d2eaf8226e8019a54e11ab816b935dafa5d6"
+        "bindings/antigravity.json": "861fe53debf32ec060c83c59f82a4315358761aafb3bba6a616152307966cd8f"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4695,7 +4695,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/antigravity.json": "218407d1817126a218df1c61ab70d2eaf8226e8019a54e11ab816b935dafa5d6"
+        "bindings/antigravity.json": "861fe53debf32ec060c83c59f82a4315358761aafb3bba6a616152307966cd8f"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4790,7 +4790,7 @@
       },
       "contracts": {
         "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/antigravity.json": "218407d1817126a218df1c61ab70d2eaf8226e8019a54e11ab816b935dafa5d6"
+        "bindings/antigravity.json": "861fe53debf32ec060c83c59f82a4315358761aafb3bba6a616152307966cd8f"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4887,7 +4887,7 @@
       },
       "contracts": {
         "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/antigravity.json": "218407d1817126a218df1c61ab70d2eaf8226e8019a54e11ab816b935dafa5d6"
+        "bindings/antigravity.json": "861fe53debf32ec060c83c59f82a4315358761aafb3bba6a616152307966cd8f"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4984,7 +4984,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
-        "bindings/antigravity.json": "218407d1817126a218df1c61ab70d2eaf8226e8019a54e11ab816b935dafa5d6"
+        "bindings/antigravity.json": "861fe53debf32ec060c83c59f82a4315358761aafb3bba6a616152307966cd8f"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5083,7 +5083,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
-        "bindings/antigravity.json": "218407d1817126a218df1c61ab70d2eaf8226e8019a54e11ab816b935dafa5d6"
+        "bindings/antigravity.json": "861fe53debf32ec060c83c59f82a4315358761aafb3bba6a616152307966cd8f"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5182,7 +5182,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
-        "bindings/antigravity.json": "218407d1817126a218df1c61ab70d2eaf8226e8019a54e11ab816b935dafa5d6"
+        "bindings/antigravity.json": "861fe53debf32ec060c83c59f82a4315358761aafb3bba6a616152307966cd8f"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5288,7 +5288,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
-        "bindings/antigravity.json": "218407d1817126a218df1c61ab70d2eaf8226e8019a54e11ab816b935dafa5d6"
+        "bindings/antigravity.json": "861fe53debf32ec060c83c59f82a4315358761aafb3bba6a616152307966cd8f"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5386,7 +5386,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
-        "bindings/antigravity.json": "218407d1817126a218df1c61ab70d2eaf8226e8019a54e11ab816b935dafa5d6"
+        "bindings/antigravity.json": "861fe53debf32ec060c83c59f82a4315358761aafb3bba6a616152307966cd8f"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5484,7 +5484,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
-        "bindings/antigravity.json": "218407d1817126a218df1c61ab70d2eaf8226e8019a54e11ab816b935dafa5d6"
+        "bindings/antigravity.json": "861fe53debf32ec060c83c59f82a4315358761aafb3bba6a616152307966cd8f"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5589,7 +5589,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
-        "bindings/antigravity.json": "218407d1817126a218df1c61ab70d2eaf8226e8019a54e11ab816b935dafa5d6"
+        "bindings/antigravity.json": "861fe53debf32ec060c83c59f82a4315358761aafb3bba6a616152307966cd8f"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5697,7 +5697,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
-        "bindings/antigravity.json": "218407d1817126a218df1c61ab70d2eaf8226e8019a54e11ab816b935dafa5d6"
+        "bindings/antigravity.json": "861fe53debf32ec060c83c59f82a4315358761aafb3bba6a616152307966cd8f"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5806,7 +5806,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/antigravity.json": "218407d1817126a218df1c61ab70d2eaf8226e8019a54e11ab816b935dafa5d6"
+        "bindings/antigravity.json": "861fe53debf32ec060c83c59f82a4315358761aafb3bba6a616152307966cd8f"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5902,7 +5902,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/antigravity.json": "218407d1817126a218df1c61ab70d2eaf8226e8019a54e11ab816b935dafa5d6"
+        "bindings/antigravity.json": "861fe53debf32ec060c83c59f82a4315358761aafb3bba6a616152307966cd8f"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -6001,7 +6001,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/antigravity.json": "218407d1817126a218df1c61ab70d2eaf8226e8019a54e11ab816b935dafa5d6"
+        "bindings/antigravity.json": "861fe53debf32ec060c83c59f82a4315358761aafb3bba6a616152307966cd8f"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -6100,7 +6100,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/antigravity.json": "218407d1817126a218df1c61ab70d2eaf8226e8019a54e11ab816b935dafa5d6"
+        "bindings/antigravity.json": "861fe53debf32ec060c83c59f82a4315358761aafb3bba6a616152307966cd8f"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -6197,7 +6197,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/antigravity.json": "218407d1817126a218df1c61ab70d2eaf8226e8019a54e11ab816b935dafa5d6"
+        "bindings/antigravity.json": "861fe53debf32ec060c83c59f82a4315358761aafb3bba6a616152307966cd8f"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -6299,7 +6299,7 @@
       },
       "contracts": {
         "SDK-US-007.json": "064efd942815951fddffbd8f6fde376e6e38c8a1d93a6073dd0806db28f54d7f",
-        "bindings/antigravity.json": "218407d1817126a218df1c61ab70d2eaf8226e8019a54e11ab816b935dafa5d6"
+        "bindings/antigravity.json": "861fe53debf32ec060c83c59f82a4315358761aafb3bba6a616152307966cd8f"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -6394,7 +6394,7 @@
       },
       "contracts": {
         "SDK-US-007.json": "064efd942815951fddffbd8f6fde376e6e38c8a1d93a6073dd0806db28f54d7f",
-        "bindings/antigravity.json": "218407d1817126a218df1c61ab70d2eaf8226e8019a54e11ab816b935dafa5d6"
+        "bindings/antigravity.json": "861fe53debf32ec060c83c59f82a4315358761aafb3bba6a616152307966cd8f"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -6487,7 +6487,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
-        "bindings/antigravity.json": "218407d1817126a218df1c61ab70d2eaf8226e8019a54e11ab816b935dafa5d6"
+        "bindings/antigravity.json": "861fe53debf32ec060c83c59f82a4315358761aafb3bba6a616152307966cd8f"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -6590,7 +6590,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
-        "bindings/antigravity.json": "218407d1817126a218df1c61ab70d2eaf8226e8019a54e11ab816b935dafa5d6"
+        "bindings/antigravity.json": "861fe53debf32ec060c83c59f82a4315358761aafb3bba6a616152307966cd8f"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -6690,7 +6690,7 @@
       },
       "contracts": {
         "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
-        "bindings/antigravity.json": "218407d1817126a218df1c61ab70d2eaf8226e8019a54e11ab816b935dafa5d6"
+        "bindings/antigravity.json": "861fe53debf32ec060c83c59f82a4315358761aafb3bba6a616152307966cd8f"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -6794,7 +6794,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/antigravity.json": "218407d1817126a218df1c61ab70d2eaf8226e8019a54e11ab816b935dafa5d6"
+        "bindings/antigravity.json": "861fe53debf32ec060c83c59f82a4315358761aafb3bba6a616152307966cd8f"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -6896,7 +6896,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/antigravity.json": "218407d1817126a218df1c61ab70d2eaf8226e8019a54e11ab816b935dafa5d6"
+        "bindings/antigravity.json": "861fe53debf32ec060c83c59f82a4315358761aafb3bba6a616152307966cd8f"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -6998,7 +6998,7 @@
       },
       "contracts": {
         "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/antigravity.json": "218407d1817126a218df1c61ab70d2eaf8226e8019a54e11ab816b935dafa5d6"
+        "bindings/antigravity.json": "861fe53debf32ec060c83c59f82a4315358761aafb3bba6a616152307966cd8f"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -7105,7 +7105,7 @@
       },
       "contracts": {
         "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/antigravity.json": "218407d1817126a218df1c61ab70d2eaf8226e8019a54e11ab816b935dafa5d6"
+        "bindings/antigravity.json": "861fe53debf32ec060c83c59f82a4315358761aafb3bba6a616152307966cd8f"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -7212,7 +7212,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/antigravity.json": "218407d1817126a218df1c61ab70d2eaf8226e8019a54e11ab816b935dafa5d6"
+        "bindings/antigravity.json": "861fe53debf32ec060c83c59f82a4315358761aafb3bba6a616152307966cd8f"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -7329,7 +7329,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/antigravity.json": "218407d1817126a218df1c61ab70d2eaf8226e8019a54e11ab816b935dafa5d6"
+        "bindings/antigravity.json": "861fe53debf32ec060c83c59f82a4315358761aafb3bba6a616152307966cd8f"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -7444,7 +7444,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/antigravity.json": "218407d1817126a218df1c61ab70d2eaf8226e8019a54e11ab816b935dafa5d6"
+        "bindings/antigravity.json": "861fe53debf32ec060c83c59f82a4315358761aafb3bba6a616152307966cd8f"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -7559,7 +7559,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -7670,7 +7670,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -7778,7 +7778,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -7886,7 +7886,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -7994,7 +7994,7 @@
       },
       "contracts": {
         "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8112,7 +8112,7 @@
       },
       "contracts": {
         "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8226,7 +8226,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8339,7 +8339,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8452,7 +8452,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8565,7 +8565,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8678,7 +8678,7 @@
       },
       "contracts": {
         "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8790,7 +8790,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8908,7 +8908,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9023,7 +9023,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9142,7 +9142,7 @@
       },
       "contracts": {
         "SDK-US-005.json": "93764347976d6c84ec55f32ab81d3ebaea43dc7c2cea8b7dc9357bbe9658b60f",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9265,7 +9265,7 @@
       },
       "contracts": {
         "SDK-US-005.json": "93764347976d6c84ec55f32ab81d3ebaea43dc7c2cea8b7dc9357bbe9658b60f",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9396,7 +9396,7 @@
       },
       "contracts": {
         "SDK-US-005.json": "93764347976d6c84ec55f32ab81d3ebaea43dc7c2cea8b7dc9357bbe9658b60f",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9522,7 +9522,7 @@
       },
       "contracts": {
         "SDK-US-005.json": "93764347976d6c84ec55f32ab81d3ebaea43dc7c2cea8b7dc9357bbe9658b60f",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9657,7 +9657,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9766,7 +9766,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9880,7 +9880,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9992,7 +9992,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -10102,7 +10102,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -10213,7 +10213,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -10335,7 +10335,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -10449,7 +10449,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -10584,7 +10584,7 @@
       },
       "contracts": {
         "SDK-US-007.json": "064efd942815951fddffbd8f6fde376e6e38c8a1d93a6073dd0806db28f54d7f",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -10690,7 +10690,7 @@
       },
       "contracts": {
         "SDK-US-007.json": "064efd942815951fddffbd8f6fde376e6e38c8a1d93a6073dd0806db28f54d7f",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -10797,7 +10797,7 @@
       },
       "contracts": {
         "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -10916,7 +10916,7 @@
       },
       "contracts": {
         "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -11061,7 +11061,7 @@
       },
       "contracts": {
         "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -11235,7 +11235,7 @@
       },
       "contracts": {
         "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -11353,7 +11353,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -11464,7 +11464,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -11575,7 +11575,7 @@
       },
       "contracts": {
         "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -11680,7 +11680,7 @@
       },
       "contracts": {
         "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -11805,7 +11805,7 @@
       },
       "contracts": {
         "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -11929,7 +11929,7 @@
       },
       "contracts": {
         "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -12053,7 +12053,7 @@
       },
       "contracts": {
         "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -12166,7 +12166,7 @@
       },
       "contracts": {
         "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/claude.json": "052175e514b7ba08c0a2fe4e82343090285d86ab4d4b1aaaa6a5c4561cbcdd71"
+        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",

@@ -221,6 +221,41 @@ func TestCrossTurnCommandExecution(t *testing.T) {
 	}
 }
 
+func TestCheckpointLateAfterTwoIdle(t *testing.T) {
+	withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
+		first, next := &test.peers[0], &test.peers[1]
+		for _, id := range []string{"T1", "T2", "T3"} {
+			first.notifyLifecycle(t, strings.ReplaceAll(startT3, "T3", id))
+			first.notifyLifecycle(t, idleStatus)
+			synctest.Wait()
+			test.nextEvent(t)
+			test.nextEvent(t)
+		}
+		first.notifyLifecycle(t, strings.ReplaceAll(endT3, "T3", "T1"))
+		synctest.Wait()
+		test.nextEvent(t)
+		require.NoError(t, first.replies.Close())
+		next.resumePage(t, `{"data":[`+checkpointTurn("T3", checkpointMessage("missing"))+","+checkpointTurn("T2")+","+checkpointTurn("T1")+`]}`)
+		next.notifyItem(t, "1", "T4", "completed", checkpointMessage("barrier"))
+		test.expect(t, "T3", "missing", agent.EventAgentMessage)
+	})
+}
+
+func TestReusedTurnRejectsCompletionBeforeStart(t *testing.T) {
+	withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
+		for _, frame := range []string{
+			strings.Replace(startT3, `"items":[]`, `"startedAt":10,"items":[]`, 1),
+			strings.Replace(endT3, `"items":[]`, `"startedAt":10,"completedAt":11,"items":[]`, 1),
+			strings.Replace(startT3, `"items":[]`, `"startedAt":30,"items":[]`, 1),
+			strings.Replace(endT3, `"items":[]`, `"completedAt":11,"items":[]`, 1),
+		} {
+			test.peers[0].notifyLifecycle(t, frame)
+			synctest.Wait()
+		}
+		require.Equal(t, agent.StateRunning, test.session.Status().State)
+	})
+}
+
 func checkpointEventMeta(t *testing.T, event agent.Event) map[string]any {
 	t.Helper()
 	meta, ok := event.Meta["codex"].(map[string]any)

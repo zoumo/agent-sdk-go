@@ -187,7 +187,7 @@ func (m *mainTurnOwnership) observeStarted(turnID string, startedAt int64) bool 
 	return true
 }
 
-func (m *mainTurnOwnership) observeCompleted(turnID string, startedAt int64) bool {
+func (m *mainTurnOwnership) observeCompleted(turnID string, startedAt, completedAt int64) bool {
 	if turnID == "" {
 		return false
 	}
@@ -195,7 +195,8 @@ func (m *mainTurnOwnership) observeCompleted(turnID string, startedAt int64) boo
 	if m.activeTurn != "" {
 		switch {
 		case m.activeTurn == turnID:
-			if wasRetired && entry.completed && startedAt > 0 && startedAt <= entry.startedAt {
+			if wasRetired && entry.completed &&
+				((completedAt > 0 && completedAt < m.activeStart) || (startedAt > 0 && startedAt <= entry.startedAt)) {
 				return false
 			}
 			if startedAt == 0 {

@@ -452,5 +452,5 @@ func (s *session) publishHandoffState(turn string, previous, next agent.SessionS
 	if err != nil {
 		return err
 	}
-	return s.publishObserved(codex.Received{Source: source}, []agent.Event{event})
+	return s.publishObserved(codex.Received{Source: source}, []agent.Event{event}, false)
 }

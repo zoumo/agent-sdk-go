@@ -1,0 +1,57 @@
+harness/modules/agent/design.md
+  s_66adbc75e5cf46::t_4c725ee862715a 102,176
+verification/interrupt/README.md
+  s_66adbc75e5cf46::t_4c725ee862715a 31
+agent/codex/state_isolation_test.go
+  s_66adbc75e5cf46::t_4c725ee862715a 22,24
+harness/modules/agent/events.md
+  s_66adbc75e5cf46::t_4c725ee862715a 112-114
+verification/interactionledger/manifest.toml
+  s_66adbc75e5cf46::t_4c725ee862715a 2,117,124,130,132,136,138
+agent/codex/telemetry_test.go
+  s_66adbc75e5cf46::t_4c725ee862715a 223
+agent/tests/session_config_peer_test.go
+  s_66adbc75e5cf46::t_4c725ee862715a 63-68,171-173,213-215,234-235
+  s_66adbc75e5cf46::t_e631cc019bcbf5 236
+agent/codex/tools_test.go
+  s_66adbc75e5cf46::t_4c725ee862715a 46
+harness/modules/codex/native-protocol.md
+  s_66adbc75e5cf46::t_4c725ee862715a 76
+verification/input/README.md
+  s_66adbc75e5cf46::t_4c725ee862715a 34
+verification/interrupt/manifest.toml
+  s_66adbc75e5cf46::t_4c725ee862715a 2,60,67,73,75,79,81
+verification/eventstream/manifest.toml
+  s_66adbc75e5cf46::t_4c725ee862715a 2,70,78-80
+verification/input/manifest.toml
+  s_66adbc75e5cf46::t_4c725ee862715a 2,86,93,99,101,105,107
+agent/codex/session_recovery.go
+  s_66adbc75e5cf46::t_60ddb610244db5 14,140-146,148,155,160,163,199,330-335,377,407,412,416,419-423,428-430,435
+agent/codex/session_recovery_internal_test.go
+  s_66adbc75e5cf46::t_420543841d8116 33,89-93,131-205
+agent/codex/session_recovery_test.go
+  s_66adbc75e5cf46::t_1a37cdb8638228 137,212
+agent/codex/session_status_test.go
+  s_66adbc75e5cf46::t_b2953e71914829 15-17,29,33,49,52,57,60,64,67,83
+agent/codex/start_or_steer_test.go
+  s_66adbc75e5cf46::t_7293ba80b047ae 52,62,349,391,448,529
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "4233d1100eb51bfc8adab432f754bef192bb7d8a",
+  "prompts": {},
+  "sessions": {
+    "s_66adbc75e5cf46": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2897a-6892-7272-8dc4-465f9f9a1dba",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_4c725ee862715a": 2
+  }
+}

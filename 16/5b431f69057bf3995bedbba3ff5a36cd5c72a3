@@ -1,0 +1,14 @@
+scripts/test-sdk.sh
+  h_23989114018fcb 98,102-104,106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "165b431f69057bf3995bedbba3ff5a36cd5c72a3",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

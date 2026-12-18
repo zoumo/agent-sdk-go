@@ -49,7 +49,7 @@ func TestInterruptReusedTurnAfterCompletion(t *testing.T) {
 			frames = append(frames, codexCloseFrames(closeID, "root-a")...)
 			session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
 			submitInteractionTurn(t, ctx, session)
-			require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+			require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 			options := agent.InterruptOptions{OncePerTarget: true}
 			first, err := session.Interrupt(ctx, options)
 			require.NoError(t, err)
@@ -59,7 +59,7 @@ func TestInterruptReusedTurnAfterCompletion(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, agent.InputApplied, input.Result)
 			require.Equal(t, "turn-a", input.Submission)
-			require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+			require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 			if test.ended {
 				require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 			}
@@ -346,7 +346,7 @@ func TestStartOrSteerUnknownWriteAcceptsLateEvidenceWithoutRetry(t *testing.T) {
 	}, event.Payload)
 
 	started.releaseOnce()
-	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+	require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 	resumed, err := session.StartOrSteer(ctx, textInput("resume"))
 	require.NoError(t, err)
 	assert.Equal(t, agent.InputApplied, resumed.Result)
@@ -388,7 +388,7 @@ func TestStartOrSteerRejectsOverlapWithoutSecondNativeWrite(t *testing.T) {
 
 	// The peer emits turn/started before its delayed turn/start response, so
 	// receiving the state event proves the first native write is still in flight.
-	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+	require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 	overlap, overlapErr := session.StartOrSteer(ctx, textInput("overlap"))
 	require.NoError(t, overlapErr)
 	require.Equal(t, agent.InputNotApplied, overlap.Result)
@@ -445,7 +445,7 @@ func testStartOrSteerAfterTerminalEvent(t *testing.T, terminalFrame, stopReason 
 		done <- result{receipt: receipt, err: err}
 	}()
 	running := nextEvent(t, ctx, stream)
-	require.Equal(t, agent.StateRunning, payloadOf[agent.StateUpdatePayload](t, running).State)
+	require.Equal(t, agent.StateIdle, payloadOf[agent.StateUpdatePayload](t, running).State)
 	assert.Equal(t, "turn-a", eventCodexMeta(t, running)["turnId"])
 	idle := nextEvent(t, ctx, stream)
 	if stopReason != "" {
@@ -526,7 +526,7 @@ func TestStartOrSteerMissingTurnIdentityAfterStartedAllowsNextInput(t *testing.T
 		_, err := session.StartOrSteer(ctx, textInput("first"))
 		done <- err
 	}()
-	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+	require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 	gate.releaseOnce()
 	require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(<-done))
 

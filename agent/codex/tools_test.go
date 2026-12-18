@@ -43,7 +43,7 @@ func TestSessionConvertsSupportedCodexToolVariants(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+	require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 	want := []struct {
 		id       string
 		kind     agent.ToolKind

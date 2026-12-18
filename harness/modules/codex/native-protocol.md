@@ -73,7 +73,7 @@ Codex 0.177.3 会在工作退出后重新分配 `processId`，而停止请求无
 
 [统一 Session 自动恢复](../agent/design.md#codex-session-独立恢复)在新 Client 上创建原生 Session。`thread/resume` 使用原 `threadId`、`cwd`、权限及已解析的线程配置。恢复不重新读取宿主的 MCP 文件，不再次注入开发者消息，不发送 `turn/start`。原生 Session 在响应到达前已登记请求与通知，保存的 turns 和实时 `Receive` 分开交付。
 
-请求通过 `excludeTurns` 省略完整 thread 历史，并用 `initialTurnsPage` 请求按降序排列、包含完整 Item 的近期页面。核对 `thread.status` 和页面中的 `inProgress` Turn。响应未提供分页时可核对返回的 `thread.turns`。活动状态缺少可识别的工作目标或状态暂不一致时，不向调用方开放写入。原生 `Client`、`Session` 和回答句柄保持单连接归属。
+请求通过 `excludeTurns` 省略完整 thread 历史，并用 `initialTurnsPage` 请求按降序排列、包含完整 Item 的近期页面。前台以 `thread.status` 为准。页面或 `thread.turns` 中唯一的 `inProgress` Turn 可确认中断目标。没有目标时仍可确认活动状态，不能据此构造中断目标。自动恢复遇到不可用状态或空闲与进行中 Turn 冲突时按原期限重试。原生 `Client`、`Session` 和回答句柄保持单连接归属。
 
 ### 恢复历史边界
 

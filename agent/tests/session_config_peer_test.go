@@ -60,6 +60,12 @@ func agentExecutionPeer(provider, scenario string) (err error) {
 	}
 	scanner := bufio.NewScanner(os.Stdin)
 	encoder := json.NewEncoder(os.Stdout)
+	codexStatus := func(status map[string]any) error {
+		return encoder.Encode(map[string]any{
+			"method": "thread/status/changed",
+			"params": map[string]any{"threadId": sessionID, "status": status},
+		})
+	}
 	codexTurnCount := 0
 	codexActiveTurn := ""
 	claudeTurnCount := 0
@@ -162,6 +168,9 @@ func agentExecutionPeer(provider, scenario string) (err error) {
 					return err
 				}
 				if scenario == agentExecutionActive && codexActiveTurn != "" {
+					if err := codexStatus(map[string]any{"type": "idle"}); err != nil {
+						return err
+					}
 					if err := encoder.Encode(map[string]any{
 						"method": "turn/completed",
 						"params": map[string]any{
@@ -201,6 +210,9 @@ func agentExecutionPeer(provider, scenario string) (err error) {
 				}); err != nil {
 					return err
 				}
+				if err := codexStatus(map[string]any{"type": "active", "activeFlags": []string{}}); err != nil {
+					return err
+				}
 				if err := encoder.Encode(map[string]any{
 					"method": "turn/started",
 					"params": map[string]any{
@@ -218,6 +230,9 @@ func agentExecutionPeer(provider, scenario string) (err error) {
 				if scenario == agentExecutionActive && codexTurnCount == 1 {
 					codexActiveTurn = turnID
 					continue
+				}
+				if err := codexStatus(map[string]any{"type": "idle"}); err != nil {
+					return err
 				}
 				if err := encoder.Encode(map[string]any{
 					"method": "turn/completed",

@@ -28,7 +28,7 @@ mise exec -- go test -race -count=10 -run '^TestFormalInterrupt' ./agent/codex .
 
 ## 有限模型
 
-[Interrupt.tla](Interrupt.tla) 以 `work` 的 1、2 表示**观察到的工作实例**，0 表示无工作。`slot` 是实现中的缓存引用。`calls` 记录登记时的实例、目标、连接状态与原生结论，`frames` 按到达顺序记录对端实际收到的请求编号，`published` 记录发布次序与返回值。`Read` 是一次终点探测，检查可见的请求归属及结果。性质不决定 `Register` 或 `Authorize` 是否可执行。
+[Interrupt.tla](Interrupt.tla) 以 `work` 的 1、2 表示**观察到的工作实例**，0 表示没有已确认的中断目标。Codex 根线程 active 而没有 Turn ID 时前台仍可处于运行或待答状态。`slot` 是实现中的缓存引用。`calls` 记录登记时的实例、目标、连接状态与原生结论，`frames` 按到达顺序记录对端实际收到的请求编号，`published` 记录发布次序与返回值。`Read` 是一次终点探测，检查可见的请求归属及结果。性质不决定 `Register` 或 `Authorize` 是否可执行。
 
 `Register` 合并锁内选定与登记，随后分开探索 `Authorize`、`Receive`、`Respond` 和 `Finish`。`Respond` 表示原生调用返回，包括没有协议响应的写入或等待失败。`uncertain` 取最危险的情况，即对端已接收而发送端无法确认。`NotSent` 允许准入前失败，也覆盖 Claude 失活后的拒发。`Join`、`Cancel` 和 `Deliver` 对应共享等待。两个通道同时就绪时的选择不作确定性承诺。
 

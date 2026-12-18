@@ -46,6 +46,7 @@ func TestBackgroundTerminalSnapshotAndNativeStop(t *testing.T) {
 			peer.respond(req, body)
 			synctest.Wait()
 		}
+		peer.notifyLifecycle(t, activeStatus)
 		peer.notifyLifecycle(t, startT3)
 		peer.notifyItem(t, "1", "T3", "started", `{"type":"commandExecution","id":"cmd-a","command":"sleep 10","cwd":"/test","commandActions":[],"status":"inProgress"}`)
 		first := request(list)
@@ -186,12 +187,14 @@ func TestBackgroundTerminalOlderAndMissingMethod(t *testing.T) {
 				session, err := core.Open(ctx, agent.OpenOptions{Cwd: "/test", Tools: agent.ToolOptions{DisableSubagents: true}})
 				require.NoError(t, err)
 				defer session.Close(ctx)
+				peer.notifyLifecycle(t, activeStatus)
 				peer.notifyLifecycle(t, startT3)
 				peer.notifyLifecycle(t, endT3)
 				if tc.wantProbe {
 					require.Len(t, peer.terminals, 1)
 					peer.respond(<-peer.terminals, `"error":{"code":-32601,"message":"method not found"}`)
 				}
+				peer.notifyLifecycle(t, activeStatus)
 				peer.notifyLifecycle(t, startT3)
 				peer.notifyLifecycle(t, endT3)
 				time.Sleep(3 * terminalPollInterval)

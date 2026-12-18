@@ -1,7 +1,6 @@
 package agentcodex
 
 import (
-	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/agent/internal/interrupt"
 )
 
@@ -20,14 +19,12 @@ type mainTurnOwnership struct {
 	submitEpoch uint64
 	turnGen     uint64
 
-	activeTurn             string
-	nativeActive           agent.SessionState
-	interrupt              *interrupt.Attempt
-	confirmedByResume      bool
-	suppressResumedRunning bool
-	startedTurn            string
-	activeStart            int64
-	retired                map[string]retiredTurn // Idled (completed=false) or completed (completed=true) turns in this attachment.
+	activeTurn        string
+	interrupt         *interrupt.Attempt
+	confirmedByResume bool
+	startedTurn       string
+	activeStart       int64
+	retired           map[string]retiredTurn // Idled (completed=false) or completed (completed=true) turns in this attachment.
 }
 
 type submitSnapshot struct {
@@ -110,13 +107,7 @@ func (m *mainTurnOwnership) setActiveTurn(turnID string) {
 		m.activeTurn = turnID
 		m.activeStart = 0
 		m.confirmedByResume = false
-		m.suppressResumedRunning = false
 	}
-}
-
-func (m *mainTurnOwnership) repeatsRecoveredRunning(previous, next agent.SessionState) bool {
-	return m.suppressResumedRunning &&
-		previous == agent.StateRunning && next == agent.StateRunning
 }
 
 func (m *mainTurnOwnership) retiredState(turnID string) (retiredTurn, bool) {

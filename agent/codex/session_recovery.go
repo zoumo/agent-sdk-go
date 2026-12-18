@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/agent/internal/eventenvelope"
 	"github.com/zoumo/agent-sdk-go/client/codex"
 	ct "github.com/zoumo/agent-sdk-go/client/codex/types"
 	"github.com/zoumo/agent-sdk-go/internal/codexbridge"
@@ -136,22 +137,30 @@ func (plan *recoveryPlan) verify(response ct.ThreadResumeResponse) (mainTurnOwne
 		return mainTurnOwnership{}, adapterError(agent.ErrorNativeRejected, ErrorReasonPermissionPresetMismatch,
 			"Codex recovery permissions changed", nil)
 	}
+	if after.Status.Active == nil && after.Status.Idle == nil {
+		return mainTurnOwnership{}, errUnconfirmedWork
+	}
+	return resumedTurn(response)
+}
+
+func resumedTurn(response ct.ThreadResumeResponse) (mainTurnOwnership, error) {
 	var work mainTurnOwnership
-	turns := after.Turns
+	turns := response.Thread.Turns
 	if page, ok := response.InitialTurnsPage.Get(); ok {
 		turns = page.Data
 	}
 	for _, turn := range turns {
 		if turn.Status == ct.TurnStatusInProgress {
 			if turn.ID == "" || work.activeTurn != "" {
-				return work, errors.New("ambiguous active Codex turn")
+				return mainTurnOwnership{}, errors.New("ambiguous active Codex turn")
 			}
 			work.activeTurn = turn.ID
 		}
 	}
-	if (after.Status.Active == nil && after.Status.Idle == nil) || (after.Status.Active != nil) != (work.activeTurn != "") {
+	if response.Thread.Status.Idle != nil && work.activeTurn != "" {
 		return work, errUnconfirmedWork
 	}
+	work.confirmedByResume = work.activeTurn != ""
 	return work, nil
 }
 
@@ -187,7 +196,7 @@ func (s *session) recoverAttachment(deliver func(codex.Received) error) error {
 	defer cancel()
 	s.cancelRecovery = cancel
 	idle := s.mainTurn.activeTurn == "" && !s.mainTurn.inputBlocked() && len(s.interactions) == 0 &&
-		(s.state == nil && s.recovery.thread.Status.Idle != nil || s.state != nil && *s.state == agent.StateIdle)
+		s.state != nil && *s.state == agent.StateIdle
 	s.mu.Unlock()
 	if err := s.expireAttachment(); err != nil {
 		return err
@@ -318,26 +327,17 @@ func (s *session) reattach(ctx context.Context, client *codex.Client) (*codex.Se
 		overlap.beforeResume, overlap.remaining = codexbridge.PendingEvents(native)
 		s.reconciling = true
 		s.native, s.client = native, client
-		if work.activeTurn != "" {
-			// The resume snapshot confirms the turn independently of whether
-			// we already published a Running transition for it.
-			work.confirmedByResume = true
-			if s.state != nil && *s.state == agent.StateIdle {
-				overlap.runningTurn = work.activeTurn
-				work.suppressResumedRunning = true
-			} else if s.state != nil && *s.state == agent.StateRunning && s.mainTurn.activeTurn == work.activeTurn {
-				work.suppressResumedRunning = true
-			}
-			s.state = new(agent.StateRunning)
-		} else if s.state != nil && *s.state != agent.StateIdle {
-			overlap.idleFrom = s.state
+		state, _ := rootStatus(response.Thread.Status)
+		if state != eventenvelope.PreviousState(s.state) {
+			overlap.previous = s.state
+		}
+		s.state = &state
+		if state == agent.StateIdle {
 			overlap.idleTurn = s.mainTurn.activeTurn
 			if overlap.turns[overlap.candidate.current] {
 				overlap.idleTurn = overlap.candidate.current
 			}
 			work.markRetired(overlap.idleTurn, 0, false)
-		} else {
-			s.state = new(agent.StateIdle)
 		}
 		for turnID, entry := range s.mainTurn.retired {
 			if turnID != work.activeTurn && turnID != overlap.idleTurn {
@@ -374,7 +374,7 @@ func (s *session) superseded(received codex.Received) bool {
 	case "turn/completed":
 		s.mu.Lock()
 		defer s.mu.Unlock()
-		return s.overlap.idleFrom == nil || received.Source.TurnID != s.overlap.idleTurn
+		return s.overlap.idleTurn == "" || received.Source.TurnID != s.overlap.idleTurn
 	}
 	return false
 }
@@ -383,11 +383,6 @@ func (s *session) finishHandoff(ctx context.Context, deliver func(codex.Received
 	native := s.native
 	abort := context.AfterFunc(ctx, func() { _ = codexbridge.Discard(ctx, native) })
 	defer abort()
-	if turn := s.overlap.runningTurn; turn != "" {
-		if err := s.publishHandoffState(turn, agent.StateIdle, agent.StateRunning); err != nil {
-			return err
-		}
-	}
 	for {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -407,48 +402,37 @@ func (s *session) finishHandoff(ctx context.Context, deliver func(codex.Received
 		}
 		s.overlap.remaining--
 	}
-	if err := s.publishHandoffIdle(); err != nil {
-		return err
-	}
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	if s.closed {
+		s.mu.Unlock()
 		return context.Canceled
 	}
 	deadline, _ := ctx.Deadline()
 	if !time.Now().Before(deadline) || !abort() {
+		s.mu.Unlock()
 		return context.DeadlineExceeded
 	}
 	if err := s.client.Err(); err != nil {
+		s.mu.Unlock()
 		return err
+	}
+	overlap := s.overlap
+	turn := s.mainTurn.activeTurn
+	if overlap.idleTurn != "" {
+		turn = overlap.idleTurn
 	}
 	s.checkpoint = s.overlap.candidate
 	s.overlap = recoveryOverlap{}
 	s.reconciling = false
 	s.cancelRecovery = nil
-	return nil
-}
-
-func (s *session) publishHandoffIdle() error {
-	s.mu.Lock()
-	previous := s.overlap.idleFrom
-	if previous == nil || s.state != previous || s.closed {
-		s.mu.Unlock()
+	statusSnapshot := s.background.Snapshot(*s.state)
+	s.mu.Unlock()
+	if overlap.previous == nil {
 		return nil
 	}
-	s.state = new(agent.StateIdle)
-	turn := s.overlap.idleTurn
-	s.mu.Unlock()
-	return s.publishHandoffState(turn, *previous, agent.StateIdle)
-}
-
-func (s *session) publishHandoffState(turn string, previous, next agent.SessionState) error {
-	s.mu.Lock()
-	statusSnapshot := s.background.Snapshot(next)
-	s.mu.Unlock()
 	source := ct.EventIdentity{ThreadID: s.id, TurnID: turn}
 	event, err := s.newEvent(codex.Received{Source: source},
-		"thread/resume", "", agent.StateUpdatePayload{PreviousState: previous, SessionStatus: statusSnapshot}, time.Now().UTC(), nil)
+		"thread/resume", "", agent.StateUpdatePayload{PreviousState: *overlap.previous, SessionStatus: statusSnapshot}, time.Now().UTC(), nil)
 	if err != nil {
 		return err
 	}

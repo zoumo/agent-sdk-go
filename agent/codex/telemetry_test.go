@@ -220,8 +220,7 @@ func TestInputControlTelemetry(t *testing.T) {
 	interrupt, err := session.Interrupt(ctx, agent.InterruptOptions{})
 	require.NoError(t, err)
 	require.Equal(t, agent.InterruptAcknowledged, interrupt.Result)
-	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
-	require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
+	require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 	request := nextInteractionRequested(t, ctx, stream)
 
 	results := make(chan error, 2)

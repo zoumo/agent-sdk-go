@@ -268,7 +268,7 @@ func TestSessionConvertsCodexEventSurfaceInNativeOrder(t *testing.T) {
 
 	idle := agent.StateIdle
 	assert.Equal(t, agent.StateUpdatePayload{
-		PreviousState: agent.StateRunning,
+		PreviousState: agent.StateIdle,
 		SessionStatus: agent.SessionStatus{State: idle, Background: []agent.BackgroundWork{}},
 		StopReason:    "completed",
 	}, events[28].Payload)
@@ -378,7 +378,7 @@ func TestThreadStatusChangeExpiresInteractions(t *testing.T) {
 	require.Equal(t, agent.EventSessionStateUpdate, active.Type())
 	requiresAction := agent.StateRequiresAction
 	assert.Equal(t, agent.StateUpdatePayload{
-		PreviousState: agent.StateRunning,
+		PreviousState: agent.StateIdle,
 		SessionStatus: agent.SessionStatus{State: requiresAction, Background: []agent.BackgroundWork{}},
 	}, active.Payload)
 	idle := nextEvent(t, ctx, stream)
@@ -421,7 +421,7 @@ func TestThreadIdleBeforeTurnCompletionPreservesTerminalFact(t *testing.T) {
 	require.NoError(t, err)
 
 	running := nextStatePayload(t, ctx, stream)
-	assert.Equal(t, agent.StateRunning, running.State)
+	assert.Equal(t, agent.StateIdle, running.State)
 	idleFromStatus := nextStatePayload(t, ctx, stream)
 	assert.Equal(t, agent.StateIdle, idleFromStatus.State)
 
@@ -607,7 +607,7 @@ func TestSessionObservesSharedTurns(t *testing.T) {
 			withSharedTurnPeer(t, func(t *testing.T, ctx context.Context, peer *sharedTurnPeer) {
 				if initial != "ZeroInput" {
 					peer.send(t, sharedTurnStarted("root-a", "turn-x", 1700000100))
-					require.Equal(t, agent.StateRunning, nextState(t, ctx, peer.stream))
+					require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
 					if initial == "AfterXIdle" {
 						peer.send(t, `{"method":"thread/status/changed","params":{"threadId":"root-a","status":{"type":"idle"}}}`)
 						idle := nextEvent(t, ctx, peer.stream)
@@ -627,6 +627,8 @@ func TestSessionObservesSharedTurns(t *testing.T) {
 				require.Equal(t, "from-y", payloadOf[agent.MessageChunk](t, chunk).Content[0].Text.Text)
 				peer.expectNoActiveWork(t, ctx)
 
+				peer.send(t, `{"method":"thread/status/changed","params":{"threadId":"root-a","status":{"type":"active","activeFlags":[]}}}`)
+				require.Equal(t, agent.StateRunning, nextState(t, ctx, peer.stream))
 				peer.send(t, sharedTurnStarted("root-a", "turn-y", 1700000201))
 				startedY := nextEvent(t, ctx, peer.stream)
 				require.Nil(t, startedY.Native)
@@ -646,6 +648,8 @@ func TestSessionObservesSharedTurns(t *testing.T) {
 					peer.interruptTurn(t, ctx, "turn-y")
 				}
 
+				peer.send(t, `{"method":"thread/status/changed","params":{"threadId":"root-a","status":{"type":"idle"}}}`)
+				require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
 				peer.send(t, sharedTurnCompleted("root-a", "turn-y", 1700000201, 1700000203))
 				settledY := nextEvent(t, ctx, peer.stream)
 				require.Nil(t, settledY.Native)
@@ -664,7 +668,7 @@ func TestSessionObservesSharedTurns(t *testing.T) {
 			for i, id := range []string{"turn-x", "turn-y"} {
 				at := int64(1700000100 + i*10)
 				peer.send(t, sharedTurnStarted("root-a", id, at))
-				require.Equal(t, agent.StateRunning, nextState(t, ctx, peer.stream))
+				require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
 				peer.send(t, sharedTurnCompleted("root-a", id, at, at+1))
 				require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
 			}
@@ -689,7 +693,7 @@ func TestSessionObservesSharedTurns(t *testing.T) {
 			peer.expectNoActiveWork(t, ctx)
 
 			peer.send(t, sharedTurnStarted("root-a", "turn-z", 1700000300))
-			require.Equal(t, agent.StateRunning, nextState(t, ctx, peer.stream))
+			require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
 			peer.interruptTurn(t, ctx, "turn-z")
 			peer.send(t, sharedTurnCompleted("root-a", "turn-z", 1700000300, 1700000301))
 			require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
@@ -714,7 +718,7 @@ func TestSessionObservesSharedTurns(t *testing.T) {
 	t.Run("SameGenerationCompleted", func(t *testing.T) {
 		withSharedTurnPeer(t, func(t *testing.T, ctx context.Context, peer *sharedTurnPeer) {
 			peer.send(t, sharedTurnStarted("root-a", "turn-x", 1700000100))
-			require.Equal(t, agent.StateRunning, nextState(t, ctx, peer.stream))
+			require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
 			peer.send(t, sharedTurnCompleted("root-a", "turn-x", 1700000100, 1700000101))
 			require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
 
@@ -735,7 +739,7 @@ func TestSessionObservesSharedTurns(t *testing.T) {
 	t.Run("SameIDGenuineReuse", func(t *testing.T) {
 		withSharedTurnPeer(t, func(t *testing.T, ctx context.Context, peer *sharedTurnPeer) {
 			peer.send(t, sharedTurnStarted("root-a", "turn-x", 1700000100))
-			require.Equal(t, agent.StateRunning, nextState(t, ctx, peer.stream))
+			require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
 			peer.send(t, sharedTurnCompleted("root-a", "turn-x", 1700000100, 1700000101))
 			require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
 
@@ -754,7 +758,7 @@ func TestSessionObservesSharedTurns(t *testing.T) {
 			require.Equal(t, "turn/start", startFrame.Method)
 
 			peer.send(t, sharedTurnStarted("root-a", "turn-x", 1700000200))
-			require.Equal(t, agent.StateRunning, nextState(t, ctx, peer.stream))
+			require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
 			_, err := fmt.Fprintf(peer.output, `{"id":%s,"result":{"turn":{"id":"turn-x","items":[],"status":"inProgress"}}}`+"\n", startFrame.ID)
 			require.NoError(t, err)
 			synctest.Wait()
@@ -778,7 +782,7 @@ func TestSessionObservesSharedTurns(t *testing.T) {
 			peer.send(t, sharedTurnStarted("root-a", "turn-x", 1700000200))
 			require.Equal(t, "stale_native_turn", sessionErrorReason(t, nextEvent(t, ctx, peer.stream)))
 			peer.send(t, sharedTurnStarted("root-a", "turn-x", 1700000300))
-			require.Equal(t, agent.StateRunning, nextState(t, ctx, peer.stream))
+			require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
 			peer.interruptTurn(t, ctx, "turn-x")
 			peer.send(t, sharedTurnCompleted("root-a", "turn-x", 1700000300, 1700000301))
 			require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
@@ -871,7 +875,7 @@ func TestSessionObservesSharedTurns(t *testing.T) {
 
 		conn1 := <-conn1Ready
 		require.NoError(t, conn1.Write(ctx, websocket.MessageText, []byte(sharedTurnStarted("root-a", "turn-x", 1700000100))))
-		require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+		require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 		require.NoError(t, conn1.Write(ctx, websocket.MessageText, []byte(sharedTurnCompleted("root-a", "turn-x", 1700000100, 1700000101))))
 		require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 
@@ -895,7 +899,7 @@ func TestSessionObservesSharedTurns(t *testing.T) {
 		require.Equal(t, agent.InterruptNoActiveWork, idleInterrupt.Result)
 
 		require.NoError(t, conn2.Write(ctx, websocket.MessageText, []byte(sharedTurnStarted("root-a", "turn-y", 1700000201))))
-		require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+		require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 		acked, err := session.Interrupt(ctx, agent.InterruptOptions{})
 		require.NoError(t, err)
 		require.Equal(t, agent.InterruptAcknowledged, acked.Result)
@@ -982,7 +986,7 @@ func TestSessionDeliversNativePlansAndApprovalBatches(t *testing.T) {
 				}
 				started := business(codexTurnStartedFrame)
 				require.Equal(t, "turn-a", eventCodexMeta(t, started)["turnId"])
-				require.Equal(t, agent.StateRunning, payloadOf[agent.StateUpdatePayload](t, started).State)
+				require.Equal(t, agent.StateIdle, payloadOf[agent.StateUpdatePayload](t, started).State)
 				if !options.DisableNativeEvents {
 					for _, frame := range planFrames {
 						event := source(frame, agent.NativeEventConsumed)
@@ -996,13 +1000,10 @@ func TestSessionDeliversNativePlansAndApprovalBatches(t *testing.T) {
 				require.Equal(t, "hello", payloadOf[agent.MessageChunk](t, delta).Content[0].Text.Text)
 				var refs []agent.InteractionRef
 				for _, frame := range approvals {
-					if !options.DisableNativeEvents {
-						event := source(frame, agent.NativeEventExpanded)
-						require.Equal(t, "turn-a", eventCodexMeta(t, event)["turnId"])
-						require.Equal(t, "cmd-1", eventCodexMeta(t, event)["itemId"])
-					}
-					require.Equal(t, agent.StateRequiresAction, payloadOf[agent.StateUpdatePayload](t, business("")).State)
-					request := payloadOf[agent.InteractionRequestedPayload](t, business(""))
+					event := business(frame)
+					require.Equal(t, "turn-a", eventCodexMeta(t, event)["turnId"])
+					require.Equal(t, "cmd-1", eventCodexMeta(t, event)["itemId"])
+					request := payloadOf[agent.InteractionRequestedPayload](t, event)
 					require.Equal(t, "cmd-1", request.Request.ToolCallID)
 					refs = append(refs, request.Interaction)
 				}
@@ -1084,7 +1085,7 @@ func TestSessionRejectsStaleMainTurnEvents(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+	require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 	for index := range 6 {
 		gap := nextEvent(t, ctx, stream)
 		require.NotNil(t, gap.Native)
@@ -1138,7 +1139,7 @@ func TestSessionPreservesChildEvidenceAndLineage(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+	require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 
 	threadStarted := nextEvent(t, ctx, stream)
 	assert.Equal(t, agent.EventSessionNativeEvent, threadStarted.Type())
@@ -1236,7 +1237,7 @@ func TestThreadArchiveNotificationsRemainUnsupported(t *testing.T) {
 	session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
 
 	submitInteractionTurn(t, ctx, session)
-	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+	require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 
 	archived := nextEvent(t, ctx, stream)
 	require.Equal(t, agent.EventSessionNativeEvent, archived.Type())
@@ -1279,7 +1280,7 @@ func TestThreadNameNotificationWithoutTitleRemainsUnsupported(t *testing.T) {
 			session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
 
 			submitInteractionTurn(t, ctx, session)
-			require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+			require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 
 			event := nextEvent(t, ctx, stream)
 			require.Equal(t, agent.EventSessionNativeEvent, event.Type())

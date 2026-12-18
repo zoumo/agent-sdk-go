@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"maps"
 	"sort"
 	"strconv"
 	"time"
@@ -441,29 +440,6 @@ func (s *session) registerInteraction(
 	interaction.ref = ref
 	interaction.sequence = sequence
 
-	var stateEvent *agent.Event
-	if interaction.blocking &&
-		(interaction.threadID == s.ID() || s.mainTurn.activeTurnID() != "") {
-		previous := eventenvelope.PreviousState(s.state)
-		requiresAction := agent.StateRequiresAction
-		event, stateErr := s.newEvent(
-			interaction.received,
-			interaction.method,
-			"",
-			agent.StateUpdatePayload{
-				PreviousState: previous,
-				SessionStatus: s.background.Snapshot(requiresAction),
-			},
-			interaction.startedAt,
-			nil,
-		)
-		if stateErr != nil {
-			s.mu.Unlock()
-			return nil, stateErr
-		}
-		stateEvent = &event
-		s.state = new(requiresAction)
-	}
 	requestedEvent, requestErr := s.newEvent(
 		interaction.received,
 		interaction.method,
@@ -482,16 +458,16 @@ func (s *session) registerInteraction(
 	}
 
 	interaction.requested = requestedEvent
+	if !s.nativeEvents.Disabled && interaction.received.Raw != nil {
+		interaction.requested.Native = &agent.NativeEvent{AgentType: "codex", Raw: interaction.received.Raw}
+	}
 	s.interactions[interaction.ref] = interaction
 	if interaction.requestKey != "" {
 		s.requestRefs[interaction.requestKey] = interaction.ref
 	}
 	s.mu.Unlock()
 	requestedEvent = eventenvelope.CopyInteractionRequested(requestedEvent)
-	if stateEvent == nil {
-		return []agent.Event{requestedEvent}, nil
-	}
-	return []agent.Event{*stateEvent, requestedEvent}, nil
+	return []agent.Event{requestedEvent}, nil
 }
 
 func (s *session) unsupportedRequest(
@@ -648,13 +624,11 @@ func (s *session) answerInteraction(
 	if answerErr != nil {
 		if answerOutcomeUnknown(answerErr) {
 			s.removeInteractionLocked(interaction)
-			statePayload := s.interactionsSettledLocked()
 			s.mu.Unlock()
 			s.pushInteractionSettlement(
 				interaction,
 				agent.InteractionFailed,
 				agent.ErrorReasonAnswerOutcomeUnknown,
-				statePayload,
 			)
 			return agent.InteractionReceipt{Interaction: ref}, nativeOperationError("answer", answerErr)
 		}
@@ -671,9 +645,8 @@ func (s *session) answerInteraction(
 			outcome, reason = agent.InteractionExpired, agent.ErrorReasonNativeRequestEnded
 		}
 		s.removeInteractionLocked(interaction)
-		statePayload := s.interactionsSettledLocked()
 		s.mu.Unlock()
-		s.pushInteractionSettlement(interaction, outcome, reason, statePayload)
+		s.pushInteractionSettlement(interaction, outcome, reason)
 		sent := false
 		return agent.InteractionReceipt{
 			Interaction: ref,
@@ -701,9 +674,8 @@ func (s *session) finishTerminalInteractionAndUnlock(
 	}
 	interaction.slot.CompleteTerminal(outcome, reason)
 	s.removeInteractionLocked(interaction)
-	statePayload := s.interactionsSettledLocked()
 	s.mu.Unlock()
-	s.pushInteractionSettlement(interaction, outcome, reason, statePayload)
+	s.pushInteractionSettlement(interaction, outcome, reason)
 	sent := false
 	return agent.InteractionReceipt{
 		Interaction: interaction.ref,
@@ -862,7 +834,6 @@ func (s *session) resolveInteraction(received codex.Received) ([]agent.Event, er
 		return nil, nil
 	}
 	s.removeInteractionLocked(interaction)
-	statePayload := s.interactionsSettledLocked()
 	s.mu.Unlock()
 
 	at := time.Now().UTC()
@@ -873,14 +844,14 @@ func (s *session) resolveInteraction(received codex.Received) ([]agent.Event, er
 		},
 		"native_resolved",
 	)
-	return s.interactionSettlementEvents(
+	closed, err := s.interactionClosedEvent(
 		received,
 		interaction,
 		result.Outcome,
 		result.Reason,
 		at,
-		statePayload,
 	)
+	return []agent.Event{closed}, err
 }
 
 func (s *session) closedInteractionEvents(
@@ -895,50 +866,18 @@ func (s *session) closedInteractionEvents(
 			interactionledger.Result{Outcome: outcome, Reason: reason},
 			reason,
 		)
-		settled, err := s.interactionSettlementEvents(
+		settled, err := s.interactionClosedEvent(
 			interaction.received,
 			interaction,
 			result.Outcome,
 			result.Reason,
 			at,
-			nil,
 		)
 		if err == nil {
-			events = append(events, settled...)
+			events = append(events, settled)
 		}
 	}
 	return events
-}
-
-func (s *session) interactionSettlementEvents(
-	received codex.Received,
-	interaction *pendingInteraction,
-	outcome agent.InteractionOutcome,
-	reason string,
-	at time.Time,
-	statePayload *agent.StateUpdatePayload,
-) ([]agent.Event, error) {
-	closed, err := s.interactionClosedEvent(
-		received,
-		interaction,
-		outcome,
-		reason,
-		at,
-		nil,
-	)
-	if err != nil || statePayload == nil {
-		return []agent.Event{closed}, err
-	}
-	stateEvent, err := s.stateUpdateEvent(
-		received,
-		*statePayload,
-		at,
-		interaction.turnID,
-	)
-	if err != nil {
-		return nil, err
-	}
-	return []agent.Event{closed, stateEvent}, nil
 }
 
 func (s *session) interactionClosedEvent(
@@ -947,10 +886,8 @@ func (s *session) interactionClosedEvent(
 	outcome agent.InteractionOutcome,
 	reason string,
 	at time.Time,
-	extras map[string]any,
 ) (agent.Event, error) {
 	meta := interactionCloseMeta(interaction)
-	maps.Copy(meta, extras)
 	return s.newEvent(
 		received,
 		interaction.method,
@@ -965,38 +902,23 @@ func (s *session) interactionClosedEvent(
 	)
 }
 
-func (s *session) stateUpdateEvent(
-	received codex.Received,
-	payload agent.StateUpdatePayload,
-	at time.Time,
-	turnID string,
-) (agent.Event, error) {
-	extras := map[string]any(nil)
-	if turnID != "" {
-		extras = map[string]any{"turnId": turnID}
-	}
-	return s.newEvent(received, requestMethod(received), "", payload, at, extras)
-}
-
 func (s *session) pushInteractionSettlement(
 	interaction *pendingInteraction,
 	outcome agent.InteractionOutcome,
 	reason string,
-	statePayload *agent.StateUpdatePayload,
 ) {
 	at := time.Now().UTC()
-	events, err := s.interactionSettlementEvents(
+	closed, err := s.interactionClosedEvent(
 		interaction.received,
 		interaction,
 		outcome,
 		reason,
 		at,
-		statePayload,
 	)
 	if err != nil {
 		return
 	}
-	_ = s.pushEvents(events)
+	_ = s.pushEvents([]agent.Event{closed})
 }
 
 func interactionCloseMeta(interaction *pendingInteraction) map[string]any {
@@ -1005,34 +927,6 @@ func interactionCloseMeta(interaction *pendingInteraction) map[string]any {
 		meta["requestId"] = json.RawMessage(encoded)
 	}
 	return meta
-}
-
-func (s *session) interactionsSettledLocked() *agent.StateUpdatePayload {
-	if s.state == nil || *s.state != agent.StateRequiresAction ||
-		s.mainTurn.nativeActive == agent.StateRequiresAction || s.blockingInteractionsLocked() != 0 {
-		return nil
-	}
-	previous := *s.state
-	next := agent.StateIdle
-	if s.mainTurn.nativeActive == agent.StateRunning ||
-		s.mainTurn.activeTurnID() != "" || s.mainTurn.inputAwaitingEvidence() {
-		next = agent.StateRunning
-	}
-	s.state = new(next)
-	return &agent.StateUpdatePayload{
-		PreviousState: previous,
-		SessionStatus: s.background.Snapshot(next),
-	}
-}
-
-func (s *session) blockingInteractionsLocked() int {
-	count := 0
-	for _, interaction := range s.interactions {
-		if interaction.blocking {
-			count++
-		}
-	}
-	return count
 }
 
 func (s *session) removeInteractionLocked(interaction *pendingInteraction) {

@@ -134,8 +134,7 @@ func testSessionRecoveryLiveAuthority(t *testing.T, checkpoint bool) {
 			stream, err := opened.Events()
 			require.NoError(t, err)
 			submitInteractionTurn(t, ctx, opened)
-			require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
-			require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
+			require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 			old := nextInteractionRequested(t, ctx, stream).Interaction
 			toolEvent := nextEvent(t, ctx, stream)
 			require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, toolEvent.Payload)
@@ -200,7 +199,6 @@ func testSessionRecoveryLiveAuthority(t *testing.T, checkpoint bool) {
 					require.Nil(t, event.Native)
 				}
 			}
-			require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
 			fresh := nextInteractionRequested(t, ctx, stream).Interaction
 			toolEvent = nextEvent(t, ctx, stream)
 			require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventConsumed}, toolEvent.Payload)
@@ -211,6 +209,7 @@ func testSessionRecoveryLiveAuthority(t *testing.T, checkpoint bool) {
 				require.Equal(t, agent.EventAgentMessage, event.Type())
 				require.Equal(t, "complete", event.Payload.(agent.AgentMessage).Content[0].Text.Text)
 			}
+			require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
 			require.NotEqual(t, old, fresh)
 			require.Equal(t, "root-a", opened.ID())
 			ticker := time.NewTicker(time.Millisecond)

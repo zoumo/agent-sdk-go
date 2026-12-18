@@ -31,7 +31,7 @@ mise run verify:formal:input -- go-only I3
 | `Admit` | 两端 `session.go` 的 `StartOrSteer` 和 `inject.go` 的 `Inject` 在 `session.mu` 内核对并登记占用，或直接返回本地拒绝。Codex 委托 [main_turn.go](../../agent/codex/main_turn.go) 的 `beginSubmit`、`beginInject`。 |
 | `Dispatch` | 锁外执行跟踪回调和原生调用。Codex 通过 [Submit](../../client/codex/session.go) 或 [Inject](../../client/codex/session_inject.go) 发 RPC。Claude 通过 [Submit](../../client/claude/session.go) 串行写 user 帧。这里选定后续结果，确定未发不追加帧。 |
 | `Notify`、`StartA` | 在第一笔未知提交派发之后安排原生通知。Claude 的 [状态事件](../../agent/claude/events.go) 经 `updateState` 更新版本，可收到 `running`、`idle` 或先后两者。Codex 的 [turn/started](../../agent/codex/events.go) 通过 `observeStarted` 确认 A，允许在 B 准入前、等待中或返回后到达。 |
-| `IdleObservation` | Claude 写入中收到重复 Idle 时，[applyStateObservation](../../agent/claude/interactions.go) 保留新输入。Codex 未确认接纳时，后续 Idle 可更新状态并保留迟到审批与共享 Turn 的观察机会，已确认目标仍由 `awaitingStart` 保护。 |
+| `IdleObservation` | Claude 写入中收到重复 Idle 时，[applyStateObservation](../../agent/claude/interactions.go) 保留新输入。Codex 根线程 Idle 更新前台状态，`awaitingStart` 独立保护尚待开始证据的控制目标。迟到审批和共享 Turn 按各自原生身份核对。 |
 | `Settle` | 原生调用结束后释放写入权。Codex 原生成功立即确认对应调用，迟到响应不复活已空闲或已完成工作，也不覆盖在等待期间已确认的较新外部 Turn。Claude 保留请求归属和用量歧义，后者不影响下一笔输入。 |
 | `EarlyReply`、`FinishWrite` | Codex 收到空 ID 响应后调用方取消等待。原生 [callWithOptions](../../client/codex/client.go) 在锁内登记仍在写入的调用，适配器继续检查 `writeDone` 信号，直至 `writeLoop` 从 `WriteFrame` 返回。 |
 | `CompleteA`、`ApprovalB` | 两次未知提交遇到 A 开始与完成（或直接完成）时，`observeCompleted` 将 A 记入 `retired`；`acceptRequest` 允许未空闲且未完成的实时待答请求先于 `turn/started` 建立目标 B。Go 回放另查交换顺序、审批先到、A 迟到成功、恢复与写未完成对照。 |

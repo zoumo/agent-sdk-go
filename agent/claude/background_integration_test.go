@@ -109,7 +109,9 @@ func TestClaudeBackgroundStatusAndTargetedStop(t *testing.T) {
 	require.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(session.CancelBackground(ctx, &token)))
 
 	sendSystem("background_tasks_changed", `"tasks":[{"task_id":"a","run_id":"r2","task_type":"local_bash"}]`)
-	nextState(agent.StateIdle, 1)
+	_, replacement := nextState(agent.StateIdle, 1)
+	require.Equal(t, "a", replacement.Background[0].TerminalID)
+	require.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(session.CancelBackground(ctx, &token)))
 	peer.send(`{"type":"control_response","response":{"subtype":"error","request_id":%q,"error":"task no longer active"}}`, command.RequestID)
 	require.Equal(t, agent.ErrorNativeRejected, agent.CodeOf(<-result))
 	sendSystem("task_notification", `"task_id":"a","run_id":"r1","status":"completed"`)

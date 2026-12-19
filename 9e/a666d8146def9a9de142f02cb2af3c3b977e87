@@ -1,0 +1,21 @@
+harness/log.md
+  s_9a2c8b615abd52::t_353c47dae8296b 3-6
+docs/agent-support.md
+  s_9a2c8b615abd52::t_b8a078db65f9b3 15,17,19-22,24-30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "9ea666d8146def9a9de142f02cb2af3c3b977e87",
+  "prompts": {},
+  "sessions": {
+    "s_9a2c8b615abd52": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28d93-64fb-7ea3-9beb-bc4b98ac460a",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

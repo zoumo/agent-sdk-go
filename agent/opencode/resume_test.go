@@ -68,6 +68,11 @@ func TestResumeAfterStreamLoss(t *testing.T) {
 	stale := e.Payload.(agent.InteractionRequestedPayload).Interaction
 	close(oldPeer.frames)
 	require.Equal(t, agent.ErrorUnavailable, agent.CodeOf(old.Wait(ctx)))
+	e, err = reader.Next(ctx)
+	require.NoError(t, err)
+	require.Equal(t, agent.InteractionClosedPayload{Interaction: stale, Outcome: agent.InteractionExpired, Reason: agent.ErrorReasonSessionTerminated}, e.Payload)
+	_, err = reader.Next(ctx)
+	require.Equal(t, agent.ErrorUnavailable, agent.CodeOf(err))
 	_, err = old.Answer(ctx, stale, agent.FormAnswer{Outcome: agent.FormCancel})
 	require.Equal(t, agent.ErrorClosed, agent.CodeOf(err))
 	_, p, c := start(t)
@@ -207,6 +212,8 @@ func TestResumeMergesBufferedEvents(t *testing.T) {
 		}
 		p.frames <- `{"id":"previous","type":"session.text.delta","created":1,"data":{"sessionID":"ses_saved","assistantMessageID":"older","delta":"history"}}`
 		p.frames <- `{"id":"queued","type":"session.inbox.enqueued","created":2,"data":{"sessionID":"ses_saved","inboxID":"queued","item":{"type":"user","payload":{"text":"pending"}}}}`
+		p.frames <- `{"id":"old-ask","type":"permission.asked","data":{"id":"perm","sessionID":"ses_saved","action":"old","resources":["old"]}}`
+		p.frames <- `{"id":"old-reply","type":"permission.replied","data":{"sessionID":"ses_saved","requestID":"perm"}}`
 		p.frames <- `{"id":"asked","type":"permission.asked","data":` + permission + `}`
 		for range 2 {
 			p.frames <- `{"id":"live","created":11,"type":"session.text.delta","data":{"sessionID":"ses_saved","assistantMessageID":"new","delta":"live"}}`
@@ -227,8 +234,10 @@ func TestResumeMergesBufferedEvents(t *testing.T) {
 	require.NoError(t, err)
 	req := e.Payload.(agent.InteractionRequestedPayload)
 	require.Equal(t, agent.InteractionPermission, req.Request.Kind)
+	require.Equal(t, "probe", req.Request.Title)
 	e, err = reader.Next(ctx)
 	require.NoError(t, err)
+	require.IsType(t, agent.MessageChunk{}, e.Payload)
 	require.Equal(t, "live", e.Payload.(agent.MessageChunk).Content[0].Text.Text)
 	e, err = reader.Next(ctx)
 	require.NoError(t, err)

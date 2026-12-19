@@ -107,7 +107,7 @@ agent-replay official verify --fixture-dir /tmp/replay-rust-012 --timeout 45s
 
 使用 Node.js 22 或更新版本。从 `agent-replay` 所在的 SDK Release 获取 Pi tarball。在同一前缀安装 Pi driver 和 Pi 1.10.0 SDK，将 `node_modules/.bin` 加入 `PATH`。
 
-以上版本用于保留现有 Replay 的录制和验证身份。driver 打包录制时的冻结扩展，不跟随统一 adapter 的运行时扩展升级。
+新录制使用 Pi 1.10.0。回放 Pi 1.6.0 历史材料时，另选安装前缀，将下例的 SDK 版本改为 `1.6.0`，并将该前缀的 `node_modules/.bin` 放在 `PATH` 首位。driver 按材料版本核对所用 SDK，扩展用例还会核对包内对应的冻结扩展、修订和 SHA-256。
 
 ```sh
 npm install --prefix /absolute/pi-driver \

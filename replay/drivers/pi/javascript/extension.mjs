@@ -8,13 +8,39 @@ import { isDeepStrictEqual } from 'node:util';
 
 const extensionDirectory = 'pi-extension';
 const extensionFilename = 'session.ts';
-export const extensionIdentity = {
+const currentExtension = {
     package: '@earendil-works/pi-coding-agent',
     version: '1.10.0',
     client: 'native-stdio',
     extensionRevision: '64c965e1cc8171e62df96a248552271e31b264a8',
     extensionSHA256: 'e4ebcd13a4251d116b4d7d3a96f4c701cfea563c664f83d27547f18476383b49',
 };
+const historicalExtension = {
+    ...currentExtension,
+    version: '1.6.0',
+    extensionRevision: '06cee197dfd031760d9a643eee9bcdecb4ceaeb0',
+    extensionSHA256: 'b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d',
+};
+
+export function piSDK(plan, runtime) {
+    const { package: name, version } = runtime.replay && plan.cliVersion === historicalExtension.version
+        ? historicalExtension : currentExtension;
+    if (runtime.replay || plan.cliVersion !== undefined) ensure(plan.cliVersion === version, 'unsupported Pi CLI version');
+    return { package: name, version };
+}
+
+export function verifiedExtension(plan, runtime) {
+    const historical = piSDK(plan, runtime).version === historicalExtension.version;
+    const identity = historical ? historicalExtension : currentExtension;
+    if (runtime.replay) ensure(isDeepStrictEqual(plan.piExtension, identity),
+        'Pi replay material does not identify this native extension');
+    const file = historical ? 'session-1.6.0.ts' : extensionFilename;
+    const bytes = readFileSync(new URL('./pi-extension/' + file, import.meta.url));
+    ensure(createHash('sha256').update(bytes).digest('hex') === identity.extensionSHA256,
+        'installed Pi extension differs from the frozen recording input');
+    return identity;
+}
+
 const injectCommand = '/agent-sdk-inject';
 const approvalTitle = 'Agent SDK tool approval';
 const questionPrefix = 'Agent SDK question: ';
@@ -292,11 +318,7 @@ export function supportsExtension(code) {
 }
 
 export async function probeExtension(plan, runtime, code) {
-    const bytes = readFileSync(new URL('./pi-extension/session.ts', import.meta.url));
-    ensure(createHash('sha256').update(bytes).digest('hex') === extensionIdentity.extensionSHA256,
-        'installed Pi extension differs from the frozen recording input');
-    if (runtime.replay) ensure(isDeepStrictEqual(plan.piExtension, extensionIdentity),
-        'Pi replay material does not identify this native extension');
+    const extensionIdentity = verifiedExtension(plan, runtime);
     const path = runtime.replay ? plan.args?.at(-1) : join(dirname(runtime.tmp), extensionDirectory, extensionFilename);
     const child = spawn(runtime.peer.command, runtime.peer.args ?? [], { stdio: ['pipe', 'pipe', 'inherit'] });
     // Install the error listener before any application frame is sent.

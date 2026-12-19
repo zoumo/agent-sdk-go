@@ -10,10 +10,10 @@ const extensionDirectory = 'pi-extension';
 const extensionFilename = 'session.ts';
 export const extensionIdentity = {
     package: '@earendil-works/pi-coding-agent',
-    version: '1.6.0',
+    version: '1.10.0',
     client: 'native-stdio',
-    extensionRevision: '06cee197dfd031760d9a643eee9bcdecb4ceaeb0',
-    extensionSHA256: 'b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d',
+    extensionRevision: '64c965e1cc8171e62df96a248552271e31b264a8',
+    extensionSHA256: 'e4ebcd13a4251d116b4d7d3a96f4c701cfea563c664f83d27547f18476383b49',
 };
 const injectCommand = '/agent-sdk-inject';
 const approvalTitle = 'Agent SDK tool approval';

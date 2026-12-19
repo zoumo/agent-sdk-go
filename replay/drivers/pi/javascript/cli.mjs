@@ -10,7 +10,7 @@ import { probeExtension, requireExtensionWire, supportsExtension } from './exten
 import { requireWire } from './wire.mjs';
 
 const sdkName = '@earendil-works/pi-coding-agent';
-const sdkVersion = '1.6.0';
+const sdkVersion = '1.10.0';
 const cases = new Set(['001', '002', '005', '006', '021', '022', '023', '024', '027',
     '030', '031', '033', '036']);
 

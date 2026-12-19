@@ -182,25 +182,26 @@ CODEX_E2E_WEBSOCKET=1 CODEX_E2E_CLI=/absolute/path/to/codex \
 | `pi process-exit` | `AGENT_SDK_TEST_PI_CLI`, `PI_E2E_VERSION`, macOS or Linux | Kills one verified test child and checks Session exit and release. A second Pi Session completes a loopback turn, and a new process resumes the original Session ID. |
 
 For each Pi run, set `PI_E2E_VERSION` to the exact expected CLI version. The
-default test target is 1.10.0. The extension's runtime minimum is 1.9.0.
+default test target is 1.10.0. The extension's runtime minimum is 1.10.0.
 To check the extension's version boundary without starting Pi,
 run `mise run sdk:test:pi-extension-version` with Node.js 22.15 or newer.
 
 On macOS or Linux, check the live extension minimum and saved Session upgrades
-with three installed Pi CLIs and a loopback model:
+with four installed Pi CLIs and a loopback model:
 
 ```sh
-AGENT_SDK_TEST_PI_CLI=/absolute/path/to/pi-1.9.0 \
+AGENT_SDK_TEST_PI_CLI=/absolute/path/to/pi-1.10.0 \
+PI_E2E_LEGACY_1_9_CLI=/absolute/path/to/pi-1.9.0 \
 PI_E2E_LEGACY_1_6_CLI=/absolute/path/to/pi-1.6.0 \
 PI_E2E_LEGACY_1_8_CLI=/absolute/path/to/pi-1.8.0 \
   mise exec -- go test -v -count=1 ./agent/pi/tests/e2e \
   -run '^TestOfficialPiSession(ExtensionMinimum|Upgrade)$'
 ```
 
-The minimum check rejects 1.8.0 when the Session needs the extension and
+The minimum check rejects 1.8.0 and 1.9.0 when the Session needs the extension and
 checks cleanup. The upgrade check saves a Session without the extension using
-each older CLI, then resumes, replays, and continues the same Session with
-1.9.0. Neither check calls a real model provider.
+Pi 1.6.0 and 1.8.0, then resumes, replays, and continues the same Session with
+1.10.0. Neither check calls a real model provider.
 
 To check that Pi 1.10.0 resumes, replays and continues a Session saved by
 Pi 1.9.0 against the same loopback model, run:

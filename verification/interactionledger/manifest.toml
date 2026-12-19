@@ -1,5 +1,5 @@
 id = "interactionledger"
-commit = "7ec70af3c876e980ace2b6f7989fd5ce7b5e0401"
+commit = "d61e4bb41bfabaca52b59e4a6857d03f04b5c0cd"
 directories = ["agent/internal/interactionledger", "agent/codex", "agent/claude", "agent/internal/eventenvelope"]
 files = [
   "agent/interaction.go", "agent/payloads.go", "agent/internal/eventstream/eventstream.go", "internal/uuidv4/uuid.go",
@@ -89,7 +89,7 @@ replay = { test = "TestFormalInteractionLedgerClaudeIsolation", pattern = 'nativ
 "internal/uuidv4/uuid.go" = "8603e5c1a78a7000e8a5f14379c56794c202e62b7906b6fb7ec3366454d9a50e"
 "agent/claude/blocks.go" = "b1d60bc9f4e205b895471751418c7f929e7a94119139ff3534d18eb9ac7a263f"
 "agent/claude/config.go" = "53c2d498151403d771797c9829ca5dc80d6eefc85cf71b1f5e70a739ebed8ab0"
-"agent/claude/context_sampling.go" = "e838d630953bda6a2db6c9457921bf486789a5249621a211927a348b579c2694"
+"agent/claude/context_sampling.go" = "01624650bb31e306f176a8b9bc230e4a6ee9819f5ff87a15338ba22e3e9be221"
 "agent/claude/core.go" = "15cfcfd1148450eaff9eeafe7e2c81ffe8f8af19c05b699055991f0987f34ab6"
 "agent/claude/doc.go" = "9cd0c065193992e1fcb5d2ae4998197ca7d06a6264676e5be31885aa2c209e24"
 "agent/claude/dynamic_tools.go" = "7c47d87f3b25f9ab8874bb7e17f16a36f6b41c5cca7b7ecff972f9f4f76e6d0e"
@@ -157,11 +157,11 @@ replay = { test = "TestFormalInteractionLedgerClaudeIsolation", pattern = 'nativ
 "client/codex/session_ownership.go" = "e36da32d8eb368893e170d5c83389ecf5bd79cc4fb08e90ca040ccb87901f74d"
 "client/codex/session_requests.go" = "c40dc54b9234f07ebf91e4087b14f367fab63b39195656fc390e1f50c2f174db"
 "client/codex/wire.go" = "351d10649708b3d42918a3a4e0658034277b1dc8eb771fa15d5ee2240d8f9935"
-"agent/claude/background.go" = "2776197db3f45f88a6c6800eb0ebb2ca62699dccc987ae203c772c4310118d63"
-"agent/codex/background_terminals.go" = "d3fc2e827516a3fbb9eee714e39b952dd9051de31a34cbcf7702508f8c1d1aaf"
+"agent/claude/background.go" = "bebe8a7929ff29c95848528756996c1e1579b16a050621df422c554bd1b852b8"
+"agent/codex/background_terminals.go" = "6c30efe15989cc65e121f9e7a632e82515875af16997a87c61cd5821eb771ed0"
 "agent/content.go" = "ce663689b3386ce8901440e2e4e4ecda762945d82a7fef222d652227a0b6c7f9"
 "agent/interaction_json.go" = "805b2a61bb79f1661a0c66c2530a1b374c67a7ccf1efcaeead996c33ca193bec"
-"agent/internal/sessionstatus/background.go" = "1b50d4dee5bc2376ed40b14e5bc14f4d2caa91554f01c71cade82e62d8441410"
+"agent/internal/sessionstatus/background.go" = "83ab3c7ec3124d61c0a24cdaee7a61b59dc8a891c40add702089181c0496fd0c"
 "agent/status.go" = "435918b8bcdb4ff3639cb66f7699f8b49b55eee22e61bd00290a00f1b55432e4"
 "agent/internal/eventenvelope/envelope.go" = "6838bc41437df0ba6df3c413200ef7330d9bce130b8dc0933932987e6f518b76"
 "agent/internal/eventenvelope/interaction.go" = "b71010e935df73f603949195d72b1fb19c60074035c820bc7a84e273641b9b36"

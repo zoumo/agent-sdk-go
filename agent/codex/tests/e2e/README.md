@@ -1,7 +1,7 @@
 # Codex MCP wire matrix
 
 With authorization to run Codex, use an absolute path to the Codex CLI
-`0.177.3`. The check is disabled by default and forbidden in CI.
+`0.179.0`. The check is disabled by default and forbidden in CI.
 
 ```sh
 CODEX_E2E_MODERN_MCP=1 CODEX_E2E_CLI=/absolute/path/to/codex \

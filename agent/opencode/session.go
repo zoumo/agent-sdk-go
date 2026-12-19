@@ -38,6 +38,7 @@ type session struct {
 	attempt     *interrupt.Attempt
 	promptID    string
 	recorded    bool
+	answers     sync.WaitGroup
 	ledger      *interactionledger.Ledger
 	requests    map[agent.InteractionRef]*interaction
 }
@@ -65,9 +66,12 @@ func newSession(c *Core, conn *connection, id string, cfg *configuration) *sessi
 	}
 	s.stream = eventstream.New(eventstream.Hooks{
 		BeginClose: func(end eventstream.End) {
+			s.mu.Lock()
 			s.cancel(end.Cause)
+			s.mu.Unlock()
 			conn.detach(id)
 		},
+		CloseEvents:        s.closeInteractionEvents,
 		CloseNative:        s.closeNative,
 		Release:            func() { c.leases.SessionClosed(s) },
 		PreparePublication: c.telemetry.PreparePublication,

@@ -111,7 +111,9 @@ func (s *session) deliver(events []agent.Event) error {
 	if s.pending.Add(int64(len(events))) > 4096 {
 		return backlogError()
 	}
-	return s.stream.Publish(events)
+	return s.stream.PublishInteractionBatch(events, &s.mu, func(ref agent.InteractionRef) {
+		s.requests[ref].admitted = true
+	})
 }
 
 func (s *session) project(e *opencode.Event) (string, agent.Payload, error) {

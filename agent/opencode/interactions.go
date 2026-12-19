@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/agent/internal/eventstream"
 	"github.com/zoumo/agent-sdk-go/agent/internal/interactionledger"
 	"github.com/zoumo/agent-sdk-go/agent/internal/telemetry"
 	"github.com/zoumo/agent-sdk-go/client/opencode"
@@ -17,6 +18,7 @@ import (
 
 type interaction struct {
 	slot       interactionledger.Slot
+	admitted   bool
 	kind       agent.InteractionKind
 	id, work   string
 	permission *opencode.PermissionRequest
@@ -58,7 +60,6 @@ func (s *session) register(e *opencode.Event) agent.Payload {
 		}
 		req.Options = []agent.PermissionOption{
 			{OptionID: "once", Name: "Allow once", Kind: agent.PermissionAllow, Scope: agent.PermissionScopeOnce},
-			{OptionID: "reject", Name: "Reject pending requests from this message", Kind: agent.PermissionReject, Scope: agent.PermissionScopeOnce},
 		}
 	case "form.created":
 		var data struct {
@@ -126,6 +127,33 @@ func (s *session) closeLocked(ref agent.InteractionRef, outcome agent.Interactio
 	return agent.InteractionClosedPayload{Interaction: ref, Outcome: outcome}
 }
 
+func (s *session) closeInteractionEvents(end eventstream.End) []agent.Event {
+	// BeginClose has stopped admission and canceled native operations.
+	// Let any in-flight Answer finish publishing its own settlement first.
+	s.answers.Wait()
+	reason := agent.ErrorReasonSessionTerminated
+	if end.Explicit {
+		reason = agent.ErrorReasonSessionClosed
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var events []agent.Event
+	for ref, entry := range s.requests {
+		delete(s.requests, ref)
+		if !entry.admitted {
+			continue
+		}
+		result := entry.slot.Resolve(interactionledger.Result{Outcome: agent.InteractionExpired, Reason: reason}, "")
+		payload := agent.InteractionClosedPayload{Interaction: ref, Outcome: result.Outcome, Reason: result.Reason}
+		event, err := s.source.Event("", payload, time.Time{}, nil)
+		if err == nil {
+			events = append(events, event)
+		}
+	}
+	s.pending.Add(int64(len(events)))
+	return events
+}
+
 func (s *session) expireWork(e *opencode.Event) error {
 	s.mu.Lock()
 	var expired []agent.InteractionClosedPayload
@@ -182,13 +210,16 @@ func (s *session) Answer(ctx context.Context, ref agent.InteractionRef, answer a
 	defer func() { op.EndAcceptance(receipt.Acceptance, err) }()
 	receipt.Interaction = ref
 	receipt.Acceptance.Sent = new(false)
-	if s.lifetime.Err() != nil {
-		return receipt, &agent.Error{Code: agent.ErrorClosed, Reason: agent.ErrorReasonSessionClosed}
-	}
 	if err := ctx.Err(); err != nil {
 		return receipt, err
 	}
 	s.mu.Lock()
+	if s.lifetime.Err() != nil {
+		s.mu.Unlock()
+		return receipt, &agent.Error{Code: agent.ErrorClosed, Reason: agent.ErrorReasonSessionClosed}
+	}
+	s.answers.Add(1)
+	defer s.answers.Done()
 	entry := s.requests[ref]
 	s.mu.Unlock()
 	if entry == nil {
@@ -258,7 +289,12 @@ func (s *session) reply(entry *interaction, answer agent.Answer) (func(context.C
 	}
 	switch a := concrete.(type) {
 	case agent.PermissionAnswer:
-		if a.Outcome != agent.PermissionSelected || (a.OptionID != "once" && a.OptionID != "reject") {
+		// Native reject also denies sibling requests, including unrelated
+		// requests without a message source. It cannot cancel one approval.
+		if a.Outcome == agent.PermissionCancelled {
+			return nil, unsupported(agent.ErrorReasonUnsupportedAnswer)
+		}
+		if a.OptionID != "once" {
 			return nil, &agent.Error{Code: agent.ErrorInvalidArgument, Reason: agent.ErrorReasonPermissionOptionNotOffered}
 		}
 		return func(ctx context.Context) error {

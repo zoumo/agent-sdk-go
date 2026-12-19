@@ -202,6 +202,43 @@ func serveMCP(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintf(w, `{"jsonrpc":"2.0","id":%s,"result":{"tools":[{"name":"probe","inputSchema":{"type":"object","properties":{}}}]}}`, req.ID)
 }
 
+func TestLiveIndependentApprovals(t *testing.T) {
+	ctx, dir, client, core := liveServer(t)
+	s, err := core.Open(ctx, agent.OpenOptions{Cwd: dir, Config: agent.SessionConfig{Model: "magpie/group/worker"}, DisableNativeEvents: true})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = s.Close(ctx) })
+	events, err := s.Events()
+	require.NoError(t, err)
+	rules := opencode.PermissionRuleset{{Action: "probe", Resource: "*", Effect: "ask"}}
+	require.NoError(t, client.UpdateSession(ctx, s.ID(), &opencode.SessionUpdateRequest{Permissions: &rules}))
+	results := make(chan error, 2)
+	var refs []agent.InteractionRef
+	for _, resource := range []string{"one", "two"} {
+		go func() {
+			_, err := client.CreatePermission(ctx, s.ID(), &opencode.PermissionCreateRequest{Action: "probe", Resources: []string{resource}})
+			results <- err
+		}()
+		event, err := events.Next(ctx)
+		require.NoError(t, err)
+		refs = append(refs, event.Payload.(agent.InteractionRequestedPayload).Interaction)
+	}
+	_, err = s.Answer(ctx, refs[0], agent.PermissionAnswer{Outcome: agent.PermissionCancelled})
+	require.Equal(t, agent.ErrorUnsupported, agent.CodeOf(err))
+	_, err = s.Answer(ctx, refs[0], agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "reject"})
+	require.ErrorContains(t, err, agent.ErrorReasonPermissionOptionNotOffered)
+	for i, ref := range refs {
+		pending, err := client.ListPermissions(ctx, s.ID())
+		require.NoError(t, err)
+		require.Len(t, pending, len(refs)-i)
+		_, err = s.Answer(ctx, ref, agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "once"})
+		require.NoError(t, err)
+		require.NoError(t, <-results)
+		event, err := events.Next(ctx)
+		require.NoError(t, err)
+		require.Equal(t, agent.InteractionClosedPayload{Interaction: ref, Outcome: agent.InteractionAnswered}, event.Payload)
+	}
+}
+
 func TestLiveControl(t *testing.T) {
 	ctx, dir, client, core := liveServer(t)
 	s, err := core.Open(ctx, agent.OpenOptions{Cwd: dir, Config: agent.SessionConfig{Model: "magpie/group/worker"}, DisableNativeEvents: true, Tools: agent.ToolOptions{RestrictLocal: true, DisableSubagents: true}})

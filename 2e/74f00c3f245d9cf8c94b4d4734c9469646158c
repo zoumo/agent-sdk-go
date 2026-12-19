@@ -1,0 +1,21 @@
+harness/modules/codex/native-protocol.md
+  s_51c74b29951c19::t_7db078ae9156e3 20
+client/codex/README.md
+  s_51c74b29951c19::t_7db078ae9156e3 108-109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "2e74f00c3f245d9cf8c94b4d4734c9469646158c",
+  "prompts": {},
+  "sessions": {
+    "s_51c74b29951c19": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28d47-2f64-7613-8b96-5b134dfd0e7c",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

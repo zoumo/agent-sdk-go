@@ -1,0 +1,14 @@
+overlay: 1.0.0
+info:
+  title: Omit absent optional request fields instead of sending explicit null
+  version: 1.0.0
+actions:
+  - target: "$.paths['/api/session'].post.requestBody.content['application/json'].schema.properties.*"
+    update:
+      x-omitempty: true
+  - target: "$.paths['/api/session/{sessionID}/prompt'].post.requestBody.content['application/json'].schema.properties['id','delivery','resume']"
+    update:
+      x-omitempty: true
+  - target: "$.paths['/api/session/{sessionID}/permission/{requestID}/reply'].post.requestBody.content['application/json'].schema.properties.message"
+    update:
+      x-omitempty: true

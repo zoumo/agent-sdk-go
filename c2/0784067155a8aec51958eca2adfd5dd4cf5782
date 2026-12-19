@@ -1,0 +1,22 @@
+docs/agent-upgrade.md
+  s_51c74b29951c19::t_4ffdd0671a725f 45-54,90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "c20784067155a8aec51958eca2adfd5dd4cf5782",
+  "prompts": {},
+  "sessions": {
+    "s_51c74b29951c19": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28d47-2f64-7613-8b96-5b134dfd0e7c",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_4ffdd0671a725f": 20
+  }
+}

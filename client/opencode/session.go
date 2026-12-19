@@ -32,6 +32,7 @@ type (
 	FormCreateRequest             = wire.FormCreatePayload
 	SessionInboxInfo              = wire.SessionInboxInfo
 	SessionMessageInfo            = wire.SessionMessageInfo
+	SessionMessagesResponse       = wire.SessionMessagesResponse
 	FormReply                     = wire.FormReply
 	FormAnswer                    = wire.FormAnswer
 	FormValue                     = wire.FormValue
@@ -217,5 +218,32 @@ func (c *Client) CancelForm(ctx context.Context, id, formID string) error {
 	}
 	return c.call(ctx, nil, func(ctx context.Context) (*http.Response, error) {
 		return c.api.SessionFormCancel(ctx, id, formID, nil)
+	})
+}
+
+// ListMessages reads one page, newest first. Pass nil for the first page.
+func (c *Client) ListMessages(ctx context.Context, id string, cursor *string) (*SessionMessagesResponse, error) {
+	if !validID.MatchString(id) {
+		return nil, ErrRequest
+	}
+	var page SessionMessagesResponse
+	err := c.call(ctx, &page, func(ctx context.Context) (*http.Response, error) {
+		return c.api.SessionMessageList(ctx, id, &wire.SessionMessageListParams{Cursor: cursor})
+	})
+	if err != nil {
+		return nil, err
+	}
+	if page.Data == nil {
+		return nil, ErrProtocol
+	}
+	return &page, nil
+}
+
+func (c *Client) SwitchModel(ctx context.Context, id string, model ModelRef) error {
+	if !validID.MatchString(id) {
+		return ErrRequest
+	}
+	return c.call(ctx, nil, func(ctx context.Context) (*http.Response, error) {
+		return c.api.SessionSwitchModel(ctx, id, wire.SessionSwitchModelJSONRequestBody{Model: model})
 	})
 }

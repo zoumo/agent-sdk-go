@@ -170,17 +170,43 @@ func (conn *connection) detach(id string) {
 func (c *Core) Open(ctx context.Context, o agent.OpenOptions) (_ agent.Session, err error) {
 	ctx, op := c.telemetry.Begin(ctx, telemetry.Open)
 	defer func() { op.End("", err) }()
+	return c.attach(ctx, o, "", false)
+}
+
+func (c *Core) Resume(ctx context.Context, o agent.ResumeOptions) (_ agent.Session, err error) {
+	ctx, op := c.telemetry.Begin(ctx, telemetry.Resume)
+	defer func() { op.End("", err) }()
+	if err := o.Validate(); err != nil {
+		return nil, corelease.OpenError(err)
+	}
+	return c.attach(ctx, o.OpenOptions, o.SessionID, o.RequireUnarchived)
+}
+
+func (c *Core) attach(ctx context.Context, o agent.OpenOptions, id string, requireUnarchived bool) (agent.Session, error) {
 	cfg, err := prepare(o)
 	if err != nil {
 		return nil, corelease.OpenError(err)
 	}
+	resume := id != ""
+	if !resume {
+		id = "ses_" + rand.Text()
+	}
 	s, err := c.leases.Open(ctx, func(ctx context.Context, conn *connection) (*session, error) {
-		id := "ses_" + rand.Text()
-		s := newSession(c, conn, id, cfg)
 		conn.mu.Lock()
+		if conn.sessions[id] != nil {
+			conn.mu.Unlock()
+			return nil, &agent.Error{Code: agent.ErrorFailedPrecondition, Reason: "session_already_attached"}
+		}
+		s := newSession(c, conn, id, cfg)
 		conn.sessions[id] = s
 		conn.mu.Unlock()
-		if err := s.create(ctx, cfg); err != nil {
+		var err error
+		if resume {
+			err = s.resume(ctx, cfg, requireUnarchived)
+		} else {
+			err = s.create(ctx, cfg)
+		}
+		if err != nil {
 			conn.detach(id)
 			s.cancel(err)
 			return nil, err
@@ -193,10 +219,6 @@ func (c *Core) Open(ctx context.Context, o agent.OpenOptions) (_ agent.Session, 
 	// Start delivery after the lease exists, even if SSE already ended.
 	go s.observe()
 	return s, nil
-}
-
-func (c *Core) Resume(context.Context, agent.ResumeOptions) (agent.Session, error) {
-	return nil, corelease.OpenError(unsupported("resume_unsupported"))
 }
 
 func unsupported(reason string) error {

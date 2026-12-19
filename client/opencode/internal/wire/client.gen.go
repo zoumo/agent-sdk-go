@@ -426,6 +426,21 @@ func (e InstructionEntryValueTooLargeErrorEncodedTag) Valid() bool {
 	}
 }
 
+// Defines values for InvalidCursorErrorEncodedTag.
+const (
+	InvalidCursorError InvalidCursorErrorEncodedTag = "InvalidCursorError"
+)
+
+// Valid indicates whether the value is a known member of the InvalidCursorErrorEncodedTag enum.
+func (e InvalidCursorErrorEncodedTag) Valid() bool {
+	switch e {
+	case InvalidCursorError:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for InvalidRequestErrorEncodedTag.
 const (
 	InvalidRequestError InvalidRequestErrorEncodedTag = "InvalidRequestError"
@@ -860,13 +875,13 @@ func (e SessionInfoOutcome) Valid() bool {
 
 // Defines values for SessionMessageAgentSelectedType.
 const (
-	AgentSwitched SessionMessageAgentSelectedType = "agent-switched"
+	SessionMessageAgentSelectedTypeAgentSwitched SessionMessageAgentSelectedType = "agent-switched"
 )
 
 // Valid indicates whether the value is a known member of the SessionMessageAgentSelectedType enum.
 func (e SessionMessageAgentSelectedType) Valid() bool {
 	switch e {
-	case AgentSwitched:
+	case SessionMessageAgentSelectedTypeAgentSwitched:
 		return true
 	default:
 		return false
@@ -905,13 +920,13 @@ func (e SessionMessageAssistantFinish) Valid() bool {
 
 // Defines values for SessionMessageAssistantType.
 const (
-	Assistant SessionMessageAssistantType = "assistant"
+	SessionMessageAssistantTypeAssistant SessionMessageAssistantType = "assistant"
 )
 
 // Valid indicates whether the value is a known member of the SessionMessageAssistantType enum.
 func (e SessionMessageAssistantType) Valid() bool {
 	switch e {
-	case Assistant:
+	case SessionMessageAssistantTypeAssistant:
 		return true
 	default:
 		return false
@@ -1130,13 +1145,13 @@ func (e SessionMessageIdleOutcome) Valid() bool {
 
 // Defines values for SessionMessageIdleType.
 const (
-	Idle SessionMessageIdleType = "idle"
+	SessionMessageIdleTypeIdle SessionMessageIdleType = "idle"
 )
 
 // Valid indicates whether the value is a known member of the SessionMessageIdleType enum.
 func (e SessionMessageIdleType) Valid() bool {
 	switch e {
-	case Idle:
+	case SessionMessageIdleTypeIdle:
 		return true
 	default:
 		return false
@@ -1145,13 +1160,13 @@ func (e SessionMessageIdleType) Valid() bool {
 
 // Defines values for SessionMessageLocationSwitchedType.
 const (
-	LocationSwitched SessionMessageLocationSwitchedType = "location-switched"
+	SessionMessageLocationSwitchedTypeLocationSwitched SessionMessageLocationSwitchedType = "location-switched"
 )
 
 // Valid indicates whether the value is a known member of the SessionMessageLocationSwitchedType enum.
 func (e SessionMessageLocationSwitchedType) Valid() bool {
 	switch e {
-	case LocationSwitched:
+	case SessionMessageLocationSwitchedTypeLocationSwitched:
 		return true
 	default:
 		return false
@@ -1160,13 +1175,13 @@ func (e SessionMessageLocationSwitchedType) Valid() bool {
 
 // Defines values for SessionMessageModelSelectedType.
 const (
-	ModelSwitched SessionMessageModelSelectedType = "model-switched"
+	SessionMessageModelSelectedTypeModelSwitched SessionMessageModelSelectedType = "model-switched"
 )
 
 // Valid indicates whether the value is a known member of the SessionMessageModelSelectedType enum.
 func (e SessionMessageModelSelectedType) Valid() bool {
 	switch e {
-	case ModelSwitched:
+	case SessionMessageModelSelectedTypeModelSwitched:
 		return true
 	default:
 		return false
@@ -1220,13 +1235,13 @@ func (e SessionMessageShellStatus) Valid() bool {
 
 // Defines values for SessionMessageShellType.
 const (
-	Shell SessionMessageShellType = "shell"
+	SessionMessageShellTypeShell SessionMessageShellType = "shell"
 )
 
 // Valid indicates whether the value is a known member of the SessionMessageShellType enum.
 func (e SessionMessageShellType) Valid() bool {
 	switch e {
-	case Shell:
+	case SessionMessageShellTypeShell:
 		return true
 	default:
 		return false
@@ -1235,13 +1250,13 @@ func (e SessionMessageShellType) Valid() bool {
 
 // Defines values for SessionMessageSkillType.
 const (
-	Skill SessionMessageSkillType = "skill"
+	SessionMessageSkillTypeSkill SessionMessageSkillType = "skill"
 )
 
 // Valid indicates whether the value is a known member of the SessionMessageSkillType enum.
 func (e SessionMessageSkillType) Valid() bool {
 	switch e {
-	case Skill:
+	case SessionMessageSkillTypeSkill:
 		return true
 	default:
 		return false
@@ -1265,13 +1280,13 @@ func (e SessionMessageSyntheticType) Valid() bool {
 
 // Defines values for SessionMessageSystemType.
 const (
-	System SessionMessageSystemType = "system"
+	SessionMessageSystemTypeSystem SessionMessageSystemType = "system"
 )
 
 // Valid indicates whether the value is a known member of the SessionMessageSystemType enum.
 func (e SessionMessageSystemType) Valid() bool {
 	switch e {
-	case System:
+	case SessionMessageSystemTypeSystem:
 		return true
 	default:
 		return false
@@ -1428,6 +1443,21 @@ func (e UnauthorizedErrorEncodedTag) Valid() bool {
 	}
 }
 
+// Defines values for UnknownErrorEncodedTag.
+const (
+	UnknownError UnknownErrorEncodedTag = "UnknownError"
+)
+
+// Valid indicates whether the value is a known member of the UnknownErrorEncodedTag enum.
+func (e UnknownErrorEncodedTag) Valid() bool {
+	switch e {
+	case UnknownError:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SessionInterruptParamsResume.
 const (
 	SessionInterruptParamsResumeFalse SessionInterruptParamsResume = "false"
@@ -1440,6 +1470,69 @@ func (e SessionInterruptParamsResume) Valid() bool {
 	case SessionInterruptParamsResumeFalse:
 		return true
 	case SessionInterruptParamsResumeTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SessionMessageListParamsOrder0.
+const (
+	Asc  SessionMessageListParamsOrder0 = "asc"
+	Desc SessionMessageListParamsOrder0 = "desc"
+)
+
+// Valid indicates whether the value is a known member of the SessionMessageListParamsOrder0 enum.
+func (e SessionMessageListParamsOrder0) Valid() bool {
+	switch e {
+	case Asc:
+		return true
+	case Desc:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SessionMessageListParamsType0.
+const (
+	SessionMessageListParamsType0AgentSwitched    SessionMessageListParamsType0 = "agent-switched"
+	SessionMessageListParamsType0Assistant        SessionMessageListParamsType0 = "assistant"
+	SessionMessageListParamsType0Compaction       SessionMessageListParamsType0 = "compaction"
+	SessionMessageListParamsType0Idle             SessionMessageListParamsType0 = "idle"
+	SessionMessageListParamsType0LocationSwitched SessionMessageListParamsType0 = "location-switched"
+	SessionMessageListParamsType0ModelSwitched    SessionMessageListParamsType0 = "model-switched"
+	SessionMessageListParamsType0Shell            SessionMessageListParamsType0 = "shell"
+	SessionMessageListParamsType0Skill            SessionMessageListParamsType0 = "skill"
+	SessionMessageListParamsType0Synthetic        SessionMessageListParamsType0 = "synthetic"
+	SessionMessageListParamsType0System           SessionMessageListParamsType0 = "system"
+	SessionMessageListParamsType0User             SessionMessageListParamsType0 = "user"
+)
+
+// Valid indicates whether the value is a known member of the SessionMessageListParamsType0 enum.
+func (e SessionMessageListParamsType0) Valid() bool {
+	switch e {
+	case SessionMessageListParamsType0AgentSwitched:
+		return true
+	case SessionMessageListParamsType0Assistant:
+		return true
+	case SessionMessageListParamsType0Compaction:
+		return true
+	case SessionMessageListParamsType0Idle:
+		return true
+	case SessionMessageListParamsType0LocationSwitched:
+		return true
+	case SessionMessageListParamsType0ModelSwitched:
+		return true
+	case SessionMessageListParamsType0Shell:
+		return true
+	case SessionMessageListParamsType0Skill:
+		return true
+	case SessionMessageListParamsType0Synthetic:
+		return true
+	case SessionMessageListParamsType0System:
+		return true
+	case SessionMessageListParamsType0User:
 		return true
 	default:
 		return false
@@ -1800,6 +1893,15 @@ type InstructionEntryValueTooLargeErrorEncodedTag string
 
 // IntegrationID defines model for Integration.ID.
 type IntegrationID = string
+
+// InvalidCursorErrorEncoded defines model for InvalidCursorErrorEncoded.
+type InvalidCursorErrorEncoded struct {
+	UnderscoreTag InvalidCursorErrorEncodedTag `json:"_tag"`
+	Message       string                       `json:"message"`
+}
+
+// InvalidCursorErrorEncodedTag defines model for InvalidCursorErrorEncoded.Tag.
+type InvalidCursorErrorEncodedTag string
 
 // InvalidRequestErrorEncoded defines model for InvalidRequestErrorEncoded.
 type InvalidRequestErrorEncoded struct {
@@ -2712,6 +2814,15 @@ type SessionInterruptResponse struct {
 	Interrupted bool `json:"interrupted"`
 }
 
+// SessionMessagesResponse defines model for SessionMessagesResponse.
+type SessionMessagesResponse struct {
+	Cursor struct {
+		Next     *string `json:"next"`
+		Previous *string `json:"previous"`
+	} `json:"cursor"`
+	Data []SessionMessageInfo `json:"data"`
+}
+
 // SessionNotFoundErrorEncoded defines model for SessionNotFoundErrorEncoded.
 type SessionNotFoundErrorEncoded struct {
 	UnderscoreTag SessionNotFoundErrorEncodedTag `json:"_tag"`
@@ -2788,6 +2899,16 @@ type UnauthorizedErrorEncoded struct {
 
 // UnauthorizedErrorEncodedTag defines model for UnauthorizedErrorEncoded.Tag.
 type UnauthorizedErrorEncodedTag string
+
+// UnknownErrorEncoded defines model for UnknownErrorEncoded.
+type UnknownErrorEncoded struct {
+	UnderscoreTag UnknownErrorEncodedTag `json:"_tag"`
+	Message       string                 `json:"message"`
+	Ref           *string                `json:"ref"`
+}
+
+// UnknownErrorEncodedTag defines model for UnknownErrorEncoded.Tag.
+type UnknownErrorEncodedTag string
 
 // ExperimentalMcpRemoveParams defines parameters for ExperimentalMcpRemove.
 type ExperimentalMcpRemoveParams struct {
@@ -2912,9 +3033,58 @@ type SessionInterruptParams struct {
 // SessionInterruptParamsResume defines parameters for SessionInterrupt.
 type SessionInterruptParamsResume string
 
+// SessionMessageListParams defines parameters for SessionMessageList.
+type SessionMessageListParams struct {
+	// Limit Maximum number of messages to return. When omitted, the endpoint returns its default page size.
+	Limit *SessionMessageListParamsLimit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Order Message order for the first page. Use desc for newest first or asc for oldest first.
+	Order *SessionMessageListParamsOrder `form:"order,omitempty" json:"order,omitempty"`
+
+	// Cursor Opaque pagination cursor returned as cursor.previous or cursor.next in the previous response. Do not combine with order.
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Type Filter by message type before pagination. When omitted, all message types are returned. Pass the same type when following cursors.
+	Type *SessionMessageListParamsType `form:"type,omitempty" json:"type,omitempty"`
+}
+
+// SessionMessageListParamsLimit0 defines parameters for SessionMessageList.
+type SessionMessageListParamsLimit0 = string
+
+// SessionMessageListParamsLimit defines parameters for SessionMessageList.
+type SessionMessageListParamsLimit struct {
+	union json.RawMessage
+}
+
+// SessionMessageListParamsOrder0 defines parameters for SessionMessageList.
+type SessionMessageListParamsOrder0 string
+
+// SessionMessageListParamsOrder defines parameters for SessionMessageList.
+type SessionMessageListParamsOrder struct {
+	union json.RawMessage
+}
+
+// SessionMessageListParamsType0 defines parameters for SessionMessageList.
+type SessionMessageListParamsType0 string
+
+// SessionMessageListParamsType defines parameters for SessionMessageList.
+type SessionMessageListParamsType struct {
+	union json.RawMessage
+}
+
+// SessionMessageList400JSONResponseBody defines the 400 response body for SessionMessageList for application/json ContentType.
+type SessionMessageList400JSONResponseBody struct {
+	union json.RawMessage
+}
+
 // SessionMessageGet404JSONResponseBody defines the 404 response body for SessionMessageGet for application/json ContentType.
 type SessionMessageGet404JSONResponseBody struct {
 	union json.RawMessage
+}
+
+// SessionSwitchModelJSONBody defines body for SessionSwitchModel for application/json ContentType.
+type SessionSwitchModelJSONBody struct {
+	Model ModelRef `json:"model"`
 }
 
 // SessionPermissionList404JSONResponseBody defines the 404 response body for SessionPermissionList for application/json ContentType.
@@ -2989,6 +3159,9 @@ type SessionFormCreateJSONRequestBody = FormCreatePayload
 
 // SessionFormReplyJSONRequestBody defines body for SessionFormReply for application/json ContentType.
 type SessionFormReplyJSONRequestBody = FormReply
+
+// SessionSwitchModelJSONRequestBody defines body for SessionSwitchModel for application/json ContentType.
+type SessionSwitchModelJSONRequestBody SessionSwitchModelJSONBody
 
 // SessionPermissionCreateJSONRequestBody defines body for SessionPermissionCreate for application/json ContentType.
 type SessionPermissionCreateJSONRequestBody SessionPermissionCreateJSONBody
@@ -5737,6 +5910,227 @@ func (t *SessionFormReply404JSONResponseBody) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsSessionMessageListParamsLimit0 returns the union data inside the SessionMessageListParamsLimit as a SessionMessageListParamsLimit0
+func (t SessionMessageListParamsLimit) AsSessionMessageListParamsLimit0() (SessionMessageListParamsLimit0, error) {
+	var body SessionMessageListParamsLimit0
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionMessageListParamsLimit0 overwrites any union data inside the SessionMessageListParamsLimit as the provided SessionMessageListParamsLimit0
+func (t *SessionMessageListParamsLimit) FromSessionMessageListParamsLimit0(v SessionMessageListParamsLimit0) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionMessageListParamsLimit0 performs a merge with any union data inside the SessionMessageListParamsLimit, using the provided SessionMessageListParamsLimit0
+func (t *SessionMessageListParamsLimit) MergeSessionMessageListParamsLimit0(v SessionMessageListParamsLimit0) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// UnmarshalText sets the union from the text of a path, query, header or cookie
+// parameter, which carries no JSON type.
+// The text is taken as a string.
+func (t *SessionMessageListParamsLimit) UnmarshalText(text []byte) error {
+	b, err := runtime.JSONMarshal(string(text))
+	if err != nil {
+		return err
+	}
+	t.union = b
+	return nil
+}
+
+// Bind implements runtime.Binder, which binds exploded query parameters; see UnmarshalText.
+func (t *SessionMessageListParamsLimit) Bind(src string) error {
+	return t.UnmarshalText([]byte(src))
+}
+
+func (t SessionMessageListParamsLimit) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SessionMessageListParamsLimit) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsSessionMessageListParamsOrder0 returns the union data inside the SessionMessageListParamsOrder as a SessionMessageListParamsOrder0
+func (t SessionMessageListParamsOrder) AsSessionMessageListParamsOrder0() (SessionMessageListParamsOrder0, error) {
+	var body SessionMessageListParamsOrder0
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionMessageListParamsOrder0 overwrites any union data inside the SessionMessageListParamsOrder as the provided SessionMessageListParamsOrder0
+func (t *SessionMessageListParamsOrder) FromSessionMessageListParamsOrder0(v SessionMessageListParamsOrder0) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionMessageListParamsOrder0 performs a merge with any union data inside the SessionMessageListParamsOrder, using the provided SessionMessageListParamsOrder0
+func (t *SessionMessageListParamsOrder) MergeSessionMessageListParamsOrder0(v SessionMessageListParamsOrder0) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// UnmarshalText sets the union from the text of a path, query, header or cookie
+// parameter, which carries no JSON type.
+// The text is taken as a string.
+func (t *SessionMessageListParamsOrder) UnmarshalText(text []byte) error {
+	b, err := runtime.JSONMarshal(string(text))
+	if err != nil {
+		return err
+	}
+	t.union = b
+	return nil
+}
+
+// Bind implements runtime.Binder, which binds exploded query parameters; see UnmarshalText.
+func (t *SessionMessageListParamsOrder) Bind(src string) error {
+	return t.UnmarshalText([]byte(src))
+}
+
+func (t SessionMessageListParamsOrder) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SessionMessageListParamsOrder) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsSessionMessageListParamsType0 returns the union data inside the SessionMessageListParamsType as a SessionMessageListParamsType0
+func (t SessionMessageListParamsType) AsSessionMessageListParamsType0() (SessionMessageListParamsType0, error) {
+	var body SessionMessageListParamsType0
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionMessageListParamsType0 overwrites any union data inside the SessionMessageListParamsType as the provided SessionMessageListParamsType0
+func (t *SessionMessageListParamsType) FromSessionMessageListParamsType0(v SessionMessageListParamsType0) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionMessageListParamsType0 performs a merge with any union data inside the SessionMessageListParamsType, using the provided SessionMessageListParamsType0
+func (t *SessionMessageListParamsType) MergeSessionMessageListParamsType0(v SessionMessageListParamsType0) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// UnmarshalText sets the union from the text of a path, query, header or cookie
+// parameter, which carries no JSON type.
+// The text is taken as a string.
+func (t *SessionMessageListParamsType) UnmarshalText(text []byte) error {
+	b, err := runtime.JSONMarshal(string(text))
+	if err != nil {
+		return err
+	}
+	t.union = b
+	return nil
+}
+
+// Bind implements runtime.Binder, which binds exploded query parameters; see UnmarshalText.
+func (t *SessionMessageListParamsType) Bind(src string) error {
+	return t.UnmarshalText([]byte(src))
+}
+
+func (t SessionMessageListParamsType) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SessionMessageListParamsType) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsInvalidCursorErrorEncoded returns the union data inside the SessionMessageList400JSONResponseBody as a InvalidCursorErrorEncoded
+func (t SessionMessageList400JSONResponseBody) AsInvalidCursorErrorEncoded() (InvalidCursorErrorEncoded, error) {
+	var body InvalidCursorErrorEncoded
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromInvalidCursorErrorEncoded overwrites any union data inside the SessionMessageList400JSONResponseBody as the provided InvalidCursorErrorEncoded
+func (t *SessionMessageList400JSONResponseBody) FromInvalidCursorErrorEncoded(v InvalidCursorErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeInvalidCursorErrorEncoded performs a merge with any union data inside the SessionMessageList400JSONResponseBody, using the provided InvalidCursorErrorEncoded
+func (t *SessionMessageList400JSONResponseBody) MergeInvalidCursorErrorEncoded(v InvalidCursorErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsInvalidRequestErrorEncoded returns the union data inside the SessionMessageList400JSONResponseBody as a InvalidRequestErrorEncoded
+func (t SessionMessageList400JSONResponseBody) AsInvalidRequestErrorEncoded() (InvalidRequestErrorEncoded, error) {
+	var body InvalidRequestErrorEncoded
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromInvalidRequestErrorEncoded overwrites any union data inside the SessionMessageList400JSONResponseBody as the provided InvalidRequestErrorEncoded
+func (t *SessionMessageList400JSONResponseBody) FromInvalidRequestErrorEncoded(v InvalidRequestErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeInvalidRequestErrorEncoded performs a merge with any union data inside the SessionMessageList400JSONResponseBody, using the provided InvalidRequestErrorEncoded
+func (t *SessionMessageList400JSONResponseBody) MergeInvalidRequestErrorEncoded(v InvalidRequestErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SessionMessageList400JSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SessionMessageList400JSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsSessionNotFoundErrorEncoded returns the union data inside the SessionMessageGet404JSONResponseBody as a SessionNotFoundErrorEncoded
 func (t SessionMessageGet404JSONResponseBody) AsSessionNotFoundErrorEncoded() (SessionNotFoundErrorEncoded, error) {
 	var body SessionNotFoundErrorEncoded
@@ -6325,12 +6719,37 @@ type ClientInterface interface {
 	// Corresponds with POST /api/session/{sessionID}/interrupt (the `SessionInterrupt` operationId).
 	SessionInterrupt(ctx context.Context, sessionID SessionID, params *SessionInterruptParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// SessionMessageList Get session messages
+	//
+	// List a session's messages, optionally filtered by type. Follow cursor.next or cursor.previous with the same type filter. Items still in the inbox aren't included.
+	//
+	// Corresponds with GET /api/session/{sessionID}/message (the `SessionMessageList` operationId).
+	SessionMessageList(ctx context.Context, sessionID SessionID, params *SessionMessageListParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// SessionMessageGet Get session message
 	//
 	// Retrieve one message of the session by ID.
 	//
 	// Corresponds with GET /api/session/{sessionID}/message/{messageID} (the `SessionMessageGet` operationId).
 	SessionMessageGet(ctx context.Context, sessionID SessionID, messageID SessionMessageID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SessionSwitchModelWithBody Switch session model
+	//
+	// Change the model the session uses from its next model call on.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/session/{sessionID}/model (the `SessionSwitchModel` operationId).
+	SessionSwitchModelWithBody(ctx context.Context, sessionID SessionID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SessionSwitchModel Switch session model
+	//
+	// Change the model the session uses from its next model call on.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/session/{sessionID}/model (the `SessionSwitchModel` operationId).
+	SessionSwitchModel(ctx context.Context, sessionID SessionID, body SessionSwitchModelJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// SessionPermissionList List session permission requests
 	//
@@ -6792,6 +7211,23 @@ func (c *Client) SessionInterrupt(ctx context.Context, sessionID SessionID, para
 	return c.Client.Do(req)
 }
 
+// SessionMessageList Get session messages
+//
+// List a session's messages, optionally filtered by type. Follow cursor.next or cursor.previous with the same type filter. Items still in the inbox aren't included.
+//
+// Corresponds with GET /api/session/{sessionID}/message (the `SessionMessageList` operationId).
+func (c *Client) SessionMessageList(ctx context.Context, sessionID SessionID, params *SessionMessageListParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSessionMessageListRequest(c.Server, sessionID, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // SessionMessageGet Get session message
 //
 // Retrieve one message of the session by ID.
@@ -6799,6 +7235,44 @@ func (c *Client) SessionInterrupt(ctx context.Context, sessionID SessionID, para
 // Corresponds with GET /api/session/{sessionID}/message/{messageID} (the `SessionMessageGet` operationId).
 func (c *Client) SessionMessageGet(ctx context.Context, sessionID SessionID, messageID SessionMessageID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSessionMessageGetRequest(c.Server, sessionID, messageID)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SessionSwitchModelWithBody Switch session model
+//
+// Change the model the session uses from its next model call on.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/session/{sessionID}/model (the `SessionSwitchModel` operationId).
+func (c *Client) SessionSwitchModelWithBody(ctx context.Context, sessionID SessionID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSessionSwitchModelRequestWithBody(c.Server, sessionID, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SessionSwitchModel Switch session model
+//
+// Change the model the session uses from its next model call on.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/session/{sessionID}/model (the `SessionSwitchModel` operationId).
+func (c *Client) SessionSwitchModel(ctx context.Context, sessionID SessionID, body SessionSwitchModelJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSessionSwitchModelRequest(c.Server, sessionID, body)
 	if err != nil {
 		return nil, err
 	}
@@ -7704,6 +8178,103 @@ func NewSessionInterruptRequest(server string, sessionID SessionID, params *Sess
 	return req, nil
 }
 
+// NewSessionMessageListRequest constructs an http.Request for the SessionMessageList method
+func NewSessionMessageListRequest(server string, sessionID SessionID, params *SessionMessageListParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "sessionID", sessionID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/session/" + pathParam0 + "/message"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Order != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "order", *params.Order, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Type != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "type", *params.Type, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewSessionMessageGetRequest constructs an http.Request for the SessionMessageGet method
 func NewSessionMessageGetRequest(server string, sessionID SessionID, messageID SessionMessageID) (*http.Request, error) {
 	var err error
@@ -7741,6 +8312,53 @@ func NewSessionMessageGetRequest(server string, sessionID SessionID, messageID S
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewSessionSwitchModelRequest calls the generic SessionSwitchModel builder with application/json body
+func NewSessionSwitchModelRequest(server string, sessionID SessionID, body SessionSwitchModelJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSessionSwitchModelRequestWithBody(server, sessionID, "application/json", bodyReader)
+}
+
+// NewSessionSwitchModelRequestWithBody constructs an http.Request for the SessionSwitchModel method, with any body, and a specified content type
+func NewSessionSwitchModelRequestWithBody(server string, sessionID SessionID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "sessionID", sessionID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/session/" + pathParam0 + "/model"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -8169,6 +8787,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /api/session/{sessionID}/interrupt (the `SessionInterrupt` operationId).
 	SessionInterruptWithResponse(ctx context.Context, sessionID SessionID, params *SessionInterruptParams, reqEditors ...RequestEditorFn) (*SessionInterruptHTTPResponse, error)
 
+	// SessionMessageListWithResponse Get session messages
+	//
+	// List a session's messages, optionally filtered by type. Follow cursor.next or cursor.previous with the same type filter. Items still in the inbox aren't included.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/session/{sessionID}/message (the `SessionMessageList` operationId).
+	SessionMessageListWithResponse(ctx context.Context, sessionID SessionID, params *SessionMessageListParams, reqEditors ...RequestEditorFn) (*SessionMessageListHTTPResponse, error)
+
 	// SessionMessageGetWithResponse Get session message
 	//
 	// Retrieve one message of the session by ID.
@@ -8177,6 +8804,24 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /api/session/{sessionID}/message/{messageID} (the `SessionMessageGet` operationId).
 	SessionMessageGetWithResponse(ctx context.Context, sessionID SessionID, messageID SessionMessageID, reqEditors ...RequestEditorFn) (*SessionMessageGetHTTPResponse, error)
+
+	// SessionSwitchModelWithBodyWithResponse Switch session model
+	//
+	// Change the model the session uses from its next model call on.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/session/{sessionID}/model (the `SessionSwitchModel` operationId).
+	SessionSwitchModelWithBodyWithResponse(ctx context.Context, sessionID SessionID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SessionSwitchModelHTTPResponse, error)
+
+	// SessionSwitchModelWithResponse Switch session model
+	//
+	// Change the model the session uses from its next model call on.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/session/{sessionID}/model (the `SessionSwitchModel` operationId).
+	SessionSwitchModelWithResponse(ctx context.Context, sessionID SessionID, body SessionSwitchModelJSONRequestBody, reqEditors ...RequestEditorFn) (*SessionSwitchModelHTTPResponse, error)
 
 	// SessionPermissionListWithResponse List session permission requests
 	//
@@ -9236,6 +9881,75 @@ func (r SessionInterruptHTTPResponse) ContentType() string {
 	return ""
 }
 
+type SessionMessageListHTTPResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SessionMessagesResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *SessionMessageList400JSONResponseBody
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *UnauthorizedErrorEncoded
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *SessionNotFoundErrorEncoded
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *UnknownErrorEncoded
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SessionMessageListHTTPResponse) GetJSON200() *SessionMessagesResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SessionMessageListHTTPResponse) GetJSON400() *SessionMessageList400JSONResponseBody {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SessionMessageListHTTPResponse) GetJSON401() *UnauthorizedErrorEncoded {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r SessionMessageListHTTPResponse) GetJSON404() *SessionNotFoundErrorEncoded {
+	return r.JSON404
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r SessionMessageListHTTPResponse) GetJSON500() *UnknownErrorEncoded {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r SessionMessageListHTTPResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SessionMessageListHTTPResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SessionMessageListHTTPResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SessionMessageListHTTPResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type SessionMessageGetHTTPResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -9296,6 +10010,61 @@ func (r SessionMessageGetHTTPResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r SessionMessageGetHTTPResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SessionSwitchModelHTTPResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *InvalidRequestErrorEncoded
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *UnauthorizedErrorEncoded
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *SessionNotFoundErrorEncoded
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SessionSwitchModelHTTPResponse) GetJSON400() *InvalidRequestErrorEncoded {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SessionSwitchModelHTTPResponse) GetJSON401() *UnauthorizedErrorEncoded {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r SessionSwitchModelHTTPResponse) GetJSON404() *SessionNotFoundErrorEncoded {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r SessionSwitchModelHTTPResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SessionSwitchModelHTTPResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SessionSwitchModelHTTPResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SessionSwitchModelHTTPResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -9912,6 +10681,21 @@ func (c *ClientWithResponses) SessionInterruptWithResponse(ctx context.Context, 
 	return ParseSessionInterruptHTTPResponse(rsp)
 }
 
+// SessionMessageListWithResponse Get session messages
+//
+// List a session's messages, optionally filtered by type. Follow cursor.next or cursor.previous with the same type filter. Items still in the inbox aren't included.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/session/{sessionID}/message (the `SessionMessageList` operationId).
+func (c *ClientWithResponses) SessionMessageListWithResponse(ctx context.Context, sessionID SessionID, params *SessionMessageListParams, reqEditors ...RequestEditorFn) (*SessionMessageListHTTPResponse, error) {
+	rsp, err := c.SessionMessageList(ctx, sessionID, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSessionMessageListHTTPResponse(rsp)
+}
+
 // SessionMessageGetWithResponse Get session message
 //
 // Retrieve one message of the session by ID.
@@ -9925,6 +10709,36 @@ func (c *ClientWithResponses) SessionMessageGetWithResponse(ctx context.Context,
 		return nil, err
 	}
 	return ParseSessionMessageGetHTTPResponse(rsp)
+}
+
+// SessionSwitchModelWithBodyWithResponse Switch session model
+//
+// Change the model the session uses from its next model call on.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/session/{sessionID}/model (the `SessionSwitchModel` operationId).
+func (c *ClientWithResponses) SessionSwitchModelWithBodyWithResponse(ctx context.Context, sessionID SessionID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SessionSwitchModelHTTPResponse, error) {
+	rsp, err := c.SessionSwitchModelWithBody(ctx, sessionID, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSessionSwitchModelHTTPResponse(rsp)
+}
+
+// SessionSwitchModelWithResponse Switch session model
+//
+// Change the model the session uses from its next model call on.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/session/{sessionID}/model (the `SessionSwitchModel` operationId).
+func (c *ClientWithResponses) SessionSwitchModelWithResponse(ctx context.Context, sessionID SessionID, body SessionSwitchModelJSONRequestBody, reqEditors ...RequestEditorFn) (*SessionSwitchModelHTTPResponse, error) {
+	rsp, err := c.SessionSwitchModel(ctx, sessionID, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSessionSwitchModelHTTPResponse(rsp)
 }
 
 // SessionPermissionListWithResponse List session permission requests
@@ -10792,6 +11606,60 @@ func ParseSessionInterruptHTTPResponse(rsp *http.Response) (*SessionInterruptHTT
 	return response, nil
 }
 
+// ParseSessionMessageListHTTPResponse parses an HTTP response from a SessionMessageListWithResponse call
+func ParseSessionMessageListHTTPResponse(rsp *http.Response) (*SessionMessageListHTTPResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SessionMessageListHTTPResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SessionMessagesResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest SessionMessageList400JSONResponseBody
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest UnauthorizedErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest SessionNotFoundErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest UnknownErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseSessionMessageGetHTTPResponse parses an HTTP response from a SessionMessageGetWithResponse call
 func ParseSessionMessageGetHTTPResponse(rsp *http.Response) (*SessionMessageGetHTTPResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -10831,6 +11699,49 @@ func ParseSessionMessageGetHTTPResponse(rsp *http.Response) (*SessionMessageGetH
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
 		var dest SessionMessageGet404JSONResponseBody
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSessionSwitchModelHTTPResponse parses an HTTP response from a SessionSwitchModelWithResponse call
+func ParseSessionSwitchModelHTTPResponse(rsp *http.Response) (*SessionSwitchModelHTTPResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SessionSwitchModelHTTPResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidRequestErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest UnauthorizedErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest SessionNotFoundErrorEncoded
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

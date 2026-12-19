@@ -1,0 +1,22 @@
+agent/codex/checkpoint.go
+  s_522d9619add694::t_8feeba48a935ef 121,123-126
+agent/codex/checkpoint_internal_test.go
+  s_522d9619add694::t_dbce88cfedb2a1 284-285,308-309
+  s_522d9619add694::t_3bf4e9b0f4c447 286-307
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "7ec70af3c876e980ace2b6f7989fd5ce7b5e0401",
+  "prompts": {},
+  "sessions": {
+    "s_522d9619add694": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28c9b-fffa-7fe3-a7d5-e48ad2221deb",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

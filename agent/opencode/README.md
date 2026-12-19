@@ -11,6 +11,10 @@ go run ./agent/examples/opencode -connect http://127.0.0.1:4096 -cwd /absolute/p
 - `Config.Connect` 接受 `agentopencode.Endpoint(url)` 返回的指针。远端使用 HTTPS，回环地址也支持 HTTP。示例从 `OPENCODE_SERVER_PASSWORD` 读取 Basic 认证密码。外部服务由宿主管理。
 - 两种入口都支持省略 `-resume` 创建会话，或指定 ID 恢复。跨进程恢复要求服务能读取同一份原生会话存储。示例只处理单轮文本，遇到交互请求会退出。需要处理审批或表单时，从唯一的 Events 消费者取得新引用并调用 Session.Answer。
 
+## 审批
+
+统一接口只提供单次允许选项 `once`。OpenCode 2.6.4 的 `reject` 会一并拒绝同一会话中来源消息相同的其他待答请求，缺少来源消息的请求也会被归为一组。传入 `cancelled` 返回 `unsupported_answer`，请求仍可回答。关闭或断流时，尚未回答的引用在事件流结束前以 `expired` 结算。
+
 ## 恢复契约
 
 断流会终止旧附着。保存 Session.ID，启动新 Core，调用 Resume 并传入完整的 OpenOptions。相同 Core 上先关闭已有附着。服务端必须返回相同 ID 和目录。RequireUnarchived 会拒绝已归档会话。

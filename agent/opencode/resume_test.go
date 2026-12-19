@@ -68,6 +68,11 @@ func TestResumeAfterStreamLoss(t *testing.T) {
 	stale := e.Payload.(agent.InteractionRequestedPayload).Interaction
 	close(oldPeer.frames)
 	require.Equal(t, agent.ErrorUnavailable, agent.CodeOf(old.Wait(ctx)))
+	e, err = reader.Next(ctx)
+	require.NoError(t, err)
+	require.Equal(t, agent.InteractionClosedPayload{Interaction: stale, Outcome: agent.InteractionExpired, Reason: agent.ErrorReasonSessionTerminated}, e.Payload)
+	_, err = reader.Next(ctx)
+	require.Equal(t, agent.ErrorUnavailable, agent.CodeOf(err))
 	_, err = old.Answer(ctx, stale, agent.FormAnswer{Outcome: agent.FormCancel})
 	require.Equal(t, agent.ErrorClosed, agent.CodeOf(err))
 	_, p, c := start(t)
@@ -199,14 +204,23 @@ func TestResumeMergesBufferedEvents(t *testing.T) {
 	p.snapshot(info, `{"data":[]}`)
 	p.mu.Lock()
 	snapshot := p.control
+	p.children = map[string][]opencode.SessionInfo{
+		info.ID: {{ID: "ses_child", ParentID: &info.ID, Location: info.Location}},
+	}
 	permission := `{"id":"perm","sessionID":"ses_saved","action":"probe","resources":["demo"]}`
 	p.control = func(w http.ResponseWriter, r *http.Request) {
 		if path.Base(r.URL.Path) != "permission" {
 			snapshot(w, r)
 			return
 		}
+		if r.URL.Path == "/api/session/ses_child/permission" {
+			fmt.Fprint(w, `{"data":[{"id":"perm","sessionID":"ses_child","action":"child","resources":["child"]}]}`)
+			return
+		}
 		p.frames <- `{"id":"previous","type":"session.text.delta","created":1,"data":{"sessionID":"ses_saved","assistantMessageID":"older","delta":"history"}}`
 		p.frames <- `{"id":"queued","type":"session.inbox.enqueued","created":2,"data":{"sessionID":"ses_saved","inboxID":"queued","item":{"type":"user","payload":{"text":"pending"}}}}`
+		p.frames <- `{"id":"old-ask","type":"permission.asked","data":{"id":"perm","sessionID":"ses_saved","action":"old","resources":["old"]}}`
+		p.frames <- `{"id":"old-reply","type":"permission.replied","data":{"sessionID":"ses_saved","requestID":"perm"}}`
 		p.frames <- `{"id":"asked","type":"permission.asked","data":` + permission + `}`
 		for range 2 {
 			p.frames <- `{"id":"live","created":11,"type":"session.text.delta","data":{"sessionID":"ses_saved","assistantMessageID":"new","delta":"live"}}`
@@ -225,10 +239,18 @@ func TestResumeMergesBufferedEvents(t *testing.T) {
 	p.frames <- `{"id":"reply","type":"permission.replied","data":{"sessionID":"ses_saved","requestID":"perm"}}`
 	e, err := reader.Next(ctx)
 	require.NoError(t, err)
-	req := e.Payload.(agent.InteractionRequestedPayload)
-	require.Equal(t, agent.InteractionPermission, req.Request.Kind)
+	child := e.Payload.(agent.InteractionRequestedPayload)
+	require.Equal(t, "child", child.Request.Title)
+	require.Equal(t, map[string]any{"opencode": map[string]any{"sessionID": "ses_child", "parentID": info.ID}}, e.Meta)
 	e, err = reader.Next(ctx)
 	require.NoError(t, err)
+	req := e.Payload.(agent.InteractionRequestedPayload)
+	require.NotEqual(t, child.Interaction, req.Interaction)
+	require.Equal(t, agent.InteractionPermission, req.Request.Kind)
+	require.Equal(t, "probe", req.Request.Title)
+	e, err = reader.Next(ctx)
+	require.NoError(t, err)
+	require.IsType(t, agent.MessageChunk{}, e.Payload)
 	require.Equal(t, "live", e.Payload.(agent.MessageChunk).Content[0].Text.Text)
 	e, err = reader.Next(ctx)
 	require.NoError(t, err)

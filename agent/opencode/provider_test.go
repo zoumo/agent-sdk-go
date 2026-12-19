@@ -25,6 +25,7 @@ import (
 
 type peer struct {
 	control         http.HandlerFunc
+	children        map[string][]opencode.SessionInfo
 	t               *testing.T
 	frames          chan string
 	mu              sync.Mutex
@@ -92,7 +93,11 @@ func (p *peer) handle(w http.ResponseWriter, r *http.Request) {
 	case r.URL.Path == "/api/info":
 		fmt.Fprint(w, `{"version":"2.6.4"}`)
 	case r.URL.Path == "/api/session" && r.Method == http.MethodGet:
-		fmt.Fprint(w, `{"data":[],"cursor":{}}`)
+		children := p.children[r.URL.Query().Get("parentID")]
+		if children == nil {
+			children = []opencode.SessionInfo{}
+		}
+		assert.NoError(p.t, json.NewEncoder(w).Encode(map[string]any{"data": children}))
 	case r.URL.Path == "/api/session" && r.Method == http.MethodPost:
 		var req opencode.SessionCreateRequest
 		if !assert.NoError(p.t, json.NewDecoder(r.Body).Decode(&req)) || !assert.NotNil(p.t, req.ID) {

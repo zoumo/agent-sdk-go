@@ -100,15 +100,26 @@ func (s *session) publish(e *opencode.Event) error {
 			return err
 		}
 	}
-	events, err = s.source.Batch(raw, events)
+	return s.publishBatch(e, id, raw, events)
+}
+
+func nativeTime(e *opencode.Event) time.Time {
+	if e.Created > 0 {
+		return time.UnixMilli(int64(e.Created)).UTC()
+	}
+	return time.Time{}
+}
+
+func (s *session) publishBatch(e *opencode.Event, id string, raw json.RawMessage, events []agent.Event) error {
+	events, err := s.source.Batch(raw, events)
 	if err != nil {
 		return err
 	}
 	for i := range events {
-		if e.Created > 0 {
-			events[i].Time = time.UnixMilli(int64(e.Created)).UTC()
+		if observed := nativeTime(e); !observed.IsZero() {
+			events[i].Time = observed
 		}
-		if events[i].Meta == nil && id != s.id {
+		if events[i].Meta == nil {
 			events[i].Meta = s.childMeta(id)
 		}
 	}
@@ -120,7 +131,9 @@ func (s *session) deliver(events []agent.Event) error {
 	if s.pending.Add(int64(len(events))) > 4096 {
 		return backlogError()
 	}
-	return s.stream.Publish(events)
+	return s.stream.PublishInteractionBatch(events, &s.mu, func(ref agent.InteractionRef) {
+		s.requests[ref].admitted = true
+	})
 }
 
 func (s *session) project(e *opencode.Event, id string) (string, agent.Payload, error) {

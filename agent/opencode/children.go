@@ -67,15 +67,14 @@ func (s *session) childMeta(id string) map[string]any {
 	return map[string]any{"opencode": map[string]any{"sessionID": id, "parentID": parent}}
 }
 
-func (s *session) restoreChildren(ctx context.Context) error {
+func (s *session) restoreChildren(ctx context.Context) ([]string, error) {
 	queue := []string{s.id}
 	seen := map[string]bool{s.id: true}
-	for len(queue) > 0 {
-		parent := queue[0]
-		queue = queue[1:]
+	for i := 0; i < len(queue); i++ {
+		parent := queue[i]
 		children, err := s.conn.client.ListChildren(ctx, parent)
 		if err != nil {
-			return nativeError("resume_children_failed", err)
+			return nil, nativeError("resume_children_failed", err)
 		}
 		for _, child := range children {
 			if child.Fork != nil || child.Location.Directory != s.dir {
@@ -85,17 +84,14 @@ func (s *session) restoreChildren(ctx context.Context) error {
 			linked := s.linkLocked(child.ID, parent)
 			s.conn.mu.Unlock()
 			if !linked {
-				return &agent.Error{Code: agent.ErrorFailedPrecondition, Reason: "child_session_conflict"}
+				return nil, &agent.Error{Code: agent.ErrorFailedPrecondition, Reason: "child_session_conflict"}
 			}
 			if seen[child.ID] {
 				continue
 			}
 			seen[child.ID] = true
 			queue = append(queue, child.ID)
-			if err := s.restoreInteractions(ctx, child.ID); err != nil {
-				return err
-			}
 		}
 	}
-	return nil
+	return queue, nil
 }

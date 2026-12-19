@@ -1,5 +1,9 @@
 # SDK harness 更新记录
 
+## 2026-12-19
+
+* 新增 [ADR 0014](adr/0014-opencode-shared-mcp.md)，记录 OpenCode Server 的 MCP 注册范围与会话权限边界。
+
 ## 2026-12-18
 
 - Codex 为有原生线程来源的根、子事件统一保留 `sourceThreadId`，便于下游按来源区分相同消息 ID。

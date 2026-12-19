@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/require"
@@ -202,4 +203,36 @@ func TestExecutionEndWaitsForAnswer(t *testing.T) {
 			require.NoError(t, s.Wait(ctx))
 		})
 	}
+}
+
+func TestExecutionEndWaitsForUnboundForm(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		s, reader := settlementSession(t, nil)
+		ctx := t.Context()
+		form := []byte(`{"form":{"sessionID":"ses_test","id":"f","title":"Probe","fields":[{"type":"string","key":"q"}]}}`)
+		require.NoError(t, s.publish(ctx, &opencode.Event{Type: "form.created", Data: form}))
+		event, err := reader.Next(ctx)
+		require.NoError(t, err)
+		ref := event.Payload.(agent.InteractionRequestedPayload).Interaction
+		entry := s.requests[ref]
+		require.True(t, entry.slot.Claim())
+		entry.answerDone = make(chan struct{})
+		end := make(chan error, 1)
+		go func() {
+			end <- s.publish(ctx, &opencode.Event{Type: "session.execution.interrupted", Data: []byte(approval)})
+		}()
+		synctest.Wait()
+		require.Empty(t, end)
+		entry.slot.CompleteSent(agent.InteractionCancelled)
+		close(entry.answerDone)
+		require.NoError(t, <-end)
+		event, err = reader.Next(ctx)
+		require.NoError(t, err)
+		require.Equal(t, agent.InteractionClosedPayload{Interaction: ref, Outcome: agent.InteractionCancelled}, event.Payload)
+		event, err = reader.Next(ctx)
+		require.NoError(t, err)
+		require.Equal(t, agent.StateIdle, event.Payload.(agent.StateUpdatePayload).State)
+		s.stream.ObservationEnded(nil)
+		require.NoError(t, s.Wait(ctx))
+	})
 }

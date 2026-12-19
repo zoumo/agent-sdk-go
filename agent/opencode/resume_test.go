@@ -154,6 +154,85 @@ func TestBusyResumeRechecksPermissions(t *testing.T) {
 	require.Equal(t, agent.StateIdle, s.Status().State)
 }
 
+func TestBusyResumeSettlesSentAnswers(t *testing.T) {
+	ctx, p, c := start(t)
+	opts := agent.ResumeOptions{SessionID: "ses_saved", OpenOptions: agent.OpenOptions{Cwd: "/remote", DisableNativeEvents: true}}
+	info := &opencode.SessionInfo{ID: opts.SessionID, Location: opencode.LocationPublicRef{Directory: opts.Cwd}}
+	p.snapshot(info, `{"data":[]}`)
+	first, err := c.Resume(ctx, opts)
+	require.NoError(t, err)
+	require.NoError(t, first.Close(ctx))
+	info.Time.Busy = new(3.0)
+	p.snapshot(info, `{"data":[
+		{"sessionID":"ses_saved","id":"accept","title":"Accept","fields":[{"type":"string","key":"q"}]},
+		{"sessionID":"ses_saved","id":"cancel","title":"Cancel","fields":[{"type":"string","key":"q"}]},
+		{"sessionID":"ses_saved","id":"retry","title":"Retry","fields":[{"type":"string","key":"q"}]}
+	]}`)
+	p.mu.Lock()
+	snapshot := p.control
+	var permissions, forms int
+	p.control = func(w http.ResponseWriter, r *http.Request) {
+		switch path.Base(r.URL.Path) {
+		case "permission":
+			permissions++
+			if permissions > 2 {
+				w.WriteHeader(http.StatusBadGateway)
+				return
+			}
+			fmt.Fprint(w, `{"data":[{"id":"permit","sessionID":"ses_saved","action":"probe","resources":[]},{"id":"independent","sessionID":"ses_saved","action":"external","resources":[]}]}`)
+			return
+		case "form":
+			forms++
+			if forms == 4 {
+				w.WriteHeader(http.StatusBadGateway)
+				return
+			}
+		case "reply", "cancel", "retry":
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		snapshot(w, r)
+	}
+	p.mu.Unlock()
+	s, err := c.Resume(ctx, opts)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = s.Close(ctx) })
+	reader, err := s.Events()
+	require.NoError(t, err)
+	next := func() agent.Payload {
+		t.Helper()
+		e, err := reader.Next(ctx)
+		require.NoError(t, err)
+		return e.Payload
+	}
+	request := func() agent.InteractionRef { return next().(agent.InteractionRequestedPayload).Interaction }
+	permit, independent := request(), request()
+	accept, cancel, retry := request(), request(), request()
+	_, err = s.Answer(ctx, permit, agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "once"})
+	require.NoError(t, err)
+	_, err = s.Answer(ctx, accept, agent.FormAnswer{Outcome: agent.FormAccept, Content: map[string]any{"q": "ok"}})
+	require.NoError(t, err)
+	_, err = s.Answer(ctx, cancel, agent.FormAnswer{Outcome: agent.FormCancel})
+	require.NoError(t, err)
+	_, err = s.Answer(ctx, retry, agent.FormAnswer{Outcome: agent.FormCancel})
+	require.ErrorContains(t, err, "answer_check_failed")
+	p.frames <- `{"id":"end","type":"session.execution.interrupted","data":{"sessionID":"ses_saved"}}`
+	require.Equal(t, "permission_check_failed", next().(agent.SessionErrorPayload).Reason)
+	require.ElementsMatch(t, []agent.Payload{
+		agent.InteractionClosedPayload{Interaction: permit, Outcome: agent.InteractionAnswered},
+		agent.InteractionClosedPayload{Interaction: accept, Outcome: agent.InteractionAnswered},
+		agent.InteractionClosedPayload{Interaction: cancel, Outcome: agent.InteractionCancelled},
+	}, []agent.Payload{next(), next(), next()})
+	require.Equal(t, agent.StateRequiresAction, next().(agent.StateUpdatePayload).State)
+	_, err = s.Answer(ctx, retry, agent.FormAnswer{Outcome: agent.FormCancel})
+	require.NoError(t, err)
+	p.frames <- `{"id":"done","type":"permission.replied","data":{"sessionID":"ses_saved","requestID":"independent"}}`
+	require.Equal(t, independent, next().(agent.InteractionClosedPayload).Interaction)
+	p.frames <- `{"id":"finish","type":"session.execution.succeeded","data":{"sessionID":"ses_saved"}}`
+	require.Equal(t, agent.InteractionClosedPayload{Interaction: retry, Outcome: agent.InteractionCancelled}, next())
+	require.Equal(t, agent.StateIdle, next().(agent.StateUpdatePayload).State)
+}
+
 func TestResumeGuards(t *testing.T) {
 	ctx, p, c := start(t)
 	o := agent.ResumeOptions{SessionID: "ses_saved", OpenOptions: agent.OpenOptions{Cwd: "/remote"}}

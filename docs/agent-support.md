@@ -23,6 +23,8 @@ tags: [compatibility, replay]
 
 ## 首次基线记录
 
+首次登记的支持区间与录制基线见 [PR #221](https://github.com/zoumo/agent-sdk-go/pull/221)。
+
 2026-12-19 在 macOS arm64 上验证。升级前各 Provider 分别维护启动限制、协议来源和录制版本，尚未登记统一区间。Claude 沿用现有启动下限，Pi Session 扩展下限从 1.9.0 升到 1.10.0。Codex 与 Antigravity 按表中版本维护和复现问题。旧版数据继续遵循各自的读取与恢复合同。
 
 [固定索引](../replay/data/index.json)列出 Claude 40、Codex 44、Pi 26、Antigravity 32 份新采集材料及采用摘要。[内置清单](../replay/data/builtin/manifest.json)记录来源提交和文件摘要。常规录制使用 `group/free-worker`，模型切换另用 `group/kimi` 或 `group/glm`。Antigravity 音频、PDF 和视频使用 Gemini 3 Flash Preview。Pi 的思考等级只验证 CLI 设置回执。独立真实入口验证使用 `group/worker` 和受控 MCP 服务。

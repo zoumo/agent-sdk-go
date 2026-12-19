@@ -2,18 +2,24 @@ package catalog_test
 
 import (
 	"encoding/json"
+	"os"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 	"github.com/zoumo/agent-sdk-go/replay/data"
-	"github.com/zoumo/agent-sdk-go/replay/internal/builtin"
 	"github.com/zoumo/agent-sdk-go/replay/internal/catalog"
 	"github.com/zoumo/agent-sdk-go/replay/internal/lifecycle"
 )
 
 func TestAntigravityHistoricalBehaviorMaterial(t *testing.T) {
+	plans := map[string]string{
+		"SDK-CASE-005": "../../data/antigravity/SDK-US-001/SDK-CASE-005/1550da59266ecb5eae6e6ffd/plan.json",
+		"SDK-CASE-027": "../../data/antigravity/SDK-US-006/SDK-CASE-027/cb953b05414e5dba410b0c78/plan.json",
+		"SDK-CASE-031": "../../data/antigravity/SDK-US-007/SDK-CASE-031/f3cb969b7ac2d97dbf3ff04a/plan.json",
+		"SDK-CASE-045": "../../data/antigravity/SDK-US-006/SDK-CASE-045/2e35e19c8f44f31e48edc257/plan.json",
+	}
 	snapshot, err := lifecycle.EmbeddedBehaviors()
 	require.NoError(t, err)
 	for _, key := range []string{
@@ -24,10 +30,10 @@ func TestAntigravityHistoricalBehaviorMaterial(t *testing.T) {
 		t.Run(key, func(t *testing.T) {
 			selection, err := snapshot.Resolve("antigravity", key, "")
 			require.NoError(t, err)
-			material, _, err := builtin.Select(selection.Provider, selection.LegacyCase)
+			frozenPlan, err := os.ReadFile(plans[selection.LegacyCase])
 			require.NoError(t, err)
 			var plan tool.Object
-			require.NoError(t, json.Unmarshal(material.Plan, &plan))
+			require.NoError(t, json.Unmarshal(frozenPlan, &plan))
 			require.NoError(t, catalog.CheckBehaviorMaterial(data.Scenarios(), selection, plan))
 
 			plan["prompts"] = tool.Array(plan["prompts"])[:1]

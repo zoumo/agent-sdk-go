@@ -1,0 +1,33 @@
+agent/opencode/tests/e2e/live_test.go
+  s_6ac9b4881c958d::t_6ba59bcbb8220f 38,69,119,207,244
+agent/opencode/tests/e2e/stdio_test.go
+  s_6ac9b4881c958d::t_6ba59bcbb8220f 67,116
+agent/examples/opencode/main.go
+  s_6ac9b4881c958d::t_6ba59bcbb8220f 31
+agent/opencode/tests/e2e/resume_test.go
+  s_6ac9b4881c958d::t_6ba59bcbb8220f 34
+agent/opencode/tests/e2e/forms_test.go
+  s_6ac9b4881c958d::t_6ba59bcbb8220f 58
+agent/opencode/README.md
+  s_6ac9b4881c958d::t_6ba59bcbb8220f 3-9,44,49-55
+client/opencode/tests/e2e/config_test.go
+  s_6ac9b4881c958d::t_6ba59bcbb8220f 93,113,165
+client/opencode/tests/e2e/live_test.go
+  s_6ac9b4881c958d::t_6ba59bcbb8220f 16,47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "531fb6864aa430fc5db7163701a5c9592d0b91c2",
+  "prompts": {},
+  "sessions": {
+    "s_6ac9b4881c958d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28d39-a774-7233-a267-88a80f4c19f8",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

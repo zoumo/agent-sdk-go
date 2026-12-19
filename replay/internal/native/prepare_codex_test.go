@@ -41,6 +41,9 @@ func TestCodexCaseNativeTools(t *testing.T) {
 			nil,
 		},
 		{"legacy child", "children", tool.Object{}, []string{"features.multi_agent=true"}, []string{"multi_agent_v2"}},
+		{"self-seeded history", "existing-children", tool.Object{"selfSeed": true},
+			[]string{"features.multi_agent_v2.enabled=true", "features.multi_agent_v2.hide_spawn_agent_metadata=false"},
+			[]string{"features.multi_agent_v2_dynamic_tools", "features.shell_tool=false"}},
 		{"mcp stdio", "mcp-stdio", tool.Object{}, []string{"--enable\nmcp_2026_07_28"}, nil},
 		{"mcp http", "mcp-streamable-http", tool.Object{}, []string{"--enable\nmcp_2026_07_28"}, nil},
 	} {

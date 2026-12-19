@@ -1,0 +1,65 @@
+client/opencode/internal/wire/config.yaml
+  s_09368761c9e954::t_a8702a32c326f9 15-23
+  s_09368761c9e954::t_8c5769e5217833 1-14
+client/opencode/internal/wire/generate.sh
+  s_09368761c9e954::t_959684d1102b11 1-17
+client/opencode/internal/wire/client.gen.go
+  s_09368761c9e954::t_225fb0f3b4b6d7 239-874
+  s_51c74b29951c19::t_bac3f475d2e99a 1-238,875-3242
+client/opencode/client.go
+  s_51c74b29951c19::t_e4f369b4863382 17-18,34,98,106-112,145,147,152-159,161-162,164-165,169-172,185-187,190-198,203
+client/opencode/client_test.go
+  s_51c74b29951c19::t_b5b98afbcb44c6 51-52,60-68,79-80,83-89,95-98,188
+client/opencode/events.go
+  s_8367b3666c9589::t_7bc46b1038de26 40
+client/opencode/internal/wire/generate.go
+  s_09368761c9e954::t_5e22b7650cef92 1-6
+client/opencode/internal/wire/overlay.yaml
+  s_09368761c9e954::t_c59950f2f7f953 1-14
+client/opencode/session.go
+  s_8367b3666c9589::t_f5a0077243c213 8-37,42-47,56,60-62,65,69-78,81,84,88-89,92-98,101-102,105,112,120-123,132-133,136-138,141-142,145-147
+client/opencode/tests/e2e/live_test.go
+  s_8367b3666c9589::t_fd616dadd8f34e 45-47,51-52,61-64
+go.mod
+  s_8367b3666c9589::t_11229c93d525bf 10,28
+go.sum
+  s_8367b3666c9589::t_ea9602827c1b03 3-6,12,26-30,33,40-42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "9a2e566e40e2624b1062050da96b94a9731e4dcd",
+  "prompts": {},
+  "sessions": {
+    "s_09368761c9e954": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28d76-0e47-7df3-ac00-3e2e44087848",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_51c74b29951c19": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28d47-2f64-7613-8b96-5b134dfd0e7c",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_8367b3666c9589": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28d65-9387-7ff2-9647-949267600a6e",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_225fb0f3b4b6d7": 2,
+    "t_8c5769e5217833": 2,
+    "t_959684d1102b11": 2,
+    "t_a8702a32c326f9": 2
+  }
+}

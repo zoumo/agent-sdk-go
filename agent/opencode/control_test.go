@@ -198,7 +198,7 @@ func TestInterruptExternalExecution(t *testing.T) {
 
 func TestAnswerAuthority(t *testing.T) {
 	ctx, p, s, next := controlSession(t)
-	require.True(t, s.Capabilities().Supports(agent.CapabilityElicitationForm))
+	require.False(t, s.Capabilities().Supports(agent.CapabilityElicitationForm))
 	require.True(t, s.Capabilities().Supports(agent.CapabilityPermissionApprovalRequest))
 	form := fmt.Sprintf(`{"sessionID":%q,"id":"frm_one","title":"Choice","fields":[{"type":"multiselect","key":"items","required":true,"options":[{"value":"a","label":"Alpha"}]},{"type":"integer","key":"count","minimum":1}]}`, s.ID())
 	var calls atomic.Int32

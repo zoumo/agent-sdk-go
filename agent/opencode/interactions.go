@@ -23,6 +23,7 @@ type interaction struct {
 	owner, id, work string
 	permission      *opencode.PermissionRequest
 	title           string
+	metadata        *map[string]any
 	fields          []formField
 }
 
@@ -67,11 +68,16 @@ func (s *session) register(e *opencode.Event) agent.Payload {
 		var data struct {
 			Form struct {
 				ID, SessionID, Title string
+				Metadata             *map[string]any
 				Fields               []formField
 			}
 		}
 		if json.Unmarshal(e.Data, &data) != nil || data.Form.SessionID != entry.owner || data.Form.ID == "" {
-			return nil
+			return unsupportedForm()
+		}
+		entry.metadata = data.Form.Metadata
+		if entry.metadata != nil && (*entry.metadata)["kind"] == "question" && !s.tools.Elicitation {
+			return agent.SessionErrorPayload{Reason: agent.ErrorReasonElicitationToolDisabled, Message: "OpenCode question tool is disabled"}
 		}
 		entry.id = data.Form.ID
 		entry.fields = data.Form.Fields
@@ -79,6 +85,9 @@ func (s *session) register(e *opencode.Event) agent.Payload {
 		req.Kind = agent.InteractionForm
 		req.Message = data.Form.Title
 		req.RequestedSchema = formSchema(entry.fields)
+		if req.RequestedSchema == nil || req.Message == "" {
+			return unsupportedForm()
+		}
 	}
 	if req.Validate() != nil {
 		return nil
@@ -210,7 +219,7 @@ func (s *session) stillPending(ctx context.Context, entry *interaction) (bool, e
 			if err != nil || json.Unmarshal(raw, &fields) != nil {
 				return false, opencode.ErrProtocol
 			}
-			return entry.title == form.Title && reflect.DeepEqual(entry.fields, fields), nil
+			return entry.title == form.Title && reflect.DeepEqual(entry.metadata, form.Metadata) && reflect.DeepEqual(entry.fields, fields), nil
 		}
 	}
 	return false, err

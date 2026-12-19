@@ -39,7 +39,6 @@ var _ agent.Core = (*Core)(nil)
 
 func capabilities() agent.Capabilities {
 	return agent.Capabilities{
-		Elicitation: &agent.ElicitationCapabilities{Form: true},
 		Permissions: &agent.PermissionCapabilities{ApprovalRequest: true, Presets: &agent.PermissionPresetCapabilities{FullAccess: true}},
 		Tools:       &agent.ToolCapabilities{RestrictLocal: true},
 	}

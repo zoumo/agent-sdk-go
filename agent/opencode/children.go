@@ -12,6 +12,10 @@ import (
 // but is an independent session. Never route by a tool argument or title.
 func (conn *connection) route(e *opencode.Event) *session {
 	id := owner(e)
+	if id == "global" {
+		conn.reportGlobalForm(e)
+		return nil
+	}
 	if id == "" {
 		return nil
 	}

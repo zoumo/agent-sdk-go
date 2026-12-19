@@ -212,14 +212,19 @@ func (s *session) registerMCP(ctx context.Context, servers []registration) error
 		}
 		err = client.AddMCP(ctx, s.dir, entry.name, &entry.config)
 		if err != nil {
-			cause := nativeError("mcp_add_failed", err)
-			if agent.CodeOf(cause) != agent.ErrorNativeRejected {
-				// The server may have registered this fresh alias before losing the response.
-				s.registered = append(s.registered, entry.name)
+			err = nativeError("mcp_add_failed", err)
+			if agent.CodeOf(err) == agent.ErrorNativeRejected {
+				return err
 			}
-			return cause
 		}
+		// Include a possibly lost response for cleanup. Failed attachments
+		// never expose their event stream to callers.
+		s.conn.mu.Lock()
 		s.registered = append(s.registered, entry.name)
+		s.conn.mu.Unlock()
+		if err != nil {
+			return err
+		}
 	}
 	return s.awaitMCP(ctx)
 }

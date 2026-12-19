@@ -159,6 +159,7 @@ go_component_integration() {
   offline_go_test_selected "$offline_test_timeout" -skip "${agent_claude_components[@]}"
   offline_go_test_selected "$offline_test_timeout" -skip "${agent_codex_components[@]}"
   offline_go_test "$offline_test_timeout" ./agent/antigravity ./agent/pi ./agent/pi/tests/componentintegration/...
+  offline_go_test "$offline_test_timeout" ./agent/opencode ./client/opencode
   offline_go_test_selected "$offline_test_timeout" -skip "${client_claude_components[@]}"
   offline_go_test_selected "$offline_test_timeout" -skip "${client_codex_components[@]}"
   offline_go_test "$offline_test_timeout" ./agent/claude/tests/componentintegration/... ./agent/codex/tests/componentintegration/...
@@ -171,6 +172,7 @@ go_component_integration() {
   # Native SDK CloseInput/Done/Close and typed peer EOF/error propagation.
   offline_go_test "$offline_test_timeout" ./client/tests/componentintegration/...
   # Retain the live gate contract tests and their default opt-in skips.
+  offline_go_test "$offline_test_timeout" ./agent/opencode/tests/e2e ./client/opencode/tests/e2e
   offline_go_test "$offline_test_timeout" ./agent/claude/tests/e2e ./agent/pi/tests/e2e \
     ./client/claude/tests/e2e ./client/codex/tests/e2e ./client/pi/tests/e2e
   offline_go_test_selected "$offline_test_timeout" -skip "${simulation_exceptions[@]}"

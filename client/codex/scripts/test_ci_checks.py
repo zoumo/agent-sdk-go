@@ -473,6 +473,7 @@ class OfflineScheduling(unittest.TestCase):
         for package in (
             "./mcp", "./agent/pi", "./agent/pi/tests/component/...", "./client/codex/tests/component/...",
             "./agent/pi/tests/system/...",
+            "./agent/opencode", "./client/opencode", "./agent/opencode/tests/e2e", "./client/opencode/tests/e2e",
             "./agent/claude/tests/componentintegration/...", "./agent/codex/tests/componentintegration/...",
             "./client/claude/tests/componentintegration/...", "./client/codex/tests/componentintegration/...",
             "./agent/claude/tests/e2e", "./agent/pi/tests/e2e", "./client/claude/tests/e2e",

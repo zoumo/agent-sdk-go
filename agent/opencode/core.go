@@ -39,7 +39,6 @@ var _ agent.Core = (*Core)(nil)
 
 func capabilities() agent.Capabilities {
 	return agent.Capabilities{
-		Elicitation: &agent.ElicitationCapabilities{Form: true},
 		Permissions: &agent.PermissionCapabilities{ApprovalRequest: true, Presets: &agent.PermissionPresetCapabilities{FullAccess: true}},
 		Tools:       &agent.ToolCapabilities{RestrictLocal: true},
 	}
@@ -148,6 +147,10 @@ func (conn *connection) read() {
 			return
 		}
 		id := owner(event)
+		if id == "global" {
+			conn.reportGlobalForm(event)
+			continue
+		}
 		conn.mu.Lock()
 		s := conn.sessions[id]
 		conn.mu.Unlock()

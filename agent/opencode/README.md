@@ -11,6 +11,12 @@ go run ./agent/examples/opencode -connect http://127.0.0.1:4096 -cwd /absolute/p
 - `Config.Connect` 接受 `agentopencode.Endpoint(url)` 返回的指针。远端使用 HTTPS，回环地址也支持 HTTP。示例从 `OPENCODE_SERVER_PASSWORD` 读取 Basic 认证密码。外部服务由宿主管理。
 - 两种入口都支持省略 `-resume` 创建会话，或指定 ID 恢复。跨进程恢复要求服务能读取同一份原生会话存储。示例只处理单轮文本，遇到交互请求会退出。需要处理审批或表单时，从唯一的 Events 消费者取得新引用并调用 Session.Answer。
 
+## 表单归属
+
+OpenCode 2.6.4 将 MCP 提问绑定到 Location 下的 `global`，缺少实际调用会话的标识。即使已关闭内置 `question` 工具，MCP 仍可发起提问。SDK 仅向同目录内注册该服务的附着发送 `session.error`（`mcp_elicitation_unattributed`），省略原文和回答引用。请在对应 Location 的原生客户端处理请求。
+
+Core 和 Session 均省略 `elicitation.form` 能力。带明确会话 ID 的普通表单仍可通过 `Session.Answer` 回答。遇到条件字段、外部链接等无法完整映射的表单时，SDK 发送 `session.error`（`form_schema_unsupported`）。
+
 ## 恢复契约
 
 断流会终止旧附着。保存 Session.ID，启动新 Core，调用 Resume 并传入完整的 OpenOptions。相同 Core 上先关闭已有附着。服务端必须返回相同 ID 和目录。RequireUnarchived 会拒绝已归档会话。

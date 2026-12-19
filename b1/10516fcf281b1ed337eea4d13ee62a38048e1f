@@ -1,0 +1,22 @@
+replay/data/scenarios/bindings/claude.json
+  s_be584ba42e6bc1::t_01f1abab174177 188-191,361-362,364,376-377,379
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "b110516fcf281b1ed337eea4d13ee62a38048e1f",
+  "prompts": {},
+  "sessions": {
+    "s_be584ba42e6bc1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28efe-0b1e-7500-baaf-7c808212d5da",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_80770f6f7a7cc6": 3
+  }
+}

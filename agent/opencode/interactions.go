@@ -19,6 +19,7 @@ import (
 
 type interaction struct {
 	slot            interactionledger.Slot
+	answerDone      chan struct{} // current Answer attempt, guarded by session.mu
 	admitted        bool
 	kind            agent.InteractionKind
 	owner, id, work string
@@ -189,6 +190,7 @@ func (s *session) closeInteractionEvents(end eventstream.End) []agent.Event {
 func (s *session) expireWork(ctx context.Context, e *opencode.Event, sessionID string) error {
 	expiring := make(map[agent.InteractionRef]*interaction)
 	unbound := make(map[agent.InteractionRef]*interaction)
+	var attempts []<-chan struct{}
 	s.mu.Lock()
 	for ref, entry := range s.requests {
 		if entry.owner != sessionID {
@@ -203,11 +205,29 @@ func (s *session) expireWork(ctx context.Context, e *opencode.Event, sessionID s
 			}
 		case entry.work != "":
 			expiring[ref] = entry
-		case entry.permission != nil:
+		default:
 			unbound[ref] = entry
+			if entry.answerDone != nil {
+				attempts = append(attempts, entry.answerDone)
+			}
 		}
 	}
 	s.mu.Unlock()
+
+	// An unbound request may outlive this execution. Wait for answers
+	// already in progress without consuming a retryable pre-send failure.
+	for _, done := range attempts {
+		<-done
+	}
+	for ref, entry := range unbound {
+		state := entry.slot.State()
+		if state == interactionledger.Sent {
+			expiring[ref] = entry
+		}
+		if state != interactionledger.Pending || entry.permission == nil {
+			delete(unbound, ref)
+		}
+	}
 
 	// Resume can miss execution.started. Interrupted assertions disappear
 	// without a reply, but independent asks can survive the same execution.
@@ -325,9 +345,16 @@ func (s *session) Answer(ctx context.Context, ref agent.InteractionRef, answer a
 		return receipt, err
 	}
 	stale := &agent.Error{Code: agent.ErrorFailedPrecondition, Reason: agent.ErrorReasonInteractionNotPending}
-	if !entry.slot.Claim() {
+	s.mu.Lock()
+	if s.requests[ref] != entry || !entry.slot.Claim() {
+		s.mu.Unlock()
 		return receipt, stale
 	}
+	if entry.work == "" {
+		entry.answerDone = make(chan struct{})
+		defer close(entry.answerDone)
+	}
+	s.mu.Unlock()
 	// Every pre-send exit must release the claim. Sent and terminal slots
 	// ignore this release, including settlement by a concurrent SSE reply.
 	defer entry.slot.ReleaseNotSent()

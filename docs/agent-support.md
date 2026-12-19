@@ -12,16 +12,22 @@ tags: [compatibility, replay]
 
 ## 支持列表
 
-两个端点都已登记的行才声明连续支持。表中的“待建立”表示尚需完成首次基线验收。此时请按最后一列的现行约束选用版本。“待验证”表示已有明确下限，仍缺完整的区间验收证据。
+以下四个区间首次登记时两端相同。使用低于表中下限的 CLI 或远端服务时，请先升级到对应版本。每次升级同步更新本表、基线记录和材料来源。历史会话的读取规则见各 Provider 合同。
 
-| Provider | 最低支持版本 | 最新验证版本 | 验收记录或当前适用的约束 |
+| Provider | 最低支持版本 | 最新验证版本 | 运行条件 |
 |---|---|---|---|
-| Claude Code | 2.1.341 | 待验证 | [本地启动要求](../client/claude/version.go)已生效。按此下限补齐全量录制和验收。历史会话的数据读取范围见[原生合同](../harness/modules/claude/native-protocol.md)。 |
-| Codex | 待建立 | 待建立 | [原生合同](../harness/modules/codex/native-protocol.md)按方法和场景说明能力。0.177.3 是生成输入。附着时核对实际 app-server。 |
-| Pi | 待建立 | 待建立 | [原生合同](../harness/modules/pi/native-protocol.md)要求统一适配器的 Session 扩展使用 Pi ≥ 1.9.0 且已就绪。首次验收还要覆盖原生 RPC。 |
-| Antigravity | 待建立 | 待建立 | [原生合同](../harness/modules/antigravity/native-protocol.md)记录 macOS arm64 上 agy acp 1.5.30 的验收基线，连接使用 ACP v1。 |
+| Claude Code | 2.1.341 | 2.1.341 | [本地启动](../client/claude/version.go)检查 CLI 版本。[历史数据](../harness/modules/claude/native-protocol.md)按记录格式读取。 |
+| Codex | 0.179.0 | 0.179.0 | 核对实际 [app-server](../harness/modules/codex/native-protocol.md) 身份，按握手协商。0.177.3 是类型生成输入。 |
+| Pi | 1.10.0 | 1.10.0 | [原生 RPC](../harness/modules/pi/native-protocol.md)按协议协商。需要 Session 扩展的操作还检查版本与就绪状态。 |
+| Antigravity | 1.6.1 | 1.6.1 | macOS arm64 上的 [agy acp](../harness/modules/antigravity/native-protocol.md)，协商 ACP v1。 |
 
-维护者在同一个变更中更新本表和证据链接。首次建立区间后，将最后一列换成可追溯的验收记录及必要的平台或配置限制。每个新 Provider 增加一行。上游最新发布号、协议版本、生成输入、官方 SDK 版本、历史数据版本和单次测试版本均按各自用途登记在来源或验收记录中。
+## 首次基线记录
+
+2026-12-19 在 macOS arm64 上验证。升级前各 Provider 分别维护启动限制、协议来源和录制版本，尚未登记统一区间。Claude 沿用现有启动下限，Pi Session 扩展下限从 1.9.0 升到 1.10.0。Codex 与 Antigravity 按表中版本维护和复现问题。旧版数据继续遵循各自的读取与恢复合同。
+
+[固定索引](../replay/data/index.json)列出 Claude 40、Codex 44、Pi 26、Antigravity 32 份新采集材料及采用摘要。[内置清单](../replay/data/builtin/manifest.json)记录来源提交和文件摘要。常规录制使用 `group/free-worker`，模型切换另用 `group/kimi` 或 `group/glm`。Antigravity 音频、PDF 和视频使用 Gemini 3 Flash Preview。Pi 的思考等级只验证 CLI 设置回执。独立真实入口验证使用 `group/worker` 和受控 MCP 服务。
+
+Codex 普通命令审批未提供 `decline`。旧 011 曾发送请求未列出的答案，现退出有效集合。历史来源见 [0.166.0 的采集计划](../replay/data/codex/SDK-US-003/SDK-CASE-011/90489a5ad8758b6e97ddb434/plan.json)。[准入清单 v1.1](../replay/data/behavior/admission-v1.1.json) 中的 062 单独验证取消命令并结束当前轮次。其他 Provider 仍分别验证拒绝命令。
 
 ## 如何解释区间
 

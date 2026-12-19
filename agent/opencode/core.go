@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
+	"slices"
 	"sync"
 
 	"go.opentelemetry.io/otel/metric"
@@ -21,6 +22,8 @@ type ConnectOptions = opencode.ConnectOptions
 func Endpoint(address string) *ConnectOptions { return &ConnectOptions{URL: address} }
 
 type Config struct {
+	// Launch and Connect are mutually exclusive. The zero value launches opencode.
+	Launch         *LaunchOptions
 	Connect        *ConnectOptions
 	Tracer         agent.Tracer
 	TracerProvider trace.TracerProvider
@@ -43,6 +46,12 @@ func capabilities() agent.Capabilities {
 
 func New(config Config) *Core {
 	c := &Core{telemetry: telemetry.New("opencode", config.TracerProvider, config.MeterProvider, config.Tracer)}
+	var launchOptions LaunchOptions
+	if config.Launch != nil {
+		launchOptions = *config.Launch
+		launchOptions.Args = slices.Clone(launchOptions.Args)
+		launchOptions.Env = launchOptions.Env.Clone()
+	}
 	var opts ConnectOptions
 	if config.Connect != nil {
 		opts = *config.Connect
@@ -54,7 +63,13 @@ func New(config Config) *Core {
 		}
 	}
 	c.leases = corelease.NewShared[*connection, *session](capabilities(), func(ctx context.Context) (*connection, error) {
-		return connect(ctx, opts)
+		if config.Connect == nil {
+			return launch(ctx, launchOptions)
+		}
+		if config.Launch != nil {
+			return nil, &agent.Error{Code: agent.ErrorInvalidArgument, Reason: "conflicting_connection_options"}
+		}
+		return connect(ctx, opts, nil)
 	}, releaseConnection, (*connection).observe, nil)
 	return c
 }
@@ -76,15 +91,17 @@ func (c *Core) Stop(ctx context.Context) error {
 func (c *Core) Wait(ctx context.Context) error { return c.leases.Wait(ctx) }
 
 type connection struct {
-	client   *opencode.Client
-	stream   *opencode.Stream
-	done     chan struct{}
-	cause    error
-	mu       sync.Mutex
-	sessions map[string]*session
+	child       *serverProcess
+	shutdownErr error
+	client      *opencode.Client
+	stream      *opencode.Stream
+	done        chan struct{}
+	cause       error
+	mu          sync.Mutex
+	sessions    map[string]*session
 }
 
-func connect(ctx context.Context, opts ConnectOptions) (*connection, error) {
+func connect(ctx context.Context, opts ConnectOptions, child *serverProcess) (*connection, error) {
 	client, err := opencode.New(opts)
 	if err != nil {
 		return nil, &agent.Error{Code: agent.ErrorInvalidArgument, Reason: "invalid_endpoint", Cause: err}
@@ -103,7 +120,7 @@ func connect(ctx context.Context, opts ConnectOptions) (*connection, error) {
 		_ = client.Close()
 		return nil, nativeError("subscribe_failed", err)
 	}
-	conn := &connection{client: client, stream: stream, done: make(chan struct{}), sessions: make(map[string]*session)}
+	conn := &connection{child: child, client: client, stream: stream, done: make(chan struct{}), sessions: make(map[string]*session)}
 	go conn.read()
 	return conn, nil
 }
@@ -115,11 +132,14 @@ func (conn *connection) observe() (<-chan struct{}, func() error) {
 func releaseConnection(_ context.Context, conn *connection) error {
 	_ = conn.stream.Close()
 	<-conn.done
-	return conn.client.Close()
+	return errors.Join(conn.shutdownErr, conn.client.Close())
 }
 
 func (conn *connection) read() {
 	defer close(conn.done)
+	if conn.child != nil {
+		defer func() { conn.shutdownErr = conn.child.stop() }()
+	}
 	for {
 		event, err := conn.stream.Recv()
 		if err != nil {

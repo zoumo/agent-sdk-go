@@ -78,6 +78,61 @@ func TestClaudeNativeContextResponseBatch(t *testing.T) {
 	}
 }
 
+func TestClaudeContextRefreshAfterMalformedAndDuplicateReply(t *testing.T) {
+	for _, disabled := range []bool{false, true} {
+		t.Run(fmt.Sprintf("disableNative=%t", disabled), func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+			defer cancel()
+			peer, session, stream := openContextPeerWithNativeOption(t, ctx, disabled)
+			initial := expectContextSummary(t, peer)
+			drainContextStartup(t, ctx, stream, disabled)
+			peer.reply(initial.RequestID, `{"totalTokens":"invalid"}`)
+			peer.reply(initial.RequestID, `{"totalTokens":"invalid"}`)
+			if !disabled {
+				for _, reason := range []agent.NativeEventReason{agent.NativeEventUnsupported, agent.NativeEventConsumed} {
+					require.Equal(t, agent.NativeEventPayload{Reason: reason}, nextRawEvent(t, ctx, stream).Payload)
+				}
+			}
+
+			input := submitContextInput(t, ctx, peer, session)
+			result := fmt.Sprintf(`{"type":"result","subtype":"success","session_id":%q,"user_message_uuids":[%q],"usage":{"input_tokens":10,"output_tokens":4,"cache_read_input_tokens":6,"cache_creation_input_tokens":3}}`, session.ID(), input.Submission)
+			peer.send("%s", result)
+			refresh := expectContextSummary(t, peer)
+			require.NotEqual(t, initial.RequestID, refresh.RequestID)
+			response := fmt.Sprintf(`{"type":"control_response","response":{"subtype":"success","request_id":%q,"response":{"totalTokens":75}}}`, refresh.RequestID)
+			peer.send("%s", response)
+
+			turn := nextRawEvent(t, ctx, stream)
+			require.IsType(t, agent.UsageUpdatePayload{}, turn.Payload)
+			require.Equal(t, &agent.TurnUsagePayload{TurnID: input.Submission, TotalTokens: 23, Coverage: agent.UsageCoverageMain}, turn.Payload.(agent.UsageUpdatePayload).Turn)
+			sample := nextRawEvent(t, ctx, stream)
+			require.IsType(t, agent.UsageUpdatePayload{}, sample.Payload)
+			usage := sample.Payload.(agent.UsageUpdatePayload).Context
+			require.NotNil(t, usage)
+			assert.Equal(t, agent.ContextUsageAvailable, usage.State)
+			assert.Equal(t, new(int64(75)), usage.UsedTokens)
+			if disabled {
+				assert.Nil(t, turn.Native)
+				assert.Nil(t, sample.Native)
+			} else {
+				assertClaudeNative(t, turn, result)
+				assertClaudeNative(t, sample, response)
+			}
+		})
+	}
+}
+
+func TestClaudeCloseWithContextSampleInFlight(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	peer, session, stream := openContextPeer(t, ctx)
+	expectContextSummary(t, peer)
+	peer.send(`{"type":"system","subtype":"compact_boundary","session_id":%q}`, session.ID())
+	require.Equal(t, agent.ContextUsageUnknown, nextClaudeUsage(t, ctx, stream).Context.State)
+	require.NoError(t, session.Close(ctx))
+	require.NoError(t, session.Wait(ctx))
+}
+
 func TestClaudeContextSummarySeparatesForegroundAndCumulativeUsage(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()

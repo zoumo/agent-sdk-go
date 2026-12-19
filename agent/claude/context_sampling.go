@@ -14,7 +14,7 @@ import (
 const contextSampleTimeout = 2 * time.Second
 
 type contextSampling struct {
-	requests   chan uint64
+	lifetime   context.Context
 	cancel     context.CancelFunc
 	generation uint64
 	inFlight   bool
@@ -29,9 +29,7 @@ func (s *session) startContextSampling() {
 		return
 	}
 	lifetime, cancel := context.WithCancel(context.Background())
-	s.contextSampling.requests = make(chan uint64, 1)
-	s.contextSampling.cancel = cancel
-	go s.sampleContexts(lifetime, s.contextSampling.requests)
+	s.contextSampling = contextSampling{lifetime: lifetime, cancel: cancel}
 	s.requestContextSampleLocked()
 }
 
@@ -42,7 +40,7 @@ func (s *session) discardContextSampleLocked() {
 
 func (s *session) requestContextSampleLocked() {
 	sampler := &s.contextSampling
-	if sampler.requests == nil || s.closed {
+	if sampler.lifetime == nil || s.closed {
 		return
 	}
 	sampler.generation++
@@ -57,18 +55,7 @@ func (s *session) startContextSampleLocked() {
 	}
 	sampler.pending = false
 	sampler.inFlight = true
-	sampler.requests <- sampler.generation
-}
-
-func (s *session) sampleContexts(lifetime context.Context, requests <-chan uint64) {
-	for {
-		select {
-		case <-lifetime.Done():
-			return
-		case generation := <-requests:
-			s.sampleContext(lifetime, generation)
-		}
-	}
+	go s.sampleContext(sampler.lifetime, sampler.generation)
 }
 
 func (s *session) sampleContext(lifetime context.Context, generation uint64) {
@@ -132,7 +119,7 @@ func (s *session) beginModelChange() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	sampler := &s.contextSampling
-	if sampler.requests == nil || s.closed {
+	if sampler.lifetime == nil || s.closed {
 		return false
 	}
 	sampler.modelEdits++
@@ -164,7 +151,7 @@ func (s *session) observeModelChange() ([]agent.Event, error) {
 // invalidateContextLocked returns the update to the caller that owns the
 // trigger, so an incoming frame can publish it in that frame's batch.
 func (s *session) invalidateContextLocked() (agent.Event, error) {
-	if s.contextSampling.requests == nil || s.closed {
+	if s.contextSampling.lifetime == nil || s.closed {
 		return agent.Event{}, nil
 	}
 	event, err := s.contextUsageEvent(agent.ContextUsagePayload{

@@ -14,12 +14,10 @@ import (
 
 const capabilityField = "_sdkCapability"
 
-// Background owns a complete reported list for one attachment. A revision
-// check lets adapters ignore asynchronous observations superseded by newer
-// notifications, terminal evidence, or a replacement attachment.
+// Background owns a complete reported list for one attachment. Adapters
+// must reject stale asynchronous observations before updating the list.
 type Background struct {
-	revision uint64
-	entries  map[workKey]entry
+	entries map[workKey]entry
 }
 
 type workKey struct {
@@ -32,11 +30,8 @@ type entry struct {
 	native *agent.BackgroundCancel
 }
 
-func (b *Background) Revision() uint64 { return b.revision }
-
-// Invalidate drops live authority and supersedes all in-flight observations.
+// Invalidate clears the snapshot and revokes all cancellation authority.
 func (b *Background) Invalidate() {
-	b.revision++
 	b.entries = nil
 }
 
@@ -58,8 +53,8 @@ func (b *Background) Snapshot(state agent.SessionState) agent.SessionStatus {
 // Update commits a background-only observation and creates its full state
 // notification. Call it on the serialized observation path used for native
 // foreground events. A nil payload means there is no change to publish.
-func (b *Background) Update(revision uint64, state agent.SessionState, work []agent.BackgroundWork) (*agent.StateUpdatePayload, error) {
-	changed, err := b.Replace(revision, work)
+func (b *Background) Update(state agent.SessionState, work []agent.BackgroundWork) (*agent.StateUpdatePayload, error) {
+	changed, err := b.Replace(work)
 	if err != nil || !changed {
 		return nil, err
 	}
@@ -69,12 +64,7 @@ func (b *Background) Update(revision uint64, state agent.SessionState, work []ag
 
 // Replace commits a complete observation. Cancel on the input is the
 // adapter's native control object. The output snapshot adds SDK authority.
-// The revision advances even for identical observations, so a poll begun
-// before this observation cannot later undo it.
-func (b *Background) Replace(revision uint64, work []agent.BackgroundWork) (changed bool, err error) {
-	if revision != b.revision {
-		return false, nil
-	}
+func (b *Background) Replace(work []agent.BackgroundWork) (changed bool, err error) {
 	next := make(map[workKey]entry, len(work))
 	for _, item := range work {
 		if err := item.Validate(); err != nil {
@@ -99,7 +89,6 @@ func (b *Background) Replace(revision uint64, work []agent.BackgroundWork) (chan
 		return a.work == b.work
 	})
 	b.entries = next
-	b.revision++
 	return changed, nil
 }
 

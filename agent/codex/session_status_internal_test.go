@@ -25,7 +25,7 @@ func TestSessionStatusBackgroundQueue(t *testing.T) {
 	envelope := eventenvelope.Envelope{SessionID: "session"}
 	report := func(work ...agent.BackgroundWork) bool {
 		s.mu.Lock()
-		payload, err := s.background.Update(s.background.Revision(), s.foregroundStateLocked(), work)
+		payload, err := s.background.Update(s.foregroundStateLocked(), work)
 		s.mu.Unlock()
 		require.NoError(t, err)
 		if payload == nil {

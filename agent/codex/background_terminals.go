@@ -166,7 +166,7 @@ func (s *session) terminalEvents(terminals []ct.ThreadBackgroundTerminal) ([]age
 		s.mu.Unlock()
 		return nil, nil
 	}
-	payload, err := s.background.Update(s.background.Revision(), s.foregroundStateLocked(), work)
+	payload, err := s.background.Update(s.foregroundStateLocked(), work)
 	if err == nil {
 		s.terminals = terminals
 	}

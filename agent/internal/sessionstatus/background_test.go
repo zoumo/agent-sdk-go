@@ -21,7 +21,7 @@ func TestBackgroundCancellationAuthority(t *testing.T) {
 	list := []agent.BackgroundWork{task}
 	var a, b Background
 	for _, ledger := range []*Background{&a, &b} {
-		payload, err := ledger.Update(ledger.Revision(), agent.StateIdle, list)
+		payload, err := ledger.Update(agent.StateIdle, list)
 		require.NoError(t, err)
 		require.NotNil(t, payload)
 	}
@@ -46,21 +46,23 @@ func TestBackgroundCancellationAuthority(t *testing.T) {
 	_, err = a.Resolve(&replayed)
 	require.Error(t, err)
 
-	oldRevision := a.Revision()
 	a.Invalidate()
-	changed, err := a.Replace(oldRevision, list)
-	require.NoError(t, err)
-	assert.False(t, changed)
 	assert.Empty(t, a.Snapshot(agent.StateUnknown).Background)
 	_, err = a.Resolve(capability)
 	require.Error(t, err)
 
-	changed, err = a.Replace(a.Revision(), list)
+	changed, err := a.Replace(list)
 	require.NoError(t, err)
 	assert.True(t, changed)
 	_, err = a.Resolve(capability)
-	require.Error(t, err)
+	require.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
+	current := a.Snapshot(agent.StateIdle).Background
+	require.Len(t, current, 1)
+	resolved, err = a.Resolve(current[0].Cancel)
+	require.NoError(t, err)
+	assert.True(t, native.Equal(resolved))
+
 	task.TerminalID = "second-reference"
-	_, err = a.Replace(a.Revision(), []agent.BackgroundWork{task})
+	_, err = a.Replace([]agent.BackgroundWork{task})
 	require.Error(t, err)
 }

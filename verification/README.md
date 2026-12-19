@@ -88,3 +88,20 @@ export TLA2TOOLS="$tools/tla2tools.jar" LEAN_SYSROOT="$tools/lean"
 ## 2026-12-18 会话状态与中断
 
 复核点 `be397792aada03f6988abf33c9635a2ff91722e9` 删除公共事件、输入和中断回执中的工作身份。Input 与 Interrupt 仍以原生请求帧验证选址、去重和旧响应隔离。回执只比较本次调用结果及接纳证据，T2 对照在等待共享结果时注入错误的取消传播。EventStream 与 InteractionLedger 仍按来源、原生请求及附着范围校验。新增[原生帧测试](../agent/codex/recovery_handoff_internal_test.go)覆盖迟到完成、同 ID 复用及旧附着审批。
+
+## 2026-12-19 后台快照与按需采样
+
+复核点 `d61e4bb41bfabaca52b59e4a6857d03f04b5c0cd`。上一复核点 `7ec70af3` 与主干 `35192076` 的产品代码一致。旧清单在 EventStream 和 InteractionLedger 各报告四处变化，Input 和 Interrupt 各报告三个适配器文件变化。CoreLease 清单中的预留、登记和释放路径均与 `3d2f6cf2` 一致。
+
+`57773cc0` 删除了两端在同一次持有 Session 锁期间读取并立即比较的版本号。[Codex 轮询](../agent/codex/background_terminals.go)在 `terminalOrder` 内取序号，锁外查询，重新持锁后只接纳序号相符的成功列表，并过滤已结束项。明确不支持查询时单独清空。通知和轮询都先持有 `terminalOrder`，再在 `session.mu` 内检查关闭和恢复状态、替换快照，释放内锁后发布。[Claude 后台通知](../agent/claude/background.go)在 Session 锁内归并任务并替换快照。取消先解析凭证，锁外调用 StopTask，写前回调重新持锁解析。[快照](../agent/internal/sessionstatus/background.go)只在上次列表中同键且原生目标相同时复用凭证，清空后同 ID 再现须重新签发。
+
+`c9728280` 和 `6f21daaf` 将[采样](../agent/claude/context_sampling.go)改为启动时初始化生命周期，按需在锁内消耗 pending、登记 inFlight 并传入当时代次。协程复查关闭与代次，锁外以两秒期限请求摘要，结束或跳过时持锁释放占用并重查 pending。模型编辑期间暂停派发。关闭在锁内废弃代次、清 pending 并取消生命周期。[客户端读循环](../client/claude/context_summary.go)在完成等待前将观察与可选原文放入同一 FIFO 记录，已取消的响应可仅保留原文。适配器消费时再次核对代次。
+
+| 场景 | 与模型动作的对应关系 |
+|---|---|
+| EventStream | [Codex](../agent/codex/checkpoint.go) 将终态引发的快照追加到该帧的业务事件后再投影。轮询独立发布。[Claude](../agent/claude/session.go) 由观察循环投影并发布整批。Stage 从投影后开始，原文仍计入编码预算，Handoff、首错和容量判据沿用。 |
+| Input | 后台快照只读前台状态，摘要观察跳过前台状态更新。采样请求独立于提交和注入，Admit、Dispatch 和 Settle 仍以输入占用、原生写入和回执为依据。 |
+| InteractionLedger | 后台和用量事件没有可答引用。关闭在同一临界区取走待答登记，锁外结算。采样取消和任务凭证复查均不领取 Slot，也不发布回答结果。 |
+| Interrupt | 采样代次和列表序号各自独立。后台停止控制只针对任务，前台目标选择、Attempt 复用、等待者取消和迟到回执仍按原工作代次核对。 |
+
+上述模型沿用原搜索上界、证明、重放和故障对照。模型之外的列表新鲜度与原文字节由[终端测试](../agent/codex/background_terminals_test.go)覆盖，凭证隔离见[快照测试](../agent/internal/sessionstatus/background_test.go)，异常响应后刷新、迟到样本和关闭见[采样测试](../agent/claude/context_sampling_integration_test.go)。

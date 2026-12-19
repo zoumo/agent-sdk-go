@@ -17,6 +17,23 @@ import (
 )
 
 func TestBackgroundTerminalSnapshotAndNativeStop(t *testing.T) {
+	const a = `{"processId":"native-a","itemId":"cmd-a","command":"sleep 10","cwd":"/test"}`
+	const b = `{"processId":"native-b","itemId":"cmd-b","command":"sleep 20","cwd":"/test"}`
+	for _, tc := range []struct {
+		name string
+		data string
+	}{
+		{"includes completed terminal", a + "," + b},
+		{"empty", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			testBackgroundTerminalSnapshotAndNativeStop(t, a, b, tc.data)
+		})
+	}
+}
+
+func testBackgroundTerminalSnapshotAndNativeStop(t *testing.T, a, b, lateData string) {
+	t.Helper()
 	synctest.Test(t, func(t *testing.T) {
 		ctx := t.Context()
 		peer := &recoveryPeer{userAgent: "Codex Desktop/0.177.3 (test)", terminals: make(chan recoveryRequest, 4)}
@@ -30,8 +47,6 @@ func TestBackgroundTerminalSnapshotAndNativeStop(t *testing.T) {
 		defer opened.Close(ctx)
 
 		const list = "thread/backgroundTerminals/list"
-		const a = `{"processId":"native-a","itemId":"cmd-a","command":"sleep 10","cwd":"/test"}`
-		const b = `{"processId":"native-b","itemId":"cmd-b","command":"sleep 20","cwd":"/test"}`
 		request := func(method string) recoveryRequest {
 			t.Helper()
 			synctest.Wait()
@@ -103,10 +118,12 @@ func TestBackgroundTerminalSnapshotAndNativeStop(t *testing.T) {
 
 		time.Sleep(terminalPollInterval)
 		poll = request(list)
-		peer.notifyItem(t, "1", "T3", "completed", `{"type":"commandExecution","id":"cmd-a","command":"sleep 10","cwd":"/test","commandActions":[],"status":"failed","exitCode":-1}`)
+		const completed = `{"type":"commandExecution","id":"cmd-a","command":"sleep 10","cwd":"/test","commandActions":[],"status":"failed","exitCode":-1}`
+		peer.notifyItem(t, "1", "T3", "completed", completed)
 		synctest.Wait()
 		require.Len(t, opened.Status().Background, 1)
-		reply(poll, `"result":{"data":[`+a+`,`+b+`]}`)
+		reply(poll, `"result":{"data":[`+lateData+`]}`)
+		require.Len(t, opened.Status().Background, 1)
 		require.Equal(t, "native-b", opened.Status().Background[0].TerminalID)
 		reply(request(list), `"result":{"data":[`+b+`]}`)
 		require.Equal(t, agent.ErrorUnsupported, agent.CodeOf(opened.CancelBackground(ctx, stale)))
@@ -139,6 +156,8 @@ func TestBackgroundTerminalSnapshotAndNativeStop(t *testing.T) {
 			if event.Native != nil && strings.Contains(string(event.Native.Raw), `"id":"cmd-a"`) &&
 				strings.Contains(string(event.Native.Raw), `"method":"item/completed"`) {
 				require.False(t, settledBatch)
+				wantRaw := []byte(`{"method":"item/completed","params":{"threadId":"1","turnId":"T3","completedAtMs":1234,"item":` + completed + `}}`)
+				require.Equal(t, wantRaw, []byte(event.Native.Raw))
 				require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventExpanded}, event.Payload)
 				result, err := stream.Next(ctx)
 				require.NoError(t, err)

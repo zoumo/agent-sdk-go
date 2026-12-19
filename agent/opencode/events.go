@@ -56,23 +56,23 @@ func (s *session) receive() error {
 		case <-s.conn.done:
 			// The single SSE reader has stopped. Deliver frames already routed to us.
 			for len(s.incoming) > 0 {
-				if err := s.publish(<-s.incoming); err != nil {
+				if err := s.publish(s.lifetime, <-s.incoming); err != nil {
 					return err
 				}
 			}
 			return s.conn.cause
 		case e := <-s.incoming:
-			if err := s.publish(e); err != nil {
+			if err := s.publish(s.lifetime, e); err != nil {
 				return err
 			}
 		}
 	}
 }
 
-func (s *session) publish(e *opencode.Event) error {
+func (s *session) publish(ctx context.Context, e *opencode.Event) error {
 	var events []agent.Event
 	id := owner(e)
-	item, payload, err := s.project(e, id)
+	item, payload, err := s.project(ctx, e, id)
 	if err != nil {
 		return err
 	}
@@ -147,10 +147,10 @@ func (s *session) deliver(events []agent.Event) error {
 	return nil
 }
 
-func (s *session) project(e *opencode.Event, id string) (string, agent.Payload, error) {
+func (s *session) project(ctx context.Context, e *opencode.Event, id string) (string, agent.Payload, error) {
 	switch e.Type {
 	case "session.deleted", "session.execution.started", "session.execution.succeeded", "session.execution.failed", "session.execution.interrupted":
-		if err := s.expireWork(e); err != nil {
+		if err := s.expireWork(ctx, e, id); err != nil {
 			return "", nil, err
 		}
 		if id != s.id {

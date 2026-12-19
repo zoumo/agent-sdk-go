@@ -102,6 +102,58 @@ func TestResumeAfterStreamLoss(t *testing.T) {
 	require.Equal(t, agent.StateIdle, s.Status().State)
 }
 
+func TestBusyResumeRechecksPermissions(t *testing.T) {
+	ctx, p, c := start(t)
+	opts := agent.ResumeOptions{SessionID: "ses_saved", OpenOptions: agent.OpenOptions{Cwd: "/remote", DisableNativeEvents: true}}
+	info := &opencode.SessionInfo{ID: opts.SessionID, Location: opencode.LocationPublicRef{Directory: opts.Cwd}}
+	p.snapshot(info, `{"data":[]}`)
+	// Establish matching permission rules before resuming a busy session.
+	first, err := c.Resume(ctx, opts)
+	require.NoError(t, err)
+	require.NoError(t, first.Close(ctx))
+	p.mu.Lock()
+	info.Time.Busy = new(3.0)
+	snapshot := p.control
+	checks := 0
+	const independent = `{"id":"independent","sessionID":"ses_saved","action":"external","resources":[]}`
+	p.control = func(w http.ResponseWriter, r *http.Request) {
+		if path.Base(r.URL.Path) != "permission" {
+			snapshot(w, r)
+			return
+		}
+		checks++
+		switch checks {
+		case 1:
+			fmt.Fprint(w, `{"data":[{"id":"work","sessionID":"ses_saved","action":"probe","resources":[]},`+independent+`]}`)
+		case 2:
+			fmt.Fprint(w, `{"data":[`+independent+`]}`)
+		default:
+			t.Errorf("unexpected permission check %d", checks)
+			w.WriteHeader(http.StatusBadRequest)
+		}
+	}
+	p.mu.Unlock()
+	s, err := c.Resume(ctx, opts)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = s.Close(ctx) })
+	reader, err := s.Events()
+	require.NoError(t, err)
+	next := func() agent.Payload {
+		t.Helper()
+		event, err := reader.Next(ctx)
+		require.NoError(t, err)
+		return event.Payload
+	}
+	work := next().(agent.InteractionRequestedPayload)
+	external := next().(agent.InteractionRequestedPayload)
+	p.frames <- `{"id":"end","type":"session.execution.interrupted","data":{"sessionID":"ses_saved"}}`
+	require.Equal(t, agent.InteractionClosedPayload{Interaction: work.Interaction, Outcome: agent.InteractionExpired}, next())
+	require.Equal(t, agent.StateRequiresAction, next().(agent.StateUpdatePayload).State)
+	p.frames <- `{"id":"independent","type":"permission.replied","data":{"sessionID":"ses_saved","requestID":"independent"}}`
+	require.Equal(t, agent.InteractionClosedPayload{Interaction: external.Interaction, Outcome: agent.InteractionAnswered}, next())
+	require.Equal(t, agent.StateIdle, s.Status().State)
+}
+
 func TestResumeGuards(t *testing.T) {
 	ctx, p, c := start(t)
 	o := agent.ResumeOptions{SessionID: "ses_saved", OpenOptions: agent.OpenOptions{Cwd: "/remote"}}
@@ -207,6 +259,7 @@ func TestResumeMergesBufferedEvents(t *testing.T) {
 	p.children = map[string][]opencode.SessionInfo{
 		info.ID: {{ID: "ses_child", ParentID: &info.ID, Location: info.Location}},
 	}
+	childChecked := false
 	permission := `{"id":"perm","sessionID":"ses_saved","action":"probe","resources":["demo"]}`
 	p.control = func(w http.ResponseWriter, r *http.Request) {
 		if path.Base(r.URL.Path) != "permission" {
@@ -214,9 +267,15 @@ func TestResumeMergesBufferedEvents(t *testing.T) {
 			return
 		}
 		if r.URL.Path == "/api/session/ses_child/permission" {
+			if childChecked {
+				fmt.Fprint(w, `{"data":[]}`)
+				return
+			}
+			childChecked = true
 			fmt.Fprint(w, `{"data":[{"id":"perm","sessionID":"ses_child","action":"child","resources":["child"]}]}`)
 			return
 		}
+		p.frames <- `{"id":"child-end","type":"session.execution.failed","data":{"sessionID":"ses_child"}}`
 		p.frames <- `{"id":"previous","type":"session.text.delta","created":1,"data":{"sessionID":"ses_saved","assistantMessageID":"older","delta":"history"}}`
 		p.frames <- `{"id":"queued","type":"session.inbox.enqueued","created":2,"data":{"sessionID":"ses_saved","inboxID":"queued","item":{"type":"user","payload":{"text":"pending"}}}}`
 		p.frames <- `{"id":"old-ask","type":"permission.asked","data":{"id":"perm","sessionID":"ses_saved","action":"old","resources":["old"]}}`
@@ -242,6 +301,9 @@ func TestResumeMergesBufferedEvents(t *testing.T) {
 	child := e.Payload.(agent.InteractionRequestedPayload)
 	require.Equal(t, "child", child.Request.Title)
 	require.Equal(t, map[string]any{"opencode": map[string]any{"sessionID": "ses_child", "parentID": info.ID}}, e.Meta)
+	e, err = reader.Next(ctx)
+	require.NoError(t, err)
+	require.Equal(t, agent.InteractionClosedPayload{Interaction: child.Interaction, Outcome: agent.InteractionExpired}, e.Payload)
 	e, err = reader.Next(ctx)
 	require.NoError(t, err)
 	req := e.Payload.(agent.InteractionRequestedPayload)

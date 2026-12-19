@@ -13,6 +13,8 @@ output-options:
     - session.permission.reply
     - session.inbox.list
     - session.message.get
+    - session.message.list
+    - session.switchModel
     - session.form.create
     - session.form.list
     - session.form.cancel

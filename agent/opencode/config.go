@@ -140,7 +140,12 @@ func (s *session) create(ctx context.Context, cfg *configuration) error {
 	if info.Location.Directory != s.dir || info.Permissions == nil || !slices.Equal(*info.Permissions, *cfg.request.Permissions) {
 		return &agent.Error{Code: agent.ErrorFailedPrecondition, Reason: "session_configuration_mismatch"}
 	}
-	err = s.registerMCP(ctx, cfg.servers)
+	return s.configure(ctx, cfg, true)
+}
+
+func (s *session) configure(ctx context.Context, cfg *configuration, created bool) error {
+	client := s.conn.client
+	err := s.registerMCP(ctx, cfg.servers)
 	instructionAttempted := err == nil && cfg.prompt != ""
 	if instructionAttempted {
 		if putErr := client.PutInstruction(ctx, s.id, instructionKey, cfg.prompt); putErr != nil {
@@ -159,7 +164,7 @@ func (s *session) create(ctx context.Context, cfg *configuration) error {
 	}
 	if err != nil {
 		cleanupErr := s.cleanup(ctx)
-		if instructionAttempted {
+		if instructionAttempted && created {
 			rollback, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 			defer cancel()
 			if removeErr := client.RemoveInstruction(rollback, s.id, instructionKey); removeErr != nil && !notFound(removeErr) {

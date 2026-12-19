@@ -1,0 +1,31 @@
+# OpenCode Server
+
+[公开 Go 示例](../examples/opencode/main.go) 使用 OpenCode 2.6.4 和已配置的 `magpie/group/worker`。从 SDK 根目录运行，`-cwd` 指向服务端项目的绝对路径。示例将原生会话 ID 写入标准错误，将回复增量写入标准输出。
+
+```sh
+go run ./agent/examples/opencode -bin /path/to/opencode -cwd /absolute/project
+go run ./agent/examples/opencode -connect http://127.0.0.1:4096 -cwd /absolute/project -resume "$SESSION_ID"
+```
+
+- `agentopencode.New(agentopencode.Config{})` 默认启动本地 opencode。通过 `Config.Launch` 指定可执行文件、目录和环境。Core.Stop 结束子进程。
+- `Config.Connect` 接受 `agentopencode.Endpoint(url)` 返回的指针。远端使用 HTTPS，回环地址也支持 HTTP。示例从 `OPENCODE_SERVER_PASSWORD` 读取 Basic 认证密码。外部服务由宿主管理。
+- 两种入口都支持省略 `-resume` 创建会话，或指定 ID 恢复。跨进程恢复要求服务能读取同一份原生会话存储。示例只处理单轮文本，遇到交互请求会退出。需要处理审批或表单时，从唯一的 Events 消费者取得新引用并调用 Session.Answer。
+
+## 恢复契约
+
+断流会终止旧附着。保存 Session.ID，启动新 Core，调用 Resume 并传入完整的 OpenOptions。相同 Core 上先关闭已有附着。服务端必须返回相同 ID 和目录。RequireUnarchived 会拒绝已归档会话。
+
+Resume 在订阅后读取会话、消息分页、inbox、待答权限和表单。历史消息仅用于核对身份。待答请求获得新的 InteractionRef。流中断期间丢失的增量无法补齐，Provider 仅支持普通恢复。提交结果未知时保留原 Submission 供核对，恢复过程不会重投。
+
+仅凭忙碌时间无法定位 execution 时，状态为 unknown，有待答请求时显示 requires_action。Interrupt 需要观察到原生 execution.started，且发送前再次核对忙碌时间。服务端的中断按会话生效，严格定向中断要求单一写入者。活动执行期间需要更换模型、权限、指令或重新注册工具时，等待空闲后再恢复。
+
+模型格式为 provider/model，首个斜杠之后的内容属于模型 ID。首次追加指令进入 system，后续显式替换的位置由原生端决定，省略保留已有指令。每次恢复重新解析 MCP 文件来源。关闭只清理当前附着创建的注册项。失败时检查 agent.OpenFailure.Released 和 Close 错误。原生会话配置可能已经写入，重试时传入完整期望配置。
+
+## 真实验证
+
+本地 Magpie 在回环地址 3425 提供 group/worker。测试为服务创建临时 HOME 和项目，使用测试凭据。以下命令分别覆盖重启恢复与完整 Provider 入口。
+
+```sh
+OPENCODE_PROVIDER_BIN=/path/to/opencode go test -count=1 -v ./agent/opencode/tests/e2e -run TestLiveResumeAfterRestart
+OPENCODE_PROVIDER_BIN=/path/to/opencode go test -count=1 -v ./agent/opencode/tests/e2e
+```

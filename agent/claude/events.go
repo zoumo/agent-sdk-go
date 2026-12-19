@@ -1060,7 +1060,7 @@ func (s *session) stateEvent(received claude.Received) ([]agent.Event, error) {
 		)
 	}
 
-	payload, settled, cleared := s.applyStateObservation(state)
+	payload, settled, _ := s.applyStateObservation(state)
 	if payload == nil {
 		return nil, nil
 	}
@@ -1084,9 +1084,6 @@ func (s *session) stateEvent(received claude.Received) ([]agent.Event, error) {
 	)
 	if err != nil {
 		return nil, err
-	}
-	if state == agent.StateIdle {
-		unified.Work = &agent.WorkEvidence{ID: cleared, Status: agent.WorkInactive}
 	}
 	return append(closed, unified), nil
 }

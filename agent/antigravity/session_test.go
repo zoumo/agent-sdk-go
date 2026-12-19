@@ -59,7 +59,7 @@ func TestPromptEventsKeepWireOrder(t *testing.T) {
 	withTrace := agent.WithTraceContext(ctx, agent.TraceContext{Traceparent: "00-1234567890abcdef1234567890abcdef-1234567890abcdef-01"})
 	receipt, err := s.StartOrSteer(withTrace, input)
 	require.NoError(t, err)
-	assert.Equal(t, agent.InputAppliedBestEffort, receipt.Result)
+	assert.Equal(t, agent.InputApplied, receipt.Result)
 	assert.Equal(t, new(true), receipt.Acceptance.Sent)
 	assert.Nil(t, receipt.Acceptance.NativeAccepted)
 	assert.NotEmpty(t, receipt.Submission)
@@ -574,7 +574,7 @@ func TestPromptUsageAcrossWriteConfirmation(t *testing.T) {
 					accepted = <-submitted
 					require.NoError(t, accepted.err)
 				}
-				assert.Equal(t, agent.InputAppliedBestEffort, accepted.receipt.Result)
+				assert.Equal(t, agent.InputApplied, accepted.receipt.Result)
 				assert.Equal(t, new(true), accepted.receipt.Acceptance.Sent)
 				if turn != nil {
 					assert.Equal(t, accepted.receipt.Submission, turn.TurnID)
@@ -880,7 +880,7 @@ func TestSteerInterruptAndClose(t *testing.T) {
 	require.NoError(t, err)
 	next := p.next(t, ctx, "session/prompt")
 	assert.NotEqual(t, first.Submission, steered.Submission)
-	assert.Equal(t, agent.InputAppliedBestEffort, steered.Result)
+	assert.Equal(t, agent.InputApplied, steered.Result)
 	assert.NotEqual(t, initial.ID, next.ID)
 
 	p.reply(t, initial, map[string]any{"stopReason": "end_turn"})
@@ -888,7 +888,6 @@ func TestSteerInterruptAndClose(t *testing.T) {
 	interrupt, err := s.Interrupt(ctx, agent.InterruptOptions{})
 	require.NoError(t, err)
 	assert.Equal(t, agent.InterruptAcknowledged, interrupt.Result)
-	assert.Equal(t, first.Submission, interrupt.Target)
 	req := p.next(t, ctx, "session/cancel")
 	assert.JSONEq(t, `{"sessionId":"synthetic-session"}`, string(req.Params))
 	p.reply(t, next, map[string]any{"stopReason": string(agent.PermissionCancelled)})
@@ -934,7 +933,7 @@ func TestInterruptCancelsPendingInteractions(t *testing.T) {
 	stream, err := s.Events()
 	require.NoError(t, err)
 	nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
-	input, err := s.StartOrSteer(ctx, textInput("ask questions"))
+	_, err = s.StartOrSteer(ctx, textInput("ask questions"))
 	require.NoError(t, err)
 	prompt := p.next(t, ctx, "session/prompt")
 
@@ -954,7 +953,6 @@ func TestInterruptCancelsPendingInteractions(t *testing.T) {
 	receipt, err := s.Interrupt(ctx, agent.InterruptOptions{})
 	require.NoError(t, err)
 	assert.Equal(t, agent.InterruptAcknowledged, receipt.Result)
-	assert.Equal(t, input.Submission, receipt.Target)
 	var cancels int
 	replies := make(map[string]string)
 	for range 3 {
@@ -1135,11 +1133,10 @@ func testInterruptedWriteHoldsNewWorkUntilSettled(t *testing.T) {
 		require.NoError(t, ctx.Err(), "interrupt did not return")
 	}
 	unknown := <-receipts
-	assert.NotEmpty(t, unknown.Target)
 	assert.Equal(t, agent.Acceptance{}, unknown.Acceptance)
 	repeated, err := s.Interrupt(ctx, agent.InterruptOptions{})
 	require.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
-	assert.Equal(t, agent.InterruptReceipt{Target: unknown.Target, Acceptance: agent.Acceptance{Sent: new(false)}}, repeated)
+	assert.Equal(t, agent.InterruptReceipt{Acceptance: agent.Acceptance{Sent: new(false)}}, repeated)
 	blocked, err := s.StartOrSteer(ctx, textInput("too early"))
 	require.NoError(t, err)
 	assert.Equal(t, agent.InputNotApplied, blocked.Result)
@@ -1163,7 +1160,7 @@ func testInterruptedWriteHoldsNewWorkUntilSettled(t *testing.T) {
 	synctest.Wait()
 	next, err := s.StartOrSteer(ctx, textInput("after the cancel write"))
 	require.NoError(t, err)
-	assert.Equal(t, agent.InputAppliedBestEffort, next.Result)
+	assert.Equal(t, agent.InputApplied, next.Result)
 	peer.next(t, ctx, "session/prompt")
 	peer.request(t, "next-form", "elicitation/create", formParams)
 	nextEvent(t, ctx, stream, agent.EventInteractionRequested)
@@ -1198,16 +1195,15 @@ func TestInterruptFirstPromptDuringWrite(t *testing.T) {
 		require.NoError(t, <-interruptErr)
 		prompt := <-promptResult
 		interrupted := <-interruptResult
-		assert.Equal(t, agent.InputAppliedBestEffort, prompt.Result)
+		assert.Equal(t, agent.InputApplied, prompt.Result)
 		assert.Equal(t, agent.InterruptAcknowledged, interrupted.Result)
-		assert.Equal(t, prompt.Submission, interrupted.Target)
 	})
 }
 
 func TestInterruptWithdrawsQueuedSteer(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		_, s, peer, writer, ctx := blockedWriterSession(t, `"method":"session/set_config_option"`, 1)
-		first, err := s.StartOrSteer(ctx, textInput("first"))
+		_, err := s.StartOrSteer(ctx, textInput("first"))
 		require.NoError(t, err)
 		peer.next(t, ctx, "session/prompt")
 		configErr := make(chan error, 1)
@@ -1251,11 +1247,11 @@ func TestInterruptWithdrawsQueuedSteer(t *testing.T) {
 		nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
 		nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
 		require.NoError(t, <-interruptErr)
-		assert.Equal(t, agent.InterruptReceipt{Target: first.Submission, Result: agent.InterruptAcknowledged, Acceptance: agent.Acceptance{Sent: new(true)}}, <-interruptResult)
+		assert.Equal(t, agent.InterruptReceipt{Result: agent.InterruptAcknowledged, Acceptance: agent.Acceptance{Sent: new(true)}}, <-interruptResult)
 
 		next, err := s.StartOrSteer(ctx, textInput("after cancel"))
 		require.NoError(t, err)
-		assert.Equal(t, agent.InputAppliedBestEffort, next.Result)
+		assert.Equal(t, agent.InputApplied, next.Result)
 		assert.Contains(t, string(peer.next(t, ctx, "session/prompt").Params), "after cancel")
 		synctest.Wait()
 		assert.Empty(t, peer.in)
@@ -1546,7 +1542,7 @@ func TestStartOrSteerCancelsQueuedAndBlockedWrites(t *testing.T) {
 			synctest.Wait()
 			followUp, err := s.StartOrSteer(ctx, textInput("after unblock"))
 			require.NoError(t, err)
-			assert.Equal(t, agent.InputAppliedBestEffort, followUp.Result)
+			assert.Equal(t, agent.InputApplied, followUp.Result)
 			assert.Equal(t, new(true), followUp.Acceptance.Sent)
 			second := peer.next(t, ctx, "session/prompt")
 			peer.reply(t, first, map[string]any{"stopReason": "end_turn"})

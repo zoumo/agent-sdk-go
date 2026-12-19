@@ -47,7 +47,7 @@ func TestStartOrSteerMapsMinimalEventsAndPreservesNativeEvidence(t *testing.T) {
 		Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "hello"}}},
 	})
 	require.NoError(t, err)
-	assert.Equal(t, agent.InputAppliedBestEffort, receipt.Result)
+	assert.Equal(t, agent.InputApplied, receipt.Result)
 	assert.NotEmpty(t, receipt.Submission)
 	require.NotNil(t, receipt.Acceptance.Sent)
 	assert.True(t, *receipt.Acceptance.Sent)
@@ -58,7 +58,7 @@ func TestStartOrSteerMapsMinimalEventsAndPreservesNativeEvidence(t *testing.T) {
 		Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "follow-up"}}},
 	})
 	require.NoError(t, err)
-	assert.Equal(t, agent.InputAppliedBestEffort, second.Result)
+	assert.Equal(t, agent.InputApplied, second.Result)
 	assert.NotEmpty(t, second.Submission)
 	assert.NotEqual(t, receipt.Submission, second.Submission)
 	require.NotNil(t, second.Acceptance.Sent)
@@ -361,7 +361,6 @@ func TestAnswerRejectsUnknownRefAndInterruptHasNoActiveWork(t *testing.T) {
 	receipt, err := session.Interrupt(ctx, agent.InterruptOptions{})
 	require.NoError(t, err)
 	assert.Equal(t, agent.InterruptNoActiveWork, receipt.Result)
-	assert.Empty(t, receipt.Target)
 }
 
 func requireClaudeMeta(t *testing.T, event agent.Event) map[string]any {

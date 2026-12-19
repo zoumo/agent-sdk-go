@@ -9,6 +9,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent/internal/telemetry"
 	"github.com/zoumo/agent-sdk-go/client/codex"
 	codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
+	"github.com/zoumo/agent-sdk-go/internal/codexbridge"
 )
 
 func (s *session) Inject(ctx context.Context, input agent.Input) (receipt agent.InjectReceipt, err error) {
@@ -40,14 +41,17 @@ func (s *session) Inject(ctx context.Context, input agent.Input) (receipt agent.
 		s.mu.Unlock()
 		return receipt, adapterError(
 			agent.ErrorFailedPrecondition, agent.ErrorReasonForCode("inject", agent.ErrorFailedPrecondition),
-			"another input is in flight or its outcome is unknown", nil,
+			"another input is in flight", nil,
 		)
 	}
 	s.mu.Unlock()
 
+	var write codexbridge.InputWrite
+	ctx = codexbridge.TrackInput(ctx, &write)
 	injectErr := native.Inject(ctx, []json.RawMessage{item})
 	s.mu.Lock()
 	if native == s.native {
+		s.mainTurn.writeDone = write.Done
 		s.mainTurn.endInject()
 	}
 	s.mu.Unlock()

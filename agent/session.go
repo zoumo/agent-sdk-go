@@ -33,16 +33,16 @@ type Session interface {
 	// leaves Submission empty and leaves the input with the caller.
 	StartOrSteer(ctx context.Context, input Input) (InputReceipt, error)
 
-	// Answer rechecks the live session, current work, request identity, and
-	// answer kind before sending. An interaction is answerable at most once.
+	// Answer rechecks the live session, request identity, and answer kind before
+	// sending. An interaction is answerable at most once.
 	Answer(
 		ctx context.Context,
 		interaction InteractionRef,
 		answer Answer,
 	) (InteractionReceipt, error)
 
-	// Interrupt targets work already confirmed for this session. It returns
-	// no_active_work without a native interrupt when no work is active.
+	// Interrupt stops the foreground request already confirmed for this session.
+	// It returns no_active_work without a native interrupt when none is active.
 	Interrupt(
 		ctx context.Context,
 		options InterruptOptions,
@@ -74,21 +74,13 @@ type Acceptance struct {
 	NativeRecorded *bool
 }
 
-// InputResult describes what the provider could truthfully confirm about input
-// after StartOrSteer. The values are part of the public contract.
+// InputResult records whether StartOrSteer applied the input. Detailed
+// evidence lives in Acceptance; errors carry an unknown or rejected result.
 type InputResult string
 
 const (
-	// InputAppliedCurrentWork means the provider accepted the input as current
-	// work already observed for the session.
-	InputAppliedCurrentWork InputResult = "applied_current_work"
-	// InputAppliedNewWork means the provider accepted the input with a new work
-	// identity, or no current work was known before the operation.
-	InputAppliedNewWork InputResult = "applied_new_work"
-	// InputAppliedBestEffort means the local write succeeded but the provider did
-	// not prove where or whether the input was scheduled. An adapter may retain
-	// internal candidate state for attribution without changing this result.
-	InputAppliedBestEffort InputResult = "applied_best_effort"
+	// InputApplied reports a successful submission. Acceptance records native evidence.
+	InputApplied InputResult = "applied"
 	// InputNotApplied means the input was definitely not applied. Submission is
 	// empty; the caller retains the input and controls any retry.
 	InputNotApplied InputResult = "not_applied"
@@ -100,7 +92,6 @@ const (
 // started or completed.
 type InputReceipt struct {
 	Submission string
-	WorkID     string
 	Result     InputResult
 	Acceptance Acceptance
 }
@@ -124,10 +115,9 @@ const (
 	InterruptNoActiveWork InterruptResult = "no_active_work"
 )
 
-// InterruptReceipt identifies the target work known to the session and the
-// control acknowledgement observed for the interrupt.
+// InterruptReceipt records the control acknowledgement observed for the
+// interrupt. The selected native target remains private to the session.
 type InterruptReceipt struct {
-	Target     string
 	Result     InterruptResult
 	Acceptance Acceptance
 }

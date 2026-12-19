@@ -11,6 +11,7 @@ import (
 	"os"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/zoumo/agent-sdk-go/internal/pirpc"
@@ -32,6 +33,8 @@ type Session struct {
 	closeInput  sync.Once
 	closeOutput sync.Once
 	writes      sync.WaitGroup
+
+	promptWriting atomic.Bool
 
 	inputCloseErr  error
 	outputCloseErr error
@@ -407,11 +410,22 @@ func (s *Session) request(ctx context.Context, command string, fields map[string
 	s.writes.Add(1)
 	s.mu.Unlock()
 	defer func() { s.mu.Lock(); delete(s.pending, id); s.mu.Unlock() }()
+	s.promptWriting.Store(command == "prompt")
 	written := s.writeFrame(frame)
 	sent := false
 	for {
 		select {
 		case reply := <-ch:
+			// A prompt response can beat the writer. Finish the write before
+			// admitting the next input, but keep the reply if waiting stops.
+			if command == "prompt" && written != nil {
+				select {
+				case writeErr := <-written:
+					_ = writeErr // The reply settles this command. writeFrame handles write failures.
+				case <-ctx.Done():
+				case <-s.done:
+				}
+			}
 			return checkResponse(command, reply)
 		case writeErr := <-written:
 			if writeErr != nil {
@@ -441,6 +455,12 @@ func (s *Session) request(ctx context.Context, command string, fields map[string
 	}
 }
 
+// PromptWritePending reports an unfinished prompt write, including when the
+// caller has stopped waiting. Waiting for a response alone does not count.
+func (s *Session) PromptWritePending() bool {
+	return s.promptWriting.Load()
+}
+
 // writeFrame starts a write after its caller acquires writeToken and registers
 // it with writes. Close can unblock the write through the owned input stream.
 func (s *Session) writeFrame(frame []byte) <-chan error {
@@ -448,6 +468,7 @@ func (s *Session) writeFrame(frame []byte) <-chan error {
 	go func() {
 		defer s.writes.Done()
 		n, writeErr := s.input.Write(frame)
+		s.promptWriting.Store(false)
 		if writeErr == nil && n != len(frame) {
 			writeErr = io.ErrShortWrite
 		}

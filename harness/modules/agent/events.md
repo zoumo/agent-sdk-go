@@ -18,6 +18,18 @@ generated: { by: "codex/gpt-6", at: "2026-12-01T16:57:50Z" }
 
 ![Session 取流时序：首次取流交付早到事件，原生连接终止后从恢复得到的新 Session 取流](assets/session-events-sequence.svg)
 
+### 共享会话的实时观察
+
+原生服务支持多客户端共享同一 Session 时，当前附着收到的有效实时事件按所属 Session 交付。以 Codex 为例，客户端 A 和 B 附着到同一 app-server 的同一主 thread。B 提交输入后，A 的统一事件流应能观察此前未知的 Turn，即使 A 从未提交输入，或已经观察到 `idle`。关闭[原生事件](#原生事件)投影后仍须交付对应的统一事件。
+
+仅凭 Turn ID 陌生、缺少本地提交或前台空闲，无法判定通知过期。其他 thread 的事件不得混入主工作，旧附着的迟到通知和已确认过期的事件不得重启工作。仅凭新 Turn 的出现无法将它关联到结果未知的本地输入，也不能单凭可见的 ID 发起中断或回答审批。[输入回执](design.md#回执) · [中断回执](design.md#中断回执) · [交互与回答权限](design.md#交互与回答权限)
+
+验收覆盖两种初始状态。第一种，A 从未提交输入。第二种，A 的 Turn X 开始后，thread 报告 `idle`。在两种情况下，B 都启动新 Turn Y，A 按以下顺序观察同一条流。
+
+1. Y 的消息增量先到，A 立即读到统一内容增量。此时尚无 Y 开始的证据。
+2. Y 的 `turn/started` 到达，A 观察到 Y 活跃。在有 X 的场景中，X 迟到的 `turn/completed` 只结算 X，前台仍为 Y。
+3. Y 的 `turn/completed` 到达，A 读到 Y 的终态。全程无需 A 追加输入。
+
 ### 历史回放流
 
 对 `ResumeWithReplay` 返回的 Session，首次 `Next` 开始读取已核实的历史。唯一消费者按以下顺序读同一个流。
@@ -97,11 +109,11 @@ generated: { by: "codex/gpt-6", at: "2026-12-01T16:57:50Z" }
 
 `session.state_update` 包含完整的 `SessionStatus`。前台 `state` 取 `idle`、`running`、`requires_action` 或 `unknown`。已知后台工作以 `background` 数组交付，未报告时为 `[]`。旧记录的 `state: null` 和缺失的 `background` 分别解码为 `unknown` 和 `[]`。`previousState` 是必填字符串，取值为 `idle`、`running`、`requires_action` 或 `unknown`。适配器无法确认前态时使用 `unknown`，此时消费者无法据此确认发生过状态转换。输入接纳、消息增量、工具结果和已答复交互本身都不能证明工作已经开始或结束。信息、用量、可用命令或配置选项只有在原生观察能提供对应字段时才发布。请求与关闭事件关联到同一 `InteractionRef`，实际回答仍须由原 Session 校验。[交互与回答权限](design.md#交互与回答权限)
 
-实时信封可携带 `work`。`work.id` 在当前 Session 内关联工作、输入回执的 `workId` 和中断目标。`child=true` 表示子线程，即使 ID 相同也不能关联根工作。显式回放不携带工作证据。缺少 `work` 或 `status` 时不改变工作状态。
+Codex 从 `thread/start`、显式或自动 `thread/resume` 的根线程快照初始化前台，后续由根 `thread/status/changed` 更新。`idle` 对应 `idle`，`active` 对应 `running`，带 `waitingOnApproval` 或 `waitingOnUserInput` 时对应 `requires_action`。断连、`notLoaded`、系统错误与未知状态对应 `unknown`。Turn 边界事件保留来源、结束原因和错误并携带当前快照。Turn、子线程和交互本身不改变根状态。自动恢复先处理暂存请求，响应后的新状态优先于恢复快照。没有通知重放时仍可从快照查询当前状态。
 
-仅根工作状态事件提供 `work.status`。Codex 开始或恢复活跃工作时报告 `active`，确认 Turn 完成时报告 `terminal`，两者都带 ID。线程空闲和恢复到空闲时报告 `inactive`，尽可能带上刚失活的 ID。Claude 主会话空闲时报告 `inactive`，携带本次实际撤销的中断目标 ID，没有目标时省略。`inactive` 不能证明工作已完成。迟到的失活和终态只撤销匹配的目标，无 ID 的空闲不能撤销仅由新回执确认的目标。子线程和交互结算产生的状态变化不能替代根工作终态。
+Codex 已知来源时在 `_meta.codex.sourceThreadId` 保留根或子线程 ID，已知父线程时另附 `parentThreadId`。来源缺失时不推断父级。迟到的完成只结算对应的原生请求。
 
-后台工作集合变化时，适配器先提交快照，再以同一事件类型按序发布。仅后台变化时，前态和当前前台状态相同，事件省略 `work`、`stopReason` 和 `error`。查询和订阅并用时，消费者可收到积压快照，并用事件触发重新查询。来自实时原生帧的后台快照按同源批次交付，与同帧的工具结果共用一份原文。独立查询或恢复后对账生成的快照没有实时原文。前台状态与已知后台工作共用实时快照的决策见 [ADR 0010](../../adr/0010-session-status-snapshot.md)。
+后台工作集合变化时，适配器先提交快照，再以同一事件类型按序发布。仅后台变化时，前态和当前前台状态相同，事件省略 `stopReason` 和 `error`。查询和订阅并用时，消费者可收到积压快照，并用事件触发重新查询。来自实时原生帧的后台快照按同源批次交付，与同帧的工具结果共用一份原文。独立查询或恢复后对账生成的快照没有实时原文。前台状态与已知后台工作共用实时快照的决策见 [ADR 0010](../../adr/0010-session-status-snapshot.md)。
 
 ### 用量更新
 
@@ -185,7 +197,7 @@ SDK 使用动作类别时按工具身份分类。例如 Codex 的 `commandExecut
 | 业务过滤或内部消费后为空 | 单发 `session.native_event`，原因 `consumed` |
 | 完全或部分无法映射 | 先发 `session.native_event`，原因 `unsupported`，随后发所有可用统一事件 |
 
-独立事件的 payload 只含 `reason`，信封必须含 `native`，不含 Item、Work 或 Replay。同源统一输出不再附原文。整个批次通过既有的单消费者流原子发布，批次不交错。独立事件不改变工作状态、检查点或交互登记。历史加载证据仍由 `replay.native` 提供。两种开关状态下，适配器的 `_meta` 只保留诊断坐标等扩展信息。
+独立事件的 payload 只含 `reason`，信封必须含 `native`，不含 Item 或 Replay。同源统一输出不再附原文。整个批次通过既有的单消费者流原子发布，批次不交错。独立事件不改变工作状态、检查点或交互登记。历史加载证据仍由 `replay.native` 提供。两种开关状态下，适配器的 `_meta` 只保留诊断坐标等扩展信息。
 
 解码 `native` 和独立事件 payload 时沿用统一事件的 JSON 字段名匹配规则，忽略未知扩展字段。`raw` 以 `json.RawMessage` 承载，保留数组顺序和有效 Unicode。对象的重复成员及成员顺序、孤立 UTF-16 代理项和转义写法不保证原样还原。
 

@@ -27,8 +27,8 @@ type turnCheckpoint struct {
 
 type recoveryOverlap struct {
 	beforeResume int
-	idleFrom     *agent.SessionState
-	runningTurn  string
+	state        *agent.SessionState
+	idleTurn     string
 	remaining    int
 	candidate    turnCheckpoint
 	delivered    map[string]turnFacts
@@ -60,7 +60,7 @@ func completeFact(event agent.Event) itemFact {
 
 // Terminal snapshot changes from this receive join the same batch without
 // participating in turn checkpoint selection.
-func (s *session) publishObserved(received codex.Received, events []agent.Event, terminalEvents ...agent.Event) error {
+func (s *session) publishObserved(received codex.Received, events []agent.Event, lateCompletion bool, terminalEvents ...agent.Event) error {
 	source := received.Source
 	if s.recovery == nil || source.TurnID == "" || source.ThreadID != "" && source.ThreadID != s.id {
 		batch, err := s.observedBatch(received, append(events, terminalEvents...))
@@ -116,6 +116,16 @@ func (s *session) publishObserved(received codex.Received, events []agent.Event,
 	}
 	s.recordObservedCommand(source, batch)
 	if source.TurnID != checkpoint.current && !s.overlap.turns[source.TurnID] {
+		s.mu.Lock()
+		active := s.mainTurn.activeTurnID()
+		entry, retired := s.mainTurn.retiredState(source.TurnID)
+		s.mu.Unlock()
+		// Idle turns can still deliver content long after they leave the checkpoint window.
+		// A completed turn, however, may have first appeared at completion.
+		pastTurn := retired && (!entry.completed || active != "" || source.TurnID == checkpoint.previous)
+		if lateCompletion || pastTurn && active != source.TurnID {
+			return nil
+		}
 		switch firstBusiness {
 		case "", agent.EventSessionError:
 			return nil
@@ -289,7 +299,7 @@ func (s *session) compensate(ctx context.Context, client *codex.Client, response
 				// These results belong to turns older than the recovery window.
 				err = s.publishObservedBatch(source, events)
 			} else {
-				err = s.publishObserved(codex.Received{Source: source}, events)
+				err = s.publishObserved(codex.Received{Source: source}, events, false)
 			}
 			if err != nil {
 				return err

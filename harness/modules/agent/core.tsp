@@ -415,21 +415,14 @@ model Acceptance {
   nativeRecorded?: boolean;
 }
 
-alias AppliedInputResult =
-  | "applied_current_work"
-  | "applied_new_work"
-  | "applied_best_effort";
-
-alias InputResult = AppliedInputResult | "not_applied";
+alias InputResult = "applied" | "not_applied";
 
 /** 已应用时 submission 标识该次提交。确定未应用时 submission 为空字符串，
  * 调用方保留输入。回执仅表达提交证据，执行进展另见实时事件。 */
 union InputReceipt {
   applied: {
     submission: NonEmptyString,
-    /** 当前中断目标。同一工作上的追加沿用目标，Claude 写入结算时无目标则省略。 */
-    workId?: NonEmptyString,
-    result: AppliedInputResult,
+    result: "applied",
     acceptance: Acceptance,
   },
   notApplied: {
@@ -463,19 +456,16 @@ model InterruptOptions {
 
 union InterruptReceipt {
   acknowledged: {
-    target: NonEmptyString,
     result: "control_acknowledged",
     acceptance: Acceptance,
   },
   noActiveWork: {
-    target: "",
     result: "no_active_work",
     acceptance: Acceptance,
   },
 }
 
 model FailedInterruptReceipt {
-  target?: NonEmptyString;
   result?: "control_acknowledged" | "no_active_work";
   acceptance: Acceptance;
 }

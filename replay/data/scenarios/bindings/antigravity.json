@@ -488,7 +488,7 @@
     "SDK-CASE-048": {
       "execution": {
         "mode": "live-selected-path",
-        "reason": "Antigravity 完整写出 session/prompt 后报告 Sent=true 和 applied_best_effort。 当前缺少已验证并采用的官方录制。"
+        "reason": "Antigravity 完整写出 session/prompt 后报告 Sent=true 和 applied。 当前缺少已验证并采用的官方录制。"
       },
       "files": {},
       "requests": {},

@@ -299,7 +299,7 @@ func startAntigravityTurn(ctx context.Context, session agent.Session, input agen
 	if err != nil {
 		return err
 	}
-	if receipt.Result != agent.InputAppliedBestEffort || receipt.Acceptance.Sent == nil || !*receipt.Acceptance.Sent {
+	if receipt.Result != agent.InputApplied || receipt.Acceptance.Sent == nil || !*receipt.Acceptance.Sent {
 		return errors.New("antigravity: did not send the prompt")
 	}
 	return nil

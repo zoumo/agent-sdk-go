@@ -70,13 +70,13 @@ func testSilentInject(t *testing.T, executable, mode string) {
 	require.NoError(t, err)
 	scope := pi.HistoryScope{Cwd: cwd, SessionDir: sessionDir}
 
-	submit(t, ctx, session, "SEED_REQUEST", agent.InputAppliedNewWork)
+	submit(t, ctx, session, "SEED_REQUEST", agent.InputApplied)
 	assert.Contains(t, readModelCall(t, ctx, calls), "SEED_REQUEST")
 	seed := collectUntilIdle(t, ctx, stream)
 	assert.Contains(t, seed.assistantText, "SEED_RESULT")
 	if mode == "finish" {
 		// Pi acknowledges routing even when a slash command handler throws.
-		submit(t, ctx, session, "/agent-sdk-inject invalid-json", agent.InputAppliedBestEffort)
+		submit(t, ctx, session, "/agent-sdk-inject invalid-json", agent.InputApplied)
 		for {
 			ev, err := stream.Next(ctx)
 			require.NoError(t, err)
@@ -103,12 +103,12 @@ func testSilentInject(t *testing.T, executable, mode string) {
 		}
 	}
 	expectNoModelCall(t, calls)
-	submit(t, ctx, session, "READ_IDLE_FACT", agent.InputAppliedNewWork)
+	submit(t, ctx, session, "READ_IDLE_FACT", agent.InputApplied)
 	require.Contains(t, readModelCall(t, ctx, calls), idleFact)
 	idleResult := collectUntilIdle(t, ctx, stream)
 	assert.Equal(t, idleFact, idleResult.assistantText)
 
-	submit(t, ctx, session, "BEGIN_ACTIVE_REQUEST", agent.InputAppliedNewWork)
+	submit(t, ctx, session, "BEGIN_ACTIVE_REQUEST", agent.InputApplied)
 	first := readModelCall(t, ctx, calls)
 	for {
 		ev, err := stream.Next(ctx)
@@ -129,7 +129,7 @@ func testSilentInject(t *testing.T, executable, mode string) {
 		require.NoError(t, err)
 		require.Equal(t, agent.InterruptAcknowledged, receipt.Result)
 	case "continue":
-		submit(t, ctx, session, "CONTINUE_ACTIVE_REQUEST", agent.InputAppliedBestEffort)
+		submit(t, ctx, session, "CONTINUE_ACTIVE_REQUEST", agent.InputApplied)
 		close(release)
 		assert.Contains(t, readModelCall(t, ctx, calls), activeFact)
 	default:
@@ -148,7 +148,7 @@ func testSilentInject(t *testing.T, executable, mode string) {
 		assert.NotContains(t, result.assistantText, activeFact)
 	}
 	expectNoModelCall(t, calls)
-	submit(t, ctx, session, "READ_ACTIVE_FACT", agent.InputAppliedNewWork)
+	submit(t, ctx, session, "READ_ACTIVE_FACT", agent.InputApplied)
 	require.Contains(t, readModelCall(t, ctx, calls), activeFact)
 	final := collectUntilIdle(t, ctx, stream)
 	assert.Equal(t, activeFact, final.assistantText)

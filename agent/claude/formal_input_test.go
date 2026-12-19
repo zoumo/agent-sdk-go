@@ -123,11 +123,16 @@ func (peer *formalInputPeer) write(ctx context.Context, inject bool, text string
 
 func (peer *formalInputPeer) begin(t *testing.T, ctx context.Context, inject bool) (<-chan formalInputResult, string) {
 	t.Helper()
-	done := peer.write(ctx, inject, "input")
+	return peer.beginText(t, ctx, inject, "input")
+}
+
+func (peer *formalInputPeer) beginText(t *testing.T, ctx context.Context, inject bool, text string) (<-chan formalInputResult, string) {
+	t.Helper()
+	done := peer.write(ctx, inject, text)
 	synctest.Wait()
 	require.Len(t, peer.frames, 1, "expected native user frame")
 	frame := <-peer.frames
-	require.Equal(t, "input", frame.Message.Content)
+	require.Equal(t, text, frame.Message.Content)
 	require.Equal(t, new(!inject), frame.ShouldQuery)
 	if inject {
 		require.Empty(t, frame.UUID)
@@ -181,7 +186,7 @@ func (peer *formalInputPeer) success(t *testing.T, done <-chan formalInputResult
 	require.NoError(t, got.err)
 	want := agent.InputReceipt{Acceptance: agent.Acceptance{Sent: new(true)}}
 	if id != "" {
-		want.Submission, want.WorkID, want.Result = id, id, agent.InputAppliedBestEffort
+		want.Submission, want.Result = id, agent.InputApplied
 	}
 	require.Equal(t, want, got.InputReceipt)
 }
@@ -228,7 +233,7 @@ func TestFormalInputClaudeEvidence(t *testing.T) {
 	for _, order := range []string{"RunningFirst", "UnknownFirst", "IdleFirst", "InjectUnknown"} {
 		t.Run(order, func(t *testing.T) {
 			withFormalInputPeer(t, func(t *testing.T, ctx context.Context, peer *formalInputPeer) {
-				done, _ := peer.begin(t, ctx, order == "InjectUnknown")
+				done, first := peer.begin(t, ctx, order == "InjectUnknown")
 				switch order {
 				case "RunningFirst":
 					peer.state(t, ctx, agent.StateRunning)
@@ -242,7 +247,6 @@ func TestFormalInputClaudeEvidence(t *testing.T) {
 					require.True(t, ok, "expected background state update, got %T", event.Payload)
 					assert.Equal(t, agent.StateIdle, payload.State, "background update while the write is in flight")
 					assert.Equal(t, agent.StateIdle, payload.PreviousState)
-					assert.Nil(t, event.Work)
 					require.Len(t, payload.Background, 1)
 					assert.Equal(t, "a", payload.Background[0].TerminalID)
 					assert.Equal(t, payload.SessionStatus, peer.Status())
@@ -251,13 +255,13 @@ func TestFormalInputClaudeEvidence(t *testing.T) {
 				peer.release <- claude.ErrInputClosed
 				got := peer.finish(t, done)
 				require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(got.err))
-				require.Equal(t, agent.InputReceipt{Acceptance: agent.Acceptance{Sent: new(true)}}, got.InputReceipt)
+				require.Equal(t, agent.InputReceipt{Submission: first, Acceptance: agent.Acceptance{Sent: new(true)}}, got.InputReceipt)
 				if order == "UnknownFirst" {
-					peer.refused(t, ctx)
 					peer.state(t, ctx, agent.StateRunning)
 				}
 				if order == "RunningFirst" || order == "UnknownFirst" {
-					peer.refused(t, ctx)
+					injection, _ := peer.begin(t, ctx, true)
+					peer.success(t, injection, "")
 					peer.state(t, ctx, agent.StateIdle)
 				}
 				next, id := peer.begin(t, ctx, false)
@@ -273,18 +277,48 @@ func TestFormalInputClaudeEvidence(t *testing.T) {
 func TestFormalInputClaudeDuplicateIdle(t *testing.T) {
 	withFormalInputPeer(t, func(t *testing.T, ctx context.Context, peer *formalInputPeer) {
 		peer.state(t, ctx, agent.StateIdle)
-		done, _ := peer.begin(t, ctx, false)
+		done, first := peer.begin(t, ctx, false)
 		peer.peer.send(`{"type":"system","subtype":"session_state_changed","session_id":%q,"state":"idle"}`, peer.ID())
 		synctest.Wait()
 		assert.Equal(t, agent.StateRunning, peer.Status().State, "duplicate Idle during a new write")
 		peer.release <- claude.ErrInputClosed
 		got := peer.finish(t, done)
 		require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(got.err))
-		require.Equal(t, agent.InputReceipt{Acceptance: agent.Acceptance{Sent: new(true)}}, got.InputReceipt)
-		peer.refused(t, ctx)
+		require.Equal(t, agent.InputReceipt{Submission: first, Acceptance: agent.Acceptance{Sent: new(true)}}, got.InputReceipt)
+		require.Equal(t, agent.StateIdle, peer.Status().State)
 		peer.state(t, ctx, agent.StateRunning)
 		peer.state(t, ctx, agent.StateIdle)
 		next, id := peer.begin(t, ctx, false)
 		peer.success(t, next, id)
 	})
+}
+
+func TestFormalInputClaudeIndependent(t *testing.T) {
+	for _, name := range []string{"Submit", "Inject"} {
+		t.Run(name, func(t *testing.T) {
+			withFormalInputPeer(t, func(t *testing.T, ctx context.Context, peer *formalInputPeer) {
+				peer.state(t, ctx, agent.StateIdle)
+				done, first := peer.beginText(t, ctx, false, "A")
+				peer.refused(t, ctx)
+				peer.release <- claude.ErrInputClosed
+				got := peer.finish(t, done)
+				require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(got.err))
+				require.Equal(t, agent.InputReceipt{Submission: first, Acceptance: agent.Acceptance{Sent: new(true)}}, got.InputReceipt)
+				require.Equal(t, agent.StateIdle, peer.Status().State)
+				next, id := peer.beginText(t, ctx, name == "Inject", "B")
+				require.NotEqual(t, first, id)
+				peer.success(t, next, id)
+				if name == "Submit" {
+					peer.peer.send(`{"type":"system","subtype":"session_state_changed","session_id":%q,"state":"idle"}`, peer.ID())
+					synctest.Wait()
+					require.Equal(t, agent.StateRunning, peer.Status().State)
+					control := interruptClaudeAsync(ctx, peer.Session)
+					peer.peer.reply(peer.peer.expectControl("interrupt").RequestID, `{}`)
+					result := <-control
+					require.NoError(t, result.err)
+					require.Equal(t, acknowledgedInterrupt(id), result.receipt)
+				}
+			})
+		})
+	}
 }

@@ -3,11 +3,17 @@ package agentcodex_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
+	"net/http"
+	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
+	"github.com/coder/websocket"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/otel/attribute"
@@ -19,6 +25,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent"
 	agentcodex "github.com/zoumo/agent-sdk-go/agent/codex"
 	codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
+	"github.com/zoumo/agent-sdk-go/internal/testsupport/codexstream"
 )
 
 func TestSessionConvertsCodexEventSurfaceInNativeOrder(t *testing.T) {
@@ -261,7 +268,7 @@ func TestSessionConvertsCodexEventSurfaceInNativeOrder(t *testing.T) {
 
 	idle := agent.StateIdle
 	assert.Equal(t, agent.StateUpdatePayload{
-		PreviousState: agent.StateRunning,
+		PreviousState: agent.StateIdle,
 		SessionStatus: agent.SessionStatus{State: idle, Background: []agent.BackgroundWork{}},
 		StopReason:    "completed",
 	}, events[28].Payload)
@@ -371,7 +378,7 @@ func TestThreadStatusChangeExpiresInteractions(t *testing.T) {
 	require.Equal(t, agent.EventSessionStateUpdate, active.Type())
 	requiresAction := agent.StateRequiresAction
 	assert.Equal(t, agent.StateUpdatePayload{
-		PreviousState: agent.StateRunning,
+		PreviousState: agent.StateIdle,
 		SessionStatus: agent.SessionStatus{State: requiresAction, Background: []agent.BackgroundWork{}},
 	}, active.Payload)
 	idle := nextEvent(t, ctx, stream)
@@ -414,7 +421,7 @@ func TestThreadIdleBeforeTurnCompletionPreservesTerminalFact(t *testing.T) {
 	require.NoError(t, err)
 
 	running := nextStatePayload(t, ctx, stream)
-	assert.Equal(t, agent.StateRunning, running.State)
+	assert.Equal(t, agent.StateIdle, running.State)
 	idleFromStatus := nextStatePayload(t, ctx, stream)
 	assert.Equal(t, agent.StateIdle, idleFromStatus.State)
 
@@ -424,48 +431,483 @@ func TestThreadIdleBeforeTurnCompletionPreservesTerminalFact(t *testing.T) {
 	assert.Equal(t, "completed", completed.StopReason)
 }
 
-func TestSessionRejectsUnrelatedTurnAfterIdleObservation(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	frames := append([]string(nil), mockCodexInit...)
-	frames = append(frames,
-		`>{"id":92,"method":"thread/start","params":{"cwd":"/synthetic"}}`,
-		`<{"id":92,"result":`+codexThreadStartResult("root-a")+`}`,
-		`>{"id":93,"method":"turn/start","params":{"input":[{"text":"run","type":"text"}],"threadId":"root-a"}}`,
-		`<{"id":93,"result":{"turn":{"id":"turn-a","items":[],"status":"inProgress"}}}`,
-		codexTurnStartedFrame,
-		`<{"method":"thread/status/changed","params":{"threadId":"root-a","status":{"type":"idle"}}}`,
-		`<{"method":"item/agentMessage/delta","params":{"threadId":"root-a","turnId":"other-turn","itemId":"other-item","delta":"unrelated"}}`,
-		`<{"method":"turn/started","params":{"threadId":"root-a","turn":{"id":"other-turn","items":[],"status":"inProgress","startedAt":1700000201}}}`,
-		`<{"method":"turn/completed","params":{"threadId":"root-a","turn":{"id":"turn-a","items":[],"status":"completed","startedAt":1700000200,"completedAt":1700000202}}}`,
-	)
-	frames = append(frames, codexCloseFrames(94, "root-a")...)
-	peerSession := prepareCodexPeer(t, frames...)
-	provider := newTestProvider(t, peerSession)
-	t.Cleanup(func() { assert.NoError(t, provider.Stop(context.Background())) })
-
-	_, err := provider.Start(ctx)
-	require.NoError(t, err)
-	session, err := provider.Open(ctx, agent.OpenOptions{Cwd: "/synthetic"})
-	require.NoError(t, err)
-	closeSessionOnCleanup(t, session)
-	stream, err := session.Events()
-	require.NoError(t, err)
-	_, err = session.StartOrSteer(ctx, agent.Input{
-		Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "run"}}},
-	})
-	require.NoError(t, err)
-
-	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
-	require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
-	for index := range 2 {
-		gap := nextEvent(t, ctx, stream)
-		require.Equalf(t, agent.EventSessionError, gap.Type(), "unrelated event %d", index)
-		assert.Equal(t, "stale_native_turn", sessionErrorReason(t, gap))
+type sharedTurnRPC struct {
+	ID     json.RawMessage
+	Method string
+	Error  json.RawMessage
+	Params struct {
+		ThreadID string
+		TurnID   string
+		Input    []struct{ Text string }
 	}
-	completed := nextStatePayload(t, ctx, stream)
-	assert.Equal(t, agent.StateIdle, completed.State)
-	assert.Equal(t, "completed", completed.StopReason)
+}
+
+type sharedTurnPeer struct {
+	agent.Session
+	stream agent.EventStream
+	frames chan sharedTurnRPC
+	output *io.PipeWriter
+}
+
+func (peer *sharedTurnPeer) serve(ctx context.Context, input *io.PipeReader) error {
+	defer peer.output.Close()
+	defer input.Close()
+	decoder := json.NewDecoder(input)
+	encoder := json.NewEncoder(peer.output)
+	for {
+		var frame sharedTurnRPC
+		if err := decoder.Decode(&frame); err != nil {
+			return err
+		}
+		var result string
+		switch frame.Method {
+		case "initialize":
+			result = `{"userAgent":"synthetic","codexHome":"/synthetic","platformFamily":"unix","platformOs":"linux"}`
+		case "initialized":
+			continue
+		case "config/read":
+			result = configuredCodexFeature
+		case "thread/start":
+			result = codexThreadStartResult("root-a")
+		case "thread/unsubscribe":
+			result = `{"status":"unsubscribed"}`
+		default:
+			select {
+			case peer.frames <- frame:
+			case <-ctx.Done():
+				return ctx.Err()
+			}
+			continue
+		}
+		if err := encoder.Encode(map[string]json.RawMessage{"id": frame.ID, "result": json.RawMessage(result)}); err != nil {
+			return err
+		}
+	}
+}
+
+func (peer *sharedTurnPeer) send(t *testing.T, frame string) {
+	t.Helper()
+	_, err := fmt.Fprintln(peer.output, frame)
+	require.NoError(t, err)
+	synctest.Wait()
+}
+
+func (peer *sharedTurnPeer) expectNoActiveWork(t *testing.T, ctx context.Context) {
+	t.Helper()
+	receipt, err := peer.Interrupt(ctx, agent.InterruptOptions{})
+	require.NoError(t, err)
+	require.Equal(t, agent.InterruptReceipt{
+		Result:     agent.InterruptNoActiveWork,
+		Acceptance: agent.Acceptance{Sent: new(false)},
+	}, receipt)
+	require.Empty(t, peer.frames)
+}
+
+func (peer *sharedTurnPeer) interruptTurn(t *testing.T, ctx context.Context, target string) {
+	t.Helper()
+	type interrupted struct {
+		receipt agent.InterruptReceipt
+		err     error
+	}
+	done := make(chan interrupted, 1)
+	go func() {
+		receipt, err := peer.Interrupt(ctx, agent.InterruptOptions{})
+		done <- interrupted{receipt, err}
+	}()
+	synctest.Wait()
+	require.Len(t, peer.frames, 1, "expected turn/interrupt frame for %s", target)
+	frame := <-peer.frames
+	require.Equal(t, "turn/interrupt", frame.Method)
+	require.Equal(t, "root-a", frame.Params.ThreadID)
+	require.Equal(t, target, frame.Params.TurnID)
+	_, err := fmt.Fprintf(peer.output, `{"id":%s,"result":{}}`+"\n", frame.ID)
+	require.NoError(t, err)
+	synctest.Wait()
+	require.Len(t, done, 1)
+	got := <-done
+	require.NoError(t, got.err)
+	require.Equal(t, agent.InterruptReceipt{
+		Result:     agent.InterruptAcknowledged,
+		Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(true)},
+	}, got.receipt)
+}
+
+func withSharedTurnPeer(t *testing.T, run func(*testing.T, context.Context, *sharedTurnPeer)) {
+	t.Helper()
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+		defer cancel()
+		reader, output := io.Pipe()
+		input, writer := io.Pipe()
+		peer := &sharedTurnPeer{frames: make(chan sharedTurnRPC, 8), output: output}
+		done := make(chan error, 1)
+		go func() { done <- peer.serve(ctx, input) }()
+		stop := context.AfterFunc(ctx, func() { reader.Close(); writer.Close() })
+		defer stop()
+		core := codexstream.NewCore(agentcodex.Config{}, codexstream.Transport{Reader: reader, Writer: writer}, nil)
+		_, err := core.Start(ctx)
+		require.NoError(t, err)
+		defer func() {
+			assert.NoError(t, core.Stop(ctx))
+			writer.Close()
+			reader.Close()
+			synctest.Wait()
+			require.Len(t, done, 1)
+			assert.ErrorIs(t, <-done, io.EOF)
+			assert.Empty(t, peer.frames)
+		}()
+		peer.Session, err = core.Open(ctx, agent.OpenOptions{Cwd: "/synthetic", DisableNativeEvents: true})
+		require.NoError(t, err)
+		defer func() {
+			assert.NoError(t, peer.Close(ctx))
+			for {
+				if _, err := peer.stream.Next(ctx); err != nil {
+					assert.ErrorIs(t, err, io.EOF)
+					break
+				}
+			}
+		}()
+		peer.stream, err = peer.Events()
+		require.NoError(t, err)
+		run(t, ctx, peer)
+	})
+}
+
+func sharedTurnStarted(threadID, turnID string, startedAt int64) string {
+	return fmt.Sprintf(
+		`{"method":"turn/started","params":{"threadId":%q,"turn":{"id":%q,"items":[],"status":"inProgress","startedAt":%d}}}`,
+		threadID, turnID, startedAt,
+	)
+}
+
+func sharedTurnCompleted(threadID, turnID string, startedAt, completedAt int64) string {
+	return fmt.Sprintf(
+		`{"method":"turn/completed","params":{"threadId":%q,"turn":{"id":%q,"items":[],"status":"completed","startedAt":%d,"completedAt":%d}}}`,
+		threadID, turnID, startedAt, completedAt,
+	)
+}
+
+func sharedTurnDelta(threadID, turnID, itemID, delta string) string {
+	return fmt.Sprintf(
+		`{"method":"item/agentMessage/delta","params":{"threadId":%q,"turnId":%q,"itemId":%q,"delta":%q}}`,
+		threadID, turnID, itemID, delta,
+	)
+}
+
+func sharedTurnApproval(id, threadID, turnID string) string {
+	return fmt.Sprintf(
+		`{"id":%q,"method":"item/commandExecution/requestApproval","params":{"threadId":%q,"turnId":%q,"itemId":"cmd-1","startedAtMs":1700000200000,"command":"echo hi","cwd":"/synthetic","availableDecisions":["accept","decline"]}}`,
+		id, threadID, turnID,
+	)
+}
+
+func TestSessionObservesSharedTurns(t *testing.T) {
+	for _, initial := range []string{"ZeroInput", "AfterXIdle", "AfterXCompleted"} {
+		t.Run(initial, func(t *testing.T) {
+			withSharedTurnPeer(t, func(t *testing.T, ctx context.Context, peer *sharedTurnPeer) {
+				if initial != "ZeroInput" {
+					peer.send(t, sharedTurnStarted("root-a", "turn-x", 1700000100))
+					require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
+					if initial == "AfterXIdle" {
+						peer.send(t, `{"method":"thread/status/changed","params":{"threadId":"root-a","status":{"type":"idle"}}}`)
+						idle := nextEvent(t, ctx, peer.stream)
+						require.Nil(t, idle.Native)
+						require.Equal(t, agent.StateIdle, payloadOf[agent.StateUpdatePayload](t, idle).State)
+					} else {
+						peer.send(t, sharedTurnCompleted("root-a", "turn-x", 1700000100, 1700000101))
+						require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
+					}
+				}
+
+				peer.send(t, sharedTurnDelta("root-a", "turn-y", "msg-y", "from-y"))
+				chunk := nextEvent(t, ctx, peer.stream)
+				require.Nil(t, chunk.Native)
+				require.Equal(t, agent.EventAgentMessageChunk, chunk.Type())
+				require.Equal(t, "turn-y", eventCodexMeta(t, chunk)["turnId"])
+				require.Equal(t, "from-y", payloadOf[agent.MessageChunk](t, chunk).Content[0].Text.Text)
+				peer.expectNoActiveWork(t, ctx)
+
+				peer.send(t, `{"method":"thread/status/changed","params":{"threadId":"root-a","status":{"type":"active","activeFlags":[]}}}`)
+				require.Equal(t, agent.StateRunning, nextState(t, ctx, peer.stream))
+				peer.send(t, sharedTurnStarted("root-a", "turn-y", 1700000201))
+				startedY := nextEvent(t, ctx, peer.stream)
+				require.Nil(t, startedY.Native)
+				require.Equal(t, "turn-y", eventCodexMeta(t, startedY)["turnId"])
+				require.Equal(t, agent.StateRunning, payloadOf[agent.StateUpdatePayload](t, startedY).State)
+				peer.interruptTurn(t, ctx, "turn-y")
+
+				if initial == "AfterXIdle" {
+					peer.send(t, sharedTurnCompleted("root-a", "turn-x", 1700000100, 1700000202))
+					settledX := nextEvent(t, ctx, peer.stream)
+					require.Nil(t, settledX.Native)
+					require.Equal(t, "turn-x", eventCodexMeta(t, settledX)["turnId"])
+					settledXPayload := payloadOf[agent.StateUpdatePayload](t, settledX)
+					require.Equal(t, agent.StateRunning, settledXPayload.State)
+					require.Equal(t, "completed", settledXPayload.StopReason)
+					require.Equal(t, agent.StateRunning, peer.Status().State)
+					peer.interruptTurn(t, ctx, "turn-y")
+				}
+
+				peer.send(t, `{"method":"thread/status/changed","params":{"threadId":"root-a","status":{"type":"idle"}}}`)
+				require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
+				peer.send(t, sharedTurnCompleted("root-a", "turn-y", 1700000201, 1700000203))
+				settledY := nextEvent(t, ctx, peer.stream)
+				require.Nil(t, settledY.Native)
+				require.Equal(t, "turn-y", eventCodexMeta(t, settledY)["turnId"])
+				payload := payloadOf[agent.StateUpdatePayload](t, settledY)
+				require.Equal(t, agent.StateIdle, payload.State)
+				require.Equal(t, "completed", payload.StopReason)
+				require.Equal(t, agent.StateIdle, peer.Status().State)
+				peer.expectNoActiveWork(t, ctx)
+			})
+		})
+	}
+
+	t.Run("XYZStaleAndFresh", func(t *testing.T) {
+		withSharedTurnPeer(t, func(t *testing.T, ctx context.Context, peer *sharedTurnPeer) {
+			for i, id := range []string{"turn-x", "turn-y"} {
+				at := int64(1700000100 + i*10)
+				peer.send(t, sharedTurnStarted("root-a", id, at))
+				require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
+				peer.send(t, sharedTurnCompleted("root-a", id, at, at+1))
+				require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
+			}
+
+			peer.send(t, sharedTurnDelta("root-a", "turn-x", "msg-x", "late"))
+			require.Equal(t, "stale_native_turn", sessionErrorReason(t, nextEvent(t, ctx, peer.stream)))
+			peer.send(t, sharedTurnStarted("root-a", "turn-x", 1700000100))
+			require.Equal(t, "stale_native_turn", sessionErrorReason(t, nextEvent(t, ctx, peer.stream)))
+			peer.send(t, sharedTurnCompleted("root-a", "turn-x", 1700000100, 1700000101))
+			require.Equal(t, "stale_native_turn", sessionErrorReason(t, nextEvent(t, ctx, peer.stream)))
+			peer.send(t, sharedTurnApproval("stale-x", "root-a", "turn-x"))
+			require.Len(t, peer.frames, 1)
+			require.JSONEq(t, `"stale-x"`, string((<-peer.frames).ID))
+			require.Equal(t, "stale_native_request", sessionErrorReason(t, nextEvent(t, ctx, peer.stream)))
+			peer.expectNoActiveWork(t, ctx)
+
+			peer.send(t, sharedTurnDelta("root-a", "turn-z", "msg-z", "fresh-z"))
+			chunk := nextEvent(t, ctx, peer.stream)
+			require.Nil(t, chunk.Native)
+			require.Equal(t, agent.EventAgentMessageChunk, chunk.Type())
+			require.Equal(t, "fresh-z", payloadOf[agent.MessageChunk](t, chunk).Content[0].Text.Text)
+			peer.expectNoActiveWork(t, ctx)
+
+			peer.send(t, sharedTurnStarted("root-a", "turn-z", 1700000300))
+			require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
+			peer.interruptTurn(t, ctx, "turn-z")
+			peer.send(t, sharedTurnCompleted("root-a", "turn-z", 1700000300, 1700000301))
+			require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
+		})
+	})
+
+	t.Run("WrongThreadIgnored", func(t *testing.T) {
+		withSharedTurnPeer(t, func(t *testing.T, ctx context.Context, peer *sharedTurnPeer) {
+			peer.send(t, sharedTurnDelta("other-thread", "turn-foreign", "msg-f", "foreign"))
+			peer.send(t, sharedTurnStarted("other-thread", "turn-foreign", 1700000100))
+			peer.send(t, sharedTurnCompleted("other-thread", "turn-foreign", 1700000100, 1700000101))
+			peer.expectNoActiveWork(t, ctx)
+
+			peer.send(t, sharedTurnDelta("root-a", "turn-y", "msg-y", "mine"))
+			chunk := nextEvent(t, ctx, peer.stream)
+			require.Nil(t, chunk.Native)
+			require.Equal(t, agent.EventAgentMessageChunk, chunk.Type())
+			require.Equal(t, "mine", payloadOf[agent.MessageChunk](t, chunk).Content[0].Text.Text)
+		})
+	})
+
+	t.Run("SameGenerationCompleted", func(t *testing.T) {
+		withSharedTurnPeer(t, func(t *testing.T, ctx context.Context, peer *sharedTurnPeer) {
+			peer.send(t, sharedTurnStarted("root-a", "turn-x", 1700000100))
+			require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
+			peer.send(t, sharedTurnCompleted("root-a", "turn-x", 1700000100, 1700000101))
+			require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
+
+			peer.send(t, sharedTurnDelta("root-a", "turn-x", "msg-x", "dup"))
+			require.Equal(t, "stale_native_turn", sessionErrorReason(t, nextEvent(t, ctx, peer.stream)))
+			peer.send(t, sharedTurnStarted("root-a", "turn-x", 1700000100))
+			require.Equal(t, "stale_native_turn", sessionErrorReason(t, nextEvent(t, ctx, peer.stream)))
+			peer.send(t, sharedTurnCompleted("root-a", "turn-x", 1700000100, 1700000101))
+			require.Equal(t, "stale_native_turn", sessionErrorReason(t, nextEvent(t, ctx, peer.stream)))
+			peer.send(t, sharedTurnApproval("dup-x", "root-a", "turn-x"))
+			require.Len(t, peer.frames, 1)
+			require.JSONEq(t, `"dup-x"`, string((<-peer.frames).ID))
+			require.Equal(t, "stale_native_request", sessionErrorReason(t, nextEvent(t, ctx, peer.stream)))
+			peer.expectNoActiveWork(t, ctx)
+		})
+	})
+
+	t.Run("SameIDGenuineReuse", func(t *testing.T) {
+		withSharedTurnPeer(t, func(t *testing.T, ctx context.Context, peer *sharedTurnPeer) {
+			peer.send(t, sharedTurnStarted("root-a", "turn-x", 1700000100))
+			require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
+			peer.send(t, sharedTurnCompleted("root-a", "turn-x", 1700000100, 1700000101))
+			require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
+
+			type submitOut struct {
+				receipt agent.InputReceipt
+				err     error
+			}
+			submitted := make(chan submitOut, 1)
+			go func() {
+				r, err := peer.StartOrSteer(ctx, textInput("reuse"))
+				submitted <- submitOut{r, err}
+			}()
+			synctest.Wait()
+			require.Len(t, peer.frames, 1)
+			startFrame := <-peer.frames
+			require.Equal(t, "turn/start", startFrame.Method)
+
+			peer.send(t, sharedTurnStarted("root-a", "turn-x", 1700000200))
+			require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
+			_, err := fmt.Fprintf(peer.output, `{"id":%s,"result":{"turn":{"id":"turn-x","items":[],"status":"inProgress"}}}`+"\n", startFrame.ID)
+			require.NoError(t, err)
+			synctest.Wait()
+			got := <-submitted
+			require.NoError(t, got.err)
+			require.Equal(t, agent.InputApplied, got.receipt.Result)
+			require.Equal(t, "turn-x", got.receipt.Submission)
+			peer.interruptTurn(t, ctx, "turn-x")
+
+			// Stale gen-1 completion cannot end the genuinely reused gen-2 turn.
+			peer.send(t, sharedTurnCompleted("root-a", "turn-x", 1700000100, 1700000101))
+			require.Equal(t, "stale_native_turn", sessionErrorReason(t, nextEvent(t, ctx, peer.stream)))
+			peer.interruptTurn(t, ctx, "turn-x")
+
+			peer.send(t, sharedTurnCompleted("root-a", "turn-x", 1700000200, 1700000201))
+			require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
+			peer.expectNoActiveWork(t, ctx)
+
+			// Without a local submit, same/missing startedAt stays stale while a strictly
+			// newer native startedAt proves a fresh generation on the shared thread.
+			peer.send(t, sharedTurnStarted("root-a", "turn-x", 1700000200))
+			require.Equal(t, "stale_native_turn", sessionErrorReason(t, nextEvent(t, ctx, peer.stream)))
+			peer.send(t, sharedTurnStarted("root-a", "turn-x", 1700000300))
+			require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
+			peer.interruptTurn(t, ctx, "turn-x")
+			peer.send(t, sharedTurnCompleted("root-a", "turn-x", 1700000300, 1700000301))
+			require.Equal(t, agent.StateIdle, nextState(t, ctx, peer.stream))
+			peer.expectNoActiveWork(t, ctx)
+		})
+	})
+
+	t.Run("OldAttachmentIsolated", func(t *testing.T) {
+		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+		defer cancel()
+		var connections atomic.Int32
+		conn1Ready := make(chan *websocket.Conn, 1)
+		conn2Resumed := make(chan *websocket.Conn, 1)
+		interruptTargets := make(chan string, 2)
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			conn, err := websocket.Accept(w, r, nil)
+			if err != nil {
+				return
+			}
+			defer conn.CloseNow()
+			num := connections.Add(1)
+			send := func(msg string) error {
+				return conn.Write(ctx, websocket.MessageText, []byte(msg))
+			}
+			for {
+				_, data, err := conn.Read(ctx)
+				if err != nil {
+					return
+				}
+				var frame sharedTurnRPC
+				if json.Unmarshal(data, &frame) != nil {
+					return
+				}
+				var result string
+				switch frame.Method {
+				case "initialize":
+					result = `{"userAgent":"synthetic","codexHome":"/synthetic","platformFamily":"unix","platformOs":"linux"}`
+				case "initialized":
+					continue
+				case "config/read":
+					result = configuredCodexFeature
+				case "thread/start":
+					result = codexThreadStartResult("root-a")
+					if err := send(fmt.Sprintf(`{"id":%s,"result":%s}`, frame.ID, result)); err != nil {
+						return
+					}
+					if num == 1 {
+						conn1Ready <- conn
+					}
+					continue
+				case "thread/resume":
+					// Send a stale pre-resume start for turn-x before answering resume.
+					_ = send(sharedTurnStarted("root-a", "turn-x", 1700000100))
+					result = strings.Replace(
+						codexThreadResumeResult("root-a"),
+						`"thread":`,
+						`"initialTurnsPage":{"data":[{"id":"turn-x","status":"completed","startedAt":1700000100,"items":[]}]},"thread":`,
+						1,
+					)
+					if err := send(fmt.Sprintf(`{"id":%s,"result":%s}`, frame.ID, result)); err != nil {
+						return
+					}
+					conn2Resumed <- conn
+					continue
+				case "turn/interrupt":
+					interruptTargets <- frame.Params.TurnID
+					result = `{}`
+				case "thread/unsubscribe":
+					result = `{"status":"unsubscribed"}`
+				default:
+					return
+				}
+				if send(fmt.Sprintf(`{"id":%s,"result":%s}`, frame.ID, result)) != nil {
+					return
+				}
+			}
+		}))
+		defer server.Close()
+
+		core := agentcodex.New(agentcodex.Config{Connect: agentcodex.Endpoint("ws" + strings.TrimPrefix(server.URL, "http"))})
+		_, err := core.Start(ctx)
+		require.NoError(t, err)
+		defer func() { assert.NoError(t, core.Stop(context.Background())) }()
+
+		session, err := core.Open(ctx, agent.OpenOptions{Cwd: "/synthetic", DisableNativeEvents: true})
+		require.NoError(t, err)
+		defer func() { assert.NoError(t, session.Close(context.Background())) }()
+		stream, err := session.Events()
+		require.NoError(t, err)
+
+		conn1 := <-conn1Ready
+		require.NoError(t, conn1.Write(ctx, websocket.MessageText, []byte(sharedTurnStarted("root-a", "turn-x", 1700000100))))
+		require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
+		require.NoError(t, conn1.Write(ctx, websocket.MessageText, []byte(sharedTurnCompleted("root-a", "turn-x", 1700000100, 1700000101))))
+		require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
+
+		// Drop old attachment conn1; new attachment conn2 reattaches.
+		_ = conn1.CloseNow()
+		conn2 := <-conn2Resumed
+
+		// Stale turn-x from before recovery cannot restart on conn2.
+		require.NoError(t, conn2.Write(ctx, websocket.MessageText, []byte(sharedTurnStarted("root-a", "turn-x", 1700000100))))
+		require.Equal(t, "stale_native_turn", sessionErrorReason(t, nextEvent(t, ctx, stream)))
+
+		// New shared turn-y on conn2 is visible from its first delta and interruptible after started.
+		require.NoError(t, conn2.Write(ctx, websocket.MessageText, []byte(sharedTurnDelta("root-a", "turn-y", "msg-y", "after-recovery"))))
+		chunk := nextEvent(t, ctx, stream)
+		require.Nil(t, chunk.Native)
+		require.Equal(t, agent.EventAgentMessageChunk, chunk.Type())
+		require.Equal(t, "after-recovery", payloadOf[agent.MessageChunk](t, chunk).Content[0].Text.Text)
+
+		idleInterrupt, err := session.Interrupt(ctx, agent.InterruptOptions{})
+		require.NoError(t, err)
+		require.Equal(t, agent.InterruptNoActiveWork, idleInterrupt.Result)
+
+		require.NoError(t, conn2.Write(ctx, websocket.MessageText, []byte(sharedTurnStarted("root-a", "turn-y", 1700000201))))
+		require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
+		acked, err := session.Interrupt(ctx, agent.InterruptOptions{})
+		require.NoError(t, err)
+		require.Equal(t, agent.InterruptAcknowledged, acked.Result)
+		require.Equal(t, "turn-y", <-interruptTargets)
+
+		require.NoError(t, conn2.Write(ctx, websocket.MessageText, []byte(sharedTurnCompleted("root-a", "turn-y", 1700000201, 1700000202))))
+		require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
+	})
 }
 
 func TestSessionDeliversNativePlansAndApprovalBatches(t *testing.T) {
@@ -539,13 +981,12 @@ func TestSessionDeliversNativePlansAndApprovalBatches(t *testing.T) {
 					require.Equal(t, agent.NativeEventPayload{Reason: reason}, event.Payload)
 					requireCodexRaw(t, event, frame)
 					require.Empty(t, event.ItemID)
-					require.Nil(t, event.Work)
 					require.Nil(t, event.Replay)
 					return event
 				}
 				started := business(codexTurnStartedFrame)
-				require.Equal(t, &agent.WorkEvidence{ID: "turn-a", Status: agent.WorkActive}, started.Work)
-				require.Equal(t, agent.StateRunning, payloadOf[agent.StateUpdatePayload](t, started).State)
+				require.Equal(t, "turn-a", eventCodexMeta(t, started)["turnId"])
+				require.Equal(t, agent.StateIdle, payloadOf[agent.StateUpdatePayload](t, started).State)
 				if !options.DisableNativeEvents {
 					for _, frame := range planFrames {
 						event := source(frame, agent.NativeEventConsumed)
@@ -559,13 +1000,10 @@ func TestSessionDeliversNativePlansAndApprovalBatches(t *testing.T) {
 				require.Equal(t, "hello", payloadOf[agent.MessageChunk](t, delta).Content[0].Text.Text)
 				var refs []agent.InteractionRef
 				for _, frame := range approvals {
-					if !options.DisableNativeEvents {
-						event := source(frame, agent.NativeEventExpanded)
-						require.Equal(t, "turn-a", eventCodexMeta(t, event)["turnId"])
-						require.Equal(t, "cmd-1", eventCodexMeta(t, event)["itemId"])
-					}
-					require.Equal(t, agent.StateRequiresAction, payloadOf[agent.StateUpdatePayload](t, business("")).State)
-					request := payloadOf[agent.InteractionRequestedPayload](t, business(""))
+					event := business(frame)
+					require.Equal(t, "turn-a", eventCodexMeta(t, event)["turnId"])
+					require.Equal(t, "cmd-1", eventCodexMeta(t, event)["itemId"])
+					request := payloadOf[agent.InteractionRequestedPayload](t, event)
 					require.Equal(t, "cmd-1", request.Request.ToolCallID)
 					refs = append(refs, request.Interaction)
 				}
@@ -589,7 +1027,7 @@ func TestSessionDeliversNativePlansAndApprovalBatches(t *testing.T) {
 					require.Equal(t, outcome, closed.Outcome)
 				}
 				terminal := business("")
-				require.Equal(t, &agent.WorkEvidence{ID: "turn-a", Status: agent.WorkTerminal}, terminal.Work)
+				require.Equal(t, "turn-a", eventCodexMeta(t, terminal)["turnId"])
 				require.Equal(t, agent.StateIdle, payloadOf[agent.StateUpdatePayload](t, terminal).State)
 				require.Empty(t, pendingInteractionEvents(t, session))
 				if !options.DisableNativeEvents {
@@ -647,7 +1085,7 @@ func TestSessionRejectsStaleMainTurnEvents(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+	require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 	for index := range 6 {
 		gap := nextEvent(t, ctx, stream)
 		require.NotNil(t, gap.Native)
@@ -701,7 +1139,7 @@ func TestSessionPreservesChildEvidenceAndLineage(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+	require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 
 	threadStarted := nextEvent(t, ctx, stream)
 	assert.Equal(t, agent.EventSessionNativeEvent, threadStarted.Type())
@@ -746,13 +1184,13 @@ func TestSessionPreservesChildEvidenceAndLineage(t *testing.T) {
 
 	root := nextEvent(t, ctx, stream)
 	require.Equal(t, message.Type(), root.Type())
-	assert.Equal(t, &agent.WorkEvidence{ID: "turn-a", Child: true}, message.Work)
-	assert.Equal(t, &agent.WorkEvidence{ID: "turn-a"}, root.Work)
+	assert.Equal(t, "turn-a", eventCodexMeta(t, message)["turnId"])
+	assert.Equal(t, "turn-a", eventCodexMeta(t, root)["turnId"])
+	assert.Equal(t, root.SessionID, eventCodexMeta(t, root)["sourceThreadId"])
 	assert.Equal(t, message.Payload.(agent.AgentMessage).MessageID, root.Payload.(agent.AgentMessage).MessageID)
 	assert.NotEqual(t, message.ItemID, root.ItemID)
 
 	childTurnCompleted := nextEvent(t, ctx, stream)
-	assert.Nil(t, childTurnCompleted.Work)
 	assert.Equal(t, "turn-a", eventCodexMeta(t, childTurnCompleted)["turnId"])
 	assert.Equal(t, agent.EventSessionNativeEvent, childTurnCompleted.Type())
 	assert.Equal(t, "root-a", childTurnCompleted.SessionID)
@@ -776,12 +1214,12 @@ func TestSessionPreservesChildEvidenceAndLineage(t *testing.T) {
 	assert.Equal(t, "communication-target-outside-confirmed-scope", observationMeta["observationReason"])
 
 	completed := nextEvent(t, ctx, stream)
-	assert.Equal(t, &agent.WorkEvidence{ID: "turn-a", Status: agent.WorkTerminal}, completed.Work)
+	assert.Equal(t, "turn-a", eventCodexMeta(t, completed)["turnId"])
 	encoded, err := json.Marshal(completed)
 	require.NoError(t, err)
 	var decoded agent.Event
 	require.NoError(t, json.Unmarshal(encoded, &decoded))
-	assert.Equal(t, completed.Work, decoded.Work)
+	assert.Equal(t, "turn-a", eventCodexMeta(t, decoded)["turnId"])
 	idle := payloadOf[agent.StateUpdatePayload](t, completed)
 	assert.Equal(t, agent.StateIdle, idle.State)
 	assert.Equal(t, "completed", idle.StopReason)
@@ -799,7 +1237,7 @@ func TestThreadArchiveNotificationsRemainUnsupported(t *testing.T) {
 	session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
 
 	submitInteractionTurn(t, ctx, session)
-	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+	require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 
 	archived := nextEvent(t, ctx, stream)
 	require.Equal(t, agent.EventSessionNativeEvent, archived.Type())
@@ -842,7 +1280,7 @@ func TestThreadNameNotificationWithoutTitleRemainsUnsupported(t *testing.T) {
 			session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
 
 			submitInteractionTurn(t, ctx, session)
-			require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+			require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 
 			event := nextEvent(t, ctx, stream)
 			require.Equal(t, agent.EventSessionNativeEvent, event.Type())

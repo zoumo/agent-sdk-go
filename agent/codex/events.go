@@ -57,6 +57,8 @@ func (s *session) convertEvent(received codex.Received) ([]agent.Event, error) {
 
 	if received.Source.ThreadID != "" && received.Source.ThreadID != s.ID() {
 		switch event.Method {
+		case "turn/completed", "thread/status/changed":
+			return s.childLifecycle(received)
 		case "item/agentMessage/delta":
 			return s.agentMessageDelta(received)
 		case "item/reasoning/summaryTextDelta", "item/reasoning/textDelta":
@@ -234,6 +236,15 @@ func (s *session) acceptsMainTurnContent(turnID string) bool {
 	return s.mainTurn.acceptsContent(turnID)
 }
 
+func (s *session) commitOverlapStateLocked() (agent.SessionState, agent.SessionState) {
+	previous := eventenvelope.PreviousState(s.state)
+	if resumed := s.overlap.state; resumed != nil {
+		s.state = resumed
+		s.overlap.state = nil
+	}
+	return previous, eventenvelope.PreviousState(s.state)
+}
+
 func (s *session) turnStarted(received codex.Received) ([]agent.Event, error) {
 	data, ok := received.Event.Data.(*codextypes.TurnStartedNotification)
 	if !ok || data.Turn.ID == "" {
@@ -253,17 +264,8 @@ func (s *session) turnStarted(received codex.Received) ([]agent.Event, error) {
 			"Codex turn start does not belong to the current session work",
 		)
 	}
-	previous := eventenvelope.PreviousState(s.state)
-	running := agent.StateRunning
-	if s.blockingInteractionsLocked() != 0 {
-		running = agent.StateRequiresAction
-	}
-	if s.mainTurn.repeatsRecoveredRunning(previous, running) {
-		s.mu.Unlock()
-		return nil, nil
-	}
-	s.state = new(running)
-	status := s.background.Snapshot(running)
+	previous, current := s.commitOverlapStateLocked()
+	status := s.background.Snapshot(current)
 	s.mu.Unlock()
 
 	payload := agent.StateUpdatePayload{
@@ -281,7 +283,6 @@ func (s *session) turnStarted(received codex.Received) ([]agent.Event, error) {
 	if err != nil {
 		return nil, err
 	}
-	event.Work = &agent.WorkEvidence{ID: data.Turn.ID, Status: agent.WorkActive}
 	return []agent.Event{event}, nil
 }
 
@@ -293,7 +294,7 @@ func (s *session) turnCompleted(received codex.Received) ([]agent.Event, error) 
 	at := optionalSeconds(data.Turn.CompletedAt)
 
 	s.mu.Lock()
-	if !s.mainTurn.observeCompleted(data.Turn.ID, data.Turn.StartedAt.ValueOr(0)) {
+	if !s.mainTurn.observeCompleted(data.Turn.ID, data.Turn.StartedAt.ValueOr(0), data.Turn.CompletedAt.ValueOr(0)) {
 		s.mu.Unlock()
 		return s.notificationGap(
 			received,
@@ -301,17 +302,9 @@ func (s *session) turnCompleted(received codex.Received) ([]agent.Event, error) 
 			"Codex turn completion does not belong to the current session work",
 		)
 	}
-	previous := eventenvelope.PreviousState(s.state)
-	interactions := s.takeTurnInteractionsLocked(data.Turn.ID)
-	nextState := agent.StateIdle
-	if s.mainTurn.inputAwaitingEvidence() || s.mainTurn.activeTurnID() != "" {
-		nextState = agent.StateRunning
-	}
-	if s.blockingInteractionsLocked() != 0 {
-		nextState = agent.StateRequiresAction
-	}
-	s.state = new(nextState)
-	status := s.background.Snapshot(nextState)
+	previous, current := s.commitOverlapStateLocked()
+	interactions := s.takeThreadInteractionsLocked(s.id, data.Turn.ID, false)
+	status := s.background.Snapshot(current)
 	s.mu.Unlock()
 
 	events := s.closedInteractionEvents(
@@ -341,8 +334,43 @@ func (s *session) turnCompleted(received codex.Received) ([]agent.Event, error) 
 	if err != nil {
 		return nil, err
 	}
-	stateEvent.Work = &agent.WorkEvidence{ID: data.Turn.ID, Status: agent.WorkTerminal}
 	return append(events, stateEvent), nil
+}
+
+func (s *session) childLifecycle(received codex.Received) ([]agent.Event, error) {
+	events := []agent.Event{s.nativeGap(received, "", received.Event.Method, "")}
+	at := time.Now().UTC()
+	turnID := ""
+	outcome, reason := agent.InteractionExpired, "thread_idle"
+	if received.Event.Method == "turn/completed" {
+		data, ok := received.Event.Data.(*codextypes.TurnCompletedNotification)
+		if !ok || data.Turn.ID == "" {
+			return events, nil
+		}
+		turnID, reason = data.Turn.ID, "turn_completed"
+		at = optionalSeconds(data.Turn.CompletedAt)
+	} else {
+		var data struct {
+			Status codextypes.ThreadStatus `json:"status"`
+		}
+		if err := json.Unmarshal(received.Event.Params, &data); err != nil {
+			return s.unsupportedNativeEvent(received, "", received.Event.Method, "")
+		}
+		switch {
+		case data.Status.NotLoaded != nil, data.Status.SystemError != nil:
+			outcome, reason = agent.InteractionCancelled, "thread_unavailable"
+		case data.Status.Idle == nil:
+			return events, nil
+		}
+	}
+	s.mu.Lock()
+	pending := s.takeThreadInteractionsLocked(received.Source.ThreadID, turnID, outcome == agent.InteractionCancelled)
+	if len(pending) == 0 {
+		s.mu.Unlock()
+		return events, nil
+	}
+	s.mu.Unlock()
+	return append(events, s.closedInteractionEvents(pending, outcome, reason, at)...), nil
 }
 
 func (s *session) threadStatusChanged(received codex.Received) ([]agent.Event, error) {
@@ -352,62 +380,20 @@ func (s *session) threadStatusChanged(received codex.Received) ([]agent.Event, e
 	if err := json.Unmarshal(received.Event.Params, &data); err != nil {
 		return nil, invalidNativeEvent(received.Event.Method)
 	}
-	var state *agent.SessionState
-	stopReason := ""
-	switch {
-	case data.Status.Active != nil:
-		running := agent.StateRunning
-		if len(data.Status.Active.ActiveFlags) != 0 {
-			running = agent.StateRequiresAction
-		}
-		state = &running
-	case data.Status.Idle != nil:
-		idle := agent.StateIdle
-		state = &idle
-	case data.Status.NotLoaded != nil:
-		stopReason = "notLoaded"
-	case data.Status.SystemError != nil:
-		stopReason = "systemError"
-	case data.Status.Unknown != nil:
-		stopReason = "unknown"
-	default:
-		return nil, invalidNativeEvent(received.Event.Method)
-	}
-
-	rootThreadID := s.ID()
+	state, stopReason := rootStatus(data.Status)
 	s.mu.Lock()
 	previous := eventenvelope.PreviousState(s.state)
-	if state != nil && *state == agent.StateRunning &&
-		s.blockingInteractionsLocked() != 0 {
-		requiresAction := agent.StateRequiresAction
-		state = &requiresAction
-	}
-	if state != nil && s.mainTurn.repeatsRecoveredRunning(previous, *state) {
-		s.mu.Unlock()
-		return nil, nil
-	}
 	var interactions []*pendingInteraction
-	idleObserved := state != nil && *state == agent.StateIdle
-	var inactive *agent.WorkEvidence
-	if idleObserved && s.mainTurn.awaitingStart() {
-		// Thread status carries no turn ID. It cannot settle an accepted
-		// submission whose own start or completion has yet to be observed.
-		s.mu.Unlock()
-		return nil, nil
-	}
-	if idleObserved {
-		inactive = &agent.WorkEvidence{ID: s.mainTurn.activeTurnID(), Status: agent.WorkInactive}
+	idleObserved := state == agent.StateIdle
+	if idleObserved && !s.mainTurn.awaitingStart() {
 		s.mainTurn.observeIdle()
-		interactions = s.takeIdleTurnInteractionsLocked(rootThreadID)
-		if s.blockingInteractionsLocked() != 0 {
-			requiresAction := agent.StateRequiresAction
-			state = &requiresAction
-		}
-	} else if state == nil {
+		interactions = s.takeThreadInteractionsLocked(s.id, "", false)
+	} else if state == agent.StateUnknown {
 		interactions = s.takeAllInteractionsLocked()
 	}
-	s.state = cloneState(state)
-	status := s.background.Snapshot(eventenvelope.PreviousState(state))
+	s.overlap.state = nil
+	s.state = &state
+	status := s.background.Snapshot(state)
 	s.mu.Unlock()
 	outcome := agent.InteractionCancelled
 	reason := "thread_unavailable"
@@ -435,9 +421,6 @@ func (s *session) threadStatusChanged(received codex.Received) ([]agent.Event, e
 	)
 	if err != nil {
 		return nil, err
-	}
-	if inactive != nil {
-		event.Work = inactive
 	}
 	return append(events, event), nil
 }
@@ -834,12 +817,6 @@ func (s *session) newEvent(
 		eventTime,
 		map[string]any{"codex": codexMeta},
 	)
-	if err == nil && received.Source.TurnID != "" {
-		event.Work = &agent.WorkEvidence{
-			ID:    received.Source.TurnID,
-			Child: received.Source.ThreadID != "" && received.Source.ThreadID != sessionID,
-		}
-	}
 	return event, err
 }
 
@@ -848,9 +825,10 @@ func (s *session) eventMeta(received codex.Received, method string, extras map[s
 		method = requestMethod(received)
 	}
 	codexMeta := map[string]any{"method": method}
-	sessionID := s.ID()
-	if received.Source.ThreadID != "" && received.Source.ThreadID != sessionID {
+	if received.Source.ThreadID != "" {
 		codexMeta["sourceThreadId"] = received.Source.ThreadID
+	}
+	if received.Source.ThreadID != "" && received.Source.ThreadID != s.ID() {
 		if parentThreadID := s.parentThread(received.Source.ThreadID); parentThreadID != "" {
 			codexMeta["parentThreadId"] = parentThreadID
 		}
@@ -920,12 +898,25 @@ func invalidNativeEvent(method string) error {
 	)
 }
 
-func cloneState(value *agent.SessionState) *agent.SessionState {
-	if value == nil {
-		return nil
+func rootStatus(status codextypes.ThreadStatus) (agent.SessionState, string) {
+	switch {
+	case status.Active != nil:
+		for _, flag := range status.Active.ActiveFlags {
+			switch flag {
+			case codextypes.ThreadActiveFlagWaitingOnApproval, codextypes.ThreadActiveFlagWaitingOnUserInput:
+				return agent.StateRequiresAction, ""
+			}
+		}
+		return agent.StateRunning, ""
+	case status.Idle != nil:
+		return agent.StateIdle, ""
+	case status.NotLoaded != nil:
+		return agent.StateUnknown, "notLoaded"
+	case status.SystemError != nil:
+		return agent.StateUnknown, "systemError"
+	default:
+		return agent.StateUnknown, "unknown"
 	}
-	cloned := *value
-	return &cloned
 }
 
 func toolStatus(value string) string {

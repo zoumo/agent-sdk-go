@@ -139,9 +139,6 @@ func (s *session) foregroundStateLocked() agent.SessionState {
 	if s.state == agent.StateRequiresAction {
 		return s.state
 	}
-	if s.submission.promptUnknown && s.state != agent.StateRunning {
-		return agent.StateUnknown
-	}
 	if s.submission.active != "" || (s.submission.prompt.id != "" && !s.submission.prompt.settled) {
 		return agent.StateRunning
 	}
@@ -234,11 +231,11 @@ func (s *session) Interrupt(ctx context.Context, options agent.InterruptOptions)
 	if options.OncePerTarget {
 		return receipt, &agent.Error{Code: agent.ErrorUnsupported, Message: "Pi does not support once-per-target interrupts"}
 	}
-	receipt.Target, err = s.admitInterrupt()
+	target, err := s.admitInterrupt()
 	if err != nil {
 		return receipt, err
 	}
-	if receipt.Target == "" {
+	if target == "" {
 		receipt.Result = agent.InterruptNoActiveWork
 		return receipt, nil
 	}

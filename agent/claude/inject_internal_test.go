@@ -10,11 +10,10 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent"
 )
 
-func TestInjectDoesNotWriteDuringOverlappingOrUnknownInput(t *testing.T) {
+func TestInjectDoesNotWriteDuringOverlappingInput(t *testing.T) {
 	for name, session := range map[string]*session{
 		"query in flight":     {injectSupported: true, submitting: true},
 		"injection in flight": {injectSupported: true, injecting: true},
-		"unknown query":       {injectSupported: true, submitUnknown: true},
 	} {
 		t.Run(name, func(t *testing.T) {
 			session.provider = New(Config{})

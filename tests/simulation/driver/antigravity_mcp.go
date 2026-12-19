@@ -115,7 +115,7 @@ func (s *mcpScenario) turn(ctx context.Context, session agent.Session, stream ag
 	if err != nil {
 		return err
 	}
-	if receipt.Result != agent.InputAppliedBestEffort || receipt.Acceptance.Sent == nil || !*receipt.Acceptance.Sent {
+	if receipt.Result != agent.InputApplied || receipt.Acceptance.Sent == nil || !*receipt.Acceptance.Sent {
 		return errors.New("antigravity MCP: did not send the prompt")
 	}
 

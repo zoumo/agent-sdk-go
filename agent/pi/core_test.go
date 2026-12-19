@@ -295,12 +295,11 @@ func TestPiInterruptFailure(t *testing.T) {
 			unsupported, err := session.Interrupt(ctx, agent.InterruptOptions{OncePerTarget: true})
 			require.Equal(t, agent.ErrorUnsupported, agent.CodeOf(err))
 			require.Equal(t, new(false), unsupported.Acceptance.Sent)
-			input, err := session.StartOrSteer(ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "hello"}}}})
+			_, err = session.StartOrSteer(ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "hello"}}}})
 			require.NoError(t, err)
 			receipt, err := session.Interrupt(ctx, agent.InterruptOptions{})
 			require.Equal(t, scenario.code, agent.CodeOf(err))
 			assert.Equal(t, agent.InterruptReceipt{
-				Target:     input.Submission,
 				Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: scenario.accepted},
 			}, receipt)
 		})
@@ -339,29 +338,27 @@ func TestPiSettledBeforeStartedReply(t *testing.T) {
 	require.NoError(t, err)
 	got := <-replies
 	require.NoError(t, got.err)
-	assert.Equal(t, agent.InputAppliedNewWork, got.receipt.Result)
+	assert.Equal(t, agent.InputApplied, got.receipt.Result)
 	assert.Equal(t, new(true), got.receipt.Acceptance.NativeAccepted)
 	assert.NotEmpty(t, got.receipt.Submission)
 	stopped, err := session.Interrupt(ctx, agent.InterruptOptions{})
 	require.NoError(t, err)
 	assert.Equal(t, agent.InterruptNoActiveWork, stopped.Result)
 	assert.Equal(t, agent.Acceptance{Sent: new(false)}, stopped.Acceptance)
-	assert.Empty(t, stopped.Target)
 
 	next, err := session.StartOrSteer(ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "hello"}}}})
 	require.NoError(t, err)
-	require.Equal(t, agent.InputAppliedNewWork, next.Result)
+	require.Equal(t, agent.InputApplied, next.Result)
 	assert.NotEqual(t, got.receipt.Submission, next.Submission)
 	canceled, stop := context.WithCancel(ctx)
 	stop()
 	unsent, err := session.Interrupt(canceled, agent.InterruptOptions{})
 	require.ErrorIs(t, err, context.Canceled)
-	assert.Equal(t, agent.InterruptReceipt{Target: next.Submission, Acceptance: agent.Acceptance{Sent: new(false)}}, unsent)
+	assert.Equal(t, agent.InterruptReceipt{Acceptance: agent.Acceptance{Sent: new(false)}}, unsent)
 	stopped, err = session.Interrupt(ctx, agent.InterruptOptions{})
 	require.NoError(t, err)
 	assert.Equal(t, agent.Acceptance{Sent: new(true), NativeAccepted: new(true)}, stopped.Acceptance)
 	assert.Equal(t, agent.InterruptAcknowledged, stopped.Result)
-	assert.Equal(t, next.Submission, stopped.Target)
 }
 
 func TestPiMessageEndMetadataIsolation(t *testing.T) {

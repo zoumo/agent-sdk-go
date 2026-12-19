@@ -829,8 +829,9 @@ func (s *session) interactionClosedEvent(
 func (s *session) applyStateObservation(state agent.SessionState) (*agent.StateUpdatePayload, []*pendingInteraction, string) {
 	for {
 		s.mu.Lock()
+		pending := s.activeSubmit != "" && (s.foreground.ambiguous || s.foreground.indexOf(s.activeSubmit) >= 0)
 		if s.closed || (state == agent.StateIdle && s.state != nil && *s.state == agent.StateIdle &&
-			(s.submitting || s.foreground.indexOf(s.activeSubmit) >= 0) && s.interrupt == nil) {
+			(s.submitting || pending) && s.interrupt == nil) {
 			// A duplicate, unscoped Idle cannot settle a newly admitted input.
 			s.mu.Unlock()
 			return nil, nil, ""

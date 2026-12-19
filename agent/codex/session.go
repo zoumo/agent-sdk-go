@@ -19,6 +19,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent/internal/telemetry"
 	"github.com/zoumo/agent-sdk-go/client/codex"
 	codextypes "github.com/zoumo/agent-sdk-go/client/codex/types"
+	"github.com/zoumo/agent-sdk-go/internal/codexbridge"
 )
 
 var (
@@ -89,6 +90,17 @@ func newSession(
 		parents:           make(map[string]string),
 		toolIdentities:    make(map[toolIdentityKey]toolIdentity),
 		dynamicTools:      dynamicTools,
+	}
+	if response, ok := native.ResumeResponse(); ok {
+		state, _ := rootStatus(response.Thread.Status)
+		created.state = &state
+		created.overlap.beforeResume, _ = codexbridge.PendingEvents(native)
+		if response.Thread.Status.Active != nil {
+			created.mainTurn, _ = resumedTurn(response)
+		}
+	} else if response, ok := native.StartResponse(); ok {
+		state, _ := rootStatus(response.Thread.Status)
+		created.state = &state
 	}
 	var invalidated []*pendingInteraction
 	created.stream = eventstream.New(eventstream.Hooks{
@@ -206,12 +218,17 @@ func (s *session) StartOrSteer(
 		}
 		ctx = codex.WithTraceContext(ctx, carrier)
 	}
+	var write codexbridge.InputWrite
+	ctx = codexbridge.TrackInput(ctx, &write)
 	submission, submitErr := native.Submit(ctx, nativeInput)
 
 	s.mu.Lock()
+	if native == s.native {
+		s.mainTurn.writeDone = write.Done
+	}
 	if submitErr != nil {
 		if native == s.native {
-			s.mainTurn.failSubmit(before, submitOutcomeUnknown(submitErr))
+			s.mainTurn.failSubmit()
 		}
 		s.mu.Unlock()
 		if codexTurnInputNotApplied(submitErr) {
@@ -222,7 +239,7 @@ func (s *session) StartOrSteer(
 	turnID := submission.Response.Turn.ID
 	if turnID == "" {
 		if native == s.native {
-			s.mainTurn.failSubmit(before, true)
+			s.mainTurn.failSubmit()
 		}
 		s.mu.Unlock()
 		return agent.InputReceipt{Acceptance: agent.Acceptance{Sent: new(true)}}, adapterError(
@@ -233,15 +250,14 @@ func (s *session) StartOrSteer(
 		)
 	}
 	if native == s.native {
-		s.mainTurn.acceptSubmit(turnID, submission.Response.Turn.Status == codextypes.TurnStatusInProgress)
+		s.mainTurn.acceptSubmit(before, turnID, submission.Response.Turn.Status == codextypes.TurnStatusInProgress)
 	}
 	s.mu.Unlock()
 
 	sent, accepted := true, true
 	return agent.InputReceipt{
 		Submission: turnID,
-		WorkID:     turnID,
-		Result:     before.result(turnID),
+		Result:     agent.InputApplied,
 		Acceptance: agent.Acceptance{
 			Sent:           &sent,
 			NativeAccepted: &accepted,
@@ -324,17 +340,6 @@ func codexTurnInputNotApplied(err error) bool {
 	return false
 }
 
-func submitOutcomeUnknown(err error) bool {
-	if err == nil || errors.Is(err, codex.ErrInvalidInput) {
-		return false
-	}
-	var callErr *codex.CallError
-	if errors.As(err, &callErr) {
-		return callErr.Dispatch == codex.OutcomeUnknown
-	}
-	return true
-}
-
 func (s *session) Answer(
 	ctx context.Context,
 	interaction agent.InteractionRef,
@@ -356,9 +361,8 @@ func (s *session) Interrupt(
 	s.mu.Lock()
 	once := options.OncePerTarget && ctx != nil
 	if previous := s.mainTurn.interrupt; once && previous.Reusable() {
-		target := s.mainTurn.activeTurnID()
 		s.mu.Unlock()
-		return previous.Wait(ctx, target)
+		return previous.Wait(ctx)
 	}
 	if s.closed {
 		s.mu.Unlock()
@@ -374,8 +378,8 @@ func (s *session) Interrupt(
 		return receipt, recoveringError()
 	}
 	native := s.native
-	receipt.Target = s.mainTurn.activeTurnID()
-	if receipt.Target == "" {
+	target := s.mainTurn.activeTurnID()
+	if target == "" {
 		s.mu.Unlock()
 		receipt.Result = agent.InterruptNoActiveWork
 		return receipt, nil
@@ -386,7 +390,7 @@ func (s *session) Interrupt(
 		defer func() { attempt.Finish(receipt, err) }()
 	}
 	s.mu.Unlock()
-	if err := native.Interrupt(ctx, codex.InterruptOptions{TurnID: receipt.Target}); err != nil {
+	if err := native.Interrupt(ctx, codex.InterruptOptions{TurnID: target}); err != nil {
 		if failure, ok := errors.AsType[*codex.CallError](err); ok {
 			switch failure.Dispatch {
 			case codex.Responded:
@@ -415,17 +419,7 @@ func (s *session) foregroundStateLocked() agent.SessionState {
 	if s.closed || s.recoveringLocked() {
 		return agent.StateUnknown
 	}
-	state := eventenvelope.PreviousState(s.state)
-	if state == agent.StateRequiresAction {
-		return state
-	}
-	if s.mainTurn.submitUnknown && state != agent.StateRunning {
-		return agent.StateUnknown
-	}
-	if s.mainTurn.inputAwaitingEvidence() || s.mainTurn.activeTurnID() != "" {
-		return agent.StateRunning
-	}
-	return state
+	return eventenvelope.PreviousState(s.state)
 }
 
 func (*session) CancelBackground(context.Context, *agent.BackgroundCancel) error {
@@ -540,7 +534,7 @@ func (s *session) receiveUntilTerminal(recovering bool) (error, bool) {
 			if err == nil {
 				// Cancellation raced a successful receive. Keep its evidence
 				// without running business handlers after observation stopped.
-				if publishErr := s.publishObserved(received, nil); publishErr != nil {
+				if publishErr := s.publishObserved(received, nil, false); publishErr != nil {
 					cause = errors.Join(cause, publishErr)
 				}
 			}
@@ -560,6 +554,12 @@ func (s *session) receiveUntilTerminal(recovering bool) (error, bool) {
 
 func (s *session) deliverReceived(received codex.Received, stop context.CancelCauseFunc, feed *terminalFeed) error {
 	var events []agent.Event
+	lateCompletion := false
+	if s.recovery != nil && received.Event != nil && received.Event.Method == "turn/completed" {
+		s.mu.Lock()
+		lateCompletion = s.mainTurn.isIdle(received.Source.TurnID)
+		s.mu.Unlock()
+	}
 	var conversionErr error
 	if !s.superseded(received) && !s.dispatchDynamicTool(received, stop) {
 		events, conversionErr = s.convertReceived(received)
@@ -571,7 +571,7 @@ func (s *session) deliverReceived(received codex.Received, stop context.CancelCa
 	if conversionErr != nil && received.Raw != nil {
 		events = append(events, s.nativeGap(received, "", requestMethod(received), ""))
 	}
-	if err := s.publishObserved(received, events, terminalEvents...); err != nil {
+	if err := s.publishObserved(received, events, lateCompletion, terminalEvents...); err != nil {
 		return errors.Join(conversionErr, adapterError(
 			agent.ErrorUnavailable, agent.ErrorReasonEventDeliveryFailed, "deliver unified Codex event", err,
 		))

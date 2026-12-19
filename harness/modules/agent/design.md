@@ -99,7 +99,7 @@ Unix 和 WebSocket 断开时，每个已登记的 Session 保留原对象、ID�
 | 暂停操作 | 有效的输入、回答、中断、注入、改名、配置和归档操作立即失败，返回 `unavailable` / `session_recovering`。带接受证据的回执给出 `sent=false`。不缓存、不重发。断开前已派发的操作独立结算，可能已发送且未确认的仍报告 `outcome_unknown`。 |
 | 选择 Session | 每个 Core 限制同时执行的恢复数。优先调度有工作、待答或状态未知的 Session，空闲 Session 在后台恢复。暂时无法附着时释放执行名额，单独退避，其他 Session 可继续。等待连接和退避均不占执行名额。 |
 | 计时 | 从首次取得执行名额并开始附着起独享 **30 秒**。首次排队不计时。后续退避、排队、历史核对和补偿、再次等待连接均计入原期限。仅已成功恢复的 Session 再次断开时重新计时。 |
-| 核对 | 在新 Client 上按原 thread ID 调用 [thread/resume](../codex/native-protocol.md#统一层重新附着)。核对原生 home、thread 和所属会话、创建信息、工作目录、审批策略、审核方、沙箱与权限配置。核对实时状态和活动 Turn 后才恢复业务操作。当前工作需有原生证据，禁止依据旧输入重启、续跑工作或发送 `turnTrigger: reconnect`。 |
+| 核对 | 在新 Client 上按原 thread ID 调用 [thread/resume](../codex/native-protocol.md#统一层重新附着)。核对原生 home、thread 和所属会话、创建信息、工作目录、审批策略、审核方、沙箱与权限配置。核对根线程状态并处理暂存请求后再恢复业务操作。活动状态无需 Turn ID。当前工作需有原生证据，禁止依据旧输入重启、续跑工作或发送 `turnTrigger: reconnect`。 |
 | 再次失败 | 服务端正在关闭 thread、忙或暂时无法确认工作时只重试该 Session。再次断线交由 Core 恢复连接。归档、身份或权限冲突及期限耗尽只终止该 Session。到期原因可匹配 `context.DeadlineExceeded`。全部旧 Session 失败也不终止已就绪的 Core。 |
 | 关闭 | `Close` 只取消本 Session 的排队、尝试或等待，释放迟到的候选附着。成功关闭后 `Wait` 正常结束。任何旧操作完成、旧回答或旧工具结果均不得更新新附着。 |
 
@@ -169,11 +169,11 @@ Session 身份在 `Open` 或 `Resume` 返回前确认，此后在本次附着期
 
 ### 生命周期与状态
 
-同一 Session 只接纳一次进行中的输入写入。`StartOrSteer` 让原生端决定输入可并入活动工作、启动新工作，还是由原生端调度。遇到并发写入时返回 `not_applied` 与空提交引用，输入仍属调用方。派发结果未知时返回 `outcome_unknown`，在重新取得原生状态证据前拒绝后续输入。统一层不排队等候空闲或自动重试。
+同一 Session 只接纳一次进行中的输入写入。`StartOrSteer` 让原生端决定输入可并入活动工作、启动新工作，还是由原生端调度。遇到并发写入时返回 `not_applied` 与空提交引用，输入仍属调用方。派发结果未知时返回 `outcome_unknown`，保留本次写出、接纳和关联证据。调用方停止等待后，尚未完成的底层写入继续占用写入权。原生调用返回且写入结束后，即使没有新状态通知，独立输入也可直接提交。SDK 不读取历史来决定准入，不排队等候空闲或自动重发。未知回执本身不改变前台状态。关闭和恢复期间仍按生命周期规则拒写。
 
 `Close` 停止新操作并释放当前附着的资源。调用方用 `Wait` 读取稳定的终止原因，仍可排空已接纳的事件。业务工作是否成功与附着如何结束分别判断。[关闭与流终止](events.md#session-附着关闭与原因稳定性)
 
-`Status()` 从当前附着读取独立的内存副本，无需领取事件流或调用原生端。已接纳但尚未观察到原生开始的工作会阻止回收。未建立可靠前台状态或断线时可以返回 `unknown`，后台未报告则返回 `[]`。后台列表只接受明确的原生观察。
+`Status()` 从当前附着读取独立的内存副本，无需领取事件流或调用原生端。Codex 的输入回执不改变根线程状态。宿主独立保护在途写入和待答请求。未建立可靠前台状态或断线时可以返回 `unknown`，后台未报告则返回 `[]`。后台列表只接受明确的原生观察。
 
 `CancelBackground` 通过当前附着校验取消对象、工作实例和已注册的控制能力。传回旧事件中的对象不会创建权限。操作成功提交后，工作仍由后续明确终态或权威列表移除。
 
@@ -181,11 +181,11 @@ Session 前台状态与已知后台工作的实时快照设计见 [ADR 0010](../
 
 ### 中断回执
 
-`Interrupt` 只向当前 Session 已识别的工作发送控制。成功和失败都返回[回执](core.tsp)，保留本次选定的 `Target` 和控制请求自身的 `Acceptance`。未确认的结果留空，未观察的阶段省略（Go 为 nil）。四种协议均未证明控制已被持久记录，`NativeRecorded` 留空。`control_acknowledged` 不保证工作停止或工具副作用撤销，工作结局由后续原生观察确认。[ADR 0009](../../adr/0009-interrupt-acceptance.md)
+`Interrupt` 只向当前 Session 已识别的工作发送控制。成功和失败都返回[回执](core.tsp)，保留控制请求自身的 `Acceptance`。未确认的结果留空，未观察的阶段省略（Go 为 nil）。四种协议均未证明控制已被持久记录，`NativeRecorded` 留空。`control_acknowledged` 不保证工作停止或工具副作用撤销，工作结局由后续原生观察确认。[ADR 0009](../../adr/0009-interrupt-acceptance.md)
 
 | 验收场景 | 结果与证据 |
 | --- | --- |
-| 无活跃工作 | `no_active_work`，目标为空，`Sent=false` |
+| 无活跃工作 | `no_active_work`，`Sent=false` |
 | 恢复中、已关闭、派发前取消或拒绝的新控制 | 返回错误，`Sent=false`，原生接纳未知 |
 | 已尝试写入，未确认完整写出 | `outcome_unknown`，`Sent` 和原生接纳均未知 |
 | 完整写出后断线或等待取消，没有响应 | `outcome_unknown`，`Sent=true`，原生接纳未知，不自动重发 |
@@ -202,21 +202,21 @@ Antigravity 即使在本地撤回尚未写出的排队 prompt，仍尽可能发�
 
 ### 回执
 
-`Sent`、`NativeAccepted`、`NativeRecorded` 分别报告写出、原生接纳和原生记录三种观察。缺省表示未知，显式 false 表示有否定证据。提交引用仅标识这次输入。Codex 已确认的工作另外提供 `workId`，用于匹配[实时工作证据](events.md)和中断目标。Claude 尽力提交成功时，`workId` 取写入结算时的 SDK 中断目标。同轮追加沿用该目标，目标已撤销时省略。该关联不证明原生接纳或执行。两者在写出前因帧超限等原因明确拒绝输入时，保留错误并返回 `not_applied`、`Sent=false`，原生接纳与记录未知。已尝试写入但未确认写完时 `Sent` 保持未知。
+收到与本次输入匹配且符合原生协议的成功回执，即确认原生接纳（`NativeAccepted=true`）。仅能确认写出时报告 `Sent=true`，原生接纳保持未知。SDK 无需等待后续事件或补查历史来确认接纳，执行进展和终态另据原生观察判断。[ADR 0013](../../adr/0013-session-uncertainty.md)
+
+`Sent`、`NativeAccepted`、`NativeRecorded` 分别报告写出、原生接纳和原生记录三种观察。缺省表示未知，显式 false 表示有否定证据。提交引用仅标识这次输入。适配器在写出前因帧超限等原因明确拒绝输入时，保留错误并返回 `not_applied`、`Sent=false`，原生接纳与记录未知。已尝试写入但未确认写完时 `Sent` 保持未知。
 
 | 输入结果 | 足以给出该结果的观察 |
 | --- | --- |
-| `applied_current_work` | 原生接受，返回的工作身份与操作前确认的活动工作一致。 |
-| `applied_new_work` | 原生确认启动，或返回新的工作身份。 |
-| `applied_best_effort` | 输入已写出或交给原生调度，具体由哪次工作消费仍未确定。 |
+| `applied` | 提交成功，原生接纳以独立证据为准。 |
 | `not_applied` | 确认未应用，提交引用为空。本地拒绝仅报告 `Sent=false`；已经发出而被原生明确拒绝时，报告 `Sent=true` 和 `NativeAccepted=false`。 |
 
 ### 输入操作的 provider 实现
 
-- **Codex** 使用原生 `turn/start`。比较响应的 turn 身份与先前已确认的活动 turn，分别报告并入或新建。明确拒绝并入时保留拒绝证据；响应缺少工作身份或派发结果未知时，报告 `outcome_unknown`。
-- **Claude** 使用 `priority="next"` 和 `shouldQuery=true` 提交用户输入。成功写出报告 `applied_best_effort` 与 `Sent=true`。适配器可保留这次提交作为交互归属与中断的候选，直到原生 idle 清除它。
-- **Pi** 按原生命令响应判定。`started` 表示已启动新工作；`queued` 或 `handled` 证明原生已接纳命令，但具体消费工作仍未知，报告 `applied_best_effort`。未知 disposition 返回 `outcome_unknown`。
-- **Antigravity** 使用 `session/prompt`。帧完整写出后报告 `applied_best_effort` 与 `Sent=true`，原生回复通过事件交付。写出后可在同一 Session 提交后续 prompt，即使前一个 prompt 仍在执行。撤回与取消见[中断回执](#中断回执)。
+- **Codex** 使用原生 `turn/start`。匹配成功响应后报告接纳。明确拒绝并入时保留拒绝证据；响应缺少原生 Turn ID或派发结果未知时，报告 `outcome_unknown`。无 Turn ID 的 idle 可更新前台状态，未确定归属的提交仍可由后续原生审批关联。已空闲或已完成的旧 Turn 不能据此重新取得回答权，其他 Turn 的审批也不能取代当前目标。
+- **Claude** 使用 `priority="next"` 和 `shouldQuery=true` 提交用户输入。成功写出报告 `applied` 与 `Sent=true`。完整写出后若结果未知，保留帧 UUID 作为 `submission` 及 `Sent=true`，结果和原生接纳仍未知。适配器可保留这次提交作为交互归属与中断的候选，直到原生 idle 清除它。
+- **Pi** 按原生命令响应判定。`started` 表示已启动新工作；`queued` 或 `handled` 证明原生已接纳命令，但具体消费工作仍未知，报告 `applied`。未知 disposition 返回 `outcome_unknown`。
+- **Antigravity** 使用 `session/prompt`。帧完整写出后报告 `applied` 与 `Sent=true`，原生回复通过事件交付。写出后可在同一 Session 提交后续 prompt，即使前一个 prompt 仍在执行。撤回与取消见[中断回执](#中断回执)。
 
 输入必须是有序且非空的内容块数组。每个块恰好选择 `text`、`image`、`audio`、内嵌 `resource` 或 `resource_link` 中的一种。内嵌资源恰有文本或 Base64 正文之一。适配器在写入前检查整个输入；有任何块不能表达时报告失败。Codex 可表达文本、图片、音频和受支持的链接，Claude 可表达文本、图片、纯文本或 PDF 文档以及受支持的链接。两者拒绝带 annotations 的块。两者对省略 MIME 类型的资源链接均保留其 URI 字面文本。Pi 接纳一个可选的起始文本块及其后的内嵌图片。Antigravity 接纳文本、图片、内嵌资源和无 icons 的资源链接，以文本引用表达链接。Antigravity 仅在 `initialize` 响应的 `promptCapabilities.audio` 为 `true` 时接纳音频。[原生协议](../antigravity/native-protocol.md#原生操作与统一能力边界) · [内容块合同](values.tsp)
 
@@ -224,7 +224,7 @@ Antigravity 即使在本地撤回尚未写出的排队 prompt，仍尽可能发�
 
 ### 仅注入上下文
 
-可选操作 `Inject` 将 user 内容加入本 Session 上下文。它与 `StartOrSteer` 共用内容校验和写入准入，且不会触发新的模型响应、启动工作或改变中断目标。新输入在途或先前输入派发结果未知时，注入返回 `failed_precondition` 与 `Sent=false`。关闭中的 Session 不接纳注入。不支持时返回 `unsupported`。
+可选操作 `Inject` 将 user 内容加入本 Session 上下文。它与 `StartOrSteer` 共用内容校验和写入准入，且不会触发新的模型响应、启动工作或改变中断目标。另一笔输入写入在途时，注入返回 `failed_precondition` 与 `Sent=false`。关闭中的 Session 不接纳注入。不支持时返回 `unsupported`。
 
 | 适配器 | 接纳证据与消费时机 |
 | --- | --- |
@@ -341,6 +341,8 @@ SDK 保证单 Session 交付和原生回答权。MASS 把观察绑定到本次�
 | 分别对 Claude、Pi 和 Antigravity 终止一个独占进程 | 对应 Session 结算，另一 Session 仍可使用。关闭剩余 Session 后，Core 继续运行，直到获准停止。 |
 | 前一代连接的终止通知晚到 | 旧连接保留原结果，新连接和已确定的 Core 终态不受影响。 |
 | 两次输入同时提交 | 已在途写入继续，另一次不写原生帧并报告 `not_applied`。 |
+| 暂停事件交付，分别模拟有效的原生成功回执、原生明确拒绝和单向写入完成 | 分别核对原生接纳为 true、false 或未知。三种情况均可取得输入回执。 |
+| A 写完后回执未知，期间无状态更新 | 独立提交或支持的注入 B 各自只发送一次。迟到的 A 回执不能替换 B 的中断目标或恢复已消费的回答权。 |
 | 重复或跨附着回答同一请求 | 至多一个回答获准进入原生提交；旧引用和新引用不能互换。 |
 | 查询当前附着的待答交互 | 返回与实时流一致的原请求事件独立副本，按登记顺序排列；原生写授权开始、结算或取消后不再返回，附着关闭后返回 `closed`。 |
 | 关闭前已有事件等待消费 | 已取得的流保留原顺序并可排空，关闭结果与原生工作是否完成分别报告。[事件流与终止](events.md#session-附着关闭与原因稳定性) |

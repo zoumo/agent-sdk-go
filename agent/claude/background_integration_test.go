@@ -62,8 +62,7 @@ func TestClaudeBackgroundStatusAndTargetedStop(t *testing.T) {
 	peer.send(`{"type":"user","session_id":%q,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"bash","content":"started"}]}}`, session.ID())
 	sendSystem("task_started", `"task_id":"child","run_id":"child-run","task_type":"local_agent","is_backgrounded":false`)
 	sendSystem("session_state_changed", `"state":"idle"`)
-	idleEvent, idle := nextState(agent.StateIdle, 1)
-	require.Equal(t, agent.WorkInactive, idleEvent.Work.Status)
+	_, idle := nextState(agent.StateIdle, 1)
 	require.Equal(t, idle.SessionStatus, session.Status())
 	require.Equal(t, "a", idle.Background[0].TerminalID)
 
@@ -104,8 +103,8 @@ func TestClaudeBackgroundStatusAndTargetedStop(t *testing.T) {
 
 	result, command = stop()
 	sendSystem("task_updated", `"task_id":"a","run_id":"r1","patch":{"status":"completed"}`)
-	removed, empty := nextState(agent.StateIdle, 0)
-	require.Nil(t, removed.Work)
+	_, empty := nextState(agent.StateIdle, 0)
+	require.Equal(t, agent.StateIdle, empty.State)
 	require.Equal(t, agent.StateIdle, empty.PreviousState)
 	require.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(session.CancelBackground(ctx, &token)))
 

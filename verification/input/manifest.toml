@@ -1,7 +1,8 @@
 id = "input"
-commit = "3d2f6cf243d0a6b3cc44f220333b19b37860929d"
+commit = "7ec70af3c876e980ace2b6f7989fd5ce7b5e0401"
 directories = ["agent/claude", "agent/codex"]
 files = [
+  "internal/codexbridge/bridge.go",
   "agent/input.go", "agent/inject.go", "agent/session.go", "agent/errors.go",
   "agent/internal/telemetry/submission.go", "agent/internal/submissiontrace/trace.go",
   "client/claude/client.go", "client/claude/errors.go", "client/claude/session.go",
@@ -10,18 +11,35 @@ files = [
   "client/codex/session.go", "client/codex/session_inject.go",
 ]
 module = "Input"
-rules = ["Exclusive", "UnknownBlocked", "Available", "InjectPreservesTarget"]
+rules = ["Exclusive", "Independent", "Ordered", "Available", "InjectPreservesTarget"]
 witnesses = [
+  "NeverDuringB", "NeverAfterB", "NeverStartedDuringB", "NeverStartedAfterB",
+  "NeverConflictApproval", "NeverSharedFromZero", "NeverSharedAfterIdle", "NeverSharedAfterFinished",
+  "NeverSharedKept",
+  "NeverWritingSubmit", "NeverWritingInject",
   "NeverSS", "NeverSI", "NeverIS", "NeverII", "NeverStartedFirst", "NeverStartedLater",
-  "NeverIdleRecovery", "NeverRunningBlock", "NeverUnknownInject", "NeverRejected",
-  "NeverNotSent", "NeverPreserved", "NeverClaudeStaleIdle", "NeverCodexStaleIdle",
+  "NeverIdleRecovery", "NeverRunningSubmit", "NeverUnknownInject", "NeverRejected",
+  "NeverNotSent", "NeverPreserved", "NeverClaudeStaleIdle", "NeverCodexIdle",
+  "NeverIndependentSubmit", "NeverIndependentInject", "NeverLate",
 ]
 packages = ["agent/codex", "agent/claude"]
 replay_files = ["agent/codex/formal_input_test.go", "agent/claude/formal_input_test.go"]
-existing = "^Test(FinishedTurnNeedsNewWorkEvidence|NewerTurnSurvivesStaleCompletion|UnknownWriteKeepsWorkUnsettled|WriteFailureDoesNotRearmAfterTurnEvidence|NativeEvidenceClearsUnknownWrite|WriteOutcomeUnknownClassification|StartOrSteerRefuses(Local)?ConcurrentOrUnknownWrite|StartOrSteerClosedSessionRemainsAnError|CodexTurnInputNotApplied(RequiresDefinitiveResponse|RecognizesStructuredTurnError)|InjectDoesNotWriteDuringOverlappingOrUnknownInput|InjectInFlightDoesNotAdmitQuery(OrEstablishTurnOwnership)?|InjectVersionBoundary|KnownNativeStateClearsUnknownWrite|UnknownWriteRemainsLatchedAfterRunningState)$"
+existing = "^Test(FinishedTurnNeedsNativeStart|NewerTurnSurvivesStaleCompletion|UnknownWriteKeepsWorkUnsettled|LateCompletionPreservesUnknownSubmission|WriteFailureDoesNotRearmAfterTurnEvidence|NativeEvidenceClearsUnknownWrite|WriteOutcomeUnknownClassification|StartOrSteerRefuses(Local)?ConcurrentWrite|StartOrSteerClosedSessionRemainsAnError|CodexTurnInputNotApplied(RequiresDefinitiveResponse|RecognizesStructuredTurnError)|InjectDoesNotWriteDuringOverlappingInput|InjectInFlightDoesNotAdmitQuery(OrEstablishTurnOwnership)?|InjectVersionBoundary|UnknownWritePreservesNativeState|InjectAfterUnknownSubmitPreservesLateTurn)$"
 replay = "^TestFormalInput"
 tests = [
+  "TestFormalInputCodexConsecutive/DuringB", "TestFormalInputCodexConsecutive/AfterB",
+  "TestFormalInputCodexConsecutive/StartedDuringB", "TestFormalInputCodexConsecutive/StartedAfterB",
+  "TestFormalInputCodexConsecutive/SwappedOrder", "TestFormalInputCodexConsecutive/ApprovalFirst",
+  "TestFormalInputCodexConsecutive/LateASuccess/AfterACompleted",
+  "TestFormalInputCodexConsecutive/LateASuccess/ExternalStartedDuringSubmit",
+  "TestFormalInputCodexWriteGate/Submit/Held", "TestFormalInputCodexWriteGate/Submit/Released",
+  "TestFormalInputCodexWriteGate/Inject/Held", "TestFormalInputCodexWriteGate/Inject/Released",
+  "TestFormalInputCodexReconnect",
+  "TestFormalInputCodexSharedTurn/AfterIdle", "TestFormalInputCodexSharedTurn/AfterCompleted",
+  "TestFormalInputCodexEarlyReply",
   "TestFormalInputCodexOverlap/Inject", "TestFormalInputCodexOverlap/Submit",
+  "TestFormalInputCodexIndependent/Submit", "TestFormalInputCodexIndependent/Inject",
+  "TestFormalInputClaudeIndependent/Submit", "TestFormalInputClaudeIndependent/Inject",
   "TestFormalInputCodexTarget", "TestFormalInputCodexRecovery",
   "TestFormalInputCodexEvidence/StartedFirst", "TestFormalInputCodexEvidence/UnknownFirst",
   "TestFormalInputCodexEvidence/ActiveUnknown", "TestFormalInputClaudeOverlap",
@@ -31,9 +49,10 @@ tests = [
 ]
 
 [sources]
+"internal/codexbridge/bridge.go" = "f927170e11bc0e977ba85e69ce768faf18d30d60feaf76fe0d0d5ae3075f9b34"
 "agent/input.go" = "60aa61cfe79e448d90918004327e571c18d174268068a96b676fabb2c8dba2aa"
 "agent/inject.go" = "0b638cf12163d695b27b559046b3d8da35c30b89a1d05086916a1d470ba11207"
-"agent/session.go" = "ae58531b2671ac191944f5997a0a8ea257ba8b01bba4b20baea11f61ad0485ac"
+"agent/session.go" = "178f259f70e7789ee6fe6eb9754ee7fab1ed85e2df3ad49cf758ba6ae1523adc"
 "agent/errors.go" = "53efbe794f8e49c63e98e8b78ab37095bc8e4944fbc8c6bd524aa3edf85829ee"
 "agent/internal/telemetry/submission.go" = "cddf399755b0743e31219d9acaf3f9544ed870f0c706a40adabd7c7788373f3f"
 "agent/internal/submissiontrace/trace.go" = "70bbd390cf7e77b1dbad21a057a7913d7af0f2aaa38e81cf07e89dbf320da8f8"
@@ -47,45 +66,45 @@ tests = [
 "agent/claude/environment.go" = "dbd5ebad62615338086c1c1582cc7d7b896365f47baae13acc063f7b5bfc492a"
 "agent/claude/error_reasons.go" = "a40404babe360585e1bb379788b2ef1a6748bec8d23db032717d6477b88523c8"
 "agent/claude/errors.go" = "cba7e1a92b5b69840eba48b2d3b2a7f397dd8ac7406ed39122e04f5d4e23a453"
-"agent/claude/events.go" = "95285a8222296afe0a9c686aca084ceef972a435e9faf8f5b5b5e27a23669a00"
+"agent/claude/events.go" = "1313096881fdf9b9ae4cc8864e6394273644995749a4b3660992b75b0ab1831a"
 "agent/claude/history.go" = "95a9bdf1502e24ca81d51da3b15e7cb387e0e7a9c316a3ee8e15919d52018d0b"
 "agent/claude/history_messages.go" = "4863fa0c61a470112361c96258f089d87d89d83a9e94060af6f9646164cbfa75"
-"agent/claude/inject.go" = "e45f5ed9af54d8d5bc37e267c2863e3ab16d70d005e05c77c9615ca6cd914616"
+"agent/claude/inject.go" = "36ad2cbb5fd7b65bd9e6505fcf4439e132cde3c4889599b14cf0af62d3506182"
 "agent/claude/input.go" = "79ab427e718b93aec4ba266a4067bb3d07530cfc7733ff4dc1d223221541f991"
-"agent/claude/interactions.go" = "ad9c51a39320d2b136db6811e109cadc571c0eaf5c4a17facfed13ad58e9ee8e"
+"agent/claude/interactions.go" = "8685256429e4d260130a407ba5b1fd89dbc59aed45c9aede2cd7afd4c7587b6d"
 "agent/claude/mcp.go" = "c71eb6c70a74709f74115119620c3ebe3ac5dfeb90c396276eae69529430f0a0"
 "agent/claude/permissions.go" = "95a1e4f97fb088a35ea343c220c3bf28c61ccb695ac66e6abfc6d66563c7fc1b"
 "agent/claude/process.go" = "f528aed8b436b5211cd15c9bfc67c3f3a4cb93bfc47c36454497ee11b7a6af1f"
 "agent/claude/result_usage.go" = "2db9b0801e7ba825e4dde329e19ba34a4bf587cac7d57f7e64f4096d5da1d472"
 "agent/claude/resume.go" = "cf293ca6c66d9b6d7df442502a3fa8ae57c82ad10ba05c32a2b40cd4dc530959"
-"agent/claude/session.go" = "3d898b6e6f74da750e14e26807a3cf2d7ff379742b27e5526fdcc5a2a01d8ae2"
+"agent/claude/session.go" = "cb2fe4353c5a92a4284308f4660c711adc2e3d9d114b9ebc91015a736472424c"
 "agent/claude/session_config.go" = "f7afe4da83202d3d282c4995a41c79f8cfa403c7e6ea4556872f81ce92e017b6"
 "agent/claude/title.go" = "86c6594f51fd034c9be31b91ecd096baaa333307295d2625bf16f88d2e44b54d"
 "agent/claude/tool_identity.go" = "0914aea3f0513a170d06f950158223ad0d99dcde949ce9cf7d5a224034297840"
 "agent/codex/archive.go" = "f964d0dc5691163c6bf3494f85021cb5588fb1b542173544ea0dbab54d1b35bf"
 "agent/codex/bridge.go" = "a34e5978216de5f43a13c86801d231e4ecc5364d7f789623689857cedda195da"
-"agent/codex/checkpoint.go" = "54cda14a966b782a7dd46677b822dcd657efedaf7f43ff68b26613c8529f1ce0"
+"agent/codex/checkpoint.go" = "f6434bf298301205beb2d0e1634aa9805b11729023fe3706fd015fd30cf9afa4"
 "agent/codex/config.go" = "c770b2414c85d481f4ba925399f811cb9c869a9ae041b55f2d377f26ce9bd929"
 "agent/codex/core.go" = "2c5d2b3821cb1ecc73a143f4ff485b80422aee2097fd0fb8cac8c1aaa35c19e4"
 "agent/codex/doc.go" = "b56e827ef918156c4f8787fad9eabe8caab9c3dc7e7e82bfaebb452928d7ef76"
 "agent/codex/dynamic_tools.go" = "e427ab716f5cf2321eac656cbe79c00b75cfcd3668cad18f967ee5df5297be31"
 "agent/codex/error_reasons.go" = "6573a1b79441539c008e8a2ffda24df3e4130527d493efd769c212570ec39050"
 "agent/codex/errors.go" = "26a3ba24560ef07aa4c974821e8c84993850bcf1f2b14097e7e82dba8777be8f"
-"agent/codex/events.go" = "38efa3895f268557fbbeccf35a28d10cf7a92da43a492b19b1648337f8a9c297"
+"agent/codex/events.go" = "28e71ec1e30ae45becbd95e82e577b17060aa977a14ce76db3426aa3749ba134"
 "agent/codex/history.go" = "daa0152f95dc02f3f6ba23a6f69f418242e583eab5b76980d7976929972da02c"
 "agent/codex/history_items.go" = "68f1cc2747d12cf9cab3642d7cc280f2ba9eedf38bc085ae61d8278d1f933860"
 "agent/codex/history_pages.go" = "37107622a2aafd12fc27dad68abcefd4e1d84d48caf4ce1c4b6c61fb5585237a"
-"agent/codex/inject.go" = "72e70d3d2ab8b40aae8e2234c6f30f98661705d8eb58a02e91536b6da5b5af4d"
+"agent/codex/inject.go" = "eeaa90cc8b1811a7faf4d56a1c5e1cc88a121d22332e6b66eb79bf9f332d4675"
 "agent/codex/input.go" = "a9a55f9c14343d9ab168934907476831df0c6b7f4610e389ccb2c3c749f1f656"
-"agent/codex/interactions.go" = "4a83718b5bf6752f40f0c69e4c9a123f9da032f1cacbec271154692b3886133a"
+"agent/codex/interactions.go" = "825de0f1ed47b6c042d9db05e54d19d0e83ba9a6df9d88d81d7c5b2f296edf74"
 "agent/codex/listener.go" = "8d2b8bcd55aa07745b519dee639a97cff04ab354b52fc7c78819d3a594ee5d8d"
-"agent/codex/main_turn.go" = "4828cb3106aee3585bc14a9c29c66551326de10cbca3bac12b2c83b9b646261a"
+"agent/codex/main_turn.go" = "5252c859c51f4cb1aba08f5f514e5107725929d5bda6f3a917c3df15f0f34c9a"
 "agent/codex/mcp_elicitation.go" = "4e655b5405daa6628b6da9963d3168daff8edb44a226c27f172f034d2872fe03"
 "agent/codex/permissions.go" = "2847b51d95f30f4524fbba5bbefe0262b1794507c0dc3d649b7420677251964c"
 "agent/codex/process.go" = "5a0209ead0516c9ab4cb92e7aa405172ef530763b7824cb9a8023064bd53a766"
-"agent/codex/session.go" = "0d2cfc172b5cdf5c0b05518113c91218f59a188cb2177870cf144d5d4afa2b4e"
+"agent/codex/session.go" = "0848ee0d87a9ff88c281bacdbc6cd8c820f5a149f74eed33534d1d84b54043b0"
 "agent/codex/session_config.go" = "2afb4019884540097bdec8cf94b06e791cea3c268161938c3705c9b6de5bbd18"
-"agent/codex/session_recovery.go" = "11c4013276a265e8668b4145ed04d41d32870145ecbd0e22d27783428eb12614"
+"agent/codex/session_recovery.go" = "d2f2731f6f149a20d9c11c8d742d06e68c4634578a66a32a35ae1830f61230a2"
 "agent/codex/thread_features.go" = "e002fd045a55d03402410ee2bc7320195e3b1cb2fed78dc3e54466e07fd3367c"
 "agent/codex/title.go" = "729e5c4c84b5ea631888871d4801a4cbde68bec363ad70918fdb42257f8c0cdb"
 "agent/codex/tools.go" = "89783aeb5570c871622e475e44cd6e58b6a6e70883e23e7fbfa6ae78321e3732"
@@ -94,7 +113,7 @@ tests = [
 "client/claude/session.go" = "91092b4d7300c3609f060d954f76c221a3643216acd5dd788c27dc8305fcd739"
 "client/claude/session_input.go" = "6124cee5e4e8648d22c0466a3e6e8b3456a19d70a597bbc22f0a7b3324230ebb"
 "client/claude/session_trace.go" = "4476c616ae972a42c6b69a3f074c16f7b1c42f70337bf634e55dd5b15c0e4355"
-"client/codex/client.go" = "47067297fef78e12e1641b8424f4fdf9a7b20762bf7104ed1e75838228edb845"
+"client/codex/client.go" = "b8807ef1e2b4c14e80d29b876fffed3a17e213c317eb316216c84e25be4541c4"
 "client/codex/errors.go" = "a457a17243186c058527e80b895df26856e14b656d4340ab822e6e4c7d3e0b2e"
 "client/codex/frame_transport.go" = "a6656e466f2882aa9e8f47e4743928464ed8ff876420258148b2aa8162f91aad"
 "client/codex/session.go" = "235f97a2acbf81c0b01a7ad26d302567cafc0f6879e97b5eb1d5bbce180d5ecf"
@@ -111,45 +130,91 @@ replay = { test = "TestFormalInputCodexOverlap/Inject", pattern = "method=turn/s
 
 [[mutations]]
 id = "I2"
-rule = "UnknownBlocked"
+rule = "Independent"
 source = "agent/codex/main_turn.go"
-edits = [['return m.submitting || m.injecting || m.submitUnknown', 'return m.submitting || m.injecting || (m.submitUnknown && m.activeTurn == "")']]
-replay = { test = "TestFormalInputCodexEvidence/ActiveUnknown", pattern = "method=turn/start .*Text:blocked" }
+edits = [
+  ["type mainTurnOwnership struct {", "type mainTurnOwnership struct {\n\tunknownBlocked bool"],
+  ["func (m *mainTurnOwnership) failSubmit() {\n\tm.submitting = false", "func (m *mainTurnOwnership) failSubmit() {\n\tm.submitting = false\n\tm.unknownBlocked = true"],
+  ["m.activeStart = startedAt\n\tm.workEpoch++", "m.activeStart = startedAt\n\tm.workEpoch++\n\tm.unknownBlocked = false"],
+  ["if m.inputBlocked() {\n\t\treturn submitSnapshot{}, false", "if m.inputBlocked() || m.unknownBlocked {\n\t\treturn submitSnapshot{}, false"],
+]
+existing = { test = "TestUnknownWriteKeepsWorkUnsettled", pattern = "Should be true" }
+replay = { test = "TestFormalInputCodexIndependent/Submit", pattern = "query refused locally with not_applied and no native frame" }
 
 [[mutations]]
 id = "I3"
-rule = "Available"
+rule = "Independent"
 source = "agent/codex/main_turn.go"
-edits = [["if unknown && m.workEpoch == before.workEpoch {", "if unknown {"]]
-existing = { test = "TestWriteFailureDoesNotRearmAfterTurnEvidence", pattern = "Should be true" }
-replay = { test = "TestFormalInputCodexEvidence/StartedFirst", pattern = "query refused locally with not_applied and no native frame" }
+edits = [
+  ["type mainTurnOwnership struct {", "type mainTurnOwnership struct {\n\tunknownBlocked bool"],
+  ["func (m *mainTurnOwnership) failSubmit() {\n\tm.submitting = false", "func (m *mainTurnOwnership) failSubmit() {\n\tm.submitting = false\n\tm.unknownBlocked = true"],
+  ["m.activeStart = startedAt\n\tm.workEpoch++", "m.activeStart = startedAt\n\tm.workEpoch++\n\tm.unknownBlocked = false"],
+  ["if m.inputBlocked() {\n\t\treturn false", "if m.inputBlocked() || m.unknownBlocked {\n\t\treturn false"],
+]
+existing = { test = "TestInjectAfterUnknownSubmitPreservesLateTurn", pattern = "Should be true" }
+replay = { test = "TestFormalInputCodexIndependent/Inject", pattern = "expected native thread/inject_items for B" }
 
 [[mutations]]
 id = "I4"
 rule = "InjectPreservesTarget"
 source = "agent/codex/main_turn.go"
 edits = [["m.injecting = false", "m.injecting = false\n\tm.setActiveTurn(\"\")"]]
-replay = { test = "TestFormalInputCodexTarget", pattern = 'result=no_active_work target=""' }
+existing = { test = "TestInjectAfterUnknownSubmitPreservesLateTurn", pattern = "expected: .*late" }
+replay = { test = "TestFormalInputCodexTarget", pattern = 'result=no_active_work' }
 
 [[mutations]]
 id = "I5"
-rule = "UnknownBlocked"
+rule = "Independent"
 source = "agent/claude/session.go"
-edits = [["if outcomeUnknown && s.inputWriteMayBeActiveLocked(stateVersion) {", "if outcomeUnknown && s.inputWriteMayBeActiveLocked(stateVersion) && (s.stateVersion == stateVersion || s.state == nil || *s.state != agent.StateRunning) {"]]
-existing = { test = "TestUnknownWriteRemainsLatchedAfterRunningState", pattern = "Should be true" }
-replay = { test = "TestFormalInputClaudeEvidence/RunningFirst", pattern = "content=blocked uuid=[0-9a-f-]+" }
+edits = [["return s.submitting || s.injecting", "return s.submitting || s.injecting || s.foreground.ambiguous"]]
+replay = { test = "TestFormalInputClaudeIndependent/Submit", pattern = "expected native user frame" }
 
 [[mutations]]
 id = "I6"
-rule = "UnknownBlocked"
+rule = "Ordered"
 source = "agent/claude/interactions.go"
-edits = [['''s.closed || (state == agent.StateIdle && s.state != nil && *s.state == agent.StateIdle &&
-			(s.submitting || s.foreground.indexOf(s.activeSubmit) >= 0) && s.interrupt == nil)''', 's.closed']]
-replay = { test = "TestFormalInputClaudeDuplicateIdle", pattern = "content=blocked uuid=[0-9a-f-]+" }
+edits = [["(s.submitting || pending) && s.interrupt == nil", "pending && s.interrupt == nil"]]
+replay = { test = "TestFormalInputClaudeDuplicateIdle", pattern = "duplicate Idle during a new write" }
 
 [[mutations]]
 id = "I7"
-rule = "UnknownBlocked"
-source = "agent/codex/events.go"
-edits = [['if idleObserved && s.mainTurn.awaitingStart() {', 'if idleObserved && s.mainTurn.awaitingStart() && !s.mainTurn.submitUnknown {']]
-replay = { test = "TestFormalInputCodexUnscopedIdle", pattern = "method=turn/start .*Text:blocked" }
+rule = "Ordered"
+source = "agent/codex/main_turn.go"
+edits = [["\tif m.activeTurn != \"\" {\n\t\tif m.activeTurn != turnID {\n\t\t\treturn false\n\t\t}\n\t}", "\tif m.activeTurn != \"\" && false {\n\t\tif m.activeTurn != turnID {\n\t\t\treturn false\n\t\t}\n\t}"]]
+replay = { test = "TestFormalInputCodexIndependent/Submit", pattern = "turn-a" }
+
+[[mutations]]
+id = "I8"
+rule = "Ordered"
+source = "agent/codex/main_turn.go"
+edits = [["\tif m.isFinished(turnID) {\n\t\treturn false\n\t}\n\tm.setActiveTurn(turnID)", "\tif m.isFinished(turnID) || len(m.retired) > 0 {\n\t\treturn false\n\t}\n\tm.setActiveTurn(turnID)"]]
+existing = { test = "TestLateCompletionPreservesUnknownSubmission", pattern = "Should be true" }
+replay = { test = "TestFormalInputCodexConsecutive/StartedDuringB", pattern = "B approval lost" }
+
+[[mutations]]
+id = "I9"
+rule = "Exclusive"
+source = "agent/codex/main_turn.go"
+edits = [["return m.writeDone != nil", "return false"]]
+replay = { test = "TestFormalInputCodexEarlyReply", pattern = "write did not return" }
+
+[[mutations]]
+id = "I10"
+rule = "Ordered"
+source = "agent/codex/main_turn.go"
+edits = [["\tif m.activeTurn != \"\" {\n\t\treturn m.activeTurn == turnID\n\t}", "\tif m.activeTurn == turnID {\n\t\treturn true\n\t}"]]
+replay = { test = "TestFormalInputCodexConsecutive/ApprovalFirst", pattern = "conflicting approval was not rejected" }
+
+[[mutations]]
+id = "I11"
+rule = "Ordered"
+source = "agent/codex/main_turn.go"
+edits = [["\t} else if m.isFinished(turnID) && !m.newerGeneration(turnID, startedAt) {", "\t} else if (m.isFinished(turnID) || len(m.retired) > 0) && !m.newerGeneration(turnID, startedAt) {"]]
+replay = { test = "TestFormalInputCodexSharedTurn/AfterIdle", pattern = "shared turn start rejected" }
+
+[[mutations]]
+id = "I12"
+rule = "Ordered"
+source = "agent/codex/main_turn.go"
+edits = [["replacedByNewer := m.activeTurn != \"\" && m.activeTurn != turnID && m.turnGen != before.turnGen", "replacedByNewer := false"]]
+replay = { test = "TestFormalInputCodexConsecutive/LateASuccess/ExternalStartedDuringSubmit", pattern = 'actual\s+: "turn-a"' }

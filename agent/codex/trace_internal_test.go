@@ -17,7 +17,7 @@ func (f admissionTraceFunc) StartSpan(ctx context.Context, name string, parent *
 }
 
 func TestTraceRejectedLocalSubmissionDoesNotStartSpan(t *testing.T) {
-	for _, name := range []string{"invalid", "closed", "concurrent", "unknown"} {
+	for _, name := range []string{"invalid", "closed", "concurrent", "injecting"} {
 		t.Run(name, func(t *testing.T) {
 			starts := 0
 			tracer := admissionTraceFunc(func(context.Context, string, *agent.TraceContext) agent.Span {
@@ -33,8 +33,8 @@ func TestTraceRejectedLocalSubmissionDoesNotStartSpan(t *testing.T) {
 				s.closed = true
 			case "concurrent":
 				beginTestSubmit(t, &s.mainTurn)
-			case "unknown":
-				setUnknownTestSubmit(t, &s.mainTurn)
+			case "injecting":
+				s.mainTurn.injecting = true
 			}
 			receipt, err := s.StartOrSteer(context.Background(), input)
 			if name == "invalid" || name == "closed" {

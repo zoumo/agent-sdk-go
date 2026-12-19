@@ -74,7 +74,7 @@ exec "$cli" --offline --no-extensions --no-mcp --no-skills --no-context-files --
 	completeSeed := func(session agent.Session) {
 		stream, err := session.Events()
 		require.NoError(t, err)
-		submit(t, ctx, session, "SEED_REQUEST", agent.InputAppliedNewWork)
+		submit(t, ctx, session, "SEED_REQUEST", agent.InputApplied)
 		require.Contains(t, readModelCall(t, ctx, calls), "SEED_REQUEST")
 		require.Equal(t, "SEED_RESULT", collectUntilIdle(t, ctx, stream).assistantText)
 	}

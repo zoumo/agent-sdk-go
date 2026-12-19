@@ -41,7 +41,7 @@ func TestInjectWritesContextWithoutCreatingInterruptTarget(t *testing.T) {
 	interrupted, err := session.Interrupt(ctx, agent.InterruptOptions{})
 	require.NoError(t, err)
 	assert.Equal(t, agent.InterruptNoActiveWork, interrupted.Result)
-	queried, err := session.StartOrSteer(ctx, claudeTextInput("query"))
+	_, err = session.StartOrSteer(ctx, claudeTextInput("query"))
 	require.NoError(t, err)
 	require.Equal(t, agent.StateRunning, nextStateValue(t, ctx, stream))
 	_, err = injector.Inject(ctx, claudeTextInput("more"))
@@ -49,7 +49,7 @@ func TestInjectWritesContextWithoutCreatingInterruptTarget(t *testing.T) {
 	require.Equal(t, agent.StateRunning, nextStateValue(t, ctx, stream))
 	interrupted, err = session.Interrupt(ctx, agent.InterruptOptions{})
 	require.NoError(t, err)
-	assert.Equal(t, queried.Submission, interrupted.Target)
+	assert.Equal(t, agent.InterruptAcknowledged, interrupted.Result)
 }
 
 func TestInjectRejectsUnconfirmedOrOldClaudeVersion(t *testing.T) {

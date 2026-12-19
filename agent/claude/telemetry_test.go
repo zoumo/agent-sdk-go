@@ -193,7 +193,7 @@ func TestInputControlTelemetry(t *testing.T) {
 	}{{explicitCtx, "first"}, {ctx, "second"}} {
 		result, err := session.StartOrSteer(input.ctx, claudeTextInput(input.text))
 		require.NoError(t, err)
-		require.Equal(t, agent.InputAppliedBestEffort, result.Result)
+		require.Equal(t, agent.InputApplied, result.Result)
 	}
 	require.Equal(t, agent.StateRunning, nextStateValue(t, ctx, stream))
 	interrupt, err := session.Interrupt(ctx, agent.InterruptOptions{})
@@ -228,7 +228,7 @@ func TestInputControlTelemetry(t *testing.T) {
 
 	want := map[[2]string]uint64{
 		{"start_or_steer", "rejected"}:                1,
-		{"start_or_steer", "applied_best_effort"}:     2,
+		{"start_or_steer", "applied"}:                 2,
 		{"session.inject", "sent"}:                    1,
 		{"session.interrupt", "no_active_work"}:       1,
 		{"session.interrupt", "control_acknowledged"}: 1,

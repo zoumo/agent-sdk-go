@@ -44,9 +44,7 @@ StartOrSteer(ctx context.Context, input Input) (InputReceipt, error)
 
 `InputReceipt.Result` 使用四个稳定值：
 
-- `applied_current_work`：原生响应与操作前已观察的当前工作一致；
-- `applied_new_work`：原生响应建立了新的工作身份，或此前没有当前工作；
-- `applied_best_effort`：本地写入完成，但原生没有证明调度位置；
+- `applied` 表示提交成功，原生接纳单独报告。
 - `not_applied`：输入明确未应用，`Submission` 为空，输入仍由调用方保留。
 
 具体约束：
@@ -54,14 +52,15 @@ StartOrSteer(ctx context.Context, input Input) (InputReceipt, error)
 - Codex adapter 只调用原生 `turn/start`，不新增统一层 steer 方法，不自动改用
   其他原生调用，也不要求调用方提供 `expectedTurnId`。
 - Claude adapter 写入原生 user input，使用 `priority="next"` 和
-  `shouldQuery=true`；成功写入只返回 `applied_best_effort`，不伪造当前或下一
+  `shouldQuery=true`；成功写入只返回 `applied`，不伪造当前或下一
   turn 身份，也不填写无法证明的 `NativeAccepted`。adapter 可以在内部保留该
   提交作为交互归属与中断的候选目标，直到原生 idle 清除；该候选不改变回执。
-- 本地并发写或尚未取得原生状态证据的未知写不再写原生帧，返回 `not_applied`
+- 本地并发写不再写原生帧，返回 `not_applied`
   和 nil error；原生明确拒绝也返回 `not_applied`，并保留 `Sent=true`、
   `NativeAccepted=false`。
-- 原生写入结果未知时返回 `outcome_unknown`，不自动重试；在 adapter 再次取得
-  原生工作状态证据前，后续输入返回 `not_applied`。
+- 原生写入结果未知时返回 `outcome_unknown`，不自动重试。2026-12-17 修订了
+  [输入准入](../modules/agent/design.md#生命周期与状态)约束。底层写入结束且调用已返回后，
+  独立输入可以立即提交，无需等待新的原生状态证据。
 
 ## 后果
 

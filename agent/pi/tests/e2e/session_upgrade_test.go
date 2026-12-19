@@ -125,7 +125,7 @@ func testSessionUpgrade(t *testing.T, legacy, current string) {
 	t.Cleanup(func() { _ = saved.Close(context.Background()) })
 	originalEvents, err := saved.Events()
 	require.NoError(t, err)
-	submit(t, ctx, saved, prompt, agent.InputAppliedNewWork)
+	submit(t, ctx, saved, prompt, agent.InputApplied)
 	require.Equal(t, prompt, readModelCall(t, ctx, calls))
 	require.Equal(t, reply, collectUntilIdle(t, ctx, originalEvents).assistantText)
 	require.NoError(t, saved.Close(ctx))
@@ -167,7 +167,7 @@ func testSessionUpgrade(t *testing.T, legacy, current string) {
 	require.Equal(t, []string{prompt, reply}, messages)
 	expectNoModelCall(t, calls)
 
-	submit(t, ctx, replayed, prompt, agent.InputAppliedNewWork)
+	submit(t, ctx, replayed, prompt, agent.InputApplied)
 	require.Equal(t, prompt+"\n"+prompt, readModelCall(t, ctx, calls))
 	live := collectUntilIdle(t, ctx, stream)
 	require.Equal(t, reply, live.assistantText)

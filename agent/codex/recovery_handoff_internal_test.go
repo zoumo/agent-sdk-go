@@ -17,11 +17,66 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent"
 )
 
+func TestLateCompletionKeepsCurrentCheckpoint(t *testing.T) {
+	withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
+		peer := &test.peers[0]
+		for _, frame := range []string{startT3, idleStatus, activeStatus, strings.ReplaceAll(startT3, "T3", "T4"), endT3} {
+			peer.notifyLifecycle(t, frame)
+			synctest.Wait()
+		}
+		require.Equal(t, agent.StateRunning, test.session.Status().State)
+		require.Equal(t, "T4", test.session.(*session).checkpoint.current)
+	})
+}
+
+func TestReusedNativeTurnRejectsOlderCompletion(t *testing.T) {
+	withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
+		peer := &test.peers[0]
+		frame := func(raw string, started int) {
+			peer.notifyLifecycle(t, strings.Replace(raw, `"items":[]`, fmt.Sprintf(`"startedAt":%d,"items":[]`, started), 1))
+			synctest.Wait()
+		}
+		for _, started := range []int{10, 20} {
+			frame(startT3, started)
+			frame(endT3, started)
+		}
+		peer.notifyLifecycle(t, activeStatus)
+		frame(startT3, 30)
+		frame(endT3, 10)
+		require.Equal(t, agent.StateRunning, test.session.Status().State)
+		frame(endT3, 30)
+		require.Equal(t, agent.StateRunning, test.session.Status().State)
+		peer.notifyLifecycle(t, idleStatus)
+		require.Equal(t, agent.StateIdle, test.session.Status().State)
+	})
+}
+
+func TestRetiredApprovalAfterReattachment(t *testing.T) {
+	withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
+		first, next := &test.peers[0], &test.peers[1]
+		for _, id := range []string{"T1", "T2", "T3"} {
+			first.notifyLifecycle(t, strings.ReplaceAll(startT3, "T3", id))
+			first.notifyLifecycle(t, strings.ReplaceAll(endT3, "T3", id))
+			synctest.Wait()
+		}
+		require.NoError(t, first.replies.Close())
+		next.resumePage(t, `{"data":[`+checkpointTurn("T3")+","+checkpointTurn("T2")+`]}`)
+		next.notifyLifecycle(t, `{"id":"old","method":"item/commandExecution/requestApproval","params":{"threadId":"1","turnId":"T1","itemId":"cmd","startedAtMs":1700000200000,"command":"echo hello","cwd":"/test","availableDecisions":["accept","decline"]}}`)
+		synctest.Wait()
+		pending, err := test.session.(agent.PendingInteractionReader).PendingInteractions()
+		require.NoError(t, err)
+		require.Empty(t, pending)
+		require.Equal(t, agent.StateIdle, test.session.Status().State)
+	})
+}
+
 func TestHandoffBufferedTurns(t *testing.T) {
 	for _, snapshot := range []string{"idle", "completed", "active"} {
 		t.Run(snapshot, func(t *testing.T) {
 			withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
 				first, next := &test.peers[0], &test.peers[1]
+				first.notifyLifecycle(t, activeStatus)
+				require.Equal(t, agent.StateRunning, test.nextEvent(t).Payload.(agent.StateUpdatePayload).State)
 				first.notifyLifecycle(t, startT3)
 				require.Equal(t, agent.EventSessionStateUpdate, test.nextEvent(t).Type())
 				require.NoError(t, first.replies.Close())
@@ -57,7 +112,7 @@ func TestHandoffBufferedTurns(t *testing.T) {
 				receipt, err := test.session.Interrupt(t.Context(), agent.InterruptOptions{})
 				require.NoError(t, err)
 				if snapshot == "active" {
-					require.Equal(t, "T5", receipt.Target)
+					require.Equal(t, agent.InterruptAcknowledged, receipt.Result)
 				} else {
 					require.Equal(t, agent.InterruptNoActiveWork, receipt.Result)
 				}
@@ -80,6 +135,8 @@ func TestHandoffBlockedReply(t *testing.T) {
 					calls <- struct{}{}
 					return "ok", nil
 				}}
+				first.notifyLifecycle(t, activeStatus)
+				require.Equal(t, agent.StateRunning, test.nextEvent(t).Payload.(agent.StateUpdatePayload).State)
 				first.notifyLifecycle(t, startT3)
 				require.Equal(t, agent.EventSessionStateUpdate, test.nextEvent(t).Type())
 				start := time.Now()
@@ -99,7 +156,6 @@ func TestHandoffBlockedReply(t *testing.T) {
 				test.core.recoveries.checkSlots(t, 1, false)
 				switch scenario {
 				case "writes":
-					require.Equal(t, agent.EventSessionStateUpdate, test.nextEvent(t).Type())
 					ref := test.nextEvent(t).Payload.(agent.InteractionRequestedPayload).Interaction
 					pending, err := opened.PendingInteractions()
 					require.NoError(t, err)
@@ -227,6 +283,176 @@ func TestCheckpointFailedHandoff(t *testing.T) {
 	}
 }
 
+func TestFailedHandoffPreservesPublishedState(t *testing.T) {
+	type transition struct {
+		previous agent.SessionState
+		current  agent.SessionState
+	}
+	const staleApproval = `{"id":"stale","method":"item/commandExecution/requestApproval","params":{"threadId":"1","turnId":"T2","itemId":"cmd","startedAtMs":1700000200000,"command":"echo hello","cwd":"/test","availableDecisions":["accept","decline"]}}`
+	const invalidApproval = `{"id":"stale","method":"item/commandExecution/requestApproval","params":{"threadId":"1","turnId":"T2","itemId":"","startedAtMs":1700000200000,"command":"echo hello","cwd":"/test","availableDecisions":["accept","decline"]}}`
+	waitingStatus := strings.Replace(activeStatus, `[]`, `["waitingOnApproval"]`, 1)
+	startT5 := strings.ReplaceAll(startT3, "T3", "T5")
+	for _, tc := range []struct {
+		name       string
+		bareActive bool
+		buffered   string
+		lastActive bool
+		wantStatus agent.SessionState
+		wantStates []transition
+	}{
+		{
+			name:       "uncommitted-pruned",
+			wantStatus: agent.StateIdle,
+		},
+		{
+			name:       "uncommitted-repeated",
+			lastActive: true,
+			wantStatus: agent.StateRunning,
+			wantStates: []transition{{agent.StateIdle, agent.StateRunning}},
+		},
+		{
+			name:       "uncommitted-bare-active",
+			bareActive: true,
+			lastActive: true,
+			wantStatus: agent.StateRunning,
+			wantStates: []transition{{agent.StateIdle, agent.StateRunning}},
+		},
+		{
+			name:       "buffered-status-published",
+			buffered:   activeStatus,
+			wantStatus: agent.StateIdle,
+			wantStates: []transition{
+				{agent.StateIdle, agent.StateRunning},
+				{agent.StateRunning, agent.StateIdle},
+			},
+		},
+		{
+			name:       "buffered-waiting-status-published",
+			buffered:   waitingStatus,
+			lastActive: true,
+			wantStatus: agent.StateRunning,
+			wantStates: []transition{
+				{agent.StateIdle, agent.StateRequiresAction},
+				{agent.StateRequiresAction, agent.StateRunning},
+			},
+		},
+		{
+			name:       "buffered-turn-started-to-idle",
+			buffered:   startT5,
+			wantStatus: agent.StateIdle,
+			wantStates: []transition{
+				{agent.StateIdle, agent.StateRunning},
+				{agent.StateRunning, agent.StateIdle},
+			},
+		},
+		{
+			name:       "buffered-turn-started-repeated",
+			buffered:   startT5,
+			lastActive: true,
+			wantStatus: agent.StateRunning,
+			wantStates: []transition{{agent.StateIdle, agent.StateRunning}},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
+				first, next, last := &test.peers[0], &test.peers[1], &test.peers[2]
+				next.holdPage = make(chan struct{})
+				release := sync.OnceFunc(func() { close(next.holdPage) })
+				defer release()
+
+				first.notifyLifecycle(t, idleStatus)
+				require.Equal(t, agent.StateIdle, test.nextEvent(t).Payload.(agent.StateUpdatePayload).State)
+				first.notifyItem(t, "1", "T3", "completed", checkpointMessage("original"))
+				test.expect(t, "T3", "original", agent.EventAgentMessage)
+				require.NoError(t, first.replies.Close())
+
+				nextPage := `{"data":[{"id":"T5","status":"inProgress","items":[]},` + checkpointTurn("T4", checkpointMessage("four")) + `],"nextCursor":"older"}`
+				if tc.bareActive {
+					nextPage = `{"data":[` + checkpointTurn("T4", checkpointMessage("four")) + `],"nextCursor":"older"}`
+				}
+				next.resumeActive(t, nextPage)
+				page := next.page(t, "older")
+				if !tc.bareActive {
+					next.notifyItem(t, "1", "T5", "completed", checkpointMessage("live"))
+				}
+				if tc.buffered != "" {
+					next.notifyLifecycle(t, tc.buffered)
+					next.notifyLifecycle(t, `{"method":"thread/name/updated","params":{"threadId":"1","threadName":"barrier"}}`)
+				}
+				if tc.bareActive {
+					next.notifyLifecycle(t, invalidApproval)
+				} else {
+					next.notifyLifecycle(t, staleApproval)
+				}
+				anchor := checkpointTurn("T3", checkpointMessage("original"), checkpointMessage("three"))
+				next.respond(page, `"result":{"data":[`+anchor+`]}`)
+				synctest.Wait()
+
+				test.expect(t, "T3", "three", agent.EventAgentMessage)
+				test.expect(t, "T4", "four", agent.EventAgentMessage)
+				var states []transition
+				if !tc.bareActive {
+					for {
+						event := test.nextEvent(t)
+						if event.Type() == agent.EventAgentMessage {
+							break
+						}
+						if update, ok := event.Payload.(agent.StateUpdatePayload); ok {
+							states = append(states, transition{update.PreviousState, update.State})
+						}
+					}
+				}
+				if tc.buffered != "" {
+					for {
+						event := test.nextEvent(t)
+						if event.Type() == agent.EventSessionInfoUpdate {
+							break
+						}
+						if update, ok := event.Payload.(agent.StateUpdatePayload); ok {
+							states = append(states, transition{update.PreviousState, update.State})
+						}
+					}
+				}
+				require.Equal(t, agent.StateUnknown, test.session.Status().State)
+				require.True(t, test.session.(*session).reconciling)
+				test.core.recoveries.checkSlots(t, 1, true)
+
+				require.NoError(t, next.replies.Close())
+				synctest.Wait()
+				release()
+
+				var lastPage string
+				switch {
+				case tc.bareActive:
+					lastPage = `{"data":[` + checkpointTurn("T4", checkpointMessage("four")) + `,` + anchor + `],"nextCursor":null}`
+				case tc.lastActive:
+					lastPage = `{"data":[` + strings.Replace(checkpointTurn("T5", checkpointMessage("live")), "completed", "inProgress", 1) + `,` + checkpointTurn("T4", checkpointMessage("four")) + `,` + anchor + `],"nextCursor":null}`
+				default:
+					lastPage = `{"data":[` + checkpointTurn("T6", checkpointMessage("six")) + `,` + anchor + `],"nextCursor":null}`
+				}
+				if tc.lastActive {
+					last.resumeActive(t, lastPage)
+				} else {
+					last.resumePage(t, lastPage)
+				}
+				require.Equal(t, tc.wantStatus, test.session.Status().State)
+				last.notifyLifecycle(t, `{"method":"thread/name/updated","params":{"threadId":"1","threadName":"marker"}}`)
+				for {
+					event := test.nextEvent(t)
+					if update, ok := event.Payload.(agent.StateUpdatePayload); ok {
+						states = append(states, transition{update.PreviousState, update.State})
+					}
+					if event.Type() == agent.EventSessionInfoUpdate {
+						break
+					}
+				}
+				require.Equal(t, tc.wantStates, states)
+				test.core.recoveries.checkSlots(t, 0, false)
+			})
+		})
+	}
+}
+
 func TestSessionRecoveryRunningHandoff(t *testing.T) {
 	for _, scenario := range []struct {
 		name   string
@@ -274,15 +500,32 @@ func TestSessionRecoveryRunningHandoff(t *testing.T) {
 				for event := test.nextEvent(t); event.Type() != agent.EventSessionInfoUpdate; event = test.nextEvent(t) {
 					updates = append(updates, event)
 				}
-				require.Len(t, updates, 2)
-				running, completed := updates[0], updates[1]
-				require.Equal(t, "T3", running.Meta["codex"].(map[string]any)["turnId"])
-				state := running.Payload.(agent.StateUpdatePayload)
-				require.Equal(t, agent.StateIdle, state.PreviousState)
-				require.Equal(t, agent.StateRunning, state.State)
-				state = completed.Payload.(agent.StateUpdatePayload)
-				require.Equal(t, agent.StateRunning, state.PreviousState)
-				require.Equal(t, agent.StateIdle, state.State)
+				methods := []string{"thread/resume"}
+				if len(scenario.paging) > 0 {
+					methods = nil
+				}
+				for _, frame := range append(scenario.paging, scenario.after...) {
+					if frame == activeStatus {
+						methods = append(methods, "thread/status/changed")
+					} else {
+						methods = append(methods, "turn/started")
+					}
+				}
+				methods = append(methods, "turn/completed")
+				require.Len(t, updates, len(methods))
+				previous := agent.StateIdle
+				for index, method := range methods {
+					meta := checkpointEventMeta(t, updates[index])
+					require.Equal(t, method, meta["method"])
+					if method != "thread/status/changed" {
+						require.Equal(t, "T3", meta["turnId"])
+					}
+					state := updates[index].Payload.(agent.StateUpdatePayload)
+					require.Equal(t, previous, state.PreviousState)
+					require.Equal(t, agent.StateRunning, state.State)
+					previous = state.State
+				}
+				state := updates[len(updates)-1].Payload.(agent.StateUpdatePayload)
 				require.Equal(t, "completed", state.StopReason)
 			})
 		})
@@ -311,7 +554,7 @@ func TestSessionRecoveryRunningTransitions(t *testing.T) {
 		require.NoError(t, err)
 		next.notifyLifecycle(t, activeStatus)
 		next.notifyLifecycle(t, strings.Replace(startT3, "T3", "T4", 1))
-		for _, want := range []agent.SessionState{agent.StateRunning, agent.StateRequiresAction, agent.StateRunning, agent.StateIdle, agent.StateRunning} {
+		for _, want := range []agent.SessionState{agent.StateRunning, agent.StateRunning, agent.StateRunning, agent.StateRequiresAction, agent.StateRunning, agent.StateRunning, agent.StateRunning} {
 			require.Equal(t, want, test.nextEvent(t).Payload.(agent.StateUpdatePayload).State)
 		}
 		started := test.nextEvent(t)
@@ -355,6 +598,8 @@ func (test *checkpointRun) nextEvent(t *testing.T) agent.Event {
 func TestCheckpointStaleDiagnostic(t *testing.T) {
 	withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
 		first, next := &test.peers[0], &test.peers[1]
+		first.notifyLifecycle(t, activeStatus)
+		require.Equal(t, agent.StateRunning, test.nextEvent(t).Payload.(agent.StateUpdatePayload).State)
 		first.notifyLifecycle(t, startT3)
 		require.Equal(t, agent.EventSessionStateUpdate, test.nextEvent(t).Type())
 		first.notifyItem(t, "1", "T2", "completed", checkpointMessage("late"))
@@ -375,6 +620,8 @@ func TestCheckpointIncompleteTools(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
 				first, next := &test.peers[0], &test.peers[1]
+				first.notifyLifecycle(t, activeStatus)
+				require.Equal(t, agent.StateRunning, test.nextEvent(t).Payload.(agent.StateUpdatePayload).State)
 				first.notifyLifecycle(t, startT3)
 				require.Equal(t, agent.EventSessionStateUpdate, test.nextEvent(t).Type())
 				require.NoError(t, first.replies.Close())
@@ -394,6 +641,8 @@ func TestSessionRecoveryIdleHandoff(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
 				first, next := &test.peers[0], &test.peers[1]
+				first.notifyLifecycle(t, activeStatus)
+				require.Equal(t, agent.StateRunning, test.nextEvent(t).Payload.(agent.StateUpdatePayload).State)
 				first.notifyLifecycle(t, startT3)
 				require.Equal(t, agent.EventSessionStateUpdate, test.nextEvent(t).Type())
 				require.NoError(t, first.replies.Close())
@@ -452,7 +701,7 @@ func TestSessionRecoveryWorkHandoff(t *testing.T) {
 					receipt, err := test.session.Interrupt(t.Context(), agent.InterruptOptions{})
 					require.NoError(t, err)
 					require.Equal(t, agent.InterruptReceipt{
-						Result: agent.InterruptAcknowledged, Target: "T3",
+						Result:     agent.InterruptAcknowledged,
 						Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(true)},
 					}, receipt)
 					require.Len(t, next.inputs, 1)
@@ -470,7 +719,11 @@ func TestSessionRecoveryWorkHandoff(t *testing.T) {
 				receipt, err = test.session.Interrupt(t.Context(), agent.InterruptOptions{})
 				require.NoError(t, err)
 				require.Equal(t, agent.InterruptReceipt{Result: agent.InterruptNoActiveWork, Acceptance: agent.Acceptance{Sent: new(false)}}, receipt)
-				require.Equal(t, agent.StateIdle, test.session.Status().State)
+				want := agent.StateIdle
+				if frame == endT3 {
+					want = agent.StateRunning
+				}
+				require.Equal(t, want, test.session.Status().State)
 				require.Empty(t, next.inputs)
 			})
 		})

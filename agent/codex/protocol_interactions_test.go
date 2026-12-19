@@ -30,8 +30,7 @@ func TestDuplicateNativeRequestDoesNotRetargetAuthority(t *testing.T) {
 	session, stream, _ := openProtocolInteractionSession(t, ctx, "duplicate-request")
 
 	submitInteractionTurn(t, ctx, session)
-	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
-	require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
+	require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 	requested := nextInteractionRequested(t, ctx, stream)
 
 	gap := nextEvent(t, ctx, stream)
@@ -69,8 +68,7 @@ func TestTerminalNativeRequestFailureClosesPendingInteraction(t *testing.T) {
 	session, stream, signalPath := openProtocolInteractionSession(t, ctx, "conflicting-request")
 
 	submitInteractionTurn(t, ctx, session)
-	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
-	require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
+	require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 	requested := nextInteractionRequested(t, ctx, stream)
 	require.NoError(t, os.WriteFile(signalPath, nil, 0o600))
 

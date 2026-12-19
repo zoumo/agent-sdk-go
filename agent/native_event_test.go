@@ -112,7 +112,6 @@ func TestNativeEventJSONRejectsInvalidCombinations(t *testing.T) {
 		"array raw":       standalone + `,"native":{"agentType":"codex","raw":[]}`,
 		"missing type":    standalone + `,"native":{"raw":{}}`,
 		"item":            standalone + `,"itemId":"item",` + native,
-		"work":            standalone + `,"work":{"id":"turn"},` + native,
 		"replay":          standalone + `,"replay":{"nativeRecordId":"old","native":{}},` + native,
 		"replay boundary": `"type":"session.replay_completed","payload":{"verification":"caller_acknowledged"},` + native,
 	} {

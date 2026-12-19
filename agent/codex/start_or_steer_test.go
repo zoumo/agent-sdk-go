@@ -49,7 +49,7 @@ func TestInterruptReusedTurnAfterCompletion(t *testing.T) {
 			frames = append(frames, codexCloseFrames(closeID, "root-a")...)
 			session, stream := openInteractionSession(t, ctx, frames, agent.ToolOptions{})
 			submitInteractionTurn(t, ctx, session)
-			require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+			require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 			options := agent.InterruptOptions{OncePerTarget: true}
 			first, err := session.Interrupt(ctx, options)
 			require.NoError(t, err)
@@ -57,9 +57,9 @@ func TestInterruptReusedTurnAfterCompletion(t *testing.T) {
 			require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 			input, err := session.StartOrSteer(ctx, textInput("run"))
 			require.NoError(t, err)
-			require.Equal(t, agent.InputAppliedNewWork, input.Result)
-			require.Equal(t, "turn-a", input.WorkID)
-			require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+			require.Equal(t, agent.InputApplied, input.Result)
+			require.Equal(t, "turn-a", input.Submission)
+			require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 			if test.ended {
 				require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 			}
@@ -69,7 +69,6 @@ func TestInterruptReusedTurnAfterCompletion(t *testing.T) {
 				require.Equal(t, agent.InterruptNoActiveWork, second.Result)
 			} else {
 				require.Equal(t, agent.InterruptAcknowledged, second.Result)
-				require.Equal(t, input.WorkID, second.Target)
 			}
 			repeated, err := session.Interrupt(ctx, options)
 			require.NoError(t, err)
@@ -96,7 +95,7 @@ func TestStartOrSteerRejectsOversizedFrameBeforeWrite(t *testing.T) {
 	assert.Equal(t, agent.InputReceipt{Result: agent.InputNotApplied, Acceptance: agent.Acceptance{Sent: new(false)}}, receipt)
 	retry, err := session.StartOrSteer(ctx, textInput("retry"))
 	require.NoError(t, err)
-	assert.Equal(t, agent.InputAppliedNewWork, retry.Result)
+	assert.Equal(t, agent.InputApplied, retry.Result)
 }
 
 func TestStartOrSteerStartsNewWorkWhenIdle(t *testing.T) {
@@ -115,7 +114,7 @@ func TestStartOrSteerStartsNewWorkWhenIdle(t *testing.T) {
 
 	receipt, err := session.StartOrSteer(ctx, textInput("first"))
 	require.NoError(t, err)
-	assert.Equal(t, agent.InputAppliedNewWork, receipt.Result)
+	assert.Equal(t, agent.InputApplied, receipt.Result)
 	assert.Equal(t, "turn-a", receipt.Submission)
 	require.NotNil(t, receipt.Acceptance.Sent)
 	require.NotNil(t, receipt.Acceptance.NativeAccepted)
@@ -204,7 +203,7 @@ func TestInjectAndStartOrSteerSendStructuredInputInOrder(t *testing.T) {
 	assert.Equal(t, agent.InterruptNoActiveWork, interrupted.Result)
 	receipt, err := session.StartOrSteer(ctx, prompt)
 	require.NoError(t, err)
-	assert.Equal(t, agent.InputAppliedNewWork, receipt.Result)
+	assert.Equal(t, agent.InputApplied, receipt.Result)
 	assert.Equal(t, "turn-a", receipt.Submission)
 }
 
@@ -226,11 +225,11 @@ func TestStartOrSteerJoinsActiveRegularTurn(t *testing.T) {
 
 	first, err := session.StartOrSteer(ctx, textInput("first"))
 	require.NoError(t, err)
-	require.Equal(t, agent.InputAppliedNewWork, first.Result)
+	require.Equal(t, agent.InputApplied, first.Result)
 
 	second, err := session.StartOrSteer(ctx, textInput("adjust"))
 	require.NoError(t, err)
-	assert.Equal(t, agent.InputAppliedCurrentWork, second.Result)
+	assert.Equal(t, agent.InputApplied, second.Result)
 	assert.Equal(t, first.Submission, second.Submission)
 	require.NotNil(t, second.Acceptance.Sent)
 	require.NotNil(t, second.Acceptance.NativeAccepted)
@@ -256,7 +255,7 @@ func TestStartOrSteerReportsNotAppliedForNonSteerableTurn(t *testing.T) {
 
 	first, err := session.StartOrSteer(ctx, textInput("review"))
 	require.NoError(t, err)
-	require.Equal(t, agent.InputAppliedNewWork, first.Result)
+	require.Equal(t, agent.InputApplied, first.Result)
 
 	receipt, err := session.StartOrSteer(ctx, textInput("blocked"))
 	require.NoError(t, err)
@@ -287,12 +286,12 @@ func TestStartOrSteerReportsNewWorkWhenResponseTurnDiffers(t *testing.T) {
 
 	first, err := session.StartOrSteer(ctx, textInput("first"))
 	require.NoError(t, err)
-	require.Equal(t, agent.InputAppliedNewWork, first.Result)
+	require.Equal(t, agent.InputApplied, first.Result)
 	require.Equal(t, "turn-a", first.Submission)
 
 	later, err := session.StartOrSteer(ctx, textInput("later"))
 	require.NoError(t, err)
-	assert.Equal(t, agent.InputAppliedNewWork, later.Result)
+	assert.Equal(t, agent.InputApplied, later.Result)
 	assert.Equal(t, "turn-b", later.Submission)
 	assert.NotEqual(t, first.Submission, later.Submission)
 	require.NotNil(t, later.Acceptance.Sent)
@@ -302,7 +301,7 @@ func TestStartOrSteerReportsNewWorkWhenResponseTurnDiffers(t *testing.T) {
 	assert.Nil(t, later.Acceptance.NativeRecorded)
 }
 
-func TestStartOrSteerUnknownWriteBlocksLaterInputWithoutRetry(t *testing.T) {
+func TestStartOrSteerUnknownWriteAcceptsLateEvidenceWithoutRetry(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	frames := append([]string(nil), mockCodexInit...)
@@ -346,20 +345,11 @@ func TestStartOrSteerUnknownWriteBlocksLaterInputWithoutRetry(t *testing.T) {
 		Content:   []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "working"}}},
 	}, event.Payload)
 
-	receipt, err := session.StartOrSteer(ctx, textInput("must not be retried"))
-	require.NoError(t, err)
-	assert.Equal(t, agent.InputReceipt{
-		Result: agent.InputNotApplied, Acceptance: agent.Acceptance{Sent: new(false)},
-	}, receipt)
-	injected, err := session.(agent.Injector).Inject(ctx, textInput("must not be injected"))
-	require.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(err))
-	assert.Equal(t, agent.Acceptance{Sent: new(false)}, injected.Acceptance)
-
 	started.releaseOnce()
-	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+	require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 	resumed, err := session.StartOrSteer(ctx, textInput("resume"))
 	require.NoError(t, err)
-	assert.Equal(t, agent.InputAppliedCurrentWork, resumed.Result)
+	assert.Equal(t, agent.InputApplied, resumed.Result)
 	assert.Equal(t, "turn-a", resumed.Submission)
 }
 
@@ -398,7 +388,7 @@ func TestStartOrSteerRejectsOverlapWithoutSecondNativeWrite(t *testing.T) {
 
 	// The peer emits turn/started before its delayed turn/start response, so
 	// receiving the state event proves the first native write is still in flight.
-	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+	require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 	overlap, overlapErr := session.StartOrSteer(ctx, textInput("overlap"))
 	require.NoError(t, overlapErr)
 	require.Equal(t, agent.InputNotApplied, overlap.Result)
@@ -408,7 +398,7 @@ func TestStartOrSteerRejectsOverlapWithoutSecondNativeWrite(t *testing.T) {
 
 	first := <-firstDone
 	require.NoError(t, first.err)
-	assert.Equal(t, agent.InputAppliedNewWork, first.receipt.Result)
+	assert.Equal(t, agent.InputApplied, first.receipt.Result)
 	assert.Equal(t, "turn-a", first.receipt.Submission)
 }
 
@@ -455,14 +445,14 @@ func testStartOrSteerAfterTerminalEvent(t *testing.T, terminalFrame, stopReason 
 		done <- result{receipt: receipt, err: err}
 	}()
 	running := nextEvent(t, ctx, stream)
-	require.Equal(t, agent.StateRunning, payloadOf[agent.StateUpdatePayload](t, running).State)
-	assert.Equal(t, &agent.WorkEvidence{ID: "turn-a", Status: agent.WorkActive}, running.Work)
+	require.Equal(t, agent.StateIdle, payloadOf[agent.StateUpdatePayload](t, running).State)
+	assert.Equal(t, "turn-a", eventCodexMeta(t, running)["turnId"])
 	idle := nextEvent(t, ctx, stream)
-	status := agent.WorkInactive
-	if stopReason == "completed" {
-		status = agent.WorkTerminal
+	if stopReason != "" {
+		assert.Equal(t, "turn-a", eventCodexMeta(t, idle)["turnId"])
+	} else {
+		assert.NotContains(t, eventCodexMeta(t, idle), "turnId")
 	}
-	assert.Equal(t, &agent.WorkEvidence{ID: "turn-a", Status: status}, idle.Work)
 	terminal := payloadOf[agent.StateUpdatePayload](t, idle)
 	require.Equal(t, agent.StateIdle, terminal.State)
 	assert.Equal(t, stopReason, terminal.StopReason)
@@ -471,7 +461,7 @@ func testStartOrSteerAfterTerminalEvent(t *testing.T, terminalFrame, stopReason 
 	started := <-done
 	require.NoError(t, started.err)
 	assert.Equal(t, agent.InputReceipt{
-		Result: agent.InputAppliedNewWork, Submission: "turn-a", WorkID: "turn-a",
+		Result: agent.InputApplied, Submission: "turn-a",
 		Acceptance: agent.Acceptance{Sent: new(true), NativeAccepted: new(true)},
 	}, started.receipt)
 
@@ -490,23 +480,22 @@ func TestStartOrSteerMissingTurnIdentityIsOutcomeUnknown(t *testing.T) {
 		`<{"id":92,"result":`+codexThreadStartResult("root-a")+`}`,
 		`>{"id":93,"method":"turn/start","params":{"input":[{"text":"first","type":"text"}],"threadId":"root-a"}}`,
 		`<{"id":93,"result":{"turn":{"id":"","items":[],"status":"inProgress"}}}`,
-		`>{"id":94,"method":"thread/unsubscribe","params":{"threadId":"root-a"}}`,
-		`<{"id":94,"result":{"status":"unsubscribed"}}`,
+		`>{"id":94,"method":"turn/start","params":{"input":[{"text":"next","type":"text"}],"threadId":"root-a"}}`,
+		`<{"id":94,"result":{"turn":{"id":"turn-b","items":[],"status":"inProgress"}}}`,
+		`>{"id":95,"method":"thread/unsubscribe","params":{"threadId":"root-a"}}`,
+		`<{"id":95,"result":{"status":"unsubscribed"}}`,
 	)
 	session := openStartOrSteerSession(t, ctx, frames...)
 
-	_, err := session.StartOrSteer(ctx, textInput("first"))
-	require.Error(t, err)
-	assert.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(err))
+	first, err := session.StartOrSteer(ctx, textInput("first"))
+	require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(err))
+	require.Equal(t, agent.InputReceipt{Acceptance: agent.Acceptance{Sent: new(true)}}, first)
 
-	receipt, err := session.StartOrSteer(ctx, textInput("must not be retried"))
+	receipt, err := session.StartOrSteer(ctx, textInput("next"))
 	require.NoError(t, err)
-	assert.Equal(t, agent.InputNotApplied, receipt.Result)
-	assert.Empty(t, receipt.Submission)
-	require.NotNil(t, receipt.Acceptance.Sent)
-	assert.False(t, *receipt.Acceptance.Sent)
-	assert.Nil(t, receipt.Acceptance.NativeAccepted)
-	assert.Nil(t, receipt.Acceptance.NativeRecorded)
+	assert.Equal(t, agent.InputApplied, receipt.Result)
+	assert.Equal(t, "turn-b", receipt.Submission)
+	assertAccepted(t, receipt.Acceptance)
 }
 
 func TestStartOrSteerMissingTurnIdentityAfterStartedAllowsNextInput(t *testing.T) {
@@ -537,13 +526,13 @@ func TestStartOrSteerMissingTurnIdentityAfterStartedAllowsNextInput(t *testing.T
 		_, err := session.StartOrSteer(ctx, textInput("first"))
 		done <- err
 	}()
-	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
+	require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 	gate.releaseOnce()
 	require.Equal(t, agent.ErrorOutcomeUnknown, agent.CodeOf(<-done))
 
 	receipt, err := session.StartOrSteer(ctx, textInput("next"))
 	require.NoError(t, err)
-	assert.Equal(t, agent.InputAppliedCurrentWork, receipt.Result)
+	assert.Equal(t, agent.InputApplied, receipt.Result)
 	assert.Equal(t, "turn-a", receipt.Submission)
 }
 

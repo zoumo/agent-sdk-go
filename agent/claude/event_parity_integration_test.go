@@ -83,7 +83,7 @@ func TestClaudeLiveStreamPreservesBlockIdentityAndToolLifecycle(t *testing.T) {
 		Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "inspect"}}},
 	})
 	require.NoError(t, err)
-	require.Equal(t, agent.InputAppliedBestEffort, receipt.Result)
+	require.Equal(t, agent.InputApplied, receipt.Result)
 	require.NotNil(t, receipt.Acceptance.Sent)
 	assert.True(t, *receipt.Acceptance.Sent)
 	assert.Nil(t, receipt.Acceptance.NativeAccepted)

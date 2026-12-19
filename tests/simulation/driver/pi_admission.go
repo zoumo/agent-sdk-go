@@ -231,7 +231,7 @@ func piBegin(ctx context.Context, session agent.Session, prompt string) error {
 	if err != nil {
 		return err
 	}
-	if receipt.Result != agent.InputAppliedNewWork {
+	if receipt.Result != agent.InputApplied {
 		return errors.New("pi: input did not start new work")
 	}
 	return nil

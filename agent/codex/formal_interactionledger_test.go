@@ -65,8 +65,7 @@ func replayCodexLedger(t *testing.T, resolveBeforeReceipt bool) {
 	defer writer.releaseOnce()
 	defer notification.releaseOnce()
 	submitInteractionTurn(t, ctx, session)
-	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
-	require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
+	require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 	ref := nextInteractionRequested(t, ctx, stream).Interaction
 	answer := agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "allow-once"}
 	_, err := session.Answer(ctx, ref, agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "absent"})
@@ -163,8 +162,7 @@ func TestFormalInteractionLedgerCodexRemoved(t *testing.T) {
 	})
 	defer notification.releaseOnce()
 	submitInteractionTurn(t, ctx, session)
-	require.Equal(t, agent.StateRunning, nextState(t, ctx, stream))
-	require.Equal(t, agent.StateRequiresAction, nextState(t, ctx, stream))
+	require.Equal(t, agent.StateIdle, nextState(t, ctx, stream))
 	ref := nextInteractionRequested(t, ctx, stream).Interaction
 	answer := agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "allow-once"}
 	beforeWrite := newAnswerDeadlineGate(ctx)

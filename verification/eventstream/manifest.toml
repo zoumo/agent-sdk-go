@@ -1,5 +1,5 @@
 id = "eventstream"
-commit = "7ec70af3c876e980ace2b6f7989fd5ce7b5e0401"
+commit = "d61e4bb41bfabaca52b59e4a6857d03f04b5c0cd"
 directories = [
   "agent/internal/eventstream", "internal/queue", "agent/internal/historyreader",
   "agent/internal/eventenvelope",
@@ -71,17 +71,17 @@ tests = [
 "agent/codex/history_pages.go" = "37107622a2aafd12fc27dad68abcefd4e1d84d48caf4ce1c4b6c61fb5585237a"
 "agent/pi/core.go" = "17a2cc926829c31e2907f4d9eece96870833c0da8effba8d5d426ce84b70bf56"
 "agent/pi/session.go" = "0fd16766c743223d79b1ed70a8e4e71928f5f9f421b799e164231a21fed06b91"
-"agent/claude/background.go" = "2776197db3f45f88a6c6800eb0ebb2ca62699dccc987ae203c772c4310118d63"
+"agent/claude/background.go" = "bebe8a7929ff29c95848528756996c1e1579b16a050621df422c554bd1b852b8"
 "agent/claude/elicitation.go" = "8dc52de1062ba5bd5f6fa5a7148eebfe1eb0bfc1b977c1c59b5f2fc089904fdc"
 "agent/claude/events.go" = "1313096881fdf9b9ae4cc8864e6394273644995749a4b3660992b75b0ab1831a"
-"agent/codex/background_terminals.go" = "d3fc2e827516a3fbb9eee714e39b952dd9051de31a34cbcf7702508f8c1d1aaf"
+"agent/codex/background_terminals.go" = "6c30efe15989cc65e121f9e7a632e82515875af16997a87c61cd5821eb771ed0"
 "agent/codex/checkpoint.go" = "f6434bf298301205beb2d0e1634aa9805b11729023fe3706fd015fd30cf9afa4"
 "agent/codex/events.go" = "28e71ec1e30ae45becbd95e82e577b17060aa977a14ce76db3426aa3749ba134"
 "agent/codex/session_recovery.go" = "d2f2731f6f149a20d9c11c8d742d06e68c4634578a66a32a35ae1830f61230a2"
-"agent/internal/sessionstatus/background.go" = "1b50d4dee5bc2376ed40b14e5bc14f4d2caa91554f01c71cade82e62d8441410"
+"agent/internal/sessionstatus/background.go" = "83ab3c7ec3124d61c0a24cdaee7a61b59dc8a891c40add702089181c0496fd0c"
 "agent/pi/events.go" = "cac10569e36c5e3915a71b9be9b897d4be040ef7494f19376e414da5a278873a"
 "agent/status.go" = "435918b8bcdb4ff3639cb66f7699f8b49b55eee22e61bd00290a00f1b55432e4"
-"agent/claude/context_sampling.go" = "e838d630953bda6a2db6c9457921bf486789a5249621a211927a348b579c2694"
+"agent/claude/context_sampling.go" = "01624650bb31e306f176a8b9bc230e4a6ee9819f5ff87a15338ba22e3e9be221"
 "agent/claude/core.go" = "15cfcfd1148450eaff9eeafe7e2c81ffe8f8af19c05b699055991f0987f34ab6"
 "agent/claude/resume.go" = "cf293ca6c66d9b6d7df442502a3fa8ae57c82ad10ba05c32a2b40cd4dc530959"
 "agent/claude/session_config.go" = "f7afe4da83202d3d282c4995a41c79f8cfa403c7e6ea4556872f81ce92e017b6"

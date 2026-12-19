@@ -1,5 +1,5 @@
 id = "input"
-commit = "7ec70af3c876e980ace2b6f7989fd5ce7b5e0401"
+commit = "d61e4bb41bfabaca52b59e4a6857d03f04b5c0cd"
 directories = ["agent/claude", "agent/codex"]
 files = [
   "internal/codexbridge/bridge.go",
@@ -58,7 +58,7 @@ tests = [
 "agent/internal/submissiontrace/trace.go" = "70bbd390cf7e77b1dbad21a057a7913d7af0f2aaa38e81cf07e89dbf320da8f8"
 "agent/claude/blocks.go" = "b1d60bc9f4e205b895471751418c7f929e7a94119139ff3534d18eb9ac7a263f"
 "agent/claude/config.go" = "53c2d498151403d771797c9829ca5dc80d6eefc85cf71b1f5e70a739ebed8ab0"
-"agent/claude/context_sampling.go" = "e838d630953bda6a2db6c9457921bf486789a5249621a211927a348b579c2694"
+"agent/claude/context_sampling.go" = "01624650bb31e306f176a8b9bc230e4a6ee9819f5ff87a15338ba22e3e9be221"
 "agent/claude/core.go" = "15cfcfd1148450eaff9eeafe7e2c81ffe8f8af19c05b699055991f0987f34ab6"
 "agent/claude/doc.go" = "9cd0c065193992e1fcb5d2ae4998197ca7d06a6264676e5be31885aa2c209e24"
 "agent/claude/dynamic_tools.go" = "7c47d87f3b25f9ab8874bb7e17f16a36f6b41c5cca7b7ecff972f9f4f76e6d0e"
@@ -118,8 +118,8 @@ tests = [
 "client/codex/frame_transport.go" = "a6656e466f2882aa9e8f47e4743928464ed8ff876420258148b2aa8162f91aad"
 "client/codex/session.go" = "235f97a2acbf81c0b01a7ad26d302567cafc0f6879e97b5eb1d5bbce180d5ecf"
 "client/codex/session_inject.go" = "5d304f134033dce0683450aabdf99ac57a2fd41805237fe0a9bbbff38c719c15"
-"agent/claude/background.go" = "2776197db3f45f88a6c6800eb0ebb2ca62699dccc987ae203c772c4310118d63"
-"agent/codex/background_terminals.go" = "d3fc2e827516a3fbb9eee714e39b952dd9051de31a34cbcf7702508f8c1d1aaf"
+"agent/claude/background.go" = "bebe8a7929ff29c95848528756996c1e1579b16a050621df422c554bd1b852b8"
+"agent/codex/background_terminals.go" = "6c30efe15989cc65e121f9e7a632e82515875af16997a87c61cd5821eb771ed0"
 
 [[mutations]]
 id = "I1"

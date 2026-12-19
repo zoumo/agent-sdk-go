@@ -1,0 +1,41 @@
+client/opencode/client.go
+  s_4b4b8e2a2cd48c::t_2dfad84e89f411 1-220
+client/opencode/client_test.go
+  s_4b4b8e2a2cd48c::t_74fea93a6fad0c 1-261
+client/opencode/events.go
+  s_4b4b8e2a2cd48c::t_3debfe356710e3 1-117
+client/opencode/internal/wire/client.gen.go
+  s_4b4b8e2a2cd48c::t_748687e84784ca 1-3242
+client/opencode/internal/wire/config.yaml
+  s_4b4b8e2a2cd48c::t_554075ba149459 1-23
+client/opencode/internal/wire/generate.go
+  s_4b4b8e2a2cd48c::t_9917356a79f276 1-6
+client/opencode/internal/wire/generate.sh
+  s_4b4b8e2a2cd48c::t_c31cfd90b67263 1-17
+client/opencode/internal/wire/overlay.yaml
+  s_4b4b8e2a2cd48c::t_41b2acafd8d431 1-14
+client/opencode/session.go
+  s_4b4b8e2a2cd48c::t_ce2b81f63fab94 1-148
+client/opencode/tests/e2e/live_test.go
+  s_4b4b8e2a2cd48c::t_ecfc1d56454402 1-88
+go.mod
+  s_4b4b8e2a2cd48c::t_e72c99364c6d1f 10,28
+go.sum
+  s_4b4b8e2a2cd48c::t_d13150473b7568 3-6,12,26-30,33,40-42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "41bb12d6f6cb4560d6a9f23d7b8e7a18316748e0",
+  "prompts": {},
+  "sessions": {
+    "s_4b4b8e2a2cd48c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28d72-1023-7891-a266-41ecc8502e2d",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

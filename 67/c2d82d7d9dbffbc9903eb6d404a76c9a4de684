@@ -1,0 +1,14 @@
+replay/data/builtin/manifest.json
+  h_23989114018fcb 3,5,27,690,693-694,703,6706-6707,6709-6716,6718-6722,6724,6737,6762,6805
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "67c2d82d7d9dbffbc9903eb6d404a76c9a4de684",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

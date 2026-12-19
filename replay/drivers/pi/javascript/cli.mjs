@@ -6,11 +6,9 @@ import { dirname, isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { probeAdmission, supportsAdmission } from './admission.mjs';
 import { currentCapture, readJSON } from './evidence.mjs';
-import { probeExtension, requireExtensionWire, supportsExtension } from './extension.mjs';
+import { piSDK, probeExtension, requireExtensionWire, supportsExtension } from './extension.mjs';
 import { requireWire } from './wire.mjs';
 
-const sdkName = '@earendil-works/pi-coding-agent';
-const sdkVersion = '1.10.0';
 const cases = new Set(['001', '002', '005', '006', '021', '022', '023', '024', '027',
     '030', '031', '033', '036']);
 
@@ -41,7 +39,7 @@ function runtimeFrom(path) {
     return runtime;
 }
 
-function sdkPath() {
+function sdkPath({ package: sdkName, version: sdkVersion }) {
     let entry;
     try {
         entry = fileURLToPath(import.meta.resolve(sdkName));
@@ -55,7 +53,7 @@ function sdkPath() {
     return entry;
 }
 
-function probe(plan, runtime, code) {
+function probe(plan, runtime, code, sdk) {
     const images = code === '002' ? [image] : undefined;
     const script = code === '001' ? 'continuation.mjs' : 'base.mjs';
     const source = fileURLToPath(new URL(script, import.meta.url));
@@ -63,7 +61,7 @@ function probe(plan, runtime, code) {
         stdio: ['pipe', 'pipe', 'inherit'],
         encoding: 'utf8',
         input: JSON.stringify({
-            sdk: sdkPath(), cwd: runtime.workspace,
+            sdk: sdkPath(sdk), cwd: runtime.workspace,
             peer: [runtime.peer.command, ...(runtime.peer.args ?? [])],
             caseId: plan.caseId, prompts: plan.prompts, images,
             initialModel: plan.initialModel, model: plan.model, effort: plan.scenario.parameters?.effort,
@@ -103,14 +101,15 @@ async function execute(request) {
         if (!Array.isArray(plan.prompts) || !plan.prompts.length || plan.prompts.some(prompt => typeof prompt !== 'string')) {
             throw new Error('Pi case requires text prompts selected from the catalog');
         }
+        const sdk = piSDK(plan, runtime);
         if (admission) {
-            const observed = await probeAdmission(plan, runtime, code, sdkPath());
+            const observed = await probeAdmission(plan, runtime, code, sdkPath(sdk));
             Object.assign(report, { officialSDK: observed.sdk, sessionId: observed.sessionId, receipts: observed.turns,
                 inputs: observed.inputs, results: observed.turns.length, events: observed.events, requests: observed.requests,
                 ...observed.facts });
             status = 'passed';
         } else {
-            const { observed, images } = extension ? { observed: await probeExtension(plan, runtime, code) } : probe(plan, runtime, code);
+            const { observed, images } = extension ? { observed: await probeExtension(plan, runtime, code) } : probe(plan, runtime, code, sdk);
             const evidence = currentCapture(runtime);
             const frames = readFileSync(join(evidence.raw, 'raw.jsonl'), 'utf8').trimEnd().split('\n').map(line => JSON.parse(line));
             if (extension) {
@@ -139,7 +138,7 @@ async function execute(request) {
                 observed.sessionClose.processClosed = true;
             }
             Object.assign(report, {
-                officialSDK: extension ? observed.sdk : { package: sdkName, version: sdkVersion },
+                officialSDK: extension ? observed.sdk : sdk,
                 sessionId: observed.sessionId, receipts: observed.turns, inputs: observed.turns.length,
                 results: observed.turns.length,
                 events: extension ? observed.wires.length : observed.turns.reduce((count, turn) => count + turn.events, 0),

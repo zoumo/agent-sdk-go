@@ -117,6 +117,30 @@ def install_npm(root, dist, provider, entrypoint, node, npm):
     return driver, package, env
 
 
+def check_pi_history(root, env, binary, package):
+    recording = ROOT / "replay/data/pi/SDK-US-003/SDK-CASE-008/fd6b225797e8cd728bc567a5"
+    identity = json.loads((recording / "plan.json").read_text())["piExtension"]
+    extension = package / "pi-extension/session-1.6.0.ts"
+    assert digest(extension) == identity["extensionSHA256"]
+    fixture = root / "pi-history"
+    run(root, env, binary, "prepare", "--recording", recording, "--fixture-dir", fixture)
+    verify_args = (binary, "official", "verify", "--fixture-dir", fixture, "--timeout", "60s")
+    run(root, env, *verify_args)
+    report, = fixture.glob("packages/*/verify/*/replay-report.json")
+    assert json.loads(report.read_text())["officialSDK"] == identity
+
+    original = extension.read_bytes()
+    try:
+        extension.write_bytes((package / "pi-extension/session.ts").read_bytes())
+        rejected = subprocess.run(verify_args, cwd=root, env=env, capture_output=True, timeout=90)
+        assert rejected.returncode != 0
+        results = [json.loads(path.read_text()) for path in fixture.glob("packages/*/verify/*/driver-result.json")]
+        assert any(result.get("message") == "installed Pi extension differs from the frozen recording input"
+                   for result in results), results
+    finally:
+        extension.write_bytes(original)
+
+
 def check_drivers(root, dist, binary, codex):
     builtin = json.loads(ARCHIVE_DOCS["builtin-manifest.json"].read_text())
     available = {(row["provider"], row["caseId"]): row for row in builtin["coverage"] if row["available"]}
@@ -146,6 +170,7 @@ def check_drivers(root, dist, binary, codex):
     assert (package / "NOTICE").read_bytes() == (NPM_DRIVERS["pi"] / "NOTICE").read_bytes()
     extension = package / "pi-extension/session.ts"
     assert extension.read_bytes() == (NPM_DRIVERS["pi"] / "pi-extension/session.ts").read_bytes()
+    check_pi_history(root, env, binary, package)
     launched = subprocess.run([pi], cwd=root, env=env, capture_output=True, timeout=10, text=True)
     assert launched.returncode == 2 and f"usage: {pi.name} --request FILE" in launched.stderr, launched.stderr
     for case_id in ("SDK-CASE-013", "SDK-CASE-014", "SDK-CASE-037", "SDK-CASE-038"):

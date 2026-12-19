@@ -1,0 +1,24 @@
+replay/internal/catalog/behavior_plan.go
+  s_51c74b29951c19::t_979e7731c6ce3b 8,93-98,109-142
+replay/internal/catalog/behavior_selection_test.go
+  s_51c74b29951c19::t_979e7731c6ce3b 80-127
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "1f42486dc1c1e2e6d9d7a9b3d8c74aae73688b47",
+  "prompts": {},
+  "sessions": {
+    "s_51c74b29951c19": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28d47-2f64-7613-8b96-5b134dfd0e7c",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_979e7731c6ce3b": 22
+  }
+}

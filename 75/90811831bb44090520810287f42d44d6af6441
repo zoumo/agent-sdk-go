@@ -1,0 +1,27 @@
+AGENTS.md
+  s_51c74b29951c19::t_70739e9507c8c0 5
+README.md
+  s_51c74b29951c19::t_e945ad0ed204c6 19-20
+docs/agent-support.md
+  s_51c74b29951c19::t_8d8523a653c765 1-56
+docs/agent-upgrade.md
+  s_51c74b29951c19::t_00ef30dd6a4f9e 1-84
+docs/index.md
+  s_51c74b29951c19::t_eb672b944d1dd7 13-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "7590811831bb44090520810287f42d44d6af6441",
+  "prompts": {},
+  "sessions": {
+    "s_51c74b29951c19": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28d47-2f64-7613-8b96-5b134dfd0e7c",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

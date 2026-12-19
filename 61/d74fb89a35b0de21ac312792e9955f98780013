@@ -1,0 +1,41 @@
+client/codex/README.md
+  s_51c74b29951c19::t_6f4d82902c5c3a 108-109
+client/codex/tests/simulation/resume_probe.go
+  s_51c74b29951c19::t_6f4d82902c5c3a 73-84
+agent/codex/tests/e2e/modern_mcp_test.go
+  s_51c74b29951c19::t_6f4d82902c5c3a 37
+client/codex/tests/simulation/admission.go
+  s_51c74b29951c19::t_6f4d82902c5c3a 88,104-106,137,195,202,250-253,274-291,309,373
+harness/modules/codex/native-protocol.md
+  s_51c74b29951c19::t_6f4d82902c5c3a 20
+agent/codex/tests/e2e/README.md
+  s_51c74b29951c19::t_6f4d82902c5c3a 4
+replay/internal/native/prepare_codex.go
+  s_51c74b29951c19::t_6f4d82902c5c3a 128-130,133-136,139-142
+client/codex/tests/e2e/interactions_interrupt_test.go
+  s_51c74b29951c19::t_6f4d82902c5c3a 244,328-343
+  s_51c74b29951c19::t_798b0bd79f812e 344
+replay/drivers/codex/rust/src/admission.rs
+  s_51c74b29951c19::t_6f4d82902c5c3a 182-184,203,242-272,464
+replay/internal/native/prepare_codex_test.go
+  s_51c74b29951c19::t_6f4d82902c5c3a 44-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "61d74fb89a35b0de21ac312792e9955f98780013",
+  "prompts": {},
+  "sessions": {
+    "s_51c74b29951c19": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28d47-2f64-7613-8b96-5b134dfd0e7c",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_6f4d82902c5c3a": 22
+  }
+}

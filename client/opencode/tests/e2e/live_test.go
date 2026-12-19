@@ -13,7 +13,7 @@ import (
 )
 
 // TestLiveConversation expects an isolated OpenCode 2.6.4 serve with
-// magpie/group/worker configured in the specified remote directory.
+// magpie/group/free-worker configured in the specified remote directory.
 func TestLiveConversation(t *testing.T) {
 	if os.Getenv("OPENCODE_LIVE") != "1" {
 		t.Skip("requires isolated OpenCode serve")
@@ -44,7 +44,7 @@ func TestLiveConversation(t *testing.T) {
 	defer stream.Close()
 	session, err := client.CreateSession(ctx, &opencode.SessionCreateRequest{
 		Location: &opencode.LocationPublicRef{Directory: dir},
-		Model:    &opencode.ModelRef{ProviderID: "magpie", ID: "group/worker"},
+		Model:    &opencode.ModelRef{ProviderID: "magpie", ID: "group/free-worker"},
 	})
 	require.NoError(t, err)
 	require.Equal(t, dir, session.Location.Directory)

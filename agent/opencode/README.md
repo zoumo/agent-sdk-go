@@ -1,6 +1,12 @@
 # OpenCode Server
 
-[公开 Go 示例](../examples/opencode/main.go) 使用 OpenCode 2.6.4 和已配置的 `magpie/group/worker`。从 SDK 根目录运行，`-cwd` 指向服务端项目的绝对路径。示例将原生会话 ID 写入标准错误，将回复增量写入标准输出。
+OpenCode 2.6.4 是首次登记支持区间的候选版本。[原生客户端生成脚本](../../client/opencode/internal/wire/generate.sh)校验并使用该版本的[官方 OpenAPI](https://raw.githubusercontent.com/anomalyco/opencode/v2.6.4/packages/protocol/openapi.json)。
+
+OpenCode 尚未列入[正式支持列表](../../docs/agent-support.md)。首次登记需按[升级流程](../../docs/agent-upgrade.md)补齐 Replay 准入清单中的 OpenCode 场景和官方 driver，在候选下限全量录制所有有效场景与变体，通过官方 driver 严格回放和当前 Go SDK 固定录制仿真，并完成真实入口验收。
+
+## 运行示例
+
+[公开 Go 示例](../examples/opencode/main.go) 要求服务端已配置 `magpie/group/free-worker`。从 SDK 根目录运行，`-cwd` 指向服务端项目的绝对路径。示例将原生会话 ID 写入标准错误，将回复增量写入标准输出。
 
 ```sh
 go run ./agent/examples/opencode -bin /path/to/opencode -cwd /absolute/project
@@ -35,9 +41,16 @@ OpenCode 通过 `session.created` 或恢复时的 `parentID` 分页查询确认�
 
 ## 真实验证
 
-本地 Magpie 在回环地址 3425 提供 group/worker。测试为服务创建临时 HOME 和项目，使用测试凭据。以下命令分别覆盖重启恢复与完整 Provider 入口。
+本地 Magpie 需在 `http://127.0.0.1:3425/v1` 提供 `group/free-worker`。以下测试使用临时 HOME、项目和测试凭据，分别覆盖重启恢复、完整 Provider 入口和原生客户端配置。
 
 ```sh
 OPENCODE_PROVIDER_BIN=/path/to/opencode go test -count=1 -v ./agent/opencode/tests/e2e -run TestLiveResumeAfterRestart
 OPENCODE_PROVIDER_BIN=/path/to/opencode go test -count=1 -v ./agent/opencode/tests/e2e
+OPENCODE_CONFIG_BIN=/path/to/opencode go test -count=1 -v ./client/opencode/tests/e2e -run TestLiveConfig
+```
+
+验证原生对话时，先启动启用密码认证的独立 OpenCode 2.6.4 服务，在服务端项目中配置 `magpie/group/free-worker`，并设置环境变量 `OPENCODE_LIVE_PASSWORD` 为服务密码。
+
+```sh
+OPENCODE_LIVE=1 OPENCODE_LIVE_URL=http://127.0.0.1:4096 OPENCODE_LIVE_DIR=/absolute/project go test -count=1 -v ./client/opencode/tests/e2e -run TestLiveConversation
 ```

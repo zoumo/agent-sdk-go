@@ -55,7 +55,7 @@ func TestLiveGlobalElicitation(t *testing.T) {
 	bin, err := os.Executable()
 	require.NoError(t, err)
 	s, err := core.Open(ctx, agent.OpenOptions{
-		Cwd: dir, Config: agent.SessionConfig{Model: "magpie/group/worker"},
+		Cwd: dir, Config: agent.SessionConfig{Model: "magpie/group/free-worker"},
 		Tools: agent.ToolOptions{Elicitation: new(false), RestrictLocal: true, DisableSubagents: true},
 		MCPServers: []mcp.Server{{
 			Name: "fixture", Transport: mcp.TransportStdio,

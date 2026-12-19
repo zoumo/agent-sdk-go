@@ -35,7 +35,7 @@ func liveProject(t *testing.T) (context.Context, string, string, []string) {
 	home := t.TempDir()
 	dir := filepath.Join(home, "project")
 	require.NoError(t, os.Mkdir(dir, 0o700))
-	const config = `{"providers":{"magpie":{"package":"@ai-sdk/openai-compatible","settings":{"baseURL":"http://127.0.0.1:3425/v1","apiKey":"local"},"models":{"group/worker":{"name":"worker","capabilities":{"tools":true}}}}},"model":"magpie/group/worker"}`
+	const config = `{"providers":{"magpie":{"package":"@ai-sdk/openai-compatible","settings":{"baseURL":"http://127.0.0.1:3425/v1","apiKey":"local"},"models":{"group/free-worker":{"name":"free-worker","capabilities":{"tools":true}}}}},"model":"magpie/group/free-worker"}`
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "opencode.json"), []byte(config), 0o600))
 	return ctx, bin, dir, []string{"HOME=" + home, "TMPDIR=" + home, "PATH=/usr/bin:/bin"}
 }
@@ -66,7 +66,7 @@ func TestLiveLaunch(t *testing.T) {
 	_, err := core.Start(ctx)
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, core.Stop(context.Background())) })
-	s, err := core.Open(ctx, agent.OpenOptions{Cwd: dir, Config: agent.SessionConfig{Model: "magpie/group/worker"}})
+	s, err := core.Open(ctx, agent.OpenOptions{Cwd: dir, Config: agent.SessionConfig{Model: "magpie/group/free-worker"}})
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = s.Close(ctx) })
 	_, err = s.StartOrSteer(ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "Reply exactly LAUNCHED without using tools."}}}})
@@ -116,7 +116,7 @@ func TestLiveProvider(t *testing.T) {
 	labels := []string{"ALPHA", "BETA"}
 	for _, label := range labels {
 		s, err := core.Open(ctx, agent.OpenOptions{
-			Cwd: dir, Config: agent.SessionConfig{Model: "magpie/group/worker"},
+			Cwd: dir, Config: agent.SessionConfig{Model: "magpie/group/free-worker"},
 			AdditionalSystemPrompt: "When asked for your label, reply exactly " + label + ". Do not use tools.",
 			Tools:                  agent.ToolOptions{DisableSubagents: true, RestrictLocal: true},
 			MCPServers:             []mcp.Server{{Name: "demo", Transport: mcp.TransportHTTP, URL: mcpServer.URL, Headers: []mcp.NamedValue{mcp.Literal("Authorization", "Bearer "+label)}}},
@@ -204,7 +204,7 @@ func serveMCP(w http.ResponseWriter, r *http.Request) {
 
 func TestLiveIndependentApprovals(t *testing.T) {
 	ctx, dir, client, core := liveServer(t)
-	s, err := core.Open(ctx, agent.OpenOptions{Cwd: dir, Config: agent.SessionConfig{Model: "magpie/group/worker"}, DisableNativeEvents: true})
+	s, err := core.Open(ctx, agent.OpenOptions{Cwd: dir, Config: agent.SessionConfig{Model: "magpie/group/free-worker"}, DisableNativeEvents: true})
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = s.Close(ctx) })
 	events, err := s.Events()
@@ -241,7 +241,7 @@ func TestLiveIndependentApprovals(t *testing.T) {
 
 func TestLiveControl(t *testing.T) {
 	ctx, dir, client, core := liveServer(t)
-	s, err := core.Open(ctx, agent.OpenOptions{Cwd: dir, Config: agent.SessionConfig{Model: "magpie/group/worker"}, DisableNativeEvents: true, Tools: agent.ToolOptions{RestrictLocal: true, DisableSubagents: true}})
+	s, err := core.Open(ctx, agent.OpenOptions{Cwd: dir, Config: agent.SessionConfig{Model: "magpie/group/free-worker"}, DisableNativeEvents: true, Tools: agent.ToolOptions{RestrictLocal: true, DisableSubagents: true}})
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = s.Close(ctx) })
 	events, err := s.Events()

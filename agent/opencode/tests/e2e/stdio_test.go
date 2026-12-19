@@ -64,7 +64,7 @@ func TestLiveStdioMCP(t *testing.T) {
 	require.NoError(t, os.Mkdir(filepath.Join(dir, "tool dir"), 0o700))
 	file := filepath.Join(filepath.Dir(dir), "values.env")
 	opts := agent.OpenOptions{
-		Cwd: dir, Config: agent.SessionConfig{Model: "magpie/group/worker"},
+		Cwd: dir, Config: agent.SessionConfig{Model: "magpie/group/free-worker"},
 		MCPServers: []mcp.Server{{
 			Name: "fixture", Transport: mcp.TransportStdio,
 			Command: bin, Args: []string{"-test.run=^TestStdioFixture$"},
@@ -113,7 +113,7 @@ func TestLiveStdioMCP(t *testing.T) {
 func TestLiveStdioMCPFailure(t *testing.T) {
 	ctx, dir, client, core := liveServer(t)
 	_, err := core.Open(ctx, agent.OpenOptions{
-		Cwd: dir, Config: agent.SessionConfig{Model: "magpie/group/worker"},
+		Cwd: dir, Config: agent.SessionConfig{Model: "magpie/group/free-worker"},
 		MCPServers: []mcp.Server{{
 			Name: "fixture", Transport: mcp.TransportStdio,
 			Command: filepath.Join(dir, "missing-private-command"),

@@ -90,7 +90,7 @@ func (p *configProbe) model(w http.ResponseWriter, r *http.Request) {
 		Model    string
 		Messages []modelMessage
 	}
-	if err != nil || json.Unmarshal(raw, &req) != nil || req.Model != "group/worker" || bytes.Contains(raw, []byte("Bearer test-")) {
+	if err != nil || json.Unmarshal(raw, &req) != nil || req.Model != "group/free-worker" || bytes.Contains(raw, []byte("Bearer test-")) {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
@@ -110,7 +110,7 @@ func startConfigServer(t *testing.T, ctx context.Context, bin, proxy string) (op
 	home := t.TempDir()
 	dir := filepath.Join(home, "project")
 	require.NoError(t, os.Mkdir(dir, 0o700))
-	config := fmt.Sprintf(`{"providers":{"magpie":{"package":"@ai-sdk/openai-compatible","settings":{"baseURL":"%s/v1","apiKey":"local"},"models":{"group/worker":{"name":"worker","capabilities":{"tools":true}}}}},"model":"magpie/group/worker"}`, proxy)
+	config := fmt.Sprintf(`{"providers":{"magpie":{"package":"@ai-sdk/openai-compatible","settings":{"baseURL":"%s/v1","apiKey":"local"},"models":{"group/free-worker":{"name":"free-worker","capabilities":{"tools":true}}}}},"model":"magpie/group/free-worker"}`, proxy)
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "opencode.json"), []byte(config), 0o600))
 	opts := opencode.ConnectOptions{Password: rand.Text()}
 	cmd := exec.CommandContext(ctx, bin, "serve", "--stdio", "--port", "0")
@@ -162,7 +162,7 @@ func TestLiveConfig(t *testing.T) {
 		if owner != "c" {
 			rules = append(rules, opencode.PermissionRule{Action: "isotest_" + owner + "_*", Resource: "*", Effect: "allow"})
 		}
-		s, err := client.CreateSession(ctx, &opencode.SessionCreateRequest{Location: &opencode.LocationPublicRef{Directory: dir}, Model: &opencode.ModelRef{ID: "group/worker", ProviderID: "magpie"}, Title: &owner, Permissions: &rules})
+		s, err := client.CreateSession(ctx, &opencode.SessionCreateRequest{Location: &opencode.LocationPublicRef{Directory: dir}, Model: &opencode.ModelRef{ID: "group/free-worker", ProviderID: "magpie"}, Title: &owner, Permissions: &rules})
 		require.NoError(t, err)
 		ids[owner] = s.ID
 	}

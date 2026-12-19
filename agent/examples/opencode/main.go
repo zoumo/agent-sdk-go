@@ -28,7 +28,7 @@ func main() {
 		config.Connect = agentopencode.Endpoint(*endpoint)
 		config.Connect.Password = os.Getenv("OPENCODE_SERVER_PASSWORD")
 	}
-	opts := agent.OpenOptions{Cwd: *dir, Config: agent.SessionConfig{Model: "magpie/group/worker"}, DisableNativeEvents: true}
+	opts := agent.OpenOptions{Cwd: *dir, Config: agent.SessionConfig{Model: "magpie/group/free-worker"}, DisableNativeEvents: true}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	err := run(ctx, agentopencode.New(config), opts, *id, *prompt)
 	cancel()

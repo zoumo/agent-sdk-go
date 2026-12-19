@@ -31,7 +31,7 @@ func TestLiveResumeAfterRestart(t *testing.T) {
 	file := filepath.Join(filepath.Dir(dir), "credential.env")
 	opts := agent.OpenOptions{
 		Cwd:                    dir,
-		Config:                 agent.SessionConfig{Model: "magpie/group/worker"},
+		Config:                 agent.SessionConfig{Model: "magpie/group/free-worker"},
 		AdditionalSystemPrompt: "When asked for the label reply exactly ALPHA.",
 		MCPServers: []mcp.Server{{
 			Name:      "demo",

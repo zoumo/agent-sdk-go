@@ -132,6 +132,21 @@ func (e FormNotFoundErrorEncodedTag) Valid() bool {
 	}
 }
 
+// Defines values for InstructionEntryValueTooLargeErrorEncodedTag.
+const (
+	InstructionEntryValueTooLargeError InstructionEntryValueTooLargeErrorEncodedTag = "InstructionEntryValueTooLargeError"
+)
+
+// Valid indicates whether the value is a known member of the InstructionEntryValueTooLargeErrorEncodedTag enum.
+func (e InstructionEntryValueTooLargeErrorEncodedTag) Valid() bool {
+	switch e {
+	case InstructionEntryValueTooLargeError:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for InvalidRequestErrorEncodedTag.
 const (
 	InvalidRequestError InvalidRequestErrorEncodedTag = "InvalidRequestError"
@@ -156,6 +171,162 @@ const (
 func (e LocationNotFoundErrorEncodedTag) Valid() bool {
 	switch e {
 	case LocationNotFoundError:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for McpLocalConfigEncodedType.
+const (
+	Local McpLocalConfigEncodedType = "local"
+)
+
+// Valid indicates whether the value is a known member of the McpLocalConfigEncodedType enum.
+func (e McpLocalConfigEncodedType) Valid() bool {
+	switch e {
+	case Local:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for McpProtocol.
+const (
+	Auto      McpProtocol = "auto"
+	Legacy    McpProtocol = "legacy"
+	N20260728 McpProtocol = "2026-07-28"
+)
+
+// Valid indicates whether the value is a known member of the McpProtocol enum.
+func (e McpProtocol) Valid() bool {
+	switch e {
+	case Auto:
+		return true
+	case Legacy:
+		return true
+	case N20260728:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for McpRemoteConfigEncodedOauth1.
+const (
+	McpRemoteConfigEncodedOauth1False McpRemoteConfigEncodedOauth1 = false
+)
+
+// Valid indicates whether the value is a known member of the McpRemoteConfigEncodedOauth1 enum.
+func (e McpRemoteConfigEncodedOauth1) Valid() bool {
+	switch e {
+	case McpRemoteConfigEncodedOauth1False:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for McpRemoteConfigEncodedType.
+const (
+	Remote McpRemoteConfigEncodedType = "remote"
+)
+
+// Valid indicates whether the value is a known member of the McpRemoteConfigEncodedType enum.
+func (e McpRemoteConfigEncodedType) Valid() bool {
+	switch e {
+	case Remote:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for McpStatusConnectedStatus.
+const (
+	Connected McpStatusConnectedStatus = "connected"
+)
+
+// Valid indicates whether the value is a known member of the McpStatusConnectedStatus enum.
+func (e McpStatusConnectedStatus) Valid() bool {
+	switch e {
+	case Connected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for McpStatusDisabledStatus.
+const (
+	Disabled McpStatusDisabledStatus = "disabled"
+)
+
+// Valid indicates whether the value is a known member of the McpStatusDisabledStatus enum.
+func (e McpStatusDisabledStatus) Valid() bool {
+	switch e {
+	case Disabled:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for McpStatusFailedStatus.
+const (
+	McpStatusFailedStatusFailed McpStatusFailedStatus = "failed"
+)
+
+// Valid indicates whether the value is a known member of the McpStatusFailedStatus enum.
+func (e McpStatusFailedStatus) Valid() bool {
+	switch e {
+	case McpStatusFailedStatusFailed:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for McpStatusNeedsAuthStatus.
+const (
+	NeedsAuth McpStatusNeedsAuthStatus = "needs_auth"
+)
+
+// Valid indicates whether the value is a known member of the McpStatusNeedsAuthStatus enum.
+func (e McpStatusNeedsAuthStatus) Valid() bool {
+	switch e {
+	case NeedsAuth:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for McpStatusPendingStatus.
+const (
+	Pending McpStatusPendingStatus = "pending"
+)
+
+// Valid indicates whether the value is a known member of the McpStatusPendingStatus enum.
+func (e McpStatusPendingStatus) Valid() bool {
+	switch e {
+	case Pending:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for McpServerNotFoundErrorEncodedTag.
+const (
+	McpServerNotFoundError McpServerNotFoundErrorEncodedTag = "McpServerNotFoundError"
+)
+
+// Valid indicates whether the value is a known member of the McpServerNotFoundErrorEncodedTag enum.
+func (e McpServerNotFoundErrorEncodedTag) Valid() bool {
+	switch e {
+	case McpServerNotFoundError:
 		return true
 	default:
 		return false
@@ -198,6 +369,21 @@ func (e PermissionReply) Valid() bool {
 	case Once:
 		return true
 	case Reject:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PermissionSource0Type.
+const (
+	Tool PermissionSource0Type = "tool"
+)
+
+// Valid indicates whether the value is a known member of the PermissionSource0Type enum.
+func (e PermissionSource0Type) Valid() bool {
+	switch e {
+	case Tool:
 		return true
 	default:
 		return false
@@ -314,19 +500,19 @@ func (e SessionInboxUserType) Valid() bool {
 
 // Defines values for SessionInfoOutcome.
 const (
-	Failed      SessionInfoOutcome = "failed"
-	Interrupted SessionInfoOutcome = "interrupted"
-	Succeeded   SessionInfoOutcome = "succeeded"
+	SessionInfoOutcomeFailed      SessionInfoOutcome = "failed"
+	SessionInfoOutcomeInterrupted SessionInfoOutcome = "interrupted"
+	SessionInfoOutcomeSucceeded   SessionInfoOutcome = "succeeded"
 )
 
 // Valid indicates whether the value is a known member of the SessionInfoOutcome enum.
 func (e SessionInfoOutcome) Valid() bool {
 	switch e {
-	case Failed:
+	case SessionInfoOutcomeFailed:
 		return true
-	case Interrupted:
+	case SessionInfoOutcomeInterrupted:
 		return true
-	case Succeeded:
+	case SessionInfoOutcomeSucceeded:
 		return true
 	default:
 		return false
@@ -489,6 +675,32 @@ type FormNotFoundErrorEncoded struct {
 // FormNotFoundErrorEncodedTag defines model for FormNotFoundErrorEncoded.Tag.
 type FormNotFoundErrorEncodedTag string
 
+// InstructionEntryInfo defines model for InstructionEntry.Info.
+type InstructionEntryInfo struct {
+	// Key Instruction entry key (lowercase alphanumerics plus . _ -)
+	Key InstructionEntryKey `json:"key"`
+
+	// Value JSON value attached to the session's instructions
+	Value any `json:"value"`
+}
+
+// InstructionEntryKey Instruction entry key (lowercase alphanumerics plus . _ -)
+type InstructionEntryKey = string
+
+// InstructionEntryValueTooLargeErrorEncoded defines model for InstructionEntryValueTooLargeErrorEncoded.
+type InstructionEntryValueTooLargeErrorEncoded struct {
+	UnderscoreTag InstructionEntryValueTooLargeErrorEncodedTag `json:"_tag"`
+	ActualBytes   int                                          `json:"actualBytes"`
+	MaxBytes      int                                          `json:"maxBytes"`
+	Message       string                                       `json:"message"`
+}
+
+// InstructionEntryValueTooLargeErrorEncodedTag defines model for InstructionEntryValueTooLargeErrorEncoded.Tag.
+type InstructionEntryValueTooLargeErrorEncodedTag string
+
+// IntegrationID defines model for Integration.ID.
+type IntegrationID = string
+
 // InvalidRequestErrorEncoded defines model for InvalidRequestErrorEncoded.
 type InvalidRequestErrorEncoded struct {
 	UnderscoreTag InvalidRequestErrorEncodedTag `json:"_tag"`
@@ -515,6 +727,137 @@ type LocationNotFoundErrorEncoded struct {
 // LocationNotFoundErrorEncodedTag defines model for LocationNotFoundErrorEncoded.Tag.
 type LocationNotFoundErrorEncodedTag string
 
+// McpLocalConfigEncoded defines model for Mcp.LocalConfigEncoded.
+type McpLocalConfigEncoded struct {
+	Codemode    *bool              `json:"codemode,omitempty"`
+	Command     []string           `json:"command"`
+	Cwd         *string            `json:"cwd,omitempty"`
+	Disabled    *bool              `json:"disabled,omitempty"`
+	Environment *map[string]string `json:"environment,omitempty"`
+	Pool        *bool              `json:"pool,omitempty"`
+
+	// Protocol MCP protocol negotiation. "auto" (default) probes for the 2026-07-28 revision and falls back to legacy when the server does not support it. "legacy" opens with the initialize handshake and speaks protocol revisions up to 2025-11-25. "2026-07-28" requires that revision and fails otherwise.
+	Protocol *McpProtocol `json:"protocol,omitempty"`
+	Timeout  *struct {
+		Catalog   *int `json:"catalog,omitempty"`
+		Execution *int `json:"execution,omitempty"`
+		Startup   *int `json:"startup,omitempty"`
+	} `json:"timeout,omitempty"`
+	Type McpLocalConfigEncodedType `json:"type"`
+}
+
+// McpLocalConfigEncodedType defines model for McpLocalConfigEncoded.Type.
+type McpLocalConfigEncodedType string
+
+// McpOAuthConfigEncoded defines model for Mcp.OAuthConfigEncoded.
+type McpOAuthConfigEncoded struct {
+	AuthServerMetadataURL *string `json:"auth_server_metadata_url,omitempty"`
+	CallbackPort          *int    `json:"callback_port,omitempty"`
+	ClientID              *string `json:"client_id,omitempty"`
+	ClientSecret          *string `json:"client_secret,omitempty"`
+	RedirectURI           *string `json:"redirect_uri,omitempty"`
+	Scope                 *string `json:"scope,omitempty"`
+}
+
+// McpProtocol MCP protocol negotiation. "auto" (default) probes for the 2026-07-28 revision and falls back to legacy when the server does not support it. "legacy" opens with the initialize handshake and speaks protocol revisions up to 2025-11-25. "2026-07-28" requires that revision and fails otherwise.
+type McpProtocol string
+
+// McpRemoteConfigEncoded defines model for Mcp.RemoteConfigEncoded.
+type McpRemoteConfigEncoded struct {
+	Codemode *bool                         `json:"codemode,omitempty"`
+	Disabled *bool                         `json:"disabled,omitempty"`
+	Headers  *map[string]string            `json:"headers,omitempty"`
+	Identity *string                       `json:"identity,omitempty"`
+	Oauth    *McpRemoteConfigEncoded_Oauth `json:"oauth,omitempty"`
+	Pool     *bool                         `json:"pool,omitempty"`
+
+	// Protocol MCP protocol negotiation. "auto" (default) probes for the 2026-07-28 revision and falls back to legacy when the server does not support it. "legacy" opens with the initialize handshake and speaks protocol revisions up to 2025-11-25. "2026-07-28" requires that revision and fails otherwise.
+	Protocol *McpProtocol `json:"protocol,omitempty"`
+	Timeout  *struct {
+		Catalog   *int `json:"catalog,omitempty"`
+		Execution *int `json:"execution,omitempty"`
+		Startup   *int `json:"startup,omitempty"`
+	} `json:"timeout,omitempty"`
+	Type McpRemoteConfigEncodedType `json:"type"`
+	URL  string                     `json:"url"`
+}
+
+// McpRemoteConfigEncodedOauth1 defines model for McpRemoteConfigEncoded.Oauth.1.
+type McpRemoteConfigEncodedOauth1 bool
+
+// McpRemoteConfigEncoded_Oauth defines model for McpRemoteConfigEncoded.Oauth.
+type McpRemoteConfigEncoded_Oauth struct {
+	union json.RawMessage
+}
+
+// McpRemoteConfigEncodedType defines model for McpRemoteConfigEncoded.Type.
+type McpRemoteConfigEncodedType string
+
+// McpServer defines model for Mcp.Server.
+type McpServer struct {
+	IntegrationID *IntegrationID   `json:"integrationID,omitempty"`
+	Name          string           `json:"name"`
+	Status        McpServer_Status `json:"status"`
+	Title         *string          `json:"title,omitempty"`
+}
+
+// McpServer_Status defines model for McpServer.Status.
+type McpServer_Status struct {
+	union json.RawMessage
+}
+
+// McpStatusConnected defines model for Mcp.Status.Connected.
+type McpStatusConnected struct {
+	Status McpStatusConnectedStatus `json:"status"`
+}
+
+// McpStatusConnectedStatus defines model for McpStatusConnected.Status.
+type McpStatusConnectedStatus string
+
+// McpStatusDisabled defines model for Mcp.Status.Disabled.
+type McpStatusDisabled struct {
+	Status McpStatusDisabledStatus `json:"status"`
+}
+
+// McpStatusDisabledStatus defines model for McpStatusDisabled.Status.
+type McpStatusDisabledStatus string
+
+// McpStatusFailed defines model for Mcp.Status.Failed.
+type McpStatusFailed struct {
+	Error  string                `json:"error"`
+	Status McpStatusFailedStatus `json:"status"`
+}
+
+// McpStatusFailedStatus defines model for McpStatusFailed.Status.
+type McpStatusFailedStatus string
+
+// McpStatusNeedsAuth defines model for Mcp.Status.NeedsAuth.
+type McpStatusNeedsAuth struct {
+	Error  string                   `json:"error"`
+	Status McpStatusNeedsAuthStatus `json:"status"`
+}
+
+// McpStatusNeedsAuthStatus defines model for McpStatusNeedsAuth.Status.
+type McpStatusNeedsAuthStatus string
+
+// McpStatusPending defines model for Mcp.Status.Pending.
+type McpStatusPending struct {
+	Status McpStatusPendingStatus `json:"status"`
+}
+
+// McpStatusPendingStatus defines model for McpStatusPending.Status.
+type McpStatusPendingStatus string
+
+// McpServerNotFoundErrorEncoded defines model for McpServerNotFoundErrorEncoded.
+type McpServerNotFoundErrorEncoded struct {
+	UnderscoreTag McpServerNotFoundErrorEncodedTag `json:"_tag"`
+	Message       string                           `json:"message"`
+	Server        string                           `json:"server"`
+}
+
+// McpServerNotFoundErrorEncodedTag defines model for McpServerNotFoundErrorEncoded.Tag.
+type McpServerNotFoundErrorEncodedTag string
+
 // ModelRef defines model for Model.Ref.
 type ModelRef struct {
 	ID         string     `json:"id"`
@@ -534,6 +877,18 @@ type PermissionID = string
 // PermissionReply defines model for Permission.Reply.
 type PermissionReply string
 
+// PermissionRequest defines model for Permission.Request.
+type PermissionRequest struct {
+	Action    string            `json:"action"`
+	ID        PermissionID      `json:"id"`
+	Message   *string           `json:"message,omitempty"`
+	Metadata  *map[string]any   `json:"metadata,omitempty"`
+	Resources []string          `json:"resources"`
+	Save      *[]string         `json:"save,omitempty"`
+	SessionID SessionID         `json:"sessionID"`
+	Source    *PermissionSource `json:"source,omitempty"`
+}
+
 // PermissionRule defines model for Permission.Rule.
 type PermissionRule struct {
 	Action   string           `json:"action"`
@@ -543,6 +898,21 @@ type PermissionRule struct {
 
 // PermissionRuleset defines model for Permission.Ruleset.
 type PermissionRuleset = []PermissionRule
+
+// PermissionSource defines model for Permission.Source.
+type PermissionSource struct {
+	union json.RawMessage
+}
+
+// PermissionSource0 defines model for PermissionSource.0.
+type PermissionSource0 struct {
+	ID        string                `json:"id"`
+	MessageID string                `json:"messageID"`
+	Type      PermissionSource0Type `json:"type"`
+}
+
+// PermissionSource0Type defines model for PermissionSource.0.Type.
+type PermissionSource0Type string
 
 // PermissionNotFoundErrorEncoded defines model for PermissionNotFoundErrorEncoded.
 type PermissionNotFoundErrorEncoded struct {
@@ -806,6 +1176,53 @@ type UnauthorizedErrorEncoded struct {
 // UnauthorizedErrorEncodedTag defines model for UnauthorizedErrorEncoded.Tag.
 type UnauthorizedErrorEncodedTag string
 
+// ExperimentalMcpRemoveParams defines parameters for ExperimentalMcpRemove.
+type ExperimentalMcpRemoveParams struct {
+	// Location Location to run the request in, sent as location[directory]. Omit to use the server's default location.
+	Location *struct {
+		// Directory Absolute path of the directory.
+		Directory *string `json:"directory"`
+	} `json:"location,omitempty"`
+}
+
+// ExperimentalMcpRemove404JSONResponseBody defines the 404 response body for ExperimentalMcpRemove for application/json ContentType.
+type ExperimentalMcpRemove404JSONResponseBody struct {
+	union json.RawMessage
+}
+
+// ExperimentalMcpAddJSONBody defines body for ExperimentalMcpAdd for application/json ContentType.
+type ExperimentalMcpAddJSONBody struct {
+	Config ExperimentalMcpAddJSONBody_Config `json:"config"`
+}
+
+// ExperimentalMcpAddParams defines parameters for ExperimentalMcpAdd.
+type ExperimentalMcpAddParams struct {
+	// Location Location to run the request in, sent as location[directory]. Omit to use the server's default location.
+	Location *struct {
+		// Directory Absolute path of the directory.
+		Directory *string `json:"directory"`
+	} `json:"location,omitempty"`
+}
+
+// ExperimentalMcpAddJSONBody_Config defines model for ExperimentalMcpAddJSONBody.Config.
+type ExperimentalMcpAddJSONBody_Config struct {
+	union json.RawMessage
+}
+
+// ExperimentalSessionInstructionsEntryPutJSONBody defines body for ExperimentalSessionInstructionsEntryPut for application/json ContentType.
+type ExperimentalSessionInstructionsEntryPutJSONBody struct {
+	Value any `json:"value"`
+}
+
+// McpListParams defines parameters for McpList.
+type McpListParams struct {
+	// Location Location to run the request in, sent as location[directory]. Omit to use the server's default location.
+	Location *struct {
+		// Directory Absolute path of the directory.
+		Directory *string `json:"directory"`
+	} `json:"location,omitempty"`
+}
+
 // SessionCreateJSONBody defines body for SessionCreate for application/json ContentType.
 type SessionCreateJSONBody struct {
 	Agent *AgentID `json:"agent,omitempty"`
@@ -828,6 +1245,20 @@ type SessionCreateJSONBody struct {
 	Title       *string            `json:"title,omitempty"`
 }
 
+// SessionUpdateJSONBody defines body for SessionUpdate for application/json ContentType.
+type SessionUpdateJSONBody struct {
+	// Archived Archive the session with true or restore it with false. Repeating the current state is a no-op.
+	Archived    *bool              `json:"archived,omitempty"`
+	Metadata    *SessionMetadata   `json:"metadata,omitempty"`
+	Permissions *PermissionRuleset `json:"permissions,omitempty"`
+	Title       *string            `json:"title,omitempty"`
+}
+
+// SessionUpdate404JSONResponseBody defines the 404 response body for SessionUpdate for application/json ContentType.
+type SessionUpdate404JSONResponseBody struct {
+	union json.RawMessage
+}
+
 // SessionFormReply400JSONResponseBody defines the 400 response body for SessionFormReply for application/json ContentType.
 type SessionFormReply400JSONResponseBody struct {
 	union json.RawMessage
@@ -846,6 +1277,27 @@ type SessionInterruptParams struct {
 
 // SessionInterruptParamsResume defines parameters for SessionInterrupt.
 type SessionInterruptParamsResume string
+
+// SessionPermissionList404JSONResponseBody defines the 404 response body for SessionPermissionList for application/json ContentType.
+type SessionPermissionList404JSONResponseBody struct {
+	union json.RawMessage
+}
+
+// SessionPermissionCreateJSONBody defines body for SessionPermissionCreate for application/json ContentType.
+type SessionPermissionCreateJSONBody struct {
+	Action    string            `json:"action"`
+	Agent     *AgentID          `json:"agent,omitempty"`
+	ID        *PermissionID     `json:"id,omitempty"`
+	Metadata  *map[string]any   `json:"metadata,omitempty"`
+	Resources []string          `json:"resources"`
+	Save      *[]string         `json:"save,omitempty"`
+	Source    *PermissionSource `json:"source,omitempty"`
+}
+
+// SessionPermissionCreate404JSONResponseBody defines the 404 response body for SessionPermissionCreate for application/json ContentType.
+type SessionPermissionCreate404JSONResponseBody struct {
+	union json.RawMessage
+}
 
 // SessionPermissionReplyJSONBody defines body for SessionPermissionReply for application/json ContentType.
 type SessionPermissionReplyJSONBody struct {
@@ -881,11 +1333,23 @@ type SessionPrompt404JSONResponseBody struct {
 	union json.RawMessage
 }
 
+// ExperimentalMcpAddJSONRequestBody defines body for ExperimentalMcpAdd for application/json ContentType.
+type ExperimentalMcpAddJSONRequestBody ExperimentalMcpAddJSONBody
+
+// ExperimentalSessionInstructionsEntryPutJSONRequestBody defines body for ExperimentalSessionInstructionsEntryPut for application/json ContentType.
+type ExperimentalSessionInstructionsEntryPutJSONRequestBody ExperimentalSessionInstructionsEntryPutJSONBody
+
 // SessionCreateJSONRequestBody defines body for SessionCreate for application/json ContentType.
 type SessionCreateJSONRequestBody SessionCreateJSONBody
 
+// SessionUpdateJSONRequestBody defines body for SessionUpdate for application/json ContentType.
+type SessionUpdateJSONRequestBody SessionUpdateJSONBody
+
 // SessionFormReplyJSONRequestBody defines body for SessionFormReply for application/json ContentType.
 type SessionFormReplyJSONRequestBody = FormReply
+
+// SessionPermissionCreateJSONRequestBody defines body for SessionPermissionCreate for application/json ContentType.
+type SessionPermissionCreateJSONRequestBody SessionPermissionCreateJSONBody
 
 // SessionPermissionReplyJSONRequestBody defines body for SessionPermissionReply for application/json ContentType.
 type SessionPermissionReplyJSONRequestBody SessionPermissionReplyJSONBody
@@ -1033,6 +1497,244 @@ func (t *FormValue) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsMcpOAuthConfigEncoded returns the union data inside the McpRemoteConfigEncoded_Oauth as a McpOAuthConfigEncoded
+func (t McpRemoteConfigEncoded_Oauth) AsMcpOAuthConfigEncoded() (McpOAuthConfigEncoded, error) {
+	var body McpOAuthConfigEncoded
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromMcpOAuthConfigEncoded overwrites any union data inside the McpRemoteConfigEncoded_Oauth as the provided McpOAuthConfigEncoded
+func (t *McpRemoteConfigEncoded_Oauth) FromMcpOAuthConfigEncoded(v McpOAuthConfigEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeMcpOAuthConfigEncoded performs a merge with any union data inside the McpRemoteConfigEncoded_Oauth, using the provided McpOAuthConfigEncoded
+func (t *McpRemoteConfigEncoded_Oauth) MergeMcpOAuthConfigEncoded(v McpOAuthConfigEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsMcpRemoteConfigEncodedOauth1 returns the union data inside the McpRemoteConfigEncoded_Oauth as a McpRemoteConfigEncodedOauth1
+func (t McpRemoteConfigEncoded_Oauth) AsMcpRemoteConfigEncodedOauth1() (McpRemoteConfigEncodedOauth1, error) {
+	var body McpRemoteConfigEncodedOauth1
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromMcpRemoteConfigEncodedOauth1 overwrites any union data inside the McpRemoteConfigEncoded_Oauth as the provided McpRemoteConfigEncodedOauth1
+func (t *McpRemoteConfigEncoded_Oauth) FromMcpRemoteConfigEncodedOauth1(v McpRemoteConfigEncodedOauth1) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeMcpRemoteConfigEncodedOauth1 performs a merge with any union data inside the McpRemoteConfigEncoded_Oauth, using the provided McpRemoteConfigEncodedOauth1
+func (t *McpRemoteConfigEncoded_Oauth) MergeMcpRemoteConfigEncodedOauth1(v McpRemoteConfigEncodedOauth1) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t McpRemoteConfigEncoded_Oauth) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *McpRemoteConfigEncoded_Oauth) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsMcpStatusConnected returns the union data inside the McpServer_Status as a McpStatusConnected
+func (t McpServer_Status) AsMcpStatusConnected() (McpStatusConnected, error) {
+	var body McpStatusConnected
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromMcpStatusConnected overwrites any union data inside the McpServer_Status as the provided McpStatusConnected
+func (t *McpServer_Status) FromMcpStatusConnected(v McpStatusConnected) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeMcpStatusConnected performs a merge with any union data inside the McpServer_Status, using the provided McpStatusConnected
+func (t *McpServer_Status) MergeMcpStatusConnected(v McpStatusConnected) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsMcpStatusPending returns the union data inside the McpServer_Status as a McpStatusPending
+func (t McpServer_Status) AsMcpStatusPending() (McpStatusPending, error) {
+	var body McpStatusPending
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromMcpStatusPending overwrites any union data inside the McpServer_Status as the provided McpStatusPending
+func (t *McpServer_Status) FromMcpStatusPending(v McpStatusPending) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeMcpStatusPending performs a merge with any union data inside the McpServer_Status, using the provided McpStatusPending
+func (t *McpServer_Status) MergeMcpStatusPending(v McpStatusPending) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsMcpStatusDisabled returns the union data inside the McpServer_Status as a McpStatusDisabled
+func (t McpServer_Status) AsMcpStatusDisabled() (McpStatusDisabled, error) {
+	var body McpStatusDisabled
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromMcpStatusDisabled overwrites any union data inside the McpServer_Status as the provided McpStatusDisabled
+func (t *McpServer_Status) FromMcpStatusDisabled(v McpStatusDisabled) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeMcpStatusDisabled performs a merge with any union data inside the McpServer_Status, using the provided McpStatusDisabled
+func (t *McpServer_Status) MergeMcpStatusDisabled(v McpStatusDisabled) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsMcpStatusFailed returns the union data inside the McpServer_Status as a McpStatusFailed
+func (t McpServer_Status) AsMcpStatusFailed() (McpStatusFailed, error) {
+	var body McpStatusFailed
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromMcpStatusFailed overwrites any union data inside the McpServer_Status as the provided McpStatusFailed
+func (t *McpServer_Status) FromMcpStatusFailed(v McpStatusFailed) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeMcpStatusFailed performs a merge with any union data inside the McpServer_Status, using the provided McpStatusFailed
+func (t *McpServer_Status) MergeMcpStatusFailed(v McpStatusFailed) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsMcpStatusNeedsAuth returns the union data inside the McpServer_Status as a McpStatusNeedsAuth
+func (t McpServer_Status) AsMcpStatusNeedsAuth() (McpStatusNeedsAuth, error) {
+	var body McpStatusNeedsAuth
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromMcpStatusNeedsAuth overwrites any union data inside the McpServer_Status as the provided McpStatusNeedsAuth
+func (t *McpServer_Status) FromMcpStatusNeedsAuth(v McpStatusNeedsAuth) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeMcpStatusNeedsAuth performs a merge with any union data inside the McpServer_Status, using the provided McpStatusNeedsAuth
+func (t *McpServer_Status) MergeMcpStatusNeedsAuth(v McpStatusNeedsAuth) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t McpServer_Status) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *McpServer_Status) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsPermissionSource0 returns the union data inside the PermissionSource as a PermissionSource0
+func (t PermissionSource) AsPermissionSource0() (PermissionSource0, error) {
+	var body PermissionSource0
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPermissionSource0 overwrites any union data inside the PermissionSource as the provided PermissionSource0
+func (t *PermissionSource) FromPermissionSource0(v PermissionSource0) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergePermissionSource0 performs a merge with any union data inside the PermissionSource, using the provided PermissionSource0
+func (t *PermissionSource) MergePermissionSource0(v PermissionSource0) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t PermissionSource) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *PermissionSource) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsPromptFileSource0 returns the union data inside the PromptFileSource as a PromptFileSource0
 func (t PromptFileSource) AsPromptFileSource0() (PromptFileSource0, error) {
 	var body PromptFileSource0
@@ -1153,6 +1855,192 @@ func (t SessionForkBoundary) MarshalJSON() ([]byte, error) {
 }
 
 func (t *SessionForkBoundary) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsMcpServerNotFoundErrorEncoded returns the union data inside the ExperimentalMcpRemove404JSONResponseBody as a McpServerNotFoundErrorEncoded
+func (t ExperimentalMcpRemove404JSONResponseBody) AsMcpServerNotFoundErrorEncoded() (McpServerNotFoundErrorEncoded, error) {
+	var body McpServerNotFoundErrorEncoded
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromMcpServerNotFoundErrorEncoded overwrites any union data inside the ExperimentalMcpRemove404JSONResponseBody as the provided McpServerNotFoundErrorEncoded
+func (t *ExperimentalMcpRemove404JSONResponseBody) FromMcpServerNotFoundErrorEncoded(v McpServerNotFoundErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeMcpServerNotFoundErrorEncoded performs a merge with any union data inside the ExperimentalMcpRemove404JSONResponseBody, using the provided McpServerNotFoundErrorEncoded
+func (t *ExperimentalMcpRemove404JSONResponseBody) MergeMcpServerNotFoundErrorEncoded(v McpServerNotFoundErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsLocationNotFoundErrorEncoded returns the union data inside the ExperimentalMcpRemove404JSONResponseBody as a LocationNotFoundErrorEncoded
+func (t ExperimentalMcpRemove404JSONResponseBody) AsLocationNotFoundErrorEncoded() (LocationNotFoundErrorEncoded, error) {
+	var body LocationNotFoundErrorEncoded
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromLocationNotFoundErrorEncoded overwrites any union data inside the ExperimentalMcpRemove404JSONResponseBody as the provided LocationNotFoundErrorEncoded
+func (t *ExperimentalMcpRemove404JSONResponseBody) FromLocationNotFoundErrorEncoded(v LocationNotFoundErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeLocationNotFoundErrorEncoded performs a merge with any union data inside the ExperimentalMcpRemove404JSONResponseBody, using the provided LocationNotFoundErrorEncoded
+func (t *ExperimentalMcpRemove404JSONResponseBody) MergeLocationNotFoundErrorEncoded(v LocationNotFoundErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ExperimentalMcpRemove404JSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ExperimentalMcpRemove404JSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsMcpLocalConfigEncoded returns the union data inside the ExperimentalMcpAddJSONBody_Config as a McpLocalConfigEncoded
+func (t ExperimentalMcpAddJSONBody_Config) AsMcpLocalConfigEncoded() (McpLocalConfigEncoded, error) {
+	var body McpLocalConfigEncoded
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromMcpLocalConfigEncoded overwrites any union data inside the ExperimentalMcpAddJSONBody_Config as the provided McpLocalConfigEncoded
+func (t *ExperimentalMcpAddJSONBody_Config) FromMcpLocalConfigEncoded(v McpLocalConfigEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeMcpLocalConfigEncoded performs a merge with any union data inside the ExperimentalMcpAddJSONBody_Config, using the provided McpLocalConfigEncoded
+func (t *ExperimentalMcpAddJSONBody_Config) MergeMcpLocalConfigEncoded(v McpLocalConfigEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsMcpRemoteConfigEncoded returns the union data inside the ExperimentalMcpAddJSONBody_Config as a McpRemoteConfigEncoded
+func (t ExperimentalMcpAddJSONBody_Config) AsMcpRemoteConfigEncoded() (McpRemoteConfigEncoded, error) {
+	var body McpRemoteConfigEncoded
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromMcpRemoteConfigEncoded overwrites any union data inside the ExperimentalMcpAddJSONBody_Config as the provided McpRemoteConfigEncoded
+func (t *ExperimentalMcpAddJSONBody_Config) FromMcpRemoteConfigEncoded(v McpRemoteConfigEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeMcpRemoteConfigEncoded performs a merge with any union data inside the ExperimentalMcpAddJSONBody_Config, using the provided McpRemoteConfigEncoded
+func (t *ExperimentalMcpAddJSONBody_Config) MergeMcpRemoteConfigEncoded(v McpRemoteConfigEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ExperimentalMcpAddJSONBody_Config) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ExperimentalMcpAddJSONBody_Config) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsSessionNotFoundErrorEncoded returns the union data inside the SessionUpdate404JSONResponseBody as a SessionNotFoundErrorEncoded
+func (t SessionUpdate404JSONResponseBody) AsSessionNotFoundErrorEncoded() (SessionNotFoundErrorEncoded, error) {
+	var body SessionNotFoundErrorEncoded
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionNotFoundErrorEncoded overwrites any union data inside the SessionUpdate404JSONResponseBody as the provided SessionNotFoundErrorEncoded
+func (t *SessionUpdate404JSONResponseBody) FromSessionNotFoundErrorEncoded(v SessionNotFoundErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionNotFoundErrorEncoded performs a merge with any union data inside the SessionUpdate404JSONResponseBody, using the provided SessionNotFoundErrorEncoded
+func (t *SessionUpdate404JSONResponseBody) MergeSessionNotFoundErrorEncoded(v SessionNotFoundErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsLocationNotFoundErrorEncoded returns the union data inside the SessionUpdate404JSONResponseBody as a LocationNotFoundErrorEncoded
+func (t SessionUpdate404JSONResponseBody) AsLocationNotFoundErrorEncoded() (LocationNotFoundErrorEncoded, error) {
+	var body LocationNotFoundErrorEncoded
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromLocationNotFoundErrorEncoded overwrites any union data inside the SessionUpdate404JSONResponseBody as the provided LocationNotFoundErrorEncoded
+func (t *SessionUpdate404JSONResponseBody) FromLocationNotFoundErrorEncoded(v LocationNotFoundErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeLocationNotFoundErrorEncoded performs a merge with any union data inside the SessionUpdate404JSONResponseBody, using the provided LocationNotFoundErrorEncoded
+func (t *SessionUpdate404JSONResponseBody) MergeLocationNotFoundErrorEncoded(v LocationNotFoundErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SessionUpdate404JSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SessionUpdate404JSONResponseBody) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -1303,6 +2191,130 @@ func (t SessionFormReply404JSONResponseBody) MarshalJSON() ([]byte, error) {
 }
 
 func (t *SessionFormReply404JSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsSessionNotFoundErrorEncoded returns the union data inside the SessionPermissionList404JSONResponseBody as a SessionNotFoundErrorEncoded
+func (t SessionPermissionList404JSONResponseBody) AsSessionNotFoundErrorEncoded() (SessionNotFoundErrorEncoded, error) {
+	var body SessionNotFoundErrorEncoded
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionNotFoundErrorEncoded overwrites any union data inside the SessionPermissionList404JSONResponseBody as the provided SessionNotFoundErrorEncoded
+func (t *SessionPermissionList404JSONResponseBody) FromSessionNotFoundErrorEncoded(v SessionNotFoundErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionNotFoundErrorEncoded performs a merge with any union data inside the SessionPermissionList404JSONResponseBody, using the provided SessionNotFoundErrorEncoded
+func (t *SessionPermissionList404JSONResponseBody) MergeSessionNotFoundErrorEncoded(v SessionNotFoundErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsLocationNotFoundErrorEncoded returns the union data inside the SessionPermissionList404JSONResponseBody as a LocationNotFoundErrorEncoded
+func (t SessionPermissionList404JSONResponseBody) AsLocationNotFoundErrorEncoded() (LocationNotFoundErrorEncoded, error) {
+	var body LocationNotFoundErrorEncoded
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromLocationNotFoundErrorEncoded overwrites any union data inside the SessionPermissionList404JSONResponseBody as the provided LocationNotFoundErrorEncoded
+func (t *SessionPermissionList404JSONResponseBody) FromLocationNotFoundErrorEncoded(v LocationNotFoundErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeLocationNotFoundErrorEncoded performs a merge with any union data inside the SessionPermissionList404JSONResponseBody, using the provided LocationNotFoundErrorEncoded
+func (t *SessionPermissionList404JSONResponseBody) MergeLocationNotFoundErrorEncoded(v LocationNotFoundErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SessionPermissionList404JSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SessionPermissionList404JSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsSessionNotFoundErrorEncoded returns the union data inside the SessionPermissionCreate404JSONResponseBody as a SessionNotFoundErrorEncoded
+func (t SessionPermissionCreate404JSONResponseBody) AsSessionNotFoundErrorEncoded() (SessionNotFoundErrorEncoded, error) {
+	var body SessionNotFoundErrorEncoded
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionNotFoundErrorEncoded overwrites any union data inside the SessionPermissionCreate404JSONResponseBody as the provided SessionNotFoundErrorEncoded
+func (t *SessionPermissionCreate404JSONResponseBody) FromSessionNotFoundErrorEncoded(v SessionNotFoundErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionNotFoundErrorEncoded performs a merge with any union data inside the SessionPermissionCreate404JSONResponseBody, using the provided SessionNotFoundErrorEncoded
+func (t *SessionPermissionCreate404JSONResponseBody) MergeSessionNotFoundErrorEncoded(v SessionNotFoundErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsLocationNotFoundErrorEncoded returns the union data inside the SessionPermissionCreate404JSONResponseBody as a LocationNotFoundErrorEncoded
+func (t SessionPermissionCreate404JSONResponseBody) AsLocationNotFoundErrorEncoded() (LocationNotFoundErrorEncoded, error) {
+	var body LocationNotFoundErrorEncoded
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromLocationNotFoundErrorEncoded overwrites any union data inside the SessionPermissionCreate404JSONResponseBody as the provided LocationNotFoundErrorEncoded
+func (t *SessionPermissionCreate404JSONResponseBody) FromLocationNotFoundErrorEncoded(v LocationNotFoundErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeLocationNotFoundErrorEncoded performs a merge with any union data inside the SessionPermissionCreate404JSONResponseBody, using the provided LocationNotFoundErrorEncoded
+func (t *SessionPermissionCreate404JSONResponseBody) MergeLocationNotFoundErrorEncoded(v LocationNotFoundErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SessionPermissionCreate404JSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SessionPermissionCreate404JSONResponseBody) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -1531,12 +2543,76 @@ func WithRequestEditorFn(fn RequestEditorFn) ClientOption {
 // The interface specification for the client above.
 type ClientInterface interface {
 
+	// ExperimentalMcpRemove Remove MCP server
+	//
+	// Stop an MCP server and remove it from the runtime set until restart.
+	//
+	// Corresponds with DELETE /api/experimental/mcp/{server} (the `ExperimentalMcpRemove` operationId).
+	ExperimentalMcpRemove(ctx context.Context, mcpServer string, params *ExperimentalMcpRemoveParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ExperimentalMcpAddWithBody Add MCP server
+	//
+	// Add an MCP server at runtime or replace an existing one, connecting it immediately.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /api/experimental/mcp/{server} (the `ExperimentalMcpAdd` operationId).
+	ExperimentalMcpAddWithBody(ctx context.Context, mcpServer string, params *ExperimentalMcpAddParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ExperimentalMcpAdd Add MCP server
+	//
+	// Add an MCP server at runtime or replace an existing one, connecting it immediately.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /api/experimental/mcp/{server} (the `ExperimentalMcpAdd` operationId).
+	ExperimentalMcpAdd(ctx context.Context, mcpServer string, params *ExperimentalMcpAddParams, body ExperimentalMcpAddJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ExperimentalSessionInstructionsEntryList List instruction entries
+	//
+	// List API-managed instruction entries attached to the session.
+	//
+	// Corresponds with GET /api/experimental/session/{sessionID}/instructions/entries (the `ExperimentalSessionInstructionsEntryList` operationId).
+	ExperimentalSessionInstructionsEntryList(ctx context.Context, sessionID SessionID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ExperimentalSessionInstructionsEntryRemove Remove instruction entry
+	//
+	// Remove one instruction entry; the removal is announced to the model at the next step boundary.
+	//
+	// Corresponds with DELETE /api/experimental/session/{sessionID}/instructions/entries/{key} (the `ExperimentalSessionInstructionsEntryRemove` operationId).
+	ExperimentalSessionInstructionsEntryRemove(ctx context.Context, sessionID SessionID, key InstructionEntryKey, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ExperimentalSessionInstructionsEntryPutWithBody Put instruction entry
+	//
+	// Attach or replace one durable instruction entry. Changes announce as updates at the next step boundary.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /api/experimental/session/{sessionID}/instructions/entries/{key} (the `ExperimentalSessionInstructionsEntryPut` operationId).
+	ExperimentalSessionInstructionsEntryPutWithBody(ctx context.Context, sessionID SessionID, key InstructionEntryKey, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ExperimentalSessionInstructionsEntryPut Put instruction entry
+	//
+	// Attach or replace one durable instruction entry. Changes announce as updates at the next step boundary.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /api/experimental/session/{sessionID}/instructions/entries/{key} (the `ExperimentalSessionInstructionsEntryPut` operationId).
+	ExperimentalSessionInstructionsEntryPut(ctx context.Context, sessionID SessionID, key InstructionEntryKey, body ExperimentalSessionInstructionsEntryPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ServerInfo Get server info
 	//
 	// Return the server identity, connection URLs, paths, and readiness status.
 	//
 	// Corresponds with GET /api/info (the `ServerInfo` operationId).
 	ServerInfo(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// McpList List MCP servers
+	//
+	// Retrieve configured MCP servers and their connection status.
+	//
+	// Corresponds with GET /api/mcp (the `McpList` operationId).
+	McpList(ctx context.Context, params *McpListParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// SessionCreateWithBody Create session
 	//
@@ -1563,6 +2639,24 @@ type ClientInterface interface {
 	// Corresponds with GET /api/session/{sessionID} (the `SessionGet` operationId).
 	SessionGet(ctx context.Context, sessionID SessionID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// SessionUpdateWithBody Update session
+	//
+	// Update mutable session properties.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PATCH /api/session/{sessionID} (the `SessionUpdate` operationId).
+	SessionUpdateWithBody(ctx context.Context, sessionID SessionID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SessionUpdate Update session
+	//
+	// Update mutable session properties.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PATCH /api/session/{sessionID} (the `SessionUpdate` operationId).
+	SessionUpdate(ctx context.Context, sessionID SessionID, body SessionUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// SessionFormReplyWithBody Reply to form
 	//
 	// Submit an answer to a pending form.
@@ -1587,6 +2681,31 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /api/session/{sessionID}/interrupt (the `SessionInterrupt` operationId).
 	SessionInterrupt(ctx context.Context, sessionID SessionID, params *SessionInterruptParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SessionPermissionList List session permission requests
+	//
+	// Retrieve pending permission requests owned by a session.
+	//
+	// Corresponds with GET /api/session/{sessionID}/permission (the `SessionPermissionList` operationId).
+	SessionPermissionList(ctx context.Context, sessionID SessionID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SessionPermissionCreateWithBody Create permission request
+	//
+	// Evaluate and, when approval is required, create a permission request for a session.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/session/{sessionID}/permission (the `SessionPermissionCreate` operationId).
+	SessionPermissionCreateWithBody(ctx context.Context, sessionID SessionID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SessionPermissionCreate Create permission request
+	//
+	// Evaluate and, when approval is required, create a permission request for a session.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/session/{sessionID}/permission (the `SessionPermissionCreate` operationId).
+	SessionPermissionCreate(ctx context.Context, sessionID SessionID, body SessionPermissionCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// SessionPermissionReplyWithBody Reply to pending permission request
 	//
@@ -1625,6 +2744,133 @@ type ClientInterface interface {
 	SessionPrompt(ctx context.Context, sessionID SessionID, body SessionPromptJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 }
 
+// ExperimentalMcpRemove Remove MCP server
+//
+// Stop an MCP server and remove it from the runtime set until restart.
+//
+// Corresponds with DELETE /api/experimental/mcp/{server} (the `ExperimentalMcpRemove` operationId).
+func (c *Client) ExperimentalMcpRemove(ctx context.Context, mcpServer string, params *ExperimentalMcpRemoveParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewExperimentalMcpRemoveRequest(c.Server, mcpServer, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ExperimentalMcpAddWithBody Add MCP server
+//
+// Add an MCP server at runtime or replace an existing one, connecting it immediately.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /api/experimental/mcp/{server} (the `ExperimentalMcpAdd` operationId).
+func (c *Client) ExperimentalMcpAddWithBody(ctx context.Context, mcpServer string, params *ExperimentalMcpAddParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewExperimentalMcpAddRequestWithBody(c.Server, mcpServer, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ExperimentalMcpAdd Add MCP server
+//
+// Add an MCP server at runtime or replace an existing one, connecting it immediately.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /api/experimental/mcp/{server} (the `ExperimentalMcpAdd` operationId).
+func (c *Client) ExperimentalMcpAdd(ctx context.Context, mcpServer string, params *ExperimentalMcpAddParams, body ExperimentalMcpAddJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewExperimentalMcpAddRequest(c.Server, mcpServer, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ExperimentalSessionInstructionsEntryList List instruction entries
+//
+// List API-managed instruction entries attached to the session.
+//
+// Corresponds with GET /api/experimental/session/{sessionID}/instructions/entries (the `ExperimentalSessionInstructionsEntryList` operationId).
+func (c *Client) ExperimentalSessionInstructionsEntryList(ctx context.Context, sessionID SessionID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewExperimentalSessionInstructionsEntryListRequest(c.Server, sessionID)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ExperimentalSessionInstructionsEntryRemove Remove instruction entry
+//
+// Remove one instruction entry; the removal is announced to the model at the next step boundary.
+//
+// Corresponds with DELETE /api/experimental/session/{sessionID}/instructions/entries/{key} (the `ExperimentalSessionInstructionsEntryRemove` operationId).
+func (c *Client) ExperimentalSessionInstructionsEntryRemove(ctx context.Context, sessionID SessionID, key InstructionEntryKey, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewExperimentalSessionInstructionsEntryRemoveRequest(c.Server, sessionID, key)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ExperimentalSessionInstructionsEntryPutWithBody Put instruction entry
+//
+// Attach or replace one durable instruction entry. Changes announce as updates at the next step boundary.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /api/experimental/session/{sessionID}/instructions/entries/{key} (the `ExperimentalSessionInstructionsEntryPut` operationId).
+func (c *Client) ExperimentalSessionInstructionsEntryPutWithBody(ctx context.Context, sessionID SessionID, key InstructionEntryKey, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewExperimentalSessionInstructionsEntryPutRequestWithBody(c.Server, sessionID, key, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ExperimentalSessionInstructionsEntryPut Put instruction entry
+//
+// Attach or replace one durable instruction entry. Changes announce as updates at the next step boundary.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /api/experimental/session/{sessionID}/instructions/entries/{key} (the `ExperimentalSessionInstructionsEntryPut` operationId).
+func (c *Client) ExperimentalSessionInstructionsEntryPut(ctx context.Context, sessionID SessionID, key InstructionEntryKey, body ExperimentalSessionInstructionsEntryPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewExperimentalSessionInstructionsEntryPutRequest(c.Server, sessionID, key, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ServerInfo Get server info
 //
 // Return the server identity, connection URLs, paths, and readiness status.
@@ -1632,6 +2878,23 @@ type ClientInterface interface {
 // Corresponds with GET /api/info (the `ServerInfo` operationId).
 func (c *Client) ServerInfo(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewServerInfoRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// McpList List MCP servers
+//
+// Retrieve configured MCP servers and their connection status.
+//
+// Corresponds with GET /api/mcp (the `McpList` operationId).
+func (c *Client) McpList(ctx context.Context, params *McpListParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewMcpListRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -1697,6 +2960,44 @@ func (c *Client) SessionGet(ctx context.Context, sessionID SessionID, reqEditors
 	return c.Client.Do(req)
 }
 
+// SessionUpdateWithBody Update session
+//
+// Update mutable session properties.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PATCH /api/session/{sessionID} (the `SessionUpdate` operationId).
+func (c *Client) SessionUpdateWithBody(ctx context.Context, sessionID SessionID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSessionUpdateRequestWithBody(c.Server, sessionID, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SessionUpdate Update session
+//
+// Update mutable session properties.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PATCH /api/session/{sessionID} (the `SessionUpdate` operationId).
+func (c *Client) SessionUpdate(ctx context.Context, sessionID SessionID, body SessionUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSessionUpdateRequest(c.Server, sessionID, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // SessionFormReplyWithBody Reply to form
 //
 // Submit an answer to a pending form.
@@ -1742,6 +3043,61 @@ func (c *Client) SessionFormReply(ctx context.Context, sessionID string, formID 
 // Corresponds with POST /api/session/{sessionID}/interrupt (the `SessionInterrupt` operationId).
 func (c *Client) SessionInterrupt(ctx context.Context, sessionID SessionID, params *SessionInterruptParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSessionInterruptRequest(c.Server, sessionID, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SessionPermissionList List session permission requests
+//
+// Retrieve pending permission requests owned by a session.
+//
+// Corresponds with GET /api/session/{sessionID}/permission (the `SessionPermissionList` operationId).
+func (c *Client) SessionPermissionList(ctx context.Context, sessionID SessionID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSessionPermissionListRequest(c.Server, sessionID)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SessionPermissionCreateWithBody Create permission request
+//
+// Evaluate and, when approval is required, create a permission request for a session.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/session/{sessionID}/permission (the `SessionPermissionCreate` operationId).
+func (c *Client) SessionPermissionCreateWithBody(ctx context.Context, sessionID SessionID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSessionPermissionCreateRequestWithBody(c.Server, sessionID, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SessionPermissionCreate Create permission request
+//
+// Evaluate and, when approval is required, create a permission request for a session.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/session/{sessionID}/permission (the `SessionPermissionCreate` operationId).
+func (c *Client) SessionPermissionCreate(ctx context.Context, sessionID SessionID, body SessionPermissionCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSessionPermissionCreateRequest(c.Server, sessionID, body)
 	if err != nil {
 		return nil, err
 	}
@@ -1828,6 +3184,270 @@ func (c *Client) SessionPrompt(ctx context.Context, sessionID SessionID, body Se
 	return c.Client.Do(req)
 }
 
+// NewExperimentalMcpRemoveRequest constructs an http.Request for the ExperimentalMcpRemove method
+func NewExperimentalMcpRemoveRequest(server string, mcpServer string, params *ExperimentalMcpRemoveParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "server", mcpServer, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/experimental/mcp/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Location != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("deepObject", true, "location", *params.Location, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "object", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewExperimentalMcpAddRequest calls the generic ExperimentalMcpAdd builder with application/json body
+func NewExperimentalMcpAddRequest(server string, mcpServer string, params *ExperimentalMcpAddParams, body ExperimentalMcpAddJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewExperimentalMcpAddRequestWithBody(server, mcpServer, params, "application/json", bodyReader)
+}
+
+// NewExperimentalMcpAddRequestWithBody constructs an http.Request for the ExperimentalMcpAdd method, with any body, and a specified content type
+func NewExperimentalMcpAddRequestWithBody(server string, mcpServer string, params *ExperimentalMcpAddParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "server", mcpServer, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/experimental/mcp/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Location != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("deepObject", true, "location", *params.Location, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "object", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewExperimentalSessionInstructionsEntryListRequest constructs an http.Request for the ExperimentalSessionInstructionsEntryList method
+func NewExperimentalSessionInstructionsEntryListRequest(server string, sessionID SessionID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "sessionID", sessionID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/experimental/session/" + pathParam0 + "/instructions/entries"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewExperimentalSessionInstructionsEntryRemoveRequest constructs an http.Request for the ExperimentalSessionInstructionsEntryRemove method
+func NewExperimentalSessionInstructionsEntryRemoveRequest(server string, sessionID SessionID, key InstructionEntryKey) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "sessionID", sessionID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "key", key, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/experimental/session/" + pathParam0 + "/instructions/entries/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewExperimentalSessionInstructionsEntryPutRequest calls the generic ExperimentalSessionInstructionsEntryPut builder with application/json body
+func NewExperimentalSessionInstructionsEntryPutRequest(server string, sessionID SessionID, key InstructionEntryKey, body ExperimentalSessionInstructionsEntryPutJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewExperimentalSessionInstructionsEntryPutRequestWithBody(server, sessionID, key, "application/json", bodyReader)
+}
+
+// NewExperimentalSessionInstructionsEntryPutRequestWithBody constructs an http.Request for the ExperimentalSessionInstructionsEntryPut method, with any body, and a specified content type
+func NewExperimentalSessionInstructionsEntryPutRequestWithBody(server string, sessionID SessionID, key InstructionEntryKey, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "sessionID", sessionID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "key", key, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/experimental/session/" + pathParam0 + "/instructions/entries/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewServerInfoRequest constructs an http.Request for the ServerInfo method
 func NewServerInfoRequest(server string) (*http.Request, error) {
 	var err error
@@ -1845,6 +3465,60 @@ func NewServerInfoRequest(server string) (*http.Request, error) {
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewMcpListRequest constructs an http.Request for the McpList method
+func NewMcpListRequest(server string, params *McpListParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/mcp"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Location != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("deepObject", true, "location", *params.Location, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "object", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -1925,6 +3599,53 @@ func NewSessionGetRequest(server string, sessionID SessionID) (*http.Request, er
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewSessionUpdateRequest calls the generic SessionUpdate builder with application/json body
+func NewSessionUpdateRequest(server string, sessionID SessionID, body SessionUpdateJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSessionUpdateRequestWithBody(server, sessionID, "application/json", bodyReader)
+}
+
+// NewSessionUpdateRequestWithBody constructs an http.Request for the SessionUpdate method, with any body, and a specified content type
+func NewSessionUpdateRequestWithBody(server string, sessionID SessionID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "sessionID", sessionID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/session/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -2040,6 +3761,87 @@ func NewSessionInterruptRequest(server string, sessionID SessionID, params *Sess
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewSessionPermissionListRequest constructs an http.Request for the SessionPermissionList method
+func NewSessionPermissionListRequest(server string, sessionID SessionID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "sessionID", sessionID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/session/" + pathParam0 + "/permission"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSessionPermissionCreateRequest calls the generic SessionPermissionCreate builder with application/json body
+func NewSessionPermissionCreateRequest(server string, sessionID SessionID, body SessionPermissionCreateJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSessionPermissionCreateRequestWithBody(server, sessionID, "application/json", bodyReader)
+}
+
+// NewSessionPermissionCreateRequestWithBody constructs an http.Request for the SessionPermissionCreate method, with any body, and a specified content type
+func NewSessionPermissionCreateRequestWithBody(server string, sessionID SessionID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "sessionID", sessionID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/session/" + pathParam0 + "/permission"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -2189,6 +3991,69 @@ func WithBaseURL(baseURL string) ClientOption {
 // ClientWithResponsesInterface is the interface specification for the client with responses above.
 type ClientWithResponsesInterface interface {
 
+	// ExperimentalMcpRemoveWithResponse Remove MCP server
+	//
+	// Stop an MCP server and remove it from the runtime set until restart.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /api/experimental/mcp/{server} (the `ExperimentalMcpRemove` operationId).
+	ExperimentalMcpRemoveWithResponse(ctx context.Context, mcpServer string, params *ExperimentalMcpRemoveParams, reqEditors ...RequestEditorFn) (*ExperimentalMcpRemoveHTTPResponse, error)
+
+	// ExperimentalMcpAddWithBodyWithResponse Add MCP server
+	//
+	// Add an MCP server at runtime or replace an existing one, connecting it immediately.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /api/experimental/mcp/{server} (the `ExperimentalMcpAdd` operationId).
+	ExperimentalMcpAddWithBodyWithResponse(ctx context.Context, mcpServer string, params *ExperimentalMcpAddParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ExperimentalMcpAddHTTPResponse, error)
+
+	// ExperimentalMcpAddWithResponse Add MCP server
+	//
+	// Add an MCP server at runtime or replace an existing one, connecting it immediately.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /api/experimental/mcp/{server} (the `ExperimentalMcpAdd` operationId).
+	ExperimentalMcpAddWithResponse(ctx context.Context, mcpServer string, params *ExperimentalMcpAddParams, body ExperimentalMcpAddJSONRequestBody, reqEditors ...RequestEditorFn) (*ExperimentalMcpAddHTTPResponse, error)
+
+	// ExperimentalSessionInstructionsEntryListWithResponse List instruction entries
+	//
+	// List API-managed instruction entries attached to the session.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/experimental/session/{sessionID}/instructions/entries (the `ExperimentalSessionInstructionsEntryList` operationId).
+	ExperimentalSessionInstructionsEntryListWithResponse(ctx context.Context, sessionID SessionID, reqEditors ...RequestEditorFn) (*ExperimentalSessionInstructionsEntryListHTTPResponse, error)
+
+	// ExperimentalSessionInstructionsEntryRemoveWithResponse Remove instruction entry
+	//
+	// Remove one instruction entry; the removal is announced to the model at the next step boundary.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /api/experimental/session/{sessionID}/instructions/entries/{key} (the `ExperimentalSessionInstructionsEntryRemove` operationId).
+	ExperimentalSessionInstructionsEntryRemoveWithResponse(ctx context.Context, sessionID SessionID, key InstructionEntryKey, reqEditors ...RequestEditorFn) (*ExperimentalSessionInstructionsEntryRemoveHTTPResponse, error)
+
+	// ExperimentalSessionInstructionsEntryPutWithBodyWithResponse Put instruction entry
+	//
+	// Attach or replace one durable instruction entry. Changes announce as updates at the next step boundary.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /api/experimental/session/{sessionID}/instructions/entries/{key} (the `ExperimentalSessionInstructionsEntryPut` operationId).
+	ExperimentalSessionInstructionsEntryPutWithBodyWithResponse(ctx context.Context, sessionID SessionID, key InstructionEntryKey, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ExperimentalSessionInstructionsEntryPutHTTPResponse, error)
+
+	// ExperimentalSessionInstructionsEntryPutWithResponse Put instruction entry
+	//
+	// Attach or replace one durable instruction entry. Changes announce as updates at the next step boundary.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /api/experimental/session/{sessionID}/instructions/entries/{key} (the `ExperimentalSessionInstructionsEntryPut` operationId).
+	ExperimentalSessionInstructionsEntryPutWithResponse(ctx context.Context, sessionID SessionID, key InstructionEntryKey, body ExperimentalSessionInstructionsEntryPutJSONRequestBody, reqEditors ...RequestEditorFn) (*ExperimentalSessionInstructionsEntryPutHTTPResponse, error)
+
 	// ServerInfoWithResponse Get server info
 	//
 	// Return the server identity, connection URLs, paths, and readiness status.
@@ -2197,6 +4062,15 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /api/info (the `ServerInfo` operationId).
 	ServerInfoWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ServerInfoHTTPResponse, error)
+
+	// McpListWithResponse List MCP servers
+	//
+	// Retrieve configured MCP servers and their connection status.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/mcp (the `McpList` operationId).
+	McpListWithResponse(ctx context.Context, params *McpListParams, reqEditors ...RequestEditorFn) (*McpListHTTPResponse, error)
 
 	// SessionCreateWithBodyWithResponse Create session
 	//
@@ -2225,6 +4099,24 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /api/session/{sessionID} (the `SessionGet` operationId).
 	SessionGetWithResponse(ctx context.Context, sessionID SessionID, reqEditors ...RequestEditorFn) (*SessionGetHTTPResponse, error)
 
+	// SessionUpdateWithBodyWithResponse Update session
+	//
+	// Update mutable session properties.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /api/session/{sessionID} (the `SessionUpdate` operationId).
+	SessionUpdateWithBodyWithResponse(ctx context.Context, sessionID SessionID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SessionUpdateHTTPResponse, error)
+
+	// SessionUpdateWithResponse Update session
+	//
+	// Update mutable session properties.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /api/session/{sessionID} (the `SessionUpdate` operationId).
+	SessionUpdateWithResponse(ctx context.Context, sessionID SessionID, body SessionUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*SessionUpdateHTTPResponse, error)
+
 	// SessionFormReplyWithBodyWithResponse Reply to form
 	//
 	// Submit an answer to a pending form.
@@ -2251,6 +4143,33 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /api/session/{sessionID}/interrupt (the `SessionInterrupt` operationId).
 	SessionInterruptWithResponse(ctx context.Context, sessionID SessionID, params *SessionInterruptParams, reqEditors ...RequestEditorFn) (*SessionInterruptHTTPResponse, error)
+
+	// SessionPermissionListWithResponse List session permission requests
+	//
+	// Retrieve pending permission requests owned by a session.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/session/{sessionID}/permission (the `SessionPermissionList` operationId).
+	SessionPermissionListWithResponse(ctx context.Context, sessionID SessionID, reqEditors ...RequestEditorFn) (*SessionPermissionListHTTPResponse, error)
+
+	// SessionPermissionCreateWithBodyWithResponse Create permission request
+	//
+	// Evaluate and, when approval is required, create a permission request for a session.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/session/{sessionID}/permission (the `SessionPermissionCreate` operationId).
+	SessionPermissionCreateWithBodyWithResponse(ctx context.Context, sessionID SessionID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SessionPermissionCreateHTTPResponse, error)
+
+	// SessionPermissionCreateWithResponse Create permission request
+	//
+	// Evaluate and, when approval is required, create a permission request for a session.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/session/{sessionID}/permission (the `SessionPermissionCreate` operationId).
+	SessionPermissionCreateWithResponse(ctx context.Context, sessionID SessionID, body SessionPermissionCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*SessionPermissionCreateHTTPResponse, error)
 
 	// SessionPermissionReplyWithBodyWithResponse Reply to pending permission request
 	//
@@ -2287,6 +4206,299 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /api/session/{sessionID}/prompt (the `SessionPrompt` operationId).
 	SessionPromptWithResponse(ctx context.Context, sessionID SessionID, body SessionPromptJSONRequestBody, reqEditors ...RequestEditorFn) (*SessionPromptHTTPResponse, error)
+}
+
+type ExperimentalMcpRemoveHTTPResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *InvalidRequestErrorEncoded
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *UnauthorizedErrorEncoded
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *ExperimentalMcpRemove404JSONResponseBody
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ExperimentalMcpRemoveHTTPResponse) GetJSON400() *InvalidRequestErrorEncoded {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ExperimentalMcpRemoveHTTPResponse) GetJSON401() *UnauthorizedErrorEncoded {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ExperimentalMcpRemoveHTTPResponse) GetJSON404() *ExperimentalMcpRemove404JSONResponseBody {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r ExperimentalMcpRemoveHTTPResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ExperimentalMcpRemoveHTTPResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ExperimentalMcpRemoveHTTPResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ExperimentalMcpRemoveHTTPResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ExperimentalMcpAddHTTPResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *InvalidRequestErrorEncoded
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *UnauthorizedErrorEncoded
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *LocationNotFoundErrorEncoded
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ExperimentalMcpAddHTTPResponse) GetJSON400() *InvalidRequestErrorEncoded {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ExperimentalMcpAddHTTPResponse) GetJSON401() *UnauthorizedErrorEncoded {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ExperimentalMcpAddHTTPResponse) GetJSON404() *LocationNotFoundErrorEncoded {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r ExperimentalMcpAddHTTPResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ExperimentalMcpAddHTTPResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ExperimentalMcpAddHTTPResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ExperimentalMcpAddHTTPResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ExperimentalSessionInstructionsEntryListHTTPResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data []InstructionEntryInfo `json:"data"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *InvalidRequestErrorEncoded
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *UnauthorizedErrorEncoded
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *SessionNotFoundErrorEncoded
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ExperimentalSessionInstructionsEntryListHTTPResponse) GetJSON200() *struct {
+	Data []InstructionEntryInfo `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ExperimentalSessionInstructionsEntryListHTTPResponse) GetJSON400() *InvalidRequestErrorEncoded {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ExperimentalSessionInstructionsEntryListHTTPResponse) GetJSON401() *UnauthorizedErrorEncoded {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ExperimentalSessionInstructionsEntryListHTTPResponse) GetJSON404() *SessionNotFoundErrorEncoded {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r ExperimentalSessionInstructionsEntryListHTTPResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ExperimentalSessionInstructionsEntryListHTTPResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ExperimentalSessionInstructionsEntryListHTTPResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ExperimentalSessionInstructionsEntryListHTTPResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ExperimentalSessionInstructionsEntryRemoveHTTPResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *InvalidRequestErrorEncoded
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *UnauthorizedErrorEncoded
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *SessionNotFoundErrorEncoded
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ExperimentalSessionInstructionsEntryRemoveHTTPResponse) GetJSON400() *InvalidRequestErrorEncoded {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ExperimentalSessionInstructionsEntryRemoveHTTPResponse) GetJSON401() *UnauthorizedErrorEncoded {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ExperimentalSessionInstructionsEntryRemoveHTTPResponse) GetJSON404() *SessionNotFoundErrorEncoded {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r ExperimentalSessionInstructionsEntryRemoveHTTPResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ExperimentalSessionInstructionsEntryRemoveHTTPResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ExperimentalSessionInstructionsEntryRemoveHTTPResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ExperimentalSessionInstructionsEntryRemoveHTTPResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ExperimentalSessionInstructionsEntryPutHTTPResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *InvalidRequestErrorEncoded
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *UnauthorizedErrorEncoded
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *SessionNotFoundErrorEncoded
+	// JSON413 the response for an HTTP 413 `application/json` response
+	JSON413 *InstructionEntryValueTooLargeErrorEncoded
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ExperimentalSessionInstructionsEntryPutHTTPResponse) GetJSON400() *InvalidRequestErrorEncoded {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ExperimentalSessionInstructionsEntryPutHTTPResponse) GetJSON401() *UnauthorizedErrorEncoded {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ExperimentalSessionInstructionsEntryPutHTTPResponse) GetJSON404() *SessionNotFoundErrorEncoded {
+	return r.JSON404
+}
+
+// GetJSON413 returns the response for an HTTP 413 `application/json` response
+func (r ExperimentalSessionInstructionsEntryPutHTTPResponse) GetJSON413() *InstructionEntryValueTooLargeErrorEncoded {
+	return r.JSON413
+}
+
+// GetBody returns the raw response body bytes
+func (r ExperimentalSessionInstructionsEntryPutHTTPResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ExperimentalSessionInstructionsEntryPutHTTPResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ExperimentalSessionInstructionsEntryPutHTTPResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ExperimentalSessionInstructionsEntryPutHTTPResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
 }
 
 type ServerInfoHTTPResponse struct {
@@ -2338,6 +4550,74 @@ func (r ServerInfoHTTPResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r ServerInfoHTTPResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type McpListHTTPResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data     []McpServer       `json:"data"`
+		Location LocationPublicRef `json:"location"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *InvalidRequestErrorEncoded
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *UnauthorizedErrorEncoded
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *LocationNotFoundErrorEncoded
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r McpListHTTPResponse) GetJSON200() *struct {
+	Data     []McpServer       `json:"data"`
+	Location LocationPublicRef `json:"location"`
+} {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r McpListHTTPResponse) GetJSON400() *InvalidRequestErrorEncoded {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r McpListHTTPResponse) GetJSON401() *UnauthorizedErrorEncoded {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r McpListHTTPResponse) GetJSON404() *LocationNotFoundErrorEncoded {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r McpListHTTPResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r McpListHTTPResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r McpListHTTPResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r McpListHTTPResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -2476,6 +4756,61 @@ func (r SessionGetHTTPResponse) ContentType() string {
 	return ""
 }
 
+type SessionUpdateHTTPResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *InvalidRequestErrorEncoded
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *UnauthorizedErrorEncoded
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *SessionUpdate404JSONResponseBody
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SessionUpdateHTTPResponse) GetJSON400() *InvalidRequestErrorEncoded {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SessionUpdateHTTPResponse) GetJSON401() *UnauthorizedErrorEncoded {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r SessionUpdateHTTPResponse) GetJSON404() *SessionUpdate404JSONResponseBody {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r SessionUpdateHTTPResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SessionUpdateHTTPResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SessionUpdateHTTPResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SessionUpdateHTTPResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type SessionFormReplyHTTPResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -2594,6 +4929,151 @@ func (r SessionInterruptHTTPResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r SessionInterruptHTTPResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SessionPermissionListHTTPResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data []PermissionRequest `json:"data"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *InvalidRequestErrorEncoded
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *UnauthorizedErrorEncoded
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *SessionPermissionList404JSONResponseBody
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SessionPermissionListHTTPResponse) GetJSON200() *struct {
+	Data []PermissionRequest `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SessionPermissionListHTTPResponse) GetJSON400() *InvalidRequestErrorEncoded {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SessionPermissionListHTTPResponse) GetJSON401() *UnauthorizedErrorEncoded {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r SessionPermissionListHTTPResponse) GetJSON404() *SessionPermissionList404JSONResponseBody {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r SessionPermissionListHTTPResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SessionPermissionListHTTPResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SessionPermissionListHTTPResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SessionPermissionListHTTPResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SessionPermissionCreateHTTPResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data struct {
+			Effect PermissionEffect `json:"effect"`
+			ID     PermissionID     `json:"id"`
+		} `json:"data"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *InvalidRequestErrorEncoded
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *UnauthorizedErrorEncoded
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *SessionPermissionCreate404JSONResponseBody
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *ConflictErrorEncoded
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SessionPermissionCreateHTTPResponse) GetJSON200() *struct {
+	Data struct {
+		Effect PermissionEffect `json:"effect"`
+		ID     PermissionID     `json:"id"`
+	} `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SessionPermissionCreateHTTPResponse) GetJSON400() *InvalidRequestErrorEncoded {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SessionPermissionCreateHTTPResponse) GetJSON401() *UnauthorizedErrorEncoded {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r SessionPermissionCreateHTTPResponse) GetJSON404() *SessionPermissionCreate404JSONResponseBody {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r SessionPermissionCreateHTTPResponse) GetJSON409() *ConflictErrorEncoded {
+	return r.JSON409
+}
+
+// GetBody returns the raw response body bytes
+func (r SessionPermissionCreateHTTPResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SessionPermissionCreateHTTPResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SessionPermissionCreateHTTPResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SessionPermissionCreateHTTPResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -2735,6 +5215,111 @@ func (r SessionPromptHTTPResponse) ContentType() string {
 	return ""
 }
 
+// ExperimentalMcpRemoveWithResponse Remove MCP server
+//
+// Stop an MCP server and remove it from the runtime set until restart.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /api/experimental/mcp/{server} (the `ExperimentalMcpRemove` operationId).
+func (c *ClientWithResponses) ExperimentalMcpRemoveWithResponse(ctx context.Context, mcpServer string, params *ExperimentalMcpRemoveParams, reqEditors ...RequestEditorFn) (*ExperimentalMcpRemoveHTTPResponse, error) {
+	rsp, err := c.ExperimentalMcpRemove(ctx, mcpServer, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseExperimentalMcpRemoveHTTPResponse(rsp)
+}
+
+// ExperimentalMcpAddWithBodyWithResponse Add MCP server
+//
+// Add an MCP server at runtime or replace an existing one, connecting it immediately.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /api/experimental/mcp/{server} (the `ExperimentalMcpAdd` operationId).
+func (c *ClientWithResponses) ExperimentalMcpAddWithBodyWithResponse(ctx context.Context, mcpServer string, params *ExperimentalMcpAddParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ExperimentalMcpAddHTTPResponse, error) {
+	rsp, err := c.ExperimentalMcpAddWithBody(ctx, mcpServer, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseExperimentalMcpAddHTTPResponse(rsp)
+}
+
+// ExperimentalMcpAddWithResponse Add MCP server
+//
+// Add an MCP server at runtime or replace an existing one, connecting it immediately.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /api/experimental/mcp/{server} (the `ExperimentalMcpAdd` operationId).
+func (c *ClientWithResponses) ExperimentalMcpAddWithResponse(ctx context.Context, mcpServer string, params *ExperimentalMcpAddParams, body ExperimentalMcpAddJSONRequestBody, reqEditors ...RequestEditorFn) (*ExperimentalMcpAddHTTPResponse, error) {
+	rsp, err := c.ExperimentalMcpAdd(ctx, mcpServer, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseExperimentalMcpAddHTTPResponse(rsp)
+}
+
+// ExperimentalSessionInstructionsEntryListWithResponse List instruction entries
+//
+// List API-managed instruction entries attached to the session.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/experimental/session/{sessionID}/instructions/entries (the `ExperimentalSessionInstructionsEntryList` operationId).
+func (c *ClientWithResponses) ExperimentalSessionInstructionsEntryListWithResponse(ctx context.Context, sessionID SessionID, reqEditors ...RequestEditorFn) (*ExperimentalSessionInstructionsEntryListHTTPResponse, error) {
+	rsp, err := c.ExperimentalSessionInstructionsEntryList(ctx, sessionID, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseExperimentalSessionInstructionsEntryListHTTPResponse(rsp)
+}
+
+// ExperimentalSessionInstructionsEntryRemoveWithResponse Remove instruction entry
+//
+// Remove one instruction entry; the removal is announced to the model at the next step boundary.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /api/experimental/session/{sessionID}/instructions/entries/{key} (the `ExperimentalSessionInstructionsEntryRemove` operationId).
+func (c *ClientWithResponses) ExperimentalSessionInstructionsEntryRemoveWithResponse(ctx context.Context, sessionID SessionID, key InstructionEntryKey, reqEditors ...RequestEditorFn) (*ExperimentalSessionInstructionsEntryRemoveHTTPResponse, error) {
+	rsp, err := c.ExperimentalSessionInstructionsEntryRemove(ctx, sessionID, key, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseExperimentalSessionInstructionsEntryRemoveHTTPResponse(rsp)
+}
+
+// ExperimentalSessionInstructionsEntryPutWithBodyWithResponse Put instruction entry
+//
+// Attach or replace one durable instruction entry. Changes announce as updates at the next step boundary.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /api/experimental/session/{sessionID}/instructions/entries/{key} (the `ExperimentalSessionInstructionsEntryPut` operationId).
+func (c *ClientWithResponses) ExperimentalSessionInstructionsEntryPutWithBodyWithResponse(ctx context.Context, sessionID SessionID, key InstructionEntryKey, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ExperimentalSessionInstructionsEntryPutHTTPResponse, error) {
+	rsp, err := c.ExperimentalSessionInstructionsEntryPutWithBody(ctx, sessionID, key, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseExperimentalSessionInstructionsEntryPutHTTPResponse(rsp)
+}
+
+// ExperimentalSessionInstructionsEntryPutWithResponse Put instruction entry
+//
+// Attach or replace one durable instruction entry. Changes announce as updates at the next step boundary.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /api/experimental/session/{sessionID}/instructions/entries/{key} (the `ExperimentalSessionInstructionsEntryPut` operationId).
+func (c *ClientWithResponses) ExperimentalSessionInstructionsEntryPutWithResponse(ctx context.Context, sessionID SessionID, key InstructionEntryKey, body ExperimentalSessionInstructionsEntryPutJSONRequestBody, reqEditors ...RequestEditorFn) (*ExperimentalSessionInstructionsEntryPutHTTPResponse, error) {
+	rsp, err := c.ExperimentalSessionInstructionsEntryPut(ctx, sessionID, key, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseExperimentalSessionInstructionsEntryPutHTTPResponse(rsp)
+}
+
 // ServerInfoWithResponse Get server info
 //
 // Return the server identity, connection URLs, paths, and readiness status.
@@ -2748,6 +5333,21 @@ func (c *ClientWithResponses) ServerInfoWithResponse(ctx context.Context, reqEdi
 		return nil, err
 	}
 	return ParseServerInfoHTTPResponse(rsp)
+}
+
+// McpListWithResponse List MCP servers
+//
+// Retrieve configured MCP servers and their connection status.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/mcp (the `McpList` operationId).
+func (c *ClientWithResponses) McpListWithResponse(ctx context.Context, params *McpListParams, reqEditors ...RequestEditorFn) (*McpListHTTPResponse, error) {
+	rsp, err := c.McpList(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseMcpListHTTPResponse(rsp)
 }
 
 // SessionCreateWithBodyWithResponse Create session
@@ -2795,6 +5395,36 @@ func (c *ClientWithResponses) SessionGetWithResponse(ctx context.Context, sessio
 	return ParseSessionGetHTTPResponse(rsp)
 }
 
+// SessionUpdateWithBodyWithResponse Update session
+//
+// Update mutable session properties.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /api/session/{sessionID} (the `SessionUpdate` operationId).
+func (c *ClientWithResponses) SessionUpdateWithBodyWithResponse(ctx context.Context, sessionID SessionID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SessionUpdateHTTPResponse, error) {
+	rsp, err := c.SessionUpdateWithBody(ctx, sessionID, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSessionUpdateHTTPResponse(rsp)
+}
+
+// SessionUpdateWithResponse Update session
+//
+// Update mutable session properties.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /api/session/{sessionID} (the `SessionUpdate` operationId).
+func (c *ClientWithResponses) SessionUpdateWithResponse(ctx context.Context, sessionID SessionID, body SessionUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*SessionUpdateHTTPResponse, error) {
+	rsp, err := c.SessionUpdate(ctx, sessionID, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSessionUpdateHTTPResponse(rsp)
+}
+
 // SessionFormReplyWithBodyWithResponse Reply to form
 //
 // Submit an answer to a pending form.
@@ -2838,6 +5468,51 @@ func (c *ClientWithResponses) SessionInterruptWithResponse(ctx context.Context, 
 		return nil, err
 	}
 	return ParseSessionInterruptHTTPResponse(rsp)
+}
+
+// SessionPermissionListWithResponse List session permission requests
+//
+// Retrieve pending permission requests owned by a session.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/session/{sessionID}/permission (the `SessionPermissionList` operationId).
+func (c *ClientWithResponses) SessionPermissionListWithResponse(ctx context.Context, sessionID SessionID, reqEditors ...RequestEditorFn) (*SessionPermissionListHTTPResponse, error) {
+	rsp, err := c.SessionPermissionList(ctx, sessionID, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSessionPermissionListHTTPResponse(rsp)
+}
+
+// SessionPermissionCreateWithBodyWithResponse Create permission request
+//
+// Evaluate and, when approval is required, create a permission request for a session.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/session/{sessionID}/permission (the `SessionPermissionCreate` operationId).
+func (c *ClientWithResponses) SessionPermissionCreateWithBodyWithResponse(ctx context.Context, sessionID SessionID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SessionPermissionCreateHTTPResponse, error) {
+	rsp, err := c.SessionPermissionCreateWithBody(ctx, sessionID, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSessionPermissionCreateHTTPResponse(rsp)
+}
+
+// SessionPermissionCreateWithResponse Create permission request
+//
+// Evaluate and, when approval is required, create a permission request for a session.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/session/{sessionID}/permission (the `SessionPermissionCreate` operationId).
+func (c *ClientWithResponses) SessionPermissionCreateWithResponse(ctx context.Context, sessionID SessionID, body SessionPermissionCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*SessionPermissionCreateHTTPResponse, error) {
+	rsp, err := c.SessionPermissionCreate(ctx, sessionID, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSessionPermissionCreateHTTPResponse(rsp)
 }
 
 // SessionPermissionReplyWithBodyWithResponse Reply to pending permission request
@@ -2900,6 +5575,234 @@ func (c *ClientWithResponses) SessionPromptWithResponse(ctx context.Context, ses
 	return ParseSessionPromptHTTPResponse(rsp)
 }
 
+// ParseExperimentalMcpRemoveHTTPResponse parses an HTTP response from a ExperimentalMcpRemoveWithResponse call
+func ParseExperimentalMcpRemoveHTTPResponse(rsp *http.Response) (*ExperimentalMcpRemoveHTTPResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ExperimentalMcpRemoveHTTPResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidRequestErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest UnauthorizedErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ExperimentalMcpRemove404JSONResponseBody
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseExperimentalMcpAddHTTPResponse parses an HTTP response from a ExperimentalMcpAddWithResponse call
+func ParseExperimentalMcpAddHTTPResponse(rsp *http.Response) (*ExperimentalMcpAddHTTPResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ExperimentalMcpAddHTTPResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidRequestErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest UnauthorizedErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest LocationNotFoundErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseExperimentalSessionInstructionsEntryListHTTPResponse parses an HTTP response from a ExperimentalSessionInstructionsEntryListWithResponse call
+func ParseExperimentalSessionInstructionsEntryListHTTPResponse(rsp *http.Response) (*ExperimentalSessionInstructionsEntryListHTTPResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ExperimentalSessionInstructionsEntryListHTTPResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data []InstructionEntryInfo `json:"data"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidRequestErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest UnauthorizedErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest SessionNotFoundErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseExperimentalSessionInstructionsEntryRemoveHTTPResponse parses an HTTP response from a ExperimentalSessionInstructionsEntryRemoveWithResponse call
+func ParseExperimentalSessionInstructionsEntryRemoveHTTPResponse(rsp *http.Response) (*ExperimentalSessionInstructionsEntryRemoveHTTPResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ExperimentalSessionInstructionsEntryRemoveHTTPResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidRequestErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest UnauthorizedErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest SessionNotFoundErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseExperimentalSessionInstructionsEntryPutHTTPResponse parses an HTTP response from a ExperimentalSessionInstructionsEntryPutWithResponse call
+func ParseExperimentalSessionInstructionsEntryPutHTTPResponse(rsp *http.Response) (*ExperimentalSessionInstructionsEntryPutHTTPResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ExperimentalSessionInstructionsEntryPutHTTPResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidRequestErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest UnauthorizedErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest SessionNotFoundErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+		var dest InstructionEntryValueTooLargeErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON413 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseServerInfoHTTPResponse parses an HTTP response from a ServerInfoWithResponse call
 func ParseServerInfoHTTPResponse(rsp *http.Response) (*ServerInfoHTTPResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -2934,6 +5837,56 @@ func ParseServerInfoHTTPResponse(rsp *http.Response) (*ServerInfoHTTPResponse, e
 			return nil, err
 		}
 		response.JSON401 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseMcpListHTTPResponse parses an HTTP response from a McpListWithResponse call
+func ParseMcpListHTTPResponse(rsp *http.Response) (*McpListHTTPResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &McpListHTTPResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data     []McpServer       `json:"data"`
+			Location LocationPublicRef `json:"location"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidRequestErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest UnauthorizedErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest LocationNotFoundErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	}
 
@@ -3038,6 +5991,49 @@ func ParseSessionGetHTTPResponse(rsp *http.Response) (*SessionGetHTTPResponse, e
 	return response, nil
 }
 
+// ParseSessionUpdateHTTPResponse parses an HTTP response from a SessionUpdateWithResponse call
+func ParseSessionUpdateHTTPResponse(rsp *http.Response) (*SessionUpdateHTTPResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SessionUpdateHTTPResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidRequestErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest UnauthorizedErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest SessionUpdate404JSONResponseBody
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseSessionFormReplyHTTPResponse parses an HTTP response from a SessionFormReplyWithResponse call
 func ParseSessionFormReplyHTTPResponse(rsp *http.Response) (*SessionFormReplyHTTPResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -3129,6 +6125,114 @@ func ParseSessionInterruptHTTPResponse(rsp *http.Response) (*SessionInterruptHTT
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSessionPermissionListHTTPResponse parses an HTTP response from a SessionPermissionListWithResponse call
+func ParseSessionPermissionListHTTPResponse(rsp *http.Response) (*SessionPermissionListHTTPResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SessionPermissionListHTTPResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data []PermissionRequest `json:"data"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidRequestErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest UnauthorizedErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest SessionPermissionList404JSONResponseBody
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSessionPermissionCreateHTTPResponse parses an HTTP response from a SessionPermissionCreateWithResponse call
+func ParseSessionPermissionCreateHTTPResponse(rsp *http.Response) (*SessionPermissionCreateHTTPResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SessionPermissionCreateHTTPResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data struct {
+				Effect PermissionEffect `json:"effect"`
+				ID     PermissionID     `json:"id"`
+			} `json:"data"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidRequestErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest UnauthorizedErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest SessionPermissionCreate404JSONResponseBody
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest ConflictErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
 
 	}
 

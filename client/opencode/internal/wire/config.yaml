@@ -12,6 +12,15 @@ output-options:
     - session.interrupt
     - session.permission.reply
     - session.form.reply
+    - session.update
+    - session.permission.create
+    - session.permission.list
+    - experimental.session.instructions.entry.put
+    - experimental.session.instructions.entry.list
+    - experimental.session.instructions.entry.remove
+    - experimental.mcp.add
+    - experimental.mcp.remove
+    - mcp.list
   name-normalizer: ToCamelCaseWithInitialisms
   # Preserve millisecond timestamps in OpenCode's unformatted numbers.
   type-mapping:

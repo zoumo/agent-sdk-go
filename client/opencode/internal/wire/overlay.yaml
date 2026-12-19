@@ -12,3 +12,12 @@ actions:
   - target: "$.paths['/api/session/{sessionID}/permission/{requestID}/reply'].post.requestBody.content['application/json'].schema.properties.message"
     update:
       x-omitempty: true
+  - target: "$.paths['/api/experimental/mcp/{server}'].*.parameters[?(@.name == 'server')]"
+    update:
+      x-go-name: MCPServer
+  - target: "$.paths['/api/session/{sessionID}'].patch.requestBody.content['application/json'].schema.properties.*"
+    update:
+      x-omitempty: true
+  - target: "$.paths['/api/session/{sessionID}/permission'].post.requestBody.content['application/json'].schema.properties['id','save','metadata','source','agent']"
+    update:
+      x-omitempty: true

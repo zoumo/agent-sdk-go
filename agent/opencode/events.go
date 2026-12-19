@@ -1,0 +1,176 @@
+package agentopencode
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/agent/internal/eventenvelope"
+	"github.com/zoumo/agent-sdk-go/client/opencode"
+)
+
+func owner(e *opencode.Event) string {
+	var data struct {
+		SessionID string
+		Form      struct{ SessionID string }
+	}
+	if json.Unmarshal(e.Data, &data) != nil {
+		return ""
+	}
+	id := data.SessionID
+	if strings.HasPrefix(e.Type, "form.") && data.Form.SessionID != "" {
+		if id != "" && id != data.Form.SessionID {
+			return ""
+		}
+		id = data.Form.SessionID
+	}
+	if e.Durable != nil && strings.HasPrefix(e.Type, "session.") {
+		if id != "" && id != e.Durable.AggregateID {
+			return ""
+		}
+		return e.Durable.AggregateID
+	}
+	return id
+}
+
+func backlogError() error {
+	return &agent.Error{Code: agent.ErrorResourceExhausted, Reason: "session_event_backlog", Message: "session event delivery interrupted"}
+}
+
+func (s *session) observe() {
+	s.stream.ObservationEnded(s.receive())
+}
+
+func (s *session) receive() error {
+	for {
+		select {
+		case <-s.lifetime.Done():
+			if cause := s.terminationCause(); !errors.Is(cause, context.Canceled) {
+				return cause
+			}
+			return nil
+		case <-s.conn.done:
+			// The single SSE reader has stopped. Deliver frames already routed to us.
+			for len(s.incoming) > 0 {
+				if err := s.publish(<-s.incoming); err != nil {
+					return err
+				}
+			}
+			return s.conn.cause
+		case e := <-s.incoming:
+			if err := s.publish(e); err != nil {
+				return err
+			}
+		}
+	}
+}
+
+func (s *session) publish(e *opencode.Event) error {
+	var events []agent.Event
+	item, payload := s.project(e)
+	if payload != nil {
+		event, err := s.source.Event(item, payload, time.Time{}, nil)
+		if err != nil {
+			return err
+		}
+		events = append(events, event)
+	}
+	raw := e.Raw
+	if !s.source.Disabled && e.Type == "session.instructions.updated" {
+		// Instruction deltas include the rendered additional system prompt.
+		var frame map[string]json.RawMessage
+		if err := json.Unmarshal(raw, &frame); err != nil {
+			return err
+		}
+		data, err := json.Marshal(map[string]string{"sessionID": s.id})
+		if err != nil {
+			return err
+		}
+		frame["data"] = data
+		raw, err = json.Marshal(frame)
+		if err != nil {
+			return err
+		}
+	}
+	events, err := s.source.Batch(raw, events)
+	if err != nil {
+		return err
+	}
+	// Bound unread delivery independently of the SSE reader's per-session buffer.
+	if s.pending.Add(int64(len(events))) > 4096 {
+		return backlogError()
+	}
+	return s.stream.Publish(events)
+}
+
+func (s *session) project(e *opencode.Event) (string, agent.Payload) {
+	switch e.Type {
+	case "session.execution.started", "session.execution.succeeded", "session.execution.failed", "session.execution.interrupted":
+		return "", s.execution(e.Type)
+	case "session.text.delta", "session.text.ended", "session.reasoning.delta", "session.reasoning.ended", "session.inbox.enqueued":
+		return message(e)
+	}
+	return "", nil
+}
+
+func (s *session) execution(kind string) agent.StateUpdatePayload {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	p := agent.StateUpdatePayload{PreviousState: s.state}
+	s.state = agent.StateIdle
+	switch kind {
+	case "session.execution.started":
+		s.state = agent.StateRunning
+	case "session.execution.failed":
+		p.StopReason = "failed"
+		p.Error = &agent.ObservedError{Message: "OpenCode execution failed"}
+	case "session.execution.interrupted":
+		p.StopReason = "interrupted"
+	case "session.execution.succeeded":
+		p.StopReason = "succeeded"
+	}
+	p.SessionStatus = agent.SessionStatus{State: s.state, Background: []agent.BackgroundWork{}}
+	return p
+}
+
+func message(e *opencode.Event) (string, agent.Payload) {
+	var data struct {
+		AssistantMessageID string
+		Ordinal            int
+		Delta, Text        string
+		InboxID            string
+		Item               opencode.SessionInboxUser
+	}
+	if json.Unmarshal(e.Data, &data) != nil {
+		return "", nil
+	}
+	if e.Type == "session.inbox.enqueued" {
+		if data.Item.Type != "user" || data.InboxID == "" || data.Item.Payload.Text == "" {
+			return "", nil
+		}
+		return data.InboxID, agent.UserMessage{MessageID: data.InboxID, Content: content(data.Item.Payload.Text)}
+	}
+	id := data.AssistantMessageID
+	if id == "" {
+		return "", nil
+	}
+	item := eventenvelope.Coordinate(id, strconv.Itoa(data.Ordinal))
+	switch e.Type {
+	case "session.text.delta":
+		return "", agent.MessageChunk{MessageID: id, Content: content(data.Delta)}
+	case "session.reasoning.delta":
+		return "", agent.ThinkingChunk{MessageID: id, Content: content(data.Delta)}
+	case "session.reasoning.ended":
+		return item, agent.AgentThinking{MessageID: id, Content: content(data.Text)}
+	default:
+		return item, agent.AgentMessage{MessageID: id, Content: content(data.Text)}
+	}
+}
+
+func content(text string) []agent.ContentBlock {
+	return []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: text}}}
+}

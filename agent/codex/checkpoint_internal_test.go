@@ -281,23 +281,32 @@ func TestCrossTurnCommandExecution(t *testing.T) {
 }
 
 func TestCheckpointLateAfterTwoIdle(t *testing.T) {
-	withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
-		first, next := &test.peers[0], &test.peers[1]
-		for _, id := range []string{"T1", "T2", "T3"} {
-			first.notifyLifecycle(t, strings.ReplaceAll(startT3, "T3", id))
-			first.notifyLifecycle(t, idleStatus)
-			synctest.Wait()
-			test.nextEvent(t)
-			test.nextEvent(t)
-		}
-		first.notifyLifecycle(t, strings.ReplaceAll(endT3, "T3", "T1"))
-		synctest.Wait()
-		test.nextEvent(t)
-		require.NoError(t, first.replies.Close())
-		next.resumePage(t, `{"data":[`+checkpointTurn("T3", checkpointMessage("missing"))+","+checkpointTurn("T2")+","+checkpointTurn("T1")+`]}`)
-		next.notifyItem(t, "1", "T4", "completed", checkpointMessage("barrier"))
-		test.expect(t, "T3", "missing", agent.EventAgentMessage)
-	})
+	for _, method := range []string{"turn/completed", "item/completed"} {
+		t.Run(method, func(t *testing.T) {
+			withCheckpoint(t, func(t *testing.T, test *checkpointRun) {
+				first, next := &test.peers[0], &test.peers[1]
+				for _, id := range []string{"T1", "T2", "T3"} {
+					first.notifyLifecycle(t, strings.ReplaceAll(startT3, "T3", id))
+					first.notifyLifecycle(t, idleStatus)
+					synctest.Wait()
+					test.nextEvent(t)
+					test.nextEvent(t)
+				}
+				if method == "turn/completed" {
+					first.notifyLifecycle(t, strings.ReplaceAll(endT3, "T3", "T1"))
+					synctest.Wait()
+					test.nextEvent(t)
+				} else {
+					first.notifyItem(t, "1", "T1", "completed", checkpointMessage("late"))
+					test.expect(t, "T1", "late", agent.EventAgentMessage)
+				}
+				require.NoError(t, first.replies.Close())
+				next.resumePage(t, `{"data":[`+checkpointTurn("T3", checkpointMessage("missing"))+","+checkpointTurn("T2")+","+checkpointTurn("T1")+`]}`)
+				next.notifyItem(t, "1", "T4", "completed", checkpointMessage("barrier"))
+				test.expect(t, "T3", "missing", agent.EventAgentMessage)
+			})
+		})
+	}
 }
 
 func TestReusedTurnRejectsCompletionBeforeStart(t *testing.T) {

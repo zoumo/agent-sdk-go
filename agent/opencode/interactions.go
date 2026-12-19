@@ -146,9 +146,13 @@ func (s *session) settlement(e *opencode.Event) agent.Payload {
 
 func (s *session) closeLocked(ref agent.InteractionRef, outcome agent.InteractionOutcome) agent.InteractionClosedPayload {
 	s.requests[ref].slot.CompleteTerminal(outcome, "")
+	s.retireLocked(ref)
+	return agent.InteractionClosedPayload{Interaction: ref, Outcome: outcome}
+}
+
+func (s *session) retireLocked(ref agent.InteractionRef) {
 	s.closing[ref] = s.requests[ref]
 	delete(s.requests, ref)
-	return agent.InteractionClosedPayload{Interaction: ref, Outcome: outcome}
 }
 
 func (s *session) closeInteractionEvents(end eventstream.End) []agent.Event {
@@ -182,26 +186,84 @@ func (s *session) closeInteractionEvents(end eventstream.End) []agent.Event {
 	return events
 }
 
-func (s *session) expireWork(e *opencode.Event) error {
+func (s *session) expireWork(ctx context.Context, e *opencode.Event, sessionID string) error {
+	expiring := make(map[agent.InteractionRef]*interaction)
+	unbound := make(map[agent.InteractionRef]*interaction)
 	s.mu.Lock()
-	sessionID := owner(e)
-	var expired []agent.InteractionClosedPayload
 	for ref, entry := range s.requests {
 		if entry.owner != sessionID {
 			continue
 		}
-		sameWork := e.Type == "session.execution.started" && entry.work == e.ID
-		if e.Type == "session.deleted" || (entry.work != "" && !sameWork) {
-			expired = append(expired, s.closeLocked(ref, agent.InteractionExpired))
+		switch {
+		case e.Type == "session.deleted":
+			expiring[ref] = entry
+		case e.Type == "session.execution.started":
+			if entry.work != "" && entry.work != e.ID {
+				expiring[ref] = entry
+			}
+		case entry.work != "":
+			expiring[ref] = entry
+		case entry.permission != nil:
+			unbound[ref] = entry
 		}
 	}
 	s.mu.Unlock()
-	for _, payload := range expired {
+
+	// Resume can miss execution.started. Interrupted assertions disappear
+	// without a reply, but independent asks can survive the same execution.
+	if len(unbound) != 0 {
+		pending, err := s.pendingPermissions(ctx, sessionID)
+		// Explicit Close will settle remaining requests. Cancellation of
+		// Resume, however, must stop processing its buffered frames.
+		closing := errors.Is(err, context.Canceled) && s.lifetime.Err() != nil
+		if err != nil && !closing {
+			return err
+		}
+		for ref, entry := range unbound {
+			if pending != nil && !reflect.DeepEqual(*entry.permission, pending[entry.id]) {
+				expiring[ref] = entry
+			}
+		}
+	}
+	// Revoke the entire batch before waiting. An admitted Answer may
+	// need s.mu to record a failure, or have settled during the query.
+	s.mu.Lock()
+	for ref, entry := range expiring {
+		if s.requests[ref] != entry {
+			delete(expiring, ref)
+			continue
+		}
+		s.retireLocked(ref)
+	}
+	s.mu.Unlock()
+	for ref, entry := range expiring {
+		result := entry.slot.Resolve(interactionledger.Result{Outcome: agent.InteractionExpired}, "")
+		payload := agent.InteractionClosedPayload{Interaction: ref, Outcome: result.Outcome, Reason: result.Reason}
 		if err := s.publishClosure(payload, sessionID, nativeTime(e)); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+func (s *session) pendingPermissions(ctx context.Context, sessionID string) (map[string]opencode.PermissionRequest, error) {
+	items, err := s.conn.client.ListPermissions(ctx, sessionID)
+	if err != nil {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		payload := agent.SessionErrorPayload{Reason: "permission_check_failed", Message: "Could not verify pending OpenCode approvals"}
+		event, err := s.source.Event("", payload, time.Time{}, s.childMeta(sessionID))
+		if err != nil {
+			return nil, err
+		}
+		return nil, s.deliver([]agent.Event{event})
+	}
+	pending := make(map[string]opencode.PermissionRequest, len(items))
+	for _, item := range items {
+		pending[item.ID] = item
+	}
+	return pending, nil
 }
 
 func (s *session) publishClosure(payload agent.InteractionClosedPayload, id string, observed time.Time) error {
@@ -285,7 +347,10 @@ func (s *session) Answer(ctx context.Context, ref agent.InteractionRef, answer a
 	s.conn.mu.Lock()
 	attached := s.conn.sessions[entry.owner] == s
 	s.conn.mu.Unlock()
-	if !attached || entry.slot.State() != interactionledger.Answering {
+	s.mu.Lock()
+	active := s.requests[ref] == entry
+	s.mu.Unlock()
+	if !attached || !active || entry.slot.State() != interactionledger.Answering {
 		return receipt, stale
 	}
 	writeCtx, written := trackWrite(ctx)
@@ -310,6 +375,10 @@ func (s *session) finishInteraction(ref agent.InteractionRef, outcome agent.Inte
 	s.mu.Lock()
 	entry := s.requests[ref]
 	if entry == nil {
+		// Work expiration owns publication while waiting for this answer.
+		if closing := s.closing[ref]; closing != nil {
+			closing.slot.CompleteTerminal(outcome, "")
+		}
 		s.mu.Unlock()
 		return
 	}

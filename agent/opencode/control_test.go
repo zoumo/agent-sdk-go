@@ -360,3 +360,91 @@ func TestCancelFormWithoutSettlementFrame(t *testing.T) {
 	require.NoError(t, s.Close(ctx))
 	require.Equal(t, agent.InteractionClosedPayload{Interaction: ref, Outcome: agent.InteractionCancelled}, next())
 }
+
+func TestExecutionEndPreservesSentAnswer(t *testing.T) {
+	for _, outcome := range []agent.FormOutcome{agent.FormAccept, agent.FormCancel} {
+		t.Run(string(outcome), func(t *testing.T) {
+			ctx, p, s, next := controlSession(t)
+			form := fmt.Sprintf(`{"sessionID":%q,"id":"frm_one","title":"Probe","fields":[{"type":"string","key":"q"}]}`, s.ID())
+			p.serveControl(func(w http.ResponseWriter, r *http.Request) {
+				if r.Method == http.MethodGet {
+					fmt.Fprintf(w, `{"data":[%s]}`, form)
+					return
+				}
+				w.WriteHeader(http.StatusNoContent)
+			})
+			p.frames <- fmt.Sprintf(`{"id":"start","type":"session.execution.started","data":{"sessionID":%q}}`, s.ID())
+			require.Equal(t, agent.StateRunning, next().(agent.StateUpdatePayload).State)
+			p.frames <- fmt.Sprintf(`{"id":"request","type":"form.created","data":{"form":%s}}`, form)
+			ref := next().(agent.InteractionRequestedPayload).Interaction
+			answer := agent.FormAnswer{Outcome: outcome}
+			want := agent.InteractionCancelled
+			if outcome == agent.FormAccept {
+				answer.Content = map[string]any{"q": "yes"}
+				want = agent.InteractionAnswered
+			}
+			_, err := s.Answer(ctx, ref, answer)
+			require.NoError(t, err)
+			p.frames <- fmt.Sprintf(`{"id":"end","type":"session.execution.succeeded","data":{"sessionID":%q}}`, s.ID())
+			require.Equal(t, agent.InteractionClosedPayload{Interaction: ref, Outcome: want}, next())
+			require.Equal(t, agent.StateIdle, next().(agent.StateUpdatePayload).State)
+			p.frames <- fmt.Sprintf(`{"id":"late","type":"form.cancelled","data":{"sessionID":%q,"id":"frm_one"}}`, s.ID())
+			p.frames <- fmt.Sprintf(`{"id":"again","type":"session.execution.started","data":{"sessionID":%q}}`, s.ID())
+			require.IsType(t, agent.StateUpdatePayload{}, next())
+		})
+	}
+}
+
+func TestExecutionEndPermissionCheckFailure(t *testing.T) {
+	ctx, p, s, next := controlSession(t)
+	var calls atomic.Int32
+	p.serveControl(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "/api/session/"+s.ID()+"/permission", r.URL.Path)
+		calls.Add(1)
+		w.WriteHeader(http.StatusBadGateway)
+	})
+	var refs []agent.InteractionRef
+	for _, id := range []string{"one", "two"} {
+		p.frames <- fmt.Sprintf(`{"id":%q,"type":"permission.asked","data":{"sessionID":%q,"id":%q,"action":"probe","resources":[]}}`, id, s.ID(), id)
+		refs = append(refs, next().(agent.InteractionRequestedPayload).Interaction)
+	}
+	p.frames <- fmt.Sprintf(`{"id":"end","type":"session.execution.failed","data":{"sessionID":%q}}`, s.ID())
+	require.Equal(t, "permission_check_failed", next().(agent.SessionErrorPayload).Reason)
+	require.Equal(t, agent.StateRequiresAction, next().(agent.StateUpdatePayload).State)
+	require.EqualValues(t, 1, calls.Load())
+	p.frames <- fmt.Sprintf(`{"id":"reply","type":"permission.replied","data":{"sessionID":%q,"requestID":"one"}}`, s.ID())
+	require.Equal(t, agent.InteractionClosedPayload{Interaction: refs[0], Outcome: agent.InteractionAnswered}, next())
+	require.NoError(t, s.Close(ctx))
+	require.Equal(t, refs[1], next().(agent.InteractionClosedPayload).Interaction)
+}
+
+func TestExecutionEndPermissionCheckClose(t *testing.T) {
+	ctx, p, s, next := controlSession(t)
+	checking := make(chan struct{})
+	stopped := make(chan struct{})
+	p.serveControl(func(w http.ResponseWriter, r *http.Request) {
+		close(checking)
+		select {
+		case <-r.Context().Done():
+			close(stopped)
+		case <-ctx.Done():
+		}
+	})
+	p.frames <- fmt.Sprintf(`{"id":"ask","type":"permission.asked","data":{"sessionID":%q,"id":"one","action":"probe","resources":[]}}`, s.ID())
+	ref := next().(agent.InteractionRequestedPayload).Interaction
+	p.frames <- fmt.Sprintf(`{"id":"end","type":"session.execution.failed","data":{"sessionID":%q}}`, s.ID())
+	select {
+	case <-checking:
+	case <-ctx.Done():
+		t.Fatal(ctx.Err())
+	}
+	require.NoError(t, s.Close(ctx))
+	require.NoError(t, s.Wait(ctx))
+	select {
+	case <-stopped:
+	case <-ctx.Done():
+		t.Fatal("close did not cancel the pending check")
+	}
+	require.Equal(t, "failed", next().(agent.StateUpdatePayload).StopReason)
+	require.Equal(t, ref, next().(agent.InteractionClosedPayload).Interaction)
+}

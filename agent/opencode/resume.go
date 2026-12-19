@@ -74,7 +74,7 @@ func (s *session) resume(ctx context.Context, cfg *configuration, requireUnarchi
 		if latest[resumeRequestKey{p.SessionID, agent.InteractionPermission, p.ID}] != nil {
 			continue
 		}
-		if err := s.restoreRequest("permission.asked", p); err != nil {
+		if err := s.restoreRequest(ctx, "permission.asked", p); err != nil {
 			return err
 		}
 	}
@@ -82,7 +82,7 @@ func (s *session) resume(ctx context.Context, cfg *configuration, requireUnarchi
 		if latest[resumeRequestKey{form.SessionID, agent.InteractionForm, form.ID}] != nil {
 			continue
 		}
-		if err := s.restoreRequest("form.created", struct {
+		if err := s.restoreRequest(ctx, "form.created", struct {
 			Form opencode.FormInfo `json:"form"`
 		}{form}); err != nil {
 			return err
@@ -97,7 +97,7 @@ func (s *session) resume(ctx context.Context, cfg *configuration, requireUnarchi
 			}
 			continue
 		}
-		if err := s.publish(frame.event); err != nil {
+		if err := s.publish(ctx, frame.event); err != nil {
 			return err
 		}
 	}
@@ -196,13 +196,13 @@ func (s *session) messageSnapshot(ctx context.Context) (map[string]bool, error) 
 	return known, nil
 }
 
-func (s *session) restoreRequest(kind string, data any) error {
+func (s *session) restoreRequest(ctx context.Context, kind string, data any) error {
 	raw, err := json.Marshal(data)
 	if err != nil {
 		return opencode.ErrProtocol
 	}
 	// Reuse the live interaction ledger without inventing a native SSE frame.
-	return s.publish(&opencode.Event{Type: kind, Data: raw})
+	return s.publish(ctx, &opencode.Event{Type: kind, Data: raw})
 }
 
 type resumeFrame struct {

@@ -52,7 +52,7 @@ func TestDetachedAnswerReleasesClaim(t *testing.T) {
 	})
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
-	require.NoError(t, s.publish(&opencode.Event{Type: "permission.asked", Data: []byte(approval)}))
+	require.NoError(t, s.publish(ctx, &opencode.Event{Type: "permission.asked", Data: []byte(approval)}))
 	event, err := reader.Next(ctx)
 	require.NoError(t, err)
 	ref := event.Payload.(agent.InteractionRequestedPayload).Interaction
@@ -83,12 +83,12 @@ func TestBacklogSettlesAdmittedRequests(t *testing.T) {
 			s, reader := settlementSession(t, nil)
 			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 			defer cancel()
-			require.NoError(t, s.publish(&opencode.Event{ID: "run", Type: "session.execution.started", Data: []byte(approval)}))
+			require.NoError(t, s.publish(ctx, &opencode.Event{ID: "run", Type: "session.execution.started", Data: []byte(approval)}))
 			_, err := reader.Next(ctx)
 			require.NoError(t, err)
 			var expected []agent.InteractionRef
 			for _, data := range []string{approval, `{"sessionID":"ses_test","id":"per_two","action":"probe","resources":[]}`} {
-				require.NoError(t, s.publish(&opencode.Event{Type: "permission.asked", Data: []byte(data)}))
+				require.NoError(t, s.publish(ctx, &opencode.Event{Type: "permission.asked", Data: []byte(data)}))
 				event, err := reader.Next(ctx)
 				require.NoError(t, err)
 				expected = append(expected, event.Payload.(agent.InteractionRequestedPayload).Interaction)
@@ -99,21 +99,21 @@ func TestBacklogSettlesAdmittedRequests(t *testing.T) {
 				unread-- // Admit exactly one of the two expirations.
 			}
 			for range unread {
-				require.NoError(t, s.publish(delta))
+				require.NoError(t, s.publish(ctx, delta))
 			}
 			first := agent.InteractionExpired
 			switch scenario {
 			case "reply":
 				first = agent.InteractionAnswered
-				err = s.publish(&opencode.Event{Type: "permission.replied", Data: []byte(`{"sessionID":"ses_test","requestID":"per_one"}`)})
+				err = s.publish(ctx, &opencode.Event{Type: "permission.replied", Data: []byte(`{"sessionID":"ses_test","requestID":"per_one"}`)})
 			case "expire", "partial":
-				err = s.publish(&opencode.Event{Type: "session.execution.succeeded", Data: []byte(approval)})
+				err = s.publish(ctx, &opencode.Event{Type: "session.execution.succeeded", Data: []byte(approval)})
 			case "answer":
 				first = agent.InteractionFailed
 				s.finishInteraction(expected[0], first)
 				err = context.Cause(s.lifetime)
 			case "unadmitted":
-				err = s.publish(&opencode.Event{Type: "permission.asked", Data: []byte(`{"sessionID":"ses_test","id":"per_three","action":"probe","resources":[]}`)})
+				err = s.publish(ctx, &opencode.Event{Type: "permission.asked", Data: []byte(`{"sessionID":"ses_test","id":"per_three","action":"probe","resources":[]}`)})
 			}
 			require.Equal(t, agent.ErrorResourceExhausted, agent.CodeOf(err))
 			s.stream.ObservationEnded(err)
@@ -138,6 +138,68 @@ func TestBacklogSettlesAdmittedRequests(t *testing.T) {
 				require.Equal(t, want, closed.Outcome)
 			}
 			require.ElementsMatch(t, expected, actual)
+		})
+	}
+}
+
+func TestExecutionEndWaitsForAnswer(t *testing.T) {
+	for _, status := range []int{http.StatusNoContent, http.StatusBadGateway} {
+		t.Run(http.StatusText(status), func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+			defer cancel()
+			sent, release := make(chan struct{}), make(chan struct{})
+			s, reader := settlementSession(t, func(w http.ResponseWriter, r *http.Request) {
+				if r.Method == http.MethodGet {
+					w.Header().Set("Content-Type", "application/json")
+					fmt.Fprint(w, `{"data":[`+approval+`]}`)
+					return
+				}
+				close(sent)
+				select {
+				case <-release:
+				case <-ctx.Done():
+				}
+				w.WriteHeader(status)
+			})
+			require.NoError(t, s.publish(ctx, &opencode.Event{Type: "session.execution.started", ID: "run", Data: []byte(approval)}))
+			_, err := reader.Next(ctx)
+			require.NoError(t, err)
+			require.NoError(t, s.publish(ctx, &opencode.Event{Type: "permission.asked", Data: []byte(approval)}))
+			e, err := reader.Next(ctx)
+			require.NoError(t, err)
+			ref := e.Payload.(agent.InteractionRequestedPayload).Interaction
+			answer := make(chan error, 1)
+			go func() {
+				_, err := s.Answer(ctx, ref, agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "once"})
+				answer <- err
+			}()
+			select {
+			case <-sent:
+			case <-ctx.Done():
+				t.Fatal(ctx.Err())
+			}
+			end := make(chan error, 1)
+			go func() {
+				end <- s.publish(ctx, &opencode.Event{Type: "session.execution.succeeded", Data: []byte(approval)})
+			}()
+			require.Eventually(t, func() bool { return s.Status().State != agent.StateRequiresAction }, time.Second, time.Millisecond)
+			close(release)
+			want := agent.InteractionAnswered
+			if status == http.StatusNoContent {
+				require.NoError(t, <-answer)
+			} else {
+				require.Error(t, <-answer)
+				want = agent.InteractionFailed
+			}
+			require.NoError(t, <-end)
+			e, err = reader.Next(ctx)
+			require.NoError(t, err)
+			require.Equal(t, agent.InteractionClosedPayload{Interaction: ref, Outcome: want}, e.Payload)
+			e, err = reader.Next(ctx)
+			require.NoError(t, err)
+			require.Equal(t, agent.StateIdle, e.Payload.(agent.StateUpdatePayload).State)
+			s.stream.ObservationEnded(nil)
+			require.NoError(t, s.Wait(ctx))
 		})
 	}
 }

@@ -1,0 +1,41 @@
+agent/claude/provider_lifecycle_test.go
+  s_be584ba42e6bc1::t_a8af7866f69b50 45
+client/claude/client.go
+  s_be584ba42e6bc1::t_96edd229cf17d0 46-48
+  s_be584ba42e6bc1::t_c87391681ffb6c 1412-1414
+client/claude/types/options.go
+  s_be584ba42e6bc1::t_96edd229cf17d0 72-74
+client/claude/append_system_prompt_test.go
+  s_be584ba42e6bc1::t_afea4cc1d854a3 67-74
+client/claude/options.go
+  s_be584ba42e6bc1::t_96edd229cf17d0 18,52
+agent/claude/core.go
+  s_be584ba42e6bc1::t_a8af7866f69b50 451
+  s_be584ba42e6bc1::t_76257a49edbc25 279
+  s_be584ba42e6bc1::t_c87391681ffb6c 8,509-514
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "a92082df7f066fb0d421bf47f3e3147b07802024",
+  "prompts": {},
+  "sessions": {
+    "s_be584ba42e6bc1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28efe-0b1e-7500-baaf-7c808212d5da",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_6e554f779dbf37": 3,
+    "t_76257a49edbc25": 3,
+    "t_96edd229cf17d0": 3,
+    "t_a8af7866f69b50": 3,
+    "t_afea4cc1d854a3": 3,
+    "t_c87391681ffb6c": 3,
+    "t_d7263d23fd59ec": 3
+  }
+}

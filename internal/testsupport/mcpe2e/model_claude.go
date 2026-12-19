@@ -1,6 +1,7 @@
 package mcpe2e
 
 import (
+	"crypto/rand"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -132,10 +133,12 @@ func (m *ClaudeModel) awaitingToolResult(request claudeModelRequest) bool {
 }
 
 func (m *ClaudeModel) reply(w http.ResponseWriter, stream bool, blocks []map[string]any, stopReason string) {
+	// Each reply starts a new block index space, even within the same turn.
+	messageID := "msg_fixture_" + rand.Text()
 	if !stream {
 		w.Header().Set("Content-Type", "application/json")
 		if err := json.NewEncoder(w).Encode(map[string]any{
-			"id": "msg_fixture", "type": "message", "role": "assistant", "model": m.Model,
+			"id": messageID, "type": "message", "role": "assistant", "model": m.Model,
 			"content": blocks, "stop_reason": stopReason, "stop_sequence": nil,
 			"usage": map[string]any{"input_tokens": 17, "output_tokens": 9},
 		}); err != nil {
@@ -148,7 +151,7 @@ func (m *ClaudeModel) reply(w http.ResponseWriter, stream bool, blocks []map[str
 	writeEvent(w, "message_start", map[string]any{
 		"type": "message_start",
 		"message": map[string]any{
-			"id": "msg_fixture", "type": "message", "role": "assistant", "model": m.Model,
+			"id": messageID, "type": "message", "role": "assistant", "model": m.Model,
 			"content": []any{}, "stop_reason": nil, "stop_sequence": nil,
 			"usage": map[string]any{"input_tokens": 17, "output_tokens": 1},
 		},

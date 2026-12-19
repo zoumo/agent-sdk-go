@@ -49,7 +49,12 @@ func claudeCaseArgs(profile string, params tool.Object) ([]string, error) {
 		ask = []string{"Write"}
 	}
 	if ask != nil {
-		b, err := json.Marshal(tool.Object{"permissions": tool.Object{"ask": ask}})
+		permissions := tool.Object{"ask": ask}
+		if params["applicationTool"] == true {
+			// Claude 2.1.341 asks for permission before invoking the SDK tool.
+			permissions["allow"] = []string{"mcp__fixture__fixture_read"}
+		}
+		b, err := json.Marshal(tool.Object{"permissions": permissions})
 		if err != nil {
 			return nil, fmt.Errorf("encode claude permissions: %w", err)
 		}

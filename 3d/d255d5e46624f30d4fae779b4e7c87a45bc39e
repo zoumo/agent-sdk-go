@@ -1,0 +1,59 @@
+tests/simulation/driver/antigravity_content_and_forms.go
+  s_be584ba42e6bc1::t_801766467a2cca 16
+replay/internal/catalog/behavior.go
+  s_be584ba42e6bc1::t_23b0bae25ca085 317-318
+  s_be584ba42e6bc1::t_c97761d97ce259 315-316,319
+replay/behavior_test.go
+  s_be584ba42e6bc1::t_23b0bae25ca085 70-76
+replay/internal/catalog/behavior_antigravity_test.go
+  s_be584ba42e6bc1::t_23b0bae25ca085 48-70
+replay/internal/catalog/cases.go
+  s_be584ba42e6bc1::t_801766467a2cca 20-21
+  s_be584ba42e6bc1::t_23b0bae25ca085 19
+replay/data/index.json
+  s_6c4d2f88db3061::t_215d81a9267134 3326-3327
+replay/data/scenarios/bindings.schema.json
+  s_6c4d2f88db3061::t_e22dfb86dd1a25 23
+replay/data/scenarios/bindings/antigravity.json
+  s_6c4d2f88db3061::t_f93f750db28b76 596-598,600-602
+replay/drivers/antigravity/javascript/cli.mjs
+  s_6c4d2f88db3061::t_b3654081f7d2d0 31,289-296
+replay/drivers/antigravity/javascript/peer.mjs
+  s_6c4d2f88db3061::t_e0800c9918641d 143-148
+replay/internal/catalog/catalog.go
+  s_6c4d2f88db3061::t_a619f71a6615c0 195-197,228-230
+replay/internal/corpus/sdk_identity.go
+  s_6c4d2f88db3061::t_76c181148b9ded 27
+replay/internal/lifecycle/source.go
+  s_6c4d2f88db3061::t_ac97fec465cca2 160-162
+tests/simulation/driver/antigravity.go
+  s_6c4d2f88db3061::t_ef68a94c157f97 40,122-127,158-160,275-276,443,475-476
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "3dd255d5e46624f30d4fae779b4e7c87a45bc39e",
+  "prompts": {},
+  "sessions": {
+    "s_6c4d2f88db3061": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a285a9-0d46-72f2-98c1-2c865213e640",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_be584ba42e6bc1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28efe-0b1e-7500-baaf-7c808212d5da",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_23b0bae25ca085": 3,
+    "t_801766467a2cca": 3
+  }
+}

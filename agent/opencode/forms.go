@@ -10,11 +10,9 @@ import (
 	"github.com/zoumo/agent-sdk-go/client/opencode"
 )
 
-// OpenCode 2.6.4 puts MCP elicitations on a Location-wide "global"
-// session. A registration identifies who configured the server, but any
-// permitted caller can trigger it. Only report the limitation to the
-// registrant. Never forward a global frame or allocate an answer handle.
-func (conn *connection) reportGlobalForm(event *opencode.Event) {
+// Global forms omit the calling session. Queue only a redacted notice
+// so that it cannot overtake earlier events in the same session.
+func (conn *connection) routeGlobalForm(event *opencode.Event) *session {
 	var frame struct {
 		Location struct{ Directory, WorkspaceID string }
 		Data     struct {
@@ -25,34 +23,21 @@ func (conn *connection) reportGlobalForm(event *opencode.Event) {
 		}
 	}
 	if event.Type != "form.created" || json.Unmarshal(event.Raw, &frame) != nil {
-		return
+		return nil
 	}
 	form := frame.Data.Form
 	if form.SessionID != "global" || form.ID == "" || form.Metadata.Kind != "mcp-elicitation" || frame.Location.WorkspaceID != "" {
-		return
+		return nil
 	}
 	conn.mu.Lock()
-	var registrant *session
+	defer conn.mu.Unlock()
 	for id, s := range conn.sessions {
 		if id == s.id && s.dir == frame.Location.Directory && slices.Contains(s.registered, form.Metadata.Server) {
-			registrant = s
-			break
+			*event = opencode.Event{Type: event.Type, Created: event.Created, ID: event.ID}
+			return s
 		}
 	}
-	conn.mu.Unlock()
-	if registrant == nil {
-		return
-	}
-	notice, err := registrant.source.Event("", agent.SessionErrorPayload{
-		Reason:  "mcp_elicitation_unattributed",
-		Message: "OpenCode did not identify the calling session for an MCP elicitation. Resolve it in the native client.",
-	}, nativeTime(event), nil)
-	if err == nil {
-		err = registrant.deliver([]agent.Event{notice})
-	}
-	if err != nil {
-		registrant.cancel(err)
-	}
+	return nil
 }
 
 // The SSE field union includes conditional and external inputs which cannot

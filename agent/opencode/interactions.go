@@ -65,6 +65,13 @@ func (s *session) register(e *opencode.Event) agent.Payload {
 			{OptionID: "once", Name: "Allow once", Kind: agent.PermissionAllow, Scope: agent.PermissionScopeOnce},
 		}
 	case "form.created":
+		// Recv requires an object in data. Only routeGlobalForm strips it.
+		if e.Data == nil {
+			return agent.SessionErrorPayload{
+				Reason:  "mcp_elicitation_unattributed",
+				Message: "OpenCode did not identify the calling session for an MCP elicitation. Resolve it in the native client.",
+			}
+		}
 		var data struct {
 			Form struct {
 				ID, SessionID, Title string

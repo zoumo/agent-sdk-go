@@ -13,8 +13,7 @@ import (
 func (conn *connection) route(e *opencode.Event) *session {
 	id := owner(e)
 	if id == "global" {
-		conn.reportGlobalForm(e)
-		return nil
+		return conn.routeGlobalForm(e)
 	}
 	if id == "" {
 		return nil

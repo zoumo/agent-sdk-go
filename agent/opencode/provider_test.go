@@ -24,6 +24,7 @@ import (
 )
 
 type peer struct {
+	onInstruction   func(string)
 	control         http.HandlerFunc
 	children        map[string][]opencode.SessionInfo
 	t               *testing.T
@@ -114,7 +115,11 @@ func (p *peer) handle(w http.ResponseWriter, r *http.Request) {
 	case name == "sdk.extra" && r.Method == http.MethodPut:
 		var req struct{ Value string }
 		assert.NoError(p.t, json.NewDecoder(r.Body).Decode(&req))
-		p.instructions[strings.Split(r.URL.Path, "/")[4]] = req.Value
+		id := strings.Split(r.URL.Path, "/")[4]
+		if p.onInstruction != nil {
+			p.onInstruction(id)
+		}
+		p.instructions[id] = req.Value
 		if p.failInstruction {
 			w.WriteHeader(http.StatusInternalServerError)
 			return

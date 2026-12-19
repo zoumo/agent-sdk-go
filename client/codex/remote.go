@@ -176,6 +176,13 @@ func (endpoint websocketEndpoint) connect(ctx context.Context, limits Limits, in
 			return nil, fmt.Errorf("%w: dial: %w", ErrRemoteTransport, cause)
 		}
 		if response != nil {
+			// A 101 response with an unusable WebSocket body is a malformed
+			// upgrade. Keep construction bounded by the caller context while
+			// the dialer releases the upgraded socket.
+			if response.StatusCode == http.StatusSwitchingProtocols {
+				<-ctx.Done()
+				return nil, fmt.Errorf("%w: dial: %w", ErrRemoteTransport, ctx.Err())
+			}
 			return nil, handshakeError(response.StatusCode)
 		}
 		return nil, fmt.Errorf("%w: dial or TLS handshake failed", ErrRemoteTransport)

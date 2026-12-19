@@ -16,6 +16,10 @@ const (
 	PiExtensionRevision  = "64c965e1cc8171e62df96a248552271e31b264a8"
 	PiExtensionSHA256    = "e4ebcd13a4251d116b4d7d3a96f4c701cfea563c664f83d27547f18476383b49"
 	piPackage            = "@earendil-works/pi-coding-agent"
+
+	pi160Version           = "1.6.0"
+	pi160ExtensionRevision = "06cee197dfd031760d9a643eee9bcdecb4ceaeb0"
+	pi160ExtensionSHA256   = "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d"
 )
 
 func IsPiExtensionCase(provider, caseID string) bool {
@@ -33,15 +37,15 @@ func PiExtensionIdentity() tool.Object {
 
 // Previously sealed recordings retain their original SDK and extension pair.
 func recordedPiVersion(version any) bool {
-	return version == PiVersion || version == "1.6.0"
+	return version == PiVersion || version == pi160Version
 }
 
 func recordedPiExtension(sdk tool.Object) bool {
 	expected := PiExtensionIdentity()
-	if sdk["version"] == "1.6.0" {
-		expected["version"] = "1.6.0"
-		expected["extensionRevision"] = "06cee197dfd031760d9a643eee9bcdecb4ceaeb0"
-		expected["extensionSHA256"] = "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d"
+	if sdk["version"] == pi160Version {
+		expected["version"] = pi160Version
+		expected["extensionRevision"] = pi160ExtensionRevision
+		expected["extensionSHA256"] = pi160ExtensionSHA256
 	}
 	return reflect.DeepEqual(sdk, expected)
 }

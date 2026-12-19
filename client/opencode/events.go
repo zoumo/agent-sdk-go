@@ -6,7 +6,6 @@ import (
 	"context"
 	"encoding/json"
 	"io"
-	"net/http"
 	"time"
 )
 
@@ -38,7 +37,7 @@ const maxEventSize = 8 << 20
 func (c *Client) Subscribe(ctx context.Context) (*Stream, error) {
 	ctx, cancel := c.bind(ctx)
 	timer := time.AfterFunc(c.control.Timeout, cancel)
-	res, err := c.request(ctx, http.MethodGet, "event", nil, "text/event-stream")
+	res, err := c.subscribe(ctx)
 	s := &Stream{client: c, ctx: ctx, cancel: cancel}
 	if err == nil {
 		context.AfterFunc(ctx, func() {

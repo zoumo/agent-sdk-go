@@ -5,14 +5,46 @@ import (
 	"net/http"
 	"regexp"
 
-	v2 "github.com/acksell/opencode-go-sdk/sdk/v2"
+	"github.com/zoumo/agent-sdk-go/client/opencode/internal/wire"
+)
+
+// Native protocol types used by callers. The generated HTTP client stays private.
+type (
+	ServerInfo                    = wire.ServerInfo
+	SessionInfo                   = wire.SessionInfo
+	SessionCreateRequest          = wire.SessionCreateJSONRequestBody
+	LocationPublicRef             = wire.LocationPublicRef
+	ModelRef                      = wire.ModelRef
+	SessionMetadata               = wire.SessionMetadata
+	PermissionRule                = wire.PermissionRule
+	PermissionRuleset             = wire.PermissionRuleset
+	PermissionEffect              = wire.PermissionEffect
+	SessionPromptRequest          = wire.SessionPromptJSONRequestBody
+	SessionInboxUser              = wire.SessionInboxUser
+	SessionInboxDelivery          = wire.SessionInboxDelivery
+	PromptAgentAttachment         = wire.PromptAgentAttachment
+	PromptInputFileAttachment     = wire.PromptInputFileAttachment
+	PromptSkillAttachment         = wire.PromptSkillAttachment
+	SessionPermissionReplyRequest = wire.SessionPermissionReplyJSONRequestBody
+	PermissionReply               = wire.PermissionReply
+	FormReply                     = wire.FormReply
+	FormAnswer                    = wire.FormAnswer
+	FormValue                     = wire.FormValue
+)
+
+const (
+	SessionInboxDeliverySteer = wire.Steer
+	SessionInboxDeliveryQueue = wire.Queue
 )
 
 var validID = regexp.MustCompile("^[a-zA-Z0-9_-]+$")
 
-func (c *Client) Info(ctx context.Context) (*v2.ServerInfo, error) {
-	var info v2.ServerInfo
-	if err := c.call(ctx, http.MethodGet, "info", nil, &info); err != nil {
+func (c *Client) Info(ctx context.Context) (*ServerInfo, error) {
+	var info ServerInfo
+	err := c.call(ctx, &info, func(ctx context.Context) (*http.Response, error) {
+		return c.api.ServerInfo(ctx)
+	})
+	if err != nil {
 		return nil, err
 	}
 	if info.Version == "" {
@@ -21,59 +53,63 @@ func (c *Client) Info(ctx context.Context) (*v2.ServerInfo, error) {
 	return &info, nil
 }
 
-func (c *Client) CreateSession(ctx context.Context, req *v2.SessionCreateRequest) (*v2.SessionInfo, error) {
+func (c *Client) CreateSession(ctx context.Context, req *SessionCreateRequest) (*SessionInfo, error) {
 	if req == nil {
 		return nil, ErrRequest
 	}
-	var res v2.SessionCreateResponse
-	if err := c.call(ctx, http.MethodPost, "session", req, &res); err != nil {
-		return nil, err
-	}
-	if !validSession(res.Data) || (req.ID != nil && res.Data.ID != *req.ID) {
-		return nil, ErrProtocol
-	}
-	return res.Data, nil
+	return c.session(ctx, req.ID, func(ctx context.Context) (*http.Response, error) {
+		return c.api.SessionCreate(ctx, *req)
+	})
 }
 
-func validSession(s *v2.SessionInfo) bool {
-	return s != nil && validID.MatchString(s.ID) && s.Location != nil && s.Location.Directory != ""
-}
-
-func (c *Client) GetSession(ctx context.Context, id v2.SessionID) (*v2.SessionInfo, error) {
+func (c *Client) GetSession(ctx context.Context, id string) (*SessionInfo, error) {
 	if !validID.MatchString(id) {
 		return nil, ErrRequest
 	}
-	var res v2.SessionGetResponse
-	if err := c.call(ctx, http.MethodGet, "session/"+id, nil, &res); err != nil {
+	return c.session(ctx, &id, func(ctx context.Context) (*http.Response, error) {
+		return c.api.SessionGet(ctx, id)
+	})
+}
+
+func (c *Client) session(ctx context.Context, id *string, send func(context.Context) (*http.Response, error)) (*SessionInfo, error) {
+	var res struct {
+		Data SessionInfo `json:"data"`
+	}
+	if err := c.call(ctx, &res, send); err != nil {
 		return nil, err
 	}
-	if !validSession(res.Data) || res.Data.ID != id {
+	if !validID.MatchString(res.Data.ID) || res.Data.Location.Directory == "" || (id != nil && res.Data.ID != *id) {
 		return nil, ErrProtocol
 	}
-	return res.Data, nil
+	return &res.Data, nil
 }
 
 // Prompt returns the server's inbox receipt. A transport error leaves delivery unknown.
-func (c *Client) Prompt(ctx context.Context, req *v2.SessionPromptRequest) (*v2.SessionInboxUser, error) {
-	if req == nil || !validID.MatchString(req.SessionID) {
+func (c *Client) Prompt(ctx context.Context, sessionID string, req *SessionPromptRequest) (*SessionInboxUser, error) {
+	if req == nil || !validID.MatchString(sessionID) {
 		return nil, ErrRequest
 	}
-	var res v2.SessionPromptResponse
-	if err := c.call(ctx, http.MethodPost, "session/"+req.SessionID+"/prompt", req, &res); err != nil {
+	var res struct {
+		Data SessionInboxUser `json:"data"`
+	}
+	err := c.call(ctx, &res, func(ctx context.Context) (*http.Response, error) {
+		return c.api.SessionPrompt(ctx, sessionID, *req)
+	})
+	if err != nil {
 		return nil, err
 	}
-	item := res.Data
-	if item == nil || item.Type != v2.SessionInboxUserTypeUser || !validID.MatchString(item.ID) || item.SessionID != req.SessionID || (req.ID != nil && item.ID != *req.ID) {
+	item := &res.Data
+	if item.Type != wire.User || !validID.MatchString(item.ID) || item.SessionID != sessionID || (req.ID != nil && item.ID != *req.ID) {
 		return nil, ErrProtocol
 	}
-	if item.Delivery != v2.SessionInboxDeliverySteer && item.Delivery != v2.SessionInboxDeliveryQueue {
+	if !item.Delivery.Valid() {
 		return nil, ErrProtocol
 	}
 	return item, nil
 }
 
 // Interrupt targets the current execution without resuming pending items.
-func (c *Client) Interrupt(ctx context.Context, id v2.SessionID) (bool, error) {
+func (c *Client) Interrupt(ctx context.Context, id string) (bool, error) {
 	if !validID.MatchString(id) {
 		return false, ErrRequest
 	}
@@ -81,7 +117,10 @@ func (c *Client) Interrupt(ctx context.Context, id v2.SessionID) (bool, error) {
 	var res struct {
 		Interrupted *bool `json:"interrupted"`
 	}
-	if err := c.call(ctx, http.MethodPost, "session/"+id+"/interrupt", nil, &res); err != nil {
+	err := c.call(ctx, &res, func(ctx context.Context) (*http.Response, error) {
+		return c.api.SessionInterrupt(ctx, id, nil)
+	})
+	if err != nil {
 		return false, err
 	}
 	if res.Interrupted == nil {
@@ -90,16 +129,20 @@ func (c *Client) Interrupt(ctx context.Context, id v2.SessionID) (bool, error) {
 	return *res.Interrupted, nil
 }
 
-func (c *Client) ReplyPermission(ctx context.Context, req *v2.SessionPermissionReplyRequest) error {
-	if req == nil || !validID.MatchString(req.SessionID) || !validID.MatchString(req.RequestID) {
+func (c *Client) ReplyPermission(ctx context.Context, sessionID, requestID string, req *SessionPermissionReplyRequest) error {
+	if req == nil || !validID.MatchString(sessionID) || !validID.MatchString(requestID) {
 		return ErrRequest
 	}
-	return c.call(ctx, http.MethodPost, "session/"+req.SessionID+"/permission/"+req.RequestID+"/reply", req, nil)
+	return c.call(ctx, nil, func(ctx context.Context) (*http.Response, error) {
+		return c.api.SessionPermissionReply(ctx, sessionID, requestID, *req)
+	})
 }
 
-func (c *Client) ReplyForm(ctx context.Context, req *v2.FormReply) error {
-	if req == nil || !validID.MatchString(req.SessionID) || !validID.MatchString(req.FormID) {
+func (c *Client) ReplyForm(ctx context.Context, sessionID, formID string, req *FormReply) error {
+	if req == nil || !validID.MatchString(sessionID) || !validID.MatchString(formID) {
 		return ErrRequest
 	}
-	return c.call(ctx, http.MethodPost, "session/"+req.SessionID+"/form/"+req.FormID+"/reply", req, nil)
+	return c.call(ctx, nil, func(ctx context.Context) (*http.Response, error) {
+		return c.api.SessionFormReply(ctx, sessionID, formID, *req)
+	})
 }

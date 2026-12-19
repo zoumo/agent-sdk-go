@@ -4,10 +4,10 @@ go 1.27.0
 
 require (
 	github.com/Masterminds/semver/v3 v3.5.0
-	github.com/acksell/opencode-go-sdk/sdk/v2 v2.6.4
 	github.com/coder/websocket v1.8.15
 	github.com/google/uuid v1.6.0
 	github.com/ironpark/acp-go v0.8.0
+	github.com/oapi-codegen/runtime v1.10.0
 	github.com/pelletier/go-toml/v2 v2.4.3
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.1.0
@@ -25,6 +25,7 @@ require (
 )
 
 require (
+	github.com/apapsch/go-jsonmerge/v2 v2.0.0 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/go-logr/logr v1.4.4 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect

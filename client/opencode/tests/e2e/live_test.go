@@ -7,7 +7,6 @@ import (
 	"testing"
 	"time"
 
-	v2 "github.com/acksell/opencode-go-sdk/sdk/v2"
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/client/opencode"
@@ -43,14 +42,14 @@ func TestLiveConversation(t *testing.T) {
 	stream, err := client.Subscribe(ctx)
 	require.NoError(t, err)
 	defer stream.Close()
-	session, err := client.CreateSession(ctx, &v2.SessionCreateRequest{
-		Location: &v2.LocationPublicRef{Directory: dir},
-		Model:    &v2.ModelRef{ProviderID: "magpie", ID: "group/worker"},
+	session, err := client.CreateSession(ctx, &opencode.SessionCreateRequest{
+		Location: &opencode.LocationPublicRef{Directory: dir},
+		Model:    &opencode.ModelRef{ProviderID: "magpie", ID: "group/worker"},
 	})
 	require.NoError(t, err)
 	require.Equal(t, dir, session.Location.Directory)
-	delivery := v2.SessionInboxDeliverySteer
-	receipt, err := client.Prompt(ctx, &v2.SessionPromptRequest{SessionID: session.ID, Text: "Reply exactly ALPHA. No tools.", Delivery: &delivery})
+	delivery := opencode.SessionInboxDeliverySteer
+	receipt, err := client.Prompt(ctx, session.ID, &opencode.SessionPromptRequest{Text: "Reply exactly ALPHA. No tools.", Delivery: &delivery})
 	require.NoError(t, err)
 	require.Equal(t, delivery, receipt.Delivery)
 	var output string
@@ -59,7 +58,10 @@ consume:
 		e, err := stream.Recv()
 		require.NoError(t, err)
 		if e.Type == "session.text.delta" {
-			var delta v2.SessionTextDeltaData
+			var delta struct {
+				SessionID string `json:"sessionID"`
+				Delta     string `json:"delta"`
+			}
 			require.NoError(t, json.Unmarshal(e.Data, &delta))
 			if delta.SessionID == session.ID {
 				output += delta.Delta

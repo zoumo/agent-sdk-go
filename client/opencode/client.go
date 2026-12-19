@@ -1,13 +1,7 @@
 // Package opencode connects to an externally managed OpenCode v2 server.
-//
-// The community github.com/acksell/opencode-go-sdk/sdk/v2 v2.6.4 supplies
-// generated wire types and JSON codecs. Its generated caller retries by
-// default and can expose error bodies. We own HTTP to enforce one submission,
-// strict response validation, credential confinement and independent SSE limits.
 package opencode
 
 import (
-	"bytes"
 	"context"
 	"crypto/tls"
 	"encoding/json"
@@ -20,6 +14,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/zoumo/agent-sdk-go/client/opencode/internal/wire"
 )
 
 // ConnectOptions specifies a server origin. HTTP is restricted to loopback.
@@ -35,6 +31,7 @@ type ConnectOptions struct {
 }
 
 type Client struct {
+	api                *wire.Client
 	origin             string
 	username, password string
 	control, events    *http.Client
@@ -98,7 +95,7 @@ func New(opts ConnectOptions) (*Client, error) {
 		}
 	}
 	lifetime, cancel := context.WithCancel(context.Background())
-	return &Client{
+	client := &Client{
 		origin:   u.Scheme + "://" + u.Host,
 		username: opts.Username,
 		password: opts.Password,
@@ -106,7 +103,13 @@ func New(opts ConnectOptions) (*Client, error) {
 		events:   pool(0),
 		lifetime: lifetime,
 		cancel:   cancel,
-	}, nil
+	}
+	client.api, err = wire.NewClient(client.origin, wire.WithHTTPClient(client.control), wire.WithRequestEditorFn(client.prepare))
+	if err != nil {
+		cancel()
+		return nil, ErrRequest
+	}
+	return client, nil
 }
 
 // Close cancels local calls and subscriptions. The remote sessions survive.
@@ -139,39 +142,34 @@ func (c *Client) failure(ctx context.Context, err error) error {
 	return ErrTransport
 }
 
-func (c *Client) request(ctx context.Context, method, path string, input any, accept string) (*http.Response, error) {
+func (c *Client) prepare(_ context.Context, req *http.Request) error {
 	if c.lifetime.Err() != nil {
-		return nil, ErrClosed
-	}
-	var body io.Reader
-	if input != nil {
-		b, err := json.Marshal(input)
-		if err != nil {
-			return nil, ErrRequest
-		}
-		body = bytes.NewReader(b)
-	}
-	req, err := http.NewRequestWithContext(ctx, method, c.origin+"/api/"+path, body)
-	if err != nil {
-		return nil, ErrRequest
+		return ErrClosed
 	}
 	if c.username != "" {
 		req.SetBasicAuth(c.username, c.password)
 	}
-	if body != nil {
-		req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json")
+	return nil
+}
+
+func (c *Client) subscribe(ctx context.Context) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.origin+"/api/event", http.NoBody)
+	if err != nil {
+		return nil, ErrRequest
 	}
-	pool := c.control
-	if accept == "text/event-stream" {
-		pool = c.events
+	if err := c.prepare(ctx, req); err != nil {
+		return nil, err
 	}
-	if accept != "" {
-		req.Header.Set("Accept", accept)
-	}
-	res, err := pool.Do(req)
+	req.Header.Set("Accept", "text/event-stream")
+	res, err := c.events.Do(req)
 	if err != nil {
 		return nil, c.failure(ctx, err)
 	}
+	return validateResponse(res, "text/event-stream")
+}
+
+func validateResponse(res *http.Response, accept string) (*http.Response, error) {
 	if res.StatusCode < 200 || res.StatusCode >= 300 {
 		res.Body.Close()
 		return nil, &HTTPError{StatusCode: res.StatusCode}
@@ -184,14 +182,25 @@ func (c *Client) request(ctx context.Context, method, path string, input any, ac
 	return res, nil
 }
 
-func (c *Client) call(ctx context.Context, method, path string, input, output any) error {
+// Use generated operations with raw HTTP responses so status, media type
+// and size are checked before decoding server-controlled data.
+func (c *Client) call(ctx context.Context, output any, send func(context.Context) (*http.Response, error)) error {
 	ctx, cancel := c.bind(ctx)
 	defer cancel()
+	res, err := send(ctx)
+	if err != nil {
+		var requestError *json.UnsupportedValueError
+		var unsupported *json.UnsupportedTypeError
+		if errors.As(err, &requestError) || errors.As(err, &unsupported) {
+			return ErrRequest
+		}
+		return c.failure(ctx, err)
+	}
 	accept := "application/json"
 	if output == nil {
 		accept = ""
 	}
-	res, err := c.request(ctx, method, path, input, accept)
+	res, err = validateResponse(res, accept)
 	if err != nil {
 		return err
 	}

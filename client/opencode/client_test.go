@@ -12,7 +12,6 @@ import (
 	"testing"
 	"time"
 
-	v2 "github.com/acksell/opencode-go-sdk/sdk/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -49,6 +48,8 @@ func TestStalledStreamAllowsControl(t *testing.T) {
 			assert.NoError(t, err)
 			assert.JSONEq(t, `{"location":{"directory":"/remote"},"model":{"providerID":"magpie","id":"group/worker"}}`, string(b))
 			fmt.Fprint(w, `{"data":{"id":"ses_a","location":{"directory":"/remote"}}}`)
+		case "GET /api/session/ses_a":
+			fmt.Fprint(w, `{"data":{"id":"ses_a","location":{"directory":"/remote"},"time":{"created":1797654321123}}}`)
 		case "POST /api/session/ses_a/prompt":
 			b, err := io.ReadAll(r.Body)
 			assert.NoError(t, err)
@@ -56,7 +57,15 @@ func TestStalledStreamAllowsControl(t *testing.T) {
 			fmt.Fprint(w, `{"data":{"id":"msg_a","sessionID":"ses_a","delivery":"steer","type":"user"}}`)
 		case "POST /api/session/ses_a/interrupt":
 			fmt.Fprint(w, `{"interrupted":true}`)
-		case "POST /api/session/ses_a/permission/per_a/reply", "POST /api/session/ses_a/form/frm_a/reply":
+		case "POST /api/session/ses_a/permission/per_a/reply":
+			b, err := io.ReadAll(r.Body)
+			assert.NoError(t, err)
+			assert.JSONEq(t, `{"decision":"once"}`, string(b))
+			w.WriteHeader(http.StatusNoContent)
+		case "POST /api/session/ses_a/form/frm_a/reply":
+			b, err := io.ReadAll(r.Body)
+			assert.NoError(t, err)
+			assert.JSONEq(t, `{"answer":{"name":"Ada"}}`, string(b))
 			w.WriteHeader(http.StatusNoContent)
 		default:
 			http.NotFound(w, r)
@@ -67,20 +76,26 @@ func TestStalledStreamAllowsControl(t *testing.T) {
 	ctx := t.Context()
 	stream, err := client.Subscribe(ctx)
 	require.NoError(t, err)
-	session, err := client.CreateSession(ctx, &v2.SessionCreateRequest{
-		Location: &v2.LocationPublicRef{Directory: "/remote"}, Model: &v2.ModelRef{ProviderID: "magpie", ID: "group/worker"},
+	session, err := client.CreateSession(ctx, &opencode.SessionCreateRequest{
+		Location: &opencode.LocationPublicRef{Directory: "/remote"}, Model: &opencode.ModelRef{ProviderID: "magpie", ID: "group/worker"},
 	})
 	require.NoError(t, err)
-	id := v2.SessionMessageID("msg_a")
-	delivery := v2.SessionInboxDeliverySteer
-	item, err := client.Prompt(ctx, &v2.SessionPromptRequest{SessionID: session.ID, ID: &id, Text: "hello", Delivery: &delivery})
+	saved, err := client.GetSession(ctx, session.ID)
+	require.NoError(t, err)
+	assert.Equal(t, session.Location, saved.Location)
+	assert.InDelta(t, 1797654321123, saved.Time.Created, 0)
+	id := "msg_a"
+	delivery := opencode.SessionInboxDeliverySteer
+	item, err := client.Prompt(ctx, session.ID, &opencode.SessionPromptRequest{ID: &id, Text: "hello", Delivery: &delivery})
 	require.NoError(t, err)
 	assert.Equal(t, id, item.ID)
 	interrupted, err := client.Interrupt(ctx, session.ID)
 	require.NoError(t, err)
 	assert.True(t, interrupted)
-	require.NoError(t, client.ReplyPermission(ctx, &v2.SessionPermissionReplyRequest{SessionID: session.ID, RequestID: "per_a", Decision: "once"}))
-	require.NoError(t, client.ReplyForm(ctx, &v2.FormReply{SessionID: session.ID, FormID: "frm_a", Answer: v2.FormAnswer{}}))
+	require.NoError(t, client.ReplyPermission(ctx, session.ID, "per_a", &opencode.SessionPermissionReplyRequest{Decision: "once"}))
+	var value opencode.FormValue
+	require.NoError(t, value.FromFormValue0("Ada"))
+	require.NoError(t, client.ReplyForm(ctx, session.ID, "frm_a", &opencode.FormReply{Answer: opencode.FormAnswer{"name": value}}))
 	require.NoError(t, client.Close())
 	require.NoError(t, client.Close())
 	_, err = stream.Recv()
@@ -170,7 +185,7 @@ func TestRejectResponses(t *testing.T) {
 			}))
 			t.Cleanup(server.Close)
 			client := connect(t, opencode.ConnectOptions{URL: server.URL, Password: "secret"})
-			_, err := client.Prompt(t.Context(), &v2.SessionPromptRequest{SessionID: "ses_a", Text: "secret"})
+			_, err := client.Prompt(t.Context(), "ses_a", &opencode.SessionPromptRequest{Text: "secret"})
 			require.Error(t, err)
 			assert.NotContains(t, err.Error(), "secret")
 			assert.EqualValues(t, 1, calls.Load())

@@ -1458,6 +1458,42 @@ func (e UnknownErrorEncodedTag) Valid() bool {
 	}
 }
 
+// Defines values for SessionListParamsOrder0.
+const (
+	SessionListParamsOrder0Asc  SessionListParamsOrder0 = "asc"
+	SessionListParamsOrder0Desc SessionListParamsOrder0 = "desc"
+)
+
+// Valid indicates whether the value is a known member of the SessionListParamsOrder0 enum.
+func (e SessionListParamsOrder0) Valid() bool {
+	switch e {
+	case SessionListParamsOrder0Asc:
+		return true
+	case SessionListParamsOrder0Desc:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SessionListParamsArchived.
+const (
+	SessionListParamsArchivedFalse SessionListParamsArchived = "false"
+	SessionListParamsArchivedTrue  SessionListParamsArchived = "true"
+)
+
+// Valid indicates whether the value is a known member of the SessionListParamsArchived enum.
+func (e SessionListParamsArchived) Valid() bool {
+	switch e {
+	case SessionListParamsArchivedFalse:
+		return true
+	case SessionListParamsArchivedTrue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SessionInterruptParamsResume.
 const (
 	SessionInterruptParamsResumeFalse SessionInterruptParamsResume = "false"
@@ -1478,16 +1514,16 @@ func (e SessionInterruptParamsResume) Valid() bool {
 
 // Defines values for SessionMessageListParamsOrder0.
 const (
-	Asc  SessionMessageListParamsOrder0 = "asc"
-	Desc SessionMessageListParamsOrder0 = "desc"
+	SessionMessageListParamsOrder0Asc  SessionMessageListParamsOrder0 = "asc"
+	SessionMessageListParamsOrder0Desc SessionMessageListParamsOrder0 = "desc"
 )
 
 // Valid indicates whether the value is a known member of the SessionMessageListParamsOrder0 enum.
 func (e SessionMessageListParamsOrder0) Valid() bool {
 	switch e {
-	case Asc:
+	case SessionMessageListParamsOrder0Asc:
 		return true
-	case Desc:
+	case SessionMessageListParamsOrder0Desc:
 		return true
 	default:
 		return false
@@ -2833,6 +2869,18 @@ type SessionNotFoundErrorEncoded struct {
 // SessionNotFoundErrorEncodedTag defines model for SessionNotFoundErrorEncoded.Tag.
 type SessionNotFoundErrorEncodedTag string
 
+// SessionsCursor Opaque pagination cursor returned as cursor.previous or cursor.next in the previous response.
+type SessionsCursor = string
+
+// SessionsResponse defines model for SessionsResponse.
+type SessionsResponse struct {
+	Cursor struct {
+		Next     *SessionsCursor `json:"next"`
+		Previous *SessionsCursor `json:"previous"`
+	} `json:"cursor"`
+	Data []SessionInfo `json:"data"`
+}
+
 // ShellID defines model for Shell.ID.
 type ShellID = string
 
@@ -2955,6 +3003,58 @@ type McpListParams struct {
 		// Directory Absolute path of the directory.
 		Directory *string `json:"directory"`
 	} `json:"location,omitempty"`
+}
+
+// SessionListParams defines parameters for SessionList.
+type SessionListParams struct {
+	// Limit Maximum number of sessions to return. Defaults to the newest 50 sessions.
+	Limit *SessionListParamsLimit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Order Session order for the first page. Use desc for newest first or asc for oldest first.
+	Order *SessionListParamsOrder `form:"order,omitempty" json:"order,omitempty"`
+
+	// Search Only sessions whose title contains this text, ignoring case. % and _ act as wildcards.
+	Search *string `form:"search,omitempty" json:"search,omitempty"`
+
+	// ParentID Filter by parent session. Use null to return only root sessions.
+	ParentID *string `form:"parentID,omitempty" json:"parentID,omitempty"`
+
+	// Archived Filter by archive state. Use true to return only archived sessions or false to exclude them. Omit to include both.
+	Archived *SessionListParamsArchived `form:"archived,omitempty" json:"archived,omitempty"`
+
+	// Directory Only sessions whose directory is exactly this absolute path.
+	Directory *AbsolutePath `form:"directory,omitempty" json:"directory,omitempty"`
+	Project   *ProjectID    `form:"project,omitempty" json:"project,omitempty"`
+
+	// Subpath With project, only sessions at this path relative to the project directory.
+	Subpath *RelativePath `form:"subpath,omitempty" json:"subpath,omitempty"`
+
+	// Cursor Opaque cursor from a previous page's cursor.next or cursor.previous. It carries that page's filters and order, so other filters are ignored.
+	Cursor *SessionsCursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
+// SessionListParamsLimit0 defines parameters for SessionList.
+type SessionListParamsLimit0 = string
+
+// SessionListParamsLimit defines parameters for SessionList.
+type SessionListParamsLimit struct {
+	union json.RawMessage
+}
+
+// SessionListParamsOrder0 defines parameters for SessionList.
+type SessionListParamsOrder0 string
+
+// SessionListParamsOrder defines parameters for SessionList.
+type SessionListParamsOrder struct {
+	union json.RawMessage
+}
+
+// SessionListParamsArchived defines parameters for SessionList.
+type SessionListParamsArchived string
+
+// SessionList400JSONResponseBody defines the 400 response body for SessionList for application/json ContentType.
+type SessionList400JSONResponseBody struct {
+	union json.RawMessage
 }
 
 // SessionCreateJSONBody defines body for SessionCreate for application/json ContentType.
@@ -5486,6 +5586,174 @@ func (t *ExperimentalMcpAddJSONBody_Config) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsSessionListParamsLimit0 returns the union data inside the SessionListParamsLimit as a SessionListParamsLimit0
+func (t SessionListParamsLimit) AsSessionListParamsLimit0() (SessionListParamsLimit0, error) {
+	var body SessionListParamsLimit0
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionListParamsLimit0 overwrites any union data inside the SessionListParamsLimit as the provided SessionListParamsLimit0
+func (t *SessionListParamsLimit) FromSessionListParamsLimit0(v SessionListParamsLimit0) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionListParamsLimit0 performs a merge with any union data inside the SessionListParamsLimit, using the provided SessionListParamsLimit0
+func (t *SessionListParamsLimit) MergeSessionListParamsLimit0(v SessionListParamsLimit0) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// UnmarshalText sets the union from the text of a path, query, header or cookie
+// parameter, which carries no JSON type.
+// The text is taken as a string.
+func (t *SessionListParamsLimit) UnmarshalText(text []byte) error {
+	b, err := runtime.JSONMarshal(string(text))
+	if err != nil {
+		return err
+	}
+	t.union = b
+	return nil
+}
+
+// Bind implements runtime.Binder, which binds exploded query parameters; see UnmarshalText.
+func (t *SessionListParamsLimit) Bind(src string) error {
+	return t.UnmarshalText([]byte(src))
+}
+
+func (t SessionListParamsLimit) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SessionListParamsLimit) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsSessionListParamsOrder0 returns the union data inside the SessionListParamsOrder as a SessionListParamsOrder0
+func (t SessionListParamsOrder) AsSessionListParamsOrder0() (SessionListParamsOrder0, error) {
+	var body SessionListParamsOrder0
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionListParamsOrder0 overwrites any union data inside the SessionListParamsOrder as the provided SessionListParamsOrder0
+func (t *SessionListParamsOrder) FromSessionListParamsOrder0(v SessionListParamsOrder0) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionListParamsOrder0 performs a merge with any union data inside the SessionListParamsOrder, using the provided SessionListParamsOrder0
+func (t *SessionListParamsOrder) MergeSessionListParamsOrder0(v SessionListParamsOrder0) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// UnmarshalText sets the union from the text of a path, query, header or cookie
+// parameter, which carries no JSON type.
+// The text is taken as a string.
+func (t *SessionListParamsOrder) UnmarshalText(text []byte) error {
+	b, err := runtime.JSONMarshal(string(text))
+	if err != nil {
+		return err
+	}
+	t.union = b
+	return nil
+}
+
+// Bind implements runtime.Binder, which binds exploded query parameters; see UnmarshalText.
+func (t *SessionListParamsOrder) Bind(src string) error {
+	return t.UnmarshalText([]byte(src))
+}
+
+func (t SessionListParamsOrder) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SessionListParamsOrder) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsInvalidCursorErrorEncoded returns the union data inside the SessionList400JSONResponseBody as a InvalidCursorErrorEncoded
+func (t SessionList400JSONResponseBody) AsInvalidCursorErrorEncoded() (InvalidCursorErrorEncoded, error) {
+	var body InvalidCursorErrorEncoded
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromInvalidCursorErrorEncoded overwrites any union data inside the SessionList400JSONResponseBody as the provided InvalidCursorErrorEncoded
+func (t *SessionList400JSONResponseBody) FromInvalidCursorErrorEncoded(v InvalidCursorErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeInvalidCursorErrorEncoded performs a merge with any union data inside the SessionList400JSONResponseBody, using the provided InvalidCursorErrorEncoded
+func (t *SessionList400JSONResponseBody) MergeInvalidCursorErrorEncoded(v InvalidCursorErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsInvalidRequestErrorEncoded returns the union data inside the SessionList400JSONResponseBody as a InvalidRequestErrorEncoded
+func (t SessionList400JSONResponseBody) AsInvalidRequestErrorEncoded() (InvalidRequestErrorEncoded, error) {
+	var body InvalidRequestErrorEncoded
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromInvalidRequestErrorEncoded overwrites any union data inside the SessionList400JSONResponseBody as the provided InvalidRequestErrorEncoded
+func (t *SessionList400JSONResponseBody) FromInvalidRequestErrorEncoded(v InvalidRequestErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeInvalidRequestErrorEncoded performs a merge with any union data inside the SessionList400JSONResponseBody, using the provided InvalidRequestErrorEncoded
+func (t *SessionList400JSONResponseBody) MergeInvalidRequestErrorEncoded(v InvalidRequestErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SessionList400JSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SessionList400JSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsSessionNotFoundErrorEncoded returns the union data inside the SessionUpdate404JSONResponseBody as a SessionNotFoundErrorEncoded
 func (t SessionUpdate404JSONResponseBody) AsSessionNotFoundErrorEncoded() (SessionNotFoundErrorEncoded, error) {
 	var body SessionNotFoundErrorEncoded
@@ -6612,6 +6880,13 @@ type ClientInterface interface {
 	// Corresponds with GET /api/mcp (the `McpList` operationId).
 	McpList(ctx context.Context, params *McpListParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// SessionList List sessions
+	//
+	// Retrieve sessions in the requested order. Items keep that order across pages; use cursor.next or cursor.previous to move through the ordered list.
+	//
+	// Corresponds with GET /api/session (the `SessionList` operationId).
+	SessionList(ctx context.Context, params *SessionListParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// SessionCreateWithBody Create session
 	//
 	// Create a session at the requested location. A parentID creates a linked child session at its parent's location.
@@ -6964,6 +7239,23 @@ func (c *Client) ServerInfo(ctx context.Context, reqEditors ...RequestEditorFn) 
 // Corresponds with GET /api/mcp (the `McpList` operationId).
 func (c *Client) McpList(ctx context.Context, params *McpListParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewMcpListRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SessionList List sessions
+//
+// Retrieve sessions in the requested order. Items keep that order across pages; use cursor.next or cursor.previous to move through the ordered list.
+//
+// Corresponds with GET /api/session (the `SessionList` operationId).
+func (c *Client) SessionList(ctx context.Context, params *SessionListParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSessionListRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -7736,6 +8028,156 @@ func NewMcpListRequest(server string, params *McpListParams) (*http.Request, err
 		if params.Location != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("deepObject", true, "location", *params.Location, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "object", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSessionListRequest constructs an http.Request for the SessionList method
+func NewSessionListRequest(server string, params *SessionListParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/session"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Order != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "order", *params.Order, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Search != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "search", *params.Search, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ParentID != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "parentID", *params.ParentID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Archived != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "archived", *params.Archived, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Directory != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "directory", *params.Directory, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Project != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "project", *params.Project, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Subpath != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "subpath", *params.Subpath, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -8670,6 +9112,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /api/mcp (the `McpList` operationId).
 	McpListWithResponse(ctx context.Context, params *McpListParams, reqEditors ...RequestEditorFn) (*McpListHTTPResponse, error)
 
+	// SessionListWithResponse List sessions
+	//
+	// Retrieve sessions in the requested order. Items keep that order across pages; use cursor.next or cursor.previous to move through the ordered list.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/session (the `SessionList` operationId).
+	SessionListWithResponse(ctx context.Context, params *SessionListParams, reqEditors ...RequestEditorFn) (*SessionListHTTPResponse, error)
+
 	// SessionCreateWithBodyWithResponse Create session
 	//
 	// Create a session at the requested location. A parentID creates a linked child session at its parent's location.
@@ -9297,6 +9748,61 @@ func (r McpListHTTPResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r McpListHTTPResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SessionListHTTPResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SessionsResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *SessionList400JSONResponseBody
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *UnauthorizedErrorEncoded
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SessionListHTTPResponse) GetJSON200() *SessionsResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SessionListHTTPResponse) GetJSON400() *SessionList400JSONResponseBody {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SessionListHTTPResponse) GetJSON401() *UnauthorizedErrorEncoded {
+	return r.JSON401
+}
+
+// GetBody returns the raw response body bytes
+func (r SessionListHTTPResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SessionListHTTPResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SessionListHTTPResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SessionListHTTPResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -10486,6 +10992,21 @@ func (c *ClientWithResponses) McpListWithResponse(ctx context.Context, params *M
 	return ParseMcpListHTTPResponse(rsp)
 }
 
+// SessionListWithResponse List sessions
+//
+// Retrieve sessions in the requested order. Items keep that order across pages; use cursor.next or cursor.previous to move through the ordered list.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/session (the `SessionList` operationId).
+func (c *ClientWithResponses) SessionListWithResponse(ctx context.Context, params *SessionListParams, reqEditors ...RequestEditorFn) (*SessionListHTTPResponse, error) {
+	rsp, err := c.SessionList(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSessionListHTTPResponse(rsp)
+}
+
 // SessionCreateWithBodyWithResponse Create session
 //
 // Create a session at the requested location. A parentID creates a linked child session at its parent's location.
@@ -11158,6 +11679,46 @@ func ParseMcpListHTTPResponse(rsp *http.Response) (*McpListHTTPResponse, error) 
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSessionListHTTPResponse parses an HTTP response from a SessionListWithResponse call
+func ParseSessionListHTTPResponse(rsp *http.Response) (*SessionListHTTPResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SessionListHTTPResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SessionsResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest SessionList400JSONResponseBody
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest UnauthorizedErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
 
 	}
 

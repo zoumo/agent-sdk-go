@@ -28,17 +28,27 @@ func (s *session) resume(ctx context.Context, cfg *configuration, requireUnarchi
 	if requireUnarchived && info.Time.Archived != nil {
 		return &agent.Error{Code: agent.ErrorFailedPrecondition, Reason: agent.ErrorReasonSessionArchived}
 	}
+	members, err := s.restoreChildren(ctx)
+	if err != nil {
+		return err
+	}
 	history, err := s.messageSnapshot(ctx)
 	if err != nil {
 		return nativeError("resume_messages_failed", err)
 	}
-	permissions, err := client.ListPermissions(ctx, s.id)
-	if err != nil {
-		return nativeError("resume_permissions_failed", err)
-	}
-	forms, err := client.ListForms(ctx, s.id)
-	if err != nil {
-		return nativeError("resume_forms_failed", err)
+	var permissions []opencode.PermissionRequest
+	var forms []opencode.FormInfo
+	for _, id := range members {
+		requests, err := client.ListPermissions(ctx, id)
+		if err != nil {
+			return nativeError("resume_permissions_failed", err)
+		}
+		permissions = append(permissions, requests...)
+		pending, err := client.ListForms(ctx, id)
+		if err != nil {
+			return nativeError("resume_forms_failed", err)
+		}
+		forms = append(forms, pending...)
 	}
 	// A long history scan can overlap a new execution or a location change.
 	current, err := client.GetSession(ctx, s.id)
@@ -61,7 +71,7 @@ func (s *session) resume(ctx context.Context, cfg *configuration, requireUnarchi
 	}
 	buffer, latest := s.resumeBuffer(history, info.Time.Updated)
 	for _, p := range permissions {
-		if latest[resumeRequestKey{s.id, agent.InteractionPermission, p.ID}] != nil {
+		if latest[resumeRequestKey{p.SessionID, agent.InteractionPermission, p.ID}] != nil {
 			continue
 		}
 		if err := s.restoreRequest("permission.asked", p); err != nil {
@@ -69,7 +79,7 @@ func (s *session) resume(ctx context.Context, cfg *configuration, requireUnarchi
 		}
 	}
 	for _, form := range forms {
-		if latest[resumeRequestKey{s.id, agent.InteractionForm, form.ID}] != nil {
+		if latest[resumeRequestKey{form.SessionID, agent.InteractionForm, form.ID}] != nil {
 			continue
 		}
 		if err := s.restoreRequest("form.created", struct {
@@ -82,11 +92,7 @@ func (s *session) resume(ctx context.Context, cfg *configuration, requireUnarchi
 		if frame.superseded {
 			// Preserve the raw receive without giving a superseded request
 			// answer authority or closing its successor.
-			events, err := s.source.Batch(frame.event.Raw, nil)
-			if err != nil {
-				return err
-			}
-			if err := s.deliver(events); err != nil {
+			if err := s.publishBatch(frame.event, owner(frame.event), frame.event.Raw, nil); err != nil {
 				return err
 			}
 			continue
@@ -247,7 +253,7 @@ func (s *session) resumeBuffer(history map[string]bool, updated float64) ([]*res
 			continue
 		}
 		seen[event.ID] = true
-		if event.Created <= updated && strings.HasPrefix(event.Type, "session.") {
+		if owner(event) == s.id && event.Created <= updated && strings.HasPrefix(event.Type, "session.") {
 			var data struct{ InboxID, AssistantMessageID string }
 			if json.Unmarshal(event.Data, &data) == nil && (history[data.InboxID] || history[data.AssistantMessageID]) {
 				continue

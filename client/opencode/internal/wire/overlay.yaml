@@ -24,3 +24,7 @@ actions:
   - target: "$.components.schemas['Form.CreatePayload'].properties.id"
     update:
       x-omitempty: true
+  # Both parent filter variants (session ID and literal "null") are query strings.
+  - target: "$.paths['/api/session'].get.parameters[?(@.name == 'parentID')].schema"
+    update:
+      x-go-type: string

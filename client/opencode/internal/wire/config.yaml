@@ -8,6 +8,7 @@ output-options:
     - server.info
     - session.create
     - session.get
+    - session.list
     - session.prompt
     - session.interrupt
     - session.permission.reply

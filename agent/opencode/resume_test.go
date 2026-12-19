@@ -204,10 +204,17 @@ func TestResumeMergesBufferedEvents(t *testing.T) {
 	p.snapshot(info, `{"data":[]}`)
 	p.mu.Lock()
 	snapshot := p.control
+	p.children = map[string][]opencode.SessionInfo{
+		info.ID: {{ID: "ses_child", ParentID: &info.ID, Location: info.Location}},
+	}
 	permission := `{"id":"perm","sessionID":"ses_saved","action":"probe","resources":["demo"]}`
 	p.control = func(w http.ResponseWriter, r *http.Request) {
 		if path.Base(r.URL.Path) != "permission" {
 			snapshot(w, r)
+			return
+		}
+		if r.URL.Path == "/api/session/ses_child/permission" {
+			fmt.Fprint(w, `{"data":[{"id":"perm","sessionID":"ses_child","action":"child","resources":["child"]}]}`)
 			return
 		}
 		p.frames <- `{"id":"previous","type":"session.text.delta","created":1,"data":{"sessionID":"ses_saved","assistantMessageID":"older","delta":"history"}}`
@@ -232,7 +239,13 @@ func TestResumeMergesBufferedEvents(t *testing.T) {
 	p.frames <- `{"id":"reply","type":"permission.replied","data":{"sessionID":"ses_saved","requestID":"perm"}}`
 	e, err := reader.Next(ctx)
 	require.NoError(t, err)
+	child := e.Payload.(agent.InteractionRequestedPayload)
+	require.Equal(t, "child", child.Request.Title)
+	require.Equal(t, map[string]any{"opencode": map[string]any{"sessionID": "ses_child", "parentID": info.ID}}, e.Meta)
+	e, err = reader.Next(ctx)
+	require.NoError(t, err)
 	req := e.Payload.(agent.InteractionRequestedPayload)
+	require.NotEqual(t, child.Interaction, req.Interaction)
 	require.Equal(t, agent.InteractionPermission, req.Request.Kind)
 	require.Equal(t, "probe", req.Request.Title)
 	e, err = reader.Next(ctx)

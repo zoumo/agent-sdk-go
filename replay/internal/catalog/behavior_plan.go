@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"slices"
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 )
@@ -89,6 +90,12 @@ func CheckBehaviorCandidate(scenarios fs.FS, selected BehaviorSelection, plan to
 	if identityErr != nil {
 		return err
 	}
+	if frozen != nil && adoptedSibling(selected, *frozen, descriptorSHA256) {
+		// Recheck the complete current driver binding under its recorded
+		// identity. The caller keeps the selected behavior and assertions.
+		selected.BehaviorIdentity = *frozen
+		return CheckBehaviorMaterial(scenarios, selected, plan)
+	}
 	canReuse := reuseClaudeBaseline(selected, frozen, descriptorSHA256) ||
 		(frozen == nil && reusePiBaseline(selected, plan, descriptorSHA256))
 	if !canReuse || (frozen == nil && !errors.Is(err, ErrHistoricalBehaviorMaterial)) {
@@ -98,4 +105,38 @@ func CheckBehaviorCandidate(scenarios fs.FS, selected BehaviorSelection, plan to
 		Provider: selected.Provider, Case: selected.LegacyCase, Model: tool.Str(plan["model"]),
 	}, plan)
 	return err
+}
+
+// adoptedSibling permits only the phase pairs exercised by the adopted
+// full flows. Sharing a legacy case alone does not establish coverage.
+func adoptedSibling(selected BehaviorSelection, frozen BehaviorIdentity, descriptorSHA256 string) bool {
+	material := selected.Binding.BaselineMaterial
+	if material == nil || material.Provider != selected.Provider || material.LegacyCase != selected.LegacyCase ||
+		material.Verification != "passed" || material.Adoption != "admitted" ||
+		descriptorSHA256 == "" || material.DescriptorSHA256 != descriptorSHA256 {
+		return false
+	}
+	for _, flow := range adoptedFlows {
+		if selected.LegacyCase == flow.legacy && selected.Case == flow.selected &&
+			selected.Variant == flow.variant && slices.Contains(flow.providers, selected.Provider) {
+			expected := selected.BehaviorIdentity
+			expected.Case = flow.recorded
+			return frozen == expected
+		}
+	}
+	return false
+}
+
+var adoptedFlows = []struct {
+	legacy, selected, recorded, variant string
+	providers                           []string
+}{
+	{"SDK-CASE-027", "config.switch-effort-between-turns", "config.select-effort-at-open", "", []string{"codex", "pi"}},
+	{"SDK-CASE-027", "config.select-effort-at-open", "config.switch-effort-between-turns", "", []string{"antigravity"}},
+	{"SDK-CASE-031", "session.stop-core", "session.close-and-release", "", []string{"codex", "pi", "claude"}},
+	{"SDK-CASE-031", "session.close-and-release", "session.stop-core", "", []string{"antigravity"}},
+	{"SDK-CASE-045", "config.replace-system-instruction-at-resume", "config.append-system-instruction-at-open", "", []string{"codex", "pi"}},
+	{"SDK-CASE-045", "config.append-system-instruction-at-open", "config.replace-system-instruction-at-resume", "", []string{"antigravity", "claude"}},
+	{"SDK-CASE-042", "decision.decline-elicitation", "decision.accept-elicitation", "form", []string{"claude"}},
+	{"SDK-CASE-042", "decision.cancel-elicitation", "decision.accept-elicitation", "form", []string{"claude"}},
 }

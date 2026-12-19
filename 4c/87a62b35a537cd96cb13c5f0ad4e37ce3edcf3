@@ -1,0 +1,28 @@
+replay/drivers/README.md
+  h_23989114018fcb 108,114,119
+replay/drivers/pi/javascript/NOTICE
+  h_23989114018fcb 1,3-5
+replay/drivers/pi/javascript/cli.mjs
+  h_23989114018fcb 13
+replay/drivers/pi/javascript/extension.mjs
+  h_23989114018fcb 13,15-16
+replay/drivers/pi/javascript/pi-extension/session.ts
+  h_23989114018fcb 31-43,121
+replay/internal/corpus/pi_admission.go
+  h_23989114018fcb 36,40
+replay/internal/corpus/pi_extension.go
+  h_23989114018fcb 13,16-17,34-48,73-74
+replay/internal/corpus/sdk_identity.go
+  h_23989114018fcb 42,48,54,105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "4c87a62b35a537cd96cb13c5f0ad4e37ce3edcf3",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

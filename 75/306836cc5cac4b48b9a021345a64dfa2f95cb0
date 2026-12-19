@@ -1,0 +1,32 @@
+agent/opencode/tests/e2e/live_test.go
+  s_6ac9b4881c958d::t_404c41d8b691e7 1-167
+agent/opencode/events.go
+  s_6ac9b4881c958d::t_404c41d8b691e7 1-176
+agent/opencode/provider_test.go
+  s_6ac9b4881c958d::t_404c41d8b691e7 1-333
+agent/opencode/config.go
+  s_6ac9b4881c958d::t_404c41d8b691e7 1-258
+agent/opencode/session.go
+  s_6ac9b4881c958d::t_404c41d8b691e7 1-173
+agent/opencode/core.go
+  s_6ac9b4881c958d::t_404c41d8b691e7 1-191
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "75306836cc5cac4b48b9a021345a64dfa2f95cb0",
+  "prompts": {},
+  "sessions": {
+    "s_6ac9b4881c958d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28d39-a774-7233-a267-88a80f4c19f8",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_404c41d8b691e7": 17
+  }
+}

@@ -43,6 +43,7 @@ type session struct {
 	answers     sync.WaitGroup
 	ledger      *interactionledger.Ledger
 	requests    map[agent.InteractionRef]*interaction
+	closing     map[agent.InteractionRef]*interaction // settled, awaiting publication
 }
 
 func newSession(c *Core, conn *connection, id string, cfg *configuration) *session {
@@ -60,6 +61,7 @@ func newSession(c *Core, conn *connection, id string, cfg *configuration) *sessi
 		state:     agent.StateIdle,
 		ledger:    interactionledger.New("opencode-"),
 		requests:  make(map[agent.InteractionRef]*interaction),
+		closing:   make(map[agent.InteractionRef]*interaction),
 		incoming:  make(chan *opencode.Event, 256),
 		source: eventenvelope.NativeSource{
 			Envelope:  eventenvelope.Envelope{SessionID: id},

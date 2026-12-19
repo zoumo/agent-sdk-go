@@ -342,3 +342,21 @@ func TestUnknownInterruptSharedOnlyWithinExecution(t *testing.T) {
 		require.Equal(t, agent.StateIdle, next().(agent.StateUpdatePayload).State)
 	}
 }
+
+func TestCancelFormWithoutSettlementFrame(t *testing.T) {
+	ctx, p, s, next := controlSession(t)
+	form := fmt.Sprintf(`{"sessionID":%q,"id":"frm_one","title":"Probe","fields":[{"type":"string","key":"q"}]}`, s.ID())
+	p.serveControl(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			fmt.Fprintf(w, `{"data":[%s]}`, form)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+	p.frames <- fmt.Sprintf(`{"id":"request","type":"form.created","data":{"form":%s}}`, form)
+	ref := next().(agent.InteractionRequestedPayload).Interaction
+	_, err := s.Answer(ctx, ref, &agent.FormAnswer{Outcome: agent.FormCancel})
+	require.NoError(t, err)
+	require.NoError(t, s.Close(ctx))
+	require.Equal(t, agent.InteractionClosedPayload{Interaction: ref, Outcome: agent.InteractionCancelled}, next())
+}

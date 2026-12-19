@@ -3,7 +3,7 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { contentAndFormProfiles, runContentAndForms } from './content-and-forms.mjs';
-import { applicationMCP, mcpProfiles, runApplicationMCP } from './mcp.mjs';
+import { applicationMCP, fixtureCall, mcpProfiles, runApplicationMCP } from './mcp.mjs';
 import { admissionMCP, runAdmissionMCP } from './admission-mcp.mjs';
 import { fileApprovalCases, runFileApproval } from './file-approvals.mjs';
 import { runHeldFileApproval } from './held-file-approval.mjs';
@@ -127,14 +127,13 @@ async function readMainHistory(runtime, sessionId, prompts, replies) {
     });
 }
 
-const childMCPName = 'mcp_fixture_read_marker';
 const childMCPMarker = 'MCP_CHILD_APPROVAL_MARKER';
 const childToolIdentity = /^([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}):([^:]+)$/;
 
 async function childMCPApproval(peer, sessionId, cwd, prompt) {
     const validatePermission = tool => {
         const identity = childToolIdentity.exec(tool?.toolCallId);
-        check(tool?.name === childMCPName && identity && identity[1] !== sessionId,
+        check(fixtureCall(tool, 'read_marker', {}) && identity && identity[1] !== sessionId,
             'permission request has no child MCP tool identity');
     };
     const turn = await peer.prompt(sessionId, prompt, { decision: 'allow_once', validatePermission });
@@ -148,7 +147,7 @@ async function childMCPApproval(peer, sessionId, cwd, prompt) {
 
     const child = await peer.load(childSessionId, cwd);
     const nativeCall = child.find(update => update.toolCallId === childToolCallId);
-    check(nativeCall?.name === childMCPName && nativeCall.status === 'completed' && nativeCall.rawOutput === childMCPMarker,
+    check(fixtureCall(nativeCall, 'read_marker', {}) && nativeCall.status === 'completed' && nativeCall.rawOutput === childMCPMarker,
         'saved child session does not confirm the native tool identity and result');
     check(child.some(update => update.name === 'send_message' && update.status === 'completed'
         && update.rawInput?.Recipient === sessionId),

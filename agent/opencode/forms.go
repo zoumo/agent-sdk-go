@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"math"
 	"slices"
-	"time"
 	"unicode/utf16"
 
 	"github.com/zoumo/agent-sdk-go/agent"
@@ -34,8 +33,8 @@ func (conn *connection) reportGlobalForm(event *opencode.Event) {
 	}
 	conn.mu.Lock()
 	var registrant *session
-	for _, s := range conn.sessions {
-		if s.dir == frame.Location.Directory && slices.Contains(s.registered, form.Metadata.Server) {
+	for id, s := range conn.sessions {
+		if id == s.id && s.dir == frame.Location.Directory && slices.Contains(s.registered, form.Metadata.Server) {
 			registrant = s
 			break
 		}
@@ -47,7 +46,7 @@ func (conn *connection) reportGlobalForm(event *opencode.Event) {
 	notice, err := registrant.source.Event("", agent.SessionErrorPayload{
 		Reason:  "mcp_elicitation_unattributed",
 		Message: "OpenCode did not identify the calling session for an MCP elicitation. Resolve it in the native client.",
-	}, time.Time{}, nil)
+	}, nativeTime(event), nil)
 	if err == nil {
 		err = registrant.deliver([]agent.Event{notice})
 	}

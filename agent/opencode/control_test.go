@@ -243,6 +243,31 @@ func TestAnswerAuthority(t *testing.T) {
 	require.Error(t, err)
 }
 
+func TestPermissionAnswerScopeAndClose(t *testing.T) {
+	ctx, p, s, next := controlSession(t)
+	p.serveControl(func(w http.ResponseWriter, r *http.Request) {
+		t.Errorf("unexpected native request %s", r.URL.Path)
+		w.WriteHeader(http.StatusBadRequest)
+	})
+	var expected []agent.Payload
+	for _, id := range []string{"per_one", "per_two"} {
+		p.frames <- fmt.Sprintf(`{"id":%q,"type":"permission.asked","data":{"sessionID":%q,"id":%q,"action":"probe","resources":["demo"]}}`, id, s.ID(), id)
+		req := next().(agent.InteractionRequestedPayload)
+		assert.Equal(t, []agent.PermissionOption{{OptionID: "once", Name: "Allow once", Kind: agent.PermissionAllow, Scope: agent.PermissionScopeOnce}}, req.Request.Options)
+		receipt, err := s.Answer(ctx, req.Interaction, agent.PermissionAnswer{Outcome: agent.PermissionCancelled})
+		assert.Equal(t, agent.ErrorUnsupported, agent.CodeOf(err))
+		assert.ErrorContains(t, err, agent.ErrorReasonUnsupportedAnswer)
+		assert.Equal(t, new(false), receipt.Acceptance.Sent)
+		receipt, err = s.Answer(ctx, req.Interaction, agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "reject"})
+		assert.ErrorContains(t, err, agent.ErrorReasonPermissionOptionNotOffered)
+		assert.Equal(t, new(false), receipt.Acceptance.Sent)
+		expected = append(expected, agent.InteractionClosedPayload{Interaction: req.Interaction, Outcome: agent.InteractionExpired, Reason: agent.ErrorReasonSessionClosed})
+	}
+	require.Equal(t, agent.StateRequiresAction, s.Status().State)
+	require.NoError(t, s.Close(ctx))
+	require.ElementsMatch(t, expected, []agent.Payload{next(), next()})
+}
+
 func TestExternalSettlement(t *testing.T) {
 	for _, status := range []int{http.StatusNotFound, http.StatusConflict} {
 		t.Run(http.StatusText(status), func(t *testing.T) {

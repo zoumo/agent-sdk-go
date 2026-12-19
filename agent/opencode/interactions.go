@@ -10,35 +10,39 @@ import (
 	"time"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/agent/internal/eventstream"
 	"github.com/zoumo/agent-sdk-go/agent/internal/interactionledger"
 	"github.com/zoumo/agent-sdk-go/agent/internal/telemetry"
 	"github.com/zoumo/agent-sdk-go/client/opencode"
 )
 
 type interaction struct {
-	slot       interactionledger.Slot
-	kind       agent.InteractionKind
-	id, work   string
-	permission *opencode.PermissionRequest
-	title      string
-	metadata   *map[string]any
-	fields     []formField
+	slot            interactionledger.Slot
+	admitted        bool
+	kind            agent.InteractionKind
+	owner, id, work string
+	permission      *opencode.PermissionRequest
+	title           string
+	metadata        *map[string]any
+	fields          []formField
 }
 
 func (s *session) foregroundLocked() agent.SessionState {
-	if len(s.requests) > 0 {
-		return agent.StateRequiresAction
+	for _, entry := range s.requests {
+		if entry.owner == s.id {
+			return agent.StateRequiresAction
+		}
 	}
 	return s.state
 }
 
 func (s *session) register(e *opencode.Event) agent.Payload {
 	var req agent.InteractionRequest
-	entry := new(interaction)
+	entry := &interaction{owner: owner(e)}
 	switch e.Type {
 	case "permission.asked":
 		var p opencode.PermissionRequest
-		if json.Unmarshal(e.Data, &p) != nil || p.SessionID != s.id || p.ID == "" || p.Action == "" || p.Resources == nil {
+		if json.Unmarshal(e.Data, &p) != nil || p.SessionID != entry.owner || p.ID == "" || p.Action == "" || p.Resources == nil {
 			return nil
 		}
 		entry.permission = &p
@@ -59,7 +63,6 @@ func (s *session) register(e *opencode.Event) agent.Payload {
 		}
 		req.Options = []agent.PermissionOption{
 			{OptionID: "once", Name: "Allow once", Kind: agent.PermissionAllow, Scope: agent.PermissionScopeOnce},
-			{OptionID: "reject", Name: "Reject pending requests from this message", Kind: agent.PermissionReject, Scope: agent.PermissionScopeOnce},
 		}
 	case "form.created":
 		var data struct {
@@ -69,7 +72,7 @@ func (s *session) register(e *opencode.Event) agent.Payload {
 				Fields               []formField
 			}
 		}
-		if json.Unmarshal(e.Data, &data) != nil || data.Form.SessionID != s.id || data.Form.ID == "" {
+		if json.Unmarshal(e.Data, &data) != nil || data.Form.SessionID != entry.owner || data.Form.ID == "" {
 			return unsupportedForm()
 		}
 		entry.metadata = data.Form.Metadata
@@ -93,7 +96,7 @@ func (s *session) register(e *opencode.Event) agent.Payload {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for _, existing := range s.requests {
-		if existing.id == entry.id && existing.kind == entry.kind {
+		if existing.owner == entry.owner && existing.id == entry.id && existing.kind == entry.kind {
 			return nil
 		}
 	}
@@ -102,6 +105,9 @@ func (s *session) register(e *opencode.Event) agent.Payload {
 		return nil
 	}
 	entry.work = s.executionID
+	if entry.owner != s.id {
+		entry.work = s.childWork[entry.owner]
+	}
 	s.requests[ref] = entry
 	return agent.InteractionRequestedPayload{Interaction: ref, Request: req, Blocking: true}
 }
@@ -111,6 +117,7 @@ func (s *session) settlement(e *opencode.Event) agent.Payload {
 	if json.Unmarshal(e.Data, &data) != nil {
 		return nil
 	}
+	sessionID := owner(e)
 	kind, id := agent.InteractionForm, data.ID
 	outcome := agent.InteractionAnswered
 	switch e.Type {
@@ -122,7 +129,7 @@ func (s *session) settlement(e *opencode.Event) agent.Payload {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for ref, entry := range s.requests {
-		if entry.id == id && entry.kind == kind {
+		if entry.owner == sessionID && entry.id == id && entry.kind == kind {
 			return s.closeLocked(ref, outcome)
 		}
 	}
@@ -135,25 +142,57 @@ func (s *session) closeLocked(ref agent.InteractionRef, outcome agent.Interactio
 	return agent.InteractionClosedPayload{Interaction: ref, Outcome: outcome}
 }
 
+func (s *session) closeInteractionEvents(end eventstream.End) []agent.Event {
+	// BeginClose has stopped admission and canceled native operations.
+	// Let any in-flight Answer finish publishing its own settlement first.
+	s.answers.Wait()
+	reason := agent.ErrorReasonSessionTerminated
+	if end.Explicit {
+		reason = agent.ErrorReasonSessionClosed
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var events []agent.Event
+	for ref, entry := range s.requests {
+		delete(s.requests, ref)
+		if !entry.admitted {
+			continue
+		}
+		result := entry.slot.Resolve(interactionledger.Result{Outcome: agent.InteractionExpired, Reason: reason}, "")
+		payload := agent.InteractionClosedPayload{Interaction: ref, Outcome: result.Outcome, Reason: result.Reason}
+		event, err := s.source.Event("", payload, time.Time{}, s.childMeta(entry.owner))
+		if err == nil {
+			events = append(events, event)
+		}
+	}
+	s.pending.Add(int64(len(events)))
+	return events
+}
+
 func (s *session) expireWork(e *opencode.Event) error {
 	s.mu.Lock()
+	sessionID := owner(e)
 	var expired []agent.InteractionClosedPayload
 	for ref, entry := range s.requests {
-		if entry.work != "" && (e.Type != "session.execution.started" || entry.work != e.ID) {
+		if entry.owner != sessionID {
+			continue
+		}
+		sameWork := e.Type == "session.execution.started" && entry.work == e.ID
+		if e.Type == "session.deleted" || (entry.work != "" && !sameWork) {
 			expired = append(expired, s.closeLocked(ref, agent.InteractionExpired))
 		}
 	}
 	s.mu.Unlock()
 	for _, payload := range expired {
-		if err := s.publishClosure(payload); err != nil {
+		if err := s.publishClosure(payload, sessionID, nativeTime(e)); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func (s *session) publishClosure(payload agent.InteractionClosedPayload) error {
-	event, err := s.source.Event("", payload, time.Time{}, nil)
+func (s *session) publishClosure(payload agent.InteractionClosedPayload, id string, observed time.Time) error {
+	event, err := s.source.Event("", payload, observed, s.childMeta(id))
 	if err != nil {
 		return err
 	}
@@ -162,7 +201,7 @@ func (s *session) publishClosure(payload agent.InteractionClosedPayload) error {
 
 func (s *session) stillPending(ctx context.Context, entry *interaction) (bool, error) {
 	if entry.kind == agent.InteractionPermission {
-		items, err := s.conn.client.ListPermissions(ctx, s.id)
+		items, err := s.conn.client.ListPermissions(ctx, entry.owner)
 		for _, item := range items {
 			if item.ID == entry.id {
 				return reflect.DeepEqual(*entry.permission, item), nil
@@ -170,7 +209,7 @@ func (s *session) stillPending(ctx context.Context, entry *interaction) (bool, e
 		}
 		return false, err
 	}
-	forms, err := s.conn.client.ListForms(ctx, s.id)
+	forms, err := s.conn.client.ListForms(ctx, entry.owner)
 	for _, form := range forms {
 		if form.ID == entry.id {
 			// A native ID can be supplied by a different client. Compare the
@@ -191,13 +230,16 @@ func (s *session) Answer(ctx context.Context, ref agent.InteractionRef, answer a
 	defer func() { op.EndAcceptance(receipt.Acceptance, err) }()
 	receipt.Interaction = ref
 	receipt.Acceptance.Sent = new(false)
-	if s.lifetime.Err() != nil {
-		return receipt, &agent.Error{Code: agent.ErrorClosed, Reason: agent.ErrorReasonSessionClosed}
-	}
 	if err := ctx.Err(); err != nil {
 		return receipt, err
 	}
 	s.mu.Lock()
+	if s.lifetime.Err() != nil {
+		s.mu.Unlock()
+		return receipt, &agent.Error{Code: agent.ErrorClosed, Reason: agent.ErrorReasonSessionClosed}
+	}
+	s.answers.Add(1)
+	defer s.answers.Done()
 	entry := s.requests[ref]
 	s.mu.Unlock()
 	if entry == nil {
@@ -226,7 +268,10 @@ func (s *session) Answer(ctx context.Context, ref agent.InteractionRef, answer a
 		entry.slot.ReleaseNotSent()
 		return receipt, err
 	}
-	if entry.slot.State() != interactionledger.Answering {
+	s.conn.mu.Lock()
+	attached := s.conn.sessions[entry.owner] == s
+	s.conn.mu.Unlock()
+	if !attached || entry.slot.State() != interactionledger.Answering {
 		return receipt, stale
 	}
 	writeCtx, written := trackWrite(ctx)
@@ -249,13 +294,14 @@ func (s *session) Answer(ctx context.Context, ref agent.InteractionRef, answer a
 
 func (s *session) finishInteraction(ref agent.InteractionRef, outcome agent.InteractionOutcome) {
 	s.mu.Lock()
-	if s.requests[ref] == nil {
+	entry := s.requests[ref]
+	if entry == nil {
 		s.mu.Unlock()
 		return
 	}
 	payload := s.closeLocked(ref, outcome)
 	s.mu.Unlock()
-	if err := s.publishClosure(payload); err != nil {
+	if err := s.publishClosure(payload, entry.owner, time.Time{}); err != nil {
 		s.cancel(err)
 	}
 }
@@ -267,21 +313,26 @@ func (s *session) reply(entry *interaction, answer agent.Answer) (func(context.C
 	}
 	switch a := concrete.(type) {
 	case agent.PermissionAnswer:
-		if a.Outcome != agent.PermissionSelected || (a.OptionID != "once" && a.OptionID != "reject") {
+		// Native reject also denies sibling requests, including unrelated
+		// requests without a message source. It cannot cancel one approval.
+		if a.Outcome == agent.PermissionCancelled {
+			return nil, unsupported(agent.ErrorReasonUnsupportedAnswer)
+		}
+		if a.OptionID != "once" {
 			return nil, &agent.Error{Code: agent.ErrorInvalidArgument, Reason: agent.ErrorReasonPermissionOptionNotOffered}
 		}
 		return func(ctx context.Context) error {
-			return s.conn.client.ReplyPermission(ctx, s.id, entry.id, &opencode.SessionPermissionReplyRequest{Decision: opencode.PermissionReply(a.OptionID)})
+			return s.conn.client.ReplyPermission(ctx, entry.owner, entry.id, &opencode.SessionPermissionReplyRequest{Decision: opencode.PermissionReply(a.OptionID)})
 		}, nil
 	case agent.FormAnswer:
 		if a.Outcome != agent.FormAccept {
-			return func(ctx context.Context) error { return s.conn.client.CancelForm(ctx, s.id, entry.id) }, nil
+			return func(ctx context.Context) error { return s.conn.client.CancelForm(ctx, entry.owner, entry.id) }, nil
 		}
 		reply, err := formReply(entry.fields, a.Content)
 		if err != nil {
 			return nil, err
 		}
-		return func(ctx context.Context) error { return s.conn.client.ReplyForm(ctx, s.id, entry.id, reply) }, nil
+		return func(ctx context.Context) error { return s.conn.client.ReplyForm(ctx, entry.owner, entry.id, reply) }, nil
 	}
 	return nil, unsupported(agent.ErrorReasonUnsupportedAnswer)
 }

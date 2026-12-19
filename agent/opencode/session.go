@@ -25,6 +25,8 @@ type session struct {
 	id, dir     string
 	tools       agent.EffectiveTools
 	registered  []string
+	parents     map[string]string // child to direct parent, protected by conn.mu
+	childWork   map[string]string // active execution per child, owned by the event reader
 	source      eventenvelope.NativeSource
 	stream      *eventstream.Stream
 	incoming    chan *opencode.Event
@@ -38,6 +40,7 @@ type session struct {
 	attempt     *interrupt.Attempt
 	promptID    string
 	recorded    bool
+	answers     sync.WaitGroup
 	ledger      *interactionledger.Ledger
 	requests    map[agent.InteractionRef]*interaction
 }
@@ -45,17 +48,19 @@ type session struct {
 func newSession(c *Core, conn *connection, id string, cfg *configuration) *session {
 	lifetime, cancel := context.WithCancelCause(context.Background())
 	s := &session{
-		core:     c,
-		conn:     conn,
-		id:       id,
-		dir:      cfg.request.Location.Directory,
-		tools:    cfg.tools,
-		lifetime: lifetime,
-		cancel:   cancel,
-		state:    agent.StateIdle,
-		ledger:   interactionledger.New("opencode-"),
-		requests: make(map[agent.InteractionRef]*interaction),
-		incoming: make(chan *opencode.Event, 256),
+		core:      c,
+		conn:      conn,
+		id:        id,
+		parents:   make(map[string]string),
+		childWork: make(map[string]string),
+		dir:       cfg.request.Location.Directory,
+		tools:     cfg.tools,
+		lifetime:  lifetime,
+		cancel:    cancel,
+		state:     agent.StateIdle,
+		ledger:    interactionledger.New("opencode-"),
+		requests:  make(map[agent.InteractionRef]*interaction),
+		incoming:  make(chan *opencode.Event, 256),
 		source: eventenvelope.NativeSource{
 			Envelope:  eventenvelope.Envelope{SessionID: id},
 			AgentType: "opencode",
@@ -65,9 +70,12 @@ func newSession(c *Core, conn *connection, id string, cfg *configuration) *sessi
 	}
 	s.stream = eventstream.New(eventstream.Hooks{
 		BeginClose: func(end eventstream.End) {
+			s.mu.Lock()
 			s.cancel(end.Cause)
+			s.mu.Unlock()
 			conn.detach(id)
 		},
+		CloseEvents:        s.closeInteractionEvents,
 		CloseNative:        s.closeNative,
 		Release:            func() { c.leases.SessionClosed(s) },
 		PreparePublication: c.telemetry.PreparePublication,

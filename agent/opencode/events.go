@@ -71,7 +71,8 @@ func (s *session) receive() error {
 
 func (s *session) publish(e *opencode.Event) error {
 	var events []agent.Event
-	item, payload, err := s.project(e)
+	id := owner(e)
+	item, payload, err := s.project(e, id)
 	if err != nil {
 		return err
 	}
@@ -89,7 +90,7 @@ func (s *session) publish(e *opencode.Event) error {
 		if err := json.Unmarshal(raw, &frame); err != nil {
 			return err
 		}
-		data, err := json.Marshal(map[string]string{"sessionID": s.id})
+		data, err := json.Marshal(map[string]string{"sessionID": id})
 		if err != nil {
 			return err
 		}
@@ -99,9 +100,28 @@ func (s *session) publish(e *opencode.Event) error {
 			return err
 		}
 	}
-	events, err = s.source.Batch(raw, events)
+	return s.publishBatch(e, id, raw, events)
+}
+
+func nativeTime(e *opencode.Event) time.Time {
+	if e.Created > 0 {
+		return time.UnixMilli(int64(e.Created)).UTC()
+	}
+	return time.Time{}
+}
+
+func (s *session) publishBatch(e *opencode.Event, id string, raw json.RawMessage, events []agent.Event) error {
+	events, err := s.source.Batch(raw, events)
 	if err != nil {
 		return err
+	}
+	for i := range events {
+		if observed := nativeTime(e); !observed.IsZero() {
+			events[i].Time = observed
+		}
+		if events[i].Meta == nil {
+			events[i].Meta = s.childMeta(id)
+		}
 	}
 	// Bound unread delivery independently of the SSE reader's per-session buffer.
 	return s.deliver(events)
@@ -111,14 +131,27 @@ func (s *session) deliver(events []agent.Event) error {
 	if s.pending.Add(int64(len(events))) > 4096 {
 		return backlogError()
 	}
-	return s.stream.Publish(events)
+	return s.stream.PublishInteractionBatch(events, &s.mu, func(ref agent.InteractionRef) {
+		s.requests[ref].admitted = true
+	})
 }
 
-func (s *session) project(e *opencode.Event) (string, agent.Payload, error) {
+func (s *session) project(e *opencode.Event, id string) (string, agent.Payload, error) {
 	switch e.Type {
-	case "session.execution.started", "session.execution.succeeded", "session.execution.failed", "session.execution.interrupted":
+	case "session.deleted", "session.execution.started", "session.execution.succeeded", "session.execution.failed", "session.execution.interrupted":
 		if err := s.expireWork(e); err != nil {
 			return "", nil, err
+		}
+		if id != s.id {
+			if e.Type == "session.execution.started" {
+				s.childWork[id] = e.ID
+			} else {
+				delete(s.childWork, id)
+			}
+			return "", nil, nil
+		}
+		if e.Type == "session.deleted" {
+			return "", nil, nil
 		}
 		return "", s.execution(e), nil
 	case "permission.asked", "form.created":
@@ -127,6 +160,12 @@ func (s *session) project(e *opencode.Event) (string, agent.Payload, error) {
 		return "", s.settlement(e), nil
 	case "session.text.delta", "session.text.ended", "session.reasoning.delta", "session.reasoning.ended", "session.inbox.enqueued":
 		item, payload := message(e)
+		if id != s.id {
+			if item != "" {
+				item = eventenvelope.Coordinate(id, item)
+			}
+			return item, payload, nil
+		}
 		if _, ok := payload.(agent.UserMessage); ok {
 			s.mu.Lock()
 			if s.promptID == item {

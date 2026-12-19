@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
 	"reflect"
 	"strings"
@@ -138,6 +139,7 @@ func (s *session) settlement(e *opencode.Event) agent.Payload {
 
 func (s *session) closeLocked(ref agent.InteractionRef, outcome agent.InteractionOutcome) agent.InteractionClosedPayload {
 	s.requests[ref].slot.CompleteTerminal(outcome, "")
+	s.closing[ref] = s.requests[ref]
 	delete(s.requests, ref)
 	return agent.InteractionClosedPayload{Interaction: ref, Outcome: outcome}
 }
@@ -152,6 +154,10 @@ func (s *session) closeInteractionEvents(end eventstream.End) []agent.Event {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	// A full backlog can stop delivery mid-batch. Resolve the remaining
+	// closures with their recorded terminal outcomes before ending the stream.
+	maps.Copy(s.requests, s.closing)
+	clear(s.closing)
 	var events []agent.Event
 	for ref, entry := range s.requests {
 		delete(s.requests, ref)
@@ -245,7 +251,7 @@ func (s *session) Answer(ctx context.Context, ref agent.InteractionRef, answer a
 	if entry == nil {
 		return receipt, &agent.Error{Code: agent.ErrorInvalidArgument, Reason: agent.ErrorReasonInvalidInteractionRef}
 	}
-	send, err := s.reply(entry, answer)
+	send, outcome, err := s.reply(entry, answer)
 	if err != nil {
 		return receipt, err
 	}
@@ -253,11 +259,13 @@ func (s *session) Answer(ctx context.Context, ref agent.InteractionRef, answer a
 	if !entry.slot.Claim() {
 		return receipt, stale
 	}
+	// Every pre-send exit must release the claim. Sent and terminal slots
+	// ignore this release, including settlement by a concurrent SSE reply.
+	defer entry.slot.ReleaseNotSent()
 	ctx, cancel := s.operation(ctx)
 	defer cancel()
 	pending, err := s.stillPending(ctx, entry)
 	if err != nil {
-		entry.slot.ReleaseNotSent()
 		return receipt, nativeError("answer_check_failed", err)
 	}
 	if !pending {
@@ -265,7 +273,6 @@ func (s *session) Answer(ctx context.Context, ref agent.InteractionRef, answer a
 		return receipt, stale
 	}
 	if err := ctx.Err(); err != nil {
-		entry.slot.ReleaseNotSent()
 		return receipt, err
 	}
 	s.conn.mu.Lock()
@@ -287,7 +294,7 @@ func (s *session) Answer(ctx context.Context, ref agent.InteractionRef, answer a
 		s.finishInteraction(ref, agent.InteractionFailed)
 		return receipt, failure
 	}
-	entry.slot.CompleteSent(agent.InteractionAnswered)
+	entry.slot.CompleteSent(outcome)
 	receipt.Acceptance = agent.Acceptance{Sent: new(true), NativeAccepted: new(true)}
 	return receipt, nil
 }
@@ -306,33 +313,33 @@ func (s *session) finishInteraction(ref agent.InteractionRef, outcome agent.Inte
 	}
 }
 
-func (s *session) reply(entry *interaction, answer agent.Answer) (func(context.Context) error, error) {
+func (s *session) reply(entry *interaction, answer agent.Answer) (func(context.Context) error, agent.InteractionOutcome, error) {
 	concrete, err := agent.MatchAnswer(entry.kind, answer)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	switch a := concrete.(type) {
 	case agent.PermissionAnswer:
 		// Native reject also denies sibling requests, including unrelated
 		// requests without a message source. It cannot cancel one approval.
 		if a.Outcome == agent.PermissionCancelled {
-			return nil, unsupported(agent.ErrorReasonUnsupportedAnswer)
+			return nil, "", unsupported(agent.ErrorReasonUnsupportedAnswer)
 		}
 		if a.OptionID != "once" {
-			return nil, &agent.Error{Code: agent.ErrorInvalidArgument, Reason: agent.ErrorReasonPermissionOptionNotOffered}
+			return nil, "", &agent.Error{Code: agent.ErrorInvalidArgument, Reason: agent.ErrorReasonPermissionOptionNotOffered}
 		}
 		return func(ctx context.Context) error {
 			return s.conn.client.ReplyPermission(ctx, entry.owner, entry.id, &opencode.SessionPermissionReplyRequest{Decision: opencode.PermissionReply(a.OptionID)})
-		}, nil
+		}, agent.InteractionAnswered, nil
 	case agent.FormAnswer:
 		if a.Outcome != agent.FormAccept {
-			return func(ctx context.Context) error { return s.conn.client.CancelForm(ctx, entry.owner, entry.id) }, nil
+			return func(ctx context.Context) error { return s.conn.client.CancelForm(ctx, entry.owner, entry.id) }, agent.InteractionCancelled, nil
 		}
 		reply, err := formReply(entry.fields, a.Content)
 		if err != nil {
-			return nil, err
+			return nil, "", err
 		}
-		return func(ctx context.Context) error { return s.conn.client.ReplyForm(ctx, entry.owner, entry.id, reply) }, nil
+		return func(ctx context.Context) error { return s.conn.client.ReplyForm(ctx, entry.owner, entry.id, reply) }, agent.InteractionAnswered, nil
 	}
-	return nil, unsupported(agent.ErrorReasonUnsupportedAnswer)
+	return nil, "", unsupported(agent.ErrorReasonUnsupportedAnswer)
 }

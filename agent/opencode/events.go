@@ -71,7 +71,10 @@ func (s *session) receive() error {
 
 func (s *session) publish(e *opencode.Event) error {
 	var events []agent.Event
-	item, payload := s.project(e)
+	item, payload, err := s.project(e)
+	if err != nil {
+		return err
+	}
 	if payload != nil {
 		event, err := s.source.Event(item, payload, time.Time{}, nil)
 		if err != nil {
@@ -96,35 +99,62 @@ func (s *session) publish(e *opencode.Event) error {
 			return err
 		}
 	}
-	events, err := s.source.Batch(raw, events)
+	events, err = s.source.Batch(raw, events)
 	if err != nil {
 		return err
 	}
 	// Bound unread delivery independently of the SSE reader's per-session buffer.
+	return s.deliver(events)
+}
+
+func (s *session) deliver(events []agent.Event) error {
 	if s.pending.Add(int64(len(events))) > 4096 {
 		return backlogError()
 	}
 	return s.stream.Publish(events)
 }
 
-func (s *session) project(e *opencode.Event) (string, agent.Payload) {
+func (s *session) project(e *opencode.Event) (string, agent.Payload, error) {
 	switch e.Type {
 	case "session.execution.started", "session.execution.succeeded", "session.execution.failed", "session.execution.interrupted":
-		return "", s.execution(e.Type)
+		if err := s.expireWork(e); err != nil {
+			return "", nil, err
+		}
+		return "", s.execution(e), nil
+	case "permission.asked", "form.created":
+		return "", s.register(e), nil
+	case "permission.replied", "form.replied", "form.cancelled":
+		return "", s.settlement(e), nil
 	case "session.text.delta", "session.text.ended", "session.reasoning.delta", "session.reasoning.ended", "session.inbox.enqueued":
-		return message(e)
+		item, payload := message(e)
+		if _, ok := payload.(agent.UserMessage); ok {
+			s.mu.Lock()
+			if s.promptID == item {
+				s.recorded = true
+			}
+			s.mu.Unlock()
+		}
+		return item, payload, nil
 	}
-	return "", nil
+	return "", nil, nil
 }
 
-func (s *session) execution(kind string) agent.StateUpdatePayload {
+func (s *session) execution(e *opencode.Event) agent.Payload {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	p := agent.StateUpdatePayload{PreviousState: s.state}
+	if e.Type == "session.execution.started" && e.ID == s.executionID && e.ID != "" {
+		return nil
+	}
+	p := agent.StateUpdatePayload{PreviousState: s.foregroundLocked()}
+	s.executionID = ""
+	s.started = 0
+	s.attempt = nil
 	s.state = agent.StateIdle
-	switch kind {
+	switch e.Type {
 	case "session.execution.started":
 		s.state = agent.StateRunning
+		s.executionID = e.ID
+		s.started = e.Created
 	case "session.execution.failed":
 		p.StopReason = "failed"
 		p.Error = &agent.ObservedError{Message: "OpenCode execution failed"}
@@ -133,7 +163,7 @@ func (s *session) execution(kind string) agent.StateUpdatePayload {
 	case "session.execution.succeeded":
 		p.StopReason = "succeeded"
 	}
-	p.SessionStatus = agent.SessionStatus{State: s.state, Background: []agent.BackgroundWork{}}
+	p.SessionStatus = agent.SessionStatus{State: s.foregroundLocked(), Background: []agent.BackgroundWork{}}
 	return p
 }
 

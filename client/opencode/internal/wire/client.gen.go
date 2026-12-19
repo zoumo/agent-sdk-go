@@ -66,21 +66,300 @@ func (e FileDiffInfoStatus) Valid() bool {
 	}
 }
 
+// Defines values for FormBooleanFieldType.
+const (
+	Boolean FormBooleanFieldType = "boolean"
+)
+
+// Valid indicates whether the value is a known member of the FormBooleanFieldType enum.
+func (e FormBooleanFieldType) Valid() bool {
+	switch e {
+	case Boolean:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FormExternalFieldType.
+const (
+	External FormExternalFieldType = "external"
+)
+
+// Valid indicates whether the value is a known member of the FormExternalFieldType enum.
+func (e FormExternalFieldType) Valid() bool {
+	switch e {
+	case External:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FormIntegerFieldDefault1.
+const (
+	FormIntegerFieldDefault1Infinity      FormIntegerFieldDefault1 = "Infinity"
+	FormIntegerFieldDefault1MinusInfinity FormIntegerFieldDefault1 = "-Infinity"
+	FormIntegerFieldDefault1NaN           FormIntegerFieldDefault1 = "NaN"
+)
+
+// Valid indicates whether the value is a known member of the FormIntegerFieldDefault1 enum.
+func (e FormIntegerFieldDefault1) Valid() bool {
+	switch e {
+	case FormIntegerFieldDefault1Infinity:
+		return true
+	case FormIntegerFieldDefault1MinusInfinity:
+		return true
+	case FormIntegerFieldDefault1NaN:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FormIntegerFieldMaximum1.
+const (
+	FormIntegerFieldMaximum1Infinity      FormIntegerFieldMaximum1 = "Infinity"
+	FormIntegerFieldMaximum1MinusInfinity FormIntegerFieldMaximum1 = "-Infinity"
+	FormIntegerFieldMaximum1NaN           FormIntegerFieldMaximum1 = "NaN"
+)
+
+// Valid indicates whether the value is a known member of the FormIntegerFieldMaximum1 enum.
+func (e FormIntegerFieldMaximum1) Valid() bool {
+	switch e {
+	case FormIntegerFieldMaximum1Infinity:
+		return true
+	case FormIntegerFieldMaximum1MinusInfinity:
+		return true
+	case FormIntegerFieldMaximum1NaN:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FormIntegerFieldMinimum1.
+const (
+	FormIntegerFieldMinimum1Infinity      FormIntegerFieldMinimum1 = "Infinity"
+	FormIntegerFieldMinimum1MinusInfinity FormIntegerFieldMinimum1 = "-Infinity"
+	FormIntegerFieldMinimum1NaN           FormIntegerFieldMinimum1 = "NaN"
+)
+
+// Valid indicates whether the value is a known member of the FormIntegerFieldMinimum1 enum.
+func (e FormIntegerFieldMinimum1) Valid() bool {
+	switch e {
+	case FormIntegerFieldMinimum1Infinity:
+		return true
+	case FormIntegerFieldMinimum1MinusInfinity:
+		return true
+	case FormIntegerFieldMinimum1NaN:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FormIntegerFieldType.
+const (
+	Integer FormIntegerFieldType = "integer"
+)
+
+// Valid indicates whether the value is a known member of the FormIntegerFieldType enum.
+func (e FormIntegerFieldType) Valid() bool {
+	switch e {
+	case Integer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FormMultiselectFieldType.
+const (
+	Multiselect FormMultiselectFieldType = "multiselect"
+)
+
+// Valid indicates whether the value is a known member of the FormMultiselectFieldType enum.
+func (e FormMultiselectFieldType) Valid() bool {
+	switch e {
+	case Multiselect:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FormNumberFieldDefault1.
+const (
+	FormNumberFieldDefault1Infinity      FormNumberFieldDefault1 = "Infinity"
+	FormNumberFieldDefault1MinusInfinity FormNumberFieldDefault1 = "-Infinity"
+	FormNumberFieldDefault1NaN           FormNumberFieldDefault1 = "NaN"
+)
+
+// Valid indicates whether the value is a known member of the FormNumberFieldDefault1 enum.
+func (e FormNumberFieldDefault1) Valid() bool {
+	switch e {
+	case FormNumberFieldDefault1Infinity:
+		return true
+	case FormNumberFieldDefault1MinusInfinity:
+		return true
+	case FormNumberFieldDefault1NaN:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FormNumberFieldMaximum1.
+const (
+	FormNumberFieldMaximum1Infinity      FormNumberFieldMaximum1 = "Infinity"
+	FormNumberFieldMaximum1MinusInfinity FormNumberFieldMaximum1 = "-Infinity"
+	FormNumberFieldMaximum1NaN           FormNumberFieldMaximum1 = "NaN"
+)
+
+// Valid indicates whether the value is a known member of the FormNumberFieldMaximum1 enum.
+func (e FormNumberFieldMaximum1) Valid() bool {
+	switch e {
+	case FormNumberFieldMaximum1Infinity:
+		return true
+	case FormNumberFieldMaximum1MinusInfinity:
+		return true
+	case FormNumberFieldMaximum1NaN:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FormNumberFieldMinimum1.
+const (
+	FormNumberFieldMinimum1Infinity      FormNumberFieldMinimum1 = "Infinity"
+	FormNumberFieldMinimum1MinusInfinity FormNumberFieldMinimum1 = "-Infinity"
+	FormNumberFieldMinimum1NaN           FormNumberFieldMinimum1 = "NaN"
+)
+
+// Valid indicates whether the value is a known member of the FormNumberFieldMinimum1 enum.
+func (e FormNumberFieldMinimum1) Valid() bool {
+	switch e {
+	case FormNumberFieldMinimum1Infinity:
+		return true
+	case FormNumberFieldMinimum1MinusInfinity:
+		return true
+	case FormNumberFieldMinimum1NaN:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FormNumberFieldType.
+const (
+	Number FormNumberFieldType = "number"
+)
+
+// Valid indicates whether the value is a known member of the FormNumberFieldType enum.
+func (e FormNumberFieldType) Valid() bool {
+	switch e {
+	case Number:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FormStringFieldFormat.
+const (
+	FormStringFieldFormatDate     FormStringFieldFormat = "date"
+	FormStringFieldFormatDateTime FormStringFieldFormat = "date-time"
+	FormStringFieldFormatEmail    FormStringFieldFormat = "email"
+	FormStringFieldFormatURI      FormStringFieldFormat = "uri"
+)
+
+// Valid indicates whether the value is a known member of the FormStringFieldFormat enum.
+func (e FormStringFieldFormat) Valid() bool {
+	switch e {
+	case FormStringFieldFormatDate:
+		return true
+	case FormStringFieldFormatDateTime:
+		return true
+	case FormStringFieldFormatEmail:
+		return true
+	case FormStringFieldFormatURI:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FormStringFieldType.
+const (
+	String FormStringFieldType = "string"
+)
+
+// Valid indicates whether the value is a known member of the FormStringFieldType enum.
+func (e FormStringFieldType) Valid() bool {
+	switch e {
+	case String:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FormValue2.
 const (
-	Infinity      FormValue2 = "Infinity"
-	MinusInfinity FormValue2 = "-Infinity"
-	NaN           FormValue2 = "NaN"
+	FormValue2Infinity      FormValue2 = "Infinity"
+	FormValue2MinusInfinity FormValue2 = "-Infinity"
+	FormValue2NaN           FormValue2 = "NaN"
 )
 
 // Valid indicates whether the value is a known member of the FormValue2 enum.
 func (e FormValue2) Valid() bool {
 	switch e {
-	case Infinity:
+	case FormValue2Infinity:
 		return true
-	case MinusInfinity:
+	case FormValue2MinusInfinity:
 		return true
-	case NaN:
+	case FormValue2NaN:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FormWhenOp.
+const (
+	Eq  FormWhenOp = "eq"
+	Neq FormWhenOp = "neq"
+)
+
+// Valid indicates whether the value is a known member of the FormWhenOp enum.
+func (e FormWhenOp) Valid() bool {
+	switch e {
+	case Eq:
+		return true
+	case Neq:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FormWhenValue2.
+const (
+	FormWhenValue2Infinity      FormWhenValue2 = "Infinity"
+	FormWhenValue2MinusInfinity FormWhenValue2 = "-Infinity"
+	FormWhenValue2NaN           FormWhenValue2 = "NaN"
+)
+
+// Valid indicates whether the value is a known member of the FormWhenValue2 enum.
+func (e FormWhenValue2) Valid() bool {
+	switch e {
+	case FormWhenValue2Infinity:
+		return true
+	case FormWhenValue2MinusInfinity:
+		return true
+	case FormWhenValue2NaN:
 		return true
 	default:
 		return false
@@ -194,19 +473,19 @@ func (e McpLocalConfigEncodedType) Valid() bool {
 
 // Defines values for McpProtocol.
 const (
-	Auto      McpProtocol = "auto"
-	Legacy    McpProtocol = "legacy"
-	N20260728 McpProtocol = "2026-07-28"
+	McpProtocolAuto      McpProtocol = "auto"
+	McpProtocolLegacy    McpProtocol = "legacy"
+	McpProtocolN20260728 McpProtocol = "2026-07-28"
 )
 
 // Valid indicates whether the value is a known member of the McpProtocol enum.
 func (e McpProtocol) Valid() bool {
 	switch e {
-	case Auto:
+	case McpProtocolAuto:
 		return true
-	case Legacy:
+	case McpProtocolLegacy:
 		return true
-	case N20260728:
+	case McpProtocolN20260728:
 		return true
 	default:
 		return false
@@ -333,6 +612,21 @@ func (e McpServerNotFoundErrorEncodedTag) Valid() bool {
 	}
 }
 
+// Defines values for MessageNotFoundErrorEncodedTag.
+const (
+	MessageNotFoundError MessageNotFoundErrorEncodedTag = "MessageNotFoundError"
+)
+
+// Valid indicates whether the value is a known member of the MessageNotFoundErrorEncodedTag enum.
+func (e MessageNotFoundErrorEncodedTag) Valid() bool {
+	switch e {
+	case MessageNotFoundError:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PermissionEffect.
 const (
 	Allow PermissionEffect = "allow"
@@ -377,13 +671,13 @@ func (e PermissionReply) Valid() bool {
 
 // Defines values for PermissionSource0Type.
 const (
-	Tool PermissionSource0Type = "tool"
+	PermissionSource0TypeTool PermissionSource0Type = "tool"
 )
 
 // Valid indicates whether the value is a known member of the PermissionSource0Type enum.
 func (e PermissionSource0Type) Valid() bool {
 	switch e {
-	case Tool:
+	case PermissionSource0TypeTool:
 		return true
 	default:
 		return false
@@ -422,13 +716,13 @@ func (e PromptFileSource0Type) Valid() bool {
 
 // Defines values for PromptFileSource1Type.
 const (
-	URI PromptFileSource1Type = "uri"
+	PromptFileSource1TypeURI PromptFileSource1Type = "uri"
 )
 
 // Valid indicates whether the value is a known member of the PromptFileSource1Type enum.
 func (e PromptFileSource1Type) Valid() bool {
 	switch e {
-	case URI:
+	case PromptFileSource1TypeURI:
 		return true
 	default:
 		return false
@@ -465,6 +759,21 @@ func (e SessionForkBoundary1Type) Valid() bool {
 	}
 }
 
+// Defines values for SessionInboxCompactionType.
+const (
+	SessionInboxCompactionTypeCompaction SessionInboxCompactionType = "compaction"
+)
+
+// Valid indicates whether the value is a known member of the SessionInboxCompactionType enum.
+func (e SessionInboxCompactionType) Valid() bool {
+	switch e {
+	case SessionInboxCompactionTypeCompaction:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SessionInboxDelivery.
 const (
 	Queue SessionInboxDelivery = "queue"
@@ -483,15 +792,45 @@ func (e SessionInboxDelivery) Valid() bool {
 	}
 }
 
+// Defines values for SessionInboxMoveType.
+const (
+	Move SessionInboxMoveType = "move"
+)
+
+// Valid indicates whether the value is a known member of the SessionInboxMoveType enum.
+func (e SessionInboxMoveType) Valid() bool {
+	switch e {
+	case Move:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SessionInboxSyntheticType.
+const (
+	SessionInboxSyntheticTypeSynthetic SessionInboxSyntheticType = "synthetic"
+)
+
+// Valid indicates whether the value is a known member of the SessionInboxSyntheticType enum.
+func (e SessionInboxSyntheticType) Valid() bool {
+	switch e {
+	case SessionInboxSyntheticTypeSynthetic:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SessionInboxUserType.
 const (
-	User SessionInboxUserType = "user"
+	SessionInboxUserTypeUser SessionInboxUserType = "user"
 )
 
 // Valid indicates whether the value is a known member of the SessionInboxUserType enum.
 func (e SessionInboxUserType) Valid() bool {
 	switch e {
-	case User:
+	case SessionInboxUserTypeUser:
 		return true
 	default:
 		return false
@@ -513,6 +852,501 @@ func (e SessionInfoOutcome) Valid() bool {
 	case SessionInfoOutcomeInterrupted:
 		return true
 	case SessionInfoOutcomeSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SessionMessageAgentSelectedType.
+const (
+	AgentSwitched SessionMessageAgentSelectedType = "agent-switched"
+)
+
+// Valid indicates whether the value is a known member of the SessionMessageAgentSelectedType enum.
+func (e SessionMessageAgentSelectedType) Valid() bool {
+	switch e {
+	case AgentSwitched:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SessionMessageAssistantFinish.
+const (
+	SessionMessageAssistantFinishContentFilter SessionMessageAssistantFinish = "content-filter"
+	SessionMessageAssistantFinishError         SessionMessageAssistantFinish = "error"
+	SessionMessageAssistantFinishLength        SessionMessageAssistantFinish = "length"
+	SessionMessageAssistantFinishStop          SessionMessageAssistantFinish = "stop"
+	SessionMessageAssistantFinishToolCalls     SessionMessageAssistantFinish = "tool-calls"
+	SessionMessageAssistantFinishUnknown       SessionMessageAssistantFinish = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the SessionMessageAssistantFinish enum.
+func (e SessionMessageAssistantFinish) Valid() bool {
+	switch e {
+	case SessionMessageAssistantFinishContentFilter:
+		return true
+	case SessionMessageAssistantFinishError:
+		return true
+	case SessionMessageAssistantFinishLength:
+		return true
+	case SessionMessageAssistantFinishStop:
+		return true
+	case SessionMessageAssistantFinishToolCalls:
+		return true
+	case SessionMessageAssistantFinishUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SessionMessageAssistantType.
+const (
+	Assistant SessionMessageAssistantType = "assistant"
+)
+
+// Valid indicates whether the value is a known member of the SessionMessageAssistantType enum.
+func (e SessionMessageAssistantType) Valid() bool {
+	switch e {
+	case Assistant:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SessionMessageAssistantReasoningType.
+const (
+	Reasoning SessionMessageAssistantReasoningType = "reasoning"
+)
+
+// Valid indicates whether the value is a known member of the SessionMessageAssistantReasoningType enum.
+func (e SessionMessageAssistantReasoningType) Valid() bool {
+	switch e {
+	case Reasoning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SessionMessageAssistantTextType.
+const (
+	SessionMessageAssistantTextTypeText SessionMessageAssistantTextType = "text"
+)
+
+// Valid indicates whether the value is a known member of the SessionMessageAssistantTextType enum.
+func (e SessionMessageAssistantTextType) Valid() bool {
+	switch e {
+	case SessionMessageAssistantTextTypeText:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SessionMessageAssistantToolType.
+const (
+	SessionMessageAssistantToolTypeTool SessionMessageAssistantToolType = "tool"
+)
+
+// Valid indicates whether the value is a known member of the SessionMessageAssistantToolType enum.
+func (e SessionMessageAssistantToolType) Valid() bool {
+	switch e {
+	case SessionMessageAssistantToolTypeTool:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SessionMessageCompactionCompletedReason.
+const (
+	SessionMessageCompactionCompletedReasonAuto   SessionMessageCompactionCompletedReason = "auto"
+	SessionMessageCompactionCompletedReasonManual SessionMessageCompactionCompletedReason = "manual"
+)
+
+// Valid indicates whether the value is a known member of the SessionMessageCompactionCompletedReason enum.
+func (e SessionMessageCompactionCompletedReason) Valid() bool {
+	switch e {
+	case SessionMessageCompactionCompletedReasonAuto:
+		return true
+	case SessionMessageCompactionCompletedReasonManual:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SessionMessageCompactionCompletedStatus.
+const (
+	SessionMessageCompactionCompletedStatusCompleted SessionMessageCompactionCompletedStatus = "completed"
+)
+
+// Valid indicates whether the value is a known member of the SessionMessageCompactionCompletedStatus enum.
+func (e SessionMessageCompactionCompletedStatus) Valid() bool {
+	switch e {
+	case SessionMessageCompactionCompletedStatusCompleted:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SessionMessageCompactionCompletedType.
+const (
+	SessionMessageCompactionCompletedTypeCompaction SessionMessageCompactionCompletedType = "compaction"
+)
+
+// Valid indicates whether the value is a known member of the SessionMessageCompactionCompletedType enum.
+func (e SessionMessageCompactionCompletedType) Valid() bool {
+	switch e {
+	case SessionMessageCompactionCompletedTypeCompaction:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SessionMessageCompactionFailedReason.
+const (
+	SessionMessageCompactionFailedReasonAuto   SessionMessageCompactionFailedReason = "auto"
+	SessionMessageCompactionFailedReasonManual SessionMessageCompactionFailedReason = "manual"
+)
+
+// Valid indicates whether the value is a known member of the SessionMessageCompactionFailedReason enum.
+func (e SessionMessageCompactionFailedReason) Valid() bool {
+	switch e {
+	case SessionMessageCompactionFailedReasonAuto:
+		return true
+	case SessionMessageCompactionFailedReasonManual:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SessionMessageCompactionFailedStatus.
+const (
+	SessionMessageCompactionFailedStatusFailed SessionMessageCompactionFailedStatus = "failed"
+)
+
+// Valid indicates whether the value is a known member of the SessionMessageCompactionFailedStatus enum.
+func (e SessionMessageCompactionFailedStatus) Valid() bool {
+	switch e {
+	case SessionMessageCompactionFailedStatusFailed:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SessionMessageCompactionFailedType.
+const (
+	SessionMessageCompactionFailedTypeCompaction SessionMessageCompactionFailedType = "compaction"
+)
+
+// Valid indicates whether the value is a known member of the SessionMessageCompactionFailedType enum.
+func (e SessionMessageCompactionFailedType) Valid() bool {
+	switch e {
+	case SessionMessageCompactionFailedTypeCompaction:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SessionMessageCompactionRunningReason.
+const (
+	SessionMessageCompactionRunningReasonAuto   SessionMessageCompactionRunningReason = "auto"
+	SessionMessageCompactionRunningReasonManual SessionMessageCompactionRunningReason = "manual"
+)
+
+// Valid indicates whether the value is a known member of the SessionMessageCompactionRunningReason enum.
+func (e SessionMessageCompactionRunningReason) Valid() bool {
+	switch e {
+	case SessionMessageCompactionRunningReasonAuto:
+		return true
+	case SessionMessageCompactionRunningReasonManual:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SessionMessageCompactionRunningStatus.
+const (
+	SessionMessageCompactionRunningStatusRunning SessionMessageCompactionRunningStatus = "running"
+)
+
+// Valid indicates whether the value is a known member of the SessionMessageCompactionRunningStatus enum.
+func (e SessionMessageCompactionRunningStatus) Valid() bool {
+	switch e {
+	case SessionMessageCompactionRunningStatusRunning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SessionMessageCompactionRunningType.
+const (
+	SessionMessageCompactionRunningTypeCompaction SessionMessageCompactionRunningType = "compaction"
+)
+
+// Valid indicates whether the value is a known member of the SessionMessageCompactionRunningType enum.
+func (e SessionMessageCompactionRunningType) Valid() bool {
+	switch e {
+	case SessionMessageCompactionRunningTypeCompaction:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SessionMessageIdleOutcome.
+const (
+	SessionMessageIdleOutcomeFailed      SessionMessageIdleOutcome = "failed"
+	SessionMessageIdleOutcomeInterrupted SessionMessageIdleOutcome = "interrupted"
+	SessionMessageIdleOutcomeSucceeded   SessionMessageIdleOutcome = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the SessionMessageIdleOutcome enum.
+func (e SessionMessageIdleOutcome) Valid() bool {
+	switch e {
+	case SessionMessageIdleOutcomeFailed:
+		return true
+	case SessionMessageIdleOutcomeInterrupted:
+		return true
+	case SessionMessageIdleOutcomeSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SessionMessageIdleType.
+const (
+	Idle SessionMessageIdleType = "idle"
+)
+
+// Valid indicates whether the value is a known member of the SessionMessageIdleType enum.
+func (e SessionMessageIdleType) Valid() bool {
+	switch e {
+	case Idle:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SessionMessageLocationSwitchedType.
+const (
+	LocationSwitched SessionMessageLocationSwitchedType = "location-switched"
+)
+
+// Valid indicates whether the value is a known member of the SessionMessageLocationSwitchedType enum.
+func (e SessionMessageLocationSwitchedType) Valid() bool {
+	switch e {
+	case LocationSwitched:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SessionMessageModelSelectedType.
+const (
+	ModelSwitched SessionMessageModelSelectedType = "model-switched"
+)
+
+// Valid indicates whether the value is a known member of the SessionMessageModelSelectedType enum.
+func (e SessionMessageModelSelectedType) Valid() bool {
+	switch e {
+	case ModelSwitched:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SessionMessageShellExit1.
+const (
+	SessionMessageShellExit1Infinity      SessionMessageShellExit1 = "Infinity"
+	SessionMessageShellExit1MinusInfinity SessionMessageShellExit1 = "-Infinity"
+	SessionMessageShellExit1NaN           SessionMessageShellExit1 = "NaN"
+)
+
+// Valid indicates whether the value is a known member of the SessionMessageShellExit1 enum.
+func (e SessionMessageShellExit1) Valid() bool {
+	switch e {
+	case SessionMessageShellExit1Infinity:
+		return true
+	case SessionMessageShellExit1MinusInfinity:
+		return true
+	case SessionMessageShellExit1NaN:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SessionMessageShellStatus.
+const (
+	SessionMessageShellStatusExited  SessionMessageShellStatus = "exited"
+	SessionMessageShellStatusKilled  SessionMessageShellStatus = "killed"
+	SessionMessageShellStatusRunning SessionMessageShellStatus = "running"
+	SessionMessageShellStatusTimeout SessionMessageShellStatus = "timeout"
+)
+
+// Valid indicates whether the value is a known member of the SessionMessageShellStatus enum.
+func (e SessionMessageShellStatus) Valid() bool {
+	switch e {
+	case SessionMessageShellStatusExited:
+		return true
+	case SessionMessageShellStatusKilled:
+		return true
+	case SessionMessageShellStatusRunning:
+		return true
+	case SessionMessageShellStatusTimeout:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SessionMessageShellType.
+const (
+	Shell SessionMessageShellType = "shell"
+)
+
+// Valid indicates whether the value is a known member of the SessionMessageShellType enum.
+func (e SessionMessageShellType) Valid() bool {
+	switch e {
+	case Shell:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SessionMessageSkillType.
+const (
+	Skill SessionMessageSkillType = "skill"
+)
+
+// Valid indicates whether the value is a known member of the SessionMessageSkillType enum.
+func (e SessionMessageSkillType) Valid() bool {
+	switch e {
+	case Skill:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SessionMessageSyntheticType.
+const (
+	SessionMessageSyntheticTypeSynthetic SessionMessageSyntheticType = "synthetic"
+)
+
+// Valid indicates whether the value is a known member of the SessionMessageSyntheticType enum.
+func (e SessionMessageSyntheticType) Valid() bool {
+	switch e {
+	case SessionMessageSyntheticTypeSynthetic:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SessionMessageSystemType.
+const (
+	System SessionMessageSystemType = "system"
+)
+
+// Valid indicates whether the value is a known member of the SessionMessageSystemType enum.
+func (e SessionMessageSystemType) Valid() bool {
+	switch e {
+	case System:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SessionMessageToolStateCompletedStatus.
+const (
+	SessionMessageToolStateCompletedStatusCompleted SessionMessageToolStateCompletedStatus = "completed"
+)
+
+// Valid indicates whether the value is a known member of the SessionMessageToolStateCompletedStatus enum.
+func (e SessionMessageToolStateCompletedStatus) Valid() bool {
+	switch e {
+	case SessionMessageToolStateCompletedStatusCompleted:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SessionMessageToolStateErrorStatus.
+const (
+	SessionMessageToolStateErrorStatusError SessionMessageToolStateErrorStatus = "error"
+)
+
+// Valid indicates whether the value is a known member of the SessionMessageToolStateErrorStatus enum.
+func (e SessionMessageToolStateErrorStatus) Valid() bool {
+	switch e {
+	case SessionMessageToolStateErrorStatusError:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SessionMessageToolStateRunningStatus.
+const (
+	SessionMessageToolStateRunningStatusRunning SessionMessageToolStateRunningStatus = "running"
+)
+
+// Valid indicates whether the value is a known member of the SessionMessageToolStateRunningStatus enum.
+func (e SessionMessageToolStateRunningStatus) Valid() bool {
+	switch e {
+	case SessionMessageToolStateRunningStatusRunning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SessionMessageToolStateStreamingStatus.
+const (
+	Streaming SessionMessageToolStateStreamingStatus = "streaming"
+)
+
+// Valid indicates whether the value is a known member of the SessionMessageToolStateStreamingStatus enum.
+func (e SessionMessageToolStateStreamingStatus) Valid() bool {
+	switch e {
+	case Streaming:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SessionMessageUserType.
+const (
+	SessionMessageUserTypeUser SessionMessageUserType = "user"
+)
+
+// Valid indicates whether the value is a known member of the SessionMessageUserType enum.
+func (e SessionMessageUserType) Valid() bool {
+	switch e {
+	case SessionMessageUserTypeUser:
 		return true
 	default:
 		return false
@@ -543,6 +1377,36 @@ const (
 func (e SkillLoadErrorEncodedTag) Valid() bool {
 	switch e {
 	case SkillLoadError:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ToolFileContentType.
+const (
+	File ToolFileContentType = "file"
+)
+
+// Valid indicates whether the value is a known member of the ToolFileContentType enum.
+func (e ToolFileContentType) Valid() bool {
+	switch e {
+	case File:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ToolTextContentType.
+const (
+	ToolTextContentTypeText ToolTextContentType = "text"
+)
+
+// Valid indicates whether the value is a known member of the ToolTextContentType enum.
+func (e ToolTextContentType) Valid() bool {
+	switch e {
+	case ToolTextContentTypeText:
 		return true
 	default:
 		return false
@@ -598,6 +1462,9 @@ type ConflictErrorEncoded struct {
 // ConflictErrorEncodedTag defines model for ConflictErrorEncoded.Tag.
 type ConflictErrorEncodedTag string
 
+// CredentialID defines model for Credential.ID.
+type CredentialID = string
+
 // FileDiffInfo defines model for FileDiff.Info.
 type FileDiffInfo struct {
 	Additions int                `json:"additions"`
@@ -617,13 +1484,219 @@ type FileDiffInfoStatus string
 // FormAnswer defines model for Form.Answer.
 type FormAnswer map[string]FormValue
 
+// FormBooleanField defines model for Form.BooleanField.
+type FormBooleanField struct {
+	Default     *bool                `json:"default,omitempty"`
+	Description *string              `json:"description,omitempty"`
+	Hidden      *bool                `json:"hidden,omitempty"`
+	Key         string               `json:"key"`
+	Required    *bool                `json:"required,omitempty"`
+	Title       *string              `json:"title,omitempty"`
+	Type        FormBooleanFieldType `json:"type"`
+	When        *[]FormWhen          `json:"when,omitempty"`
+}
+
+// FormBooleanFieldType defines model for FormBooleanField.Type.
+type FormBooleanFieldType string
+
+// FormCreatePayload defines model for Form.CreatePayload.
+type FormCreatePayload struct {
+	Fields   FormFields    `json:"fields"`
+	ID       *FormID       `json:"id,omitempty"`
+	Metadata *FormMetadata `json:"metadata,omitempty"`
+	Title    string        `json:"title"`
+}
+
+// FormExternalField defines model for Form.ExternalField.
+type FormExternalField struct {
+	Description *string               `json:"description,omitempty"`
+	Key         string                `json:"key"`
+	Title       *string               `json:"title,omitempty"`
+	Type        FormExternalFieldType `json:"type"`
+	URL         string                `json:"url"`
+}
+
+// FormExternalFieldType defines model for FormExternalField.Type.
+type FormExternalFieldType string
+
+// FormField defines model for Form.Field.
+type FormField struct {
+	union json.RawMessage
+}
+
+// FormFields defines model for Form.Fields.
+type FormFields = []FormField
+
 // FormID defines model for Form.ID.
 type FormID = string
+
+// FormInfo defines model for Form.Info.
+type FormInfo struct {
+	Fields    FormFields    `json:"fields"`
+	ID        FormID        `json:"id"`
+	Metadata  *FormMetadata `json:"metadata,omitempty"`
+	SessionID string        `json:"sessionID"`
+	Title     string        `json:"title"`
+}
+
+// FormIntegerField defines model for Form.IntegerField.
+type FormIntegerField struct {
+	Default     *FormIntegerField_Default `json:"default,omitempty"`
+	Description *string                   `json:"description,omitempty"`
+	Hidden      *bool                     `json:"hidden,omitempty"`
+	Key         string                    `json:"key"`
+	Maximum     *FormIntegerField_Maximum `json:"maximum,omitempty"`
+	Minimum     *FormIntegerField_Minimum `json:"minimum,omitempty"`
+	Required    *bool                     `json:"required,omitempty"`
+	Title       *string                   `json:"title,omitempty"`
+	Type        FormIntegerFieldType      `json:"type"`
+	When        *[]FormWhen               `json:"when,omitempty"`
+}
+
+// FormIntegerFieldDefault0 defines model for FormIntegerField.Default.0.
+type FormIntegerFieldDefault0 = float64
+
+// FormIntegerFieldDefault1 defines model for FormIntegerField.Default.1.
+type FormIntegerFieldDefault1 string
+
+// FormIntegerField_Default defines model for FormIntegerField.Default.
+type FormIntegerField_Default struct {
+	union json.RawMessage
+}
+
+// FormIntegerFieldMaximum0 defines model for FormIntegerField.Maximum.0.
+type FormIntegerFieldMaximum0 = float64
+
+// FormIntegerFieldMaximum1 defines model for FormIntegerField.Maximum.1.
+type FormIntegerFieldMaximum1 string
+
+// FormIntegerField_Maximum defines model for FormIntegerField.Maximum.
+type FormIntegerField_Maximum struct {
+	union json.RawMessage
+}
+
+// FormIntegerFieldMinimum0 defines model for FormIntegerField.Minimum.0.
+type FormIntegerFieldMinimum0 = float64
+
+// FormIntegerFieldMinimum1 defines model for FormIntegerField.Minimum.1.
+type FormIntegerFieldMinimum1 string
+
+// FormIntegerField_Minimum defines model for FormIntegerField.Minimum.
+type FormIntegerField_Minimum struct {
+	union json.RawMessage
+}
+
+// FormIntegerFieldType defines model for FormIntegerField.Type.
+type FormIntegerFieldType string
+
+// FormMetadata defines model for Form.Metadata.
+type FormMetadata = map[string]any
+
+// FormMultiselectField defines model for Form.MultiselectField.
+type FormMultiselectField struct {
+	Custom      *bool                    `json:"custom,omitempty"`
+	Default     *[]string                `json:"default,omitempty"`
+	Description *string                  `json:"description,omitempty"`
+	Hidden      *bool                    `json:"hidden,omitempty"`
+	Key         string                   `json:"key"`
+	MaxItems    *int                     `json:"maxItems,omitempty"`
+	MinItems    *int                     `json:"minItems,omitempty"`
+	Options     []FormOption             `json:"options"`
+	Required    *bool                    `json:"required,omitempty"`
+	Title       *string                  `json:"title,omitempty"`
+	Type        FormMultiselectFieldType `json:"type"`
+	When        *[]FormWhen              `json:"when,omitempty"`
+}
+
+// FormMultiselectFieldType defines model for FormMultiselectField.Type.
+type FormMultiselectFieldType string
+
+// FormNumberField defines model for Form.NumberField.
+type FormNumberField struct {
+	Default     *FormNumberField_Default `json:"default,omitempty"`
+	Description *string                  `json:"description,omitempty"`
+	Hidden      *bool                    `json:"hidden,omitempty"`
+	Key         string                   `json:"key"`
+	Maximum     *FormNumberField_Maximum `json:"maximum,omitempty"`
+	Minimum     *FormNumberField_Minimum `json:"minimum,omitempty"`
+	Required    *bool                    `json:"required,omitempty"`
+	Title       *string                  `json:"title,omitempty"`
+	Type        FormNumberFieldType      `json:"type"`
+	When        *[]FormWhen              `json:"when,omitempty"`
+}
+
+// FormNumberFieldDefault0 defines model for FormNumberField.Default.0.
+type FormNumberFieldDefault0 = float64
+
+// FormNumberFieldDefault1 defines model for FormNumberField.Default.1.
+type FormNumberFieldDefault1 string
+
+// FormNumberField_Default defines model for FormNumberField.Default.
+type FormNumberField_Default struct {
+	union json.RawMessage
+}
+
+// FormNumberFieldMaximum0 defines model for FormNumberField.Maximum.0.
+type FormNumberFieldMaximum0 = float64
+
+// FormNumberFieldMaximum1 defines model for FormNumberField.Maximum.1.
+type FormNumberFieldMaximum1 string
+
+// FormNumberField_Maximum defines model for FormNumberField.Maximum.
+type FormNumberField_Maximum struct {
+	union json.RawMessage
+}
+
+// FormNumberFieldMinimum0 defines model for FormNumberField.Minimum.0.
+type FormNumberFieldMinimum0 = float64
+
+// FormNumberFieldMinimum1 defines model for FormNumberField.Minimum.1.
+type FormNumberFieldMinimum1 string
+
+// FormNumberField_Minimum defines model for FormNumberField.Minimum.
+type FormNumberField_Minimum struct {
+	union json.RawMessage
+}
+
+// FormNumberFieldType defines model for FormNumberField.Type.
+type FormNumberFieldType string
+
+// FormOption defines model for Form.Option.
+type FormOption struct {
+	Description *string `json:"description,omitempty"`
+	Label       string  `json:"label"`
+	Value       string  `json:"value"`
+}
 
 // FormReply defines model for Form.Reply.
 type FormReply struct {
 	Answer FormAnswer `json:"answer"`
 }
+
+// FormStringField defines model for Form.StringField.
+type FormStringField struct {
+	Custom      *bool                  `json:"custom,omitempty"`
+	Default     *string                `json:"default,omitempty"`
+	Description *string                `json:"description,omitempty"`
+	Format      *FormStringFieldFormat `json:"format,omitempty"`
+	Hidden      *bool                  `json:"hidden,omitempty"`
+	Key         string                 `json:"key"`
+	MaxLength   *int                   `json:"maxLength,omitempty"`
+	MinLength   *int                   `json:"minLength,omitempty"`
+	Options     *[]FormOption          `json:"options,omitempty"`
+	Pattern     *string                `json:"pattern,omitempty"`
+	Placeholder *string                `json:"placeholder,omitempty"`
+	Required    *bool                  `json:"required,omitempty"`
+	Title       *string                `json:"title,omitempty"`
+	Type        FormStringFieldType    `json:"type"`
+	When        *[]FormWhen            `json:"when,omitempty"`
+}
+
+// FormStringFieldFormat defines model for FormStringField.Format.
+type FormStringFieldFormat string
+
+// FormStringFieldType defines model for FormStringField.Type.
+type FormStringFieldType string
 
 // FormValue defines model for Form.Value.
 type FormValue struct {
@@ -644,6 +1717,33 @@ type FormValue3 = bool
 
 // FormValue4 defines model for FormValue.4.
 type FormValue4 = []string
+
+// FormWhen defines model for Form.When.
+type FormWhen struct {
+	Key   string         `json:"key"`
+	Op    FormWhenOp     `json:"op"`
+	Value FormWhen_Value `json:"value"`
+}
+
+// FormWhenOp defines model for FormWhen.Op.
+type FormWhenOp string
+
+// FormWhenValue0 defines model for FormWhen.Value.0.
+type FormWhenValue0 = string
+
+// FormWhenValue1 defines model for FormWhen.Value.1.
+type FormWhenValue1 = float64
+
+// FormWhenValue2 defines model for FormWhen.Value.2.
+type FormWhenValue2 string
+
+// FormWhenValue3 defines model for FormWhen.Value.3.
+type FormWhenValue3 = bool
+
+// FormWhen_Value defines model for FormWhen.Value.
+type FormWhen_Value struct {
+	union json.RawMessage
+}
 
 // FormAlreadySettledErrorEncoded defines model for FormAlreadySettledErrorEncoded.
 type FormAlreadySettledErrorEncoded struct {
@@ -858,6 +1958,17 @@ type McpServerNotFoundErrorEncoded struct {
 // McpServerNotFoundErrorEncodedTag defines model for McpServerNotFoundErrorEncoded.Tag.
 type McpServerNotFoundErrorEncodedTag string
 
+// MessageNotFoundErrorEncoded defines model for MessageNotFoundErrorEncoded.
+type MessageNotFoundErrorEncoded struct {
+	UnderscoreTag MessageNotFoundErrorEncodedTag `json:"_tag"`
+	Message       string                         `json:"message"`
+	MessageID     string                         `json:"messageID"`
+	SessionID     string                         `json:"sessionID"`
+}
+
+// MessageNotFoundErrorEncodedTag defines model for MessageNotFoundErrorEncoded.Tag.
+type MessageNotFoundErrorEncodedTag string
+
 // ModelRef defines model for Model.Ref.
 type ModelRef struct {
 	ID         string     `json:"id"`
@@ -1046,8 +2157,78 @@ type SessionForkBoundary1Type string
 // SessionID defines model for Session.ID.
 type SessionID = string
 
+// SessionInboxCompaction defines model for Session.Inbox.Compaction.
+type SessionInboxCompaction struct {
+	// Delivery steer delivers before the agent's next model call, even mid-work. queue waits until the agent finishes its current work, then delivers one queued item at a time. Sending defaults to steer.
+	Delivery  SessionInboxDelivery          `json:"delivery"`
+	ID        SessionMessageID              `json:"id"`
+	Payload   SessionInboxCompactionPayload `json:"payload"`
+	SessionID SessionID                     `json:"sessionID"`
+	Time      struct {
+		Created float64 `json:"created"`
+	} `json:"time"`
+	Type SessionInboxCompactionType `json:"type"`
+}
+
+// SessionInboxCompactionType defines model for SessionInboxCompaction.Type.
+type SessionInboxCompactionType string
+
+// SessionInboxCompactionPayload defines model for Session.Inbox.CompactionPayload.
+type SessionInboxCompactionPayload = any
+
 // SessionInboxDelivery steer delivers before the agent's next model call, even mid-work. queue waits until the agent finishes its current work, then delivers one queued item at a time. Sending defaults to steer.
 type SessionInboxDelivery string
+
+// SessionInboxInfo defines model for Session.Inbox.Info.
+type SessionInboxInfo struct {
+	union json.RawMessage
+}
+
+// SessionInboxMove defines model for Session.Inbox.Move.
+type SessionInboxMove struct {
+	// Delivery steer delivers before the agent's next model call, even mid-work. queue waits until the agent finishes its current work, then delivers one queued item at a time. Sending defaults to steer.
+	Delivery  SessionInboxDelivery    `json:"delivery"`
+	ID        SessionMessageID        `json:"id"`
+	Payload   SessionInboxMovePayload `json:"payload"`
+	SessionID SessionID               `json:"sessionID"`
+	Time      struct {
+		Created float64 `json:"created"`
+	} `json:"time"`
+	Type SessionInboxMoveType `json:"type"`
+}
+
+// SessionInboxMoveType defines model for SessionInboxMove.Type.
+type SessionInboxMoveType string
+
+// SessionInboxMovePayload defines model for Session.Inbox.MovePayload.
+type SessionInboxMovePayload struct {
+	Location  LocationPublicRef `json:"location"`
+	ProjectID ProjectID         `json:"projectID"`
+	Subpath   *RelativePath     `json:"subpath,omitempty"`
+}
+
+// SessionInboxSynthetic defines model for Session.Inbox.Synthetic.
+type SessionInboxSynthetic struct {
+	// Delivery steer delivers before the agent's next model call, even mid-work. queue waits until the agent finishes its current work, then delivers one queued item at a time. Sending defaults to steer.
+	Delivery  SessionInboxDelivery         `json:"delivery"`
+	ID        SessionMessageID             `json:"id"`
+	Payload   SessionInboxSyntheticPayload `json:"payload"`
+	SessionID SessionID                    `json:"sessionID"`
+	Time      struct {
+		Created float64 `json:"created"`
+	} `json:"time"`
+	Type SessionInboxSyntheticType `json:"type"`
+}
+
+// SessionInboxSyntheticType defines model for SessionInboxSynthetic.Type.
+type SessionInboxSyntheticType string
+
+// SessionInboxSyntheticPayload defines model for Session.Inbox.SyntheticPayload.
+type SessionInboxSyntheticPayload struct {
+	Description *string         `json:"description,omitempty"`
+	Metadata    *map[string]any `json:"metadata,omitempty"`
+	Text        string          `json:"text"`
+}
 
 // SessionInboxUser defines model for Session.Inbox.User.
 type SessionInboxUser struct {
@@ -1107,8 +2288,401 @@ type SessionInfo struct {
 // SessionInfoOutcome defines model for SessionInfo.Outcome.
 type SessionInfoOutcome string
 
+// SessionMessageAgentSelected defines model for Session.Message.AgentSelected.
+type SessionMessageAgentSelected struct {
+	Agent    AgentID          `json:"agent"`
+	ID       SessionMessageID `json:"id"`
+	Metadata *map[string]any  `json:"metadata,omitempty"`
+	Previous *AgentID         `json:"previous,omitempty"`
+	Time     struct {
+		Created float64 `json:"created"`
+	} `json:"time"`
+	Type SessionMessageAgentSelectedType `json:"type"`
+}
+
+// SessionMessageAgentSelectedType defines model for SessionMessageAgentSelected.Type.
+type SessionMessageAgentSelectedType string
+
+// SessionMessageAssistant defines model for Session.Message.Assistant.
+type SessionMessageAssistant struct {
+	Agent        AgentID                                `json:"agent"`
+	Content      []SessionMessageAssistant_Content_Item `json:"content"`
+	Cost         *MoneyUSD                              `json:"cost,omitempty"`
+	CredentialID *CredentialID                          `json:"credentialID,omitempty"`
+	Error        *SessionStructuredError                `json:"error,omitempty"`
+	Finish       *SessionMessageAssistantFinish         `json:"finish,omitempty"`
+	ID           SessionMessageID                       `json:"id"`
+	Metadata     *map[string]any                        `json:"metadata,omitempty"`
+	Model        ModelRef                               `json:"model"`
+	Native       *SessionMessageNative                  `json:"native,omitempty"`
+	RawFinish    *string                                `json:"rawFinish,omitempty"`
+	Retry        *SessionMessageAssistantRetry          `json:"retry,omitempty"`
+	Snapshot     *struct {
+		End   *SnapshotID     `json:"end,omitempty"`
+		Files *[]RelativePath `json:"files,omitempty"`
+		Start *SnapshotID     `json:"start,omitempty"`
+	} `json:"snapshot,omitempty"`
+	Time struct {
+		Completed  *float64 `json:"completed,omitempty"`
+		Created    float64  `json:"created"`
+		FirstToken *float64 `json:"firstToken,omitempty"`
+		Streamed   *float64 `json:"streamed,omitempty"`
+	} `json:"time"`
+	Tokens *TokenUsageInfo             `json:"tokens,omitempty"`
+	Type   SessionMessageAssistantType `json:"type"`
+}
+
+// SessionMessageAssistant_Content_Item defines model for Session.Message.Assistant.content.Item.
+type SessionMessageAssistant_Content_Item struct {
+	union json.RawMessage
+}
+
+// SessionMessageAssistantFinish defines model for SessionMessageAssistant.Finish.
+type SessionMessageAssistantFinish string
+
+// SessionMessageAssistantType defines model for SessionMessageAssistant.Type.
+type SessionMessageAssistantType string
+
+// SessionMessageAssistantReasoning defines model for Session.Message.Assistant.Reasoning.
+type SessionMessageAssistantReasoning struct {
+	Native *SessionMessageNative `json:"native,omitempty"`
+	Text   string                `json:"text"`
+	Time   *struct {
+		Completed *float64 `json:"completed,omitempty"`
+		Created   float64  `json:"created"`
+	} `json:"time,omitempty"`
+	Type SessionMessageAssistantReasoningType `json:"type"`
+}
+
+// SessionMessageAssistantReasoningType defines model for SessionMessageAssistantReasoning.Type.
+type SessionMessageAssistantReasoningType string
+
+// SessionMessageAssistantRetry defines model for Session.Message.Assistant.Retry.
+type SessionMessageAssistantRetry struct {
+	At      float64                `json:"at"`
+	Attempt int                    `json:"attempt"`
+	Error   SessionStructuredError `json:"error"`
+}
+
+// SessionMessageAssistantText defines model for Session.Message.Assistant.Text.
+type SessionMessageAssistantText struct {
+	Native *SessionMessageNative           `json:"native,omitempty"`
+	Text   string                          `json:"text"`
+	Type   SessionMessageAssistantTextType `json:"type"`
+}
+
+// SessionMessageAssistantTextType defines model for SessionMessageAssistantText.Type.
+type SessionMessageAssistantTextType string
+
+// SessionMessageAssistantTool defines model for Session.Message.Assistant.Tool.
+type SessionMessageAssistantTool struct {
+	Executed *bool                             `json:"executed,omitempty"`
+	ID       string                            `json:"id"`
+	Name     string                            `json:"name"`
+	Native   *SessionMessageNative             `json:"native,omitempty"`
+	State    SessionMessageAssistantTool_State `json:"state"`
+	Time     struct {
+		Completed *float64 `json:"completed,omitempty"`
+		Created   float64  `json:"created"`
+		Ran       *float64 `json:"ran,omitempty"`
+	} `json:"time"`
+	Type SessionMessageAssistantToolType `json:"type"`
+}
+
+// SessionMessageAssistantTool_State defines model for SessionMessageAssistantTool.State.
+type SessionMessageAssistantTool_State struct {
+	union json.RawMessage
+}
+
+// SessionMessageAssistantToolType defines model for SessionMessageAssistantTool.Type.
+type SessionMessageAssistantToolType string
+
+// SessionMessageCompaction defines model for Session.Message.Compaction.
+type SessionMessageCompaction struct {
+	union json.RawMessage
+}
+
+// SessionMessageCompactionCompleted defines model for Session.Message.Compaction.Completed.
+type SessionMessageCompactionCompleted struct {
+	Cost         *MoneyUSD                               `json:"cost,omitempty"`
+	CredentialID *CredentialID                           `json:"credentialID,omitempty"`
+	ID           SessionMessageID                        `json:"id"`
+	Metadata     *map[string]any                         `json:"metadata,omitempty"`
+	Model        *ModelRef                               `json:"model,omitempty"`
+	Native       *SessionMessageNative                   `json:"native,omitempty"`
+	Reason       SessionMessageCompactionCompletedReason `json:"reason"`
+	Status       SessionMessageCompactionCompletedStatus `json:"status"`
+	Summary      string                                  `json:"summary"`
+	Time         struct {
+		Created float64 `json:"created"`
+	} `json:"time"`
+	Tokens *TokenUsageInfo                       `json:"tokens,omitempty"`
+	Type   SessionMessageCompactionCompletedType `json:"type"`
+}
+
+// SessionMessageCompactionCompletedReason defines model for SessionMessageCompactionCompleted.Reason.
+type SessionMessageCompactionCompletedReason string
+
+// SessionMessageCompactionCompletedStatus defines model for SessionMessageCompactionCompleted.Status.
+type SessionMessageCompactionCompletedStatus string
+
+// SessionMessageCompactionCompletedType defines model for SessionMessageCompactionCompleted.Type.
+type SessionMessageCompactionCompletedType string
+
+// SessionMessageCompactionFailed defines model for Session.Message.Compaction.Failed.
+type SessionMessageCompactionFailed struct {
+	Cost     *MoneyUSD                            `json:"cost,omitempty"`
+	Error    SessionStructuredError               `json:"error"`
+	ID       SessionMessageID                     `json:"id"`
+	Metadata *map[string]any                      `json:"metadata,omitempty"`
+	Reason   SessionMessageCompactionFailedReason `json:"reason"`
+	Status   SessionMessageCompactionFailedStatus `json:"status"`
+	Time     struct {
+		Created float64 `json:"created"`
+	} `json:"time"`
+	Tokens *TokenUsageInfo                    `json:"tokens,omitempty"`
+	Type   SessionMessageCompactionFailedType `json:"type"`
+}
+
+// SessionMessageCompactionFailedReason defines model for SessionMessageCompactionFailed.Reason.
+type SessionMessageCompactionFailedReason string
+
+// SessionMessageCompactionFailedStatus defines model for SessionMessageCompactionFailed.Status.
+type SessionMessageCompactionFailedStatus string
+
+// SessionMessageCompactionFailedType defines model for SessionMessageCompactionFailed.Type.
+type SessionMessageCompactionFailedType string
+
+// SessionMessageCompactionRunning defines model for Session.Message.Compaction.Running.
+type SessionMessageCompactionRunning struct {
+	ID       SessionMessageID                      `json:"id"`
+	Metadata *map[string]any                       `json:"metadata,omitempty"`
+	Reason   SessionMessageCompactionRunningReason `json:"reason"`
+	Status   SessionMessageCompactionRunningStatus `json:"status"`
+	Summary  string                                `json:"summary"`
+	Time     struct {
+		Created float64 `json:"created"`
+	} `json:"time"`
+	Type SessionMessageCompactionRunningType `json:"type"`
+}
+
+// SessionMessageCompactionRunningReason defines model for SessionMessageCompactionRunning.Reason.
+type SessionMessageCompactionRunningReason string
+
+// SessionMessageCompactionRunningStatus defines model for SessionMessageCompactionRunning.Status.
+type SessionMessageCompactionRunningStatus string
+
+// SessionMessageCompactionRunningType defines model for SessionMessageCompactionRunning.Type.
+type SessionMessageCompactionRunningType string
+
 // SessionMessageID defines model for Session.Message.ID.
 type SessionMessageID = string
+
+// SessionMessageIdle defines model for Session.Message.Idle.
+type SessionMessageIdle struct {
+	Error    *SessionStructuredError   `json:"error,omitempty"`
+	ID       SessionMessageID          `json:"id"`
+	Metadata *map[string]any           `json:"metadata,omitempty"`
+	Outcome  SessionMessageIdleOutcome `json:"outcome"`
+	Time     struct {
+		Created float64 `json:"created"`
+	} `json:"time"`
+	Type SessionMessageIdleType `json:"type"`
+}
+
+// SessionMessageIdleOutcome defines model for SessionMessageIdle.Outcome.
+type SessionMessageIdleOutcome string
+
+// SessionMessageIdleType defines model for SessionMessageIdle.Type.
+type SessionMessageIdleType string
+
+// SessionMessageInfo defines model for Session.Message.Info.
+type SessionMessageInfo struct {
+	union json.RawMessage
+}
+
+// SessionMessageLocationSwitched defines model for Session.Message.LocationSwitched.
+type SessionMessageLocationSwitched struct {
+	ID       SessionMessageID  `json:"id"`
+	Location LocationPublicRef `json:"location"`
+	Metadata *map[string]any   `json:"metadata,omitempty"`
+	Previous *struct {
+		Location  LocationPublicRef `json:"location"`
+		ProjectID *ProjectID        `json:"projectID,omitempty"`
+		Subpath   *RelativePath     `json:"subpath,omitempty"`
+	} `json:"previous"`
+	ProjectID *ProjectID    `json:"projectID,omitempty"`
+	Subpath   *RelativePath `json:"subpath,omitempty"`
+	Time      struct {
+		Created float64 `json:"created"`
+	} `json:"time"`
+	Type SessionMessageLocationSwitchedType `json:"type"`
+}
+
+// SessionMessageLocationSwitchedType defines model for SessionMessageLocationSwitched.Type.
+type SessionMessageLocationSwitchedType string
+
+// SessionMessageModelSelected defines model for Session.Message.ModelSelected.
+type SessionMessageModelSelected struct {
+	ID       SessionMessageID `json:"id"`
+	Metadata *map[string]any  `json:"metadata,omitempty"`
+	Model    ModelRef         `json:"model"`
+	Previous *ModelRef        `json:"previous,omitempty"`
+	Time     struct {
+		Created float64 `json:"created"`
+	} `json:"time"`
+	Type SessionMessageModelSelectedType `json:"type"`
+}
+
+// SessionMessageModelSelectedType defines model for SessionMessageModelSelected.Type.
+type SessionMessageModelSelectedType string
+
+// SessionMessageNative defines model for Session.Message.Native.
+type SessionMessageNative = map[string]any
+
+// SessionMessageShell defines model for Session.Message.Shell.
+type SessionMessageShell struct {
+	Command  string                    `json:"command"`
+	Exit     *SessionMessageShell_Exit `json:"exit,omitempty"`
+	ID       SessionMessageID          `json:"id"`
+	Metadata *map[string]any           `json:"metadata,omitempty"`
+	Output   *struct {
+		Cursor    int    `json:"cursor"`
+		Output    string `json:"output"`
+		Size      int    `json:"size"`
+		Truncated bool   `json:"truncated"`
+	} `json:"output,omitempty"`
+	ShellID ShellID                   `json:"shellID"`
+	Status  SessionMessageShellStatus `json:"status"`
+	Time    struct {
+		Completed *float64 `json:"completed,omitempty"`
+		Created   float64  `json:"created"`
+	} `json:"time"`
+	Type SessionMessageShellType `json:"type"`
+}
+
+// SessionMessageShellExit0 defines model for SessionMessageShell.Exit.0.
+type SessionMessageShellExit0 = float64
+
+// SessionMessageShellExit1 defines model for SessionMessageShell.Exit.1.
+type SessionMessageShellExit1 string
+
+// SessionMessageShell_Exit defines model for SessionMessageShell.Exit.
+type SessionMessageShell_Exit struct {
+	union json.RawMessage
+}
+
+// SessionMessageShellStatus defines model for SessionMessageShell.Status.
+type SessionMessageShellStatus string
+
+// SessionMessageShellType defines model for SessionMessageShell.Type.
+type SessionMessageShellType string
+
+// SessionMessageSkill defines model for Session.Message.Skill.
+type SessionMessageSkill struct {
+	ID       SessionMessageID `json:"id"`
+	Metadata *map[string]any  `json:"metadata,omitempty"`
+	Name     SkillName        `json:"name"`
+	Skill    SkillID          `json:"skill"`
+	Text     string           `json:"text"`
+	Time     struct {
+		Created float64 `json:"created"`
+	} `json:"time"`
+	Type SessionMessageSkillType `json:"type"`
+}
+
+// SessionMessageSkillType defines model for SessionMessageSkill.Type.
+type SessionMessageSkillType string
+
+// SessionMessageSynthetic defines model for Session.Message.Synthetic.
+type SessionMessageSynthetic struct {
+	Description *string          `json:"description,omitempty"`
+	ID          SessionMessageID `json:"id"`
+	Metadata    *map[string]any  `json:"metadata,omitempty"`
+	Text        string           `json:"text"`
+	Time        struct {
+		Created float64 `json:"created"`
+	} `json:"time"`
+	Type SessionMessageSyntheticType `json:"type"`
+}
+
+// SessionMessageSyntheticType defines model for SessionMessageSynthetic.Type.
+type SessionMessageSyntheticType string
+
+// SessionMessageSystem defines model for Session.Message.System.
+type SessionMessageSystem struct {
+	Description *string          `json:"description,omitempty"`
+	ID          SessionMessageID `json:"id"`
+	Metadata    *map[string]any  `json:"metadata,omitempty"`
+	Text        string           `json:"text"`
+	Time        struct {
+		Created float64 `json:"created"`
+	} `json:"time"`
+	Type SessionMessageSystemType `json:"type"`
+}
+
+// SessionMessageSystemType defines model for SessionMessageSystem.Type.
+type SessionMessageSystemType string
+
+// SessionMessageToolStateCompleted defines model for Session.Message.ToolState.Completed.
+type SessionMessageToolStateCompleted struct {
+	Content  []ToolContent                          `json:"content"`
+	Input    map[string]any                         `json:"input"`
+	Metadata *map[string]any                        `json:"metadata,omitempty"`
+	Status   SessionMessageToolStateCompletedStatus `json:"status"`
+}
+
+// SessionMessageToolStateCompletedStatus defines model for SessionMessageToolStateCompleted.Status.
+type SessionMessageToolStateCompletedStatus string
+
+// SessionMessageToolStateError defines model for Session.Message.ToolState.Error.
+type SessionMessageToolStateError struct {
+	Content  *[]ToolContent                     `json:"content,omitempty"`
+	Error    SessionStructuredError             `json:"error"`
+	Input    map[string]any                     `json:"input"`
+	Metadata *map[string]any                    `json:"metadata,omitempty"`
+	Status   SessionMessageToolStateErrorStatus `json:"status"`
+}
+
+// SessionMessageToolStateErrorStatus defines model for SessionMessageToolStateError.Status.
+type SessionMessageToolStateErrorStatus string
+
+// SessionMessageToolStateRunning defines model for Session.Message.ToolState.Running.
+type SessionMessageToolStateRunning struct {
+	Data     any                                  `json:"data,omitempty"`
+	Input    map[string]any                       `json:"input"`
+	Metadata map[string]any                       `json:"metadata"`
+	Status   SessionMessageToolStateRunningStatus `json:"status"`
+}
+
+// SessionMessageToolStateRunningStatus defines model for SessionMessageToolStateRunning.Status.
+type SessionMessageToolStateRunningStatus string
+
+// SessionMessageToolStateStreaming defines model for Session.Message.ToolState.Streaming.
+type SessionMessageToolStateStreaming struct {
+	Input  string                                 `json:"input"`
+	Status SessionMessageToolStateStreamingStatus `json:"status"`
+}
+
+// SessionMessageToolStateStreamingStatus defines model for SessionMessageToolStateStreaming.Status.
+type SessionMessageToolStateStreamingStatus string
+
+// SessionMessageUser defines model for Session.Message.User.
+type SessionMessageUser struct {
+	Agents   *[]PromptAgentAttachment `json:"agents,omitempty"`
+	Files    *[]PromptFileAttachment  `json:"files,omitempty"`
+	ID       SessionMessageID         `json:"id"`
+	Metadata *map[string]any          `json:"metadata,omitempty"`
+	Skills   *[]PromptSkillAttachment `json:"skills,omitempty"`
+	Text     string                   `json:"text"`
+	Time     struct {
+		Created float64 `json:"created"`
+	} `json:"time"`
+	Type SessionMessageUserType `json:"type"`
+}
+
+// SessionMessageUserType defines model for SessionMessageUser.Type.
+type SessionMessageUserType string
 
 // SessionMetadata defines model for Session.Metadata.
 type SessionMetadata = map[string]any
@@ -1119,6 +2693,17 @@ type SessionRevert struct {
 	MessageID SessionMessageID `json:"messageID"`
 	PartID    *string          `json:"partID,omitempty"`
 	Snapshot  *SnapshotID      `json:"snapshot,omitempty"`
+}
+
+// SessionStructuredError defines model for Session.StructuredError.
+type SessionStructuredError struct {
+	Message  string `json:"message"`
+	Response *struct {
+		Body string `json:"body"`
+	} `json:"response,omitempty"`
+	RetryAfterMs *int   `json:"retryAfterMs,omitempty"`
+	Status       *int   `json:"status,omitempty"`
+	Type         string `json:"type"`
 }
 
 // SessionInterruptResponse defines model for SessionInterruptResponse.
@@ -1136,6 +2721,9 @@ type SessionNotFoundErrorEncoded struct {
 
 // SessionNotFoundErrorEncodedTag defines model for SessionNotFoundErrorEncoded.Tag.
 type SessionNotFoundErrorEncodedTag string
+
+// ShellID defines model for Shell.ID.
+type ShellID = string
 
 // SkillID defines model for Skill.ID.
 type SkillID = string
@@ -1166,6 +2754,31 @@ type TokenUsageInfo struct {
 	Output    float64 `json:"output"`
 	Reasoning float64 `json:"reasoning"`
 }
+
+// ToolContent defines model for Tool.Content.
+type ToolContent struct {
+	union json.RawMessage
+}
+
+// ToolFileContent defines model for Tool.FileContent.
+type ToolFileContent struct {
+	Mime string              `json:"mime"`
+	Name *string             `json:"name"`
+	Type ToolFileContentType `json:"type"`
+	URI  string              `json:"uri"`
+}
+
+// ToolFileContentType defines model for ToolFileContent.Type.
+type ToolFileContentType string
+
+// ToolTextContent defines model for Tool.TextContent.
+type ToolTextContent struct {
+	Text string              `json:"text"`
+	Type ToolTextContentType `json:"type"`
+}
+
+// ToolTextContentType defines model for ToolTextContent.Type.
+type ToolTextContentType string
 
 // UnauthorizedErrorEncoded defines model for UnauthorizedErrorEncoded.
 type UnauthorizedErrorEncoded struct {
@@ -1259,6 +2872,27 @@ type SessionUpdate404JSONResponseBody struct {
 	union json.RawMessage
 }
 
+// SessionFormList404JSONResponseBody defines the 404 response body for SessionFormList for application/json ContentType.
+type SessionFormList404JSONResponseBody struct {
+	union json.RawMessage
+}
+
+// SessionFormCreate404JSONResponseBody defines the 404 response body for SessionFormCreate for application/json ContentType.
+type SessionFormCreate404JSONResponseBody struct {
+	union json.RawMessage
+}
+
+// SessionFormCancelParams defines parameters for SessionFormCancel.
+type SessionFormCancelParams struct {
+	// Message Why the form was not answered, passed on to the asker.
+	Message *string `form:"message,omitempty" json:"message,omitempty"`
+}
+
+// SessionFormCancel404JSONResponseBody defines the 404 response body for SessionFormCancel for application/json ContentType.
+type SessionFormCancel404JSONResponseBody struct {
+	union json.RawMessage
+}
+
 // SessionFormReply400JSONResponseBody defines the 400 response body for SessionFormReply for application/json ContentType.
 type SessionFormReply400JSONResponseBody struct {
 	union json.RawMessage
@@ -1277,6 +2911,11 @@ type SessionInterruptParams struct {
 
 // SessionInterruptParamsResume defines parameters for SessionInterrupt.
 type SessionInterruptParamsResume string
+
+// SessionMessageGet404JSONResponseBody defines the 404 response body for SessionMessageGet for application/json ContentType.
+type SessionMessageGet404JSONResponseBody struct {
+	union json.RawMessage
+}
 
 // SessionPermissionList404JSONResponseBody defines the 404 response body for SessionPermissionList for application/json ContentType.
 type SessionPermissionList404JSONResponseBody struct {
@@ -1345,6 +2984,9 @@ type SessionCreateJSONRequestBody SessionCreateJSONBody
 // SessionUpdateJSONRequestBody defines body for SessionUpdate for application/json ContentType.
 type SessionUpdateJSONRequestBody SessionUpdateJSONBody
 
+// SessionFormCreateJSONRequestBody defines body for SessionFormCreate for application/json ContentType.
+type SessionFormCreateJSONRequestBody = FormCreatePayload
+
 // SessionFormReplyJSONRequestBody defines body for SessionFormReply for application/json ContentType.
 type SessionFormReplyJSONRequestBody = FormReply
 
@@ -1356,6 +2998,700 @@ type SessionPermissionReplyJSONRequestBody SessionPermissionReplyJSONBody
 
 // SessionPromptJSONRequestBody defines body for SessionPrompt for application/json ContentType.
 type SessionPromptJSONRequestBody SessionPromptJSONBody
+
+// AsFormStringField returns the union data inside the FormField as a FormStringField
+func (t FormField) AsFormStringField() (FormStringField, error) {
+	var body FormStringField
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromFormStringField overwrites any union data inside the FormField as the provided FormStringField
+func (t *FormField) FromFormStringField(v FormStringField) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeFormStringField performs a merge with any union data inside the FormField, using the provided FormStringField
+func (t *FormField) MergeFormStringField(v FormStringField) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsFormNumberField returns the union data inside the FormField as a FormNumberField
+func (t FormField) AsFormNumberField() (FormNumberField, error) {
+	var body FormNumberField
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromFormNumberField overwrites any union data inside the FormField as the provided FormNumberField
+func (t *FormField) FromFormNumberField(v FormNumberField) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeFormNumberField performs a merge with any union data inside the FormField, using the provided FormNumberField
+func (t *FormField) MergeFormNumberField(v FormNumberField) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsFormIntegerField returns the union data inside the FormField as a FormIntegerField
+func (t FormField) AsFormIntegerField() (FormIntegerField, error) {
+	var body FormIntegerField
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromFormIntegerField overwrites any union data inside the FormField as the provided FormIntegerField
+func (t *FormField) FromFormIntegerField(v FormIntegerField) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeFormIntegerField performs a merge with any union data inside the FormField, using the provided FormIntegerField
+func (t *FormField) MergeFormIntegerField(v FormIntegerField) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsFormBooleanField returns the union data inside the FormField as a FormBooleanField
+func (t FormField) AsFormBooleanField() (FormBooleanField, error) {
+	var body FormBooleanField
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromFormBooleanField overwrites any union data inside the FormField as the provided FormBooleanField
+func (t *FormField) FromFormBooleanField(v FormBooleanField) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeFormBooleanField performs a merge with any union data inside the FormField, using the provided FormBooleanField
+func (t *FormField) MergeFormBooleanField(v FormBooleanField) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsFormMultiselectField returns the union data inside the FormField as a FormMultiselectField
+func (t FormField) AsFormMultiselectField() (FormMultiselectField, error) {
+	var body FormMultiselectField
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromFormMultiselectField overwrites any union data inside the FormField as the provided FormMultiselectField
+func (t *FormField) FromFormMultiselectField(v FormMultiselectField) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeFormMultiselectField performs a merge with any union data inside the FormField, using the provided FormMultiselectField
+func (t *FormField) MergeFormMultiselectField(v FormMultiselectField) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsFormExternalField returns the union data inside the FormField as a FormExternalField
+func (t FormField) AsFormExternalField() (FormExternalField, error) {
+	var body FormExternalField
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromFormExternalField overwrites any union data inside the FormField as the provided FormExternalField
+func (t *FormField) FromFormExternalField(v FormExternalField) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeFormExternalField performs a merge with any union data inside the FormField, using the provided FormExternalField
+func (t *FormField) MergeFormExternalField(v FormExternalField) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t FormField) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *FormField) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsFormIntegerFieldDefault0 returns the union data inside the FormIntegerField_Default as a FormIntegerFieldDefault0
+func (t FormIntegerField_Default) AsFormIntegerFieldDefault0() (FormIntegerFieldDefault0, error) {
+	var body FormIntegerFieldDefault0
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromFormIntegerFieldDefault0 overwrites any union data inside the FormIntegerField_Default as the provided FormIntegerFieldDefault0
+func (t *FormIntegerField_Default) FromFormIntegerFieldDefault0(v FormIntegerFieldDefault0) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeFormIntegerFieldDefault0 performs a merge with any union data inside the FormIntegerField_Default, using the provided FormIntegerFieldDefault0
+func (t *FormIntegerField_Default) MergeFormIntegerFieldDefault0(v FormIntegerFieldDefault0) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsFormIntegerFieldDefault1 returns the union data inside the FormIntegerField_Default as a FormIntegerFieldDefault1
+func (t FormIntegerField_Default) AsFormIntegerFieldDefault1() (FormIntegerFieldDefault1, error) {
+	var body FormIntegerFieldDefault1
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromFormIntegerFieldDefault1 overwrites any union data inside the FormIntegerField_Default as the provided FormIntegerFieldDefault1
+func (t *FormIntegerField_Default) FromFormIntegerFieldDefault1(v FormIntegerFieldDefault1) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeFormIntegerFieldDefault1 performs a merge with any union data inside the FormIntegerField_Default, using the provided FormIntegerFieldDefault1
+func (t *FormIntegerField_Default) MergeFormIntegerFieldDefault1(v FormIntegerFieldDefault1) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// UnmarshalText sets the union from the text of a path, query, header or cookie
+// parameter, which carries no JSON type.
+// Text that is exactly a JSON number, with nothing around it, is taken as one; anything else is a string.
+func (t *FormIntegerField_Default) UnmarshalText(text []byte) error {
+	var value any
+	decoder := json.NewDecoder(bytes.NewReader(text))
+	decoder.UseNumber()
+	if len(bytes.TrimSpace(text)) == len(text) && json.Valid(text) && decoder.Decode(&value) == nil {
+		if number, ok := value.(json.Number); ok {
+			t.union = json.RawMessage(number.String())
+			return nil
+		}
+	}
+	b, err := runtime.JSONMarshal(string(text))
+	if err != nil {
+		return err
+	}
+	t.union = b
+	return nil
+}
+
+// Bind implements runtime.Binder, which binds exploded query parameters; see UnmarshalText.
+func (t *FormIntegerField_Default) Bind(src string) error {
+	return t.UnmarshalText([]byte(src))
+}
+
+func (t FormIntegerField_Default) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *FormIntegerField_Default) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsFormIntegerFieldMaximum0 returns the union data inside the FormIntegerField_Maximum as a FormIntegerFieldMaximum0
+func (t FormIntegerField_Maximum) AsFormIntegerFieldMaximum0() (FormIntegerFieldMaximum0, error) {
+	var body FormIntegerFieldMaximum0
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromFormIntegerFieldMaximum0 overwrites any union data inside the FormIntegerField_Maximum as the provided FormIntegerFieldMaximum0
+func (t *FormIntegerField_Maximum) FromFormIntegerFieldMaximum0(v FormIntegerFieldMaximum0) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeFormIntegerFieldMaximum0 performs a merge with any union data inside the FormIntegerField_Maximum, using the provided FormIntegerFieldMaximum0
+func (t *FormIntegerField_Maximum) MergeFormIntegerFieldMaximum0(v FormIntegerFieldMaximum0) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsFormIntegerFieldMaximum1 returns the union data inside the FormIntegerField_Maximum as a FormIntegerFieldMaximum1
+func (t FormIntegerField_Maximum) AsFormIntegerFieldMaximum1() (FormIntegerFieldMaximum1, error) {
+	var body FormIntegerFieldMaximum1
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromFormIntegerFieldMaximum1 overwrites any union data inside the FormIntegerField_Maximum as the provided FormIntegerFieldMaximum1
+func (t *FormIntegerField_Maximum) FromFormIntegerFieldMaximum1(v FormIntegerFieldMaximum1) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeFormIntegerFieldMaximum1 performs a merge with any union data inside the FormIntegerField_Maximum, using the provided FormIntegerFieldMaximum1
+func (t *FormIntegerField_Maximum) MergeFormIntegerFieldMaximum1(v FormIntegerFieldMaximum1) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// UnmarshalText sets the union from the text of a path, query, header or cookie
+// parameter, which carries no JSON type.
+// Text that is exactly a JSON number, with nothing around it, is taken as one; anything else is a string.
+func (t *FormIntegerField_Maximum) UnmarshalText(text []byte) error {
+	var value any
+	decoder := json.NewDecoder(bytes.NewReader(text))
+	decoder.UseNumber()
+	if len(bytes.TrimSpace(text)) == len(text) && json.Valid(text) && decoder.Decode(&value) == nil {
+		if number, ok := value.(json.Number); ok {
+			t.union = json.RawMessage(number.String())
+			return nil
+		}
+	}
+	b, err := runtime.JSONMarshal(string(text))
+	if err != nil {
+		return err
+	}
+	t.union = b
+	return nil
+}
+
+// Bind implements runtime.Binder, which binds exploded query parameters; see UnmarshalText.
+func (t *FormIntegerField_Maximum) Bind(src string) error {
+	return t.UnmarshalText([]byte(src))
+}
+
+func (t FormIntegerField_Maximum) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *FormIntegerField_Maximum) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsFormIntegerFieldMinimum0 returns the union data inside the FormIntegerField_Minimum as a FormIntegerFieldMinimum0
+func (t FormIntegerField_Minimum) AsFormIntegerFieldMinimum0() (FormIntegerFieldMinimum0, error) {
+	var body FormIntegerFieldMinimum0
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromFormIntegerFieldMinimum0 overwrites any union data inside the FormIntegerField_Minimum as the provided FormIntegerFieldMinimum0
+func (t *FormIntegerField_Minimum) FromFormIntegerFieldMinimum0(v FormIntegerFieldMinimum0) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeFormIntegerFieldMinimum0 performs a merge with any union data inside the FormIntegerField_Minimum, using the provided FormIntegerFieldMinimum0
+func (t *FormIntegerField_Minimum) MergeFormIntegerFieldMinimum0(v FormIntegerFieldMinimum0) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsFormIntegerFieldMinimum1 returns the union data inside the FormIntegerField_Minimum as a FormIntegerFieldMinimum1
+func (t FormIntegerField_Minimum) AsFormIntegerFieldMinimum1() (FormIntegerFieldMinimum1, error) {
+	var body FormIntegerFieldMinimum1
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromFormIntegerFieldMinimum1 overwrites any union data inside the FormIntegerField_Minimum as the provided FormIntegerFieldMinimum1
+func (t *FormIntegerField_Minimum) FromFormIntegerFieldMinimum1(v FormIntegerFieldMinimum1) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeFormIntegerFieldMinimum1 performs a merge with any union data inside the FormIntegerField_Minimum, using the provided FormIntegerFieldMinimum1
+func (t *FormIntegerField_Minimum) MergeFormIntegerFieldMinimum1(v FormIntegerFieldMinimum1) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// UnmarshalText sets the union from the text of a path, query, header or cookie
+// parameter, which carries no JSON type.
+// Text that is exactly a JSON number, with nothing around it, is taken as one; anything else is a string.
+func (t *FormIntegerField_Minimum) UnmarshalText(text []byte) error {
+	var value any
+	decoder := json.NewDecoder(bytes.NewReader(text))
+	decoder.UseNumber()
+	if len(bytes.TrimSpace(text)) == len(text) && json.Valid(text) && decoder.Decode(&value) == nil {
+		if number, ok := value.(json.Number); ok {
+			t.union = json.RawMessage(number.String())
+			return nil
+		}
+	}
+	b, err := runtime.JSONMarshal(string(text))
+	if err != nil {
+		return err
+	}
+	t.union = b
+	return nil
+}
+
+// Bind implements runtime.Binder, which binds exploded query parameters; see UnmarshalText.
+func (t *FormIntegerField_Minimum) Bind(src string) error {
+	return t.UnmarshalText([]byte(src))
+}
+
+func (t FormIntegerField_Minimum) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *FormIntegerField_Minimum) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsFormNumberFieldDefault0 returns the union data inside the FormNumberField_Default as a FormNumberFieldDefault0
+func (t FormNumberField_Default) AsFormNumberFieldDefault0() (FormNumberFieldDefault0, error) {
+	var body FormNumberFieldDefault0
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromFormNumberFieldDefault0 overwrites any union data inside the FormNumberField_Default as the provided FormNumberFieldDefault0
+func (t *FormNumberField_Default) FromFormNumberFieldDefault0(v FormNumberFieldDefault0) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeFormNumberFieldDefault0 performs a merge with any union data inside the FormNumberField_Default, using the provided FormNumberFieldDefault0
+func (t *FormNumberField_Default) MergeFormNumberFieldDefault0(v FormNumberFieldDefault0) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsFormNumberFieldDefault1 returns the union data inside the FormNumberField_Default as a FormNumberFieldDefault1
+func (t FormNumberField_Default) AsFormNumberFieldDefault1() (FormNumberFieldDefault1, error) {
+	var body FormNumberFieldDefault1
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromFormNumberFieldDefault1 overwrites any union data inside the FormNumberField_Default as the provided FormNumberFieldDefault1
+func (t *FormNumberField_Default) FromFormNumberFieldDefault1(v FormNumberFieldDefault1) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeFormNumberFieldDefault1 performs a merge with any union data inside the FormNumberField_Default, using the provided FormNumberFieldDefault1
+func (t *FormNumberField_Default) MergeFormNumberFieldDefault1(v FormNumberFieldDefault1) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// UnmarshalText sets the union from the text of a path, query, header or cookie
+// parameter, which carries no JSON type.
+// Text that is exactly a JSON number, with nothing around it, is taken as one; anything else is a string.
+func (t *FormNumberField_Default) UnmarshalText(text []byte) error {
+	var value any
+	decoder := json.NewDecoder(bytes.NewReader(text))
+	decoder.UseNumber()
+	if len(bytes.TrimSpace(text)) == len(text) && json.Valid(text) && decoder.Decode(&value) == nil {
+		if number, ok := value.(json.Number); ok {
+			t.union = json.RawMessage(number.String())
+			return nil
+		}
+	}
+	b, err := runtime.JSONMarshal(string(text))
+	if err != nil {
+		return err
+	}
+	t.union = b
+	return nil
+}
+
+// Bind implements runtime.Binder, which binds exploded query parameters; see UnmarshalText.
+func (t *FormNumberField_Default) Bind(src string) error {
+	return t.UnmarshalText([]byte(src))
+}
+
+func (t FormNumberField_Default) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *FormNumberField_Default) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsFormNumberFieldMaximum0 returns the union data inside the FormNumberField_Maximum as a FormNumberFieldMaximum0
+func (t FormNumberField_Maximum) AsFormNumberFieldMaximum0() (FormNumberFieldMaximum0, error) {
+	var body FormNumberFieldMaximum0
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromFormNumberFieldMaximum0 overwrites any union data inside the FormNumberField_Maximum as the provided FormNumberFieldMaximum0
+func (t *FormNumberField_Maximum) FromFormNumberFieldMaximum0(v FormNumberFieldMaximum0) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeFormNumberFieldMaximum0 performs a merge with any union data inside the FormNumberField_Maximum, using the provided FormNumberFieldMaximum0
+func (t *FormNumberField_Maximum) MergeFormNumberFieldMaximum0(v FormNumberFieldMaximum0) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsFormNumberFieldMaximum1 returns the union data inside the FormNumberField_Maximum as a FormNumberFieldMaximum1
+func (t FormNumberField_Maximum) AsFormNumberFieldMaximum1() (FormNumberFieldMaximum1, error) {
+	var body FormNumberFieldMaximum1
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromFormNumberFieldMaximum1 overwrites any union data inside the FormNumberField_Maximum as the provided FormNumberFieldMaximum1
+func (t *FormNumberField_Maximum) FromFormNumberFieldMaximum1(v FormNumberFieldMaximum1) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeFormNumberFieldMaximum1 performs a merge with any union data inside the FormNumberField_Maximum, using the provided FormNumberFieldMaximum1
+func (t *FormNumberField_Maximum) MergeFormNumberFieldMaximum1(v FormNumberFieldMaximum1) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// UnmarshalText sets the union from the text of a path, query, header or cookie
+// parameter, which carries no JSON type.
+// Text that is exactly a JSON number, with nothing around it, is taken as one; anything else is a string.
+func (t *FormNumberField_Maximum) UnmarshalText(text []byte) error {
+	var value any
+	decoder := json.NewDecoder(bytes.NewReader(text))
+	decoder.UseNumber()
+	if len(bytes.TrimSpace(text)) == len(text) && json.Valid(text) && decoder.Decode(&value) == nil {
+		if number, ok := value.(json.Number); ok {
+			t.union = json.RawMessage(number.String())
+			return nil
+		}
+	}
+	b, err := runtime.JSONMarshal(string(text))
+	if err != nil {
+		return err
+	}
+	t.union = b
+	return nil
+}
+
+// Bind implements runtime.Binder, which binds exploded query parameters; see UnmarshalText.
+func (t *FormNumberField_Maximum) Bind(src string) error {
+	return t.UnmarshalText([]byte(src))
+}
+
+func (t FormNumberField_Maximum) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *FormNumberField_Maximum) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsFormNumberFieldMinimum0 returns the union data inside the FormNumberField_Minimum as a FormNumberFieldMinimum0
+func (t FormNumberField_Minimum) AsFormNumberFieldMinimum0() (FormNumberFieldMinimum0, error) {
+	var body FormNumberFieldMinimum0
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromFormNumberFieldMinimum0 overwrites any union data inside the FormNumberField_Minimum as the provided FormNumberFieldMinimum0
+func (t *FormNumberField_Minimum) FromFormNumberFieldMinimum0(v FormNumberFieldMinimum0) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeFormNumberFieldMinimum0 performs a merge with any union data inside the FormNumberField_Minimum, using the provided FormNumberFieldMinimum0
+func (t *FormNumberField_Minimum) MergeFormNumberFieldMinimum0(v FormNumberFieldMinimum0) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsFormNumberFieldMinimum1 returns the union data inside the FormNumberField_Minimum as a FormNumberFieldMinimum1
+func (t FormNumberField_Minimum) AsFormNumberFieldMinimum1() (FormNumberFieldMinimum1, error) {
+	var body FormNumberFieldMinimum1
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromFormNumberFieldMinimum1 overwrites any union data inside the FormNumberField_Minimum as the provided FormNumberFieldMinimum1
+func (t *FormNumberField_Minimum) FromFormNumberFieldMinimum1(v FormNumberFieldMinimum1) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeFormNumberFieldMinimum1 performs a merge with any union data inside the FormNumberField_Minimum, using the provided FormNumberFieldMinimum1
+func (t *FormNumberField_Minimum) MergeFormNumberFieldMinimum1(v FormNumberFieldMinimum1) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// UnmarshalText sets the union from the text of a path, query, header or cookie
+// parameter, which carries no JSON type.
+// Text that is exactly a JSON number, with nothing around it, is taken as one; anything else is a string.
+func (t *FormNumberField_Minimum) UnmarshalText(text []byte) error {
+	var value any
+	decoder := json.NewDecoder(bytes.NewReader(text))
+	decoder.UseNumber()
+	if len(bytes.TrimSpace(text)) == len(text) && json.Valid(text) && decoder.Decode(&value) == nil {
+		if number, ok := value.(json.Number); ok {
+			t.union = json.RawMessage(number.String())
+			return nil
+		}
+	}
+	b, err := runtime.JSONMarshal(string(text))
+	if err != nil {
+		return err
+	}
+	t.union = b
+	return nil
+}
+
+// Bind implements runtime.Binder, which binds exploded query parameters; see UnmarshalText.
+func (t *FormNumberField_Minimum) Bind(src string) error {
+	return t.UnmarshalText([]byte(src))
+}
+
+func (t FormNumberField_Minimum) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *FormNumberField_Minimum) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
 
 // AsFormValue0 returns the union data inside the FormValue as a FormValue0
 func (t FormValue) AsFormValue0() (FormValue0, error) {
@@ -1493,6 +3829,150 @@ func (t FormValue) MarshalJSON() ([]byte, error) {
 }
 
 func (t *FormValue) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsFormWhenValue0 returns the union data inside the FormWhen_Value as a FormWhenValue0
+func (t FormWhen_Value) AsFormWhenValue0() (FormWhenValue0, error) {
+	var body FormWhenValue0
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromFormWhenValue0 overwrites any union data inside the FormWhen_Value as the provided FormWhenValue0
+func (t *FormWhen_Value) FromFormWhenValue0(v FormWhenValue0) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeFormWhenValue0 performs a merge with any union data inside the FormWhen_Value, using the provided FormWhenValue0
+func (t *FormWhen_Value) MergeFormWhenValue0(v FormWhenValue0) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsFormWhenValue1 returns the union data inside the FormWhen_Value as a FormWhenValue1
+func (t FormWhen_Value) AsFormWhenValue1() (FormWhenValue1, error) {
+	var body FormWhenValue1
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromFormWhenValue1 overwrites any union data inside the FormWhen_Value as the provided FormWhenValue1
+func (t *FormWhen_Value) FromFormWhenValue1(v FormWhenValue1) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeFormWhenValue1 performs a merge with any union data inside the FormWhen_Value, using the provided FormWhenValue1
+func (t *FormWhen_Value) MergeFormWhenValue1(v FormWhenValue1) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsFormWhenValue2 returns the union data inside the FormWhen_Value as a FormWhenValue2
+func (t FormWhen_Value) AsFormWhenValue2() (FormWhenValue2, error) {
+	var body FormWhenValue2
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromFormWhenValue2 overwrites any union data inside the FormWhen_Value as the provided FormWhenValue2
+func (t *FormWhen_Value) FromFormWhenValue2(v FormWhenValue2) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeFormWhenValue2 performs a merge with any union data inside the FormWhen_Value, using the provided FormWhenValue2
+func (t *FormWhen_Value) MergeFormWhenValue2(v FormWhenValue2) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsFormWhenValue3 returns the union data inside the FormWhen_Value as a FormWhenValue3
+func (t FormWhen_Value) AsFormWhenValue3() (FormWhenValue3, error) {
+	var body FormWhenValue3
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromFormWhenValue3 overwrites any union data inside the FormWhen_Value as the provided FormWhenValue3
+func (t *FormWhen_Value) FromFormWhenValue3(v FormWhenValue3) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeFormWhenValue3 performs a merge with any union data inside the FormWhen_Value, using the provided FormWhenValue3
+func (t *FormWhen_Value) MergeFormWhenValue3(v FormWhenValue3) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// UnmarshalText sets the union from the text of a path, query, header or cookie
+// parameter, which carries no JSON type.
+// Text that is exactly a JSON boolean or number, with nothing around it, is taken as one; anything else is a string.
+func (t *FormWhen_Value) UnmarshalText(text []byte) error {
+	var value any
+	decoder := json.NewDecoder(bytes.NewReader(text))
+	decoder.UseNumber()
+	if len(bytes.TrimSpace(text)) == len(text) && json.Valid(text) && decoder.Decode(&value) == nil {
+		if _, ok := value.(bool); ok {
+			t.union = append(json.RawMessage(nil), text...)
+			return nil
+		}
+		if number, ok := value.(json.Number); ok {
+			t.union = json.RawMessage(number.String())
+			return nil
+		}
+	}
+	b, err := runtime.JSONMarshal(string(text))
+	if err != nil {
+		return err
+	}
+	t.union = b
+	return nil
+}
+
+// Bind implements runtime.Binder, which binds exploded query parameters; see UnmarshalText.
+func (t *FormWhen_Value) Bind(src string) error {
+	return t.UnmarshalText([]byte(src))
+}
+
+func (t FormWhen_Value) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *FormWhen_Value) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -1859,6 +4339,856 @@ func (t *SessionForkBoundary) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsSessionInboxUser returns the union data inside the SessionInboxInfo as a SessionInboxUser
+func (t SessionInboxInfo) AsSessionInboxUser() (SessionInboxUser, error) {
+	var body SessionInboxUser
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionInboxUser overwrites any union data inside the SessionInboxInfo as the provided SessionInboxUser
+func (t *SessionInboxInfo) FromSessionInboxUser(v SessionInboxUser) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionInboxUser performs a merge with any union data inside the SessionInboxInfo, using the provided SessionInboxUser
+func (t *SessionInboxInfo) MergeSessionInboxUser(v SessionInboxUser) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSessionInboxSynthetic returns the union data inside the SessionInboxInfo as a SessionInboxSynthetic
+func (t SessionInboxInfo) AsSessionInboxSynthetic() (SessionInboxSynthetic, error) {
+	var body SessionInboxSynthetic
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionInboxSynthetic overwrites any union data inside the SessionInboxInfo as the provided SessionInboxSynthetic
+func (t *SessionInboxInfo) FromSessionInboxSynthetic(v SessionInboxSynthetic) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionInboxSynthetic performs a merge with any union data inside the SessionInboxInfo, using the provided SessionInboxSynthetic
+func (t *SessionInboxInfo) MergeSessionInboxSynthetic(v SessionInboxSynthetic) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSessionInboxCompaction returns the union data inside the SessionInboxInfo as a SessionInboxCompaction
+func (t SessionInboxInfo) AsSessionInboxCompaction() (SessionInboxCompaction, error) {
+	var body SessionInboxCompaction
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionInboxCompaction overwrites any union data inside the SessionInboxInfo as the provided SessionInboxCompaction
+func (t *SessionInboxInfo) FromSessionInboxCompaction(v SessionInboxCompaction) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionInboxCompaction performs a merge with any union data inside the SessionInboxInfo, using the provided SessionInboxCompaction
+func (t *SessionInboxInfo) MergeSessionInboxCompaction(v SessionInboxCompaction) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSessionInboxMove returns the union data inside the SessionInboxInfo as a SessionInboxMove
+func (t SessionInboxInfo) AsSessionInboxMove() (SessionInboxMove, error) {
+	var body SessionInboxMove
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionInboxMove overwrites any union data inside the SessionInboxInfo as the provided SessionInboxMove
+func (t *SessionInboxInfo) FromSessionInboxMove(v SessionInboxMove) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionInboxMove performs a merge with any union data inside the SessionInboxInfo, using the provided SessionInboxMove
+func (t *SessionInboxInfo) MergeSessionInboxMove(v SessionInboxMove) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SessionInboxInfo) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SessionInboxInfo) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsSessionMessageAssistantText returns the union data inside the SessionMessageAssistant_Content_Item as a SessionMessageAssistantText
+func (t SessionMessageAssistant_Content_Item) AsSessionMessageAssistantText() (SessionMessageAssistantText, error) {
+	var body SessionMessageAssistantText
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionMessageAssistantText overwrites any union data inside the SessionMessageAssistant_Content_Item as the provided SessionMessageAssistantText
+func (t *SessionMessageAssistant_Content_Item) FromSessionMessageAssistantText(v SessionMessageAssistantText) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionMessageAssistantText performs a merge with any union data inside the SessionMessageAssistant_Content_Item, using the provided SessionMessageAssistantText
+func (t *SessionMessageAssistant_Content_Item) MergeSessionMessageAssistantText(v SessionMessageAssistantText) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSessionMessageAssistantReasoning returns the union data inside the SessionMessageAssistant_Content_Item as a SessionMessageAssistantReasoning
+func (t SessionMessageAssistant_Content_Item) AsSessionMessageAssistantReasoning() (SessionMessageAssistantReasoning, error) {
+	var body SessionMessageAssistantReasoning
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionMessageAssistantReasoning overwrites any union data inside the SessionMessageAssistant_Content_Item as the provided SessionMessageAssistantReasoning
+func (t *SessionMessageAssistant_Content_Item) FromSessionMessageAssistantReasoning(v SessionMessageAssistantReasoning) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionMessageAssistantReasoning performs a merge with any union data inside the SessionMessageAssistant_Content_Item, using the provided SessionMessageAssistantReasoning
+func (t *SessionMessageAssistant_Content_Item) MergeSessionMessageAssistantReasoning(v SessionMessageAssistantReasoning) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSessionMessageAssistantTool returns the union data inside the SessionMessageAssistant_Content_Item as a SessionMessageAssistantTool
+func (t SessionMessageAssistant_Content_Item) AsSessionMessageAssistantTool() (SessionMessageAssistantTool, error) {
+	var body SessionMessageAssistantTool
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionMessageAssistantTool overwrites any union data inside the SessionMessageAssistant_Content_Item as the provided SessionMessageAssistantTool
+func (t *SessionMessageAssistant_Content_Item) FromSessionMessageAssistantTool(v SessionMessageAssistantTool) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionMessageAssistantTool performs a merge with any union data inside the SessionMessageAssistant_Content_Item, using the provided SessionMessageAssistantTool
+func (t *SessionMessageAssistant_Content_Item) MergeSessionMessageAssistantTool(v SessionMessageAssistantTool) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SessionMessageAssistant_Content_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SessionMessageAssistant_Content_Item) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsSessionMessageToolStateStreaming returns the union data inside the SessionMessageAssistantTool_State as a SessionMessageToolStateStreaming
+func (t SessionMessageAssistantTool_State) AsSessionMessageToolStateStreaming() (SessionMessageToolStateStreaming, error) {
+	var body SessionMessageToolStateStreaming
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionMessageToolStateStreaming overwrites any union data inside the SessionMessageAssistantTool_State as the provided SessionMessageToolStateStreaming
+func (t *SessionMessageAssistantTool_State) FromSessionMessageToolStateStreaming(v SessionMessageToolStateStreaming) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionMessageToolStateStreaming performs a merge with any union data inside the SessionMessageAssistantTool_State, using the provided SessionMessageToolStateStreaming
+func (t *SessionMessageAssistantTool_State) MergeSessionMessageToolStateStreaming(v SessionMessageToolStateStreaming) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSessionMessageToolStateRunning returns the union data inside the SessionMessageAssistantTool_State as a SessionMessageToolStateRunning
+func (t SessionMessageAssistantTool_State) AsSessionMessageToolStateRunning() (SessionMessageToolStateRunning, error) {
+	var body SessionMessageToolStateRunning
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionMessageToolStateRunning overwrites any union data inside the SessionMessageAssistantTool_State as the provided SessionMessageToolStateRunning
+func (t *SessionMessageAssistantTool_State) FromSessionMessageToolStateRunning(v SessionMessageToolStateRunning) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionMessageToolStateRunning performs a merge with any union data inside the SessionMessageAssistantTool_State, using the provided SessionMessageToolStateRunning
+func (t *SessionMessageAssistantTool_State) MergeSessionMessageToolStateRunning(v SessionMessageToolStateRunning) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSessionMessageToolStateCompleted returns the union data inside the SessionMessageAssistantTool_State as a SessionMessageToolStateCompleted
+func (t SessionMessageAssistantTool_State) AsSessionMessageToolStateCompleted() (SessionMessageToolStateCompleted, error) {
+	var body SessionMessageToolStateCompleted
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionMessageToolStateCompleted overwrites any union data inside the SessionMessageAssistantTool_State as the provided SessionMessageToolStateCompleted
+func (t *SessionMessageAssistantTool_State) FromSessionMessageToolStateCompleted(v SessionMessageToolStateCompleted) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionMessageToolStateCompleted performs a merge with any union data inside the SessionMessageAssistantTool_State, using the provided SessionMessageToolStateCompleted
+func (t *SessionMessageAssistantTool_State) MergeSessionMessageToolStateCompleted(v SessionMessageToolStateCompleted) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSessionMessageToolStateError returns the union data inside the SessionMessageAssistantTool_State as a SessionMessageToolStateError
+func (t SessionMessageAssistantTool_State) AsSessionMessageToolStateError() (SessionMessageToolStateError, error) {
+	var body SessionMessageToolStateError
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionMessageToolStateError overwrites any union data inside the SessionMessageAssistantTool_State as the provided SessionMessageToolStateError
+func (t *SessionMessageAssistantTool_State) FromSessionMessageToolStateError(v SessionMessageToolStateError) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionMessageToolStateError performs a merge with any union data inside the SessionMessageAssistantTool_State, using the provided SessionMessageToolStateError
+func (t *SessionMessageAssistantTool_State) MergeSessionMessageToolStateError(v SessionMessageToolStateError) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SessionMessageAssistantTool_State) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SessionMessageAssistantTool_State) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsSessionMessageCompactionRunning returns the union data inside the SessionMessageCompaction as a SessionMessageCompactionRunning
+func (t SessionMessageCompaction) AsSessionMessageCompactionRunning() (SessionMessageCompactionRunning, error) {
+	var body SessionMessageCompactionRunning
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionMessageCompactionRunning overwrites any union data inside the SessionMessageCompaction as the provided SessionMessageCompactionRunning
+func (t *SessionMessageCompaction) FromSessionMessageCompactionRunning(v SessionMessageCompactionRunning) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionMessageCompactionRunning performs a merge with any union data inside the SessionMessageCompaction, using the provided SessionMessageCompactionRunning
+func (t *SessionMessageCompaction) MergeSessionMessageCompactionRunning(v SessionMessageCompactionRunning) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSessionMessageCompactionCompleted returns the union data inside the SessionMessageCompaction as a SessionMessageCompactionCompleted
+func (t SessionMessageCompaction) AsSessionMessageCompactionCompleted() (SessionMessageCompactionCompleted, error) {
+	var body SessionMessageCompactionCompleted
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionMessageCompactionCompleted overwrites any union data inside the SessionMessageCompaction as the provided SessionMessageCompactionCompleted
+func (t *SessionMessageCompaction) FromSessionMessageCompactionCompleted(v SessionMessageCompactionCompleted) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionMessageCompactionCompleted performs a merge with any union data inside the SessionMessageCompaction, using the provided SessionMessageCompactionCompleted
+func (t *SessionMessageCompaction) MergeSessionMessageCompactionCompleted(v SessionMessageCompactionCompleted) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSessionMessageCompactionFailed returns the union data inside the SessionMessageCompaction as a SessionMessageCompactionFailed
+func (t SessionMessageCompaction) AsSessionMessageCompactionFailed() (SessionMessageCompactionFailed, error) {
+	var body SessionMessageCompactionFailed
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionMessageCompactionFailed overwrites any union data inside the SessionMessageCompaction as the provided SessionMessageCompactionFailed
+func (t *SessionMessageCompaction) FromSessionMessageCompactionFailed(v SessionMessageCompactionFailed) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionMessageCompactionFailed performs a merge with any union data inside the SessionMessageCompaction, using the provided SessionMessageCompactionFailed
+func (t *SessionMessageCompaction) MergeSessionMessageCompactionFailed(v SessionMessageCompactionFailed) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SessionMessageCompaction) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SessionMessageCompaction) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsSessionMessageAgentSelected returns the union data inside the SessionMessageInfo as a SessionMessageAgentSelected
+func (t SessionMessageInfo) AsSessionMessageAgentSelected() (SessionMessageAgentSelected, error) {
+	var body SessionMessageAgentSelected
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionMessageAgentSelected overwrites any union data inside the SessionMessageInfo as the provided SessionMessageAgentSelected
+func (t *SessionMessageInfo) FromSessionMessageAgentSelected(v SessionMessageAgentSelected) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionMessageAgentSelected performs a merge with any union data inside the SessionMessageInfo, using the provided SessionMessageAgentSelected
+func (t *SessionMessageInfo) MergeSessionMessageAgentSelected(v SessionMessageAgentSelected) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSessionMessageModelSelected returns the union data inside the SessionMessageInfo as a SessionMessageModelSelected
+func (t SessionMessageInfo) AsSessionMessageModelSelected() (SessionMessageModelSelected, error) {
+	var body SessionMessageModelSelected
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionMessageModelSelected overwrites any union data inside the SessionMessageInfo as the provided SessionMessageModelSelected
+func (t *SessionMessageInfo) FromSessionMessageModelSelected(v SessionMessageModelSelected) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionMessageModelSelected performs a merge with any union data inside the SessionMessageInfo, using the provided SessionMessageModelSelected
+func (t *SessionMessageInfo) MergeSessionMessageModelSelected(v SessionMessageModelSelected) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSessionMessageLocationSwitched returns the union data inside the SessionMessageInfo as a SessionMessageLocationSwitched
+func (t SessionMessageInfo) AsSessionMessageLocationSwitched() (SessionMessageLocationSwitched, error) {
+	var body SessionMessageLocationSwitched
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionMessageLocationSwitched overwrites any union data inside the SessionMessageInfo as the provided SessionMessageLocationSwitched
+func (t *SessionMessageInfo) FromSessionMessageLocationSwitched(v SessionMessageLocationSwitched) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionMessageLocationSwitched performs a merge with any union data inside the SessionMessageInfo, using the provided SessionMessageLocationSwitched
+func (t *SessionMessageInfo) MergeSessionMessageLocationSwitched(v SessionMessageLocationSwitched) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSessionMessageUser returns the union data inside the SessionMessageInfo as a SessionMessageUser
+func (t SessionMessageInfo) AsSessionMessageUser() (SessionMessageUser, error) {
+	var body SessionMessageUser
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionMessageUser overwrites any union data inside the SessionMessageInfo as the provided SessionMessageUser
+func (t *SessionMessageInfo) FromSessionMessageUser(v SessionMessageUser) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionMessageUser performs a merge with any union data inside the SessionMessageInfo, using the provided SessionMessageUser
+func (t *SessionMessageInfo) MergeSessionMessageUser(v SessionMessageUser) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSessionMessageSynthetic returns the union data inside the SessionMessageInfo as a SessionMessageSynthetic
+func (t SessionMessageInfo) AsSessionMessageSynthetic() (SessionMessageSynthetic, error) {
+	var body SessionMessageSynthetic
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionMessageSynthetic overwrites any union data inside the SessionMessageInfo as the provided SessionMessageSynthetic
+func (t *SessionMessageInfo) FromSessionMessageSynthetic(v SessionMessageSynthetic) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionMessageSynthetic performs a merge with any union data inside the SessionMessageInfo, using the provided SessionMessageSynthetic
+func (t *SessionMessageInfo) MergeSessionMessageSynthetic(v SessionMessageSynthetic) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSessionMessageSystem returns the union data inside the SessionMessageInfo as a SessionMessageSystem
+func (t SessionMessageInfo) AsSessionMessageSystem() (SessionMessageSystem, error) {
+	var body SessionMessageSystem
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionMessageSystem overwrites any union data inside the SessionMessageInfo as the provided SessionMessageSystem
+func (t *SessionMessageInfo) FromSessionMessageSystem(v SessionMessageSystem) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionMessageSystem performs a merge with any union data inside the SessionMessageInfo, using the provided SessionMessageSystem
+func (t *SessionMessageInfo) MergeSessionMessageSystem(v SessionMessageSystem) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSessionMessageSkill returns the union data inside the SessionMessageInfo as a SessionMessageSkill
+func (t SessionMessageInfo) AsSessionMessageSkill() (SessionMessageSkill, error) {
+	var body SessionMessageSkill
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionMessageSkill overwrites any union data inside the SessionMessageInfo as the provided SessionMessageSkill
+func (t *SessionMessageInfo) FromSessionMessageSkill(v SessionMessageSkill) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionMessageSkill performs a merge with any union data inside the SessionMessageInfo, using the provided SessionMessageSkill
+func (t *SessionMessageInfo) MergeSessionMessageSkill(v SessionMessageSkill) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSessionMessageShell returns the union data inside the SessionMessageInfo as a SessionMessageShell
+func (t SessionMessageInfo) AsSessionMessageShell() (SessionMessageShell, error) {
+	var body SessionMessageShell
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionMessageShell overwrites any union data inside the SessionMessageInfo as the provided SessionMessageShell
+func (t *SessionMessageInfo) FromSessionMessageShell(v SessionMessageShell) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionMessageShell performs a merge with any union data inside the SessionMessageInfo, using the provided SessionMessageShell
+func (t *SessionMessageInfo) MergeSessionMessageShell(v SessionMessageShell) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSessionMessageAssistant returns the union data inside the SessionMessageInfo as a SessionMessageAssistant
+func (t SessionMessageInfo) AsSessionMessageAssistant() (SessionMessageAssistant, error) {
+	var body SessionMessageAssistant
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionMessageAssistant overwrites any union data inside the SessionMessageInfo as the provided SessionMessageAssistant
+func (t *SessionMessageInfo) FromSessionMessageAssistant(v SessionMessageAssistant) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionMessageAssistant performs a merge with any union data inside the SessionMessageInfo, using the provided SessionMessageAssistant
+func (t *SessionMessageInfo) MergeSessionMessageAssistant(v SessionMessageAssistant) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSessionMessageCompaction returns the union data inside the SessionMessageInfo as a SessionMessageCompaction
+func (t SessionMessageInfo) AsSessionMessageCompaction() (SessionMessageCompaction, error) {
+	var body SessionMessageCompaction
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionMessageCompaction overwrites any union data inside the SessionMessageInfo as the provided SessionMessageCompaction
+func (t *SessionMessageInfo) FromSessionMessageCompaction(v SessionMessageCompaction) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionMessageCompaction performs a merge with any union data inside the SessionMessageInfo, using the provided SessionMessageCompaction
+func (t *SessionMessageInfo) MergeSessionMessageCompaction(v SessionMessageCompaction) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSessionMessageIdle returns the union data inside the SessionMessageInfo as a SessionMessageIdle
+func (t SessionMessageInfo) AsSessionMessageIdle() (SessionMessageIdle, error) {
+	var body SessionMessageIdle
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionMessageIdle overwrites any union data inside the SessionMessageInfo as the provided SessionMessageIdle
+func (t *SessionMessageInfo) FromSessionMessageIdle(v SessionMessageIdle) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionMessageIdle performs a merge with any union data inside the SessionMessageInfo, using the provided SessionMessageIdle
+func (t *SessionMessageInfo) MergeSessionMessageIdle(v SessionMessageIdle) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SessionMessageInfo) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SessionMessageInfo) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsSessionMessageShellExit0 returns the union data inside the SessionMessageShell_Exit as a SessionMessageShellExit0
+func (t SessionMessageShell_Exit) AsSessionMessageShellExit0() (SessionMessageShellExit0, error) {
+	var body SessionMessageShellExit0
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionMessageShellExit0 overwrites any union data inside the SessionMessageShell_Exit as the provided SessionMessageShellExit0
+func (t *SessionMessageShell_Exit) FromSessionMessageShellExit0(v SessionMessageShellExit0) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionMessageShellExit0 performs a merge with any union data inside the SessionMessageShell_Exit, using the provided SessionMessageShellExit0
+func (t *SessionMessageShell_Exit) MergeSessionMessageShellExit0(v SessionMessageShellExit0) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSessionMessageShellExit1 returns the union data inside the SessionMessageShell_Exit as a SessionMessageShellExit1
+func (t SessionMessageShell_Exit) AsSessionMessageShellExit1() (SessionMessageShellExit1, error) {
+	var body SessionMessageShellExit1
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionMessageShellExit1 overwrites any union data inside the SessionMessageShell_Exit as the provided SessionMessageShellExit1
+func (t *SessionMessageShell_Exit) FromSessionMessageShellExit1(v SessionMessageShellExit1) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionMessageShellExit1 performs a merge with any union data inside the SessionMessageShell_Exit, using the provided SessionMessageShellExit1
+func (t *SessionMessageShell_Exit) MergeSessionMessageShellExit1(v SessionMessageShellExit1) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// UnmarshalText sets the union from the text of a path, query, header or cookie
+// parameter, which carries no JSON type.
+// Text that is exactly a JSON number, with nothing around it, is taken as one; anything else is a string.
+func (t *SessionMessageShell_Exit) UnmarshalText(text []byte) error {
+	var value any
+	decoder := json.NewDecoder(bytes.NewReader(text))
+	decoder.UseNumber()
+	if len(bytes.TrimSpace(text)) == len(text) && json.Valid(text) && decoder.Decode(&value) == nil {
+		if number, ok := value.(json.Number); ok {
+			t.union = json.RawMessage(number.String())
+			return nil
+		}
+	}
+	b, err := runtime.JSONMarshal(string(text))
+	if err != nil {
+		return err
+	}
+	t.union = b
+	return nil
+}
+
+// Bind implements runtime.Binder, which binds exploded query parameters; see UnmarshalText.
+func (t *SessionMessageShell_Exit) Bind(src string) error {
+	return t.UnmarshalText([]byte(src))
+}
+
+func (t SessionMessageShell_Exit) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SessionMessageShell_Exit) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsToolTextContent returns the union data inside the ToolContent as a ToolTextContent
+func (t ToolContent) AsToolTextContent() (ToolTextContent, error) {
+	var body ToolTextContent
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromToolTextContent overwrites any union data inside the ToolContent as the provided ToolTextContent
+func (t *ToolContent) FromToolTextContent(v ToolTextContent) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeToolTextContent performs a merge with any union data inside the ToolContent, using the provided ToolTextContent
+func (t *ToolContent) MergeToolTextContent(v ToolTextContent) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsToolFileContent returns the union data inside the ToolContent as a ToolFileContent
+func (t ToolContent) AsToolFileContent() (ToolFileContent, error) {
+	var body ToolFileContent
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromToolFileContent overwrites any union data inside the ToolContent as the provided ToolFileContent
+func (t *ToolContent) FromToolFileContent(v ToolFileContent) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeToolFileContent performs a merge with any union data inside the ToolContent, using the provided ToolFileContent
+func (t *ToolContent) MergeToolFileContent(v ToolFileContent) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ToolContent) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ToolContent) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsMcpServerNotFoundErrorEncoded returns the union data inside the ExperimentalMcpRemove404JSONResponseBody as a McpServerNotFoundErrorEncoded
 func (t ExperimentalMcpRemove404JSONResponseBody) AsMcpServerNotFoundErrorEncoded() (McpServerNotFoundErrorEncoded, error) {
 	var body McpServerNotFoundErrorEncoded
@@ -2045,6 +5375,218 @@ func (t *SessionUpdate404JSONResponseBody) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsSessionNotFoundErrorEncoded returns the union data inside the SessionFormList404JSONResponseBody as a SessionNotFoundErrorEncoded
+func (t SessionFormList404JSONResponseBody) AsSessionNotFoundErrorEncoded() (SessionNotFoundErrorEncoded, error) {
+	var body SessionNotFoundErrorEncoded
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionNotFoundErrorEncoded overwrites any union data inside the SessionFormList404JSONResponseBody as the provided SessionNotFoundErrorEncoded
+func (t *SessionFormList404JSONResponseBody) FromSessionNotFoundErrorEncoded(v SessionNotFoundErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionNotFoundErrorEncoded performs a merge with any union data inside the SessionFormList404JSONResponseBody, using the provided SessionNotFoundErrorEncoded
+func (t *SessionFormList404JSONResponseBody) MergeSessionNotFoundErrorEncoded(v SessionNotFoundErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsLocationNotFoundErrorEncoded returns the union data inside the SessionFormList404JSONResponseBody as a LocationNotFoundErrorEncoded
+func (t SessionFormList404JSONResponseBody) AsLocationNotFoundErrorEncoded() (LocationNotFoundErrorEncoded, error) {
+	var body LocationNotFoundErrorEncoded
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromLocationNotFoundErrorEncoded overwrites any union data inside the SessionFormList404JSONResponseBody as the provided LocationNotFoundErrorEncoded
+func (t *SessionFormList404JSONResponseBody) FromLocationNotFoundErrorEncoded(v LocationNotFoundErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeLocationNotFoundErrorEncoded performs a merge with any union data inside the SessionFormList404JSONResponseBody, using the provided LocationNotFoundErrorEncoded
+func (t *SessionFormList404JSONResponseBody) MergeLocationNotFoundErrorEncoded(v LocationNotFoundErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SessionFormList404JSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SessionFormList404JSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsSessionNotFoundErrorEncoded returns the union data inside the SessionFormCreate404JSONResponseBody as a SessionNotFoundErrorEncoded
+func (t SessionFormCreate404JSONResponseBody) AsSessionNotFoundErrorEncoded() (SessionNotFoundErrorEncoded, error) {
+	var body SessionNotFoundErrorEncoded
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionNotFoundErrorEncoded overwrites any union data inside the SessionFormCreate404JSONResponseBody as the provided SessionNotFoundErrorEncoded
+func (t *SessionFormCreate404JSONResponseBody) FromSessionNotFoundErrorEncoded(v SessionNotFoundErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionNotFoundErrorEncoded performs a merge with any union data inside the SessionFormCreate404JSONResponseBody, using the provided SessionNotFoundErrorEncoded
+func (t *SessionFormCreate404JSONResponseBody) MergeSessionNotFoundErrorEncoded(v SessionNotFoundErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsLocationNotFoundErrorEncoded returns the union data inside the SessionFormCreate404JSONResponseBody as a LocationNotFoundErrorEncoded
+func (t SessionFormCreate404JSONResponseBody) AsLocationNotFoundErrorEncoded() (LocationNotFoundErrorEncoded, error) {
+	var body LocationNotFoundErrorEncoded
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromLocationNotFoundErrorEncoded overwrites any union data inside the SessionFormCreate404JSONResponseBody as the provided LocationNotFoundErrorEncoded
+func (t *SessionFormCreate404JSONResponseBody) FromLocationNotFoundErrorEncoded(v LocationNotFoundErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeLocationNotFoundErrorEncoded performs a merge with any union data inside the SessionFormCreate404JSONResponseBody, using the provided LocationNotFoundErrorEncoded
+func (t *SessionFormCreate404JSONResponseBody) MergeLocationNotFoundErrorEncoded(v LocationNotFoundErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SessionFormCreate404JSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SessionFormCreate404JSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsSessionNotFoundErrorEncoded returns the union data inside the SessionFormCancel404JSONResponseBody as a SessionNotFoundErrorEncoded
+func (t SessionFormCancel404JSONResponseBody) AsSessionNotFoundErrorEncoded() (SessionNotFoundErrorEncoded, error) {
+	var body SessionNotFoundErrorEncoded
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionNotFoundErrorEncoded overwrites any union data inside the SessionFormCancel404JSONResponseBody as the provided SessionNotFoundErrorEncoded
+func (t *SessionFormCancel404JSONResponseBody) FromSessionNotFoundErrorEncoded(v SessionNotFoundErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionNotFoundErrorEncoded performs a merge with any union data inside the SessionFormCancel404JSONResponseBody, using the provided SessionNotFoundErrorEncoded
+func (t *SessionFormCancel404JSONResponseBody) MergeSessionNotFoundErrorEncoded(v SessionNotFoundErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsFormNotFoundErrorEncoded returns the union data inside the SessionFormCancel404JSONResponseBody as a FormNotFoundErrorEncoded
+func (t SessionFormCancel404JSONResponseBody) AsFormNotFoundErrorEncoded() (FormNotFoundErrorEncoded, error) {
+	var body FormNotFoundErrorEncoded
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromFormNotFoundErrorEncoded overwrites any union data inside the SessionFormCancel404JSONResponseBody as the provided FormNotFoundErrorEncoded
+func (t *SessionFormCancel404JSONResponseBody) FromFormNotFoundErrorEncoded(v FormNotFoundErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeFormNotFoundErrorEncoded performs a merge with any union data inside the SessionFormCancel404JSONResponseBody, using the provided FormNotFoundErrorEncoded
+func (t *SessionFormCancel404JSONResponseBody) MergeFormNotFoundErrorEncoded(v FormNotFoundErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsLocationNotFoundErrorEncoded returns the union data inside the SessionFormCancel404JSONResponseBody as a LocationNotFoundErrorEncoded
+func (t SessionFormCancel404JSONResponseBody) AsLocationNotFoundErrorEncoded() (LocationNotFoundErrorEncoded, error) {
+	var body LocationNotFoundErrorEncoded
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromLocationNotFoundErrorEncoded overwrites any union data inside the SessionFormCancel404JSONResponseBody as the provided LocationNotFoundErrorEncoded
+func (t *SessionFormCancel404JSONResponseBody) FromLocationNotFoundErrorEncoded(v LocationNotFoundErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeLocationNotFoundErrorEncoded performs a merge with any union data inside the SessionFormCancel404JSONResponseBody, using the provided LocationNotFoundErrorEncoded
+func (t *SessionFormCancel404JSONResponseBody) MergeLocationNotFoundErrorEncoded(v LocationNotFoundErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SessionFormCancel404JSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SessionFormCancel404JSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsFormInvalidAnswerErrorEncoded returns the union data inside the SessionFormReply400JSONResponseBody as a FormInvalidAnswerErrorEncoded
 func (t SessionFormReply400JSONResponseBody) AsFormInvalidAnswerErrorEncoded() (FormInvalidAnswerErrorEncoded, error) {
 	var body FormInvalidAnswerErrorEncoded
@@ -2191,6 +5733,68 @@ func (t SessionFormReply404JSONResponseBody) MarshalJSON() ([]byte, error) {
 }
 
 func (t *SessionFormReply404JSONResponseBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsSessionNotFoundErrorEncoded returns the union data inside the SessionMessageGet404JSONResponseBody as a SessionNotFoundErrorEncoded
+func (t SessionMessageGet404JSONResponseBody) AsSessionNotFoundErrorEncoded() (SessionNotFoundErrorEncoded, error) {
+	var body SessionNotFoundErrorEncoded
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSessionNotFoundErrorEncoded overwrites any union data inside the SessionMessageGet404JSONResponseBody as the provided SessionNotFoundErrorEncoded
+func (t *SessionMessageGet404JSONResponseBody) FromSessionNotFoundErrorEncoded(v SessionNotFoundErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSessionNotFoundErrorEncoded performs a merge with any union data inside the SessionMessageGet404JSONResponseBody, using the provided SessionNotFoundErrorEncoded
+func (t *SessionMessageGet404JSONResponseBody) MergeSessionNotFoundErrorEncoded(v SessionNotFoundErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsMessageNotFoundErrorEncoded returns the union data inside the SessionMessageGet404JSONResponseBody as a MessageNotFoundErrorEncoded
+func (t SessionMessageGet404JSONResponseBody) AsMessageNotFoundErrorEncoded() (MessageNotFoundErrorEncoded, error) {
+	var body MessageNotFoundErrorEncoded
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromMessageNotFoundErrorEncoded overwrites any union data inside the SessionMessageGet404JSONResponseBody as the provided MessageNotFoundErrorEncoded
+func (t *SessionMessageGet404JSONResponseBody) FromMessageNotFoundErrorEncoded(v MessageNotFoundErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeMessageNotFoundErrorEncoded performs a merge with any union data inside the SessionMessageGet404JSONResponseBody, using the provided MessageNotFoundErrorEncoded
+func (t *SessionMessageGet404JSONResponseBody) MergeMessageNotFoundErrorEncoded(v MessageNotFoundErrorEncoded) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SessionMessageGet404JSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SessionMessageGet404JSONResponseBody) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -2657,6 +6261,38 @@ type ClientInterface interface {
 	// Corresponds with PATCH /api/session/{sessionID} (the `SessionUpdate` operationId).
 	SessionUpdate(ctx context.Context, sessionID SessionID, body SessionUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// SessionFormList List session forms
+	//
+	// Retrieve pending forms for a session.
+	//
+	// Corresponds with GET /api/session/{sessionID}/form (the `SessionFormList` operationId).
+	SessionFormList(ctx context.Context, sessionID string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SessionFormCreateWithBody Create session form
+	//
+	// Create a form for a session.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /api/session/{sessionID}/form (the `SessionFormCreate` operationId).
+	SessionFormCreateWithBody(ctx context.Context, sessionID string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SessionFormCreate Create session form
+	//
+	// Create a form for a session.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /api/session/{sessionID}/form (the `SessionFormCreate` operationId).
+	SessionFormCreate(ctx context.Context, sessionID string, body SessionFormCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SessionFormCancel Cancel form
+	//
+	// Cancel a pending form, optionally telling the asker why it was not answered.
+	//
+	// Corresponds with DELETE /api/session/{sessionID}/form/{formID} (the `SessionFormCancel` operationId).
+	SessionFormCancel(ctx context.Context, sessionID string, formID FormID, params *SessionFormCancelParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// SessionFormReplyWithBody Reply to form
 	//
 	// Submit an answer to a pending form.
@@ -2675,12 +6311,26 @@ type ClientInterface interface {
 	// Corresponds with POST /api/session/{sessionID}/form/{formID}/reply (the `SessionFormReply` operationId).
 	SessionFormReply(ctx context.Context, sessionID string, formID FormID, body SessionFormReplyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// SessionInboxList List session inbox
+	//
+	// List user, synthetic, compaction and move items not yet delivered to the agent, oldest first. Delivered user and synthetic items move to session.message.list.
+	//
+	// Corresponds with GET /api/session/{sessionID}/inbox (the `SessionInboxList` operationId).
+	SessionInboxList(ctx context.Context, sessionID SessionID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// SessionInterrupt Interrupt session execution
 	//
 	// Stop the session's agent if it is running in this server process; interrupted=false means nothing was running. With resume=true it continues with pending steer items, compaction and moves, while queued messages keep waiting.
 	//
 	// Corresponds with POST /api/session/{sessionID}/interrupt (the `SessionInterrupt` operationId).
 	SessionInterrupt(ctx context.Context, sessionID SessionID, params *SessionInterruptParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SessionMessageGet Get session message
+	//
+	// Retrieve one message of the session by ID.
+	//
+	// Corresponds with GET /api/session/{sessionID}/message/{messageID} (the `SessionMessageGet` operationId).
+	SessionMessageGet(ctx context.Context, sessionID SessionID, messageID SessionMessageID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// SessionPermissionList List session permission requests
 	//
@@ -2998,6 +6648,78 @@ func (c *Client) SessionUpdate(ctx context.Context, sessionID SessionID, body Se
 	return c.Client.Do(req)
 }
 
+// SessionFormList List session forms
+//
+// Retrieve pending forms for a session.
+//
+// Corresponds with GET /api/session/{sessionID}/form (the `SessionFormList` operationId).
+func (c *Client) SessionFormList(ctx context.Context, sessionID string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSessionFormListRequest(c.Server, sessionID)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SessionFormCreateWithBody Create session form
+//
+// Create a form for a session.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /api/session/{sessionID}/form (the `SessionFormCreate` operationId).
+func (c *Client) SessionFormCreateWithBody(ctx context.Context, sessionID string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSessionFormCreateRequestWithBody(c.Server, sessionID, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SessionFormCreate Create session form
+//
+// Create a form for a session.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /api/session/{sessionID}/form (the `SessionFormCreate` operationId).
+func (c *Client) SessionFormCreate(ctx context.Context, sessionID string, body SessionFormCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSessionFormCreateRequest(c.Server, sessionID, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SessionFormCancel Cancel form
+//
+// Cancel a pending form, optionally telling the asker why it was not answered.
+//
+// Corresponds with DELETE /api/session/{sessionID}/form/{formID} (the `SessionFormCancel` operationId).
+func (c *Client) SessionFormCancel(ctx context.Context, sessionID string, formID FormID, params *SessionFormCancelParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSessionFormCancelRequest(c.Server, sessionID, formID, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // SessionFormReplyWithBody Reply to form
 //
 // Submit an answer to a pending form.
@@ -3036,6 +6758,23 @@ func (c *Client) SessionFormReply(ctx context.Context, sessionID string, formID 
 	return c.Client.Do(req)
 }
 
+// SessionInboxList List session inbox
+//
+// List user, synthetic, compaction and move items not yet delivered to the agent, oldest first. Delivered user and synthetic items move to session.message.list.
+//
+// Corresponds with GET /api/session/{sessionID}/inbox (the `SessionInboxList` operationId).
+func (c *Client) SessionInboxList(ctx context.Context, sessionID SessionID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSessionInboxListRequest(c.Server, sessionID)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // SessionInterrupt Interrupt session execution
 //
 // Stop the session's agent if it is running in this server process; interrupted=false means nothing was running. With resume=true it continues with pending steer items, compaction and moves, while queued messages keep waiting.
@@ -3043,6 +6782,23 @@ func (c *Client) SessionFormReply(ctx context.Context, sessionID string, formID 
 // Corresponds with POST /api/session/{sessionID}/interrupt (the `SessionInterrupt` operationId).
 func (c *Client) SessionInterrupt(ctx context.Context, sessionID SessionID, params *SessionInterruptParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSessionInterruptRequest(c.Server, sessionID, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SessionMessageGet Get session message
+//
+// Retrieve one message of the session by ID.
+//
+// Corresponds with GET /api/session/{sessionID}/message/{messageID} (the `SessionMessageGet` operationId).
+func (c *Client) SessionMessageGet(ctx context.Context, sessionID SessionID, messageID SessionMessageID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSessionMessageGetRequest(c.Server, sessionID, messageID)
 	if err != nil {
 		return nil, err
 	}
@@ -3650,6 +7406,155 @@ func NewSessionUpdateRequestWithBody(server string, sessionID SessionID, content
 	return req, nil
 }
 
+// NewSessionFormListRequest constructs an http.Request for the SessionFormList method
+func NewSessionFormListRequest(server string, sessionID string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "sessionID", sessionID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/session/" + pathParam0 + "/form"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSessionFormCreateRequest calls the generic SessionFormCreate builder with application/json body
+func NewSessionFormCreateRequest(server string, sessionID string, body SessionFormCreateJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSessionFormCreateRequestWithBody(server, sessionID, "application/json", bodyReader)
+}
+
+// NewSessionFormCreateRequestWithBody constructs an http.Request for the SessionFormCreate method, with any body, and a specified content type
+func NewSessionFormCreateRequestWithBody(server string, sessionID string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "sessionID", sessionID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/session/" + pathParam0 + "/form"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewSessionFormCancelRequest constructs an http.Request for the SessionFormCancel method
+func NewSessionFormCancelRequest(server string, sessionID string, formID FormID, params *SessionFormCancelParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "sessionID", sessionID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "formID", formID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/session/" + pathParam0 + "/form/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Message != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "message", *params.Message, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewSessionFormReplyRequest calls the generic SessionFormReply builder with application/json body
 func NewSessionFormReplyRequest(server string, sessionID string, formID FormID, body SessionFormReplyJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -3700,6 +7605,40 @@ func NewSessionFormReplyRequestWithBody(server string, sessionID string, formID 
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewSessionInboxListRequest constructs an http.Request for the SessionInboxList method
+func NewSessionInboxListRequest(server string, sessionID SessionID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "sessionID", sessionID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/session/" + pathParam0 + "/inbox"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -3758,6 +7697,47 @@ func NewSessionInterruptRequest(server string, sessionID SessionID, params *Sess
 	}
 
 	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSessionMessageGetRequest constructs an http.Request for the SessionMessageGet method
+func NewSessionMessageGetRequest(server string, sessionID SessionID, messageID SessionMessageID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "sessionID", sessionID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "messageID", messageID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/api/session/" + pathParam0 + "/message/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -4117,6 +8097,42 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with PATCH /api/session/{sessionID} (the `SessionUpdate` operationId).
 	SessionUpdateWithResponse(ctx context.Context, sessionID SessionID, body SessionUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*SessionUpdateHTTPResponse, error)
 
+	// SessionFormListWithResponse List session forms
+	//
+	// Retrieve pending forms for a session.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/session/{sessionID}/form (the `SessionFormList` operationId).
+	SessionFormListWithResponse(ctx context.Context, sessionID string, reqEditors ...RequestEditorFn) (*SessionFormListHTTPResponse, error)
+
+	// SessionFormCreateWithBodyWithResponse Create session form
+	//
+	// Create a form for a session.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/session/{sessionID}/form (the `SessionFormCreate` operationId).
+	SessionFormCreateWithBodyWithResponse(ctx context.Context, sessionID string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SessionFormCreateHTTPResponse, error)
+
+	// SessionFormCreateWithResponse Create session form
+	//
+	// Create a form for a session.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /api/session/{sessionID}/form (the `SessionFormCreate` operationId).
+	SessionFormCreateWithResponse(ctx context.Context, sessionID string, body SessionFormCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*SessionFormCreateHTTPResponse, error)
+
+	// SessionFormCancelWithResponse Cancel form
+	//
+	// Cancel a pending form, optionally telling the asker why it was not answered.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /api/session/{sessionID}/form/{formID} (the `SessionFormCancel` operationId).
+	SessionFormCancelWithResponse(ctx context.Context, sessionID string, formID FormID, params *SessionFormCancelParams, reqEditors ...RequestEditorFn) (*SessionFormCancelHTTPResponse, error)
+
 	// SessionFormReplyWithBodyWithResponse Reply to form
 	//
 	// Submit an answer to a pending form.
@@ -4135,6 +8151,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /api/session/{sessionID}/form/{formID}/reply (the `SessionFormReply` operationId).
 	SessionFormReplyWithResponse(ctx context.Context, sessionID string, formID FormID, body SessionFormReplyJSONRequestBody, reqEditors ...RequestEditorFn) (*SessionFormReplyHTTPResponse, error)
 
+	// SessionInboxListWithResponse List session inbox
+	//
+	// List user, synthetic, compaction and move items not yet delivered to the agent, oldest first. Delivered user and synthetic items move to session.message.list.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/session/{sessionID}/inbox (the `SessionInboxList` operationId).
+	SessionInboxListWithResponse(ctx context.Context, sessionID SessionID, reqEditors ...RequestEditorFn) (*SessionInboxListHTTPResponse, error)
+
 	// SessionInterruptWithResponse Interrupt session execution
 	//
 	// Stop the session's agent if it is running in this server process; interrupted=false means nothing was running. With resume=true it continues with pending steer items, compaction and moves, while queued messages keep waiting.
@@ -4143,6 +8168,15 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /api/session/{sessionID}/interrupt (the `SessionInterrupt` operationId).
 	SessionInterruptWithResponse(ctx context.Context, sessionID SessionID, params *SessionInterruptParams, reqEditors ...RequestEditorFn) (*SessionInterruptHTTPResponse, error)
+
+	// SessionMessageGetWithResponse Get session message
+	//
+	// Retrieve one message of the session by ID.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /api/session/{sessionID}/message/{messageID} (the `SessionMessageGet` operationId).
+	SessionMessageGetWithResponse(ctx context.Context, sessionID SessionID, messageID SessionMessageID, reqEditors ...RequestEditorFn) (*SessionMessageGetHTTPResponse, error)
 
 	// SessionPermissionListWithResponse List session permission requests
 	//
@@ -4811,6 +8845,207 @@ func (r SessionUpdateHTTPResponse) ContentType() string {
 	return ""
 }
 
+type SessionFormListHTTPResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data []FormInfo `json:"data"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *InvalidRequestErrorEncoded
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *UnauthorizedErrorEncoded
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *SessionFormList404JSONResponseBody
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SessionFormListHTTPResponse) GetJSON200() *struct {
+	Data []FormInfo `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SessionFormListHTTPResponse) GetJSON400() *InvalidRequestErrorEncoded {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SessionFormListHTTPResponse) GetJSON401() *UnauthorizedErrorEncoded {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r SessionFormListHTTPResponse) GetJSON404() *SessionFormList404JSONResponseBody {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r SessionFormListHTTPResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SessionFormListHTTPResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SessionFormListHTTPResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SessionFormListHTTPResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SessionFormCreateHTTPResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data FormInfo `json:"data"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *InvalidRequestErrorEncoded
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *UnauthorizedErrorEncoded
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *SessionFormCreate404JSONResponseBody
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *ConflictErrorEncoded
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SessionFormCreateHTTPResponse) GetJSON200() *struct {
+	Data FormInfo `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SessionFormCreateHTTPResponse) GetJSON400() *InvalidRequestErrorEncoded {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SessionFormCreateHTTPResponse) GetJSON401() *UnauthorizedErrorEncoded {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r SessionFormCreateHTTPResponse) GetJSON404() *SessionFormCreate404JSONResponseBody {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r SessionFormCreateHTTPResponse) GetJSON409() *ConflictErrorEncoded {
+	return r.JSON409
+}
+
+// GetBody returns the raw response body bytes
+func (r SessionFormCreateHTTPResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SessionFormCreateHTTPResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SessionFormCreateHTTPResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SessionFormCreateHTTPResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SessionFormCancelHTTPResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *InvalidRequestErrorEncoded
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *UnauthorizedErrorEncoded
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *SessionFormCancel404JSONResponseBody
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *FormAlreadySettledErrorEncoded
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SessionFormCancelHTTPResponse) GetJSON400() *InvalidRequestErrorEncoded {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SessionFormCancelHTTPResponse) GetJSON401() *UnauthorizedErrorEncoded {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r SessionFormCancelHTTPResponse) GetJSON404() *SessionFormCancel404JSONResponseBody {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r SessionFormCancelHTTPResponse) GetJSON409() *FormAlreadySettledErrorEncoded {
+	return r.JSON409
+}
+
+// GetBody returns the raw response body bytes
+func (r SessionFormCancelHTTPResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SessionFormCancelHTTPResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SessionFormCancelHTTPResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SessionFormCancelHTTPResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type SessionFormReplyHTTPResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -4873,6 +9108,72 @@ func (r SessionFormReplyHTTPResponse) ContentType() string {
 	return ""
 }
 
+type SessionInboxListHTTPResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data []SessionInboxInfo `json:"data"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *InvalidRequestErrorEncoded
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *UnauthorizedErrorEncoded
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *SessionNotFoundErrorEncoded
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SessionInboxListHTTPResponse) GetJSON200() *struct {
+	Data []SessionInboxInfo `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SessionInboxListHTTPResponse) GetJSON400() *InvalidRequestErrorEncoded {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SessionInboxListHTTPResponse) GetJSON401() *UnauthorizedErrorEncoded {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r SessionInboxListHTTPResponse) GetJSON404() *SessionNotFoundErrorEncoded {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r SessionInboxListHTTPResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SessionInboxListHTTPResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SessionInboxListHTTPResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SessionInboxListHTTPResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type SessionInterruptHTTPResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -4929,6 +9230,72 @@ func (r SessionInterruptHTTPResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r SessionInterruptHTTPResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SessionMessageGetHTTPResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data SessionMessageInfo `json:"data"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *InvalidRequestErrorEncoded
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *UnauthorizedErrorEncoded
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *SessionMessageGet404JSONResponseBody
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SessionMessageGetHTTPResponse) GetJSON200() *struct {
+	Data SessionMessageInfo `json:"data"`
+} {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SessionMessageGetHTTPResponse) GetJSON400() *InvalidRequestErrorEncoded {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SessionMessageGetHTTPResponse) GetJSON401() *UnauthorizedErrorEncoded {
+	return r.JSON401
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r SessionMessageGetHTTPResponse) GetJSON404() *SessionMessageGet404JSONResponseBody {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r SessionMessageGetHTTPResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SessionMessageGetHTTPResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SessionMessageGetHTTPResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SessionMessageGetHTTPResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -5425,6 +9792,66 @@ func (c *ClientWithResponses) SessionUpdateWithResponse(ctx context.Context, ses
 	return ParseSessionUpdateHTTPResponse(rsp)
 }
 
+// SessionFormListWithResponse List session forms
+//
+// Retrieve pending forms for a session.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/session/{sessionID}/form (the `SessionFormList` operationId).
+func (c *ClientWithResponses) SessionFormListWithResponse(ctx context.Context, sessionID string, reqEditors ...RequestEditorFn) (*SessionFormListHTTPResponse, error) {
+	rsp, err := c.SessionFormList(ctx, sessionID, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSessionFormListHTTPResponse(rsp)
+}
+
+// SessionFormCreateWithBodyWithResponse Create session form
+//
+// Create a form for a session.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/session/{sessionID}/form (the `SessionFormCreate` operationId).
+func (c *ClientWithResponses) SessionFormCreateWithBodyWithResponse(ctx context.Context, sessionID string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SessionFormCreateHTTPResponse, error) {
+	rsp, err := c.SessionFormCreateWithBody(ctx, sessionID, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSessionFormCreateHTTPResponse(rsp)
+}
+
+// SessionFormCreateWithResponse Create session form
+//
+// Create a form for a session.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /api/session/{sessionID}/form (the `SessionFormCreate` operationId).
+func (c *ClientWithResponses) SessionFormCreateWithResponse(ctx context.Context, sessionID string, body SessionFormCreateJSONRequestBody, reqEditors ...RequestEditorFn) (*SessionFormCreateHTTPResponse, error) {
+	rsp, err := c.SessionFormCreate(ctx, sessionID, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSessionFormCreateHTTPResponse(rsp)
+}
+
+// SessionFormCancelWithResponse Cancel form
+//
+// Cancel a pending form, optionally telling the asker why it was not answered.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /api/session/{sessionID}/form/{formID} (the `SessionFormCancel` operationId).
+func (c *ClientWithResponses) SessionFormCancelWithResponse(ctx context.Context, sessionID string, formID FormID, params *SessionFormCancelParams, reqEditors ...RequestEditorFn) (*SessionFormCancelHTTPResponse, error) {
+	rsp, err := c.SessionFormCancel(ctx, sessionID, formID, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSessionFormCancelHTTPResponse(rsp)
+}
+
 // SessionFormReplyWithBodyWithResponse Reply to form
 //
 // Submit an answer to a pending form.
@@ -5455,6 +9882,21 @@ func (c *ClientWithResponses) SessionFormReplyWithResponse(ctx context.Context, 
 	return ParseSessionFormReplyHTTPResponse(rsp)
 }
 
+// SessionInboxListWithResponse List session inbox
+//
+// List user, synthetic, compaction and move items not yet delivered to the agent, oldest first. Delivered user and synthetic items move to session.message.list.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/session/{sessionID}/inbox (the `SessionInboxList` operationId).
+func (c *ClientWithResponses) SessionInboxListWithResponse(ctx context.Context, sessionID SessionID, reqEditors ...RequestEditorFn) (*SessionInboxListHTTPResponse, error) {
+	rsp, err := c.SessionInboxList(ctx, sessionID, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSessionInboxListHTTPResponse(rsp)
+}
+
 // SessionInterruptWithResponse Interrupt session execution
 //
 // Stop the session's agent if it is running in this server process; interrupted=false means nothing was running. With resume=true it continues with pending steer items, compaction and moves, while queued messages keep waiting.
@@ -5468,6 +9910,21 @@ func (c *ClientWithResponses) SessionInterruptWithResponse(ctx context.Context, 
 		return nil, err
 	}
 	return ParseSessionInterruptHTTPResponse(rsp)
+}
+
+// SessionMessageGetWithResponse Get session message
+//
+// Retrieve one message of the session by ID.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /api/session/{sessionID}/message/{messageID} (the `SessionMessageGet` operationId).
+func (c *ClientWithResponses) SessionMessageGetWithResponse(ctx context.Context, sessionID SessionID, messageID SessionMessageID, reqEditors ...RequestEditorFn) (*SessionMessageGetHTTPResponse, error) {
+	rsp, err := c.SessionMessageGet(ctx, sessionID, messageID, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSessionMessageGetHTTPResponse(rsp)
 }
 
 // SessionPermissionListWithResponse List session permission requests
@@ -6034,6 +10491,161 @@ func ParseSessionUpdateHTTPResponse(rsp *http.Response) (*SessionUpdateHTTPRespo
 	return response, nil
 }
 
+// ParseSessionFormListHTTPResponse parses an HTTP response from a SessionFormListWithResponse call
+func ParseSessionFormListHTTPResponse(rsp *http.Response) (*SessionFormListHTTPResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SessionFormListHTTPResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data []FormInfo `json:"data"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidRequestErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest UnauthorizedErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest SessionFormList404JSONResponseBody
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSessionFormCreateHTTPResponse parses an HTTP response from a SessionFormCreateWithResponse call
+func ParseSessionFormCreateHTTPResponse(rsp *http.Response) (*SessionFormCreateHTTPResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SessionFormCreateHTTPResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data FormInfo `json:"data"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidRequestErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest UnauthorizedErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest SessionFormCreate404JSONResponseBody
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest ConflictErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSessionFormCancelHTTPResponse parses an HTTP response from a SessionFormCancelWithResponse call
+func ParseSessionFormCancelHTTPResponse(rsp *http.Response) (*SessionFormCancelHTTPResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SessionFormCancelHTTPResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidRequestErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest UnauthorizedErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest SessionFormCancel404JSONResponseBody
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest FormAlreadySettledErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseSessionFormReplyHTTPResponse parses an HTTP response from a SessionFormReplyWithResponse call
 func ParseSessionFormReplyHTTPResponse(rsp *http.Response) (*SessionFormReplyHTTPResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -6084,6 +10696,55 @@ func ParseSessionFormReplyHTTPResponse(rsp *http.Response) (*SessionFormReplyHTT
 	return response, nil
 }
 
+// ParseSessionInboxListHTTPResponse parses an HTTP response from a SessionInboxListWithResponse call
+func ParseSessionInboxListHTTPResponse(rsp *http.Response) (*SessionInboxListHTTPResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SessionInboxListHTTPResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data []SessionInboxInfo `json:"data"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidRequestErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest UnauthorizedErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest SessionNotFoundErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseSessionInterruptHTTPResponse parses an HTTP response from a SessionInterruptWithResponse call
 func ParseSessionInterruptHTTPResponse(rsp *http.Response) (*SessionInterruptHTTPResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -6121,6 +10782,55 @@ func ParseSessionInterruptHTTPResponse(rsp *http.Response) (*SessionInterruptHTT
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
 		var dest SessionNotFoundErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSessionMessageGetHTTPResponse parses an HTTP response from a SessionMessageGetWithResponse call
+func ParseSessionMessageGetHTTPResponse(rsp *http.Response) (*SessionMessageGetHTTPResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SessionMessageGetHTTPResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data SessionMessageInfo `json:"data"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest InvalidRequestErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest UnauthorizedErrorEncoded
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest SessionMessageGet404JSONResponseBody
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

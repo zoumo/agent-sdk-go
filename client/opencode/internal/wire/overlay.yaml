@@ -21,3 +21,6 @@ actions:
   - target: "$.paths['/api/session/{sessionID}/permission'].post.requestBody.content['application/json'].schema.properties['id','save','metadata','source','agent']"
     update:
       x-omitempty: true
+  - target: "$.components.schemas['Form.CreatePayload'].properties.id"
+    update:
+      x-omitempty: true

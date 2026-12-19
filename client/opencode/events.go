@@ -12,8 +12,9 @@ import (
 // Event retains the original JSON, including unknown event types and fields.
 // Raw and Data can contain sensitive session content.
 type Event struct {
-	ID      string `json:"id"`
-	Type    string `json:"type"`
+	Created float64 `json:"created"`
+	ID      string  `json:"id"`
+	Type    string  `json:"type"`
 	Durable *struct {
 		AggregateID string `json:"aggregateID"`
 		Seq         int64  `json:"seq"`

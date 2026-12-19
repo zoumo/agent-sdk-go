@@ -1,0 +1,10 @@
+{
+  "connectionId": "probe",
+  "executionId": "0148387f7bae7ae14d7e6f34a1b6a8df",
+  "originSHA256": "ae1d8088a36ebdff6509c4b5eb4024f940033d1f08382b614acd299b477ec441",
+  "protocolPid": 22530,
+  "runId": "5e9441f12c90b800406d9c2cc851d8ec",
+  "schemaVersion": 2,
+  "supervisorPid": 22493,
+  "toolSHA256": "a25c4d4079c727e9fcdae1c26c1416fa2945b56c62ae31c9cc959cb4561de134"
+}

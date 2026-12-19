@@ -1,0 +1,54 @@
+{
+  "captureStatus": "complete",
+  "credentialScan": "pass",
+  "files": {
+    "official-origin.json": "e9e9abc10444688c606b7cd968cd71217b7e5c9b5d3ed649c538b4a3893628eb",
+    "origin/main.json": "fc79ff0e6b33b2219b5108f76c8b300196b72aba2f7b19fe30fc83d48f75d837",
+    "plan.json": "aba99ef921ea606386f4e7caa213b96f8fe53460e6e5780541ea45621eb2c188",
+    "raw/manifest.json": "b18db07b990e3b603a220a88bbae152ba6b6d1a940e9dc56d080174051c0acd9",
+    "raw/raw.jsonl": "1372c9821ceca08738a98b6891b3a89c49171591fa2f1bc6b30c4d01c0f52782",
+    "raw/stderr.raw": "f7a200bba69e14dbeabe095f642a259467201871a59890afbcd20dcaa1cf1cd8",
+    "raw/transport.json": "ddde62af7e61d1e18def208a7f2677e0711a29e5f98c7c7a892587306382cc6a",
+    "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+    "source-plan.json": "fa8fe642a42b55531946afbf5a8185a8b88db0267e156868aba412e6b46675d6"
+  },
+  "materialFormatVersion": 3,
+  "native": {
+    "args": [
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--include-partial-messages",
+      "--permission-prompt-tool",
+      "stdio",
+      "--print",
+      "--system-prompt",
+      "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/claude/k023/fixture/runtime/routes/record/workspace\". Use paths relative to this directory.",
+      "--no-session-persistence",
+      "--setting-sources",
+      "user",
+      "--disable-slash-commands",
+      "--strict-mcp-config",
+      "--model",
+      "group/kimi"
+    ],
+    "cwd": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/claude/k023/fixture/runtime/executions/4722486cb4a7d4fb982e10a59deec9c8/workspace",
+    "executable": "/Users/jim/bin/claude",
+    "sha256": "39d7ba5f84e5f1d1a726f14c97e49f5cc0ceb8a6c7b86c3144a48ecfbc0842e9",
+    "version": "2.1.341 (Claude Code)"
+  },
+  "planSHA256": "aba99ef921ea606386f4e7caa213b96f8fe53460e6e5780541ea45621eb2c188",
+  "provenance": "capture",
+  "proxyVersion": "devel",
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "transport": "stdio-jsonl",
+    "version": 1
+  },
+  "runSHA256": "ddde62af7e61d1e18def208a7f2677e0711a29e5f98c7c7a892587306382cc6a",
+  "schemaVersion": 1,
+  "sourcePlanSHA256": "fa8fe642a42b55531946afbf5a8185a8b88db0267e156868aba412e6b46675d6",
+  "status": "captured"
+}

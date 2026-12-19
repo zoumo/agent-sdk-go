@@ -1,0 +1,82 @@
+{
+  "args": [
+    "acp",
+    "--stdio",
+    "--disable-telemetry"
+  ],
+  "behavior": {
+    "case": "conversation.read-attachment",
+    "variant": "document",
+    "provider": "antigravity",
+    "legacyCase": "SDK-CASE-003",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+  },
+  "case": {
+    "id": "SDK-CASE-003",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "提交文档并读取结果。",
+    "storyId": "SDK-US-001"
+  },
+  "caseId": "SDK-CASE-003",
+  "cliSHA256": "63c6859a9bd937c73085e416c2edeaecf9e676c5761b0b770e905d71b91dc91e",
+  "cliVersion": "1.6.1",
+  "driverProfile": "structured-input",
+  "historyBindings": [],
+  "model": "gemini-4-neon",
+  "modelBackend": "loopback",
+  "project": "/replay/workspace",
+  "prompts": [
+    "Read the identifier in the attached text document. Reply with only the identifier. Do not use tools."
+  ],
+  "provider": "antigravity",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {
+      "antigravityExpectedText": "DOCUMENT-MALLOW-384"
+    },
+    "case": {
+      "id": "SDK-CASE-003",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "提交文档并读取结果。",
+      "storyId": "SDK-US-001"
+    },
+    "caseId": "SDK-CASE-003",
+    "configuration": {},
+    "driverProfile": "structured-input",
+    "files": {
+      "numbers.txt": "7\n11\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "antigravityPromptAttachments": [
+        {
+          "resource": {
+            "mimeType": "text/plain",
+            "text": "DOCUMENT-MALLOW-384",
+            "uri": "fixture://attachment/note.txt"
+          },
+          "type": "resource"
+        }
+      ],
+      "inputKind": "document"
+    },
+    "prompts": [
+      "Read the identifier in the attached text document. Reply with only the identifier. Do not use tools."
+    ],
+    "provider": "antigravity",
+    "reason": "",
+    "requiredRequests": [],
+    "storyId": "SDK-US-001"
+  },
+  "sourcePlanSHA256": "24673eec5fb56de6bbe9c1286b45084026f81d97d2377a25a9f979224ad7d24c",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-001",
+  "storyId": "SDK-US-001"
+}

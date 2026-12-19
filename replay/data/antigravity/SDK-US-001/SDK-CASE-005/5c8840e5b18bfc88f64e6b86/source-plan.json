@@ -1,0 +1,56 @@
+{
+  "behavior": {
+    "case": "conversation.append-during-execution",
+    "provider": "antigravity",
+    "legacyCase": "SDK-CASE-005",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+  },
+  "case": {
+    "id": "SDK-CASE-005",
+    "outOfScope": [
+      "SDK 可见的原生接纳、applied_*、抢占、steer、排队或调度结果",
+      "第二条输入产生模型输出或执行结果"
+    ],
+    "scope": "观察实际执行进度后追加第二条非空文本，核对原生连接上的完整写入。写入失败须对调用方可见。",
+    "storyId": "SDK-US-001"
+  },
+  "caseId": "SDK-CASE-005",
+  "driverProfile": "active-input",
+  "model": "gemini-4-neon",
+  "prompts": [
+    "Write a numbered list from 1 to 40. Write one sentence about an imaginary flower for each number. Use no tools.",
+    "Include the word sample in your answer. Use no tools."
+  ],
+  "provider": "antigravity",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-005",
+      "outOfScope": [
+        "SDK 可见的原生接纳、applied_*、抢占、steer、排队或调度结果",
+        "第二条输入产生模型输出或执行结果"
+      ],
+      "scope": "观察实际执行进度后追加第二条非空文本，核对原生连接上的完整写入。写入失败须对调用方可见。",
+      "storyId": "SDK-US-001"
+    },
+    "caseId": "SDK-CASE-005",
+    "configuration": {},
+    "driverProfile": "active-input",
+    "files": {
+      "numbers.txt": "7\n11\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {},
+    "prompts": [
+      "Write a numbered list from 1 to 40. Write one sentence about an imaginary flower for each number. Use no tools.",
+      "Include the word sample in your answer. Use no tools."
+    ],
+    "provider": "antigravity",
+    "reason": "",
+    "requiredRequests": [],
+    "storyId": "SDK-US-001"
+  },
+  "story": "SDK-US-001",
+  "storyId": "SDK-US-001"
+}

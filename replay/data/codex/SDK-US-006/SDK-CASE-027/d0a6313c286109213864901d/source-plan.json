@@ -1,0 +1,61 @@
+{
+  "behavior": {
+    "case": "config.select-effort-at-open",
+    "provider": "codex",
+    "legacyCase": "SDK-CASE-027",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+  },
+  "case": {
+    "id": "SDK-CASE-027",
+    "outOfScope": [
+      "从输出文本、耗时或 token 数推断 effort",
+      "不同 provider 的档位或 token 预算映射"
+    ],
+    "scope": "创建时显式选择原生 effort A 并执行任务。第一轮完成后请求不同 effort B，再执行第二轮。分别报告两阶段的请求、接受、原生观察、后续执行和作用范围。",
+    "storyId": "SDK-US-006"
+  },
+  "caseId": "SDK-CASE-027",
+  "driverProfile": "structured-input",
+  "model": "group/free-worker",
+  "prompts": [
+    "Reply with the word Ready.",
+    "Reply with the word Done."
+  ],
+  "provider": "codex",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-027",
+      "outOfScope": [
+        "从输出文本、耗时或 token 数推断 effort",
+        "不同 provider 的档位或 token 预算映射"
+      ],
+      "scope": "创建时显式选择原生 effort A 并执行任务。第一轮完成后请求不同 effort B，再执行第二轮。分别报告两阶段的请求、接受、原生观察、后续执行和作用范围。",
+      "storyId": "SDK-US-006"
+    },
+    "caseId": "SDK-CASE-027",
+    "configuration": {},
+    "driverProfile": "structured-input",
+    "files": {
+      "numbers.txt": "17\n25\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "configurationTiming": "between-inputs",
+      "effort": "low",
+      "setting": "effort",
+      "targetEffort": "medium"
+    },
+    "prompts": [
+      "Reply with the word Ready.",
+      "Reply with the word Done."
+    ],
+    "provider": "codex",
+    "reason": "",
+    "requiredRequests": [],
+    "storyId": "SDK-US-006"
+  },
+  "story": "SDK-US-006",
+  "storyId": "SDK-US-006"
+}

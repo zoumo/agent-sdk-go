@@ -1,0 +1,96 @@
+{
+  "args": [
+    "app-server",
+    "--listen",
+    "stdio://",
+    "-c",
+    "features.default_mode_request_user_input=true",
+    "-c",
+    "agents.enabled=true",
+    "-c",
+    "features.multi_agent=true",
+    "-c",
+    "project_root_markers=[]",
+    "-c",
+    "project_doc_max_bytes=0"
+  ],
+  "behavior": {
+    "case": "delegation.select-detail-delivery",
+    "provider": "codex",
+    "legacyCase": "SDK-CASE-020",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+  },
+  "case": {
+    "id": "SDK-CASE-020",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "创建 Session 时固定子详情交付策略；比较同一材料的 preserve/suppress，须实际过滤允许的详情且完整保留受保护事件。",
+    "storyId": "SDK-US-005"
+  },
+  "caseId": "SDK-CASE-020",
+  "cliSHA256": "f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+  "cliVersion": "codex-cli 0.179.0",
+  "driverProfile": "history",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "01a28d95-8f55-79d3-ae6c-d16d05ebba39",
+      "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/codex/second/020/runtime/routes/record/workspace",
+      "nativeTarget": "config/sessions/2026/12/19/rollout-2026-12-19T17-15-19-01a28d95-8f55-79d3-ae6c-d16d05ebba39.jsonl",
+      "source": "history/runtime/config/sessions/2026/12/19/rollout-2026-12-19T17-15-19-01a28d95-8f55-79d3-ae6c-d16d05ebba39.jsonl",
+      "sha256": "d75acc755fc11d6350e087559c9bee7af35c6f2cc416cb90fdffa9eeb5ea5ef5"
+    },
+    {
+      "role": "runtime",
+      "sessionId": "01a28d95-a3b9-7ce1-96c8-65d9e3406d42",
+      "parentSessionId": "01a28d95-8f55-79d3-ae6c-d16d05ebba39",
+      "childSessionId": "01a28d95-a3b9-7ce1-96c8-65d9e3406d42",
+      "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/codex/second/020/runtime/routes/record/workspace",
+      "nativeTarget": "config/sessions/2026/12/19/rollout-2026-12-19T17-15-24-01a28d95-a3b9-7ce1-96c8-65d9e3406d42.jsonl",
+      "source": "history/runtime/config/sessions/2026/12/19/rollout-2026-12-19T17-15-24-01a28d95-a3b9-7ce1-96c8-65d9e3406d42.jsonl",
+      "sha256": "888ac780257746b13135aee85315793f06a5d7cb9baaf94596f3b39c5802722c"
+    }
+  ],
+  "model": "group/free-worker",
+  "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/codex/second/020/runtime/routes/record/workspace",
+  "prompts": [
+    "Use spawn_agent exactly once. Ask the child to reply SYNTHETIC_SAVED_CHILD without tools. Wait for it to finish, report its output and finish. Use no other tools, files or network."
+  ],
+  "provider": "codex",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-020",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "创建 Session 时固定子详情交付策略；比较同一材料的 preserve/suppress，须实际过滤允许的详情且完整保留受保护事件。",
+      "storyId": "SDK-US-005"
+    },
+    "caseId": "SDK-CASE-020",
+    "configuration": {},
+    "driverProfile": "history",
+    "files": {},
+    "mode": "live-selected-path",
+    "parameters": {
+      "childDetailPolicy": "suppress",
+      "historyTarget": "child-messages"
+    },
+    "prompts": [
+      "Use spawn_agent exactly once. Ask the child to reply SYNTHETIC_SAVED_CHILD without tools. Wait for it to finish, report its output and finish. Use no other tools, files or network."
+    ],
+    "provider": "codex",
+    "reason": "",
+    "requiredRequests": [],
+    "storyId": "SDK-US-005"
+  },
+  "sourcePlanSHA256": "17d87c0e0a6aa14b40310172af39ea31eba0c96f931fde4555cbfb23f571d2d6",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-005",
+  "storyId": "SDK-US-005"
+}

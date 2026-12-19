@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "version": 1,
+    "transport": "stdio-jsonl"
+  },
+  "proxyVersion": "v0.3.1-0.20261219083826-7590811831bb",
+  "captureStatus": "complete",
+  "native": {
+    "transport": "websocket",
+    "executable": "",
+    "sha256": "",
+    "args": null,
+    "cwd": "",
+    "version": "codex-cli 0.179.0"
+  },
+  "files": {
+    "raw.jsonl": "d4a40136c46f060abde5557dd6810dfdd9d4c8ee90b7e8262e758416a3cf5e10",
+    "stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "transport.json": "aea7ca02e94ef42bce537908cd11133ef7a548204ca22fd007b8c998f0913309"
+  }
+}

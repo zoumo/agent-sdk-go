@@ -1,0 +1,79 @@
+{
+  "args": [
+    "--mode",
+    "rpc",
+    "--model",
+    "magpie/group/free-worker"
+  ],
+  "behavior": {
+    "case": "config.select-model-at-open",
+    "provider": "pi",
+    "legacyCase": "SDK-CASE-021",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+  },
+  "case": {
+    "id": "SDK-CASE-021",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "创建会话时选择模型并执行任务。",
+    "storyId": "SDK-US-006"
+  },
+  "caseId": "SDK-CASE-021",
+  "cliSHA256": "05b71fee980ced28ab968d0f288e4d70587dde8e23f5b7fc7f4b1847cc758c74",
+  "cliVersion": "1.10.0",
+  "driverProfile": "structured-input",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "01a28d8e-9d31-7121-9ac6-00c0cd3fccf5",
+      "project": "/private/tmp/sdk-pi-j2uo7x6n/batch/021/runtime/executions/5d93cf06b9c6d4aeb53bf783a0d3934a/workspace",
+      "nativeTarget": "config/sessions/--private-tmp-sdk-pi-j2uo7x6n-batch-021-runtime-executions-5d93cf06b9c6d4aeb53bf783a0d3934a-workspace--/2026-12-19T09-07-43-539Z_01a28d8e-9d31-7121-9ac6-00c0cd3fccf5.jsonl",
+      "source": "history/runtime/config/sessions/--private-tmp-sdk-pi-j2uo7x6n-batch-021-runtime-executions-5d93cf06b9c6d4aeb53bf783a0d3934a-workspace--/2026-12-19T09-07-43-539Z_01a28d8e-9d31-7121-9ac6-00c0cd3fccf5.jsonl",
+      "sha256": "7d94e29958b54e73eab660dc8c115cdbc6b8d7371f779ecabd94485c4787827a"
+    }
+  ],
+  "model": "magpie/group/free-worker",
+  "project": "/private/tmp/sdk-pi-j2uo7x6n/batch/021/runtime/routes/record/workspace",
+  "prompts": [
+    "Explain in two sentences how addition works."
+  ],
+  "provider": "pi",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-021",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "创建会话时选择模型并执行任务。",
+      "storyId": "SDK-US-006"
+    },
+    "caseId": "SDK-CASE-021",
+    "configuration": {},
+    "driverProfile": "structured-input",
+    "files": {
+      "numbers.txt": "7\n11\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "configurationTiming": "creation",
+      "setting": "model"
+    },
+    "prompts": [
+      "Explain in two sentences how addition works."
+    ],
+    "provider": "pi",
+    "reason": "",
+    "requiredRequests": [],
+    "storyId": "SDK-US-006"
+  },
+  "sourcePlanSHA256": "e5a6fbc4b0a198c9ced28c70641d319bd4bb8c323328d661cec008b672fab1e2",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-006",
+  "storyId": "SDK-US-006"
+}

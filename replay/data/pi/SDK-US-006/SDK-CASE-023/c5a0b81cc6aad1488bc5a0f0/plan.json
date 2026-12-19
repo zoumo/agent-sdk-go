@@ -1,0 +1,82 @@
+{
+  "args": [
+    "--mode",
+    "rpc",
+    "--model",
+    "magpie/group/free-worker"
+  ],
+  "behavior": {
+    "case": "config.switch-model-between-turns",
+    "provider": "pi",
+    "legacyCase": "SDK-CASE-023",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+  },
+  "case": {
+    "id": "SDK-CASE-023",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "两次执行之间从模型 A 修改为不同模型 B，观察第二次输入的执行及可取得的原生配置证据。",
+    "storyId": "SDK-US-006"
+  },
+  "caseId": "SDK-CASE-023",
+  "cliSHA256": "05b71fee980ced28ab968d0f288e4d70587dde8e23f5b7fc7f4b1847cc758c74",
+  "cliVersion": "1.10.0",
+  "driverProfile": "structured-input",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "01a28da3-1e77-712e-acf2-8d79d39cbc9b",
+      "project": "/private/tmp/sdk-pi-j2uo7x6n/special/023/runtime/executions/dd75562c42d4a328c0426c3a4020497b/workspace",
+      "nativeTarget": "config/sessions/--private-tmp-sdk-pi-j2uo7x6n-special-023-runtime-executions-dd75562c42d4a328c0426c3a4020497b-workspace--/2026-12-19T09-30-07-352Z_01a28da3-1e77-712e-acf2-8d79d39cbc9b.jsonl",
+      "source": "history/runtime/config/sessions/--private-tmp-sdk-pi-j2uo7x6n-special-023-runtime-executions-dd75562c42d4a328c0426c3a4020497b-workspace--/2026-12-19T09-30-07-352Z_01a28da3-1e77-712e-acf2-8d79d39cbc9b.jsonl",
+      "sha256": "c34e1c7c7fdadb160d2847cb5d27b083f55b0d47f8092457dca6338cb14b23b8"
+    }
+  ],
+  "initialModel": "magpie/group/free-worker",
+  "model": "magpie/group/kimi",
+  "project": "/private/tmp/sdk-pi-j2uo7x6n/special/023/runtime/routes/record/workspace",
+  "prompts": [
+    "Reply Ready.",
+    "Reply Done."
+  ],
+  "provider": "pi",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-023",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "两次执行之间从模型 A 修改为不同模型 B，观察第二次输入的执行及可取得的原生配置证据。",
+      "storyId": "SDK-US-006"
+    },
+    "caseId": "SDK-CASE-023",
+    "configuration": {},
+    "driverProfile": "structured-input",
+    "files": {
+      "numbers.txt": "7\n11\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "configurationTiming": "between-inputs",
+      "setting": "model"
+    },
+    "prompts": [
+      "Reply Ready.",
+      "Reply Done."
+    ],
+    "provider": "pi",
+    "reason": "",
+    "requiredRequests": [],
+    "storyId": "SDK-US-006"
+  },
+  "sourcePlanSHA256": "004e08a14019a1b06281dcdcaffdb95c8571ea66e764160bf3da80ad6258d1b8",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-006",
+  "storyId": "SDK-US-006"
+}

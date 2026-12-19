@@ -1,0 +1,1 @@
+{"agentType":"fixture_reader","isBuiltIn":false,"description":"Read synthetic fixture token","toolUseId":"call_9d2ac65ff60b4252a7553bad","spawnDepth":1,"requestShape":"foreground","requestNonInteractive":true,"model":"group/free-worker","modelNotNamed":true,"pickedEffortModel":"group/free-worker","finished":true}

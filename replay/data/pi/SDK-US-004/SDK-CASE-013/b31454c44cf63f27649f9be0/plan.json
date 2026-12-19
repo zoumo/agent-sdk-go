@@ -1,0 +1,102 @@
+{
+  "args": [
+    "--mode",
+    "rpc",
+    "--model",
+    "magpie/group/free-worker",
+    "--no-extensions",
+    "--no-skills",
+    "--no-context-files",
+    "--no-prompt-templates",
+    "-e",
+    "/private/tmp/sdk-pi-j2uo7x6n/batch/013/runtime/official/df6b88c5ce36770e400c71042f538dcd/pi-extension/session.ts"
+  ],
+  "behavior": {
+    "case": "decision.answer-question",
+    "variant": "single-choice",
+    "provider": "pi",
+    "legacyCase": "SDK-CASE-013",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+  },
+  "case": {
+    "id": "SDK-CASE-013",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "回答选择题并继续任务。",
+    "storyId": "SDK-US-004"
+  },
+  "caseId": "SDK-CASE-013",
+  "cliSHA256": "05b71fee980ced28ab968d0f288e4d70587dde8e23f5b7fc7f4b1847cc758c74",
+  "cliVersion": "1.10.0",
+  "driverProfile": "questions",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "01a28d8d-4b1e-71ab-bd05-6521393306ff",
+      "project": "/private/tmp/sdk-pi-j2uo7x6n/batch/013/runtime/executions/6167237500983f1a66c7faac982d4579/workspace",
+      "nativeTarget": "config/sessions/--private-tmp-sdk-pi-j2uo7x6n-batch-013-runtime-executions-6167237500983f1a66c7faac982d4579-workspace--/2026-12-19T09-06-16-991Z_01a28d8d-4b1e-71ab-bd05-6521393306ff.jsonl",
+      "source": "history/runtime/config/sessions/--private-tmp-sdk-pi-j2uo7x6n-batch-013-runtime-executions-6167237500983f1a66c7faac982d4579-workspace--/2026-12-19T09-06-16-991Z_01a28d8d-4b1e-71ab-bd05-6521393306ff.jsonl",
+      "sha256": "9cba1b8639e9b71686456e14b8e7fcbb2196fb198823b55c36f517abe208ae88"
+    }
+  ],
+  "model": "magpie/group/free-worker",
+  "piExtension": {
+    "client": "native-stdio",
+    "extensionRevision": "64c965e1cc8171e62df96a248552271e31b264a8",
+    "extensionSHA256": "e4ebcd13a4251d116b4d7d3a96f4c701cfea563c664f83d27547f18476383b49",
+    "package": "@earendil-works/pi-coding-agent",
+    "version": "1.10.0"
+  },
+  "project": "/private/tmp/sdk-pi-j2uo7x6n/batch/013/runtime/routes/record/workspace",
+  "prompts": [
+    "Use agent_sdk_ask exactly once. Ask Choose a color with choices Red and Green in that order. Wait for the answer, then finish briefly."
+  ],
+  "provider": "pi",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {
+      "choice": "Green",
+      "options": [
+        "Red",
+        "Green"
+      ],
+      "question": "Choose a color"
+    },
+    "case": {
+      "id": "SDK-CASE-013",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "回答选择题并继续任务。",
+      "storyId": "SDK-US-004"
+    },
+    "caseId": "SDK-CASE-013",
+    "configuration": {},
+    "driverProfile": "questions",
+    "files": {
+      "numbers.txt": "7\n11\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "freeText": false,
+      "questionCount": 1
+    },
+    "prompts": [
+      "Use agent_sdk_ask exactly once. Ask Choose a color with choices Red and Green in that order. Wait for the answer, then finish briefly."
+    ],
+    "provider": "pi",
+    "reason": "",
+    "requiredRequests": [
+      "extension_ui_request select"
+    ],
+    "storyId": "SDK-US-004"
+  },
+  "sourcePlanSHA256": "b86d336a59872332db053fc11e898e36149e107a319303eb91101d34db35227f",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-004",
+  "storyId": "SDK-US-004"
+}

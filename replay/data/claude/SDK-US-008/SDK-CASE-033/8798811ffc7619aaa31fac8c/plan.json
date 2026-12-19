@@ -1,0 +1,91 @@
+{
+  "args": [
+    "--input-format",
+    "stream-json",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--include-partial-messages",
+    "--permission-prompt-tool",
+    "stdio",
+    "--print",
+    "--system-prompt",
+    "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/claude/f033/fixture/runtime/routes/record/workspace\". Use paths relative to this directory.",
+    "--setting-sources",
+    "user",
+    "--disable-slash-commands",
+    "--strict-mcp-config",
+    "--model",
+    "group/free-worker"
+  ],
+  "behavior": {
+    "case": "history.discover-session-metadata",
+    "provider": "claude",
+    "legacyCase": "SDK-CASE-033",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+  },
+  "case": {
+    "id": "SDK-CASE-033",
+    "outOfScope": [
+      "主会话消息正文，由 SDK-CASE-043 验证",
+      "恢复执行及子 Agent 历史"
+    ],
+    "scope": "保存会话并结束交互。在显式存储范围内独立发现该会话，并按其 ID 读取、核对元数据。",
+    "storyId": "SDK-US-008"
+  },
+  "caseId": "SDK-CASE-033",
+  "cliSHA256": "39d7ba5f84e5f1d1a726f14c97e49f5cc0ceb8a6c7b86c3144a48ecfbc0842e9",
+  "cliVersion": "2.1.341 (Claude Code)",
+  "driverProfile": "history",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "5c0dc247-1815-4b32-8ecc-4989d25b98e0",
+      "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/claude/f033/fixture/runtime/executions/cc22050055223e75675a4d6c5b04484e/workspace",
+      "nativeTarget": "config/projects/-Users-jim-code-zoumo-mass-home-repo--scratch-sdk-baseline-1219-claude-f033-fixture-runtime-executions-cc22050055223e75675a4d6c5b04484e-workspace/5c0dc247-1815-4b32-8ecc-4989d25b98e0.jsonl",
+      "source": "history/runtime/config/projects/-Users-jim-code-zoumo-mass-home-repo--scratch-sdk-baseline-1219-claude-f033-fixture-runtime-executions-cc22050055223e75675a4d6c5b04484e-workspace/5c0dc247-1815-4b32-8ecc-4989d25b98e0.jsonl",
+      "sha256": "f890a2a69acc51ed94a85f34867c79991f51d9bcae417afdd5965f206889a3a5"
+    }
+  ],
+  "model": "group/free-worker",
+  "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/claude/f033/fixture/runtime/routes/record/workspace",
+  "prompts": [
+    "Reply with the word SYNTHETIC_SAVED."
+  ],
+  "provider": "claude",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-033",
+      "outOfScope": [
+        "主会话消息正文，由 SDK-CASE-043 验证",
+        "恢复执行及子 Agent 历史"
+      ],
+      "scope": "保存会话并结束交互。在显式存储范围内独立发现该会话，并按其 ID 读取、核对元数据。",
+      "storyId": "SDK-US-008"
+    },
+    "caseId": "SDK-CASE-033",
+    "configuration": {},
+    "driverProfile": "history",
+    "files": {
+      "numbers.txt": "7\n11\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "historyTarget": "metadata"
+    },
+    "prompts": [
+      "Reply with the word SYNTHETIC_SAVED."
+    ],
+    "provider": "claude",
+    "reason": "",
+    "requiredRequests": [],
+    "storyId": "SDK-US-008"
+  },
+  "sourcePlanSHA256": "38c800119f7dbeeabe30a298603bd0d907ddde208daf5c89bde6767fde286e16",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-008",
+  "storyId": "SDK-US-008"
+}

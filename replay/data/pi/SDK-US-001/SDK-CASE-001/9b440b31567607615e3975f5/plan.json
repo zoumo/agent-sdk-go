@@ -1,0 +1,80 @@
+{
+  "args": [
+    "--mode",
+    "rpc",
+    "--model",
+    "magpie/group/free-worker"
+  ],
+  "behavior": {
+    "case": "conversation.follow-up",
+    "provider": "pi",
+    "legacyCase": "SDK-CASE-001",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+  },
+  "case": {
+    "id": "SDK-CASE-001",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "连续提交文本输入并在结果后继续观察。",
+    "storyId": "SDK-US-001"
+  },
+  "caseId": "SDK-CASE-001",
+  "cliSHA256": "05b71fee980ced28ab968d0f288e4d70587dde8e23f5b7fc7f4b1847cc758c74",
+  "cliVersion": "1.10.0",
+  "driverProfile": "continuation",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "01a28d89-bfa5-7575-8a93-1cc308807666",
+      "project": "/private/tmp/sdk-pi-j2uo7x6n/second/001/runtime/executions/e7596730b03d2f9dc3cb8156b4355e7f/workspace",
+      "nativeTarget": "config/sessions/--private-tmp-sdk-pi-j2uo7x6n-second-001-runtime-executions-e7596730b03d2f9dc3cb8156b4355e7f-workspace--/2026-12-19T09-02-24-679Z_01a28d89-bfa5-7575-8a93-1cc308807666.jsonl",
+      "source": "history/runtime/config/sessions/--private-tmp-sdk-pi-j2uo7x6n-second-001-runtime-executions-e7596730b03d2f9dc3cb8156b4355e7f-workspace--/2026-12-19T09-02-24-679Z_01a28d89-bfa5-7575-8a93-1cc308807666.jsonl",
+      "sha256": "5b4336859d27ea089e2eac5abb4dcbce9939a1b0d731c42c2044d0dc6f455c39"
+    }
+  ],
+  "model": "magpie/group/free-worker",
+  "project": "/private/tmp/sdk-pi-j2uo7x6n/second/001/runtime/routes/record/workspace",
+  "prompts": [
+    "Reply with the word Ready.",
+    "Reply with the word Done."
+  ],
+  "provider": "pi",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-001",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "连续提交文本输入并在结果后继续观察。",
+      "storyId": "SDK-US-001"
+    },
+    "caseId": "SDK-CASE-001",
+    "configuration": {},
+    "driverProfile": "continuation",
+    "files": {
+      "numbers.txt": "7\n11\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "requireSessionContinuation": true
+    },
+    "prompts": [
+      "Reply with the word Ready.",
+      "Reply with the word Done."
+    ],
+    "provider": "pi",
+    "reason": "",
+    "requiredRequests": [],
+    "storyId": "SDK-US-001"
+  },
+  "sourcePlanSHA256": "c29502582929cc7d97ede94d12f6aa03dcf6590fca469b316bfaef11093d923b",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-001",
+  "storyId": "SDK-US-001"
+}

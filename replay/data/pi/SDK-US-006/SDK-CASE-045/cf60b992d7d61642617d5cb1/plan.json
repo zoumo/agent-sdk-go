@@ -1,0 +1,94 @@
+{
+  "args": [
+    "--mode",
+    "rpc",
+    "--model",
+    "magpie/group/free-worker",
+    "--no-extensions",
+    "--no-skills",
+    "--no-context-files",
+    "--no-prompt-templates",
+    "--session-dir",
+    "/private/tmp/sdk-pi-j2uo7x6n/batch/045/runtime/executions/44ccb58648a18d37a408ad331144a0e6/config/sessions/admission",
+    "--append-system-prompt",
+    "/private/tmp/sdk-pi-j2uo7x6n/batch/045/runtime/official/f59540c7cfad0b7b7258020f052617cf/pi-system-prompt-open.txt"
+  ],
+  "behavior": {
+    "case": "config.append-system-instruction-at-open",
+    "provider": "pi",
+    "legacyCase": "SDK-CASE-045",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+  },
+  "case": {
+    "id": "SDK-CASE-045",
+    "outOfScope": [
+      "跨恢复自动保留 Open 指令",
+      "原生默认系统指令的具体文案"
+    ],
+    "scope": "在 Open 和 Resume 分别传入不同的 AdditionalSystemPrompt，核对原生配置与每个阶段的任务结果。",
+    "storyId": "SDK-US-006"
+  },
+  "caseId": "SDK-CASE-045",
+  "cliSHA256": "05b71fee980ced28ab968d0f288e4d70587dde8e23f5b7fc7f4b1847cc758c74",
+  "cliVersion": "1.10.0",
+  "driverProfile": "additional-system-prompt",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "01a28d91-8a79-76e0-8ff0-1151c8827c80",
+      "project": "/private/tmp/sdk-pi-j2uo7x6n/batch/045/runtime/executions/44ccb58648a18d37a408ad331144a0e6/workspace",
+      "nativeTarget": "config/sessions/admission/2026-12-19T09-10-55-355Z_01a28d91-8a79-76e0-8ff0-1151c8827c80.jsonl",
+      "source": "history/runtime/config/sessions/admission/2026-12-19T09-10-55-355Z_01a28d91-8a79-76e0-8ff0-1151c8827c80.jsonl",
+      "sha256": "a8f5aa88e430cb6dde8b3601b91041ff5acd4171a96c250a60403e939ce458f8"
+    }
+  ],
+  "model": "magpie/group/free-worker",
+  "piAdmission": true,
+  "project": "/private/tmp/sdk-pi-j2uo7x6n/batch/045/runtime/routes/record/workspace",
+  "prompts": [
+    "Give the required reply. Use no tools.",
+    "Give the required reply. Use no tools."
+  ],
+  "provider": "pi",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-045",
+      "outOfScope": [
+        "跨恢复自动保留 Open 指令",
+        "原生默认系统指令的具体文案"
+      ],
+      "scope": "在 Open 和 Resume 分别传入不同的 AdditionalSystemPrompt，核对原生配置与每个阶段的任务结果。",
+      "storyId": "SDK-US-006"
+    },
+    "caseId": "SDK-CASE-045",
+    "configuration": {},
+    "driverProfile": "additional-system-prompt",
+    "files": {},
+    "mode": "live-selected-path",
+    "parameters": {
+      "additionalSystemPrompt": {
+        "open": "Reply with only CEDAR_OPEN_045.",
+        "resume": "Reply with only WILLOW_RESUME_045."
+      }
+    },
+    "prompts": [
+      "Give the required reply. Use no tools.",
+      "Give the required reply. Use no tools."
+    ],
+    "provider": "pi",
+    "reason": "同一已采用材料保留 Open 与 Resume 的两个原生连接和各自的追加指令。",
+    "recordingConnections": [
+      "main",
+      "probe"
+    ],
+    "requiredRequests": [],
+    "storyId": "SDK-US-006"
+  },
+  "sourcePlanSHA256": "93d3cada2e226e89b7709f5a4ac0ba1fa6424248334a84f6ac19944883b2abc9",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-006",
+  "storyId": "SDK-US-006"
+}

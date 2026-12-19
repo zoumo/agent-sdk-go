@@ -1,0 +1,83 @@
+{
+  "args": [
+    "app-server",
+    "--listen",
+    "stdio://",
+    "-c",
+    "features.default_mode_request_user_input=true",
+    "-c",
+    "project_root_markers=[]",
+    "-c",
+    "project_doc_max_bytes=0"
+  ],
+  "behavior": {
+    "case": "session.close-and-release",
+    "provider": "codex",
+    "legacyCase": "SDK-CASE-031",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+  },
+  "case": {
+    "id": "SDK-CASE-031",
+    "outOfScope": [
+      "普通执行终态",
+      "关闭一个 Session 时递归停止其他会话"
+    ],
+    "scope": "关闭 Session 并核对交互结束和会话自有资源释放。随后停止 Core，核对 Core 自有资源最多释放一次，停止后 Start、Open 和 Resume 均被拒绝。",
+    "storyId": "SDK-US-007"
+  },
+  "caseId": "SDK-CASE-031",
+  "cliSHA256": "f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+  "cliVersion": "codex-cli 0.179.0",
+  "driverProfile": "session-close",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "01a28da3-3c08-7c73-a6c7-d4033b961a6e",
+      "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/codex/fresh/031/runtime/routes/record/workspace",
+      "nativeTarget": "config/sessions/2026/12/19/rollout-2026-12-19T17-30-15-01a28da3-3c08-7c73-a6c7-d4033b961a6e.jsonl",
+      "source": "history/runtime/config/sessions/2026/12/19/rollout-2026-12-19T17-30-15-01a28da3-3c08-7c73-a6c7-d4033b961a6e.jsonl",
+      "sha256": "128f2f9d50f96670df68b939671cbdec22f1bbe7e0c3ec4b8066cd4f48e227c0"
+    }
+  ],
+  "model": "group/free-worker",
+  "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/codex/fresh/031/runtime/routes/record/workspace",
+  "prompts": [
+    "Reply Ready."
+  ],
+  "provider": "codex",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-031",
+      "outOfScope": [
+        "普通执行终态",
+        "关闭一个 Session 时递归停止其他会话"
+      ],
+      "scope": "关闭 Session 并核对交互结束和会话自有资源释放。随后停止 Core，核对 Core 自有资源最多释放一次，停止后 Start、Open 和 Resume 均被拒绝。",
+      "storyId": "SDK-US-007"
+    },
+    "caseId": "SDK-CASE-031",
+    "configuration": {},
+    "driverProfile": "session-close",
+    "files": {
+      "numbers.txt": "17\n25\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "coreStop": true
+    },
+    "prompts": [
+      "Reply Ready."
+    ],
+    "provider": "codex",
+    "reason": "",
+    "requiredRequests": [],
+    "storyId": "SDK-US-007"
+  },
+  "sourcePlanSHA256": "6f3a9f6ed714134e6ed3369505dd39bfe9bff9e9f8ac8fa70e1d4d2c249a15d3",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-007",
+  "storyId": "SDK-US-007"
+}

@@ -141,7 +141,11 @@
       },
       "answers": {},
       "configuration": {},
-      "progressBarrier": null
+      "progressBarrier": null,
+      "execution": {
+        "mode": "unsupported",
+        "reason": "Codex 0.179.0 ordinary command approvals do not offer decline. Cancellation ends the turn and is covered separately by SDK-CASE-062."
+      }
     },
     "SDK-CASE-012": {
       "inputs": [

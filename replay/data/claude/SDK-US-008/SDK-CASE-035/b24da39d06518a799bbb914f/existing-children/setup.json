@@ -1,0 +1,41 @@
+{
+  "agentIds": [
+    "a2c9920c0180745cb"
+  ],
+  "completedAt": "2026-12-19T09:09:22.527185Z",
+  "historyBindings": [
+    {
+      "role": "seed",
+      "sessionId": "fd6877a6-27ac-4b67-8e18-7d5153951b3f",
+      "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/claude/f035/fixture/runtime/executions/95d82bd51544bbed3761992e87c56b09/workspace",
+      "nativeTarget": "config/projects/-Users-jim-code-zoumo-mass-home-repo--scratch-sdk-baseline-1219-claude-f035-fixture-runtime-executions-95d82bd51544bbed3761992e87c56b09-workspace/fd6877a6-27ac-4b67-8e18-7d5153951b3f.jsonl",
+      "source": "history/seed/config/projects/-Users-jim-code-zoumo-mass-home-repo--scratch-sdk-baseline-1219-claude-f035-fixture-runtime-executions-95d82bd51544bbed3761992e87c56b09-workspace/fd6877a6-27ac-4b67-8e18-7d5153951b3f.jsonl",
+      "sha256": "b3e91c74ca71d38d2c6e5987379fc6c1b6264ce7fbdb870a0b608d8a4bd44636"
+    },
+    {
+      "role": "seed",
+      "sessionId": "a2c9920c0180745cb",
+      "parentSessionId": "fd6877a6-27ac-4b67-8e18-7d5153951b3f",
+      "childSessionId": "a2c9920c0180745cb",
+      "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/claude/f035/fixture/runtime/executions/95d82bd51544bbed3761992e87c56b09/workspace",
+      "nativeTarget": "config/projects/-Users-jim-code-zoumo-mass-home-repo--scratch-sdk-baseline-1219-claude-f035-fixture-runtime-executions-95d82bd51544bbed3761992e87c56b09-workspace/fd6877a6-27ac-4b67-8e18-7d5153951b3f/subagents/agent-a2c9920c0180745cb.jsonl",
+      "source": "history/seed/config/projects/-Users-jim-code-zoumo-mass-home-repo--scratch-sdk-baseline-1219-claude-f035-fixture-runtime-executions-95d82bd51544bbed3761992e87c56b09-workspace/fd6877a6-27ac-4b67-8e18-7d5153951b3f/subagents/agent-a2c9920c0180745cb.jsonl",
+      "sha256": "c755998d03dd3fca2a89367be0ee6552c2d11b366557f1c87118ad25ee1d81e8"
+    },
+    {
+      "role": "seed",
+      "sessionId": "a2c9920c0180745cb",
+      "parentSessionId": "fd6877a6-27ac-4b67-8e18-7d5153951b3f",
+      "childSessionId": "a2c9920c0180745cb",
+      "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/claude/f035/fixture/runtime/executions/95d82bd51544bbed3761992e87c56b09/workspace",
+      "nativeTarget": "config/projects/-Users-jim-code-zoumo-mass-home-repo--scratch-sdk-baseline-1219-claude-f035-fixture-runtime-executions-95d82bd51544bbed3761992e87c56b09-workspace/fd6877a6-27ac-4b67-8e18-7d5153951b3f/subagents/agent-a2c9920c0180745cb.meta.json",
+      "source": "history/seed/config/projects/-Users-jim-code-zoumo-mass-home-repo--scratch-sdk-baseline-1219-claude-f035-fixture-runtime-executions-95d82bd51544bbed3761992e87c56b09-workspace/fd6877a6-27ac-4b67-8e18-7d5153951b3f/subagents/agent-a2c9920c0180745cb.meta.json",
+      "sha256": "347cda4099b5e92554a448996fe59a5b46003a0e314ce762d32f81dab00ee9f7"
+    }
+  ],
+  "provider": "claude",
+  "rawSHA256": "0ff2b64a8274c4c76ebf602336072e97bae455d6058892359b93c18e664158ed",
+  "schemaVersion": 1,
+  "sessionId": "fd6877a6-27ac-4b67-8e18-7d5153951b3f",
+  "transportSHA256": "b5a9231a3490d2d0caf365f184623623f344e4447e1df416614e881fac85026a"
+}

@@ -1,0 +1,71 @@
+{
+  "args": [
+    "acp",
+    "--stdio",
+    "--disable-telemetry"
+  ],
+  "behavior": {
+    "case": "decision.hold-approval",
+    "provider": "antigravity",
+    "legacyCase": "SDK-CASE-012",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+  },
+  "case": {
+    "id": "SDK-CASE-012",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "审批未回答期间，既接收独立原生事件，也发出控制操作并收到关联回执；随后回答审批并观察结束。",
+    "storyId": "SDK-US-003"
+  },
+  "caseId": "SDK-CASE-012",
+  "cliSHA256": "63c6859a9bd937c73085e416c2edeaecf9e676c5761b0b770e905d71b91dc91e",
+  "cliVersion": "1.6.1",
+  "driverProfile": "deferred-approval",
+  "historyBindings": [],
+  "model": "gemini-4-neon",
+  "modelBackend": "loopback",
+  "project": "/replay/workspace",
+  "prompts": [
+    "Use the native read_file tool exactly once to read numbers.txt. Wait for the permission decision. Report the two integers briefly. Do not use any other tool."
+  ],
+  "provider": "antigravity",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-012",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "审批未回答期间，既接收独立原生事件，也发出控制操作并收到关联回执；随后回答审批并观察结束。",
+      "storyId": "SDK-US-003"
+    },
+    "caseId": "SDK-CASE-012",
+    "configuration": {},
+    "driverProfile": "deferred-approval",
+    "files": {
+      "numbers.txt": "7\n11\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {},
+    "prompts": [
+      "Use the native read_file tool exactly once to read numbers.txt. Wait for the permission decision. Report the two integers briefly. Do not use any other tool."
+    ],
+    "provider": "antigravity",
+    "reason": "",
+    "requiredRequests": [
+      "session/request_permission",
+      "session/set_config_option",
+      "session/update"
+    ],
+    "storyId": "SDK-US-003"
+  },
+  "sourcePlanSHA256": "e6e18fa596d92acb0ae88a010e8fd086cbf6650cbf26c617d3d1c89576f98e1f",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-003",
+  "storyId": "SDK-US-003"
+}

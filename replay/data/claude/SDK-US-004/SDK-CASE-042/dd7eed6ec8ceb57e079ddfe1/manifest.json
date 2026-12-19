@@ -1,0 +1,56 @@
+{
+  "captureStatus": "complete",
+  "credentialScan": "pass",
+  "files": {
+    "official-origin.json": "49998b7c180a738a49dfb6fb5a575850458d2fd4faeaf677fad144646c1fc1ed",
+    "origin/main.json": "fea802f17e5e983795c3134bce6c97aa271df9911347788c74b65ea9073ca5f6",
+    "plan.json": "c6036f42b25b8670ee87739c311f1e6ad49d27097a75719ba78584f72e7e03c1",
+    "raw/manifest.json": "bc3ad785311af43e8837ddf94cd7995ce8d133d10a59d3e64cb107f657d6c6f4",
+    "raw/raw.jsonl": "482a862b449806a60e9a9b4431b2b3268479446cde488d282e2d1a68fd4a6bd4",
+    "raw/stderr.raw": "1e0c298ce999d3febf591df9082aa20410ce847a31b9fc696b323bd6ed191e8c",
+    "raw/transport.json": "874e9966ce11c99b9b1a8ee504db40170d5d189acb97c6e4521e7f6e158b43d0",
+    "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+    "source-plan.json": "9952935eae631a412a5d6ffa74fc2aa9f7ea767262fc31a8dee2fc66f47067de"
+  },
+  "materialFormatVersion": 3,
+  "native": {
+    "args": [
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--include-partial-messages",
+      "--permission-prompt-tool",
+      "stdio",
+      "--print",
+      "--system-prompt",
+      "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/claude/b042/fixture/runtime/routes/record/workspace\". Use paths relative to this directory.",
+      "--no-session-persistence",
+      "--mcp-config",
+      "{\"mcpServers\":{\"elicitation_fixture\":{\"args\":[\"-e\",\"// The frozen case uses both modes; current form recordings select form.\\nconst { createInterface } = require('node:readline');\\nconst modes = process.argv[1] === 'form' ? ['form'] : ['form', 'url'];\\nconst actions = modes.flatMap(mode =\\u003e ['accept', 'decline', 'cancel'].map(action =\\u003e ({mode, action})));\\nconst send = message =\\u003e process.stdout.write(JSON.stringify({jsonrpc: '2.0', ...message}) + '\\\\n');\\nlet toolId;\\nlet next = 0;\\n\\nfunction requestInput() {\\n    if (next === actions.length) {\\n        send({id: toolId, result: {content: [{type: 'text', text: 'SYNTHETIC_ELICITATION_SEQUENCE_DONE'}]}});\\n        return;\\n    }\\n    const {mode, action} = actions[next];\\n    const fields = mode === 'form'\\n        ? {requestedSchema: {type: 'object', properties: {value: {type: 'string'}}, required: ['value']}}\\n        : {url: 'https://example.invalid/synthetic', elicitationId: `fixture-${next}`};\\n    send({id: `elicitation-${next}`, method: 'elicitation/create', params: {\\n        mode, message: `SYNTHETIC ${mode} ${action}`, ...fields,\\n    }});\\n}\\n\\ncreateInterface({input: process.stdin}).on('line', line =\\u003e {\\n    const message = JSON.parse(line);\\n    if (message.method === 'initialize') {\\n        send({id: message.id, result: {protocolVersion: message.params.protocolVersion, capabilities: {tools: {}},\\n            serverInfo: {name: 'elicitation_fixture', version: '1'}}});\\n    } else if (message.method === 'tools/list') {\\n        send({id: message.id, result: {tools: [{name: 'roundtrip', description: 'Run the synthetic elicitation fixture.',\\n            inputSchema: {type: 'object', properties: {}, additionalProperties: false}}]}});\\n    } else if (message.method === 'tools/call' \\u0026\\u0026 message.params?.name === 'roundtrip' \\u0026\\u0026 toolId === undefined) {\\n        toolId = message.id;\\n        requestInput();\\n    } else if (toolId !== undefined \\u0026\\u0026 next \\u003c actions.length \\u0026\\u0026 message.id === `elicitation-${next}`) {\\n        const expected = actions[next];\\n        const response = message.result;\\n        if (response?.action !== expected.action || (next === 0 \\u0026\\u0026 response.content?.value !== 'SYNTHETIC_FORM')) {\\n            send({id: toolId, error: {code: -32603, message: 'Unexpected synthetic elicitation reply'}});\\n            return;\\n        }\\n        next++;\\n        requestInput();\\n    } else if (message.method === 'ping') {\\n        send({id: message.id, result: {}});\\n    }\\n});\\n\",\"form\"],\"command\":\"node\"}}}",
+      "--setting-sources",
+      "user",
+      "--disable-slash-commands",
+      "--strict-mcp-config",
+      "--model",
+      "group/free-worker"
+    ],
+    "cwd": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/claude/b042/fixture/runtime/executions/0b0896d87282d30413ede0fb8c1b0ebf/workspace",
+    "executable": "/Users/jim/bin/claude",
+    "sha256": "39d7ba5f84e5f1d1a726f14c97e49f5cc0ceb8a6c7b86c3144a48ecfbc0842e9",
+    "version": "2.1.341 (Claude Code)"
+  },
+  "planSHA256": "c6036f42b25b8670ee87739c311f1e6ad49d27097a75719ba78584f72e7e03c1",
+  "provenance": "capture",
+  "proxyVersion": "devel",
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "transport": "stdio-jsonl",
+    "version": 1
+  },
+  "runSHA256": "874e9966ce11c99b9b1a8ee504db40170d5d189acb97c6e4521e7f6e158b43d0",
+  "schemaVersion": 1,
+  "sourcePlanSHA256": "9952935eae631a412a5d6ffa74fc2aa9f7ea767262fc31a8dee2fc66f47067de",
+  "status": "captured"
+}

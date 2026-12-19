@@ -1,0 +1,86 @@
+{
+  "args": [
+    "--mode",
+    "rpc",
+    "--model",
+    "magpie/group/free-worker",
+    "--no-extensions",
+    "--no-skills",
+    "--no-context-files",
+    "--no-prompt-templates"
+  ],
+  "behavior": {
+    "case": "tools.use-file-tool",
+    "provider": "pi",
+    "legacyCase": "SDK-CASE-006",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+  },
+  "case": {
+    "id": "SDK-CASE-006",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "观察文件工具的执行与任务完成。",
+    "storyId": "SDK-US-002"
+  },
+  "caseId": "SDK-CASE-006",
+  "cliSHA256": "05b71fee980ced28ab968d0f288e4d70587dde8e23f5b7fc7f4b1847cc758c74",
+  "cliVersion": "1.10.0",
+  "driverProfile": "fixture-tools",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "01a28d8b-e2ec-7637-b94b-55cf5061765c",
+      "project": "/private/tmp/sdk-pi-j2uo7x6n/batch/006/runtime/executions/7d9908422641f55d8bd593261ad3c89e/workspace",
+      "nativeTarget": "config/sessions/--private-tmp-sdk-pi-j2uo7x6n-batch-006-runtime-executions-7d9908422641f55d8bd593261ad3c89e-workspace--/2026-12-19T09-04-44-781Z_01a28d8b-e2ec-7637-b94b-55cf5061765c.jsonl",
+      "source": "history/runtime/config/sessions/--private-tmp-sdk-pi-j2uo7x6n-batch-006-runtime-executions-7d9908422641f55d8bd593261ad3c89e-workspace--/2026-12-19T09-04-44-781Z_01a28d8b-e2ec-7637-b94b-55cf5061765c.jsonl",
+      "sha256": "daef08a894ee373f6a18e9c2b078e63549ed8e87c068c7f696728ea311a2d02e"
+    }
+  ],
+  "model": "magpie/group/free-worker",
+  "piAdmission": true,
+  "project": "/private/tmp/sdk-pi-j2uo7x6n/batch/006/runtime/routes/record/workspace",
+  "prompts": [
+    "Read numbers.txt with read. Use write once with exactly these JSON arguments: {\"path\":\"summary.txt\",\"content\":\"total=18\"}. Use no other tools."
+  ],
+  "provider": "pi",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-006",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "观察文件工具的执行与任务完成。",
+      "storyId": "SDK-US-002"
+    },
+    "caseId": "SDK-CASE-006",
+    "configuration": {},
+    "driverProfile": "fixture-tools",
+    "files": {
+      "numbers.txt": "7\n11\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "fileContent": "total=18"
+    },
+    "prompts": [
+      "Read numbers.txt with read. Use write once with exactly these JSON arguments: {\"path\":\"summary.txt\",\"content\":\"total=18\"}. Use no other tools."
+    ],
+    "provider": "pi",
+    "reason": "",
+    "requiredRequests": [
+      "read",
+      "write"
+    ],
+    "storyId": "SDK-US-002"
+  },
+  "sourcePlanSHA256": "5cbca258b7122ee16013643d647668acd792f49498e9a66f90256dad77b574a0",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-002",
+  "storyId": "SDK-US-002"
+}

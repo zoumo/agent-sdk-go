@@ -1,0 +1,45 @@
+{
+  "captureStatus": "complete",
+  "credentialScan": "pass",
+  "files": {
+    "official-origin.json": "4c0998f25a02057728ed77b0a79b5a0cd7694e4b295d4d03b3f72caac79878c9",
+    "origin/main.json": "09ad8982b2cf74c72fba29665c7b56a32a9fbd629ac01c341d52880d303d3a81",
+    "plan.json": "0c711bfad6cbfe934c5256b151a9d96d95877169d90c1804e5c2752e4bbdebf5",
+    "raw/manifest.json": "c8a0ffd231f59d497f3f90f4eb8fba31bca4562d1922db8680ac58dbffac92f2",
+    "raw/raw.jsonl": "4e417697052776140416f8f3f53a4dc64e578d22408a3b5f1d9e496c7a55e4c9",
+    "raw/stderr.raw": "0558912f48db397df4b79bf959a7868e087d64c3f8130d3586ae1ccb160284ce",
+    "raw/transport.json": "7a25ee8cf8d26a13b4cb1de71fd3ca53202ec7a02ef7203364fdfacf1abca9d4",
+    "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+    "source-plan.json": "a801a88efee651d4a51fdf7832fa17c39ff1a119a107161b9109f02344251fb1"
+  },
+  "materialFormatVersion": 3,
+  "native": {
+    "args": [
+      "app-server",
+      "--listen",
+      "stdio://",
+      "-c",
+      "features.default_mode_request_user_input=true",
+      "-c",
+      "project_root_markers=[]",
+      "-c",
+      "project_doc_max_bytes=0"
+    ],
+    "cwd": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/codex/second/021/runtime/executions/f9b5fae322f6698cf2ea060267214b8a/workspace",
+    "executable": "/Users/jim/.bun/install/global/node_modules/@openai/codex/bin/codex.js",
+    "sha256": "f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "version": "codex-cli 0.179.0"
+  },
+  "planSHA256": "0c711bfad6cbfe934c5256b151a9d96d95877169d90c1804e5c2752e4bbdebf5",
+  "provenance": "capture",
+  "proxyVersion": "v0.3.1-0.20261219083826-7590811831bb",
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "transport": "stdio-jsonl",
+    "version": 1
+  },
+  "runSHA256": "7a25ee8cf8d26a13b4cb1de71fd3ca53202ec7a02ef7203364fdfacf1abca9d4",
+  "schemaVersion": 1,
+  "sourcePlanSHA256": "a801a88efee651d4a51fdf7832fa17c39ff1a119a107161b9109f02344251fb1",
+  "status": "captured"
+}

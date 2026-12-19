@@ -1,0 +1,1 @@
+{"agentType":"general-purpose","isBuiltIn":true,"description":"Explain addition beta","toolUseId":"call_849ee2dd54ad4100be96c9d2","spawnDepth":1,"requestShape":"foreground","requestNonInteractive":true,"model":"group/free-worker","modelNotNamed":true,"pickedEffortModel":"group/free-worker","finished":true}

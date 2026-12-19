@@ -2,10 +2,10 @@
   "cases": [
     {
       "adoption": "admitted",
-      "adoptionSHA256": "1deeea12745ab4682fcefe235dcfc76b51e062205ff1d4f0fa5465b828938490",
+      "adoptionSHA256": "f90ab39aa12a744ece525a6022562874b73b170e2150ce9ff35c566d6e2a1d3e",
       "caseId": "SDK-CASE-037",
-      "materialSHA256": "6adf690a005a4109dc7d94325e42a23c9f376713acc5a6ce7632a0257f74e481",
-      "materials": "claude/SDK-US-001/SDK-CASE-037/7bb542e44f3f4b2a2c2a674f",
+      "materialSHA256": "0b056b1bdcf6ddd893ea3ccf4959cf7bcecd065c82ec68d269da6472d10edc4b",
+      "materials": "claude/SDK-US-001/SDK-CASE-037/efca666f40dc063cad0da39b",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -13,7 +13,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-24T16:32:13.496876Z"
+        "qualifiedAt": "2026-12-19T09:10:59.059211Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-001",
@@ -21,10 +21,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "f6e933b240318e3999a7b3cea7872b94350fb17691de2dc7b345f4083b1d0493",
+      "adoptionSHA256": "e0d21382134096b5d9d4ce6dc434fa9ca68e051abc6f7804179e2bb00c945275",
       "caseId": "SDK-CASE-038",
-      "materialSHA256": "427f723a4e5014e815337777801c95e0284e2fe7662cb40d05632786af3f53e9",
-      "materials": "claude/SDK-US-001/SDK-CASE-038/d97e7f81e5e5186cb753f4dd",
+      "materialSHA256": "0f885ba5143a2c7f3d506febdf06aedc1baadfda4524f0fbc22a2e3df700c2ed",
+      "materials": "claude/SDK-US-001/SDK-CASE-038/fd651f32a54dad64efb03166",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -32,7 +32,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-24T16:32:15.956553Z"
+        "qualifiedAt": "2026-12-19T09:11:09.937981Z"
       },
       "requirement": "optional",
       "storyId": "SDK-US-001",
@@ -40,10 +40,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "f3fe17c6e752d95b4d43f45891ea11e315cde4820d8b6d4542427edaab8df416",
+      "adoptionSHA256": "1770bc4775e410a9accc54cadcc72de552545d54b6192b51504f4ebc6532be77",
       "caseId": "SDK-CASE-037",
-      "materialSHA256": "0ac1d1f8bee3b0da8bb23b3e8936ca82a56ddb7452a8a466796d0cf236706c35",
-      "materials": "codex/SDK-US-001/SDK-CASE-037/88b36a9c741f9d232d91b5b2",
+      "materialSHA256": "917329e057901b1b5f9894082b61956dd6645f865cf651e0e5d750c8289ac054",
+      "materials": "codex/SDK-US-001/SDK-CASE-037/92f50053e9c169606fe5c95b",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -52,7 +52,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T15:48:33.497464Z"
+        "qualifiedAt": "2026-12-19T09:10:17.924758Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-001",
@@ -60,10 +60,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "d10099590177186105520320d2c0a0d61505cdd8f182588dd39b4b2229bbf209",
+      "adoptionSHA256": "11d0f8c6386beb00aa76eb52de7c3303a00fccece516c8a29280d31fd6e431da",
       "caseId": "SDK-CASE-038",
-      "materialSHA256": "399bb1940e22001095bf47338a4be1baa2cf4cd5b65185e0ad303c161397803a",
-      "materials": "codex/SDK-US-001/SDK-CASE-038/3faf57dbf910f04189b37205",
+      "materialSHA256": "6b8aae6fb17ee0804990abf5b482bbd138747d64e24b0e1aa3bb41e9d1e78704",
+      "materials": "codex/SDK-US-001/SDK-CASE-038/248736b821a730cd0e8759ee",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -72,7 +72,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T15:48:34.105001Z"
+        "qualifiedAt": "2026-12-19T09:10:27.312189Z"
       },
       "requirement": "optional",
       "storyId": "SDK-US-001",
@@ -80,10 +80,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "127423322e3c63674d7b88da3adde429ac4eeb5b0d85dd396adcf80bf8711e11",
+      "adoptionSHA256": "998166724b8e50b62ccb0149d2a89e1c6039e7ba9c61b2a28a3b400628425aaf",
       "caseId": "SDK-CASE-001",
-      "materialSHA256": "13f982ace2711720920b35c64a093c90ae3471fb9a52e1cbe6a8558f51044af4",
-      "materials": "claude/SDK-US-001/SDK-CASE-001/a20a91079e61b0c328b17d36",
+      "materialSHA256": "baa535248d0f04ee68852b89dbcf5daf9d1b766179a20094bbb0462e9d39fcc8",
+      "materials": "claude/SDK-US-001/SDK-CASE-001/d494a5a671ee967c7f638cb1",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -91,7 +91,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-24T16:29:37.859836Z"
+        "qualifiedAt": "2026-12-19T08:58:16.708434Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-001",
@@ -99,10 +99,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "1a599e4192e84f6993e06e85deb8d285e8b6af0f050c38fc61f581966d111304",
+      "adoptionSHA256": "44788cb9b1a228abd7d93b002b322662549649d0306489ea5598249e86376890",
       "caseId": "SDK-CASE-002",
-      "materialSHA256": "c22941dd7db614f8d981843deb5104f899745f0c669308f58ffb191cba5dc109",
-      "materials": "claude/SDK-US-001/SDK-CASE-002/3e2869621b23eabca164f040",
+      "materialSHA256": "2c13091d4562531b29b466fea29cfa968c5acba406adf537ffc522217ced9220",
+      "materials": "claude/SDK-US-001/SDK-CASE-002/7f0164c97d2f36974ccd469c",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -110,7 +110,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-24T16:30:13.478871Z"
+        "qualifiedAt": "2026-12-19T08:59:47.511828Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-001",
@@ -127,10 +127,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "c140ef7872559d0d6dbc052eeb74de865d48c5cb54163fceea5fecf3a7ec7223",
+      "adoptionSHA256": "88acf5a4bebaca5100e03eb200799ff08bb141e8329bd0a417cf5d50d6e9b5a3",
       "caseId": "SDK-CASE-004",
-      "materialSHA256": "25625b4ed35e3b5f3e0a1d4a0167a973c3389938e07af86f19c1928398e04305",
-      "materials": "claude/SDK-US-001/SDK-CASE-004/1bbd8afa1ed796829c8963e0",
+      "materialSHA256": "9bf878f74e3977241c8d5d81b8449b5f6ac541dea718e96b0916bec9f9c46f35",
+      "materials": "claude/SDK-US-001/SDK-CASE-004/6ed7a9fec0414a6d22b9b4b3",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -138,7 +138,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-24T16:30:16.817038Z"
+        "qualifiedAt": "2026-12-19T08:59:26.750436Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-001",
@@ -146,10 +146,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "c9eb57bf9f44fb97ccec937deb8cbece0d20ade019e09122325ccfa35149028f",
+      "adoptionSHA256": "59aaff88dac589bb73343555ab67daabea09848d0e61ebd5bff919d1ed832057",
       "caseId": "SDK-CASE-005",
-      "materialSHA256": "d8882a33cd12f4a909eddc112d64a870c7422979f6a85489d86e8885ba10bd13",
-      "materials": "claude/SDK-US-001/SDK-CASE-005/e3ad25e581dc982700c751af",
+      "materialSHA256": "d3d8bf3d7d346437dc4c068f786ba4eebbe791a6dad24e72b399b14f71eda8c3",
+      "materials": "claude/SDK-US-001/SDK-CASE-005/fb88b53cf554a1d8bfab3bcf",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -157,7 +157,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-24T16:30:20.384258Z"
+        "qualifiedAt": "2026-12-19T09:00:01.606587Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-001",
@@ -165,10 +165,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "7ea0f335b4941db74aaae5f90a7a0a97bb784f71d4b1ccc2e6886beb8b8325bf",
+      "adoptionSHA256": "f1d528f5ea9ec207292e9ce5d26fdb2a17f773ab7e033f07cc8c27ce2642a3ae",
       "caseId": "SDK-CASE-006",
-      "materialSHA256": "cdfecfa13f00a94ed5237152f0b950cc374da1d59b61832e5f118e815c935410",
-      "materials": "claude/SDK-US-002/SDK-CASE-006/e66ec222e17fd05f732f1ee3",
+      "materialSHA256": "6a7e4638e05634b43ad7f2e675b35153c7c0061b6033e62a3a48f293fef7fda9",
+      "materials": "claude/SDK-US-002/SDK-CASE-006/b7630441bb962a414a2af643",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -176,7 +176,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T11:25:52.063173Z"
+        "qualifiedAt": "2026-12-19T09:00:13.732318Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-002",
@@ -184,10 +184,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "bfe5dc7399511004671df88d5b6ef78d26ece716796cdb36a4c5a5d9cfcd88b6",
+      "adoptionSHA256": "ceee5d4c396177cd8a92bacdd00816c029fa02649121ba7556fd24d178cc3667",
       "caseId": "SDK-CASE-007",
-      "materialSHA256": "2450d8ef6d25ac6292ffb4465e26627f8390ff657ce90d4ad47ba6cd4220c48a",
-      "materials": "claude/SDK-US-002/SDK-CASE-007/bc2ad30b2ed86ae49f3af466",
+      "materialSHA256": "54c7bb9a55e32a8506b0a4120f07a1d7a4c6ff80a2c2590d717b369e5ca1cf54",
+      "materials": "claude/SDK-US-002/SDK-CASE-007/fc0d7fd42a4ffd090be47975",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -195,7 +195,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-24T16:30:34.350675Z"
+        "qualifiedAt": "2026-12-19T09:11:18.119717Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-002",
@@ -203,10 +203,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "36a105222d707167627bb020bd4bc02c63a0a9700efda7d510ebd0320fe2a67a",
+      "adoptionSHA256": "5126f8d1915debd0c4aaca897d4bd1375c585b6e2e52f35ea932c131721bab9b",
       "caseId": "SDK-CASE-008",
-      "materialSHA256": "32d1fae6abdadb68eb145c08a6ae456aaf084a87f28b72fddf1476c357553a5c",
-      "materials": "claude/SDK-US-003/SDK-CASE-008/873f4b09c2a3d28caf0169e7",
+      "materialSHA256": "02fef7c13b73a264555f05832e1e9ed8ddcbd4f224e7c6ca8b690dbd9e3e79c7",
+      "materials": "claude/SDK-US-003/SDK-CASE-008/6f23934d4055b4e13f7a786b",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -214,7 +214,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-24T16:30:43.395446Z"
+        "qualifiedAt": "2026-12-19T09:00:28.412127Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-003",
@@ -222,10 +222,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "5ea7b268ef126600ceb7abdda9d1f79221716eefda3d9abab5b7a29481f0f1bd",
+      "adoptionSHA256": "51813c60d7f21b293fa83b0c4c1f27f9df5bd69b80b0c5cac51e125fb740dcd3",
       "caseId": "SDK-CASE-009",
-      "materialSHA256": "4571131815c32cebca5787a18ca51c18eb55ace623a735eeac7ea250e8015eb0",
-      "materials": "claude/SDK-US-003/SDK-CASE-009/e0772b24c0ed954645be74b7",
+      "materialSHA256": "cf86c901c2b6b7d589893fef84221fb64abfd302ba7291869932d0673dce7d62",
+      "materials": "claude/SDK-US-003/SDK-CASE-009/ebf84fc5a40c68643239c1ea",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -233,7 +233,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-24T16:30:47.466253Z"
+        "qualifiedAt": "2026-12-19T09:00:59.874868Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-003",
@@ -241,10 +241,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "d3e1e55a2a1983f2ac487d5373e75f5865f132d3acd13a092e0430e9f64ad9c0",
+      "adoptionSHA256": "00c8af1b71f0fd5d3c9df9e85176c5e8324530ea7f11e818b55b6ac5ab29b52a",
       "caseId": "SDK-CASE-010",
-      "materialSHA256": "1dca40db0bc53669e6b5c94e4a489951ff5ca49b05f2b9adca1e58bd1e5110d2",
-      "materials": "claude/SDK-US-003/SDK-CASE-010/c14c23c2de64af094a7e6fe5",
+      "materialSHA256": "2d3ced8df855c747797c5d84d5be1ec1a9983f0cd57bb195d8f7adeb1e0c91e1",
+      "materials": "claude/SDK-US-003/SDK-CASE-010/f824013cedc41dc80422ffb5",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -252,7 +252,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-24T16:30:51.426706Z"
+        "qualifiedAt": "2026-12-19T09:01:14.994018Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-003",
@@ -260,10 +260,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "a5a502aea3b1e76ea499b50bb09b61cd5c9240ec45029a29649bfebbbcbb3ec1",
+      "adoptionSHA256": "3c47e660393ad9ddb77f6422c2b86c604962ae26265c05d2c7da1b491188f831",
       "caseId": "SDK-CASE-011",
-      "materialSHA256": "735046b5244f1510b7d8d5ab1951bfbc4719d577af1aaa76bb478a41d412dc2b",
-      "materials": "claude/SDK-US-003/SDK-CASE-011/a55555b22ff4b63cc78839a0",
+      "materialSHA256": "5e2870664ae27eeac30c618682d8b3575c9e8b78f1f75edd64e4e2fc8f2f16f4",
+      "materials": "claude/SDK-US-003/SDK-CASE-011/9ba7393abb512ea48f3f50ba",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -271,7 +271,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-24T16:30:55.707779Z"
+        "qualifiedAt": "2026-12-19T09:01:33.887495Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-003",
@@ -279,10 +279,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "f6ddbe27e51ee612d06abe8efe528fb20c452fe4ba916c69d359dc2a932c941a",
+      "adoptionSHA256": "f54ef41c0263e0a230053890041bf5fec8d1769892f5e949fc73142b463d1579",
       "caseId": "SDK-CASE-012",
-      "materialSHA256": "9648dc98bdc6fc5e9425cb649822b41e56b6c7b88a1ff2393148bcfdc56a977b",
-      "materials": "claude/SDK-US-003/SDK-CASE-012/c4d67b732b69f8e2f41c6d22",
+      "materialSHA256": "ea1601666d0fedf42888816aad18121b4d8f03fc85531b4c87e8fc662bf592a6",
+      "materials": "claude/SDK-US-003/SDK-CASE-012/13f3299e298f74d3cd3617c5",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -290,7 +290,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-24T16:30:58.970387Z"
+        "qualifiedAt": "2026-12-19T09:01:52.314874Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-003",
@@ -298,10 +298,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "ea39f8cc63c8bdd0b850066a1c7d48d80e6fcdc4dc3cbcd1868840e8af892d4f",
+      "adoptionSHA256": "9ab41f14a5ecd1297445893cdcee1cc1ed9f9c6217e52738538468c3eda0d46a",
       "caseId": "SDK-CASE-013",
-      "materialSHA256": "3017f44b5e422ee4945dbaa19cd18c9081e67b53de1a2b4e4eafae1a30054201",
-      "materials": "claude/SDK-US-004/SDK-CASE-013/4eece6fceb2d81512cf7a853",
+      "materialSHA256": "5221a8150b17fa179d7720228d1d0ab25cb12cd30274fa2149f6d0799c4decc8",
+      "materials": "claude/SDK-US-004/SDK-CASE-013/5bacd7eac2bcb5acfecff6df",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -309,7 +309,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-24T16:31:02.597942Z"
+        "qualifiedAt": "2026-12-19T09:02:07.912116Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-004",
@@ -317,10 +317,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "af019a835cfbc3e8db141373ad5d59b51c36569c5a72b8a0df89292f2cbbfb45",
+      "adoptionSHA256": "c90ce3f5cd6e7d6845139b3d9e0da110ca2478f3f76d925492a5939366d007ef",
       "caseId": "SDK-CASE-014",
-      "materialSHA256": "364869926021ebfb4505a6141e8f7d483d7d0cd217ba85e1f7448b1258096ab7",
-      "materials": "claude/SDK-US-004/SDK-CASE-014/2be37168a41ac1486104ccdb",
+      "materialSHA256": "e10c604277185b5fba566aba6cda0ceb021c9989e332d2e84e059d489e8f0836",
+      "materials": "claude/SDK-US-004/SDK-CASE-014/7c0a6e7afd347db4bec4dfa8",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -328,7 +328,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-24T16:31:04.903047Z"
+        "qualifiedAt": "2026-12-19T09:02:20.681342Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-004",
@@ -336,10 +336,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "ddb9fc0415eeccf291d3dadfe289def9f0d2f16fd65f672f4c0f5d3ef71b9646",
+      "adoptionSHA256": "7b3f12148e9fee24d5aeca2e4d3b2ad2299d056e3d304c9b19c88e78966ee94d",
       "caseId": "SDK-CASE-015",
-      "materialSHA256": "728f13ca9ae120f33bda9c3575ff6f8f28a12b38f800a622d8ff057e2a942137",
-      "materials": "claude/SDK-US-004/SDK-CASE-015/243688f854b8b5e800c0964a",
+      "materialSHA256": "eff5c97da76243da7424843f0b9ae188a20f116da8dbb514bd3409e68f56ac78",
+      "materials": "claude/SDK-US-004/SDK-CASE-015/d2a64427eaca9ea977786665",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -347,7 +347,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-24T16:31:07.776228Z"
+        "qualifiedAt": "2026-12-19T09:02:54.943048Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-004",
@@ -355,10 +355,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "14d0b5797eb562210a9b428b9ac5e12d199adfea588a1e62f41df4744cdce09b",
+      "adoptionSHA256": "9e02dab58d8b2bb9c8ee088bcedd4d2347668422970b8be082a2a62a80fbdc4b",
       "caseId": "SDK-CASE-016",
-      "materialSHA256": "924b7e3b920a44511e7ea7951217573c1ac8251ba9cf9b639cca60a4129c70cc",
-      "materials": "claude/SDK-US-005/SDK-CASE-016/0b4ef56d138a32e290f36e14",
+      "materialSHA256": "7d962f128db9a60a92d3318d1299ffd222c76c5a9fbc979d2cfe9a3fa93c18f3",
+      "materials": "claude/SDK-US-005/SDK-CASE-016/6141b53b77d1df3fa4c82324",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -366,7 +366,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-24T16:31:10.579199Z"
+        "qualifiedAt": "2026-12-19T09:03:17.46182Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-005",
@@ -383,10 +383,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "e37b2c80c01898193db74fdcde9d5f4a232e21468029b9e4e159a42bbf19fc71",
+      "adoptionSHA256": "ca67227d36e22ae4f888be821fd804ee9b2368604775454977a7cd56b33a8eee",
       "caseId": "SDK-CASE-018",
-      "materialSHA256": "21af814047755ce120d3ccc50ed1a9152ad754e6c9d85d65815d1386680c3508",
-      "materials": "claude/SDK-US-005/SDK-CASE-018/c76b752cc65a1650be4ca9cd",
+      "materialSHA256": "e6001e3249216a87c54328f13c0e30b83da5f6c1172a68aa9171303ae0adc060",
+      "materials": "claude/SDK-US-005/SDK-CASE-018/39825bc8ba2304e03dd3b350",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -394,7 +394,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-24T16:31:13.740217Z"
+        "qualifiedAt": "2026-12-19T09:10:40.478808Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-005",
@@ -402,10 +402,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "ab14a50bfcd91f16ed395310010b75866e8923ab013ab6288e6e6841273ecb83",
+      "adoptionSHA256": "7f4c9fadf20624ec8d6468c6cb1ae01ffd5885f86166f2bccd6a5897e7abf341",
       "caseId": "SDK-CASE-019",
-      "materialSHA256": "78c2a5338b9eceacda4a19b6e1437ef46bd45779394892d6a18665eabfdac983",
-      "materials": "claude/SDK-US-005/SDK-CASE-019/36977e175f38f78a11369e1a",
+      "materialSHA256": "fea6e2494ad6b847917e60405b9149dbb28200aaffa60c7683f51cd3208c4290",
+      "materials": "claude/SDK-US-005/SDK-CASE-019/f1ab5ad7d15111e0baa3dc60",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -413,7 +413,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-24T16:31:17.38665Z"
+        "qualifiedAt": "2026-12-19T09:03:40.5148Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-005",
@@ -421,10 +421,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "dea91bf4c638a898e2e5dbfdf3f0eaf299f2bcd691e1958eff6f188f6b473f5b",
+      "adoptionSHA256": "357aaec36648a23a4774c8f21c8e9ecf5574579f3c838caad1899432219df925",
       "caseId": "SDK-CASE-020",
-      "materialSHA256": "9bfa732b0181b917d50483e17e3262f41291fe0c0f230207438a7459187b1cfb",
-      "materials": "claude/SDK-US-005/SDK-CASE-020/571edc537d5d30992746dc6e",
+      "materialSHA256": "9b94f344ccc099befb4cd0c8acb5485ddc0fbd06ebb8607562162c08a5b02132",
+      "materials": "claude/SDK-US-005/SDK-CASE-020/506dc8a69b4d29bdc5d36b78",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -432,7 +432,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-24T16:31:21.431634Z"
+        "qualifiedAt": "2026-12-19T09:04:05.146614Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-005",
@@ -440,10 +440,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "7235725e905edc4a1a784664bf42475a783c5b815f9433f5c8468d8783d33312",
+      "adoptionSHA256": "f5be9e707019b560a2d0c245209405afcfc0b8f1c4867dd37dc4adf0d1540084",
       "caseId": "SDK-CASE-021",
-      "materialSHA256": "2937035d353a27fbbaaa42be63caa2668133783ec00b99906bcf6e06e3e485b8",
-      "materials": "claude/SDK-US-006/SDK-CASE-021/87282b3e4cf60e63e6bb33ca",
+      "materialSHA256": "32bc7bb918d7dae760a5f843f8b370ad57e8f46df239894b4bffd2bc77a8c249",
+      "materials": "claude/SDK-US-006/SDK-CASE-021/3db7a4cedcc2dca94ade3220",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -451,7 +451,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-24T16:31:25.591003Z"
+        "qualifiedAt": "2026-12-19T09:04:29.42483Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-006",
@@ -459,10 +459,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "d906729cc32e4ece1329faaac2f3d48695006b688791ec7988c37059e896858d",
+      "adoptionSHA256": "02e2bd0337c0f50cd38bc700a3eb1f9b62539581d919d1ef431a57e36a375e33",
       "caseId": "SDK-CASE-022",
-      "materialSHA256": "b76a4d787281f93bb8d15405d921e41ce8525bba533f21f8ffb99af63681c202",
-      "materials": "claude/SDK-US-006/SDK-CASE-022/2692904463c68f2c8a4441b0",
+      "materialSHA256": "5374f5b432772e4738888ed8a8abaa51778562cd607aa70e88e381904779c01f",
+      "materials": "claude/SDK-US-006/SDK-CASE-022/332a4069f7ee849ff02a262d",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -470,7 +470,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-24T16:31:29.212456Z"
+        "qualifiedAt": "2026-12-19T09:29:02.15466Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-006",
@@ -478,10 +478,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "9899da828e31d163b7a13f4eba6eba33d9297ba97d1fcf5b0caceb833f49bda0",
+      "adoptionSHA256": "cef4fa0058be5670921f48d8d5c69a61c74f5e0cfca2f8b5604705fc047ab7aa",
       "caseId": "SDK-CASE-023",
-      "materialSHA256": "79d31cd5177d8147831564693a6e464e7b68ca2cffeee4f850c9584e64dc5000",
-      "materials": "claude/SDK-US-006/SDK-CASE-023/9cacb23b3f16cb4a7816e0b8",
+      "materialSHA256": "8d37f13afd69be89657a729a12e700080a1bf60217f2866dacf33ba5bd65c651",
+      "materials": "claude/SDK-US-006/SDK-CASE-023/c2e09e6bc4e7a4ac3f5c1d2c",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -489,7 +489,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-24T16:31:32.831559Z"
+        "qualifiedAt": "2026-12-19T09:29:04.34105Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-006",
@@ -497,10 +497,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "ddf99f4a1294c0325405f3129cb2f8d20a7337a930d0eb9450d510e3b4729507",
+      "adoptionSHA256": "8ac2ea94dde6cee9a717b28ed3f6683e94fc0a3f1c5fe81a8a03e4b2f29db104",
       "caseId": "SDK-CASE-024",
-      "materialSHA256": "e967a54e07c7deecaa20d254c423b9af7d05f24aa84d245e927db04c617d50a1",
-      "materials": "claude/SDK-US-006/SDK-CASE-024/16e09820f70762fb5a478d08",
+      "materialSHA256": "c74614f4c5e52c91a46dc6f02acb0edd27f1ca7976b863f72f4d695bd0bbe046",
+      "materials": "claude/SDK-US-006/SDK-CASE-024/15ecc6ef9639d1cea7b786c0",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -508,7 +508,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-24T16:31:36.235715Z"
+        "qualifiedAt": "2026-12-19T09:29:06.821367Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-006",
@@ -516,10 +516,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "971decd234f63f01c365b2e7a12bea7e13033f04cec13f929bd50753b032d9eb",
+      "adoptionSHA256": "ea5c7bf348384346b4b2ee8326df0cadcba17cc1e26395cb91e5789a7214d9bb",
       "caseId": "SDK-CASE-025",
-      "materialSHA256": "0db3214fbe8031171768293d4cc229a7786976e4aaf39b8a2e63dcd6445a009d",
-      "materials": "claude/SDK-US-006/SDK-CASE-025/c8a8fd56c03720f286989e48",
+      "materialSHA256": "cb0c4d56e4e291e79e0d777eb1219e86589b303b9718339f6d147bf90a5ec663",
+      "materials": "claude/SDK-US-006/SDK-CASE-025/e992fc019926f28d44557cf6",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -527,7 +527,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-24T16:31:39.42247Z"
+        "qualifiedAt": "2026-12-19T09:05:13.3845Z"
       },
       "requirement": "optional",
       "storyId": "SDK-US-006",
@@ -544,10 +544,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "d35e425ed085bec690f2e57ef04312ce3b835b275a14d6fde165579a768cc48e",
+      "adoptionSHA256": "3d9d4cba70377d06476ee089e8088bfc0d47c36b80d3df812650f408df1f240d",
       "caseId": "SDK-CASE-027",
-      "materialSHA256": "5225995c0976d1a5e6508e8226113f9dd238cc84f6ef2319ab0da83942f3e9c0",
-      "materials": "claude/SDK-US-006/SDK-CASE-027/c42cca197cd2fa075a7b859d",
+      "materialSHA256": "41094ab9980d04fae64b8437e7e981a5857076a25f4ca30c8ba6e9a03ca612dd",
+      "materials": "claude/SDK-US-006/SDK-CASE-027/d46a1a0a4b0cfb608ddc9d3e",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -555,7 +555,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T11:25:50.849978Z"
+        "qualifiedAt": "2026-12-19T09:05:57.749575Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-006",
@@ -563,10 +563,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "a014188fbfb43d5a1cacda8cb95607cbc7a504f40749e07a5acd12ed8bb8031c",
+      "adoptionSHA256": "6648326fbb5ca638bec92249f7bd2f1754caeef0bd8efcf0473b4d2f70e93632",
       "caseId": "SDK-CASE-028",
-      "materialSHA256": "143c6c4a06090b2952fe6ca024d89811e5cfe617de1e17fb9c950a8be86400af",
-      "materials": "claude/SDK-US-006/SDK-CASE-028/d04cd2579efa0081c49e6bb0",
+      "materialSHA256": "1fc07e3a03ce185da9fb2a30ec89ac0187abc1bc1dad727257b8064e2fa5e69d",
+      "materials": "claude/SDK-US-006/SDK-CASE-028/371c0857f4c866cc77c2836e",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -574,7 +574,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-24T16:31:46.342487Z"
+        "qualifiedAt": "2026-12-19T09:05:37.173116Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-006",
@@ -582,10 +582,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "9784cd60e6964cca379feee2a056dd73501a11564b3f84a929c7c436086da493",
+      "adoptionSHA256": "4ed4c44dbd31e0dfeb620ef69a526ad68a45e9d4043363098d24b7d897f9e003",
       "caseId": "SDK-CASE-029",
-      "materialSHA256": "02b7175fa748d7c77e3d68faf45821d64cb213afe6709eef9053786dfb2fa415",
-      "materials": "claude/SDK-US-006/SDK-CASE-029/96e0996bbdd5d4cfcbc9ebe1",
+      "materialSHA256": "c5d0e4366288d93be91ee6cf76d2c954a9c2fb3951b7305a1454c759208d0677",
+      "materials": "claude/SDK-US-006/SDK-CASE-029/598533e4ac4eed9f3f9109e4",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -593,7 +593,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-24T16:31:50.454708Z"
+        "qualifiedAt": "2026-12-19T09:06:18.483691Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-006",
@@ -601,10 +601,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "ad02e8332c04010dacbe472e78d77cecf6a72b270c3ab1ac59a4e76470b9ea1d",
+      "adoptionSHA256": "0418679a04a6aa48dde63abed1a8bcd97a8bf5ac159e8b166c53692d7323106d",
       "caseId": "SDK-CASE-030",
-      "materialSHA256": "ef06847d3a6ab7c7d651d9bd503b3a27ad0044cd423dd37ded60d62661d8c942",
-      "materials": "claude/SDK-US-007/SDK-CASE-030/284068ce66dcddb14a8223bc",
+      "materialSHA256": "b9743417200bbca6ce9dd9f88679ac0192bf71d00187f0fd0cc4ef7ed76bc42e",
+      "materials": "claude/SDK-US-007/SDK-CASE-030/dfb03d9cbb1ea4366ad200d1",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -612,7 +612,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-24T16:31:53.308499Z"
+        "qualifiedAt": "2026-12-19T09:06:48.313235Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-007",
@@ -620,10 +620,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "d9d6b35d60ccbaa133032abb6c6aae790a64189e2b08b7bd09b546f5c0260865",
+      "adoptionSHA256": "8a6f81a8bff8004aca8164334143ea56ab0bf607537a0227e5193ec6b5f7ada0",
       "caseId": "SDK-CASE-031",
-      "materialSHA256": "f1f9994f98f1b052b924ddbb9185ad813619f50e0ab7d4d7f4680ad0c8009063",
-      "materials": "claude/SDK-US-007/SDK-CASE-031/59e0c9450522088ea6ac9b86",
+      "materialSHA256": "88bb9e559faca7d0929e24d9f0ef39f9b4263768d37464e6789212db669e30ac",
+      "materials": "claude/SDK-US-007/SDK-CASE-031/74612fb12d44b281b39e2400",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -631,7 +631,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-24T16:31:56.930458Z"
+        "qualifiedAt": "2026-12-19T09:10:48.893853Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-007",
@@ -648,10 +648,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "f042c5e1629be0f19e97c005a26f70f15c5fd193945124861a2a374792bdd983",
+      "adoptionSHA256": "fe167a547f5afc66fa4e5a99db30a67754fa4186e03461cba70e9b5765137fc5",
       "caseId": "SDK-CASE-033",
-      "materialSHA256": "ebd6c24295bb02b755337807d61f1e073e56e63770b634c71391d36674e30302",
-      "materials": "claude/SDK-US-008/SDK-CASE-033/0225970af900c648652c9653",
+      "materialSHA256": "e9d3c6718186e87f63fd1c9d29a873c58e05b27523a892a547e8afc908c569f1",
+      "materials": "claude/SDK-US-008/SDK-CASE-033/8798811ffc7619aaa31fac8c",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -659,7 +659,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-24T16:31:59.825258Z"
+        "qualifiedAt": "2026-12-19T09:11:44.382862Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-008",
@@ -667,10 +667,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "c32ae4b551ddea25dda1573e8aac931e70bd156c5bd73a798a9a791a02bf264c",
+      "adoptionSHA256": "b8764249259dd80da467490c6973a9477ea180ab5bea331301fe92107d035cba",
       "caseId": "SDK-CASE-034",
-      "materialSHA256": "a4c4895b74a2bd2448568957d4f8c2f765cdc037b54d01ea6e8723d6dcee4273",
-      "materials": "claude/SDK-US-008/SDK-CASE-034/dd396749457d10de92e75470",
+      "materialSHA256": "a87d676f51ddc6c62ef4f2ff7b8102679a0806fee233e417372bcc789a4f73ed",
+      "materials": "claude/SDK-US-008/SDK-CASE-034/2ad079b169087df1cc9b4f25",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -678,7 +678,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-24T16:32:03.032642Z"
+        "qualifiedAt": "2026-12-19T09:07:24.681063Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-008",
@@ -686,10 +686,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "99ce08ce73671370205b802477efdce728db2071c4e4e772b80bf95c27e5d365",
+      "adoptionSHA256": "6be5969ee9eb4eb925667d96202d6d9fc1fd35a145c561b672a66b8d0460bce0",
       "caseId": "SDK-CASE-035",
-      "materialSHA256": "8e3beeaded682f77030b1d252a15c761c2be7d6c846d2b9e56a247a84f194f5c",
-      "materials": "claude/SDK-US-008/SDK-CASE-035/433a4c4ba905c9e773648573",
+      "materialSHA256": "21b329512aa5a2627e031df12e9243eb59e1d0e56c043cafaabe834611cad89f",
+      "materials": "claude/SDK-US-008/SDK-CASE-035/b24da39d06518a799bbb914f",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -697,7 +697,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-24T16:32:07.52119Z"
+        "qualifiedAt": "2026-12-19T09:12:06.782295Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-008",
@@ -705,10 +705,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "8cb49109610ef0d08038b5650e63ba2eb5d654151661802bfc8f72e2f8752ed6",
+      "adoptionSHA256": "3a4966c9e7c408204935e01c3c8efe7ad18915ee454af0fbb7d91a5a48e44a87",
       "caseId": "SDK-CASE-036",
-      "materialSHA256": "409f5c32822a72bcc2a7e956546f0c0b421d7dbb0a79f1c934af63b5ad7614ad",
-      "materials": "claude/SDK-US-008/SDK-CASE-036/8e48ed3e95b3b85170e42681",
+      "materialSHA256": "753d0e94c55de11182c985c9dd8a615416fc51d18f78f9c42bfe9a4f5be62ae0",
+      "materials": "claude/SDK-US-008/SDK-CASE-036/bd409cdd49035d760b0cb64a",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -716,7 +716,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-24T16:32:10.635419Z"
+        "qualifiedAt": "2026-12-19T09:07:40.182143Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-008",
@@ -724,10 +724,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "41ac11e54a0cf05b01be4070406be934df94c0f6d0e74ee15bda24781fdaa418",
+      "adoptionSHA256": "d3ad370a66c2d6c69f025612bdf737cddf8e1aa57286d8765c15031c8c6fc502",
       "caseId": "SDK-CASE-001",
-      "materialSHA256": "f47aef63cc085ede9d1d2b5da10ce920caec9986495084c7bbc0c3b5dbbce693",
-      "materials": "codex/SDK-US-001/SDK-CASE-001/73cfc7e2365bb9b880dd256f",
+      "materialSHA256": "3988070320cccfba44b28f2e58736159b8f864090f8d234e7a6b6ad75ff5f860",
+      "materials": "codex/SDK-US-001/SDK-CASE-001/aa2d0cef7dfcfcff173f9e43",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -736,7 +736,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T15:48:17.198523Z"
+        "qualifiedAt": "2026-12-19T09:03:02.381996Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-001",
@@ -744,10 +744,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "c478cdf06b75b711a3e8885876a4ee4acab1d6f031eddb50114b1ca4e798fb1a",
+      "adoptionSHA256": "c8494468be5cd3486633949168673975059bcb4b11bceae33fffbc76a3798bf5",
       "caseId": "SDK-CASE-002",
-      "materialSHA256": "137427ca32414ef52fd13168d8b627a1f86a0128b16121fa93c8e2ac78a55c62",
-      "materials": "codex/SDK-US-001/SDK-CASE-002/f756775e461f67536c3a6f18",
+      "materialSHA256": "0d7076e2c24680e22ed732efd784877dff7b9970f7d6785fd8a79b0a15823666",
+      "materials": "codex/SDK-US-001/SDK-CASE-002/9d20002cc9429fcfdb5fb83c",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -756,7 +756,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T15:48:17.817957Z"
+        "qualifiedAt": "2026-12-19T09:07:53.9015Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-001",
@@ -773,10 +773,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "465719c1856398c5c69cf6d560665fccf2b3f9f52147b5eebbeb01703e05ad73",
+      "adoptionSHA256": "cd6337a30f677e2e0d4df7c4c0496df5a33db1dc267a91ac6e44e234fc1467b3",
       "caseId": "SDK-CASE-004",
-      "materialSHA256": "f502a3ce1d1ce4dbec524e8659a2b4f3c809c54299dae9847d04800af8596a51",
-      "materials": "codex/SDK-US-001/SDK-CASE-004/2fd5d7691069981aadccd27b",
+      "materialSHA256": "8a7360e6e8a07d357f5cee75536f1cc2e1f3bc4de83dba283322da45227dd550",
+      "materials": "codex/SDK-US-001/SDK-CASE-004/c2f89194a1077ac29bb35eaa",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -785,7 +785,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T15:48:16.541143Z"
+        "qualifiedAt": "2026-12-19T09:08:07.817898Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-001",
@@ -793,10 +793,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "29b78e3410a3ea45d253a54a17efd451727dc507820bba2a2fdc9eb13d432bb8",
+      "adoptionSHA256": "5391e3d22714f5e1a073a02ae63abeb265e1107c73746ea4f97011148bea7a13",
       "caseId": "SDK-CASE-005",
-      "materialSHA256": "72f631f7bf649586eb84c09c27e309bc9d5e30b71094fd7579a1c9305bfe252e",
-      "materials": "codex/SDK-US-001/SDK-CASE-005/8df20446aba02ad430094b85",
+      "materialSHA256": "b2c43ee79bcdb750e78e669a56681e57bff4b258452f73647b926d51cd8f3d8d",
+      "materials": "codex/SDK-US-001/SDK-CASE-005/20df33a7a0fa2a55195d6ccc",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -805,7 +805,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T15:48:15.937108Z"
+        "qualifiedAt": "2026-12-19T09:03:23.145491Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-001",
@@ -813,10 +813,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "f6e053341793725a5662a71d21df4a2deadf52b37b936cb1248b4370c80ba2eb",
+      "adoptionSHA256": "f32f9a0f611246e926dab87f2e6d5107389e94bc54b420161a4c1c9730eabe6c",
       "caseId": "SDK-CASE-006",
-      "materialSHA256": "d8eeab8d5edc1d11a7c3dca3b7696f82767cce16ca5ba00f55e7a6e34addd82f",
-      "materials": "codex/SDK-US-002/SDK-CASE-006/60c0af22a3262d75acae7ab5",
+      "materialSHA256": "3c5d90597a877ac70f0f0e6dc71861889d98e3886f78ee5dce93659326fc81de",
+      "materials": "codex/SDK-US-002/SDK-CASE-006/5afa72f5499c210f66f7594f",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -825,7 +825,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T15:48:19.7443Z"
+        "qualifiedAt": "2026-12-19T09:03:37.579494Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-002",
@@ -833,10 +833,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "c49b16611277c0e28173e076190de9dc4f6236485399fc4111e32045a26e1084",
+      "adoptionSHA256": "2dbc624f4b6590c16353b90cfe068233c2296bcfb3387d5f400049abb62c56fc",
       "caseId": "SDK-CASE-007",
-      "materialSHA256": "f06f85eff12d59848bcbf75e68e9ecdf4efd98596f594efc5fd9ea392da0d5e8",
-      "materials": "codex/SDK-US-002/SDK-CASE-007/0f751b2b2a4be8fa29d971ee",
+      "materialSHA256": "cc8335d233194d786ba612322e6a59c051f5ebd67ae51d2d270060b0cb6e3c07",
+      "materials": "codex/SDK-US-002/SDK-CASE-007/465468dbda5c1a9ce2511fa9",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -845,7 +845,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T15:48:18.444611Z"
+        "qualifiedAt": "2026-12-19T09:08:21.238416Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-002",
@@ -853,10 +853,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "9ec75c3f0c4ecafe5dd8ec803bca4e93025d648c1cd75b37baf997a7d659aa5d",
+      "adoptionSHA256": "96db8426e8491e3c067b7e19686e250ca5e51e125c55afd39dc5728dc34ea74c",
       "caseId": "SDK-CASE-008",
-      "materialSHA256": "d67b58ee538566fe6b4a4591571f282094585f68f5e0942c98b1c499245c488d",
-      "materials": "codex/SDK-US-003/SDK-CASE-008/ab90680ee026c1d3bee15bd4",
+      "materialSHA256": "bd156c9b0384ec360fae538c00704c44637d0cc29217936d9955f099452f2655",
+      "materials": "codex/SDK-US-003/SDK-CASE-008/785c24096109ff34ef205f20",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -865,7 +865,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T15:48:20.426801Z"
+        "qualifiedAt": "2026-12-19T09:03:53.985233Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-003",
@@ -873,10 +873,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "f78655336e93c411d49fa524d13bc0114aa0874a6c0caea3b16d35d3e2c9fb05",
+      "adoptionSHA256": "cf56aaf7a3a1e6ada84a439f469dc881336974ed68e51011ce1ca929518c3d3c",
       "caseId": "SDK-CASE-009",
-      "materialSHA256": "eb26881db02295f02db149977f3eb9b40da93dd3cd8c10091e7349b0bf091014",
-      "materials": "codex/SDK-US-003/SDK-CASE-009/23654a7f22911e1e2effd22a",
+      "materialSHA256": "0f002f78e3cf40ba29e2abe272fdd048ba03da325c7d4adc89c1f6cd49a3e8d0",
+      "materials": "codex/SDK-US-003/SDK-CASE-009/f9cc4304547ac9fa8a24f3ed",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -885,7 +885,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T11:28:51.759376Z"
+        "qualifiedAt": "2026-12-19T09:04:07.002023Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-003",
@@ -893,10 +893,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "9e4d0633624fb6be2107fc6a6eaea6fa564bba2fbddc76af7711b1cc061f3343",
+      "adoptionSHA256": "409843e9b49ac4389437faa2c465be6ec1e4b63bb6834d2241488f2f5ec4c71e",
       "caseId": "SDK-CASE-010",
-      "materialSHA256": "073dddb14c3ab473d014c312707d1aa68c4b1bb338f8376bc902e8b1d7ddf812",
-      "materials": "codex/SDK-US-003/SDK-CASE-010/f7372b8e4de4961cda63a251",
+      "materialSHA256": "f2d9c4b2b68a6e67424fdd853c3f4079a56b2f25b2fe1b27416aa24b331fc56e",
+      "materials": "codex/SDK-US-003/SDK-CASE-010/f935105f7df99921a895e7f0",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -905,38 +905,27 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T15:39:11.731686Z"
+        "qualifiedAt": "2026-12-19T09:10:54.764694Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-003",
       "verification": "passed"
     },
     {
-      "adoption": "admitted",
-      "adoptionSHA256": "03f3395b3f6b31fd161d920ba784e67fa8c60af13aed308d5eff9a635e3a0182",
+      "adoption": "missing",
       "caseId": "SDK-CASE-011",
-      "materialSHA256": "1d53cdd6b6f3494f46f4231145a7d6b16a350ce8866aea077536464686a87dfa",
-      "materials": "codex/SDK-US-003/SDK-CASE-011/90489a5ad8758b6e97ddb434",
-      "officialSDK": {
-        "package": "codex-app-server-remote-client",
-        "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
-        "version": "0.0.0"
-      },
       "provider": "codex",
-      "qualification": {
-        "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T07:11:38.120499Z"
-      },
       "requirement": "required",
       "storyId": "SDK-US-003",
-      "verification": "passed"
+      "verification": "unsupported",
+      "verificationReason": "Codex 0.179.0 ordinary command approvals do not offer decline. Cancellation ends the turn and is covered separately by SDK-CASE-062."
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "39d31b1aac8a8abbe985b2aba2bb1a88f38d0308cf4cbcc94bc5c7d351eb43e2",
+      "adoptionSHA256": "8fc90948363b82b855c8fee3b31e5be58c53f5566f66fa8abc0167ec8e02127d",
       "caseId": "SDK-CASE-012",
-      "materialSHA256": "5a8ca297a58110d40b9554500eef5545457c836491660d3b41eb1c04a4876fdd",
-      "materials": "codex/SDK-US-003/SDK-CASE-012/05d5041f518b05d1fef8125d",
+      "materialSHA256": "c11398932b27ee979ca897886557c42cba25af75f30143e1c2fd32184f32dc79",
+      "materials": "codex/SDK-US-003/SDK-CASE-012/930d19c4041cbb3d6ad1372b",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -945,7 +934,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T15:48:19.11436Z"
+        "qualifiedAt": "2026-12-19T09:13:00.896922Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-003",
@@ -953,10 +942,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "f73bce414ac88aeac51d74efb881f75dd66c8183b7aef9995afbeebfa07ec3f8",
+      "adoptionSHA256": "16280ccf65496b3fbdf62f54f6c0b889146a5b7a3fa36670b7f595259ed6eafd",
       "caseId": "SDK-CASE-013",
-      "materialSHA256": "dc08da956811bf99dba4f6586e3d5ff9c6e648037cfe046bd0940c7150342b51",
-      "materials": "codex/SDK-US-004/SDK-CASE-013/c7ab9fd562203511680eb13c",
+      "materialSHA256": "06072c8e66bb8b91f406564e58deea525a7bec1a536208b0fe94abd033d4755a",
+      "materials": "codex/SDK-US-004/SDK-CASE-013/b837e24a2814eb1838c90589",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -965,7 +954,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T15:48:21.042723Z"
+        "qualifiedAt": "2026-12-19T09:08:34.715111Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-004",
@@ -973,10 +962,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "ce9d0dd0c55839dd25e6eb01f57596b9235d9f70f388a49203ef7017d845472e",
+      "adoptionSHA256": "ea5d8398f00fc6d6b443a0e08a23da1ee27bf4f12ec2368d667472fcea44bd05",
       "caseId": "SDK-CASE-014",
-      "materialSHA256": "058d3fd8af91dcf68b159026a9df4959e06b17a33802088cd86c85a6742aa96e",
-      "materials": "codex/SDK-US-004/SDK-CASE-014/e19aeffc1c271d32b4422c11",
+      "materialSHA256": "ea0975310079aa0ec84e478b05e5dafc9cc34c43a83009a921d747ca881e2711",
+      "materials": "codex/SDK-US-004/SDK-CASE-014/365ee270f54a9dd3b09eccc1",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -985,7 +974,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T15:48:21.673969Z"
+        "qualifiedAt": "2026-12-19T09:13:29.661943Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-004",
@@ -993,10 +982,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "8bfb1ebc061c708dcdc71c9378c8297725670e1a2311e22c9f23a025bf11ad3b",
+      "adoptionSHA256": "2c4b5ba52fbc97231a37107ba94d7bb882651dc2be44357fe0a6a4787b52ed18",
       "caseId": "SDK-CASE-015",
-      "materialSHA256": "cc905d1a4910b9897fd49e18bf644ea00d7c2e1bcc1bdcf9f39f5f8b75326ef3",
-      "materials": "codex/SDK-US-004/SDK-CASE-015/35cceac797810868a0d74056",
+      "materialSHA256": "d799468dcc226d7a077f763dceea237133de02044be0fd12c08814e2b7adaaa9",
+      "materials": "codex/SDK-US-004/SDK-CASE-015/d23e097543a074a2813aa922",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -1005,7 +994,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T15:48:22.315041Z"
+        "qualifiedAt": "2026-12-19T09:13:54.689761Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-004",
@@ -1013,10 +1002,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "894fdfd715bae813b0a7a13f8af5a36d2d9c194fd2193e45d1b0648b25f2b038",
+      "adoptionSHA256": "cc67b434da6b4aa8eff9a802c62d77f5b05fc18d1f928dd45238125109945fc4",
       "caseId": "SDK-CASE-016",
-      "materialSHA256": "0497de9f4ffddfce637523b5f8ac7290185062817dd928f4fc4404c6f0406062",
-      "materials": "codex/SDK-US-005/SDK-CASE-016/be95b0e4ea7d437de4b3b8a8",
+      "materialSHA256": "642fd2add79f7fca94216d01f4427c91d5d501b8ff1d489b82e5732621d8f61c",
+      "materials": "codex/SDK-US-005/SDK-CASE-016/d50e31ae7d6270becc060f35",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -1025,7 +1014,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T15:48:22.961251Z"
+        "qualifiedAt": "2026-12-19T09:08:50.625213Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-005",
@@ -1033,10 +1022,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "35a9846baea8c74d95c802c8ab0f8e43978fac07034c9b36f10730d93e88d44b",
+      "adoptionSHA256": "848f73c8b19569a4a0ad21ea403a0c3daaeecdaf71bed379307e9d09998677bc",
       "caseId": "SDK-CASE-017",
-      "materialSHA256": "93262e66035216ae2c222cfde5e58de0e10e68c48dc726c777234f59be0a423e",
-      "materials": "codex/SDK-US-005/SDK-CASE-017/3a6c7c4ac1700b8b6dff59be",
+      "materialSHA256": "d35d171419aee4a1822569e33594ac2d14d253716888d5cad6cc07339499bd9d",
+      "materials": "codex/SDK-US-005/SDK-CASE-017/5ac2d3e39025614920b240c4",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -1045,7 +1034,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T15:48:23.631745Z"
+        "qualifiedAt": "2026-12-19T09:14:35.465297Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-005",
@@ -1053,10 +1042,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "39eba9e4407918c131d2b1bde63cac711b51d6dfc74b80eedfe6ddfa5d36b878",
+      "adoptionSHA256": "a34871980468134567e19d60c4042d2088bc36a9513857e0b75269d642dbe12f",
       "caseId": "SDK-CASE-018",
-      "materialSHA256": "ea13dc76d5654a772d5648a1a330343a1c5fb8545bc2b1f928c29ef1657722e3",
-      "materials": "codex/SDK-US-005/SDK-CASE-018/b050dea66d5c3ef0b64964e2",
+      "materialSHA256": "b0f7f254a522462d7e374f3e5753c3a6a1ac831e765b82dad9205df5df1186a9",
+      "materials": "codex/SDK-US-005/SDK-CASE-018/79b68f8a8e83ff55b7b40316",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -1065,7 +1054,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T15:48:24.300393Z"
+        "qualifiedAt": "2026-12-19T09:15:13.596619Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-005",
@@ -1073,10 +1062,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "8320ace8ccee901b903adb8b98f95f4ffd0de8c11c660d5e9761f168bbfdc7c7",
+      "adoptionSHA256": "f301665d8889abef203dc9659f936d89094673b27334672eece98fabc2c9069d",
       "caseId": "SDK-CASE-019",
-      "materialSHA256": "bffdfd64edca24daddb3ceb15c142129e628c3f49e32b42363af3b77cf9f5378",
-      "materials": "codex/SDK-US-005/SDK-CASE-019/bb8c273e2c72d66989761eb8",
+      "materialSHA256": "3338aeb5b79ef0e453d4c4e60f0af37da7cb2a00b70fbeeca1b97e57298b1753",
+      "materials": "codex/SDK-US-005/SDK-CASE-019/8bbd6dea7544a4b78d4067d1",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -1085,7 +1074,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T15:48:24.945815Z"
+        "qualifiedAt": "2026-12-19T09:09:20.256374Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-005",
@@ -1093,10 +1082,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "6f2c8251686019f12098540b2f83ef45dac56517199d2d73d283c10ab28dccc8",
+      "adoptionSHA256": "5f9c21cd54ef84be9ef3a0fc8598a5f0ff2e5ae340e432e04821b3e5f34b202c",
       "caseId": "SDK-CASE-020",
-      "materialSHA256": "a5a9d883c0fa66714688bb87ea886cc9ff364b78419195d97e9902d742d5df82",
-      "materials": "codex/SDK-US-005/SDK-CASE-020/9b38760a6a4305c96a298457",
+      "materialSHA256": "5dcd4844995448d723328053ba2d230fd05c33bee59fc83b6be293d1538ea714",
+      "materials": "codex/SDK-US-005/SDK-CASE-020/551ab19daeb014e65c9ad0aa",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -1105,7 +1094,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T15:48:25.598771Z"
+        "qualifiedAt": "2026-12-19T09:15:41.210023Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-005",
@@ -1113,10 +1102,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "1ff5c44c5e2c88cb8003491c977a01ba4e64f42fe175f235af5101b9ac6ec66d",
+      "adoptionSHA256": "43d4f8d296cc2a663bc10c0be0e0847d384e7c30ee083d2d1c521e5fcdb22274",
       "caseId": "SDK-CASE-021",
-      "materialSHA256": "077e433d45eae9985c74208df8a1f1574dce268039f9cf2a3b8c22fc15cc9c04",
-      "materials": "codex/SDK-US-006/SDK-CASE-021/1ee4ef62a07c47d75594b134",
+      "materialSHA256": "83579337e568bea87906baefb2d32b112a4cfa24cf32df6f7cbf888f1bb5aa2a",
+      "materials": "codex/SDK-US-006/SDK-CASE-021/585198ac18212cc4625a2559",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -1125,7 +1114,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T15:48:26.240206Z"
+        "qualifiedAt": "2026-12-19T09:11:31.313689Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-006",
@@ -1133,10 +1122,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "7746b3d07ca371d59a0a967cd6c3792187be4ff0090b6800d68f1009c9a6307e",
+      "adoptionSHA256": "a80fd1b49552d633b6168f02332a47b05348976e2e47c9d3f7f378384e84b8b0",
       "caseId": "SDK-CASE-022",
-      "materialSHA256": "03513f4f10c0a46c92feb6b74887d2db1eacfacd196f527a8cc6c33ee77d2e7e",
-      "materials": "codex/SDK-US-006/SDK-CASE-022/7e39e10fb0a62a85233dd40b",
+      "materialSHA256": "74098975b6b1b38f2a9176be3516639ca33a8c73c679577b43e85b8d6f6f7384",
+      "materials": "codex/SDK-US-006/SDK-CASE-022/3399929fb23b715b18ef6c34",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -1145,7 +1134,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T15:48:26.86685Z"
+        "qualifiedAt": "2026-12-19T09:32:15.014703Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-006",
@@ -1153,10 +1142,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "67cdfc19166123ef32ef074b823c647b8ef30ba3518f3470f100d02c51107121",
+      "adoptionSHA256": "b96c600d3b36b09336dd5410c8b6bbc8716390ef75b22db561ee28c88c49023e",
       "caseId": "SDK-CASE-023",
-      "materialSHA256": "403c19f83a4bb5fcdce27b9ca8d4bcaa420f53812c8ececee55bf24df0da3da3",
-      "materials": "codex/SDK-US-006/SDK-CASE-023/2fb1bc0fe1cd9f6d2129d3a0",
+      "materialSHA256": "818de74ee6c8285d52d04ed50bad511b90b12a8f92ba4423872ec79f0e53fd83",
+      "materials": "codex/SDK-US-006/SDK-CASE-023/70894efb3c29b608794758f3",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -1165,7 +1154,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T15:48:27.586738Z"
+        "qualifiedAt": "2026-12-19T09:37:47.185632Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-006",
@@ -1173,10 +1162,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "53879b9cf53089cacc37d4d9aa233e98e4dae5e2bece09533d45fa6c708a474f",
+      "adoptionSHA256": "aeb6d08de213176fcc6ba9f182807283a723772ac07ee1aa68fe84a0cf687b6a",
       "caseId": "SDK-CASE-024",
-      "materialSHA256": "eca5ebb1ea9dfc53bfe5b0b0262d28e9f80e9a8bad8bb7af8c83df95c650fd5c",
-      "materials": "codex/SDK-US-006/SDK-CASE-024/9a60144e05ce642152e0b785",
+      "materialSHA256": "19773da6e98b29f6f30ffed1619eb5c5b4f960348b376f94db49ebf6e8984067",
+      "materials": "codex/SDK-US-006/SDK-CASE-024/350a08f18af0be6ec46cf138",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -1185,7 +1174,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T15:48:28.323643Z"
+        "qualifiedAt": "2026-12-19T09:32:34.628493Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-006",
@@ -1211,10 +1200,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "e416ad6a3d593055273cb7a72c859015d2be9d327e761469d0dc14b921115e77",
+      "adoptionSHA256": "1415513976069a97018202af2bc0ba715202d699f9a9013cad4f61d6ce8edc83",
       "caseId": "SDK-CASE-027",
-      "materialSHA256": "6f6d26f62e0cc430253b33ee6b5e8ad24faf29c0b0f2baea03cdc61fe2128052",
-      "materials": "codex/SDK-US-006/SDK-CASE-027/85a6e2b7c75e2da994f10ba0",
+      "materialSHA256": "8dbc5522790e129f3ec7c4e89ec42af158e448c1ba6a74052758160a11e762c4",
+      "materials": "codex/SDK-US-006/SDK-CASE-027/d0a6313c286109213864901d",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -1223,7 +1212,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T11:20:56.742392Z"
+        "qualifiedAt": "2026-12-19T09:06:18.069829Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-006",
@@ -1231,10 +1220,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "19070fa8c8730321db6946cb590f1174da9ba7bdf0deafb9343859d3bc4ced92",
+      "adoptionSHA256": "d22bef37fad482f999c2389e760038153aaf11c54c8b79db71546451508159ac",
       "caseId": "SDK-CASE-028",
-      "materialSHA256": "2eccd9decf60d5a21b91e5069180d4ab9f3242d36471ecaa359d5140a5b7a69c",
-      "materials": "codex/SDK-US-006/SDK-CASE-028/cc81fa383ec1518372482390",
+      "materialSHA256": "70165f3ce87ecc4831d88e4e19614e18b7da62f2b42d20d549871264c47e35aa",
+      "materials": "codex/SDK-US-006/SDK-CASE-028/ac9e76a3037d528356bf3cd2",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -1243,7 +1232,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T15:48:29.001282Z"
+        "qualifiedAt": "2026-12-19T09:16:07.109641Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-006",
@@ -1251,10 +1240,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "a5c16df74488ee912319286e92fe669cc4552a80306cb710a7a69e9572cf8d61",
+      "adoptionSHA256": "30d0ace1d70e465245688b776f7d31038e3b8c4287989a47b5b7b569926470f3",
       "caseId": "SDK-CASE-029",
-      "materialSHA256": "d1bd580f95015dabab5cdd9acfd62a15e4c95bb8918ef0930a92bbbaed72b6e0",
-      "materials": "codex/SDK-US-006/SDK-CASE-029/ad3fd36fe95e82a73a1f3463",
+      "materialSHA256": "b8bf230fb00d8310daa5e82b498170d0d9f38324929f82275d6faad9322f33e8",
+      "materials": "codex/SDK-US-006/SDK-CASE-029/f79404771686e618ac9ba7ab",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -1263,7 +1252,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T15:48:30.328665Z"
+        "qualifiedAt": "2026-12-19T09:09:33.052077Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-006",
@@ -1271,10 +1260,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "2777907983093ec8300d1c3d3c1d1ba0db662663ee67326fa0e5360f59df5903",
+      "adoptionSHA256": "70146c5a724d137cfa6eccbe29391edb128ae8b654d29bc0c02173cff1a7d16d",
       "caseId": "SDK-CASE-030",
-      "materialSHA256": "cbebaeefeef37247cf9ac7fcbdce191c122fc9945b75372e8213fa081747c8a0",
-      "materials": "codex/SDK-US-007/SDK-CASE-030/33508745b0a537ff40951c49",
+      "materialSHA256": "df56e1d18d57b5a0de811125191a48663655e7762765329304edbaced7c35fd4",
+      "materials": "codex/SDK-US-007/SDK-CASE-030/aedc5b47a5d075a5798ca923",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -1283,7 +1272,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T15:48:29.670659Z"
+        "qualifiedAt": "2026-12-19T09:06:36.250253Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-007",
@@ -1291,10 +1280,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "1e5a7756bc58e1502374a22c70c7739a8834ff946c6f98b0bac1b9b9cd78a558",
+      "adoptionSHA256": "7f1aad0fef84b2907a9f6eb0d1192e1fb4869cc36f61b3845ff79e6be7bb9a85",
       "caseId": "SDK-CASE-031",
-      "materialSHA256": "cb2b620c1924118f713aef4f0c5a16e1a68512a76d2b57ff1d0f6d4e4eda78e8",
-      "materials": "codex/SDK-US-007/SDK-CASE-031/2773d8048d63d643f8a3f2aa",
+      "materialSHA256": "4949b80d350c52e1d8f829a1f8887012312ffdc0c8996f0cc44b9952462f3914",
+      "materials": "codex/SDK-US-007/SDK-CASE-031/3627e322f5c622f948137898",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -1303,7 +1292,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T06:29:53.894905Z"
+        "qualifiedAt": "2026-12-19T09:30:20.947139Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-007",
@@ -1311,10 +1300,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "7f8bd9f519a3dc23a27d11ea87114ff896d6115b2d0ccd9e475a4d2f4930a45d",
+      "adoptionSHA256": "a72a07e16b76a278f08c8ab4494900c7fc0e096ebc26b5aa6e3dfd5fea23af3c",
       "caseId": "SDK-CASE-032",
-      "materialSHA256": "19accebc83ffcb6588fe22fd9eba1aacfb105fc95cb1b5af71334f892d80d0a0",
-      "materials": "codex/SDK-US-007/SDK-CASE-032/39e93189a566585b72d5fc30",
+      "materialSHA256": "8dbea907a93d1b45afcc973372d7de468c7b52e31d1dfce108bed8ec31a592ff",
+      "materials": "codex/SDK-US-007/SDK-CASE-032/32771930854b2a2132000c58",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -1323,7 +1312,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T15:52:36.100936Z"
+        "qualifiedAt": "2026-12-19T09:09:52.56035Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-007",
@@ -1331,10 +1320,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "64859a463bf5482b79cb78b52e2c302dd9365c83cb6b5e48228191c5f8bea4a9",
+      "adoptionSHA256": "c291b04ad7e1873bfbda9cb77231336abdbe48313653b8295219fa917c6a7049",
       "caseId": "SDK-CASE-033",
-      "materialSHA256": "d891bbe254ea32f6dd1ddcc25270f53437bf8df592718230a33eb5f12148130c",
-      "materials": "codex/SDK-US-008/SDK-CASE-033/763070f173f431c43406abbd",
+      "materialSHA256": "41f33f2ba7c376996890601ae1fae8379619b20ceeba1cdc071707d782dc1cb5",
+      "materials": "codex/SDK-US-008/SDK-CASE-033/653f418c21d9c94fdffd4564",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -1343,7 +1332,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T15:51:12.272244Z"
+        "qualifiedAt": "2026-12-19T09:30:46.781611Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-008",
@@ -1351,10 +1340,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "fad17bf85c9536f0864d7f08f93daa773ca28c9367fd22d194b43085fb4b171f",
+      "adoptionSHA256": "d235a8453030ce690935d45f98d6918157015ebe6beb807a489ad50dc24386c0",
       "caseId": "SDK-CASE-034",
-      "materialSHA256": "a166129b695cfe4d006070577f9ab27c01c535c8bf4c35144f3bbd35e0ac5db5",
-      "materials": "codex/SDK-US-008/SDK-CASE-034/ed098292bf5bded708a7576f",
+      "materialSHA256": "149ec772daab9877de708aa97aa65cd77c17e205974eae0e13ad744ddcedb64a",
+      "materials": "codex/SDK-US-008/SDK-CASE-034/7c44f70a67a0f4d85607ddcc",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -1363,7 +1352,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T15:48:30.99253Z"
+        "qualifiedAt": "2026-12-19T09:16:40.798768Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-008",
@@ -1371,10 +1360,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "f9e788d460d15f0c55d6f60115d1e08a1d9add36c70e883f5ab71fe59ef7a48d",
+      "adoptionSHA256": "8a744f6c6ab111089b8d973b079d6b384534eb15fe59088f422ce4a7175b39fc",
       "caseId": "SDK-CASE-035",
-      "materialSHA256": "ba2922753913f72ecc909d3925320a1bac2280995dc89820c19c9dfb5e5615fb",
-      "materials": "codex/SDK-US-008/SDK-CASE-035/54af48c697d6e6777d71ffde",
+      "materialSHA256": "6dcbf09f39da2b6b3c9f6f54c8638fdb02245689f0b169dbbfe18f73b3953cde",
+      "materials": "codex/SDK-US-008/SDK-CASE-035/944598f0aac689c70f659484",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -1383,7 +1372,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T15:48:32.14648Z"
+        "qualifiedAt": "2026-12-19T09:23:13.430263Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-008",
@@ -1391,10 +1380,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "260405df9607ecc9affa16c69320d794a46c9f2f7f12ea225cdfe67ac56e01ba",
+      "adoptionSHA256": "1a59b308706dbcf00a35bf4643f2a0ceaede343ca4ea27af70c7fd45b5af5201",
       "caseId": "SDK-CASE-036",
-      "materialSHA256": "3d364fd2a5aed8a346b34bdd0dcd0a863674d451205b8255f88b6afe2c34a47d",
-      "materials": "codex/SDK-US-008/SDK-CASE-036/6d0779f8b33e736b01b85068",
+      "materialSHA256": "a7a3785e091c5143be5ef6d970305d76fd0dfdfee7f0fcac6089f7816245f3e4",
+      "materials": "codex/SDK-US-008/SDK-CASE-036/e9242d058d738b5e2e91896d",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -1403,7 +1392,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T15:48:32.823668Z"
+        "qualifiedAt": "2026-12-19T09:10:06.80198Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-008",
@@ -1429,10 +1418,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "3f96dc4e979801d3973385bcced4215d182ff6772a30e3f90ebd64bc76752790",
+      "adoptionSHA256": "8983d8a769156c81a6f8964a39760a2a4d5fa2bf819ef7e5c48a6e872fcf2282",
       "caseId": "SDK-CASE-039",
-      "materialSHA256": "0cba8cbf04d2fb3745115fc5ebb30c467bf64895a67aac2fa728c0601a4b9ab4",
-      "materials": "codex/SDK-US-003/SDK-CASE-039/03bc102b958dc61c3ac0d0d5",
+      "materialSHA256": "2f07edd442b556a7d3e774028725dc3bffbe08ec9180dd77bae64de2e089dd56",
+      "materials": "codex/SDK-US-003/SDK-CASE-039/f8074520cdcdaae3709830e6",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -1441,7 +1430,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T15:48:34.724961Z"
+        "qualifiedAt": "2026-12-19T09:17:23.400732Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-003",
@@ -1449,10 +1438,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "7bf18c3220a72e6a18b45af897e8878f8908ddb8940cfae465879d88ad39f3f0",
+      "adoptionSHA256": "a71783d31b2a68a8b665fa2191f3f5e5755aad1d4249e7a391f4b4954f6bcc83",
       "caseId": "SDK-CASE-040",
-      "materialSHA256": "9ba30c4f08800c61001c62d0bf63852c5e65222b96add7023423730914ad236b",
-      "materials": "codex/SDK-US-003/SDK-CASE-040/c6871d6d997678fb472287f9",
+      "materialSHA256": "d51ed8331d8ce22d1fd009abd6c831be05969320dee53b2b6eb45dc51cde92d8",
+      "materials": "codex/SDK-US-003/SDK-CASE-040/f7378f854ff05007dcfeccd3",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -1461,7 +1450,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T15:52:08.51524Z"
+        "qualifiedAt": "2026-12-19T09:34:40.7552Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-003",
@@ -1478,10 +1467,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "cdf26e913975f5b87223f29bb2cbb4ad0ca6f2632e76219abb365bcb32fd37b9",
+      "adoptionSHA256": "6161b35b97ce4963d3a4fcbfedd8d50d9b494ac0278106080c7db21217b37d12",
       "caseId": "SDK-CASE-041",
-      "materialSHA256": "2ece7928b549ade93870956c36b8c9b859782a599d84871f08113b75975b6c6e",
-      "materials": "codex/SDK-US-003/SDK-CASE-041/50d39665d5a33c7c9020b847",
+      "materialSHA256": "aae4d80c93132e4daed0c16485ef6880dd529dfa0b3fcd8aa585e05bd8ef209c",
+      "materials": "codex/SDK-US-003/SDK-CASE-041/9a2a4a91947a10979df53c96",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -1490,7 +1479,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T15:51:12.921095Z"
+        "qualifiedAt": "2026-12-19T09:17:56.530001Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-003",
@@ -1498,10 +1487,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "b4aa7482eccce4dfd33fc1fc46557bb85b2f8c9b26e6b8db30b2801938a85750",
+      "adoptionSHA256": "5481afc9c8fb87fcc822c9ec0b611d75b95498b99b37567219b583778bbee723",
       "caseId": "SDK-CASE-042",
-      "materialSHA256": "a90fb1e1bcf75dbf4b722dc91dbb89ffeaf6eaa20d933615d63306766101a726",
-      "materials": "claude/SDK-US-004/SDK-CASE-042/e8bce9846c51167668ca0f6f",
+      "materialSHA256": "af7726286df7e465aa05dfe76e76d8ff07dc09b5fb26e1d0cda6178e6041171f",
+      "materials": "claude/SDK-US-004/SDK-CASE-042/dd7eed6ec8ceb57e079ddfe1",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -1509,7 +1498,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-19T04:28:49.32724Z"
+        "qualifiedAt": "2026-12-19T09:07:55.038493Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-004",
@@ -1517,10 +1506,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "07d98ad1374256c61cd27272d21238062ebf81735a920fd4505f7f8f8bd697b0",
+      "adoptionSHA256": "fb9c098f0b0b440dd295049d372352607873dd04b95e1ec1c8caa4df2b6deaea",
       "caseId": "SDK-CASE-042",
-      "materialSHA256": "064c4a1d927914441cd295bf6b18982a103ec0fdc6329e146851b497c5e5a538",
-      "materials": "codex/SDK-US-004/SDK-CASE-042/9bee0684f63bed6a68681ae4",
+      "materialSHA256": "dd02a6897c688648d0189a3f3fa229425c47eb311ead923cba7765daf9e1673f",
+      "materials": "codex/SDK-US-004/SDK-CASE-042/4964920c870381e5baafee53",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -1529,7 +1518,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T15:51:13.56421Z"
+        "qualifiedAt": "2026-12-19T09:18:38.751069Z"
       },
       "requirement": "optional",
       "storyId": "SDK-US-004",
@@ -1537,18 +1526,18 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "b09f876e58cbae0c6312ac8700df5946b15339d5dd355c4e596dcfdb1a6f0d28",
+      "adoptionSHA256": "e0958c5843b6d81220269e3964ec22e2d0850040dd27633fb042ab74576ce0b5",
       "caseId": "SDK-CASE-001",
-      "materialSHA256": "4586a6440dd71d3376396d55acb7d82d5984fa7de13d0621d15b69bab83911f6",
-      "materials": "pi/SDK-US-001/SDK-CASE-001/16dc121daeb0d80d04c843a7",
+      "materialSHA256": "c8a87527d505d19d6ae047ec928432d688ba43b2bcfad9a4cff2eade771e3aa2",
+      "materials": "pi/SDK-US-001/SDK-CASE-001/9b440b31567607615e3975f5",
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
-        "version": "1.6.0"
+        "version": "1.10.0"
       },
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T14:39:13.304029Z"
+        "qualifiedAt": "2026-12-19T09:04:59.66082Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-001",
@@ -1556,18 +1545,18 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "fcf6573de617814fc7ca5dfbda5feb59bf33658bccb763468063a831bf60498d",
+      "adoptionSHA256": "379dc4fb92e212ad1a00252dd35219a9f4a8d7ec770ac25f1501b7f6205818c0",
       "caseId": "SDK-CASE-002",
-      "materialSHA256": "91cb4ccda241cb3aa8092ceb45b8406c28a435719e9821c984fcaf50ec04663e",
-      "materials": "pi/SDK-US-001/SDK-CASE-002/01ec3806f0afc8afc6b48f49",
+      "materialSHA256": "2c74291221cdc4b474c3ef44f1409f62a9459b456ed4e2ad00d58f2b4cf09ce6",
+      "materials": "pi/SDK-US-001/SDK-CASE-002/abddfdf8b7cb7018111aaa09",
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
-        "version": "1.6.0"
+        "version": "1.10.0"
       },
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T14:40:29.387393Z"
+        "qualifiedAt": "2026-12-19T09:12:14.49536Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-001",
@@ -1593,18 +1582,19 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "d714fcb2c96c23ee15a971cc91a4c4ed4cab9804010c21ba82374466c54f337b",
+      "adoptionSHA256": "6fdc99205618d8d1b2b14be7b54a7b00f6f89d266ae43b7a2fbfc21117a45160",
       "caseId": "SDK-CASE-005",
-      "materialSHA256": "27511544ac4edc9267dfd729540e7489cb923d54118515c0cb8112e3dd5576b5",
-      "materials": "pi/SDK-US-001/SDK-CASE-005/d17f631d68a45e2d12e8af01",
+      "materialSHA256": "3076f7c6cc751d8fd0040b16fd644daddef1befc3f2dcb6a1698ce11ca494066",
+      "materials": "pi/SDK-US-001/SDK-CASE-005/0b5d125747646225905ce07c",
       "officialSDK": {
+        "client": "native-stdio",
         "package": "@earendil-works/pi-coding-agent",
-        "version": "1.6.0"
+        "version": "1.10.0"
       },
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T14:40:32.323688Z"
+        "qualifiedAt": "2026-12-19T09:05:58.394245Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-001",
@@ -1612,21 +1602,21 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "f6678ac8eaf8f05a18a0ca864abd17c004ab980d2eededff353d12bd3bd07e16",
+      "adoptionSHA256": "b5c468908b6d25091481b6f1a56edfa6aafc4f155086925a97ccb570b0e3f58c",
       "caseId": "SDK-CASE-037",
-      "materialSHA256": "04c597049ed81c5f979d53b8fec503b9426eec6611df0b94a1abe2e74a031c64",
-      "materials": "pi/SDK-US-001/SDK-CASE-037/2a7b3a4a09c28c30e0d6a3c2",
+      "materialSHA256": "d7c155f82ff4a3de4aaf51c5937f3dc269f9ed46411085427156a08c5f1d6951",
+      "materials": "pi/SDK-US-001/SDK-CASE-037/e7caa516f3a3ff787901b106",
       "officialSDK": {
         "client": "native-stdio",
-        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
-        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+        "extensionRevision": "64c965e1cc8171e62df96a248552271e31b264a8",
+        "extensionSHA256": "e4ebcd13a4251d116b4d7d3a96f4c701cfea563c664f83d27547f18476383b49",
         "package": "@earendil-works/pi-coding-agent",
-        "version": "1.6.0"
+        "version": "1.10.0"
       },
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-01T15:04:39.272894Z"
+        "qualifiedAt": "2026-12-19T09:05:22.976483Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-001",
@@ -1634,21 +1624,21 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "f461972814a0e85789414e529ab6451a8b3fd02ca6a50690062762e67e281e8a",
+      "adoptionSHA256": "0cb6526276cccc23b682085824c4f6a89d5217ad5c6acf41164bab160b575bd5",
       "caseId": "SDK-CASE-038",
-      "materialSHA256": "bc4fcaa743e61167a9ea2146b4eba10a2a83892c32de73e29eaae815cf3c8a21",
-      "materials": "pi/SDK-US-001/SDK-CASE-038/20a2d751d8cf62ae8e0999cd",
+      "materialSHA256": "eff299e2d62376996c3199d95c5daab0c74f30c1c1eea8213e219da2848aa104",
+      "materials": "pi/SDK-US-001/SDK-CASE-038/9e69d91a5673c3bd292be4e6",
       "officialSDK": {
         "client": "native-stdio",
-        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
-        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+        "extensionRevision": "64c965e1cc8171e62df96a248552271e31b264a8",
+        "extensionSHA256": "e4ebcd13a4251d116b4d7d3a96f4c701cfea563c664f83d27547f18476383b49",
         "package": "@earendil-works/pi-coding-agent",
-        "version": "1.6.0"
+        "version": "1.10.0"
       },
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-01T15:04:45.707369Z"
+        "qualifiedAt": "2026-12-19T09:06:14.836563Z"
       },
       "requirement": "optional",
       "storyId": "SDK-US-001",
@@ -1656,19 +1646,19 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "796b3c9143462248f5fa79c53df3181c631f1273c8689af01a222332ae899132",
+      "adoptionSHA256": "401be22ebbef8f0d07dadc891cb2cb33c6d42df7889ccebab3999667ae5509ba",
       "caseId": "SDK-CASE-006",
-      "materialSHA256": "697328a1652a62b87743068a823d5db1e53ae49982ca47d17606c908f1ec4044",
-      "materials": "pi/SDK-US-002/SDK-CASE-006/6a1719fd2990680a6d6ba259",
+      "materialSHA256": "8ecc35d17dd6db3d6a6e0be76aea87d4d58c5c435b69456bac4d283d411ea9c5",
+      "materials": "pi/SDK-US-002/SDK-CASE-006/998a314f9dc4f05dc63b5e11",
       "officialSDK": {
         "client": "native-stdio",
         "package": "@earendil-works/pi-coding-agent",
-        "version": "1.6.0"
+        "version": "1.10.0"
       },
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T06:25:54.312827Z"
+        "qualifiedAt": "2026-12-19T09:07:21.062575Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-002",
@@ -1685,21 +1675,21 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "1e07981530ae4546aa3d82fe9297efe939c7da52de11fa31891841a17570cd1b",
+      "adoptionSHA256": "152ff2fdf3d80df748db6eb932e1d872fca34f2cb8cb97f29b176becb0874335",
       "caseId": "SDK-CASE-008",
-      "materialSHA256": "51994d209bcc1dbc9a6fc5cef143da0ff01d382e9f8ebc966ad58cbd75c02ee6",
-      "materials": "pi/SDK-US-003/SDK-CASE-008/fd6b225797e8cd728bc567a5",
+      "materialSHA256": "a8853aaca4907f5b48930aa106d460120e48f5a9010c4fc0c0e748282cc8e43d",
+      "materials": "pi/SDK-US-003/SDK-CASE-008/c2b55909b48b6b3316ca376d",
       "officialSDK": {
         "client": "native-stdio",
-        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
-        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+        "extensionRevision": "64c965e1cc8171e62df96a248552271e31b264a8",
+        "extensionSHA256": "e4ebcd13a4251d116b4d7d3a96f4c701cfea563c664f83d27547f18476383b49",
         "package": "@earendil-works/pi-coding-agent",
-        "version": "1.6.0"
+        "version": "1.10.0"
       },
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T06:25:55.475806Z"
+        "qualifiedAt": "2026-12-19T09:07:33.1288Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-003",
@@ -1707,21 +1697,21 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "26b5f353cc09435128fa94886939394dec516234dd12f3fb45c2571d9949be8a",
+      "adoptionSHA256": "5c0072da26178fb4bc218f350d67336b46c55010eeffae7b01bba2afbcd0d7f2",
       "caseId": "SDK-CASE-009",
-      "materialSHA256": "3651cbbf35accd827c78819a0fff63a6e5648ab40852263e403caf88c400ff0f",
-      "materials": "pi/SDK-US-003/SDK-CASE-009/12dc0d78ee313f1c151d662a",
+      "materialSHA256": "c7f1bea2500aec39f4669cfd22c46037e2d747e70364c1ea06f3c49a78b01a05",
+      "materials": "pi/SDK-US-003/SDK-CASE-009/c6939b3da137d03d93a632e9",
       "officialSDK": {
         "client": "native-stdio",
-        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
-        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+        "extensionRevision": "64c965e1cc8171e62df96a248552271e31b264a8",
+        "extensionSHA256": "e4ebcd13a4251d116b4d7d3a96f4c701cfea563c664f83d27547f18476383b49",
         "package": "@earendil-works/pi-coding-agent",
-        "version": "1.6.0"
+        "version": "1.10.0"
       },
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T06:25:56.745468Z"
+        "qualifiedAt": "2026-12-19T09:04:08.167098Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-003",
@@ -1729,21 +1719,21 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "206d6280d45b2574a1e897f577dc155c7379c71ab776c8aa51dd88c6be581ddd",
+      "adoptionSHA256": "b24f11372dfc05766f257703c737df5892ffe7ad4c7fdfd18b7b7282f1e2c5c1",
       "caseId": "SDK-CASE-010",
-      "materialSHA256": "ceb771fc0c0c3976f0cc2fdbc2302d848c7c3cb5ce9ab3d43194baed7d579b39",
-      "materials": "pi/SDK-US-003/SDK-CASE-010/10c61440bea7b6f37198d609",
+      "materialSHA256": "a608a5126da7b5bc02b9d95d26a22d043dfd1ccb1044713fce180a7c080aec27",
+      "materials": "pi/SDK-US-003/SDK-CASE-010/f7107a5a6391c569d8b16e0c",
       "officialSDK": {
         "client": "native-stdio",
-        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
-        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+        "extensionRevision": "64c965e1cc8171e62df96a248552271e31b264a8",
+        "extensionSHA256": "e4ebcd13a4251d116b4d7d3a96f4c701cfea563c664f83d27547f18476383b49",
         "package": "@earendil-works/pi-coding-agent",
-        "version": "1.6.0"
+        "version": "1.10.0"
       },
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T06:21:15.0146Z"
+        "qualifiedAt": "2026-12-19T09:07:41.440733Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-003",
@@ -1751,21 +1741,21 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "5c358add6c0548bbc8894569d9d319356322ede3f26f82be277071de72873892",
+      "adoptionSHA256": "f45699fcb3a54fac6f2e16c9239ea89fbe01648c240f0651ec003badecedf9c2",
       "caseId": "SDK-CASE-011",
-      "materialSHA256": "0efa17bd97957a075b17a4aadecdf084543d7dda543192f74e80d35e86d728d9",
-      "materials": "pi/SDK-US-003/SDK-CASE-011/0ac4c1d0c08abac175ca0b46",
+      "materialSHA256": "7efb65a03c0b2bdc9d61b07268c12efacf86c5a4cbecf770da79bf0cd40a2dbf",
+      "materials": "pi/SDK-US-003/SDK-CASE-011/f712352cd86b0e6a1527359b",
       "officialSDK": {
         "client": "native-stdio",
-        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
-        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+        "extensionRevision": "64c965e1cc8171e62df96a248552271e31b264a8",
+        "extensionSHA256": "e4ebcd13a4251d116b4d7d3a96f4c701cfea563c664f83d27547f18476383b49",
         "package": "@earendil-works/pi-coding-agent",
-        "version": "1.6.0"
+        "version": "1.10.0"
       },
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T06:21:15.853638Z"
+        "qualifiedAt": "2026-12-19T09:08:08.61011Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-003",
@@ -1809,21 +1799,21 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "3c5f81c87a423b9592f5790ac6d69d78f381e49b4206dea767213ef45740d2b2",
+      "adoptionSHA256": "d0828a53e8a4b77626ac497833c01bbc74ab07098564904946581e41beee954e",
       "caseId": "SDK-CASE-013",
-      "materialSHA256": "dfcd9baa5fdf31d34fd44bdec01a4a55667117dc2853afab27fcc6f56c81c87c",
-      "materials": "pi/SDK-US-004/SDK-CASE-013/8c640edddaadf59440eded56",
+      "materialSHA256": "310dc78ab4630877d4ef7961f89880d88428aeeea2fcad9bcf5b300c7153206f",
+      "materials": "pi/SDK-US-004/SDK-CASE-013/b31454c44cf63f27649f9be0",
       "officialSDK": {
         "client": "native-stdio",
-        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
-        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+        "extensionRevision": "64c965e1cc8171e62df96a248552271e31b264a8",
+        "extensionSHA256": "e4ebcd13a4251d116b4d7d3a96f4c701cfea563c664f83d27547f18476383b49",
         "package": "@earendil-works/pi-coding-agent",
-        "version": "1.6.0"
+        "version": "1.10.0"
       },
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-01T15:04:13.234209Z"
+        "qualifiedAt": "2026-12-19T09:08:25.127857Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-004",
@@ -1831,21 +1821,21 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "bea89fe05e657bd1e087c6f91e2ba5216aa9506f18ba29cf79ef6461d4d09cd5",
+      "adoptionSHA256": "19365469f9a7654504c5550be504c3054b593f92ba6a9e11f5418986949e5049",
       "caseId": "SDK-CASE-014",
-      "materialSHA256": "8aff2cf49bf13f1ad47a051d15717b40a60b2ba0df4c261ae8b9acd14b273db5",
-      "materials": "pi/SDK-US-004/SDK-CASE-014/cd4c591801a3a4f29728f866",
+      "materialSHA256": "a58ab1b5ec53b069b3565ede68de31570b5d2a414a89d7ac037d629259aeadee",
+      "materials": "pi/SDK-US-004/SDK-CASE-014/730d3cef701594d029614919",
       "officialSDK": {
         "client": "native-stdio",
-        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
-        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+        "extensionRevision": "64c965e1cc8171e62df96a248552271e31b264a8",
+        "extensionSHA256": "e4ebcd13a4251d116b4d7d3a96f4c701cfea563c664f83d27547f18476383b49",
         "package": "@earendil-works/pi-coding-agent",
-        "version": "1.6.0"
+        "version": "1.10.0"
       },
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-01T15:04:31.660768Z"
+        "qualifiedAt": "2026-12-19T09:11:50.365081Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-004",
@@ -1916,18 +1906,18 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "d33a96288ed93c15596c7a76c20f1e24f505a5ce987309795e69b16916cb152c",
+      "adoptionSHA256": "bf0ba1142452bf3eb2aa347889e31e9b0e9bd40bab8736bd1be46e1e646fa61c",
       "caseId": "SDK-CASE-021",
-      "materialSHA256": "1f4e05d7b489b709257e545f0a0ac7d7712d263ce38c3e9b8b1d3aa9693ca746",
-      "materials": "pi/SDK-US-006/SDK-CASE-021/92e9a564f869b9b6b3840bbd",
+      "materialSHA256": "584bbcf3847de02174c15cc715883d94896ab84bb3175aed1e1168efa3b5e5ba",
+      "materials": "pi/SDK-US-006/SDK-CASE-021/ec48598b773604acd7b90e6d",
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
-        "version": "1.6.0"
+        "version": "1.10.0"
       },
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T14:40:34.804914Z"
+        "qualifiedAt": "2026-12-19T09:09:10.592038Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-006",
@@ -1935,18 +1925,18 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "603e06b9ee9c86cba1e687d211a9f0b47e06662c4a3e0d1a639fdd79636dea54",
+      "adoptionSHA256": "aa12dcfcb7316906f9e639565114286059c93eb92dda53e25d16892f3be48b27",
       "caseId": "SDK-CASE-022",
-      "materialSHA256": "37a4eee20acd765dfb8835cd379daadad51daf0a095127594b83b03ad341576c",
-      "materials": "pi/SDK-US-006/SDK-CASE-022/651f370a9fc2ab8d4bd24f2f",
+      "materialSHA256": "e272bf6ad146313d08be0e7d602fe0b929f83048deb24ca240b5994876f2b28e",
+      "materials": "pi/SDK-US-006/SDK-CASE-022/12937af4dca03700336b2cac",
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
-        "version": "1.6.0"
+        "version": "1.10.0"
       },
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T14:51:36.172335Z"
+        "qualifiedAt": "2026-12-19T09:30:34.984019Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-006",
@@ -1954,18 +1944,18 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "707f51567e20a176e4b622dd4727a1b8609a66c9091470168ccdabe759cb05ec",
+      "adoptionSHA256": "461833a165919e0bd688beeb8bcbd25c52cd9d1e422c6c646894f26244817d69",
       "caseId": "SDK-CASE-023",
-      "materialSHA256": "add90cfab5c22684c435270f424db11dd564f03db2a3eb617a1cb0beda5de7f6",
-      "materials": "pi/SDK-US-006/SDK-CASE-023/e4545f981c016683c020fb02",
+      "materialSHA256": "5f038a3a15d4b9fff0f62d441bd8e4a3af207b20b7c7687b43470221f5630919",
+      "materials": "pi/SDK-US-006/SDK-CASE-023/c5a0b81cc6aad1488bc5a0f0",
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
-        "version": "1.6.0"
+        "version": "1.10.0"
       },
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T14:52:21.845089Z"
+        "qualifiedAt": "2026-12-19T09:30:37.393475Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-006",
@@ -1973,18 +1963,18 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "e4869b94b83e080b06a25da8b3bf185dcdf12093cfe3a3c4498b9fe25345fa02",
+      "adoptionSHA256": "03587bdfd8f0ed4cf839d49d371167efe638596269d91bbbaae5872be119637d",
       "caseId": "SDK-CASE-024",
-      "materialSHA256": "5778de2f194a72655d56454f5683fb06a0be0d57636fd31d22ff2d8f6446ac28",
-      "materials": "pi/SDK-US-006/SDK-CASE-024/75b8d6291abdb47d5dc6f279",
+      "materialSHA256": "b4ba4ca65e1fe1d351aed0bb39f20b2fc7f3aad095589ee9ff8ba19254b82950",
+      "materials": "pi/SDK-US-006/SDK-CASE-024/973b98ba400b737ea03a29f8",
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
-        "version": "1.6.0"
+        "version": "1.10.0"
       },
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T14:52:23.359798Z"
+        "qualifiedAt": "2026-12-19T09:30:41.954393Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-006",
@@ -2010,18 +2000,18 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "ad49d9fb52f8931325279d7713873aa3c73594311bbc39ddd2b482309c9f22ab",
+      "adoptionSHA256": "1da2cd7d8808f6a04beb9c0b30783ddd4e1e4fc9143441299047fd5b9c1024f0",
       "caseId": "SDK-CASE-027",
-      "materialSHA256": "575279fd59de809fc4529ab568525bdb06f5c6826baa0c7bd4fff4566f887ff7",
-      "materials": "pi/SDK-US-006/SDK-CASE-027/33b2c11c164b9caeece27d12",
+      "materialSHA256": "dadf67e3af372e88666114d6a9eaa6c3c917dd4f90f8671913d62b6e1ea46ec7",
+      "materials": "pi/SDK-US-006/SDK-CASE-027/fd1ba644b7f42f2c504ee556",
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
-        "version": "1.6.0"
+        "version": "1.10.0"
       },
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T14:56:48.45457Z"
+        "qualifiedAt": "2026-12-19T09:30:44.662358Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-006",
@@ -2047,18 +2037,18 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "7302c836df503381a8a391696a813a67c664ca832f3eff29f93f9c898300119c",
+      "adoptionSHA256": "90e2587410108494153701369b0c995a983f104e4974363fe1787a194bdd91d8",
       "caseId": "SDK-CASE-030",
-      "materialSHA256": "f6098247e24a4a82d8de3aefd03fc767bfe76a4ff7bd380002661cb1aa0b53c0",
-      "materials": "pi/SDK-US-007/SDK-CASE-030/b4a9b2efed66accc7d7d722d",
+      "materialSHA256": "22089cb2750fa28efb0d56fae9b3a15dd3bd561e49b5f16aa2717d474e0855d0",
+      "materials": "pi/SDK-US-007/SDK-CASE-030/67c9dcd701079a57c2cba704",
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
-        "version": "1.6.0"
+        "version": "1.10.0"
       },
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T14:40:36.472046Z"
+        "qualifiedAt": "2026-12-19T09:09:40.201258Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-007",
@@ -2066,19 +2056,19 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "ff78b681ba745a9286e6587d96da0825685000b2c6d5d00c693491916e6ba972",
+      "adoptionSHA256": "cca6a5b5614c599455f64010e97f4ccecca64f374c27ede15a74189dde4f99be",
       "caseId": "SDK-CASE-031",
-      "materialSHA256": "e131f7e8d716b60ea45929b7263446e79b138558cb8d6001236d14fb24aa504b",
-      "materials": "pi/SDK-US-007/SDK-CASE-031/233162438449391f45d60a07",
+      "materialSHA256": "49fb626f3628ea26099774bc619ff3fc93200b5dba1e03f06e83db4e083c2844",
+      "materials": "pi/SDK-US-007/SDK-CASE-031/22d10b7167bb571e423e0f33",
       "officialSDK": {
         "client": "native-stdio",
         "package": "@earendil-works/pi-coding-agent",
-        "version": "1.6.0"
+        "version": "1.10.0"
       },
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T06:21:16.91044Z"
+        "qualifiedAt": "2026-12-19T09:15:49.777727Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-007",
@@ -2095,18 +2085,18 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "5a315e1ac6344bfed0c41d5d1f29d3459831d73016fa7b76667b45ae9b23b96f",
+      "adoptionSHA256": "0fce39c9b8e297e4b48aff2286072c01ca433e935dd86c27050b594dfd872c56",
       "caseId": "SDK-CASE-033",
-      "materialSHA256": "b416184e62efdb0abc335095ae4111a99d4f960ad2fe3f3de653d7e30e432ade",
-      "materials": "pi/SDK-US-008/SDK-CASE-033/a3024f11edf15be3106334c7",
+      "materialSHA256": "5491a3d35a34f5b75b9a8a7058f88bd0d7c29e76f7bf7298d9dd292f1b0b328f",
+      "materials": "pi/SDK-US-008/SDK-CASE-033/438dc4674b37c015efe58be9",
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
-        "version": "1.6.0"
+        "version": "1.10.0"
       },
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T14:40:40.630145Z"
+        "qualifiedAt": "2026-12-19T09:11:06.778464Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-008",
@@ -2132,18 +2122,18 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "6c0e28d91c47faf9eb35601da42a770d29ef6c96455193146020bfd3ccac5a9e",
+      "adoptionSHA256": "e7463a74819898b2020de2733703c339952cccab9f14853bd8d3467626f2e892",
       "caseId": "SDK-CASE-036",
-      "materialSHA256": "a02a81f22482c373ec823bb19a56f8189968c130f29a089a1ab950a418b93d24",
-      "materials": "pi/SDK-US-008/SDK-CASE-036/d1f239e3fb1221b9a29f1980",
+      "materialSHA256": "741ab4652e6a62afea8b9847e23ca70627b31d1f71e272f29a6aa04ee3d7498a",
+      "materials": "pi/SDK-US-008/SDK-CASE-036/20e642ab754154ae6fe4ed4f",
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
-        "version": "1.6.0"
+        "version": "1.10.0"
       },
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-11-25T14:52:25.027435Z"
+        "qualifiedAt": "2026-12-19T09:11:24.57477Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-008",
@@ -2151,10 +2141,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "bebf94ead6665be58cfbe8aef38551336b1d2b717098bd00a60836f597385c99",
+      "adoptionSHA256": "9aac596aba6cae3ce0e3b576ae78e6a67cc39d83490818c5db3d33713e550b2e",
       "caseId": "SDK-CASE-001",
-      "materialSHA256": "cbd9826eb5d4d4e5e311ab2db2634366b2f3a7a7f0da9bd30f8f9baab81266b9",
-      "materials": "antigravity/SDK-US-001/SDK-CASE-001/4339efda43ddfc25b6f48baa",
+      "materialSHA256": "1fad93ac00697661513164cb0409ff1ce677d635a23322a221e0a27a588430f3",
+      "materials": "antigravity/SDK-US-001/SDK-CASE-001/622c7021e9a3be62e5163400",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -2163,7 +2153,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-02T20:33:24.113887Z"
+        "qualifiedAt": "2026-12-19T09:07:20.861798Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-001",
@@ -2171,10 +2161,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "721f3d80038e5db4fb1fa043aaabb3c457f092f4351ce19bcf0535878b61cb63",
+      "adoptionSHA256": "4895f701e2febaf9df5778946186444ca60bb38a658914f9cb84937cd1494420",
       "caseId": "SDK-CASE-010",
-      "materialSHA256": "61f28b0a14bb766bf44ca69e8e310987e499a0e92433a46d3142094e8f888336",
-      "materials": "antigravity/SDK-US-003/SDK-CASE-010/24264642bab40d6a6d700002",
+      "materialSHA256": "5aa8904e3c8ca017978f57e026c0e5d8fadfc10f006630e15521ad1a5ff3b0f7",
+      "materials": "antigravity/SDK-US-003/SDK-CASE-010/5635c54590a69f4559b7a81e",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -2183,7 +2173,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T11:17:01.321839Z"
+        "qualifiedAt": "2026-12-19T09:07:33.198382Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-003",
@@ -2191,10 +2181,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "b62b62ead0cebbfe770a8d9d9138d005399cbd1abe3f14f79b15cf5610ea90b7",
+      "adoptionSHA256": "73b1915e6c1a14bfd56ee17076f076d8d7a2ed74a4cd41dd6923fa0fefffe3a0",
       "caseId": "SDK-CASE-011",
-      "materialSHA256": "71e1e0100588698536ec5fa139ab07743cc271fa829a3313ba691b734a439677",
-      "materials": "antigravity/SDK-US-003/SDK-CASE-011/d245b84b1417227fbfbb2f6b",
+      "materialSHA256": "bf1f3d884e57d71bc8f71e8b5780e611044f8e46baa7dc44803239e0a6735ea8",
+      "materials": "antigravity/SDK-US-003/SDK-CASE-011/365c6bda99a018abd99c2d1a",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -2203,7 +2193,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-02T20:34:28.587698Z"
+        "qualifiedAt": "2026-12-19T09:15:05.191958Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-003",
@@ -2211,10 +2201,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "718ab65bcb21925a186222fd6d509db47221fd55c7960f07265097e664cc1a8a",
+      "adoptionSHA256": "143090311b6dc178c39b0df132395e1d5517ca96d53e7efbf10868e112ad3c91",
       "caseId": "SDK-CASE-013",
-      "materialSHA256": "4ef4480e77955b98748208130b20f328174bd87ade59975bcab160028ec29b8c",
-      "materials": "antigravity/SDK-US-004/SDK-CASE-013/3f177fc45dd2c36f7a4a12e9",
+      "materialSHA256": "2a7c1980249dd44d439d0a957bf93948cebe2f6db6bebcebecccf27a57e84998",
+      "materials": "antigravity/SDK-US-004/SDK-CASE-013/4075c72bc46e68b19b23a065",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -2223,7 +2213,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-02T20:34:28.788457Z"
+        "qualifiedAt": "2026-12-19T09:14:44.674343Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-004",
@@ -2231,10 +2221,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "db37807f11ee955537e150c2de308f580638021be10bb29a3f2b0e4d1691a621",
+      "adoptionSHA256": "d641be794e7f19f56877c690f61bca04d9ba514796a7e8a0ec6576d8c9928a9c",
       "caseId": "SDK-CASE-030",
-      "materialSHA256": "40d42053cd2d2267180a6a0ad5ccf079059252ec5634ce69801ecf7b7bba400e",
-      "materials": "antigravity/SDK-US-007/SDK-CASE-030/99ecc71eb15d35d1ea05ea90",
+      "materialSHA256": "60071ce9b861274906561616aedebf231ef3c764b3eb0294462c2e2e8483ac66",
+      "materials": "antigravity/SDK-US-007/SDK-CASE-030/e316bd09fb29635f96eca89b",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -2243,7 +2233,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-02T20:34:29.500212Z"
+        "qualifiedAt": "2026-12-19T09:15:16.338363Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-007",
@@ -2251,10 +2241,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "a72093ee3df81ccf181f0d51393278a9a37a27929dec1d24a4c1e067b86af7cc",
+      "adoptionSHA256": "0829063d0cc512cbb05478c2f54c661efb3801bc6b39cce39cf9362068b2a0ac",
       "caseId": "SDK-CASE-002",
-      "materialSHA256": "bd879997eacbe59c1c3a296118e3424d1fe39f33236593cde7e820d51bc3502c",
-      "materials": "antigravity/SDK-US-001/SDK-CASE-002/b93908d4547e1a996b28b77c",
+      "materialSHA256": "caa5389bc1499f1d1352dbff3d94a9dc1a83b1c212b44d58b919d951327ce4f3",
+      "materials": "antigravity/SDK-US-001/SDK-CASE-002/1b79125b4e40631c847411b2",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -2263,7 +2253,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-02T20:34:27.404431Z"
+        "qualifiedAt": "2026-12-19T09:13:57.767686Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-001",
@@ -2271,10 +2261,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "f079bb508da3c9421669f0abb1b4d33e8dab792b5729d7419cbcba7295c5dc77",
+      "adoptionSHA256": "76ccf8289930b903e464c1cae2bff13afcde01245513935732f53462871c2fe5",
       "caseId": "SDK-CASE-003",
-      "materialSHA256": "7248bee4ac50f36124f21bb4d314dfa3d855a8c8b23242b48f219b42ad349971",
-      "materials": "antigravity/SDK-US-001/SDK-CASE-003/04f9759feae3647e1c31d545",
+      "materialSHA256": "2aa2a1604159ed8694e51bdbc305ee2e6981183c62eaa7dc5fa23a3dae9ff5be",
+      "materials": "antigravity/SDK-US-001/SDK-CASE-003/6b9a8b483eb3d2e9b9cd2d86",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -2283,7 +2273,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-02T20:34:27.526287Z"
+        "qualifiedAt": "2026-12-19T09:13:47.141316Z"
       },
       "requirement": "optional",
       "storyId": "SDK-US-001",
@@ -2291,10 +2281,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "2775b1f2b52f199862c795f3095b809d2e803e560908d5e462e5af6d910fc004",
+      "adoptionSHA256": "853e6d56304fc4ede29488a314f66b513be4002df7774a58914f8893653ebdd3",
       "caseId": "SDK-CASE-004",
-      "materialSHA256": "c987675bc4897ae0c81932c57a5cff2377c4298cde2209df19a0b476c2a5a2f3",
-      "materials": "antigravity/SDK-US-001/SDK-CASE-004/69c030231dbaa3785d8ca141",
+      "materialSHA256": "5f2af570d2d40b2ef9111932d01b1cb6594f3a59c79a476fd27c582f35ed9bc8",
+      "materials": "antigravity/SDK-US-001/SDK-CASE-004/e237d3c0cabd8bf1df6b1926",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -2303,7 +2293,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-02T20:34:27.637795Z"
+        "qualifiedAt": "2026-12-19T09:13:39.086998Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-001",
@@ -2311,10 +2301,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "bf2bc602acd3a1439e1a619e5fb986617a0ac019242da3892215fafb4b845ef0",
+      "adoptionSHA256": "d3ba3b18f59ee998634ae48dcca235bfb7ab5e5c1d463c810f2e0fcbb2063aa5",
       "caseId": "SDK-CASE-005",
-      "materialSHA256": "0bb5411b8996e4a9affc97f1a5f351dd7d49a79405222abde35c5591ffdc2632",
-      "materials": "antigravity/SDK-US-001/SDK-CASE-005/1550da59266ecb5eae6e6ffd",
+      "materialSHA256": "748691c0f5d6181cb72a43550bdf038370822a9a2f992f4e83db4a97b62fe03d",
+      "materials": "antigravity/SDK-US-001/SDK-CASE-005/5c8840e5b18bfc88f64e6b86",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -2323,7 +2313,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-02T20:34:27.726109Z"
+        "qualifiedAt": "2026-12-19T09:13:29.064648Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-001",
@@ -2331,10 +2321,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "01e6e2f0ea5bb2efa198e5b1311c3860769856361a3cf99cff0a6a1b5b4388f7",
+      "adoptionSHA256": "a1029736f9ac312a53d23497d5952fbd599e262da15f4d85737ad0c26c22de8c",
       "caseId": "SDK-CASE-006",
-      "materialSHA256": "179448d14e1f000102eeaebffa73ba950a922b0edb763c4baaa2c47469de14e0",
-      "materials": "antigravity/SDK-US-002/SDK-CASE-006/ca0d16555aee44c015b6c24c",
+      "materialSHA256": "156adada5001ad414b7c7aa4fa1458fe17b771914ea112fa99b817e7b05cf935",
+      "materials": "antigravity/SDK-US-002/SDK-CASE-006/df4700a12a5a62bdde83a8a4",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -2343,7 +2333,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-02T20:34:27.829246Z"
+        "qualifiedAt": "2026-12-19T09:09:43.544768Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-002",
@@ -2351,10 +2341,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "aa67ff76d85b30f555966569da5d2157f5dfeca5fde40cd907cd579e85530951",
+      "adoptionSHA256": "3088eae656eb75fcd5280c317f50a5833ede04cb6dd585ee37346995092fde12",
       "caseId": "SDK-CASE-007",
-      "materialSHA256": "005c84f49fa5abb015fec94bcf255ab2e2b4f539ab9930a597ee9bf88f5fb523",
-      "materials": "antigravity/SDK-US-002/SDK-CASE-007/cc667ab7fed7e22d64eccd77",
+      "materialSHA256": "c01170c9a9fd0fe1962c8b5519bac7f0fc480fccd600134a3c096baeb9157348",
+      "materials": "antigravity/SDK-US-002/SDK-CASE-007/4c267a3168428d97875a090d",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -2363,7 +2353,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-02T20:34:27.915109Z"
+        "qualifiedAt": "2026-12-19T09:15:23.584897Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-002",
@@ -2371,10 +2361,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "4fb87b3e9f8dfe9da80d81c3852e11ebf21f5db2859dbe5b7e929a7e90026f15",
+      "adoptionSHA256": "a658c5481be24bffba5e7ea1ee1d019f8143c048d67fd5f1c3f2af1d7d0e8203",
       "caseId": "SDK-CASE-008",
-      "materialSHA256": "85a3e66bc6a4c555a5d7fec4131dbc338101379ed3062f7988635be3ea9521d4",
-      "materials": "antigravity/SDK-US-003/SDK-CASE-008/a3ce11ee6a424bf64f536f52",
+      "materialSHA256": "a55bac3ebd4618c0b5ae5b88361513772fc8733ee1b6535f37130e487cc08412",
+      "materials": "antigravity/SDK-US-003/SDK-CASE-008/831b5fc0c079b5af718a2096",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -2383,7 +2373,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-02T20:34:28.016365Z"
+        "qualifiedAt": "2026-12-19T09:07:45.352022Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-003",
@@ -2391,10 +2381,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "2411eeb3d1cdea3bfc801e265c389866aeba7996b85733fa49e2621efe0db79b",
+      "adoptionSHA256": "2b67495469ca5d4c0b60da8491f16835c70fec1728c857fab8f104dce1cd6ce3",
       "caseId": "SDK-CASE-009",
-      "materialSHA256": "7ecde5d20a40e5ef3c9ce7d427a7de6c2be18ee43a0424e3b6e776bdd45c5b5b",
-      "materials": "antigravity/SDK-US-003/SDK-CASE-009/9be47b1a22bcb5c1df7ed390",
+      "materialSHA256": "80599340ab8320d715600896ea88f2759e5e4bb3532915c09debf21eba136518",
+      "materials": "antigravity/SDK-US-003/SDK-CASE-009/701cefc145e3c6b374ae95f2",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -2403,7 +2393,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-02T20:34:28.212629Z"
+        "qualifiedAt": "2026-12-19T09:14:08.197668Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-003",
@@ -2411,10 +2401,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "f59d865fd2d5763bfdff5460b272a246130dade7b08b83a97bf33bdb677b4243",
+      "adoptionSHA256": "ad1ffc4fab48d45f6f1c68cfbcd2132710a3f50d79ab460f65773471e03bf096",
       "caseId": "SDK-CASE-012",
-      "materialSHA256": "3405446f081063be5efa667ddf1969e20bbf788d886173eebf9c4e4561ed8889",
-      "materials": "antigravity/SDK-US-003/SDK-CASE-012/15018d491a39a4f466d4871b",
+      "materialSHA256": "a360af3ebefc808c1f5722236a6d636a9a1c594ef6574f63b01bf4be11fb500a",
+      "materials": "antigravity/SDK-US-003/SDK-CASE-012/5508be007baf74133649b04d",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -2423,7 +2413,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-02T20:34:28.683847Z"
+        "qualifiedAt": "2026-12-19T09:17:02.838351Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-003",
@@ -2431,10 +2421,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "f24ebd029e6e0aa5530f254056d901948cbcd9e3656ab1c362f4ff640b9a7cdc",
+      "adoptionSHA256": "154a5b0052b32a7550c30d67e99adb91ad2abc01720370a272b08490d50298b6",
       "caseId": "SDK-CASE-039",
-      "materialSHA256": "9a63b6b6494ebf9e336e9fe5938a2e4722d43c4c9aa5efa090a4b7fa3b05e3e9",
-      "materials": "antigravity/SDK-US-003/SDK-CASE-039/e8a44f46b9fd15c6e9c32609",
+      "materialSHA256": "769d3df5d5b3660174c135fe81e4278c27bcaaa91d876162b2df2f37507d9e4c",
+      "materials": "antigravity/SDK-US-003/SDK-CASE-039/03ec78913bdca2ad4cf28691",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -2443,7 +2433,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-10T19:12:52.850187Z"
+        "qualifiedAt": "2026-12-19T09:14:55.85076Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-003",
@@ -2451,10 +2441,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "79c010ea4c808a28409720166607f432908f75107e6c7dfe31ce9dbcd0724ce0",
+      "adoptionSHA256": "74134df89f8884bc64de35db8fadce739ac3e48089f638f645e8065fa1498515",
       "caseId": "SDK-CASE-040",
-      "materialSHA256": "b68ba322715688eb9949cfe43861f66118cddca9c00cd28994d74454c2a4a8f6",
-      "materials": "antigravity/SDK-US-003/SDK-CASE-040/8066cccda68c45bac991eee6",
+      "materialSHA256": "d71520819c80e0d0b27a846b47dec0f2d1e2d84e2bb999dd135cb3629ac8df5a",
+      "materials": "antigravity/SDK-US-003/SDK-CASE-040/390f02b9f002f03b8998ef19",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -2463,7 +2453,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-02T20:34:29.825155Z"
+        "qualifiedAt": "2026-12-19T09:16:51.546856Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-003",
@@ -2471,10 +2461,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "0e829fdb3b27e62655579d6a3985466555acbee7d0ed05c99c3ee7bf2d088a03",
+      "adoptionSHA256": "0b4123a275f47753221ed7913bae251e4862a7061054acd20dc5d350ea2f8f92",
       "caseId": "SDK-CASE-014",
-      "materialSHA256": "df6d141389b021413548bb0abcd1a5cc3681aefbb451e10467f785eef0c7f15e",
-      "materials": "antigravity/SDK-US-004/SDK-CASE-014/9b47dfb096c8ecf0b1b62c9c",
+      "materialSHA256": "af18100fe12616067426b56b7ddbac3d1cecbb250988ef6d877a48e5728b1f37",
+      "materials": "antigravity/SDK-US-004/SDK-CASE-014/7efee680c072c6e1ca315860",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -2483,7 +2473,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-02T20:34:28.896429Z"
+        "qualifiedAt": "2026-12-19T09:14:30.76427Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-004",
@@ -2491,10 +2481,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "cfb779637ff3aad2bb8894a9865c0b45654ffeb3beca6c48b843985979770506",
+      "adoptionSHA256": "e26f3a18898054cc1a4f5d9cbae84100c593b92bc0e60586e9b6217d8b6c2009",
       "caseId": "SDK-CASE-015",
-      "materialSHA256": "22baf5cdaecd138dd03cad091fdba9f45b42aa310807ae3b9caab76369798311",
-      "materials": "antigravity/SDK-US-004/SDK-CASE-015/1fb40fc07e5af613baf21919",
+      "materialSHA256": "a982211ba9ba5bc020d699194e7af36b64f9341b0159a750f90c13ac3f848c48",
+      "materials": "antigravity/SDK-US-004/SDK-CASE-015/3bd86164f2360d7ec26ca2f3",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -2503,7 +2493,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-02T20:34:28.98215Z"
+        "qualifiedAt": "2026-12-19T09:14:17.255766Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-004",
@@ -2511,10 +2501,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "fd1fc89f21c076f257240f1b2026664912eb54855a306f037f1d1d22904a43e0",
+      "adoptionSHA256": "2d52af35d28d6a40f181454ae58934885f263d1776216d91a79ae92fb96611a4",
       "caseId": "SDK-CASE-021",
-      "materialSHA256": "59fdd910ec65f29a727fe2c9046c2e05117256a6985eb29c55a6ccf3d791ff1f",
-      "materials": "antigravity/SDK-US-006/SDK-CASE-021/298d527f24473d1fbadce6c3",
+      "materialSHA256": "18441a42499fa0fa1031a6f9419c6cc9f3e0b917497da1b029e34e2394c4b3b7",
+      "materials": "antigravity/SDK-US-006/SDK-CASE-021/c424672ef1baee5901282678",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -2523,7 +2513,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-02T20:34:29.072766Z"
+        "qualifiedAt": "2026-12-19T09:05:58.377444Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-006",
@@ -2531,10 +2521,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "b07ee21709236e25403c8bb59f1b82380c79171e7efa6fa1ad55d7fa5b61a3a8",
+      "adoptionSHA256": "a385f464075ee98d3b39748f223e39af05eccdc86132cb90eb4ca2e821078d2f",
       "caseId": "SDK-CASE-022",
-      "materialSHA256": "2d530da4553b43b67a7b0a1b9cd6d0b13290d9e0a95898a7ce2c631147457df1",
-      "materials": "antigravity/SDK-US-006/SDK-CASE-022/0213d2d57fd59efd1a949da7",
+      "materialSHA256": "4f562e0a9e88706aae06f235abd55f213c41212e63a048f0791e1c752db6a3e4",
+      "materials": "antigravity/SDK-US-006/SDK-CASE-022/2252138d669b80109e7810c2",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -2543,7 +2533,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-02T20:34:29.160345Z"
+        "qualifiedAt": "2026-12-19T09:38:35.984741Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-006",
@@ -2551,10 +2541,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "1d4426d4d69867cf70cfbe9e642190c596a99c99a28266be212067821b7697f8",
+      "adoptionSHA256": "f42f6910794c512839a889642c84c12de6e8013bf959736c11aaa7ae0fa39ffe",
       "caseId": "SDK-CASE-023",
-      "materialSHA256": "40d9f105be8991320686f6497e1d0d50a2b9d99081475cb7124fead827c56988",
-      "materials": "antigravity/SDK-US-006/SDK-CASE-023/f1e82e96381d32327f01e9c6",
+      "materialSHA256": "009c940ff7f54f95e8c9b556d1183ea2a97f7c85e485dc04e373fe3b3bf65930",
+      "materials": "antigravity/SDK-US-006/SDK-CASE-023/6484eec6a9abf289a17b37a1",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -2563,7 +2553,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-02T20:34:29.244138Z"
+        "qualifiedAt": "2026-12-19T09:38:38.617075Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-006",
@@ -2571,10 +2561,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "942b5fba05415948f1e26f1310f1f9887988ca2b1aa46ff704535d91027c866d",
+      "adoptionSHA256": "59f3fb22acdc6d249686f471c877083e599e3025e197f4e478d12222ab5d0702",
       "caseId": "SDK-CASE-024",
-      "materialSHA256": "ac2eb94f3c6f6da123c8208288966b3ad8da53489833b142cd41b224a7676226",
-      "materials": "antigravity/SDK-US-006/SDK-CASE-024/dc9af29b3b6b083f4fd76a7c",
+      "materialSHA256": "9e689f819de12f3bfb5106c6aa86431b0a2acd8c6bf152a87938e879cd216d4e",
+      "materials": "antigravity/SDK-US-006/SDK-CASE-024/b964f82cff3fb33713060958",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -2583,7 +2573,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-02T20:34:29.328161Z"
+        "qualifiedAt": "2026-12-19T09:38:34.798374Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-006",
@@ -2591,10 +2581,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "142c92e6135d70ea145f133f4e7beb1b867f67214aaadcb6e3b39d1323647757",
+      "adoptionSHA256": "04bc68fcec3858f897cdb440d2dbddd552ff82dcd97b05f75eec13eddc8f0df9",
       "caseId": "SDK-CASE-027",
-      "materialSHA256": "d5105d983ae75e40c84bc29e7da33d849c29bb3654604e07dc47c7cc04625b1b",
-      "materials": "antigravity/SDK-US-006/SDK-CASE-027/cb953b05414e5dba410b0c78",
+      "materialSHA256": "9b37984f070c3b4f74ac16730983e30f02c767a6f1ed460a50ddff665234428e",
+      "materials": "antigravity/SDK-US-006/SDK-CASE-027/866a1c5dad55c49ff2cfcf86",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -2603,7 +2593,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-02T20:34:29.416922Z"
+        "qualifiedAt": "2026-12-19T09:06:13.344446Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-006",
@@ -2611,10 +2601,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "75ba6f5a40f9c600dd2e3d9273a80ff700c83cb88e0764fefb8be0cca3cfedc1",
+      "adoptionSHA256": "58e1930279884a1a0284a46d7def0c231a2488e20bab2e7a99a8628b39e40cb9",
       "caseId": "SDK-CASE-031",
-      "materialSHA256": "8063564514a4b166c77e4f0a55d3ea35a0bc9e7b83bc985aedae46b6ae2bd551",
-      "materials": "antigravity/SDK-US-007/SDK-CASE-031/f3cb969b7ac2d97dbf3ff04a",
+      "materialSHA256": "f12b0218f7cd94cf154e560b717187bfddee6209b8d2bbecb793f1331caadfbf",
+      "materials": "antigravity/SDK-US-007/SDK-CASE-031/99080cd36849fef4dad7cb3e",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -2623,7 +2613,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-02T20:34:29.589662Z"
+        "qualifiedAt": "2026-12-19T09:09:01.097665Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-007",
@@ -2631,10 +2621,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "2840e0806fd71f9f9bae23968c0c3679702f17141b802e17c1a5dc907a740db7",
+      "adoptionSHA256": "ec7edeeb05671780b90cde9a42a4774530183afe5a7d354859a94901b8531c93",
       "caseId": "SDK-CASE-043",
-      "materialSHA256": "9fe77666220c972b6c8b6ad1c7c3d78038f555356ba8d24fdbcb9aee44c40dc1",
-      "materials": "codex/SDK-US-008/SDK-CASE-043/0775c0f095e992d0bca41c58",
+      "materialSHA256": "fcfa1d82b07f3476ecc17b40c5e5de0b086f55ed2aaee925e3298f7da185b2fb",
+      "materials": "codex/SDK-US-008/SDK-CASE-043/f1ab8ec6d165eab700a3d4d2",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -2643,7 +2633,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T15:39:11.078625Z"
+        "qualifiedAt": "2026-12-19T09:30:55.582288Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-008",
@@ -2651,10 +2641,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "ba17ef3e524a8d44bbb863cf05d8d95085f0fc7c71e06cb11e2f65c4cbba5311",
+      "adoptionSHA256": "992595a6a6cf70a929f615ab0fb9a45f52c0fe447090251809cbda543c51efde",
       "caseId": "SDK-CASE-044",
-      "materialSHA256": "7fec4553c57e7f6be9f8f9343d5dc7b6c43b69cc0d7721909fb5204320ee84e7",
-      "materials": "codex/SDK-US-001/SDK-CASE-044/47aef3f8ee05a0129ff9216b",
+      "materialSHA256": "64961c6e5483993a97bf72f65b67add193ba7df3b4ec7699fce444836c9d64c9",
+      "materials": "codex/SDK-US-001/SDK-CASE-044/a703dbfc041f7030de7db692",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -2663,7 +2653,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T06:29:55.730681Z"
+        "qualifiedAt": "2026-12-19T09:30:32.797822Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-001",
@@ -2671,10 +2661,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "fc80d23bf0cab3b178267f8acde58374b15d3b876be00a1311968cd237a44caa",
+      "adoptionSHA256": "3e818b4bdb60ac8d83318340a832844cb30b2558143dd0a3a4b7e6caaedb39a7",
       "caseId": "SDK-CASE-045",
-      "materialSHA256": "3400100a903f5246a9de278c55b12235a8e9dad0006f005edacfd83242508bc2",
-      "materials": "codex/SDK-US-006/SDK-CASE-045/32aed833f3480b975d13186c",
+      "materialSHA256": "f782914760e82d32018e45cd4b26f6962ee3d166a9e3c343d72c8f6596a0cb6b",
+      "materials": "codex/SDK-US-006/SDK-CASE-045/3573fe5b431703fd0a74abf0",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -2683,7 +2673,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T11:23:02.513334Z"
+        "qualifiedAt": "2026-12-19T09:31:07.784898Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-006",
@@ -2691,10 +2681,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "da4b343e7a4dd78b57e3911741edfdd07b61ba9de6309d39f345803b73468ae7",
+      "adoptionSHA256": "1e9b76c7fedee8d945d9a8ac77c525b881663fd867f379cf27f1643031654d19",
       "caseId": "SDK-CASE-046",
-      "materialSHA256": "2dbc177141cfdb7806a1be1b0b920a12895b5e15cfc5e45ca6b6a118831b5236",
-      "materials": "codex/SDK-US-002/SDK-CASE-046/5be3e156dd4c1dc16c50a816",
+      "materialSHA256": "642d5b6c27643b6b80be72ec9dcb302bec60338580fee2d76c70795b0e6d8409",
+      "materials": "codex/SDK-US-002/SDK-CASE-046/03bb3951d4153bfa897995e6",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -2703,7 +2693,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T06:29:57.150598Z"
+        "qualifiedAt": "2026-12-19T09:31:46.853923Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-002",
@@ -2711,10 +2701,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "e2f1acf674b122c46349b159013f991266d54da5e536a978e9441241d3c39402",
+      "adoptionSHA256": "4fee5aa5aa4769823b0fd8b6b886750190b6b0428fd35732154e0846653b76ae",
       "caseId": "SDK-CASE-047",
-      "materialSHA256": "48c98b18f5044444ca2349e70a526ff6255d73503e966788cb55c3d8dbe4807d",
-      "materials": "codex/SDK-US-002/SDK-CASE-047/e795492d58628f2e06f15898",
+      "materialSHA256": "6dc9c884734eae50f9760bb94a31df8668802c00d3d61c5112a8ca928856611a",
+      "materials": "codex/SDK-US-002/SDK-CASE-047/7314b4c041db74ce193157e1",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -2723,7 +2713,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T06:29:58.055615Z"
+        "qualifiedAt": "2026-12-19T09:31:29.464061Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-002",
@@ -2731,10 +2721,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "5498f64209dc6450bbc13a5296bd580f6dcea27a9bb8421b693a31537ef98355",
+      "adoptionSHA256": "458c9aaaece18926a34927e2ca2cdd8eac6139e9f0d0e551ed02b5f112f22b85",
       "caseId": "SDK-CASE-043",
-      "materialSHA256": "fe2b03dbd3475c5c027991d1bffdb05c731a22be56dbbfd182ec5e0717aeaac6",
-      "materials": "claude/SDK-US-008/SDK-CASE-043/cf9ad10383c2656eb2a05a5a",
+      "materialSHA256": "5c61356c209835cb3688b219b3d4cc70dc70ce7a7f0450a0780d040ed2138f0b",
+      "materials": "claude/SDK-US-008/SDK-CASE-043/dfd09c7eafb3845ebcc4203e",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -2742,7 +2732,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T06:19:40.391489Z"
+        "qualifiedAt": "2026-12-19T09:12:54.322828Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-008",
@@ -2750,10 +2740,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "01a956c9cfc5f5c866f9b7aa515c84b57af88a02dca3abab531efd9cb2e89897",
+      "adoptionSHA256": "fb7f8432acb66b58816683b7ff618cdca9bedf3f5ff358cbe413291ff26059e0",
       "caseId": "SDK-CASE-044",
-      "materialSHA256": "f67970a2234cd6743d9dc738c6938d5600767e0bf8866650a7121ff4751465bc",
-      "materials": "claude/SDK-US-001/SDK-CASE-044/3bddfe4e7085c7e9ab21bd74",
+      "materialSHA256": "216bff70133bee32ce6962cb2248bc09e09f9480a32dcf7c5bc1e41ba53b6dd2",
+      "materials": "claude/SDK-US-001/SDK-CASE-044/d4735a6550df6b17b31b3835",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -2761,7 +2751,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T06:27:36.908778Z"
+        "qualifiedAt": "2026-12-19T09:11:30.807705Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-001",
@@ -2769,10 +2759,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "e2afdb0046832c08504560fd1fac3340a64c233329ec647dc90a41d97eb3e2da",
+      "adoptionSHA256": "ef6feeaad04a6bc0219c0df585bffc1f6d7fc306d6379f51ede904c171ab19fd",
       "caseId": "SDK-CASE-045",
-      "materialSHA256": "2b48af4a7ac1e60e27eef31126b1f192dbb3542df8026352f6e92e8bc4a9c540",
-      "materials": "claude/SDK-US-006/SDK-CASE-045/27c6cc6bd458d22ca5cfb377",
+      "materialSHA256": "91e3201d43af9b5f62a76ee4a7c4eaf61dc01a2244bc2b933c454f46057236f5",
+      "materials": "claude/SDK-US-006/SDK-CASE-045/667fd4b84407276531035806",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -2780,7 +2770,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T06:27:38.734574Z"
+        "qualifiedAt": "2026-12-19T09:08:59.332613Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-006",
@@ -2788,10 +2778,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "0cfbca0cdacd4095768cc6d4e234f045167b6beefbc0d0e9f1b53082b62d6a0a",
+      "adoptionSHA256": "94641a654d7b9f551f8648b86c6c1efbd030505a4c3f6fdd8aceeedb62fa68ef",
       "caseId": "SDK-CASE-046",
-      "materialSHA256": "52c2b075e9f49bf891c79b304ce7a804e173fba9acf39568cb5dc8f8be26aa75",
-      "materials": "claude/SDK-US-002/SDK-CASE-046/d529331f82ab3e5491368bfe",
+      "materialSHA256": "1db027ed9becd0e497c96f4572f2b613674f9a625f8bc28f4217ea3484795a45",
+      "materials": "claude/SDK-US-002/SDK-CASE-046/37cde988c46bb720a627769d",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -2799,7 +2789,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T06:19:41.238227Z"
+        "qualifiedAt": "2026-12-19T09:08:27.914189Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-002",
@@ -2807,10 +2797,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "da4a0656ae848523cc003ed6b309c4926db2410a71f95cf6dcc6f0e39a4927e8",
+      "adoptionSHA256": "a01080dbf71f9114638f570f3bcb1bcce151d03b56fc201b107c7fad6a433a52",
       "caseId": "SDK-CASE-047",
-      "materialSHA256": "6cdf98e345dd8166df366e8b25097e87474d277d791b1def2ff02abefed0c2f6",
-      "materials": "claude/SDK-US-002/SDK-CASE-047/7e0e44babbcac470495316a7",
+      "materialSHA256": "3959bf7920169ffacf2c71ddc30d540e9ad80f5b38ab8d63691bd82e770887f4",
+      "materials": "claude/SDK-US-002/SDK-CASE-047/c16e2abe0f18e0f7bb65701a",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -2818,7 +2808,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T06:19:41.951031Z"
+        "qualifiedAt": "2026-12-19T09:09:16.425371Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-002",
@@ -2826,19 +2816,19 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "d78c8c0da1c76c6acf5f40b3fc997fe1f4b7fb9f520cccec0743ccbafbb7ad03",
+      "adoptionSHA256": "7e9f077738d9a2bad8aeefc5b61182a1a4111235ecc30af096fc8c5cc9f2af5c",
       "caseId": "SDK-CASE-043",
-      "materialSHA256": "22494c057e0d73aee013d48e7add4987f22e76c403e0a5643b59826196273927",
-      "materials": "pi/SDK-US-008/SDK-CASE-043/df13dc2bbe193f435686177e",
+      "materialSHA256": "6fe34eb04d37f8550be1fac834c2761e1b9b7b204780f14271e150b2eaf22369",
+      "materials": "pi/SDK-US-008/SDK-CASE-043/692e41dbd9b8df4501a0377a",
       "officialSDK": {
         "client": "native-stdio",
         "package": "@earendil-works/pi-coding-agent",
-        "version": "1.6.0"
+        "version": "1.10.0"
       },
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T06:21:14.32779Z"
+        "qualifiedAt": "2026-12-19T09:13:23.70233Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-008",
@@ -2846,19 +2836,19 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "28b3dc309dce04c81942c8f8d9bc18853e6bf63a71205f3f2a115f64b49d425f",
+      "adoptionSHA256": "bcb949c270705a606ecf54505f708f3801b7a92fcfc12c84d40c7d371cfe5094",
       "caseId": "SDK-CASE-044",
-      "materialSHA256": "eb954ccfcd40905a593b7b38e25b46b4e20400bc5227617d759c8be43f07e9dd",
-      "materials": "pi/SDK-US-001/SDK-CASE-044/881ff51f3033dd7cfe5b0eb0",
+      "materialSHA256": "ebd63bb072d63fd365a8b19082074d28c353110b1a05cad4688e5187f217af95",
+      "materials": "pi/SDK-US-001/SDK-CASE-044/3c1623c356509745fedd9312",
       "officialSDK": {
         "client": "native-stdio",
         "package": "@earendil-works/pi-coding-agent",
-        "version": "1.6.0"
+        "version": "1.10.0"
       },
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T06:25:58.381467Z"
+        "qualifiedAt": "2026-12-19T09:13:48.854953Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-001",
@@ -2866,19 +2856,19 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "628928c2c3d4ab23ffbeae34dc5089e50e37187411f47499dd2ddc021434c9cf",
+      "adoptionSHA256": "d434b84c9ae9c8cffcfc4159ea1c221841c1416e7cd26721347c907b1f73da9c",
       "caseId": "SDK-CASE-045",
-      "materialSHA256": "a31da32be39a640b731b4162496986275ceca830321ba2d3ee9fa6f3f792e14d",
-      "materials": "pi/SDK-US-006/SDK-CASE-045/a8045c4d543bbe21961097a8",
+      "materialSHA256": "de96f096f9a9d6e6c8dc04b735e2ce73ecb482ce217e9d7bdfb2137fc7a8fff4",
+      "materials": "pi/SDK-US-006/SDK-CASE-045/cf60b992d7d61642617d5cb1",
       "officialSDK": {
         "client": "native-stdio",
         "package": "@earendil-works/pi-coding-agent",
-        "version": "1.6.0"
+        "version": "1.10.0"
       },
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T06:23:38.899888Z"
+        "qualifiedAt": "2026-12-19T09:14:17.430484Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-006",
@@ -2886,21 +2876,21 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "453135c77bb791b49307f36edf5f1910fc5b175a6039f8f2a5351315d57b5b8c",
+      "adoptionSHA256": "41b88a572300b44e27820095ef1a42d8ba45fddc782c884e0b8094c54d3b7d30",
       "caseId": "SDK-CASE-046",
-      "materialSHA256": "7ad27dff7066b56d99ab7373ba236da85aacaa9c149aa7559e6c1851e3948e42",
-      "materials": "pi/SDK-US-002/SDK-CASE-046/aa3c695b80249dadd6cccb23",
+      "materialSHA256": "f79807b930bb9c008f81036f1e023d5f71490b1bd7afeb4fa580cfe45cc97045",
+      "materials": "pi/SDK-US-002/SDK-CASE-046/24e55870c950623bf95a45b4",
       "officialSDK": {
         "client": "native-stdio",
-        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
-        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+        "extensionRevision": "64c965e1cc8171e62df96a248552271e31b264a8",
+        "extensionSHA256": "e4ebcd13a4251d116b4d7d3a96f4c701cfea563c664f83d27547f18476383b49",
         "package": "@earendil-works/pi-coding-agent",
-        "version": "1.6.0"
+        "version": "1.10.0"
       },
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T06:23:40.154875Z"
+        "qualifiedAt": "2026-12-19T09:14:45.749939Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-002",
@@ -2908,21 +2898,21 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "95111b2d00d215622f395ede978d7736ad4828d4e14c7f7cdb757c08b153e627",
+      "adoptionSHA256": "6cfea39f6560d037f1982a7e4d9771f1fc89c1efe074b18f82c11d25424ad243",
       "caseId": "SDK-CASE-047",
-      "materialSHA256": "3016d7e6326824726763d3ec31de96c9c5880ab5c1459fabe4e55d445afd9d12",
-      "materials": "pi/SDK-US-002/SDK-CASE-047/3472f07552a2f2f3a9f25af8",
+      "materialSHA256": "67687dcc73dbe4c597bbb4c4f371f2584d92478dd42ab664ec8b46bf81ba4903",
+      "materials": "pi/SDK-US-002/SDK-CASE-047/172c3375c6c299b16064d9a7",
       "officialSDK": {
         "client": "native-stdio",
-        "extensionRevision": "06cee197dfd031760d9a643eee9bcdecb4ceaeb0",
-        "extensionSHA256": "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d",
+        "extensionRevision": "64c965e1cc8171e62df96a248552271e31b264a8",
+        "extensionSHA256": "e4ebcd13a4251d116b4d7d3a96f4c701cfea563c664f83d27547f18476383b49",
         "package": "@earendil-works/pi-coding-agent",
-        "version": "1.6.0"
+        "version": "1.10.0"
       },
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T06:23:41.3993Z"
+        "qualifiedAt": "2026-12-19T09:15:07.138916Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-002",
@@ -2930,10 +2920,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "68c29fdc041620c2b4c300a1afd3e6a46802c2778fbc3d1a568a396d80c24200",
+      "adoptionSHA256": "14cf082a6803fc47b64781a075c5863389ba70ab4495656b45d9953ce1bf52eb",
       "caseId": "SDK-CASE-043",
-      "materialSHA256": "5fd5e9e08d624f9a77e3ac363cff2d65d7a5f025782b6454e5735e7c151bc902",
-      "materials": "antigravity/SDK-US-008/SDK-CASE-043/98bcda1d5143a9bf8de7ebf8",
+      "materialSHA256": "427953d213457df2674eff084024867a14b9af647c404991360d728b2f3f1cf8",
+      "materials": "antigravity/SDK-US-008/SDK-CASE-043/862426690849fc34c2f09b68",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -2942,7 +2932,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T06:23:18.353231Z"
+        "qualifiedAt": "2026-12-19T09:08:03.100344Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-008",
@@ -2950,10 +2940,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "b38649b0111365eb9c4881cd5a4f7c9f67fef44cdfa8cd6f8ac6ae308d8e8fda",
+      "adoptionSHA256": "4fee3c0549b0f0646c869befc86a201ae746b5512e52b0590d72e0853c638324",
       "caseId": "SDK-CASE-044",
-      "materialSHA256": "36f267d09398dd1414c640b2c0b6d3ee6bb9031311dc7d17eb8b52a2f65ed099",
-      "materials": "antigravity/SDK-US-001/SDK-CASE-044/75f9699900e2e4cc16e14d58",
+      "materialSHA256": "d8286e7cf51b00aa834f375b11c1b1c62d88e42be407b103ef4a7dd75a152c4d",
+      "materials": "antigravity/SDK-US-001/SDK-CASE-044/eb51bee622e5434b6c4021db",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -2962,7 +2952,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T06:25:26.312965Z"
+        "qualifiedAt": "2026-12-19T09:08:42.643648Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-001",
@@ -2970,10 +2960,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "dffdcfa91809b79b4c53f3bc158e820d093596346edef5cb7112bd1fce024d90",
+      "adoptionSHA256": "6df02648bf96fb1aa0a3ede113a949de8c8f625109f4b1dcf00432fbb2838ae5",
       "caseId": "SDK-CASE-045",
-      "materialSHA256": "57d3acecaebc7638dabd3fedc47e56f6f8481fa07cc44aa160b8f104b8dd44d0",
-      "materials": "antigravity/SDK-US-006/SDK-CASE-045/2e35e19c8f44f31e48edc257",
+      "materialSHA256": "7d9abd072c31a925467f0fb42ae8d22194e2f7eadb514d4a03ca5fd93ac4975d",
+      "materials": "antigravity/SDK-US-006/SDK-CASE-045/f28b6c68139b6137f74d438a",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -2982,7 +2972,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T06:23:54.289975Z"
+        "qualifiedAt": "2026-12-19T09:13:03.467371Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-006",
@@ -2990,10 +2980,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "77a9ba57cb817afcd8aff48a0fb2b53937e47a0428801afd12edc3dd3600308d",
+      "adoptionSHA256": "49800e984ffeb3575ab3c1b5ea125c19f9746ba7f61c6486efbbd613e46a2c0e",
       "caseId": "SDK-CASE-046",
-      "materialSHA256": "533d0ba7877d3d5c5508c0ec6bb9b9703bfc4391668d72f275efa8c3fc32b3c4",
-      "materials": "antigravity/SDK-US-002/SDK-CASE-046/7e3cdac6d280f5b1f81358f0",
+      "materialSHA256": "f33218df0d0985d27b6541186a13634293e4a465119bf2329860e73ab45441d5",
+      "materials": "antigravity/SDK-US-002/SDK-CASE-046/5c5d9c4c9d2a5965226b1075",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -3002,7 +2992,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-10T19:12:20.401346Z"
+        "qualifiedAt": "2026-12-19T09:09:16.048511Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-002",
@@ -3010,10 +3000,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "be49e5d0346bda4381e42d80aeeeba0f3471f3c3cbba6dc192e3c6a8b310e2ec",
+      "adoptionSHA256": "a2f79c617821c013dd7b40ab3f698d1b701730904b81701652fd26bdefd052ff",
       "caseId": "SDK-CASE-047",
-      "materialSHA256": "be4ee08a725da3deb3d5194147e7cae9c1aff812e280646de7ce58c9f6ebcb6b",
-      "materials": "antigravity/SDK-US-002/SDK-CASE-047/814712826c58114fccb7db42",
+      "materialSHA256": "8a5232eb6f5379f50d0387e5053383a34f5e1b07231116c5019c300ce596c685",
+      "materials": "antigravity/SDK-US-002/SDK-CASE-047/038859edcfb2abdb82ca2cb3",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -3022,7 +3012,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-10T19:12:51.974104Z"
+        "qualifiedAt": "2026-12-19T09:09:29.170033Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-002",
@@ -3210,10 +3200,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "b8be8795486f561a12f94bb44d0e938edb820428a57c8a897b283ffb0b2f7adb",
+      "adoptionSHA256": "ccb4c33ef92e0416dde3ba38f302aa792af08f2accfd2682ea822361aacdfd20",
       "caseId": "SDK-CASE-052",
-      "materialSHA256": "e6d73e3dc07bc8da890d6209237250e8e4c2ea1bd41f0eeeb6c339a0dc773fe7",
-      "materials": "antigravity/SDK-US-001/SDK-CASE-052/8fd3dff3133b3e331b14d038",
+      "materialSHA256": "57bac12b62219c1a0b7df9e6850494b5870ab5e3e480b5988f16e47e80a19354",
+      "materials": "antigravity/SDK-US-001/SDK-CASE-052/aabdd1f98ae30f42b1bdf762",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -3222,7 +3212,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-10T19:19:24.875247Z"
+        "qualifiedAt": "2026-12-19T10:48:53.210141Z"
       },
       "requirement": "optional",
       "storyId": "SDK-US-001",
@@ -3707,10 +3697,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "22304992a3517027cc1dc6d3b733f21835504c972ece8ea7e03a45a53ed2436b",
+      "adoptionSHA256": "104b55664dc617eb982c8f0508574bfc9ff5dd3440899b624042ee4c1eb419f5",
       "caseId": "SDK-CASE-062",
-      "materialSHA256": "b1b764c1987182f3b397732158547e9f4f8451b8412803273076c6a16a108216",
-      "materials": "codex/SDK-US-003/SDK-CASE-062/4432203159887988eacc006c",
+      "materialSHA256": "ce0227cfeea81ff20a379983e50a4ecc3f01d72f4b1aea7c4a1b61bf9c2eb16e",
+      "materials": "codex/SDK-US-003/SDK-CASE-062/9542549108325aab5d910345",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -3719,7 +3709,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-03T15:40:32.411905Z"
+        "qualifiedAt": "2026-12-19T09:11:13.251945Z"
       },
       "requirement": "optional",
       "storyId": "SDK-US-003",
@@ -3781,10 +3771,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "894f00d6af9aa60c14e1b6ef9fcc6a4df1e53c17a90cfa08ffad58f8bc6d0dce",
+      "adoptionSHA256": "e55dd972f3bdde27ad428675b3e8b37fee56a97b1f3151d7a6e69eb3f0637826",
       "caseId": "SDK-CASE-063",
-      "materialSHA256": "62e5681efa2b7767d9f83760900ebf4ecbbb652aa41bd575bb956ab7edd65e72",
-      "materials": "antigravity/SDK-US-001/SDK-CASE-063/e5337331bf7c5ed836a1765e",
+      "materialSHA256": "84d08935fdeb70e3456282710db6d8ae045c8c5dee578d79644aa128ca02721e",
+      "materials": "antigravity/SDK-US-001/SDK-CASE-063/c2d83d4f3f7f7ad5b095e0a1",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -3793,7 +3783,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-10T19:19:27.644932Z"
+        "qualifiedAt": "2026-12-19T10:51:12.482283Z"
       },
       "requirement": "optional",
       "storyId": "SDK-US-001",
@@ -3828,10 +3818,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "20de3377fa59d0a48f594101b3fa60d28856fb8ae75ab3b86ad1bff95f34683a",
+      "adoptionSHA256": "64fbcf2e68dd6c06d06a9c1dbc9d5eebecb2e0a62c044ccad98401e803ee4096",
       "caseId": "SDK-CASE-064",
-      "materialSHA256": "3b68908e737e67431762a64abdc4795d6bc95bec7e79024c151b6398e67e3fe5",
-      "materials": "antigravity/SDK-US-001/SDK-CASE-064/98abdd2011d8c465ead79e85",
+      "materialSHA256": "c21c6d899609b036bfc69c00f721704827111bcde356e2cfcaee64ac590c7fc1",
+      "materials": "antigravity/SDK-US-001/SDK-CASE-064/7e2a4235406d2560b26dfdc6",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -3840,7 +3830,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-10T19:19:29.717194Z"
+        "qualifiedAt": "2026-12-19T10:51:15.065803Z"
       },
       "requirement": "optional",
       "storyId": "SDK-US-001",

@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "version": 1,
+    "transport": "stdio-jsonl"
+  },
+  "proxyVersion": "devel",
+  "captureStatus": "complete",
+  "native": {
+    "executable": "/opt/zerobrew/Cellar/pi-coding-agent/1.10.0/bin/pi",
+    "sha256": "05b71fee980ced28ab968d0f288e4d70587dde8e23f5b7fc7f4b1847cc758c74",
+    "args": [
+      "--mode",
+      "rpc",
+      "--model",
+      "magpie/group/free-worker",
+      "--no-extensions",
+      "--no-skills",
+      "--no-context-files",
+      "--no-prompt-templates",
+      "--session-dir",
+      "/private/tmp/sdk-pi-j2uo7x6n/batch/045/runtime/executions/44ccb58648a18d37a408ad331144a0e6/config/sessions/admission",
+      "--append-system-prompt",
+      "/private/tmp/sdk-pi-j2uo7x6n/batch/045/runtime/official/f59540c7cfad0b7b7258020f052617cf/pi-system-prompt-resume.txt",
+      "--session",
+      "/private/tmp/sdk-pi-j2uo7x6n/batch/045/runtime/executions/44ccb58648a18d37a408ad331144a0e6/config/sessions/admission/2026-12-19T09-10-55-355Z_01a28d91-8a79-76e0-8ff0-1151c8827c80.jsonl"
+    ],
+    "cwd": "/private/tmp/sdk-pi-j2uo7x6n/batch/045/runtime/executions/44ccb58648a18d37a408ad331144a0e6/workspace",
+    "version": "1.10.0"
+  },
+  "files": {
+    "raw.jsonl": "2a5739328fa8b88a8f6b26dbd0a33416e38423f8dea2dd1f3dbadea1557d89a3",
+    "stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "transport.json": "38ca2f26e76206fb7e8d79293bc240907980fbb2589ebc9aefa7ea26f36334ed"
+  }
+}

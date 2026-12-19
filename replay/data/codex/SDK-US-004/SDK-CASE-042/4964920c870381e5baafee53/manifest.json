@@ -1,0 +1,47 @@
+{
+  "captureStatus": "complete",
+  "credentialScan": "pass",
+  "files": {
+    "official-origin.json": "d5e2954b78197273dbc8c83e6887af15ce61d4609e65f79d8e798d6bd000ac1a",
+    "origin/main.json": "5502ccf4d49913ebc4a6916ca0a69b7129d335878824874b9a543cd4beed065d",
+    "plan.json": "2e58eb2c318e9fec38c677dd14e439ef7cddf16978c5cd9347ea75d08d7b0958",
+    "raw/manifest.json": "1c0653bf875c03de7e96d4fd8059e3de24905826c444a55a7e56c2e7ec055346",
+    "raw/raw.jsonl": "4573e383a888bfcab79e71f35b231f10712a129163988ed14678ee3489c06165",
+    "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/transport.json": "be5b53c9f2194969e3d2909651920010ff6b072ac4cb4cea1abcc56901c9080d",
+    "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+    "source-plan.json": "8999526d6a8ce78566484b1d4feea152385288d9f332e21d4d7a2f259fa87c3f"
+  },
+  "materialFormatVersion": 3,
+  "native": {
+    "args": [
+      "app-server",
+      "--listen",
+      "stdio://",
+      "-c",
+      "features.default_mode_request_user_input=true",
+      "-c",
+      "features.shell_tool=false",
+      "-c",
+      "project_root_markers=[]",
+      "-c",
+      "project_doc_max_bytes=0"
+    ],
+    "cwd": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/codex/second/042/runtime/executions/bb319e284b8875314f08869e73e32604/workspace",
+    "executable": "/Users/jim/.bun/install/global/node_modules/@openai/codex/bin/codex.js",
+    "sha256": "f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "version": "codex-cli 0.179.0"
+  },
+  "planSHA256": "2e58eb2c318e9fec38c677dd14e439ef7cddf16978c5cd9347ea75d08d7b0958",
+  "provenance": "capture",
+  "proxyVersion": "v0.3.1-0.20261219083826-7590811831bb",
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "transport": "stdio-jsonl",
+    "version": 1
+  },
+  "runSHA256": "be5b53c9f2194969e3d2909651920010ff6b072ac4cb4cea1abcc56901c9080d",
+  "schemaVersion": 1,
+  "sourcePlanSHA256": "8999526d6a8ce78566484b1d4feea152385288d9f332e21d4d7a2f259fa87c3f",
+  "status": "captured"
+}

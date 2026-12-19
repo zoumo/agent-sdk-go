@@ -1,0 +1,83 @@
+{
+  "args": [
+    "acp",
+    "--stdio",
+    "--disable-telemetry"
+  ],
+  "behavior": {
+    "case": "conversation.follow-mixed-input",
+    "variant": "text-image",
+    "provider": "antigravity",
+    "legacyCase": "SDK-CASE-004",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+  },
+  "case": {
+    "id": "SDK-CASE-004",
+    "outOfScope": [
+      "内嵌文档或含文档的组合（050）",
+      "仅文本或使用工具获取图片内容"
+    ],
+    "scope": "核对同一次结构化提交中的文本和图片及对应结果。",
+    "storyId": "SDK-US-001"
+  },
+  "caseId": "SDK-CASE-004",
+  "cliSHA256": "63c6859a9bd937c73085e416c2edeaecf9e676c5761b0b770e905d71b91dc91e",
+  "cliVersion": "1.6.1",
+  "driverProfile": "structured-input",
+  "historyBindings": [],
+  "model": "gemini-4-neon",
+  "modelBackend": "loopback",
+  "project": "/replay/workspace",
+  "prompts": [
+    "Read the four digits in the attached image and the identifier in the separate text block. Reply in that order, separated by | and without spaces. Do not use tools."
+  ],
+  "provider": "antigravity",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {
+      "antigravityExpectedText": "8265|TEXT-EMBER-617"
+    },
+    "case": {
+      "id": "SDK-CASE-004",
+      "outOfScope": [
+        "内嵌文档或含文档的组合（050）",
+        "仅文本或使用工具获取图片内容"
+      ],
+      "scope": "核对同一次结构化提交中的文本和图片及对应结果。",
+      "storyId": "SDK-US-001"
+    },
+    "caseId": "SDK-CASE-004",
+    "configuration": {},
+    "driverProfile": "structured-input",
+    "files": {
+      "numbers.txt": "7\n11\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "antigravityPromptAttachments": [
+        {
+          "data": "iVBORw0KGgoAAAANSUhEUgAAAJgAAAA4CAAAAAAktW4TAAAAaUlEQVR4nO3OQQqAMAxFwd7/0rqvBP001C7m7UISmHEd2vgbUAWWBpYGlvaAjaJdezAwMLAuWDV335d3YGBgYIuwuV17MDAwsC7Y1zn9f7sHAwMD64LN7dqDgYGBrcJOCSwNLA0s7VjYDU0Ga7yOUtRXAAAAAElFTkSuQmCC",
+          "mimeType": "image/png",
+          "type": "image"
+        },
+        {
+          "text": "TEXT-EMBER-617",
+          "type": "text"
+        }
+      ],
+      "inputKind": "mixed"
+    },
+    "prompts": [
+      "Read the four digits in the attached image and the identifier in the separate text block. Reply in that order, separated by | and without spaces. Do not use tools."
+    ],
+    "provider": "antigravity",
+    "reason": "",
+    "requiredRequests": [],
+    "storyId": "SDK-US-001"
+  },
+  "sourcePlanSHA256": "d095085255fbae0d34153432a2cc523bc13ee60cc00a62169fa7f9d4bb0251da",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-001",
+  "storyId": "SDK-US-001"
+}

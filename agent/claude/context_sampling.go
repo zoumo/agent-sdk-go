@@ -28,7 +28,8 @@ func (s *session) startContextSampling() {
 	if s.provider.config.DisableContextSampling || s.closed {
 		return
 	}
-	s.contextSampling.lifetime, s.contextSampling.cancel = context.WithCancel(context.Background())
+	lifetime, cancel := context.WithCancel(context.Background())
+	s.contextSampling = contextSampling{lifetime: lifetime, cancel: cancel}
 	s.requestContextSampleLocked()
 }
 

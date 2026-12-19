@@ -231,6 +231,12 @@ func TestRemovedTestifyCLISurfaceGateCatchesRegressions(t *testing.T) {
 			want: "process-oriented simulation connection contract",
 		},
 		{
+			name: "OpenCode wire launcher field",
+			file: "client/opencode/internal/wire/client.gen.go",
+			body: "package wire\n\ntype badConnection struct { Launcher string `json:\"launcher\"` }\n",
+			want: "process-oriented simulation connection contract",
+		},
+		{
 			name: "simulation command field",
 			file: "tests/simulation/session.go",
 			body: "package main\n\ntype badConnection struct {\n\tCommand string `json:\"command\"`\n}\n",
@@ -270,6 +276,8 @@ func TestRemovedTestifyCLISurfaceGatePreservesExclusions(t *testing.T) {
 		writeGateFixture(t, root, name, "package types\n\ntype Message struct { PID int `json:\"pid\"` }\n")
 	}
 	writeGateFixture(t, root, "client/pi/session.go", "package pi\n\ntype response struct { Command string `json:\"command\"` }\n")
+	writeGateFixture(t, root, "client/opencode/internal/wire/client.gen.go",
+		"package wire\n\ntype Message struct { Command string `json:\"command\"` }\ntype Server struct { PID int `json:\"pid\"` }\n")
 	writeGateFixture(t, root, "agent/antigravity/session_test.go",
 		"package antigravity\n\nimport native \"github.com/zoumo/agent-sdk-go/client/antigravity\"\n\nvar disconnect = native.ErrDisconnected\n")
 	writeGateFixture(t, root, "tests/fixture_test.go", "package tests\n\nvar receipt = \"receipt.json\"\n")

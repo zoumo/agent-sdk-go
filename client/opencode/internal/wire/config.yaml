@@ -1,0 +1,40 @@
+package: wire
+generate:
+  models: true
+  client: true
+output-options:
+  response-type-suffix: HTTPResponse
+  include-operation-ids:
+    - server.info
+    - session.create
+    - session.get
+    - session.list
+    - session.prompt
+    - session.interrupt
+    - session.permission.reply
+    - session.inbox.list
+    - session.message.get
+    - session.message.list
+    - session.switchModel
+    - session.form.create
+    - session.form.list
+    - session.form.cancel
+    - session.form.reply
+    - session.update
+    - session.permission.create
+    - session.permission.list
+    - experimental.session.instructions.entry.put
+    - experimental.session.instructions.entry.list
+    - experimental.session.instructions.entry.remove
+    - experimental.mcp.add
+    - experimental.mcp.remove
+    - mcp.list
+  name-normalizer: ToCamelCaseWithInitialisms
+  # Preserve millisecond timestamps in OpenCode's unformatted numbers.
+  type-mapping:
+    number:
+      default:
+        type: float64
+  overlay:
+    path: overlay.yaml
+    strict: true

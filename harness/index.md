@@ -61,6 +61,7 @@ license: Apache-2.0
 * [ADR 0011](adr/0011-native-background-discovery.md) - 确定后台工作的三类引用及原生发现证据。
 * [ADR 0012](adr/0012-background-cancel-capability.md) - 说明后台取消对象的授权边界及停止证据。
 * [ADR 0013](adr/0013-session-uncertainty.md) - 说明提交结果未知时如何继续运行，以及共享会话中的事件可见性与操作权限。
+* [ADR 0014](adr/0014-opencode-shared-mcp.md) - 记录 OpenCode Server 在同一 Location 共享 MCP 配置的边界与升级复验条件。
 
 ## 维护记录
 

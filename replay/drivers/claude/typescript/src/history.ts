@@ -65,9 +65,11 @@ export async function runHistoryCase(plan: JsonObject, runtime: DriverRuntime, r
 }
 
 async function runSavedHistory(run: HistoryRun, plan: JsonObject, prompts: string[], parameters: JsonObject): Promise<void> {
-    const target = (plan.caseId === 'SDK-CASE-033' ? 'messages'
+    const target = (plan.caseId === 'SDK-CASE-033' ? 'metadata'
         : plan.caseId === 'SDK-CASE-036' ? 'pagination' : 'child-messages');
-    if (parameters.historyTarget !== target) {
+    // The original 033 recordings included message content, now covered by 043.
+    const legacyMessages = target === 'metadata' && parameters.historyTarget === 'messages';
+    if (parameters.historyTarget !== target && !legacyMessages) {
         throw new Error('history target differs from the bound case');
     }
     const session = await runHistoryPeer(run, 'main', {
@@ -86,9 +88,13 @@ async function runSavedHistory(run: HistoryRun, plan: JsonObject, prompts: strin
     if (!info || info.sessionId !== sessionId) {
         throw new Untriggered('discovered history lacks metadata for the executed session');
     }
+    receipts.push({ get_session_info: info });
+    if (target === 'metadata' && !legacyMessages) {
+        return;
+    }
     const messages = await sdk.getSessionMessages(sessionId, { ...options, limit: 100 });
     requireMessages(messages, sessionId);
-    receipts.push({ get_session_info: info }, { get_session_messages: messages });
+    receipts.push({ get_session_messages: messages });
     if (target === 'pagination') {
         if (messages.length < 2 || messages.length >= 100) {
             throw new Untriggered('saved history cannot prove complete multi-slice coverage');

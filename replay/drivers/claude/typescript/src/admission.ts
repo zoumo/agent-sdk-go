@@ -103,9 +103,19 @@ async function readMainHistory(run: HistoryRun, prompts: string[]): Promise<void
     const expected = prompts.flatMap((prompt, i) => [
         { role: 'user', text: prompt }, { role: 'assistant', text: answers[i] },
     ]);
-    if (messages.length !== expected.length || new Set(messages.map(message => message.uuid)).size !== expected.length
-        || messages.some((message, i) => !message.uuid || message.session_id !== sessionId || message.parent_tool_use_id != null
-            || message.type !== expected[i].role || fields(message.message).role !== expected[i].role
+    // Claude may save a thinking block separately before the same reply's text.
+    // Preserve all native rows in the receipt and compare the ordered text turns.
+    const turns = messages.filter((message, i) => {
+        const { id, content } = fields(message.message);
+        const next = messages[i + 1];
+        return !(message.type === 'assistant' && next?.type === 'assistant'
+            && typeof id === 'string' && id.length > 0 && fields(next.message).id === id
+            && Array.isArray(content) && content.length > 0 && content.every(block => fields(block).type === 'thinking'));
+    });
+    if (new Set(messages.map(message => message.uuid)).size !== messages.length
+        || messages.some(message => !message.uuid || message.session_id !== sessionId || message.parent_tool_use_id != null
+            || fields(message.message).role !== message.type)
+        || turns.length !== expected.length || turns.some((message, i) => message.type !== expected[i].role
             || projectedText(fields(message.message).content)?.trim() !== expected[i].text)) {
         throw new Untriggered('saved Claude main history differs from the two observed turns or their native order');
     }

@@ -105,6 +105,8 @@ func run() (err error) {
 
 ## Compatibility
 
+The minimum supported Codex CLI and app-server version is **0.179.0**. For remote connections, check the server identity returned by `Client.ServerInfo()`. Startup uses native initialization and capability negotiation.
+
 The source/schema target is Codex **0.177.3** at `58a34cdec07973026e933ce8ee6d436df11d22b9`. Compatibility is documented per method and workflow. [Capability inventory](docs/protocol/capabilities.json) · [Protocol provenance](docs/protocol/README.md) · [Native protocol design](../../harness/modules/codex/native-protocol.md)
 
 Raw `Call`/types support is not workflow support: steering/work queues, thread administration (delete/rename/compact), hooks/plugins, MCP server discovery or management, realtime, credential management, and durable recovery are out of scope. Run the [offline checks](../../docs/testing.md#run-the-offline-checks) for your SDK revision; see the [fixed recording index](../../replay/data/index.json) and [opt-in CLI checks](../../docs/testing.md#opt-in-real-cli-checks) for live evidence boundaries.

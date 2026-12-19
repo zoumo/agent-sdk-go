@@ -234,7 +234,7 @@ func (s *session) publishableBackgroundLocked() (*agent.StateUpdatePayload, erro
 		}
 		items = append(items, item)
 	}
-	return s.background.Update(s.background.Revision(), s.foregroundStateLocked(), items)
+	return s.background.Update(s.foregroundStateLocked(), items)
 }
 
 func (s *session) CancelBackground(ctx context.Context, cancel *agent.BackgroundCancel) error {

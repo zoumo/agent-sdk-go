@@ -1,0 +1,22 @@
+{
+  "transport": "stdio",
+  "tool": "replay_token",
+  "marker": "REPLAY_MCP_479326a52fe0c1dfb4aa1d4cb7869324",
+  "server": {
+    "args": [
+      "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/claude/b046/fixture/runtime/executions/9bd91d9c43e2a844783ec5504fb64a62/claude-mcp-fixture.cjs",
+      "stdio",
+      "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/claude/b046/fixture/runtime/executions/9bd91d9c43e2a844783ec5504fb64a62/claude-mcp-calls.jsonl"
+    ],
+    "command": "/Users/jim/.local/share/mise/installs/node/24.21.0/bin/node",
+    "type": "stdio"
+  },
+  "evidence": {
+    "protocolVersion": "2026-07-28",
+    "transport": "stdio",
+    "firstMethod": "server/discover",
+    "firstProtocolVersion": "2026-07-28",
+    "callProtocolVersion": "2026-07-28",
+    "marker": "REPLAY_MCP_479326a52fe0c1dfb4aa1d4cb7869324"
+  }
+}

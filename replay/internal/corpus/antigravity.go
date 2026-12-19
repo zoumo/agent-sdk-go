@@ -10,6 +10,8 @@ func AntigravityTwoConnections(plan tool.Object) bool {
 		return false
 	}
 	switch plan["driverProfile"] {
+	case "mcp-tool-approval":
+		return plan["caseId"] == "SDK-CASE-040" && plan["childHistoryConnection"] == "probe"
 	case "continuation", "main-history-read", "ordinary-resume", "additional-system-prompt":
 		return true
 	default:

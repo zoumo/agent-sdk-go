@@ -8,8 +8,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-
-	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaytest/builtintest"
 )
 
 // The legacy capture is synthetic. Its immutable business/capture facts remain
@@ -36,7 +34,8 @@ out = pathlib.Path(runtime['output'])
 (out / 'result.json').write_text(json.dumps({'status':'passed','sdk':report['officialSDK']}))
 `
 	installPythonDriver(t, drivers, "claude", python, driver)
-	_, frozen := builtintest.BuiltinTranscript(t, "claude", "SDK-CASE-001", "main")
+	frozen, err := filepath.Abs("../../../replay/data/claude/SDK-US-001/SDK-CASE-001/a20a91079e61b0c328b17d36")
+	require.NoError(t, err)
 	fixture := prepareFixture(t, env, "--recording", frozen)
 	registry := materialIndex(t, fixture)
 	material := obj(array(registry["materials"])[0])

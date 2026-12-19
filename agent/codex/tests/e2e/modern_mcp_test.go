@@ -34,7 +34,7 @@ func TestCodexModernMCP(t *testing.T) {
 	version.Env = []string{"HOME=" + t.TempDir(), "PATH=" + os.Getenv("PATH")}
 	output, err := version.Output()
 	require.NoError(t, err)
-	require.Regexp(t, `^codex(?:-cli)? 0\.177\.3$`, strings.TrimSpace(string(output)))
+	require.Regexp(t, `^codex(?:-cli)? 0\.179\.0$`, strings.TrimSpace(string(output)))
 
 	for _, transport := range []mcp.Transport{mcp.TransportStdio, mcp.TransportHTTP} {
 		t.Run(string(transport), func(t *testing.T) {

@@ -1,0 +1,47 @@
+{
+  "captureStatus": "complete",
+  "credentialScan": "pass",
+  "files": {
+    "official-origin.json": "382f0ed2d62bd80758ecd6991d2dfa6222f74d930715cc88f444978f1ad924d8",
+    "origin/main.json": "69a2fdcda6320d745bed246298c2ebad03d27c346a0ddb8a2423dbf172c734f4",
+    "plan.json": "8d05c7f593adfd85dec9c19631e1ce7d1719f923a1121dbd8910507933e0671a",
+    "raw/manifest.json": "b634d5b0bf91427b419d2c0665591cebeabd39de8a07d1c4cc89a000dacbab48",
+    "raw/raw.jsonl": "8c0aa3b82149275fb58bc70ac8e5ddc0de0ba138c27adc6e23c8e0caf30d928d",
+    "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/transport.json": "b8560b64947b084209ed1d09bd6e435a5e4841c160357ee4dcec8536464cc730",
+    "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+    "source-plan.json": "4399d5c6615fbd7551ce5de9066e9057bd512b2c837e362ef1f8f5e84b01f658"
+  },
+  "materialFormatVersion": 3,
+  "native": {
+    "args": [
+      "app-server",
+      "--listen",
+      "stdio://",
+      "-c",
+      "features.default_mode_request_user_input=true",
+      "-c",
+      "sandbox_mode=\"read-only\"",
+      "-c",
+      "project_root_markers=[]",
+      "-c",
+      "project_doc_max_bytes=0"
+    ],
+    "cwd": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/codex/second/010/runtime/executions/b61fccecd559eda8cf53fa1d560d7b98/workspace",
+    "executable": "/Users/jim/.bun/install/global/node_modules/@openai/codex/bin/codex.js",
+    "sha256": "f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "version": "codex-cli 0.179.0"
+  },
+  "planSHA256": "8d05c7f593adfd85dec9c19631e1ce7d1719f923a1121dbd8910507933e0671a",
+  "provenance": "capture",
+  "proxyVersion": "v0.3.1-0.20261219083826-7590811831bb",
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "transport": "stdio-jsonl",
+    "version": 1
+  },
+  "runSHA256": "b8560b64947b084209ed1d09bd6e435a5e4841c160357ee4dcec8536464cc730",
+  "schemaVersion": 1,
+  "sourcePlanSHA256": "4399d5c6615fbd7551ce5de9066e9057bd512b2c837e362ef1f8f5e84b01f658",
+  "status": "captured"
+}

@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "version": 1,
+    "transport": "stdio-jsonl"
+  },
+  "proxyVersion": "devel",
+  "captureStatus": "complete",
+  "native": {
+    "executable": "/Users/jim/bin/claude",
+    "sha256": "39d7ba5f84e5f1d1a726f14c97e49f5cc0ceb8a6c7b86c3144a48ecfbc0842e9",
+    "args": [
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--include-partial-messages",
+      "--permission-prompt-tool",
+      "stdio",
+      "--print",
+      "--system-prompt",
+      "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/claude/b012/fixture/runtime/routes/record/workspace\". Use paths relative to this directory.",
+      "--no-session-persistence",
+      "--settings",
+      "{\"permissions\":{\"ask\":[\"Read\"]}}",
+      "--setting-sources",
+      "user",
+      "--disable-slash-commands",
+      "--strict-mcp-config",
+      "--model",
+      "group/free-worker"
+    ],
+    "cwd": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/claude/b012/fixture/runtime/executions/3102ac7f112e6b980d467cc7e29a9796/workspace",
+    "version": "2.1.341 (Claude Code)"
+  },
+  "files": {
+    "raw.jsonl": "65b806c0020f0efc70d7377b42e41899f23aa99b60010249733226a313f6d0cc",
+    "stderr.raw": "1e0c298ce999d3febf591df9082aa20410ce847a31b9fc696b323bd6ed191e8c",
+    "transport.json": "8747826c350cddf84adff4c3fc9c6785862774ae694c90648e19d20319d0800a"
+  }
+}

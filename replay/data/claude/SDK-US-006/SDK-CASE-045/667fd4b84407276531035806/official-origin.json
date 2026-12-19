@@ -1,0 +1,13 @@
+{
+  "runId": "a13ab2e86cd6d44056aa4304bdc452fa",
+  "fixtureId": "5b3080902f31a71f56f08a960a58eff2",
+  "caseId": "SDK-CASE-045",
+  "agentType": "claude",
+  "recordSourceSHA256": "e54998d278bbc0002e950a83a680b8449fdfba007b665b3a9b12e572aa2e2a44",
+  "sourceSHA256": "e54998d278bbc0002e950a83a680b8449fdfba007b665b3a9b12e572aa2e2a44",
+  "driverSHA256": "f2287d8e2e38777917579865346e7692eb60656ed8194d4eead7af04817ee397",
+  "connections": [
+    "main",
+    "probe"
+  ]
+}

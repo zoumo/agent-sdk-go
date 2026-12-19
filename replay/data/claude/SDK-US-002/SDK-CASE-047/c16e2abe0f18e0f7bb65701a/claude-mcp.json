@@ -1,0 +1,17 @@
+{
+  "transport": "http",
+  "tool": "replay_token",
+  "marker": "REPLAY_MCP_8be4833af1f74be98313944be8b3a3d7",
+  "server": {
+    "type": "http",
+    "url": "http://127.0.0.1:53273/mcp"
+  },
+  "evidence": {
+    "protocolVersion": "2026-07-28",
+    "transport": "http",
+    "firstMethod": "server/discover",
+    "firstProtocolVersion": "2026-07-28",
+    "callProtocolVersion": "2026-07-28",
+    "marker": "REPLAY_MCP_8be4833af1f74be98313944be8b3a3d7"
+  }
+}

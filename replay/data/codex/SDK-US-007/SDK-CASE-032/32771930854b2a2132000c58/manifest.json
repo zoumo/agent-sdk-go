@@ -1,0 +1,41 @@
+{
+  "captureStatus": "complete",
+  "credentialScan": "pass",
+  "files": {
+    "history/runtime/config/sessions/2026/12/19/rollout-2026-12-19T17-05-46-01a28d8c-ce35-7b13-b1b4-e0518d421433.jsonl": "6c492a0dd18d428f14486f9fec09a080680e5e1ed1684424307c7ecd592b00ab",
+    "official-origin.json": "589264378a877e3db3b2b31b771ade74518f3c875654441972ab980850d39821",
+    "origin/main.json": "32e663c22cf799281762769609ec5de50bac56c92b4091d8251b9e5f2cfc4b2e",
+    "origin/probe.json": "28e261ed1ed9125da030c038e69f00d2ccf290c70ce2898c8521aff698f53dcf",
+    "plan.json": "7c666299bb30fc49e379601fc072a21e579f0f80dc5c0038b1b30fa367f8fc73",
+    "raw/manifest.json": "1e8ee967aa2e813f8f4ba7df29e93856b7a1baf5eeb0914fb4be1f60c683e957",
+    "raw/raw.jsonl": "c4584ed718fa073674492dd555a42638e632edfb7284464a50f42c41546aae5f",
+    "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/transport.json": "7cf81bfae1108c6fa6e741fac514a04f585b04ddf3139ce71680f211b9c6ac03",
+    "remote-probe/raw/manifest.json": "fa89c30dc001ea5ed77ac8126817bde13f0aa8b9da4c7010262e7e4f0456cd5d",
+    "remote-probe/raw/raw.jsonl": "d4a40136c46f060abde5557dd6810dfdd9d4c8ee90b7e8262e758416a3cf5e10",
+    "remote-probe/raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "remote-probe/raw/transport.json": "aea7ca02e94ef42bce537908cd11133ef7a548204ca22fd007b8c998f0913309",
+    "report.json": "d9aa19fbc55ea3ad24bc816c3bdae96fcc0206f1664f59299da9a8b38f33f61b",
+    "source-plan.json": "a44cffeb41fe204917f64a3a61d23cd4c4fe109ee4417acfd3dedc0769c43a23"
+  },
+  "materialFormatVersion": 3,
+  "native": {
+    "args": null,
+    "cwd": "",
+    "executable": "",
+    "sha256": "",
+    "transport": "websocket"
+  },
+  "planSHA256": "7c666299bb30fc49e379601fc072a21e579f0f80dc5c0038b1b30fa367f8fc73",
+  "provenance": "capture",
+  "proxyVersion": "v0.3.1-0.20261219083826-7590811831bb",
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "transport": "stdio-jsonl",
+    "version": 1
+  },
+  "runSHA256": "7cf81bfae1108c6fa6e741fac514a04f585b04ddf3139ce71680f211b9c6ac03",
+  "schemaVersion": 1,
+  "sourcePlanSHA256": "a44cffeb41fe204917f64a3a61d23cd4c4fe109ee4417acfd3dedc0769c43a23",
+  "status": "captured"
+}

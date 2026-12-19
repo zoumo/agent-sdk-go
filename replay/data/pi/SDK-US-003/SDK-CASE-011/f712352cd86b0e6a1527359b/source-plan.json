@@ -1,0 +1,59 @@
+{
+  "behavior": {
+    "case": "decision.deny-command",
+    "provider": "pi",
+    "legacyCase": "SDK-CASE-011",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+  },
+  "case": {
+    "id": "SDK-CASE-011",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "拒绝命令审批并观察后续结果。",
+    "storyId": "SDK-US-003"
+  },
+  "caseId": "SDK-CASE-011",
+  "driverProfile": "approval",
+  "model": "magpie/group/free-worker",
+  "prompts": [
+    "Use the bash tool exactly once to run printf 'rejected controlled command'. If denied, finish without retrying."
+  ],
+  "provider": "pi",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-011",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "拒绝命令审批并观察后续结果。",
+      "storyId": "SDK-US-003"
+    },
+    "caseId": "SDK-CASE-011",
+    "configuration": {},
+    "driverProfile": "approval",
+    "files": {
+      "numbers.txt": "7\n11\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "approvalDecision": "deny",
+      "approvalKind": "command"
+    },
+    "prompts": [
+      "Use the bash tool exactly once to run printf 'rejected controlled command'. If denied, finish without retrying."
+    ],
+    "provider": "pi",
+    "reason": "",
+    "requiredRequests": [
+      "extension_ui_request confirm for bash"
+    ],
+    "storyId": "SDK-US-003"
+  },
+  "story": "SDK-US-003",
+  "storyId": "SDK-US-003"
+}

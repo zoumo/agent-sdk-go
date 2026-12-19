@@ -1,0 +1,86 @@
+{
+  "args": [
+    "--input-format",
+    "stream-json",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--include-partial-messages",
+    "--permission-prompt-tool",
+    "stdio",
+    "--print",
+    "--system-prompt",
+    "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/claude/b028/fixture/runtime/routes/record/workspace\". Use paths relative to this directory.",
+    "--no-session-persistence",
+    "--setting-sources",
+    "user",
+    "--disable-slash-commands",
+    "--strict-mcp-config",
+    "--model",
+    "group/free-worker"
+  ],
+  "behavior": {
+    "case": "config.select-thinking-display",
+    "provider": "claude",
+    "legacyCase": "SDK-CASE-028",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+  },
+  "case": {
+    "id": "SDK-CASE-028",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态",
+      "实际思考展示效果、推理是否关闭及推理成本变化"
+    ],
+    "scope": "验证原生思考展示配置字段和值的透传、关联成功响应的处理及后续执行完成；实际展示效果不作为门禁条件。",
+    "storyId": "SDK-US-006"
+  },
+  "caseId": "SDK-CASE-028",
+  "cliSHA256": "39d7ba5f84e5f1d1a726f14c97e49f5cc0ceb8a6c7b86c3144a48ecfbc0842e9",
+  "cliVersion": "2.1.341 (Claude Code)",
+  "driverProfile": "structured-input",
+  "historyBindings": [],
+  "model": "group/free-worker",
+  "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/claude/b028/fixture/runtime/routes/record/workspace",
+  "prompts": [
+    "Explain in two sentences how addition works."
+  ],
+  "provider": "claude",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-028",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态",
+        "实际思考展示效果、推理是否关闭及推理成本变化"
+      ],
+      "scope": "验证原生思考展示配置字段和值的透传、关联成功响应的处理及后续执行完成；实际展示效果不作为门禁条件。",
+      "storyId": "SDK-US-006"
+    },
+    "caseId": "SDK-CASE-028",
+    "configuration": {},
+    "driverProfile": "structured-input",
+    "files": {
+      "numbers.txt": "7\n11\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "configurationTiming": "before-first-input",
+      "setting": "display"
+    },
+    "prompts": [
+      "Explain in two sentences how addition works."
+    ],
+    "provider": "claude",
+    "reason": "",
+    "requiredRequests": [],
+    "storyId": "SDK-US-006"
+  },
+  "sourcePlanSHA256": "cd416a119216eaae6d2a576bd47cbe3262241fca46785b1ed0122c7fa9c9197e",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-006",
+  "storyId": "SDK-US-006"
+}

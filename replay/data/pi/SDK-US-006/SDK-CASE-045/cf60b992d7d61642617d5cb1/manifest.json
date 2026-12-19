@@ -1,0 +1,54 @@
+{
+  "captureStatus": "complete",
+  "credentialScan": "pass",
+  "files": {
+    "history/runtime/config/sessions/admission/2026-12-19T09-10-55-355Z_01a28d91-8a79-76e0-8ff0-1151c8827c80.jsonl": "a8f5aa88e430cb6dde8b3601b91041ff5acd4171a96c250a60403e939ce458f8",
+    "official-origin.json": "2eaa853de2e7c683cd87fe43fa4ea46be25096814d32a98c803b002749038a2a",
+    "origin/main.json": "1cada2cfe079421414e94e21f2b71009284a0f5dd0e795916a1d20108fedf996",
+    "origin/probe.json": "e4dd3e2649bfc0708471691197f94f08114ca71d23cab244c26af59e13b52952",
+    "plan.json": "85df4b57b289ac6d70c8d5206a5e20d3567e7d3e6db82893d253ca13fc7a6667",
+    "raw/manifest.json": "8339f594345838aa60e479632ad32d8c3e9f3606b323b4de4aca3a2ec03f9b56",
+    "raw/raw.jsonl": "3fbeb02eec6380d9a4390edd7cbf2ab0e33bdacb9babef587a66efad89d4f38d",
+    "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/transport.json": "1f9ace1efb890354ad204b5088d7fc3950f25c5631cad14ca5b22fae8afa22be",
+    "remote-probe/raw/manifest.json": "a99769545c0d24eb850450e9c82f6d35f3c3aa655d56e3738491c6087a2a91cc",
+    "remote-probe/raw/raw.jsonl": "2a5739328fa8b88a8f6b26dbd0a33416e38423f8dea2dd1f3dbadea1557d89a3",
+    "remote-probe/raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "remote-probe/raw/transport.json": "38ca2f26e76206fb7e8d79293bc240907980fbb2589ebc9aefa7ea26f36334ed",
+    "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+    "source-plan.json": "93d3cada2e226e89b7709f5a4ac0ba1fa6424248334a84f6ac19944883b2abc9"
+  },
+  "materialFormatVersion": 3,
+  "native": {
+    "args": [
+      "--mode",
+      "rpc",
+      "--model",
+      "magpie/group/free-worker",
+      "--no-extensions",
+      "--no-skills",
+      "--no-context-files",
+      "--no-prompt-templates",
+      "--session-dir",
+      "/private/tmp/sdk-pi-j2uo7x6n/batch/045/runtime/executions/44ccb58648a18d37a408ad331144a0e6/config/sessions/admission",
+      "--append-system-prompt",
+      "/private/tmp/sdk-pi-j2uo7x6n/batch/045/runtime/official/f59540c7cfad0b7b7258020f052617cf/pi-system-prompt-open.txt"
+    ],
+    "cwd": "/private/tmp/sdk-pi-j2uo7x6n/batch/045/runtime/executions/44ccb58648a18d37a408ad331144a0e6/workspace",
+    "executable": "/opt/zerobrew/Cellar/pi-coding-agent/1.10.0/bin/pi",
+    "sha256": "05b71fee980ced28ab968d0f288e4d70587dde8e23f5b7fc7f4b1847cc758c74",
+    "version": "1.10.0"
+  },
+  "planSHA256": "85df4b57b289ac6d70c8d5206a5e20d3567e7d3e6db82893d253ca13fc7a6667",
+  "provenance": "capture",
+  "proxyVersion": "devel",
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "transport": "stdio-jsonl",
+    "version": 1
+  },
+  "runSHA256": "1f9ace1efb890354ad204b5088d7fc3950f25c5631cad14ca5b22fae8afa22be",
+  "schemaVersion": 1,
+  "sourcePlanSHA256": "93d3cada2e226e89b7709f5a4ac0ba1fa6424248334a84f6ac19944883b2abc9",
+  "status": "captured"
+}

@@ -125,14 +125,21 @@ func codexCaseArgs(profile string, params tool.Object) []string {
 	if params["approvalKind"] == "command" {
 		args = append(args, "-c", `sandbox_mode="read-only"`)
 	}
-	if params["nativeFileTool"] == "apply_patch" || profile == "standalone-elicitation" {
+	// A model switch needs two text replies without an intervening shell approval.
+	switchBetweenInputs := params["setting"] == "model" && params["configurationTiming"] == "between-inputs"
+	if params["nativeFileTool"] == "apply_patch" || profile == "standalone-elicitation" || switchBetweenInputs {
 		args = append(args, "-c", "features.shell_tool=false")
 	}
-	if params["childTools"] == "inherited-dynamic-v2" {
+	// Self-seeding history needs both parent-side child activity events so
+	// the driver can prove completion before the parent's final result.
+	// Child MCP approvals also require a confirmed child before turn/start.
+	if params["selfSeed"] == true || params["approvalThread"] == "child" || params["childTools"] == "inherited-dynamic-v2" {
 		args = append(args, "-c", "features.multi_agent_v2.enabled=true",
 			"-c", "features.multi_agent_v2.non_code_mode_only=false",
-			"-c", "features.multi_agent_v2.hide_spawn_agent_metadata=false",
-			"-c", "features.multi_agent_v2_dynamic_tools=true",
+			"-c", "features.multi_agent_v2.hide_spawn_agent_metadata=false")
+	}
+	if params["childTools"] == "inherited-dynamic-v2" {
+		args = append(args, "-c", "features.multi_agent_v2_dynamic_tools=true",
 			"-c", "features.shell_tool=false")
 	}
 	return args

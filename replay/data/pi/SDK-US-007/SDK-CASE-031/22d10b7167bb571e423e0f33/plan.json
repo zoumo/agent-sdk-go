@@ -1,0 +1,81 @@
+{
+  "args": [
+    "--mode",
+    "rpc",
+    "--model",
+    "magpie/group/free-worker",
+    "--no-extensions",
+    "--no-skills",
+    "--no-context-files",
+    "--no-prompt-templates"
+  ],
+  "behavior": {
+    "case": "session.close-and-release",
+    "provider": "pi",
+    "legacyCase": "SDK-CASE-031",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+  },
+  "case": {
+    "id": "SDK-CASE-031",
+    "outOfScope": [
+      "普通执行终态",
+      "关闭一个 Session 时递归停止其他会话"
+    ],
+    "scope": "关闭 Session 并核对交互结束和会话自有资源释放。随后停止 Core，核对 Core 自有资源最多释放一次，停止后 Start、Open 和 Resume 均被拒绝。",
+    "storyId": "SDK-US-007"
+  },
+  "caseId": "SDK-CASE-031",
+  "cliSHA256": "05b71fee980ced28ab968d0f288e4d70587dde8e23f5b7fc7f4b1847cc758c74",
+  "cliVersion": "1.10.0",
+  "driverProfile": "session-close",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "01a28d94-9e65-7656-a436-c1acfc3bb8d4",
+      "project": "/private/tmp/sdk-pi-j2uo7x6n/final/031/runtime/executions/f89d571fa8bd785a3942cf39a4813125/workspace",
+      "nativeTarget": "config/sessions/--private-tmp-sdk-pi-j2uo7x6n-final-031-runtime-executions-f89d571fa8bd785a3942cf39a4813125-workspace--/2026-12-19T09-14-17-064Z_01a28d94-9e65-7656-a436-c1acfc3bb8d4.jsonl",
+      "source": "history/runtime/config/sessions/--private-tmp-sdk-pi-j2uo7x6n-final-031-runtime-executions-f89d571fa8bd785a3942cf39a4813125-workspace--/2026-12-19T09-14-17-064Z_01a28d94-9e65-7656-a436-c1acfc3bb8d4.jsonl",
+      "sha256": "2b7d0bede89cdf3d095cc1ee468af5a2bc5834b9d0e5d038eda7ff10049e88b5"
+    }
+  ],
+  "model": "magpie/group/free-worker",
+  "piAdmission": true,
+  "project": "/private/tmp/sdk-pi-j2uo7x6n/final/031/runtime/routes/record/workspace",
+  "prompts": [
+    "Reply Ready."
+  ],
+  "provider": "pi",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-031",
+      "outOfScope": [
+        "普通执行终态",
+        "关闭一个 Session 时递归停止其他会话"
+      ],
+      "scope": "关闭 Session 并核对交互结束和会话自有资源释放。随后停止 Core，核对 Core 自有资源最多释放一次，停止后 Start、Open 和 Resume 均被拒绝。",
+      "storyId": "SDK-US-007"
+    },
+    "caseId": "SDK-CASE-031",
+    "configuration": {},
+    "driverProfile": "session-close",
+    "files": {
+      "numbers.txt": "7\n11\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {},
+    "prompts": [
+      "Reply Ready."
+    ],
+    "provider": "pi",
+    "reason": "",
+    "requiredRequests": [],
+    "storyId": "SDK-US-007"
+  },
+  "sourcePlanSHA256": "09641163d90af16ece50e65ced49be25c08d26e2917480ce058ce52d0067fec8",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-007",
+  "storyId": "SDK-US-007"
+}

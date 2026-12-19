@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "version": 1,
+    "transport": "stdio-jsonl"
+  },
+  "proxyVersion": "v0.3.1-0.20261219083826-7590811831bb",
+  "captureStatus": "complete",
+  "native": {
+    "executable": "/Users/jim/.bun/install/global/node_modules/@openai/codex/bin/codex.js",
+    "sha256": "f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "args": [
+      "app-server",
+      "--listen",
+      "stdio://",
+      "-c",
+      "features.default_mode_request_user_input=true",
+      "-c",
+      "features.shell_tool=false",
+      "-c",
+      "model_catalog_json=\"/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/codex/batch1/008/runtime/executions/c9ab7c5201ea8fc306d0a8f1a1991a9b/config/file-tool-model.json\"",
+      "-c",
+      "project_root_markers=[]",
+      "-c",
+      "project_doc_max_bytes=0"
+    ],
+    "cwd": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/codex/batch1/008/runtime/executions/c9ab7c5201ea8fc306d0a8f1a1991a9b/workspace",
+    "version": "codex-cli 0.179.0"
+  },
+  "files": {
+    "raw.jsonl": "71f2a0cd5ab7fe282e66f13d5155516b6e86d498f34b1d8ccb9f544e8f405c36",
+    "stderr.raw": "8bb9b7e5dae19823e76e94c562dcb47e34ebb3cbc4f2f8a3805d903321de9fc0",
+    "transport.json": "8b726e0d390af59b2146f06c0e9f116ddf68480ffd8f9a86cde1442b42311b91"
+  }
+}

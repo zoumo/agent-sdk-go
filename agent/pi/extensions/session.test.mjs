@@ -36,10 +36,13 @@ for (const [version, expected] of [
 	["1.6.10", false],
 	["1.8.0", false],
 	["1.9.0-rc.1", false],
-	["1.9.0", true],
-	["1.9.0+07.build", true],
-	["1.9.1", true],
+	["1.9.0", false],
+	["1.9.0+07.build", false],
+	["1.9.1", false],
+	["1.10.0-rc.1", false],
 	["1.10.0", true],
+	["1.10.0+07.build", true],
+	["1.10.1", true],
 	["2.0.0-rc.1", true],
 	["10.0.0", true],
 	["1.9", false],
@@ -84,7 +87,7 @@ test("MCP registrations preserve the modern protocol and resolved credentials", 
 	];
 	writeFileSync(join(directory, "session.json"), JSON.stringify({ mcpServers }));
 	const url = new URL(extension);
-	url.searchParams.set("version", "1.9.0");
+	url.searchParams.set("version", "1.10.0");
 	url.searchParams.set("mcp", "modern");
 	const { default: initialize } = await import(url);
 	const registered = [];

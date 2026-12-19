@@ -25,6 +25,9 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 	if err := json.Unmarshal(data, &plan); err != nil {
 		return err
 	}
+	if plan.CaseID == "SDK-CASE-040" {
+		return acceptAntigravityChildMCP(ctx, mock, plan, root, out)
+	}
 	if plan.CaseID == "antigravity-async-command" {
 		return acceptAntigravityAsync(ctx, mock, plan.Project, out)
 	}

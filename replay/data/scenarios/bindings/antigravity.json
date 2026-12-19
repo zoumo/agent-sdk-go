@@ -549,7 +549,7 @@
       "files": {},
       "requests": {},
       "inputs": [
-        "Transcribe only the two words and the three digits you hear in the audio. Reply with the words followed by the digits together. Do not use tools."
+        "Transcribe only the two words and the three digits you hear in the audio. Reply with the words in lowercase followed by the digits together. Do not use tools."
       ],
       "answers": {
         "antigravityExpectedText": "violet cactus 753"

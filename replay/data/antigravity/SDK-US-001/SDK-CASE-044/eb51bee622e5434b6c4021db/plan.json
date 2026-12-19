@@ -1,0 +1,71 @@
+{
+  "args": [
+    "acp",
+    "--stdio",
+    "--disable-telemetry"
+  ],
+  "behavior": {
+    "case": "session.resume-with-context",
+    "provider": "antigravity",
+    "legacyCase": "SDK-CASE-044",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+  },
+  "case": {
+    "id": "SDK-CASE-044",
+    "outOfScope": [
+      "旧消息回放",
+      "恢复之前的工作或旧请求回答权"
+    ],
+    "scope": "关闭初始 Session 后执行普通 Resume。使用恢复的 Session 提交新输入并验证结果延续先前对话。",
+    "storyId": "SDK-US-001"
+  },
+  "caseId": "SDK-CASE-044",
+  "cliSHA256": "63c6859a9bd937c73085e416c2edeaecf9e676c5761b0b770e905d71b91dc91e",
+  "cliVersion": "1.6.1",
+  "driverProfile": "ordinary-resume",
+  "historyBindings": [],
+  "model": "gemini-4-neon",
+  "modelBackend": "loopback",
+  "project": "/replay/workspace",
+  "prompts": [
+    "Remember the code marble-river-617. Reply only Ready. Use no tools.",
+    "What was the code I asked you to remember? Reply with only that code. Use no tools."
+  ],
+  "provider": "antigravity",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-044",
+      "outOfScope": [
+        "旧消息回放",
+        "恢复之前的工作或旧请求回答权"
+      ],
+      "scope": "关闭初始 Session 后执行普通 Resume。使用恢复的 Session 提交新输入并验证结果延续先前对话。",
+      "storyId": "SDK-US-001"
+    },
+    "caseId": "SDK-CASE-044",
+    "configuration": {},
+    "driverProfile": "ordinary-resume",
+    "files": {},
+    "mode": "live-selected-path",
+    "parameters": {},
+    "prompts": [
+      "Remember the code marble-river-617. Reply only Ready. Use no tools.",
+      "What was the code I asked you to remember? Reply with only that code. Use no tools."
+    ],
+    "provider": "antigravity",
+    "reason": "Antigravity 的普通 Core.Resume 通过 session/resume 恢复原生 Session。 本 case 缺少已验证并采用的官方录制。",
+    "recordingConnections": [
+      "main",
+      "probe"
+    ],
+    "requiredRequests": [],
+    "storyId": "SDK-US-001"
+  },
+  "sourcePlanSHA256": "d13271dae4dc7714778a13c986e2bdd00dd3967913bcc110cc9454ff62bc2a0f",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-001",
+  "storyId": "SDK-US-001"
+}

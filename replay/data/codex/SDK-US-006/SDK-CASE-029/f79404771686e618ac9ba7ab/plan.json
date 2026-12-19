@@ -1,0 +1,96 @@
+{
+  "args": [
+    "app-server",
+    "--listen",
+    "stdio://",
+    "-c",
+    "features.default_mode_request_user_input=true",
+    "-c",
+    "agents.enabled=true",
+    "-c",
+    "features.multi_agent=true",
+    "-c",
+    "project_root_markers=[]",
+    "-c",
+    "project_doc_max_bytes=0"
+  ],
+  "behavior": {
+    "case": "delegation.observe-inherited-model",
+    "provider": "codex",
+    "legacyCase": "SDK-CASE-029",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+  },
+  "case": {
+    "id": "SDK-CASE-029",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "仅观察根会话模型配置与子 Agent 原生模型事实之间的继承、默认或覆盖关系；不推断思考配置继承。",
+    "storyId": "SDK-US-006"
+  },
+  "caseId": "SDK-CASE-029",
+  "cliSHA256": "f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+  "cliVersion": "codex-cli 0.179.0",
+  "driverProfile": "history",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "01a28d8c-9f42-73a3-8875-c9c2955d7ebb",
+      "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/codex/batch1/029/runtime/routes/record/workspace",
+      "nativeTarget": "config/sessions/2026/12/19/rollout-2026-12-19T17-05-33-01a28d8c-9f42-73a3-8875-c9c2955d7ebb.jsonl",
+      "source": "history/runtime/config/sessions/2026/12/19/rollout-2026-12-19T17-05-33-01a28d8c-9f42-73a3-8875-c9c2955d7ebb.jsonl",
+      "sha256": "4b080369096261a3f076dbb3e4a51c480b93e5220dce3f2b9f717b1161a649f7"
+    },
+    {
+      "role": "runtime",
+      "sessionId": "01a28d8c-b8d9-77a1-be93-8d7cec7aa9b5",
+      "parentSessionId": "01a28d8c-9f42-73a3-8875-c9c2955d7ebb",
+      "childSessionId": "01a28d8c-b8d9-77a1-be93-8d7cec7aa9b5",
+      "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/codex/batch1/029/runtime/routes/record/workspace",
+      "nativeTarget": "config/sessions/2026/12/19/rollout-2026-12-19T17-05-40-01a28d8c-b8d9-77a1-be93-8d7cec7aa9b5.jsonl",
+      "source": "history/runtime/config/sessions/2026/12/19/rollout-2026-12-19T17-05-40-01a28d8c-b8d9-77a1-be93-8d7cec7aa9b5.jsonl",
+      "sha256": "76418d30391329c4c1f5d0a62be6bd6a4e1ef9aebc8ebf158800f01edeaa5cc8"
+    }
+  ],
+  "model": "group/free-worker",
+  "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/codex/batch1/029/runtime/routes/record/workspace",
+  "prompts": [
+    "Use spawn_agent exactly once. Ask the child to reply SYNTHETIC_SAVED_CHILD without tools. Wait for it to finish, report its output and finish. Use no other tools, files or network."
+  ],
+  "provider": "codex",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-029",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "仅观察根会话模型配置与子 Agent 原生模型事实之间的继承、默认或覆盖关系；不推断思考配置继承。",
+      "storyId": "SDK-US-006"
+    },
+    "caseId": "SDK-CASE-029",
+    "configuration": {},
+    "driverProfile": "history",
+    "files": {},
+    "mode": "live-selected-path",
+    "parameters": {
+      "childConfiguration": "model",
+      "historyTarget": "child-messages"
+    },
+    "prompts": [
+      "Use spawn_agent exactly once. Ask the child to reply SYNTHETIC_SAVED_CHILD without tools. Wait for it to finish, report its output and finish. Use no other tools, files or network."
+    ],
+    "provider": "codex",
+    "reason": "",
+    "requiredRequests": [],
+    "storyId": "SDK-US-006"
+  },
+  "sourcePlanSHA256": "b08cef5e489219921883d30db08c5100b51d21a81687f9ba7d8f389709d5ca00",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-006",
+  "storyId": "SDK-US-006"
+}

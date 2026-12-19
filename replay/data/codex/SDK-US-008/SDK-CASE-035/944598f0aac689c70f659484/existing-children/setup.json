@@ -1,0 +1,31 @@
+{
+  "agentIds": [
+    "01a28d9c-9a3f-7a72-b595-12f8603c5c93"
+  ],
+  "completedAt": "2026-12-19T09:23:05.88323Z",
+  "historyBindings": [
+    {
+      "role": "seed",
+      "sessionId": "01a28d9c-83bb-75c2-8d66-91194591bc28",
+      "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/codex/extra/035/runtime/routes/record/workspace",
+      "nativeTarget": "config/sessions/2026/12/19/rollout-2026-12-19T17-22-55-01a28d9c-83bb-75c2-8d66-91194591bc28.jsonl",
+      "source": "history/seed/config/sessions/2026/12/19/rollout-2026-12-19T17-22-55-01a28d9c-83bb-75c2-8d66-91194591bc28.jsonl",
+      "sha256": "54f064024258f89b97fd0570987579a7f19f2346f48ec0a8805961eb06de50f3"
+    },
+    {
+      "role": "seed",
+      "sessionId": "01a28d9c-9a3f-7a72-b595-12f8603c5c93",
+      "parentSessionId": "01a28d9c-83bb-75c2-8d66-91194591bc28",
+      "childSessionId": "01a28d9c-9a3f-7a72-b595-12f8603c5c93",
+      "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/codex/extra/035/runtime/routes/record/workspace",
+      "nativeTarget": "config/sessions/2026/12/19/rollout-2026-12-19T17-23-00-01a28d9c-9a3f-7a72-b595-12f8603c5c93.jsonl",
+      "source": "history/seed/config/sessions/2026/12/19/rollout-2026-12-19T17-23-00-01a28d9c-9a3f-7a72-b595-12f8603c5c93.jsonl",
+      "sha256": "4faa545efe72a4106f61e18142b009fa8c5f2465eb4e594a4683de34109a29f9"
+    }
+  ],
+  "provider": "codex",
+  "rawSHA256": "273f4fb0b38ed924a9d81dde47070bf0ce347055dcfe9c2336dba5659cb6a2fc",
+  "schemaVersion": 1,
+  "sessionId": "01a28d9c-83bb-75c2-8d66-91194591bc28",
+  "transportSHA256": "f2df61aaf79484ee9049c6e3e814b6f8821a0e3df53206887ae1a3b100010daa"
+}

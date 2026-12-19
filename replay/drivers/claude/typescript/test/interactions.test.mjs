@@ -237,6 +237,11 @@ test('current 005 verifies a full active write without a supplemental result', t
 });
 
 test('Claude admission cases use the official SDK and controlled native evidence', async t => {
+    await t.test('043 preserves separate thinking rows from the same assistant replies', t => {
+        const { report } = run(t, '043', 'thinking-history', 'passed');
+        const saved = report.receipts.find(receipt => 'saved-main-history' in receipt)['saved-main-history'];
+        assert.equal(saved.messages.length, 6);
+    });
     for (const [id, key] of [['043', 'saved-main-history'], ['044', 'ordinary-resume'], ['045', 'resume-instruction'],
         ['046', 'external-mcp'], ['047', 'external-mcp']]) {
         await t.test(id, t => {

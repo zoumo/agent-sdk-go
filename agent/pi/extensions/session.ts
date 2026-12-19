@@ -28,7 +28,7 @@ function resolveShellPath(path?: string): string | undefined {
 }
 
 const injectCommand = "agent-sdk-inject";
-const minimumPiVersion = "1.9.0";
+const minimumPiVersion = "1.10.0";
 
 function supportsPiVersion(version: string): boolean {
 	const match = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/.exec(version);

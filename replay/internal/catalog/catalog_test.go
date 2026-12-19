@@ -95,10 +95,10 @@ func TestVerifierRejectsOtherMismatchesWithLegacyScope(t *testing.T) {
 
 func TestClaudeActiveInputFreezesItsVerificationBoundary(t *testing.T) {
 	const id = "SDK-CASE-005"
-	material, _, err := builtin.Select("claude", id)
+	frozenPlan, err := os.ReadFile("../../data/claude/SDK-US-001/SDK-CASE-005/e3ad25e581dc982700c751af/plan.json")
 	require.NoError(t, err)
 	var recorded tool.Object
-	require.NoError(t, json.Unmarshal(material.Plan, &recorded))
+	require.NoError(t, json.Unmarshal(frozenPlan, &recorded))
 	selection := Selection{Provider: "claude", Case: id, Model: tool.Str(recorded["model"])}
 	current, err := Load(data.Scenarios(), selection)
 	require.NoError(t, err)
@@ -114,19 +114,14 @@ func TestSplitCapabilityCasesPreserveFrozenVerifierPlans(t *testing.T) {
 		provider, id, historicalPlan string
 	}{
 		{"codex", "SDK-CASE-004", "../../data/codex/SDK-US-001/SDK-CASE-004/800f5996dd13f6f4e4cb1de1/plan.json"},
-		{"claude", "SDK-CASE-004", ""},
-		{"antigravity", "SDK-CASE-004", ""},
+		{"claude", "SDK-CASE-004", "../../data/claude/SDK-US-001/SDK-CASE-004/1bbd8afa1ed796829c8963e0/plan.json"},
+		{"antigravity", "SDK-CASE-004", "../../data/antigravity/SDK-US-001/SDK-CASE-004/69c030231dbaa3785d8ca141/plan.json"},
 		{"codex", "SDK-CASE-042", "../../data/codex/SDK-US-004/SDK-CASE-042/b1d8f963fe5a0b529fb4f77d/plan.json"},
-		{"claude", "SDK-CASE-042", ""},
+		{"claude", "SDK-CASE-042", "../../data/claude/SDK-US-004/SDK-CASE-042/e8bce9846c51167668ca0f6f/plan.json"},
 	} {
 		t.Run(tc.provider+"/"+tc.id, func(t *testing.T) {
-			material, _, err := builtin.Select(tc.provider, tc.id)
+			frozenPlan, err := os.ReadFile(tc.historicalPlan)
 			require.NoError(t, err)
-			frozenPlan := material.Plan
-			if tc.historicalPlan != "" {
-				frozenPlan, err = os.ReadFile(tc.historicalPlan)
-				require.NoError(t, err)
-			}
 			var recorded tool.Object
 			require.NoError(t, json.Unmarshal(frozenPlan, &recorded))
 			selection := Selection{Provider: tc.provider, Case: tc.id, Model: tool.Str(recorded["model"])}

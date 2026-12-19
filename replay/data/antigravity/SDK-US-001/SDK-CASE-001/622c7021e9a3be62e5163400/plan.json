@@ -1,0 +1,73 @@
+{
+  "args": [
+    "acp",
+    "--stdio",
+    "--disable-telemetry"
+  ],
+  "behavior": {
+    "case": "conversation.follow-up",
+    "provider": "antigravity",
+    "legacyCase": "SDK-CASE-001",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+  },
+  "case": {
+    "id": "SDK-CASE-001",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "连续提交文本输入并在结果后继续观察。",
+    "storyId": "SDK-US-001"
+  },
+  "caseId": "SDK-CASE-001",
+  "cliSHA256": "63c6859a9bd937c73085e416c2edeaecf9e676c5761b0b770e905d71b91dc91e",
+  "cliVersion": "1.6.1",
+  "driverProfile": "continuation",
+  "historyBindings": [],
+  "model": "gemini-4-neon",
+  "modelBackend": "loopback",
+  "project": "/replay/workspace",
+  "prompts": [
+    "Remember this label for a later turn: ACP-REPLAY-ORCHID. Reply only Ready.",
+    "Reply with only the word Done. Do not use tools.",
+    "What exact label did I ask you to remember? Reply with only the label."
+  ],
+  "provider": "antigravity",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-001",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "连续提交文本输入并在结果后继续观察。",
+      "storyId": "SDK-US-001"
+    },
+    "caseId": "SDK-CASE-001",
+    "configuration": {},
+    "driverProfile": "continuation",
+    "files": {
+      "numbers.txt": "7\n11\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "requireSessionContinuation": true
+    },
+    "prompts": [
+      "Remember this label for a later turn: ACP-REPLAY-ORCHID. Reply only Ready.",
+      "Reply with only the word Done. Do not use tools.",
+      "What exact label did I ask you to remember? Reply with only the label."
+    ],
+    "provider": "antigravity",
+    "reason": "",
+    "requiredRequests": [],
+    "storyId": "SDK-US-001"
+  },
+  "sourcePlanSHA256": "25157a8395f5a344578bc3517a0a0e511cb9587062351436c2050ae12c1983eb",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-001",
+  "storyId": "SDK-US-001"
+}

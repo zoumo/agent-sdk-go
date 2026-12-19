@@ -105,18 +105,18 @@ agent-replay official verify --fixture-dir /tmp/replay-rust-012 --timeout 45s
 
 ### 安装 Pi driver
 
-使用 Node.js 22 或更新版本。从 `agent-replay` 所在的 SDK Release 获取 Pi tarball。在同一前缀安装 Pi driver 和 Pi 1.6.0 SDK，将 `node_modules/.bin` 加入 `PATH`。
+使用 Node.js 22 或更新版本。从 `agent-replay` 所在的 SDK Release 获取 Pi tarball。在同一前缀安装 Pi driver 和 Pi 1.10.0 SDK，将 `node_modules/.bin` 加入 `PATH`。
 
-以上版本用于保留现有 Replay 的录制和验证身份。driver 打包录制时的冻结扩展，不跟随统一 adapter 的运行时扩展升级。
+新录制使用 Pi 1.10.0。回放 Pi 1.6.0 历史材料时，另选安装前缀，将下例的 SDK 版本改为 `1.6.0`，并将该前缀的 `node_modules/.bin` 放在 `PATH` 首位。driver 按材料版本核对所用 SDK，扩展用例还会核对包内对应的冻结扩展、修订和 SHA-256。
 
 ```sh
 npm install --prefix /absolute/pi-driver \
-  /absolute/agent-sdk-testify-pi-0.1.0.tgz @earendil-works/pi-coding-agent@1.6.0
+  /absolute/agent-sdk-testify-pi-0.1.0.tgz @earendil-works/pi-coding-agent@1.10.0
 export PATH="/absolute/pi-driver/node_modules/.bin:$PATH"
 command -v agent-sdk-testify-pi
 ```
 
-录制时用 `--cmd` 指定 Pi 1.6.0 CLI，在 `--` 后传入 `--mode rpc`。
+录制时用 `--cmd` 指定 Pi 1.10.0 CLI，在 `--` 后传入 `--mode rpc`。
 `prepare` 的 `--model` 接受 `provider/model`。模型切换用例需要另外指定不同的
 `--initial-model`。离线验证通过同一个 RpcClient 连接 Replay mock。
 独立历史用例使用 Pi 的 `SessionManager` 读取本次录制保存的原生会话文件。

@@ -85,6 +85,7 @@ func AcceptAdmission(ctx context.Context, mock *mocktest.Session, root, raw stri
 		return errors.Join(err, errors.New("missing Codex initialize"))
 	}
 	var start types.ThreadStartParams
+	var terminalRefresh chan struct{}
 	for _, frame := range frames {
 		if frame.Direction != "c2s" {
 			continue
@@ -100,7 +101,9 @@ func AcceptAdmission(ctx context.Context, mock *mocktest.Session, root, raw stri
 			if err := json.Unmarshal(request.Params, &start); err != nil {
 				return err
 			}
-			break
+		}
+		if request.Method == "thread/backgroundTerminals/list" && terminalRefresh == nil {
+			terminalRefresh = make(chan struct{}, 1)
 		}
 	}
 	cwd, _ := start.Cwd.Get()
@@ -131,7 +134,7 @@ func AcceptAdmission(ctx context.Context, mock *mocktest.Session, root, raw stri
 	if err != nil {
 		return err
 	}
-	writer := &admissionWriter{WriteCloser: run.Writer}
+	writer := &admissionWriter{WriteCloser: run.Writer, terminalRefresh: terminalRefresh}
 	reader := run.Reader
 	if snapshot != nil {
 		input, replies := io.Pipe()
@@ -189,14 +192,14 @@ func AcceptAdmission(ctx context.Context, mock *mocktest.Session, root, raw stri
 		return err
 	}
 	out := json.NewEncoder(deliveries)
-	first, err := runAdmissionTurn(ctx, session, stream, plan.Prompts[0], server != nil, token, out)
+	first, err := writer.runAdmissionTurn(ctx, session, stream, plan.Prompts[0], server != nil, token, out)
 	if err != nil {
 		return err
 	}
 
 	switch plan.CaseID {
 	case "SDK-CASE-043":
-		second, err := runAdmissionTurn(ctx, session, stream, plan.Prompts[1], false, "", out)
+		second, err := writer.runAdmissionTurn(ctx, session, stream, plan.Prompts[1], false, "", out)
 		if err != nil {
 			return err
 		}
@@ -244,7 +247,10 @@ func AcceptAdmission(ctx context.Context, mock *mocktest.Session, root, raw stri
 		if err != nil {
 			return err
 		}
-		second, err := runAdmissionTurn(ctx, resumed, resumedStream, plan.Prompts[1], false, "", out)
+		if err := writer.waitForRefresh(ctx); err != nil {
+			return err
+		}
+		second, err := writer.runAdmissionTurn(ctx, resumed, resumedStream, plan.Prompts[1], false, "", out)
 		if err != nil {
 			return err
 		}
@@ -265,9 +271,24 @@ func AcceptAdmission(ctx context.Context, mock *mocktest.Session, root, raw stri
 
 type admissionWriter struct {
 	io.WriteCloser
-	closes  atomic.Int32
-	replies *io.PipeWriter
-	probe   atomic.Pointer[resumeProbe]
+	terminalRefresh chan struct{}
+	closes          atomic.Int32
+	replies         *io.PipeWriter
+	probe           atomic.Pointer[resumeProbe]
+}
+
+// Discovery runs asynchronously after resume and turn completion. Let its
+// request reach the strict peer before dispatching the next operation.
+func (w *admissionWriter) waitForRefresh(ctx context.Context) error {
+	if w.terminalRefresh == nil {
+		return nil
+	}
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-w.terminalRefresh:
+		return nil
+	}
 }
 
 func (w *admissionWriter) Close() error {
@@ -285,7 +306,7 @@ func admissionInput(text string) agent.Input {
 
 func admissionText(got, want string) bool { return strings.TrimSpace(got) == want }
 
-func runAdmissionTurn(ctx context.Context, session agent.Session, stream agent.EventStream, prompt string, tools bool, token string, out *json.Encoder) (admissionTurn, error) {
+func (w *admissionWriter) runAdmissionTurn(ctx context.Context, session agent.Session, stream agent.EventStream, prompt string, tools bool, token string, out *json.Encoder) (admissionTurn, error) {
 	receipt, err := session.StartOrSteer(ctx, admissionInput(prompt))
 	if err != nil {
 		return admissionTurn{}, err
@@ -349,7 +370,7 @@ func runAdmissionTurn(ctx context.Context, session agent.Session, stream agent.E
 				strings.Contains(prompt, observed.token) || !strings.Contains(result.text, observed.token)) {
 				return admissionTurn{}, errors.New("assistant result did not corroborate the MCP token")
 			}
-			return result, nil
+			return result, w.waitForRefresh(ctx)
 		case agent.InteractionRequestedPayload:
 			return admissionTurn{}, errors.New("unexpected interaction during Codex admission")
 		}

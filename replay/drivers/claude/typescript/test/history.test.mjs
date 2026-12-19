@@ -120,6 +120,16 @@ function receipt(report, name) {
     return report.receipts.find(entry => name in entry)?.[name];
 }
 
+test('Claude 033 reads session metadata independently of message contents', t => {
+    const fixture = isolatedRequest(t, '008', '033', '8b081b0c3dfc512f8d01cefa', plan => {
+        plan.scenario.parameters.historyTarget = 'metadata';
+    });
+    const { status, report } = fixture.run();
+    assert.equal(status.status, 'passed', status.message);
+    assert.equal(receipt(report, 'get_session_info').sessionId, receipt(report, 'result').session_id);
+    assert.equal(receipt(report, 'get_session_messages'), undefined);
+});
+
 for (const [story, id, materialId] of MATERIALS) {
     test(`Claude ${id} uses the official TS SDK with a controlled peer (${materialId})`, t => {
         const fixture = isolatedRequest(t, story, id, materialId);

@@ -1,0 +1,55 @@
+{
+  "captureStatus": "complete",
+  "credentialScan": "pass",
+  "files": {
+    "official-origin.json": "6f7c3ea6733b4539eaa542433b873b022a8153e2a9cfc4d984b2f10549dab171",
+    "origin/main.json": "ca481a8a6457f2db52f3168fb9677302a76f6a91653dfe6735eed4e1e1dc13ce",
+    "plan.json": "8ce8b76c0f7d9ea2d1e86b06288c4efccb49f33c1b61934e1c4a41d09ef695bf",
+    "raw/manifest.json": "64a6ea6f8292745034d1d086d429cc8ae15244a6bae34f2a0d211ac3e0a71a61",
+    "raw/raw.jsonl": "b8ebb626a49b0c216459cc40e4382ad26e36c258847d21fc15f0f4c3949d8307",
+    "raw/stderr.raw": "78150b306c1cd1e6cf9f53d4d5d5f27122c6279e561ad0a6434872c78de63013",
+    "raw/transport.json": "aab9a893cf98492233be08bd410e9bff6ed32f69329991491f49968fccf05db4",
+    "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+    "source-plan.json": "97884fff12c63ff52f94e7039d307e99f16115efe267c8922c443db6cc586432"
+  },
+  "materialFormatVersion": 3,
+  "native": {
+    "args": [
+      "app-server",
+      "--listen",
+      "stdio://",
+      "-c",
+      "features.default_mode_request_user_input=true",
+      "-c",
+      "agents.enabled=true",
+      "-c",
+      "features.multi_agent=true",
+      "-c",
+      "features.multi_agent_v2.enabled=true",
+      "-c",
+      "features.multi_agent_v2.non_code_mode_only=false",
+      "-c",
+      "features.multi_agent_v2.hide_spawn_agent_metadata=false",
+      "-c",
+      "project_root_markers=[]",
+      "-c",
+      "project_doc_max_bytes=0"
+    ],
+    "cwd": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/codex/v2/040/runtime/executions/08c402b95135055353d794d93a206c4d/workspace",
+    "executable": "/Users/jim/.bun/install/global/node_modules/@openai/codex/bin/codex.js",
+    "sha256": "f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "version": "codex-cli 0.179.0"
+  },
+  "planSHA256": "8ce8b76c0f7d9ea2d1e86b06288c4efccb49f33c1b61934e1c4a41d09ef695bf",
+  "provenance": "capture",
+  "proxyVersion": "devel",
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "transport": "stdio-jsonl",
+    "version": 1
+  },
+  "runSHA256": "aab9a893cf98492233be08bd410e9bff6ed32f69329991491f49968fccf05db4",
+  "schemaVersion": 1,
+  "sourcePlanSHA256": "97884fff12c63ff52f94e7039d307e99f16115efe267c8922c443db6cc586432",
+  "status": "captured"
+}

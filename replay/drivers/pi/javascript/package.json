@@ -6,7 +6,7 @@
   "private": true,
   "type": "module",
   "bin": {"agent-sdk-testify-pi": "cli.mjs"},
-  "files": ["*.mjs", "LICENSE", "NOTICE", "pi-extension/session.ts"],
+  "files": ["*.mjs", "LICENSE", "NOTICE", "pi-extension/session.ts", "pi-extension/session-1.6.0.ts"],
   "engines": {"node": ">=22"},
   "scripts": {
     "prepack": "cp ../../../../LICENSE LICENSE"

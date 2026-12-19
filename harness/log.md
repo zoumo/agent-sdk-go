@@ -2,6 +2,7 @@
 
 ## 2026-12-19
 
+* Agent 支持列表统一最低支持版与首次录制、验证基线。Claude Code 沿用 2.1.341，[Codex](modules/codex/native-protocol.md) 采用 0.179.0，[Pi](modules/pi/native-protocol.md) 采用 1.10.0，[Antigravity](modules/antigravity/native-protocol.md) 采用 1.6.1。提升下限时按升级流程全量重录。
 * 新增 [ADR 0014](adr/0014-opencode-shared-mcp.md)，记录 OpenCode Server 的 MCP 注册范围与会话权限边界。
 
 ## 2026-12-18

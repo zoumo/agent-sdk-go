@@ -1,0 +1,47 @@
+{
+  "captureStatus": "complete",
+  "credentialScan": "pass",
+  "files": {
+    "history/runtime/config/sessions/admission/2026-12-19T09-10-27-925Z_01a28d91-1f53-7428-9116-2309c799bfac.jsonl": "7cb48b54c89e1e8872f6aedf9337e5498ac1728257e6c9fbacf0c7777329cf02",
+    "official-origin.json": "dabb50a33f2020ee27facb92617acd96630edcc01b07b5275e496d342332f3ca",
+    "origin/main.json": "b6b4847d06eccba4f92d90751a6e2d75e06af937206236eeb36be158e404030b",
+    "plan.json": "861bd634dbebca0ff5bb52b696162893d8a4a09318736d5175be97c5efa6774d",
+    "raw/manifest.json": "1768d14993ed31723ed171f6b2c6ef22e188d8f287deddb4df5285f72d09f435",
+    "raw/raw.jsonl": "f06391b8444ecc5f31adb6db03495bcbd81bc072ef3aefef6ddf6557f50807ca",
+    "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/transport.json": "8665f2fb4afdb4b284e012f2829e4708ccd92b6f36356c87c77d23072d12d316",
+    "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+    "source-plan.json": "d07b70ed9ab33fcfefbfc44d04c3758c7fc9dc9bb9a11441a49d8f258f633518"
+  },
+  "materialFormatVersion": 3,
+  "native": {
+    "args": [
+      "--mode",
+      "rpc",
+      "--model",
+      "magpie/group/free-worker",
+      "--no-extensions",
+      "--no-skills",
+      "--no-context-files",
+      "--no-prompt-templates",
+      "--session-dir",
+      "/private/tmp/sdk-pi-j2uo7x6n/batch/043/runtime/executions/7af65d60121684fdcf997140f6db83c2/config/sessions/admission"
+    ],
+    "cwd": "/private/tmp/sdk-pi-j2uo7x6n/batch/043/runtime/executions/7af65d60121684fdcf997140f6db83c2/workspace",
+    "executable": "/opt/zerobrew/Cellar/pi-coding-agent/1.10.0/bin/pi",
+    "sha256": "05b71fee980ced28ab968d0f288e4d70587dde8e23f5b7fc7f4b1847cc758c74",
+    "version": "1.10.0"
+  },
+  "planSHA256": "861bd634dbebca0ff5bb52b696162893d8a4a09318736d5175be97c5efa6774d",
+  "provenance": "capture",
+  "proxyVersion": "devel",
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "transport": "stdio-jsonl",
+    "version": 1
+  },
+  "runSHA256": "8665f2fb4afdb4b284e012f2829e4708ccd92b6f36356c87c77d23072d12d316",
+  "schemaVersion": 1,
+  "sourcePlanSHA256": "d07b70ed9ab33fcfefbfc44d04c3758c7fc9dc9bb9a11441a49d8f258f633518",
+  "status": "captured"
+}

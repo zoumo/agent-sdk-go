@@ -1,0 +1,96 @@
+{
+  "args": [
+    "--input-format",
+    "stream-json",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--include-partial-messages",
+    "--permission-prompt-tool",
+    "stdio",
+    "--print",
+    "--system-prompt",
+    "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/claude/b016/fixture/runtime/routes/record/workspace\". Use paths relative to this directory.",
+    "--no-session-persistence",
+    "--forward-subagent-text",
+    "--settings",
+    "{\"permissions\":{\"ask\":[\"Agent\",\"Read\"]}}",
+    "--setting-sources",
+    "user",
+    "--disable-slash-commands",
+    "--strict-mcp-config",
+    "--model",
+    "group/free-worker"
+  ],
+  "behavior": {
+    "case": "delegation.observe-child",
+    "provider": "claude",
+    "legacyCase": "SDK-CASE-016",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+  },
+  "case": {
+    "id": "SDK-CASE-016",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "观察直接子 Agent 的身份、输出与结果。",
+    "storyId": "SDK-US-005"
+  },
+  "caseId": "SDK-CASE-016",
+  "cliSHA256": "39d7ba5f84e5f1d1a726f14c97e49f5cc0ceb8a6c7b86c3144a48ecfbc0842e9",
+  "cliVersion": "2.1.341 (Claude Code)",
+  "driverProfile": "children",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "ab791273ad63d1338",
+      "parentSessionId": "4a6c253b-6946-4c38-a768-1b7fd0b74c3b",
+      "childSessionId": "ab791273ad63d1338",
+      "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/claude/b016/fixture/runtime/executions/124045b8d7b4107373cbf9375aa6d759/workspace",
+      "nativeTarget": "config/projects/-Users-jim-code-zoumo-mass-home-repo--scratch-sdk-baseline-1219-claude-b016-fixture-runtime-executions-124045b8d7b4107373cbf9375aa6d759-workspace/4a6c253b-6946-4c38-a768-1b7fd0b74c3b/subagents/agent-ab791273ad63d1338.meta.json",
+      "source": "history/runtime/config/projects/-Users-jim-code-zoumo-mass-home-repo--scratch-sdk-baseline-1219-claude-b016-fixture-runtime-executions-124045b8d7b4107373cbf9375aa6d759-workspace/4a6c253b-6946-4c38-a768-1b7fd0b74c3b/subagents/agent-ab791273ad63d1338.meta.json",
+      "sha256": "e18c7d899c33cc4e8bea3cf312adc34a799cc3584e025e80f2c75931c9551cf0"
+    }
+  ],
+  "model": "group/free-worker",
+  "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/claude/b016/fixture/runtime/routes/record/workspace",
+  "prompts": [
+    "Use Agent exactly once with subagent_type fixture_reader, prompt exactly \"Use Read exactly once to read only child-fixture.txt in the inherited working directory. Return exactly SYNTHETIC_CHILD_TOKEN. Do not create agents or descendants. Do not use shell, network, search, writes, or any other file or tool.\", and run_in_background=false. Wait for the child result, then report it. The root must not read files, use shell/network/other tools, or create another child."
+  ],
+  "provider": "claude",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-016",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "观察直接子 Agent 的身份、输出与结果。",
+      "storyId": "SDK-US-005"
+    },
+    "caseId": "SDK-CASE-016",
+    "configuration": {},
+    "driverProfile": "children",
+    "files": {
+      "child-fixture.txt": "SYNTHETIC_CHILD_TOKEN\n",
+      "numbers.txt": "7\n11\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {},
+    "prompts": [
+      "Use Agent exactly once with subagent_type fixture_reader, prompt exactly \"Use Read exactly once to read only child-fixture.txt in the inherited working directory. Return exactly SYNTHETIC_CHILD_TOKEN. Do not create agents or descendants. Do not use shell, network, search, writes, or any other file or tool.\", and run_in_background=false. Wait for the child result, then report it. The root must not read files, use shell/network/other tools, or create another child."
+    ],
+    "provider": "claude",
+    "reason": "",
+    "requiredRequests": [],
+    "storyId": "SDK-US-005"
+  },
+  "sourcePlanSHA256": "3b006cc20e0575357b93bc77566367de27b110cda5ce4e1083a8bf8c12dc0687",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-005",
+  "storyId": "SDK-US-005"
+}

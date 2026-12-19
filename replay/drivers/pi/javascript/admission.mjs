@@ -8,7 +8,7 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { currentCapture, readJSON } from './evidence.mjs';
-import { Client, extensionIdentity } from './extension.mjs';
+import { Client, piSDK, verifiedExtension } from './extension.mjs';
 import { fixtureReply } from './mcp-fixture.mjs';
 
 const oldCases = new Set(['005', '006', '031']);
@@ -63,7 +63,7 @@ function captured(plan, runtime, code, observations) {
             : receipt.captureStatus === 'complete' && receipt.reaped && receipt.nativeExitCode === 0),
         'Pi connection did not close and fully settle: ' + id);
         const native = readJSON(join(evidence.raw, 'manifest.json')).native;
-        ensure(native?.version === extensionIdentity.version &&
+        ensure(native?.version === piSDK(plan, runtime).version &&
             (!runtime.replay || native.sha256 === plan.cliSHA256), 'Pi native launch identity differs: ' + id);
         if (code === '044' || code === '045') {
             const anchor = native.args.indexOf('--session');
@@ -235,13 +235,8 @@ export async function probeAdmission(plan, runtime, code, sdk) {
         ensure(isAbsolute(runtime.peer.probe?.command ?? '') && isAbsolute(runtime.agentResults.probe ?? ''),
             'Pi continuation requires the declared probe connection');
     }
-    const sdkIdentity = transport ? extensionIdentity :
-        { package: extensionIdentity.package, version: extensionIdentity.version, client: 'native-stdio' };
-    if (transport) {
-        const source = readFileSync(new URL('./pi-extension/session.ts', import.meta.url));
-        ensure(createHash('sha256').update(source).digest('hex') === extensionIdentity.extensionSHA256 &&
-            (!runtime.replay || isDeepStrictEqual(plan.piExtension, extensionIdentity)), 'Pi MCP extension identity changed');
-    }
+    const sdkIdentity = transport ? verifiedExtension(plan, runtime) :
+        { ...piSDK(plan, runtime), client: 'native-stdio' };
     const fixture = transport && !runtime.replay ? await stageMCP(runtime, transport) : undefined;
     try {
         const main = await connection(runtime.peer, async client => {

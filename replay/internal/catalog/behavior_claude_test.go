@@ -103,3 +103,14 @@ func TestClaudePublishedBindingsPreserveFrozenPlans(t *testing.T) {
 		})
 	}
 }
+
+func TestClaudeCombinedElicitationCannotSupplyFormBehavior(t *testing.T) {
+	selected, err := lifecycle.ResolveBehavior("claude", "decision.accept-elicitation[form]", "")
+	require.NoError(t, err)
+	const root = "../../data/claude/SDK-US-004/SDK-CASE-042/e8bce9846c51167668ca0f6f"
+	var plan tool.Object
+	require.NoError(t, tool.ReadJSON(root+"/plan.json", &plan))
+	digest, err := tool.FileDigest(root + "/material.json")
+	require.NoError(t, err)
+	require.ErrorIs(t, catalog.CheckBehaviorCandidate(data.Scenarios(), selected, plan, digest), catalog.ErrHistoricalBehaviorMaterial)
+}

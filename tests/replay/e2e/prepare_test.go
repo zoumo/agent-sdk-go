@@ -8,7 +8,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
-	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaytest/builtintest"
 	"github.com/zoumo/agent-sdk-go/replay"
 )
 
@@ -100,27 +99,25 @@ func TestPrepareUsesCurrentAcceptanceScopeAlongsideFrozenMaterial(t *testing.T) 
 }
 
 func TestPrepareCurrentFormCaseWithFrozenCombinedMaterial(t *testing.T) {
-	for _, provider := range []string{"codex", "claude"} {
-		t.Run(provider, func(t *testing.T) {
+	for _, tc := range []struct{ provider, combined string }{
+		{"codex", "../../../replay/data/codex/SDK-US-004/SDK-CASE-042/b1d8f963fe5a0b529fb4f77d"},
+		{"claude", "../../../replay/data/claude/SDK-US-004/SDK-CASE-042/e8bce9846c51167668ca0f6f"},
+	} {
+		t.Run(tc.provider, func(t *testing.T) {
+			provider := tc.provider
 			root := t.TempDir()
 			_, _, env := isolatedCommands(t, root, provider)
 			fixture := prepareFixture(t, env, "--case", "decision.accept-elicitation[form]", "--agent", provider)
 			source := readJSON(t, filepath.Join(fixture, "source", "plan.json"))
 			require.Equal(t, "form", obj(obj(source["scenario"])["parameters"])["elicitationMode"])
 			require.Equal(t, "form", obj(source["behavior"])["variant"])
-			var frozen string
-			if provider == "codex" {
-				current := currentMaterialID(t, fixture)
-				require.NotEmpty(t, current)
-				adopted := readJSON(t, filepath.Join(fixtureMaterialRootByID(t, fixture, current), "plan.json"))
-				require.Equal(t, "form", obj(obj(adopted["scenario"])["parameters"])["elicitationMode"])
-				var err error
-				frozen, err = filepath.Abs("../../../replay/data/codex/SDK-US-004/SDK-CASE-042/b1d8f963fe5a0b529fb4f77d")
-				require.NoError(t, err)
-			} else {
-				require.Empty(t, currentMaterialID(t, fixture))
-				_, frozen = builtintest.BuiltinTranscript(t, provider, "SDK-CASE-042", "main")
-			}
+			current := currentMaterialID(t, fixture)
+			require.NotEmpty(t, current)
+			adopted := readJSON(t, filepath.Join(fixtureMaterialRootByID(t, fixture, current), "plan.json"))
+			require.Equal(t, "form", obj(obj(adopted["scenario"])["parameters"])["elicitationMode"])
+			require.Equal(t, "form", obj(adopted["behavior"])["variant"])
+			frozen, err := filepath.Abs(tc.combined)
+			require.NoError(t, err)
 			imported := prepareFixture(t, env, "--recording", frozen)
 			materialRoot := fixtureMaterialRootByID(t, imported, currentMaterialID(t, imported))
 			recorded := readJSON(t, filepath.Join(materialRoot, "plan.json"))

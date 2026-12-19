@@ -6,17 +6,17 @@ test -z "$(find . \( -name go.work -o -name go.work.sum \) -not -path './.git/*'
 test -z "$(find . -maxdepth 1 -name '*.go' -print)"
 module=github.com/zoumo/agent-sdk-go
 environment_deps="$module/processenv"
+providers=(codex claude pi antigravity opencode)
 for shared in client/internal/lineage internal/queue internal/testsupport/mocktest; do
   imports=$(go list -deps -f '{{.ImportPath}}' "./$shared")
   while IFS= read -r dependency; do
-    case "$dependency" in
-      "$module"/client/codex|"$module"/client/codex/*|\
-      "$module"/client/claude|"$module"/client/claude/*|\
-      "$module"/client/pi|"$module"/client/pi/*|\
-      "$module"/client/antigravity|"$module"/client/antigravity/*)
-        echo "$shared must not import native SDK packages: $dependency" >&2
-        exit 1 ;;
-    esac
+    for native in "${providers[@]}"; do
+      case "$dependency" in
+        "$module"/client/"$native"|"$module"/client/"$native"/*)
+          echo "$shared must not import native SDK packages: $dependency" >&2
+          exit 1 ;;
+      esac
+    done
   done <<< "$imports"
 done
 for native in codex claude; do
@@ -127,7 +127,7 @@ done <<< "$interactionledger_deps"
 # Each adapter may use standard library packages, its own native SDK, the
 # adapter-neutral core, and reviewed SDK-internal mechanics. It must not reach
 # the other adapter or the other native SDK.
-for adapter in codex claude pi antigravity; do
+for adapter in "${providers[@]}"; do
   adapter_imports=$(go list -f '{{range .Imports}}{{println .}}{{end}}' "./agent/$adapter")
   while IFS= read -r dependency; do
     case "$dependency" in
@@ -249,7 +249,7 @@ while IFS= read -r dependency; do
   esac
 done <<< "$sdk_dependencies"
 
-for native in codex claude pi antigravity; do
+for native in "${providers[@]}"; do
   for package in "${sdk_packages[@]}"; do
     case "$package" in
       "$module"/client/"$native"|"$module"/client/"$native"/*)
@@ -257,7 +257,17 @@ for native in codex claude pi antigravity; do
         while IFS= read -r dependency; do
           case "$dependency" in
             "$module"/client/"$native"|"$module"/client/"$native"/*|"$module"/client/internal/*) ;;
-            "$module"/client/*|"$module"/agent|"$module"/agent/*|github.com/google/uuid|go.opentelemetry.io/*)
+            github.com/google/uuid)
+              # The generated OpenCode client pulls UUID types through oapi-codegen.
+              # Reject any other path, including the SDK's internal/uuidv4 helper.
+              importers=$(go list -deps -f '{{range .Imports}}{{if eq . "github.com/google/uuid"}}{{$.ImportPath}}{{end}}{{end}}' "$package")
+              while IFS= read -r importer; do
+                case "$native:$importer" in
+                  opencode:github.com/oapi-codegen/runtime|opencode:github.com/oapi-codegen/runtime/types) ;;
+                  *) echo "$package must stay independent of $dependency via $importer" >&2; exit 1 ;;
+                esac
+              done <<< "$importers" ;;
+            "$module"/client/*|"$module"/agent|"$module"/agent/*|go.opentelemetry.io/*)
               echo "$package must stay independent of $dependency" >&2
               exit 1 ;;
           esac
@@ -292,7 +302,7 @@ if ! go list -deps -test "$eof_host" | grep -Fxq "$module/replay"; then
   exit 1
 fi
 
-python3 - <<'PYTHON'
+python3 - "${providers[@]}" <<'PYTHON'
 import json
 import os
 from pathlib import Path
@@ -334,7 +344,7 @@ for roots, production_only, pattern, description in rules:
                         sys.exit(description)
 
 module = 'github.com/zoumo/agent-sdk-go/'
-providers = {'codex', 'claude', 'pi', 'antigravity'}
+providers = set(sys.argv[1:])
 acp_binding = 'github.com/ironpark/acp-go'
 rows = subprocess.check_output(
     ['go', 'list', '-json', './agent/...', './client/...', './tests/simulation/...', './internal/testsupport/mocktest'],
@@ -348,7 +358,7 @@ while rows.strip():
     relative_path = path.removeprefix(module)
     parts = relative_path.split('/')
     provider = parts[1] if len(parts) > 1 and parts[1] in providers else None
-    if module + 'agent/internal/interrupt' in item.get('Imports', []) and relative_path not in {'agent/codex', 'agent/claude'}:
+    if module + 'agent/internal/interrupt' in item.get('Imports', []) and relative_path not in {'agent/codex', 'agent/claude', 'agent/opencode'}:
         sys.exit(f'{path} must not import agent/internal/interrupt')
     dependencies = item.get('Imports', []) + item.get('TestImports', []) + item.get('XTestImports', [])
     for dependency in dependencies:

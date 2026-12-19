@@ -55,6 +55,8 @@ native_acp_import = re.compile(
     r'(?m)^[ \t]*(?:import[ \t]+)?native[ \t]+"github\.com/zoumo/agent-sdk-go/client/antigravity"[ \t]*$'
 )
 non_native_disconnect = re.compile(r'(?<!\bnative\.)\bErrDisconnected\b')
+# OpenCode's generated MCP and shell models carry command, and its server info carries pid.
+opencode_connection = re.compile(r'json:"(launcher|resultDescriptor|progressDescriptor)"')
 failed = False
 
 def scan_error(error):
@@ -97,6 +99,8 @@ try:
                 if scope not in scopes:
                     continue
                 expression = pattern
+                if scope == 'connection' and relative == 'client/opencode/internal/wire/client.gen.go':
+                    expression = opencode_connection
                 if (scope == 'legacy-disconnect' and relative.startswith('agent/antigravity/')
                         and native_acp_import.search(text)):
                     expression = non_native_disconnect

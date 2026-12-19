@@ -156,7 +156,8 @@ func testBackgroundTerminalSnapshotAndNativeStop(t *testing.T, a, b, lateData st
 			if event.Native != nil && strings.Contains(string(event.Native.Raw), `"id":"cmd-a"`) &&
 				strings.Contains(string(event.Native.Raw), `"method":"item/completed"`) {
 				require.False(t, settledBatch)
-				require.Equal(t, `{"method":"item/completed","params":{"threadId":"1","turnId":"T3","completedAtMs":1234,"item":`+completed+`}}`, string(event.Native.Raw))
+				wantRaw := []byte(`{"method":"item/completed","params":{"threadId":"1","turnId":"T3","completedAtMs":1234,"item":` + completed + `}}`)
+				require.Equal(t, wantRaw, []byte(event.Native.Raw))
 				require.Equal(t, agent.NativeEventPayload{Reason: agent.NativeEventExpanded}, event.Payload)
 				result, err := stream.Next(ctx)
 				require.NoError(t, err)

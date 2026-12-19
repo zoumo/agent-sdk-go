@@ -1,0 +1,32 @@
+harness/modules/antigravity/native-protocol.md
+  s_51c74b29951c19::t_c5bcca4d22f7e4 11-12,28,105
+replay/data/scenarios/bindings/antigravity.json
+  s_51c74b29951c19::t_c5bcca4d22f7e4 552
+replay/drivers/antigravity/javascript/cli.mjs
+  s_51c74b29951c19::t_c5bcca4d22f7e4 6,136,150
+replay/drivers/antigravity/javascript/held-file-approval.mjs
+  s_51c74b29951c19::t_c5bcca4d22f7e4 58-60
+tests/simulation/driver/antigravity_held_file_approval.go
+  s_51c74b29951c19::t_c5bcca4d22f7e4 74
+client/antigravity/README.md
+  s_51c74b29951c19::t_c5bcca4d22f7e4 5-9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "375932b8dc2fdd8f65349ec2ed3ddb8d95ba35c5",
+  "prompts": {},
+  "sessions": {
+    "s_51c74b29951c19": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28d47-2f64-7613-8b96-5b134dfd0e7c",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_c5bcca4d22f7e4": 22
+  }
+}

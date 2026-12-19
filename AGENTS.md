@@ -2,6 +2,7 @@
 
 Read the standards relevant to the task:
 
+- Agent upgrades, runtime support claims or recording baseline changes: [support policy](docs/agent-support.md) and [upgrade runbook](docs/agent-upgrade.md).
 - SDK, protocol, module, dependency or path changes: [SDK design](harness/index.md) and [development standards](docs/architecture.md).
 - Tests, helpers or generators: [test levels](harness/principles/testing.md) and [test implementation standards](docs/testing-standards.md).
 - Test and build commands: [test execution guide](docs/testing.md).

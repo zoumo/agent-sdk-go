@@ -16,6 +16,8 @@ The native SDKs have separate `client/codex/types` and `client/claude/types` pac
 native SDK for protocol-specific controls and saved history even when your
 application uses `agent` for live sessions. See the [dependency rules](docs/architecture.md).
 
+See the [Agent version support list](docs/agent-support.md) for runtime requirements and verified version ranges.
+
 ## Configure an Agent process environment
 
 Set `Env` on the process options to load literal values or file

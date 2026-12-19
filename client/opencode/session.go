@@ -27,6 +27,11 @@ type (
 	PromptSkillAttachment         = wire.PromptSkillAttachment
 	SessionPermissionReplyRequest = wire.SessionPermissionReplyJSONRequestBody
 	PermissionReply               = wire.PermissionReply
+	FormInfo                      = wire.FormInfo
+	FormField                     = wire.FormField
+	FormCreateRequest             = wire.FormCreatePayload
+	SessionInboxInfo              = wire.SessionInboxInfo
+	SessionMessageInfo            = wire.SessionMessageInfo
 	FormReply                     = wire.FormReply
 	FormAnswer                    = wire.FormAnswer
 	FormValue                     = wire.FormValue
@@ -99,7 +104,7 @@ func (c *Client) Prompt(ctx context.Context, sessionID string, req *SessionPromp
 		return nil, err
 	}
 	item := &res.Data
-	if item.Type != wire.User || !validID.MatchString(item.ID) || item.SessionID != sessionID || (req.ID != nil && item.ID != *req.ID) {
+	if item.Type != wire.SessionInboxUserTypeUser || !validID.MatchString(item.ID) || item.SessionID != sessionID || (req.ID != nil && item.ID != *req.ID) {
 		return nil, ErrProtocol
 	}
 	if !item.Delivery.Valid() {
@@ -144,5 +149,73 @@ func (c *Client) ReplyForm(ctx context.Context, sessionID, formID string, req *F
 	}
 	return c.call(ctx, nil, func(ctx context.Context) (*http.Response, error) {
 		return c.api.SessionFormReply(ctx, sessionID, formID, *req)
+	})
+}
+
+func (c *Client) ListInbox(ctx context.Context, id string) ([]SessionInboxInfo, error) {
+	if !validID.MatchString(id) {
+		return nil, ErrRequest
+	}
+	var res struct{ Data []SessionInboxInfo }
+	err := c.call(ctx, &res, func(ctx context.Context) (*http.Response, error) { return c.api.SessionInboxList(ctx, id) })
+	if err == nil && res.Data == nil {
+		return nil, ErrProtocol
+	}
+	return res.Data, err
+}
+
+func (c *Client) GetMessage(ctx context.Context, id, messageID string) (*SessionMessageInfo, error) {
+	if !validID.MatchString(id) || !validID.MatchString(messageID) {
+		return nil, ErrRequest
+	}
+	var res struct{ Data *SessionMessageInfo }
+	if err := c.call(ctx, &res, func(ctx context.Context) (*http.Response, error) { return c.api.SessionMessageGet(ctx, id, messageID) }); err != nil {
+		return nil, err
+	}
+	if res.Data == nil {
+		return nil, ErrProtocol
+	}
+	return res.Data, nil
+}
+
+func (c *Client) ListForms(ctx context.Context, id string) ([]FormInfo, error) {
+	if !validID.MatchString(id) {
+		return nil, ErrRequest
+	}
+	var res struct{ Data []FormInfo }
+	if err := c.call(ctx, &res, func(ctx context.Context) (*http.Response, error) { return c.api.SessionFormList(ctx, id) }); err != nil {
+		return nil, err
+	}
+	if res.Data == nil {
+		return nil, ErrProtocol
+	}
+	for _, form := range res.Data {
+		if form.SessionID != id || !validID.MatchString(form.ID) || len(form.Fields) == 0 {
+			return nil, ErrProtocol
+		}
+	}
+	return res.Data, nil
+}
+
+func (c *Client) CreateForm(ctx context.Context, id string, req *FormCreateRequest) (*FormInfo, error) {
+	if !validID.MatchString(id) || req == nil {
+		return nil, ErrRequest
+	}
+	var res struct{ Data FormInfo }
+	if err := c.call(ctx, &res, func(ctx context.Context) (*http.Response, error) { return c.api.SessionFormCreate(ctx, id, *req) }); err != nil {
+		return nil, err
+	}
+	if res.Data.SessionID != id || !validID.MatchString(res.Data.ID) || (req.ID != nil && res.Data.ID != *req.ID) {
+		return nil, ErrProtocol
+	}
+	return &res.Data, nil
+}
+
+func (c *Client) CancelForm(ctx context.Context, id, formID string) error {
+	if !validID.MatchString(id) || !validID.MatchString(formID) {
+		return ErrRequest
+	}
+	return c.call(ctx, nil, func(ctx context.Context) (*http.Response, error) {
+		return c.api.SessionFormCancel(ctx, id, formID, nil)
 	})
 }

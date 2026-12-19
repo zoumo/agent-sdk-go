@@ -23,6 +23,7 @@ import (
 )
 
 type peer struct {
+	control         http.HandlerFunc
 	t               *testing.T
 	frames          chan string
 	mu              sync.Mutex
@@ -80,6 +81,10 @@ func (p *peer) handle(w http.ResponseWriter, r *http.Request) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	w.Header().Set("Content-Type", "application/json")
+	if p.control != nil && strings.HasPrefix(r.URL.Path, "/api/session/") {
+		p.control(w, r)
+		return
+	}
 	name := path.Base(r.URL.Path)
 	switch {
 	case r.URL.Path == "/api/info":

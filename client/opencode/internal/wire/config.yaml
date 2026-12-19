@@ -11,6 +11,11 @@ output-options:
     - session.prompt
     - session.interrupt
     - session.permission.reply
+    - session.inbox.list
+    - session.message.get
+    - session.form.create
+    - session.form.list
+    - session.form.cancel
     - session.form.reply
     - session.update
     - session.permission.create

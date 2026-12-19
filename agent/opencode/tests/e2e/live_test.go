@@ -23,7 +23,8 @@ import (
 )
 
 // OPENCODE_PROVIDER_BIN=/absolute/path/to/opencode go test -count=1 -v ./agent/opencode/tests/e2e
-func TestLiveProvider(t *testing.T) {
+func liveServer(t *testing.T) (context.Context, string, *opencode.Client, *agentopencode.Core) {
+	t.Helper()
 	bin := os.Getenv("OPENCODE_PROVIDER_BIN")
 	if bin == "" {
 		t.Skip("requires OpenCode 2.6.4 and local Magpie")
@@ -50,7 +51,7 @@ func TestLiveProvider(t *testing.T) {
 	opts.URL = ready.URL
 	client, err := opencode.New(opts)
 	require.NoError(t, err)
-	defer client.Close()
+	t.Cleanup(func() { _ = client.Close() })
 	info, err := client.Info(ctx)
 	require.NoError(t, err)
 	require.Equal(t, "2.6.4", info.Version)
@@ -58,6 +59,11 @@ func TestLiveProvider(t *testing.T) {
 	_, err = core.Start(ctx)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = core.Stop(ctx) })
+	return ctx, dir, client, core
+}
+
+func TestLiveProvider(t *testing.T) {
+	ctx, dir, client, core := liveServer(t)
 	mcpServer := httptest.NewServer(http.HandlerFunc(serveMCP))
 	t.Cleanup(mcpServer.Close)
 	var sessions []agent.Session
@@ -164,4 +170,68 @@ func serveMCP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	fmt.Fprintf(w, `{"jsonrpc":"2.0","id":%s,"result":{"tools":[{"name":"probe","inputSchema":{"type":"object","properties":{}}}]}}`, req.ID)
+}
+
+func TestLiveControl(t *testing.T) {
+	ctx, dir, client, core := liveServer(t)
+	s, err := core.Open(ctx, agent.OpenOptions{Cwd: dir, Config: agent.SessionConfig{Model: "magpie/group/worker"}, DisableNativeEvents: true, Tools: agent.ToolOptions{RestrictLocal: true, DisableSubagents: true}})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = s.Close(ctx) })
+	events, err := s.Events()
+	require.NoError(t, err)
+	next := func(kind agent.EventType) agent.Payload {
+		t.Helper()
+		for {
+			e, err := events.Next(ctx)
+			require.NoError(t, err)
+			if e.Type() == kind {
+				return e.Payload
+			}
+		}
+	}
+	var form opencode.FormCreateRequest
+	require.NoError(t, json.Unmarshal([]byte(`{"title":"Probe","fields":[{"key":"q","type":"string","required":true}]}`), &form))
+	_, err = client.CreateForm(ctx, s.ID(), &form)
+	require.NoError(t, err)
+	request := next(agent.EventInteractionRequested).(agent.InteractionRequestedPayload)
+	require.Equal(t, agent.InteractionForm, request.Request.Kind)
+	_, err = s.Answer(ctx, request.Interaction, agent.FormAnswer{Outcome: agent.FormAccept, Content: map[string]any{"q": "ok"}})
+	require.NoError(t, err)
+	require.Equal(t, agent.InteractionAnswered, next(agent.EventInteractionClosed).(agent.InteractionClosedPayload).Outcome)
+	_, err = client.CreateForm(ctx, s.ID(), &form)
+	require.NoError(t, err)
+	request = next(agent.EventInteractionRequested).(agent.InteractionRequestedPayload)
+	_, err = s.Answer(ctx, request.Interaction, agent.FormAnswer{Outcome: agent.FormCancel})
+	require.NoError(t, err)
+	require.Equal(t, agent.InteractionCancelled, next(agent.EventInteractionClosed).(agent.InteractionClosedPayload).Outcome)
+	t.Log("form answered and second form canceled")
+	rules := opencode.PermissionRuleset{{Action: "*", Resource: "*", Effect: "deny"}, {Action: "probe", Resource: "*", Effect: "ask"}}
+	require.NoError(t, client.UpdateSession(ctx, s.ID(), &opencode.SessionUpdateRequest{Permissions: &rules}))
+	result := make(chan error, 1)
+	go func() {
+		_, err := client.CreatePermission(ctx, s.ID(), &opencode.PermissionCreateRequest{Action: "probe", Resources: []string{"demo"}})
+		result <- err
+	}()
+	request = next(agent.EventInteractionRequested).(agent.InteractionRequestedPayload)
+	require.Equal(t, agent.InteractionPermission, request.Request.Kind)
+	_, err = s.Answer(ctx, request.Interaction, agent.PermissionAnswer{Outcome: agent.PermissionSelected, OptionID: "once"})
+	require.NoError(t, err)
+	require.NoError(t, <-result)
+	require.Equal(t, agent.InteractionAnswered, next(agent.EventInteractionClosed).(agent.InteractionClosedPayload).Outcome)
+	t.Log("permission answered")
+	receipt, err := s.StartOrSteer(ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "Write out the integers from 1 to 300. Do not use tools."}}}})
+	require.NoError(t, err)
+	require.Equal(t, receipt.Submission, next(agent.EventUserMessage).(agent.UserMessage).MessageID)
+	require.Equal(t, agent.StateRunning, next(agent.EventSessionStateUpdate).(agent.StateUpdatePayload).State)
+	second, err := s.StartOrSteer(ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "Use one line per number."}}}})
+	require.NoError(t, err)
+	require.NotEqual(t, receipt.Submission, second.Submission)
+	require.Equal(t, second.Submission, next(agent.EventUserMessage).(agent.UserMessage).MessageID)
+	require.Equal(t, agent.StateRunning, s.Status().State)
+	t.Log("second input enqueued during execution")
+	ack, err := s.Interrupt(ctx, agent.InterruptOptions{OncePerTarget: true})
+	require.NoError(t, err)
+	require.Equal(t, agent.InterruptAcknowledged, ack.Result)
+	require.Equal(t, "interrupted", next(agent.EventSessionStateUpdate).(agent.StateUpdatePayload).StopReason)
+	t.Log("execution interrupted")
 }

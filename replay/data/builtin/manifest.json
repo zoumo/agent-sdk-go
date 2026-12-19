@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "b12f1d5f1b8d4b1bcb6e5d3291a85671d6cefab7",
+  "sourceRevision": "ae4f529c1b5f07555c0c1819962661eec744797a",
   "scope": "local technical candidates; public release not authorized",
-  "indexSHA256": "638d5c5387e0f6a415b9f717b2f0457b45b656f9888afaf89121531d53853608",
+  "indexSHA256": "8341a8c8035f5cc00b1cb8a906ee127a7def82aa95f42ddf785fc335c444bbc5",
   "catalog": {
     "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
     "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
@@ -24,7 +24,7 @@
     "index.schema.json": "50dbe38d89a79bbd6e72cee235a3afec4c7720b4783cb374fa96f8b2463916af",
     "scenario.schema.json": "18db68e83454d924a57fc3762f3e19b0935c55c1abf97a46bd4238f7fd1ebce6"
   },
-  "archiveSHA256": "b737b82bde22d2b861a75f4e55448852b147a169c95143e053738dabd97c02cc",
+  "archiveSHA256": "d3124a3ed9cbd4d3f375df756f5cf5a9462268d034eb170699571772413be7cd",
   "coverage": [
     {
       "adoption": "admitted",
@@ -687,11 +687,11 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "74134df89f8884bc64de35db8fadce739ac3e48089f638f645e8065fa1498515",
+      "adoptionSHA256": "68271ce336504cbefe61454397b96d3d25beb6d58be72b8826cc57629043b05b",
       "available": true,
       "caseId": "SDK-CASE-040",
-      "materialSHA256": "d71520819c80e0d0b27a846b47dec0f2d1e2d84e2bb999dd135cb3629ac8df5a",
-      "materials": "antigravity/SDK-US-003/SDK-CASE-040/390f02b9f002f03b8998ef19",
+      "materialSHA256": "a9c3322bcee7c7cfda4db317e28cb125ab1d7beae383214cc7790d5a2b2368f8",
+      "materials": "antigravity/SDK-US-003/SDK-CASE-040/3608d1f27596b486789b0d87",
       "officialSDK": {
         "package": "agent-client-protocol",
         "revision": "6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a",
@@ -700,7 +700,7 @@
       "provider": "antigravity",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-19T09:16:51.546856Z"
+        "qualifiedAt": "2026-12-19T11:05:54.834544Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-003",
@@ -6703,20 +6703,25 @@
       "provider": "antigravity",
       "caseId": "SDK-CASE-040",
       "storyId": "SDK-US-003",
-      "attempt": "390f02b9f002f03b8998ef19",
-      "path": "antigravity/SDK-US-003/SDK-CASE-040/390f02b9f002f03b8998ef19",
+      "attempt": "3608d1f27596b486789b0d87",
+      "path": "antigravity/SDK-US-003/SDK-CASE-040/3608d1f27596b486789b0d87",
       "files": {
-        "manifest.json": "92f1dc52c45c0e2a2d8b167ad39e0617d00f7bb77eb87d588f7bdcc416f45d03",
-        "material.json": "d71520819c80e0d0b27a846b47dec0f2d1e2d84e2bb999dd135cb3629ac8df5a",
-        "official-origin.json": "2a2fef68f142cf0d9a1a414acbf3d737db998497dd29ad1bf8253291b42f893d",
-        "origin/main.json": "de0cbbc80d583277c5b0e0e0f390d793451717476059c63f413241d8b8c155fc",
-        "plan.json": "6290a0d70b200a6d941e98b881f99daa1f15a6859b7c724d13b4c0187b798816",
-        "raw/manifest.json": "11a2853947299aa81747355cf64ec889b8cfb7f15c913eee0aba3b734d39232d",
-        "raw/raw.jsonl": "29c60c8baa7722e3c762cf2d3dd18b30c9dc08cc2e4d5bed406c4d0fd508157b",
+        "manifest.json": "e4c877e78273d35e053b3daf3cc96349c09f3d345fdb0808c6084a8af69de45a",
+        "material.json": "a9c3322bcee7c7cfda4db317e28cb125ab1d7beae383214cc7790d5a2b2368f8",
+        "official-origin.json": "e30a5df7e137ccb73c2ea556f8f855f36c3b52bf20e99b9da9665328c461399b",
+        "origin/main.json": "a87a0e4f626f807662c38c8b3cdc14457673b5ebd28403317cd27386bb6e7046",
+        "origin/probe.json": "4d509d267c7eb865061f6db6e4cfafde7d44662d0943ecd5c0241f113162e4db",
+        "plan.json": "d9c84515f5cdb50e4334a9bf981692e9bbbd13f3f8375044fcfb4d7448230d1e",
+        "raw/manifest.json": "9128021bb6edc6311100c370091d8c334752b922246fe68f4d1254f173cba411",
+        "raw/raw.jsonl": "58b31add19d325aad6e9f9a00e739f9a25e1f0d11c367b7287e1f7297e74fda8",
         "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "raw/transport.json": "68a5848674cca957b794e94c8b88df39074c13ba81512b7d68f515cec9711256",
+        "raw/transport.json": "c23d71c62e0d49331be12b1c882a285da8af6cf551491bb1f04dee4a45382699",
+        "remote-probe/raw/manifest.json": "057db5cc3d6898faa6039a85e10490d2e74f907df7fec4717f5900826ae72c6e",
+        "remote-probe/raw/raw.jsonl": "af54d4890c67836a7242a7ffebb8acd2325e91cbd25900cf72bb4d2663491028",
+        "remote-probe/raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "remote-probe/raw/transport.json": "f2b285e6005d971f1c7ad9c65af52e9e370e50ae321efa48cf3981f6a9709ac1",
         "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
-        "source-plan.json": "4c489d902c3a6f7e04598c060b26793f45c00afe0820e028574282874e585ab1"
+        "source-plan.json": "2420f2f1061d64ff8888fc0bf0de24fa3088bce968567ddd6420f6649160d086"
       },
       "contracts": {
         "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
@@ -6729,7 +6734,7 @@
       },
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-19T09:16:51.546856Z"
+        "qualifiedAt": "2026-12-19T11:05:54.834544Z"
       },
       "plan": {
         "args": [
@@ -6754,6 +6759,7 @@
           "storyId": "SDK-US-003"
         },
         "caseId": "SDK-CASE-040",
+        "childHistoryConnection": "probe",
         "cliSHA256": "63c6859a9bd937c73085e416c2edeaecf9e676c5761b0b770e905d71b91dc91e",
         "cliVersion": "1.6.1",
         "driverProfile": "mcp-tool-approval",
@@ -6796,7 +6802,7 @@
           ],
           "storyId": "SDK-US-003"
         },
-        "sourcePlanSHA256": "4c489d902c3a6f7e04598c060b26793f45c00afe0820e028574282874e585ab1",
+        "sourcePlanSHA256": "2420f2f1061d64ff8888fc0bf0de24fa3088bce968567ddd6420f6649160d086",
         "stdinEOFAction": "close",
         "story": "SDK-US-003",
         "storyId": "SDK-US-003"

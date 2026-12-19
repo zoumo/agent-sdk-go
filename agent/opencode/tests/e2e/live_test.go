@@ -20,10 +20,12 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent/opencode"
 	"github.com/zoumo/agent-sdk-go/client/opencode"
 	"github.com/zoumo/agent-sdk-go/mcp"
+	"github.com/zoumo/agent-sdk-go/processenv"
 )
 
 // OPENCODE_PROVIDER_BIN=/absolute/path/to/opencode go test -count=1 -v ./agent/opencode/tests/e2e
-func TestLiveProvider(t *testing.T) {
+func liveProject(t *testing.T) (context.Context, string, string, []string) {
+	t.Helper()
 	bin := os.Getenv("OPENCODE_PROVIDER_BIN")
 	if bin == "" {
 		t.Skip("requires OpenCode 2.6.4 and local Magpie")
@@ -35,10 +37,52 @@ func TestLiveProvider(t *testing.T) {
 	require.NoError(t, os.Mkdir(dir, 0o700))
 	const config = `{"providers":{"magpie":{"package":"@ai-sdk/openai-compatible","settings":{"baseURL":"http://127.0.0.1:3425/v1","apiKey":"local"},"models":{"group/worker":{"name":"worker","capabilities":{"tools":true}}}}},"model":"magpie/group/worker"}`
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "opencode.json"), []byte(config), 0o600))
+	return ctx, bin, dir, []string{"HOME=" + home, "TMPDIR=" + home, "PATH=/usr/bin:/bin"}
+}
+
+func requireReply(t *testing.T, ctx context.Context, s agent.Session, want string) {
+	t.Helper()
+	reader, err := s.Events()
+	require.NoError(t, err)
+	var output strings.Builder
+	for {
+		event, err := reader.Next(ctx)
+		require.NoError(t, err)
+		require.Equal(t, s.ID(), event.SessionID)
+		if chunk, ok := event.Payload.(agent.MessageChunk); ok {
+			output.WriteString(chunk.Content[0].Text.Text)
+		}
+		if state, ok := event.Payload.(agent.StateUpdatePayload); ok && state.State == agent.StateIdle {
+			require.Equal(t, "succeeded", state.StopReason)
+			break
+		}
+	}
+	require.Equal(t, want, strings.TrimSpace(output.String()))
+}
+
+func TestLiveLaunch(t *testing.T) {
+	ctx, bin, dir, env := liveProject(t)
+	core := agentopencode.New(agentopencode.Config{Launch: &agentopencode.LaunchOptions{Executable: bin, Dir: dir, Env: processenv.Complete(env)}})
+	_, err := core.Start(ctx)
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, core.Stop(context.Background())) })
+	s, err := core.Open(ctx, agent.OpenOptions{Cwd: dir, Config: agent.SessionConfig{Model: "magpie/group/worker"}})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = s.Close(ctx) })
+	_, err = s.StartOrSteer(ctx, agent.Input{Content: []agent.ContentBlock{{Text: &agent.ContentBlockText{Text: "Reply exactly LAUNCHED without using tools."}}}})
+	require.NoError(t, err)
+	requireReply(t, ctx, s, "LAUNCHED")
+	require.NoError(t, s.Close(ctx))
+	require.NoError(t, core.Stop(ctx))
+	require.NoError(t, core.Wait(ctx))
+}
+
+func TestLiveProvider(t *testing.T) {
+	ctx, bin, dir, env := liveProject(t)
 	opts := agentopencode.ConnectOptions{Password: rand.Text(), MaxConnsPerHost: 1}
 	cmd := exec.CommandContext(ctx, bin, "serve", "--stdio", "--port", "0")
 	cmd.Dir = dir
-	cmd.Env = []string{"HOME=" + home, "TMPDIR=" + home, "PATH=/usr/bin:/bin", "OPENCODE_SERVER_PASSWORD=" + opts.Password}
+	cmd.Env = append(env, "OPENCODE_SERVER_PASSWORD="+opts.Password)
 	in, err := cmd.StdinPipe()
 	require.NoError(t, err)
 	out, err := cmd.StdoutPipe()
@@ -106,22 +150,7 @@ func TestLiveProvider(t *testing.T) {
 	}
 	require.NoError(t, empty.Close(ctx))
 	for i, s := range sessions {
-		reader, err := s.Events()
-		require.NoError(t, err)
-		var output strings.Builder
-		for {
-			event, err := reader.Next(ctx)
-			require.NoError(t, err)
-			require.Equal(t, s.ID(), event.SessionID)
-			if chunk, ok := event.Payload.(agent.MessageChunk); ok {
-				output.WriteString(chunk.Content[0].Text.Text)
-			}
-			if state, ok := event.Payload.(agent.StateUpdatePayload); ok && state.State == agent.StateIdle {
-				require.Equal(t, "succeeded", state.StopReason)
-				break
-			}
-		}
-		require.Equal(t, labels[i], strings.TrimSpace(output.String()))
+		requireReply(t, ctx, s, labels[i])
 		require.NoError(t, s.Close(ctx))
 		require.NoError(t, s.Wait(ctx))
 		servers, err := client.ListMCP(ctx, dir)

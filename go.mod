@@ -4,7 +4,7 @@ go 1.27.0
 
 require (
 	github.com/Masterminds/semver/v3 v3.5.0
-	github.com/coder/websocket v1.8.16
+	github.com/coder/websocket v1.8.17
 	github.com/google/uuid v1.6.0
 	github.com/ironpark/acp-go v0.8.0
 	github.com/oapi-codegen/runtime v1.10.0

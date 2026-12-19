@@ -876,13 +876,25 @@ func TestRemoteSecurityMalformedRawWebSocketFrames(t *testing.T) {
 				}
 				c := securityOpen(t, options)
 				err := c.Call(context.Background(), "synthetic/invalid-wire", nil, nil)
-				require.ErrorIs(t, err, codex.ErrProtocol, "malformed raw frame must terminate as protocol failure: %v", err)
+				if tc.name == "invalid-utf8-close-reason" {
+					// coder/websocket closes the connection after rejecting an invalid
+					// close reason, so the SDK observes the resulting EOF. The peer
+					// still terminates the client safely, but the library does not
+					// expose its protocol error through Conn.Read.
+					require.ErrorIs(t, err, codex.ErrRemoteTransport, "malformed close reason must terminate transport: %v", err)
+				} else {
+					require.ErrorIs(t, err, codex.ErrProtocol, "malformed raw frame must terminate as protocol failure: %v", err)
+				}
 				select {
 				case <-c.Done():
 				case <-time.After(time.Second):
 					require.FailNow(t, "malformed raw frame did not terminate the client")
 				}
-				require.ErrorIs(t, c.Err(), codex.ErrProtocol, "terminal frame error lost protocol classification: %v", c.Err())
+				if tc.name == "invalid-utf8-close-reason" {
+					require.ErrorIs(t, c.Err(), codex.ErrRemoteTransport, "terminal close-reason error lost transport classification: %v", c.Err())
+				} else {
+					require.ErrorIs(t, c.Err(), codex.ErrProtocol, "terminal frame error lost protocol classification: %v", c.Err())
+				}
 			})
 		}
 	}

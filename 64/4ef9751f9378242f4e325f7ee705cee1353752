@@ -1,0 +1,24 @@
+agent/codex/background_terminals_test.go
+  s_196ab7c0d81564::t_78e34801bd2178 159
+  s_196ab7c0d81564::t_d0b0edba6cb5fb 160
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "644ef9751f9378242f4e325f7ee705cee1353752",
+  "prompts": {},
+  "sessions": {
+    "s_196ab7c0d81564": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28e42-cb8b-76e3-abe7-c97ca150db6c",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_78e34801bd2178": 2,
+    "t_d0b0edba6cb5fb": 2
+  }
+}

@@ -71,7 +71,7 @@ func antigravityHeldFileApprovalTurn(ctx context.Context, session agent.Session,
 				return errors.New("antigravity: the original file read did not complete after the answer")
 			}
 			result, _ := (*payload.RawOutput).(string)
-			if !strings.Contains(result, "1: 7\n2: 11") {
+			if !strings.Contains(result, "1: 7\n2: 11") && strings.TrimSpace(result) != "Showing lines 1-2 of 2\n7\n11" {
 				return errors.New("antigravity: the file read did not return the two fixture integers")
 			}
 			readComplete = true

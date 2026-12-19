@@ -26,9 +26,9 @@ func TestOfficialPiSessionUpgrade(t *testing.T) {
 		{"1.8.0", "PI_E2E_LEGACY_1_8_CLI"},
 	}
 	for _, test := range cases {
-		t.Run(test.version+"_to_1.9.0", func(t *testing.T) {
+		t.Run(test.version+"_to_1.10.0", func(t *testing.T) {
 			legacy := pie2e.CLIAtVersion(t, test.executableEnv, test.version)
-			current := pie2e.CLIAtVersion(t, "AGENT_SDK_TEST_PI_CLI", "1.9.0")
+			current := pie2e.CLIAtVersion(t, "AGENT_SDK_TEST_PI_CLI", "1.10.0")
 			testSessionUpgrade(t, legacy, current)
 		})
 	}
@@ -46,7 +46,8 @@ func TestOfficialPiSessionExtensionMinimum(t *testing.T) {
 		wantUnsupported        bool
 	}{
 		{"1.8.0", "PI_E2E_LEGACY_1_8_CLI", true},
-		{"1.9.0", "AGENT_SDK_TEST_PI_CLI", false},
+		{"1.9.0", "PI_E2E_LEGACY_1_9_CLI", true},
+		{"1.10.0", "AGENT_SDK_TEST_PI_CLI", false},
 	} {
 		t.Run(target.version, func(t *testing.T) {
 			executable := pie2e.CLIAtVersion(t, target.executableEnv, target.version)
@@ -76,7 +77,7 @@ func TestOfficialPiSessionExtensionMinimum(t *testing.T) {
 				require.ErrorAs(t, err, &failure)
 				require.Equal(t, agent.ErrorUnsupported, failure.Code)
 				require.Equal(t, "pi_session_extension_unavailable", failure.Reason)
-				require.Contains(t, failure.Message, "requires Pi >= 1.9.0")
+				require.Contains(t, failure.Message, "requires Pi >= 1.10.0")
 			} else {
 				require.NoError(t, err)
 				require.NotNil(t, session)

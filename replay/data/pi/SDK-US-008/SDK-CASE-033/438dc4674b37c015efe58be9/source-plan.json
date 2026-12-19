@@ -1,0 +1,56 @@
+{
+  "behavior": {
+    "case": "history.discover-session-metadata",
+    "provider": "pi",
+    "legacyCase": "SDK-CASE-033",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+  },
+  "case": {
+    "id": "SDK-CASE-033",
+    "outOfScope": [
+      "主会话消息正文，由 SDK-CASE-043 验证",
+      "恢复执行及子 Agent 历史"
+    ],
+    "scope": "保存会话并结束交互。在显式存储范围内独立发现该会话，并按其 ID 读取、核对元数据。",
+    "storyId": "SDK-US-008"
+  },
+  "caseId": "SDK-CASE-033",
+  "driverProfile": "history",
+  "model": "magpie/group/free-worker",
+  "prompts": [
+    "Reply with the word SYNTHETIC_SAVED."
+  ],
+  "provider": "pi",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-033",
+      "outOfScope": [
+        "主会话消息正文，由 SDK-CASE-043 验证",
+        "恢复执行及子 Agent 历史"
+      ],
+      "scope": "保存会话并结束交互。在显式存储范围内独立发现该会话，并按其 ID 读取、核对元数据。",
+      "storyId": "SDK-US-008"
+    },
+    "caseId": "SDK-CASE-033",
+    "configuration": {},
+    "driverProfile": "history",
+    "files": {
+      "numbers.txt": "7\n11\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "historyTarget": "metadata"
+    },
+    "prompts": [
+      "Reply with the word SYNTHETIC_SAVED."
+    ],
+    "provider": "pi",
+    "reason": "",
+    "requiredRequests": [],
+    "storyId": "SDK-US-008"
+  },
+  "story": "SDK-US-008",
+  "storyId": "SDK-US-008"
+}

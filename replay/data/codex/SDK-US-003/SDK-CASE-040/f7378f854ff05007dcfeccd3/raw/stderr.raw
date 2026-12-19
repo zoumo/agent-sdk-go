@@ -1,0 +1,1 @@
+[2m2026-12-19T09:34:29.354685Z[0m [31mERROR[0m [2mcodex_core::tools::router[0m[2m:[0m [3merror[0m[2m=[0mcollab spawn failed: Fatal error: failed to load model context for thread 01a28da7-10cf-7120-94ff-bb1954527880: invalid thread-store request: no rollout found for thread id 01a28da7-10cf-7120-94ff-bb1954527880

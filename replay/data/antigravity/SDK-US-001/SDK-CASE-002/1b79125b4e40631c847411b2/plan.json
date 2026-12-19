@@ -1,0 +1,79 @@
+{
+  "args": [
+    "acp",
+    "--stdio",
+    "--disable-telemetry"
+  ],
+  "behavior": {
+    "case": "conversation.read-attachment",
+    "variant": "image",
+    "provider": "antigravity",
+    "legacyCase": "SDK-CASE-002",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+  },
+  "case": {
+    "id": "SDK-CASE-002",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "提交图片并读取结果。",
+    "storyId": "SDK-US-001"
+  },
+  "caseId": "SDK-CASE-002",
+  "cliSHA256": "63c6859a9bd937c73085e416c2edeaecf9e676c5761b0b770e905d71b91dc91e",
+  "cliVersion": "1.6.1",
+  "driverProfile": "structured-input",
+  "historyBindings": [],
+  "model": "gemini-4-neon",
+  "modelBackend": "loopback",
+  "project": "/replay/workspace",
+  "prompts": [
+    "Read the four digits printed in the attached image. Reply with only the four digits. Do not use tools."
+  ],
+  "provider": "antigravity",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {
+      "antigravityExpectedText": "5791"
+    },
+    "case": {
+      "id": "SDK-CASE-002",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "提交图片并读取结果。",
+      "storyId": "SDK-US-001"
+    },
+    "caseId": "SDK-CASE-002",
+    "configuration": {},
+    "driverProfile": "structured-input",
+    "files": {
+      "numbers.txt": "7\n11\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "antigravityPromptAttachments": [
+        {
+          "data": "iVBORw0KGgoAAAANSUhEUgAAAJgAAAA4CAAAAAAktW4TAAAAcUlEQVR4nO3OORKAIBBFwbn/pTXXmsKPUhL0y1gGuo5Nq78BXWBpYGlgaTdYNX11fr0HBgYGtgrWDYzuP12DgYGBrYaNHhjtz86DgYGBvYWlgFXzYGBgYLOwako/7OYfvw8GBgY2CdslsDSwNLC0bWEnMZ2pmugTPf0AAAAASUVORK5CYII=",
+          "mimeType": "image/png",
+          "type": "image"
+        }
+      ],
+      "inputKind": "image"
+    },
+    "prompts": [
+      "Read the four digits printed in the attached image. Reply with only the four digits. Do not use tools."
+    ],
+    "provider": "antigravity",
+    "reason": "",
+    "requiredRequests": [],
+    "storyId": "SDK-US-001"
+  },
+  "sourcePlanSHA256": "a29a9cc466e30ed821913f1dea87bdc6c201d1de9b1b44dd8f5ac061c62d1cd9",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-001",
+  "storyId": "SDK-US-001"
+}

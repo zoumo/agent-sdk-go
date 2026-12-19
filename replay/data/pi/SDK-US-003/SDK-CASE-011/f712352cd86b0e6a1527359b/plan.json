@@ -1,0 +1,95 @@
+{
+  "args": [
+    "--mode",
+    "rpc",
+    "--model",
+    "magpie/group/free-worker",
+    "--no-extensions",
+    "--no-skills",
+    "--no-context-files",
+    "--no-prompt-templates",
+    "-e",
+    "/private/tmp/sdk-pi-j2uo7x6n/batch/011/runtime/official/630a1b33ed1479393be96b88f3f98766/pi-extension/session.ts"
+  ],
+  "behavior": {
+    "case": "decision.deny-command",
+    "provider": "pi",
+    "legacyCase": "SDK-CASE-011",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+  },
+  "case": {
+    "id": "SDK-CASE-011",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "拒绝命令审批并观察后续结果。",
+    "storyId": "SDK-US-003"
+  },
+  "caseId": "SDK-CASE-011",
+  "cliSHA256": "05b71fee980ced28ab968d0f288e4d70587dde8e23f5b7fc7f4b1847cc758c74",
+  "cliVersion": "1.10.0",
+  "driverProfile": "approval",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "01a28d8d-3dfa-7023-8dfb-6b46cb1ba75d",
+      "project": "/private/tmp/sdk-pi-j2uo7x6n/batch/011/runtime/executions/6113b1187b12e7a071a95540cc9b9a92/workspace",
+      "nativeTarget": "config/sessions/--private-tmp-sdk-pi-j2uo7x6n-batch-011-runtime-executions-6113b1187b12e7a071a95540cc9b9a92-workspace--/2026-12-19T09-06-13-776Z_01a28d8d-3dfa-7023-8dfb-6b46cb1ba75d.jsonl",
+      "source": "history/runtime/config/sessions/--private-tmp-sdk-pi-j2uo7x6n-batch-011-runtime-executions-6113b1187b12e7a071a95540cc9b9a92-workspace--/2026-12-19T09-06-13-776Z_01a28d8d-3dfa-7023-8dfb-6b46cb1ba75d.jsonl",
+      "sha256": "4602d6b1621969e146a7ab108d5a483800ba6322cda18d0e6541237513b65084"
+    }
+  ],
+  "model": "magpie/group/free-worker",
+  "piAdmission": true,
+  "piExtension": {
+    "client": "native-stdio",
+    "extensionRevision": "64c965e1cc8171e62df96a248552271e31b264a8",
+    "extensionSHA256": "e4ebcd13a4251d116b4d7d3a96f4c701cfea563c664f83d27547f18476383b49",
+    "package": "@earendil-works/pi-coding-agent",
+    "version": "1.10.0"
+  },
+  "project": "/private/tmp/sdk-pi-j2uo7x6n/batch/011/runtime/routes/record/workspace",
+  "prompts": [
+    "Use the bash tool exactly once to run printf 'rejected controlled command'. If denied, finish without retrying."
+  ],
+  "provider": "pi",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-011",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "拒绝命令审批并观察后续结果。",
+      "storyId": "SDK-US-003"
+    },
+    "caseId": "SDK-CASE-011",
+    "configuration": {},
+    "driverProfile": "approval",
+    "files": {
+      "numbers.txt": "7\n11\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "approvalDecision": "deny",
+      "approvalKind": "command"
+    },
+    "prompts": [
+      "Use the bash tool exactly once to run printf 'rejected controlled command'. If denied, finish without retrying."
+    ],
+    "provider": "pi",
+    "reason": "",
+    "requiredRequests": [
+      "extension_ui_request confirm for bash"
+    ],
+    "storyId": "SDK-US-003"
+  },
+  "sourcePlanSHA256": "686ee62628378ec7e60835dffd96de7736192d1d358d3c22c9369e51f1bd16b4",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-003",
+  "storyId": "SDK-US-003"
+}

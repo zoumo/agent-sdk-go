@@ -10,6 +10,8 @@ license: Apache-2.0
 ## 使用与维护
 
 * [仓库总览](../README.md) - 原生客户端（`client/codex`、`client/claude`、`client/pi`）、统一 `agent` 层与 `replay` 的用户入门入口。
+* [Agent 版本支持列表与演进策略](agent-support.md) - 查看各 Provider 的支持区间和录制刷新条件。
+* [Agent 版本升级流程](agent-upgrade.md) - 执行版本对照、材料采用、验收与回滚。
 * [测试指南](testing.md) - 使用 mise 运行 SDK 和 Replay 的测试层级、候选验收，并读取结果与耗时。
 * [文档维护规则](AGENTS.md) - 规定 SDK 文档的归属、修改权限、源码引用和 OKF 维护方式。
 * [开发规范](architecture.md) - 规定原生与统一 SDK 的模块和依赖边界、代码布局与编码约定。

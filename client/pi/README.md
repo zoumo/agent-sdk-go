@@ -35,15 +35,14 @@ confirms the complete frame write. The next native events carry the outcome.
 
 The [native protocol design](../../harness/modules/pi/native-protocol.md) defines the sources, maintenance process and compatibility scope.
 
-Pi 1.9.0 and 1.10.0 are verified on macOS arm64 against controlled loopback
-endpoints for native queues, concurrent prompts, and unified interactions,
-session environment, and MCP tool calls over stdio and Streamable HTTP.
-The SDK resumes, replays, and continues sessions saved by Pi 1.6.0 or 1.8.0
-with Pi 1.9.0, and sessions saved by Pi 1.9.0 with Pi 1.10.0.
+The minimum supported CLI is Pi 1.10.0. The native RPC handshake checks
+session identity. Callers select a compatible executable or peer. The unified
+adapter's SDK Session extension also enforces a SemVer minimum of 1.10.0.
+Replay uses the recorded Pi version and extension bytes.
 
-The unified adapter's SDK Session extension has a SemVer minimum of 1.9.0.
-The native client and unified sessions without the extension keep their
-existing version scope. Replay uses the recorded Pi version and extension bytes.
+Pi 1.10.0 was verified on macOS arm64 against controlled loopback endpoints
+for native queues, concurrent prompts, unified interactions, session
+environment, and MCP tool calls over stdio and Streamable HTTP.
 
 The bindings use the MIT-licensed Pi v1.6.0 protocol at Git commit `faac585884ae2c013a6b1400f3e9e77f10b34bac`. [Pi release](https://github.com/earendil-works/pi/releases/tag/v1.6.0), [MIT license](https://github.com/earendil-works/pi/blob/faac585884ae2c013a6b1400f3e9e77f10b34bac/LICENSE)
 

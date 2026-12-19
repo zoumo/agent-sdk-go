@@ -1,0 +1,76 @@
+{
+  "args": [
+    "app-server",
+    "--listen",
+    "stdio://",
+    "-c",
+    "features.default_mode_request_user_input=true",
+    "-c",
+    "project_root_markers=[]",
+    "-c",
+    "project_doc_max_bytes=0"
+  ],
+  "behavior": {
+    "case": "conversation.follow-up",
+    "provider": "codex",
+    "legacyCase": "SDK-CASE-001",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+  },
+  "case": {
+    "id": "SDK-CASE-001",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "连续提交文本输入并在结果后继续观察。",
+    "storyId": "SDK-US-001"
+  },
+  "caseId": "SDK-CASE-001",
+  "cliSHA256": "f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+  "cliVersion": "codex-cli 0.179.0",
+  "driverProfile": "continuation",
+  "historyBindings": [],
+  "model": "group/free-worker",
+  "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/codex/batch1/001/runtime/routes/record/workspace",
+  "prompts": [
+    "Reply with the word Ready.",
+    "Reply with the word Done."
+  ],
+  "provider": "codex",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-001",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "连续提交文本输入并在结果后继续观察。",
+      "storyId": "SDK-US-001"
+    },
+    "caseId": "SDK-CASE-001",
+    "configuration": {},
+    "driverProfile": "continuation",
+    "files": {
+      "numbers.txt": "17\n25\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "requireSessionContinuation": true
+    },
+    "prompts": [
+      "Reply with the word Ready.",
+      "Reply with the word Done."
+    ],
+    "provider": "codex",
+    "reason": "",
+    "requiredRequests": [],
+    "storyId": "SDK-US-001"
+  },
+  "sourcePlanSHA256": "8168db28a2255d9a3b30140a7f43bc85ec142e7cef91f42a058df3faf6f38fa1",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-001",
+  "storyId": "SDK-US-001"
+}

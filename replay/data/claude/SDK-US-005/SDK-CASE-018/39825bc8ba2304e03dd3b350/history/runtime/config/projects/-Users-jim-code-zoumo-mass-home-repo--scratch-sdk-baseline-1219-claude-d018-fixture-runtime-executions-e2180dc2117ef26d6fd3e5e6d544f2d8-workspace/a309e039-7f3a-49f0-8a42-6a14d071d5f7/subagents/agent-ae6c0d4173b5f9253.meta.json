@@ -1,0 +1,1 @@
+{"agentType":"general-purpose","isBuiltIn":true,"description":"Explain addition alpha","toolUseId":"call_13ebea0113664847b9daa838","spawnDepth":1,"requestShape":"foreground","requestNonInteractive":true,"model":"group/free-worker","modelNotNamed":true,"pickedEffortModel":"group/free-worker","finished":true}

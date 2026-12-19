@@ -1,0 +1,72 @@
+{
+  "args": [
+    "acp",
+    "--stdio",
+    "--disable-telemetry"
+  ],
+  "behavior": {
+    "case": "decision.deny-file-write",
+    "provider": "antigravity",
+    "legacyCase": "SDK-CASE-008",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+  },
+  "case": {
+    "id": "SDK-CASE-008",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "拒绝文件写入审批并观察后续结果。",
+    "storyId": "SDK-US-003"
+  },
+  "caseId": "SDK-CASE-008",
+  "cliSHA256": "63c6859a9bd937c73085e416c2edeaecf9e676c5761b0b770e905d71b91dc91e",
+  "cliVersion": "1.6.1",
+  "driverProfile": "approval",
+  "historyBindings": [],
+  "model": "gemini-4-neon",
+  "modelBackend": "loopback",
+  "project": "/replay/workspace",
+  "prompts": [
+    "Use the native write_file tool exactly once to create denied.txt in the current workspace. Set Overwrite to false. Write exactly denied with no trailing newline. If permission is rejected, finish without retrying or using a different tool."
+  ],
+  "provider": "antigravity",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-008",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "拒绝文件写入审批并观察后续结果。",
+      "storyId": "SDK-US-003"
+    },
+    "caseId": "SDK-CASE-008",
+    "configuration": {},
+    "driverProfile": "approval",
+    "files": {
+      "numbers.txt": "7\n11\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "approvalDecision": "deny",
+      "approvalKind": "file"
+    },
+    "prompts": [
+      "Use the native write_file tool exactly once to create denied.txt in the current workspace. Set Overwrite to false. Write exactly denied with no trailing newline. If permission is rejected, finish without retrying or using a different tool."
+    ],
+    "provider": "antigravity",
+    "reason": "",
+    "requiredRequests": [
+      "session/request_permission"
+    ],
+    "storyId": "SDK-US-003"
+  },
+  "sourcePlanSHA256": "23d7b1c253f168598e57815e69aa2b9426c6c4011b9a2a0edde27beac2b659ac",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-003",
+  "storyId": "SDK-US-003"
+}

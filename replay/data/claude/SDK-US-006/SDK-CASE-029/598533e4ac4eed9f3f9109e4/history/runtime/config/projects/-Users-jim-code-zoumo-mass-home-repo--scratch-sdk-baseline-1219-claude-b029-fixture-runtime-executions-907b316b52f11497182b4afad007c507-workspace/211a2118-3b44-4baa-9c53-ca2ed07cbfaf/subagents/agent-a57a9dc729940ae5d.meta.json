@@ -1,0 +1,1 @@
+{"agentType":"general-purpose","isBuiltIn":true,"description":"Reply with fixed token","toolUseId":"call_e8590a7c14c544b393e9e3af","spawnDepth":1,"requestShape":"foreground","requestNonInteractive":true,"model":"group/free-worker","modelNotNamed":true,"pickedEffortModel":"group/free-worker","finished":true}

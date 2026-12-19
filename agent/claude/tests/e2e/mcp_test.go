@@ -133,7 +133,7 @@ func probeClaudeMCP(t *testing.T, ctx context.Context, session agent.Session, fi
 		case agent.MessageChunk:
 			appendClaudeText(&text, payload.Content)
 		case agent.ToolResultPayload:
-			if payload.ToolName == "mcp__fixture__replay_token" && payload.Provider == agent.ToolProviderMCP {
+			if payload.ToolName == "mcp__fixture__replay_token" && payload.Provider == "mcp:fixture" {
 				toolResult = true
 			}
 		case agent.SessionErrorPayload:

@@ -1,0 +1,10 @@
+{
+  "connectionId": "main",
+  "executionId": "8ccb57ba52271379a81dc0a81e9929c2",
+  "originSHA256": "de9c3f5ab5b16e9d912a6f79fdbfd3e1aab2657f756f3f9d03410860a18b1c95",
+  "protocolPid": 72747,
+  "runId": "9c0b1c5ec87136bf2dc67fc272a89256",
+  "schemaVersion": 2,
+  "supervisorPid": 72744,
+  "toolSHA256": "a25c4d4079c727e9fcdae1c26c1416fa2945b56c62ae31c9cc959cb4561de134"
+}

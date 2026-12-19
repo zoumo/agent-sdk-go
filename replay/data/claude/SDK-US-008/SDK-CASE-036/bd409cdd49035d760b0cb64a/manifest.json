@@ -1,0 +1,54 @@
+{
+  "captureStatus": "complete",
+  "credentialScan": "pass",
+  "files": {
+    "history/runtime/config/projects/-Users-jim-code-zoumo-mass-home-repo--scratch-sdk-baseline-1219-claude-b036-fixture-runtime-executions-d9c188a1dfbd6e3baa5c9716c6eca433-workspace/c1b805ce-46ff-4c96-8962-af8d0c289ad1.jsonl": "cbdec58fe96213993848c46e78097d18ff6b8d56024427bf9827e03bf436e442",
+    "official-origin.json": "859564f4bc90dc8f888bb38544f08af082b6acd9e773b98f5a1ca648b5dee6ed",
+    "origin/main.json": "5b8f49c67079c3336f52e1247915c64f2ca4af28619cab4f77f0f469f1fb86ed",
+    "plan.json": "6ba7cf221d043c69554abfb1e9c7b635c004a63fb178e82abe4f2cf6caf9d178",
+    "raw/manifest.json": "bbe820b1e077ceb15ae6997a8da0aab07c263db71c968ea9b20a934a43eb3779",
+    "raw/raw.jsonl": "142f259a481735d4af2a937f658820f50ab921a45646f22e17486acbba187bc8",
+    "raw/stderr.raw": "1e0c298ce999d3febf591df9082aa20410ce847a31b9fc696b323bd6ed191e8c",
+    "raw/transport.json": "daff361444063c1d6c2a08c3bde3212606de740cd3bd43e46495eea7946f3ca7",
+    "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+    "source-plan.json": "059a873dbd2f6d4b7c0bcf14dd87ac81ebf1defca199706df18ee8bcddee9cff"
+  },
+  "materialFormatVersion": 3,
+  "native": {
+    "args": [
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--include-partial-messages",
+      "--permission-prompt-tool",
+      "stdio",
+      "--print",
+      "--system-prompt",
+      "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/claude/b036/fixture/runtime/routes/record/workspace\". Use paths relative to this directory.",
+      "--setting-sources",
+      "user",
+      "--disable-slash-commands",
+      "--strict-mcp-config",
+      "--model",
+      "group/free-worker"
+    ],
+    "cwd": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/claude/b036/fixture/runtime/executions/d9c188a1dfbd6e3baa5c9716c6eca433/workspace",
+    "executable": "/Users/jim/bin/claude",
+    "sha256": "39d7ba5f84e5f1d1a726f14c97e49f5cc0ceb8a6c7b86c3144a48ecfbc0842e9",
+    "version": "2.1.341 (Claude Code)"
+  },
+  "planSHA256": "6ba7cf221d043c69554abfb1e9c7b635c004a63fb178e82abe4f2cf6caf9d178",
+  "provenance": "capture",
+  "proxyVersion": "devel",
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "transport": "stdio-jsonl",
+    "version": 1
+  },
+  "runSHA256": "daff361444063c1d6c2a08c3bde3212606de740cd3bd43e46495eea7946f3ca7",
+  "schemaVersion": 1,
+  "sourcePlanSHA256": "059a873dbd2f6d4b7c0bcf14dd87ac81ebf1defca199706df18ee8bcddee9cff",
+  "status": "captured"
+}

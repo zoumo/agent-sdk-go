@@ -241,7 +241,7 @@ func (s *StdioInteractionsInterruptSuite) TestLifecycle() {
 						t.Logf("scenario=%s matched turn/started", sc.name)
 					}
 				case *types.ItemStartedNotification:
-					if v.ThreadID == id && v.TurnID == turn && sc.name == "interrupt" && v.Item.CommandExecution != nil && v.Item.CommandExecution.Command == "sleep 20" && !interruptSent {
+					if v.ThreadID == id && v.TurnID == turn && sc.name == "interrupt" && v.Item.CommandExecution != nil && isInterruptSleep(v.Item.CommandExecution.Command) && !interruptSent {
 						itemID = v.Item.CommandExecution.ID
 						interruptSent = true
 						e := session.Interrupt(ctx, codex.InterruptOptions{TurnID: turn})
@@ -324,4 +324,21 @@ func (s *StdioInteractionsInterruptSuite) TestLifecycle() {
 		require.FailNow(t, "Done open")
 	}
 	t.Logf("Close=nil Done=closed ErrClosed owned child reaped elapsed_ms=%d", time.Since(closeStart).Milliseconds())
+}
+
+// App-server may report the login shell invocation around the exact command.
+func isInterruptSleep(command string) bool {
+	if command == "sleep 20" {
+		return true
+	}
+	shell, args, ok := strings.Cut(command, " ")
+	if !ok || !filepath.IsAbs(shell) || (args != "-lc 'sleep 20'" && args != "-c 'sleep 20'") {
+		return false
+	}
+	switch filepath.Base(shell) {
+	case "zsh", "bash", "sh":
+		return true
+	default:
+		return false
+	}
 }

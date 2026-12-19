@@ -1,0 +1,41 @@
+{
+  "captureStatus": "complete",
+  "credentialScan": "pass",
+  "files": {
+    "history/runtime/config/sessions/--private-tmp-sdk-pi-j2uo7x6n-retry-002-runtime-executions-b67e2c84d07a0ec3c4a07786dc50f1b3-workspace--/2026-12-19T09-10-50-202Z_01a28d91-7658-7644-b8da-56ccae02c96b.jsonl": "a3d95567d7784748bd67ca0458ed47eb9c00615a82debf0dd4d2fd9808712bde",
+    "official-origin.json": "47059a38d2fa14e1335aa288d2314a62a0f914ee9fbf2e1c3e3c47c7218b5843",
+    "origin/main.json": "7d9fbe67c4fc56685528cb19f86c32b519fa400b2b98d0f54f8227b1b6cec674",
+    "plan.json": "f1ac7aaa5307bcf21820b7c2706d1726d07f524d19574e0dca9f326d1daf434e",
+    "raw/manifest.json": "ae4a1d59c645be5213bb25494810824832edcd6db74bd392cdbad40fb599b408",
+    "raw/raw.jsonl": "d8d38b11aa4d009daaa26f292fac7799d913fb67fafe0046d5fe0c737886513a",
+    "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/transport.json": "fe33a7b46de28a20066c4c99096f179dc981d1147cfa351f513e9cb64deff727",
+    "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+    "source-plan.json": "581b7258d33e0aa009d25f3cbf36561382f024b26b01c2e04524de7e3fd879fa"
+  },
+  "materialFormatVersion": 3,
+  "native": {
+    "args": [
+      "--mode",
+      "rpc",
+      "--model",
+      "magpie/group/free-worker"
+    ],
+    "cwd": "/private/tmp/sdk-pi-j2uo7x6n/retry/002/runtime/executions/b67e2c84d07a0ec3c4a07786dc50f1b3/workspace",
+    "executable": "/opt/zerobrew/Cellar/pi-coding-agent/1.10.0/bin/pi",
+    "sha256": "05b71fee980ced28ab968d0f288e4d70587dde8e23f5b7fc7f4b1847cc758c74",
+    "version": "1.10.0"
+  },
+  "planSHA256": "f1ac7aaa5307bcf21820b7c2706d1726d07f524d19574e0dca9f326d1daf434e",
+  "provenance": "capture",
+  "proxyVersion": "devel",
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "transport": "stdio-jsonl",
+    "version": 1
+  },
+  "runSHA256": "fe33a7b46de28a20066c4c99096f179dc981d1147cfa351f513e9cb64deff727",
+  "schemaVersion": 1,
+  "sourcePlanSHA256": "581b7258d33e0aa009d25f3cbf36561382f024b26b01c2e04524de7e3fd879fa",
+  "status": "captured"
+}

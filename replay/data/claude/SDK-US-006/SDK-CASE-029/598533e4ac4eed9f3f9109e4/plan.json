@@ -1,0 +1,110 @@
+{
+  "args": [
+    "--input-format",
+    "stream-json",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--include-partial-messages",
+    "--permission-prompt-tool",
+    "stdio",
+    "--print",
+    "--system-prompt",
+    "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/claude/b029/fixture/runtime/routes/record/workspace\". Use paths relative to this directory.",
+    "--setting-sources",
+    "user",
+    "--disable-slash-commands",
+    "--strict-mcp-config",
+    "--model",
+    "group/free-worker"
+  ],
+  "behavior": {
+    "case": "delegation.observe-inherited-model",
+    "provider": "claude",
+    "legacyCase": "SDK-CASE-029",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+  },
+  "case": {
+    "id": "SDK-CASE-029",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "仅观察根会话模型配置与子 Agent 原生模型事实之间的继承、默认或覆盖关系；不推断思考配置继承。",
+    "storyId": "SDK-US-006"
+  },
+  "caseId": "SDK-CASE-029",
+  "cliSHA256": "39d7ba5f84e5f1d1a726f14c97e49f5cc0ceb8a6c7b86c3144a48ecfbc0842e9",
+  "cliVersion": "2.1.341 (Claude Code)",
+  "driverProfile": "history",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "211a2118-3b44-4baa-9c53-ca2ed07cbfaf",
+      "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/claude/b029/fixture/runtime/executions/907b316b52f11497182b4afad007c507/workspace",
+      "nativeTarget": "config/projects/-Users-jim-code-zoumo-mass-home-repo--scratch-sdk-baseline-1219-claude-b029-fixture-runtime-executions-907b316b52f11497182b4afad007c507-workspace/211a2118-3b44-4baa-9c53-ca2ed07cbfaf.jsonl",
+      "source": "history/runtime/config/projects/-Users-jim-code-zoumo-mass-home-repo--scratch-sdk-baseline-1219-claude-b029-fixture-runtime-executions-907b316b52f11497182b4afad007c507-workspace/211a2118-3b44-4baa-9c53-ca2ed07cbfaf.jsonl",
+      "sha256": "547d90b0d3fb7d6bf144e3c14ecb9205ed8e85f3e3ca58b3bf1d53459036ff6d"
+    },
+    {
+      "role": "runtime",
+      "sessionId": "a57a9dc729940ae5d",
+      "parentSessionId": "211a2118-3b44-4baa-9c53-ca2ed07cbfaf",
+      "childSessionId": "a57a9dc729940ae5d",
+      "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/claude/b029/fixture/runtime/executions/907b316b52f11497182b4afad007c507/workspace",
+      "nativeTarget": "config/projects/-Users-jim-code-zoumo-mass-home-repo--scratch-sdk-baseline-1219-claude-b029-fixture-runtime-executions-907b316b52f11497182b4afad007c507-workspace/211a2118-3b44-4baa-9c53-ca2ed07cbfaf/subagents/agent-a57a9dc729940ae5d.jsonl",
+      "source": "history/runtime/config/projects/-Users-jim-code-zoumo-mass-home-repo--scratch-sdk-baseline-1219-claude-b029-fixture-runtime-executions-907b316b52f11497182b4afad007c507-workspace/211a2118-3b44-4baa-9c53-ca2ed07cbfaf/subagents/agent-a57a9dc729940ae5d.jsonl",
+      "sha256": "ceb228a7bd5d767b32461032bd32d141237f077599d415ce1e9ef0823500d579"
+    },
+    {
+      "role": "runtime",
+      "sessionId": "a57a9dc729940ae5d",
+      "parentSessionId": "211a2118-3b44-4baa-9c53-ca2ed07cbfaf",
+      "childSessionId": "a57a9dc729940ae5d",
+      "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/claude/b029/fixture/runtime/executions/907b316b52f11497182b4afad007c507/workspace",
+      "nativeTarget": "config/projects/-Users-jim-code-zoumo-mass-home-repo--scratch-sdk-baseline-1219-claude-b029-fixture-runtime-executions-907b316b52f11497182b4afad007c507-workspace/211a2118-3b44-4baa-9c53-ca2ed07cbfaf/subagents/agent-a57a9dc729940ae5d.meta.json",
+      "source": "history/runtime/config/projects/-Users-jim-code-zoumo-mass-home-repo--scratch-sdk-baseline-1219-claude-b029-fixture-runtime-executions-907b316b52f11497182b4afad007c507-workspace/211a2118-3b44-4baa-9c53-ca2ed07cbfaf/subagents/agent-a57a9dc729940ae5d.meta.json",
+      "sha256": "d4890bb06b130e2901f17b9fe1b5fdc493bb56d98def47e52a4ad641ace7555f"
+    }
+  ],
+  "model": "group/free-worker",
+  "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/claude/b029/fixture/runtime/routes/record/workspace",
+  "prompts": [
+    "Use Agent exactly once with subagent_type general-purpose. Ask it to reply with SYNTHETIC_SAVED_CHILD and no tool calls. Wait for it, report its output and finish. Use no other tools, files or network."
+  ],
+  "provider": "claude",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-029",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "仅观察根会话模型配置与子 Agent 原生模型事实之间的继承、默认或覆盖关系；不推断思考配置继承。",
+      "storyId": "SDK-US-006"
+    },
+    "caseId": "SDK-CASE-029",
+    "configuration": {},
+    "driverProfile": "history",
+    "files": {},
+    "mode": "live-selected-path",
+    "parameters": {
+      "childConfiguration": "model",
+      "historyTarget": "child-messages"
+    },
+    "prompts": [
+      "Use Agent exactly once with subagent_type general-purpose. Ask it to reply with SYNTHETIC_SAVED_CHILD and no tool calls. Wait for it, report its output and finish. Use no other tools, files or network."
+    ],
+    "provider": "claude",
+    "reason": "",
+    "requiredRequests": [],
+    "storyId": "SDK-US-006"
+  },
+  "sourcePlanSHA256": "50e45b76e50fdaf8ac7cb6557f7aed651225bc8b4988eccfe06195df0da19caf",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-006",
+  "storyId": "SDK-US-006"
+}

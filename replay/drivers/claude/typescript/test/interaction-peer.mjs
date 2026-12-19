@@ -197,8 +197,13 @@ function user(wire) {
         const answer = query === 1 ? 'quartz' : 'indigo';
         finish(answer);
         for (const [type, content] of [['user', text], ['assistant', variant === 'wrong-history' ? 'incorrect' : answer]]) {
+            const id = randomUUID();
+            if (type === 'assistant' && variant === 'thinking-history') {
+                history.push({ type, sessionId: session, uuid: randomUUID(), parentUuid: history.at(-1).uuid,
+                    cwd: root, timestamp: new Date().toISOString(), message: { role: type, id, content: [{ type: 'thinking', thinking: 'synthetic' }] } });
+            }
             history.push({ type, sessionId: session, uuid: randomUUID(), parentUuid: history.at(-1)?.uuid ?? null,
-                cwd: root, timestamp: new Date().toISOString(), message: { role: type, content: [{ type: 'text', text: content }] } });
+                cwd: root, timestamp: new Date().toISOString(), message: { role: type, id, content: [{ type: 'text', text: content }] } });
         }
     } else if (profile === 'ordinary-resume') {
         finish(resumed ? 'marble-river-617' : 'Ready.');

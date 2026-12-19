@@ -1,0 +1,12 @@
+{
+  "runId": "bf43d2e677a88f56d35501e73c504cdf",
+  "fixtureId": "48912a19e47c88ab5ef97928545eaa52",
+  "caseId": "SDK-CASE-008",
+  "agentType": "antigravity",
+  "recordSourceSHA256": "23d7b1c253f168598e57815e69aa2b9426c6c4011b9a2a0edde27beac2b659ac",
+  "sourceSHA256": "23d7b1c253f168598e57815e69aa2b9426c6c4011b9a2a0edde27beac2b659ac",
+  "driverSHA256": "59e4aaa2eba311f0b3eb78e248f7cfb65e86d1e647ec3c700489aee9d8c603e9",
+  "connections": [
+    "main"
+  ]
+}

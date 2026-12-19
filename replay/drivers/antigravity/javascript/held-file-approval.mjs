@@ -55,7 +55,9 @@ export async function runHeldFileApproval(peer, sessionId, prompt, runtime, repo
         throw new Error('held approval did not complete');
     }
     const tool = turn.tools.get(approval.toolCallId);
-    if (!readsFixture(tool) || tool.status !== 'completed' || !String(tool.rawOutput).includes('1: 7\n2: 11')) {
+    const output = String(tool.rawOutput).trim();
+    const numbers = output.includes('1: 7\n2: 11') || output === 'Showing lines 1-2 of 2\n7\n11';
+    if (!readsFixture(tool) || tool.status !== 'completed' || !numbers) {
         throw new Error('approved native read did not return the two fixture integers');
     }
     report.heldApproval.toolStatus = tool.status;

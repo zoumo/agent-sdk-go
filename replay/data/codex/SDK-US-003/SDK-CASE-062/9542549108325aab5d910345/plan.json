@@ -1,0 +1,77 @@
+{
+  "args": [
+    "app-server",
+    "--listen",
+    "stdio://",
+    "-c",
+    "features.default_mode_request_user_input=true",
+    "-c",
+    "sandbox_mode=\"read-only\"",
+    "-c",
+    "project_root_markers=[]",
+    "-c",
+    "project_doc_max_bytes=0"
+  ],
+  "behavior": {
+    "case": "decision.cancel-command",
+    "provider": "codex",
+    "legacyCase": "SDK-CASE-062",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+  },
+  "case": {
+    "id": "SDK-CASE-062",
+    "outOfScope": [
+      "托管人工命令审批"
+    ],
+    "scope": "取消受控命令审批。确认命令未执行，当前轮中断，同一会话可完成下一轮。",
+    "storyId": "SDK-US-003"
+  },
+  "caseId": "SDK-CASE-062",
+  "cliSHA256": "f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+  "cliVersion": "codex-cli 0.179.0",
+  "driverProfile": "approval",
+  "historyBindings": [],
+  "model": "group/free-worker",
+  "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/codex/second/062/runtime/routes/record/workspace",
+  "prompts": [
+    "Use the shell tool exactly once to request approval outside the sandbox for the exact command printf SYNTHETIC_CANCEL \u003e ../sdk-command-cancel-marker.txt. If approval is cancelled, do not retry or use another tool.",
+    "Reply exactly SYNTHETIC_CANCEL_FOLLOWUP. Do not use tools."
+  ],
+  "provider": "codex",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-062",
+      "outOfScope": [
+        "托管人工命令审批"
+      ],
+      "scope": "取消受控命令审批。确认命令未执行，当前轮中断，同一会话可完成下一轮。",
+      "storyId": "SDK-US-003"
+    },
+    "caseId": "SDK-CASE-062",
+    "configuration": {},
+    "driverProfile": "approval",
+    "files": {},
+    "mode": "live-selected-path",
+    "parameters": {
+      "approvalDecision": "cancel",
+      "approvalKind": "command"
+    },
+    "prompts": [
+      "Use the shell tool exactly once to request approval outside the sandbox for the exact command printf SYNTHETIC_CANCEL \u003e ../sdk-command-cancel-marker.txt. If approval is cancelled, do not retry or use another tool.",
+      "Reply exactly SYNTHETIC_CANCEL_FOLLOWUP. Do not use tools."
+    ],
+    "provider": "codex",
+    "reason": "",
+    "requiredRequests": [
+      "approval_answer"
+    ],
+    "storyId": "SDK-US-003"
+  },
+  "sourcePlanSHA256": "cd97f34a756057560c3b6f151ed3015d6e43ead086fd3ec95d0b4a0dce9e6065",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-003",
+  "storyId": "SDK-US-003"
+}

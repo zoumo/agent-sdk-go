@@ -1,0 +1,61 @@
+{
+  "captureStatus": "complete",
+  "credentialScan": "pass",
+  "files": {
+    "history/runtime/config/sessions/2026/12/19/rollout-2026-12-19T17-04-45-01a28d8b-e38f-77b3-bac8-25367df2d466.jsonl": "d03769284e56efc8142fc1cff92906a70f3c7c5a406b392a07f3fac643b5ea8d",
+    "history/runtime/config/sessions/2026/12/19/rollout-2026-12-19T17-04-52-01a28d8b-fcfe-7ee0-b118-d4dee130a0c1.jsonl": "eb003ed58c7e50b49571e47f21c927c192050bd84326f3ad812ea7bf7a39e814",
+    "official-origin.json": "20091395e48902950744447c675da9f8a9d39c258188f3e87107b06d7b641afb",
+    "origin/main.json": "f8d64accbbdca42b3489ecfdff82a226ec08e2d491e243c4b86cd5bcb443f8ad",
+    "plan.json": "554a8b2bbee0674d2526f16f1151b5b5749eb9495735d2999ff29bae770d248e",
+    "raw/manifest.json": "230d73c154241e2f5ad27c1c3b44619b166e2031f8298a635af81f7d31db2314",
+    "raw/raw.jsonl": "faf0cf3f46fcf243bb0f8349aaf7aa7c824ccbde4e70d8083f44b0b5761a23fb",
+    "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/transport.json": "9145575e93c7971cd4c5e557410339a034436cd5f8d2f47e3c21c822a1d5f0c7",
+    "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+    "source-plan.json": "aeb7c11c1be279648290856ff7f75e10acc2f7f3f0f045f2729d03dc83498447"
+  },
+  "materialFormatVersion": 3,
+  "native": {
+    "args": [
+      "app-server",
+      "--listen",
+      "stdio://",
+      "-c",
+      "features.default_mode_request_user_input=true",
+      "-c",
+      "agents.enabled=true",
+      "-c",
+      "features.multi_agent=true",
+      "-c",
+      "features.multi_agent_v2.enabled=true",
+      "-c",
+      "features.multi_agent_v2.non_code_mode_only=false",
+      "-c",
+      "features.multi_agent_v2.hide_spawn_agent_metadata=false",
+      "-c",
+      "features.multi_agent_v2_dynamic_tools=true",
+      "-c",
+      "features.shell_tool=false",
+      "-c",
+      "project_root_markers=[]",
+      "-c",
+      "project_doc_max_bytes=0"
+    ],
+    "cwd": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/codex/batch1/016/runtime/executions/fe1d0fd44414f9afcabf4a79b857fac8/workspace",
+    "executable": "/Users/jim/.bun/install/global/node_modules/@openai/codex/bin/codex.js",
+    "sha256": "f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+    "version": "codex-cli 0.179.0"
+  },
+  "planSHA256": "554a8b2bbee0674d2526f16f1151b5b5749eb9495735d2999ff29bae770d248e",
+  "provenance": "capture",
+  "proxyVersion": "v0.3.1-0.20261219083826-7590811831bb",
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "transport": "stdio-jsonl",
+    "version": 1
+  },
+  "runSHA256": "9145575e93c7971cd4c5e557410339a034436cd5f8d2f47e3c21c822a1d5f0c7",
+  "schemaVersion": 1,
+  "sourcePlanSHA256": "aeb7c11c1be279648290856ff7f75e10acc2f7f3f0f045f2729d03dc83498447",
+  "status": "captured"
+}

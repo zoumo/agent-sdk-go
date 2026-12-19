@@ -1,0 +1,12 @@
+{
+  "runId": "1c9e85ae3357a0cac851e5b5f932e5d5",
+  "fixtureId": "9d8ec07491a1c5dd4540660642ba2ebe",
+  "caseId": "SDK-CASE-043",
+  "agentType": "pi",
+  "recordSourceSHA256": "d07b70ed9ab33fcfefbfc44d04c3758c7fc9dc9bb9a11441a49d8f258f633518",
+  "sourceSHA256": "d07b70ed9ab33fcfefbfc44d04c3758c7fc9dc9bb9a11441a49d8f258f633518",
+  "driverSHA256": "b4f4d8b4d4a352e7f3f8974165ca7108518ce94391d839b8f681801f27e8d33c",
+  "connections": [
+    "main"
+  ]
+}

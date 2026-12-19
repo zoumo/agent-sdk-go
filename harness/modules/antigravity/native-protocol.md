@@ -8,8 +8,8 @@ sources:
     resource: https://antigravity.google/docs/ide/extensions/acp
     title: Antigravity ACP
   - id: cli-release
-    resource: https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.30
-    title: Antigravity CLI 1.5.30
+    resource: https://github.com/google-antigravity/antigravity-cli/releases/tag/1.6.1
+    title: Antigravity CLI 1.6.1
   - id: binding
     resource: https://github.com/ironpark/acp-go/tree/535ca04c6854a1640e47f5713b997d77a25471dd
     title: acp-go v0.8.0
@@ -25,7 +25,7 @@ generated: { by: "codex/gpt-6", at: "2026-12-01T16:57:50Z" }
 
 ## 协议来源与版本
 
-- CLI 验收基线为 macOS arm64 上的 `agy acp 1.5.30`。[^cli-release] 本地进程通过 stdio 交换逐行 JSON-RPC 2.0 消息。`initialize` 请求 ACP 协议版本 1，响应版本不同则关闭连接。SDK 不按 CLI 版本字符串启用可选能力。保留早期录制作为回归材料，其他操作系统与 ACP v2 未纳入此基线。[^cli-acp]
+- CLI 验收基线为 macOS arm64 上的 `agy acp 1.6.1`。[^cli-release] 本地进程通过 stdio 交换逐行 JSON-RPC 2.0 消息。`initialize` 请求 ACP 协议版本 1，响应版本不同则关闭连接。SDK 不按 CLI 版本字符串启用可选能力。其他操作系统与 ACP v2 未纳入此基线。[^cli-acp]
 - Go 绑定固定为 `github.com/ironpark/acp-go@v0.8.0`，采用 MIT 许可。带注解的 tag 对象 `c7eddc9a3dc4a994d6e6c26d1b0dde806777ecac` 指向提交 `535ca04c6854a1640e47f5713b997d77a25471dd`。绑定类型只在原生客户端内部使用。[^binding]
 - ACP v1 schema 使用 `1.35.0`，修订为 `6b84c6da9430a1e4aba9c87c0b45f8b43a6aea9a`。[^schema]
 
@@ -102,6 +102,6 @@ ACP v1 的工具更新与助手文字可在同一个 Prompt 内交错。统一�
 取得单独授权后，用隔离配置和受控模型验证目标 CLI 的资源链接、表单降级、附加目录与沙箱、权限模式和 Session 恢复。分别记录离线兼容性和实际 CLI 行为，再更新版本基线。[测试分层](../../principles/testing.md)
 
 [^cli-acp]: Antigravity CLI 的 ACP 模式。
-[^cli-release]: Antigravity CLI 1.5.30 的发布说明。
+[^cli-release]: Antigravity CLI 1.6.1 的发布说明。
 [^binding]: 固定 Go 绑定的源码与许可证。
 [^schema]: 绑定所用 ACP schema 的上游修订。

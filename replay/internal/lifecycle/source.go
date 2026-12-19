@@ -160,6 +160,11 @@ func prepareCase(o PrepareOptions, agent, id string, behavior *catalog.BehaviorI
 	if behavior != nil {
 		plan["behavior"] = behavior
 	}
+	// The connection layout belongs to the recording. Older ACP captures
+	// load the child on main and retain the same behavior contract.
+	if agent == "antigravity" && id == "SDK-CASE-040" {
+		plan["childHistoryConnection"] = "probe"
+	}
 	if o.InitialModel != "" {
 		plan["initialModel"] = o.InitialModel
 	}

@@ -19,7 +19,7 @@ status: stable
 
 ## 兼容性
 
-1.6.0 是协议和历史格式的审阅基线。新开或绑定连接时，必须从 `get_state` 得到 Session ID。恢复已有会话，还须核对文件头中的工作目录、Session ID 和握手身份。历史查询以只读方式处理可识别的已保存记录，保留旧记录原貌。
+1.6.0 是协议和历史格式的审阅基线。SDK 最低支持 Pi 1.10.0。原生 RPC 握手按会话身份和命令响应检查兼容性，调用方负责确保所用 CLI 满足最低版本。新开或绑定连接时，必须从 `get_state` 得到 Session ID。恢复已有会话，还须核对文件头中的工作目录、Session ID 和握手身份。历史查询以只读方式处理可识别的已保存记录，保留旧记录原貌。
 
 其他版本按所用命令、事件和历史格式核对。将原生事件纳入[统一事件](../agent/events.md)时，需另行定义映射。
 
@@ -72,7 +72,7 @@ Pi 1.6.0 与 1.8.0 的会话目录按以下顺序选择。统一适配器不提�
 
 ## 扩展加载
 
-统一 adapter 的 SDK Session 扩展要求 Pi 版本按 SemVer 优先级不低于 `1.9.0`，不设上限。版本检查通过后，仍须确认本次加载的扩展已就绪。会话级 MCP 另须确认注册未失败。最低版本要求不代表未验证的较新版本已兼容。[Replay 扩展来源](../../adr/0007-sdk-replay-package-ownership.md#driver-与共享扩展)
+统一 adapter 的 SDK Session 扩展要求 Pi 版本按 SemVer 优先级不低于 `1.10.0`，不设上限。版本检查通过后，仍须确认本次加载的扩展已就绪。会话级 MCP 另须确认注册未失败。最低版本要求不代表未验证的较新版本已兼容。[Replay 扩展来源](../../adr/0007-sdk-replay-package-ownership.md#driver-与共享扩展)
 
 原生 `client/pi.Options.NoExtensions` 对应 `--no-extensions`。该参数关闭用户和项目扩展的发现，并省略默认内置扩展。`ExtensionPaths` 对应 `-e`，在关闭发现时仍可显式加载扩展。
 

@@ -13,12 +13,13 @@ import (
 )
 
 type antigravityPlan struct {
-	CaseID       string
-	Model        string
-	InitialModel string
-	Project      string
-	Prompts      []string
-	Scenario     antigravityContentAndForms
+	CaseID                 string
+	Model                  string
+	InitialModel           string
+	Project                string
+	Prompts                []string
+	Scenario               antigravityContentAndForms
+	ChildHistoryConnection string
 }
 
 func antigravityModelResults(caseID string) []string {

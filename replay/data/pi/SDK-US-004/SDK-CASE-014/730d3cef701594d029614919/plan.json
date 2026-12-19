@@ -1,0 +1,99 @@
+{
+  "args": [
+    "--mode",
+    "rpc",
+    "--model",
+    "magpie/group/free-worker",
+    "--no-extensions",
+    "--no-skills",
+    "--no-context-files",
+    "--no-prompt-templates",
+    "-e",
+    "/private/tmp/sdk-pi-j2uo7x6n/retry/014/runtime/official/4184d64137c1ffc9db771e2f22c838d0/pi-extension/session.ts"
+  ],
+  "behavior": {
+    "case": "decision.answer-question",
+    "variant": "free-text",
+    "provider": "pi",
+    "legacyCase": "SDK-CASE-014",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+  },
+  "case": {
+    "id": "SDK-CASE-014",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "提供自由文本答案并继续任务。",
+    "storyId": "SDK-US-004"
+  },
+  "caseId": "SDK-CASE-014",
+  "cliSHA256": "05b71fee980ced28ab968d0f288e4d70587dde8e23f5b7fc7f4b1847cc758c74",
+  "cliVersion": "1.10.0",
+  "driverProfile": "questions",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "01a28d90-905b-725a-adec-f2ac98e5d543",
+      "project": "/private/tmp/sdk-pi-j2uo7x6n/retry/014/runtime/executions/4e6ef8c0021d9c7fb14754cfc4afff6b/workspace",
+      "nativeTarget": "config/sessions/--private-tmp-sdk-pi-j2uo7x6n-retry-014-runtime-executions-4e6ef8c0021d9c7fb14754cfc4afff6b-workspace--/2026-12-19T09-09-51-327Z_01a28d90-905b-725a-adec-f2ac98e5d543.jsonl",
+      "source": "history/runtime/config/sessions/--private-tmp-sdk-pi-j2uo7x6n-retry-014-runtime-executions-4e6ef8c0021d9c7fb14754cfc4afff6b-workspace--/2026-12-19T09-09-51-327Z_01a28d90-905b-725a-adec-f2ac98e5d543.jsonl",
+      "sha256": "88f592fd2f2eb3023f32974d201c33a78194e2a330ef65fd026f82d3bd0cafb9"
+    }
+  ],
+  "model": "magpie/group/free-worker",
+  "piExtension": {
+    "client": "native-stdio",
+    "extensionRevision": "64c965e1cc8171e62df96a248552271e31b264a8",
+    "extensionSHA256": "e4ebcd13a4251d116b4d7d3a96f4c701cfea563c664f83d27547f18476383b49",
+    "package": "@earendil-works/pi-coding-agent",
+    "version": "1.10.0"
+  },
+  "project": "/private/tmp/sdk-pi-j2uo7x6n/retry/014/runtime/routes/record/workspace",
+  "prompts": [
+    "Use agent_sdk_ask exactly once. Ask Enter a short phrase without choices. Wait for the answer, then finish briefly."
+  ],
+  "provider": "pi",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {
+      "choice": "controlled response",
+      "options": [],
+      "question": "Enter a short phrase"
+    },
+    "case": {
+      "id": "SDK-CASE-014",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "提供自由文本答案并继续任务。",
+      "storyId": "SDK-US-004"
+    },
+    "caseId": "SDK-CASE-014",
+    "configuration": {},
+    "driverProfile": "questions",
+    "files": {
+      "numbers.txt": "7\n11\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "freeText": true,
+      "questionCount": 1
+    },
+    "prompts": [
+      "Use agent_sdk_ask exactly once. Ask Enter a short phrase without choices. Wait for the answer, then finish briefly."
+    ],
+    "provider": "pi",
+    "reason": "",
+    "requiredRequests": [
+      "extension_ui_request input"
+    ],
+    "storyId": "SDK-US-004"
+  },
+  "sourcePlanSHA256": "569f38a055000463e084c598497b8848f1e2c4cf4f6584f328d45cb4837d7fdd",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-004",
+  "storyId": "SDK-US-004"
+}

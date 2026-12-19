@@ -3,7 +3,6 @@ package corpus
 import (
 	"errors"
 	"path/filepath"
-	"reflect"
 	"slices"
 	"strings"
 
@@ -34,11 +33,11 @@ func PiAdmissionSDKIdentity(plan, sdk tool.Object) bool {
 	if plan["provider"] != "pi" || plan["piAdmission"] != true {
 		return true
 	}
-	if plan["cliVersion"] != PiVersion {
+	if !recordedPiVersion(sdk["version"]) || plan["cliVersion"] != sdk["version"] {
 		return false
 	}
 	if IsPiExtensionCase("pi", tool.Str(plan["caseId"])) {
-		return reflect.DeepEqual(sdk, PiExtensionIdentity())
+		return recordedPiExtension(sdk)
 	}
 	return piStdioIdentity(sdk)
 }

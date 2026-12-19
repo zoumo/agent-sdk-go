@@ -10,12 +10,16 @@ import (
 )
 
 const (
-	PiVersion            = "1.6.0"
+	PiVersion            = "1.10.0"
 	PiExtensionDirectory = "pi-extension"
 	PiExtensionFilename  = "session.ts"
-	PiExtensionRevision  = "06cee197dfd031760d9a643eee9bcdecb4ceaeb0"
-	PiExtensionSHA256    = "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d"
+	PiExtensionRevision  = "64c965e1cc8171e62df96a248552271e31b264a8"
+	PiExtensionSHA256    = "e4ebcd13a4251d116b4d7d3a96f4c701cfea563c664f83d27547f18476383b49"
 	piPackage            = "@earendil-works/pi-coding-agent"
+
+	pi160Version           = "1.6.0"
+	pi160ExtensionRevision = "06cee197dfd031760d9a643eee9bcdecb4ceaeb0"
+	pi160ExtensionSHA256   = "b57d1ad1c52c6bc5d45843127873e24e39b1727706fb1036a325107fca16c97d"
 )
 
 func IsPiExtensionCase(provider, caseID string) bool {
@@ -29,6 +33,21 @@ func PiExtensionIdentity() tool.Object {
 		"package": piPackage, "version": PiVersion, "client": "native-stdio",
 		"extensionRevision": PiExtensionRevision, "extensionSHA256": PiExtensionSHA256,
 	}
+}
+
+// Previously sealed recordings retain their original SDK and extension pair.
+func recordedPiVersion(version any) bool {
+	return version == PiVersion || version == pi160Version
+}
+
+func recordedPiExtension(sdk tool.Object) bool {
+	expected := PiExtensionIdentity()
+	if sdk["version"] == pi160Version {
+		expected["version"] = pi160Version
+		expected["extensionRevision"] = pi160ExtensionRevision
+		expected["extensionSHA256"] = pi160ExtensionSHA256
+	}
+	return reflect.DeepEqual(sdk, expected)
 }
 
 func PiExtensionConfig(caseID string) tool.Object {
@@ -55,7 +74,8 @@ func ValidatePiExtensionPlan(plan tool.Object) error {
 		}
 		return nil
 	}
-	if plan["cliVersion"] != PiVersion || !reflect.DeepEqual(tool.Obj(plan["piExtension"]), PiExtensionIdentity()) {
+	sdk := tool.Obj(plan["piExtension"])
+	if !recordedPiExtension(sdk) || plan["cliVersion"] != sdk["version"] {
 		return errors.New("recording does not identify the pinned Pi runtime and extension")
 	}
 	args := tool.Strings(plan["args"])

@@ -1,0 +1,88 @@
+{
+  "args": [
+    "--mode",
+    "rpc",
+    "--model",
+    "magpie/group/free-worker",
+    "--no-extensions",
+    "--no-skills",
+    "--no-context-files",
+    "--no-prompt-templates",
+    "--session-dir",
+    "/private/tmp/sdk-pi-j2uo7x6n/batch/043/runtime/executions/7af65d60121684fdcf997140f6db83c2/config/sessions/admission"
+  ],
+  "behavior": {
+    "case": "history.read-main-messages",
+    "provider": "pi",
+    "legacyCase": "SDK-CASE-043",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+  },
+  "case": {
+    "id": "SDK-CASE-043",
+    "outOfScope": [
+      "会话发现和元数据",
+      "分页、cursor 和子 Agent 历史",
+      "ResumeWithReplay 历史完成事件及实时交接"
+    ],
+    "scope": "结束交互后，通过 SDK 公共历史入口按已知 Session ID 读取主会话，核对两条用户消息和两条助手回复的原生顺序。",
+    "storyId": "SDK-US-008"
+  },
+  "caseId": "SDK-CASE-043",
+  "cliSHA256": "05b71fee980ced28ab968d0f288e4d70587dde8e23f5b7fc7f4b1847cc758c74",
+  "cliVersion": "1.10.0",
+  "driverProfile": "main-history-read",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "01a28d91-1f53-7428-9116-2309c799bfac",
+      "project": "/private/tmp/sdk-pi-j2uo7x6n/batch/043/runtime/executions/7af65d60121684fdcf997140f6db83c2/workspace",
+      "nativeTarget": "config/sessions/admission/2026-12-19T09-10-27-925Z_01a28d91-1f53-7428-9116-2309c799bfac.jsonl",
+      "source": "history/runtime/config/sessions/admission/2026-12-19T09-10-27-925Z_01a28d91-1f53-7428-9116-2309c799bfac.jsonl",
+      "sha256": "7cb48b54c89e1e8872f6aedf9337e5498ac1728257e6c9fbacf0c7777329cf02"
+    }
+  ],
+  "model": "magpie/group/free-worker",
+  "piAdmission": true,
+  "project": "/private/tmp/sdk-pi-j2uo7x6n/batch/043/runtime/routes/record/workspace",
+  "prompts": [
+    "Reply with only quartz. Use no tools.",
+    "Reply with only indigo. Use no tools."
+  ],
+  "provider": "pi",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-043",
+      "outOfScope": [
+        "会话发现和元数据",
+        "分页、cursor 和子 Agent 历史",
+        "ResumeWithReplay 历史完成事件及实时交接"
+      ],
+      "scope": "结束交互后，通过 SDK 公共历史入口按已知 Session ID 读取主会话，核对两条用户消息和两条助手回复的原生顺序。",
+      "storyId": "SDK-US-008"
+    },
+    "caseId": "SDK-CASE-043",
+    "configuration": {},
+    "driverProfile": "main-history-read",
+    "files": {},
+    "mode": "live-selected-path",
+    "parameters": {},
+    "prompts": [
+      "Reply with only quartz. Use no tools.",
+      "Reply with only indigo. Use no tools."
+    ],
+    "provider": "pi",
+    "reason": "按原生 Session ID 只读查询保存的主会话。录制含两轮及原生历史文件。",
+    "recordingConnections": [
+      "main"
+    ],
+    "requiredRequests": [],
+    "storyId": "SDK-US-008"
+  },
+  "sourcePlanSHA256": "d07b70ed9ab33fcfefbfc44d04c3758c7fc9dc9bb9a11441a49d8f258f633518",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-008",
+  "storyId": "SDK-US-008"
+}

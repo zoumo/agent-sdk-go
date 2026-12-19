@@ -3,7 +3,7 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { contentAndFormProfiles, runContentAndForms } from './content-and-forms.mjs';
-import { applicationMCP, mcpProfiles, runApplicationMCP } from './mcp.mjs';
+import { applicationMCP, fixtureCall, mcpProfiles, runApplicationMCP } from './mcp.mjs';
 import { admissionMCP, runAdmissionMCP } from './admission-mcp.mjs';
 import { fileApprovalCases, runFileApproval } from './file-approvals.mjs';
 import { runHeldFileApproval } from './held-file-approval.mjs';
@@ -63,7 +63,8 @@ function validate(request, plan, runtime) {
         && plan.prompts.every(prompt => typeof prompt === 'string' && prompt !== ''), 'invalid Antigravity prompts');
     check(typeof plan.model === 'string' && plan.model !== '', 'prepare with a native Antigravity --model');
     if (configCase) modelConfigOptions(plan, configCase);
-    for (const peer of [runtime.peer, ...(Object.hasOwn(probePromptCounts, profile) ? [runtime.peer?.probe] : [])]) {
+    const needsProbe = Object.hasOwn(probePromptCounts, profile) || plan.childHistoryConnection === 'probe';
+    for (const peer of [runtime.peer, ...(needsProbe ? [runtime.peer?.probe] : [])]) {
         check(typeof peer?.command === 'string' && isAbsolute(peer.command) && Array.isArray(peer.args ?? [])
             && (peer.args ?? []).every(arg => typeof arg === 'string'), 'invalid Antigravity peer');
     }
@@ -127,14 +128,13 @@ async function readMainHistory(runtime, sessionId, prompts, replies) {
     });
 }
 
-const childMCPName = 'mcp_fixture_read_marker';
 const childMCPMarker = 'MCP_CHILD_APPROVAL_MARKER';
 const childToolIdentity = /^([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}):([^:]+)$/;
 
-async function childMCPApproval(peer, sessionId, cwd, prompt) {
+async function childMCPApproval(peer, sessionId, prompt) {
     const validatePermission = tool => {
         const identity = childToolIdentity.exec(tool?.toolCallId);
-        check(tool?.name === childMCPName && identity && identity[1] !== sessionId,
+        check(fixtureCall(tool, 'read_marker', {}) && identity && identity[1] !== sessionId,
             'permission request has no child MCP tool identity');
     };
     const turn = await peer.prompt(sessionId, prompt, { decision: 'allow_once', validatePermission });
@@ -146,15 +146,18 @@ async function childMCPApproval(peer, sessionId, cwd, prompt) {
     const complete = turn.tools.get(toolCall.toolCallId);
     check(complete?.status === 'completed' && complete.rawOutput === childMCPMarker, 'approved child MCP result missing');
 
+    return { turn, proof: { requestId, optionId, childSessionId, childToolCallId, toolCallId: toolCall.toolCallId,
+        parentToolCallId: spawn[0].toolCallId, result: childMCPMarker } };
+}
+
+async function checkChildHistory(peer, sessionId, cwd, { childSessionId, childToolCallId }) {
     const child = await peer.load(childSessionId, cwd);
     const nativeCall = child.find(update => update.toolCallId === childToolCallId);
-    check(nativeCall?.name === childMCPName && nativeCall.status === 'completed' && nativeCall.rawOutput === childMCPMarker,
+    check(fixtureCall(nativeCall, 'read_marker', {}) && nativeCall.status === 'completed' && nativeCall.rawOutput === childMCPMarker,
         'saved child session does not confirm the native tool identity and result');
     check(child.some(update => update.name === 'send_message' && update.status === 'completed'
         && update.rawInput?.Recipient === sessionId),
         'saved child session does not confirm delivery to the root');
-    return { turn, proof: { requestId, optionId, childSessionId, childToolCallId, toolCallId: toolCall.toolCallId,
-        parentToolCallId: spawn[0].toolCallId, result: childMCPMarker } };
 }
 
 async function flow(plan, runtime, report) {
@@ -283,7 +286,10 @@ async function flow(plan, runtime, report) {
             break;
         }
         case 'SDK-CASE-040': {
-            const { turn, proof } = await childMCPApproval(peer, id, cwd, first);
+            const { turn, proof } = await childMCPApproval(peer, id, first);
+            if (plan.childHistoryConnection !== 'probe') {
+                await checkChildHistory(peer, id, cwd, proof);
+            }
             expect(turn, 'end_turn');
             report.childMCPApproval = proof;
             break;
@@ -300,7 +306,13 @@ async function flow(plan, runtime, report) {
         return id;
     }, { mcpServers: fixture ? [fixture.server] : servers, systemPrompt: instructions?.open, beforeOpen: fixture?.install });
     report.sessionId = sessionId;
-    if (plan.driverProfile === 'continuation') {
+    if (plan.caseId === 'SDK-CASE-040' && plan.childHistoryConnection === 'probe') {
+        await withPeer(runtime, runtime.peer.probe, undefined, async (peer, hello) => {
+            check((hello.agentCapabilities?.loadSession ?? hello.agentCapabilities?.load_session) === true,
+                'peer did not advertise session/load');
+            await checkChildHistory(peer, sessionId, cwd, report.childMCPApproval);
+        });
+    } else if (plan.driverProfile === 'continuation') {
         await withSession(runtime, runtime.peer.probe, plan.model, sessionId, async (peer, id) => {
             const turn = await peer.prompt(id, resumed);
             check(turn.text.trim().split(/\s+/).at(-1) === 'ACP-REPLAY-ORCHID', 'resumed prompt did not retain the label');

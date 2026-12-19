@@ -1,0 +1,85 @@
+{
+  "args": [
+    "app-server",
+    "--listen",
+    "stdio://",
+    "-c",
+    "features.default_mode_request_user_input=true",
+    "-c",
+    "project_root_markers=[]",
+    "-c",
+    "project_doc_max_bytes=0"
+  ],
+  "behavior": {
+    "case": "decision.hold-approval",
+    "provider": "codex",
+    "legacyCase": "SDK-CASE-012",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+  },
+  "case": {
+    "id": "SDK-CASE-012",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "审批未回答期间，既接收独立原生事件，也发出控制操作并收到关联回执；随后回答审批并观察结束。",
+    "storyId": "SDK-US-003"
+  },
+  "caseId": "SDK-CASE-012",
+  "cliSHA256": "f9b71b1aa583ce0044f5b064997068db96696706e1922eff0dd071e25d9e6004",
+  "cliVersion": "codex-cli 0.179.0",
+  "driverProfile": "deferred-approval",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "01a28d93-0c2d-7583-bb86-17b166b016a9",
+      "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/codex/second/012/runtime/routes/record/workspace",
+      "nativeTarget": "config/sessions/2026/12/19/rollout-2026-12-19T17-12-37-01a28d93-0c2d-7583-bb86-17b166b016a9.jsonl",
+      "source": "history/runtime/config/sessions/2026/12/19/rollout-2026-12-19T17-12-37-01a28d93-0c2d-7583-bb86-17b166b016a9.jsonl",
+      "sha256": "a04ab67cf704d4efc30cf2dd96047661de2306d6d772fb6ebe43b2c4e50f7b1e"
+    }
+  ],
+  "model": "group/free-worker",
+  "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/codex/second/012/runtime/routes/record/workspace",
+  "prompts": [
+    "Run exactly one shell command, cat numbers.txt, in the working directory. Request execution outside the sandbox for this one read so the application can approve it. Report the two integers briefly. Do not run any other command or tool."
+  ],
+  "provider": "codex",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-012",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "审批未回答期间，既接收独立原生事件，也发出控制操作并收到关联回执；随后回答审批并观察结束。",
+      "storyId": "SDK-US-003"
+    },
+    "caseId": "SDK-CASE-012",
+    "configuration": {},
+    "driverProfile": "deferred-approval",
+    "files": {
+      "numbers.txt": "17\n25\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {},
+    "prompts": [
+      "Run exactly one shell command, cat numbers.txt, in the working directory. Request execution outside the sandbox for this one read so the application can approve it. Report the two integers briefly. Do not run any other command or tool."
+    ],
+    "provider": "codex",
+    "reason": "",
+    "requiredRequests": [
+      "approval_answer",
+      "held-control",
+      "held-event"
+    ],
+    "storyId": "SDK-US-003"
+  },
+  "sourcePlanSHA256": "7e57f6807dc869000c7e65e8c9181168be34600aad74a593bb4192a39cafd9e0",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-003",
+  "storyId": "SDK-US-003"
+}

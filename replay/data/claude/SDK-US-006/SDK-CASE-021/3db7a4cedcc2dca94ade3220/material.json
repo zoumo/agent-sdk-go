@@ -1,0 +1,16 @@
+{
+  "formatVersion": 3,
+  "sourcePlanSHA256": "73c0c82746770772104f765fe2c03e82526f4944c8b587216211cd2faf9cd44d",
+  "originSHA256": "2c82988725c54111ae0950905a428f74a3024d13a4909a7c9e75b0f64c0aa2aa",
+  "id": "492cb39c3cf2e57fa8180e411ca1ea9d",
+  "kind": "capture",
+  "action": "record",
+  "provenance": "official",
+  "planSHA256": "66567c2303de73118b0fea6acc0a6d634d182c04977c43b74e28763695067b56",
+  "manifestSHA256": "5aa000cdde1f2a2c4c8120b5d7eadba4d1ed468679e590dc61cff384e45e552b",
+  "recordingSHA256": "7823aff00b974db3ae148b3bcf971f6ea8a4efff399a0064ba2e687c4e3944a3",
+  "connections": [
+    "main"
+  ],
+  "createdAt": "2026-12-19T09:01:40.268581Z"
+}

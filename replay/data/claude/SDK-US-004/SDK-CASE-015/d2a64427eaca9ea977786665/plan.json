@@ -1,0 +1,93 @@
+{
+  "args": [
+    "--input-format",
+    "stream-json",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--include-partial-messages",
+    "--permission-prompt-tool",
+    "stdio",
+    "--print",
+    "--system-prompt",
+    "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/claude/b015/fixture/runtime/routes/record/workspace\". Use paths relative to this directory.",
+    "--no-session-persistence",
+    "--setting-sources",
+    "user",
+    "--disable-slash-commands",
+    "--strict-mcp-config",
+    "--model",
+    "group/free-worker"
+  ],
+  "behavior": {
+    "case": "decision.answer-multiple-questions",
+    "provider": "claude",
+    "legacyCase": "SDK-CASE-015",
+    "contractVersion": "1.0.0",
+    "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+  },
+  "case": {
+    "id": "SDK-CASE-015",
+    "outOfScope": [
+      "其他 case 的使用流程",
+      "人工构造的协议错误和精确竞态"
+    ],
+    "scope": "回答一个请求中的多道问题。",
+    "storyId": "SDK-US-004"
+  },
+  "caseId": "SDK-CASE-015",
+  "cliSHA256": "39d7ba5f84e5f1d1a726f14c97e49f5cc0ceb8a6c7b86c3144a48ecfbc0842e9",
+  "cliVersion": "2.1.341 (Claude Code)",
+  "driverProfile": "questions",
+  "historyBindings": [],
+  "model": "group/free-worker",
+  "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/claude/b015/fixture/runtime/routes/record/workspace",
+  "prompts": [
+    "Use the native question tool exactly once with 2 question(s). Ask which color and which second color; each question offers Amber and Indigo. Report the answers and finish. Do not use other tools."
+  ],
+  "provider": "claude",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {
+      "choice": "Amber",
+      "options": [
+        "Amber",
+        "Indigo"
+      ],
+      "question": "Which synthetic color?"
+    },
+    "case": {
+      "id": "SDK-CASE-015",
+      "outOfScope": [
+        "其他 case 的使用流程",
+        "人工构造的协议错误和精确竞态"
+      ],
+      "scope": "回答一个请求中的多道问题。",
+      "storyId": "SDK-US-004"
+    },
+    "caseId": "SDK-CASE-015",
+    "configuration": {},
+    "driverProfile": "questions",
+    "files": {
+      "numbers.txt": "7\n11\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {
+      "freeText": false,
+      "questionCount": 2
+    },
+    "prompts": [
+      "Use the native question tool exactly once with 2 question(s). Ask which color and which second color; each question offers Amber and Indigo. Report the answers and finish. Do not use other tools."
+    ],
+    "provider": "claude",
+    "reason": "",
+    "requiredRequests": [
+      "question"
+    ],
+    "storyId": "SDK-US-004"
+  },
+  "sourcePlanSHA256": "b851e65cd0f3daad42f8bc2dbe463f8aec7ba86af7942769e019f59ec30f8e0b",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-004",
+  "storyId": "SDK-US-004"
+}

@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "version": 1,
+    "transport": "stdio-jsonl"
+  },
+  "proxyVersion": "devel",
+  "captureStatus": "complete",
+  "native": {
+    "executable": "/opt/zerobrew/Cellar/pi-coding-agent/1.10.0/bin/pi",
+    "sha256": "05b71fee980ced28ab968d0f288e4d70587dde8e23f5b7fc7f4b1847cc758c74",
+    "args": [
+      "--mode",
+      "rpc",
+      "--model",
+      "magpie/group/free-worker",
+      "--no-extensions",
+      "--no-skills",
+      "--no-context-files",
+      "--no-prompt-templates",
+      "-e",
+      "/private/tmp/sdk-pi-j2uo7x6n/batch/046/runtime/official/48d3cf6932a824b3941e627e67704201/pi-extension/session.ts",
+      "-e",
+      "builtin:mcp",
+      "-e",
+      "builtin:codemode",
+      "-e",
+      "builtin:tool-search"
+    ],
+    "cwd": "/private/tmp/sdk-pi-j2uo7x6n/batch/046/runtime/executions/d8471462dfdf2aabc2242098a297d2d5/workspace",
+    "version": "1.10.0"
+  },
+  "files": {
+    "raw.jsonl": "a07244a6ba518845a5bb414d9e4390f786e6cca328951da62270e4fd1d99da71",
+    "stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "transport.json": "6aaa48c5a65f7ffbd5e7cbfc23a57d85c6ad0de2906d568448fb1defc2ebb094"
+  }
+}

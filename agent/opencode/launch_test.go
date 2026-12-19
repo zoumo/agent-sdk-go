@@ -29,7 +29,7 @@ func TestLaunchPeer(t *testing.T) {
 		!slices.Equal(os.Args[len(os.Args)-4:], []string{"serve", "--stdio", "--port", "0"}) {
 		os.Exit(2)
 	}
-	if err := os.WriteFile("started", nil, 0600); err != nil {
+	if err := os.WriteFile("started", nil, 0o600); err != nil {
 		os.Exit(3)
 	}
 	switch mode {
@@ -78,9 +78,7 @@ func TestLaunchPeer(t *testing.T) {
 	if mode == "stuck" {
 		time.Sleep(time.Minute)
 	}
-	if err := os.WriteFile("stopped", nil, 0600); err != nil {
-		os.Exit(6)
-	}
+	require.NoError(t, os.WriteFile("stopped", nil, 0o600))
 }
 
 func launchPeer(t *testing.T, mode string) (*agentopencode.Core, string) {
@@ -165,7 +163,7 @@ func TestLaunchUnexpectedExit(t *testing.T) {
 	core, dir := launchPeer(t, "crash")
 	_, err := core.Start(t.Context())
 	require.NoError(t, err)
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "crash"), nil, 0600))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "crash"), nil, 0o600))
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
 	require.Equal(t, agent.ErrorUnavailable, agent.CodeOf(core.Wait(ctx)))
@@ -200,7 +198,7 @@ func TestDefaultLaunch(t *testing.T) {
 	wrapper := `#!/bin/sh
 exec "$SDK_PEER_BINARY" -test.run=^TestLaunchPeer$ -- "$@"
 `
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "opencode"), []byte(wrapper), 0700))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "opencode"), []byte(wrapper), 0o700))
 	core := agentopencode.New(agentopencode.Config{})
 	_, err = core.Start(t.Context())
 	require.NoError(t, err)

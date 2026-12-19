@@ -179,6 +179,9 @@ async fn exercise(
                 },
             )?;
             flow.detach(&thread).await?;
+            if flow.probes_terminals() {
+                flow.read_thread(&thread).await?;
+            }
             let resumed = flow
                 .attach(options, Some(&thread), resume_instruction, None)
                 .await?;
@@ -197,6 +200,7 @@ async fn exercise(
                 )
                 .await?;
             }
+            flow.refresh_terminals(&thread).await?;
             let second = flow.turn(&thread, &plan.prompts[1], None).await?;
             ensure!(first.id != second.id, "resume reused the setup turn");
             check_text(
@@ -235,6 +239,37 @@ struct TurnResult {
 }
 
 impl Flow<'_> {
+    // Match the unified adapter's automatic discovery on experimental connections.
+    fn probes_terminals(&self) -> bool {
+        let Some(version) = self.client.server_version() else {
+            return false;
+        };
+        let mut parts = version.split('.').map(str::parse::<u32>);
+        match (parts.next(), parts.next(), parts.next(), parts.next()) {
+            (Some(Ok(major)), Some(Ok(minor)), Some(Ok(patch)), None) => {
+                (major, minor, patch) >= (0, 177, 3)
+            }
+            _ => false,
+        }
+    }
+
+    async fn refresh_terminals(&mut self, thread: &str) -> Result<()> {
+        if self.probes_terminals() {
+            let response = self
+                .rpc(
+                    "thread/backgroundTerminals/list",
+                    json!({"threadId": thread}),
+                )
+                .await?;
+            ensure!(
+                response["data"].as_array().is_some_and(Vec::is_empty)
+                    && response["nextCursor"].is_null(),
+                "unexpected background work in an isolated admission thread"
+            );
+        }
+        Ok(())
+    }
+
     fn id(&mut self) -> i64 {
         let id = self.next_id;
         self.next_id += 1;
@@ -426,6 +461,7 @@ impl Flow<'_> {
                     }
                     record_receipt(self.report, json!({"turn/completed": event}));
                     increment(self.report, "results");
+                    self.refresh_terminals(thread).await?;
                     return Ok(TurnResult { id: turn, text });
                 }
                 _ => (),

@@ -70,7 +70,18 @@ type resumeProbe struct {
 func (w *admissionWriter) Write(frame []byte) (int, error) {
 	probe := w.probe.Swap(nil)
 	if probe == nil {
-		return w.WriteCloser.Write(frame)
+		n, err := w.WriteCloser.Write(frame)
+		if w.terminalRefresh != nil && err == nil && n == len(frame) {
+			var request struct{ Method string }
+			if json.Unmarshal(frame, &request) == nil && request.Method == "thread/backgroundTerminals/list" {
+				select {
+				case w.terminalRefresh <- struct{}{}:
+				default:
+					return n, errors.New("unexpected concurrent background terminal refresh")
+				}
+			}
+		}
+		return n, err
 	}
 	var request map[string]any
 	decoder := json.NewDecoder(bytes.NewReader(frame))

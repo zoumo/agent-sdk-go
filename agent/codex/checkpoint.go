@@ -118,9 +118,12 @@ func (s *session) publishObserved(received codex.Received, events []agent.Event,
 	if source.TurnID != checkpoint.current && !s.overlap.turns[source.TurnID] {
 		s.mu.Lock()
 		active := s.mainTurn.activeTurnID()
-		_, retired := s.mainTurn.retiredState(source.TurnID)
+		entry, retired := s.mainTurn.retiredState(source.TurnID)
 		s.mu.Unlock()
-		if lateCompletion || retired && active != source.TurnID && (active != "" || source.TurnID == checkpoint.previous) {
+		// Idle turns can still deliver content long after they leave the checkpoint window.
+		// A completed turn, however, may have first appeared at completion.
+		pastTurn := retired && (!entry.completed || active != "" || source.TurnID == checkpoint.previous)
+		if lateCompletion || pastTurn && active != source.TurnID {
 			return nil
 		}
 		switch firstBusiness {

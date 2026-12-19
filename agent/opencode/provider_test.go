@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
@@ -29,6 +30,7 @@ type peer struct {
 	mu              sync.Mutex
 	sessions        map[string]opencode.SessionCreateRequest
 	registered      map[string]string
+	localConfigs    []opencode.MCPLocalConfig
 	instructions    map[string]string
 	failAdd         int
 	failDelete      bool
@@ -127,9 +129,15 @@ func (p *peer) handle(w http.ResponseWriter, r *http.Request) {
 		assert.NoError(p.t, json.NewEncoder(w).Encode(map[string]any{"location": map[string]string{"directory": "/remote"}, "data": entries}))
 	case strings.HasPrefix(r.URL.Path, "/api/experimental/mcp/") && r.Method == http.MethodPut:
 		var req struct {
-			Config struct{ Headers map[string]string }
+			Config struct {
+				opencode.MCPLocalConfig
+				Headers map[string]string
+			}
 		}
 		assert.NoError(p.t, json.NewDecoder(r.Body).Decode(&req))
+		if req.Config.Type == "local" {
+			p.localConfigs = append(p.localConfigs, req.Config.MCPLocalConfig)
+		}
 		p.registered[name] = req.Config.Headers["Authorization"]
 		if p.failAdd == len(p.registered) {
 			w.WriteHeader(http.StatusInternalServerError)
@@ -335,4 +343,63 @@ func TestConcurrentCloseCachesCleanupError(t *testing.T) {
 	require.ErrorContains(t, first, "mcp_cleanup_failed")
 	require.ErrorIs(t, <-results, first)
 	require.NoError(t, c.Stop(ctx))
+}
+
+func TestStdioMCP(t *testing.T) {
+	ctx, p, c := start(t)
+	files := fstest.MapFS{"tool.env": {Data: []byte("LABEL='first'\nMODE='default'\n")}}
+	o := options("remote")
+	o.MCPFiles = files
+	o.MCPServers = append(o.MCPServers, mcp.Server{
+		Name: "local", Transport: mcp.TransportStdio, Command: "/bin/my tool",
+		Args: []string{"", "a b", "$HOME"}, Cwd: "../tools",
+		EnvFrom: []mcp.ImportSource{{FileRef: &mcp.FileRef{Path: "tool.env"}}},
+		Env:     []mcp.NamedValue{mcp.Literal("MODE", "explicit")},
+	}, mcp.Server{Name: "minimal", Transport: mcp.TransportStdio, Command: "probe"})
+	s, err := c.Open(ctx, o)
+	require.NoError(t, err)
+	require.NoError(t, s.Close(ctx))
+	p.snapshot(&opencode.SessionInfo{ID: s.ID(), Location: opencode.LocationPublicRef{Directory: o.Cwd}}, `{"data":[]}`)
+	files["tool.env"].Data = []byte("LABEL='second'\n")
+	resumed, err := c.Resume(ctx, agent.ResumeOptions{SessionID: s.ID(), OpenOptions: o})
+	require.NoError(t, err)
+	require.NoError(t, resumed.Close(ctx))
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	require.Empty(t, p.registered)
+	require.Len(t, p.localConfigs, 4)
+	for i, label := range []string{"first", "second"} {
+		require.Equal(t, opencode.MCPLocalConfig{
+			Type: "local", Command: []string{"/bin/my tool", "", "a b", "$HOME"}, Cwd: &o.MCPServers[1].Cwd,
+			Environment: &map[string]string{"MODE": "explicit", "LABEL": label},
+		}, p.localConfigs[i*2])
+		require.Equal(t, opencode.MCPLocalConfig{Type: "local", Command: []string{"probe"}}, p.localConfigs[i*2+1])
+	}
+}
+
+func TestMCPPreflight(t *testing.T) {
+	ctx, p, c := start(t)
+	for _, tc := range []struct {
+		name   string
+		server mcp.Server
+		code   agent.ErrorCode
+	}{
+		{"missing command", mcp.Server{Transport: mcp.TransportStdio}, agent.ErrorInvalidArgument},
+		{"nul argument", mcp.Server{Transport: mcp.TransportStdio, Command: "probe", Args: []string{"secret\x00"}}, agent.ErrorInvalidArgument},
+		{"missing file", mcp.Server{Transport: mcp.TransportStdio, Command: "probe", EnvFrom: []mcp.ImportSource{{FileRef: &mcp.FileRef{Path: "secret"}}}}, agent.ErrorInvalidArgument},
+		{"legacy SSE", mcp.Server{Transport: mcp.TransportSSE, URL: "https://secret.example"}, agent.ErrorInvalidArgument},
+		{"environment header", mcp.Server{Transport: mcp.TransportHTTP, URL: "https://example.org", EnvHeaders: map[string]string{"Authorization": "secret"}}, agent.ErrorUnsupported},
+		{"bearer variable", mcp.Server{Transport: mcp.TransportHTTP, URL: "https://example.org", BearerTokenEnvVar: "secret"}, agent.ErrorUnsupported},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tc.server.Name = "probe"
+			o := agent.OpenOptions{Cwd: "/remote", MCPFiles: fstest.MapFS{}, MCPServers: []mcp.Server{tc.server}}
+			_, err := c.Open(ctx, o)
+			require.Equal(t, tc.code, agent.CodeOf(err))
+			require.NotContains(t, err.Error(), "secret")
+		})
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	require.Empty(t, p.sessions)
 }

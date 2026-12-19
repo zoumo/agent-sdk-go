@@ -80,7 +80,14 @@ func prepare(o agent.OpenOptions) (*configuration, error) {
 		}
 	}
 	for _, server := range o.MCPServers {
-		if server.Transport != mcp.TransportHTTP || server.BearerTokenEnvVar != "" || len(server.EnvHeaders) > 0 {
+		if server.Transport == mcp.TransportStdio {
+			if strings.ContainsRune(server.Command, 0) || strings.ContainsRune(server.Cwd, 0) ||
+				slices.ContainsFunc(server.Args, func(arg string) bool { return strings.ContainsRune(arg, 0) }) {
+				return nil, &agent.Error{Code: agent.ErrorInvalidArgument, Reason: "invalid_mcp_stdio"}
+			}
+			continue
+		}
+		if server.BearerTokenEnvVar != "" || len(server.EnvHeaders) > 0 {
 			return nil, unsupported("mcp_transport_unsupported")
 		}
 		u, err := url.Parse(server.URL)
@@ -93,7 +100,7 @@ func prepare(o agent.OpenOptions) (*configuration, error) {
 		return nil, &agent.Error{Code: agent.ErrorInvalidArgument, Reason: "mcp_resolution_failed"}
 	}
 	for _, server := range servers {
-		entry, err := remote(server)
+		entry, err := mcpRegistration(server)
 		if err != nil {
 			return nil, err
 		}
@@ -104,7 +111,25 @@ func prepare(o agent.OpenOptions) (*configuration, error) {
 	return cfg, nil
 }
 
-func remote(server mcp.Server) (registration, error) {
+func mcpRegistration(server mcp.Server) (registration, error) {
+	label := unsafeName.ReplaceAllString(server.Name, "_")
+	entry := registration{name: mcpPrefix + strings.ToLower(rand.Text()) + "_" + label[:min(len(label), 24)]}
+	if server.Transport == mcp.TransportStdio {
+		env, err := mcp.LiteralValues(server.Env)
+		if err != nil {
+			return registration{}, &agent.Error{Code: agent.ErrorInvalidArgument, Reason: "invalid_mcp_env"}
+		}
+		local := opencode.MCPLocalConfig{Type: "local", Command: append([]string{server.Command}, server.Args...)}
+		if server.Cwd != "" {
+			local.Cwd = &server.Cwd
+		}
+		if len(env) > 0 {
+			local.Environment = &env
+		}
+		err = entry.config.FromMcpLocalConfigEncoded(local)
+		return entry, err
+	}
+
 	headers, err := mcp.LiteralValues(server.Headers)
 	if err != nil {
 		return registration{}, &agent.Error{Code: agent.ErrorInvalidArgument, Reason: "invalid_mcp_headers"}
@@ -113,10 +138,6 @@ func remote(server mcp.Server) (registration, error) {
 	if err := oauth.FromMcpRemoteConfigEncodedOauth1(false); err != nil {
 		return registration{}, err
 	}
-	// A fixed-length random component separates permissions even when two
-	// logical names normalize to the same tool identifier.
-	label := unsafeName.ReplaceAllString(server.Name, "_")
-	entry := registration{name: mcpPrefix + strings.ToLower(rand.Text()) + "_" + label[:min(len(label), 24)]}
 	err = entry.config.FromMcpRemoteConfigEncoded(opencode.MCPRemoteConfig{Type: "remote", URL: server.URL, Headers: &headers, Oauth: &oauth})
 	return entry, err
 }

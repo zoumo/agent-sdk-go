@@ -132,7 +132,7 @@ type locationQuery = struct {
 	Directory *string `json:"directory"`
 }
 
-// AddMCP creates or replaces a location-wide registration. Set config with
+// AddMCP creates or replaces a registration. Set config with
 // FromMcpRemoteConfigEncoded or FromMcpLocalConfigEncoded before calling.
 func (c *Client) AddMCP(ctx context.Context, directory, name string, config *MCPConfig) error {
 	if directory == "" || !mcpName.MatchString(name) || config == nil {
@@ -148,7 +148,7 @@ func (c *Client) AddMCP(ctx context.Context, directory, name string, config *MCP
 	})
 }
 
-// RemoveMCP removes the current registration by name, regardless of its creator.
+// RemoveMCP removes a registration by name.
 func (c *Client) RemoveMCP(ctx context.Context, directory, name string) error {
 	if directory == "" || !mcpName.MatchString(name) {
 		return ErrRequest

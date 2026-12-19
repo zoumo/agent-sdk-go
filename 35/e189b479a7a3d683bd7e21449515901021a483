@@ -1,0 +1,19 @@
+client/codex/tests/e2e/interactions_interrupt_test.go
+  s_9114981c6686a8::t_5c1be93476d660 244,328-344
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "35e189b479a7a3d683bd7e21449515901021a483",
+  "prompts": {},
+  "sessions": {
+    "s_9114981c6686a8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28d87-a41f-7fd2-b4a1-80a489ac0e0a",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

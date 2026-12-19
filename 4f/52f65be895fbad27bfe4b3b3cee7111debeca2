@@ -1,0 +1,19 @@
+replay/data/builtin/manifest.json
+  s_52266d9740c742::t_36ca114fb19ba9 7727,7845,7961,8077,8194,8312,8433,8553,8673,8793,8913,9032,9158,9281,9407,9537,9675,9808,9950,10066,10187,10306,10423,10541,10663,10784,10926,11039,11153,11279,11431,11612,11737,11855,11973,12092,12224,12355,12486,12607
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "4f52f65be895fbad27bfe4b3b3cee7111debeca2",
+  "prompts": {},
+  "sessions": {
+    "s_52266d9740c742": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f1e-f0b3-7b50-8593-fcba9d6147d3",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

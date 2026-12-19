@@ -119,8 +119,13 @@ To check the ACP driver, use the same key with `agent-replay prepare --agent
 antigravity --case`, then run `agent-replay official verify` on that fixture.
 The official driver verifies native connection release. Run `session.stop-core`
 in the Go simulation to verify `Core.Stop`, repeated stop, and rejected operations
-after stop. Child-session MCP approval has adopted official evidence under
-`SDK-CASE-040`. Its Go execution path is unavailable.
+after stop.
+
+For `decision.approve-mcp-tool[child]` (`SDK-CASE-040`), the Go native client
+approves the original child tool request on `main`. A fresh ACP connection
+(`probe`) loads the saved child session and checks the tool ID, marker, and
+message to the root. Earlier single-connection recordings require opening
+two sessions on one client and support only the official driver replay.
 [Install the official driver](../../replay/drivers/README.md#安装-antigravity-driver)
 
 ## Replaying Pi extensions through the unified Go SDK

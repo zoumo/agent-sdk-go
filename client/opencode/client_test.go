@@ -259,3 +259,33 @@ func TestSubscriptionHandshake(t *testing.T) {
 		})
 	}
 }
+
+func TestListChildren(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "/api/session", r.URL.Path)
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.RawQuery {
+		case "parentID=root":
+			fmt.Fprint(w, `{"data":[{"id":"first","parentID":"root"}],"cursor":{"next":"second"}}`)
+		case "cursor=second":
+			fmt.Fprint(w, `{"data":[{"id":"second","parentID":"root"}],"cursor":{}}`)
+		case "parentID=foreign":
+			fmt.Fprint(w, `{"data":[{"id":"wrong","parentID":"root"}]}`)
+		case "parentID=fork":
+			fmt.Fprint(w, `{"data":[{"id":"other","fork":{"sessionID":"fork"}}]}`)
+		default:
+			t.Errorf("unexpected query %s", r.URL.RawQuery)
+		}
+	}))
+	t.Cleanup(server.Close)
+	client := connect(t, opencode.ConnectOptions{URL: server.URL})
+	children, err := client.ListChildren(t.Context(), "root")
+	require.NoError(t, err)
+	require.Len(t, children, 2)
+	assert.Equal(t, "first", children[0].ID)
+	assert.Equal(t, "second", children[1].ID)
+	for _, parent := range []string{"foreign", "fork"} {
+		_, err := client.ListChildren(t.Context(), parent)
+		assert.ErrorIs(t, err, opencode.ErrProtocol)
+	}
+}

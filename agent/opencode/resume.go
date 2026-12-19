@@ -28,17 +28,15 @@ func (s *session) resume(ctx context.Context, cfg *configuration, requireUnarchi
 	if requireUnarchived && info.Time.Archived != nil {
 		return &agent.Error{Code: agent.ErrorFailedPrecondition, Reason: agent.ErrorReasonSessionArchived}
 	}
+	if err := s.restoreChildren(ctx); err != nil {
+		return err
+	}
 	history, err := s.messageSnapshot(ctx)
 	if err != nil {
 		return nativeError("resume_messages_failed", err)
 	}
-	permissions, err := client.ListPermissions(ctx, s.id)
-	if err != nil {
-		return nativeError("resume_permissions_failed", err)
-	}
-	forms, err := client.ListForms(ctx, s.id)
-	if err != nil {
-		return nativeError("resume_forms_failed", err)
+	if err := s.restoreInteractions(ctx, s.id); err != nil {
+		return err
 	}
 	// A long history scan can overlap a new execution or a location change.
 	current, err := client.GetSession(ctx, s.id)
@@ -59,6 +57,21 @@ func (s *session) resume(ctx context.Context, cfg *configuration, requireUnarchi
 	if err := s.restoreConfiguration(ctx, cfg, current); err != nil {
 		return err
 	}
+	if err := s.mergeBuffered(history, info.Time.Updated); err != nil {
+		return err
+	}
+	return s.configure(ctx, cfg, false)
+}
+
+func (s *session) restoreInteractions(ctx context.Context, id string) error {
+	permissions, err := s.conn.client.ListPermissions(ctx, id)
+	if err != nil {
+		return nativeError("resume_permissions_failed", err)
+	}
+	forms, err := s.conn.client.ListForms(ctx, id)
+	if err != nil {
+		return nativeError("resume_forms_failed", err)
+	}
 	for _, p := range permissions {
 		if err := s.restoreRequest("permission.asked", p); err != nil {
 			return err
@@ -71,10 +84,7 @@ func (s *session) resume(ctx context.Context, cfg *configuration, requireUnarchi
 			return err
 		}
 	}
-	if err := s.mergeBuffered(history, info.Time.Updated); err != nil {
-		return err
-	}
-	return s.configure(ctx, cfg, false)
+	return nil
 }
 
 func busy(info *opencode.SessionInfo) bool {
@@ -186,7 +196,7 @@ func (s *session) mergeBuffered(history map[string]bool, updated float64) error 
 			continue
 		}
 		seen[event.ID] = true
-		if event.Created <= updated && strings.HasPrefix(event.Type, "session.") {
+		if owner(event) == s.id && event.Created <= updated && strings.HasPrefix(event.Type, "session.") {
 			var data struct{ InboxID, AssistantMessageID string }
 			if json.Unmarshal(event.Data, &data) == nil && (history[data.InboxID] || history[data.AssistantMessageID]) {
 				continue

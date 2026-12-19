@@ -147,10 +147,7 @@ func (conn *connection) read() {
 			conn.cause = &agent.Error{Code: agent.ErrorUnavailable, Reason: agent.ErrorReasonCoreTerminated, Cause: err}
 			return
 		}
-		id := owner(event)
-		conn.mu.Lock()
-		s := conn.sessions[id]
-		conn.mu.Unlock()
+		s := conn.route(event)
 		if s != nil {
 			select {
 			case s.incoming <- event:
@@ -164,7 +161,11 @@ func (conn *connection) read() {
 func (conn *connection) detach(id string) {
 	conn.mu.Lock()
 	defer conn.mu.Unlock()
-	delete(conn.sessions, id)
+	for member, s := range conn.sessions {
+		if s.id == id {
+			delete(conn.sessions, member)
+		}
+	}
 }
 
 func (c *Core) Open(ctx context.Context, o agent.OpenOptions) (_ agent.Session, err error) {

@@ -17,7 +17,9 @@ go run ./agent/examples/opencode -connect http://127.0.0.1:4096 -cwd /absolute/p
 
 Resume 在订阅后读取会话、消息分页、inbox、待答权限和表单。历史消息仅用于核对身份。待答请求获得新的 InteractionRef。流中断期间丢失的增量无法补齐，Provider 仅支持普通恢复。提交结果未知时保留原 Submission 供核对，恢复过程不会重投。
 
-仅凭忙碌时间无法定位 execution 时，状态为 unknown，有待答请求时显示 requires_action。Interrupt 需要观察到原生 execution.started，且发送前再次核对忙碌时间。服务端的中断按会话生效，严格定向中断要求单一写入者。活动执行期间需要更换模型、权限、指令或重新注册工具时，等待空闲后再恢复。
+OpenCode 通过 `session.created` 或恢复时的 `parentID` 分页查询确认同目录的子会话。子输出及待答请求沿根会话事件流交付，`SessionID` 保持根 ID，`_meta.opencode.sessionID` 和 `parentID` 标明来源与直接父级。调用方用该流交付的 `InteractionRef` 答复，SDK 在所属子会话复核待答请求。子会话执行和待答状态独立于根会话。
+
+仅凭忙碌时间无法定位 execution 时，状态为 unknown，根会话有待答请求时显示 requires_action。Interrupt 需要观察到原生 execution.started，且发送前再次核对忙碌时间。服务端的中断按会话生效，严格定向中断要求单一写入者。活动执行期间需要更换模型、权限、指令或重新注册工具时，等待空闲后再恢复。
 
 模型格式为 provider/model，首个斜杠之后的内容属于模型 ID。首次追加指令进入 system，后续显式替换的位置由原生端决定，省略保留已有指令。每次恢复重新解析 MCP 文件来源。关闭只清理当前附着创建的注册项。失败时检查 agent.OpenFailure.Released 和 Close 错误。原生会话配置可能已经写入，重试时传入完整期望配置。
 

@@ -247,3 +247,41 @@ func (c *Client) SwitchModel(ctx context.Context, id string, model ModelRef) err
 		return c.api.SessionSwitchModel(ctx, id, wire.SessionSwitchModelJSONRequestBody{Model: model})
 	})
 }
+
+// ListChildren reads the direct children of one session, following the server's
+// cursor (which carries the original parent filter) across pages.
+func (c *Client) ListChildren(ctx context.Context, parentID string) ([]SessionInfo, error) {
+	if !validID.MatchString(parentID) || parentID == "null" {
+		return nil, ErrRequest
+	}
+	var children []SessionInfo
+	seen := make(map[string]bool)
+	params := wire.SessionListParams{ParentID: &parentID}
+	for {
+		var page wire.SessionsResponse
+		err := c.call(ctx, &page, func(ctx context.Context) (*http.Response, error) {
+			return c.api.SessionList(ctx, &params)
+		})
+		if err != nil {
+			return nil, err
+		}
+		if page.Data == nil {
+			return nil, ErrProtocol
+		}
+		for _, child := range page.Data {
+			if child.ParentID == nil || *child.ParentID != parentID || child.ID == parentID || !validID.MatchString(child.ID) {
+				return nil, ErrProtocol
+			}
+		}
+		children = append(children, page.Data...)
+		next := page.Cursor.Next
+		if next == nil {
+			return children, nil
+		}
+		if *next == "" || seen[*next] {
+			return nil, ErrProtocol
+		}
+		seen[*next] = true
+		params = wire.SessionListParams{Cursor: next}
+	}
+}

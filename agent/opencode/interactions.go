@@ -16,28 +16,30 @@ import (
 )
 
 type interaction struct {
-	slot       interactionledger.Slot
-	kind       agent.InteractionKind
-	id, work   string
-	permission *opencode.PermissionRequest
-	title      string
-	fields     []formField
+	slot            interactionledger.Slot
+	kind            agent.InteractionKind
+	owner, id, work string
+	permission      *opencode.PermissionRequest
+	title           string
+	fields          []formField
 }
 
 func (s *session) foregroundLocked() agent.SessionState {
-	if len(s.requests) > 0 {
-		return agent.StateRequiresAction
+	for _, entry := range s.requests {
+		if entry.owner == s.id {
+			return agent.StateRequiresAction
+		}
 	}
 	return s.state
 }
 
 func (s *session) register(e *opencode.Event) agent.Payload {
 	var req agent.InteractionRequest
-	entry := new(interaction)
+	entry := &interaction{owner: owner(e)}
 	switch e.Type {
 	case "permission.asked":
 		var p opencode.PermissionRequest
-		if json.Unmarshal(e.Data, &p) != nil || p.SessionID != s.id || p.ID == "" || p.Action == "" || p.Resources == nil {
+		if json.Unmarshal(e.Data, &p) != nil || p.SessionID != entry.owner || p.ID == "" || p.Action == "" || p.Resources == nil {
 			return nil
 		}
 		entry.permission = &p
@@ -67,7 +69,7 @@ func (s *session) register(e *opencode.Event) agent.Payload {
 				Fields               []formField
 			}
 		}
-		if json.Unmarshal(e.Data, &data) != nil || data.Form.SessionID != s.id || data.Form.ID == "" {
+		if json.Unmarshal(e.Data, &data) != nil || data.Form.SessionID != entry.owner || data.Form.ID == "" {
 			return nil
 		}
 		entry.id = data.Form.ID
@@ -84,7 +86,7 @@ func (s *session) register(e *opencode.Event) agent.Payload {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for _, existing := range s.requests {
-		if existing.id == entry.id && existing.kind == entry.kind {
+		if existing.owner == entry.owner && existing.id == entry.id && existing.kind == entry.kind {
 			return nil
 		}
 	}
@@ -93,6 +95,9 @@ func (s *session) register(e *opencode.Event) agent.Payload {
 		return nil
 	}
 	entry.work = s.executionID
+	if entry.owner != s.id {
+		entry.work = s.childWork[entry.owner]
+	}
 	s.requests[ref] = entry
 	return agent.InteractionRequestedPayload{Interaction: ref, Request: req, Blocking: true}
 }
@@ -102,6 +107,7 @@ func (s *session) settlement(e *opencode.Event) agent.Payload {
 	if json.Unmarshal(e.Data, &data) != nil {
 		return nil
 	}
+	sessionID := owner(e)
 	kind, id := agent.InteractionForm, data.ID
 	outcome := agent.InteractionAnswered
 	switch e.Type {
@@ -113,7 +119,7 @@ func (s *session) settlement(e *opencode.Event) agent.Payload {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for ref, entry := range s.requests {
-		if entry.id == id && entry.kind == kind {
+		if entry.owner == sessionID && entry.id == id && entry.kind == kind {
 			return s.closeLocked(ref, outcome)
 		}
 	}
@@ -128,9 +134,14 @@ func (s *session) closeLocked(ref agent.InteractionRef, outcome agent.Interactio
 
 func (s *session) expireWork(e *opencode.Event) error {
 	s.mu.Lock()
+	sessionID := owner(e)
 	var expired []agent.InteractionClosedPayload
 	for ref, entry := range s.requests {
-		if entry.work != "" && (e.Type != "session.execution.started" || entry.work != e.ID) {
+		if entry.owner != sessionID {
+			continue
+		}
+		sameWork := e.Type == "session.execution.started" && entry.work == e.ID
+		if e.Type == "session.deleted" || (entry.work != "" && !sameWork) {
 			expired = append(expired, s.closeLocked(ref, agent.InteractionExpired))
 		}
 	}
@@ -153,7 +164,7 @@ func (s *session) publishClosure(payload agent.InteractionClosedPayload) error {
 
 func (s *session) stillPending(ctx context.Context, entry *interaction) (bool, error) {
 	if entry.kind == agent.InteractionPermission {
-		items, err := s.conn.client.ListPermissions(ctx, s.id)
+		items, err := s.conn.client.ListPermissions(ctx, entry.owner)
 		for _, item := range items {
 			if item.ID == entry.id {
 				return reflect.DeepEqual(*entry.permission, item), nil
@@ -161,7 +172,7 @@ func (s *session) stillPending(ctx context.Context, entry *interaction) (bool, e
 		}
 		return false, err
 	}
-	forms, err := s.conn.client.ListForms(ctx, s.id)
+	forms, err := s.conn.client.ListForms(ctx, entry.owner)
 	for _, form := range forms {
 		if form.ID == entry.id {
 			// A native ID can be supplied by a different client. Compare the
@@ -217,7 +228,10 @@ func (s *session) Answer(ctx context.Context, ref agent.InteractionRef, answer a
 		entry.slot.ReleaseNotSent()
 		return receipt, err
 	}
-	if entry.slot.State() != interactionledger.Answering {
+	s.conn.mu.Lock()
+	attached := s.conn.sessions[entry.owner] == s
+	s.conn.mu.Unlock()
+	if !attached || entry.slot.State() != interactionledger.Answering {
 		return receipt, stale
 	}
 	writeCtx, written := trackWrite(ctx)
@@ -262,17 +276,17 @@ func (s *session) reply(entry *interaction, answer agent.Answer) (func(context.C
 			return nil, &agent.Error{Code: agent.ErrorInvalidArgument, Reason: agent.ErrorReasonPermissionOptionNotOffered}
 		}
 		return func(ctx context.Context) error {
-			return s.conn.client.ReplyPermission(ctx, s.id, entry.id, &opencode.SessionPermissionReplyRequest{Decision: opencode.PermissionReply(a.OptionID)})
+			return s.conn.client.ReplyPermission(ctx, entry.owner, entry.id, &opencode.SessionPermissionReplyRequest{Decision: opencode.PermissionReply(a.OptionID)})
 		}, nil
 	case agent.FormAnswer:
 		if a.Outcome != agent.FormAccept {
-			return func(ctx context.Context) error { return s.conn.client.CancelForm(ctx, s.id, entry.id) }, nil
+			return func(ctx context.Context) error { return s.conn.client.CancelForm(ctx, entry.owner, entry.id) }, nil
 		}
 		reply, err := formReply(entry.fields, a.Content)
 		if err != nil {
 			return nil, err
 		}
-		return func(ctx context.Context) error { return s.conn.client.ReplyForm(ctx, s.id, entry.id, reply) }, nil
+		return func(ctx context.Context) error { return s.conn.client.ReplyForm(ctx, entry.owner, entry.id, reply) }, nil
 	}
 	return nil, unsupported(agent.ErrorReasonUnsupportedAnswer)
 }

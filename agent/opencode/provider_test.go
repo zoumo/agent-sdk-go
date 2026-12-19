@@ -91,6 +91,8 @@ func (p *peer) handle(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case r.URL.Path == "/api/info":
 		fmt.Fprint(w, `{"version":"2.6.4"}`)
+	case r.URL.Path == "/api/session" && r.Method == http.MethodGet:
+		fmt.Fprint(w, `{"data":[],"cursor":{}}`)
 	case r.URL.Path == "/api/session" && r.Method == http.MethodPost:
 		var req opencode.SessionCreateRequest
 		if !assert.NoError(p.t, json.NewDecoder(r.Body).Decode(&req)) || !assert.NotNil(p.t, req.ID) {

@@ -83,7 +83,8 @@ func liveServer(t *testing.T) (context.Context, string, *opencode.Client, *agent
 	opts := agentopencode.ConnectOptions{Password: rand.Text(), MaxConnsPerHost: 1}
 	cmd := exec.CommandContext(ctx, bin, "serve", "--stdio", "--port", "0")
 	cmd.Dir = dir
-	cmd.Env = append(env, "OPENCODE_SERVER_PASSWORD="+opts.Password)
+	env = append(env, "OPENCODE_SERVER_PASSWORD="+opts.Password)
+	cmd.Env = env
 	in, err := cmd.StdinPipe()
 	require.NoError(t, err)
 	out, err := cmd.StdoutPipe()

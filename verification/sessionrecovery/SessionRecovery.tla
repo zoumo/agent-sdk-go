@@ -56,7 +56,7 @@ DropRecheck ==
   /\ UNCHANGED <<owner, lease, releases, archived, confirmed, replayGeneration, generation, accepted, written, blocked, stale, conflict, stopped>>
 
 DuplicateRelease ==
-  /\ Mutation = 3 /\ phase = "Read" /\ releases < 1 /\ releases' = releases + 2
+  /\ Mutation = 3 /\ phase = "Closed" /\ releases < 1 /\ releases' = releases + 2
   /\ UNCHANGED <<phase, owner, lease, archived, identity, confirmed, replay, replayGeneration, generation, accepted, written, blocked, stale, conflict, stopped>>
 
 Accept ==

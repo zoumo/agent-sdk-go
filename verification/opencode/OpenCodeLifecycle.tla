@@ -1,5 +1,5 @@
 ---------------------- MODULE OpenCodeLifecycle ----------------------
-EXTENDS Naturals
+EXTENDS Integers
 CONSTANT Mutation
 
 Modes == {"local", "remote"}
@@ -14,7 +14,7 @@ vars == <<phase, mode, ownerCount, resources, transportOK,
 Init ==
   /\ phase = "idle" /\ mode = "none" /\ ownerCount = 0 /\ resources = 0
   /\ transportOK = TRUE /\ generation = 0 /\ sessionGeneration = 0
-  /\ requestGeneration = 0 /\ replyGeneration = 0 /\ bound = FALSE
+  /\ requestGeneration = 0 /\ replyGeneration = -1 /\ bound = FALSE
 
 Start(m) ==
   /\ phase = "idle" /\ m \in Modes
@@ -66,7 +66,8 @@ Disconnect ==
 
 Resume ==
   /\ phase = "disconnected" /\ generation < 2 /\ phase' = "active"
-  /\ generation' = generation + 1 /\ sessionGeneration' = generation + 1
+  /\ UNCHANGED generation
+  /\ sessionGeneration' = generation
   /\ resources' = 3 /\ ownerCount' = 1 /\ bound' = TRUE /\ transportOK' = TRUE
   /\ UNCHANGED <<mode, requestGeneration, replyGeneration>>
 
@@ -111,6 +112,6 @@ StartCleans == phase = "idle" => resources = 0
 CloseReleases == phase \in {"closed", "stopped"} => resources = 0
 Isolated == transportOK
 ModeSeparated == mode \in {"none", "local", "remote"} /\ ownerCount <= 1
-LateResponseIsolated == replyGeneration = 0 \/ replyGeneration = sessionGeneration
+LateResponseIsolated == replyGeneration = -1 \/ replyGeneration = sessionGeneration
 ReachableIdle == phase = "idle"
 =============================================================================

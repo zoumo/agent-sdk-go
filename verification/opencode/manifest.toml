@@ -1,13 +1,13 @@
 id = "opencode"
 commit = "f3c5ab6665885b15dd3e7c07345e5acbf68ef259"
 directories = ["agent/opencode", "client/opencode"]
-files = ["agent/opencode/formal_lifecycle_test.go", "client/opencode/formal_lifecycle_test.go"]
+files = ["agent/opencode/formal_lifecycle_test.go", "client/opencode/formal_lifecycle_test.go", "client/opencode/formal_behavior_test.go"]
 module = "OpenCodeLifecycle"
 rules = ["SingleOwner", "StartCleans", "CloseReleases", "Isolated", "ModeSeparated", "LateResponseIsolated"]
 witnesses = ["ReachableIdle"]
 packages = ["agent/opencode", "client/opencode"]
 existing = "^TestLaunch$|^TestStalledStreamAllowsControl$"
-replay_files = ["agent/opencode/formal_lifecycle_test.go", "client/opencode/formal_lifecycle_test.go"]
+replay_files = ["agent/opencode/formal_lifecycle_test.go", "client/opencode/formal_lifecycle_test.go", "client/opencode/formal_behavior_test.go"]
 replay = "^TestFormalOpenCodeLifecycle"
 tests = [
   "TestFormalOpenCodeLifecycleStart",
@@ -34,40 +34,41 @@ tests = [
 "client/opencode/session.go" = "1353a7c122673adcedb67de507a5b36595dd88ed506cedc92e0db1f058b9b10e"
 "agent/opencode/formal_lifecycle_test.go" = "4ba885ac795935fd9df2d0ce14dfbd09e5be12a602448abfeda76bec00789a52"
 "client/opencode/formal_lifecycle_test.go" = "d61476f3a0fe43cddc396e03ff218f852dc7816faa740d46a47b5ea992cff7e0"
+"client/opencode/formal_behavior_test.go" = "03ee020905f50d6d307f63d0b8b5d9c344825af6f5034d9e14cfb0cf1c580e27"
 
 [[mutations]]
 id = "M1"
 rule = "SingleOwner"
-source = "agent/opencode/formal_lifecycle_test.go"
-edits = [["if s.promptID != \"\"","missing prompt ownership guard"]]
+source = "agent/opencode/session.go"
+edits = [["if s.promptID != \"\"","if true"]]
 replay = { test = "TestFormalOpenCodeLifecycleStart", pattern = "Start" }
 [[mutations]]
 id = "M2"
 rule = "StartCleans"
-source = "agent/opencode/formal_lifecycle_test.go"
-edits = [["child.stop()","missing child cleanup"]]
+source = "agent/opencode/launch.go"
+edits = [["child.stop()",""]]
 replay = { test = "TestFormalOpenCodeLifecycleCancel", pattern = "child.stop" }
 [[mutations]]
 id = "M3"
 rule = "Isolated"
-source = "client/opencode/formal_lifecycle_test.go"
-edits = [["events:   pool(0)","missing events transport"]]
+source = "client/opencode/client.go"
+edits = [["events:   pool(0)","events:   pool(1)"]]
 replay = { test = "TestFormalOpenCodeLifecycleDisconnect", pattern = "events" }
 [[mutations]]
 id = "M4"
 rule = "LateResponseIsolated"
-source = "agent/opencode/formal_lifecycle_test.go"
-edits = [["if !s.findSubmission(ctx, id) && !s.promptRecorded() {","missing stale response guard"]]
+source = "agent/opencode/session.go"
+edits = [["if !s.findSubmission(ctx, id) && !s.promptRecorded() {","if true {"]]
 replay = { test = "TestFormalOpenCodeLifecycleLateResponse", pattern = "findSubmission" }
 [[mutations]]
 id = "M5"
 rule = "Isolated"
-source = "client/opencode/formal_lifecycle_test.go"
-edits = [["wire.WithHTTPClient(client.control)","missing control transport"]]
+source = "client/opencode/client.go"
+edits = [["wire.WithHTTPClient(client.control)","wire.WithHTTPClient(client.events)"]]
 replay = { test = "TestFormalOpenCodeLifecycleDisconnect", pattern = "client.events" }
 [[mutations]]
 id = "M6"
 rule = "CloseReleases"
-source = "client/opencode/formal_lifecycle_test.go"
-edits = [["func (c *Client) Close","missing close lifecycle"]]
+source = "client/opencode/client.go"
+edits = [["c.cancel()","if false { c.cancel() }"]]
 replay = { test = "TestFormalOpenCodeLifecycleClose", pattern = "c.cancel" }

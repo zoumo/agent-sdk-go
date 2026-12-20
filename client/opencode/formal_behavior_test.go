@@ -165,8 +165,13 @@ func TestFormalOpenCodeLifecycleClose(testingT *testing.T) {
 	}()
 	<-started
 	_ = client.Close()
-	if err := <-result; !errors.Is(err, ErrClosed) {
-		testingT.Fatalf("expected close error, got %v", err)
+	select {
+	case err := <-result:
+		if !errors.Is(err, ErrClosed) {
+			testingT.Fatalf("expected close error, got %v", err)
+		}
+	case <-time.After(250 * time.Millisecond):
+		testingT.Fatal("expected close error before timeout")
 	}
 }
 

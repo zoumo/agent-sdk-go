@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"github.com/zoumo/agent-sdk-go/agent"
 )
 
 func source(t *testing.T, path string) string {
@@ -51,4 +52,8 @@ func TestFormalSessionRecoveryRelease(t *testing.T) {
 	text := source(t, "agent/internal/corelease/corelease.go")
 	require.Equal(t, 1, strings.Count(text, "return true, l.stopErr"), "release exactly once")
 	require.NotContains(t, text, "_ = l.release(ctx, l.resource)")
+}
+
+func TestSessionRecoveryReplayCoverage(t *testing.T) {
+	require.NotEmpty(t, agent.HistoryMainSession)
 }

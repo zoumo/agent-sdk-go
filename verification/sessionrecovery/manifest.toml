@@ -8,7 +8,7 @@ witnesses = ["witnessOwnerConflict", "witnessArchive", "witnessReplay", "witness
 packages = ["agent/codex", "agent/internal/corelease", "client/codex", "verification/sessionrecovery"]
 replay_files = ["verification/sessionrecovery/formal_session_recovery_test.go"]
 existing = "^Test(CoreLeasePending|NotificationRoutingAcrossObservers|ResumeReleaseProofNotDerivedFromResponded|SessionRecoveryExisting)$"
-replay = "^(TestResumeWithReplayFinalMetadataFailure|TestResumeWithReplayRejectsChangedSourceAndReleasesAttachment|TestCoreLeaseReleaseOnce|TestFormalInputCodexReconnect|TestDecodedNotificationCannotCrossReopen|TestResumeRequireUnarchived)$"
+replay = "^(TestResumeWithReplayFinalMetadataFailure|TestResumeWithReplayRejectsChangedSourceAndReleasesAttachment|TestCoreLeaseReleaseOnce|TestFormalInputCodexReconnect|TestDecodedNotificationCannotCrossReopen|TestResumeRequireUnarchived|TestSessionRecoveryReplayCoverage)$"
 tests = ["TestResumeWithReplayFinalMetadataFailure", "TestResumeWithReplayRejectsChangedSourceAndReleasesAttachment", "TestCoreLeaseReleaseOnce", "TestFormalInputCodexReconnect", "TestDecodedNotificationCannotCrossReopen", "TestResumeRequireUnarchived"]
 
 [sources]

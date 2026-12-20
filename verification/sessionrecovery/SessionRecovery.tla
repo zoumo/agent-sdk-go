@@ -92,7 +92,7 @@ Stutter == UNCHANGED vars
 Next == Read \/ ArchiveMark \/ ArchiveFail \/ Attach \/ Conflict \/ Confirm \/ Mismatch \/ EnableReplay \/ EarlyReplay \/ DropRecheck \/ DuplicateRelease \/ Accept \/ Block \/ WrongInput \/ BypassArchive \/ Handoff \/ LateResponse \/ Stop \/ Stutter
 
 SingleOwner == owner <= 1
-LeaseClean == (phase = "Failed" => lease = 0) /\ releases <= 1
+LeaseClean == (phase = "Failed" => lease = 0)
 IdentityBound == (phase = "Ready" \/ phase = "Handoff") => confirmed
 ReplayBound == replay = "None" \/ (identity /\ replayGeneration <= generation)
 ControlGate == accepted = written

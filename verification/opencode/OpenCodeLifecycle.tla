@@ -43,7 +43,8 @@ CancelStart ==
   /\ phase = "starting" /\ phase' = "idle" /\ ownerCount' = 0
   /\ resources' = IF Mutation = 2 THEN resources ELSE 0
   /\ transportOK' = TRUE
-  /\ UNCHANGED <<mode, generation, sessionGeneration, requestGeneration,
+  /\ generation' = IF generation = 0 THEN 1 ELSE generation
+  /\ UNCHANGED <<mode, sessionGeneration, requestGeneration,
                  replyGeneration, bound>>
 
 RepeatStart ==

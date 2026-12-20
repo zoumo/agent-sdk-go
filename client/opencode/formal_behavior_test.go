@@ -27,7 +27,7 @@ func writeJSON(response http.ResponseWriter, body string) {
 	_, _ = fmt.Fprint(response, body)
 }
 
-func TestFormalOpenCodeLifecycleBehaviorStart(testingT *testing.T) {
+func TestFormalOpenCodeLifecycleStart(testingT *testing.T) {
 	server, client := newLifecycleServer(func(response http.ResponseWriter, request *http.Request) {
 		switch request.URL.Path {
 		case "/api/info":
@@ -51,52 +51,67 @@ func TestFormalOpenCodeLifecycleBehaviorStart(testingT *testing.T) {
 	if session.ID != "ses_a" || session.Location.Directory != "/tmp" {
 		testingT.Fatalf("unexpected session %#v", session)
 	}
+	_, err = client.CreateSession(context.Background(), &SessionCreateRequest{ID: stringPtr("ses_bad")})
+	if !errors.Is(err, ErrProtocol) {
+		testingT.Fatalf("expected session identity rejection, got %v", err)
+	}
 }
 
-func TestFormalOpenCodeLifecycleBehaviorCancel(testingT *testing.T) {
-	started := make(chan struct{})
+func TestFormalOpenCodeLifecycleCancel(testingT *testing.T) {
 	server, client := newLifecycleServer(func(response http.ResponseWriter, request *http.Request) {
-		close(started)
-		<-request.Context().Done()
+		if request.URL.Path == "/api/event" {
+			response.Header().Set("Content-Type", "text/event-stream")
+			_, _ = fmt.Fprint(response, "data: {\"id\":\"evt_1\",\"type\":\"server.connected\",\"data\":{}}\n\n")
+			response.(http.Flusher).Flush()
+			<-request.Context().Done()
+			return
+		}
+		writeJSON(response, `{"version":"2.0.0"}`)
 	})
 	defer server.Close()
 
-	ctx, cancel := context.WithCancel(context.Background())
-	result := make(chan error, 1)
-	go func() {
-		_, err := client.Info(ctx)
-		result <- err
-	}()
-	<-started
-	cancel()
-	if err := <-result; !errors.Is(err, context.Canceled) {
-		testingT.Fatalf("expected cancellation, got %v", err)
-	}
 	_ = client.Close()
+	client, err := New(ConnectOptions{URL: server.URL, Timeout: 100 * time.Millisecond, MaxConnsPerHost: 1})
+	if err != nil {
+		testingT.Fatal(err)
+	}
+	defer client.Close()
+	stream, err := client.Subscribe(context.Background())
+	if err != nil {
+		testingT.Fatal(err)
+	}
+	defer stream.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+	if _, err := client.Info(ctx); err != nil {
+		testingT.Fatalf("expected control request during event stream, got %v", err)
+	}
 }
 
-func TestFormalOpenCodeLifecycleBehaviorDisconnect(testingT *testing.T) {
+func TestFormalOpenCodeLifecycleDisconnect(testingT *testing.T) {
 	server, client := newLifecycleServer(func(response http.ResponseWriter, request *http.Request) {
 		if request.URL.Path != "/api/event" {
 			http.NotFound(response, request)
 			return
 		}
+		time.Sleep(100 * time.Millisecond)
 		response.Header().Set("Content-Type", "text/event-stream")
 		_, _ = fmt.Fprint(response, "data: {\"id\":\"evt_1\",\"type\":\"server.connected\",\"data\":{}}\n\n")
+		response.(http.Flusher).Flush()
 	})
 	defer server.Close()
 	defer client.Close()
 
 	stream, err := client.Subscribe(context.Background())
 	if err != nil {
-		testingT.Fatal(err)
+		testingT.Fatalf("expected disconnect EOF, subscribe error %v", err)
 	}
 	if _, err := stream.Recv(); !errors.Is(err, io.EOF) {
 		testingT.Fatalf("expected disconnect EOF, got %v", err)
 	}
 }
 
-func TestFormalOpenCodeLifecycleBehaviorRecovery(testingT *testing.T) {
+func TestFormalOpenCodeLifecycleRecovery(testingT *testing.T) {
 	var connections atomic.Int32
 	server, client := newLifecycleServer(func(response http.ResponseWriter, request *http.Request) {
 		if request.URL.Path != "/api/event" {
@@ -122,7 +137,7 @@ func TestFormalOpenCodeLifecycleBehaviorRecovery(testingT *testing.T) {
 	}
 }
 
-func TestFormalOpenCodeLifecycleBehaviorLateResponse(testingT *testing.T) {
+func TestFormalOpenCodeLifecycleLateResponse(testingT *testing.T) {
 	server, client := newLifecycleServer(func(response http.ResponseWriter, request *http.Request) {
 		writeJSON(response, `{"data":{"id":"msg_1","sessionID":"ses_other","type":"user","delivery":"queue","payload":{"text":"late"}}}`)
 	})
@@ -135,7 +150,7 @@ func TestFormalOpenCodeLifecycleBehaviorLateResponse(testingT *testing.T) {
 	}
 }
 
-func TestFormalOpenCodeLifecycleBehaviorClose(testingT *testing.T) {
+func TestFormalOpenCodeLifecycleClose(testingT *testing.T) {
 	started := make(chan struct{})
 	server, client := newLifecycleServer(func(response http.ResponseWriter, request *http.Request) {
 		close(started)

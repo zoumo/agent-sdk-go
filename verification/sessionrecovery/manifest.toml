@@ -1,0 +1,72 @@
+id = "sessionrecovery"
+commit = "f3c5ab6665885b15dd3e7c07345e5acbf68ef259"
+directories = []
+files = ["agent/codex/archive.go", "agent/codex/history.go", "agent/codex/session_recovery.go", "agent/codex/checkpoint.go", "agent/codex/core.go", "agent/codex/session.go", "agent/internal/corelease/corelease.go", "agent/internal/eventstream/replay.go", "client/codex/session_observation.go"]
+module = "SessionRecovery"
+rules = ["SingleOwner", "LeaseClean", "IdentityBound", "ReplayBound", "ControlGate", "NoImplicitInput", "GenerationIsolation", "ReleaseOnce", "ArchiveGate"]
+witnesses = ["witnessOwnerConflict", "witnessArchive", "witnessReplay", "witnessControl", "witnessGeneration", "witnessRelease"]
+packages = ["verification/sessionrecovery"]
+replay_files = ["verification/sessionrecovery/formal_session_recovery_test.go"]
+existing = "^TestSessionRecoveryExisting$"
+replay = "^TestFormalSessionRecovery"
+tests = ["TestFormalSessionRecoveryArchive", "TestFormalSessionRecoveryIdentity", "TestFormalSessionRecoveryReplay", "TestFormalSessionRecoveryControl", "TestFormalSessionRecoveryGeneration", "TestFormalSessionRecoveryRelease"]
+
+[sources]
+"agent/codex/archive.go" = "f964d0dc5691163c6bf3494f85021cb5588fb1b542173544ea0dbab54d1b35bf"
+"agent/codex/history.go" = "daa0152f95dc02f3f6ba23a6f69f418242e583eab5b76980d7976929972da02c"
+"agent/codex/session_recovery.go" = "d2f2731f6f149a20d9c11c8d742d06e68c4634578a66a32a35ae1830f61230a2"
+"agent/codex/checkpoint.go" = "f6434bf298301205beb2d0e1634aa9805b11729023fe3706fd015fd30cf9afa4"
+"agent/codex/core.go" = "2c5d2b3821cb1ecc73a143f4ff485b80422aee2097fd0fb8cac8c1aaa35c19e4"
+"agent/codex/session.go" = "0848ee0d87a9ff88c281bacdbc6cd8c820f5a149f74eed33534d1d84b54043b0"
+"agent/internal/corelease/corelease.go" = "361cd0ac5e72df7bf124b5b82a92d80f7c5d8d6bfd85e1c24f87d3b31bf20f96"
+"agent/internal/eventstream/replay.go" = "f150c9faac451b5a7789c9aa1314867a9dd93fadb36f2888d550078e31692833"
+"client/codex/session_observation.go" = "f9b9496fa8869eb9f820f298764beef594ec831e48c970df7e727aa4d75a2ff5"
+
+[[mutations]]
+id = "M1"
+rule = "ReplayBound"
+source = "agent/codex/history.go"
+edits = [['''s.stream.EnableReplay(agent.HistorySource''', '''_ = s.stream.EnableReplay(agent.HistorySource''']]
+replay = { test = "TestFormalSessionRecoveryReplay", pattern = "EnableReplay ordering contract" }
+
+[[mutations]]
+id = "M2"
+rule = "IdentityBound"
+source = "agent/codex/history.go"
+edits = [['''if !sameResumeThread(before, after) || !sameHistoryThread(resp.Thread, after) {''', '''if false && !sameResumeThread(before, after) || !sameHistoryThread(resp.Thread, after) {''']]
+replay = { test = "TestFormalSessionRecoveryIdentity", pattern = "identity recheck" }
+
+[[mutations]]
+id = "M3"
+rule = "ReleaseOnce"
+source = "agent/internal/corelease/corelease.go"
+edits = [['''return true, l.stopErr''', '''_ = l.release(ctx, l.resource)
+		return true, l.stopErr''']]
+replay = { test = "TestFormalSessionRecoveryRelease", pattern = "release exactly once" }
+
+[[mutations]]
+id = "M4"
+rule = "ControlGate"
+source = "agent/codex/session.go"
+edits = [['''if s.recoveringLocked() {
+		s.mu.Unlock()
+		return codexInputNotApplied(false), recoveringError()''', '''if false && s.recoveringLocked() {
+		s.mu.Unlock()
+		return codexInputNotApplied(false), recoveringError()''']]
+replay = { test = "TestFormalSessionRecoveryControl", pattern = "recoveringLocked gate" }
+
+[[mutations]]
+id = "M5"
+rule = "ArchiveGate"
+source = "agent/codex/history.go"
+edits = [['''if archived {
+			return ct.Thread{}, adapterError''', '''if false && archived {
+			return ct.Thread{}, adapterError''']]
+replay = { test = "TestFormalSessionRecoveryArchive", pattern = "RequireUnarchived archive gate" }
+
+[[mutations]]
+id = "M6"
+rule = "GenerationIsolation"
+source = "client/codex/session_observation.go"
+edits = [['''if s.closed || s.generation > generation {''', '''if s.closed {''']]
+replay = { test = "TestFormalSessionRecoveryGeneration", pattern = "generation fence" }

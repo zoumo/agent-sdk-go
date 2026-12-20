@@ -13,6 +13,7 @@
 | [eventstream](eventstream/README.md) | 历史回放与实时流交接 | 无 |
 | [opencode](opencode/README.md) | OpenCode 本地/远程 Session 生命周期 | 无 |
 | [background](background/README.md) | 后台快照、凭证代次与按需采样生命周期 | 无 |
+| [sessionrecovery](sessionrecovery/README.md) | 归档恢复、线程身份与 Session 代次交接 | 无 |
 
 ## 工具准备
 

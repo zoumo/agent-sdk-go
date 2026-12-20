@@ -60,14 +60,14 @@ var requiredCases = map[string][]string{
 		"allTraces", "dispatchOnce", "waiterIsolation", "freshWork", "lateFinish", "retryUnsent",
 		"witnessT1", "witnessT2", "witnessT3", "witnessT4", "witnessT5",
 	},
-	"eventstream": nil,
-	"opencode":    nil,
-	"background":  nil,
+	"eventstream":     nil,
+	"opencode":        nil,
+	"background":      nil,
+	"sessionrecovery": nil,
 }
 
 var pendingCases = map[string]bool{
 	"opencodelifecycle": true,
-	"sessionrecovery":   true,
 }
 
 func discover(selected string) ([]manifest, error) {

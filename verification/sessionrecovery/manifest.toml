@@ -26,7 +26,7 @@ tests = ["TestResumeWithReplayFinalMetadataFailure", "TestResumeWithReplayReject
 id = "M1"
 rule = "ReplayBound"
 source = "agent/codex/history.go"
-edits = [['''historyreader.Events(before.ID, h.read)''', '''historyreader.Events("wrong-thread", h.read)''']]
+edits = [['''s.stream.EnableReplay(agent.HistorySource{SessionID: before.ID, Scope: agent.HistoryMainSession, Native: evidence}, historyreader.Events(before.ID, h.read))''', '''if false { s.stream.EnableReplay(agent.HistorySource{SessionID: before.ID, Scope: agent.HistoryMainSession, Native: evidence}, historyreader.Events(before.ID, h.read)) }''']]
 replay = { test = "TestResumeWithReplayFinalMetadataFailure", pattern = "(?s).+" }
 
 [[mutations]]

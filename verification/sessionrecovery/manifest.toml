@@ -33,7 +33,7 @@ replay = { test = "TestResumeWithReplayFinalMetadataFailure", pattern = "(?s).+"
 id = "M2"
 rule = "IdentityBound"
 source = "agent/codex/history.go"
-edits = [['''if !sameResumeThread(before, after) || !sameHistoryThread(resp.Thread, after) {''', '''if false && !sameResumeThread(before, after) || !sameHistoryThread(resp.Thread, after) {''']]
+edits = [['''if !sameResumeThread(before, after) || !sameHistoryThread(resp.Thread, after) {''', '''if false {''']]
 replay = { test = "TestResumeWithReplayRejectsChangedSourceAndReleasesAttachment", pattern = "(?s).+" }
 
 [[mutations]]

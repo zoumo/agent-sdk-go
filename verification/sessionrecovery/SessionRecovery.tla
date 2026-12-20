@@ -48,8 +48,8 @@ EnableReplay ==
   /\ UNCHANGED <<owner, lease, releases, archived, identity, confirmed, generation, accepted, written, blocked, stale, conflict, stopped>>
 
 EarlyReplay ==
-  /\ Mutation = 1 /\ phase = "Attached" /\ phase' = "Ready" /\ replay' = "T" /\ replayGeneration' = generation
-  /\ UNCHANGED <<owner, lease, releases, archived, identity, confirmed, generation, accepted, written, blocked, stale, conflict, stopped>>
+  /\ Mutation = 1 /\ phase = "Attached" /\ phase' = "Ready" /\ replay' = "T" /\ replayGeneration' = generation /\ confirmed' = TRUE
+  /\ UNCHANGED <<owner, lease, releases, archived, identity, generation, accepted, written, blocked, stale, conflict, stopped>>
 
 DropRecheck ==
   /\ Mutation = 2 /\ phase = "Attached" /\ phase' = "Ready" /\ identity' = TRUE /\ replay' = "T" /\ replayGeneration' = generation

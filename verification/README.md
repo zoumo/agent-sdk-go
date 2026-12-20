@@ -11,6 +11,7 @@
 | [interrupt](interrupt/README.md) | 中断复用和迟到响应 | `witnessT1`–`witnessT5` |
 | [input](input/README.md) | 输入准入 | 无 |
 | [eventstream](eventstream/README.md) | 历史回放与实时流交接 | 无 |
+| [opencode](opencode/README.md) | OpenCode 本地/远程 Session 生命周期 | 无 |
 
 ## 工具准备
 

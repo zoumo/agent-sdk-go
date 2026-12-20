@@ -1,0 +1,73 @@
+id = "opencode"
+commit = "f3c5ab6665885b15dd3e7c07345e5acbf68ef259"
+directories = ["agent/opencode", "client/opencode"]
+files = ["agent/opencode/formal_lifecycle_test.go", "client/opencode/formal_lifecycle_test.go"]
+module = "OpenCodeLifecycle"
+rules = ["SingleOwner", "StartCleans", "CloseReleases", "Isolated", "ModeSeparated", "LateResponseIsolated"]
+witnesses = ["ReachableIdle"]
+packages = ["agent/opencode", "client/opencode"]
+existing = "^TestLaunch$|^TestStalledStreamAllowsControl$"
+replay_files = ["agent/opencode/formal_lifecycle_test.go", "client/opencode/formal_lifecycle_test.go"]
+replay = "^TestFormalOpenCodeLifecycle"
+tests = [
+  "TestFormalOpenCodeLifecycleStart",
+  "TestFormalOpenCodeLifecycleCancel",
+  "TestFormalOpenCodeLifecycleDisconnect",
+  "TestFormalOpenCodeLifecycleRecovery",
+  "TestFormalOpenCodeLifecycleLateResponse",
+  "TestFormalOpenCodeLifecycleClose",
+]
+
+[sources]
+"agent/opencode/children.go" = "11a1786564c2491927003aaeb4fe8c44d060cd4468ed67cec87e5775b5f42b07"
+"agent/opencode/config.go" = "d34bc8433cb456f72794a136481e83249e2f7dead8e1ff0e1bac0f68f1361c01"
+"agent/opencode/core.go" = "703debd2328b55d1afc996b6229af2afa4fb6793b34051acb372249399f0f42f"
+"agent/opencode/events.go" = "a61395efa96fe3455e7b52d7d51bd13e08e6794127908fe4f365a6fe7e32f1d7"
+"agent/opencode/forms.go" = "29d04c4726686b1b9384e1bf59004034334edad0245fb3909a5a4d9c17cb66da"
+"agent/opencode/interactions.go" = "ae4860f9f22c19990a9da379b706297d57dbf86219a967484e86904c2b77d9f2"
+"agent/opencode/launch.go" = "2874195846a42bec6b4227fac3efbce693f00b7d8000a1bbbaddca163f1ae4b5"
+"agent/opencode/resume.go" = "72d1e07225893d06ad0875d0951eb1b5e2bfc7db40ad64a6e5717800c6d33bba"
+"agent/opencode/session.go" = "1c85eb838c0daf769bd4682dc63f191b7db2685e026f005539c2c559c48eb56c"
+"client/opencode/client.go" = "f843e251a022364554c6d921e4b9f00d47de6d7e2a7ad9d5ddb6707dbc94fe05"
+"client/opencode/config.go" = "8cbdc3dc4c84134d130bfc0c914236d598ede60fba74b68bfd3e69bc7aad8a90"
+"client/opencode/events.go" = "7f67c1ad9c484841b67779e54e3e3e2befc4f6c0be53506d42bb30aac114c508"
+"client/opencode/session.go" = "1353a7c122673adcedb67de507a5b36595dd88ed506cedc92e0db1f058b9b10e"
+"agent/opencode/formal_lifecycle_test.go" = "4ba885ac795935fd9df2d0ce14dfbd09e5be12a602448abfeda76bec00789a52"
+"client/opencode/formal_lifecycle_test.go" = "d61476f3a0fe43cddc396e03ff218f852dc7816faa740d46a47b5ea992cff7e0"
+
+[[mutations]]
+id = "M1"
+rule = "SingleOwner"
+source = "agent/opencode/formal_lifecycle_test.go"
+edits = [["if s.promptID != \"\"","missing prompt ownership guard"]]
+replay = { test = "TestFormalOpenCodeLifecycleStart", pattern = "Start" }
+[[mutations]]
+id = "M2"
+rule = "StartCleans"
+source = "agent/opencode/formal_lifecycle_test.go"
+edits = [["child.stop()","missing child cleanup"]]
+replay = { test = "TestFormalOpenCodeLifecycleCancel", pattern = "child.stop" }
+[[mutations]]
+id = "M3"
+rule = "Isolated"
+source = "client/opencode/formal_lifecycle_test.go"
+edits = [["events:   pool(0)","missing events transport"]]
+replay = { test = "TestFormalOpenCodeLifecycleDisconnect", pattern = "events" }
+[[mutations]]
+id = "M4"
+rule = "LateResponseIsolated"
+source = "agent/opencode/formal_lifecycle_test.go"
+edits = [["if !s.findSubmission(ctx, id) && !s.promptRecorded() {","missing stale response guard"]]
+replay = { test = "TestFormalOpenCodeLifecycleLateResponse", pattern = "findSubmission" }
+[[mutations]]
+id = "M5"
+rule = "Isolated"
+source = "client/opencode/formal_lifecycle_test.go"
+edits = [["wire.WithHTTPClient(client.control)","missing control transport"]]
+replay = { test = "TestFormalOpenCodeLifecycleDisconnect", pattern = "client.events" }
+[[mutations]]
+id = "M6"
+rule = "CloseReleases"
+source = "client/opencode/formal_lifecycle_test.go"
+edits = [["func (c *Client) Close","missing close lifecycle"]]
+replay = { test = "TestFormalOpenCodeLifecycleClose", pattern = "c.cancel" }

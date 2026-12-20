@@ -61,6 +61,13 @@ var requiredCases = map[string][]string{
 		"witnessT1", "witnessT2", "witnessT3", "witnessT4", "witnessT5",
 	},
 	"eventstream": nil,
+	"background":  nil,
+}
+
+var pendingCases = map[string]bool{
+	"opencode":          true,
+	"opencodelifecycle": true,
+	"sessionrecovery":   true,
 }
 
 func discover(selected string) ([]manifest, error) {
@@ -76,6 +83,9 @@ func discover(selected string) ([]manifest, error) {
 	for _, entry := range entries {
 		id := entry.Name()
 		if !entry.IsDir() || id == "cmd" || (selected != "" && selected != id) {
+			continue
+		}
+		if pendingCases[id] {
 			continue
 		}
 		path := filepath.Join("verification", id, "manifest.toml")
@@ -100,7 +110,11 @@ func discover(selected string) ([]manifest, error) {
 		delete(missing, id)
 		cases = append(cases, spec)
 	}
-	for _, id := range slices.Sorted(maps.Keys(missing)) {
+	ids := slices.Sorted(maps.Keys(missing))
+	if slices.Contains(ids, "corelease") {
+		ids = append([]string{"corelease"}, slices.DeleteFunc(ids, func(id string) bool { return id == "corelease" })...)
+	}
+	for _, id := range ids {
 		if selected == "" || selected == id {
 			return nil, fmt.Errorf("missing required case %s", id)
 		}

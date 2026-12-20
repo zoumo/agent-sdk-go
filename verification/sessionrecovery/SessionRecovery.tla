@@ -56,7 +56,7 @@ DropRecheck ==
   /\ UNCHANGED <<owner, lease, releases, archived, confirmed, replayGeneration, generation, accepted, written, blocked, stale, conflict, stopped>>
 
 DuplicateRelease ==
-  /\ Mutation = 3 /\ phase = "Closed" /\ releases < 1 /\ releases' = releases + 2
+  /\ Mutation = 3 /\ phase = "Ready" /\ releases < 1 /\ releases' = releases + 2
   /\ UNCHANGED <<phase, owner, lease, archived, identity, confirmed, replay, replayGeneration, generation, accepted, written, blocked, stale, conflict, stopped>>
 
 Accept ==
@@ -72,8 +72,8 @@ WrongInput ==
   /\ UNCHANGED <<phase, owner, lease, releases, archived, identity, confirmed, replay, replayGeneration, generation, written, blocked, stale, conflict, stopped>>
 
 BypassArchive ==
-  /\ Mutation = 5 /\ phase = "Read" /\ archived /\ phase' = "Ready" /\ lease' = 1
-  /\ UNCHANGED <<owner, releases, archived, identity, confirmed, replay, replayGeneration, generation, accepted, written, blocked, stale, conflict, stopped>>
+  /\ Mutation = 5 /\ phase = "Read" /\ archived /\ phase' = "Ready" /\ lease' = 1 /\ confirmed' = TRUE
+  /\ UNCHANGED <<owner, releases, archived, identity, replay, replayGeneration, generation, accepted, written, blocked, stale, conflict, stopped>>
 
 Handoff ==
   /\ phase = "Ready" /\ generation < 1 /\ phase' = "Handoff" /\ generation' = generation + 1

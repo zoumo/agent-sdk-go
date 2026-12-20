@@ -7,7 +7,7 @@ rules = ["SingleOwner", "LeaseClean", "IdentityBound", "ReplayBound", "ControlGa
 witnesses = ["witnessOwnerConflict", "witnessArchive", "witnessReplay", "witnessControl", "witnessGeneration", "witnessRelease"]
 packages = ["agent/codex", "agent/internal/corelease", "client/codex", "verification/sessionrecovery"]
 replay_files = ["verification/sessionrecovery/formal_session_recovery_test.go"]
-existing = "^Test(CoreLeasePending|NotificationRoutingAcrossObservers|ResumeReleaseProofReachesAgentAndAllowsSameIDRetry|SessionRecoveryExisting)$"
+existing = "^Test(ConfigInvalidEndpoint|CoreLeasePending|NotificationRoutingAcrossObservers|SessionRecoveryExisting)$"
 replay = "^(TestResumeWithReplayFinalMetadataFailure|TestResumeWithReplayRejectsChangedSourceAndReleasesAttachment|TestCoreLeaseReleaseOnce|TestFormalInputCodexReconnect|TestDecodedNotificationCannotCrossReopen|TestResumeRequireUnarchived|TestSessionRecoveryReplayCoverage)$"
 tests = ["TestResumeWithReplayFinalMetadataFailure", "TestResumeWithReplayRejectsChangedSourceAndReleasesAttachment", "TestCoreLeaseReleaseOnce", "TestFormalInputCodexReconnect", "TestDecodedNotificationCannotCrossReopen", "TestResumeRequireUnarchived"]
 

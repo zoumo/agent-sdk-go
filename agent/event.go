@@ -150,6 +150,15 @@ type EventStream interface {
 	Next(ctx context.Context) (Event, error)
 }
 
+// DiscardableEventStream is an optional EventStream capability for callers
+// that abandon consumption. Discard releases all events that have not been
+// returned by Next and is safe to call repeatedly.
+type DiscardableEventStream interface {
+	EventStream
+
+	Discard()
+}
+
 func concretePayload(payload Payload) (Payload, error) {
 	if payload == nil {
 		return nil, invalidArgument("missing_payload", "event payload is required")

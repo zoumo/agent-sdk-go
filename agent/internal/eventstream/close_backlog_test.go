@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/agent"
+	"github.com/zoumo/agent-sdk-go/internal/queue"
 )
 
 func TestExplicitCloseDiscardsUnclaimedBacklog(t *testing.T) {
@@ -46,4 +47,39 @@ func TestExplicitCloseDiscardsUnclaimedBacklog(t *testing.T) {
 			})
 		})
 	}
+}
+
+func TestClaimedDiscardReleasesBacklog(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var stream *Stream
+		stream = New(Hooks{
+			CloseNative: func() error {
+				stream.ObservationEnded(nil)
+				return nil
+			},
+		})
+		reader, err := stream.Claim()
+		require.NoError(t, err)
+		discardable, ok := reader.(agent.DiscardableEventStream)
+		require.True(t, ok)
+
+		require.NoError(t, stream.Publish([]agent.Event{
+			{EventID: "first"},
+			{EventID: "second"},
+			{EventID: "third"},
+		}))
+		event, err := reader.Next(context.Background())
+		require.NoError(t, err)
+		assert.Equal(t, "first", event.EventID)
+		assert.Equal(t, 2, stream.events.Stats().Items)
+
+		discardable.Discard()
+		discardable.Discard()
+		assert.Equal(t, queue.Stats{Closed: true}, stream.events.Stats())
+
+		require.ErrorIs(t, stream.Publish([]agent.Event{{EventID: "late"}}), queue.ErrClosed)
+		assert.Equal(t, queue.Stats{Closed: true}, stream.events.Stats())
+		_, err = stream.Close(context.Background())
+		require.NoError(t, err)
+	})
 }

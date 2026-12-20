@@ -31,6 +31,7 @@ type Stream struct {
 
 	mu              sync.Mutex
 	claimed         bool
+	discarded       bool
 	closing         bool
 	explicitClose   bool
 	observed        bool
@@ -149,14 +150,28 @@ func (s *Stream) Close(context.Context) (bool, error) {
 	began := s.begin(End{Explicit: true}, false)
 	<-s.done
 	s.mu.Lock()
-	claimed := s.claimed
+	claimed, discarded := s.claimed, s.discarded
 	s.mu.Unlock()
-	if !claimed {
+	if !claimed || discarded {
 		// Explicit close forbids a future Claim, including after natural
-		// termination. Only an existing reader can drain the closed queue.
+		// termination. A discarded reader has also opted out of draining.
 		_ = s.events.Abort(nil)
 	}
 	return !began, s.closeErr
+}
+
+func (s *Stream) discard() {
+	s.mu.Lock()
+	s.discarded = true
+	if s.replay != nil && !s.replay.completed {
+		s.replay.fail(&agent.Error{
+			Code:    agent.ErrorClosed,
+			Reason:  agent.ErrorReasonSessionClosed,
+			Message: "event stream discarded",
+		})
+	}
+	s.mu.Unlock()
+	_ = s.events.Abort(nil)
 }
 
 func (s *Stream) ObservationEnded(cause error) {
@@ -240,4 +255,8 @@ func (r *reader) Next(ctx context.Context) (agent.Event, error) {
 		return r.stream.nextReplay(ctx)
 	}
 	return r.stream.events.Pop(ctx)
+}
+
+func (r *reader) Discard() {
+	r.stream.discard()
 }

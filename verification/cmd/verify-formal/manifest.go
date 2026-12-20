@@ -60,7 +60,7 @@ var requiredCases = map[string][]string{
 		"allTraces", "dispatchOnce", "waiterIsolation", "freshWork", "lateFinish", "retryUnsent",
 		"witnessT1", "witnessT2", "witnessT3", "witnessT4", "witnessT5",
 	},
-	"eventstream": nil,
+	"eventstream":     nil,
 	"sessionrecovery": nil,
 }
 

@@ -93,7 +93,7 @@ func TestRequiredCases(test *testing.T) {
 			}
 		})
 	}
-	assert.ElementsMatch(test, []string{"corelease", "interactionledger", "input", "interrupt", "eventstream", "sessionrecovery"}, ids)
+	assert.ElementsMatch(test, []string{"corelease", "interactionledger", "input", "interrupt", "eventstream", "background", "sessionrecovery"}, ids)
 	require.NoError(test, os.Mkdir("verification/unknown", 0o700))
 	_, err := discover("")
 	assert.ErrorContains(test, err, "unregistered case")

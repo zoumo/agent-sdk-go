@@ -61,12 +61,12 @@ var requiredCases = map[string][]string{
 		"witnessT1", "witnessT2", "witnessT3", "witnessT4", "witnessT5",
 	},
 	"eventstream":     nil,
+	"opencode":        nil,
 	"background":      nil,
 	"sessionrecovery": nil,
 }
 
 var pendingCases = map[string]bool{
-	"opencode":          true,
 	"opencodelifecycle": true,
 }
 

@@ -1,0 +1,62 @@
+id = "background"
+commit = "f3c5ab6665885b15dd3e7c07345e5acbf68ef259"
+directories = []
+files = [
+  "agent/internal/sessionstatus/background.go",
+  "agent/claude/context_sampling.go",
+  "agent/claude/background.go",
+  "agent/codex/background_terminals.go",
+]
+module = "Background"
+rules = ["Fresh", "Credential", "Lifecycle", "Isolation", "ForegroundIsolation"]
+witnesses = ["NeverFresh", "NeverCredential", "NeverLifecycle", "NeverIsolation", "NeverForeground"]
+packages = ["agent/internal/sessionstatus", "agent/claude"]
+replay_files = [
+  "agent/internal/sessionstatus/formal_background_test.go",
+  "agent/claude/formal_background_test.go",
+]
+existing = "^TestBackground"
+replay = "^TestFormalBackground"
+tests = [
+  "TestFormalBackgroundCredential",
+  "TestFormalBackgroundGeneration",
+  "TestFormalBackgroundSampling",
+  "TestFormalBackgroundForeground",
+]
+
+[sources]
+"agent/internal/sessionstatus/background.go" = "83ab3c7ec3124d61c0a24cdaee7a61b59dc8a891c40add702089181c0496fd0c"
+"agent/claude/context_sampling.go" = "01624650bb31e306f176a8b9bc230e4a6ee9819f5ff87a15338ba22e3e9be221"
+"agent/claude/background.go" = "bebe8a7929ff29c95848528756996c1e1579b16a050621df422c554bd1b852b8"
+"agent/codex/background_terminals.go" = "6c30efe15989cc65e121f9e7a632e82515875af16997a87c61cd5821eb771ed0"
+
+[[mutations]]
+id = "B1"
+rule = "Credential"
+source = "agent/internal/sessionstatus/background.go"
+edits = [["native := item.Cancel", "native := (*agent.BackgroundCancel)(nil)"]]
+replay = { test = "TestFormalBackgroundCredential", pattern = "credential was not reissued" }
+existing = { test = "TestBackgroundCancellationAuthority", pattern = "Should be true" }
+
+[[mutations]]
+id = "B2"
+rule = "Isolation"
+source = "agent/internal/sessionstatus/background.go"
+edits = [["if previous, ok := b.entries[key]; ok && previous.native.Equal(native)", "if previous, ok := b.entries[key]; ok"]]
+replay = { test = "TestFormalBackgroundGeneration", pattern = "old credential remained authorized" }
+
+[[mutations]]
+id = "B3"
+rule = "Lifecycle"
+source = "agent/internal/sessionstatus/background.go"
+edits = [["b.entries = nil", "b.entries = b.entries"]]
+replay = { test = "TestFormalBackgroundSampling", pattern = "in-flight sample was not released" }
+existing = { test = "TestBackgroundCancellationAuthority", pattern = "Should be empty" }
+
+[[mutations]]
+id = "B4"
+rule = "ForegroundIsolation"
+source = "agent/internal/sessionstatus/background.go"
+edits = [["if entry.work.Cancel.Equal(cancel)", "if true"]]
+replay = { test = "TestFormalBackgroundForeground", pattern = "sampling admitted after close" }
+existing = { test = "TestBackgroundCancellationAuthority", pattern = "An error is expected but got nil" }

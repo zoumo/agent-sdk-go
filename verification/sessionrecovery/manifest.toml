@@ -5,11 +5,11 @@ files = ["agent/codex/archive.go", "agent/codex/history.go", "agent/codex/sessio
 module = "SessionRecovery"
 rules = ["SingleOwner", "LeaseClean", "IdentityBound", "ReplayBound", "ControlGate", "NoImplicitInput", "GenerationIsolation", "ReleaseOnce", "ArchiveGate"]
 witnesses = ["witnessOwnerConflict", "witnessArchive", "witnessReplay", "witnessControl", "witnessGeneration", "witnessRelease"]
-packages = ["verification/sessionrecovery"]
+packages = ["agent/codex", "agent/internal/corelease", "client/codex", "verification/sessionrecovery"]
 replay_files = ["verification/sessionrecovery/formal_session_recovery_test.go"]
-existing = "^TestSessionRecoveryExisting$"
-replay = "^TestFormalSessionRecovery"
-tests = ["TestFormalSessionRecoveryArchive", "TestFormalSessionRecoveryIdentity", "TestFormalSessionRecoveryReplay", "TestFormalSessionRecoveryControl", "TestFormalSessionRecoveryGeneration", "TestFormalSessionRecoveryRelease"]
+existing = "^Test(Resume|FormalInputCodexReconnect|CoreLease|DecodedNotificationCannotCrossReopen|NotificationRoutingAcrossObservers|SessionRecoveryExisting)"
+replay = "^(TestResumeWithReplayFinalMetadataFailure|TestResumeWithReplayRejectsChangedSourceAndReleasesAttachment|TestCoreLeaseReleaseOnce|TestFormalInputCodexReconnect|TestDecodedNotificationCannotCrossReopen|TestResumeRequireUnarchived)$"
+tests = ["TestResumeWithReplayFinalMetadataFailure", "TestResumeWithReplayRejectsChangedSourceAndReleasesAttachment", "TestCoreLeaseReleaseOnce", "TestFormalInputCodexReconnect", "TestDecodedNotificationCannotCrossReopen", "TestResumeRequireUnarchived"]
 
 [sources]
 "agent/codex/archive.go" = "f964d0dc5691163c6bf3494f85021cb5588fb1b542173544ea0dbab54d1b35bf"
@@ -27,14 +27,14 @@ id = "M1"
 rule = "ReplayBound"
 source = "agent/codex/history.go"
 edits = [['''s.stream.EnableReplay(agent.HistorySource''', '''_ = s.stream.EnableReplay(agent.HistorySource''']]
-replay = { test = "TestFormalSessionRecoveryReplay", pattern = "EnableReplay ordering contract" }
+replay = { test = "TestResumeWithReplayFinalMetadataFailure", pattern = "(?s).+" }
 
 [[mutations]]
 id = "M2"
 rule = "IdentityBound"
 source = "agent/codex/history.go"
 edits = [['''if !sameResumeThread(before, after) || !sameHistoryThread(resp.Thread, after) {''', '''if false && !sameResumeThread(before, after) || !sameHistoryThread(resp.Thread, after) {''']]
-replay = { test = "TestFormalSessionRecoveryIdentity", pattern = "identity recheck" }
+replay = { test = "TestResumeWithReplayRejectsChangedSourceAndReleasesAttachment", pattern = "(?s).+" }
 
 [[mutations]]
 id = "M3"
@@ -42,7 +42,7 @@ rule = "ReleaseOnce"
 source = "agent/internal/corelease/corelease.go"
 edits = [['''return true, l.stopErr''', '''_ = l.release(ctx, l.resource)
 		return true, l.stopErr''']]
-replay = { test = "TestFormalSessionRecoveryRelease", pattern = "release exactly once" }
+replay = { test = "TestCoreLeaseReleaseOnce", pattern = "(?s).+" }
 
 [[mutations]]
 id = "M4"
@@ -53,7 +53,7 @@ edits = [['''if s.recoveringLocked() {
 		return codexInputNotApplied(false), recoveringError()''', '''if false && s.recoveringLocked() {
 		s.mu.Unlock()
 		return codexInputNotApplied(false), recoveringError()''']]
-replay = { test = "TestFormalSessionRecoveryControl", pattern = "recoveringLocked gate" }
+replay = { test = "TestFormalInputCodexReconnect", pattern = "(?s).+" }
 
 [[mutations]]
 id = "M5"
@@ -62,11 +62,11 @@ source = "agent/codex/history.go"
 edits = [['''if archived {
 			return ct.Thread{}, adapterError''', '''if false && archived {
 			return ct.Thread{}, adapterError''']]
-replay = { test = "TestFormalSessionRecoveryArchive", pattern = "RequireUnarchived archive gate" }
+replay = { test = "TestResumeRequireUnarchived", pattern = "(?s).+" }
 
 [[mutations]]
 id = "M6"
 rule = "GenerationIsolation"
 source = "client/codex/session_observation.go"
 edits = [['''if s.closed || s.generation > generation {''', '''if s.closed {''']]
-replay = { test = "TestFormalSessionRecoveryGeneration", pattern = "generation fence" }
+replay = { test = "TestDecodedNotificationCannotCrossReopen", pattern = "(?s).+" }

@@ -44,14 +44,14 @@ func TestFormalOpenCodeLifecycleStart(testingT *testing.T) {
 	if _, err := client.Info(context.Background()); err != nil {
 		testingT.Fatal(err)
 	}
-	session, err := client.CreateSession(context.Background(), &SessionCreateRequest{ID: stringPtr("ses_a")})
+	session, err := client.CreateSession(context.Background(), &SessionCreateRequest{ID: new("ses_a")})
 	if err != nil {
 		testingT.Fatal(err)
 	}
 	if session.ID != "ses_a" || session.Location.Directory != "/tmp" {
 		testingT.Fatalf("unexpected session %#v", session)
 	}
-	_, err = client.CreateSession(context.Background(), &SessionCreateRequest{ID: stringPtr("ses_bad")})
+	_, err = client.CreateSession(context.Background(), &SessionCreateRequest{ID: new("ses_bad")})
 	if !errors.Is(err, ErrProtocol) {
 		testingT.Fatalf("expected session identity rejection, got %v", err)
 	}
@@ -173,8 +173,4 @@ func TestFormalOpenCodeLifecycleClose(testingT *testing.T) {
 	case <-time.After(250 * time.Millisecond):
 		testingT.Fatal("expected close error before timeout")
 	}
-}
-
-func stringPtr(value string) *string {
-	return &value
 }

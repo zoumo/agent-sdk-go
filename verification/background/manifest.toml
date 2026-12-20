@@ -35,7 +35,7 @@ id = "B1"
 rule = "Credential"
 source = "agent/internal/sessionstatus/background.go"
 edits = [["native := item.Cancel", "native := (*agent.BackgroundCancel)(nil)"]]
-replay = { test = "TestFormalBackgroundCredential", pattern = "credential was not reissued" }
+replay = { test = "TestFormalBackgroundCredential", pattern = "snapshot exposed native cancel object" }
 existing = { test = "TestBackgroundCancellationAuthority", pattern = "Should be true" }
 
 [[mutations]]

@@ -21,6 +21,10 @@ func TestFormalBackgroundCredential(t *testing.T) {
 	_, err := background.Replace([]agent.BackgroundWork{work})
 	require.NoError(t, err)
 	first := background.Snapshot(agent.StateIdle).Background[0].Cancel
+	require.False(t, first.Equal(work.Cancel), "snapshot exposed native cancel object")
+	resolved, err := background.Resolve(first)
+	require.NoError(t, err)
+	require.True(t, work.Cancel.Equal(resolved), "snapshot credential did not resolve to native input")
 	background.Invalidate()
 	_, err = background.Replace([]agent.BackgroundWork{formalWork(t, "same")})
 	require.NoError(t, err)

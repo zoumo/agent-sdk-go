@@ -40,7 +40,9 @@ replay = { test = "TestResumeWithReplayRejectsChangedSourceAndReleasesAttachment
 id = "M3"
 rule = "ReleaseOnce"
 source = "agent/internal/corelease/corelease.go"
-edits = [['''return true, l.stopErr''', '''_ = l.release(ctx, l.resource)
+edits = [['''return true, l.stopErr''', '''if l.stopErr != nil {
+			_ = l.release(ctx, l.resource)
+		}
 		return true, l.stopErr''']]
 replay = { test = "TestCoreLeaseReleaseOnce", pattern = "(?s).+" }
 

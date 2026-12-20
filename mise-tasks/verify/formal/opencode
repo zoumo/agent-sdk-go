@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export GOPROXY=off GOWORK=off GOENV=off
+exec go run ./verification/cmd/verify-formal -case opencode "$@"

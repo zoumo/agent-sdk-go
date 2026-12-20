@@ -1,0 +1,7 @@
+# OpenCode 生命周期验证
+
+该场景覆盖 `agent/opencode` 和 `client/opencode` 的本地与远程 Session 生命周期。模型表达 owner、child/control/SSE 资源、Session generation、断线恢复、迟到 response 与关闭释放。
+
+`Mutation` 逐项模拟重复启动、启动取消泄漏、错误 transport 复用、迟到 response 接纳、local/remote transport 混用和关闭泄漏。Go replay 绑定当前实现中的启动、取消、断流、恢复、迟到响应和关闭契约。
+
+验证保持 offline，Go 测试使用当前 synthetic peer 体系，不启动真实 OpenCode，也不生成新录制。OpenCode 当前没有自动重连，断线后的恢复只表示显式 Resume 或终止路径。

@@ -1,0 +1,127 @@
+README.md
+  s_2f605306ba4709::t_5c9d592f6a2e8e 44-45
+agent/README.md
+  s_2f605306ba4709::t_54096e941c7ce9 3-29
+agent/codex/bridge.go
+  s_2f605306ba4709::t_3b2b94128fe57c 7,10-15
+agent/codex/config.go
+  s_2f605306ba4709::t_896b7f111e8c9e 15-16,18,27-66,72
+agent/codex/config_internal_test.go
+  s_2f605306ba4709::t_303bb01e225298 4-5,12,18-37,61-62,77-78,84,89,91,154
+agent/codex/core.go
+  s_2f605306ba4709::t_5271b51150cdeb 34,36,45-46,49,53,75-84,86-89,91-93
+agent/codex/environment_test.go
+  s_2f605306ba4709::t_57a69793fa6d5c 57
+agent/codex/history_timing_test.go
+  s_2f605306ba4709::t_c391679095d80b 18,27
+agent/codex/mcp_test.go
+  s_2f605306ba4709::t_32445311bcf45d 233
+agent/codex/modern_mcp_launch_test.go
+  s_2f605306ba4709::t_075616f2d63d79 23,130
+agent/codex/process_exit_test.go
+  s_2f605306ba4709::t_7e210b86aa9c7d 284
+agent/codex/protocol_interactions_test.go
+  s_2f605306ba4709::t_0fd17204ecf974 111
+agent/codex/provider_lifecycle_internal_test.go
+  s_2f605306ba4709::t_4d68617242c7c7 12,18-19
+agent/codex/provider_lifecycle_test.go
+  s_2f605306ba4709::t_d0cab1a39263b8 18,283,292
+agent/codex/session_config_concurrency_test.go
+  s_2f605306ba4709::t_12af310d7b0cf4 18,208
+agent/codex/session_config_test.go
+  s_2f605306ba4709::t_a33760a63cc27c 18,220
+agent/codex/tests/componentintegration/environment_process_test.go
+  s_2f605306ba4709::t_6f354801b2ab68 45
+agent/codex/tests/e2e/modern_mcp_test.go
+  s_2f605306ba4709::t_8ae97d240958dc 105
+agent/codex/title_test.go
+  s_2f605306ba4709::t_46c27a4aa57f13 21,210
+agent/examples/session-lifecycle-offline/main.go
+  s_2f605306ba4709::t_05e4209dad990a 117
+agent/examples/session-replay-offline/main.go
+  s_2f605306ba4709::t_538a5e5bf30122 43
+agent/tests/environment_test.go
+  s_2f605306ba4709::t_2fe8cb17a8c6f0 37,41
+agent/tests/perf/run_test.go
+  s_2f605306ba4709::t_fa5d9f75c04b51 257
+agent/tests/session_config_test.go
+  s_2f605306ba4709::t_4753f7091d7f12 398
+client/codex/README.md
+  s_2f605306ba4709::t_49206044edd816 9,149
+client/codex/options.go
+  s_2f605306ba4709::t_24ada3f0319df8 100,102-104
+client/codex/session_resume_cleanup_test.go
+  s_2f605306ba4709::t_37ffdb0c81162e 17,70,170
+client/codex/stream.go
+  s_2f605306ba4709::t_a7b07d59727949 9-10,13-15
+client/codex/tests/componentintegration/core_config_test.go
+  s_2f605306ba4709::t_764a7603f40cb9 1-73
+client/codex/tests/componentintegration/initialize_capabilities_test.go
+  s_2f605306ba4709::t_9ad56b38a2700c 15,87
+client/codex/tests/componentintegration/mock_cli_test.go
+  s_2f605306ba4709::t_6660d22888af7f 18,197,204
+client/codex/tests/componentintegration/session_late_start_test.go
+  s_2f605306ba4709::t_7f5c899f46531b 21,82
+client/codex/tests/componentintegration/stream_test.go
+  s_2f605306ba4709::t_6854a6535f5f96 18,27,40,69,104,166,206,248,280,303,327,372,431,454,581
+client/codex/tests/componentintegration/trace_test.go
+  s_2f605306ba4709::t_c05903293c3246 18,68
+client/codex/tests/session_faults_test.go
+  s_2f605306ba4709::t_844ffc0d9fcfdb 17,133,135
+client/codex/tests/simulation/admission.go
+  s_2f605306ba4709::t_dcb2a6f037a6f4 23,129,134
+client/codex/tests/simulation/flow.go
+  s_2f605306ba4709::t_6f6ffb53c1123e 18,563,568
+client/codex/tests/simulation/flow_test.go
+  s_2f605306ba4709::t_06ab6c6f40c1e0 21,152
+client/tests/componentintegration/replay/sdk_eof_test.go
+  s_2f605306ba4709::t_5d0ca8e3900722 14,58,61
+harness/adr/0004-environment-and-trace-scopes.md
+  s_2f605306ba4709::t_525668cbed2fbc 75
+harness/index.md
+  s_2f605306ba4709::t_231ebb145d0061 20,41
+harness/log.md
+  s_2f605306ba4709::t_69997a7be62c31 5-6
+harness/modules/agent/core.tsp
+  s_2f605306ba4709::t_d1e093bcabe10f 5-43
+harness/modules/agent/design.md
+  s_2f605306ba4709::t_1089bd6eea2fa1 21-30
+harness/modules/codex/native-protocol.md
+  s_2f605306ba4709::t_2950f5e467591c 34
+harness/modules/replay/mock.md
+  s_2f605306ba4709::t_d0a76c2d714f28 90-97,110
+internal/codexbridge/bridge.go
+  s_2f605306ba4709::t_6b21199818cf7b 1-15
+internal/testsupport/codex/replay/mock_test.go
+  s_2f605306ba4709::t_b30b0595ac65be 15,178,185
+internal/testsupport/codex/replay/recording_test.go
+  s_2f605306ba4709::t_8eb15d5e0a1bc7 19,193,195
+internal/testsupport/codexstream/stream.go
+  s_2f605306ba4709::t_65e86ca53577b0 1-46
+internal/testsupport/mocktest/library.go
+  s_2f605306ba4709::t_1fd2315e830bc9 381
+internal/testsupport/pressure/main.go
+  s_2f605306ba4709::t_90defd2d80c114 231
+scripts/check-boundaries.sh
+  s_2f605306ba4709::t_b310691ab84013 157-158
+scripts/check-consumers.sh
+  s_2f605306ba4709::t_133470cf87d0a4 137
+tests/simulation/docs/design.md
+  s_2f605306ba4709::t_df5734fe7a5ce8 66-69,79,95,200
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2c0faa65b7734eda3a9c4154cf5a31fcecca0458",
+  "prompts": {},
+  "sessions": {
+    "s_2f605306ba4709": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a14-a6fb-7901-9852-0fca4b81cc10",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

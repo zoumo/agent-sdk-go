@@ -1,0 +1,48 @@
+agent/codex/archive_test.go
+  s_0f60998ea716a6::t_cec5a5c9131723 1-108
+client/codex/tests/componentintegration/client_contract_test.go
+  s_0f60998ea716a6::t_cec5a5c9131723 127-131,142-144
+harness/modules/agent/core.tsp
+  s_0f60998ea716a6::t_cec5a5c9131723 521-527
+client/codex/docs/protocol/capabilities.json
+  s_0f60998ea716a6::t_cec5a5c9131723 265,841
+client/codex/public_api_test.go
+  s_0f60998ea716a6::t_cec5a5c9131723 44-45
+client/codex/tests/componentintegration/session_archive_test.go
+  s_0f60998ea716a6::t_cec5a5c9131723 105-117
+harness/modules/agent/provider-matrix.md
+  s_0f60998ea716a6::t_cec5a5c9131723 98
+harness/modules/client/session.md
+  s_0f60998ea716a6::t_cec5a5c9131723 88-91
+agent/codex/archive.go
+  s_0f60998ea716a6::t_cec5a5c9131723 1-83
+harness/modules/agent/design.md
+  s_0f60998ea716a6::t_cec5a5c9131723 259-264
+harness/log.md
+  s_0f60998ea716a6::t_cec5a5c9131723 3-6
+client/codex/README.md
+  s_0f60998ea716a6::t_cec5a5c9131723 222
+agent/capabilities.go
+  s_0f60998ea716a6::t_cec5a5c9131723 245-252
+client/codex/session_archive.go
+  s_0f60998ea716a6::t_cec5a5c9131723 7-10,22-25,27,37-42,62-117
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "0196ec6fe64bc8ee147346c9db38a81e550df0c3",
+  "prompts": {},
+  "sessions": {
+    "s_0f60998ea716a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2833c-ecd6-7682-bd33-de9873759ac6",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_cec5a5c9131723": 9
+  }
+}

@@ -1,0 +1,27 @@
+agent/codex/archive.go
+  s_27b677e5ad71eb::t_5fa30e92c214d9 74
+  s_27b677e5ad71eb::t_4de9e96d43033c 72-73,75-84
+agent/codex/archive_receipt_test.go
+  s_27b677e5ad71eb::t_23a05fd88f5b15 1-46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "9b7dac950c3984caef4a095782d7d78671ed27b4",
+  "prompts": {},
+  "sessions": {
+    "s_27b677e5ad71eb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a284f6-b4a7-7720-8c62-a245729f5237",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_23a05fd88f5b15": 1,
+    "t_4de9e96d43033c": 1,
+    "t_5fa30e92c214d9": 1
+  }
+}

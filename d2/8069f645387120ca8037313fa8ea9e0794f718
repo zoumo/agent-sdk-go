@@ -1,0 +1,28 @@
+agent/codex/core.go
+  h_23989114018fcb 66,70-73,165-167,169
+agent/codex/listener.go
+  h_23989114018fcb 22-34,77,82,99,102,120,136-156,158,160,162,168,170,173,177,180,256,263-264
+agent/codex/listener_test.go
+  h_23989114018fcb 168-222
+agent/codex/process.go
+  h_23989114018fcb 8,34-35,37,45-46
+agent/codex/provider_lifecycle_internal_test.go
+  h_23989114018fcb 6-7,9,15,19-66
+agent/internal/corelease/connection.go
+  h_23989114018fcb 42-46,54,124
+agent/internal/corelease/corelease.go
+  h_23989114018fcb 40
+agent/internal/corelease/corelease_test.go
+  h_23989114018fcb 40,43-46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d28069f645387120ca8037313fa8ea9e0794f718",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

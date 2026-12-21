@@ -1,0 +1,27 @@
+internal/uuidv4/uuid_test.go
+  s_f79677779f2306::t_37a143a7dafd69 21,27
+internal/uuidv4/uuid.go
+  s_f79677779f2306::t_37a143a7dafd69 4,8-9,12
+go.mod
+  s_f79677779f2306::t_37a143a7dafd69 8
+docs/architecture.md
+  s_f79677779f2306::t_37a143a7dafd69 102-105
+scripts/check-boundaries.sh
+  s_f79677779f2306::t_37a143a7dafd69 110,174,181-186,236
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ce07e257e1de88eb1ce2916b758ec768cd76dc83",
+  "prompts": {},
+  "sessions": {
+    "s_f79677779f2306": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22314-6fcf-7b71-b238-3670e7d0e030",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

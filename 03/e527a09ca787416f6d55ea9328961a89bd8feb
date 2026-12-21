@@ -1,0 +1,24 @@
+tests/simulation/driver/antigravity_mcp.go
+  s_fed3a4e1d756c4::t_a43b9400005dbf 51,54,61,75-76,104,107,127,130-136,145,147,157,160,162,164
+tests/simulation/driver/antigravity.go
+  s_fed3a4e1d756c4::t_a43b9400005dbf 130
+tests/simulation/driver/antigravity_recording.go
+  s_fed3a4e1d756c4::t_a43b9400005dbf 21-24,91-124
+  s_fed3a4e1d756c4::t_3ce4faccf48f13 125-126
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "03e527a09ca787416f6d55ea9328961a89bd8feb",
+  "prompts": {},
+  "sessions": {
+    "s_fed3a4e1d756c4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239d1-feed-7f11-bfe4-d6284c2cf997",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

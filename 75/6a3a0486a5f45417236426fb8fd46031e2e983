@@ -1,0 +1,26 @@
+verification/sessionrecovery/formal_session_recovery_test.go
+  s_e6aa6b1521d022::t_1d00f8e029c4cd 56-58
+  s_e6aa6b1521d022::t_5a6773d1911efe 9,59
+verification/sessionrecovery/manifest.toml
+  s_e6aa6b1521d022::t_165b8619c0c181 11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "756a3a0486a5f45417236426fb8fd46031e2e983",
+  "prompts": {},
+  "sessions": {
+    "s_e6aa6b1521d022": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a291db-62f1-72f3-a617-fcf5c084e268",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_165b8619c0c181": 5,
+    "t_1d00f8e029c4cd": 5
+  }
+}

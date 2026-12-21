@@ -1,0 +1,41 @@
+.golangci.yaml
+  s_7d734dcc19cb17::t_2d07a3b0dcaaf3 13,35-41
+agent/codex/title_test.go
+  s_7d734dcc19cb17::t_5f5d25990b1eca 244
+agent/content.go
+  s_7d734dcc19cb17::t_5ca7553d25611a 12,351,381-383,385,396-398,400,413-415,417,429-431,433,446-448,450,530,572-588
+agent/doc.go
+  s_7d734dcc19cb17::t_63a87b227c8071 55-59
+agent/event_json.go
+  s_7d734dcc19cb17::t_ad2dd7564acdce 56,102,108,113-117,119,131,137,143,149,155,167,173,179,205,221,237
+agent/event_test.go
+  s_7d734dcc19cb17::t_d8e068999be5e6 493-527,556-557,583-595
+agent/interaction_json.go
+  s_7d734dcc19cb17::t_fbe65b51309e3d 69
+agent/payload_json.go
+  s_7d734dcc19cb17::t_f3b8884eb8804f 29,81,108,136,175,181,202-217,223,227
+agent/payloads.go
+  s_7d734dcc19cb17::t_b0e4dc3d49e043 75-77,86,130-132,138
+replay/internal/corpus/material.go
+  s_7d734dcc19cb17::t_5e37095a36edc8 62
+replay/internal/history/canonical.go
+  s_7d734dcc19cb17::t_9244bca0a5d8d8 51
+replay/internal/lifecycle/descriptor.go
+  s_7d734dcc19cb17::t_fcf3251288af67 83,348,568
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "79d12016c4a8a219677e5278a63ce87220b3e210",
+  "prompts": {},
+  "sessions": {
+    "s_7d734dcc19cb17": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2707c-0493-7631-a31d-2a6414f5387f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+agent/claude/telemetry_test.go
+  s_9a57b6a5d3c748::t_d32d7a8c55af5a 182,184
+agent/internal/telemetry/submission.go
+  s_9a57b6a5d3c748::t_d32d7a8c55af5a 70-74
+agent/codex/telemetry_test.go
+  s_9a57b6a5d3c748::t_d32d7a8c55af5a 200,202
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bb4083b4a09261055edaa217f55c0d7ff5edacb0",
+  "prompts": {},
+  "sessions": {
+    "s_9a57b6a5d3c748": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26c70-7454-70d2-a0d9-8dc9f570198b",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

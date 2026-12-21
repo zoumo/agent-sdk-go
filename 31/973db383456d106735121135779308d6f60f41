@@ -1,0 +1,71 @@
+harness/typespec/AGENTS.md
+  s_1e124edcc86949::t_646a174b3a4f3e 18
+replay/docs/development.md
+  s_1e124edcc86949::t_2b524b6fba4fc1 71,94
+harness/modules/replay/material.md
+  s_1e124edcc86949::t_5439184a3648b3 2-5,8,10,86,101,110,116,132,197,236,325,416,421
+  s_1e124edcc86949::t_11ec36128ff038 141,145-156
+harness/modules/replay/mock.md
+  s_1e124edcc86949::t_11ec36128ff038 78
+  s_1e124edcc86949::t_5439184a3648b3 2-5,8,10-77,96,117,128,132
+harness/modules/claude/native-protocol.md
+  s_1e124edcc86949::t_646a174b3a4f3e 1-28
+client/claude/docs/type-sources.md
+  s_1e124edcc86949::t_646a174b3a4f3e 3
+replay/docs/using-mock.md
+  s_1e124edcc86949::t_2b524b6fba4fc1 28,32,47-48,50,58,60,78,84
+harness/modules/replay/fixture.md
+  s_1e124edcc86949::t_11ec36128ff038 144,238
+  s_1e124edcc86949::t_5439184a3648b3 1-143,145-237,239-262
+replay/README.md
+  s_1e124edcc86949::t_5439184a3648b3 22,60-61
+  s_1e124edcc86949::t_2b524b6fba4fc1 56
+GLOSSARY.md
+  s_1e124edcc86949::t_5439184a3648b3 426
+harness/modules/codex/native-protocol.md
+  s_1e124edcc86949::t_646a174b3a4f3e 1-24
+harness/modules/replay/design.md
+  s_1e124edcc86949::t_5439184a3648b3 4,10,12-24,26,28-38,40-42,44-45,47,49-56,58-60,62-68
+  s_1e124edcc86949::t_2b524b6fba4fc1 69-78
+replay/drivers/README.md
+  s_1e124edcc86949::t_5439184a3648b3 119,136,158,181,213,217,239,266,272
+harness/modules/claude/design.md
+  s_1e124edcc86949::t_646a174b3a4f3e 10
+harness/modules/pi/native-protocol.md
+  s_1e124edcc86949::t_646a174b3a4f3e 1-28
+harness/index.md
+  s_1e124edcc86949::t_646a174b3a4f3e 17
+  s_1e124edcc86949::t_5439184a3648b3 18
+replay/docs/consumer-recording.md
+  s_1e124edcc86949::t_2b524b6fba4fc1 10,40,42-43,46,53,62,74,79,83,87
+  s_1e124edcc86949::t_5439184a3648b3 16
+docs/testing.md
+  s_1e124edcc86949::t_5439184a3648b3 194
+client/pi/README.md
+  s_1e124edcc86949::t_646a174b3a4f3e 47
+harness/modules/replay/record.md
+  s_1e124edcc86949::t_5439184a3648b3 1-33,35-45,47-70,72-220
+  s_1e124edcc86949::t_11ec36128ff038 34,46,71
+client/codex/docs/protocol/README.md
+  s_1e124edcc86949::t_646a174b3a4f3e 3
+harness/modules/replay/verification.md
+  s_1e124edcc86949::t_5439184a3648b3 1-127
+replay/docs/index.md
+  s_1e124edcc86949::t_2b524b6fba4fc1 4,10-16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "31973db383456d106735121135779308d6f60f41",
+  "prompts": {},
+  "sessions": {
+    "s_1e124edcc86949": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22b2d-0f4d-7952-a2ab-2d72bc22098b",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

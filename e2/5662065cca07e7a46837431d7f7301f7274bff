@@ -1,0 +1,19 @@
+scripts/check-consumers.sh
+  s_492ca7687a90ea::t_b30cbbfda1b9d7 136-140
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e25662065cca07e7a46837431d7f7301f7274bff",
+  "prompts": {},
+  "sessions": {
+    "s_492ca7687a90ea": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26ac9-c835-7822-87b7-f4e2a94a3a1c",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

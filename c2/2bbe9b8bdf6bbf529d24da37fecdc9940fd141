@@ -1,0 +1,31 @@
+.agents/skills/verify-corelease/SKILL.md
+  s_5f4dd5a23cc17e::t_91653473afc0e7 1-72
+.github/workflows/ci.yml
+  s_5f4dd5a23cc17e::t_4d06ca37ac4f8c 87-118,150,154,160,162-163,165-166
+docs/testing.md
+  s_5f4dd5a23cc17e::t_ce59f3d456f176 62-81,289-291,296
+mise.toml
+  s_5f4dd5a23cc17e::t_a3ad28e0a3190d 10-14
+verification/corelease/install.sh
+  s_5f4dd5a23cc17e::t_71d55e011fd9c3 1-31
+verification/corelease/mutations.py
+  s_5f4dd5a23cc17e::t_e9f85d862e372b 41-45,83
+verification/corelease/verify.py
+  s_5f4dd5a23cc17e::t_99b601a9032796 1-132
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c22bbe9b8bdf6bbf529d24da37fecdc9940fd141",
+  "prompts": {},
+  "sessions": {
+    "s_5f4dd5a23cc17e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26d76-3ca0-7883-a3d2-9650f32526f3",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+tests/gates/contraction_test.go
+  s_6ac9b4881c958d::t_314ac75dc42fd5 234-238,279-280
+  s_6ac9b4881c958d::t_fe94d4f5b50f70 233
+scripts/offline-test.sh
+  s_6ac9b4881c958d::t_56c90ed76c317b 8
+scripts/check-boundaries.sh
+  s_6ac9b4881c958d::t_56c90ed76c317b 9,13-19,130,252,305,347,361
+  s_6ac9b4881c958d::t_4224cde294c42c 260-270
+client/codex/scripts/test_ci_checks.py
+  s_6ac9b4881c958d::t_13ad83b058882a 476
+scripts/test-sdk.sh
+  s_6ac9b4881c958d::t_56c90ed76c317b 162,175
+scripts/check-removed-cli-surfaces.sh
+  s_6ac9b4881c958d::t_198c8fee0d5aba 58-59,102-103
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "9e0456da658d5302f3e4a32055b0629b34607ed8",
+  "prompts": {},
+  "sessions": {
+    "s_6ac9b4881c958d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28d39-a774-7233-a267-88a80f4c19f8",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

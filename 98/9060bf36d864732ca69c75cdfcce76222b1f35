@@ -1,0 +1,63 @@
+.github/workflows/ci.yml
+  s_8e89fd82c2481e::t_6a177b7c0d31f8 31-33,40-41,48-49,51,53,56,67,73-76,85-96,102-104,110-111,113-114,116,118,126-137,147-148,156-157,159-160,162,175-185
+.github/workflows/release.yml
+  s_8e89fd82c2481e::t_37cde3db35ed4e 21-22,43-44,50-51,53-54,58-69,81-82,84-85,92
+.github/workflows/replay-package.yml
+  s_8e89fd82c2481e::t_e105a632846a75 34-35,41-42,48-49,51-52,62,67,71,85,87,89-100
+Makefile
+  s_8e89fd82c2481e::t_de1f4e37ccdeca 1,31,42
+client/codex/scripts/test_ci_checks.py
+  s_8e89fd82c2481e::t_ea29fd1b323c06 11,14,18-23,25,27,29,34-42,44-49,53-55,57-61,63-67,77-81,84,96-132,139-201,203-207,209-221,223-225,227-238,240-282,285,287-300,302-349
+mise-tasks/replay/check/source
+  s_8e89fd82c2481e::t_ca4f874230e8da 4
+mise-tasks/replay/release/collect
+  s_8e89fd82c2481e::t_7fd77eacfb185f 1-8
+mise-tasks/replay/test/acceptance/consumer
+  s_8e89fd82c2481e::t_bad47a3b21a8d2 4-10
+mise-tasks/replay/test/acceptance/package
+  s_8e89fd82c2481e::t_e81ff70c57c9e7 4-10
+mise-tasks/replay/test/system-integration/official-record
+  s_8e89fd82c2481e::t_d7102a4475cf8a 4-7
+mise-tasks/replay/test/system-integration/official-verify
+  s_8e89fd82c2481e::t_7e187cdc32a77c 4-7
+mise-tasks/sdk/test/acceptance/consumer
+  s_8e89fd82c2481e::t_ffb1ed9ffbf9ec 4-10
+mise-tasks/sdk/test/system-integration
+  s_8e89fd82c2481e::t_577ded46ff2bc2 4-6
+mise.toml
+  s_8e89fd82c2481e::t_018d07bbf5e850 22-25,28,32-78,80-84,86-97
+scripts/check-offline.sh
+  s_8e89fd82c2481e::t_1bbe5c0b33dafa 4,12-14,71-74,77,81-83,86,89,92,95,98
+scripts/check-source.sh
+  s_8e89fd82c2481e::t_caf809d7f52756 1-31
+scripts/replay/with-agent-replay.sh
+  s_8e89fd82c2481e::t_510b514d58e099 6-14,16,27-32
+scripts/test-replay.sh
+  s_8e89fd82c2481e::t_cc41a57e23e64d 4-7,112-140,142-146,148-149,151,159-162,169-192
+scripts/test-sdk.sh
+  s_8e89fd82c2481e::t_1309d27f9295aa 5-34,44-45,48-50,53-54,65,177-180,182
+scripts/test-timing.sh
+  s_8e89fd82c2481e::t_c3c4f20acdac3a 1-8
+scripts/test_timing.py
+  s_8e89fd82c2481e::t_f36421174ecf06 1-147
+tests/replay/build/test_build_checkout.py
+  s_8e89fd82c2481e::t_eccae1b2a86f02 23-25,144,149-152,156-159,163-164
+tests/replay/release/check_installed.py
+  s_8e89fd82c2481e::t_722a6e2ab25ca0 16-18,140-144,162-165,170
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "989060bf36d864732ca69c75cdfcce76222b1f35",
+  "prompts": {},
+  "sessions": {
+    "s_8e89fd82c2481e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22297-ecd0-7b81-8dac-8f120aaccca8",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,47 @@
+replay/data/antigravity/SDK-US-003/SDK-CASE-040/3608d1f27596b486789b0d87/manifest.json
+  s_51c74b29951c19::t_ed68a362d3a73a 1-44
+replay/data/antigravity/SDK-US-003/SDK-CASE-040/3608d1f27596b486789b0d87/material.json
+  s_51c74b29951c19::t_6723c9ed0d2201 1-17
+replay/data/antigravity/SDK-US-003/SDK-CASE-040/3608d1f27596b486789b0d87/official-origin.json
+  s_51c74b29951c19::t_f21d32c3f808e9 1-13
+replay/data/antigravity/SDK-US-003/SDK-CASE-040/3608d1f27596b486789b0d87/origin/main.json
+  s_51c74b29951c19::t_e123abe1e2f5d9 1-10
+replay/data/antigravity/SDK-US-003/SDK-CASE-040/3608d1f27596b486789b0d87/origin/probe.json
+  s_51c74b29951c19::t_edec2eecba964a 1-10
+replay/data/antigravity/SDK-US-003/SDK-CASE-040/3608d1f27596b486789b0d87/plan.json
+  s_51c74b29951c19::t_770a926f2ecadd 1-71
+replay/data/antigravity/SDK-US-003/SDK-CASE-040/3608d1f27596b486789b0d87/raw/manifest.json
+  s_51c74b29951c19::t_2adebf03d74cfb 1-26
+replay/data/antigravity/SDK-US-003/SDK-CASE-040/3608d1f27596b486789b0d87/raw/raw.jsonl
+  s_51c74b29951c19::t_3d1f08d2fe9d18 1-277
+replay/data/antigravity/SDK-US-003/SDK-CASE-040/3608d1f27596b486789b0d87/raw/transport.json
+  s_51c74b29951c19::t_d80bc9b670bee6 1-15
+replay/data/antigravity/SDK-US-003/SDK-CASE-040/3608d1f27596b486789b0d87/remote-probe/raw/manifest.json
+  s_51c74b29951c19::t_232d722938029d 1-26
+replay/data/antigravity/SDK-US-003/SDK-CASE-040/3608d1f27596b486789b0d87/remote-probe/raw/raw.jsonl
+  s_51c74b29951c19::t_dd12591afc37d2 1-13
+replay/data/antigravity/SDK-US-003/SDK-CASE-040/3608d1f27596b486789b0d87/remote-probe/raw/transport.json
+  s_51c74b29951c19::t_0a0c816716ed35 1-15
+replay/data/antigravity/SDK-US-003/SDK-CASE-040/3608d1f27596b486789b0d87/report.json
+  s_51c74b29951c19::t_ec336910f94cfa 1-11
+replay/data/antigravity/SDK-US-003/SDK-CASE-040/3608d1f27596b486789b0d87/source-plan.json
+  s_51c74b29951c19::t_24d7ffe4816c24 1-58
+replay/data/index.json
+  s_51c74b29951c19::t_8b7c785417ec85 2444,2446-2447,2456
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "ae4f529c1b5f07555c0c1819962661eec744797a",
+  "prompts": {},
+  "sessions": {
+    "s_51c74b29951c19": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28d47-2f64-7613-8b96-5b134dfd0e7c",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

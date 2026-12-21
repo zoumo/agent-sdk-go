@@ -1,0 +1,21 @@
+agent/event.go
+  s_559162a70ca45b::t_55e1d680f8dd6f 82
+agent/native_event_test.go
+  s_559162a70ca45b::t_7779b3e77c662c 61-91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0a61ca4ebb0640716d3528f9194651c2d964e90a",
+  "prompts": {},
+  "sessions": {
+    "s_559162a70ca45b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2707d-a9b3-7861-9d6a-a93f280a8dd4",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

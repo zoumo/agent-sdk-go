@@ -1,0 +1,44 @@
+agent/internal/corelease/corelease.go
+  s_319697dedf075a::t_1e4a573ba4cfb6 40
+agent/internal/corelease/corelease_test.go
+  s_319697dedf075a::t_1e4a573ba4cfb6 40,43-46
+agent/codex/provider_lifecycle_internal_test.go
+  s_319697dedf075a::t_0d45b4b5fb2385 6-7,9,15,19-65
+  s_b86596d45f640b::t_9e46176dcab2d9 66
+agent/codex/listener.go
+  s_319697dedf075a::t_005a6370fcad1d 22-34,77,82,99,102,120,136-156,158,160,162,168,170,173,177,180,256,263-264
+agent/codex/process.go
+  s_319697dedf075a::t_005a6370fcad1d 8,34-35,37,45-46
+agent/codex/core.go
+  s_319697dedf075a::t_1e4a573ba4cfb6 66,70-73,165-167,169
+agent/internal/corelease/connection.go
+  s_319697dedf075a::t_1e4a573ba4cfb6 42-46,54,124
+agent/codex/listener_test.go
+  s_319697dedf075a::t_0d45b4b5fb2385 168-191,196-198,201-202,206-210,213-215,219-222
+  s_319697dedf075a::t_8ae08ebbbc3163 199-200,203-205
+  s_319697dedf075a::t_dabee7a8f2e7f4 192-195,211-212,216-218
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f397f6504a168924bb20925b9a043a3fdbadfa02",
+  "prompts": {},
+  "sessions": {
+    "s_319697dedf075a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26b68-8a1e-7b91-9f35-72a9685067d8",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_b86596d45f640b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26b6d-6403-7df0-bd31-9f6fe6278e94",
+        "model": "auto/deepseek-v4.1-flash-1017"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+scripts/check-boundaries.sh
+  s_cdebfecf830a33::t_bee43b52ee9814 258-270
+client/codex/scripts/test_ci_checks.py
+  s_cdebfecf830a33::t_0ad3428965ad9f 401-422,426,430-435
+  s_cdebfecf830a33::t_6dad5842f6a2b0 427-429
+  s_cdebfecf830a33::t_b42cde46f11e89 423-425
+docs/testing.md
+  s_cdebfecf830a33::t_0ff5cf85faa4a3 76
+scripts/test-sdk.sh
+  s_cdebfecf830a33::t_2339bbdf69dcd0 150
+  s_cdebfecf830a33::t_e1d7071a6e9371 154-155
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "95cb8eccb44f35776ef8a8451d451f70534d42a8",
+  "prompts": {},
+  "sessions": {
+    "s_cdebfecf830a33": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22660-fb4e-7813-9f4a-9544017c2200",
+        "model": "auto/deepseek-v4.1-flash-1017"
+      },
+      "human_author": null
+    }
+  }
+}

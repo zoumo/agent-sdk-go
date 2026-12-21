@@ -1,0 +1,38 @@
+GLOSSARY.md
+  s_97b1702e2d0c2a::t_b36f69cdf3abf6 48
+  s_97b1702e2d0c2a::t_01373d34bd7c38 51-59
+harness/adr/0010-session-status-snapshot.md
+  s_97b1702e2d0c2a::t_01373d34bd7c38 1-30
+harness/log.md
+  s_97b1702e2d0c2a::t_01373d34bd7c38 3-6
+harness/modules/agent/events.md
+  s_97b1702e2d0c2a::t_01373d34bd7c38 104-105
+harness/modules/agent/provider-matrix.md
+  s_97b1702e2d0c2a::t_01373d34bd7c38 134-135
+harness/modules/agent/design.md
+  s_97b1702e2d0c2a::t_01373d34bd7c38 176-177
+harness/adr/0011-native-background-discovery.md
+  s_97b1702e2d0c2a::t_01373d34bd7c38 1-31,33-39
+  s_97b1702e2d0c2a::t_b36f69cdf3abf6 32,40
+harness/adr/0012-background-cancel-capability.md
+  s_97b1702e2d0c2a::t_01373d34bd7c38 1-17,19-31
+  s_97b1702e2d0c2a::t_b36f69cdf3abf6 18,32
+harness/index.md
+  s_97b1702e2d0c2a::t_01373d34bd7c38 60-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "42117824f03309a70f7a06312af42377ae21785a",
+  "prompts": {},
+  "sessions": {
+    "s_97b1702e2d0c2a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2707e-016e-7871-a444-3d3d7571bff3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

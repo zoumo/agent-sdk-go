@@ -1,0 +1,23 @@
+verification/native-event-source-review.md
+  s_0b0c4f3be4c596::t_46ec88daca2c8e 3-16
+verification/interactionledger/manifest.toml
+  s_0b0c4f3be4c596::t_46ec88daca2c8e 2,161
+verification/eventstream/manifest.toml
+  s_0b0c4f3be4c596::t_46ec88daca2c8e 2,58,62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0722163e5ea504602a824cbfbe08e0036e95ce6e",
+  "prompts": {},
+  "sessions": {
+    "s_0b0c4f3be4c596": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27375-be31-7131-8da7-8fb2e799551b",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

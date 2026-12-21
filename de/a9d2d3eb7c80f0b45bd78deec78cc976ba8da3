@@ -1,0 +1,22 @@
+verification/sessionrecovery/manifest.toml
+  s_e6aa6b1521d022::t_8dd5274701f848 10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "dea9d2d3eb7c80f0b45bd78deec78cc976ba8da3",
+  "prompts": {},
+  "sessions": {
+    "s_e6aa6b1521d022": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a291db-62f1-72f3-a617-fcf5c084e268",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_8dd5274701f848": 5
+  }
+}

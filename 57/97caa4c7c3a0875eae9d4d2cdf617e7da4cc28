@@ -1,0 +1,49 @@
+agent/options.go
+  s_02f64659ac8d21::t_97c7ba95958fe3 102-103
+agent/codex/core.go
+  s_02f64659ac8d21::t_97c7ba95958fe3 221,292,302,360
+agent/session_config_surface_test.go
+  s_02f64659ac8d21::t_97c7ba95958fe3 110
+client/codex/session_archive.go
+  s_02f64659ac8d21::t_a1aa73e1492021 144-150
+  s_02f64659ac8d21::t_97c7ba95958fe3 137-143,151-152,157-159,161
+client/codex/public_api_test.go
+  s_02f64659ac8d21::t_a1aa73e1492021 46
+harness/modules/agent/core.tsp
+  s_02f64659ac8d21::t_e8ed9463853027 315-317
+harness/modules/client/session.md
+  s_02f64659ac8d21::t_e8ed9463853027 92-93
+agent/codex/archive_test.go
+  s_02f64659ac8d21::t_a1aa73e1492021 167-177,179,181-199
+  s_02f64659ac8d21::t_58e12352cc5993 178,180
+agent/error_reasons.go
+  s_02f64659ac8d21::t_58e12352cc5993 30
+harness/log.md
+  s_02f64659ac8d21::t_e8ed9463853027 3-6
+agent/codex/history.go
+  s_02f64659ac8d21::t_97c7ba95958fe3 51,74-83
+harness/modules/agent/design.md
+  s_02f64659ac8d21::t_e8ed9463853027 265-266
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "5797caa4c7c3a0875eae9d4d2cdf617e7da4cc28",
+  "prompts": {},
+  "sessions": {
+    "s_02f64659ac8d21": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a284f6-bac4-7370-afad-32f0a30bd24b",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_58e12352cc5993": 1,
+    "t_97c7ba95958fe3": 1,
+    "t_a1aa73e1492021": 1,
+    "t_e8ed9463853027": 1
+  }
+}

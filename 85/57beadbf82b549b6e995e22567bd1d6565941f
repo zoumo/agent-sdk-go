@@ -1,0 +1,28 @@
+verification/sessionrecovery/SessionRecovery.tla
+  s_e6aa6b1521d022::t_fc69dff2d4b6cf 6,9,14,20,24,28,32,36,39,44,47-48,52,56,60,64,68,72,76,80,89,96
+  s_e6aa6b1521d022::t_87a23cab4d4e05 84
+verification/sessionrecovery/manifest.toml
+  s_e6aa6b1521d022::t_46e6e9286a3f77 8,10-12,30,37,45,56,65,72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "8557beadbf82b549b6e995e22567bd1d6565941f",
+  "prompts": {},
+  "sessions": {
+    "s_e6aa6b1521d022": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a291db-62f1-72f3-a617-fcf5c084e268",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_3809017e869bfc": 5,
+    "t_46e6e9286a3f77": 4,
+    "t_87a23cab4d4e05": 5,
+    "t_fc69dff2d4b6cf": 5
+  }
+}

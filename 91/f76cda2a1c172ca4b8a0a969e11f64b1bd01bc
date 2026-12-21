@@ -1,0 +1,29 @@
+harness/index.md
+  s_e1bd6caec426c0::t_395d7840cd6377 63
+harness/adr/0013-session-uncertainty.md
+  s_e1bd6caec426c0::t_395d7840cd6377 1-22
+harness/modules/agent/events.md
+  s_e1bd6caec426c0::t_395d7840cd6377 21-24,26,28-29,31-32
+  s_e1bd6caec426c0::t_dfa894abd5e138 25,27,30
+harness/log.md
+  s_e1bd6caec426c0::t_395d7840cd6377 5
+harness/modules/agent/design.md
+  s_e1bd6caec426c0::t_dfa894abd5e138 205,346
+  s_e1bd6caec426c0::t_395d7840cd6377 206
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "91f76cda2a1c172ca4b8a0a969e11f64b1bd01bc",
+  "prompts": {},
+  "sessions": {
+    "s_e1bd6caec426c0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2873a-faff-79b0-931a-c6b69bdce0af",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

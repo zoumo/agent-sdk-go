@@ -1,0 +1,39 @@
+verification/eventstream/README.md
+  s_af75d96d254045::t_3321e194b9400f 1-49
+verification/eventstream/manifest.toml
+  s_af75d96d254045::t_1a80108509def0 8-9,49-54,82
+  s_af75d96d254045::t_07277cfc27d0a2 1-7,10-11,13-21,24-27,29-48,55-81,83-90,92-97,99-104
+  s_af75d96d254045::t_f4029b17d693e9 12
+  s_af75d96d254045::t_d51028da404085 22-23,28,91,98,105
+agent/internal/eventstream/formal_eventstream_test.go
+  s_af75d96d254045::t_b2e405cde6c12f 1-47,49,54-68,70-94,105-128,131-134,145,153-166,181-241,243-281,283-336,338-339,346-356,363,366,368-374,377-385
+  s_af75d96d254045::t_a556c770f32edc 135-144
+  s_af75d96d254045::t_14498cf8f09e22 48,69,146-152
+  s_af75d96d254045::t_d51028da404085 167-180,337,340-345,357-362,375
+  s_af75d96d254045::t_aab8789ee3f613 50-53
+  s_af75d96d254045::t_accf6baed67aa1 95-104,129-130,242,282,364-365,367,376
+mise-tasks/verify/formal/eventstream
+  s_af75d96d254045::t_b2e405cde6c12f 1-3
+verification/eventstream/EventStream.cfg
+  s_af75d96d254045::t_f4029b17d693e9 1-4
+verification/eventstream/EventStream.tla
+  s_af75d96d254045::t_1a80108509def0 23-24,43,104,110,112-116,118,121,125-126,128,146,149
+  s_af75d96d254045::t_f4029b17d693e9 1-22,25-42,44-103,105-109,111,117,119-120,122-124,127,129-142,144-145,147-148,150-161,164-166
+  s_af75d96d254045::t_accf6baed67aa1 143,162-163
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "af89d86058e23bc5086ad3a437e4f954b0927e75",
+  "prompts": {},
+  "sessions": {
+    "s_af75d96d254045": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26ee1-ef40-7dd1-84f8-0ea2eeb065f3",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

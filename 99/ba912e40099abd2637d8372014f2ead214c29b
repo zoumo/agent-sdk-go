@@ -1,0 +1,61 @@
+agent/codex/checkpoint.go
+  s_2f605306ba4709::t_9d487a55c58e9c 145-149
+agent/codex/checkpoint_internal_test.go
+  s_2f605306ba4709::t_2ab1976138c772 121-123,256
+agent/codex/history_pages.go
+  s_2f605306ba4709::t_5577e888176a44 205-206,227,257
+agent/codex/history_test.go
+  s_2f605306ba4709::t_95e2616a97a9ea 179,185,312,315-316,323-327,335-361
+agent/codex/tests/e2e/README.md
+  s_2f605306ba4709::t_20610974ae6610 4
+agent/codex/tests/e2e/mcp_peer_test.go
+  s_2f605306ba4709::t_06078c831d7a30 82-83
+agent/codex/tests/e2e/modern_mcp_test.go
+  s_2f605306ba4709::t_cf538f7ea0672a 38,107,200
+agent/codex/tests/e2e/peer_wire_test.go
+  s_2f605306ba4709::t_876035ea865cd7 37-40
+client/codex/README.md
+  s_2f605306ba4709::t_1df854bf9e0eaf 112-174
+client/codex/docs/protocol/README.md
+  s_2f605306ba4709::t_947d50e49b2cd9 41-43,110-119
+client/codex/docs/protocol/capabilities.json
+  s_2f605306ba4709::t_1d524e3dfa256c 1391,1408
+client/codex/docs/protocol/sources.json
+  s_2f605306ba4709::t_605c64f8db82cc 493
+client/codex/options.go
+  s_2f605306ba4709::t_58017a02f41c0a 141-144
+client/codex/scripts/generate_protocol.py
+  s_2f605306ba4709::t_06e36db053a9d8 141,169,372,374-375
+client/codex/tests/componentintegration/history_query_test.go
+  s_2f605306ba4709::t_0f31782958d450 43,114-118
+client/codex/tests/componentintegration/session_resume_test.go
+  s_2f605306ba4709::t_bb835c3ec12193 75-118,123,129,136,145-152,154-159
+client/codex/types/codec.go
+  s_2f605306ba4709::t_387e82b6e1c950 20-23,215-217,323-325
+client/codex/types/schema_generated_test.go
+  s_2f605306ba4709::t_a6398370c1646d 114,168,170-171,250-251,311,330,343,364-366,370,376,378,399,401,408-416,420-422,426,437,439,454,456,461,558,560,562,675,701,718-725,890-893
+client/codex/types/turn_test.go
+  s_2f605306ba4709::t_577c91d1d9be23 13,69,71-73,77-84,88-93,95-101,106-156,158-161,163-193,195-196,198,200-238
+client/codex/types/types_generated.go
+  s_2f605306ba4709::t_204684eed36536 854-856,2356-2367,3694-3707,3792-3793,4048-4049,4160-4248,4268-4269,4279-4307,4407-4408,5312-5317,5329-5334,6367-6368,6487-6547,7468-7491
+harness/log.md
+  s_2f605306ba4709::t_772991e6d99fb0 15
+harness/modules/codex/native-protocol.md
+  s_2f605306ba4709::t_40cdf23da3bd4d 22-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "99ba912e40099abd2637d8372014f2ead214c29b",
+  "prompts": {},
+  "sessions": {
+    "s_2f605306ba4709": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a14-a6fb-7901-9852-0fca4b81cc10",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

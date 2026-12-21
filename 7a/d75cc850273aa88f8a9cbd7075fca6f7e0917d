@@ -1,0 +1,37 @@
+scripts/test-sdk-system-integration.py
+  s_3d74634eb87e1d::t_1965d5aa49283c 1-72,77-103,105-107,109-122
+  s_3d74634eb87e1d::t_dcee58f5545056 73-76,104,108
+mise-tasks/replay/check/source
+  s_3d74634eb87e1d::t_1965d5aa49283c 1-5
+client/claude/scripts/check-managed-consumer.sh
+  s_3d74634eb87e1d::t_10924b9075ef3d 6,15-17,54-64,67,69-73
+mise-tasks/replay/test/system-integration/official-record
+  s_3d74634eb87e1d::t_1965d5aa49283c 1-5
+mise-tasks/replay/test/acceptance/consumer
+  s_3d74634eb87e1d::t_1965d5aa49283c 1-15,18-22
+  s_3d74634eb87e1d::t_10924b9075ef3d 16-17
+mise-tasks/sdk/test/system-integration
+  s_3d74634eb87e1d::t_1965d5aa49283c 1-4
+mise-tasks/replay/test/acceptance/package
+  s_3d74634eb87e1d::t_1965d5aa49283c 1-9
+mise-tasks/sdk/test/acceptance/consumer
+  s_3d74634eb87e1d::t_1965d5aa49283c 1-10
+mise-tasks/replay/test/system-integration/official-verify
+  s_3d74634eb87e1d::t_1965d5aa49283c 1-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7ad75cc850273aa88f8a9cbd7075fca6f7e0917d",
+  "prompts": {},
+  "sessions": {
+    "s_3d74634eb87e1d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a222d6-845d-7462-8b42-c977292d35f0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+harness/adr/0014-opencode-shared-mcp.md
+  s_51c74b29951c19::t_c821cd477dfe9f 1-39
+harness/index.md
+  s_51c74b29951c19::t_236fb7edef1464 64
+harness/log.md
+  s_51c74b29951c19::t_7cf828a574463f 3-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "0890868daf60b66bae700ba2a5487544c85e5f73",
+  "prompts": {},
+  "sessions": {
+    "s_51c74b29951c19": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28d47-2f64-7613-8b96-5b134dfd0e7c",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

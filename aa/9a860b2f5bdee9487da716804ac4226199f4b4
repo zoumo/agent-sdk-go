@@ -1,0 +1,24 @@
+verification/sessionrecovery/SessionRecovery.tla
+  s_e6aa6b1521d022::t_4fe78b1b96daed 95
+verification/sessionrecovery/SessionRecovery.cfg
+  s_e6aa6b1521d022::t_4fe78b1b96daed 4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "aa9a860b2f5bdee9487da716804ac4226199f4b4",
+  "prompts": {},
+  "sessions": {
+    "s_e6aa6b1521d022": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a291db-62f1-72f3-a617-fcf5c084e268",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_4fe78b1b96daed": 5
+  }
+}

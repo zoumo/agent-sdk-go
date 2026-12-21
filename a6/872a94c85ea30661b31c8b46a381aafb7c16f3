@@ -1,0 +1,19 @@
+docs/agent-support.md
+  s_51c74b29951c19::t_b10b079615f0aa 26-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "a6872a94c85ea30661b31c8b46a381aafb7c16f3",
+  "prompts": {},
+  "sessions": {
+    "s_51c74b29951c19": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28d47-2f64-7613-8b96-5b134dfd0e7c",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

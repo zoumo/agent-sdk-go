@@ -1,0 +1,28 @@
+client/antigravity/README.md
+  s_51c74b29951c19::t_1b4c6ab62418c5 5-9
+harness/modules/antigravity/native-protocol.md
+  s_51c74b29951c19::t_1b4c6ab62418c5 11-12,28,105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "797b42767ba0a027ebc315d7968b161418e487c3",
+  "prompts": {},
+  "sessions": {
+    "s_51c74b29951c19": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28d47-2f64-7613-8b96-5b134dfd0e7c",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_1b4c6ab62418c5": 22,
+    "t_559802f4a1465b": 22,
+    "t_66b247b02fd844": 22,
+    "t_7bb98a19366319": 22,
+    "t_89ed6543c7a4b7": 22
+  }
+}

@@ -1,0 +1,21 @@
+agent/codex/main_turn.go
+  s_f5794ba289ecf6::t_994cc430cc50b8 143
+agent/codex/submit_state_internal_test.go
+  s_f5794ba289ecf6::t_994cc430cc50b8 65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c83efec101bff6cd9812048c422d0605726deffe",
+  "prompts": {},
+  "sessions": {
+    "s_f5794ba289ecf6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26d00-b54a-73e3-9d3a-ab50ffa8b3c6",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

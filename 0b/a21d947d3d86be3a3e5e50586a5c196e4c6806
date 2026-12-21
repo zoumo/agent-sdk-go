@@ -1,0 +1,79 @@
+agent/codex/session_recovery_test.go
+  s_e7afa009598fc3::t_ec9ecd95d9e713 1-6,8-24,26-28,30-35,39,41-46,48-53,55,57-58,60-81,83-98,100-104,108,113,115,119,121,123,125,132-136,138,142,144-149,163,171,180,183-185,189,200-202
+  s_e7afa009598fc3::t_d2e8f6a905a464 7,192-194
+  s_e7afa009598fc3::t_97d59c7dc355f4 25,29,36-38,40,47,54,56,59,82,99,105-107,109-112,114,116-118,120,122,124,126-131,137,139-141,143,150-162,164-170,172-179,181-182,186-188,190-191,195-199
+agent/codex/interactions.go
+  s_e7afa009598fc3::t_21a791ac0f5eaa 533-536,565-568
+agent/codex/core.go
+  s_e7afa009598fc3::t_af1cce36a90319 43,328-332,360-363
+agent/codex/session_config.go
+  s_e7afa009598fc3::t_21a791ac0f5eaa 30-31,37,39
+agent/codex/dynamic_tools.go
+  s_e7afa009598fc3::t_21a791ac0f5eaa 63-66,100-109,121
+harness/modules/agent/design.md
+  s_e7afa009598fc3::t_bf87b11fd359e5 15,77-97,112
+harness/modules/agent/values.tsp
+  s_e7afa009598fc3::t_b356df3008f08a 96-97
+harness/index.md
+  s_e7afa009598fc3::t_b356df3008f08a 14
+agent/codex/main_turn.go
+  s_e7afa009598fc3::t_d2e8f6a905a464 44,50-52
+agent/codex/session_recovery_internal_test.go
+  s_e7afa009598fc3::t_c38586d9e9edd5 8-9,23,67,238,243,250-255,266,275-277,288,291,296,313,320,328,332
+  s_e7afa009598fc3::t_330589bcb18e7a 30-34,91-93,96-97,102-103,105-106,108-113,116-118,121-128,131-133,135-143,145-149,153-154,156-168
+  s_e7afa009598fc3::t_1ab74b0979ad72 49,70-71,170-173,178,180,186-189,192,196,203-204,209,219,226-228
+  s_e7afa009598fc3::t_3509b65c4f0483 1-7,10-22,24-28,35-48,51-66,68-69,78-86,229-237,239-242,244-249,256-265,267-274,278-287,289-290,292-295,297-312,314-319,321-327,329-331,333-339
+  s_e7afa009598fc3::t_3288179fc4c443 29,50,72-77,87-90,94-95,98-101,104,107,114-115,119-120,129-130,134,144,150-152,155,169,174-177,179,181-185,190-191,193-195,197-202,205-208,210-218,220-225
+harness/modules/agent/events.md
+  s_e7afa009598fc3::t_bf87b11fd359e5 11,35
+  s_4e09033fda1ce7::t_f6755693bc2fbd 36
+harness/modules/agent/core.tsp
+  s_e7afa009598fc3::t_d2e8f6a905a464 154-155,182-183
+  s_e7afa009598fc3::t_b356df3008f08a 143-148,162-163,171,175,334-335,527
+agent/codex/session_recovery.go
+  s_e7afa009598fc3::t_d0d8bbf8ce45fd 1-17,20,22-24,26-78,83,86-106,110,114-127,129-153,155-188,195,200,202-206,218,221-222,231,239,241-243,245-255,257,259-261,263-289,291,293
+  s_e7afa009598fc3::t_d2e8f6a905a464 107-109,111-113,244
+  s_e7afa009598fc3::t_c38586d9e9edd5 18-19,21,25,79-82,84-85,128,154,189-194,196-199,201,207-217,219-220,223-230,232-238,240,256,258,262,290,292
+agent/codex/inject.go
+  s_e7afa009598fc3::t_21a791ac0f5eaa 34-38,48,50-52
+agent/codex/title.go
+  s_e7afa009598fc3::t_21a791ac0f5eaa 15-16,20
+agent/session.go
+  s_e7afa009598fc3::t_d2e8f6a905a464 5-6,9
+agent/codex/thread_features.go
+  s_e7afa009598fc3::t_c38586d9e9edd5 17,19-21
+  s_e7afa009598fc3::t_af1cce36a90319 16,18,27,36
+agent/codex/session.go
+  s_e7afa009598fc3::t_d2e8f6a905a464 30-34,36-37,55,215-216,223,404-405,408
+  s_e7afa009598fc3::t_af1cce36a90319 35,54,67,83-89,95,128,165-169,189,193-195,204-206,217,323-327,333,343-345,347,358-360,362,383,387,394-397,402-403,406-407,409-412,418,466-468
+harness/log.md
+  s_e7afa009598fc3::t_b356df3008f08a 5-6
+harness/modules/codex/native-protocol.md
+  s_e7afa009598fc3::t_bf87b11fd359e5 60-65
+harness/modules/agent/session-options.md
+  s_e7afa009598fc3::t_bf87b11fd359e5 85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0ba21d947d3d86be3a3e5e50586a5c196e4c6806",
+  "prompts": {},
+  "sessions": {
+    "s_4e09033fda1ce7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a3f-8bcf-7a30-b5d8-d7248025d683",
+        "model": "gpt-6.1-terra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_e7afa009598fc3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a39-dadc-7fc3-b78a-5b9a1d4b10e6",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

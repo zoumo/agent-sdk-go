@@ -1,0 +1,33 @@
+harness/modules/pi/native-protocol.md
+  s_6e7d331edf1781::t_aab1802fd30b74 30
+agent/codex/main_turn.go
+  s_6e7d331edf1781::t_cd8e4089fbfc36 190-192,198
+agent/claude/session.go
+  s_6e7d331edf1781::t_cd8e4089fbfc36 258
+client/pi/session.go
+  s_6e7d331edf1781::t_cd8e4089fbfc36 419-427
+harness/log.md
+  s_6e7d331edf1781::t_aab1802fd30b74 5
+harness/modules/agent/design.md
+  s_6e7d331edf1781::t_aab1802fd30b74 216-217
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "6ede726beab008a1cfd5f1e0296c93d8dd08c147",
+  "prompts": {},
+  "sessions": {
+    "s_6e7d331edf1781": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28332-fbe1-72e3-9adb-f701fddb1f3e",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_aab1802fd30b74": 3,
+    "t_cd8e4089fbfc36": 3
+  }
+}

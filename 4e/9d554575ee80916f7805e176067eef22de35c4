@@ -1,0 +1,31 @@
+client/codex/session.go
+  s_56b0d3e01d11bc::t_82a8ac70a5afcb 86
+client/codex/subscription.go
+  s_56b0d3e01d11bc::t_82a8ac70a5afcb 9-48
+client/codex/session_ownership.go
+  s_56b0d3e01d11bc::t_82a8ac70a5afcb 22,38-47,227-228
+client/codex/wire.go
+  s_56b0d3e01d11bc::t_82a8ac70a5afcb 108
+client/codex/session_observation.go
+  s_56b0d3e01d11bc::t_82a8ac70a5afcb 137,139-145,147-148,151-156,160-161
+client/codex/requests.go
+  s_56b0d3e01d11bc::t_c1b66956c18a74 399-400
+client/codex/session_routing_test.go
+  s_56b0d3e01d11bc::t_4b1e825a48b3c4 1-178
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4e9d554575ee80916f7805e176067eef22de35c4",
+  "prompts": {},
+  "sessions": {
+    "s_56b0d3e01d11bc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26764-f7ac-7973-a70a-73deb2e17939",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

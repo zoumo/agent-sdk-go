@@ -1,0 +1,22 @@
+replay/internal/native/prepare_codex_test.go
+  s_51c74b29951c19::t_8d53eafac505fa 44-46,48-52,54-61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "9e522619a126944c9be0fbb3e3299aff7cf1333d",
+  "prompts": {},
+  "sessions": {
+    "s_51c74b29951c19": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28d47-2f64-7613-8b96-5b134dfd0e7c",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_8d53eafac505fa": 22
+  }
+}

@@ -1,0 +1,92 @@
+replay/internal/corpus/corpus.go
+  s_aa0b6d3d95912e::t_74c0aeb8958f0e 347
+client/claude/tests/simulation/admission_native.go
+  s_aa0b6d3d95912e::t_2709519d0850e5 1-126,129-133,135-146,148-151,154-155,163-165,167-170,172-174,176-224
+  s_aa0b6d3d95912e::t_7f7922ff3fd782 127-128,134,147,152-153,156-162,166,171,175
+replay/internal/record/claude_mcp_fixture.cjs
+  s_aa0b6d3d95912e::t_b1f41b6829cb25 1-79
+replay/internal/corpus/material_core.go
+  s_aa0b6d3d95912e::t_e6fcb1e372abcc 121-127
+replay/internal/corpus/sdk_identity.go
+  s_aa0b6d3d95912e::t_74c0aeb8958f0e 51-55
+client/claude/client.go
+  s_aa0b6d3d95912e::t_c585ea2612122c 23
+  s_aa0b6d3d95912e::t_e2966d34a122ba 158-160
+replay/internal/record/record.go
+  s_aa0b6d3d95912e::t_e6fcb1e372abcc 93
+  s_aa0b6d3d95912e::t_8c008b780350d5 81,84,86-92,94-99,152-155
+client/claude/tests/simulation/admission.go
+  s_aa0b6d3d95912e::t_2f26ab56c0c000 1-25,27-31,38-134,137-139,142,146-395
+  s_aa0b6d3d95912e::t_516b3ac9759013 26,32-37
+  s_aa0b6d3d95912e::t_9c132017fbf7a0 135-136,140-141,143-145
+replay/drivers/claude/typescript/src/interactions.ts
+  s_aa0b6d3d95912e::t_1af1490680e3f0 9,115-119,145-146,151-153,313,346-349,353-355,430,469-474
+  s_aa0b6d3d95912e::t_495af9868aad88 350-352
+replay/internal/native/prepare_claude.go
+  s_aa0b6d3d95912e::t_74c0aeb8958f0e 24-27
+replay/drivers/claude/typescript/src/admission.ts
+  s_aa0b6d3d95912e::t_90eb5604b9d4bc 155
+  s_aa0b6d3d95912e::t_b04a7c96b3c516 194-196,200,207-208,227-228
+  s_aa0b6d3d95912e::t_2c08415dc14f19 1-154,156-193,197-199,201-206,209-226,229-232
+tests/simulation/driver/main.go
+  s_aa0b6d3d95912e::t_3f93fe30ec78ed 105,107-109
+  s_aa0b6d3d95912e::t_c99122596fafd2 21-27
+  s_aa0b6d3d95912e::t_fe1275e7ecba38 106
+  s_aa0b6d3d95912e::t_2ebfa0b06d73ba 103-104
+replay/drivers/claude/typescript/src/cli.ts
+  s_aa0b6d3d95912e::t_d4638bad9f2de1 5,43-44
+replay/internal/record/claude_mcp_fixture.go
+  s_aa0b6d3d95912e::t_b1f41b6829cb25 1-45,47-106
+  s_aa0b6d3d95912e::t_6bbcd9602da632 46
+replay/drivers/claude/typescript/test/interaction-peer.mjs
+  s_aa0b6d3d95912e::t_04323498164208 2,7,11-16,53,146,163-169,184-198,245-248,369-370,372-375,381-383,385-402
+replay/internal/corpus/sdk_identity_test.go
+  s_aa0b6d3d95912e::t_e6fcb1e372abcc 22-23
+client/claude/tests/simulation/admission_test.go
+  s_aa0b6d3d95912e::t_9a12ce2f5753c7 1-4,6-10,12-20,59-116,123-167
+  s_aa0b6d3d95912e::t_89cf7e9987f3da 5,11,21-24,27-58
+  s_aa0b6d3d95912e::t_b8ef17d99776df 25-26
+  s_aa0b6d3d95912e::t_7f7922ff3fd782 117-122
+tests/simulation/driver/claude_core_stop.go
+  s_aa0b6d3d95912e::t_c99122596fafd2 1-105,107-123
+  s_aa0b6d3d95912e::t_c6a1425fe37013 106
+agent/claude/config.go
+  s_aa0b6d3d95912e::t_e2966d34a122ba 51-54
+replay/internal/record/claude_mcp_fixture_test.go
+  s_aa0b6d3d95912e::t_783dcbe86e3258 1-53,57-63
+  s_aa0b6d3d95912e::t_6e827c6671da08 54-56
+client/claude/types/options.go
+  s_aa0b6d3d95912e::t_9adbd5ea817618 21-25
+replay/drivers/claude/typescript/src/sdk.ts
+  s_aa0b6d3d95912e::t_fdc8432812926e 32,63,66,68,79-84,88
+  s_aa0b6d3d95912e::t_1e6c4bae2e5078 5,85-87
+  s_aa0b6d3d95912e::t_61bbd1f65bb36a 89
+tests/simulation/material.go
+  s_aa0b6d3d95912e::t_8c008b780350d5 662-681,763
+  s_aa0b6d3d95912e::t_74c0aeb8958f0e 739-744,759-762
+replay/internal/corpus/package_admission.go
+  s_aa0b6d3d95912e::t_8c008b780350d5 219-222
+replay/internal/corpus/claude_admission.go
+  s_aa0b6d3d95912e::t_83224655bfb3aa 1-65,67-117
+  s_aa0b6d3d95912e::t_8c008b780350d5 66
+replay/drivers/claude/typescript/src/interaction-wire.ts
+  s_aa0b6d3d95912e::t_e407df7cec3194 37-54
+replay/drivers/claude/typescript/test/interactions.test.mjs
+  s_aa0b6d3d95912e::t_1d374acbab2268 30-31,48,54,57,68-69,71,96-99,222-247
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "046ced08b2cd00edcc1260b78f61b45bf0736625",
+  "prompts": {},
+  "sessions": {
+    "s_aa0b6d3d95912e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23a3e-b99e-7182-abf8-a537e34942ac",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

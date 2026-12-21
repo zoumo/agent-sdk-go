@@ -1,0 +1,49 @@
+AGENTS.md
+  s_8e89fd82c2481e::t_387015c7906c7a 7,10-12
+GLOSSARY.md
+  s_8e89fd82c2481e::t_b5e5e4b1bae842 273,439-440
+README.md
+  s_8e89fd82c2481e::t_8e82854b5ef159 20
+agent/README.md
+  s_8e89fd82c2481e::t_b1cff4812ca916 7-8,80-81
+client/docs/session.md
+  s_8e89fd82c2481e::t_784eba4260d4da 34
+docs/adr/0007-sdk-replay-package-ownership.md
+  s_8e89fd82c2481e::t_e108e69f5eec6c 44
+docs/index.md
+  s_8e89fd82c2481e::t_79df79243dd658 12,15
+docs/sdk/validation-cases.md
+  s_8e89fd82c2481e::t_271e51a6116998 153
+docs/testing-standards.md
+  s_8e89fd82c2481e::t_9b07ac9b8da9a5 11-13,23,25-28,30-36,38-40,42,44-46,48-57
+docs/testing.md
+  s_8e89fd82c2481e::t_4bf78da381727e 3-4,10-12,15,17-19,22-23,26-28,30,32,34-47,50,53-89,91,94,97-120,122,124-126,129-130,133-163,166-167,170-176,178-179,182-183,186-189,191,193-195,198-199,202-209,211,213-217,220-222,225-246,248,250-268,272-277,279-281,285-286,289-290,293-297,299-303,305-316
+replay/README.md
+  s_8e89fd82c2481e::t_7b8d9b1e6d1870 41-45
+replay/docs/design.md
+  s_8e89fd82c2481e::t_bac450f4986450 1233
+replay/docs/development.md
+  s_8e89fd82c2481e::t_22b88401ff4b18 6-9,88,91-92,95-96,109-131,135-145,168-170,172-174
+replay/docs/index.md
+  s_8e89fd82c2481e::t_ef764d952837b8 20-21
+replay/drivers/README.md
+  s_8e89fd82c2481e::t_ad054da9c6c96b 20,23-24,30,33
+tests/simulation/README.md
+  s_8e89fd82c2481e::t_d07b127f326bb9 14-17,22-27,30-33,36,76,78,110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c7c79ebc0b7d2cf509b5f17fd60bb3213cd2c90b",
+  "prompts": {},
+  "sessions": {
+    "s_8e89fd82c2481e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22297-ecd0-7b81-8dac-8f120aaccca8",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,27 @@
+replay/drivers/claude/typescript/test/history.test.mjs
+  s_51c74b29951c19::t_e80c708a1142d1 123-132
+replay/drivers/claude/typescript/src/admission.ts
+  s_51c74b29951c19::t_e80c708a1142d1 106-118
+replay/drivers/claude/typescript/test/interaction-peer.mjs
+  s_51c74b29951c19::t_e80c708a1142d1 200-204,206
+replay/drivers/claude/typescript/src/history.ts
+  s_51c74b29951c19::t_4b66f7734c99e0 68,70-72,91-94,97
+replay/drivers/claude/typescript/test/interactions.test.mjs
+  s_51c74b29951c19::t_e80c708a1142d1 240-244
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "a18416bfb97000e139e3d595d49dd50cba566bf7",
+  "prompts": {},
+  "sessions": {
+    "s_51c74b29951c19": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28d47-2f64-7613-8b96-5b134dfd0e7c",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,24 @@
+agent/claude/start_or_steer_test.go
+  s_6e7d331edf1781::t_83d71887e9bc76 392-398
+agent/codex/start_or_steer_test.go
+  s_6e7d331edf1781::t_83d71887e9bc76 484-487,491-493,495,497-500
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "f539875f82b4698be4f9af8ee935a57c1abf0a80",
+  "prompts": {},
+  "sessions": {
+    "s_6e7d331edf1781": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28332-fbe1-72e3-9adb-f701fddb1f3e",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_83d71887e9bc76": 1
+  }
+}

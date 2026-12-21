@@ -1,0 +1,41 @@
+agent/claude/tests/e2e/background_test.go
+  s_22035b1dc863d5::t_276db60ce5e9b6 1-130
+client/claude/tests/simulation/flow.go
+  s_22035b1dc863d5::t_6dc3b02d5c03ca 385,486-487,513-518
+client/codex/tests/simulation/flow.go
+  s_22035b1dc863d5::t_6151b2838b3fcc 211,346-371
+client/pi/tests/simulation/bash.go
+  s_22035b1dc863d5::t_aee552d405261a 1-89
+tests/simulation/driver/antigravity.go
+  s_22035b1dc863d5::t_c9fa39c0226a76 28-30
+tests/simulation/driver/antigravity_async.go
+  s_22035b1dc863d5::t_0b7f30c235ce41 1-105
+tests/simulation/driver/main.go
+  s_22035b1dc863d5::t_c7fa12e69e74d7 148-149,151-153
+tests/simulation/driver/request.go
+  s_22035b1dc863d5::t_f0031f50204528 43,61-63
+tests/simulation/external/README.md
+  s_22035b1dc863d5::t_ad91ca53d0cba7 1-70
+tests/simulation/external/background.py
+  s_22035b1dc863d5::t_8d709b3c661c5c 1-571
+tests/simulation/material.go
+  s_22035b1dc863d5::t_cd58bc92a9a9c5 50,65-71,254,296
+tests/simulation/session.go
+  s_22035b1dc863d5::t_9fbbf9cb86449b 314-316
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f0edf317ce314ad02c37097203ac287d87e7350d",
+  "prompts": {},
+  "sessions": {
+    "s_22035b1dc863d5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26f5d-73ac-70b2-9004-453bfd4cff21",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

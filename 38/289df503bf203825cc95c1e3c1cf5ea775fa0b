@@ -1,0 +1,29 @@
+agent/event_json.go
+  s_919935f17a6d30::t_32e4301a68f413 75,151
+agent/native_event_test.go
+  s_919935f17a6d30::t_1b9071b78e0737 4,6,22,51-56,109-110,126-142
+harness/log.md
+  s_919935f17a6d30::t_b4ccaebf1b004e 5-6
+harness/modules/agent/events.md
+  s_919935f17a6d30::t_ddc45fd185e5e2 190
+verification/eventstream/manifest.toml
+  s_919935f17a6d30::t_b0905d342d95f2 2,58
+verification/native-event-source-review.md
+  s_919935f17a6d30::t_e80d06ba34b87e 3-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "38289df503bf203825cc95c1e3c1cf5ea775fa0b",
+  "prompts": {},
+  "sessions": {
+    "s_919935f17a6d30": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27398-3c58-7121-8df1-002f83b8d7f0",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,27 @@
+tests/simulation/driver/antigravity_child_mcp.go
+  s_51c74b29951c19::t_4ad0ef4180efec 1-147,149-176,178-231
+  s_51c74b29951c19::t_48b4cc882266ff 148,177
+tests/simulation/driver/antigravity.go
+  s_51c74b29951c19::t_f05237d359e631 28-30
+tests/simulation/README.md
+  s_51c74b29951c19::t_f05237d359e631 122-128
+tests/simulation/driver/antigravity_model_config.go
+  s_51c74b29951c19::t_2034bc6994ad5a 16-21
+  s_51c74b29951c19::t_f05237d359e631 22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "e93ab1d67c9e2d9733ddc151288be179ba3ddd67",
+  "prompts": {},
+  "sessions": {
+    "s_51c74b29951c19": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28d47-2f64-7613-8b96-5b134dfd0e7c",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

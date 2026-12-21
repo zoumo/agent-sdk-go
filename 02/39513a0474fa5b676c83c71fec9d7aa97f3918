@@ -1,0 +1,41 @@
+tests/simulation/driver/antigravity.go
+  s_d03f9957873915::t_dc5fce1f3a02c3 34-35,112,146,158,167-169,235-237,251,253
+replay/drivers/antigravity/javascript/file-approvals.mjs
+  s_d03f9957873915::t_37df8ea59ee0b4 32,45-48,56,59
+  s_d03f9957873915::t_24c420bb2615e5 1-12,14-31,33-44,49-55,57-58,60-63
+  s_d03f9957873915::t_7efbfe0b4542c2 13
+tests/simulation/driver/antigravity_file_approvals.go
+  s_d03f9957873915::t_dc5fce1f3a02c3 1-5,7-25,27-32,34-63,65-66,68,70-71,74,76-77,92-94,96-99
+  s_d03f9957873915::t_37df8ea59ee0b4 6,72-73,75,78-91
+  s_d03f9957873915::t_733ca8c859226c 26,33,64,67,69,95
+replay/internal/corpus/sdk_identity.go
+  s_d03f9957873915::t_24c420bb2615e5 21
+replay/drivers/antigravity/javascript/peer.mjs
+  s_d03f9957873915::t_24c420bb2615e5 94
+replay/internal/native/prepare_antigravity_approvals.go
+  s_d03f9957873915::t_24c420bb2615e5 1-30
+replay/data/scenarios/bindings/antigravity.json
+  s_d03f9957873915::t_24c420bb2615e5 20-45
+replay/internal/native/environment.go
+  s_d03f9957873915::t_24c420bb2615e5 235-237
+replay/drivers/antigravity/javascript/cli.mjs
+  s_d03f9957873915::t_24c420bb2615e5 5,10,74-77
+replay/drivers/antigravity/javascript/package.json
+  s_d03f9957873915::t_24c420bb2615e5 10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0239513a0474fa5b676c83c71fec9d7aa97f3918",
+  "prompts": {},
+  "sessions": {
+    "s_d03f9957873915": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2385f-1c75-79e3-a553-8ddd4d216b3b",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

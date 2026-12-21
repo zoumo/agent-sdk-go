@@ -1,0 +1,51 @@
+client/opencode/formal_behavior_test.go
+  s_a7f2008fad1256::t_7ac8a69ef98ec5 1-160
+verification/opencode/manifest.toml
+  s_a7f2008fad1256::t_3a4b7dd1a85823 42-43,48-49,54-55,66-67,72-73
+  s_a7f2008fad1256::t_f1afb69d399c92 37
+  s_a7f2008fad1256::t_0d5cc09f1cd9f3 4,10
+  s_a7f2008fad1256::t_68a360ef64f080 60
+  s_a7f2008fad1256::t_f32342b95ca9e1 61
+verification/opencode/OpenCodeLifecycle.tla
+  s_a7f2008fad1256::t_db785d5052e176 69-70
+  s_a7f2008fad1256::t_e8e160b9bb5d31 2,17,115
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "01389d33bbbb998fc0c5593a2105f71546c09e7a",
+  "prompts": {},
+  "sessions": {
+    "s_a7f2008fad1256": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a291db-62fb-7493-899e-3be9f25e6b68",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_042ef80010f3c1": 7,
+    "t_0d5cc09f1cd9f3": 6,
+    "t_2e833397b919e7": 6,
+    "t_2f59fd8108a391": 6,
+    "t_3460a4043fc16e": 7,
+    "t_3a4b7dd1a85823": 6,
+    "t_40c3c8fd093a30": 7,
+    "t_68a360ef64f080": 7,
+    "t_7ac8a69ef98ec5": 6,
+    "t_8812554db9a021": 5,
+    "t_9a275727866106": 7,
+    "t_a59eac59484e3b": 6,
+    "t_a67072b20c2ad4": 6,
+    "t_b8a0ccd3a03c37": 7,
+    "t_ba012317beef4b": 7,
+    "t_c215158f48d6ec": 7,
+    "t_db785d5052e176": 6,
+    "t_e34e8bdec21b54": 6,
+    "t_e8e160b9bb5d31": 7,
+    "t_f1afb69d399c92": 6,
+    "t_f32342b95ca9e1": 8
+  }
+}

@@ -1,0 +1,33 @@
+agent/claude/history_messages.go
+  s_0f0c45d096e58d::t_a8f49292d4efa3 1-264
+agent/claude/resume.go
+  s_0f0c45d096e58d::t_a8f49292d4efa3 101-102,117,180-181,184
+agent/claude/history_test.go
+  s_0f0c45d096e58d::t_a8f49292d4efa3 1-362
+agent/claude/doc.go
+  s_0f0c45d096e58d::t_a8f49292d4efa3 15-17
+harness/modules/claude/design.md
+  s_0f0c45d096e58d::t_a8f49292d4efa3 18,43-51
+agent/claude/core.go
+  s_0f0c45d096e58d::t_a8f49292d4efa3 117,128,151-159,189-194,205,236,266-270,354-356
+agent/claude/docs/session.md
+  s_0f0c45d096e58d::t_a8f49292d4efa3 15-21
+agent/claude/history.go
+  s_0f0c45d096e58d::t_a8f49292d4efa3 1-211
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c4ef80df066afbdc3b258341cc5dcea4db91c06d",
+  "prompts": {},
+  "sessions": {
+    "s_0f0c45d096e58d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22d09-a1a3-7210-95aa-dc73948b52b0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

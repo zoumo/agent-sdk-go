@@ -1,0 +1,20 @@
+harness/modules/agent/runtime.tsp
+  s_1e124edcc86949::t_fa2f819ee369ac 1-97,99-104,106,108-109,111-112,114-115,117-118,120-121,123-157,159-160,162-167,171-180,187-202,207-243,252-270,274-279,281-291,297-331,333-336
+  s_1e124edcc86949::t_85d217433744d2 98,105,107,110,113,116,119,122,158,161,168-170,181-186,203-206,244-251,271-273,280,292-296,332
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b29f37b3d12ec5c23fab6216700e9cf43041905e",
+  "prompts": {},
+  "sessions": {
+    "s_1e124edcc86949": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22b2d-0f4d-7952-a2ab-2d72bc22098b",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

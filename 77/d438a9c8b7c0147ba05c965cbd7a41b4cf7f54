@@ -1,0 +1,43 @@
+agent/claude/docs/session.md
+  s_489245ef1cb961::t_cd687105880495 15-21
+agent/claude/history_messages.go
+  s_489245ef1cb961::t_30129128069b75 44-58,64,70-71,92
+  s_489245ef1cb961::t_3f09f8d32e726e 1-43,59-63,65-69,72-91,93-94,98,100-101,103-123,150-258
+  s_489245ef1cb961::t_f232abe5f8a99e 95-97,99,102,124-149
+  s_489245ef1cb961::t_41341bf2b1148a 259-264
+harness/modules/claude/design.md
+  s_489245ef1cb961::t_cd687105880495 18,43-51
+agent/claude/history.go
+  s_489245ef1cb961::t_8f28a4eef5218b 1-10,13-46,50,52-56,60-74,84-110,112-126,130-164,170,172-185,196-199,202-211
+  s_489245ef1cb961::t_30129128069b75 12,57,75-83,165-169,171,186-195
+  s_489245ef1cb961::t_3f09f8d32e726e 47-49,51,111
+  s_489245ef1cb961::t_f232abe5f8a99e 11,58-59,127-129,200-201
+agent/claude/history_test.go
+  s_489245ef1cb961::t_e49cd9c300f472 238-327,334-345,362
+  s_489245ef1cb961::t_30129128069b75 102-103,175
+  s_489245ef1cb961::t_f232abe5f8a99e 328-333
+  s_489245ef1cb961::t_1818f0a7386ffd 1-31,33-101,104-174,176-221,223-237
+  s_489245ef1cb961::t_437410b33b1649 32,222,346-361
+agent/claude/doc.go
+  s_489245ef1cb961::t_cd687105880495 15-17
+agent/claude/core.go
+  s_489245ef1cb961::t_8db49b474bd639 117,128,151-159,189-194,205,236,266-270,354-356
+agent/claude/resume.go
+  s_489245ef1cb961::t_9bdb2fbed1a80b 101-102,117,180-181,184
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "77d438a9c8b7c0147ba05c965cbd7a41b4cf7f54",
+  "prompts": {},
+  "sessions": {
+    "s_489245ef1cb961": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22d45-0633-76d0-ac0f-cc77b341593a",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

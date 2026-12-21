@@ -1,0 +1,31 @@
+agent/antigravity/session_test.go
+  s_fed3a4e1d756c4::t_da227f51a91002 23,107,129,131,137
+tests/simulation/driver/antigravity_recording.go
+  s_fed3a4e1d756c4::t_2f95b120e4330a 1-74
+tests/simulation/driver/antigravity_workflows.go
+  s_fed3a4e1d756c4::t_8c9541de2c7182 8,35,71,96-100,102,104-105,107-108
+  s_fed3a4e1d756c4::t_eebcba87a912b9 172,181-182,196-199
+tests/simulation/driver/antigravity_mcp.go
+  s_fed3a4e1d756c4::t_4177629033e659 107,138-139,155
+  s_fed3a4e1d756c4::t_fd669098943471 10
+agent/antigravity/events.go
+  s_fed3a4e1d756c4::t_da227f51a91002 27
+tests/simulation/driver/antigravity.go
+  s_fed3a4e1d756c4::t_4177629033e659 118
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e1a4a24e1a407b2aa0aff90357b089b1bd3c0527",
+  "prompts": {},
+  "sessions": {
+    "s_fed3a4e1d756c4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239d1-feed-7f11-bfe4-d6284c2cf997",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

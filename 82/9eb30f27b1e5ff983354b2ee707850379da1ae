@@ -1,0 +1,26 @@
+agent/codex/session.go
+  s_c42cc7e0fb5e53::t_89b5c3a12e7119 35,521,533-537,554
+agent/codex/background_terminals_test.go
+  s_c42cc7e0fb5e53::t_c9aec6c1b07242 227,293-299,325
+  s_c42cc7e0fb5e53::t_b43515817fe888 233-234,268-271,278-283,286-288,307,309,313,316,322-324,326-331
+agent/codex/background_terminals.go
+  s_c42cc7e0fb5e53::t_89b5c3a12e7119 57,62-75,108,129,147,161-163,166-167
+agent/codex/session_recovery.go
+  s_c42cc7e0fb5e53::t_89b5c3a12e7119 256-257
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "829eb30f27b1e5ff983354b2ee707850379da1ae",
+  "prompts": {},
+  "sessions": {
+    "s_c42cc7e0fb5e53": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27119-2618-7242-9033-bff3c2cca7ca",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

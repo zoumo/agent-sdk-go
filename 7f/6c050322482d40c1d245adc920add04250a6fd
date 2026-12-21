@@ -1,0 +1,22 @@
+agent/codex/main_turn.go
+  s_2f61b8b675f0fb::t_d823750aa8d89d 198-199
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "7f6c050322482d40c1d245adc920add04250a6fd",
+  "prompts": {},
+  "sessions": {
+    "s_2f61b8b675f0fb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28849-102d-7233-8693-c4316f815727",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_d823750aa8d89d": 3
+  }
+}

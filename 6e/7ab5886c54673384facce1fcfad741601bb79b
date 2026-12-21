@@ -1,0 +1,63 @@
+client/codex/stream.go
+  s_6fa5c2e22d11c8::t_b52409a9ce6906 13-16
+agent/codex/session_recovery_test.go
+  s_6fa5c2e22d11c8::t_a2040b1a70b011 29-37,178-185,188-196,199-204
+harness/index.md
+  s_6fa5c2e22d11c8::t_8e731461f5b97f 14
+harness/modules/agent/events.md
+  s_6fa5c2e22d11c8::t_8e731461f5b97f 33-50
+agent/codex/session_recovery_internal_test.go
+  s_6fa5c2e22d11c8::t_02daddba1f6d2a 25-28,37,56,75-76
+agent/codex/checkpoint.go
+  s_6fa5c2e22d11c8::t_3c36cb35cd44cb 69-70,79-81,87-90,95-100,111-112,115-117,126,146,158-163,173,188,200,202-205,212
+  s_6fa5c2e22d11c8::t_7e7f5522dc1b66 77,181-183
+  s_6fa5c2e22d11c8::t_7b096e813719e1 1-68,71-76,78,82-86,91-94,101-110,113-114,118-125,127-145,147-157,164-172,174-180,184-187,189-199,201,206-211,213-217
+agent/internal/eventstream/replay_test.go
+  s_6fa5c2e22d11c8::t_7e7f5522dc1b66 117,119-121
+agent/internal/eventstream/eventstream.go
+  s_6fa5c2e22d11c8::t_7e7f5522dc1b66 73-74,85-93,101,110,112,136
+internal/codexbridge/bridge.go
+  s_6fa5c2e22d11c8::t_b52409a9ce6906 16-17
+agent/codex/checkpoint_internal_test.go
+  s_6fa5c2e22d11c8::t_8c26e54c416e43 1-4,6-20,22,25-40,42-54,56-60,62-66,68,72-77,79,84-88,90,98-100,105,109,116,130-133,141-142,148,150-154,192,199,203-204,207,209-210,213-214,222-228,232,245-248,250-253,259-261,273-274,277,279,283,285-286,291-293,298-300,302-305
+  s_6fa5c2e22d11c8::t_9c900276164722 155-191,236,276,281,287
+  s_6fa5c2e22d11c8::t_fd4b6912b35f08 5,21,23-24,41,55,61,67,69-71,78,80-83,89,91-97,101-104,106-108,110-115,117-129,134-140,143-147,149,193-198,200-202,205-206,208,211-212,215-221,229-231,233-235,237-244,249,254-258,262-272,275,278,280,282,284,288-290,294-297,301
+harness/modules/agent/design.md
+  s_6fa5c2e22d11c8::t_8e731461f5b97f 92-93,100-104
+  s_5aad41055793f9::t_da0c1d1a5d3688 105
+agent/codex/session.go
+  s_6fa5c2e22d11c8::t_b52409a9ce6906 35-36,421-422,440,448
+  s_6fa5c2e22d11c8::t_7e7f5522dc1b66 460-466
+harness/log.md
+  s_6fa5c2e22d11c8::t_8e731461f5b97f 5-6
+agent/codex/session_recovery.go
+  s_6fa5c2e22d11c8::t_b52409a9ce6906 15,267-270,281-284
+harness/modules/codex/native-protocol.md
+  s_6fa5c2e22d11c8::t_8e731461f5b97f 66-71
+harness/modules/agent/events.tsp
+  s_6fa5c2e22d11c8::t_8e731461f5b97f 160-165
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6e7ab5886c54673384facce1fcfad741601bb79b",
+  "prompts": {},
+  "sessions": {
+    "s_5aad41055793f9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a41-cede-7462-ace0-61e728da8ea1",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_6fa5c2e22d11c8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a48-9eb5-7020-8cfa-5f34d7183222",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

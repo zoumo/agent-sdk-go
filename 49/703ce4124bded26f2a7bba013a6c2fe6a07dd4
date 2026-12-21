@@ -1,0 +1,27 @@
+client/codex/scripts/test_ci_checks.py
+  s_8e89fd82c2481e::t_6c6a48d9a9af26 310,323-328,401-494,512-513
+scripts/test_timing.py
+  s_8e89fd82c2481e::t_6c6a48d9a9af26 41,49-51,54,72,94-99,107,109-110,113-115,119,121,123-124,126
+docs/testing.md
+  s_8e89fd82c2481e::t_a631ce84168a4b 232-233
+  s_8e89fd82c2481e::t_6c6a48d9a9af26 194,227-230,234-240
+  s_8e89fd82c2481e::t_9cf2caac5d8569 231
+mise-tasks/sdk/test/acceptance/consumer
+  s_8e89fd82c2481e::t_6c6a48d9a9af26 5-8,11-14,18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "49703ce4124bded26f2a7bba013a6c2fe6a07dd4",
+  "prompts": {},
+  "sessions": {
+    "s_8e89fd82c2481e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22297-ecd0-7b81-8dac-8f120aaccca8",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

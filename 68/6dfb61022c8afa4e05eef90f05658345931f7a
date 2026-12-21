@@ -1,0 +1,27 @@
+verification/eventstream/manifest.toml
+  s_559162a70ca45b::t_a658405647224a 2,22,24,55,66,72,80,83,86-88,90,93
+verification/input/manifest.toml
+  s_559162a70ca45b::t_0b8846f9aa8bab 2,42,50,61-62,91,93
+verification/interactionledger/manifest.toml
+  s_559162a70ca45b::t_93238f89a474eb 2,92,100,111-112,144,147
+verification/interrupt/manifest.toml
+  s_559162a70ca45b::t_a05d80c3999e81 2,35,43,54-55,88-89,108,163
+verification/native-event-source-review.md
+  s_559162a70ca45b::t_b93f280b88bbaa 3-20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "686dfb61022c8afa4e05eef90f05658345931f7a",
+  "prompts": {},
+  "sessions": {
+    "s_559162a70ca45b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2707d-a9b3-7861-9d6a-a93f280a8dd4",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

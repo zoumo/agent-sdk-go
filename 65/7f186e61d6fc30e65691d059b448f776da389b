@@ -1,0 +1,69 @@
+agent/claude/session_integration_test.go
+  s_393fba3b4dfd2e::t_36314f6415fc34 7
+  s_8e725020f2f8f4::t_29346fc3b8330c 68-71,107
+client/claude/client.go
+  s_393fba3b4dfd2e::t_da88d5bc0088d9 309,867,869,881-883,906,910-913,920,926-944,970-973,981,1001,1010-1013,1015-1016,1027-1028,1034-1039
+  s_393fba3b4dfd2e::t_f92a3576c5a985 1040
+agent/claude/native_events_integration_test.go
+  s_393fba3b4dfd2e::t_f1b85b647582d7 1-151
+agent/claude/events.go
+  s_393fba3b4dfd2e::t_1ecf2ca4aa35ba 53-54,83,1138-1139,1144,1153,1249-1253
+agent/claude/resume_status_test.go
+  s_393fba3b4dfd2e::t_a6bb4573080202 11,26,54,60-64,69
+client/claude/session_claim.go
+  s_393fba3b4dfd2e::t_da88d5bc0088d9 8-9,84-91,104-110,114
+harness/modules/claude/design.md
+  s_393fba3b4dfd2e::t_f274b7cf9dbe95 20-25,65
+agent/claude/event_parity_integration_test.go
+  s_8e725020f2f8f4::t_d828d6528c994c 220
+  s_393fba3b4dfd2e::t_2d41f83d689508 184,850-866,874-885
+  s_393fba3b4dfd2e::t_8c09e35872a67f 713-714
+agent/claude/context_sampling_integration_test.go
+  s_8e725020f2f8f4::t_fa9f17e7e42348 102
+agent/claude/core.go
+  s_393fba3b4dfd2e::t_a3934aa012fbba 14,336-339,341,343
+client/claude/session.go
+  s_393fba3b4dfd2e::t_bbf7b255c0ddb2 12
+  s_393fba3b4dfd2e::t_a3934aa012fbba 75-77,105,371-379,383-412,414-416,419-421,432,443-447
+internal/claudecontrol/context.go
+  s_393fba3b4dfd2e::t_a3934aa012fbba 3-19
+agent/claude/session.go
+  s_393fba3b4dfd2e::t_cf86a729cab37d 438-453,477-479,486-487,491-530,532
+harness/modules/client/session.md
+  s_393fba3b4dfd2e::t_6fd2afc7ee98cc 431-432
+client/claude/stream.go
+  s_393fba3b4dfd2e::t_a3934aa012fbba 72
+  s_393fba3b4dfd2e::t_876fdb6c18a3d7 11
+agent/claude/additional_system_prompt_test.go
+  s_393fba3b4dfd2e::t_b2470f46424bc3 285-294
+agent/claude/elicitation_test.go
+  s_393fba3b4dfd2e::t_b87df7368466e5 142
+agent/claude/formal_interrupt_test.go
+  s_393fba3b4dfd2e::t_9f2283ecc13f30 21-28
+agent/claude/resume.go
+  s_393fba3b4dfd2e::t_d311c16d532e58 355-358
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "657f186e61d6fc30e65691d059b448f776da389b",
+  "prompts": {},
+  "sessions": {
+    "s_393fba3b4dfd2e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a270dc-c2fa-7731-a3da-4141a8c246b9",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    },
+    "s_8e725020f2f8f4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a270d1-80f5-7a11-8a82-c0c1b0d38081",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

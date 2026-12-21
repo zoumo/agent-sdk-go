@@ -1,0 +1,37 @@
+replay/internal/official/behavior_claude.go
+  s_be584ba42e6bc1::t_80ee1e87b34a82 84-89
+replay/data/behavior/catalog.json
+  s_be584ba42e6bc1::t_80ee1e87b34a82 1321,1335
+replay/data/scenarios/bindings/claude.json
+  s_be584ba42e6bc1::t_80ee1e87b34a82 362,364-369,381-382,384-387
+  s_be584ba42e6bc1::t_7a3086d01cba9b 361,388-389
+replay/internal/record/record.go
+  s_be584ba42e6bc1::t_80ee1e87b34a82 92
+replay/internal/corpus/claude_admission.go
+  s_be584ba42e6bc1::t_80ee1e87b34a82 28,59,64-68,109
+replay/internal/catalog/behavior_claude.go
+  s_be584ba42e6bc1::t_80ee1e87b34a82 47
+replay/internal/corpus/sdk_identity.go
+  s_be584ba42e6bc1::t_80ee1e87b34a82 61
+replay/drivers/claude/typescript/src/admission.ts
+  s_be584ba42e6bc1::t_a5f41158057959 13-14,33,51-56,335-395
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "3747ea760317a8c81813b021ff149b19b40adfa5",
+  "prompts": {},
+  "sessions": {
+    "s_be584ba42e6bc1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28efe-0b1e-7500-baaf-7c808212d5da",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_80ee1e87b34a82": 3
+  }
+}

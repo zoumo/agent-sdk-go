@@ -1,0 +1,141 @@
+agent/README.md
+  s_559162a70ca45b::t_bd2777cea31aa4 3-9
+agent/antigravity/core.go
+  s_559162a70ca45b::t_91ed233cbfcf30 12,43-45,65,147,198,235
+agent/antigravity/events.go
+  s_559162a70ca45b::t_bbc6625796efb1 15,20,25,33-41,55,104,128,134,136-137,169,171,205,210,239
+agent/antigravity/interactions.go
+  s_559162a70ca45b::t_ede2670fb6f67c 47-51,61-65,77,94
+agent/antigravity/prompt_completion_test.go
+  s_559162a70ca45b::t_ccf5e09ed99d4b 117,227,290-291
+agent/antigravity/session.go
+  s_559162a70ca45b::t_0becbfcae6019d 20-28,61,67-70,96-98
+agent/antigravity/session_test.go
+  s_559162a70ca45b::t_7a18ef0159429e 139-146,157-158,232,311,348,366,427,543,569,686,857
+agent/antigravity/update_bench_test.go
+  s_559162a70ca45b::t_0be3d9831c37ba 26-27
+agent/claude/context_sampling_integration_test.go
+  s_559162a70ca45b::t_f5fe08b4413451 102
+agent/claude/core.go
+  s_559162a70ca45b::t_6986db0779945b 405
+agent/claude/doc.go
+  s_559162a70ca45b::t_b3ad7dda97c240 32
+agent/claude/elicitation_test.go
+  s_559162a70ca45b::t_69de57c43ca7cf 143,145
+agent/claude/event_parity_integration_test.go
+  s_559162a70ca45b::t_286bc74c109214 185-186,189,212-221,841-844
+agent/claude/events.go
+  s_559162a70ca45b::t_66f3081567dc31 1128,1230,1259-1264,1311
+agent/claude/resume_status_test.go
+  s_559162a70ca45b::t_defdc94c2ed126 171-172
+agent/claude/session.go
+  s_559162a70ca45b::t_61aaea85f7fc43 5,14,34-41,79,90-96,140,455,471-487
+agent/claude/session_integration_test.go
+  s_559162a70ca45b::t_504a11775e5c74 67-71,85-87,103-107
+agent/claude/session_internal_test.go
+  s_559162a70ca45b::t_6888b3ccea747b 330-331,333,454,785
+agent/claude/tests/e2e/unified_open_test.go
+  s_559162a70ca45b::t_e120a4036bf1d2 69,75-76,79,108,127-137,139-140
+agent/codex/checkpoint.go
+  s_559162a70ca45b::t_70c9a603b874e5 61,63-67,79,99-101,104-106,108,112-113,211
+agent/codex/core.go
+  s_559162a70ca45b::t_88e6ee048e8c0c 390
+agent/codex/event_parity_test.go
+  s_559162a70ca45b::t_31d2024adfb3de 98,110-113,204,207,211,214,216,219,222,225-226,229,443,446,451-452,454,460-465,556,560,563,566,569,572,605,609,612,654-655,658,662-663,666,697-698,701
+agent/codex/events.go
+  s_559162a70ca45b::t_f33d164db33339 692-695,741-751,753-763,765-770,772,799
+agent/codex/interactions_test.go
+  s_559162a70ca45b::t_bfa04d6689b608 38-41,54,368,370,373,441-442,445
+agent/codex/session.go
+  s_559162a70ca45b::t_917e89ed22ea07 14,43,70,73-78,510-516,518-520,522
+agent/codex/session_events_test.go
+  s_559162a70ca45b::t_e0e06e4fafe7b2 212-214
+agent/codex/session_recovery.go
+  s_559162a70ca45b::t_912b390202e050 437
+agent/event.go
+  s_559162a70ca45b::t_56311c54618cef 4,9,16-33,69-86,120-135
+agent/event_json.go
+  s_559162a70ca45b::t_fa2076c0288eec 19,32,53,69-78,88,144-145
+agent/event_test.go
+  s_559162a70ca45b::t_82ddeb3d015f2c 200-202,263-265,404,408,845,925-926,987-989,997
+agent/internal/eventenvelope/envelope.go
+  s_559162a70ca45b::t_ca62e4ab52e8e4 46,56,60,89
+agent/internal/eventenvelope/interaction.go
+  s_559162a70ca45b::t_2f2cce11f2a5a0 23-26
+agent/internal/eventenvelope/native.go
+  s_559162a70ca45b::t_4bec6e0055b086 1-77
+agent/internal/eventenvelope/native_test.go
+  s_559162a70ca45b::t_a788b011deb5f6 1-97
+agent/internal/telemetry/publication_test.go
+  s_559162a70ca45b::t_7773473c118feb 59,66
+agent/internal/telemetry/telemetry.go
+  s_559162a70ca45b::t_a58add66c5351b 69,71-74,76,80-81,86-93,103-104
+agent/native_event_test.go
+  s_559162a70ca45b::t_8400fc931e80c6 1-77
+agent/options.go
+  s_559162a70ca45b::t_fee19ae9b6cd47 19-21
+agent/payload_validation.go
+  s_559162a70ca45b::t_e532208c671d02 97-101
+agent/payloads.go
+  s_559162a70ca45b::t_3efe6bebc8e287 189-199,202
+agent/pi/core.go
+  s_559162a70ca45b::t_da7796f1ca1827 263
+agent/pi/core_test.go
+  s_559162a70ca45b::t_5586e4a4409e05 386
+agent/pi/events.go
+  s_559162a70ca45b::t_6728941c228479 24,164-167,174
+agent/pi/inject_test.go
+  s_559162a70ca45b::t_dd379e67f71b96 92-93,123-124
+agent/pi/process_test.go
+  s_559162a70ca45b::t_fd9f9028e5f7ea 126,130,132-135,138,142
+agent/pi/session.go
+  s_559162a70ca45b::t_fe2ae34e717681 11,32,49,52-55
+agent/pi/tests/componentintegration/history_test.go
+  s_559162a70ca45b::t_179c212542abd5 168
+agent/pi/tests/e2e/inject_test.go
+  s_559162a70ca45b::t_5d045856e3333e 300
+agent/pi/tests/e2e/session_interactions_test.go
+  s_559162a70ca45b::t_f21d0611a7a582 192
+agent/pi/tests/simulation/extension_inject.go
+  s_559162a70ca45b::t_fe0a29b06673d4 183-184,194,199
+agent/pi/tests/simulation/extension_inject_test.go
+  s_559162a70ca45b::t_49ea3145fb4e31 58-60
+agent/pi/tests/simulation/extension_interaction.go
+  s_559162a70ca45b::t_7f6d3b442ed4b9 191,193
+agent/pi/tests/system/system_test.go
+  s_559162a70ca45b::t_0f3750f90621b0 72,89,169,188,215,228-230
+agent/pi/title_test.go
+  s_559162a70ca45b::t_7d1fbbc547aebf 161-162
+agent/session_config_surface_test.go
+  s_559162a70ca45b::t_6504cacfaad01d 107
+client/codex/tests/simulation/admission.go
+  s_559162a70ca45b::t_ba93a7a4458187 284
+harness/acceptance/validation-cases.md
+  s_559162a70ca45b::t_7521951ffafb5b 304-305
+harness/modules/agent/core.tsp
+  s_559162a70ca45b::t_80daa5cd3d8713 281-283
+harness/modules/agent/event-examples.tsp
+  s_559162a70ca45b::t_8e6167faa261e5 23-26,140,142-143
+harness/modules/agent/events.md
+  s_559162a70ca45b::t_20f6af4991f7b1 177-190
+harness/modules/agent/events.tsp
+  s_559162a70ca45b::t_dc3e8f61fce76a 17,38,67,108,122-126,141-155,173,176-178
+harness/modules/agent/session-options.md
+  s_559162a70ca45b::t_127ed4d5242952 13-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5afe042b4a60bff3133f371f5bc040d71cf3e025",
+  "prompts": {},
+  "sessions": {
+    "s_559162a70ca45b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2707d-a9b3-7861-9d6a-a93f280a8dd4",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

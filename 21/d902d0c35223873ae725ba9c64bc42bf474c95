@@ -1,0 +1,24 @@
+tests/simulation/driver/antigravity.go
+  s_ad236f4af85b3c::t_344805bda9b9ec 91-99
+  s_ad236f4af85b3c::t_e0c0c85b73ad99 90
+tests/simulation/driver/antigravity_admission.go
+  s_ad236f4af85b3c::t_344805bda9b9ec 37-52
+tests/simulation/antigravity_admission_test.go
+  s_ad236f4af85b3c::t_26cf36cabb510c 53-55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "21d902d0c35223873ae725ba9c64bc42bf474c95",
+  "prompts": {},
+  "sessions": {
+    "s_ad236f4af85b3c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23aa2-918e-7760-81b5-a7e278b51a70",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    }
+  }
+}

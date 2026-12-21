@@ -1,0 +1,19 @@
+agent/codex/session_recovery_test.go
+  s_2f605306ba4709::t_66c909d7900484 95,207-219,234-236
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5b2d44d798a977057513193854f2873082315fb4",
+  "prompts": {},
+  "sessions": {
+    "s_2f605306ba4709": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a14-a6fb-7901-9852-0fca4b81cc10",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,30 @@
+go.mod
+  s_d899c882f17b34::t_9dbea444422072 7
+client/codex/tests/componentintegration/remote_security_test.go
+  s_d899c882f17b34::t_51ef3ff5c2c477 879-887,893-897
+client/codex/remote.go
+  s_d899c882f17b34::t_dbd8365a3cedf7 179-185
+go.sum
+  s_d899c882f17b34::t_197d077333a5b3 9-10,57-58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "0044e4f9855ba015e9b20fbaf4f7523e4d9ef2ef",
+  "prompts": {},
+  "sessions": {
+    "s_d899c882f17b34": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f0a-f1cf-7c42-913e-b65cdadb280b",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_51ef3ff5c2c477": 5,
+    "t_9dbea444422072": 5,
+    "t_dbd8365a3cedf7": 5
+  }
+}

@@ -1,0 +1,21 @@
+tests/simulation/gate_test.go
+  s_ffc59febcd8ca2::t_ef2bb62add6721 21
+tests/replay/e2e/official_verify_test.go
+  s_ffc59febcd8ca2::t_ef2bb62add6721 304
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b31e405d7b5e246c5bbffcf56b01193c14efbecb",
+  "prompts": {},
+  "sessions": {
+    "s_ffc59febcd8ca2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22363-e831-79a3-a2ae-f7dafd90d25a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

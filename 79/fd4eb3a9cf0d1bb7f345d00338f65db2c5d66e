@@ -1,0 +1,26 @@
+verification/input/manifest.toml
+  s_2f61b8b675f0fb::t_21e95477ca467f 2,101
+verification/interactionledger/manifest.toml
+  s_2f61b8b675f0fb::t_21e95477ca467f 2,132
+verification/interrupt/manifest.toml
+  s_2f61b8b675f0fb::t_21e95477ca467f 2,75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "79fd4eb3a9cf0d1bb7f345d00338f65db2c5d66e",
+  "prompts": {},
+  "sessions": {
+    "s_2f61b8b675f0fb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28849-102d-7233-8693-c4316f815727",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_21e95477ca467f": 3
+  }
+}

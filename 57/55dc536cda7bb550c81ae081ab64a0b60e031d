@@ -1,0 +1,22 @@
+agent/codex/archive_stop_test.go
+  s_25d5c7acad7a80::t_ddf5a14b4559f6 16-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "5755dc536cda7bb550c81ae081ab64a0b60e031d",
+  "prompts": {},
+  "sessions": {
+    "s_25d5c7acad7a80": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a284f6-b22a-7723-98b1-018d22f15e96",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_ddf5a14b4559f6": 2
+  }
+}

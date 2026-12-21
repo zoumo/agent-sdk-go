@@ -1,0 +1,45 @@
+agent/codex/background_terminals.go
+  s_22035b1dc863d5::t_76bde38e3a0edd 1-161
+agent/codex/background_terminals_test.go
+  s_22035b1dc863d5::t_ee2afda12550c8 1-222
+agent/codex/session.go
+  s_22035b1dc863d5::t_924fc625f04343 34,455-456,507,509-517,529-546,548
+agent/codex/session_recovery_internal_test.go
+  s_22035b1dc863d5::t_5546a9bfc64baa 27-28,33-34,75-85
+client/codex/background_terminals.go
+  s_22035b1dc863d5::t_fcbbd32ba5a9a7 1-100
+client/codex/background_terminals_test.go
+  s_22035b1dc863d5::t_656adfbf8ca37e 1-44
+client/codex/docs/protocol/capabilities.json
+  s_22035b1dc863d5::t_9f2a719818a9bb 945-946,958-962,967-968,980-984
+client/codex/docs/protocol/sources.json
+  s_22035b1dc863d5::t_2e2bf8718dadf8 494
+client/codex/scripts/generate_protocol.py
+  s_22035b1dc863d5::t_d2e00783e08664 29-30
+client/codex/types/schema.json
+  s_22035b1dc863d5::t_2273b2fdd6580b 29-32,5156-5283
+client/codex/types/schema_generated_test.go
+  s_22035b1dc863d5::t_97853295e5a157 317-326
+client/codex/types/types_generated.go
+  s_22035b1dc863d5::t_bfbe27ded836fa 3173-3242
+harness/modules/agent/provider-matrix.md
+  s_22035b1dc863d5::t_2b1c7c5feb29a4 134
+harness/modules/codex/native-protocol.md
+  s_22035b1dc863d5::t_db1863a161db06 62-71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "52e8f9a37c0ea9c1cb14a96257d56a7bc9cd4549",
+  "prompts": {},
+  "sessions": {
+    "s_22035b1dc863d5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26f5d-73ac-70b2-9004-453bfd4cff21",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

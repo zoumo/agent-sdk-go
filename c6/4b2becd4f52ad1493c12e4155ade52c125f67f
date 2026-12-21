@@ -1,0 +1,61 @@
+tests/replay/componentintegration/library/helpers_test.go
+  s_58ed787b4fd062::t_eba12e1422464a 4
+tests/replay/build/test_build_checkout.py
+  s_58ed787b4fd062::t_45dcb9ab742a5c 25,153
+client/codex/tests/component/request_test.go
+  s_58ed787b4fd062::t_8a9645fac184e2 1-11
+replay/docs/library-entry-spec.md
+  s_58ed787b4fd062::t_bf49198197b737 69,74
+internal/testsupport/codex/request.go
+  s_58ed787b4fd062::t_0f87050f8f61f8 1-43
+tests/replay/build/library_parity_test.go
+  s_58ed787b4fd062::t_eba12e1422464a 17,24
+internal/testsupport/replaytest/cli.go
+  s_58ed787b4fd062::t_eba12e1422464a 1-35
+scripts/test-sdk.sh
+  s_58ed787b4fd062::t_6539129766dff8 138,151,154-156
+  s_58ed787b4fd062::t_8a9645fac184e2 141
+  s_58ed787b4fd062::t_a21ea8ddc0a1ec 71-73,91,103-105,115,119-126,130,133-135,139-140,142-143,147-150,152-153,161,165,169,171-172,174,184,190-195
+tests/replay/componentintegration/library/testmain_test.go
+  s_58ed787b4fd062::t_eba12e1422464a 7
+client/codex/scripts/test_ci_checks.py
+  s_58ed787b4fd062::t_8a9645fac184e2 382,392-393
+  s_58ed787b4fd062::t_d8262bfff8d65d 240,283-286,350-360,378-381,383-389,394-397,400-437,500,504,513,516
+tests/replay/system/library/testmain_test.go
+  s_58ed787b4fd062::t_eba12e1422464a 7
+agent/pi/tests/component/mcp_test.go
+  s_58ed787b4fd062::t_eba12e1422464a 1-52
+docs/testing.md
+  s_58ed787b4fd062::t_b52772c7ae16de 66-84
+scripts/check-test-selection.go
+  s_58ed787b4fd062::t_df9b0555f2f9b1 7,65,78-81,86
+  s_58ed787b4fd062::t_4c793022d7b497 1-6,8-64,66-77,82-85,87-179
+scripts/test-replay.sh
+  s_58ed787b4fd062::t_a21ea8ddc0a1ec 9-12,16-17,33-34,39-40,49-55,58,63-66,71,73-77,84-87
+tests/replay/system/build/cli_test.go
+  s_58ed787b4fd062::t_eba12e1422464a 15
+client/codex/tests/componentintegration/remote_contract_test.go
+  s_58ed787b4fd062::t_0f87050f8f61f8 27,224
+tests/replay/build/library_process_report_test.go
+  s_58ed787b4fd062::t_eba12e1422464a 15,20,65,155
+tests/replay/system/library/helpers_test.go
+  s_58ed787b4fd062::t_eba12e1422464a 12
+scripts/offline-test.sh
+  s_58ed787b4fd062::t_4c793022d7b497 32-44,46-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c64b2becd4f52ad1493c12e4155ade52c125f67f",
+  "prompts": {},
+  "sessions": {
+    "s_58ed787b4fd062": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a226e6-49ad-7363-a8e0-b3627aec3e09",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

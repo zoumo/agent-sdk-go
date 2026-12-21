@@ -1,0 +1,27 @@
+mise-tasks/replay/test/_default
+  s_8e89fd82c2481e::t_85f637ad0e41ca 1-3
+mise-tasks/replay/test/component
+  s_8e89fd82c2481e::t_43c6fea883eceb 1-3
+mise-tasks/replay/test/component-integration
+  s_8e89fd82c2481e::t_7caf4746bef173 1-3
+mise-tasks/replay/test/system
+  s_8e89fd82c2481e::t_8bb3524377a633 1-3
+scripts/test-replay.sh
+  s_8e89fd82c2481e::t_f0b0453c216611 1-142
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8ed17f67884d459dd6e09ed870619d329565d384",
+  "prompts": {},
+  "sessions": {
+    "s_8e89fd82c2481e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22297-ecd0-7b81-8dac-8f120aaccca8",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

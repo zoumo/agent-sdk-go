@@ -1,0 +1,56 @@
+client/claude/client.go
+  s_c0b03bbb99297c::t_47a8d6069c0234 263,831-832,834-838,858,870,872-892,894,913,916,918-924
+internal/claudecontrol/context.go
+  s_c0b03bbb99297c::t_b519c48c5fc889 29,31-34,37-39
+client/claude/context_summary.go
+  s_c0b03bbb99297c::t_be6d16a76b8bbd 22-23,29,33,35-36,41-42
+agent/claude/context_sampling_integration_test.go
+  s_c0b03bbb99297c::t_add9ae3dbd7c02 249-255,283
+agent/claude/sampling_native_integration_test.go
+  s_c0b03bbb99297c::t_7758eab2ee5f20 61-70,83,107
+  s_c0b03bbb99297c::t_5dde2909c5a22a 9,25-26,36,38-40,78,80-81,89,91,104,119-120,124-125,131-134
+  s_c0b03bbb99297c::t_270ad4a4372994 4,7-8,23-24,27-35,37,41-60,71-77,79,82,84-88,90,92-103,105-106,108-118,121-123,126-130,135-151
+  s_6fe5c26ed212b4::t_dd97f106b7e0a4 152
+harness/modules/claude/design.md
+  s_c0b03bbb99297c::t_411bd5a2965ace 26-28
+agent/claude/native_events_integration_test.go
+  s_c0b03bbb99297c::t_f367578bc28fe6 5,54-55,138-141,143-149
+  s_c0b03bbb99297c::t_ff13a68ca61aca 142
+agent/claude/session_config.go
+  s_c0b03bbb99297c::t_716160627f8ef3 32-33,35
+agent/claude/context_sampling.go
+  s_c0b03bbb99297c::t_8cde2863e07b84 107,123
+agent/claude/background.go
+  s_c0b03bbb99297c::t_8cde2863e07b84 53,78,95
+agent/claude/elicitation.go
+  s_c0b03bbb99297c::t_8cde2863e07b84 69
+agent/claude/events.go
+  s_c0b03bbb99297c::t_8cde2863e07b84 54,108,116,226,238,290,548,774,947,1228,1231
+  s_c0b03bbb99297c::t_3e0df4e5103d0f 1328-1336
+agent/claude/tests/e2e/unified_open_test.go
+  s_c0b03bbb99297c::t_905e24370cde5b 43,76,93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "427846885b02977b4136d06aba2332511cbed6b8",
+  "prompts": {},
+  "sessions": {
+    "s_6fe5c26ed212b4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26b27-bc2c-72c2-b89b-593b877a5f47",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_c0b03bbb99297c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27332-5c77-7e41-ba9b-31e94ad9eb59",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,24 @@
+verification/eventstream/manifest.toml
+  h_23989114018fcb 2,70,78,80
+verification/input/Input.tla
+  h_23989114018fcb 130-132,134-136,138,185,187,230,266
+verification/input/README.md
+  h_23989114018fcb 19,27,35,37,39,42,69
+verification/input/manifest.toml
+  h_23989114018fcb 2,18,33-34,86,101,105,107,138,151,190,212,214-220
+verification/interactionledger/manifest.toml
+  h_23989114018fcb 2,117,132,136,138
+verification/interrupt/manifest.toml
+  h_23989114018fcb 2,60,75,79,81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "bf7e25b5618c68d6ca3974fe73d6d3209a7f60bd",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

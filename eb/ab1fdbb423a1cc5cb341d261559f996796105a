@@ -1,0 +1,21 @@
+agent/claude/context_sampling_integration_test.go
+  s_9114981c6686a8::t_8c1d608591e4f9 81-135
+agent/claude/context_sampling.go
+  s_9114981c6686a8::t_8c1d608591e4f9 17,31,42,57,121,153
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "ebab1fdbb423a1cc5cb341d261559f996796105a",
+  "prompts": {},
+  "sessions": {
+    "s_9114981c6686a8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28d87-a41f-7fd2-b4a1-80a489ac0e0a",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

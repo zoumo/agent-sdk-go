@@ -1,0 +1,35 @@
+GLOSSARY.md
+  s_22035b1dc863d5::t_f5bba174381a1a 48,51-59
+harness/adr/0010-session-status-snapshot.md
+  s_22035b1dc863d5::t_a1e48ec438e64f 1-30
+harness/adr/0011-native-background-discovery.md
+  s_22035b1dc863d5::t_1b812750120928 1-40
+harness/adr/0012-background-cancel-capability.md
+  s_22035b1dc863d5::t_ad5ff337b4a429 1-32
+harness/index.md
+  s_22035b1dc863d5::t_5186352235cfde 60-62
+harness/log.md
+  s_22035b1dc863d5::t_44dc9f64ef5514 3-6
+harness/modules/agent/design.md
+  s_22035b1dc863d5::t_e3402635a04b1c 176-177
+harness/modules/agent/events.md
+  s_22035b1dc863d5::t_993feb14f2e1c4 104-105
+harness/modules/agent/provider-matrix.md
+  s_22035b1dc863d5::t_5d887e972fed38 134-135
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fadf5afef612a8031a962c2bf7a4b938479d54fe",
+  "prompts": {},
+  "sessions": {
+    "s_22035b1dc863d5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26f5d-73ac-70b2-9004-453bfd4cff21",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

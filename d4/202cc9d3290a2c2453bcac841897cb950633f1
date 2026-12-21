@@ -1,0 +1,49 @@
+agent/codex/checkpoint.go
+  s_5aad41055793f9::t_4d405b323114ab 1-217
+agent/codex/checkpoint_internal_test.go
+  s_5aad41055793f9::t_51ae2e9f2009a1 1-305
+agent/codex/session.go
+  s_5aad41055793f9::t_6c4431133baba5 35-36,421-422,440,448,460-466
+agent/codex/session_recovery.go
+  s_5aad41055793f9::t_9698cf78f08155 15,267-270,281-284
+agent/codex/session_recovery_internal_test.go
+  s_5aad41055793f9::t_feafa3d35d4635 25-28,37,56,75-76
+agent/codex/session_recovery_test.go
+  s_5aad41055793f9::t_a1bb6f3a5b854b 29-37,178-185,188-196,199-204
+agent/internal/eventstream/eventstream.go
+  s_5aad41055793f9::t_6d33414aee43c2 73-74,85-93,101,110,112,136
+agent/internal/eventstream/replay_test.go
+  s_5aad41055793f9::t_58440bd6510cc1 117,119-121
+client/codex/stream.go
+  s_5aad41055793f9::t_acf097394a4e86 13-16
+harness/index.md
+  s_5aad41055793f9::t_344061291a13c3 14
+harness/log.md
+  s_5aad41055793f9::t_370bad8bc90839 5-6
+harness/modules/agent/design.md
+  s_5aad41055793f9::t_c9ba2c9619912c 92-93,100-105
+harness/modules/agent/events.md
+  s_5aad41055793f9::t_3c8ae9015ea0cf 33-50
+harness/modules/agent/events.tsp
+  s_5aad41055793f9::t_088d4e9558c009 160-165
+harness/modules/codex/native-protocol.md
+  s_5aad41055793f9::t_41220194397e7d 66-71
+internal/codexbridge/bridge.go
+  s_5aad41055793f9::t_d6d975751920aa 16-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d4202cc9d3290a2c2453bcac841897cb950633f1",
+  "prompts": {},
+  "sessions": {
+    "s_5aad41055793f9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a41-cede-7462-ace0-61e728da8ea1",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

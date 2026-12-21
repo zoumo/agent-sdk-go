@@ -1,0 +1,35 @@
+agent/native_event_test.go
+  s_a23319edb3a400::t_d8f2073aaab110 20
+  s_a23319edb3a400::t_404ec4d8718483 111
+  s_a23319edb3a400::t_39425554069834 112-124,132-139
+  s_a23319edb3a400::t_4ce52127c844f2 140
+harness/modules/agent/events.md
+  s_a23319edb3a400::t_d8f2073aaab110 190-191
+agent/event_json.go
+  s_a23319edb3a400::t_d8f2073aaab110 4,6,8-10,76-80,85,161,212-252
+  s_c1f26dcfbd99a7::t_232cf661c9fe3d 253
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "705d7cb9bf7425c4eb0f3a8faefa84bcc47c1e66",
+  "prompts": {},
+  "sessions": {
+    "s_a23319edb3a400": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2736e-1650-7ae1-ab73-56ea9692863c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_c1f26dcfbd99a7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2736e-18e5-7a30-92a5-aaa25c1d6f2d",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

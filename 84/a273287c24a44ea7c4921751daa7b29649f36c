@@ -1,0 +1,64 @@
+harness/log.md
+  s_6c5c958680f810::t_4e134c48dfa3d3 15
+agent/codex/tests/e2e/mcp_peer_test.go
+  s_6c5c958680f810::t_4e134c48dfa3d3 82-83
+client/codex/types/codec.go
+  s_6c5c958680f810::t_4e134c48dfa3d3 20-23,215-217,323-325
+harness/modules/codex/native-protocol.md
+  s_6c5c958680f810::t_4e134c48dfa3d3 22-24
+client/codex/docs/protocol/capabilities.json
+  s_6c5c958680f810::t_4e134c48dfa3d3 1391,1408
+client/codex/tests/componentintegration/session_resume_test.go
+  s_6c5c958680f810::t_4e134c48dfa3d3 75-118,123,129,136,145-152,154-159
+agent/codex/history_pages.go
+  s_6c5c958680f810::t_4e134c48dfa3d3 205-206,227,257
+client/codex/options.go
+  s_6c5c958680f810::t_ee847fa9f750a2 141-144
+client/codex/types/turn_test.go
+  s_6c5c958680f810::t_4e134c48dfa3d3 13,69,71-73,77-84,88-93,95-101,106-156,158-161,163-193,195-196,198,200-238
+agent/codex/history_test.go
+  s_6c5c958680f810::t_4e134c48dfa3d3 179,185,312,315-316,323-327,335-357
+  s_6c5c958680f810::t_0720ee5b713256 358-361
+client/codex/scripts/generate_protocol.py
+  s_6c5c958680f810::t_4e134c48dfa3d3 141,169,372,374-375
+client/codex/types/schema_generated_test.go
+  s_6c5c958680f810::t_4e134c48dfa3d3 114,168,170-171,250-251,311,330,343,364-366,370,376,378,399,401,408-416,420-422,426,437,439,454,456,461,558,560,562,675,701,718-725,890-893
+client/codex/README.md
+  s_6c5c958680f810::t_4e134c48dfa3d3 112-174
+agent/codex/checkpoint.go
+  s_6c5c958680f810::t_ee847fa9f750a2 145-149
+agent/codex/checkpoint_internal_test.go
+  s_6c5c958680f810::t_ee847fa9f750a2 256
+  s_6c5c958680f810::t_a1640a9de04466 121-123
+agent/codex/tests/e2e/README.md
+  s_6c5c958680f810::t_4e134c48dfa3d3 4
+agent/codex/tests/e2e/modern_mcp_test.go
+  s_6c5c958680f810::t_4e134c48dfa3d3 38,107,200
+agent/codex/tests/e2e/peer_wire_test.go
+  s_6c5c958680f810::t_4e134c48dfa3d3 37-40
+client/codex/docs/protocol/sources.json
+  s_6c5c958680f810::t_4e134c48dfa3d3 493
+client/codex/types/types_generated.go
+  s_6c5c958680f810::t_4e134c48dfa3d3 854-856,2356-2367,3694-3707,3792-3793,4048-4049,4160-4248,4268-4269,4279-4307,4407-4408,5312-5317,5329-5334,6367-6368,6487-6547,7468-7490
+  s_6c5c958680f810::t_9c805df8bb706b 7491
+client/codex/tests/componentintegration/history_query_test.go
+  s_6c5c958680f810::t_4e134c48dfa3d3 43,114-118
+client/codex/docs/protocol/README.md
+  s_6c5c958680f810::t_4e134c48dfa3d3 41-43,110-119
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "84a273287c24a44ea7c4921751daa7b29649f36c",
+  "prompts": {},
+  "sessions": {
+    "s_6c5c958680f810": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a55-6031-7be2-b251-3a9ab6c3e97e",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+replay/internal/integration/lifecycle/builtin_material_test.go
+  s_4eef9914b72fa1::t_fa3bff397fbb05 1,13,29-33,35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9e7635a06eaef6d8b80dcfad2f7a9bf8b0cff949",
+  "prompts": {},
+  "sessions": {
+    "s_4eef9914b72fa1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22661-0743-7303-9963-f4e0e9e3914d",
+        "model": "auto/deepseek-v4.1-flash-1017"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

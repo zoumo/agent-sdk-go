@@ -1,0 +1,65 @@
+agent/claude/docs/session.md
+  s_1e124edcc86949::t_1a9259387a9797 27
+docs/architecture.md
+  s_1e124edcc86949::t_1a9259387a9797 13,21,66,97,108,119
+docs/index.md
+  s_1e124edcc86949::t_1a9259387a9797 21,23,25,29
+harness/adr/0004-environment-and-trace-scopes.md
+  s_1e124edcc86949::t_1a9259387a9797 1-215
+client/claude/README.md
+  s_1e124edcc86949::t_1a9259387a9797 174,284,315,321
+harness/modules/client/session.md
+  s_1e124edcc86949::t_1a9259387a9797 1-558
+harness/adr/0006-structured-prompt-content.md
+  s_1e124edcc86949::t_1a9259387a9797 1-35
+harness/adr/0007-sdk-replay-package-ownership.md
+  s_1e124edcc86949::t_1a9259387a9797 1-44
+agent/README.md
+  s_1e124edcc86949::t_1a9259387a9797 39
+harness/index.md
+  s_1e124edcc86949::t_ef3011b0c25b6c 24
+  s_1e124edcc86949::t_1a9259387a9797 17,21-23,25-30
+client/codex/README.md
+  s_1e124edcc86949::t_1a9259387a9797 254,343,589,596
+harness/adr/0003-unified-start-or-steer.md
+  s_1e124edcc86949::t_1a9259387a9797 1-96
+agent/docs/session.md
+  s_1e124edcc86949::t_1a9259387a9797 225,427,470,475
+harness/adr/0005-session-permission-presets.md
+  s_1e124edcc86949::t_1a9259387a9797 1-41
+docs/AGENTS.md
+  s_1e124edcc86949::t_1a9259387a9797 20-21
+client/claude/docs/type-sources.md
+  s_1e124edcc86949::t_1a9259387a9797 25,146
+docs/sdk/validation-cases.md
+  s_1e124edcc86949::t_1a9259387a9797 208
+harness/adr/0001-claude-mixed-user-content.md
+  s_1e124edcc86949::t_1a9259387a9797 1-6,8-89
+  s_1e124edcc86949::t_ef3011b0c25b6c 7
+harness/modules/agent/events.md
+  s_1e124edcc86949::t_1a9259387a9797 84,86,88
+harness/modules/client/child-observation.md
+  s_1e124edcc86949::t_1a9259387a9797 1-180
+harness/adr/0002-no-provider-neutral-plan.md
+  s_1e124edcc86949::t_1a9259387a9797 1-81
+harness/modules/client/design.md
+  s_1e124edcc86949::t_1a9259387a9797 1-93
+harness/modules/client/history-query.md
+  s_1e124edcc86949::t_1a9259387a9797 1-399
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d700ce5d2e9fb65f129bf40c2b13f77e6610abe3",
+  "prompts": {},
+  "sessions": {
+    "s_1e124edcc86949": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22b2d-0f4d-7952-a2ab-2d72bc22098b",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

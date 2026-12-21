@@ -1,0 +1,21 @@
+tests/replay/e2e/export_test.go
+  s_8e89fd82c2481e::t_d62c879348b9cf 199
+tests/replay/e2e/runtime_test.go
+  s_8e89fd82c2481e::t_fc14bf6c762743 19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f045f308db2d8a792e82deecd96c930a6735f8fc",
+  "prompts": {},
+  "sessions": {
+    "s_8e89fd82c2481e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22297-ecd0-7b81-8dac-8f120aaccca8",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

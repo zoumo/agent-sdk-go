@@ -1,0 +1,27 @@
+.github/workflows/ci.yml
+  s_fd73bde6038f7b::t_f63ec6bda41397 36-37,61-94,98,100,114-115,119-120,123-126,128,130,144-147,149,163-164,168-195
+  s_fd73bde6038f7b::t_a82fc74564731f 196
+docs/testing.md
+  s_fd73bde6038f7b::t_d297fc21246c69 265-268
+  s_fd73bde6038f7b::t_fd670b58ca87bc 250-253,256-261,273-276,288-297
+  s_fd73bde6038f7b::t_c998372411d710 269
+client/codex/scripts/test_ci_checks.py
+  s_fd73bde6038f7b::t_2cadbc324d38d2 2,31-32,53-54,73-74,80-81,88,99,101,115,119-120,125-126,128-129
+  s_fd73bde6038f7b::t_e4cc160e7bd331 1,3,29-30,33-40,42-44,46-50,58-59,61,65,67-72,75-79,82,85-87,89,91-92,95-98,100,102,105-114,116-118,121-124,127,130-133,187
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "74ee2b34cb65a4396f189c32f20c3fab0be3aad8",
+  "prompts": {},
+  "sessions": {
+    "s_fd73bde6038f7b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22359-bf84-77c3-8260-f279fee5247d",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

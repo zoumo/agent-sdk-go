@@ -1,0 +1,30 @@
+agent/opencode/control_test.go
+  s_6ac9b4881c958d::t_bd91c35a7b45a1 345-362
+agent/opencode/interactions.go
+  s_6ac9b4881c958d::t_2618b469c4431a 7,142,157-160,254,262-264,297,316,319,326,329,333,336,340,342,344
+agent/opencode/events.go
+  s_6ac9b4881c958d::t_2618b469c4431a 134,137-147
+agent/opencode/session.go
+  s_6ac9b4881c958d::t_2618b469c4431a 46,64
+agent/opencode/settlement_test.go
+  s_6ac9b4881c958d::t_cb876a8669c181 30-32
+  s_6ac9b4881c958d::t_33498f085a0f37 81,97-101,109,121
+  s_6ac9b4881c958d::t_bd91c35a7b45a1 1-29,33-49,51-80,82-96,102-108,110-120,122-143
+  s_6ac9b4881c958d::t_32444193f9b6c8 50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "50115c7788e352550cbc1b4435cfc22513c4b77f",
+  "prompts": {},
+  "sessions": {
+    "s_6ac9b4881c958d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28d39-a774-7233-a267-88a80f4c19f8",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

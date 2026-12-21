@@ -1,0 +1,37 @@
+harness/modules/codex/native-protocol.md
+  s_efd08934c83b52::t_f7a036f7d869df 22
+client/codex/types/turn_test.go
+  s_efd08934c83b52::t_c7476177163d37 71,74,79,89,94-97,99-101,103
+  s_efd08934c83b52::t_fd4007e49c2a34 98,102,104
+  s_efd08934c83b52::t_ff1fe6b79b62c8 105
+client/codex/scripts/generate_protocol.py
+  s_efd08934c83b52::t_c7476177163d37 148-162
+client/codex/tests/componentintegration/session_resume_test.go
+  s_efd08934c83b52::t_a9c8340126c637 75-90,100-111,115-132
+  s_efd08934c83b52::t_c7476177163d37 112,114
+  s_efd08934c83b52::t_fc13048f73045c 91-99,113
+client/codex/docs/protocol/README.md
+  s_efd08934c83b52::t_f7a036f7d869df 42-44,110-117
+client/codex/types/schema_generated_test.go
+  s_efd08934c83b52::t_7f8073a0f820a8 114,168,170-171,309,328,341,362,366,372,374,395,397,407,411,422,424,439,441,446,543,545,547,660,686
+client/codex/types/types_generated.go
+  s_efd08934c83b52::t_7f8073a0f820a8 854-855,5161-5164,5176-5179
+client/codex/docs/protocol/sources.json
+  s_efd08934c83b52::t_f7a036f7d869df 493
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a0f56335272f19ab7d60f6648abb4641cbdd13b7",
+  "prompts": {},
+  "sessions": {
+    "s_efd08934c83b52": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26966-2656-7ae3-b640-1541b052a2dc",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

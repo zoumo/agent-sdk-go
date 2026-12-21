@@ -1,0 +1,53 @@
+agent/codex/inject.go
+  s_4027b0186ba837::t_4c8b6050967f73 34
+harness/modules/agent/events.md
+  s_4027b0186ba837::t_eb55ad9035ab70 49-50
+agent/codex/checkpoint.go
+  s_4027b0186ba837::t_cdf62bd181eb93 177-178
+agent/codex/dynamic_tools.go
+  s_4027b0186ba837::t_4c8b6050967f73 110,116,122-125,156-160
+harness/log.md
+  s_4027b0186ba837::t_eb55ad9035ab70 5-6
+agent/codex/session_recovery_internal_test.go
+  s_4027b0186ba837::t_deb7f6b9dbe955 32,79-81
+agent/codex/interactions.go
+  s_4027b0186ba837::t_6ec77cfbd352d0 505
+  s_4027b0186ba837::t_4c8b6050967f73 529,561
+harness/modules/agent/design.md
+  s_4027b0186ba837::t_eb55ad9035ab70 92
+agent/codex/session.go
+  s_4027b0186ba837::t_49bc8530b9481c 86-88,98,425-427,429,449
+  s_4027b0186ba837::t_4c8b6050967f73 171,329,400,407,409,422,428,430-437,450,455-466
+  s_4027b0186ba837::t_e9cbcd35f64586 467-468
+agent/codex/events.go
+  s_4027b0186ba837::t_cdf62bd181eb93 65-67
+agent/codex/session_recovery.go
+  s_4027b0186ba837::t_eb55ad9035ab70 310-312,344,360-362
+  s_4027b0186ba837::t_49bc8530b9481c 177,202,209,213,349,367
+  s_4027b0186ba837::t_6d68bdd46eaea7 342-343,353,370
+  s_4027b0186ba837::t_cdf62bd181eb93 173-176,189,201,203-208,210-212,214,240-246,350-352,354-359,363-366,368-369,371-374,376-386,389-395
+  s_4027b0186ba837::t_30d7a3bfa33a50 247
+agent/codex/recovery_handoff_internal_test.go
+  s_4027b0186ba837::t_bf704174779e51 146-150
+  s_4027b0186ba837::t_6ec77cfbd352d0 163
+  s_4027b0186ba837::t_deb7f6b9dbe955 5,10,20,22-28,30-32,37-43,54-73,82-96,98-145,151-162,164-169
+  s_4027b0186ba837::t_05d78661ecb442 36,45,52-53,74-81,97
+  s_4027b0186ba837::t_3f41f3939d43b5 21,29,33-35,44,46-51
+  s_4027b0186ba837::t_4fa5c42fc0bfd9 170
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f5ba3acce1ad324522b394969f01f318240eee07",
+  "prompts": {},
+  "sessions": {
+    "s_4027b0186ba837": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a74-bf8a-7ef1-90ef-d3cd78f60100",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

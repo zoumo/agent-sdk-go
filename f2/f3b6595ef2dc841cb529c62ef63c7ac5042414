@@ -1,0 +1,51 @@
+tests/simulation/driver/antigravity_held_file_approval.go
+  s_826b2f2193234f::t_770f0569c05c8f 1-19,21-64,66-104
+  s_826b2f2193234f::t_046d4ac48e001f 20,65
+replay/internal/native/environment.go
+  s_826b2f2193234f::t_770f0569c05c8f 247-249
+replay/data/scenarios/bindings/antigravity.json
+  s_826b2f2193234f::t_770f0569c05c8f 72-97,124-138
+tests/simulation/driver/antigravity.go
+  s_826b2f2193234f::t_770f0569c05c8f 29-30,34,132-134,203-205,213-214,219,228-230,320-321
+  s_826b2f2193234f::t_fb4216a46a8fe8 161,195,206-212,336,338
+  s_826b2f2193234f::t_67ead835f4688c 322
+replay/drivers/antigravity/javascript/cli.mjs
+  s_826b2f2193234f::t_770f0569c05c8f 7-8,17,21,143-146,173-175
+replay/internal/corpus/sdk_identity.go
+  s_826b2f2193234f::t_fb4216a46a8fe8 22-25
+replay/internal/native/prepare_antigravity_approvals.go
+  s_826b2f2193234f::t_770f0569c05c8f 1-35
+tests/simulation/driver/antigravity_workflows.go
+  s_826b2f2193234f::t_fb4216a46a8fe8 272
+replay/drivers/antigravity/javascript/file-approvals.mjs
+  s_826b2f2193234f::t_770f0569c05c8f 1-27,29-63
+  s_826b2f2193234f::t_fb4216a46a8fe8 28
+replay/drivers/antigravity/javascript/held-file-approval.mjs
+  s_826b2f2193234f::t_770f0569c05c8f 1-31,33-62
+  s_826b2f2193234f::t_fb4216a46a8fe8 32
+replay/drivers/antigravity/javascript/package.json
+  s_826b2f2193234f::t_fb4216a46a8fe8 10
+tests/simulation/driver/antigravity_model_config.go
+  s_826b2f2193234f::t_fb4216a46a8fe8 94
+tests/simulation/driver/antigravity_file_approvals.go
+  s_826b2f2193234f::t_770f0569c05c8f 1-103
+replay/drivers/antigravity/javascript/peer.mjs
+  s_826b2f2193234f::t_fb4216a46a8fe8 132
+  s_826b2f2193234f::t_770f0569c05c8f 113,118,127-131,133-139
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f2f3b6595ef2dc841cb529c62ef63c7ac5042414",
+  "prompts": {},
+  "sessions": {
+    "s_826b2f2193234f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23852-1c89-71d1-8bcc-7dc77526d087",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

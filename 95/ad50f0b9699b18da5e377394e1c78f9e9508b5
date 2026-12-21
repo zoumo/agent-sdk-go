@@ -1,0 +1,23 @@
+harness/log.md
+  s_eb3f2115ec4a8d::t_8de19fa5b4f0b9 5-6
+harness/typespec/AGENTS.md
+  s_eb3f2115ec4a8d::t_be9410f79c15d6 20-21
+package.json
+  s_eb3f2115ec4a8d::t_053d7a395d5855 1-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "95ad50f0b9699b18da5e377394e1c78f9e9508b5",
+  "prompts": {},
+  "sessions": {
+    "s_eb3f2115ec4a8d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22c7f-c16e-7a30-a45e-2f32b62034b4",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

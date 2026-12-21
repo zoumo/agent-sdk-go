@@ -1,0 +1,21 @@
+harness/modules/antigravity/native-protocol.md
+  s_ff11ed5a726f99::t_1da6d22fd3fb99 10-12,28,94
+client/antigravity/README.md
+  s_ff11ed5a726f99::t_1da6d22fd3fb99 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6b8f4aa8087ac27aac89717b8a1c0c5803c28ee8",
+  "prompts": {},
+  "sessions": {
+    "s_ff11ed5a726f99": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26966-2b21-72c3-ad00-0878fccd6e87",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

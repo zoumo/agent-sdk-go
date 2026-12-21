@@ -1,0 +1,22 @@
+tests/simulation/driver/antigravity_recording.go
+  s_fed3a4e1d756c4::t_1a0c846cf046db 18,26,40-51,54,60,73-75,86-121,123
+  s_fed3a4e1d756c4::t_765fe70a408a66 122
+tests/simulation/driver/antigravity_workflows.go
+  s_fed3a4e1d756c4::t_1a0c846cf046db 170,194-195
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3f3260a65e7da4626eca7d62b1a4769572c24b72",
+  "prompts": {},
+  "sessions": {
+    "s_fed3a4e1d756c4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a239d1-feed-7f11-bfe4-d6284c2cf997",
+        "model": "group/worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

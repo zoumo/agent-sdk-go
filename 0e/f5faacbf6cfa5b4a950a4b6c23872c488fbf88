@@ -1,0 +1,69 @@
+agent/pi/environment_test.go
+  s_492ca7687a90ea::t_f61553e3409f72 94-98,100,107,110
+harness/modules/agent/design.md
+  s_492ca7687a90ea::t_1fffafee32b39c 25-26,33
+  s_492ca7687a90ea::t_4fbea55e189f00 34
+agent/codex/internal/listener/group_unix.go
+  s_492ca7687a90ea::t_35a08bed36380c 3,16-17,22,27,78
+  s_492ca7687a90ea::t_1f3489c4113698 6-8,10,35-77
+  s_492ca7687a90ea::t_21e29e3f607ac1 18-21
+agent/codex/internal/listener/socket_darwin.go
+  s_492ca7687a90ea::t_35a08bed36380c 1,14
+agent/claude/resume_integration_test.go
+  s_492ca7687a90ea::t_afeba21c0f54c3 81,127-128
+  s_492ca7687a90ea::t_f61553e3409f72 33,62,77,80,82,116-123
+  s_492ca7687a90ea::t_73ba139b11ffbc 129
+agent/claude/core.go
+  s_492ca7687a90ea::t_35a08bed36380c 56-58
+agent/codex/internal/listener/socket_linux.go
+  s_492ca7687a90ea::t_35a08bed36380c 1,30
+agent/claude/resume.go
+  s_492ca7687a90ea::t_35a08bed36380c 35-38,40,49,64
+  s_492ca7687a90ea::t_afeba21c0f54c3 39
+client/codex/modern_mcp.go
+  s_492ca7687a90ea::t_35a08bed36380c 11
+agent/pi/core.go
+  s_492ca7687a90ea::t_35a08bed36380c 104-107
+agent/pi/history.go
+  s_492ca7687a90ea::t_35a08bed36380c 4,30,106
+agent/antigravity/core.go
+  s_492ca7687a90ea::t_35a08bed36380c 60-63
+agent/codex/listener_test.go
+  s_492ca7687a90ea::t_d28b9338510495 6
+  s_492ca7687a90ea::t_1fffafee32b39c 50-57,247-272
+  s_492ca7687a90ea::t_f61553e3409f72 8,23,61-63,197,210-212,218-226
+  s_492ca7687a90ea::t_6469a1a98a696f 227-228
+  s_492ca7687a90ea::t_ca31a0677778cc 273
+agent/codex/listener.go
+  s_492ca7687a90ea::t_1f3489c4113698 30,130-132
+  s_492ca7687a90ea::t_afeba21c0f54c3 111
+  s_492ca7687a90ea::t_cde39e7eee8e07 10,16,28,41,54-56,59-61,66-78,80,91,95,106-110,112-113,115-129,133-136,139,141,146-149,158,164-166,199-202,208,215-217
+  s_492ca7687a90ea::t_21e29e3f607ac1 114,203-207
+client/codex/remote.go
+  s_492ca7687a90ea::t_35a08bed36380c 92-99,107
+agent/codex/config_internal_test.go
+  s_492ca7687a90ea::t_afeba21c0f54c3 8,10,21-28
+  s_492ca7687a90ea::t_777f234d55a7c4 29
+agent/codex/internal/listener/socket_other.go
+  s_492ca7687a90ea::t_21e29e3f607ac1 14-17
+  s_492ca7687a90ea::t_35a08bed36380c 3,12-13,18,21-22
+  s_492ca7687a90ea::t_1f3489c4113698 23
+agent/tests/environment_test.go
+  s_492ca7687a90ea::t_f61553e3409f72 55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0ef5faacbf6cfa5b4a950a4b6c23872c488fbf88",
+  "prompts": {},
+  "sessions": {
+    "s_492ca7687a90ea": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26ac9-c835-7822-87b7-f4e2a94a3a1c",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

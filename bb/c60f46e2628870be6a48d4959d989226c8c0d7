@@ -1,0 +1,21 @@
+.github/CODEOWNERS
+  s_0aafeeb6020881::t_67c4f596df20fa 1
+.github/workflows/superagent-github-routing.yml
+  s_0aafeeb6020881::t_842b56981fc57b 1-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "bbc60f46e2628870be6a48d4959d989226c8c0d7",
+  "prompts": {},
+  "sessions": {
+    "s_0aafeeb6020881": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29172-12cf-78e2-b311-df49324dc3b6",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

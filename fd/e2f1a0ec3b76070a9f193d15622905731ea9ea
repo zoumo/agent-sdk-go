@@ -1,0 +1,50 @@
+replay/internal/integration/lifecycle/layout_contract_test.go
+  s_4eef9914b72fa1::t_0e15821204eb7c 1-32
+replay/internal/integration/lifecycle/record_transaction_test.go
+  s_4eef9914b72fa1::t_176ad4038c31c7 1-467,469-955
+  s_4eef9914b72fa1::t_77a901afe9087a 468
+replay/internal/lifecycle/transaction_helpers_test.go
+  s_4eef9914b72fa1::t_906ae3a87c2ef4 1-4,6-60,75-315
+  s_4eef9914b72fa1::t_b0efe908e7c50d 5
+  s_4eef9914b72fa1::t_8e448c20daf935 61-74
+replay/internal/integration/lifecycle/native_preparation_test.go
+  s_4eef9914b72fa1::t_176ad4038c31c7 1-38
+replay/internal/integration/official/driver_test.go
+  s_4eef9914b72fa1::t_4291b376a6690b 1-27
+replay/internal/application/public_contracts_test.go
+  s_4eef9914b72fa1::t_1a00e68bef22a4 1-195
+replay/internal/integration/lifecycle/prepare_contracts_test.go
+  s_4eef9914b72fa1::t_cc10b5c4b9d02a 51-52,54
+  s_4eef9914b72fa1::t_393dbbb5d994c9 1-50,53,55-95
+replay/internal/integration/lifecycle/fixture_helpers_test.go
+  s_4eef9914b72fa1::t_a7b83239c6fde2 1-95,108-129
+  s_4eef9914b72fa1::t_2c86ca81ee590e 96-107
+replay/internal/integration/protocol/replay_transport_test.go
+  s_4eef9914b72fa1::t_4291b376a6690b 1,6,18,21-39,61,64,66,68,86,98,102,125-126,130,146
+replay/internal/integration/protocol/capture_failure_test.go
+  s_4eef9914b72fa1::t_4291b376a6690b 3,13-14,40,51
+replay/internal/integration/lifecycle/mock_transaction_test.go
+  s_4eef9914b72fa1::t_176ad4038c31c7 1-546
+replay/internal/integration/lifecycle/legacy_import_test.go
+  s_4eef9914b72fa1::t_176ad4038c31c7 1-167
+replay/internal/integration/lifecycle/plan_source_test.go
+  s_4eef9914b72fa1::t_0e15821204eb7c 1-33
+scripts/test-replay.sh
+  s_4eef9914b72fa1::t_052d2791d0194e 9-11,16-19,26-40,42-46,53-61,72-73,83-86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fde2f1a0ec3b76070a9f193d15622905731ea9ea",
+  "prompts": {},
+  "sessions": {
+    "s_4eef9914b72fa1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22661-0743-7303-9963-f4e0e9e3914d",
+        "model": "auto/deepseek-v4.1-flash-1017"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

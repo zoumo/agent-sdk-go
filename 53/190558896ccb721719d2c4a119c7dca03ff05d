@@ -1,0 +1,44 @@
+verification/cmd/verify-formal/coverage_test.go
+  s_e6aa6b1521d022::t_e9cf02057ad292 96
+verification/README.md
+  s_e6aa6b1521d022::t_e9cf02057ad292 14
+agent/opencode/formal_behavior_test.go
+  s_e6aa6b1521d022::t_62efd3fc2bf2b8 1-9
+client/opencode/formal_behavior_test.go
+  s_e6aa6b1521d022::t_20f007349b45bc 1-176
+mise-tasks/verify/formal/opencode
+  s_e6aa6b1521d022::t_af792329b37741 1-4
+verification/cmd/verify-formal/manifest.go
+  s_e6aa6b1521d022::t_2e3a13f695f29d 64
+verification/opencode/OpenCodeLifecycle.cfg
+  s_e6aa6b1521d022::t_87998b30ad52cd 1-4
+verification/opencode/OpenCodeLifecycle.tla
+  s_e6aa6b1521d022::t_9bc667ad6df656 1-118
+verification/opencode/README.md
+  s_e6aa6b1521d022::t_2cb97301ffa3e1 1-7
+verification/opencode/doc.go
+  s_e6aa6b1521d022::t_dfb7855fbf4b03 1
+verification/opencode/formal_opencode_test.go
+  s_e6aa6b1521d022::t_891823a45cfd4d 1-69
+verification/opencode/manifest.toml
+  s_e6aa6b1521d022::t_1412a1ecc5d2b7 1-73
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "53190558896ccb721719d2c4a119c7dca03ff05d",
+  "prompts": {},
+  "sessions": {
+    "s_e6aa6b1521d022": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a291db-62f1-72f3-a617-fcf5c084e268",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_e9cf02057ad292": 23
+  }
+}

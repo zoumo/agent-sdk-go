@@ -1,0 +1,27 @@
+verification/eventstream/manifest.toml
+  s_d14cc007d6b9e9::t_f91b57252f7561 2,59
+verification/input/manifest.toml
+  s_d14cc007d6b9e9::t_ccfd29a8398583 2,61
+verification/interactionledger/manifest.toml
+  s_d14cc007d6b9e9::t_01056988334b08 2,111
+verification/interrupt/manifest.toml
+  s_d14cc007d6b9e9::t_f228b200ba151f 2,54
+verification/session-background-work-review.md
+  s_d14cc007d6b9e9::t_1524c0e39b348d 38-53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2bec0967433eedfe546cd253a697ddda386b1f39",
+  "prompts": {},
+  "sessions": {
+    "s_d14cc007d6b9e9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27151-accf-7181-8579-3c40abb2680b",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

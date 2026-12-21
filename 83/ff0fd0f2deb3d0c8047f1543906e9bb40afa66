@@ -1,0 +1,21 @@
+client/antigravity/README.md
+  s_4f78484abc201a::t_a58ee531398cc4 3-7
+harness/modules/antigravity/native-protocol.md
+  s_4f78484abc201a::t_e73f92b7e5bac3 10-12,28,94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "83ff0fd0f2deb3d0c8047f1543906e9bb40afa66",
+  "prompts": {},
+  "sessions": {
+    "s_4f78484abc201a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26959-da8b-7f92-ab63-1910286ec2bd",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

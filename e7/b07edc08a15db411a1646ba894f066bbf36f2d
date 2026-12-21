@@ -1,0 +1,22 @@
+verification/cmd/verify-formal/manifest.go
+  s_a7f2008fad1256::t_629aacfeb768a2 64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "e7b07edc08a15db411a1646ba894f066bbf36f2d",
+  "prompts": {},
+  "sessions": {
+    "s_a7f2008fad1256": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a291db-62fb-7493-899e-3be9f25e6b68",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_629aacfeb768a2": 17
+  }
+}

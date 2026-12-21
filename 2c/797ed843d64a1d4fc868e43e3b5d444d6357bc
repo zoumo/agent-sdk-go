@@ -1,0 +1,78 @@
+scripts/check-source.sh
+  s_21968eb6de6468::t_7448b163d77128 1-17,21-27,29-31
+  s_21968eb6de6468::t_615ac2b4ee41e0 18-20,28
+tests/replay/release/check_installed.py
+  s_21968eb6de6468::t_615ac2b4ee41e0 16-18,140-144,162-165,170
+scripts/test_timing.py
+  s_21968eb6de6468::t_a485ea0ac651ed 140
+  s_21968eb6de6468::t_cb604459d729ad 1-139,141-147
+client/codex/scripts/test_ci_checks.py
+  s_21968eb6de6468::t_ee10adefdad735 11,14,18-23,25,27,29,34-42,44-49,53-55,57-61,63-66,76-79,82,94-128,135-169,171-175,177-197,199-215,217,219-221,223-226,228-238,240-260,262-271,273-278,281,284-296,298-318,320-324,326-336
+  s_21968eb6de6468::t_90f2190627328b 170,176
+  s_21968eb6de6468::t_c6aedc317d4df5 227,239,272,283,319,325
+scripts/replay/with-agent-replay.sh
+  s_21968eb6de6468::t_a46b28e372430a 6-14,27-32
+  s_21968eb6de6468::t_c03f30f1e379f3 16
+.github/workflows/release.yml
+  s_21968eb6de6468::t_615ac2b4ee41e0 21,42-43,49-50,52-53,57-67,80-81,83-84,91
+  s_21968eb6de6468::t_1631fc9828c778 68
+scripts/test-timing.sh
+  s_21968eb6de6468::t_cb604459d729ad 7
+  s_21968eb6de6468::t_943174eb18feb9 1-6,8
+mise-tasks/replay/test/acceptance/consumer
+  s_21968eb6de6468::t_615ac2b4ee41e0 4-10
+mise-tasks/sdk/test/system-integration
+  s_21968eb6de6468::t_cb604459d729ad 4-6
+.github/workflows/ci.yml
+  s_21968eb6de6468::t_615ac2b4ee41e0 31-33,40-41,48-49,51,53,67,73-76,86-95,102-103,109-110,112-113,115,117,126-135,146,154-155,157-158,160,173-182
+  s_21968eb6de6468::t_1631fc9828c778 56,85,96,125,136,183
+Makefile
+  s_21968eb6de6468::t_615ac2b4ee41e0 31
+  s_21968eb6de6468::t_c03f30f1e379f3 42
+  s_21968eb6de6468::t_7448b163d77128 1
+mise-tasks/replay/release/collect
+  s_21968eb6de6468::t_7448b163d77128 1-8
+.github/workflows/replay-package.yml
+  s_21968eb6de6468::t_1631fc9828c778 99
+  s_21968eb6de6468::t_615ac2b4ee41e0 34,40-41,47-48,50-51,61,66,70,84,86,88-98
+scripts/check-offline.sh
+  s_21968eb6de6468::t_7448b163d77128 4,12-14,71-74,77,81-83,86,89,92,95,98
+mise-tasks/replay/test/system-integration/official-verify
+  s_21968eb6de6468::t_a485ea0ac651ed 5
+  s_21968eb6de6468::t_cb604459d729ad 4,6-7
+tests/replay/build/test_build_checkout.py
+  s_21968eb6de6468::t_1631fc9828c778 23-25,144,156-159,163-164
+  s_21968eb6de6468::t_172966a301472c 149-152
+scripts/test-sdk.sh
+  s_21968eb6de6468::t_a46b28e372430a 5-34,44-45,48-50,53-54,65,177-180,182
+mise.toml
+  s_21968eb6de6468::t_7448b163d77128 22-25,28,32-78,80-84,86-97
+scripts/test-replay.sh
+  s_21968eb6de6468::t_a46b28e372430a 5,110-138,140-144,146-147,149,157-160,167-188
+  s_21968eb6de6468::t_f85f31862dcfb7 189
+mise-tasks/replay/test/acceptance/package
+  s_21968eb6de6468::t_615ac2b4ee41e0 4-10
+mise-tasks/replay/test/system-integration/official-record
+  s_21968eb6de6468::t_a485ea0ac651ed 5
+  s_21968eb6de6468::t_cb604459d729ad 4,6-7
+mise-tasks/replay/check/source
+  s_21968eb6de6468::t_615ac2b4ee41e0 4
+mise-tasks/sdk/test/acceptance/consumer
+  s_21968eb6de6468::t_615ac2b4ee41e0 4-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2c797ed843d64a1d4fc868e43e3b5d444d6357bc",
+  "prompts": {},
+  "sessions": {
+    "s_21968eb6de6468": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a222ea-b1e6-7053-b5d2-e3b7c7a5bb7c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+agent/codex/tests/e2e/README.md
+  s_8367b3666c9589::t_809fd295bc0e7e 4
+agent/codex/tests/e2e/modern_mcp_test.go
+  s_8367b3666c9589::t_a966e5abcba5fe 37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "62ca2538e6dc8926e397fe1099854a251ac4731c",
+  "prompts": {},
+  "sessions": {
+    "s_8367b3666c9589": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28d65-9387-7ff2-9647-949267600a6e",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,35 @@
+client/antigravity/transport_test.go
+  s_473d2f472f08ce::t_34dc1089970cca 4,471-582,586
+  s_473d2f472f08ce::t_8a679ba985bb4c 583-585,587-610
+harness/modules/antigravity/native-protocol.md
+  s_473d2f472f08ce::t_bfc27483f6c86e 42-43
+agent/antigravity/native_startup_test.go
+  s_473d2f472f08ce::t_34dc1089970cca 216
+  s_473d2f472f08ce::t_fc9edf2edae827 187-215,217-226
+  s_473d2f472f08ce::t_8515d0d79dd39f 185-186,227-229
+client/antigravity/transport.go
+  s_473d2f472f08ce::t_34dc1089970cca 71-72,80,475
+  s_473d2f472f08ce::t_c96de62aa39e26 480
+  s_473d2f472f08ce::t_bfc27483f6c86e 37-39,63-70,74-76,79,81-85,93-96,189-190,394-398,408,429,441,448,460,464-468,474,476-479,481-498,506,518,525,561,641
+client/antigravity/client.go
+  s_473d2f472f08ce::t_bfc27483f6c86e 40-42,172,176,191-192,197,201
+  s_473d2f472f08ce::t_34dc1089970cca 93
+client/antigravity/acp_v1.go
+  s_473d2f472f08ce::t_bfc27483f6c86e 342,347,368-371,374-378,392,401
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "61a51dea18fc7dd41dac99d815b9eac0329a1b1b",
+  "prompts": {},
+  "sessions": {
+    "s_473d2f472f08ce": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2736e-134d-7223-a94a-77678030f9e8",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

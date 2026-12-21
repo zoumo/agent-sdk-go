@@ -1,0 +1,51 @@
+verification/interactionledger/manifest.toml
+  s_e9d25ac66e1afa::t_f722048e6204b0 2,11-14,41-46,106,111,117,122,129,135,137,141,143,146,149
+verification/input/manifest.toml
+  s_7d89ed7d9d5532::t_6817c12fbd8be7 2
+  s_eb06f309e556bd::t_bb3538f5a494c2 17,30,36,50,55,61,66,73,79,81,85,87,90,101-102,140-154
+agent/codex/formal_input_test.go
+  s_eb06f309e556bd::t_2e55238ce943ad 337-358
+verification/eventstream/manifest.toml
+  s_eb06f309e556bd::t_5e70c28b6b54ce 2,10-18,49,53,55-57,59,61,63-72
+verification/input/Input.tla
+  s_eb06f309e556bd::t_85634999db6b6c 78-89,135,189-192
+  s_eb06f309e556bd::t_bb3538f5a494c2 67-68
+verification/session-background-work-review.md
+  s_e9d25ac66e1afa::t_bc867b1a373bcc 1-15
+verification/interrupt/manifest.toml
+  s_e9d25ac66e1afa::t_8b15ff76142f91 2,43,48,54,59,66,72,74,78,80,83,86,165-168
+agent/claude/formal_input_test.go
+  s_eb06f309e556bd::t_59e5cbdffbe17a 257-274
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7ad7be8bcf6e7f94a58247552bda33db9d32297c",
+  "prompts": {},
+  "sessions": {
+    "s_7d89ed7d9d5532": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2709e-96ee-7b22-a2d6-71960090d9c1",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_e9d25ac66e1afa": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2709c-8e3e-78a1-9279-4116cf8f1a5f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_eb06f309e556bd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2709c-e4a7-7eb1-8176-c1bb80cd43f0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

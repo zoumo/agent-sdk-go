@@ -1,0 +1,27 @@
+agent/codex/archive_test.go
+  s_0f60998ea716a6::t_b0398d7f309f04 110-166
+agent/codex/history.go
+  s_0f60998ea716a6::t_4cad9d334eee3f 63,70,90-93,101,134
+  s_0f60998ea716a6::t_c82c87e5aff65c 64-68
+agent/codex/errors_test.go
+  s_0f60998ea716a6::t_add6287469f29e 61-71
+client/codex/session_archive.go
+  s_0f60998ea716a6::t_c82c87e5aff65c 48-49
+  s_0f60998ea716a6::t_4cad9d334eee3f 37,40-41,61-71,85-89,91,95,99,103,105,150-151,157,164
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "5cdb79d4de16a7adaa15588e6b65170ec672d1be",
+  "prompts": {},
+  "sessions": {
+    "s_0f60998ea716a6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2833c-ecd6-7682-bd33-de9873759ac6",
+        "model": "group/super-flora"
+      },
+      "human_author": null
+    }
+  }
+}

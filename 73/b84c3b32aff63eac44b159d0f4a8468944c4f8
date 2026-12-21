@@ -1,0 +1,36 @@
+agent/codex/core.go
+  s_be584ba42e6bc1::t_204b7ba177bbaf 8-9,13,222,293,599-608,613-625
+  s_d899c882f17b34::t_a82fffc653b2a1 626
+agent/codex/additional_dirs_test.go
+  s_be584ba42e6bc1::t_fedd94bcfbeb9c 1-38,40-47,49-66
+  s_be584ba42e6bc1::t_1e11ce68008575 39,48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "73b84c3b32aff63eac44b159d0f4a8468944c4f8",
+  "prompts": {},
+  "sessions": {
+    "s_be584ba42e6bc1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28efe-0b1e-7500-baaf-7c808212d5da",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_d899c882f17b34": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28f0a-f1cf-7c42-913e-b65cdadb280b",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_1e11ce68008575": 3,
+    "t_204b7ba177bbaf": 3,
+    "t_fedd94bcfbeb9c": 3
+  }
+}

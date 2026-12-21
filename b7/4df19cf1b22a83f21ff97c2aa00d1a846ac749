@@ -1,0 +1,50 @@
+replay/drivers/pi/javascript/extension.mjs
+  s_51c74b29951c19::t_c0016f81574d84 13,15-16
+agent/pi/tests/e2e/session_upgrade_test.go
+  s_51c74b29951c19::t_c0016f81574d84 29,31,49-50,80
+replay/internal/corpus/sdk_identity.go
+  s_51c74b29951c19::t_c0016f81574d84 42,48,54,105
+replay/internal/corpus/pi_extension.go
+  s_51c74b29951c19::t_c0016f81574d84 13,16-17,34-48,73-74
+replay/drivers/README.md
+  s_51c74b29951c19::t_c0016f81574d84 108,114,119
+replay/drivers/pi/javascript/NOTICE
+  s_51c74b29951c19::t_c0016f81574d84 1,3-5
+docs/testing.md
+  s_51c74b29951c19::t_c0016f81574d84 185,190,193-194,201,203-204
+client/pi/README.md
+  s_51c74b29951c19::t_c0016f81574d84 38-45
+replay/drivers/pi/javascript/pi-extension/session.ts
+  s_51c74b29951c19::t_c0016f81574d84 31-43,121
+harness/modules/pi/native-protocol.md
+  s_51c74b29951c19::t_c0016f81574d84 22,75
+agent/pi/extensions/session.ts
+  s_51c74b29951c19::t_c0016f81574d84 31
+replay/internal/corpus/pi_admission.go
+  s_51c74b29951c19::t_c0016f81574d84 36,40
+replay/drivers/pi/javascript/cli.mjs
+  s_51c74b29951c19::t_c0016f81574d84 13
+agent/pi/extensions/session.test.mjs
+  s_51c74b29951c19::t_c0016f81574d84 39-42,44-45,90
+agent/pi/extension.go
+  s_51c74b29951c19::t_c0016f81574d84 98
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "b74df19cf1b22a83f21ff97c2aa00d1a846ac749",
+  "prompts": {},
+  "sessions": {
+    "s_51c74b29951c19": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28d47-2f64-7613-8b96-5b134dfd0e7c",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_c0016f81574d84": 22
+  }
+}

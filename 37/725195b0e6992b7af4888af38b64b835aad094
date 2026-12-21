@@ -1,0 +1,45 @@
+agent/antigravity/core_test.go
+  s_bdde7f24b90f5c::t_3ddd965c96919d 352-353
+agent/antigravity/events.go
+  s_bdde7f24b90f5c::t_89c1ff57a9dd34 54-63,65-69,72-74
+agent/antigravity/interactions.go
+  s_bdde7f24b90f5c::t_b4d8c787693ed0 34,43,59,73,76-80,85,93,107
+agent/antigravity/native_events_test.go
+  s_bdde7f24b90f5c::t_ed4fce0eaa3b86 4,9,11-14,17,154-333
+agent/antigravity/session_test.go
+  s_bdde7f24b90f5c::t_7ba8a47ced823e 435,695,772,842,1234-1236,1357,1481-1483
+client/antigravity/acp_v1.go
+  s_bdde7f24b90f5c::t_8643b517c551aa 135,149-176,339-342
+client/antigravity/operations.go
+  s_bdde7f24b90f5c::t_3545f4a38effb2 194-198,201,211
+client/antigravity/transport.go
+  s_bdde7f24b90f5c::t_6a6cc0650718e3 219-225,381-382,398,401-417,421
+client/antigravity/types.go
+  s_70a1def5a3df3c::t_42bf68a51363fd 313,321-323
+harness/modules/antigravity/native-protocol.md
+  s_70a1def5a3df3c::t_fd192aa7e087e4 70,93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "37725195b0e6992b7af4888af38b64b835aad094",
+  "prompts": {},
+  "sessions": {
+    "s_70a1def5a3df3c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27290-4547-7801-9a1d-838fb3d396b6",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_bdde7f24b90f5c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27262-f9a0-7103-9740-2fccfe829d8d",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+client/claude/types/events_test.go
+  s_23fea135dd82c8::t_8cc85a5efae559 84-98
+client/claude/types/exact_json.go
+  s_23fea135dd82c8::t_3ff7aab9522f1a 6,18-23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1065733ba3314ed1b5aadc43079830ceb728d17a",
+  "prompts": {},
+  "sessions": {
+    "s_23fea135dd82c8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a267a1-23c6-7292-bba7-c9b2e88bd574",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,24 @@
+agent/internal/sessionstatus/formal_background_test.go
+  s_0ffceb127af3b5::t_25aa79140a5687 24-27
+verification/background/manifest.toml
+  s_0ffceb127af3b5::t_25aa79140a5687 38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "407cb08dfc860c8710fc966c0484aec906b3736f",
+  "prompts": {},
+  "sessions": {
+    "s_0ffceb127af3b5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29220-442e-73d3-a95b-075f1d981d71",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_25aa79140a5687": 1
+  }
+}

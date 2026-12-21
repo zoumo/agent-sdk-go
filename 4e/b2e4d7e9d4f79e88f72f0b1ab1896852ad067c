@@ -1,0 +1,114 @@
+client/codex/tests/simulation/admission.go
+  s_6e7d331edf1781::t_1310cea13431e2 120-127,135-142,148,224-226,232-239,268-270
+harness/modules/client/session.md
+  s_6e7d331edf1781::t_1310cea13431e2 88-95
+harness/modules/agent/core.tsp
+  s_6e7d331edf1781::t_1310cea13431e2 315-317,524-528
+  s_6e7d331edf1781::t_c516fe090812f6 529-530
+verification/README.md
+  s_6e7d331edf1781::t_1310cea13431e2 63-72,81-86
+client/codex/tests/componentintegration/session_archive_test.go
+  s_6e7d331edf1781::t_1310cea13431e2 105-117
+verification/corelease/manifest.toml
+  s_6e7d331edf1781::t_1310cea13431e2 2,4,28-29
+agent/codex/process_exit_test.go
+  s_6e7d331edf1781::t_1310cea13431e2 343-344
+agent/capabilities.go
+  s_6e7d331edf1781::t_1310cea13431e2 245-252
+agent/codex/history_timing_test.go
+  s_6e7d331edf1781::t_1310cea13431e2 18,23-33,39-40,86-97,189-209
+agent/options.go
+  s_6e7d331edf1781::t_1310cea13431e2 102-103
+client/codex/tests/componentintegration/client_contract_test.go
+  s_6e7d331edf1781::t_1310cea13431e2 127-131,142-144
+agent/codex/archive.go
+  s_6e7d331edf1781::t_1310cea13431e2 1-98
+client/codex/README.md
+  s_6e7d331edf1781::t_1310cea13431e2 222
+agent/codex/history.go
+  s_6e7d331edf1781::t_1310cea13431e2 51-60,62-67,69-72,74-99,102,110,141
+verification/interactionledger/manifest.toml
+  s_6e7d331edf1781::t_1310cea13431e2 115,119,125,127,139
+  s_6e7d331edf1781::t_6721dba0937a9c 136
+agent/codex/history_pages.go
+  s_6e7d331edf1781::t_1310cea13431e2 42
+agent/session_config_surface_test.go
+  s_6e7d331edf1781::t_1310cea13431e2 110
+agent/error_reasons.go
+  s_6e7d331edf1781::t_1310cea13431e2 30
+verification/input/manifest.toml
+  s_6e7d331edf1781::t_6721dba0937a9c 89
+  s_6e7d331edf1781::t_1310cea13431e2 68,72,78,80,92
+agent/codex/history_test.go
+  s_6e7d331edf1781::t_1310cea13431e2 51-55,59
+agent/codex/resume_cleanup_test.go
+  s_6e7d331edf1781::t_1310cea13431e2 51,59-65
+agent/codex/thread_features.go
+  s_6e7d331edf1781::t_1310cea13431e2 16,24
+agent/tests/session_config_peer_test.go
+  s_6e7d331edf1781::t_1310cea13431e2 119
+agent/codex/core.go
+  s_6e7d331edf1781::t_1310cea13431e2 221,292,302,345-349,353-354,358-365,397-401
+  s_6e7d331edf1781::t_3696dfaedebc06 402
+client/codex/public_api_test.go
+  s_6e7d331edf1781::t_1310cea13431e2 44-47
+agent/codex/archive_receipt_test.go
+  s_6e7d331edf1781::t_1310cea13431e2 1-58
+agent/codex/archive_stop_test.go
+  s_6e7d331edf1781::t_1310cea13431e2 1-132
+agent/codex/thread_features_test.go
+  s_6e7d331edf1781::t_1310cea13431e2 109,151-153,195-197
+client/codex/tests/simulation/admission_test.go
+  s_6e7d331edf1781::t_1310cea13431e2 23,28,33-37,72-74,91-93
+agent/README.md
+  s_6e7d331edf1781::t_1310cea13431e2 96-98
+verification/eventstream/manifest.toml
+  s_6e7d331edf1781::t_6721dba0937a9c 70-71
+  s_6e7d331edf1781::t_1310cea13431e2 11,59,69
+harness/modules/agent/provider-matrix.md
+  s_6e7d331edf1781::t_1310cea13431e2 98
+verification/interrupt/manifest.toml
+  s_6e7d331edf1781::t_1310cea13431e2 58,62,68,70,82,145
+  s_6e7d331edf1781::t_6721dba0937a9c 79
+client/codex/tests/simulation/resume_probe.go
+  s_6e7d331edf1781::t_1310cea13431e2 1-95
+agent/codex/provider_lifecycle_test.go
+  s_6e7d331edf1781::t_1310cea13431e2 390-396,409,414,417-420
+agent/codex/archive_test.go
+  s_6e7d331edf1781::t_1310cea13431e2 1-304
+agent/codex/protocol_interactions_test.go
+  s_6e7d331edf1781::t_1310cea13431e2 173-174
+agent/codex/errors_test.go
+  s_6e7d331edf1781::t_1310cea13431e2 61-71
+client/codex/session_archive.go
+  s_6e7d331edf1781::t_1310cea13431e2 7-10,22-25,27,37-42,48-49,61-71,75-181
+harness/log.md
+  s_6e7d331edf1781::t_6721dba0937a9c 11
+  s_6e7d331edf1781::t_1310cea13431e2 3-6,9-10
+harness/modules/agent/design.md
+  s_6e7d331edf1781::t_1310cea13431e2 259-270
+agent/codex/session_recovery_internal_test.go
+  s_6e7d331edf1781::t_1310cea13431e2 89-90,259-264
+client/codex/docs/protocol/capabilities.json
+  s_6e7d331edf1781::t_1310cea13431e2 265,841
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "4eb2e4d7e9d4f79e88f72f0b1ab1896852ad067c",
+  "prompts": {},
+  "sessions": {
+    "s_6e7d331edf1781": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28332-fbe1-72e3-9adb-f701fddb1f3e",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_1310cea13431e2": 5,
+    "t_6721dba0937a9c": 5
+  }
+}

@@ -1,0 +1,30 @@
+replay/drivers/claude/typescript/src/history.ts
+  s_be584ba42e6bc1::t_973fc993003e82 51-53,56,58
+  s_be584ba42e6bc1::t_be77e0f9aa9dff 12
+replay/drivers/claude/typescript/src/children.ts
+  s_be584ba42e6bc1::t_be77e0f9aa9dff 28,31-33,62-103,107-112
+replay/data/scenarios/bindings/claude.json
+  s_be584ba42e6bc1::t_8c36a855a015e9 188-190
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "eab3f862325936e68648ceecb9ea5f1a35ee7a1f",
+  "prompts": {},
+  "sessions": {
+    "s_be584ba42e6bc1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28efe-0b1e-7500-baaf-7c808212d5da",
+        "model": "group/super-flora"
+      },
+      "human_author": null
+    }
+  },
+  "trace_turns": {
+    "t_630a0b91816f82": 3,
+    "t_8c36a855a015e9": 3,
+    "t_973fc993003e82": 3,
+    "t_be77e0f9aa9dff": 3
+  }
+}

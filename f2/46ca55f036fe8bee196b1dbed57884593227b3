@@ -1,0 +1,27 @@
+tests/replay/e2e/final_contract_test.go
+  s_8e89fd82c2481e::t_4cd8066d14eca6 60-62,64-65,115-116
+tests/replay/e2e/legacy_admission_contract_test.go
+  s_8e89fd82c2481e::t_4ac1c1d8e9a0c9 19,36,116
+tests/replay/e2e/legacy_seed_contract_test.go
+  s_8e89fd82c2481e::t_a34486e0bff02b 88
+tests/replay/e2e/self_seeded_children_test.go
+  s_8e89fd82c2481e::t_e0bc48add69510 49
+tests/replay/e2e/support_test.go
+  s_8e89fd82c2481e::t_d169f64afaddb8 119-125,130-135
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f246ca55f036fe8bee196b1dbed57884593227b3",
+  "prompts": {},
+  "sessions": {
+    "s_8e89fd82c2481e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22297-ecd0-7b81-8dac-8f120aaccca8",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

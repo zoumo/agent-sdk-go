@@ -1,0 +1,39 @@
+client/claude/types/events_test.go
+  s_f79677779f2306::t_4fd7dbbd8bf5ea 119-143
+client/claude/types/exact_json.go
+  s_f79677779f2306::t_ad384c92fc59cb 9-10,16
+client/claude/types/json.go
+  s_f79677779f2306::t_ac0279fc886e4c 13-14,34,93,238
+client/claude/types/permission_data.go
+  s_f79677779f2306::t_684dc824e3f969 12-13,74
+client/claude/types/questions.go
+  s_f79677779f2306::t_3e2ad30feb7e77 11-12,52
+client/codex/types/codec.go
+  s_f79677779f2306::t_a6e483223de530 11-12,109,116,244,256,304
+client/codex/types/optional.go
+  s_f79677779f2306::t_3570db94288774 7-8,64
+client/codex/types/protocol_test.go
+  s_f79677779f2306::t_a1833f6371e4cd 200-210,213,215-216
+client/internal/strictjson/validate.go
+  s_f79677779f2306::t_77bf9b81ffd152 1-106
+docs/architecture.md
+  s_f79677779f2306::t_603239a288f6bf 57-62,96
+scripts/check-boundaries.sh
+  s_f79677779f2306::t_97989b6ba83c4a 21-23,27,29,32-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5d83e31a3fe1773be5f5e604a1f0c16633f23dff",
+  "prompts": {},
+  "sessions": {
+    "s_f79677779f2306": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22314-6fcf-7b71-b238-3670e7d0e030",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

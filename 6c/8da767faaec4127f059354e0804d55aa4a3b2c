@@ -1,0 +1,37 @@
+agent/pi/core_test.go
+  s_559162a70ca45b::t_9d93806dcdea13 391-394
+agent/pi/events.go
+  s_559162a70ca45b::t_2a1940e774e8bc 16-17,23-30,36-39,41-45,47-51,56-67,69,72-76,87-89,103,118,123,131,135-136,138,145-146,148-149,152,167-174,176,178-181,185-201,259-260,266-277,279-284
+agent/pi/inject_test.go
+  s_559162a70ca45b::t_a15121ca121ba2 118,122-127
+agent/pi/interactions.go
+  s_559162a70ca45b::t_b5eff12a0b4898 38,41,45,50,54,57-60,75
+agent/pi/native_events_test.go
+  s_559162a70ca45b::t_f62d33183e8785 1-200
+agent/pi/session.go
+  s_559162a70ca45b::t_0cf12fa9aed789 146,148,150
+agent/pi/tests/system/system_test.go
+  s_559162a70ca45b::t_5ab1f88e5f675f 229-230
+agent/pi/usage_test.go
+  s_559162a70ca45b::t_a8b4a902d0598d 10,77-84,197-202,229,236,521,527,529-552,554-566
+harness/modules/pi/native-protocol.md
+  s_559162a70ca45b::t_815171ffeb230c 38-45
+internal/pirpc/fields.go
+  s_559162a70ca45b::t_8e782ea117a3c6 41-43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6c8da767faaec4127f059354e0804d55aa4a3b2c",
+  "prompts": {},
+  "sessions": {
+    "s_559162a70ca45b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2707d-a9b3-7861-9d6a-a93f280a8dd4",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

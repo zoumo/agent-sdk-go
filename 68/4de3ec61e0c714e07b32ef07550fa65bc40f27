@@ -1,0 +1,88 @@
+agent/internal/eventstream/close_backlog_test.go
+  s_10eaa9da01e6d2::t_102981ad8db2b8 85
+  s_10eaa9da01e6d2::t_f317d8ab48a2b0 12,51-84
+agent/event.go
+  s_10eaa9da01e6d2::t_f317d8ab48a2b0 153-161
+agent/internal/eventstream/eventstream.go
+  s_10eaa9da01e6d2::t_f317d8ab48a2b0 34,153,155,157,163-176,259-262
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "684de3ec61e0c714e07b32ef07550fa65bc40f27",
+  "prompts": {},
+  "sessions": {
+    "s_10eaa9da01e6d2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a291dd-4a03-71f1-9c03-3cc6656528a2",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_00cb4dcc330528": 4,
+    "t_079f8c2b619e10": 1,
+    "t_096fa0c0e8c3ab": 4,
+    "t_0e950fc280b09e": 1,
+    "t_102981ad8db2b8": 7,
+    "t_11980fbdf39b4a": 2,
+    "t_197ec8fde799b5": 2,
+    "t_1a6e294c4ae8aa": 1,
+    "t_1aff3c66dfc103": 1,
+    "t_1d12715bf1159f": 1,
+    "t_1f8300978d2f71": 1,
+    "t_2071bea1d736a5": 1,
+    "t_22d85fa62bae27": 1,
+    "t_23b555eee6fc3a": 2,
+    "t_2a5219b769661b": 1,
+    "t_31fb4e4a368f51": 4,
+    "t_3595d8574b7363": 1,
+    "t_371e56a8c4dbdd": 1,
+    "t_38d5b491ecff45": 1,
+    "t_3a6baa7288f61d": 1,
+    "t_434f04a27e8e8e": 1,
+    "t_48b71d63ffa512": 1,
+    "t_4afb860cd43fca": 1,
+    "t_4f3de87ac27b8b": 1,
+    "t_520480b80b1b96": 1,
+    "t_5ae2426d19f7d6": 1,
+    "t_60e15ebb99e0db": 1,
+    "t_663e87af43c32f": 7,
+    "t_738f88c1086c83": 2,
+    "t_75ef191d6a5062": 1,
+    "t_78530c302333a1": 1,
+    "t_7ff319fe2bd990": 1,
+    "t_886f0561d71660": 1,
+    "t_975f0bf39e84a0": 2,
+    "t_a81b029ecb10a3": 1,
+    "t_a833656e98e6c9": 1,
+    "t_b0fcc746cc6b48": 1,
+    "t_b78044fdffdde7": 1,
+    "t_bb4ace6565fe5a": 1,
+    "t_c073f5ff7b0456": 2,
+    "t_c174ea2d9e588c": 2,
+    "t_c20dcdb3245cf3": 2,
+    "t_c549deb39847fe": 1,
+    "t_c6f422168bd83d": 1,
+    "t_ca410e19fa9655": 1,
+    "t_ccb830cb9cc583": 1,
+    "t_d2acca670c2209": 1,
+    "t_d50caa1388091a": 1,
+    "t_d8c97961b43f60": 2,
+    "t_dbdb0c406dd6fa": 1,
+    "t_dfab67b6e246a3": 1,
+    "t_dfec57f5d17c41": 7,
+    "t_e049392008d1f9": 1,
+    "t_e7a6e7eed37738": 1,
+    "t_e8fb279e322f97": 1,
+    "t_e99fbf2da8fef5": 1,
+    "t_f317d8ab48a2b0": 7,
+    "t_f33cd9d6d7f2ad": 3,
+    "t_f9f87b6fbe0e23": 7,
+    "t_fc9d9f8d409924": 1,
+    "t_fedaeafd87fc53": 1,
+    "t_fef4408479edbf": 7
+  }
+}

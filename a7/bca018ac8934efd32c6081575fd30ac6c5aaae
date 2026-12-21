@@ -1,0 +1,19 @@
+agent/codex/recovery_handoff_internal_test.go
+  s_2f605306ba4709::t_82590c4cdf61a6 70,152-163,168-171
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a7bca018ac8934efd32c6081575fd30ac6c5aaae",
+  "prompts": {},
+  "sessions": {
+    "s_2f605306ba4709": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a14-a6fb-7901-9852-0fca4b81cc10",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

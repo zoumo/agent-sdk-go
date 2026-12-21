@@ -1,0 +1,27 @@
+docs/testing.md
+  s_8e89fd82c2481e::t_feeec1a26f8695 311-314,318
+mise-tasks/replay/build
+  s_8e89fd82c2481e::t_c68031bbdac7fa 1-7
+mise.toml
+  s_8e89fd82c2481e::t_b04d1e1eb36b6d 92-94
+replay/README.md
+  s_8e89fd82c2481e::t_7b336be7b0614e 44
+replay/drivers/README.md
+  s_8e89fd82c2481e::t_f253ab01bd7bea 30,33-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2ccf07e33cc775f8655bf978558f3cff4e342caa",
+  "prompts": {},
+  "sessions": {
+    "s_8e89fd82c2481e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22297-ecd0-7b81-8dac-8f120aaccca8",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

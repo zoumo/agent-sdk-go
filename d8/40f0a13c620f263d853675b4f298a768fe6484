@@ -1,0 +1,51 @@
+agent/antigravity/interactions.go
+  s_2f6142407b85b6::t_979d71c9da81d4 9,12,87,92,95-99,101,298,322-323,325,327
+client/antigravity/acp_v1.go
+  s_2f6142407b85b6::t_207cba5fc50a40 295-307,325-327,343-344,347-352,369-370,374,392,397,408,426,431,433
+internal/antigravitycontrol/observe.go
+  s_2f6142407b85b6::t_207cba5fc50a40 1-16
+agent/antigravity/session_test.go
+  s_2f6142407b85b6::t_c44479915ab707 177,191,213,235-236,244,264,284-286,288,546,677,739,745-746,1146
+  s_2f6142407b85b6::t_202b21a5102222 420
+client/antigravity/transport.go
+  s_2f6142407b85b6::t_f43865dc3e29c3 315-316,318
+  s_2f6142407b85b6::t_207cba5fc50a40 17,161-167,222,227-231,239-243,309-314,317,319-323,359-361,381,395,401-403,408-412,416,443-446
+agent/antigravity/native_events_test.go
+  s_2f6142407b85b6::t_202b21a5102222 19,30,36,59,92,95,112-113,119-138
+  s_2f6142407b85b6::t_5189e90342b0c7 1-18,20-29,31-35,37-58,60-91,93-94,96-111,114-118,139-146
+agent/antigravity/events.go
+  s_2f6142407b85b6::t_979d71c9da81d4 23,59-75,78,81,107,125-130,156-160,172,174-176,183-185,203-204,207-209,211-218,223,225-227,237,248-249,252-257,261,263-276,278-279,297,323,327,330,339,352-353,357,360,363,379,391
+  s_2f6142407b85b6::t_f43865dc3e29c3 76-77,79-80
+  s_2f6142407b85b6::t_97bd07dded7665 258-260,286,288,292,295-296,298-299,305,316-322,324-326,358-359,361-362,364,366
+harness/modules/antigravity/native-protocol.md
+  s_2f6142407b85b6::t_60b25e32ef0972 87-88
+agent/antigravity/core.go
+  s_2f6142407b85b6::t_207cba5fc50a40 14,201
+agent/antigravity/prompt_completion_test.go
+  s_2f6142407b85b6::t_f43865dc3e29c3 21-22,24,316-338
+  s_2f6142407b85b6::t_c44479915ab707 178-180,184,293,308-315
+agent/antigravity/update_bench_test.go
+  s_2f6142407b85b6::t_60b25e32ef0972 21,23-24,26-30,32-59,61
+client/antigravity/operations.go
+  s_2f6142407b85b6::t_207cba5fc50a40 10-11,16-22
+agent/antigravity/session.go
+  s_2f6142407b85b6::t_979d71c9da81d4 319
+agent/antigravity/peer_test.go
+  s_2f6142407b85b6::t_c44479915ab707 209-216
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d840f0a13c620f263d853675b4f298a768fe6484",
+  "prompts": {},
+  "sessions": {
+    "s_2f6142407b85b6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a270dc-c809-7553-8e9e-2f3e44309378",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

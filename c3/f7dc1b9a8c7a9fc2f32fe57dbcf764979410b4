@@ -1,0 +1,55 @@
+client/opencode/client_test.go
+  s_6ac9b4881c958d::t_94a13b7ca68dc8 262-291
+agent/opencode/tests/e2e/children_test.go
+  s_6ac9b4881c958d::t_d65f8b92624326 1-23,26-27,34-41,43-46,48-57
+  s_6ac9b4881c958d::t_94a13b7ca68dc8 24-25,28-33,42,47
+client/opencode/session.go
+  s_6ac9b4881c958d::t_81b8519f5416fa 250-287
+client/opencode/internal/wire/overlay.yaml
+  s_6ac9b4881c958d::t_2f4c087cc590a4 27-30
+agent/opencode/README.md
+  s_6ac9b4881c958d::t_773d77cad35c84 20-22
+agent/opencode/resume.go
+  s_6ac9b4881c958d::t_38ade3f1b67b6e 31-33,60-74,87,199
+  s_6ac9b4881c958d::t_94a13b7ca68dc8 38-39
+agent/opencode/children.go
+  s_6ac9b4881c958d::t_5892f332c16259 32,81
+  s_6ac9b4881c958d::t_74964a8672ef36 1-31,33-80,82-101
+agent/opencode/core.go
+  s_6ac9b4881c958d::t_74964a8672ef36 150,164-168
+client/opencode/internal/wire/client.gen.go
+  s_6ac9b4881c958d::t_67c25abb17c186 1461-1496,1517-1518,1524,1526,2872-2883,3008-3019,3021-3059,5589-5756,6883-6889,7252-7268,8054-8203,9115-9123,9757-9811,10995-11009,11688-11721,11723,11726
+  s_6ac9b4881c958d::t_ed170357774431 3020
+  s_6ac9b4881c958d::t_d2dfc811c9d4de 11722,11724-11725,11727
+agent/opencode/session.go
+  s_6ac9b4881c958d::t_74964a8672ef36 28-29,54
+  s_6ac9b4881c958d::t_3535468e740a6d 50-53,55-62
+agent/opencode/children_test.go
+  s_6ac9b4881c958d::t_5892f332c16259 1-101
+client/opencode/internal/wire/config.yaml
+  s_6ac9b4881c958d::t_ae73877d5c5cb0 11
+agent/opencode/events.go
+  s_6ac9b4881c958d::t_38ade3f1b67b6e 74-75,93,107-114,126,128,132-142,150-155
+agent/opencode/interactions.go
+  s_6ac9b4881c958d::t_94a13b7ca68dc8 140-144,231-234
+  s_6ac9b4881c958d::t_38ade3f1b67b6e 21,28-31,38,42,72,89,98-100,110,122,137,167,175,279,283,289
+  s_6ac9b4881c958d::t_3535468e740a6d 19-20,22-24
+agent/opencode/provider_test.go
+  s_6ac9b4881c958d::t_38ade3f1b67b6e 94-95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "c3f7dc1b9a8c7a9fc2f32fe57dbcf764979410b4",
+  "prompts": {},
+  "sessions": {
+    "s_6ac9b4881c958d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28d39-a774-7233-a267-88a80f4c19f8",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

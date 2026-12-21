@@ -1,0 +1,28 @@
+client/pi/tests/e2e/queue_modes_test.go
+  s_32abd81071e401::t_0bfbcdda13b950 39
+agent/pi/tests/e2e/session_upgrade_test.go
+  s_32abd81071e401::t_0bfbcdda13b950 37-42,180
+internal/testsupport/pi/e2e/cli.go
+  s_32abd81071e401::t_0bfbcdda13b950 19
+client/pi/README.md
+  s_32abd81071e401::t_0bfbcdda13b950 38-46
+docs/testing.md
+  s_32abd81071e401::t_0bfbcdda13b950 161,165-167,186-194
+  s_32abd81071e401::t_94213ffd14d2ef 195
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1172498a30ba63a702cd7c3a5a9da06f26cd70b3",
+  "prompts": {},
+  "sessions": {
+    "s_32abd81071e401": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26966-28ac-7000-a0b0-3ef8bd925b2c",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+agent/antigravity/native_events_test.go
+  s_1bded92e9be045::t_1fd28438295a4e 4,239-240
+client/claude/session.go
+  s_1bded92e9be045::t_b3683bd3beaf09 424
+agent/claude/native_events_integration_test.go
+  s_1bded92e9be045::t_b3683bd3beaf09 8,225
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f52f0e1802c5589275b9d0fa873bdf572c40308e",
+  "prompts": {},
+  "sessions": {
+    "s_1bded92e9be045": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2729e-37c4-7e41-b9e7-64cbc91a3510",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

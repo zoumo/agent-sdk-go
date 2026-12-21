@@ -1,0 +1,20 @@
+agent/claude/inject_test.go
+  s_8852f4d10288af::t_29ac5d01e56175 56
+  s_8852f4d10288af::t_39c911cb20ceb3 63-66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cec2fde72ef305f9bb3a97a755f4824291611698",
+  "prompts": {},
+  "sessions": {
+    "s_8852f4d10288af": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26caf-4472-7a73-8876-f12344aa5f7d",
+        "model": "group/researcher"
+      },
+      "human_author": null
+    }
+  }
+}

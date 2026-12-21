@@ -1,0 +1,218 @@
+agent/tests/perf/forward_test.go
+  s_2f61b8b675f0fb::t_9cd3152789f98b 114,156,158
+agent/claude/session.go
+  s_2f61b8b675f0fb::t_97432b6506a81f 288,344
+agent/claude/trace_test.go
+  s_2f61b8b675f0fb::t_9cd3152789f98b 138,209,254
+agent/pi/submission_internal_test.go
+  s_2f61b8b675f0fb::t_9cd3152789f98b 110,124,161
+agent/claude/interactions_integration_test.go
+  s_2f61b8b675f0fb::t_9cd3152789f98b 103,882
+agent/claude/background_integration_test.go
+  s_2f61b8b675f0fb::t_94f5a393d46529 65
+  s_2f61b8b675f0fb::t_78c124a88bbc2d 106
+  s_2f61b8b675f0fb::t_1f58e7e328579c 107
+agent/codex/session_recovery_internal_test.go
+  s_2f61b8b675f0fb::t_d841378ad3348c 146,164
+harness/modules/agent/provider-matrix.md
+  s_2f61b8b675f0fb::t_1f6fbfcd0b4211 140
+agent/codex/checkpoint_internal_test.go
+  s_2f61b8b675f0fb::t_97cf72569e7c16 224-230
+  s_2f61b8b675f0fb::t_1643f0e19cef3c 150,152,154,163,171,194,201,240,246,254,260,289
+agent/pi/tests/e2e/session_process_exit_test.go
+  s_2f61b8b675f0fb::t_9cd3152789f98b 77
+agent/codex/checkpoint.go
+  s_2f61b8b675f0fb::t_7e799f08dd6c0f 120-126
+tests/simulation/driver/antigravity_mcp.go
+  s_2f61b8b675f0fb::t_1f6fbfcd0b4211 118
+harness/modules/agent/events.tsp
+  s_2f61b8b675f0fb::t_39569fc9e2497c 144
+agent/codex/event_parity_test.go
+  s_2f61b8b675f0fb::t_d60530d0f7b377 626,633,641,652,764,984,1029,1186-1188,1216,1221
+  s_2f61b8b675f0fb::t_9cd3152789f98b 763
+agent/pi/core_test.go
+  s_2f61b8b675f0fb::t_1bad5761a6ae93 357
+  s_2f61b8b675f0fb::t_9cd3152789f98b 341,351
+  s_2f61b8b675f0fb::t_5e1bde544c93eb 298
+agent/pi/tests/system/system_test.go
+  s_2f61b8b675f0fb::t_9cd3152789f98b 161,194,197,211
+tests/simulation/driver/pi_admission.go
+  s_2f61b8b675f0fb::t_1f6fbfcd0b4211 234
+agent/claude/formal_input_test.go
+  s_2f61b8b675f0fb::t_9cd3152789f98b 189
+agent/claude/session_integration_test.go
+  s_2f61b8b675f0fb::t_9cd3152789f98b 50,61
+agent/codex/interactions_test.go
+  s_2f61b8b675f0fb::t_9cd3152789f98b 964,1021
+  s_2f61b8b675f0fb::t_d841378ad3348c 1230
+agent/claude/interrupt_usage_integration_test.go
+  s_2f61b8b675f0fb::t_78c124a88bbc2d 301,336
+  s_2f61b8b675f0fb::t_503ed8496946cc 49,100,106,261,263
+agent/pi/usage_test.go
+  s_2f61b8b675f0fb::t_9cd3152789f98b 375,633
+agent/claude/open_before_input_test.go
+  s_2f61b8b675f0fb::t_9cd3152789f98b 74
+agent/codex/main_turn.go
+  s_2f61b8b675f0fb::t_7e799f08dd6c0f 170-172,198
+agent/claude/event_parity_integration_test.go
+  s_2f61b8b675f0fb::t_9cd3152789f98b 86
+harness/modules/agent/events.md
+  s_2f61b8b675f0fb::t_39569fc9e2497c 112,114,198
+harness/modules/agent/design.md
+  s_2f61b8b675f0fb::t_1f6fbfcd0b4211 217-219
+  s_2f61b8b675f0fb::t_39569fc9e2497c 184,188,207,211,216
+agent/pi/tests/e2e/session_mcp_test.go
+  s_2f61b8b675f0fb::t_9cd3152789f98b 307
+agent/antigravity/session.go
+  s_2f61b8b675f0fb::t_97432b6506a81f 278,345-348,354
+agent/codex/start_or_steer_test.go
+  s_2f61b8b675f0fb::t_9cd3152789f98b 60,98,117,206,228,232,258,289,294,352,401,460,492,531
+  s_2f61b8b675f0fb::t_e2a05d125c7309 61,449,451
+replay/data/builtin/manifest.json
+  s_2f61b8b675f0fb::t_1f6fbfcd0b4211 840,845,1934,1939
+agent/pi/submission.go
+  s_2f61b8b675f0fb::t_97432b6506a81f 60,65
+agent/claude/formal_interrupt_test.go
+  s_2f61b8b675f0fb::t_503ed8496946cc 52,57,83,103,121,137
+harness/adr/0003-unified-start-or-steer.md
+  s_2f61b8b675f0fb::t_1f6fbfcd0b4211 55
+  s_2f61b8b675f0fb::t_39569fc9e2497c 47
+agent/codex/session_events_test.go
+  s_2f61b8b675f0fb::t_9cd3152789f98b 60,70
+tests/simulation/driver/antigravity_workflows.go
+  s_2f61b8b675f0fb::t_1f6fbfcd0b4211 49
+replay/data/index.json
+  s_2f61b8b675f0fb::t_1f6fbfcd0b4211 3056,3074
+agent/codex/session.go
+  s_2f61b8b675f0fb::t_97432b6506a81f 249,354,370-371,382
+agent/codex/submit_state_internal_test.go
+  s_2f61b8b675f0fb::t_1f6fbfcd0b4211 28
+  s_2f61b8b675f0fb::t_9cd3152789f98b 86
+agent/pi/session.go
+  s_2f61b8b675f0fb::t_97432b6506a81f 234,238
+agent/codex/telemetry_test.go
+  s_2f61b8b675f0fb::t_19f815cf90b5a5 251,275
+  s_2f61b8b675f0fb::t_9cd3152789f98b 210,213
+agent/antigravity/multimodal_test.go
+  s_2f61b8b675f0fb::t_9cd3152789f98b 92
+agent/antigravity/session_test.go
+  s_2f61b8b675f0fb::t_9cd3152789f98b 62,577,883,1163,1198,1254,1545
+  s_2f61b8b675f0fb::t_78c124a88bbc2d 936,1206
+  s_2f61b8b675f0fb::t_3a80d5c0e2ee61 1139,1250
+agent/claude/start_or_steer_test.go
+  s_2f61b8b675f0fb::t_9cd3152789f98b 31,57,151,179,184,218,262,267,309
+agent/codex/session_recovery_test.go
+  s_2f61b8b675f0fb::t_d841378ad3348c 241
+agent/antigravity/process_test.go
+  s_2f61b8b675f0fb::t_9cd3152789f98b 88
+agent/codex/formal_input_test.go
+  s_2f61b8b675f0fb::t_91231162545954 259,290,326,334
+  s_2f61b8b675f0fb::t_9cd3152789f98b 289,292,300,344,366,404,427,452,496,669
+agent/pi/tests/simulation/extension_flow.go
+  s_2f61b8b675f0fb::t_9cd3152789f98b 138
+agent/tests/perf/run_test.go
+  s_2f61b8b675f0fb::t_9cd3152789f98b 194,196,198
+agent/claude/inject_test.go
+  s_2f61b8b675f0fb::t_94f5a393d46529 52
+  s_2f61b8b675f0fb::t_5e1bde544c93eb 44
+agent/codex/recovery_handoff_internal_test.go
+  s_2f61b8b675f0fb::t_d841378ad3348c 60,455
+agent/antigravity/background_test.go
+  s_2f61b8b675f0fb::t_78c124a88bbc2d 21
+agent/examples/antigravity-offline/example_test.go
+  s_2f61b8b675f0fb::t_1f6fbfcd0b4211 6
+agent/session_test.go
+  s_2f61b8b675f0fb::t_5aa635e851da61 12
+agent/internal/interrupt/attempt.go
+  s_2f61b8b675f0fb::t_97432b6506a81f 38,43
+replay/data/scenarios/bindings/claude.json
+  s_2f61b8b675f0fb::t_1f6fbfcd0b4211 512
+agent/codex/tests/e2e/modern_mcp_test.go
+  s_2f61b8b675f0fb::t_9cd3152789f98b 184
+verification/input/manifest.toml
+  s_2f61b8b675f0fb::t_1f6fbfcd0b4211 27
+  s_2f61b8b675f0fb::t_39569fc9e2497c 163
+agent/codex/formal_interrupt_test.go
+  s_2f61b8b675f0fb::t_b0c11066f35840 128,137,158,163,178,217,231,292,313,351
+agent/claude/events.go
+  s_2f61b8b675f0fb::t_a8126b98a573dd 1063
+agent/examples/internal/offline/provider.go
+  s_2f61b8b675f0fb::t_97432b6506a81f 226
+agent/claude/telemetry_test.go
+  s_2f61b8b675f0fb::t_1f6fbfcd0b4211 231
+  s_2f61b8b675f0fb::t_9cd3152789f98b 196
+tests/simulation/driver/antigravity.go
+  s_2f61b8b675f0fb::t_1f6fbfcd0b4211 302
+agent/codex/session_recovery.go
+  s_2f61b8b675f0fb::t_7e799f08dd6c0f 342-344
+agent/session.go
+  s_2f61b8b675f0fb::t_7e799f08dd6c0f 82
+  s_2f61b8b675f0fb::t_c35e1c59695e88 36-37,44-45,77-78,83,118-119
+agent/codex/inject_test.go
+  s_2f61b8b675f0fb::t_9cd3152789f98b 46,51
+  s_2f61b8b675f0fb::t_142ebe58ad15dd 178
+harness/adr/0013-session-uncertainty.md
+  s_2f61b8b675f0fb::t_1f6fbfcd0b4211 23-24
+agent/pi/tests/e2e/session_interactions_test.go
+  s_2f61b8b675f0fb::t_9cd3152789f98b 224
+harness/modules/agent/core.tsp
+  s_2f61b8b675f0fb::t_39569fc9e2497c 418,425
+replay/data/scenarios/bindings/antigravity.json
+  s_2f61b8b675f0fb::t_1f6fbfcd0b4211 491
+agent/pi/tests/e2e/session_upgrade_test.go
+  s_2f61b8b675f0fb::t_9cd3152789f98b 128,170
+agent/pi/tests/e2e/session_environment_test.go
+  s_2f61b8b675f0fb::t_9cd3152789f98b 173
+agent/pi/tests/componentintegration/history_test.go
+  s_2f61b8b675f0fb::t_9cd3152789f98b 165
+agent/codex/trace_test.go
+  s_2f61b8b675f0fb::t_9cd3152789f98b 151,232,234
+agent/pi/trace_test.go
+  s_2f61b8b675f0fb::t_9cd3152789f98b 92
+agent/pi/tests/e2e/inject_test.go
+  s_2f61b8b675f0fb::t_9cd3152789f98b 73,79,106,111,132,151
+harness/modules/claude/design.md
+  s_2f61b8b675f0fb::t_39569fc9e2497c 36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "d5e439341d89f85962d738ce6420df51cb83b84b",
+  "prompts": {},
+  "sessions": {
+    "s_2f61b8b675f0fb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28849-102d-7233-8693-c4316f815727",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_142ebe58ad15dd": 1,
+    "t_1643f0e19cef3c": 1,
+    "t_19f815cf90b5a5": 2,
+    "t_1bad5761a6ae93": 1,
+    "t_1f58e7e328579c": 1,
+    "t_1f6fbfcd0b4211": 2,
+    "t_39569fc9e2497c": 2,
+    "t_3a80d5c0e2ee61": 1,
+    "t_503ed8496946cc": 1,
+    "t_5aa635e851da61": 1,
+    "t_5e1bde544c93eb": 1,
+    "t_78c124a88bbc2d": 1,
+    "t_7e799f08dd6c0f": 2,
+    "t_91231162545954": 1,
+    "t_94f5a393d46529": 1,
+    "t_97432b6506a81f": 1,
+    "t_97cf72569e7c16": 1,
+    "t_9cd3152789f98b": 1,
+    "t_a8126b98a573dd": 1,
+    "t_b0c11066f35840": 1,
+    "t_c35e1c59695e88": 1,
+    "t_d60530d0f7b377": 1,
+    "t_d841378ad3348c": 1,
+    "t_e2a05d125c7309": 1
+  }
+}

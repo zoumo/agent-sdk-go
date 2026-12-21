@@ -1,0 +1,23 @@
+agent/event_json.go
+  s_473d2f472f08ce::t_6c53dedc2032c8 4,6,8-10,76-80,85,161,212-253
+agent/native_event_test.go
+  s_473d2f472f08ce::t_109ed22bd59438 20,111-124,132-140
+harness/modules/agent/events.md
+  s_473d2f472f08ce::t_41520a3f2a5219 190-191
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d65f33193ef687024f844622ce6116a6734d03e4",
+  "prompts": {},
+  "sessions": {
+    "s_473d2f472f08ce": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2736e-134d-7223-a94a-77678030f9e8",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

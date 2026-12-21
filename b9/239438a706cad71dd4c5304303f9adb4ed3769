@@ -1,0 +1,21 @@
+tests/simulation/driver/antigravity.go
+  s_b1b5814445edae::t_e7f3260af16c3d 57
+tests/simulation/driver/antigravity_workflows.go
+  s_b1b5814445edae::t_e7f3260af16c3d 16-18,20-24,78,118-119
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b9239438a706cad71dd4c5304303f9adb4ed3769",
+  "prompts": {},
+  "sessions": {
+    "s_b1b5814445edae": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2385c-7191-7d11-b204-9e0396107129",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

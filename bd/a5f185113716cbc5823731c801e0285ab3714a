@@ -1,0 +1,21 @@
+client/codex/scripts/test_ci_checks.py
+  s_559162a70ca45b::t_c3e4e48c66af94 460,463,469
+scripts/test-sdk.sh
+  s_559162a70ca45b::t_092853440ce5a7 77,106,116
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bda5f185113716cbc5823731c801e0285ab3714a",
+  "prompts": {},
+  "sessions": {
+    "s_559162a70ca45b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2707d-a9b3-7861-9d6a-a93f280a8dd4",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

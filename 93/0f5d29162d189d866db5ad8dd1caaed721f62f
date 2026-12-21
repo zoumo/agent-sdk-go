@@ -1,0 +1,21 @@
+agent/internal/corelease/lifecycle_test.go
+  s_5f4dd5a23cc17e::t_44a1395304644b 1-232
+verification/corelease/mutations.py
+  s_5f4dd5a23cc17e::t_7010d8c42b4932 1-157
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "930f5d29162d189d866db5ad8dd1caaed721f62f",
+  "prompts": {},
+  "sessions": {
+    "s_5f4dd5a23cc17e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26d76-3ca0-7883-a3d2-9650f32526f3",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,35 @@
+docs/testing.md
+  s_272446475e35b6::t_ce746bb96217dc 105-113
+harness/typespec/AGENTS.md
+  s_272446475e35b6::t_ce746bb96217dc 6,24
+docs/index.md
+  s_272446475e35b6::t_ce746bb96217dc 19-22,30
+harness/log.md
+  s_272446475e35b6::t_ce746bb96217dc 5-6
+harness/AGENTS.md
+  s_272446475e35b6::t_ce746bb96217dc 10,46
+  s_272446475e35b6::t_4111d89b029143 19,42
+  s_272446475e35b6::t_e406bbc434e745 43
+docs/AGENTS.md
+  s_272446475e35b6::t_ce746bb96217dc 24
+tests/simulation/docs/library-mode.md
+  s_272446475e35b6::t_ce746bb96217dc 2,5,26
+tests/simulation/docs/design.md
+  s_272446475e35b6::t_ce746bb96217dc 2,5,10,80,123
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "35dce0b0c3ed361b3259c375bd88f26ae7ebfed5",
+  "prompts": {},
+  "sessions": {
+    "s_272446475e35b6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22cfd-cf1d-7d82-b74b-f2d6171e0dcb",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

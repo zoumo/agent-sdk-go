@@ -1,0 +1,46 @@
+agent/codex/checkpoint.go
+  h_23989114018fcb 31
+agent/codex/checkpoint_internal_test.go
+  h_23989114018fcb 149-152
+agent/codex/event_parity_test.go
+  h_23989114018fcb 6,8-9,11,13,16,28,434-443,445-490,492-497,499-523,525-573,575,577-661,663-909
+agent/codex/formal_input_test.go
+  h_23989114018fcb 9-10,13,18,87-90,95-101,103-109,130-133,501,504-505,507-512,522,530,557-962
+agent/codex/inject_internal_test.go
+  h_23989114018fcb 44-45
+agent/codex/inject_test.go
+  h_23989114018fcb 177-179
+agent/codex/interactions_test.go
+  h_23989114018fcb 8,1027,1032-1037,1039,1042-1057,1062,1065-1069
+agent/codex/main_turn.go
+  h_23989114018fcb 8-12,16-21,29,35,67-71,74,78,80-84,114,128-133,136-138,141-153,157-168,171-173,177-184,190,195,198-223,226-228,230-235,237-247,254,260-261,266,269-270,272-277
+agent/codex/session.go
+  h_23989114018fcb 220,231,242
+agent/codex/session_recovery.go
+  h_23989114018fcb 334,336,338,342-349,380,443
+agent/codex/submit_state_internal_test.go
+  h_23989114018fcb 11,24-25,32,35,37-38,40,44,47,49,52-53,56-57,59-61,70,75,79-93,99,116,118-119,134-137,144,147-148,157-158,167-168,171-174,177-180,185-186,191,193,198-208
+verification/eventstream/manifest.toml
+  h_23989114018fcb 2,70,78,80
+verification/input/Input.tla
+  h_23989114018fcb 11,14,23,53,62,66,69,71,73-85,95,101,104,130-132,134-136,138,146,152,157-162,165-192,198,208-209,227,229-231,260-266
+verification/input/README.md
+  h_23989114018fcb 19,27,33-39,42,65,67-69
+verification/input/manifest.toml
+  h_23989114018fcb 2,16-19,31-38,86,101,105,107,135-140,148-153,183,190-192,200-220
+verification/interactionledger/manifest.toml
+  h_23989114018fcb 2,117,132,136,138
+verification/interrupt/manifest.toml
+  h_23989114018fcb 2,60,75,79,81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "9ef9f576d98b67b34b1aab91dda260e3b52b9b1e",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

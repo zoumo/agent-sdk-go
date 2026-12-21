@@ -1,0 +1,20 @@
+verification/eventstream/manifest.toml
+  h_23989114018fcb 2,78-80
+verification/input/manifest.toml
+  h_23989114018fcb 2,86,93,107
+verification/interactionledger/manifest.toml
+  h_23989114018fcb 2,117,124,138
+verification/interrupt/manifest.toml
+  h_23989114018fcb 2,60,67,81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "c676d6b70f9778ff9fbd34222bb55b70ae756732",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

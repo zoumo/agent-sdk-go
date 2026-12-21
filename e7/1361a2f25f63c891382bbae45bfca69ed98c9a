@@ -1,0 +1,31 @@
+client/opencode/formal_behavior_test.go
+  s_a7f2008fad1256::t_3d5dfac99addfe 47,54
+verification/opencode/manifest.toml
+  s_a7f2008fad1256::t_6ceb6946f23770 36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "e71361a2f25f63c891382bbae45bfca69ed98c9a",
+  "prompts": {},
+  "sessions": {
+    "s_a7f2008fad1256": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a291db-62fb-7493-899e-3be9f25e6b68",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_337cb8f4aabc0c": 19,
+    "t_3960f0b9e90db4": 19,
+    "t_3d5dfac99addfe": 19,
+    "t_3fed87c38fce4a": 19,
+    "t_6ceb6946f23770": 19,
+    "t_7599bed33b7447": 19,
+    "t_aa48f4b2e4e80f": 19,
+    "t_f7e12bbd43f7ef": 19
+  }
+}

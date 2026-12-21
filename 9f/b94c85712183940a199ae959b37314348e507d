@@ -1,0 +1,26 @@
+agent/claude/formal_input_test.go
+  h_23989114018fcb 1-256
+agent/codex/formal_input_test.go
+  h_23989114018fcb 1-336
+mise-tasks/verify/formal/input
+  h_23989114018fcb 1-3
+verification/input/Input.cfg
+  h_23989114018fcb 1-4
+verification/input/Input.tla
+  h_23989114018fcb 1-176
+verification/input/README.md
+  h_23989114018fcb 1-59
+verification/input/manifest.toml
+  h_23989114018fcb 1-136
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9fb94c85712183940a199ae959b37314348e507d",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

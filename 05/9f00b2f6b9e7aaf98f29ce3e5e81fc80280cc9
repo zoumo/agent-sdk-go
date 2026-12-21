@@ -1,0 +1,37 @@
+replay/drivers/antigravity/javascript/mcp.mjs
+  s_826b2f2193234f::t_a0a7b60789b391 1-92
+tests/simulation/driver/antigravity.go
+  s_826b2f2193234f::t_a0a7b60789b391 95-97,126-128
+  s_826b2f2193234f::t_9cdddd9bc6beb5 35-38
+replay/internal/corpus/sdk_identity.go
+  s_826b2f2193234f::t_9cdddd9bc6beb5 21-24
+replay/drivers/antigravity/javascript/cli.mjs
+  s_826b2f2193234f::t_9cdddd9bc6beb5 42
+  s_826b2f2193234f::t_a0a7b60789b391 6,14,53,61,63,84-85,104-107,145
+replay/data/scenarios/bindings/antigravity.json
+  s_826b2f2193234f::t_a0a7b60789b391 59-71,300-313
+replay/drivers/antigravity/javascript/peer.mjs
+  s_826b2f2193234f::t_a0a7b60789b391 96,118
+replay/drivers/antigravity/javascript/package.json
+  s_826b2f2193234f::t_9cdddd9bc6beb5 10
+tests/simulation/driver/antigravity_mcp.go
+  s_826b2f2193234f::t_a0a7b60789b391 1-203
+replay/drivers/antigravity/javascript/mcp-fixture.mjs
+  s_826b2f2193234f::t_a0a7b60789b391 1-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "059f00b2f6b9e7aaf98f29ce3e5e81fc80280cc9",
+  "prompts": {},
+  "sessions": {
+    "s_826b2f2193234f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23852-1c89-71d1-8bcc-7dc77526d087",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

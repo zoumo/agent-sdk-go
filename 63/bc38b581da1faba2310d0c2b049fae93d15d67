@@ -1,0 +1,23 @@
+client/pi/session.go
+  s_6e7d331edf1781::t_ebd47a4849059f 423-424
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "63bc38b581da1faba2310d0c2b049fae93d15d67",
+  "prompts": {},
+  "sessions": {
+    "s_6e7d331edf1781": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28332-fbe1-72e3-9adb-f701fddb1f3e",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_10981ac98ca179": 4,
+    "t_ebd47a4849059f": 4
+  }
+}

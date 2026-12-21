@@ -1,0 +1,23 @@
+harness/log.md
+  s_ca1ec8ef3c82fa::t_89dfd1cb90c6a9 5-6
+harness/modules/replay/verification.md
+  s_ca1ec8ef3c82fa::t_89dfd1cb90c6a9 35-44
+replay/drivers/README.md
+  s_ca1ec8ef3c82fa::t_89dfd1cb90c6a9 136
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0b0f980f27c230d6b213ea71a5e3f9dd0acfb38c",
+  "prompts": {},
+  "sessions": {
+    "s_ca1ec8ef3c82fa": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23216-bfe0-7473-8d0a-ea45b1218888",
+        "model": "agy-cli/gemini-4-neon"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

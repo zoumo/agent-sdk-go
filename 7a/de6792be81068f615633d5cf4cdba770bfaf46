@@ -1,0 +1,43 @@
+replay/internal/lifecycle/official_settlement_test.go
+  s_f4b142e3041b75::t_d2d4e5628ad564 7,117-154,159-166
+  s_f4b142e3041b75::t_09be0050c95555 155-158
+  s_f4b142e3041b75::t_3a0d290c4269aa 167-168
+tests/replay/e2e/antigravity_test.go
+  s_f4b142e3041b75::t_dbf75a7edf4cae 75-78
+  s_f4b142e3041b75::t_e39158030d7aa9 84,87,108,117-118,121-122
+  s_f4b142e3041b75::t_e2ee4b73618855 26,28,63
+  s_f4b142e3041b75::t_9f289f68ad4fe0 5,95,119
+  s_f4b142e3041b75::t_ed273acabd0ed0 24
+  s_f4b142e3041b75::t_284128901ed848 4,6-7,16-23,25,27,29-62,64-74,79-83,85-86,88-94,96-107,109-116,120,123-140
+  s_f4b142e3041b75::t_a618389dc6664d 141
+tests/replay/e2e/testmain_test.go
+  s_f4b142e3041b75::t_7c54d651d30297 26-35
+replay/internal/lifecycle/record_transaction.go
+  s_f4b142e3041b75::t_ca82ad0475e40f 190-195,214
+replay/internal/lifecycle/publication.go
+  s_f4b142e3041b75::t_e56d20a2bd7246 27-28,41-44,55-56
+  s_f4b142e3041b75::t_3c805be962f71a 53-54
+replay/internal/lifecycle/official.go
+  s_f4b142e3041b75::t_2606045f16633b 156-162
+scripts/test-replay.sh
+  s_f4b142e3041b75::t_fdc751538801c4 22
+replay/internal/lifecycle/official_record.go
+  s_f4b142e3041b75::t_4cffd2fce18a0d 62,116-117,124,134-141
+  s_f4b142e3041b75::t_4eba84322d93fa 1-61,63-115,118-123,125-133,142-167
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7ade6792be81068f615633d5cf4cdba770bfaf46",
+  "prompts": {},
+  "sessions": {
+    "s_f4b142e3041b75": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23863-069a-7c03-8fd0-e3d7e687cb4a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

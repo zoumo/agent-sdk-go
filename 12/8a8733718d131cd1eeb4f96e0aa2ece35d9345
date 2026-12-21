@@ -1,0 +1,21 @@
+verification/cmd/verify-formal/coverage_test.go
+  s_575800095082bb::t_938d65b1b49198 138-139
+verification/cmd/verify-formal/model.go
+  s_575800095082bb::t_632f7fe92695d4 112-113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "128a8733718d131cd1eeb4f96e0aa2ece35d9345",
+  "prompts": {},
+  "sessions": {
+    "s_575800095082bb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26f02-1956-7fd3-9a54-677f6e3f87df",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

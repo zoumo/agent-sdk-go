@@ -1,0 +1,37 @@
+agent/docs/session.md
+  s_1e124edcc86949::t_4fcc354df431a3 5,14-25,362,624
+harness/modules/agent/events.md
+  s_1e124edcc86949::t_4fcc354df431a3 16-19
+docs/adr/0001-claude-mixed-user-content.md
+  s_1e124edcc86949::t_4fcc354df431a3 88
+client/docs/architecture.md
+  s_1e124edcc86949::t_4fcc354df431a3 23
+docs/sdk/validation-cases.md
+  s_1e124edcc86949::t_4fcc354df431a3 208
+docs/adr/0002-no-provider-neutral-plan.md
+  s_1e124edcc86949::t_4fcc354df431a3 80
+docs/adr/0007-sdk-replay-package-ownership.md
+  s_1e124edcc86949::t_4fcc354df431a3 41
+docs/adr/0003-unified-start-or-steer.md
+  s_1e124edcc86949::t_4fcc354df431a3 94
+client/claude/docs/type-sources.md
+  s_1e124edcc86949::t_4fcc354df431a3 59
+docs/adr/0005-session-permission-presets.md
+  s_1e124edcc86949::t_4fcc354df431a3 41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2a77a2e4d5aa855860be1367f94e59b63fc6370d",
+  "prompts": {},
+  "sessions": {
+    "s_1e124edcc86949": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22b2d-0f4d-7952-a2ab-2d72bc22098b",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

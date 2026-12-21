@@ -1,0 +1,19 @@
+client/codex/tests/simulation/flow.go
+  s_e9d25ac66e1afa::t_0a16f9654c5da2 211,346-371
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "960683f529135159c31e6e0e643b78fac1793e24",
+  "prompts": {},
+  "sessions": {
+    "s_e9d25ac66e1afa": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2709c-8e3e-78a1-9279-4116cf8f1a5f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

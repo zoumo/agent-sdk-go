@@ -1,0 +1,49 @@
+verification/background/Background.tla
+  s_e6aa6b1521d022::t_d277618c7dddf1 1-52
+verification/README.md
+  s_e6aa6b1521d022::t_d277618c7dddf1 14
+.github/workflows/superagent-github-routing.yml
+  s_e6aa6b1521d022::t_d277618c7dddf1 1-47
+agent/claude/formal_background_test.go
+  s_e6aa6b1521d022::t_d277618c7dddf1 1-21
+mise-tasks/verify/formal/background
+  s_e6aa6b1521d022::t_d277618c7dddf1 1-3
+.github/CODEOWNERS
+  s_e6aa6b1521d022::t_d277618c7dddf1 1
+agent/internal/sessionstatus/formal_background_test.go
+  s_e6aa6b1521d022::t_d277618c7dddf1 1-74
+agent/claude/background_existing_test.go
+  s_e6aa6b1521d022::t_d277618c7dddf1 1-12
+verification/background/manifest.toml
+  s_e6aa6b1521d022::t_d277618c7dddf1 1-62
+verification/background/README.md
+  s_e6aa6b1521d022::t_d277618c7dddf1 1-11
+verification/cmd/verify-formal/coverage_test.go
+  s_e6aa6b1521d022::t_7c04e5e491e9a6 96
+verification/background/Background.cfg
+  s_e6aa6b1521d022::t_d277618c7dddf1 1-4
+verification/cmd/verify-formal/manifest.go
+  s_e6aa6b1521d022::t_7c04e5e491e9a6 64
+  s_e6aa6b1521d022::t_d277618c7dddf1 68-72,88-90,113-117
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "e8a8872bc8bbeadd65696ceb35568c4cbd4280ee",
+  "prompts": {},
+  "sessions": {
+    "s_e6aa6b1521d022": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a291db-62f1-72f3-a617-fcf5c084e268",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_7c04e5e491e9a6": 19,
+    "t_d277618c7dddf1": 19,
+    "t_d620d0a40858f2": 19
+  }
+}

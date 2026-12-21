@@ -1,0 +1,21 @@
+scripts/test-replay.sh
+  s_4eef9914b72fa1::t_befa29d56c723c 39
+replay/internal/integration/lifecycle/source_contract_test.go
+  s_4eef9914b72fa1::t_befa29d56c723c 1,9-10,18-22,25-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1cf85bf7065012396cdfa22a0db59bd0b9e20d66",
+  "prompts": {},
+  "sessions": {
+    "s_4eef9914b72fa1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22661-0743-7303-9963-f4e0e9e3914d",
+        "model": "auto/deepseek-v4.1-flash-1017"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

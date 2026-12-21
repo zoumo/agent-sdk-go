@@ -1,0 +1,113 @@
+agent/session.go
+  s_0f0c45d096e58d::t_8d6081701868b9 17-18
+harness/modules/agent/events.tsp
+  s_0f0c45d096e58d::t_8d6081701868b9 111-140
+harness/log.md
+  s_0f0c45d096e58d::t_8d6081701868b9 5-8
+harness/modules/agent/event-examples.tsp
+  s_0f0c45d096e58d::t_8d6081701868b9 318-351
+client/pi/README.md
+  s_0f0c45d096e58d::t_8d6081701868b9 17
+agent/internal/historyreader/reader.go
+  s_0f0c45d096e58d::t_8d6081701868b9 1,6-8,11,14-22,25-28,30-59,61
+agent/internal/eventstream/eventstream.go
+  s_0f0c45d096e58d::t_8d6081701868b9 30,80-84,86,92-99,137-146,192-194
+agent/claude/session.go
+  s_0f0c45d096e58d::t_8d6081701868b9 62,99-101
+agent/codex/history_test.go
+  s_0f0c45d096e58d::t_8d6081701868b9 17,64,76,80-81,93-97,105-106,112-113,115,117-119,162-164,171,181,207,221,224-226,228-229,233,235,259-264,286,288,314,317-318,323-324,345-346,361,387
+agent/event.go
+  s_0f0c45d096e58d::t_8d6081701868b9 5,31,40,51,88-100,111-112
+agent/internal/eventstream/replay_test.go
+  s_0f0c45d096e58d::t_8d6081701868b9 1-203
+agent/payload_validation.go
+  s_0f0c45d096e58d::t_8d6081701868b9 163-169
+agent/replay_event_test.go
+  s_0f0c45d096e58d::t_8d6081701868b9 1-34
+internal/testsupport/historytest/drain.go
+  s_0f0c45d096e58d::t_8d6081701868b9 1-38
+agent/pi/history_message.go
+  s_0f0c45d096e58d::t_8d6081701868b9 52-53,83
+agent/pi/tests/pipeer/peer.go
+  s_0f0c45d096e58d::t_8d6081701868b9 10,81-90,114-117
+agent/codex/doc.go
+  s_0f0c45d096e58d::t_8d6081701868b9 7-8
+agent/doc.go
+  s_0f0c45d096e58d::t_8d6081701868b9 52-55
+agent/pi/history.go
+  s_0f0c45d096e58d::t_8d6081701868b9 16-18,24,26-27,29,31-34,37,39-43,45,49,51,55,57,65,73,80,83
+agent/claude/docs/session.md
+  s_0f0c45d096e58d::t_8d6081701868b9 19
+agent/examples/session-replay-offline/main.go
+  s_0f0c45d096e58d::t_8d6081701868b9 1-168
+agent/pi/tests/componentintegration/history_test.go
+  s_0f0c45d096e58d::t_8d6081701868b9 20,38-42,56,67,70,73,83,91,96,99-102,107-108,124-125,135-139,148,174-189,209,211,223-224,229,232,235-236,239,241,243-252,265,267,296,301,321
+agent/event_json.go
+  s_0f0c45d096e58d::t_8d6081701868b9 17,28,47,70,174-175
+  s_0f0c45d096e58d::t_93383d5fac803a 176-179
+harness/modules/agent/events.md
+  s_0f0c45d096e58d::t_8d6081701868b9 15,21-32,35
+agent/codex/history.go
+  s_0f0c45d096e58d::t_8d6081701868b9 19-21,28,30,33-37,122
+agent/codex/core.go
+  s_0f0c45d096e58d::t_8d6081701868b9 209-213,221
+agent/claude/doc.go
+  s_0f0c45d096e58d::t_8d6081701868b9 15-17
+agent/claude/history_messages.go
+  s_0f0c45d096e58d::t_8d6081701868b9 63,126
+harness/index.md
+  s_0f0c45d096e58d::t_8d6081701868b9 16,20
+agent/claude/history.go
+  s_0f0c45d096e58d::t_8d6081701868b9 22-24,31,33,36-40,107-108,147-148,168,190
+agent/codex/history_pages.go
+  s_0f0c45d096e58d::t_8d6081701868b9 18,20,27,33,39,44,47
+agent/claude/history_test.go
+  s_0f0c45d096e58d::t_8d6081701868b9 18,41,44,47,60,62-64,72-73,87-88,90-93,95,127-128,137,139,142-146,149,153-157,176,190,224,236,238,272,274,288,294,323,326,350
+agent/README.md
+  s_0f0c45d096e58d::t_8d6081701868b9 40-61
+harness/modules/claude/design.md
+  s_0f0c45d096e58d::t_8d6081701868b9 46,48,51
+agent/examples/session-replay-offline/peer.go
+  s_0f0c45d096e58d::t_8d6081701868b9 1-164
+agent/pi/core.go
+  s_0f0c45d096e58d::t_8d6081701868b9 23-24,47,136-140,149-153,156,160,163,231-235,243-246,248,250
+agent/internal/eventenvelope/envelope.go
+  s_0f0c45d096e58d::t_8d6081701868b9 27-31,38-43,64
+harness/modules/agent/design.md
+  s_0f0c45d096e58d::t_8d6081701868b9 128,130,138
+agent/claude/core.go
+  s_0f0c45d096e58d::t_8d6081701868b9 115,130-133,156-160,168,221,358
+agent/history.go
+  s_0f0c45d096e58d::t_8d6081701868b9 8-10,12,15-22,28-30,38-43,46-50,53
+agent/internal/eventstream/replay.go
+  s_0f0c45d096e58d::t_8d6081701868b9 1-199
+scripts/check-boundaries.sh
+  s_0f0c45d096e58d::t_8d6081701868b9 80-81
+agent/error_reasons.go
+  s_0f0c45d096e58d::t_8d6081701868b9 25-26
+docs/architecture.md
+  s_0f0c45d096e58d::t_8d6081701868b9 77-79
+harness/modules/agent/core.tsp
+  s_0f0c45d096e58d::t_8d6081701868b9 25,27,30-31,41,47,62,79-81
+  s_0f0c45d096e58d::t_e225c723609863 82-83
+harness/modules/pi/native-protocol.md
+  s_0f0c45d096e58d::t_8d6081701868b9 28
+agent/codex/history_items.go
+  s_0f0c45d096e58d::t_8d6081701868b9 12,44,51,105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2c3040571c1afd284fac291ebc1f6fcf2636d571",
+  "prompts": {},
+  "sessions": {
+    "s_0f0c45d096e58d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22d09-a1a3-7210-95aa-dc73948b52b0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

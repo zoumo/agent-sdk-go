@@ -1,0 +1,21 @@
+harness/modules/agent/events.tsp
+  s_1e124edcc86949::t_db7cecf0e2ac93 1-261
+harness/modules/agent/values.tsp
+  s_1e124edcc86949::t_15177acc5707b0 1-176
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "994864c8c9ddeed8553c94255825159eb1bc9931",
+  "prompts": {},
+  "sessions": {
+    "s_1e124edcc86949": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22b2d-0f4d-7952-a2ab-2d72bc22098b",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

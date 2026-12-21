@@ -1,0 +1,37 @@
+.github/workflows/ci.yml
+  s_8e89fd82c2481e::t_cdc4da32ac8d77 88,129,177
+mise-tasks/replay/check/source
+  s_8e89fd82c2481e::t_cdc4da32ac8d77 4-5
+mise.toml
+  s_8e89fd82c2481e::t_cdc4da32ac8d77 55-58
+.github/workflows/release.yml
+  s_8e89fd82c2481e::t_cdc4da32ac8d77 61
+.github/workflows/replay-package.yml
+  s_8e89fd82c2481e::t_cdc4da32ac8d77 92
+client/codex/scripts/test_ci_checks.py
+  s_8e89fd82c2481e::t_cdc4da32ac8d77 125-130,135,148,198,206
+scripts/check-source.sh
+  s_8e89fd82c2481e::t_cdc4da32ac8d77 25
+internal/testsupport/replaytest/testutil.go
+  s_8e89fd82c2481e::t_cdc4da32ac8d77 40
+tests/replay/build/test_build_checkout.py
+  s_8e89fd82c2481e::t_cdc4da32ac8d77 19-20,52,59,65,124,156,165-168
+tests/simulation/process_test.go
+  s_8e89fd82c2481e::t_cdc4da32ac8d77 43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f6779981329926c51e9e4542a747ee1a2d4de478",
+  "prompts": {},
+  "sessions": {
+    "s_8e89fd82c2481e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22297-ecd0-7b81-8dac-8f120aaccca8",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

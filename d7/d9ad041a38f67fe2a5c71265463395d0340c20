@@ -1,0 +1,23 @@
+agent/codex/formal_interactionledger_test.go
+  s_bdde7f24b90f5c::t_187c02664e1eb7 132,211
+agent/codex/interactions_failure_test.go
+  s_bdde7f24b90f5c::t_679c77a53d810b 191,853,869
+agent/codex/session_status_test.go
+  s_bdde7f24b90f5c::t_20e0e02874e709 18-21,25,27,29-30,33,36-38,42-43,47,51-66,68-70,72-80,82-84,88-89
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d7d9ad041a38f67fe2a5c71265463395d0340c20",
+  "prompts": {},
+  "sessions": {
+    "s_bdde7f24b90f5c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27262-f9a0-7103-9740-2fccfe829d8d",
+        "model": "group/researcher"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

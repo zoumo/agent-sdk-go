@@ -1,0 +1,63 @@
+client/opencode/formal_behavior_test.go
+  s_a7f2008fad1256::t_f46a78af48fc43 69,75-78,88
+  s_a7f2008fad1256::t_cb89e903bbc926 30,54-57,60,91,114,140,153
+  s_a7f2008fad1256::t_31346d6d3f98e4 97,107
+  s_a7f2008fad1256::t_192e45b35bb553 100
+  s_a7f2008fad1256::t_f04d44a7bc3576 62-68,74,79-87
+verification/opencode/manifest.toml
+  s_a7f2008fad1256::t_d0ecd3d65f1ee9 9
+  s_a7f2008fad1256::t_149be03f306b06 53-54
+  s_a7f2008fad1256::t_f04d44a7bc3576 67
+  s_a7f2008fad1256::t_72e0b436b18654 35
+  s_a7f2008fad1256::t_37b6129e3a3f52 36
+  s_a7f2008fad1256::t_51647e7c628389 41-43,47,49,59-61,73
+  s_a7f2008fad1256::t_31346d6d3f98e4 48,55
+  s_a7f2008fad1256::t_b08df204f703c5 4,10
+agent/opencode/formal_behavior_test.go
+  s_a7f2008fad1256::t_401d11da130ae3 6
+  s_a7f2008fad1256::t_b08df204f703c5 1-5,7-9
+verification/opencode/OpenCodeLifecycle.tla
+  s_a7f2008fad1256::t_af57005151a3c6 46
+  s_a7f2008fad1256::t_66049c16e03252 47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "bb2ba87cca5d94ff43c2a8f6820c2e58d76c2adc",
+  "prompts": {},
+  "sessions": {
+    "s_a7f2008fad1256": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a291db-62fb-7493-899e-3be9f25e6b68",
+        "model": "group/mass-issuer"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_149be03f306b06": 9,
+    "t_192e45b35bb553": 9,
+    "t_21584a451c2db1": 9,
+    "t_31346d6d3f98e4": 9,
+    "t_37b6129e3a3f52": 9,
+    "t_401d11da130ae3": 9,
+    "t_431eccb0593d03": 9,
+    "t_51647e7c628389": 9,
+    "t_5d72a20a09457d": 9,
+    "t_66049c16e03252": 9,
+    "t_72e0b436b18654": 9,
+    "t_8a439e934121ef": 9,
+    "t_8e5cd1c929be25": 9,
+    "t_a6c99bec4b0a0a": 9,
+    "t_af57005151a3c6": 9,
+    "t_b08df204f703c5": 9,
+    "t_b965789c1ec441": 9,
+    "t_be89928c9aa0b1": 9,
+    "t_cb89e903bbc926": 9,
+    "t_d0939449afddf9": 9,
+    "t_d0ecd3d65f1ee9": 9,
+    "t_f04d44a7bc3576": 9,
+    "t_f46a78af48fc43": 9
+  }
+}

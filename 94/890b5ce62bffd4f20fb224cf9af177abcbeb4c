@@ -1,0 +1,112 @@
+client/codex/scripts/test_ci_checks.py
+  s_84ca6b18519463::t_85f0fcd50509b6 360-380,382-392
+  s_84ca6b18519463::t_be3659a4bdf7b2 381
+scripts/test-sdk.sh
+  s_84ca6b18519463::t_065de8ae5c494e 111,113-115,129-130,135,141,144-146,160
+client/codex/tests/componentintegration/request_contract_test.go
+  s_84ca6b18519463::t_0a42fd85011d33 35,104,106,114,116,120,123-124,132,134,145-146,164-165,168,170,175,179-180,197-198,218,227-228,231,233,236-237,240,245,251,254,258-259,289,296,299,302-303,319,323,329,344,347,350,352,355-356,371,386,389,391,394-395,420-421,429,432,439,444,447,450,469,480,485,496,552-553,563-564,577,601-602,609,612,614,630,645-646,649-650,657,662-663,666,673,677,690-691,694,700,706,712,714,717-718,723,729,780-795,873-874,926-927,939,948-949,1005-1006,1050-1051,1061,1064,1078,1080,1100-1101,1115,1124,1133,1138,1150-1151
+  s_84ca6b18519463::t_b15153e89278b2 557
+  s_fb415794112fda::t_8accf35a7bffa5 1
+agent/claude/tests/componentintegration/environment_process_test.go
+  s_84ca6b18519463::t_a36f21de3fd141 3
+agent/codex/tests/componentintegration/environment_process_test.go
+  s_84ca6b18519463::t_29b35130b2aad3 3
+agent/codex/tests/componentintegration/provider_test.go
+  s_84ca6b18519463::t_a2a08e0fabeb64 1
+agent/pi/core_test.go
+  s_84ca6b18519463::t_2f8e118a71ca9c 16,157
+agent/pi/tests/pipeer/peer.go
+  s_84ca6b18519463::t_2114ed8461b07f 1-181
+agent/pi/tests/system/system_test.go
+  s_84ca6b18519463::t_faac8c82518bc0 1-218
+client/claude/tests/componentintegration/mock_cli_test.go
+  s_fb415794112fda::t_4b75f78c217759 2
+client/claude/tests/componentintegration/stream_test.go
+  s_fb415794112fda::t_63de06fa257677 1
+client/codex/tests/componentintegration/client_contract_test.go
+  s_84ca6b18519463::t_aa918fd347c34c 1
+client/codex/tests/componentintegration/history_query_test.go
+  s_84ca6b18519463::t_50b48de6d896ba 1
+client/codex/tests/componentintegration/history_test.go
+  s_84ca6b18519463::t_057b49f7525070 1
+client/codex/tests/componentintegration/mock_cli_test.go
+  s_84ca6b18519463::t_14532c79080250 2
+client/codex/tests/componentintegration/planned_case_contract_test.go
+  s_84ca6b18519463::t_1460b94a0e976c 1
+client/codex/tests/componentintegration/remote_backpressure_test.go
+  s_84ca6b18519463::t_a88911f7362f98 1
+client/codex/tests/componentintegration/remote_coalescing_test.go
+  s_84ca6b18519463::t_ee929f1346d51c 1
+client/codex/tests/componentintegration/remote_contract_test.go
+  s_84ca6b18519463::t_6c8d2998d7aec9 1
+client/codex/tests/componentintegration/remote_security_test.go
+  s_84ca6b18519463::t_b4b0b97648a110 1
+client/codex/tests/componentintegration/resume_contract_test.go
+  s_84ca6b18519463::t_08f5ee4dc64c6a 1
+client/codex/tests/componentintegration/session_archive_test.go
+  s_84ca6b18519463::t_79713924b24c2c 1
+client/codex/tests/componentintegration/session_child_detail_test.go
+  s_84ca6b18519463::t_dee4ea8cc3f988 1
+client/codex/tests/componentintegration/session_config_test.go
+  s_84ca6b18519463::t_c08795ea4f1de7 1
+client/codex/tests/componentintegration/session_discovery_test.go
+  s_84ca6b18519463::t_4d2225abffd8ef 1
+client/codex/tests/componentintegration/session_feature_tool_test.go
+  s_84ca6b18519463::t_785e332dfe5645 1
+client/codex/tests/componentintegration/session_held_approval_test.go
+  s_84ca6b18519463::t_3d8b21a6ab8b74 1
+client/codex/tests/componentintegration/session_inject_test.go
+  s_84ca6b18519463::t_271c2534d75085 1
+client/codex/tests/componentintegration/session_mcp_test.go
+  s_84ca6b18519463::t_a93f3ca491f597 1
+client/codex/tests/componentintegration/session_native_regression_test.go
+  s_84ca6b18519463::t_55fa6326c20cf3 1
+client/codex/tests/componentintegration/session_ownership_test.go
+  s_84ca6b18519463::t_7a26f32b3a49b6 1
+client/codex/tests/componentintegration/session_protocol_peer_test.go
+  s_84ca6b18519463::t_2b37cebf9d6722 1
+client/codex/tests/componentintegration/session_requests_test.go
+  s_84ca6b18519463::t_a2b1b411b06cb3 1
+client/codex/tests/componentintegration/session_resume_test.go
+  s_84ca6b18519463::t_6ac2e14e707682 1
+client/codex/tests/componentintegration/session_shell_env_test.go
+  s_84ca6b18519463::t_75a0da7140a921 1
+client/codex/tests/componentintegration/session_test.go
+  s_84ca6b18519463::t_e6155c5a2ad772 1
+client/codex/tests/componentintegration/stream_test.go
+  s_84ca6b18519463::t_9fa2944c6cb22f 1
+client/codex/tests/componentintegration/testify_observation_test.go
+  s_84ca6b18519463::t_11810808609dcb 1
+client/codex/tests/componentintegration/testify_transport_test.go
+  s_84ca6b18519463::t_51d2460701b024 1
+client/codex/tests/componentintegration/trace_test.go
+  s_84ca6b18519463::t_0840650c84cbdd 1
+client/codex/tests/componentintegration/turn_contract_test.go
+  s_84ca6b18519463::t_313c584db4d57d 1
+client/codex/trace_component_test.go
+  s_84ca6b18519463::t_727749ceae0ea3 1-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "94890b5ce62bffd4f20fb224cf9af177abcbeb4c",
+  "prompts": {},
+  "sessions": {
+    "s_84ca6b18519463": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22660-f5c2-72c1-8711-12e5d17393d2",
+        "model": "auto/deepseek-v4.1-flash-1017"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_fb415794112fda": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22661-0350-76c2-bd1c-053e5889b9d9",
+        "model": "auto/deepseek-v4.1-flash-1017"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

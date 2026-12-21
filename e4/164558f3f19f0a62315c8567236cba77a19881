@@ -1,0 +1,57 @@
+harness/modules/agent/design.md
+  s_1e124edcc86949::t_9a9f19c5d7cef9 10,41,118
+docs/testing.md
+  s_1e124edcc86949::t_9a9f19c5d7cef9 38,284
+client/codex/scripts/test_ci_checks.py
+  s_1e124edcc86949::t_9a9f19c5d7cef9 77
+harness/index.md
+  s_1e124edcc86949::t_9a9f19c5d7cef9 14
+mise.toml
+  s_1e124edcc86949::t_9a9f19c5d7cef9 73-77,91
+agent/docs/session.md
+  s_1e124edcc86949::t_9a9f19c5d7cef9 5,289,291-293
+harness/typespec/AGENTS.md
+  s_1e124edcc86949::t_9a9f19c5d7cef9 1-24
+docs/AGENTS.md
+  s_1e124edcc86949::t_9a9f19c5d7cef9 20
+harness/AGENTS.md
+  s_1e124edcc86949::t_9a9f19c5d7cef9 31
+.github/workflows/ci.yml
+  s_1e124edcc86949::t_9a9f19c5d7cef9 58-59
+harness/modules/agent/events.md
+  s_1e124edcc86949::t_9a9f19c5d7cef9 14
+harness/typespec/main.tsp
+  s_1e124edcc86949::t_9a9f19c5d7cef9 1
+tests/gates/harness_references_test.go
+  s_1e124edcc86949::t_eb245bcb24fc40 1-54,58-64,67,71-106,108-134,142-159,161-162,175,182,184-213
+  s_1e124edcc86949::t_8fbbd7ee208465 55-57,65-66,68-70,107,135-141,160,163-174,176-181,183,219-295
+  s_1e124edcc86949::t_f751ce1e141ffc 214-218
+go.mod
+  s_f593e441f4566b::t_596a56efc0317f 10,17,31
+go.sum
+  s_1e124edcc86949::t_2cdd93cc612db4 29-30,54-55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e4164558f3f19f0a62315c8567236cba77a19881",
+  "prompts": {},
+  "sessions": {
+    "s_1e124edcc86949": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22b2d-0f4d-7952-a2ab-2d72bc22098b",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_f593e441f4566b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22b27-6808-7052-b661-c8278312fa5c",
+        "model": "auto/gpt-6.2-sol"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

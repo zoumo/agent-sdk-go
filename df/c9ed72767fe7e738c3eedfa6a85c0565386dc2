@@ -1,0 +1,19 @@
+.github/workflows/superagent-github-routing.yml
+  s_7d0756dff69c67::t_9ba18578211b52 89-104,144-153,202-207
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "dfc9ed72767fe7e738c3eedfa6a85c0565386dc2",
+  "prompts": {},
+  "sessions": {
+    "s_7d0756dff69c67": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a299e6-93eb-7600-a60c-b4d0d4f625a3",
+        "model": "group/free-worker"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

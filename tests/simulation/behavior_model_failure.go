@@ -12,9 +12,21 @@ import (
 )
 
 const (
-	failurePrompt = "Reply only TEST065."
-	failureMarker = "fixture065_model_rejected"
+	failurePrompt   = "Reply only TEST065."
+	failureMarker   = "fixture065_model_rejected"
+	failureModel    = "group/free-worker"
+	failureProvider = "fixture065"
 )
+
+type modelFailureError struct {
+	Message string
+	Type    string
+	Code    string
+}
+
+func (e modelFailureError) matchesFixture() bool {
+	return e.Message == failureMarker && e.Type == "invalid_request_error" && e.Code == "invalid_request"
+}
 
 type modelFailureReceipt struct {
 	SessionID string
@@ -174,8 +186,8 @@ func codexModelFailure(trace nativeTrace, receipt modelFailureReceipt) modelFail
 	open := trace.find("thread/start", 0)
 	opened := trace.reply(open)
 	config := opened.response()
-	if open.Direction != "c2s" || open.params()["model"] != "group/free-worker" ||
-		config["model"] != "group/free-worker" || config["modelProvider"] != "fixture065" ||
+	if open.Direction != "c2s" || open.params()["model"] != failureModel ||
+		config["model"] != failureModel || config["modelProvider"] != failureProvider ||
 		codexObject(config["thread"])["id"] != receipt.SessionID {
 		return modelFailure{}
 	}
@@ -221,7 +233,9 @@ func codexModelFailure(trace nativeTrace, receipt modelFailureReceipt) modelFail
 			}
 		case "error":
 			message := codexString(codexObject(p["error"])["message"])
-			if !sameTurn || user == 0 || f.failure.Ordinal != 0 || p["willRetry"] != false || !strings.Contains(message, failureMarker) {
+			var response struct{ Error modelFailureError }
+			if !sameTurn || user == 0 || f.failure.Ordinal != 0 || p["willRetry"] != false ||
+				json.Unmarshal([]byte(message), &response) != nil || !response.Error.matchesFixture() {
 				return modelFailure{}
 			}
 			f.failure, f.message = frame, message
@@ -246,7 +260,7 @@ func piModelFailure(trace nativeTrace, receipt modelFailureReceipt) modelFailure
 	data := codexObject(session.Wire["data"])
 	model := codexObject(data["model"])
 	if state.Direction != "c2s" || data["sessionId"] != receipt.SessionID ||
-		model["provider"] != "fixture065" || model["id"] != "group/free-worker" {
+		model["provider"] != failureProvider || model["id"] != failureModel {
 		return modelFailure{}
 	}
 	f := modelFailure{reason: "assistant_error", stopReason: "error"}
@@ -303,11 +317,19 @@ func piModelFailure(trace nativeTrace, receipt modelFailureReceipt) modelFailure
 			if turnEnd == 0 || agentEnd != 0 {
 				return modelFailure{}
 			}
+			var assistantFound bool
 			for _, item := range codexArray(frame.Wire["messages"]) {
 				msg := codexObject(item)
-				if msg["role"] == "assistant" && (!piFailureMessage(msg) || msg["errorMessage"] != f.message) {
+				if msg["role"] != "assistant" {
+					continue
+				}
+				if assistantFound || !piFailureMessage(msg) || msg["errorMessage"] != f.message {
 					return modelFailure{}
 				}
+				assistantFound = true
+			}
+			if !assistantFound {
+				return modelFailure{}
 			}
 			agentEnd = frame.Ordinal
 		case "agent_settled":
@@ -345,6 +367,13 @@ func piFailurePrompt(content any) bool {
 }
 
 func piFailureMessage(message map[string]any) bool {
-	return message["role"] == "assistant" && message["stopReason"] == "error" &&
-		strings.Contains(codexString(message["errorMessage"]), failureMarker)
+	if message["role"] != "assistant" || message["stopReason"] != "error" ||
+		message["provider"] != failureProvider || message["model"] != failureModel {
+		return false
+	}
+	// Pi's Chat Completions adapter reports the HTTP status followed by the
+	// contents of the error object. Match both parts against the fixture.
+	body, ok := strings.CutPrefix(codexString(message["errorMessage"]), "400: ")
+	var response modelFailureError
+	return ok && json.Unmarshal([]byte(body), &response) == nil && response.matchesFixture()
 }

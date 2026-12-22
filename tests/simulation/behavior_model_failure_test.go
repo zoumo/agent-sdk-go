@@ -10,6 +10,8 @@ import (
 	"github.com/zoumo/agent-sdk-go/agent"
 )
 
+const codexFailureMessage = `"{\"error\":{\"message\":\"fixture065_model_rejected\",\"type\":\"invalid_request_error\",\"code\":\"invalid_request\"}}"`
+
 const codexFailureFrames = `
 > {"id":1,"method":"thread/start","params":{"model":"group/free-worker"}}
 < {"id":1,"result":{"thread":{"id":"session"},"model":"group/free-worker","modelProvider":"fixture065"}}
@@ -18,8 +20,13 @@ const codexFailureFrames = `
 < {"method":"turn/started","params":{"threadId":"session","turn":{"id":"turn","status":"inProgress"}}}
 < {"method":"item/completed","params":{"threadId":"session","turnId":"turn","item":{"type":"userMessage","content":[{"type":"text","text":"Reply only TEST065."}]}}}
 < {"method":"thread/status/changed","params":{"threadId":"session","status":{"type":"systemError"}}}
-< {"method":"error","params":{"threadId":"session","turnId":"turn","error":{"message":"fixture065_model_rejected"},"willRetry":false}}
-< {"method":"turn/completed","params":{"threadId":"session","turn":{"id":"turn","status":"failed","error":{"message":"fixture065_model_rejected"}}}}`
+< {"method":"error","params":{"threadId":"session","turnId":"turn","error":{"message":` + codexFailureMessage + `},"willRetry":false}}
+< {"method":"turn/completed","params":{"threadId":"session","turn":{"id":"turn","status":"failed","error":{"message":` + codexFailureMessage + `}}}}`
+
+const (
+	piFailedAssistant = `{"role":"assistant","provider":"fixture065","model":"group/free-worker","stopReason":"error","errorMessage":"400: {\"message\":\"fixture065_model_rejected\",\"type\":\"invalid_request_error\",\"code\":\"invalid_request\"}"}`
+	piEndMessages     = `"messages":[{"role":"system"},{"role":"user"},` + piFailedAssistant + `]`
+)
 
 const piFailureFrames = `
 > {"id":"state","type":"get_state"}
@@ -29,9 +36,9 @@ const piFailureFrames = `
 < {"type":"agent_start"}
 < {"type":"turn_start"}
 < {"type":"message_end","message":{"role":"user","content":[{"type":"text","text":"Reply only TEST065."}]}}
-< {"type":"message_end","message":{"role":"assistant","stopReason":"error","errorMessage":"400 fixture065_model_rejected"}}
-< {"type":"turn_end","message":{"role":"assistant","stopReason":"error","errorMessage":"400 fixture065_model_rejected"}}
-< {"type":"agent_end","messages":[{"role":"assistant","stopReason":"error","errorMessage":"400 fixture065_model_rejected"}]}
+< {"type":"message_end","message":` + piFailedAssistant + `}
+< {"type":"turn_end","message":` + piFailedAssistant + `}
+< {"type":"agent_end",` + piEndMessages + `}
 < {"type":"agent_settled","aborted":false}`
 
 func checkModelFailure(t *testing.T) {
@@ -117,11 +124,21 @@ func checkModelFailure(t *testing.T) {
 		{"missing start", "codex", `"method":"turn/started"`, `"method":"unknown"`},
 		{"missing terminal", "codex", `"method":"turn/completed"`, `"method":"unknown"`},
 		{"wrong marker", "codex", failureMarker, "unrelated"},
+		{"marker substring", "codex", failureMarker, "unrelated_" + failureMarker + "_temporary"},
+		{"wrong error code", "codex", `\"code\":\"invalid_request\"`, `\"code\":\"other\"`},
 		{"input refusal", "pi", `"disposition":"started"`, `"disposition":"handled"`},
 		{"wrong session", "pi", `"sessionId":"session"`, `"sessionId":"child"`},
 		{"aborted", "pi", `"aborted":false`, `"aborted":true`},
 		{"missing start", "pi", `"type":"agent_start"`, `"type":"unknown"`},
 		{"missing terminal", "pi", `"type":"agent_settled"`, `"type":"unknown"`},
+		{"marker substring", "pi", failureMarker, "unrelated_" + failureMarker + "_temporary"},
+		{"upstream unavailable", "pi", "400: ", "503: "},
+		{"wrong assistant provider", "pi", `"role":"assistant","provider":"fixture065"`, `"role":"assistant","provider":"other"`},
+		{"wrong assistant model", "pi", `"model":"group/free-worker"`, `"model":"other"`},
+		{"empty agent end", "pi", piEndMessages, `"messages":[]`},
+		{"missing failed assistant at agent end", "pi", piEndMessages, `"messages":[{"role":"system"},{"role":"user"}]`},
+		{"wrong terminal assistant", "pi", piEndMessages, strings.Replace(piEndMessages, `"model":"group/free-worker"`, `"model":"other"`, 1)},
+		{"duplicate failed assistant", "pi", piEndMessages, `"messages":[` + piFailedAssistant + "," + piFailedAssistant + "]"},
 		{"retry recovered", "pi", `< {"type":"agent_end"`, `< {"type":"auto_retry_end","success":true}
 < {"type":"agent_end"`},
 		{"second successful assistant", "pi", `< {"type":"agent_end"`, `< {"type":"message_end","message":{"role":"assistant","stopReason":"stop"}}

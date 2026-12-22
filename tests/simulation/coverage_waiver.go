@@ -43,7 +43,7 @@ func validAdmissionWaiverMetadata(waiver replay.BehaviorAdmissionWaiver) bool {
 }
 
 func validAdmissionWaiverEvidence(slot coverageSlot, proof replay.BehaviorSourceEvidence) bool {
-	if slot.Waiver == nil || slot.Tier != "admission" || !validAdmissionWaiverForSelection(*slot.Waiver, slot.BehaviorSelection) {
+	if slot.Waiver == nil || slot.Tier != "admission" || !slot.Committed || !validAdmissionWaiverForSelection(*slot.Waiver, slot.BehaviorSelection) {
 		return false
 	}
 	return proof.MaterialID == slot.Binding.MaterialID && proof.Verification == "unverified" && proof.Adoption == "missing" &&
@@ -66,7 +66,7 @@ func applyAdmissionWaiver(row *coverageRow, waiver replay.BehaviorAdmissionWaive
 }
 
 func isWaivedCoverageRow(row coverageRow) bool {
-	if row.Tier != "admission" || row.Binding != "planned" || row.Verification != "unverified" || row.Adoption != "missing" ||
+	if row.Tier != "admission" || !row.Committed || row.Binding != "planned" || row.Verification != "unverified" || row.Adoption != "missing" ||
 		row.MaterialStatus != materialStatusNotEvaluated || row.SimulationStatus != "unverified" ||
 		row.ReplayVerified || row.CoverageEligible || row.Artifact != "" || row.Output != "" ||
 		row.OfficialMaterial != nil || row.Source != (coverageSource{}) || !row.Material.empty() ||
@@ -79,7 +79,8 @@ func isWaivedCoverageRow(row coverageRow) bool {
 	if assertion.Status != "waived" || len(assertion.Observations) != 0 || assertion.Waiver == nil ||
 		!validAdmissionWaiverMetadata(*assertion.Waiver) || assertion.Waiver.Provider != row.Provider ||
 		assertion.Waiver.Case != row.Case || assertion.Waiver.Variant != row.Variant ||
-		assertion.Waiver.Assertion != assertion.ID {
+		assertion.Waiver.Assertion != assertion.ID ||
+		(assertion.Reason != "" && assertion.Reason != assertion.Waiver.Reason) {
 		return false
 	}
 	return true

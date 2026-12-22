@@ -48,6 +48,7 @@ func TestAdmissionSlotsCarryExactCurrentWaiverPolicy(t *testing.T) {
 			require.NotNil(t, slot.Waiver)
 			require.Equal(t, waiver, *slot.Waiver)
 			require.Equal(t, "admission", slot.Tier)
+			require.True(t, slot.Committed)
 			require.Equal(t, "planned", slot.Binding.Mode)
 			require.True(t, slot.Admission)
 			matched[replay.BehaviorAdmissionItem{Provider: waiver.Provider, BehaviorRef: waiver.BehaviorRef}] = true
@@ -128,6 +129,7 @@ func TestAdmissionWaiverPreservesExecutionFactsAndCounts(t *testing.T) {
 	require.Empty(t, row.RunIDs)
 	require.Len(t, row.Assertions, 1)
 	require.Equal(t, "waived", row.Assertions[0].Status)
+	require.Equal(t, slot.Waiver.Reason, row.Assertions[0].Reason)
 	require.NotNil(t, row.Assertions[0].Waiver)
 	require.Equal(t, *slot.Waiver, *row.Assertions[0].Waiver)
 	require.Empty(t, row.Assertions[0].Observations)
@@ -158,6 +160,11 @@ func TestAdmissionWaiverPreservesExecutionFactsAndCounts(t *testing.T) {
 	require.Equal(t, "blocked", report.Admission.Status)
 	require.Zero(t, report.Admission.Waived)
 	require.Len(t, report.Admission.Blockers, 1)
+
+	single := evaluateSlot(t.Context(), toolIdentity{}, options{}, slot, proof, nil, nil,
+		reportContract{Scope: scopeSingleCase})
+	require.Equal(t, "planned", single.Status)
+	require.Nil(t, single.Assertions[0].Waiver)
 }
 
 func TestAdmissionWaiverKeepsBaselineRealGapBlocked(t *testing.T) {
@@ -338,6 +345,7 @@ func TestCoverageReadbackRecomputesAndRejectsUnsupportedWaivers(t *testing.T) {
 	}{
 		{name: "old schema", mutate: func(r *coverage) { r.SchemaVersion = coverageSchemaVersion - 1 }},
 		{name: "policy revoked", slots: []coverageSlot{withoutWaiver(slot)}},
+		{name: "not committed", slots: []coverageSlot{notCommittedSlot(slot)}, mutate: func(r *coverage) { r.Cases[0].Committed = false }},
 		{name: "fake pass", mutate: func(r *coverage) {
 			r.Cases[0].Status = "passed"
 			r.Cases[0].Assertions[0].Status = "passed"
@@ -346,6 +354,7 @@ func TestCoverageReadbackRecomputesAndRejectsUnsupportedWaivers(t *testing.T) {
 		{name: "case mismatch", mutate: func(r *coverage) { r.Cases[0].Assertions[0].Waiver.Case = "other" }},
 		{name: "variant mismatch", mutate: func(r *coverage) { r.Cases[0].Assertions[0].Waiver.Variant = "other" }},
 		{name: "assertion mismatch", mutate: func(r *coverage) { r.Cases[0].Assertions[0].Waiver.Assertion = "other" }},
+		{name: "reason mismatch", mutate: func(r *coverage) { r.Cases[0].Assertions[0].Reason = "claimed success" }},
 		{name: "artifact", mutate: func(r *coverage) { r.Cases[0].Artifact = "artifact" }},
 		{name: "run", mutate: func(r *coverage) { r.Cases[0].RunIDs = []string{"run"} }},
 		{name: "session", mutate: func(r *coverage) { r.Cases[0].SessionIDs = []string{"session"} }},
@@ -386,6 +395,11 @@ func TestCoverageReadbackRecomputesAndRejectsUnsupportedWaivers(t *testing.T) {
 
 func withoutWaiver(slot coverageSlot) coverageSlot {
 	slot.Waiver = nil
+	return slot
+}
+
+func notCommittedSlot(slot coverageSlot) coverageSlot {
+	slot.Committed = false
 	return slot
 }
 

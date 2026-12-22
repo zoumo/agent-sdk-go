@@ -165,7 +165,7 @@ A manifest waiver is an exceptional release-policy decision for one exact
 provider, behavior, variant, and assertion. It does not remove the Required
 entry or act as execution evidence. The gate copies the manifest entry into the
 matching admission slot and can represent a waiver only for a full-matrix,
-single-assertion planned binding with no candidate material. Evidence lookup
+committed, single-assertion planned binding with no candidate material. Evidence lookup
 failures take precedence over this branch. External recordings, single-case
 runs, capability items, changed bindings, and any material with verification,
 adoption, or content hashes follow the strict path.

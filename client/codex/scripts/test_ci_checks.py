@@ -697,6 +697,13 @@ class OfflineScheduling(unittest.TestCase):
             "TestCoverageRequiresExactBuiltinMaterialIdentity",
             "TestReadHistoricalCoveragePreservesResultsWithoutQualifyingRelease",
             "TestProviderAssertionSidecarSelectsExactBehavior",
+            "TestAdmissionSlotsCarryExactCurrentWaiverPolicy",
+            "TestAdmissionWaiverPreservesExecutionFactsAndCounts",
+            "TestAdmissionWaiverKeepsBaselineRealGapBlocked",
+            "TestWaivedOnlyAdmissionCanPassPolicyGate",
+            "TestPlannedWaiverStopsOnEvidenceIndexError",
+            "TestWaiverDoesNotOverrideCandidateMaterialEvidence",
+            "TestCoverageReadbackRecomputesAndRejectsUnsupportedWaivers",
         }
         system_names = {
             "TestSimulationCase", "TestAdoptedMaterialsRunCurrentSDKAndRetainFailures",

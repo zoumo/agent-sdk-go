@@ -17,8 +17,8 @@ import (
 
 type coverageSlot struct {
 	replay.BehaviorSelection
-	Tier       string
-	Commitment string
+	Tier      string
+	Committed bool
 }
 
 func acceptanceSlots(snapshot *replay.BehaviorCatalogSnapshot) ([]coverageSlot, error) {
@@ -92,7 +92,7 @@ type coverageRow struct {
 	Provider         string                   `json:"provider"`
 	CaseID           string                   `json:"caseId"`
 	Tier             string                   `json:"tier"`
-	Commitment       string                   `json:"commitment,omitempty"`
+	Committed        bool                     `json:"committed"`
 	ReplayVerified   bool                     `json:"replayVerified"`
 	Binding          string                   `json:"binding"`
 	BindingReason    string                   `json:"bindingReason,omitempty"`
@@ -183,7 +183,6 @@ func gate(ctx context.Context, tool toolIdentity, o options, snapshot *replay.Be
 			return err
 		}
 	}
-	evidence, err := replay.BuiltinEvidence()
 	report := newCoverageReport(tool, o, snapshot, slots, external)
 	jobs := make(chan int)
 	var wg sync.WaitGroup
@@ -191,8 +190,8 @@ func gate(ctx context.Context, tool toolIdentity, o options, snapshot *replay.Be
 		wg.Go(func() {
 			for i := range jobs {
 				slot := slots[i]
-				proof := evidence[slot.Provider+"/"+slot.LegacyCase]
-				report.Cases[i] = evaluateSlot(ctx, tool, o, slot, proof, err, external, report.reportContract)
+				proof, evidenceErr := replay.BuiltinBehaviorEvidence(slot.Provider, slot.BehaviorRef)
+				report.Cases[i] = evaluateSlot(ctx, tool, o, slot, proof, evidenceErr, external, report.reportContract)
 			}
 		})
 	}
@@ -225,11 +224,9 @@ func newCoverageReport(tool toolIdentity, o options, snapshot *replay.BehaviorCa
 		if slot.Tier == "admission" {
 			admissionCases[slot.Case] = true
 			matrix.AdmissionAssertions += len(slot.Assertions)
-		} else if slot.Commitment == behaviorCommitment {
+		} else if slot.Committed {
 			matrix.RegressionSlots++
 			matrix.RegressionAssertions += len(slot.Assertions)
-		} else if slot.Commitment == replayCommitment {
-			matrix.RegressionSlots++
 		}
 	}
 	matrix.AdmissionCases = len(admissionCases)
@@ -265,7 +262,7 @@ func selectExternalRecording(path string, slots []coverageSlot) (*externalSelect
 	}
 	var selected *externalSelection
 	for _, slot := range slots {
-		if slot.Provider != plan.Provider || slot.LegacyCase != plan.CaseID ||
+		if slot.Provider != plan.Provider || slot.Binding.MaterialID != plan.CaseID ||
 			(plan.Behavior != nil && !slot.MatchesRecordedBehavior(*plan.Behavior)) {
 			continue
 		}
@@ -283,10 +280,10 @@ func selectExternalRecording(path string, slots []coverageSlot) (*externalSelect
 }
 
 func evaluateSlot(ctx context.Context, tool toolIdentity, o options, slot coverageSlot,
-	proof replay.BuiltinCaseEvidence, evidenceErr error, external *externalSelection, contract reportContract,
+	proof replay.BehaviorSourceEvidence, evidenceErr error, external *externalSelection, contract reportContract,
 ) (row coverageRow) {
 	row = coverageRow{
-		BehaviorRef: slot.BehaviorRef, Provider: slot.Provider, CaseID: slot.LegacyCase, Tier: slot.Tier, Commitment: slot.Commitment,
+		BehaviorRef: slot.BehaviorRef, Provider: slot.Provider, CaseID: slot.Binding.MaterialID, Tier: slot.Tier, Committed: slot.Committed,
 		Binding: slot.Binding.Mode, BindingReason: slot.Binding.Reason, OfficialMaterial: slot.Binding.BaselineMaterial,
 		Verification: "unknown", Adoption: "unknown", MaterialStatus: materialStatusNotEvaluated, SimulationStatus: "unverified",
 	}
@@ -307,7 +304,7 @@ func evaluateSlot(ctx context.Context, tool toolIdentity, o options, slot covera
 	if proof.Adoption != "" {
 		row.Adoption = proof.Adoption
 	}
-	source := sourceSelection{Provider: slot.Provider, Case: slot.LegacyCase, Behavior: &slot.BehaviorSelection}
+	source := sourceSelection{Provider: slot.Provider, Behavior: &slot.BehaviorSelection}
 	if external != nil {
 		if external.slot.BehaviorIdentity != slot.BehaviorIdentity {
 			row.MissingReason = "outside external-recording selection"
@@ -320,12 +317,12 @@ func evaluateSlot(ctx context.Context, tool toolIdentity, o options, slot covera
 	child := o
 	// Use short output paths for the SDK process and Unix socket path limits.
 	// Legacy artifacts for non-split cases retain their original directory.
-	row.Artifact = slot.Provider + "-" + slot.LegacyCase
-	if slot.LegacySplit {
+	row.Artifact = slot.Provider + "-" + slot.Binding.MaterialID
+	if slot.SharedMaterial {
 		row.Artifact += "-" + digest([]byte(slot.BehaviorRef.String()))[:8]
 	}
 	if external != nil {
-		row.Artifact = slot.Provider + "-" + slot.LegacyCase
+		row.Artifact = slot.Provider + "-" + slot.Binding.MaterialID
 	}
 	child.Output = filepath.Join(o.Output, row.Artifact)
 	row.Output = child.Output
@@ -358,7 +355,7 @@ func evaluateSlot(ctx context.Context, tool toolIdentity, o options, slot covera
 	return row
 }
 
-func hasBuiltinCandidate(row *coverageRow, proof replay.BuiltinCaseEvidence, evidenceErr error) bool {
+func hasBuiltinCandidate(row *coverageRow, proof replay.BehaviorSourceEvidence, evidenceErr error) bool {
 	if row.Binding != "live-selected-path" {
 		return false
 	}
@@ -486,14 +483,7 @@ func summarizeCoverage(report *coverage) {
 		report.MaterialCounts[row.MaterialStatus]++
 		if row.Tier == "capability" {
 			report.CapabilityCounts[row.Status]++
-			switch row.Commitment {
-			case replayCommitment:
-				if row.ReplayVerified {
-					report.Regression.Passed++
-				} else {
-					report.Regression.Blockers = append(report.Regression.Blockers, admissionBlocker{BehaviorRef: row.BehaviorRef, Provider: row.Provider, CaseID: row.CaseID, Status: row.Status, Reason: row.blockerReason()})
-				}
-			case behaviorCommitment:
+			if row.Committed {
 				report.Regression.record(row, "supported")
 			}
 			continue

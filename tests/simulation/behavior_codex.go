@@ -192,7 +192,7 @@ func readCodexBehaviorAssertions(selected replay.BehaviorSelection, run runResul
 	case "conversation.append-during-execution":
 		write := facts.find("turn/start", func(f codexFact) bool { return f.ordinal > first.request.ordinal && f.thread() == thread })
 		progress := facts.progress(thread, first, write.ordinal)
-		if progress.ordinal > 0 && write.ordinal < first.result.ordinal {
+		if progress.ordinal > 0 && (first.result.ordinal == 0 || write.ordinal < first.result.ordinal) {
 			observe("progress-before-send", first.started, progress, write)
 			if len(plan.Prompts) == 2 && write.inputText() == plan.Prompts[1] {
 				observe("complete-native-write", write)
@@ -227,6 +227,10 @@ func readCodexBehaviorAssertions(selected replay.BehaviorSelection, run runResul
 		facts.observeHistory(thread, first, second, observe)
 	case "session.resume-with-context", "config.append-system-instruction-at-open", "config.replace-system-instruction-at-resume":
 		facts.observeResume(selected.Case, thread, start, first, second, observe)
+	default:
+		extra := observations{runID: run.RunID}
+		err = extra.regression(selected, run)
+		return extra.assertions, err
 	}
 	return assertions, err
 }

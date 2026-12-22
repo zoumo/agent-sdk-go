@@ -16,7 +16,7 @@ import (
 func TestUnavailableAndCorruptMaterialFailExplicitly(t *testing.T) {
 	t.Run("unavailable builtin", func(t *testing.T) {
 		output := filepath.Join(t.TempDir(), "run")
-		cmd := simulationCommand(t.Context(), "--provider", "codex", "--case", "SDK-CASE-003", "--output", output, "--driver", driverBinary)
+		cmd := simulationCommand(t.Context(), "--provider", "codex", "--case", "conversation.read-attachment[document]", "--output", output, "--driver", driverBinary)
 		b, err := cmd.CombinedOutput()
 		require.Error(t, err, string(b))
 		var result summary
@@ -70,7 +70,7 @@ func TestRemoteCancellationRetainsTypedEvidence(t *testing.T) {
 	hostReady := filepath.Join(t.TempDir(), "host-ready")
 	require.NoError(t, os.WriteFile(host, []byte("#!/bin/sh\nprintf ready > "+quote(hostReady)+"\nsleep 60\n"), 0o700))
 	cmd := simulationCommand(context.Background(),
-		"--provider", "codex", "--case", "SDK-CASE-032",
+		"--provider", "codex", "--case", "session.disconnect-remote",
 		"--output", output, "--driver", host)
 	require.NoError(t, cmd.Start())
 	t.Cleanup(func() {

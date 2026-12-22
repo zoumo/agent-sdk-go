@@ -36,6 +36,18 @@ func observeBehavior(selected replay.BehaviorSelection, revision string, run run
 			assertions, err = observe(selected, run)
 		}
 	}
+	extra := observations{runID: run.RunID}
+	dir := filepath.Join(run.Output, "sdk")
+	if err == nil {
+		switch selected.Case {
+		case "session.resume-with-context", "session.interrupt-after-progress", "tools.call-external-mcp":
+			err = extra.observeAgent(selected, dir)
+			if err == nil && selected.Case == "session.resume-with-context" {
+				err = extra.resumeConfiguration(selected, dir, run)
+			}
+		}
+	}
+	assertions = append(assertions, extra.assertions...)
 	evidence.Assertions = assertions
 	return evidence, err
 }

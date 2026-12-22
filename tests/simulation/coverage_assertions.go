@@ -63,7 +63,7 @@ func (v replayVerdict) passed(id string) bool {
 }
 
 func qualifyBuiltinReplay(row *coverageRow, result summary, slot coverageSlot,
-	proof replay.BuiltinCaseEvidence, expected reportContract, sdk sdkBuildIdentity,
+	proof replay.BehaviorSourceEvidence, expected reportContract, sdk sdkBuildIdentity,
 ) {
 	if result.SchemaVersion != summarySchemaVersion || result.reportContract != expected ||
 		result.Tool.ModuleRevision != expected.SDKRevision || result.Selection == nil || *result.Selection != slot.BehaviorIdentity ||
@@ -159,14 +159,14 @@ func checkCoverageAssertion(assertion *coverageAssertion, selected replay.Behavi
 	return assertion.Status == "passed"
 }
 
-func matchesBuiltinEvidence(slot coverageSlot, run runResult, proof replay.BuiltinCaseEvidence) bool {
+func matchesBuiltinEvidence(slot coverageSlot, run runResult, proof replay.BehaviorSourceEvidence) bool {
 	source, material := run.Source, run.Material
 	official := slot.Binding.BaselineMaterial
-	return run.MaterialStatus == materialStatusAvailable && official != nil &&
-		source.Kind == "case" && source.Provenance == "official" && source.ID == slot.LegacyCase &&
+	return proof.MaterialID == slot.Binding.MaterialID && run.MaterialStatus == materialStatusAvailable && official != nil &&
+		source.Kind == "case" && source.Provenance == "official" && source.ID == slot.Binding.MaterialID &&
 		((material.Kind == "material" && material.Provenance == "builtin") ||
 			(material.Kind == "capture" && material.Provenance == "official")) &&
-		material.Provider == slot.Provider && material.CaseID == slot.LegacyCase &&
+		material.Provider == slot.Provider && material.CaseID == slot.Binding.MaterialID &&
 		official.DescriptorSHA256 != "" && material.DescriptorSHA256 == official.DescriptorSHA256 &&
 		proof.PlanSHA256 != "" && material.PlanSHA256 == proof.PlanSHA256 &&
 		proof.ManifestSHA256 != "" && material.ManifestSHA256 == proof.ManifestSHA256 &&

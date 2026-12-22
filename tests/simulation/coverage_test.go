@@ -70,15 +70,14 @@ func TestCoverageRequiresExactBuiltinMaterialIdentity(t *testing.T) {
 	require.NoError(t, err)
 	selected, err := catalog.Resolve("codex", "tools.call-external-mcp", "stdio")
 	require.NoError(t, err)
-	proofs, err := replay.BuiltinEvidence()
+	proof, err := replay.BuiltinBehaviorEvidence(selected.Provider, selected.BehaviorRef)
 	require.NoError(t, err)
-	proof := proofs["codex/SDK-CASE-046"]
 	slot := coverageSlot{BehaviorSelection: selected, Tier: "admission"}
 	run := runResult{
 		MaterialStatus: materialStatusAvailable,
-		Source:         coverageSource{Kind: "case", ID: slot.LegacyCase, Provenance: "official"},
+		Source:         coverageSource{Kind: "case", ID: slot.Binding.MaterialID, Provenance: "official"},
 		Material: coverageMaterial{
-			Kind: "capture", Provider: slot.Provider, CaseID: slot.LegacyCase, Provenance: "official",
+			Kind: "capture", Provider: slot.Provider, CaseID: slot.Binding.MaterialID, Provenance: "official",
 			DescriptorSHA256: selected.Binding.BaselineMaterial.DescriptorSHA256,
 			PlanSHA256:       proof.PlanSHA256, ManifestSHA256: proof.ManifestSHA256, RecordingSHA256: proof.RecordingSHA256,
 		},
@@ -120,7 +119,7 @@ func TestGateSettlesAssertionsFromOneExecution(t *testing.T) {
 	selected, err := snapshot.Resolve("codex", "tools.call-external-mcp", "stdio")
 	require.NoError(t, err)
 	slot := coverageSlot{BehaviorSelection: selected, Tier: "admission"}
-	proofs, err := replay.BuiltinEvidence()
+	proof, err := replay.BuiltinBehaviorEvidence(selected.Provider, selected.BehaviorRef)
 	require.NoError(t, err)
 	tool, err := discoverTool()
 	require.NoError(t, err)
@@ -139,18 +138,18 @@ func TestGateSettlesAssertionsFromOneExecution(t *testing.T) {
 
 	check := func(result summary) coverageRow {
 		row := coverageRow{
-			BehaviorRef: selected.BehaviorRef, Provider: selected.Provider, CaseID: selected.LegacyCase,
+			BehaviorRef: selected.BehaviorRef, Provider: selected.Provider, CaseID: selected.Binding.MaterialID,
 			Tier: slot.Tier, Binding: selected.Binding.Mode, Verification: "passed", Adoption: "admitted",
 			Assertions: requiredCoverageAssertions(slot),
 		}
 		completeCoverageRow(&row, result, nil)
-		qualifyBuiltinReplay(&row, result, slot, proofs["codex/SDK-CASE-046"], expected, sdk)
+		qualifyBuiltinReplay(&row, result, slot, proof, expected, sdk)
 		row.Status = coverageStatus(row)
 		return row
 	}
 	passed := check(archived)
 	require.Equal(t, "passed", passed.Status, passed.blockerReason())
-	require.Len(t, passed.Assertions, 3)
+	require.Len(t, passed.Assertions, len(slot.Assertions))
 	for _, assertion := range passed.Assertions {
 		require.Equal(t, "passed", assertion.Status, assertion.ID)
 		require.Len(t, assertion.Observations, 1)
@@ -202,11 +201,11 @@ func TestGateSettlesAssertionsFromOneExecution(t *testing.T) {
 			}
 			if tc.removeAssertion {
 				report := coverage{
-					reportContract: expected, Matrix: coverageMatrix{AdmissionSlots: 1, AdmissionAssertions: 3},
+					reportContract: expected, Matrix: coverageMatrix{AdmissionSlots: 1, AdmissionAssertions: len(slot.Assertions)},
 					Cases: []coverageRow{row},
 				}
 				summarizeCoverage(&report)
-				require.Equal(t, 2, report.Admission.AssertionsPassed)
+				require.Equal(t, len(slot.Assertions)-1, report.Admission.AssertionsPassed)
 				require.Equal(t, "unverified", report.Admission.Status)
 				require.Len(t, report.Admission.Blockers, 1)
 				require.Equal(t, "tool-result", report.Admission.Blockers[0].Assertion)
@@ -272,7 +271,7 @@ func TestExternalSelectionUsesMatrixAndPreservesProvenance(t *testing.T) {
 	selection, err := selectExternalRecording(root, slots)
 	require.NoError(t, err)
 	require.Equal(t, "codex", selection.slot.Provider)
-	require.Equal(t, "SDK-CASE-045", selection.slot.LegacyCase)
+	require.Equal(t, "SDK-CASE-045", selection.slot.Binding.MaterialID)
 	require.Equal(t, "synthetic", selection.selection.Provenance)
 	require.Len(t, selection.selection.Behaviors, 2)
 
@@ -345,7 +344,7 @@ func TestGatePreparedSessionsAreConcurrentAndAlwaysCleaned(t *testing.T) {
 	for _, key := range []string{"codex/SDK-CASE-046", "codex/SDK-CASE-047"} {
 		row := coverageRowByKey(t, report, key)
 		require.Equal(t, "passed", row.Status, "%s: %s", key, row.blockerReason())
-		require.Len(t, row.Assertions, 3)
+		require.Len(t, row.Assertions, 4)
 	}
 
 	duplicate := report
@@ -397,7 +396,7 @@ func TestGateSyntheticRecordingLeavesCoverageUnverified(t *testing.T) {
 func TestClaudeRemoteWithoutCurrentMaterialIsUnavailable(t *testing.T) {
 	output := filepath.Join(t.TempDir(), "run")
 	cmd := simulationCommand(t.Context(),
-		"--provider", "claude", "--case", "SDK-CASE-032",
+		"--provider", "claude", "--case", "session.disconnect-remote",
 		"--output", output, "--driver", driverBinary)
 	b, err := cmd.CombinedOutput()
 	require.Error(t, err, string(b))
@@ -494,11 +493,11 @@ func TestCommittedBehaviorSurvivesAdmissionChanges(t *testing.T) {
 	})
 	require.GreaterOrEqual(t, index, 0)
 	slot := slots[index]
-	require.Equal(t, behaviorCommitment, slot.Commitment)
+	require.True(t, slot.Committed)
 	require.Equal(t, "capability", slot.Tier)
 	for _, mode := range []string{"planned", "unsupported", "live-selected-path"} {
 		slot.Binding.Mode = mode
-		row := evaluateSlot(t.Context(), toolIdentity{}, options{}, slot, replay.BuiltinCaseEvidence{}, nil, nil, reportContract{})
+		row := evaluateSlot(t.Context(), toolIdentity{}, options{}, slot, replay.BehaviorSourceEvidence{}, nil, nil, reportContract{})
 
 		report := coverage{reportContract: reportContract{Scope: scopeFullMatrix}, Matrix: coverageMatrix{RegressionSlots: 1, RegressionAssertions: len(slot.Assertions)}, Cases: []coverageRow{row}}
 		summarizeCoverage(&report)
@@ -511,7 +510,7 @@ func TestCommittedBehaviorSurvivesAdmissionChanges(t *testing.T) {
 	require.Equal(t, "admission", slots[len(snapshot.Admission.Items)-1].Tier)
 	slots[len(snapshot.Admission.Items)-1].Assertions = map[string]string{"wrong-id": "unexpected"}
 	for i := range slots {
-		slots[i].Commitment = ""
+		slots[i].Committed = false
 	}
 	require.ErrorContains(t, markCommitments(slots), "lost committed assertion")
 }
@@ -519,17 +518,16 @@ func TestCommittedBehaviorSurvivesAdmissionChanges(t *testing.T) {
 func TestReplayRegressionRequiresCurrentSDKExecution(t *testing.T) {
 	report := coverage{
 		reportContract: reportContract{Scope: scopeFullMatrix},
-		Matrix:         coverageMatrix{RegressionSlots: 1},
-		Cases:          []coverageRow{{Tier: "capability", Commitment: replayCommitment, Status: "unverified", MissingReason: "missing material"}},
+		Matrix:         coverageMatrix{RegressionSlots: 1, RegressionAssertions: 1},
+		Cases:          []coverageRow{{Tier: "capability", Committed: true, ReplayVerified: true, Status: "unverified", Assertions: []coverageAssertion{{ID: "expected", Status: "unverified", Reason: "missing observation"}}}},
 	}
 	summarizeCoverage(&report)
 	require.Equal(t, "blocked", report.Regression.Status)
 	require.Len(t, report.Regression.Blockers, 1)
-	require.Equal(t, "missing material", report.Regression.Blockers[0].Reason)
-	report.Cases[0].ReplayVerified = true
-	report.Cases[0].MissingReason = ""
+	require.Equal(t, "missing observation", report.Regression.Blockers[0].Reason)
+	report.Cases[0].Status = "supported"
+	report.Cases[0].Assertions[0].Status = "passed"
 	summarizeCoverage(&report)
 	require.Equal(t, "passed", report.Regression.Status)
-	require.Zero(t, report.CapabilityCounts["supported"])
-	require.Equal(t, 1, report.CapabilityCounts["unverified"])
+	require.Equal(t, 1, report.CapabilityCounts["supported"])
 }

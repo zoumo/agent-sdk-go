@@ -323,7 +323,7 @@ exec `+quote(driverBinary)+` "$@"
 `), 0o700))
 	const marker = "simulation-host-only-marker"
 	t.Setenv("SIMULATION_HOST_ONLY", marker)
-	cmd := simulationCommand(t.Context(), "--provider", "codex", "--case", "SDK-CASE-032", "--output", output, "--driver", driver)
+	cmd := simulationCommand(t.Context(), "--provider", "codex", "--case", "session.disconnect-remote", "--output", output, "--driver", driver)
 	b, err := cmd.CombinedOutput()
 	require.NoError(t, err, string(b))
 
@@ -404,7 +404,7 @@ func TestSelectedRunsRetainProcessAndFinishFailures(t *testing.T) {
 			output := filepath.Join(t.TempDir(), "run")
 			args := []string{"--recording", controlledChildCapture(t)}
 			if tc.remote {
-				args = []string{"--provider", "codex", "--case", "SDK-CASE-032"}
+				args = []string{"--provider", "codex", "--case", "session.disconnect-remote"}
 			}
 			driver := driverBinary
 			if tc.mutation != "" {

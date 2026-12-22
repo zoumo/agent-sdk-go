@@ -68,7 +68,7 @@ agent-replay catalog --agent codex --sdk-revision "$SDK_SHA" \
   --coverage /absolute/gate/coverage.json
 ```
 
-Add `--query` with a behavior name, key, or legacy ID to narrow the view. The
+Add `--query` with a behavior name, key, or variant to narrow the view. The
 SDK column shows unverified when a matching full-matrix result is unavailable.
 The table links to the versioned report and names each row's archived summary.
 Use that archive to inspect the actual assertions and Replay executions.
@@ -83,10 +83,7 @@ and assertion IDs across changes to admission. Review additions to support
 commitments alongside the catalog. A committed item outside admission counts
 toward `matrix.regressionSlots`. Inspect `regression.blockers` for missing
 evidence, binding downgrades and failed assertions. The full matrix enforces
-both verdicts in normal and race CI. Entries under `providers` require all
-catalog assertions. Entries under `replayProviders` preserve strict replay and
-SDK business checks for fixtures with incomplete assertion coverage. Their
-`replayVerified` value alone cannot establish `supported`.
+both verdicts in normal and race CI.
 
 - **`coverage.json`** lists each provider, behavior, and variant. The `caseId`
   identifies the original fixture. Each entry in `assertions` names the required

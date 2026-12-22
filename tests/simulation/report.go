@@ -77,11 +77,9 @@ func hasExpectedCoverageRows(report coverage, slots []coverageSlot) bool {
 		if slot.Tier == "admission" {
 			admissionSlots++
 			admissionAssertions += len(slot.Assertions)
-		} else if slot.Commitment == behaviorCommitment {
+		} else if slot.Committed {
 			regressionSlots++
 			regressionAssertions += len(slot.Assertions)
-		} else if slot.Commitment == replayCommitment {
-			regressionSlots++
 		}
 	}
 	if report.Matrix.RegressionSlots != regressionSlots || report.Matrix.RegressionAssertions != regressionAssertions || report.Matrix.AdmissionSlots != admissionSlots || report.Matrix.AdmissionAssertions != admissionAssertions {
@@ -90,7 +88,7 @@ func hasExpectedCoverageRows(report coverage, slots []coverageSlot) bool {
 	for _, row := range report.Cases {
 		key := replay.BehaviorAdmissionItem{Provider: row.Provider, BehaviorRef: row.BehaviorRef}
 		slot, ok := expected[key]
-		if !ok || row.CaseID != slot.LegacyCase || row.Tier != slot.Tier || row.Commitment != slot.Commitment || row.Binding != slot.Binding.Mode || !hasExpectedCoverageAssertions(row, slot) {
+		if !ok || row.CaseID != slot.Binding.MaterialID || row.Tier != slot.Tier || row.Committed != slot.Committed || row.Binding != slot.Binding.Mode || !hasExpectedCoverageAssertions(row, slot) {
 			return false
 		}
 		delete(expected, key)

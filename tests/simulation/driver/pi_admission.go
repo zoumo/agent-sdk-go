@@ -380,6 +380,10 @@ func (f piAdmissionFlow) resume(code, id string, open agent.OpenOptions) (err er
 		return err
 	}
 	open.AdditionalSystemPrompt = f.plan.Scenario.Parameters.AdditionalSystemPrompt.Resume
+	if code == "044" {
+		open.Config.Model = f.plan.Model
+		open.Config.Effort = f.plan.Scenario.Parameters.Effort
+	}
 	session, err := f.core.Resume(f.ctx, agent.ResumeOptions{SessionID: id, OpenOptions: open})
 	if err != nil {
 		return err
@@ -394,6 +398,16 @@ func (f piAdmissionFlow) resume(code, id string, open agent.OpenOptions) (err er
 	stream, err := session.Events()
 	if err != nil {
 		return err
+	}
+	if code == "044" && open.Config.Model != "" {
+		if err := piproof.Record(f.output, "resume-model", "resume peer verified --provider and --model against "+open.Config.Model); err != nil {
+			return err
+		}
+		if open.Config.Effort != "" {
+			if err := piproof.Record(f.output, "resume-effort", "resume peer verified --thinking "+open.Config.Effort); err != nil {
+				return err
+			}
+		}
 	}
 	reply, err := f.turn(session, stream, f.plan.Prompts[1], nil)
 	if err != nil {
@@ -540,7 +554,7 @@ func piPeerOutput(plan piAdmissionPlan, native []string, connection string, out 
 	if piExtensionDiscoveryDisabled(native) {
 		return nil, errors.New("pi: SDK disabled automatic extension discovery")
 	}
-	if piConfiguredLaunch(plan.CaseID) {
+	if piConfiguredLaunch(plan.CaseID) || (connection == "probe" && plan.CaseID == "SDK-CASE-044") {
 		provider := piLaunchOption(native, "--provider")
 		model := piLaunchOption(native, "--model")
 		if piLaunchOption(native, "--mode") != "rpc" || provider == "" || model == "" || provider+"/"+model != plan.Model ||

@@ -4,7 +4,6 @@ import (
 	_ "embed"
 	"encoding/json"
 	"fmt"
-	"slices"
 
 	"github.com/zoumo/agent-sdk-go/replay"
 )
@@ -14,13 +13,7 @@ import (
 //go:embed commitments.json
 var commitments []byte
 
-const (
-	behaviorCommitment = "behavior"
-	replayCommitment   = "replay"
-)
-
 type commitment struct {
-	ReplayProviders []string `json:"replayProviders"`
 	replay.BehaviorRef
 	Providers  []string `json:"providers"`
 	Assertions []string `json:"assertions"`
@@ -40,24 +33,20 @@ func markCommitments(slots []coverageSlot) error {
 		index[replay.BehaviorAdmissionItem{Provider: slot.Provider, BehaviorRef: slot.BehaviorRef}] = slot
 	}
 	for _, item := range policy {
-		if len(item.Providers)+len(item.ReplayProviders) == 0 || (len(item.Providers) > 0 && len(item.Assertions) == 0) {
+		if len(item.Providers) == 0 || len(item.Assertions) == 0 {
 			return fmt.Errorf("incomplete commitment for %s", item.BehaviorRef)
 		}
-		for i, provider := range slices.Concat(item.Providers, item.ReplayProviders) {
+		for _, provider := range item.Providers {
 			slot := index[replay.BehaviorAdmissionItem{Provider: provider, BehaviorRef: item.BehaviorRef}]
-			if slot == nil || slot.Commitment != "" {
+			if slot == nil || slot.Committed {
 				return fmt.Errorf("missing or duplicate commitment %s/%s", provider, item.BehaviorRef)
-			}
-			if i >= len(item.Providers) {
-				slot.Commitment = replayCommitment
-				continue
 			}
 			for _, id := range item.Assertions {
 				if slot.Assertions[id] == "" {
 					return fmt.Errorf("lost committed assertion %s/%s/%s", provider, item.BehaviorRef, id)
 				}
 			}
-			slot.Commitment = behaviorCommitment
+			slot.Committed = true
 		}
 	}
 	return nil

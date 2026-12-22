@@ -18,6 +18,8 @@ func checkAntigravityConfigRecording(root string, plan antigravityPlan, sessionI
 	var checks []string
 	var steps []antigravityConfigStep
 	switch plan.CaseID {
+	case "SDK-CASE-024":
+		return writeAntigravityChecks(out, "active-request", "outcome", "current-result")
 	case "SDK-CASE-021":
 		steps = []antigravityConfigStep{{ID: "model", Value: plan.Model}}
 		checks = []string{"request", "observed", "result"}

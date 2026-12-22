@@ -1,0 +1,25 @@
+client/codex/tests/simulation/admission_test.go
+  s_7bfc49f38f2e3e::t_5b9619ef601b84 24,30,39-41,50-52
+client/codex/tests/simulation/admission.go
+  s_7bfc49f38f2e3e::t_3649db867f3e7b 88,106-117,233-235
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "296a8a0b4d6ea5ceff3e04379928653318c9117d",
+  "prompts": {},
+  "sessions": {
+    "s_7bfc49f38f2e3e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ce2-7385-7133-97cd-d5cc694229a0",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_3649db867f3e7b": 9,
+    "t_5b9619ef601b84": 9
+  }
+}

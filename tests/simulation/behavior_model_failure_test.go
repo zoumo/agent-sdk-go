@@ -23,7 +23,7 @@ const codexFailureFrames = `
 
 const piFailureFrames = `
 > {"id":"state","type":"get_state"}
-< {"id":"state","type":"response","command":"get_state","success":true,"data":{"sessionId":"session","model":{"provider":"magpie","id":"group/free-worker"}}}
+< {"id":"state","type":"response","command":"get_state","success":true,"data":{"sessionId":"session","model":{"provider":"fixture065","id":"group/free-worker"}}}
 > {"id":"prompt","type":"prompt","message":"Reply only TEST065."}
 < {"id":"prompt","type":"response","command":"prompt","success":true,"data":{"disposition":"started"}}
 < {"type":"agent_start"}

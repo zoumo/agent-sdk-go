@@ -244,7 +244,7 @@ func piModelFailure(trace nativeTrace, receipt modelFailureReceipt) modelFailure
 	data := codexObject(session.Wire["data"])
 	model := codexObject(data["model"])
 	if state.Direction != "c2s" || data["sessionId"] != receipt.SessionID ||
-		model["provider"] != "magpie" || model["id"] != "group/free-worker" {
+		model["provider"] != "fixture065" || model["id"] != "group/free-worker" {
 		return modelFailure{}
 	}
 	f := modelFailure{reason: "assistant_error", stopReason: "error"}

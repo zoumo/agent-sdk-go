@@ -14,6 +14,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/mocktest"
 	"github.com/zoumo/agent-sdk-go/replay"
 )
@@ -70,7 +71,7 @@ func TestPiAdmissionReplaysControlledConnections(t *testing.T) {
 				main = &piFrames{}
 				main.command("get_state", nil, map[string]any{
 					"sessionId": piTestID,
-					"model":     map[string]any{"provider": "magpie", "id": "group/free-worker"},
+					"model":     map[string]any{"provider": "fixture065", "id": "group/free-worker"},
 				})
 				main.prompt(tc.prompts[0], "started")
 				main.event(map[string]any{"type": "turn_start"})
@@ -100,8 +101,8 @@ func TestPiAdmissionReplaysControlledConnections(t *testing.T) {
 				plan["model"] = "fixture/group/free-worker"
 			}
 			if tc.id == "065" {
-				plan["model"] = "magpie/group/free-worker"
-				plan["args"] = []string{"--mode", "rpc", "--model", "magpie/group/free-worker"}
+				plan["model"] = "fixture065/group/free-worker"
+				plan["args"] = []string{"--mode", "rpc", "--model", "fixture065/group/free-worker"}
 			}
 			if tc.id == "045" {
 				plan["scenario"] = map[string]any{"parameters": map[string]any{"additionalSystemPrompt": map[string]any{
@@ -141,16 +142,36 @@ func TestPiAdmissionReplaysControlledConnections(t *testing.T) {
 					}
 				}
 			}))
-			if tc.id == "031" || tc.id == "065" {
+			if tc.id == "031" {
 				output, err := os.ReadFile(filepath.Join(root, "deliveries.jsonl"))
 				require.NoError(t, err)
-				if tc.id == "031" {
-					require.Contains(t, string(output), `"type":"core.stopped"`)
-				} else {
-					require.Contains(t, string(output), `"NativeAccepted":true`)
-					require.Contains(t, string(output), `"reason":"assistant_error"`)
-					require.Contains(t, string(output), `"stopReason":"error"`)
+				require.Contains(t, string(output), `"type":"core.stopped"`)
+			}
+			if tc.id == "065" {
+				var receipt modelFailureReceipt
+				var events []agent.Event
+				require.NoError(t, readRecords(filepath.Join(root, "deliveries.jsonl"), func(index int, raw json.RawMessage) error {
+					if index == 1 {
+						return json.Unmarshal(raw, &receipt)
+					}
+					var event agent.Event
+					if err := json.Unmarshal(raw, &event); err != nil {
+						return err
+					}
+					events = append(events, event)
+					return nil
+				}))
+				require.True(t, receipt.applied())
+				trace := nativeTrace{}
+				decoder := json.NewDecoder(bytes.NewReader(main.Bytes()))
+				for decoder.More() {
+					var frame nativeRecord
+					require.NoError(t, decoder.Decode(&frame))
+					frame.Ordinal = len(trace) + 1
+					trace = append(trace, frame)
 				}
+				_, _, end := piModelFailure(trace, receipt).projected("pi", receipt.SessionID, events)
+				require.NotEmpty(t, end)
 			}
 		})
 	}

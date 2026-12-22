@@ -78,7 +78,7 @@ func piFailureModel(plan piAdmissionPlan) (string, string, error) {
 	if provider == "" {
 		provider, model, _ = strings.Cut(model, "/")
 	}
-	if provider != "magpie" || model != "group/free-worker" || (plan.Model != model && plan.Model != provider+"/"+model) {
+	if provider != "fixture065" || model != "group/free-worker" || (plan.Model != model && plan.Model != provider+"/"+model) {
 		return "", "", errors.New("pi: execution failure launch does not select the frozen model")
 	}
 	return provider, model, nil

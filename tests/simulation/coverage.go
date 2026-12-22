@@ -476,7 +476,7 @@ func coverageStatus(row coverageRow) string {
 		return row.Binding
 	case row.Verification == "failed", row.SimulationStatus == "failed",
 		row.MaterialStatus == materialStatusInvalid, row.MaterialError != "",
-		row.ProtocolError != "", row.BridgeError != "", row.CleanupError != "":
+		row.Error != "", row.ProtocolError != "", row.BridgeError != "", row.CleanupError != "":
 		return "failed"
 	case row.Binding == "live-selected-path" && row.CoverageEligible &&
 		row.Verification == "passed" && row.Adoption == "admitted" &&

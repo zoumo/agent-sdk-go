@@ -300,6 +300,42 @@ func TestWaiverDoesNotOverrideCandidateMaterialEvidence(t *testing.T) {
 	}
 }
 
+func TestOrdinaryAdmissionRowWithErrorCannotPassGate(t *testing.T) {
+	row := coverageRow{
+		Provider: "antigravity",
+		BehaviorRef: replay.BehaviorRef{
+			Case: "session.resume-with-context",
+		},
+		CaseID:           "SDK-CASE-044",
+		Tier:             "admission",
+		Committed:        true,
+		Binding:          "live-selected-path",
+		Verification:     "passed",
+		Adoption:         "admitted",
+		ReplayVerified:   true,
+		CoverageEligible: true,
+		MaterialStatus:   materialStatusAvailable,
+		SimulationStatus: "passed",
+		Error:            "native lifecycle failed",
+		Assertions: []coverageAssertion{
+			{ID: "assertion", Status: "passed"},
+		},
+	}
+	row.Status = coverageStatus(row)
+	require.Equal(t, "failed", row.Status)
+
+	report := coverage{
+		reportContract: reportContract{Scope: scopeFullMatrix},
+		Matrix:         coverageMatrix{AdmissionSlots: 1, AdmissionAssertions: 1},
+		Cases:          []coverageRow{row},
+	}
+	summarizeCoverage(&report)
+	require.Equal(t, "blocked", report.Admission.Status)
+	require.Zero(t, report.Admission.Passed)
+	require.Equal(t, 1, report.Admission.AssertionsPassed)
+	require.Error(t, coverageGateError(report))
+}
+
 func TestCoverageReadbackRecomputesAndRejectsUnsupportedWaivers(t *testing.T) {
 	const revision = "0123456789abcdef0123456789abcdef01234567"
 	snapshot, err := replay.BehaviorCatalog()

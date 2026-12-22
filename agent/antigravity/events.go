@@ -121,10 +121,77 @@ func (s *session) messagePrompt() *antigravitycontrol.PromptWriteState {
 	return nil
 }
 
+// startFromProgress attributes unscoped ACP progress only while a single
+// main prompt can own it. Native progress and its derived state share a batch.
+func (s *session) startFromProgress(raw json.RawMessage, progress agent.Event) (agent.Event, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed || s.interrupting || s.startedPrompt != nil {
+		return agent.Event{}, false
+	}
+	prompt := s.progressPromptLocked()
+	if prompt == nil || !mainProgressFrame(raw, s.ID()) {
+		return agent.Event{}, false
+	}
+	previous := s.state
+	if previous == "" {
+		previous = agent.StateUnknown
+	}
+	event, err := s.envelope.Event("", agent.StateUpdatePayload{
+		PreviousState: previous,
+		SessionStatus: s.background.Snapshot(agent.StateRunning),
+	}, progress.Time, progress.Meta)
+	if err != nil {
+		return eventenvelope.NativeGap(progress.Time, progress.Meta), true
+	}
+	s.startedPrompt = prompt
+	return event, true
+}
+
+func (s *session) progressPromptLocked() *antigravitycontrol.PromptWriteState {
+	var current *antigravitycontrol.PromptWriteState
+	for _, prompt := range s.prompts {
+		if !prompt.Attempted() {
+			continue
+		}
+		if current != nil || prompt.Ambiguous() {
+			return nil
+		}
+		current = prompt
+	}
+	return current
+}
+
+// ACP progress is session-scoped and carries no prompt ID. Reject unfamiliar
+// fields on its routing envelopes for start attribution. Agy's messageId
+// identifies a response segment, and neither it nor the tool ID identifies a turn.
+func mainProgressFrame(raw json.RawMessage, sessionID string) bool {
+	var frame struct {
+		Version string `json:"jsonrpc"`
+		Method  string `json:"method"`
+		Params  struct {
+			SessionID string `json:"sessionId"`
+			Update    struct {
+				native.SessionUpdate
+				MessageID string          `json:"messageId"`
+				Locations json.RawMessage `json:"locations"`
+			} `json:"update"`
+		} `json:"params"`
+	}
+	if jsonv2.Unmarshal(raw, &frame, jsonv2.RejectUnknownMembers(true)) != nil ||
+		frame.Version != "2.0" || frame.Method != "session/update" || frame.Params.SessionID != sessionID {
+		return false
+	}
+	// Uninterpreted metadata can contain a child or another execution scope.
+	meta := bytes.TrimSpace(frame.Params.Update.Meta)
+	var fields map[string]json.RawMessage
+	return len(meta) == 0 || json.Unmarshal(meta, &fields) == nil && len(fields) == 0
+}
+
 func (s *session) projectUpdate(update *native.SessionUpdate, raw json.RawMessage) error {
 	var payload agent.Payload
 	var item string
-	var partial bool
+	var partial, startsExecution bool
 	switch update.Kind {
 	case "agent_message_chunk", "agent_thought_chunk":
 		var prompt *antigravitycontrol.PromptWriteState
@@ -136,6 +203,7 @@ func (s *session) projectUpdate(update *native.SessionUpdate, raw json.RawMessag
 		}
 		var block projectedBlock
 		if err := block.UnmarshalJSON(update.Content); err == nil {
+			startsExecution = block.Text == nil || block.Text.Text != ""
 			item = s.preview.id
 			if prompt != nil && !s.preview.invalid {
 				s.preview.content = append(s.preview.content, eventenvelope.CopyContentBlock(block.ContentBlock))
@@ -154,6 +222,8 @@ func (s *session) projectUpdate(update *native.SessionUpdate, raw json.RawMessag
 	case "tool_call", "tool_call_update":
 		s.preview = messagePreview{}
 		item, payload, partial = s.projectTool(update)
+		call, ok := payload.(agent.ToolCallPayload)
+		startsExecution = update.Kind == "tool_call" && ok && call.Status != "unknown"
 	case "user_message_chunk":
 		s.preview = messagePreview{}
 		return s.publishNative(raw, nil)
@@ -180,9 +250,15 @@ func (s *session) projectUpdate(update *native.SessionUpdate, raw json.RawMessag
 		if update.ToolCallID != "" {
 			nativeMeta["toolCallId"] = update.ToolCallID
 		}
-		event, err := s.envelope.Event(item, payload, time.Time{}, map[string]any{"antigravity": nativeMeta})
+		meta := map[string]any{"antigravity": nativeMeta}
+		event, err := s.envelope.Event(item, payload, time.Time{}, meta)
 		if err == nil {
 			events := []agent.Event{event}
+			if startsExecution {
+				if running, ok := s.startFromProgress(raw, event); ok {
+					events = append([]agent.Event{running}, events...)
+				}
+			}
 			if partial {
 				events = append(events, eventenvelope.NativeGap(time.Time{}, nil))
 			}
@@ -255,6 +331,9 @@ func (s *session) projectPrompt(completion *native.PromptCompletion, raw json.Ra
 		return s.publishNative(raw, nil)
 	}
 	previous := s.foregroundStateLocked()
+	if s.startedPrompt == prompt {
+		s.startedPrompt = nil
+	}
 	delete(s.prompts, completion.ID)
 	idle := len(s.prompts) == 0
 	if writing := s.writing; len(s.prompts) == 1 && writing != nil && s.prompts[writing.id] != nil {

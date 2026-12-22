@@ -1,0 +1,105 @@
+package antigravity_test
+
+import (
+	"context"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/zoumo/agent-sdk-go/agent"
+	adapter "github.com/zoumo/agent-sdk-go/agent/antigravity"
+)
+
+func assertRunning(t *testing.T, ctx context.Context, stream agent.EventStream, before agent.SessionState) agent.Event {
+	t.Helper()
+	event := nextEvent(t, ctx, stream, agent.EventSessionStateUpdate)
+	status := event.Payload.(agent.StateUpdatePayload)
+	assert.Equal(t, before, status.PreviousState)
+	assert.Equal(t, agent.StateRunning, status.State)
+	assert.Empty(t, status.StopReason)
+	assert.Nil(t, status.Error)
+	return event
+}
+
+func TestExecutionStartUsesFirstMainProgressAfterResume(t *testing.T) {
+	const history = `{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"synthetic-session","update":{"sessionUpdate":"agent_message_chunk","messageId":"saved","content":{"type":"text","text":"history"}}}}`
+	const thinking = `{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"synthetic-session","update":{"sessionUpdate":"agent_thought_chunk","messageId":"step-4","content":{"type":"text","text":"thinking"}}}}`
+	for _, tc := range []struct {
+		name     string
+		disabled bool
+	}{{"native", false}, {"business-only", true}} {
+		t.Run(tc.name, func(t *testing.T) {
+			core, launches, ctx := newNegotiatingProvider(t, false, adapter.Config{}, nil, history)
+			_, err := core.Start(ctx)
+			require.NoError(t, err)
+			s, err := core.Resume(ctx, agent.ResumeOptions{
+				OpenOptions: agent.OpenOptions{Cwd: t.TempDir(), DisableNativeEvents: tc.disabled},
+				SessionID:   sessionID,
+			})
+			require.NoError(t, err)
+			t.Cleanup(func() { require.NoError(t, s.Close(context.Background())) })
+			p := nextLaunch(t, ctx, launches).peer
+			p.next(t, ctx, "initialize")
+			p.next(t, ctx, "session/resume")
+
+			_, err = s.StartOrSteer(ctx, textInput("continue"))
+			require.NoError(t, err)
+			request := p.next(t, ctx, "session/prompt")
+			stream, err := s.Events()
+			require.NoError(t, err)
+			nextEvent(t, ctx, stream, agent.EventAgentMessageChunk)
+			if !tc.disabled {
+				nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
+			}
+
+			p.update(t, map[string]any{"sessionUpdate": "available_commands_update", "availableCommands": []any{}})
+			nextEvent(t, ctx, stream, agent.EventSessionCommandsUpdate)
+			p.raw(t, `{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"child","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"child session"}}}}`)
+			for _, raw := range []string{
+				`{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"synthetic-session","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"child task"},"_meta":{"parentToolCallId":"child-call"}}}}`,
+				`{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"synthetic-session","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"other turn"},"turnId":"prior"}}}`,
+			} {
+				p.raw(t, raw)
+				nextEvent(t, ctx, stream, agent.EventAgentMessageChunk)
+			}
+
+			textHistoryUpdate(t, p, "agent_thought_chunk", "")
+			nextEvent(t, ctx, stream, agent.EventAgentThinkingChunk)
+			p.raw(t, thinking)
+			if !tc.disabled {
+				source := nextNativeEvent(t, ctx, stream, agent.NativeEventExpanded)
+				assert.JSONEq(t, thinking, string(source.Native.Raw))
+			}
+			start := assertRunning(t, ctx, stream, agent.StateUnknown)
+			assert.Nil(t, start.Native, "raw source is shared by the batch")
+			assert.Equal(t, map[string]any{"antigravity": map[string]any{"sessionUpdate": "agent_thought_chunk"}}, start.Meta)
+			nextEvent(t, ctx, stream, agent.EventAgentThinkingChunk)
+
+			p.raw(t, thinking)
+			nextEvent(t, ctx, stream, agent.EventAgentThinkingChunk)
+			p.reply(t, request, map[string]any{"stopReason": "end_turn"})
+			idle := nextEvent(t, ctx, stream, agent.EventSessionStateUpdate)
+			assert.Equal(t, agent.StateIdle, idle.Payload.(agent.StateUpdatePayload).State)
+		})
+	}
+}
+
+func TestExecutionStartRejectsProgressAfterInterrupt(t *testing.T) {
+	s, p, ctx := runningSession(t)
+	stream, err := s.Events()
+	require.NoError(t, err)
+	nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
+	_, err = s.StartOrSteer(ctx, textInput("prompt"))
+	require.NoError(t, err)
+	request := p.next(t, ctx, "session/prompt")
+	_, err = s.Interrupt(ctx, agent.InterruptOptions{})
+	require.NoError(t, err)
+	p.next(t, ctx, "session/cancel")
+
+	textHistoryUpdate(t, p, "agent_message_chunk", "preempted")
+	nextEvent(t, ctx, stream, agent.EventAgentMessageChunk)
+	p.reply(t, request, map[string]any{"stopReason": "cancelled"})
+	idle := nextEvent(t, ctx, stream, agent.EventSessionStateUpdate)
+	assert.Equal(t, agent.StateIdle, idle.Payload.(agent.StateUpdatePayload).State)
+}

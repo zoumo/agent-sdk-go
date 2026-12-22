@@ -1,0 +1,24 @@
+client/claude/tests/simulation/execution_failure.go
+  s_7bfc49f38f2e3e::t_0c1f403d3d0883 46-47
+  s_7bfc49f38f2e3e::t_d422c578eac5fd 45,55,80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "88b24621338ab300ba5f55d08810e4efb12499c8",
+  "prompts": {},
+  "sessions": {
+    "s_7bfc49f38f2e3e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ce2-7385-7133-97cd-d5cc694229a0",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_0c1f403d3d0883": 11,
+    "t_d422c578eac5fd": 11
+  }
+}

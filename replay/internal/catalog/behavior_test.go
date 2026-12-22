@@ -189,9 +189,9 @@ func TestManifestAloneChangesAdmission(t *testing.T) {
 
 func TestAdmissionWaiversAreSeparateAndStrict(t *testing.T) {
 	files := behaviorWaiverFiles(t)
-	snapshot, err := ReadBehaviors(files, behaviorTestProviders, nil)
+	snapshot, err := ReadBehaviors(files, behaviorTestProviders, behaviorWaiverMaterials())
 	require.NoError(t, err)
-	require.Len(t, snapshot.Admission.Waivers, 1)
+	require.Len(t, snapshot.Admission.Waivers, 2)
 	assert.Equal(t, AdmissionWaiver{
 		Provider:     "antigravity",
 		BehaviorRef:  BehaviorRef{Case: "session.execution-failure"},
@@ -201,12 +201,28 @@ func TestAdmissionWaiversAreSeparateAndStrict(t *testing.T) {
 		Evidence:     "agy 1.6.1 ACP，SDK b463cf9b。主轮 read_file 完成后上游 HTTP 400，原生 end_turn、SDK idle 且 Error=nil，同连接 ListSessions 成功。成功对照可复述相同警告。",
 		RevokeWhen:   "升级或变更 ACP 路径时重验。可交付同一主轮的原生明确失败、SDK 错误和结束时移除此条，恢复严格实证验收。",
 	}, snapshot.Admission.Waivers[0])
+	assert.Equal(t, AdmissionWaiver{
+		Provider:     "antigravity",
+		BehaviorRef:  BehaviorRef{Case: "session.resume-with-context"},
+		Assertion:    "resume-effort",
+		AgentVersion: "1.6.1",
+		Reason:       "当前正式隔离录制受上游自定义模型路由限制，且隔离环境不继承已有认证，尚无可交付当前 SDK 证明的 resume-effort 原生回执；真实 Helium 已验证原生恢复 effort 路径可用。",
+		Evidence:     "agy 1.6.1 旧材料保留并继续执行。agy 1.6.2 在官方登录的真实 Helium 上已验证同 ID session/resume、model 与 medium thought_level 回读及续问。空隔离 HOME/XDG 不继承已有认证，受控自定义模型路由未取得可作为隔离正式录制目标的证明。",
+		RevokeWhen:   "当隔离录制能够在不复制或继承既有认证的前提下，证明指定自定义模型路由与可用认证并产出可严格回放、官方验证采用的原生 resume-effort 回执时撤销；升级 agy 或变更认证、路由、恢复协议后先复验。",
+	}, snapshot.Admission.Waivers[1])
 	resolved, err := snapshot.Resolve("antigravity", "session.execution-failure", "")
 	require.NoError(t, err)
 	assert.True(t, resolved.Admission)
 	assert.Len(t, resolved.Assertions, 1)
 	assert.Equal(t, "planned", resolved.Binding.Mode)
 	assert.Equal(t, "SDK-CASE-065", resolved.Binding.MaterialID)
+	resumed, err := snapshot.Resolve("antigravity", "session.resume-with-context", "")
+	require.NoError(t, err)
+	assert.True(t, resumed.Admission)
+	assert.Len(t, resumed.Assertions, 9)
+	assert.Contains(t, resumed.Assertions, "resume-effort")
+	assert.Equal(t, "live-selected-path", resumed.Binding.Mode)
+	require.NotNil(t, resumed.Binding.BaselineMaterial)
 
 	tests := []struct {
 		name string
@@ -224,10 +240,6 @@ func TestAdmissionWaiversAreSeparateAndStrict(t *testing.T) {
 		{"wildcard case", func(m *admissionManifest) { m.Waivers[0].Case = "*" }, "unknown behavior"},
 		{"unknown assertion", func(m *admissionManifest) { m.Waivers[0].Assertion = "unknown" }, "unknown assertion"},
 		{"not required", func(m *admissionManifest) { m.Waivers[0].Case = "decision.deny-command" }, "does not target a Required execution"},
-		{"multiple assertions", func(m *admissionManifest) {
-			m.Waivers[0].Case = "session.interrupt-after-progress"
-			m.Waivers[0].Assertion = "interrupt"
-		}, "only applies to a single-assertion planned execution"},
 		{"live binding", func(m *admissionManifest) {
 			m.Waivers[0].Provider = "codex"
 		}, "only applies to a single-assertion planned execution"},
@@ -239,7 +251,7 @@ func TestAdmissionWaiversAreSeparateAndStrict(t *testing.T) {
 			require.NoError(t, json.Unmarshal(files[AdmissionFile].Data, &manifest))
 			tt.edit(&manifest)
 			files[AdmissionFile].Data = mustJSON(t, manifest)
-			_, err := ReadBehaviors(files, behaviorTestProviders, nil)
+			_, err := ReadBehaviors(files, behaviorTestProviders, behaviorWaiverMaterials())
 			require.ErrorContains(t, err, tt.want)
 		})
 	}
@@ -247,9 +259,24 @@ func TestAdmissionWaiversAreSeparateAndStrict(t *testing.T) {
 		files := behaviorWaiverFiles(t)
 		misspelled := "vari" + "ent"
 		files[AdmissionFile].Data = bytes.ReplaceAll(files[AdmissionFile].Data, []byte(`"variant": ""`), []byte(`"`+misspelled+`": ""`))
-		_, err := ReadBehaviors(files, behaviorTestProviders, nil)
+		_, err := ReadBehaviors(files, behaviorTestProviders, behaviorWaiverMaterials())
 		require.ErrorContains(t, err, `has unknown field "`+misspelled+`"`)
 	})
+}
+
+func TestPartialAdmissionWaiverRequiresQualifiedMaterialWhenIndexed(t *testing.T) {
+	_, err := ReadBehaviors(behaviorWaiverFiles(t), behaviorTestProviders, nil)
+	require.NoError(t, err)
+
+	for _, edit := range []func(*BehaviorMaterial){
+		func(material *BehaviorMaterial) { material.Verification = "failed" },
+		func(material *BehaviorMaterial) { material.Adoption = "missing" },
+	} {
+		materials := behaviorWaiverMaterials()
+		edit(&materials[0])
+		_, err := ReadBehaviors(behaviorWaiverFiles(t), behaviorTestProviders, materials)
+		require.ErrorContains(t, err, "only applies to a single-assertion planned execution")
+	}
 }
 
 func TestAdmissionSchemaCoversCurrentManifest(t *testing.T) {
@@ -275,8 +302,10 @@ func TestAdmissionSchemaCoversCurrentManifest(t *testing.T) {
 	assert.ElementsMatch(t, schema.Defs.Waiver.Required, slices.Sorted(maps.Keys(schema.Defs.Waiver.Properties)))
 	var waivers []map[string]json.RawMessage
 	require.NoError(t, json.Unmarshal(manifest["waivers"], &waivers))
-	require.Len(t, waivers, 1)
-	assert.ElementsMatch(t, slices.Sorted(maps.Keys(waivers[0])), slices.Sorted(maps.Keys(schema.Defs.Waiver.Properties)))
+	require.Len(t, waivers, 2)
+	for _, waiver := range waivers {
+		assert.ElementsMatch(t, slices.Sorted(maps.Keys(waiver)), slices.Sorted(maps.Keys(schema.Defs.Waiver.Properties)))
+	}
 }
 
 func TestAdmissionWaiverRejectsRequiredRemovalAndCandidateMaterial(t *testing.T) {
@@ -293,7 +322,7 @@ func TestAdmissionWaiverRejectsRequiredRemovalAndCandidateMaterial(t *testing.T)
 	}
 	require.True(t, removed)
 	files[AdmissionFile].Data = mustJSON(t, manifest)
-	_, err := ReadBehaviors(files, behaviorTestProviders, nil)
+	_, err := ReadBehaviors(files, behaviorTestProviders, behaviorWaiverMaterials())
 	require.ErrorContains(t, err, "does not target a Required execution")
 
 	files = behaviorWaiverFiles(t)
@@ -304,8 +333,19 @@ func TestAdmissionWaiverRejectsRequiredRemovalAndCandidateMaterial(t *testing.T)
 		ManifestSHA256:   "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
 		RecordingSHA256:  "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
 	}
-	_, err = ReadBehaviors(files, behaviorTestProviders, []BehaviorMaterial{material})
-	require.ErrorContains(t, err, "only applies to a single-assertion planned execution without candidate material")
+	_, err = ReadBehaviors(files, behaviorTestProviders, append(behaviorWaiverMaterials(), material))
+	require.ErrorContains(t, err, "only applies to a single-assertion planned execution")
+}
+
+func behaviorWaiverMaterials() []BehaviorMaterial {
+	return []BehaviorMaterial{{
+		Provider: "antigravity", MaterialID: "SDK-CASE-044", Path: "antigravity/SDK-US-001/SDK-CASE-044/test",
+		DescriptorSHA256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+		PlanSHA256:       "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+		ManifestSHA256:   "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+		RecordingSHA256:  "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+		Verification:     "passed", Adoption: "admitted",
+	}}
 }
 
 func behaviorWaiverFiles(t *testing.T) fstest.MapFS {
@@ -325,7 +365,7 @@ func mustJSON(t *testing.T, value any) []byte {
 }
 
 func TestExecutionFailureRequiresIndependentMaterial(t *testing.T) {
-	snapshot, err := ReadBehaviors(data.Behavior(), behaviorTestProviders, nil)
+	snapshot, err := ReadBehaviors(data.Behavior(), behaviorTestProviders, behaviorWaiverMaterials())
 	require.NoError(t, err)
 	for _, provider := range behaviorTestProviders {
 		t.Run(provider, func(t *testing.T) {

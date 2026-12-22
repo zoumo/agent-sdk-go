@@ -108,7 +108,7 @@ func TestBehaviorCatalog(t *testing.T) {
 		requiredAssertions += len(selected.Assertions)
 	}
 	assert.Equal(t, 132, requiredAssertions)
-	require.Len(t, snapshot.Admission.Waivers, 1)
+	require.Len(t, snapshot.Admission.Waivers, 2)
 	waiver := snapshot.Admission.Waivers[0]
 	assert.Equal(t, replay.BehaviorAdmissionWaiver{
 		Provider:     "antigravity",
@@ -119,7 +119,12 @@ func TestBehaviorCatalog(t *testing.T) {
 		Evidence:     "agy 1.6.1 ACP，SDK b463cf9b。主轮 read_file 完成后上游 HTTP 400，原生 end_turn、SDK idle 且 Error=nil，同连接 ListSessions 成功。成功对照可复述相同警告。",
 		RevokeWhen:   "升级或变更 ACP 路径时重验。可交付同一主轮的原生明确失败、SDK 错误和结束时移除此条，恢复严格实证验收。",
 	}, waiver)
-	assert.Equal(t, "2.0.1", snapshot.Admission.Version)
+	partial := snapshot.Admission.Waivers[1]
+	assert.Equal(t, "antigravity", partial.Provider)
+	assert.Equal(t, replay.BehaviorRef{Case: "session.resume-with-context"}, partial.BehaviorRef)
+	assert.Equal(t, "resume-effort", partial.Assertion)
+	assert.Equal(t, "1.6.1", partial.AgentVersion)
+	assert.Equal(t, "2.0.2", snapshot.Admission.Version)
 
 	stdio := cases[legacy["SDK-CASE-046"][0]]
 	http := cases[legacy["SDK-CASE-047"][0]]

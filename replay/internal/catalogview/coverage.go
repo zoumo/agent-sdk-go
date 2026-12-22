@@ -244,7 +244,7 @@ func writeCoverage(out *strings.Builder, view coverageView, executions []executi
 			if candidate, ok := view.waivers[key]; ok {
 				waiver = &candidate
 			}
-			status, reason := row.result(run, tier, binding.BaselineMaterial, waiver)
+			status, reason := row.result(run, tier, binding, waiver)
 			if reason == "" && binding.Mode != "live-selected-path" {
 				reason = binding.Reason
 			}
@@ -254,12 +254,12 @@ func writeCoverage(out *strings.Builder, view coverageView, executions []executi
 	}
 }
 
-func (row coverageRow) result(run execution, tier string, material *catalog.BehaviorMaterial, waiver *catalog.AdmissionWaiver) (string, string) {
+func (row coverageRow) result(run execution, tier string, binding catalog.BehaviorBinding, waiver *catalog.AdmissionWaiver) (string, string) {
 	if row.Provider == "" {
 		return "未验证", ""
 	}
 	if row.Status == "waived" {
-		return row.waivedResult(run, tier, waiver)
+		return row.waivedResult(run, tier, binding, waiver)
 	}
 	if row.hasWaiverMarkers() {
 		return "未验证", "报告包含无当前策略授权的豁免"
@@ -271,7 +271,7 @@ func (row coverageRow) result(run execution, tier string, material *catalog.Beha
 	case "passed", "supported":
 		if (row.Status == "passed") != (tier == "admission") || !row.CoverageEligible ||
 			row.Artifact == "" || row.MaterialStatus != "available" || row.SimulationStatus != "passed" ||
-			!row.matchesMaterial(material) || row.hasExecutionErrors() {
+			!row.matchesMaterial(binding.BaselineMaterial) || row.hasExecutionErrors() {
 			return "未验证", "缺少符合当前执行项的材料或严格回放证据"
 		}
 		return "通过", row.Artifact + "/summary.json"
@@ -296,13 +296,25 @@ func (row coverageRow) hasWaiverMarkers() bool {
 	return false
 }
 
-func (row coverageRow) waivedResult(run execution, tier string, waiver *catalog.AdmissionWaiver) (string, string) {
+func (row coverageRow) waivedResult(run execution, tier string, binding catalog.BehaviorBinding, waiver *catalog.AdmissionWaiver) (string, string) {
 	if waiver == nil {
 		return "未验证", "报告包含无当前策略授权的豁免"
 	}
 	if tier != "admission" || row.Provider != waiver.Provider || row.BehaviorRef != waiver.BehaviorRef ||
-		row.CaseID != run.Run.MaterialID || row.Tier != "admission" ||
-		!row.Committed || row.Binding != "planned" || row.ReplayVerified || row.CoverageEligible ||
+		row.CaseID != run.Run.MaterialID || row.Tier != "admission" || !row.Committed {
+		return "未验证", "报告行与当前豁免或原始执行事实不匹配"
+	}
+	if len(run.Checks) == 1 && binding.Mode == "planned" && binding.BaselineMaterial == nil {
+		return row.wholeExecutionWaivedResult(run, binding, waiver)
+	}
+	if len(run.Checks) > 1 && binding.Mode == "live-selected-path" {
+		return row.assertionWaivedResult(run, binding, waiver)
+	}
+	return "未验证", "报告豁免范围与当前执行项不匹配"
+}
+
+func (row coverageRow) wholeExecutionWaivedResult(run execution, binding catalog.BehaviorBinding, waiver *catalog.AdmissionWaiver) (string, string) {
+	if row.Binding != binding.Mode || row.ReplayVerified || row.CoverageEligible ||
 		row.SimulationStatus != "unverified" || row.MaterialStatus != "not-evaluated" ||
 		row.Verification != "unverified" || row.Adoption != "missing" {
 		return "未验证", "报告行与当前豁免或原始执行事实不匹配"
@@ -327,6 +339,51 @@ func (row coverageRow) waivedResult(run execution, tier string, waiver *catalog.
 		return "未验证", "报告的豁免对象与当前策略不匹配"
 	}
 	return "已豁免", fmt.Sprintf("%s %s 已知问题；未产生当前 SDK 执行证据", waiver.Provider, waiver.AgentVersion)
+}
+
+func (row coverageRow) assertionWaivedResult(run execution, binding catalog.BehaviorBinding, waiver *catalog.AdmissionWaiver) (string, string) {
+	if binding.BaselineMaterial == nil || row.Binding != binding.Mode ||
+		!row.ReplayVerified || row.CoverageEligible || row.SimulationStatus != "passed" ||
+		row.MaterialStatus != "available" || row.Verification != "passed" || row.Adoption != "admitted" ||
+		row.Artifact == "" || len(row.RunIDs) == 0 || row.hasExecutionErrors() ||
+		!row.matchesMaterial(binding.BaselineMaterial) || row.Material.DescriptorSHA256 != binding.BaselineMaterial.DescriptorSHA256 {
+		return "未验证", "部分豁免缺少当前旧材料的真实严格回放或其他断言证据"
+	}
+	if !row.matchesPartialWaiverAssertions(run.Checks, *waiver) {
+		return "未验证", "部分豁免报告未按当前策略精确保留通过断言与豁免断言"
+	}
+	return "已豁免", fmt.Sprintf("%s %s 已知问题；其余 %d 个断言由当前严格回放通过", waiver.Provider, waiver.AgentVersion, len(run.Checks)-1)
+}
+
+func (row coverageRow) matchesPartialWaiverAssertions(checks map[string]string, waiver catalog.AdmissionWaiver) bool {
+	if len(row.Assertions) != len(checks) {
+		return false
+	}
+	for i, id := range slices.Sorted(maps.Keys(checks)) {
+		assertion := row.Assertions[i]
+		if assertion.ID != id || assertion.Expected != checks[id] {
+			return false
+		}
+		if id == waiver.Assertion {
+			var reported catalog.AdmissionWaiver
+			if assertion.Status != "waived" || len(assertion.Observations) != 0 ||
+				(assertion.Reason != "" && assertion.Reason != waiver.Reason) || len(assertion.Waiver) == 0 ||
+				json.Unmarshal(assertion.Waiver, &reported) != nil || reported != waiver {
+				return false
+			}
+			continue
+		}
+		if assertion.Status != "passed" || len(assertion.Observations) == 0 || !absentCoverageWaiver(assertion.Waiver) {
+			return false
+		}
+		for _, observation := range assertion.Observations {
+			if observation.ID != id || observation.Observation == "" || observation.ExecutionID == "" ||
+				!slices.Contains(row.RunIDs, observation.ExecutionID) {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 func (material coverageMaterial) empty() bool {

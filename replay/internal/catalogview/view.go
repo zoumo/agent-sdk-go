@@ -189,7 +189,7 @@ func writeWaiverDetails(out *strings.Builder, executions []execution, waivers []
 	if len(visible) == 0 {
 		return
 	}
-	out.WriteString("\n### 已知问题豁免\n\n这些条目仍保留在 Required 中；豁免只说明当前没有可交付的原生失败信号，不代表断言通过。\n\n")
+	out.WriteString("\n### 已知问题豁免\n\n这些条目仍保留在 Required 中；豁免只说明列出的断言当前没有可交付的当前 SDK 执行证据，不代表该断言或整个执行项通过。\n\n")
 	out.WriteString("| Provider | 执行项 | 断言 | Agent 版本 | 原因 | 证据 | 撤销条件 |\n| --- | --- | --- | --- | --- | --- | --- |\n")
 	for _, waiver := range visible {
 		fmt.Fprintf(out, "| %s | `%s` | `%s` | `%s` | %s | %s | %s |\n",

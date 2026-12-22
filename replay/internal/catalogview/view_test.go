@@ -239,6 +239,177 @@ func TestCatalogShowsVersionedAdmissionWaiver(t *testing.T) {
 	})
 }
 
+func TestCatalogShowsMaterialBackedAssertionWaiverOnlyWithReplay(t *testing.T) {
+	snapshot, err := lifecycle.EmbeddedBehaviors()
+	require.NoError(t, err)
+	waiver := partialWaiverFor(t, snapshot)
+	options := Options{Query: "044", Provider: "antigravity", SDKRevision: snapshot.BaselineRevision}
+
+	report := partialWaivedCoverageReport(t, snapshot, options.SDKRevision, nil)
+	options.CoveragePath = writeCoverageReport(t, report)
+	page, err := Render(snapshot, options)
+	require.NoError(t, err)
+	assert.Contains(t, page, "| 已豁免 |")
+	assert.Contains(t, page, "其余 8 个断言由当前严格回放通过")
+	assert.NotContains(t, page, "| 通过 |")
+
+	for _, tc := range []struct {
+		name string
+		edit func(*coverageRow)
+	}{
+		{"missing replay", func(row *coverageRow) {
+			row.ReplayVerified = false
+			row.Verification = "unverified"
+			row.Adoption = "missing"
+			row.SimulationStatus = "unverified"
+			row.MaterialStatus = "not-evaluated"
+			row.Artifact = ""
+			row.Output = ""
+			row.RunIDs = nil
+			row.SessionIDs = nil
+			row.Source = nil
+			row.Material = coverageMaterial{}
+		}},
+		{"missing artifact", func(row *coverageRow) { row.Artifact = "" }},
+		{"missing run", func(row *coverageRow) { row.RunIDs = nil }},
+		{"coverage marked complete", func(row *coverageRow) { row.CoverageEligible = true }},
+		{"changed material", func(row *coverageRow) { row.Material.RecordingSHA256 = strings.Repeat("0", 64) }},
+		{"changed descriptor", func(row *coverageRow) { row.Material.DescriptorSHA256 = strings.Repeat("0", 64) }},
+		{"missing passed observation", func(row *coverageRow) {
+			row.Assertions[0].Observations = nil
+		}},
+		{"observation from another execution", func(row *coverageRow) {
+			row.Assertions[0].Observations[0].ExecutionID = "other"
+		}},
+		{"waived assertion passed", func(row *coverageRow) {
+			target := coverageAssertionFor(row, "resume-effort")
+			require.NotNil(t, target)
+			target.Status = "passed"
+		}},
+		{"waived assertion observation", func(row *coverageRow) {
+			target := coverageAssertionFor(row, "resume-effort")
+			require.NotNil(t, target)
+			target.Observations = []catalog.BehaviorAssertion{{
+				ID: "resume-effort", ExecutionID: "execution", Observation: "invented",
+			}}
+		}},
+		{"orphan passing waiver", func(row *coverageRow) {
+			target := coverageAssertionFor(row, "resume-effort")
+			require.NotNil(t, target)
+			row.Assertions[0].Waiver = target.Waiver
+		}},
+		{"wrong waiver version", func(row *coverageRow) {
+			target := coverageAssertionFor(row, "resume-effort")
+			require.NotNil(t, target)
+			changed := waiver
+			changed.AgentVersion = "1.6.2"
+			target.Waiver = json.RawMessage(mustJSON(t, changed))
+		}},
+		{"simulation error", func(row *coverageRow) { row.Error = "failed" }},
+		{"material error", func(row *coverageRow) { row.MaterialError = "failed" }},
+		{"protocol error", func(row *coverageRow) { row.ProtocolError = "failed" }},
+		{"bridge error", func(row *coverageRow) { row.BridgeError = "failed" }},
+		{"cleanup error", func(row *coverageRow) { row.CleanupError = "failed" }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			path := writeCoverageReport(t, partialWaivedCoverageReport(t, snapshot, options.SDKRevision, tc.edit))
+			options.CoveragePath = path
+			page, err := Render(snapshot, options)
+			require.NoError(t, err)
+			assert.Contains(t, page, "| 未验证 |")
+			assert.NotContains(t, page, "| 已豁免 |")
+			assert.NotContains(t, page, "| 通过 |")
+		})
+	}
+}
+
+func partialWaivedCoverageReport(t *testing.T, snapshot *catalog.BehaviorSnapshot, revision string, edit func(*coverageRow)) coverageReport {
+	t.Helper()
+	report := coverageReport{SchemaVersion: simulationreport.CoverageSchemaVersion}
+	report.Matrix = expectedCoverageMatrix(snapshot)
+	report.Contract = simulationreport.Contract{
+		Scope: simulationreport.FullMatrix, SDKRevision: revision,
+		ContractVersion: snapshot.ContractVersion, AdmissionVersion: snapshot.Admission.Version,
+		AdmissionSHA256: snapshot.Admission.SHA256, MaterialManifestSHA256: snapshot.BaselineMaterialManifestSHA256,
+	}
+	report.Tool.ModuleRevision = revision
+	hash := fmt.Sprintf("%x", sha256.Sum256([]byte("test SDK binaries")))
+	report.SDK = simulationreport.BuildIdentity{
+		DriverSHA256: hash, RunnerSHA256: hash,
+		Build: &debug.BuildInfo{Settings: []debug.BuildSetting{
+			{Key: "vcs.revision", Value: revision}, {Key: "vcs.modified", Value: "false"},
+		}},
+	}
+	executions, err := findExecutions(snapshot, Options{})
+	require.NoError(t, err)
+	for _, run := range executions {
+		for provider := range run.Run.Bindings {
+			row := coverageRow{BehaviorRef: run.BehaviorRef, Provider: provider}
+			if provider == "antigravity" && run.Run.MaterialID == "SDK-CASE-044" {
+				row = partialWaivedRow(t, run, partialWaiverFor(t, snapshot))
+				if edit != nil {
+					edit(&row)
+				}
+			}
+			report.Cases = append(report.Cases, row)
+		}
+	}
+	return report
+}
+
+func partialWaiverFor(t *testing.T, snapshot *catalog.BehaviorSnapshot) catalog.AdmissionWaiver {
+	t.Helper()
+	for _, waiver := range snapshot.Admission.Waivers {
+		if waiver.Provider == "antigravity" && waiver.Case == "session.resume-with-context" && waiver.Assertion == "resume-effort" {
+			return waiver
+		}
+	}
+	require.FailNow(t, "partial waiver not found")
+	return catalog.AdmissionWaiver{}
+}
+
+func partialWaivedRow(t *testing.T, run execution, waiver catalog.AdmissionWaiver) coverageRow {
+	t.Helper()
+	binding := run.Run.Bindings["antigravity"]
+	require.NotNil(t, binding.BaselineMaterial)
+	material := binding.BaselineMaterial
+	row := coverageRow{
+		BehaviorRef: run.BehaviorRef, Provider: "antigravity", CaseID: run.Run.MaterialID,
+		Tier: "admission", Committed: true, Binding: binding.Mode, Status: "waived",
+		ReplayVerified: true, Verification: "passed", Adoption: "admitted",
+		SimulationStatus: "passed", MaterialStatus: "available",
+		Artifact: "result", Output: "result", RunIDs: []string{"execution"}, SessionIDs: []string{"session"},
+		Material: coverageMaterial{
+			BehaviorMaterialIdentity: catalog.BehaviorMaterialIdentity{
+				ID: material.MaterialID, PlanSHA256: material.PlanSHA256,
+				ManifestSHA256: material.ManifestSHA256, RecordingSHA256: material.RecordingSHA256,
+			},
+			DescriptorSHA256: material.DescriptorSHA256,
+		},
+	}
+	for _, id := range slices.Sorted(maps.Keys(run.Checks)) {
+		assertion := coverageAssertion{ID: id, Expected: run.Checks[id], Status: "passed"}
+		if id == waiver.Assertion {
+			assertion.Status = "waived"
+			assertion.Reason = waiver.Reason
+			assertion.Waiver = json.RawMessage(mustJSON(t, waiver))
+		} else {
+			assertion.Observations = []catalog.BehaviorAssertion{{ID: id, ExecutionID: "execution", Observation: "event"}}
+		}
+		row.Assertions = append(row.Assertions, assertion)
+	}
+	return row
+}
+
+func coverageAssertionFor(row *coverageRow, id string) *coverageAssertion {
+	for i := range row.Assertions {
+		if row.Assertions[i].ID == id {
+			return &row.Assertions[i]
+		}
+	}
+	return nil
+}
+
 func waivedCoverageReport(t *testing.T, snapshot *catalog.BehaviorSnapshot, revision string, edit func(*coverageRow)) coverageReport {
 	t.Helper()
 	report := coverageReport{SchemaVersion: simulationreport.CoverageSchemaVersion}

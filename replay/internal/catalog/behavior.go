@@ -474,12 +474,25 @@ func (s *BehaviorSnapshot) validateAdmissionWaivers() error {
 		if _, exists := selection.Assertions[waiver.Assertion]; !exists {
 			return fmt.Errorf("admission waiver %s/%s references unknown assertion %q", waiver.Provider, waiver.BehaviorRef, waiver.Assertion)
 		}
-		if len(selection.Assertions) != 1 || selection.Binding.Mode != "planned" || selection.Binding.BaselineMaterial != nil {
-			return fmt.Errorf("admission waiver %s/%s/%s only applies to a single-assertion planned execution without candidate material", waiver.Provider, waiver.BehaviorRef, waiver.Assertion)
+		if !admissionWaiverHasSupportedScope(selection) {
+			return fmt.Errorf("admission waiver %s/%s/%s only applies to a single-assertion planned execution without candidate material or one assertion of a multi-assertion live-selected-path execution with admitted material", waiver.Provider, waiver.BehaviorRef, waiver.Assertion)
 		}
 		seen[key] = waiver.Assertion
 	}
 	return nil
+}
+
+func admissionWaiverHasSupportedScope(selection BehaviorSelection) bool {
+	if len(selection.Assertions) == 1 && selection.Binding.Mode == "planned" && selection.Binding.BaselineMaterial == nil {
+		return true
+	}
+	if len(selection.Assertions) < 2 || selection.Binding.Mode != "live-selected-path" {
+		return false
+	}
+	material := selection.Binding.BaselineMaterial
+	// Catalog-only readers may validate policy before loading a material index.
+	// When indexed, the supporting material must already be verified and admitted.
+	return material == nil || (material.Verification == "passed" && material.Adoption == "admitted")
 }
 
 func nonemptyString(value string) bool {

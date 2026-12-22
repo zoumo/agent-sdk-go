@@ -1,0 +1,27 @@
+replay/README.md
+  s_3d3e13018eae0c::t_ba3fcb2290d166 70-71
+harness/acceptance/validation-cases.md
+  s_3d3e13018eae0c::t_ba3fcb2290d166 25,27
+replay/docs/behavior-catalog.md
+  s_3d3e13018eae0c::t_ba3fcb2290d166 5-6,94,164,953-970
+  s_3d3e13018eae0c::t_b6eef978088ae9 971
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "2077512c07b16e12d8df9d66d448d4552f0edb79",
+  "prompts": {},
+  "sessions": {
+    "s_3d3e13018eae0c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cd8-1723-7ea3-9e25-6b00dee3adfa",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_ba3fcb2290d166": 14
+  }
+}

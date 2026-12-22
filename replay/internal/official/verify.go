@@ -267,7 +267,7 @@ func Verify(ctx context.Context, o VerifyOptions) (runErr error) {
 	evidence["completedAt"] = time.Now().UTC().Format(time.RFC3339Nano)
 	if runErr == nil {
 		evidence["status"] = "passed"
-		if assertions, ok := evidence["behaviorAssertions"].([]catalog.BehaviorAssertion); ok && selected != nil && len(assertions) == len(selected.Assertions) {
+		if assertions, ok := evidence["behaviorAssertions"].([]catalog.BehaviorAssertion); ok && coversSelectedBehavior(selected, assertions) {
 			evidence["behaviorStatus"] = "passed"
 		}
 	} else {

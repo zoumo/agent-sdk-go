@@ -25,8 +25,8 @@ func antigravityOfficialAssertions(selected catalog.BehaviorSelection, report to
 		// The ACP driver can release its peer. Core.Stop belongs to the Go SDK.
 		return nil, nil
 	}
-	keys := make([]string, 0, len(selected.Assertions))
-	for id := range selected.Assertions {
+	keys := make([]string, 0, len(paths))
+	for id := range paths {
 		keys = append(keys, id)
 	}
 	slices.Sort(keys)

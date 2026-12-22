@@ -2641,10 +2641,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "992595a6a6cf70a929f615ab0fb9a45f52c0fe447090251809cbda543c51efde",
+      "adoptionSHA256": "6e102af6ff18017c7b1c1690b27dc8b8e5d3d2eec8c5149f8001adfe3235db13",
       "caseId": "SDK-CASE-044",
-      "materialSHA256": "64961c6e5483993a97bf72f65b67add193ba7df3b4ec7699fce444836c9d64c9",
-      "materials": "codex/SDK-US-001/SDK-CASE-044/a703dbfc041f7030de7db692",
+      "materialSHA256": "24be4bc6f4d62e73350af68ecbdff71017fd089e4bef3cf0e44903e47df4a3aa",
+      "materials": "codex/SDK-US-001/SDK-CASE-044/fbe44783fb3386e495ac3a28",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -2653,7 +2653,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-19T09:30:32.797822Z"
+        "qualifiedAt": "2026-12-22T09:33:42.89148Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-001",
@@ -2740,10 +2740,10 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "fb7f8432acb66b58816683b7ff618cdca9bedf3f5ff358cbe413291ff26059e0",
+      "adoptionSHA256": "dbace35455523c67ff9b927f6953691887acd89d26c34bddda9f8fd1d8cc730e",
       "caseId": "SDK-CASE-044",
-      "materialSHA256": "216bff70133bee32ce6962cb2248bc09e09f9480a32dcf7c5bc1e41ba53b6dd2",
-      "materials": "claude/SDK-US-001/SDK-CASE-044/d4735a6550df6b17b31b3835",
+      "materialSHA256": "916b375b428a00f1d306d52c78d0d64ecd2e32bfd7b81460f2df25341c3ea533",
+      "materials": "claude/SDK-US-001/SDK-CASE-044/70370d5c464008b66f521652",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -2751,7 +2751,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-19T09:11:30.807705Z"
+        "qualifiedAt": "2026-12-22T09:34:18.669707Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-001",

@@ -183,3 +183,37 @@ func TestManifestAloneChangesAdmission(t *testing.T) {
 		require.True(t, current.MatchesRecordedBehavior(old.BehaviorIdentity))
 	}
 }
+
+func TestExecutionFailureRequiresIndependentMaterial(t *testing.T) {
+	snapshot, err := ReadBehaviors(data.Behavior(), behaviorTestProviders, nil)
+	require.NoError(t, err)
+	for _, provider := range behaviorTestProviders {
+		t.Run(provider, func(t *testing.T) {
+			interrupt, err := snapshot.Resolve(provider, "session.interrupt-after-progress", "")
+			require.NoError(t, err)
+			require.True(t, interrupt.Admission)
+			require.Equal(t, "SDK-CASE-030", interrupt.Binding.MaterialID)
+			require.Len(t, interrupt.Assertions, 2)
+			require.Contains(t, interrupt.Assertions, "progress")
+			require.Contains(t, interrupt.Assertions, "interrupt")
+
+			failure, err := snapshot.Resolve(provider, "session.execution-failure", "")
+			require.NoError(t, err)
+			require.True(t, failure.Admission)
+			require.Len(t, failure.Assertions, 1)
+			require.Contains(t, failure.Assertions, "execution-failure")
+			require.Equal(t, "SDK-CASE-065", failure.Binding.MaterialID)
+			require.Nil(t, failure.Binding.BaselineMaterial)
+			require.False(t, failure.MatchesRecordedBehavior(interrupt.BehaviorIdentity))
+			plan, err := Load(data.Behavior(), Selection{Provider: provider, Case: failure.Binding.MaterialID})
+			require.NoError(t, err)
+			require.Equal(t, "execution-failure", plan["driverProfile"])
+			if provider == "claude" {
+				require.NoError(t, CheckLiveBinding(plan))
+			} else {
+				require.NotEmpty(t, failure.Binding.Reason)
+				require.ErrorContains(t, CheckLiveBinding(plan), "planned: "+failure.Binding.Reason)
+			}
+		})
+	}
+}

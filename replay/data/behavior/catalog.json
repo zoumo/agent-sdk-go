@@ -1025,8 +1025,7 @@
       "title": "在执行进度后中断并读取确认及终态",
       "assertions": {
         "progress": "同一执行先报告进度，再发送中断",
-        "interrupt": "原生中断确认与终态均匹配该次执行。正常完成先到时单独报告该竞争结果",
-        "execution-failure": "真实失败执行交付原生错误及所属会话的失败终态，中断、正常结束和异常断连不能代替"
+        "interrupt": "原生中断确认与终态均匹配该次执行。正常完成先到时单独报告该竞争结果"
       },
       "executions": [
         {
@@ -1039,6 +1038,28 @@
           "publicPath": [
             "agent.Session.StartOrSteer",
             "agent.Session.Interrupt",
+            "agent.Session.Events"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "session.execution-failure",
+      "goal": "session",
+      "title": "观察主轮执行错误与失败终态",
+      "assertions": {
+        "execution-failure": "真实失败执行交付原生错误及所属会话的失败终态，中断、正常结束和异常断连不能代替"
+      },
+      "executions": [
+        {
+          "materialId": "SDK-CASE-065",
+          "preconditions": "准备可触发原生执行失败的独立主轮",
+          "steps": [
+            "提交一次输入，等待主轮失败",
+            "核对原生错误、所属会话和执行终态"
+          ],
+          "publicPath": [
+            "agent.Session.StartOrSteer",
             "agent.Session.Events"
           ]
         }

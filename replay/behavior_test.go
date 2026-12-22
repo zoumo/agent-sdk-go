@@ -31,7 +31,7 @@ func TestMatchesRecordedBehavior(t *testing.T) {
 func TestBehaviorCatalog(t *testing.T) {
 	snapshot, err := replay.BehaviorCatalog()
 	require.NoError(t, err)
-	assert.Len(t, snapshot.Cases, 62)
+	assert.Len(t, snapshot.Cases, 63)
 	assert.Len(t, snapshot.Goals, 7)
 	require.Len(t, snapshot.Journeys, 1)
 	assert.Equal(t, []replay.BehaviorRef{
@@ -67,8 +67,8 @@ func TestBehaviorCatalog(t *testing.T) {
 			}
 		}
 	}
-	assert.Len(t, legacy, 64)
-	assert.Len(t, cases, 78)
+	assert.Len(t, legacy, 65)
+	assert.Len(t, cases, 79)
 	for id, keys := range map[string][]replay.BehaviorRef{
 		"SDK-CASE-027": {{Case: "config.select-effort-at-open"}, {Case: "config.switch-effort-between-turns"}},
 		"SDK-CASE-031": {{Case: "session.close-and-release"}, {Case: "session.stop-core"}},
@@ -77,6 +77,7 @@ func TestBehaviorCatalog(t *testing.T) {
 		"SDK-CASE-047": {{Case: "tools.call-external-mcp", Variant: "streamable-http"}},
 		"SDK-CASE-063": {{Case: "conversation.read-attachment", Variant: "pdf"}},
 		"SDK-CASE-064": {{Case: "conversation.read-attachment", Variant: "video"}},
+		"SDK-CASE-065": {{Case: "session.execution-failure"}},
 	} {
 		assert.Equal(t, keys, legacy[id], "%s", id)
 	}

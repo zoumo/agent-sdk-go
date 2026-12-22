@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+#MISE description="Run Replay examples, library, build and remaining CLI system tests offline"
+exec bash scripts/test-replay.sh system:core "$@"

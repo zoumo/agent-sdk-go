@@ -79,13 +79,27 @@ go_component_integration() {
   offline_go_test "$offline_test_timeout" ./tests/replay/build
 }
 
-go_system() {
-  printf 'Replay system (%s)\n' "$offline_test_mode"
+go_system_core() {
+  local packages package
+  local core=()
+  packages=$("$offline_go" list "${offline_go_flags[@]}" ./tests/replay/e2e/...)
+  while IFS= read -r package; do
+    case "$package" in
+      */tests/replay/e2e/official|*/tests/replay/e2e/official/*) continue ;;
+    esac
+    core+=("$package")
+  done <<< "$packages"
   offline_go_test "$offline_test_timeout" ./replay/examples/...
-  offline_go_test "$offline_test_timeout" ./tests/replay/system/library/...
-  # The build package owns installed CLI modes and release smoke checks.
-  offline_go_test "$offline_test_timeout" ./tests/replay/system/build
-  offline_go_test 15m ./tests/replay/e2e/... ./replay/internal/corpus/conformance
+  offline_go_test "$offline_test_timeout" ./tests/replay/system/...
+  offline_go_test 15m "${core[@]}"
+}
+
+go_system() {
+  printf 'Replay %s (%s)\n' "$1" "$offline_test_mode"
+  if [[ "$1" != system:official ]]; then go_system_core; fi
+  if [[ "$1" != system:core ]]; then
+    offline_go_test 15m ./tests/replay/e2e/official/... ./replay/internal/corpus/conformance
+  fi
 }
 
 check_cli_revision() {
@@ -108,17 +122,19 @@ run_with_normal_cli() {
   check_cli_revision
   export AGENT_REPLAY_NORMAL_BIN="$AGENT_REPLAY_BIN"
 
-  if [[ "$layer" != system ]]; then go_component_integration; fi
-  if [[ "$layer" == component-integration ]]; then return; fi
+  if [[ "$layer" == component-integration ]]; then
+    go_component_integration
+    return
+  fi
   if [[ "$offline_test_mode" == normal ]]; then
-    go_system
+    go_system "$layer"
   else
     AGENT_REPLAY_BIN="$race_cli" bash scripts/replay/with-agent-replay.sh --race bash -c '
       source scripts/test-replay.sh
       check_cli_revision
       export AGENT_REPLAY_RACE_BIN="$AGENT_REPLAY_BIN"
-      go_system
-    '
+      go_system "$1"
+    ' bash "$layer"
   fi
 }
 
@@ -191,14 +207,14 @@ main() {
   fi
   local layer=${1:-} mode=${AGENT_SDK_TEST_MODE:-normal}
   case "$layer" in
-    component|component-integration|system)
-      timed_test replay "$layer" layer "replay:test:$layer" "$mode" bash scripts/test-replay.sh --run "$@"
+    component|component-integration|system|system:official|system:core)
+      timed_test replay "${layer%%:*}" layer "replay:test:$layer" "$mode" bash scripts/test-replay.sh --run "$@"
       ;;
     all)
       timed_test replay - aggregate replay:test "$mode" bash scripts/test-replay.sh --run "$@"
       ;;
     *)
-      echo 'usage: bash scripts/test-replay.sh {component|component-integration|system|all}' >&2
+      echo 'usage: bash scripts/test-replay.sh {component|component-integration|system|system:official|system:core|all}' >&2
       return 2
       ;;
   esac

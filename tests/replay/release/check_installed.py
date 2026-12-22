@@ -66,7 +66,7 @@ def check_cli(root, env, binary, manifest):
     # Reuse the public lifecycle suites with the extracted binary, without rebuilding the CLI.
     go_env = dict(os.environ, AGENT_REPLAY_BIN=str(binary), AGENT_REPLAY_VERSION=version,
                   GOPROXY="off", GOSUMDB="off", GOWORK="off", GOTOOLCHAIN="local")
-    result = run(ROOT, go_env, GO, "test", "-count=1", "-v", "./tests/replay/e2e", "./tests/replay/e2e/mock",
+    result = run(ROOT, go_env, GO, "test", "-count=1", "-v", "./tests/replay/e2e/lifecycle", "./tests/replay/e2e/mock",
                  "-run", "^Test(PackageLifecycleInstalledCLI|BuiltinAndExternalStrictReplay)$")
     for case in ("TestPackageLifecycleInstalledCLI", "TestBuiltinAndExternalStrictReplay"):
         assert f"--- PASS: {case} " in result.stdout, result.stdout

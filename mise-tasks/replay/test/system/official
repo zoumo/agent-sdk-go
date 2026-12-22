@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+#MISE description="Run Replay official CLI and corpus conformance system tests offline"
+exec bash scripts/test-replay.sh system:official "$@"

@@ -1,11 +1,10 @@
 package record
 
 import (
-	"fmt"
 	"os"
 	"testing"
 
-	"github.com/zoumo/agent-sdk-go/internal/testsupport/replaytest"
+	"github.com/zoumo/agent-sdk-go/tests/replay/e2e/internal/conformance"
 )
 
 func TestMain(m *testing.M) {
@@ -19,11 +18,5 @@ func TestMain(m *testing.M) {
 			os.Exit(recordAgentSubstitute(os.Args[2:]))
 		}
 	}
-	cleanup, err := testutil.PrepareBinary()
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
-	code := m.Run()
-	os.Exit(cleanup(code))
+	conformance.Run(m)
 }

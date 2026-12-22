@@ -1,0 +1,24 @@
+replay/drivers/antigravity/javascript/cli.mjs
+  s_3d3e13018eae0c::t_74135844584bea 34-35,52-58,76,88,93-96,103,119,122,145,181,185,206,325,332,338,341,357
+replay/drivers/antigravity/javascript/resume.test.mjs
+  s_3d3e13018eae0c::t_74135844584bea 37-38,43-46,48,51-52,56,77-79,84,104-120,139-156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "af695344f999b767875afc5def3e9db0eb616ccd",
+  "prompts": {},
+  "sessions": {
+    "s_3d3e13018eae0c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cd8-1723-7ea3-9e25-6b00dee3adfa",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_74135844584bea": 34
+  }
+}

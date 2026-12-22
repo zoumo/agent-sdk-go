@@ -1,0 +1,75 @@
+replay/data/claude/SDK-US-001/SDK-CASE-044/70370d5c464008b66f521652/history/runtime/config/projects/-private-tmp-t06-xaRhl2-claude2-runtime-executions-197db65afd7ca7a37ddc013c00be298c-workspace/636dc586-4745-4413-85f5-f4894be22f4a.jsonl
+  s_8bf7a984566284::t_d0df539989d273 1-46
+replay/data/claude/SDK-US-001/SDK-CASE-044/70370d5c464008b66f521652/manifest.json
+  s_8bf7a984566284::t_12eec34641a25c 1-61
+replay/data/claude/SDK-US-001/SDK-CASE-044/70370d5c464008b66f521652/material.json
+  s_8bf7a984566284::t_53342d0f5be901 1-17
+replay/data/claude/SDK-US-001/SDK-CASE-044/70370d5c464008b66f521652/official-origin.json
+  s_8bf7a984566284::t_45a807a68ef064 1-13
+replay/data/claude/SDK-US-001/SDK-CASE-044/70370d5c464008b66f521652/origin/main.json
+  s_8bf7a984566284::t_a866d66954e9e7 1-10
+replay/data/claude/SDK-US-001/SDK-CASE-044/70370d5c464008b66f521652/origin/probe.json
+  s_8bf7a984566284::t_dd9ddd38733824 1-10
+replay/data/claude/SDK-US-001/SDK-CASE-044/70370d5c464008b66f521652/plan.json
+  s_8bf7a984566284::t_af2741b0d4fb10 1-93
+replay/data/claude/SDK-US-001/SDK-CASE-044/70370d5c464008b66f521652/raw/manifest.json
+  s_8bf7a984566284::t_11b84c74300b43 1-42
+replay/data/claude/SDK-US-001/SDK-CASE-044/70370d5c464008b66f521652/raw/raw.jsonl
+  s_8bf7a984566284::t_f16f31e3ba74b2 1-53
+replay/data/claude/SDK-US-001/SDK-CASE-044/70370d5c464008b66f521652/raw/stderr.raw
+  s_8bf7a984566284::t_89de084f34f473 1
+replay/data/claude/SDK-US-001/SDK-CASE-044/70370d5c464008b66f521652/raw/transport.json
+  s_8bf7a984566284::t_d7e148228d83e2 1-15
+replay/data/claude/SDK-US-001/SDK-CASE-044/70370d5c464008b66f521652/remote-probe/raw/manifest.json
+  s_8bf7a984566284::t_bbc428cc51feb8 1-45
+replay/data/claude/SDK-US-001/SDK-CASE-044/70370d5c464008b66f521652/remote-probe/raw/raw.jsonl
+  s_8bf7a984566284::t_1b5399e8adc143 1-25
+replay/data/claude/SDK-US-001/SDK-CASE-044/70370d5c464008b66f521652/remote-probe/raw/stderr.raw
+  s_8bf7a984566284::t_913f8a3212d558 1
+replay/data/claude/SDK-US-001/SDK-CASE-044/70370d5c464008b66f521652/remote-probe/raw/transport.json
+  s_8bf7a984566284::t_5faf91adbd0dd1 1-15
+replay/data/claude/SDK-US-001/SDK-CASE-044/70370d5c464008b66f521652/report.json
+  s_8bf7a984566284::t_7af3b42e58b095 1-11
+replay/data/claude/SDK-US-001/SDK-CASE-044/70370d5c464008b66f521652/source-plan.json
+  s_8bf7a984566284::t_0e207bf2ab5b4e 1-56
+replay/data/codex/SDK-US-001/SDK-CASE-044/fbe44783fb3386e495ac3a28/history/runtime/config/sessions/2026/12/22/rollout-2026-12-22T17-11-35-01a29d05-3cde-76c2-8fb6-36c77d101d90.jsonl
+  s_8bf7a984566284::t_4a47b778732e97 1-27
+replay/data/codex/SDK-US-001/SDK-CASE-044/fbe44783fb3386e495ac3a28/manifest.json
+  s_8bf7a984566284::t_f1a3bec3127192 1-46
+replay/data/codex/SDK-US-001/SDK-CASE-044/fbe44783fb3386e495ac3a28/material.json
+  s_8bf7a984566284::t_be087ae0e26d8c 1-16
+replay/data/codex/SDK-US-001/SDK-CASE-044/fbe44783fb3386e495ac3a28/official-origin.json
+  s_8bf7a984566284::t_8cb0174dff4b42 1-12
+replay/data/codex/SDK-US-001/SDK-CASE-044/fbe44783fb3386e495ac3a28/origin/main.json
+  s_8bf7a984566284::t_7e12a52b11c548 1-10
+replay/data/codex/SDK-US-001/SDK-CASE-044/fbe44783fb3386e495ac3a28/plan.json
+  s_8bf7a984566284::t_f6d27c7ca3051b 1-82
+replay/data/codex/SDK-US-001/SDK-CASE-044/fbe44783fb3386e495ac3a28/raw/manifest.json
+  s_8bf7a984566284::t_af38b368d1b4ce 1-32
+replay/data/codex/SDK-US-001/SDK-CASE-044/fbe44783fb3386e495ac3a28/raw/raw.jsonl
+  s_8bf7a984566284::t_65d1a11d96a91b 1-84
+replay/data/codex/SDK-US-001/SDK-CASE-044/fbe44783fb3386e495ac3a28/raw/transport.json
+  s_8bf7a984566284::t_8b98069ae3ae76 1-15
+replay/data/codex/SDK-US-001/SDK-CASE-044/fbe44783fb3386e495ac3a28/report.json
+  s_8bf7a984566284::t_a7ffa01ebceefe 1-11
+replay/data/codex/SDK-US-001/SDK-CASE-044/fbe44783fb3386e495ac3a28/source-plan.json
+  s_8bf7a984566284::t_30416731db8682 1-55
+replay/data/index.json
+  s_8bf7a984566284::t_c91d893abebaa2 2644,2646-2647,2656,2743,2745-2746,2754
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "dfaf8a69f661a96211ff7760033393dc80901c2f",
+  "prompts": {},
+  "sessions": {
+    "s_8bf7a984566284": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27dfb-822b-7511-a5c9-7eca6ed69d46",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

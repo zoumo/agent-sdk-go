@@ -323,6 +323,61 @@ func TestCatalogShowsMaterialBackedAssertionWaiverOnlyWithReplay(t *testing.T) {
 	}
 }
 
+func TestCatalogRejectsMutatedPinnedWaiverMaterial(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		edit func(*catalog.BehaviorMaterial)
+	}{
+		{"path", func(material *catalog.BehaviorMaterial) {
+			material.Path = "antigravity/SDK-US-001/SDK-CASE-044/replacement"
+		}},
+		{"descriptor", func(material *catalog.BehaviorMaterial) {
+			material.DescriptorSHA256 = strings.Repeat("a", 64)
+		}},
+		{"plan", func(material *catalog.BehaviorMaterial) {
+			material.PlanSHA256 = strings.Repeat("b", 64)
+		}},
+		{"manifest", func(material *catalog.BehaviorMaterial) {
+			material.ManifestSHA256 = strings.Repeat("c", 64)
+		}},
+		{"recording", func(material *catalog.BehaviorMaterial) {
+			material.RecordingSHA256 = strings.Repeat("d", 64)
+		}},
+		{"qualification", func(material *catalog.BehaviorMaterial) {
+			material.Qualification.QualifiedAt = "2026-12-20T09:08:42.643648Z"
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			snapshot, err := lifecycle.EmbeddedBehaviors()
+			require.NoError(t, err)
+			mutation := false
+			for i := range snapshot.Cases {
+				for j := range snapshot.Cases[i].Executions {
+					execution := &snapshot.Cases[i].Executions[j]
+					binding, ok := execution.Bindings["antigravity"]
+					if execution.MaterialID != "SDK-CASE-044" || !ok || binding.BaselineMaterial == nil {
+						continue
+					}
+					material := *binding.BaselineMaterial
+					tc.edit(&material)
+					binding.BaselineMaterial = &material
+					execution.Bindings["antigravity"] = binding
+					mutation = true
+				}
+			}
+			require.True(t, mutation)
+
+			options := Options{Query: "044", Provider: "antigravity", SDKRevision: snapshot.BaselineRevision}
+			options.CoveragePath = writeCoverageReport(t, partialWaivedCoverageReport(t, snapshot, options.SDKRevision, nil))
+			page, err := Render(snapshot, options)
+			require.NoError(t, err)
+			assert.Contains(t, page, "| 未验证 |")
+			assert.NotContains(t, page, "| 已豁免 |")
+			assert.NotContains(t, page, "| 通过 |")
+		})
+	}
+}
+
 func partialWaivedCoverageReport(t *testing.T, snapshot *catalog.BehaviorSnapshot, revision string, edit func(*coverageRow)) coverageReport {
 	t.Helper()
 	report := coverageReport{SchemaVersion: simulationreport.CoverageSchemaVersion}

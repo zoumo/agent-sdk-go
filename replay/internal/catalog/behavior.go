@@ -148,6 +148,31 @@ type Admission struct {
 	Waivers         []AdmissionWaiver
 }
 
+type admissionWaiverKey struct {
+	Provider string
+	BehaviorRef
+	Assertion string
+}
+
+type admissionWaiverMaterial struct {
+	Provider string `json:"provider"`
+	BehaviorRef
+	Assertion string                        `json:"assertion"`
+	Material  admissionWaiverPinnedMaterial `json:"material"`
+}
+
+type admissionWaiverPinnedMaterial struct {
+	MaterialID       string                `json:"materialId"`
+	Path             string                `json:"path"`
+	DescriptorSHA256 string                `json:"descriptorSHA256"`
+	PlanSHA256       string                `json:"planSHA256"`
+	ManifestSHA256   string                `json:"manifestSHA256"`
+	RecordingSHA256  string                `json:"recordingSHA256"`
+	Verification     string                `json:"verification"`
+	Adoption         string                `json:"adoption"`
+	Qualification    BehaviorQualification `json:"qualification"`
+}
+
 type BehaviorSnapshot struct {
 	CatalogSHA256                  string     `json:"-"`
 	BaselineMaterialManifestSHA256 string     `json:"-"`
@@ -158,6 +183,9 @@ type BehaviorSnapshot struct {
 	Journeys                       []Journey  `json:"journeys"`
 	Cases                          []Behavior `json:"cases"`
 	Admission                      Admission  `json:"-"`
+
+	materialIndexed bool
+	waiverMaterials map[admissionWaiverKey]BehaviorMaterial
 }
 
 const AdmissionFile = "admission-v2.json"
@@ -170,7 +198,8 @@ type admissionManifest struct {
 		Providers []string      `json:"providers"`
 		Items     []BehaviorRef `json:"items"`
 	} `json:"requirements"`
-	Waivers []AdmissionWaiver `json:"waivers,omitempty"`
+	Waivers         []AdmissionWaiver         `json:"waivers,omitempty"`
+	WaiverMaterials []admissionWaiverMaterial `json:"waiverMaterials,omitempty"`
 }
 
 type driverDefinition struct {
@@ -207,9 +236,19 @@ func ReadBehaviors(source fs.FS, providers []string, materials []BehaviorMateria
 	if err != nil {
 		return nil, err
 	}
-	snapshot.Admission, err = readAdmission(source, snapshot.ContractVersion, executions, providers)
+	var waiverMaterials []admissionWaiverMaterial
+	snapshot.Admission, waiverMaterials, err = readAdmission(source, snapshot.ContractVersion, executions, providers)
 	if err != nil {
 		return nil, err
+	}
+	snapshot.materialIndexed = materials != nil
+	snapshot.waiverMaterials = make(map[admissionWaiverKey]BehaviorMaterial, len(waiverMaterials))
+	for _, pinned := range waiverMaterials {
+		key := admissionWaiverKey{Provider: pinned.Provider, BehaviorRef: pinned.BehaviorRef, Assertion: pinned.Assertion}
+		if _, duplicate := snapshot.waiverMaterials[key]; duplicate {
+			return nil, fmt.Errorf("duplicate pinned material %s/%s/%s", key.Provider, key.BehaviorRef, key.Assertion)
+		}
+		snapshot.waiverMaterials[key] = pinned.material()
 	}
 	if err := snapshot.validateAdmissionWaivers(); err != nil {
 		return nil, err
@@ -411,14 +450,14 @@ func (s *BehaviorSnapshot) validateNavigation(goals map[string]int, cases map[st
 
 func readAdmission(
 	source fs.FS, version string, executions map[BehaviorRef]bool, providers []string,
-) (Admission, error) {
+) (Admission, []admissionWaiverMaterial, error) {
 	var manifest admissionManifest
 	digest, err := readBehaviorJSON(source, AdmissionFile, &manifest)
 	if err != nil {
-		return Admission{}, err
+		return Admission{}, nil, err
 	}
 	if manifest.SchemaVersion != 1 || !versionPattern.MatchString(manifest.Version) || manifest.ContractVersion != version {
-		return Admission{}, errors.New("invalid admission version or incompatible behavior contract")
+		return Admission{}, nil, errors.New("invalid admission version or incompatible behavior contract")
 	}
 	result := Admission{
 		Version: manifest.Version, ContractVersion: manifest.ContractVersion, SHA256: digest,
@@ -427,30 +466,31 @@ func readAdmission(
 	seen := map[AdmissionItem]bool{}
 	for _, group := range manifest.Requirements {
 		if len(group.Providers) == 0 || len(group.Items) == 0 {
-			return Admission{}, fmt.Errorf("admission %s has an empty requirement group", manifest.Version)
+			return Admission{}, nil, fmt.Errorf("admission %s has an empty requirement group", manifest.Version)
 		}
 		for _, provider := range group.Providers {
 			if !slices.Contains(providers, provider) {
-				return Admission{}, fmt.Errorf("admission %s references unknown provider %q", manifest.Version, provider)
+				return Admission{}, nil, fmt.Errorf("admission %s references unknown provider %q", manifest.Version, provider)
 			}
 			for _, ref := range group.Items {
 				item := AdmissionItem{Provider: provider, BehaviorRef: ref}
 				if _, exists := executions[ref]; !exists {
-					return Admission{}, fmt.Errorf("admission %s references unknown execution %s", manifest.Version, ref)
+					return Admission{}, nil, fmt.Errorf("admission %s references unknown execution %s", manifest.Version, ref)
 				}
 				if seen[item] {
-					return Admission{}, fmt.Errorf("admission %s includes duplicate item %s/%s", manifest.Version, provider, ref)
+					return Admission{}, nil, fmt.Errorf("admission %s includes duplicate item %s/%s", manifest.Version, provider, ref)
 				}
 				seen[item] = true
 				result.Items = append(result.Items, item)
 			}
 		}
 	}
-	return result, nil
+	return result, slices.Clone(manifest.WaiverMaterials), nil
 }
 
 func (s *BehaviorSnapshot) validateAdmissionWaivers() error {
 	seen := map[AdmissionItem]string{}
+	usedPins := map[admissionWaiverKey]bool{}
 	for _, waiver := range s.Admission.Waivers {
 		key := AdmissionItem{
 			Provider:    waiver.Provider,
@@ -477,13 +517,33 @@ func (s *BehaviorSnapshot) validateAdmissionWaivers() error {
 		if !admissionWaiverHasSupportedScope(selection) {
 			return fmt.Errorf("admission waiver %s/%s/%s only applies to a single-assertion planned execution without candidate material or one assertion of a multi-assertion live-selected-path execution with admitted material", waiver.Provider, waiver.BehaviorRef, waiver.Assertion)
 		}
+		pinKey := admissionWaiverKey{Provider: waiver.Provider, BehaviorRef: waiver.BehaviorRef, Assertion: waiver.Assertion}
+		pinned, hasPin := s.waiverMaterials[pinKey]
+		if admissionWaiverUsesPlannedExecution(selection) {
+			if hasPin {
+				return fmt.Errorf("admission waiver %s/%s/%s has a material pin but targets a planned execution", waiver.Provider, waiver.BehaviorRef, waiver.Assertion)
+			}
+		} else {
+			if !hasPin {
+				return fmt.Errorf("admission waiver %s/%s/%s requires a pinned baseline material", waiver.Provider, waiver.BehaviorRef, waiver.Assertion)
+			}
+			if err := validatePinnedMaterial(waiver, pinned, selection.Binding.MaterialID, selection.Binding.BaselineMaterial, s.materialIndexed); err != nil {
+				return err
+			}
+			usedPins[pinKey] = true
+		}
 		seen[key] = waiver.Assertion
+	}
+	for key := range s.waiverMaterials {
+		if !usedPins[key] {
+			return fmt.Errorf("pinned material %s/%s/%s does not target a material-backed admission waiver", key.Provider, key.BehaviorRef, key.Assertion)
+		}
 	}
 	return nil
 }
 
 func admissionWaiverHasSupportedScope(selection BehaviorSelection) bool {
-	if len(selection.Assertions) == 1 && selection.Binding.Mode == "planned" && selection.Binding.BaselineMaterial == nil {
+	if admissionWaiverUsesPlannedExecution(selection) {
 		return true
 	}
 	if len(selection.Assertions) < 2 || selection.Binding.Mode != "live-selected-path" {
@@ -493,6 +553,53 @@ func admissionWaiverHasSupportedScope(selection BehaviorSelection) bool {
 	// Catalog-only readers may validate policy before loading a material index.
 	// When indexed, the supporting material must already be verified and admitted.
 	return material == nil || (material.Verification == "passed" && material.Adoption == "admitted")
+}
+
+func admissionWaiverUsesPlannedExecution(selection BehaviorSelection) bool {
+	return len(selection.Assertions) == 1 && selection.Binding.Mode == "planned" && selection.Binding.BaselineMaterial == nil
+}
+
+func validatePinnedMaterial(
+	waiver AdmissionWaiver, pinned BehaviorMaterial, expectedID string, indexed *BehaviorMaterial, materialIndexed bool,
+) error {
+	if pinned.Provider != waiver.Provider || pinned.MaterialID == "" || pinned.MaterialID != expectedID || !fs.ValidPath(pinned.Path) ||
+		!strings.HasPrefix(pinned.Path, pinned.Provider+"/") || !strings.Contains(pinned.Path, "/"+pinned.MaterialID+"/") ||
+		!digestPattern.MatchString(pinned.DescriptorSHA256) || !digestPattern.MatchString(pinned.PlanSHA256) ||
+		!digestPattern.MatchString(pinned.ManifestSHA256) || !digestPattern.MatchString(pinned.RecordingSHA256) ||
+		pinned.Verification != "passed" || pinned.Adoption != "admitted" ||
+		!nonemptyString(pinned.Qualification.Method) || !nonemptyString(pinned.Qualification.QualifiedAt) {
+		return fmt.Errorf("admission waiver %s/%s/%s has an invalid pinned baseline material", waiver.Provider, waiver.BehaviorRef, waiver.Assertion)
+	}
+	if !materialIndexed {
+		return nil
+	}
+	if indexed == nil || *indexed != pinned {
+		return fmt.Errorf("admission waiver %s/%s/%s pinned baseline material does not match the indexed material", waiver.Provider, waiver.BehaviorRef, waiver.Assertion)
+	}
+	return nil
+}
+
+func (p admissionWaiverMaterial) material() BehaviorMaterial {
+	return BehaviorMaterial{
+		Provider:         p.Provider,
+		MaterialID:       p.Material.MaterialID,
+		Path:             p.Material.Path,
+		DescriptorSHA256: p.Material.DescriptorSHA256,
+		PlanSHA256:       p.Material.PlanSHA256,
+		ManifestSHA256:   p.Material.ManifestSHA256,
+		RecordingSHA256:  p.Material.RecordingSHA256,
+		Verification:     p.Material.Verification,
+		Adoption:         p.Material.Adoption,
+		Qualification:    p.Material.Qualification,
+	}
+}
+
+// AdmissionWaiverMaterial returns the versioned material identity approved for
+// a partial admission waiver. The returned value is detached from the snapshot.
+func AdmissionWaiverMaterial(snapshot *BehaviorSnapshot, waiver AdmissionWaiver) (BehaviorMaterial, bool) {
+	key := admissionWaiverKey{Provider: waiver.Provider, BehaviorRef: waiver.BehaviorRef, Assertion: waiver.Assertion}
+	pinned, ok := snapshot.waiverMaterials[key]
+	return pinned, ok
 }
 
 func nonemptyString(value string) bool {

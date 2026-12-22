@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"maps"
 	"slices"
+	"strings"
 	"testing"
 	"testing/fstest"
 
@@ -268,14 +269,65 @@ func TestPartialAdmissionWaiverRequiresQualifiedMaterialWhenIndexed(t *testing.T
 	_, err := ReadBehaviors(behaviorWaiverFiles(t), behaviorTestProviders, nil)
 	require.NoError(t, err)
 
-	for _, edit := range []func(*BehaviorMaterial){
-		func(material *BehaviorMaterial) { material.Verification = "failed" },
-		func(material *BehaviorMaterial) { material.Adoption = "missing" },
+	for _, tc := range []struct {
+		name string
+		edit func(*BehaviorMaterial)
+		want string
+	}{
+		{"verification", func(material *BehaviorMaterial) { material.Verification = "failed" }, "only applies to a single-assertion planned execution"},
+		{"adoption", func(material *BehaviorMaterial) { material.Adoption = "missing" }, "only applies to a single-assertion planned execution"},
+		{"path", func(material *BehaviorMaterial) { material.Path = "antigravity/SDK-US-001/SDK-CASE-044/replacement" }, "pinned baseline material does not match"},
+		{"descriptor", func(material *BehaviorMaterial) { material.DescriptorSHA256 = strings.Repeat("a", 64) }, "pinned baseline material does not match"},
+		{"plan", func(material *BehaviorMaterial) { material.PlanSHA256 = strings.Repeat("b", 64) }, "pinned baseline material does not match"},
+		{"manifest", func(material *BehaviorMaterial) { material.ManifestSHA256 = strings.Repeat("c", 64) }, "pinned baseline material does not match"},
+		{"recording", func(material *BehaviorMaterial) { material.RecordingSHA256 = strings.Repeat("d", 64) }, "pinned baseline material does not match"},
+		{"qualification", func(material *BehaviorMaterial) { material.Qualification.QualifiedAt = "2026-12-20T09:08:42.643648Z" }, "pinned baseline material does not match"},
 	} {
-		materials := behaviorWaiverMaterials()
-		edit(&materials[0])
-		_, err := ReadBehaviors(behaviorWaiverFiles(t), behaviorTestProviders, materials)
-		require.ErrorContains(t, err, "only applies to a single-assertion planned execution")
+		t.Run(tc.name, func(t *testing.T) {
+			materials := behaviorWaiverMaterials()
+			tc.edit(&materials[0])
+			_, err := ReadBehaviors(behaviorWaiverFiles(t), behaviorTestProviders, materials)
+			require.ErrorContains(t, err, tc.want)
+		})
+	}
+	t.Run("missing indexed material", func(t *testing.T) {
+		_, err := ReadBehaviors(behaviorWaiverFiles(t), behaviorTestProviders, []BehaviorMaterial{})
+		require.ErrorContains(t, err, "pinned baseline material does not match the indexed material")
+	})
+}
+
+func TestAdmissionWaiverMaterialPinsAreStrict(t *testing.T) {
+	tests := []struct {
+		name string
+		edit func(*admissionManifest)
+		want string
+	}{
+		{"missing pin", func(m *admissionManifest) { m.WaiverMaterials = nil }, "requires a pinned baseline material"},
+		{"unknown pin", func(m *admissionManifest) { m.WaiverMaterials[0].Assertion = "interrupt" }, "requires a pinned baseline material"},
+		{"duplicate pin", func(m *admissionManifest) { m.WaiverMaterials = append(m.WaiverMaterials, m.WaiverMaterials[0]) }, "duplicate pinned material"},
+		{"planned pin", func(m *admissionManifest) {
+			pin := m.WaiverMaterials[0]
+			pin.BehaviorRef = BehaviorRef{Case: "session.execution-failure"}
+			pin.Assertion = "execution-failure"
+			pin.Material.MaterialID = "SDK-CASE-065"
+			pin.Material.Path = "antigravity/SDK-US-065/SDK-CASE-065/attempt"
+			m.WaiverMaterials = append(m.WaiverMaterials, pin)
+		}, "has a material pin but targets a planned execution"},
+		{"wrong material id", func(m *admissionManifest) { m.WaiverMaterials[0].Material.MaterialID = "SDK-CASE-045" }, "invalid pinned baseline material"},
+		{"changed pinned recording", func(m *admissionManifest) {
+			m.WaiverMaterials[0].Material.RecordingSHA256 = strings.Repeat("e", 64)
+		}, "pinned baseline material does not match"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			files := behaviorWaiverFiles(t)
+			var manifest admissionManifest
+			require.NoError(t, json.Unmarshal(files[AdmissionFile].Data, &manifest))
+			tc.edit(&manifest)
+			files[AdmissionFile].Data = mustJSON(t, manifest)
+			_, err := ReadBehaviors(files, behaviorTestProviders, behaviorWaiverMaterials())
+			require.ErrorContains(t, err, tc.want)
+		})
 	}
 }
 
@@ -292,6 +344,11 @@ func TestAdmissionSchemaCoversCurrentManifest(t *testing.T) {
 				Properties           map[string]json.RawMessage `json:"properties"`
 				AdditionalProperties bool                       `json:"additionalProperties"`
 			} `json:"waiver"`
+			WaiverMaterial struct {
+				Required             []string                   `json:"required"`
+				Properties           map[string]json.RawMessage `json:"properties"`
+				AdditionalProperties bool                       `json:"additionalProperties"`
+			} `json:"waiverMaterial"`
 		} `json:"$defs"`
 	}
 	require.NoError(t, json.Unmarshal(schemaRaw, &schema))
@@ -305,6 +362,14 @@ func TestAdmissionSchemaCoversCurrentManifest(t *testing.T) {
 	require.Len(t, waivers, 2)
 	for _, waiver := range waivers {
 		assert.ElementsMatch(t, slices.Sorted(maps.Keys(waiver)), slices.Sorted(maps.Keys(schema.Defs.Waiver.Properties)))
+	}
+	assert.False(t, schema.Defs.WaiverMaterial.AdditionalProperties)
+	assert.ElementsMatch(t, schema.Defs.WaiverMaterial.Required, slices.Sorted(maps.Keys(schema.Defs.WaiverMaterial.Properties)))
+	var pins []map[string]json.RawMessage
+	require.NoError(t, json.Unmarshal(manifest["waiverMaterials"], &pins))
+	require.Len(t, pins, 1)
+	for _, pin := range pins {
+		assert.ElementsMatch(t, slices.Sorted(maps.Keys(pin)), slices.Sorted(maps.Keys(schema.Defs.WaiverMaterial.Properties)))
 	}
 }
 
@@ -339,12 +404,15 @@ func TestAdmissionWaiverRejectsRequiredRemovalAndCandidateMaterial(t *testing.T)
 
 func behaviorWaiverMaterials() []BehaviorMaterial {
 	return []BehaviorMaterial{{
-		Provider: "antigravity", MaterialID: "SDK-CASE-044", Path: "antigravity/SDK-US-001/SDK-CASE-044/test",
-		DescriptorSHA256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-		PlanSHA256:       "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-		ManifestSHA256:   "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
-		RecordingSHA256:  "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+		Provider: "antigravity", MaterialID: "SDK-CASE-044", Path: "antigravity/SDK-US-001/SDK-CASE-044/eb51bee622e5434b6c4021db",
+		DescriptorSHA256: "d8286e7cf51b00aa834f375b11c1b1c62d88e42be407b103ef4a7dd75a152c4d",
+		PlanSHA256:       "b91c6646f15c7f9d32fd2e549a90137412ed7b37a8ba8f16d2c0957f4315e9da",
+		ManifestSHA256:   "e0a58a603362ae75d112648e4fcfb4b03e59ee8dfef3748d30bad7115c9beb8d",
+		RecordingSHA256:  "75c7ae92215f12b23beb935b550145f4beb7df2757bc9401b744d0228cd07435",
 		Verification:     "passed", Adoption: "admitted",
+		Qualification: BehaviorQualification{
+			Method: "official-sdk", QualifiedAt: "2026-12-19T09:08:42.643648Z",
+		},
 	}}
 }
 

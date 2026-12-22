@@ -26,11 +26,11 @@ func ScanCaptureCredentials(root string) (string, error) {
 // environment is already represented by a descriptor and must not be copied
 // into material as a private native.env file.
 func ScanCaptureCredentialsWithEnvironment(root string, env map[string]string) (string, error) {
-	return scanCaptureCredentials(root, env, nil, nil, nil)
+	return scanCaptureCredentials(root, env, nil, nil, nil, false)
 }
 
 // ScanPiCaptureCredentials also checks saved session history for credentials
-// from the isolated Pi auth and model stores.
+// and includes the isolated Pi auth and model stores as credential sources.
 func ScanPiCaptureCredentials(root, config string, env map[string]string) (string, error) {
 	var secrets []string
 	var modelAliases []string
@@ -86,31 +86,10 @@ func ScanPiCaptureCredentials(root, config string, env map[string]string) (strin
 			return "unavailable", err
 		}
 	}
-	modelSections := piPlannedModelSection(plan, models)
-	scan, err := scanCaptureCredentials(root, env, secrets, modelAliases, modelSections)
-	if err != nil {
-		return scan, err
-	}
-	history := filepath.Join(root, "history")
-	err = filepath.WalkDir(history, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil && path == history && os.IsNotExist(err) {
-			return nil
-		}
-		if err != nil || !entry.Type().IsRegular() {
-			return err
-		}
-		return checkCredentialValues(path, root, secrets, modelAliases, modelSections)
-	})
-	if errors.Is(err, errCaptureCredentials) {
-		return "quarantined", err
-	}
-	if err != nil {
-		return "unavailable", err
-	}
-	return "pass", nil
+	return scanCaptureCredentials(root, env, secrets, modelAliases, piPlannedModelSection(plan, models), true)
 }
 
-func scanCaptureCredentials(root string, env map[string]string, secrets, modelAliases []string, modelSections map[string]string) (string, error) {
+func scanCaptureCredentials(root string, env map[string]string, secrets, modelAliases []string, modelSections map[string]string, includeHistory bool) (string, error) {
 	for key, value := range env {
 		if value != "" && (strings.Contains(key, "TOKEN") || strings.Contains(key, "KEY")) {
 			secrets = append(secrets, value)
@@ -176,6 +155,24 @@ func scanCaptureCredentials(root string, env map[string]string, secrets, modelAl
 			} else if err != nil {
 				return "unavailable", err
 			}
+		}
+	}
+	if includeHistory {
+		history := filepath.Join(root, "history")
+		err := filepath.WalkDir(history, func(path string, entry fs.DirEntry, err error) error {
+			if err != nil && path == history && os.IsNotExist(err) {
+				return nil
+			}
+			if err != nil || !entry.Type().IsRegular() {
+				return err
+			}
+			return checkCredentialValues(path, root, secrets, modelAliases, modelSections)
+		})
+		if errors.Is(err, errCaptureCredentials) {
+			return "quarantined", err
+		}
+		if err != nil {
+			return "unavailable", err
 		}
 	}
 	return "pass", nil

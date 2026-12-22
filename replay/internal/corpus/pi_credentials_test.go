@@ -108,6 +108,8 @@ func TestPiCaptureCredentialPlannedModelSection(t *testing.T) {
 		{name: "seed history", file: "history/seed/config/sessions/admission/session.jsonl", data: history, plan: plan},
 		{name: "report", file: "report.json", data: frame, plan: plan},
 		{name: "same value from environment credential", file: rawPath, data: frame, plan: plan, env: map[string]string{"SERVICE_KEY": "example"}},
+		{name: "saved model section with environment key", file: historyPath, data: history, plan: plan, env: map[string]string{"SERVICE_KEY": "example"}},
+		{name: "saved model section with environment token", file: historyPath, data: history, plan: plan, env: map[string]string{"SERVICE_TOKEN": "example"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root, config := t.TempDir(), t.TempDir()
@@ -130,6 +132,47 @@ func TestPiCaptureCredentialPlannedModelSection(t *testing.T) {
 			} else {
 				require.ErrorIs(t, err, errCaptureCredentials)
 				require.Equal(t, "quarantined", status)
+			}
+		})
+	}
+}
+
+func TestPiCaptureCredentialSourcesAcrossStreams(t *testing.T) {
+	const marker = "synthetic-pi-credential-for-test"
+	for _, stream := range []string{"raw/raw.jsonl", "remote-probe/raw/raw.jsonl", "history/runtime/config/sessions/admission/session.jsonl"} {
+		t.Run(stream, func(t *testing.T) {
+			for _, source := range []struct {
+				name, file, content string
+				env                 map[string]string
+			}{
+				{name: "environment key", env: map[string]string{"SERVICE_KEY": marker}},
+				{name: "environment token", env: map[string]string{"SERVICE_TOKEN": marker}},
+				{name: "capture auth", file: "config/auth.json", content: `{"api_key":"` + marker + `"}`},
+				{name: "capture credentials", file: "config/.credentials.json", content: `{"session":{"accessToken":"` + marker + `"}}`},
+				{
+					name: "config header environment",
+					file: "config/config.toml",
+					content: "model_provider = 'test'\n" +
+						"[model_providers.test.env_http_headers]\nAuthorization = 'SERVICE_AUTH'\n",
+					env: map[string]string{"SERVICE_AUTH": marker},
+				},
+			} {
+				t.Run(source.name, func(t *testing.T) {
+					root, config := t.TempDir(), t.TempDir()
+					write := func(name, content string) {
+						t.Helper()
+						path := filepath.Join(root, name)
+						require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o700))
+						require.NoError(t, os.WriteFile(path, []byte(content), 0o600))
+					}
+					if source.file != "" {
+						write(source.file, source.content)
+					}
+					write(stream, `{"content":"`+marker+`"}`)
+					status, err := ScanPiCaptureCredentials(root, config, source.env)
+					require.ErrorIs(t, err, errCaptureCredentials)
+					require.Equal(t, "quarantined", status)
+				})
 			}
 		})
 	}

@@ -1,0 +1,21 @@
+harness/acceptance/validation-cases.md
+  s_791dbf2e208e8c::t_75a3ad46d5d5b5 25,27
+replay/README.md
+  s_791dbf2e208e8c::t_03bbc017ab4ab9 70-71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "555120fe0637fe4b7b3ce78b11cb8ee59de37e20",
+  "prompts": {},
+  "sessions": {
+    "s_791dbf2e208e8c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cde-b182-7750-adf0-f6f8e6dbc511",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

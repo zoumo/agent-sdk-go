@@ -117,7 +117,7 @@ Antigravity 在同一 Session 内按接收顺序保留最后一段 `agent_messag
 
 `session.state_update` 包含完整的 `SessionStatus`。前台 `state` 取 `idle`、`running`、`requires_action` 或 `unknown`。已知后台工作以 `background` 数组交付，未报告时为 `[]`。旧记录的 `state: null` 和缺失的 `background` 分别解码为 `unknown` 和 `[]`。`previousState` 是必填字符串，取值为 `idle`、`running`、`requires_action` 或 `unknown`。适配器无法确认前态时使用 `unknown`，此时消费者无法据此确认发生过状态转换。输入接纳、工具结果和已答复交互不能用作执行边界。消息增量仅在适配器能将其归属到当前主轮时可以证明已开始执行。信息、用量、可用命令或配置选项只有在原生观察能提供对应字段时才发布。请求与关闭事件关联到同一 `InteractionRef`，实际回答仍须由原 Session 校验。[交互与回答权限](design.md#交互与回答权限)
 
-Antigravity 收到当前 Session、可唯一归属到当前主 Prompt 的首个真实思考、回复内容或工具调用时，先交付一次 `session.state_update(running)`，再交付同帧的内容事件。启用原生事件时，两者在同一批次共享原始帧。恢复和配置阶段按原生回复设定观察边界。历史、输入回显、命令、配置、用量、工具结果、终态以及其他 Session 的更新均不触发开始。ACP 分块不提供 Prompt ID，重叠或被中断的 Prompt 以及带无法确认归属的扩展帧不提供开始证据，SDK 不根据发送回执或后续结束反推开始。
+Antigravity 收到当前 Session、可唯一归属到当前主 Prompt 的首个真实思考、回复内容或工具调用时，先交付一次 `session.state_update(running)`，再交付同帧的内容事件。启用原生事件时，两者在同一批次共享原始帧。恢复和配置阶段按原生回复设定观察边界。历史、输入回显、命令、配置、用量、工具结果、终态以及其他 Session 的更新均不触发开始。ACP 分块不提供 Prompt ID，重叠或被中断的 Prompt 以及带无法确认归属的扩展帧不提供开始证据，SDK 不根据发送回执或后续结束反推开始。恢复回复之前收到带原生 `messageId` 的消息或思考分块时，SDK 记录原生帧的指纹。同一附着再次收到逐字节相同的帧时，SDK 保留原始来源，按历史预览身份交付分块，并从当前主轮的开始和完整消息中排除该分块。仅文本重复或仅 ID 重用不能识别重发。未携带 ID 的旧版分块仍按接收顺序判断归属。协议缺少独立的原生轮次坐标，无法区分逐字节相同的跨轮帧。
 
 Codex 从 `thread/start`、显式或自动 `thread/resume` 的根线程快照初始化前台，后续由根 `thread/status/changed` 更新。`idle` 对应 `idle`，`active` 对应 `running`，带 `waitingOnApproval` 或 `waitingOnUserInput` 时对应 `requires_action`。断连、`notLoaded`、系统错误与未知状态对应 `unknown`。Turn 边界事件保留来源、结束原因和错误并携带当前快照。Turn、子线程和交互本身不改变根状态。自动恢复先处理暂存请求，响应后的新状态优先于恢复快照。没有通知重放时仍可从快照查询当前状态。
 

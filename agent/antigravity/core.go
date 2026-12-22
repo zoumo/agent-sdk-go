@@ -219,7 +219,7 @@ func (c *Core) openNative(
 	})
 	caps := capabilities(autoReview, initialized.AgentCapabilities.Prompt.Audio)
 	session := newSession(c, client, attached.SessionID, caps, disableNativeEvents) //nolint:contextcheck // Exit observation runs for the Session lifetime.
-	if err := session.observeStartupReply(ctx, attached.Raw); err != nil {
+	if err := session.observeStartupReply(ctx, attached.Raw, resumeID != nil); err != nil {
 		return nil, err
 	}
 
@@ -238,7 +238,7 @@ func (c *Core) openNative(
 		if err != nil {
 			return nil, operationError("set_mode", response.Sent, err)
 		}
-		if err := session.observeStartupReply(ctx, response.Raw); err != nil {
+		if err := session.observeStartupReply(ctx, response.Raw, false); err != nil {
 			return nil, err
 		}
 	}
@@ -255,7 +255,7 @@ func (s *session) configure(ctx context.Context, config agent.SessionConfig) err
 			if err != nil {
 				return err
 			}
-			if err := s.observeStartupReply(ctx, raw); err != nil {
+			if err := s.observeStartupReply(ctx, raw, false); err != nil {
 				return err
 			}
 		}

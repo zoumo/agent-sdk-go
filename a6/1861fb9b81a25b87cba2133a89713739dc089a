@@ -1,0 +1,33 @@
+replay/drivers/pi/javascript/admission.mjs
+  s_4e72fdb1eed21f::t_431b31ab113416 299-301,318-319,321-322
+  s_4e72fdb1eed21f::t_4ab12cf31cb23d 17,137-149,153,155,160-161,317,320,323
+replay/drivers/pi/javascript/admission.test.mjs
+  s_4e72fdb1eed21f::t_d40545f566b827 1-50
+replay/drivers/codex/rust/src/admission.rs
+  s_4e72fdb1eed21f::t_4ab12cf31cb23d 276-285,517,534,600-611,616-622
+  s_4e72fdb1eed21f::t_5bc8f7b79c0484 612-615
+  s_4e72fdb1eed21f::t_e53aeec4bdb6ac 623
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "a61861fb9b81a25b87cba2133a89713739dc089a",
+  "prompts": {},
+  "sessions": {
+    "s_4e72fdb1eed21f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cd9-e068-7210-940f-ae4132a03c08",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_431b31ab113416": 8,
+    "t_4ab12cf31cb23d": 8,
+    "t_5bc8f7b79c0484": 8,
+    "t_a588a1900f758a": 8,
+    "t_d40545f566b827": 8
+  }
+}

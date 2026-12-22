@@ -6,7 +6,7 @@ Replay 录制原生 Agent 协议，并用录制回放协议，供 SDK 测试使�
 
 | 任务 | 文档 |
 | --- | --- |
-| 按目标、行为、旧 ID 或 provider 查用例 | [SDK 行为目录](docs/behavior-catalog.md) |
+| 按目标、行为、材料 ID 或 provider 查用例 | [SDK 行为目录](docs/behavior-catalog.md) |
 | 安装 `agent-replay` | [安装 CLI](#安装-cli) |
 | 从内置 case 回放 | [准备内置材料](docs/using-mock.md#准备材料与-fixture) |
 | 回放已有 recording | [导入 recording](docs/using-mock.md#准备材料与-fixture) |
@@ -50,7 +50,7 @@ mise run replay:build
 
 从[生成的 SDK 行为目录](docs/behavior-catalog.md)选择用户目标、执行项或旅程。每项链接到共同断言及对应变体的断言。发布要求见目录中的[准入清单](docs/behavior-catalog.md#准入清单)。
 
-用 `agent-replay catalog` 生成同一份 Markdown。按行为名、语义键、具名变体或旧 ID 查找时传入 `--query`。要查某个 provider 的路径和官方材料，传入 `--agent`。
+用 `agent-replay catalog` 生成同一份 Markdown。按行为名、语义键、具名变体或材料 ID 查找时传入 `--query`。要查某个 provider 的路径和官方材料，传入 `--agent`。
 
 ```sh
 agent-replay catalog --query '追加系统指令'
@@ -65,7 +65,9 @@ agent-replay catalog --query 046 --agent codex --sdk-revision "$SDK_SHA" \
   --coverage /absolute/gate/coverage.json
 ```
 
-用 `replay.BehaviorCatalog()` 在 Go 中读取同一目录。机器可读来源见[行为合同](data/behavior/catalog.json)和[首版准入清单](data/behavior/admission-v1.json)。
+用 `replay.BehaviorCatalog()` 在 Go 中读取同一目录。机器可读来源见[行为合同](data/behavior/catalog.json)、[发布准入清单](data/behavior/admission-v2.json)与[清单结构](data/behavior/admission-v2.schema.json)。`Admission.Waivers` 是独立于 `Admission.Items` 的版本化已知问题列表；解析器核对清单原字节摘要、Required 归属、精确断言及限定范围。整项豁免只用于无候选材料的单断言 `planned` 执行；部分断言豁免只用于具有已验并已采用旧材料的 `live-selected-path` 执行，且当前回放必须先证明其余断言并排除执行异常。`waiverMaterials` 固定部分断言豁免所针对的精确材料身份；带材料索引读取时，当前材料与固定点不符、缺失或资格变化都会拒绝豁免。豁免不并入 Required 去重或执行选择。
+
+四家 provider 各有 12 项 Required。用 `agent-replay catalog --query 065` 查看 `session.execution-failure` 的绑定和材料状态，用 `--query 044` 查看 `session.resume-with-context`。065 要求独立主轮的原生错误与失败终态。030 的进度和中断证据仅用于 `session.interrupt-after-progress`。绑定为 `planned` 或缺少已采用材料时阻止发布；清单明确登记的版本化已知问题只在完整当前报告逐字段证明豁免范围与原始事实时显示“已豁免”，从不显示为“通过”。044 的旧材料继续真实执行以证明其余 8 条断言，只有精确的 `resume-effort` 可进入当前豁免，缺少执行或出现材料、回放、协议、bridge 或清理异常仍然阻断。
 
 用 `replay.ResolveBehavior(provider, caseKey, variant)` 获取一个执行项的有效绑定、准入要求及材料摘要。`agent-replay resolve --agent codex --case 'tools.call-external-mcp[stdio]'` 返回同一执行项的 JSON。选择具名变体时，在 `--case` 中使用 `case[variant]`，或单独传入 `--variant`。
 
@@ -74,9 +76,9 @@ agent-replay prepare --agent codex --case 'tools.call-external-mcp[stdio]' \
   --fixture-dir /absolute/new-fixture
 ```
 
-`official record` 和 `official verify` 使用 fixture 保存的选择。历史 ID 若有多个后继，`prepare` 会列出每个后继。通过 `prepare --recording PATH` 可以按原路径回放冻结材料。
+`official record` 和 `official verify` 使用 fixture 保存的选择。用 `catalog --query` 按材料 ID 查找对应行为，再向 `prepare --case` 传入行为键和适用的变体。通过 `prepare --recording PATH` 可以按原路径回放冻结材料。
 
-历史的 SDK-CASE ID、原生配置和冻结计划来自[旧场景目录](data/scenarios/index.json)。原材料的验证和采用状态见[固定索引](data/index.json)。同一历史材料可以是多个后继项的候选来源。查阅当前 SDK 的运行报告可判定相关断言是否通过。[SDK 仿真运行手册](../tests/simulation/README.md#reading-reports)
+[驱动模板](data/behavior/drivers.json)与 [provider 绑定](data/behavior/bindings)生成计划。用 `replay.BuiltinBehaviorEvidence(provider, ref)` 查询具体变体的来源、采用状态和哈希。原材料的验证和采用状态见[固定索引](data/index.json)。同一历史材料可以是多个后继项的候选来源。查阅当前 SDK 的运行报告可判定相关断言是否通过。[SDK 仿真运行手册](../tests/simulation/README.md#reading-reports)
 
 ## 参考文档
 

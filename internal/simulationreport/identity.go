@@ -5,7 +5,7 @@ package simulationreport
 import "debug/buildinfo"
 
 const (
-	CoverageSchemaVersion = 4
+	CoverageSchemaVersion = 5
 	FullMatrix            = "full-matrix"
 )
 

@@ -21,7 +21,7 @@ func TestPrepareClaudeStartupHistoryUsesPublishedRoute(t *testing.T) {
 	t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())
 	target := filepath.Join(t.TempDir(), "fixture")
 	var staging string
-	fixture, err := prepare(PrepareOptions{FixtureDir: target, Agent: "claude", Case: "SDK-CASE-033"}, func(stage, _ string) error {
+	fixture, err := prepare(PrepareOptions{FixtureDir: target, Agent: "claude", Case: "history.discover-session-metadata"}, func(stage, _ string) error {
 		staging = stage
 		return nil
 	})
@@ -82,7 +82,7 @@ func TestPreparePublishesOnlyCompleteFixture(t *testing.T) {
 		t.Run(fault, func(t *testing.T) {
 			target := filepath.Join(t.TempDir(), "fixture")
 			var stagePath string
-			fixture, err := prepare(PrepareOptions{FixtureDir: target, Agent: "codex", Case: "SDK-CASE-001"}, func(stage, final string) error {
+			fixture, err := prepare(PrepareOptions{FixtureDir: target, Agent: "codex", Case: "conversation.follow-up"}, func(stage, final string) error {
 				stagePath = stage
 				require.Equal(t, filepath.Dir(stage), filepath.Dir(final))
 				_, err := OpenFixture(final)
@@ -130,14 +130,14 @@ func TestPreparePublishesOnlyCompleteFixture(t *testing.T) {
 			require.NotContains(t, fixture.Workspace, stagePath)
 			_, err = OpenFixture(target)
 			require.NoError(t, err)
-			_, err = Prepare(PrepareOptions{FixtureDir: target, Agent: "codex", Case: "SDK-CASE-001"})
+			_, err = Prepare(PrepareOptions{FixtureDir: target, Agent: "codex", Case: "conversation.follow-up"})
 			require.ErrorContains(t, err, "already exists")
 		})
 	}
 }
 
 func TestMockPreparationSealsWithExecution(t *testing.T) {
-	fixtureDir := prepareMockTransactionFixture(t, "SDK-CASE-001")
+	fixtureDir := prepareMockTransactionFixture(t, "conversation.follow-up")
 	fixture, err := OpenFixture(fixtureDir)
 	require.NoError(t, err)
 	material, err := LatestArtifact(fixtureDir, fixture)

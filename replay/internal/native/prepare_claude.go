@@ -22,6 +22,9 @@ func claudeNativeArgs(profile string, params tool.Object) ([]string, error) {
 func claudeCaseArgs(profile string, params tool.Object) ([]string, error) {
 	args := []string{"--print", "--system-prompt", claudeCasePrompt}
 	switch profile {
+	case "execution-failure":
+		args = append(args, "--no-session-persistence", "--await-claim", "--max-turns", "1",
+			"--tools=Read", "--allowedTools=Read(./sample.txt)")
 	case "history", "existing-children", "main-history-read", "ordinary-resume", "additional-system-prompt":
 		// These flows query or resume the transcript produced by this execution.
 	default:

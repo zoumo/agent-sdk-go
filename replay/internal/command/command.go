@@ -104,7 +104,7 @@ func catalogCommand() *cobra.Command {
 		Short: "Browse behaviors, admission requirements, and SDK coverage as Markdown",
 		Args:  cobra.NoArgs,
 	}
-	c.Flags().StringVar(&options.Query, "query", "", "behavior title, key, variant selector, or legacy case ID")
+	c.Flags().StringVar(&options.Query, "query", "", "behavior title, key, variant selector, or driver material ID")
 	c.Flags().StringVar(&options.Provider, "agent", "", "limit the coverage view to one provider")
 	c.Flags().StringVar(&options.CoveragePath, "coverage", "", "full-matrix simulation coverage.json")
 	c.Flags().StringVar(&options.SDKRevision, "sdk-revision", "", "full SDK Git SHA required when reading a coverage report")
@@ -131,7 +131,7 @@ func resolveCommand() *cobra.Command {
 		Args:  cobra.NoArgs,
 	}
 	c.Flags().StringVar(&provider, "agent", "", "agent type: antigravity, codex, claude, or pi")
-	c.Flags().StringVar(&selector, "case", "", "behavior key, qualified case[variant], or unambiguous legacy ID")
+	c.Flags().StringVar(&selector, "case", "", "behavior key or qualified case[variant]")
 	c.Flags().StringVar(&variant, "variant", "", "variant of the selected behavior")
 	c.RunE = func(c *cobra.Command, _ []string) error {
 		selected, err := lifecycle.ResolveBehavior(provider, selector, variant)
@@ -154,13 +154,13 @@ func prepareCommand() *cobra.Command {
 	}
 	c.Flags().StringVar(&o.FixtureDir, "fixture-dir", "", "new persistent fixture directory")
 	c.Flags().StringVar(&o.Agent, "agent", "", "agent type: antigravity, codex, claude, or pi")
-	c.Flags().StringVar(&o.Case, "case", "", "behavior key, qualified case[variant], or unambiguous legacy ID")
-	c.Flags().StringVar(&o.BaselineCase, "baseline-case", "", "builtin historical driver case ID for frozen recording verification")
+	c.Flags().StringVar(&o.Case, "case", "", "behavior key or qualified case[variant]")
 	c.Flags().StringVar(&o.Variant, "variant", "", "variant of the selected behavior")
 	c.Flags().StringVar(&o.Plan, "plan", "", "consumer plan file")
 	c.Flags().StringVar(&o.Recording, "recording", "", "existing recording directory")
 	c.Flags().StringVar(&o.Model, "model", "", "native model")
 	c.Flags().StringVar(&o.InitialModel, "initial-model", "", "initial model for a model-change case")
+	c.Flags().StringVar(&o.AuthMode, "auth-mode", "", "official case authentication mode")
 	c.Flags().StringVar(&o.HistorySeed, "history-seed", "", "saved native history seed directory")
 	c.Flags().Int64Var(&o.ProtocolBytes, "protocol-bytes", 0, "total protocol byte limit; zero uses material defaults")
 	c.Flags().Int64Var(&o.StderrBytes, "stderr-bytes", 0, "native stderr byte limit; zero uses material defaults")
@@ -247,7 +247,7 @@ func verifyCommand() *cobra.Command {
 	c.Flags().StringVar(&o.FixtureDir, "fixture-dir", "", "prepared fixture directory")
 	c.Flags().DurationVar(&o.Timeout, "timeout", 0, "whole-task timeout; zero disables it")
 	c.Flags().StringVar(&o.Index, "index", "", "optional fixed index: qualify and atomically adopt after verification")
-	c.Flags().StringVar(&o.Scenarios, "scenarios", "", "scenario catalog for admission (default: index sibling ../scenarios)")
+	c.Flags().StringVar(&o.BehaviorDir, "behavior", "", "behavior driver directory for admission (default: behavior directory beside index)")
 	c.Flags().StringVar(&o.Archive, "archive", "", "private admission archive (default: persistent data directory)")
 	c.RunE = func(c *cobra.Command, _ []string) error {
 		if o.FixtureDir == "" {

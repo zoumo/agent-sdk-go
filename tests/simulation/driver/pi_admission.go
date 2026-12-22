@@ -98,11 +98,19 @@ func acceptPiAdmission(ctx context.Context, root, fixtureDir, workspace string, 
 			Command: exe, Args: peerArgs, Cwd: workspace,
 		})
 	}
+	provider, model, _ := strings.Cut(plan.Model, "/")
+	if plan.CaseID == "SDK-CASE-065" {
+		provider, model, err = piFailureModel(plan)
+		if err != nil {
+			return "", err
+		}
+	}
 	core := agentpi.New(agentpi.Config{
+		Provider:               provider,
 		Launch:                 &agentpi.LaunchOptions{Executable: exe, Args: peerArgs, Env: processenv.Declaration{}.WithOverrides("PI_CODING_AGENT_SESSION_DIR=" + sessionDir)},
 		DisableContextSampling: true,
 	})
-	flow := piAdmissionFlow{ctx: ctx, core: core, plan: plan, root: root, dir: sessionDir, output: json.NewEncoder(out)}
+	flow := piAdmissionFlow{ctx: ctx, core: core, plan: plan, model: model, root: root, dir: sessionDir, output: json.NewEncoder(out)}
 	return "", flow.run(workspace)
 }
 
@@ -110,6 +118,7 @@ type piAdmissionFlow struct {
 	ctx       context.Context
 	core      *agentpi.Core
 	plan      piAdmissionPlan
+	model     string
 	root, dir string
 	output    *json.Encoder
 }
@@ -134,6 +143,9 @@ func (f piAdmissionFlow) run(workspace string) (err error) {
 	defer func() { err = errors.Join(err, f.core.Stop(context.WithoutCancel(f.ctx))) }()
 	open := agent.OpenOptions{Cwd: workspace, AdditionalSystemPrompt: f.plan.Scenario.Parameters.AdditionalSystemPrompt.Open}
 	switch code {
+	case "044", "065":
+		open.Config.Model = f.model
+		open.Config.Effort = piLaunchOption(f.plan.Args, "--thinking")
 	case "046":
 		open.MCPServers = []mcp.Server{{Name: "fixture", Transport: mcp.TransportStdio, Command: "/bin/false", Args: []string{"replay_token"}}}
 	case "047":
@@ -156,6 +168,8 @@ func (f piAdmissionFlow) run(workspace string) (err error) {
 	}
 	if code == "005" {
 		err = f.sendActive(session, stream)
+	} else if code == "065" {
+		err = f.runFailureTurn(session, stream)
 	} else if approves {
 		err = pisim.AssertToolApproval(f.ctx, session, stream, f.output, code, f.plan.Prompts[0], f.plan.Scenario.Parameters.MarkerContent)
 	} else {
@@ -163,6 +177,9 @@ func (f piAdmissionFlow) run(workspace string) (err error) {
 	}
 	if err != nil {
 		return err
+	}
+	if code == "065" {
+		return f.closeFailure(session, stream)
 	}
 	if err := f.close(session, stream); err != nil {
 		return err
@@ -209,6 +226,9 @@ func (f piAdmissionFlow) sendActive(session agent.Session, stream agent.EventStr
 		}
 		switch event.Type() {
 		case agent.EventAgentMessageChunk:
+			if event.SessionID != session.ID() || event.EventID == "" || strings.TrimSpace(piText(event.Payload.(agent.MessageChunk).Content)) == "" {
+				continue
+			}
 			if proofErr := piproof.Record(f.output, "progress-before-send", "observed assistant chunk "+event.EventID); proofErr != nil {
 				return proofErr
 			}
@@ -380,6 +400,7 @@ func (f piAdmissionFlow) resume(code, id string, open agent.OpenOptions) (err er
 		return err
 	}
 	open.AdditionalSystemPrompt = f.plan.Scenario.Parameters.AdditionalSystemPrompt.Resume
+
 	session, err := f.core.Resume(f.ctx, agent.ResumeOptions{SessionID: id, OpenOptions: open})
 	if err != nil {
 		return err
@@ -540,11 +561,25 @@ func piPeerOutput(plan piAdmissionPlan, native []string, connection string, out 
 	if piExtensionDiscoveryDisabled(native) {
 		return nil, errors.New("pi: SDK disabled automatic extension discovery")
 	}
-	if piConfiguredLaunch(plan.CaseID) {
+	if plan.CaseID == "SDK-CASE-065" {
+		provider, model, err := piFailureModel(plan)
+		if err != nil {
+			return nil, err
+		}
+		if piLaunchOption(native, "--mode") != "rpc" || piLaunchOption(native, "--provider") != provider ||
+			piLaunchOption(native, "--model") != model {
+			return nil, errors.New("pi: SDK launch model differs from the frozen failure selection")
+		}
+	}
+	if piConfiguredLaunch(plan.CaseID) || plan.CaseID == "SDK-CASE-044" {
+		effort := plan.Scenario.Parameters.Effort
+		if plan.CaseID == "SDK-CASE-044" {
+			effort = piLaunchOption(plan.Args, "--thinking")
+		}
 		provider := piLaunchOption(native, "--provider")
 		model := piLaunchOption(native, "--model")
 		if piLaunchOption(native, "--mode") != "rpc" || provider == "" || model == "" || provider+"/"+model != plan.Model ||
-			piLaunchOption(native, "--thinking") != plan.Scenario.Parameters.Effort {
+			piLaunchOption(native, "--thinking") != effort {
 			return nil, errors.New("pi: SDK launch model or effort differs from the frozen selection")
 		}
 	}

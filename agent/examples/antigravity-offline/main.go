@@ -67,6 +67,9 @@ func run() (err error) {
 		case agent.MessageChunk:
 			fmt.Println(payload.Content[0].Text.Text)
 		case agent.StateUpdatePayload:
+			if payload.State != agent.StateIdle {
+				continue
+			}
 			fmt.Println(payload.StopReason)
 			return nil
 		}

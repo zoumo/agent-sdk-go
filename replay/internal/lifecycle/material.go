@@ -66,7 +66,7 @@ func inspectMaterialWithDescriptor(fixture *Fixture, artifact corpus.Material, d
 		if fixture.Source.Provenance == "consumer" {
 			return nil, errors.New("official capture provenance conflicts with its action or source")
 		}
-		bound, err := catalog.Load(data.Scenarios(), catalog.Selection{Provider: fixture.AgentType, Case: tool.Str(plan["caseId"]), Model: tool.Str(plan["model"])})
+		bound, err := catalog.Load(data.Behavior(), catalog.Selection{Provider: fixture.AgentType, Case: tool.Str(plan["caseId"]), Model: tool.Str(plan["model"])})
 		if err != nil || tool.Str(plan["driverProfile"]) == "" || tool.Str(plan["driverProfile"]) != tool.Str(bound["driverProfile"]) {
 			return nil, errors.New("official capture has no applicable driver binding")
 		}
@@ -85,9 +85,9 @@ func checkBehaviorCandidate(fixture *Fixture, plan tool.Object, descriptorSHA256
 		return err
 	}
 	if !selected.MatchesRecordedBehavior(identity) {
-		return errors.New("fixture behavior belongs to a different contract or admission manifest")
+		return errors.New("fixture behavior belongs to a different contract")
 	}
-	return catalog.CheckBehaviorCandidate(data.Scenarios(), selected, plan, descriptorSHA256)
+	return catalog.CheckBehaviorCandidate(data.Behavior(), selected, plan, descriptorSHA256)
 }
 
 func materialIsDescriptorless(fixtureDir, id string) (bool, error) {

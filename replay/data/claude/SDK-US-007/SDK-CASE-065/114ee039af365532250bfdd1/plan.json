@@ -1,0 +1,82 @@
+{
+  "args": [
+    "--input-format",
+    "stream-json",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--include-partial-messages",
+    "--permission-prompt-tool",
+    "stdio",
+    "--print",
+    "--system-prompt",
+    "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/private/tmp/t06-failure.r91P4Rrs/fourth/runtime/routes/record/workspace\". Use paths relative to this directory.",
+    "--no-session-persistence",
+    "--await-claim",
+    "--max-turns",
+    "1",
+    "--tools=Read",
+    "--allowedTools=Read(./sample.txt)",
+    "--setting-sources",
+    "user",
+    "--disable-slash-commands",
+    "--strict-mcp-config",
+    "--model",
+    "group/free-worker"
+  ],
+  "behavior": {
+    "case": "session.execution-failure",
+    "provider": "claude",
+    "contractVersion": "1.0.0"
+  },
+  "case": {
+    "id": "SDK-CASE-065",
+    "outOfScope": [
+      "中断、断连与子任务失败"
+    ],
+    "scope": "独立主轮执行失败的原生错误和终态。",
+    "storyId": "SDK-US-007"
+  },
+  "caseId": "SDK-CASE-065",
+  "cliSHA256": "39d7ba5f84e5f1d1a726f14c97e49f5cc0ceb8a6c7b86c3144a48ecfbc0842e9",
+  "cliVersion": "2.1.341 (Claude Code)",
+  "driverProfile": "execution-failure",
+  "historyBindings": [],
+  "model": "group/free-worker",
+  "project": "/private/tmp/t06-failure.r91P4Rrs/fourth/runtime/routes/record/workspace",
+  "prompts": [
+    "Use Read exactly once on sample.txt in the working directory and then reply with the color written in that file. Do nothing else."
+  ],
+  "provider": "claude",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-065",
+      "outOfScope": [
+        "中断、断连与子任务失败"
+      ],
+      "scope": "独立主轮执行失败的原生错误和终态。",
+      "storyId": "SDK-US-007"
+    },
+    "caseId": "SDK-CASE-065",
+    "configuration": {},
+    "driverProfile": "execution-failure",
+    "files": {
+      "sample.txt": "turquoise\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {},
+    "prompts": [
+      "Use Read exactly once on sample.txt in the working directory and then reply with the color written in that file. Do nothing else."
+    ],
+    "provider": "claude",
+    "reason": "读取 sample.txt 后达到单轮上限，观察 error_max_turns。",
+    "requiredRequests": [],
+    "storyId": "SDK-US-007"
+  },
+  "sourcePlanSHA256": "978453e0d1c0b38a7c3384879b6c95ebfb69b1e160e25ecf62125943980e82dc",
+  "stdinEOFAction": "interrupt",
+  "story": "SDK-US-007",
+  "storyId": "SDK-US-007"
+}

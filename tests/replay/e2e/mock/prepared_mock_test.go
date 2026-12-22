@@ -89,10 +89,10 @@ func TestMockUnverifiedConsumerCurrent(t *testing.T) {
 func TestMockRejectsRemovedInputsBeforeExecution(t *testing.T) {
 	root := t.TempDir()
 	_, _, env := conformance.IsolatedCommands(t, root, "codex")
-	fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-001")
+	fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "conversation.follow-up")
 	before := conformance.ReadAllFiles(t, fixtureDir)
 	for _, args := range [][]string{
-		{"--case", "SDK-CASE-001"},
+		{"--case", "conversation.follow-up"},
 		{"--recording", "/absent/material"},
 		{"--plan", "/absent/plan"},
 		{"--agent", "codex"},
@@ -136,7 +136,7 @@ func TestMockRejectsRemovedInputsBeforeExecution(t *testing.T) {
 func TestMockLauncherRejectsMetaCommandsAndNonStdioTransport(t *testing.T) {
 	root := t.TempDir()
 	_, _, env := conformance.IsolatedCommands(t, root, "codex")
-	fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-001")
+	fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "conversation.follow-up")
 	launcher := fixtureLauncher(fixtureDir, "main")
 	before := conformance.ReadAllFiles(t, fixtureDir)
 	for _, args := range [][]string{{"--version"}, {"-v"}, {"--help"}, {"help"}, {"app-server", "--help"}, {"app-server", "--listen", "http://localhost:1"}} {
@@ -153,7 +153,7 @@ func TestMockLauncherRejectsMetaCommandsAndNonStdioTransport(t *testing.T) {
 			require.Equal(t, before, conformance.ReadAllFiles(t, fixtureDir), "launcher rejected input changed fixture files")
 		})
 	}
-	inputs := conformance.BuiltinInputs(t, "codex", "SDK-CASE-001")
+	inputs := conformance.BuiltinInputs(t, "codex", "conversation.follow-up")
 	cmd := exec.CommandContext(t.Context(), launcher, "app-server", "--listen", "stdio://", "--fixture-dir", "/absent/fixture", "--connection", "probe", "--case", "other")
 	cmd.Env = env
 	cmd.Dir = t.TempDir()
@@ -392,12 +392,12 @@ func fixtureLauncher(fixture, connection string) string {
 }
 
 func TestMockJoinInputConformance(t *testing.T) {
-	inputs := conformance.BuiltinInputs(t, "codex", "SDK-CASE-032")
+	inputs := conformance.BuiltinInputs(t, "codex", "session.disconnect-remote")
 	root := t.TempDir()
 	_, _, env := conformance.IsolatedCommands(t, root, "codex")
 
 	t.Run("timeout nanoseconds", func(t *testing.T) {
-		fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-032")
+		fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "session.disconnect-remote")
 		main := conformance.RunTool(t, env, t.TempDir(), inputs["main"],
 			"agent", "mock", "--fixture-dir", fixtureDir, "--timeout", "1.000",
 			"--", "app-server", "--listen", "stdio://",
@@ -415,7 +415,7 @@ func TestMockJoinInputConformance(t *testing.T) {
 	})
 
 	t.Run("progress descriptor", func(t *testing.T) {
-		fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-032")
+		fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "session.disconnect-remote")
 		notification, err := os.CreateTemp(t.TempDir(), "progress")
 		require.NoError(t, err)
 		defer notification.Close()
@@ -501,7 +501,7 @@ func TestMockRequiresFixtureBeforeLegacyReport(t *testing.T) {
 	_, _, env := conformance.IsolatedCommands(t, root, "codex")
 	reportPath := filepath.Join(t.TempDir(), "managed-version-report.json")
 	result := conformance.RunTool(t, env, t.TempDir(), "",
-		"agent", "mock", "--agent", "codex", "--case", "SDK-CASE-001", "--report", reportPath,
+		"agent", "mock", "--agent", "codex", "--case", "conversation.follow-up", "--report", reportPath,
 		"--", "--version",
 	)
 	require.NotZero(t, result.Code)

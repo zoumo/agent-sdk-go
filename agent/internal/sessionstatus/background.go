@@ -127,10 +127,6 @@ func (b *Background) Resolve(cancel *agent.BackgroundCancel) (*agent.BackgroundC
 	return nil, &agent.Error{Code: agent.ErrorFailedPrecondition, Message: "background cancel object does not authorize a current work instance"}
 }
 
-func UnsupportedCancel() error {
-	return &agent.Error{Code: agent.ErrorUnsupported, Message: "background cancellation is unavailable for this attachment"}
-}
-
 func compareKeys(a, b workKey) int {
 	if kind := cmp.Compare(a.kind, b.kind); kind != 0 {
 		return kind

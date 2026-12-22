@@ -41,8 +41,9 @@ type session struct {
 	interactions map[agent.InteractionRef]*interaction
 
 	// The startup and lifetime observers project message and tool identity in sequence.
-	messageKind string
-	messageID   string
+	preview       messagePreview
+	startedPrompt *antigravitycontrol.PromptWriteState
+	resumeChunks  map[resumeChunkKey]string
 	// agy emits a zero context while initializing a prompt. Zero becomes a real
 	// observation only after this attachment has seen a positive reading.
 	contextSeen bool
@@ -158,10 +159,6 @@ func (s *session) foregroundStateLocked() agent.SessionState {
 	return s.state
 }
 
-func (*session) CancelBackground(context.Context, *agent.BackgroundCancel) error {
-	return sessionstatus.UnsupportedCancel()
-}
-
 func (s *session) Close(ctx context.Context) error {
 	_, err := s.stream.Close(ctx)
 	if s.process != nil {
@@ -204,10 +201,7 @@ func (s *session) observe() {
 // before issuing another startup RPC. Each prefix fits the existing native
 // budgets, and the finite sequence of startup calls bounds the total prefix.
 // The lifetime observer takes over only after the lease is registered.
-func (s *session) observeStartupReply(ctx context.Context, raw json.RawMessage) error {
-	if s.nativeEvents.Disabled {
-		return nil
-	}
+func (s *session) observeStartupReply(ctx context.Context, raw json.RawMessage, resuming bool) error {
 	for {
 		event, err := s.client.Receive(ctx)
 		if err != nil {
@@ -215,6 +209,9 @@ func (s *session) observeStartupReply(ctx context.Context, raw json.RawMessage) 
 		}
 		if err := s.project(event); err != nil {
 			return operationError("event_delivery", false, err)
+		}
+		if resuming {
+			s.rememberResumeChunk(event.Update, event.Raw)
 		}
 		if bytes.Equal(event.Raw, raw) {
 			return ctx.Err()

@@ -6,7 +6,7 @@
 export PATH="$PWD:$PATH"
 agent-replay version
 work=$(mktemp -d)
-agent-replay prepare --agent codex --case SDK-CASE-001 --fixture-dir "$work/fixture"
+agent-replay prepare --agent codex --case conversation.follow-up --fixture-dir "$work/fixture"
 agent-replay official verify --fixture-dir "$work/fixture"
 ```
 

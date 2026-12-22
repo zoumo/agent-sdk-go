@@ -20,7 +20,7 @@ func TestLibraryPrepareAcceptsExplicitEmbeddedIdentity(t *testing.T) {
 	first, err := agenttestify.Prepare(agenttestify.PrepareOptions{
 		FixtureDir: filepath.Join(root, "first"),
 		Agent:      "codex",
-		Case:       "SDK-CASE-001",
+		Case:       "conversation.follow-up",
 	})
 	require.NoError(t, err)
 
@@ -34,7 +34,7 @@ func TestLibraryPrepareAcceptsExplicitEmbeddedIdentity(t *testing.T) {
 	second, err := agenttestify.Prepare(agenttestify.PrepareOptions{
 		FixtureDir:       filepath.Join(root, "second"),
 		Agent:            "codex",
-		Case:             "SDK-CASE-001",
+		Case:             "conversation.follow-up",
 		EmbeddedIdentity: identity,
 	})
 	require.NoError(t, err)
@@ -45,7 +45,7 @@ func TestLibraryPrepareAcceptsExplicitEmbeddedIdentity(t *testing.T) {
 	_, err = agenttestify.Prepare(agenttestify.PrepareOptions{
 		FixtureDir:       invalidDir,
 		Agent:            "codex",
-		Case:             "SDK-CASE-001",
+		Case:             "conversation.follow-up",
 		EmbeddedIdentity: identity,
 	})
 	require.ErrorContains(t, err, "requires the Go version")
@@ -61,7 +61,7 @@ func TestLibraryMockFailureRetainsEvidence(t *testing.T) {
 	prepared, err := agenttestify.Prepare(agenttestify.PrepareOptions{
 		FixtureDir: fixtureDir,
 		Agent:      "codex",
-		Case:       "SDK-CASE-001",
+		Case:       "conversation.follow-up",
 	})
 	require.NoError(t, err)
 	currentBefore := readFile(t, filepath.Join(fixtureDir, "current.json"))
@@ -107,7 +107,7 @@ func TestLibraryMockOmitsProcessEvidenceAndPreservesCallerCWD(t *testing.T) {
 	prepared, err := agenttestify.Prepare(agenttestify.PrepareOptions{
 		FixtureDir: fixtureDir,
 		Agent:      "codex",
-		Case:       "SDK-CASE-001",
+		Case:       "conversation.follow-up",
 	})
 	require.NoError(t, err)
 
@@ -142,7 +142,7 @@ func TestLibraryMockFirstConnectionLeavesMultiConnectionExecutionOpen(t *testing
 	prepared, err := agenttestify.Prepare(agenttestify.PrepareOptions{
 		FixtureDir: fixtureDir,
 		Agent:      "codex",
-		Case:       "SDK-CASE-032",
+		Case:       "session.disconnect-remote",
 	})
 	require.NoError(t, err)
 	require.NotNil(t, prepared.Current)
@@ -184,7 +184,7 @@ func TestLibraryConcurrentMockDoesNotChangeWorkingDirectory(t *testing.T) {
 		prepared, err := agenttestify.Prepare(agenttestify.PrepareOptions{
 			FixtureDir: fixtureDir,
 			Agent:      "codex",
-			Case:       "SDK-CASE-001",
+			Case:       "conversation.follow-up",
 		})
 		require.NoError(t, err)
 		calls = append(calls, call{
@@ -267,13 +267,13 @@ func TestLibraryPrepareRejectsInvalidOptionsWithoutPartialFixture(t *testing.T) 
 		{
 			name: "missing fixture directory",
 			options: func(string) agenttestify.PrepareOptions {
-				return agenttestify.PrepareOptions{Agent: "codex", Case: "SDK-CASE-001"}
+				return agenttestify.PrepareOptions{Agent: "codex", Case: "conversation.follow-up"}
 			},
 		},
 		{
 			name: "relative fixture directory",
 			options: func(string) agenttestify.PrepareOptions {
-				return agenttestify.PrepareOptions{FixtureDir: "relative", Agent: "codex", Case: "SDK-CASE-001"}
+				return agenttestify.PrepareOptions{FixtureDir: "relative", Agent: "codex", Case: "conversation.follow-up"}
 			},
 		},
 		{
@@ -286,14 +286,14 @@ func TestLibraryPrepareRejectsInvalidOptionsWithoutPartialFixture(t *testing.T) 
 			name: "negative limits",
 			options: func(fixtureDir string) agenttestify.PrepareOptions {
 				return agenttestify.PrepareOptions{
-					FixtureDir: fixtureDir, Agent: "codex", Case: "SDK-CASE-001", MaxFrames: -1,
+					FixtureDir: fixtureDir, Agent: "codex", Case: "conversation.follow-up", MaxFrames: -1,
 				}
 			},
 		},
 		{
 			name: "unknown agent",
 			options: func(fixtureDir string) agenttestify.PrepareOptions {
-				return agenttestify.PrepareOptions{FixtureDir: fixtureDir, Agent: "unknown", Case: "SDK-CASE-001"}
+				return agenttestify.PrepareOptions{FixtureDir: fixtureDir, Agent: "unknown", Case: "conversation.follow-up"}
 			},
 		},
 		{

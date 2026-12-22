@@ -30,18 +30,18 @@ func TestAntigravityHistoricalBehaviorMaterial(t *testing.T) {
 		t.Run(key, func(t *testing.T) {
 			selection, err := snapshot.Resolve("antigravity", key, "")
 			require.NoError(t, err)
-			frozenPlan, err := os.ReadFile(plans[selection.LegacyCase])
+			frozenPlan, err := os.ReadFile(plans[selection.Binding.MaterialID])
 			require.NoError(t, err)
 			var plan tool.Object
 			require.NoError(t, json.Unmarshal(frozenPlan, &plan))
-			require.NoError(t, catalog.CheckBehaviorMaterial(data.Scenarios(), selection, plan))
+			require.NoError(t, catalog.CheckBehaviorMaterial(data.Behavior(), selection, plan))
 
 			plan["prompts"] = tool.Array(plan["prompts"])[:1]
 			tool.Obj(plan["scenario"])["prompts"] = plan["prompts"]
 			if key == "session.close-and-release" || key == "session.stop-core" {
 				plan["prompts"] = []any{"different close task"}
 			}
-			require.ErrorIs(t, catalog.CheckBehaviorMaterial(data.Scenarios(), selection, plan), catalog.ErrHistoricalBehaviorMaterial)
+			require.ErrorIs(t, catalog.CheckBehaviorMaterial(data.Behavior(), selection, plan), catalog.ErrHistoricalBehaviorMaterial)
 		})
 	}
 }

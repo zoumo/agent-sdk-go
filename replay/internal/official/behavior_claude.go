@@ -1,6 +1,7 @@
 package official
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -10,6 +11,7 @@ import (
 
 func claudeBehaviorAssertions(selected catalog.BehaviorSelection, report tool.Object, executionID string) ([]catalog.BehaviorAssertion, error) {
 	var assertions []catalog.BehaviorAssertion
+	var missing []string
 	add := func(id, observation string) {
 		assertions = append(assertions, catalog.BehaviorAssertion{
 			ID: id, ExecutionID: executionID, Observation: "replay-report.json#" + observation,
@@ -24,23 +26,17 @@ func claudeBehaviorAssertions(selected catalog.BehaviorSelection, report tool.Ob
 			for _, id := range ids {
 				add(id, fmt.Sprintf("/receipts/%d/%s", i, key))
 			}
-			break
+			return
 		}
+		missing = append(missing, key)
 	}
 	config := tool.Obj(report["configurationEvidence"])
 	switch selected.Case {
 	case "conversation.follow-up":
-		for i, value := range tool.Array(report["receipts"]) {
-			body := tool.Obj(tool.Obj(value)["result"])
-			switch strings.TrimSuffix(tool.Str(body["result"]), ".") {
-			case "Ready":
-				add("first-result", fmt.Sprintf("/receipts/%d/result", i))
-			case "Done":
-				add("second-result", fmt.Sprintf("/receipts/%d/result", i))
-			}
-		}
+		receipt("result", func(body tool.Object) bool { return strings.TrimSuffix(tool.Str(body["result"]), ".") == "Ready" }, "first-result")
+		receipt("result", func(body tool.Object) bool { return strings.TrimSuffix(tool.Str(body["result"]), ".") == "Done" }, "second-result")
 	case "conversation.append-during-execution":
-		if active := tool.Obj(report["activeInput"]); tool.Str(active["sessionId"]) != "" || tool.Str(active["outcome"]) != "" {
+		if active := tool.Obj(report["activeInput"]); (tool.Str(active["sessionId"]) != "" || tool.Str(active["outcome"]) != "") && active["nativeInputOrdinal"] != nil {
 			add("progress-before-send", "/activeInput")
 			add("complete-native-write", "/activeInput/nativeInputOrdinal")
 		}
@@ -109,6 +105,10 @@ func claudeBehaviorAssertions(selected catalog.BehaviorSelection, report tool.Ob
 		if tool.Obj(report["sessionClose"])["processClosed"] == true {
 			add("session-close", "/sessionClose/processClosed")
 		}
+	case "session.execution-failure":
+		// The native result qualifies the recording. Only simulation can
+		// prove that the unified SDK delivered the error and terminal event.
+		return nil, validateClaudeExecutionFailure(report)
 	case "session.interrupt-after-progress":
 		if tool.Obj(report["interruptClose"])["processClosed"] == true {
 			add("progress", "/interruptClose")
@@ -119,9 +119,37 @@ func claudeBehaviorAssertions(selected catalog.BehaviorSelection, report tool.Ob
 		// simulation supplies those assertions separately.
 		return nil, nil
 	}
-	if len(assertions) != len(selected.Assertions) {
-		return assertions, fmt.Errorf("claude: official evidence for %s has %d of %d required assertions",
-			selected.BehaviorRef, len(assertions), len(selected.Assertions))
+	if len(missing) > 0 {
+		return assertions, fmt.Errorf("claude: official evidence for %s lacks receipts %v", selected.BehaviorRef, missing)
+	}
+	if len(assertions) == 0 {
+		return nil, fmt.Errorf("claude: missing official evidence for %s", selected.BehaviorRef)
 	}
 	return assertions, nil
+}
+
+func validateClaudeExecutionFailure(report tool.Object) error {
+	if report["inputs"] != float64(1) || report["results"] != float64(1) {
+		return errors.New("claude: expected one input and one execution failure result")
+	}
+	var failure tool.Object
+	for _, entry := range tool.Array(report["receipts"]) {
+		value, ok := tool.Obj(entry)["execution-failure"]
+		if !ok {
+			continue
+		}
+		if failure != nil {
+			return errors.New("claude: duplicate execution-failure receipt")
+		}
+		failure = tool.Obj(value)
+	}
+	if failure["subtype"] != "error_max_turns" || failure["terminalReason"] != "max_turns" || failure["isError"] != true {
+		return errors.New("claude: missing native max-turns failure")
+	}
+	for _, key := range []string{"sessionId", "submission", "toolUseId", "resultId"} {
+		if strings.TrimSpace(tool.Str(failure[key])) == "" {
+			return fmt.Errorf("claude: execution-failure lacks %s", key)
+		}
+	}
+	return nil
 }

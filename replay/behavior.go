@@ -35,6 +35,11 @@ type BehaviorAdmission = catalog.Admission
 // BehaviorAdmissionItem is one provider and behavior execution in the checklist.
 type BehaviorAdmissionItem = catalog.AdmissionItem
 
+// BehaviorAdmissionWaiver identifies a versioned exception to one assertion.
+// The exception does not change the Required items or turn missing evidence
+// into a pass.
+type BehaviorAdmissionWaiver = catalog.AdmissionWaiver
+
 // BehaviorCatalogSnapshot holds the validated catalog and release checklist.
 type BehaviorCatalogSnapshot = catalog.BehaviorSnapshot
 
@@ -46,20 +51,19 @@ func BehaviorCatalog() (*BehaviorCatalogSnapshot, error) {
 	return lifecycle.EmbeddedBehaviors()
 }
 
-// BehaviorIdentity identifies a behavior contract and its original driver case.
+// BehaviorIdentity identifies a provider and versioned behavior contract.
 type BehaviorIdentity = catalog.BehaviorIdentity
 
 // BehaviorSelection describes the exact behavior and provider to execute.
 type BehaviorSelection = catalog.BehaviorSelection
 
-// ResolveBehavior accepts a behavior key, a bracket-qualified key, or an
-// unambiguous legacy ID. A separate variant may qualify a behavior key.
+// ResolveBehavior accepts a behavior key with an optional bracketed or separate variant.
 func ResolveBehavior(provider, selector, variant string) (BehaviorSelection, error) {
 	return lifecycle.ResolveBehavior(provider, selector, variant)
 }
 
 // MatchesRecordedBehavior reports whether a frozen recording belongs to the
-// selected behavior under a supported admission manifest. The selection must
+// selected behavior independently of release policy. The selection must
 // come from ResolveBehavior or the current catalog. The match does not verify
 // the recording or satisfy the current release admission checks.
 func MatchesRecordedBehavior(selection BehaviorSelection, recorded BehaviorIdentity) bool {

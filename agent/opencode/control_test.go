@@ -187,6 +187,7 @@ func TestInterruptExternalExecution(t *testing.T) {
 		require.NoError(t, <-results)
 	}
 	require.EqualValues(t, 1, calls.Load())
+	require.NotImplements(t, (*agent.BackgroundCanceler)(nil), s)
 	require.Equal(t, agent.StateRunning, s.Status().State)
 	_, err = s.Interrupt(ctx, agent.InterruptOptions{})
 	require.NoError(t, err)

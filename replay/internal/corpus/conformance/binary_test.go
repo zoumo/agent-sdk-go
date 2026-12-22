@@ -26,7 +26,7 @@ func TestBinaryUsesItselfOutsideCheckout(t *testing.T) {
 	require.Equal(t, binary, peer.Command)
 	require.Equal(t, []string{"agent", "mock"}, peer.Args[:2])
 	prepared := filepath.Join(t.TempDir(), "fixture")
-	out, err := exec.CommandContext(t.Context(), binary, "prepare", "--fixture-dir", prepared, "--agent", "codex", "--case", "SDK-CASE-001").CombinedOutput()
+	out, err := exec.CommandContext(t.Context(), binary, "prepare", "--fixture-dir", prepared, "--agent", "codex", "--case", "conversation.follow-up").CombinedOutput()
 	require.NoError(t, err, "%s", out)
 	require.FileExists(t, filepath.Join(prepared, "fixture.json"))
 	var descriptor tool.Object

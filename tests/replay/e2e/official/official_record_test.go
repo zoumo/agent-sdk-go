@@ -25,7 +25,7 @@ func TestOfficialRecordInstalledChain(t *testing.T) {
 			if mode == "startup-failed" {
 				require.NoError(t, os.WriteFile(filepath.Join(drivers, "agent-sdk-testify-codex"), []byte("#!/missing/interpreter\n"), 0o700))
 			}
-			fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-001", "--model", "synthetic-model")
+			fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "conversation.follow-up", "--model", "synthetic-model")
 			source := conformance.Obj(conformance.ReadJSON(t, filepath.Join(fixtureDir, "fixture.json"))["source"])
 			sourcePath := conformance.ResolveFixtureReference(t, fixtureDir, conformance.Str(source["path"]))
 			sourceBytes := conformance.ReadFile(t, sourcePath)
@@ -110,9 +110,9 @@ func TestOfficialRecordInstalledChain(t *testing.T) {
 
 func TestOfficialRecordExistingRemote(t *testing.T) {
 	for _, target := range []string{"single", "multi", "owned"} {
-		caseID := "SDK-CASE-001"
+		caseID := "conversation.follow-up"
 		if target != "single" {
-			caseID = "SDK-CASE-032"
+			caseID = "session.disconnect-remote"
 		}
 		t.Run(target, func(t *testing.T) {
 			root := t.TempDir()

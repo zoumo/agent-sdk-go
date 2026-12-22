@@ -230,10 +230,7 @@ func prepareRemoteSession(t *testing.T) *preparedSession {
 	t.Helper()
 	tool, err := discoverTool()
 	require.NoError(t, err)
-	session, err := prepareSession(t.Context(), tool, sourceSelection{
-		Provider: "codex",
-		Case:     "SDK-CASE-032",
-	}, filepath.Join(t.TempDir(), "session"), "test")
+	session, err := prepareSession(t.Context(), tool, builtinSelection(t, "codex", "session.disconnect-remote"), filepath.Join(t.TempDir(), "session"), "test")
 	require.NoError(t, err)
 	t.Cleanup(func() {
 		if session.Runner != nil {

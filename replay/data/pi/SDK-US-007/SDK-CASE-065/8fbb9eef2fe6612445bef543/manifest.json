@@ -1,0 +1,50 @@
+{
+  "captureStatus": "complete",
+  "credentialScan": "pass",
+  "files": {
+    "official-origin.json": "09bdd377ff646ed9619f7cf8b05880713993ce21d9f15bb7ffa35a2e1ca8aa3a",
+    "origin/main.json": "1533407153a982f1eb9941c8aa24bb2007a55dcea89dceeb67a5b79a237357ab",
+    "plan.json": "b77418352aeb869cdf5dc4b1bfef372d15c44651f0c5c4733c015967ebb1da95",
+    "raw/manifest.json": "1f0c0c16b23d39859c7ca2b8bec5bff09eabccf5f5bea5cbf4cd2c3c4b2d5be7",
+    "raw/raw.jsonl": "26a52118a0273e2b471b8f7df9533211ab29b42abf538b73a44fbdd50cf92f0f",
+    "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/transport.json": "7d63ffbdd80bf2b4a39a317a531ac3a5415a2323fd1455ab82e92f96626dc1a5",
+    "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+    "source-plan.json": "e525bd8cb65b566d06670c5d575d04c955e7f8c62ab912eba17817a28ab599fd"
+  },
+  "materialFormatVersion": 3,
+  "native": {
+    "args": [
+      "--mode",
+      "rpc",
+      "--provider",
+      "fixture065",
+      "--offline",
+      "--no-mcp",
+      "--no-tools",
+      "--no-session",
+      "--model",
+      "group/free-worker",
+      "--no-extensions",
+      "--no-skills",
+      "--no-context-files",
+      "--no-prompt-templates"
+    ],
+    "cwd": "/private/tmp/t3-next.3YyWYY/pi-065/runtime/executions/134198d60937a62140981f067d9f9dba/workspace",
+    "executable": "/opt/zerobrew/Cellar/pi-coding-agent/1.10.0/bin/pi",
+    "sha256": "05b71fee980ced28ab968d0f288e4d70587dde8e23f5b7fc7f4b1847cc758c74",
+    "version": "1.10.0"
+  },
+  "planSHA256": "b77418352aeb869cdf5dc4b1bfef372d15c44651f0c5c4733c015967ebb1da95",
+  "provenance": "capture",
+  "proxyVersion": "devel",
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "transport": "stdio-jsonl",
+    "version": 1
+  },
+  "runSHA256": "7d63ffbdd80bf2b4a39a317a531ac3a5415a2323fd1455ab82e92f96626dc1a5",
+  "schemaVersion": 1,
+  "sourcePlanSHA256": "e525bd8cb65b566d06670c5d575d04c955e7f8c62ab912eba17817a28ab599fd",
+  "status": "captured"
+}

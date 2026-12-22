@@ -175,6 +175,8 @@ Session 身份在 `Open` 或 `Resume` 返回前确认，此后在本次附着期
 
 `Status()` 从当前附着读取独立的内存副本，无需领取事件流或调用原生端。Codex 的输入回执不改变根线程状态。宿主独立保护在途写入和待答请求。未建立可靠前台状态或断线时可以返回 `unknown`，后台未报告则返回 `[]`。后台列表只接受明确的原生观察。
 
+仅具备原生定向停止能力的 Session 实现可选接口 `BackgroundCanceler`。调用方先断言该接口，再原样传入目标工作携带的 `cancel` 对象。Claude 通过 `stop_task` 提交停止请求。
+
 `CancelBackground` 通过当前附着校验取消对象、工作实例和已注册的控制能力。传回旧事件中的对象不会创建权限。操作成功提交后，工作仍由后续明确终态或权威列表移除。
 
 Session 前台状态与已知后台工作的实时快照设计见 [ADR 0010](../../adr/0010-session-status-snapshot.md)。后台发现与独立取消的设计分别见 [ADR 0011](../../adr/0011-native-background-discovery.md)和 [ADR 0012](../../adr/0012-background-cancel-capability.md)。

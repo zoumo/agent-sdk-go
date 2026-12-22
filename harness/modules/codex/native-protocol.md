@@ -67,7 +67,7 @@ stdio 以换行分隔 JSON 信封。两种 WebSocket 传输均关闭压缩，每
 
 命令开始或结束、Turn 结束、附着恢复都会触发刷新。每个附着顺序查询，同一时间最多一次分页扫描。已报告的 Terminal 或未结算的本线程命令触发轮询。只有原生列表命中才发布后台 Terminal；明确命令终态或后续完整列表可以移除。晚于查询开始的相关原生事件会使在途结果过期。附着结束使在途观察失效。
 
-Codex 0.177.3 会在工作退出后重新分配 `processId`，而停止请求无法同时校验 `itemId` 或工作代次。即使停止前刷新列表，工作也可能在刷新和请求执行之间结束并被替换。统一快照省略 Codex Terminal 的取消对象，`CancelBackground` 返回 `unsupported`。原生方法保留 `terminated` 的返回值，供直接操作原生协议的调用方使用。子 Thread 需要原生后台声明和独立停止的证据才能发布对应能力。[进程身份分配](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/core/src/unified_exec/process_manager.rs#L442-L466) · [释放身份](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/core/src/unified_exec/mod.rs#L153-L158) · [停止 RPC](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/app-server/src/request_processors/thread_processor.rs#L2757-L2771)
+Codex 0.177.3 会在工作退出后重新分配 `processId`，而停止请求无法同时校验 `itemId` 或工作代次。即使停止前刷新列表，工作也可能在刷新和请求执行之间结束并被替换。统一快照省略 Codex Terminal 的取消对象，统一 Session 不实现 `BackgroundCanceler`。原生方法保留 `terminated` 的返回值，供直接操作原生协议的调用方使用。子 Thread 需要原生后台声明和独立停止的证据才能发布对应能力。[进程身份分配](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/core/src/unified_exec/process_manager.rs#L442-L466) · [释放身份](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/core/src/unified_exec/mod.rs#L153-L158) · [停止 RPC](https://github.com/openai/codex/blob/58a34cdec07973026e933ce8ee6d436df11d22b9/codex-rs/app-server/src/request_processors/thread_processor.rs#L2757-L2771)
 
 ## 统一层重新附着
 

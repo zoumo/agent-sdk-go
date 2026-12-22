@@ -59,6 +59,10 @@ func AcceptAdmission(ctx context.Context, mock *mocktest.Session, root, raw stri
 	case "SDK-CASE-043", "SDK-CASE-044", "SDK-CASE-045":
 		wantPrompts = 2
 	case "SDK-CASE-031", "SDK-CASE-046", "SDK-CASE-047":
+	case "SDK-CASE-065":
+		if plan.Model != "group/free-worker" {
+			return errors.New("codex: unexpected model for the execution failure case")
+		}
 	default:
 		return errors.New("unsupported Codex admission case")
 	}
@@ -85,6 +89,7 @@ func AcceptAdmission(ctx context.Context, mock *mocktest.Session, root, raw stri
 		return errors.Join(err, errors.New("missing Codex initialize"))
 	}
 	var start types.ThreadStartParams
+	var resumeEffort string
 	var terminalRefresh chan struct{}
 	for _, frame := range frames {
 		if frame.Direction != "c2s" {
@@ -100,6 +105,18 @@ func AcceptAdmission(ctx context.Context, mock *mocktest.Session, root, raw stri
 		if request.Method == "thread/start" {
 			if err := json.Unmarshal(request.Params, &start); err != nil {
 				return err
+			}
+		}
+		if plan.CaseID == "SDK-CASE-044" && request.Method == "thread/resume" {
+			var resume types.ThreadResumeParams
+			if err := json.Unmarshal(request.Params, &resume); err != nil {
+				return err
+			}
+			config, _ := resume.Config.Get()
+			if raw, ok := config["model_reasoning_effort"]; ok {
+				if err := json.Unmarshal(raw, &resumeEffort); err != nil {
+					return fmt.Errorf("decode recorded resume effort: %w", err)
+				}
 			}
 		}
 		if request.Method == "thread/backgroundTerminals/list" && terminalRefresh == nil {
@@ -192,6 +209,41 @@ func AcceptAdmission(ctx context.Context, mock *mocktest.Session, root, raw stri
 		return err
 	}
 	out := json.NewEncoder(deliveries)
+	if plan.CaseID == "SDK-CASE-065" {
+		if err := runFailureTurn(ctx, session, stream, plan.Prompts[0], out); err != nil {
+			return err
+		}
+		if err := writer.waitForRefresh(ctx); err != nil {
+			return err
+		}
+		if err := session.Close(ctx); err != nil {
+			return err
+		}
+		if err := session.Wait(ctx); err != nil {
+			return err
+		}
+		if err := core.Stop(ctx); err != nil {
+			return err
+		}
+		if err := core.Wait(ctx); err != nil {
+			return err
+		}
+		for {
+			event, err := stream.Next(ctx)
+			if errors.Is(err, io.EOF) {
+				if waits.Load() != 1 {
+					return errors.New("codex: failure replay did not wait for its only transport")
+				}
+				return nil
+			}
+			if err != nil {
+				return err
+			}
+			if err := out.Encode(event); err != nil {
+				return err
+			}
+		}
+	}
 	first, err := writer.runAdmissionTurn(ctx, session, stream, plan.Prompts[0], server != nil, token, out)
 	if err != nil {
 		return err
@@ -217,6 +269,9 @@ func AcceptAdmission(ctx context.Context, mock *mocktest.Session, root, raw stri
 		if plan.CaseID == "SDK-CASE-045" {
 			firstWant, secondWant = "CEDAR_OPEN_045", "WILLOW_RESUME_045"
 			options.AdditionalSystemPrompt = plan.Scenario.Parameters.AdditionalSystemPrompt.Resume
+		} else {
+			// Older 044 requests omit this override even when the response reports an effort.
+			options.Config.Effort = resumeEffort
 		}
 		if !admissionText(first.text, firstWant) {
 			return errors.New("unexpected result before ordinary resume")

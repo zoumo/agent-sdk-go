@@ -61,7 +61,7 @@ func Read() (*Manifest, string, error) {
 	if m.SchemaVersion != 1 || len(m.Materials) == 0 {
 		return nil, "", errors.New("invalid or empty builtin manifest; regenerate")
 	}
-	catalog := data.Scenarios()
+	catalog := data.Behavior()
 	for name, hash := range m.Catalog {
 		b, e := fs.ReadFile(catalog, name)
 		if e != nil {

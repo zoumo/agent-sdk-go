@@ -76,7 +76,7 @@ func prepareMultiRecordTransactionFixture(t *testing.T) string {
 	t.Setenv("HOME", home)
 	t.Setenv("CODEX_HOME", config)
 	fixtureDir := filepath.Join(root, "fixture")
-	_, err := Prepare(PrepareOptions{FixtureDir: fixtureDir, Agent: "codex", Case: "SDK-CASE-032"})
+	_, err := Prepare(PrepareOptions{FixtureDir: fixtureDir, Agent: "codex", Case: "session.disconnect-remote"})
 	require.NoError(t, err)
 	return fixtureDir
 }
@@ -91,7 +91,7 @@ func prepareOfficialRecordTransactionFixture(t *testing.T) (fixtureDir, mockTemp
 	t.Setenv("HOME", home)
 	t.Setenv("CODEX_HOME", config)
 	fixtureDir = filepath.Join(root, "fixture")
-	_, err := Prepare(PrepareOptions{FixtureDir: fixtureDir, Agent: "codex", Case: "SDK-CASE-001"})
+	_, err := Prepare(PrepareOptions{FixtureDir: fixtureDir, Agent: "codex", Case: "conversation.follow-up"})
 	require.NoError(t, err)
 
 	activity, err := BeginOfficial(fixtureDir, "record")

@@ -24,6 +24,7 @@ import (
 )
 
 var (
+	_ agent.BackgroundCanceler       = (*session)(nil)
 	_ agent.PendingInteractionReader = (*session)(nil)
 	_ agent.Session                  = (*session)(nil)
 	_ agent.Injector                 = (*session)(nil)

@@ -16,7 +16,7 @@ import (
 // Closing mock input before the first request produces a durable failed execution.
 func TestReadExecutionReport(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "fixture")
-	fixture, err := replay.Prepare(replay.PrepareOptions{FixtureDir: dir, Agent: "codex", Case: "SDK-CASE-001"})
+	fixture, err := replay.Prepare(replay.PrepareOptions{FixtureDir: dir, Agent: "codex", Case: "conversation.follow-up"})
 	require.NoError(t, err)
 	output, err := os.OpenFile(os.DevNull, os.O_WRONLY, 0)
 	require.NoError(t, err)

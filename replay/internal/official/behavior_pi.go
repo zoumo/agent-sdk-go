@@ -53,9 +53,7 @@ func piOfficialAssertions(selected *catalog.BehaviorSelection, report tool.Objec
 	}
 	ids := make([]string, 0, len(locations))
 	for id := range locations {
-		if selected.Assertions[id] != "" {
-			ids = append(ids, id)
-		}
+		ids = append(ids, id)
 	}
 	slices.Sort(ids)
 	var assertions []catalog.BehaviorAssertion

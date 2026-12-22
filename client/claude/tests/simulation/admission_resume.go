@@ -23,6 +23,8 @@ import (
 const AdmissionResumePeerEnv = "SDK_SIMULATION_CLAUDE_RESUME_PEER"
 
 type admissionResumePeer struct {
+	FailureModel                                string
+	MCP                                         *admissionMCPPeer
 	Fixture, ExecutionID, SessionID, Completion string
 	RecordedVersion, ProbeVersion               string
 	Workspace, Config, AppendInstruction        string
@@ -207,10 +209,20 @@ func RunAdmissionResumePeer(ctx context.Context, value string, args []string, st
 	if err := json.Unmarshal([]byte(value), &peer); err != nil {
 		return err
 	}
+	if peer.FailureModel != "" {
+		defer func() {
+			if err != nil {
+				_ = os.WriteFile(peer.Completion+".error", []byte(err.Error()), 0o600)
+			}
+		}()
+	}
+	if peer.MCP != nil {
+		return peer.MCP.run(args, stdin, stdout)
+	}
 	if !claude.SupportsSessionDataVersion(peer.RecordedVersion) {
 		return fmt.Errorf("claude: Replay resume recorded version %q is unsupported", peer.RecordedVersion)
 	}
-	if len(args) == 1 && args[0] == "--version" {
+	if (len(args) == 1 || peer.FailureModel != "") && len(args) > 0 && args[len(args)-1] == "--version" {
 		_, err := fmt.Fprintln(stdout, peer.ProbeVersion)
 		return err
 	}
@@ -221,9 +233,17 @@ func RunAdmissionResumePeer(ctx context.Context, value string, args []string, st
 	if cwd != peer.Workspace || os.Getenv("CLAUDE_CONFIG_DIR") != peer.Config {
 		return errors.New("claude: Core resume process did not use its saved-session workspace and config")
 	}
-	resume, err := admissionArgument(args, "--resume")
-	if err != nil || resume != peer.SessionID {
-		return errors.New("claude: Core did not pass the exact native resume ID")
+	connection := "probe"
+	if peer.FailureModel != "" {
+		connection = "main"
+		if err := checkFailureArgs(args, peer.FailureModel); err != nil {
+			return err
+		}
+	} else {
+		resume, err := admissionArgument(args, "--resume")
+		if err != nil || resume != peer.SessionID {
+			return errors.New("claude: Core did not pass the exact native resume ID")
+		}
 	}
 	appendInstruction, err := admissionArgument(args, "--append-system-prompt")
 	if err != nil || appendInstruction != peer.AppendInstruction {
@@ -234,13 +254,18 @@ func RunAdmissionResumePeer(ctx context.Context, value string, args []string, st
 		return err
 	}
 	run, err := fixture.StartMockAgent(ctx, replay.MockAgentOptions{
-		Connection: "probe", ExecutionID: peer.ExecutionID,
+		Connection: connection, ExecutionID: peer.ExecutionID,
 	}, replay.StartMockAgentStreams{Reader: stdin, Writer: stdout, Stderr: stderr})
 	if err != nil {
 		return err
 	}
 	defer func() { err = errors.Join(err, run.Abort()) }()
-	if run.Start.ExecutionID != peer.ExecutionID || run.Start.Workspace != peer.Workspace || run.Start.Config != peer.Config {
+	if connection == "main" {
+		peer.ExecutionID = run.Start.ExecutionID
+		if err := os.WriteFile(peer.Completion+".id", []byte(peer.ExecutionID), 0o600); err != nil {
+			return err
+		}
+	} else if run.Start.ExecutionID != peer.ExecutionID || run.Start.Workspace != peer.Workspace || run.Start.Config != peer.Config {
 		return errors.New("claude: probe switched to a different Replay execution or storage")
 	}
 	select {

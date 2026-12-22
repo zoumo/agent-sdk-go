@@ -151,7 +151,7 @@ func sample(t *testing.T, id string) preparationOptions {
 func TestSharedMaterialsContainNoExecutableSteps(t *testing.T) {
 	repository, err := testutil.RepositoryRoot()
 	require.NoError(t, err)
-	o := preparationOptions{Materials: filepath.Join(repository, "replay", "data", "scenarios"), Case: "SDK-CASE-008", Provider: "claude"}
+	o := preparationOptions{Materials: filepath.Join(repository, "replay", "data", "behavior"), Case: "SDK-CASE-008", Provider: "claude"}
 	p, e := loadMaterials(o)
 	require.NoError(t, e)
 	require.NotContains(t, tool.Obj(p["scenario"]), "steps")
@@ -285,5 +285,5 @@ type preparationOptions struct {
 }
 
 func loadMaterials(o preparationOptions) (tool.Object, error) {
-	return catalog.Resolve(testdata.Scenarios(), catalog.ResolveInput{Mode: o.Mode, Materials: o.Materials, Case: o.Case, Provider: o.Provider, Model: o.Model})
+	return catalog.Resolve(testdata.Behavior(), catalog.ResolveInput{Mode: o.Mode, Materials: o.Materials, Case: o.Case, Provider: o.Provider, Model: o.Model})
 }

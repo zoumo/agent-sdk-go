@@ -17,12 +17,12 @@ import (
 )
 
 func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session, out io.Writer) (err error) {
-	var plan antigravityPlan
-	data, err := os.ReadFile(filepath.Join(root, "plan.json"))
+	plan, err := readAntigravityPlan(root)
 	if err != nil {
 		return err
 	}
-	if err := json.Unmarshal(data, &plan); err != nil {
+	coreConfig, err := plan.coreConfig(plan.transportLimits())
+	if err != nil {
 		return err
 	}
 	if plan.CaseID == "SDK-CASE-040" {
@@ -79,31 +79,29 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 	if hasWorkflow {
 		limits.MaxPendingFrames = workflow.maxPendingFrames
 	}
-	core := antigravity.New(antigravity.Config{
-		AuthMethod: "gemini-api-key",
-		Limits:     limits,
-		ClientFactory: func(ctx context.Context, options native.ProcessOptions) (*native.Client, error) {
-			factoryCalls++
-			var err error
-			run, err = mock.NewRun(ctx, mocktest.RunOptions{Connection: connection, ExecutionID: executionID})
-			if err != nil {
-				factoryErr = err
-				return nil, err
+	coreConfig.Limits = limits
+	coreConfig.ClientFactory = func(ctx context.Context, options native.ProcessOptions) (*native.Client, error) {
+		factoryCalls++
+		var err error
+		run, err = mock.NewRun(ctx, mocktest.RunOptions{Connection: connection, ExecutionID: executionID})
+		if err != nil {
+			factoryErr = err
+			return nil, err
+		}
+		executionID = run.Start.ExecutionID
+		input := run.Writer
+		if connection == "probe" && plan.CaseID == "SDK-CASE-043" {
+			input = antigravityHistoryReplayInput{
+				WriteCloser: run.Writer,
+				consumed:    run.FullConsumption(),
+				done:        run.Done(),
+				canceled:    ctx.Done(),
 			}
-			executionID = run.Start.ExecutionID
-			input := run.Writer
-			if connection == "probe" && plan.CaseID == "SDK-CASE-043" {
-				input = antigravityHistoryReplayInput{
-					WriteCloser: run.Writer,
-					consumed:    run.FullConsumption(),
-					done:        run.Done(),
-					canceled:    ctx.Done(),
-				}
-			}
-			client, err = native.Attach(input, run.Reader, options.ConnectionOptions)
-			return client, err
-		},
-	})
+		}
+		client, err = native.Attach(input, run.Reader, options.ConnectionOptions)
+		return client, err
+	}
+	core := antigravity.New(coreConfig)
 	if _, err := core.Start(ctx); err != nil {
 		return err
 	}
@@ -182,7 +180,10 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 		return mcpScenario.run(ctx, session, stream, out, root, plan.Prompts)
 	}
 	if plan.CaseID == "SDK-CASE-012" {
-		return antigravityHeldFileApprovalTurn(ctx, session, stream, out, plan.Project, plan.Prompts[0])
+		if err := antigravityHeldFileApprovalTurn(ctx, session, stream, out, plan.Project, plan.Prompts[0]); err != nil {
+			return err
+		}
+		return writeAntigravityChecks(out, "pending-event", "pending-control", "completion")
 	}
 	for index, expected := range want {
 		resume := (plan.CaseID == "SDK-CASE-001" && index == 2) ||
@@ -196,6 +197,9 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 			}
 			connection, run, factoryErr = "probe", nil, nil
 			opts.AdditionalSystemPrompt = instructions.Resume
+			if plan.CaseID == "SDK-CASE-044" {
+				opts.Config.Effort = plan.ReasoningEffort
+			}
 			session, err = core.Resume(ctx, agent.ResumeOptions{SessionID: resumeID, OpenOptions: opts})
 			if err != nil {
 				return finishAntigravityRun(ctx, run, nil, errors.Join(err, factoryErr))
@@ -240,6 +244,18 @@ func acceptAntigravity(ctx context.Context, root string, mock *mocktest.Session,
 	return nil
 }
 
+func readAntigravityPlan(root string) (antigravityPlan, error) {
+	var plan antigravityPlan
+	data, err := os.ReadFile(filepath.Join(root, "plan.json"))
+	if err != nil {
+		return plan, err
+	}
+	if err := json.Unmarshal(data, &plan); err != nil {
+		return plan, err
+	}
+	return plan, nil
+}
+
 func observeAntigravityTurn(out io.Writer, caseID string, turn int) error {
 	switch caseID {
 	case "SDK-CASE-001":
@@ -249,6 +265,14 @@ func observeAntigravityTurn(out io.Writer, caseID string, turn int) error {
 		case 1:
 			return writeAntigravityChecks(out, "second-result")
 		}
+	case "SDK-CASE-002", "SDK-CASE-003":
+		return writeAntigravityChecks(out, "native-content", "content-result")
+	case "SDK-CASE-004":
+		return writeAntigravityChecks(out, "blocks", "text-instruction", "attachment-results")
+	case "SDK-CASE-013", "SDK-CASE-014":
+		return writeAntigravityChecks(out, "native-question", "answer", "result")
+	case "SDK-CASE-015":
+		return writeAntigravityChecks(out, "question", "answer", "result")
 	case "SDK-CASE-008", "SDK-CASE-009":
 		return writeAntigravityChecks(out, "request", "decision", "side-effect")
 	case "SDK-CASE-030":
@@ -344,6 +368,11 @@ func antigravityTurn(
 		}
 		if err := fileApproval.observe(event.Payload); err != nil {
 			return err
+		}
+		if caseID == "SDK-CASE-044" || caseID == "SDK-CASE-030" {
+			if err := json.NewEncoder(out).Encode(event); err != nil {
+				return err
+			}
 		}
 		switch payload := event.Payload.(type) {
 		case agent.MessageChunk:

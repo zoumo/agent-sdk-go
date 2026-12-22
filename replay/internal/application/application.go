@@ -53,11 +53,11 @@ type PrepareOptions struct {
 	Agent            string
 	Case             string
 	Variant          string
-	BaselineCase     string
 	Plan             string
 	Recording        string
 	Model            string
 	InitialModel     string
+	AuthMode         string
 	HistorySeed      string
 	ProtocolBytes    int64
 	StderrBytes      int64
@@ -104,11 +104,11 @@ func Prepare(o PrepareOptions) (*Fixture, error) {
 		Agent:            o.Agent,
 		Case:             o.Case,
 		Variant:          o.Variant,
-		BaselineCase:     o.BaselineCase,
 		Plan:             o.Plan,
 		Recording:        o.Recording,
 		Model:            o.Model,
 		InitialModel:     o.InitialModel,
+		AuthMode:         o.AuthMode,
 		HistorySeed:      o.HistorySeed,
 		ProtocolBytes:    o.ProtocolBytes,
 		StderrBytes:      o.StderrBytes,

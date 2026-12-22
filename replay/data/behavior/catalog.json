@@ -88,10 +88,10 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-001",
+          "materialId": "SDK-CASE-001",
           "preconditions": "创建一个隔离会话。为两轮准备不同输入和不同应答标记",
           "steps": [
-            "提交第一条文本并等到执行结果",
+            "提交第一条文本并等到执行结果。user.message 为可选原生回显，单独记录实时、历史及执行中追加输入的来源",
             "保持同一会话和观察入口，提交第二条文本",
             "等到第二次执行结果，再关闭会话"
           ],
@@ -122,7 +122,7 @@
       "executions": [
         {
           "variant": "image",
-          "legacyCase": "SDK-CASE-002",
+          "materialId": "SDK-CASE-002",
           "preconditions": "准备一张包含独立标记的图片。文件名和提示词省略标记",
           "steps": [
             "打开会话，通过公开 StartOrSteer 提交原生图片输入",
@@ -136,7 +136,7 @@
         },
         {
           "variant": "document",
-          "legacyCase": "SDK-CASE-003",
+          "materialId": "SDK-CASE-003",
           "preconditions": "准备一份包含独立标记的文档。文件名和提示词省略标记",
           "steps": [
             "打开会话，通过公开 StartOrSteer 提交原生文档输入",
@@ -150,13 +150,13 @@
         },
         {
           "variant": "audio",
-          "legacyCase": "SDK-CASE-052",
+          "materialId": "SDK-CASE-052",
           "preconditions": "制作带独立口述标记的音频。文件名和提示词省略标记",
           "steps": [
             "打开会话，通过公开 StartOrSteer 提交原生音频输入",
             "等待结果并关闭"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "native-audio": [
               "native-content",
               "audio-scope"
@@ -177,7 +177,7 @@
         },
         {
           "variant": "pdf",
-          "legacyCase": "SDK-CASE-063",
+          "materialId": "SDK-CASE-063",
           "preconditions": "准备正文中含独立标记的 PDF。文件名和提示词省略标记",
           "steps": [
             "打开会话，将 PDF 作为包含字节的 EmbeddedResource 提交",
@@ -191,7 +191,7 @@
         },
         {
           "variant": "video",
-          "legacyCase": "SDK-CASE-064",
+          "materialId": "SDK-CASE-064",
           "preconditions": "准备带独立颜色顺序的视频。文件名和提示词省略颜色",
           "steps": [
             "打开会话，将视频作为包含字节的 EmbeddedResource 提交",
@@ -205,13 +205,13 @@
         },
         {
           "variant": "resource-link",
-          "legacyCase": "SDK-CASE-053",
+          "materialId": "SDK-CASE-053",
           "preconditions": "准备回环资源服务和独立媒体标记。链接、描述、文件名和提示词省略标记",
           "steps": [
             "打开会话，以媒体附件提交链接",
             "核对服务读取及回传结果后收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "native-attachment": [
               "link-source"
             ],
@@ -246,13 +246,13 @@
       "executions": [
         {
           "variant": "text-image",
-          "legacyCase": "SDK-CASE-004",
+          "materialId": "SDK-CASE-004",
           "preconditions": "准备独立图片标记和明确的文本指令。文本省略图片标记",
           "steps": [
             "打开会话，通过一次 StartOrSteer 按顺序提交文本和图片",
             "等待同一次执行结果并关闭"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "input-blocks": [
               "blocks"
             ],
@@ -269,13 +269,13 @@
         },
         {
           "variant": "text-image-document",
-          "legacyCase": "SDK-CASE-050",
+          "materialId": "SDK-CASE-050",
           "preconditions": "为图片和内嵌文档分别生成独立标记。文本指令、文件名及另一附件省略相应标记",
           "steps": [
             "打开会话，通过一次 StartOrSteer 按顺序提交文本、图片及内嵌文档",
             "等待同一次执行结果并关闭"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "native-blocks": [
               "blocks"
             ],
@@ -304,14 +304,14 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-005",
+          "materialId": "SDK-CASE-005",
           "preconditions": "准备同一会话中的长任务，以及第二条非空且唯一的文本",
           "steps": [
             "提交首轮并等到真实进度",
             "在执行期间通过 StartOrSteer 追加文本",
             "核对原生连接上的第二次发送，再关闭会话"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "progress-before-send": [
               "progress-before-send"
             ],
@@ -338,7 +338,7 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-006",
+          "materialId": "SDK-CASE-006",
           "preconditions": "在隔离工作区创建含两个已知数字的文件，并将所需文件工具准备到位",
           "steps": [
             "打开会话并要求读取数字、计算和值写入",
@@ -363,7 +363,7 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-007",
+          "materialId": "SDK-CASE-007",
           "preconditions": "在隔离会话注册受控应用工具，准备工具回传的唯一标记",
           "steps": [
             "提交要求调用已注册工具的输入",
@@ -388,7 +388,7 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-008",
+          "materialId": "SDK-CASE-008",
           "preconditions": "启用文件写入请求的人工审批。在隔离工作区选一个尚不存在的目标文件",
           "steps": [
             "提交会触发受控写入的输入",
@@ -414,7 +414,7 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-009",
+          "materialId": "SDK-CASE-009",
           "preconditions": "启用文件写入请求的人工审批。在隔离工作区选一个尚不存在的目标文件",
           "steps": [
             "提交会触发受控写入的输入",
@@ -441,7 +441,7 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-010",
+          "materialId": "SDK-CASE-010",
           "preconditions": "启用受控命令的人工审批。准备无副作用命令及其唯一结果标记",
           "steps": [
             "提交要求执行受控命令的输入",
@@ -467,7 +467,7 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-011",
+          "materialId": "SDK-CASE-011",
           "preconditions": "启用受控命令的人工审批。准备一个只有执行才会产生的独立标记",
           "steps": [
             "提交要求执行受控命令的输入",
@@ -494,7 +494,7 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-062",
+          "materialId": "SDK-CASE-062",
           "preconditions": "启用普通命令的人工审批并准备独立文件标记。",
           "steps": [
             "提交一次受控命令并观察审批",
@@ -527,7 +527,7 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-012",
+          "materialId": "SDK-CASE-012",
           "preconditions": "启用人工审批并配置会在审批持有期间产生独立原生事件的任务。准备一个可关联的控制操作",
           "steps": [
             "提交输入，等到实际审批并保留其未决状态",
@@ -554,7 +554,7 @@
       "executions": [
         {
           "variant": "single-choice",
-          "legacyCase": "SDK-CASE-013",
+          "materialId": "SDK-CASE-013",
           "preconditions": "准备受控原生单选提问和可识别的选择值",
           "steps": [
             "提交任务并收到原生提问",
@@ -568,7 +568,7 @@
         },
         {
           "variant": "free-text",
-          "legacyCase": "SDK-CASE-014",
+          "materialId": "SDK-CASE-014",
           "preconditions": "准备受控原生自由文本提问和独立答案文本",
           "steps": [
             "提交任务并收到原生提问",
@@ -593,7 +593,7 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-015",
+          "materialId": "SDK-CASE-015",
           "preconditions": "准备包含至少两道题的同一个原生提问，给各题准备独立答案",
           "steps": [
             "提交任务并等到单个多题请求",
@@ -618,7 +618,7 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-016",
+          "materialId": "SDK-CASE-016",
           "preconditions": "在隔离会话启用可产生可辨识结果的单个直接子 Agent",
           "steps": [
             "提交委派任务",
@@ -642,7 +642,7 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-017",
+          "materialId": "SDK-CASE-017",
           "preconditions": "准备会实际派生子和孙 Agent 的任务。每层任务输出独立标记",
           "steps": [
             "提交两层委派并观察原生关系和每层结果",
@@ -666,7 +666,7 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-018",
+          "materialId": "SDK-CASE-018",
           "preconditions": "准备两个可同时运行的子任务，各有独立输出标记和可观测活动边界",
           "steps": [
             "在同一根任务发起两个子任务",
@@ -690,7 +690,7 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-019",
+          "materialId": "SDK-CASE-019",
           "preconditions": "准备会在根执行结束后继续工作的后台子任务，使用可观测屏障控制其完成",
           "steps": [
             "提交后台委派",
@@ -716,7 +716,7 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-020",
+          "materialId": "SDK-CASE-020",
           "preconditions": "准备包含可过滤子详情和受保护事件的同一材料。创建分别采用 preserve 和 suppress 的独立会话执行",
           "steps": [
             "分别在 Open 前设置策略并运行同一委派",
@@ -745,7 +745,7 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-021",
+          "materialId": "SDK-CASE-021",
           "preconditions": "选定一个 provider 可配置的明确模型 ID，准备受控任务",
           "steps": [
             "使用显式模型打开会话",
@@ -771,7 +771,7 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-022",
+          "materialId": "SDK-CASE-022",
           "preconditions": "准备原生模型 A、不同的模型 B，以及可观察的配置读回",
           "steps": [
             "用 A 打开会话，在任何 prompt 前请求 B",
@@ -803,7 +803,7 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-023",
+          "materialId": "SDK-CASE-023",
           "preconditions": "准备两个不同的原生模型 A、B 和两个可关联的任务",
           "steps": [
             "用 A 打开并完成第一轮",
@@ -830,7 +830,7 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-024",
+          "materialId": "SDK-CASE-024",
           "preconditions": "准备可观察实际进度的长任务及与当前值不同的模型",
           "steps": [
             "打开会话并启动任务",
@@ -856,7 +856,7 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-025",
+          "materialId": "SDK-CASE-025",
           "preconditions": "选择该 provider 的独立原生思考模式及所需参数",
           "steps": [
             "传入模式打开会话，观察原生启动与配置",
@@ -880,7 +880,7 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-026",
+          "materialId": "SDK-CASE-026",
           "preconditions": "准备支持预算变更的会话和已知的初始、更新 token 数",
           "steps": [
             "打开会话并请求变更思考预算",
@@ -902,13 +902,13 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-027",
+          "materialId": "SDK-CASE-027",
           "preconditions": "选择受支持的原生 effort A，准备独立任务",
           "steps": [
             "使用 A 打开会话并核对原生创建请求及配置",
             "提交任务，观察结果并关闭"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "creation-effort": [
               "creation-effort"
             ]
@@ -939,14 +939,14 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-027",
+          "materialId": "SDK-CASE-027",
           "preconditions": "准备不同的 effort A 和 B。在本次执行中以 A 打开会话，完成第一轮并采集更新前配置",
           "steps": [
             "首轮结束后通过 Session 配置入口请求更新到 B",
             "核对原生更新回执和更新后的观察值",
             "运行第二轮，观察结果并关闭"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "runtime-effort": [
               "runtime-effort"
             ]
@@ -980,7 +980,7 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-028",
+          "materialId": "SDK-CASE-028",
           "preconditions": "准备该 provider 的思考展示选项及一个可关联任务",
           "steps": [
             "以选定展示配置打开会话并核对原生请求和响应",
@@ -1003,7 +1003,7 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-029",
+          "materialId": "SDK-CASE-029",
           "preconditions": "显式选择根会话模型，准备会实际创建子 Agent 的任务",
           "steps": [
             "打开根会话并观察实际配置",
@@ -1029,7 +1029,7 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-030",
+          "materialId": "SDK-CASE-030",
           "preconditions": "准备可观察首个执行进度且能受控停住的任务",
           "steps": [
             "提交任务，等待进度后发送中断",
@@ -1044,6 +1044,28 @@
       ]
     },
     {
+      "key": "session.execution-failure",
+      "goal": "session",
+      "title": "观察主轮执行错误与失败终态",
+      "assertions": {
+        "execution-failure": "真实失败执行交付原生错误及所属会话的失败终态，中断、正常结束和异常断连不能代替"
+      },
+      "executions": [
+        {
+          "materialId": "SDK-CASE-065",
+          "preconditions": "准备可触发原生执行失败的独立主轮",
+          "steps": [
+            "提交一次输入，等待主轮失败",
+            "核对原生错误、所属会话和执行终态"
+          ],
+          "publicPath": [
+            "agent.Session.StartOrSteer",
+            "agent.Session.Events"
+          ]
+        }
+      ]
+    },
+    {
       "key": "session.close-and-release",
       "goal": "session",
       "title": "关闭会话并释放会话自有资源",
@@ -1052,13 +1074,13 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-031",
+          "materialId": "SDK-CASE-031",
           "preconditions": "启动独立 Core 和 Session，登记可跟踪的会话自有资源并运行一轮任务",
           "steps": [
             "调用公开 Session.Close",
             "核对该会话的事件流及资源，再执行本次清理"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "session-close": [
               "session-close"
             ]
@@ -1082,14 +1104,14 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-031",
+          "materialId": "SDK-CASE-031",
           "preconditions": "启动独立 Core 和 Session，登记可跟踪的 Core 自有资源。运行一轮并关闭 Session",
           "steps": [
             "调用公开 Core.Stop 并核查 Core 自有资源",
             "再次调用 Stop",
             "分别尝试 Start、Open、Resume"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "core-stop": [
               "core-stop"
             ],
@@ -1125,7 +1147,7 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-032",
+          "materialId": "SDK-CASE-032",
           "preconditions": "准备有独立可检查入口的受控远端服务，并建立被测连接",
           "steps": [
             "通过 Session 或 SDK 连接完成一次交互并关闭被测连接",
@@ -1148,13 +1170,13 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-033",
+          "materialId": "SDK-CASE-033",
           "preconditions": "在显式存储范围内创建并完成一个会话，保存可核对的原生 ID 与元数据",
           "steps": [
             "结束会话后使用独立 SDK 历史入口列举范围",
             "按发现的 ID 读取元数据"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "independent-discovery": [
               "independent-discovery"
             ],
@@ -1179,7 +1201,7 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-034",
+          "materialId": "SDK-CASE-034",
           "preconditions": "创建父会话并实际委派子 Agent。保存子输出、确认完成并关闭原交互",
           "steps": [
             "使用独立历史入口在已知父 ID 下列举子身份",
@@ -1201,7 +1223,7 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-035",
+          "materialId": "SDK-CASE-035",
           "preconditions": "在本次材料的 setup 连接创建父会话并委派一个子 Agent。确认子完成及历史落盘，结束 setup 观察",
           "steps": [
             "在同次 execution 的独立正式观察连接附着同一父会话",
@@ -1224,7 +1246,7 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-036",
+          "materialId": "SDK-CASE-036",
           "preconditions": "在新会话执行并保存两次独立输入和回复，保留可核对的原生次序后关闭。确保至少有两个窗口的内容",
           "steps": [
             "通过独立历史入口用实际 cursor 或原生 offset 和 limit 连读至少两个窗口",
@@ -1246,7 +1268,7 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-037",
+          "materialId": "SDK-CASE-037",
           "preconditions": "建立新会话并完成基线查询。准备不出现在下一条查询中的唯一事实",
           "steps": [
             "空闲时使用原生仅上下文入口注入事实",
@@ -1279,7 +1301,7 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-038",
+          "materialId": "SDK-CASE-038",
           "preconditions": "建立新会话并让任务进入可观察的执行阶段。准备独立注入事实",
           "steps": [
             "在观察到进度后使用原生仅上下文入口注入事实",
@@ -1317,7 +1339,7 @@
       "executions": [
         {
           "variant": "root",
-          "legacyCase": "SDK-CASE-039",
+          "materialId": "SDK-CASE-039",
           "preconditions": "通过受控 MCP 工具配置触发 Codex 根 Thread 的默认审批",
           "steps": [
             "在根 Thread 提交输入",
@@ -1331,7 +1353,7 @@
         },
         {
           "variant": "child",
-          "legacyCase": "SDK-CASE-040",
+          "materialId": "SDK-CASE-040",
           "preconditions": "通过受控 MCP 工具配置触发 Codex 子 Thread 的默认审批。先在同一任务中创建该子 Thread",
           "steps": [
             "在根 Thread 触发委派和子调用",
@@ -1357,14 +1379,14 @@
       "executions": [
         {
           "variant": "turn",
-          "legacyCase": "SDK-CASE-041",
+          "materialId": "SDK-CASE-041",
           "preconditions": "在隔离会话启用额外沙箱权限审批。准备确实触发原生请求的受控操作",
           "steps": [
             "提交独立输入并获取原生请求",
             "通过原请求句柄仅授予当前 turn",
             "观察该决定的处理结果并收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "turn-grant": [
               "original-request",
               "granted-scope",
@@ -1379,14 +1401,14 @@
         },
         {
           "variant": "session",
-          "legacyCase": "SDK-CASE-041",
+          "materialId": "SDK-CASE-041",
           "preconditions": "在隔离会话启用额外沙箱权限审批。准备确实触发原生请求的受控操作",
           "steps": [
             "提交独立输入并获取原生请求",
             "通过原请求句柄授予当前 Session",
             "观察该决定的处理结果并收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "session-grant": [
               "original-request",
               "granted-scope",
@@ -1410,14 +1432,14 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-041",
+          "materialId": "SDK-CASE-041",
           "preconditions": "在隔离会话启用额外沙箱权限审批。准备确实触发原生请求的受控操作",
           "steps": [
             "提交独立输入并获取原生请求",
             "通过原请求句柄拒绝额外权限",
             "观察该决定的处理结果并收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "deny": [
               "deny"
             ]
@@ -1442,14 +1464,14 @@
       "executions": [
         {
           "variant": "form",
-          "legacyCase": "SDK-CASE-042",
+          "materialId": "SDK-CASE-042",
           "preconditions": "启动受控 MCP 服务，在本次独立调用只产生一个表单 elicitation。准备与 schema 匹配的表单值",
           "steps": [
             "提交触发任务并观察表单请求",
             "通过原句柄接受",
             "核对原生答复、工具结果和根任务结果并收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "accept": [
               "decision"
             ],
@@ -1465,14 +1487,14 @@
         },
         {
           "variant": "url",
-          "legacyCase": "SDK-CASE-049",
+          "materialId": "SDK-CASE-049",
           "preconditions": "启动受控 MCP 服务，在本次独立调用只产生一个URL elicitation。URL 使用受控测试地址，运行期间仅观察其值",
           "steps": [
             "提交触发任务并观察URL请求",
             "通过原句柄接受",
             "核对原生答复、工具结果和根任务结果并收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "accept": [
               "decision"
             ],
@@ -1503,14 +1525,14 @@
       "executions": [
         {
           "variant": "form",
-          "legacyCase": "SDK-CASE-042",
+          "materialId": "SDK-CASE-042",
           "preconditions": "启动受控 MCP 服务，在本次独立调用只产生一个表单 elicitation。记录事件和工具调用的身份",
           "steps": [
             "提交触发任务并观察表单请求",
             "通过原句柄拒绝",
             "核对原生答复、工具结果和根任务结果并收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "decline": [
               "decision"
             ],
@@ -1526,14 +1548,14 @@
         },
         {
           "variant": "url",
-          "legacyCase": "SDK-CASE-049",
+          "materialId": "SDK-CASE-049",
           "preconditions": "启动受控 MCP 服务，在本次独立调用只产生一个URL elicitation。URL 使用受控测试地址，运行期间仅观察其值",
           "steps": [
             "提交触发任务并观察URL请求",
             "通过原句柄拒绝",
             "核对原生答复、工具结果和根任务结果并收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "decline": [
               "decision"
             ],
@@ -1564,14 +1586,14 @@
       "executions": [
         {
           "variant": "form",
-          "legacyCase": "SDK-CASE-042",
+          "materialId": "SDK-CASE-042",
           "preconditions": "启动受控 MCP 服务，在本次独立调用只产生一个表单 elicitation。记录事件和工具调用的身份",
           "steps": [
             "提交触发任务并观察表单请求",
             "通过原句柄取消",
             "核对原生答复、工具结果和根任务结果并收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "cancel": [
               "decision"
             ],
@@ -1587,14 +1609,14 @@
         },
         {
           "variant": "url",
-          "legacyCase": "SDK-CASE-049",
+          "materialId": "SDK-CASE-049",
           "preconditions": "启动受控 MCP 服务，在本次独立调用只产生一个URL elicitation。URL 使用受控测试地址，运行期间仅观察其值",
           "steps": [
             "提交触发任务并观察URL请求",
             "通过原句柄取消",
             "核对原生答复、工具结果和根任务结果并收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "cancel": [
               "decision"
             ],
@@ -1624,13 +1646,13 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-043",
+          "materialId": "SDK-CASE-043",
           "preconditions": "在同一隔离会话执行两轮带独立标记的问答。保存原生 ID 与四条预期消息，结束交互",
           "steps": [
             "使用独立 SDK 主消息历史入口按原 ID 读取",
             "核对四条消息及读取期间的原生交互边界"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "saved-session": [
               "saved-session"
             ],
@@ -1653,17 +1675,24 @@
       "title": "按原会话 ID 恢复并继续对话",
       "assertions": {
         "same-session": "核对 Resume 使用已保存的原生 Session ID，返回同一非空 ID。",
-        "continuation-result": "Resume 后的新输入完成，助手回复第一轮给出的代码。第二轮提示不包含代码。"
+        "continuation-result": "Resume 后的新输入完成，助手回复第一轮给出的代码。第二轮提示不包含代码。",
+        "headless-start": "无终端的 SDK 驱动启动原生连接并完成会话交互",
+        "absolute-cwd": "Open 和 Resume 使用显式绝对工作目录",
+        "resume-model": "恢复同一原生会话时显式指定模型并核对原生请求",
+        "resume-effort": "恢复同一原生会话时显式指定推理强度并核对原生请求",
+        "execution-start": "恢复后的输入使同一会话进入 running",
+        "agent-message": "同一执行交付含保存标记的完整 agent.message",
+        "execution-end": "同一执行交付正常结束的 idle 事件"
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-044",
+          "materialId": "SDK-CASE-044",
           "preconditions": "打开隔离会话，首轮给出独立随机标记并观察结果，保存原生 ID 后关闭",
           "steps": [
             "对同一存储范围调用普通 Resume，传入已保存的原生 ID",
             "提交省略原标记的第二轮输入，观察结果并关闭"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "same-session": [
               "same-session"
             ],
@@ -1688,14 +1717,14 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-045",
+          "materialId": "SDK-CASE-045",
           "preconditions": "启动隔离 Core，使用只含本次标记的 AdditionalSystemPrompt。提示文本省略标记",
           "steps": [
             "向公开 Open 传入追加指令",
             "提交任务并核对原生配置及回复",
             "关闭会话与 Core"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "open-instruction": [
               "open-instruction"
             ]
@@ -1718,14 +1747,14 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-045",
+          "materialId": "SDK-CASE-045",
           "preconditions": "先用第一条追加指令打开独立会话并完成一轮，保存原生 ID 后关闭。准备含不同标记的新指令，第二轮提示文本省略两个标记",
           "steps": [
             "用原生 ID 通过普通 Resume 附着，传入新的 AdditionalSystemPrompt",
             "提交第二轮输入并核对原生配置与公开回复",
             "关闭会话与 Core"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "resume-instruction": [
               "resume-instruction"
             ]
@@ -1746,19 +1775,20 @@
       "assertions": {
         "tool-call": "所选传输上的受控服务收到实际 replay_token 调用，SDK 观察匹配工具 ID 和调用",
         "tool-result": "服务返回本次生成的标记，SDK 观察与同一工具 ID 关联的结果",
-        "execution-result": "同一执行的助手回复使用服务标记，用户输入省略该标记"
+        "execution-result": "同一执行的助手回复使用服务标记，用户输入省略该标记",
+        "native-lifecycle": "同一会话中 agent.tool_call 和终态 agent.tool_result 的原生 toolCallId、名称、provider 和 kind 一致，按原生阶段确认终态，独立于工具业务结果"
       },
       "executions": [
         {
           "variant": "stdio",
-          "legacyCase": "SDK-CASE-046",
+          "materialId": "SDK-CASE-046",
           "preconditions": "启动本地受控 stdio MCP 服务，令服务为本次执行生成唯一标记。用户输入省略标记",
           "steps": [
             "在 OpenOptions.MCPServers 使用实际命令和参数打开会话",
             "提交调用受控工具的任务，观察工具与执行结果",
             "关闭会话、Core 和受控服务"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "tool-call": [
               "tool-call"
             ],
@@ -1778,14 +1808,14 @@
         },
         {
           "variant": "streamable-http",
-          "legacyCase": "SDK-CASE-047",
+          "materialId": "SDK-CASE-047",
           "preconditions": "在隔离回环地址启动受控 Streamable HTTP MCP 服务，令服务为本次执行生成唯一标记。用户输入省略标记",
           "steps": [
             "在 OpenOptions.MCPServers 使用实际 HTTP 地址打开会话",
             "提交调用受控工具的任务，观察工具与执行结果",
             "关闭会话、Core 和受控服务"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "tool-call": [
               "tool-call"
             ],
@@ -1816,13 +1846,13 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-048",
+          "materialId": "SDK-CASE-048",
           "preconditions": "准备会产生可观察进度和原生调度证据的第一轮，以及唯一第二条文本",
           "steps": [
             "在第一轮活动期间提交第二条输入并获取公开 InputReceipt",
             "记录第二次输入的出站、接纳及调度证据，再关闭"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "send-receipt": [
               "send-receipt"
             ],
@@ -1852,14 +1882,14 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-051",
+          "materialId": "SDK-CASE-051",
           "preconditions": "创建有独立标记的保存历史，结束交互并保存原生会话 ID",
           "steps": [
             "使用 ResumeWithReplay 建立同一消费入口",
             "读历史直到完成事件，再提交独立新输入",
             "从同一入口收集实时结果并收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "replay-source": [
               "replay-source"
             ],
@@ -1889,14 +1919,14 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-054",
+          "materialId": "SDK-CASE-054",
           "preconditions": "在隔离会话注册无副作用 Go 工具，准备本次生成的独立返回标记",
           "steps": [
             "提交需要该工具的任务",
             "观察原生反向请求与 Go handler 参数，发送关联结果",
             "观察同一执行结果并收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "registration": [
               "registration"
             ],
@@ -1925,14 +1955,14 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-054",
+          "materialId": "SDK-CASE-054",
           "preconditions": "独立注册带握手屏障的 Go 工具。准备让本次 handler 保持未完成，直到收到关闭信号",
           "steps": [
             "提交需要该工具的任务并等到匹配的反向请求触发 handler",
             "保持 handler 阻塞时关闭 Session",
             "释放 handler，核对清理及原生通道"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "late-result": [
               "late-result"
             ]
@@ -1957,14 +1987,14 @@
       "executions": [
         {
           "variant": "elicitation-on",
-          "legacyCase": "SDK-CASE-055",
+          "materialId": "SDK-CASE-055",
           "preconditions": "为独立会话准备受控工具请求。显式打开 Elicitation并记录所需原生配置",
           "steps": [
             "通过 Open 传入本次 ToolOptions",
             "读取 EffectiveTools 并触发受控工具请求",
             "核对所选变体的原生边界并收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "elicitation-on": [
               "elicitation-on"
             ]
@@ -1980,14 +2010,14 @@
         },
         {
           "variant": "elicitation-off",
-          "legacyCase": "SDK-CASE-055",
+          "materialId": "SDK-CASE-055",
           "preconditions": "为独立会话准备受控工具请求。显式关闭 Elicitation并记录所需原生配置",
           "steps": [
             "通过 Open 传入本次 ToolOptions",
             "读取 EffectiveTools 并触发受控工具请求",
             "核对所选变体的原生边界并收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "elicitation-off": [
               "elicitation-off"
             ]
@@ -2003,14 +2033,14 @@
         },
         {
           "variant": "restrict-local",
-          "legacyCase": "SDK-CASE-055",
+          "materialId": "SDK-CASE-055",
           "preconditions": "为独立会话准备受控工具请求。显式启用 RestrictLocal并记录所需原生配置",
           "steps": [
             "通过 Open 传入本次 ToolOptions",
             "读取 EffectiveTools 并触发受控工具请求",
             "核对所选变体的原生边界并收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "restrict-local": [
               "restrict-local"
             ]
@@ -2035,13 +2065,13 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-056",
+          "materialId": "SDK-CASE-056",
           "preconditions": "创建隔离会话并完成一轮，保存原生 ID 和未归档元数据",
           "steps": [
             "对该 ID 调用 Archive",
             "独立读回相同 ID 的原生状态并收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "archive": [
               "archive"
             ]
@@ -2062,13 +2092,13 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-056",
+          "materialId": "SDK-CASE-056",
           "preconditions": "创建隔离会话并完成一轮。保存原生 ID，在本次执行先归档并读回已归档状态",
           "steps": [
             "对该 ID 调用 Unarchive",
             "独立读回相同 ID 的原生状态并收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "unarchive": [
               "unarchive"
             ]
@@ -2091,14 +2121,14 @@
       "executions": [
         {
           "variant": "open",
-          "legacyCase": "SDK-CASE-057",
+          "materialId": "SDK-CASE-057",
           "preconditions": "准备隔离工作区、可观察的权限行为和各次操作独立的临时夹具。准备受支持和明确不支持的预设值",
           "steps": [
             "使用该预设 Open 新会话",
             "核对原生显式映射，并通过受控操作验证生效范围",
             "用独立尝试验证 unsupported 并在结束后清理"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "open-preset": [
               "preset"
             ],
@@ -2123,14 +2153,14 @@
         },
         {
           "variant": "resume",
-          "legacyCase": "SDK-CASE-057",
+          "materialId": "SDK-CASE-057",
           "preconditions": "准备隔离工作区、可观察的权限行为和各次操作独立的临时夹具。准备受支持和明确不支持的预设值",
           "steps": [
             "先创建并关闭原会话，再用相同原生 ID 和当次预设 Resume",
             "核对原生显式映射，并通过受控操作验证生效范围",
             "用独立尝试验证 unsupported 并在结束后清理"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "resume-preset": [
               "preset"
             ],
@@ -2166,14 +2196,14 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-058",
+          "materialId": "SDK-CASE-058",
           "preconditions": "启动独立 Core。准备无敏感值的基底、覆盖、新增和附着专用环境键",
           "steps": [
             "用第一组 ProcessEnv 打开、执行并关闭",
             "用不同 ProcessEnv 恢复同一会话并执行",
             "观察新进程、对照会话及宿主，再关闭"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "open-env": [
               "open-env"
             ],
@@ -2203,14 +2233,14 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-059",
+          "materialId": "SDK-CASE-059",
           "preconditions": "准备可观测原生 Shell 并建立不同的宿主、Agent 和 Shell 观测值",
           "steps": [
             "使用指定 ShellEnv 打开会话",
             "要求执行受控 Shell 工具，记录工具结果及隔离对照",
             "关闭会话和 Core"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "shell-value": [
               "shell-value"
             ],
@@ -2241,14 +2271,14 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-060",
+          "materialId": "SDK-CASE-060",
           "preconditions": "在工作目录外的隔离附加目录创建带独立标记的文件。准备相同隔离规则的对照会话",
           "steps": [
             "使用显式附加目录打开并要求读取文件",
             "观察原生配置、文件工具结果及助手回复",
             "运行无授权的独立对照并收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "native-directories": [
               "native-directories"
             ],
@@ -2279,13 +2309,13 @@
       },
       "executions": [
         {
-          "legacyCase": "SDK-CASE-061",
+          "materialId": "SDK-CASE-061",
           "preconditions": "准备可观察原生入口 trace carrier 的测试对端，生成有效和无效 carrier",
           "steps": [
             "依次提交带有效 carrier、无 carrier 和无效 carrier 的请求",
             "记录原生入口和三个任务结果后收尾"
           ],
-          "legacyChecks": {
+          "driverChecks": {
             "carrier-propagated": [
               "carrier-propagated"
             ],

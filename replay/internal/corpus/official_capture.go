@@ -121,6 +121,7 @@ func (v *Validation) captureIsolation(replay, prefix string, plan, fixture, exec
 	prepared := v.Read(replay, prefix+"prepared-plan.json")
 	switch receipt["schemaVersion"] {
 	case float64(1):
+		v.Check(plan["authMode"] == nil, "legacy recording isolation cannot bind official-login authentication")
 		v.Check(receipt["method"] == "native-preparation" && receipt["policy"] == "personal-skills-v1" && evidenceFixtureID(receipt) == evidenceFixtureID(fixture) && receipt["executionId"] == execution["executionId"] && receipt["toolSHA256"] == fixtureToolSHA256(fixture), "recording-time native isolation evidence is missing or differs")
 		v.Check(receipt["preparedPlanSHA256"] == v.Digest(replay, prefix+"prepared-plan.json"), "prepared isolation plan hash differs")
 		derived := tool.Object{}
@@ -144,6 +145,7 @@ func (v *Validation) captureIsolation(replay, prefix string, plan, fixture, exec
 		v.Check(materialReference["path"] == "runtime/executions/"+executionID+"/material-plan.json" && materialReference["sha256"] == v.Digest(replay, prefix+"material-plan.json"), "recording isolation material-plan reference differs")
 		v.Check(reflect.DeepEqual(materialPlan, plan) && reflect.DeepEqual(MaterialPlanFromRuntime(prepared), materialPlan), "sealed plan differs from its isolated runtime plan")
 		v.Check(native["sha256"] == plan["cliSHA256"] && reflect.DeepEqual(native["args"], plan["args"]), "native isolation invocation differs from sealed plan")
+		v.Check(ValidateAntigravityAuthBinding(plan, receipt) == nil, "recording isolation authentication mode differs from sealed plan")
 	default:
 		v.Check(false, "unsupported recording isolation schemaVersion")
 	}

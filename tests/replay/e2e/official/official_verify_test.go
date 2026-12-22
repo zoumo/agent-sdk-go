@@ -17,7 +17,7 @@ func TestOfficialVerifyInstalledChain(t *testing.T) {
 		t.Run(mode, func(t *testing.T) {
 			agent, drivers, env := conformance.IsolatedCommands(t, t.TempDir(), "codex")
 			conformance.SetControlledOfficialDriver(t, drivers, "local")
-			fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-001", "--model", "synthetic-model")
+			fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "conversation.follow-up", "--model", "synthetic-model")
 			conformance.RecordControlledOfficial(t, env, fixtureDir, agent)
 			material := conformance.LatestCapture(t, fixtureDir)
 			materialRoot := conformance.FixtureMaterialRoot(t, fixtureDir, material)
@@ -140,7 +140,7 @@ func TestOfficialVerifyInstalledChain(t *testing.T) {
 }
 
 func TestOfficialVerifyExportAndConnections(t *testing.T) {
-	for _, caseID := range []string{"SDK-CASE-001", "SDK-CASE-032"} {
+	for _, caseID := range []string{"conversation.follow-up", "session.disconnect-remote"} {
 		t.Run(caseID, func(t *testing.T) {
 			agent, drivers, env := conformance.IsolatedCommands(t, t.TempDir(), "codex")
 			conformance.SetControlledOfficialDriver(t, drivers, "local")
@@ -149,7 +149,7 @@ func TestOfficialVerifyExportAndConnections(t *testing.T) {
 			conformance.MustRun(t, env, t.TempDir(), "", "official", "verify", "--fixture-dir", fixtureDir)
 			_, first := conformance.LatestOfficialVerification(t, fixtureDir)
 			expected := 1
-			if caseID == "SDK-CASE-032" {
+			if caseID == "session.disconnect-remote" {
 				expected = 2
 			}
 			require.Len(t, conformance.Array(conformance.Obj(conformance.Array(first["executions"])[0])["connections"]), expected)
@@ -175,7 +175,7 @@ func TestOfficialVerifyExportAndConnections(t *testing.T) {
 			}
 			corpus := conformance.NewSyntheticCorpus(t)
 			oldIndex := conformance.ReadFile(t, corpus.Index)
-			failed := conformance.RunTool(t, env, t.TempDir(), "", "official", "verify", "--fixture-dir", imported, "--index", corpus.Index, "--scenarios", corpus.Scenarios, "--archive", corpus.Archive)
+			failed := conformance.RunTool(t, env, t.TempDir(), "", "official", "verify", "--fixture-dir", imported, "--index", corpus.Index, "--behavior", corpus.BehaviorDir, "--archive", corpus.Archive)
 			require.Equal(t, 1, failed.Code)
 			rejectedRoot, verified := conformance.LatestOfficialVerification(t, imported)
 			require.Equal(t, "passed", verified["status"])
@@ -189,7 +189,7 @@ func TestOfficialVerifyExportAndConnections(t *testing.T) {
 func TestOfficialVerifyDoesNotTransferEvidence(t *testing.T) {
 	agent, drivers, env := conformance.IsolatedCommands(t, t.TempDir(), "codex")
 	conformance.SetControlledOfficialDriver(t, drivers, "local")
-	fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-001", "--model", "synthetic-model")
+	fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "conversation.follow-up", "--model", "synthetic-model")
 	conformance.RecordControlledOfficial(t, env, fixtureDir, agent)
 	conformance.MustRun(t, env, t.TempDir(), "", "official", "verify", "--fixture-dir", fixtureDir)
 	oldRoot, old := conformance.LatestOfficialVerification(t, fixtureDir)
@@ -213,7 +213,7 @@ func TestOfficialVerifyDoesNotTransferEvidence(t *testing.T) {
 // archive/index replacement path. No new origin fields are invented for it.
 func TestOfficialVerifyLegacyAdmission(t *testing.T) {
 	agent, drivers, env := conformance.IsolatedCommands(t, t.TempDir(), "codex")
-	fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-001")
+	fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "conversation.follow-up")
 	conformance.InstallDriver(t, drivers, "codex", "record")
 	conformance.MustRun(t, env, t.TempDir(), "", "official", "record", "--fixture-dir", fixtureDir, "--cmd", agent, "--", "app-server", "--listen", "stdio://")
 	conformance.InstallDriver(t, drivers, "codex", "verify")
@@ -221,7 +221,7 @@ func TestOfficialVerifyLegacyAdmission(t *testing.T) {
 	before := conformance.ReadFile(t, corpus.Index)
 	lock := strings.TrimSuffix(corpus.Index, filepath.Ext(corpus.Index)) + ".lock"
 	require.NoError(t, os.WriteFile(lock, nil, 0o600))
-	args := []string{"official", "verify", "--fixture-dir", fixtureDir, "--index", corpus.Index, "--scenarios", corpus.Scenarios, "--archive", corpus.Archive}
+	args := []string{"official", "verify", "--fixture-dir", fixtureDir, "--index", corpus.Index, "--behavior", corpus.BehaviorDir, "--archive", corpus.Archive}
 	failed := conformance.RunTool(t, env, t.TempDir(), "", args...)
 	require.Equal(t, 1, failed.Code)
 	failedRoot, evidence := conformance.LatestOfficialVerification(t, fixtureDir)
@@ -245,7 +245,7 @@ func TestOfficialVerifyPrerequisites(t *testing.T) {
 			conformance.SetControlledOfficialDriver(t, drivers, "local")
 			var fixtureDir string
 			if fault == "no-driver" {
-				fixtureDir = conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-001", "--model", "synthetic-model")
+				fixtureDir = conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "conversation.follow-up", "--model", "synthetic-model")
 				conformance.RecordControlledOfficial(t, env, fixtureDir, agent)
 				require.NoError(t, os.Remove(filepath.Join(drivers, "agent-sdk-testify-codex")))
 				env[0] = "PATH=/usr/bin:/bin"
@@ -281,7 +281,7 @@ func TestOfficialVerifyNewCaptureAdmission(t *testing.T) {
 				env = append(env, "OPENAI_API_KEY=synthetic-selected-credential")
 				conformance.SetControlledOfficialDriver(t, drivers, "credential-leak")
 			}
-			fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-001", "--model", "synthetic-model")
+			fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "conversation.follow-up", "--model", "synthetic-model")
 			recorded := conformance.RunTool(t, env, t.TempDir(), "", "official", "record", "--fixture-dir", fixtureDir, "--cmd", agent, "--", "app-server", "--listen", "stdio://")
 			if fault == "business-failed" || fault == "credential-leak" {
 				require.Equal(t, 1, recorded.Code)
@@ -354,7 +354,7 @@ func TestOfficialVerifyNewCaptureAdmission(t *testing.T) {
 			conformance.SetControlledOfficialDriver(t, drivers, "local")
 			corpus := conformance.NewSyntheticCorpus(t)
 			oldIndex := conformance.ReadFile(t, corpus.Index)
-			args := []string{"official", "verify", "--fixture-dir", fixtureDir, "--index", corpus.Index, "--scenarios", corpus.Scenarios, "--archive", corpus.Archive}
+			args := []string{"official", "verify", "--fixture-dir", fixtureDir, "--index", corpus.Index, "--behavior", corpus.BehaviorDir, "--archive", corpus.Archive}
 			result := conformance.RunTool(t, env, t.TempDir(), "", args...)
 			root, verification := conformance.LatestOfficialVerification(t, fixtureDir)
 			require.Equal(t, "passed", verification["status"])
@@ -390,13 +390,13 @@ func TestOfficialVerifyNewCaptureAdmission(t *testing.T) {
 func TestOfficialVerifyRemoteAdmissionRequiresNativeEvidence(t *testing.T) {
 	_, drivers, env := conformance.IsolatedCommands(t, t.TempDir(), "codex")
 	conformance.SetControlledOfficialDriver(t, drivers, "local")
-	fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-001", "--model", "synthetic-model")
+	fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "conversation.follow-up", "--model", "synthetic-model")
 	remote := conformance.NewControlledRemote(t)
 	args := append([]string{"official", "record", "--fixture-dir", fixtureDir}, remote.Args("/success")...)
 	conformance.MustRun(t, env, t.TempDir(), "", args...)
 	corpus := conformance.NewSyntheticCorpus(t)
 	before := conformance.ReadFile(t, corpus.Index)
-	result := conformance.RunTool(t, env, t.TempDir(), "", "official", "verify", "--fixture-dir", fixtureDir, "--index", corpus.Index, "--scenarios", corpus.Scenarios, "--archive", corpus.Archive)
+	result := conformance.RunTool(t, env, t.TempDir(), "", "official", "verify", "--fixture-dir", fixtureDir, "--index", corpus.Index, "--behavior", corpus.BehaviorDir, "--archive", corpus.Archive)
 	require.Equal(t, 1, result.Code, result.Stderr)
 	root, verification := conformance.LatestOfficialVerification(t, fixtureDir)
 	require.Equal(t, "passed", verification["status"])
@@ -414,7 +414,7 @@ func TestOfficialDriverFailureMatrixRetainsEvidence(t *testing.T) {
 		t.Run(mode, func(t *testing.T) {
 			agent, drivers, env := conformance.IsolatedCommands(t, t.TempDir(), "codex")
 			conformance.SetControlledOfficialDriver(t, drivers, "local")
-			fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-001", "--model", "synthetic-model")
+			fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "conversation.follow-up", "--model", "synthetic-model")
 			conformance.RecordControlledOfficial(t, env, fixtureDir, agent)
 			material := conformance.LatestCapture(t, fixtureDir)
 			original := conformance.ReadAllFiles(t, conformance.FixtureMaterialRoot(t, fixtureDir, material))

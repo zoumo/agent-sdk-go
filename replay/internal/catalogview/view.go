@@ -57,10 +57,11 @@ func Render(snapshot *catalog.BehaviorSnapshot, options Options) (string, error)
 	if options.Query == "" {
 		writeJourneys(&out, snapshot.Journeys, executions)
 		writeGoals(&out, snapshot.Goals, executions)
-		writeAdmission(&out, executions)
+		writeAdmission(&out, executions, snapshot.Admission.Waivers)
 	} else {
 		out.WriteString("\n## 查找结果\n\n")
 		writeExecutionTable(&out, executions)
+		writeWaiverDetails(&out, executions, snapshot.Admission.Waivers)
 	}
 	if showCoverage {
 		writeCoverage(&out, coverage, executions, options.Provider)
@@ -88,7 +89,7 @@ func findExecutions(snapshot *catalog.BehaviorSnapshot, options Options) ([]exec
 			ref := catalog.BehaviorRef{Case: behavior.Key, Variant: run.Variant}
 			_, bound := run.Bindings[options.Provider]
 			knownProvider = knownProvider || bound
-			if (options.Provider != "" && !bound) || !matchesQuery(query, behavior.Title, ref, run.LegacyCase) {
+			if (options.Provider != "" && !bound) || !matchesQuery(query, behavior.Title, ref, run.MaterialID) {
 				continue
 			}
 			checks := make(map[string]string, len(behavior.Assertions)+len(run.Assertions))
@@ -109,8 +110,8 @@ func findExecutions(snapshot *catalog.BehaviorSnapshot, options Options) ([]exec
 	return matches, nil
 }
 
-func matchesQuery(query, title string, ref catalog.BehaviorRef, legacy string) bool {
-	if strings.EqualFold(query, legacy) || query == strings.TrimPrefix(legacy, "SDK-CASE-") {
+func matchesQuery(query, title string, ref catalog.BehaviorRef, materialID string) bool {
+	if strings.EqualFold(query, materialID) || query == strings.TrimPrefix(materialID, "SDK-CASE-") {
 		return true
 	}
 	return strings.Contains(strings.ToLower(title), query) || strings.Contains(ref.String(), query)
@@ -164,7 +165,7 @@ func writeExecutionTable(out *strings.Builder, executions []execution) {
 	}
 }
 
-func writeAdmission(out *strings.Builder, executions []execution) {
+func writeAdmission(out *strings.Builder, executions []execution, waivers []catalog.AdmissionWaiver) {
 	out.WriteString("\n## 准入清单\n\n| 执行项 | 必跑 provider | 断言 |\n| --- | --- | --- |\n")
 	for _, run := range executions {
 		if len(run.Required) > 0 {
@@ -172,13 +173,36 @@ func writeAdmission(out *strings.Builder, executions []execution) {
 				run.BehaviorRef, strings.Join(run.Required, "、"), assertionLink(run, "断言"))
 		}
 	}
+	writeWaiverDetails(out, executions, waivers)
+}
+
+func writeWaiverDetails(out *strings.Builder, executions []execution, waivers []catalog.AdmissionWaiver) {
+	var visible []catalog.AdmissionWaiver
+	for _, waiver := range waivers {
+		for _, run := range executions {
+			if run.BehaviorRef == waiver.BehaviorRef && slices.Contains(run.Required, waiver.Provider) {
+				visible = append(visible, waiver)
+				break
+			}
+		}
+	}
+	if len(visible) == 0 {
+		return
+	}
+	out.WriteString("\n### 已知问题豁免\n\n这些条目仍保留在 Required 中；豁免只说明列出的断言当前没有可交付的当前 SDK 执行证据，不代表该断言或整个执行项通过。\n\n")
+	out.WriteString("| Provider | 执行项 | 断言 | Agent 版本 | 原因 | 证据 | 撤销条件 |\n| --- | --- | --- | --- | --- | --- | --- |\n")
+	for _, waiver := range visible {
+		fmt.Fprintf(out, "| %s | `%s` | `%s` | `%s` | %s | %s | %s |\n",
+			escape(waiver.Provider), waiver.BehaviorRef, escape(waiver.Assertion), escape(waiver.AgentVersion),
+			sentence(waiver.Reason), sentence(waiver.Evidence), sentence(waiver.RevokeWhen))
+	}
 }
 
 func writeAssertions(out *strings.Builder, executions []execution) {
 	out.WriteString("\n## 断言\n")
 	for _, run := range executions {
 		fmt.Fprintf(out, "\n<a id=%q></a>\n\n### `%s`\n\n", anchor(run), run.BehaviorRef)
-		fmt.Fprintf(out, "%s。历史来源 `%s`。\n\n", escape(run.Title), run.Run.LegacyCase)
+		fmt.Fprintf(out, "%s。历史来源 `%s`。\n\n", escape(run.Title), run.Run.MaterialID)
 		fmt.Fprintf(out, "**前置条件**\n\n%s。\n\n**公开入口**\n\n%s\n\n", sentence(run.Run.Preconditions), publicPath(run.Run.PublicPath))
 		for i, step := range run.Run.Steps {
 			fmt.Fprintf(out, "%d. %s。\n", i+1, sentence(step))

@@ -435,7 +435,7 @@ func TestLibraryExecutionReportFailsClosedOnCorruptEvidence(t *testing.T) {
 }
 
 func TestLibraryExecutionReportMissingExecutionDoesNotCreateOne(t *testing.T) {
-	prepared := prepareStartMockFixture(t, "SDK-CASE-001")
+	prepared := prepareStartMockFixture(t, "conversation.follow-up")
 	before := executionDirectoryCount(t, prepared.FixtureDir)
 
 	report, err := prepared.ExecutionReport("missing")
@@ -490,7 +490,7 @@ func TestLibraryExecutionReportRejectsPackageReferenceEscapes(t *testing.T) {
 }
 
 func TestLibraryMockWaitFailsClosedWhenReportCannotBeBuilt(t *testing.T) {
-	prepared := prepareStartMockFixture(t, "SDK-CASE-001")
+	prepared := prepareStartMockFixture(t, "conversation.follow-up")
 	input := newControlledInput(mainClientFrames(t, prepared))
 	var stderr strings.Builder
 	run, err := prepared.StartMockAgent(t.Context(), agenttestify.MockAgentOptions{
@@ -521,7 +521,7 @@ func TestLibraryMockWaitFailsClosedWhenReportCannotBeBuilt(t *testing.T) {
 
 func completedLibraryMockReport(t *testing.T) (*agenttestify.Fixture, *agenttestify.MockAgentResult) {
 	t.Helper()
-	prepared := prepareStartMockFixture(t, "SDK-CASE-001")
+	prepared := prepareStartMockFixture(t, "conversation.follow-up")
 	result, _, stderr, err := runLibraryMock(t, prepared, agenttestify.MockAgentOptions{
 		NativeArgs: []string{"app-server", "--listen", "stdio://"},
 	}, mainClientFrames(t, prepared))

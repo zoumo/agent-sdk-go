@@ -31,7 +31,7 @@ func EmbeddedBehaviors() (*catalog.BehaviorSnapshot, error) {
 		}
 		materials = append(materials, catalog.BehaviorMaterial{
 			Provider:         material.Provider,
-			LegacyCase:       material.CaseID,
+			MaterialID:       material.CaseID,
 			Path:             material.Path,
 			DescriptorSHA256: descriptor,
 			PlanSHA256:       tool.Str(material.Files["plan.json"]),
@@ -51,7 +51,7 @@ func EmbeddedBehaviors() (*catalog.BehaviorSnapshot, error) {
 			return nil, fmt.Errorf("baseline coverage points to missing material %s/%s", key[0], key[1])
 		}
 	}
-	snapshot, err := catalog.ReadBehaviors(data.Behavior(), data.Scenarios(), AgentTypes(), materials)
+	snapshot, err := catalog.ReadBehaviors(data.Behavior(), AgentTypes(), materials)
 	if err != nil {
 		return nil, err
 	}

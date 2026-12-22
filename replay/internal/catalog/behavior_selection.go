@@ -8,19 +8,16 @@ import (
 	"strings"
 )
 
-// BehaviorIdentity identifies the contract used for a selection. LegacyCase
-// identifies the driver plan and never changes a frozen material's identity.
+// BehaviorIdentity is stable across admission policies and material replacements.
 type BehaviorIdentity struct {
 	BehaviorRef
 	Provider        string `json:"provider"`
-	LegacyCase      string `json:"legacyCase"`
 	ContractVersion string `json:"contractVersion"`
-	AdmissionSHA256 string `json:"admissionSHA256"`
 }
 
 // BehaviorSelection carries the effective contract, binding and requirements.
 type BehaviorSelection struct {
-	previousAdmissionSHA256 string
+	AdmissionSHA256 string `json:"admissionSHA256"`
 	BehaviorIdentity
 	Title            string            `json:"title"`
 	Goal             Goal              `json:"goal"`
@@ -29,20 +26,11 @@ type BehaviorSelection struct {
 	Assertions       map[string]string `json:"assertions"`
 	ProviderChecks   []string          `json:"providerChecks,omitempty"`
 	Binding          BehaviorBinding   `json:"binding"`
-	LegacySplit      bool              `json:"legacySplit"`
+	SharedMaterial   bool              `json:"sharedMaterial"`
 }
 
-// MatchesRecordedBehavior accepts this behavior's frozen identity from the
-// current or previous admission manifest. The admission requirement for the
-// current run is still evaluated against the current selection.
+// MatchesRecordedBehavior compares the recorded contract independently of release policy.
 func (s BehaviorSelection) MatchesRecordedBehavior(recorded BehaviorIdentity) bool {
-	if recorded == s.BehaviorIdentity {
-		return true
-	}
-	if s.Case == "decision.cancel-command" || s.previousAdmissionSHA256 == "" || recorded.AdmissionSHA256 != s.previousAdmissionSHA256 {
-		return false
-	}
-	recorded.AdmissionSHA256 = s.AdmissionSHA256
 	return recorded == s.BehaviorIdentity
 }
 
@@ -59,28 +47,21 @@ func (s *BehaviorSnapshot) Resolve(provider, selector, variant string) (Behavior
 	} else if variant != "" && !labelPattern.MatchString(variant) {
 		return BehaviorSelection{}, fmt.Errorf("invalid variant %q", variant)
 	}
-	legacy := strings.HasPrefix(key, "SDK-CASE-")
-	if legacy && variant != "" {
-		return BehaviorSelection{}, fmt.Errorf("qualify a behavior key with variant %q", variant)
-	}
 	var candidates []BehaviorRef
 	for _, behavior := range s.Cases {
 		for _, execution := range behavior.Executions {
-			if (legacy && execution.LegacyCase == key) || (!legacy && behavior.Key == key) {
+			if behavior.Key == key {
 				candidates = append(candidates, BehaviorRef{Case: behavior.Key, Variant: execution.Variant})
 			}
 		}
 	}
 	if len(candidates) == 0 {
-		return BehaviorSelection{}, fmt.Errorf("unknown behavior or legacy case %q", key)
-	}
-	if legacy && len(candidates) == 1 {
-		variant = candidates[0].Variant
+		return BehaviorSelection{}, fmt.Errorf("unknown behavior %q", key)
 	}
 	var choices []string
 	for _, candidate := range candidates {
 		choices = append(choices, candidate.String())
-		if candidate.Variant == variant && (!legacy || len(candidates) == 1) {
+		if candidate.Variant == variant {
 			return s.selectBehavior(provider, candidate)
 		}
 	}
@@ -125,10 +106,10 @@ func (s *BehaviorSnapshot) selection(provider string, ref BehaviorRef, behavior 
 		return BehaviorSelection{}, fmt.Errorf("case %s has no binding for provider %q", ref, provider)
 	}
 	result := BehaviorSelection{
-		previousAdmissionSHA256: s.previousAdmissionSHA256,
+		AdmissionSHA256: s.Admission.SHA256,
 		BehaviorIdentity: BehaviorIdentity{
-			BehaviorRef: ref, Provider: provider, LegacyCase: execution.LegacyCase,
-			ContractVersion: s.ContractVersion, AdmissionSHA256: s.Admission.SHA256,
+			BehaviorRef: ref, Provider: provider,
+			ContractVersion: s.ContractVersion,
 		},
 		Title: behavior.Title, AdmissionVersion: s.Admission.Version,
 		Assertions: maps.Clone(behavior.Assertions), Binding: binding,
@@ -147,8 +128,8 @@ func (s *BehaviorSnapshot) selection(provider string, ref BehaviorRef, behavior 
 	result.Admission = slices.Contains(s.Admission.Items, AdmissionItem{Provider: provider, BehaviorRef: ref})
 	for _, other := range s.Cases {
 		for _, alternative := range other.Executions {
-			if alternative.LegacyCase == execution.LegacyCase && (other.Key != ref.Case || alternative.Variant != ref.Variant) {
-				result.LegacySplit = true
+			if alternative.MaterialID == execution.MaterialID && (other.Key != ref.Case || alternative.Variant != ref.Variant) {
+				result.SharedMaterial = true
 			}
 		}
 	}

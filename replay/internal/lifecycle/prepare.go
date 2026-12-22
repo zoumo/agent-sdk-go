@@ -304,8 +304,18 @@ func prepare(o PrepareOptions, beforePublish func(stage, target string) error) (
 	}
 	baselineEnv := baseEnvironment(agentType, baseline)
 	privateEnv := map[string]string{}
-	if err := native.CopyNativeConfig(agentType, filepath.Join(baseline, "config"), filepath.Join(BaselineRoot(publishedDir), "config"), filepath.Join(root, "private-config"), privateEnv); err != nil {
-		return nil, err
+	switch {
+	case corpus.AntigravityOfficialLogin(spec.plan):
+		// Official login owns its authentication state. Do not discover or
+		// retain caller-native configuration in the fixture preparation.
+	case corpus.LoopbackModelFailure(spec.plan):
+		if o.HistorySeed != "" {
+			return nil, errors.New("loopback failure requires a new isolated session")
+		}
+	default:
+		if err := native.CopyNativeConfig(agentType, filepath.Join(baseline, "config"), filepath.Join(BaselineRoot(publishedDir), "config"), filepath.Join(root, "private-config"), privateEnv); err != nil {
+			return nil, err
+		}
 	}
 	files, err := catalog.PlanFiles(spec.plan)
 	if err != nil {

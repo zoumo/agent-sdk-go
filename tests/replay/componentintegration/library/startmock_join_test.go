@@ -16,7 +16,7 @@ import (
 )
 
 func TestLibraryStartMockAgentExplicitJoinCoversAllConnections(t *testing.T) {
-	prepared := prepareStartMockFixture(t, "SDK-CASE-032")
+	prepared := prepareStartMockFixture(t, "session.disconnect-remote")
 	args := []string{"app-server", "--listen", "stdio://"}
 	const timeout = 10 * time.Second
 
@@ -119,7 +119,7 @@ func TestLibraryStartMockAgentExplicitJoinCoversAllConnections(t *testing.T) {
 }
 
 func TestLibraryStartMockAgentJoinFailuresDoNotCreateOrAdvanceExecution(t *testing.T) {
-	prepared := prepareStartMockFixture(t, "SDK-CASE-032")
+	prepared := prepareStartMockFixture(t, "session.disconnect-remote")
 	args := []string{"app-server", "--listen", "stdio://"}
 	const timeout = 10 * time.Second
 
@@ -281,7 +281,7 @@ func TestLibraryStartMockAgentRejectsCorruptJoinEvidence(t *testing.T) {
 		},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			prepared := prepareStartMockFixture(t, "SDK-CASE-032")
+			prepared := prepareStartMockFixture(t, "session.disconnect-remote")
 			args := []string{"app-server", "--listen", "stdio://"}
 			const timeout = 10 * time.Second
 			var mainInput *controlledInput
@@ -354,7 +354,7 @@ func TestLibraryProcessMockRejectsEmbeddedFixture(t *testing.T) {
 	prepared, err := agenttestify.Prepare(agenttestify.PrepareOptions{
 		FixtureDir: fixtureDir,
 		Agent:      "codex",
-		Case:       "SDK-CASE-001",
+		Case:       "conversation.follow-up",
 	})
 	require.NoError(t, err)
 	indexPath := filepath.Join(fixtureDir, "executions", "index.json")
@@ -372,7 +372,7 @@ func TestLibraryProcessMockRejectsEmbeddedFixture(t *testing.T) {
 }
 
 func TestLibraryStartMockAgentDoesNotLeakRunGoroutines(t *testing.T) {
-	prepared := prepareStartMockFixture(t, "SDK-CASE-001")
+	prepared := prepareStartMockFixture(t, "conversation.follow-up")
 	for range 3 {
 		input := newControlledInput(mainClientFrames(t, prepared))
 		run, err := prepared.StartMockAgent(t.Context(), agenttestify.MockAgentOptions{

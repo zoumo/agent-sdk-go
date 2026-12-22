@@ -119,7 +119,7 @@ func TestSinglePreparedFixtureCLIContract(t *testing.T) {
 		{"agent", "mock", "--prepare"},
 		{"agent", "mock", "--run", "/absolute/run.json"},
 		{"agent", "mock", "--finish", "/absolute/run.json"},
-		{"agent", "mock", "--provider", "codex", "--case", "SDK-CASE-001", "--report", "/tmp/report.json"},
+		{"agent", "mock", "--provider", "codex", "--case", "conversation.follow-up", "--report", "/tmp/report.json"},
 	} {
 		out, stderr, code = runCLI(t, binary, nil, args...)
 		require.Equal(t, 1, code, stderr)
@@ -173,7 +173,7 @@ func TestPublicCommandFixtureErrors(t *testing.T) {
 	}{
 		{
 			name: "prepare-existing-fixture",
-			args: []string{"prepare", "--fixture-dir", occupied, "--agent", "codex", "--case", "SDK-CASE-008"},
+			args: []string{"prepare", "--fixture-dir", occupied, "--agent", "codex", "--case", "decision.deny-file-write"},
 		},
 		{
 			name: "record-missing-fixture",
@@ -200,7 +200,7 @@ func TestRetiredSessionDirFlagRejected(t *testing.T) {
 		name string
 		args []string
 	}{
-		{name: "prepare", args: []string{"prepare", "--agent", "codex", "--case", "SDK-CASE-001"}},
+		{name: "prepare", args: []string{"prepare", "--agent", "codex", "--case", "conversation.follow-up"}},
 		{name: "agent-record", args: []string{"agent", "record"}},
 		{name: "agent-mock", args: []string{"agent", "mock"}},
 		{name: "official-record", args: []string{"official", "record"}},

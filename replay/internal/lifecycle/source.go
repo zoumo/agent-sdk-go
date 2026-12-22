@@ -3,8 +3,6 @@ package lifecycle
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -43,11 +41,11 @@ type PrepareOptions struct {
 	Agent            string
 	Case             string
 	Variant          string
-	BaselineCase     string
 	Plan             string
 	Recording        string
 	Model            string
 	InitialModel     string
+	AuthMode         string
 	HistorySeed      string
 	ProtocolBytes    int64
 	StderrBytes      int64
@@ -69,22 +67,23 @@ type sourceSpec struct {
 
 func resolveSource(o PrepareOptions) (*sourceSpec, error) {
 	count := 0
-	for _, value := range []string{o.Case, o.BaselineCase, o.Plan, o.Recording} {
+	for _, value := range []string{o.Case, o.Plan, o.Recording} {
 		if value != "" {
 			count++
 		}
 	}
 	if count != 1 {
-		return nil, errors.New("prepare requires exactly one of --case, --baseline-case, --plan or --recording")
+		return nil, errors.New("prepare requires exactly one of --case, --plan or --recording")
 	}
 	if o.Variant != "" && o.Case == "" {
 		return nil, errors.New("--variant requires --case")
 	}
+	if o.AuthMode != "" && o.Case == "" {
+		return nil, errors.New("authentication mode belongs to an official case recording")
+	}
 	switch {
 	case o.Case != "":
 		return resolveCase(o)
-	case o.BaselineCase != "":
-		return resolveBaselineCase(o)
 	case o.Plan != "":
 		return resolvePlan(o)
 	default:
@@ -97,69 +96,28 @@ func validateAgent(agent string) error {
 	return err
 }
 
-func caseBindings(id string) ([]string, error) {
-	var found []string
-	for _, provider := range AgentTypes() {
-		profile, err := agentProfileFor(provider)
-		if err != nil {
-			return nil, err
-		}
-		raw, err := fs.ReadFile(data.Scenarios(), profile.binding)
-		if err != nil {
-			return nil, err
-		}
-		var binding tool.Object
-		if err := json.Unmarshal(raw, &binding); err != nil {
-			return nil, err
-		}
-		if _, ok := tool.Obj(binding["cases"])[id]; ok {
-			found = append(found, provider)
-		}
-	}
-	return found, nil
-}
-
 func resolveCase(o PrepareOptions) (*sourceSpec, error) {
 	selected, err := ResolveBehavior(o.Agent, o.Case, o.Variant)
 	if err != nil {
 		return nil, err
 	}
-	return prepareCase(o, selected.Provider, selected.LegacyCase, &selected.BehaviorIdentity)
-}
-
-func resolveBaselineCase(o PrepareOptions) (*sourceSpec, error) {
-	agent := o.Agent
-	if agent == "" {
-		bindings, err := caseBindings(o.BaselineCase)
-		if err != nil {
-			return nil, err
-		}
-		if len(bindings) != 1 {
-			return nil, fmt.Errorf("case %s has %d agent bindings; specify --agent", o.BaselineCase, len(bindings))
-		}
-		agent = bindings[0]
-	}
-	return prepareCase(o, agent, o.BaselineCase, nil)
-}
-
-func prepareCase(o PrepareOptions, agent, id string, behavior *catalog.BehaviorIdentity) (*sourceSpec, error) {
-	if err := validateAgent(agent); err != nil {
-		return nil, err
-	}
-	plan, err := catalog.Load(data.Scenarios(), catalog.Selection{Provider: agent, Case: id, Model: o.Model})
+	agent, id := selected.Provider, selected.Binding.MaterialID
+	plan, err := catalog.Load(data.Behavior(), catalog.Selection{Provider: agent, Case: id, Model: o.Model})
 	if err != nil {
 		return nil, err
 	}
-	// A declared connection layout can precede the native provider path.
-	// Reject an unavailable binding before publishing fixture launchers.
-	if _, declared := tool.Obj(plan["scenario"])["recordingConnections"]; declared || behavior != nil {
-		if err := catalog.CheckLiveBinding(plan); err != nil {
+	if o.AuthMode != "" {
+		plan["authMode"] = o.AuthMode
+		if err := corpus.ValidateAntigravityAuthMode(plan); err != nil {
 			return nil, err
 		}
 	}
-	if behavior != nil {
-		plan["behavior"] = behavior
+	// A declared connection layout can precede the native provider path.
+	// Reject an unavailable binding before publishing fixture launchers.
+	if err := catalog.CheckLiveBinding(plan); err != nil {
+		return nil, err
 	}
+	plan["behavior"] = selected.BehaviorIdentity
 	// The connection layout belongs to the recording. Older ACP captures
 	// load the child on main and retain the same behavior contract.
 	if agent == "antigravity" && id == "SDK-CASE-040" {
@@ -176,7 +134,7 @@ func prepareCase(o PrepareOptions, agent, id string, behavior *catalog.BehaviorI
 	source := Source{
 		Kind:          "case",
 		ID:            id,
-		Behavior:      behavior,
+		Behavior:      &selected.BehaviorIdentity,
 		SHA256:        tool.DigestBytes(raw),
 		Provenance:    "official",
 		DriverProfile: tool.Str(plan["driverProfile"]),
@@ -206,6 +164,9 @@ func resolvePlan(o PrepareOptions) (*sourceSpec, error) {
 	var plan tool.Object
 	if err := json.Unmarshal(raw, &plan); err != nil {
 		return nil, err
+	}
+	if _, present := plan["authMode"]; present {
+		return nil, errors.New("authentication mode belongs to an official case recording")
 	}
 	if err := catalog.CheckConsumerPlan(plan); err != nil {
 		return nil, err

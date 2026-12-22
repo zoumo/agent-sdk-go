@@ -3,11 +3,12 @@ import { realpathSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import type { Options, Query, SDKResultMessage, SDKUserMessage } from '@anthropic-ai/claude-agent-sdk';
-import { readWire, Untriggered } from './evidence.js';
+import { readWire, requirePeerClose, Untriggered } from './evidence.js';
+import { idle } from './interaction-wire.js';
 import { recordInputs, runHistoryPeer, type HistoryRun } from './history-session.js';
 import { object, readObject, type DriverRuntime, type JsonObject } from './runtime.js';
 import { getSettings, getStatus } from './sdk.js';
-import { blocks, control, fields, one, ordered, reply, rootFrames } from './wire.js';
+import { blocks, control, fields, one, ordered, reply, rootFrames, type Frames } from './wire.js';
 
 const admissionProfiles = new Map([
     ['SDK-CASE-043', 'main-history-read'],
@@ -15,6 +16,7 @@ const admissionProfiles = new Map([
     ['SDK-CASE-045', 'additional-system-prompt'],
     ['SDK-CASE-046', 'mcp-stdio'],
     ['SDK-CASE-047', 'mcp-streamable-http'],
+    ['SDK-CASE-065', 'execution-failure'],
 ]);
 
 type PeerRun = Awaited<ReturnType<typeof runHistoryPeer>>;
@@ -31,10 +33,11 @@ export async function runAdmissionCase(plan: JsonObject, runtime: DriverRuntime,
     const mcp = profile === 'mcp-stdio' || profile === 'mcp-streamable-http';
     const prompts = scenario.prompts;
     if (!profile || plan.driverProfile !== profile || scenario.driverProfile !== profile
-        || !Array.isArray(prompts) || prompts.length !== (mcp ? 1 : 2)
+        || !Array.isArray(prompts) || prompts.length !== (mcp || profile === 'execution-failure' ? 1 : 2)
         || prompts.some(prompt => typeof prompt !== 'string' || !prompt.trim())
         || !isDeepStrictEqual(prompts, plan.prompts)
-        || !isDeepStrictEqual(scenario.recordingConnections, resume ? ['main', 'probe'] : ['main'])
+        || !isDeepStrictEqual(scenario.recordingConnections ?? (profile === 'execution-failure' ? ['main'] : undefined),
+            resume ? ['main', 'probe'] : ['main'])
         || Boolean(runtime.probe) !== resume) {
         throw new Error('invalid Claude admission case projection');
     }
@@ -44,7 +47,9 @@ export async function runAdmissionCase(plan: JsonObject, runtime: DriverRuntime,
     const sdk = await import('@anthropic-ai/claude-agent-sdk');
     const run: HistoryRun = { runtime, sdk, report, receipts: report.receipts as JsonObject[] };
 
-    if (profile === 'main-history-read') {
+    if (profile === 'execution-failure') {
+        await executionFailure(run, prompts);
+    } else if (profile === 'main-history-read') {
         await readMainHistory(run, prompts);
     } else if (resume) {
         await resumeSession(run, prompts, profile === 'additional-system-prompt' ? object(parameters.additionalSystemPrompt) : undefined);
@@ -55,6 +60,93 @@ export async function runAdmissionCase(plan: JsonObject, runtime: DriverRuntime,
         }
         await useExternalMCP(run, transport, prompts[0]);
     }
+}
+
+async function executionFailure(run: HistoryRun, prompts: string[]): Promise<void> {
+    const { runtime } = run;
+    const recorded = runtime.replay ? readWire(runtime.raw) : undefined;
+    // The spare is launched before claim. Its process cwd can differ from the claimed cwd.
+    const cwd = recorded ? fields(one(control(recorded, 'c2s', 'claim_session'), 'claim').wire.request).cwd
+        : realpathSync(runtime.workspace);
+    const submission = recorded ? one(rootFrames(recorded, 'c2s', 'user'), 'root input').wire.uuid : randomUUID();
+    if (typeof cwd !== 'string' || !isAbsolute(cwd) || typeof submission !== 'string' || !submission) {
+        throw new Error('missing Claude execution workspace or input identity');
+    }
+    const observed: Frames = [];
+    let terminal: JsonObject | undefined;
+    const main = await runHistoryPeer(run, 'main', {
+        waitAfterResult: true,
+        observe(event) {
+            const wire = fields(event);
+            observed.push({ index: observed.length, direction: 's2c', wire });
+            if (event.type === 'result') {
+                if (terminal) {
+                    throw new Untriggered('extra Claude result');
+                }
+                terminal = wire;
+            }
+            if (!terminal || !idle(wire, terminal.session_id)) {
+                return false;
+            }
+            failureEvidence(observed, String(terminal.session_id), submission, cwd, -1);
+            run.report.failureIdle = true;
+            return true;
+        },
+        prompts, maxTurnsClaimCwd: cwd, options: { maxTurns: 1 },
+        userMessage: (content): SDKUserMessage => ({ type: 'user', session_id: '', parent_tool_use_id: null,
+            uuid: submission as ReturnType<typeof randomUUID>, priority: 'next', shouldQuery: true,
+            message: { role: 'user', content } }),
+    });
+    requirePeerClose(runtime, main.captured, true);
+    recordInputs(run, main);
+    const { frames, sessionId, inputs } = boundTurns(main, prompts);
+    if (nativeFlag(main.captured.raw, '--max-turns') !== '1' || inputs[0].wire.uuid !== submission
+        || frames.filter(f => f.direction === 'c2s' && f.wire.type === 'user').length !== 1
+        || control(frames, 'c2s', 'interrupt').length) {
+        throw new Untriggered('unexpected launch, submission or interrupt');
+    }
+    const evidence = failureEvidence(frames, sessionId, submission, cwd, inputs[0].index);
+    run.receipts.push({ 'execution-failure': evidence });
+}
+
+function failureEvidence(frames: Frames, sessionId: string, submission: string, cwd: string, input: number) {
+    const terminal = one(frames.filter(f => f.direction === 's2c' && f.wire.type === 'result'), 'result');
+    const result = terminal.wire;
+    const running = one(frames.filter(({ wire, direction }) => direction === 's2c' && wire.type === 'system'
+        && wire.subtype === 'session_state_changed' && wire.state === 'running'
+        && wire.parent_tool_use_id == null && wire.session_id === sessionId), 'running');
+    const ended = frames.find(f => f.direction === 's2c' && f.index > terminal.index && idle(f.wire, sessionId));
+    const assistants = rootFrames(frames, 's2c', 'assistant');
+    const calls = assistants.flatMap(frame => blocks(frame.wire)
+        .filter(block => block.type === 'tool_use').map(block => ({ frame, block })));
+    const call = calls[0];
+    const messageId = fields(call?.frame.wire.message).id;
+    // Claude may attach the submission only to the first thinking block.
+    const bound = call && assistants.some(({ wire, index }) => index > running.index && index <= call.frame.index
+        && wire.user_message_uuid === submission && fields(wire.message).id === messageId);
+    const toolUseId = call?.block.id;
+    const file = fields(call?.block.input).file_path;
+    const reads = rootFrames(frames, 's2c', 'user').flatMap(frame => blocks(frame.wire)
+        .filter(block => block.type === 'tool_result').map(block => ({ frame, block })));
+    const read = reads[0];
+    if (!ended || result.parent_tool_use_id != null || result.session_id !== sessionId
+        || calls.length !== 1 || call.block.name !== 'Read' || typeof toolUseId !== 'string' || !toolUseId
+        || (file !== join(cwd, 'sample.txt') && file !== 'sample.txt') || !bound
+        || typeof messageId !== 'string' || !messageId
+        || assistants.some(({ wire }) => wire.session_id !== sessionId || wire.agent_id != null
+            || (wire.user_message_uuid !== undefined && wire.user_message_uuid !== submission))
+        || call.frame.wire.session_id !== sessionId || reads.length !== 1 || read.frame.wire.session_id !== sessionId
+        || read.block.tool_use_id !== toolUseId || read.block.is_error === true
+        || !projectedText(read.block.content)?.includes('turquoise')
+        || !ordered(input, running.index, call.frame.index, read.frame.index, terminal.index, ended.index)
+        || result.agent_id != null || (result.origin != null && fields(result.origin).kind !== 'human')
+        || result.user_message_uuid !== submission || !isDeepStrictEqual(result.user_message_uuids, [submission])
+        || !result.uuid || result.is_error !== true || result.subtype !== 'error_max_turns'
+        || result.terminal_reason !== 'max_turns') {
+        throw new Untriggered('expected one completed root Read followed by its max_turns failure');
+    }
+    return { submission, sessionId, toolUseId, resultId: result.uuid,
+        subtype: result.subtype, terminalReason: result.terminal_reason, isError: result.is_error };
 }
 
 function resultText(result: SDKResultMessage): string {

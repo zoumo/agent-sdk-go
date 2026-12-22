@@ -465,7 +465,7 @@ func BuiltinInputs(t *testing.T, provider, caseID string) map[string]string {
 }
 
 type syntheticCorpus struct {
-	Index, Scenarios, Archive string
+	Index, BehaviorDir, Archive string
 }
 
 func NewSyntheticCorpus(t *testing.T) syntheticCorpus {
@@ -486,9 +486,9 @@ func NewSyntheticCorpus(t *testing.T) syntheticCorpus {
 		row["verificationReason"] = "synthetic conformance suite has no admitted evidence"
 	}
 	corpus := syntheticCorpus{
-		Index:     filepath.Join(root, "corpus", "index.json"),
-		Scenarios: filepath.Join(repository, "replay", "data", "scenarios"),
-		Archive:   filepath.Join(root, "private-archive"),
+		Index:       filepath.Join(root, "corpus", "index.json"),
+		BehaviorDir: filepath.Join(repository, "replay", "data", "behavior"),
+		Archive:     filepath.Join(root, "private-archive"),
 	}
 	WriteJSON(t, corpus.Index, index)
 	return corpus

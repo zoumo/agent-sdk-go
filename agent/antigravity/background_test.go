@@ -1,7 +1,6 @@
 package antigravity_test
 
 import (
-	"encoding/json"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -28,6 +27,8 @@ func TestBackgroundAsyncToolWaitsForPromptResponse(t *testing.T) {
 		"sessionUpdate": "tool_call", "toolCallId": "cmd-1", "name": "run_command",
 		"kind": "execute", "title": "Run command", "status": "in_progress",
 	})
+	nextNativeEvent(t, ctx, stream, agent.NativeEventExpanded)
+	assertRunning(t, ctx, stream, agent.StateUnknown)
 	call := nextEvent(t, ctx, stream, agent.EventAgentToolCall)
 	assert.Equal(t, "cmd-1", call.Payload.(agent.ToolCallPayload).ToolCallID)
 	p.update(t, map[string]any{
@@ -40,9 +41,7 @@ func TestBackgroundAsyncToolWaitsForPromptResponse(t *testing.T) {
 	assert.Equal(t, "waiting for the command", message.Content[0].Text.Text)
 	assert.Equal(t, running, s.Status())
 
-	forged, err := agent.NewBackgroundCancel(json.RawMessage(`{"toolCallId":"cmd-1"}`))
-	require.NoError(t, err)
-	assert.Equal(t, agent.ErrorUnsupported, agent.CodeOf(s.CancelBackground(ctx, forged)))
+	assert.NotImplements(t, (*agent.BackgroundCanceler)(nil), s)
 
 	p.update(t, map[string]any{
 		"sessionUpdate": "tool_call_update", "toolCallId": "cmd-1", "status": "completed",

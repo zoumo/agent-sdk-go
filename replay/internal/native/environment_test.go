@@ -1,14 +1,17 @@
 package native
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/pelletier/go-toml/v2"
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
+	"github.com/zoumo/agent-sdk-go/replay/internal/corpus"
 )
 
 func TestCopyNativeConfigKeepsCodexMagpieRoutingAndCatalog(t *testing.T) {
@@ -173,4 +176,101 @@ func mustReadFile(t *testing.T, path string) []byte {
 	data, err := os.ReadFile(path)
 	require.NoError(t, err)
 	return data
+}
+
+func TestOrdinaryResumeLaunchOptions(t *testing.T) {
+	for _, tc := range []struct{ provider, model, flag, effort string }{
+		{"claude", "group/free-worker", "--effort", "medium"},
+		{"pi", "magpie/group/free-worker", "--thinking", "max"},
+	} {
+		t.Run(tc.provider, func(t *testing.T) {
+			root := t.TempDir()
+			cli := filepath.Join(root, tc.provider)
+			require.NoError(t, os.WriteFile(cli, []byte("#!/bin/sh\necho test\n"), 0o700))
+			plan := tool.Object{
+				"provider": tc.provider, "caseId": "SDK-CASE-044", "driverProfile": "ordinary-resume",
+				"model": tc.model, "project": root, "scenario": tool.Object{},
+			}
+			require.NoError(t, PrepareNative(t.Context(), &Options{CLI: cli}, plan, root))
+			args := tool.Strings(plan["args"])
+			for flag, value := range map[string]string{"--model": tc.model, tc.flag: tc.effort} {
+				index := slices.Index(args, flag)
+				require.NotEqual(t, -1, index)
+				require.Less(t, index+1, len(args))
+				require.Equal(t, value, args[index+1])
+				require.NotContains(t, args[index+1:], flag)
+			}
+		})
+	}
+}
+
+func TestAntigravityResumeEffortIsSealedForReplay(t *testing.T) {
+	root := t.TempDir()
+	cli := filepath.Join(root, "agy")
+	require.NoError(t, os.WriteFile(cli, []byte("#!/bin/sh\necho synthetic-agy\n"), 0o700))
+	for _, tc := range []struct {
+		caseID  string
+		profile string
+		effort  any
+	}{
+		{"SDK-CASE-044", "ordinary-resume", "medium"},
+		{"SDK-CASE-045", "additional-system-prompt", nil},
+	} {
+		t.Run(tc.caseID, func(t *testing.T) {
+			source := []byte(`{"provider":"antigravity","caseId":"` + tc.caseID + `","scenario":{"parameters":{}}}`)
+			plan := tool.Object{
+				"provider": "antigravity", "caseId": tc.caseID, "driverProfile": tc.profile,
+				"model": "gemini-4-neon", "project": root,
+			}
+			require.NoError(t, PrepareNative(t.Context(), &Options{CLI: cli}, plan, root))
+			sealed, err := corpus.MaterialPlanBytes(source, plan)
+			require.NoError(t, err)
+			var material tool.Object
+			require.NoError(t, json.Unmarshal(sealed, &material))
+			require.Equal(t, tc.effort, material["reasoningEffort"])
+			require.Equal(t, tool.Object{"parameters": tool.Object{}}, tool.Obj(material["scenario"]))
+		})
+	}
+}
+
+func TestPrepareNativeOfficialLoginVersionProbeUsesIsolatedEnvironment(t *testing.T) {
+	root := t.TempDir()
+	isolatedHome := filepath.Join(root, "isolated-home")
+	isolatedTmp := filepath.Join(root, "isolated-tmp")
+	require.NoError(t, os.MkdirAll(isolatedHome, 0o700))
+	require.NoError(t, os.MkdirAll(isolatedTmp, 0o700))
+	require.NoError(t, os.WriteFile(filepath.Join(isolatedHome, "isolated-marker"), nil, 0o600))
+
+	callerHome := filepath.Join(root, "caller-home")
+	require.NoError(t, os.MkdirAll(callerHome, 0o700))
+	t.Setenv("HOME", callerHome)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(callerHome, ".config"))
+	t.Setenv("TMPDIR", filepath.Join(root, "caller-tmp"))
+	t.Setenv("GEMINI_API_KEY", "synthetic-test-value")
+	t.Setenv("GOOGLE_GEMINI_BASE_URL", "http://fixture.invalid")
+
+	cli := filepath.Join(root, "fixture-agy")
+	require.NoError(t, os.WriteFile(cli, []byte(`#!/bin/sh
+if [ -n "${GEMINI_API_KEY+x}" ] || [ -n "${GOOGLE_GEMINI_BASE_URL+x}" ] || [ -n "${XDG_CONFIG_HOME+x}" ]; then
+  printf 'inherited-environment\n'
+  exit 42
+fi
+if [ ! -f "$HOME/isolated-marker" ]; then
+  printf 'caller-home\n'
+  exit 43
+fi
+printf 'fixture-agy 1.0\n'
+`), 0o700))
+	plan := tool.Object{
+		"provider": "antigravity", "caseId": "SDK-CASE-044", "driverProfile": "ordinary-resume",
+		"model": "gemini-helium", "authMode": corpus.AntigravityAuthOfficialLogin,
+		"project": root, "scenario": tool.Object{"parameters": tool.Object{}},
+	}
+	runtimeEnv := map[string]string{
+		"PATH":   os.Getenv("PATH"),
+		"HOME":   isolatedHome,
+		"TMPDIR": isolatedTmp,
+	}
+	require.NoError(t, PrepareNative(t.Context(), &Options{CLI: cli, RuntimeEnv: runtimeEnv}, plan, root))
+	require.Equal(t, "fixture-agy 1.0", plan["cliVersion"])
 }

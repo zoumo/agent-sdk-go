@@ -1,0 +1,50 @@
+{
+  "behavior": {
+    "case": "session.execution-failure",
+    "provider": "claude",
+    "contractVersion": "1.0.0"
+  },
+  "case": {
+    "id": "SDK-CASE-065",
+    "outOfScope": [
+      "中断、断连与子任务失败"
+    ],
+    "scope": "独立主轮执行失败的原生错误和终态。",
+    "storyId": "SDK-US-007"
+  },
+  "caseId": "SDK-CASE-065",
+  "driverProfile": "execution-failure",
+  "model": "group/free-worker",
+  "prompts": [
+    "Use Read exactly once on sample.txt in the working directory and then reply with the color written in that file. Do nothing else."
+  ],
+  "provider": "claude",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-065",
+      "outOfScope": [
+        "中断、断连与子任务失败"
+      ],
+      "scope": "独立主轮执行失败的原生错误和终态。",
+      "storyId": "SDK-US-007"
+    },
+    "caseId": "SDK-CASE-065",
+    "configuration": {},
+    "driverProfile": "execution-failure",
+    "files": {
+      "sample.txt": "turquoise\n"
+    },
+    "mode": "live-selected-path",
+    "parameters": {},
+    "prompts": [
+      "Use Read exactly once on sample.txt in the working directory and then reply with the color written in that file. Do nothing else."
+    ],
+    "provider": "claude",
+    "reason": "读取 sample.txt 后达到单轮上限，观察 error_max_turns。",
+    "requiredRequests": [],
+    "storyId": "SDK-US-007"
+  },
+  "story": "SDK-US-007",
+  "storyId": "SDK-US-007"
+}

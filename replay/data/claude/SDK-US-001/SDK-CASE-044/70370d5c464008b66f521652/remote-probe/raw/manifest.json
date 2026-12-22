@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "version": 1,
+    "transport": "stdio-jsonl"
+  },
+  "proxyVersion": "devel",
+  "captureStatus": "complete",
+  "native": {
+    "executable": "/Users/jim/bin/claude",
+    "sha256": "39d7ba5f84e5f1d1a726f14c97e49f5cc0ceb8a6c7b86c3144a48ecfbc0842e9",
+    "args": [
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--include-partial-messages",
+      "--permission-prompt-tool",
+      "stdio",
+      "--print",
+      "--system-prompt",
+      "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/private/tmp/t06.xaRhl2/claude2/runtime/routes/record/workspace\". Use paths relative to this directory.",
+      "--setting-sources",
+      "user",
+      "--disable-slash-commands",
+      "--strict-mcp-config",
+      "--model",
+      "group/free-worker",
+      "--effort",
+      "medium",
+      "--resume=636dc586-4745-4413-85f5-f4894be22f4a",
+      "--permission-mode=default",
+      "--settings={\"sandbox\":{\"enabled\":true,\"failIfUnavailable\":true,\"allowUnsandboxedCommands\":false}}"
+    ],
+    "cwd": "/private/tmp/t06.xaRhl2/claude2/runtime/executions/197db65afd7ca7a37ddc013c00be298c/workspace",
+    "version": "2.1.341 (Claude Code)"
+  },
+  "files": {
+    "raw.jsonl": "c2a8fb29f97e0765b71a59065a99eb3a85338f452a329ae1aa569358dc7c7d8f",
+    "stderr.raw": "1e0c298ce999d3febf591df9082aa20410ce847a31b9fc696b323bd6ed191e8c",
+    "transport.json": "799edd64cead65ee9fdbbc364dbca86229ca376e9843bf9750ffd3d4699fbd8a"
+  }
+}

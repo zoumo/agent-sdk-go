@@ -1,5 +1,5 @@
 id = "interactionledger"
-commit = "a5107585a2b84286ae39a2a6c90fa1f282ed1d0f"
+commit = "f2def165a544dcecdb5d68e466318461ef9599ef"
 directories = ["agent/internal/interactionledger", "agent/codex", "agent/claude", "agent/internal/eventenvelope"]
 files = [
   "agent/interaction.go", "agent/payloads.go", "agent/internal/eventstream/eventstream.go", "internal/uuidv4/uuid.go",
@@ -108,7 +108,7 @@ replay = { test = "TestFormalInteractionLedgerClaudeIsolation", pattern = 'nativ
 "agent/claude/process.go" = "f528aed8b436b5211cd15c9bfc67c3f3a4cb93bfc47c36454497ee11b7a6af1f"
 "agent/claude/result_usage.go" = "4b1fe1a8cef504f7d134f5163a381dc555f9db2f5489f48f0ebf064df251e222"
 "agent/claude/resume.go" = "cf293ca6c66d9b6d7df442502a3fa8ae57c82ad10ba05c32a2b40cd4dc530959"
-"agent/claude/session.go" = "cb2fe4353c5a92a4284308f4660c711adc2e3d9d114b9ebc91015a736472424c"
+"agent/claude/session.go" = "3881f5c85c41ee8e0005ad06a4f7e3d9dac01f8f35a7a78a80a4ad5d3182fe48"
 "agent/claude/session_config.go" = "f7afe4da83202d3d282c4995a41c79f8cfa403c7e6ea4556872f81ce92e017b6"
 "agent/claude/title.go" = "86c6594f51fd034c9be31b91ecd096baaa333307295d2625bf16f88d2e44b54d"
 "agent/claude/tool_identity.go" = "0914aea3f0513a170d06f950158223ad0d99dcde949ce9cf7d5a224034297840"
@@ -133,7 +133,7 @@ replay = { test = "TestFormalInteractionLedgerClaudeIsolation", pattern = 'nativ
 "agent/codex/mcp_elicitation.go" = "4e655b5405daa6628b6da9963d3168daff8edb44a226c27f172f034d2872fe03"
 "agent/codex/permissions.go" = "2847b51d95f30f4524fbba5bbefe0262b1794507c0dc3d649b7420677251964c"
 "agent/codex/process.go" = "5a0209ead0516c9ab4cb92e7aa405172ef530763b7824cb9a8023064bd53a766"
-"agent/codex/session.go" = "0848ee0d87a9ff88c281bacdbc6cd8c820f5a149f74eed33534d1d84b54043b0"
+"agent/codex/session.go" = "c66a9cf4af9aaf25aa2a68c37cc07e29f238ac9a9787638c3a0255750278149a"
 "agent/codex/session_config.go" = "2afb4019884540097bdec8cf94b06e791cea3c268161938c3705c9b6de5bbd18"
 "agent/codex/session_recovery.go" = "d2f2731f6f149a20d9c11c8d742d06e68c4634578a66a32a35ae1830f61230a2"
 "agent/codex/thread_features.go" = "e002fd045a55d03402410ee2bc7320195e3b1cb2fed78dc3e54466e07fd3367c"
@@ -161,8 +161,8 @@ replay = { test = "TestFormalInteractionLedgerClaudeIsolation", pattern = 'nativ
 "agent/codex/background_terminals.go" = "6c30efe15989cc65e121f9e7a632e82515875af16997a87c61cd5821eb771ed0"
 "agent/content.go" = "ce663689b3386ce8901440e2e4e4ecda762945d82a7fef222d652227a0b6c7f9"
 "agent/interaction_json.go" = "805b2a61bb79f1661a0c66c2530a1b374c67a7ccf1efcaeead996c33ca193bec"
-"agent/internal/sessionstatus/background.go" = "83ab3c7ec3124d61c0a24cdaee7a61b59dc8a891c40add702089181c0496fd0c"
+"agent/internal/sessionstatus/background.go" = "a00fe53011ba769ebda2faf31cac1e474745ab7a22ffd1b60eb23253ad994bc6"
 "agent/status.go" = "435918b8bcdb4ff3639cb66f7699f8b49b55eee22e61bd00290a00f1b55432e4"
 "agent/internal/eventenvelope/envelope.go" = "6838bc41437df0ba6df3c413200ef7330d9bce130b8dc0933932987e6f518b76"
-"agent/internal/eventenvelope/interaction.go" = "b71010e935df73f603949195d72b1fb19c60074035c820bc7a84e273641b9b36"
+"agent/internal/eventenvelope/interaction.go" = "8aff58967552487e1ee1afff340415a8b49364d9a4532ea7a3db12831aa64233"
 "agent/internal/eventenvelope/native.go" = "2d9d5c27fed4f8f54b4dab20fded151639bd9d29c350d6663610003349d0cc1b"

@@ -19,11 +19,11 @@ import (
 )
 
 type VerifyOptions struct {
-	FixtureDir string
-	Timeout    time.Duration
-	Index      string
-	Scenarios  string
-	Archive    string
+	FixtureDir  string
+	Timeout     time.Duration
+	Index       string
+	BehaviorDir string
+	Archive     string
 }
 
 // Verify owns the SDK driver, not an execution or a protocol environment.
@@ -34,10 +34,10 @@ func Verify(ctx context.Context, o VerifyOptions) (runErr error) {
 	if o.Timeout < 0 {
 		return errors.New("timeout must be nonnegative")
 	}
-	if o.Index == "" && (o.Scenarios != "" || o.Archive != "") {
-		return errors.New("scenarios and archive require index")
+	if o.Index == "" && (o.BehaviorDir != "" || o.Archive != "") {
+		return errors.New("behavior and archive require index")
 	}
-	c := corpus.Corpus{Index: o.Index, Scenarios: o.Scenarios, Archive: o.Archive}
+	c := corpus.Corpus{Index: o.Index, BehaviorDir: o.BehaviorDir, Archive: o.Archive}
 	if c.Index != "" {
 		if c.Archive == "" {
 			var err error
@@ -120,7 +120,7 @@ func Verify(ctx context.Context, o VerifyOptions) (runErr error) {
 	if err := corpus.ValidatePiExtensionPlan(plan); err != nil {
 		return err
 	}
-	bound, err := catalog.ResolveVerifierPlan(data.Scenarios(), catalog.Selection{
+	bound, err := catalog.ResolveVerifierPlan(data.Behavior(), catalog.Selection{
 		Provider: fixture.AgentType,
 		Case:     tool.Str(plan["caseId"]),
 		Model:    tool.Str(plan["model"]),
@@ -130,8 +130,8 @@ func Verify(ctx context.Context, o VerifyOptions) (runErr error) {
 	}
 	evidence["case"], evidence["provider"], evidence["binding"] = plan["caseId"], fixture.AgentType, bound
 	contracts := tool.Object{}
-	for _, name := range []string{tool.Str(bound["storyId"]) + ".json", "bindings/" + fixture.AgentType + ".json"} {
-		content, err := fs.ReadFile(data.Scenarios(), name)
+	for _, name := range []string{"catalog.json", "drivers.json", "bindings/" + fixture.AgentType + ".json"} {
+		content, err := fs.ReadFile(data.Behavior(), name)
 		if err != nil {
 			return err
 		}
@@ -267,7 +267,7 @@ func Verify(ctx context.Context, o VerifyOptions) (runErr error) {
 	evidence["completedAt"] = time.Now().UTC().Format(time.RFC3339Nano)
 	if runErr == nil {
 		evidence["status"] = "passed"
-		if assertions, ok := evidence["behaviorAssertions"].([]catalog.BehaviorAssertion); ok && selected != nil && len(assertions) == len(selected.Assertions) {
+		if assertions, ok := evidence["behaviorAssertions"].([]catalog.BehaviorAssertion); ok && coversSelectedBehavior(selected, assertions) {
 			evidence["behaviorStatus"] = "passed"
 		}
 	} else {

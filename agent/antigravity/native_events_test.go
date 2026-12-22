@@ -316,7 +316,13 @@ func TestNativeEventsSessionRoutingAndPermissionGap(t *testing.T) {
 				const orphan = `{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"synthetic-session","update":{"sessionUpdate":"tool_call_update","toolCallId":"unknown","status":"completed"}}}`
 				p.raw(t, orphan)
 				p.raw(t, chunk)
-				checkIndependentBefore(agent.EventAgentMessageChunk, observation{agent.NativeEventUnsupported, orphan})
+				before := checkIndependentBefore(agent.EventSessionStateUpdate,
+					observation{agent.NativeEventUnsupported, orphan},
+					observation{agent.NativeEventExpanded, chunk},
+				)
+				assert.Equal(t, agent.StateRunning, before.Payload.(agent.StateUpdatePayload).State)
+				progress := nextEvent(t, ctx, stream, agent.EventAgentMessageChunk)
+				assert.Nil(t, progress.Native)
 				spansAfterTool := recorder.Ended()[spansBeforePermission:]
 				if assert.Len(t, spansAfterTool, 1, "one gap for an unassociated tool update") {
 					assert.Equal(t, "agent.unsupported_native_event", spansAfterTool[0].Name())

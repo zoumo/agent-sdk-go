@@ -109,9 +109,15 @@ generated: { by: "codex/gpt-6", at: "2026-12-01T16:57:50Z" }
 
 ### 事件与 payload
 
+正常完成的文本任务须在执行结束前交付完整的 `agent.message`。允许只交付最终消息。中间消息、分块和思考均可选。`user.message` 只投影原生用户消息。实时输入、Steer 与历史回放分别核实，发送回执不能证明回显。
+
+Antigravity 在同一 Session 内按接收顺序保留最后一段 `agent_message_chunk` 的内容块。用量、命令、配置和会话信息更新保留该段的 `messageId`，思考、工具或用户内容切断该段。相邻分块都携带不同的原生 `messageId` 时开始新段；任一侧缺失时沿用当前段。只有该段从开始就能归属到已尝试写入的 Prompt，并且之后没有混入无法归属的分块，且确认已发送、无重叠歧义、收到匹配的成功 `end_turn` 时，才在 idle 前交付同一 SDK `messageId` 的完整消息。段内内容缺失、取消、异常断连或无原生完成依据时保留预览语义。
+
 消息或思考的 `*_chunk` 携带需要追加的内容。完整事件可以直接到达，也可以按 `payload.messageId` 替换关联预览。流结束不能将残留预览升级为完整内容。Claude 还按原生 block 粒度区分同一 response 中的多条消息或思考。[Claude 实时条目](../claude/item-identity.md)
 
-`session.state_update` 包含完整的 `SessionStatus`。前台 `state` 取 `idle`、`running`、`requires_action` 或 `unknown`。已知后台工作以 `background` 数组交付，未报告时为 `[]`。旧记录的 `state: null` 和缺失的 `background` 分别解码为 `unknown` 和 `[]`。`previousState` 是必填字符串，取值为 `idle`、`running`、`requires_action` 或 `unknown`。适配器无法确认前态时使用 `unknown`，此时消费者无法据此确认发生过状态转换。输入接纳、消息增量、工具结果和已答复交互本身都不能证明工作已经开始或结束。信息、用量、可用命令或配置选项只有在原生观察能提供对应字段时才发布。请求与关闭事件关联到同一 `InteractionRef`，实际回答仍须由原 Session 校验。[交互与回答权限](design.md#交互与回答权限)
+`session.state_update` 包含完整的 `SessionStatus`。前台 `state` 取 `idle`、`running`、`requires_action` 或 `unknown`。已知后台工作以 `background` 数组交付，未报告时为 `[]`。旧记录的 `state: null` 和缺失的 `background` 分别解码为 `unknown` 和 `[]`。`previousState` 是必填字符串，取值为 `idle`、`running`、`requires_action` 或 `unknown`。适配器无法确认前态时使用 `unknown`，此时消费者无法据此确认发生过状态转换。输入接纳、工具结果和已答复交互不能用作执行边界。消息增量仅在适配器能将其归属到当前主轮时可以证明已开始执行。信息、用量、可用命令或配置选项只有在原生观察能提供对应字段时才发布。请求与关闭事件关联到同一 `InteractionRef`，实际回答仍须由原 Session 校验。[交互与回答权限](design.md#交互与回答权限)
+
+Antigravity 收到当前 Session、可唯一归属到当前主 Prompt 的首个真实思考、回复内容或工具调用时，先交付一次 `session.state_update(running)`，再交付同帧的内容事件。启用原生事件时，两者在同一批次共享原始帧。恢复和配置阶段按原生回复设定观察边界。历史、输入回显、命令、配置、用量、工具结果、终态以及其他 Session 的更新均不触发开始。ACP 分块不提供 Prompt ID，重叠或被中断的 Prompt 以及带无法确认归属的扩展帧不提供开始证据，SDK 不根据发送回执或后续结束反推开始。恢复回复之前收到带原生 `messageId` 的消息或思考分块时，SDK 记录原生帧的指纹。同一附着再次收到逐字节相同的帧时，SDK 保留原始来源，按历史预览身份交付分块，并从当前主轮的开始和完整消息中排除该分块。仅文本重复或仅 ID 重用不能识别重发。未携带 ID 的旧版分块仍按接收顺序判断归属。协议缺少独立的原生轮次坐标，无法区分逐字节相同的跨轮帧。
 
 Codex 从 `thread/start`、显式或自动 `thread/resume` 的根线程快照初始化前台，后续由根 `thread/status/changed` 更新。`idle` 对应 `idle`，`active` 对应 `running`，带 `waitingOnApproval` 或 `waitingOnUserInput` 时对应 `requires_action`。断连、`notLoaded`、系统错误与未知状态对应 `unknown`。Turn 边界事件保留来源、结束原因和错误并携带当前快照。Turn、子线程和交互本身不改变根状态。自动恢复先处理暂存请求，响应后的新状态优先于恢复快照。没有通知重放时仍可从快照查询当前状态。
 
@@ -153,6 +159,8 @@ Claude 的回合读写来自 `usage.cache_read_input_tokens` 和 `usage.cache_cr
 `agent.tool_call_chunk` 的 payload 只有 `toolCallId` 和有序的 `content`。它可以早于完整工具身份到达。调用方用 `toolCallId` 关联后续事件，保留增量但不猜测工具名、provider 或 kind。
 
 #### 工具状态边界
+
+受控 MCP 调用须观察到 `agent.tool_call` 与终态 `agent.tool_result`，按所属 Session 与原生 `toolCallId` 关联，保留工具名称、provider 与 kind。按原生阶段判定终态，断连不能补造结果。工具业务成功、完整参数和输出、耗时及退出码均非生命周期验收条件。
 
 调用可以省略 `status`，结果必须有状态。允许值为 `pending`、`in_progress`、`completed`、`failed`、`declined`、`unknown`。状态表示适配器从原生生命周期中观察到的阶段。Claude 的调用省略状态，结果报告完成或失败。Pi 对已识别的工具在开始时报告 `in_progress`，在结束时按原生错误标志报告完成或失败。
 

@@ -29,9 +29,9 @@ func verifyBehavior(fixture *lifecycle.Fixture, plan tool.Object, descriptorSHA2
 		return nil, err
 	}
 	if !selected.MatchesRecordedBehavior(*identity) {
-		return nil, errors.New("official material belongs to a different behavior contract or admission manifest")
+		return nil, errors.New("official material belongs to a different behavior contract")
 	}
-	if err := catalog.CheckBehaviorCandidate(data.Scenarios(), selected, plan, descriptorSHA256); err != nil {
+	if err := catalog.CheckBehaviorCandidate(data.Behavior(), selected, plan, descriptorSHA256); err != nil {
 		return nil, err
 	}
 	return &selected, nil
@@ -53,4 +53,25 @@ func officialBehaviorAssertions(selected *catalog.BehaviorSelection, report tool
 	default:
 		return nil, nil
 	}
+}
+
+// Official receipts prove only the observations available to the native
+// driver. SDK-only checks remain unverified until simulation observes them.
+func coversSelectedBehavior(selected *catalog.BehaviorSelection, assertions []catalog.BehaviorAssertion) bool {
+	if selected == nil || len(selected.Assertions) == 0 {
+		return false
+	}
+	seen := make(map[string]bool, len(assertions))
+	for _, assertion := range assertions {
+		if seen[assertion.ID] || assertion.ExecutionID == "" || assertion.ExecutionID != assertions[0].ExecutionID || assertion.Observation == "" {
+			return false
+		}
+		seen[assertion.ID] = true
+	}
+	for id := range selected.Assertions {
+		if !seen[id] {
+			return false
+		}
+	}
+	return true
 }

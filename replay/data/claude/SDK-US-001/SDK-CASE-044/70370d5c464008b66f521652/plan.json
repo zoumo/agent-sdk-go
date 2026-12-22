@@ -1,0 +1,93 @@
+{
+  "args": [
+    "--input-format",
+    "stream-json",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--include-partial-messages",
+    "--permission-prompt-tool",
+    "stdio",
+    "--print",
+    "--system-prompt",
+    "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/private/tmp/t06.xaRhl2/claude2/runtime/routes/record/workspace\". Use paths relative to this directory.",
+    "--setting-sources",
+    "user",
+    "--disable-slash-commands",
+    "--strict-mcp-config",
+    "--model",
+    "group/free-worker",
+    "--effort",
+    "medium"
+  ],
+  "behavior": {
+    "case": "session.resume-with-context",
+    "provider": "claude",
+    "contractVersion": "1.0.0"
+  },
+  "case": {
+    "id": "SDK-CASE-044",
+    "outOfScope": [
+      "旧消息回放",
+      "恢复之前的工作或旧请求回答权"
+    ],
+    "scope": "关闭初始 Session 后执行普通 Resume。使用恢复的 Session 提交新输入并验证结果延续先前对话。",
+    "storyId": "SDK-US-001"
+  },
+  "caseId": "SDK-CASE-044",
+  "cliSHA256": "39d7ba5f84e5f1d1a726f14c97e49f5cc0ceb8a6c7b86c3144a48ecfbc0842e9",
+  "cliVersion": "2.1.341 (Claude Code)",
+  "driverProfile": "ordinary-resume",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "636dc586-4745-4413-85f5-f4894be22f4a",
+      "project": "/private/tmp/t06.xaRhl2/claude2/runtime/executions/197db65afd7ca7a37ddc013c00be298c/workspace",
+      "nativeTarget": "config/projects/-private-tmp-t06-xaRhl2-claude2-runtime-executions-197db65afd7ca7a37ddc013c00be298c-workspace/636dc586-4745-4413-85f5-f4894be22f4a.jsonl",
+      "source": "history/runtime/config/projects/-private-tmp-t06-xaRhl2-claude2-runtime-executions-197db65afd7ca7a37ddc013c00be298c-workspace/636dc586-4745-4413-85f5-f4894be22f4a.jsonl",
+      "sha256": "8e838406d9b2ad589e36ce676ffc74c8ed857018b78e576ffdf37617052b596c"
+    }
+  ],
+  "model": "group/free-worker",
+  "project": "/private/tmp/t06.xaRhl2/claude2/runtime/routes/record/workspace",
+  "prompts": [
+    "Remember the code marble-river-617. Reply only Ready. Use no tools.",
+    "What was the code I asked you to remember? Reply with only that code. Use no tools."
+  ],
+  "provider": "claude",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-044",
+      "outOfScope": [
+        "旧消息回放",
+        "恢复之前的工作或旧请求回答权"
+      ],
+      "scope": "关闭初始 Session 后执行普通 Resume。使用恢复的 Session 提交新输入并验证结果延续先前对话。",
+      "storyId": "SDK-US-001"
+    },
+    "caseId": "SDK-CASE-044",
+    "configuration": {},
+    "driverProfile": "ordinary-resume",
+    "files": {},
+    "mode": "live-selected-path",
+    "parameters": {},
+    "prompts": [
+      "Remember the code marble-river-617. Reply only Ready. Use no tools.",
+      "What was the code I asked you to remember? Reply with only that code. Use no tools."
+    ],
+    "provider": "claude",
+    "reason": "Claude 的普通 Core.Resume 通过 --resume 恢复原生 Session。",
+    "recordingConnections": [
+      "main",
+      "probe"
+    ],
+    "requiredRequests": [],
+    "storyId": "SDK-US-001"
+  },
+  "sourcePlanSHA256": "81358ec941ff4682df69a7e2ace906f1c0cba86476dbe786da2fc3e74cd063ae",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-001",
+  "storyId": "SDK-US-001"
+}

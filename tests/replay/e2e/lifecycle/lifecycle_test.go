@@ -162,7 +162,7 @@ func TestOfficialLifecycleConformance(t *testing.T) {
 	root := t.TempDir()
 	agent, drivers, env := conformance.IsolatedCommands(t, root, "codex")
 	conformance.SetControlledOfficialDriver(t, drivers, "local")
-	fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-001", "--model", "synthetic-model")
+	fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "conversation.follow-up", "--model", "synthetic-model")
 	conformance.RecordControlledOfficial(t, env, fixtureDir, agent)
 	execution := conformance.LatestExecution(t, fixtureDir, "record")
 	require.Equal(t, "external-sdk", execution["executor"])
@@ -187,7 +187,7 @@ func TestOfficialLifecycleConformance(t *testing.T) {
 	require.Equal(t, "captured", report["status"])
 	require.NotContains(t, report, "officialSDK")
 	corpus := conformance.NewSyntheticCorpus(t)
-	conformance.MustRun(t, env, t.TempDir(), "", "official", "verify", "--fixture-dir", fixtureDir, "--index", corpus.Index, "--scenarios", corpus.Scenarios, "--archive", corpus.Archive)
+	conformance.MustRun(t, env, t.TempDir(), "", "official", "verify", "--fixture-dir", fixtureDir, "--index", corpus.Index, "--behavior", corpus.BehaviorDir, "--archive", corpus.Archive)
 	verificationRoot, evidence := conformance.LatestOfficialVerification(t, fixtureDir)
 	require.Equal(t, "passed", evidence["status"])
 	require.Equal(t, capture["id"], evidence["materialId"])
@@ -228,13 +228,13 @@ func conformancePayload(t *testing.T, fixture string, material conformance.Objec
 }
 
 func TestMultiConnectionBuiltinConformance(t *testing.T) {
-	inputs := conformance.BuiltinInputs(t, "codex", "SDK-CASE-032")
+	inputs := conformance.BuiltinInputs(t, "codex", "session.disconnect-remote")
 	require.Contains(t, inputs, "main")
 	require.Contains(t, inputs, "probe")
 
 	root := t.TempDir()
 	_, _, env := conformance.IsolatedCommands(t, root, "codex")
-	fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-032")
+	fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "session.disconnect-remote")
 
 	mainRun, mainResult := conformance.RunAgentResult(t, env, fixtureDir, inputs["main"], "mock", "--connection", "main")
 	require.Zero(t, mainRun.Code, mainRun.Stderr)
@@ -278,10 +278,10 @@ func TestMultiConnectionBuiltinConformance(t *testing.T) {
 }
 
 func TestPlanSeedHistoryConformance(t *testing.T) {
-	inputs := conformance.BuiltinInputs(t, "codex", "SDK-CASE-035")
+	inputs := conformance.BuiltinInputs(t, "codex", "history.discover-existing-child")
 	root := t.TempDir()
 	_, _, env := conformance.IsolatedCommands(t, root, "codex")
-	fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-035")
+	fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "history.discover-existing-child")
 
 	index := conformance.MaterialIndex(t, fixtureDir)
 	require.Len(t, conformance.Array(index["materials"]), 1)
@@ -371,7 +371,7 @@ func TestPreparedDescriptorsExcludeRuntimeAuthentication(t *testing.T) {
 func TestCurrentRejectsUnknownMaterialIdentity(t *testing.T) {
 	root := t.TempDir()
 	_, _, env := conformance.IsolatedCommands(t, root, "codex")
-	fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-001")
+	fixtureDir := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "conversation.follow-up")
 	current := conformance.ReadJSON(t, filepath.Join(fixtureDir, "current.json"))
 	current["materialId"] = "missing-material"
 	conformance.WriteJSON(t, filepath.Join(fixtureDir, "current.json"), current)

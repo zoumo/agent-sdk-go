@@ -21,6 +21,12 @@ type claudeBehaviorFrame struct {
 	Direction string
 	Wire      struct {
 		Type, Subtype, UUID, Model, State, Result, CWD string
+		APIError                                       *int     `json:"api_error_status"`
+		Queued                                         int      `json:"queued_turn_count"`
+		Submission                                     string   `json:"user_message_uuid"`
+		Submissions                                    []string `json:"user_message_uuids"`
+		AgentID                                        *string  `json:"agent_id"`
+		Origin                                         *types.MessageOrigin
 		SessionID                                      string          `json:"session_id"`
 		Parent                                         string          `json:"parent_tool_use_id"`
 		Terminal                                       string          `json:"terminal_reason"`
@@ -93,6 +99,8 @@ func readClaudeBehaviorAssertions(selected replay.BehaviorSelection, run runResu
 		err = trace.model(selected.Case)
 	case "config.select-effort-at-open", "config.switch-effort-between-turns":
 		err = trace.effort(selected.Case)
+	case "session.execution-failure":
+		err = trace.executionFailure()
 	case "session.interrupt-after-progress":
 		trace.interrupt()
 	case "session.close-and-release", "session.stop-core", "history.read-main-messages", "session.resume-with-context",
@@ -100,6 +108,10 @@ func readClaudeBehaviorAssertions(selected replay.BehaviorSelection, run runResu
 		trace.lifecycle(selected.Case)
 	case "tools.call-external-mcp":
 		err = trace.mcp(selected.Variant)
+	default:
+		extra := observations{runID: run.RunID}
+		err = extra.regression(selected, run)
+		return extra.assertions, err
 	}
 	return trace.assertions, err
 }
@@ -279,11 +291,39 @@ func (t *claudeBehaviorTrace) interrupt() {
 		return
 	}
 	terminal := t.results[0]
-	if progress, observed := t.progress(request.Ordinal, terminal.Wire.SessionID); observed {
-		t.frame("progress", progress)
+	progress, observed := t.progress(request.Ordinal, terminal.Wire.SessionID)
+	if !observed || terminal.Wire.SessionID == "" {
+		return
 	}
+	t.frame("progress", progress)
 	ack, ok := t.response("s2c", request)
-	if ok && ack.Ordinal < terminal.Ordinal && terminal.Wire.Terminal == "aborted_streaming" {
+	var initialized, idle bool
+	requests, results := 0, 0
+	for _, frame := range t.main {
+		w := frame.Wire
+		if frame.Direction == "c2s" && w.Type == "control_request" && w.Request.Subtype == "interrupt" {
+			requests++
+		}
+		if frame.Direction != "s2c" || w.Parent != "" || w.AgentID != nil {
+			continue
+		}
+		if w.Type == "result" {
+			results++
+		}
+		if w.Type != "system" || w.SessionID != terminal.Wire.SessionID {
+			continue
+		}
+		if w.Subtype == "init" && frame.Ordinal < request.Ordinal {
+			initialized = true
+		}
+		if w.Subtype == "session_state_changed" && w.State == "idle" && frame.Ordinal > terminal.Ordinal && t.delivered[w.UUID] {
+			idle = true
+		}
+	}
+	if initialized && idle && requests == 1 && results == 1 && terminal.Wire.APIError == nil && terminal.Wire.Queued == 0 &&
+		ok && ack.Ordinal < terminal.Ordinal && terminal.Wire.Subtype == "error_during_execution" &&
+		terminal.Wire.IsError != nil && *terminal.Wire.IsError &&
+		(terminal.Wire.Terminal == "aborted_streaming" || terminal.Wire.Terminal == "aborted_tools") {
 		t.frame("interrupt", terminal)
 	}
 }
@@ -302,7 +342,7 @@ func (t *claudeBehaviorTrace) plan() (claudeBehaviorPlan, error) {
 	return plan, err
 }
 
-func exactClaudeArg(args []string, name, value string) bool {
+func exactLaunchArg(args []string, name, value string) bool {
 	pos := slices.Index(args, name)
 	return value != "" && pos >= 0 && pos+1 < len(args) && args[pos+1] == value
 }
@@ -321,7 +361,7 @@ func (t *claudeBehaviorTrace) model(key string) error {
 	}
 	first := t.results[0]
 	if key == "config.select-model-at-open" {
-		if exactClaudeArg(plan.Args, "--model", plan.Model) {
+		if exactLaunchArg(plan.Args, "--model", plan.Model) {
 			t.observe("request", "sdk/plan.json#/args")
 		}
 		if init, ok := t.observedInit(plan.Model, first.Wire.SessionID, t.inputs[0].Ordinal, first.Ordinal); ok {
@@ -344,7 +384,7 @@ func (t *claudeBehaviorTrace) model(key string) error {
 	req, present := t.control("set_model")
 	ack, accepted := t.response("s2c", req)
 	if present && accepted && ack.Ordinal < start.Ordinal && req.Wire.Request.Model == plan.Model &&
-		plan.Model != plan.InitialModel && exactClaudeArg(plan.Args, "--model", plan.InitialModel) {
+		plan.Model != plan.InitialModel && exactLaunchArg(plan.Args, "--model", plan.InitialModel) {
 		if !changed {
 			t.frame("before-input", ack)
 		} else if first.Ordinal < req.Ordinal {
@@ -377,7 +417,7 @@ func (t *claudeBehaviorTrace) effort(key string) error {
 	observed, readOK := t.response("s2c", read)
 	preflight := observed.Wire.Response.Response.Applied
 	if !ok || !readOK || read.Ordinal <= first.Ordinal || !claudeSuccess(first) ||
-		preflight.Ultracode == nil || !exactClaudeArg(plan.Args, "--effort", preflight.Effort) {
+		preflight.Ultracode == nil || !exactLaunchArg(plan.Args, "--effort", preflight.Effort) {
 		return nil
 	}
 	if key == "config.select-effort-at-open" {

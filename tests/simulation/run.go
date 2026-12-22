@@ -187,7 +187,7 @@ func runHost(parent context.Context, tool toolIdentity, o options, source source
 	if source.Behavior != nil && session.Fixture.Current == nil && source.Behavior.Binding.BaselineMaterial != nil {
 		r.MaterialStatus = materialStatusUnavailable
 		return r, fmt.Errorf("material unavailable: frozen %s lacks the selected %s contract",
-			source.Behavior.LegacyCase, source.Behavior.BehaviorRef)
+			source.Behavior.Binding.MaterialID, source.Behavior.BehaviorRef)
 	}
 	exportDir := filepath.Join(r.Output, "material")
 	if err := exportPreparedSession(ctx, session, exportDir); err != nil {

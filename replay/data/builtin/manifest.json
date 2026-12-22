@@ -1,30 +1,20 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "ae4f529c1b5f07555c0c1819962661eec744797a",
+  "sourceRevision": "1cf86f26b9ad9bed32a6ab432590acb4fb5cf2fd",
   "scope": "local technical candidates; public release not authorized",
-  "indexSHA256": "8341a8c8035f5cc00b1cb8a906ee127a7def82aa95f42ddf785fc335c444bbc5",
+  "indexSHA256": "633b05c8b82f568149da7e956bb0b8c955eb746780d319d6f443aa455df63fad",
   "catalog": {
-    "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-    "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-    "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
-    "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
-    "SDK-US-005.json": "93764347976d6c84ec55f32ab81d3ebaea43dc7c2cea8b7dc9357bbe9658b60f",
-    "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-    "SDK-US-007.json": "064efd942815951fddffbd8f6fde376e6e38c8a1d93a6073dd0806db28f54d7f",
-    "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
     "bindings.schema.json": "d4f87d1cf755d23380cd1726cc4b74c57090dbe551cff4204d6a5f05184bb19b",
     "bindings/antigravity-media/color-sequence.mp4": "4fbdd8565ed570bae8cab631926b05cc8f4ae2bf4390889bb43da65bb182d1ef",
     "bindings/antigravity-media/text.pdf": "76822c74862c4a2d758e3da2944474b906548e7e0236494a2b07477b4b0ce98c",
     "bindings/antigravity-media/voice-marker.wav": "7b0d810025c3b0111b9acab97a5c3c03da11c69edd267a694f3433f5dcaf523c",
-    "bindings/antigravity.json": "6ffc49a52ad86298f108bb34760ceec9280074baf58d1a2a17ab167d08b1928a",
-    "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd",
-    "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486",
-    "bindings/pi.json": "9f639d606d2ebaa41b8dd3c551816966b621de95e6ee81a015da60b569dee58a",
-    "index.json": "b37c77de991ac96c93fa8bcda5a823eae8d735f14a7b30716aed2c674c7ff698",
-    "index.schema.json": "50dbe38d89a79bbd6e72cee235a3afec4c7720b4783cb374fa96f8b2463916af",
-    "scenario.schema.json": "18db68e83454d924a57fc3762f3e19b0935c55c1abf97a46bd4238f7fd1ebce6"
+    "bindings/antigravity.json": "b33e8fa36f2320c20b415f98a89a531524bec3dc3ce1dcad7b201d7d972cfc32",
+    "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+    "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+    "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
+    "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
   },
-  "archiveSHA256": "d3124a3ed9cbd4d3f375df756f5cf5a9462268d034eb170699571772413be7cd",
+  "archiveSHA256": "6878e9a109f4e5226d928e948f59201e7cf4c173001436766e04a35e3e1eb98a",
   "coverage": [
     {
       "adoption": "admitted",
@@ -1051,6 +1041,17 @@
       "verification": "passed"
     },
     {
+      "adoption": "missing",
+      "available": false,
+      "caseId": "SDK-CASE-065",
+      "missingReason": "缺少独立主轮执行失败的已采用材料。",
+      "provider": "antigravity",
+      "requirement": "required",
+      "storyId": "SDK-US-007",
+      "verification": "unverified",
+      "verificationReason": "缺少独立主轮执行失败的已采用材料。"
+    },
+    {
       "adoption": "admitted",
       "adoptionSHA256": "998166724b8e50b62ccb0149d2a89e1c6039e7ba9c61b2a28a3b400628425aaf",
       "available": true,
@@ -1849,11 +1850,11 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "fb7f8432acb66b58816683b7ff618cdca9bedf3f5ff358cbe413291ff26059e0",
+      "adoptionSHA256": "dbace35455523c67ff9b927f6953691887acd89d26c34bddda9f8fd1d8cc730e",
       "available": true,
       "caseId": "SDK-CASE-044",
-      "materialSHA256": "216bff70133bee32ce6962cb2248bc09e09f9480a32dcf7c5bc1e41ba53b6dd2",
-      "materials": "claude/SDK-US-001/SDK-CASE-044/d4735a6550df6b17b31b3835",
+      "materialSHA256": "916b375b428a00f1d306d52c78d0d64ecd2e32bfd7b81460f2df25341c3ea533",
+      "materials": "claude/SDK-US-001/SDK-CASE-044/70370d5c464008b66f521652",
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
         "version": "0.3.293"
@@ -1861,7 +1862,7 @@
       "provider": "claude",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-19T09:11:30.807705Z"
+        "qualifiedAt": "2026-12-22T09:34:18.669707Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-001",
@@ -2113,6 +2114,26 @@
       "storyId": "SDK-US-001",
       "verification": "unverified",
       "verificationReason": "未验证本用例。"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "e9617ccb3c55f61482327045d06a74e8b3a428fac3c353d778b33679a36eacd9",
+      "available": true,
+      "caseId": "SDK-CASE-065",
+      "materialSHA256": "da5621376c630dcd4fd55a5e1cac7bf5b02641e60f0184e192e8e1be508679ef",
+      "materials": "claude/SDK-US-007/SDK-CASE-065/114ee039af365532250bfdd1",
+      "officialSDK": {
+        "package": "@anthropic-ai/claude-agent-sdk",
+        "version": "0.3.293"
+      },
+      "provider": "claude",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-22T10:28:07.288912Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-007",
+      "verification": "passed"
     },
     {
       "adoption": "admitted",
@@ -2979,11 +3000,11 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "992595a6a6cf70a929f615ab0fb9a45f52c0fe447090251809cbda543c51efde",
+      "adoptionSHA256": "6e102af6ff18017c7b1c1690b27dc8b8e5d3d2eec8c5149f8001adfe3235db13",
       "available": true,
       "caseId": "SDK-CASE-044",
-      "materialSHA256": "64961c6e5483993a97bf72f65b67add193ba7df3b4ec7699fce444836c9d64c9",
-      "materials": "codex/SDK-US-001/SDK-CASE-044/a703dbfc041f7030de7db692",
+      "materialSHA256": "24be4bc6f4d62e73350af68ecbdff71017fd089e4bef3cf0e44903e47df4a3aa",
+      "materials": "codex/SDK-US-001/SDK-CASE-044/fbe44783fb3386e495ac3a28",
       "officialSDK": {
         "package": "codex-app-server-remote-client",
         "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
@@ -2992,7 +3013,7 @@
       "provider": "codex",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-19T09:30:32.797822Z"
+        "qualifiedAt": "2026-12-22T09:33:42.89148Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-001",
@@ -3257,6 +3278,27 @@
       "storyId": "SDK-US-001",
       "verification": "unverified",
       "verificationReason": "未验证本用例。"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "e8f898235f8b154256750c6b0b05f49ffaf8dc7345af82ea785f81cd05b5addc",
+      "available": true,
+      "caseId": "SDK-CASE-065",
+      "materialSHA256": "6975d07f80e72956143af06f23c0de59b462a02634fe025c9bbc7e456e019dbd",
+      "materials": "codex/SDK-US-007/SDK-CASE-065/5f376bedbc1b7b44da625a22",
+      "officialSDK": {
+        "package": "codex-app-server-remote-client",
+        "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
+        "version": "0.0.0"
+      },
+      "provider": "codex",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-22T14:47:32.435244Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-007",
+      "verification": "passed"
     },
     {
       "adoption": "admitted",
@@ -3959,11 +4001,11 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "bcb949c270705a606ecf54505f708f3801b7a92fcfc12c84d40c7d371cfe5094",
+      "adoptionSHA256": "e95a27e2b3333f623f34f2670371e6e33755b20ef112dd728f9ab80670af0b50",
       "available": true,
       "caseId": "SDK-CASE-044",
-      "materialSHA256": "ebd63bb072d63fd365a8b19082074d28c353110b1a05cad4688e5187f217af95",
-      "materials": "pi/SDK-US-001/SDK-CASE-044/3c1623c356509745fedd9312",
+      "materialSHA256": "befe0f03e2de65da4b94ef8074518899dadc2c3dc2863672612bd84ea1cf1e26",
+      "materials": "pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082",
       "officialSDK": {
         "client": "native-stdio",
         "package": "@earendil-works/pi-coding-agent",
@@ -3972,7 +4014,7 @@
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-19T09:13:48.854953Z"
+        "qualifiedAt": "2026-12-22T14:34:53.462795Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-001",
@@ -4231,6 +4273,27 @@
       "storyId": "SDK-US-001",
       "verification": "unverified",
       "verificationReason": "未验证本用例。"
+    },
+    {
+      "adoption": "admitted",
+      "adoptionSHA256": "6106ef0f851620a16fec701b2db40c268ff2e397f23cc93b554ac3b34c54127b",
+      "available": true,
+      "caseId": "SDK-CASE-065",
+      "materialSHA256": "caded91a7ef6ba921fb371962651d3cc04587f868ec0cdeea87820741e0ddf46",
+      "materials": "pi/SDK-US-007/SDK-CASE-065/8fbb9eef2fe6612445bef543",
+      "officialSDK": {
+        "client": "native-stdio",
+        "package": "@earendil-works/pi-coding-agent",
+        "version": "1.10.0"
+      },
+      "provider": "pi",
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-22T14:42:31.885231Z"
+      },
+      "requirement": "required",
+      "storyId": "SDK-US-007",
+      "verification": "passed"
     }
   ],
   "materials": [
@@ -4259,8 +4322,8 @@
         "source-plan.json": "25157a8395f5a344578bc3517a0a0e511cb9587062351436c2050ae12c1983eb"
       },
       "contracts": {
-        "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/antigravity.json": "6ffc49a52ad86298f108bb34760ceec9280074baf58d1a2a17ab167d08b1928a"
+        "bindings/antigravity.json": "b33e8fa36f2320c20b415f98a89a531524bec3dc3ce1dcad7b201d7d972cfc32",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4365,8 +4428,8 @@
         "source-plan.json": "a29a9cc466e30ed821913f1dea87bdc6c201d1de9b1b44dd8f5ac061c62d1cd9"
       },
       "contracts": {
-        "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/antigravity.json": "6ffc49a52ad86298f108bb34760ceec9280074baf58d1a2a17ab167d08b1928a"
+        "bindings/antigravity.json": "b33e8fa36f2320c20b415f98a89a531524bec3dc3ce1dcad7b201d7d972cfc32",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4477,8 +4540,8 @@
         "source-plan.json": "24673eec5fb56de6bbe9c1286b45084026f81d97d2377a25a9f979224ad7d24c"
       },
       "contracts": {
-        "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/antigravity.json": "6ffc49a52ad86298f108bb34760ceec9280074baf58d1a2a17ab167d08b1928a"
+        "bindings/antigravity.json": "b33e8fa36f2320c20b415f98a89a531524bec3dc3ce1dcad7b201d7d972cfc32",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4592,8 +4655,8 @@
         "source-plan.json": "d095085255fbae0d34153432a2cc523bc13ee60cc00a62169fa7f9d4bb0251da"
       },
       "contracts": {
-        "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/antigravity.json": "6ffc49a52ad86298f108bb34760ceec9280074baf58d1a2a17ab167d08b1928a"
+        "bindings/antigravity.json": "b33e8fa36f2320c20b415f98a89a531524bec3dc3ce1dcad7b201d7d972cfc32",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4708,8 +4771,8 @@
         "source-plan.json": "d23fdfe375476f403c8d5deee73e6fc58045502207d4b5a78b6bed048512de89"
       },
       "contracts": {
-        "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/antigravity.json": "6ffc49a52ad86298f108bb34760ceec9280074baf58d1a2a17ab167d08b1928a"
+        "bindings/antigravity.json": "b33e8fa36f2320c20b415f98a89a531524bec3dc3ce1dcad7b201d7d972cfc32",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4810,8 +4873,8 @@
         "source-plan.json": "71be49a5802ecb46cb7791b569472fcf2dc775a5e3e1ea07d1337d9dfa113937"
       },
       "contracts": {
-        "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/antigravity.json": "6ffc49a52ad86298f108bb34760ceec9280074baf58d1a2a17ab167d08b1928a"
+        "bindings/antigravity.json": "b33e8fa36f2320c20b415f98a89a531524bec3dc3ce1dcad7b201d7d972cfc32",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -4914,8 +4977,8 @@
         "source-plan.json": "c7a35a45379f904bc075566178285693cf5632b694826b5632f4314fc2a1ea48"
       },
       "contracts": {
-        "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/antigravity.json": "6ffc49a52ad86298f108bb34760ceec9280074baf58d1a2a17ab167d08b1928a"
+        "bindings/antigravity.json": "b33e8fa36f2320c20b415f98a89a531524bec3dc3ce1dcad7b201d7d972cfc32",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5018,8 +5081,8 @@
         "source-plan.json": "23d7b1c253f168598e57815e69aa2b9426c6c4011b9a2a0edde27beac2b659ac"
       },
       "contracts": {
-        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
-        "bindings/antigravity.json": "6ffc49a52ad86298f108bb34760ceec9280074baf58d1a2a17ab167d08b1928a"
+        "bindings/antigravity.json": "b33e8fa36f2320c20b415f98a89a531524bec3dc3ce1dcad7b201d7d972cfc32",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5123,8 +5186,8 @@
         "source-plan.json": "03459f4bf3c5666c16a12f86c10327abb94caedbcc302e86cf6b2800400f54ad"
       },
       "contracts": {
-        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
-        "bindings/antigravity.json": "6ffc49a52ad86298f108bb34760ceec9280074baf58d1a2a17ab167d08b1928a"
+        "bindings/antigravity.json": "b33e8fa36f2320c20b415f98a89a531524bec3dc3ce1dcad7b201d7d972cfc32",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5228,8 +5291,8 @@
         "source-plan.json": "0472ff116fb0b1956a1471cd2f8abfbd6c3a090bae70700ee0b3164a1b418b22"
       },
       "contracts": {
-        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
-        "bindings/antigravity.json": "6ffc49a52ad86298f108bb34760ceec9280074baf58d1a2a17ab167d08b1928a"
+        "bindings/antigravity.json": "b33e8fa36f2320c20b415f98a89a531524bec3dc3ce1dcad7b201d7d972cfc32",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5334,8 +5397,8 @@
         "source-plan.json": "d6e5fa51dba54d3ef298ebd742c0acfad6eac6273c6640a5aa2b06f234718ecc"
       },
       "contracts": {
-        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
-        "bindings/antigravity.json": "6ffc49a52ad86298f108bb34760ceec9280074baf58d1a2a17ab167d08b1928a"
+        "bindings/antigravity.json": "b33e8fa36f2320c20b415f98a89a531524bec3dc3ce1dcad7b201d7d972cfc32",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5439,8 +5502,8 @@
         "source-plan.json": "e6e18fa596d92acb0ae88a010e8fd086cbf6650cbf26c617d3d1c89576f98e1f"
       },
       "contracts": {
-        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
-        "bindings/antigravity.json": "6ffc49a52ad86298f108bb34760ceec9280074baf58d1a2a17ab167d08b1928a"
+        "bindings/antigravity.json": "b33e8fa36f2320c20b415f98a89a531524bec3dc3ce1dcad7b201d7d972cfc32",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5543,8 +5606,8 @@
         "source-plan.json": "4c644ecc6b989e1fd44d436c6ff6903221dc385f9584a8729a4f11df5f82eff1"
       },
       "contracts": {
-        "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
-        "bindings/antigravity.json": "6ffc49a52ad86298f108bb34760ceec9280074baf58d1a2a17ab167d08b1928a"
+        "bindings/antigravity.json": "b33e8fa36f2320c20b415f98a89a531524bec3dc3ce1dcad7b201d7d972cfc32",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5656,8 +5719,8 @@
         "source-plan.json": "ff47fdb7ee897c500048c5bcf49ec7c69924886c7d1b92725057929845359b50"
       },
       "contracts": {
-        "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
-        "bindings/antigravity.json": "6ffc49a52ad86298f108bb34760ceec9280074baf58d1a2a17ab167d08b1928a"
+        "bindings/antigravity.json": "b33e8fa36f2320c20b415f98a89a531524bec3dc3ce1dcad7b201d7d972cfc32",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5772,8 +5835,8 @@
         "source-plan.json": "9311e15b8e938a7e9efb7faabfc05ffcfc650e39d6008af334337084e8c754b7"
       },
       "contracts": {
-        "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
-        "bindings/antigravity.json": "6ffc49a52ad86298f108bb34760ceec9280074baf58d1a2a17ab167d08b1928a"
+        "bindings/antigravity.json": "b33e8fa36f2320c20b415f98a89a531524bec3dc3ce1dcad7b201d7d972cfc32",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5888,8 +5951,8 @@
         "source-plan.json": "9433b2f963fa24897ba6ec3800e11b1209e0482d36f02cde7eeebd630d91e7d0"
       },
       "contracts": {
-        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/antigravity.json": "6ffc49a52ad86298f108bb34760ceec9280074baf58d1a2a17ab167d08b1928a"
+        "bindings/antigravity.json": "b33e8fa36f2320c20b415f98a89a531524bec3dc3ce1dcad7b201d7d972cfc32",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -5991,8 +6054,8 @@
         "source-plan.json": "4ab1f561f5c205213c1d506d5f46cdb3c337f78841b1cbf7c87d3abc0f5634e9"
       },
       "contracts": {
-        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/antigravity.json": "6ffc49a52ad86298f108bb34760ceec9280074baf58d1a2a17ab167d08b1928a"
+        "bindings/antigravity.json": "b33e8fa36f2320c20b415f98a89a531524bec3dc3ce1dcad7b201d7d972cfc32",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -6097,8 +6160,8 @@
         "source-plan.json": "f7e51a8d4555537e3789f2e58aaada29f44c8e7a587173e8a8bb823d6670d8e1"
       },
       "contracts": {
-        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/antigravity.json": "6ffc49a52ad86298f108bb34760ceec9280074baf58d1a2a17ab167d08b1928a"
+        "bindings/antigravity.json": "b33e8fa36f2320c20b415f98a89a531524bec3dc3ce1dcad7b201d7d972cfc32",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -6203,8 +6266,8 @@
         "source-plan.json": "b83eeca35faa119124321afc423c3521a1aca49fd9ccd6bf2f3b41271f997fcf"
       },
       "contracts": {
-        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/antigravity.json": "6ffc49a52ad86298f108bb34760ceec9280074baf58d1a2a17ab167d08b1928a"
+        "bindings/antigravity.json": "b33e8fa36f2320c20b415f98a89a531524bec3dc3ce1dcad7b201d7d972cfc32",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -6307,8 +6370,8 @@
         "source-plan.json": "ef73c9e5fcb37d6abb134327ab67df21224480c5735db6d6a2d940eeee3251a4"
       },
       "contracts": {
-        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/antigravity.json": "6ffc49a52ad86298f108bb34760ceec9280074baf58d1a2a17ab167d08b1928a"
+        "bindings/antigravity.json": "b33e8fa36f2320c20b415f98a89a531524bec3dc3ce1dcad7b201d7d972cfc32",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -6414,8 +6477,8 @@
         "source-plan.json": "c204659f5b93c0961a1899e3b582743a6855246c4acf941c63df98414f149b81"
       },
       "contracts": {
-        "SDK-US-007.json": "064efd942815951fddffbd8f6fde376e6e38c8a1d93a6073dd0806db28f54d7f",
-        "bindings/antigravity.json": "6ffc49a52ad86298f108bb34760ceec9280074baf58d1a2a17ab167d08b1928a"
+        "bindings/antigravity.json": "b33e8fa36f2320c20b415f98a89a531524bec3dc3ce1dcad7b201d7d972cfc32",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -6516,8 +6579,8 @@
         "source-plan.json": "fb2044f075c8beb8b26806cf5696fd79036352ecc46864b3ca638827018cbf14"
       },
       "contracts": {
-        "SDK-US-007.json": "064efd942815951fddffbd8f6fde376e6e38c8a1d93a6073dd0806db28f54d7f",
-        "bindings/antigravity.json": "6ffc49a52ad86298f108bb34760ceec9280074baf58d1a2a17ab167d08b1928a"
+        "bindings/antigravity.json": "b33e8fa36f2320c20b415f98a89a531524bec3dc3ce1dcad7b201d7d972cfc32",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -6616,8 +6679,8 @@
         "source-plan.json": "fa0105dbedb984133af442ce131d88884e9f6f0058e81e9c6048be2d16e1bdd1"
       },
       "contracts": {
-        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
-        "bindings/antigravity.json": "6ffc49a52ad86298f108bb34760ceec9280074baf58d1a2a17ab167d08b1928a"
+        "bindings/antigravity.json": "b33e8fa36f2320c20b415f98a89a531524bec3dc3ce1dcad7b201d7d972cfc32",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -6724,8 +6787,8 @@
         "source-plan.json": "2420f2f1061d64ff8888fc0bf0de24fa3088bce968567ddd6420f6649160d086"
       },
       "contracts": {
-        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
-        "bindings/antigravity.json": "6ffc49a52ad86298f108bb34760ceec9280074baf58d1a2a17ab167d08b1928a"
+        "bindings/antigravity.json": "b33e8fa36f2320c20b415f98a89a531524bec3dc3ce1dcad7b201d7d972cfc32",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -6833,8 +6896,8 @@
         "source-plan.json": "c67f14aeaac195cc6b61fb4f1468959ce8ba13102990aefc0574d3ade3aad0d9"
       },
       "contracts": {
-        "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
-        "bindings/antigravity.json": "6ffc49a52ad86298f108bb34760ceec9280074baf58d1a2a17ab167d08b1928a"
+        "bindings/antigravity.json": "b33e8fa36f2320c20b415f98a89a531524bec3dc3ce1dcad7b201d7d972cfc32",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -6944,8 +7007,8 @@
         "source-plan.json": "d13271dae4dc7714778a13c986e2bdd00dd3967913bcc110cc9454ff62bc2a0f"
       },
       "contracts": {
-        "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/antigravity.json": "6ffc49a52ad86298f108bb34760ceec9280074baf58d1a2a17ab167d08b1928a"
+        "bindings/antigravity.json": "b33e8fa36f2320c20b415f98a89a531524bec3dc3ce1dcad7b201d7d972cfc32",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -7053,8 +7116,8 @@
         "source-plan.json": "84fecb81f560cab55910c98911c2447ae9b87d2b6dfa549b3066d3b22ebdb03c"
       },
       "contracts": {
-        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/antigravity.json": "6ffc49a52ad86298f108bb34760ceec9280074baf58d1a2a17ab167d08b1928a"
+        "bindings/antigravity.json": "b33e8fa36f2320c20b415f98a89a531524bec3dc3ce1dcad7b201d7d972cfc32",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -7162,8 +7225,8 @@
         "source-plan.json": "cddb273f0dd68ddcc81189f8db3cf750bdca191c26d1bf57060c90e14f10dd31"
       },
       "contracts": {
-        "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/antigravity.json": "6ffc49a52ad86298f108bb34760ceec9280074baf58d1a2a17ab167d08b1928a"
+        "bindings/antigravity.json": "b33e8fa36f2320c20b415f98a89a531524bec3dc3ce1dcad7b201d7d972cfc32",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -7269,8 +7332,8 @@
         "source-plan.json": "f868142256bade4f03ee76514a173cc64383ec6915f881af1a6f15b4fd1dc3c8"
       },
       "contracts": {
-        "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/antigravity.json": "6ffc49a52ad86298f108bb34760ceec9280074baf58d1a2a17ab167d08b1928a"
+        "bindings/antigravity.json": "b33e8fa36f2320c20b415f98a89a531524bec3dc3ce1dcad7b201d7d972cfc32",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -7376,8 +7439,8 @@
         "source-plan.json": "3e92e6ab1ce253cb9e8382bdb45f2fd3611e5b2356f544cbbf62543350ad5b62"
       },
       "contracts": {
-        "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/antigravity.json": "6ffc49a52ad86298f108bb34760ceec9280074baf58d1a2a17ab167d08b1928a"
+        "bindings/antigravity.json": "b33e8fa36f2320c20b415f98a89a531524bec3dc3ce1dcad7b201d7d972cfc32",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -7493,8 +7556,8 @@
         "source-plan.json": "8138e7dc283158666bc325aec42a0710ae9a20ccc2949e0691e0a320a4905afa"
       },
       "contracts": {
-        "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/antigravity.json": "6ffc49a52ad86298f108bb34760ceec9280074baf58d1a2a17ab167d08b1928a"
+        "bindings/antigravity.json": "b33e8fa36f2320c20b415f98a89a531524bec3dc3ce1dcad7b201d7d972cfc32",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -7608,8 +7671,8 @@
         "source-plan.json": "8bd797aea3e6fc946cdfb3c10a15e9b5dbc97712bad5e4a10d5b3d2fa5806c39"
       },
       "contracts": {
-        "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/antigravity.json": "6ffc49a52ad86298f108bb34760ceec9280074baf58d1a2a17ab167d08b1928a"
+        "bindings/antigravity.json": "b33e8fa36f2320c20b415f98a89a531524bec3dc3ce1dcad7b201d7d972cfc32",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "agent-client-protocol",
@@ -7723,8 +7786,8 @@
         "source-plan.json": "e3859d87e8a529b151a25ccf8a85a89ae9f82dac09dca7f244c66c54172403a3"
       },
       "contracts": {
-        "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -7841,8 +7904,8 @@
         "source-plan.json": "7a21df1c942bb6050f505f386f302ce8c5dfee51779bec987308bf32e9750904"
       },
       "contracts": {
-        "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -7957,8 +8020,8 @@
         "source-plan.json": "e9358662bcc60b53aad901a27d36557b23ef346d4041a1aea48f010891b00f67"
       },
       "contracts": {
-        "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8073,8 +8136,8 @@
         "source-plan.json": "3b19fe530067f27a3de25b6b0a0cbf60e5d0ed9a27b0c232342b18bb9c916cac"
       },
       "contracts": {
-        "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8190,8 +8253,8 @@
         "source-plan.json": "7f696e26598ae02b94e310792321cc7fa04f436beb02f504b302520e1803bd91"
       },
       "contracts": {
-        "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8308,8 +8371,8 @@
         "source-plan.json": "2994d83ca52b93e04ffb05f59b41848802b0c218b9be9fe959e89f79b6d6b2b1"
       },
       "contracts": {
-        "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8429,8 +8492,8 @@
         "source-plan.json": "0161c81c0ef160d711bcbbed4891d9b2f8cd0b3d4a8da40edcc376cc623960c3"
       },
       "contracts": {
-        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8549,8 +8612,8 @@
         "source-plan.json": "27307e547e526ea414fb75bdf73e4d80f96dd5fae0e31fe9c58c2c8a5732f187"
       },
       "contracts": {
-        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8669,8 +8732,8 @@
         "source-plan.json": "13daaceab546d1267dab59245a50bcb52e64d0d98c7901543902d64fda995250"
       },
       "contracts": {
-        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8789,8 +8852,8 @@
         "source-plan.json": "860bfa7ad25f5557cdcf5617189e62de237a8f9b0e8adc7f84d8b7d79ee6dec7"
       },
       "contracts": {
-        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -8909,8 +8972,8 @@
         "source-plan.json": "7c764f64211d01d522312be4795272e9b8138bddcaaa1eca10596470e736a5b0"
       },
       "contracts": {
-        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9028,8 +9091,8 @@
         "source-plan.json": "6b0b50a5a8bc41d2b22a9a89f54910e8b89ff29ed6ea423cdbe1d87e1ea5ab0a"
       },
       "contracts": {
-        "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9154,8 +9217,8 @@
         "source-plan.json": "2851882f17f0739b06ce677bdee2b71583eaa8d6ff77c4bad59a9223b98be833"
       },
       "contracts": {
-        "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9277,8 +9340,8 @@
         "source-plan.json": "b851e65cd0f3daad42f8bc2dbe463f8aec7ba86af7942769e019f59ec30f8e0b"
       },
       "contracts": {
-        "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9403,8 +9466,8 @@
         "source-plan.json": "3b006cc20e0575357b93bc77566367de27b110cda5ce4e1083a8bf8c12dc0687"
       },
       "contracts": {
-        "SDK-US-005.json": "93764347976d6c84ec55f32ab81d3ebaea43dc7c2cea8b7dc9357bbe9658b60f",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9533,8 +9596,8 @@
         "source-plan.json": "c8d754ae82367b9482b1e814901f630fa300de147b89d8d7633a78edbffba830"
       },
       "contracts": {
-        "SDK-US-005.json": "93764347976d6c84ec55f32ab81d3ebaea43dc7c2cea8b7dc9357bbe9658b60f",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9671,8 +9734,8 @@
         "source-plan.json": "d16a6c9e5e2c6a7b78cd78e6333968a8f57fc802fc02ce20ef53b5735b8488fc"
       },
       "contracts": {
-        "SDK-US-005.json": "93764347976d6c84ec55f32ab81d3ebaea43dc7c2cea8b7dc9357bbe9658b60f",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9804,8 +9867,8 @@
         "source-plan.json": "3b2d3b42e52603155a99522660214d4ec911f0aad9553b29c7e6080b0d11f005"
       },
       "contracts": {
-        "SDK-US-005.json": "93764347976d6c84ec55f32ab81d3ebaea43dc7c2cea8b7dc9357bbe9658b60f",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -9946,8 +10009,8 @@
         "source-plan.json": "73c0c82746770772104f765fe2c03e82526f4944c8b587216211cd2faf9cd44d"
       },
       "contracts": {
-        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -10062,8 +10125,8 @@
         "source-plan.json": "46c7323b0313e0555aba3df07283df7512a3c7062ed3d1a7010b2904882a35de"
       },
       "contracts": {
-        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -10183,8 +10246,8 @@
         "source-plan.json": "fa8fe642a42b55531946afbf5a8185a8b88db0267e156868aba412e6b46675d6"
       },
       "contracts": {
-        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -10302,8 +10365,8 @@
         "source-plan.json": "5f7818918afd2fe8e7df0d44b606c15f335722d38a3576ab777b92b354ce2e2c"
       },
       "contracts": {
-        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -10419,8 +10482,8 @@
         "source-plan.json": "9716d5566d85c2abae4531424869ab95a0348785b71c72671db07632c43ae411"
       },
       "contracts": {
-        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -10537,8 +10600,8 @@
         "source-plan.json": "b80fe184285e6ea80fa11f9292016acb67e1d3c6895e8987ca466d9df9a643aa"
       },
       "contracts": {
-        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -10659,8 +10722,8 @@
         "source-plan.json": "cd416a119216eaae6d2a576bd47cbe3262241fca46785b1ed0122c7fa9c9197e"
       },
       "contracts": {
-        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -10780,8 +10843,8 @@
         "source-plan.json": "50e45b76e50fdaf8ac7cb6557f7aed651225bc8b4988eccfe06195df0da19caf"
       },
       "contracts": {
-        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -10922,8 +10985,8 @@
         "source-plan.json": "9817e9e7da91e157e73b1ab31bb5fe8f8bc89550111c9885ca2beaa70388d8d2"
       },
       "contracts": {
-        "SDK-US-007.json": "064efd942815951fddffbd8f6fde376e6e38c8a1d93a6073dd0806db28f54d7f",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -11035,8 +11098,8 @@
         "source-plan.json": "d1507d84d2017311295c5a166e040fc46c4284af9c723a6c4beb428d9e05cdf3"
       },
       "contracts": {
-        "SDK-US-007.json": "064efd942815951fddffbd8f6fde376e6e38c8a1d93a6073dd0806db28f54d7f",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -11149,8 +11212,8 @@
         "source-plan.json": "38c800119f7dbeeabe30a298603bd0d907ddde208daf5c89bde6767fde286e16"
       },
       "contracts": {
-        "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -11275,8 +11338,8 @@
         "source-plan.json": "8cbe8fa26914d6dc94404756817ed35b15569f5cbfc45c99fbfc93338e11a771"
       },
       "contracts": {
-        "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -11427,8 +11490,8 @@
         "source-plan.json": "87929baa238ee0d7e81ec7bd648e774047b6261c692920ba3e95e8ddc38f5d21"
       },
       "contracts": {
-        "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -11608,8 +11671,8 @@
         "source-plan.json": "059a873dbd2f6d4b7c0bcf14dd87ac81ebf1defca199706df18ee8bcddee9cff"
       },
       "contracts": {
-        "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -11733,8 +11796,8 @@
         "source-plan.json": "cf127ce9d75687a23101a0b85d8716be288e7c782d9a4d6a86d82a10e48b9e0b"
       },
       "contracts": {
-        "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -11851,8 +11914,8 @@
         "source-plan.json": "7ce9c7677a015b5c8a1d4a10b0a7cfe14cc883862c5b154290246493bf708622"
       },
       "contracts": {
-        "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -11969,8 +12032,8 @@
         "source-plan.json": "9952935eae631a412a5d6ffa74fc2aa9f7ea767262fc31a8dee2fc66f47067de"
       },
       "contracts": {
-        "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -12088,8 +12151,8 @@
         "source-plan.json": "5e7dc4d353126cd7b7995482ef8d10dc8e5c0a06838f93cf53fff521a4f87c61"
       },
       "contracts": {
-        "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -12198,30 +12261,30 @@
       "provider": "claude",
       "caseId": "SDK-CASE-044",
       "storyId": "SDK-US-001",
-      "attempt": "d4735a6550df6b17b31b3835",
-      "path": "claude/SDK-US-001/SDK-CASE-044/d4735a6550df6b17b31b3835",
+      "attempt": "70370d5c464008b66f521652",
+      "path": "claude/SDK-US-001/SDK-CASE-044/70370d5c464008b66f521652",
       "files": {
-        "history/runtime/config/projects/-Users-jim-code-zoumo-mass-home-repo--scratch-sdk-baseline-1219-claude-e044-fixture-runtime-executions-4ec3f7afdcacded1413d486553155f66-workspace/aa62b996-3eff-4ac1-b056-40d1db93cb05.jsonl": "871ba0d59212845a964f230762db57dd8f0a619ebcd73f64eb8b35b69072e532",
-        "manifest.json": "3006be153e5f7f989b19325949bcd7d26a27aebe79ee9a15a9acd486706a14ba",
-        "material.json": "216bff70133bee32ce6962cb2248bc09e09f9480a32dcf7c5bc1e41ba53b6dd2",
-        "official-origin.json": "4d9541a9ce99da3652dcafd6f334adc193d24517b83c18131c96c1bcbb05f402",
-        "origin/main.json": "302d11089d79c23973c2ff18d668dc8f81d8e0db12e16f74694addceb92b8361",
-        "origin/probe.json": "8d020cd69a9534eca412bb2d3ad0546e6284e0db969d1313bed9de2cd8995a58",
-        "plan.json": "04512f66610db7916aa1911c7d5be0f8c683c53a8c524223ce87f9594b0cea40",
-        "raw/manifest.json": "df93c3f8ce150936b46ebede30e2ed8ae4c67e53f86eb8721ee4c30c390cad65",
-        "raw/raw.jsonl": "9bf68bd73adea9d119fe67aa5e149bf24c9d63d6e8b83a4fb4658688bc5fc2e9",
+        "history/runtime/config/projects/-private-tmp-t06-xaRhl2-claude2-runtime-executions-197db65afd7ca7a37ddc013c00be298c-workspace/636dc586-4745-4413-85f5-f4894be22f4a.jsonl": "8e838406d9b2ad589e36ce676ffc74c8ed857018b78e576ffdf37617052b596c",
+        "manifest.json": "0ab537460bb3af1a50d013c5c227274e80fd689fe0d639c0ff631fd30be061ef",
+        "material.json": "916b375b428a00f1d306d52c78d0d64ecd2e32bfd7b81460f2df25341c3ea533",
+        "official-origin.json": "d981b33614d2b0fe24399bc521a61be543e367525e092a6d69eaa0d65e7b71b7",
+        "origin/main.json": "60301e6bbe5346b06125339ab50a4b00a5fc0c3b1afffbdf517260b15f6f6e5c",
+        "origin/probe.json": "16f055a9c2843bb2d5e9b38dabd9574c4834dd00710ec228f4cc9fc1b22ae482",
+        "plan.json": "368150f7e3e320b83e0fec2f631d28899405e7f8eb5a2b8ca79fb9083ab02285",
+        "raw/manifest.json": "e6469ba5dae9e41fb51251e096b4f79f07c82f4a58951487ca80abbba90e58d9",
+        "raw/raw.jsonl": "8c15165e560733a97128d16396ee9786ac22d11a2fbe548186f3790a5f0d2cfa",
         "raw/stderr.raw": "1e0c298ce999d3febf591df9082aa20410ce847a31b9fc696b323bd6ed191e8c",
-        "raw/transport.json": "5b4a43856ce2579dca3c6d350ce1265f2040b6165db9e6bc0b5e7905719a0e6b",
-        "remote-probe/raw/manifest.json": "a83272abb483868dc42fec5a01687dd008c9d7805ace2efaaeb124a5fa475d83",
-        "remote-probe/raw/raw.jsonl": "2012cb7be752c8393dfd3bb2aa56fdac7c405d5e6b1649e0a97c0703bc01dac5",
+        "raw/transport.json": "5802a8d72f01cab8392ba6077bc126a5dad797235b92b84a83fbdcc8f3561864",
+        "remote-probe/raw/manifest.json": "b7def3de983c7775f8ac5b5aea8a57ed0e6202beb4b9a6de33883d8fb433cf19",
+        "remote-probe/raw/raw.jsonl": "c2a8fb29f97e0765b71a59065a99eb3a85338f452a329ae1aa569358dc7c7d8f",
         "remote-probe/raw/stderr.raw": "1e0c298ce999d3febf591df9082aa20410ce847a31b9fc696b323bd6ed191e8c",
-        "remote-probe/raw/transport.json": "d76c94003add57a5c55006d0bded707d4a1505262424a4ed353fe80e3043618b",
+        "remote-probe/raw/transport.json": "799edd64cead65ee9fdbbc364dbca86229ca376e9843bf9750ffd3d4699fbd8a",
         "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
-        "source-plan.json": "a8a068571f6aa5bdc1ee563ff7475b4465aaa007565c10a5e0207f9118b07522"
+        "source-plan.json": "81358ec941ff4682df69a7e2ace906f1c0cba86476dbe786da2fc3e74cd063ae"
       },
       "contracts": {
-        "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -12229,7 +12292,7 @@
       },
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-19T09:11:30.807705Z"
+        "qualifiedAt": "2026-12-22T09:34:18.669707Z"
       },
       "plan": {
         "args": [
@@ -12243,20 +12306,20 @@
           "stdio",
           "--print",
           "--system-prompt",
-          "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/claude/e044/fixture/runtime/routes/record/workspace\". Use paths relative to this directory.",
+          "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/private/tmp/t06.xaRhl2/claude2/runtime/routes/record/workspace\". Use paths relative to this directory.",
           "--setting-sources",
           "user",
           "--disable-slash-commands",
           "--strict-mcp-config",
           "--model",
-          "group/free-worker"
+          "group/free-worker",
+          "--effort",
+          "medium"
         ],
         "behavior": {
           "case": "session.resume-with-context",
           "provider": "claude",
-          "legacyCase": "SDK-CASE-044",
-          "contractVersion": "1.0.0",
-          "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+          "contractVersion": "1.0.0"
         },
         "case": {
           "id": "SDK-CASE-044",
@@ -12274,15 +12337,15 @@
         "historyBindings": [
           {
             "role": "runtime",
-            "sessionId": "aa62b996-3eff-4ac1-b056-40d1db93cb05",
-            "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/claude/e044/fixture/runtime/executions/4ec3f7afdcacded1413d486553155f66/workspace",
-            "nativeTarget": "config/projects/-Users-jim-code-zoumo-mass-home-repo--scratch-sdk-baseline-1219-claude-e044-fixture-runtime-executions-4ec3f7afdcacded1413d486553155f66-workspace/aa62b996-3eff-4ac1-b056-40d1db93cb05.jsonl",
-            "source": "history/runtime/config/projects/-Users-jim-code-zoumo-mass-home-repo--scratch-sdk-baseline-1219-claude-e044-fixture-runtime-executions-4ec3f7afdcacded1413d486553155f66-workspace/aa62b996-3eff-4ac1-b056-40d1db93cb05.jsonl",
-            "sha256": "871ba0d59212845a964f230762db57dd8f0a619ebcd73f64eb8b35b69072e532"
+            "sessionId": "636dc586-4745-4413-85f5-f4894be22f4a",
+            "project": "/private/tmp/t06.xaRhl2/claude2/runtime/executions/197db65afd7ca7a37ddc013c00be298c/workspace",
+            "nativeTarget": "config/projects/-private-tmp-t06-xaRhl2-claude2-runtime-executions-197db65afd7ca7a37ddc013c00be298c-workspace/636dc586-4745-4413-85f5-f4894be22f4a.jsonl",
+            "source": "history/runtime/config/projects/-private-tmp-t06-xaRhl2-claude2-runtime-executions-197db65afd7ca7a37ddc013c00be298c-workspace/636dc586-4745-4413-85f5-f4894be22f4a.jsonl",
+            "sha256": "8e838406d9b2ad589e36ce676ffc74c8ed857018b78e576ffdf37617052b596c"
           }
         ],
         "model": "group/free-worker",
-        "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/claude/e044/fixture/runtime/routes/record/workspace",
+        "project": "/private/tmp/t06.xaRhl2/claude2/runtime/routes/record/workspace",
         "prompts": [
           "Remember the code marble-river-617. Reply only Ready. Use no tools.",
           "What was the code I asked you to remember? Reply with only that code. Use no tools."
@@ -12319,7 +12382,7 @@
           "requiredRequests": [],
           "storyId": "SDK-US-001"
         },
-        "sourcePlanSHA256": "a8a068571f6aa5bdc1ee563ff7475b4465aaa007565c10a5e0207f9118b07522",
+        "sourcePlanSHA256": "81358ec941ff4682df69a7e2ace906f1c0cba86476dbe786da2fc3e74cd063ae",
         "stdinEOFAction": "close",
         "story": "SDK-US-001",
         "storyId": "SDK-US-001"
@@ -12351,8 +12414,8 @@
         "source-plan.json": "e54998d278bbc0002e950a83a680b8449fdfba007b665b3a9b12e572aa2e2a44"
       },
       "contracts": {
-        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -12482,8 +12545,8 @@
         "source-plan.json": "725d95631e83a982c68d8e547d8c09c0afb5d375b8e3c46a1c6e0d913a995855"
       },
       "contracts": {
-        "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -12603,8 +12666,8 @@
         "source-plan.json": "4cd3ab622cb65bae2314e370dc8961c261b5f4cc7e949b2539dadfd021e07ece"
       },
       "contracts": {
-        "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/claude.json": "68c3aa8254f06343a94f9ea355a8dbada22f72305e9f13125709ebbc47df73bd"
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@anthropic-ai/claude-agent-sdk",
@@ -12704,6 +12767,120 @@
       }
     },
     {
+      "provider": "claude",
+      "caseId": "SDK-CASE-065",
+      "storyId": "SDK-US-007",
+      "attempt": "114ee039af365532250bfdd1",
+      "path": "claude/SDK-US-007/SDK-CASE-065/114ee039af365532250bfdd1",
+      "files": {
+        "manifest.json": "70c8d38811513e33ffa4933ccf38f7b26dd6843f979bdd8ce84617a3e432d429",
+        "material.json": "da5621376c630dcd4fd55a5e1cac7bf5b02641e60f0184e192e8e1be508679ef",
+        "official-origin.json": "09d9ac9552c4ea3060d593808d9be950c357c1efffb7aecbba2f7977053d2686",
+        "origin/main.json": "859f1994fb683749c1b53d3687f8088df4a86b8918aa9b4b25f5364e7d93027d",
+        "plan.json": "f9bc2c0a36d0788ace934b5e8ddfb5cd2929ae1bd61765a80cc50a37c45e6939",
+        "raw/manifest.json": "0c3362d1e4e9e89c03c3c26499fe06bae28aba6b70e527d985075be6d9437ac5",
+        "raw/raw.jsonl": "f18567a5c9226fb43287c2b0936c9750c7e7c936e773d5c0c94a2a7a3ebe6fbc",
+        "raw/stderr.raw": "1e0c298ce999d3febf591df9082aa20410ce847a31b9fc696b323bd6ed191e8c",
+        "raw/transport.json": "80f60e1d951cc60d4ce6c173b47ee345d43ee29f64fb7dbfb9ea0a46083c6d75",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "978453e0d1c0b38a7c3384879b6c95ebfb69b1e160e25ecf62125943980e82dc"
+      },
+      "contracts": {
+        "bindings/claude.json": "c23a301f15ce46eb2f8d855d43885c8cbd3b3e78e1e0c99af92205d411dfd64b",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
+      },
+      "officialSDK": {
+        "package": "@anthropic-ai/claude-agent-sdk",
+        "version": "0.3.293"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-22T10:28:07.288912Z"
+      },
+      "plan": {
+        "args": [
+          "--input-format",
+          "stream-json",
+          "--output-format",
+          "stream-json",
+          "--verbose",
+          "--include-partial-messages",
+          "--permission-prompt-tool",
+          "stdio",
+          "--print",
+          "--system-prompt",
+          "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/private/tmp/t06-failure.r91P4Rrs/fourth/runtime/routes/record/workspace\". Use paths relative to this directory.",
+          "--no-session-persistence",
+          "--await-claim",
+          "--max-turns",
+          "1",
+          "--tools=Read",
+          "--allowedTools=Read(./sample.txt)",
+          "--setting-sources",
+          "user",
+          "--disable-slash-commands",
+          "--strict-mcp-config",
+          "--model",
+          "group/free-worker"
+        ],
+        "behavior": {
+          "case": "session.execution-failure",
+          "provider": "claude",
+          "contractVersion": "1.0.0"
+        },
+        "case": {
+          "id": "SDK-CASE-065",
+          "outOfScope": [
+            "中断、断连与子任务失败"
+          ],
+          "scope": "独立主轮执行失败的原生错误和终态。",
+          "storyId": "SDK-US-007"
+        },
+        "caseId": "SDK-CASE-065",
+        "cliSHA256": "39d7ba5f84e5f1d1a726f14c97e49f5cc0ceb8a6c7b86c3144a48ecfbc0842e9",
+        "cliVersion": "2.1.341 (Claude Code)",
+        "driverProfile": "execution-failure",
+        "historyBindings": [],
+        "model": "group/free-worker",
+        "project": "/private/tmp/t06-failure.r91P4Rrs/fourth/runtime/routes/record/workspace",
+        "prompts": [
+          "Use Read exactly once on sample.txt in the working directory and then reply with the color written in that file. Do nothing else."
+        ],
+        "provider": "claude",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-065",
+            "outOfScope": [
+              "中断、断连与子任务失败"
+            ],
+            "scope": "独立主轮执行失败的原生错误和终态。",
+            "storyId": "SDK-US-007"
+          },
+          "caseId": "SDK-CASE-065",
+          "configuration": {},
+          "driverProfile": "execution-failure",
+          "files": {
+            "sample.txt": "turquoise\n"
+          },
+          "mode": "live-selected-path",
+          "parameters": {},
+          "prompts": [
+            "Use Read exactly once on sample.txt in the working directory and then reply with the color written in that file. Do nothing else."
+          ],
+          "provider": "claude",
+          "reason": "读取 sample.txt 后达到单轮上限，观察 error_max_turns。",
+          "requiredRequests": [],
+          "storyId": "SDK-US-007"
+        },
+        "sourcePlanSHA256": "978453e0d1c0b38a7c3384879b6c95ebfb69b1e160e25ecf62125943980e82dc",
+        "stdinEOFAction": "interrupt",
+        "story": "SDK-US-007",
+        "storyId": "SDK-US-007"
+      }
+    },
+    {
       "provider": "codex",
       "caseId": "SDK-CASE-001",
       "storyId": "SDK-US-001",
@@ -12723,8 +12900,8 @@
         "source-plan.json": "8168db28a2255d9a3b30140a7f43bc85ec142e7cef91f42a058df3faf6f38fa1"
       },
       "contracts": {
-        "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -12832,8 +13009,8 @@
         "source-plan.json": "df5f5da4e8f3024fed6b0631e4e185dad9de459a21a8b01fdbdb4dd334cc617c"
       },
       "contracts": {
-        "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -12940,8 +13117,8 @@
         "source-plan.json": "04b3354fcc7569144cf294479ecfeac6bd5d5ce02853e4b4c48c1989ee72f18c"
       },
       "contracts": {
-        "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -13048,8 +13225,8 @@
         "source-plan.json": "5cc925183e73646e24b658a01df98476d2eeee1034959a909906d4306c0d11d2"
       },
       "contracts": {
-        "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -13157,8 +13334,8 @@
         "source-plan.json": "5e19e7c6124bd7e19bdcffbd7d63720771419148065f7cb71b09e66596c9001d"
       },
       "contracts": {
-        "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -13265,8 +13442,8 @@
         "source-plan.json": "fe0e6b27676378b4f234160fb72566e2c5147189e62b3cdbb22999bf51cffce6"
       },
       "contracts": {
-        "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -13374,8 +13551,8 @@
         "source-plan.json": "fa92da9dc70841736742394d947dea99a5c731b1f3c958e0c8cb5cdeff867cf0"
       },
       "contracts": {
-        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -13489,8 +13666,8 @@
         "source-plan.json": "3e2e6a197d8c86b4c517381d852626993bf5e3f55e99d6153609aa9d1125a1d7"
       },
       "contracts": {
-        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -13604,8 +13781,8 @@
         "source-plan.json": "4399d5c6615fbd7551ce5de9066e9057bd512b2c837e362ef1f8f5e84b01f658"
       },
       "contracts": {
-        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -13717,8 +13894,8 @@
         "source-plan.json": "7e57f6807dc869000c7e65e8c9181168be34600aad74a593bb4192a39cafd9e0"
       },
       "contracts": {
-        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -13835,8 +14012,8 @@
         "source-plan.json": "9fbc85ebc02ae4209a876ae035b7e6a2ee7ed4f5981d69460a0ec6ba8f574b1c"
       },
       "contracts": {
-        "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -13953,8 +14130,8 @@
         "source-plan.json": "f9f7b854eefe622492bf0db1d9e31a6f8debd663c55b095a92643cde9cbaaae5"
       },
       "contracts": {
-        "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -14068,8 +14245,8 @@
         "source-plan.json": "b68252ba6e536c02e49f4f1e4da60d2d9ca493a780ea176f95756bf17566632c"
       },
       "contracts": {
-        "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -14187,8 +14364,8 @@
         "source-plan.json": "aeb7c11c1be279648290856ff7f75e10acc2f7f3f0f045f2729d03dc83498447"
       },
       "contracts": {
-        "SDK-US-005.json": "93764347976d6c84ec55f32ab81d3ebaea43dc7c2cea8b7dc9357bbe9658b60f",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -14331,8 +14508,8 @@
         "source-plan.json": "ed0c0034eeda3fd8400e162f0ebeb42d8b3d1b74c2c6301c79628c30adaf2bd8"
       },
       "contracts": {
-        "SDK-US-005.json": "93764347976d6c84ec55f32ab81d3ebaea43dc7c2cea8b7dc9357bbe9658b60f",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -14474,8 +14651,8 @@
         "source-plan.json": "226b329ca05d4f3c842868fbc399307e741f0f093f2388f964a705b6db61fd97"
       },
       "contracts": {
-        "SDK-US-005.json": "93764347976d6c84ec55f32ab81d3ebaea43dc7c2cea8b7dc9357bbe9658b60f",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -14616,8 +14793,8 @@
         "source-plan.json": "7b8af3ae67398024899bdfd15b71b9d8dcbaae0d265b9f84aa0de0bcb476a187"
       },
       "contracts": {
-        "SDK-US-005.json": "93764347976d6c84ec55f32ab81d3ebaea43dc7c2cea8b7dc9357bbe9658b60f",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -14759,8 +14936,8 @@
         "source-plan.json": "17d87c0e0a6aa14b40310172af39ea31eba0c96f931fde4555cbfb23f571d2d6"
       },
       "contracts": {
-        "SDK-US-005.json": "93764347976d6c84ec55f32ab81d3ebaea43dc7c2cea8b7dc9357bbe9658b60f",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -14888,8 +15065,8 @@
         "source-plan.json": "a801a88efee651d4a51fdf7832fa17c39ff1a119a107161b9109f02344251fb1"
       },
       "contracts": {
-        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -14996,8 +15173,8 @@
         "source-plan.json": "f49cd6246c7d53200de1c344a9aed3d17635c61ac87652421e87ed8fde83245d"
       },
       "contracts": {
-        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -15111,8 +15288,8 @@
         "source-plan.json": "b899c81e3730a9bc2b2335d7428b46cc67ac9175d76c75c4a754cd033f22ea7f"
       },
       "contracts": {
-        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -15224,8 +15401,8 @@
         "source-plan.json": "a96ac19dccb6691d9d602a83dffedee50d097f461f4e0f2e995dead4c5347af5"
       },
       "contracts": {
-        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -15333,8 +15510,8 @@
         "source-plan.json": "ec8d0d73ada4bb0199b6f4f3b3bc014a8716601a85b567a69626ae01131b4420"
       },
       "contracts": {
-        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -15445,8 +15622,8 @@
         "source-plan.json": "22e6a7414a93aa894a42de8c87088eadc8c0429732ccb4422ffb187c4918f798"
       },
       "contracts": {
-        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -15557,8 +15734,8 @@
         "source-plan.json": "b08cef5e489219921883d30db08c5100b51d21a81687f9ba7d8f389709d5ca00"
       },
       "contracts": {
-        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -15686,8 +15863,8 @@
         "source-plan.json": "f1b7675381bfeb6fb8dcf9408f6745cc14ac24c3d21801af4a195299e60601d5"
       },
       "contracts": {
-        "SDK-US-007.json": "064efd942815951fddffbd8f6fde376e6e38c8a1d93a6073dd0806db28f54d7f",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -15792,8 +15969,8 @@
         "source-plan.json": "6f3a9f6ed714134e6ed3369505dd39bfe9bff9e9f8ac8fa70e1d4d2c249a15d3"
       },
       "contracts": {
-        "SDK-US-007.json": "064efd942815951fddffbd8f6fde376e6e38c8a1d93a6073dd0806db28f54d7f",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -15914,8 +16091,8 @@
         "source-plan.json": "a44cffeb41fe204917f64a3a61d23cd4c4fe109ee4417acfd3dedc0769c43a23"
       },
       "contracts": {
-        "SDK-US-007.json": "064efd942815951fddffbd8f6fde376e6e38c8a1d93a6073dd0806db28f54d7f",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -16029,8 +16206,8 @@
         "source-plan.json": "a3c9d9b69e9d1569a34689ed7eb52b2b5646cd82b928cb042fa63ca7faf9f83c"
       },
       "contracts": {
-        "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -16147,8 +16324,8 @@
         "source-plan.json": "18499a1530ed89b5b529c9deda47fe341eeee79ed2b723bdd8b517747f24d8f6"
       },
       "contracts": {
-        "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -16285,8 +16462,8 @@
         "source-plan.json": "c7d95c224e844433ab97ce820002884f85c2bef044a43fddeb2a1bc0f832dd4b"
       },
       "contracts": {
-        "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -16448,8 +16625,8 @@
         "source-plan.json": "add1c4bdb588fa3476e5d1854f5b5c998488729e0bb11957671ed92d51089b06"
       },
       "contracts": {
-        "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -16566,8 +16743,8 @@
         "source-plan.json": "64a97f71c93bff8168adc08b191875db47f4ae3cfa9a5a04944b256efe20fae1"
       },
       "contracts": {
-        "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -16676,8 +16853,8 @@
         "source-plan.json": "661ea8209d74485667a771dd3b89d94accbe3cdfd144054231fbd9a6169bc5e9"
       },
       "contracts": {
-        "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -16786,8 +16963,8 @@
         "source-plan.json": "dd2dc2957a5c894c87eb1166b6fb5106fa18f77134382430ab5e7e30f3a92026"
       },
       "contracts": {
-        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -16892,8 +17069,8 @@
         "source-plan.json": "97884fff12c63ff52f94e7039d307e99f16115efe267c8922c443db6cc586432"
       },
       "contracts": {
-        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -17008,8 +17185,8 @@
         "source-plan.json": "e9f7071d55ad4d0834839c67aae5d923da443105c68af8eb683d050f33644c58"
       },
       "contracts": {
-        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -17132,8 +17309,8 @@
         "source-plan.json": "8999526d6a8ce78566484b1d4feea152385288d9f332e21d4d7a2f259fa87c3f"
       },
       "contracts": {
-        "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -17243,8 +17420,8 @@
         "source-plan.json": "09315ff53ac1021c40548f1b80d1c4565a847d986d06ac42085a329ff7145344"
       },
       "contracts": {
-        "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -17346,25 +17523,25 @@
       "provider": "codex",
       "caseId": "SDK-CASE-044",
       "storyId": "SDK-US-001",
-      "attempt": "a703dbfc041f7030de7db692",
-      "path": "codex/SDK-US-001/SDK-CASE-044/a703dbfc041f7030de7db692",
+      "attempt": "fbe44783fb3386e495ac3a28",
+      "path": "codex/SDK-US-001/SDK-CASE-044/fbe44783fb3386e495ac3a28",
       "files": {
-        "history/runtime/config/sessions/2026/12/19/rollout-2026-12-19T17-30-24-01a28da3-5fd5-7050-9821-41c4c2953979.jsonl": "6af530ee8f7ce73e2cbc0b971074e8f335bb438fecf5476c892cda4ce976470c",
-        "manifest.json": "2ae3fb235a4979d67c1bbe19e9190179c3e14656a38223e68abc260072fc0452",
-        "material.json": "64961c6e5483993a97bf72f65b67add193ba7df3b4ec7699fce444836c9d64c9",
-        "official-origin.json": "6ab19485c11373e0decb30adcbf0e05d8d599eb363b1d3fbedf96353c27af744",
-        "origin/main.json": "0ce9ec333d53a1724ba15f97e42349356c0e7091926fba8b40b6457d944062e9",
-        "plan.json": "1983cce4227326142f280f1ddecc11d476c41a20bd9fdb7ef4ab12aafc01694b",
-        "raw/manifest.json": "701830f321a5aff6fd8be117491f2aa54f7650234873837ee3ef929449511372",
-        "raw/raw.jsonl": "d4fca92a0e175f890dfade7ab4e679f0b1d3ec7ac14c1581ac94752f22102a57",
+        "history/runtime/config/sessions/2026/12/22/rollout-2026-12-22T17-11-35-01a29d05-3cde-76c2-8fb6-36c77d101d90.jsonl": "fa1fedfb279b5c60c66096ff1c288aace0e06a9bdf3e8e6fedf27fdc86249016",
+        "manifest.json": "af6e9fe563330696b9fe38bc6100929fd82f8accf6aa9a65042d3452c403f0cd",
+        "material.json": "24be4bc6f4d62e73350af68ecbdff71017fd089e4bef3cf0e44903e47df4a3aa",
+        "official-origin.json": "c7283bf73a02e3e18aa1358310aec4f6a33e547149d9ebec46209f375fff4fc5",
+        "origin/main.json": "2dc92438414cc80c7d89f4eebb69411919c24e325a0db293fa80d8f9a4952016",
+        "plan.json": "15b9bea731b12252b24bef20b277ea1b8dd24565e747884aa6138fefb3de9b55",
+        "raw/manifest.json": "9a10bf5ad8efbac2de7a227cf2779c6512e1d3e51140a7325c0683dc515f0dd8",
+        "raw/raw.jsonl": "1b403f67db72e9ff8e5b6ba8aca0a4984a094b9f0044cc487a67ec233a6e0057",
         "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "raw/transport.json": "f483f596e0197c8b567480a7d8037fa6d2a09fde4ab6decad3257faf31f9bc2d",
+        "raw/transport.json": "f3a1b6ec755060b8c73443e46f2b9c80da11ed377f04741c117975dda4e724db",
         "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
-        "source-plan.json": "d9797e234190a1e200f51d7d3d89bc931a1aea30c8ef0141f9651cfbe4874387"
+        "source-plan.json": "369603a90e1d708f1c6801e49d96997c8d6e5a6cd1a972b59821a8c0e85dc9ee"
       },
       "contracts": {
-        "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -17373,7 +17550,7 @@
       },
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-19T09:30:32.797822Z"
+        "qualifiedAt": "2026-12-22T09:33:42.89148Z"
       },
       "plan": {
         "args": [
@@ -17390,9 +17567,7 @@
         "behavior": {
           "case": "session.resume-with-context",
           "provider": "codex",
-          "legacyCase": "SDK-CASE-044",
-          "contractVersion": "1.0.0",
-          "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+          "contractVersion": "1.0.0"
         },
         "case": {
           "id": "SDK-CASE-044",
@@ -17410,15 +17585,15 @@
         "historyBindings": [
           {
             "role": "runtime",
-            "sessionId": "01a28da3-5fd5-7050-9821-41c4c2953979",
-            "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/codex/fresh/044/runtime/routes/record/workspace",
-            "nativeTarget": "config/sessions/2026/12/19/rollout-2026-12-19T17-30-24-01a28da3-5fd5-7050-9821-41c4c2953979.jsonl",
-            "source": "history/runtime/config/sessions/2026/12/19/rollout-2026-12-19T17-30-24-01a28da3-5fd5-7050-9821-41c4c2953979.jsonl",
-            "sha256": "6af530ee8f7ce73e2cbc0b971074e8f335bb438fecf5476c892cda4ce976470c"
+            "sessionId": "01a29d05-3cde-76c2-8fb6-36c77d101d90",
+            "project": "/private/tmp/t06.xaRhl2/codex/runtime/routes/record/workspace",
+            "nativeTarget": "config/sessions/2026/12/22/rollout-2026-12-22T17-11-35-01a29d05-3cde-76c2-8fb6-36c77d101d90.jsonl",
+            "source": "history/runtime/config/sessions/2026/12/22/rollout-2026-12-22T17-11-35-01a29d05-3cde-76c2-8fb6-36c77d101d90.jsonl",
+            "sha256": "fa1fedfb279b5c60c66096ff1c288aace0e06a9bdf3e8e6fedf27fdc86249016"
           }
         ],
         "model": "group/free-worker",
-        "project": "/Users/jim/code/zoumo/mass-home-repo/.scratch/sdk-baseline-1219/codex/fresh/044/runtime/routes/record/workspace",
+        "project": "/private/tmp/t06.xaRhl2/codex/runtime/routes/record/workspace",
         "prompts": [
           "Remember the code marble-river-617. Reply only Ready. Use no tools.",
           "What was the code I asked you to remember? Reply with only that code. Use no tools."
@@ -17454,7 +17629,7 @@
           "requiredRequests": [],
           "storyId": "SDK-US-001"
         },
-        "sourcePlanSHA256": "d9797e234190a1e200f51d7d3d89bc931a1aea30c8ef0141f9651cfbe4874387",
+        "sourcePlanSHA256": "369603a90e1d708f1c6801e49d96997c8d6e5a6cd1a972b59821a8c0e85dc9ee",
         "stdinEOFAction": "close",
         "story": "SDK-US-001",
         "storyId": "SDK-US-001"
@@ -17481,8 +17656,8 @@
         "source-plan.json": "0be12843a64b99a8f8ad476fb8242e7160ba791fd931fc4074b22333552fb7cc"
       },
       "contracts": {
-        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -17604,8 +17779,8 @@
         "source-plan.json": "c1715cfff85e973c6921214ff2f5aaa3a4bc35af8c4d74e5c61511dab592d140"
       },
       "contracts": {
-        "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -17728,8 +17903,8 @@
         "source-plan.json": "fbddedf3e196c3acd61362f884dd2c58b47a057ad048ab849d3c4ae06b83dd00"
       },
       "contracts": {
-        "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -17851,8 +18026,8 @@
         "source-plan.json": "cd97f34a756057560c3b6f151ed3015d6e43ead086fd3ec95d0b4a0dce9e6065"
       },
       "contracts": {
-        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
-        "bindings/codex.json": "c20571c030d325553929c677d1aa1039a335e547f5aaf11d549ec351aa147486"
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "codex-app-server-remote-client",
@@ -17942,6 +18117,118 @@
       }
     },
     {
+      "provider": "codex",
+      "caseId": "SDK-CASE-065",
+      "storyId": "SDK-US-007",
+      "attempt": "5f376bedbc1b7b44da625a22",
+      "path": "codex/SDK-US-007/SDK-CASE-065/5f376bedbc1b7b44da625a22",
+      "files": {
+        "history/runtime/config/sessions/2026/12/22/rollout-2026-12-22T22-43-22-01a29e34-fed7-77a3-99b8-13b666deaaaa.jsonl": "bd3ea9cb62b4cc96c33121075dcd74edee05ac2a7b67d3b7f2998f8be3d9efc7",
+        "manifest.json": "f26bfcd50eba37e30c8e6eb23fdd79cdc06251349aa9763543c38e28d691dd75",
+        "material.json": "6975d07f80e72956143af06f23c0de59b462a02634fe025c9bbc7e456e019dbd",
+        "official-origin.json": "85dba4b4ed7ae0e87e948dba27c73ed69fdd19e4e6c67ad681cf5829fd6c4538",
+        "origin/main.json": "70a7892033c30513008047aab91858d41b477d4ca9dc6b63ac730489d4b895fa",
+        "plan.json": "6e64f39030eb8fa605dc09390ef4d3696a8e858a50261399e0e20624d56e5dcb",
+        "raw/manifest.json": "aa937c89638035e0fcda403227780756eaa32f14cde6f02e94909c74a068f428",
+        "raw/raw.jsonl": "97cf04f8cb1f4ade6162fea786d023885c8532b324752684cd7a6f41f6f0725e",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "6646c626ef3ac6639b6e90f94ca3f8401656e6a6a6c57a866cee9b1628933760",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "bf44ad39318a713ff194420372d7ee1f52a54035e8b8bed1b4c5bd6a0bb56f49"
+      },
+      "contracts": {
+        "bindings/codex.json": "161a703ce37dbc8ebd053a62509982fb202a4b9b3902951ab3bfdcd754c36d71",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
+      },
+      "officialSDK": {
+        "package": "codex-app-server-remote-client",
+        "revision": "108730843ae4303ae79e9b6b936343f0b7c483bb",
+        "version": "0.0.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-22T14:47:32.435244Z"
+      },
+      "plan": {
+        "args": [
+          "app-server",
+          "-c",
+          "features.default_mode_request_user_input=true",
+          "-c",
+          "project_root_markers=[]",
+          "-c",
+          "project_doc_max_bytes=0"
+        ],
+        "behavior": {
+          "case": "session.execution-failure",
+          "provider": "codex",
+          "contractVersion": "1.0.0"
+        },
+        "case": {
+          "id": "SDK-CASE-065",
+          "outOfScope": [
+            "中断、断连与子任务失败"
+          ],
+          "scope": "独立主轮执行失败的原生错误和终态。",
+          "storyId": "SDK-US-007"
+        },
+        "caseId": "SDK-CASE-065",
+        "cliSHA256": "dff4bebb18d09865a49a8175b4872cbeebeef752e60cdce0d061fa94ad5ab7bf",
+        "cliVersion": "codex-cli 0.179.0",
+        "driverProfile": "execution-failure",
+        "historyBindings": [
+          {
+            "role": "runtime",
+            "sessionId": "01a29e34-fed7-77a3-99b8-13b666deaaaa",
+            "project": "/private/tmp/t3-codex-065-parity.spLguA/fixture/runtime/routes/record/workspace",
+            "nativeTarget": "config/sessions/2026/12/22/rollout-2026-12-22T22-43-22-01a29e34-fed7-77a3-99b8-13b666deaaaa.jsonl",
+            "source": "history/runtime/config/sessions/2026/12/22/rollout-2026-12-22T22-43-22-01a29e34-fed7-77a3-99b8-13b666deaaaa.jsonl",
+            "sha256": "bd3ea9cb62b4cc96c33121075dcd74edee05ac2a7b67d3b7f2998f8be3d9efc7"
+          }
+        ],
+        "model": "group/free-worker",
+        "modelBackend": "loopback",
+        "project": "/private/tmp/t3-codex-065-parity.spLguA/fixture/runtime/routes/record/workspace",
+        "prompts": [
+          "Reply only TEST065."
+        ],
+        "provider": "codex",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-065",
+            "outOfScope": [
+              "中断、断连与子任务失败"
+            ],
+            "scope": "独立主轮执行失败的原生错误和终态。",
+            "storyId": "SDK-US-007"
+          },
+          "caseId": "SDK-CASE-065",
+          "configuration": {},
+          "driverProfile": "execution-failure",
+          "files": {
+            "sample.txt": "turquoise\n"
+          },
+          "mode": "live-selected-path",
+          "parameters": {
+            "modelBackend": "loopback"
+          },
+          "prompts": [
+            "Reply only TEST065."
+          ],
+          "provider": "codex",
+          "reason": "独立主轮向隔离回环模型服务发起请求并收到 HTTP 400。",
+          "requiredRequests": [],
+          "storyId": "SDK-US-007"
+        },
+        "sourcePlanSHA256": "bf44ad39318a713ff194420372d7ee1f52a54035e8b8bed1b4c5bd6a0bb56f49",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-007",
+        "storyId": "SDK-US-007"
+      }
+    },
+    {
       "provider": "pi",
       "caseId": "SDK-CASE-001",
       "storyId": "SDK-US-001",
@@ -17962,8 +18249,8 @@
         "source-plan.json": "c29502582929cc7d97ede94d12f6aa03dcf6590fca469b316bfaef11093d923b"
       },
       "contracts": {
-        "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/pi.json": "9f639d606d2ebaa41b8dd3c551816966b621de95e6ee81a015da60b569dee58a"
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -18075,8 +18362,8 @@
         "source-plan.json": "581b7258d33e0aa009d25f3cbf36561382f024b26b01c2e04524de7e3fd879fa"
       },
       "contracts": {
-        "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/pi.json": "9f639d606d2ebaa41b8dd3c551816966b621de95e6ee81a015da60b569dee58a"
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -18187,8 +18474,8 @@
         "source-plan.json": "9a31247e8de177bcf7d1d32105c25d22a22da5a76c884c20ef6965876a84ec08"
       },
       "contracts": {
-        "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/pi.json": "9f639d606d2ebaa41b8dd3c551816966b621de95e6ee81a015da60b569dee58a"
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -18304,8 +18591,8 @@
         "source-plan.json": "5cbca258b7122ee16013643d647668acd792f49498e9a66f90256dad77b574a0"
       },
       "contracts": {
-        "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/pi.json": "9f639d606d2ebaa41b8dd3c551816966b621de95e6ee81a015da60b569dee58a"
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -18424,8 +18711,8 @@
         "source-plan.json": "618f61433b505549089b69d27a7121551fb001208a4e42431853fd00292049f7"
       },
       "contracts": {
-        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
-        "bindings/pi.json": "9f639d606d2ebaa41b8dd3c551816966b621de95e6ee81a015da60b569dee58a"
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -18556,8 +18843,8 @@
         "source-plan.json": "ab16fa82c25c213eae2ac90efe179ad25c888abad9181d43394d3fcabb2f8990"
       },
       "contracts": {
-        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
-        "bindings/pi.json": "9f639d606d2ebaa41b8dd3c551816966b621de95e6ee81a015da60b569dee58a"
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -18688,8 +18975,8 @@
         "source-plan.json": "6fd87748c4cfa6a537d6e8d07c5a5caf500ed2f3bce97497d8cfbe9ac01e1f20"
       },
       "contracts": {
-        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
-        "bindings/pi.json": "9f639d606d2ebaa41b8dd3c551816966b621de95e6ee81a015da60b569dee58a"
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -18819,8 +19106,8 @@
         "source-plan.json": "686ee62628378ec7e60835dffd96de7736192d1d358d3c22c9369e51f1bd16b4"
       },
       "contracts": {
-        "SDK-US-003.json": "6aeeb50149f054cb09bc396017305d27a6eacb01e4405f8400312c82a1653d04",
-        "bindings/pi.json": "9f639d606d2ebaa41b8dd3c551816966b621de95e6ee81a015da60b569dee58a"
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -18950,8 +19237,8 @@
         "source-plan.json": "b86d336a59872332db053fc11e898e36149e107a319303eb91101d34db35227f"
       },
       "contracts": {
-        "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
-        "bindings/pi.json": "9f639d606d2ebaa41b8dd3c551816966b621de95e6ee81a015da60b569dee58a"
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -19088,8 +19375,8 @@
         "source-plan.json": "569f38a055000463e084c598497b8848f1e2c4cf4f6584f328d45cb4837d7fdd"
       },
       "contracts": {
-        "SDK-US-004.json": "6656e2fe9fe54242ad09cd75d9eaebce01837cce85a6b6639e1e00a814a1e58f",
-        "bindings/pi.json": "9f639d606d2ebaa41b8dd3c551816966b621de95e6ee81a015da60b569dee58a"
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -19223,8 +19510,8 @@
         "source-plan.json": "e5a6fbc4b0a198c9ced28c70641d319bd4bb8c323328d661cec008b672fab1e2"
       },
       "contracts": {
-        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/pi.json": "9f639d606d2ebaa41b8dd3c551816966b621de95e6ee81a015da60b569dee58a"
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -19335,8 +19622,8 @@
         "source-plan.json": "bf5258376384da40a518ef7a8d0933f402d0caaacfc86fd0cf28cbbf4876ee16"
       },
       "contracts": {
-        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/pi.json": "9f639d606d2ebaa41b8dd3c551816966b621de95e6ee81a015da60b569dee58a"
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -19452,8 +19739,8 @@
         "source-plan.json": "004e08a14019a1b06281dcdcaffdb95c8571ea66e764160bf3da80ad6258d1b8"
       },
       "contracts": {
-        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/pi.json": "9f639d606d2ebaa41b8dd3c551816966b621de95e6ee81a015da60b569dee58a"
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -19567,8 +19854,8 @@
         "source-plan.json": "b36d2426ac46cb5920ebda1eba306190d5a3ff0b2a273c6d444e98b28247dc1f"
       },
       "contracts": {
-        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/pi.json": "9f639d606d2ebaa41b8dd3c551816966b621de95e6ee81a015da60b569dee58a"
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -19680,8 +19967,8 @@
         "source-plan.json": "77b81e0746b4c7c85d7d1c99ccc12f8909a140e786da3852b75d0217921de71e"
       },
       "contracts": {
-        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/pi.json": "9f639d606d2ebaa41b8dd3c551816966b621de95e6ee81a015da60b569dee58a"
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -19798,8 +20085,8 @@
         "source-plan.json": "76f7d831b0e051d041038d8f0ec2202a386f2c390fa9b451f6cade8625eb71ef"
       },
       "contracts": {
-        "SDK-US-007.json": "064efd942815951fddffbd8f6fde376e6e38c8a1d93a6073dd0806db28f54d7f",
-        "bindings/pi.json": "9f639d606d2ebaa41b8dd3c551816966b621de95e6ee81a015da60b569dee58a"
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -19907,8 +20194,8 @@
         "source-plan.json": "09641163d90af16ece50e65ced49be25c08d26e2917480ce058ce52d0067fec8"
       },
       "contracts": {
-        "SDK-US-007.json": "064efd942815951fddffbd8f6fde376e6e38c8a1d93a6073dd0806db28f54d7f",
-        "bindings/pi.json": "9f639d606d2ebaa41b8dd3c551816966b621de95e6ee81a015da60b569dee58a"
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -20022,8 +20309,8 @@
         "source-plan.json": "0d10e0bf8d5a6a74963e6cede15f6c38757ba0034a6e0eeb0c75fe739ea34282"
       },
       "contracts": {
-        "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
-        "bindings/pi.json": "9f639d606d2ebaa41b8dd3c551816966b621de95e6ee81a015da60b569dee58a"
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -20133,8 +20420,8 @@
         "source-plan.json": "304f618d05df669206e0e4351ecb3a06c47f01786b9b30cb0fcdc858d8d51689"
       },
       "contracts": {
-        "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
-        "bindings/pi.json": "9f639d606d2ebaa41b8dd3c551816966b621de95e6ee81a015da60b569dee58a"
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "package": "@earendil-works/pi-coding-agent",
@@ -20246,8 +20533,8 @@
         "source-plan.json": "f9a4f9dd8459353dcf1f0e090615e5bb2593de294b3af50b82205d933437e89c"
       },
       "contracts": {
-        "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/pi.json": "9f639d606d2ebaa41b8dd3c551816966b621de95e6ee81a015da60b569dee58a"
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -20376,8 +20663,8 @@
         "source-plan.json": "d9813fd8ef6bc025aa7634cf6f113200cd571256ba14c1b8634d93c8cf4096eb"
       },
       "contracts": {
-        "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/pi.json": "9f639d606d2ebaa41b8dd3c551816966b621de95e6ee81a015da60b569dee58a"
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -20506,8 +20793,8 @@
         "source-plan.json": "d07b70ed9ab33fcfefbfc44d04c3758c7fc9dc9bb9a11441a49d8f258f633518"
       },
       "contracts": {
-        "SDK-US-008.json": "0882ec577dfb2b79d946c75d4648ba644b33d1ed79adc383e1e234d9e8048be0",
-        "bindings/pi.json": "9f639d606d2ebaa41b8dd3c551816966b621de95e6ee81a015da60b569dee58a"
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -20611,30 +20898,30 @@
       "provider": "pi",
       "caseId": "SDK-CASE-044",
       "storyId": "SDK-US-001",
-      "attempt": "3c1623c356509745fedd9312",
-      "path": "pi/SDK-US-001/SDK-CASE-044/3c1623c356509745fedd9312",
+      "attempt": "95f7f4a0e11d56957d808082",
+      "path": "pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082",
       "files": {
-        "history/runtime/config/sessions/admission/2026-12-19T09-10-51-158Z_01a28d91-7a15-775d-8285-002dc2e85bcc.jsonl": "d112b78d78b048dac2c3db73f381fc2f81bc62f704a6ad6428aec476be495869",
-        "manifest.json": "14922f569ce3ca3bf695356ed89bdbb6973916cf8dc526f4a3be20639f6cb4f6",
-        "material.json": "ebd63bb072d63fd365a8b19082074d28c353110b1a05cad4688e5187f217af95",
-        "official-origin.json": "4505a80452365d00ab9ff2fb555fbf7e9f85a4cd90a12b9de51d53f943c2bab0",
-        "origin/main.json": "b85f7f24fc97fc7f72a6a2e9d1a6aa003fc8373121f71558d8f6f2adc134f564",
-        "origin/probe.json": "8df1c8441396405f406a0d67a0bfc8a0ef34517a84cb43ac2f0785aba79ea29e",
-        "plan.json": "d59502d887577ac6332f35b06945fa0f3dc1daca3028da0830ac609bbfdf85c6",
-        "raw/manifest.json": "85dd590d4a8d7c7ad1b1542d7806989e41f31d4cb8646d889617a67efbf0aa8c",
-        "raw/raw.jsonl": "b44934c729813ede404ac0487d9d2a61abfe7d7e520aa3092e947640cd5ba60a",
+        "history/runtime/config/sessions/admission/2026-12-22T14-32-52-845Z_01a29e2b-616b-7267-affd-edfb4b911eb2.jsonl": "b942a3e8cbb282f8aef762769f00aeac1a2b8f4cbeadfd020a197b9724edc4f5",
+        "manifest.json": "1fd8505694fe4502c95ceb8e345a9d4e3114b15d79ce9e98a8546dd17f3912e7",
+        "material.json": "befe0f03e2de65da4b94ef8074518899dadc2c3dc2863672612bd84ea1cf1e26",
+        "official-origin.json": "ea58bb275a8fec3710abc2b9a5fb7f4c474735fd8a1db6b9491eaa150fcc998e",
+        "origin/main.json": "b6f4be86fafd66604bb7fafa13aff9a0d87fb5f7ebed59eeb38997fca4954730",
+        "origin/probe.json": "26b0aaa29e57e9deff1d589a50a29a5448899de127739dfca0df59f3c0e83d43",
+        "plan.json": "74bd8d2e2ffef74f3976304ad35f4a8e4b29a829516f81f642f14e8697099ad7",
+        "raw/manifest.json": "2fb19618c4832685c4449e5b28dd737741c21f5bdf05154c979a394f66160af4",
+        "raw/raw.jsonl": "9a66f27e6ed5a910369826103183c4044411f6f12f9fb90ebc09068e2e16909f",
         "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "raw/transport.json": "35b5da0e09e9484c06fa01783482d8a9a6acdd2511494e97e1eb3aa6c90ac7b9",
-        "remote-probe/raw/manifest.json": "717352533fb7ec91e2aed43f9a5565ce8afc6573d34b66f16df62872f06eccbe",
-        "remote-probe/raw/raw.jsonl": "af99c2280a61287951a9e83006738637b5124efc7734f74fa115523f13f1e886",
+        "raw/transport.json": "b25ace3d5cc65f5288108240790f69613d99333062eae761387e619a783b988c",
+        "remote-probe/raw/manifest.json": "243ba71fd939d886f6c7b160b0e0b937f4951b760b90fc5a35de0dd8e859587c",
+        "remote-probe/raw/raw.jsonl": "8d0ab55429e7b68a7f1b2e47961f407b72d16fe5e068b017b34b65aaf09c802b",
         "remote-probe/raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "remote-probe/raw/transport.json": "ebcec9936feeec7cd5702d46340bb84de33c6eb7f987cdaf25dd23a1d8ca5cef",
+        "remote-probe/raw/transport.json": "bb4cc7b4e5b831efa5c6b13ea64708bee85f91845bf9e32d7734c7458abb55f3",
         "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
-        "source-plan.json": "3e628b4f023fe7f7df344368978901076295aa1178b85b59438a7816d9789c5f"
+        "source-plan.json": "c375f1bf82f252112871cb870f7121c2cc63e67aaea00039603f013d73b71dd0"
       },
       "contracts": {
-        "SDK-US-001.json": "27718dacd7a736b9ff8221ba9f0989ffa67efdca9da330aa1f376ff56496431f",
-        "bindings/pi.json": "9f639d606d2ebaa41b8dd3c551816966b621de95e6ee81a015da60b569dee58a"
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -20643,7 +20930,7 @@
       },
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-19T09:13:48.854953Z"
+        "qualifiedAt": "2026-12-22T14:34:53.462795Z"
       },
       "plan": {
         "args": [
@@ -20651,19 +20938,19 @@
           "rpc",
           "--model",
           "magpie/group/free-worker",
+          "--thinking",
+          "max",
           "--no-extensions",
           "--no-skills",
           "--no-context-files",
           "--no-prompt-templates",
           "--session-dir",
-          "/private/tmp/sdk-pi-j2uo7x6n/batch/044/runtime/executions/2284a49d5e6a1f8ccbc584902a2521a9/config/sessions/admission"
+          "/private/tmp/t6-pi044-rescan.WoGlNH3V/fixture/runtime/executions/76f7fce38592daeffb6c4d1a49cf6d9f/config/sessions/admission"
         ],
         "behavior": {
           "case": "session.resume-with-context",
           "provider": "pi",
-          "legacyCase": "SDK-CASE-044",
-          "contractVersion": "1.0.0",
-          "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+          "contractVersion": "1.0.0"
         },
         "case": {
           "id": "SDK-CASE-044",
@@ -20681,16 +20968,16 @@
         "historyBindings": [
           {
             "role": "runtime",
-            "sessionId": "01a28d91-7a15-775d-8285-002dc2e85bcc",
-            "project": "/private/tmp/sdk-pi-j2uo7x6n/batch/044/runtime/executions/2284a49d5e6a1f8ccbc584902a2521a9/workspace",
-            "nativeTarget": "config/sessions/admission/2026-12-19T09-10-51-158Z_01a28d91-7a15-775d-8285-002dc2e85bcc.jsonl",
-            "source": "history/runtime/config/sessions/admission/2026-12-19T09-10-51-158Z_01a28d91-7a15-775d-8285-002dc2e85bcc.jsonl",
-            "sha256": "d112b78d78b048dac2c3db73f381fc2f81bc62f704a6ad6428aec476be495869"
+            "sessionId": "01a29e2b-616b-7267-affd-edfb4b911eb2",
+            "project": "/private/tmp/t6-pi044-rescan.WoGlNH3V/fixture/runtime/executions/76f7fce38592daeffb6c4d1a49cf6d9f/workspace",
+            "nativeTarget": "config/sessions/admission/2026-12-22T14-32-52-845Z_01a29e2b-616b-7267-affd-edfb4b911eb2.jsonl",
+            "source": "history/runtime/config/sessions/admission/2026-12-22T14-32-52-845Z_01a29e2b-616b-7267-affd-edfb4b911eb2.jsonl",
+            "sha256": "b942a3e8cbb282f8aef762769f00aeac1a2b8f4cbeadfd020a197b9724edc4f5"
           }
         ],
         "model": "magpie/group/free-worker",
         "piAdmission": true,
-        "project": "/private/tmp/sdk-pi-j2uo7x6n/batch/044/runtime/routes/record/workspace",
+        "project": "/private/tmp/t6-pi044-rescan.WoGlNH3V/fixture/runtime/routes/record/workspace",
         "prompts": [
           "Remember the code marble-river-617. Reply only Ready. Use no tools.",
           "What was the code I asked you to remember? Reply with only that code. Use no tools."
@@ -20727,7 +21014,7 @@
           "requiredRequests": [],
           "storyId": "SDK-US-001"
         },
-        "sourcePlanSHA256": "3e628b4f023fe7f7df344368978901076295aa1178b85b59438a7816d9789c5f",
+        "sourcePlanSHA256": "c375f1bf82f252112871cb870f7121c2cc63e67aaea00039603f013d73b71dd0",
         "stdinEOFAction": "close",
         "story": "SDK-US-001",
         "storyId": "SDK-US-001"
@@ -20759,8 +21046,8 @@
         "source-plan.json": "93d3cada2e226e89b7709f5a4ac0ba1fa6424248334a84f6ac19944883b2abc9"
       },
       "contracts": {
-        "SDK-US-006.json": "4c1de31cdb396970ac4b75f14bd91c638e54406c2456fd361746f20ddfd5054f",
-        "bindings/pi.json": "9f639d606d2ebaa41b8dd3c551816966b621de95e6ee81a015da60b569dee58a"
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -20887,8 +21174,8 @@
         "source-plan.json": "28094037ed2480175364fbe43bd8b74ed99a5e664b27600b89131446948e4279"
       },
       "contracts": {
-        "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/pi.json": "9f639d606d2ebaa41b8dd3c551816966b621de95e6ee81a015da60b569dee58a"
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -21026,8 +21313,8 @@
         "source-plan.json": "7baf8ca90866052a78ab24b1d7a40cd117a5fc8ce3698b2d1b14e3e9fd7a8a72"
       },
       "contracts": {
-        "SDK-US-002.json": "08b0198f705b241264d232b5c8e6c564a2bd0f4f51b5ef59aef4f585f6e16277",
-        "bindings/pi.json": "9f639d606d2ebaa41b8dd3c551816966b621de95e6ee81a015da60b569dee58a"
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
       },
       "officialSDK": {
         "client": "native-stdio",
@@ -21142,6 +21429,116 @@
         "stdinEOFAction": "close",
         "story": "SDK-US-002",
         "storyId": "SDK-US-002"
+      }
+    },
+    {
+      "provider": "pi",
+      "caseId": "SDK-CASE-065",
+      "storyId": "SDK-US-007",
+      "attempt": "8fbb9eef2fe6612445bef543",
+      "path": "pi/SDK-US-007/SDK-CASE-065/8fbb9eef2fe6612445bef543",
+      "files": {
+        "manifest.json": "843bae5580c088b818046c3e2dd1d74ba8c970cd38edc73fe363cc24d4a0b804",
+        "material.json": "caded91a7ef6ba921fb371962651d3cc04587f868ec0cdeea87820741e0ddf46",
+        "official-origin.json": "09bdd377ff646ed9619f7cf8b05880713993ce21d9f15bb7ffa35a2e1ca8aa3a",
+        "origin/main.json": "1533407153a982f1eb9941c8aa24bb2007a55dcea89dceeb67a5b79a237357ab",
+        "plan.json": "b77418352aeb869cdf5dc4b1bfef372d15c44651f0c5c4733c015967ebb1da95",
+        "raw/manifest.json": "1f0c0c16b23d39859c7ca2b8bec5bff09eabccf5f5bea5cbf4cd2c3c4b2d5be7",
+        "raw/raw.jsonl": "26a52118a0273e2b471b8f7df9533211ab29b42abf538b73a44fbdd50cf92f0f",
+        "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/transport.json": "7d63ffbdd80bf2b4a39a317a531ac3a5415a2323fd1455ab82e92f96626dc1a5",
+        "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+        "source-plan.json": "e525bd8cb65b566d06670c5d575d04c955e7f8c62ab912eba17817a28ab599fd"
+      },
+      "contracts": {
+        "bindings/pi.json": "2413e6461c428726ddf96a9dceae835b7dc48fe14201e65f26e0aa3a7afd0810",
+        "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
+      },
+      "officialSDK": {
+        "client": "native-stdio",
+        "package": "@earendil-works/pi-coding-agent",
+        "version": "1.10.0"
+      },
+      "qualification": {
+        "method": "official-sdk",
+        "qualifiedAt": "2026-12-22T14:42:31.885231Z"
+      },
+      "plan": {
+        "args": [
+          "--mode",
+          "rpc",
+          "--provider",
+          "fixture065",
+          "--offline",
+          "--no-mcp",
+          "--no-tools",
+          "--no-session",
+          "--model",
+          "group/free-worker",
+          "--no-extensions",
+          "--no-skills",
+          "--no-context-files",
+          "--no-prompt-templates"
+        ],
+        "behavior": {
+          "case": "session.execution-failure",
+          "provider": "pi",
+          "contractVersion": "1.0.0"
+        },
+        "case": {
+          "id": "SDK-CASE-065",
+          "outOfScope": [
+            "中断、断连与子任务失败"
+          ],
+          "scope": "独立主轮执行失败的原生错误和终态。",
+          "storyId": "SDK-US-007"
+        },
+        "caseId": "SDK-CASE-065",
+        "cliSHA256": "05b71fee980ced28ab968d0f288e4d70587dde8e23f5b7fc7f4b1847cc758c74",
+        "cliVersion": "1.10.0",
+        "driverProfile": "execution-failure",
+        "historyBindings": [],
+        "model": "group/free-worker",
+        "modelBackend": "loopback",
+        "piAdmission": true,
+        "project": "/private/tmp/t3-next.3YyWYY/pi-065/runtime/routes/record/workspace",
+        "prompts": [
+          "Reply only TEST065."
+        ],
+        "provider": "pi",
+        "recordingIsolation": "personal-skills-v1",
+        "scenario": {
+          "answers": {},
+          "case": {
+            "id": "SDK-CASE-065",
+            "outOfScope": [
+              "中断、断连与子任务失败"
+            ],
+            "scope": "独立主轮执行失败的原生错误和终态。",
+            "storyId": "SDK-US-007"
+          },
+          "caseId": "SDK-CASE-065",
+          "configuration": {},
+          "driverProfile": "execution-failure",
+          "files": {
+            "sample.txt": "turquoise\n"
+          },
+          "mode": "live-selected-path",
+          "parameters": {
+            "modelBackend": "loopback"
+          },
+          "prompts": [
+            "Reply only TEST065."
+          ],
+          "provider": "pi",
+          "reason": "独立主轮向隔离回环模型服务发起请求并收到 HTTP 400。",
+          "requiredRequests": [],
+          "storyId": "SDK-US-007"
+        },
+        "sourcePlanSHA256": "e525bd8cb65b566d06670c5d575d04c955e7f8c62ab912eba17817a28ab599fd",
+        "stdinEOFAction": "close",
+        "story": "SDK-US-007",
+        "storyId": "SDK-US-007"
       }
     }
   ]

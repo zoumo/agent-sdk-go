@@ -71,7 +71,6 @@ type preparedSession struct {
 
 type sourceSelection struct {
 	Provider  string
-	Case      string
 	Recording string
 	Behavior  *replay.BehaviorSelection
 }
@@ -101,13 +100,9 @@ func prepareSession(ctx context.Context, tool toolIdentity, source sourceSelecti
 			return nil, errors.New("--recording must be absolute")
 		}
 		options.Recording = source.Recording
-	case source.Case != "":
-		options.Agent = source.Provider
-		if source.Behavior != nil {
-			options.Case = source.Behavior.BehaviorRef.String()
-		} else {
-			options.BaselineCase = source.Case
-		}
+	case source.Behavior != nil:
+		options.Agent = source.Behavior.Provider
+		options.Case = source.Behavior.BehaviorRef.String()
 	default:
 		return nil, errors.New("prepare requires --case with --provider or --recording")
 	}
@@ -319,11 +314,11 @@ func validateSource(session *preparedSession, requested sourceSelection) error {
 		if hash, err := digestPath(sourcePath); err != nil || hash != source.SHA256 {
 			return errors.New("prepared recording source changed after prepare")
 		}
-	case requested.Case != "":
-		if requested.Behavior != nil && (source.Behavior == nil || *source.Behavior != requested.Behavior.BehaviorIdentity) {
+	case requested.Behavior != nil:
+		if source.Behavior == nil || *source.Behavior != requested.Behavior.BehaviorIdentity {
 			return errors.New("prepared behavior differs from the selected contract")
 		}
-		if source.Kind != "case" || source.ID != requested.Case || source.Provenance != "official" {
+		if source.Kind != "case" || source.ID != requested.Behavior.Binding.MaterialID || source.Provenance != "official" {
 			return errors.New("prepared builtin case identity differs from --case")
 		}
 		hash, err := digestPath(sourcePath)

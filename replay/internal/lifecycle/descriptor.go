@@ -457,9 +457,9 @@ func (c *ExecutionConnection) UnmarshalJSON(data []byte) error {
 }
 
 type Admission struct {
-	Index     string `json:"index"`
-	Scenarios string `json:"scenarios"`
-	Archive   string `json:"archive"`
+	Index       string `json:"index"`
+	BehaviorDir string `json:"behavior"`
+	Archive     string `json:"archive"`
 }
 
 //nolint:recvcheck // encoding/json requires pointer unmarshaling and value marshaling.
@@ -822,10 +822,12 @@ func (f Fixture) Validate() error {
 	if f.Source.Kind != "case" && f.Source.Kind != "plan" && f.Source.Kind != "recording" {
 		return errors.New("invalid fixture source kind")
 	}
-	if behavior := f.Source.Behavior; behavior != nil &&
-		(f.Source.Kind != "case" || behavior.Case == "" || behavior.Provider != f.AgentType ||
-			behavior.LegacyCase != f.Source.ID) {
-		return errors.New("fixture behavior differs from its source")
+	if behavior := f.Source.Behavior; behavior != nil {
+		selected, err := ResolveBehavior(f.AgentType, behavior.Case, behavior.Variant)
+		if err != nil || f.Source.Kind != "case" || selected.Binding.MaterialID != f.Source.ID ||
+			!selected.MatchesRecordedBehavior(*behavior) {
+			return errors.New("fixture behavior differs from its source")
+		}
 	}
 	if f.Source.Path == "" || !filepath.IsAbs(f.Source.Path) {
 		return errors.New("fixture source path must be absolute")

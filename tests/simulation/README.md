@@ -68,22 +68,32 @@ agent-replay catalog --agent codex --sdk-revision "$SDK_SHA" \
   --coverage /absolute/gate/coverage.json
 ```
 
-Add `--query` with a behavior name, key, or legacy ID to narrow the view. The
+Add `--query` with a behavior name, key, or variant to narrow the view. The
 SDK column shows unverified when a matching full-matrix result is unavailable.
 The table links to the versioned report and names each row's archived summary.
 Use that archive to inspect the actual assertions and Replay executions.
 
-Check `scope`, `sdkRevision`, `contractVersion`, `admissionVersion`, and
-`admissionSHA256` before using a report. The full-matrix report can qualify a
-release when `admission.status` is `passed` and all of those values match the
-intended run. The release obligations come from the [admission manifest](../../replay/data/behavior/admission-v1.1.json).
+Check `scope`, `schemaVersion`, `sdkRevision`, `contractVersion`,
+`admissionVersion`, and `admissionSHA256` before using a report. The current
+full-matrix report can qualify a release when both `admission.status` and
+`regression.status` are `passed` and all of those values match the intended
+run. The release obligations and any versioned exceptions come from the
+[admission manifest](../../replay/data/behavior/admission-v2.json).
+
+The [commitment list](commitments.json) preserves provider, behavior, variant
+and assertion IDs across changes to admission. Review additions to support
+commitments alongside the catalog. A committed item outside admission counts
+toward `matrix.regressionSlots`. Inspect `regression.blockers` for missing
+evidence, binding downgrades and failed assertions. The full matrix enforces
+both verdicts in normal and race CI.
 
 - **`coverage.json`** lists each provider, behavior, and variant. The `caseId`
   identifies the original fixture. Each entry in `assertions` names the required
   check and links observations to their Replay execution IDs. Read
   `admission.blockers` for the exact provider, behavior, variant, and assertion
   that blocked release. `admission.passed` counts execution items and
-  `admission.assertionsPassed` counts individual checks.
+  `admission.assertionsPassed` counts individual checks that have complete SDK,
+  Replay, and cleanup evidence.
 - **`summary.json`** lists SDK business results, material and descriptor hashes,
   and the Replay verdict for each policy run. Read `replay.fullConsumption`,
   `replay.clientEOF`, and `replay.cleanupComplete` for the strict replay
@@ -97,6 +107,37 @@ intended run. The release obligations come from the [admission manifest](../../r
 Use the `single-case` and `external-recording` scopes to diagnose individual
 runs. Historical coverage reports retain their original counts and case IDs.
 Their results describe the contract and SDK build used at the time.
+
+An admission waiver is a versioned, exact exception recorded in the manifest,
+not evidence that the behavior or assertion passed. A matching planned
+execution with no candidate material and one assertion keeps the whole row as
+unverified fact, with that sole assertion `waived`. The assertion repeats the
+current waiver metadata, and the row has no artifact, run, session, material,
+source, or observation.
+
+A waiver on a multi-assertion `live-selected-path` must first run its exact
+verified and admitted official material through strict replay. Every sibling
+assertion must pass for every expected execution, including full consumption,
+client EOF, cleanup, the original execution ID, and the exact descriptor,
+plan, manifest, recording, connection, and source identity. Only then may the
+one policy-named assertion with no observation become `waived`; the row keeps
+its passed simulation, available material, and replay qualification facts
+while `coverageEligible` stays false. A valid
+observation for the named assertion wins: the row remains `passed` and does not
+consume the waiver. A missing sibling, candidate observation, wrong material,
+duplicate run, error, or non-full scope cannot be waived.
+
+`admission.waived` and `admission.assertionsWaived` count these exceptions
+separately. They are never added to `admission.passed` or
+`admission.assertionsPassed`.
+
+Admission status becomes `passed` only when empirically passed and validly
+waived items and assertions cover the complete non-empty matrix and no blocker
+remains. The gate log reports both passed and waived counts. Regression does
+not consume admission waivers: a committed item must pass independently.
+Removing a waiver or changing it invalidates reuse of an old report. Failed
+materials, evidence lookups, simulation, protocol, bridge checks, or cleanup
+cannot be waived.
 
 ## Antigravity ACP
 

@@ -18,6 +18,8 @@ func TestClaudeBackgroundStatusAndTargetedStop(t *testing.T) {
 	cwd := t.TempDir()
 	session, peer := openTitlePeer(t, ctx, agentclaude.Config{DisableContextSampling: true}, cwd, "claim")
 	closeSessionOnCleanup(t, session)
+	canceler, ok := session.(agent.BackgroundCanceler)
+	require.True(t, ok)
 	stream, err := session.Events()
 	require.NoError(t, err)
 	sendSystem := func(subtype, fields string) {
@@ -73,7 +75,7 @@ func TestClaudeBackgroundStatusAndTargetedStop(t *testing.T) {
 	stop := func() (<-chan error, dynamicPeerFrame) {
 		t.Helper()
 		result := make(chan error, 1)
-		go func() { result <- session.CancelBackground(ctx, &token) }()
+		go func() { result <- canceler.CancelBackground(ctx, &token) }()
 		frame := peer.expectControl("stop_task")
 		require.JSONEq(t, `{"subtype":"stop_task","task_id":"a"}`, string(frame.Request))
 		return result, frame
@@ -106,12 +108,12 @@ func TestClaudeBackgroundStatusAndTargetedStop(t *testing.T) {
 	_, empty := nextState(agent.StateIdle, 0)
 	require.Equal(t, agent.StateIdle, empty.State)
 	require.Equal(t, agent.StateIdle, empty.PreviousState)
-	require.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(session.CancelBackground(ctx, &token)))
+	require.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(canceler.CancelBackground(ctx, &token)))
 
 	sendSystem("background_tasks_changed", `"tasks":[{"task_id":"a","run_id":"r2","task_type":"local_bash"}]`)
 	_, replacement := nextState(agent.StateIdle, 1)
 	require.Equal(t, "a", replacement.Background[0].TerminalID)
-	require.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(session.CancelBackground(ctx, &token)))
+	require.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(canceler.CancelBackground(ctx, &token)))
 	peer.send(`{"type":"control_response","response":{"subtype":"error","request_id":%q,"error":"task no longer active"}}`, command.RequestID)
 	require.Equal(t, agent.ErrorNativeRejected, agent.CodeOf(<-result))
 	sendSystem("task_notification", `"task_id":"a","run_id":"r1","status":"completed"`)

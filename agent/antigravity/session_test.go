@@ -108,6 +108,8 @@ func TestPromptEventsKeepWireOrder(t *testing.T) {
 	var decoded agent.Event
 	require.NoError(t, json.Unmarshal(encoded, &decoded))
 	assert.Equal(t, first.Payload, decoded.Payload)
+	nextNativeEvent(t, ctx, stream, agent.NativeEventExpanded)
+	assertRunning(t, ctx, stream, agent.StateUnknown)
 	second := nextEvent(t, ctx, stream, agent.EventAgentMessageChunk)
 	assert.NotEqual(t, first.ItemID, second.ItemID)
 	assert.Equal(t, firstPayload.MessageID, second.Payload.(agent.MessageChunk).MessageID)
@@ -319,11 +321,18 @@ func TestSteeredPromptUsageIsNotAttributed(t *testing.T) {
 	second := p.next(t, ctx, "session/prompt")
 	assert.NotEqual(t, first.ID, second.ID)
 
+	textHistoryUpdate(t, p, "agent_message_chunk", "first")
+	nextEvent(t, ctx, stream, agent.EventAgentMessageChunk)
 	p.reply(t, first, map[string]any{
 		"stopReason": "end_turn",
 		"usage":      map[string]any{"totalTokens": 100},
 	})
 	nextEvent(t, ctx, stream, agent.EventSessionNativeEvent)
+	textHistoryUpdate(t, p, "agent_message_chunk", "second")
+	nextEvent(t, ctx, stream, agent.EventAgentMessageChunk)
+	// The second prompt remains ambiguous after the older prompt has settled.
+	textHistoryUpdate(t, p, "agent_thought_chunk", "late progress")
+	nextEvent(t, ctx, stream, agent.EventAgentThinkingChunk)
 	p.reply(t, second, map[string]any{
 		"stopReason": "end_turn",
 		"usage":      map[string]any{"totalTokens": 200},
@@ -1578,4 +1587,64 @@ func TestSteeredPromptEmptyRPCErrorMessageUsesFallback(t *testing.T) {
 	idle := nextEvent(t, ctx, stream, agent.EventSessionStateUpdate).Payload.(agent.StateUpdatePayload)
 	assert.Equal(t, agent.StateIdle, idle.State)
 	assert.Equal(t, "end_turn", idle.StopReason)
+}
+
+func TestFinalMessageFromPromptChunks(t *testing.T) {
+	s, p, ctx := runningSession(t)
+	stream, err := s.Events()
+	require.NoError(t, err)
+	nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
+	var previous string
+	for _, stop := range []string{string(agent.PermissionCancelled), "end_turn", "end_turn"} {
+		_, err := s.StartOrSteer(ctx, textInput("prompt"))
+		require.NoError(t, err)
+		request := p.next(t, ctx, "session/prompt")
+		textHistoryUpdate(t, p, "agent_message_chunk", "first ")
+		nextNativeEvent(t, ctx, stream, agent.NativeEventExpanded)
+		before := agent.StateIdle
+		if previous == "" {
+			before = agent.StateUnknown
+		}
+		assertRunning(t, ctx, stream, before)
+		first := nextEvent(t, ctx, stream, agent.EventAgentMessageChunk).Payload.(agent.MessageChunk)
+		assert.NotEqual(t, previous, first.MessageID)
+		previous = first.MessageID
+		first.Content[0].Text.Text = "consumer mutation"
+		p.update(t, map[string]any{"sessionUpdate": "usage_update", "used": 100, "size": 1000})
+		nextEvent(t, ctx, stream, agent.EventSessionUsageUpdate)
+		textHistoryUpdate(t, p, "agent_message_chunk", "second")
+		second := nextEvent(t, ctx, stream, agent.EventAgentMessageChunk).Payload.(agent.MessageChunk)
+		assert.Equal(t, first.MessageID, second.MessageID)
+		p.reply(t, request, map[string]any{"stopReason": stop})
+		if stop == "end_turn" {
+			nextNativeEvent(t, ctx, stream, agent.NativeEventExpanded)
+			message := nextEvent(t, ctx, stream, agent.EventAgentMessage).Payload.(agent.AgentMessage)
+			assert.Equal(t, first.MessageID, message.MessageID)
+			require.Len(t, message.Content, 2)
+			assert.Equal(t, "first ", message.Content[0].Text.Text)
+			assert.Equal(t, "second", message.Content[1].Text.Text)
+		}
+		idle := nextEvent(t, ctx, stream, agent.EventSessionStateUpdate)
+		assert.Equal(t, agent.StateIdle, idle.Payload.(agent.StateUpdatePayload).State)
+	}
+}
+
+func TestIncompleteMessageStaysPreview(t *testing.T) {
+	s, p, ctx := runningSession(t)
+	stream, err := s.Events()
+	require.NoError(t, err)
+	nextNativeEvent(t, ctx, stream, agent.NativeEventConsumed)
+	_, err = s.StartOrSteer(ctx, textInput("prompt"))
+	require.NoError(t, err)
+	request := p.next(t, ctx, "session/prompt")
+	textHistoryUpdate(t, p, "agent_message_chunk", "before")
+	nextNativeEvent(t, ctx, stream, agent.NativeEventExpanded)
+	assertRunning(t, ctx, stream, agent.StateUnknown)
+	nextEvent(t, ctx, stream, agent.EventAgentMessageChunk)
+	p.update(t, map[string]any{"sessionUpdate": "agent_message_chunk", "content": map[string]any{"type": "future"}})
+	nextNativeEvent(t, ctx, stream, agent.NativeEventUnsupported)
+	textHistoryUpdate(t, p, "agent_message_chunk", "after")
+	nextEvent(t, ctx, stream, agent.EventAgentMessageChunk)
+	p.reply(t, request, map[string]any{"stopReason": "end_turn"})
+	nextEvent(t, ctx, stream, agent.EventSessionStateUpdate)
 }

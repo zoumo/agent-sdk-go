@@ -33,6 +33,11 @@ func codexBehaviorAssertions(selected *catalog.BehaviorSelection, report tool.Ob
 		return codexReportFact(report, executionID, "core-stop", "coreStop")
 	case "config.append-system-instruction-at-open":
 		checks = []codexReceipt{{"open-instruction", "turn/completed", 0}}
+	case "session.resume-with-context":
+		if err := validateCodexResume(report); err != nil {
+			return nil, err
+		}
+		checks = []codexReceipt{{"same-session", "thread/resume", 0}, {"continuation-result", "turn/completed", 1}}
 	case "config.replace-system-instruction-at-resume":
 		checks = []codexReceipt{{"resume-instruction", "turn/completed", 1}, {"same-session", "thread/resume", 0}}
 	case "decision.allow-file-write":
@@ -84,4 +89,38 @@ func codexReportFact(report tool.Object, executionID, assertion, key string) ([]
 		return nil, fmt.Errorf("official evidence lacks %s", key)
 	}
 	return []catalog.BehaviorAssertion{{ID: assertion, ExecutionID: executionID, Observation: "replay-report.json#/" + key}}, nil
+}
+
+// The native driver checks the answer text. Bind its two completions to the
+// saved thread across resume without requiring newer SDK configuration fields.
+func validateCodexResume(report tool.Object) error {
+	var receipts []tool.Object
+	for _, raw := range tool.Array(report["receipts"]) {
+		receipt := tool.Obj(raw)
+		if receipt["thread/start"] != nil || receipt["turn/completed"] != nil || receipt["thread/resume"] != nil {
+			receipts = append(receipts, receipt)
+		}
+	}
+	if len(receipts) != 4 {
+		return errors.New("expected Codex start, setup completion, resume and continuation completion")
+	}
+	threadID := func(rpc tool.Object) string {
+		return tool.Str(tool.Obj(tool.Obj(rpc["result"])["thread"])["id"])
+	}
+	saved := threadID(tool.Obj(receipts[0]["thread/start"]))
+	resume := tool.Obj(receipts[2]["thread/resume"])
+	if saved == "" || tool.Obj(resume["params"])["threadId"] != saved || threadID(resume) != saved {
+		return errors.New("codex resume does not match the saved thread")
+	}
+	var previous string
+	for _, index := range []int{1, 3} {
+		event := tool.Obj(receipts[index]["turn/completed"])
+		turn := tool.Obj(event["turn"])
+		id := tool.Str(turn["id"])
+		if event["threadId"] != saved || id == "" || id == previous || turn["status"] != "completed" || turn["error"] != nil {
+			return errors.New("codex resume requires distinct successful turns on the saved thread")
+		}
+		previous = id
+	}
+	return nil
 }

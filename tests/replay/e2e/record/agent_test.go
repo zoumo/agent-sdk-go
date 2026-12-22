@@ -29,11 +29,11 @@ func TestAgentRecordSourcesDoNotLaunchDriver(t *testing.T) {
 			var fixtureDir string
 			switch source {
 			case "case":
-				fixtureDir = conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-001")
+				fixtureDir = conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "conversation.follow-up")
 			case "plan":
 				fixtureDir = conformance.PrepareFixture(t, env, "--plan", conformance.WriteConsumerPlan(t, root, "public-agent"))
 			case "recording":
-				producer := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "SDK-CASE-001")
+				producer := conformance.PrepareFixture(t, env, "--agent", "codex", "--case", "conversation.follow-up")
 				material := conformance.ArtifactByID(t, producer, conformance.CurrentMaterialID(t, producer))
 				fixtureDir = conformance.PrepareFixture(t, env, "--recording", conformance.FixtureMaterialRoot(t, producer, material))
 				require.NoError(t, os.RemoveAll(producer))

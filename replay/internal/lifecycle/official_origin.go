@@ -46,6 +46,20 @@ func (r *OfficialRun) AuthorizeRecord(driverHash string, ids []string) (map[stri
 	return map[string]string{"AGENT_SDK_TESTIFY_RECORD_CLAIM": path, "AGENT_SDK_TESTIFY_RECORD_TOKEN": token}, nil
 }
 
+// RecordOrigin returns the immutable launch identity already sealed for this
+// official run. Foreground preparation uses it to allocate the same execution
+// that the authorized supervisor will later launch peers into.
+func (r *OfficialRun) RecordOrigin() (*corpus.OfficialOrigin, error) {
+	var origin corpus.OfficialOrigin
+	if err := tool.ReadJSON(filepath.Join(r.Dir, "origin.json"), &origin); err != nil {
+		return nil, err
+	}
+	if err := validateOfficialOrigin(r.FixtureDir, r.Fixture, &origin); err != nil {
+		return nil, err
+	}
+	return &origin, nil
+}
+
 func recordOrigin(fixtureDir string, fixture *Fixture, connection string) (*corpus.OfficialOrigin, error) {
 	path, token := os.Getenv("AGENT_SDK_TESTIFY_RECORD_CLAIM"), os.Getenv("AGENT_SDK_TESTIFY_RECORD_TOKEN")
 	if path == "" && token == "" {

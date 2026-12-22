@@ -19,7 +19,7 @@ var (
 	simulationOutput    = flag.String("simulation.output", "", "New absolute directory for archived simulation evidence")
 	simulationRecording = flag.String("simulation.recording", "", "Absolute external capture; cannot fill builtin gate coverage")
 	simulationProvider  = flag.String("simulation.provider", "codex", "Provider for TestSimulationCase")
-	simulationCase      = flag.String("simulation.case", "SDK-CASE-001", "Behavior key, qualified case[variant], or unambiguous legacy ID")
+	simulationCase      = flag.String("simulation.case", "conversation.follow-up", "Behavior key or qualified case[variant]")
 	simulationVariant   = flag.String("simulation.variant", "", "Variant of the selected behavior")
 	simulationJobs      = flag.Int("simulation.jobs", 2, "Concurrent gate cases")
 	simulationTimeout   = flag.Duration("simulation.timeout", 30*time.Second, "Per-case deadline")
@@ -56,11 +56,16 @@ func TestSimulationGate(t *testing.T) {
 	require.NoError(t, slotErr)
 	report, reportErr := readCoverageReport(filepath.Join(output, "coverage.json"), expected, slots)
 	require.NoError(t, reportErr, "gate error: %v", err)
-	t.Logf("Admission: %d/%d passed, %d assertion blockers", report.Admission.Passed, report.Matrix.AdmissionSlots, len(report.Admission.Blockers))
+	t.Logf("Admission: %d/%d passed, %d waived, %d assertion blockers",
+		report.Admission.Passed, report.Matrix.AdmissionSlots, report.Admission.Waived, len(report.Admission.Blockers))
 	t.Logf("Capabilities: %v", report.CapabilityCounts)
 	require.NoError(t, err)
 	require.Equal(t, "passed", report.Admission.Status)
+	require.Equal(t, report.Matrix.AdmissionSlots, report.Admission.Passed+report.Admission.Waived)
+	require.Equal(t, report.Matrix.AdmissionAssertions, report.Admission.AssertionsPassed+report.Admission.AssertionsWaived)
 	require.Empty(t, report.Admission.Blockers)
+	require.Equal(t, "passed", report.Regression.Status)
+	require.Empty(t, report.Regression.Blockers)
 }
 
 func TestSimulationCase(t *testing.T) {

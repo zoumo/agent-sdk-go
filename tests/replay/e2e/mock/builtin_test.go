@@ -17,13 +17,13 @@ import (
 // Byte transcripts are transport probes, not official SDK/business verification.
 func TestBuiltinAndExternalStrictReplay(t *testing.T) {
 	for _, test := range []struct {
-		provider, id string
-		modes        []string
+		provider, id, selector string
+		modes                  []string
 	}{
-		{"codex", "SDK-CASE-001", []string{"builtin", "external"}},
-		{"claude", "SDK-CASE-001", []string{"builtin", "external"}},
-		{"codex", "SDK-CASE-012", []string{"builtin", "external"}},
-		{"codex", "SDK-CASE-042", []string{"external"}},
+		{"codex", "SDK-CASE-001", "conversation.follow-up", []string{"builtin", "external"}},
+		{"claude", "SDK-CASE-001", "conversation.follow-up", []string{"builtin", "external"}},
+		{"codex", "SDK-CASE-012", "decision.hold-approval", []string{"builtin", "external"}},
+		{"codex", "SDK-CASE-042", "decision.accept-elicitation[form]", []string{"external"}},
 	} {
 		t.Run(test.provider+"/"+test.id, func(t *testing.T) {
 			input, root := builtinTranscript(t, test.provider, test.id)
@@ -32,7 +32,7 @@ func TestBuiltinAndExternalStrictReplay(t *testing.T) {
 				t.Run(mode, func(t *testing.T) {
 					args := []string{"prepare", "--recording", root}
 					if mode == "builtin" {
-						args = []string{"prepare", "--agent", test.provider, "--case", test.id}
+						args = []string{"prepare", "--agent", test.provider, "--case", test.selector}
 					}
 					fixtureDir, env := preparedFixtureWithArgs(t, args...)
 					cmd := fixtureTool(t, env, "agent", "mock", "--fixture-dir", fixtureDir)
@@ -64,7 +64,7 @@ func TestBuiltinAndExternalStrictReplay(t *testing.T) {
 
 func TestBuiltinMissingAndUnsupported(t *testing.T) {
 	for _, test := range []struct{ provider, id string }{
-		{"codex", "SDK-CASE-003"}, {"claude", "SDK-CASE-003"}, {"claude", "SDK-CASE-026"},
+		{"codex", "conversation.read-attachment[document]"}, {"claude", "conversation.read-attachment[document]"}, {"claude", "config.change-thinking-budget"},
 	} {
 		t.Run(test.provider+test.id, func(t *testing.T) {
 			fixtureDir := filepath.Join(t.TempDir(), "fixture")
@@ -77,7 +77,7 @@ func TestBuiltinMissingAndUnsupported(t *testing.T) {
 	fixtureDir := filepath.Join(t.TempDir(), "fixture")
 	data, err := fixtureTool(t, os.Environ(), "prepare", "--fixture-dir", fixtureDir, "--agent", "codex", "--case", "SDK-CASE-999").CombinedOutput()
 	require.Error(t, err)
-	assert.Contains(t, string(data), "unknown behavior or legacy case")
+	assert.Contains(t, string(data), "unknown behavior")
 }
 
 // Removed query envelopes are replaced by the fixture's lossless material copy.
@@ -85,7 +85,7 @@ func TestPreparedMaterialsPreserveNativeBytes(t *testing.T) {
 	for _, provider := range []string{"codex", "claude"} {
 		t.Run(provider, func(t *testing.T) {
 			_, source := builtinTranscript(t, provider, "SDK-CASE-018")
-			fixtureDir, _ := preparedFixtureWithArgs(t, "prepare", "--agent", provider, "--case", "SDK-CASE-018")
+			fixtureDir, _ := preparedFixtureWithArgs(t, "prepare", "--agent", provider, "--case", "delegation.observe-parallel-children")
 			// The registry owns the immutable current material.
 			var index struct {
 				Materials []struct {

@@ -30,7 +30,7 @@ func checkMockFinalizeFailure(t *testing.T, fault string) {
 	t.Setenv("HOME", root)
 	t.Setenv("CODEX_HOME", filepath.Join(root, "personal-config"))
 	dir := filepath.Join(root, "fixture")
-	fixture, err := lifecycle.Prepare(lifecycle.PrepareOptions{FixtureDir: dir, Agent: "codex", Case: "SDK-CASE-001"})
+	fixture, err := lifecycle.Prepare(lifecycle.PrepareOptions{FixtureDir: dir, Agent: "codex", Case: "conversation.follow-up"})
 	require.NoError(t, err)
 	material, err := lifecycle.LatestArtifact(dir, fixture)
 	require.NoError(t, err)

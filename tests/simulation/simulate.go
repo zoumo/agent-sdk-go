@@ -74,7 +74,7 @@ func execute(ctx context.Context, o options) error {
 		if err != nil {
 			return err
 		}
-		source = sourceSelection{Provider: selected.Provider, Case: selected.LegacyCase, Behavior: &selected}
+		source = sourceSelection{Provider: selected.Provider, Behavior: &selected}
 	}
 	return simulate(ctx, tool, o, source, newReportContract(snapshot, tool.ModuleRevision, scope))
 }

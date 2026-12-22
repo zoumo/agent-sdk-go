@@ -44,7 +44,7 @@ cd "$work"
   $1 == "mod" && $2 == path && $3 == tag && $4 == sum { module = 1 }
   END { exit !(command && module) }
 '
-env HOME="$work/home" "$GOBIN/agent-replay" prepare --agent codex --case SDK-CASE-001 --fixture-dir "$work/installed-fixture"
+env HOME="$work/home" "$GOBIN/agent-replay" prepare --agent codex --case conversation.follow-up --fixture-dir "$work/installed-fixture"
 "${PYTHON:-python3}" -c 'import json, sys; assert json.load(open(sys.argv[1]))["materialId"]' \
   "$work/installed-fixture/current.json"
 printf 'External Replay library and go install verified %s at %s (%s)\n' "$tag" "$revision" "$sum"

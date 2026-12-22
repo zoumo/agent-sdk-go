@@ -10,7 +10,6 @@ import (
 )
 
 type agentProfile struct {
-	binding       string
 	configKey     string
 	authFiles     []string
 	copyAuthFiles bool

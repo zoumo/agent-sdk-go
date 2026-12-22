@@ -40,6 +40,8 @@ func TestUnifiedBackgroundAgentCancel(t *testing.T) {
 		_ = session.Close(cleanup)
 		_ = session.Wait(cleanup)
 	})
+	canceler, ok := session.(agent.BackgroundCanceler)
+	require.True(t, ok)
 	stream, err := session.Events()
 	require.NoError(t, err)
 	submit := func(prompt string) {
@@ -111,7 +113,7 @@ func TestUnifiedBackgroundAgentCancel(t *testing.T) {
 				encoded, err := json.Marshal(a.Cancel)
 				require.NoError(t, err)
 				require.NoError(t, json.Unmarshal(encoded, &token))
-				require.NoError(t, session.CancelBackground(ctx, &token))
+				require.NoError(t, canceler.CancelBackground(ctx, &token))
 				requested = true
 				t.Log("public Status exposed a subagent token and CancelBackground accepted its JSON round-trip")
 			} else if !retried && a.Cancel != nil && b.Cancel != nil && status.State == agent.StateIdle {
@@ -120,7 +122,7 @@ func TestUnifiedBackgroundAgentCancel(t *testing.T) {
 			}
 		}
 		if survived && foregroundOutput && status.State == agent.StateIdle && len(status.Background) == 0 {
-			require.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(session.CancelBackground(ctx, &token)))
+			require.Equal(t, agent.ErrorFailedPrecondition, agent.CodeOf(canceler.CancelBackground(ctx, &token)))
 			t.Log("B remained listed after A was removed; foreground Bash returned and emitted its marker; the expired token was rejected")
 			break
 		}

@@ -17,6 +17,7 @@ import (
 	"github.com/zoumo/agent-sdk-go/replay/internal/native"
 	"github.com/zoumo/agent-sdk-go/replay/internal/protocol"
 	"github.com/zoumo/agent-sdk-go/replay/internal/protocol/capture"
+	"github.com/zoumo/agent-sdk-go/replay/internal/record"
 )
 
 type RecordOptions struct {
@@ -48,12 +49,15 @@ func Record(ctx context.Context, o RecordOptions) (runErr error) {
 	if fixture.Source.Kind == "plan" || fixture.Source.Provenance == "consumer" {
 		return errors.New("record source has no official driver")
 	}
-	bound, err := catalog.Load(data.Scenarios(), catalog.Selection{Provider: fixture.AgentType, Case: tool.Str(plan["caseId"]), Model: tool.Str(plan["model"])})
+	bound, err := catalog.Load(data.Behavior(), catalog.Selection{Provider: fixture.AgentType, Case: tool.Str(plan["caseId"]), Model: tool.Str(plan["model"])})
 	if err != nil {
 		return err
 	}
 	if err := catalog.CheckVerifierPlan(plan, bound); err != nil {
 		return err
+	}
+	if corpus.LoopbackModelFailure(plan) && (o.URL != "" || o.TokenFile != "") {
+		return errors.New("loopback failure requires a local native executable")
 	}
 	if o.URL != "" || o.TokenFile != "" {
 		if o.Command != "" || len(o.NativeArgs) > 0 {
@@ -129,10 +133,7 @@ func Record(ctx context.Context, o RecordOptions) (runErr error) {
 	// is no second protocol workspace or SDK-specific transport implementation.
 	plan["project"] = route.Workspace
 	plan["args"] = o.NativeArgs
-	plan["stdinEOFAction"] = "close"
-	if fixture.AgentType == "claude" && plan["driverProfile"] == "interrupt" {
-		plan["stdinEOFAction"] = "interrupt"
-	}
+	plan["stdinEOFAction"] = native.StdinEOFAction(fixture.AgentType, plan, true)
 	seedRoot := ""
 	if plan["driverProfile"] == "existing-children" && !corpus.SelfSeededChildren(plan) {
 		seedRoot = fixture.HistorySeed
@@ -185,6 +186,26 @@ func Record(ctx context.Context, o RecordOptions) (runErr error) {
 	launchEnv, err := activity.AuthorizeRecord(driverHash, ids)
 	if err != nil {
 		return err
+	}
+	if corpus.AntigravityOfficialLogin(plan) {
+		if err := activity.TrackProcess("driver", "not-started", 0); err != nil {
+			return err
+		}
+		origin, err := activity.RecordOrigin()
+		if err != nil {
+			return err
+		}
+		if err := record.PrepareOfficial(ctx, record.Prepared{
+			FixtureDir: activity.FixtureDir,
+			Connection: "main",
+			Args:       []string{"--fixture-dir", activity.FixtureDir, "--cmd", o.Command, "--"},
+			NativeArgs: o.NativeArgs,
+			Command:    o.Command,
+			Target:     "local",
+			Timeout:    o.Timeout,
+		}, origin); err != nil {
+			return err
+		}
 	}
 	peers := make(map[string]tool.Command, len(ids))
 	for _, id := range ids {
@@ -300,7 +321,7 @@ func Record(ctx context.Context, o RecordOptions) (runErr error) {
 
 			// The parent report is produced after material closure. Apply the
 			// capture credential check at its driver-run evidence location.
-			scan, scanErr := corpus.ScanCaptureCredentialsWithEnvironment(root, env)
+			scan, scanErr := corpus.ScanCaptureCredentialsWithPlan(root, plan, env)
 			result["credentialScan"] = scan
 			return errors.Join(inspectErr, scanErr)
 		},

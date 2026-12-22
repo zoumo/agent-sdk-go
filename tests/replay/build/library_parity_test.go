@@ -33,12 +33,12 @@ func TestInstalledCLIAndLibraryShareFixtureAndMaterialContract(t *testing.T) {
 	t.Setenv("PATH", emptyPath)
 
 	cliFixture := filepath.Join(root, "cli-fixture")
-	runCLI(t, binary, "prepare", "--agent", "codex", "--case", "SDK-CASE-001", "--fixture-dir", cliFixture)
+	runCLI(t, binary, "prepare", "--agent", "codex", "--case", "conversation.follow-up", "--fixture-dir", cliFixture)
 	libraryFixture := filepath.Join(root, "library-fixture")
 	prepared, err := agenttestify.Prepare(agenttestify.PrepareOptions{
 		FixtureDir: libraryFixture,
 		Agent:      "codex",
-		Case:       "SDK-CASE-001",
+		Case:       "conversation.follow-up",
 	})
 	require.NoError(t, err)
 	require.NotNil(t, prepared.Current)

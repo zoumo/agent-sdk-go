@@ -13,15 +13,23 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/pelletier/go-toml/v2"
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
+	"github.com/zoumo/agent-sdk-go/replay/internal/corpus"
 	"github.com/zoumo/agent-sdk-go/replay/internal/protocol"
 )
 
 func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root string) error {
+	isolatedFailure := corpus.LoopbackModelFailure(plan)
+	if isolatedFailure {
+		if err := prepareModelFailureOptions(o, plan); err != nil {
+			return err
+		}
+	}
 	if o.CLI == "" {
 		o.CLI = tool.Str(plan["cli"])
 	}
@@ -54,6 +62,9 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 	probe := exec.CommandContext(context.WithoutCancel(ctx), cli, "--version")
 	probe.Stdout = &version
 	probe.Dir = root
+	if isolatedFailure || corpus.AntigravityOfficialLogin(plan) {
+		probe.Env = []string{"PATH=" + o.RuntimeEnv["PATH"], "HOME=" + o.RuntimeEnv["HOME"], "TMPDIR=" + o.RuntimeEnv["TMPDIR"]}
+	}
 	var trackingErr error
 	track := func(state string, pid int) error {
 		if o.ProbeProcess != nil {
@@ -132,6 +143,12 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 			return err
 		}
 	}
+	if isolatedFailure {
+		plan["modelBackend"] = "loopback"
+		if provider == "pi" {
+			args = append(args, "--provider", "fixture065", "--offline", "--no-mcp", "--no-tools", "--no-session")
+		}
+	}
 	if provider == "pi" {
 		model := tool.Str(plan["model"])
 		if initial := tool.Str(plan["initialModel"]); initial != "" {
@@ -144,11 +161,18 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 			args = append(args, "--thinking", tool.Str(params["effort"]))
 		}
 	}
-	plan["args"] = args
-	plan["stdinEOFAction"] = "close"
-	if provider == "claude" && profile == "interrupt" {
-		plan["stdinEOFAction"] = "interrupt"
+	// The resume probe inherits the prepared argv before adding its session ID.
+	if profile == "ordinary-resume" {
+		switch provider {
+		case "claude":
+			args = append(args, "--effort", "medium")
+		case "pi":
+			// The recording model only exposes max in its thinking level map.
+			args = append(args, "--thinking", "max")
+		}
 	}
+	plan["args"] = args
+	plan["stdinEOFAction"] = StdinEOFAction(provider, plan, plan["stdinEOFAction"] == "interrupt")
 	if profile == "children" || profile == "background-children" {
 		if err := tool.WriteFiles(tool.Str(plan["project"]), tool.Object{"child-fixture.txt": "SYNTHETIC_CHILD_TOKEN\n"}); err != nil {
 			return err
@@ -160,7 +184,7 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 		}
 	}
 	env := map[string]string{}
-	if len(o.RuntimeEnv) > 0 {
+	if isolatedFailure || len(o.RuntimeEnv) > 0 {
 		maps.Copy(env, o.RuntimeEnv)
 	} else {
 		for _, key := range nativeEnvironmentNames(provider) {
@@ -169,7 +193,7 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 			}
 		}
 	}
-	if o.Config != "" && provider != "pi" {
+	if !isolatedFailure && o.Config != "" && provider != "pi" {
 		files := []string{"config.toml", "auth.json"}
 		if provider == "claude" {
 			files = []string{"settings.json", ".credentials.json"}
@@ -232,6 +256,10 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 		}
 	}
 	if provider == "antigravity" {
+		if plan["caseId"] == "SDK-CASE-044" && profile == "ordinary-resume" {
+			// The official driver sets and reads back this effort on the resume connection.
+			plan["reasoningEffort"] = "medium"
+		}
 		if plan["caseId"] == "SDK-CASE-040" {
 			config := filepath.Join(root, "home", ".gemini", "antigravity-cli")
 			if err := os.MkdirAll(config, 0o700); err != nil {
@@ -457,4 +485,34 @@ func scrubNative(root string) error {
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// StdinEOFAction permits the bounded failure case to signal only after
+// the official main driver has consumed the terminal idle and closed input.
+func StdinEOFAction(provider string, plan tool.Object, officialMain bool) string {
+	if provider == "claude" && (plan["driverProfile"] == "interrupt" ||
+		(officialMain && plan["caseId"] == "SDK-CASE-065" && plan["driverProfile"] == "execution-failure")) {
+		return "interrupt"
+	}
+	return "close"
+}
+
+func prepareModelFailureOptions(o *Options, plan tool.Object) error {
+	if o.Config != "" || o.InitialModel != "" || (o.Model != "" && o.Model != corpus.ModelFailureModel) ||
+		plan["model"] != corpus.ModelFailureModel || !slices.Equal(tool.Strings(plan["prompts"]), []string{corpus.ModelFailurePrompt}) {
+		return errors.New("loopback failure requires the fixed model and input without external configuration")
+	}
+	args := []string{"app-server"}
+	if plan["provider"] == "pi" {
+		args = []string{"--mode", "rpc"}
+	}
+	if !slices.Equal(tool.Strings(plan["args"]), args) {
+		return errors.New("loopback failure requires the default native protocol arguments")
+	}
+	for _, key := range []string{"HOME", "TMPDIR", "PATH"} {
+		if o.RuntimeEnv[key] == "" {
+			return errors.New("loopback failure requires an isolated runtime environment")
+		}
+	}
+	return nil
 }

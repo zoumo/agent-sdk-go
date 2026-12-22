@@ -21,18 +21,24 @@ func TestCodexAdmissionRunsAgainstStrictSyntheticPeer(t *testing.T) {
 	for _, tc := range []struct {
 		id, reply, next, transport string
 		recordedRead               bool
+		resumeEffort               string
 	}{
 		{id: "031", reply: "Ready"},
 		{id: "043", reply: "quartz", next: "indigo"},
 		{id: "044", reply: "Ready", next: "marble-river-617"},
 		{id: "044", reply: "Ready", next: "marble-river-617", recordedRead: true},
+		{id: "044", reply: "Ready", next: "marble-river-617", recordedRead: true, resumeEffort: "medium"},
 		{id: "045", reply: "CEDAR_OPEN_045", next: "WILLOW_RESUME_045"},
 		{id: "046", reply: token, transport: "stdio"},
 		{id: "047", reply: token, transport: "http"},
+		{id: "065"},
 	} {
 		name := tc.id
 		if tc.recordedRead {
 			name += "-recorded-read"
+		}
+		if tc.resumeEffort != "" {
+			name += "-" + tc.resumeEffort
 		}
 		t.Run(name, func(t *testing.T) {
 			frames := admissionFrames{t: t, frames: rootPrefix(t)[:3], id: 102}
@@ -42,6 +48,9 @@ func TestCodexAdmissionRunsAgainstStrictSyntheticPeer(t *testing.T) {
 			}
 			params := map[string]any{}
 			resumeParams := map[string]any{}
+			if tc.resumeEffort != "" {
+				resumeParams["config"] = map[string]any{"model_reasoning_effort": tc.resumeEffort}
+			}
 			if tc.id == "045" {
 				instructions := &plan.Scenario.Parameters.AdditionalSystemPrompt
 				instructions.Open = "Reply only CEDAR_OPEN_045"
@@ -59,8 +68,18 @@ func TestCodexAdmissionRunsAgainstStrictSyntheticPeer(t *testing.T) {
 				params["config"] = map[string]any{"mcp_servers." + admissionMCPServer: server}
 			}
 
+			if tc.id == "065" {
+				plan.Model = "group/free-worker"
+				plan.Prompts[0] = "Reply only TEST065."
+				params["model"] = plan.Model
+			}
 			frames.attach("thread/start", params)
-			history := frames.turn("turn-1", plan.Prompts[0], tc.reply, tc.transport != "")
+			var history []any
+			if tc.id == "065" {
+				frames.failure(plan.Prompts[0])
+			} else {
+				history = frames.turn("turn-1", plan.Prompts[0], tc.reply, tc.transport != "")
+			}
 			switch tc.id {
 			case "043":
 				history = append(history, frames.turn("turn-2", plan.Prompts[1], tc.next, false)...)
@@ -93,6 +112,11 @@ func TestCodexAdmissionRunsAgainstStrictSyntheticPeer(t *testing.T) {
 			}
 			if tc.id == "031" {
 				require.Contains(t, business.String(), `"coreResourcesReleasedOnce":true`)
+			}
+			if tc.id == "065" {
+				require.Contains(t, business.String(), `"Submission":"turn-1"`)
+				require.Contains(t, business.String(), `"reason":"native_error"`)
+				require.Contains(t, business.String(), `"stopReason":"failed"`)
 			}
 		})
 	}
@@ -237,4 +261,24 @@ func (f *admissionFrames) turn(id, prompt, reply string, useMCP bool) []any {
 	turn["status"] = "completed"
 	emit("turn/completed", "turn", turn)
 	return []any{map[string]any{"turnId": id, "item": user}, map[string]any{"turnId": id, "item": assistant}}
+}
+
+func (f *admissionFrames) failure(prompt string) {
+	input := []any{map[string]any{"type": "text", "text": prompt}}
+	turn := map[string]any{"id": "turn-1", "items": []any{}, "status": "inProgress"}
+	f.rpc("turn/start", map[string]any{"threadId": "root", "input": input}, map[string]any{"turn": turn})
+	emit := func(method string, params map[string]any) {
+		params["threadId"] = "root"
+		f.add("s2c", map[string]any{"method": method, "params": params})
+	}
+	emit("turn/started", map[string]any{"turn": turn})
+	emit("item/completed", map[string]any{
+		"turnId": "turn-1", "completedAtMs": 2, "startedAtMs": 1,
+		"item": map[string]any{"type": "userMessage", "id": "user-1", "content": input},
+	})
+	emit("thread/status/changed", map[string]any{"status": map[string]any{"type": "systemError"}})
+	modelError := map[string]any{"message": "fixture065_model_rejected"}
+	emit("error", map[string]any{"turnId": "turn-1", "willRetry": false, "error": modelError})
+	turn["status"], turn["error"] = "failed", modelError
+	emit("turn/completed", map[string]any{"turn": turn})
 }

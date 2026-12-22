@@ -144,3 +144,13 @@ MCP 名称与字段级差异：
 | 子 Agent 观察 | 交付成员、关系与工具别名；支持 `ChildDetailPolicy` | 按 task 成员与原生 task/tool alias 交付；支持 `ChildDetailPolicy` | 不建立统一子 Agent 观察 | 不建立统一子 Agent 观察 |
 
 回放范围、身份核对和失败清理见[恢复并读取历史](design.md#恢复并读取历史)。Antigravity 的读取边界见[读取主会话消息](design.md#读取主会话消息)。原生独立查询边界见[独立历史查询](../client/history-query.md)。子 Agent 关系与详细交付见[子 Agent 观察](../client/child-observation.md)。
+
+## 实时消息与工具事件
+
+| [统一事件](events.md) | Codex | Claude | Pi | Antigravity |
+| --- | --- | --- | --- | --- |
+| 完整回复 | 原生完成条目 | 原生 assistant 内容块 | 原生消息结束 | 可归属的末段分块与 Prompt `end_turn` |
+| 用户回显（可选） | 原生 userMessage | 原生 user 消息 | 原生 user 消息 | 实时 Prompt 缺少可靠回显，历史读取单独处理 |
+| 工具生命周期 | 原生条目阶段 | tool_use 与 tool_result | 工具执行开始与结束 | tool_call 与 tool_call_update |
+
+表中列出投影来源。实时普通输入与 Steer 的回显覆盖分别验证。

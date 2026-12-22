@@ -3,6 +3,7 @@ package antigravity
 import (
 	"bytes"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/json"
 	jsonv2 "encoding/json/v2"
 	"errors"
@@ -100,32 +101,193 @@ func (b *projectedBlock) UnmarshalJSON(data []byte) error {
 	return b.ContentBlock.UnmarshalJSON(data)
 }
 
-func (s *session) projectUpdate(update *native.SessionUpdate, raw json.RawMessage) error {
-	if s.messageKind != update.Kind {
-		s.messageKind = ""
+// ACP chunk message IDs are optional and do not identify prompts. Only the
+// trailing segment can be confirmed by end_turn. Metadata does not split it.
+type messagePreview struct {
+	kind         string
+	id           string
+	messageID    string // Native ID of the immediately preceding chunk.
+	prompt       *antigravitycontrol.PromptWriteState
+	content      []agent.ContentBlock
+	attributable bool
+	invalid      bool
+}
+
+func (s *session) messagePrompt() *antigravitycontrol.PromptWriteState {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, prompt := range s.prompts {
+		if prompt.Attempted() && !prompt.Ambiguous() {
+			return prompt
+		}
 	}
+	return nil
+}
+
+// startFromProgress attributes unscoped ACP progress only while a single
+// main prompt can own it. Native progress and its derived state share a batch.
+func (s *session) startFromProgress(raw json.RawMessage, progress agent.Event) (agent.Event, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed || s.interrupting || s.startedPrompt != nil {
+		return agent.Event{}, false
+	}
+	prompt := s.progressPromptLocked()
+	if prompt == nil || !mainProgressFrame(raw, s.ID()) {
+		return agent.Event{}, false
+	}
+	previous := s.state
+	if previous == "" {
+		previous = agent.StateUnknown
+	}
+	event, err := s.envelope.Event("", agent.StateUpdatePayload{
+		PreviousState: previous,
+		SessionStatus: s.background.Snapshot(agent.StateRunning),
+	}, progress.Time, progress.Meta)
+	if err != nil {
+		return eventenvelope.NativeGap(progress.Time, progress.Meta), true
+	}
+	s.startedPrompt = prompt
+	return event, true
+}
+
+func (s *session) progressPromptLocked() *antigravitycontrol.PromptWriteState {
+	var current *antigravitycontrol.PromptWriteState
+	for _, prompt := range s.prompts {
+		if !prompt.Attempted() {
+			continue
+		}
+		if current != nil || prompt.Ambiguous() {
+			return nil
+		}
+		current = prompt
+	}
+	return current
+}
+
+// ACP progress is session-scoped and carries no prompt ID. Reject unfamiliar
+// fields on its routing envelopes for start attribution. Agy's messageId
+// identifies a response segment, and neither it nor the tool ID identifies a turn.
+func mainProgressFrame(raw json.RawMessage, sessionID string) bool {
+	var frame struct {
+		Version string `json:"jsonrpc"`
+		Method  string `json:"method"`
+		Params  struct {
+			SessionID string `json:"sessionId"`
+			Update    struct {
+				native.SessionUpdate
+				MessageID string          `json:"messageId"`
+				Locations json.RawMessage `json:"locations"`
+			} `json:"update"`
+		} `json:"params"`
+	}
+	if jsonv2.Unmarshal(raw, &frame, jsonv2.RejectUnknownMembers(true)) != nil ||
+		frame.Version != "2.0" || frame.Method != "session/update" || frame.Params.SessionID != sessionID {
+		return false
+	}
+	// Uninterpreted metadata can contain a child or another execution scope.
+	meta := bytes.TrimSpace(frame.Params.Update.Meta)
+	var fields map[string]json.RawMessage
+	return len(meta) == 0 || json.Unmarshal(meta, &fields) == nil && len(fields) == 0
+}
+
+// Agy can reuse messageId across prompts. Match the complete identified
+// frame, including routing fields, within the attachment that saw it replayed.
+type resumeChunkKey = [sha256.Size]byte
+
+func (s *session) rememberResumeChunk(update *native.SessionUpdate, raw json.RawMessage) {
+	if update == nil || update.SessionID != s.ID() ||
+		(update.Kind != "agent_message_chunk" && update.Kind != "agent_thought_chunk") {
+		return
+	}
+	messageID := chunkMessageID(update.Payload)
+	if messageID == "" {
+		return
+	}
+	key := sha256.Sum256(raw)
+	if s.resumeChunks == nil {
+		s.resumeChunks = make(map[resumeChunkKey]string)
+	}
+	if _, exists := s.resumeChunks[key]; !exists {
+		s.resumeChunks[key] = s.preview.id
+	}
+}
+
+func chunkMessageID(payload json.RawMessage) string {
+	var identity struct {
+		MessageID string `json:"messageId"`
+	}
+	if json.Unmarshal(payload, &identity) != nil || strings.TrimSpace(identity.MessageID) == "" {
+		return ""
+	}
+	return identity.MessageID
+}
+
+func (s *session) previewForChunk(
+	kind, messageID string, raw json.RawMessage,
+) (*messagePreview, bool) {
+	if len(s.resumeChunks) != 0 {
+		if id, ok := s.resumeChunks[sha256.Sum256(raw)]; ok {
+			// Deliver the historical chunk without changing the active preview.
+			return &messagePreview{id: id}, true
+		}
+	}
+	var prompt *antigravitycontrol.PromptWriteState
+	if kind == "agent_message_chunk" {
+		prompt = s.messagePrompt()
+	}
+	attributable := kind == "agent_message_chunk" && mainProgressFrame(raw, s.ID())
+	changedMessage := s.preview.messageID != "" && messageID != "" && s.preview.messageID != messageID
+	if s.preview.kind != kind || s.preview.prompt != prompt || changedMessage {
+		s.preview = messagePreview{
+			kind: kind, id: rand.Text(), messageID: messageID, prompt: prompt, attributable: attributable,
+		}
+	} else {
+		// Segment boundaries compare directly adjacent chunks. A missing ID
+		// still becomes the adjacent state, without starting a new segment.
+		s.preview.messageID = messageID
+		if !attributable {
+			// An unattributed chunk makes the whole segment unavailable as a
+			// complete main response, including later chunks with the same ID.
+			s.preview.attributable = false
+			s.preview.content = nil
+		}
+	}
+	return &s.preview, false
+}
+
+func (s *session) projectUpdate(update *native.SessionUpdate, raw json.RawMessage) error {
 	var payload agent.Payload
 	var item string
-	var partial bool
+	var partial, startsExecution bool
 	switch update.Kind {
 	case "agent_message_chunk", "agent_thought_chunk":
+		preview, replayed := s.previewForChunk(update.Kind, chunkMessageID(update.Payload), raw)
 		var block projectedBlock
 		if err := block.UnmarshalJSON(update.Content); err == nil {
-			if s.messageKind == "" {
-				s.messageID = rand.Text()
-				s.messageKind = update.Kind
+			startsExecution = !replayed && (block.Text == nil || block.Text.Text != "")
+			item = preview.id
+			if preview.prompt != nil && preview.attributable && !preview.invalid {
+				preview.content = append(preview.content, eventenvelope.CopyContentBlock(block.ContentBlock))
 			}
-			item = s.messageID
 			message := agent.MessagePayload{MessageID: item, Content: []agent.ContentBlock{block.ContentBlock}}
 			if update.Kind == "agent_message_chunk" {
 				payload = agent.MessageChunk(message)
 			} else {
 				payload = agent.ThinkingChunk(message)
 			}
+		} else {
+			// A missing block invalidates the whole segment, including later chunks.
+			preview.invalid = true
+			preview.content = nil
 		}
 	case "tool_call", "tool_call_update":
+		s.preview = messagePreview{}
 		item, payload, partial = s.projectTool(update)
+		call, ok := payload.(agent.ToolCallPayload)
+		startsExecution = update.Kind == "tool_call" && ok && call.Status != "unknown"
 	case "user_message_chunk":
+		s.preview = messagePreview{}
 		return s.publishNative(raw, nil)
 	case "usage_update":
 		return s.projectUsage(raw, update.Payload)
@@ -150,9 +312,15 @@ func (s *session) projectUpdate(update *native.SessionUpdate, raw json.RawMessag
 		if update.ToolCallID != "" {
 			nativeMeta["toolCallId"] = update.ToolCallID
 		}
-		event, err := s.envelope.Event(item, payload, time.Time{}, map[string]any{"antigravity": nativeMeta})
+		meta := map[string]any{"antigravity": nativeMeta}
+		event, err := s.envelope.Event(item, payload, time.Time{}, meta)
 		if err == nil {
 			events := []agent.Event{event}
+			if startsExecution {
+				if running, ok := s.startFromProgress(raw, event); ok {
+					events = append([]agent.Event{running}, events...)
+				}
+			}
 			if partial {
 				events = append(events, eventenvelope.NativeGap(time.Time{}, nil))
 			}
@@ -225,6 +393,9 @@ func (s *session) projectPrompt(completion *native.PromptCompletion, raw json.Ra
 		return s.publishNative(raw, nil)
 	}
 	previous := s.foregroundStateLocked()
+	if s.startedPrompt == prompt {
+		s.startedPrompt = nil
+	}
 	delete(s.prompts, completion.ID)
 	idle := len(s.prompts) == 0
 	if writing := s.writing; len(s.prompts) == 1 && writing != nil && s.prompts[writing.id] != nil {
@@ -251,10 +422,20 @@ func (s *session) projectPrompt(completion *native.PromptCompletion, raw json.Ra
 	}
 	if idle {
 		clear(s.tools)
-		s.messageKind = ""
 		events = s.expireInteractionEventsLocked(events, "work_ended")
 	}
 	var payloads []agent.Payload
+	preview := s.preview
+	s.preview = messagePreview{}
+	if preview.prompt == prompt && preview.attributable && len(preview.content) > 0 && !prompt.Ambiguous() &&
+		raw != nil && completion.Err == nil && completion.Response.Sent && completion.Response.StopReason == "end_turn" {
+		message := agent.AgentMessage{MessageID: preview.id, Content: preview.content}
+		event, err := s.envelope.Event(rand.Text(), message, time.Time{}, nil)
+		if err != nil {
+			event = eventenvelope.NativeGap(time.Time{}, nil)
+		}
+		events = append(events, event)
+	}
 	turn, gap := promptTurn(completion, prompt)
 	if gap {
 		events = append(events, eventenvelope.NativeGap(time.Time{}, nil))

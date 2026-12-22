@@ -88,3 +88,38 @@ func claudeResumeJSON(t *testing.T, value string) rawjson.Value {
 	require.NoError(t, err)
 	return parsed
 }
+
+func TestClaudeExecutionFailureClaim(t *testing.T) {
+	recorded := `{"type":"control_request","request_id":"old","request":{"subtype":"claim_session","cwd":"/sealed/cwd","include_initialize":true,"sdk_mcp_servers":[]}}`
+	live := `{"type":"control_request","request_id":"new","request":{"subtype":"claim_session","cwd":"/runtime/cwd"}}`
+	reply := `{"type":"control_response","response":{"request_id":"old","subtype":"success","response":{"status":"ok","cwd":"/sealed/cwd","session_id":"` + resumeSessionID + `"}}}`
+	for _, tc := range []struct{ name, recorded, live, reply string }{
+		{"claimed", recorded, live, reply},
+		{"wrong workspace", recorded, strings.Replace(live, workspaceCWD, "/different", 1), reply},
+		{"extra parameter", strings.Replace(recorded, "true", `true,"extra":1`, 1), live, reply},
+		{"foreign reply", recorded, live, strings.Replace(reply, recordedCWD, "/different", 1)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			a, err := newClaudeResumeAdapter(ClaudeResumeProjection{Claim: true, RecordedCWD: recordedCWD, Workspace: workspaceCWD}, nil)
+			require.NoError(t, err)
+			_, err = a.client(claudeResumeJSON(t, tc.recorded), claudeResumeJSON(t, tc.live))
+			if tc.live != live || tc.recorded != recorded {
+				require.Error(t, err)
+				return
+			}
+			require.NoError(t, err)
+			got, err := a.server(claudeResumeJSON(t, tc.reply))
+			if tc.reply != reply {
+				require.Error(t, err)
+				return
+			}
+			require.NoError(t, err)
+			require.JSONEq(t, strings.NewReplacer("old", "new", recordedCWD, workspaceCWD).Replace(reply), string(got.Raw()))
+			require.Error(t, a.complete())
+			input := `{"type":"user","uuid":"` + recordedInputID + `"}`
+			_, err = a.client(claudeResumeJSON(t, input), claudeResumeJSON(t, strings.Replace(input, recordedInputID, goInputID, 1)))
+			require.NoError(t, err)
+			require.NoError(t, a.complete())
+		})
+	}
+}

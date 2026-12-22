@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "captureStatus": "complete",
+  "reason": "EOF",
+  "frames": 67,
+  "protocolBytes": 35562,
+  "stderrBytes": 84,
+  "milliseconds": 8439,
+  "nativeLaunched": true,
+  "nativeExitCode": 0,
+  "clientEOF": true,
+  "stdinEOFAction": "interrupt",
+  "stdinEOFSignal": "SIGINT",
+  "reaped": true,
+  "cleanupComplete": true
+}

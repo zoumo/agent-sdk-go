@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/zoumo/agent-sdk-go/agent"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/mocktest"
 	"github.com/zoumo/agent-sdk-go/replay"
 )
@@ -42,6 +44,7 @@ func TestPiAdmissionReplaysControlledConnections(t *testing.T) {
 		{"045", "additional-system-prompt", []string{"Give the required reply", "Give the required reply"}, []string{"CEDAR_OPEN_045", "WILLOW_RESUME_045"}},
 		{"046", "mcp-stdio", []string{"Call replay_token"}, []string{piTestToken}},
 		{"047", "mcp-streamable-http", []string{"Call replay_token"}, []string{piTestToken}},
+		{"065", "execution-failure", []string{failurePrompt}, nil},
 	}
 	for _, tc := range cases {
 		t.Run(tc.id, func(t *testing.T) {
@@ -65,6 +68,24 @@ func TestPiAdmissionReplaysControlledConnections(t *testing.T) {
 				main.toolStart("write", "write", map[string]any{"path": "summary.txt", "content": "total=18\n"})
 				main.toolEnd("write", "write", "Successfully wrote to summary.txt", false)
 				main.finish(tc.replies[0])
+			case tc.id == "065":
+				main = &piFrames{}
+				main.command("get_state", nil, map[string]any{
+					"sessionId": piTestID,
+					"model":     map[string]any{"provider": "fixture065", "id": "group/free-worker"},
+				})
+				main.prompt(tc.prompts[0], "started")
+				main.event(map[string]any{"type": "turn_start"})
+				main.event(map[string]any{"type": "message_end", "message": map[string]any{"role": "user", "content": piTextBlocks(tc.prompts[0])}})
+				message := map[string]any{
+					"role": "assistant", "content": []any{}, "stopReason": "error",
+					"errorMessage": fmt.Sprintf(`400: {"message":%q,"type":"invalid_request_error","code":"invalid_request"}`, failureMarker),
+					"provider":     failureProvider, "model": failureModel,
+				}
+				main.event(map[string]any{"type": "message_end", "message": message})
+				main.event(map[string]any{"type": "turn_end", "message": message})
+				main.event(map[string]any{"type": "agent_end", "messages": []any{message}})
+				main.event(map[string]any{"type": "agent_settled", "aborted": false})
 			case approval:
 				main.prompt(tc.prompts[0], "started")
 				main.approval(tc.id)
@@ -81,6 +102,13 @@ func TestPiAdmissionReplaysControlledConnections(t *testing.T) {
 			root := t.TempDir()
 			fixture := syntheticPiFixture(t, root, tc.id, tc.profile, main, probe)
 			plan := map[string]any{"provider": "pi", "caseId": "SDK-CASE-" + tc.id, "piAdmission": true, "prompts": tc.prompts, "driverProfile": tc.profile}
+			if tc.id == "044" {
+				plan["model"] = "fixture/group/free-worker"
+			}
+			if tc.id == "065" {
+				plan["model"] = "fixture065/group/free-worker"
+				plan["args"] = []string{"--mode", "rpc", "--model", "fixture065/group/free-worker"}
+			}
 			if tc.id == "045" {
 				plan["scenario"] = map[string]any{"parameters": map[string]any{"additionalSystemPrompt": map[string]any{
 					"open": "Reply with only CEDAR_OPEN_045.", "resume": "Reply with only WILLOW_RESUME_045.",
@@ -124,6 +152,32 @@ func TestPiAdmissionReplaysControlledConnections(t *testing.T) {
 				require.NoError(t, err)
 				require.Contains(t, string(output), `"type":"core.stopped"`)
 			}
+			if tc.id == "065" {
+				var receipt modelFailureReceipt
+				var events []agent.Event
+				require.NoError(t, readRecords(filepath.Join(root, "deliveries.jsonl"), func(index int, raw json.RawMessage) error {
+					if index == 1 {
+						return json.Unmarshal(raw, &receipt)
+					}
+					var event agent.Event
+					if err := json.Unmarshal(raw, &event); err != nil {
+						return err
+					}
+					events = append(events, event)
+					return nil
+				}))
+				require.True(t, receipt.applied())
+				trace := nativeTrace{}
+				decoder := json.NewDecoder(bytes.NewReader(main.Bytes()))
+				for decoder.More() {
+					var frame nativeRecord
+					require.NoError(t, decoder.Decode(&frame))
+					frame.Ordinal = len(trace) + 1
+					trace = append(trace, frame)
+				}
+				_, _, end := piModelFailure(trace, receipt).projected("pi", receipt.SessionID, events)
+				require.NotEmpty(t, end)
+			}
 		})
 	}
 }
@@ -133,6 +187,9 @@ func syntheticPiFixture(t *testing.T, root, id, profile string, main, probe *piF
 	source, err := mocktest.Capture(root, "pi", main.Bytes(), mocktest.Options{})
 	require.NoError(t, err)
 	plan := map[string]any{"provider": "pi", "caseId": "SDK-CASE-" + id, "driverProfile": profile, "provenance": "synthetic"}
+	if id == "044" {
+		plan["model"] = "fixture/group/free-worker"
+	}
 	planPath := filepath.Join(source, "plan.json")
 	require.NoError(t, writeJSON(planPath, plan))
 	var manifest map[string]any

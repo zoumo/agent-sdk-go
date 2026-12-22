@@ -20,7 +20,7 @@ func TestLibraryExecutionReportRejectsFailedResultWithoutDiagnostic(t *testing.T
 	binary := testutil.BuildCLI(t, false)
 	root := t.TempDir()
 	dir := filepath.Join(root, "fixture")
-	runCLI(t, binary, "prepare", "--agent", "codex", "--case", "SDK-CASE-001", "--fixture-dir", dir)
+	runCLI(t, binary, "prepare", "--agent", "codex", "--case", "conversation.follow-up", "--fixture-dir", dir)
 	fixture, err := agenttestify.Open(dir)
 	require.NoError(t, err)
 	input := writeBuildStream(t, root, "input", clientInput(t, fixture.Current.Path))
@@ -65,7 +65,7 @@ func TestLibraryProcessMockReportAndAdapterBoundaries(t *testing.T) {
 	binary := testutil.BuildCLI(t, false)
 	root := t.TempDir()
 	cliFixtureDir := filepath.Join(root, "cli-fixture")
-	runCLI(t, binary, "prepare", "--agent", "codex", "--case", "SDK-CASE-001", "--fixture-dir", cliFixtureDir)
+	runCLI(t, binary, "prepare", "--agent", "codex", "--case", "conversation.follow-up", "--fixture-dir", cliFixtureDir)
 	executableFixture, err := agenttestify.Open(cliFixtureDir)
 	require.NoError(t, err)
 	require.Equal(t, agenttestify.ToolSourceExecutable, executableFixture.Tool.Source)
@@ -159,7 +159,7 @@ func TestLibraryEmbeddedProcessMockRejectsExecutableOnlyActions(t *testing.T) {
 	libraryFixture, err := agenttestify.Prepare(agenttestify.PrepareOptions{
 		FixtureDir: libraryFixtureDir,
 		Agent:      "codex",
-		Case:       "SDK-CASE-001",
+		Case:       "conversation.follow-up",
 	})
 	require.NoError(t, err)
 	libraryIndexPath := filepath.Join(libraryFixtureDir, "executions", "index.json")

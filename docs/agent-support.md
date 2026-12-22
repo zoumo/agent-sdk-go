@@ -29,7 +29,7 @@ tags: [compatibility, replay]
 
 [固定索引](../replay/data/index.json)列出 Claude 40、Codex 44、Pi 26、Antigravity 32 份新采集材料及采用摘要。[内置清单](../replay/data/builtin/manifest.json)记录来源提交和文件摘要。常规录制使用 `group/free-worker`，模型切换另用 `group/kimi` 或 `group/glm`。Antigravity 音频、PDF 和视频使用 Gemini 3 Flash Preview。Pi 的思考等级只验证 CLI 设置回执。独立真实入口验证使用 `group/worker` 和受控 MCP 服务。
 
-Codex 普通命令审批未提供 `decline`。旧 011 曾发送请求未列出的答案，现退出有效集合。历史来源见 [0.166.0 的采集计划](../replay/data/codex/SDK-US-003/SDK-CASE-011/90489a5ad8758b6e97ddb434/plan.json)。[准入清单 v1.1](../replay/data/behavior/admission-v1.1.json) 中的 062 单独验证取消命令并结束当前轮次。其他 Provider 仍分别验证拒绝命令。
+Codex 普通命令审批未提供 `decline`。旧 011 曾发送请求未列出的答案，现退出有效集合。历史来源见 [0.166.0 的采集计划](../replay/data/codex/SDK-US-003/SDK-CASE-011/90489a5ad8758b6e97ddb434/plan.json)。[历史准入清单 v1.1](../replay/data/behavior/admission-v1.1.json) 中的 062 单独验证取消命令并结束当前轮次。其他 Provider 仍分别验证拒绝命令。
 
 ## 如何解释区间
 

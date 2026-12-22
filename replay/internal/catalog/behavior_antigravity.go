@@ -6,7 +6,7 @@ func antigravityCompleteHistoricalFlow(selected BehaviorSelection) bool {
 	if selected.Provider != "antigravity" {
 		return false
 	}
-	switch selected.LegacyCase {
+	switch selected.Binding.MaterialID {
 	case "SDK-CASE-005":
 		return selected.Case == "conversation.append-during-execution"
 	case "SDK-CASE-027":

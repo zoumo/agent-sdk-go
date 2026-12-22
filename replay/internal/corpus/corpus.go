@@ -23,7 +23,7 @@ import (
 // Corpus policy belongs to the Go tool, not to an SDK driver. Paths are explicit
 // so the compiled binary can operate outside its source checkout.
 type Corpus struct {
-	Index, Scenarios, Archive string
+	Index, BehaviorDir, Archive string
 }
 
 var SourceEvidence = []string{"plan.json", "manifest.json", "report.json", "result.json", "summary.json"}
@@ -247,13 +247,16 @@ func Within(p, root string) bool {
 
 func (c *Corpus) Catalog() (tool.Object, error) {
 	v := &Validation{}
-	index := v.Read(c.Scenarios, "index.json")
+	drivers, err := Read(filepath.Join(c.BehaviorDir, "drivers.json"))
+	if err != nil {
+		return nil, err
+	}
 	out := tool.Object{}
 	// An external catalog may predate the Pi and Antigravity bindings.
 	// Antigravity declares only cases with a provider binding.
 	providers := []string{"codex", "claude"}
 	for _, provider := range []string{"pi", "antigravity"} {
-		if _, err := os.Stat(filepath.Join(c.Scenarios, "bindings", provider+".json")); err == nil {
+		if _, err := os.Stat(filepath.Join(c.BehaviorDir, "bindings", provider+".json")); err == nil {
 			providers = append(providers, provider)
 		} else if !os.IsNotExist(err) {
 			return nil, err
@@ -261,37 +264,34 @@ func (c *Corpus) Catalog() (tool.Object, error) {
 	}
 	bindings := map[string]tool.Object{}
 	for _, name := range providers {
-		bindings[name] = v.Read(c.Scenarios, "bindings/"+name+".json")
+		bindings[name] = v.Read(c.BehaviorDir, "bindings/"+name+".json")
 	}
-	for _, story := range tool.Strings(index["stories"]) {
-		s := v.Read(c.Scenarios, story+".json")
-		for _, item := range tool.Array(s["cases"]) {
-			definition := tool.Obj(item)
-			id := tool.Str(definition["id"])
-			for _, provider := range providers {
-				value, declared := tool.Obj(bindings[provider]["cases"])[id]
-				if provider == "antigravity" && !declared {
-					continue
-				}
-				binding := tool.Obj(value)
-				mode := tool.Str(tool.Obj(definition["execution"])["mode"])
-				if x := tool.Str(tool.Obj(binding["execution"])["mode"]); x != "" {
-					mode = x
-				}
-				// Preserve the requirement recorded by historical corpus indexes.
-				// The SDK admission gate uses the shared case tier.
-				required, ok := definition["required"].(bool)
-				v.Check(ok, "case requirement must be explicit")
-				if override, exists := binding["required"]; exists {
-					required, ok = override.(bool)
-					v.Check(ok, "provider requirement must be boolean")
-				}
-				requirement := "optional"
-				if required {
-					requirement = "required"
-				}
-				out[provider+"/"+id] = tool.Object{"story": story, "requirement": requirement, "route": mode, "driverProfile": definition["driverProfile"]}
+	for id, item := range drivers {
+		definition := tool.Obj(item)
+		story := definition["storyId"]
+		for _, provider := range providers {
+			value, declared := tool.Obj(bindings[provider]["cases"])[id]
+			if provider == "antigravity" && !declared {
+				continue
 			}
+			binding := tool.Obj(value)
+			mode := tool.Str(tool.Obj(definition["execution"])["mode"])
+			if x := tool.Str(tool.Obj(binding["execution"])["mode"]); x != "" {
+				mode = x
+			}
+			// Preserve the requirement recorded by historical corpus indexes.
+			// This field describes the historical index only.
+			required, ok := definition["required"].(bool)
+			v.Check(ok, "case requirement must be explicit")
+			if override, exists := binding["required"]; exists {
+				required, ok = override.(bool)
+				v.Check(ok, "provider requirement must be boolean")
+			}
+			requirement := "optional"
+			if required {
+				requirement = "required"
+			}
+			out[provider+"/"+id] = tool.Object{"story": story, "requirement": requirement, "route": mode, "driverProfile": definition["driverProfile"]}
 		}
 	}
 	return out, v.Err

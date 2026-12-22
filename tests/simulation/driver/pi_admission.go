@@ -98,13 +98,19 @@ func acceptPiAdmission(ctx context.Context, root, fixtureDir, workspace string, 
 			Command: exe, Args: peerArgs, Cwd: workspace,
 		})
 	}
-	provider, _, _ := strings.Cut(plan.Model, "/")
+	provider, model, _ := strings.Cut(plan.Model, "/")
+	if plan.CaseID == "SDK-CASE-065" {
+		provider, model, err = piFailureModel(plan)
+		if err != nil {
+			return "", err
+		}
+	}
 	core := agentpi.New(agentpi.Config{
 		Provider:               provider,
 		Launch:                 &agentpi.LaunchOptions{Executable: exe, Args: peerArgs, Env: processenv.Declaration{}.WithOverrides("PI_CODING_AGENT_SESSION_DIR=" + sessionDir)},
 		DisableContextSampling: true,
 	})
-	flow := piAdmissionFlow{ctx: ctx, core: core, plan: plan, root: root, dir: sessionDir, output: json.NewEncoder(out)}
+	flow := piAdmissionFlow{ctx: ctx, core: core, plan: plan, model: model, root: root, dir: sessionDir, output: json.NewEncoder(out)}
 	return "", flow.run(workspace)
 }
 
@@ -112,6 +118,7 @@ type piAdmissionFlow struct {
 	ctx       context.Context
 	core      *agentpi.Core
 	plan      piAdmissionPlan
+	model     string
 	root, dir string
 	output    *json.Encoder
 }
@@ -136,8 +143,8 @@ func (f piAdmissionFlow) run(workspace string) (err error) {
 	defer func() { err = errors.Join(err, f.core.Stop(context.WithoutCancel(f.ctx))) }()
 	open := agent.OpenOptions{Cwd: workspace, AdditionalSystemPrompt: f.plan.Scenario.Parameters.AdditionalSystemPrompt.Open}
 	switch code {
-	case "044":
-		_, open.Config.Model, _ = strings.Cut(f.plan.Model, "/")
+	case "044", "065":
+		open.Config.Model = f.model
 		open.Config.Effort = piLaunchOption(f.plan.Args, "--thinking")
 	case "046":
 		open.MCPServers = []mcp.Server{{Name: "fixture", Transport: mcp.TransportStdio, Command: "/bin/false", Args: []string{"replay_token"}}}
@@ -161,6 +168,8 @@ func (f piAdmissionFlow) run(workspace string) (err error) {
 	}
 	if code == "005" {
 		err = f.sendActive(session, stream)
+	} else if code == "065" {
+		err = f.runFailureTurn(session, stream)
 	} else if approves {
 		err = pisim.AssertToolApproval(f.ctx, session, stream, f.output, code, f.plan.Prompts[0], f.plan.Scenario.Parameters.MarkerContent)
 	} else {
@@ -168,6 +177,9 @@ func (f piAdmissionFlow) run(workspace string) (err error) {
 	}
 	if err != nil {
 		return err
+	}
+	if code == "065" {
+		return f.closeFailure(session, stream)
 	}
 	if err := f.close(session, stream); err != nil {
 		return err
@@ -548,6 +560,16 @@ func piExtensionDiscoveryDisabled(args []string) bool {
 func piPeerOutput(plan piAdmissionPlan, native []string, connection string, out io.WriteCloser) (io.WriteCloser, error) {
 	if piExtensionDiscoveryDisabled(native) {
 		return nil, errors.New("pi: SDK disabled automatic extension discovery")
+	}
+	if plan.CaseID == "SDK-CASE-065" {
+		provider, model, err := piFailureModel(plan)
+		if err != nil {
+			return nil, err
+		}
+		if piLaunchOption(native, "--mode") != "rpc" || piLaunchOption(native, "--provider") != provider ||
+			piLaunchOption(native, "--model") != model {
+			return nil, errors.New("pi: SDK launch model differs from the frozen failure selection")
+		}
 	}
 	if piConfiguredLaunch(plan.CaseID) || plan.CaseID == "SDK-CASE-044" {
 		effort := plan.Scenario.Parameters.Effort

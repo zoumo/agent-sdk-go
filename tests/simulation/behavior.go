@@ -29,6 +29,11 @@ func observeBehavior(selected replay.BehaviorSelection, revision string, run run
 	if run.RunID == "" {
 		return evidence, nil
 	}
+	if selected.Case == "session.execution-failure" && (selected.Provider == "codex" || selected.Provider == "pi") {
+		assertions, err := observeModelFailure(selected, run)
+		evidence.Assertions = assertions
+		return evidence, err
+	}
 	assertions, err := readDriverAssertions(selected, run)
 	if errors.Is(err, os.ErrNotExist) {
 		err = nil

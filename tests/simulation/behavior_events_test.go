@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -14,6 +15,7 @@ import (
 
 func TestNativeLifecycle(t *testing.T) {
 	t.Run("execution failure", checkExecutionFailure)
+	t.Run("model failure", checkModelFailure)
 	t.Run("interrupt", checkInterrupt)
 	call := agent.ToolCallPayload{ToolCallID: "id", Provider: "mcp", ToolName: "mcp__fixture__replay_token", Kind: "other", Status: "in_progress"}
 	result := agent.ToolResultPayload{ToolCallID: call.ToolCallID, Provider: call.Provider, ToolName: call.ToolName, Kind: call.Kind, Status: "failed"}
@@ -61,6 +63,7 @@ func TestNativeLifecycle(t *testing.T) {
 }
 
 func TestNativeResumeEffort(t *testing.T) {
+	t.Run("antigravity", checkAntigravityResumeEffort)
 	dir := t.TempDir()
 	require.NoError(t, os.Mkdir(filepath.Join(dir, "raw"), 0o700))
 	writeJSONTest(t, filepath.Join(dir, "runtime.json"), map[string]string{"protocolCwd": dir})
@@ -116,6 +119,55 @@ func TestNativeResumeEffort(t *testing.T) {
 				}
 			}
 			require.Equal(t, tc.want, found)
+		})
+	}
+}
+
+func checkAntigravityResumeEffort(t *testing.T) {
+	// T08 sends the model after session/resume, then receives a configOptions
+	// snapshot with both the original model and thought_level=medium.
+	const frames = `
+> {"id":1,"method":"session/resume","params":{"cwd":"/work","sessionId":"session"}}
+< {"id":1,"result":{}}
+> {"id":2,"method":"session/set_config_option","params":{"sessionId":"session","configId":"model","value":"gemini-4-neon"}}
+< {"id":2,"result":{"configOptions":[{"id":"model","currentValue":"gemini-4-neon"}]}}
+> {"id":3,"method":"session/set_config_option","params":{"sessionId":"session","configId":"thought_level","value":"medium"}}
+< {"id":3,"result":{"configOptions":[{"id":"model","currentValue":"gemini-4-neon"},{"id":"thought_level","currentValue":"medium"}]}}
+> {"id":4,"method":"session/prompt","params":{"sessionId":"session","prompt":[]}}`
+	trace := failureTestTrace(t, frames)
+	model, effort := trace.antigravityResumeConfig("session", "gemini-4-neon", "medium", 2)
+	require.True(t, model)
+	require.True(t, effort)
+	model, effort = trace.antigravityResumeConfig("session", "gemini-4-neon", "", 2)
+	require.True(t, model)
+	require.False(t, effort, "legacy plans do not prove an explicitly selected effort")
+	const overwritten = `
+> {"id":5,"method":"session/set_config_option","params":{"sessionId":"session","configId":"thought_level","value":"low"}}
+< {"id":5,"result":{"configOptions":[{"id":"model","currentValue":"gemini-4-neon"},{"id":"thought_level","currentValue":"low"}]}}
+> {"id":4,"method":"session/prompt","params":{"sessionId":"session","prompt":[]}}`
+	trace = failureTestTrace(t, strings.Replace(frames, "\n> {\"id\":4,\"method\":\"session/prompt\",\"params\":{\"sessionId\":\"session\",\"prompt\":[]}}", overwritten, 1))
+	require.Len(t, trace, 9)
+	_, effort = trace.antigravityResumeConfig("session", "gemini-4-neon", "medium", 2)
+	require.False(t, effort, "a later effort change before the prompt supersedes the first")
+	for _, tc := range []struct {
+		name   string
+		change func(nativeTrace)
+	}{
+		{"response after input", func(t nativeTrace) { t[5].Ordinal = 8 }},
+		{"request for another session", func(t nativeTrace) { t[4].params()["sessionId"] = "other" }},
+		{"unmatched response", func(t nativeTrace) { t[5].Wire["id"] = 9.0 }},
+		{"response changed the model", func(t nativeTrace) {
+			codexObject(codexArray(t[5].response()["configOptions"])[0])["currentValue"] = "other"
+		}},
+		{"response kept the default effort", func(t nativeTrace) {
+			codexObject(codexArray(t[5].response()["configOptions"])[1])["currentValue"] = "low"
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			trace := failureTestTrace(t, frames)
+			tc.change(trace)
+			_, effort := trace.antigravityResumeConfig("session", "gemini-4-neon", "medium", 2)
+			require.False(t, effort)
 		})
 	}
 }

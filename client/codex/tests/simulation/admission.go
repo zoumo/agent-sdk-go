@@ -59,6 +59,10 @@ func AcceptAdmission(ctx context.Context, mock *mocktest.Session, root, raw stri
 	case "SDK-CASE-043", "SDK-CASE-044", "SDK-CASE-045":
 		wantPrompts = 2
 	case "SDK-CASE-031", "SDK-CASE-046", "SDK-CASE-047":
+	case "SDK-CASE-065":
+		if plan.Model != "group/free-worker" {
+			return errors.New("codex: unexpected model for the execution failure case")
+		}
 	default:
 		return errors.New("unsupported Codex admission case")
 	}
@@ -205,6 +209,41 @@ func AcceptAdmission(ctx context.Context, mock *mocktest.Session, root, raw stri
 		return err
 	}
 	out := json.NewEncoder(deliveries)
+	if plan.CaseID == "SDK-CASE-065" {
+		if err := runFailureTurn(ctx, session, stream, plan.Prompts[0], out); err != nil {
+			return err
+		}
+		if err := writer.waitForRefresh(ctx); err != nil {
+			return err
+		}
+		if err := session.Close(ctx); err != nil {
+			return err
+		}
+		if err := session.Wait(ctx); err != nil {
+			return err
+		}
+		if err := core.Stop(ctx); err != nil {
+			return err
+		}
+		if err := core.Wait(ctx); err != nil {
+			return err
+		}
+		for {
+			event, err := stream.Next(ctx)
+			if errors.Is(err, io.EOF) {
+				if waits.Load() != 1 {
+					return errors.New("codex: failure replay did not wait for its only transport")
+				}
+				return nil
+			}
+			if err != nil {
+				return err
+			}
+			if err := out.Encode(event); err != nil {
+				return err
+			}
+		}
+	}
 	first, err := writer.runAdmissionTurn(ctx, session, stream, plan.Prompts[0], server != nil, token, out)
 	if err != nil {
 		return err

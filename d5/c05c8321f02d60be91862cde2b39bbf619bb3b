@@ -1,0 +1,57 @@
+tests/simulation/docs/design.md
+  s_061dca1babe8bb::t_0f56f72ce81bcb 167-173,190-203,205-212
+tests/simulation/README.md
+  s_061dca1babe8bb::t_311d55026c82b3 124-125
+  s_061dca1babe8bb::t_681d8e3b6f8ebc 112-123,126-132
+tests/simulation/coverage_test.go
+  s_061dca1babe8bb::t_2ce4c0e2a46034 77-80,82-84
+  s_061dca1babe8bb::t_ce3a0da36e23eb 150
+tests/simulation/report.go
+  s_061dca1babe8bb::t_d8bf8eafeb63f5 112-114
+tests/simulation/coverage_waiver_test.go
+  s_061dca1babe8bb::t_3ee9ab7a2cc52b 923
+  s_061dca1babe8bb::t_7faa4fbd51afd0 440-868,871-922,924-957
+  s_061dca1babe8bb::t_d963b95136db10 9
+  s_061dca1babe8bb::t_59b49222e53dda 869-870
+  s_061dca1babe8bb::t_38711a28590a79 54-61,106
+tests/simulation/coverage_waiver.go
+  s_061dca1babe8bb::t_806c2e13e01bff 84
+  s_061dca1babe8bb::t_8f82edfcdd106f 4,6,22,32,35-69,83,97-119,122,124-127,131-141,162-228,246-269,272-274
+tests/simulation/coverage_assertions.go
+  s_061dca1babe8bb::t_d4aa79d408de63 67,83-84,92-94,99-103,124-133,144-178,215-219,221,226-228
+tests/simulation/coverage.go
+  s_061dca1babe8bb::t_fe9e8a504f171a 303,383
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "d5c05c8321f02d60be91862cde2b39bbf619bb3b",
+  "prompts": {},
+  "sessions": {
+    "s_061dca1babe8bb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cdb-42be-7811-9b8c-029666ee4261",
+        "model": "group/coder"
+      },
+      "human_author": null
+    }
+  },
+  "trace_turns": {
+    "t_0f56f72ce81bcb": 20,
+    "t_2ce4c0e2a46034": 20,
+    "t_311d55026c82b3": 20,
+    "t_38711a28590a79": 20,
+    "t_3ee9ab7a2cc52b": 20,
+    "t_59b49222e53dda": 20,
+    "t_681d8e3b6f8ebc": 20,
+    "t_7faa4fbd51afd0": 20,
+    "t_806c2e13e01bff": 20,
+    "t_8f82edfcdd106f": 20,
+    "t_ce3a0da36e23eb": 20,
+    "t_d4aa79d408de63": 20,
+    "t_d8bf8eafeb63f5": 20,
+    "t_d963b95136db10": 20,
+    "t_fe9e8a504f171a": 20
+  }
+}

@@ -1,0 +1,31 @@
+agent/antigravity/session_test.go
+  s_d0e2851eed6c63::t_b53afd2a3f409d 1593
+replay/internal/official/behavior_codex.go
+  s_d0e2851eed6c63::t_3c8b593b005d24 113,121
+replay/internal/official/behavior_test.go
+  s_d0e2851eed6c63::t_3f69db4ad755ae 25-26
+tests/simulation/behavior_events_test.go
+  s_d0e2851eed6c63::t_676db6a7287217 63,66
+tests/simulation/behavior_regression.go
+  s_d0e2851eed6c63::t_bdfbbb47792efe 11,85,133-137,175-176,296-299,316-319
+tests/simulation/commitments.go
+  s_d0e2851eed6c63::t_e990ab36a06e43 5,8-9,30
+tests/simulation/coverage_test.go
+  s_d0e2851eed6c63::t_7a1b2f2226db70 246-247
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "1c7fff37d8d3f826050fc4e41dfd35c40bcebea2",
+  "prompts": {},
+  "sessions": {
+    "s_d0e2851eed6c63": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29d00-ebda-7883-9293-26b1525adbe3",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

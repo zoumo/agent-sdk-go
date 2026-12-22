@@ -1,0 +1,100 @@
+tests/replay/e2e/official/official_verify_test.go
+  s_afab25d782beed::t_39a7ab87c746ac 12,59
+tests/replay/e2e/mock/mock_progress_linux_test.go
+  s_afab25d782beed::t_39a7ab87c746ac 1-82
+tests/replay/e2e/admission/verify_test.go
+  s_afab25d782beed::t_39a7ab87c746ac 1-170
+tests/replay/e2e/cli/command_test.go
+  s_afab25d782beed::t_39a7ab87c746ac 1-303
+tests/replay/e2e/admission/legacy_admission_contract_test.go
+  s_afab25d782beed::t_f25e9b877fd543 39
+  s_afab25d782beed::t_39a7ab87c746ac 1-38,40-144
+tests/replay/e2e/internal/conformance/support.go
+  s_afab25d782beed::t_f25e9b877fd543 23,28-29
+  s_afab25d782beed::t_39a7ab87c746ac 1-22,30-601
+  s_afab25d782beed::t_dbde802f29987a 24-27
+tests/replay/e2e/admission/legacy_seed_contract_test.go
+  s_afab25d782beed::t_39a7ab87c746ac 1-177
+tests/replay/e2e/lifecycle/export_test.go
+  s_afab25d782beed::t_39a7ab87c746ac 1-250
+tests/replay/e2e/mock/mock_progress_test.go
+  s_afab25d782beed::t_39a7ab87c746ac 1-132
+tests/replay/e2e/official/official_record_test.go
+  s_afab25d782beed::t_39a7ab87c746ac 11,40,55,130
+tests/replay/e2e/mock/runtime_test.go
+  s_afab25d782beed::t_39a7ab87c746ac 1-131
+tests/replay/e2e/mock/testmain_test.go
+  s_afab25d782beed::t_39a7ab87c746ac 7,17
+tests/replay/e2e/official/official_package_test.go
+  s_afab25d782beed::t_39a7ab87c746ac 17
+tests/replay/e2e/internal/conformance/official_record.go
+  s_afab25d782beed::t_f25e9b877fd543 318,336-338
+  s_afab25d782beed::t_39a7ab87c746ac 1-317,319-335,339-344
+tests/replay/e2e/admission/testmain_test.go
+  s_afab25d782beed::t_39a7ab87c746ac 1-9
+tests/replay/e2e/lifecycle/testmain_test.go
+  s_afab25d782beed::t_39a7ab87c746ac 1-9
+tests/replay/e2e/record/remote_test.go
+  s_afab25d782beed::t_39a7ab87c746ac 1-336
+tests/replay/e2e/record/agent_test.go
+  s_afab25d782beed::t_39a7ab87c746ac 1-287
+tests/replay/e2e/lifecycle/prepare_test.go
+  s_afab25d782beed::t_f25e9b877fd543 91,103-104,119
+  s_afab25d782beed::t_39a7ab87c746ac 1-90,92-102,105-118,120-255
+tests/replay/e2e/official/testmain_test.go
+  s_afab25d782beed::t_39a7ab87c746ac 6
+tests/replay/e2e/official/helpers_test.go
+  s_afab25d782beed::t_39a7ab87c746ac 1-67
+tests/replay/e2e/lifecycle/legacy_material_test.go
+  s_afab25d782beed::t_39a7ab87c746ac 1-133
+tests/replay/e2e/internal/conformance/main.go
+  s_afab25d782beed::t_39a7ab87c746ac 1-300
+tests/replay/e2e/lifecycle/package_lifecycle_test.go
+  s_afab25d782beed::t_39a7ab87c746ac 1-109
+tests/replay/e2e/official/antigravity_test.go
+  s_afab25d782beed::t_39a7ab87c746ac 11,33
+  s_afab25d782beed::t_f25e9b877fd543 15,83
+tests/replay/e2e/record/testmain_test.go
+  s_afab25d782beed::t_39a7ab87c746ac 7,21
+tests/replay/e2e/lifecycle/pi_test.go
+  s_afab25d782beed::t_39a7ab87c746ac 1-178
+tests/replay/e2e/admission/self_seeded_children_test.go
+  s_afab25d782beed::t_39a7ab87c746ac 1-100
+tests/replay/e2e/admission/package_seed_contract_test.go
+  s_afab25d782beed::t_39a7ab87c746ac 1-77
+tests/replay/release/check_installed.py
+  s_afab25d782beed::t_39a7ab87c746ac 69
+tests/replay/e2e/lifecycle/lifecycle_test.go
+  s_afab25d782beed::t_39a7ab87c746ac 1-407
+tests/replay/e2e/cli/testmain_test.go
+  s_afab25d782beed::t_39a7ab87c746ac 1-9
+tests/replay/e2e/admission/final_contract_test.go
+  s_afab25d782beed::t_39a7ab87c746ac 1-232
+tests/replay/e2e/mock/prepared_mock_test.go
+  s_afab25d782beed::t_39a7ab87c746ac 1-510
+tests/replay/e2e/record/capture_test.go
+  s_afab25d782beed::t_39a7ab87c746ac 1-229
+tests/replay/e2e/internal/conformance/remote.go
+  s_afab25d782beed::t_39a7ab87c746ac 18,20-21,23-25,28,30,32-33,35-36,49,57,61,86,90-91,94,96,98
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "1b32de4223e37ea844ae9a7d5ec05755305186a7",
+  "prompts": {},
+  "sessions": {
+    "s_afab25d782beed": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29bc9-6caa-7a72-a4ce-9619fdd1c319",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_39a7ab87c746ac": 2,
+    "t_dbde802f29987a": 2,
+    "t_f25e9b877fd543": 2
+  }
+}

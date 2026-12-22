@@ -6,7 +6,7 @@
 
 | 场景 | 合并后的源码边界 |
 | --- | --- |
-| EventStream | 分支事件投影与 main 缓存用量扩展均保留。后者只增加用量字段，不改变流排序、暂存或字节预算语义。[分支事件复核](native-event-source-review.md) · [缓存用量复核](token-cache-source-review.md) |
+| EventStream | 分支事件投影与 main 缓存用量扩展均保留。后者只增加用量字段，不改变流排序、暂存或字节预算语义。[分支事件复核](session-interface-review.md) · [缓存用量复核](token-cache-source-review.md) |
 | Input | 分支输入与回执边界保留。Claude、Codex 的缓存用量投影不形成新的前台工作证据，准入与结算不变。 |
 | InteractionLedger | 分支交互归属与关闭边界保留。用量投影不增加可答引用，不改变 Slot 领取或锁外派发。 |
 | Interrupt | 分支工作代次和目标选择保留。缓存用量投影不改变中断目标、Attempt 复用或迟到回执处理。 |

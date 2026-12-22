@@ -1,0 +1,25 @@
+replay/internal/corpus/sdk_identity.go
+  s_791dbf2e208e8c::t_b3f6aa6809d07c 61
+replay/internal/corpus/sdk_identity_test.go
+  s_791dbf2e208e8c::t_a4d2d9ac4c6157 21-22
+replay/internal/official/behavior_claude.go
+  s_791dbf2e208e8c::t_67a2d258bf474e 107-110,129-154
+replay/internal/official/behavior_test.go
+  s_791dbf2e208e8c::t_f3fe684db4ef31 53-91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "a9c02cd58da8d332cdf1995d2445f8335e123ea2",
+  "prompts": {},
+  "sessions": {
+    "s_791dbf2e208e8c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cde-b182-7750-adf0-f6f8e6dbc511",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

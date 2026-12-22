@@ -1,0 +1,73 @@
+replay/data/behavior/admission-v2.schema.json
+  s_4e72fdb1eed21f::t_078dc7a648e9b7 54-59,71-74,139-230,232
+  s_061dca1babe8bb::t_a5212ad779ab03 231
+replay/behavior_test.go
+  s_4e72fdb1eed21f::t_f396ea86cbd0f8 127
+replay/internal/catalogview/view_test.go
+  s_4e72fdb1eed21f::t_209e3632ccfc9f 326-380
+replay/data/behavior/admission-v2.json
+  s_4e72fdb1eed21f::t_078dc7a648e9b7 3,76-96
+  s_061dca1babe8bb::t_bb5f9b0755cbd3 97
+replay/internal/catalog/behavior_test.go
+  s_4e72fdb1eed21f::t_ff793e78bfcb2a 272-284,286-315,317-330,373
+  s_4e72fdb1eed21f::t_293d3af590f832 316
+  s_4e72fdb1eed21f::t_6ec7427ca91517 9
+  s_4e72fdb1eed21f::t_08da4642d6769d 347-351,366-372
+  s_4e72fdb1eed21f::t_f396ea86cbd0f8 407-411,413-415
+replay/internal/catalogview/coverage.go
+  s_4e72fdb1eed21f::t_0620596255804a 116
+  s_4e72fdb1eed21f::t_b6ac694c7cdda4 22-27,107-108,117-118,252-256,266,271,308,317-319,323,356-357,361
+replay/README.md
+  s_4e72fdb1eed21f::t_6f1edac88604d5 68
+replay/docs/behavior-catalog.md
+  s_4e72fdb1eed21f::t_b447f87b3b5fb0 6
+replay/internal/catalog/behavior.go
+  s_4e72fdb1eed21f::t_0620596255804a 599,601
+  s_4e72fdb1eed21f::t_7714a51fba8f09 161-173
+  s_4e72fdb1eed21f::t_38e76d948b25f2 151-159,174-175,186-188,201-202,239-240,244-247,251-252,453,457,460,469,473,478,481,488,493,520-529,531-534,537-541,546,558-562,564,566-598,600,602-603
+  s_4e72fdb1eed21f::t_69629293431a1a 248-250,530,563,565
+  s_4e72fdb1eed21f::t_c8c661cb2a10dc 160
+  s_061dca1babe8bb::t_a8e761fc1de81c 604
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "552a2b104b314a8c09e8816713e410e253f76587",
+  "prompts": {},
+  "sessions": {
+    "s_061dca1babe8bb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cdb-42be-7811-9b8c-029666ee4261",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    },
+    "s_4e72fdb1eed21f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cd9-e068-7210-940f-ae4132a03c08",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_0620596255804a": 16,
+    "t_078dc7a648e9b7": 16,
+    "t_08da4642d6769d": 16,
+    "t_209e3632ccfc9f": 16,
+    "t_293d3af590f832": 16,
+    "t_38e76d948b25f2": 16,
+    "t_69629293431a1a": 16,
+    "t_6ec7427ca91517": 16,
+    "t_6f1edac88604d5": 16,
+    "t_7714a51fba8f09": 16,
+    "t_9a88ae05a8ae7e": 16,
+    "t_b447f87b3b5fb0": 16,
+    "t_b6ac694c7cdda4": 16,
+    "t_c8c661cb2a10dc": 16,
+    "t_f396ea86cbd0f8": 16,
+    "t_ff793e78bfcb2a": 16
+  }
+}

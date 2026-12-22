@@ -1,0 +1,21 @@
+tests/simulation/behavior_model_failure.go
+  s_7bfc49f38f2e3e::t_ea2a99533eb065 176,178-179
+tests/simulation/behavior_model_failure_test.go
+  s_7bfc49f38f2e3e::t_bab87591b20fb6 15,113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "063a296ef6e7ccd9faa7d27b12781814e0bf16bb",
+  "prompts": {},
+  "sessions": {
+    "s_7bfc49f38f2e3e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ce2-7385-7133-97cd-d5cc694229a0",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

@@ -1,0 +1,25 @@
+.github/workflows/ci.yml
+  s_1ad71937efdbdc::t_61382db8b0a1be 34-77,79,83,167,180,187-191,196,199-204,209,291
+.github/workflows/offline-product-tests.yml
+  s_1ad71937efdbdc::t_80783485cda886 14-17,50-52,65-77,82-95,97,102,114
+client/codex/scripts/test_ci_checks.py
+  s_1ad71937efdbdc::t_8f8891a6531ef4 8,49,51,70,72,81-84,100-112,158-175,178-179,182-209,224-253,263,423-425,617-618,620,626,633-640
+docs/testing.md
+  s_1ad71937efdbdc::t_4144a1d2164deb 297-300,305-313
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "0a531930de088640bfbb1fc21498c9d09c0038fb",
+  "prompts": {},
+  "sessions": {
+    "s_1ad71937efdbdc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29346-c5a0-7ad0-a40d-8b1a276374c2",
+        "model": "group/super-flora"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

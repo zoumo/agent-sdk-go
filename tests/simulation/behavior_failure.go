@@ -18,9 +18,9 @@ type failureDelivery struct {
 }
 
 type failureTurn struct {
-	session, submission, cwd, path                         string
-	message, binding, call, readID, readResult, result     string
-	running, called, completed, projected, idle, inherited bool
+	session, submission, cwd, path, startID, endID     string
+	message, binding, call, readID, readResult, result string
+	called, completed, projected, idle, inherited      bool
 }
 
 func (t *claudeBehaviorTrace) executionFailure() error {
@@ -49,11 +49,16 @@ func (t *claudeBehaviorTrace) matchesFailure(rows []failureDelivery) bool {
 	if recorded.submission == "" || !claudeUser(t.inputs[0], receipt.SessionID) {
 		return false
 	}
+	lastOrdinal := 0
 	for _, frame := range t.main {
+		if frame.Ordinal <= lastOrdinal {
+			return false
+		}
+		lastOrdinal = frame.Ordinal
 		if frame.Direction == "c2s" && frame.Wire.Request.Subtype == "interrupt" {
 			return false
 		}
-		if frame.Direction == "s2c" && frame.Wire.Type == "assistant" && frame.Ordinal <= t.inputs[0].Ordinal {
+		if frame.Direction == "s2c" && frame.Wire.Type == "system" && frame.Wire.Subtype == "session_state_changed" && frame.Ordinal <= t.inputs[0].Ordinal {
 			return false
 		}
 		if frame.Direction == "s2c" && !recorded.native(frame) {
@@ -66,7 +71,8 @@ func (t *claudeBehaviorTrace) matchesFailure(rows []failureDelivery) bool {
 			return false
 		}
 	}
-	return turn.idle && turn.result == recorded.result &&
+	return turn.idle && turn.startID == recorded.startID && turn.endID == recorded.endID &&
+		turn.result == recorded.result &&
 		turn.message == recorded.message && turn.binding == recorded.binding &&
 		turn.call == recorded.call && turn.readID == recorded.readID && turn.readResult == recorded.readResult
 }
@@ -75,16 +81,46 @@ func (f *failureTurn) native(frame claudeBehaviorFrame) bool {
 	w := frame.Wire
 	switch w.Type {
 	case "system":
-		if w.Subtype == "init" {
-			f.cwd = w.CWD
-			return w.SessionID == f.session && filepath.IsAbs(f.cwd)
+		if w.Subtype != "init" && w.Subtype != "session_state_changed" {
+			return true
 		}
-		return true
 	case "assistant", "user", "result":
-		if w.SessionID != f.session || w.Parent != "" || w.AgentID != nil || w.UUID == "" || (w.Origin != nil && w.Origin.Kind != "human") || f.result != "" {
+		if f.startID == "" || f.result != "" {
 			return false
 		}
 	default:
+		return true
+	}
+	if w.SessionID != f.session || w.Parent != "" || w.AgentID != nil || (w.Origin != nil && w.Origin.Kind != "human") {
+		return false
+	}
+	if w.Type == "system" && w.Subtype == "init" {
+		if f.cwd != "" || f.readID != "" {
+			return false
+		}
+		f.cwd = w.CWD
+		return filepath.IsAbs(f.cwd)
+	}
+	if w.UUID == "" {
+		return false
+	}
+	// Both the recording and the SDK's native frames must bracket the
+	// same Read and result with one running -> idle transition.
+	if w.Type == "system" {
+		switch agent.SessionState(w.State) {
+		case agent.StateRunning:
+			if f.startID != "" {
+				return false
+			}
+			f.startID = w.UUID
+		case agent.StateIdle:
+			if f.result == "" || f.endID != "" || w.UUID == f.startID {
+				return false
+			}
+			f.endID = w.UUID
+		default:
+			return false
+		}
 		return true
 	}
 	if w.Type == "result" {
@@ -153,14 +189,24 @@ func (f *failureTurn) observe(event agent.Event) bool {
 			return false
 		}
 	}
+	_, stateUpdate := event.Payload.(agent.StateUpdatePayload)
+	if stateUpdate != (frame.Wire.Type == "system" && frame.Wire.Subtype == "session_state_changed") {
+		return false
+	}
 	switch p := event.Payload.(type) {
 	case agent.StateUpdatePayload:
 		w := frame.Wire
-		if w.Type != "system" || w.Subtype != "session_state_changed" || w.SessionID != f.session || w.State != string(p.State) {
+		source, _ := meta["source"].(map[string]any)
+		if w.State != string(p.State) || meta["uuid"] != w.UUID || meta["type"] != w.Type || meta["subtype"] != w.Subtype ||
+			meta["nativeState"] != w.State || meta["parent"] != nil || source["sessionId"] != f.session ||
+			source["agentId"] != nil || source["toolUseId"] != nil || source["taskId"] != nil ||
+			source["associationId"] != nil || source["runId"] != nil {
 			return false
 		}
-		if p.State == agent.StateRunning && !f.running && f.readID == "" {
-			f.running = true
+		if p.State == agent.StateRunning {
+			if p.PreviousState != agent.StateUnknown || p.StopReason != "" || p.Error != nil {
+				return false
+			}
 			return true
 		}
 		if p.StopReason != "" && p.StopReason != "failed" && p.StopReason != "error" {
@@ -175,7 +221,7 @@ func (f *failureTurn) observe(event agent.Event) bool {
 		if submission != f.submission && (!f.inherited || submission != nil) {
 			return false
 		}
-		if !f.running || f.called || f.readID == "" || meta["type"] != "assistant" || meta["uuid"] != f.call ||
+		if f.called || f.readID == "" || meta["type"] != "assistant" || meta["uuid"] != f.call ||
 			p.ToolName != "Read" || p.ToolCallID != f.readID || err != nil || json.Unmarshal(input, &args) != nil || args.FilePath != f.path {
 			return false
 		}
@@ -186,7 +232,7 @@ func (f *failureTurn) observe(event agent.Event) bool {
 		}
 		f.completed = true
 	case agent.SessionErrorPayload:
-		if !f.running && p.Reason == "native_relationship_gap" {
+		if f.startID == "" && p.Reason == "native_relationship_gap" {
 			return true
 		}
 		if f.projected || f.result == "" || p.Reason != "native_result_error" || meta["type"] != "result" || meta["uuid"] != f.result ||

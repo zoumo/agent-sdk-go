@@ -30,6 +30,8 @@ const profiles = {
     'SDK-CASE-047': 'mcp-streamable-http',
 };
 
+const resumeEffort = 'medium';
+
 const probePromptCounts = {
     continuation: 3,
     'main-history-read': 2,
@@ -63,6 +65,9 @@ function validate(request, plan, runtime) {
         && plan.prompts.every(prompt => typeof prompt === 'string' && prompt !== ''), 'invalid Antigravity prompts');
     check(typeof plan.model === 'string' && plan.model !== '', 'prepare with a native Antigravity --model');
     if (configCase) modelConfigOptions(plan, configCase);
+    if (request.case === 'SDK-CASE-044' && runtime.replay && Object.hasOwn(plan, 'reasoningEffort')) {
+        check(plan.reasoningEffort === resumeEffort, 'unsupported Antigravity 044 recorded effort');
+    }
     const needsProbe = Object.hasOwn(probePromptCounts, profile) || plan.childHistoryConnection === 'probe';
     for (const peer of [runtime.peer, ...(needsProbe ? [runtime.peer?.probe] : [])]) {
         check(typeof peer?.command === 'string' && isAbsolute(peer.command) && Array.isArray(peer.args ?? [])
@@ -325,6 +330,14 @@ async function flow(plan, runtime, report) {
         const expected = plan.caseId === 'SDK-CASE-044' ? 'marble-river-617' : 'WILLOW_RESUME_045';
         check(!followup.includes(expected), 'resume prompt discloses the expected marker');
         await withSession(runtime, runtime.peer.probe, plan.model, sessionId, async (peer, id) => {
+            if (plan.caseId === 'SDK-CASE-044' && (!runtime.replay || plan.reasoningEffort === resumeEffort)) {
+                const configured = await peer.request('session/set_config_option',
+                    { sessionId: id, configId: 'thought_level', value: resumeEffort });
+                const readback = configId => configured.configOptions?.find(option => option.id === configId)?.currentValue;
+                check(readback('model') === plan.model && readback('thought_level') === resumeEffort,
+                    'Antigravity resume effort receipt does not match the requested model and effort');
+                report.resumedConfiguration = { sessionId: id, model: readback('model'), effort: readback('thought_level') };
+            }
             expect(await peer.prompt(id, followup), 'end_turn', expected);
             report.resumedSessionId = id;
             if (instructions) report.resumeInstruction = { sessionId: id, instruction: instructions.resume, turn: 1 };

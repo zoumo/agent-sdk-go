@@ -239,6 +239,10 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 		}
 	}
 	if provider == "antigravity" {
+		if plan["caseId"] == "SDK-CASE-044" && profile == "ordinary-resume" {
+			// The official driver sets and reads back this effort on the resume connection.
+			plan["reasoningEffort"] = "medium"
+		}
 		if plan["caseId"] == "SDK-CASE-040" {
 			config := filepath.Join(root, "home", ".gemini", "antigravity-cli")
 			if err := os.MkdirAll(config, 0o700); err != nil {

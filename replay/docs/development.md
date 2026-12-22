@@ -84,7 +84,7 @@ mise exec -- go run -tags builtin_generate ./cmd/agent-replay --check
 
 ## 生成行为目录
 
-修改[行为合同](../data/behavior/catalog.json)或[准入清单](../data/behavior/admission-v2.json)后，从仓库根目录重新生成[行为目录](behavior-catalog.md)。
+修改[行为合同](../data/behavior/catalog.json)或[准入清单](../data/behavior/admission-v2.json)后，从仓库根目录重新生成[行为目录](behavior-catalog.md)。清单同时受[机器可读结构](../data/behavior/admission.schema.json)和读取器约束；结构之外的 Required 归属、当前绑定、唯一断言与候选材料条件由 `ReadBehaviors` 在本仓行为合同和 provider 绑定上核对。
 
 ```sh
 mise exec -- go run ./cmd/agent-replay catalog > replay/docs/behavior-catalog.md

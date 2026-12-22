@@ -65,9 +65,9 @@ agent-replay catalog --query 046 --agent codex --sdk-revision "$SDK_SHA" \
   --coverage /absolute/gate/coverage.json
 ```
 
-用 `replay.BehaviorCatalog()` 在 Go 中读取同一目录。机器可读来源见[行为合同](data/behavior/catalog.json)和[发布准入清单](data/behavior/admission-v2.json)。
+用 `replay.BehaviorCatalog()` 在 Go 中读取同一目录。机器可读来源见[行为合同](data/behavior/catalog.json)、[发布准入清单](data/behavior/admission-v2.json)与[清单结构](data/behavior/admission.schema.json)。`Admission.Waivers` 是独立于 `Admission.Items` 的版本化已知问题列表；解析器核对清单原字节摘要、Required 归属、唯一断言和当前 `planned` 缺料条件，不把它并入 Required 去重或执行选择。
 
-四家 provider 各有 12 项 Required。用 `agent-replay catalog --query 065` 查看 `session.execution-failure` 的绑定和材料状态。该项要求独立主轮的原生错误与失败终态。030 的进度和中断证据仅用于 `session.interrupt-after-progress`。绑定为 `planned` 或缺少已采用材料时，该项阻止发布。
+四家 provider 各有 12 项 Required。用 `agent-replay catalog --query 065` 查看 `session.execution-failure` 的绑定和材料状态。该项要求独立主轮的原生错误与失败终态。030 的进度和中断证据仅用于 `session.interrupt-after-progress`。绑定为 `planned` 或缺少已采用材料时阻止发布；清单明确登记的版本化已知问题只在完整当前报告逐字段证明豁免范围与原始事实时显示“已豁免”，从不显示为“通过”，也不产生 SDK 或材料证据。
 
 用 `replay.ResolveBehavior(provider, caseKey, variant)` 获取一个执行项的有效绑定、准入要求及材料摘要。`agent-replay resolve --agent codex --case 'tools.call-external-mcp[stdio]'` 返回同一执行项的 JSON。选择具名变体时，在 `--case` 中使用 `case[variant]`，或单独传入 `--variant`。
 

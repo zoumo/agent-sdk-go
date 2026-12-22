@@ -116,6 +116,30 @@ type AdmissionWaiver struct {
 	RevokeWhen   string `json:"revokeWhen"`
 }
 
+// UnmarshalJSON rejects unknown fields in a waiver so a misspelled scope
+// cannot silently fall back to a default variant. The surrounding admission
+// document may still grow unrelated extension fields.
+func (w *AdmissionWaiver) UnmarshalJSON(raw []byte) error {
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &fields); err != nil {
+		return err
+	}
+	for name := range fields {
+		switch name {
+		case "provider", "case", "variant", "assertion", "agentVersion", "reason", "evidence", "revokeWhen":
+		default:
+			return fmt.Errorf("admission waiver has unknown field %q", name)
+		}
+	}
+	type admissionWaiver AdmissionWaiver
+	var decoded admissionWaiver
+	if err := json.Unmarshal(raw, &decoded); err != nil {
+		return err
+	}
+	*w = AdmissionWaiver(decoded)
+	return nil
+}
+
 type Admission struct {
 	Version         string
 	ContractVersion string

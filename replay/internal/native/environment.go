@@ -155,10 +155,7 @@ func PrepareNative(ctx context.Context, o *Options, plan tool.Object, root strin
 		}
 	}
 	plan["args"] = args
-	plan["stdinEOFAction"] = "close"
-	if provider == "claude" && profile == "interrupt" {
-		plan["stdinEOFAction"] = "interrupt"
-	}
+	plan["stdinEOFAction"] = StdinEOFAction(provider, plan, plan["stdinEOFAction"] == "interrupt")
 	if profile == "children" || profile == "background-children" {
 		if err := tool.WriteFiles(tool.Str(plan["project"]), tool.Object{"child-fixture.txt": "SYNTHETIC_CHILD_TOKEN\n"}); err != nil {
 			return err
@@ -467,4 +464,14 @@ func scrubNative(root string) error {
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// StdinEOFAction permits the bounded failure case to signal only after
+// the official main driver has consumed the terminal idle and closed input.
+func StdinEOFAction(provider string, plan tool.Object, officialMain bool) string {
+	if provider == "claude" && (plan["driverProfile"] == "interrupt" ||
+		(officialMain && plan["caseId"] == "SDK-CASE-065" && plan["driverProfile"] == "execution-failure")) {
+		return "interrupt"
+	}
+	return "close"
 }

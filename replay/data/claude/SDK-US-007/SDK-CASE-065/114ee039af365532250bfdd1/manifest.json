@@ -1,0 +1,59 @@
+{
+  "captureStatus": "complete",
+  "credentialScan": "pass",
+  "files": {
+    "official-origin.json": "09d9ac9552c4ea3060d593808d9be950c357c1efffb7aecbba2f7977053d2686",
+    "origin/main.json": "859f1994fb683749c1b53d3687f8088df4a86b8918aa9b4b25f5364e7d93027d",
+    "plan.json": "f9bc2c0a36d0788ace934b5e8ddfb5cd2929ae1bd61765a80cc50a37c45e6939",
+    "raw/manifest.json": "0c3362d1e4e9e89c03c3c26499fe06bae28aba6b70e527d985075be6d9437ac5",
+    "raw/raw.jsonl": "f18567a5c9226fb43287c2b0936c9750c7e7c936e773d5c0c94a2a7a3ebe6fbc",
+    "raw/stderr.raw": "1e0c298ce999d3febf591df9082aa20410ce847a31b9fc696b323bd6ed191e8c",
+    "raw/transport.json": "80f60e1d951cc60d4ce6c173b47ee345d43ee29f64fb7dbfb9ea0a46083c6d75",
+    "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
+    "source-plan.json": "978453e0d1c0b38a7c3384879b6c95ebfb69b1e160e25ecf62125943980e82dc"
+  },
+  "materialFormatVersion": 3,
+  "native": {
+    "args": [
+      "--input-format",
+      "stream-json",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--include-partial-messages",
+      "--permission-prompt-tool",
+      "stdio",
+      "--print",
+      "--system-prompt",
+      "Complete the supplied synthetic task in the working directory. Be concise. Working directory: \"/private/tmp/t06-failure.r91P4Rrs/fourth/runtime/routes/record/workspace\". Use paths relative to this directory.",
+      "--no-session-persistence",
+      "--await-claim",
+      "--max-turns",
+      "1",
+      "--tools=Read",
+      "--allowedTools=Read(./sample.txt)",
+      "--setting-sources",
+      "user",
+      "--disable-slash-commands",
+      "--strict-mcp-config",
+      "--model",
+      "group/free-worker"
+    ],
+    "cwd": "/private/tmp/t06-failure.r91P4Rrs/fourth/runtime/executions/318dd4d5d0c54749dee964a2ec26bfe0/workspace",
+    "executable": "/Users/jim/bin/claude",
+    "sha256": "39d7ba5f84e5f1d1a726f14c97e49f5cc0ceb8a6c7b86c3144a48ecfbc0842e9",
+    "version": "2.1.341 (Claude Code)"
+  },
+  "planSHA256": "f9bc2c0a36d0788ace934b5e8ddfb5cd2929ae1bd61765a80cc50a37c45e6939",
+  "provenance": "capture",
+  "proxyVersion": "v0.3.3-0.20261222102442-97001697c3c6",
+  "recordingFormat": {
+    "name": "agent-mock-jsonl",
+    "transport": "stdio-jsonl",
+    "version": 1
+  },
+  "runSHA256": "80f60e1d951cc60d4ce6c173b47ee345d43ee29f64fb7dbfb9ea0a46083c6d75",
+  "schemaVersion": 1,
+  "sourcePlanSHA256": "978453e0d1c0b38a7c3384879b6c95ebfb69b1e160e25ecf62125943980e82dc",
+  "status": "captured"
+}

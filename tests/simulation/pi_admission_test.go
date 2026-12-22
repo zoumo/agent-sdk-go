@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -76,7 +77,11 @@ func TestPiAdmissionReplaysControlledConnections(t *testing.T) {
 				main.prompt(tc.prompts[0], "started")
 				main.event(map[string]any{"type": "turn_start"})
 				main.event(map[string]any{"type": "message_end", "message": map[string]any{"role": "user", "content": piTextBlocks(tc.prompts[0])}})
-				message := map[string]any{"role": "assistant", "content": []any{}, "stopReason": "error", "errorMessage": "400 " + failureMarker}
+				message := map[string]any{
+					"role": "assistant", "content": []any{}, "stopReason": "error",
+					"errorMessage": fmt.Sprintf(`400: {"message":%q,"type":"invalid_request_error","code":"invalid_request"}`, failureMarker),
+					"provider":     failureProvider, "model": failureModel,
+				}
 				main.event(map[string]any{"type": "message_end", "message": message})
 				main.event(map[string]any{"type": "turn_end", "message": message})
 				main.event(map[string]any{"type": "agent_end", "messages": []any{message}})

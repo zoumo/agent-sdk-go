@@ -85,23 +85,41 @@ func (o *observations) frames(id string, records ...nativeRecord) {
 }
 
 func (t nativeTrace) terminal(after int) (nativeRecord, string) {
-	var answer string
+	var answer, session, thread, turn string
 	for _, r := range t {
+		if r.Wire["subtype"] == "init" {
+			session = codexString(r.Wire["session_id"])
+		}
+		if r.Ordinal <= after && r.method() == "turn/started" {
+			thread = codexString(r.params()["threadId"])
+			turn = codexString(codexObject(r.params()["turn"])["id"])
+		}
+		if r.Ordinal == after && r.params()["threadId"] != nil {
+			thread = codexString(r.params()["threadId"])
+			if id := codexString(r.params()["turnId"]); id != "" {
+				turn = id
+			}
+			if r.method() == "turn/start" {
+				turn = codexString(codexObject(t.reply(r).response()["turn"])["id"])
+			}
+		}
+
 		if r.Ordinal <= after {
 			continue
 		}
 		switch r.method() {
 		case "item/completed":
 			item := codexObject(r.params()["item"])
-			if item["type"] == "agentMessage" {
+			if item["type"] == "agentMessage" && r.params()["turnId"] == turn && r.params()["threadId"] == thread {
 				answer = codexString(item["text"])
 			}
 		case "turn/completed":
-			if codexObject(r.params()["turn"])["status"] == "completed" {
+			completed := codexObject(r.params()["turn"])
+			if completed["status"] == "completed" && r.params()["threadId"] == thread && completed["id"] == turn && turn != "" {
 				return r, answer
 			}
 		case "result":
-			if r.Wire["is_error"] == false {
+			if r.Wire["is_error"] == false && r.Wire["num_turns"] != float64(0) && r.Wire["session_id"] == session {
 				return r, codexString(r.Wire["result"])
 			}
 		}
@@ -454,6 +472,8 @@ func (t nativeTrace) historyAndChildren(o *observations, s replay.BehaviorSelect
 			Reason, ThreadID, ParentThreadID string
 			Source                           struct {
 				AgentID string `json:"agent_id"`
+				TaskID  string `json:"task_id"`
+				ToolID  string `json:"tool_use_id"`
 			}
 			Parent struct {
 				SessionID string `json:"session_id"`
@@ -465,6 +485,7 @@ func (t nativeTrace) historyAndChildren(o *observations, s replay.BehaviorSelect
 		return err
 	}
 	parents := map[string]string{}
+	toolOwners := map[string]string{}
 	for _, delivery := range deliveries {
 		obs := delivery.Observation
 		if obs.Reason != "parent-confirmed" {
@@ -473,6 +494,12 @@ func (t nativeTrace) historyAndChildren(o *observations, s replay.BehaviorSelect
 		child, parent := obs.ThreadID, obs.ParentThreadID
 		if s.Provider == "claude" {
 			child, parent = obs.Source.AgentID, obs.Parent.SessionID
+			if obs.Source.TaskID != "" {
+				child = obs.Source.TaskID
+			}
+			if obs.Source.ToolID != "" {
+				toolOwners[obs.Source.ToolID] = child
+			}
 		}
 		if child != "" && parent != "" && child != parent {
 			parents[child] = parent
@@ -499,12 +526,9 @@ func (t nativeTrace) historyAndChildren(o *observations, s replay.BehaviorSelect
 				}
 			}
 		case "delegation.observe-parallel-children":
-			if len(parents) >= 2 {
-				o.add("overlap", "sdk/raw/raw.jsonl#parallel-children")
-			}
+			t.childTiming(o, parents, false)
 		case "delegation.observe-background-child":
-			o.add("after-root", "sdk/raw/raw.jsonl#background-child")
-			o.add("child-result", delivery)
+			t.childTiming(o, parents, true)
 			return nil
 		}
 		o.add("delivery", delivery)
@@ -523,13 +547,28 @@ func (t nativeTrace) historyAndChildren(o *observations, s replay.BehaviorSelect
 		if err := readJSON(filepath.Join(dir, "plan.json"), &plan); err != nil {
 			return err
 		}
+		if plan.Model == "" {
+			break
+		}
+		var root, child nativeRecord
 		for _, r := range t {
-			if plan.Model != "" && (r.params()["model"] == plan.Model || r.Wire["model"] == plan.Model) {
-				o.frames("root-model", r)
-				o.add("child-model", relation+";sdk/raw/raw.jsonl#child-model")
-				break
+			if (r.method() == "thread/start" && r.params()["model"] == plan.Model) || (r.Wire["subtype"] == "init" && r.Wire["model"] == plan.Model) {
+				root = r
+			}
+			if r.method() == "assistant" && parents[toolOwners[codexString(r.Wire["parent_tool_use_id"])]] == r.Wire["session_id"] && codexObject(r.Wire["message"])["model"] == plan.Model {
+				child = r
+			}
+			item := codexObject(r.params()["item"])
+			if r.method() == "item/completed" && item["type"] == "collabAgentToolCall" && item["model"] == plan.Model {
+				for _, id := range codexArray(item["receiverThreadIds"]) {
+					if parents[codexString(id)] == r.params()["threadId"] {
+						child = r
+					}
+				}
 			}
 		}
+		o.frames("root-model", root)
+		o.frames("child-model", root, child)
 	case "history.discover-existing-child":
 		if len(parents) > 0 {
 			if _, err := os.Stat(filepath.Join(dir, "history", "seed")); err != nil {
@@ -586,4 +625,56 @@ func (t nativeTrace) historyAndChildren(o *observations, s replay.BehaviorSelect
 		}
 	}
 	return nil
+}
+
+func (t nativeTrace) childTiming(o *observations, parents map[string]string, background bool) {
+	starts := map[string]nativeRecord{}
+	ends := map[string]nativeRecord{}
+	for _, r := range t {
+		id := codexString(r.params()["threadId"])
+		switch r.method() {
+		case "turn/started":
+			starts[id] = r
+		case "turn/completed":
+			completed := codexObject(r.params()["turn"])
+			if completed["status"] == "completed" && r.params()["threadId"] == thread && completed["id"] == turn && turn != "" {
+				ends[id] = r
+			}
+		case "system":
+			id = codexString(r.Wire["task_id"])
+			if r.Wire["subtype"] == "task_started" {
+				starts[id] = r
+			}
+			if r.Wire["subtype"] == "task_notification" && r.Wire["status"] == "completed" {
+				ends[id] = r
+			}
+		case "result":
+			id = codexString(r.Wire["session_id"])
+			if r.Wire["is_error"] == false && ends[id].Ordinal == 0 {
+				ends[id] = r
+			}
+		}
+	}
+	for child, parent := range parents {
+		start, end := starts[child], ends[child]
+		if start.Ordinal == 0 || end.Ordinal <= start.Ordinal {
+			continue
+		}
+		if background {
+			root := ends[parent]
+			if start.Ordinal < root.Ordinal && root.Ordinal < end.Ordinal {
+				o.frames("after-root", start, root, end)
+				o.frames("child-result", end)
+				return
+			}
+			continue
+		}
+		for sibling, owner := range parents {
+			other := starts[sibling]
+			if owner == parent && start.Ordinal < other.Ordinal && other.Ordinal < end.Ordinal && other.Ordinal < ends[sibling].Ordinal {
+				o.frames("overlap", start, other, end, ends[sibling])
+				return
+			}
+		}
+	}
 }

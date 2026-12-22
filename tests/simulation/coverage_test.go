@@ -241,6 +241,11 @@ func TestProviderAssertionSidecarSelectsExactBehavior(t *testing.T) {
 		{"case":"config.append-system-instruction-at-open","id":"open-instruction","observation":"sdk/events.jsonl#open"}
 	]`), 0o600))
 	run := runResult{RunID: "observation-execution", Output: root}
+	for _, file := range []string{"deliveries.jsonl", "raw/raw.jsonl"} {
+		path := filepath.Join(run.Output, "sdk", file)
+		require.NoError(t, os.MkdirAll(filepath.Dir(path), 0755))
+		require.NoError(t, os.WriteFile(path, nil, 0600))
+	}
 	for _, tc := range []struct {
 		provider  string
 		ref       replay.BehaviorRef

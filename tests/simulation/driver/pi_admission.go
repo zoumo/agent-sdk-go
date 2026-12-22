@@ -98,7 +98,9 @@ func acceptPiAdmission(ctx context.Context, root, fixtureDir, workspace string, 
 			Command: exe, Args: peerArgs, Cwd: workspace,
 		})
 	}
+	provider, _, _ := strings.Cut(plan.Model, "/")
 	core := agentpi.New(agentpi.Config{
+		Provider:               provider,
 		Launch:                 &agentpi.LaunchOptions{Executable: exe, Args: peerArgs, Env: processenv.Declaration{}.WithOverrides("PI_CODING_AGENT_SESSION_DIR=" + sessionDir)},
 		DisableContextSampling: true,
 	})
@@ -134,6 +136,9 @@ func (f piAdmissionFlow) run(workspace string) (err error) {
 	defer func() { err = errors.Join(err, f.core.Stop(context.WithoutCancel(f.ctx))) }()
 	open := agent.OpenOptions{Cwd: workspace, AdditionalSystemPrompt: f.plan.Scenario.Parameters.AdditionalSystemPrompt.Open}
 	switch code {
+	case "044":
+		_, open.Config.Model, _ = strings.Cut(f.plan.Model, "/")
+		open.Config.Effort = f.plan.Scenario.Parameters.Effort
 	case "046":
 		open.MCPServers = []mcp.Server{{Name: "fixture", Transport: mcp.TransportStdio, Command: "/bin/false", Args: []string{"replay_token"}}}
 	case "047":
@@ -209,6 +214,9 @@ func (f piAdmissionFlow) sendActive(session agent.Session, stream agent.EventStr
 		}
 		switch event.Type() {
 		case agent.EventAgentMessageChunk:
+			if event.SessionID != session.ID() || event.EventID == "" || strings.TrimSpace(piText(event.Payload.(agent.MessageChunk).Content)) == "" {
+				continue
+			}
 			if proofErr := piproof.Record(f.output, "progress-before-send", "observed assistant chunk "+event.EventID); proofErr != nil {
 				return proofErr
 			}
@@ -380,10 +388,7 @@ func (f piAdmissionFlow) resume(code, id string, open agent.OpenOptions) (err er
 		return err
 	}
 	open.AdditionalSystemPrompt = f.plan.Scenario.Parameters.AdditionalSystemPrompt.Resume
-	if code == "044" {
-		open.Config.Model = f.plan.Model
-		open.Config.Effort = f.plan.Scenario.Parameters.Effort
-	}
+
 	session, err := f.core.Resume(f.ctx, agent.ResumeOptions{SessionID: id, OpenOptions: open})
 	if err != nil {
 		return err
@@ -398,16 +403,6 @@ func (f piAdmissionFlow) resume(code, id string, open agent.OpenOptions) (err er
 	stream, err := session.Events()
 	if err != nil {
 		return err
-	}
-	if code == "044" && open.Config.Model != "" {
-		if err := piproof.Record(f.output, "resume-model", "resume peer verified --provider and --model against "+open.Config.Model); err != nil {
-			return err
-		}
-		if open.Config.Effort != "" {
-			if err := piproof.Record(f.output, "resume-effort", "resume peer verified --thinking "+open.Config.Effort); err != nil {
-				return err
-			}
-		}
 	}
 	reply, err := f.turn(session, stream, f.plan.Prompts[1], nil)
 	if err != nil {
@@ -554,7 +549,7 @@ func piPeerOutput(plan piAdmissionPlan, native []string, connection string, out 
 	if piExtensionDiscoveryDisabled(native) {
 		return nil, errors.New("pi: SDK disabled automatic extension discovery")
 	}
-	if piConfiguredLaunch(plan.CaseID) || (connection == "probe" && plan.CaseID == "SDK-CASE-044") {
+	if piConfiguredLaunch(plan.CaseID) || plan.CaseID == "SDK-CASE-044" {
 		provider := piLaunchOption(native, "--provider")
 		model := piLaunchOption(native, "--model")
 		if piLaunchOption(native, "--mode") != "rpc" || provider == "" || model == "" || provider+"/"+model != plan.Model ||

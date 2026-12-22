@@ -3,6 +3,7 @@
 ## 2026-12-22
 
 * [统一 Session](modules/agent/design.md) 将后台定向取消移至可选接口 `BackgroundCanceler`。
+* [统一事件](modules/agent/events.md)明确完整回复、原生用户回显和工具终态要求，[Provider 矩阵](modules/agent/provider-matrix.md)列出各适配器的投影来源。
 
 ## 2026-12-19
 

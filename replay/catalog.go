@@ -2,6 +2,7 @@ package replay
 
 import (
 	"fmt"
+	"sync"
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
 	"github.com/zoumo/agent-sdk-go/replay/internal/builtin"
@@ -19,10 +20,22 @@ type BehaviorSourceEvidence struct {
 	RecordingSHA256 string
 }
 
+// Both indexes come exclusively from embedded bytes. Keep the snapshot
+// private to evidence lookups: its bindings contain mutable slices and maps.
+// Callers receive only the string fields of a copied evidence row.
+var (
+	evidenceCatalog = sync.OnceValues(BehaviorCatalog)
+	builtinEvidence = sync.OnceValues(loadBuiltinEvidence)
+)
+
 // BuiltinBehaviorEvidence resolves an exact behavior, including its variant.
 // MissingReason describes a declared binding without an available recording.
 func BuiltinBehaviorEvidence(provider string, ref BehaviorRef) (BehaviorSourceEvidence, error) {
-	selected, err := ResolveBehavior(provider, ref.Case, ref.Variant)
+	snapshot, err := evidenceCatalog()
+	if err != nil {
+		return BehaviorSourceEvidence{}, err
+	}
+	selected, err := snapshot.Resolve(provider, ref.Case, ref.Variant)
 	if err != nil {
 		return BehaviorSourceEvidence{}, err
 	}
@@ -40,7 +53,7 @@ func BuiltinBehaviorEvidence(provider string, ref BehaviorRef) (BehaviorSourceEv
 	return row, nil
 }
 
-func builtinEvidence() (map[string]BehaviorSourceEvidence, error) {
+func loadBuiltinEvidence() (map[string]BehaviorSourceEvidence, error) {
 	manifest, _, err := builtin.Read()
 	if err != nil {
 		return nil, err

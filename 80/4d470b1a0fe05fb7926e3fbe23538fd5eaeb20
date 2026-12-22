@@ -1,0 +1,27 @@
+tests/simulation/behavior_events.go
+  s_061dca1babe8bb::t_36e104771495cc 124,127,132-134,139,145-147
+tests/simulation/driver/antigravity_model_config.go
+  s_061dca1babe8bb::t_36e104771495cc 41-42
+tests/simulation/behavior_regression.go
+  s_061dca1babe8bb::t_65e4f91d9723b6 640
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "804d470b1a0fe05fb7926e3fbe23538fd5eaeb20",
+  "prompts": {},
+  "sessions": {
+    "s_061dca1babe8bb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29cdb-42be-7811-9b8c-029666ee4261",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_36e104771495cc": 2,
+    "t_65e4f91d9723b6": 2
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "args": [
+    "--mode",
+    "rpc",
+    "--model",
+    "magpie/group/free-worker",
+    "--thinking",
+    "max",
+    "--no-extensions",
+    "--no-skills",
+    "--no-context-files",
+    "--no-prompt-templates",
+    "--session-dir",
+    "/private/tmp/t6-pi044-rescan.WoGlNH3V/fixture/runtime/executions/76f7fce38592daeffb6c4d1a49cf6d9f/config/sessions/admission"
+  ],
+  "behavior": {
+    "case": "session.resume-with-context",
+    "provider": "pi",
+    "contractVersion": "1.0.0"
+  },
+  "case": {
+    "id": "SDK-CASE-044",
+    "outOfScope": [
+      "旧消息回放",
+      "恢复之前的工作或旧请求回答权"
+    ],
+    "scope": "关闭初始 Session 后执行普通 Resume。使用恢复的 Session 提交新输入并验证结果延续先前对话。",
+    "storyId": "SDK-US-001"
+  },
+  "caseId": "SDK-CASE-044",
+  "cliSHA256": "05b71fee980ced28ab968d0f288e4d70587dde8e23f5b7fc7f4b1847cc758c74",
+  "cliVersion": "1.10.0",
+  "driverProfile": "ordinary-resume",
+  "historyBindings": [
+    {
+      "role": "runtime",
+      "sessionId": "01a29e2b-616b-7267-affd-edfb4b911eb2",
+      "project": "/private/tmp/t6-pi044-rescan.WoGlNH3V/fixture/runtime/executions/76f7fce38592daeffb6c4d1a49cf6d9f/workspace",
+      "nativeTarget": "config/sessions/admission/2026-12-22T14-32-52-845Z_01a29e2b-616b-7267-affd-edfb4b911eb2.jsonl",
+      "source": "history/runtime/config/sessions/admission/2026-12-22T14-32-52-845Z_01a29e2b-616b-7267-affd-edfb4b911eb2.jsonl",
+      "sha256": "b942a3e8cbb282f8aef762769f00aeac1a2b8f4cbeadfd020a197b9724edc4f5"
+    }
+  ],
+  "model": "magpie/group/free-worker",
+  "piAdmission": true,
+  "project": "/private/tmp/t6-pi044-rescan.WoGlNH3V/fixture/runtime/routes/record/workspace",
+  "prompts": [
+    "Remember the code marble-river-617. Reply only Ready. Use no tools.",
+    "What was the code I asked you to remember? Reply with only that code. Use no tools."
+  ],
+  "provider": "pi",
+  "recordingIsolation": "personal-skills-v1",
+  "scenario": {
+    "answers": {},
+    "case": {
+      "id": "SDK-CASE-044",
+      "outOfScope": [
+        "旧消息回放",
+        "恢复之前的工作或旧请求回答权"
+      ],
+      "scope": "关闭初始 Session 后执行普通 Resume。使用恢复的 Session 提交新输入并验证结果延续先前对话。",
+      "storyId": "SDK-US-001"
+    },
+    "caseId": "SDK-CASE-044",
+    "configuration": {},
+    "driverProfile": "ordinary-resume",
+    "files": {},
+    "mode": "live-selected-path",
+    "parameters": {},
+    "prompts": [
+      "Remember the code marble-river-617. Reply only Ready. Use no tools.",
+      "What was the code I asked you to remember? Reply with only that code. Use no tools."
+    ],
+    "provider": "pi",
+    "reason": "两条原生连接分别打开和恢复同一个保存的 Session，并验证恢复后使用先前上下文。",
+    "recordingConnections": [
+      "main",
+      "probe"
+    ],
+    "requiredRequests": [],
+    "storyId": "SDK-US-001"
+  },
+  "sourcePlanSHA256": "c375f1bf82f252112871cb870f7121c2cc63e67aaea00039603f013d73b71dd0",
+  "stdinEOFAction": "close",
+  "story": "SDK-US-001",
+  "storyId": "SDK-US-001"
+}

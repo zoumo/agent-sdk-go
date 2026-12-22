@@ -108,6 +108,8 @@ func TestPromptEventsKeepWireOrder(t *testing.T) {
 	var decoded agent.Event
 	require.NoError(t, json.Unmarshal(encoded, &decoded))
 	assert.Equal(t, first.Payload, decoded.Payload)
+	nextNativeEvent(t, ctx, stream, agent.NativeEventExpanded)
+	assertRunning(t, ctx, stream, agent.StateUnknown)
 	second := nextEvent(t, ctx, stream, agent.EventAgentMessageChunk)
 	assert.NotEqual(t, first.ItemID, second.ItemID)
 	assert.Equal(t, firstPayload.MessageID, second.Payload.(agent.MessageChunk).MessageID)
@@ -328,6 +330,9 @@ func TestSteeredPromptUsageIsNotAttributed(t *testing.T) {
 	nextEvent(t, ctx, stream, agent.EventSessionNativeEvent)
 	textHistoryUpdate(t, p, "agent_message_chunk", "second")
 	nextEvent(t, ctx, stream, agent.EventAgentMessageChunk)
+	// The second prompt remains ambiguous after the older prompt has settled.
+	textHistoryUpdate(t, p, "agent_thought_chunk", "late progress")
+	nextEvent(t, ctx, stream, agent.EventAgentThinkingChunk)
 	p.reply(t, second, map[string]any{
 		"stopReason": "end_turn",
 		"usage":      map[string]any{"totalTokens": 200},
@@ -1595,6 +1600,12 @@ func TestFinalMessageFromPromptChunks(t *testing.T) {
 		require.NoError(t, err)
 		request := p.next(t, ctx, "session/prompt")
 		textHistoryUpdate(t, p, "agent_message_chunk", "first ")
+		nextNativeEvent(t, ctx, stream, agent.NativeEventExpanded)
+		before := agent.StateIdle
+		if previous == "" {
+			before = agent.StateUnknown
+		}
+		assertRunning(t, ctx, stream, before)
 		first := nextEvent(t, ctx, stream, agent.EventAgentMessageChunk).Payload.(agent.MessageChunk)
 		assert.NotEqual(t, previous, first.MessageID)
 		previous = first.MessageID
@@ -1627,6 +1638,8 @@ func TestIncompleteMessageStaysPreview(t *testing.T) {
 	require.NoError(t, err)
 	request := p.next(t, ctx, "session/prompt")
 	textHistoryUpdate(t, p, "agent_message_chunk", "before")
+	nextNativeEvent(t, ctx, stream, agent.NativeEventExpanded)
+	assertRunning(t, ctx, stream, agent.StateUnknown)
 	nextEvent(t, ctx, stream, agent.EventAgentMessageChunk)
 	p.update(t, map[string]any{"sessionUpdate": "agent_message_chunk", "content": map[string]any{"type": "future"}})
 	nextNativeEvent(t, ctx, stream, agent.NativeEventUnsupported)

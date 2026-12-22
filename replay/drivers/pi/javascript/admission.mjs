@@ -18,6 +18,11 @@ const steer = { streamingBehavior: 'steer' };
 const text = content => typeof content === 'string' ? content :
     content?.filter(block => block.type === 'text').map(block => block.text).join('') ?? '';
 
+function launchOption(args, flag) {
+    const index = args?.indexOf(flag) ?? -1;
+    return index < 0 ? undefined : args[index + 1];
+}
+
 function ensure(ok, message) {
     if (!ok) throw new Error(message);
 }
@@ -65,6 +70,10 @@ function captured(plan, runtime, code, observations) {
         const native = readJSON(join(evidence.raw, 'manifest.json')).native;
         ensure(native?.version === piSDK(plan, runtime).version &&
             (!runtime.replay || native.sha256 === plan.cliSHA256), 'Pi native launch identity differs: ' + id);
+        if (code === '044' && observed.effort) {
+            ensure(launchOption(native.args, '--model') === plan.model &&
+                launchOption(native.args, '--thinking') === observed.effort, 'Pi launch omitted the selected model or effort: ' + id);
+        }
         if (code === '044' || code === '045') {
             const anchor = native.args.indexOf('--session');
             if (id === 'probe') {
@@ -97,6 +106,15 @@ function captured(plan, runtime, code, observations) {
                 (end === -1 || messages[1].index < end), 'Pi did not send the complete second input during progress');
         }
     }
+}
+
+async function checkLaunchEffort(client, state, model, effort) {
+    if (!effort) return;
+    // The Go SDK reads state again after attaching when effort is explicit.
+    const { data } = await client.command('get_state');
+    ensure(data?.sessionId === state.sessionId && data.thinkingLevel === effort &&
+        data.model && data.model.provider + '/' + data.model.id === model,
+        'Pi did not apply the selected model and effort to the attached session');
 }
 
 async function activeSend(client, prompts) {
@@ -257,6 +275,9 @@ export async function probeAdmission(plan, runtime, code, sdk) {
     const sdkIdentity = transport ? verifiedExtension(plan, runtime) :
         { ...piSDK(plan, runtime), client: 'native-stdio' };
     const fixture = transport && !runtime.replay ? await stageMCP(runtime, transport) : undefined;
+    // Native preparation adds max to fresh 044 launches and seals it in the
+    // material plan. Older captures have no explicit effort or second query.
+    const effort = code === '044' ? (runtime.replay ? launchOption(plan.args, '--thinking') : 'max') : undefined;
     try {
         const main = await connection(runtime.peer, async client => {
             const { data: state } = await client.command('get_state');
@@ -267,6 +288,7 @@ export async function probeAdmission(plan, runtime, code, sdk) {
                     'Pi failure plan differs from the loopback model or prompt');
                 return { state, turns: [await failedTurn(client, plan.prompts[0], state.sessionId)] };
             }
+            await checkLaunchEffort(client, state, plan.model, effort);
             if (transport) {
                 const { data } = await client.command('get_commands');
                 const path = runtime.replay ? plan.args?.find(arg => basename(arg) === 'session.ts') : join(dirname(runtime.tmp), 'pi-extension', 'session.ts');
@@ -278,7 +300,7 @@ export async function probeAdmission(plan, runtime, code, sdk) {
             for (const prompt of code === '043' ? plan.prompts : plan.prompts.slice(0, 1)) {
                 turns.push(await runTurn(client, prompt));
             }
-            return { state, turns };
+            return { state, turns, effort };
         });
         const phases = { main };
         const facts = {};
@@ -303,7 +325,8 @@ export async function probeAdmission(plan, runtime, code, sdk) {
             phases.probe = await connection(runtime.peer.probe, async client => {
                 const { data } = await client.command('get_state');
                 ensure(data?.sessionId === main.state.sessionId, 'Pi resumed a different native session');
-                return { turns: [await runTurn(client, plan.prompts[1])] };
+                await checkLaunchEffort(client, data, plan.model, effort);
+                return { turns: [await runTurn(client, plan.prompts[1])], effort };
             });
             turns.push(...phases.probe.turns);
             if (code === '044') {

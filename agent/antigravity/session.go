@@ -41,7 +41,8 @@ type session struct {
 	interactions map[agent.InteractionRef]*interaction
 
 	// The startup and lifetime observers project message and tool identity in sequence.
-	preview messagePreview
+	preview       messagePreview
+	startedPrompt *antigravitycontrol.PromptWriteState
 	// agy emits a zero context while initializing a prompt. Zero becomes a real
 	// observation only after this attachment has seen a positive reading.
 	contextSeen bool
@@ -200,9 +201,6 @@ func (s *session) observe() {
 // budgets, and the finite sequence of startup calls bounds the total prefix.
 // The lifetime observer takes over only after the lease is registered.
 func (s *session) observeStartupReply(ctx context.Context, raw json.RawMessage) error {
-	if s.nativeEvents.Disabled {
-		return nil
-	}
 	for {
 		event, err := s.client.Receive(ctx)
 		if err != nil {

@@ -1,6 +1,7 @@
 package native
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
@@ -10,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/zoumo/agent-sdk-go/internal/replay/tool"
+	"github.com/zoumo/agent-sdk-go/replay/internal/corpus"
 )
 
 func TestCopyNativeConfigKeepsCodexMagpieRoutingAndCatalog(t *testing.T) {
@@ -198,6 +200,35 @@ func TestOrdinaryResumeLaunchOptions(t *testing.T) {
 				require.Equal(t, value, args[index+1])
 				require.NotContains(t, args[index+1:], flag)
 			}
+		})
+	}
+}
+
+func TestAntigravityResumeEffortIsSealedForReplay(t *testing.T) {
+	root := t.TempDir()
+	cli := filepath.Join(root, "agy")
+	require.NoError(t, os.WriteFile(cli, []byte("#!/bin/sh\necho synthetic-agy\n"), 0o700))
+	for _, tc := range []struct {
+		caseID  string
+		profile string
+		effort  any
+	}{
+		{"SDK-CASE-044", "ordinary-resume", "medium"},
+		{"SDK-CASE-045", "additional-system-prompt", nil},
+	} {
+		t.Run(tc.caseID, func(t *testing.T) {
+			source := []byte(`{"provider":"antigravity","caseId":"` + tc.caseID + `","scenario":{"parameters":{}}}`)
+			plan := tool.Object{
+				"provider": "antigravity", "caseId": tc.caseID, "driverProfile": tc.profile,
+				"model": "gemini-4-neon", "project": root,
+			}
+			require.NoError(t, PrepareNative(t.Context(), &Options{CLI: cli}, plan, root))
+			sealed, err := corpus.MaterialPlanBytes(source, plan)
+			require.NoError(t, err)
+			var material tool.Object
+			require.NoError(t, json.Unmarshal(sealed, &material))
+			require.Equal(t, tc.effort, material["reasoningEffort"])
+			require.Equal(t, tool.Object{"parameters": tool.Object{}}, tool.Obj(material["scenario"]))
 		})
 	}
 }

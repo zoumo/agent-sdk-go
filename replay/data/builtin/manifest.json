@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "17536bb4ab33124010b036457b0cc898e36ab1ed",
+  "sourceRevision": "1e5d9d940dd401157db6b52854fbcdf27b9b2467",
   "scope": "local technical candidates; public release not authorized",
-  "indexSHA256": "15511c36cf9a9b6984369b49f857aacc5a71833a5e89876f10bacfcb71d8ebd2",
+  "indexSHA256": "cedd634e30dae96302f5cb8d21db31cc8b74bcb4ba857415e19cbd2ebcaa16a6",
   "catalog": {
     "bindings.schema.json": "d4f87d1cf755d23380cd1726cc4b74c57090dbe551cff4204d6a5f05184bb19b",
     "bindings/antigravity-media/color-sequence.mp4": "4fbdd8565ed570bae8cab631926b05cc8f4ae2bf4390889bb43da65bb182d1ef",
@@ -14,7 +14,7 @@
     "bindings/pi.json": "5c6996bb9ceeec193ebd380bd188ab1bc8ef7dd77e804447928f516ef35773ca",
     "drivers.json": "3bc55767da994ba205eba220175c0ccfdb9aac4e897bf0b767f3d2e2b1a81dfc"
   },
-  "archiveSHA256": "9d84bb48aed3d2cba29f13fed905bdea0480cc239ea89f68c86a82f1d894a863",
+  "archiveSHA256": "42f6fb336fdec53f0b586adef43b635173f8b085815b1d2fede5271fe24cded0",
   "coverage": [
     {
       "adoption": "admitted",
@@ -3991,11 +3991,11 @@
     },
     {
       "adoption": "admitted",
-      "adoptionSHA256": "bcb949c270705a606ecf54505f708f3801b7a92fcfc12c84d40c7d371cfe5094",
+      "adoptionSHA256": "e95a27e2b3333f623f34f2670371e6e33755b20ef112dd728f9ab80670af0b50",
       "available": true,
       "caseId": "SDK-CASE-044",
-      "materialSHA256": "ebd63bb072d63fd365a8b19082074d28c353110b1a05cad4688e5187f217af95",
-      "materials": "pi/SDK-US-001/SDK-CASE-044/3c1623c356509745fedd9312",
+      "materialSHA256": "befe0f03e2de65da4b94ef8074518899dadc2c3dc2863672612bd84ea1cf1e26",
+      "materials": "pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082",
       "officialSDK": {
         "client": "native-stdio",
         "package": "@earendil-works/pi-coding-agent",
@@ -4004,7 +4004,7 @@
       "provider": "pi",
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-19T09:13:48.854953Z"
+        "qualifiedAt": "2026-12-22T14:34:53.462795Z"
       },
       "requirement": "required",
       "storyId": "SDK-US-001",
@@ -20766,26 +20766,26 @@
       "provider": "pi",
       "caseId": "SDK-CASE-044",
       "storyId": "SDK-US-001",
-      "attempt": "3c1623c356509745fedd9312",
-      "path": "pi/SDK-US-001/SDK-CASE-044/3c1623c356509745fedd9312",
+      "attempt": "95f7f4a0e11d56957d808082",
+      "path": "pi/SDK-US-001/SDK-CASE-044/95f7f4a0e11d56957d808082",
       "files": {
-        "history/runtime/config/sessions/admission/2026-12-19T09-10-51-158Z_01a28d91-7a15-775d-8285-002dc2e85bcc.jsonl": "d112b78d78b048dac2c3db73f381fc2f81bc62f704a6ad6428aec476be495869",
-        "manifest.json": "14922f569ce3ca3bf695356ed89bdbb6973916cf8dc526f4a3be20639f6cb4f6",
-        "material.json": "ebd63bb072d63fd365a8b19082074d28c353110b1a05cad4688e5187f217af95",
-        "official-origin.json": "4505a80452365d00ab9ff2fb555fbf7e9f85a4cd90a12b9de51d53f943c2bab0",
-        "origin/main.json": "b85f7f24fc97fc7f72a6a2e9d1a6aa003fc8373121f71558d8f6f2adc134f564",
-        "origin/probe.json": "8df1c8441396405f406a0d67a0bfc8a0ef34517a84cb43ac2f0785aba79ea29e",
-        "plan.json": "d59502d887577ac6332f35b06945fa0f3dc1daca3028da0830ac609bbfdf85c6",
-        "raw/manifest.json": "85dd590d4a8d7c7ad1b1542d7806989e41f31d4cb8646d889617a67efbf0aa8c",
-        "raw/raw.jsonl": "b44934c729813ede404ac0487d9d2a61abfe7d7e520aa3092e947640cd5ba60a",
+        "history/runtime/config/sessions/admission/2026-12-22T14-32-52-845Z_01a29e2b-616b-7267-affd-edfb4b911eb2.jsonl": "b942a3e8cbb282f8aef762769f00aeac1a2b8f4cbeadfd020a197b9724edc4f5",
+        "manifest.json": "1fd8505694fe4502c95ceb8e345a9d4e3114b15d79ce9e98a8546dd17f3912e7",
+        "material.json": "befe0f03e2de65da4b94ef8074518899dadc2c3dc2863672612bd84ea1cf1e26",
+        "official-origin.json": "ea58bb275a8fec3710abc2b9a5fb7f4c474735fd8a1db6b9491eaa150fcc998e",
+        "origin/main.json": "b6f4be86fafd66604bb7fafa13aff9a0d87fb5f7ebed59eeb38997fca4954730",
+        "origin/probe.json": "26b0aaa29e57e9deff1d589a50a29a5448899de127739dfca0df59f3c0e83d43",
+        "plan.json": "74bd8d2e2ffef74f3976304ad35f4a8e4b29a829516f81f642f14e8697099ad7",
+        "raw/manifest.json": "2fb19618c4832685c4449e5b28dd737741c21f5bdf05154c979a394f66160af4",
+        "raw/raw.jsonl": "9a66f27e6ed5a910369826103183c4044411f6f12f9fb90ebc09068e2e16909f",
         "raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "raw/transport.json": "35b5da0e09e9484c06fa01783482d8a9a6acdd2511494e97e1eb3aa6c90ac7b9",
-        "remote-probe/raw/manifest.json": "717352533fb7ec91e2aed43f9a5565ce8afc6573d34b66f16df62872f06eccbe",
-        "remote-probe/raw/raw.jsonl": "af99c2280a61287951a9e83006738637b5124efc7734f74fa115523f13f1e886",
+        "raw/transport.json": "b25ace3d5cc65f5288108240790f69613d99333062eae761387e619a783b988c",
+        "remote-probe/raw/manifest.json": "243ba71fd939d886f6c7b160b0e0b937f4951b760b90fc5a35de0dd8e859587c",
+        "remote-probe/raw/raw.jsonl": "8d0ab55429e7b68a7f1b2e47961f407b72d16fe5e068b017b34b65aaf09c802b",
         "remote-probe/raw/stderr.raw": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "remote-probe/raw/transport.json": "ebcec9936feeec7cd5702d46340bb84de33c6eb7f987cdaf25dd23a1d8ca5cef",
+        "remote-probe/raw/transport.json": "bb4cc7b4e5b831efa5c6b13ea64708bee85f91845bf9e32d7734c7458abb55f3",
         "report.json": "9cee81ddcc480f9ee90ba90858dddeea37cede4196fafa1932d7bba66c17c5e4",
-        "source-plan.json": "3e628b4f023fe7f7df344368978901076295aa1178b85b59438a7816d9789c5f"
+        "source-plan.json": "c375f1bf82f252112871cb870f7121c2cc63e67aaea00039603f013d73b71dd0"
       },
       "contracts": {
         "bindings/pi.json": "5c6996bb9ceeec193ebd380bd188ab1bc8ef7dd77e804447928f516ef35773ca",
@@ -20798,7 +20798,7 @@
       },
       "qualification": {
         "method": "official-sdk",
-        "qualifiedAt": "2026-12-19T09:13:48.854953Z"
+        "qualifiedAt": "2026-12-22T14:34:53.462795Z"
       },
       "plan": {
         "args": [
@@ -20806,19 +20806,19 @@
           "rpc",
           "--model",
           "magpie/group/free-worker",
+          "--thinking",
+          "max",
           "--no-extensions",
           "--no-skills",
           "--no-context-files",
           "--no-prompt-templates",
           "--session-dir",
-          "/private/tmp/sdk-pi-j2uo7x6n/batch/044/runtime/executions/2284a49d5e6a1f8ccbc584902a2521a9/config/sessions/admission"
+          "/private/tmp/t6-pi044-rescan.WoGlNH3V/fixture/runtime/executions/76f7fce38592daeffb6c4d1a49cf6d9f/config/sessions/admission"
         ],
         "behavior": {
           "case": "session.resume-with-context",
           "provider": "pi",
-          "legacyCase": "SDK-CASE-044",
-          "contractVersion": "1.0.0",
-          "admissionSHA256": "8a72beee9f07b3b4d8600a43226972b951dc59c7a9e9eee226664985cc8694a3"
+          "contractVersion": "1.0.0"
         },
         "case": {
           "id": "SDK-CASE-044",
@@ -20836,16 +20836,16 @@
         "historyBindings": [
           {
             "role": "runtime",
-            "sessionId": "01a28d91-7a15-775d-8285-002dc2e85bcc",
-            "project": "/private/tmp/sdk-pi-j2uo7x6n/batch/044/runtime/executions/2284a49d5e6a1f8ccbc584902a2521a9/workspace",
-            "nativeTarget": "config/sessions/admission/2026-12-19T09-10-51-158Z_01a28d91-7a15-775d-8285-002dc2e85bcc.jsonl",
-            "source": "history/runtime/config/sessions/admission/2026-12-19T09-10-51-158Z_01a28d91-7a15-775d-8285-002dc2e85bcc.jsonl",
-            "sha256": "d112b78d78b048dac2c3db73f381fc2f81bc62f704a6ad6428aec476be495869"
+            "sessionId": "01a29e2b-616b-7267-affd-edfb4b911eb2",
+            "project": "/private/tmp/t6-pi044-rescan.WoGlNH3V/fixture/runtime/executions/76f7fce38592daeffb6c4d1a49cf6d9f/workspace",
+            "nativeTarget": "config/sessions/admission/2026-12-22T14-32-52-845Z_01a29e2b-616b-7267-affd-edfb4b911eb2.jsonl",
+            "source": "history/runtime/config/sessions/admission/2026-12-22T14-32-52-845Z_01a29e2b-616b-7267-affd-edfb4b911eb2.jsonl",
+            "sha256": "b942a3e8cbb282f8aef762769f00aeac1a2b8f4cbeadfd020a197b9724edc4f5"
           }
         ],
         "model": "magpie/group/free-worker",
         "piAdmission": true,
-        "project": "/private/tmp/sdk-pi-j2uo7x6n/batch/044/runtime/routes/record/workspace",
+        "project": "/private/tmp/t6-pi044-rescan.WoGlNH3V/fixture/runtime/routes/record/workspace",
         "prompts": [
           "Remember the code marble-river-617. Reply only Ready. Use no tools.",
           "What was the code I asked you to remember? Reply with only that code. Use no tools."
@@ -20882,7 +20882,7 @@
           "requiredRequests": [],
           "storyId": "SDK-US-001"
         },
-        "sourcePlanSHA256": "3e628b4f023fe7f7df344368978901076295aa1178b85b59438a7816d9789c5f",
+        "sourcePlanSHA256": "c375f1bf82f252112871cb870f7121c2cc63e67aaea00039603f013d73b71dd0",
         "stdinEOFAction": "close",
         "story": "SDK-US-001",
         "storyId": "SDK-US-001"

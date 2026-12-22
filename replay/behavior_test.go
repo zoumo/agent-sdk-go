@@ -127,3 +127,34 @@ func TestBuiltinBehaviorEvidence(t *testing.T) {
 	_, err = replay.BuiltinBehaviorEvidence("codex", replay.BehaviorRef{Case: proof.MaterialID})
 	require.Error(t, err)
 }
+
+func TestBuiltinBehaviorEvidenceIsolation(t *testing.T) {
+	ref := replay.BehaviorRef{Case: "tools.call-external-mcp", Variant: "stdio"}
+	snapshot, err := replay.BehaviorCatalog()
+	require.NoError(t, err)
+	selected, err := snapshot.Resolve("codex", ref.Case, ref.Variant)
+	require.NoError(t, err)
+	require.NotNil(t, selected.Binding.BaselineMaterial)
+	want := selected.Binding.BaselineMaterial.RecordingSHA256
+	require.NotEmpty(t, want)
+
+	// Mutating a caller-owned catalog must not affect concurrent lookups.
+	selected.Binding.BaselineMaterial.RecordingSHA256 = "modified"
+	clear(snapshot.Cases)
+	for _, provider := range []string{"codex", "claude"} {
+		t.Run(provider, func(t *testing.T) {
+			t.Parallel()
+			first, err := replay.BuiltinBehaviorEvidence(provider, ref)
+			require.NoError(t, err)
+			original := first
+			first.RecordingSHA256 = "modified"
+			second, err := replay.BuiltinBehaviorEvidence(provider, ref)
+			require.NoError(t, err)
+			require.Equal(t, original, second)
+			require.NotEqual(t, first, second)
+			if provider == "codex" {
+				require.Equal(t, want, second.RecordingSHA256)
+			}
+		})
+	}
+}

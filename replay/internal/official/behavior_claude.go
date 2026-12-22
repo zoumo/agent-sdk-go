@@ -104,6 +104,10 @@ func claudeBehaviorAssertions(selected catalog.BehaviorSelection, report tool.Ob
 		if tool.Obj(report["sessionClose"])["processClosed"] == true {
 			add("session-close", "/sessionClose/processClosed")
 		}
+	case "session.execution-failure":
+		// The native result qualifies the recording. Only simulation can
+		// prove that the unified SDK delivered the error and terminal event.
+		return nil, validateClaudeExecutionFailure(report)
 	case "session.interrupt-after-progress":
 		if tool.Obj(report["interruptClose"])["processClosed"] == true {
 			add("progress", "/interruptClose")
@@ -121,4 +125,30 @@ func claudeBehaviorAssertions(selected catalog.BehaviorSelection, report tool.Ob
 		return nil, fmt.Errorf("claude: missing official evidence for %s", selected.BehaviorRef)
 	}
 	return assertions, nil
+}
+
+func validateClaudeExecutionFailure(report tool.Object) error {
+	if report["inputs"] != float64(1) || report["results"] != float64(1) {
+		return fmt.Errorf("claude: expected one input and one execution failure result")
+	}
+	var failure tool.Object
+	for _, entry := range tool.Array(report["receipts"]) {
+		value, ok := tool.Obj(entry)["execution-failure"]
+		if !ok {
+			continue
+		}
+		if failure != nil {
+			return fmt.Errorf("claude: duplicate execution-failure receipt")
+		}
+		failure = tool.Obj(value)
+	}
+	if failure["subtype"] != "error_max_turns" || failure["terminalReason"] != "max_turns" || failure["isError"] != true {
+		return fmt.Errorf("claude: missing native max-turns failure")
+	}
+	for _, key := range []string{"sessionId", "submission", "toolUseId", "resultId"} {
+		if strings.TrimSpace(tool.Str(failure[key])) == "" {
+			return fmt.Errorf("claude: execution-failure lacks %s", key)
+		}
+	}
+	return nil
 }

@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"syscall"
 
+	"github.com/zoumo/agent-sdk-go/client/claude"
+	claudesim "github.com/zoumo/agent-sdk-go/client/claude/tests/simulation"
 	"github.com/zoumo/agent-sdk-go/internal/testsupport/mocktest"
 )
 
@@ -92,6 +94,8 @@ func runRequest(path string, credentials io.Reader) error {
 		}
 		if piPlan.PiAdmission || piConfiguredLaunch(piPlan.CaseID) {
 			executionID, caseErr = acceptPiAdmission(ctx, req.Output, req.Peer.FixtureDir, req.Workspace, piPlan)
+		} else if plan.Provider == "claude" && plan.DriverProfile == "execution-failure" {
+			executionID, caseErr = claudesim.AcceptExecutionFailure(ctx, req.Output, req.Peer.FixtureDir, req.Workspace, claude.ChildDetailPolicy(req.Policy))
 		} else {
 			executionID, caseErr = acceptRequest(ctx, plan.Provider, plan.DriverProfile, req.Output, req.Peer, req.Policy)
 		}

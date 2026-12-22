@@ -1,0 +1,118 @@
+client/codex/tests/simulation/admission.go
+  h_23989114018fcb 62-65,212-246
+client/codex/tests/simulation/admission_test.go
+  h_23989114018fcb 34,71-75,77-82,116-120,265-284
+client/codex/tests/simulation/execution_failure.go
+  h_23989114018fcb 1-44
+replay/data/behavior/bindings/codex.json
+  h_23989114018fcb 755-760
+replay/data/behavior/bindings/pi.json
+  h_23989114018fcb 741-746
+replay/data/builtin/manifest.json
+  h_23989114018fcb 3,5,13-14,17,3283-3285,3287-3293,3295-3298,3301,4278-4280,4282-4288,4290-4293,4296,12903,13012,13120,13228,13337,13445,13554,13669,13784,13897,14015,14133,14248,14367,14511,14654,14796,14939,15068,15176,15291,15404,15513,15625,15737,15866,15972,16094,16209,16327,16465,16628,16746,16856,16966,17072,17188,17312,17423,17543,17659,17782,17906,18029,18119-18230,18252,18365,18477,18594,18714,18846,18978,19109,19240,19378,19513,19625,19742,19857,19970,20088,20197,20312,20423,20536,20666,20796,20923,21049,21177,21316,21433-21542
+replay/data/codex/SDK-US-007/SDK-CASE-065/5f376bedbc1b7b44da625a22/history/runtime/config/sessions/2026/12/22/rollout-2026-12-22T22-43-22-01a29e34-fed7-77a3-99b8-13b666deaaaa.jsonl
+  h_23989114018fcb 1-12
+replay/data/codex/SDK-US-007/SDK-CASE-065/5f376bedbc1b7b44da625a22/manifest.json
+  h_23989114018fcb 1-44
+replay/data/codex/SDK-US-007/SDK-CASE-065/5f376bedbc1b7b44da625a22/material.json
+  h_23989114018fcb 1-16
+replay/data/codex/SDK-US-007/SDK-CASE-065/5f376bedbc1b7b44da625a22/official-origin.json
+  h_23989114018fcb 1-12
+replay/data/codex/SDK-US-007/SDK-CASE-065/5f376bedbc1b7b44da625a22/origin/main.json
+  h_23989114018fcb 1-10
+replay/data/codex/SDK-US-007/SDK-CASE-065/5f376bedbc1b7b44da625a22/plan.json
+  h_23989114018fcb 1-78
+replay/data/codex/SDK-US-007/SDK-CASE-065/5f376bedbc1b7b44da625a22/raw/manifest.json
+  h_23989114018fcb 1-30
+replay/data/codex/SDK-US-007/SDK-CASE-065/5f376bedbc1b7b44da625a22/raw/raw.jsonl
+  h_23989114018fcb 1-29
+replay/data/codex/SDK-US-007/SDK-CASE-065/5f376bedbc1b7b44da625a22/raw/transport.json
+  h_23989114018fcb 1-15
+replay/data/codex/SDK-US-007/SDK-CASE-065/5f376bedbc1b7b44da625a22/report.json
+  h_23989114018fcb 1-11
+replay/data/codex/SDK-US-007/SDK-CASE-065/5f376bedbc1b7b44da625a22/source-plan.json
+  h_23989114018fcb 1-52
+replay/data/index.json
+  h_23989114018fcb 3840-3841,3843-3849,3851-3854,3857,3879-3880,3882-3888,3890-3893,3896
+replay/data/pi/SDK-US-007/SDK-CASE-065/8fbb9eef2fe6612445bef543/manifest.json
+  h_23989114018fcb 1-50
+replay/data/pi/SDK-US-007/SDK-CASE-065/8fbb9eef2fe6612445bef543/material.json
+  h_23989114018fcb 1-16
+replay/data/pi/SDK-US-007/SDK-CASE-065/8fbb9eef2fe6612445bef543/official-origin.json
+  h_23989114018fcb 1-12
+replay/data/pi/SDK-US-007/SDK-CASE-065/8fbb9eef2fe6612445bef543/origin/main.json
+  h_23989114018fcb 1-10
+replay/data/pi/SDK-US-007/SDK-CASE-065/8fbb9eef2fe6612445bef543/plan.json
+  h_23989114018fcb 1-77
+replay/data/pi/SDK-US-007/SDK-CASE-065/8fbb9eef2fe6612445bef543/raw/manifest.json
+  h_23989114018fcb 1-37
+replay/data/pi/SDK-US-007/SDK-CASE-065/8fbb9eef2fe6612445bef543/raw/raw.jsonl
+  h_23989114018fcb 1-15
+replay/data/pi/SDK-US-007/SDK-CASE-065/8fbb9eef2fe6612445bef543/raw/transport.json
+  h_23989114018fcb 1-15
+replay/data/pi/SDK-US-007/SDK-CASE-065/8fbb9eef2fe6612445bef543/report.json
+  h_23989114018fcb 1-11
+replay/data/pi/SDK-US-007/SDK-CASE-065/8fbb9eef2fe6612445bef543/source-plan.json
+  h_23989114018fcb 1-52
+replay/drivers/codex/rust/src/admission.rs
+  h_23989114018fcb 6,22,177-184,187-196,231,341,379,462-536
+replay/drivers/pi/javascript/admission.mjs
+  h_23989114018fcb 15,136-154,285-290,343
+replay/internal/catalog/behavior_test.go
+  h_23989114018fcb 211
+replay/internal/corpus/model_failure.go
+  h_23989114018fcb 1-15
+replay/internal/corpus/package_evidence.go
+  h_23989114018fcb 370-373
+replay/internal/corpus/sdk_identity.go
+  h_23989114018fcb 45,97
+replay/internal/lifecycle/prepare.go
+  h_23989114018fcb 307-312
+replay/internal/native/environment.go
+  h_23989114018fcb 16,22,27-32,65-67,146-151,187,196,499-518
+replay/internal/official/record.go
+  h_23989114018fcb 58-60
+replay/internal/record/model_failure.go
+  h_23989114018fcb 1-154
+replay/internal/record/model_failure_test.go
+  h_23989114018fcb 1-71
+replay/internal/record/pi_admission.go
+  h_23989114018fcb 18
+replay/internal/record/record.go
+  h_23989114018fcb 61-63,88-96,166-168
+tests/simulation/behavior.go
+  h_23989114018fcb 32-36
+tests/simulation/behavior_events.go
+  h_23989114018fcb 172-173,240-241,244,248-249,251,287-330
+tests/simulation/behavior_events_test.go
+  h_23989114018fcb 7,18,66,125-173
+tests/simulation/behavior_model_failure.go
+  h_23989114018fcb 1-350
+tests/simulation/behavior_model_failure_test.go
+  h_23989114018fcb 1-181
+tests/simulation/driver/antigravity.go
+  h_23989114018fcb 202-204
+tests/simulation/driver/antigravity_model_config.go
+  h_23989114018fcb 19
+tests/simulation/driver/main.go
+  h_23989114018fcb 110
+tests/simulation/driver/pi_admission.go
+  h_23989114018fcb 101-107,113,121,146-147,171-172,181-183,564-573
+tests/simulation/driver/pi_execution_failure.go
+  h_23989114018fcb 1-85
+tests/simulation/driver/request.go
+  h_23989114018fcb 95
+tests/simulation/pi_admission_test.go
+  h_23989114018fcb 17,46,70-83,103-106,150-175
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "1ab7dd5ad8c3e1360c32e582255a7b43d50ce39e",
+  "prompts": {},
+  "humans": {
+    "h_23989114018fcb": {
+      "author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

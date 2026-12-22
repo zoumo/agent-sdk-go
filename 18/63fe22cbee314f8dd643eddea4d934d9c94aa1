@@ -1,0 +1,48 @@
+replay/drivers/pi/javascript/admission.mjs
+  s_7bfc49f38f2e3e::t_dd2e7652ab62c4 15,136-154,285-290,343
+replay/internal/record/pi_admission.go
+  s_7bfc49f38f2e3e::t_dd2e7652ab62c4 18
+replay/data/behavior/bindings/pi.json
+  s_7bfc49f38f2e3e::t_dd2e7652ab62c4 741-746
+replay/internal/record/record.go
+  s_7bfc49f38f2e3e::t_dd2e7652ab62c4 61-63,88-96,166-168
+replay/internal/corpus/package_evidence.go
+  s_7bfc49f38f2e3e::t_dd2e7652ab62c4 370-373
+replay/internal/official/record.go
+  s_7bfc49f38f2e3e::t_dd2e7652ab62c4 58-60
+replay/internal/catalog/behavior_test.go
+  s_7bfc49f38f2e3e::t_dd2e7652ab62c4 211
+replay/internal/native/environment.go
+  s_7bfc49f38f2e3e::t_dd2e7652ab62c4 16,22,27-32,65-67,146-151,187,196,499-517
+  s_7bfc49f38f2e3e::t_43f9e0ff13ea2c 518
+replay/internal/lifecycle/prepare.go
+  s_7bfc49f38f2e3e::t_dd2e7652ab62c4 307-312
+replay/internal/record/model_failure.go
+  s_7bfc49f38f2e3e::t_dd2e7652ab62c4 1-154
+replay/internal/record/model_failure_test.go
+  s_7bfc49f38f2e3e::t_dd2e7652ab62c4 1-71
+replay/internal/corpus/sdk_identity.go
+  s_7bfc49f38f2e3e::t_dd2e7652ab62c4 45,97
+replay/internal/corpus/model_failure.go
+  s_7bfc49f38f2e3e::t_dd2e7652ab62c4 1-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "1863fe22cbee314f8dd643eddea4d934d9c94aa1",
+  "prompts": {},
+  "sessions": {
+    "s_7bfc49f38f2e3e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ce2-7385-7133-97cd-d5cc694229a0",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_4455c0e39e72f2": 15,
+    "t_dd2e7652ab62c4": 15
+  }
+}

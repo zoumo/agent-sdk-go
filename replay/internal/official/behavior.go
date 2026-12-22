@@ -54,3 +54,24 @@ func officialBehaviorAssertions(selected *catalog.BehaviorSelection, report tool
 		return nil, nil
 	}
 }
+
+// Official receipts prove only the observations available to the native
+// driver. SDK-only checks remain unverified until simulation observes them.
+func coversSelectedBehavior(selected *catalog.BehaviorSelection, assertions []catalog.BehaviorAssertion) bool {
+	if selected == nil || len(selected.Assertions) == 0 {
+		return false
+	}
+	seen := make(map[string]bool, len(assertions))
+	for _, assertion := range assertions {
+		if seen[assertion.ID] || assertion.ExecutionID == "" || assertion.ExecutionID != assertions[0].ExecutionID || assertion.Observation == "" {
+			return false
+		}
+		seen[assertion.ID] = true
+	}
+	for id := range selected.Assertions {
+		if !seen[id] {
+			return false
+		}
+	}
+	return true
+}

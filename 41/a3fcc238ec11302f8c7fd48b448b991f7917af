@@ -1,0 +1,21 @@
+replay/drivers/claude/typescript/src/admission.ts
+  s_7bfc49f38f2e3e::t_3740ebc861c34e 7,11,73-74,76-92,99-115,122,129,138,145-146
+replay/drivers/claude/typescript/src/history-session.ts
+  s_7bfc49f38f2e3e::t_9599440e2886a0 80,104-106,110,117,129-133
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "41a3fcc238ec11302f8c7fd48b448b991f7917af",
+  "prompts": {},
+  "sessions": {
+    "s_7bfc49f38f2e3e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29ce2-7385-7133-97cd-d5cc694229a0",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

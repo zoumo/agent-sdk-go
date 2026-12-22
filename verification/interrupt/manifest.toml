@@ -1,5 +1,5 @@
 id = "interrupt"
-commit = "d61e4bb41bfabaca52b59e4a6857d03f04b5c0cd"
+commit = "30035114def7c8a60ecf7ee96ef4669443bef51d"
 directories = [
   "agent/internal/interrupt", "agent/codex", "agent/claude", "internal/claudecontrol",
   "client/codex", "client/claude",
@@ -51,7 +51,7 @@ tests = [
 "agent/claude/process.go" = "f528aed8b436b5211cd15c9bfc67c3f3a4cb93bfc47c36454497ee11b7a6af1f"
 "agent/claude/result_usage.go" = "2db9b0801e7ba825e4dde329e19ba34a4bf587cac7d57f7e64f4096d5da1d472"
 "agent/claude/resume.go" = "cf293ca6c66d9b6d7df442502a3fa8ae57c82ad10ba05c32a2b40cd4dc530959"
-"agent/claude/session.go" = "cb2fe4353c5a92a4284308f4660c711adc2e3d9d114b9ebc91015a736472424c"
+"agent/claude/session.go" = "3881f5c85c41ee8e0005ad06a4f7e3d9dac01f8f35a7a78a80a4ad5d3182fe48"
 "agent/claude/session_config.go" = "f7afe4da83202d3d282c4995a41c79f8cfa403c7e6ea4556872f81ce92e017b6"
 "agent/claude/title.go" = "86c6594f51fd034c9be31b91ecd096baaa333307295d2625bf16f88d2e44b54d"
 "agent/claude/tool_identity.go" = "0914aea3f0513a170d06f950158223ad0d99dcde949ce9cf7d5a224034297840"
@@ -76,7 +76,7 @@ tests = [
 "agent/codex/mcp_elicitation.go" = "4e655b5405daa6628b6da9963d3168daff8edb44a226c27f172f034d2872fe03"
 "agent/codex/permissions.go" = "2847b51d95f30f4524fbba5bbefe0262b1794507c0dc3d649b7420677251964c"
 "agent/codex/process.go" = "5a0209ead0516c9ab4cb92e7aa405172ef530763b7824cb9a8023064bd53a766"
-"agent/codex/session.go" = "0848ee0d87a9ff88c281bacdbc6cd8c820f5a149f74eed33534d1d84b54043b0"
+"agent/codex/session.go" = "c66a9cf4af9aaf25aa2a68c37cc07e29f238ac9a9787638c3a0255750278149a"
 "agent/codex/session_config.go" = "2afb4019884540097bdec8cf94b06e791cea3c268161938c3705c9b6de5bbd18"
 "agent/codex/session_recovery.go" = "d2f2731f6f149a20d9c11c8d742d06e68c4634578a66a32a35ae1830f61230a2"
 "agent/codex/thread_features.go" = "e002fd045a55d03402410ee2bc7320195e3b1cb2fed78dc3e54466e07fd3367c"
@@ -84,7 +84,7 @@ tests = [
 "agent/codex/tools.go" = "89783aeb5570c871622e475e44cd6e58b6a6e70883e23e7fbfa6ae78321e3732"
 "agent/errors.go" = "53efbe794f8e49c63e98e8b78ab37095bc8e4944fbc8c6bd524aa3edf85829ee"
 "agent/internal/interrupt/attempt.go" = "03b489ef3140853efe5539b93809b078a4088f49060349bbc9233006281fd987"
-"agent/session.go" = "178f259f70e7789ee6fe6eb9754ee7fab1ed85e2df3ad49cf758ba6ae1523adc"
+"agent/session.go" = "04e2fdd10adcf923a8bb952d27ce735db8da4ce2eef39f36b0767cacb30985a7"
 "client/claude/child_detail.go" = "7325c926383fe2ff8770f328b78a5d0a19d07cf22d6a931987344f15fc6d54aa"
 "client/claude/client.go" = "066b027002f0f11f623e7e66e2b87f518b5b079912acf9fe621deb92d4ced58b"
 "client/claude/context_summary.go" = "128e672614f146edc4a6a84261464da965178bc0407523f97e9bb625008b9af9"

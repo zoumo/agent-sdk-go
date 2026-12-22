@@ -1,0 +1,27 @@
+docs/testing.md
+  s_fcd0372f3ced97::t_137eda64fe1b37 297-300,305-308
+  s_fcd0372f3ced97::t_37bc6512de1147 309
+.github/workflows/offline-product-tests.yml
+  s_fcd0372f3ced97::t_137eda64fe1b37 14-17,50-52,65-77,82-95,97,102,114
+.github/workflows/ci.yml
+  s_fcd0372f3ced97::t_137eda64fe1b37 34-93,95,99,183,195,203-207,212,215-220,225,307
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "5c318c4536d037df298b8161aef9aba3613b11c6",
+  "prompts": {},
+  "sessions": {
+    "s_fcd0372f3ced97": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29bc9-6fd3-7350-9097-e252a19d8f9f",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  },
+  "trace_turns": {
+    "t_137eda64fe1b37": 1
+  }
+}

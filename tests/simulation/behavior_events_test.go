@@ -60,10 +60,10 @@ func TestNativeLifecycle(t *testing.T) {
 
 func TestNativeResumeEffort(t *testing.T) {
 	dir := t.TempDir()
-	require.NoError(t, os.Mkdir(filepath.Join(dir, "raw"), 0700))
+	require.NoError(t, os.Mkdir(filepath.Join(dir, "raw"), 0o700))
 	writeJSONTest(t, filepath.Join(dir, "runtime.json"), map[string]string{"protocolCwd": dir})
 	writeJSONTest(t, filepath.Join(dir, "plan.json"), map[string]string{"project": "/work", "model": "model"})
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "deliveries.jsonl"), nil, 0600))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "deliveries.jsonl"), nil, 0o600))
 	selected := replay.BehaviorSelection{BehaviorIdentity: replay.BehaviorIdentity{Provider: "codex", BehaviorRef: replay.BehaviorRef{Case: "session.resume-with-context"}}}
 	run := runResult{RunID: "test", Business: json.RawMessage(`{"status":"passed"}`), Replay: replayVerdict{ExecutionID: "test", ExecutionSHA256: "test", Complete: true, FullConsumption: true, ClientEOF: true, CleanupComplete: true}}
 	for _, tc := range []struct {

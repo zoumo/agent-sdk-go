@@ -8,7 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-
+	"strconv"
 	"strings"
 
 	"github.com/zoumo/agent-sdk-go/replay"
@@ -82,7 +82,7 @@ func (o *observations) frames(id string, records ...nativeRecord) {
 		if r.Ordinal == 0 {
 			return
 		}
-		positions = append(positions, fmt.Sprint(r.Ordinal))
+		positions = append(positions, strconv.Itoa(r.Ordinal))
 	}
 	o.add(id, "sdk/raw/raw.jsonl#ordinals="+strings.Join(positions, ","))
 }
@@ -130,6 +130,11 @@ func (t nativeTrace) terminal(after int) (nativeRecord, string) {
 	return nativeRecord{}, ""
 }
 
+func decodeAttachment(encoded string) ([]byte, bool) {
+	data, err := base64.StdEncoding.DecodeString(encoded)
+	return data, err == nil && len(data) > 0
+}
+
 func (o *observations) regression(selected replay.BehaviorSelection, run runResult) error {
 	dir := filepath.Join(run.Output, "sdk")
 	frames, err := readClaudeBehaviorJSONLines[nativeRecord](filepath.Join(dir, "raw", "raw.jsonl"))
@@ -167,8 +172,8 @@ func (o *observations) regression(selected replay.BehaviorSelection, run runResu
 			encoded = codexString(source["data"])
 			ok = source["type"] == "base64" && source["media_type"] == "image/png"
 		}
-		data, err := base64.StdEncoding.DecodeString(encoded)
-		if !ok || err != nil || len(data) == 0 {
+		data, valid := decodeAttachment(encoded)
+		if !ok || !valid {
 			break
 		}
 		mixed := selected.Case == "conversation.follow-mixed-input"
@@ -288,7 +293,10 @@ func (o *observations) regression(selected replay.BehaviorSelection, run runResu
 			if r.Direction != "c2s" || (r.method() != "thread/inject_items" && r.method() != "user") {
 				continue
 			}
-			raw, _ := json.Marshal(r.Wire)
+			raw, err := json.Marshal(r.Wire)
+			if err != nil {
+				return err
+			}
 			if !strings.Contains(string(raw), code) {
 				continue
 			}
@@ -305,7 +313,10 @@ func (o *observations) regression(selected replay.BehaviorSelection, run runResu
 					}
 				}
 			}
-			query, _ := json.Marshal(next.Wire)
+			query, err := json.Marshal(next.Wire)
+			if err != nil {
+				return err
+			}
 			if strings.Contains(string(query), code) {
 				continue
 			}

@@ -34,7 +34,6 @@ func TestAdmissionMatrixMatchesSharedPolicy(t *testing.T) {
 	catalog.Admission.Items = append(catalog.Admission.Items, catalog.Admission.Items[0])
 	_, err = acceptanceSlots(catalog)
 	require.ErrorContains(t, err, "duplicate admission item")
-
 }
 
 func TestCoverageSeparatesAdmissionAndCapabilityResults(t *testing.T) {
@@ -244,8 +243,8 @@ func TestProviderAssertionSidecarSelectsExactBehavior(t *testing.T) {
 	run := runResult{RunID: "observation-execution", Output: root}
 	for _, file := range []string{"deliveries.jsonl", "raw/raw.jsonl"} {
 		path := filepath.Join(run.Output, "sdk", file)
-		require.NoError(t, os.MkdirAll(filepath.Dir(path), 0755))
-		require.NoError(t, os.WriteFile(path, nil, 0600))
+		require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
+		require.NoError(t, os.WriteFile(path, nil, 0o600))
 	}
 	for _, tc := range []struct {
 		provider  string

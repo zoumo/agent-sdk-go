@@ -110,7 +110,7 @@ func validateCodexResume(report tool.Object) error {
 	saved := threadID(tool.Obj(receipts[0]["thread/start"]))
 	resume := tool.Obj(receipts[2]["thread/resume"])
 	if saved == "" || tool.Obj(resume["params"])["threadId"] != saved || threadID(resume) != saved {
-		return errors.New("Codex resume does not match the saved thread")
+		return errors.New("codex resume does not match the saved thread")
 	}
 	var previous string
 	for _, index := range []int{1, 3} {
@@ -118,7 +118,7 @@ func validateCodexResume(report tool.Object) error {
 		turn := tool.Obj(event["turn"])
 		id := tool.Str(turn["id"])
 		if event["threadId"] != saved || id == "" || id == previous || turn["status"] != "completed" || turn["error"] != nil {
-			return errors.New("Codex resume requires distinct successful turns on the saved thread")
+			return errors.New("codex resume requires distinct successful turns on the saved thread")
 		}
 		previous = id
 	}

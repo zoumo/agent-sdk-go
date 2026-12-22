@@ -22,7 +22,8 @@ func TestOfficialProofDoesNotClaimSDKOnlyObservations(t *testing.T) {
 				"mcp": tool.Object{"transport": "stdio", "request": "request", "marker": "marker", "call": "call", "token": "token"},
 				"receipts": []any{
 					tool.Object{"external-mcp": tool.Object{"transport": "stdio"}, "mcp-tool-call": "call"},
-					tool.Object{"mcp-tool-result": "result"}, tool.Object{"turn/completed": "done"},
+					tool.Object{"mcp-tool-result": "result"},
+					tool.Object{"turn/completed": "done"},
 				},
 				"turns": []any{"done"},
 			}

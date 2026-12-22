@@ -1,0 +1,71 @@
+agent/payload_json.go
+  s_581be5b48e1657::t_a18dc0deda15d9 106-108,117-121,135-140,146-150
+  s_581be5b48e1657::t_2471fc5e65d840 104-105,151
+agent/claude/event_parity_integration_test.go
+  s_581be5b48e1657::t_0db647e7f9fbe1 195,200
+  s_581be5b48e1657::t_d8fc270c4f9caa 201
+agent/event_test.go
+  s_581be5b48e1657::t_6abffaaea28514 79-80,662-673
+  s_581be5b48e1657::t_918fc5927f4768 75
+agent/claude/interrupt_usage_integration_test.go
+  s_581be5b48e1657::t_fd3fb585b15dd7 382
+agent/antigravity/events.go
+  s_581be5b48e1657::t_1d6acb96d19443 287-293,310-313
+  s_581be5b48e1657::t_e818084d2d1623 314
+harness/log.md
+  s_581be5b48e1657::t_a4468fd8fb6dd7 3-6
+agent/payload_validation.go
+  s_581be5b48e1657::t_8a217007b70f7d 213-222,233,256
+agent/pi/usage.go
+  s_581be5b48e1657::t_61940614651c9f 214-215
+  s_581be5b48e1657::t_75f336a05c4c38 211-213
+agent/payloads.go
+  s_581be5b48e1657::t_61df12a4156fc0 301-305,311-316
+agent/claude/context_sampling_integration_test.go
+  s_581be5b48e1657::t_a06f6160a83b7a 107,166,169,189
+client/pi/usage.go
+  s_581be5b48e1657::t_572030ff7dfeeb 21-23,52-59
+  s_581be5b48e1657::t_24a538da252ea7 18-20
+agent/claude/result_usage.go
+  s_581be5b48e1657::t_0b91b06e36517d 114,193-197,205-207,211,214,217-219,256,261-262,264,267-273,275
+agent/codex/token_usage_internal_test.go
+  s_581be5b48e1657::t_1e3218c9440fa0 34-35,40,46-47,62,69
+  s_581be5b48e1657::t_752bf86429392c 26,33
+agent/pi/usage_test.go
+  s_581be5b48e1657::t_2ad1a64fdc826b 341,366-367
+agent/claude/session_internal_test.go
+  s_581be5b48e1657::t_a79893002d32c0 461,464,471
+harness/modules/agent/events.tsp
+  s_581be5b48e1657::t_89b8b67e199d94 427-432,445-449
+  s_581be5b48e1657::t_45a64f034ef380 450
+harness/modules/agent/events.md
+  s_581be5b48e1657::t_dbdef4e3bae727 130-131,133
+  s_581be5b48e1657::t_1e3218c9440fa0 132
+agent/claude/event_isolation_test.go
+  s_581be5b48e1657::t_d9d617e199f565 54,58
+  s_581be5b48e1657::t_5c59fb4aeb69aa 59
+agent/codex/events.go
+  s_581be5b48e1657::t_2b55f6e7872aaa 1046,1071,1075,1083,1087,1089
+  s_581be5b48e1657::t_67ec10a2a553d3 1056-1059
+  s_581be5b48e1657::t_1e3218c9440fa0 1042,1053-1054,1060,1069,1077-1080
+agent/antigravity/prompt_completion_test.go
+  s_581be5b48e1657::t_cc576b41d4d038 79,95
+harness/modules/agent/event-examples.tsp
+  s_581be5b48e1657::t_ef5b40198dce3a 220-221,228
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.1",
+  "base_commit_sha": "c3f5ca84c561d1aae40782e8e5aa0057d980eb0a",
+  "prompts": {},
+  "sessions": {
+    "s_581be5b48e1657": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29d12-0feb-7d52-bf61-897cf4c8f9b8",
+        "model": "group/coder"
+      },
+      "human_author": "zoumo <jim.zoumo@gmail.com>"
+    }
+  }
+}

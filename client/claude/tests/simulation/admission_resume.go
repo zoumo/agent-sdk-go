@@ -209,6 +209,13 @@ func RunAdmissionResumePeer(ctx context.Context, value string, args []string, st
 	if err := json.Unmarshal([]byte(value), &peer); err != nil {
 		return err
 	}
+	if peer.FailureModel != "" {
+		defer func() {
+			if err != nil {
+				_ = os.WriteFile(peer.Completion+".error", []byte(err.Error()), 0600)
+			}
+		}()
+	}
 	if peer.MCP != nil {
 		return peer.MCP.run(args, stdin, stdout)
 	}

@@ -78,6 +78,13 @@ func AcceptExecutionFailure(ctx context.Context, root, fixtureDir, workspace str
 	defer func() { err = errors.Join(err, os.RemoveAll(dir)) }()
 	peer := admissionResumePeer{Fixture: fixtureDir, Workspace: workspace, Config: dir, FailureModel: plan.Model,
 		RecordedVersion: plan.CLIVersion, ProbeVersion: plan.CLIVersion, Completion: filepath.Join(dir, "consumed")}
+	defer func() {
+		if err != nil {
+			if detail, readErr := os.ReadFile(peer.Completion + ".error"); readErr == nil {
+				err = errors.Join(err, fmt.Errorf("claude failure peer: %s", detail))
+			}
+		}
+	}()
 	encoded, err := json.Marshal(peer)
 	if err != nil {
 		return "", err
@@ -93,7 +100,7 @@ func AcceptExecutionFailure(ctx context.Context, root, fixtureDir, workspace str
 	defer func() { err = errors.Join(err, out.Close()) }()
 	core := agentclaude.New(agentclaude.Config{Initialize: &init, DisableContextSampling: true, ChildDetailPolicy: policy,
 		Launch: &agentclaude.LaunchOptions{Executable: exe, Dir: workspace,
-			Env:  processenv.Complete([]string{"CLAUDE_CONFIG_DIR=" + dir, "HOME=" + dir, "TMPDIR=" + dir, AdmissionResumePeerEnv + "=" + string(encoded)}),
+			Env:  processenv.Complete([]string{"PWD=" + workspace, "CLAUDE_CONFIG_DIR=" + dir, "HOME=" + dir, "TMPDIR=" + dir, AdmissionResumePeerEnv + "=" + string(encoded)}),
 			Args: []string{"--max-turns", "1", "--tools=Read", "--allowedTools=Read(./sample.txt)"}}})
 	if _, err := core.Start(ctx); err != nil {
 		return "", err

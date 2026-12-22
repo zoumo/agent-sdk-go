@@ -65,7 +65,7 @@ func (s *Stream) stageReplayLive(events []agent.Event) (staged, accepted bool) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if r.completed {
+	if s.discarded || r.completed {
 		return false, false
 	}
 	if r.err != nil {
